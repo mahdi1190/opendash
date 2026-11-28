@@ -103,8 +103,12 @@ function _gtcAtlas(scene) {
   { const [x, y] = frame('wetring', finds.length + 1); const g = cx.createRadialGradient(x + 24, y + 26, 2, x + 24, y + 26, 20); g.addColorStop(0, 'rgba(120,100,62,0.42)'); g.addColorStop(.6, 'rgba(120,100,62,0.16)'); g.addColorStop(1, 'rgba(120,100,62,0)'); cx.fillStyle = g; cx.save(); cx.translate(x + 24, y + 26); cx.scale(1, .45); cx.beginPath(); cx.arc(0, 0, 20, 0, Math.PI * 2); cx.fill(); cx.restore(); }
   finds.forEach((f, i) => {
     const [x, y] = frame('f-' + f.id, i), img = new Image();
-    img.onload = () => { try { cx.drawImage(img, x + 2, y + 2, GT_CELL - 4, GT_CELL - 4); } catch (e) { /* skip */ } if (--left <= 0) { tex.refresh(); _gtc.atlas = true; _gtc.atlasBusy = false; } };
-    img.onerror = () => { if (--left <= 0) { tex.refresh(); _gtc.atlas = true; _gtc.atlasBusy = false; } };
+    // (coop2) the last picture in. The garden may have closed meanwhile (two players: you went home from a friend's and straight back): its
+    // texture was gone, refresh threw, the sheet stayed "busy" for good, and no find on the sand was drawn again until a reload. Not busy now,
+    // and the next garden draws the sheet anew.
+    const fin = () => { if (--left > 0) return; _gtc.atlasBusy = false; try { tex.refresh(); _gtc.atlas = true; } catch (e) { _gtc.atlas = false; } };
+    img.onload = () => { try { cx.drawImage(img, x + 2, y + 2, GT_CELL - 4, GT_CELL - 4); } catch (e) { /* skip */ } fin(); };
+    img.onerror = fin;
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 32 32" width="44" height="44">${gardenTideFindArt(f)}</svg>`);
   });
   return false;
