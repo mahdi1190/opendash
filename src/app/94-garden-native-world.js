@@ -1429,10 +1429,15 @@ window.GardenNativeWorld = (function () {
       // first step: the legs broke into it only once the pace passed a walk, a tenth of a second of walking legs every time Shift went down
       if (want) _gw.gait = _gw.sneak ? 'c' : running ? 'r' : 'w';
       if (want && typeof gardenPlayWalk === 'function') want *= gardenPlayWalk();
+      // (the winter drop) the ground's own feel (94-garden-zz-8winter-1ice.js gardenGroundFeel): on ice in skates the keys and a held pointer push off
+      // slowly, glide on when let go and top out faster than a walk; a click still walks you straight there at a walking pace
+      const feel = !_gw.path.length && !pushed && !casting && typeof gardenGroundFeel === 'function' ? gardenGroundFeel(_gw.px, _gw.py) : null;
+      if (feel && want) { want = Math.min(want, GW_SPEED.walk * _gwWalkBonus()) * feel.top; _gw.glide = { ux, uy }; }
       // (move360) keys let go: a short glide to a stop (a walk stops in about 0.08 s and 6 px, a run in 0.13 s), never a dead halt mid-stride
       const gliding = !want && !pushed && !casting && !_gw.path.length && !!_gw.glide && (_gw.spd || 0) > 3 && gardenMotionOn();
       if (gliding) { ux = _gw.glide.ux; uy = _gw.glide.uy; direct = true; } else if (!want) _gw.glide = null;
-      _gw.spd = want ? (_gw.spd || 0) + clamp(want - (_gw.spd || 0), -GW_ACC * dt * 1.4, GW_ACC * dt * (running ? 1.5 : 1)) : gliding ? Math.max(0, _gw.spd - GW_ACC * 1.8 * dt) : 0;
+      const acc = feel ? GW_ACC * feel.acc : GW_ACC;
+      _gw.spd = want ? (_gw.spd || 0) + clamp(want - (_gw.spd || 0), -acc * dt * 1.4, acc * dt * (running ? 1.5 : 1)) : gliding ? Math.max(0, _gw.spd - GW_ACC * 1.8 * (feel ? feel.brake : 1) * dt) : 0;
       _gw.moving = false;
       if ((want || gliding) && _gw.spd > 3) {
         const step = _gw.spd * dt;

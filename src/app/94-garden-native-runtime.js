@@ -364,6 +364,7 @@ window.GardenNative = (function () {
       let presentationEnvironment = null;
       if (s.surface) s.surface.update(time, delta, presentationEnvironment = s.lighting.environment());
       if (s.water) { waterInteractions(s); s.water.update(time, delta, presentationEnvironment || s.lighting.environment()); }
+      if (s.winter) s.winter.update(time, delta);   // (the winter drop: blade lines on the ice, lying snow: 94-garden-native-winter.js)
     }
     s.frames++; s.time = time;
   }
@@ -407,7 +408,7 @@ window.GardenNative = (function () {
     try { key = presentationKey(model); } catch (error) { /* Unknown model extensions take the full paint path. */ }
     if (key != null && s.presentationKey === key) { s.syncReused = (s.syncReused || 0) + 1; _gdp.svg = s.world.rootNode; _gw.svg = s.world.rootNode; refreshLiveHud(s, model); return; }
     s.syncFull = (s.syncFull || 0) + 1;
-    s.world.sync(model); s.lighting.sync(model); if (s.water) s.water.sync(model); if (s.surface) s.surface.sync(model); _gdp.svg = s.world.rootNode; _gw.svg = s.world.rootNode;
+    s.world.sync(model); s.lighting.sync(model); if (s.water) s.water.sync(model); if (s.surface) s.surface.sync(model); if (s.winter) s.winter.sync(model); _gdp.svg = s.world.rootNode; _gw.svg = s.world.rootNode;
     if (!model) return;   // (the scene is made before a friend's garden has arrived: nothing of the garden's own to paint yet; reading it crashed the visit's opening, 'tod' and then 'visit')
     // (speed pass) a painter below that throws no longer stops the key being kept: it was left unset, so every later sync of the
     // same garden took the whole repaint path above and threw again (the forage spots on land with no squares, 2.75.2)
@@ -435,7 +436,7 @@ window.GardenNative = (function () {
   function roomEffects(s, on) {
     if (!!s.hoverRoom !== !!on) { s.hoverRoom = !!on; clearHover(s); }
     const room = on ? { ...GardenNativeRooms.lighting(), root: GardenNativeRooms.current().root, effectsState: GardenNativeRooms.effectsState } : null;
-    if (s.lighting) s.lighting.setRoom(room); if (s.water) s.water.setRoom(room); if (s.frontier) s.frontier.setRoom(room); if (s.surface) s.surface.setRoom(room); s.waterFishing = '';
+    if (s.lighting) s.lighting.setRoom(room); if (s.water) s.water.setRoom(room); if (s.frontier) s.frontier.setRoom(room); if (s.surface) s.surface.setRoom(room); if (s.winter) s.winter.setRoom(room); s.waterFishing = '';
   }
   function waterInteractions(s) {
     const f = _gw.fishing, phase = f && f.state || 'idle';
@@ -600,6 +601,7 @@ window.GardenNative = (function () {
           s.lighting = GardenNativeLight.create(this, { world: s.world, model: s.model });
           if (window.GardenNativeFrontier) s.frontier = GardenNativeFrontier.create(this, { world: s.world });
           if (window.GardenNativeSurface) s.surface = GardenNativeSurface.create(this, { world: s.world, model: s.model });
+          if (window.GardenNativeWinter) s.winter = GardenNativeWinter.create(this, { world: s.world, model: s.model });
           if (window.GardenNativeWater) s.water = GardenNativeWater.create(this, { world: s.world, model: s.model }); sync(s.model);
           if (s.world.prepareRender) s.world.prepareRender();
           s.lighting.update(performance.now(), 16); GardenNativeArt.updateAll(s.scene, performance.now()); if (s.frontier) s.frontier.update(performance.now(), 0); let presentationEnvironment = null; if (s.surface) s.surface.update(performance.now(), 0, presentationEnvironment = s.lighting.environment()); if (s.water) s.water.update(performance.now(), 0, presentationEnvironment || s.lighting.environment());
@@ -693,12 +695,12 @@ window.GardenNative = (function () {
     if (s.captureKey) { window.removeEventListener('keydown', s.captureKey, true); window.removeEventListener('keyup', s.captureKey, true); }
     roomEffects(s, false);
     if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); if (typeof _ptwStop === 'function') _ptwStop();
-    if (s.frontier) s.frontier.destroy(); if (s.surface) s.surface.destroy(); if (s.water) s.water.destroy(); if (s.lighting) s.lighting.destroy(); if (s.world) s.world.destroy(); if (s.game) s.game.destroy(true); if (s.host) s.host.remove(); if (s.loading) s.loading.remove();
+    if (s.frontier) s.frontier.destroy(); if (s.surface) s.surface.destroy(); if (s.winter) s.winter.destroy(); if (s.water) s.water.destroy(); if (s.lighting) s.lighting.destroy(); if (s.world) s.world.destroy(); if (s.game) s.game.destroy(true); if (s.host) s.host.remove(); if (s.loading) s.loading.remove();
     _gw.on = false; _gw.svg = null; _gdp.svg = null; _gw.nativeWorld = null;
   }
-  function status() { const s = live; return s ? { ready: s.ready, session: s.id, backend: 'phaser-native', native: true, roomsNative: true, compatibilityDom: false, frames: s.frames, loadMs: s.loadMs || performance.now() - s.started, syncs: { full: s.syncFull || 0, reused: s.syncReused || 0 }, shaderPreparation: s.shaderPreparation ? { ...s.shaderPreparation } : null, cachePreparation: s.cachePreparation ? { ...s.cachePreparation } : null, room: inRoom(), entities: s.scene ? GardenNativeArt.stats(s.scene) : null, world: s.world ? s.world.renderStats() : null, lighting: s.lighting ? s.lighting.status() : null, water: s.water ? s.water.status() : null, frontier: s.frontier ? s.frontier.status() : null, surface: s.surface ? s.surface.status() : null, lastError } : { ready: false, backend: 'none', lastError }; }
+  function status() { const s = live; return s ? { ready: s.ready, session: s.id, backend: 'phaser-native', native: true, roomsNative: true, compatibilityDom: false, frames: s.frames, loadMs: s.loadMs || performance.now() - s.started, syncs: { full: s.syncFull || 0, reused: s.syncReused || 0 }, shaderPreparation: s.shaderPreparation ? { ...s.shaderPreparation } : null, cachePreparation: s.cachePreparation ? { ...s.cachePreparation } : null, room: inRoom(), entities: s.scene ? GardenNativeArt.stats(s.scene) : null, world: s.world ? s.world.renderStats() : null, lighting: s.lighting ? s.lighting.status() : null, water: s.water ? s.water.status() : null, frontier: s.frontier ? s.frontier.status() : null, surface: s.surface ? s.surface.status() : null, winter: s.winter ? s.winter.status() : null, lastError } : { ready: false, backend: 'none', lastError }; }
   function setAmbientPaused(state) { if (typeof _gfs !== 'undefined') _gfs.ambientPaused = !!(state && (state.hush || state.frozen)); if (!live) return; if (GardenNativeArt.pauseAmbient) GardenNativeArt.pauseAmbient(state); if (window.GardenNativeActions) GardenNativeActions.pauseAmbient(state); if (live.lighting && live.lighting.pauseAmbient) live.lighting.pauseAmbient(state); if (live.water && live.water.pauseAmbient) live.water.pauseAmbient(state); if (live.world && live.world.pauseAmbient) live.world.pauseAmbient(state); if (live.frontier) live.frontier.pauseAmbient(state); if (live.surface) live.surface.pauseAmbient(state); }
   function setPhotoFilter(filter) { if (live && live.host) live.host.style.filter = String(filter || ''); }
   function float(text, x, y) { if (!scene() || !text) return; const object = scene().add.text(x, y, String(text), { fontFamily: 'Inter, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#fff5cc', stroke: '#344130', strokeThickness: 3, resolution: 3 }).setOrigin(.5, 1).setDepth(91000); scene().tweens.add({ targets: object, y: y - 38, alpha: 0, duration: 1450, ease: 'Sine.easeOut', onComplete: () => object.destroy() }); }
-  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface };
+  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface, winter: () => live && live.winter };
 })();

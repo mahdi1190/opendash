@@ -2192,6 +2192,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   }
   if (ev.key === 'Shift') { if (down) _gw.keys.add('shift'); else _gw.keys.delete('shift'); return false; }
   if (ev.key === 'z' || ev.key === 'Z') { if (down) { _gw.keys.add('creep'); _gwEnsureLoop(); } else _gw.keys.delete('creep'); ev.preventDefault(); return true; }   // hold Z to creep up on something (Shift runs)
+  if (down && ev.key === ' ' && typeof gardenSkateSpace === 'function' && gardenSkateSpace(ev)) { ev.preventDefault(); return true; }   // (the winter drop: Space on the ice is a spin, gliding or standing: 94-garden-zz-8winter-1ice.js)
   if (down && ev.key === ' ' && _gw.moving && _gw.keys.size && typeof gartMoveHop === 'function' && !(typeof _gwFishBusy === 'function' && _gwFishBusy())) { if (!ev.repeat) gartMoveHop(); ev.preventDefault(); return true; }   // Space while walking: a little hop
   if (!down) { if (ev.key === ' ' || ev.key === 'e' || ev.key === 'E') { if (typeof _gwFishRelease === 'function') _gwFishRelease(); return true; } return false; }
   const k = ev.key;
