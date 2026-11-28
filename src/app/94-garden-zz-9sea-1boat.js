@@ -269,7 +269,7 @@ function _gseaAnimStep() {
 }
 
 /* ---------- the way there: round a pier's end, a point, a moored boat (a half-cell grid searched once for each order) ---------- */
-const GSEA_ROUTE = Object.freeze({ step: 0.5, ring: 0.6, pad: 7, max: 3000, reach: 0.95, stuckMs: 1600, backS: 1.2 });
+const GSEA_ROUTE = Object.freeze({ step: 0.5, ring: 0.6, pad: 7, max: 3000, reach: 0.95, stuckMs: 1000, backS: 1.2 });
 /** Room for her here (her beam round her middle): the water classes, a pier's deck, the swell band, rocks, the things afloat. Quick: not
  *  the shore's own foot probe (the controller's probes still have the last word). near: her own two ends of the way, the middle alone. */
 function _gseaRoomAt(B, x, y, near) {
@@ -331,7 +331,7 @@ function _gseaRoute(B, to) {
 }
 /** The point she steers for now on her way to tgt (the route's next corner); a new route for a new order, and again when she is held up. */
 function _gseaWay(B, tgt) {
-  if (B.routeFor !== tgt) { let r = null; try { r = _gseaRoute(B, tgt); } catch (e) { r = null; } B.route = r; B.routeFor = tgt; B.routeI = 0; B.prog = null; }
+  if (B.routeFor !== tgt) { let r = null; try { r = _gseaRoute(B, tgt); } catch (e) { r = null; } B.route = r; B.routeFor = tgt; B.routeI = 0; B.blockT = 0; }
   const R = B.route; if (!R || !R.length) return tgt;
   while (B.routeI < R.length - 1) {
     const a = R[B.routeI], b = R[B.routeI + 1];
@@ -358,7 +358,7 @@ function _gseaStep(dt) {
     const dx = tgt.x - B.x, dy = tgt.y - B.y, dist = Math.hypot(tgtEnd.x - B.x, tgtEnd.y - B.y), brg = Math.atan2(dy, dx) * 180 / Math.PI;
     const arrive = B.auto === 'home' ? 0.75 : 0.5;
     if (dist < arrive) {
-      const then = B.then, home = B.auto === 'home'; B.target = null; B.then = null; B.auto = null; B.tack = 0; B.route = null; B.routeFor = null; B.prog = null;
+      const then = B.then, home = B.auto === 'home'; B.target = null; B.then = null; B.auto = null; B.tack = 0; B.route = null; B.routeFor = null; B.blockT = 0;
       if (home) { _gseaDock(B); return; }
       if (typeof then === 'function') { try { then(true); } catch (e) { console.error('[garden sea]', e); } }
     } else {
@@ -388,12 +388,10 @@ function _gseaStep(dt) {
     B.boomSide = side; B.boom += (boom - B.boom) * Math.min(1, dt * 2.2);
     if (gust > 0.6 && _gseaNow() - _gsea.gustT > 6000) { _gsea.gustT = _gseaNow(); try { gardenSfx('sailflap'); } catch (e) { /* quiet */ } }
   }
-  // held up on her way (a bank, a corner, the near side of a pier): she backs off a little, then finds her way again from there
-  if (tgt && !fishing) {
-    const now = _gseaNow(), q = B.prog;
-    if (!q || Math.hypot(B.x - q.x, B.y - q.y) > 0.3) B.prog = { x: B.x, y: B.y, t: now };
-    else if (now - q.t > GSEA_ROUTE.stuckMs && !(B.backT > 0)) { B.backT = GSEA_ROUTE.backS; B.prog = { x: B.x, y: B.y, t: now + GSEA_ROUTE.backS * 1000 }; }
-  } else { B.prog = null; B.backT = 0; }
+  // held up on her way (pressed a second against a bank, a corner, the near side of a pier: not merely slow, as turning under sail is):
+  // she backs off a little, then finds her way again from there
+  if (tgt && !fishing) { if ((B.blockT || 0) > GSEA_ROUTE.stuckMs / 1000 && !(B.backT > 0)) { B.backT = GSEA_ROUTE.backS; B.blockT = 0; } }
+  else { B.blockT = 0; B.backT = 0; }
   if (B.backT > 0) { B.backT -= dt; wantV = -(T.back || 0.5); wantW = 0; if (B.backT <= 0) B.routeFor = null; }
   if (B.anchored) { wantV = 0; if (wind || (wind = gardenSeaWind())) wantW = Math.max(-10, Math.min(10, _gseaWr(wind.from - B.h) * 0.4)); }   // (at anchor she swings to face the wind)
   if (fishing) { wantV = 0; wantW = 0; }
@@ -409,7 +407,8 @@ function _gseaStep(dt) {
   const acc = sailing ? 0.75 : 1.35; B.v += Math.max(-1.7 * dt, Math.min(acc * dt, wantV - B.v));
   // turning: oars turn her on the spot; a sail needs way on her
   const dh = B.w * dt * (sailing ? Math.min(1, 0.3 + Math.abs(B.v) / 1.1) : 1);
-  if (Math.abs(dh) > 1e-4) { if (!_gseaFits(B, B.x, B.y, B.h + dh)) B.h = _gseaWr(B.h + dh); else B.w = 0; }
+  let blocked = false;
+  if (Math.abs(dh) > 1e-4) { if (!_gseaFits(B, B.x, B.y, B.h + dh)) B.h = _gseaWr(B.h + dh); else { B.w = 0; blocked = true; } }
   // moving, in short steps; along a bank she slides, the way the leaf boats do
   let rest = B.v * dt; const n = Math.max(1, Math.ceil(Math.abs(rest) / 0.07)), st = rest / n;
   B.moving = false;
@@ -419,8 +418,9 @@ function _gseaStep(dt) {
     if (!why) { B.x = nx; B.y = ny; B.moving = true; continue; }
     let slid = false;
     for (const turn of [25, -25, 50, -50]) { const b = (B.h + turn) * Math.PI / 180, sx = B.x + Math.cos(b) * st * 0.7, sy = B.y + Math.sin(b) * st * 0.7; if (tgt && Math.hypot(tgt.x - sx, tgt.y - sy) > Math.hypot(tgt.x - B.x, tgt.y - B.y)) continue;   /* (on her way somewhere she slides along a bank only the way that gets her nearer) */ if (!_gseaFits(B, sx, sy, B.h)) { B.x = sx; B.y = sy; const nh = _gseaWr(B.h + turn * 0.04); if (!_gseaFits(B, sx, sy, nh)) B.h = nh; slid = true; B.moving = true; break; } }
-    if (!slid) { B.v *= -0.15; _gseaBump(B, why); break; }
+    if (!slid) { B.v *= -0.15; _gseaBump(B, why); blocked = true; break; }
   }
+  B.blockT = blocked ? (B.blockT || 0) + dt : Math.max(0, (B.blockT || 0) - dt);
   const p = _gseaSeatPoint(B, M.seat, _gsea.pt); _gw.px = p.x; _gw.py = p.y;
 }
 /** She has stopped against something: say why, once in a while (rule 15). */
