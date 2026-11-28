@@ -1202,6 +1202,7 @@ function gardenSnapshotClean(raw) {
     if (Array.isArray(n.g) && iv(n.g[0], 0, 99999) && iv(n.g[1], 0, 3)) nt.g = [n.g[0], n.g[1]];
     if (Object.keys(nt).length) out.nt = nt;
   }
+  if (raw.gw && typeof gardenGrowClean === 'function') { const gw = gardenGrowClean(raw.gw); if (gw) out.gw = gw; }   // (Phase 5, grow something new: 94-garden-grow-0rules.js) bred colours, hives and their honey, and what later steps add; ids and numbers only, an older app drops it
   return out;
 }
 /** What a garden tells friends about its strand (94-garden-tide-0rules.js gardenTideWire): sd the strand's own number (the same glints on
