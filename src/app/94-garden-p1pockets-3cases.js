@@ -108,7 +108,7 @@ function _p1muSpec(R, band) {
   const lights = [{ x: 480, y: 40, radius: 560, color: night ? '#c8d4ff' : eve ? '#ffd8a8' : L.glow, intensity: night ? .3 : .55 }];
   const fx = { motes: [{ x0: 160, x1: 800, y0: 60, y1: 380, n: night ? 6 : 14, c: '#fff2d0', a: .4 }] };
   if (G.kind === 'tank' && lay.tank) { const T = lay.tank; lights.push({ x: 480, y: T.y0 + 10, radius: 420, color: '#c8f0ff', intensity: .5, height: 60 }); fx.motes.push({ x0: T.x0 + 30, x1: T.x1 - 30, y0: T.y0 + 20, y1: T.y1 - 20, n: 18, c: '#e8fbff', a: .55, rise: 22, s: .8 }); fx.glints = [{ x0: T.x0 + 20, x1: T.x1 - 20, y0: T.y0 + 8, y1: T.y0 + 60, n: 10, c: '#ffffff', a: .5 }]; }
-  if (G.kind === 'moth' && lay.sheet) { lights.push({ x: 480, y: 100, radius: 320, color: '#ffd890', intensity: .9, height: 80, flicker: true }); fx.flicker = [{ x: 480, y: 102, r: 110, c: '#ffc070', a: .32, amt: .2 }]; fx.motes = [{ x0: 260, x1: 700, y0: 90, y1: 330, n: 10, c: '#fff0c0', a: .5 }]; }
+  if (G.kind === 'moth' && lay.sheet) { lights.push({ x: 480, y: 170, radius: 250, color: '#ffd890', intensity: .42, height: 80, flicker: true }); fx.flicker = [{ x: 480, y: 140, r: 60, c: '#ffc070', a: .2, amt: .2 }]; fx.motes = [{ x0: 260, x1: 700, y0: 90, y1: 330, n: 10, c: '#fff0c0', a: .5 }]; }
   if (G.kind === 'glass') { fx.motes = [{ x0: 120, x1: 840, y0: 60, y1: 300, n: 16, c: '#fffbe0', a: .45 }]; }
   if (G.kind === 'shell' && lay.window) lights.push({ x: 480, y: 150, radius: 260, color: '#d8f0ff', intensity: .22, height: 120 });
   if (G.kind === 'frame') for (const x of [300, 480, 660]) lights.push({ x, y: 150, radius: 200, color: '#ffe0a8', intensity: .3, height: 40 });
@@ -374,7 +374,7 @@ function* _p1muPaintBeds(T, G, L, lay, band) {
   // the brick bed front, its soil, flowers rising out of it (the butterflies' resting places)
   const bx0 = B.x0, bx1 = B.x1, bw = bx1 - bx0;
   T.soft((bx0 + bx1) / 2, 398, bw * .52, 8, .4);
-  T.bricks(bx0, y + 2, bx1, 396, { base: '#a8583a', h: 14, w: 34 });
+  T.clipRect(bx0, y + 2, bw, 396 - y - 2, () => T.bricks(bx0 - 34, y + 2, bx1 + 34, 396, { base: '#a8583a', h: 14, w: 34 }));
   T.rect(bx0, y + 2, bw, 6, '#8a4a30'); T.rect(bx0, y + 2, bw, 2, '#d8906a', .5); T.rect(bx0 - 2, y + 2, 4, 394 - y, '#6a3420', .7); T.rect(bx1 - 2, y + 2, 4, 394 - y, '#6a3420', .7);
   T.rect(bx0, y - 8, bw, 12, T.lin(0, y - 8, 0, y + 4, [[0, '#4a3420'], [1, '#2a1e14']]));
   yield;
@@ -425,8 +425,8 @@ function* _p1muPaintSheet(T, G, L, lay) {
   // two poles and the line, the sheet hanging from it in soft folds, lit warm from the lantern
   for (const px of [S.x0 - 24, S.x1 + 24]) { T.soft(px, 398, 14, 4, .45); T.rect(px - 4, 96, 8, 300, T.lin(px - 4, 0, px + 4, 0, [[0, '#6a4a2e'], [1, '#2e1e12']])); }
   T.stroke(`M${S.x0 - 24} 102Q${cx} 112 ${S.x1 + 24} 102`, '#d8c8a0', 2);
-  T.cloth(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0, '#ece6d6', { folds: 9, sag: 8, flare: 4, hem: 4 });
-  T.glow(cx, S.y0 + 70, 240, '#ffd890', .32);
+  T.cloth(S.x0, S.y0, S.x1 - S.x0, S.y1 - S.y0, '#d8cfb8', { folds: 9, sag: 8, flare: 4, hem: 4 });
+  T.glow(cx, S.y0 + 70, 200, '#ffd890', .12);
   T.soft(cx, 398, 260, 10, .4);
   // the lantern
   T.stroke(`M${cx} 106V122`, '#2a2a30', 1.6); T.rrect(cx - 11, 122, 22, 26, 4, '#3a3a40'); T.rrect(cx - 8, 126, 16, 18, 3, '#ffe0a0'); T.flame(cx, 142, .55);
@@ -502,6 +502,11 @@ function* _p1muPaintShore(T, G, L, lay) {
   if (lay.tray) { const R = lay.tray; T.soft((R.x0 + R.x1) / 2, R.y + 16, 80, 5, .35); T.rect(R.x0 - 10, R.y + 4, R.x1 - R.x0 + 20, 8, '#6a5038'); T.stroke(`M${R.x0 + 6} ${R.y + 12}L${R.x0 + 18} ${R.y + 30}M${R.x1 - 6} ${R.y + 12}L${R.x1 - 18} ${R.y + 30}`, '#4a3826', 4); T.rrect(R.x0, R.y - 8, R.x1 - R.x0, 12, 3, '#8a6a4a'); T.rect(R.x0 + 3, R.y - 6, R.x1 - R.x0 - 6, 7, '#d8c8a8'); }
   yield;
   for (const P of lay.stands || []) { T.soft(P.x, P.y + 2, 50, 7, .45); T.rect(P.x - 40, P.top, 80, P.y - P.top, T.lin(P.x - 40, 0, P.x + 40, 0, [[0, '#c8b898'], [1, '#8a7a5e']])); T.rect(P.x - 44, P.top - 5, 88, 6, '#d8c8a8'); T.rect(P.x - 44, P.top - 5, 88, 1.4, '#fff', .5); }
+  // a rope rail along the upper wall, knotted at each post, and a framed sea chart over the tray
+  { let d = 'M0 120'; for (let x = 0; x < 960; x += 120) d += `Q${x + 60} 138 ${x + 120} 120`; T.stroke(d, '#6a5434', 7, .9); T.stroke(d, '#c8b088', 5); T.cx.setLineDash([3, 4]); T.stroke(d, '#8a7048', 2.4, .8); T.cx.setLineDash([]);
+    for (let x = 0; x <= 960; x += 120) { T.ell(x, 120, 6, 6, '#8a7048'); T.ell(x - 1.4, 118.6, 2.2, 2.2, '#e8d8b0', .7); } }
+  if (lay.tray) { const R = lay.tray, cx0 = (R.x0 + R.x1) / 2; T.soft(cx0, 298, 54, 4, .25); T.rrect(cx0 - 54, 246, 108, 50, 3, '#5a4630'); T.rect(cx0 - 49, 251, 98, 40, '#e8dcbc');
+    T.fill(`M${cx0 - 46} 276Q${cx0 - 28} 260 ${cx0 - 6} 270T${cx0 + 36} 262L${cx0 + 46} 288H${cx0 - 46}Z`, '#c8b48a'); T.stroke(`M${cx0 - 42} 266l12 -5M${cx0 + 8} 260l9 7M${cx0 + 26} 278l11 -4`, '#7a8aa0', 1, .7); T.ell(cx0 + 32, 260, 4.4, 4.4, '#e8dcbc'); T.stroke(`M${cx0 + 32} 255v10M${cx0 + 27} 260h10`, '#a83a2a', 1, .8); }
   // a ship's lantern and a coil of rope by the wall, for the look of it
   T.soft(110, 398, 26, 4, .35); for (let i = 0; i < 4; i++) T.ell(110, 392 - i * 4, 22 - i * 2, 5, i % 2 ? '#a8885a' : '#c8a870');
 }

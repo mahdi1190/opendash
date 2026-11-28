@@ -153,12 +153,12 @@ function p1muLayout(R) {
     out.bed = { x0: 132, x1: G.next ? 828 : 940, y: 304 };   // (between the doorways: never across a way in or out)
     ids.forEach((id, i) => { const px = _p1muLin(176, 784, n, i), h = p1Hash(id); add({ w: 'b', id, mode: 'fly', x: px, y: 262 - (h % 3) * 16, bw: 40, bh: 36, px, py: _p1muPlateY(176, 784, n, i, 328), sx: px, sy: 428, col: i }); });
   } else if (G.kind === 'terr') {
-    const cols = Math.ceil(n / 2); out.shelves = [236, 340]; out.cols = cols;
-    ids.forEach((id, i) => { const c = Math.floor(i / 2), r = i % 2, x = _p1muLin(182, 778, cols, c), sy = out.shelves[r]; add({ w: 'b', id, mode: 'box', x, y: sy - 20, bw: 40, bh: 32, px: x, py: sy + 9, sx: x, sy: 428, col: c, row: r, cell: { x0: x - 26, x1: x + 26, y0: sy - 58, y1: sy } }); });
+    const rows = n > 24 ? 3 : 2, cols = Math.ceil(n / rows); out.shelves = rows === 3 ? [190, 284, 378] : [236, 340]; out.cols = cols;   // (three shelves once two would crowd them)
+    ids.forEach((id, i) => { const c = Math.floor(i / rows), r = i % rows, x = _p1muLin(182, 778, cols, c), sy = out.shelves[r]; add({ w: 'b', id, mode: 'box', x, y: sy - 20, bw: 40, bh: 32, px: x, py: sy + 9, sx: x, sy: 428, col: c, row: r, cell: { x0: x - 26, x1: x + 26, y0: sy - 58, y1: sy } }); });
   } else if (G.kind === 'moth') {
     out.sheet = { x0: 252, x1: 708, y0: 110, y1: 330 };
     const cols = Math.min(5, Math.max(1, n)), rows = Math.ceil(n / cols);
-    ids.forEach((id, i) => { const c = i % cols, r = Math.floor(i / cols), h = p1Hash(id), px = _p1muLin(276, 684, n, i); add({ w: 'b', id, mode: 'pin', py: _p1muPlateY(276, 684, n, i, 372), x: _p1muLin(304, 656, cols, c) + (h % 17) - 8, y: _p1muLin(156, 292, rows, r) + ((h >>> 4) % 13) - 6, bw: 40, bh: 34, px,  sx: px, sy: 428, col: i }); });
+    ids.forEach((id, i) => { const c = i % cols, r = Math.floor(i / cols), h = p1Hash(id), px = _p1muLin(276, 684, n, i); add({ w: 'b', id, mode: 'pin', py: _p1muPlateY(276, 684, n, i, 372), x: _p1muLin(304, 656, cols, c) + (h % 17) - 8, y: _p1muLin(156, 292, rows, r) + ((h >>> 4) % 13) - 6, bw: 50, bh: 42, px,  sx: px, sy: 428, col: i }); });
   } else if (G.kind === 'stone') {
     const F = typeof GP_FOSSILS !== 'undefined' ? GP_FOSSILS : [], nf = Math.max(1, F.length), seen = new Set();
     out.plinths = F.map((P, k) => ({ id: P.id, name: P.name, x: _p1muLin(262, 726, nf, k), y: 404, top: 352, w: 184 }));   // (the first clear of the door's architrave, the last clear of the drawer cabinet)
