@@ -485,6 +485,12 @@ const GARDEN_DECOR = _gdRows([
   _gD('p3-cider-jug', 'A cider jug', 'ornament', { craft: 1, price: 0, look: { c: '#a86a3e', c2: '#e8d8b0', h: 0.4, parts: [['orb', { y: -9, r: 8 }], ['post', { y: -16, w: 6, h: 6 }]] }, blurb: 'From pressing apples with Quince. Empty. It smells of autumn.' }),
   _gD('p3-log-stack', 'A log stack', 'ornament', { craft: 1, price: 0, look: { c: '#c8a878', c2: '#7a5a3a', h: 0.9, parts: [['box', { w: 54, h: 40 }]] }, blurb: 'Stacked with Hollin. It leans. All good stacks lean.' }),
   _gD('p3-odd-job-sign', 'An odd-job sign', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#f4ecd8', h: 1.1, parts: [['post', { w: 4, h: 46 }], ['block', { y: -50, w: 48, h: 24 }]] }, blurb: '“Back in five minutes. Gone fishing. Signed, the post.” From swap-jobs day.' }),
+  // (p3folk, builder 2) what campfire stories and friend treasure give: a toasting fork (your first golden marshmallow), a story stone (five
+  // tales round a fire), a carved fireside bench (ten tales: a seat of its own kind) and the treasure tin (dug up for good, its lid scratched)
+  _gD('p3-toasting-fork', 'A toasting fork', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#f2e6c8', h: 0.8, parts: [['post', { w: 3, h: 38 }], ['orb', { y: -40, r: 4, c: '#f2e6c8' }]] }, blurb: 'For marshmallows. Yours came out golden the first time. Pip has never managed it.' }),
+  _gD('p3-story-stone', 'A story stone', 'ornament', { craft: 1, price: 0, look: { c: '#9a948a', c2: '#c8a050', h: 0.6, parts: [['stone', { w: 30 }], ['stone', { y: -14, w: 20 }]] }, blurb: 'Five tales told round a fire. Someone has scratched a little flame on it.' }),
+  _gD('p3-fireside-bench', 'A carved fireside bench', 'seat', { craft: 1, price: 0, w: 2, effect: { kind: 'sit' }, look: { c: '#7a5a3a', c2: '#c8a878', h: 0.45, parts: [['box', { x: -34, w: 14, h: 12 }], ['box', { x: 34, w: 14, h: 12 }], ['block', { y: -22, w: 96, h: 9 }]] }, blurb: 'A log bench with tales carved down its side. Ten of them, so far.' }),
+  _gD('p3-treasure-tin', 'A treasure tin', 'ornament', { craft: 1, price: 0, look: { c: '#8a929a', c2: '#c8a050', h: 0.35, parts: [['stone', { w: 26 }], ['box', { y: -10, w: 18, h: 9, c: '#8a929a' }]] }, blurb: 'The tin your friends dug up, and buried again, and dug up. Their names are scratched on the lid.' }),
   // 2.23: made at the crafting bench (94-garden-craft-0rules.js), never sold: craft: 1 keeps them out of the shop, price 0 means the market pays nothing for them
   _gD('flower-barrow', 'Flower barrow', 'planter', { craft: 1, price: 0, w: 2, look: { c: '#a86a3a', c2: '#e87a9a', h: 0.7, parts: [['box', { w: 40, h: 18, y: -6 }], ['post', { x: -24, w: 4, h: 10, y: 0 }], ['orb', { x: 16, r: 6, y: 2, c: '#3a3a3a' }], ['bush', { x: -8, y: -22, w: 20, clip: 'sway' }], ['bush', { x: 10, y: -22, w: 16, clip: 'sway' }]] }, blurb: 'Parked for good.' }),
   _gD('herb-rack', 'Drying rack', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#7aa45a', h: 0.9, parts: [['post', { x: -16, w: 4, h: 44 }], ['post', { x: 16, w: 4, h: 44 }], ['block', { y: -42, w: 42, h: 4 }], ['bush', { x: -9, y: -20, w: 11, h: 18, clip: 'sway' }], ['bush', { x: 9, y: -20, w: 11, h: 18, clip: 'sway' }]] }, blurb: 'Hang it, forget it, cook with it.' }),
@@ -572,6 +578,9 @@ const GARDEN_DECOR = _gdRows([
     ['hf-picture', 'A painted picture', 32, { hp: 'wall', hw: 54, hd: 0, hh: 44, fk: 'picture', v: 3, look: { c: '#c8a050', c2: '#6a9ac8' }, blurb: 'Home. The hills, the falls or the quay, in a gilt frame.' }],
     // (p3folk) for knowing what everyone in the vale loves to eat: never sold; painted in 94-garden-native-painted-decor-8p3folk.js
     ['hf-p3-plate-rack', 'Plate rack of the vale', 0, { craft: 1, hp: 'wall', hw: 92, hd: 0, hh: 56, fk: 'shelf', look: { c: '#8a5a32', c2: '#f4ecd8' }, blurb: 'Home. Nine plates, one for each of the vale’s folk, in their colours. You know what they all love to eat.' }],
+    // (p3folk) the Moments book's pictures: a framed pressing of five flowers for every five pages; painted in 94-garden-native-painted-decor-8p3folk.js
+    ['hf-p3-moments-1', 'Pressed flowers, framed', 0, { craft: 1, hp: 'wall', hw: 60, hd: 0, hh: 48, fk: 'picture', look: { c: '#c8a050', c2: '#e8dcc8' }, blurb: 'Home. Five flowers pressed in the Moments book, in a frame: a maple leaf, a forget-me-not, a moon daisy, a marsh marigold and a dandelion clock.' }],
+    ['hf-p3-moments-2', 'More pressed flowers, framed', 0, { craft: 1, hp: 'wall', hw: 60, hd: 0, hh: 48, fk: 'picture', look: { c: '#8a6a44', c2: '#ece4d4' }, blurb: 'Home. Five more from the Moments book: apple blossom, clover, a buttercup, a violet and a snowdrop.' }],
     ['hf-mirror', 'Little mirror', 36, { lv: 3, hp: 'wall', hw: 38, hd: 0, hh: 49, fk: 'picture', look: { c: '#d8b45a', c2: '#cfe4ec' }, blurb: 'Home. Just right for checking your hat on the way out.' }],
     ['hf-wall-clock', 'Wall clock', 45, { lv: 5, hp: 'wall', hw: 41, hd: 0, hh: 54, fk: 'clock', look: { c: '#6a4426', c2: '#f4ecd8' }, blurb: 'Home. It keeps the real time, and ticks.' }],
     ['hf-fairy-lights', 'Fairy lights', 35, { lv: 2, hp: 'string', hw: 140, hd: 0, hh: 30, fk: 'lights', look: { c: '#2e3a2a', c2: '#ffd86a' }, blurb: 'Home. A reel of little lights: pin one end up, walk, pin the other. They come on by themselves at dusk.' }],
@@ -884,6 +893,10 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'open-house', label: 'Open house', hint: 'Have 5 of the folk round for tea.', icon: 'coffee', fact: 'p3Tea', of: 5, reward: { c: 40 } },
   { id: 'good-company', label: 'Good company', hint: 'Walk along with 5 of the folk.', icon: 'footprints', fact: 'p3Walk', of: 5, reward: { c: 30 } },
   { id: 'willing-hands', label: 'Willing hands', hint: 'Lend a hand with all four seasonal chores.', icon: 'hand-helping', fact: 'p3Chore', of: 4, reward: { c: 40 } },
+  { id: 'talk-of-the-vale', label: 'Talk of the vale', hint: 'Tell one of the folk your news, and let it go all the way round the vale.', icon: 'message-circle', fact: 'p3Rumour', of: 1, reward: { c: 30 } },
+  { id: 'fireside', label: 'Fireside', hint: 'Hear 10 tales round a campfire.', icon: 'flame', fact: 'p3Tales', of: 10, reward: { c: 40 } },
+  { id: 'buried-treasure', label: 'Buried treasure', hint: 'Have friends find your buried tins 3 times.', icon: 'shovel', fact: 'p3Tin', of: 3, reward: { c: 30 } },
+  { id: 'moments-book', label: 'Moments', hint: 'Fill the first ten pages of the Moments book.', icon: 'flower-2', fact: 'p3Moments', of: 10, reward: { c: 40 } },
 ]);
 
 /* ---------- daily garden tasks and weekly garden quests ----------

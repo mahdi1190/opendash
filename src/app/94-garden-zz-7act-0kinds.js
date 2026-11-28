@@ -77,6 +77,7 @@ const GARDEN_KINDS = Object.freeze({
   'p3-leaf-house': { name: 'the leaf house', decor: ['p3-leaf-house'], pet: 'leaves' },
   'p3-rod-rest': { name: 'the rod rest', decor: ['p3-rod-rest'], pet: 'stump', noPerch: true },
   'p3-postbox': { name: 'the little post box', decor: ['p3-little-postbox'], pet: 'board', noPerch: true },
+  'p3-fireside-bench': { name: 'the fireside bench', decor: ['p3-fireside-bench'], acts: [{ act: 'sit', stand: [-0.25, 0.08], deg: 90, seat: 0.4 }, { act: 'sit', stand: [0.25, 0.08], deg: 90, seat: 0.4 }], pet: 'bench' },   // (campfire stories' prize: two to sit on it)
   /* water you work, wish in or drink from */
   pump: { name: 'the pump', arts: ['pump'], decor: ['water-pump'], words: ['pump'], acts: [{ act: 'pump', stand: [-0.74, 0.12], deg: 0, edge: true }], pet: 'pump', drink: true },   // side on at the lever's end
   well: { name: 'the wishing well', arts: ['wish'], paint: 'wish', w: 1.4, h: 0.8, words: ['well', 'wish'], acts: [{ act: 'wish', stand: [0, 0.95], deg: -90, reach: 3.2 }], pet: 'well', drink: true },

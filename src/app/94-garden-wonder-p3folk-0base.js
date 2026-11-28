@@ -292,7 +292,7 @@ function gardenFolkPropArt(V, pose, face, view, walk, fig) {
   if (!acc && !held) return fig;
   let out = fig;
   const list = acc ? acc.split(',') : [];
-  if (held && !list.includes(held)) list.push(held);
+  if (held && !list.some(a => a.startsWith(held))) list.push(held);
   for (const a of list) {
     if (!a) continue;
     if (a === 'crown') { const H = P3_HEAD[v][id]; if (H) out = _p3Inject(out, 'class="gca-hd"', _p3CrownSvg(H[0], H[1], H[2], v === 'e', view === 'n')); continue; }
@@ -303,7 +303,7 @@ function gardenFolkPropArt(V, pose, face, view, walk, fig) {
   return out;
 }
 /** What a pose has in its hands while it is done (a stone lifted, a log carried, the brook's net). */
-const _P3_POSE_HELD = Object.freeze({ heave: 'stone', stack: 'log', net: 'net' });
+const _P3_POSE_HELD = Object.freeze({ heave: 'stone', stack: 'log', net: 'net', toast: 'stick' });   // (toast: a marshmallow on a stick, by the fire; a burnt one is 'stickb', held instead)
 /** Into the group whose opening tag carries `marker`, just before it closes (so it is drawn over the group's own parts and moves with it). */
 function _p3Inject(svg, marker, add) {
   const i = svg.indexOf(marker); if (i < 0) return svg;
@@ -345,6 +345,8 @@ const _P3_HELD = Object.freeze({
   rod: '<path d="M0 0L28 -30" stroke="#6e4c2a" stroke-width="1.5" stroke-linecap="round"/><path d="M28 -30Q44 -10 46 12" stroke="#f4f4ea" stroke-width=".45" fill="none" opacity=".8"/><circle cx="46" cy="12" r="1.1" fill="#d8453a"/>',
   lantern: '<path d="M0 -1v-4" stroke="#3a2a1c" stroke-width=".7"/><rect x="-2.8" y="0" width="5.6" height="7" rx="1.4" fill="#5a5048"/><rect x="-2.2" y=".7" width="4.4" height="5.6" rx="1" fill="#ffe08a"/><circle cy="3.6" r="6" fill="#ffd27a" opacity=".22"/>',
   spoon: '<path d="M0 2L1 -12" stroke="#a87a4a" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="1.2" cy="-14" rx="2.2" ry="3" fill="#a87a4a"/><ellipse cx=".8" cy="-14.4" rx="1.2" ry="1.8" fill="#c8a070"/>',
+  stick: '<path d="M0 1L22 -7" stroke="#6e4c2a" stroke-width="1.3" stroke-linecap="round"/><path d="M-.4 .5L21.6 -7.5" stroke="#a88456" stroke-width=".4" opacity=".7"/><ellipse cx="23.6" cy="-8" rx="3" ry="2.5" fill="#e8b45a"/><ellipse cx="22.8" cy="-8.8" rx="1.1" ry=".6" fill="#fff" opacity=".5"/>',
+  stickb: '<path d="M0 1L22 -7" stroke="#6e4c2a" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="23.6" cy="-8" rx="3" ry="2.5" fill="#3a2a20"/><ellipse cx="24.6" cy="-15" rx="3.4" ry="2.6" fill="#8a8480" opacity=".35"/><ellipse cx="26" cy="-21" rx="4" ry="3" fill="#a8a29c" opacity=".22"/>',
   satchel: '<path d="M-5 -16L4 2" stroke="#6a4a2a" stroke-width="1"/><rect x="0" y="-1" width="9" height="7.4" rx="1.8" fill="#a8763e"/><rect x=".4" y="-1" width="8.2" height="2.8" rx="1.4" fill="#c8945a"/><path d="M2 -2.4l4 -1.6l2.6 2.6l-5.6 1z" fill="#f2ead8"/>',
 });
 /** The day's accessories change (a new day, a birthday, swap day): every villager is drawn again once (nothing per frame). */

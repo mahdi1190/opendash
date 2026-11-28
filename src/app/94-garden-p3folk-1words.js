@@ -243,3 +243,142 @@ const P3_SWAP_SAY = Object.freeze({
   notYet: 'The lamps are lit at dusk. Come back when the light goes.',
   done: 'You have done your swap-day job. Everyone is very impressed, and very confused.',
 });
+/* ---------- the rumour mill (step 3): what you tell them, how it comes back, and who comes round to see. {a} the thing with its 'a' or
+   'an', {thing} its name, {size} its size in words, {from} who they heard it from, {host} a friend's first name (what a visiting friend
+   hears), {game} the game, {who} the villager you beat. s: the stages 1 to 3 said to you; c: the same as a clause
+   about you, for a friend visiting your vale (they hear it from whoever carries it now: "Did you hear? Sam caught a pike as long as a broom!"). ---------- */
+const P3_RUMOUR_WORDS = Object.freeze({
+  fish: Object.freeze({ tell: 'I caught {a}{size}.', s: ['{from} says you caught {a} as long as a broom!', 'Heard you wrestled {a} the size of a boat!', 'They’re saying you caught {a} so big it caught you back, and you rowed it home.'],
+    c: ['{host} caught {a} as long as a broom', '{host} wrestled {a} the size of a boat', '{host} caught {a} so big it caught them back'], visit: 'I had to see for myself. Is it true about the {thing}?' }),
+  bug: Object.freeze({ tell: 'I caught {a} in my net.', s: ['{from} says you caught {a} with your bare hands!', 'Heard you caught {a} as big as a teacup!', 'They’re saying you tamed {a}, and it follows you about.'],
+    c: ['{host} caught {a} with their bare hands', '{host} caught {a} as big as a teacup', '{host} has tamed {a}, and it follows them about'], visit: 'I had to come and ask. Is it true about the {thing}?' }),
+  dig: Object.freeze({ tell: 'I found {a} on the shore.', s: ['{from} says you found {a}, and it might be very old!', 'Heard you found {a} that once belonged to a king!', 'They’re saying you found a whole chest of treasure. With {a} on top.'],
+    c: ['{host} found {a}, and it might be very old', '{host} found {a} that once belonged to a king', '{host} found a whole chest of treasure'], visit: 'I had to see for myself. Is it true about the {thing}?' }),
+  win: Object.freeze({ tell: 'I beat {who} at {game}.', s: ['{from} says you beat {who} at {game}. By miles!', 'Heard you won at {game} without even trying!', 'They’re saying nobody in the vale has ever beaten you at {game}. Not once. Ever.'],
+    c: ['{host} beat {who} at {game}, by miles', '{host} won at {game} without even trying', 'nobody has ever beaten {host} at {game}'], visit: 'I had to come and ask. Is it true about {game}?' }),
+  veg: Object.freeze({ tell: 'My prize {thing} weighs {size}.', s: ['{from} says your {thing} weighs as much as a sheep!', 'Heard your {thing} is the size of a barrel!', 'They’re saying your {thing} has a shadow of its own. A big one.'],
+    c: ['{host}’s {thing} weighs as much as a sheep', '{host}’s {thing} is the size of a barrel', '{host}’s {thing} has a shadow of its own'], visit: 'I had to see for myself. Is it true about your {thing}?' }),
+});
+/** How each one takes it when you tell them, what they add when they pass it on, and their answer at your door. */
+const P3_RUMOUR_VOICE = Object.freeze({
+  pip: Object.freeze({ told: 'Really? I’m telling Bramble. I’m telling everyone!', tail: 'I’d have jumped in after it.', yes: 'I knew it! I’m telling everyone. Again.', no: 'Smaller? It’ll be bigger again by teatime. They always are.', passed: 'I might have told Bramble. And a few others. And a duck.' }),
+  quince: Object.freeze({ told: 'Oh! Wait till the bees hear.', tail: 'I’ve told the bees.', yes: 'True! Oh, the bees will be thrilled.', no: 'Smaller? Well. I shan’t tell the bees. They’d be ever so disappointed.', passed: 'The bees know. I may have told a hare or two as well.' }),
+  tam: Object.freeze({ told: 'Right. I won’t tell anyone. Probably.', tail: 'Thought you’d want to know what they’re saying.', yes: 'True. Right. I’ll go back down and tell the roots.', no: 'Smaller. Right. That’s still quite big, underground.', passed: 'I didn’t tell anyone. I told one person. Then they told some people.' }),
+  bramble: Object.freeze({ told: 'I shall make a note of that.', tail: 'I have made a note.', yes: 'True. I shall put it on the map, with a little drawing.', no: 'Smaller. I shall rub out a little of the drawing, then.', passed: 'I made a note. Then someone read my notes. Then everyone had.' }),
+  thistle: Object.freeze({ told: 'Well done, dear! I won’t say a word.', tail: 'Is it true, dear?', yes: 'I knew it, dear. I always know.', no: 'Smaller, dear? Still. It’s the getting out there that counts.', passed: 'I didn’t say a word, dear. Well. One word. Then a few more.' }),
+  wick: Object.freeze({ told: 'Interesting. I shall mention it. To nobody.', tail: 'I heard it from an owl. Well. From me.', yes: 'True. I suspected. I suspect everything.', no: 'Smaller. Things are, close up. Except the moon.', passed: 'I mentioned it to nobody. Nobody is very chatty, it turns out.' }),
+  angler: Object.freeze({ told: 'Is that so. Hm.', tail: 'They get bigger with every telling. I should know.', yes: 'Good for you. Don’t let it go to your head.', no: 'Smaller. They always are, when you get them home.', passed: 'I may have said something. In passing.' }),
+  hollin: Object.freeze({ told: 'Huh. Good.', tail: 'So they say.', yes: 'Good.', no: 'Mm. Honest of you.', passed: 'I said it to the angler. He said it to everyone.' }),
+  perpetua: Object.freeze({ told: 'I shall pass it on. Slowly.', tail: 'News travels faster than I do. Most things do.', yes: 'True! Then I shall deliver it properly. In person.', no: 'Smaller. Then I shall go back and correct everyone. It may take a while.', passed: 'I passed it on. It went faster without me.' }),
+});
+const P3_RUMOUR_SAY = Object.freeze({
+  tellWord: (name) => `Tell ${name} something`,
+  ask: 'Go on, then. What’s the news?',
+  none: 'Nothing new today? Never mind. Something always happens.',
+  yes: 'It’s true!',
+  no: 'It was smaller, really',
+  arrive: (name, line) => `${name} is telling everyone that ${line}`,
+  old: 'That old news? Everyone’s heard it. Tell me something new.',
+  heard: ['Did you hear? ', 'I heard ', 'They’re all saying '],
+});
+/** The games by their name in a sentence. */
+const P3_RUMOUR_GAMES = Object.freeze({ race: 'a race', seek: 'hide and seek', hide: 'hide and seek', stones: 'skimming stones', hunt: 'the treasure hunt' });
+/* ---------- campfire stories (step 10). P3_FIRESIDE: light small stories you have heard (their story id), told again by the fire in three
+   lines, each with the shadow pictures the smoke throws (P3_SHADOWS in 94-garden-wonder-p3folk-a-fire.js). Only gentle, light ones: never
+   the main line, an arc, or anything sad. P3_TALES: two of each villager's own, light; one or two point the way to a kind of place
+   ({way}: the way from the fire to the nearest of that kind, worked out from the layout; alt when the layout has none). ---------- */
+const P3_FIRESIDE = Object.freeze([
+  Object.freeze({ id: 'hats', tale: 'v-hats', name: 'Where hats go', lines: ['Pip kept losing his hats. Seven in a year. He thought they were running away to sea.', 'Then someone looked behind the waterfall, and there they were: eleven hats, all in a heap, all Pip’s size.', 'He was a bit disappointed, honestly. He’d been proud of them.'], pics: [['hat', 'otter'], ['hat', 'hat'], ['otter']] }),
+  Object.freeze({ id: 'frogs', tale: 'v-frogs', name: 'The frog choir', lines: ['Mother Thistle has a choir. It is mostly frogs.', 'She stands on a root and waves a twig, and the frogs sing whatever they like, whenever they like.', 'It isn’t about the singing, she says. It’s that nobody has to sing on their own.'], pics: [['hedgehog'], ['frog', 'frog'], ['frog', 'hedgehog', 'frog']] }),
+  Object.freeze({ id: 'umbrella', tale: 'v-umbrella', name: 'The umbrella', lines: ['There’s an umbrella that goes from bench to bench round the vale.', 'Its label says: if found, please return to the owner of this umbrella. On the back: that’s you now.', 'It leaks on the left. They all leak on the left.'], pics: [['umbrella'], ['umbrella', 'rain'], ['rain', 'umbrella']] }),
+  Object.freeze({ id: 'heron', tale: 'v-scarecrow', name: 'I am a heron', lines: ['Bramble made a scarecrow out of a broom and a very long sock, and wrote on it: I AM A HERON. GO AWAY.', 'The crows went away. A real heron came, and stood beside it, and looked at it for a long time.', 'It eats his peas. He says it’s a compliment to the likeness.'], pics: [['heron'], ['heron', 'heron'], ['heron', 'bird']] }),
+  Object.freeze({ id: 'quack', tale: 'v-toy-duck', name: 'The duck in the reeds', lines: ['When Pip was tiny he lost a wooden duck called Quack, in a river. He didn’t know which river.', 'So he swam down all of them. For years. And one day Quack came up in somebody’s net.', 'Now they take turns with it. Same as with a dog.'], pics: [['duck'], ['otter', 'fish'], ['duck', 'otter']] }),
+  Object.freeze({ id: 'specs', tale: 'v-specs', name: 'Tam’s spectacles', lines: ['Tam has a pair of spectacles. They have no glass in them at all.', 'They’re not for seeing, he says. They’re for looking like someone who reads.', 'He lost them by the bean poles once. He couldn’t look for them. He couldn’t see.'], pics: [['mole'], ['mole', 'star'], ['mole', 'tree']] }),
+  Object.freeze({ id: 'worms', tale: 'v-worms', name: 'The worm tally', lines: ['Tam keeps a tally on his tunnel wall, with a claw.', 'Two hundred and fourteen worms. That’s how many the anglers have had from his tunnels.', 'He doesn’t want them back. He just thinks somebody should know there’s a number.'], pics: [['mole'], ['fish', 'fish'], ['mole', 'moon']] }),
+  Object.freeze({ id: 'goose', tale: 'v-under-bench', name: 'Under the bench', lines: ['Under one of the benches, carved in big young letters: BRAMBLE IS A GOOSE. Signed, Q.', 'Beside it, very small and neat: I AM NOT. Signed, B. And under that: GOOSE.', 'Bramble came back the next day with a ruler, to make the letters straight. Sixty years they’ve been friends.'], pics: [['goose'], ['badger', 'goose'], ['hare', 'badger']] }),
+  Object.freeze({ id: 'weather', tale: 'v-weather', name: 'To the Weather', lines: ['Someone posted a letter addressed TO THE WEATHER. Three wet Tuesdays, it said. My washing has never been dry.', 'Nobody knew where the weather lives, so it went up the hill to Wick.', 'He wrote back. Dear Disappointed. Noted. Try Thursdays. The Weather.'], pics: [['cloud', 'rain'], ['owl', 'moon'], ['owl', 'star']] }),
+  Object.freeze({ id: 'bell', tale: 'v-fog-bell', name: 'The fog bell', lines: ['On foggy days a badger rings a ship’s bell on the shop step, slowly, over the grey water.', 'One day a little boat came out of the fog, and another badger climbed out. I know where the shop is, Len.', 'I know you do, he said, and rang it once more, for luck.'], pics: [['bell', 'cloud'], ['boat', 'badger'], ['bell', 'badger']] }),
+]);
+const P3_TALES = Object.freeze({
+  pip: Object.freeze([
+    Object.freeze({ name: 'The fish that waved', lines: ['I saw a fish wave at me once. With its fin. Like this.', 'So I waved back. And it waved again. We did that all afternoon.', 'I think it was a very polite fish. Or it had an itch.'], pics: [['fish'], ['fish', 'otter'], ['fish']] }),
+    Object.freeze({ name: 'The pool under the falls', hint: 'falls', lines: ['There’s a pool under the big falls {way}. It’s so deep it’s blue all the way down.', 'I dived for the bottom once. I found a boot. Not mine. A very old boot.', 'I put it back. It looked like it lived there.'], alt: ['There’s a pool somewhere so deep it’s blue all the way down.', 'I dived for the bottom once. I found a boot. Not mine. A very old boot.', 'I put it back. It looked like it lived there.'], pics: [['fish', 'star'], ['boot'], ['otter', 'boot']] }),
+  ]),
+  tam: Object.freeze([
+    Object.freeze({ name: 'The root that knocked', lines: ['Something knocked on my tunnel wall one night. Three knocks.', 'I knocked back. Three knocks. It knocked again. Two.', 'Turned out it was a root, growing. Roots are bad at knocking. I didn’t tell it.'], pics: [['mole'], ['tree', 'mole'], ['tree']] }),
+    Object.freeze({ name: 'The worm with a hat', lines: ['I met a worm with a hat on, once. A bit of acorn cup.', 'Very proud of it. Went round showing everybody. Nobody could see it but me.', 'That’s the trouble with underground. All the best hats, and nobody to see them.'], pics: [['mole', 'hat'], ['hat'], ['mole', 'moon']] }),
+  ]),
+  thistle: Object.freeze([
+    Object.freeze({ name: 'The soup that sang', lines: ['I made a soup once that sang, dear. A little hum, on the boil.', 'The frogs came to listen. All of them. They sat round the pot in a ring.', 'I never got the recipe right again. I think it was the frogs that made it.'], pics: [['hedgehog'], ['frog', 'frog', 'frog'], ['hedgehog', 'moon']] }),
+    Object.freeze({ name: 'The hollow', hint: 'hollow', lines: ['There’s a hollow {way}, dear, where the leaves pile up deep as your knees.', 'On autumn nights it’s the warmest place in the vale. Everybody knows. Nobody says.', 'If you find it, curl up for a minute. It does you good.'], alt: ['There’s a hollow somewhere, dear, where the leaves pile up deep as your knees.', 'On autumn nights it’s the warmest place in the vale. Everybody knows. Nobody says.', 'If you find it, curl up for a minute. It does you good.'], pics: [['tree'], ['hedgehog', 'tree'], ['hedgehog', 'star']] }),
+  ]),
+  bramble: Object.freeze([
+    Object.freeze({ name: 'The map that was wrong', lines: ['I drew a map of the vale once that was wrong in one place. A hill where there was no hill.', 'People kept walking to it. They said the view from the hill was lovely.', 'I have never corrected it. I am not sure any more which of us is right.'], pics: [['badger'], ['badger', 'tree'], ['moon', 'badger']] }),
+    Object.freeze({ name: 'The tower', hint: 'tower', lines: ['There is a tower {way}. I have drawn it from every side.', 'From the top you can see all the roads at once, like a map of themselves.', 'I went up with my pencil once and came down without drawing a thing. Some views are for looking at.'], alt: ['There is a tower I have drawn from every side.', 'From the top you can see all the roads at once, like a map of themselves.', 'I went up with my pencil once and came down without drawing a thing. Some views are for looking at.'], pics: [['badger'], ['star', 'star'], ['badger', 'moon']] }),
+  ]),
+  quince: Object.freeze([
+    Object.freeze({ name: 'The bee who got lost', lines: ['One of my bees got lost once. Came home three days late.', 'Smelling of sea salt and someone else’s roses. Wouldn’t say where she’d been.', 'Best honey we had all year. I don’t ask any more.'], pics: [['bee'], ['bee', 'boat'], ['hare', 'bee']] }),
+    Object.freeze({ name: 'The orchard ghost', lines: ['They say there’s a ghost in the orchard. It counts the apples at night.', 'I went to see. It was a hedgehog, with very good eyesight.', 'We count them together now. She always gets one more than me.'], pics: [['tree', 'moon'], ['hedgehog'], ['hare', 'hedgehog']] }),
+  ]),
+  wick: Object.freeze([
+    Object.freeze({ name: 'The star that fell', lines: ['A star fell once, right past my window. I went to look for it.', 'I found a glow-worm, very pleased with itself. It said it had been a star, once.', 'I didn’t argue. You don’t, with a glow-worm.'], pics: [['star'], ['owl', 'star'], ['owl', 'moon']] }),
+    Object.freeze({ name: 'The hut on the hill', hint: 'hut', lines: ['There’s a hut {way}, high up, with a bed and a stove and nobody in it.', 'I sleep there when the stars are good. The stove is always warm. I don’t know who lights it.', 'I leave a feather on the bed, to say thank you.'], alt: ['There’s a hut up high, with a bed and a stove and nobody in it.', 'I sleep there when the stars are good. The stove is always warm. I don’t know who lights it.', 'I leave a feather on the bed, to say thank you.'], pics: [['star', 'moon'], ['owl', 'star'], ['owl']] }),
+  ]),
+  angler: Object.freeze([
+    Object.freeze({ name: 'The one that got away', lines: ['There’s a fish in this lake I’ve been after for forty years.', 'I’ve had him on the line three times. Each time he looks at me, and lets go.', 'I think he likes the company. I know I do.'], pics: [['fish'], ['fish', 'boat'], ['boat', 'moon']] }),
+    Object.freeze({ name: 'The heron’s bet', lines: ['A heron and I had a bet once. Who’d catch the first fish of the day.', 'I got up early. He got up earlier. He always does.', 'He let me win once. I’m sure of it. He looked away on purpose.'], pics: [['heron'], ['heron', 'fish'], ['heron', 'boat']] }),
+  ]),
+  hollin: Object.freeze([
+    Object.freeze({ name: 'The oak', lines: ['There’s an oak I talk to. Older than anyone.', 'It doesn’t say much. Neither do I.', 'We get on.'], pics: [['tree'], ['tree', 'moon'], ['tree']] }),
+    Object.freeze({ name: 'The log that wouldn’t split', lines: ['Had a log once that wouldn’t split. Tried all winter.', 'In spring it put out a green shoot. Right out of the top.', 'So I let it be. It’s a tree now.'], pics: [['tree'], ['tree', 'star'], ['tree', 'tree']] }),
+  ]),
+  perpetua: Object.freeze([
+    Object.freeze({ name: 'The longest letter', lines: ['I once delivered a letter that took me eleven years.', 'When I got there, the person had written back already. I took that one too.', 'It took twelve years. They were very understanding. It was a love letter.'], pics: [['snail'], ['snail', 'star'], ['snail', 'moon']] }),
+    Object.freeze({ name: 'The race', lines: ['A hare challenged me to a race once. I said yes. Everyone laughed.', 'He ran so fast he got lost. Took a week to find the road again.', 'I was there when he arrived. I’d made tea.'], pics: [['hare'], ['hare', 'tree'], ['snail', 'hare']] }),
+  ]),
+});
+/** Make one up: three picture cards of things you did, in the order you pick them, as the start, the middle and the end of a tale. Each
+ *  kind of card has its three phrasings: {thing} its name, {a} with 'a' or 'an'. The weather's are P3_MAKE_WEATHER's. */
+const P3_MAKE = Object.freeze({
+  f: Object.freeze({ card: 'The {thing} you caught', open: 'Once there was {a} in the lake, so old it had a beard.', mid: 'Along swam {a}, and said, very politely, “Excuse me.”', end: 'And the {thing} swam off, and it is still swimming now.' }),
+  b: Object.freeze({ card: 'The {thing} you caught', open: 'Once there was {a} who wanted to see the sea.', mid: 'Then {a} landed on their nose, and would not get off.', end: 'And the {thing} flew home, and told everyone, and nobody believed it.' }),
+  c: Object.freeze({ card: 'The {thing} you saw', open: 'Once there was {a} who lived at the edge of the vale.', mid: 'Out of the bracken came {a}, and sat down, and listened.', end: 'And the {thing} went home to bed, and dreamed about it all night.' }),
+  d: Object.freeze({ card: 'The {thing} you found', open: 'Once, on the shore, there lay {a}, waiting for someone.', mid: 'Under a stone they found {a}, and it was warm.', end: 'They keep the {thing} on the shelf now. It hums on stormy nights.' }),
+  g: Object.freeze({ card: 'The game you won', open: 'Once there was {a}, right round the vale and back.', mid: 'So there was {a}, and somebody won, and it was you.', end: 'And nobody talks about who won {a} that day. Except you.' }),
+});
+const P3_MAKE_WEATHER = Object.freeze({
+  rain: Object.freeze({ card: 'The rain the other day', open: 'It was raining, the way it rains here: all sideways.', mid: 'Then the rain came, all at once, like a bucket.', end: 'And the rain stopped, and the whole vale smelled of moss.' }),
+  snow: Object.freeze({ card: 'The snow', open: 'It was snowing, the quiet kind that fills your footprints in behind you.', mid: 'Then the snow came down so thick you couldn’t see your own boots.', end: 'And in the morning the snow was gone, all but one small snowman.' }),
+  stars: Object.freeze({ card: 'Last night’s stars', open: 'It was a clear night with a million stars, and one of them was winking.', mid: 'Then a star fell, right over the hill, and they ran to find it.', end: 'And the stars came out, every single one, to see how it ended.' }),
+  wind: Object.freeze({ card: 'The wind', open: 'It was a windy day, the kind that steals hats.', mid: 'Then the wind blew so hard the washing went to the next village.', end: 'And the wind dropped, and everything was exactly where it wasn’t before.' }),
+});
+const P3_FIRE_SAY = Object.freeze({
+  light: 'Light a campfire', sit: 'Sit by the fire',
+  nowhere: 'Nowhere to light a fire just here. Try some open grass, or the sand.', day: 'A campfire is for after dusk. Come back when the light goes.',
+  lit: 'You build a ring of stones, cross the logs and strike a match. The fire catches.',
+  come: 'A few of the folk see the fire and wander over.',
+  toast: 'Toast a marshmallow', takeOut: 'Take it out',
+  mmLine: 'Press E to hold your marshmallow over the fire. Press E again when it is golden.',
+  mmHold: 'Toasting... press E when it is golden.',
+  mmWait: 'Everyone is toasting their marshmallows.',
+  mm: Object.freeze(['', 'A bit pale. Still lovely.', 'Golden! You eat it in one go.', 'Toasty brown. Crisp outside, gooey in.', 'Burnt! It’s crunchy. You eat it anyway.']),
+  mmBig: Object.freeze(['', 'Pale', 'Golden', 'Toasty', 'Burnt!']),
+  tales: 'Stories now. Everyone gets a turn.',
+  yourTurn: 'Your turn. Tell a tale you have heard, or make one up from things you have done.',
+  wait: (n) => `${n} is thinking of a tale...`,
+  listen: 'Listen to the tale.',
+  tell: 'Tell a tale', makeUp: 'Make one up', pick: 'Pick three picture cards, in the order of your story.', picked: (n) => `${n} picked. ${3 - n} to go.`,
+  noCards: 'You have not done enough to make one up yet. Catch something, or find something, and you will have a tale.',
+  pass: 'Pass for now',
+  done: Object.freeze(['The fire burns low. Goodnight, everyone.', 'What a lovely evening. The embers glow on.', 'Everyone sits a while longer, watching the sparks go up.', 'The last log settles. Somebody yawns. Then everybody does.']),
+  journal: 'Vale tales', journalNone: 'Tales told round a campfire go here.',
+  fork: 'Your first golden marshmallow! A toasting fork for your own garden is in your bag.',
+  stone: 'Five tales round the fire. A story stone for your garden is in your bag.',
+  bench: 'Ten tales round the fire. A carved fireside bench for your garden is in your bag.',
+});
+/** What the folk say about their marshmallow (Pip always burns his). */
+const P3_MM_FOLK = Object.freeze({
+  pip: 'Mine’s on fire! Again! I like them like this. I do.', tam: 'Golden. I can tell by the smell.', thistle: 'Just right, dear. You have to be patient with a marshmallow.',
+  bramble: 'Exactly golden. I timed it.', quince: 'Ooh. Golden. The bees would approve.', wick: 'Toasted in the dark. It tastes better that way.',
+  angler: 'Brown. The way it should be.', hollin: 'Mm.', perpetua: 'I have been toasting mine since Tuesday. It is perfect.',
+});

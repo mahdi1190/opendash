@@ -54,7 +54,7 @@ const VALE_GAMES = Object.freeze({
   brook: Object.freeze({ id: 'brook', name: 'Clearing the brook', word: 'Lend a hand', icon: 'waves', rule: 'Press E when something floats in front of your net.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'things', mat: 'fertiliser', matWords: 'a bag of leaf mould' }),
   press: Object.freeze({ id: 'press', name: 'The cider press', word: 'Lend a hand', icon: 'apple', rule: 'Turn the press when the marker is in the middle. Eight good turns.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'turns', mat: 'mat:timber', matWords: 'apples' }),
   logs: Object.freeze({ id: 'logs', name: 'Stacking the logs', word: 'Lend a hand', icon: 'axe', rule: 'Press E to drop the log on the stack. Eight logs.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'logs', mat: 'mat:timber', matWords: 'two logs' }),
-  fire: Object.freeze({ id: 'fire', name: 'Campfire stories', word: 'Sit by the fire', icon: 'flame', rule: 'Toast a marshmallow, then tell a story, or listen to one.', folk: [0, 3], gather: 8, ready: 20, cap: 300, coop: 1, best: 'high', unit: 'tales', mat: 'mat:timber', matWords: 'a good log for next time' }),
+  fire: Object.freeze({ id: 'fire', name: 'Campfire stories', word: 'Sit by the fire', icon: 'flame', rule: 'Toast a marshmallow, then tell a story, or listen to one.', folk: [0, 3], gather: 14, ready: 3, cap: 300, coop: 1, best: 'high', unit: 'tales', mat: 'mat:timber', matWords: 'a good log for next time' }),
 });
 const VALE_GAME_IDS = Object.freeze(Object.keys(VALE_GAMES));
 /** Who plays what, and how. asks: the games they ask you to play, in the order they like them. A villager not listed plays nothing yet. */

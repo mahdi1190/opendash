@@ -15,6 +15,7 @@
      valeP3Act(id)            the activity row for a 'p3:<what>:<who>' id: a query for this lane's things by kind, like any bench
      P3_FAV / P3_BDAY / P3_KEEP / P3_BUILD_USE / P3_CHORES / P3_SWAP / P3_GAME_FOLK   the lane's tables
      p3MonthDay(iso) / p3DayNum(iso) / p3DaysTo(iso, md) / p3Weekday(iso)   date helpers
+     p3RumourNext / p3RumourStage / p3RumourLive / p3RumourDue   the rumour mill: who carries it on, how far it has got
    ============================================================ */
 /** The poses this lane adds (each also a VF3_POSE_CLS row, so the runner draws it and friends get it as the pose word). */
 const P3_POSES = Object.freeze(['give', 'heave', 'turn', 'net', 'stack', 'sing', 'toast', 'tell', 'reach', 'hat', 'conduct', 'count2', 'jump', 'umbrella', 'angel', 'perch', 'curl', 'greet']);
@@ -115,13 +116,37 @@ const P3_CHORE_IDS = Object.freeze(Object.keys(P3_CHORES));
 function p3ChoreToday(season, weekday) { for (const id of P3_CHORE_IDS) { const C = P3_CHORES[id]; if (C.season === season && C.days.includes(weekday)) return C; } return null; }
 /** The engine's games this lane plays: the villager who does each chore (valeGamePlays asks this first, hook H6). */
 const P3_GAME_FOLK = Object.freeze({
-  bramble: Object.freeze({ wall: 1, logs: 1 }), pip: Object.freeze({ brook: 1 }), quince: Object.freeze({ press: 1 }), hollin: Object.freeze({ logs: 1 }), tam: Object.freeze({ logs: 1 }),
+  bramble: Object.freeze({ wall: 1, logs: 1, fire: 1 }), pip: Object.freeze({ brook: 1, fire: 1 }), quince: Object.freeze({ press: 1, fire: 1 }), hollin: Object.freeze({ logs: 1, fire: 1 }), tam: Object.freeze({ logs: 1, fire: 1 }),
+  thistle: Object.freeze({ fire: 1 }), wick: Object.freeze({ fire: 1 }), angler: Object.freeze({ fire: 1 }), perpetua: Object.freeze({ fire: 1 }),   // (campfire stories: anyone who is up sits by a fire)
 });
 /* ---------- swap-jobs day, 1 April (step 9): everyone does someone else's job, badly. Hollin is unswapped ("nobody wanted mine"). ---------- */
 const P3_SWAP_DAY = '04-01';
 const P3_SWAP = Object.freeze({ pip: 'bramble', bramble: 'pip', tam: 'quince', quince: 'tam', angler: 'perpetua', perpetua: 'angler', thistle: 'wick', wick: 'thistle' });
 /** What each one carries on swap day: the other's thing (drawn by the prop hook from the day). */
 const P3_SWAP_PROP = Object.freeze({ pip: 'maproll', bramble: 'rod', tam: 'jar', quince: 'spade', angler: 'satchel', perpetua: 'rod', thistle: 'lantern', wick: 'spoon' });
+/* ---------- the rumour mill (step 3): what you did goes round the vale and comes back stranger. Told at a vale minute (day number * 1440 +
+   the minute), it hops every P3_RUMOUR_HOP minutes to someone who gets on with the last one to carry it, at most P3_RUMOUR_MAX times, and
+   after P3_RUMOUR_LIFE minutes it is old news. Only garden happenings travel (a fish, a bug, a find on the shore, a game won, the prize
+   vegetable), never anything from the dashboard. ---------- */
+const P3_RUMOUR_KINDS = Object.freeze(['fish', 'bug', 'dig', 'win', 'veg']);
+const P3_RUMOUR_HOP = 90, P3_RUMOUR_MAX = 4, P3_RUMOUR_LIFE = 1440;
+/** The next one to carry a rumour (r: { k, id, d, by, h: [carriers so far] }), from those in the vale today: someone 'close' with the last
+ *  carrier first, else anyone 'warm' (never 'no' or 'cold'), in an order seeded by the rumour, so every device picks the same. '' : nobody. */
+function p3RumourNext(r, here) {
+  if (!r || !r.by || !Array.isArray(here)) return '';
+  const chain = [r.by].concat(Array.isArray(r.h) ? r.h : []), last = chain[chain.length - 1];
+  if (chain.length - 1 >= P3_RUMOUR_MAX) return '';
+  const rel = (a, b) => (typeof valeFolkRel === 'function' ? valeFolkRel(a, b) : 'warm');
+  const rank = (id) => p3Seed('p3rm|' + r.k + '|' + r.id + '|' + r.d + '|' + chain.length, id);
+  const c = here.filter(id => !chain.includes(id)).map(id => ({ id, v: rel(last, id), s: rank(id) })).filter(o => o.v === 'close' || o.v === 'warm');
+  c.sort((a, b) => ((a.v === 'close' ? 0 : 1) - (b.v === 'close' ? 0 : 1)) || (a.s - b.s));
+  return c.length ? c[0].id : '';
+}
+/** How far it has gone: the stage (0 your own words, 1 to 3 stranger and stranger) and whether it is still news at this vale minute. */
+function p3RumourStage(r) { return Math.min(3, Array.isArray(r && r.h) ? r.h.length : 0); }
+function p3RumourLive(r, nowAbs) { return !!r && Number.isFinite(r.t) && nowAbs - r.t >= 0 && nowAbs - r.t <= P3_RUMOUR_LIFE; }
+/** Hops due by now (a whole number: how many P3_RUMOUR_HOP spans since it was told, inside its life). */
+function p3RumourDue(r, nowAbs) { if (!p3RumourLive(r, nowAbs)) return Math.min(P3_RUMOUR_MAX, Math.floor(P3_RUMOUR_LIFE / P3_RUMOUR_HOP)); return Math.min(P3_RUMOUR_MAX, Math.floor((nowAbs - r.t) / P3_RUMOUR_HOP)); }
 /* ---------- the planner's hooks ---------- */
 /** This lane's things in the day's list, read once per planner context: { byWho: Map(villager -> [things for them]) }. */
 function _p3ThingsOf(ctx) {

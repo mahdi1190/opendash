@@ -24,6 +24,8 @@ const GJ_SECTIONS = Object.freeze([
   ['creatures', 'Creatures', 'leaf', '#6a8a4a'], ['plants', 'Plants', 'sprout', '#7a8a3a'], ['people', 'People', 'user', '#b0605a'],
   ['places', 'Places', 'map', '#4a7a98'], ['stories', 'Letters', 'mail', '#7a5a98'], ['keep', 'Keepsakes', 'star', '#c8902a'], ['photos', 'Photos', 'camera', '#7a5a3a'],
   ['chron', 'Chronicle', 'scroll-text', '#8a6a3a'],   // (folk3: the Chronicle, 94-garden-wonder-folk3-9chron.js)
+
+  ['moments', 'Moments', 'flower-2', '#a86a8a'],   // (p3folk: the Moments book, 94-garden-wonder-p3folk-c-moments.js)
 ]);
 /* W.'s old notes, in the margins (JOURNAL.md section 4): one ordinary sentence each, all about life before. */
 const GJ_MARGIN = Object.freeze({
@@ -121,6 +123,8 @@ function gardenJournalTab(el, m) {
     else if (_gj.sec === 'stories') _gjStories(left, right, m);
     else if (_gj.sec === 'keep') _gjKeep(left, right, m);
     else if (_gj.sec === 'chron' && typeof gardenChronicleTab === 'function') gardenChronicleTab(left, right, m);   // (folk3)
+
+    else if (_gj.sec === 'moments' && typeof gardenMomentsBookTab === 'function') gardenMomentsBookTab(left, right, m);   // (p3folk: the Moments book)
     else _gjPhotos(left, right, m);
   } catch (e) { console.error('[journal]', e); left.appendChild(_gjEl('p', 'muted', 'This page would not open. Close the journal and try again.')); }
 }
@@ -348,6 +352,8 @@ function _gjStories(left, right, m) {
   if (typeof wdBoxStories === 'function') wdBoxStories(box, m);   // the story engine's chapters (wdTaleAdd), told as you heard them
   if (typeof gardenMomentsBox === 'function') gardenMomentsBox(box, m);   // (folk3: moments you saw, to watch again)
   else box.appendChild(_gjEl('p', 'gj-hand gj-empty', 'Nothing written here yet. Stories find you: sit with people, and listen.'));
+
+  if (typeof gardenValeTalesBox === 'function') { try { gardenValeTalesBox(box, m); } catch (e) { /* optional */ } }   // (p3folk: tales told round a campfire)
   left.appendChild(_gdpBtn('If this brings anything up', { icon: 'heart', kind: 'btn-ghost', run: () => { if (typeof wdCareNote === 'function') wdCareNote(); else gardenMessage('If anything in the story is hard to read, it is fine to stop. Settings › Garden can soften the darker turns.', { icon: 'heart' }); } }));
   const h2 = right.appendChild(_gjEl('div', 'gj-etitle')); h2.innerHTML = '<h3>Letters</h3><small>tipped in, to open and read again</small>';
   const lt = right.appendChild(_gjEl('div', 'gj-letters wd-box'));

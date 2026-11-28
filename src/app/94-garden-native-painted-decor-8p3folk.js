@@ -319,6 +319,51 @@ GardenPaintedDecor.add('p3folk', (function () {
       B.f(B.circ(-20, -10, 1), IRON[0]).f(B.circ(20, -10, 1), IRON[0]);
       B.cx.restore();
     } },
+    /* ---------- campfire stories and friend treasure (builder 2): a toasting fork (0.8 H), a story stone (0.6 H), a carved fireside
+       bench (seat at 0.3 H, two cells), the treasure tin on its stone (0.35 H) ---------- */
+    'p3-toasting-fork': { box: [-18, -56, 18, 6], draw(B, o) {
+      const { r } = o; foot(B, r, 10, o, true);
+      B.stone(r, 5, -2.4, 9, 3.4, STONE, MOSS);
+      B.cx.save(); B.cx.translate(-3, 0); B.cx.rotate(-.1);
+      B.f(B.ell(0, 0, 2.6, 1), SOIL[1], .5).f(B.rr(-1.7, -31, 3.4, 31, 1.4), WOOD[1]).f(B.rr(-1.7, -31, 1.5, 31, .7), WOOD[2], .7);
+      for (let i = 0; i < 3; i++) B.s(`M-1.2 ${-26 + i * 9}h2.4`, WOOD[3], .6, .6);
+      B.f(B.rect(-2.1, -35, 4.2, 4), BRASS[0]).f(B.rect(-2.1, -35, 1.4, 4), BRASS[2], .7);
+      B.s('M0 -35V-40M0 -40Q-4.6 -41.4 -4.6 -51M0 -40Q4.6 -41.4 4.6 -51', IRON[0], 1.3).s('M-.4 -40Q-4.2 -41.6 -4.2 -50', IRON[2], .4, .7);
+      B.f(B.ell(4.6, -47.6, 3.6, 3), '#d89a4a').f(B.ell(4.4, -48.2, 3, 2.4), '#e8b45a').f(B.ell(3.4, -49, 1.3, .7), '#ffffff', .55);
+      B.cx.restore();
+    } },
+    'p3-story-stone': { box: [-22, -40, 22, 6], draw(B, o) {
+      const { r } = o; foot(B, r, 15, o, false);
+      for (const [x, y, w] of [[-12, -1.4, 4.6], [11, -1.2, 4], [7, -.6, 3]]) B.stone(r, x, y, w, w * .55, STONE, null);
+      B.f('M-11 0C-13 -12 -10 -29 -1 -32C8 -33 13 -22 12 -10L11 0Z', STONE[1]).f('M-11 0C-13 -12 -10 -29 -1 -32C2 -32.4 4 -31 4 -29C-4 -25 -6 -12 -5 0Z', STONE[0], .9);
+      B.s('M-7 -27C-3 -31 2 -31.4 6 -29', STONE[2], 1, .7).s('M9 -24C11 -18 11 -10 10 -3', STONE[3], .8, .5);
+      // the carved flame and the tally of tales under it
+      B.f('M1 -11C-3.4 -14 -2.4 -18 .4 -23C1 -19 4.6 -17.6 3.4 -13.4C4.6 -12.6 2.4 -10.4 1 -11Z', STONE[3], .75).f('M1.2 -12.4C-.6 -14.4 0 -16.6 1.2 -18.6C1.6 -16.6 2.8 -15.4 2.2 -13.6Z', STONE[2], .5);
+      B.s('M-5 -6.6v3.6M-3 -6.6v3.6M-1 -6.6v3.6M1 -6.6v3.6M3 -6.6v3.6M-6 -3.6l10.4 -3.4', STONE[3], .6, .65);
+      B.f(o.D.blob(r, -9, -1.6, 7, 2, 7, .4), MOSS[0], .8).f(o.D.blob(r, 9, -2, 5, 1.6, 6, .4), MOSS[1], .7);
+      B.tufts(r, -16, 1, 8, 4, o.season).tufts(r, 16, 1, 8, 4, o.season);
+    } },
+    'p3-fireside-bench': { box: [-62, -30, 62, 6], draw(B, o) {
+      const { r } = o; B.shadow(0, 1, 54, 6.4, .28).f(B.ell(0, 1, 46, 3.6), '#7a6244', .2);
+      // two upright rounds of log for legs, a split log for the seat, tales carved down its face (little pictures in a row)
+      for (const x of [-36, 36]) { B.f(B.rr(x - 8, -12, 16, 12, 2), OAK[1]).f(B.rr(x - 8, -12, 11, 12, 2), OAK[0]).f(B.ell(x, -12, 8, 2.2), PALE[0]).s(`M${x - 3} -12a3 .9 0 1 0 6 0a3 .9 0 1 0 -6 0`, PALE[1], .5, .8); }
+      B.f('M-56 -13Q-56 -20 -50 -20H50Q56 -20 56 -13L54 -8H-54z', OAK[1]).f(B.rr(-56, -22, 112, 5.4, 2), PALE[0]).f(B.rect(-56, -22, 112, 1.6), PALE[2], .8);
+      B.f(B.rr(-50, -17, 100, 6.4, 1.4), OAK[0], .55);
+      const pics = ['M0 -2l3 -3l3 3l-3 1z', 'M0 -5a2.4 2.4 0 1 0 .1 0z', 'M-3 -1h6l-3 -5z', 'M-3 -3q3 -4 6 0q-3 2 -6 0z', 'M0 -6l1 2.6h2.6l-2 1.6l.8 2.6l-2.4 -1.6l-2.4 1.6l.8 -2.6l-2 -1.6h2.6z'];
+      for (let i = 0; i < 10; i++) { const x = -44 + i * 9.8; B.cx.save(); B.cx.translate(x, -11.4); B.f(pics[i % pics.length], OAK[3], .7); B.cx.restore(); }
+      for (let i = 0; i < 6; i++) B.s(`M${-48 + i * 17} -20.4q6 -.6 12 0`, PALE[1], .6, .7);
+      B.f(B.ell(-56, -15.4, 2.4, 4.8), PALE[0]).f(B.ell(56, -15.4, 2.4, 4.8), PALE[1]);
+      B.tufts(r, -50, 1, 10, 4, o.season).tufts(r, 50, 1, 10, 4, o.season).tufts(r, 0, 1, 16, 4, o.season);
+    } },
+    'p3-treasure-tin': { box: [-20, -24, 20, 6], draw(B, o) {
+      const { r } = o; foot(B, r, 14, o, true);
+      B.stone(r, 0, -3, 15, 4.6, STONE, MOSS);
+      // a small tin box with a hinged lid, a little dented, names scratched on the lid
+      B.f(B.rr(-9, -15.6, 18, 9.4, 1.4), SLATE[1]).f(B.rr(-9, -15.6, 16, 8.6, 1.4), SLATE[0]).f(B.rect(-9, -12, 18, 1.2), SLATE[1], .8);
+      B.f(B.rr(-9.6, -18.4, 19.2, 3.6, 1.6), SLATE[2]).f(B.rr(-9.6, -18.4, 19.2, 1.2, .8), '#ffffff', .35).f(B.rect(-1.6, -15.4, 3.2, 3), BRASS[0]).f(B.rect(-1.6, -15.4, 1, 3), BRASS[2], .7);
+      B.s('M-7 -17.2l2 -.4l1.6 .6M-2.6 -17.4l1.4 .2M3 -17.2l2.4 -.6l1 .4', '#4a5058', .45, .8).s('M6 -10l1.6 1.4', '#ffffff', .5, .45);
+      B.f(B.ell(-8, -6.2, 2.2, .8), '#8a6a3e', .45);
+    } },
   };
 }()));
 /* The plate rack for your kitchen wall (the room kit's hand: room px round its foot, the player about 88 tall indoors). Nine plates in two
