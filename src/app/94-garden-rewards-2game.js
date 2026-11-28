@@ -13,6 +13,11 @@ const GR_DID = Object.freeze({
   fire: { 'mat:timber': 1, x: 1, say: 'You kept a good log from the fire' },
   diary: { x: 1, say: 'A pressed flower fell out of the diary' },
   visit: { 'mat:stone': 1, x: 1, say: 'Your friend left a good stone by their gate for you' },
+  // the winter drop (94-garden-zz-8winter-*.js): visit: true pays in a friend's vale too, into your own bag, under the same daily caps
+  skate: { 'mat:timber': 1, x: 1, visit: true, say: 'A branch frozen in the ice: good timber' },
+  figure: { x: 2, visit: true, say: '' },
+  mitten: { x: 1, visit: true, say: '' },
+  chestnuts: { x: 1, visit: true, say: '' },
 });
 /* One step for each `per` of that kind in today's ledger, at most `max` steps a day. w: only lines marked so. */
 const GR_DAILY = Object.freeze([
@@ -53,7 +58,7 @@ function _grGive(key, gift) {
 function gardenRewardDid(id) {
   try {
     const r = GR_DID[id]; if (!r) return;
-    if (id !== 'visit' && gpVisiting()) return;
+    if (id !== 'visit' && !r.visit && gpVisiting()) return;
     if (_grGive('did.' + id, r) && r.say) {
       if (id === 'visit') {
         const m = gardenHere();
