@@ -84,10 +84,10 @@
     B.f(sceneDraw.blob(r, 0, -27.4, 10, 1, 6, 0.5), '#7d8f4e', 0.35);
   }
   if (window.GardenPaintedDecor) GardenPaintedDecor.add('grow2', {
-    'swap-box': { box: [-20, -88, 20, 8], scale: 0.8, draw: (B, o) => swapbox(B, o) },
-    'bat-box': { box: [-18, -122, 18, 8], scale: 0.8, draw: (B, o) => batbox(B, o), anim: [] },
+    'swap-box': { box: [-20, -88, 20, 8], scale: 0.66, draw: (B, o) => swapbox(B, o) },   // (its roof about 1.35 H)
+    'bat-box': { box: [-18, -122, 18, 8], scale: 0.7, draw: (B, o) => batbox(B, o), anim: [] },   // (about 2 H to its roof; the slot 62 px up)
     'wild-sign': { box: [-18, -48, 18, 8], scale: 0.8, draw: (B, o) => wildsign(B, o) },
   });
   // a swap box a layout places (a `things` row of kind 'swap-box'): the same drawing, at the decoration's size
-  if (window.GardenPaintedProps && GardenPaintedProps.paintTable) GardenPaintedProps.paintTable['sight:swapbox'] = { box: [-20, -88, 20, 8], scale: () => 0.8, draw: (B, o) => swapbox(B, o) };
+  if (window.GardenPaintedProps && GardenPaintedProps.paintTable) GardenPaintedProps.paintTable['sight:swapbox'] = { box: [-20, -88, 20, 8], scale: () => 0.66, draw: (B, o) => swapbox(B, o) };
 })();

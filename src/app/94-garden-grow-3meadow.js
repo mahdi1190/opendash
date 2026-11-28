@@ -220,6 +220,7 @@ function gardenGrowHandRow(H, A) {
   try {
     const it = H && H.item; if (!it || !String(it).startsWith('seed:') || typeof _gw === 'undefined' || !_gw.on) return null;
     const id = it.slice(5), def = gardenPlant(id); if (!def || !gardenGrowSowable(def)) return null;
+    { const g = _gdG(); if (!g.seen['gw.tip.sow'] && !(typeof gardenVisitOn === 'function' && gardenVisitOn())) { g.seen['gw.tip.sow'] = _gdToday(); _gdSaveQuiet(); gardenMessage(`${def.name} likes rough grass too: stand on open grass off the paths and press E to scatter it. In about a week, a wildflower patch.`, { ambient: true, source: 'gw-tip', icon: 'sprout', ms: 9000 }); } }   // (the first time a wildflower packet is in your hands)
     if (A && !A.why && !A.none) return null;   // (a bed it fits: it goes in the bed, as any seed)
     const m = gardenHere(), at = _gwmLanding(m); if (gardenGrowWildAt(at.x, at.y, m)) return null;
     return { key: 'gw:sow:' + id, src: 'gw:sow', act: 'gw', words: `Scatter ${def.name.toLowerCase()} seed here`, name: '', x: at.x, y: at.y, run: () => { const r = gardenGrowSow(id); if (r && !r.ok && r.msg) gardenMessage(r.msg.replace(/\.?$/, '.'), { ambient: true, source: 'gw-sow', icon: 'sprout' }); return true; } };
