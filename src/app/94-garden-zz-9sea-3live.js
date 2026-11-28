@@ -323,3 +323,64 @@ if (typeof gartActNearby === 'function') {
     return rows;
   };
 }
+
+/* ---------- Race you home! (two boats or more out, each 8 cells or more from the pier's end) ----------
+   The starter's h gets the start second (base 36, a few seconds on); every helm whose screen sees it counts 3, 2, 1 with them; whoever
+   touches the pier's end first puts the time in their h; every screen puts the finishers in the same order. No new message. */
+const GSL_RACE = Object.freeze({ lead: 4000, reach: 1.4, far: 8, give: 60000 });
+function _gslNow() { try { return typeof _gdNow === 'function' ? _gdNow() : Date.now(); } catch (e) { return Date.now(); } }   // clock-ok: the race's start, the same on every screen
+/** Is a race on offer to you now? */
+function gardenSeaRaceButton() {
+  const M = _gsea.me, end = _gslPierEnd(); if (!M || !M.boat.mine || !end || _gsea.race) return null;
+  const B = M.boat; if (Math.hypot(B.x - end.x, B.y - end.y) < GSL_RACE.far) return null;
+  for (const O of _gsea.boats.values()) if (O !== B && !O.mine && !O.moored && !O.dropAt && O.helm != null && O.legacy == null && Math.hypot(O.x - end.x, O.y - end.y) >= GSL_RACE.far) return ['race', 'Race you home!', 'flag'];
+  return null;
+}
+function gardenSeaRaceStart() {
+  if (!gardenSeaRaceButton()) return false;
+  const start = Math.ceil((_gslNow() + GSL_RACE.lead) / 1000) * 1000;
+  _gsea.race = { start, id: Math.floor(start / 1000).toString(36), fin: new Map(), said: -1, done: false, mine: null };
+  if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
+  _gseaHud(true); return true;
+}
+/** Their h: a race they started or joined, and their finish. */
+function _gslRaceHear(A, h) {
+  const r = /-r([0-9a-z]{5,8})/.exec(String(h || '')), f = /-f([0-9a-z]{1,4})/.exec(String(h || '')); if (!r) return;
+  const start = parseInt(r[1], 36) * 1000; if (!Number.isFinite(start) || Math.abs(start - _gslNow()) > 120000) return;
+  const M = _gsea.me;
+  if (!_gsea.race && M && M.boat.mine) { _gsea.race = { start, id: r[1], fin: new Map(), said: -1, done: false, mine: null }; _gseaSay('racejoin', (A.n || 'A friend') + ' says: race you home!', 3000, 0); if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ } }
+  if (_gsea.race && _gsea.race.id === r[1] && f) _gsea.race.fin.set(A.w, parseInt(f[1], 36));
+}
+if (typeof _gslHear === 'function') { const _gslHear0 = _gslHear; _gslHear = function (A, ev, P, S) { _gslHear0(A, ev, P, S); try { _gslRaceHear(A, ev.h); } catch (e) { /* no race */ } }; }   // eslint-disable-line no-func-assign
+if (typeof _gadBody === 'function') {
+  const _gslBody1 = _gadBody;
+  _gadBody = function () { const b = _gslBody1(); const R = _gsea.race; if (b && b.h && R && _gsea.me) { const x = b.h + '-r' + R.id + (R.mine != null ? '-f' + Math.min(46655, R.mine).toString(36) : ''); if (x.length <= 64) b.h = x; } return b; };   // eslint-disable-line no-func-assign
+}
+/** Each frame: 3, 2, 1, go; your finish at the pier's end; when everyone is in (or a minute after the first), the order and the ribbons. */
+function _gslRaceFrame() {
+  const R = _gsea.race; if (!R) return;
+  const now = _gslNow(), M = _gsea.me, left = R.start - now;
+  if (left > -500) { const n = Math.ceil(left / 1000); if (n !== R.said && n >= 0 && n <= 3) { R.said = n; try { gardenMessage(n ? String(n) : 'Go!', { ms: 900 }); gardenSfx(n ? 'tick' : 'cheer'); } catch (e) { /* quiet */ } } }
+  const end = _gslPierEnd();
+  if (M && M.boat.mine && R.mine == null && left <= 0 && end && Math.hypot(M.boat.x - end.x, M.boat.y - end.y) < GSL_RACE.reach) {
+    R.mine = Math.max(1, Math.round(-left / 100)); R.fin.set(_gseaSlot(), R.mine);
+    if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
+  }
+  if (R.done) return;
+  const first = R.fin.size ? Math.min(...R.fin.values()) : null, racers = new Set([_gseaSlot()]);
+  for (const O of _gsea.boats.values()) if (!O.mine && O.helm != null && !O.moored && O.legacy == null) racers.add(O.helm);
+  const allIn = [...racers].every(w => R.fin.has(w));
+  if (R.mine != null && (allIn || (first != null && now - R.start - first * 100 > GSL_RACE.give))) {
+    R.done = true;
+    const order = [...R.fin.entries()].sort((a, b) => a[1] - b[1] || a[0] - b[0]), won = order[0] && order[0][0] === _gseaSlot();
+    try { gpSet('sea.raced', (Number(gpGet('sea.raced', 0)) || 0) + 1); if (won) gpSet('sea.raceWon', (Number(gpGet('sea.raceWon', 0)) || 0) + 1); _grGive('sea.race', { 'mat:timber': 1, x: 3 }); } catch (e) { /* the race still happened */ }
+    const name = (w) => { if (w === _gseaSlot()) return 'You'; const A = typeof _gll !== 'undefined' && _gll.actors.get(w); return (A && A.n) || 'A friend'; };
+    try { gardenMessage((won ? 'First to the quay! ' : 'A good race. ') + order.map((o, i) => (i + 1) + '. ' + name(o[0]) + ' ' + (o[1] / 10).toFixed(1) + ' s').join(', '), { ms: 7000 }); gardenSfx('cheer'); } catch (e) { /* quiet */ }
+    setTimeout(() => { if (_gsea.race === R) { _gsea.race = null; _gseaHud(true); } }, 8000);
+  }
+  if (!M && now - R.start > GSL_RACE.give * 2) _gsea.race = null;   // (ashore long since: it is over)
+}
+if (typeof gardenSeaWireFrame === 'function') {
+  const _gslWF2 = gardenSeaWireFrame;
+  gardenSeaWireFrame = function (dt) { _gslWF2(dt); try { _gslRaceFrame(); } catch (e) { _gsea.race = null; } };   // eslint-disable-line no-func-assign
+}

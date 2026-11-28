@@ -189,7 +189,7 @@ function gardenBoatAsk() {
   return true;
 }
 function gardenBoatIn() {
-  if (typeof gardenSeaBoard === 'function' && gardenSeaBoard('rowing')) return;   // (Phase 4, H16) the rowing boat is a boat of the sea engine: drawn as one boat on every screen, she leaves her post (94-garden-zz-9sea-1boat.js)
+  if (typeof gardenSeaBoard === 'function') { gardenSeaBoard('rowing'); return; }   // (Phase 4, H16) the rowing boat is a boat of the sea engine: drawn as one boat on every screen, she leaves her post (94-garden-zz-9sea-1boat.js)
   const C = GARDEN_CATCH_CELLS.boatIn;
   _gw.boat = true; _gw.path = []; _gw.reach = null; _gw.px = C.x; _gw.py = C.y;
   _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' });

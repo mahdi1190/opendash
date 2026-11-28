@@ -93,7 +93,7 @@ function _gseaWhyNot(T, x, y, own) {
 function _gseaAfloat() {
   const now = _gseaNow(); if (_gsea.afloat && now - _gsea.afloatAt < 2000) return _gsea.afloat;
   _gsea.afloatAt = now; const out = [];
-  try { for (const t of gardenAffordThings()) { if (t.kind === 'seamark') out.push({ x: t.x, y: t.y - 0.1, rx: 0.55, ry: 0.32 }); } } catch (e) { /* none */ }
+  try { for (const t of gardenAffordThings()) { if (t.kind === 'seamark') out.push({ x: t.x, y: t.y - 0.1, rx: 0.95, ry: 0.6 }); } } catch (e) { /* none */ }
   const H = gardenSeaHomes();
   for (const h of Object.values(H)) if (h.type === 'rowing' && !_gsea.boats.has(h.key)) out.push({ key: h.key, x: h.rest.x, y: h.rest.y, rx: 1.05, ry: 0.42 });
   return (_gsea.afloat = out);
@@ -280,6 +280,7 @@ function _gseaStep(dt) {
     const off = Math.abs(_gseaWr(B.h - wind.from)), gust = gardenSeaGust();
     wantV = GARDEN_SEA.sail * gardenSeaPolar(off) * wind.k * (1 + 0.45 * gust) * _gseaTrimK(B, gust);
     if (fk < 0) wantV *= 0.3;   // (easing the sheet: she slows)
+    else if (!tgt && fk <= 0) wantV = 0;   // (nobody sailing her: the sheet eased, she luffs and drifts to a stop)
     if (off < 40 && !tk && !tgt) wantW = (_gseaWr(B.h - wind.from) >= 0 ? 1 : -1) * 26;   // (in irons: she falls off the wind by herself)
     // the boom: sheeted in close-hauled, out on a run, always on the side away from the wind
     const side = _gseaWr(B.h - wind.from) >= 0 ? 1 : -1, boom = Math.max(6, Math.min(80, (off - 32) * 0.58));
@@ -288,6 +289,13 @@ function _gseaStep(dt) {
   }
   if (B.anchored) { wantV = 0; if (wind || (wind = gardenSeaWind())) wantW = Math.max(-10, Math.min(10, _gseaWr(wind.from - B.h) * 0.4)); }   // (at anchor she swings to face the wind)
   if (fishing) { wantV = 0; wantW = 0; }
+  const wedged = _gseaFits(B, B.x, B.y, B.h);
+  if (wedged) {   // (something came to her, or she was put here: back to where she last fitted, then on)
+    const g = B.good; B.v = 0; B.w = 0;
+    if (g) { const dx = g.x - B.x, dy = g.y - B.y, d = Math.hypot(dx, dy), k = d > 0.005 ? Math.min(1, 1.4 * dt / d) : 1; B.x += dx * k; B.y += dy * k; B.h = _gseaWr(B.h + _gseaWr(g.h - B.h) * k); }
+    const p0 = _gseaSeatPoint(B, M.seat, _gsea.pt); _gw.px = p0.x; _gw.py = p0.y; return;
+  }
+  if (!B.good) B.good = { x: B.x, y: B.y, h: B.h }; else { B.good.x = B.x; B.good.y = B.y; B.good.h = B.h; }
   B.w += Math.max(-260 * dt, Math.min(260 * dt, wantW - B.w));
   const acc = sailing ? 0.75 : 1.35; B.v += Math.max(-1.7 * dt, Math.min(acc * dt, wantV - B.v));
   // turning: oars turn her on the spot; a sail needs way on her
@@ -301,7 +309,7 @@ function _gseaStep(dt) {
     const why = _gseaFits(B, nx, ny, B.h);
     if (!why) { B.x = nx; B.y = ny; B.moving = true; continue; }
     let slid = false;
-    for (const turn of [25, -25, 50, -50]) { const b = (B.h + turn) * Math.PI / 180, sx = B.x + Math.cos(b) * st * 0.7, sy = B.y + Math.sin(b) * st * 0.7; if (!_gseaFits(B, sx, sy, B.h)) { B.x = sx; B.y = sy; B.h = _gseaWr(B.h + turn * 0.04); slid = true; B.moving = true; break; } }
+    for (const turn of [25, -25, 50, -50]) { const b = (B.h + turn) * Math.PI / 180, sx = B.x + Math.cos(b) * st * 0.7, sy = B.y + Math.sin(b) * st * 0.7; if (!_gseaFits(B, sx, sy, B.h)) { B.x = sx; B.y = sy; const nh = _gseaWr(B.h + turn * 0.04); if (!_gseaFits(B, sx, sy, nh)) B.h = nh; slid = true; B.moving = true; break; } }
     if (!slid) { B.v *= -0.15; _gseaBump(B, why); break; }
   }
   const p = _gseaSeatPoint(B, M.seat, _gsea.pt); _gw.px = p.x; _gw.py = p.y;
@@ -491,7 +499,7 @@ function _gseaDraw(B, dt) {
 function _gseaOars(B, NB, NF, dt) {
   const T = B.T, rowing = T.drive === 'oars' || (B.type === 'dinghy' && !_gseaSailing(B) && !B.anchored && B.look.stage >= 1);
   const on = rowing && !(B === (_gsea.me && _gsea.me.boat) && _gsea.anim && _gsea.anim.kind !== 'in');
-  _gseaA(NB, NB.oar, 'on', 'opacity', on ? '1' : '0'); _gseaA(NF, NF.oar, 'on', 'opacity', on ? '1' : '0');
+  _gseaA(NB, NB.oar, 'oarOn', 'opacity', on ? '1' : '0'); _gseaA(NF, NF.oar, 'oarOn', 'opacity', on ? '1' : '0');
   if (!on) return;
   const H = _gseaH(), a = B.h * Math.PI / 180, fb = T.fb * H, len = 1.55 * H, lockU = 0.02 * T.L * H - 0.12 * H, half = _gseaShape(0.02 * 2) * T.B * H / 2;
   // a stroke every so far rowed: the drive with the blades in, the recovery with them up
@@ -504,7 +512,7 @@ function _gseaOars(B, NB, NF, dt) {
     const lock = _gseaP(T, a, lockU, side * half, fb), s = sweep * Math.PI / 180, ou = Math.sin(s) * len, ov = side * Math.cos(s) * len, end = _gseaP(T, a, lockU + ou, side * half + ov, lift);
     const vx = end[0] - lock[0], vy = end[1] - lock[1], l = Math.hypot(vx, vy) || 1, px = -vy / l, py = vx / l;
     const N = side === near ? NF : NB, tf = `matrix(${vx.toFixed(2)} ${vy.toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)} ${lock[0].toFixed(1)} ${lock[1].toFixed(1)})`;
-    _gseaA(N, N.oar, 'tf', 'transform', tf);
+    _gseaA(N, N.oar, 'oarTf', 'transform', tf);
   }
 }
 /** A blade's dip: a ring on the water there. */
@@ -518,47 +526,48 @@ function _gseaDip(B, sweep) {
 /** The mast, boom, sail and pennant of the little boat (stage 2): drawn again only when they change by a degree or two. */
 function _gseaRig(B, NB, NF, dt) {
   const T = B.T, up = B.type === 'dinghy' && B.look.stage >= 2;
-  if (!up) { _gseaA(NB, NB.rig, 'on', 'opacity', '0'); _gseaA(NF, NF.rig, 'on', 'opacity', '0'); return; }
+  if (!up) { _gseaA(NB, NB.rig, 'rigOn', 'opacity', '0'); _gseaA(NF, NF.rig, 'rigOn', 'opacity', '0'); return; }
   const H = _gseaH(), a = B.h * Math.PI / 180, fb = T.fb * H, mu = T.mastAt * T.L * H, mastH = T.mast * H, boomZ = fb + 0.42 * H, bl = T.boom * H;
   const sailing = _gseaSailing(B), w = gardenSeaWind(), off = Math.abs(_gseaWr(B.h - w.from));
   // a sail down (lowered, at anchor) is furled along the boom; in irons, or eased right off, it shakes
   const side = B.boomSide || 1, bang = sailing ? B.boom : 4, s = bang * Math.PI / 180;
   const M0 = _gseaP(T, a, mu, 0, fb * 0.4), Mb = _gseaP(T, a, mu, 0, boomZ), Mt = _gseaP(T, a, mu, 0, fb + mastH), Be = _gseaP(T, a, mu - Math.cos(s) * bl, side * Math.sin(s) * bl, boomZ);
+  { const dxs = Be[0] - Mb[0]; if (Math.abs(dxs) < 16) Be[0] = Mb[0] + (dxs ? Math.sign(dxs) : -side) * 16; }   // (seen nearly edge-on the sail was a sliver: it keeps a little width)
   const front = Be[1] > M0[1] + 1.5, N = front ? NF : NB, O = front ? NB : NF;
-  _gseaA(N, N.rig, 'on', 'opacity', '1'); _gseaA(O, O.rig, 'on', 'opacity', '0');
+  _gseaA(N, N.rig, 'rigOn', 'opacity', '1'); _gseaA(O, O.rig, 'rigOn', 'opacity', '0');
   const luff = sailing && (off < 40 || B.v < 0.12 && off < 60), full = sailing ? 1 : 0;
   const shake = luff && _gseaMotion() ? Math.sin(_gseaNow() / 70) * 3 : 0;
   const sig = [Math.round(B.h * 2), Math.round(bang), side, full, luff ? Math.round(shake) : 0, front ? 1 : 0, B.look.sail, B.look.motif].join(',');
   if (N.a.rigSig !== sig) {
     N.a.rigSig = sig;
     const f = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
-    _gseaA(N, N.mast, 'd', 'd', `M${f(M0)}L${f(Mt)}`); _gseaA(N, N.mastlit, 'd', 'd', `M${(M0[0] - 0.6).toFixed(1)} ${M0[1].toFixed(1)}L${(Mt[0] - 0.6).toFixed(1)} ${Mt[1].toFixed(1)}`);
-    _gseaA(N, N.boom, 'd', 'd', `M${f(Mb)}L${f(Be)}`);
+    _gseaA(N, N.mast, 'mastD', 'd', `M${f(M0)}L${f(Mt)}`); _gseaA(N, N.mastlit, 'mastlitD', 'd', `M${(M0[0] - 0.6).toFixed(1)} ${M0[1].toFixed(1)}L${(Mt[0] - 0.6).toFixed(1)} ${Mt[1].toFixed(1)}`);
+    _gseaA(N, N.boom, 'boomD', 'd', `M${f(Mb)}L${f(Be)}`);
     const col = (GARDEN_BOAT_LOOKS.sail[B.look.sail] || GARDEN_BOAT_LOOKS.sail[0]).c;
-    _gseaA(N, N.sail, 'fill', 'fill', col);
+    _gseaA(N, N.sail, 'sailFill', 'fill', col);
     if (full) {
       // the belly: the sail's middle blown out to leeward
       const bel = _gseaP(T, a, mu - Math.cos(s) * bl * 0.45, side * (Math.sin(s) * bl * 0.45 + (luff ? 0.04 : 0.16) * bl), boomZ + mastH * 0.32);
       const lee = [(Mt[0] + Be[0]) / 2 + (bel[0] - (Mt[0] + Be[0]) / 2) * 1.1 + shake, (Mt[1] + Be[1]) / 2 + (bel[1] - (Mt[1] + Be[1]) / 2) * 1.1];
-      _gseaA(N, N.sail, 'd', 'd', `M${f(Mt)}L${f(Mb)}L${f(Be)}Q${f(lee)} ${f(Mt)}Z`);
+      _gseaA(N, N.sail, 'sailD', 'd', `M${f(Mt)}L${f(Mb)}L${f(Be)}Q${f(lee)} ${f(Mt)}Z`);
       const sh = [(Mt[0] + Mb[0]) / 2, (Mt[1] + Mb[1]) / 2];
-      _gseaA(N, N.sailsh, 'd', 'd', `M${f(Mt)}L${f(sh)}L${f(Be)}Q${f(lee)} ${f(Mt)}Z`);
+      _gseaA(N, N.sailsh, 'sailshD', 'd', `M${f(Mt)}L${f(sh)}L${f(Be)}Q${f(lee)} ${f(Mt)}Z`);
       // the motif on the sail: a band for a stripe, else a round mark at its middle
       const cx = (Mt[0] + Mb[0] + Be[0]) / 3, cy = (Mt[1] + Mb[1] + Be[1]) / 3, r = Math.max(2, Math.min(7, Math.abs(Be[0] - Mb[0]) * 0.16 + 2));
       const m = B.look.motif, fl = GARDEN_BOAT_LOOKS.flag[B.look.flag] || '#d8452a';
-      _gseaA(N, N.motif, 'fill', 'fill', m === 1 ? fl : m === 3 ? '#f2c84a' : m === 4 ? '#8e969a' : m === 5 ? '#e8742c' : m === 6 ? '#f2c040' : fl);
-      _gseaA(N, N.motif, 'd', 'd', m === 0 ? 'M0 0' : m === 1 ? `M${f([Mb[0] + (Mt[0] - Mb[0]) * 0.38, Mb[1] + (Mt[1] - Mb[1]) * 0.38])}L${f([Mb[0] + (Mt[0] - Mb[0]) * 0.5, Mb[1] + (Mt[1] - Mb[1]) * 0.5])}L${f([Be[0] + (Mt[0] - Be[0]) * 0.5, Be[1] + (Mt[1] - Be[1]) * 0.5])}L${f([Be[0] + (Mt[0] - Be[0]) * 0.38, Be[1] + (Mt[1] - Be[1]) * 0.38])}Z` : m === 7 ? (() => { let d = ''; for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.42 : r; d += (i ? 'L' : 'M') + (cx + Math.cos(q) * k).toFixed(1) + ' ' + (cy + Math.sin(q) * k).toFixed(1); } return d + 'Z'; })() : `M${(cx - r).toFixed(1)} ${cy.toFixed(1)}a${r.toFixed(1)} ${(r * 0.9).toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${(r * 0.9).toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z`);
+      _gseaA(N, N.motif, 'motifFill', 'fill', m === 1 ? fl : m === 3 ? '#f2c84a' : m === 4 ? '#8e969a' : m === 5 ? '#e8742c' : m === 6 ? '#f2c040' : fl);
+      _gseaA(N, N.motif, 'motifD', 'd', m === 0 ? 'M0 0' : m === 1 ? `M${f([Mb[0] + (Mt[0] - Mb[0]) * 0.38, Mb[1] + (Mt[1] - Mb[1]) * 0.38])}L${f([Mb[0] + (Mt[0] - Mb[0]) * 0.5, Mb[1] + (Mt[1] - Mb[1]) * 0.5])}L${f([Be[0] + (Mt[0] - Be[0]) * 0.5, Be[1] + (Mt[1] - Be[1]) * 0.5])}L${f([Be[0] + (Mt[0] - Be[0]) * 0.38, Be[1] + (Mt[1] - Be[1]) * 0.38])}Z` : m === 7 ? (() => { let d = ''; for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + i * Math.PI / 5, k = i % 2 ? r * 0.42 : r; d += (i ? 'L' : 'M') + (cx + Math.cos(q) * k).toFixed(1) + ' ' + (cy + Math.sin(q) * k).toFixed(1); } return d + 'Z'; })() : `M${(cx - r).toFixed(1)} ${cy.toFixed(1)}a${r.toFixed(1)} ${(r * 0.9).toFixed(1)} 0 1 0 ${(2 * r).toFixed(1)} 0a${r.toFixed(1)} ${(r * 0.9).toFixed(1)} 0 1 0 ${(-2 * r).toFixed(1)} 0Z`);
     } else {   // furled: a roll of sail along the boom
       const Bf = _gseaP(T, a, mu - bl * 0.96, side * bl * 0.06, boomZ + 1.6);
-      _gseaA(N, N.sail, 'd', 'd', `M${f(Mb)}L${f(Bf)}L${(Bf[0]).toFixed(1)} ${(Bf[1] - 3.2).toFixed(1)}L${(Mb[0]).toFixed(1)} ${(Mb[1] - 4.4).toFixed(1)}Z`);
-      _gseaA(N, N.sailsh, 'd', 'd', 'M0 0'); _gseaA(N, N.motif, 'd', 'd', 'M0 0');
+      _gseaA(N, N.sail, 'sailD', 'd', `M${f(Mb)}L${f(Bf)}L${(Bf[0]).toFixed(1)} ${(Bf[1] - 3.2).toFixed(1)}L${(Mb[0]).toFixed(1)} ${(Mb[1] - 4.4).toFixed(1)}Z`);
+      _gseaA(N, N.sailsh, 'sailshD', 'd', 'M0 0'); _gseaA(N, N.motif, 'motifD', 'd', 'M0 0');
     }
   }
   // the pennant at the masthead streams downwind and flutters
   const to = (w.from + 180) * Math.PI / 180, sx = Math.cos(to), sy = Math.sin(to) * _gseaSQ(), l = Math.hypot(sx, sy) || 1, ang = Math.atan2(sy, sx) * 180 / Math.PI;
   const fl = _gseaMotion() ? 1 + Math.sin(_gseaNow() / 90 + B.bob) * 0.12 : 1, len = 9 + 4 * (w.fog ? 0 : w.k);
   const tf = `translate(${Mt[0].toFixed(1)} ${Mt[1].toFixed(1)}) rotate(${ang.toFixed(0)}) scale(${(len * fl * (0.5 + 0.5 * l)).toFixed(1)} ${(w.fog ? 0.9 : 1.4).toFixed(1)})`;
-  _gseaA(N, N.pen, 'tf', 'transform', tf);
+  _gseaA(N, N.pen, 'penTf', 'transform', tf);
   const pc = GARDEN_BOAT_LOOKS.flag[B.look.flag] || '#d8452a'; const pp = N.pen && N.pen.firstChild; if (pp) _gseaA(N, pp, 'penc', 'fill', pc);
 }
 
@@ -567,13 +576,14 @@ function _gseaRig(B, NB, NF, dt) {
 function _gseaPoseBody(body, act, ph, B) {
   if (!body || typeof _gmvLimbs !== 'function' || typeof _gmvSet !== 'function') return false;
   const L = _gmvLimbs(body); if (!L.legA) return false;
+  for (const pt of [L.legA, L.legB, L.kneeA, L.kneeB, L.armA, L.armB, L.up, L.root]) if (pt && pt.el.getAttribute('transform') !== (pt.tf || null)) pt.tf = null;   // (another writer since: ours goes on again)
   const side = L.side, nat = L.native, q = Math.sin(ph * Math.PI * 2);
-  _gmvSet(L.root, 0, null, side ? 19 : 15, nat);
-  _gmvSet(L.legA, side ? -86 : 0, side ? 1 : 0.4, 0, nat); _gmvSet(L.legB, side ? -80 : 0, side ? 1 : 0.4, 0, nat);
-  _gmvSet(L.kneeA, side ? 92 : 0, side ? null : 2.5, 0, nat); _gmvSet(L.kneeB, side ? 86 : 0, side ? null : 2.5, 0, nat);
+  _gmvSet(L.root, 0, null, side ? 19 : 18, nat);
+  _gmvSet(L.legA, side ? -86 : 0, side ? 1 : 0.16, 0, nat); _gmvSet(L.legB, side ? -80 : 0, side ? 1 : 0.16, 0, nat);
+  _gmvSet(L.kneeA, side ? 92 : 0, side ? null : 1.9, 0, nat); _gmvSet(L.kneeB, side ? 86 : 0, side ? null : 1.9, 0, nat);   // (front on: the thighs come at you, the shins tuck under the thwart)
   if (act === 'row') { _gmvSet(L.up, side ? -8 * q : 0, side ? null : 1 - 0.03 * q, 0, nat); _gmvSet(L.armA, side ? -60 - 30 * q : 30 + 20 * q, side ? null : 0.85, 0, nat); _gmvSet(L.armB, side ? -60 - 30 * q : -30 - 20 * q, side ? null : 0.85, 0, nat); }
-  else if (act === 'helm') { _gmvSet(L.up, side ? -3 : 0, null, 0, nat); _gmvSet(L.armA, side ? 34 : 20, side ? 0.9 : 0.9, 0, nat); _gmvSet(L.armB, side ? -36 + 4 * q : -44 + 4 * q, 0.9, 0, nat); }   // (the aft hand on the tiller)
-  else if (act === 'trim') { const pull = B && _gseaNow() < (B.trimUntil || 0) - GARDEN_SEA.trimMs + 500 ? 1 : 0; _gmvSet(L.up, side ? 4 - pull * 6 : 0, null, 0, nat); _gmvSet(L.armA, side ? -70 + pull * 30 : 52 - pull * 20, 0.82, 0, nat); _gmvSet(L.armB, side ? -62 + pull * 30 : -52 + pull * 20, 0.82, 0, nat); }
+  else if (act === 'helm') { _gmvSet(L.up, side ? -3 : 0, null, 0, nat); _gmvSet(L.armA, side ? 34 : 20, side ? 0.9 : 0.9, 0, nat); _gmvSet(L.armB, side ? -36 + 4 * q : -30 + 3 * q, 0.9, 0, nat); }   // (the aft hand on the tiller)
+  else if (act === 'trim') { const pull = B && _gseaNow() < (B.trimUntil || 0) - GARDEN_SEA.trimMs + 500 ? 1 : 0; _gmvSet(L.up, side ? 4 - pull * 6 : 0, null, 0, nat); _gmvSet(L.armA, side ? -70 + pull * 30 : 18 - pull * 8, side ? 0.82 : 0.66, 0, nat); _gmvSet(L.armB, side ? -62 + pull * 30 : -24 + pull * 8, side ? 0.82 : 0.66, 0, nat); }   // (the sheet in both hands in front of you)
   else { _gmvSet(L.up, 0, null, 0, nat); _gmvSet(L.armA, side ? -20 : 26, 0.86, 0, nat); _gmvSet(L.armB, side ? -10 : -26, 0.86, 0, nat); }
   return true;
 }
@@ -601,6 +611,7 @@ function _gseaHud(force) {
   if (mine && sailing) btns.push(B.anchored ? ['anchor', 'Up anchor', 'anchor'] : ['sail', B.sail ? 'Lower the sail' : 'Raise the sail', 'ship']);
   if (mine && B.type === 'dinghy') btns.push(B.anchored ? null : ['anchor', 'Drop anchor', 'anchor']);
   if (!mine && seatAct === 'trim') btns.push(['trim', gust > 0 ? 'Trim now!' : 'Trim', 'waves', gust > 0]);
+  if (mine && typeof gardenSeaRaceButton === 'function') { const rb = gardenSeaRaceButton(); if (rb) btns.unshift(rb); }
   btns.push(mine ? ['home', B.auto === 'home' ? 'Going home...' : 'Bring her in', 'house'] : ['ashore', 'Step ashore', 'footprints']);
   const sig = [sailing ? Math.round(w.from / 5) + w.word : '', btns.filter(Boolean).map(b => b.join(':')).join('|'), B.anchored ? 1 : 0].join('/');
   if (!force && sig === _gsea.hudSig) return;
@@ -621,6 +632,7 @@ function _gseaHudDo(a) {
   else if (a === 'sail') { B.sail = !B.sail; if (!B.sail) B.v *= 0.7; try { gardenSfx('sailflap'); } catch (e) { /* quiet */ } if (B.sail) { const w = gardenSeaWind(); if (w.fog) _gseaSay('fog', gardenSeaWindWords(w), 4200, 6000); else { try { _gaFirst({ id: 'helm', row: GARDEN_ACTS.helm }); } catch (e) { /* fine */ } } } }
   else if (a === 'anchor') { B.anchored = !B.anchored; B.target = null; B.auto = null; try { gardenSfx(B.anchored ? 'plop' : 'step'); } catch (e) { /* quiet */ } if (B.anchored) _gseaSay('anchor', 'At anchor. Click the water to cast a line.', 3600, 20000); }
   else if (a === 'trim') { _gseaCrewTrim(); }
+  else if (a === 'race' && typeof gardenSeaRaceStart === 'function') gardenSeaRaceStart();
   _gseaHud(true);
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(false); } catch (e) { /* alone */ }
 }
@@ -795,7 +807,6 @@ if (typeof _gmvRow === 'function') {
   _gmvRow = function (body, gw, motion) {   // eslint-disable-line no-func-assign
     const M = _gsea.me; if (!M) return _gseaRow0(body, gw, motion);
     const act = _gseaSeatAct(M.boat, M.seat);
-    if (act === 'row') { _gseaRow0(body, gw, motion); if (body && body._gmvOars && body._gmvOars.getAttribute('opacity') !== '0') body._gmvOars.setAttribute('opacity', '0'); return; }
     if (body && body._gmvOars && body._gmvOars.getAttribute('opacity') !== '0') body._gmvOars.setAttribute('opacity', '0');
     _gseaPoseBody(body, act, (M.boat.row || 0), M.boat);
   };

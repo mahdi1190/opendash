@@ -45,11 +45,14 @@ function _gseaSlipState() {
       // the ground at its head: worn earth and shingle where it meets the quay, a soft contact shadow
       B.f(poly([Q(fr, head - 0.35, -hw - 0.5), Q(fr, head - 0.35, hw + 0.5), Q(fr, 0.05, hw + 0.55), Q(fr, 0.05, -hw - 0.55)]), 'rgba(96,82,58,.32)');
       // the submerged part first: laid stone under the water, weed below the tide line, fading into the bay
-      const wet = poly([Q(fr, 0, -hw, -1), Q(fr, 0, hw, -1), Q(fr, end, hw * 0.96, -Hh * 0.12), Q(fr, end, -hw * 0.96, -Hh * 0.12)]);
-      B.f(wet, '#5e7c78', 0.55);
-      for (let a = 0.12; a < end; a += 0.2) { const k = a / end; B.s(poly([Q(fr, a, -hw * 0.94, -k * Hh * 0.12), Q(fr, a, hw * 0.94, -k * Hh * 0.12)]).replace(/Z$/, ''), '#3e5a58', 0.8, 0.5 * (1 - k)); }
+      const wet = poly([Q(fr, 0, -hw, -1), Q(fr, 0, hw, -1), Q(fr, end * 0.55, hw * 0.98, -Hh * 0.06), Q(fr, end, hw * 0.7, -Hh * 0.12), Q(fr, end, -hw * 0.7, -Hh * 0.12), Q(fr, end * 0.55, -hw * 0.98, -Hh * 0.06)]);
+      B.cx.save(); B.cx.filter = 'blur(2.2px)';
+      B.f(wet, B.lin(0, Q(fr, 0, 0)[1], 0, Q(fr, end, 0)[1], [[0, 'rgba(116,132,120,.62)'], [0.55, 'rgba(84,116,112,.4)'], [1, 'rgba(70,110,116,0)']]));
+      B.cx.restore();
+      for (let a = 0.12; a < end * 0.8; a += 0.2) { const k = a / end; B.s(poly([Q(fr, a, -hw * (0.94 - k * 0.3), -k * Hh * 0.12), Q(fr, a, hw * (0.94 - k * 0.3), -k * Hh * 0.12)]).replace(/Z$/, ''), '#3e5a58', 0.7, 0.42 * (1 - k) * (1 - k)); }
       for (let i = 0; i < 26; i++) { const a = r() * 0.7, c = (r() - 0.5) * hw * 1.9, p = Q(fr, a, c, -1); B.f(B.ell(p[0], p[1], 2.2 + r() * 2.4, 1 + r()), r() < 0.5 ? '#4e5e2a' : '#6a7a34', 0.75); }
-      B.f(wet, B.lin(0, Q(fr, 0, 0)[1], 0, Q(fr, end, 0)[1] + 1, [[0, 'rgba(120,170,176,.05)'], [1, 'rgba(70,120,130,.55)']]));
+      B.cx.save(); B.cx.filter = 'blur(1.5px)'; B.f(wet, B.lin(0, Q(fr, 0, 0)[1], 0, Q(fr, end, 0)[1] + 1, [[0, 'rgba(120,170,176,.08)'], [1, 'rgba(70,120,130,.3)']])); B.cx.restore();
+      for (const a of [0.45, 0.95, 1.4]) { const p = Q(fr, a, 0, -1); B.s(B.ell(p[0], p[1], 14 - a * 3, 2.2), '#e8f4f4', 0.7, 0.28); }   // (rings where the ramp shallows the water)
       // the dry ramp: granite setts in courses across it, two worn ruts along it, kerb stones each side
       const ramp = [Q(fr, head, -hw, Hh * 0.14), Q(fr, head, hw, Hh * 0.14), Q(fr, 0, hw, 0), Q(fr, 0, -hw, 0)];
       B.f(poly(ramp), STONE[1]);
@@ -66,8 +69,8 @@ function _gseaSlipState() {
       // the vane's post at the ramp's head (its arrow turns with the wind: a live part), tufts round its foot
       { const p = Q(fr, head - 0.12, -hw - 0.42), top = p[1] - Hh * 1.8; B.shadow(p[0] + 2, p[1] + 1, 6, 2, 0.3); B.post(p[0], top, p[1], 3, OAK); B.s(`M${p[0] - 7} ${top + 6}h14M${p[0]} ${top - 1}v14`, IRON[0], 1, 0.9); for (const [t, dx, dy] of [['N', 0, -3], ['S', 0, 16], ['E', 9, 7], ['W', -9, 7]]) B.text(t, p[0] + dx, top + dy, 4, '#2a2e30', 'Georgia, serif', 'bold'); B.tufts(r, p[0], p[1] + 1, 10, 6, s); }
       // Pip's slate leaned on a crate by the cradle: a chalk list, and a pot of pitch with its brush
-      { const p = Q(fr, head + 0.15, hw + 0.62); B.shadow(p[0] + 2, p[1] + 1, 11, 3, 0.3); B.f(B.rr(p[0] - 9, p[1] - 12, 18, 12, 1.4), OAK[1]).f(B.rect(p[0] - 9, p[1] - 12, 18, 2.4), OAK[2], 0.8); B.f(B.rr(p[0] - 7, p[1] - 27, 14, 17, 1), '#3a3e40').s(B.rr(p[0] - 7, p[1] - 27, 14, 17, 1), OAK[0], 1.2); for (let i = 0; i < 4; i++) B.s(`M${p[0] - 4.6} ${p[1] - 23 + i * 3.6}h${5 + (i * 37) % 4}`, '#e8e4da', 0.7, 0.85); B.s(`M${p[0] + 2.6} ${p[1] - 23}l1.2 1.2l2 -2.4`, '#e8e4da', 0.6, 0.8); }
-      { const p = Q(fr, -0.3, -hw - 0.38); B.shadow(p[0], p[1] + 1, 6, 2, 0.3); B.f(B.rr(p[0] - 4.4, p[1] - 7, 8.8, 7, 1), '#2e2a26').f(B.ell(p[0], p[1] - 7, 4.4, 1.5), '#141210'); if (st.stage >= 1) B.s(`M${p[0] + 1.4} ${p[1] - 7}l3.4 -6`, OAK[0], 1.1); }
+      { const p = Q(fr, head - 0.12, -hw - 0.42), y = p[1] - Hh * 0.95; B.s(`M${p[0] - 5} ${y - 1}l5 -4l5 4`, '#8a7454', 0.6, 0.9); B.f(B.rr(p[0] - 7, y, 14, 16, 1), '#3a3e40').s(B.rr(p[0] - 7, y, 14, 16, 1), OAK[0], 1.2); for (let i = 0; i < 4; i++) B.s(`M${p[0] - 4.6} ${y + 3.6 + i * 3.4}h${5 + (i * 37) % 4}`, '#e8e4da', 0.7, 0.85); B.s(`M${p[0] + 2.6} ${y + 3.6}l1.2 1.2l2 -2.4`, '#e8e4da', 0.6, 0.8); }   // (Pip's chalk list, hung on the vane's post)
+      { const p = Q(fr, -0.22, -hw - 0.3); B.shadow(p[0], p[1] + 1, 6, 2, 0.3); B.f(B.rr(p[0] - 4.4, p[1] - 7, 8.8, 7, 1), '#2e2a26').f(B.ell(p[0], p[1] - 7, 4.4, 1.5), '#141210'); if (st.stage >= 1) B.s(`M${p[0] + 1.4} ${p[1] - 7}l3.4 -6`, OAK[0], 1.1); }
       // a coil of rope, shingle and weed where the ramp meets the bank
       { const p = Q(fr, -0.15, hw + 0.4); for (let k = 0; k < 3; k++) B.s(B.ell(p[0], p[1] - 1 - k * 0.8, 5 - k, 1.8 - k * 0.3), k ? '#c8a874' : '#a88a54', 1.4); }
       for (let i = 0; i < 18; i++) { const a = -0.1 + r() * 0.3, c = (r() < 0.5 ? -1 : 1) * (hw + 0.05 + r() * 0.35), p = Q(fr, a, c, 0); B.f(B.ell(p[0], p[1], 1.2 + r() * 1.4, 0.8 + r() * 0.6), ['#a89c88', '#8c8474', '#c2b8a4', '#f2ebdc'][Math.floor(r() * 4)], 0.9); }
@@ -80,7 +83,7 @@ function _gseaSlipState() {
       const boatKey = K.bake(scene, 'sea-cradle|' + st.stage + '|' + st.front + '|' + st.hull + '.' + st.motif + '.' + st.flag + '.' + st.sail, [-80, -110, 80, 60], (B) => _gsyCradleBoat(B, st, fr));
       if (boatKey) {
         const at = Q(fr, -0.02, 0, Hh * 0.1), im = h.add(K.image(scene, boatKey, fx + at[0] * sc, foot + at[1] * sc));
-        if (im) { if (sc !== 1) im.setScale(im.scaleX * sc); let seen = -1; h.move(im, (node) => { const out = typeof gardenSeaBoatOut === 'function' && gardenSeaBoatOut('dinghy') ? 0 : 1; if (out !== seen) { seen = out; node.setVisible(!!out); } }); }
+        if (im) { if (sc !== 1) im.setScale(im.scaleX * sc); let seen = -1; h.move(im, (node) => { const out = typeof gardenSeaBoatOut === 'function' && gardenSeaBoatOut('dinghy') ? 0 : 1; if (out !== seen) { const first = seen < 0; seen = out; node.setVisible(!!out); if (!first) { try { if (h.rootNode && h.rootNode._uncache) h.rootNode._uncache(false, true); } catch (e) { /* drawn as it is: a picture kept as a texture is let go, so she leaves her cradle on the screen too */ } } } }); }
       }
       const vk = K.bake(scene, 'sea-vane-arrow', [-12, -4, 12, 4], (B) => { B.f('M-10 0L6 -2.4L6 -3.6L11 0L6 3.6L6 2.4Z', IRON[0]).f('M-11 -3L-7 0L-11 3Z', IRON[1]).f('M-9 -0.6L6 -1.6', '#7a8488', 0.8); });
       if (vk) {
@@ -209,7 +212,7 @@ function _gsyCard(spot) {
 function _gsyMendShow(spot, S) {
   try { _gsy.bypass = true; if (typeof gartActRun === 'function') gartActRun('mend', spot); } catch (e) { /* the work is done all the same */ } finally { _gsy.bypass = false; }
   try { if (window.GardenNative && GardenNative.sync) setTimeout(() => { try { GardenNative.sync(gardenHere()); } catch (e) { /* drawn next time */ } }, 3100); } catch (e) { /* fine */ }
-  setTimeout(() => { try { _gaFirst({ id: S.n === 1 ? 'mend' : 'helm', row: { first: S.first } }); gardenMessage(S.done, { ms: 5200 }); gardenSfx('cheer'); } catch (e) { /* fine */ } }, _gaMotion() ? 3100 : 200);
+  setTimeout(() => { try { if (S.n === 1) _gaFirst({ id: 'mend', row: GARDEN_ACTS.mend }); gardenMessage(S.done, { ms: 5200 }); gardenSfx('cheer'); if (typeof _ga !== 'undefined') { _ga.near = null; _ga.t = 0; } } catch (e) { /* fine */ } }, _gaMotion() ? 3100 : 200);
 }
 /** Push her off: from behind her stern at the ramp's head, down the ramp and away. */
 function gardenSeaLaunch(spot) {
