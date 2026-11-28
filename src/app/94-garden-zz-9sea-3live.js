@@ -80,8 +80,6 @@ function _gslHear(A, ev, P, S) {
   const now = _gseaNow();
   let B = _gsea.boats.get(P.key);
   if (B && B.mine) {   // (they have climbed into your boat)
-    const clash = [...B.crew.entries()].find(([w, s]) => s === S.seat && w !== A.w);
-    if (clash && clash[0] === _gseaSlot()) { /* (your seat: the lower slot keeps it) */ if (A.w < _gseaSlot()) { /* never: you are the helm of your own */ } }
     B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now };
     if (A.seaK == null) A.seaK = S.k;   // (their counter as it stands when they come aboard)
     else if (S.k !== A.seaK) { A.seaK = S.k; if (_gseaSeatAct(B, S.seat) === 'trim') { const good = gardenSeaTrimNow(B); if (good) _gseaSay('trimfriend', (A.n || 'Your friend') + ' trimmed her on the gust!', 2200, 1200); } }
@@ -97,7 +95,7 @@ function _gslHear(A, ev, P, S) {
   if (B.moored) { B.moored = false; B.helm = S.seat === 0 ? A.w : B.helm; }   // (their own boat from the pier's end: out on the water now)
   B.look = Object.assign({}, B.look, P.look, { name: B.look.name || '' });
   B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now };
-  if (S.seat === 0) { B.helm = A.w; B.wireT = now; if (Number.isFinite(ev.d)) B.wh = ev.d; if (Number.isFinite(ev.x) && (!B.goAt || now - B.goAt > 1500)) { const c = _gslCentre(B, 0, ev.x, ev.y, B.wh != null ? B.wh : B.h); B.wx = c.x; B.wy = c.y; } }
+  if (S.seat === 0) { B.helm = A.w; B.wireT = now; if (Number.isFinite(ev.d)) B.wh = ev.d; if (Number.isFinite(ev.x) && !B.goAt) { const c = _gslCentre(B, 0, ev.x, ev.y, B.wh != null ? B.wh : B.h); B.wx = c.x; B.wy = c.y; } }
   B.trimUntil = S.trim ? now + 600 : B.trimUntil;
   B.dropAt = 0;
   // (you were in that seat of their boat: the lower slot keeps it, on every screen)
