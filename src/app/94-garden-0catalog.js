@@ -586,6 +586,8 @@ const GARDEN_DECOR = _gdRows([
   _gD('moon-dial', 'Moon dial', 'ornament', { craft: 1, price: 0, look: { c: '#b4b0a6', c2: '#c8a05a', h: 0.95 }, effect: { kind: 'play', game: 'ad-moons' }, blurb: 'For twelve named moons. The moon’s eight shapes, and which one is next.' }),
   _gD('rainbow-arch', 'Rainbow arch', 'structure', { craft: 1, price: 0, w: 2, col: 'none', look: { c: '#f6f2e6', c2: '#e8504e', h: 2.2 }, blurb: 'Seven scales from where the rainbow really touched the ground.' }),
   _gD('bandstand', 'Bandstand', 'structure', { craft: 1, price: 0, w: 3, h: 2, col: 'full', glow: 1, look: { c: '#f4efe2', c2: '#3e6a52', h: 3 }, blurb: 'For the night all four places at a band’s pitch were played at once. Bunting, and lanterns that light at dusk.' }),
+  /* (Phase 5) grow something new, painted in 94-garden-native-painted-decor-9grow.js */
+  _gD('colour-frame', 'Colour chart', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e8608a', h: 1 }, blurb: 'Ten colours your bees bred, painted on a board by the beds: everyone who walks by can see them.' }),
 ]);
 const _GD_DECOR = new Map(GARDEN_DECOR.map(d => [d.id, d]));
 
@@ -730,6 +732,8 @@ const GARDEN_TOOLS = _gdRows(([
   // (build2) bigger pockets (94-garden-build2-0rules.js GB2_SIZE): worked out from what you own
   { id: 'satchel', name: 'Satchel', kind: 'bag', price: 300, lv: 12, icon: 'package', blurb: 'Ten more pockets: 30 in all, so fewer walks home.' },
   { id: 'big-bag', name: 'Big bag', kind: 'bag', price: 600, lv: 20, needs: 'satchel', icon: 'package', blurb: 'Ten more again: 40 pockets in all.' },
+  // (Phase 5) given with your first new colour (the ribbon gw-first-colour), never sold: 94-garden-grow-1cross.js
+  { id: 'pollen-brush', name: 'Pollen brush', kind: 'brush', price: 0, lv: 1, noShop: 1, icon: 'paintbrush', blurb: 'Dab one flower, brush another. The bees take it from there.' },
 ]).map(x => Object.assign({}, x, { price: _gdUp(x.price) })));
 const _GD_TOOL = new Map(GARDEN_TOOLS.map(t => [t.id, t]));
 /* Bouquets: the first style whose rule the chosen flowers meet (gardenBouquetOf). n = how many stems at least. */
@@ -837,6 +841,12 @@ const GARDEN_RIBBONS = _gdRows([
   // (folk3) the vale's year and its story: the facts come from gardenFolkFacts() too
   { id: 'fair-goer', label: 'Fair-goer', hint: 'Go to the Frost Fair on the green.', icon: 'sparkles', fact: 'vyFest', of: 1, reward: { c: 60 } },
   { id: 'vale-historian', label: 'Vale historian', hint: 'Find 10 pieces of the vale’s story (in your journal).', icon: 'scroll-text', fact: 'vhist', of: 10, reward: { c: 80 } },
+  // (Phase 5) grow something new: the facts come from gardenGrowFacts() (94-garden-grow-1cross.js); they give things, not coins
+  { id: 'gw-first-colour', label: 'A colour of your own', hint: 'Grow a flower in a colour your bees bred.', icon: 'flower', fact: 'gwColours', of: 1, reward: { i: { 'tool:pollen-brush': 1 } } },
+  { id: 'gw-colours-10', label: 'Painter’s eye', hint: 'Grow ten new colours.', icon: 'palette', fact: 'gwColours', of: 10, reward: { i: { 'decor:colour-frame': 1 } } },
+  { id: 'gw-two-vales', label: 'Two vales, one flower', hint: 'Grow a colour only two vales together can make.', icon: 'sparkles', fact: 'gwTwoVale', of: 1, reward: { i: { 'seed:*rare': 1 } } },
+  { id: 'gw-honey-5', label: 'Honey taster', hint: 'Bottle five kinds of honey.', icon: 'hexagon', fact: 'gwHoney', of: 5, reward: { i: { 'decor:bee-skep': 1 } } },
+  { id: 'gw-honey-20', label: 'Honey library', hint: 'Bottle twenty kinds of honey.', icon: 'library', fact: 'gwHoney', of: 20, reward: { i: { 'tool:can-4': 1 } } },
 ]);
 
 /* ---------- daily garden tasks and weekly garden quests ----------

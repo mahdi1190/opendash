@@ -1,0 +1,34 @@
+/* ============================================================
+   GROW SOMETHING NEW (FUN-ROADMAP Phase 5): the Field Journal's Colours and Honey pages (94-garden-grow-9journal.js).
+   On the journal's own paper and ink (99zz-garden-journal.css tokens): a book is cream in light and dark alike.
+   ============================================================ */
+.gw-jlabels { margin-bottom: 2px; }
+.gw-jkinds { display: grid; grid-template-columns: 1fr; gap: 8px; align-content: start; }
+.gw-jkind { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #fffaf0; border: 1.5px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); min-height: 84px; box-sizing: border-box; }
+.gw-jkind-art { flex: none; width: 46px; display: flex; justify-content: center; }
+.gw-jkind-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gw-jkind-b b { font-family: var(--gj-serif, Georgia, serif); font-size: .95rem; }
+.gw-jkind-b small { font-size: .76rem; }
+.gw-jblobs { display: flex; flex-wrap: wrap; gap: 4px; }
+.gw-blob { position: relative; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; background: #ece2c8; border: 1.5px dashed #b4a27a; }
+.gw-blob::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 9px/1 var(--gj-serif, Georgia, serif); color: #a8946c; }
+.gw-blob.is-found { background: var(--gw-c, #e8608a); border: 1.5px solid rgba(58, 40, 20, .35); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .14), inset 2px 2px 0 rgba(255, 255, 255, .45); }
+.gw-blob.is-found::after { content: ''; }
+.gw-blob.is-two { outline: 1.5px solid #6ab8a6; outline-offset: 1px; }
+.gw-blob.is-surprise:not(.is-found) { border-color: #8a7aa8; }
+.gw-jnotes { display: flex; flex-direction: column; gap: 6px; }
+.gw-jnotes p { margin: 0; font-size: .92rem; line-height: 1.35; }
+.gw-jsub { margin: 6px 0 0; font-family: var(--gj-serif, Georgia, serif); font-size: 1.05rem; color: var(--gj-ink, #3a2f1c); }
+.gw-jsources { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+.gw-jsrc { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 9px; background: #f6eedb; border: 1px dashed #d4c296; color: var(--gj-ink-2, #6b5a3e); }
+.gw-jsrc.is-found { background: #fffaf0; border: 1px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); }
+.gw-jsrc > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.gw-jsrc b { font-family: var(--gj-serif, Georgia, serif); font-size: .86rem; }
+.gw-jsrc small { font-size: .74rem; line-height: 1.2; }
+.gw-jsrc-jar { flex: none; width: 36px; display: flex; justify-content: center; }
+.gw-jnote { margin: 4px 0 0; font-size: .88rem; }
+.gw-cut-ico, .gw-jar-ico { overflow: visible; }
+@media (max-width: 760px) {
+  .gw-jkind { min-height: 104px; }
+  .gw-jsources { grid-template-columns: 1fr; }
+}

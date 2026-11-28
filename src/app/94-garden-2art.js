@@ -629,7 +629,7 @@ function gardenArtPlaceholder(id, o) {
  */
 function _gdArt(id, o) {
   const tq = Math.round((o.t || 0) * 8) / 8;
-  const fields = [o.kind, id, o.stage | 0, o.season || '', o.variant | 0, o.size || 'm', tq, o.tod || '', o.r | 0, o.thirsty ? 1 : 0, o.overgrown ? 1 : 0, o.ripe ? 1 : 0, o.silhouette ? 1 : 0, o.heart == null ? '' : o.heart, o.glow ? 1 : 0, o.shw || ''];
+  const fields = [o.kind, id, o.stage | 0, o.season || '', o.variant | 0, o.size || 'm', tq, o.tod || '', o.r | 0, o.thirsty ? 1 : 0, o.overgrown ? 1 : 0, o.ripe ? 1 : 0, o.silhouette ? 1 : 0, o.heart == null ? '' : o.heart, o.glow ? 1 : 0, o.shw || '', o.hue || ''];   // (hue: Phase 5, a colour the bees bred, last so every other place keeps its index)
   if (o.nativeHealth) fields.push('nativeHealth');
   const key = fields.join('|');
   const hit = _GDA_CACHE.get(key);

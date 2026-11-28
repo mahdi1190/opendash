@@ -266,6 +266,7 @@ function _gjPlantCard(d, m) {
   return c;
 }
 function _gjPlants(left, right, m) {
+  if (typeof gardenGrowJournal === 'function' && gardenGrowJournal(left, right, m)) return;   // (Phase 5) the labels Plants / Colours / Honey, and those pages (94-garden-grow-9journal.js)
   const g = _gdG(), list = GARDEN_PLANTS.slice().sort((a, b) => (g.disc[a.id] ? 0 : 1) - (g.disc[b.id] ? 0 : 1) || String(a.name).localeCompare(b.name));
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Plants</h3><i class="gj-hand">grown to bloom, or found wild</i>`;
   left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = `<span>Found <b>${list.filter(p => g.disc[p.id]).length}</b> of ${list.length}</span>`;

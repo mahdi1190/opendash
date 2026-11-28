@@ -150,6 +150,7 @@ function gardenVisitModel() {
     if (def.cat === 'tree' && r.s >= 3) trees++;
     cats[def.cat] = (cats[def.cat] || 0) + 1;
   }
+  if (typeof gardenGrowVisitPlants === 'function') gardenGrowVisitPlants(plants, s);   // (Phase 5) the colours their bees bred, from the snapshot's gw (94-garden-grow-1cross.js)
   for (const r of rows.decor) {
     const def = gardenDecor(r.id); if (!def) continue;
     const name = r.by == null ? by(def.layer === 'ground' ? 'g' : 'd', r.x, r.y) : r.by;

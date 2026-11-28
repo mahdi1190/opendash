@@ -581,6 +581,7 @@ function _gardenModel(nowArg) {
     const s = _gdPlantState(pl, def, ctx);
     if (nowArg && Number(pl.t) > now) continue;   // the time-lapse: not planted yet
     const it = Object.assign({ uid, def, x: pl.x, y: pl.y, fp: def.fp || 1, t: (gardenHash(uid) % 1000) / 1000, hc: pl.hc || 0, planted: Number(pl.t) || 0 }, s);
+    if (pl.xh && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred (94-garden-grow-1cross.js)
     plants.push(it);
     if (s.stage >= 4 && (def.cat === 'flower' || def.cat === 'wild' || def.cat === 'water' || def.cat === 'exotic')) blooms++;
     if (s.ripe) ripe++;
@@ -766,7 +767,10 @@ function gardenFacts(mArg) {
   try { hsf = typeof gardenHouseFacts === 'function' ? gardenHouseFacts() : null; } catch (e) { hsf = null; }
   let vf3 = null;   // (folk3) games with the vale's folk: wins and bests (94-garden-wonder-folk3-1games.js)
   try { vf3 = typeof gardenFolkFacts === 'function' ? gardenFolkFacts() : null; } catch (e) { vf3 = null; }
+  let grw = null;   // (Phase 5) colours bred, two-vale colours, honey kinds (94-garden-grow-1cross.js)
+  try { grw = typeof gardenGrowFacts === 'function' ? gardenGrowFacts(m) : null; } catch (e) { grw = null; }
   return {
+    ...(grw || {}),
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),
@@ -803,6 +807,7 @@ function gardenTick() {
     const g = _gdG(), m = gardenModel(), today = m.today, moments = [];
     let changed = false;
     if (typeof gardenRewardTick === 'function') { try { gardenRewardTick(m); } catch (e) { console.error('[garden rewards]', e); } }   // small things for what you did today, and milestones
+    if (typeof gardenGrowTick === 'function') { try { gardenGrowTick(m); } catch (e) { console.error('[garden grow]', e); } }   // (Phase 5) the night's new buds, and new colours in bloom (94-garden-grow-1cross.js)
     // the season you tended in (Four seasons)
     if (!g.seen['season:' + m.season] && (Object.keys(g.wl[today] || {}).length || Object.values(g.led).some(e => e && e.d === today && e.k !== 'mig'))) { g.seen['season:' + m.season] = today; changed = true; }
     // rare seeds for achievements and events: granted once, then in the shop
@@ -1191,9 +1196,10 @@ function gardenPrune(uid) {
   const lk = 'r.' + m.today + '.' + uid;
   const mark = _gdMark([['plants', uid], ['led', lk]]);
   pl.pr = m.now;
-  g.led[lk] = { d: m.today, k: 'r', x: 2, n: 1, i: cut ? { ['seed:' + p.def.id]: 1 } : undefined };
+  const gcut = pl.xh && typeof gardenGrowCutItem === 'function' ? gardenGrowCutItem(pl, rnd, m) : '';   // (Phase 5) a bred colour's cutting, the first trim always (94-garden-grow-1cross.js)
+  g.led[lk] = { d: m.today, k: 'r', x: 2, n: 1, i: gcut ? { [gcut]: 1 } : cut ? { ['seed:' + p.def.id]: 1 } : undefined };
   _gdEmit('prune', { uid, id: p.def.id, x: p.x, y: p.y, fp: p.fp });
-  return _gdDone(cut ? `A tidy trim, and a cutting: +1 ${p.def.name} seed` : `A tidy trim for the ${p.def.name.toLowerCase().replace(/^the /, '')}`, 'trimming', mark, { icon: 'scissors' });
+  return _gdDone(gcut ? `A tidy trim, and a cutting: ${typeof gardenGrowItemName === 'function' ? gardenGrowItemName(gcut) : 'a cutting'}` : cut ? `A tidy trim, and a cutting: +1 ${p.def.name} seed` : `A tidy trim for the ${p.def.name.toLowerCase().replace(/^the /, '')}`, 'trimming', mark, { icon: 'scissors' });
 }
 /** Harvest one plant: its crop into your basket. */
 function gardenHarvest(uid) {
