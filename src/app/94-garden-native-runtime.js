@@ -419,7 +419,7 @@ window.GardenNative = (function () {
   }
   function interact(hit) {
     const s = live; if (!s) return;
-    if (hit.kind === 'room-leave') { roomEffects(s, false); s.box.classList.remove('gd-native-indoor'); return; }
+    if (hit.kind === 'room-leave') { if (s.roomSwap) return; roomEffects(s, false); s.box.classList.remove('gd-native-indoor'); return; }   // (speed3: on into the next room, swapRoom: the effects go straight to it)
     if (hit.kind === 'fish-press') { _gwFishPress(true); return; }
     if (hit.kind === 'water' && hit.room) { _gwFishCast(hit.cell); }
   }
@@ -432,6 +432,21 @@ window.GardenNative = (function () {
     return entered;
   }
   function leaveRoom() { const s = live; if (!s || !inRoom()) return false; roomEffects(s, false); const result = GardenNativeRooms.leave(); s.box.classList.remove('gd-native-indoor'); return result; }
+  /** (speed3) From the room you are in straight into another (your house's rooms): the old one put away and the new one made in one task,
+   *  with enterRoom's own steps between them, and the garden outside never shown or drawn in between. False when you are not in a room. */
+  function swapRoom(room) {
+    const s = live; if (!s || !s.world || !inRoom() || !GardenNativeRooms.swap) return false;
+    // the light and water layers live in the room's own container: they move straight from this room's (kept, hidden, until then) to the
+    // next room's, as roomEffects(s, true) does, and only then does the old container go (GardenNativeRooms.swapDone). Set back to the
+    // garden's in between, as leaving did, they worked out the garden's waters again for nothing (20 ms a move). The hover goes as it did.
+    clearHover(s); s.roomSwap = true; let swapped = false;
+    try {
+      swapped = GardenNativeRooms.swap(room, () => { if (typeof _fxS !== 'undefined' && _fxS.live) _fxS.live.stop(true); _gwFishCancel(); if (typeof petGardenSuspend === 'function') petGardenSuspend(); s.world.stopMoving(); s.world.setVisible(false); });
+      if (swapped) { roomEffects(s, true); s.box.classList.add('gd-native-indoor'); }
+    } finally { s.roomSwap = false; GardenNativeRooms.swapDone(); }
+    if (!swapped && !inRoom()) { roomEffects(s, false); s.world.setVisible(true); s.box.classList.remove('gd-native-indoor'); }
+    return swapped;
+  }
   function roomEffects(s, on) {
     if (!!s.hoverRoom !== !!on) { s.hoverRoom = !!on; clearHover(s); }
     const room = on ? { ...GardenNativeRooms.lighting(), root: GardenNativeRooms.current().root, effectsState: GardenNativeRooms.effectsState } : null;
@@ -720,5 +735,5 @@ window.GardenNative = (function () {
   function setAmbientPaused(state) { if (typeof _gfs !== 'undefined') _gfs.ambientPaused = !!(state && (state.hush || state.frozen)); if (!live) return; if (GardenNativeArt.pauseAmbient) GardenNativeArt.pauseAmbient(state); if (window.GardenNativeActions) GardenNativeActions.pauseAmbient(state); if (live.lighting && live.lighting.pauseAmbient) live.lighting.pauseAmbient(state); if (live.water && live.water.pauseAmbient) live.water.pauseAmbient(state); if (live.world && live.world.pauseAmbient) live.world.pauseAmbient(state); if (live.frontier) live.frontier.pauseAmbient(state); if (live.surface) live.surface.pauseAmbient(state); }
   function setPhotoFilter(filter) { if (live && live.host) live.host.style.filter = String(filter || ''); }
   function float(text, x, y) { if (!scene() || !text) return; const object = scene().add.text(x, y, String(text), { fontFamily: 'Inter, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#fff5cc', stroke: '#344130', strokeThickness: 3, resolution: 3 }).setOrigin(.5, 1).setDepth(91000); scene().tweens.add({ targets: object, y: y - 38, alpha: 0, duration: 1450, ease: 'Sine.easeOut', onComplete: () => object.destroy() }); }
-  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface };
+  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, swapRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface };
 })();
