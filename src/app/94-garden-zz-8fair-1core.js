@@ -351,6 +351,9 @@ function _gfaBuildOne() {
   if (_gfa.unfold && performance.now() - _gfa.unfold.t0 < 30000 && performance.now() < _gfa.unfold.next) { _gfa.queue.unshift(job); return; }
   if (_gfa.unfold) _gfa.unfold.next = performance.now() + 1400;
   let S = _gfa.S.get(k);
+  // (a moving sprite, the boat or a horse, is made again for a new look: a moving sprite's drawing is made once, and a later change to it
+  // did not show in the sandbox; a standing one takes its new drawing in place)
+  if (S && (o.boat || (o.part && o.part.update))) { _gfaDrop(k); S = null; }
   if (o.boat) {
     const svg = typeof gardenFairBoatSvg === 'function' ? gardenFairBoatSvg(o.look, _gfa.rows.filter(r => r.aboard).map(r => r.piece), o.M.side) : '';
     if (!S) { S = wdSprite({ id: 'gfa-boat', x: o.M.x, y: o.M.y, still: false, hit: 0, svg, lift: 0, update: _gfaBoatFrame }); _gfa.S.set(k, S); }
