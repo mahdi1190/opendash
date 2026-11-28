@@ -219,6 +219,8 @@ const HOUSE_PLAY = {
     _hsRoomRefresh(R, S, true);
     _hsUi(R, S);
     if (typeof _hsWarmMaybe === 'function') setTimeout(() => { if (_grm.S === S && _hsInside()) _hsWarmMaybe(R, S); }, 2200);   // (a knock, once the room is drawn)
+
+    if (typeof gardenP3RoomBegin === 'function') { try { gardenP3RoomBegin(R, S); } catch (e) { /* the room as it is */ } }   // (p3folk: one of the folk round for tea, 94-garden-wonder-p3folk-6round.js)
     try { if (typeof _fxSound === 'function') _fxSound('pop'); } catch (e) { /* no sound */ }
     S.beginMs = Math.round((performance.now() - t0) * 10) / 10;   // (what going in costs this house's own code: gardenHouseDebug())
   },
@@ -260,6 +262,8 @@ const HOUSE_PLAY = {
     if (S.pend.size && typeof _hsGuestPendTick === 'function') _hsGuestPendTick(R, S);
     if (S.heldList && S.heldList.length) _hsHeldFrame(S);
     if (S.warm && typeof _hsWarmFrame === 'function') _hsWarmFrame(R, S, dt);   // a housewarming (94-garden-house-5warm.js)
+
+    if (typeof gardenP3RoomFrame === 'function' && (S.p3 || (S.t - (S.p3At || 0) > 2))) { S.p3At = S.t; gardenP3RoomFrame(R, S, dt); }   // (p3folk: tea with a villager; looked for every two seconds, run every frame while on)
   },
 };
 function _hsSnapRef() { try { const m = gardenHere(); return m && m.visit && m.visit.snap ? m.visit.snap.hs || null : null; } catch (e) { return null; } }
