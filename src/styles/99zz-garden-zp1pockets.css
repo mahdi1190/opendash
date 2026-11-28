@@ -1,0 +1,15 @@
+/* Phase 1, "Pockets full" (94-garden-p1pockets-*.js): the museum's list view with its six wings, the museum's iris, the Field Journal's
+   odd-things shelf. The walk-through museum itself is drawn on the canvas. */
+
+/* six wings in the list view: three a row, two on a narrow screen (the base sheet has four) */
+.gmu-tabs:has(> .gmu-tab:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .gmu-tabs:has(> .gmu-tab:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* the iris between the museum's rooms: the house's own, a little warmer */
+.p1mu-through span { letter-spacing: .02em; font-family: Georgia, 'Times New Roman', serif; }
+
+/* the Field Journal: odd things found, polished stones */
+.p1-shelf .gj-card b { font-size: .8rem; }
+.p1-shelf .gj-card small { font-size: .7rem; }
+.p1-odd-art { display: grid; place-items: center; width: 56px; height: 48px; }
+.p1-odd-art svg { width: 48px; height: 44px; }
