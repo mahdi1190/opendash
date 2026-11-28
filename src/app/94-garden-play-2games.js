@@ -209,7 +209,7 @@ function _gpRunOpen() {
     });
   });
 }
-gardenPlayAdd({ id: 'agility', name: 'Pet agility', icon: 'footprints', group: 'pet', blurb: 'Your pet, a course, and three rosettes to win.', status: () => { const b = gpGet('best.run'); return b != null ? `Best round: ${b}` : ''; }, open: _gpRunOpen });
+gardenPlayAdd({ id: 'agility', name: 'Pet agility', icon: 'footprints', group: 'pet', where: 'fair', blurb: 'Your pet, a course, and three rosettes to win.', status: () => { const b = gpGet('best.run'); return b != null ? `Best round: ${b}` : ''; }, open: _gpRunOpen });
 
 /* ---------- four in a row, against your pet ---------- */
 const GP4 = Object.freeze({ W: 7, H: 6 });

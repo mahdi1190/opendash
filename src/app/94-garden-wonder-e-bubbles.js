@@ -11,8 +11,8 @@ function _gsoapSpot() {
   if (_gsoapVisit() && _gsoap.remote) return _gsoap.remote.spot;
   if (_gsoap.spot) return _gsoap.spot;
   const now = performance.now(); if (now < _gsoap.probeAt) return null; _gsoap.probeAt = now + 1000;
-  const rows = []; for (let y = 17; y <= 20; y++) for (let x = 39; x <= 42; x++) rows.push({ x: x + .5, y: y + .5 });
-  rows.sort((a, b) => Math.hypot(a.x - 40.5, a.y - 18.5) - Math.hypot(b.x - 40.5, b.y - 18.5));
+  // (p7fair) its place: the fair's yard, else open ground round the arrival point (no cell is named: rule 17)
+  const rows = typeof gardenFairYardCands === 'function' ? gardenFairYardCands('soap-film') : [];
   for (const p of rows) if (_gwFree(p.x, p.y) && !gardenWaterContainsPoint(p.x, p.y)) { _gsoap.spot = _gsoap.lastSpot = p; return p; }
   return null;
 }
@@ -220,6 +220,6 @@ function _gsoapFrame(dt) {
   else { if (_gsoap.S.bubble) { _gsoap.S.bubble.remove(); _gsoap.S.bubble = null; } _gsoap.displayFlight = null; if (v.rows.length) _gsoapRenderFilm(v, elapsed, env, motion); }
 }
 wdMod({ id: 'soap-film', fun: false, visit: true, begin() { _gsoap.spot = null; _gsoap.lastSpot = null; _gsoap.suspended = false; _gsoap.probeAt = 0; _gsoap.postKey = ''; _gsoap.frameAt = 0; _gsoapPost(); }, painted: _gsoapPost, frame: _gsoapFrame, tick() { _gsoapPrune(); _gsoapPost(); if ((_gsoap.members.size || _gsoap.flight) && _glh.on && performance.now() - _gsoap.sentAt > GSOAP.repair) _gsoapSend('all'); if (_gsoap.pending && performance.now() - _gsoap.pending.at > 6500) { _gsoap.pending = null; wdWhisper('The soap tray has not answered yet. Try again in a moment.', 4000); } }, end() { gardenSoapReleaseLocal(); for (const S of _gsoap.S.wands.values()) S.remove(); for (const k of ['tray', 'film', 'bubble']) if (_gsoap.S[k]) _gsoap.S[k].remove(); _gsoap.S = { wands: new Map() }; _gsoap.nodes = {}; _gsoap.spot = _gsoap.lastSpot = null; _gsoap.bounds = null; _gsoap.ownFlight = ''; _gsoap.postKey = ''; } });
-gardenPlayAdd({ id: 'soap-film', name: 'Giant soap films', icon: 'circle', group: 'secret', blurb: 'Open a film between two wands, stand steady, then agree to let a giant bubble fly. A tray holds one side when you play alone.', status: () => gardenSoapHolding() ? 'A wand in your hand' : 'Two hands and a little patience', open() { const p = _gsoapSpot(); if (p) gardenWalkAct({ x: p.x, y: p.y + .6 }, gardenSoapTake, { radius: 2.5, near: 70 }); } });
+gardenPlayAdd({ id: 'soap-film', name: 'Giant soap films', icon: 'circle', group: 'secret', where: 'fair', blurb: 'Open a film between two wands, stand steady, then agree to let a giant bubble fly. A tray holds one side when you play alone.', status: () => gardenSoapHolding() ? 'A wand in your hand' : 'Two hands and a little patience', open() { const p = _gsoapSpot(); if (p) gardenWalkAct({ x: p.x, y: p.y + .6 }, gardenSoapTake, { radius: 2.5, near: 70 }); } });
 if (window.GardenActivityCamera) GardenActivityCamera.define('soap', () => { if (!_gsoap.bounds) return null; const v = _gsoapView(); return v && (gardenSoapHolding() || v.flight && v.flight.id === _gsoap.ownFlight) ? { id: v.flight ? v.flight.id : v.id, bounds: _gsoap.bounds } : null; }, 20);
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && _gw.on) gardenSoapReleaseLocal(); });

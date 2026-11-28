@@ -98,7 +98,9 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // after dark: the reel, learned at a barn dance (94-garden-zz-afterdark-9music.js)
   'reel',
   // (p7fair) the travelling fair (94-garden-zz-8fair-*.js): riding the carousel, a stool at the games booth, the prize shelf, the souvenirs, a go at the coconuts or the rings and each throw, hooking a duck, the mallet up and down, into Hepzie's tent
-  'act-ride', 'act-games', 'act-prizes', 'act-souvenirs', 'act-coconuts', 'act-rings', 'act-shythrow', 'act-hook', 'act-swing', 'act-strike', 'act-fortune']);
+  'act-ride', 'act-games', 'act-prizes', 'act-souvenirs', 'act-coconuts', 'act-rings', 'act-shythrow', 'act-hook', 'act-swing', 'act-strike', 'act-fortune',
+  // (p7fair step 2) the agility ring, putting in a Show entry, looking along the Show tables
+  'act-agility', 'act-showenter', 'act-showlook']);
 const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'hi', t: 'Hello!' }), Object.freeze({ id: 'lovely', t: 'Your garden is lovely' }), Object.freeze({ id: 'look', t: 'Look at this!' }),
   Object.freeze({ id: 'help', t: 'Can I help?' }), Object.freeze({ id: 'thanks', t: 'Thank you!' }), Object.freeze({ id: 'follow', t: 'Follow me!' }),

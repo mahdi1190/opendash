@@ -30,7 +30,7 @@ const ctx = { console, Math, Object, Array, Map, Set, Number, String, JSON, Infi
 vm.createContext(ctx);
 vm.runInContext(src('src/app/94-garden-zz-7act-0kinds.js') + '\n;this.K=GARDEN_KINDS;this.spots=gardenKindSpots;this.meet=gardenKindBoxesMeet;this.plot=gardenPlotNear;', ctx);
 vm.runInContext(src('src/app/94-garden-folk3-2week.js'), ctx);   // (the Frost Fair's dates: VALE_YEAR_ROW, valeFestDates)
-vm.runInContext(src('src/app/94-garden-zz-8fair-0rules.js') + '\n;this.R={FAIR_VISITS,FAIR_PIECES,FAIR_PIECE,FAIR_RISE,gardenFairDates,gardenFairPhase,gardenFairNext,wdFairDay,wdFairPoster,gardenFairPlan,fairPieceNo,FAIR_PRIZES,FAIR_SOUVENIRS};', ctx);
+vm.runInContext(src('src/app/94-garden-zz-8fair-0rules.js') + '\n;this.R={FAIR_VISITS,FAIR_PIECES,FAIR_PIECE,FAIR_RISE,gardenFairDates,gardenFairPhase,gardenFairNext,wdFairDay,wdFairPoster,gardenFairPlan,fairPieceNo,FAIR_PRIZES,FAIR_SOUVENIRS,FAIR_YARD_R,_faMiddle,FAIR_SHOW_CLASSES,FAIR_SHOW_PRIZES,fairShowStage,fairShowJudge,FAIR_YEAR_EVENTS,FAIR_PAIR_KEEPS,fairInviteId,fairInviteParse,fairC4Drop,fairC4Line};', ctx);
 const R = ctx.R;
 // the Quince file's own fallbacks, exactly as written (the page has no calendar of festivals when these run)
 const quince = src('src/app/94-garden-wonder-1tales2-quince.js');
@@ -159,15 +159,37 @@ function fault(kind, x, y, w, h, rows) {
     for (const q of rows) if (Math.abs(sp.stand.x - q.x) < q.w / 2 + 0.2 && sp.stand.y > q.y - q.h - 0.2 && sp.stand.y < q.y + 0.25) return 'its standing spot is on the ' + q.id;
     for (const t of things) if (Math.abs(sp.stand.x - t.x) < (t.w || 1) / 2 && sp.stand.y > t.y - (t.h || 1) && sp.stand.y < t.y + 0.1) return 'its standing spot is on ' + t.id;
   }
-  return '';
+  return yardExtra[kind] ? yardExtra[kind](x, y) : '';
 }
-const plan = R.gardenFairPlan({ kinds: KS, grounds: NO_GROUND ? [] : grounds, route, routeHalf: 1, fault });
+/** (step 2) The raster twins of the yard's installations' own checks (94-garden-zz-8fair-6yard.js gardenFairYardChecks): the marble
+ *  machine's five handles (GMAR_HANDLES at its scale) on open ground you can walk to; the court's lantern rails and the board on open
+ *  ground; the soap films' room in front (five by three, two places may be shut). Not here: the drawn world behind the machine. */
+const yardExtra = {
+  'marble-run': (x, y) => { for (const [dx, dy] of [[-2.48, 0.16], [2.48, 0.16], [-2, 0.88], [1.2, 0.88], [0, 0.88]]) if (blocks(x + dx, y + dy) || !reachable(x + dx, y + dy)) return 'no room at a handle'; return ''; },
+  'shadow-booth': (x, y) => { const cy = y - 2.3, cw = W.cellW || 48, ch = W.cellH || 30; for (const [px, py] of [[-88, 10], [-86, -25], [-66, -25], [-46, -25], [-32, 2], [16, 13], [0, -23]]) { const qx = x + px / cw, qy = cy + py / ch; if (blocks(qx, qy) || !reachable(qx, qy)) return 'part of the court is not open ground'; } return ''; },
+  'bubble-stall': (x, y) => { const sx = Math.floor(x) + 0.5, sy = Math.floor(y - 0.45) + 0.5; let shut = 0; for (let dy = 1; dy <= 3; dy++) for (let dx = -2; dx <= 2; dx++) { const qx = sx + dx, qy = sy + dy * 0.8; if (blocks(qx, qy) || !reachable(qx, qy)) shut++; } return shut > 2 ? 'no room in front to spread out with the wands' : ''; },
+};
+// (step 2) the yard's search asks a footprint's cells at once first: open ground by the same cell rules as the fault's
+const cellOpen = (x, y) => { if (NO_ROOM) return false; const qx = x + 0.5, qy = y + 0.5, c = cell(qx, qy); if (!c || !c.land || wet(qx, qy) || c.solid || c.route) return false; if (c.staticId) { const st = statById.get(c.staticId); if (st && !st.walk) return false; } if (c.reservation === 'apron' || c.reservation === 'facade') return false; if (ctx.plot(data, qx, qy, 0)) return false; if (stoneAt(qx, qy)) return false; return true; };
+const plan = R.gardenFairPlan({ kinds: KS, grounds: NO_GROUND ? [] : grounds, route, routeHalf: 1, fault, cellOpen, cols: W.cols, rows: W.rows });
 out.push('', `THE FAIR GROUND  ${NO_ROOM ? '(no room: every piece is left out)' : grounds.length && !NO_GROUND ? grounds.length + ' fair-ground rows: ' + grounds.map(g => `${g.id} ${g.w}x${g.h} at ${g.x},${g.y}${g.pieces ? ' (' + g.pieces.join(' ') + ')' : ''}`).join('; ') : 'no fair-ground rows: by terrain, beside the walk up from ' + (landing ? landing.id : 'nowhere (no landing)')}`);
 for (const r of plan.rows) out.push(`  placed  ${r.id.padEnd(9)} ${r.kind.padEnd(15)} foot ${r.x.toFixed(2)},${r.y.toFixed(2)}  ${r.w}x${r.h}`);
 const leftAt = out.length;   // (the left-out lines go here once the boat's mooring is known: the tent and the stall open aboard)
 const placedIds = new Set(plan.rows.map(r => r.id));
-const always = R.FAIR_PIECES.filter(p => p && p.when === 'always').map(p => p.id);
+const always = R.FAIR_PIECES.filter(p => p && p.when === 'always' && !p.spiral).map(p => p.id);
 out.push(`  the games booth and the prize stall: ${always.every(id => placedIds.has(id)) ? 'at the fair (the Play menu shows them as "At the fair")' : 'NOT placed: the games stay in their old Play groups (the fallback)'}`);
+// (step 2) the yard and the Show: on the grounds, else the nearest open ground round the fair (the game also runs each installation's own
+// check: the marble machine's drawn surroundings and handles, the court's lantern rails, the soap films' room; the collision view and the
+// sandbox are the last word)
+{ const mid = R._faMiddle(plan.rows, NO_GROUND ? [] : grounds, route), what = { marble: 'the marble workshop', shadow: 'borrowed shadows', bubbles: 'the soap films', agility: 'the agility ring', marquee: 'the Show marquee', tables: 'the Show tables', 'marble-far': '  (far) marble', 'shadow-far': '  (far) shadows', 'bubbles-far': '  (far) soap films' };
+  const fall = { marble: 'stays in the activity picker, at its far place', shadow: 'stays in the activity picker, at its far place', bubbles: 'stays in the activity picker, at its far place', agility: 'pet agility stays in the Pet group', marquee: 'the Show stands on trestle tables instead', tables: 'no Show tables either: the Show is judged from the notice board', 'marble-far': 'NO PLACE ANYWHERE: the marble workshop is lost on this layout', 'shadow-far': 'NO PLACE ANYWHERE: borrowed shadows is lost on this layout', 'bubbles-far': 'NO PLACE ANYWHERE: the soap films are lost on this layout' };
+  out.push(`  THE YARD (round the fair's middle ${mid ? mid.x.toFixed(1) + ',' + mid.y.toFixed(1) : '(none)'}, out to ${R.FAIR_YARD_R} cells)`);
+  for (const p of R.FAIR_PIECES.filter(q => q && q.spiral)) {
+    const r = plan.rows.find(q => q.id === p.id), l = plan.left.find(q => q.id === p.id);
+    if (r) out.push(`    ${what[p.id].padEnd(20)} at ${r.x.toFixed(2)},${r.y.toFixed(2)} (${mid ? Math.hypot(r.x - mid.x, r.y - r.h / 2 - mid.y).toFixed(1) + ' cells from the middle' : ''})`);
+    else if (p.instead && placedIds.has(p.instead)) out.push(`    ${what[p.id].padEnd(20)} not needed (${p.far ? 'it stands at the fair' : 'the marquee stands'})`);
+    else out.push(`    ${what[p.id].padEnd(20)} LEFT OUT (${l ? l.why : 'not planned'}): ${fall[p.id]}`);
+  } }
 // the boat: the game's own search (94-garden-zz-8fair-1core.js _gfaMooring): open water along either side of the landing from its far
 // end (a little past it) back to the shore, then at anchor off its end; clear of the built decks (a fresh garden: no longer pier yet),
 // of what stands, of the fishing spots drawn standing in the water (the game's own spot places, 94-garden-fish-0tackle.js) and of the

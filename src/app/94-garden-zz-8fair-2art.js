@@ -398,6 +398,7 @@ function gardenFairGlowsOf(r) {
   else if (r.kind === 'fortune-tent') out.push({ id: 'gfa-g-tent', x: r.x, y: r.y, svg: g(4, -26, 36, '#c8a8ff') });
   else if (r.kind === 'fair-barge') { const f = r.side === 'w' ? -1 : 1; out.push({ id: 'gfa-g-boat', x: r.x, y: r.y, svg: g(-70 * f, -44, 46) + g(30 * f, -50, 44) }); }
   else if (r.kind === 'coconut-shy' || r.kind === 'souvenir-stall' || r.kind === 'ring-toss') out.push({ id: 'gfa-g-' + r.piece, x: r.x, y: r.y, svg: g(0, -50, 40) });
+  else if (r.kind === 'show-marquee' || r.kind === 'show-tables') out.push({ id: 'gfa-g-' + r.piece, x: r.x, y: r.y, svg: g(-30, -70, 48) + g(34, -70, 44) });   // (step 2: the Show's lamps)
   void W; return out;
 }
 /* ---------- the parts each piece is drawn in (sprites) ---------- */
@@ -432,7 +433,7 @@ function gardenFairParts(r, look) {
     case 'souvenir-stall': return [{ part: 'stall', sig: look, svg: () => _gfSouvenirSvg(look), hit: 1, hitUp: 40, label: 'The souvenir stall' }];
     case 'busker': return [{ part: 'pitch', sig: look, svg: () => (typeof _GAW_ART !== 'undefined' && _GAW_ART.busker ? _GAW_ART.busker({}, false, {}, null) : ''), hit: 0 }];
   }
-  return [];
+  return typeof gardenFairParts2 === 'function' ? gardenFairParts2(r, look) : [];   // (step 2's pieces: the yard's covers, the agility ring, the Show)
 }
 function _gfPackedHorse() { return `<g transform="translate(8 -16) scale(0.8)">${_gfHorseSvg(0, '').replace(/<path fill="#8a6a2a"[^>]*\/>/, '')}</g>`; }
 /* ---------- the fair folk, in the cast's kit (94-garden-art-g-cast.js _gcaKit): Mrs Tumble the showwoman, Burr her son (red squirrels),

@@ -17,7 +17,7 @@ const _gpRows = [];
 const _gp = { hudAt: 0, ac: null, group: 'games' };
 /** (p7fair) A game that lives at the travelling fair's games booth (where: 'fair') shows in 'At the fair' while the booth stands, as a card
  *  that walks you there (94-garden-zz-8fair-1core.js); on a layout with no room for the booth it stays in its own group, as it was. */
-function _gpAtFair(r, m) { return !!r && r.where === 'fair' && typeof gardenFairSiteReady === 'function' && gardenFairSiteReady(m); }
+function _gpAtFair(r, m) { return !!r && r.where === 'fair' && typeof gardenFairPlayCard === 'function' && !!gardenFairPlayCard(r, m).here; }   // (step 2: the yard's installations and the agility ring too)
 function _gpGroupOf(r, m) { return _gpAtFair(r, m) ? 'fair' : r.group; }
 function gardenPlayAdd(row) { _gpRows.push(gardenActivityRow(row.id) ? Object.assign({}, row, { group: 'world' }) : row); }
 function gpGet(k, d) { const v = _gdG().seen['pl.' + k]; return v === undefined ? d : v; }
@@ -119,8 +119,8 @@ function _gpPlayCardPatch(b, r, selected) {
   let st = ''; try { st = r.status ? r.status() : ''; } catch (e) { st = ''; }
   let fresh = false; try { fresh = !!(r.fresh && r.fresh()); } catch (e) { /* no */ }
   const active = r.group === 'world' && selected === r.id, cls = 'gp-card' + (fresh ? ' is-fresh' : '') + (active ? ' is-selected' : '');
-  const fair = _gpAtFair(r);
-  const html = `<span class="gp-ic">${icon(r.icon)}</span><span class="gp-t"><b>${esc(r.name)}</b>${active ? '<small class="gp-current">Set out · Return to it</small>' : fair ? '<small class="gp-current">At the fair’s games booth · Walk there</small>' : ''}<span>${esc(r.blurb)}</span>${st ? `<em>${esc(st)}</em>` : ''}</span>`;
+  const fair = _gpAtFair(r) ? gardenFairPlayCard(r) : null;
+  const html = `<span class="gp-ic">${icon(r.icon)}</span><span class="gp-t"><b>${esc(r.name)}</b>${active ? '<small class="gp-current">Set out · Return to it</small>' : fair ? `<small class="gp-current">${esc(fair.where || 'At the fair · Walk there')}</small>` : ''}<span>${esc(r.blurb)}</span>${st ? `<em>${esc(st)}</em>` : ''}</span>`;
   if (b.className !== cls) b.className = cls;
   if (active) { if (b.getAttribute('aria-current') !== 'true') b.setAttribute('aria-current', 'true'); }
   else if (b.hasAttribute('aria-current')) b.removeAttribute('aria-current');
@@ -146,7 +146,7 @@ function _gpPlayHead(groups, m, selected, activity, next) {
     head.appendChild(lead);
     if (next) head.appendChild(gpEl('p', 'muted', 'Next, at garden level ' + next.level + ': ' + next.name + '.'));
   } else if (_gp.group === 'fair') {
-    head.appendChild(gpEl('p', 'gp-lead', 'Burr minds these at the fair’s games booth, by the landing, all year round. Pick one and you walk there.'));
+    head.appendChild(gpEl('p', 'gp-lead', 'These live at the fair, by the landing, all year round: Burr minds the games booth, and the rest stand in the fair’s yard. Pick one and you walk there.'));
   } else if (_gp.group === 'stall') {
     head.appendChild(gpEl('p', 'gp-lead', 'Play whenever you like. The prize stall has one thing a day for you, free.'));
   }
@@ -154,11 +154,11 @@ function _gpPlayHead(groups, m, selected, activity, next) {
 }
 function gardenPlayTab(el) {
   const m = gardenHere(), selected = gardenActivitySelection(m), activity = gardenActivityRow(selected);
-  const shown = r => r.group !== 'world' || (m.visit ? r.id === selected : gardenActivityUnlocked(r.id, m));
+  const shown = r => r.group !== 'world' || _gpAtFair(r, m) || (m.visit ? r.id === selected : gardenActivityUnlocked(r.id, m));   // (p7fair: one at the fair's yard shows there, its cover and all)
   const groups = GP_GROUPS.filter(([g]) => g === 'world' || _gpRows.some(r => _gpGroupOf(r, m) === g && shown(r))), nameOf = new Map(groups);
   if (!groups.some(([g]) => g === _gp.group)) _gp.group = groups[0][0];
   const rows = _gpRows.filter(r => _gpGroupOf(r, m) === _gp.group && shown(r)), ids = JSON.stringify(rows.map(r => r.id));
-  const next = _gp.group === 'world' && !m.visit ? GARDEN_WORLD_ACTIVITIES.find(r => !gardenActivityUnlocked(r.id, m)) : null;
+  const next = _gp.group === 'world' && !m.visit ? GARDEN_WORLD_ACTIVITIES.find(r => !gardenActivityUnlocked(r.id, m) && !_gpAtFair(_gpRows.find(x => x.id === r.id), m)) : null;
   const headKey = JSON.stringify([groups, _gp.group, _gp.group === 'world' ? [selected, activity && activity.name, !!m.visit, next && [next.id, next.level, next.name]] : _gp.group === 'stall' ? gpTickets() : null]);
   const view = el._gpPlayView;
   if (view && view.group === _gp.group && view.ids === ids && view.pager.root.parentNode === el && view.pager.root.isConnected && view.head.every(n => n.parentNode === el)) {

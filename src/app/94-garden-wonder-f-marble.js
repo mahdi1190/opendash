@@ -65,7 +65,8 @@ function _gmarScenery() {
 function _gmarOtherWorkshop(rows) {
   if (!gardenActivityActive('shadow-courtyard')) return;
   if (typeof _wsh === 'undefined') return;
-  const a = typeof gardenShadowCourtyardAnchor === 'function' && gardenShadowCourtyardAnchor(), p = _wsh.centre || (a ? { x: a[0] / 100, y: a[1] / 100 } : { x: 35.5, y: 13.5 });
+  const a = typeof gardenShadowCourtyardAnchor === 'function' && gardenShadowCourtyardAnchor(), p = _wsh.centre || (a ? { x: a[0] / 100, y: a[1] / 100 } : typeof gardenFairYardSite === 'function' ? gardenFairYardSite('shadow-courtyard') : null);   // (p7fair: the court's own place, never a named cell)
+  if (!p) return;
   rows.push({ id: 'activity:shadow-courtyard', x: p.x * GARDEN_WORLD.cellW - 117, y: GARDEN_WORLD.sky + p.y * GARDEN_WORLD.cellH - 205, width: 234, height: 286, depth: 76001, natural: false });
 }
 function _gmarClearSite(x, y, scenery) {
@@ -82,11 +83,8 @@ function _gmarClearSite(x, y, scenery) {
   }
   return '';
 }
-function _gmarSites() {
-  const sites = [[21.5, 12.5], [19.5, 12.5], [20.5, 12.5], [20.5, 10.5], [20.5, 11.5], [22.5, 12.5], [24.5, 12.5], [29.5, 11.5], [10.5, 11.5], [46.5, 17.5]], seen = new Set(sites.map(p => p.join('|')));
-  for (let y = 6.5; y <= 20.5; y++) for (let x = 5.5; x <= 46.5; x++) { const key = x + '|' + y; if (!seen.has(key)) { seen.add(key); sites.push([x, y]); } }
-  return sites;
-}
+/** (p7fair) Where the machine may stand: the fair's yard, else open ground round the arrival point (the old map's cells are gone: rule 17). */
+function _gmarSites() { return typeof gardenFairYardCands === 'function' ? gardenFairYardCands('marble-workshop').map(p => [p.x, p.y]) : []; }
 function _gmarMountDry(x, y) { return x > .25 && y > .25 && x < GARDEN_WORLD.cols - .25 && y < GARDEN_WORLD.rows - .25 && !gardenWaterContainsPoint(x, y); }
 function _gmarApproach(x, y) {
   for (const d of [[-.9, .2], [.9, .2], [0, .6], [-.8, -.4], [.8, -.4], [0, -.6], [-1.3, .2], [1.3, .2], [0, -1.1], [-.8, -1.1], [.8, -1.1], [0, -1.6], [-1.4, -.6], [1.4, -.6]]) if (_gmarFree(x + d[0], y + d[1])) return { x: x + d[0], y: y + d[1] };
@@ -315,6 +313,6 @@ function gardenMarbleOpen() {
   _gmar.panel = wdTalk({ name: 'The marble workshop', at: v.spot, lines: ['One marble, two bell lanes. The left fork chooses BLUE or AMBER; the right bridge chooses RETURN or FINISH. Crank the lift and watch where the marble really goes. A return cup catches it safely while you change the next route. Ring both bell lamps across two circuits, then send it to the star cup. The recovery handle starts fresh. Friends with Play access can take different sides; there is no time limit.'], bye: 'Back to the board', onClose() { _gmar.panel = null; } });
 }
 wdMod({ id: 'marble-workshop', fun: false, visit: true, begin() { _gmar.spot = _gmar.lastSpot = null; _gmar.suspended = false; _gmarForgetSite(); _gmar.room = false; _gmar.frameAt = 0; _gmar.paintKey = ''; _gmar.display = null; _gmarRefresh(); }, painted() { if (!_gmarVisit()) { _gmarLayout(true); _gmarCheckSpot(); } _gmarRefresh(); }, frame: _gmarFrame, tick() { _gmarCheckSpot(); _gmarRefresh(); if (!_gmarVisit() && _gmar.phase === 1 && performance.now() - _gmar.sentAt > GMARBLE.repair) gardenMarbleSend('all'); if (_gmar.pending && performance.now() - _gmar.pending.at > 6500) { _gmar.pending = null; wdWhisper('The workshop has not answered yet. Try the handle again.', 4000); } }, end() { _gmarClose(); _gmarRemove(); if (!_gmarVisit()) _gmarReset(true); _gmar.spot = _gmar.lastSpot = null; _gmar.suspended = false; _gmarForgetSite(); _gmar.focusAt = 0; _gmar.frameAt = 0; } });
-gardenPlayAdd({ id: 'marble-workshop', name: 'The marble workshop', icon: 'circle-dot', group: 'secret', blurb: 'Crank one marble through two bell lanes. Work the physical fork and return bridge, then bring it home to the star cup.', status: () => { const v = _gmarView(); return v ? v.phase === 3 ? 'Home in the star cup' : (v.bells & 1 ? 'Blue' : 'No blue') + ' / ' + (v.bells & 2 ? 'amber' : 'no amber') : 'A wooden rail machine'; }, open() { if (!_gmarVisit()) _gmarRetrySite(); const v = _gmarView(); if (v) gardenWalkAct({ x: v.spot.x, y: v.spot.y + 1.7 }, gardenMarbleOpen, { radius: 2.5, near: 70 }); else wdWhisper('The workshop needs a clear stretch of dry ground. Try again after making room.', 5000); } });
+gardenPlayAdd({ id: 'marble-workshop', name: 'The marble workshop', icon: 'circle-dot', group: 'secret', where: 'fair', blurb: 'Crank one marble through two bell lanes. Work the physical fork and return bridge, then bring it home to the star cup.', status: () => { const v = _gmarView(); return v ? v.phase === 3 ? 'Home in the star cup' : (v.bells & 1 ? 'Blue' : 'No blue') + ' / ' + (v.bells & 2 ? 'amber' : 'no amber') : 'A wooden rail machine'; }, open() { if (!_gmarVisit()) _gmarRetrySite(); const v = _gmarView(); if (v) gardenWalkAct({ x: v.spot.x, y: v.spot.y + 1.7 }, gardenMarbleOpen, { radius: 2.5, near: 70 }); else wdWhisper('The workshop needs a clear stretch of dry ground. Try again after making room.', 5000); } });
 if (window.GardenActivityCamera) GardenActivityCamera.define('marble', () => { const reading = _gmar.panel && _gmar.panel.el.isConnected; if (!_gmar.bounds || !_gmar.focusAt || _gmarIndoor() || document.hidden || performance.now() - _gmar.focusAt > 25000 && !reading) return null; const p = _gmarVisit() ? _gmar.remote && _gmar.remote.spot : _gmar.spot; return p && Math.hypot(_gw.px - p.x, _gw.py - p.y) < 9 ? { id: _gmarVisit() ? _gmar.remote.id : _gmar.id, bounds: _gmar.bounds, ...(reading ? { insetBottom: GardenActivityCamera.panelInset(_gmar.panel.el, _gw.box) } : {}) } : null; }, 40);
 document.addEventListener('visibilitychange', () => { if (_gw.on) _gmarSyncRunning(); });

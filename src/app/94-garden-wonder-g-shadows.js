@@ -44,7 +44,10 @@ function _wshPlace() {
   const m = gardenHere(), saved = m.visit ? _wdTheir(m).sa : gardenShadowCourtyardAnchor();
   if (m.visit) { if (!saved) return false; _wsh.centre = { x: saved[0] / 100, y: saved[1] / 100 }; return true; }
   const start = GARDEN_WORLD.start, from = _wshDry(start) ? start : wdFreeNear(start.x, start.y, 2); if (!from) return false;
-  const candidates = [{ x: 35.5, y: 13.5 }, { x: 36.5, y: 13.5 }, { x: 34.5, y: 13.5 }, { x: 35.5, y: 13 }, { x: 36, y: 13 }]; if (saved) candidates.unshift({ x: saved[0] / 100, y: saved[1] / 100 });
+  // (p7fair) the fair's yard when it holds the court (the anchor follows it there; the arrangement stays), else where it stood, else open
+  // ground round the arrival point: no named cell (rule 17)
+  const yard = typeof gardenFairYardSite === 'function' ? gardenFairYardSite('shadow-courtyard', m) : null;
+  const candidates = yard ? [yard] : (saved ? [{ x: saved[0] / 100, y: saved[1] / 100 }] : []).concat(typeof gardenFairYardCands === 'function' ? gardenFairYardCands('shadow-courtyard') : []);
   for (const c of candidates) {
     const targets = [[-88, 10], ...WSH_LAMPS.x.map(x => [x, WSH_LAMPS.y])];
     for (let i = 0; i < 3; i++) for (const notch of [0, 4]) { const row = WSH_INITIAL.slice(); row[2 + i * 2] = notch; const p = _wshPoint(row, i); targets.push([p.x, p.y]); }
@@ -157,6 +160,7 @@ function gardenShadowCourtyardOpen(selection) {
 }
 function _wshFrame(dt) {
   if (_wshHeld()) return;
+  if (!_wsh.talk && !_wsh.pulse && _wsh.centre && typeof _gw !== 'undefined' && Math.hypot(_gw.px - _wsh.centre.x, _gw.py - _wsh.centre.y) > 16) return;   // (p7fair: nothing a frame from far off)
   const env = _wshEnv(), motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), time = env && Number.isFinite(env.ambientTime) ? env.ambientTime / 1000 : _wd.t;
   _wsh.pulse = Math.max(0, _wsh.pulse - Math.max(0, Math.min(.1, dt || 0))); _wshApply();
   const f = _wshBindings(_wsh.floor), l = _wshBindings(_wsh.lamp), restored = !!(_wsh.row && _wsh.row[8]), pulse = _wsh.pulse;
@@ -179,4 +183,4 @@ if (window.GardenActivityCamera) GardenActivityCamera.define('shadow-courtyard',
   if (!_wshTalkOwn(_wsh.talk) || !_wsh.centre || _wshIndoor()) return null;
   const p = _wshWorldPoint(-117, -205); return { id: 'shadow-courtyard', insetBottom: GardenActivityCamera.panelInset(_wsh.talk.el, _gw.box), bounds: { x: p.x * GARDEN_WORLD.cellW, y: GARDEN_WORLD.sky + p.y * GARDEN_WORLD.cellH, width: 234, height: 286 } };
 }, 35);
-gardenPlayAdd({ id: 'shadow-courtyard', name: 'Borrowed shadows', icon: 'lamp', group: 'secret', blurb: 'Move the lantern and raised brass cutouts until their projected shadows fill a heron, moon and reed scene.', status: () => { const s = gardenShadowCourtyardState(); return s.restored ? 'A restored shadow theatre' : s.fitted + ' of 3 contours fitted'; }, open() { if (_wshPlace()) gardenWalkAct(_wshWorldPoint(-88, 10), () => gardenShadowCourtyardOpen('court'), { radius: 2.5, near: 70 }); else wdWhisper('The courtyard needs a clear approach on the village pond path.', 5000); } });
+gardenPlayAdd({ id: 'shadow-courtyard', name: 'Borrowed shadows', icon: 'lamp', group: 'secret', where: 'fair', blurb: 'Move the lantern and raised brass cutouts until their projected shadows fill a heron, moon and reed scene.', status: () => { const s = gardenShadowCourtyardState(); return s.restored ? 'A restored shadow theatre' : s.fitted + ' of 3 contours fitted'; }, open() { if (_wshPlace()) gardenWalkAct(_wshWorldPoint(-88, 10), () => gardenShadowCourtyardOpen('court'), { radius: 2.5, near: 70 }); else wdWhisper('The courtyard needs a clear approach on the village pond path.', 5000); } });
