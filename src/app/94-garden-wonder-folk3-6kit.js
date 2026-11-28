@@ -71,12 +71,20 @@ const VK_PIECES = Object.freeze({
   table: Object.freeze({ hw: 1.32, dp: 0.32, rise: 1.5, name: 'the card table' }),
   brazier: Object.freeze({ hw: 0.42, dp: 0.3, rise: 1.6, name: 'the brazier' }),   // (its flames reach 2 cells: inside rise and the 0.7 kept clear)
   lantern: Object.freeze({ hw: 0.22, dp: 0.2, rise: 2.8, name: 'the lantern post' }),
+
+  // (p3folk: the small days, placed by the same fit test: the harvest supper's long table with its back bench, the midsummer fire's ring)
+  longtable: Object.freeze({ hw: 1.75, dp: 0.95, rise: 1.7, name: 'the harvest table' }),
+  midfire: Object.freeze({ hw: 0.62, dp: 0.42, rise: 2.0, name: 'the midsummer fire' }),
 });
 /** Every place a piece offers the folk: relative to its foot (dx, dy cells), the act, the way they face (a point relative to the foot). */
 const VK_SPOTS = Object.freeze({
   stall: Object.freeze([{ k: 'keep', dx: 0, dy: -0.62, look: [0, 2], act: 'keep' }, { k: 'browse', dx: -1.32, dy: 0.42, look: [0, 0], act: 'browse' }, { k: 'browse', dx: 0.5, dy: 0.86, look: [0, 0], act: 'browse' }]),   // (one at its left corner, one in front of it: stalls in a row share no corner)
   table: Object.freeze([{ k: 'stool', dx: -0.92, dy: 0.06, look: [0, 0], act: 'sit', seat: 0.3 }, { k: 'stool', dx: 0.92, dy: 0.06, look: [0, 0], act: 'sit', seat: 0.3 }]),
   brazier: Object.freeze([{ k: 'warm', dx: -1.15, dy: 0.1, look: [0, 0], act: 'warm' }, { k: 'warm', dx: 1.15, dy: 0.1, look: [0, 0], act: 'warm' }, { k: 'warm', dx: -0.95, dy: 0.95, look: [0, 0], act: 'warm' }, { k: 'warm', dx: 0.95, dy: 0.95, look: [0, 0], act: 'warm' }]),
+
+  // (p3folk) four along the back bench, one at the far end (the near end is yours), and round the fire
+  longtable: Object.freeze([{ k: 'seat', dx: -1.2, dy: -0.72, look: [-1.2, -1], act: 'sit', seat: 0.36 }, { k: 'seat', dx: -0.4, dy: -0.72, look: [-0.4, -1], act: 'sit', seat: 0.36 }, { k: 'seat', dx: 0.4, dy: -0.72, look: [0.4, -1], act: 'sit', seat: 0.36 }, { k: 'seat', dx: 1.2, dy: -0.72, look: [1.2, -1], act: 'sit', seat: 0.36 }, { k: 'seat', dx: 2.15, dy: -0.2, look: [0, -0.5], act: 'sit', seat: 0.34 }, { k: 'mine', dx: -2.15, dy: -0.2, look: [0, -0.5], act: 'sit', seat: 0.34 }]),
+  midfire: Object.freeze([{ k: 'warm', dx: -1.35, dy: 0.12, look: [0, 0], act: 'warm' }, { k: 'warm', dx: 1.35, dy: 0.12, look: [0, 0], act: 'warm' }, { k: 'warm', dx: -1.05, dy: 1.05, look: [0, 0], act: 'warm' }, { k: 'warm', dx: 1.05, dy: 1.05, look: [0, 0], act: 'warm' }]),
 });
 function _vkThings() { let L = []; try { L = gardenAffordThings(); } catch (e) { L = []; } return L; }
 function _vkFlat(t) { const K = (t && typeof GARDEN_KINDS !== 'undefined' && GARDEN_KINDS[t.kind]) || {}; return !t.kind || K.solid === 'free' || /^(pier|bridge|fishing-bank|ball|leaf-pile|log$|stepping|road|plaza|path|field|plot|pond|crossing|ford|basket|finds|water-edge|open-grass|sand|snow|slope|puddle|deep|person)/.test(t.kind); }
