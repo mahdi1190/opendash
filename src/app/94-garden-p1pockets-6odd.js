@@ -115,7 +115,8 @@ function _p1dToday() {
   if (_p1d.pick && _p1d.day === today) return _p1d.pick;
   const saved = p1Get('odd', null);
   if (saved && saved.d === today && P1_ODD[saved.i]) { _p1d.day = today; _p1d.pick = { i: saved.i, row: P1_ODD[saved.i], obj: p1OddObj(P1_ODD[saved.i].obj), x: saved.x / 10, y: saved.y / 10, lift: saved.l, z: .04 }; return _p1d.pick; }
-  if (typeof _gw === 'undefined' || !_gw.on || !window.GardenNative || !GardenNative.isReady || !GardenNative.isReady()) return null;   // (worked out with the world drawn, so its hosts are where they are drawn: never from a half-loaded garden)
+  if (typeof _gw === 'undefined' || !_gw.on) return null;
+  try { if (window.GardenNative && GardenNative.active() && GardenNative.isReady && !GardenNative.isReady()) return null; } catch (e) { return null; }   // (worked out with the world drawn, so its hosts are where they are drawn: never from a half-loaded garden)
   const hosts = _p1dHosts(), dn = p1DayNum(today), terrain = new Set(['edge', 'ground']), tried = new Set();
   let i = -1;
   for (let k = 0; k < 4; k++) {   // (a terrain row is checked by sampling cells only when it is the pick: never for every row)
