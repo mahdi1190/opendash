@@ -123,6 +123,7 @@ function _gfaPlanCtx() {
 }
 /** The plan in use: the host's (a visit: the snapshot's fa.p), else ours (worked out once a layout, saved). null while it is worked out. */
 function _gfaPlanNow(m) {
+  if (_gfa.devPlan && !(m && m.visit)) return _gfa.devPlan;   // (a sandbox's look: gardenFairDevPlace)
   if (m && m.visit) {
     const snap = m.visit.snap || {}, key = 'v' + (m.visit.fid || '') + '|' + JSON.stringify((snap.fa && snap.fa.p) || null);
     if (_gfa.planKey === key && _gfa.plan) return _gfa.plan;
@@ -192,14 +193,17 @@ function _gfaMooring() {
   return _gfa.moor;
 }
 /** The boat's place now (cells) and its look: sailing in on the eve, moored, sailing out after packing, or away (null). */
-function _gfaBoatAt(P, M) {
+// (out: an object to fill, so the boat's frame makes nothing new; it comes in from off the east edge and leaves the same way)
+function _gfaBoatAt(P, M, out) {
   if (!P || !M) return null;
-  const far = { x: GARDEN_WORLD.cols + 6, y: M.y + 5 }, ease = (k) => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 2);
-  if (P.phase === 'eve' && P.t < 120) { const k = ease(P.t / 120); return { x: far.x + (M.x - far.x) * k, y: far.y + (M.y - far.y) * k, sail: true, lit: true }; }
-  if (P.phase === 'pack' && P.t >= 120) { const k = ease((P.t - 120) / 120); return { x: M.x + (far.x - M.x) * k, y: M.y + (far.y - M.y) * k, sail: true, lit: false }; }
-  if (P.phase === 'eve' || P.phase === 'open' || P.phase === 'night' || P.phase === 'pack') return { x: M.x, y: M.y, sail: false };
+  const o = out || {}, fx = GARDEN_WORLD.cols + 6, fy = M.y + 5;
+  if (P.phase === 'eve' && P.t < 120) { const k = _gfaEase(P.t / 120); o.x = fx + (M.x - fx) * k; o.y = fy + (M.y - fy) * k; o.sail = true; o.lit = true; return o; }
+  if (P.phase === 'pack' && P.t >= 120) { const k = _gfaEase((P.t - 120) / 120); o.x = M.x + (fx - M.x) * k; o.y = M.y + (fy - M.y) * k; o.sail = true; o.lit = false; return o; }
+  if (P.phase === 'eve' || P.phase === 'open' || P.phase === 'night' || P.phase === 'pack') { o.x = M.x; o.y = M.y; o.sail = false; o.lit = false; return o; }
   return null;
 }
+function _gfaEase(k) { const q = 1 - Math.max(0, Math.min(1, k)); return 1 - q * q; }
+const _gfaBoatO = { x: 0, y: 0, sail: false, lit: false };
 /* ---------- what stands now ---------- */
 function _gfaStands(def, P) {
   if (!def) return false;
@@ -320,7 +324,7 @@ function _gfaBuildOne() {
 }
 /* ---------- the boat's frame: where it is now (the eve's sail-in, the sail-out), a slow bob; nothing per frame far off ---------- */
 function _gfaBoatFrame(dt, S) {
-  const P = _gfa.P, M = _gfa.moor, B = _gfaBoatAt(P, M); if (!B) return;
+  const P = _gfa.P, M = _gfa.moor, B = _gfaBoatAt(P, M, _gfaBoatO); if (!B) return;
   S.x = B.x; S.y = B.y;
   if (!_gfa.near && !B.sail) return;
   const t = performance.now() / 1000; S.lift = Math.round((Math.sin(t * 0.9) * 1.4 + 1.4) * 10) / 10;
@@ -565,6 +569,15 @@ wdMod({
   tick(m) { try { _gfaTick(m); } catch (e) { console.error('[fair]', e); } },
   end() { _gfaDown(); for (const S of _gfa.folk.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.folk.clear(); if (_gfa.rows.length) { _gfa.rows = []; _gfa.key = ''; _gfa.solids = null; try { _gks.rev = (_gks.rev || 0) + 1; } catch (e) { /* fine */ } } if (typeof gardenFairGamesEnd === 'function') gardenFairGamesEnd(); if (typeof _gfoStop === 'function') _gfoStop(); },
 });
+/** Console only (a sandbox's look at a piece this layout has no room for): stand it at x, y for this visit, never saved, and clear any piece
+ *  it would stand on. No id: back to the real plan. */
+function gardenFairDevPlace(id, x, y) {
+  if (!id) { _gfa.devPlan = null; _gfa.key = ''; return 'cleared'; }
+  const P = FAIR_PIECE.get(id), K = P && GARDEN_KINDS[P.kind], base = _gfa.devPlan || _gfa.plan; if (!K || !base) return 'no plan yet';
+  const nx = +x, ny = +y, hit = (r) => Math.abs(r.x - nx) < (r.w + K.w) / 2 + 0.5 && r.y > ny - K.h - 0.5 && r.y - r.h < ny + 0.5;
+  _gfa.devPlan = { rows: base.rows.filter(r => r.id !== id && !hit(r)).concat([{ id, kind: P.kind, x: nx, y: ny, w: K.w, h: K.h }]), left: base.left.filter(l => l.id !== id) };
+  _gfa.key = ''; return 'placed';
+}
 /** Console only (and the sandbox check): the plan, what stands, the phase. */
 function gardenFairDev() {
   const m = _gfaM(), P = gardenFairPhaseNow(m), plan = _gfa.plan;

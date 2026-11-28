@@ -219,9 +219,10 @@ function gardenFairRiderSvg(avatar) {
       + GART.P('#3a4a6a', 'M-2 -21q-1 6 1 12l3 -1q-1 -6 0 -11z') + GART.P('#2a2420', GART.ell(0, -8.4, 3, 1.6));
   } catch (e) { return ''; }
 }
-function _gfHorsePos(i, ang) {
-  const C = GFA_CAR, a = ang + i * Math.PI / 4, x = Math.cos(a) * C.hx, y = C.cy + Math.sin(a) * C.hy;
-  return { x, y, front: Math.sin(a) > 0, dir: -Math.sin(a) <= 0 ? 1 : -1, a };
+function _gfHorsePos(i, ang, out) {
+  const C = GFA_CAR, a = ang + i * Math.PI / 4, o = out || {};
+  o.x = Math.cos(a) * C.hx; o.y = C.cy + Math.sin(a) * C.hy; o.front = Math.sin(a) > 0; o.dir = -Math.sin(a) <= 0 ? 1 : -1; o.a = a;
+  return o;
 }
 /* ---------- the strength bell (a tower 4.4 H, its scale, the bell; the striker on its stone foot; the puck its own sprite) ---------- */
 const GFA_BELL = Object.freeze({ top: -176, scaleTop: -160, scaleBot: -22 });

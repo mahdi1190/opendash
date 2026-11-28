@@ -14,28 +14,33 @@
    ============================================================ */
 const _gfg = { play: null, el: null, keys: false, riding: null, horses: new Map(), nutsDown: 0, nutsAt: 0, nutAnim: new Map(), puck: null, duckLift: null, board: new Map(), booth: null, throwS: null, hold: false };
 /* ---------- the shared clock: the host's ambient phase (ms), the same on every screen ---------- */
+// (read from the shared clock four times a second and run on between: the horses and ducks ask every frame, and asking makes a new array)
+const _gfgCk = { at: -1e9, v: 0, rate: 1 };
 function _gfgClock() {
+  const now = performance.now();
+  if (now - _gfgCk.at < 250) return _gfgCk.v + (now - _gfgCk.at) * _gfgCk.rate;
+  let v = now, rate = 1;
   try {
     const m = _gfa.m || gardenHere();
-    if (m && m.visit) { const r = typeof _gtr !== 'undefined' ? _gtr.received : null; if (r && r.fid === String(m.visit.fid)) return r.phase + (r.rate ? performance.now() - r.at : 0); return performance.now(); }
-    const L = window.GardenNative && GardenNative.active() && GardenNative.lighting(), c = L && L.ambientClock ? L.ambientClock() : null;
-    if (c) return c[0];
+    if (m && m.visit) { const r = typeof _gtr !== 'undefined' ? _gtr.received : null; if (r && r.fid === String(m.visit.fid)) { v = r.phase + (r.rate ? now - r.at : 0); rate = r.rate ? 1 : 0; } }
+    else { const L = window.GardenNative && GardenNative.active() && GardenNative.lighting(), c = L && L.ambientClock ? L.ambientClock() : null; if (c) { v = c[0]; rate = c[1] ? 1 : 0; } }
   } catch (e) { /* the page's own */ }
-  return performance.now();
+  _gfgCk.at = now; _gfgCk.v = v; _gfgCk.rate = rate; return v;
 }
 const GFA_TURN_MS = 15000;
 function _gfgAngle() { return (_gfgClock() % GFA_TURN_MS) / GFA_TURN_MS * Math.PI * 2; }
 /* ---------- the moving parts' frames (each sprite's update: nothing when you are far off) ---------- */
 function gardenFairFrame(dt) { void dt; _gfgPlayFrame(); }
+const _gfgHp = { x: 0, y: 0, front: false, dir: 1, a: 0 };   // (one horse's place, reused every frame)
 function gardenFairHorseFrame(i, r, S) {
   if (!_gfa.near) return;
   const P = _gfa.P, turning = !!P && P.phase === 'open', ang = turning ? _gfgAngle() : (S._gfgA != null ? S._gfgA : 0.3);
   S._gfgA = ang;
-  const h = _gfHorsePos(i, ang), cw = GARDEN_WORLD.cellW, ch = GARDEN_WORLD.cellH;
+  const h = _gfHorsePos(i, ang, _gfgHp), cw = GARDEN_WORLD.cellW, ch = GARDEN_WORLD.cellH;
   S.x = r.x + h.x / cw; S.y = r.y + h.y / ch;
   S.lift = turning ? Math.round((5 + 5 * Math.sin(ang * 2 + i * Math.PI / 2)) * 10) / 10 : 3;
   // (it faces the way it goes: left across the front, right across the back; a little smaller at the back)
-  const k = h.front ? 1 : 0.9, key = (h.dir > 0 ? 'r' : 'l') + k;
+  const k = h.front ? 1 : 0.9, key = (h.dir > 0 ? 2 : 0) + (h.front ? 1 : 0);
   if (S._gfgKey !== key && S.node) { const g = S.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); S._gfgKey = key; } }
 }
 function gardenFairDuckFrame(i, r, S) {
@@ -187,21 +192,24 @@ function _gfgPress(down) {
 /** Each frame while a game is on: the meter's marker (transform only), the strip's own small row. */
 function _gfgPlayFrame() {
   const G = _gfg.play, el = _gfg.el; if (!G || !el) { if (_gfg.riding && !_gfg.riding.pending) _gfgRideFrame(); return; }
-  const now = performance.now(), mark = el.querySelector('.gfa-meter-mark'), fill = el.querySelector('.gfa-meter-fill'), zone = el.querySelector('.gfa-meter-zone');
+  if (G._el !== el) { G._el = el; G._mark = el.querySelector('.gfa-meter-mark'); G._fill = el.querySelector('.gfa-meter-fill'); G._zone = el.querySelector('.gfa-meter-zone'); G._sweetAim = -1; }
+  const now = performance.now(), mark = G._mark, fill = G._fill, zone = G._zone;
   if (!mark) return;
   // (the player walked away: the go ends)
   if (G.spot && G.spot.stand && Math.hypot(_gw.px - G.spot.stand.x, _gw.py - G.spot.stand.y) > 1.6) { _gfgStop(); return; }
   let v = 0, zoneAt = null, zoneW = 0;
   if (G.game === 'coconut') {
     v = _gfg.hold ? _gfgTri((now - G.holdT) / 1400) : 0;
-    const sweet = fairShySpot(gardenHash((_gfa.m || gardenHere()).lh || 'fair'), G.day, G.aim); zoneAt = sweet; zoneW = FAIR_GAMES.coconut.win;
+    if (G._sweetAim !== G.aim) { G._sweetAim = G.aim; G._sweet = fairShySpot(gardenHash((_gfa.m || gardenHere()).lh || 'fair'), G.day, G.aim); }
+    zoneAt = G._sweet; zoneW = FAIR_GAMES.coconut.win;
   } else if (G.game === 'rings') { v = 0.5 + 0.5 * Math.sin((now - G.t0) / 1000 * 2.3); }
   else if (G.game === 'bell') { v = _gfgTri((now - G.t0) / 1300); zoneAt = 0.95; zoneW = 0.05; }
   else if (G.game === 'ducks') { v = 0.5 + _gfgDuckOff().d * 3; zoneAt = 0.5; zoneW = 0.15; }   // (the nearest duck sweeping under the hook: in the gold, it is right under it)
   G.val = v;
   const key = Math.round(v * 400);
   if (G._mk !== key) { G._mk = key; mark.style.transform = `translateX(${(v * 100).toFixed(1)}%)`; if (fill) fill.style.transform = `scaleX(${(G.game === 'coconut' || G.game === 'bell' ? v : 0).toFixed(3)})`; }
-  if (zone && G._zk !== String(zoneAt) + G.aim) { G._zk = String(zoneAt) + G.aim; if (zoneAt == null) zone.style.display = 'none'; else { zone.style.display = ''; zone.style.left = ((zoneAt - zoneW) * 100).toFixed(1) + '%'; zone.style.width = (zoneW * 200).toFixed(1) + '%'; } }
+  const zk = zoneAt == null ? -1 : Math.round(zoneAt * 1000) * 8 + (G.aim || 0);
+  if (zone && G._zk !== zk) { G._zk = zk; if (zoneAt == null) zone.style.display = 'none'; else { zone.style.display = ''; zone.style.left = ((zoneAt - zoneW) * 100).toFixed(1) + '%'; zone.style.width = (zoneW * 200).toFixed(1) + '%'; } }
 }
 function _gfgTri(t) { const f = t % 2; return f < 1 ? f : 2 - f; }
 function _gfgPaintRow() {

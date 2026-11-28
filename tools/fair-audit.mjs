@@ -30,7 +30,7 @@ const ctx = { console, Math, Object, Array, Map, Set, Number, String, JSON, Infi
 vm.createContext(ctx);
 vm.runInContext(src('src/app/94-garden-zz-7act-0kinds.js') + '\n;this.K=GARDEN_KINDS;this.spots=gardenKindSpots;this.meet=gardenKindBoxesMeet;this.plot=gardenPlotNear;', ctx);
 vm.runInContext(src('src/app/94-garden-folk3-2week.js'), ctx);   // (the Frost Fair's dates: VALE_YEAR_ROW, valeFestDates)
-vm.runInContext(src('src/app/94-garden-zz-8fair-0rules.js') + '\n;this.R={FAIR_VISITS,FAIR_PIECES,FAIR_RISE,gardenFairDates,gardenFairPhase,gardenFairNext,wdFairDay,wdFairPoster,gardenFairPlan,fairPieceNo,FAIR_PRIZES,FAIR_SOUVENIRS};', ctx);
+vm.runInContext(src('src/app/94-garden-zz-8fair-0rules.js') + '\n;this.R={FAIR_VISITS,FAIR_PIECES,FAIR_PIECE,FAIR_RISE,gardenFairDates,gardenFairPhase,gardenFairNext,wdFairDay,wdFairPoster,gardenFairPlan,fairPieceNo,FAIR_PRIZES,FAIR_SOUVENIRS};', ctx);
 const R = ctx.R;
 // the Quince file's own fallbacks, exactly as written (the page has no calendar of festivals when these run)
 const quince = src('src/app/94-garden-wonder-1tales2-quince.js');
@@ -164,7 +164,7 @@ function fault(kind, x, y, w, h, rows) {
 const plan = R.gardenFairPlan({ kinds: KS, grounds: NO_GROUND ? [] : grounds, route, routeHalf: 1, fault });
 out.push('', `THE FAIR GROUND  ${NO_ROOM ? '(no room: every piece is left out)' : grounds.length && !NO_GROUND ? grounds.length + ' fair-ground rows: ' + grounds.map(g => `${g.id} ${g.w}x${g.h} at ${g.x},${g.y}${g.pieces ? ' (' + g.pieces.join(' ') + ')' : ''}`).join('; ') : 'no fair-ground rows: by terrain, beside the walk up from ' + (landing ? landing.id : 'nowhere (no landing)')}`);
 for (const r of plan.rows) out.push(`  placed  ${r.id.padEnd(9)} ${r.kind.padEnd(15)} foot ${r.x.toFixed(2)},${r.y.toFixed(2)}  ${r.w}x${r.h}`);
-for (const l of plan.left) out.push(`  LEFT OUT ${l.id.padEnd(8)} ${l.why}`);
+const leftAt = out.length;   // (the left-out lines go here once the boat's mooring is known: the tent and the stall open aboard)
 const placedIds = new Set(plan.rows.map(r => r.id));
 const always = R.FAIR_PIECES.filter(p => p && p.when === 'always').map(p => p.id);
 out.push(`  the games booth and the prize stall: ${always.every(id => placedIds.has(id)) ? 'at the fair (the Play menu shows them as "At the fair")' : 'NOT placed: the games stay in their old Play groups (the fallback)'}`);
@@ -178,6 +178,7 @@ if (landing) {
     if (ok) { mooring = { x, y }; break; }
   }
 }
+out.splice(leftAt, 0, ...plan.left.map(l => R.FAIR_PIECE.get(l.id) && R.FAIR_PIECE.get(l.id).aboard && mooring ? `  ABOARD   ${l.id.padEnd(8)} (${/^by /.test(l.why) ? 'no room ' + l.why : l.why}): it opens on the showboat's deck, from the pier` : `  LEFT OUT ${l.id.padEnd(8)} ${l.why}`));
 out.push(`  the boat: ${mooring ? `moored at ${mooring.x.toFixed(1)},${mooring.y.toFixed(1)} by the ${landing.id}` : landing ? 'NO open water beside the ' + landing.id + ': the fair comes without its boat' : 'no landing on this layout'}`);
 for (const l of plan.left) if (always.includes(l.id) && !NO_ROOM) faults.push(`${l.id} left out: ${l.why}`);
 
