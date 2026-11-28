@@ -27,7 +27,7 @@ const P1MU = Object.freeze({
   way: Object.freeze({ x0: 848, x1: 938, y0: 214, y1: 396 }), wayStand: Object.freeze({ x: 890, y: 426 }),
   spawn: Object.freeze({ x: 122, y: 456 }), spawnWay: Object.freeze({ x: 838, y: 456 }),
   keeper: Object.freeze({ x: 214, y: 490 }),
-  reach: 92, wall: 396,
+  reach: 92, wall: 396, badgeDy: -170,   // (the way-out badge on the wall over the door, not on its panels: GRM.door's badge moved up)
   // the hall: the wings' arches along its back wall, the front desk by the way in, the milestone board, a bench
   arch: Object.freeze({ x0: 196, x1: 826, w: 104, top: 196 }),
   desk: Object.freeze({ x: 262, y: 534, w: 132 }), board: Object.freeze({ x: 884, y: 486 }), bench: Object.freeze({ x: 584, y: 552, w: 156 }),
@@ -36,6 +36,9 @@ const _p1mu = { rooms: null, roomsKey: '', rows: new Map(), lays: new Map(), arr
 
 /* ---------- the rooms, from the collection's own data ---------- */
 function _p1muLin(a, b, n, i) { return n <= 1 ? (a + b) / 2 : a + (b - a) * i / (n - 1); }
+/** A plaque's height in a row of n between a and b round y: when they would touch (closer than a plate and a little), every other one
+ *  goes down a line, so no two plates overlap. */
+function _p1muPlateY(a, b, n, i, y) { const gap = n > 1 ? (b - a) / (n - 1) : 99; return gap >= 40 ? y : y + (i % 2 ? 8 : -8); }
 function _p1muPage(id) { try { const d = gardenFishDef(id); return d && d.page ? d.page : ''; } catch (e) { return ''; } }
 /** The River Hall's rooms: the journal's pages from the high waters down (two to a room), then the sea's own. */
 function _p1muFishGroups(ids) {
@@ -145,21 +148,21 @@ function p1muLayout(R) {
   const ids = G.ids || [], n = ids.length;
   if (G.kind === 'tank') {
     out.tank = { x0: 150, x1: 810, y0: 168, y1: 332 };
-    ids.forEach((id, i) => { const px = _p1muLin(176, 784, n, i), h = p1Hash(id); add({ w: 'f', id, mode: 'swim', x: 196 + ((i + .5) / n) * 568 + (h % 31) - 15, y: 196 + (h >>> 5) % 5 * 24, bw: 0, bh: 0, px, py: 365, sx: px, sy: 428, col: i }); });
+    ids.forEach((id, i) => { const px = _p1muLin(176, 784, n, i), h = p1Hash(id); add({ w: 'f', id, mode: 'swim', x: 196 + ((i + .5) / n) * 568 + (h % 31) - 15, y: 196 + (h >>> 5) % 5 * 24, bw: 0, bh: 0, px, py: _p1muPlateY(176, 784, n, i, 368), sx: px, sy: 428, col: i }); });
   } else if (G.kind === 'glass') {
-    out.bed = { x0: 150, x1: 810, y: 304 };
-    ids.forEach((id, i) => { const px = _p1muLin(176, 784, n, i), h = p1Hash(id); add({ w: 'b', id, mode: 'fly', x: px, y: 262 - (h % 3) * 16, bw: 40, bh: 36, px, py: 322, sx: px, sy: 428, col: i }); });
+    out.bed = { x0: 132, x1: G.next ? 828 : 940, y: 304 };   // (between the doorways: never across a way in or out)
+    ids.forEach((id, i) => { const px = _p1muLin(176, 784, n, i), h = p1Hash(id); add({ w: 'b', id, mode: 'fly', x: px, y: 262 - (h % 3) * 16, bw: 40, bh: 36, px, py: _p1muPlateY(176, 784, n, i, 328), sx: px, sy: 428, col: i }); });
   } else if (G.kind === 'terr') {
     const cols = Math.ceil(n / 2); out.shelves = [236, 340]; out.cols = cols;
     ids.forEach((id, i) => { const c = Math.floor(i / 2), r = i % 2, x = _p1muLin(182, 778, cols, c), sy = out.shelves[r]; add({ w: 'b', id, mode: 'box', x, y: sy - 20, bw: 40, bh: 32, px: x, py: sy + 9, sx: x, sy: 428, col: c, row: r, cell: { x0: x - 26, x1: x + 26, y0: sy - 58, y1: sy } }); });
   } else if (G.kind === 'moth') {
     out.sheet = { x0: 252, x1: 708, y0: 110, y1: 330 };
     const cols = Math.min(5, Math.max(1, n)), rows = Math.ceil(n / cols);
-    ids.forEach((id, i) => { const c = i % cols, r = Math.floor(i / cols), h = p1Hash(id), px = _p1muLin(276, 684, n, i); add({ w: 'b', id, mode: 'pin', x: _p1muLin(304, 656, cols, c) + (h % 17) - 8, y: _p1muLin(156, 292, rows, r) + ((h >>> 4) % 13) - 6, bw: 40, bh: 34, px, py: 370, sx: px, sy: 428, col: i }); });
+    ids.forEach((id, i) => { const c = i % cols, r = Math.floor(i / cols), h = p1Hash(id), px = _p1muLin(276, 684, n, i); add({ w: 'b', id, mode: 'pin', py: _p1muPlateY(276, 684, n, i, 372), x: _p1muLin(304, 656, cols, c) + (h % 17) - 8, y: _p1muLin(156, 292, rows, r) + ((h >>> 4) % 13) - 6, bw: 40, bh: 34, px,  sx: px, sy: 428, col: i }); });
   } else if (G.kind === 'stone') {
     const F = typeof GP_FOSSILS !== 'undefined' ? GP_FOSSILS : [], nf = Math.max(1, F.length), seen = new Set();
-    out.plinths = F.map((P, k) => ({ id: P.id, name: P.name, x: _p1muLin(220, 720, nf, k), y: 404, top: 352, w: 190 }));
-    out.plinths.forEach((Pl, k) => { F[k].parts.forEach((part, j) => { const id = F[k].id + '-' + part[0]; if (!ids.includes(id)) return; seen.add(id); const x = Pl.x + (j - (F[k].parts.length - 1) / 2) * 44; add({ w: 'o', id, mode: 'plinth', x, y: Pl.top - 2, bw: 40, bh: 40, px: x, py: 382, sx: x, sy: 430, col: k * 10 + j, group: F[k].id }); }); });
+    out.plinths = F.map((P, k) => ({ id: P.id, name: P.name, x: _p1muLin(262, 726, nf, k), y: 404, top: 352, w: 184 }));   // (the first clear of the door's architrave, the last clear of the drawer cabinet)
+    out.plinths.forEach((Pl, k) => { F[k].parts.forEach((part, j) => { const id = F[k].id + '-' + part[0]; if (!ids.includes(id)) return; seen.add(id); const x = Pl.x + (j - (F[k].parts.length - 1) / 2) * 44; add({ w: 'o', id, mode: 'plinth', x, y: Pl.top - 2, bw: 40, bh: 40, px: x, py: 391, sx: x, sy: 430, col: k * 10 + j, group: F[k].id }); }); });
     ids.filter(id => !seen.has(id)).forEach((id, i) => add({ w: 'o', id, mode: 'box', x: 130 + i * 40, y: 330, bw: 34, bh: 34, px: 130 + i * 40, py: 360, sx: 130 + i * 40, sy: 430, col: 90 + i }));
     if (G.extra && G.extra.ids.length) {   // the polished stones' drawer cabinet against the right of the back wall
       const E = G.extra, m = E.ids.length, rows = Math.ceil(m / 2);
@@ -172,8 +175,8 @@ function p1muLayout(R) {
   } else if (G.kind === 'shell') {
     const glass = [], shells = [];
     for (const id of ids) { let w = 'shell'; try { const d = gardenTideFindDef(id); w = d ? d.what : 'shell'; } catch (e) { w = 'shell'; } (w === 'glass' ? glass : shells).push(id); }
-    out.window = glass.length ? { x0: 362, x1: 598, y0: 52, y1: 176, n: glass.length } : null;
-    glass.forEach((id, i) => { const x = _p1muLin(392, 568, glass.length, i); add({ w: 's', id, mode: 'pane', x, y: 122, bw: 30, bh: 30, px: x, py: 186, sx: x, sy: 428, col: 300 + i }); });
+    out.window = glass.length ? { x0: 372, x1: 588, y0: 74, y1: 188, n: glass.length } : null;   // (under the name plate, over the drawers)
+    glass.forEach((id, i) => { const x = _p1muLin(398, 562, glass.length, i); add({ w: 's', id, mode: 'pane', x, y: 146, bw: 30, bh: 30, px: x, py: 206, sx: x, sy: 428, col: 300 + i }); });
     const cols = Math.ceil(shells.length / 2); out.drawers = { x0: 146, x1: 814, y0: 238, y1: 394, cols };
     shells.forEach((id, i) => { const c = Math.floor(i / 2), r = i % 2, x = _p1muLin(168, 792, cols, c), y = r ? 352 : 286; add({ w: 's', id, mode: 'tray', x, y: y - 2, bw: 34, bh: 26, px: x, py: y + 22, sx: x, sy: 428, col: c, row: r, cell: { x0: x - 19, x1: x + 19, y0: y - 22, y1: y + 18 } }); });
   } else if (G.kind === 'shore') {
@@ -206,6 +209,7 @@ const P1MU_PLAY = {
     if (G.keeper) S.blocks.push([P1MU.keeper.x, P1MU.keeper.y - 4, 22, 9]);
     if (S.lay.stands) for (const P of S.lay.stands) S.blocks.push([P.x, P.y + 4, 36, 10]);
     const A = _p1mu.arrive && _p1mu.arrive.id === R.id ? _p1mu.arrive : null; _p1mu.arrive = null; void A;
+    { const s = _p1muNative(); if (s && s.doorMark && s.doorMark.root) s.doorMark.root.setPosition(0, P1MU.badgeDy); }
     if (S.native) { clearTimeout(S.syncT); S.syncT = setTimeout(() => { if (_grm.S === S && _p1muNative()) _p1muSync(R, S, true); }, 0); }   // (the exhibits in a task of their own, after the room's own opening)
     _p1muUi(R, S);
     S.beginMs = Math.round((performance.now() - t0) * 10) / 10;
@@ -462,7 +466,7 @@ function _p1muPrompt(R, S) {
   // (never over your own name, nor over the way-out badge: it goes up above whichever it would cover)
   const M = _grm.me, nameTop = M ? M.y - 112 * GARDEN_ACTOR_SCALE - 23 : -1, nameBot = M ? M.y - 112 * GARDEN_ACTOR_SCALE + 2 : -1;
   if (M && x - w / 2 < M.x + 24 && x + w / 2 > M.x - 24 && y + h / 2 > nameTop && y - h / 2 < nameBot) y = Math.max(h / 2 + 4, nameTop - 4 - h / 2);
-  const bx = (P1MU.door.x0 + P1MU.door.x1) / 2, by = GRM.door.y0 - 56;
+  const bx = (GRM.door.x0 + GRM.door.x1) / 2, by = GRM.door.y0 - 56 + P1MU.badgeDy;
   if (x - w / 2 < bx + 23 && x + w / 2 > bx - 23 && y + h / 2 > by - 23 && y - h / 2 < by + 23) y = Math.max(h / 2 + 4, by - 27 - h / 2);
   const key = n.words + '|' + Math.round(x) + '|' + Math.round(y);
   if (key === S.promptKey) return; S.promptKey = key;

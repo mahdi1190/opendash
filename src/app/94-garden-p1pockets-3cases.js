@@ -110,7 +110,7 @@ function _p1muSpec(R, band) {
   if (G.kind === 'tank' && lay.tank) { const T = lay.tank; lights.push({ x: 480, y: T.y0 + 10, radius: 420, color: '#c8f0ff', intensity: .5, height: 60 }); fx.motes.push({ x0: T.x0 + 30, x1: T.x1 - 30, y0: T.y0 + 20, y1: T.y1 - 20, n: 18, c: '#e8fbff', a: .55, rise: 22, s: .8 }); fx.glints = [{ x0: T.x0 + 20, x1: T.x1 - 20, y0: T.y0 + 8, y1: T.y0 + 60, n: 10, c: '#ffffff', a: .5 }]; }
   if (G.kind === 'moth' && lay.sheet) { lights.push({ x: 480, y: 100, radius: 320, color: '#ffd890', intensity: .9, height: 80, flicker: true }); fx.flicker = [{ x: 480, y: 102, r: 110, c: '#ffc070', a: .32, amt: .2 }]; fx.motes = [{ x0: 260, x1: 700, y0: 90, y1: 330, n: 10, c: '#fff0c0', a: .5 }]; }
   if (G.kind === 'glass') { fx.motes = [{ x0: 120, x1: 840, y0: 60, y1: 300, n: 16, c: '#fffbe0', a: .45 }]; }
-  if (G.kind === 'shell' && lay.window) lights.push({ x: 480, y: 110, radius: 380, color: '#d8f0ff', intensity: .55, height: 120 });
+  if (G.kind === 'shell' && lay.window) lights.push({ x: 480, y: 150, radius: 260, color: '#d8f0ff', intensity: .22, height: 120 });
   if (G.kind === 'frame') for (const x of [300, 480, 660]) lights.push({ x, y: 150, radius: 200, color: '#ffe0a8', intensity: .3, height: 40 });
   return { plate: L.wall2, ambient: amb, lights, fx, *paint(T) { yield* _p1muPaint(T, R, G, L, lay, band); } };
 }
@@ -288,8 +288,8 @@ function* _p1muPaintHall(T, R, G, L, band) {
     T.stroke(`M${x0 - 8} ${spring}Q${x0 - 8} ${top - 9} ${mx} ${top - 9}Q${x1 + 8} ${top - 9} ${x1 + 8} ${spring}`, T.shade(L.trim, .35), 2, .7);
     T.rrect(mx - 8, top - 14, 16, 16, 2, T.shade(L.trim, .15));
     // the wing's name, gilded, on the wall over the arch
-    const cx = T.cx; cx.save(); cx.font = "700 13px Georgia, 'Times New Roman', serif"; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    const nm = (a.W.short || a.W.name.replace(/^The /, '')).toUpperCase(); cx.fillStyle = 'rgba(60,40,10,.35)'; cx.fillText(nm, mx + 1, top - 36, w + 20); cx.fillStyle = '#b8882e'; cx.fillText(nm, mx, top - 37, w + 20); cx.restore();
+    const cx = T.cx; cx.save(); cx.font = "700 11px Georgia, 'Times New Roman', serif"; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    const nm = (a.W.short || a.W.name.replace(/^The /, '')).toUpperCase(), fit = w + 6; cx.fillStyle = 'rgba(60,40,10,.35)'; cx.fillText(nm, mx + 1, top - 36, fit); cx.fillStyle = '#b8882e'; cx.fillText(nm, mx, top - 37, fit); cx.restore();   // (no wider than its own arch: two names never meet)
     T.rect(mx - 26, top - 26, 52, 1.4, '#b8882e', .6);
   }
   yield;
@@ -306,7 +306,7 @@ function* _p1muPaintHall(T, R, G, L, band) {
     T.ell(x0 + 24, top - 2, 10, 3, '#3a2010', .4); T.fill(`M${x0 + 16} ${top - 2}Q${x0 + 24} ${top - 18} ${x0 + 32} ${top - 2}Z`, T.lin(x0 + 16, 0, x0 + 32, 0, [[0, '#f4d890'], [.5, '#c89a3e'], [1, '#8a6020']])); T.ell(x0 + 24, top - 19, 2, 2, '#d8b45a');
     T.rrect(D.x - 18, top - 6, 40, 7, 1.5, '#e8dcc4'); T.rect(D.x - 18, top - 6, 40, 2, '#b84a3a'); T.stroke(`M${D.x + 2} ${top - 6}V${top + 1}`, '#a89878', 1);
     for (let i = 0; i < 4; i++) T.rrect(x1 - 36 + i * 2, top - 4 - i * 3.4, 24, 3.6, 1, T.pick(['#5a7a9a', '#a8603a', '#6a8a4a', '#c8a04a']));
-    T.rrect(D.x - 30, top + 30, 60, 16, 2, '#f0e6cc'); const cx = T.cx; cx.save(); cx.fillStyle = '#4a2c0e'; cx.font = "italic 9px Georgia, serif"; cx.textAlign = 'center'; cx.fillText('New for the museum?', D.x, top + 41); cx.restore(); }
+    T.rrect(D.x - 48, top + 28, 96, 18, 2, '#f0e6cc'); T.rect(D.x - 48, top + 28, 96, 2, '#a8603a'); const cx = T.cx; cx.save(); cx.fillStyle = '#4a2c0e'; cx.font = "italic 9.5px Georgia, serif"; cx.textAlign = 'center'; cx.fillText('New for the museum?', D.x, top + 41, 88); cx.restore(); }
   yield;
   // the milestone board on its easel, and a long bench
   { const B = P1MU.board, x = B.x, y = B.y; T.soft(x, y + 1, 30, 5, .45); for (const [a, b] of [[x - 26, x - 14], [x + 26, x + 14]]) T.stroke(`M${a} ${y}L${b} ${y - 120}`, '#6a4426', 4); T.stroke(`M${x} ${y - 6}L${x} ${y - 116}`, '#5a3a20', 3);
@@ -321,8 +321,13 @@ function* _p1muPaintTank(T, G, L, lay) {
   // the stand: a long wooden cabinet, the brass rail for the plaques along its front
   T.rect(x0 - 12, y1 + 6, w + 24, 396 - y1 - 6, T.lin(0, y1, 0, 396, [[0, T.shade(L.pan, .08)], [1, T.shade(L.pan, -.3)]])); T.grain(x0 - 12, y1 + 6, w + 24, 396 - y1 - 6, T.shade(L.pan, -.45), .3, false, 5);
   for (let x = x0; x < x1; x += 110) { T.rrect(x + 4, y1 + 46, 100, 396 - y1 - 54, 2, T.shade(L.pan, -.12)); T.rect(x + 4, y1 + 46, 100, 1.4, T.shade(L.pan, .3), .5); }
-  T.rrect(x0 - 4, 354, w + 8, 24, 3, T.lin(0, 354, 0, 378, [[0, '#3a2418'], [1, '#22140c']])); T.rect(x0 - 2, 354, w + 4, 1.6, '#d8a850', .8); T.rect(x0 - 2, 376, w + 4, 1.2, '#d8a850', .5);   // (the plaques' rail: dark wood with a brass edge, so the brass plates read on it)
+  T.rrect(x0 - 4, 350, w + 8, 36, 3, T.lin(0, 350, 0, 386, [[0, '#3a2418'], [1, '#22140c']])); T.rect(x0 - 2, 350, w + 4, 1.6, '#d8a850', .8); T.rect(x0 - 2, 384, w + 4, 1.2, '#d8a850', .5);   // (the plaques' rail: dark wood with a brass edge, so the brass plates read on it)
   yield;
+  // a frieze along the wall above: a band of waves with fish going the way of the river, in a deeper shade of the wall
+  { const fy = 106, fh = 30, c = T.shade(L.wall, -.22), c2 = T.shade(L.wall, .18);
+    T.rect(0, fy, 960, fh, c, .55); T.rect(0, fy, 960, 1.4, c2, .6); T.rect(0, fy + fh - 1.4, 960, 1.4, c2, .6);
+    let d = `M0 ${fy + 20}`; for (let x = 0; x <= 960; x += 24) d += `Q${x + 6} ${fy + 12} ${x + 12} ${fy + 20}T${x + 24} ${fy + 20}`; T.stroke(d, c2, 1.6, .55);
+    for (let x = 40; x < 960; x += 96) { const k = (x / 96) % 2 ? 1 : -1; T.fill(`M${x - 9 * k} ${fy + 12}q${9 * k} -6 ${18 * k} 0q${-9 * k} 6 ${-18 * k} 0zM${x - 9 * k} ${fy + 12}l${-5 * k} -4v8z`, c2, .55); } }
   // the water, its floor of gravel and stones, weed and a sunk branch
   T.rect(x0, y0, w, y1 - y0, T.lin(0, y0, 0, y1, [[0, W[0]], [.55, W[1]], [1, W[2]]]));
   T.clipRect(x0, y0, w, y1 - y0, () => {
@@ -367,18 +372,20 @@ function* _p1muGlassWall(T, L, band) {
 function* _p1muPaintBeds(T, G, L, lay, band) {
   const B = lay.bed, y = B.y;
   // the brick bed front, its soil, flowers rising out of it (the butterflies' resting places)
-  T.bricks(0, y + 2, 960, 396, { base: '#a8583a', h: 14, w: 34 });
-  T.rect(0, y + 2, 960, 6, '#8a4a30'); T.rect(0, y + 2, 960, 2, '#d8906a', .5);
-  T.rect(0, y - 8, 960, 12, T.lin(0, y - 8, 0, y + 4, [[0, '#4a3420'], [1, '#2a1e14']]));
+  const bx0 = B.x0, bx1 = B.x1, bw = bx1 - bx0;
+  T.soft((bx0 + bx1) / 2, 398, bw * .52, 8, .4);
+  T.bricks(bx0, y + 2, bx1, 396, { base: '#a8583a', h: 14, w: 34 });
+  T.rect(bx0, y + 2, bw, 6, '#8a4a30'); T.rect(bx0, y + 2, bw, 2, '#d8906a', .5); T.rect(bx0 - 2, y + 2, 4, 394 - y, '#6a3420', .7); T.rect(bx1 - 2, y + 2, 4, 394 - y, '#6a3420', .7);
+  T.rect(bx0, y - 8, bw, 12, T.lin(0, y - 8, 0, y + 4, [[0, '#4a3420'], [1, '#2a1e14']]));
   yield;
   const cols = ['#e85a7a', '#f4d050', '#c870e0', '#f49a4a', '#ffffff', '#7a9ae8', '#f07ab0'];
-  for (let i = 0; i < 44; i++) {
-    const x = T.rnd(8, 952), h = T.rnd(50, 130), c = T.pick(cols);
+  for (let i = 0; i < 40; i++) {
+    const x = T.rnd(bx0 + 10, bx1 - 10), h = T.rnd(50, 130), c = T.pick(cols);
     T.stroke(`M${x} ${y - 4}Q${x + T.rnd(-14, 14)} ${y - h * .5} ${x + T.rnd(-8, 8)} ${y - h}`, '#4a7a3a', 2.2);
     for (let k = 0; k < 3; k++) T.ell(x + T.rnd(-10, 10), y - 10 - k * h / 3.6, 9, 3.4, T.pick(['#4a8a3a', '#5a9a44', '#3a7a30']), .95, T.rnd(-1, 1));
     const fy = y - h; for (let p = 0; p < 6; p++) { const a = p / 6 * 6.28; T.ell(x + Math.cos(a) * 4.6, fy + Math.sin(a) * 4.6, 4.2, 3, c, .95, a); } T.ell(x, fy, 2.6, 2.6, '#f4c040');
   }
-  T.soft(480, 300, 480, 18, .25);
+  T.soft((bx0 + bx1) / 2, 300, bw * .5, 18, .25);
   // hanging baskets from the roof's iron, trailing green and flowers
   for (const [bx, by] of [[256, 118], [704, 112]]) {
     T.stroke(`M${bx} 34L${bx - 16} ${by - 6}M${bx} 34L${bx + 16} ${by - 6}M${bx} 34V${by - 8}`, '#3a3a3a', 1.2, .8);
@@ -387,7 +394,7 @@ function* _p1muPaintBeds(T, G, L, lay, band) {
     for (let k = 0; k < 6; k++) T.ell(bx + T.rnd(-18, 18), by - 10 + T.rnd(-4, 4), 5, 3.4, T.pick(['#4a8a3a', '#5a9a44', '#6aaa50']), .95);
   }
   // a palm in a tub at the far end, a watering can by it
-  { const x = 820, yy = 404; T.soft(x, yy, 34, 6, .45); T.rrect(x - 26, yy - 40, 52, 40, 4, T.lin(x - 26, 0, x + 26, 0, [[0, '#8a5a32'], [1, '#4a2a14']])); for (const by of [yy - 34, yy - 12]) T.rect(x - 27, by, 54, 3, '#3a3a40'); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * .4, l = 80 + (i % 3) * 16, ex = x + Math.cos(a) * l, ey = yy - 44 + Math.sin(a) * l; T.stroke(`M${x} ${yy - 44}Q${(x + ex) / 2} ${ey - 24} ${ex} ${ey}`, '#3a7a3a', 3.4); for (let k = 1; k < 6; k++) { const t = k / 6; T.ell(x + (ex - x) * t, yy - 44 + (ey - yy + 44) * t - Math.sin(t * 3.1) * 20, 10, 3, '#4a9a44', .95, a + 1.2); } } }
+  if (!G.next) { const x = 880, yy = 404; T.soft(x, yy, 34, 6, .45); T.rrect(x - 26, yy - 40, 52, 40, 4, T.lin(x - 26, 0, x + 26, 0, [[0, '#8a5a32'], [1, '#4a2a14']])); for (const by of [yy - 34, yy - 12]) T.rect(x - 27, by, 54, 3, '#3a3a40'); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * .4, l = 80 + (i % 3) * 16, ex = x + Math.cos(a) * l, ey = yy - 44 + Math.sin(a) * l; T.stroke(`M${x} ${yy - 44}Q${(x + ex) / 2} ${ey - 24} ${ex} ${ey}`, '#3a7a3a', 3.4); for (let k = 1; k < 6; k++) { const t = k / 6; T.ell(x + (ex - x) * t, yy - 44 + (ey - yy + 44) * t - Math.sin(t * 3.1) * 20, 10, 3, '#4a9a44', .95, a + 1.2); } } }
 }
 /* the beetle and snail room: two long shelves of terrariums */
 function* _p1muPaintShelves(T, G, L, lay) {
@@ -425,7 +432,7 @@ function* _p1muPaintSheet(T, G, L, lay) {
   T.stroke(`M${cx} 106V122`, '#2a2a30', 1.6); T.rrect(cx - 11, 122, 22, 26, 4, '#3a3a40'); T.rrect(cx - 8, 126, 16, 18, 3, '#ffe0a0'); T.flame(cx, 142, .55);
   yield;
   // the low rail where the plaques are
-  T.rect(250, 362, 460, 18, T.lin(0, 362, 0, 380, [[0, '#5a4430'], [1, '#2e2014']])); T.rect(250, 362, 460, 1.6, '#8a6a4a', .6); for (const px of [260, 480, 700]) T.rect(px - 3, 380, 6, 16, '#2e2014');
+  T.rect(250, 356, 460, 32, T.lin(0, 356, 0, 388, [[0, '#5a4430'], [1, '#2e2014']])); T.rect(250, 356, 460, 1.6, '#8a6a4a', .6); for (const px of [260, 480, 700]) T.rect(px - 3, 380, 6, 16, '#2e2014');
 }
 /* the Stone Gallery: three great plinths, and the polished stones' drawer cabinet */
 function* _p1muPaintPlinths(T, G, L, lay) {
@@ -435,7 +442,7 @@ function* _p1muPaintPlinths(T, G, L, lay) {
     T.rect(x0, P.top, P.w, P.y - P.top, T.lin(x0, 0, x1, 0, [[0, '#d8d0c0'], [.5, '#c4bcaa'], [1, '#9a9282']]));
     T.rect(x0 - 6, P.top - 6, P.w + 12, 8, T.lin(0, P.top - 6, 0, P.top + 2, [[0, '#ece6d8'], [1, '#b8b0a0']])); T.rect(x0 - 8, P.y - 8, P.w + 16, 8, '#a8a090');
     T.rect(x0 + 10, P.top + 8, P.w - 20, P.y - P.top - 20, '#000', .06);
-    _p1muSign(T, P.x, P.top + 14, P.name, { w: 92, h: 16, size: 10 });
+    _p1muSign(T, P.x, P.top + 6, P.name, { w: 96, h: 15, size: 10 });
   }
   yield;
   const C = lay.cabinet; if (!C) return;
@@ -470,12 +477,12 @@ function* _p1muPaintDrawers(T, G, L, lay, band) {
   yield;
   const Wn = lay.window; if (!Wn) return;
   const mx = (Wn.x0 + Wn.x1) / 2, w = Wn.x1 - Wn.x0, top = Wn.y0, spring = top + w * .3;
-  const sky = band === 'night' ? ['#1a2244', '#2a3660'] : band === 'eve' ? ['#f0b080', '#f8d8b0'] : ['#bfe0f4', '#f0f8f8'];
+  const sky = band === 'night' ? ['#1a2244', '#2a3660'] : band === 'eve' ? ['#d88a60', '#e8b890'] : ['#6aa6d0', '#a8d0e4'];
   T.fill(`M${Wn.x0 - 10} ${Wn.y1 + 10}V${spring}Q${Wn.x0 - 10} ${top - 12} ${mx} ${top - 12}Q${Wn.x1 + 10} ${top - 12} ${Wn.x1 + 10} ${spring}V${Wn.y1 + 10}Z`, '#e8e0d0');
   T.fill(`M${Wn.x0} ${Wn.y1}V${spring}Q${Wn.x0} ${top} ${mx} ${top}Q${Wn.x1} ${top} ${Wn.x1} ${spring}V${Wn.y1}Z`, T.lin(0, top, 0, Wn.y1, [[0, sky[0]], [1, sky[1]]]));
   T.rect(Wn.x0, Wn.y1 - 18, w, 18, '#7ab0c8', .6);   // the sea, far off
-  for (let i = 1; i < Wn.n + 1; i++) T.rect(Wn.x0 + i * w / (Wn.n + 1) - 1.5, top + 10, 3, Wn.y1 - top - 10, '#e8e0d0');
-  T.rect(Wn.x0, (top + Wn.y1) / 2 + 22, w, 3, '#e8e0d0');
+  // the glazing bars between the pieces of glass (which hang in the panes, 94-garden-p1pockets-2museum.js: from 398 to 562), never across one
+  const gx0 = 398, gx1 = 562, gn = Math.max(1, Wn.n); for (let i = 0; i < gn - 1; i++) { const bx = gx0 + (i + .5) * (gx1 - gx0) / (gn - 1); T.rect(bx - 1.5, top + 8, 3, Wn.y1 - top - 8, '#e8e0d0'); T.rect(bx + .5, top + 8, 1, Wn.y1 - top - 8, '#ffffff', .4); }
   T.rect(Wn.x0 - 14, Wn.y1 + 4, w + 28, 8, '#d8d0c0'); T.rect(Wn.x0 - 14, Wn.y1 + 4, w + 28, 2, '#fff', .5);
   // either side of the window: a fishing net hung with glass floats, and an old ship's wheel
   { const x0 = 170, y0 = 70, nw = 150, nh = 120; T.soft(x0 + nw / 2, y0 + nh + 6, nw * .5, 5, .25);
@@ -487,7 +494,7 @@ function* _p1muPaintDrawers(T, G, L, lay, band) {
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ex = cx + Math.cos(a) * (r + 14), ey = cy + Math.sin(a) * (r + 14); T.stroke(`M${cx} ${cy}L${ex} ${ey}`, '#6a4426', 5); T.ell(ex, ey, 4.4, 4.4, '#8a5a32'); }
     T.ell(cx, cy, r, r, '#000', 0); const cxx = T.cx; cxx.save(); cxx.lineWidth = 9; cxx.strokeStyle = '#7a5030'; cxx.beginPath(); cxx.arc(cx, cy, r, 0, Math.PI * 2); cxx.stroke(); cxx.lineWidth = 2; cxx.strokeStyle = 'rgba(232,184,128,.5)'; cxx.beginPath(); cxx.arc(cx - 1, cy - 1, r + 2, Math.PI * 1.05, Math.PI * 1.7); cxx.stroke(); cxx.restore();
     T.ell(cx, cy, 10, 10, '#8a5a32'); T.ell(cx, cy, 4, 4, '#d8b45a'); }
-  if (band !== 'night') T.shaft([[Wn.x0 + 10, Wn.y1], [Wn.x1 - 10, Wn.y1], [Wn.x1 + 120, 396], [Wn.x0 - 120, 396]], '#e8f6ff', .16, Wn.y1, 396);
+  if (band !== 'night') T.shaft([[Wn.x0 + 10, Wn.y1], [Wn.x1 - 10, Wn.y1], [Wn.x1 + 90, 396], [Wn.x0 - 90, 396]], '#e8f6ff', .07, Wn.y1, 396);
 }
 /* driftwood, stones and storms: wood on wall mounts, stones in a tray on a shelf, the storm's finds on low stands */
 function* _p1muPaintShore(T, G, L, lay) {
