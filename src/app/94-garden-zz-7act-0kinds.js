@@ -133,8 +133,8 @@ const GARDEN_KINDS = Object.freeze({
   basket: { name: 'the basket', art: 'basket', place: true, decor: ['apple-crate'], w: 0.5, h: 0.2, acts: [{ act: 'carry', stand: [0, 0.36], deg: 90, carry: 'basket' }], pet: 'bed' },
   log: { name: 'the log', art: 'log', place: true, w: 0.8, h: 0.2, acts: [{ act: 'carry', stand: [0, 0.36], deg: 90, carry: 'log' }] },
   /* the winter drop (94-garden-zz-8winter-*.js): placed through layout data (assets/garden/vale-winter.json) */
-  // a brazier on wheels on any frozen water's bank (ground: on the lip, the ice in front); you stand on the land side of it and buy a cone of hot chestnuts
-  'chestnut-barrow': { name: 'the chestnut barrow', art: 'chestnuts', place: true, ground: 'water-edge', w: 1.2, h: 0.4, acts: [{ act: 'chestnuts', name: 'hot chestnuts', stand: [0, -0.62] }], pet: 'stall', warm: true, noPerch: true, solid: 'block' },
+  // a brazier on wheels on any frozen water's bank (ground: on the lip, the ice in front); you stand at its end, on the bank, and buy a cone of hot chestnuts
+  'chestnut-barrow': { name: 'the chestnut barrow', art: 'chestnuts', place: true, ground: 'water-edge', w: 1.2, h: 0.4, acts: [{ act: 'chestnuts', name: 'hot chestnuts', stand: [-0.78, -0.12] }], pet: 'stall', warm: true, noPerch: true, solid: 'block' },
   /* trees, by what the tree IS (its species, from whichever painter drew it: the walker's trunk list carries it) and its own size:
      a fruit tree is shaken wherever it grows; any tree with a trunk stout enough (big: the trunk's width in cells) is climbed and hidden
      behind, in a wood, a village or on a fell alike; every tree is napped under. A layout or painter that plants a new species needs no code. */

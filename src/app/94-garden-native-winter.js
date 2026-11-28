@@ -11,7 +11,7 @@
    ============================================================ */
 window.GardenNativeWinter = (function () {
   'use strict';
-  const GWN = Object.freeze({ k: 0.75, depth: -9575, maxSeg: 2048 });
+  const GWN = Object.freeze({ k: 1, depth: -9575, maxSeg: 2048 });
   function create(scene, options) {
     const W = GARDEN_WORLD, parent = options.world.rootNode._inner || options.world.root;
     const lines = scene.add.container(0, 0).setDepth(GWN.depth); parent.add(lines); if (options.world.depthChanged) options.world.depthChanged();
@@ -25,6 +25,7 @@ window.GardenNativeWinter = (function () {
       const B = bodies()[i]; if (!B) return null;
       const x = Math.floor(B.x0 * W.cellW) - 8, y = Math.floor(W.sky + B.y0 * W.cellH) - 8, w = Math.ceil((B.x1 - B.x0) * W.cellW) + 16, h = Math.ceil((B.y1 - B.y0) * W.cellH) + 16;
       const rt = scene.add.renderTexture(x, y, Math.max(8, Math.ceil(w * GWN.k)), Math.max(8, Math.ceil(h * GWN.k))).setOrigin(0, 0).setScale(1 / GWN.k);
+      try { if (window.Phaser && Phaser.Textures && rt.texture && rt.texture.setFilter) rt.texture.setFilter(Phaser.Textures.FilterMode.LINEAR); } catch (e) { /* the default filter */ }
       lines.add(rt); if (options.world.depthChanged) options.world.depthChanged();
       I = { rt, x, y, w, h }; ices.set(i, I); return I;
     }
@@ -37,8 +38,8 @@ window.GardenNativeWinter = (function () {
     function blades(ax, ay, bx, by) {
       const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy); if (L < 0.2) return;
       const g = (typeof GW_SKATE !== 'undefined' ? GW_SKATE.gap : 2.4) / 2, px = -dy / L * g, py = dx / L * g;
-      pen.lineStyle(1.1, 0x7f9fb2, 0.28); pen.lineBetween(ax + px, ay + py + 0.7, bx + px, by + py + 0.7); pen.lineBetween(ax - px, ay - py + 0.7, bx - px, by - py + 0.7);
-      pen.lineStyle(1.05, 0xffffff, 0.72); pen.lineBetween(ax + px, ay + py, bx + px, by + py); pen.lineBetween(ax - px, ay - py, bx - px, by - py);
+      pen.lineStyle(1, 0x7f9fb2, 0.22); pen.lineBetween(ax + px, ay + py + 0.7, bx + px, by + py + 0.7); pen.lineBetween(ax - px, ay - py + 0.7, bx - px, by - py + 0.7);
+      pen.lineStyle(0.95, 0xffffff, 0.66); pen.lineBetween(ax + px, ay + py, bx + px, by + py); pen.lineBetween(ax - px, ay - py, bx - px, by - py);
     }
     function flush() {
       if (!qn) return;
@@ -65,9 +66,9 @@ window.GardenNativeWinter = (function () {
     /* ---------- lying snow: chunks of painted cover near the camera ---------- */
     // a chunk is SNW.cells x SNW.cells cells, painted at SNW.k of world scale on a canvas (a soft field of cover, upscaled smooth, then its
     // sparkle), one chunk a bake slice (gardenBakeRoom), at most SNW.keep kept (the longest unseen let go first)
-    const SNW = Object.freeze({ cells: 16, px: 6, k: 0.4, keep: 16, depth: -9588 });
+    const SNW = Object.freeze({ cells: 16, px: 6, k: 0.5, keep: 14, depth: -9588 });
     const cover = scene.add.container(0, 0).setDepth(SNW.depth); parent.add(cover); if (options.world.depthChanged) options.world.depthChanged();
-    const chunks = new Map(); let snowShown = 0, snowWant = 0, snowKey = '', snowBakes = 0, snowMs = 0, snowGone = 0, serial = 0, trunkSet = null;
+    const chunks = new Map(); let pend = null, snowShown = 0, snowWant = 0, snowKey = '', snowBakes = 0, snowMs = 0, snowGone = 0, serial = 0, trunkSet = null;
     const noise = (x, y, s) => { const h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0, t = Math.imul(h ^ (h >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
     const vnoise = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = noise(xi, yi, s), b = noise(xi + 1, yi, s), c = noise(xi, yi + 1, s), d = noise(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
     /** How much snow a cell takes: 1 open ground (grass, soil, plots, verges), 0.35 a path (trodden), 0.6 under a tree, 0 rock, walls, a
@@ -86,33 +87,58 @@ window.GardenNativeWinter = (function () {
       try { const T = typeof _gwPaintedTrunks === 'function' ? _gwPaintedTrunks(gardenIslandData()) : []; for (const b of T) { if (b.sp === 'water') continue; const fx = (b.x0 + b.x1) / 2, fy = b.y1; for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(fx) + dx, y = Math.floor(fy) + dy; if (x >= 0 && y >= 0 && x < W.cols && y < W.rows && Math.hypot(x + 0.5 - fx, (y + 0.5 - fy) * 1.4) < 1.6) set.add(y * W.cols + x); } } } catch (e) { /* no trees known yet */ }
       return set;
     }
-    /** Paint one chunk (cells cx0, cy0 to +SNW.cells) on a canvas: the cover's soft field, its colour (blue in the hollows, white on
-     *  the crests), then sparkle. Neighbouring chunks read the same cells and the same noise at their shared edge: no seam. */
-    function paintChunk(cx0, cy0) {
-      const N = SNW.cells, P = SNW.px, M = N + 2, mw = M * P, mc = document.createElement('canvas'); mc.width = mw; mc.height = mw;
-      const mx = mc.getContext('2d'), img = mx.createImageData(mw, mw), d = img.data, v = new Float32Array((M + 1) * (M + 1));
-      for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) v[j * (M + 1) + i] = cellCover(cx0 - 1 + i, cy0 - 1 + j);
+    /** A chunk's cover in two short slices. First (field): two fields read from the cells and blended between them (each cell's value at
+     *  its middle): where snow lies (open ground, plots, verges and paths alike; none on rock, walls, a building's ground, sand or water)
+     *  and where it is trodden (the paths and paving), with a little noise for a ragged edge. Lying snow is white, shaded as if lit from
+     *  the upper left (the broad noise read as drifts); trodden snow is packed blue-grey with a white berm where it meets the untrodden, a
+     *  little thinner so the paving shows through. Then (paint): that field smoothed up to the chunk's size, grass tufts and stones
+     *  poking through, wind ripples and sparkle, only where snow lies. Neighbouring chunks read the same cells and noise: no seam. */
+    function fieldChunk(cx0, cy0) {
+      const N = SNW.cells, P = SNW.px, M = N + 2, mw = M * P, VA = new Float32Array((M + 1) * (M + 1)), VT = new Float32Array((M + 1) * (M + 1)), broad = new Float32Array(mw * mw);
+      let lit = 0;
+      for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) { const c = cellCover(cx0 - 1 + i, cy0 - 1 + j), k = j * (M + 1) + i; VA[k] = c > 0 ? (c === 0.6 ? 0.9 : 1) : 0; VT[k] = c === 0.35 ? 1 : 0; lit += VA[k]; }
+      if (lit < 0.5) return null;
+      for (let py = 0; py < mw; py++) for (let px = 0; px < mw; px++) broad[py * mw + px] = vnoise(((cx0 - 1) * P + px) / 19, ((cy0 - 1) * P + py) / 12, 29);
+      const mc = document.createElement('canvas'); mc.width = mw; mc.height = mw;
+      const mx = mc.getContext('2d'), img = mx.createImageData(mw, mw), d = img.data, sm = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
       let any = 0;
       for (let py = 0; py < mw; py++) for (let px = 0; px < mw; px++) {
-        // the cover at this point: the cells round it blended (each cell's value at its middle), and noise for a drifted, uneven edge
         const gx = px / P - 0.5, gy = py / P - 0.5, i = Math.max(0, Math.min(M - 1, Math.floor(gx))), j = Math.max(0, Math.min(M - 1, Math.floor(gy))), fx = Math.max(0, Math.min(1, gx - i)), fy = Math.max(0, Math.min(1, gy - j));
-        const a = v[j * (M + 1) + i], b = v[j * (M + 1) + i + 1], c = v[(j + 1) * (M + 1) + i], e = v[(j + 1) * (M + 1) + i + 1], val = a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy;
-        const wx = (cx0 - 1) * P + px, wy = (cy0 - 1) * P + py, n1 = vnoise(wx / 7, wy / 5, 11), n2 = vnoise(wx / 23, wy / 14, 29);
-        const t = val + (n1 - 0.5) * 0.42, al = Math.max(0, Math.min(1, (t - 0.16) / 0.22)) * Math.min(1, Math.max(0, val * 1.06 + (n2 - 0.5) * 0.2));
-        const o = (py * mw + px) * 4, shade = 0.9 + n2 * 0.1 + (n1 - 0.5) * 0.06, trod = val < 0.5 ? 1 : 0;
-        d[o] = Math.round((trod ? 206 : 238) * shade + (trod ? 0 : 14)); d[o + 1] = Math.round((trod ? 214 : 243) * shade + (trod ? 0 : 10)); d[o + 2] = Math.round((trod ? 222 : 248) * shade + 6); d[o + 3] = Math.round(al * 255);
+        const k = j * (M + 1) + i, bl = (V) => V[k] + (V[k + 1] - V[k]) * fx + (V[k + M + 1] - V[k]) * fy + (V[k] - V[k + 1] - V[k + M + 1] + V[k + M + 2]) * fx * fy;
+        const A = bl(VA); if (A < 0.3) continue;
+        const wx = (cx0 - 1) * P + px, wy = (cy0 - 1) * P + py, n1 = vnoise(wx / 3.4, wy / 2.6, 11), n3 = vnoise(wx / 1.7, wy / 1.3, 47);
+        const al = sm(0.44, 0.56, A + (n1 - 0.5) * 0.14);
+        if (al < 0.01) continue;
+        const T = sm(0.36, 0.62, bl(VT) + (n1 - 0.5) * 0.18), berm = T > 0.05 && T < 0.95 ? 1 - Math.abs(T - 0.5) * 2 : 0;
+        const bi = py * mw + px, gxN = broad[bi - (px > 0 ? 1 : 0)] - broad[bi + (px < mw - 1 ? 1 : 0)], gyN = broad[bi - (py > 0 ? mw : 0)] - broad[bi + (py < mw - 1 ? mw : 0)];
+        const shade = Math.max(0.93, Math.min(1.035, 0.99 + (gxN + gyN) * 1.9 + (n3 - 0.5) * 0.025)), edge = 1 - al;
+        // lying: white, bluer at its thin edge; trodden: packed blue-grey with ruts of the finest noise; a berm of white between
+        const wr = 246 - edge * 22, wg = 249 - edge * 15, wb = 252 - edge * 6, tr = 158 + n3 * 26, tg = 174 + n3 * 24, tb = 192 + n3 * 18, t = T * (1 - berm * 0.75);
+        const o = bi * 4;
+        d[o] = Math.min(255, Math.round((wr + (tr - wr) * t) * shade)); d[o + 1] = Math.min(255, Math.round((wg + (tg - wg) * t) * shade)); d[o + 2] = Math.min(255, Math.round((wb + (tb - wb) * t) * (shade * 0.6 + 0.42)));
+        d[o + 3] = Math.round(al * (1 - 0.1 * t) * 255);
         any += al;
       }
       if (any < 1) return null;
       mx.putImageData(img, 0, 0);
-      const cw = Math.ceil(N * W.cellW * SNW.k), ch = Math.ceil(N * W.cellH * SNW.k), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-      const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      mc._d = d; mc._w = mw;   // (kept for the paint: where the open snow is, without reading the canvas back)
+      return mc;
+    }
+    function paintChunk(cx0, cy0, mc) {
+      const N = SNW.cells, P = SNW.px, cw = Math.ceil(N * W.cellW * SNW.k), ch = Math.ceil(N * W.cellH * SNW.k), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'medium';
       g.drawImage(mc, P, P, N * P, N * P, 0, 0, cw, ch);
-      // sparkle and soft wind ripples, only where snow lies (source-atop keeps the cover's own outline)
+      // wind ripples and sparkle, only where snow lies (source-atop keeps the cover's own outline)
       g.globalCompositeOperation = 'source-atop';
       const r = gardenRand('snow-chunk|' + cx0 + ',' + cy0);
-      for (let s = 0; s < 22; s++) { const x = r() * cw, y = r() * ch, l = 6 + r() * 16; g.strokeStyle = 'rgba(190,206,222,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y - 1.6, x + l, y + 0.4); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.moveTo(x, y - 0.9); g.quadraticCurveTo(x + l * 0.5, y - 2.5, x + l, y - 0.5); g.stroke(); }
-      g.fillStyle = 'rgba(255,255,255,0.9)'; for (let s = 0; s < 140; s++) g.fillRect(Math.floor(r() * cw), Math.floor(r() * ch), 1, 1);
+      const md = mc._d, mww = mc._w, kx = N * P / cw, ky = N * P / ch, snowAt = (x, y) => { const o = ((P + Math.min(N * P - 1, Math.floor(y * ky))) * mww + P + Math.min(N * P - 1, Math.floor(x * kx))) * 4; return !!md && md[o + 3] > 240 && md[o + 2] > 225 && md[o] > 215; };
+      for (let q = 0; q < 70; q++) {   // a tuft of dry grass or a stone poking through: only on the open, untrodden snow
+        const x = r() * cw, y = r() * ch; if (!snowAt(x, y)) continue;
+        if (q % 7) { const n = 2 + Math.floor(r() * 3); g.strokeStyle = ['rgba(96,92,64,0.75)', 'rgba(120,112,74,0.7)', 'rgba(82,86,60,0.75)'][q % 3]; g.lineWidth = 0.7; g.beginPath(); for (let b = 0; b < n; b++) { const bx = x + (b - n / 2) * 0.9; g.moveTo(bx, y); g.quadraticCurveTo(bx + (r() - 0.5) * 1.2, y - 1.6, bx + (r() - 0.5) * 2, y - 2.6 - r() * 1.6); } g.stroke(); g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillRect(x - 1.4, y - 0.2, 2.8, 0.8); }
+        else { g.fillStyle = 'rgba(122,118,108,0.75)'; g.beginPath(); g.ellipse(x, y, 1.3 + r(), 0.8 + r() * 0.5, 0, 0, Math.PI * 2); g.fill(); g.fillStyle = 'rgba(255,255,255,0.9)'; g.beginPath(); g.ellipse(x - 0.3, y - 0.5, 1.1, 0.4, 0, 0, Math.PI * 2); g.fill(); }
+      }
+      for (let q = 0; q < 22; q++) { const x = r() * cw, y = r() * ch, l = 5 + r() * 14; if (!snowAt(x, y)) continue; g.lineWidth = 1; g.strokeStyle = 'rgba(176,194,214,0.3)'; g.beginPath(); g.moveTo(x, y + 0.6); g.quadraticCurveTo(x + l * 0.5, y - 1, x + l, y + 0.8); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.moveTo(x, y - 0.4); g.quadraticCurveTo(x + l * 0.5, y - 2, x + l, y - 0.2); g.stroke(); }
+      for (let q = 0; q < 160; q++) { g.fillStyle = q % 5 ? 'rgba(255,255,255,0.95)' : 'rgba(208,228,248,0.9)'; g.fillRect(Math.floor(r() * cw), Math.floor(r() * ch), 1, 1); }
       g.globalCompositeOperation = 'source-over';
       return cv;
     }
@@ -123,7 +149,7 @@ window.GardenNativeWinter = (function () {
       return { x: lx - w / 2, y: ly - h / 2, w, h };
     }
     function dropChunk(C) { try { if (C.img) C.img.destroy(); if (C.key && scene.textures.exists(C.key)) scene.textures.remove(C.key); } catch (e) { /* gone */ } }
-    function snowClear() { for (const C of chunks.values()) dropChunk(C); chunks.clear(); trunkSet = null; }
+    function snowClear() { for (const C of chunks.values()) dropChunk(C); chunks.clear(); trunkSet = null; pend = null; }
     function snowUpdate(dt) {
       const sn = model && model.snow, lying = sn ? sn.lying : 0, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
       snowWant = lying; snowShown += (snowWant - snowShown) * (motion ? Math.min(1, dt * 1.6) : 1); if (Math.abs(snowWant - snowShown) < 0.004) snowShown = snowWant;
@@ -142,7 +168,9 @@ window.GardenNativeWinter = (function () {
       const room0 = typeof gardenBakeRoom === 'function' ? gardenBakeRoom(6) : 6; if (room0 < 3) return;
       const t0 = performance.now();
       if (!trunkSet) trunkSet = trunksNow();
-      const cv = paintChunk(bi * SNW.cells, bj * SNW.cells), C = { used: serial, img: null, key: '' };
+      if (!pend || pend.i !== bi || pend.j !== bj) { pend = { i: bi, j: bj, mc: fieldChunk(bi * SNW.cells, bj * SNW.cells) }; snowMs = performance.now() - t0; if (typeof gardenBakeSpent === 'function') gardenBakeSpent(snowMs); if (pend.mc) return; }
+      const mc = pend.mc; pend = null;
+      const cv = mc ? paintChunk(bi * SNW.cells, bj * SNW.cells, mc) : null, C = { used: serial, img: null, key: '' };
       if (cv) { C.key = 'gw-snow|' + (++snowBakes) + '|' + bi + ',' + bj; scene.textures.addCanvas(C.key, cv); C.img = scene.add.image(bi * cwp, W.sky + bj * chp, C.key).setOrigin(0, 0).setScale(1 / SNW.k); cover.add(C.img); if (motion) { C.img.setAlpha(0); scene.tweens.add({ targets: C.img, alpha: 1, duration: 420 }); } }
       chunks.set(bj * 64 + bi, C);
       // past the keep, the one unseen longest is let go (a chunk with no snow keeps its empty place: it costs nothing)

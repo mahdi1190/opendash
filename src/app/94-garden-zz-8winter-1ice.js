@@ -15,7 +15,7 @@
    ============================================================ */
 const GW_FEEL = Object.freeze({ acc: GW_SKATE.acc, brake: GW_SKATE.brake, top: GW_SKATE.top });
 const GW_FEEL_SPIN = Object.freeze({ acc: 1, brake: 1, top: 0 });   // (spinning on the spot: the keys wait for it to end)
-const _gwi = { sz: -1, st: null, cells: null, list: [], skates: false, skT: 0, iceOn: false, live: new Map(), mine: [], gen: 0, sig: '', epoch: 0, wiped: '', said: 0, gmA: new WeakMap(), lastCount: -1, ext: 0, decoded: null, decKey: '', saidFig: 0 };
+const _gwi = { sz: -1, st: null, cells: null, list: [], skates: false, skT: 0, iceOn: false, live: new Map(), mine: [], gen: 0, sig: '', epoch: 0, wiped: '', said: 0, gmA: new WeakMap(), lastCount: -1, ext: 0, later: [], dirty: false, decoded: null, decKey: '', saidFig: 0 };
 /* ---------- the ice ---------- */
 function _gwiBuild() {
   const sz = typeof _GD_ICE !== 'undefined' ? _GD_ICE.size : 0, st = typeof _gtgStill !== 'undefined' ? _gtgStill : null;
@@ -189,7 +189,7 @@ function _gwiSave(b, pts) {
     sk[key] = gardenIceStrokeEncode(b, pts).join(',');
     _gwiPrune(sk, E);
     _gwi.lastCount = Object.keys(sk).length;
-    if (typeof _wdSave === 'function') _wdSave();
+    _gwi.dirty = true;   // (written when you next stand still: the save writes the whole garden, never mid-glide)
   } catch (e) { console.error('[garden winter]', e); }
 }
 function _gwiPrune(sk, E) {
@@ -258,18 +258,23 @@ function _gwiEnd(owner, keep) {
 /** One of your own lines ended: a day's skating rewards you once; a figure you drew is in your Journal. */
 function _gwiMine(raw, s) {
   try {
-    if (s.len >= 3 && typeof gardenRewardDid === 'function') gardenRewardDid('skate');
+    if (s.len >= 3 && typeof gardenRewardDid === 'function') _gwiLater(() => gardenRewardDid('skate'));
     const f = gardenIceFigure(raw); if (!f) return;
     const W = _wdG(), k = 'wn.fg.' + f, row = WINTER_FIGURES.find(r => r.id === f), first = !W[k];
     if (first) {
-      W[k] = _gdToday(); if (typeof _wdSave === 'function') _wdSave();
+      W[k] = _gdToday(); _gwi.dirty = true;
       wdAmbient(row.line, 6500, 'winter-figure');
-      if (typeof gpPay === 'function') gpPay('ice-' + f, { xp: 4 });
-      if (typeof gardenRewardDid === 'function') gardenRewardDid('figure');
-      if (WINTER_FIGURES.every(r => W['wn.fg.' + r.id]) && typeof gpGrant === 'function' && gpGrant('wn-skate-rack', { 'decor:gw-skate-rack': 1 })) setTimeout(() => wdAmbient('All four figures on the ice. A skate rack for your door is in your bag.', 7000, 'winter-figure'), 3500);
-      else if (!_gwi.saidFig) { _gwi.saidFig = 1; setTimeout(() => wdAmbient('It is in your Field Journal, under Places: Figures on the ice.', 5500, 'winter-figure'), 3000); }
+      _gwiLater(() => { if (typeof gpPay === 'function') gpPay('ice-' + f, { xp: 4 }); if (typeof gardenRewardDid === 'function') gardenRewardDid('figure'); if (WINTER_FIGURES.every(r => W['wn.fg.' + r.id]) && typeof gpGrant === 'function' && gpGrant('wn-skate-rack', { 'decor:gw-skate-rack': 1 })) setTimeout(() => wdAmbient('All four figures on the ice. A skate rack for your door is in your bag.', 7000, 'winter-figure'), 1500); });
+      if (!_gwi.saidFig && !WINTER_FIGURES.every(r => W['wn.fg.' + r.id])) { _gwi.saidFig = 1; setTimeout(() => wdAmbient('It is in your Field Journal, under Places: Figures on the ice.', 5500, 'winter-figure'), 3000); }
     } else if (performance.now() - (_gwi.said || 0) > 120000) { _gwi.said = performance.now(); wdAmbient(row.name + ', again.', 3500, 'winter-figure'); }
   } catch (e) { console.error('[garden winter]', e); }
+}
+/* what writes the garden (a save, a reward) waits until you stand still: it writes the whole garden, a long task if done mid-glide */
+function _gwiLater(fn) { _gwi.later.push(fn); }
+function _gwiFlush(force) {
+  if (!force && typeof _gw !== 'undefined' && (_gw.moving || (_gw.keys && _gw.keys.size) || (_gw.path && _gw.path.length))) return;
+  const L = _gwi.later.splice(0); for (const fn of L) { try { fn(); } catch (e) { console.error('[garden winter]', e); } }
+  if (_gwi.dirty) { _gwi.dirty = false; if (typeof _wdSave === 'function') _wdSave(); }
 }
 /* ---------- on the bank: step on to the ice ---------- */
 function _gwiStepRow() {
@@ -307,7 +312,7 @@ function _gwiChestnuts(cur) {
 }
 /* ---------- the module: once a second, and every frame while the ice holds ---------- */
 function _gwiTick(m) {
-  _gwiBuild();
+  _gwiBuild(); _gwiFlush(false);
   _gwi.iceOn = m.season === 'winter' && _gwi.list.some(b => b.bears);
   const E = m.visit ? 0 : _gwiEpochNow();
   if (!m.visit && E !== _gwi.epoch && _gwi.epoch) {
@@ -339,5 +344,5 @@ wdMod({ id: 'gw-ice', fun: false, visit: true,
   begin(m) { _gwi.live.clear(); _gwi.mine.length = 0; _gwi.sig = ''; _gwiTick(m); },
   tick(m) { _gwiTick(m); },
   frame(dt) { _gwiFrameTick(dt); },
-  end() { for (const k of [..._gwi.live.keys()]) _gwiEnd(k, true); _gwi.mine.length = 0; _gwi.iceOn = false; _gwi.gen++; },
+  end() { for (const k of [..._gwi.live.keys()]) _gwiEnd(k, true); _gwiFlush(true); _gwi.mine.length = 0; _gwi.iceOn = false; _gwi.gen++; },
 });
