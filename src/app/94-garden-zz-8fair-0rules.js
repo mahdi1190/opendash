@@ -23,6 +23,12 @@
      gardenFairPlanGen(ctx) / gardenFairPlan(ctx)   lay the pieces out (rule 17: on `fair-ground` rows of the layout's data, else by
                                      terrain beside the walk up from the landing): a generator, stepped a few ms a frame by the page
      FAIR_GAMES, FAIR_PRIZES, FAIR_MEDALS, FAIR_SOUVENIRS, FAIR_CAPS, FAIR_FOLK, FAIR_WORDS
+   STEP 2 ("The rest of the games, and friends"):
+     FAIR_YARD_R / FAIR_YARD_FAR     how far round the fair a `spiral` piece (the yard, the Show) may stand; a far place for the picker
+     _faSpiral(R) / _faMiddle / _faOpenTable   the yard's search: nearest first, a footprint's cells asked at once from a summed table
+     FAIR_SHOW_CLASSES / FAIR_SHOW_HOURS / FAIR_SHOW_PRIZES / fairShowStage(P) / fairShowLuck / fairShowJudge(entries, vn)   the Vale Show
+     FAIR_YEAR_EVENTS / FAIR_YEAR_KEEP / fairInviteId / fairInviteParse / FAIR_PAIR_KEEPS   the Year Wheel, invitations, keepsakes
+     FAIR_LEGS / FAIR_TUG / FAIR_C4 / fairC4Board / fairC4Drop / fairC4Line   the three-legged race, tug of war, four in a row with a friend
    Nothing here reads story state, names a place or a cell, or knows about the old cider fair (section 11 of the plan).
    ============================================================ */
 const FAIR_VISITS = Object.freeze([
