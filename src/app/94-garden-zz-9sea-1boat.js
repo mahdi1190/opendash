@@ -201,9 +201,9 @@ function _gseaShorePoint(x, y, R) {
 }
 /** Off the boat at once (the garden closed, a reset): standing where she is kept. */
 function _gseaToShore(B) {
-  const M = _gsea.me; _gsea.me = null; _gsea.anim = null;
+  const M = _gsea.me, wasMine = !!(B && B.mine); _gsea.me = null; _gsea.anim = null;
   if (B && B.mine) { B.mine = false; B.helm = null; B.crew.clear(); B.v = 0; B.w = 0; B.dropAt = _gseaNow() + 1200; } else if (B && M) B.crew.delete(_gseaSlot());   // (yours stays a moment at rest while her home's own picture comes back)
-  if (typeof _gw !== 'undefined') { _gw.boat = false; const h = B && B.home; const p = B && B.mine && h ? h.ashore : _gseaShorePoint(_gw.px, _gw.py, 3) || (h && h.ashore); if (p) { _gw.px = p.x; _gw.py = p.y; } _gw.path = []; _gw.then = null; if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; } }
+  if (typeof _gw !== 'undefined') { _gw.boat = false; const h = B && B.home; const p = wasMine && h ? h.ashore : _gseaShorePoint(_gw.px, _gw.py, 3) || (h && h.ashore); if (p) { _gw.px = p.x; _gw.py = p.y; } _gw.path = []; _gw.then = null; if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; } }
   try { _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); } catch (e) { /* the look waits */ }
   _gseaPoseReset();
   _gseaHud(true);
