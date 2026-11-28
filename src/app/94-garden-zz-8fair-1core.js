@@ -65,7 +65,7 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = id + '|' + g + '|' + sizes; for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  let h = 0; const s = 'r2|' + id + '|' + g + '|' + sizes;   // (r2: the plan's own rules; a new rule works every plan out again) for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
 /** Doors (the layout's fixed things with one, the placed buildings): a piece's picture never stands in front of one. */
@@ -96,7 +96,11 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
     const S = _gw.solids, x0 = x - hw - 0.15, x1 = x + hw + 0.15, y0 = y - h - 0.15, y1 = y + 0.2;
     for (let gy = Math.floor(y0); gy <= Math.floor(y1); gy++) for (let gx = Math.floor(x0); gx <= Math.floor(x1); gx++) for (const r of S.at.get(gx + ',' + gy) || []) { if (/^fair piece/.test(String(r.src)) || /^decoration/.test(String(r.src))) continue; if (x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1 && (!r.form || typeof _gwFormHitsBox !== 'function' || _gwFormHitsBox(r.form, x0, y0, x1, y1))) return 'on ' + (r.src || 'something solid'); }
   } catch (e) { /* no walker yet */ }
-  for (const d of ctx.doors) if (Math.abs(d.x - x) < hw + 0.7 && d.y < y && d.y > y - rise - 0.3) return 'in front of a door';
+  for (const d of ctx.doors) if (Math.abs(d.x - x) < hw + 0.4 && d.y < y && d.y > y - rise - 0.3) return 'in front of a door';
+  // never behind something drawn in front of it (a boathouse's picture hid a stall behind it), and never under a tree's crown (a trunk in
+  // front, or just at its sides: the crown would cover it); a tree behind it, its crown over the piece's roof, is ordinary depth
+  for (const b of ctx.pictures) if (b.y > y + 0.05 && x + hw > b.x0 && x - hw < b.x1 && y - h < b.y && y > b.top) return 'behind ' + b.id;
+  for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
     if (typeof _gwFree === 'function' && !_gwFree(sp.stand.x, sp.stand.y)) return 'its standing spot is shut in';
     try { if (typeof gardenReachableFromArrival === 'function' && !gardenReachableFromArrival(Math.floor(sp.stand.x), Math.floor(sp.stand.y))) return 'its standing spot cannot be reached'; } catch (e) { /* no map */ }
@@ -107,10 +111,15 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
 function _gfaPlanCtx() {
   const st = (gardenIslandData().anchors || {}).start || GARDEN_WORLD.start;
   const things = gardenAffordThings().filter(t => t.src !== 'fair' && t.src !== 'decor' && !(GARDEN_KINDS[t.kind] && GARDEN_KINDS[t.kind].mark) && t.kind !== 'pier' && t.kind !== 'bridge');
-  const c = { start: st, things, doors: _gfaDoors() };
+  // what is drawn standing up (its picture's bounds, as the native world drew it) and the painted trees' trunks, near the fair's grounds
+  const pictures = [], trunks = [], W = GARDEN_WORLD;
+  try { const w = window.GardenNative && GardenNative.world(), E = w && w.entities instanceof Map ? w.entities : null; if (E) for (const t of things) { if (!t.static) continue; const rec = E.get('prop:' + t.id), b = rec && rec.bounds; if (!b || !b.height) continue; const top = (b.y - W.sky) / W.cellH; if (t.y - top < 1.2) continue; pictures.push({ id: t.id, x0: b.x / W.cellW, x1: (b.x + b.width) / W.cellW, y: t.y, top }); } } catch (e) { /* not drawn yet */ }
+  try { if (typeof _gwPaintedTrunks === 'function') for (const b of _gwPaintedTrunks(gardenIslandData()) || []) { if (b.sp && typeof gardenTreeKind === 'function' && !gardenTreeKind(b.sp)) continue; trunks.push({ x: (b.x0 + b.x1) / 2, y: b.y1 }); } } catch (e) { /* none painted */ }
+  for (const t of things) if (/^(tree|fruit-tree|standing-tree)$/.test(t.kind)) trunks.push({ x: t.x, y: t.y });   // (the vale painter's own trees, found by their painted foot)
+  const c = { start: st, things, doors: _gfaDoors(), pictures, trunks };
   const L = _gfaLanding(), grounds = _gfaGrounds();
   const route = !grounds.length && L ? _gfaWalkPath({ x: L.x, y: L.box.y0 - 0.6 }, st) : null;
-  return { kinds: GARDEN_KINDS, grounds, route, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c) };
+  return { kinds: GARDEN_KINDS, grounds, route, fault: (k, x, y, w, h, rows) => gardenFairFault(k, x, y, w, h, rows, c), debug: c };
 }
 /** The plan in use: the host's (a visit: the snapshot's fa.p), else ours (worked out once a layout, saved). null while it is worked out. */
 function _gfaPlanNow(m) {
@@ -161,15 +170,25 @@ function _gfaMooring() {
   const key = L.id + '|' + [L.box.x0, L.box.x1, L.box.y0, L.box.y1].join(',');
   if (_gfa.moorKey === key) return _gfa.moor;
   _gfa.moorKey = key; _gfa.moor = null;
-  const K = GARDEN_KINDS['fair-barge'], bw = K.w, bh = K.h, b = L.box, mid = (b.x0 + b.x1) / 2;
+  const K = GARDEN_KINDS['fair-barge'], bw = K.w, bh = K.h, rise = 3.6, b = L.box, mid = (b.x0 + b.x1) / 2, W = GARDEN_WORLD;
   const decks = []; try { for (const d of typeof _gardenPierDecksNow === 'function' ? _gardenPierDecksNow() : []) decks.push(d); for (const r of gardenIslandData().static || []) if (r.walk) decks.push(r); } catch (e) { /* the landing's own */ }
   const things = gardenAffordThings().filter(t => t.src !== 'fair' && t.kind !== 'pier' && !(GARDEN_KINDS[t.kind] && GARDEN_KINDS[t.kind].mark));
-  for (const [dx, dy, side] of [[0, 1.6, 's'], [0, 2.2, 's'], [(b.x1 - mid) + bw / 2 + 0.3, -1.5, 'e'], [-((mid - b.x0) + bw / 2 + 0.3), -1.5, 'w'], [(b.x1 - mid) + bw / 2 + 0.3, -3.5, 'e']]) {
-    const x = mid + dx, y = b.y1 + dy; let ok = true;
-    for (let qy = y - bh; qy <= y + 0.01 && ok; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) { if (!_gksWet(qx, qy) || decks.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) { ok = false; break; } }
-    if (ok && things.some(t => gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1))) ok = false;
-    if (ok) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
-  }
+  // what else is in the water there: the fishing spots (the sunken log, the old wreck: they are drawn where they lie) and whatever is
+  // drawn standing up near the landing (a boathouse's slipway is part of its picture)
+  const spots = []; try { for (const s0 of typeof GARDEN_SPOTS !== 'undefined' ? GARDEN_SPOTS : []) { const s = typeof _gtIslandSpot === 'function' ? _gtIslandSpot(s0) : s0; if (Number.isFinite(s.x) && Math.hypot(s.x - mid, s.y - b.y1) < 16) spots.push({ x: s.x, y: s.y, r: (s.r || 1.5) * 0.8 }); } } catch (e) { /* no spots */ }
+  const pics = []; try { const w = window.GardenNative && GardenNative.world(), E = w && w.entities instanceof Map ? w.entities : null; if (E) for (const t of things) { if (!t.static || Math.hypot(t.x - mid, t.y - b.y1) > 14) continue; const rec = E.get('prop:' + t.id), q = rec && rec.bounds; if (q && q.width) pics.push({ x0: q.x / W.cellW, x1: (q.x + q.width) / W.cellW, y0: (q.y - W.sky) / W.cellH, y1: (q.y + q.height - W.sky) / W.cellH }); } } catch (e) { /* not drawn yet */ }
+  const fits = (x, y) => {
+    for (let qy = y - bh; qy <= y + 0.01; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) { if (!_gksWet(qx, qy) || decks.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) return false; }
+    if (things.some(t => gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1))) return false;
+    for (const s of spots) { const cx = Math.max(x - bw / 2, Math.min(x + bw / 2, s.x)), cy = Math.max(y - bh, Math.min(y, s.y)); if (Math.hypot(cx - s.x, (cy - s.y) * 1.3) < s.r + 0.2) return false; }
+    for (const p of pics) if (x + bw / 2 > p.x0 && x - bw / 2 < p.x1 && y > p.y0 && y - bh - rise * 0.5 < p.y1) return false;
+    return true;
+  };
+  // along each long side of the landing, from its far end back towards the shore, then across its end
+  const cands = [];
+  for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 - 0.4; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
+  cands.push([mid, b.y1 + 1.6, 's'], [mid, b.y1 + 2.2, 's']);
+  for (const [x, y, side] of cands) if (fits(x, y)) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
   return _gfa.moor;
 }
 /** The boat's place now (cells) and its look: sailing in on the eve, moored, sailing out after packing, or away (null). */

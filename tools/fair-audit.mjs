@@ -151,7 +151,7 @@ function fault(kind, x, y, w, h, rows) {
   }
   for (const t of things) if (ctx.meet(x, y, w, h, t.x, t.y, t.w || 1, t.h || 1)) return 'on ' + t.id;
   // its picture never covers a door behind it (rule 12; standing in front of a wall is ordinary depth)
-  for (const d of doors) if (Math.abs(d.x - x) < hw + 0.7 && d.y < y && d.y > y - rise - 0.3) return 'in front of ' + d.id + '\'s door';
+  for (const d of doors) if (Math.abs(d.x - x) < hw + 0.4 && d.y < y && d.y > y - rise - 0.3) return 'in front of ' + d.id + '\'s door';
   // where you stand to use it: open ground you can walk to, clear of what is placed
   for (const sp of ctx.spots({ kind, x, y, w })) {
     if (blocks(sp.stand.x, sp.stand.y) || !reachable(sp.stand.x, sp.stand.y)) return 'its standing spot is shut in';

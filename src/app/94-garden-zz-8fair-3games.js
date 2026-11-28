@@ -41,11 +41,11 @@ function gardenFairHorseFrame(i, r, S) {
 function gardenFairDuckFrame(i, r, S) {
   if (!_gfa.near) return;
   const t = _gfgClock() / 6000 * Math.PI * 2 + i * Math.PI / 3, cw = GARDEN_WORLD.cellW, ch = GARDEN_WORLD.cellH;
-  const x = Math.cos(t) * 30, y = -0.7 * ch + 4 + Math.sin(t) * 3.4;
-  S.x = r.x + x / cw; S.y = r.y + y / ch + 0.05;
+  const x = Math.cos(t) * 31, y = -20.6 + Math.sin(t) * 2.2;   // (round the trough, on the water between its back rim and its front rim)
+  S.x = r.x + x / cw; S.y = r.y + y / ch;
   S.z = r.y - 0.35 + Math.sin(t) * 0.25;   // (between the water behind and the trough's front wall)
   const up = _gfg.duckLift && _gfg.duckLift.i === i ? Math.max(0, 1 - Math.abs((performance.now() - _gfg.duckLift.t0) / 1000 - 1)) : 0;
-  S.lift = 12 + up * 16;
+  S.lift = Math.round(up * 16 * 10) / 10;
 }
 function gardenFairPuckFrame(r, S) {
   const B = GFA_BELL, P = _gfg.puck; let h = 0;
@@ -132,7 +132,7 @@ function _gfgGoDone(game, n) {
   const set = FAIR_PRIZES[P.v.id] || FAIR_PRIZES.may, got = _gfgPrizeOnce(_gfgVisitKey() + '.' + game + '.' + m.today, set[tier], FAIR_GAMES[game].name);
   if (!got) { try { gpPay('fair-' + game, { xp: FAIR_CAPS.xpPerGo }); } catch (e) { /* fine */ } }
   if (game === 'bell' && n >= 10) _gfgPrizeOnce(_gfgVisitKey() + '.bell-medal', FAIR_MEDALS.bell, 'You rang the bell');
-  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'Top shelf! Well thrown!', 'The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
+  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well thrown!', 'The top shelf! The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
 }
 /* ---------- the strip at the stage's foot, and the fair's own keys while a game is on ---------- */
 function _gfgStrip(o) {

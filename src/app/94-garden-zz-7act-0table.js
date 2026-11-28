@@ -314,7 +314,7 @@ const GARDEN_ACTS = Object.freeze({
     loop: Object.assign({ ms: 1400 }, _gaHoldPose({ armL: { r: -168, sy: 0.92 }, armR: { r: -172, sy: 0.92 } }, 0, 'l'), { up: [[0, { r: -6 }], [0.5, { r: -9 }, 'io'], [1, { r: -6 }, 'io']], root: [[0, { y: 1 }], [0.5, { y: 1.8 }, 'io'], [1, { y: 1 }, 'io']] }) },
   strike: { verb: '', dir: 'e', ms: 1100, prop: 'malletdown', sound: 'pat',
     enter: { armL: [[0.12, { r: -80, sy: 0.95 }, 'b'], [0.6, { r: -80, sy: 0.95 }], [1, {}]], armR: [[0.12, { r: -84, sy: 0.95 }, 'b'], [0.6, { r: -84, sy: 0.95 }], [1, {}]], up: [[0.12, { r: 14, y: 2 }, 'b'], [0.6, { r: 10, y: 1 }], [1, {}]], root: [[0.12, { y: 3, sy: 0.95 }, 'b'], [0.45, { y: -4 }, 'o'], [0.62, { y: 0 }, 'i'], [1, {}]] } },
-  fortune: { verb: 'Go into Old Hepzie’s tent', dir: 'n', ms: 900, first: 'Had my fortune told by a tortoise of a hundred and four.', sound: 'step',
+  fortune: { verb: 'Visit Old Hepzie', dir: 'n', ms: 900, first: 'Had my fortune told by a tortoise of a hundred and four.', sound: 'step',
     enter: { root: [[0.6, { y: -3, sy: 0.96 }, 'io'], [1, {}]], head: [[0.5, { y: 2 }, 'io'], [1, {}]] } },
   laugh: { verb: 'Laugh', dir: 's', ms: 1500, first: '', enter: { up: _GA_K(8, (i) => [0.08 + i * 0.1, { y: i % 2 ? 1 : -1, r: i % 2 ? 3 : 1 }, 'io']).concat([[1, {}]]), head: [[0.1, { r: -8 }, 'o'], [0.8, { r: -8 }], [1, {}]], armL: [[0.1, { r: 30 }, 'o'], [0.8, { r: 30 }], [1, {}]], armR: [[0.1, { r: -50 }, 'o'], [0.8, { r: -50 }], [1, {}]] } },
 });
