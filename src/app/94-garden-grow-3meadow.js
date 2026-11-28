@@ -14,7 +14,7 @@
    Saved: wd 'gw.md.<id>' { fx, fy (tenths), r, k [kinds], by ['' you | friend key | 'vale'], t, mw [day, [cells]], sp week spread,
    b first bloom day, sn seen (a wild corner) }, wd 'gw.wc.<week>', wd 'gw.py.<day>' (posies picked), ledger 'gw.<day>.*'.
    ============================================================ */
-const _gwm = { cache: new Map(), key: '', mow: null, tipT: 0, said: new Set() };
+const _gwm = { cache: new Map(), cells: new Map(), aff: null, key: '', mow: null, tipT: 0, said: new Set() };
 const GWM_GRID = 3;   // a patch's cells lie within 3 cells of its middle (a radius of 30 tenths at most)
 
 /* ---------- the ground a patch may take ---------- */
@@ -36,7 +36,7 @@ function gardenGrowWildAt(x, y, m, near) {
   if (a.startsWith('locked:')) return 'That land is not open yet.';
   if (a === 'lake' || a === 'pond') return 'Too wet for wildflowers. Try the grass.';
   let L = null; try { L = typeof gardenLandCell === 'function' ? gardenLandCell(cx, cy) : null; } catch (e) { L = null; }
-  if (L && L.green) return 'The green stays mown. Try the rough grass beyond it.';
+  if (L && L.green && L.id !== 'lawn') return 'The green stays mown. Try the rough grass beyond it.';   // (a section of the mown green; the open lawn's row says green too)
   if (L && (L.trail || L.lane)) return 'That is a path. Wildflowers like rough grass: try off the path.';
   if (L && L.plot && (L.kind === 'glass' || ['veg', 'field'].includes(L.fam))) return 'That is a growing plot. Wildflowers like rough grass outside the beds.';
   if (!m.visit && typeof gardenDesignBedAt === 'function' && gardenDesignBedAt(cx, cy)) return 'That is a bed. Wildflowers like rough grass outside the beds.';
@@ -73,15 +73,25 @@ function gardenGrowPatches(m) {
   if (!m || m.worldPending) return [];
   const key = _gwmKey(m), side = m.visit ? 'v' : 'o', hit = _gwm.cache.get(side);
   if (hit && hit.key === key) return hit.list;
+  try { const A = typeof gardenAffordThings === 'function' ? gardenAffordThings() : null; if (A !== _gwm.aff) { _gwm.aff = A; _gwm.cells.clear(); } } catch (e) { /* the layout's things as they were */ }
   const out = [];
   for (const rec of _gwmRecs(m)) {
     const cx = rec.fx / 10, cy = rec.fy / 10, R = Math.max(0.4, Math.min(GROW_MEADOW.rMax, Number(rec.r) || GROW_MEADOW.r0) / 10);
     const kinds = rec.k.filter(id => gardenPlant(id)).slice(0, GROW_MEADOW.kinds); if (!kinds.length) continue;
     const S = rec.friend ? { st: rec.st, look: ['sown', 'sprout', 'leaf', 'bloom'][rec.st] || 'leaf' } : gardenGrowPatchStage(rec, { now: m.now, season: m.season, rainLast: m.rain && m.rain.last, inSeason: (id) => _gwmInSeason(id, m) });
     if (rec.friend && m.season === 'winter' && S.st > 0) S.look = 'rest'; else if (rec.friend && S.st === 2 && m.season === 'autumn') S.look = 'seed';
-    // the cells it covers now: wild ground only (a thing put down later takes its cell out: nothing overlaps)
-    const all = _gwmCellsOf(cx, cy, R), near = _gwmNearThings(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1);
-    const cells = all.filter(c => !gardenGrowWildAt(c.x + 0.5, c.y + 0.5, m, near));
+    // the cells it covers now: wild ground only (a thing put down later takes its cell out: nothing overlaps). The ground checks are
+    // kept per patch until what stands in its box changes (a save, a new day, never redone for nothing: a garden of forty patches)
+    const all = _gwmCellsOf(cx, cy, R);
+    let occ = ''; for (const c of all) { const o = m.occ && m.occ.get(c.x + ',' + c.y); occ += o && (o.plant || o.decor || o.ground) ? '1' : '0'; }
+    const ck = rec.u + '|' + rec.fx + ',' + rec.fy + ',' + R + '|' + occ + '|' + (m.visit ? 'v' : 'o') + (m.level ? m.level.level : '');
+    let cells = _gwm.cells.get(ck);
+    if (!cells) {
+      const near = _gwmNearThings(cx - R - 1, cy - R - 1, cx + R + 1, cy + R + 1);
+      cells = all.filter(c => !gardenGrowWildAt(c.x + 0.5, c.y + 0.5, m, near));
+      if (_gwm.cells.size > 160) _gwm.cells.clear();
+      _gwm.cells.set(ck, cells);
+    }
     if (!cells.length) continue;
     // mown cells: yours from the record, a friend's from the snapshot's bits (the first sixteen in the one order)
     const mown = new Set(), mw = rec.mw;
@@ -168,6 +178,7 @@ function gardenGrowSow(id, o) {
     if (!m.visit.live) return _gdNo(`Come when ${_gwfFirst(m)} is in their garden, and you can sow it together.`);
     if (!(m.visit.snap && m.visit.snap.gw)) return _gdNo(`${_gwfFirst(m)}’s Freeflo cannot take wildflower seed yet: once it is updated, you can.`);
     const r = _gdvDo('sow', { p: id, fx: Math.round(fx * 10), fy: Math.round(fy * 10) }, 'seed:' + id);
+    if (r && r.ok && typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'sow', { p: id, x: Math.floor(fx), y: Math.floor(fy) });   // (everyone there sees the throw)
     if (r && r.ok) gardenMessage(plan.join ? `Thrown in with ${_gdvFirst()}’s ${_gwmName(plan.join.k)}. A mixed patch, sown by two.` : 'Sown. Nothing shows yet: give it a few days, or a good rain.', { ambient: true, source: 'gw-sow', icon: 'sprout' });
     return r;
   }
@@ -183,11 +194,11 @@ function gardenGrowSow(id, o) {
 }
 /** The throw: you reach and fling, a little spray of seed arcs out and settles where it lands. Pooled sprites, gone in a second. */
 const _gwmSeeds = [];
-function _gwmThrow(x, y, def) {
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 650); } catch (e) { /* a pose is a nicety */ }
-  try { if (typeof gardenSfx === 'function') gardenSfx('plant'); } catch (e) { /* quiet */ }
+function _gwmThrow(x, y, def, from) {
+  if (!from) { try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 650); } catch (e) { /* a pose is a nicety */ } }
+  if (!from || !from.quiet) { try { if (typeof gardenSfx === 'function') gardenSfx('plant'); } catch (e) { /* quiet */ } }
   if (typeof gardenWorldAdd !== 'function' || (typeof gardenFun === 'function' && gardenFun() === 'off')) return;
-  const col = (def.look && (def.look.c2 && def.look.form === 'poppy' ? '#3a2a20' : '#d8c890')) || '#d8c890', sx = _gw.px + (_gw.face > 0 ? 0.25 : -0.25), sy = _gw.py;
+  const col = (def.look && (def.look.c2 && def.look.form === 'poppy' ? '#3a2a20' : '#d8c890')) || '#d8c890', F = from || { x: _gw.px, y: _gw.py, face: _gw.face }, sx = F.x + (F.face > 0 ? 0.25 : -0.25), sy = F.y;
   for (let i = 0; i < 9; i++) {
     let S = _gwmSeeds.find(q => !q.live);
     if (!S) { if (_gwmSeeds.length >= 18) break; S = gardenWorldAdd({ svg: '<g pointer-events="none"><ellipse rx="1.3" ry="0.9" fill="#e8dcb0"/><ellipse rx="0.7" ry="0.5" cx="-0.3" cy="-0.3" fill="#fff6d8" opacity=".7"/></g>', x: -99, y: -99, lift: 0, hit: 0, ground: false, nodeAttrs: { 'pointer-events': 'none' }, update: _gwmSeedStep }); _gwmSeeds.push(S); }
@@ -313,7 +324,7 @@ function gardenGrowWildTick(m) {
   const g = _gdG(), W = g.wd, today = m.today, moments = []; let changed = false;
   const week = _gdWeekFrom(today), recs = _gwmRecs(m);
   for (const P of gardenGrowPatches(m)) {
-    const rec = W['gw.md.' + P.u]; if (!rec) continue;
+    let rec = W['gw.md.' + P.u]; if (!rec) continue;
     // its first bloom: a moment, a little XP
     if (P.st === 3 && !rec.b) {
       W['gw.md.' + P.u] = rec = Object.assign({}, rec, { b: today }); changed = true;
@@ -403,6 +414,13 @@ function gardenGrowBugSpot(b, m, rnd) {
   if (!need && rnd() > 0.3) return null;
   const P = B[Math.floor(rnd() * B.length)], c = P.cells[Math.floor(rnd() * P.cells.length)];
   return c ? { x: c.x + 0.25 + rnd() * 0.5, y: c.y + 0.4 + rnd() * 0.4 } : null;
+}
+/** The snapshot's gw.md: your patches, [id, fx, fy, radius, kinds, stage, mown cells as bits of the one order], the nearest home first. */
+function gardenGrowPatchWire(m) {
+  try {
+    const s = GARDEN_WORLD.start, list = gardenGrowPatches(m).filter(P => !P.friend).sort((a, b) => Math.hypot(a.cx - s.x, a.cy - s.y) - Math.hypot(b.cx - s.x, b.cy - s.y)).slice(0, 24);
+    return list.map(P => [P.u, P.rec.fx, P.rec.fy, Math.max(4, Math.min(30, Math.round(P.R * 10))), P.k.slice(0, 3), P.st, P.all.filter(c => c.i < 16 && P.mown.has(c.x + ',' + c.y)).reduce((b, c) => b | (1 << c.i), 0)]);
+  } catch (e) { return []; }
 }
 /** Facts for the ribbons: patches of yours in bloom now, wild corners found. */
 function gardenGrowWildFacts(m) {

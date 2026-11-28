@@ -164,12 +164,14 @@ function gardenGrowItemName(item) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') { const H = gardenGrowHoney(hid); return H ? 'Jar of ' + H.name.toLowerCase() : 'Jar of honey'; }
   if (s.startsWith('cut:')) { const c = gardenGrowCutParse(s.slice(4)); return c ? gardenGrowName(c.def, c.h) + ' cutting' : 'A cutting'; }
+  if (s.startsWith('myst:')) return 'Mystery seed packet';   // (G2, the swap box: no name on it until it flowers)
   return '';
 }
 function gardenGrowItemSvg(item, px) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') return gardenGrowJarSvg(hid, px);
   if (s.startsWith('cut:')) return gardenGrowCutSvg(s, px);
+  if (s.startsWith('myst:') && typeof _gwsMystSvg === 'function') return _gwsMystSvg(px);
   return '';
 }
 /** A jar of honey as art (64-unit box, its foot at 0): a glass jar, the honey's own colour lit from the upper left, a gingham cap, a label. */
@@ -210,6 +212,7 @@ function gardenGrowGiftArt(item) {
 if (typeof gardenB2PocketAdd === 'function') {
   gardenB2PocketAdd({ c: 'gw-honey', re: /^honey:[a-z-]{3,25}$/, tab: 'food', stack: 30 });
   gardenB2PocketAdd({ c: 'gw-cut', re: /^cut:[a-z0-9-]{3,64}$/, tab: 'seeds', stack: 10 });
+  gardenB2PocketAdd({ c: 'gw-myst', re: /^myst:[a-z0-9-]{3,64}$/, tab: 'seeds', stack: 10 });   // (G2) a mystery packet from the swap box
 }
 
 /* ---------- the beekeeper ---------- */

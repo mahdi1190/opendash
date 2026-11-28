@@ -19,7 +19,9 @@ function gardenGrowWire(m) {
     let honey = 'garden'; try { const info = gardenGrowHiveInfo(d, m); honey = info && info.honey ? info.honey : 'garden'; } catch (e) { honey = 'garden'; }
     const pv = W['gw.hv.' + d.uid]; hv.push([d.x, d.y, honey, Math.min(9999, Math.max(0, Math.floor(Number(pv && pv.n) || 0)))]);
   }
-  return gardenGrowClean({ v: 1, h, hv });
+  // (G2) wild ground: your wildflower patches, what you left in your swap box, and homes with a guest in them
+  const md = typeof gardenGrowPatchWire === 'function' ? gardenGrowPatchWire(m) : [], sb = typeof gardenGrowSwapWire === 'function' ? gardenGrowSwapWire() : [], gh = typeof gardenGrowHomesWire === 'function' ? gardenGrowHomesWire(m) : [];
+  return gardenGrowClean(Object.assign({ v: 1, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}));
 }
 function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
 function gardenGrowVisitAct(t, a, m) {
@@ -34,6 +36,7 @@ function gardenGrowVisitAct(t, a, m) {
 }
 function gardenGrowHostIntent(ev, put, m, W) {
   void W;
+  if (ev && (ev.t === 'sow' || ev.t === 'mow' || ev.t === 'swap')) return _gwfWildIntent(ev, put, m);   // (G2) wild ground
   if (!ev || ev.t !== 'honey') return 'kind';
   const d = (m.decor || []).find(q => q.x === ev.x && q.y === ev.y && q.def.id === ev.p && q.def.effect && q.def.effect.kind === 'hive'); if (!d) return 'gone';
   const info = gardenGrowHiveInfo(d, m); if (!info) return 'gone';
@@ -43,7 +46,41 @@ function gardenGrowHostIntent(ev, put, m, W) {
   const pv = g.wd[hvk] && typeof g.wd[hvk] === 'object' ? g.wd[hvk] : null; g.wd[hvk] = { n: (pv ? Number(pv.n) || 0 : 0) + 1, k: info.honey };
   return put(mark, { u: d.uid, noUndo: true, item: info.honey });
 }
+/** (G2) a friend in your garden: seed thrown on your grass (a patch "sown by you and Sam"), a path mown, a swap at your box. The same
+ *  rules as your own page; it costs this garden nothing, and what they take from your box is what you left there for friends. */
+function _gwfWildIntent(ev, put, m) {
+  const g = _gdG(), W = g.wd, today = m.today, fk = gardenHash('gw|' + ev.f).toString(36);
+  if (ev.t === 'sow') {
+    const w = gardenGrowSowWrite(m, ev.p, ev.fx / 10, ev.fy / 10, fk, m.now); if (w.why) return w.why;
+    if (typeof _gwm !== 'undefined') _gwm.cache.clear();
+    return put(w.mark, { noUndo: true, u: w.u, item: ev.p });
+  }
+  if (ev.t === 'mow') {
+    const rec = W['gw.md.' + ev.u]; if (!rec || typeof rec !== 'object') return 'gone';
+    const bits = parseInt(String(ev.item).slice(1), 36) || 0, R = (Number(rec.r) || GROW_MEADOW.r0) / 10;
+    const codes = _gwmCellsOf(rec.fx / 10, rec.fy / 10, R).filter(c => c.i < 16 && (bits >> c.i) & 1).map(c => c.code); if (!codes.length) return 'gone';
+    const mark = gardenGrowMowWrite(ev.u, codes, today); if (!mark) return 'gone';
+    if (typeof _gwm !== 'undefined') _gwm.cache.clear();
+    return put(mark, { noUndo: true, u: ev.u });
+  }
+  // a swap at your box: they take a packet you left for friends, and leave one of theirs with their note
+  const mine = (typeof _gwsMine === 'function' ? _gwsMine(W) : []).find(r => r.p === ev.item); if (!mine) return 'That packet has gone from the box';
+  const theirs = Object.keys(W).filter(k => k.startsWith('gw.sb.' + today + '.f' + fk + '.')).length; if (theirs >= GROW_SWAP.perDay) return 'Three swaps a day at one box';
+  const nk = today + '.f' + fk + '.' + (gardenHash(String(ev.i)) % 46656).toString(36), mark = _gdMark([['wd', 'gw.sb.' + mine.key], ['wd', 'gw.sb.' + nk]]);
+  W['gw.sb.' + mine.key] = Object.assign({}, W['gw.sb.' + mine.key], { gone: today, by: 'f:' + fk });
+  W['gw.sb.' + nk] = { p: ev.p, from: 'f:' + fk, n: GROW_SWAP_NOTE_IDS.includes(ev.u) ? ev.u : 'well', d: today, my: 0 };
+  return put(mark, { noUndo: true, item: ev.item });
+}
 function gardenGrowVisitDone(b, P) {
+  if (P && P.f && P.t === 'swap') {   // (G2) the packet you took from their box is yours
+    const g = _gdG(), today = _gdToday(), lk = 'gw.' + today + '.swap.v' + String(b.i || '').slice(0, 40); if (!b.i || g.led[lk]) return;
+    const item = (P.f.r ? 'myst:' : 'seed:') + P.f.item, def = gardenPlant(P.f.item);
+    g.led[lk] = { d: today, k: 'gw', i: { [item]: 1 }, x: _gwcXp(g, today, GROW_SWAP.xp.swap), n: 1 };
+    _gscSaveGarden();
+    let who = 'your friend'; try { who = _gwfFirst(gardenHere()); } catch (e) { /* the words will do */ }
+    gardenToast(P.f.r ? `A packet with no name on it, from ${who}’s box` : `${def ? def.name : 'Seeds'} from ${who}’s swap box`, { icon: 'repeat', kind: 'ok' });
+    return;
+  }
   if (!P || P.t !== 'honey' || !P.f) return;
   const g = _gdG(), today = _gdToday(), lk = 'gw.vh.' + String(b.i || '').slice(0, 40); if (!b.i || g.led[lk]) return;
   const honey = P.f.item && gardenGrowHoney(P.f.item) ? P.f.item : 'garden', H = gardenGrowHoney(honey), item = honey === 'garden' ? 'honey' : 'honey:' + honey;
@@ -55,6 +92,9 @@ function gardenGrowVisitDone(b, P) {
   gardenToast(`A jar of ${H.name.toLowerCase()} from ${who}’s vale`, { icon: 'droplet', kind: 'ok' });
 }
 function gardenGrowDiaryWhat(e, n, who) {
+  if (e && e.t === 'sow') { const d = gardenPlant(e.item || e.p); return n > 1 ? `${who} threw wildflower seed on your grass ${n} times` : `${who} threw ${d ? String(d.name).toLowerCase() : 'wildflower'} seed on your grass`; }   // (G2)
+  if (e && e.t === 'mow') return `${who} mowed a path through your wildflowers`;
+  if (e && e.t === 'swap') { const d = gardenPlant(e.item); return n > 1 ? `${who} swapped ${n} packets at your seed box` : `${who} took ${d ? String(d.name).toLowerCase() : 'a'} seed from your swap box and left one of theirs`; }
   if (!e || e.t !== 'honey') return '';
   const H = gardenGrowHoney(e.item) || gardenGrowHoney('garden');
   return n > 1 ? `${who} took ${n} jars of honey from your hives` : `${who} took a jar of ${H.name.toLowerCase()} from your hive`;

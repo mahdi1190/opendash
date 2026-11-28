@@ -105,7 +105,7 @@ const GROW_HOMES = Object.freeze([
    the cold months: months, 1 January), 'babies' (young in a line behind her, the first weeks of summer, at night). creature: the life
    kit's row that draws it (94-garden-life-1creatures.js), or art of its own. */
 const GROW_GUESTS = Object.freeze({
-  'blue-tit': Object.freeze({ name: 'blue tits', one: 'a blue tit', seasons: Object.freeze(['spring', 'summer', 'autumn', 'winter']), tod: Object.freeze(['dawn', 'day']), cycle: 'nest', creature: 'blue-tit', moved: 'A pair of blue tits have moved into your bird box.' }),
+  'blue-tit': Object.freeze({ name: 'blue tits', one: 'a blue tit', seasons: Object.freeze(['spring', 'summer', 'autumn']), tod: Object.freeze(['dawn', 'day']), cycle: 'nest', creature: 'blue-tit', moved: 'A pair of blue tits have moved into your bird box.' }),
   wren: Object.freeze({ name: 'a wren', one: 'a wren', seasons: Object.freeze(['winter']), tod: Object.freeze(['dawn', 'day', 'dusk', 'night']), creature: 'wren', moved: 'A wren has taken your bird box for the winter. She roosts in it at night.' }),
   'mason-bee': Object.freeze({ name: 'mason bees', one: 'a mason bee', seasons: Object.freeze(['spring', 'summer']), tod: Object.freeze(['day']), creature: 'mason-bee', moved: 'Mason bees have moved into your bug hotel. They seal each room with mud.' }),
   ladybird: Object.freeze({ name: 'ladybirds', one: 'a ladybird', seasons: Object.freeze(['autumn', 'winter']), tod: Object.freeze(['dawn', 'day', 'dusk', 'night']), creature: 'ladybird', sleep: true, moved: 'Ladybirds are tucking themselves into the stems of your bug hotel for the winter.' }),

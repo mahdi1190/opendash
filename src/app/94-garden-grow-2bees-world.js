@@ -203,4 +203,6 @@ function gardenGrowFx(A, ev) {
     return;
   }
   if (ev.e === 'brush' && Number.isInteger(ev.x) && Number.isInteger(ev.y) && typeof _gllFloat === 'function') { try { _gllFloat(_gw.svg, ev.x, ev.y, '✨', A.n || ''); } catch (e) { /* only a flourish */ } }
+  // (G2) a friend throws wildflower seed: the spray from their hand to where it lands
+  if (ev.e === 'sow' && Number.isInteger(ev.x) && Number.isInteger(ev.y) && typeof _gwmThrow === 'function') { try { const d = typeof gardenPlant === 'function' ? gardenPlant(ev.p) : null; if (d) _gwmThrow(ev.x + 0.5, ev.y + 0.5, d, { x: A.x, y: A.y, face: A.face || 1, quiet: true }); } catch (e) { /* only a flourish */ } }
 }

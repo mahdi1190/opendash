@@ -36,3 +36,54 @@
 .gw-jhoney { min-height: 166px; }
 .gw-jhoney b { font-size: .9rem; line-height: 1.18; }
 .gw-jhoney small { line-height: 1.2; }
+
+/* ---------- (G2, wild ground) the seed swap box (94-garden-grow-4swap.js), a peep inside a home, the Homes page ----------
+   The box is a garden pop-up: cream paper in both themes (the --gu-* tokens of 99zz-garden-ui.css). */
+.gw-swap { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink); }
+.gw-swap-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+.gw-swap-head p { margin: 0; font-size: 1rem; }
+.gw-swap-left { font-size: .82rem; font-weight: 600; color: var(--gu-leaf); background: var(--gu-leaf-soft); padding: 3px 10px; border-radius: 999px; }
+.gw-swap-left.is-none { color: var(--gu-ink-2); background: var(--gu-paper-2); }
+.gw-swap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.gw-swap-empty { grid-column: 1 / -1; margin: 6px 0; }
+.gw-packet { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 9px; min-height: 150px; border-radius: var(--gu-r); background: var(--gu-card); border: 1.5px solid var(--gu-line); color: var(--gu-ink); text-align: center; cursor: pointer; box-shadow: var(--gu-shadow-sm); transition: transform var(--gu-dur) var(--gu-ease), border-color var(--gu-dur); }
+.gw-packet:hover { transform: translateY(-2px); border-color: var(--gu-line-2); }
+.gw-packet:focus-visible { outline: none; box-shadow: var(--gu-ring); }
+.gw-packet.is-on { border-color: var(--gu-leaf); box-shadow: 0 0 0 2px var(--gu-leaf-soft), var(--gu-shadow-sm); background: #fbfdf4; }
+.gw-packet.is-mystery { background: #fbf6ea; border-style: dashed; }
+.gw-packet b { font-family: var(--gj-serif, Georgia, serif); font-size: .95rem; line-height: 1.15; }
+.gw-packet-art { height: 46px; display: flex; align-items: flex-end; }
+.gw-packet-note { font-size: .86rem; line-height: 1.25; color: var(--gu-ink-2); }
+.gw-packet-note i { white-space: nowrap; }
+.gw-packet small { font-size: .74rem; color: var(--gu-ink-2); }
+.gw-swap-sub { margin: 4px 0 0; font-family: var(--gj-serif, Georgia, serif); font-size: 1rem; font-weight: 600; }
+.gw-swap-mine, .gw-swap-notes { display: flex; flex-wrap: wrap; gap: 6px; }
+.gw-seedchip, .gw-notechip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--gu-card); border: 1.5px solid var(--gu-line); color: var(--gu-ink); font-size: .86rem; cursor: pointer; }
+.gw-notechip { padding: 3px 12px; font-size: .95rem; }
+.gw-seedchip small { color: var(--gu-ink-2); font-size: .74rem; }
+.gw-seedchip.is-on, .gw-notechip.is-on { border-color: var(--gu-leaf); background: var(--gu-leaf-soft); }
+.gw-seedchip:focus-visible, .gw-notechip:focus-visible { outline: none; box-shadow: var(--gu-ring); }
+.gw-swap-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.gw-swap-yours { margin: 0; font-size: .82rem; }
+.gw-swap-story { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--gu-r-sm); border: 1.5px dashed var(--gu-line-2); background: var(--gu-paper-2); color: var(--gu-ink); text-align: left; cursor: pointer; }
+.gw-swap-story span:last-child { display: flex; flex-direction: column; }
+.gw-swap-story small { color: var(--gu-ink-2); font-size: .78rem; }
+.gw-swap-fold { width: 26px; height: 20px; flex: none; background: linear-gradient(135deg, #fffaf0 0 50%, #ead9b4 50% 100%); border: 1px solid var(--gu-line-2); border-radius: 2px; transform: rotate(-6deg); }
+.gw-swap-note { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gu-line-2); background: var(--gu-card); font-size: 1.02rem; line-height: 1.4; }
+.gw-myst-ico { overflow: visible; }
+@media (max-width: 560px) { .gw-swap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gw-packet { min-height: 140px; } }
+.gw-peep-body { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink); }
+.gw-peep-pic { border-radius: var(--gu-r); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(58, 40, 20, .25); background: #2a1e14; }
+.gw-peep-pic svg { display: block; width: 100%; height: auto; }
+.gw-peep-line { margin: 0; font-size: 1.02rem; line-height: 1.4; }
+.gw-jhomes { display: grid; grid-template-columns: 1fr; gap: 6px; align-content: start; }
+.gw-jhome { display: flex; gap: 10px; align-items: center; padding: 5px 10px; border-radius: 10px; background: #fffaf0; border: 1.5px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); min-height: 56px; box-sizing: border-box; }
+.gw-jhome > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.gw-jhome b { font-family: var(--gj-serif, Georgia, serif); font-size: .9rem; line-height: 1.2; }
+.gw-jhome small { font-size: .8rem; }
+.gw-jhome-art { flex: none; width: 42px; display: flex; justify-content: center; }
+.gw-jguests { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.gw-jguest { display: flex; flex-direction: column; padding: 6px 9px; border-radius: 9px; background: #f6eedb; border: 1px dashed #d4c296; color: var(--gj-ink-2, #6b5a3e); }
+.gw-jguest.is-found { background: #fffaf0; border: 1px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); }
+.gw-jguest b { font-family: var(--gj-serif, Georgia, serif); font-size: .88rem; }
+.gw-jguest small { font-size: .76rem; line-height: 1.25; }

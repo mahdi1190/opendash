@@ -22,6 +22,7 @@ const GWC_WORDS = Object.freeze({ scarlet: 'red', flame: 'orange', coral: 'coral
 
 /* ---------- hues on plants ---------- */
 function gardenGrowHue(it, pl) {
+  if (pl.mq === 1) it.mq = 1;   // (G2) a mystery seedling from the swap box: nameless until it flowers (94-garden-grow-4swap.js)
   const h = gardenGrowHueDef(pl.xh); if (!h || !gardenGrowCrossable(it.def)) return;
   it.hue = h.c; it.bred = h.id; if (pl.xf) it.xf = 1;
 }
@@ -281,6 +282,7 @@ function gardenGrowPlantBubble(p, m, items) { try { return _gwcPlantBubble(p, m,
 function _gwcPlantBubble(p, m, items) {
   if (!p || !p.def || p.def.special) return null;
   const out = {};
+  if (p.mq && p.stage < 4) return { title: 'A mystery seedling', hint: 'No name on the packet. It will show you what it is when it flowers.' };   // (G2, the swap box)
   if (p.bred) {
     out.title = gardenGrowPlantName(p);
     const rec = !m.visit ? _gdG().plants[p.uid] : null, hd = gardenGrowHueDef(p.bred);

@@ -581,7 +581,7 @@ function _gardenModel(nowArg) {
     const s = _gdPlantState(pl, def, ctx);
     if (nowArg && Number(pl.t) > now) continue;   // the time-lapse: not planted yet
     const it = Object.assign({ uid, def, x: pl.x, y: pl.y, fp: def.fp || 1, t: (gardenHash(uid) % 1000) / 1000, hc: pl.hc || 0, planted: Number(pl.t) || 0 }, s);
-    if (pl.xh && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred (94-garden-grow-1cross.js)
+    if ((pl.xh || pl.mq === 1) && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred; a mystery seedling: it.mq (94-garden-grow-1cross.js)
     plants.push(it);
     if (s.stage >= 4 && (def.cat === 'flower' || def.cat === 'wild' || def.cat === 'water' || def.cat === 'exotic')) blooms++;
     if (s.ripe) ripe++;

@@ -23,12 +23,14 @@ window.GardenGrowPatchArt = (function () {
   const shade = (hex, f) => { const n = parseInt(String(hex).slice(1), 16) || 0, t = f < 0 ? 0 : 255, p = Math.abs(f); const ch = (v) => Math.round((t - v) * p + v); return '#' + ((1 << 24) + (ch(n >> 16) << 16) + (ch((n >> 8) & 255) << 8) + ch(n & 255)).toString(16).slice(1); };
 
   /* ---------- palettes ---------- */
+  // long grass in the opening scenes' tones (plant.grass-long): deep at the back of a tuft, lit at the front, straw seed heads
   const GRASS = {
-    spring: ['#4f7c36', '#68983f', '#8cb655', '#b4d27a'], summer: ['#4a7232', '#62883c', '#86a650', '#a8bc64'],
-    autumn: ['#6e7034', '#8a8a42', '#a89a56', '#c4ae6c'], winter: ['#7c7a62', '#948e74', '#aca690', '#cfcabb'],
+    spring: ['#3f6a2c', '#55833a', '#78a24a', '#a8c86a'], summer: ['#46692c', '#5e8236', '#7e9a44', '#a4ac5c'],
+    autumn: ['#66662e', '#80803c', '#a0924e', '#c2ae6c'], winter: ['#76735a', '#8e886c', '#a8a28a', '#d2cdbe'],
   };
-  const STRAW = ['#c8b878', '#d8c890', '#b09a5a', '#e4d6a4'];
-  const STEM = '#5a8040';
+  const SPROUT = ['#5e9a3c', '#78b04a', '#98c65e', '#b8da7a'];
+  const STRAW = ['#c8b878', '#d8c890', '#a8925a', '#e4d6a4'];
+  const STEM = '#4e7636';
   /* ---------- one flower, of the kind's own form and colour, its head at (x, y) ---------- */
   function flower(cx, B, r, def, x, y, s, col) {
     const L = def.look || {}, c = col || L.c || '#e8e0d0', c2 = L.c2 || shade(c, -0.4), lite = shade(c, 0.32), deep = shade(c, -0.3);
@@ -64,72 +66,69 @@ window.GardenGrowPatchArt = (function () {
     }
     cx.globalAlpha = 1;
   }
-  /* ---------- what grows at one spot: blades, and now and then a flower of one of its kinds ---------- */
+  /* ---------- what grows at one spot: tufts of long grass, and in bloom the kinds' own flowers among them ---------- */
+  function rimOk(P, x, y, r) { const d = Math.hypot(x - P.cx, y - P.cy), edge = P.R * (0.9 + 0.16 * Math.sin(Math.atan2(y - P.cy, x - P.cx) * 3 + gardenHash(P.u) % 7)); return !(d > edge + 0.1 || (d > edge - 0.35 && r() < (d - edge + 0.35) / 0.45)); }   // a soft, uneven rim, not a disc
   function spots(P, cell, look, mown) {
     const r = rng(P.u + '|' + cell.x + ',' + cell.y + '|' + look), out = [], cw = W().cellW, ch = W().cellH;
-    const n = mown ? 16 : look === 'sown' ? 0 : look === 'sprout' ? 30 : look === 'leaf' ? 34 : look === 'bloom' ? 40 : look === 'seed' ? 30 : 22;
-    for (let i = 0; i < n; i++) {
-      const x = cell.x + r(), y = cell.y + r(), d = Math.hypot(x - P.cx, y - P.cy), edge = P.R * (0.86 + 0.18 * Math.sin(Math.atan2(y - P.cy, x - P.cx) * 3 + gardenHash(P.u) % 7));
-      if (d > edge + 0.12 || (d > edge - 0.3 && r() < (d - edge + 0.3) / 0.42)) continue;   // a soft, uneven rim, not a disc
-      out.push({ x: x * cw, y: y * ch, r: r(), r2: r(), r3: r() });
-    }
+    const tufts = mown ? 6 : look === 'sown' ? 0 : look === 'sprout' ? 16 : look === 'leaf' ? 7 : look === 'bloom' ? 8 : look === 'seed' ? 7 : 6;
+    for (let i = 0; i < tufts; i++) { const x = cell.x + r(), y = cell.y + r(); if (!rimOk(P, x, y, r)) continue; out.push({ t: 'tuft', x: x * cw, y: y * ch, r: r(), r2: r(), r3: r() }); }
+    if (look === 'bloom' && !mown) for (let i = 0; i < 6; i++) { const x = cell.x + 0.08 + r() * 0.84, y = cell.y + 0.1 + r() * 0.85; if (!rimOk(P, x, y, r)) continue; out.push({ t: 'flower', x: x * cw, y: y * ch, r: r(), r2: r(), r3: r() }); }
+    if ((look === 'leaf' || look === 'seed') && !mown) for (let i = 0; i < 2; i++) { const x = cell.x + r(), y = cell.y + r(); if (!rimOk(P, x, y, r)) continue; out.push({ t: look, x: x * cw, y: y * ch, r: r(), r2: r(), r3: r() }); }
     return out;
   }
-  /* ---------- the strip for one cell row ---------- */
-  function stripBox(P, row) { const cw = W().cellW, ch = W().cellH, xs = P.cells.filter(c => c.y === row).map(c => c.x), x0 = xs.length ? Math.min(...xs) : Math.floor(P.cx - P.R), x1 = xs.length ? Math.max(...xs) + 1 : Math.ceil(P.cx + P.R); return [(x0 - P.cx) * cw - 10, -ch - 44, (x1 - P.cx) * cw + 10, 4]; }
+  /* ---------- the strip for one cell row: everything whose foot is in that row, back to front ---------- */
+  function stripBox(P, row) { const cw = W().cellW, ch = W().cellH, xs = P.cells.filter(c => c.y === row).map(c => c.x), x0 = xs.length ? Math.min(...xs) : Math.floor(P.cx - P.R), x1 = xs.length ? Math.max(...xs) + 1 : Math.ceil(P.cx + P.R); return [(x0 - P.cx) * cw - 12, -ch - 46, (x1 - P.cx) * cw + 12, 4]; }
+  // a tuft: tapered blades fanned from one foot, filled (as the scenes' long grass), deep at the back and lit at the front
+  function tuft(cx, q, look, G, mown, bx, by) {
+    const sprout = look === 'sprout', straw = look === 'seed' || look === 'rest';
+    const n = mown ? 5 : sprout ? 4 : 7 + Math.floor(q.r * 4), H = mown ? 2.4 + q.r3 * 2 : sprout ? 3 + q.r3 * 3.6 : look === 'leaf' ? 10 + q.r3 * 6 : look === 'bloom' ? 13 + q.r3 * 9 : 10 + q.r3 * 7;
+    const cols = mown ? ['#8ea24c', '#a8b660', '#c2c47a', '#d6d290'] : sprout ? SPROUT : straw ? (look === 'rest' ? [G[0], G[1], STRAW[1], '#eceae2'] : [G[0], STRAW[2], STRAW[0], STRAW[1]]) : G;
+    const paths = [new Path2D(), new Path2D(), new Path2D()], heads = [];
+    for (let j = 0; j < n; j++) {
+      const f = n > 1 ? j / (n - 1) - 0.5 : 0, rr = (Math.sin((q.r2 * 97 + j) * 12.9898) * 43758.5453) % 1, k = Math.abs(rr);
+      const h = H * (0.62 + k * 0.5) * (1 - Math.abs(f) * 0.35), lean = f * (3 + h * 0.32) + (q.r - 0.5) * 2 + (look === 'rest' ? 2.4 : 0), w = (sprout ? 0.55 : mown ? 0.7 : 0.85 + k * 0.6) * (1 - Math.abs(f) * 0.3);
+      const x = bx + f * 2.6, p = paths[j % 3 === 0 ? 0 : k > 0.55 ? 2 : 1];
+      p.moveTo(x - w, by); p.quadraticCurveTo(x + lean * 0.3, by - h * 0.55, x + lean, by - h); p.quadraticCurveTo(x + lean * 0.3 + w * 0.4, by - h * 0.5, x + w, by); p.closePath();
+      if (!mown && !sprout && (look === 'bloom' || look === 'seed' || look === 'rest') && k > 0.68) heads.push([x + lean, by - h, (q.r - 0.5) * 0.5 + f * 0.6]);
+    }
+    cx.globalAlpha = 1; cx.fillStyle = cols[0]; cx.fill(paths[0]); cx.fillStyle = cols[1]; cx.fill(paths[1]); cx.fillStyle = cols[2]; cx.globalAlpha = 0.95; cx.fill(paths[2]);
+    // seed heads: little oat-like spikelets in straw (frosted white in the winter's rest)
+    for (const [x, y, a] of heads) { cx.globalAlpha = 0.95; cx.fillStyle = look === 'rest' ? '#f2f2ea' : STRAW[look === 'seed' ? 2 : 0]; cx.beginPath(); cx.ellipse(x, y - 1.6, 0.85, 2.4, a, 0, Math.PI * 2); cx.fill(); }
+    if (mown && q.r2 > 0.55) { cx.strokeStyle = STRAW[0]; cx.lineWidth = 0.9; cx.globalAlpha = 0.85; cx.beginPath(); cx.moveTo(bx - 3, by + 0.6); cx.lineTo(bx + 2.6, by + 1.2); cx.stroke(); }   // a cut stem lying where the shears went
+    cx.globalAlpha = 1;
+  }
   function drawStrip(cx, P, row, look, season) {
     const cw = W().cellW, ch = W().cellH, ox = P.cx * cw, oy = (row + 1) * ch, G = GRASS[season] || GRASS.summer;
-    const kinds = P.k.map(id => gardenPlant(id)).filter(Boolean), flowersOf = kinds.filter(d => d.id !== 'meadow-grass'), grassy = kinds.some(d => d.id === 'meadow-grass');
+    const kinds = P.k.map(id => gardenPlant(id)).filter(Boolean), flowersOf = kinds.filter(d => d.id !== 'meadow-grass');
     const all = [];
-    for (const c of P.cells) if (c.y === row) for (const q of spots(P, c, look, P.mown.has(c.x + ',' + c.y))) all.push(Object.assign(q, { mown: P.mown.has(c.x + ',' + c.y) }));
+    for (const c of P.cells) if (c.y === row) { const mown = P.mown.has(c.x + ',' + c.y); for (const q of spots(P, c, look, mown)) { q.mown = mown; all.push(q); } }
     all.sort((a, b) => a.y - b.y);
-    const bands = [[], [], []]; for (const q of all) bands[Math.min(2, Math.floor((q.y / ch - row) * 3))].push(q);
-    cx.lineCap = 'round';
-    for (const band of bands) {
-      // blades, four colours, one stroke each
-      const paths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-      const heads = [];
-      for (const q of band) {
-        const bx = q.x - ox, by = q.y - oy, t = q.r;
-        let h, lean = (q.r2 - 0.5) * 5, ci = t < 0.3 ? 0 : t < 0.65 ? 1 : t < 0.9 ? 2 : 3;
-        if (q.mown) { h = 2 + q.r3 * 2.6; ci = t < 0.5 ? 2 : 3; lean *= 0.4; }
-        else if (look === 'sprout') { h = 2.4 + q.r3 * 4; ci = t < 0.25 ? 1 : t < 0.7 ? 2 : 3; lean *= 0.5; }
-        else if (look === 'leaf') h = 6 + q.r3 * 9;
-        else if (look === 'bloom') h = 8 + q.r3 * 11;
-        else h = 6 + q.r3 * 9;   // seed heads and the winter's rest: straw
-        const p = paths[ci]; p.moveTo(bx, by); p.quadraticCurveTo(bx + lean * 0.3, by - h * 0.6, bx + lean, by - h);
-        if (!q.mown && (look === 'bloom' || look === 'leaf' || look === 'seed' || look === 'rest') && q.r2 > 0.62) heads.push({ x: bx + lean, y: by - h, q, h });
-        if (q.mown && q.r2 > 0.85) heads.push({ x: bx, y: by, q, cut: true });
+    cx.lineCap = 'round'; cx.lineJoin = 'round';
+    for (const q of all) {
+      const bx = q.x - ox, by = q.y - oy;
+      if (q.t === 'tuft') { tuft(cx, q, look, G, q.mown, bx, by); continue; }
+      if (q.t === 'flower') {
+        if (!flowersOf.length) continue;
+        const def = flowersOf[Math.floor(q.r * 997) % flowersOf.length], L = def.look || {}, s = 1.12 + q.r2 * 0.32;
+        const tall = 23 * (L.h || 0.7) * (0.82 + q.r3 * 0.32), fx = bx + (q.r2 - 0.5) * 3, fy = by - tall;
+        // its stem and a leaf or two, then the head in its own colour (now and then another of its colours, as a real meadow has)
+        cx.strokeStyle = STEM; cx.lineWidth = L.form === 'spike-bell' || L.form === 'umbel' ? 1.2 : 0.9; cx.globalAlpha = 1;
+        cx.beginPath(); cx.moveTo(bx, by); cx.quadraticCurveTo(bx + (fx - bx) * 0.2 - 1, by - tall * 0.5, fx, fy + (L.form === 'spike-bell' ? 2 : 0.6)); cx.stroke();
+        cx.fillStyle = G[1]; cx.beginPath(); cx.ellipse(bx + 1.6, by - tall * 0.3, 2.2, 0.9, -0.5, 0, Math.PI * 2); cx.fill();
+        const vs = Array.isArray(L.v) && L.v.length > 1 ? L.v : null, col = vs && q.r3 > 0.88 ? vs[1 + Math.floor(q.r * 97) % (vs.length - 1)] : null;
+        flower(cx, null, rng(gardenHash(P.u) ^ Math.floor(q.r * 1e6)), def, fx, fy, s, col);
+        continue;
       }
-      const straw = look === 'seed' || look === 'rest';
-      const cols = straw ? (look === 'rest' ? [G[0], G[1], STRAW[1], '#e8e4d8'] : [G[0], STRAW[2], STRAW[0], STRAW[1]]) : [G[0], G[1], G[2], G[3]];
-      const widths = look === 'sprout' ? [0.9, 0.8, 0.75, 0.7] : [1.15, 1.05, 0.95, 0.85];
-      paths.forEach((p, i) => { cx.globalAlpha = i === 3 ? 0.85 : 0.95; cx.strokeStyle = cols[i]; cx.lineWidth = widths[i]; cx.stroke(p); });
-      cx.globalAlpha = 1;
-      // what stands among the blades: flowers in bloom, leaves and buds, seed heads, cut stems lying where the shears went
-      for (const H of heads) {
-        const q = H.q, rr = rng(gardenHash(P.u) ^ Math.floor(q.r * 1e6));
-        if (H.cut) { cx.strokeStyle = STRAW[0]; cx.lineWidth = 0.9; cx.globalAlpha = 0.9; cx.beginPath(); cx.moveTo(H.x - 2.6, H.y - 0.5); cx.lineTo(H.x + 2.4, H.y + 0.2); cx.stroke(); cx.globalAlpha = 1; continue; }
-        if (look === 'bloom' && flowersOf.length && q.r3 > (grassy ? 0.42 : 0.3)) {
-          const def = flowersOf[Math.floor(q.r * 997) % flowersOf.length], L = def.look || {}, s = 0.85 + q.r2 * 0.3;
-          const tall = 22 * (L.h || 0.7) * (0.8 + q.r3 * 0.35), fy = H.y + H.h - tall, fx = H.x + (q.r - 0.5) * 2;
-          cx.strokeStyle = STEM; cx.lineWidth = L.form === 'spike-bell' || L.form === 'umbel' ? 1.1 : 0.8; cx.globalAlpha = 0.95; cx.beginPath(); cx.moveTo(H.x - (q.r2 - 0.5) * 3, H.y + H.h); cx.quadraticCurveTo(fx - 1, fy + tall * 0.5, fx, fy + (L.form === 'spike-bell' ? 1 : 0)); cx.stroke(); cx.globalAlpha = 1;
-          const vs = Array.isArray(L.v) && L.v.length ? L.v : null, col = vs && q.r2 > 0.86 ? vs[1 + Math.floor(q.r3 * 97) % (vs.length - 1 || 1)] : null;   // a few of another of its colours, as a real meadow has
-          flower(cx, null, rr, def, fx, fy, s, col);
-        } else if (look === 'bloom' && grassy && q.r3 > 0.55) {
-          cx.fillStyle = STRAW[1]; cx.globalAlpha = 0.95; cx.beginPath(); cx.ellipse(H.x, H.y - 2, 0.9, 2.6, (q.r - 0.5) * 0.6, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = 1;
-        } else if (look === 'leaf' && q.r3 > 0.5) {
-          cx.fillStyle = q.r > 0.5 ? G[1] : G[2]; cx.globalAlpha = 0.92; cx.beginPath(); cx.ellipse(H.x, H.y + H.h - 2, 2.6, 1.4, (q.r - 0.5), 0, Math.PI * 2); cx.fill();
-          if (q.r2 > 0.82) { cx.fillStyle = G[3]; cx.beginPath(); cx.ellipse(H.x - 0.6, H.y + 1, 0.9, 1.5, 0.2, 0, Math.PI * 2); cx.fill(); }
-          cx.globalAlpha = 1;
-        } else if (look === 'seed' && q.r3 > 0.5) {
-          const poppy = flowersOf.some(d => (d.look || {}).form === 'poppy') && q.r > 0.5;
-          cx.fillStyle = poppy ? '#8a9a78' : '#9a7a4a'; cx.globalAlpha = 0.95; cx.beginPath(); cx.ellipse(H.x, H.y - 1, poppy ? 1.4 : 1, poppy ? 1.7 : 2.2, 0, 0, Math.PI * 2); cx.fill();
-          if (poppy) { cx.fillStyle = '#5a6a4a'; cx.fillRect(H.x - 1.3, H.y - 3, 2.6, 0.8); }
-          cx.globalAlpha = 1;
-        } else if (look === 'rest' && q.r3 > 0.6) {
-          cx.fillStyle = '#f4f6f4'; cx.globalAlpha = 0.85; cx.beginPath(); cx.arc(H.x, H.y, 0.9, 0, Math.PI * 2); cx.fill(); cx.globalAlpha = 1;
-        }
+      if (q.t === 'leaf') {   // a rosette of the kinds' own leaves and a bud: it will flower
+        cx.globalAlpha = 0.96; for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.15 + i * 0.17); cx.fillStyle = i % 2 ? G[1] : G[2]; cx.beginPath(); cx.ellipse(bx + Math.cos(a) * 2.6, by - 1.4 + Math.sin(a) * 1.6, 2.8, 1.1, a, 0, Math.PI * 2); cx.fill(); }
+        if (q.r2 > 0.4) { cx.strokeStyle = STEM; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(bx, by - 1); cx.lineTo(bx + 0.6, by - 9); cx.stroke(); cx.fillStyle = G[3]; cx.beginPath(); cx.ellipse(bx + 0.6, by - 10, 1.1, 1.8, 0.2, 0, Math.PI * 2); cx.fill(); }
+        cx.globalAlpha = 1; continue;
+      }
+      if (q.t === 'seed') {   // poppy pods and brown heads on dry stems
+        const poppy = flowersOf.some(d => (d.look || {}).form === 'poppy') && q.r > 0.4, h = 12 + q.r3 * 6;
+        cx.strokeStyle = STRAW[2]; cx.lineWidth = 0.8; cx.beginPath(); cx.moveTo(bx, by); cx.lineTo(bx + 1, by - h); cx.stroke();
+        cx.fillStyle = poppy ? '#8a9a7a' : '#8a6a3a'; cx.beginPath(); cx.ellipse(bx + 1, by - h - 1, poppy ? 1.6 : 1.1, poppy ? 1.9 : 2.4, 0, 0, Math.PI * 2); cx.fill();
+        if (poppy) { cx.fillStyle = '#5a6a4a'; cx.fillRect(bx - 0.6, by - h - 3.2, 3.2, 0.9); }
       }
     }
   }
@@ -137,14 +136,18 @@ window.GardenGrowPatchArt = (function () {
   function floorBox(P) { const cw = W().cellW, ch = W().cellH; return [-(P.R + 1.2) * cw, -(P.R + 1.2) * ch, (P.R + 1.2) * cw, (P.R + 1.2) * ch]; }
   function drawFloor(B, P, look, season) {
     const cx = B.cx, cw = W().cellW, ch = W().cellH, ox = P.cx * cw, oy = P.cy * ch, G = GRASS[season] || GRASS.summer, r = rng(P.u + '|floor|' + look), D = sceneDraw;
-    const base = look === 'sown' ? ['#a89a68', 0.22] : look === 'sprout' ? [G[1], 0.32] : look === 'seed' ? ['#8a8040', 0.34] : look === 'rest' ? ['#9a9478', 0.34] : [G[0], 0.42];
-    cx.save(); cx.filter = 'blur(2.4px)';
+    const base = look === 'sown' ? ['#9a8c5c', 0.3] : look === 'sprout' ? ['#5e9238', 0.42] : look === 'seed' ? ['#7a7436', 0.5] : look === 'rest' ? ['#8e8a6c', 0.46] : [G[0], 0.58];
+    cx.save(); cx.filter = 'blur(3px)';
     for (const c of P.cells) {
-      const x = (c.x + 0.5) * cw - ox, y = (c.y + 0.5) * ch - oy, d = Math.hypot(c.x + 0.5 - P.cx, c.y + 0.5 - P.cy), k = Math.max(0.35, 1 - Math.max(0, d - P.R + 0.6));
+      const x = (c.x + 0.5) * cw - ox, y = (c.y + 0.5) * ch - oy, d = Math.hypot(c.x + 0.5 - P.cx, c.y + 0.5 - P.cy), k = Math.max(0.3, 1 - Math.max(0, d - P.R + 0.7));
       const mown = P.mown.has(c.x + ',' + c.y);
-      B.f(D.blob(r, x, y, cw * 0.62, ch * 0.62, 8, 0.35), mown ? '#a8b468' : base[0], (mown ? 0.4 : base[1]) * k);
+      B.f(D.blob(r, x, y, cw * 0.64, ch * 0.66, 8, 0.35), mown ? '#b8c274' : base[0], (mown ? 0.55 : base[1]) * k);
+      if (!mown && look !== 'sown') B.f(D.blob(r, x - cw * 0.1, y - ch * 0.12, cw * 0.36, ch * 0.3, 7, 0.4), shade(base[0], -0.18), 0.35 * k);   // (deeper in the thick of it)
     }
     cx.restore();
+    // the mown path: short pale stripes the shears left, cut the way you walked
+    for (const c of P.cells) if (P.mown.has(c.x + ',' + c.y)) for (let i = 0; i < 4; i++) { const y = (c.y + 0.18 + i * 0.22) * ch - oy, x0 = (c.x + 0.06) * cw - ox, x1 = (c.x + 0.94) * cw - ox; cx.strokeStyle = i % 2 ? '#c8cc84' : '#a4b45e'; cx.lineWidth = 2.4; cx.globalAlpha = 0.45; cx.beginPath(); cx.moveTo(x0, y); cx.lineTo(x1, y + 0.6); cx.stroke(); }
+    cx.globalAlpha = 1;
     if (look === 'sown') {   // the seed lies where it landed: pale specks, thicker in the middle
       for (const c of P.cells) for (let i = 0; i < 18; i++) {
         const x = (c.x + r()) * cw - ox, y = (c.y + r()) * ch - oy, d = Math.hypot(x / cw, y / ch); if (d > P.R * (0.7 + r() * 0.4)) continue;

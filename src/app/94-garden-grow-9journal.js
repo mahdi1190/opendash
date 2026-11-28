@@ -8,7 +8,7 @@
    Nothing is saved here but which label is open (in memory).
    ============================================================ */
 const _gwj = { page: 'plants' };
-const GWJ_PAGES = Object.freeze([['plants', 'Plants'], ['colours', 'Colours'], ['honey', 'Honey']]);
+const GWJ_PAGES = Object.freeze([['plants', 'Plants'], ['colours', 'Colours'], ['honey', 'Honey'], ['homes', 'Homes']]);
 function gardenGrowJournal(left, right, m) {
   const row = left.appendChild(_gjEl('div', 'gj-labels gw-jlabels')); row.setAttribute('role', 'tablist');
   for (const [id, name] of GWJ_PAGES) {
@@ -17,7 +17,36 @@ function gardenGrowJournal(left, right, m) {
   }
   if (_gwj.page === 'colours') { _gwjColours(left, right, m); return true; }
   if (_gwj.page === 'honey') { _gwjHoney(left, right, m); return true; }
+  if (_gwj.page === 'homes') { _gwjHomes(left, right, m); return true; }
   return false;
+}
+
+/* ---------- Homes (G2): who lives in what you put up, and who else might ---------- */
+function _gwjHomes(left, right, m) {
+  const g = _gdG(), W = g.wd, own = m.visit ? [] : (m.decor || []).filter(d => typeof gardenGrowHomeOf === 'function' && gardenGrowHomeOf(d.def));
+  const now = typeof gardenGrowGuests === 'function' && !m.visit ? gardenGrowGuests(m) : [];
+  const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Homes</h3><i class="gj-hand">who lives in what you put up</i>`;
+  const feathers = Object.keys(W).filter(k => /^gw\.ns\./.test(k)).length;
+  left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = own.length ? `<span>Homes: <b>${own.length}</b></span>${feathers ? `<span>First feathers: <b>${feathers}</b></span>` : ''}` : '<span class="gj-hand">No homes yet. A bird box, a bug hotel or a hedgehog house: the shop has them.</span>';
+  const box = left.appendChild(_gjEl('div', 'gj-pagerbox'));
+  gardenPager(box, { key: 'jn:homes', items: own, grid: 'gw-jhomes', row: 64, none: 'Put up a home and someone may move in within a day or two.', draw: (d) => {
+    const r = _gjEl('div', 'gw-jhome'), x = now.find(q => q.d.uid === d.uid), first = W['gw.gh.' + d.uid];
+    let art = ''; try { art = gardenIconSvg(d.def.id, { kind: 'decor', px: 42 }); } catch (e) { art = ''; }
+    const who = x ? (x.G.name.charAt(0).toUpperCase() + x.G.name.slice(1)) : first && GROW_GUESTS[first.g] ? GROW_GUESTS[first.g].name.charAt(0).toUpperCase() + GROW_GUESTS[first.g].name.slice(1) + ' (away just now)' : 'Nobody yet';
+    const since = x && x.since ? `, since ${_gwjDay(x.since)}` : first && first.d ? `, since ${_gwjDay(first.d)}` : '';
+    const today = x && GWH_STAGE_WORDS[x.stage] ? GWH_STAGE_WORDS[x.stage] : x ? (x.out ? 'about now' : 'tucked inside') : 'waiting for a guest';
+    r.innerHTML = `<span class="gw-jhome-art">${art}</span><span><b>${esc(d.def.name)}: ${esc(who)}${esc(since)}</b><small class="gj-hand">${esc(today)}</small></span>`;
+    return r;
+  } });
+  const h2 = right.appendChild(_gjEl('div', 'gj-etitle')); h2.innerHTML = '<h3>Who might move in</h3><small>put up a home, and wait a day or two</small>';
+  const list = right.appendChild(_gjEl('div', 'gw-jguests')), met = new Set(Object.keys(W).filter(k => k.startsWith('gw.gh.') && W[k]).map(k => W[k].g));
+  const homeOf = (id) => { const H = GROW_HOMES.find(h => h.guests.includes(id)); return H ? H.name : 'a home'; };
+  const when = { 'blue-tit': 'a nest in spring: eggs, chicks, a first flight', wren: 'roosts in a bird box in winter', 'mason-bee': 'spring and summer days', ladybird: 'tucked in for the winter', hedgehog: 'out after dark; asleep in the winter; hoglets in early summer', 'stag-beetle': 'summer evenings', pipistrelle: 'out at dusk; asleep in the winter' };
+  for (const id of Object.keys(GROW_GUESTS)) {
+    const G = GROW_GUESTS[id], got = met.has(id), r = list.appendChild(_gjEl('div', 'gw-jguest' + (got ? ' is-found' : '')));
+    r.innerHTML = `<b>${esc(got ? G.name.charAt(0).toUpperCase() + G.name.slice(1) : '? ? ?')}</b><small class="gj-hand">${esc(homeOf(id))}: ${esc(when[id] || '')}</small>`;
+  }
+  right.appendChild(_gjEl('p', 'gj-hand gw-jnote', 'Guests come back every year. Peep inside now and then: quietly, if they are asleep.'));
 }
 function _gwjDay(iso) { return typeof _gjDay === 'function' ? _gjDay(iso) : String(iso || ''); }
 function _gwjPlantArt(id, hex, px) { try { return gardenIconSvg(id, { kind: 'plant', stage: 4, px, hue: hex || undefined }); } catch (e) { return ''; } }
