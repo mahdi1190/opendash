@@ -72,7 +72,8 @@ function _p3bBuntSvg(span, seed) {
 }
 /** Where the bunting's posts go for a door: free ground either side of the doorway, as wide apart as fits (about two cells). */
 function _p3bPosts(door) {
-  for (const w of [1.15, 1.35, 0.95]) { const a = { x: door.x - w, y: door.y + 0.35 }, b = { x: door.x + w, y: door.y + 0.35 }; if ((typeof _gwFree !== 'function' || (_gwFree(a.x, a.y) && _gwFree(b.x, b.y)))) return [a, b]; }
+  // (free ground clear of everything drawn: never on a bed, a sign or a pot by the door; a step out from the door if the step itself is busy)
+  for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (p3StandOk(a.x, a.y) && p3StandOk(b.x, b.y)) return [a, b]; }
   return null;
 }
 function _p3bBuntUp(id, m) {
