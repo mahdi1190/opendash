@@ -79,7 +79,10 @@ function gardenP3Things(m) {
   const key = [m.today, lid, (m.areas || []).length, m.season, m.rain && m.rain.now ? 1 : 0, _p3.rev].join('|');
   if (_p3.thKey === key) return _p3.things;
   const out = [];
-  for (const fn of _p3.reg.things) { try { const L = fn(m); if (L && L.length) for (const t of L) out.push(t); } catch (e) { console.error('[p3folk] things', e); } }
+  // (each place three times over, at the same stand: the planner books a thing for a block with a few minutes' margin, its holder's own
+  // booking too, so one place for one villager could not be kept on into the next block and they wandered off for half an hour between
+  // dusk and evening; with a second and a third copy they stay where they are, one block to the next)
+  for (const fn of _p3.reg.things) { try { const L = fn(m); if (L && L.length) for (const t of L) { out.push(t); if (t && t.p3) for (let k = 1; k <= 2; k++) out.push(Object.assign({}, t, { id: t.id + '~' + k })); } } catch (e) { console.error('[p3folk] things', e); } }
   _p3.thKey = key; _p3.things = out;
   return out;
 }

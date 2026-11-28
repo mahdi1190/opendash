@@ -61,6 +61,9 @@ function _p3cWallSite(home) {
     const a = (k / 12) * Math.PI * 2 + 0.26, dx = Math.cos(a) * r, dy = Math.sin(a) * r * 0.75;
     const s = dx >= 0 ? 1 : -1, px = home.x + dx, py = home.y + dy, x = px - s * 1.2, y = py + 0.3;
     if (!_p3cOpen(px, py) || !_p3cGround(px, py) || !_p3cGround(px - 0.6, py) || !_p3cGround(px + 0.6, py) || !_p3cGround(x, y)) continue;
+    // (well off any path: the flowers planted along a path's edge are drawn on its grass, and a bed is a bed)
+    if ([[-1.6, 0], [1.6, 0], [0, -0.9], [0, 0.9]].some(([ox, oy]) => { try { return gardenTerrainAt(px + ox, py + oy) === 'path'; } catch (e) { return false; } })) continue;
+    if (typeof _vfpBedAt === 'function' && (_vfpBedAt(px - 0.7, py) || _vfpBedAt(px + 0.7, py) || _vfpBedAt(px, py))) continue;
     if (!p3StandOk(px - 0.6, py) || !p3StandOk(px + 0.6, py) || !p3StandOk(x, y)) continue;
     return { x, y, px, py, face: s, side: -s };
   }
