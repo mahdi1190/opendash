@@ -292,6 +292,17 @@ window.GardenLaidPaint = (function () {
       d += ds; k++;
     }
   }
+  // a bark path: the trodden bed darkened to a mulch along the line (one soft band), then flakes over it out to near the edge
+  function layBark(cx, r, cb, season) {
+    const L = r.line, K = scaleOf(cx), near0 = [cb[0] - 40, cb[1] - 40, cb[2] + 40, cb[3] + 40];
+    cx.save(); cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#5a3e26'; cx.globalAlpha = .62; cx.filter = 'blur(' + (1.6 * K).toFixed(1) + 'px)';
+    for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i]; if (Math.max(p.x, q.x) < near0[0] || Math.min(p.x, q.x) > near0[2] || Math.max(p.y, q.y) < near0[1] || Math.min(p.y, q.y) > near0[3]) continue; cx.lineWidth = (p.w + q.w) / 2 * .84; cx.beginPath(); cx.moveTo(p.x, p.y); cx.lineTo(q.x, q.y); cx.stroke(); }
+    cx.restore(); cx.filter = 'none';
+    // the flakes: only where the band lies (a mask of the line, so they keep to the path)
+    cx.save(); cx.beginPath(); for (let i = 0; i < L.length; i += 2) { const p = L[i]; if (p.x < near0[0] || p.x > near0[2] || p.y < near0[1] || p.y > near0[3]) continue; cx.moveTo(p.x + p.w * .42, p.y); cx.ellipse(p.x, p.y, p.w * .42, p.w * .42, 0, 0, 6.283); } cx.clip();
+    const bx = [Math.max(cb[0], r.bb[0]), Math.max(cb[1], r.bb[1]), Math.min(cb[2], r.bb[2]), Math.min(cb[3], r.bb[3])];   // (only the tiles the path can reach in this chunk)
+    if (bx[2] > bx[0] && bx[3] > bx[1]) flakes(cx, bx, 409 + (r.salt % 7), 14, season === 'winter'); cx.restore(); cx.globalAlpha = 1;
+  }
   const STEP = ['#b9b2a4', '#a39b8c', '#c6bfb0', '#aea694'], MOON = ['#8494b2', '#7686a6', '#97a6c2', '#6c7c9c'];
   function layStones(cx, r, cb, season, moon) {
     const L = r.line, D = r.len, KY = KYof(), Rr = G().rng, H = G().hash, winter = season === 'winter', tones = moon ? MOON : STEP;
@@ -324,7 +335,7 @@ window.GardenLaidPaint = (function () {
         if (name === 'flags') layFlags(cx, r, cb, season);
         else if (name === 'brick') layBricks(cx, r, cb, season);
         else if (name === 'sleepers') laySleepers(cx, r, cb, season);
-        else if (name === 'bark') layChips(cx, r, cb, season, BARK, 9, [2.4, 3.2], false);
+        else if (name === 'bark') layBark(cx, r, cb, season);
         else if (name === 'shell') layChips(cx, r, cb, season, ['#f8f4ea', '#e8dcc8', '#efd2c2', '#d8cdb8', '#fbf8f0'], 12, [1.4, 1.6], true);
         else if (name === 'step' || name === 'moon') layStones(cx, r, cb, season, name === 'moon');
       }
@@ -355,6 +366,12 @@ window.GardenLaidPaint = (function () {
     cx.save(); if (land) cx.clip(land, 'evenodd'); if (clip) { cx.beginPath(); cx.rect(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); cx.clip(); } cx.setTransform(1, 0, 0, 1, 0, 0); cx.drawImage(s.c, 0, 0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); cx.restore();
   }
   const blade = (cx, x, y, lx, h, col, w, a) => { cx.globalAlpha = a; cx.strokeStyle = col; cx.lineWidth = w; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + lx * .35, y - h * .6, x + lx, y - h); cx.stroke(); };
+  // bark flakes lying every way, close enough to make a mulch: each a small irregular flake in one of the bark's tones, some lit along an edge
+  function flakes(cx, box, salt, n, winter) {
+    const K = G();
+    K.tiles(box, 14, 4, salt, (tx, ty, r) => { for (let i = 0; i < n; i++) { const x = tx + r() * 14, y = ty + r() * 14, a = r() * 3.14, l = 1.4 + r() * 1.9, w = .7 + r() * .7, c = BARK[Math.floor(r() * BARK.length)]; cx.globalAlpha = .95; cx.fillStyle = c; cx.beginPath(); cx.ellipse(x, y, l, w, a, 0, 6.283); cx.fill(); if (r() < .3) { cx.globalAlpha = .45; cx.fillStyle = '#d8b88a'; cx.beginPath(); cx.ellipse(x - .3, y - .35, l * .7, w * .35, a, 0, 6.283); cx.fill(); } } if (winter && r() < .5) { cx.globalAlpha = .6; cx.fillStyle = '#f2f6f8'; cx.beginPath(); cx.ellipse(tx + r() * 14, ty + r() * 14, 1.8, .8, 0, 0, 6.283); cx.fill(); } });
+    cx.globalAlpha = 1;
+  }
   // what lies over a kind: flowers in drifts, bark chips, moss cushions, clover, slate chips (tiles hashed by place: chunks agree)
   function extras(cx, sty, box, season, salt) {
     const K = G(), winter = season === 'winter', far = scaleOf(cx) < 1; cx.lineCap = 'round';
@@ -362,8 +379,16 @@ window.GardenLaidPaint = (function () {
       const cols = season === 'autumn' ? ['#e0a040', '#e8dcc0', '#c86a3a', '#d8b858'] : ['#f2cc2a', '#f8f6ee', '#e05a8a', '#8aa0e8'], P = K.palette('meadow', season);
       K.tiles(box, 26, 8, 401, (tx, ty, r) => { const n = 4 + Math.floor(r() * 4), c0 = cols[Math.floor(r() * cols.length)]; for (let i = 0; i < n; i++) { const x = tx + r() * 26, y = ty + r() * 26, h = 3 + r() * 5, col = r() < .7 ? c0 : cols[Math.floor(r() * cols.length)]; blade(cx, x, y, (r() - .5) * 1.6, h, P.lo, .8, .8); if (r() < .4) blade(cx, x + .8, y, 1.2, h * .6, P.mid, .7, .7); K.flower(cx, x + .2, y - h, (1.5 + r() * .8) * (far ? 1.3 : 1), col, col === '#f8f6ee' ? '#e6b436' : K.mix(col, '#3a2a1a', .35), P); } });
     }
-    if (sty.extra === 'bark') K.tiles(box, 24, 6, 409, (tx, ty, r) => { for (let i = 0; i < 20; i++) { const x = tx + r() * 24, y = ty + r() * 24, a = r() * 3.14, l = 2 + r() * 3.4, col = BARK[Math.floor(r() * BARK.length)]; cx.globalAlpha = .92; cx.strokeStyle = col; cx.lineWidth = 1.5 + r() * 1.2; cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l * .6); cx.stroke(); if (r() < .3) { cx.globalAlpha = .45; cx.strokeStyle = '#d8b88a'; cx.lineWidth = .5; cx.beginPath(); cx.moveTo(x - .4, y - .5); cx.lineTo(x + Math.cos(a) * l - .4, y + Math.sin(a) * l * .6 - .5); cx.stroke(); } } if (winter) { cx.globalAlpha = .6; cx.fillStyle = '#f2f6f8'; cx.beginPath(); cx.ellipse(tx + r() * 24, ty + r() * 24, 2, .9, 0, 0, 6.283); cx.fill(); } });
-    if (sty.extra === 'moss') K.tiles(box, 30, 8, 413, (tx, ty, r) => { for (let i = 0; i < 6; i++) { const x = tx + r() * 30, y = ty + r() * 30, s = 3 + r() * 5; cx.globalAlpha = .4; cx.fillStyle = '#35492c'; cx.beginPath(); cx.ellipse(x + 1, y + 1.2, s, s * .46, 0, 0, 6.283); cx.fill(); cx.globalAlpha = .9; cx.fillStyle = ['#476b32', '#5f8a40', '#6f9a4a'][Math.floor(r() * 3)]; cx.fill(new Path2D(sceneDraw.blob(r, x, y, s, s * .46, 7, .35))); cx.globalAlpha = .55; cx.fillStyle = winter ? '#e8eee4' : '#9ac066'; cx.fill(new Path2D(sceneDraw.blob(r, x - s * .25, y - s * .15, s * .45, s * .17, 6, .3))); } if (!winter) for (let i = 0; i < 5; i++) { cx.globalAlpha = .85; cx.fillStyle = '#c8d870'; cx.beginPath(); cx.arc(tx + r() * 30, ty + r() * 30, .65, 0, 6.283); cx.fill(); } });
+    if (sty.extra === 'bark') { cx.globalAlpha = .5; cx.fillStyle = '#5e4128'; cx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); flakes(cx, box, 409, 16, winter); }   // (a mulch: the floor darkened, then flakes lying every way)
+    if (sty.extra === 'moss') {
+      // a low carpet of moss over the old floor (big even round cushions read as green coins, or lily pads): the floor greened all
+      // over, a fine close texture of tiny cushions in four greens, soft low swells where it grows thick, and the odd fleck of light
+      const M4 = winter ? ['#5e6e56', '#6f7f64', '#839278', '#4e5c48'] : ['#4a6e34', '#5f8a40', '#76a04c', '#3e5c2c'];
+      cx.globalAlpha = .44; cx.fillStyle = winter ? '#6f7f62' : '#5a7f3e'; cx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]);
+      K.tiles(box, 10, 3, 413, (tx, ty, r) => { for (let i = 0; i < 9; i++) { const x = tx + r() * 10, y = ty + r() * 10, s2 = .8 + r() * 1.6; cx.globalAlpha = .45 + r() * .4; cx.fillStyle = M4[Math.floor(r() * 4)]; cx.beginPath(); cx.ellipse(x, y, s2, s2 * .7, r() * 3, 0, 6.283); cx.fill(); } });
+      K.tiles(box, 40, 12, 417, (tx, ty, r) => { for (let i = 0; i < 3; i++) { const x = tx + r() * 40, y = ty + r() * 40, f = K.fbm(x / 60, y / 42, 419), s2 = 5 + r() * 7; if (f < .5) { r(); continue; } cx.globalAlpha = .2; cx.fillStyle = '#2e4422'; cx.fill(new Path2D(sceneDraw.blob(r, x + 1, y + 1.3, s2, s2 * .42, 8, .5))); cx.globalAlpha = .26; cx.fillStyle = winter ? '#a8b49c' : '#8ab45a'; cx.fill(new Path2D(sceneDraw.blob(r, x - s2 * .2, y - s2 * .12, s2 * .6, s2 * .2, 7, .5))); } });
+      if (!winter) K.tiles(box, 16, 2, 421, (tx, ty, r) => { for (let i = 0; i < 2; i++) { cx.globalAlpha = .75; cx.fillStyle = '#c8d870'; cx.beginPath(); cx.arc(tx + r() * 16, ty + r() * 16, .55, 0, 6.283); cx.fill(); } });
+    }
     if (sty.extra === 'clover') K.tiles(box, 22, 6, 419, (tx, ty, r) => { for (let i = 0; i < 9; i++) { const x = tx + r() * 22, y = ty + r() * 22, c = r() < .5 ? '#7fae58' : '#5b8a3e'; cx.globalAlpha = .9; cx.fillStyle = c; for (let k = 0; k < 3; k++) { const a = k * 2.094 + r() * .4; cx.beginPath(); cx.ellipse(x + Math.cos(a) * 1.3, y + Math.sin(a) * .85, 1.25, .95, a, 0, 6.283); cx.fill(); } } if (!winter) for (let i = 0; i < 2; i++) { if (r() < .35) continue; const x = tx + r() * 22, y = ty + r() * 22; cx.globalAlpha = .4; cx.fillStyle = '#2e4020'; cx.beginPath(); cx.ellipse(x + .6, y + .7, 1.9, .9, 0, 0, 6.283); cx.fill(); cx.globalAlpha = 1; cx.fillStyle = '#f4f0e2'; cx.beginPath(); cx.arc(x, y - 1, 1.6, 0, 6.283); cx.fill(); cx.fillStyle = '#e8b8c8'; cx.globalAlpha = .7; cx.beginPath(); cx.arc(x + .5, y - .6, .7, 0, 6.283); cx.fill(); } });
     if (sty.extra === 'slate') {
       cx.save(); cx.globalCompositeOperation = 'color'; cx.globalAlpha = .75; cx.fillStyle = '#5f6b7c'; cx.fillRect(box[0], box[1], box[2] - box[0], box[3] - box[1]); cx.restore();
