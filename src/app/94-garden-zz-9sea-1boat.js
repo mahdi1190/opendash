@@ -102,6 +102,8 @@ function _gseaAfloat() {
 function _gseaFits(B, x, y, h) {
   const T = B.T, W = GARDEN_WORLD, a = h * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), hl = T.L * _gseaH() / W.cellW * 0.42;
   for (const k of [1, 0, -1]) { const why = _gseaWhyNot(T, x + ca * hl * k, y + sa * hl * k, B); if (why) return why; }
+  // her sides against a pier's deck (the keel's probes let her topsides lie over its edge)
+  if (typeof gardenPropWalk === 'function') { const hb = T.B * _gseaH() / W.cellW * 0.5 + 0.1; for (const s of [1, -1]) { try { if (gardenPropWalk(Math.floor(x - sa * hb * s), Math.floor(y + ca * hb * s))) return 'shore'; } catch (e) { /* none */ } } }
   return '';
 }
 
@@ -242,6 +244,79 @@ function _gseaAnimStep() {
   if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; }
 }
 
+/* ---------- the way there: round a pier's end, a point, a moored boat (a half-cell grid searched once for each order) ---------- */
+const GSEA_ROUTE = Object.freeze({ step: 0.5, ring: 0.6, pad: 7, max: 3000, reach: 0.95, stuckMs: 1600, backS: 1.2 });
+/** Room for her here (her beam round her middle): the water classes, a pier's deck, the swell band, rocks, the things afloat. Quick: not
+ *  the shore's own foot probe (the controller's probes still have the last word). near: her own two ends of the way, the middle alone. */
+function _gseaRoomAt(B, x, y, near) {
+  const T = B.T, W = GARDEN_WORLD, out = B.look && B.look.stage >= 3 && B.outOk;
+  const ok = (qx, qy) => {
+    if (!(qx > 0.05 && qy > 0.05 && qx < W.cols - 0.05 && qy < W.rows - 0.05)) return false;
+    const c = gardenSeaWaterClass(qx, qy); if (!T.water.includes(c)) return false;
+    try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ }
+    if (c === 'sea' && !out && gardenSeaOpenEdge(qx, qy)) return false;
+    return !gardenSeaRockAt(qx, qy, 0.25);
+  };
+  if (!ok(x, y)) return false;
+  if (!near) { const r = GSEA_ROUTE.ring; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; if (!ok(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false; } }
+  const S = _gseaAfloat(); for (let i = 0; i < S.length; i++) { const o = S[i]; if (o.key && o.key === B.key) continue; const dx = (x - o.x) / (o.rx + (near ? 0.2 : 0.55)), dy = (y - o.y) / (o.ry + (near ? 0.15 : 0.5)); if (dx * dx + dy * dy < 1) return false; }
+  return true;
+}
+/** Her way to `to`: waypoints (cells), the last one `to` itself; null when there is none in reach (she then heads straight for it). */
+function _gseaRoute(B, to) {
+  const R = GSEA_ROUTE, st = R.step, inv = 1 / st, W = GARDEN_WORLD;
+  const sx = Math.round(B.x * inv), sy = Math.round(B.y * inv), gx = Math.round(to.x * inv), gy = Math.round(to.y * inv);
+  if (sx === gx && sy === gy) return [{ x: to.x, y: to.y }];
+  const pad = R.pad * inv, x0 = Math.max(0, Math.min(sx, gx) - pad), x1 = Math.min(Math.floor(W.cols * inv) - 1, Math.max(sx, gx) + pad), y0 = Math.max(0, Math.min(sy, gy) - pad), y1 = Math.min(Math.floor(W.rows * inv) - 1, Math.max(sy, gy) + pad);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, N = w * h; if (N <= 0 || N > 40000) return null;
+  const room = new Int8Array(N), g = new Float32Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), shut = new Uint8Array(N);
+  const key = (ix, iy) => (iy - y0) * w + (ix - x0);
+  const free = (ix, iy) => {
+    if (ix < x0 || iy < y0 || ix > x1 || iy > y1) return false;
+    const k = key(ix, iy); if (room[k]) return room[k] > 0;
+    const near = Math.hypot(ix - sx, iy - sy) * st < 1.5 || Math.hypot(ix - gx, iy - gy) * st < 1.5;
+    room[k] = (ix === sx && iy === sy) || (ix === gx && iy === gy) || _gseaRoomAt(B, ix * st, iy * st, near) ? 1 : -1; return room[k] > 0;
+  };
+  // A*, a small binary heap of [f, k]
+  const hf = [], hk = [], push = (f, k) => { let i = hf.length; hf.push(f); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hk[i] = hk[p]; i = p; } hf[i] = f; hk[i] = k; };
+  const pop = () => { const k = hk[0], lf = hf.pop(), lk = hk.pop(); if (hf.length) { let i = 0; const n = hf.length; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i, mf = lf; if (a < n && hf[a] < mf) { m = a; mf = hf[a]; } if (b < n && hf[b] < mf) m = b; if (m === i) break; hf[i] = hf[m]; hk[i] = hk[m]; i = m; } hf[i] = lf; hk[i] = lk; } return k; };
+  const hd = (ix, iy) => Math.hypot(ix - gx, iy - gy);
+  const k0 = key(sx, sy), kg = key(gx, gy); g[k0] = 0; push(hd(sx, sy), k0);
+  let n = 0, found = false;
+  while (hf.length && n < R.max) {
+    const k = pop(); if (shut[k]) continue; shut[k] = 1; n++;
+    if (k === kg) { found = true; break; }
+    const ix = x0 + k % w, iy = y0 + ((k / w) | 0);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const jx = ix + dx, jy = iy + dy;
+      if (!free(jx, jy) || (dx && dy && (!free(ix + dx, iy) || !free(ix, iy + dy)))) continue;   // (no squeezing between two corners)
+      const j = key(jx, jy); if (shut[j]) continue;
+      const ng = g[k] + (dx && dy ? 1.4142 : 1); if (ng < g[j]) { g[j] = ng; from[j] = k; push(ng + hd(jx, jy), j); }
+    }
+  }
+  if (!found) return null;
+  const path = []; for (let k = kg; k >= 0; k = from[k]) { path.push([x0 + k % w, y0 + ((k / w) | 0)]); if (k === k0) break; }
+  path.reverse();
+  // straightened: from each corner to the farthest point she can see along clear water
+  const los = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) * 2); for (let i = 1; i < m; i++) if (!free(Math.round(a[0] + dx * i / m), Math.round(a[1] + dy * i / m))) return false; return true; };
+  const out = []; let i = 0;
+  while (i < path.length - 1) { let j = path.length - 1; while (j > i + 1 && !los(path[i], path[j])) j--; out.push({ x: path[j][0] * st, y: path[j][1] * st }); i = j; }
+  if (out.length) { out[out.length - 1].x = to.x; out[out.length - 1].y = to.y; } else out.push({ x: to.x, y: to.y });
+  return out;
+}
+/** The point she steers for now on her way to tgt (the route's next corner); a new route for a new order, and again when she is held up. */
+function _gseaWay(B, tgt) {
+  if (B.routeFor !== tgt) { let r = null; try { r = _gseaRoute(B, tgt); } catch (e) { r = null; } B.route = r; B.routeFor = tgt; B.routeI = 0; B.prog = null; }
+  const R = B.route; if (!R || !R.length) return tgt;
+  while (B.routeI < R.length - 1) {
+    const a = R[B.routeI], b = R[B.routeI + 1];
+    const da = Math.hypot(a.x - B.x, a.y - B.y), past = (B.x - a.x) * (b.x - a.x) + (B.y - a.y) * (b.y - a.y) > 0;
+    if (da < GSEA_ROUTE.reach || (past && da < 2.5)) B.routeI++;   // (reached that corner, or just past it on the way to the next)
+    else break;
+  }
+  return R[B.routeI];
+}
+
 /* ---------- the controller: your boat, each step ---------- */
 function _gseaStep(dt) {
   const M = _gsea.me; if (!M) return;
@@ -253,12 +328,12 @@ function _gseaStep(dt) {
   if (tk || fk) { B.target = null; B.then = null; B.auto = null; if (fk > 0) B.anchored = false; }
   const sailing = _gseaSailing(B);
   let wind = sailing ? gardenSeaWind() : null, wantW = tk * T.turn, wantV = 0;
-  const tgt = B.auto === 'home' ? B.home.dock : B.target;
+  const tgtEnd = B.auto === 'home' ? B.home.dock : B.target, tgt = tgtEnd && !fishing ? _gseaWay(B, tgtEnd) : tgtEnd;   // (by her route: round whatever is in the way)
   if (tgt && !fishing) {
-    const dx = tgt.x - B.x, dy = tgt.y - B.y, dist = Math.hypot(dx, dy), brg = Math.atan2(dy, dx) * 180 / Math.PI;
+    const dx = tgt.x - B.x, dy = tgt.y - B.y, dist = Math.hypot(tgtEnd.x - B.x, tgtEnd.y - B.y), brg = Math.atan2(dy, dx) * 180 / Math.PI;
     const arrive = B.auto === 'home' ? 0.75 : 0.5;
     if (dist < arrive) {
-      const then = B.then, home = B.auto === 'home'; B.target = null; B.then = null; B.auto = null; B.tack = 0;
+      const then = B.then, home = B.auto === 'home'; B.target = null; B.then = null; B.auto = null; B.tack = 0; B.route = null; B.routeFor = null; B.prog = null;
       if (home) { _gseaDock(B); return; }
       if (typeof then === 'function') { try { then(true); } catch (e) { console.error('[garden sea]', e); } }
     } else {
@@ -288,6 +363,13 @@ function _gseaStep(dt) {
     B.boomSide = side; B.boom += (boom - B.boom) * Math.min(1, dt * 2.2);
     if (gust > 0.6 && _gseaNow() - _gsea.gustT > 6000) { _gsea.gustT = _gseaNow(); try { gardenSfx('sailflap'); } catch (e) { /* quiet */ } }
   }
+  // held up on her way (a bank, a corner, the near side of a pier): she backs off a little, then finds her way again from there
+  if (tgt && !fishing) {
+    const now = _gseaNow(), q = B.prog;
+    if (!q || Math.hypot(B.x - q.x, B.y - q.y) > 0.3) B.prog = { x: B.x, y: B.y, t: now };
+    else if (now - q.t > GSEA_ROUTE.stuckMs && !(B.backT > 0)) { B.backT = GSEA_ROUTE.backS; B.prog = { x: B.x, y: B.y, t: now + GSEA_ROUTE.backS * 1000 }; }
+  } else { B.prog = null; B.backT = 0; }
+  if (B.backT > 0) { B.backT -= dt; wantV = -(T.back || 0.5); wantW = 0; if (B.backT <= 0) B.routeFor = null; }
   if (B.anchored) { wantV = 0; if (wind || (wind = gardenSeaWind())) wantW = Math.max(-10, Math.min(10, _gseaWr(wind.from - B.h) * 0.4)); }   // (at anchor she swings to face the wind)
   if (fishing) { wantV = 0; wantW = 0; }
   const wedged = _gseaFits(B, B.x, B.y, B.h);
