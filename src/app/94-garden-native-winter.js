@@ -17,7 +17,7 @@ window.GardenNativeWinter = (function () {
     const lines = scene.add.container(0, 0).setDepth(GWN.depth); parent.add(lines); if (options.world.depthChanged) options.world.depthChanged();
     const pen = scene.make.graphics({ add: false });   // (never on the display list: only ever drawn into a texture)
     const ices = new Map(), queue = new Float32Array(GWN.maxSeg * 5);
-    let qn = 0, model = options.model, room = false, dead = false, gen = -1, realm = '', segs = 0, replays = 0, flushes = 0, lastFlushMs = 0;
+    let modelAt = 0, snowErr = 0, qn = 0, model = options.model, room = false, dead = false, gen = -1, realm = '', segs = 0, replays = 0, flushes = 0, lastFlushMs = 0;
     function bodies() { return typeof gardenIceBodies === 'function' ? gardenIceBodies() : []; }
     /** The texture of one frozen body (made the first time a line is cut on it). */
     function iceOf(i) {
@@ -62,6 +62,93 @@ window.GardenNativeWinter = (function () {
       for (const L of list) { const p = L.pts; for (let j = 2; j + 1 < p.length; j += 2) seg(L.body, p[j - 2], p[j - 1], p[j], p[j + 1]); if (qn > GWN.maxSeg - 200) flush(); }
     }
     function clearAll() { for (const I of ices.values()) { try { I.rt.destroy(); } catch (e) { /* gone */ } } ices.clear(); qn = 0; }
+    /* ---------- lying snow: chunks of painted cover near the camera ---------- */
+    // a chunk is SNW.cells x SNW.cells cells, painted at SNW.k of world scale on a canvas (a soft field of cover, upscaled smooth, then its
+    // sparkle), one chunk a bake slice (gardenBakeRoom), at most SNW.keep kept (the longest unseen let go first)
+    const SNW = Object.freeze({ cells: 16, px: 6, k: 0.4, keep: 16, depth: -9588 });
+    const cover = scene.add.container(0, 0).setDepth(SNW.depth); parent.add(cover); if (options.world.depthChanged) options.world.depthChanged();
+    const chunks = new Map(); let snowShown = 0, snowWant = 0, snowKey = '', snowBakes = 0, snowMs = 0, snowGone = 0, serial = 0, trunkSet = null;
+    const noise = (x, y, s) => { const h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 2147483647)) | 0, t = Math.imul(h ^ (h >>> 13), 1274126177); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+    const vnoise = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy); const a = noise(xi, yi, s), b = noise(xi + 1, yi, s), c = noise(xi, yi + 1, s), d = noise(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+    /** How much snow a cell takes: 1 open ground (grass, soil, plots, verges), 0.35 a path (trodden), 0.6 under a tree, 0 rock, walls, a
+     *  building's ground, beach and water (the ice is its own). Read from the layout's own cells and the painted trunks, any layout. */
+    function cellCover(x, y) {
+      if (x < 0 || y < 0 || x >= W.cols || y >= W.rows) return 0;
+      let c = null; try { c = gardenIslandBaseCell(x + 0.5, y + 0.5); } catch (e) { c = null; }
+      if (!c || !c.land || c.ocean || c.freshwater || c.beach || c.solid || c.staticId) return 0;
+      if (typeof gardenIceTerrainAt === 'function' && gardenIceTerrainAt(x + 0.5, y + 0.5)) return 0;
+      if (c.route || (typeof _plStoneAt === 'function' && _plStoneAt(x + 0.5, y + 0.5))) return 0.35;
+      if (trunkSet && trunkSet.has(y * W.cols + x)) return 0.6;
+      return 1;
+    }
+    function trunksNow() {
+      const set = new Set();
+      try { const T = typeof _gwPaintedTrunks === 'function' ? _gwPaintedTrunks(gardenIslandData()) : []; for (const b of T) { if (b.sp === 'water') continue; const fx = (b.x0 + b.x1) / 2, fy = b.y1; for (let dy = -2; dy <= 0; dy++) for (let dx = -1; dx <= 1; dx++) { const x = Math.floor(fx) + dx, y = Math.floor(fy) + dy; if (x >= 0 && y >= 0 && x < W.cols && y < W.rows && Math.hypot(x + 0.5 - fx, (y + 0.5 - fy) * 1.4) < 1.6) set.add(y * W.cols + x); } } } catch (e) { /* no trees known yet */ }
+      return set;
+    }
+    /** Paint one chunk (cells cx0, cy0 to +SNW.cells) on a canvas: the cover's soft field, its colour (blue in the hollows, white on
+     *  the crests), then sparkle. Neighbouring chunks read the same cells and the same noise at their shared edge: no seam. */
+    function paintChunk(cx0, cy0) {
+      const N = SNW.cells, P = SNW.px, M = N + 2, mw = M * P, mc = document.createElement('canvas'); mc.width = mw; mc.height = mw;
+      const mx = mc.getContext('2d'), img = mx.createImageData(mw, mw), d = img.data, v = new Float32Array((M + 1) * (M + 1));
+      for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) v[j * (M + 1) + i] = cellCover(cx0 - 1 + i, cy0 - 1 + j);
+      let any = 0;
+      for (let py = 0; py < mw; py++) for (let px = 0; px < mw; px++) {
+        // the cover at this point: the cells round it blended (each cell's value at its middle), and noise for a drifted, uneven edge
+        const gx = px / P - 0.5, gy = py / P - 0.5, i = Math.max(0, Math.min(M - 1, Math.floor(gx))), j = Math.max(0, Math.min(M - 1, Math.floor(gy))), fx = Math.max(0, Math.min(1, gx - i)), fy = Math.max(0, Math.min(1, gy - j));
+        const a = v[j * (M + 1) + i], b = v[j * (M + 1) + i + 1], c = v[(j + 1) * (M + 1) + i], e = v[(j + 1) * (M + 1) + i + 1], val = a + (b - a) * fx + (c - a) * fy + (a - b - c + e) * fx * fy;
+        const wx = (cx0 - 1) * P + px, wy = (cy0 - 1) * P + py, n1 = vnoise(wx / 7, wy / 5, 11), n2 = vnoise(wx / 23, wy / 14, 29);
+        const t = val + (n1 - 0.5) * 0.42, al = Math.max(0, Math.min(1, (t - 0.16) / 0.22)) * Math.min(1, Math.max(0, val * 1.06 + (n2 - 0.5) * 0.2));
+        const o = (py * mw + px) * 4, shade = 0.9 + n2 * 0.1 + (n1 - 0.5) * 0.06, trod = val < 0.5 ? 1 : 0;
+        d[o] = Math.round((trod ? 206 : 238) * shade + (trod ? 0 : 14)); d[o + 1] = Math.round((trod ? 214 : 243) * shade + (trod ? 0 : 10)); d[o + 2] = Math.round((trod ? 222 : 248) * shade + 6); d[o + 3] = Math.round(al * 255);
+        any += al;
+      }
+      if (any < 1) return null;
+      mx.putImageData(img, 0, 0);
+      const cw = Math.ceil(N * W.cellW * SNW.k), ch = Math.ceil(N * W.cellH * SNW.k), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+      g.drawImage(mc, P, P, N * P, N * P, 0, 0, cw, ch);
+      // sparkle and soft wind ripples, only where snow lies (source-atop keeps the cover's own outline)
+      g.globalCompositeOperation = 'source-atop';
+      const r = gardenRand('snow-chunk|' + cx0 + ',' + cy0);
+      for (let s = 0; s < 22; s++) { const x = r() * cw, y = r() * ch, l = 6 + r() * 16; g.strokeStyle = 'rgba(190,206,222,0.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * 0.5, y - 1.6, x + l, y + 0.4); g.stroke(); g.strokeStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.moveTo(x, y - 0.9); g.quadraticCurveTo(x + l * 0.5, y - 2.5, x + l, y - 0.5); g.stroke(); }
+      g.fillStyle = 'rgba(255,255,255,0.9)'; for (let s = 0; s < 140; s++) g.fillRect(Math.floor(r() * cw), Math.floor(r() * ch), 1, 1);
+      g.globalCompositeOperation = 'source-over';
+      return cv;
+    }
+    function viewRect() {
+      const cam = scene.cameras.main, zx = cam.zoomX || cam.zoom || 1, zy = cam.zoomY || cam.zoom || 1, w = cam.width / zx, h = cam.height / zy;
+      const m = cover.getWorldTransformMatrix(), det = m.a * m.d - m.b * m.c || 1, tx = m.tx == null ? m.e || 0 : m.tx, ty = m.ty == null ? m.f || 0 : m.ty;
+      const cx = cam.scrollX + cam.width / 2 - tx, cy = cam.scrollY + cam.height / 2 - ty, lx = (m.d * cx - m.c * cy) / det, ly = (-m.b * cx + m.a * cy) / det;
+      return { x: lx - w / 2, y: ly - h / 2, w, h };
+    }
+    function dropChunk(C) { try { if (C.img) C.img.destroy(); if (C.key && scene.textures.exists(C.key)) scene.textures.remove(C.key); } catch (e) { /* gone */ } }
+    function snowClear() { for (const C of chunks.values()) dropChunk(C); chunks.clear(); trunkSet = null; }
+    function snowUpdate(dt) {
+      const sn = model && model.snow, lying = sn ? sn.lying : 0, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
+      snowWant = lying; snowShown += (snowWant - snowShown) * (motion ? Math.min(1, dt * 1.6) : 1); if (Math.abs(snowWant - snowShown) < 0.004) snowShown = snowWant;
+      cover.setVisible(!room && snowShown > 0.01); cover.setAlpha(Math.min(1, snowShown * 1.08));
+      if (snowShown <= 0.01) { if (chunks.size && ++snowGone > 600) { snowClear(); snowGone = 0; } return; } snowGone = 0;
+      const key = realm + '|' + (model && model.season) + '|' + (typeof gardenIslandData === 'function' ? (gardenIslandData().id || '') : '') + '|' + (typeof _gwTrunkSig === 'function' ? _gwTrunkSig() : '');
+      if (key !== snowKey) { snowKey = key; snowClear(); }
+      if (room) return;
+      const V = viewRect(), cwp = SNW.cells * W.cellW, chp = SNW.cells * W.cellH, mx = cwp * 0.6, my = chp * 0.6;
+      const i0 = Math.max(0, Math.floor((V.x - mx) / cwp)), i1 = Math.min(Math.ceil(W.cols / SNW.cells) - 1, Math.floor((V.x + V.w + mx) / cwp));
+      const j0 = Math.max(0, Math.floor((V.y - W.sky - my) / chp)), j1 = Math.min(Math.ceil(W.rows / SNW.cells) - 1, Math.floor((V.y + V.h - W.sky + my) / chp));
+      const vcx = V.x + V.w / 2, vcy = V.y + V.h / 2; let bi = -1, bj = -1, bd = Infinity;
+      serial++;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const C = chunks.get(j * 64 + i); if (C) { C.used = serial; continue; } const d = Math.hypot((i + 0.5) * cwp - vcx, W.sky + (j + 0.5) * chp - vcy); if (d < bd) { bd = d; bi = i; bj = j; } }
+      if (bi < 0) return;
+      const room0 = typeof gardenBakeRoom === 'function' ? gardenBakeRoom(6) : 6; if (room0 < 3) return;
+      const t0 = performance.now();
+      if (!trunkSet) trunkSet = trunksNow();
+      const cv = paintChunk(bi * SNW.cells, bj * SNW.cells), C = { used: serial, img: null, key: '' };
+      if (cv) { C.key = 'gw-snow|' + (++snowBakes) + '|' + bi + ',' + bj; scene.textures.addCanvas(C.key, cv); C.img = scene.add.image(bi * cwp, W.sky + bj * chp, C.key).setOrigin(0, 0).setScale(1 / SNW.k); cover.add(C.img); if (motion) { C.img.setAlpha(0); scene.tweens.add({ targets: C.img, alpha: 1, duration: 420 }); } }
+      chunks.set(bj * 64 + bi, C);
+      // past the keep, the one unseen longest is let go (a chunk with no snow keeps its empty place: it costs nothing)
+      if (chunks.size > SNW.keep) { let far = null, fd = -1; for (const [k, D] of chunks) { if (D === C) continue; const age = serial - D.used; if (age > fd) { fd = age; far = k; } } if (far != null) { dropChunk(chunks.get(far)); chunks.delete(far); } }
+      snowMs = performance.now() - t0; if (typeof gardenBakeSpent === 'function') gardenBakeSpent(snowMs);
+    }
     function sync(next) {
       if (dead) return; model = next || model;
       const nextRealm = model && model.visit ? 'visit:' + (model.visit.fid || '') : 'home';
@@ -73,11 +160,13 @@ window.GardenNativeWinter = (function () {
       const G = typeof gardenIceLinesGen === 'function' ? gardenIceLinesGen() : 0;
       if (G !== gen) { gen = G; if (!bodies().length) clearAll(); else redraw(); }
       flush();
+      if (!(modelAt > 0) || time - modelAt > 500) { modelAt = time; try { model = gardenHere() || model; } catch (e) { /* the one we have */ } }   // (the snow on it changes by the minute with no repaint: m.snow is not part of the repaint key)
+      try { snowUpdate(Math.min(0.1, Math.max(0, (delta || 0) / 1000))); } catch (e) { if (!snowErr) { snowErr = 1; console.error('[garden winter] snow', e); } }
     }
-    function setRoom(value) { room = !!value; lines.setVisible(!room); }
+    function setRoom(value) { room = !!value; lines.setVisible(!room); cover.setVisible(!room && snowShown > 0.01); }
     function pauseAmbient() { /* nothing here moves on its own */ }
-    function status() { let bytes = 0; for (const I of ices.values()) bytes += I.rt.width * I.rt.height * 4; return { iceTextures: ices.size, bytes, segments: segs, queued: qn, replays, flushes, lastFlushMs: Math.round(lastFlushMs * 100) / 100, gen, realm, room }; }
-    function destroy() { if (dead) return; dead = true; clearAll(); pen.destroy(); lines.destroy(); }
+    function status() { let bytes = 0; for (const I of ices.values()) bytes += I.rt.width * I.rt.height * 4; let sb = 0; for (const C of chunks.values()) if (C.img) sb += Math.ceil(SNW.cells * W.cellW * SNW.k) * Math.ceil(SNW.cells * W.cellH * SNW.k) * 4; return { iceTextures: ices.size, bytes, segments: segs, queued: qn, replays, flushes, lastFlushMs: Math.round(lastFlushMs * 100) / 100, gen, realm, room, snow: { shown: Math.round(snowShown * 100) / 100, chunks: chunks.size, bytes: sb, bakes: snowBakes, lastMs: Math.round(snowMs * 100) / 100 } }; }
+    function destroy() { if (dead) return; dead = true; clearAll(); snowClear(); pen.destroy(); lines.destroy(); cover.destroy(); }
     return { sync, update, setRoom, pauseAmbient, destroy, status, seg, redraw };
   }
   return { create };
