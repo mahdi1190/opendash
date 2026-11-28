@@ -321,7 +321,7 @@ function* _p1muPaintTank(T, G, L, lay) {
   // the stand: a long wooden cabinet, the brass rail for the plaques along its front
   T.rect(x0 - 12, y1 + 6, w + 24, 396 - y1 - 6, T.lin(0, y1, 0, 396, [[0, T.shade(L.pan, .08)], [1, T.shade(L.pan, -.3)]])); T.grain(x0 - 12, y1 + 6, w + 24, 396 - y1 - 6, T.shade(L.pan, -.45), .3, false, 5);
   for (let x = x0; x < x1; x += 110) { T.rrect(x + 4, y1 + 46, 100, 396 - y1 - 54, 2, T.shade(L.pan, -.12)); T.rect(x + 4, y1 + 46, 100, 1.4, T.shade(L.pan, .3), .5); }
-  T.rrect(x0 - 4, 356, w + 8, 20, 3, T.lin(0, 356, 0, 376, [[0, '#f0d08a'], [.45, '#b8883a'], [1, '#7a5420']])); T.rect(x0, 357, w, 1.4, '#fff4c8', .6);
+  T.rrect(x0 - 4, 354, w + 8, 24, 3, T.lin(0, 354, 0, 378, [[0, '#3a2418'], [1, '#22140c']])); T.rect(x0 - 2, 354, w + 4, 1.6, '#d8a850', .8); T.rect(x0 - 2, 376, w + 4, 1.2, '#d8a850', .5);   // (the plaques' rail: dark wood with a brass edge, so the brass plates read on it)
   yield;
   // the water, its floor of gravel and stones, weed and a sunk branch
   T.rect(x0, y0, w, y1 - y0, T.lin(0, y0, 0, y1, [[0, W[0]], [.55, W[1]], [1, W[2]]]));
