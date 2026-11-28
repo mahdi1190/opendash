@@ -193,8 +193,8 @@ function _p1tbOpenIt(t) {
   // what you say once they have all landed
   setTimeout(() => {
     const names = outs.filter(o => !o.who).map(o => (p1TumbleRow(o.id) || {}).name || 'a stone'), theirs = outs.filter(o => o.who).length;
-    const counts = {}; for (const nm of names) counts[nm] = (counts[nm] || 0) + 1;
-    const list = Object.entries(counts).map(([nm, c]) => c > 1 ? `${c} × ${nm.toLowerCase()}` : p1A(nm)).join(', ');
+    const counts = {}; for (const o of outs) if (!o.who) counts[o.id] = (counts[o.id] || 0) + 1;
+    const parts = Object.entries(counts).map(([id, c]) => c > 1 ? _p1tbMany(id, c) : p1A((p1TumbleRow(id) || {}).name || 'stone')), list = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] || '';   // (plain words: three polished river pebbles and a banded agate)
     const lines = [names.length ? `Out they tumble: ${list}. Into your pockets.` : 'Out they tumble.'];
     if (theirs) lines.push(theirs === 1 ? 'One was a friend’s pebble: whatever it became is theirs, and it will find its way to them.' : `${theirs} were friends’ pebbles: theirs will find their way to them.`);
     if (outs.some(o => o.id === 'fleetstone' && !o.who)) lines.push('Fleetstone! The vale’s own stone. Tam would want to see that. The museum’s Polished Stones has a drawer waiting for it.');
@@ -204,6 +204,9 @@ function _p1tbOpenIt(t) {
     try { wdTalk({ name: 'Your tumbler', art: _p1tbArt(), lines, actions: [], at: { x: t.x, y: t.y }, bye: 'Lovely' }); } catch (e) { p1Say(lines.join(' ')); }
   }, Math.min(3200, 600 + R.n * 360));
 }
+/** A count of polished stones in plain words (a tumbler holds six at most): three banded agates. */
+const _P1TB_MANY = Object.freeze({ river: 'polished river pebbles', agate: 'banded agates', 'fossil-shell': 'fossil shell stones', 'rose-quartz': 'pieces of rose quartz', 'gold-vein': 'gold-veined stones', fleetstone: 'Fleetstones' });
+function _p1tbMany(id, c) { return (['', 'one', 'two', 'three', 'four', 'five', 'six'][c] || String(c)) + ' ' + (_P1TB_MANY[id] || 'polished stones'); }
 function _p1tbKinds() { let n = 0; for (const r of P1_TUMBLE) if (p1Get('tsk.' + r.id, '')) n++; return n; }
 /* the reveal: each stone flies out of the hatch onto the tray, plain until it lands, then it shows what it is */
 function _p1tbStoneArt(id, plain) {
