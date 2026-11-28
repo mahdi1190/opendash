@@ -109,7 +109,7 @@ const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'wow', t: 'Wow!' }), Object.freeze({ id: 'gift', t: 'This is for you' }), Object.freeze({ id: 'bye', t: 'See you soon!' }),
 ]);
 const GL_PHRASE_IDS = Object.freeze(GL_PHRASES.map(p => p.id));
-const GL_TOGETHER = Object.freeze(['high5', 'follow', 'unfollow', 'sit', 'greet', 'hand']);   // (hand: the winter drop, skating hand in hand: the follow move, side by side)   // what two people do together: an `em` with c: 'do'
+const GL_TOGETHER = Object.freeze(['high5', 'follow', 'unfollow', 'sit', 'greet', 'hand']);   // what two people do together: an `em` with c: 'do' (hand: the winter drop, skating hand in hand: the follow move, side by side)
 /** What people SEE each other do (gl:fx, a kind of its own: an older app has no such kind and drops it, so GL_V stays). Ids and cells on the wire, each side draws them from its own tables;
  *  an id this version does not know is ignored. `c` is the family, `e` the step or the id: pet (a clip of the pet library, or pat / eat), petplay (an environment/guide endpoint or critical exact-request guide stop; optional u 1..3 plus i species addresses the host pack), wow (a pet spectacle), nap (on / off), roam (a species of the host's pack),
  *  fish (a step of the line), bug (a step of the net), got (what was caught or found: `e` its kind, `i` its id), make (a recipe's id), cheer (a moment of yours: a garden level, an achievement's id, a photo taken), ct (a contest round: the host's, see GL_CT), snap (ask for a group photo: `i` its id, `x` and `y` the middle of the frame, see GL_SNAP). `to` and `w` are slots as in gl:em. */
@@ -206,14 +206,14 @@ function glFxOk(b) {
     if (b.i != null && !GL_FX_ID_RE.test(String(b.i)) || b.v != null && !GL_FX_ID_RE.test(String(b.v))) return 'id';
     return '';
   }
-  if (b.c === 'nt') return glNightFxOk(b);
+  if (b.c === 'nt') return glNightFxOk(b);   // after dark: the rainbow's foot, lanterns on the water, stars joined together
   if (b.c === 'snow') {   // the winter drop: a snowball (throw: x, y the cell it lands in, fx, fy where it was thrown from in tenths, tt its flight in hundredths), a hit (to: the slot hit), a flake caught (v: the slot of the clock it fell in, base 36), a flag, a round, a changed thing (i its id, n its row number)
     const int = (v, lo, hi) => v == null || Number.isInteger(v) && v >= lo && v <= hi;
     if (!int(b.x, 0, GARDEN_WORLD.cols - 1) || !int(b.y, 0, GARDEN_WORLD.rows - 1) || !int(b.fx, 0, GARDEN_WORLD.cols * 10) || !int(b.fy, 0, GARDEN_WORLD.rows * 10) || !int(b.n, 0, 999) || !int(b.tt, 0, 999) || !int(b.to, 0, GL_PEOPLE)) return 'snow';
     if (b.i != null && !GL_FX_ID_RE.test(String(b.i)) || b.v != null && !/^[0-9a-z]{1,12}$/.test(String(b.v)) || b.p != null && !GL_FX_ID_RE.test(String(b.p))) return 'id';
     if (b.e === 'flake' && b.v == null) return 'snow';
     return '';
-  }   // after dark: the rainbow's foot, lanterns on the water, stars joined together
+  }
   if (b.c === 'folk') return typeof b.i === 'string' && b.i.length <= 24 && GL_FX_ID_RE.test(b.i) ? '' : 'folk';   // a guest talks to one of the host's folk (94-garden-wonder-0vale-folk.js): which one, nothing else
   // games with the vale's folk (94-garden-wonder-folk3-1games.js), the host refereeing: `i` the round, `p` the game, `v` folk ids or their
   // state, `x`/`y` a cell, `n` seconds or a move's number, `ql` the phase, `l` people's [slot, score, count] or a course's [k, cell, fraction]

@@ -219,11 +219,6 @@ function _gdSunKept() {
 }
 /** The fallback shower: about one morning in five, the same on every device. */
 function _gdShowerAt(iso) { const h = gardenHash('gd-rain|' + iso); return h % 5 === 0 ? _gdDayMs(iso, 6 * 60 + (h >> 8) % 50) : 0; }
-/** {now: raining, snow, last: when it last rained (ms, 0 = not in 3 days), label}
- *  `last` never goes backwards: the real weather's rows are today's only, so at midnight yesterday's rain was forgotten, plants
- *  went back a stage and watering then banked a drought that never was. It is the latest of today's wet hours, the gentle
- *  showers of the last three days (what a device without the weather goes by, so every device agrees) and the last wet time
- *  kept in the garden (seen.rainAt, written by gardenTick, synced). */
 /** The vale's snow at an ISO day and hour (h, 0..24), from its own calendar (GARDEN_WINTER, gardenSnowOf) and real snow (realNow: it snows
  *  now; real: a real spell [from day, to day, quarter-hour of its first flake]): { falling 0..1, lying 0..1, spell, first, day, src ('vale',
  *  'real' or ''), tomorrow (a spell starts tomorrow) }. Lying rises to a full cover over GARDEN_WINTER.lieMin from the first flake and melts
@@ -274,6 +269,11 @@ function gardenSnowVisit(s, now) {
   const south = !!s.season && s.season !== gardenSeasonOf(iso, false), sn = s.wi && Array.isArray(s.wi.sn) ? [s.wi.sn[0], s.wi.sn[1], 0] : null;
   return gardenSnowAt(iso, h, south, s.wx === 2 && Math.abs(now - (Number(s.at) || 0)) < 40 * 60000, sn);
 }
+/** {now: raining, snow, last: when it last rained (ms, 0 = not in 3 days), label}
+ *  `last` never goes backwards: the real weather's rows are today's only, so at midnight yesterday's rain was forgotten, plants
+ *  went back a stage and watering then banked a drought that never was. It is the latest of today's wet hours, the gentle
+ *  showers of the last three days (what a device without the weather goes by, so every device agrees) and the last wet time
+ *  kept in the garden (seen.rainAt, written by gardenTick, synced). */
 function _gdRain(now, snowNow) {
   // the weather the app has is for now: a time-lapse frame in the past uses the gentle showers instead
   const live = Math.abs(now - _gdNow()) < 2 * _GD_H;

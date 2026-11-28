@@ -186,8 +186,8 @@ const GARDEN_TERRAIN = Object.freeze({
   slope: { acts: [], pets: ['roll'] },   // ground you walk on that rises (gardenRiseAt): a cell's `slope`, or a walkable 'hill'/'slope' landform
   puddle: { acts: [], pets: ['puddle'], after: 'rain' },   // open soil or grass after rain
   path: { acts: [], pets: [] },
-  shallows: { acts: [], pets: ['paddle'] },
-  ice: { acts: [], pets: [] },   // a still water frozen in winter (94-garden-zz-8winter-1ice.js): on one big enough to bear you, you skate   // sand the tide covers now (94-garden-tide-0rules.js): no lying down or digging in the sea
+  shallows: { acts: [], pets: ['paddle'] },   // sand the tide covers now (94-garden-tide-0rules.js): no lying down or digging in the sea
+  ice: { acts: [], pets: [] },   // a still water frozen in winter (94-garden-zz-8winter-1ice.js): on one big enough to bear you, you skate
 });
 /** Every kind's pets word -> the kinds that count as it (built once). */
 const GARDEN_KIND_BY_PET = Object.freeze(Object.entries(GARDEN_KINDS).reduce((o, [k, v]) => { if (v.pet) (o[v.pet] || (o[v.pet] = [])).push(k); return o; }, {}));
