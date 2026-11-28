@@ -93,11 +93,14 @@ function gardenGrowFollowing() {
 }
 /** (H36) what you carry: your bees, while they follow you. */
 function gardenGrowGearLook(out) { if (out && _gwbw.followMe) out.bz = 1; }
+/* where each person a bee follows stands, one point each, written in place (a bee asks every frame: nothing new is made) */
+const _gwbwPts = new Map();
+function _gwbwPt(key) { let p = _gwbwPts.get(key); if (!p) { p = { x: 0, y: 0 }; _gwbwPts.set(key, p); if (_gwbwPts.size > 16) _gwbwPts.delete(_gwbwPts.keys().next().value); } return p; }
 function _gwbwPeople(m) {
   const out = [];
-  if (_gwbw.followMe) out.push({ key: 'me', at: () => (typeof _gw !== 'undefined' && _gw.on ? { x: _gw.px, y: _gw.py } : null) });
+  if (_gwbw.followMe) { const P = _gwbwPt('me'); out.push({ key: 'me', at: () => { if (typeof _gw === 'undefined' || !_gw.on) return null; P.x = _gw.px; P.y = _gw.py; return P; } }); }
   try {
-    if (typeof _gll !== 'undefined' && _gll.actors && _gwbwWeather(m)) for (const A of _gll.actors.values()) if (!A.me && A.g && A.g.bz === 1 && out.length < 4) out.push({ key: 'a' + A.w, at: () => (_gll.actors.get(A.w) === A ? { x: A.x, y: A.y } : null) });
+    if (typeof _gll !== 'undefined' && _gll.actors && _gwbwWeather(m)) for (const A of _gll.actors.values()) if (!A.me && A.g && A.g.bz === 1 && out.length < 4) { const P = _gwbwPt('a' + A.w); out.push({ key: 'a' + A.w, at: () => { if (_gll.actors.get(A.w) !== A) return null; P.x = A.x; P.y = A.y; return P; } }); }
   } catch (e) { /* no friends here */ }
   return out;
 }
