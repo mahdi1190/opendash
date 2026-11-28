@@ -42,10 +42,13 @@ function gardenFairHorseFrame(i, r, S) {
   // (it faces the way it goes: left across the front, right across the back; a little smaller at the back)
   const k = h.front ? 1 : 0.9, key = (h.dir > 0 ? 2 : 0) + (h.front ? 1 : 0);
   if (S._gfgKey !== key && S.node) { const g = S.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); S._gfgKey = key; } }
-  // (its rider, if it has one: just in front of it, on the same lift, turned the same way; a depth of its own just in front of its
-  // horse's, as the same third of a row put it behind the horse)
+  // (its rider, if it has one: just in front of it, on the same lift, turned the same way; its depth taken from the horse's own drawn
+  // depth, which moves on only when the horse crosses a third of a row: a depth from the horse's place put the rider behind it)
   const RR = _gfgRiders.size ? _gfgRiders.get(i) : null;
-  if (RR) { const R = RR.S; R.x = S.x; R.y = S.y + 0.004; R.z = S.y + 0.05; R.lift = S.lift; if (R._gfgKey !== key && R.node) { const g = R.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); R._gfgKey = key; } } }
+  if (RR) {
+    const R = RR.S, W = GARDEN_WORLD, hd = S.node && S.node._native && S.node.target ? S.node.target.depth : NaN;
+    R.x = S.x; R.y = S.y + 0.004; R.z = (Number.isFinite(hd) ? (hd - W.sky) / W.cellH : S.y) + 0.03; R.lift = S.lift;
+    if (R._gfgKey !== key && R.node) { const g = R.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); R._gfgKey = key; } } }
 }
 function gardenFairDuckFrame(i, r, S) {
   if (!_gfa.near) return;
