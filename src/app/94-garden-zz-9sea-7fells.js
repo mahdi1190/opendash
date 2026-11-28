@@ -30,8 +30,8 @@ function _gflkHomes() {
     try { if (typeof gardenZoneLockAt === 'function' && gardenZoneLockAt(Math.floor(t.x), Math.floor(t.y))) continue; } catch (e) { /* open */ }
     const grass = [];
     for (let r = 2.5; r <= GFLK.range + (t.kind === 'barn' ? 3 : 0); r += 1.25) for (let i = 0; i < 12; i++) {   // (a barn's yard round it: its grass a little further out)
-      const a = i / 12 * Math.PI * 2 + r, x = t.x + Math.cos(a) * r, y = t.y + 0.8 + Math.sin(a) * r * 0.75; if (_gflkClearing(x, y, 1.4)) grass.push({ x, y }); }
-    if (grass.length >= 6) out.push({ id: t.id, x: t.x, y: t.y + 0.9, grass, hut });
+      const a = i / 12 * Math.PI * 2 + r, x = t.x + Math.cos(a) * r, y = t.y + 0.8 + Math.sin(a) * r * 0.75; if (_gflkClearing(x, y, 0.8)) grass.push({ x, y }); }
+    if (grass.length >= 4) out.push({ id: t.id, x: t.x, y: t.y + 0.9, grass, hut });
   }
   return out;
 }
@@ -99,7 +99,7 @@ function _gflkHuntFor(F) {
   let n = 1; try { if (typeof _gll !== 'undefined' && _gll.actors) n = Math.min(GFLK.lambMax, 1 + [..._gll.actors.values()].filter(A => A && !A.me).length); } catch (e) { n = 1; }
   const day = _gdToday(), band = (gardenHere().tod || 'dawn'), lambs = [];
   const far = [];
-  for (let r = 5; r <= 12; r += 1.5) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + r * 0.3, x = F.x + Math.cos(a) * r, y = F.y + Math.sin(a) * r * 0.8; if (_gflkClearing(x, y, 2.2) && _gflkClearing(x + 0.6, y, 1.2)) far.push({ x, y }); }   // (out in the open, where it can be seen when you find it: never under a crown)
+  for (let r = 5; r <= 12; r += 1.5) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + r * 0.3, x = F.x + Math.cos(a) * r, y = F.y + Math.sin(a) * r * 0.8; if (_gflkClearing(x, y, 1.8) && _gflkClearing(x + 0.6, y, 1)) far.push({ x, y }); }   // (out in the open, where it can be seen when you find it: never under a crown)
   if (!far.length) return null;
   for (let k = 0; k < n; k++) { const p = far[gardenHash('lamb|' + F.id + '|' + day + '|' + band + '|' + k) % far.length]; if (lambs.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 2)) continue; lambs.push({ n: k + 1, x: p.x, y: p.y, F, home: false, spr: null, rock: null }); }
   return { F, day, band, lambs, t0: performance.now() };

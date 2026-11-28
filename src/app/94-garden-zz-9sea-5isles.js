@@ -603,7 +603,10 @@ function gardenSeaVeil(r, now) {
   }
   const im = _gsi.veil.im, W = GARDEN_WORLD;
   if (!_gsi.veilR) _gsi.veilR = r; else _gsi.veilR += (r - _gsi.veilR) * 0.04;
-  const clear = _gsi.veilR * W.cellW, k = clear / (256 * 0.07);   // (the clear middle is 0.07 of the picture's half-width; thick fog by twice that, and the picture's own edge far off the screen)
+  // the clear middle is r cells, but never more than a share of what is on screen: zoomed in (a boat fills the view) five cells would
+  // reach past the screen's edge and the fog would never show. A fifth of the view across at r 3.4 (deep sea), a little more nearer land.
+  const cam = typeof _gw !== 'undefined' && _gw.cam && _gw.cam.w > 0 && _gw.cam.h > 0 ? _gw.cam : null, view = cam ? Math.min(0.2 * cam.w, 0.26 * cam.h) : 3.4 * W.cellW;
+  const clear = Math.min(_gsi.veilR * W.cellW, view * (0.55 + 0.45 * _gsi.veilR / 3.4)), k = clear / (256 * 0.07);   // (the clear middle is 0.07 of the picture's half-width; thick fog by twice that, and the picture's own edge far off the screen)
   im.setVisible(true); im.setPosition(_gw.px * W.cellW, W.sky + _gw.py * W.cellH - 20); im.setScale(Math.max(1, k), Math.max(1, k) * 0.78);
   _gsi.veilK = Math.min(1, _gsi.veilK + 0.03); im.setAlpha(_gsi.veilK);
   // beyond the picture's own edge the fog goes on: a big pale rectangle behind it would be a second image; its edge is far off-screen at these sizes

@@ -151,7 +151,8 @@ function _gskFoundCheck() {
 /** The "?" marks for the Garden map (svg in map cells). */
 function gardenSeaMapMarks() {
   let s = '';
-  for (const r of _gskMarks()) s += `<g class="gsk-mapq" transform="translate(${r[1]} ${r[2]})"><circle r="1.9" fill="#fff6dc" stroke="#6a4a24" stroke-width=".35"/><text y=".75" text-anchor="middle" font-size="2.3" font-weight="700" font-family="Georgia, serif" fill="#6a4a24">?</text></g>`;
+  // (the map is drawn squashed to its panel, about 3 wide to 2 high: the mark is drawn half again as tall so it reads round there)
+  for (const r of _gskMarks()) s += `<g class="gsk-mapq" transform="translate(${r[1]} ${r[2]}) scale(1 1.5)"><circle r="2.6" fill="#fff6dc" stroke="#6a4a24" stroke-width=".45"/><text y="1.2" text-anchor="middle" font-size="3.6" font-weight="700" font-family="Georgia, serif" fill="#6a4a24">?</text></g>`;
   return s;
 }
 
