@@ -164,7 +164,7 @@ function _p1dBoards() {
 }
 function _p1dNotePos(t) {
   const W = GARDEN_WORLD, B = typeof _hsOutBox === 'function' ? _hsOutBox(t.id) : null;
-  if (B) return { x: (B.cx + B.w * .3) / W.cellW, y: (B.foot + 2 - W.sky) / W.cellH, lift: Math.max(12, B.h * .62) };
+  if (B) return { x: (B.cx + B.w * .3) / W.cellW, y: (B.foot + 2 - W.sky) / W.cellH, lift: Math.max(12, B.h * .62), zs: B.rec && Number.isFinite(B.rec.depth) ? (B.rec.depth - W.sky) / W.cellH : null };   // zs: the board's own drawing order
   return { x: t.x + (t.w || 1) * .28, y: t.y, lift: (GARDEN_H || 41) * 1.1 };
 }
 function _p1dNoteSvg() { return '<g transform="rotate(-6)"><rect x="-5.4" y="-7" width="10.8" height="13" rx=".8" fill="#2a2018" opacity=".22" transform="translate(1 1)"/><rect x="-5.4" y="-7" width="10.8" height="13" rx=".8" fill="#f6efdc"/><path d="M-3.6 -3h7M-3.6 -.6h6M-3.6 1.8h7M-3.6 4.2h4" stroke="#6a5a44" stroke-width=".7" opacity=".7"/><circle cy="-6.4" r="1.3" fill="#c84a3a"/><path d="M-1 -7.4l.8 .8" stroke="#ffffff" stroke-width=".5" opacity=".7"/></g>'; }
@@ -173,7 +173,7 @@ function _p1dNotes() {
   if (P) for (const t of _p1dBoards()) {
     keep.add(t.id); if (_p1d.notes.has(t.id)) { const S = _p1d.notes.get(t.id); if (!S.node || S.node.isConnected) continue; try { S.remove(); } catch (e) { /* gone */ } _p1d.notes.delete(t.id); }
     const q = _p1dNotePos(t);
-    _p1d.notes.set(t.id, wdSprite({ id: 'p1-note-' + t.id, x: q.x, y: q.y, z: q.y + .03, lift: q.lift, still: true, svg: _p1dNoteSvg(), hit: .45, hitUp: 16, label: 'A note pinned to the board', cursor: 'hand', onClick: () => _p1dRead(t) }));
+    _p1d.notes.set(t.id, wdSprite({ id: 'p1-note-' + t.id, x: q.x, y: q.y, z: (q.zs != null ? q.zs : q.y) + .03, lift: q.lift, still: true, svg: _p1dNoteSvg(), hit: .45, hitUp: 16, label: 'A note pinned to the board', cursor: 'hand', onClick: () => _p1dRead(t) }));
   }
   for (const [id, S] of _p1d.notes) if (!keep.has(id)) { try { S.remove(); } catch (e) { /* gone */ } _p1d.notes.delete(id); }
 }
