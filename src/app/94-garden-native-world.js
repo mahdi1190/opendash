@@ -402,9 +402,9 @@ window.GardenNativeWorld = (function () {
       return relight(sc, todToo ? null : [window.GardenPaintVale]);
     }
     function natureTick(time) { if (window.GardenNativePainted && GardenNativePainted.fadeUnder) try { GardenNativePainted.fadeUnder(time); } catch (e) { /* a frame without the fade */ } if (!window.GardenPaintNature) return; const cam = scene.cameras.main, zx = cam.zoomX || cam.zoom || 1, zy = cam.zoomY || cam.zoom || 1; GardenPaintNature.tick(time, { x: cam.scrollX + cam.width / 2 - cam.width / zx / 2, y: cam.scrollY + cam.height / 2 - cam.height / zy / 2, w: cam.width / zx, h: cam.height / zy }); }
-    function packLayers(m, sc, island, cellAt, cultivatedNow, cells, routePaint) {
+    function packLayers(m, sc, island, cellAt, cultivatedNow, cells, routePaint, staged) {
       if (!island || !packOn()) return false;
-      paintTerrain(sc);
+      if (!staged) paintTerrain(sc);
       const D = GardenIslandLayout.data, start = D.anchors.start;
       const cbox = { x0: start.x - 18, x1: start.x + 18, y0: start.y - 26, y1: start.y + 17 };
       // The ground is painted for the whole map by the shared kit (94-garden-paint-ground-0kit.js); only the village's own
@@ -547,9 +547,30 @@ window.GardenNativeWorld = (function () {
         return near(x, y, 2, isPath) ? 'edge' : tree;
       };
       try { packPlanting = GardenNativePainted.planting(scene, objects._inner || objects.target, { W, box: cbox, spot, season: sc.season }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); }
-      natureLayers(sc, cellAt);
+      if (staged) openPaint(sc, cellAt); else natureLayers(sc, cellAt);
       sorted = true;
       return true;
+    }
+    // (speed3) The garden opening, behind its cover: the fells and the painted nature (the water, the woods, the vale, the tide) are
+    // painted after the world is built, a painter a task, instead of inside the one task that built it (3.4 s); the things that stand
+    // on the land are made after them, a slice a pass (syncOwe). The world is ready to show (prepareCaches) when all of it is there.
+    function openPaint(sc, cellAt) {
+      terrainCellAt = cellAt;
+      const job = openJob = { timer: 0 };
+      const finish = () => { if (openJob !== job) return; openJob = null; sorted = true; modelKey = ''; if (!syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0); };
+      // then the low ground foliage's rows are worked out, a slice a task, before the first pass of things asks for them (a third of a second)
+      const end = () => {
+        if (openJob !== job) return;
+        const steps = typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null;
+        const slice = () => { job.timer = 0; if (openJob !== job || dead) return; const t0 = performance.now(); let r = { done: !steps }; try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 8); } catch (e) { r = { done: true }; } if (!r.done) { job.timer = setTimeout(slice, 0); return; } finish(); };
+        job.timer = setTimeout(slice, 0);
+      };
+      job.timer = setTimeout(() => {
+        job.timer = 0; if (openJob !== job || dead) return;
+        paintTerrain(sc); sorted = true;
+        if (!window.GardenPaintNature || !GardenPaintNature.paintStaged) { natureLayers(sc, cellAt); end(); return; }
+        job.timer = setTimeout(() => { job.timer = 0; if (openJob !== job || dead) return; try { GardenPaintNature.paintStaged(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }, end); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); end(); } }, 0);
+      }, 0);
     }
     // The canonical cell table the terrain is drawn from (speed3: a function of its own, with a signature of what it holds, so a change of
     // the land's signature that leaves every cell as it was, a secret way opened or a painter's level step, does not draw the ground again)
@@ -573,8 +594,8 @@ window.GardenNativeWorld = (function () {
       let sig = 0; for (const c of cells) { const t = c.material + '|' + c.area + '|' + (c.row ? c.row.id || c.row.kind || 1 : '') + (c.locked ? 'L' : '') + (c.water ? 'W' : '') + (c.route ? 'R' : '') + (c.plantingReserved ? 'P' : '') + (c.screen ? 'S' : ''); for (let i = 0; i < t.length; i++) sig = (Math.imul(sig, 31) + t.charCodeAt(i)) | 0; sig = (Math.imul(sig, 31) + 59) | 0; }
       return { cells, kinds, sig: kinds.size + ':' + sig };
     }
-    function drawTerrain(m, sc, lake, cultivated, decks) {
-      terrainCellAt = null;
+    function drawTerrain(m, sc, lake, cultivated, decks, staged) {
+      terrainCellAt = null; if (openJob) { clearTimeout(openJob.timer); openJob = null; }   // (a whole repaint paints the painters itself)
       if (terrain._cache) terrain._uncache(); clearPierDecks(); clearPack(true);
       for (const chunk of terrainChunks.values()) { cacheQueue.delete(chunk.node); chunk.node.remove(); } terrainChunks.clear(); terrainBaseQueue.clear();
       for (const old of terrainObjects) old.destroy(); terrainObjects.length = 0; terrainLabels.length = 0; markers.length = 0;
@@ -981,7 +1002,7 @@ window.GardenNativeWorld = (function () {
       }
       const entry = island && GardenIslandLayout.data.anchors.start;
       const cx = (entry ? entry.x : 22.5) * W.cellW, cy = W.sky + (entry ? entry.y : 20.5) * W.cellH;
-      const packed = packLayers(m, sc, island, cellAt, cultivated, cells, routePaint); if (window.GardenPaintNature && GardenPaintNature.settle) GardenPaintNature.settle();
+      const packed = packLayers(m, sc, island, cellAt, cultivated, cells, routePaint, staged); if (window.GardenPaintNature && GardenPaintNature.settle) GardenPaintNature.settle();
       if (packed) { /* the pack's plaza replaces the painted arrival disc */ } else g.fillStyle(0xb8b491).fillEllipse(cx, cy, 65, 26).lineStyle(1.1, 0x7f9270, .8).strokeEllipse(cx, cy, 65, 26).lineStyle(.8, 0xe2dcb9, .65).strokeEllipse(cx, cy, 56, 21);
       g.fillStyle(0x788d6c, .8).fillTriangle(cx, cy - 7, cx + 3, cy + 1, cx - 3, cy + 1).fillTriangle(cx, cy + 7, cx + 2, cy - 1, cx - 2, cy - 1);
       if (island) {
@@ -1217,17 +1238,19 @@ window.GardenNativeWorld = (function () {
     // (speed3) The pictures one sync makes again are budgeted (SYNC_ROOM ms a pass): past it, a changed thing keeps its old picture a
     // moment longer and is owed, and a follow-up pass in a task of its own makes the owed ones. The hour turning lit every window, and a
     // season repaints every prop, all in the one task with the rest of the sync. A follow-up does not look at the walking grid again.
-    const SYNC_ROOM = 10, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncOwed = false, syncOwedTimer = 0;
+    // (While the garden opens, behind its cover, a pass makes more: SYNC_ROOM_OPEN.)
+    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 30, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
     function syncOwe() { if (performance.now() <= syncDue) return false; syncOwed = true; return true; }
     function sync(next, owedPass) {
       try { return syncInner(next, !!owedPass); }
       finally {
         syncDue = Infinity;
-        if (syncOwed && !syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0);
+        if (syncOwed && !syncOwedTimer && !dead && !openJob) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0);
+        if (passRan && !syncOwed && !openJob) opening = false;
       }
     }
     function syncInner(next, owedPass) {
-      syncOwed = false;
+      passRan = false;
       if (dead) return;
       const m = next || gardenHere(), designRev = typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0;
       const lake = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
@@ -1235,7 +1258,7 @@ window.GardenNativeWorld = (function () {
       const decks = gardenPierDecks(m.works || [], m), deckKey = decks.map(p => [p.id, p.x, p.y, p.w, p.h].join(',')).join(';');
       const key = (m.visit ? m.visit.key : _gd.memoKey || _gd.rev) + '|' + designRev + '|' + m.tod + '|' + m.season + '|' + surfaceKey + '|' + (lake && lake.revision || 0) + '|' + deckKey + '|' + (typeof gardenAffordRev === 'function' ? gardenAffordRev() : 0) + '|' + (typeof gardenActDrawRev === 'function' ? gardenActDrawRev() : 0);   // (a placed thing moved aside: 94-garden-zz-7act-0scan.js)
       if (model === m && modelKey === key) return;
-      model = m; modelKey = key;
+      model = m; modelKey = key; passRan = true; syncOwed = false;
       const sc = gardenSceneFromModel(m), opts = { uid: 'gnative', size: 'l', crop: 'world', interactive: true, still: false, native: true, readOnly: !!m.visit, friend: m.visit && m.visit.drawFriend };
       const nightMaterials = sc.tod === 'dusk' || sc.tod === 'night';
       // Precipitation changes the live atmosphere. Actual ice and shoreline
@@ -1258,9 +1281,10 @@ window.GardenNativeWorld = (function () {
       // hour's painters if the hour turned too). Drawn whole, the slab's heave was one task of 891 ms.
       else if (terrainKey !== tk && terrainKey && !terrainLater && tkBase === terrainBase && visitKey === terrainVisit && landRelight(m, sc, lake, cultivated, tkParts[2] !== terrainKey.split('|')[2])) { terrainKey = tk; terrainLand = tkLand; terrainRest = tkRest; }
       else if (terrainKey !== tk && (walkingNow || (terrainKey && visitKey === terrainVisit && !terrainFlush && tkRest === terrainRest))) terrainLater = true;
-      else if (terrainKey !== tk) { terrainKey = tk; terrainLand = tkLand; terrainBase = tkBase; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks); }
+      else if (terrainKey !== tk) { const first = !terrainKey; terrainKey = tk; terrainLand = tkLand; terrainBase = tkBase; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks, first); }
       shorelineRevision = lake && lake.revision || 0;
-      syncDue = performance.now() + SYNC_ROOM;   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
+      if (openJob) { syncOwed = true; return; }   // (speed3: opening: the things on the land are made once the painters have painted it)
+      syncDue = performance.now() + (opening ? SYNC_ROOM_OPEN : SYNC_ROOM);   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
       const keep = new Set(), modelPlants = new Map(m.plants.map(p => [p.uid, p])), modelDecor = new Map(m.decor.map(p => [p.uid, p]));
       const add = (id, html, metadata, depth, parent) => { if (!html) return; keep.add(id); if (!drawings.has(id) && syncOwe()) return; return nodeDrawing(id, html, metadata, depth, parent); };   // (speed3: past the pass's room a new drawing comes on the next pass)
       if (typeof gardenCraftSurfaceRows === 'function' && !packGround) for (const row of gardenCraftSurfaceRows(sc)) add('ground:craft:' + row.id, row.html, { kind: 'ground', id: row.id }, -9370);
@@ -2118,7 +2142,8 @@ window.GardenNativeWorld = (function () {
       // Lazy Vale ground is part of the visible picture too. Let its existing
       // sliced streamer finish this view before opening (the runtime timeout stays).
       const pendingGround = (window.GardenPaintVale && GardenPaintVale.pendingGround ? GardenPaintVale.pendingGround() : 0) + (packGround && window.GardenNativePainted && GardenNativePainted.pendingGround ? GardenNativePainted.pendingGround() : 0);
-      return { ready: terrainRequiredReady === terrainRequired && !pendingVisible && !pendingPlayerPoses && !pendingGround, terrainReady, terrainTotal: terrainChunks.size, terrainRequired, terrainRequiredReady, terrainDeferred: terrainChunks.size - terrainRequired, pendingVisible, pendingPlayerPoses, pendingGround };
+      const building = !!openJob || opening;   // (speed3: still painting or making the world's things, a slice at a time)
+      return { ready: terrainRequiredReady === terrainRequired && !pendingVisible && !pendingPlayerPoses && !pendingGround && !building, building, terrainReady, terrainTotal: terrainChunks.size, terrainRequired, terrainRequiredReady, terrainDeferred: terrainChunks.size - terrainRequired, pendingVisible, pendingPlayerPoses, pendingGround };
     }
     function resize(w, h) { size = { w: Math.max(1, w), h: Math.max(1, h) }; _gw.size = { ...size }; _gw.sizeOk = true; _gw.cam.init = false; updateCamera(.016, true); }
     function destroy() { if (dead) return; dead = true; silhouetteBodies.clear(); clearPack(); designPreview(null); restoreCanopyAlpha(); for (const row of drawings.values()) row.handle.destroy(); for (const row of dynamic.values()) row.handle.destroy(); for (const record of specialMainActors.values()) drawingMainExclusion(record, false); specialMainActors.clear(); drawings.clear(); dynamic.clear(); needRings.clear(); clearPierDecks(); cacheQueue.clear(); terrainBaseQueue.clear(); terrainChunks.clear(); rootNode.remove(); }
