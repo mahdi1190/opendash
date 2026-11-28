@@ -154,6 +154,8 @@ function gardenYearBoardLine(m) {
   const bits = [], row = _vyOnRow(m);
   if (row && typeof gardenKitToday === 'function' && gardenKitToday(m)) bits.push(row.kind === 'fest' ? `${row.name} is on, ${row.hours[0] > 12 ? 'from ' + (row.hours[0] - 12) + ' till ' + (row.hours[1] - 12) : 'all day'}.` : row.line);
   try { const n = valeFestNext(m.today, !!m.south).find(x => x.days >= 1 && x.days <= 7); if (n) bits.push(`${n.row.name}: ${n.days === 1 ? 'tomorrow' : 'in ' + n.days + ' days'}.`); } catch (e) { /* none */ }
+
+  { const p3 = typeof gardenP3BoardLine === 'function' ? gardenP3BoardLine(m) : ''; if (p3) bits.push(p3); }   // (p3folk: a birthday, a chore, swap-jobs day)
   return bits.join(' ');
 }
 function gardenYearBoxRows(el, m) {
@@ -163,6 +165,8 @@ function gardenYearBoxRows(el, m) {
       d.innerHTML = `<span class="wd-date" aria-hidden="true"><b>${dd.getUTCDate()}</b><small>${esc(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()])}</small></span>`;
       const t = _gdpEl('span', 'wd-letter-t'); t.appendChild(_gdpEl('b', null, x.row.name + (x.days === 0 ? ': now' : ''))); t.appendChild(_gdpEl('small', 'muted', x.row.blurb)); d.appendChild(t); el.appendChild(d);
     }
+
+    if (typeof gardenP3YearRows === 'function') gardenP3YearRows(el, m);   // (p3folk: birthdays this week, swap-jobs day)
     const wk = _gdpEl('div', 'wd-yearrow'); wk.innerHTML = `<span class="wd-env" aria-hidden="true">${typeof icon === 'function' ? icon('calendar') : ''}</span>`;
     const t = _gdpEl('span', 'wd-letter-t'); t.appendChild(_gdpEl('b', null, 'Every week')); t.appendChild(_gdpEl('small', 'muted', VALE_YEAR_ROWS.filter(r => r.kind === 'week').map(r => r.blurb).join(' '))); wk.appendChild(t); el.appendChild(wk);
   } catch (e) { /* later */ }
