@@ -685,6 +685,41 @@ const GSI_KEEP = [
   ['weather-log', 'A page of the Mist Holm’s weather log', '#e8dcc0', 'note', 'Somewhere in the walled garden of the Mist Holm.'],
 ];
 for (const [id, name, c, kind, hint] of GSI_KEEP) { try { if (typeof GL_KEEPSAKE !== 'undefined' && !GL_KEEPSAKE.has(id)) GL_KEEPSAKE.set(id, Object.freeze(Object.assign({ id, name, c, hint, museum: true, sea: true }, kind ? { kind } : {}))); } catch (e) { /* the shelf without it */ } }
+/* ---------- the young seal from the net comes to your harbour: in the water off any slipway, by day, now and then diving ---------- */
+const _gsiSeal = { spr: null, key: '', t: 0, node: null, head: null };
+function _gsiSealDone() {
+  try {
+    const m = gardenHere();
+    if (m.visit) { const s = typeof _gdvSnap === 'function' ? _gdvSnap() : null, c = s && typeof gardenSeaSnapClean === 'function' ? gardenSeaSnapClean(s.sea) : null, r = c && c.m && c.m.find(q => q[0] === 'seal-skerry'); return !!(r && (r[1] & GSEA_BIT.story)); }
+    return (gardenSeaIsleBits('seal-skerry') & GSEA_BIT.story) > 0;
+  } catch (e) { return false; }
+}
+function _gsiSealPlace() {
+  try {
+    const t = gardenAffordThings().find(q => q.kind === 'slipway'); if (!t) return null;
+    const fr = (t.front == null ? 90 : t.front) * Math.PI / 180;
+    for (const along of [4.5, 5.5, 3.6, 6.5]) for (const side of [1.6, -1.6, 2.6, -2.6, 0]) { const x = t.x + Math.cos(fr) * along - Math.sin(fr) * side, y = t.y + Math.sin(fr) * along + Math.cos(fr) * side; if (gardenSeaWaterClass(x, y) === 'sea' && !gardenSeaOpenEdge(x, y) && !gardenSeaRockAt(x, y, 0.6)) return { x, y }; }
+  } catch (e) { /* none */ }
+  return null;
+}
+wdMod({
+  id: 'sea-harbour-seal', fun: true, visit: true,
+  tick(m) {
+    const want = _gsiSealDone() && m && (m.tod === 'day' || m.tod === 'dawn' || m.tod === 'dusk');
+    if (!want) { if (_gsiSeal.spr) { try { _gsiSeal.spr.remove(); } catch (e) { /* gone */ } _gsiSeal.spr = null; } return; }
+    if (_gsiSeal.spr || typeof wdSprite !== 'function') return;
+    const p = _gsiSealPlace(); if (!p) return;
+    const svg = '<g class="gsi-seal"><ellipse class="gsi-seal-ring" cx="0" cy="0" rx="22" ry="6" fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".55"/><g class="gsi-seal-head"><path d="M-9 0Q-10 -16 0 -19Q11 -20 13 -10Q14 -3 9 0Z" fill="#7a8288"/><path d="M-5 -14Q2 -18 9 -14" stroke="#a8b0b4" stroke-width="1.6" fill="none" opacity=".8"/><circle cx="7" cy="-12" r="1.6" fill="#101010"/><circle cx="7.4" cy="-12.5" r=".5" fill="#ffffff"/><circle cx="12" cy="-8" r="1.2" fill="#101010"/><path d="M9 -6l6 -1M9 -5l6 1" stroke="#e8e4d8" stroke-width=".5"/><path d="M-6 -6Q-2 -3 6 -5" stroke="#d8d4c8" stroke-width="1.2" fill="none" opacity=".6"/></g></g>';
+    _gsiSeal.spr = wdSprite({ id: 'gsi-harbour-seal', svg, x: p.x, y: p.y, lift: 0, update: (dt, sp) => {
+      _gsiSeal.t += dt; if (!sp.node) return;
+      if (_gsiSeal.node !== sp.node) { _gsiSeal.node = sp.node; _gsiSeal.head = sp.node.querySelector('.gsi-seal-head'); }
+      const cyc = _gsiSeal.t % 26, up = cyc < 18 ? 1 : 0, bob = (typeof gardenMotionOn !== 'function' || gardenMotionOn()) ? Math.sin(_gsiSeal.t * 1.4) * 1.4 : 0;
+      const v = up ? 'translate(0 ' + bob.toFixed(1) + ')' : 'translate(0 14) scale(1 .2)';
+      if (_gsiSeal.head && _gsiSeal.head._v !== v) { _gsiSeal.head._v = v; _gsiSeal.head.setAttribute('transform', v); }
+    } });
+  },
+  end() { if (_gsiSeal.spr) { try { _gsiSeal.spr.remove(); } catch (e) { /* gone */ } } _gsiSeal.spr = null; _gsiSeal.node = null; },
+});
 /* the fog round you goes the moment any room opens (the lambs' fog on the fells too) */
 if (typeof gardenRoomEnter === 'function') {
   const _gsiEnter0 = gardenRoomEnter;
