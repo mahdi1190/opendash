@@ -195,8 +195,6 @@ function _gfHorseSvg(i, rider) {
   // the brass pole through the horse, from the floor (a little below: it slides through the platform) up into the canopy
   s += A.P('#8a6a2a', A.rect(-1.6, -C.pole, 3.2, C.pole + 6)) + A.P('#e8c870', A.rect(-1.6, -C.pole, 1.1, C.pole + 6), 0.8);
   for (let y = -C.pole + 4; y < 0; y += 7) s += A.P('#f4dc8a', `M-1.6 ${y}l3.2 -2.4v1.4l-3.2 2.4z`, 0.7);
-  // a rider sits behind the horse's body, which hides the legs: only the top half shows above the saddle (no clip: it is drawn natively)
-  if (rider && rider.body) s += rider.body;
   // the horse, about 0.9 H: body, neck and head forward (left), legs in a gallop, a carved saddle and a flowing mane
   const y = -20;
   s += A.P(bt[1], `M-20 ${y - 6}q-2 -9 8 -10l18 0q8 1 8 9q0 7 -8 8l-18 0q-8 0 -8 -7z`) + A.P(bt[0], `M-19 ${y - 7}q-1 -7.4 7.4 -8.4l17 0q6.4 1 6.6 7q-0.2 5 -6.6 6l-17 0q-7.6 0 -7.4 -4.6z`);
@@ -205,20 +203,32 @@ function _gfHorseSvg(i, rider) {
   s += A.P(_gfT(mane)[0], `M-15 ${y - 31}q4 3 3 10q3 2 2 7q-4 -2 -6 -7q-2 -5 1 -10z`) + A.P(_gfT(mane)[2], `M-14.4 ${y - 30}q2.4 3 2 7`, 0.6);
   for (const [lx, a, k] of [[-16, -0.6, 1], [-12, -0.2, 0], [9, 0.5, 1], [13, 0.2, 0]]) { const L = A.limb(lx, y - 3, Math.PI + a, 13, 3.6, 2.4, k ? 3 : -2); s += A.P(k ? bt[1] : bt[0], L.d) + A.P('#4a3a2a', A.circ(L.tip[0], L.tip[1], 1.6)); }
   s += A.P(_gfT(mane)[1], `M14 ${y - 9}q8 -2 9 6q-4 -2 -8 0z`);
+  if (rider && rider.body) s += rider.body;   // (the rider's top half, sat down: the saddle, drawn next, covers the hips)
   s += A.P(st[1], `M-8 ${y - 16}q6 -5 14 0l-1 6q-6 2 -12 0z`) + A.P(st[0], `M-7.4 ${y - 15.6}q5.6 -4.4 12.6 0l-0.8 4.6q-5.6 1.6 -11 0z`) + A.S(GFA_PAL.gold, 0.9, `M-8 ${y - 10}q7 2 13 0`, 0.9);
   s += A.S(GFA_PAL.gold, 0.8, `M-21 ${y - 28}l6 2M-19 ${y - 22}l12 4`, 0.85);   // (the bridle)
   if (rider && rider.leg) s += rider.leg;
   return `<g data-h="1">${s}</g>`;
 }
-/** A rider in their own look on a horse: { body, leg }. The figure side on (flat colours: a painted figure's shading brings its own
- *  gradients, which a sprite does not carry), sitting in the saddle behind the horse's body; one leg down the near side, over it. */
+/** A rider in their own colours on a horse: { body, leg }, side on and facing the way the horse goes (left), sat in the saddle: the top
+ *  half (jumper, head, hair, a hat if they wear one, a hand on the pole) and one leg down the near side. Drawn here from the look's
+ *  colours (the walker's own figure drew nothing inside a horse's sprite). */
+function _gfRiderCols(avatar) {
+  let a = null; try { a = typeof profileAvatarNormalize === 'function' ? profileAvatarNormalize(avatar) : null; } catch (e) { a = null; }
+  const hex = (tab, v, d) => { if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) return v; const t = tab && v ? tab[v] : null; return t && t.hex ? t.hex : d; };
+  const skin = typeof PF_SKIN !== 'undefined' ? PF_SKIN : null, hair = typeof PF_HAIR !== 'undefined' ? PF_HAIR : null, cloth = typeof PF_CLOTH !== 'undefined' ? PF_CLOTH : null;
+  return { skin: hex(skin, a && a.skin, '#e2b48c'), hair: hex(hair, a && a.hairCol, '#4a3324'), top: hex(cloth, a && a.topCol, '#2e4a7a'), legs: hex(cloth, a && a.bottomCol, '#3a4a6a'), shoes: hex(cloth, a && a.shoesCol, '#2a2420'),
+    hat: a && a.hat && a.hat !== 'none' ? hex(cloth, a.hatCol, '#c8453a') : null, bald: !!(a && /^(none|bald|shaved)$/.test(String(a.hair || ''))) };
+}
 function gardenFairRiderSvg(avatar) {
   try {
-    if (typeof gartPlayerSvg !== 'function') return null;
-    const fig = gartPlayerSvg(avatar, { dir: 'e', pose: 'idle', motion: false, flat: true }); if (!fig) return null;
-    const S = typeof GW_SCALE === 'number' ? GW_SCALE : 0.592;
-    // (facing left with the horse: the side-on figure faces right, so it is mirrored)
-    return { body: `<g transform="translate(-1 -19.5) scale(${-S} ${S})">${fig}</g>`, leg: GART.P('#3a4a6a', 'M-2 -24q-1 7 1 13l3 -1q-1 -7 0 -12z') + GART.P('#2a2420', GART.ell(0, -10.4, 3, 1.6)) };
+    const A = GART, c = _gfRiderCols(avatar), t = _gfT(c.top), k = _gfT(c.skin);
+    let b = A.P(t[0], A.rrect(-4.6, -51, 9, 16, 3.6)) + A.P(t[1], A.rrect(0.6, -50.4, 3.6, 15, 3), 0.7);   // (the jumper; its far side in shade)
+    b += A.S(t[1], 2.8, 'M-1.6 -47q-4 4 -7 6.4', 1) + A.P(k[0], A.circ(-8.8, -40.6, 1.7));   // (the near arm, a hand on the pole's brass)
+    b += A.P(k[1], A.rect(-1.8, -54, 3.4, 3.4)) + A.P(k[0], A.circ(-1, -57.8, 5)) + A.P(k[1], A.circ(1, -57.4, 1.1), 0.8) + A.P('#2a2018', A.circ(-4.3, -58.2, 0.75));
+    if (!c.bald) b += A.P(c.hair, 'M-6 -58.8q-0.4 -6.2 5.2 -6.6q5.6 0 6.2 5.6q0.2 3 -1.4 5.4q-0.8 -4.6 -3.8 -5.2q-3.2 1.6 -6.2 0.8z');
+    if (c.hat) b += A.P(c.hat, 'M-6.2 -61.6q0.2 -5.2 5.4 -5.4q5.4 0.2 5.6 5.4z') + A.P(_gfT(c.hat)[1], A.rect(-8.4, -62.2, 9.6, 1.5));
+    const leg = A.P(_gfT(c.legs)[0], 'M-3.4 -36q-2.2 7 -0.4 12.4l3.6 -0.4q-1.4 -5.6 0.6 -11.4z') + A.P(c.shoes, A.ell(-1.6, -23.4, 3, 1.5));
+    return { body: b, leg };
   } catch (e) { return null; }
 }
 function _gfHorsePos(i, ang, out) {

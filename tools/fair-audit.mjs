@@ -197,7 +197,7 @@ if (landing) {
   };
   const cands = [];
   for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 + 0.2; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
-  for (let y = b.y1 + rise + 0.6; y <= b.y1 + rise + 3.1; y += 0.5) for (const dx of [0, -1, 1, -2, 2]) cands.push([mid + dx, y, 's']);
+  for (let y = b.y1 + rise + 0.6; y <= Math.min(b.y1 + rise + 6.1, W.rows - 0.6); y += 0.5) for (const dx of [0, -1, 1, -2, 2, -3, 3, -4, 4]) cands.push([mid + dx, y, 's']);
   for (const [x, y, side] of cands) if (!fits(x, y)) { mooring = { x, y, side }; break; }
 }
 out.splice(leftAt, 0, ...plan.left.map(l => R.FAIR_PIECE.get(l.id) && R.FAIR_PIECE.get(l.id).aboard && mooring ? `  ABOARD   ${l.id.padEnd(8)} (${/^by /.test(l.why) ? 'no room ' + l.why : l.why}): it opens on the showboat, from the ${mooring.side === 's' ? 'end of the ' : ''}${landing.id}` : `  LEFT OUT ${l.id.padEnd(8)} ${l.why}`));

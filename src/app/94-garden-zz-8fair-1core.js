@@ -213,7 +213,7 @@ function _gfaMooring(why) {
   // it); then at anchor off its far end, far enough out that you, standing at the end, are not behind her (you call across the water)
   const cands = [];
   for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 + 0.2; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
-  for (let y = b.y1 + rise + 0.6; y <= b.y1 + rise + 6.1; y += 0.5) for (const dx of [0, -1, 1, -2, 2]) cands.push([mid + dx, y, 's']);
+  for (let y = b.y1 + rise + 0.6; y <= b.y1 + rise + 6.1; y += 0.5) for (const dx of [0, -1, 1, -2, 2, -3, 3, -4, 4]) cands.push([mid + dx, y, 's']);
   for (const [x, y, side] of cands) {
     const no = fits(x, y); if (why) why.push(side + ' ' + x.toFixed(1) + ',' + y.toFixed(1) + ': ' + (no || 'OK'));
     if (!no) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
@@ -276,7 +276,8 @@ function _gfaWant(m, P) {
       const K = GARDEN_KINDS[d.kind];
       if (M.side === 's') {
         // (she lies at anchor off the end: the counters' places to stand are side by side at the landing's end, facing her)
-        const a = K && K.acts && K.acts[0], dy = a && a.stand ? a.stand[1] : 0.5, n = aboard.length, x = (lb.x0 + lb.x1) / 2 + (i - (n - 1) / 2) * Math.min(1, (lb.x1 - lb.x0) / Math.max(1, n));
+        // (close together at the middle of the end: its corners are where an angler stands to fish)
+        const a = K && K.acts && K.acts[0], dy = a && a.stand ? a.stand[1] : 0.5, n = aboard.length, x = (lb.x0 + lb.x1) / 2 + (i - (n - 1) / 2) * Math.min(0.3, (lb.x1 - lb.x0) / Math.max(1, n));
         out.push({ id: 'fair:' + d.id, piece: d.id, kind: d.kind, x, y: lb.y1 - 0.35 + dy, w: 0.6, h: 0.3, front: 270, src: 'fair', name: K ? K.name : d.kind, aboard: true });
         return;
       }
