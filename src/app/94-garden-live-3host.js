@@ -148,7 +148,16 @@ function _glhWalk(A, ev) {
       if (way && (tgt.x !== ev.x || tgt.y !== ev.y)) way = way.concat([{ x: ev.x, y: ev.y }]);
     } catch (e) { way = null; }
   }
-  if (GARDEN_WORLD.v >= 4 && routeTried && !way) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }
+  // (coop2) no way round from where their figure stands here, though their own screen walked them there: their figure goes there too (a
+  // step or two is walked, further is a jump). Sent back instead, their screen never took it (a walker's feet are their own), and the two
+  // screens parted for good: a friend who picked up a log and walked off with it stood frozen at the log here, and when they went home the
+  // log was set down there, two cells from where they really stood. Locked land is still refused above.
+  if (GARDEN_WORLD.v >= 4 && routeTried && !way) {
+    if (Math.hypot(ev.x - A.x, ev.y - A.y) > 4) { A.x = ev.x; A.y = ev.y; A.tx = null; A.ty = null; A.way = null; A.stationaryPosition = null; }
+    else _gllWalkVia(A, null, ev.x, ev.y);
+    if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) });
+    return;
+  }
   const turns = _glhTurns(way);
   _gllWalkVia(A, turns.r, ev.x, ev.y);
   if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...turns, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) });   // (with nobody else here, nobody needs telling: the walker's own feet are their own)
