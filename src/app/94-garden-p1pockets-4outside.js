@@ -9,33 +9,33 @@
    building's own picture (its box and foot, its roof line read from its pixels, 94-garden-house-4grow.js _hsOutBox/_hsOutRoof): nothing
    is laid on the ground round it.
    ============================================================ */
-const _p1o = { mod: false, at: 0, key: '', sprites: new Map() };
+const _p1out = { mod: false, at: 0, key: '', sprites: new Map() };
 function _p1OutsideModDef() {
   return {
     id: 'p1-outside', fun: false, visit: true,
-    begin(m) { _p1o.key = ''; this.tick(m, true); },
-    painted(m) { _p1o.key = ''; for (const F of _p1.feats) if (typeof F.painted === 'function') { try { F.painted(m); } catch (e) { _p1Err(F.id + ' painted', e); } } this.tick(m, true); },
+    begin(m) { _p1out.key = ''; this.tick(m, true); },
+    painted(m) { _p1out.key = ''; for (const F of _p1.feats) if (typeof F.painted === 'function') { try { F.painted(m); } catch (e) { _p1Err(F.id + ' painted', e); } } this.tick(m, true); },
     tick(m, now) {
-      const t = performance.now(); if (!now && t - _p1o.at < 900) return; _p1o.at = t;
+      const t = performance.now(); if (!now && t - _p1out.at < 900) return; _p1out.at = t;
       for (const F of _p1.feats) if (typeof F.tick === 'function') { try { F.tick(m); } catch (e) { _p1Err(F.id + ' tick', e); } }
     },
     end() { for (const F of _p1.feats) if (typeof F.end === 'function') { try { F.end(); } catch (e) { _p1Err(F.id + ' end', e); } } },
   };
 }
-p1Feature({ id: 'outside', boot() { if (!_p1o.mod && typeof wdMod === 'function') { _p1o.mod = true; wdMod(_p1OutsideModDef()); } } });
+p1Feature({ id: 'outside', boot() { if (!_p1out.mod && typeof wdMod === 'function') { _p1out.mod = true; wdMod(_p1OutsideModDef()); } } });
 
 /* ---------- the museum building, as its collection grows ---------- */
 const P1MU_WING_COL = Object.freeze({ f: ['#3a7a9a', '#9ad0e8'], b: ['#5a9a4a', '#c8e8a0'], o: ['#8a7a5a', '#e8dcc0'], c: ['#8a2e3a', '#e8b4a0'], s: ['#3a6a9a', '#f0e8d8'], t: ['#5a5a8a', '#c8c8f0'] });
 function _p1oMuseums() { try { return (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => t.src !== 'decor' && typeof _gb2mIsMuseum === 'function' && _gb2mIsMuseum(t)); } catch (e) { return []; } }
 function _p1oSprite(key, B, ax, ay, svg, dz, o) {
   const W = GARDEN_WORLD, x = (B.cx + ax) / W.cellW, y = (B.foot + 2 - W.sky) / W.cellH, lift = -ay, z = y + (dz || .02);
-  let S = _p1o.sprites.get(key);
-  if (S && S.node && !S.node.isConnected) { try { S.remove(); } catch (e) { /* gone */ } _p1o.sprites.delete(key); S = null; }
-  if (!S) { S = wdSprite(Object.assign({ id: 'p1-out-' + key, x, y, z, lift, still: true, svg }, o || {})); _p1o.sprites.set(key, S); }
+  let S = _p1out.sprites.get(key);
+  if (S && S.node && !S.node.isConnected) { try { S.remove(); } catch (e) { /* gone */ } _p1out.sprites.delete(key); S = null; }
+  if (!S) { S = wdSprite(Object.assign({ id: 'p1-out-' + key, x, y, z, lift, still: true, svg }, o || {})); _p1out.sprites.set(key, S); }
   else { if (S.x !== x || S.y !== y || S.lift !== lift || S.z !== z) { S.x = x; S.y = y; S.z = z; S.lift = lift; S.tf = null; S.zk = null; } wdArt(S, svg); }
   return S;
 }
-function _p1oClear(keep, prefix) { for (const [k, S] of _p1o.sprites) if ((!prefix || k.startsWith(prefix)) && !keep.has(k)) { try { S.remove(); } catch (e) { /* gone */ } _p1o.sprites.delete(k); } }
+function _p1oClear(keep, prefix) { for (const [k, S] of _p1out.sprites) if ((!prefix || k.startsWith(prefix)) && !keep.has(k)) { try { S.remove(); } catch (e) { /* gone */ } _p1out.sprites.delete(k); } }
 /** A pennant on a short pole: the wing's two colours, a little wave in it (CSS: the kit's flag class). */
 function _p1oPennant(c) { return `<ellipse cx="0" cy="1" rx="2.6" ry="1" fill="#2a2018" opacity=".35"/><rect x="-.8" y="-26" width="1.6" height="27" fill="#4a3624"/><circle cy="-27" r="1.4" fill="#d8b45a"/><g class="hs-flag"><path d="M.8 -25.5L15 -21.5L.8 -17.5Z" fill="${c[0]}"/><path d="M.8 -25.5L15 -21.5L.8 -22.4Z" fill="${c[1]}" opacity=".7"/></g>`; }
 function _p1oRoundel(c, done) { return `<circle r="5.2" fill="#8a6020"/><circle r="4.4" fill="${done ? '#e8c060' : '#c8a050'}"/><circle r="2.8" fill="${c[0]}"/><path d="M-2 -.4l1.4 1.6l2.8 -3" stroke="#fff4c8" stroke-width="1" fill="none"/>`; }
@@ -70,8 +70,8 @@ p1Feature({
   tick() {
     let here = null; try { here = gardenMuseumHere(); } catch (e) { here = null; }
     const ms = _p1oMuseums(), key = (here ? here.rows.size + ':' + [...new Set([...here.rows.values()].map(r => r.w))].join('') : '') + '|' + ms.map(t => t.id + (typeof _hsOutBox === 'function' && _hsOutBox(t.id) ? 1 : 0)).join(',') + '|' + (here && here.visit ? here.fid : '');
-    if (key === _p1o.key) return; _p1o.key = key; _p1oMuseumPaint();
+    if (key === _p1out.key) return; _p1out.key = key; _p1oMuseumPaint();
   },
-  painted() { _p1o.key = ''; },
-  end() { _p1oClear(new Set(), 'mu:'); _p1o.key = ''; },
+  painted() { _p1out.key = ''; },
+  end() { _p1oClear(new Set(), 'mu:'); _p1out.key = ''; },
 });
