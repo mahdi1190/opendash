@@ -209,6 +209,7 @@ function _plStart(P, row, C, forced) {
   return ok;
 }
 function _plPickable(P, row, C) {
+  if (row && row.need === 'boatseat' && typeof gardenSeaPetSeat === 'function') { if (!gardenSeaPetSeat()) return false; row = Object.assign({}, row, { need: '' }); }   // H20 (94-garden-zz-9sea-4pet.js): the seat at the bow of your boat, while your pet rides in it
   if (!/^(world|you|pets)$/.test(row.how) || C.night && !P.per.night && !row.night || row.need && !(_plThings()[row.need] || []).length) return false;
   if (row.me && !P.me) return false;
   if (!_plSoon(P, row.id, row.cd || 90) || !_plOwned(row)) return false;

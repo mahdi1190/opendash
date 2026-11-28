@@ -38,7 +38,7 @@ const GARDEN_SEA = Object.freeze({
 /* ---------- the boats: one engine, three boats as data (sizes in H; seats along the hull: a share of its length from the middle, + to the bow) ---------- */
 const GARDEN_BOATS = Object.freeze({
   rowing: Object.freeze({ type: 'rowing', letter: 'r', name: 'the rowing boat', home: 'boat', needs: 'gear:rowing-boat', water: Object.freeze(['sea']),
-    seats: Object.freeze([Object.freeze({ id: 'row', act: 'row', at: 0.02 }), Object.freeze({ id: 'bow', act: 'sit', at: 0.3 })]),
+    seats: Object.freeze([Object.freeze({ id: 'row', act: 'row', at: 0.02 }), Object.freeze({ id: 'bow', act: 'sit', at: 0.3, pet: true })]),
     drive: 'oars', speed: 1.7, back: 0.6, turn: 75, L: 2.2, B: 0.9, fb: 0.2, under: true }),
   dinghy: Object.freeze({ type: 'dinghy', letter: 'd', name: 'the little boat', home: 'slipway', water: Object.freeze(['sea']),
     seats: Object.freeze([Object.freeze({ id: 'helm', act: 'helm', at: -0.32 }), Object.freeze({ id: 'trim', act: 'trim', at: 0.02 }), Object.freeze({ id: 'bow', act: 'sit', at: 0.3, pet: true })]),

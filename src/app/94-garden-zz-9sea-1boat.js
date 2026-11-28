@@ -761,7 +761,7 @@ if (typeof _gwSaveSoon === 'function') {   // (the place kept for next time is o
     const x = _gw.px, y = _gw.py; _gw.px = g.x; _gw.py = g.y; try { return _gseaSave0(); } finally { _gw.px = x; _gw.py = y; }
   };
 }
-if (typeof gardenLifePetGoal === 'function') {   // (your pet waits on the bank by her home; at the bow of your little boat: 94-garden-zz-9sea-3live.js)
+if (typeof gardenLifePetGoal === 'function') {   // (your pet waits on the bank by her home, unless it rides at her bow: 94-garden-zz-9sea-4pet.js)
   const _gseaPet0 = gardenLifePetGoal;
   gardenLifePetGoal = function (P, dt) {   // eslint-disable-line no-func-assign
     const M = _gsea.me;
