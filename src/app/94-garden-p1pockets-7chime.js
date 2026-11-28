@@ -44,9 +44,18 @@ function p1NoteOf(item) {
   if (kind === 'fish') { const m = /^([a-z0-9-]+)-[0-3]$/.exec(id), r = m && P1_RING_FISH[m[1]]; return r ? { n: r[0], tb: r[1] } : null; }
   return null;
 }
-/** A friend's wire: one character a thing, base 36 (0 to 14 a note, 15 to 29 the same note in metal). */
-function _p1chCode(item) { const N = p1NoteOf(item); return N ? (N.n + (N.tb === 'metal' ? 15 : 0)).toString(36) : ''; }
-function _p1chDecode(c) { const v = parseInt(c, 36); if (!Number.isInteger(v) || v < 0 || v > 29) return null; const metal = v >= 15, n = v % 15; return { n, tb: metal ? 'metal' : n >= 10 ? 'glass' : n >= 5 ? 'shell' : 'wood' }; }
+/** A friend's wire: one character a thing, base 36, an index into every (note, sound) a find can make (append only), so a friend hears the
+ *  very note and the very sound. A pair not in the table goes as the nearest note of the same sound. */
+const P1_CHIME_CODES = Object.freeze([
+  ...[10, 11, 12, 13, 14].map(n => ['glass', n]), ...[0, 1, 2, 3].map(n => ['wood', n]), ...[0, 1, 2, 3, 4, 5].map(n => ['stone', n]),
+  ...[0, 1, 2, 3, 5, 6, 7, 8, 9].map(n => ['shell', n]), ...[0, 3, 4, 5, 6, 7, 8, 11].map(n => ['metal', n]),
+]);
+function _p1chCode(item) {
+  const N = p1NoteOf(item); if (!N) return '';
+  let best = -1, bd = 99; P1_CHIME_CODES.forEach(([tb, n], i) => { if (tb !== N.tb) return; const d = Math.abs(n - N.n); if (d < bd) { bd = d; best = i; } });
+  return best >= 0 ? best.toString(36) : '';
+}
+function _p1chDecode(c) { const v = parseInt(c, 36), r = Number.isInteger(v) ? P1_CHIME_CODES[v] : null; return r ? { n: r[1], tb: r[0] } : null; }
 // the old chimes ring fixed notes: brass tubes high and long, tin cans low and clanky
 const P1_CHIME_FIXED = Object.freeze({ 'wind-chimes': Object.freeze([{ n: 10, tb: 'metal' }, { n: 11, tb: 'metal' }, { n: 12, tb: 'metal' }, { n: 13, tb: 'metal' }, { n: 14, tb: 'metal' }]), 'can-chimes': Object.freeze([{ n: 3, tb: 'metal' }, { n: 5, tb: 'metal' }, { n: 6, tb: 'metal' }]) });
 
