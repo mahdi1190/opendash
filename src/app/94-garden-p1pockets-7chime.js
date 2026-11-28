@@ -185,7 +185,7 @@ function _p1chFrame() {
 function _p1chRings(item) { return !!p1NoteOf(item); }
 function _p1chThread(t) {
   if (p1Visiting()) { _p1chVisit(t); return; }
-  const items = _p1chItems(t.id), band = _p1chBand();
+  const band = _p1chBand();
   const say = () => { const it = _p1chItems(t.id), N = it.map(p1NoteOf).filter(Boolean), names = [...new Set(N.map(x => P1_NOTE_NAMES[x.n % 5]))]; return it.length ? `${it.length === 1 ? 'One thing' : it.length + ' things'} on it, ringing ${names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]}. ${_P1CH_WIND_WORDS[band]}` : `Nothing on it yet. ${_P1CH_WIND_WORDS[band]}`; };
   const ringers = () => p1PocketList(_p1chRings, 14);
   const open = (line) => {
@@ -196,7 +196,6 @@ function _p1chThread(t) {
     void T;
   };
   open('');
-  void items;
 }
 function _p1chNoteWords(item) { const N = p1NoteOf(item); if (!N) return ''; return { glass: 'It rings high and thin.', shell: N.n <= 4 ? 'It hums, low.' : 'It rings like a little cup.', metal: 'It rings deep and long.', wood: 'It goes tock, softly.', stone: 'It clacks.' }[N.tb] + ` (${P1_NOTE_NAMES[N.n % 5]})`; }
 function _p1chArt() { return '<g transform="translate(0 4) scale(.62)"><rect x="-14" y="-96" width="5" height="96" fill="#8a6a46"/><path d="M-10 -90H22" stroke="#3a3e40" stroke-width="2.2"/><path d="M20 -90V-84" stroke="#3a3e40" stroke-width="1.2"/><ellipse cx="20" cy="-66" rx="13" ry="4.2" fill="none" stroke="#8a6a46" stroke-width="2.6"/><path d="M12 -63V-52M20 -62V-48M28 -63V-54" stroke="#d8ccb0" stroke-width=".6"/><path d="M10 -52l2 -4l2.4 1l.4 4z" fill="#8ac4a0"/><path d="M18 -48q0 -4 2 -4q2 0 2 4z" fill="#e8dcc4"/><ellipse cx="28" cy="-53" rx="2.4" ry="1.8" fill="#8a8478"/></g>'; }

@@ -132,7 +132,6 @@ function _p1tbShow() {
   }
   p1SprKeep('tb:', keep);
 }
-function _p1tbPebbles() { return p1PocketList((item, kind) => kind === 'pb', 6); }
 function _p1tbWords(V, mine) {
   if (V.st === 1) return mine ? `It turns slowly, ${V.n === 1 ? 'one pebble' : V.n + ' pebbles'} rattling inside. Ready tomorrow.` : 'It turns slowly, pebbles rattling inside.';
   if (V.st === 2) return mine ? 'It has stopped turning. Something inside is ready.' : 'It has stopped turning. The stones inside are ready.';
