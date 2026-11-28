@@ -307,7 +307,7 @@ function _p1dsGiftOf(row) {
 function _p1dsGiftWords(gift) {
   const parts = Object.entries(gift.i).map(([it, n]) => {
     if (it.startsWith('seed:') && P1DS.mystery.includes(it.slice(5)) && !p1Get('dsxk', '')) return n > 1 ? `${n} seeds of something` : 'a seed of something';
-    const nm = typeof gardenB2Name === 'function' ? gardenB2Name(it) : it; return n > 1 ? `${n} × ${nm.toLowerCase()}` : p1ItemA(it);
+    return p1ItemWords(it, n);
   });
   if (gift.c) parts.push(`${gift.c} coins`);
   return parts.length ? 'Into your pockets: ' + parts.join(', ') + '.' : '';

@@ -35,13 +35,15 @@ function p1Nearest(list, px, py, reach) {
   return best;
 }
 /* ---------- live parts in the world ---------- */
+/** spec.svg may be a function: it is only called when the drawing is new or its signature changed (nothing built a tick for nothing). */
 function p1Spr(key, spec, sig) {
   let S = _p1s.spr.get(key);
   if (S && (typeof _gwSprites !== 'undefined' && !_gwSprites.has(S) || S.node && !S.node.isConnected)) { try { S.remove(); } catch (e) { /* gone */ } _p1s.spr.delete(key); S = null; }
-  if (!S) { S = wdSprite(Object.assign({ id: 'p1s-' + key, still: true, lift: 0 }, spec)); S._p1sig = sig; _p1s.spr.set(key, S); return S; }
+  const art = () => typeof spec.svg === 'function' ? spec.svg() : spec.svg;
+  if (!S) { S = wdSprite(Object.assign({ id: 'p1s-' + key, still: true, lift: 0 }, spec, { svg: art() })); S._p1sig = sig; _p1s.spr.set(key, S); return S; }
   const lift = spec.lift || 0, z = spec.z == null ? null : spec.z;
   if (S.x !== spec.x || S.y !== spec.y || S.lift !== lift || S.z !== z) { S.x = spec.x; S.y = spec.y; S.lift = lift; S.z = z; S.tf = null; S.zk = null; }
-  if (S._p1sig !== sig) { S._p1sig = sig; wdArt(S, spec.svg); }
+  if (S._p1sig !== sig) { S._p1sig = sig; wdArt(S, art()); }
   if (spec.onClick) S.onClick = spec.onClick;
   return S;
 }
@@ -90,6 +92,14 @@ function p1ItemA(item) {
   const n = String(typeof gardenB2Name === 'function' ? gardenB2Name(item) : 'something'), low = n.charAt(0).toLowerCase() + n.slice(1);
   if (/^(some|a|an|the) /i.test(low) || /glass$|seeds$|weed$/.test(low)) return /glass$/.test(low) ? 'some ' + low : low;
   return (/^[aeiou]/i.test(low) ? 'an ' : 'a ') + low;
+}
+/** 'two good stones', 'a jar of honey', '3 × cockle shell': words for n of a thing in an envelope or on a step. */
+function p1ItemWords(it, n) {
+  n = n || 1;
+  try { if (/^(mat|seed|decor):/.test(it) && typeof _hsItemWords === 'function') return _hsItemWords(it, n); } catch (e) { /* below */ }
+  const own = { fertiliser: ['a bag of compost', 'bags of compost'], honey: ['a jar of honey', 'jars of honey'], flour: ['a bag of flour', 'bags of flour'], egg: ['an egg', 'eggs'] }[it];
+  if (own) return n > 1 ? n + ' ' + own[1] : own[0];
+  const nm = typeof gardenB2Name === 'function' ? gardenB2Name(it) : 'something'; return n > 1 ? `${n} × ${nm.toLowerCase()}` : p1ItemA(it);
 }
 /* ---------- a choice in the talk strip ---------- */
 /** o: { name, art (svg in the talk's 48 by 60 frame), line, list [{ item, n, name }], verb ('Thread'), pick(it, T, button, row), actions, at, bye } */
