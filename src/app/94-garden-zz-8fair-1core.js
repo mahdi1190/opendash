@@ -544,6 +544,7 @@ function gardenNoticeRead(spot) {
 }
 /** The menu's Notice board: the fair's card (what is on, or when it comes). */
 function gardenFairNoticeCards(cards, m) {
+  if (typeof gardenFairHomeCards === 'function') { try { gardenFairHomeCards(cards, m); } catch (e) { /* none */ } }   // (step 2: going away? ask a friend to mind the garden: 94-garden-zz-8fair-8home.js)
   if (!_gfaOn() || typeof _gcpCard !== 'function') return;
   const T = _gfaNow(m), P = gardenFairPhase(T.iso, T.min, T.south), n = gardenFairNext(T.iso, T.south)[0];
   const C = _gcpCard(P && (P.phase === 'open' || P.phase === 'night') ? P.v.name + ' is here' : 'The travelling fair', 'tent');
