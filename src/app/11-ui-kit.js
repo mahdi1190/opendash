@@ -475,7 +475,7 @@ function openRecentMessages() {
   showModal(`<div class="modal-h"><h2>Recent messages</h2></div><div class="toast-recent">${list.length ? list.map(m => `<div class="toast-recent-r ${esc(m.kind || '')}">${icon(m.ic)}<span>${esc(m.text)}</span><time>${esc(when(m.at))}</time></div>`).join('') : '<p class="muted">Nothing yet. Messages you did not need straight away wait here.</p>'}</div><div class="toast-recent-f"><button type="button" class="btn btn-secondary btn-sm">Close</button></div>`, (card) => { card.querySelector('.toast-recent-f button').onclick = closeModal; });
 }
 /** You left the garden: the notes that waited for you, the newest few. */
-function toastHeldFlush() { const list = _toastHeld.splice(0).slice(-3); list.forEach(([m, o], i) => setTimeout(() => toast(m, o), 500 + i * 300)); }
+function toastHeldFlush() { const list = _toastHeld.splice(0).slice(-3); list.forEach(([m, o], i) => setTimeout(() => toast(m, Object.assign({}, o, { heldAgain: true })), 500 + i * 300)); }   // (coop2: said again, not remembered again: going straight from one garden to another, as between a friend's and your own, held them once more each time, and Recent messages filled with repeats)
 /** Close the newest toast (Esc). False when none is showing. */
 function toastDismissNewest() {
   const list = [..._toastLive].filter(c => !c.leaving);
@@ -513,7 +513,7 @@ function toast(msg, o) {
   const busy = kind !== 'err' && kind !== 'ok' && !!(o.busy || (action && _TOAST_STOP_RE.test(String(action.label))));
   const key = kind + '|' + (o.icon || '') + '|' + text;
   const ic0a = o.icon || (kind === 'ok' ? 'circle-check' : kind === 'err' ? 'circle-alert' : kind === 'warn' ? 'triangle-alert' : 'info');
-  if (!busy) _toastRemember(text, kind, ic0a);
+  if (!busy && !o.heldAgain) _toastRemember(text, kind, ic0a);   // (a held note said again was remembered when it was first said)
   // Nobody is waiting for this: it waits in Recent messages. A problem, a warning, an Undo and a wait still show.
   const plainNote = !busy && !action && kind !== 'err' && kind !== 'warn' && !o.dismiss && !o.now;
   const shy = Object.assign(() => {}, { update: () => {}, progress: () => {} });
