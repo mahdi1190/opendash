@@ -59,10 +59,17 @@ function gardenPlacedFootNear(x, y, m) {
     B.f(body, P.rockLo);
     B.cx.save(); B.cx.clip(typeof body === 'string' ? new Path2D(body) : body);
     B.f(D().blob(r, x - hw * .2, cy - ht * .14, hw * .86, ht * .4, 10, .26), P.rock, .95);
-    B.f(D().blob(r, x - hw * .42, cy - ht * .26, hw * .42, ht * .2, 8, .3), P.rockHi, .7);
+    // weathered faces, not a smooth pebble: an angular lit plane up on the left, a second smaller one, a shaded plane down the right
+    const top = y - ht, fx = (u) => x + u * hw, fy = (v) => top + v * ht;
+    B.f(B.poly([[fx(-.95), fy(.42)], [fx(-.55), fy(.06)], [fx(.08), fy(.02)], [fx(-.05), fy(.36)], [fx(-.6), fy(.58)]]), P.rockHi, .55);
+    B.f(B.poly([[fx(.1), fy(.08)], [fx(.62), fy(.2)], [fx(.48), fy(.42)], [fx(.02), fy(.34)]]), P.rock, .7);
+    B.f(B.poly([[fx(.55), fy(.3)], [fx(1.05), fy(.5)], [fx(1.05), fy(1)], [fx(.38), fy(1)], [fx(.42), fy(.62)]]), P.rockDk, .38);
+    // the rock's bedding: two faint lines across, and a fine grain in two tones
+    for (let k = 0; k < 2; k++) { const ly = fy(.48 + k * .2 + r() * .06); B.s(`M${fx(-1).toFixed(1)} ${ly.toFixed(1)}q${(hw * .9).toFixed(1)} ${(-2 - r() * 3).toFixed(1)} ${(hw * 2).toFixed(1)} ${(r() * 3).toFixed(1)}`, P.rockDk, .8, .3); }
+    for (let k = 0; k < 26; k++) B.f(B.circ(x + (r() - .5) * hw * 1.9, top + ht * (.08 + r() * .85), .45 + r() * .5), k % 2 ? P.rockDk : P.rockHi, .28);
     B.f(B.ell(x, y - ht * .06, hw * 1.1, ht * .16), P.wet, .55);   // (the wet band the tide leaves low down)
     for (let k = 0; k < 14; k++) B.f(B.circ(x + (r() - .5) * hw * 1.7, y - ht * (.03 + r() * .13), .7 + r() * .7), P.barn, .75);   // (barnacles)
-    for (let k = 0; k < 4; k++) { const sx = x + (r() - .3) * hw, sy = cy - ht * (.1 - r() * .35); B.s(`M${sx.toFixed(1)} ${sy.toFixed(1)}l${((r() - .5) * 8).toFixed(1)} ${(3 + r() * 6).toFixed(1)}l${((r() - .5) * 5).toFixed(1)} ${(2 + r() * 4).toFixed(1)}`, P.rockDk, .9, .45); }   // (cracks)
+    for (let k = 0; k < 5; k++) { const sx = x + (r() - .3) * hw, sy = cy - ht * (.1 - r() * .35); B.s(`M${sx.toFixed(1)} ${sy.toFixed(1)}l${((r() - .5) * 8).toFixed(1)} ${(3 + r() * 6).toFixed(1)}l${((r() - .5) * 5).toFixed(1)} ${(2 + r() * 4).toFixed(1)}`, P.rockDk, 1.1, .6); }   // (cracks)
     B.cx.restore();
     // lichen and a little moss on the top, where the spray does not reach
     for (let k = 0; k < 3; k++) B.f(D().blob(r, x - hw * (.45 - r() * .8), y - ht * (.86 + r() * .1), hw * (.16 + r() * .12), ht * .05, 6, .5), k ? P.lichen : '#9aa45a', .7);
