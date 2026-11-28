@@ -25,26 +25,33 @@ function _p1tbOpen(x, y) {
   try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(Math.floor(x), Math.floor(y))) return false; } catch (e) { /* open */ }
   return true;
 }
-/** A dry, walkable point right on the lip next to (bx, by), a point of the water's own outline: each of sixteen ways out from it is
- *  walked in small steps to where the water stops, and the nearest such crossing wins, a hair onto the bank. null when the bank there is
- *  no good (rock, a wall, locked land). */
+/** The nearest walkable point of the bank to the water beside (bx, by), a point of the water's own outline: each of sixteen ways out from
+ *  it is walked in small steps to where the water stops; from there, back onto the bank to the first place feet may stand (the very edge
+ *  is not walkable: the first try, which wanted the crossing itself, found none at all); the place nearest the water wins. With no crossing
+ *  in reach, the first look round (rings of points about the outline) is the fallback. null when the bank there is no good. */
 function _p1tbLip(bx, by) {
   const wet = (x, y) => { const t = gardenTerrainAt(x, y); return t === 'water' || t === 'deep'; };
-  let best = null, bd = 9;
   const ok = (x, y) => { const t = gardenTerrainAt(x, y); return !!t && t !== 'water' && t !== 'deep' && t !== 'shallows' && t !== 'slope' && (typeof _gwFree !== 'function' || _gwFree(x, y, .12)) && _p1tbOpen(x, y); };
+  let best = null, bd = 9;
   for (let a = 0; a < 16; a++) {
     const ang = a / 16 * Math.PI * 2, cx = Math.cos(ang), cy = Math.sin(ang) * .9;
     let was = wet(bx, by), px = bx, py = by;
-    for (let r = .08; r <= 1.2 && r < bd; r += .08) {
+    for (let r = .08; r <= 1.2; r += .08) {
       const x = bx + cx * r, y = by + cy * r, w = wet(x, y);
-      if (w !== was) {
-        // water to land: the lip is here, a little onto the bank; land to water: the lip is the last dry step, a little back from it
-        const lx = was ? x + cx * .1 : px - cx * .04, ly = was ? y + cy * .1 : py - cy * .04;
-        if (ok(lx, ly)) { bd = r; best = { x: lx, y: ly, ox: was ? cx : -cx, oy: was ? cy : -cy }; }   // (ox, oy: the way from the water to the bank)
-        break;
-      }
-      was = w; px = x; py = y;
+      if (w === was) { px = x; py = y; continue; }
+      // the crossing: (sx, sy) its dry side, (ox, oy) the way from the water onto the bank
+      const ox = was ? cx : -cx, oy = was ? cy : -cy, sx = was ? x : px, sy = was ? y : py;
+      for (let d = 0; d <= .9; d += .06) { const lx = sx + ox * d, ly = sy + oy * d; if (wet(lx, ly)) break; if (ok(lx, ly)) { if (d < bd) { bd = d; best = { x: lx, y: ly, ox, oy }; } break; } }
+      break;
     }
+  }
+  if (!best) for (const rad of [.4, .62, .85]) {   // (the first look: a ring of points round the outline's point)
+    for (let a = 0; a < 12 && !best; a++) {
+      const ang = a / 12 * Math.PI * 2, x = bx + Math.cos(ang) * rad, y = by + Math.sin(ang) * rad * .9;
+      if (!ok(x, y) || !(wet(x - Math.cos(ang) * (rad + .25), y - Math.sin(ang) * (rad + .25) * .9) || wet(bx, by))) continue;
+      best = { x, y, ox: Math.cos(ang), oy: Math.sin(ang) * .9 };
+    }
+    if (best) break;
   }
   return best ? { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 100) / 100, ox: +best.ox.toFixed(2), oy: +best.oy.toFixed(2) } : null;
 }
