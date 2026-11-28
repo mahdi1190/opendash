@@ -89,9 +89,11 @@ function _p1tbGlintsShow() {
   }
   p1SprKeep('pb:', keep);
 }
+/** Where you stand to pick it up: a little further up the bank, or, where that is not walkable (reeds, a wall), on its own spot. */
+function _p1tbStand(g) { const x = g.x + (g.ox || 0) * .45, y = g.y + (g.oy == null ? .4 : g.oy * .45); return typeof _gwFree !== 'function' || _gwFree(x, y, .12) ? { x, y } : { x: g.x, y: g.y }; }
 function _p1tbPick(g) {
   if (_p1tbPicked().includes(g.i)) return;
-  p1Act('scoop', { key: 'p1-pb-' + g.i, name: 'the pebble', x: g.x, y: g.y, stand: { x: g.x + (g.ox || 0) * .45, y: g.y + (g.oy == null ? .4 : g.oy * .45) } }, () => {   // (you stand on the bank side of it, never in the water)
+  p1Act('scoop', { key: 'p1-pb-' + g.i, name: 'the pebble', x: g.x, y: g.y, stand: _p1tbStand(g) }, () => {
     const pk = _p1tbPickedKey(), list = _p1tbPicked(); if (list.includes(g.i)) return;
     // (yesterday's marks go: one day's list at a time)
     const W = _gdG().wd; for (const k of Object.keys(W)) if ((k.startsWith('p1.pb.') || k.startsWith('p1.pbv.')) && !k.endsWith('.' + _gdToday())) delete W[k];
