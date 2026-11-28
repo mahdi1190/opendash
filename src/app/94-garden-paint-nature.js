@@ -50,8 +50,8 @@ window.GardenPaintNature = (function () {
         if (p === window.GardenPaintWater) waterKey = [scene, root, objects, info.data, info.season, info.tod];
         job.timer = setTimeout(step, 0);
       };
-      // (a painter that composes first, the vale: a part a task, its old picture up meanwhile, then the swap)
-      if (p.prepare) { try { p.prepare(info, swap); } catch (e) { lastError = String(e && e.stack || e); swap(); } } else swap();
+      // (a painter that works things out first, the vale and the woods: a slice a task, its old picture up meanwhile, then the swap)
+      if (p.prepare) { try { p.prepare(info, swap, scene); } catch (e) { lastError = String(e && e.stack || e); swap(); } } else swap();
     };
     job.timer = setTimeout(step, 0);
     return true;

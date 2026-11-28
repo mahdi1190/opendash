@@ -835,11 +835,43 @@ window.GardenPaintWood = (function () {
     // (speed pass) at the resolution the tick would bake a chunk in view: bakeChunk had no K here, so each of these made a 0 x 0
     // picture (a WebGL warning apiece), hid the chunk's shade and left it blank until the tick baked it again
     const cam0 = scene.cameras && scene.cameras.main, K0 = S.wantK || (window.GardenPaintGround ? GardenPaintGround.levelFor(cam0 ? cam0.zoom || 1 : 1, 1, 3) : 1);
-    if (here && !S.stale.length) for (const ch of S.chunks.values()) if (hit(ch.box, here)) ok(() => { const g = bakeChunk(ch, K0); while (!g.next().done); });
+    // (speed3: not while the garden opens behind its cover, info.staged: its ticks bake them, under the canopy's shade, before it shows)
+    if (here && !S.stale.length && !info.staged) for (const ch of S.chunks.values()) if (hit(ch.box, here)) ok(() => { const g = bakeChunk(ch, K0); while (!g.next().done); });
     S.buildMs = Math.round(performance.now() - t0);
     return { destroy: clear };
   }
+  /** (speed3) What paint(info) works out before it shows anything, a slice a task: the woods' model (unless it is kept for this land and
+   *  season), every tree texture and every floor stamp. The opening and a new hour run this first; paint() then finds them made. */
+  let prep = null;
+  function prepare(info, done, scene) {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
+    if (!info || !info.data || !info.cellAt || !scene || !scene.textures) { done(); return; }
+    const season = info.season || 'summer';
+    const steps = (function* () {
+      let M = modelMemo && modelMemo.W === info.W && modelMemo.data === info.data && modelMemo.cellAt === info.cellAt && modelMemo.season === season ? modelMemo.M : null;
+      if (!M) { M = ok(() => build(info, info.cellAt)); if (!M) return; modelMemo = M.relight ? { W: info.W, data: info.data, cellAt: info.cellAt, season, tod: info.tod || 'day', M } : null; yield; }
+      const GP = window.GardenNativePainted, seen = new Set(); let t0 = performance.now();
+      const room = () => performance.now() - t0 > 8;
+      for (const t of M.trees) {
+        const k = t.kit ? kitKey(t, season) : t.id + '|' + t.v + '|' + t.h; if (seen.has(k)) continue; seen.add(k);
+        if (t.kit) ok(() => { const im = GardenPaintTrees.image(scene, { species: t.kit, season, v: t.v, h: t.h, x: 0, y: 0 }); if (im) im.destroy(); });
+        else if (GP && GP.objectImage) ok(() => { const im = GP.objectImage(scene, t.id, t.v, season, { h: t.h }, 0, 0, false); if (im) im.destroy(); });
+        if (room()) { yield; t0 = performance.now(); }
+      }
+      for (const f of M.floors) if (f.kind === 'stamp') { stampCanvas(f.id, f.v, season, f.h); if (room()) { yield; t0 = performance.now(); } }
+    })();
+    const job = prep = { timer: 0 };
+    const step = () => {
+      job.timer = 0; if (prep !== job) return;
+      if (!scene.textures || !scene.textures.game) { prep = null; done(); return; }
+      let r = null; try { r = steps.next(); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }
+      if (!r.done) { job.timer = setTimeout(step, 0); return; }
+      prep = null; done();
+    };
+    job.timer = setTimeout(step, 0);
+  }
   function clear() {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
     if (!state) return; const S = state; state = null;
     // the floor pictures are handed on, not destroyed: a paint() straight after (a repaint) keeps them up until its own are
     // baked; if none comes in this turn they go
@@ -960,5 +992,5 @@ window.GardenPaintWood = (function () {
    *  woodland stops the feet where its knot is drawn and nowhere else (94-garden-world-0walk.js gardenLockedPlotOpenToFeet). */
   function thicketCells() { const S = state; if (!S || !S.M) return null; if (!S.thicketCells) { const set = new Set(), cols = GARDEN_WORLD.cols; for (const t of S.M.trees) if (t.thicket) set.add(t.cy * cols + t.cx); S.thicketCells = set; } return S.thicketCells; }
   // (read only: where every tree of the woods stands, in cells, for what is set out near them: 94-garden-1stored.js)
-  return { shadesOak: true, ownsRegion, probe, paint, tick, clear, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
+  return { shadesOak: true, ownsRegion, probe, paint, prepare, tick, clear, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
 })();

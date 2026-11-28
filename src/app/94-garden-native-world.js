@@ -556,21 +556,36 @@ window.GardenNativeWorld = (function () {
     // on the land are made after them, a slice a pass (syncOwe). The world is ready to show (prepareCaches) when all of it is there.
     function openPaint(sc, cellAt) {
       terrainCellAt = cellAt;
-      const job = openJob = { timer: 0 };
-      const finish = () => { if (openJob !== job) return; openJob = null; sorted = true; modelKey = ''; if (!syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0); };
-      // then the low ground foliage's rows are worked out, a slice a task, before the first pass of things asks for them (a third of a second)
-      const end = () => {
-        if (openJob !== job) return;
-        const steps = typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null;
-        const slice = () => { job.timer = 0; if (openJob !== job || dead) return; const t0 = performance.now(); let r = { done: !steps }; try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 8); } catch (e) { r = { done: true }; } if (!r.done) { job.timer = setTimeout(slice, 0); return; } finish(); };
+      const job = openJob = { timer: 0 }, T = window.GardenPaintedTerrain;
+      const info = { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt, staged: true };
+      // each step a task: a generator run in slices of about 8 ms (one step of it may be longer: a peak's height field), then the next
+      function run(steps, then) {
+        function slice() {
+          job.timer = 0; if (openJob !== job || dead) return;
+          const t0 = performance.now(); let r = { done: !steps };
+          try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 8); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); r = { done: true }; }
+          if (!r.done) { job.timer = setTimeout(slice, 0); return; }
+          then();
+        }
         job.timer = setTimeout(slice, 0);
-      };
-      job.timer = setTimeout(() => {
+      }
+      // 1. the fells: worked out (a peak a step), then built
+      function fells() { run(T && T.prepareSteps ? T.prepareSteps(sc) : null, () => { paintTerrain(sc); sorted = true; job.timer = setTimeout(nature, 0); }); }
+      // 2. the painted nature, a painter a task (its own job, 94-garden-paint-nature.js paintStaged)
+      function nature() {
         job.timer = 0; if (openJob !== job || dead) return;
-        paintTerrain(sc); sorted = true;
-        if (!window.GardenPaintNature || !GardenPaintNature.paintStaged) { natureLayers(sc, cellAt); end(); return; }
-        job.timer = setTimeout(() => { job.timer = 0; if (openJob !== job || dead) return; try { GardenPaintNature.paintStaged(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }, end); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); end(); } }, 0);
-      }, 0);
+        if (!window.GardenPaintNature || !GardenPaintNature.paintStaged) { natureLayers(sc, cellAt); rest(); return; }
+        try { GardenPaintNature.paintStaged(scene, rootNode._inner, objects._inner || objects.target, info, rest); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); rest(); }
+      }
+      // 3. what the first passes and the walk ask for once: the fells' standing rocks, the low ground foliage's rows (a third of a second
+      // each, in one go)
+      function rest() {
+        if (openJob !== job) return;
+        run(T && T.standingSteps ? T.standingSteps() : null, () => run(typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null, finish));
+      }
+      // 4. then the things on the land, a slice a pass (syncOwe)
+      function finish() { if (openJob !== job) return; openJob = null; sorted = true; modelKey = ''; if (!syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0); }
+      fells();
     }
     // The canonical cell table the terrain is drawn from (speed3: a function of its own, with a signature of what it holds, so a change of
     // the land's signature that leaves every cell as it was, a secret way opened or a painter's level step, does not draw the ground again)

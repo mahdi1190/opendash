@@ -1123,7 +1123,9 @@ window.GardenPaintedTerrain = (function () {
 
   /* ---------- the handle the world uses ---------- */
   /** The tall pieces: [{ key, box, x, y, draw(B) }], each baked once and sorted by its base line y. */
-  function occluders(L, ops, season, sig, collect) {
+  function occluders(L, ops, season, sig, collect) { const steps = occludersSteps(L, ops, season, sig, collect); let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+  /** (speed3) The same, a peak a step (each peak's height field is a tenth of a second or more): see prepareSteps. */
+  function* occludersSteps(L, ops, season, sig, collect) {
     const kit = KIT(), P = PAL[season] || PAL.summer, snowy = SNOW[season] > 90, out = [];
     for (const pk of L.peaks) {
       const b = kit.bboxOf(pk.pts), w = b[2] - b[0], d = b[3] - b[1], sharp = /east/.test(pk.id), H = sharp ? Math.min(400, w * .78) : Math.min(330, w * .64);
@@ -1149,6 +1151,7 @@ window.GardenPaintedTerrain = (function () {
           collect.push({ x0: x / cw, y0, x1: (x + step) / cw, y1, src: 'mountain (' + (pk.name || (sharp ? 'the Horn' : 'the west peak')) + ')' });
         } }
       out.push({ key: sig + '|peak|' + pk.id, box: pbox, x: ox, y: oy, K: 3, draw: B => peakArt(B, w, d, H, snowS, P, seed, sharp, foot, pbox) }); void fade;
+      yield;
     }
     // tors framing the gaps in the Edge: the pass and the falls cave stair stand between rock
     const gapAt = [].concat(L.gates.filter(g => g.kind === 'pass').map(g => [g.x + .5, g.y + .9]), L.falls && L.falls.caveStair ? [L.falls.caveStair] : []);
@@ -1175,6 +1178,16 @@ window.GardenPaintedTerrain = (function () {
       out.push({ key: sig + '|fingerpost', box: [-70, -ph - 16, 40, 8], x: me.post.x, y: me.post.y, draw: B => fingerpostArt(B, ph, P, snowy) }); }
     for (const op of ops) for (const p of op.pines || []) out.push({ key: sig + '|pine|' + p.seed, box: [-p.h * .72, -p.h - 14, p.h * .85, 10], x: p.x, y: p.y, fade: crownFade(p.h, p.h * .9), draw: B => pineArt(B, p.h, P, p.seed, snowy) });
     return out;
+  }
+  /** (speed3) What build() works out from the layout and the season alone (its composition, each peak's height field, the tall
+   *  pieces), a step at a time: the garden opening runs it a step a task before it builds (it was half a second inside the build).
+   *  build() then finds it all worked out. */
+  function* prepareSteps(sc) {
+    if (!KIT() || !wanted()) return;
+    const W = GARDEN_WORLD, L = readLayout(W); if (!L) return; yield;
+    const season = sc.season || 'summer', sig = 'gpt-3|' + season + '|' + (GardenIslandLayout.fingerprint || '');
+    if (!(composed && composed.sig === sig)) { const ops = ok(() => compose(L, season)); if (!ops) return; composed = { sig, ops, occ: null, feet: null }; standOps = ops.filter(o => /\.boulder\(|\.stand\(/.test(String(o.draw))); standMemo = null; yield; }
+    if (!composed.occ) { const feetNew = [], c = composed, steps = occludersSteps(L, c.ops, season, sig, feetNew); let r = steps.next(); while (!r.done) { yield; r = steps.next(); } if (composed === c) { c.occ = r.value; c.feet = feetNew; } }
   }
   function build(scene, parent, sc, objParent) {
     const t0 = performance.now(), kit = KIT(); if (!kit || !wanted()) return null;
@@ -1227,7 +1240,9 @@ window.GardenPaintedTerrain = (function () {
   // px: smaller than this is a stone you step over (the brush's smallest boulders, 7 to 12 px, are smaller than your feet:
   // as blocks they were little walls with next to nothing drawn on them, the collision audit, 19 Nov 2026)
   const STAND_MIN = Object.freeze({ w: 13, h: 7 });
-  function standing() {
+  function standing() { const steps = standingSteps(); let r = steps.next(); while (!r.done) r = steps.next(); return r.value || []; }
+  /** (speed3) standing(), a few ops a step, so the opening can work it out in slices before the walk asks for it. */
+  function* standingSteps() {
     const kit = KIT(); if (!kit || !wanted() || !standOps) return [];
     if (standMemo && standMemo.sig === standSigNow) return standMemo.list;
     const W = GARDEN_WORLD, list = [], c = document.createElement('canvas'); c.width = c.height = 2; const cx = c.getContext('2d'), B = kit.brush(cx), draw = B.boulder;
@@ -1243,8 +1258,9 @@ window.GardenPaintedTerrain = (function () {
     // (a slab is never painted on a path now (compose 3b), so every slab that is drawn stops the feet: one a little way
     // off the pass path was still left out here and walked over, the collision audit, 19 Nov 2026)
     B.stand = function (x, y, rx, ry) { const m = cx.getTransform(), X = m.a * x + m.c * y + m.e, Y = m.b * x + m.d * y + m.f; if (mine(X, Y)) list.push({ x: +(X / W.cellW).toFixed(3), y: +((Y - W.sky) / W.cellH).toFixed(3), rx: +(rx / W.cellW).toFixed(3), ry: +(ry / W.cellH).toFixed(3) }); };
-    for (const o of standOps) ok(() => { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); try { o.draw(B, kit.rng(o.seed || 1), o.bb); } finally { cx.restore(); cx.filter = 'none'; cx.globalAlpha = 1; } });
-    standMemo = { sig: standSigNow, list };
+    const sig0 = standSigNow; let n = 0;
+    for (const o of standOps) { ok(() => { cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); try { o.draw(B, kit.rng(o.seed || 1), o.bb); } finally { cx.restore(); cx.filter = 'none'; cx.globalAlpha = 1; } }); if (++n % 6 === 0) yield; }
+    if (standSigNow === sig0) standMemo = { sig: standSigNow, list };
     return list;
   }
   /**
@@ -1311,5 +1327,5 @@ window.GardenPaintedTerrain = (function () {
     return off > hw * (1 - depth * 2) - margin || off < -hw * .78 + margin;
   }
   function roomEntrance(id) { return current && current.roomEntrances && current.roomEntrances[id] || null; }
-  return { wanted, build, paintTo, profile, owns, ownsRegion, status, compose, readLayout, roomEntrance, PAL, trunks: () => (wanted() && trunkFeet) || null, feet: () => (wanted() ? feet : []), feetSig: () => (wanted() ? feetSigNow : ''), folds: () => [], standing, gorgeCovers, standSig: () => (wanted() && standOps ? standSigNow : '') };
+  return { wanted, build, prepareSteps, standingSteps, paintTo, profile, owns, ownsRegion, status, compose, readLayout, roomEntrance, PAL, trunks: () => (wanted() && trunkFeet) || null, feet: () => (wanted() ? feet : []), feetSig: () => (wanted() ? feetSigNow : ''), folds: () => [], standing, gorgeCovers, standSig: () => (wanted() && standOps ? standSigNow : '') };
 })();
