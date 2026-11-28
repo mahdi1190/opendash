@@ -365,16 +365,30 @@ function gardenGrowWildTick(m) {
   if (changed) _gwm.cache.clear();
   return changed ? { moments } : null;
 }
+/** The far corners of the layout: land a few cells from every path, fixed thing, rock and reservation (worked out once a layout, from its
+ *  own cells; the vale is busy, so three cells is far). A week's corner is the first of them, in that week's own seeded order, that is
+ *  rough grass in land of yours, clear of the patches. */
+let _gwmFar = null, _gwmFarId = null;
+function _gwmFarCells() {
+  let D = null; try { D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; } catch (e) { D = null; }
+  if (_gwmFar && _gwmFarId === D) return _gwmFar;
+  const W = GARDEN_WORLD, F = GROW_MEADOW.corner.far, bad = new Uint8Array(W.cols * W.rows), out = [];
+  for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) { let b = null; try { b = gardenIslandBaseCell(x, y); } catch (e) { b = null; } if (!b || b.route || b.staticId || b.solid || b.reservation || !b.land || b.beach || b.freshwater) bad[y * W.cols + x] = 1; }
+  for (let y = F; y < W.rows - F; y++) for (let x = F; x < W.cols - F; x++) {
+    let far = true;
+    for (let dy = -F; dy <= F && far; dy++) for (let dx = -F; dx <= F && far; dx++) if (bad[(y + dy) * W.cols + x + dx]) far = false;
+    if (far) out.push([x, y]);
+  }
+  _gwmFar = out; _gwmFarId = D;
+  return out;
+}
 function _gwmCornerSpot(m, week, recs) {
-  const g = _gdG(), rnd = gardenRand('gw-wc|' + week + '|' + (g.since || '')), W = GARDEN_WORLD, F = GROW_MEADOW.corner.far;
-  for (let i = 0; i < GROW_MEADOW.corner.tries; i++) {
-    const x = 4 + Math.floor(rnd() * (W.cols - 8)), y = 4 + Math.floor(rnd() * (W.rows - 8));
+  const g = _gdG(), list = _gwmFarCells(); if (!list.length) return null;
+  const seed = 'gw-wc|' + week + '|' + (g.since || ''), order = list.map(c => [gardenHash(seed + '|' + c[0] + ',' + c[1]), c]).sort((a, b) => a[0] - b[0]);
+  for (const [, [x, y]] of order) {
     if (gardenGrowWildAt(x + 0.5, y + 0.5, m)) continue;
     if (recs.some(r => Math.hypot(r.fx / 10 - x - 0.5, r.fy / 10 - y - 0.5) < 5)) continue;
-    let far = true;
-    for (let dy = -F; dy <= F && far; dy++) for (let dx = -F; dx <= F && far; dx++) { let b = null; try { b = gardenIslandBaseCell(x + dx, y + dy); } catch (e) { b = null; } if (!b || b.route || b.staticId || b.solid || b.reservation) far = false; }
-    if (!far) continue;
-    // a little patch round it, all of it rough grass
+    // a little patch round it, most of it rough grass
     let ok = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!gardenGrowWildAt(x + dx + 0.5, y + dy + 0.5, m)) ok++;
     if (ok >= 3) return { x: x + 0.5, y: y + 0.5 };
   }

@@ -21,7 +21,7 @@ const GROW_MEADOW = Object.freeze({
   days: Object.freeze([2, 4, 7]),          // sown -> sprouting -> in leaf -> in bloom (days since sown; rain after sowing wakes it at once)
   mowDays: 14, posyN: 3,
   spread: 0.6,                             // once a week, the chance a patch in bloom grows a ring wider
-  corner: Object.freeze({ far: 6, tries: 90, r: 14, kinds: Object.freeze({ spring: Object.freeze(['cowslip', 'meadow-grass']), summer: Object.freeze(['poppy', 'meadow-grass']), autumn: Object.freeze(['meadow-grass', 'oxeye-daisy']), winter: Object.freeze(['poppy', 'meadow-grass']) }) }),
+  corner: Object.freeze({ far: 3, r: 14, kinds: Object.freeze({ spring: Object.freeze(['cowslip', 'meadow-grass']), summer: Object.freeze(['poppy', 'meadow-grass']), autumn: Object.freeze(['meadow-grass', 'oxeye-daisy']), winter: Object.freeze(['poppy', 'meadow-grass']) }) }),
   xp: Object.freeze({ sow: 1, bloom: 5, mow: 1, corner: 3, posy: 1 }),
   view: 1.6,                               // patches within this many screens of you are drawn
 });
