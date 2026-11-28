@@ -303,12 +303,12 @@ function _p1dsShow() {
   if (look && spots[0]) {
     const s = spots[k++], key = 'door:thing';
     keep.add(key);
-    p1Spr(key, { x: s.x, y: s.y, z: s.y + .02, svg: () => `<g transform="scale(${s.dir < 0 ? -1 : 1} 1)">${p1DoorSvg(look, { k: 1.15 })}</g>`, hit: .55, hitUp: 9, label: visit ? 'Something on their step' : 'Something on your step', cursor: 'hand', onClick: () => _p1dsOpen() }, 'l' + look + s.dir);
+    p1Spr(key, { x: s.x, y: s.y, z: s.y + .02, svg: () => `<g transform="scale(${s.dir < 0 ? -1 : 1} 1)">${p1DoorSvg(look, { k: 1.02 })}</g>`, hit: .55, hitUp: 9, label: visit ? 'Something on their step' : 'Something on your step', cursor: 'hand', onClick: () => _p1dsOpen() }, 'l' + look + s.dir);
   }
   for (let i = 0; i < nParcels && spots[k]; i++) {
     const s = spots[k++], a = parcels[i], key = 'door:parcel' + i, fid = a ? a.f : '';
     keep.add(key);
-    p1Spr(key, { x: s.x, y: s.y, z: s.y + .021, svg: () => _p1dsParcelSvg(fid, i), hit: .5, hitUp: 9, label: a ? 'A parcel from ' + (typeof _gscFirst === 'function' ? _gscFirst(fid) : 'a friend') : 'A parcel', cursor: 'hand', onClick: () => { if (a) _p1dsUnwrap(a); else _p1dsTheirParcel(); } }, 'p' + (a ? a.id + '|' + _p1dsBanner(fid) : 'v' + i));
+    p1Spr(key, { x: s.x, y: s.y, z: s.y + .021, svg: () => _p1dsParcelSvg(fid, i), hit: .5, hitUp: 9, label: a ? (_p1dsFriendKnown(fid) ? 'A parcel from ' + _gscFirst(fid) : 'A parcel from a friend') : 'A parcel', cursor: 'hand', onClick: () => { if (a) _p1dsUnwrap(a); else _p1dsTheirParcel(); } }, 'p' + (a ? a.id + '|' + _p1dsBanner(fid) : 'v' + i));
   }
   p1SprKeep('door:', keep);
 }
@@ -381,6 +381,9 @@ function _p1dsUnwrap(a) {
   const go = () => { try { if (typeof gardenSocialUnwrap === 'function') gardenSocialUnwrap(a.id); } catch (e) { _p1Err('door unwrap', e); } _p1ds.key = ''; setTimeout(() => { try { _p1dsShow(); } catch (e) { /* next tick */ } }, 400); };
   if (P) p1Act('scoop', { key: 'p1-parcel', name: 'the parcel', x: P.x, y: P.y, stand: { x: P.x, y: P.y + .55 } }, go, .55); else go();
 }
+/** 'Unwrap Sam’s parcel', or, from somebody no longer in your friends list, 'Unwrap the parcel'. */
+function _p1dsFriendKnown(fid) { try { return typeof _gscFriend === 'function' && !!_gscFriend(fid) && typeof _gscFirst === 'function'; } catch (e) { return false; } }
+function _p1dsParcelWords(fid) { return _p1dsFriendKnown(fid) ? `Unwrap ${_gscFirst(fid)}’s parcel` : 'Unwrap the parcel'; }
 /* on a visit: your friend's step */
 function _p1dsTheirs() {
   const P1 = p1Theirs(), ds = P1 && P1.ds, row = ds && ds[0] ? P1_DOOR.find(r => r.look === ds[0] && !r.only) : null;
@@ -422,7 +425,7 @@ p1Feature({
     if (t && Math.hypot(t.x - px, (t.y - py) * 1.3) <= 1.5) out.push({ key: 'p1:door', src: 'p1:door', act: 'p1-door', words: visit ? 'Look at their step' : row ? 'See what is on the step' : 'Look at the step', x: t.x, y: t.y, promptY: t.y - 1.05, pri: .5, run: () => { _p1dsOpen(); return true; } });
     if (!visit) {
       const ps = _p1dsParcels();
-      for (let i = 0; i < ps.length; i++) { const S = p1SprGet('door:parcel' + i); if (!S || Math.hypot(S.x - px, (S.y - py) * 1.3) > 1.4) continue; const a = ps[i]; out.push({ key: 'p1:parcel:' + a.id, src: 'p1:parcel:' + a.id, act: 'p1-parcel', words: `Unwrap ${typeof _gscFirst === 'function' ? _gscFirst(a.f) : 'a friend'}’s parcel`, x: S.x, y: S.y, promptY: S.y - 1.05, pri: .45, run: () => { _p1dsUnwrap(a); return true; } }); }
+      for (let i = 0; i < ps.length; i++) { const S = p1SprGet('door:parcel' + i); if (!S || Math.hypot(S.x - px, (S.y - py) * 1.3) > 1.4) continue; const a = ps[i]; out.push({ key: 'p1:parcel:' + a.id, src: 'p1:parcel:' + a.id, act: 'p1-parcel', words: _p1dsParcelWords(a.f), x: S.x, y: S.y, promptY: S.y - 1.05, pri: .45, run: () => { _p1dsUnwrap(a); return true; } }); }
       return;
     }
     // on a friend's garden: leave a parcel on their step (at their door)

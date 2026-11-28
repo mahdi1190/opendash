@@ -44,6 +44,11 @@ function p1Spr(key, spec, sig) {
   const lift = spec.lift || 0, z = spec.z == null ? null : spec.z;
   if (S.x !== spec.x || S.y !== spec.y || S.lift !== lift || S.z !== z) { S.x = spec.x; S.y = spec.y; S.lift = lift; S.z = z; S.tf = null; S.zk = null; }
   if (S._p1sig !== sig) { S._p1sig = sig; wdArt(S, art()); }
+  // back in view after the garden hid it (gart-off: display none on it and everything in it): its drawing is put in again, as the
+  // game does for figures that come back into view (94-garden-zz-6move.js), or it could stay hidden (the chime's threads did)
+  const off = !!S._off;
+  if (S._p1off && !off && S.node) { try { S.node.innerHTML = S.svg || ''; } catch (e) { /* drawn at the next change */ } }
+  S._p1off = off;
   if (spec.onClick) S.onClick = spec.onClick;
   return S;
 }

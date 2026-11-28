@@ -25,18 +25,28 @@ function _p1tbOpen(x, y) {
   try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(Math.floor(x), Math.floor(y))) return false; } catch (e) { /* open */ }
   return true;
 }
-/** A dry, walkable point on the lip next to (bx, by), a point of the water's own edge; null when the bank there is no good. */
+/** A dry, walkable point right on the lip next to (bx, by), a point of the water's own outline: each of sixteen ways out from it is
+ *  walked in small steps to where the water stops, and the nearest such crossing wins, a hair onto the bank. null when the bank there is
+ *  no good (rock, a wall, locked land). */
 function _p1tbLip(bx, by) {
   const wet = (x, y) => { const t = gardenTerrainAt(x, y); return t === 'water' || t === 'deep'; };
-  for (const rad of [.4, .62, .85]) for (let a = 0; a < 12; a++) {
-    const ang = a / 12 * Math.PI * 2, x = bx + Math.cos(ang) * rad, y = by + Math.sin(ang) * rad * .9, t = gardenTerrainAt(x, y);
-    if (!t || t === 'water' || t === 'deep' || t === 'shallows' || t === 'slope') continue;
-    if (typeof _gwFree === 'function' && !_gwFree(x, y, .14)) continue;
-    if (!_p1tbOpen(x, y)) continue;
-    if (!(wet(x - Math.cos(ang) * (rad + .25), y - Math.sin(ang) * (rad + .25) * .9) || wet(bx, by))) continue;
-    return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+  let best = null, bd = 9;
+  const ok = (x, y) => { const t = gardenTerrainAt(x, y); return !!t && t !== 'water' && t !== 'deep' && t !== 'shallows' && t !== 'slope' && (typeof _gwFree !== 'function' || _gwFree(x, y, .12)) && _p1tbOpen(x, y); };
+  for (let a = 0; a < 16; a++) {
+    const ang = a / 16 * Math.PI * 2, cx = Math.cos(ang), cy = Math.sin(ang) * .9;
+    let was = wet(bx, by), px = bx, py = by;
+    for (let r = .08; r <= 1.2 && r < bd; r += .08) {
+      const x = bx + cx * r, y = by + cy * r, w = wet(x, y);
+      if (w !== was) {
+        // water to land: the lip is here, a little onto the bank; land to water: the lip is the last dry step, a little back from it
+        const lx = was ? x + cx * .1 : px - cx * .04, ly = was ? y + cy * .1 : py - cy * .04;
+        if (ok(lx, ly)) { bd = r; best = { x: lx, y: ly }; }
+        break;
+      }
+      was = w; px = x; py = y;
+    }
   }
-  return null;
+  return best ? { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 100) / 100 } : null;
 }
 /** Today's glints, worked out a few water rows a tick (a short time budget), the same on every screen: [{ i, x, y }]. */
 function _p1tbGlintsWork() {

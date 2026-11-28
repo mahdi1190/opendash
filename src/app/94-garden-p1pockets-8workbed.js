@@ -68,6 +68,12 @@ function _p1wbGrow() {
 }
 
 /* ---------- drawing it: what grows in each square ---------- */
+/** One square's planting: a low mound of leaves that fills it, and on it one bud, or, once open, a clump of three stems of the flower. */
+function _p1wbClump(F, size, open, k, i) {
+  const lean = (p1Hash('p1wbc|' + i) % 3) - 1, leaves = `<ellipse cx="0" cy="-.6" rx="${(6.4 * k).toFixed(1)}" ry="${(2.1 * k).toFixed(1)}" fill="#3e6a34"/><ellipse cx="-1.4" cy="-1.3" rx="${(4.2 * k).toFixed(1)}" ry="${(1.4 * k).toFixed(1)}" fill="#5e8a44"/><ellipse cx="-2.2" cy="-1.8" rx="${(1.8 * k).toFixed(1)}" ry=".7" fill="#8aba5e" opacity=".8"/>`;
+  if (!open) return leaves + _p1wbPlant(F, size, false, k);
+  return leaves + `<g transform="translate(${(-3.6 * k).toFixed(1)} .2) rotate(${-8 + lean * 3})">${_p1wbPlant(F, Math.max(1, size - 1), true, k * .78)}</g><g transform="translate(${(3.4 * k).toFixed(1)} .4) rotate(${7 + lean * 3})">${_p1wbPlant(F, Math.max(1, size - 1), true, k * .82)}</g>` + _p1wbPlant(F, size, true, k);
+}
 function _p1wbPlant(F, size, open, k) {
   const s = (size === 3 ? 1.35 : size === 2 ? 1.12 : .92) * (k || 1), stem = (open ? 8 : 5) * s;
   let g = `<path d="M0 0V${(-stem).toFixed(1)}" stroke="#4f7a3a" stroke-width="${(1.1 * s).toFixed(2)}"/><path d="M0 ${(-stem * .35).toFixed(1)}q-3 -1 -4 -3.4q2.6 -.2 4 1.6M0 ${(-stem * .55).toFixed(1)}q3 -1 3.8 -3q-2.4 0 -3.8 1.4" fill="#5e8a44"/>`;
@@ -92,7 +98,7 @@ function _p1wbSvg(C, sq, f, full) {
   const cells = full ? P1_BED_SQ.map((q, i) => [1 + (p1Hash('p1wbf|' + i) % 3), i % 3, 0]) : sq;
   for (let i = 0; i < Math.min(12, cells.length); i++) {
     const q = P1_BED_SQ[i], c = cells[i], open = full || _p1wbNow() - c[2] >= P1WB.open;
-    g += `<g transform="translate(${q.x} ${q.y})">${_p1wbPlant(flowers[c[1] % 3], c[0], open, i < 6 ? .92 : 1)}</g>`;
+    g += `<g transform="translate(${q.x} ${q.y})">${_p1wbClump(flowers[c[1] % 3], c[0], open, (i < 6 ? .92 : 1) * 1.25, i)}</g>`;
   }
   if (!cells.length) g += `<g transform="translate(48 -26)">${_P1WB_ROBIN}</g>`;
   if (full || cells.length >= 12 && cells.every(c => _p1wbNow() - c[2] >= P1WB.open)) g += `<g transform="translate(-20 -34)">${_P1WB_BEE}</g><g transform="translate(26 -38)">${_P1WB_FLY}</g>`;
