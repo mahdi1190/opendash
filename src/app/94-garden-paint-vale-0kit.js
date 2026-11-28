@@ -306,7 +306,7 @@ window.GardenPaintVale = (function () {
     const step = () => {
       job.timer = 0; if (prep !== job) return;
       let r = null; const t0 = performance.now();
-      try { do r = job.steps.next(); while (!r.done && performance.now() - t0 < 4); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }
+      try { do r = job.steps.next(); while (!r.done && performance.now() - t0 < (info.staged ? 25 : 4)); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }   // (behind the opening's cover, fuller slices)
       if (!r.done) { job.timer = setTimeout(step, 0); return; }
       prep = null; done();
     };

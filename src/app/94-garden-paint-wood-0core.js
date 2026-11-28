@@ -864,7 +864,7 @@ window.GardenPaintWood = (function () {
     const step = () => {
       job.timer = 0; if (prep !== job) return;
       if (!scene.textures || !scene.textures.game) { prep = null; done(); return; }
-      let r = null; try { r = steps.next(); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }
+      let r = null; const t0 = performance.now(); try { do r = steps.next(); while (!r.done && info.staged && performance.now() - t0 < 25); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }   // (behind the opening's cover, fuller slices)
       if (!r.done) { job.timer = setTimeout(step, 0); return; }
       prep = null; done();
     };

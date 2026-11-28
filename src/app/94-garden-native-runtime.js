@@ -507,7 +507,10 @@ window.GardenNative = (function () {
         const now = performance.now(), cache = s.world.prepareCaches ? s.world.prepareCaches() : { ready: true };
         Object.assign(cacheReport, cache); cacheReport.frames++; cacheReport.ms = now - started;
         GardenNativeArt.updateAll(s.scene, now); if (s.water) s.water.update(now, 0, s.lighting.environment());
-        const cacheDone = cache.ready || now - started >= 6000;
+        // (speed3) while the world is still making itself a slice at a time (cache.building) the opening waits for it, up to 20 s, and the
+        // "took too long" error stays ten seconds ahead of it; shown after 6 s regardless, things still came in after it had opened
+        if (cache.building && now - started < 20000) { clearTimeout(timer); timer = setTimeout(tooLong, 10000); }
+        const cacheDone = cache.ready || now - started >= (cache.building ? 20000 : 6000);
         if (cacheDone) cacheReport.state = cache.ready ? 'ready' : 'continuing';
         if (shaderState) { if (cacheDone) warmMain(shaderState); return; }
         if (!jobs) {
@@ -541,8 +544,23 @@ window.GardenNative = (function () {
     };
     s.stopShaderPreparation = () => { if (finished) return; finished = true; cleanup(); report.state = 'cancelled'; report.ms = performance.now() - started; cacheReport.renderState = 'cancelled'; };
     s.scene.events.once('shutdown', shutdown); s.game.canvas.addEventListener('webglcontextlost', lost);
-    timer = setTimeout(() => finish(new Error('The garden graphics took too long to open. Reopen the garden to try again.')), 10000);
+    const tooLong = () => finish(new Error('The garden graphics took too long to open. Reopen the garden to try again.'));
+    timer = setTimeout(tooLong, 10000);
     s.game.events.on('postrender', advance);
+  }
+  /* (speed3) The first frame of play works out, once, what each part of the garden's life needs (the fish schools' water, the pets'
+     resting spots, the folk's plans and paths, the things you can do where you stand): all of it fell in the first frame after the
+     garden showed, half a second. Behind the cover, each part runs one step of its own frame, a task apiece, before it shows. */
+  function warmFirstFrame(s, then) {
+    const parts = [() => _gwFishFrame(.016), () => _gwBugsFrame(.016), () => _gwPetFrame(.016), () => _gwSpritesFrame(.016), () => { if (typeof _ptw !== 'undefined' && _ptw.on) _ptwFrame(performance.now(), true); }, () => s.world.update(performance.now(), 16)];
+    let i = 0;
+    const step = () => {
+      if (s.dead) return;
+      const f = parts[i++]; if (!f) { then(); return; }
+      if (s.world && !inRoom()) { _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs(); try { f(); } catch (error) { /* the first frame of play does it */ } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; } }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
   }
   function openingVisibility(s) {
     if (s.dead || !s.ready || !s.scene) return;
@@ -605,7 +623,9 @@ window.GardenNative = (function () {
           s.lighting.update(performance.now(), 16); GardenNativeArt.updateAll(s.scene, performance.now()); if (s.frontier) s.frontier.update(performance.now(), 0); let presentationEnvironment = null; if (s.surface) s.surface.update(performance.now(), 0, presentationEnvironment = s.lighting.environment()); if (s.water) s.water.update(performance.now(), 0, presentationEnvironment || s.lighting.environment());
           prepareShaders(s, error => {
             if (error) { lastError = String(error && error.message || error); clearTimeout(s.slowTimer); retry('The garden could not open: ' + lastError); console.error('[native garden]', error); return; }
+            warmFirstFrame(s, () => { if (s.dead) return;
             bindInput(s); _gwBuildCamUi(box); s.ready = true; clearTimeout(s.slowTimer); s.loadMs = performance.now() - s.started; openingVisibility(s); host.style.visibility = ''; loading.remove(); box.focus({ preventScroll: true });
+            });
           });
         } catch (error) { lastError = String(error && error.message || error); loading.textContent = 'The garden could not open: ' + lastError; throw error; }
       }, update(time, delta) { step(s, time, delta); } };

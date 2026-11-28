@@ -558,30 +558,32 @@ window.GardenNativeWorld = (function () {
       terrainCellAt = cellAt;
       const job = openJob = { timer: 0 }, T = window.GardenPaintedTerrain;
       const info = { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt, staged: true };
-      // each step a task: a generator run in slices of about 8 ms (one step of it may be longer: a peak's height field), then the next
+      // each step a task: a generator run in slices of about 25 ms (one step of it may be longer: a peak's height field), then the next
+      // (behind the cover a slice can be fuller: every slice's end is a frame of its own, and the frames were most of the opening's time)
       function run(steps, then) {
         function slice() {
           job.timer = 0; if (openJob !== job || dead) return;
           const t0 = performance.now(); let r = { done: !steps };
-          try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 8); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); r = { done: true }; }
+          try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 25); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); r = { done: true }; }
           if (!r.done) { job.timer = setTimeout(slice, 0); return; }
           then();
         }
         job.timer = setTimeout(slice, 0);
       }
-      // 1. the fells: worked out (a peak a step), then built
-      function fells() { run(T && T.prepareSteps ? T.prepareSteps(sc) : null, () => { paintTerrain(sc); sorted = true; job.timer = setTimeout(nature, 0); }); }
+      // 1. the fells: worked out (a peak a step), then built, then their standing rocks (the walk's grid asks for them next: 120 ms in one go)
+      function fells() { run(T && T.prepareSteps ? T.prepareSteps(sc) : null, () => { paintTerrain(sc); sorted = true; run(T && T.standingSteps ? T.standingSteps() : null, tide); }); }
+      // and the tide pools' candidate places along the shore, which the vale's tide rocks ask for (a tenth of a second in one go)
+      function tide() { run(typeof gardenTidePoolPrepSteps === 'function' ? gardenTidePoolPrepSteps() : null, nature); }
       // 2. the painted nature, a painter a task (its own job, 94-garden-paint-nature.js paintStaged)
       function nature() {
-        job.timer = 0; if (openJob !== job || dead) return;
+        if (openJob !== job || dead) return;
         if (!window.GardenPaintNature || !GardenPaintNature.paintStaged) { natureLayers(sc, cellAt); rest(); return; }
         try { GardenPaintNature.paintStaged(scene, rootNode._inner, objects._inner || objects.target, info, rest); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); rest(); }
       }
-      // 3. what the first passes and the walk ask for once: the fells' standing rocks, the low ground foliage's rows (a third of a second
-      // each, in one go)
+      // 3. what the first pass asks for once: the low ground foliage's rows (a third of a second in one go)
       function rest() {
         if (openJob !== job) return;
-        run(T && T.standingSteps ? T.standingSteps() : null, () => run(typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null, finish));
+        run(typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null, finish);
       }
       // 4. then the things on the land, a slice a pass (syncOwe)
       function finish() { if (openJob !== job) return; openJob = null; sorted = true; modelKey = ''; if (!syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0); }
@@ -1254,12 +1256,15 @@ window.GardenNativeWorld = (function () {
     // moment longer and is owed, and a follow-up pass in a task of its own makes the owed ones. The hour turning lit every window, and a
     // season repaints every prop, all in the one task with the rest of the sync. A follow-up does not look at the walking grid again.
     // (While the garden opens, behind its cover, a pass makes more: SYNC_ROOM_OPEN.)
-    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 30, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
+    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 35, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
     function syncOwe() { if (performance.now() <= syncDue) return false; syncOwed = true; return true; }
     function sync(next, owedPass) {
-      try { return syncInner(next, !!owedPass); }
+      let threw = true;
+      try { const out = syncInner(next, !!owedPass); threw = false; return out; }
       finally {
         syncDue = Infinity;
+        // (a pass that threw is not tried again in a loop: the next change syncs as before, and the opening does not wait for it)
+        if (threw) { syncOwed = false; opening = false; }
         if (syncOwed && !syncOwedTimer && !dead && !openJob) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0);
         if (passRan && !syncOwed && !openJob) opening = false;
       }
@@ -2139,6 +2144,9 @@ window.GardenNativeWorld = (function () {
       // Hidden loading can use a few short jobs per engine frame. Normal play
       // keeps its single-capture limit, while opening avoids idle frame waits.
       for (let i = 0; i < 6; i++) { cullAndCache(null, false, true); if (performance.now() - started >= 5) break; }
+      // (speed3) and the painted nature's own bakers run while it opens (the frame that ticks them waits until it shows), so the vale's
+      // standing things and the woods' trees in view are made behind the cover: the Great Oak came in a second after the garden showed
+      if (!openJob) natureTick(performance.now());
       sortObjects();
       let terrainReady = 0, terrainRequired = 0, terrainRequiredReady = 0, pendingVisible = GardenNativeArt.pendingCaches(scene);
       for (const chunk of terrainChunks.values()) {

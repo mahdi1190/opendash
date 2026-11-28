@@ -39,6 +39,14 @@ function gardenTidePoolPlaces(clear) {
   }
   return out;
 }
+/** (speed3) The pools' candidate places for the shore now, worked out a slice a step (the garden opening runs this before the vale composes:
+ *  a tenth of a second in one go inside the tide's rocks). */
+function* gardenTidePoolPrepSteps() {
+  let S = null; try { S = gardenTideShore(); } catch (e) { return; }
+  if (_gtp.key === S.lay && _gtp.cands) return;
+  const steps = _gtpCandsSteps(S); let r = steps.next(); while (!r.done) { yield; r = steps.next(); }
+  _gtp.cands = r.value; _gtp.key = S.lay;
+}
 function _gtpPlace(c, n) {
   const r = gardenRand(c.h), fx = Number.isFinite(c.fx) ? c.fx : .5, fy = Number.isFinite(c.fy) ? c.fy : .5, x = c.x + fx + (r() - .5) * .2, y = c.y + fy + (r() - .5) * .14;   // (at the point of the cell the rule chose, low on the shore)
   // the way to the sea from here (a few coast distances round it): the shelf leans that way, the weed is on that side
@@ -46,10 +54,13 @@ function _gtpPlace(c, n) {
   const e = .4, W = GARDEN_WORLD, gx = (gardenIslandCoastDistance(x + e, y) - gardenIslandCoastDistance(x - e, y)) / W.cellW, gy = (gardenIslandCoastDistance(x, y + e) - gardenIslandCoastDistance(x, y - e)) / W.cellH, gl = Math.hypot(gx, gy) || 1;
   return Object.freeze({ id: 'tp' + c.x + '-' + c.y, n, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, rx: 19 + r() * 8, seed: c.h, zone: c.zone, d: c.d, sx: -gx / gl, sy: -gy / gl, stones: 1 + (c.h % 3 === 0 ? 1 : 0) });
 }
-function _gtpCands(S) {
-  const D = gardenIslandData(), statics = D.static || [], cands = [];
+function _gtpCands(S) { const steps = _gtpCandsSteps(S); let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+/** (speed3) The same, a few shore cells a step; gardenTidePoolPrepSteps keeps the result where gardenTidePoolPlaces looks for it. */
+function* _gtpCandsSteps(S) {
+  const D = gardenIslandData(), statics = D.static || [], cands = []; let n = 0;
   for (const c of S.list) {
     if (c.k !== 2) continue;
+    if (++n % 24 === 0) yield;
     const b = gardenIslandBaseCell(c.x, c.y); if (!b || b.route || b.staticId || b.reserved || b.solid) continue;
     if (statics.some(s => c.x + .5 > s.x - .9 && c.x + .5 < s.x + (s.w || 1) + .9 && c.y + .5 > s.y - .7 && c.y + .5 < s.y + (s.h || 1) + .7)) continue;
     let near = false; for (const [dx, dy] of [[1, 0], [-1, 0]]) { const q = gardenIslandBaseCell(c.x + dx, c.y + dy); if (q && q.staticId) near = true; } if (near) continue;
