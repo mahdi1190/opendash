@@ -1,3 +1,9 @@
+/* Polish lane (28 Nov 2026), nothing floating overlaps. The cards that rise at the foot of the stage sat on the tool ring's arch (it
+   stands 10 px up and is about 87 px tall, the same at every width): the folk's talk strip at 94 px (84 px on a narrow stage; the UI
+   pass's lift for the old hotbar) and the snowflake on your mitten at 74 px. Both are lifted just clear of it, at the UI pass's own
+   weight and later, so it holds on a narrow stage too. The placer keeps prompts and notes clear of both (94-garden-polish-0float.js GFL_HUD). */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox :is(.wd-talk, .gws-flake) { bottom: 104px; }
+
 /* Polish lane (28 Nov 2026). The path kit's and the hoe's style slot shows the style painted as it will lie
    (94-garden-polish-1laid.js gardenLaidSwatch): a small square of the vale's own ground, rounded to the slot. */
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-hotbar.gb2-on .gd-slot.gb2-style > .gpl-swatch {

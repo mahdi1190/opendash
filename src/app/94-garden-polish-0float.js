@@ -25,7 +25,7 @@
    600 ms size read (no extra layout), keep-outs are a few sums each, nothing is made per frame (reused rects and one scratch list), and
    nothing runs while the garden is hidden (no timers of its own). The notes and the moon are placed when they change, not per frame.
    ============================================================ */
-const GFL_HUD = '.gd-hud > .gd-hud-summary, .gd-hud > .gd-status-details:not([hidden]), .gd-menu > .gd-mbtn, .gd-menu > .gd-mlist:not([hidden]), .gd-toolbar.gd-hotbar, .gd-hotbar .gb2-tag, .gd-quick > *, .gd-viewtools, .gd-mini:not([hidden]), .gd-viewpanel:not([hidden])';
+const GFL_HUD = '.gd-hud > .gd-hud-summary, .gd-hud > .gd-status-details:not([hidden]), .gd-menu > .gd-mbtn, .gd-menu > .gd-mlist:not([hidden]), .gd-toolbar.gd-hotbar, .gd-hotbar .gb2-tag, .gd-quick > *, .gd-viewtools, .gd-mini:not([hidden]), .gd-viewpanel:not([hidden]), .wd-talk, .gws-flake';   // (the last two: the cards that rise at the stage's foot, the folk's talk strip and the snowflake on your mitten)
 const GFL_HUD_MS = 600, GFL_GAP = 6;
 const _gfl = { box: null, t: 0, bx: 0, by: 0, bw: 0, bh: 0, hud: [], keeps: new Map(), avoid: [], out: { x0: 0, y0: 0, over: 0, i: 0 }, C: new Float64Array(24) };
 const _gflRect = () => ({ x0: 0, y0: 0, x1: 0, y1: 0 });
