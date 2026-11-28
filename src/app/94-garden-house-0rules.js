@@ -72,7 +72,7 @@ const HOUSE_PLAN_OF = new Map(HOUSE_PLAN.map(r => [r.s, r]));
  *  pieces (the room op's check allows four), none of them a housewarming's gifts, so the housewarming still brings something new;
  *  each spot checked by houseFits with the way on shut and open, and the window's spot left free (polish lane, 28 Nov 2026). */
 const HOUSE_ROOM_START = _hsF({
-  1: _hsF([_hsF({ d: 'hf-rocking-chair', x: 560, y: 478, r: 1, said: 'a rocking chair by the fire' }), _hsF({ d: 'hf-tea-table', x: 410, y: 476, said: 'a round tea table in the bay' }), _hsF({ d: 'hf-standard-lamp', x: 268, y: 436, said: 'a standard lamp' }), _hsF({ d: 'hf-rag-rug', x: 682, y: 490, said: 'a rag rug for the hearth' })]),
+  1: _hsF([_hsF({ d: 'hf-rocking-chair', x: 560, y: 478, said: 'a rocking chair by the fire' }), _hsF({ d: 'hf-tea-table', x: 410, y: 476, said: 'a round tea table in the bay' }), _hsF({ d: 'hf-standard-lamp', x: 268, y: 436, said: 'a standard lamp' }), _hsF({ d: 'hf-rag-rug', x: 682, y: 490, said: 'a rag rug for the hearth' })]),
   2: _hsF([_hsF({ d: 'hf-oak-chest', x: 640, y: 452, said: 'an oak chest under the eaves' }), _hsF({ d: 'hf-brass-bed', x: 300, y: 452, said: 'a brass bed for a nap under the rafters' }), _hsF({ d: 'hf-candlestick', x: 656, y: 450, z: 41, said: 'a candle on the chest' }), _hsF({ d: 'hf-stool', x: 402, y: 468, said: 'a stool' })]),
   3: _hsF([_hsF({ d: 'hf-cottage-bed', x: 702, y: 470, said: 'a bed, made up' }), _hsF({ d: 'hf-ladder-chair', x: 584, y: 474, said: 'a chair beside it' }), _hsF({ d: 'hf-mirror', x: 300, y: 330, said: 'a little mirror' }), _hsF({ d: 'hf-fern-pot', x: 360, y: 440, said: 'a fern by the window' })]),
 });

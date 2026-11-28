@@ -180,7 +180,7 @@ function gardenFloatNote(host) {
     let best = null;
     for (const B of bands) {
       if (!B || B[1] - B[0] < 120) continue;
-      const bw = B[1] - B[0], ww = Math.min(w, bw), hh = w > bw ? h * Math.ceil(w / bw) : h;
+      const bw = B[1] - B[0], ww = Math.min(Math.ceil(w) + 2, bw), hh = w > bw ? h * Math.ceil(w / bw) : h;   // (its own width rounded up: a width a fraction short wrapped "Ribbon: Down below" onto two lines)
       const x0 = B[0] + (bw - ww) / 2, y0 = B[2] != null ? B[2] : B[3] - hh;
       if (y0 < S.y0 + 4 || y0 + hh > S.y1 - 4) continue;
       const ov = _gflCover(x0, y0, ww, hh, A);
