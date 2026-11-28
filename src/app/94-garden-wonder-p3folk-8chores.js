@@ -160,8 +160,12 @@ p3On('solids', () => {
   return [];
 });
 /* ---------- the row: Lend a hand ---------- */
+const P3_CHORE_OF_POSE = Object.freeze({ heave: 'wall', net: 'brook', turn: 'press', stack: 'logs' });
 p3On('rows', (px, py) => {
-  const m = _p3.m, T = _p3cToday(m); if (!T || typeof gardenGameBusy === 'function' && gardenGameBusy()) return [];
+  const m = _p3.m;
+  // a friend in your garden: the villager at their chore (their pose word, from your page) can be helped too; their page asks yours to start it
+  if (m && m.visit) { if (typeof gardenGameBusy === 'function' && gardenGameBusy()) return []; const out = []; for (const V of (typeof _vfg !== 'undefined' ? _vfg.V.values() : [])) { const c = P3_CHORE_OF_POSE[V.a]; if (!c || !V.S || Math.hypot(V.x - px, (V.y - py) * 1.3) > 2.6) continue; out.push({ key: 'p3c:' + c, act: 'p3', src: 'p3c:' + c, run: () => gardenValeGameStart(c, { by: V.id }), words: 'Lend ' + p3Lower(V.id) + ' a hand', x: V.x, y: V.y, promptY: V.y - 2.4, pri: 0.95 }); } return out; }
+  const T = _p3cToday(m); if (!T || typeof gardenGameBusy === 'function' && gardenGameBusy()) return [];
   const V = p3V(T.who); if (!V || !V.S || !V.arrived || !V.entry || V.entry.act !== 'p3:c' + T.C.id + ':' + T.who || V.drive) return [];
   if (Math.hypot(V.x - px, (V.y - py) * 1.3) > 2.6) return [];
   const site = _p3cSite(T.C, T.who, m); if (!site) return [];
