@@ -153,7 +153,7 @@ function gardenSeaOpenEdge(x, y) {
   if (gardenSeaWaterClass(Math.max(0.01, Math.min(W.cols - 0.01, x)), Math.max(0.01, Math.min(W.rows - 0.01, y))) !== 'sea') return false;
   try { return gardenIslandCoastDistance(x, y) > GARDEN_SEA.edgePx; } catch (e2) { return true; }
 }
-/** The boom's lines: where still water meets fast or white water, each run of meeting half cells as a line across the outlet (cells). */
+/** The boom's lines: where still water meets fast water (an outlet running on to a weir), each run of meeting half cells as a line across it (cells). */
 function gardenSeaBoomLine() {
   if (!_gseaWaterReady()) return [];
   if (_gseaW.boom) return _gseaW.boom;
@@ -162,7 +162,7 @@ function gardenSeaBoomLine() {
     if (b.river || b.area < GARDEN_SEA.stillMin) continue;
     for (let iy = Math.floor(b.box[1] * n) - 2; iy <= Math.ceil(b.box[3] * n) + 2; iy++) for (let ix = Math.floor(b.box[0] * n) - 2; ix <= Math.ceil(b.box[2] * n) + 2; ix++) {
       const x = (ix + 0.5) / n, y = (iy + 0.5) / n; if (gardenSeaWaterClass(x, y) !== 'still') continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = gardenSeaWaterClass(x + dx / n, y + dy / n); if (c === 'fast' || c === 'white') { pts.push([x + dx / n / 2, y + dy / n / 2]); break; } }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const c = gardenSeaWaterClass(x + dx / n, y + dy / n); if (c === 'fast') { pts.push([x + dx / n / 2, y + dy / n / 2]); break; } }   // (where it runs out to a weir; the falls' own white water is its foam)
     }
   }
   // gather the meeting points into runs (each outlet its own), each run a line from one end to the other along its long side

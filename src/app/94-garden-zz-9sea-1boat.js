@@ -649,7 +649,7 @@ function _gseaCrewTrim() {
 /* ---------- each frame: every boat drawn, the crew posed, your figure's facing, the corner ---------- */
 function _gseaFrame() {
   const now = _gseaNow(), dt = Math.min(0.1, _gsea.frameT ? (now - _gsea.frameT) / 1000 : 0.016); _gsea.frameT = now; _gsea.texN = 0;
-  if (!_gsea.boats.size && !_gsea.me) return;
+  if (!_gsea.boats.size && !_gsea.me) { if (now - (_gsea.idleAt || 0) > 2000) { _gsea.idleAt = now; try { if (typeof _gslMoored === 'function') _gslMoored(); } catch (e) { /* none moored */ } } return; }   // (nothing afloat: only a look, now and then, for a visitor's own boat to moor at the pier)
   if (typeof gardenSeaWireFrame === 'function') { try { gardenSeaWireFrame(dt); } catch (e) { console.error('[garden sea]', e); } }   // (friends' boats: 94-garden-zz-9sea-3live.js)
   for (const B of _gsea.boats.values()) _gseaDraw(B, dt);
   const M = _gsea.me;
@@ -842,4 +842,15 @@ if (typeof _gsSfx !== 'undefined' && typeof _gsTone === 'function' && typeof _gs
     sailflap: (c, o, t) => { _gsHiss(c, o, t, { type: 'lowpass', f: 1400, a: 0.004, d: 0.09, peak: 0.12 }); _gsHiss(c, o, t + 0.08, { type: 'lowpass', f: 900, a: 0.01, d: 0.22, peak: 0.06 }); },
     bell: (c, o, t) => { for (const [f, p, d] of [[880, 0.05, 1.6], [1320, 0.025, 1.1], [2093, 0.012, 0.6]]) _gsTone(c, o, t, { f, a: 0.004, d, peak: p }); },
   });
+}
+/* Your own figure's look without the old boat flag where the engine draws boats (boarding rebuilt every drawing of your figure, a long
+   task, for a hull that is no longer drawn on it); friends still get the flag (gardenGearLook), so an older app draws you in a boat. */
+function _gseaDrawsBoats() { try { return !!(window.GardenNative && GardenNative.active() && GardenNative.scene() && window.GardenPaintedProps); } catch (e) { return false; } }
+if (typeof _gplMyGear === 'function') {
+  const _gseaGear0 = _gplMyGear;
+  _gplMyGear = function () {   // eslint-disable-line no-func-assign
+    const g = _gseaGear0(); if (!g || !g.bt || !_gseaDrawsBoats()) return g;
+    if (_gsea.gearSrc !== g) { _gsea.gearSrc = g; const o = Object.assign({}, g); delete o.bt; _gsea.gearOut = o; }
+    return _gsea.gearOut;
+  };
 }
