@@ -1,0 +1,23 @@
+/* THE WINTER DROP (src/app/94-garden-zz-8winter-*.js): the snowflake's close-up card, the notices, the Journal's winter pages, the year's
+   snow row. The card sits at the foot of the stage like the folk's talk strip (94-garden-wonder.css .wd-talk), never over your work. */
+.gws-flake { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 9; display: flex; align-items: center; gap: 14px; width: min(460px, calc(100% - 24px)); padding: 12px 16px 12px 12px; background: #fffdf4; color: #3a2f22; border: 1px solid #b8a888; border-radius: 16px; box-shadow: 0 8px 26px rgba(30, 24, 12, 0.28); animation: gws-rise 0.3s ease-out; }
+.gws-flake-art { flex: none; width: 132px; height: 132px; border-radius: 50%; overflow: hidden; box-shadow: inset 0 0 0 3px #c8403a, 0 2px 8px rgba(20, 30, 50, 0.3); }
+.gws-flake-art svg { display: block; animation: gws-turn 18s linear infinite; }
+.gws-flake-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.gws-flake-t b { font-size: 1.05rem; }
+.gws-flake-t p { margin: 0; font-style: italic; }
+.gws-flake-t small { color: #6a5d48; }
+.gws-flake-go { margin-top: 6px; }
+@keyframes gws-rise { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes gws-turn { to { transform: rotate(360deg); } }
+.gws-notice { font-family: Georgia, 'Times New Roman', serif; }
+.wd-yearrow.gws-soon { box-shadow: 0 0 0 2px rgba(120, 170, 210, 0.55), 0 0 14px rgba(150, 200, 235, 0.55); animation: gws-glow 2.4s ease-in-out infinite alternate; }
+@keyframes gws-glow { from { box-shadow: 0 0 0 2px rgba(120, 170, 210, 0.35), 0 0 8px rgba(150, 200, 235, 0.3); } to { box-shadow: 0 0 0 2px rgba(120, 170, 210, 0.7), 0 0 16px rgba(150, 200, 235, 0.65); } }
+.gj-gws { margin-top: 14px; }
+.gws-figs { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 4px; }
+.gws-fig { display: flex; flex-direction: column; align-items: center; gap: 2px; opacity: 0.62; }
+.gws-fig.is-on { opacity: 1; }
+.gws-flakes { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin: 6px 0 4px; }
+.gws-fl { display: block; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; }
+.gws-fl.is-twin { box-shadow: 0 0 0 2px #e0b84a; }
+@media (prefers-reduced-motion: reduce) { .gws-flake, .gws-flake-art svg, .wd-yearrow.gws-soon { animation: none; } }

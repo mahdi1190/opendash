@@ -7,6 +7,8 @@
    ============================================================ */
 const WD_LETTERS = Object.freeze([
   { id: 'post', from: 'Perpetua', if: () => true, text: ['Post.', 'I bring the post here now. The last one retired, or stopped, it is hard to tell with slugs.', 'I am not fast. It was on time when I left.'], sign: 'Perpetua, Post' },
+  // (the winter drop, 94-garden-zz-8winter-1ice.js) skates by post, the first winter day a letter can come: kept for good
+  { id: 'skates', from: 'Bramble', if: () => { try { return gardenModel().season === 'winter'; } catch (e) { return false; } }, gift: { item: 'gear:skates', words: 'a pair of old skates' }, text: ['Old skates. My father’s. They have been everywhere, mostly in a cupboard.', 'When the ponds freeze, step on to the ice and they go on by themselves. Go gently at first. Everyone does, then nobody does.'], sign: 'B.' },
   { id: 'w1', from: 'W.', after: 'post', days: 1, find: 'tin', text: ['To whoever has the garden now.', 'They tell me someone does. Good. It wants someone. I kept the front of it for forty-one years, while my brother kept the back and the old mill, and we did not say much to each other. I left in a hurry, and I left things behind. I don’t want them back. I would only like to know they were found.', 'Start with the tin. I kept my seed labels under the step by the notice board, because nobody looks down.'], sign: 'Yours, W.' },
   { id: 'w2', from: 'W.', afterFind: 'tin', days: 1, find: 'glasses', text: ['You found the tin. I know because the snail told me. She tells everybody everything, eventually.', 'T. is my son. Tomas. He was not allowed the sweet peas.', 'I used to go out to the island of an evening, to read where nobody could ask me anything. I think my glasses are still there, on the stone seat. You can only get across at dawn or at dusk, when the stones come up. I expect you have noticed. I expect you notice most things by now.'], sign: 'W.' },
   { id: 'w3', from: 'W.', afterFind: 'glasses', days: 2, find: 'boat', text: ['Thank you for the glasses. I don’t need them. I have others. I only hated to think of them out there on their own.', 'Tomas had a little boat that he lost off the end of the pier when he was seven. He looked for it all one summer. Things come ashore by the reeds, after rain. They always did. Go and look, next time it rains.'], sign: 'W.' },
@@ -61,6 +63,7 @@ function _wdLetterRead(r) {
   if (first) W['lr.' + r.id] = today;
   let item = '';
   if (r.gift && r.gift.pear) item = 'seed:pear';
+  if (r.gift && r.gift.item) item = r.gift.item;   // (a thing of its own: the skates)
   if (r.back === 'fertiliser') item = 'fertiliser';
   if (r.back === 'seed') { const pool = GARDEN_PLANTS.filter(p => p.price > 0 && !p.unlock && gardenInSeason(p, gardenModel().season)); const p = pool.length ? pool[gardenHash(r.id) % pool.length] : null; if (p) item = 'seed:' + p.id; }
   if (item && first && !g.led['wdl.' + r.id]) { g.led['wdl.' + r.id] = { d: today, k: 'wd', i: { [item]: 1 }, n: 1 }; r.got = item; }
@@ -75,7 +78,7 @@ const _WD_CARDS = Object.freeze({
 function wdLetterPage(r) {
   const fresh = !_wdGet('lr.' + r.id);
   _wdLetterRead(r);
-  wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${_wdItemWords(r.got)}. It is in your bag.` : '' });
+  wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${r.gift && r.gift.words || _wdItemWords(r.got)}. It is in your bag.` : '' });
 }
 function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
 function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
