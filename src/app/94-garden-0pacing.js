@@ -29,8 +29,9 @@ function gardenActivitySelection(model) {
 }
 function gardenActivityActive(id, model) {
   if (!gardenActivityRow(id)) return true;
-  if (_gpaYard(id, model)) return gardenActivityUnlocked(id, model);   // (p7fair: at the fair's yard, out whenever its level is reached)
-  return gardenActivitySelection(model) === id;
+  const m = model || gardenHere();   // (once: the modules ask every frame)
+  if (_gpaYard(id, m)) return gardenActivityUnlocked(id, m);   // (p7fair: at the fair's yard, out whenever its level is reached)
+  return gardenActivitySelection(m) === id;
 }
 function gardenActivityRetire(id, model) {
   const visit = !!(model || gardenHere()).visit;

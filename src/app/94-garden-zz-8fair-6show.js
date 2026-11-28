@@ -21,7 +21,7 @@ const FAIR_SHOW_JUDGES = Object.freeze([
   Object.freeze({ id: 'thistle', at: 0, lines: ['Oh, the colours, dear. I shall have to sit down.', 'A boot! Whose boot? A wonderful boot.'] }),
   Object.freeze({ id: 'angler', at: 0.3, lines: ['Long. Not as long as the one I nearly had. But long.', 'That carrot has a face. I cannot unsee it.'] }),
 ]);
-const _gfs = { walk: null, given: new Set(), memo: { key: '', rows: null }, lastSig: '' };
+const _gfsh = { walk: null, given: new Set(), memo: { key: '', rows: null }, lastSig: '' };
 function _gfsMe() { try { return (typeof gtgMeId === 'function' && gtgMeId()) || 'me'; } catch (e) { return 'me'; } }
 /** The Show now, or the last one (its results wait for you for three weeks): { vn, v, stage, P } or null. */
 function gardenFairShowNow(m) {
@@ -74,30 +74,30 @@ function gardenFairShowOptions(cls, vn) {
 }
 const FAIR_SHOW_HOW = Object.freeze({ veg: 'Start a prize vegetable at the veg patch, and tend it a few days.', fish: 'Catch a fish worth keeping: your best ones go in the Journal.', posy: 'Pick flowers and make a bouquet at the potting bench.', bake: 'Cook something at the kitchen table.', odd: 'Fish long enough and your line brings up odd things.', luck: 'Grow a root: a carrot, a parsnip, a beetroot.' });
 /* ---------- your entries, and your friends' ---------- */
-function _gfsMine(vn) { const e = _wdG()['fa.sh.' + vn]; return e && typeof e === 'object' ? e : {}; }
+function _gfshMine(vn) { const e = _wdG()['fa.sh.' + vn]; return e && typeof e === 'object' ? e : {}; }
 function gardenFairShowEnter(vn, cls, opt) {
-  const W = _wdG(), k = 'fa.sh.' + vn, cur = Object.assign({}, _gfsMine(vn));
+  const W = _wdG(), k = 'fa.sh.' + vn, cur = Object.assign({}, _gfshMine(vn));
   if (opt) cur[cls] = [opt.item, Math.max(1, Math.min(99999, Math.floor(opt.n)))]; else delete cur[cls];
   W[k] = cur; _wdSave();
-  _gfs.lastSig = '';   // (the tables drawn again)
+  _gfsh.lastSig = '';   // (the tables drawn again)
   try { if (typeof _glh !== 'undefined' && _glh.on && typeof _glhSnapAll === 'function') _glhSnapAll(); } catch (e) { /* friends see it next time */ }
 }
 /** Every entry on your tables for a Show: yours and your friends' (their snapshots' fa.sh for the same Show). */
 function gardenFairShowEntries(vn, m) {
   m = m || _gfaM();
   // (read again when your entries, the garden you are in, or the friends' gardens this page holds change: each copy of those gets a number)
-  const d = typeof gardenSocialView === 'function' ? gardenSocialView() : null; if (d && !d._gfsN) d._gfsN = (_gfs.n = (_gfs.n || 0) + 1);
-  const snap = m && m.visit ? m.visit.snap : null; if (snap && !snap._gfsN) snap._gfsN = (_gfs.n = (_gfs.n || 0) + 1);
-  const key = vn + '|' + JSON.stringify(_gfsMine(vn)) + '|' + (snap ? 'v' + snap._gfsN : '') + '|' + (d ? d._gfsN : 0);
-  if (_gfs.memo.key === key && _gfs.memo.rows) return _gfs.memo.rows;
+  const d = typeof gardenSocialView === 'function' ? gardenSocialView() : null; if (d && !d._gfsN) d._gfsN = (_gfsh.n = (_gfsh.n || 0) + 1);
+  const snap = m && m.visit ? m.visit.snap : null; if (snap && !snap._gfsN) snap._gfsN = (_gfsh.n = (_gfsh.n || 0) + 1);
+  const key = vn + '|' + JSON.stringify(_gfshMine(vn)) + '|' + (snap ? 'v' + snap._gfsN : '') + '|' + (d ? d._gfsN : 0);
+  if (_gfsh.memo.key === key && _gfsh.memo.rows) return _gfsh.memo.rows;
   const out = [];
   if (m && m.visit) {
     // a friend's garden: their tables, with their entries (and yours: you are their friend)
     const fa = m.visit.snap && m.visit.snap.fa; for (const e of _gfsRowsOf(fa, vn)) out.push(Object.assign({ who: String(m.visit.fid || 'host'), name: (typeof _gscFirst === 'function' && m.visit.fid ? _gscFirst(m.visit.fid) : 'Your host') }, e));
   }
-  for (const [cls, v] of Object.entries(_gfsMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v)) out.push({ who: _gfsMe(), name: 'You', mine: true, cls, item: v[0], n: v[1] });
+  for (const [cls, v] of Object.entries(_gfshMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v)) out.push({ who: _gfsMe(), name: 'You', mine: true, cls, item: v[0], n: v[1] });
   for (const f of typeof gardenFairFriends === 'function' ? gardenFairFriends() : []) { if (m && m.visit && String(m.visit.fid) === f.id) continue; for (const e of _gfsRowsOf(f.fa, vn)) out.push(Object.assign({ who: f.id, name: f.name }, e)); }
-  _gfs.memo = { key, rows: out }; return out;
+  _gfsh.memo = { key, rows: out }; return out;
 }
 function _gfsRowsOf(fa, vn) {
   const out = []; if (!fa || !Array.isArray(fa.sh)) return out;
@@ -113,7 +113,7 @@ function gardenFairShowWire() {
     for (const k of Object.keys(W)) { const mm = /^fa\.sh\.(\d+)$/.exec(k); if (mm) vn = Math.max(vn, Number(mm[1])); }
     if (vn < 0) return null;
     const P = _gfa.P; if (P && P.v && P.v.show && P.vn > vn && P.phase !== 'poster') return null;   // (a new Show is on: last time's are put away)
-    const rows = [['vn', 'show', vn]]; for (const [cls, v] of Object.entries(_gfsMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v) && /^[A-Za-z0-9_:.-]{1,64}$/.test(String(v[0]))) rows.push([cls, String(v[0]), Math.max(0, Math.min(99999, Math.floor(Number(v[1]) || 0)))]);
+    const rows = [['vn', 'show', vn]]; for (const [cls, v] of Object.entries(_gfshMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v) && /^[A-Za-z0-9_:.-]{1,64}$/.test(String(v[0]))) rows.push([cls, String(v[0]), Math.max(0, Math.min(99999, Math.floor(Number(v[1]) || 0)))]);
     return rows.length > 1 ? rows.slice(0, 8) : null;
   } catch (e) { return null; }
 }
@@ -132,7 +132,7 @@ function gardenFairShowOpen(what) {
       const list = _gdpEl('div', 'gfa-prog');
       const paint = () => {
         list.textContent = '';
-        const mine = _gfsMine(vn);
+        const mine = _gfshMine(vn);
         for (const C of FAIR_SHOW_CLASSES) {
           const row = _gdpEl('div', 'gfa-prog-row'), t = _gdpEl('span', 'gfa-prog-t'), cur = mine[C.id];
           t.appendChild(_gdpEl('b', null, C.name)); t.appendChild(_gdpEl('small', 'muted', cur ? `Entered: ${_gfsName(cur[0])}${_gfsScoreWords(C.id, cur[1]) ? ', ' + _gfsScoreWords(C.id, cur[1]) : ''}.` : C.blurb));
@@ -155,7 +155,7 @@ function _gfsPick(C, opts, vn, done) {
         row.appendChild(uiButton({ label: 'Enter this', icon: 'check', size: 'sm', run: () => { gardenFairShowEnter(vn, C.id, o); try { document.querySelectorAll('.wd-pagedlg .dialog-close, .wd-pagedlg [aria-label="Close"]')[1]?.click(); } catch (e) { /* closed */ } setTimeout(() => { try { done(); } catch (e2) { /* closed */ } }, 60); try { gardenSfx('tick'); } catch (e3) { /* quiet */ } } }));
         list.appendChild(row);
       }
-      if (_gfsMine(vn)[C.id]) { const off = _gdpEl('div', 'gfa-prog-row'); off.appendChild(_gdpEl('span', 'gfa-prog-t', 'Take your entry off the table')); off.appendChild(uiButton({ label: 'Take it back', icon: 'undo-2', size: 'sm', kind: 'btn-ghost', run: () => { gardenFairShowEnter(vn, C.id, null); setTimeout(() => { try { done(); } catch (e) { /* closed */ } }, 60); } })); list.appendChild(off); }
+      if (_gfshMine(vn)[C.id]) { const off = _gdpEl('div', 'gfa-prog-row'); off.appendChild(_gdpEl('span', 'gfa-prog-t', 'Take your entry off the table')); off.appendChild(uiButton({ label: 'Take it back', icon: 'undo-2', size: 'sm', kind: 'btn-ghost', run: () => { gardenFairShowEnter(vn, C.id, null); setTimeout(() => { try { done(); } catch (e) { /* closed */ } }, 60); } })); list.appendChild(off); }
       el.appendChild(list);
     } });
 }
@@ -178,21 +178,21 @@ gardenFairUseAdd('showlook', () => setTimeout(() => { try { gardenFairShowOpen('
 /* ---------- the judges' walk, Sunday at three (folk3's drive: a festival's hold; the host drives, every screen says the lines) ---------- */
 function _gfsWalkTick(m, S) {
   const r = _gfa.rows.find(q => q.piece === 'marquee' || q.piece === 'tables');
-  if (!S || S.stage !== 'walk' || !r) { if (_gfs.walk && performance.now() - _gfs.walk.t0 > 26000) _gfsWalkEnd(); return; }
-  if (_gfs.walk && _gfs.walk.vn === S.vn) { _gfsWalkStep(r); return; }
+  if (!S || S.stage !== 'walk' || !r) { if (_gfsh.walk && performance.now() - _gfsh.walk.t0 > 26000) _gfsWalkEnd(); return; }
+  if (_gfsh.walk && _gfsh.walk.vn === S.vn) { _gfsWalkStep(r); return; }
   if (Math.hypot(_gw.px - r.x, _gw.py - r.y) > 18) return;   // (you are not there: it happens anyway, quietly)
-  _gfs.walk = { vn: S.vn, t0: performance.now(), said: 0, folk: [] };
+  _gfsh.walk = { vn: S.vn, t0: performance.now(), said: 0, folk: [] };
   if (!m.visit && typeof gardenFolkFree === 'function') {
     for (const J of FAIR_SHOW_JUDGES) {
       if (!gardenFolkFree(J.id, 'fest')) continue;
       const to = { x: r.x + J.at * r.w, y: r.y + 0.75 }, ok = typeof _gwNearestFreePt === 'function' ? _gwNearestFreePt(to.x, to.y, 1.4) || to : to;
-      if (gardenFolkDrive(J.id, { to: ok, gait: 'w', by: 'fest', noTalk: true, face: { x: r.x + J.at * r.w, y: r.y - 1 }, then: () => { try { gardenFolkPose(J.id, 'listen', { x: r.x + J.at * r.w, y: r.y - 1 }); } catch (e) { /* fine */ } } })) _gfs.walk.folk.push(J.id);
+      if (gardenFolkDrive(J.id, { to: ok, gait: 'w', by: 'fest', noTalk: true, face: { x: r.x + J.at * r.w, y: r.y - 1 }, then: () => { try { gardenFolkPose(J.id, 'listen', { x: r.x + J.at * r.w, y: r.y - 1 }); } catch (e) { /* fine */ } } })) _gfsh.walk.folk.push(J.id);
     }
   }
   try { wdAmbient('The judges come round the Show tables with their clipboards.', 4200, 'folk'); } catch (e) { /* quiet */ }
 }
 function _gfsWalkStep(r) {
-  const W = _gfs.walk, t = (performance.now() - W.t0) / 1000;
+  const W = _gfsh.walk, t = (performance.now() - W.t0) / 1000;
   const beats = [[5, 0, 0], [9, 1, 0], [13, 2, 0], [16.5, 0, 1], [19.5, 1, 1], [22.5, 2, 1]];
   while (W.said < beats.length && t >= beats[W.said][0]) {
     const [, j, k] = beats[W.said++], J = FAIR_SHOW_JUDGES[j], who = VALE_FOLK_ROW.get(J.id);
@@ -201,13 +201,13 @@ function _gfsWalkStep(r) {
   }
   if (t > 25) _gfsWalkEnd();
 }
-function _gfsWalkEnd() { const W = _gfs.walk; if (!W) return; for (const id of W.folk) { try { gardenFolkRelease(id, 'fest'); } catch (e) { /* fine */ } } W.folk = []; if ((performance.now() - W.t0) / 1000 > 25) W.done = true; }
+function _gfsWalkEnd() { const W = _gfsh.walk; if (!W) return; for (const id of W.folk) { try { gardenFolkRelease(id, 'fest'); } catch (e) { /* fine */ } } W.folk = []; if ((performance.now() - W.t0) / 1000 > 25) W.done = true; }
 /* ---------- the results: each pays only themselves, once a Show ---------- */
 function _gfsResults(m, S) {
   if (!S || (S.stage !== 'results' && S.stage !== 'late') || m.visit) return;
-  const vn = S.vn, W = _wdG(), mine = _gfsMine(vn); if (W['fa.shr.' + vn] || !Object.keys(mine).length || _gfs.given.has(vn)) return;
+  const vn = S.vn, W = _wdG(), mine = _gfshMine(vn); if (W['fa.shr.' + vn] || !Object.keys(mine).length || _gfsh.given.has(vn)) return;
   if (typeof wdWalkingLately === 'function' && wdWalkingLately()) return;   // (a quiet moment: a toast, never mid-walk)
-  _gfs.given.add(vn);
+  _gfsh.given.add(vn);
   const J = fairShowJudge(gardenFairShowEntries(vn, m), vn), me = _gfsMe(), places = {}, items = {}; let coins = 0, firsts = 0;
   for (const C of FAIR_SHOW_CLASSES) { const e = (J[C.id] || []).find(q => q.who === me && q.mine); if (!e) continue; places[C.id] = e.place || 0; if (e.place >= 1) { const ros = FAIR_SHOW_PRIZES.rosettes[e.place - 1]; items['decor:' + ros] = (items['decor:' + ros] || 0) + 1; coins += FAIR_SHOW_PRIZES.coins[e.place - 1]; if (e.place === 1) firsts++; } }
   let seed = '';
@@ -346,8 +346,8 @@ gardenFairTickAdd((m) => {
   _gfsWalkTick(m, S);
   _gfsResults(m, S);
   // (your prize vegetable is weighed on the day: an entry of it follows its weight while entries are open)
-  if (S && S.stage === 'entries' && !m.visit && performance.now() - (_gfs.vegT || 0) > 30000) {
-    _gfs.vegT = performance.now();
-    try { const e = _gfsMine(S.vn).veg, P = typeof _gtgvGet === 'function' ? _gtgvGet() : null; if (e && P && e[0] === 'veg:' + P.k) { const u = _gtgvUnits(); if (u > e[1]) gardenFairShowEnter(S.vn, 'veg', { item: e[0], n: u }); } } catch (e2) { /* as entered */ }
+  if (S && S.stage === 'entries' && !m.visit && performance.now() - (_gfsh.vegT || 0) > 30000) {
+    _gfsh.vegT = performance.now();
+    try { const e = _gfshMine(S.vn).veg, P = typeof _gtgvGet === 'function' ? _gtgvGet() : null; if (e && P && e[0] === 'veg:' + P.k) { const u = _gtgvUnits(); if (u > e[1]) gardenFairShowEnter(S.vn, 'veg', { item: e[0], n: u }); } } catch (e2) { /* as entered */ }
   }
-}, () => { _gfsWalkEnd(); _gfs.walk = null; });
+}, () => { _gfsWalkEnd(); _gfsh.walk = null; });
