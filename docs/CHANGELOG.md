@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [2.76.2] - 2026-11-28
+
+### Added
+
+- Winter comes to the vale on 1 December. The Mere, the woodland pond, the orchard pond and the tarn freeze over; the sea and the rivers stay open water, and you can build on land as usual.
+- Bramble sends you a pair of skates (Perpetua brings the letter). Glide across the ice, press Space to spin, and watch your blade lines stay on the ice. Skate a circle, a figure of eight, a heart or a spiral and the vale notices.
+- A chestnut barrow stands by the ice with warm cones.
+- The vale has its own snow days: the first snow falls on the morning of Saturday 12 December and lies for a few days, with more after Christmas, in January and in February. Snow settles on open ground, paths turn to packed snow, and grass tufts and stones poke through.
+- When it snows, hold out your mitten to catch a flake: every one is different. Two new Journal pages, "Figures on the ice" and "Snowflakes", keep what you skate and catch.
+- The notice boards and the Journal's "The year" tell you the day before snow comes.
+- Friends see the same ice, snow and skating.
+
 ## [2.76.1] - 2026-11-26
 
 ### Changed
