@@ -137,40 +137,42 @@ function p1LetterOpen(at) {
   const wrote = (who) => p1Get('lw.' + who, '') === today, wroteF = (fid) => !!p1Get('lf.' + fid + '.' + p1DayNum(today), null);
   openDialog({ title: 'Write a letter', width: 560, className: 'gd-popup p1-desk', body(el, close) {
     const draw = () => {
+      const fk = document.activeElement && el.contains(document.activeElement) ? document.activeElement.getAttribute('data-k') : '';   // (keyboard: the same button keeps the focus after a redraw)
       el.textContent = '';
       // who to
       el.appendChild(_p1ltEl('div', 'p1-desk-h', 'Who is it to?'));
       const who = el.appendChild(_p1ltEl('div', 'p1-desk-row'));
-      for (const f of folk) { const b = who.appendChild(_p1ltEl('button', 'btn btn-sm p1-desk-who' + (S.to && S.to.id === f.id ? ' is-on' : ''), f.name)); b.type = 'button'; b.disabled = wrote(f.id); if (b.disabled) b.title = 'One letter to each of the folk a day'; b.onclick = () => { S.to = { id: f.id, name: f.name, folk: true }; S.tuck = ''; draw(); }; }
-      for (const f of visitName ? [] : friends) { const b = who.appendChild(_p1ltEl('button', 'btn btn-sm p1-desk-who is-friend' + (S.to && S.to.fid === f.id ? ' is-on' : ''), f.name)); b.type = 'button'; b.disabled = wroteF(f.id); if (b.disabled) b.title = 'One letter to each friend a day'; b.onclick = () => { S.to = { fid: f.id, name: f.name }; if (S.tuck && !P1_TUCKS.includes(S.tuck)) S.tuck = ''; draw(); }; }
+      for (const f of folk) { const b = who.appendChild(_p1ltEl('button', 'btn btn-sm p1-desk-who' + (S.to && S.to.id === f.id ? ' is-on' : ''), f.name)); b.type = 'button'; b.setAttribute('data-k', 'who:' + f.id); b.disabled = wrote(f.id); if (b.disabled) b.title = 'One letter to each of the folk a day'; b.onclick = () => { S.to = { id: f.id, name: f.name, folk: true }; S.tuck = ''; draw(); }; }
+      for (const f of visitName ? [] : friends) { const b = who.appendChild(_p1ltEl('button', 'btn btn-sm p1-desk-who is-friend' + (S.to && S.to.fid === f.id ? ' is-on' : ''), f.name)); b.type = 'button'; b.setAttribute('data-k', 'friend:' + f.id); b.disabled = wroteF(f.id); if (b.disabled) b.title = 'One letter to each friend a day'; b.onclick = () => { S.to = { fid: f.id, name: f.name }; if (S.tuck && !P1_TUCKS.includes(S.tuck)) S.tuck = ''; draw(); }; }
       if (!folk.length && !friends.length) who.appendChild(_p1ltEl('p', 'muted', 'You have not met anyone to write to yet. The vale’s folk come by in their own time.'));
       // the card
       el.appendChild(_p1ltEl('div', 'p1-desk-h', 'Which card?'));
       const cards = el.appendChild(_p1ltEl('div', 'p1-desk-cards'));
-      P1_CARDS.forEach((C, i) => { const b = cards.appendChild(_p1ltEl('button', 'p1-desk-card' + (S.card === i ? ' is-on' : ''), C.t.replace(/\{[a-z]+\}/g, '___'))); b.type = 'button'; b.onclick = () => { S.card = i; S.tiles = []; S.gap = 0; draw(); }; });
+      P1_CARDS.forEach((C, i) => { const b = cards.appendChild(_p1ltEl('button', 'p1-desk-card' + (S.card === i ? ' is-on' : ''), C.t.replace(/\{[a-z]+\}/g, '___'))); b.type = 'button'; b.setAttribute('data-k', 'card:' + i); b.onclick = () => { S.card = i; S.tiles = []; S.gap = 0; draw(); }; });
       // the letter, its gaps
       const C = P1_CARDS[S.card], paper = el.appendChild(_p1ltEl('div', 'p1-desk-paper'));
       paper.appendChild(_p1ltEl('p', 'p1-desk-dear', `Dear ${S.to ? S.to.name : '…'},`));
       const line = paper.appendChild(_p1ltEl('p', 'p1-desk-line')); let gi = 0;
       for (const part of C.t.split(/(\{[a-z]+\})/)) {
         const m = /^\{([a-z]+)\}$/.exec(part); if (!m) { line.appendChild(document.createTextNode(part)); continue; }
-        const k = gi++, T = P1_TILES[S.tiles[k]], b = line.appendChild(_p1ltEl('button', 'p1-desk-gap' + (S.gap === k ? ' is-on' : '') + (T ? ' is-set' : ''), T ? T.w : { thing: 'something', catch: 'a catch', place: 'somewhere', feel: 'how I feel' }[m[1]])); b.type = 'button'; b.onclick = () => { S.gap = k; draw(); };
+        const k = gi++, T = P1_TILES[S.tiles[k]], b = line.appendChild(_p1ltEl('button', 'p1-desk-gap' + (S.gap === k ? ' is-on' : '') + (T ? ' is-set' : ''), T ? T.w : { thing: 'something', catch: 'a catch', place: 'somewhere', feel: 'how I feel' }[m[1]])); b.type = 'button'; b.setAttribute('data-k', 'gap:' + k); b.onclick = () => { S.gap = k; draw(); };
       }
       // the tiles for the gap you are filling
       const kind = C.gaps[S.gap] || C.gaps[0], ids = _p1ltTiles(kind, F), tiles = el.appendChild(_p1ltEl('div', 'p1-desk-tiles'));
       if (!ids.length) tiles.appendChild(_p1ltEl('p', 'muted', kind === 'catch' ? 'Catch something first: a fish, or a bug in your net.' : 'Nothing for this yet: go and find something.'));
-      for (const i of ids) { const b = tiles.appendChild(_p1ltEl('button', 'p1-desk-tile' + (S.tiles[S.gap] === i ? ' is-on' : ''), P1_TILES[i].w)); b.type = 'button'; b.onclick = () => { S.tiles[S.gap] = i; if (S.gap < C.gaps.length - 1 && S.tiles[S.gap + 1] == null) S.gap++; draw(); }; }
+      for (const i of ids) { const b = tiles.appendChild(_p1ltEl('button', 'p1-desk-tile' + (S.tiles[S.gap] === i ? ' is-on' : ''), P1_TILES[i].w)); b.type = 'button'; b.setAttribute('data-k', 'tile:' + i); b.onclick = () => { S.tiles[S.gap] = i; if (S.gap < C.gaps.length - 1 && S.tiles[S.gap + 1] == null) S.gap++; draw(); }; }
       // a find tucked in
       el.appendChild(_p1ltEl('div', 'p1-desk-h', 'Tuck something in? (it leaves your pockets)'));
       const tk = el.appendChild(_p1ltEl('div', 'p1-desk-row p1-desk-tucks'));
-      const none = tk.appendChild(_p1ltEl('button', 'btn btn-sm' + (!S.tuck ? ' is-on' : ''), 'Nothing')); none.type = 'button'; none.onclick = () => { S.tuck = ''; draw(); };
-      for (const it of _p1ltTuckable(!!(S.to && S.to.fid)).slice(0, 12)) { const b = tk.appendChild(_p1ltEl('button', 'wd-give-b p1-give-b' + (S.tuck === it.item ? ' is-on' : ''))); b.type = 'button'; b.title = it.name; b.setAttribute('aria-label', 'Tuck in ' + it.name); b.innerHTML = p1ItemSvg(it.item, 28); b.onclick = () => { S.tuck = S.tuck === it.item ? '' : it.item; draw(); }; }
+      const none = tk.appendChild(_p1ltEl('button', 'btn btn-sm' + (!S.tuck ? ' is-on' : ''), 'Nothing')); none.type = 'button'; none.setAttribute('data-k', 'none'); none.onclick = () => { S.tuck = ''; draw(); };
+      for (const it of _p1ltTuckable(!!(S.to && S.to.fid)).slice(0, 12)) { const b = tk.appendChild(_p1ltEl('button', 'wd-give-b p1-give-b' + (S.tuck === it.item ? ' is-on' : ''))); b.type = 'button'; b.setAttribute('data-k', 'tuck:' + it.item); b.title = it.name; b.setAttribute('aria-label', 'Tuck in ' + it.name); b.innerHTML = p1ItemSvg(it.item, 28); b.onclick = () => { S.tuck = S.tuck === it.item ? '' : it.item; draw(); }; }
       const ready = !!S.to && C.gaps.every((g, k) => S.tiles[k] != null);
       const foot = el.appendChild(_p1ltEl('div', 'p1-desk-foot'));
       const post = foot.appendChild(_p1ltEl('button', 'btn btn-primary', 'Post it')); post.type = 'button'; post.disabled = !ready;
       post.onclick = () => { if (_p1ltPost(S, visitName)) close(); };
       const shut = foot.appendChild(_p1ltEl('button', 'btn btn-ghost', 'Not now')); shut.type = 'button'; shut.onclick = () => close();
       if (!ready) foot.appendChild(_p1ltEl('span', 'muted p1-desk-why', !S.to ? 'Choose who it is to.' : 'Fill in the gaps from the words below.'));
+      if (fk) { const b = [...el.querySelectorAll('[data-k]')].find(x => x.getAttribute('data-k') === fk); if (b && !b.disabled) { try { b.focus({ preventScroll: true }); } catch (e) { /* only focus */ } } }
     };
     draw();
   } });

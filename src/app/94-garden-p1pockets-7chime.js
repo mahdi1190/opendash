@@ -93,7 +93,7 @@ function _p1chHoopSvg(C, band, f) {
   const R = P1_CHIME_RING; let s = '';
   C.notes.forEach((N, i) => {
     const a = Math.PI * (.12 + (i + (C.notes.length < 4 ? 1 : 0)) * .152), hx = R.x + Math.cos(a) * R.rx, hy = R.y + Math.sin(a) * R.ry + 1.6, L = 6 + (p1Hash('p1chl|' + i + C.t.id) % 6);
-    s += `<g transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><g class="p1-sw${band}" style="animation-delay:${(-i * .37 - (p1Hash(C.t.id) % 9) * .11).toFixed(2)}s"><path d="M0 0V${L}" stroke="#d8ccb0" stroke-width=".35" opacity=".9"/><g transform="translate(0 ${L + 2.4})">${_p1chThingSvg(N, C.items[i])}</g></g></g>`;
+    s += `<g transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><g class="p1-sw${band}" style="animation-delay:${(-i * .37 - (p1Hash(C.t.id) % 9) * .11).toFixed(2)}s"><path d="M0 0V${L + 1}" stroke="#d8ccb0" stroke-width=".4" opacity=".9"/><g transform="translate(0 ${L + 4.2}) scale(1.45)">${_p1chThingSvg(N, C.items[i])}</g></g></g>`;
   });
   return `<g transform="scale(${.8 * f} .8)">${s}</g>`;
 }
@@ -117,8 +117,9 @@ function _p1chShow() {
     const f = C.t.src === 'decor' && typeof _p1tbFlip === 'function' ? _p1tbFlip(C.t) : 1, key = 'ch:' + C.t.id; keep.add(key);
     p1Spr(key, { x: C.t.x, y: C.t.y, z: C.t.y + .012, lift: 4, svg: () => _p1chHoopSvg(C, band, f) }, band + '|' + f + '|' + (C.items.length ? C.items.join(',') : C.notes.map(N => N.n + N.tb).join(',')));
   }
-  // who came to listen: while a note of theirs rang in the last twenty seconds, at their time of day
+  // who came to listen: while a note of theirs rang in the last twenty seconds, at their time of day (to a hoop: they perch on its own arm and post)
   for (const C of _p1chList()) {
+    if (!C.hoop) continue;
     for (const [id, cr] of Object.entries(P1CH_CREATURES)) {
       const ck = 'chc:' + C.t.id + ':' + id, seen = _p1ch.cr.get(ck), rang = _p1ch.rang.get(C.t.id + ':' + id) || 0;
       const want = (seen && now < seen.until) || (now - rang < 20000 && cr.when(m.tod, m.season));

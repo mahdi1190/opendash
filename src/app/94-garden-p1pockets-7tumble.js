@@ -68,7 +68,7 @@ function _p1tbGlintsShow() {
     if (picked.includes(g.i)) continue;
     if (typeof _gw !== 'undefined' && Math.hypot(g.x - _gw.px, g.y - _gw.py) > 26) continue;   // (only the ones round you are sprites)
     const key = 'pb:' + g.i; keep.add(key);
-    p1Spr(key, { x: g.x, y: g.y, z: g.y + .01, svg: _p1tbGlintSvg(), hit: .45, hitUp: 5, label: 'A river pebble', cursor: 'hand', onClick: () => _p1tbPick(g) }, 'g');
+    p1Spr(key, { x: g.x, y: g.y, z: g.y + .01, svg: _p1tbGlintSvg, hit: .45, hitUp: 5, label: 'A river pebble', cursor: 'hand', onClick: () => _p1tbPick(g) }, 'g');
   }
   p1SprKeep('pb:', keep);
 }
@@ -103,7 +103,7 @@ function _p1tbView(t) {
 }
 /* the live parts: the end face's spokes turning and a rattle while it turns; a twinkle at the hatch when it is ready */
 function _p1tbLiveSvg(st, f) {
-  if (st === 1) return `<g transform="scale(${.8 * f} .8)"><g transform="translate(-15 -24)"><g class="p1-turn"><path d="M0 -8.6V8.6M-2.6 0H2.6M-1.9 -6L1.9 6M-1.9 6L1.9 -6" stroke="#4a3624" stroke-width="1" opacity=".55"/><circle r="1.3" fill="#3a3e40"/></g></g>`
+  if (st === 1) return `<g transform="scale(${.8 * f} .8)"><g transform="translate(-15.4 -24) scale(.3 1)"><g class="p1-turn"><path d="M0 -9V9M-9 0H9M-6.4 -6.4L6.4 6.4M-6.4 6.4L6.4 -6.4" stroke="#4a3624" stroke-width="1.6" opacity=".6"/></g></g><circle cx="-15.4" cy="-24" r="1.3" fill="#3a3e40"/>`
     + `<g transform="translate(17 -30)"><g class="ad-flicker"><path d="M0 0l2.4 -1.4M.6 2.6l2.8 .2M-.4 -2.6l1.6 -2" stroke="#6a5a44" stroke-width=".8" opacity=".7"/></g></g></g>`;
   if (st === 2) return `<g transform="scale(${.8 * f} .8)"><g transform="translate(0 -40)"><g class="ad-twinkle"><path d="M0 -4L1 -1L4 0L1 1L0 4L-1 1L-4 0L-1 -1z" fill="#fff8d8"/></g></g><g transform="translate(-6 -36)"><g class="ad-twinkle" style="animation-delay:-.6s"><path d="M0 -2.4L.6 -.6L2.4 0L.6 .6L0 2.4L-.6 .6L-2.4 0L-.6 -.6z" fill="#fff4c0"/></g></g></g>`;
   return '';
@@ -116,7 +116,7 @@ function _p1tbShow() {
     if (visit) { const was = _p1tb.seenOpen.get(t.id); _p1tb.seenOpen.set(t.id, V.k + '|' + V.o); if (was && was === V.k + '|0' && V.o) _p1tbReveal(t, V.k, V.n, null, true); }
     if (!V.st) continue;
     keep.add(key);
-    p1Spr(key, { x: t.x, y: t.y, z: t.y + .015, lift: 4, svg: _p1tbLiveSvg(V.st, f) }, V.st + '|' + f);
+    p1Spr(key, { x: t.x, y: t.y, z: t.y + .015, lift: 4, svg: () => _p1tbLiveSvg(V.st, f) }, V.st + '|' + f);
   }
   p1SprKeep('tb:', keep);
 }

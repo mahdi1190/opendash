@@ -121,8 +121,16 @@ function p1Choose(o) {
   return T;
 }
 /* ---------- walking up and crouching ---------- */
-function p1Act(act, spot, then, at) {
+function p1Act(act, spot, then0, at) {
   const tok = ++_p1s.tok, pseudo = { key: spot.key, act, name: spot.name || '', x: spot.x, y: spot.y, stand: spot.stand || null, noProp: true, tideTok: 'p1' + tok };
+  // (a move's first-time words belong to its own thing: the scoop's are about the tide, so picking up a pebble or a parcel does not
+  // spend them; they wait for the first real tide find)
+  let g = null; try { g = _gdG(); } catch (e) { g = null; }
+  const dk = 'act.' + act, had = !!(g && g.disc && g.disc[dk]), mark = 'p1-' + tok;
+  if (g && g.disc && !had) g.disc[dk] = mark;
+  const unmark = () => { if (g && g.disc && g.disc[dk] === mark) delete g.disc[dk]; };
+  setTimeout(unmark, 20000);
+  const then = () => { unmark(); then0(); };
   let ok = false; try { ok = typeof gartActRun === 'function' && gartActRun(act, pseudo); } catch (e) { ok = false; }
   if (!ok) { try { then(); } catch (e) { _p1Err('act ' + act, e); } return true; }
   const row = typeof GARDEN_ACTS !== 'undefined' ? GARDEN_ACTS[act] : null, ms = ((typeof _gaMotion === 'function' && !_gaMotion()) ? 600 : (row && row.ms) || 900) * (at == null ? .6 : at), t0 = performance.now();

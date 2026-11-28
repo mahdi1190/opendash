@@ -107,7 +107,7 @@ const P1_DOOR = Object.freeze([
   _p1dr('pip-cress', 'pip', 'basket', 'eggs', { egg: 1 }, 'A duck egg, pale green and enormous, in a basket lined with river weed. “Do not ask where. The duck is fine.”', { need: { s: ['spring', 'summer'] } }),
   // the hedgehog in your boots (a tiny story)
   _p1dr('hog-boots', 'hedgehog', 'boots', 'boots', {}, 'A hedgehog is fast asleep in your boots by the door, curled up as tight as a chestnut. You leave it be.', { need: { s: ['spring', 'summer', 'autumn'] }, story: { next: 'hog-beetle', after: 3 } }),
-  _p1dr('hog-beetle', 'hedgehog', 'boots', 'boots', { 'bug:ground-beetle': 1 }, 'Where the hedgehog slept, a ground beetle, very much alive, set down like a present. You think it might be a thank-you.', { only: 1, story: { next: 'hog-house', after: 2 } }),
+  _p1dr('hog-beetle', 'hedgehog', 'boots', 'boots', { 'bug:violet-ground-beetle': 1 }, 'Where the hedgehog slept, a violet ground beetle, shining like oil, very much alive, set down like a present. You think it might be a thank-you.', { only: 1, story: { next: 'hog-house', after: 2 } }),
   _p1dr('hog-house', 'thistle', 'parcel', 'hoghouse', { 'decor:hedgehog-house': 1 }, 'A hedgehog house on your step, with a note from Mother Thistle: “Somebody likes your boots. Give them a house of their own, dear.”', { only: 1 }),
   _p1dr('rain-boots', 'rain', 'boots', 'boots', { c: 3 }, 'The rain has filled your boot by the door right to the brim, and a frog is sitting in it as if it were a bath.', { need: { w: 'rain' } }),
   // posies
@@ -234,7 +234,7 @@ function _p1dsStep() {
 }
 function _p1dsSpots(n) {
   const P = _p1dsStep(); if (!P) return [];
-  const out = []; for (let i = 0; i < n; i++) out.push({ x: P.x + P.dir * i * .4, y: P.y + (i % 2) * .1, dir: P.dir });
+  const out = []; for (let i = 0; i < n; i++) out.push({ x: P.x + P.dir * i * .52, y: P.y + (i % 2) * .12, dir: P.dir });   // (side by side, not on top of each other)
   return out;
 }
 
@@ -253,8 +253,9 @@ function _p1dsParcels() {
   return out;
 }
 /** A friend's banner on a parcel's tag (their snapshot's hs.b: 8 by 6 squares of the house's own colours), or a plain tag in a colour. */
+function _p1dsBanner(fid) { try { const d = gardenSocialView(), s = d && d.gardens && d.gardens[fid] && d.gardens[fid].snap; return s && s.hs && typeof s.hs.b === 'string' ? s.hs.b : ''; } catch (e) { return ''; } }
 function _p1dsTag(fid) {
-  let bn = ''; try { const d = gardenSocialView(), s = d && d.gardens && d.gardens[fid] && d.gardens[fid].snap; bn = s && s.hs && typeof s.hs.b === 'string' ? s.hs.b : ''; } catch (e) { bn = ''; }
+  const bn = _p1dsBanner(fid);
   if (typeof HOUSE_BANNER !== 'undefined' && typeof HOUSE_BANNER_RE !== 'undefined' && HOUSE_BANNER_RE.test(bn)) {
     let cells = ''; const cw = 1.1, ch = 1.05;
     for (let r = 0; r < HOUSE_BANNER.rows; r++) for (let c = 0; c < HOUSE_BANNER.cols; c++) { const k = parseInt(bn[r * HOUSE_BANNER.cols + c], 12) || 0; cells += `<rect x="${(c * cw).toFixed(2)}" y="${(r * ch).toFixed(2)}" width="${cw + .05}" height="${ch + .05}" fill="${HOUSE_BANNER.colours[k]}"/>`; }
@@ -280,12 +281,12 @@ function _p1dsShow() {
   if (look && spots[0]) {
     const s = spots[k++], key = 'door:thing';
     keep.add(key);
-    p1Spr(key, { x: s.x, y: s.y, z: s.y + .02, svg: `<g transform="scale(${s.dir < 0 ? -1 : 1} 1)">${p1DoorSvg(look, { k: 1.15 })}</g>`, hit: .55, hitUp: 9, label: visit ? 'Something on their step' : 'Something on your step', cursor: 'hand', onClick: () => _p1dsOpen() }, 'l' + look + s.dir);
+    p1Spr(key, { x: s.x, y: s.y, z: s.y + .02, svg: () => `<g transform="scale(${s.dir < 0 ? -1 : 1} 1)">${p1DoorSvg(look, { k: 1.15 })}</g>`, hit: .55, hitUp: 9, label: visit ? 'Something on their step' : 'Something on your step', cursor: 'hand', onClick: () => _p1dsOpen() }, 'l' + look + s.dir);
   }
   for (let i = 0; i < nParcels && spots[k]; i++) {
     const s = spots[k++], a = parcels[i], key = 'door:parcel' + i, fid = a ? a.f : '';
     keep.add(key);
-    p1Spr(key, { x: s.x, y: s.y, z: s.y + .021, svg: _p1dsParcelSvg(fid, i), hit: .5, hitUp: 9, label: a ? 'A parcel from ' + (typeof _gscFirst === 'function' ? _gscFirst(fid) : 'a friend') : 'A parcel', cursor: 'hand', onClick: () => { if (a) _p1dsUnwrap(a); else _p1dsTheirParcel(); } }, 'p' + (a ? a.id : 'v' + i));
+    p1Spr(key, { x: s.x, y: s.y, z: s.y + .021, svg: () => _p1dsParcelSvg(fid, i), hit: .5, hitUp: 9, label: a ? 'A parcel from ' + (typeof _gscFirst === 'function' ? _gscFirst(fid) : 'a friend') : 'A parcel', cursor: 'hand', onClick: () => { if (a) _p1dsUnwrap(a); else _p1dsTheirParcel(); } }, 'p' + (a ? a.id + '|' + _p1dsBanner(fid) : 'v' + i));
   }
   p1SprKeep('door:', keep);
 }
