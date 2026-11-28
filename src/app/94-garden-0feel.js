@@ -121,11 +121,11 @@ function _gmsgWhere() {
 function gardenMessageHost() {
   const at = _gmsgWhere(); if (!at) return null;
   if (!_gmsg.host) { _gmsg.host = document.createElement('div'); _gmsg.host.className = 'gd-msgs'; }
-  const h = _gmsg.host;
-  if (h.parentNode !== at) at.appendChild(h);
+  const h = _gmsg.host, moved = h.parentNode !== at;
+  if (moved) at.appendChild(h);
   h.classList.toggle('is-over', at === document.body);
   h.classList.toggle('is-room', at.classList.contains('ee-room'));
-  if (typeof gardenFloatNote === 'function') gardenFloatNote(h);   // (over a panel: the first clear band, never on the tool ring: 94-garden-polish-0float.js)
+  if (moved && typeof gardenFloatNote === 'function') gardenFloatNote(h);   // (over a panel: the first clear band, never on the tool ring: 94-garden-polish-0float.js; placed again when a note's words change)
   return h;
 }
 function _gmsgWait(M) { const len = Math.max(2600, Math.min(12000, 1400 + M.text.length * 60)); return Math.max(len, Number(M.ms) || 0, M.acts.length || M.kind === 'err' ? 10000 : 0); }
