@@ -710,6 +710,7 @@ function gardenSnapshot() {
     try { const mu = typeof gardenMuseumWire === 'function' ? gardenMuseumWire() : null; if (mu) out.mu = mu; } catch (e) { /* optional */ }   // (build2) the museum: ids and numbers, no names (94-garden-build2-3museum.js)
     if (typeof gardenDropRows === 'function') out.dr = gardenDropRows(_gdG());   // (build phase 1) where carried things were set down: [[key, item, x tenths, y tenths]], always there (empty: all at home), so a friend knows this garden says it
     try { const dw = typeof gardenDepthWire === 'function' ? gardenDepthWire() : null; if (dw && dw.pw) out.pw = dw.pw; if (dw && dw.dp) out.dp = dw.dp; } catch (e) { /* optional */ }   // (the depth lane) where you are (up on a floor, beneath a bridge, in a tunnel), the tunnels' state: an older app drops both
+    try { const gw = typeof gardenGrowWire === 'function' ? gardenGrowWire(m) : null; if (gw) out.gw = gw; } catch (e) { /* optional */ }   // (Phase 5) the colours your bees bred and what your hives make (94-garden-grow-9friends.js): an older app drops it
     return out;
   } catch (e) { console.error('[garden]', e); return null; }
 }

@@ -1,0 +1,65 @@
+/* ============================================================
+   GROW SOMETHING NEW with friends (FUN-ROADMAP Phase 5, G1). Friends are trusted: everything works in a friend's garden too.
+     gardenGrowWire(m)            (H3) the snapshot field `gw`: v (this garden understands grow acts), h the colours its bees bred
+                                  [x, y, hue], hv its hives [x, y, the honey each makes now, jars in all]. Cleaned with the same
+                                  function a friend's page and server use (gardenGrowClean), so a row is never refused
+     gardenGrowVisitAct(t, a, m)  (H34) on a live visit, Collect at a friend's hive asks for their next jar (intent `honey`)
+     gardenGrowHostIntent(ev, put, m)   (H33) the host's page: the hive's current two-day jar goes to the friend
+     gardenGrowVisitDone(b, P)    the host said yes: the jar is yours, "from Sam's vale"
+     gardenGrowDiaryWhat(e, n, who)     "Sam took a jar of clover honey from your hive"
+     gardenGrowFriendTakes(fid)   does that friend's app take cuttings by post (their copy has gw)
+   Seen on a saved copy: bred colours (gw.h, 94-garden-grow-1cross.js) and what each hive makes (gw.hv, 94-garden-grow-2bees.js).
+   ============================================================ */
+function gardenGrowWire(m) {
+  if (!m || !Array.isArray(m.plants)) return null;
+  const h = [], hv = [], W = _gdG().wd;
+  for (const p of m.plants) if (p.bred && h.length < 60) h.push([p.x, p.y, p.bred]);
+  for (const d of m.decor || []) {
+    if (!d.def.effect || d.def.effect.kind !== 'hive' || hv.length >= 8) continue;
+    let honey = 'garden'; try { const info = gardenGrowHiveInfo(d, m); honey = info && info.honey ? info.honey : 'garden'; } catch (e) { honey = 'garden'; }
+    const pv = W['gw.hv.' + d.uid]; hv.push([d.x, d.y, honey, Math.min(9999, Math.max(0, Math.floor(Number(pv && pv.n) || 0)))]);
+  }
+  return gardenGrowClean({ v: 1, h, hv });
+}
+function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
+function gardenGrowVisitAct(t, a, m) {
+  if (t !== 'collect' || !a || !a.uid || !m || !m.visit) return null;
+  const d = gardenDecorById(m, a.uid); if (!d || !d.def.effect || d.def.effect.kind !== 'hive') return null;
+  const s = m.visit.snap, who = _gwfFirst(m);
+  if (!s || !s.gw) return _gdNo(`${who}’s Freeflo does not share honey yet: once it is updated, you can.`);
+  if (!m.visit.live) return _gdNo(`Come when ${who} is in their garden, and you can share a jar.`);
+  if (typeof _gdvHow === 'function' && !_gdvHow('honey')) return _gdNo(`${who}’s garden is not open for that just now.`);
+  const info = gardenGrowHiveInfo(d, m);
+  return _gdvDo('honey', { p: d.def.id, x: d.x, y: d.y, item: info && info.honey ? info.honey : 'garden' }, '', typeof _ghNodeOf === 'function' ? _ghNodeOf(a.uid) : null);
+}
+function gardenGrowHostIntent(ev, put, m, W) {
+  void W;
+  if (!ev || ev.t !== 'honey') return 'kind';
+  const d = (m.decor || []).find(q => q.x === ev.x && q.y === ev.y && q.def.id === ev.p && q.def.effect && q.def.effect.kind === 'hive'); if (!d) return 'gone';
+  const info = gardenGrowHiveInfo(d, m); if (!info) return 'gone';
+  if (!info.ready) return info.soon || 'The hive has no jar ready just now';
+  const g = _gdG(), hvk = 'gw.hv.' + d.uid, mark = _gdMark([['led', info.key], ['wd', hvk]]);
+  g.led[info.key] = { d: m.today, k: 'hy', x: 0, n: 1, by: ev.f };   // (the jar went to a friend: nothing for this garden's bag, the slot is used)
+  const pv = g.wd[hvk] && typeof g.wd[hvk] === 'object' ? g.wd[hvk] : null; g.wd[hvk] = { n: (pv ? Number(pv.n) || 0 : 0) + 1, k: info.honey };
+  return put(mark, { u: d.uid, noUndo: true, item: info.honey });
+}
+function gardenGrowVisitDone(b, P) {
+  if (!P || P.t !== 'honey' || !P.f) return;
+  const g = _gdG(), today = _gdToday(), lk = 'gw.vh.' + String(b.i || '').slice(0, 40); if (!b.i || g.led[lk]) return;
+  const honey = P.f.item && gardenGrowHoney(P.f.item) ? P.f.item : 'garden', H = gardenGrowHoney(honey), item = honey === 'garden' ? 'honey' : 'honey:' + honey;
+  g.led[lk] = { d: today, k: 'hy', i: { [item]: 1 }, x: GROW_ECON.honey, n: 1 };
+  if (honey !== 'garden') { const hk = 'gw.hk.' + honey, pk = g.wd[hk] && typeof g.wd[hk] === 'object' ? g.wd[hk] : null; g.wd[hk] = { d: (pk && pk.d) || today, n: (pk ? Number(pk.n) || 0 : 0) + 1 }; }
+  _gscSaveGarden();
+  try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwbJarFrag(H), 1700); } catch (e) { /* only a flourish */ }
+  let who = 'your friend'; try { const m = gardenHere(); who = _gwfFirst(m); } catch (e) { /* the words will do */ }
+  gardenToast(`A jar of ${H.name.toLowerCase()} from ${who}’s vale`, { icon: 'hexagon', kind: 'ok' });
+}
+function gardenGrowDiaryWhat(e, n, who) {
+  if (!e || e.t !== 'honey') return '';
+  const H = gardenGrowHoney(e.item) || gardenGrowHoney('garden');
+  return n > 1 ? `${who} took ${n} jars of honey from your hives` : `${who} took a jar of ${H.name.toLowerCase()} from your hive`;
+}
+/** A friend's copy says their app knows grow things (cuttings by post can be opened there). */
+function gardenGrowFriendTakes(fid) {
+  try { const d = typeof gardenSocialFriendCached === 'function' ? gardenSocialFriendCached(fid) : null, s = d && d.garden && d.garden.snap; return !!(s && s.gw && s.gw.v); } catch (e) { return false; }
+}

@@ -256,6 +256,7 @@ function _glvResult(b) {
     _glv.pending.delete(b.i);
     if (P) _glvEcho(P.t, P.f);
     if (P && P.t === 'donate' && typeof gardenB2VisitDone === 'function') { try { gardenB2VisitDone(b, P); } catch (e) { /* said next time */ } }   // (build2) your gift is in their museum
+    if (P && GL_ACTS[P.t] && GL_ACTS[P.t].grow && typeof gardenGrowVisitDone === 'function') { try { gardenGrowVisitDone(b, P); } catch (e) { /* said next time */ } }   // (Phase 5) a jar of their honey is yours (94-garden-grow-9friends.js)
     const g = _gdG(), led = g.led['gl.o.' + b.i];
     if (led && !led.ok) { _glvSettled(b.i, led, b.t); _gscSaveGarden(); }
     if (b.t === 'water') _gscXp('water', _glv.fid, _gllToday());

@@ -560,7 +560,7 @@ function _glhApply(ev, key) {
       B.caught.add(f);
       return put([], { noUndo: true, bug: B.p });
     }
-    default: return typeof gardenB2HostIntent === 'function' ? gardenB2HostIntent(ev, put, m, W) : 'kind';   // (build2) a gift to your museum (94-garden-build2-3museum.js)
+    default: { const r = typeof gardenB2HostIntent === 'function' ? gardenB2HostIntent(ev, put, m, W) : 'kind'; return r === 'kind' && typeof gardenGrowHostIntent === 'function' ? gardenGrowHostIntent(ev, put, m, W) : r; }   // (build2) a gift to your museum (94-garden-build2-3museum.js); (Phase 5) a jar from one of your hives (94-garden-grow-9friends.js)
   }
 }
 function _gbOwnLed(g, k) { return !!g.led && Object.prototype.hasOwnProperty.call(g.led, k); }
@@ -839,6 +839,7 @@ function _glhDiaryWhat(e, n) {
   const who = _glhByName(e.f), p = e.p ? gardenPlant(e.p) : null, d = e.p ? gardenDecor(e.p) : null, what = (p || d) ? (p || d).name.toLowerCase().replace(/^the /, '') : 'something';
   const some = n > 1 ? n + ' ' + _glhMany(what) : _gscA(what);
   if (typeof gardenB2DiaryWhat === 'function') { const own = gardenB2DiaryWhat(e, n, who); if (own) return own; }   // (build2) "Sam gave your museum a perch"
+  if (typeof gardenGrowDiaryWhat === 'function') { const own = gardenGrowDiaryWhat(e, n, who); if (own) return own; }   // (Phase 5) "Sam took a jar of clover honey from your hive"
   switch (e.t) {
     case 'plant': return `${who} planted ${some}`;
     case 'place': return `${who} placed ${some}`;

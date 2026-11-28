@@ -87,6 +87,7 @@ function _gscItemName(k, id) {
   if (k === 'fish') { const m = /^([a-z0-9-]+)-([0-3])$/.exec(String(id)), d = m && gardenFishDef(m[1]); return d ? `${d.name.toLowerCase()}${m[2] > 0 ? ' ' + gardenQuality(Number(m[2])).stars : ''}` : 'fish'; }
   if (k === 'bug') { const d = gardenBugDef(id); return d ? d.name.toLowerCase() : 'bug'; }
   if (k === 'seed') { const p = gardenPlant(id); return p ? `${p.name.toLowerCase().replace(/^the /, '')} seed` : 'seed'; }
+  if ((k === 'cut' || k === 'jar') && typeof gardenGrowItemName === 'function') { const n = gardenGrowItemName(k + ':' + id); if (n) return n.toLowerCase(); }   // (Phase 5) a blush tulip cutting (94-garden-grow-2bees.js)
   const d = gardenDecor(id); return d ? d.name.toLowerCase() : 'decoration';
 }
 function _gscA(name) { const n = String(name); if (/^(a|an|the|some) /i.test(n)) return n.charAt(0).toLowerCase() + n.slice(1); return (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n; }   // (a name that already has its article, 'A wished-on star': it keeps it, not 'an A wished-on star')
@@ -169,11 +170,12 @@ function _gscSnapBody() {
   if (!s || !Array.isArray(s.plants)) return null;
   const v = _gsc.data && _gsc.data.tally ? _gsc.data.tally : null;
   const body = { v: 1, lv: Math.max(1, Math.min(999, Number(s.lv) || 1)), season: s.season, areas: s.areas.slice(0, 12), plants: s.plants, decor: s.decor, heart: Math.max(0, Math.min(6, Number(s.heart) || 0)), at: Math.floor(Number(s.at) || _gscNow()) };
-  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
+  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt', 'gw']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
   if (v && Number(v['in.like']) > 0) body.hearts = Math.min(1e7, Number(v['in.like']));
   for (const k of ['cv', 'sp']) if (s[k] != null) body[k] = s[k];   // the saved copy too: can they take a catch, and their best specimens
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.ca;
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.jn;
+  if (JSON.stringify(body).length > _GSC_BYTES && typeof gardenGrowSnapTrim === 'function') gardenGrowSnapTrim(body, _GSC_BYTES);   // (Phase 5) grow rows give way next, before any decoration (94-garden-grow-0rules.js)
   if (JSON.stringify(body).length > _GSC_BYTES && body.mu) { delete body.mu.g; if (JSON.stringify(body).length > _GSC_BYTES) delete body.mu; }   // (build2: then who gave what, then the museum)   // (then the journal: friends can still visit)   // (what the lake shows goes before anything in the garden)
   if (typeof gardenDesignSnapTrim === 'function') gardenDesignSnapTrim(body, _GSC_BYTES);   // a design gives up its ground and paths before anyone's decorations go
   let json = JSON.stringify(body);
