@@ -193,7 +193,7 @@ function _glhAdd(ev) {
   let A = _gll.actors.get(ev.w);
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); A.f = ev.f; _gll.actors.set(ev.w, A); }
-  else _gllActorLook(A, ev);   // the same complete look changes nothing on screen
+  else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.f = ev.f;
   if (!_glh.sprites.has(ev.w) && typeof gardenWorldAdd === 'function') _glh.sprites.set(ev.w, _gllSprite(A, () => _glhPersonMenu(A)));
   _glhQuickSoon();   // (the Say button shows while somebody is here)

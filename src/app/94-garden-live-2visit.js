@@ -336,7 +336,7 @@ function _glvActorAdd(ev) {
   if (ev.w === 0 && !Number.isInteger(ev.h) && _glv.snap && Array.isArray(_glv.snap.pf)) ev = { ...ev, h: _glv.snap.pf[0], gt: _glv.snap.pf[1] };   // (move360) the host: the way they faced when the garden was last sent
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); _gll.actors.set(ev.w, A); }
-  else _gllActorLook(A, ev);   // the same complete look changes nothing on screen
+  else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.stale = false;
   if (!_glv.sprites.has(ev.w)) _glv.sprites.set(ev.w, _gllSprite(A, () => _glvPersonMenu(A)));
   return A;
