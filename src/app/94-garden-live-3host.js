@@ -52,7 +52,14 @@ function _glhClaim() {
   const later = (ms) => { _glh.claimT = setTimeout(() => { _glh.claimT = 0; _glhClaim(); }, ms || 30000); };
   _gllApi('/api/garden-live/here', _glhHereBody(true)).then((d) => {
     _glh.claiming = false;
-    if (_glh.on || typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') return;
+    if (_glh.on) return;
+    if (typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') {
+      // (coop2) the server made this tab the host, but you had already left your garden (off to a friend's within a second or two): it is
+      // told so now. Before, your server kept you "at home" for minutes with no page hosting: a friend who came was let into an empty
+      // garden where nothing they did arrived, and your next tab (a reload) was told "Your garden is open in another tab".
+      if (d && d.lead === true) _gllApi('/api/garden-live/here', { role: 'host', on: false, tab: _GLL_TAB }).catch(() => {});
+      return;
+    }
     _glh.claimFails = 0;
     if (d && d.lead === false) { _glhElsewhere(true); later(); return; }
     _glhStart();
