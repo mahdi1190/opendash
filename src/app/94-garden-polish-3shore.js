@@ -1,7 +1,8 @@
 /* ============================================================
    POLISH 3: A ROCK POOL NEAR HOME (polish lane, item 5, 28 Nov 2026). The vale had one rock pool, on the orchard shore, so there was
-   no crab race near home. Now a small rocky outcrop stands where the home harbour's sand meets the strand path, as a placed thing
-   (assets/garden/vale-shore.json, kind `outcrop`): it stands on rock (GARDEN_KINDS rockFoot), so the tide's own shore rule makes the
+   no crab race near home. Now a small rocky outcrop stands at the top of the first shore reached from the start where rocks, a pool
+   and the race lanes all fit clear of everything (the home island's own sand is the working harbour: vale-shore.json says why), as a
+   placed thing (assets/garden/vale-shore.json, kind `outcrop`): it stands on rock (GARDEN_KINDS rockFoot), so the tide's own shore rule makes the
    sand round it rocky and lays a pool there (94-garden-tide-0rules.js, -2rocks.js), and the crab race finds its track beside that pool
    (-7crabs.js). Nothing new for the tide: an outcrop is a lighthouse's rocks without the lighthouse. A layout places outcrops as rows
    of data, like any placed thing; nothing here names a place (rule 17).
