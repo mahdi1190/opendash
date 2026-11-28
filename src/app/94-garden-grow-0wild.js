@@ -49,7 +49,7 @@ function gardenGrowPatchStage(p, o) {
 const GROW_SWAP = Object.freeze({
   show: 6, perDay: 3, keepDays: 7, mystery: 0.12, aster: 0.34, friends: 3, storyEvery: 10, max: 40,
   // the mystery packets' seeds: uncommon and rare things that do not come in the shop's first rows
-  mysteryPool: Object.freeze(['bee-orchid', 'harebell', 'foxglove', 'bluebell', 'chamomile', 'cowslip', 'snowdrop', 'sweet-pea', 'peony', 'iris', 'allium', 'hellebore', 'camellia']),
+  mysteryPool: Object.freeze(['bee-orchid', 'harebell', 'foxglove', 'bluebell', 'chamomile', 'cowslip', 'snowdrop', 'sweet-pea', 'peony', 'iris', 'camellia']),
   xp: Object.freeze({ swap: 1, myst: 5 }),
 });
 const GROW_SWAP_NOTES = Object.freeze([

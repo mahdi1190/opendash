@@ -112,7 +112,7 @@ function gardenGrowPeep(x) {
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'peep', { x: x.d.x, y: x.d.y });
   const P = _gwhPeepPicture(x, m);
   openDialog({
-    title: `Inside the ${x.home.name}`, size: 'sm', className: 'gd-popup gw-peep', keepOnOutside: false,
+    title: `Inside the ${String(x.d.def.name).toLowerCase()}`, size: 'sm', className: 'gd-popup gw-peep', keepOnOutside: false,
     body(el) { el.classList.add('gd-body', 'gw-peep-body'); el.innerHTML = `<div class="gw-peep-pic">${P.svg}</div><p class="gj-hand gw-peep-line">${esc(P.line)}</p>`; },
   });
   return true;
@@ -193,7 +193,7 @@ function _gwhStep(dt, S) {
     const P = S.to || X.perch, k = Math.min(1, S.legT / 0.9), e = k * k * (3 - 2 * k);
     if (S.leg === 'home') { S.x = D.x; S.y = D.y; S.lift = D.up - 3 + Math.sin(S.t * 2.2 + ph) * 0.6; S.z = D.z; _gwhClip(S, 'rest'); _gwhFace(S, Math.sin(S.t * 0.4 + ph) > 0 ? 1 : -1); }
     else if (S.leg === 'perch') { S.x = P.x; S.y = P.y; S.lift = P.lift; S.z = P.y + 0.06; _gwhClip(S, 'preen'); }
-    else { const a = S.leg === 'out' ? { x: D.x, y: D.y, l: D.up } : { x: P.x, y: P.y, l: P.lift }, b = S.leg === 'out' ? { x: P.x, y: P.y, l: P.lift } : { x: D.x, y: D.y, l: D.up }; S.x = a.x + (b.x - a.x) * e; S.y = a.y + (b.y - a.y) * e; S.lift = a.l + (b.l - a.l) * e + Math.sin(k * Math.PI) * 14; S.z = Math.max(a.y, b.y) + 0.06; _gwhClip(S, 'fly'); _gwhFace(S, b.x >= a.x ? 1 : -1); }
+    else { const out = S.leg === 'out', ax = out ? D.x : P.x, ay = out ? D.y : P.y, al = out ? D.up : P.lift, bx = out ? P.x : D.x, by = out ? P.y : D.y, bl = out ? P.lift : D.up; S.x = ax + (bx - ax) * e; S.y = ay + (by - ay) * e; S.lift = al + (bl - al) * e + Math.sin(k * Math.PI) * 14; S.z = Math.max(ay, by) + 0.06; _gwhClip(S, 'fly'); _gwhFace(S, bx >= ax ? 1 : -1); }   // (numbers only: nothing made in a frame)
     return;
   }
   if (id === 'mason-bee') { const a = S.t * 2.6 + ph; S.x = D.x + Math.cos(a) * 0.35; S.y = D.y + 0.02; S.lift = D.up + Math.sin(a * 1.7) * 6; S.z = D.z; _gwhClip(S, 'fly'); return; }

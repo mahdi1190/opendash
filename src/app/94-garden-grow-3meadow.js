@@ -173,16 +173,17 @@ function gardenGrowSow(id, o) {
   const m = gardenHere(), at = o.at || _gwmLanding(m), fx = Math.round(at.x * 10) / 10, fy = Math.round(at.y * 10) / 10;
   const plan = gardenGrowSowHere(m, id, fx, fy);
   if (plan.why && !plan.join) return _gdNo(plan.why);
-  _gwmThrow(at.x, at.y, def);
   if (m.visit) {
     if (!m.visit.live) return _gdNo(`Come when ${_gwfFirst(m)} is in their garden, and you can sow it together.`);
     if (!(m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2)) return _gdNo(`${_gwfFirst(m)}’s Freeflo cannot take wildflower seed yet: once it is updated, you can.`);   // (gw.v 2: a garden that knows wild ground)
+    _gwmThrow(at.x, at.y, def);
     const r = _gdvDo('sow', { p: id, fx: Math.round(fx * 10), fy: Math.round(fy * 10) }, 'seed:' + id);
     if (r && r.ok && typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'sow', { p: id, x: Math.floor(fx), y: Math.floor(fy) });   // (everyone there sees the throw)
     if (r && r.ok) gardenMessage(plan.join ? `Thrown in with ${_gdvFirst()}’s ${_gwmName(plan.join.k)}. A mixed patch, sown by two.` : 'Sown. Nothing shows yet: give it a few days, or a good rain.', { ambient: true, source: 'gw-sow', icon: 'sprout' });
     return r;
   }
   const w = gardenGrowSowWrite(m, id, fx, fy, '', m.now); if (w.why) return _gdNo(w.why);
+  _gwmThrow(at.x, at.y, def);
   const g = _gdG(), today = m.today, lk = 'gw.' + today + '.sow.' + w.u + '.' + id, mk = _gdMark([['led', lk]]);
   g.led[lk] = { d: today, k: 'gw', i: { ['seed:' + id]: -1 }, x: _gwcXp(g, today, GROW_ECON.sow || GROW_MEADOW.xp.sow), n: 1 };
   if (!g.disc[id]) g.disc[id] = today;
