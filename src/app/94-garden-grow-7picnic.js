@@ -159,7 +159,7 @@ function gardenGrowPicnicFrame(now) {
     const rec = _gwpRec(W, R.uid);
     if (!rec) { _gwpLeave(id, R, true); continue; }
     const D = typeof gardenFolkDriven === 'function' ? gardenFolkDriven(id) : null;
-    if (!D || D.by !== 'picnic') { _gwp.runs.delete(id); continue; }   // (something stronger took them: a game, a festival; the picnic lets them go)
+    if (!D || D.by !== 'picnic') { _gwp.runs.delete(id); _gwp.lost = [id, D ? D.by : 'released', R.phase]; continue; }   // (something stronger took them: a game, a scene; the picnic lets them go)
     if (R.phase === 'coming' && (now - R.t0 > 150000 || D.failed)) { _gwpLeave(id, R, true); continue; }   // (they never got there: no harm done)
     if (R.phase === 'sitting' && now >= R.until) _gwpEat(id, R, m);
   }
@@ -203,6 +203,7 @@ function _gwpArrive(id, R) {
     if (typeof gardenFolkPose === 'function') gardenFolkPose(id, 'sit', R.S ? R.S.face : null);
     const D = typeof gardenFolkDriven === 'function' ? gardenFolkDriven(id) : null, V = typeof _vf3V === 'function' ? _vf3V(id) : null;
     if (D && R.S && R.S.seat > 0 && V && typeof _vfrSeatLift === 'function') D.lift = _vfrSeatLift(V, { seat: R.S.seat });   // (on a bench or a chair: at its seat's height)
+    else if (D && V && V.row) D.lift = -Math.round((typeof gardenCastTop === 'function' ? gardenCastTop(V.row.cast) || 50 : 50) * 0.3 * (typeof GARDEN_ACTOR_SCALE === 'number' ? GARDEN_ACTOR_SCALE : 0.8));   // (on the grass: down to it, legs out, as anyone sits on a rug)
   } catch (e) { /* stood will do */ }
   const rnd = gardenRand('gw-stay|' + id + '|' + R.uid + '|' + R.t0);
   R.phase = 'sitting'; R.until = performance.now() + (GROW_PICNIC.stayS[0] + rnd() * (GROW_PICNIC.stayS[1] - GROW_PICNIC.stayS[0])) * 1000;

@@ -42,11 +42,12 @@ function _gwtWork(h) {
 /** (H1b) a sapling's state: stage 2 while the job is young, 3 as it comes on, 4 (and its fruit, as any tree) when it is done. */
 function gardenGrowSapState(pl, def, ctx) {
   if (!pl || !pl.sap || !def || !GROW_SAPLING.species.includes(def.id)) return null;
-  const now = ctx.now, sk = Math.max(0, Math.min(4, Number(pl.sk) || 0)), work = _gwtWork(String(pl.sap));
-  if ((work != null && work >= 1) || sk >= 4) return _gdPlantState(Object.assign({}, pl, { sap: undefined, w: now, t: Math.min(Number(pl.t) || now, now - (gardenHoursFor(def, 4) + 1) * _GD_H / 1.3) }), def, ctx);   // (grown: a tree like any other from here, never thirsty)
-  if (work == null) return _gdPlantState(Object.assign({}, pl, { sap: undefined, w: now, t: Math.min(Number(pl.t) || now, now - gardenHoursFor(def, Math.max(1, sk)) * _GD_H / 1.3) }), def, ctx);
-  const stage = Math.max(sk, work < GROW_SAPLING.stage3 ? 2 : 3);
-  return { stage, hours: gardenHoursFor(def, stage), thirsty: false, dry: 0, lastWater: now, ripe: false, overgrown: false, inSeason: true, nextIn: null, variant: Math.max(0, Math.min(7, Number(pl.v) || 0)), sapling: true };
+  const sk = Math.max(0, Math.min(4, Number(pl.sk) || 0));
+  if (sk >= 4) return null;   // (flowered: the tick set its planting back so it stands grown; a tree like any other from here, fruit and all)
+  const now = ctx.now, work = _gwtWork(String(pl.sap));
+  if (work == null) return null;   // (the job is gone from the list, or will not be done: it grows by time like any tree)
+  const stage = work >= 1 ? 4 : Math.max(sk, work < GROW_SAPLING.stage3 ? 2 : 3);
+  return { stage, hours: gardenHoursFor(def, stage), thirsty: false, dry: 0, lastWater: now, ripe: stage >= 4 && !!def.yield, overgrown: false, inSeason: true, nextIn: null, variant: Math.max(0, Math.min(7, Number(pl.v) || 0)), sapling: true };
 }
 /** (from gardenGrowHue, H1) the model's tree: its name, and its blossom for the first days after its job was done. */
 function gardenGrowSapItem(it, pl, today) {
@@ -148,7 +149,9 @@ function gardenGrowSapTick(m) {
     const rec = g.plants[p.uid]; if (!rec || !rec.sap) continue;
     if (p.stage > (Number(rec.sk) || 0)) { rec.sk = Math.min(4, p.stage); changed = true; }
     if (p.stage >= 4 && !rec.sf) {
-      rec.sf = m.today; changed = true;
+      // flowered: from now on a tree like any other, so its planting is set back far enough that it stands grown whatever the season or
+      // the ground (a slow tree's speed is about a third of a quick one's), with a fresh trim and a drink, and its stage is kept for good
+      rec.sf = m.today; rec.sk = 4; rec.t = Math.min(Number(rec.t) || m.now, m.now - (gardenHoursFor(p.def, 4) + 2) * _GD_H / 0.3); rec.pr = m.now; rec.w = m.now; changed = true;
       moments.push({ kind: 'grow', icon: 'flower-2', text: 'Your tree has flowered: the long job is done. What shall we call it? Walk up to it and give it a name.' });
     }
   }
