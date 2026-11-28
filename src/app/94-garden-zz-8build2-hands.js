@@ -166,7 +166,7 @@ function _gb2hTick() {
   const now = performance.now();
   if (now - A.hideT > 300) { A.hideT = now; _gb2hHideSource(true); }
   const dir = _gb2hDir(), pcx = Math.floor(_gw.px), pcy = Math.floor(_gw.py);
-  if (!H.turned && typeof gardenHeldTurnFrom === 'function' && (H.k === 'decor' || (H.k === 'move' && H.m === 'decor'))) { const d4 = gardenHeldFacing(); if (d4 !== H.tdir) { H.tdir = d4; const t = gardenHeldTurnFrom(d4, H.def); if (t != null && t !== ((H.r || 0) & 3)) { H.r = t; A.dirty = true; try { if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* no ring */ } } } }   // (polish) it faces the way you face until R (94-garden-polish-2hold.js)
+  if (!H.turned && !H.visit && typeof gardenHeldTurnFrom === 'function' && (H.k === 'decor' || (H.k === 'move' && H.m === 'decor'))) { const d4 = gardenHeldFacing(); if (d4 !== H.tdir) { H.tdir = d4; const t = gardenHeldTurnFrom(d4, H.def); if (t != null && t !== ((H.r || 0) & 3)) { H.r = t; A.dirty = true; try { if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* no ring */ } } } }   // (polish) it faces the way you face until R (94-garden-polish-2hold.js)
   if (pcx === A.pcx && pcy === A.pcy && dir === A.dir && !A.dirty) return;
   if (now - A.chkT < 90) return;   // (at most about ten checks a second: the next frame tries again)
   if (A.at && (pcx !== A.pcx || pcy !== A.pcy)) A.at = null;   // (a spot chosen with the mouse holds until you walk on)

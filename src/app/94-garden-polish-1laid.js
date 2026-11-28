@@ -238,9 +238,11 @@ window.GardenLaidPaint = (function () {
         const inner = gw - 9, n = Math.max(1, Math.round(inner / bl)), w = inner / n;
         for (let j = -1; j <= n; j++) {
           let v0 = -gw / 2 + 4.4 + j * w - off, v1 = v0 + w; v0 = Math.max(v0, -gw / 2 + 4.4); v1 = Math.min(v1, gw / 2 - 4.4); if (v1 - v0 < 1.4) continue;
-          const mid = Math.abs((v0 + v1) / 2) / (gw / 2), worn = smooth(.55, 0, mid) * .3, tone = G().mix(BRICK[Math.floor(q() * BRICK.length)], '#d9a184', worn);
+          const mid = Math.abs((v0 + v1) / 2) / (gw / 2), worn = smooth(.55, 0, mid) * .3, patch = G().noise(P1.x / 120, P1.y / 84, 463), t = q();
+          let tone = G().mix(BRICK[Math.floor(q() * BRICK.length)], '#d9a184', worn); if (patch > .62) tone = G().mix(tone, '#8a6a5a', (patch - .62) * 1.4); if (t < .06) tone = G().mix(tone, '#5a2a1e', .45);   // (weathered greyer in patches; the odd overburnt brick)
+          if (mid > .7 && t > .97) continue;   // (a brick gone at the edge, the bed showing)
           slab(cx, Fr, -du / 2 + .35, v0 + .35, du - .7, v1 - v0 - .7, .7, tone, '#5a2a1c');
-          if (q() < .05 && !winter) { cx.globalAlpha = .7; cx.fillStyle = MOSS[0]; cx.beginPath(); cx.ellipse(-du / 2 + .5, v0 + q() * (v1 - v0), 1.4, .7, 0, 0, 6.283); cx.fill(); cx.globalAlpha = 1; }
+          if (!winter && q() < (mid > .6 ? .22 : .05)) { cx.globalAlpha = .75; cx.fillStyle = MOSS[Math.floor(q() * 3)]; cx.beginPath(); cx.ellipse(-du / 2 + .4, v0 + q() * (v1 - v0), 1.5 + q(), .7, 0, 0, 6.283); cx.fill(); cx.globalAlpha = 1; }
           if (winter && q() < .25) { cx.globalAlpha = .65; cx.fillStyle = '#f2f6f8'; cx.fillRect(-du / 2 + .4, v0 + .4, du * .5, (v1 - v0) * .4); cx.globalAlpha = 1; }
         }
         cx.restore();
@@ -374,6 +376,14 @@ window.GardenLaidPaint = (function () {
     }
     cx.globalAlpha = 1;
   }
+  // a bed dug and raked by hand: the kit's furrows settled into the soil (they read as ruled stripes on an empty bed), the rake's short
+  // uneven strokes, clods and a little dry earth on top (tiles hashed by place: chunks agree)
+  function rakedSoil(cx, box) {
+    const K = G(); cx.globalAlpha = .38; cx.fillStyle = '#7a5a3e'; cx.fillRect(box[0] - 2, box[1] - 2, box[2] - box[0] + 4, box[3] - box[1] + 4); cx.lineCap = 'round';
+    K.tiles(box, 26, 8, 451, (tx, ty, r) => { for (let i = 0; i < 4; i++) { const x = tx + r() * 26, y = ty + r() * 26, l = 8 + r() * 12, b = (r() - .5) * 2.4; cx.globalAlpha = .34; cx.strokeStyle = '#4e3622'; cx.lineWidth = 1.3; cx.beginPath(); cx.moveTo(x, y); cx.quadraticCurveTo(x + l / 2, y + b, x + l, y + (r() - .5) * 1.2); cx.stroke(); cx.globalAlpha = .3; cx.strokeStyle = '#ad8a64'; cx.lineWidth = .9; cx.beginPath(); cx.moveTo(x + .4, y - 1.3); cx.quadraticCurveTo(x + l / 2, y + b - 1.3, x + l - .4, y - 1.3); cx.stroke(); } });
+    K.tiles(box, 18, 4, 457, (tx, ty, r) => { for (let i = 0; i < 5; i++) { const x = tx + r() * 18, y = ty + r() * 18, s2 = .8 + r() * 1.4, dk = r() < .55; cx.globalAlpha = dk ? .55 : .45; cx.fillStyle = dk ? '#4a3220' : '#b08c66'; cx.beginPath(); cx.ellipse(x, y, s2, s2 * .62, 0, 0, 6.283); cx.fill(); } });
+    cx.globalAlpha = 1;
+  }
   // grass growing in over a soft patch's edge (the lawn's own blades), and the odd tuft: the patch lies in the lawn, not on it
   function edgeGrass(cx, mask, box, season, salt) {
     if (season === 'winter') return; const K = G(), P = K.palette('lawn', season); cx.lineCap = 'round';
@@ -396,7 +406,8 @@ window.GardenLaidPaint = (function () {
       cx.save(); if (land) cx.clip(land, 'evenodd'); cx.beginPath(); cx.rect(clip[0], clip[1], clip[2] - clip[0], clip[3] - clip[1]); cx.clip(); cx.lineJoin = 'round';
       const boards = sty.edge === 'boards';
       cx.globalAlpha = boards ? .32 : .22; cx.strokeStyle = '#3c4a28'; cx.lineWidth = boards ? 8 : 7; cx.save(); cx.translate(boards ? 1.8 : 1, boards ? 2.6 : 1.4); cx.stroke(p.path); cx.restore();
-      cx.save(); cx.clip(p.path, 'evenodd'); K.paintKind(cx, 'soil', [box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2], season); if (boards) { cx.globalAlpha = .26; cx.fillStyle = '#2e1e12'; cx.fillRect(box[0] - 2, box[1] - 2, box[2] - box[0] + 4, box[3] - box[1] + 4); cx.globalAlpha = 1; } extras(cx, sty, box, season, p.salt);
+      cx.save(); cx.clip(p.path, 'evenodd'); K.paintKind(cx, 'soil', [box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2], season); if (boards) { cx.globalAlpha = .26; cx.fillStyle = '#2e1e12'; cx.fillRect(box[0] - 2, box[1] - 2, box[2] - box[0] + 4, box[3] - box[1] + 4); cx.globalAlpha = 1; } else rakedSoil(cx, box); extras(cx, sty, box, season, p.salt);
+      cx.globalAlpha = boards ? .2 : .24; cx.strokeStyle = '#3a2616'; cx.lineWidth = 9; cx.stroke(p.path); cx.globalAlpha = 1;   // (the soil sits down inside its edge: a soft shade all round)
       if (season === 'winter') K.tiles(box, 20, 4, 443, (tx, ty, r) => { for (let i = 0; i < 3; i++) { cx.globalAlpha = .7; cx.fillStyle = '#eef3f4'; cx.beginPath(); cx.ellipse(tx + r() * 20, ty + r() * 20, 1.6 + r() * 2, .7 + r() * .5, 0, 0, 6.283); cx.fill(); } });
       cx.restore();
       if (boards) {
@@ -514,8 +525,8 @@ window.GardenLaidPaint = (function () {
       const sty = pathStyle(L.st) || PATH_ANY, pts = L.pts.concat([[_gw.px, _gw.py]]).map(([x, y]) => ({ x: x * W.cellW, y: W.sky + y * W.cellH }));
       if (pts.length > 1 && Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y) > 2) {
         const line = G().centreLine(pts, sty.w, false), hw = sty.w / 2, le = [], re = [], pegs = [];
-        let next = 0;
-        for (let i = 0; i < line.length; i++) { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], n = norm(-(b.y - a.y), b.x - a.x), p = line[i]; le.push([p.x + n[0] * hw, p.y + n[1] * hw]); re.push([p.x - n[0] * hw, p.y - n[1] * hw]); if (p.d >= next) { pegs.push(le[le.length - 1], re[re.length - 1]); next = p.d + 46; } }
+        let next = 0;   // (the way across from eight points of the line: a tight bend does not fold the string back on itself)
+        for (let i = 0; i < line.length; i++) { const a = line[Math.max(0, i - 4)], b = line[Math.min(line.length - 1, i + 4)], n = norm(-(b.y - a.y), b.x - a.x), p = line[i]; le.push([p.x + n[0] * hw, p.y + n[1] * hw]); re.push([p.x - n[0] * hw, p.y - n[1] * hw]); if (p.d >= next) { pegs.push(le[le.length - 1], re[re.length - 1]); next = p.d + 46; } }
         const e = line[line.length - 1], pl = l => 'M' + l.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L'), mid = 'M' + line.map(q => f1(q.x) + ' ' + f1(q.y)).join('L');
         pegs.push(le[le.length - 1], re[re.length - 1]);
         const bed = sty.op === 'step' ? '#bdb6a6' : sty.op === 'moon' ? '#8a9ab8' : sty.op === 'brick' ? '#b5603f' : sty.op === 'sleepers' ? '#6a5038' : sty.op === 'bark' ? '#8a6642' : sty.op === 'shell' ? '#efe6d4' : sty.kit === 'cobble' ? '#aaa496' : sty.kit === 'boardwalk' ? '#a8865c' : '#cdbb92';
