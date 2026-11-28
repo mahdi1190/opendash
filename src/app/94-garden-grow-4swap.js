@@ -92,6 +92,7 @@ function gardenGrowSwap(give, key, note) {
   if (!GROW_SWAP_NOTE_IDS.includes(note)) note = 'well';
   if (m.visit) {
     if (!m.visit.live) return _gdNo(`Come when ${_gwfFirst(m)} is in their garden, and you can swap at their box.`);
+    if (!(m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2)) return _gdNo(`${_gwfFirst(m)}’s Freeflo has no swap box yet: once it is updated, you can swap there.`);
     const snap = m.visit.snap, rows = snap && snap.gw && Array.isArray(snap.gw.sb) ? snap.gw.sb : [];
     const r = rows[Number(key)] || null; if (!r) return _gdNo('That packet has gone');
     if (_gwsToday(_gdG(), _gdToday()) >= GROW_SWAP.perDay) return _gdNo('Three swaps a day: the box needs time to fill up again');
@@ -124,7 +125,7 @@ function gardenGrowSwapOpen() {
   if (typeof _gw !== 'undefined') { try { _gw.keys.clear(); _gw.path = []; } catch (e) { /* the walker */ } }
   try { gardenBubbleClose(); } catch (e) { /* none */ }
   try { if (typeof gardenSfx === 'function') gardenSfx('open'); } catch (e) { /* quiet */ }
-  if (!m.visit) { try { if (gardenGrowSwapTick(m)) _gdSaveQuiet(); } catch (e) { /* the tick will do it */ } }
+  if (!m.visit) { try { if (_gwsRefill(m)) _gdSaveQuiet(); } catch (e) { /* the tick will do it */ } }   // (today's new packets, if the tick has not put them in yet)
   _gws.give = ''; _gws.take = ''; _gws.lastUndo = null;
   openDialog({
     title: m.visit ? `${_gwfFirst(m)}’s seed swap box` : 'The seed swap box', size: 'lg', className: 'gd-popup gd-popup-swap', keepOnOutside: false,

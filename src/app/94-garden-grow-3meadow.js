@@ -176,7 +176,7 @@ function gardenGrowSow(id, o) {
   _gwmThrow(at.x, at.y, def);
   if (m.visit) {
     if (!m.visit.live) return _gdNo(`Come when ${_gwfFirst(m)} is in their garden, and you can sow it together.`);
-    if (!(m.visit.snap && m.visit.snap.gw)) return _gdNo(`${_gwfFirst(m)}’s Freeflo cannot take wildflower seed yet: once it is updated, you can.`);
+    if (!(m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2)) return _gdNo(`${_gwfFirst(m)}’s Freeflo cannot take wildflower seed yet: once it is updated, you can.`);   // (gw.v 2: a garden that knows wild ground)
     const r = _gdvDo('sow', { p: id, fx: Math.round(fx * 10), fy: Math.round(fy * 10) }, 'seed:' + id);
     if (r && r.ok && typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'sow', { p: id, x: Math.floor(fx), y: Math.floor(fy) });   // (everyone there sees the throw)
     if (r && r.ok) gardenMessage(plan.join ? `Thrown in with ${_gdvFirst()}’s ${_gwmName(plan.join.k)}. A mixed patch, sown by two.` : 'Sown. Nothing shows yet: give it a few days, or a good rain.', { ambient: true, source: 'gw-sow', icon: 'sprout' });
@@ -284,7 +284,7 @@ function _gwmMowEnd() {
   if (m.visit) {
     const bits = P.all.filter(c => c.i < 16 && W.cells.has(c.x + ',' + c.y)).reduce((b, c) => b | (1 << c.i), 0);
     if (!_gwm.vm) _gwm.vm = new Map(); const vm = _gwm.vm.get(P.u) || new Set(); for (const k of W.cells) vm.add(k); _gwm.vm.set(P.u, vm); _gwm.cache.clear();
-    if (bits && typeof _gdvDo === 'function') _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, '');
+    if (bits && typeof _gdvDo === 'function' && m.visit.live && m.visit.snap && m.visit.snap.gw && (m.visit.snap.gw.v || 1) >= 2) _gdvDo('mow', { u: P.u, item: 'c' + bits.toString(36) }, '');
     return;
   }
   gardenGrowMowWrite(P.u, codes, m.today);
@@ -380,7 +380,18 @@ function _gwmCornerSpot(m, week, recs) {
 }
 /** (from the grow frame) a wild corner seen for the first time: a line, and a little XP when you get there. */
 function gardenGrowCornerFrame(m) {
-  if (!m || m.visit) return;
+  if (!m) return;
+  // walking into a patch sown with a friend: who sowed it, once a visit to it
+  try {
+    const P = gardenGrowPatchAt(m, _gw.px, _gw.py), key = P ? (m.visit ? 'v' : 'o') + P.u : '';
+    if (P && P.st >= 1 && !_gwm.said.has(key)) {
+      _gwm.said.add(key);
+      const friends = P.by.filter(b => b && b !== 'vale'), names = [...new Set(friends.map(fk => typeof _gwcFriendWhose === 'function' ? _gwcFriendWhose(fk).replace(/’s$/, '') : 'a friend'))];
+      if (!m.visit && friends.length) gardenMessage(`${_gwmName(P.k).charAt(0).toUpperCase() + _gwmName(P.k).slice(1)}: sown by you and ${names.join(' and ')}.`, { ambient: true, source: 'gw-sown', icon: 'flower' });
+      else if (m.visit) gardenMessage(`${_gwfFirst(m)}’s wildflowers: ${_gwmName(P.k)}.`, { ambient: true, source: 'gw-sown', icon: 'flower' });
+    }
+  } catch (e) { /* a line is a nicety */ }
+  if (m.visit) return;
   for (const P of gardenGrowPatches(m)) {
     if (!P.self || !P.rec || P.rec.sn === 2) continue;
     const g = _gdG(), key = 'gw.md.' + P.u;

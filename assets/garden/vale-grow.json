@@ -1,6 +1,6 @@
 {
   "about": "Phase 5 (grow something new): things of wild ground placed through layout data, read by lib/garden-things.mjs. Not the layout identity. A row is { id, kind, on (a fixed thing's id) + at [dx, dy] (cells from that thing's foot middle) }.",
   "things": [
-    { "id": "gw-swapbox", "kind": "swap-box", "on": "post-box", "at": [-1.05, 0.02], "note": "the village's seed swap box, beside the post box on the square's edge, a stride clear of it (whoever minds the post minds the box)" }
+    { "id": "gw-swapbox", "kind": "swap-box", "on": "post-box", "at": [-1.17, 0.27], "note": "the village's seed swap box, beside the post box on the square's edge, a stride clear of it (whoever minds the post minds the box)" }
   ]
 }

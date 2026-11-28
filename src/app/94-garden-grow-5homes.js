@@ -155,6 +155,7 @@ function _gwhArt(id) {
     if (row && typeof gardenLifeArt === 'function') return gardenLifeArt(row);
     if (id === 'wren' && typeof GL_KITS !== 'undefined') return GL_KITS.bird({ body: '#8a5a3a', belly: '#c9a26a', wing: '#7a4a2e', head: '#8a5a3a', cap: '#6a4028', beak: '#26221e', k: 0.6, tail: 6 });
     if (id === 'mason-bee' && typeof GL_KITS !== 'undefined') return GL_KITS.bee({ c: '#b8683a', c2: '#3a2a20', k: 0.55 });
+    if (id === 'feather') return { svg: '<g><path d="M0 0Q-1.6 -5 1.4 -9.6Q4.2 -5.6 1 0Z" fill="#eef2f4"/><path d="M1.4 -9.6Q3.6 -7 2.6 -4.2Q2 -6.6 1.4 -9.6Z" fill="#c4d6e6"/><path d="M0.5 0.8L1.5 -8.6" stroke="#9aa6ac" stroke-width=".55"/></g>', clips: {} };   // the first flight's feather, on the roof
     if (id === 'stag-beetle' && typeof gardenBugArt === 'function') return { svg: `<g transform="rotate(-90) scale(0.32)">${gardenBugArt('stag-beetle', { flat: true })}</g>`, clips: {} };
   } catch (e) { /* drawn as a dot */ }
   return { svg: '<circle r="2" fill="#3a2a20"/>', clips: {} };
@@ -173,9 +174,17 @@ function _gwhStep(dt, S) {
   const X = S.x0; if (!X) { S.x = -99; S.y = -99; return; }
   S.t += dt; S.legT += dt;
   const D = X.door, id = S.gid, ph = S.ph || 0;
+  if (id === 'feather') { S.x = D.x + 0.14; S.y = D.y; S.lift = D.up + 11; S.z = D.z + 0.01; return; }
   if (X.stage === 5) { S.x = D.x + 0.05; S.y = D.y; S.lift = D.up + 2; S.z = D.z; _gwhZzz(S, true); _gwhClip(S, 'sleep'); return; }   // asleep: only the Zzz shows at the door
   _gwhZzz(S, false);
   if (id === 'blue-tit' || id === 'wren') {
+    // the first flight: the young flutter out to the perch, one by one, and stay there calling
+    if (X.stage === 4 && S.n > 0) {
+      const P = X.perch, wait = S.n * 1.4, k = Math.max(0, Math.min(1, (S.legT - wait) / 1.1)), e = k * k * (3 - 2 * k), px = P.x + (S.n - 2) * 0.28, pl = P.lift - 2 + S.n * 1.5;
+      S.x = D.x + (px - D.x) * e; S.y = D.y + (P.y - D.y) * e; S.lift = D.up + (pl - D.up) * e + Math.sin(k * Math.PI) * 10; S.z = Math.max(D.y, P.y) + 0.06;
+      _gwhClip(S, k > 0 && k < 1 ? 'fly' : k >= 1 ? 'alert' : 'rest'); _gwhFace(S, px >= D.x ? 1 : -1);
+      return;
+    }
     // a head at the hole, then now and then a flit to a perch a little way off and back
     if (S.leg === 'home' && S.legT > 4 + (ph % 3) && X.out) { S.leg = 'out'; S.legT = 0; S.to = X.perch; }
     else if (S.leg === 'out' && S.legT > 0.9) { S.leg = 'perch'; S.legT = 0; }
@@ -215,10 +224,12 @@ function gardenGrowHomesFrame(now) {
   list.sort((a, b) => Math.hypot(a.door.x - _gw.px, a.door.y - _gw.py) - Math.hypot(b.door.x - _gw.px, b.door.y - _gw.py));
   const want = [];
   for (const x of list) {
-    const n = x.guest === 'mason-bee' ? 2 : x.guest === 'ladybird' ? 3 : x.guest === 'blue-tit' && x.stage !== 5 ? 2 : x.guest === 'hedgehog' && x.stage === 6 ? 1 + 3 : 1;
+    const n = x.guest === 'mason-bee' ? 2 : x.guest === 'ladybird' ? 3 : x.guest === 'blue-tit' && x.stage === 4 ? 1 + 3 : x.guest === 'blue-tit' && x.stage !== 5 ? 2 : x.guest === 'hedgehog' && x.stage === 6 ? 1 + 3 : 1;
     for (let i = 0; i < n && want.length < GWH_MAX; i++) want.push({ x, i });
     if (want.length >= GWH_MAX) break;
   }
+  // the first flight's feather, on the roof of the box for the rest of the year (your own boxes)
+  if (!m.visit) { const W = _gdG().wd, y = String(m.today).slice(0, 4); for (const d of m.decor || []) { if (want.length >= GWH_MAX) break; if (!W['gw.ns.' + d.uid + '.' + y]) continue; const home = gardenGrowHomeOf(d.def); if (!home) continue; const fx = { d, home, guest: 'feather', stage: 0 }; fx.door = _gwhDoor(fx); if (typeof _gwInView !== 'function' || _gwInView(fx.door.x, fx.door.y, 3)) want.push({ x: fx, i: 0 }); } }
   _gwhAll(want, m);
 }
 function _gwhAll(want, m) {
@@ -227,10 +238,10 @@ function _gwhAll(want, m) {
     const k = w.x.d.uid + '|' + w.x.guest + '|' + w.i; keep.add(k);
     let S = _gwh.sprites.find(q => q.k === k);
     if (!S) { const free = _gwh.sprites.find(q => !q.k && q.gid === w.x.guest); S = free || _gwhNew(w.x.guest); if (!free) _gwh.sprites.push(S); S.k = k; S.t = (gardenHash(k) % 100) / 10; S.ph = (gardenHash(k) % 628) / 100; S.leg = 'home'; S.legT = 0; }
-    S.x0 = w.x; S.n = w.i; S.lead = null; if (!w.x.perch) w.x.perch = _gwhPerch(m, w.x);
+    S.x0 = w.x; S.n = w.i; S.lead = null; if (!w.x.perch && w.x.guest !== 'feather') w.x.perch = _gwhPerch(m, w.x);
     if (w.x.guest === 'hedgehog' && w.i > 0) { const L = _gwh.sprites.find(q => q.k === w.x.d.uid + '|hedgehog|0'); S.lead = L || null; S.t = L ? L.t : S.t; }
   }
   for (const S of _gwh.sprites) if (S.k && !keep.has(S.k)) { S.k = ''; S.x0 = null; S.x = -99; S.y = -99; _gwhZzz(S, false); }
   // the hoglets: smaller, in a line behind her
-  for (const S of _gwh.sprites) { const kk = S.x0 && S.x0.guest === 'hedgehog' && S.n > 0 ? 0.5 : 0.9; if (S.kk !== kk) { S.kk = kk; S.face = null; } }
+  for (const S of _gwh.sprites) { const kk = S.x0 && S.x0.guest === 'hedgehog' && S.n > 0 ? 0.5 : S.x0 && S.x0.guest === 'blue-tit' && S.x0.stage === 4 && S.n > 0 ? 0.62 : 0.9; if (S.kk !== kk) { S.kk = kk; S.face = null; } }
 }

@@ -99,7 +99,7 @@ const GROW_HOMES = Object.freeze([
   Object.freeze({ effect: 'bugs', name: 'bug hotel', guests: Object.freeze(['mason-bee', 'ladybird']), door: Object.freeze({ u: 0.1, up: 26, dy: 0.06 }) }),
   Object.freeze({ effect: 'hedgehog', name: 'hedgehog house', guests: Object.freeze(['hedgehog']), door: Object.freeze({ u: 0, up: 0, dy: 0.18 }) }),
   Object.freeze({ effect: 'habitat', what: 'stag', name: 'log pile', guests: Object.freeze(['stag-beetle']), door: Object.freeze({ u: 0.18, up: 3, dy: 0.1 }) }),
-  Object.freeze({ effect: 'bats', name: 'bat box', guests: Object.freeze(['pipistrelle']), door: Object.freeze({ u: 0, up: 62, dy: 0.04 }) }),
+  Object.freeze({ effect: 'bats', name: 'bat box', guests: Object.freeze(['pipistrelle']), door: Object.freeze({ u: 0, up: 70, dy: 0.04 }) }),
 ]);
 /* when: seasons and hours they are about; cycle: 'nest' (a spring of building, eggs, chicks and a first flight), 'sleep' (asleep in
    the cold months: months, 1 January), 'babies' (young in a line behind her, the first weeks of summer, at night). creature: the life

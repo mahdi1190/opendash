@@ -21,7 +21,7 @@ function gardenGrowWire(m) {
   }
   // (G2) wild ground: your wildflower patches, what you left in your swap box, and homes with a guest in them
   const md = typeof gardenGrowPatchWire === 'function' ? gardenGrowPatchWire(m) : [], sb = typeof gardenGrowSwapWire === 'function' ? gardenGrowSwapWire() : [], gh = typeof gardenGrowHomesWire === 'function' ? gardenGrowHomesWire(m) : [];
-  return gardenGrowClean(Object.assign({ v: 1, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}));
+  return gardenGrowClean(Object.assign({ v: 2, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}));
 }
 function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
 function gardenGrowVisitAct(t, a, m) {
