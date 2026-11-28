@@ -30,6 +30,7 @@ const VF3_POSE_CLS = Object.freeze({
   // (p3folk: P3_POSES, styled in src/styles/94-garden-p3folk.css: a keepsake held out, the chores, a song, a birthday wave, a nap)
   give: 'gca-give', heave: 'gca-heave', turn: 'gca-turn', net: 'gca-net', stack: 'gca-stack', sing: 'gca-sing', toast: 'gca-sit gca-toast', tell: 'gca-sit gca-tell',
   reach: 'gca-reach', hat: 'gca-hat', conduct: 'gca-conduct', count2: 'gca-count2', jump: 'gca-jump', umbrella: 'gca-umbrella', angel: 'gca-angel', perch: 'gca-sit gca-perch', curl: 'gca-curl', greet: 'gca-greet',
+  hatup: 'gca-reach gca-hatup', potted: 'gca-crouch gca-peek', reedup: 'gca-conduct', brolly: 'gca-umbrella',   // (p3folk: the Moments book; what each holds: 94-garden-wonder-p3folk-0base.js _P3_POSE_HELD)
 });
 const VF3_POSE_VIEW = Object.freeze({ cheer: 's', clap: 's', count: 's', shrug: 's', laugh: 's', stall: 's',
 

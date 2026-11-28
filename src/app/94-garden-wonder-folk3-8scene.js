@@ -78,6 +78,8 @@ function _vscResolve(sc, o) {
   const actors = [];
   if (tellerId) { if (!o.replay || _vscOut(tellerId)) actors.push(['teller', tellerId]); else { R.why = 'teller not out'; return null; } }
   if (sc.opener) { const pick = sc.opener.find(id => _vscOut(id) && _vscFree(id) && Math.hypot(_vscV(id).x - stage.x, _vscV(id).y - stage.y) < 30); if (!pick) { R.why = 'no opener'; return null; } actors.push(['opener', pick]); }
+
+  if (sc.with) { const pool = o.with ? [o.with] : sc.with, pick = pool.find(id => id !== tellerId && _vscOut(id) && _vscFree(id) && Math.hypot(_vscV(id).x - stage.x, _vscV(id).y - stage.y) < (sc.withR || 10)); if (!pick) { R.why = 'with'; return null; } actors.push(['with', pick]); }   // (p3folk: a second actor, for the Moments book)
   for (const [role, id] of actors) { R.actors.set(role, id); const V = _vscV(id); R.names.set(role, { x: V.x, y: V.y, fig: 1, id }); }
   // the look (the angler pointing down the water to the mill)
   if (sc.look) { const V = _vscV(tellerId); const L = V ? _vscRole(sc.look.role, { x: V.x, y: V.y }, sc.look.r) : null; if (L) { R.names.set('look', L); if (Math.hypot(L.x - V.x, L.y - V.y) < 12) R.names.set('lookNear', L); } }

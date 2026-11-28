@@ -381,3 +381,29 @@ if (typeof HOUSE_ART !== 'undefined' && !HOUSE_ART['hf-p3-plate-rack']) HOUSE_AR
   });
   T.rect(-46, -62, 92, 1.4, '#e8c898', .5);
 } };
+/* The Moments book's framed pressings for your cottage wall (the room kit's hand): five of the book's flowers pressed under glass on a cream
+   mount, each a few strokes; the first in a gilt frame, the second in oak. */
+function _p3HouseFlower(T, k, x, y) {
+  const st = (d, c, w) => T.stroke(d, c, w || 0.7, 0.9);
+  if (k === 'maple') { st(`M${x} ${y + 7}V${y + 1}`, '#8a5a2a', 0.8); T.fill(`M${x} ${y + 1}l-1.6 -2.4l-4 1.4l1.4 -3.4l-3.6 -2l3.4 -1.2l-1 -3.6l3 2l.8 -4l1.6 3.2l1.6 -3.2l.8 4l3 -2l-1 3.6l3.4 1.2l-3.6 2l1.4 3.4l-4 -1.4z`, '#c8602e'); return; }
+  if (k === 'forget') { st(`M${x} ${y + 7}Q${x - 1} ${y + 2} ${x + 1} ${y - 4}`, '#5e7a40'); for (const [dx, dy] of [[1, -5], [-2.6, -2.4], [3, -1.6], [-0.6, 0.6]]) { T.ell(x + dx, y + dy, 1.7, 1.7, '#6a98d8'); T.ell(x + dx, y + dy, 0.5, 0.5, '#f2d050'); } return; }
+  if (k === 'daisy') { st(`M${x} ${y + 7}V${y - 1}`, '#5e7a40'); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; T.ell(x + Math.cos(a) * 3.2, y - 3 + Math.sin(a) * 3.2, 1.6, 1.6, '#fbf8ec'); } T.ell(x, y - 3, 1.6, 1.6, '#e8b828'); return; }
+  if (k === 'marigold') { st(`M${x} ${y + 7}V${y - 1}`, '#4e6a34'); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; T.ell(x + Math.cos(a) * 2.6, y - 3 + Math.sin(a) * 2.6, 2.2, 2.2, '#f2c41e'); } T.ell(x, y - 3, 1.3, 1.3, '#e89a1a'); return; }
+  if (k === 'dandelion') { st(`M${x} ${y + 7}V${y - 1}`, '#6a8a44'); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; T.stroke(`M${x} ${y - 4}l${(Math.cos(a) * 4.4).toFixed(2)} ${(Math.sin(a) * 4.4).toFixed(2)}`, '#d8d4c8', 0.35, 0.9); } T.ell(x, y - 4, 0.8, 0.8, '#a89a6a'); return; }
+  if (k === 'blossom') { st(`M${x - 4} ${y + 6}Q${x} ${y + 1} ${x + 2} ${y - 2}`, '#6a4a30', 1); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; T.ell(x + 1 + Math.cos(a) * 2.4, y - 3 + Math.sin(a) * 2.4, 1.9, 1.9, '#fbf2f2'); } T.ell(x + 1, y - 3, 1, 1, '#c87a8a'); return; }
+  if (k === 'clover') { st(`M${x} ${y + 7}V${y}`, '#5e7a40'); T.ell(x + 3, y + 3, 1.6, 1.4, '#5e8a3a'); T.ell(x + 4.4, y + 1.6, 1.6, 1.4, '#5e8a3a'); T.ell(x + 1.8, y + 1.4, 1.6, 1.4, '#5e8a3a'); T.ell(x, y - 2.4, 2.8, 2.8, '#f0d0dc'); T.ell(x - 0.6, y - 3, 1.2, 1.2, '#fbecf0'); return; }
+  if (k === 'buttercup') { st(`M${x} ${y + 7}Q${x} ${y + 2} ${x - 1} ${y - 1}`, '#5e7a40'); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 - Math.PI / 2; T.ell(x - 1 + Math.cos(a) * 2.2, y - 3 + Math.sin(a) * 2.2, 2, 2, '#f8d020'); } T.ell(x - 1, y - 3, 0.9, 0.9, '#c8a018'); return; }
+  if (k === 'violet') { st(`M${x} ${y + 7}V${y}`, '#5e7a40'); T.ell(x - 1.6, y - 4.6, 1.6, 2.4, '#7a4aa8'); T.ell(x + 1.6, y - 4.6, 1.6, 2.4, '#7a4aa8'); T.ell(x - 2.2, y - 1.8, 1.8, 1.3, '#8a5ab8'); T.ell(x + 2.2, y - 1.8, 1.8, 1.3, '#8a5ab8'); T.ell(x, y - 0.4, 1.8, 1.6, '#9a6ac8'); return; }
+  if (k === 'snowdrop') { st(`M${x - 1} ${y + 7}Q${x - 1} ${y - 3} ${x + 3} ${y - 5}`, '#5e7a40'); T.fill(`M${x + 3} ${y - 4.4}q-2.4 2 -1.8 5q1.2 -1 1.8 -1.6q.6 .6 1.8 1.6q.6 -3 -1.8 -5z`, '#fbfbf6'); return; }
+}
+function _p3HousePressing(T, keys, gilt) {
+  T.soft(0, -24, 30, 26, 0.3); T.stroke('M-14 -50L0 -58L14 -50', '#3a3a3a', 0.8, 0.7); T.ell(0, -58, 1.5, 1.5, '#2a2a2a');
+  T.rect(-31, -50, 62, 50, gilt ? T.lin(-31, -50, 31, 0, [[0, '#f0d080'], [0.4, '#c8963e'], [1, '#7a5420']]) : T.lin(-31, -50, 31, 0, [[0, '#a87a4a'], [0.5, '#7a5432'], [1, '#4a3220']]));
+  T.rect(-26, -45, 52, 40, '#f6efdc'); T.rect(-26, -45, 52, 40, T.lin(-26, -45, 26, -5, [[0, '#ffffff', 0.25], [1, '#d8c8a0', 0.25]]));
+  T.rect(-22, -41, 44, 32, '#efe4c6', 0.6);
+  keys.forEach((k, i) => { const x = -17 + i * 8.5, y = -24 + (i % 2 ? 3 : -2); _p3HouseFlower(T, k, x, y); });
+  T.rect(-26, -45, 52, 40, T.lin(-26, -45, 26, -5, [[0, '#ffffff', 0.2], [0.35, '#ffffff', 0]]));
+  T.rect(-31, -50, 62, 2, gilt ? '#fff4c8' : '#c8a070', 0.6);
+}
+if (typeof HOUSE_ART !== 'undefined' && !HOUSE_ART['hf-p3-moments-1']) HOUSE_ART['hf-p3-moments-1'] = { box: [-34, -60, 34, 6], draw(T) { _p3HousePressing(T, ['maple', 'forget', 'daisy', 'marigold', 'dandelion'], true); } };
+if (typeof HOUSE_ART !== 'undefined' && !HOUSE_ART['hf-p3-moments-2']) HOUSE_ART['hf-p3-moments-2'] = { box: [-34, -60, 34, 6], draw(T) { _p3HousePressing(T, ['blossom', 'clover', 'buttercup', 'violet', 'snowdrop'], false); } };

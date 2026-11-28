@@ -18,7 +18,8 @@
      p3RumourNext / p3RumourStage / p3RumourLive / p3RumourDue   the rumour mill: who carries it on, how far it has got
    ============================================================ */
 /** The poses this lane adds (each also a VF3_POSE_CLS row, so the runner draws it and friends get it as the pose word). */
-const P3_POSES = Object.freeze(['give', 'heave', 'turn', 'net', 'stack', 'sing', 'toast', 'tell', 'reach', 'hat', 'conduct', 'count2', 'jump', 'umbrella', 'angel', 'perch', 'curl', 'greet']);
+const P3_POSES = Object.freeze(['give', 'heave', 'turn', 'net', 'stack', 'sing', 'toast', 'tell', 'reach', 'hat', 'conduct', 'count2', 'jump', 'umbrella', 'angel', 'perch', 'curl', 'greet',
+  'hatup', 'potted', 'reedup', 'brolly']);   // (the Moments book: a hat held up for a leaf, a flowerpot worn, a reed lifted for the frogs, an umbrella held over a friend)
 /** What each kind of place this lane lays out is for. act: the stand's act (the planner's query asks for it); clip: the pose there. */
 const P3_ACTS = Object.freeze({
   fseat: Object.freeze({ act: 'sit', clip: 'sit', d: [70, 220] }),      // at the harvest supper's long table

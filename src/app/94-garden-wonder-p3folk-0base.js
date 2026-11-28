@@ -274,7 +274,7 @@ const P3_HEAD = Object.freeze({
 const P3_HAND = Object.freeze({ tam: [8, -24, 14.8, -19.6], bramble: [10, -32, 12.6, -20.3], pip: [7, -31, 4.3, -20.3], thistle: [9, -24, 13.7, -17.5], quince: [8, -28, 12.8, -20.4], hollin: [7, -45, 17.2, -33.5], angler: [7, -40, 6.1, -26], wick: [8, -30, 10.4, -18] });
 /** How far each pose turns the near arm (degrees, as src/styles/94-garden-p3folk.css holds it), side on and face on: what is held is
  *  turned back by as much, so it stays upright in the hand. */
-const P3_ARM_REST = Object.freeze({ give: [-74, 46], heave: [-30, 30], net: [-62, 20], turn: [-82, 46], stack: [-62, 44], greet: [-150, -140], conduct: [-118, -120], count2: [-132, -118], jump: [-130, -150], reach: [-160, -160], umbrella: [-150, -150], toast: [-70, 30], tell: [-60, 20] });
+const P3_ARM_REST = Object.freeze({ give: [-74, 46], heave: [-30, 30], net: [-62, 20], turn: [-82, 46], stack: [-62, 44], greet: [-150, -140], conduct: [-118, -120], count2: [-132, -118], jump: [-130, -150], reach: [-160, -160], umbrella: [-150, -150], toast: [-70, 30], tell: [-60, 20], hatup: [-160, -160], reedup: [-118, -120], brolly: [-150, -150] });
 /** The day's accessory for each villager (worked out once a day from the date, the same on every screen), plus what a drive has them hold. */
 function gardenFolkAcc(V) {
   if (!V || !V.id) return '';
@@ -295,7 +295,7 @@ function gardenFolkPropArt(V, pose, face, view, walk, fig) {
   if (held && !list.some(a => a.startsWith(held))) list.push(held);
   for (const a of list) {
     if (!a) continue;
-    if (a === 'crown') { const H = P3_HEAD[v][id]; if (H) out = _p3Inject(out, 'class="gca-hd"', _p3CrownSvg(H[0], H[1], H[2], v === 'e', view === 'n')); continue; }
+    if (a === 'crown' || a === 'pot') { const H = P3_HEAD[v][id]; if (H) out = _p3Inject(out, 'class="gca-hd"', a === 'crown' ? _p3CrownSvg(H[0], H[1], H[2], v === 'e', view === 'n') : _p3PotSvg(H[0], H[1], H[2], v === 'e')); continue; }   // (worn on the head: it moves with the head)
     if (view === 'n') continue;   // (held in front: from behind, the body hides it)
     const art = _P3_HELD[a.startsWith('k:') ? 'parcel' : a]; if (!art) continue;
     out = _p3Hold(out, id, v, pose, art);
@@ -303,7 +303,7 @@ function gardenFolkPropArt(V, pose, face, view, walk, fig) {
   return out;
 }
 /** What a pose has in its hands while it is done (a stone lifted, a log carried, the brook's net). */
-const _P3_POSE_HELD = Object.freeze({ heave: 'stone', stack: 'log', net: 'net', toast: 'stick' });   // (toast: a marshmallow on a stick, by the fire; a burnt one is 'stickb', held instead)
+const _P3_POSE_HELD = Object.freeze({ heave: 'stone', stack: 'log', net: 'net', toast: 'stick', hatup: 'hatup', potted: 'pot', reedup: 'reed', brolly: 'brolly' });   // (the Moments book's four: drawn from the pose, so a friend's screen shows them too)   // (toast: a marshmallow on a stick, by the fire; a burnt one is 'stickb', held instead)
 /** Into the group whose opening tag carries `marker`, just before it closes (so it is drawn over the group's own parts and moves with it). */
 function _p3Inject(svg, marker, add) {
   const i = svg.indexOf(marker); if (i < 0) return svg;
@@ -333,6 +333,17 @@ function _p3CrownSvg(x, y, s, side, back) {
   for (const [tx, ty, c] of tips) s2 += `<circle cx="${f(tx)}" cy="${f(ty)}" r="${f(0.95 * s)}" fill="${c}"/><circle cx="${f(tx - 0.3 * s)}" cy="${f(ty - 0.3 * s)}" r="${f(0.35 * s)}" fill="#fff" opacity=".6"/>`;
   return s2 + '</g>';
 }
+/** A flowerpot worn upside down (Tam, coming up out of a heap of soil): its rim on the head, its foot to the sky, 0.3 H, terracotta lit from
+ *  the upper left, a little soil spilling off it. */
+function _p3PotSvg(x, y, s, side) {
+  const f = (n) => (+n).toFixed(2), w = 7.4 * s, t = 4.6 * s, h = 13 * s;
+  let o = `<g class="p3-pot" transform="translate(${f(x)} ${f(y + 2.2 * s)}) rotate(${side ? -7 : 0})">`;
+  o += `<path d="M${f(-w)} 0L${f(-t)} ${f(-h)}H${f(t)}L${f(w)} 0Z" fill="#a85a32"/><path d="M${f(-w)} 0L${f(-t)} ${f(-h)}H${f(-t * 0.2)}L${f(-w * 0.3)} 0Z" fill="#c87a4a" opacity=".8"/>`;
+  o += `<rect x="${f(-w - 0.8 * s)}" y="${f(-2.6 * s)}" width="${f(2 * w + 1.6 * s)}" height="${f(2.8 * s)}" rx="${f(0.8 * s)}" fill="#b8663a"/><rect x="${f(-w - 0.8 * s)}" y="${f(-2.6 * s)}" width="${f(2 * w + 1.6 * s)}" height="${f(0.9 * s)}" fill="#e0a070" opacity=".7"/>`;
+  o += `<ellipse cx="0" cy="${f(-h)}" rx="${f(t)}" ry="${f(0.9 * s)}" fill="#8a4626"/><circle cx="${f(1.2 * s)}" cy="${f(-h - 0.4 * s)}" r="${f(0.7 * s)}" fill="#5a3a22"/>`;
+  o += `<path d="M${f(w * 0.4)} ${f(-h * 0.5)}q${f(1.4 * s)} ${f(2 * s)} 0 ${f(4 * s)}" stroke="#6a4a30" stroke-width="${f(0.9 * s)}" fill="none" opacity=".7"/>`;
+  return o + '</g>';
+}
 /** Small things held, drawn at the hand (0, 0), upright, in the cast's own units (a figure is about 50 tall: H). */
 const _P3_HELD = Object.freeze({
   parcel: '<rect x="-4.4" y="-3.2" width="8.8" height="6.6" rx=".8" fill="#9a6c40"/><rect x="-4.4" y="-3.2" width="7.8" height="5.8" rx=".8" fill="#c4925e"/><rect x="-4.4" y="-3.2" width="8.8" height="1.4" fill="#e2b888" opacity=".8"/><path d="M-.4 -3.2v6.6M-4.4 .2h8.8" stroke="#f4ead2" stroke-width=".8"/><path d="M-.4 -3.4c-1.8-2-3.4-.8-2 .3zM-.4 -3.4c1.8-2 3.4-.8 2 .3z" fill="#f4ead2"/>',
@@ -345,6 +356,9 @@ const _P3_HELD = Object.freeze({
   rod: '<path d="M0 0L28 -30" stroke="#6e4c2a" stroke-width="1.5" stroke-linecap="round"/><path d="M28 -30Q44 -10 46 12" stroke="#f4f4ea" stroke-width=".45" fill="none" opacity=".8"/><circle cx="46" cy="12" r="1.1" fill="#d8453a"/>',
   lantern: '<path d="M0 -1v-4" stroke="#3a2a1c" stroke-width=".7"/><rect x="-2.8" y="0" width="5.6" height="7" rx="1.4" fill="#5a5048"/><rect x="-2.2" y=".7" width="4.4" height="5.6" rx="1" fill="#ffe08a"/><circle cy="3.6" r="6" fill="#ffd27a" opacity=".22"/>',
   spoon: '<path d="M0 2L1 -12" stroke="#a87a4a" stroke-width="1.5" stroke-linecap="round"/><ellipse cx="1.2" cy="-14" rx="2.2" ry="3" fill="#a87a4a"/><ellipse cx=".8" cy="-14.4" rx="1.2" ry="1.8" fill="#c8a070"/>',
+  hatup: '<path d="M-8.4 -3Q0 9.4 8.4 -3Z" fill="#3e5e34"/><path d="M-8.4 -3Q-2 6 2 6.4Q-6 5 -8.4 -3Z" fill="#5a7e46" opacity=".8"/><ellipse cx="0" cy="-3" rx="10" ry="2.6" fill="#4e7040"/><ellipse cx="0" cy="-3.3" rx="7.2" ry="1.5" fill="#24361e"/><path d="M-9 -2.4q4 1.6 8 1" stroke="#8aa86a" stroke-width=".6" fill="none" opacity=".7"/><path d="M4 -4.4l3 -5" stroke="#c8442e" stroke-width="1"/>',
+  reed: '<path d="M0 3L2.4 -36" stroke="#6a7a3a" stroke-width="1.3" stroke-linecap="round"/><path d="M-.4 2.6L2 -36" stroke="#9aaa5a" stroke-width=".4" opacity=".7"/><rect x="0.2" y="-33" width="3.6" height="12" rx="1.8" fill="#6a4628" transform="rotate(4)"/><rect x="0.6" y="-32.4" width="1.2" height="10.6" rx=".6" fill="#8a6040" transform="rotate(4)" opacity=".8"/><path d="M2.6 -33.6l.5 -4.6" stroke="#8a9a4a" stroke-width=".8"/><path d="M1.6 -14q-6 -4 -9 -2q4 0 9 4" fill="#7a8a3a"/>',
+  brolly: '<path d="M0 4L0 -25" stroke="#4a3a2a" stroke-width="1.4"/><path d="M0 4q0 3.4 -3.2 3.4" stroke="#4a3a2a" stroke-width="1.4" fill="none"/><path d="M-24 -23Q0 -47 24 -23Q18 -26.4 12 -23Q6 -27 0 -23Q-6 -27 -12 -23Q-18 -26.4 -24 -23Z" fill="#3f6fa0"/><path d="M-24 -23Q-13 -38 0 -39.4Q-8 -31 -12 -23Q-18 -26.4 -24 -23Z" fill="#6a98c8" opacity=".7"/><path d="M0 -39.6V-23M-12 -23Q-7 -33 0 -39.6M12 -23Q7 -33 0 -39.6" stroke="#2e5480" stroke-width=".5" opacity=".6" fill="none"/><ellipse cx="-4.2" cy="-36.4" rx="2.4" ry="1" fill="#1e3450"/><ellipse cx="4.4" cy="-36.8" rx="2.4" ry="1" fill="#1e3450"/><path d="M-6 -36.6Q-8 -48 -4.4 -51Q-1.6 -46 -2.4 -36.4Z" fill="#b8906a"/><path d="M-5 -38Q-6 -46 -4.4 -49Q-3 -45 -3.4 -38Z" fill="#e8b0a8" opacity=".8"/><path d="M2.6 -36.8Q2 -49 5.6 -52Q8.4 -47 6.4 -36.8Z" fill="#b8906a"/><path d="M3.6 -38Q3.4 -47 5.4 -50Q6.8 -46 5.6 -38Z" fill="#e8b0a8" opacity=".8"/><circle cx="-12" cy="-21.6" r=".9" fill="#2e5480"/><circle cx="12" cy="-21.6" r=".9" fill="#2e5480"/>',
   stick: '<path d="M0 1L22 -7" stroke="#6e4c2a" stroke-width="1.3" stroke-linecap="round"/><path d="M-.4 .5L21.6 -7.5" stroke="#a88456" stroke-width=".4" opacity=".7"/><ellipse cx="23.6" cy="-8" rx="3" ry="2.5" fill="#e8b45a"/><ellipse cx="22.8" cy="-8.8" rx="1.1" ry=".6" fill="#fff" opacity=".5"/>',
   stickb: '<path d="M0 1L22 -7" stroke="#6e4c2a" stroke-width="1.3" stroke-linecap="round"/><ellipse cx="23.6" cy="-8" rx="3" ry="2.5" fill="#3a2a20"/><ellipse cx="24.6" cy="-15" rx="3.4" ry="2.6" fill="#8a8480" opacity=".35"/><ellipse cx="26" cy="-21" rx="4" ry="3" fill="#a8a29c" opacity=".22"/>',
   satchel: '<path d="M-5 -16L4 2" stroke="#6a4a2a" stroke-width="1"/><rect x="0" y="-1" width="9" height="7.4" rx="1.8" fill="#a8763e"/><rect x=".4" y="-1" width="8.2" height="2.8" rx="1.4" fill="#c8945a"/><path d="M2 -2.4l4 -1.6l2.6 2.6l-5.6 1z" fill="#f2ead8"/>',
