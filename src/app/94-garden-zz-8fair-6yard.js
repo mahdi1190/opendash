@@ -242,7 +242,7 @@ function gardenFairParts2(r, look) {
   if (Y) {
     if (!_gfyLocked(Y)) return [];   // (open: its own module draws it)
     const lv = _gfyLevel(Y);
-    return [{ part: 'cover', sig: 'cover' + lv, dy: -Y.up, z: 0, svg: () => _gfyCoverSvg(Y, lv), hit: Y.cover[0] * 0.45, hitUp: 36, label: Y.name + ': under a cover until garden level ' + lv }];
+    return [{ part: 'cover', sig: 'cover' + lv, dy: -Y.up, svg: () => _gfyCoverSvg(Y, lv), hit: Y.cover[0] * 0.45, hitUp: 36, label: Y.name + ': under a cover until garden level ' + lv }];
   }
   if (r.kind === 'agility-ring') return [{ part: 'ring', sig: 'ring', svg: () => _gfyRingSvg(look), hit: 1.5, hitUp: 24, label: 'The agility ring' }];
   if (r.kind === 'show-marquee' || r.kind === 'show-tables') return typeof gardenFairShowParts === 'function' ? gardenFairShowParts(r, look) : [];
