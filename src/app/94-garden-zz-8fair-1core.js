@@ -169,14 +169,14 @@ function gardenFairSiteReady(m) {
   return !!(plan && plan.rows.some(r => r.id === 'booth'));
 }
 /* ---------- the boat: open water by the landing, as long as its footprint, over nothing ---------- */
-function _gfaMooring() {
+function _gfaMooring(why) {
   const L = _gfaLanding(); if (!L) return null;
-  // (worked out again when what stands changes: the player may put a feeder or a lantern in the water by the landing)
-  const key = L.id + '|' + [L.box.x0, L.box.x1, L.box.y0, L.box.y1].join(',') + '|' + (typeof _gks !== 'undefined' ? _gks.rev || 0 : 0);
-  if (_gfa.moorKey === key) return _gfa.moor;
   // what is drawn near the landing: only the drawn world knows (not drawn yet: asked again next time)
   let E = null; try { const w = window.GardenNative && GardenNative.world(); E = w && w.entities instanceof Map && w.entities.size ? w.entities : null; } catch (e) { E = null; }
   if (!E) return null;
+  // (worked out again when what is drawn changes: the player may put a feeder or a lantern in the water by the landing)
+  const key = L.id + '|' + [L.box.x0, L.box.x1, L.box.y0, L.box.y1].join(',') + '|' + E.size;
+  if (_gfa.moorKey === key && !why) return _gfa.moor;
   _gfa.moorKey = key; _gfa.moor = null;
   const K = GARDEN_KINDS['fair-barge'], bw = K.w, bh = K.h, rise = 3.6, b = L.box, mid = (b.x0 + b.x1) / 2, W = GARDEN_WORLD;
   // the decks that are built (a longer pier you have not built yet is open water)
@@ -190,25 +190,34 @@ function _gfaMooring() {
   // pieces in the water (a feeder's float and flag, a lantern); not the landing itself, nor the spots' own art (the rules above)
   const pics = [];
   for (const [id, rec] of E) {
-    const q = rec && rec.bounds; if (!q || !q.width || id === 'prop:' + L.id || /^prop:ca-/.test(id)) continue;
-    const p = { x0: q.x / W.cellW, x1: (q.x + q.width) / W.cellW, y0: (q.y - W.sky) / W.cellH, y1: (q.y + q.height - W.sky) / W.cellH };
-    if (p.x1 < b.x0 - 9 || p.x0 > b.x1 + 9 || p.y1 < b.y0 || p.y0 > b.y1 + 9) continue;
-    pics.push(p);
+    const q = rec && rec.bounds; if (!q || !q.width || id === 'prop:' + L.id || id.startsWith('prop:ca-')) continue;
+    const x0 = q.x / W.cellW, x1 = (q.x + q.width) / W.cellW, y0 = (q.y - W.sky) / W.cellH, y1 = (q.y + q.height - W.sky) / W.cellH;
+    if (x1 < b.x0 - 9 || x0 > b.x1 + 9 || y1 < b.y0 || y0 > b.y1 + 12) continue;
+    pics.push({ id, x0, x1, y0, y1 });
   }
+  // (the cheap rules first; the water under her sampled once per point, shared between the places tried)
+  const wetMemo = new Map(), wetAt = (qx, qy) => { const k = qx.toFixed(2) + ',' + qy.toFixed(2); let v = wetMemo.get(k); if (v === undefined) { v = !!_gksWet(qx, qy); wetMemo.set(k, v); } return v; };
   const fits = (x, y) => {
-    for (let qy = y - bh; qy <= y + 0.01; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) { if (!_gksWet(qx, qy) || decks.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) return false; }
-    if (things.some(t => gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1))) return false;
-    for (const s of spots) { const cx = Math.max(x - bw / 2, Math.min(x + bw / 2, s.x)), cy = Math.max(y - bh, Math.min(y, s.y)); if (Math.hypot(cx - s.x, (cy - s.y) * 1.3) < s.r + 0.2) return false; }
-    for (const s of marks) if (s.x > x - bw / 2 - 0.3 && s.x < x + bw / 2 + 0.3 && s.y > y - rise - 0.2 && s.y < y + 0.4) return false;
-    for (const p of pics) if (x + bw / 2 + 0.1 > p.x0 && x - bw / 2 - 0.1 < p.x1 && y + 0.2 > p.y0 && y - rise < p.y1) return false;
-    return true;
+    if (y > W.rows - 0.6) return 'off the map';
+    for (const s of spots) { const cx = Math.max(x - bw / 2, Math.min(x + bw / 2, s.x)), cy = Math.max(y - bh, Math.min(y, s.y)); if (Math.hypot(cx - s.x, (cy - s.y) * 1.3) < s.r + 0.2) return 'on a fishing spot'; }
+    for (const s of marks) if (s.x > x - bw / 2 - 0.3 && s.x < x + bw / 2 + 0.3 && s.y > y - rise - 0.2 && s.y < y + 0.4) return 'over the middle of a fishing spot';
+    for (const p of pics) if (x + bw / 2 + 0.1 > p.x0 && x - bw / 2 - 0.1 < p.x1 && y + 0.2 > p.y0 && y - rise < p.y1) return 'over ' + p.id;
+    for (const t of things) if (gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1)) return 'on ' + t.id;
+    for (let qy = y - bh; qy <= y + 0.01; qy += 1) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += bw / 4) {
+      if (!wetAt(qx, qy)) return 'on land';
+      for (const r of decks) if (qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2) return 'on a deck';
+    }
+    return '';
   };
   // along each long side of the landing, from its far end (she may reach a little past it) back towards the shore (her gangway down to
   // it); then at anchor off its far end, far enough out that you, standing at the end, are not behind her (you call across the water)
   const cands = [];
   for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 + 0.2; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
-  for (let y = b.y1 + rise + 0.6; y <= b.y1 + rise + 3.1; y += 0.5) for (const dx of [0, -1, 1, -2, 2]) cands.push([mid + dx, y, 's']);
-  for (const [x, y, side] of cands) if (fits(x, y)) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
+  for (let y = b.y1 + rise + 0.6; y <= b.y1 + rise + 6.1; y += 0.5) for (const dx of [0, -1, 1, -2, 2]) cands.push([mid + dx, y, 's']);
+  for (const [x, y, side] of cands) {
+    const no = fits(x, y); if (why) why.push(side + ' ' + x.toFixed(1) + ',' + y.toFixed(1) + ': ' + (no || 'OK'));
+    if (!no) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
+  }
   // where she sails in from and out to: the open water beyond the landing's far end (the way it points out from the shore), off the map
   if (_gfa.moor) {
     const M = _gfa.moor, upright = b.y1 - b.y0 >= b.x1 - b.x0, wetAt = (qx, qy) => { try { return _gksWet(qx, qy); } catch (e) { return true; } };
@@ -611,6 +620,8 @@ function gardenFairDevPlace(id, x, y) {
   _gfa.devPlan = { rows: base.rows.filter(r => r.id !== id && !hit(r)).concat([{ id, kind: P.kind, x: nx, y: ny, w: K.w, h: K.h }]), left: base.left.filter(l => l.id !== id) };
   _gfa.key = ''; return 'placed';
 }
+/** Console only (and the sandbox check): every place the boat was tried and why each was refused. */
+function gardenFairMoorWhy() { const why = []; _gfaMooring(why); return why.join(' | '); }
 /** Console only (and the sandbox check): the plan, what stands, the phase. */
 function gardenFairDev() {
   const m = _gfaM(), P = gardenFairPhaseNow(m), plan = _gfa.plan;
