@@ -83,6 +83,7 @@ function gardenRoomGo(R, here) {
 function _grmDoorProp(R) { try { return gardenPropsNow().find(p => p.lf === R.at && !p.site) || null; } catch (e) { return null; } }
 function _grmDoorPt(R) {
   if (R.house && typeof gardenHouseDoorPt === 'function') return gardenHouseDoorPt(R);   // a house's door, from the layout (94-garden-house-2room.js)
+  if (R.museum && typeof gardenP1MuseumDoorPt === 'function') return gardenP1MuseumDoorPt(R);   // (p1pockets) the museum's door: any thing of the kind `museum`
   const p = _grmDoorProp(R); if (!p) return null;
   if (typeof gardenSightIsSetOut === 'function' && gardenSightIsSetOut(R.at) && p.door) return { x: p.door.x + .5, y: p.door.y + .5 };
   // The Vale's current row owns its approach, including accepted Designer

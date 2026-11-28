@@ -172,8 +172,11 @@ function _gscSnapBody() {
   for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
   if (v && Number(v['in.like']) > 0) body.hearts = Math.min(1e7, Number(v['in.like']));
   for (const k of ['cv', 'sp']) if (s[k] != null) body[k] = s[k];   // the saved copy too: can they take a catch, and their best specimens
+  if (s.p1 !== undefined) body.p1 = s.p1;   // (p1pockets) the odd thing, displays, tumblers, chimes, work beds, letters
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.ca;
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.jn;
+  if (JSON.stringify(body).length > _GSC_BYTES && body.p1) delete body.p1.lt;   // (p1pockets: letters first, then who gave what by name)
+  if (JSON.stringify(body).length > _GSC_BYTES && body.mu) delete body.mu.gn;
   if (JSON.stringify(body).length > _GSC_BYTES && body.mu) { delete body.mu.g; if (JSON.stringify(body).length > _GSC_BYTES) delete body.mu; }   // (build2: then who gave what, then the museum)   // (then the journal: friends can still visit)   // (what the lake shows goes before anything in the garden)
   if (typeof gardenDesignSnapTrim === 'function') gardenDesignSnapTrim(body, _GSC_BYTES);   // a design gives up its ground and paths before anyone's decorations go
   let json = JSON.stringify(body);

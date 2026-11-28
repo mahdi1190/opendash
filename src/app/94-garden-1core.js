@@ -707,6 +707,7 @@ function gardenSnapshot() {
     try { const tg = typeof gardenTogetherWire === 'function' ? gardenTogetherWire() : null; if (tg) out.tg = tg; } catch (e) { /* optional */ }   // what you share with friends (94-garden-zz-*.js)
     try { if (typeof gartMoveTell === 'function') { const t = gartMoveTell(); out.pf = [t.h, t.g]; } } catch (e) { /* optional */ }   // (move360) which way you face (sixteenths) and how you last walked: a friend who arrives sees you turned the right way
     try { const mu = typeof gardenMuseumWire === 'function' ? gardenMuseumWire() : null; if (mu) out.mu = mu; } catch (e) { /* optional */ }   // (build2) the museum: ids and numbers, no names (94-garden-build2-3museum.js)
+    try { const p1 = typeof gardenP1Wire === 'function' ? gardenP1Wire() : null; if (p1) out.p1 = p1; } catch (e) { /* optional */ }   // (p1pockets) the odd thing, displays at home, tumblers, chimes, work beds, letters (94-garden-p1pockets-1kit.js)
     if (typeof gardenDropRows === 'function') out.dr = gardenDropRows(_gdG());   // (build phase 1) where carried things were set down: [[key, item, x tenths, y tenths]], always there (empty: all at home), so a friend knows this garden says it
     try { const dw = typeof gardenDepthWire === 'function' ? gardenDepthWire() : null; if (dw && dw.pw) out.pw = dw.pw; if (dw && dw.dp) out.dp = dw.dp; } catch (e) { /* optional */ }   // (the depth lane) where you are (up on a floor, beneath a bridge, in a tunnel), the tunnels' state: an older app drops both
     return out;
@@ -766,10 +767,14 @@ function gardenFacts(mArg) {
   try { hsf = typeof gardenHouseFacts === 'function' ? gardenHouseFacts() : null; } catch (e) { hsf = null; }
   let vf3 = null;   // (folk3) games with the vale's folk: wins and bests (94-garden-wonder-folk3-1games.js)
   try { vf3 = typeof gardenFolkFacts === 'function' ? gardenFolkFacts() : null; } catch (e) { vf3 = null; }
+
+  let p1f = null;   // (p1pockets) things on show at home, odd things found, polished stones... (94-garden-p1pockets-1kit.js)
+  try { p1f = typeof gardenP1Facts === 'function' ? gardenP1Facts() : null; } catch (e) { p1f = null; }
   return {
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),
+    ...(p1f || {}),
     ...(rgn || {}),
     ...(soc || {}),
     ...(cat || {}),

@@ -578,6 +578,17 @@ const GARDEN_DECOR = _gdRows([
   _gD('rose-arch', 'Rose arch', 'structure', { craft: 1, price: 0, w: 2, look: { c: '#7a5a3a', c2: '#d8405a', h: 1.4, parts: [['post', { x: -24, w: 5, h: 72 }], ['post', { x: 24, w: 5, h: 72 }], ['block', { y: -70, w: 58, h: 6 }], ['bush', { x: -24, y: -22, w: 14, h: 30, clip: 'sway' }], ['bush', { x: 24, y: -22, w: 14, h: 30, clip: 'sway' }], ['bush', { y: -74, w: 40, h: 16, clip: 'sway' }]] }, blurb: 'Left by a friend, with a note.' }),
   // (build2) home storage: every chest of the kind `chest` opens the same storage (94-garden-build2-1pockets.js). The first one is a gift
   _gD('storage-chest', 'Storage chest', 'ornament', { price: 40, look: { c: '#8a5a34', c2: '#b8862e', h: 0.6 }, blurb: 'Your storage at home. Open it to take things from your pockets or put them away. Every chest opens the same storage.' }),
+  /* (p1pockets) displays for your house (94-garden-p1pockets-5home.js): your own catches and finds on show, each with its plaque. fk says
+     what it holds: tank (fish, and shore things in its gravel), terrarium (bugs), cabinet and curios (finds), trophy (your heaviest fish, by itself) */
+  ..._gdHouseRows([
+    ['hf-fish-bowl', 'Fish bowl', 30, { hp: 'top', hw: 34, hd: 12, hh: 36, fk: 'tank', look: { c: '#cfe8ec', c2: '#e8903a' }, blurb: 'Home. A round glass bowl for one fish of your own, on a table or a shelf.' }],
+    ['hf-tank-long', 'Long fish tank', 90, { hp: 'floor', hw: 128, hd: 26, hh: 98, fk: 'tank', look: { c: '#6a4a2e', c2: '#8cc6c0' }, blurb: 'Home. A long tank on a wooden stand: four of your fish, and shells from the beach in its gravel.' }],
+    ['hf-tank-wall', 'Wall of water', 180, { lv: 8, hp: 'floor', hw: 236, hd: 30, hh: 150, fk: 'tank', look: { c: '#3a3a40', c2: '#5f97ae' }, blurb: 'Home. A great tank the width of a wall: eight fish and the sea floor at their feet. It needs a long wall.' }],
+    ['hf-terrarium', 'Terrarium', 45, { hp: 'top', hw: 46, hd: 16, hh: 42, fk: 'terrarium', look: { c: '#7a5432', c2: '#6aa058' }, blurb: 'Home. A little glass house of moss and twigs for three of your bugs.' }],
+    ['hf-glass-cabinet', 'Glass cabinet', 80, { hp: 'floor', hw: 78, hd: 24, hh: 132, fk: 'cabinet', look: { c: '#6a4426', c2: '#e8f4f2' }, blurb: 'Home. Glass on three sides and four lit shelves: fossils, curios, shells and stones on show.' }],
+    ['hf-curio-shelf', 'Curio shelf', 35, { hp: 'wall', hw: 96, hd: 0, hh: 46, fk: 'curios', look: { c: '#8a5a32', c2: '#d8b45a' }, blurb: 'Home. A little shelf for four small finds, and the first coin you ever earned, framed.' }],
+    ['hf-trophy-wall', 'Trophy wall', 60, { lv: 4, hp: 'wall', hw: 156, hd: 0, hh: 64, fk: 'trophy', look: { c: '#6a4426', c2: '#d8b45a' }, blurb: 'Home. Your three heaviest fish, each on a board with a brass plate of its weight. It keeps itself up to date.' }],
+  ]),
   /* after dark (94-garden-zz-afterdark-*.js), painted in 94-garden-native-painted-decor-afterdark.js */
   _gD('moth-sheet', 'Moth sheet', 'light', { w: 1, price: 7, lv: 3, glow: 1, look: { c: '#f6f2e8', c2: '#ffd36a', h: 1.8 }, effect: { kind: 'play', game: 'moth-sheet' }, habitat: _gdF(['moth', 'firefly', 'cicada']), blurb: 'A white sheet and a lantern. On a warm night the moths come to it, a few at first, then more.' }),
   _gD('weathervane', 'Weathervane', 'ornament', { price: 6, lv: 2, look: { c: '#2f3438', c2: '#c8a24a', h: 2 }, effect: { kind: 'play', game: 'weather-vane' }, blurb: 'A cockerel on a post. Tell it what tomorrow will be, and find out if you were right.' }),
@@ -785,6 +796,9 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'house-snug', label: 'Snug', hint: 'Earn five cosy stars at a housewarming.', icon: 'star', fact: 'hsStars', of: 5, reward: { i: { 'decor:hf-standard-lamp': 1 } } },
   { id: 'house-banner', label: 'Flying the flag', hint: 'Make your own banner.', icon: 'flag', fact: 'hsBanner', of: 1, reward: { i: { 'mat:stone': 2 } } },
   { id: 'house-dyer', label: 'Dyed in the wool', hint: 'Dye three things in your house.', icon: 'palette', fact: 'hsDyed', of: 3, reward: { i: { 'decor:hf-braided-rug': 1 } } },
+  // (p1pockets) things on show at home, and today's odd things (94-garden-p1pockets-1kit.js gardenP1Facts)
+  { id: 'home-museum', label: 'A home museum', hint: 'Put ten things on show in your house.', icon: 'landmark', fact: 'p1OnShow', of: 10, reward: { i: { 'decor:hf-tank-wall': 1 } } },
+  { id: 'odd-one-out', label: 'Odd one out', hint: 'Find 25 different odd things around the vale.', icon: 'search', fact: 'p1Odd', of: 25, reward: { c: 120, i: { 'decor:driftwood-seat': 1 } } },
   { id: 'night-garden', label: 'Night garden', hint: 'Spot 3 visitors that only come out at night.', icon: 'moon', fact: 'nightVisitors', of: 3, reward: { c: 50, i: { 'seed:glowcap': 2 } } },
   { id: 'four-seasons', label: 'Four seasons', hint: 'Tend your garden in all four seasons.', icon: 'calendar-range', fact: 'seasons', of: 4, reward: { c: 120, i: { 'seed:sakura': 1 } } },
   { id: 'decorator', label: 'Decorator', hint: 'Place 12 decorations.', icon: 'paintbrush', fact: 'decorPlaced', of: 12, reward: { c: 50, i: { 'decor:gazing-ball': 1 } } },
@@ -1167,6 +1181,7 @@ function gardenSnapshotClean(raw) {
   if (raw.jn && typeof gardenJournalSnapClean === 'function') { const jn = gardenJournalSnapClean(raw.jn); if (jn) out.jn = jn; }   // what they have caught for the Field Journal: vale ids, best sizes (94-garden-fish-0catalog.js)
   if (raw.ca && typeof gardenCatchWireClean === 'function') { const ca = gardenCatchWireClean(raw.ca); if (ca) out.ca = ca; }   // the lake: what it shows to friends
   if (raw.mu && typeof gardenMuseumClean === 'function') { const mu = gardenMuseumClean(raw.mu); if (mu) out.mu = mu; }   // (build2) their museum: ids and sizes (94-garden-build2-0museum.js)
+  if (raw.p1 && typeof gardenP1Clean === 'function') { const p1 = gardenP1Clean(raw.p1); if (p1) out.p1 = p1; }   // (p1pockets) the odd thing, their displays, tumblers, chimes, work beds, letters: numbers and ids (94-garden-p1pockets-0rules.js)
   { const tg = gardenTogetherClean(raw.tg); if (tg) out.tg = tg; }   // 94-garden-zz-*.js: ids and numbers only
   { const ti = gardenTideSnapClean(raw.ti); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): numbers and ids only; an older app drops it
   if (raw.rf && typeof raw.rf === 'object' && !Array.isArray(raw.rf)) {   // what they have put in their hidden rooms: {room: [[decor, x, y]]} (94-garden-world-4rooms2.js); an older app drops it

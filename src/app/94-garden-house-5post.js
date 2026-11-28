@@ -61,6 +61,7 @@ function _hsPostHad() {
     if (!L && sea) L = Object.assign({ id, seeds: 3 }, HOUSE_SEASON_LETTERS[sea[1]]);
     if (L) out.push(Object.assign({ a: e.a, r: e.r || '' }, L));
   }
+  if (typeof gardenP1MailRows === 'function') { try { for (const L of gardenP1MailRows(M)) out.push(L); } catch (e) { /* (p1pockets) none */ } }   // (p1pockets) keepers' notes and replies (94-garden-p1pockets-1kit.js)
   return out.sort((x, y) => String(y.a).localeCompare(String(x.a)));
 }
 function _hsPostUnread() { return _hsPostHad().filter(L => !L.r).length; }

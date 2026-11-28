@@ -50,13 +50,15 @@ function gardenB2Kept() {
   const g = _gdG(), sig = _gb2mSig(g); if (_gb2m.kept && _gb2m.keptSig === sig && _gb2m.keptMo === g.mu) return _gb2m.kept;
   const out = {};
   for (const r of gardenMuseumRows().values()) { const W = gardenMuseumWing(r.w); if (W && W.keep) out[W.item + ':' + r.id] = 1; }
+  if (typeof gardenP1Kept === 'function') { try { gardenP1Kept(out); } catch (e) { /* (p1pockets) displays at home: none */ } }   // (p1pockets) fossils and curios on show at home (94-garden-p1pockets-5home.js); it bumps _gb2m.rev when they change
   _gb2m.kept = out; _gb2m.keptSig = sig; _gb2m.keptMo = g.mu; return out;
 }
 /** For the snapshot: { n, f: [[id, cm]], b, o, c, g: [[wing, id]] given by a friend }. Always there (empty: a museum with nothing yet), so a
  *  friend's page knows this one can be given to. */
 function gardenMuseumWire() {
-  const raw = { n: 0, f: [], b: [], o: [], c: [], g: [] };
-  for (const r of gardenMuseumRows().values()) { if (r.w === 'f') raw.f.push([r.id, Math.round(r.cm || 0)]); else if (raw[r.w]) raw[r.w].push(r.id); if (r.by) raw.g.push([r.w, r.id]); raw.n++; }
+  const raw = { n: 0, f: [], b: [], o: [], c: [], g: [], gn: [] }, more = new Map();
+  for (const r of gardenMuseumRows().values()) { if (r.w === 'f') raw.f.push([r.id, Math.round(r.cm || 0)]); else if (['b', 'o', 'c'].includes(r.w)) raw[r.w].push(r.id); else { if (!more.has(r.w)) more.set(r.w, []); more.get(r.w).push(r.id); } if (r.by) { if (['f', 'b', 'o', 'c'].includes(r.w)) raw.g.push([r.w, r.id]); const nm = typeof gardenP1ShownName === 'function' ? gardenP1ShownName(r.by) : ''; if (nm) raw.gn.push([r.w, r.id, nm]); } raw.n++; }
+  if (more.size) raw.w = [...more.entries()].slice(0, 4);   // (p1pockets) wings a lane added: shells and stones, polished stones
   return gardenMuseumClean(raw) || { n: 0, f: [], b: [], o: [], c: [] };
 }
 /** The lake hall's own numbers (`ca.ha`, `hf`, `hb`: an older friend's app grows the hall from them), fed from the whole museum. */
@@ -72,8 +74,9 @@ function gardenMuseumHere() {
   const snap = (m.visit && m.visit.snap) || (typeof _gdvSnap === 'function' ? _gdvSnap() : null) || {}, rows = new Map(), fid = String(m.visit.fid || '');
   const gave = new Set(((_gdG().prefs.b2 || {}).gave || {})[fid] || []);
   const mu = snap.mu && typeof snap.mu === 'object' ? snap.mu : null, given = new Set(((mu && mu.g) || []).map(r => r[0] + '.' + r[1]));
-  const add = (w, id, cm) => { const key = w + '.' + id; if (gardenMuseumIds(w).includes(id)) rows.set(key, { key, w, id, cm: Number(cm) || 0, by: gave.has(key) ? 'you' : given.has(key) ? 'friend' : '' }); };
-  if (mu) { for (const r of mu.f || []) add('f', r[0], r[1]); for (const w of ['b', 'o', 'c']) for (const id of mu[w] || []) add(w, id, 0); }
+  const names = new Map(((mu && mu.gn) || []).map(r => [r[0] + '.' + r[1], String(r[2] || '')]));   // (p1pockets) who gave it, as the name they show
+  const add = (w, id, cm) => { const key = w + '.' + id; if (gardenMuseumIds(w).includes(id)) rows.set(key, { key, w, id, cm: Number(cm) || 0, by: gave.has(key) ? 'you' : given.has(key) || names.has(key) ? 'friend' : '', byName: gave.has(key) ? '' : names.get(key) || '' }); };
+  if (mu) { for (const r of mu.f || []) add('f', r[0], r[1]); for (const w of ['b', 'o', 'c']) for (const id of mu[w] || []) add(w, id, 0); for (const r of mu.w || []) for (const id of r[1] || []) add(r[0], id, 0); }
   else { const ca = snap.ca || {}; for (const id of ca.hf || []) add('f', id, 0); for (const id of ca.hb || []) add('b', id, 0); }
   const live = typeof _glvLive === 'function' && _glvLive();
   return { visit: true, rows, live, fid, can: !!mu && live, first: typeof _gscFirst === 'function' ? _gscFirst(fid) : 'Your friend' };
@@ -171,7 +174,7 @@ function gardenMuseumGive(item, o) {
   const lines = [gardenMuseumThanks(W.keeper, name, _gb2m.give, proper)], fact = _gb2mFact(w, id);
   if (fact) lines.push(fact);
   for (const x of gifts) { const d = _gb2mGiftName(x.item); lines.push(x.say + (d ? ` (${d} is in your pockets.)` : '')); }
-  if (wingAfter >= all && all) lines.push((GB2_KEEPER_SAYS[W.keeper] || {}).done || 'This wing is complete!');
+  if (wingAfter >= all && all) lines.push(W.done || (typeof _gb2muK === 'function' ? _gb2muK(W.keeper) : GB2_KEEPER_SAYS[W.keeper] || {}).done || 'This wing is complete!');
   _gb2m.say = { who: W.keeper, lines, key, fresh: true, first: !wingBefore };
   _gb2m.wing = w; _gb2m.pick = key; _gb2m.page = Math.floor(Math.max(0, gardenMuseumIds(w).indexOf(id)) / GMU_PAGE);
   try { gardenCatchShowSoon(); } catch (e) { /* friends see it next time */ }
@@ -186,6 +189,7 @@ function gardenB2Popup(tab) { return tab === 'museum' ? { title: 'The Vale Museu
 /** Open the museum (o.wing: start in that wing; o.from: the thing whose door you came in by). */
 function gardenMuseumOpen(o) {
   o = o || {};
+  if (!o.list && typeof gardenP1MuseumWalk === 'function' && gardenP1MuseumWalk(o)) return true;   // (p1pockets) walk in (94-garden-p1pockets-2museum.js); the pop-up is the list view
   const here = gardenMuseumHere();
   if (o.wing && gardenMuseumWing(o.wing)) _gb2m.wing = o.wing;
   if (here.fid !== _gb2m.fid) { _gb2m.fid = here.fid; _gb2m.say = null; _gb2m.pick = ''; _gb2m.page = 0; }
@@ -238,10 +242,10 @@ function _gb2mGuide(body, W, here, rows) {
   let lines = [];
   const S = _gb2m.say;
   if (S && S.who === who) lines = S.lines;
-  else if (_gb2m.pick && rows.has(_gb2m.pick) && _gb2m.pick.charAt(0) === W.id) { const r = rows.get(_gb2m.pick), fact = _gb2mFact(r.w, r.id), who = r.by === 'you' || (!r.by && !here.visit) ? 'Given by you' : r.by === 'friend' ? 'Given by a friend' : r.by ? 'Given by ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : ''; lines = [gardenMuseumName(r.w, r.id) + (r.w === 'f' && r.cm ? `, ${Math.round(r.cm)} cm` : '') + '.', fact || 'One of the vale’s own.'].concat(who ? [who + (r.d && typeof _gjDay === 'function' ? ', ' + _gjDay(r.d) : '') + '.'] : []); }
+  else if (_gb2m.pick && rows.has(_gb2m.pick) && _gb2m.pick.charAt(0) === W.id) { const r = rows.get(_gb2m.pick), fact = _gb2mFact(r.w, r.id), who = typeof gardenMuseumByWords === 'function' ? gardenMuseumByWords(r, here) : r.by === 'you' || (!r.by && !here.visit) ? 'Given by you' : r.by === 'friend' ? 'Given by a friend' : r.by ? 'Given by ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : ''; lines = [gardenMuseumName(r.w, r.id) + (r.w === 'f' && r.cm ? `, ${Math.round(r.cm)} cm` : '') + '.', fact || 'One of the vale’s own.'].concat(who ? [who + (r.d && typeof _gjDay === 'function' ? ', ' + _gjDay(r.d) : '') + '.'] : []); }
   else if (_gb2m.pick && _gb2m.pick.charAt(0) === W.id) lines = [here.visit ? 'Not in this museum yet.' : 'Not in the museum yet. Bring me one and I’ll find it a place.'];
   else if (here.visit) lines = [`This is ${here.first}’s museum. Have a look round.`, here.can ? `Give ${here.first}’s museum something it hasn’t got, and the label will say your name.` : here.live ? 'Their museum is older than yours: it can be looked at, not given to.' : 'Come back while they are in their garden to give them something.'];
-  else lines = [(GB2_KEEPER_SAYS[who] || {}).hi || 'Welcome to the museum.'];
+  else lines = [(typeof _gb2muK === 'function' ? _gb2muK(who) : GB2_KEEPER_SAYS[who] || {}).hi || 'Welcome to the museum.'];
   if (/hall/.test(_gb2m.from) && !S && !_gb2m.pick && !here.visit && !Object.keys(_gdG().mu || {}).length) lines = lines.concat(['The lake hall is the museum now: four wings, and everything you gave the hall is on show in here.']);   // (until your first gift to it)
   lines.forEach((t, i) => say.appendChild(_gb2mEl('p', i === 0 ? 'gmu-say-a' : 'gmu-say-b', t)));
   if (S && S.fresh) { S.fresh = false; say.classList.add('is-new'); }
@@ -262,11 +266,11 @@ function _gb2mHall(body, W, here, rows) {
     b.type = 'button'; b.dataset.id = 'gmu-' + key;
     const name = gardenMuseumName(W.id, id), def = _gb2mDef(W.id, id), known = !!(book && book[id]) || (W.keep && gardenHas(W.item + ':' + id) > 0);
     if (r) {
-      const size = W.id === 'f' && r.cm ? `${Math.round(r.cm)} cm` : '', by = r.by === 'you' ? 'Given by you' : r.by === 'friend' ? 'Given by a friend' : r.by ? 'Given by ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : here.visit ? '' : 'Given by you';
+      const size = W.id === 'f' && r.cm ? `${Math.round(r.cm)} cm` : '', by = typeof gardenMuseumByWords === 'function' ? gardenMuseumByWords(r, here) : r.by === 'you' ? 'Given by you' : r.by === 'friend' ? 'Given by a friend' : r.by ? 'Given by ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : here.visit ? '' : 'Given by you';
       const day = r.d && typeof _gjDay === 'function' ? _gjDay(r.d) : '';
       b.innerHTML = `<span class="gmu-case">${_gb2mCase(W, id, r)}</span><span class="gmu-plate"><b></b><small></small></span>`;
       b.querySelector('b').textContent = name;
-      const short = r.by === 'you' ? 'yours' : r.by === 'friend' ? 'from a friend' : r.by ? 'from ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : here.visit ? '' : day;   // (the plate's second line, short: the whole of it is in the keeper's words when you choose it)
+      const short = r.by === 'you' ? 'yours' : r.by === 'friend' ? (r.byName ? 'from ' + r.byName : 'from a friend') : r.by ? 'from ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : here.visit ? '' : day;   // (the plate's second line, short: the whole of it is in the keeper's words when you choose it)
       b.querySelector('small').textContent = [size, short].filter(Boolean).join(' · ');
       b.setAttribute('aria-label', `${name}${size ? ', ' + size : ''}. ${by}${day ? ', ' + day : ''}`);
     } else {
@@ -397,6 +401,7 @@ function gardenB2VisitDonate(item) {
   if (!key) return _gdNo('The museum does not take that');
   const w = key.charAt(0), id = key.slice(2), W = gardenMuseumWing(w), name = gardenMuseumName(w, id);
   if (here.rows.has(key)) return _gdNo(gardenMuseumHave(W.keeper, name, _gb2mProper(w, id)));
+  if (!['fish', 'bug', 'fos', 'cur'].includes(W.item) && typeof gardenP1VisitGive === 'function') return gardenP1VisitGive(item, here, W, id);   // (p1pockets) a wing a lane added
   let pay = W.item + ':' + id;
   if (w === 'f') { pay = [0, 1, 2, 3].map(q => gardenFishKey(id, q)).find(k => gardenHas(k) > 0) || ''; }
   if (!pay || gardenHas(pay) < 1) return _gdNo(`You have no ${name.toLowerCase()} with you.`);
