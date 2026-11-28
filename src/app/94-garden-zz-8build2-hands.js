@@ -166,6 +166,7 @@ function _gb2hTick() {
   const now = performance.now();
   if (now - A.hideT > 300) { A.hideT = now; _gb2hHideSource(true); }
   const dir = _gb2hDir(), pcx = Math.floor(_gw.px), pcy = Math.floor(_gw.py);
+  if (!H.turned && typeof gardenHeldTurnFrom === 'function' && (H.k === 'decor' || (H.k === 'move' && H.m === 'decor'))) { const d4 = gardenHeldFacing(); if (d4 !== H.tdir) { H.tdir = d4; const t = gardenHeldTurnFrom(d4, H.def); if (t != null && t !== ((H.r || 0) & 3)) { H.r = t; A.dirty = true; try { if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* no ring */ } } } }   // (polish) it faces the way you face until R (94-garden-polish-2hold.js)
   if (pcx === A.pcx && pcy === A.pcy && dir === A.dir && !A.dirty) return;
   if (now - A.chkT < 90) return;   // (at most about ten checks a second: the next frame tries again)
   if (A.at && (pcx !== A.pcx || pcy !== A.pcy)) A.at = null;   // (a spot chosen with the mouse holds until you walk on)
@@ -197,7 +198,8 @@ function _gb2hDraw() {
 function _gb2hGhost() {
   const A = _gb2h, H = A.held, nw = typeof GardenNative !== 'undefined' && GardenNative.active() && GardenNative.world();
   if (!nw || typeof nw.designPreview !== 'function') return;
-  if (!H || A.none || H.k === 'feed') { if (A.gkey) { try { nw.designPreview(null); } catch (e) { /* gone */ } A.gkey = null; } return; }
+  if (!H || A.none || H.k === 'feed') { if (A.gkey) { try { nw.designPreview(null); } catch (e) { /* gone */ } A.gkey = null; } if (typeof gardenHeldGhostDrop === 'function') gardenHeldGhostDrop(); return; }
+  if (typeof gardenHeldGhost === 'function') { if (gardenHeldGhost(nw, H, A.x, A.y, !A.why)) { if (A.gkey) { try { nw.designPreview(null); } catch (e) { /* gone */ } A.gkey = null; } return; } gardenHeldGhostDrop(); }   // (polish) the very picture the world will paint, at its own depth (94-garden-polish-2hold.js)
   if (!A.gkey || A.gkey.H !== H || A.gkey.r !== H.r || A.gkey.v !== H.v) { A.gkey = { H, r: H.r, v: H.v }; A.gart = H.source ? '' : _gb2hArt(H); }
   try {
     const ok = H.source ? nw.designPreview({ key: A.gkey, source: H.source, x: A.x, y: A.y, ox: H.ox, oy: H.oy, valid: !A.why })
@@ -235,6 +237,7 @@ function _gb2hEnd(quiet) {
   if (H && typeof H.end === 'function') { try { H.end(); } catch (e) { /* fine */ } }
   A.held = null; A.at = null; A.none = false;
   try { const nw = typeof GardenNative !== 'undefined' && GardenNative.active() && GardenNative.world(); if (nw && A.gkey) nw.designPreview(null); } catch (e) { /* gone */ }
+  if (typeof gardenHeldGhostDrop === 'function') gardenHeldGhostDrop();
   A.gkey = null; A.gart = '';
   if (A.sim) { try { A.sim.remove(); } catch (e) { /* gone */ } A.sim = null; }
   for (const el of [A.sqOk, A.sqBad, A.door]) if (el) try { el.setAttribute('opacity', '0'); } catch (e) { /* gone */ }
@@ -305,6 +308,7 @@ function gardenB2Turn() {
   const turns = H.k === 'decor' || (H.k === 'move' && H.m === 'decor') ? !!(H.def && H.def.rot) : !!H.turn;
   if (!turns) { _gb2hDeny(`${H.name || 'It'} looks the same every way round`); return true; }
   if (typeof H.turn === 'function') H.turn(); else H.r = ((H.r || 0) + 1) & 3;
+  H.turned = true;   // (polish) it stopped following your facing: it stays as you set it until it is down
   _gb2h.dirty = true; _gb2h.gkey = null; _gb2hAimNow(); _gb2hRing();
   try { gardenSfx('tab'); } catch (e) { /* quiet */ }
   return true;
