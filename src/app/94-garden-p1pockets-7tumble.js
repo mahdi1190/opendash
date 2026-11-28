@@ -17,7 +17,7 @@
    'p1.tbv.<friend>.<key>' (your pebbles in a friend's tumbler), 'p1.tb.want' (your first pebble's day), ledger lines.
    ============================================================ */
 const P1TB = Object.freeze({ max: 6, reach: 1.5, firstXp: 5, budgetMs: 6 });
-const _p1tb = { glints: [], glintsKey: '', rowsLeft: null, show: null, seenOpen: new Map(), creditAt: 0, rattle: 0 };
+const _p1tb = { glints: [], glintsKey: '', rowsLeft: null, avoid: null, show: null, seenOpen: new Map(), creditAt: 0, rattle: 0 };
 
 /* ---------- river pebbles: on the lip of running water ---------- */
 function _p1tbOpen(x, y) {
@@ -59,8 +59,9 @@ function _p1tbLip(bx, by) {
 function _p1tbGlintsWork() {
   let D = null; try { D = gardenIslandData(); } catch (e) { return _p1tb.glints; }
   const today = _gdToday(), key = today + '|' + (D && D.id || '');
-  if (_p1tb.glintsKey !== key) { _p1tb.glintsKey = key; _p1tb.glints = []; _p1tb.rowsLeft = (Array.isArray(D.freshwater) ? D.freshwater : []).filter(r => r && r.river && Array.isArray(r.boundary) && r.boundary.length >= 6); }
+  if (_p1tb.glintsKey !== key) { _p1tb.glintsKey = key; _p1tb.glints = []; _p1tb.avoid = null; _p1tb.rowsLeft = (Array.isArray(D.freshwater) ? D.freshwater : []).filter(r => r && r.river && Array.isArray(r.boundary) && r.boundary.length >= 6); }
   if (!_p1tb.rowsLeft || !_p1tb.rowsLeft.length) return _p1tb.glints;
+  if (!_p1tb.avoid || !_p1tb.avoid.length) _p1tb.avoid = _p1tbAvoid();
   const t0 = performance.now();
   while (_p1tb.rowsLeft.length && performance.now() - t0 < P1TB.budgetMs) {
     const R = _p1tb.rowsLeft.shift(), h = p1Hash('p1pb|' + R.id + '|' + today), n = 1 + h % 3, L = R.boundary.length;
@@ -68,11 +69,15 @@ function _p1tbGlintsWork() {
       const b = R.boundary[(p1Hash('p1pb|' + R.id + '|' + today + '|' + k)) % L]; if (!Array.isArray(b)) continue;
       const lip = _p1tbLip(Number(b[0]), Number(b[1])); if (!lip) continue;
       if (_p1tb.glints.some(g => Math.hypot(g.x - lip.x, g.y - lip.y) < 1.2)) continue;
+      if (_p1tb.avoid.some(a => Math.hypot(Math.max(0, Math.abs(a.x - lip.x) - a.hw), (a.y - lip.y) * 1.3) < 1.5)) continue;   // (not where E belongs to something else: by a vault's steps, E went down the steps)
       _p1tb.glints.push({ i: R.id + '.' + k, x: lip.x, y: lip.y, ox: lip.ox, oy: lip.oy });
     }
   }
   return _p1tb.glints;
 }
+/** The layout's own things (steps, benches, piers, posts...), by kind: a pebble is not laid where E is theirs. Placed decorations are left
+ *  out, so the day's pebbles are the same whatever anyone has put down. */
+function _p1tbAvoid() { try { return (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => t && t.src !== 'decor' && Number.isFinite(t.x) && Number.isFinite(t.y)).map(t => ({ x: t.x, y: t.y, hw: (t.w || 1) / 2 })); } catch (e) { return []; } }
 function _p1tbPickedKey() { const fid = p1Visiting() ? p1TheirFid() : ''; return fid ? 'pbv.' + fid + '.' + _gdToday() : 'pb.' + _gdToday(); }
 function _p1tbPicked() { const v = p1Get(_p1tbPickedKey(), null); return Array.isArray(v) ? v : []; }
 function _p1tbGlintSvg() {
