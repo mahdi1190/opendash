@@ -95,6 +95,7 @@ function _ghMenu(box, m) {
   const btn = ([id, label, ic]) => `<button type="button" class="gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(label)}</span></button>`;
   const by = id => _GH_MENU.find(row => row[0] === id), group = (name, rows) => `<section class="gd-mgroup"><h3>${esc(name)}</h3><div>${rows.filter(Boolean).map(btn).join('')}</div></section>`;
   const garden = ['shop', 'basket', 'craft', 'design'].map(by);
+  if (!m.visit && typeof gardenGrowMenuRows === 'function') garden.push(...gardenGrowMenuRows());   // (Phase 5) Saplings for long jobs: on or off (94-garden-grow-8sapling.js)
   const own = !m.visit && _gdG(), predecessor = '94f5b2dbe4dce765cafb2b40';
   if (own && own.since && (gardenWorldIsLegacy() || GARDEN_WORLD.v === 3 && Number(own.seen.world) === 3 && own.seen.worldLayout === predecessor && GARDEN_WORLD.lh !== predecessor) && gardenWorldReady()) garden.push(['update', 'Update my garden', 'sprout']);
   const together = ['play', 'tricks', 'friends'].map(by).concat([['emote', 'Dance (Q)', 'smile']]);
@@ -127,6 +128,7 @@ function _ghMenu(box, m) {
       if (id === 'graphics') { gardenGraphicsOpen(); return; }
       if (id === 'sound') { gardenSoundOpen(); return; }
       if (id === 'collide') { if (typeof gardenCollideToggle === 'function') gardenCollideToggle(); return; }
+      if (typeof gardenGrowMenuRun === 'function' && gardenGrowMenuRun(id)) { _ghMenu(box, gardenHere()); return; }   // (Phase 5) the sapling setting
       if (id === 'design') { if (typeof gardenB2BuildOpen === 'function' && gardenB2BuildOpen()) return; gardenDesignEnter(); return; }   // (build2: building is done in the game, with the tools on the ring)
       gardenPopupOpen(id);
     });

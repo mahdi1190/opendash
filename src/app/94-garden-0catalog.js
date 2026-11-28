@@ -592,6 +592,11 @@ const GARDEN_DECOR = _gdRows([
   _gD('bat-box', 'Bat box', 'wildlife', { price: 30, lv: 5, look: { c: '#6e5236', c2: '#3a2c20', h: 2 }, effect: { kind: 'bats' }, attracts: ['bat'], blurb: 'A box high on a post. At dusk a pipistrelle drops out and loops over the garden.' }),
   _gD('swap-box', 'Seed swap box', 'ornament', { price: 20, lv: 2, look: { c: '#8a6a44', c2: '#d8c890', h: 1.2 }, effect: { kind: 'swap' }, blurb: 'Leave a packet, take a packet. Every swap box opens the same box of seeds.' }),
   _gD('wild-sign', 'Wild corner sign', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e23d28', h: 1 }, blurb: 'Painted by Quince: let it grow. For the Wild Corners page, full.' }),
+  /* (Phase 5, the larder and the long table) painted in 94-garden-native-painted-decor-9grow3.js; what they hold: 94-garden-grow-6larder.js, -7picnic.js, -8sapling.js */
+  _gD('larder-shelf', 'Larder shelf', 'structure', { w: 2, price: 50, lv: 3, col: 'full', look: { c: '#8a6a44', c2: '#5e6870', h: 1.3 }, effect: { kind: 'larder' }, blurb: 'Two boards for jars under a little slate roof. Jam sets on it overnight; twelve jars, by colour.' }),
+  _gD('cider-cask', 'Cider cask', 'structure', { price: 70, lv: 8, col: 'full', look: { c: '#8a6a44', c2: '#c8a24a', h: 0.75 }, effect: { kind: 'cask' }, blurb: 'Six apples for cider, six pears for perry. The card on it changes over the weeks. It never goes off.' }),
+  _gD('long-table', 'Long table', 'seat', { craft: 1, price: 0, w: 3, look: { c: '#b89870', c2: '#c8403a', h: 0.6 }, effect: { kind: 'sit' }, blurb: 'For your first feast. Four dishes along a gingham runner, benches for six.' }),
+  _gD('name-plate', 'Tree name plate', 'ornament', { craft: 1, price: 0, col: 'none', look: { c: '#8a6a44', c2: '#f2e8cc', h: 0.5 }, blurb: 'The name you gave a tree, at its foot.' }),
 ]);
 const _GD_DECOR = new Map(GARDEN_DECOR.map(d => [d.id, d]));
 
@@ -856,6 +861,11 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'gw-swap-10', label: 'Seed swapper', hint: 'Swap ten packets at a seed swap box.', icon: 'repeat', fact: 'gwSwaps', of: 10, reward: { i: { 'seed:*rare': 1 } } },
   { id: 'gw-guests-3', label: 'Open house', hint: 'Have three kinds of guest move into homes you put up.', icon: 'house', fact: 'gwGuests', of: 3, reward: { i: { 'decor:bird-box': 1 } } },
   { id: 'gw-first-flight', label: 'First flight', hint: 'See blue tits fledge from your bird box.', icon: 'feather', fact: 'gwFledged', of: 1, reward: { i: { 'decor:hedgehog-house': 1 } } },
+  // (Phase 5, the larder and the long table) facts from gardenGrowLarderFacts, gardenGrowPicnicFacts, gardenGrowSapFacts (94-garden-grow-6larder.js, -7picnic.js, -8sapling.js)
+  { id: 'gw-larder-12', label: 'A full larder', hint: 'Have twelve jars on show on your larder shelves.', icon: 'archive', fact: 'gwJars', of: 12, reward: { i: { 'decor:larder-shelf': 1 } } },
+  { id: 'gw-vintage', label: 'A good year', hint: 'Draw a vintage from a cider cask.', icon: 'award', fact: 'gwVintage', of: 1, reward: { i: { 'decor:cider-cask': 1 } } },
+  { id: 'gw-feast', label: 'Two cooks', hint: 'Have a feast at a picnic: two halves, two cooks.', icon: 'utensils', fact: 'gwFeasts', of: 1, reward: { i: { 'decor:long-table': 1 } } },
+  { id: 'gw-named-tree', label: 'The long job', hint: 'Name a tree you grew for a long job.', icon: 'flower-2', fact: 'gwTrees', of: 1, reward: { i: { 'seed:cherry': 1 } } },
 ]);
 
 /* ---------- daily garden tasks and weekly garden quests ----------

@@ -274,6 +274,7 @@ function gardenSocialUnwrap(id) {
     g.led['gg.' + id] = { d: _gscToday(), k: 'gg', i: { [a.k + ':' + a.item]: 1 }, n: 1 };
     if (a.k === 'decor' && !g.disc[a.item]) g.disc[a.item] = _gscToday();
     if ((a.k === 'fish' || a.k === 'bug') && typeof gardenCatchReceived === 'function') gardenCatchReceived(a.k, a.item);   // 2.22: it goes in your book too
+    if (a.k === 'jar' && typeof gardenGrowJarFromFriend === 'function') a.shelved = gardenGrowJarFromFriend(a.item, a.f, id);   // (Phase 5) a friend's jar goes up on your larder shelf, their name on the label (94-garden-grow-6larder.js)
     _gscSaveGarden();
   }
   d.pending = (d.pending || []).filter(x => x.id !== id);
@@ -281,7 +282,7 @@ function gardenSocialUnwrap(id) {
   _gscApi('/api/garden-social/applied', { ids: [id] }).then(() => _gscReloadSoon(300)).catch(() => {});
   const what = _gscA(_gscItemName(a.k, a.item));
   const plant = a.k === 'seed', catchy = a.k === 'fish' || a.k === 'bug';
-  gardenToast(`From ${_gscFirst(a.f)}: ${what}. It is in your bag.`, { icon: 'gift', kind: 'ok', timeout: 7000,
+  gardenToast(`From ${_gscFirst(a.f)}: ${what}. ${a.shelved ? 'It is on your larder shelf, with their name on the label.' : 'It is in your bag.'}`, { icon: 'gift', kind: 'ok', timeout: 7000,
     action: catchy ? { label: 'See it', run: () => gardenCatchOpen('bag') } : { label: plant ? 'Plant it' : 'Place it', run: () => { try { const p = g.prefs || (g.prefs = {}); if (plant) { p.mode = 'tend'; p.tool = 'seed'; p.seed = a.item; } else p.mode = 'decorate'; if (typeof saveUI === 'function') saveUI(); } catch (e) { /* prefs are a nicety */ } setView('garden'); } } });
   if (_gscFun() === 'full' && typeof _gdpBurst === 'function' && /^garden/.test(String(state.view || ''))) { try { _gdpBurst('ribbon'); } catch (e) { /* a flourish */ } }
   _gscRepaintSoon();

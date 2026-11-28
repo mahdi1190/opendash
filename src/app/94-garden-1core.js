@@ -392,6 +392,7 @@ function _gdNearEffect(occDecor, x, y, fp, kind, r) {
  * stage or ripeness), variant}. ctx {A, rain, season, events, now, decorList, g}.
  */
 function _gdPlantState(pl, def, ctx) {
+  if (pl.sap && typeof gardenGrowSapState === 'function') { const s = gardenGrowSapState(pl, def, ctx); if (s) return s; }   // (Phase 5) a sapling for a long job grows as the job does (94-garden-grow-8sapling.js)
   const now = ctx.now, A = ctx.A;
   if (def.special === 'heart') {
     const lv = _gdHeartLevel(A, now < _gdNow() - _GD_H ? _gdDayOf(now) : '');
@@ -581,7 +582,7 @@ function _gardenModel(nowArg) {
     const s = _gdPlantState(pl, def, ctx);
     if (nowArg && Number(pl.t) > now) continue;   // the time-lapse: not planted yet
     const it = Object.assign({ uid, def, x: pl.x, y: pl.y, fp: def.fp || 1, t: (gardenHash(uid) % 1000) / 1000, hc: pl.hc || 0, planted: Number(pl.t) || 0 }, s);
-    if ((pl.xh || pl.mq === 1) && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred; a mystery seedling: it.mq (94-garden-grow-1cross.js)
+    if ((pl.xh || pl.mq === 1 || pl.sap) && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred; a mystery seedling: it.mq; a sapling for a long job: it.sap, its name (94-garden-grow-1cross.js)
     plants.push(it);
     if (s.stage >= 4 && (def.cat === 'flower' || def.cat === 'wild' || def.cat === 'water' || def.cat === 'exotic')) blooms++;
     if (s.ripe) ripe++;
@@ -1410,6 +1411,7 @@ function gardenSellPrice(item, mArg) {
 function gardenSell(item, n, o) {
   o = o || {};
   if (String(item).startsWith('craft:') && typeof gardenCraftSell === 'function') return gardenCraftSell(item, n, o);   // 2.23: a little, and not much of it (94-garden-craft-0rules.js)
+  if (String(item).startsWith('jar:') && typeof gardenGrowJarSell === 'function') return gardenGrowJarSell(item, n, o);   // (Phase 5) a jar: what went in and a tenth, inside the same daily cap (94-garden-grow-6larder.js)
   const have = gardenHas(item);
   n = Math.max(1, Math.min(have, Math.floor(Number(n) || 1)));
   if (have < 1) return _gdNo('Nothing to sell');

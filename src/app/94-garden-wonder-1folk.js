@@ -294,6 +294,7 @@ function _wdFolkGive(S, T) {
       S.gave = true; _gdSave();
       const said = typeof wdKinGave === 'function' ? wdKinGave(r, b) : null;   // a favour they asked for, and friendship (94-garden-wonder-1kin.js)
       if (said) { T.say(said, []); return; }
+      { const gl = typeof gardenGrowGaveLine === 'function' ? gardenGrowGaveLine(r, b) : ''; if (gl) { T.say(gl, []); return; } }   // (Phase 5) a jar: their own words for it, and a little more friendship (94-garden-grow-6larder.js)
       T.say(r.likes === b.item.slice(0, b.item.indexOf(':')) ? `A ${b.name.toLowerCase()}! Oh, you shouldn’t have. I mean that. I shall be thinking about this.` : `A ${b.name.toLowerCase()}. Well now. I shall find something to do with that.`, [{ label: 'Take it back', run: (T2) => { const G = _gdG(); delete G.led[key]; delete G.wd[gk]; G.wd['fgn.' + r.id] = n - 1; S.gave = false; _gdSave(); T2.say('Quite right. Keep it.', []); } }]);
     };
     row.appendChild(x);

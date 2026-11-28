@@ -21,7 +21,9 @@ function gardenGrowWire(m) {
   }
   // (G2) wild ground: your wildflower patches, what you left in your swap box, and homes with a guest in them
   const md = typeof gardenGrowPatchWire === 'function' ? gardenGrowPatchWire(m) : [], sb = typeof gardenGrowSwapWire === 'function' ? gardenGrowSwapWire() : [], gh = typeof gardenGrowHomesWire === 'function' ? gardenGrowHomesWire(m) : [];
-  return gardenGrowClean(Object.assign({ v: 2, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}));
+  // (G3) the larder and the long table: shelves and their jars, casks and their cards, picnics laid out, trees named (v 3: friends may put a jar up and lay a dish)
+  const lw = typeof gardenGrowLarderWire === 'function' ? gardenGrowLarderWire(m) : { sh: [], ck: [] }, pc = typeof gardenGrowPicnicWire === 'function' ? gardenGrowPicnicWire(m) : [], tr = typeof gardenGrowSapWire === 'function' ? gardenGrowSapWire(m) : [];
+  return gardenGrowClean(Object.assign({ v: 3, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}, lw.sh.length ? { sh: lw.sh } : {}, lw.ck.length ? { ck: lw.ck } : {}, pc.length ? { pc } : {}, tr.length ? { tr } : {}));
 }
 function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
 function gardenGrowVisitAct(t, a, m) {
@@ -37,6 +39,8 @@ function gardenGrowVisitAct(t, a, m) {
 function gardenGrowHostIntent(ev, put, m, W) {
   void W;
   if (ev && (ev.t === 'sow' || ev.t === 'mow' || ev.t === 'swap')) return _gwfWildIntent(ev, put, m);   // (G2) wild ground
+  if (ev && ev.t === 'shelf') return _gwfShelfIntent(ev, put, m);   // (G3) a friend's jar onto your shelf
+  if (ev && ev.t === 'spread' && typeof gardenGrowSpreadIntent === 'function') return gardenGrowSpreadIntent(ev, put, m);   // (G3) a friend's dish on your cloth (94-garden-grow-7picnic.js)
   if (!ev || ev.t !== 'honey') return 'kind';
   const d = (m.decor || []).find(q => q.x === ev.x && q.y === ev.y && q.def.id === ev.p && q.def.effect && q.def.effect.kind === 'hive'); if (!d) return 'gone';
   const info = gardenGrowHiveInfo(d, m); if (!info) return 'gone';
@@ -71,7 +75,23 @@ function _gwfWildIntent(ev, put, m) {
   W['gw.sb.' + nk] = { p: ev.p, from: 'f:' + fk, n: GROW_SWAP_NOTE_IDS.includes(ev.u) ? ev.u : 'well', d: today, my: 0 };
   return put(mark, { noUndo: true, item: ev.item });
 }
+/** (G3) a friend in your garden put a jar of theirs on your shelf: it stands there with their name on the label (by: their key, on this
+ *  device only). It costs this garden nothing; their page paid the jar on this page's yes. */
+function _gwfShelfIntent(ev, put, m) {
+  const d = (m.decor || []).find(q => q.x === ev.x && q.y === ev.y && q.def.id === ev.p); if (!d || typeof gardenGrowShelfCap !== 'function' || !gardenGrowShelfCap(d.def)) return 'gone';
+  if (!GROW_JAR_RE.test(String(ev.item || ''))) return 'kind';
+  const S = gardenGrowShelves(m).find(x => x.d.uid === d.uid); if (!S || S.free <= 0) return 'The shelf is full';
+  const mark = [];
+  if (!_gwlShelve(m, [String(ev.item)], { by: gardenHash('gw|' + ev.f).toString(36), mark, onlyUid: d.uid })) return 'The shelf is full';
+  return put(mark, { noUndo: true, u: d.uid, item: ev.item });
+}
 function gardenGrowVisitDone(b, P) {
+  if (P && P.f && (P.t === 'shelf' || P.t === 'spread')) {   // (G3) your jar is on their shelf; your dish is on their cloth
+    let who = 'your friend'; try { who = _gwfFirst(gardenHere()); } catch (e) { /* the words will do */ }
+    const name = P.t === 'shelf' ? (typeof gardenGrowJar === 'function' && gardenGrowJar(P.f.item) ? gardenGrowJar(P.f.item).name : 'Your jar') : (typeof _gwpName === 'function' ? _gwpName(P.f.item) : 'Your dish');
+    gardenToast(P.t === 'shelf' ? `${name}: on ${who}’s shelf, with your name on the label` : `${name}: on ${who}’s cloth. Two cooks: a feast, if it is the other half`, { icon: P.t === 'shelf' ? 'archive' : 'utensils', kind: 'ok' });
+    return;
+  }
   if (P && P.f && P.t === 'swap') {   // (G2) the packet you took from their box is yours
     const g = _gdG(), today = _gdToday(), lk = 'gw.' + today + '.swap.v' + String(b.i || '').slice(0, 40); if (!b.i || g.led[lk]) return;
     const item = (P.f.r ? 'myst:' : 'seed:') + P.f.item, def = gardenPlant(P.f.item);
@@ -94,10 +114,16 @@ function gardenGrowVisitDone(b, P) {
 function gardenGrowDiaryWhat(e, n, who) {
   if (e && e.t === 'sow') { const d = gardenPlant(e.item || e.p); return n > 1 ? `${who} threw wildflower seed on your grass ${n} times` : `${who} threw ${d ? String(d.name).toLowerCase() : 'wildflower'} seed on your grass`; }   // (G2)
   if (e && e.t === 'mow') return `${who} mowed a path through your wildflowers`;
+  if (e && e.t === 'shelf') { const J = typeof gardenGrowJar === 'function' ? gardenGrowJar(e.item) : null; return n > 1 ? `${who} put ${n} jars on your shelf` : `${who} put a jar of ${J ? J.name.toLowerCase() : 'something good'} on your shelf`; }   // (G3)
+  if (e && e.t === 'spread') return n > 1 ? `${who} laid ${n} dishes at your picnic` : `${who} laid ${typeof _gwpName === 'function' ? _gwpLower(_gwpName(e.item)) : 'a dish'} at your picnic`;
   if (e && e.t === 'swap') { const d = gardenPlant(e.item); return n > 1 ? `${who} swapped ${n} packets at your seed box` : `${who} took ${d ? String(d.name).toLowerCase() : 'a'} seed from your swap box and left one of theirs`; }
   if (!e || e.t !== 'honey') return '';
   const H = gardenGrowHoney(e.item) || gardenGrowHoney('garden');
   return n > 1 ? `${who} took ${n} jars of honey from your hives` : `${who} took a jar of ${H.name.toLowerCase()} from your hive`;
+}
+/** (G3) A friend's copy says their app has a larder (a jar by post goes up on their shelf). */
+function gardenGrowFriendTakesJars(fid) {
+  try { const d = typeof gardenSocialFriendCached === 'function' ? gardenSocialFriendCached(fid) : null, s = d && d.garden && d.garden.snap; return !!(s && s.gw && (s.gw.v || 1) >= 3); } catch (e) { return false; }
 }
 /** A friend's copy says their app knows grow things (cuttings by post can be opened there). */
 function gardenGrowFriendTakes(fid) {

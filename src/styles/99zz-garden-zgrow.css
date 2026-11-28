@@ -87,3 +87,55 @@
 .gw-jguest.is-found { background: #fffaf0; border: 1px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); }
 .gw-jguest b { font-family: var(--gj-serif, Georgia, serif); font-size: .88rem; }
 .gw-jguest small { font-size: .76rem; line-height: 1.25; }
+
+/* ---------- (G3, the larder and the long table) the pot's Preserve and Tea sides, a larder shelf's jars, a picnic's cloth, the sapling's
+   four trees, the name card (94-garden-grow-6larder.js, -7picnic.js, -8sapling.js). Cream paper in both themes (the --gu-* tokens). */
+.gw-potsides { display: flex; gap: 6px; margin: 0 0 10px; padding: 4px; border-radius: 999px; background: var(--gu-paper-2, #f4ecda); width: max-content; max-width: 100%; }
+.gw-potside { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 0; background: transparent; color: var(--gu-ink-2, #6b5a3e); font-weight: 600; cursor: pointer; }
+.gw-potside .icon, .gw-potside svg { width: 16px; height: 16px; }
+.gw-potside.is-on { background: var(--gu-card, #fffaf0); color: var(--gu-ink, #3a2f1c); box-shadow: var(--gu-shadow-sm, 0 1px 3px rgba(58, 40, 20, .18)); }
+.gw-potside:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-pot-note { margin: 2px 0 8px; font-size: .86rem; }
+.gw-made { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 14px; border-radius: var(--gu-r, 14px); background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); }
+.gw-made-art { flex: none; width: 96px; display: flex; justify-content: center; }
+.gw-made > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1; }
+.gw-made b { font-family: var(--gj-serif, Georgia, serif); font-size: 1.15rem; }
+.gw-made small { font-size: .95rem; line-height: 1.35; }
+.gw-made-btns { display: flex; gap: 8px; }
+.gw-tea-now { margin: 0 0 8px; padding: 6px 12px; border-radius: var(--gu-r-sm, 10px); background: var(--gu-leaf-soft, #eef4e2); font-size: .95rem; }
+.gw-larder { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink, #3a2f1c); }
+.gw-larder-lead { margin: 0; font-size: 1rem; line-height: 1.35; }
+.gw-jars { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 10px; border-radius: var(--gu-r, 14px); background: linear-gradient(180deg, #6e5234 0 6px, #f6eedb 6px calc(100% - 6px), #6e5234 calc(100% - 6px)); border: 1.5px solid #8a6a44; }
+.gw-jar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; min-height: 128px; border-radius: 10px; background: var(--gu-card, #fffaf0); border: 1px solid var(--gu-line, #e4d4ae); text-align: center; }
+.gw-jar b { font-family: var(--gj-serif, Georgia, serif); font-size: .86rem; line-height: 1.15; }
+.gw-jar small { font-size: .74rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-jar.is-setting { background: #fbf6ea; }
+.gw-jar.is-empty { min-height: 128px; background: rgba(255, 250, 240, .45); border-style: dashed; }
+.gw-jar-art { height: 58px; display: flex; align-items: flex-end; }
+.gw-jar .btn { margin-top: auto; }
+.gw-cloth { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding: 12px; border-radius: var(--gu-r, 14px); background-color: #f6f0e4; background-image: linear-gradient(90deg, rgba(200, 64, 58, .16) 50%, transparent 50%), linear-gradient(rgba(200, 64, 58, .16) 50%, transparent 50%); background-size: 22px 22px; border: 1.5px solid #e0c8b4; }
+.gw-plate { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; min-height: 112px; border-radius: 12px; background: rgba(255, 252, 246, .92); border: 1px solid var(--gu-line, #e4d4ae); text-align: center; }
+.gw-plate.is-empty { background: rgba(255, 252, 246, .5); border-style: dashed; justify-content: center; }
+.gw-plate b { font-family: var(--gj-serif, Georgia, serif); font-size: .88rem; line-height: 1.15; }
+.gw-plate small { font-size: .76rem; }
+.gw-plate-art { height: 64px; display: flex; align-items: flex-end; }
+.gw-feastline { margin: 0; padding: 8px 12px; border-radius: var(--gu-r-sm, 10px); background: #fff4d8; border: 1.5px solid #e8c878; font-family: var(--gj-serif, Georgia, serif); font-size: 1rem; }
+.gw-feasthint { margin: 0; font-size: .95rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-sapchoose-body, .gw-namecard-body { display: flex; flex-direction: column; gap: 12px; color: var(--gu-ink, #3a2f1c); }
+.gw-sapgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gw-sapbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: var(--gu-r, 14px); background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); color: var(--gu-ink, #3a2f1c); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.gw-sapbtn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gu-leaf, #5e8a44); }
+.gw-sapbtn:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-sapbtn:disabled { opacity: .55; cursor: default; }
+.gw-sapbtn b { font-family: var(--gj-serif, Georgia, serif); font-size: 1.02rem; }
+.gw-sapbtn-art { height: 112px; display: flex; align-items: flex-end; }
+.gw-namecard-art { display: flex; justify-content: center; }
+.gw-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.gw-namechip { min-height: 38px; padding: 4px 14px; border-radius: 999px; background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); color: var(--gu-ink, #3a2f1c); font-size: 1rem; cursor: pointer; }
+.gw-namechip:hover { border-color: var(--gu-leaf, #5e8a44); background: var(--gu-leaf-soft, #eef4e2); }
+.gw-namechip:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-nameown { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gw-nameown-l { font-size: .9rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-nameown-i { flex: 1; min-width: 180px; }
+.gw-dry-ico, .gw-tea-ico, .gw-sap-ico { overflow: visible; }
+@media (max-width: 560px) { .gw-sapgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gw-jars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

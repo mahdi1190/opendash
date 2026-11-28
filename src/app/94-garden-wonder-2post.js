@@ -45,6 +45,7 @@ function _wdLetterDue(m) {
     if (r.if && !r.if(F)) continue;
     return r;
   }
+  { const gl = typeof gardenGrowLetterDue === 'function' ? gardenGrowLetterDue(m) : null; if (gl) return gl; }   // (Phase 5) Tam's sapling for a long job (94-garden-grow-8sapling.js)
   return typeof wdTaleLetterDue === 'function' ? wdTaleLetterDue(m) : null;   // a story's letter (94-garden-wonder-1tale.js)
 }
 function _wdLetterArrive(r) {
@@ -80,7 +81,7 @@ function wdLetterPage(r) {
   wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${_wdItemWords(r.got)}. It is in your bag.` : '' });
 }
 function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; if (typeof gardenGrowItemWords === 'function') { const w = gardenGrowItemWords(item); if (w) return w; } /* (Phase 5) a spare hive, a jar, a cutting */ const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
-function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
+function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : []), ...(typeof gardenGrowLettersHad === 'function' ? gardenGrowLettersHad() : [])];   /* (Phase 5: Tam's sapling letters) */ return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
 function _wdUnread() { const W = _wdG(); return _wdLettersHad().filter(r => !W['lr.' + r.id]).length; }
 /* ---------- the snail ---------- */
 const _wdp = { snail: null, flag: null, tried: false };

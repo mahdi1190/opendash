@@ -8,7 +8,7 @@
    Nothing is saved here but which label is open (in memory).
    ============================================================ */
 const _gwj = { page: 'plants' };
-const GWJ_PAGES = Object.freeze([['plants', 'Plants'], ['colours', 'Colours'], ['honey', 'Honey'], ['homes', 'Homes']]);
+const GWJ_PAGES = Object.freeze([['plants', 'Plants'], ['colours', 'Colours'], ['honey', 'Honey'], ['homes', 'Homes'], ['larder', 'Larder']]);
 function gardenGrowJournal(left, right, m) {
   const row = left.appendChild(_gjEl('div', 'gj-labels gw-jlabels')); row.setAttribute('role', 'tablist');
   for (const [id, name] of GWJ_PAGES) {
@@ -18,6 +18,7 @@ function gardenGrowJournal(left, right, m) {
   if (_gwj.page === 'colours') { _gwjColours(left, right, m); return true; }
   if (_gwj.page === 'honey') { _gwjHoney(left, right, m); return true; }
   if (_gwj.page === 'homes') { _gwjHomes(left, right, m); return true; }
+  if (_gwj.page === 'larder') { _gwjLarder(left, right, m); return true; }   // (G3)
   return false;
 }
 
@@ -47,6 +48,44 @@ function _gwjHomes(left, right, m) {
     r.innerHTML = `<b>${esc(got ? G.name.charAt(0).toUpperCase() + G.name.slice(1) : '? ? ?')}</b><small class="gj-hand">${esc(homeOf(id))}: ${esc(when[id] || '')}</small>`;
   }
   right.appendChild(_gjEl('p', 'gj-hand gw-jnote', 'Guests come back every year. Peep inside now and then: quietly, if they are asleep.'));
+}
+/* ---------- Larder (G3): your jars, the cask, teas, Thistle's kitchen's feasts, your named trees ---------- */
+function _gwjLarder(left, right, m) {
+  const g = _gdG(), W = g.wd, now = _gdNow();
+  const shelves = !m.visit && typeof gardenGrowShelves === 'function' ? gardenGrowShelves(m) : [], jars = shelves.flatMap(S => S.jars);
+  const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Larder</h3><i class="gj-hand">what you grew, kept</i>`;
+  const made = GROW_PRESERVES.kinds.filter(K => W['gw.pk.' + K.id]).length;
+  left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = shelves.length ? `<span>Jars on show: <b>${jars.length}</b></span><span>Kinds made: <b>${made}</b> of ${GROW_PRESERVES.kinds.length}</span>` : '<span class="gj-hand">No larder shelf yet. Cook something at the pot, and Thistle may send you one.</span>';
+  const box = left.appendChild(_gjEl('div', 'gj-pagerbox')), order = typeof gardenGrowJarOrder === 'function' ? gardenGrowJarOrder(jars) : jars;
+  gardenPager(box, { key: 'jn:larder', items: order, grid: 'gj-grid gw-jhgrid', row: 150, none: 'Make jam, chutney, pickles or cordial on the cooking pot’s Preserve side. The jars set on your shelf overnight.', draw: (r) => {
+    const J = gardenGrowJar(r.j, r.nm), set = !(Number(r.s) > now), c = _gjEl('div', 'gj-card is-caught gw-jhoney');
+    const from = r.by && typeof _gwcFriendWhose === 'function' ? 'from ' + _gwcFriendWhose(r.by).replace(/’s$/, '') : set ? 'on the shelf' : 'setting';
+    c.innerHTML = `<span class="gj-cart">${typeof gardenGrowJarSvg3 === 'function' ? gardenGrowJarSvg3(r.j, 56, { setting: !set, nm: r.nm, by: !!r.by }) : ''}</span><b>${esc(J ? J.name : 'A jar')}</b><small class="gj-hand">${esc(from)}</small>`;
+    return c;
+  } });
+  const h2 = right.appendChild(_gjEl('div', 'gj-etitle')); h2.innerHTML = '<h3>Thistle’s kitchen</h3><small>feasts, the cask, teas</small>';
+  const notes = right.appendChild(_gjEl('div', 'gw-jnotes'));
+  // feasts: had ones with the day, the rest as hints
+  right.appendChild(_gjEl('h4', 'gw-jsub', 'Feasts'));
+  const fl = right.appendChild(_gjEl('div', 'gw-jguests'));
+  for (const F of GROW_FEASTS) {
+    const day = g.disc['gw.feast.' + F.id], r = fl.appendChild(_gjEl('div', 'gw-jguest' + (day ? ' is-found' : '')));
+    const a = typeof gpDish === 'function' ? gpDish(F.a) : null, b = typeof gpDish === 'function' ? gpDish(F.b) : null;
+    r.innerHTML = `<b>${esc(day ? F.name : '? ? ?')}</b><small class="gj-hand">${esc(day ? F.line + ' ' + _gwjDay(day) : `${a ? a.name : F.a} and ${b ? String(b.name).toLowerCase() : F.b}, by two cooks`)}</small>`;
+  }
+  // the cask and the vintages
+  const casks = !m.visit ? (m.decor || []).filter(d => typeof gardenGrowIsCask === 'function' && gardenGrowIsCask(d.def)) : [];
+  const vn = Number(W['gw.vn']) || 0;
+  notes.appendChild(_gjEl('p', 'gj-hand', casks.length ? casks.map(d => { const C = gardenGrowCaskState(d, m); return C.empty ? 'Your cask is empty: six apples make cider, six pears perry.' : `Your cask says “${C.card}”.`; }).join(' ') + (vn ? ` Vintages drawn: ${vn}.` : '') : 'A cider cask (the shop has them) turns six apples into a named vintage over six weeks or so.'));
+  const teaLine = Object.keys(GROW_TEAS).filter(k => GROW_TEAS[k].fx).map(k => String(gardenPlant(k) ? gardenPlant(k).name : k).toLowerCase()).slice(0, 4);
+  notes.appendChild(_gjEl('p', 'gj-hand', `Herbs hung on a drying rack are dry in half a day, for tea at the pot: ${teaLine.join(', ')} and the rest. Teas never matter much. They are a nice cup.`));
+  // your named trees and their varieties
+  const trees = Object.values(g.plants || {}).filter(p => p && p.sap && p.sn);
+  if (trees.length) {
+    right.appendChild(_gjEl('h4', 'gw-jsub', 'Your trees'));
+    const tl = right.appendChild(_gjEl('div', 'gw-jguests'));
+    for (const t of trees) { const r = tl.appendChild(_gjEl('div', 'gw-jguest is-found')); r.innerHTML = `<b>${esc(t.sn)}</b><small class="gj-hand">${esc('planted for a long job, flowered ' + (t.sf ? _gwjDay(t.sf) : 'when it was done') + '; its fruit is your own variety')}</small>`; }
+  }
 }
 function _gwjDay(iso) { return typeof _gjDay === 'function' ? _gjDay(iso) : String(iso || ''); }
 function _gwjPlantArt(id, hex, px) { try { return gardenIconSvg(id, { kind: 'plant', stage: 4, px, hue: hex || undefined }); } catch (e) { return ''; } }

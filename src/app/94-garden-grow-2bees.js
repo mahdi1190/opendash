@@ -117,6 +117,8 @@ function gardenGrowFeatureHoney(f, body, bits, m) {
 /* ---------- the hive's bubble and the E prompt ---------- */
 function gardenGrowDecorBubble(d, m, items, ci) { try { return _gwbDecorBubble(d, m, items, ci); } catch (e) { console.error('[garden grow] hive bubble', e); return null; } }
 function _gwbDecorBubble(d, m, items, ci) {
+  if (d && typeof gardenGrowLarderBubble === 'function' && !(d.def.effect && d.def.effect.kind === 'hive')) { const lb = gardenGrowLarderBubble(d, m, items); if (lb) return lb; }   // (G3) a shelf, a cask, a rack (94-garden-grow-6larder.js)
+  if (d && typeof gardenGrowPicnicOf === 'function' && gardenGrowPicnicOf(d.def) && (!m.visit || m.visit.live)) { items.unshift({ ic: 'utensils', label: m.visit ? 'Lay a dish beside theirs' : 'Lay out a picnic', cls: 'is-go', run: () => gardenGrowPicnicOpen(d) }); return null; }   // (G3) a picnic place
   if (!d || !d.def.effect || d.def.effect.kind !== 'hive') return null;
   const info = ci && ci.kind === 'hive' ? ci : gardenGrowHiveInfo(d, m); if (!info) return null;
   const H = gardenGrowHoney(info.honey) || gardenGrowHoney('garden');
@@ -141,7 +143,8 @@ function gardenGrowActRows(px, py) {
   let out = [];
   try { out = _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); out = []; }
   // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
-  for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null]) { if (!f) continue; try { out = out.concat(f(px, py) || []); } catch (e) { if (!gardenGrowActRows.said) { gardenGrowActRows.said = 1; console.error('[garden grow] rows', e); } } }
+  for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null,
+    typeof _gwlActRows === 'function' ? _gwlActRows : null, typeof _gwpActRows === 'function' ? _gwpActRows : null, typeof _gwtActRows === 'function' ? _gwtActRows : null]) {   /* (G3) a larder shelf, a cask, a rack, a picnic, a name plate */ if (!f) continue; try { out = out.concat(f(px, py) || []); } catch (e) { if (!gardenGrowActRows.said) { gardenGrowActRows.said = 1; console.error('[garden grow] rows', e); } } }
   return out;
 }
 function _gwbActRows(px, py) {
@@ -165,6 +168,8 @@ function gardenGrowItemName(item) {
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') { const H = gardenGrowHoney(hid); return H ? 'Jar of ' + H.name.toLowerCase() : 'Jar of honey'; }
   if (s.startsWith('cut:')) { const c = gardenGrowCutParse(s.slice(4)); return c ? gardenGrowName(c.def, c.h) + ' cutting' : 'A cutting'; }
   if (s.startsWith('myst:')) return 'Mystery seed packet';   // (G2, the swap box: no name on it until it flowers)
+  if (typeof gardenGrowLarderItemName === 'function') { const n = gardenGrowLarderItemName(s); if (n) return n; }   // (G3) a jar, dried herbs, a tea
+  if (typeof gardenGrowSapItemName === 'function') { const n = gardenGrowSapItemName(s); if (n) return n; }   // (G3) a sapling for the long job
   return '';
 }
 function gardenGrowItemSvg(item, px) {
@@ -172,6 +177,8 @@ function gardenGrowItemSvg(item, px) {
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') return gardenGrowJarSvg(hid, px);
   if (s.startsWith('cut:')) return gardenGrowCutSvg(s, px);
   if (s.startsWith('myst:') && typeof _gwsMystSvg === 'function') return _gwsMystSvg(px);
+  if (typeof gardenGrowLarderItemSvg === 'function') { const v = gardenGrowLarderItemSvg(s, px); if (v) return v; }   // (G3)
+  if (typeof gardenGrowSapItemSvg === 'function') { const v = gardenGrowSapItemSvg(s, px); if (v) return v; }
   return '';
 }
 /** A jar of honey as art (64-unit box, its foot at 0): a glass jar, the honey's own colour lit from the upper left, a gingham cap, a label. */
@@ -191,7 +198,7 @@ function gardenGrowJarSvg(id, px, grey) {
   const H = gardenGrowHoney(id) || (gardenGrowSource(id) ? gardenGrowHoney(id) : null) || gardenGrowHoney('garden');
   return `<svg class="gd-ico gw-jar-ico" viewBox="-20 -44 40 46" width="${px || 40}" height="${px || 40}" aria-hidden="true" focusable="false">${_gwbJarFrag(H, grey)}</svg>`;
 }
-function gardenGrowSellPrice(item, m, boost) { const hid = gardenGrowHoneyItem(item); return hid && String(item) !== 'honey' ? Math.round(GROW_ECON.sell * (boost || 1)) : 0; }
+function gardenGrowSellPrice(item, m, boost) { const hid = gardenGrowHoneyItem(item); if (!hid && typeof gardenGrowLarderSellPrice === 'function') return gardenGrowLarderSellPrice(item, m, boost); return hid && String(item) !== 'honey' ? Math.round(GROW_ECON.sell * (boost || 1)) : 0; }   // (G3: a jar, at what went in and a tenth)
 /** Every honey counts as honey at the crafting bench: how many jars of any kind. */
 function gardenGrowHoneyHave(items) { let n = 0; for (const [k, v] of Object.entries(items || gardenWallet().items)) if (gardenGrowHoneyItem(k)) n += Math.max(0, Math.floor(Number(v) || 0)); return n; }
 /** Take n jars: plain honey first, then the kinds you have most of. */
@@ -204,7 +211,7 @@ function gardenGrowHoneyTake(n, items, out) {
 }
 /** A thing for the villagers' gift basket (honey, any kind): { name, art }, or null. */
 function gardenGrowGiftArt(item) {
-  const hid = gardenGrowHoneyItem(item); if (!hid) return null;
+  const hid = gardenGrowHoneyItem(item); if (!hid) return typeof gardenGrowLarderGiftArt === 'function' ? gardenGrowLarderGiftArt(item) : null;   // (G3) a jar of jam, chutney, pickles, cordial
   const H = gardenGrowHoney(hid) || gardenGrowHoney('garden');
   return { name: 'Jar of ' + H.name.toLowerCase(), art: gardenGrowJarSvg(hid, 28) };
 }
@@ -218,7 +225,8 @@ if (typeof gardenB2PocketAdd === 'function') {
 /* ---------- the beekeeper ---------- */
 /** Her word on each kind you have bottled since you last spoke (two at a time). */
 function gardenGrowFolkTalk(row, F, S) {
-  if (!row || row.id !== GROW_HONEY.talker) return null;
+  const warm = row && typeof gardenGrowTeaTalk === 'function' && gardenGrowTeaTalk(row) ? { lines: ['You smell of sage. Good for the chest, sage. Come and sit a minute.'] } : null;   // (G3) sage tea: this talk warms them a little more, once
+  if (!row || row.id !== GROW_HONEY.talker) return warm;
   const W = _gdG().wd, told = Array.isArray(W['gw.qt']) ? W['gw.qt'] : [];
   const kinds = Object.keys(W).map(k => /^gw\.hk\.([a-z-]{3,25})$/.exec(k)).filter(Boolean).map(mm => mm[1]).filter(id => id !== 'garden' && !told.includes(id) && gardenGrowHoney(id)).slice(0, 2);
   if (!kinds.length) return null;
@@ -236,7 +244,8 @@ function _gwbNoHive() {
 function _gwbHasColour() { try { return Object.keys(_gdG().disc).some(k => k.startsWith('hx.')); } catch (e) { return false; } }
 const GROW_LETTERS = Object.freeze([
   { id: 'gw-hive', from: 'Quince', if: () => _gwbNoHive(), grow: 'hive', text: ['I have a spare hive. Bees need someone. You will do.', 'Put it where things flower and leave the bees to it. Whatever they visit, the honey tastes of. Clover tastes of clover. Lime trees in July taste of July.', 'I have left it by your gate. It is not heavy. Bees are mostly air and opinions.'], sign: 'Quince' },
+  { id: 'gw-shelf', from: 'Mother Thistle', if: () => typeof gardenGrowCookedOnce === 'function' && gardenGrowCookedOnce(), grow: 'shelf', text: ['Dear,', 'I hear you have been cooking. Good. A kitchen that cooks wants a larder, and a larder wants a shelf, so here is one I was not using.', 'Put it against a wall or a fence: jars like something at their back, same as anybody. Jam sets overnight under a cloth. Do not peek. Well. Peek a little.'], sign: 'Mother Thistle' },   // (G3, the larder)
   { id: 'gw-brush', from: 'Quince', if: () => _gwbHasColour(), after: 'post', days: 0, text: ['So the bees have been mixing your flowers. They do that, if you let two of a kind stand together.', 'Here is a trick my mother used: an old shaving brush. Dab one flower, brush it on another of its kind, and those two cross that very night, near or far, summer or winter. It is in your pockets now.', 'Do not tell the bees. They like to think it was their idea.'], sign: 'Q.' },
 ]);
-function gardenGrowLetterGift(r) { return r && r.grow === 'hive' ? 'decor:beehive' : ''; }
-function gardenGrowItemWords(item) { if (item === 'decor:beehive') return 'a spare beehive (Quince left it by your gate)'; const n = gardenGrowItemName(item); return n ? n.toLowerCase() : ''; }
+function gardenGrowLetterGift(r) { return r && r.grow === 'hive' ? 'decor:beehive' : r && r.grow === 'shelf' ? 'decor:larder-shelf' : r && r.grow === 'sap' && /^[a-z0-9]{1,12}$/.test(String(r.sap || '')) ? 'sap:' + r.sap : ''; }   // (G3: Thistle's shelf, Tam's sapling)
+function gardenGrowItemWords(item) { if (item === 'decor:beehive') return 'a spare beehive (Quince left it by your gate)'; if (item === 'decor:larder-shelf') return 'a larder shelf (it is in your bag: put it against a wall)'; if (/^sap:/.test(String(item))) return 'a sapling in a little pot (plant it where trees grow)'; const n = gardenGrowItemName(item); return n ? n.toLowerCase() : ''; }

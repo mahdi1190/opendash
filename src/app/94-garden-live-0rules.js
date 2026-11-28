@@ -74,10 +74,14 @@ const GL_ACTS = Object.freeze({
   sow: Object.freeze({ lv: 'play', grow: 'sow' }),
   mow: Object.freeze({ lv: 'play', grow: 'mow' }),
   swap: Object.freeze({ lv: 'play', grow: 'swap' }),
+  // (Phase 5, the larder and the long table) put a jar of yours on this garden's larder shelf (p: the shelf's decoration id, x, y; item: the
+  // jar's id), lay a dish on its picnic cloth (p: the place's decoration id, x, y; item: the dish's code, 'd_soup'): the host's page decides
+  shelf: Object.freeze({ lv: 'play', on: 'decor', grow: 'shelf' }),
+  spread: Object.freeze({ lv: 'play', on: 'decor', grow: 'spread' }),
 });
 const GL_ACT_IDS = Object.freeze(Object.keys(GL_ACTS));
 // Friends are trusted (full co-op, the owner, 20 Nov 2026): these are only there so a runaway loop cannot fill the diary, never to hold a friend back
-const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, honey: 200, sow: 500, mow: 2000, swap: 50, postsPerFriend: 120 });
+const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, honey: 200, sow: 500, mow: 2000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120 });
 /** What can wait for an owner who is out: which acts (each still needs its level in GL_ACTS), how many from one friend at once and in a day, and how many days it keeps. */
 const GL_QUEUE = Object.freeze({ acts: Object.freeze(['plant', 'place', 'water']), perFriend: 20, perDay: 30, days: 14 });
 /** Room messages a host's rooms carry in a day, what it sends and what arrives from visitors: 80,000 is 4,000 of Cloudflare's 100,000 free requests (incoming socket messages count 20 to 1). Over thin, walking sends less. guestDay: one visitor's share (the relay holds them to it too: ROOM.guestDay). */
@@ -379,6 +383,8 @@ function glIntentOk(b) {
   if (a.grow === 'sow' && (!gardenPlant(b.p) || !Number.isInteger(b.fx) || !Number.isInteger(b.fy) || b.fx < 0 || b.fy < 0 || b.fx > GARDEN_WORLD.cols * 10 || b.fy > GARDEN_WORLD.rows * 10)) return 'grow';   // (Phase 5) a throw of wildflower seed
   if (a.grow === 'mow' && (!GL_FX_ID_RE.test(String(b.u || '')) || !/^c[0-9a-z]{1,4}$/.test(String(b.item || '')))) return 'grow';
   if (a.grow === 'swap' && (!gardenPlant(b.p) || !gardenPlant(b.item) || !GL_FX_ID_RE.test(String(b.u || '')))) return 'grow';
+  if (a.grow === 'shelf' && !(typeof gsocGiftOk === 'function' && gsocGiftOk('jar', b.item))) return 'grow';   // (Phase 5) a jar, by its pattern
+  if (a.grow === 'spread' && !/^[dhjt]_[a-z0-9-]{1,40}$/.test(String(b.item || ''))) return 'grow';   // (Phase 5) a dish, jar, tea or honey for the cloth
   if (a.carry) { const op = a.carry === 'grab' ? { o: 'grab', i: 'thing:' + b.p } : { o: 'drop', i: 'thing:' + b.p, fx: b.fx, fy: b.fy }; if (typeof gardenOpShape !== 'function' || gardenOpShape(op)) return 'carry'; }   // (the same rules file as the page: 94-garden-build-0rules.js)
   if (!GL_ID_RE.test(String(b.i || ''))) return 'id';
   return '';

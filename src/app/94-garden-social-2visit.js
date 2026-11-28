@@ -259,7 +259,7 @@ function _gsvReactMenu(f, anchor) {
 function _gsvGiftables() {
   let w = null;
   try { w = typeof gardenWallet === 'function' && typeof gardenReady === 'function' && gardenReady() ? gardenWallet() : null; } catch (e) { w = null; }
-  const out = { seed: [], decor: [], fish: [], bug: [], cut: [] };
+  const out = { seed: [], decor: [], fish: [], bug: [], cut: [], jar: [] };
   if (!w) return out;
   for (const [k, n] of Object.entries(w.items || {})) {
     if (!(n > 0)) continue;
@@ -267,6 +267,7 @@ function _gsvGiftables() {
     if ((kind === 'seed' || kind === 'decor') && gsocGiftOk(kind, id)) out[kind].push({ id, n: Math.floor(n), def: kind === 'seed' ? gardenPlant(id) : gardenDecor(id) });
     else if ((kind === 'fish' || kind === 'bug') && gsocGiftOk(kind, id)) { const fp = kind === 'fish' ? gardenFishParse(k) : null; out[kind].push({ id, n: Math.floor(n), def: kind === 'fish' ? gardenFishDef(fp.id) : gardenBugDef(id), q: fp ? fp.q : 0 }); }
     else if (kind === 'cut' && gsocGiftOk(kind, id) && typeof gardenGrowItemName === 'function') out.cut.push({ id, n: Math.floor(n), def: { name: gardenGrowItemName(k), rarity: 'cutting' } });   // (Phase 5) a cutting of a bred colour
+    else if (kind === 'jar' && gsocGiftOk(kind, id) && typeof gardenGrowItemName === 'function') out.jar.push({ id, n: Math.floor(n), def: { name: gardenGrowItemName(k), rarity: 'jar' } });   // (Phase 5) a jar from your larder
   }
   const rank = { legendary: 0, epic: 1, rare: 2, uncommon: 3, common: 4 };
   out.seed.sort((a, b) => (rank[a.def.rarity] ?? 5) - (rank[b.def.rarity] ?? 5) || a.def.name.localeCompare(b.def.name));
@@ -287,13 +288,14 @@ function _gsvGiftMenu(f, anchor) {
     const list = _gsvEl('div', 'gsv-gift-list');
     const add = (k, it) => {
       const b = _gsvEl('button', 'gsv-gift'); b.type = 'button';
-      const ic = _gsvEl('span', 'gsv-gift-ic'); ic.innerHTML = k === 'cut' && typeof gardenGrowCutSvg === 'function' ? gardenGrowCutSvg('cut:' + it.id, 34) : k === 'fish' || k === 'bug' ? gardenCatchSvg(k, k === 'fish' ? it.def.id : it.id, 34, { uid: 'gv' + k + it.id }) : gardenIconSvg(it.id, { kind: k === 'seed' ? 'seed' : 'decor', px: 34 }); b.appendChild(ic);
-      const t = _gsvEl('span', 'gsv-gift-t'); t.appendChild(_gsvEl('b', null, it.def.name + (it.q ? ' ' + gardenQuality(it.q).stars : ''))); t.appendChild(_gsvEl('span', 'muted', k === 'seed' ? `seed · ${it.def.rarity}` : k === 'fish' ? `fish · ${it.def.rarity}` : k === 'bug' ? `bug · ${it.def.rarity}` : k === 'cut' ? 'a cutting: it grows true' : 'decoration')); b.appendChild(t);
+      const ic = _gsvEl('span', 'gsv-gift-ic'); ic.innerHTML = (k === 'cut' || k === 'jar') && typeof gardenGrowItemSvg === 'function' ? gardenGrowItemSvg(k + ':' + it.id, 34) : k === 'fish' || k === 'bug' ? gardenCatchSvg(k, k === 'fish' ? it.def.id : it.id, 34, { uid: 'gv' + k + it.id }) : gardenIconSvg(it.id, { kind: k === 'seed' ? 'seed' : 'decor', px: 34 }); b.appendChild(ic);
+      const t = _gsvEl('span', 'gsv-gift-t'); t.appendChild(_gsvEl('b', null, it.def.name + (it.q ? ' ' + gardenQuality(it.q).stars : ''))); t.appendChild(_gsvEl('span', 'muted', k === 'seed' ? `seed · ${it.def.rarity}` : k === 'fish' ? `fish · ${it.def.rarity}` : k === 'bug' ? `bug · ${it.def.rarity}` : k === 'cut' ? 'a cutting: it grows true' : k === 'jar' ? 'for their larder shelf' : 'decoration')); b.appendChild(t);
       b.appendChild(_gsvEl('span', 'gsv-gift-n', '×' + it.n));
       b.onclick = () => { close(); gardenSocialGive(f.id, k, k === 'fish' ? it.def.id + '-' + it.q : it.id); setTimeout(() => _gsvRefreshSide(f), 7000); };
       list.appendChild(b);
     };
     if (g.cut.length && typeof gardenGrowFriendTakes === 'function' && gardenGrowFriendTakes(f.id)) { list.appendChild(_gsvEl('div', 'gsv-gift-h', 'Cuttings')); for (const it of g.cut.slice(0, 20)) add('cut', it); }   // (Phase 5) only to a friend whose app can open one
+    if (g.jar.length && typeof gardenGrowFriendTakesJars === 'function' && gardenGrowFriendTakesJars(f.id)) { list.appendChild(_gsvEl('div', 'gsv-gift-h', 'Jars')); for (const it of g.jar.slice(0, 20)) add('jar', it); }   // (Phase 5) only to a friend whose app has a larder
     if (g.seed.length) { list.appendChild(_gsvEl('div', 'gsv-gift-h', 'Seeds')); for (const it of g.seed.slice(0, 40)) add('seed', it); }
     if (g.decor.length) { list.appendChild(_gsvEl('div', 'gsv-gift-h', 'Decorations')); for (const it of g.decor.slice(0, 40)) add('decor', it); }
     if (g.fish.length) { list.appendChild(_gsvEl('div', 'gsv-gift-h', 'Fish')); for (const it of g.fish.slice(0, 40)) add('fish', it); }
