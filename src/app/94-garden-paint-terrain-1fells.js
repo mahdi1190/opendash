@@ -1327,5 +1327,12 @@ window.GardenPaintedTerrain = (function () {
     return off > hw * (1 - depth * 2) - margin || off < -hw * .78 + margin;
   }
   function roomEntrance(id) { return current && current.roomEntrances && current.roomEntrances[id] || null; }
-  return { wanted, build, prepareSteps, standingSteps, paintTo, profile, owns, ownsRegion, status, compose, readLayout, roomEntrance, PAL, trunks: () => (wanted() && trunkFeet) || null, feet: () => (wanted() ? feet : []), feetSig: () => (wanted() ? feetSigNow : ''), folds: () => [], standing, gorgeCovers, standSig: () => (wanted() && standOps ? standSigNow : '') };
+  const NO_HANDLE = Object.freeze({ destroy() {} });   // (made out here: one made inside release() would hold its scene)
+  /** (speed3) The garden's scene is gone (you left the garden): the fells let go of it now. What the next paint reads of the last one
+   *  (its key and its sprites' names) stays; its scene, sprites and fade go (kept, they held the whole dead scene). */
+  function release(scene) {
+    if (current && current.scene === scene) { if (current.fadeTick && scene && scene.events) try { scene.events.off('update', current.fadeTick); } catch (e) { /* gone with its scene */ } current = { sig: current.sig, handle: NO_HANDLE, spriteKeys: current.spriteKeys, fadeTick: null, scene: null, roomEntrances: null }; }
+    if (sprites.some(s => !s.scene || s.scene === scene)) { for (const s of sprites) try { s.destroy(); } catch (e) { /* gone with its scene */ } sprites = []; }
+  }
+  return { wanted, build, prepareSteps, standingSteps, paintTo, profile, owns, ownsRegion, status, compose, readLayout, roomEntrance, release, PAL, trunks: () => (wanted() && trunkFeet) || null, feet: () => (wanted() ? feet : []), feetSig: () => (wanted() ? feetSigNow : ''), folds: () => [], standing, gorgeCovers, standSig: () => (wanted() && standOps ? standSigNow : '') };
 })();

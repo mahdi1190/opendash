@@ -399,6 +399,16 @@ window.GardenPaintVale = (function () {
     // until the next signature is known, then discard obsolete soil masks.
     if (nextGroundSig && heldGround && heldGround.sig !== nextGroundSig) { if (heldGround.handle) ok(() => heldGround.handle.destroy(false)); if (heldGround.soft) ok(() => heldGround.soft.destroy(false)); heldGround = null; }
   }
+  /** (speed3) The garden's scene is gone (you left the garden): what the vale kept of it goes now (the ground it held for the next paint
+   *  kept the whole dead scene alive until the garden was opened again; a new scene never uses it). */
+  function release(scene) {
+    if (cur && cur.scene === scene) clear();
+    const h = heldGround, of = x => !x || !x.scene || x.scene === scene;
+    if (h && of(h.handle) && of(h.soft)) heldGround = null;
+    // the layout-only parts' kept composition stays (a new garden reuses it); its layout's cell reader was that world's, and the next
+    // compose gives it the new world's before anything draws (composeSteps)
+    for (const rec of [...stillMemo.values(), ...memo.values()]) if (rec && rec.L) rec.L.cellAt = null;   // (paint() gives a kept composition the new reader too)
+  }
   function pendingGround() { return cur && cur.groundHandle ? cur.groundHandle.pendingInView() : 0; }
   function status() {
     const hs = cur ? cur.handles : [], px = hs.reduce((s, h) => s + (h.texturePx || 0), 0) + (stats.spritePx || 0);
@@ -415,5 +425,5 @@ window.GardenPaintVale = (function () {
   }
   /** Landform kinds painted here (the world skips its own art for them). */
   function owns(kind) { return (kind === 'ruin-wall' || kind === 'ruin' || kind === 'screen') && wanted(); }   // (round 3: the valley's screens, 94-garden-paint-vale-2valley-screens.js)
-  return { feet: () => (wanted() ? feetNow : []), feetSig: () => (wanted() ? feetSig : ''), parts, groundSigs, softRoutes, PAL, wanted, paint, prepare, tick, clear, pendingGround, playerCanopies: () => cur ? cur.covering : null, status, paintTo, owns, readLayout, loopPath, smoothLoop, strokePts, routeRibbon, shapeLoop, clipGround, groundClips, walk, lobe, capsule, hull, lawn, flags, setts, ok, get lastError() { return lastError; } };
+  return { feet: () => (wanted() ? feetNow : []), feetSig: () => (wanted() ? feetSig : ''), parts, groundSigs, softRoutes, PAL, wanted, paint, prepare, tick, clear, release, pendingGround, playerCanopies: () => cur ? cur.covering : null, status, paintTo, owns, readLayout, loopPath, smoothLoop, strokePts, routeRibbon, shapeLoop, clipGround, groundClips, walk, lobe, capsule, hull, lawn, flags, setts, ok, get lastError() { return lastError; } };
 })();

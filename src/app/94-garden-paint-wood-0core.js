@@ -992,5 +992,8 @@ window.GardenPaintWood = (function () {
    *  woodland stops the feet where its knot is drawn and nowhere else (94-garden-world-0walk.js gardenLockedPlotOpenToFeet). */
   function thicketCells() { const S = state; if (!S || !S.M) return null; if (!S.thicketCells) { const set = new Set(), cols = GARDEN_WORLD.cols; for (const t of S.M.trees) if (t.thicket) set.add(t.cy * cols + t.cx); S.thicketCells = set; } return S.thicketCells; }
   // (read only: where every tree of the woods stands, in cells, for what is set out near them: 94-garden-1stored.js)
-  return { shadesOak: true, ownsRegion, probe, paint, prepare, tick, clear, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
+  /** (speed3) The garden's scene is gone (you left the garden): the woods' kept model goes with it. It is keyed by that world's own cell
+   *  reader (info.cellAt), so a new garden never finds it again; kept, that reader held the whole dead world and scene. */
+  function release() { modelMemo = null; }
+  return { shadesOak: true, ownsRegion, probe, paint, prepare, tick, clear, release, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
 })();

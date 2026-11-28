@@ -1353,6 +1353,17 @@ window.GardenNativeArt = (function () {
     } catch (e) { /* destroyed below */ }
     try { tile.destroy(); } catch (e) { /* already gone */ }
   }
+  /** (speed3) The garden's scene is gone (the game destroyed as you leave the garden): the capture textures kept for it go now. Kept, they
+   *  held the whole dead scene and its pictures until a capture of the same size was next asked for in a new one (pooledTile drops them). */
+  function releaseScene(scene) {
+    // its state as the scene's 'shutdown' clears it (destroying the game does not send that, so the state kept its nodes)
+    const state = sceneStates.get(scene);
+    if (state && liveStates.has(state)) { liveStates.delete(state); for (const node of state.animations) pausedAmbient.delete(node); state.animations.clear(); state.roots.clear(); state.cachedNodes.clear(); state.cacheTrackedNodes.clear(); state.actorCaches.clear(); state.recaches.clear(); state.labels.clear(); state.cacheBytes = 0; state.cachedTiles = 0; }
+    for (const [key, list] of rtPool) {
+      for (let i = list.length - 1; i >= 0; i--) { const rt = list[i]; if (rt.scene && rt.scene !== scene) continue; list.splice(i, 1); rtPoolBytes = Math.max(0, rtPoolBytes - rt.width * rt.height * 4); try { rt.destroy(); } catch (e) { /* gone with its scene */ } }
+      if (!list.length) rtPool.delete(key);
+    }
+  }
   function pooledTile(scene, x, y, w, h) {
     const list = rtPool.get(w + 'x' + h);
     while (list && list.length) {
@@ -1546,5 +1557,5 @@ window.GardenNativeArt = (function () {
   function environment(next) { if (next) Object.assign(environmentState, next); return { ...environmentState }; }
   // (dev view) the tracked nodes that draw as vectors now (no capture, or the capture is not shown): what a slow frame paints
   function vectors(scene) { const s = stateFor(scene), out = []; for (const node of s.cacheTrackedNodes) { if (!nativeVisible(node)) continue; const view = localView(node), b = node.getBBox(); if (view && !intersectBox(b, view)) continue; const c = node._cache; if (c && !c.showingVectors) continue; let g = 0; const count = n => { if (n._graphics) g++; for (const ch of n.children) count(ch); }; count(node); out.push({ cls: String(node.attrs && (node.attrs.class || node.attrs.id) || node.localName || '') + ' < ' + String(node.parentNode && node.parentNode.attrs && (node.parentNode.attrs.class || node.parentNode.attrs.id) || ''), w: Math.round(b.width), h: Math.round(b.height), cached: !!c, cropped: !!(c && c.cropped), graphics: g }); } return out.sort((a, b) => b.graphics - a.graphics).slice(0, 20); }
-  return Object.freeze({ vectors, create, draw: create, element, Node: NativeNode, configure, updateAll, cache: cacheNative, cacheQuality, cacheValid, pendingCaches, warmBody: warmPlayerBody, environment, pauseAmbient, parsePath, parse, matrix, multiply: mul, inverse: inv, point, stats });
+  return Object.freeze({ vectors, create, draw: create, element, Node: NativeNode, configure, updateAll, cache: cacheNative, cacheQuality, cacheValid, pendingCaches, warmBody: warmPlayerBody, environment, pauseAmbient, parsePath, parse, matrix, multiply: mul, inverse: inv, point, stats, releaseScene });
 })();
