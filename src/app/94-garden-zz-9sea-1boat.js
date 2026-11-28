@@ -110,7 +110,7 @@ function _gseaFits(B, x, y, h) {
 function _gseaBoatNew(type, home, look, o) {
   const T = GARDEN_BOATS[type], r = (o && o.at) || home.rest;
   const B = { key: (o && o.key) || home.key, type, T, home, x: r.x, y: r.y, h: r.h, v: 0, w: 0, look: Object.assign({ stage: 1, hull: 0, sail: 0, motif: 0, flag: 0, name: '' }, look || {}), mine: !!(o && o.mine), crew: new Map(), helm: o && o.helm != null ? o.helm : _gseaSlot(),
-    target: null, then: null, auto: null, anchored: false, sail: type === 'dinghy' && (look && look.stage >= 2), tack: 0, tackT: 0, tackFrom: null, trimUntil: 0, trimK: 0, gustSeen: 0, bob: Math.random() * 6.28, row: 0, rowDip: false, spr: null, boom: 0, boomSide: 1, moving: false, at: _gseaNow() };
+    target: null, then: null, auto: null, anchored: false, sail: type === 'dinghy' && !!(look && look.stage >= 2) && !gardenSeaWind().fog, tack: 0, tackT: 0, tackFrom: null, trimUntil: 0, trimK: 0, gustSeen: 0, bob: Math.random() * 6.28, row: 0, rowDip: false, spr: null, boom: 0, boomSide: 1, moving: false, at: _gseaNow() };
   _gsea.boats.set(B.key, B); _gsea.afloat = null;
   return B;
 }
@@ -159,6 +159,7 @@ function gardenSeaBoard(type) {
   try { _gaFirst({ id: type === 'dinghy' ? 'launch' : 'row', row: GARDEN_ACTS[type === 'dinghy' ? 'launch' : 'row'] }); } catch (e) { /* fine */ }
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
   _gseaHud(true);
+  if (type === 'dinghy' && look.stage >= 2 && !B.sail) _gseaSay('fog', gardenSeaWindWords(), 5200, 4000);   // (becalmed in the fog: she is rowed)
   if (!gpGet('sea.hint.' + type, 0)) { try { gpSet('sea.hint.' + type, 1); } catch (e) { /* fine */ } _gseaSay('hint', type === 'dinghy' && look.stage >= 2 ? 'Steer with the arrows or A and D. Click the water to sail there. Watch the pennant: it shows the wind.' : 'Row with the arrows: left and right turn, up pulls, down backs water. Or click the water to row there.', 7000, 0); }
   return true;
 }
@@ -291,6 +292,7 @@ function _gseaStep(dt) {
   if (fishing) { wantV = 0; wantW = 0; }
   const wedged = _gseaFits(B, B.x, B.y, B.h);
   if (wedged) {   // (something came to her, or she was put here: back to where she last fitted, then on)
+    if (!B.good) { search: for (let r = 0.15; r <= 1.8; r += 0.15) for (let i = 0; i < 12; i++) { const q = i / 12 * Math.PI * 2, qx = B.x + Math.cos(q) * r, qy = B.y + Math.sin(q) * r; if (!_gseaFits(B, qx, qy, B.h)) { B.good = { x: qx, y: qy, h: B.h }; break search; } } }   // (never fitted here at all: the nearest place she does)
     const g = B.good; B.v = 0; B.w = 0;
     if (g) { const dx = g.x - B.x, dy = g.y - B.y, d = Math.hypot(dx, dy), k = d > 0.005 ? Math.min(1, 1.4 * dt / d) : 1; B.x += dx * k; B.y += dy * k; B.h = _gseaWr(B.h + _gseaWr(g.h - B.h) * k); }
     const p0 = _gseaSeatPoint(B, M.seat, _gsea.pt); _gw.px = p0.x; _gw.py = p0.y; return;

@@ -83,7 +83,8 @@ function _gslHear(A, ev, P, S) {
     const clash = [...B.crew.entries()].find(([w, s]) => s === S.seat && w !== A.w);
     if (clash && clash[0] === _gseaSlot()) { /* (your seat: the lower slot keeps it) */ if (A.w < _gseaSlot()) { /* never: you are the helm of your own */ } }
     B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now };
-    if (S.k !== (A.seaK || 0)) { const first = A.seaK == null; A.seaK = S.k; if (!first && _gseaSeatAct(B, S.seat) === 'trim') { const good = gardenSeaTrimNow(B); if (good) _gseaSay('trimfriend', (A.n || 'Your friend') + ' trimmed her on the gust!', 2200, 1200); } }
+    if (A.seaK == null) A.seaK = S.k;   // (their counter as it stands when they come aboard)
+    else if (S.k !== A.seaK) { A.seaK = S.k; if (_gseaSeatAct(B, S.seat) === 'trim') { const good = gardenSeaTrimNow(B); if (good) _gseaSay('trimfriend', (A.n || 'Your friend') + ' trimmed her on the gust!', 2200, 1200); } }
     return;
   }
   if (!B) {
@@ -157,6 +158,7 @@ if (typeof _gllStep === 'function') {
   const _gslStep0 = _gllStep;
   _gllStep = function (A, dt, quiet) {   // eslint-disable-line no-func-assign
     const B = A && A.sea && !A.me ? _gsea.boats.get(A.sea.key) : null;
+    if (A && A.sea && !A.me && !B) _gslUnhear(A);   // (their boat has gone from this screen: they are ashore here too)
     if (!B) { const r = _gslStep0(A, dt, quiet); if (A && !A.me && !A.sea && A.g && A.g.bt) { try { _gslLegacy(A, dt); } catch (e) { /* their walk */ } } return r; }
     const p = _gseaSeatPoint(B, A.sea.seat, { x: 0, y: 0 });
     A.x = p.x; A.y = p.y; A.tx = null; A.ty = null; A.way = null; A.then = null; A.drift = null; A.moving = false; A.stopAt = 0;
