@@ -42,6 +42,9 @@ function gardenFairHorseFrame(i, r, S) {
   // (it faces the way it goes: left across the front, right across the back; a little smaller at the back)
   const k = h.front ? 1 : 0.9, key = (h.dir > 0 ? 2 : 0) + (h.front ? 1 : 0);
   if (S._gfgKey !== key && S.node) { const g = S.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); S._gfgKey = key; } }
+  // (its rider, if it has one: just in front of it, on the same lift, turned the same way)
+  const RR = _gfgRiders.size ? _gfgRiders.get(i) : null;
+  if (RR) { const R = RR.S; R.x = S.x; R.y = S.y + 0.004; R.lift = S.lift; if (R._gfgKey !== key && R.node) { const g = R.node.querySelector('[data-h]'); if (g) { g.setAttribute('transform', `scale(${h.dir > 0 ? -k : k} ${k})`); R._gfgKey = key; } } }
 }
 function gardenFairDuckFrame(i, r, S) {
   if (!_gfa.near) return;
@@ -79,7 +82,21 @@ function gardenFairRiderOf(i) {
   return gardenFairRiderSvg(av);   // (no look saved: the figure's own defaults, as the walker draws it)
 }
 function gardenFairRiderSig(i) { const s = _gfg.horses.get(i); return s == null ? '' : String(s); }
-function _gfgRedrawHorse(i) { const S = _gfaSpr('carousel:horse' + i); if (S) { wdArt(S, _gfHorseSvg(i, gardenFairRiderOf(i))); S._gfgKey = ''; S._gfaLook = 'x'; } }
+// A rider is a sprite of its own, made when they get on and following its horse every frame (gardenFairHorseFrame): a horse's drawing is
+// made once and changing it later did not show (in the sandbox the rider's markup was in the horse's node, and nothing was drawn).
+const _gfgRiders = new Map();   // horse → { S, sig }
+function _gfgRiderSprite(i) {
+  const sig = gardenFairRiderSig(i), had = _gfgRiders.get(i);
+  if (had && had.sig === sig) return had.S;
+  if (had) { try { had.S.remove(); } catch (e) { /* gone */ } _gfgRiders.delete(i); }
+  if (!sig) return null;
+  const H = _gfaSpr('carousel:horse' + i), R = gardenFairRiderOf(i); if (!H || !R) return null;
+  const S = wdSprite({ id: 'gfa-rider' + i, x: H.x, y: H.y + 0.004, still: false, ground: false, hit: 0, svg: `<g data-h="1">${R.body}${R.leg}</g>`, lift: H.lift || 0, update: () => {} });
+  _gfgRiders.set(i, { S, sig }); return S;
+}
+function _gfgRedrawHorse(i) { _gfgRiderSprite(i); }
+function _gfgRidersAll() { for (let i = 0; i < 8; i++) _gfgRiderSprite(i); }
+function _gfgRidersOff() { for (const R of _gfgRiders.values()) { try { R.S.remove(); } catch (e) { /* gone */ } } _gfgRiders.clear(); }
 /** Your own figure out of sight while you ride (it is drawn on the horse): alpha on the walker's node. */
 function _gfgMeAlpha(a) { try { const n = _gw && _gw.node; if (!n) return; if (n.target && typeof n.target.setAlpha === 'function') n.target.setAlpha(a); else n.setAttribute('opacity', String(a)); } catch (e) { /* drawn as it is */ } }
 /** Which horse is passing the step now (the nearest to the front right of the ring, free). */
@@ -389,5 +406,6 @@ function gardenFairGamesTick(m, P) {
   if (_gfg.nutsDown && !(m && m.visit) && performance.now() - _gfg.nutsAt > (_gfg.nutsDown === 31 ? FAIR_CAPS.shyResetMs : FAIR_CAPS.shyIdleMs)) { _gfg.nutsDown = 0; _gfgPaintRow(); if (typeof gardenFairLiveState === 'function') gardenFairLiveState(true); }
   if (_gfg.riding && (!P || P.phase !== 'open')) _gfgRideOff(true);
   if (_gfg.play && (!P || P.phase !== 'open')) _gfgStop();
+  if (_gfg.horses.size || _gfgRiders.size) _gfgRidersAll();   // (riders as the horses say: a friend got off or left)
 }
-function gardenFairGamesEnd() { if (_gfg.riding) _gfgRideOff(true); _gfgStripClose(); _gfg.horses.clear(); _gfg.nutsDown = 0; _gfg.puck = null; }
+function gardenFairGamesEnd() { if (_gfg.riding) _gfgRideOff(true); _gfgStripClose(); _gfg.horses.clear(); _gfgRidersOff(); _gfg.nutsDown = 0; _gfg.puck = null; }

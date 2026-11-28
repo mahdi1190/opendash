@@ -314,7 +314,7 @@ function gardenFairSolids() {
 /* ---------- sprites ---------- */
 function _gfaSpr(key) { return _gfa.S.get(key) || null; }
 function _gfaDrop(key) { const S = _gfa.S.get(key); if (S) { try { S.remove(); } catch (e) { /* gone */ } _gfa.S.delete(key); } }
-function _gfaDown() { for (const S of _gfa.S.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.S.clear(); _gfa.queue = []; _gfa.looks.clear(); for (const id of _gfa.glowIds) wdGlowOff(id); _gfa.glowIds = []; for (const S of _gfa.posters.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.posters.clear(); }
+function _gfaDown() { for (const S of _gfa.S.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.S.clear(); if (typeof _gfgRidersOff === 'function') _gfgRidersOff(); _gfa.queue = []; _gfa.looks.clear(); for (const id of _gfa.glowIds) wdGlowOff(id); _gfa.glowIds = []; for (const S of _gfa.posters.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.posters.clear(); }
 /** Click on a piece: its nearest move, as the E prompt would do it. */
 function _gfaClick(pid) {
   try {

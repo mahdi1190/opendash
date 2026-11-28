@@ -416,7 +416,8 @@ function gardenFairParts(r, look) {
         { part: 'floor', sig: look, dy: -2.4, svg: () => _gfCarFloor(look), hit: 0 },
         { part: 'column', sig: look, dy: GFA_CAR.cy / ch, svg: () => _gfCarColumn(look), hit: 0 },
         { part: 'roof', sig: look, z: 0.06, svg: () => _gfCarRoof(look), hit: 1.9, hitUp: 70, label: 'The carousel' }];
-      if (look !== 'shut') for (let i = 0; i < 8; i++) parts.push({ part: 'horse' + i, sig: 'h' + (typeof gardenFairRiderSig === 'function' ? gardenFairRiderSig(i) : ''), svg: () => _gfHorseSvg(i, typeof gardenFairRiderOf === 'function' ? gardenFairRiderOf(i) : ''), hit: 0, update: (dt, S) => { if (typeof gardenFairHorseFrame === 'function') gardenFairHorseFrame(i, r, S); } });
+      // (riderless: a rider is a sprite of its own that follows its horse, -3games.js _gfgRiderSprite)
+      if (look !== 'shut') for (let i = 0; i < 8; i++) parts.push({ part: 'horse' + i, sig: 'h', svg: () => _gfHorseSvg(i, ''), hit: 0, update: (dt, S) => { if (typeof gardenFairHorseFrame === 'function') gardenFairHorseFrame(i, r, S); } });
       return parts;
     }
     case 'strength-bell': return [{ part: 'tower', sig: look, svg: () => _gfBellSvg(look), hit: 0.6, hitUp: 60, label: 'The strength bell' }, { part: 'puck', sig: 'p', svg: _gfPuckSvg, hit: 0, dy: 0.01, z: 0.02, update: (dt, S) => { if (typeof gardenFairPuckFrame === 'function') gardenFairPuckFrame(r, S); } }];
