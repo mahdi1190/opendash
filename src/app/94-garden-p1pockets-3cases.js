@@ -289,7 +289,7 @@ function* _p1muPaintHall(T, R, G, L, band) {
     T.rrect(mx - 8, top - 14, 16, 16, 2, T.shade(L.trim, .15));
     // the wing's name, gilded, on the wall over the arch
     const cx = T.cx; cx.save(); cx.font = "700 13px Georgia, 'Times New Roman', serif"; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    const nm = a.W.name.replace(/^The /, '').toUpperCase(); cx.fillStyle = 'rgba(60,40,10,.35)'; cx.fillText(nm, mx + 1, top - 36, w + 20); cx.fillStyle = '#b8882e'; cx.fillText(nm, mx, top - 37, w + 20); cx.restore();
+    const nm = (a.W.short || a.W.name.replace(/^The /, '')).toUpperCase(); cx.fillStyle = 'rgba(60,40,10,.35)'; cx.fillText(nm, mx + 1, top - 36, w + 20); cx.fillStyle = '#b8882e'; cx.fillText(nm, mx, top - 37, w + 20); cx.restore();
     T.rect(mx - 26, top - 26, 52, 1.4, '#b8882e', .6);
   }
   yield;
