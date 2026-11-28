@@ -342,35 +342,39 @@ function _gfSouvenirSvg(look) {
 function gardenFairBoatSvg(look, aboard, side) {
   const A = GART, L = 104, hull = _gfT('#2a3a4a'), red = _gfT(GFA_PAL.red), cream = _gfT(GFA_PAL.cream), gold = _gfT(GFA_PAL.gold), wood = _gfT('#a87c4a');
   const lit = look === 'lit' || look === 'sail', open = look === 'up' || look === 'lit', moored = look !== 'sail', flip = side === 'w';
-  let s = '';
+  // (her words are drawn last and never mirrored: on the landing's west side she is drawn the other way round, her name still reads)
+  let s = '', words = '';
+  const say = (cx, fn) => { words += fn(flip ? -cx : cx); };
   // the water round her: a soft dark under the hull, ripples, the bow wave when sailing
   s += A.P('#0a2a3a', A.ell(0, 3, L + 6, 8), 0.22) + `<g class="gda-ripple">${A.S('#e8f6fa', 1, A.ell(0, 2, L + 12, 9), 0.4)}</g>`;
   if (!moored) s += A.P('#ffffff', `M${-L - 4} 0q-10 -2 -16 2q8 1 16 1z`, 0.6);
   // the hull: dark with a gold stripe and a red boot top, the name at the stern
   s += A.P(hull[1], `M${-L} -17Q${-L - 5} -6 ${-L + 8} 2L${L - 12} 2Q${L + 2} -4 ${L} -17z`) + A.P(hull[0], `M${-L + 2} -17Q${-L - 2} -7 ${-L + 9} 0L${L - 13} 0Q${L - 2} -5 ${L - 2} -17z`);
   s += A.P(red[0], `M${-L + 6} -2h${L * 2 - 20}l-2 2.6h${-(L * 2 - 24)}z`) + A.P(gold[0], A.rect(-L + 2, -14, L * 2 - 4, 2)) + A.P(gold[2], A.rect(-L + 2, -14, L * 2 - 4, 0.7), 0.8);
-  s += `<text x="${L - 30}" y="-5" text-anchor="middle" font-size="6.6" font-family="Georgia,serif" font-style="italic" font-weight="700" fill="#f2d27a">Merry Wanderer</text>`;
+  say(L - 30, (x) => `<text x="${x}" y="-5" text-anchor="middle" font-size="6.6" font-family="Georgia,serif" font-style="italic" font-weight="700" fill="#f2d27a">Merry Wanderer</text>`);
   for (let i = 0; i < 4; i++) s += A.P('#1a2430', A.circ(-L + 26 + i * 22, -8, 1.8), 0.7);
   // the deck; the open foredeck by the landing (the souvenir counter under its awning); the cabin; the funnel aft
   s += A.P(wood[1], A.rect(-L + 4, -21, L * 2 - 8, 5)) + A.P(wood[2], A.rect(-L + 4, -21, L * 2 - 8, 1.3), 0.8);
   const hz = aboard.includes('fortune'), sv = aboard.includes('souvenir');
   s += _gfPole(-L + 9, -80, -21, '#6a4a2e', 2.4) + _gfPole(-L + 62, -80, -21, '#6a4a2e', 2.4) + _gfAwning(-L + 3, -L + 68, -88, -76, [GFA_PAL.red, GFA_PAL.cream], 6, 'boat');
   if (sv) {
-    s += A.P(wood[1], A.rrect(-L + 12, -37, 48, 16, 1.6)) + A.P(wood[0], A.rrect(-L + 12, -37, 44, 14, 1.6)) + A.P(wood[2], A.rect(-L + 12, -37, 48, 1.3), 0.8) + _gfSign('Souvenirs', -L + 36, -73, 46, 10, '#fbf0d8');
+    s += A.P(wood[1], A.rrect(-L + 12, -37, 48, 16, 1.6)) + A.P(wood[0], A.rrect(-L + 12, -37, 44, 14, 1.6)) + A.P(wood[2], A.rect(-L + 12, -37, 48, 1.3), 0.8);
+    say(-L + 36, (x) => _gfSign('Souvenirs', x, -73, 46, 10, '#fbf0d8'));
     if (open) s += A.P(GFA_PAL.red, A.circ(-L + 19, -41, 2.8)) + A.S('#6a4a2a', 0.8, `M${-L + 19} -43.6v-5`) + A.P(GFA_PAL.red, A.circ(-L + 26, -41, 2.8)) + A.S('#6a4a2a', 0.8, `M${-L + 26} -43.6v-5`) + A.P(GFA_PAL.plum, `M${-L + 34} -37l5 -10l5 10z`) + A.P(GFA_PAL.gold, `M${-L + 47} -37l3 -12l3 12z`) + _gfBunting(-L + 14, -60, -L + 58, -60, 3, 'svb');
     else s += _gfCover(-L + 12, -L + 60, -58, -21);
   }
   const cx0 = -L + 72, cw = 92;
   s += A.P(cream[1], A.rrect(cx0, -56, cw, 36, 2)) + A.P(cream[0], A.rrect(cx0, -56, cw - 6, 33, 2)) + A.P(red[0], A.rect(cx0 - 2, -60, cw + 4, 6)) + A.P(red[3], A.rect(cx0 - 2, -55, cw + 4, 1.4), 0.4);
   for (let i = 0; i < 4; i++) { const px = cx0 + 34 + i * 15; s += A.P('#3a5a6a', A.circ(px, -40, 4.2)) + A.P(lit ? '#ffe9a8' : '#a8c8d8', A.circ(px, -40, 3.2), lit ? 0.95 : 0.8) + A.P('#ffffff', A.circ(px - 1.3, -41.3, 0.9), 0.6); }
-  if (hz) { s += A.P(GFA_PAL.plum, A.rrect(cx0 + 5, -53, 14, 32, 2)) + A.P(gold[0], A.star(cx0 + 12, -46, 5, 3, 1.2, 0)) + _gfSign('Old Hepzie', cx0 + 50, -74, 50, 10, '#fbf0d8'); if (open) s += A.P('#1a1424', A.rrect(cx0 + 6, -50, 12, 29, 1.6)) + `<g transform="translate(${cx0 + 12} -21) scale(0.66)">${gardenFairFolkSvg('hepzie')}</g>`; }
+  if (hz) { s += A.P(GFA_PAL.plum, A.rrect(cx0 + 5, -53, 14, 32, 2)) + A.P(gold[0], A.star(cx0 + 12, -46, 5, 3, 1.2, 0)); say(cx0 + 50, (x) => _gfSign('Old Hepzie', x, -74, 50, 10, '#fbf0d8')); if (open) s += A.P('#1a1424', A.rrect(cx0 + 6, -50, 12, 29, 1.6)) + `<g transform="translate(${cx0 + 12} -21) scale(0.66)">${gardenFairFolkSvg('hepzie')}</g>`; }
   s += A.P('#3a3a40', A.rrect(L - 30, -98, 11, 42, 2)) + A.P('#5a5a62', A.rect(L - 30, -98, 3.6, 42), 0.8) + A.P(red[0], A.rect(L - 31, -102, 13, 5.4));
   if (!moored || open) s += `<g class="gfa-smoke">${A.P('#e8e4dc', A.ell(L - 23, -110, 5.6, 4), 0.5)}${A.P('#e8e4dc', A.ell(L - 18, -119, 7.4, 5.2), 0.35)}</g>`;
   s += _gfPole(-L + 66, -104, -60, '#6a4a2e', 2) + _gfBunting(-L + 3, -80, -L + 66, -102, 5, 'bow') + _gfBunting(-L + 66, -102, L - 26, -96, 5, 'mid') + _gfBunting(L - 18, -96, L - 4, -26, 5, 'stern');
   for (const x of [-L + 5, L - 8]) s += A.P('#3a3a40', A.rrect(x - 3, -32, 6, 9, 1.6)) + A.P(lit ? '#ffe28a' : '#d8c8a0', A.rrect(x - 2.2, -31, 4.4, 6.4, 1.2), lit ? 1 : 0.7);
-  // moored: the gangway down to the landing, a mooring rope to it
-  if (moored) s += A.P(wood[1], `M${-L - 2} -21l-18 7v3l18 -6z`) + A.P(wood[2], `M${-L - 2} -21l-18 7v1l18 -6.6z`, 0.8) + A.S(GFA_PAL.rope, 1.1, `M${-L + 4} -15q-12 9 -26 5`, 0.9);
-  return flip ? `<g transform="scale(-1 1)">${s}</g>` : s;
+  // moored alongside: the gangway down to the landing, a mooring rope to it; at anchor off the landing's end: her anchor rope
+  if (moored && side === 's') s += A.S(GFA_PAL.rope, 1.1, `M${-L + 6} -14q-7 8 -5 17`, 0.9) + A.S('#e8f6fa', 0.8, A.ell(-L + 1, 3, 4, 1.2), 0.5);
+  else if (moored) s += A.P(wood[1], `M${-L - 2} -21l-18 7v3l18 -6z`) + A.P(wood[2], `M${-L - 2} -21l-18 7v1l18 -6.6z`, 0.8) + A.S(GFA_PAL.rope, 1.1, `M${-L + 4} -15q-12 9 -26 5`, 0.9);
+  return (flip ? `<g transform="scale(-1 1)">${s}</g>` : s) + words;
 }
 /* ---------- glows (the night: warm pools under the lamps) ---------- */
 function gardenFairGlowsOf(r) {
