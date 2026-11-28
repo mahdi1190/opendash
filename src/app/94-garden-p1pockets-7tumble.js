@@ -40,13 +40,13 @@ function _p1tbLip(bx, by) {
       if (w !== was) {
         // water to land: the lip is here, a little onto the bank; land to water: the lip is the last dry step, a little back from it
         const lx = was ? x + cx * .1 : px - cx * .04, ly = was ? y + cy * .1 : py - cy * .04;
-        if (ok(lx, ly)) { bd = r; best = { x: lx, y: ly }; }
+        if (ok(lx, ly)) { bd = r; best = { x: lx, y: ly, ox: was ? cx : -cx, oy: was ? cy : -cy }; }   // (ox, oy: the way from the water to the bank)
         break;
       }
       was = w; px = x; py = y;
     }
   }
-  return best ? { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 100) / 100 } : null;
+  return best ? { x: Math.round(best.x * 100) / 100, y: Math.round(best.y * 100) / 100, ox: +best.ox.toFixed(2), oy: +best.oy.toFixed(2) } : null;
 }
 /** Today's glints, worked out a few water rows a tick (a short time budget), the same on every screen: [{ i, x, y }]. */
 function _p1tbGlintsWork() {
@@ -61,7 +61,7 @@ function _p1tbGlintsWork() {
       const b = R.boundary[(p1Hash('p1pb|' + R.id + '|' + today + '|' + k)) % L]; if (!Array.isArray(b)) continue;
       const lip = _p1tbLip(Number(b[0]), Number(b[1])); if (!lip) continue;
       if (_p1tb.glints.some(g => Math.hypot(g.x - lip.x, g.y - lip.y) < 1.2)) continue;
-      _p1tb.glints.push({ i: R.id + '.' + k, x: lip.x, y: lip.y });
+      _p1tb.glints.push({ i: R.id + '.' + k, x: lip.x, y: lip.y, ox: lip.ox, oy: lip.oy });
     }
   }
   return _p1tb.glints;
@@ -84,7 +84,7 @@ function _p1tbGlintsShow() {
 }
 function _p1tbPick(g) {
   if (_p1tbPicked().includes(g.i)) return;
-  p1Act('scoop', { key: 'p1-pb-' + g.i, name: 'the pebble', x: g.x, y: g.y, stand: { x: g.x, y: g.y + .4 } }, () => {
+  p1Act('scoop', { key: 'p1-pb-' + g.i, name: 'the pebble', x: g.x, y: g.y, stand: { x: g.x + (g.ox || 0) * .45, y: g.y + (g.oy == null ? .4 : g.oy * .45) } }, () => {   // (you stand on the bank side of it, never in the water)
     const pk = _p1tbPickedKey(), list = _p1tbPicked(); if (list.includes(g.i)) return;
     // (yesterday's marks go: one day's list at a time)
     const W = _gdG().wd; for (const k of Object.keys(W)) if ((k.startsWith('p1.pb.') || k.startsWith('p1.pbv.')) && !k.endsWith('.' + _gdToday())) delete W[k];
