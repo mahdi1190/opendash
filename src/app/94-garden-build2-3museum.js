@@ -180,7 +180,7 @@ function gardenMuseumGive(item, o) {
   try { gardenCatchShowSoon(); } catch (e) { /* friends see it next time */ }
   try { _gdEmit('museum', { key, item: pay, n: after, first: !wingBefore }); } catch (e) { /* fine */ }
   const msg = o.quiet ? '' : lines[0];
-  return _gdDone(msg, 'giving to the museum', mark, { icon: W.icon === 'bone' ? 'landmark' : W.icon, quiet: !!o.quiet });
+  return _gdDone(msg, 'giving to the museum', mark, { icon: W.icon === 'bone' ? 'landmark' : W.icon, quiet: !!o.quiet, noPaint: !!o.noPaint });   // (noPaint: given inside the museum you walk through; the garden outside is drawn once as you come out, p1pockets)
 }
 function _gb2mGiftName(item) { try { return typeof gardenB2Name === 'function' ? 'The ' + gardenB2Name(item).toLowerCase() : ''; } catch (e) { return ''; } }
 

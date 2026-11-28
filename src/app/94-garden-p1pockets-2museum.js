@@ -232,6 +232,8 @@ const P1MU_PLAY = {
 };
 function _p1muEnd(R, S) {
   clearTimeout(S.syncT);
+  // the garden outside is drawn again once, as you come out of the museum (not between its rooms, and not behind a room as you give)
+  if (_p1mu.dirty && !_p1mu.arrive) { _p1mu.dirty = false; setTimeout(() => { try { gardenRepaintSoon(); gardenTickSoon(); } catch (e) { /* drawn at the next change */ } }, 0); }
   if (typeof p1muClear === 'function') p1muClear(R, S);
   S.items = new Map(); S.extras = new Map(); S.prompt = null; S.keeperArt = null;
 }
@@ -353,7 +355,7 @@ function _p1muArch(R, S, t, here) {
   if (t.open) { _p1muGoRoom(t.room, 'left'); return; }
   const W = t.W, K = _gb2mWho(W.keeper);
   if (t.pay) {
-    const r = gardenMuseumGive(t.pay, { quiet: true });
+    const r = gardenMuseumGive(t.pay, { quiet: true, noPaint: true }); _p1mu.dirty = true;
     if (!r || r.ok === false) { _grmSay((r && r.msg) || 'That did not work. Try again.', 5000); return; }
     _p1muGave(R, S, t.pay, here);
     return;
@@ -367,7 +369,7 @@ function _p1muSlotDo(R, S, t, here) {
   if (r) { _grmSay(_p1muPlaque(s, r, here), 9000); if (typeof p1muKick === 'function') p1muKick(R, S, s); return; }
   const pay = _p1muPayFor(s, here);
   if (!pay) { _grmSay(_p1muEmptyWords(s, here), 6000); return; }
-  const res = gardenMuseumGive(pay, { quiet: true });
+  const res = gardenMuseumGive(pay, { quiet: true, noPaint: true }); _p1mu.dirty = true;
   if (!res || res.ok === false) { _grmSay((res && res.msg) || 'That did not work. Try again.', 5000); return; }
   _p1muGave(R, S, pay, here, s);
   void name;
