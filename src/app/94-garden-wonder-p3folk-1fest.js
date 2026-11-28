@@ -33,7 +33,10 @@ function gardenFestAt(kind, m) {
   m = m || _p3M(); if (!m || m.visit) return null;
   if (typeof _gw === 'undefined' || !_gw.solids || !_gw.grid) return undefined;   // (walking is not known yet)
   const key = _p3fKey(m);
-  if (_p3f.key !== key) { _p3f.key = key; _p3f.done = false; _p3f.at = {}; _p3f.why = {}; _p3f.job = _p3fGen(m, _p3f.force ? ['feast', 'fire', 'lanterns', 'wassail'] : _p3fKinds(m)); _p3f.t0 = performance.now(); }
+  if (_p3f.key !== key) {
+    const had = _p3fSolid(); _p3f.key = key; _p3f.done = false; _p3f.at = {}; _p3f.why = {}; _p3f.job = _p3fGen(m, _p3f.force ? ['feast', 'fire', 'lanterns', 'wassail'] : _p3fKinds(m)); _p3f.t0 = performance.now();
+    if (had) p3SolidsChanged();   // (yesterday's table or fire no longer stops the feet)
+  }
   if (!_p3f.done) return undefined;
   return _p3f.at[kind] || null;
 }
@@ -47,7 +50,10 @@ function _p3fStep(budget) {
   if (!r.done) return;
   _p3f.job = null; _p3f.done = true; _p3f.ms = Math.round(performance.now() - _p3f.t0);
   if (Object.keys(_p3f.at).length) p3Changed();
+  if (_p3fSolid()) p3SolidsChanged();   // (the table or our own fire stops the feet from now: walking reads the solids again)
 }
+/** Does today's small day stand anything that stops the feet (the harvest table, a fire of our own)? */
+function _p3fSolid() { return !!(_p3f.done && (_p3f.at.feast || (_p3f.at.fire && _p3f.at.fire.own))); }
 function* _p3fGen(m, kinds) {
   if (!kinds.length) return;
   yield;

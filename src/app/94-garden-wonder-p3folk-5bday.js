@@ -208,7 +208,7 @@ function _p3bPartyTick(m) {
     const door = _p3bDoor(id, m), V = p3V(id);
     if (door && V && p3Out(id) && Math.hypot(_gw.px - door.x, _gw.py - door.y) < 8 && !p3Busy() && !p3Walking()) {
       _p3b.party = m.today;
-      const ok = p3Moment('p3-birthday', { teller: id, stage: { x: V.x, y: V.y, w: 1, h: 1.6 }, only: _p3b.guests || null, replay: true, public: true }, { candles: 3, slice: () => {
+      const ok = p3Moment('p3-birthday', { teller: id, stage: { x: V.x, y: V.y, w: 1, h: 1.6 }, only: _p3b.guests && _p3b.guests.length ? _p3b.guests : null, replay: true, public: true }, { candles: 3, slice: () => {
         const W = _p3W(); W['p3bx.' + id + '.' + y] = m.today; _p3Save();
         const got = p3Grant('cake-' + id + '-' + y, { 'dish:honey-cake': 1 }); p3Xp('bday', 1);
         p3Ambient(got ? P3_BDAY_SAY.slice : 'Everyone sings. ' + p3Name(id) + ' goes pink under the crown.', 7000);

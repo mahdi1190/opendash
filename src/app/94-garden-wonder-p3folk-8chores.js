@@ -56,9 +56,11 @@ function _p3cWallSite(home) {
   // (no wall of the layout's within reach, or none open yet: he builds a new bit of wall on open ground near his home, from nothing,
   // course by course, by terrain alone; the stub stands clear of everything drawn, with room for him on its near side)
   if (!home) return null;
-  for (const [dx, dy] of [[2.2, 1.4], [-2.2, 1.4], [2.8, 0.4], [-2.8, 0.4], [0.6, 2.8], [-0.6, 2.8], [3.4, 1.8], [-3.4, 1.8]]) {
-    const s = dx > 0 ? 1 : -1, px = home.x + dx, py = home.y + dy, x = px - s * 1.2, y = py + 0.3;
-    if (!_p3cOpen(px, py) || !_p3cGround(px, py) || !_p3cGround(px - 0.6, py) || !_p3cGround(px + 0.6, py)) continue;
+  // (rings outward from his door, the nearer first: a cottage's own garden and its path are not open grass, so a step or two further)
+  for (const r of [2.4, 3.2, 4, 5, 6, 7]) for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + 0.26, dx = Math.cos(a) * r, dy = Math.sin(a) * r * 0.75;
+    const s = dx >= 0 ? 1 : -1, px = home.x + dx, py = home.y + dy, x = px - s * 1.2, y = py + 0.3;
+    if (!_p3cOpen(px, py) || !_p3cGround(px, py) || !_p3cGround(px - 0.6, py) || !_p3cGround(px + 0.6, py) || !_p3cGround(x, y)) continue;
     if (!p3StandOk(px - 0.6, py) || !p3StandOk(px + 0.6, py) || !p3StandOk(x, y)) continue;
     return { x, y, px, py, face: s, side: -s };
   }
