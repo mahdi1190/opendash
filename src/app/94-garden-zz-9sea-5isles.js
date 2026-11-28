@@ -28,7 +28,7 @@ const GSI = Object.freeze({ reach: 1.9, hornEvery: 30000, answerLag: 2600, holmR
 
 /* ---------- the scenes: floor, way in, water, spots (room units, 960 x 600; spots' x, y their foot, w, h the box above it) ---------- */
 const GSI_SCENES = Object.freeze({
-  'seal-skerry': { isle: 'seal-skerry', bg: '#1c3a46', edge: ['#5a8aa0', '#2a3a3a'], floor: { x0: 60, x1: 910, y0: 432, y1: 572 }, spawn: { x: 176, y: 520 },
+  'seal-skerry': { isle: 'seal-skerry', bg: '#1c3a46', edge: ['#5a8aa0', '#2a3a3a'], floor: { x0: 128, x1: 910, y0: 432, y1: 572 }, spawn: { x: 176, y: 520 },
     water: { cy: 24, e: [[668, 488, 150, 30]] }, blocks: [[838, 452, 64, 22], [300, 548, 40, 12]],
     say: 'The Seal Skerry: a low black shelf of rock, all weed and barnacles. The seals look up, decide you are nothing much, and go back to sleep.',
     how: 'Watch the seals and the birds, pick what grows in the cracks, and fish the gully. Your boat waits at the ring on the left: that is the way home.',
@@ -41,7 +41,7 @@ const GSI_SCENES = Object.freeze({
       { id: 'ring', kind: 'build', x: 138, y: 446, w: 76, h: 62, tip: 'The old ring', line: 'A rusted ring in the rock and a chalk mark. Somebody meant to cut steps here.', done: 'Your steps, cut in the rock, and a new ring. The seals have taken to sunning on them.' },
       { id: 'net', kind: 'story', story: 'seal', x: 716, y: 548, w: 96, h: 62, tip: 'The young seal' },
     ] },
-  'lantern-rock': { isle: 'lantern-rock', bg: '#1a2a3a', edge: ['#5a7a98', '#2a2a2e'], floor: { x0: 60, x1: 900, y0: 456, y1: 574 }, spawn: { x: 176, y: 528 },
+  'lantern-rock': { isle: 'lantern-rock', bg: '#1a2a3a', edge: ['#5a7a98', '#2a2a2e'], floor: { x0: 128, x1: 900, y0: 456, y1: 574 }, spawn: { x: 176, y: 528 },
     water: { cy: 32, e: [[700, 530, 170, 30]] }, blocks: [[480, 470, 70, 16]],
     say: 'The Lantern Rock: a steep black rock with iron rungs up its side and a stubby sea-light on top, dark for longer than anyone remembers.',
     how: 'The light wants relighting, at dusk: trim the wick and light it. Watch the birds, pick the samphire, fish off the shelf.',
@@ -54,7 +54,7 @@ const GSI_SCENES = Object.freeze({
       { id: 'flat', kind: 'gift', x: 420, y: 566, w: 90, h: 36, tip: 'Take a flat stone', line: 'A good flat stone, just the thing for a step or a wall.', none: 'You took today’s stone already.' },
       { id: 'rungs', kind: 'build', x: 148, y: 470, w: 76, h: 70, tip: 'The old rungs', line: 'The bottom rungs are rusted through, and the ring is gone.', done: 'New iron rungs and a ring: you tie up and step straight on to the shelf.' },
     ] },
-  'bird-stack': { isle: 'bird-stack', bg: '#203848', edge: ['#7a9ab0', '#3a3a38'], floor: { x0: 60, x1: 900, y0: 448, y1: 574 }, spawn: { x: 178, y: 526 },
+  'bird-stack': { isle: 'bird-stack', bg: '#203848', edge: ['#7a9ab0', '#3a3a38'], floor: { x0: 128, x1: 900, y0: 448, y1: 574 }, spawn: { x: 178, y: 526 },
     water: { cy: 40, e: [[640, 532, 190, 30]] }, blocks: [],
     say: 'The Bird Stack: a tower of rock straight up out of the sea, white with birds, and the noise of them. A ledge at its foot, and a stair cut up its side.',
     how: 'Climb the stair to the grassy top for the puffins. Watch the ledges, fish off the shelf.',
@@ -75,7 +75,7 @@ const GSI_SCENES = Object.freeze({
       { id: 'campion', kind: 'pick', x: 330, y: 500, w: 80, h: 50, tip: 'Pick the sea campion', line: 'Sea campion, white and papery, out of the turf by a burrow. A seed for home.' },
       { id: 'vale', kind: 'watch', x: 690, y: 560, w: 120, h: 40, tip: 'Look back at the vale', see: [], line: 'The whole vale, far off over the water: the lighthouse, the hills, a thread of smoke. Home looks small from here, and very good.' },
     ] },
-  'heather-holm': { isle: 'heather-holm', bg: '#2a3a2a', edge: ['#9ab090', '#3a3a2a'], floor: { x0: 60, x1: 910, y0: 430, y1: 574 }, spawn: { x: 178, y: 520 },
+  'heather-holm': { isle: 'heather-holm', bg: '#2a3a2a', edge: ['#9ab090', '#3a3a2a'], floor: { x0: 128, x1: 910, y0: 430, y1: 574 }, spawn: { x: 178, y: 520 },
     water: { cy: 48, e: [[338, 502, 80, 22], [780, 548, 140, 24]] }, blocks: [[640, 448, 120, 18]],
     say: 'The Heather Holm: a round green isle, all heather and bees, a spring, and a stone hut with smoke from its chimney. Somebody lives here.',
     how: 'Knock at the hut. Watch the bees, pick the heather, fish the spring pool or the sea.',
@@ -94,7 +94,7 @@ const GSI_SCENES = Object.freeze({
     spots: [
       { id: 'fennick', kind: 'story', story: 'fennick', x: 560, y: 452, w: 140, h: 130, tip: 'Talk to Fennick' },
     ] },
-  'mist-holm': { isle: 'mist-holm', bg: '#b8c0c0', edge: ['#e8ecec', '#8a9498'], floor: { x0: 60, x1: 900, y0: 432, y1: 572 }, spawn: { x: 178, y: 522 },
+  'mist-holm': { isle: 'mist-holm', bg: '#b8c0c0', edge: ['#e8ecec', '#8a9498'], floor: { x0: 128, x1: 900, y0: 432, y1: 572 }, spawn: { x: 178, y: 522 },
     water: { cy: 56, e: [[780, 546, 140, 24]] }, blocks: [[520, 456, 90, 14]],
     say: 'The Mist Holm. Alders dripping, a walled garden still in bloom, a bench, and a shelter with an old weather log hung on a nail. One page is missing.',
     how: 'Find the log’s missing page somewhere about the garden. Pick a poppy. When the fog lifts, the holm goes with it.',
@@ -508,7 +508,7 @@ function _gsiFrame() {
     _gsi.checkT = now;
     if (B && B.mine) B.outOk = B.type === 'dinghy' && (B.look.stage | 0) >= 3 && !!_gsiSeamarkNear2(B, 3.6);
     const fog = gardenSeaFogOn();
-    _gsi.holm = fog ? gardenSeaHolmPoint() : null;
+    _gsi.holm = fog && B ? gardenSeaHolmPoint() : null;   // (looked for only once you are out in a boat: the search over the sea is a moment's work, never in a walk)
     _gsiHolmSprite(fog && !inRoom ? _gsi.holm : null);
   }
   if (inRoom) { gardenSeaVeil(0, true); return; }
