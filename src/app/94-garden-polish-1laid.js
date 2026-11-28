@@ -457,7 +457,12 @@ window.GardenLaidPaint = (function () {
   }
   function sync(scene, parent, sc) {
     const W = GARDEN_WORLD, season = (sc && sc.season) || 'summer', d = sc ? sc.dz : null;
-    if (S.scene !== scene) { dropLayer(true); S.scene = scene; S.land = null; S.landOf = null; }
+    if (S.scene !== scene) { dropLayer(true); S.scene = scene; S.land = null; S.landOf = null; S.dsig = ''; }
+    // (the world syncs on every change in the garden: when the design, the season and the waters are as they were and the layer is up, nothing to do)
+    let model0 = null; try { model0 = typeof gardenHere === 'function' ? gardenHere() : null; } catch (e) { model0 = null; }
+    const land0 = landPath(model0), dsig = season + '|' + (d ? JSON.stringify([d.p || [], d.g || []]) : '');
+    if (dsig === S.dsig && S.landOf === S.dsigLand && (!S.L ? !(d && ((d.p && d.p.length) || (d.g && d.g.length))) : S.attached && S.parent === parent)) return;
+    S.dsig = dsig; S.dsigLand = S.landOf; void land0;
     const routes = routesOf(d), patches = patchesOf(d);
     if (!routes.length && !patches.length) { dropLayer(true); settleNow([]); return; }
     let model = null; try { model = typeof gardenHere === 'function' ? gardenHere() : null; } catch (e) { model = null; }
@@ -503,7 +508,7 @@ window.GardenLaidPaint = (function () {
     for (const [id, old] of S.chunks) if (!want.has(id)) { for (const t of old.tags) S.L.set(t, null); S.chunks.delete(id); S.empty++; }   // (a chunk with nothing left has no mark to wait for)
     S.ops = 0; for (const c of S.chunks.values()) S.ops += c.tags.length;
     // chunks that were laid and are bare now still hold a picture: past a few, a new layer (the old one's pictures stay until it is whole)
-    if (S.empty > 6) { dropLayer(); newLayer(scene, parent); S.attached = true; return sync(scene, parent, sc); }
+    if (S.empty > 6) { dropLayer(); newLayer(scene, parent); S.attached = true; S.dsig = ''; return sync(scene, parent, sc); }
     settleNow(changed);
   }
   function detach(scene) { if (S.L && (!scene || S.scene === scene)) { ok(() => S.L.detach()); S.attached = false; } previewGone(true); }
