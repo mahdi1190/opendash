@@ -434,8 +434,21 @@ function _gllRefundOld() {
 /** The page's stream from its own server came back (the computer woke, the server restarted): what it said meanwhile is gone, so everything is asked for again. */
 function gardenLiveStreamBack() {
   if (typeof _gllPhotoReset === 'function') _gllPhotoReset();
+  // (coop2) the server may have restarted (this computer was off a moment, or it was updated): it then knows of no visit and no host. A
+  // visitor's page went on as if live, and nothing it did arrived, until its next heartbeat half a minute away: it says it is here now (a
+  // server that kept the visit just hears a heartbeat).
+  if (_gll.role === 'visit' && typeof _glvBeat === 'function' && _glv.fid) _glvBeat();
   if (_gll.role === 'visit' && typeof _glvLive === 'function' && _glvLive()) _glvSend('me', _glvLook());   // (the same look: who is here and the whole garden)
-  else if (_gll.role === 'host' && typeof _glh !== 'undefined' && _glh.on) gardenLiveLoad(true).then((d) => { for (const p of (d && d.host && d.host.people) || []) _glhEvent({ k: 'join', again: true, ...p }); }).catch(() => {});
+  else if (_gll.role === 'host' && typeof _glh !== 'undefined' && _glh.on) {
+    // (coop2) the host says at once that they are home: a friend's knock meanwhile was told "away", and they waited a minute or more. And whoever
+    // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
+    if (typeof _glhBeat === 'function') _glhBeat();
+    gardenLiveLoad(true).then((d) => {
+      const L = (d && d.host && d.host.people) || [], keep = new Set(L.map(p => p.w));
+      for (const p of L) _glhEvent({ k: 'join', again: true, ...p });
+      for (const w of [..._gll.actors.keys()]) if (!keep.has(w)) _glhEvent({ k: 'leave', w, why: 'left' });
+    }).catch(() => {});
+  }
 }
 function gardenLiveOnEvent(d) {
   const ev = d && d.ev;

@@ -64,7 +64,7 @@ function _glvClear() {
   if (typeof gardenLeafBoatGuestClear === 'function') gardenLeafBoatGuestClear();
   if (typeof gardenMarbleGuestClear === 'function') gardenMarbleGuestClear();
   _glvAmbientClear();
-  clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT);
+  clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT); clearTimeout(_glv.kwT);
   _glvPeopleOut();
   _gll.by.clear();
   Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
@@ -90,8 +90,13 @@ function _glvTake(d) {
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
   _glvSayWhy(was, wasWhy);
+  if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
 }
+/** (coop2) While knocking, ask this computer's server how it is going every few seconds. Its "you are in" comes by the page's live stream,
+ *  and a page that has just loaded (a reload in the middle of a visit) or whose stream was still connecting missed it: it stood at the gate,
+ *  showing the saved copy, for up to half a minute (the next heartbeat) while the friend already saw them in their garden. */
+function _glvKnockWatch() { clearTimeout(_glv.kwT); _glv.kwT = setTimeout(() => { _glv.kwT = 0; if (_glv.fid && _gll.role === 'visit' && _glv.state === 'knocking') _glvBeat(); }, 2500); }
 /** Being sent home, or let back in, said out loud on the visitor's screen (a grey dot and a vanished friend told a novice nothing: critic, 21 Nov). */
 function _glvSayWhy(was, wasWhy) {
   if (typeof gardenToast !== 'function') return;
