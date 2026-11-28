@@ -99,10 +99,14 @@ function gardenFairShowEntries(vn, m) {
   for (const f of typeof gardenFairFriends === 'function' ? gardenFairFriends() : []) { if (m && m.visit && String(m.visit.fid) === f.id) continue; for (const e of _gfsRowsOf(f.fa, vn)) out.push(Object.assign({ who: f.id, name: f.name }, e)); }
   _gfsh.memo = { key, rows: out }; return out;
 }
+/** An entry's item on the wire: the server's ids have no colon (a colon refused the whole snapshot), so 'crop:carrot' travels as
+ *  'crop-carrot' and comes back by its prefix. */
+function _gfshWireItem(item) { return String(item || '').replace(/^(veg|fish|odd|bq|dish|crop):/, '$1-'); }
+function _gfshItemOf(w) { return String(w || '').replace(/^(veg|fish|odd|bq|dish|crop)-/, '$1:'); }
 function _gfsRowsOf(fa, vn) {
   const out = []; if (!fa || !Array.isArray(fa.sh)) return out;
   const head = fa.sh.find(r => r[0] === 'vn'); if (!head || Number(head[2]) !== vn) return out;
-  for (const r of fa.sh) if (r[0] !== 'vn' && FAIR_SHOW_CLASS.has(r[0])) out.push({ cls: r[0], item: String(r[1]), n: Number(r[2]) || 0 });
+  for (const r of fa.sh) if (r[0] !== 'vn' && FAIR_SHOW_CLASS.has(r[0])) out.push({ cls: r[0], item: _gfshItemOf(r[1]), n: Number(r[2]) || 0 });
   return out;
 }
 /** What friends see (the snapshot's fa.sh): your entries for the Show that is on, or the last one until the next one's week. */
@@ -113,7 +117,7 @@ function gardenFairShowWire() {
     for (const k of Object.keys(W)) { const mm = /^fa\.sh\.(\d+)$/.exec(k); if (mm) vn = Math.max(vn, Number(mm[1])); }
     if (vn < 0) return null;
     const P = _gfa.P; if (P && P.v && P.v.show && P.vn > vn && P.phase !== 'poster') return null;   // (a new Show is on: last time's are put away)
-    const rows = [['vn', 'show', vn]]; for (const [cls, v] of Object.entries(_gfshMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v) && /^[A-Za-z0-9_:.-]{1,64}$/.test(String(v[0]))) rows.push([cls, String(v[0]), Math.max(0, Math.min(99999, Math.floor(Number(v[1]) || 0)))]);
+    const rows = [['vn', 'show', vn]]; for (const [cls, v] of Object.entries(_gfshMine(vn))) if (FAIR_SHOW_CLASS.has(cls) && Array.isArray(v) && /^[A-Za-z0-9_-]{1,64}$/.test(_gfshWireItem(v[0]))) rows.push([cls, _gfshWireItem(v[0]), Math.max(0, Math.min(99999, Math.floor(Number(v[1]) || 0)))]);
     return rows.length > 1 ? rows.slice(0, 8) : null;
   } catch (e) { return null; }
 }

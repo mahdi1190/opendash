@@ -1275,7 +1275,7 @@ function gardenFairClean(raw) {
   if (Array.isArray(raw.p)) { const p = raw.p.slice(0, 16).filter(r => Array.isArray(r) && int(r[0], 0, 31) !== null && int(r[1], 0, W.cols * 10) !== null && int(r[2], 0, W.rows * 10) !== null).map(r => r.slice(0, 3)); if (p.length) out.p = p; }
   if (int(raw.v, 0, 9999) !== null) out.v = raw.v;
   if (Array.isArray(raw.r) && raw.r.length <= 4 && raw.r.every(n => int(n, 0, 999) !== null)) out.r = raw.r.slice(0, 4);
-  if (Array.isArray(raw.sh)) { const sh = raw.sh.slice(0, 8).filter(r => Array.isArray(r) && id(r[0]) && typeof r[1] === 'string' && /^[A-Za-z0-9_:.-]{1,64}$/.test(r[1]) && int(r[2], 0, 99999) !== null).map(r => r.slice(0, 3)); if (sh.length) out.sh = sh; }
+  if (Array.isArray(raw.sh)) { const sh = raw.sh.slice(0, 8).filter(r => Array.isArray(r) && id(r[0]) && typeof r[1] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(r[1]) && int(r[2], 0, 99999) !== null).map(r => r.slice(0, 3)); if (sh.length) out.sh = sh; }   // (the server's own id rule: a colon refuses a whole snapshot)
   if (int(raw.yw, 0, 16777215) !== null) out.yw = raw.yw;
   if (Array.isArray(raw.dy) && int(raw.dy[0], 0, 99999) !== null && int(raw.dy[1], 0, 999) !== null && int(raw.dy[2], 0, 999) !== null && int(raw.dy[3], 0, 99) !== null && typeof raw.dy[4] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.dy[4])) out.dy = raw.dy.slice(0, 5);
   if (Array.isArray(raw.fi)) { const fi = raw.fi.slice(0, 12).filter(r => Array.isArray(r) && id(r[0]) && int(r[1], 0, 99999) !== null).map(r => r.slice(0, 2)); if (fi.length) out.fi = fi; }
