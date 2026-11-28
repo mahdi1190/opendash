@@ -83,11 +83,19 @@ function _gseaWhyNot(T, x, y, own) {
   if (c === 'sea' && gardenSeaOpenEdge(x, y) && !(own && own.look && own.look.stage >= 3 && own.outOk)) return 'swell';
   if (c === 'sea') { let P = null; try { P = gardenWaterFootProbe(x, y, 0.3, 0.13, true, _gsea.probe); } catch (e) { P = null; } if (P && !P.free) return 'shore'; }
   if (gardenSeaRockAt(x, y, 0.2)) return 'rock';
+  if (_gseaSolidAt(own, x, y)) return 'shore';   // (a post or pile standing in the water: away from her own home's)
   // the things afloat: the seamarks, the moored boats at their posts (when they are not out), every other boat in play
   const S = _gseaAfloat();
   for (let i = 0; i < S.length; i++) { const o = S[i]; if (o.key && own && o.key === own.key) continue; const dx = (x - o.x) / o.rx, dy = (y - o.y) / o.ry; if (dx * dx + dy * dy < 1) return 'boat'; }
   for (const B of _gsea.boats.values()) { if (B === own) continue; const a = B.h * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), dx = x - B.x, dy = y - B.y, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, hl = B.T.L * _gseaH() / W.cellW / 2 + 0.15, hb = B.T.B * _gseaH() / W.cellW / 2 + 0.12; if ((u / hl) ** 2 + (v / hb) ** 2 < 1) return 'boat'; }
   return '';
+}
+/** A solid thing (a pile, a post, a wreck) standing in the water at (x, y), the walking world's own boxes; within a stride or two of
+ *  her home's rest (its post, her cradle) she is let be. */
+function _gseaSolidAt(own, x, y) {
+  if (typeof _gwSolidHit !== 'function') return false;
+  const r = own && own.home && own.home.rest; if (r && Math.hypot(x - r.x, y - r.y) < 1.8) return false;
+  try { return _gwSolidHit(x, y, 0.06, 0.06); } catch (e) { return false; }
 }
 /** The things that stand in the water a boat goes round (cached for two seconds): seamarks, moored boats not out. */
 function _gseaAfloat() {
@@ -255,7 +263,7 @@ function _gseaRoomAt(B, x, y, near) {
     const c = gardenSeaWaterClass(qx, qy); if (!T.water.includes(c)) return false;
     try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ }
     if (c === 'sea' && !out && gardenSeaOpenEdge(qx, qy)) return false;
-    return !gardenSeaRockAt(qx, qy, 0.25);
+    return !gardenSeaRockAt(qx, qy, 0.25) && !_gseaSolidAt(B, qx, qy);
   };
   if (!ok(x, y)) return false;
   if (!near) { const r = GSEA_ROUTE.ring; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; if (!ok(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false; } }

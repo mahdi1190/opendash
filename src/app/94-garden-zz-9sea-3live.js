@@ -106,7 +106,7 @@ function _gslCentre(B, seat, x, y, h) { const s = B.T.seats[seat] || B.T.seats[0
 /** A friend has left their boat (or gone): off the boat on this screen; the boat goes when nobody is left in her. */
 function _gslUnhear(A) {
   const k = A.sea && A.sea.key; A.sea = null; A.seaK = null; A.hZ = null; A.seaDir = null;
-  try { const sh = A.root && A.root.querySelector('.gll-shadow'); if (sh) sh.setAttribute('opacity', '1'); } catch (e) { /* fine */ }
+  try { const sh = A.root && A.root.querySelector('.gll-shadow'); if (sh) sh.setAttribute('opacity', '1'); const tg = A.root && A.root.querySelector('.gll-name'); if (tg) tg.setAttribute('y', String(Math.round(-64 * GARDEN_ACTOR_SCALE) - 2)); } catch (e) { /* fine */ }   // (their shadow back, their name over their head standing)
   A.key = '';
   const B = k && _gsea.boats.get(k); if (!B) return;
   B.crew.delete(A.w);
@@ -165,7 +165,7 @@ if (typeof _gllStep === 'function') {
     if (A.seaDir == null || Math.abs(gardenSeaWrap(sd - A.seaDir)) > 11) { A.seaDir = sd; try { const D = _gmvDrawing(sd); if (D.dir !== A.dir || (D.dir === 'e' && D.mirror !== A.face)) { A.dir = D.dir; if (D.dir === 'e') A.face = D.mirror; A.yaw = D.yaw; if (A.gm) A.gm.h = sd; A.key = ''; } } catch (e) { /* as drawn */ } }
     const r = _gslStep0(A, dt, quiet);
     A.moving = false;
-    if (!quiet) { try { const sh = A.root && A.root.querySelector('.gll-shadow'); if (sh && sh.getAttribute('opacity') !== '0') sh.setAttribute('opacity', '0'); const inner = A.inner, body = inner && (inner._nativePlayerCurrent ? inner._nativePlayerCurrent.node : inner.firstChild); if (body) _gseaPoseBody(body, _gseaSeatAct(B, A.sea.seat), B.row || 0, B); } catch (e) { /* as drawn */ } }
+    if (!quiet) { try { const sh = A.root && A.root.querySelector('.gll-shadow'); if (sh && sh.getAttribute('opacity') !== '0') sh.setAttribute('opacity', '0'); const tg = A.root && A.root.querySelector('.gll-name'), ty = String(Math.round(-64 * GARDEN_ACTOR_SCALE) + 22); if (tg && tg.getAttribute('y') !== ty) tg.setAttribute('y', ty); const inner = A.inner, body = inner && (inner._nativePlayerCurrent ? inner._nativePlayerCurrent.node : inner.firstChild); if (body) _gseaPoseBody(body, _gseaSeatAct(B, A.sea.seat), B.row || 0, B); } catch (e) { /* as drawn */ } }
     return r;
   };
 }
