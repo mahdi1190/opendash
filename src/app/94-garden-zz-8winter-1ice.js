@@ -15,7 +15,7 @@
    ============================================================ */
 const GW_FEEL = Object.freeze({ acc: GW_SKATE.acc, brake: GW_SKATE.brake, top: GW_SKATE.top });
 const GW_FEEL_SPIN = Object.freeze({ acc: 1, brake: 1, top: 0 });   // (spinning on the spot: the keys wait for it to end)
-const _gwi = { sz: -1, st: null, cells: null, list: [], skates: false, skT: 0, iceOn: false, live: new Map(), mine: [], gen: 0, sig: '', epoch: 0, wiped: '', said: 0, gmA: new WeakMap(), lastCount: -1, ext: 0, later: [], dirty: false, decoded: null, decKey: '', saidFig: 0 };
+const _gwi = { sz: -1, st: null, cells: null, list: [], skates: false, skT: 0, iceOn: false, live: new Map(), mine: [], gen: 0, sig: '', epoch: 0, wiped: '', said: 0, gmA: new WeakMap(), lastCount: -1, ext: 0, later: [], dirty: false, hostSk: true, decoded: null, decKey: '', saidFig: 0 };
 /* ---------- the ice ---------- */
 function _gwiBuild() {
   const sz = typeof _GD_ICE !== 'undefined' ? _GD_ICE.size : 0, st = typeof _gtgStill !== 'undefined' ? _gtgStill : null;
@@ -55,7 +55,7 @@ function _gwiSkateNow() {
 function _gwiActorSkates(st, o) {
   if (!_gwi.iceOn || !o || !gardenIceBears(o.px, o.py)) return false;
   const A = _gwi.gmA.get(st);
-  if (A && A.w === 0 && typeof _gll !== 'undefined' && _gll.role === 'visit') { try { const s = gardenHere().visit.snap; return !!(s && s.wi && s.wi.k === 1); } catch (e) { return true; } }
+  if (A && A.w === 0 && typeof _gll !== 'undefined' && _gll.role === 'visit') return _gwi.hostSk;   // (their own skates, from their snapshot: read once a second in _gwiTick)
   return true;
 }
 function gardenGroundFeel(px, py) {
@@ -314,6 +314,7 @@ function _gwiChestnuts(cur) {
 function _gwiTick(m) {
   _gwiBuild(); _gwiFlush(false);
   _gwi.iceOn = m.season === 'winter' && _gwi.list.some(b => b.bears);
+  _gwi.hostSk = !m.visit || !!(m.visit.snap && m.visit.snap.wi && m.visit.snap.wi.k === 1);
   const E = m.visit ? 0 : _gwiEpochNow();
   if (!m.visit && E !== _gwi.epoch && _gwi.epoch) {
     const sk = _gwiSk(false), had = sk && Object.keys(sk).some(k => parseInt(k.split('.')[0], 36) < E);
