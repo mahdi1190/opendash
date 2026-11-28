@@ -75,17 +75,42 @@ const GARDEN_BOAT_STAGES = Object.freeze([
     says: 'Patch the hull: 4 timber and a pot of pitch (40 coins).', done: 'She floats. Pip says she will want a mast one day.' }),
   Object.freeze({ n: 2, name: 'Mast and sail', item: 'sea:stage2', level: 4, timber: 3, stone: 0, coins: 60, buy: 'a length of sailcloth', first: 'Raised a sail on my own little boat.',
     says: 'Step a mast and bend on a sail: 3 timber and a length of sailcloth (60 coins).', done: 'Up goes the sail. Watch the pennant: it shows you the wind.' }),
-  Object.freeze({ n: 3, name: 'A keel for the open sea', item: 'sea:stage3', level: 6, timber: 2, stone: 3, coins: 150, buy: 'iron fittings', first: 'Fitted a keel. She will take the open sea now.', later: true,
-    says: 'A keel and iron fittings for the open sea: 3 stone, 2 timber and 150 coins.', done: 'She will take the open sea now.' }),
+  Object.freeze({ n: 3, name: 'A keel for the open sea', item: 'sea:stage3', level: 6, timber: 2, stone: 3, coins: 150, buy: 'iron fittings', first: 'Fitted a keel. She will take the open sea now.',
+    says: 'A keel and iron fittings for the open sea: 3 stone, 2 timber and 150 coins.', done: 'She will take the open sea now. Sail out at a buoy, once you know what lies that way.' }),
 ]);
-/* ---------- the isles past the edge of the map (step 2 fills them in: their scenes, finds and moorings); a seamark lists the ones that lie its way ---------- */
+/* ---------- the isles past the edge of the map: places you sail out to at a seamark (a bell buoy), each a painted scene of its own
+   (94-garden-zz-9sea-5isles.js, -6isleart.js). The vale's own sea and layout are untouched. A seamark row lists the isles that lie its way.
+     page        its Field Journal page (the same id), kept by `by`; fish (room water rows), seen (birds and beasts), plant (a seed a visit day)
+     keep        a keepsake found once; gift: what the sea leaves there each day (inside the day's materials); moor: the mooring's cost
+     earn        what landing there earns for your little boat's paint (sea:paint:<part><n>)
+     sil         its silhouette on a far view's horizon (94-garden-zz-9sea-4look.js) ---------- */
 const GARDEN_ISLES = Object.freeze([
-  Object.freeze({ id: 'seal-skerry', name: 'The Seal Skerry', level: 6, from: 'south' }),
-  Object.freeze({ id: 'lantern-rock', name: 'The Lantern Rock', level: 8, from: 'south' }),
-  Object.freeze({ id: 'bird-stack', name: 'The Bird Stack', level: 10, from: 'east' }),
-  Object.freeze({ id: 'heather-holm', name: 'The Heather Holm', level: 12, from: 'east' }),
-  Object.freeze({ id: 'mist-holm', name: 'The Mist Holm', level: 1, from: 'fog' }),
+  Object.freeze({ id: 'seal-skerry', name: 'The Seal Skerry', short: 'Seal Skerry', level: 6, from: 'south', by: 'pip', sil: 'skerry', scenes: Object.freeze(['seal-skerry']),
+    fish: Object.freeze(['pollack', 'cuckoo-wrasse', 'thornback-ray']), seen: Object.freeze(['grey-seal', 'eider', 'oystercatcher', 'shag']), plant: 'thrift', keep: 'seal-stone',
+    gift: Object.freeze({ 'mat:timber': 1 }), giftWords: 'a length of driftwood', moor: Object.freeze({ stone: 3, timber: 1, coins: 0 }), moorName: 'steps cut in the rock and a new ring', earn: Object.freeze({ h: 4, m: 4 }),
+    line: 'A low black shelf of rock past the south buoy, all weed and barnacles, and the seals hauled out on it.', far: 'a dark line of rocks, with something like heads on it' }),
+  Object.freeze({ id: 'lantern-rock', name: 'The Lantern Rock', short: 'Lantern Rock', level: 8, from: 'south', by: 'bramble', sil: 'light', scenes: Object.freeze(['lantern-rock']),
+    fish: Object.freeze(['garfish', 'john-dory', 'ling']), seen: Object.freeze(['rock-pipit', 'purple-sandpiper', 'basking-seal']), plant: 'samphire', keep: 'lantern-plate',
+    gift: Object.freeze({ 'mat:stone': 1 }), giftWords: 'a good flat stone', moor: Object.freeze({ stone: 2, timber: 2, coins: 30 }), moorName: 'new iron rungs and a ring', earn: Object.freeze({ h: 5, m: 7 }),
+    line: 'A steep rock with a stubby iron sea-light on it, gone dark long ago, and rungs up its side.', far: 'a stubby tower on a rock' }),
+  Object.freeze({ id: 'bird-stack', name: 'The Bird Stack', short: 'Bird Stack', level: 10, from: 'east', by: 'wick', sil: 'stack', scenes: Object.freeze(['bird-stack', 'bird-stack-top']),
+    fish: Object.freeze(['sand-eel', 'saithe', 'tub-gurnard']), seen: Object.freeze(['puffin', 'guillemot', 'kittiwake', 'gannet']), plant: 'sea-campion', keep: 'kittiwake-feather',
+    gift: Object.freeze({ 'mat:timber': 1 }), giftWords: 'a spar of old wreck timber', moor: Object.freeze({ stone: 1, timber: 3, coins: 0 }), moorName: 'a timber landing stage', earn: Object.freeze({ s: 6, m: 5 }),
+    line: 'A sea stack seven times your height, white with birds, a landing ledge at its foot and a stair cut to its grassy top.', far: 'a tall stack of rock with birds wheeling over it' }),
+  Object.freeze({ id: 'heather-holm', name: 'The Heather Holm', short: 'Heather Holm', level: 12, from: 'east', by: 'quince', sil: 'holm', scenes: Object.freeze(['heather-holm', 'heather-holm-hut']),
+    fish: Object.freeze(['ferox-trout', 'corkwing-wrasse', 'tompot-blenny']), seen: Object.freeze(['stonechat', 'mountain-hare', 'heath-bee']), plant: 'bell-heather', keep: 'heather-honey',
+    gift: Object.freeze({ 'mat:stone': 1 }), giftWords: 'a stone off the old wall', moor: Object.freeze({ stone: 4, timber: 0, coins: 0 }), moorName: 'the little stone jetty, mended', earn: Object.freeze({ s: 7, m: 6 }),
+    line: 'A round green isle of heather with a spring, and a stone hut with a walled kitchen garden. Someone lives there.', far: 'a low green hump with a thread of smoke' }),
+  Object.freeze({ id: 'mist-holm', name: 'The Mist Holm', short: 'Mist Holm', level: 1, from: 'fog', by: '', sil: 'mist', scenes: Object.freeze(['mist-holm']),
+    fish: Object.freeze(['mist-eel']), seen: Object.freeze(['wren', 'goldcrest', 'grey-heron']), plant: 'mist-poppy', keep: 'weather-log',
+    gift: Object.freeze({}), giftWords: '', moor: null, earn: Object.freeze({ s: 15 }),
+    line: 'An isle that is only there in the fog: alders, a stone jetty, and a walled garden still in bloom.', far: 'nothing but the fog, and a horn answering' }),
 ]);
+const GARDEN_ISLE_BY_ID = new Map(GARDEN_ISLES.map(r => [r.id, r]));
+/** An isle's row by id ('seal-skerry'), or null. */
+function gardenSeaIsle(id) { return GARDEN_ISLE_BY_ID.get(String(id || '').replace(/^isle-/, '')) || null; }
+/* an isle's marks on your own device (sea.m.<id>): 1 seen from somewhere high, 2 landed, 4 mooring built, 8 its page full, 16 its small story done */
+const GSEA_BIT = Object.freeze({ seen: 1, landed: 2, moor: 4, page: 8, story: 16 });
 const GARDEN_SEA_POINTS = Object.freeze(['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east']);
 
 /* ---------- water classes ---------- */
@@ -254,11 +279,61 @@ function gardenSeaLook() {
 }
 /** Is a colour, motif or flag yours to use? The first few of each are free; the rest are earned (sea:paint:<part><n> in the wallet). */
 function gardenSeaLookOpen(part, i) { if (i < GARDEN_BOAT_LOOKS.free) return true; try { return gardenHas('sea:paint:' + part + i) > 0; } catch (e) { return false; } }
-/** What friends see (the snapshot's `sea`): your little boat's stage and look and the name you gave it, its ribbons. Ids and small numbers. */
+/** An isle's marks on your own device (bits of GSEA_BIT), 0 when none. */
+function gardenSeaIsleBits(id) { try { return Number(gpGet('sea.m.' + String(id), 0)) | 0; } catch (e) { return 0; } }
+/** Set a mark on an isle (your own device; never on a visit's saved copy). Returns true when it is new. */
+function gardenSeaIsleMark(id, bit) {
+  const now = gardenSeaIsleBits(id); if (now & bit) return false;
+  try { if (typeof gpVisiting === 'function' && gpVisiting() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; gpSet('sea.m.' + String(id), now | bit); return true; } catch (e) { return false; }
+}
+/** Is an isle's Field Journal page open (H11): once you have landed there. */
+function gardenSeaIsleKnown(pageId) { const I = gardenSeaIsle(pageId); return !!I && (gardenSeaIsleBits(I.id) & GSEA_BIT.landed) > 0; }
+/** Has it been seen from somewhere high (or landed)? */
+function gardenSeaIsleSeen(id) { return (gardenSeaIsleBits(id) & (GSEA_BIT.seen | GSEA_BIT.landed)) > 0; }
+
+/* ---------- fog, the Mist Holm ---------- */
+/** Fog on the water now, in the garden you stand in (the same for everyone: the dawn and dusk fog events of gardenCatchEventsAt). */
+function gardenSeaFogOn() { try { return typeof gardenEventOn === 'function' && gardenEventOn('fog'); } catch (e) { return false; } }
+/** Will there be fog at dawn tomorrow (the same rule, a day on)? For the notice board's line and the angler's evening word. */
+function gardenSeaFogTomorrow(mArg) {
+  try {
+    const m = mArg || gardenHere(), iso = new Date(Date.parse(m.today + 'T12:00:00Z') + 86400000).toISOString().slice(0, 10);   // clock-ok: tomorrow's garden day, from today's
+    const season = m.season || 'summer';
+    return gardenHash('ev|' + iso) % (season === 'autumn' || season === 'winter' ? 2 : 4) === 0;
+  } catch (e) { return false; }
+}
+/** Where the Mist Holm's answering horn is today (cells): deep sea inside the map, well out from every coast, clear of piers, buoys and
+ *  painted rocks, picked from the day's hash so every screen agrees. Null on a layout with no such water. Cached for the day. */
+const _gseaHolm = { key: '', p: null };
+function gardenSeaHolmPoint(mArg) {
+  let iso = ''; try { iso = (mArg || gardenHere()).today || ''; } catch (e) { iso = ''; }
+  let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
+  const key = iso + '|' + ((D && D.id) || '');
+  if (_gseaHolm.key === key) return _gseaHolm.p;
+  _gseaHolm.key = key; _gseaHolm.p = null;
+  if (!D) return null;
+  const W = GARDEN_WORLD, pts = [];
+  let marks = []; try { marks = typeof gardenAffordThings === 'function' ? gardenAffordThings().filter(t => t.kind === 'seamark' || t.kind === 'pier' || t.kind === 'boat' || t.kind === 'slipway') : []; } catch (e) { marks = []; }
+  for (let y = 6; y < W.rows - 4; y += 2) for (let x = 6; x < W.cols - 4; x += 2) {
+    if (gardenSeaWaterClass(x, y) !== 'sea' || gardenSeaOpenEdge(x, y)) continue;
+    let far = 0; try { far = gardenIslandCoastDistance(x, y); } catch (e) { far = 0; }
+    if (far < 150) continue;
+    if (marks.some(t => Math.hypot(t.x - x, t.y - y) < 8)) continue;
+    if (typeof gardenSeaRockAt === 'function' && gardenSeaRockAt(x, y, 8)) continue;
+    pts.push({ x, y });
+  }
+  if (pts.length) _gseaHolm.p = pts[gardenHash('holm|' + iso) % pts.length];
+  return _gseaHolm.p;
+}
+
+/** What friends see (the snapshot's `sea`): your little boat's stage and look and the name you gave it, its ribbons, the isles (seen,
+ *  landed, moorings, pages, stories), the Mist Holm's log pages, lambs brought home. Ids and small numbers. */
 function gardenSeaWire() {
   const L = gardenSeaLook(), out = {};
   if (L.stage >= 1) { out.b = [L.stage, L.hull, L.sail, L.motif, L.flag]; if (L.name) out.n = L.name; }
   try { const rb = Number(gpGet('sea.rb', 0)) || 0; if (rb > 0) out.rb = Math.min(99, rb); } catch (e) { /* none */ }
+  const m = []; for (const I of GARDEN_ISLES) { const b = gardenSeaIsleBits(I.id) & 255; if (b) m.push([I.id, b]); } if (m.length) out.m = m.slice(0, 8);
+  try { const w = Number(gpGet('sea.holm.w', 0)) | 0; if (w > 0) out.w = Math.min(7, w); const l = Number(gpGet('sea.lambs', 0)) | 0; if (l > 0) out.l = Math.min(999, l); } catch (e) { /* none */ }
   return Object.keys(out).length ? out : null;
 }
 /** The ribbons' facts. */
@@ -266,5 +341,8 @@ function gardenSeaFacts() {
   const out = { seaStage: gardenSeaStage() };
   out.seaSail = out.seaStage >= 2 ? 1 : 0;
   try { out.seaRaceWon = Number(gpGet('sea.raceWon', 0)) || 0; out.seaRaced = Number(gpGet('sea.raced', 0)) || 0; } catch (e) { out.seaRaceWon = out.seaRaced = 0; }
+  let seen = 0, landed = 0; for (const I of GARDEN_ISLES) { if (I.from === 'fog') continue; const b = gardenSeaIsleBits(I.id); if (b & (GSEA_BIT.seen | GSEA_BIT.landed)) seen++; if (b & GSEA_BIT.landed) landed++; }
+  out.seaIslesSeen = seen; out.seaLanded = landed;
+  try { out.seaViews = Number(gpGet('sea.views', 0)) | 0; out.seaHolmLog = Number(gpGet('sea.holm.w', 0)) | 0; out.seaLambs = Number(gpGet('sea.lambs', 0)) | 0; } catch (e) { out.seaViews = out.seaHolmLog = out.seaLambs = 0; }
   return out;
 }

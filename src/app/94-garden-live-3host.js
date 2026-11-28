@@ -568,6 +568,7 @@ function _gbOwnLed(g, k) { return !!g.led && Object.prototype.hasOwnProperty.cal
  *  you nothing and is yours for good, the same rows your own purchase writes (land:<id> / feat:<id> in the ledger, so the snapshot, the map, the gates and what you can walk on
  *  follow by themselves). A thing that stands is set out near where they stand. No Undo: their coins are spent. Your own coins and level are never touched. */
 function _glhLand(ev, put, m) {
+  if (ev.t === 'build' && /^sea-/.test(String(ev.p || '')) && typeof gardenSeaBuildFor === 'function') return gardenSeaBuildFor(ev, put, m);   // (Phase 4: a friend builds a mooring on an isle, 94-garden-zz-9sea-5isles.js)
   if (ev.t === 'gate') return _glhGate(ev, put, m);
   if (ev.t === 'solve') return _glhSolve(ev, put, m);
   const feat = ev.t === 'build', id = String(ev.p || '');

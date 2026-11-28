@@ -29,6 +29,10 @@ const _GRG_WATER_ROWS = [
   { id: 'light', name: 'the rocks by the lighthouse', r: 'marsh', x: 36, y: 38, w: 2, h: 1, via: 'lt-heron', cap: 60, like: /lantern|jelly|squid|hatchet|angler/ },
   { id: 'cavepool', name: 'the cave pool at the back of the mossy grotto', r: 'hill', room: 1, at: 'ld-grotto', cap: 40, like: /^$/ },   // inside a hidden room: its own cells past the map (94-garden-world-4rooms3water.js)
   { id: 'cellarpool', name: 'the flooded floor of the drowned cellar, under the sunken pool', r: 'garden', room: 1, at: 'ld-sunk', cap: 70, like: /^$/ },
+  // (Phase 4) the isles' waters: each in its own scene past the edge of the map, sailed out to from a buoy (94-garden-zz-9sea-5isles.js)
+  { id: 'isle-seal-skerry', name: 'the gully', r: 'seal-skerry', room: 1, isle: 1, cap: 90, like: /^$/ }, { id: 'isle-lantern-rock', name: 'the water off the shelf', r: 'lantern-rock', room: 1, isle: 1, cap: 150, like: /^$/ },
+  { id: 'isle-bird-stack', name: 'the water under the stack', r: 'bird-stack', room: 1, isle: 1, cap: 80, like: /^$/ }, { id: 'isle-heather-holm', name: 'the spring pool and the sea off the jetty', r: 'heather-holm', room: 1, isle: 1, cap: 90, like: /^$/ },
+  { id: 'isle-mist-holm', name: 'the water off the jetty', r: 'mist-holm', room: 1, isle: 1, cap: 100, like: /^$/ },
 ];
 const _GRG_POOL_LIKE = Object.freeze({ 'ls-lily-pool': /lily|pipefish|reed|weed|sunfish|bluegill|crappie/, 'ls-deep-pool': /catfish|burbot|snakehead|bowfin|gar$|eel/, 'ls-clear-pool': /clear|pearl|silver|glass/, 'ls-moon-pool': /moon|night/, 'ls-sedge-pool': /pike|perch|sedge/, 'ls-stone-pool': /bass|stone|rock/ });
 function gardenIslandBasinHomeIds(id) {
@@ -201,6 +205,7 @@ function _grgOpenWords(H) {
     if (H.p) return _grgSightReachWords(H.p, !!H.room);
     if (H.w) {
       const water = H.w === 'pond' ? null : gardenRegionWaterDef(H.w);
+      if (water && water.isle) return 'Sail out to it past a buoy, in a boat with a keel.';   // (Phase 4: an isle's water)
       if (water && water.room && water.at) return _grgSightReachWords(water.at, true);
       if (water && water.sec) { const section = gardenLandRow(water.sec), region = gardenIslandRegionForZone(section.zn); return (region ? 'Enter ' + region.name.toLowerCase() + ' at garden level ' + region.level + ', then ' : '') + 'buy ' + water.name + ' at the land office.'; }
       const zone = water ? _grgWaterZone(water) : 0, region = gardenIslandRegionForZone(zone);

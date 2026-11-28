@@ -44,7 +44,8 @@ function _gjGlimpsed(id) { try { return !!_gdG().disc['jn.' + id]; } catch (e) {
 function gardenJournalGlimpse(id) {
   try { if (!gardenValeKind(id) || !gardenReady()) return; const g = _gdG(); if (g.disc['jn.' + id]) return; g.disc['jn.' + id] = _gdToday(); _gdSave(); } catch (e) { /* only a note */ }
 }
-function _gjZoneOpen(p, m) { return !p.zone || p.sea || (m.areas || []).includes('zn-' + p.zone); }
+function _gjZoneOpen(p, m) { if (p.isle) return typeof gardenSeaIsleKnown === 'function' && gardenSeaIsleKnown(p.id, m); return !p.zone || p.sea || (m.areas || []).includes('zn-' + p.zone); }   // (Phase 4: an isle's page once you have landed there)
+function _gjIsleHid(p) { return !!p.isle && !(typeof gardenSeaIsleSeen === 'function' && gardenSeaIsleSeen(p.id)); }   // (an isle not yet seen from anywhere high has no tab at all)
 function _gjKinds(pageId, kind) { return (kind === 'bug' ? GARDEN_BUGS : GARDEN_FISH_ONLY).filter(d => d.page === pageId); }
 function _gjSeenRows(pageId) { return (GARDEN_JOURNAL_SEEN[pageId] || []).map(id => (typeof GL_CREATURE !== 'undefined' && GL_CREATURE.get(id)) || null).filter(Boolean); }
 function _gjSeen(id) { return typeof gardenLifeHas === 'function' && gardenLifeHas('c', id); }
@@ -129,6 +130,7 @@ function gardenJournalTab(el, m) {
 function _gjRegionTabs(left, m) {
   const row = left.appendChild(_gjEl('div', 'gj-labels'));
   for (const p of GARDEN_JOURNAL_PAGES) {
+    if (_gjIsleHid(p)) continue;
     const open = _gjZoneOpen(p, m), b = row.appendChild(_gjEl('button', 'gj-label' + (p.id === _gj.page ? ' is-on' : '') + (open ? '' : ' is-far'), p.short)); b.type = 'button'; b.dataset.gjPage = p.id;
     b.onclick = () => { _gj.page = p.id; _gj.pick = ''; _gjRepaint(); };
   }
@@ -313,11 +315,13 @@ function _gjPlaces(left, right, m) {
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Places</h3><i class="gj-hand">the vale, region by region</i>`;
   const list = left.appendChild(_gjEl('div', 'gj-places'));
   for (const p of GARDEN_JOURNAL_PAGES) {
+    if (_gjIsleHid(p)) continue;
     const open = _gjZoneOpen(p, m), S = gardenJournalPageState(p.id), row = list.appendChild(_gjEl('button', 'gj-place' + (open ? '' : ' is-far'))); row.type = 'button';
     row.innerHTML = `<i class="gj-swatch" style="background:${escAttr(p.color)}"></i><span><b>${esc(open ? p.name : p.short)}</b><small class="gj-hand">${esc(open ? p.line : '?? to find')}</small></span>${S.taken ? `<span class="gj-stampsm">full</span>` : ''}`;
     row.onclick = () => { _gj.sec = 'creatures'; _gj.page = p.id; _gjRepaint(); };
   }
   left.appendChild(_gdpBtn('Open the map (M)', { icon: 'map', run: () => { if (typeof gardenPopupClose === 'function') gardenPopupClose(); const b = document.querySelector('[data-menu="map"]'); if (b) b.click(); } }));
+  if (typeof gardenSeaChartOpen === 'function') left.appendChild(_gdpBtn('Bramble’s sea chart', { icon: 'compass', run: () => gardenSeaChartOpen() }));   // (Phase 4: what lies past the buoys)
   const sky = right.appendChild(_gjEl('div', 'gj-sky'));
   sky.appendChild(_gjEl('h3', null, 'The night sky'));
   const stars = typeof WD_STARS !== 'undefined' ? WD_STARS : [];

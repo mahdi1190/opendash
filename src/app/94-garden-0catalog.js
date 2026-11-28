@@ -184,6 +184,12 @@ const GARDEN_PLANTS = _gdRows([
   _gP('meadow-grass', 'Meadow grass', 'wild', 'common', 'quick', 'all', { form: 'grass', c: '#d4c27a', leaf: '#8aae5a', h: 0.9 }, { price: 1, thirst: 48, attracts: ['cabbage-white'], blurb: 'Long grass that ripples like water in the wind.' }),
   _gP('fern', 'Fern', 'wild', 'common', 'fast', 'all', { form: 'fern', leaf: '#3f8f4a', h: 0.7 }, { lv: 3, thirst: 20, attracts: ['snail'], blurb: 'Unfurls like a green question mark in the shade.' }),
   _gP('four-leaf-clover', 'Four-leaf clover', 'wild', 'epic', 'fast', 'all', { form: 'clover', c: '#4fb36a', leaf: '#2f8f4a', h: 0.32 }, { price: 0, unlock: { find: 1 }, thirst: 36, blurb: 'Found, never bought. Gardens with one find rare seeds more often.' }),
+  /* (Phase 4) found only out on the isles (94-garden-zz-9sea-5isles.js): a seed a visit day, never sold */
+  _gP('thrift', 'Thrift', 'wild', 'uncommon', 'medium', ['spring', 'summer'], { form: 'pompom', c: '#ec8ab4', c2: '#c8588a', leaf: '#6a8a5a', h: 0.32 }, { yield: _G_CUT(4, 48), price: 0, unlock: { find: 1 }, thirst: 48, attracts: ['bumblebee'], blurb: 'Sea pinks: a cushion of grassy leaves and pink pompoms. From the Seal Skerry.' }),
+  _gP('samphire', 'Rock samphire', 'herb', 'uncommon', 'medium', ['summer', 'autumn'], { form: 'frilly', c: '#c8d870', leaf: '#7aa05a', h: 0.4 }, { yield: { n: [2, 3], regrow: 36, sell: 5 }, price: 0, unlock: { find: 1 }, thirst: 60, blurb: 'Salty, green and crisp, from a crack in the Lantern Rock.' }),
+  _gP('sea-campion', 'Sea campion', 'wild', 'uncommon', 'fast', ['spring', 'summer'], { form: 'star-small', c: '#f6f4ec', leaf: '#8aa88a', h: 0.4 }, { yield: _G_CUT(4, 36), price: 0, unlock: { find: 1 }, thirst: 48, blurb: 'White papery flowers in a blue-green cushion, from the top of the Bird Stack.' }),
+  _gP('bell-heather', 'Bell heather', 'wild', 'uncommon', 'slow', ['summer', 'autumn'], { form: 'needle-bush', c: '#a8488a', leaf: '#4a6a3a', h: 0.5 }, { yield: _G_CUT(5, 48), price: 0, unlock: { find: 1 }, thirst: 60, attracts: ['honeybee', 'bumblebee'], blurb: 'Purple bells the bees cannot leave alone, from the Heather Holm.' }),
+  _gP('mist-poppy', 'Mist poppy', 'flower', 'rare', 'fast', ['spring', 'summer', 'autumn'], { form: 'poppy', c: '#dfe4ea', c2: '#6a7a88', leaf: '#8a9aa0', h: 0.8 }, { yield: _G_CUT(10, 48), price: 0, unlock: { find: 1 }, blurb: 'Petals the colour of the fog, from the Mist Holm. Its flowers open widest on a misty morning.' }),
   /* herbs */
   _gP('basil', 'Basil', 'herb', 'common', 'fast', ['summer'], { form: 'leafy', leaf: '#3f9b3a', h: 0.5, v: ['#3f9b3a', '#5b2a5e'] }, { yield: { n: [2, 3], regrow: 24, sell: 3 }, blurb: 'Pinch the tops and it grows bushier.' }),
   _gP('mint', 'Mint', 'herb', 'common', 'quick', ['spring', 'summer'], { form: 'leafy', leaf: '#4fb36a', h: 0.45 }, { yield: { n: [2, 4], regrow: 18, sell: 2 }, price: 3, blurb: 'Grows like it has somewhere to be.' }),
@@ -762,6 +768,11 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'sea-under-sail', label: 'Under sail', hint: 'Mend the old dinghy on the slipway and raise a sail on her.', icon: 'ship', fact: 'seaSail', of: 1, reward: { c: 40 } },
   { id: 'sea-first-quay', label: 'First to the quay', hint: 'Win a race home to the pier against a friend in their own boat.', icon: 'flag', fact: 'seaRaceWon', of: 1, reward: { c: 30 } },
   { id: 'sea-good-race', label: 'A good race', hint: 'Race a friend home to the pier, boat against boat.', icon: 'waves', fact: 'seaRaced', of: 1, reward: { i: { 'mat:timber': 2 } } },
+  // (Phase 4, step 2) looking out from up high, the isles, the fog, the lambs
+  { id: 'sea-view-top', label: 'A view from the top', hint: 'Look out from five high places: a gallery, a tower, a treehouse, a lookout, a telescope.', icon: 'binoculars', fact: 'seaViews', of: 5, reward: { c: 50 } },
+  { id: 'sea-seen-all', label: 'Seen them all', hint: 'Spot all four isles out at sea, from somewhere high.', icon: 'map', fact: 'seaIslesSeen', of: 4, reward: { c: 40 } },
+  { id: 'sea-knows-fog', label: 'Knows the fog', hint: 'Find all seven loose pages of the Mist Holm’s weather log.', icon: 'cloud', fact: 'seaHolmLog', of: 7, reward: { c: 60 } },
+  { id: 'sea-shepherd', label: 'Good shepherd', hint: 'Bring five lost lambs home through the fog.', icon: 'heart', fact: 'seaLambs', of: 5, reward: { c: 50 } },
   // a region's page finished (94-garden-regions-1core.js)
   { id: 'region-garden', label: 'Knows the garden', hint: 'Find everything that lives in the main garden.', icon: 'flower-2', fact: 'rg-garden', of: 1, reward: { c: 100 } },
   { id: 'region-lake', label: 'Knows the lake', hint: 'Find everything that lives in the lake.', icon: 'fish', fact: 'rg-lake', of: 1, reward: { c: 150 } },

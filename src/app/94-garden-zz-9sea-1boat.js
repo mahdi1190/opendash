@@ -118,6 +118,7 @@ function _gseaAfloat() {
   const now = _gseaNow(); if (_gsea.afloat && now - _gsea.afloatAt < 2000) return _gsea.afloat;
   _gsea.afloatAt = now; const out = [];
   try { for (const t of gardenAffordThings()) { if (t.kind === 'seamark') out.push({ x: t.x, y: t.y - 0.1, rx: 0.95, ry: 0.6 }); } } catch (e) { /* none */ }
+  if (typeof gardenSeaAfloatExtra === 'function') { try { gardenSeaAfloatExtra(out); } catch (e) { /* none */ } }   // (step 2: the Mist Holm's jetty, out in the fog: 94-garden-zz-9sea-5isles.js)
   const H = gardenSeaHomes();
   for (const h of Object.values(H)) if (h.type === 'rowing' && !_gsea.boats.has(h.key)) out.push({ key: h.key, x: h.rest.x, y: h.rest.y, rx: 1.05, ry: 0.42 });
   return (_gsea.afloat = out);
@@ -728,6 +729,7 @@ function _gseaHud(force) {
   if (mine && B.type === 'dinghy') btns.push(B.anchored ? null : ['anchor', 'Drop anchor', 'anchor']);
   if (!mine && seatAct === 'trim') btns.push(['trim', gust > 0 ? 'Trim now!' : 'Trim', 'waves', gust > 0]);
   if (mine && typeof gardenSeaRaceButton === 'function') { const rb = gardenSeaRaceButton(); if (rb) btns.unshift(rb); }
+  if (typeof gardenSeaHudExtra === 'function') { try { const ex = gardenSeaHudExtra(B, M); if (ex) for (let i = ex.length - 1; i >= 0; i--) btns.unshift(ex[i]); } catch (e) { /* none */ } }   // (step 2: sail out at a buoy, land at the Mist Holm: 94-garden-zz-9sea-5isles.js)
   btns.push(mine ? ['home', B.auto === 'home' ? 'Going home...' : 'Bring her in', 'house'] : ['ashore', 'Step ashore', 'footprints']);
   const sig = [sailing ? Math.round(w.from / 5) + w.word : '', btns.filter(Boolean).map(b => b.join(':')).join('|'), B.anchored ? 1 : 0].join('/');
   if (!force && sig === _gsea.hudSig) return;
@@ -749,6 +751,7 @@ function _gseaHudDo(a) {
   else if (a === 'anchor') { B.anchored = !B.anchored; B.target = null; B.auto = null; try { gardenSfx(B.anchored ? 'plop' : 'step'); } catch (e) { /* quiet */ } if (B.anchored) _gseaSay('anchor', 'At anchor. Click the water to cast a line.', 3600, 20000); }
   else if (a === 'trim') { _gseaCrewTrim(); }
   else if (a === 'race' && typeof gardenSeaRaceStart === 'function') gardenSeaRaceStart();
+  else if (typeof gardenSeaHudAct === 'function' && gardenSeaHudAct(a)) return;
   _gseaHud(true);
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(false); } catch (e) { /* alone */ }
 }
