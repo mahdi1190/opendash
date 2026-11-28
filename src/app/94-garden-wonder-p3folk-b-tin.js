@@ -202,6 +202,14 @@ function _p3tnTheirs(m) {
   const ft = wd && Array.isArray(wd.ft) ? wd.ft : [], fl = wd && Array.isArray(wd.fl) ? wd.fl : [];
   return ft.map((r, i) => ({ id: r[0], x: r[1] / 10, y: r[2] / 10, c: [r[3], r[4], r[5]].filter(c => c && P3_CLUES[c]), k: r[6] || '', item: r[7] || '', n: r[8] | 0, names: Array.isArray(fl[i]) ? fl[i] : [] }));
 }
+/** Have you any friends to find a tin (the friends list, looked at every few seconds)? */
+function _p3tnHasFriends() {
+  if (_p3tn.dev) return true;
+  const now = performance.now(); if (now - (_p3tn.frT || 0) < 5000) return !!_p3tn.fr;
+  _p3tn.frT = now; let n = 0;
+  try { if (window.Friends && typeof Friends.list === 'function') n = Friends.list().length; else { const d = typeof gardenSocialView === 'function' ? gardenSocialView() : null; n = d && d.gardens ? Object.keys(d.gardens).length : 0; } } catch (e) { n = 0; }
+  _p3tn.fr = n > 0; return _p3tn.fr;
+}
 function _p3tnGuestOn(m) { return !!m && (m.visit || _p3tn.dev); }
 function _p3tnFoundThis(m, T) { return _p3W()['p3tf.' + _p3tnHostKey(m) + '.' + T.id] === 'r' + T.n; }   // (dug this round: the next round, after someone else, it is there to find again)
 /** Each second on a visit: told once about each tin as you arrive; the chip (warmer, colder) for the nearest one you have not found. */
@@ -321,7 +329,7 @@ p3On('rows', (px, py) => {
   }
   const mine = _p3tnTins().find(T => Math.hypot(T.x - px, (T.y - py) * 1.2) < 1.3);
   if (mine) { out.push({ key: 'p3b-mine:' + mine.id, act: 'p3', src: 'p3b:' + mine.id, run: () => _p3tnOpenMine(mine), words: P3_TIN_SAY.look, x: mine.x, y: mine.y, promptY: mine.y - 1.6, pri: 0.7 }); return out; }
-  if (_p3tnTins().length >= 2) return out;
+  if (_p3tnTins().length >= 2 || !_p3tnHasFriends()) return out;   // (a tin is for friends to find: with nobody to find it, no offer on every patch of grass)
   const spot = _p3tnSpot(px, py); if (!spot) return out;
   out.push({ key: 'p3b-bury', act: 'p3', src: 'p3b:bury', run: () => _p3tnBury(spot), words: spot.how === 'tuck' ? P3_TIN_SAY.tuck(spot.name) : P3_TIN_SAY.bury, x: spot.x, y: spot.y, promptY: spot.y - 1.8, pri: 0.25 });
   return out;
