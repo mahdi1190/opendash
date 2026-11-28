@@ -1,0 +1,6 @@
+/* Polish lane (28 Nov 2026). The path kit's and the hoe's style slot shows the style painted as it will lie
+   (94-garden-polish-1laid.js gardenLaidSwatch): a small square of the vale's own ground, rounded to the slot. */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-hotbar.gb2-on .gd-slot.gb2-style > .gpl-swatch {
+  width: 44px; height: 44px; border-radius: 12px; display: block; pointer-events: none; user-select: none;
+  box-shadow: inset 0 0 0 1px rgba(58, 42, 24, .18), 0 1px 2px rgba(40, 30, 18, .22); background: #93ad5f;
+}
