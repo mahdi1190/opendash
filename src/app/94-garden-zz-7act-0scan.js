@@ -168,13 +168,14 @@ function _gksWet(x, y) { try { if (typeof gardenWaterContainsPoint === 'function
 function gardenTerrainAt(x, y) {
   let c = null; try { c = gardenIslandBaseCell(x, y); } catch (e) { c = null; }
   if (!c) return '';
+  if (typeof gardenIceTerrainAt === 'function' && gardenIceTerrainAt(x, y)) return 'ice';   // (the winter drop: frozen still water, 94-garden-zz-8winter-1ice.js)
   if (_gksWet(x, y)) return _gksWet(x, y - 1.2) && _gksWet(x, y - 2.4) && _gksWet(x + 1.2, y - 1.2) && _gksWet(x - 1.2, y - 1.2) ? 'deep' : 'water';
   if (!c.land) return '';
   if (gardenTerrainUp(x, y)) return 'slope';   // (only ground you walk on that rises: by a wall, a scarp or a mountain the ground is flat grass)
   if (c.beach) return typeof gardenTideShallows === 'function' && gardenTideShallows(x, y) ? 'shallows' : 'sand';   // (under the tide now: 94-garden-tide-0rules.js)
   if (c.route || (typeof _plStoneAt === 'function' && _plStoneAt(x, y))) return 'path';
   if (c.solid || c.staticId || c.reservation) return 'ground';
-  if (_gksSeason() === 'winter') return 'snow';
+  if (_gksSeason() === 'winter' && (typeof gardenSnowLying !== 'function' || gardenSnowLying() >= 0.3)) return 'snow';   // (the winter drop: snow only while it lies, 94-garden-zz-8winter-2snow.js)
   return 'open-grass';
 }
 /** Which way the ground rises at (x, y): { x, y, hill } a unit vector uphill, or null on the flat (gardenRiseAt, 94-garden-zz-7act-0kinds.js:

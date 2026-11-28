@@ -164,6 +164,8 @@ function gardenVisitModel() {
     visit: { fid: _gdv.fid, f: _gdv.f, name: gardenSocialName(_gdv.fid), live: _glvLive(), lv: _glvLive() ? _glv.lv : (_gdvTheirs() || {}).lv || 'none', key, snap: s, sh: s.sh || null, shSig: typeof gardenShowSig === 'function' ? gardenShowSig(s.sh) : '', drawFriend: _glvLive() ? null : _gdv.f,
       no: { plant: _gdvHow('plant') ? '' : _gdvWhyNot('plant'), decor: _gdvHow('place') ? '' : _gdvWhyNot('place') } } };
   m.visitors = _gdVisitorsNow(m);
+  // their vale's snow: their calendar in their hours, their real spell (94-garden-1core.js gardenSnowVisit); it falls on your screen as on theirs
+  try { const sn = typeof gardenSnowVisit === 'function' ? gardenSnowVisit(s, now) : null; if (sn) { Object.defineProperty(m, 'snow', { value: sn, enumerable: false, configurable: true, writable: true }); if (sn.falling > 0) { rain.snow = true; rain.label = 'Snow'; } } } catch (e) { /* their sky as they sent it */ }
   _gdv.memo = m; _gdv.memoKey = key;
   return m;
 }

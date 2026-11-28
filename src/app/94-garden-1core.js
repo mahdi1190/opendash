@@ -43,7 +43,8 @@ const _GD_MAPS = ['dz', 'plants', 'decor', 'led', 'bank', 'wl', 'vd', 'disc', 'r
   'wd',
   'dr',  // (build phase 1) where carried things were set down, one row per thing (94-garden-build-0rules.js)
   'pk',  // (build2) which of your things are in which pocket slot, one row per slot (94-garden-build2-0rules.js)
-  'mu'];  // (build2) the museum, one row per exhibit (94-garden-build2-0museum.js)
+  'mu',  // (build2) the museum, one row per exhibit (94-garden-build2-0museum.js)
+  'wi'];  // the winter drop: blade lines on the ice and what is made in the snow, one map per kind (94-garden-zz-8winter-6wire.js)
   // what visitors did here, what is still to post to them, what you planted in friends' gardens, what they touched since the visit's copy (`glc`) (94-garden-live-*.js)
 function _gdG() {
   if (typeof state === 'undefined' || !state) { const z = { v: 1 }; for (const k of _GD_MAPS) z[k] = {}; return z; }
@@ -218,15 +219,66 @@ function _gdSunKept() {
 }
 /** The fallback shower: about one morning in five, the same on every device. */
 function _gdShowerAt(iso) { const h = gardenHash('gd-rain|' + iso); return h % 5 === 0 ? _gdDayMs(iso, 6 * 60 + (h >> 8) % 50) : 0; }
+/** The vale's snow at an ISO day and hour (h, 0..24), from its own calendar (GARDEN_WINTER, gardenSnowOf) and real snow (realNow: it snows
+ *  now; real: a real spell [from day, to day, quarter-hour of its first flake]): { falling 0..1, lying 0..1, spell, first, day, src ('vale',
+ *  'real' or ''), tomorrow (a spell starts tomorrow) }. Lying rises to a full cover over GARDEN_WINTER.lieMin from the first flake and melts
+ *  through the thaw day. Pure. */
+function gardenSnowAt(iso, h, south, realNow, real) {
+  const G = GARDEN_WINTER, S = gardenSnowOf(iso, south), n = gardenDayNum(iso);
+  let falling = 0, lying = 0, src = '';
+  if (S.spell) {
+    src = 'vale';
+    for (const f of S.fall) if (h >= f[0] && h < f[1]) falling = Math.max(falling, f[2]);
+    if (S.day === 0) { const a = S.fall.length ? S.fall[0][0] : 0; lying = Math.max(0, Math.min(1, (h - a) * 60 / G.lieMin)); }
+    else if (S.thaw) lying = Math.max(0, Math.min(1, 1 - h / 22));
+    else lying = 1;
+  }
+  if (realNow) { falling = Math.max(falling, 0.85); if (!src) src = 'real'; }
+  if (Array.isArray(real) && real.length >= 2 && n >= real[0] && n <= real[1] + G.realLies) {
+    const lr = n === real[0] ? Math.max(0, Math.min(1, (h - (Number(real[2]) || 0) / 4) * 60 / G.lieMin)) : n < real[1] + G.realLies ? 1 : Math.max(0, Math.min(1, 1 - h / 22));
+    if (lr > lying) { lying = lr; if (!src) src = 'real'; }
+  }
+  const T = S.spell ? null : gardenSnowOf(gardenDayIso(n + 1), south);
+  return { falling, lying, spell: S.spell, first: !!(S.spell && S.first), day: S.day, src, tomorrow: !!(T && T.spell && T.day === 0) };
+}
+/** Your vale's snow now (gardenSnowAt with your clock, your hemisphere and your weather). Real snow makes or stretches a real spell,
+ *  kept in the garden (wd 'wn.real': [from day, to day, quarter-hour of the first flake]) so all your devices agree. */
+function gardenSnowNow(nowArg) {
+  const now = nowArg || _gdNow(), today = _gdDayOf(now), n = gardenDayNum(today);
+  let h = 12; try { const p = Clock.parts(now); h = p.h + p.mi / 60; } catch (e) { const d = new Date(now); h = d.getHours() + d.getMinutes() / 60; }   // clock-ok: Node fallback
+  const live = Math.abs(now - _gdNow()) < 2 * _GD_H, w = live ? _gdWeather() : null, realNow = !!(w && w.current && w.current.cond === 'snow');
+  let real = null;
+  try {
+    const g = _gdG(); real = g.wd && Array.isArray(g.wd['wn.real']) ? g.wd['wn.real'] : null;
+    if (realNow && g.since) {
+      const q = Math.max(0, Math.min(95, Math.floor(h * 4)));
+      if (!real || n > real[1] + GARDEN_WINTER.realLies) real = [n, n, q]; else if (real[1] < n) real = [real[0], n, real[2]]; else real = null;
+      if (real) { g.wd['wn.real'] = real; if (typeof _wdSave === 'function') _wdSave(); }
+      real = g.wd['wn.real'];
+    }
+  } catch (e) { real = null; }
+  return gardenSnowAt(today, h, _gdSouth(), realNow, real);
+}
+/** A friend's vale's snow, on a visit: their calendar (their hemisphere: their season against the north's), their hour (s.tz), their real
+ *  snow (their sky's snow in a fresh snapshot, and wi.sn, the real spell they kept). */
+function gardenSnowVisit(s, now) {
+  if (!s) return null;
+  let iso, h;
+  if (Number.isFinite(s.tz)) { const t = new Date(now + s.tz * 60000); iso = t.toISOString().slice(0, 10); h = t.getUTCHours() + t.getUTCMinutes() / 60; }   // clock-ok: their local day and hour, by their offset
+  else { iso = _gdDayOf(now); try { const p = Clock.parts(now); h = p.h + p.mi / 60; } catch (e) { h = 12; } }
+  const south = !!s.season && s.season !== gardenSeasonOf(iso, false), sn = s.wi && Array.isArray(s.wi.sn) ? [s.wi.sn[0], s.wi.sn[1], 0] : null;
+  return gardenSnowAt(iso, h, south, s.wx === 2 && Math.abs(now - (Number(s.at) || 0)) < 40 * 60000, sn);
+}
 /** {now: raining, snow, last: when it last rained (ms, 0 = not in 3 days), label}
  *  `last` never goes backwards: the real weather's rows are today's only, so at midnight yesterday's rain was forgotten, plants
  *  went back a stage and watering then banked a drought that never was. It is the latest of today's wet hours, the gentle
  *  showers of the last three days (what a device without the weather goes by, so every device agrees) and the last wet time
  *  kept in the garden (seen.rainAt, written by gardenTick, synced). */
-function _gdRain(now) {
+function _gdRain(now, snowNow) {
   // the weather the app has is for now: a time-lapse frame in the past uses the gentle showers instead
   const live = Math.abs(now - _gdNow()) < 2 * _GD_H;
   const w = live ? _gdWeather() : null, today = _gdDayOf(now), out = { now: false, snow: false, last: 0, label: '' };
+  { const sn = snowNow || (typeof gardenSnowNow === 'function' ? gardenSnowNow(now) : null); if (sn && sn.falling > 0) { out.snow = true; out.label = 'Snow'; } }   // the vale's own snow falls too (GARDEN_WINTER)
   if (w) {
     const cur = w.current || {};
     if (_GD_WET.has(cur.cond)) { out.now = true; out.last = now; out.label = cur.label || 'Rain'; }
@@ -568,7 +620,7 @@ function _gardenModel(nowArg) {
   const key = [_gd.rev, Math.floor(now / 60000), _gd.actKey, w ? w.fetchedAt : '-', gardenFun()].join('|');
   if (!nowArg && _gd.memo && _gd.memoKey === key) return _gd.memo;
   const today = _gdDayOf(now), south = _gdSouth(), season = gardenSeasonOf(today, south), events = gardenEventsOn(today);
-  const rain = _gdRain(now), tod = _gdTod(now, season);
+  const snow = gardenSnowNow(now), rain = _gdRain(now, snow), tod = _gdTod(now, season);
   const wallet = gardenWallet(), level = wallet.level.level;
   const decor = [];
   for (const [uid, d] of Object.entries(g.decor)) { const def = d && gardenDecor(d.d); if (!def || d._packed === 3 || !Number.isInteger(d.x) || !Number.isInteger(d.y)) continue; if (nowArg && uid.length > 4 && Number(d.at) > now) continue; decor.push({ uid, def, x: d.x, y: d.y, r: (Number(d.r) || 0) & 3, v: Math.max(0, Math.min(7, Number(d.v) || 0)), at: d.at || 0 }); }
@@ -597,6 +649,7 @@ function _gardenModel(nowArg) {
     heart: _gdHeartLevel(A, nowArg ? today : ''), wallet, totalDone: A.total, works: GARDEN_WORKS.filter(d => Math.floor(wallet.items['gear:' + d.id] || 0) > 0).map(d => d.id), wv: Number(g.seen.world), lh: g.seen.worldLayout };
   m.water = gardenWaterInfo(m);
   m.visitors = _gdVisitorsNow(m);
+  Object.defineProperty(m, 'snow', { value: snow, enumerable: false, configurable: true, writable: true });   // the vale's snow (gardenSnowNow): not part of what the world repaints by, so the cover rising each minute never repaints the garden
   if (!nowArg) { _gd.memo = m; _gd.memoKey = key; }
   return m;
 }
@@ -705,6 +758,7 @@ function gardenSnapshot() {
     try { const wd = typeof gardenWonderWire === 'function' ? gardenWonderWire() : null; if (wd) out.wd = wd; } catch (e) { /* optional */ }   // the sky you have learned, your cairn (94-garden-wonder-*.js)
     try { const nt = typeof gardenNightWire === 'function' ? gardenNightWire() : null; if (nt) out.nt = nt; } catch (e) { /* optional */ }   // after dark: the last rain, your weather guess, lanterns and named stars (94-garden-zz-afterdark-*.js)
     try { const tg = typeof gardenTogetherWire === 'function' ? gardenTogetherWire() : null; if (tg) out.tg = tg; } catch (e) { /* optional */ }   // what you share with friends (94-garden-zz-*.js)
+    try { const wi = typeof gardenWinterWire === 'function' ? gardenWinterWire() : null; if (wi) out.wi = wi; } catch (e) { /* optional */ }   // the winter drop: blade lines on the ice, a real snow spell, your skates (94-garden-zz-8winter-6wire.js)
     try { if (typeof gartMoveTell === 'function') { const t = gartMoveTell(); out.pf = [t.h, t.g]; } } catch (e) { /* optional */ }   // (move360) which way you face (sixteenths) and how you last walked: a friend who arrives sees you turned the right way
     try { const mu = typeof gardenMuseumWire === 'function' ? gardenMuseumWire() : null; if (mu) out.mu = mu; } catch (e) { /* optional */ }   // (build2) the museum: ids and numbers, no names (94-garden-build2-3museum.js)
     if (typeof gardenDropRows === 'function') out.dr = gardenDropRows(_gdG());   // (build phase 1) where carried things were set down: [[key, item, x tenths, y tenths]], always there (empty: all at home), so a friend knows this garden says it

@@ -156,7 +156,7 @@ function _gtgIceSvgVale() {
     if (inner.length) {
       for (let i = 0; i < Math.max(2, Math.round(inner.length / 6)); i++) { const [cx, cy] = pick(); g += `<ellipse cx="${n((cx + .5 + (rnd() - .5) * .4) * cw)}" cy="${n(W.sky + (cy + .5 + (rnd() - .5) * .5) * ch)}" rx="${n(cw * (.35 + rnd() * .75))}" ry="${n(2.5 + rnd() * 4)}" fill="#ffffff" fill-opacity="${n(.3 + rnd() * .35)}"/>`; }   // (blown snow)
       for (let i = 0; i < Math.max(1, Math.round(inner.length / 12)); i++) { let [cx, cy] = pick(); cx = (cx + .5) * cw; cy = W.sky + (cy + .5) * ch; let d = `M${n(cx)} ${n(cy)}`; for (let k = 0; k < 3; k++) { cx += (rnd() - .5) * cw * .8; cy += (rnd() - .4) * ch * .55; d += `L${n(cx)} ${n(cy)}`; } g += `<path d="${d}" fill="none" stroke="#7fa8bf" stroke-width="1" stroke-opacity="0.5"/>`; }
-      if (inner.length >= 12) for (let i = 0; i < Math.round(inner.length / 30) + 1; i++) { const [cx0, cy0] = pick(), cx = (cx0 + .5) * cw, cy = W.sky + (cy0 + .5) * ch, r = cw * (.5 + rnd() * .7); g += `<path d="M${n(cx - r)} ${n(cy)}Q${n(cx)} ${n(cy - r * .4)} ${n(cx + r)} ${n(cy)}Q${n(cx)} ${n(cy + r * .4)} ${n(cx - r)} ${n(cy)}" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.7"/>`; }   // (where somebody skated a turn)
+      // (the marks of skates are the real ones now: every skater cuts its own lines, kept on the ice: 94-garden-native-winter.js)
     }
     for (const [hx, hy] of w.holes) {   // a collar of snow round the hole, and the chips of ice cut out of it
       const cx = (hx + .5) * cw, cy = W.sky + (hy + .5) * ch;
