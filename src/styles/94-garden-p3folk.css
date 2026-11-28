@@ -193,7 +193,8 @@
 .p3mo-foot { font-size: 12px; opacity: .8; }
 /* the Journal's ribbons: nine with the Moments book (folk3 fitted eight the same way) */
 .gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { height: clamp(48px, calc((100vh - 320px) / 9), 90px); }
-.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon span { font-size: .66rem; letter-spacing: 0; }
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { padding: 5px 3px; }
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon span { font-size: .58rem; letter-spacing: -.01em; line-height: 1; }
 /* friend treasure's chip: the clues need room to read in a line or two */
 .p3b-chip .gvg-tx { min-width: 230px; max-width: 340px; }
 .p3b-chip .gvg-line { white-space: normal; }

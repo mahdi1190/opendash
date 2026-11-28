@@ -60,6 +60,8 @@ const P3_SHADOWS = Object.freeze({
   duck: { m: 'bob', d: 'M-12 -6C-12 -10 -6 -11 0 -9C1 -14 6 -16 9 -13L13 -12L9 -10C9 -8 8 -7 7 -6C8 -2 4 0 -2 0C-8 0 -12 -2 -12 -6Z' },
   goose: { m: 'walk', d: 'M-12 -6C-12 -10 -6 -11 -1 -10L1 -20C2 -24 7 -24 8 -21L12 -20L8 -18L5 -9C8 -7 7 -2 2 -1V0H0V-1H-4V0H-6V-1C-10 -2 -12 -4 -12 -6Z' },
   umbrella: { m: 'sway', d: 'M-14 -14C-12 -24 12 -24 14 -14C12 -16 9 -16 7 -14C5 -16 2 -16 0 -14C-2 -16 -5 -16 -7 -14C-9 -16 -12 -16 -14 -14ZM-1 -14H1V-2C1 1 -4 1 -4 -2H-3C-3 -1 -1 -1 -1 -2Z' },
+  butterfly: { m: 'fly', d: 'M0 -12C-4 -22 -14 -22 -13 -14C-12 -9 -6 -9 -1 -11C-6 -9 -11 -4 -8 -1C-5 2 -1 -4 0 -9C1 -4 5 2 8 -1C11 -4 6 -9 1 -11C6 -9 12 -9 13 -14C14 -22 4 -22 0 -12ZM-.6 -15L-3 -21M.6 -15L3 -21' },
+  beetle: { m: 'walk', d: 'M-10 -1C-11 -8 -6 -12 0 -12C6 -12 11 -8 10 -1ZM-1 -12C-1 -15 1 -15 1 -12ZM-10 -4L-14 -2M10 -4L14 -2M-8 -1L-11 2M8 -1L11 2M-2 -13L-5 -16M2 -13L5 -16' },
   // (places, for friend treasure's clue cards: the same hand)
   wave: { m: 'bob', d: 'M-15 -6C-11 -12 -7 -12 -3 -6C1 -12 5 -12 9 -6C11 -9 13 -10 15 -9V-3H-15Z' },
   bench: { m: 'sway', d: 'M-14 -10H14V-7H-14ZM-12 -7H-10V0H-12ZM10 -7H12V0H10ZM-14 -17H14V-14H-14ZM-12 -14H-10V-10H-12ZM10 -14H12V-10H10Z' },
@@ -77,13 +79,13 @@ const P3_SHADOWS = Object.freeze({
 function _p3aPics(pics, seed) {
   let s = '<g class="p3a-show" aria-hidden="true">';
   // warm light from the fire on the smoke, and the smoke itself rising (CSS moves it: nothing done per frame)
-  s += '<ellipse cx="0" cy="-86" rx="40" ry="48" fill="#ffcf8a" opacity=".09"/><ellipse cx="0" cy="-104" rx="26" ry="30" fill="#f0e6d8" opacity=".07"/>';
-  for (let i = 0; i < 5; i++) s += `<ellipse class="p3a-smoke" style="animation-delay:${(-i * 1.15).toFixed(2)}s" cx="${((i % 2 ? 1 : -1) * (2 + i * 1.6)).toFixed(1)}" cy="${(-56 - i * 18).toFixed(0)}" rx="${14 + i * 3}" ry="${9 + i * 2}" fill="#d8d0c4" opacity=".12"/>`;
+  s += '<ellipse cx="0" cy="-84" rx="40" ry="30" fill="#ffcf8a" opacity=".2"/><ellipse cx="0" cy="-88" rx="28" ry="21" fill="#f4e4cc" opacity=".22"/>';
+  for (let i = 0; i < 5; i++) s += `<ellipse class="p3a-smoke" style="animation-delay:${(-i * 1.15).toFixed(2)}s" cx="${((i % 2 ? 1 : -1) * (2 + i * 1.6)).toFixed(1)}" cy="${(-46 - i * 12).toFixed(0)}" rx="${12 + i * 3}" ry="${8 + i * 2}" fill="#e4dccf" opacity=".2"/>`;
   const n = Math.min(3, (pics || []).length);
   for (let i = 0; i < n; i++) {
     const P = P3_SHADOWS[pics[i]]; if (!P) continue;
-    const x = (i - (n - 1) / 2) * 30, y = -104 + (i % 2) * 9, flip = (valeHash(seed + '|' + i) % 2) ? -1 : 1;
-    s += `<g transform="translate(${x.toFixed(1)} ${y}) scale(${flip} 1)"><g class="p3a-pic" style="animation-delay:${(i * 0.3).toFixed(1)}s"><g class="p3a-m-${P.m}" style="animation-delay:${(i * 0.4).toFixed(1)}s"><path d="${P.d}" fill="#ffdca8" opacity=".22" transform="translate(.8 .8)"/><path d="${P.d}" fill="#2a1e16" opacity=".62"/></g></g></g>`;
+    const x = (i - (n - 1) / 2) * 26, y = -80 + (i % 2) * 5, flip = (valeHash(seed + '|' + i) % 2) ? -1 : 1;
+    s += `<g transform="translate(${x.toFixed(1)} ${y}) scale(${(flip * 0.9).toFixed(2)} .9)"><g class="p3a-pic" style="animation-delay:${(i * 0.3).toFixed(1)}s"><g class="p3a-m-${P.m}" style="animation-delay:${(i * 0.4).toFixed(1)}s"><path d="${P.d}" fill="#ffdca8" opacity=".22" transform="translate(.8 .8)"/><path d="${P.d}" fill="#2a1e16" opacity=".62"/></g></g></g>`;
   }
   return s + '</g>';
 }
@@ -138,7 +140,7 @@ function _p3aKitUp(F) {
   if (!F) return;
   try {
     if (F.lit) _p3a.S.push(wdSprite({ id: 'p3a-ring', x: F.x, y: F.y, still: true, ground: true, hit: 0.5, hitUp: 10, label: 'The campfire', svg: _p3aRingSvg(), lift: 0, update() { } }));
-    for (const q of F.seats || []) if (q) _p3a.S.push(wdSprite({ id: 'p3a-seat' + q.k, x: q.x, y: q.y + 0.02, still: true, ground: true, hit: 0, svg: _p3aSeatSvg(q.kind, q.k), lift: 0, update() { } }));
+    for (const q of F.seats || []) if (q) _p3a.S.push(wdSprite({ id: 'p3a-seat' + q.k, x: q.x, y: q.y + 0.02, z: q.y - 0.08, still: true, ground: true, hit: 0, svg: _p3aSeatSvg(q.kind, q.k), lift: 0, update() { } }));
     if (F.lit) { const px = F.x + 2.35, py = F.y - 0.5; if (p3NoFolk(() => p3StandOk(px, py))) _p3a.S.push(wdSprite({ id: 'p3a-pile', x: px, y: py, still: true, ground: true, hit: 0, svg: _p3aPileSvg(), lift: 0, update() { } })); }
   } catch (e) { /* no stage */ }
   _p3a.glow = false; _p3aGlow();
@@ -286,8 +288,8 @@ function _p3aCard(code) {
   if (!/^[fbcdgw]$/.test(k) || !Number.isInteger(i) || i < 0) return null;
   try {
     if (k === 'f') { const d = GARDEN_FISH[i]; if (!d || d.cat !== 'fish') return null; return { k, thing: d.name.toLowerCase(), pic: 'fish', art: () => gardenCatchSvg('fish', d.id, 36, { uid: 'p3af' + d.id }) }; }
-    if (k === 'b') { const d = GARDEN_BUGS[i]; if (!d) return null; return { k, thing: d.name.toLowerCase(), pic: /bee/.test(d.id) ? 'bee' : 'bird', art: () => gardenCatchSvg('bug', d.id, 36, { uid: 'p3ab' + d.id }) }; }
-    if (k === 'c') { const d = GARDEN_CREATURES[i]; if (!d) return null; const pic = /fox/.test(d.id) ? 'fox' : /hedgehog/.test(d.id) ? 'hedgehog' : /frog/.test(d.id) ? 'frog' : /otter/.test(d.id) ? 'otter' : /rabbit/.test(d.id) ? 'hare' : /snail/.test(d.id) ? 'snail' : /bee/.test(d.id) ? 'bee' : /mallard|goose/.test(d.id) ? 'duck' : /stag/.test(d.id) ? 'heron' : 'bird'; return { k, thing: d.name.replace(/^(A very |The )/, '').toLowerCase(), pic, art: () => _p3aPicSvg(pic) }; }
+    if (k === 'b') { const d = GARDEN_BUGS[i]; if (!d) return null; return { k, thing: d.name.toLowerCase(), pic: /bee/.test(d.id) ? 'bee' : /butterfly|admiral|brimstone|cabbage|moth|dragonfly|damsel|firefly|blue/.test(d.id) ? 'butterfly' : 'beetle', art: () => gardenCatchSvg('bug', d.id, 36, { uid: 'p3ab' + d.id }) }; }
+    if (k === 'c') { const d = GARDEN_CREATURES[i]; if (!d) return null; const pic = /fox/.test(d.id) ? 'fox' : /hedgehog/.test(d.id) ? 'hedgehog' : /frog/.test(d.id) ? 'frog' : /otter/.test(d.id) ? 'otter' : /rabbit/.test(d.id) ? 'hare' : /snail/.test(d.id) ? 'snail' : /bee/.test(d.id) ? 'bee' : /mallard|goose/.test(d.id) ? 'duck' : /butterfly|admiral|brimstone|cabbage|moth|dragonfly|firefly/.test(d.id) ? 'butterfly' : /ladybird|beetle/.test(d.id) ? 'beetle' : /cat/.test(d.id) ? 'fox' : 'bird'; return { k, thing: d.name.replace(/^(A very |The )/, '').toLowerCase(), pic, art: () => _p3aPicSvg(pic) }; }
     if (k === 'd') { const ids = typeof _GSF_BY !== 'undefined' ? [..._GSF_BY.keys()] : [], id = ids[i]; if (!id) return null; const d = gardenTideFindDef(id); return { k, thing: d ? d.name.toLowerCase() : 'shell', pic: 'boot', art: () => (typeof gardenTideFindSvg === 'function' ? gardenTideFindSvg(id, 36) : _p3aPicSvg('boot')) }; }
     if (k === 'g') { const id = VALE_GAME_IDS[i]; if (!id || !P3_FIRE_GAMES[id]) return null; return { k, thing: 'game', a: P3_FIRE_GAMES[id], pic: 'hare', art: () => _p3aPicSvg('hare') }; }
     const wk = P3_FIRE_WEATHER[i]; if (!wk) return null; return { k, w: wk, thing: wk, pic: wk === 'rain' ? 'rain' : wk === 'snow' ? 'snowflake' : wk === 'stars' ? 'star' : 'cloud', art: () => _p3aPicSvg(wk === 'rain' ? 'rain' : wk === 'snow' ? 'snowflake' : wk === 'stars' ? 'star' : 'cloud') };
@@ -312,7 +314,7 @@ function _p3aTale(code, teller, F, who) {
   const mm = /^m([fbcdgw]\d{1,3})x([fbcdgw]\d{1,3})x([fbcdgw]\d{1,3})$/.exec(s);
   if (mm) {
     const C = [mm[1], mm[2], mm[3]].map(_p3aCard); if (C.some(c => !c)) return null;
-    return { key: 'm-' + s.slice(1), name: (who ? who + '’s' : 'A') + ' made-up tale', mk: 1, lines: [_p3aCardWords(C[0], 'open'), _p3aCardWords(C[1], 'mid'), _p3aCardWords(C[2], 'end')], pics: C.map(c => [c.pic]) };
+    return { key: 'm-' + s.slice(1), name: who === 'You' ? 'Your made-up tale' : (who ? who + '’s' : 'A') + ' made-up tale', mk: 1, lines: [_p3aCardWords(C[0], 'open'), _p3aCardWords(C[1], 'mid'), _p3aCardWords(C[2], 'end')], pics: C.map(c => [c.pic]) };
   }
   return null;
 }
@@ -399,7 +401,8 @@ function _p3aFreeSeat(R, order) {
 function _p3aSitMe(F, seat) {
   if (!F || !seat || typeof gartActRun !== 'function') return;
   const deg = Math.round(Math.atan2((F.y - seat.y) * 30, (F.x - seat.x) * 48) * 180 / Math.PI);
-  try { gartActRun('sit', { act: 'sit', kind: 'log-seat', name: 'the log seat', x: seat.x, y: seat.y, stand: { x: seat.x, y: seat.y }, deg, seated: true }); } catch (e) { /* standing is fine */ }
+  const lift = typeof _gaSeatLift === 'function' ? _gaSeatLift({ seat: 0.32 }) : 6;
+  try { gartActRun('sit', { act: 'sit', kind: 'log-seat', name: 'the log seat', x: seat.x, y: seat.y, stand: { x: seat.x, y: seat.y }, deg, seated: true, lift }); } catch (e) { /* standing is fine */ }
 }
 function _p3aState(R) {
   const D = R.data, turn = D.turn ? (D.turn.w != null ? 'p' + D.turn.w : 'v' + D.turn.v) : 'n';
@@ -556,12 +559,17 @@ valeGameAdd('fire', {
   },
   gather(R) { return R.folk.map(id => { const q = _p3aSeatOfFolk(R, id); return q ? { x: q.x, y: q.y } : _vgBeside(R.at, 1); }); },
   ready(R) {
-    for (const id of R.folk) { const D = gardenFolkDriven(id), V = p3V(id), q = _p3aSeatOfFolk(R, id); if (!D || !V) continue; D.pose = 'sit'; D.face = { x: R.F.x, y: R.F.y }; D.lift = q ? _vfrSeatLift(V, { seat: 0.32 }) : 0; V.drawn = ''; }
+    for (const id of R.folk) {
+      const D = gardenFolkDriven(id), V = p3V(id), q = _p3aSeatOfFolk(R, id); if (!D || !V) continue;
+      const sit = () => { const D2 = gardenFolkDriven(id); if (!D2) return; D2.pose = _vgm.R === R && R.data.ph === 'm' ? 'toast' : 'sit'; D2.face = { x: R.F.x, y: R.F.y }; D2.lift = q ? _vfrSeatLift(V, { seat: 0.32 }) : 0; V.drawn = ''; };
+      if (q && Math.hypot(V.x - q.x, V.y - q.y) > 0.45) { gardenFolkDrive(id, { by: 'game', to: { x: q.x, y: q.y }, gait: 'w', pass: true, noTalk: true, face: { x: R.F.x, y: R.F.y }, then: sit }); continue; }   // (the last steps straight: a log seat is low, they step over the grass to it)
+      sit();
+    }
   },
   readyLine() { return { line: 'Everyone finds a seat round the fire.', big: '' }; },
   go(R) {
     const D = R.data; D.ph = 'm'; D.mmT = performance.now(); R.dirty = true;
-    R.folk.forEach((id, k) => { const Dv = gardenFolkDriven(id); if (Dv) Dv.pose = 'toast'; p3HoldProp(id, ''); D.mmFolk.set(id, { at: performance.now() + (4 + k * 2.2 + (p3Seed(id, _p3Today()) % 3)) * 1000, out: id === 'pip' ? 4 : 2 + (p3Seed('mm' + id, _p3Today()) % 3 === 0 ? 1 : 0) }); });
+    R.folk.forEach((id, k) => { const Dv = gardenFolkDriven(id); if (Dv && !Dv.to) Dv.pose = 'toast'; p3HoldProp(id, ''); D.mmFolk.set(id, { at: performance.now() + (4 + k * 2.2 + (p3Seed(id, _p3Today()) % 3)) * 1000, out: id === 'pip' ? 4 : 2 + (p3Seed('mm' + id, _p3Today()) % 3 === 0 ? 1 : 0) }); });
   },
   tick(R, dt, now) {
     const D = R.data;
