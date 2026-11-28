@@ -326,9 +326,6 @@ function gardenFishOpenAt(x, y) {
   let k0 = 1; try { const b = typeof gardenIslandBaseCell === 'function' ? gardenIslandBaseCell(x, y) : null, rg = b && b.region && ((gardenIslandData() || {}).regions || []).find(r => r.id === b.region); if (rg && rg.theme === 'mountain') k0 = 1.9; } catch (e) { k0 = 1; }
   const W = GARDEN_WORLD, rx = GW_FLOAT_CLEAR * k0 / W.cellW, ry = GW_FLOAT_CLEAR * k0 / W.cellH;
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; if (!gardenWaterContainsPoint(x + Math.cos(a) * rx, y + Math.sin(a) * ry)) return false; }
-  // (polish) and the float's own spot is water as painted: a cell middle the layout calls water but the painting shows as bank or rock
-  // sat the float on the ground (the collision audit's cast-on-dry). Before the water is drawn the cells decide, as above.
-  if (typeof gardenPaintedWaterAt === 'function') { const ex = 4 / W.cellW, ey = 3 / W.cellH; for (const [qx, qy] of [[x, y], [x - ex, y], [x + ex, y], [x, y - ey], [x, y + ey]]) if (gardenPaintedWaterAt(qx, qy) === false) return false; }
   return true;
 }
 /** Keep river clicks and their cell-centred floats in the same open water. */
