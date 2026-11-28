@@ -275,10 +275,12 @@ function gardenGrowPlantBubble(p, m, items) {
   if (p.bred) {
     out.title = gardenGrowPlantName(p);
     const rec = !m.visit ? _gdG().plants[p.uid] : null, hd = gardenGrowHueDef(p.bred);
-    if (rec && rec.xd) out.hint = rec.xk ? `Bred with pollen from a friend’s vale, ${_gwcDay(rec.xd)}.` : `Your bees bred this colour, ${_gwcDay(rec.xd)}.`;
+    if (rec && rec.xd) out.hint = rec.xk ? `Bred with pollen from ${_gwcFriendWhose(rec.xk)} vale, ${_gwcDay(rec.xd)}.` : `Your bees bred this colour, ${_gwcDay(rec.xd)}.`;
     else if (m.visit) out.hint = hd.need === 'two' ? 'A colour only two vales together can make.' : 'Their bees bred this colour.';
   }
   if (!gardenGrowCrossable(p.def)) return out.title || out.hint ? out : null;
+  // a friend watered it: it counts double tonight
+  if (!m.visit && !out.hint) { const g = _gdG(), days = new Set([m.today, _gdAddDays(m.today, -1)]); if (_gwcFriendWatered(g, days).has(p.uid)) out.hint = 'A friend watered this. The bees will be busy here tonight.'; }
   // neighbours of one kind: what the bees may do with them tonight
   if (!m.visit && !out.hint) {
     const nb = m.plants.filter(q => q !== p && q.def.id === p.def.id && Math.abs(q.x - p.x) <= 1 && Math.abs(q.y - p.y) <= 1);
@@ -300,6 +302,11 @@ function gardenGrowPlantBubble(p, m, items) {
     else items.push({ svg: _GWC_BRUSH_GLYPH, label: 'Dab pollen: then brush it on another of its kind', run: () => gardenGrowDab(p) });
   }
   return out.title || out.hint ? out : null;
+}
+/** "Sam's": the friend whose pollen it was, worked out on this device from the short key (the key never names anyone; nor does this leave the screen). */
+function _gwcFriendWhose(fk) {
+  try { for (const f of typeof _gscFriendList === 'function' ? _gscFriendList() : []) if (gardenHash('gw|' + f.id).toString(36) === fk) return _gscFirst(f.id) + '’s'; } catch (e) { /* a friend's */ }
+  return 'a friend’s';
 }
 function _gwcDay(iso) { try { const d = new Date(String(iso) + 'T12:00:00'); return isNaN(d) ? String(iso) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long' }); } catch (e) { return String(iso); } }
 const _GWC_BRUSH_GLYPH = '<svg viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><path d="M5.5 -9.5L9.5 -5.5L-1.5 5.5L-5.5 1.5Z" fill="#b8864a"/><path d="M5.5 -9.5L7.5 -7.5L-3.5 3.5L-5.5 1.5Z" fill="#d8a86a"/><path d="M-5.5 1.5L-1.5 5.5L-3 7.2Q-7.6 11 -10.4 10.4Q-11 7.6 -7.2 3Z" fill="#f2c84a"/><path d="M-7.6 4.6Q-9.4 7.6 -9.6 9.6" stroke="#c8902a" stroke-width="1" fill="none"/><circle cx="-8.4" cy="8.4" r="1.2" fill="#fff0a0"/></svg>';

@@ -132,6 +132,15 @@ function gardenGrowFrame(now) {
   }
   if (_gwbw.followMe) _gwbwPollen(m, now);
   if (_gwbw.ring && now > _gwbw.ringT) { try { _gwbw.ring.remove(); } catch (e) { /* gone */ } _gwbw.ring = null; }
+  _gwbwGlints(m, fun === 'off' ? [] : on ? hives : _gwbwHivesNow(m));   // (a jar can be ready in any weather)
+}
+/** A jar is ready: the hive's roof glints (your own hives on screen, three at most). */
+const GWBW_GLINT = '<g class="gw-glint" pointer-events="none"><circle r="5.5" fill="#fff2b8" opacity=".35"/><path d="M0 -6.5L1.3 -1.3L6.5 0L1.3 1.3L0 6.5L-1.3 1.3L-6.5 0L-1.3 -1.3Z" fill="#fff6d0"/><circle r="1.3" fill="#ffffff"/></g>';
+function _gwbwGlints(m, hives) {
+  if (!_gwbw.glints) _gwbw.glints = [];
+  const ready = m.visit ? [] : hives.filter(h => { if (h.kind === 'feature') return false; const d = gardenDecorById(m, h.uid); const i = d && gardenGrowHiveInfo(d, m); return !!(i && i.ready); }).slice(0, 3);
+  while (_gwbw.glints.length < ready.length) { const S = gardenWorldAdd({ svg: GWBW_GLINT, x: -99, y: -99, lift: 0, hit: 0, ground: false, nodeAttrs: { 'pointer-events': 'none' }, update(dt, S2) { if (!S2.h) { S2.x = -99; S2.y = -99; return; } S2.t = (S2.t || 0) + dt; S2.x = S2.h.ex + 0.08; S2.y = S2.h.ey + 0.05; S2.lift = S2.top + Math.sin(S2.t * 1.7) * 1.6; S2.z = S2.h.ey + 0.06; } }); _gwbw.glints.push(S); }
+  _gwbw.glints.forEach((S, i) => { const h = ready[i] || null; S.h = h; if (h) S.top = h.el + (h.id === 'bee-skep' ? 22 : 30); });
 }
 /** On a visit with your bees: the flower you stand by, in bloom, a kind they can mix: after a moment, its pollen goes home with you. */
 function _gwbwPollen(m, now) {

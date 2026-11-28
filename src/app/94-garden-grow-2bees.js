@@ -135,9 +135,9 @@ function gardenGrowDecorBubble(d, m, items, ci) {
   const pv = _gdG().wd['gw.hv.' + d.uid]; if (pv && pv.n) bits.push(`${pv.n} jar${pv.n === 1 ? '' : 's'} from this hive so far.`);
   return { hint: bits.join(' ') };
 }
-/** Look in on the bees: the lid lifts (the look pose), a low hum, the hive's bubble, and the reach ring for a few seconds. */
+/** Look in on the bees: you reach in and lift the lid (the pick pose), a low hum, the hive's bubble, and the reach ring for a few seconds. */
 function gardenGrowLookIn(d) {
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('look', 1300); } catch (e) { /* a pose is a nicety */ }
+  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 1300); } catch (e) { /* a pose is a nicety */ }
   try { if (typeof wdSound === 'function') wdSound([[110, 0.9, 'sine', 0.03], [165, 0.7, 'triangle', 0.015, 0.1]]); } catch (e) { /* no sound */ }
   if (typeof gardenGrowReachRing === 'function') gardenGrowReachRing(d.x + (d.def.w || 1) / 2, d.y + (d.def.h || 1) / 2);
   return true;
