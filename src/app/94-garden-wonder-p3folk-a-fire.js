@@ -60,6 +60,19 @@ const P3_SHADOWS = Object.freeze({
   duck: { m: 'bob', d: 'M-12 -6C-12 -10 -6 -11 0 -9C1 -14 6 -16 9 -13L13 -12L9 -10C9 -8 8 -7 7 -6C8 -2 4 0 -2 0C-8 0 -12 -2 -12 -6Z' },
   goose: { m: 'walk', d: 'M-12 -6C-12 -10 -6 -11 -1 -10L1 -20C2 -24 7 -24 8 -21L12 -20L8 -18L5 -9C8 -7 7 -2 2 -1V0H0V-1H-4V0H-6V-1C-10 -2 -12 -4 -12 -6Z' },
   umbrella: { m: 'sway', d: 'M-14 -14C-12 -24 12 -24 14 -14C12 -16 9 -16 7 -14C5 -16 2 -16 0 -14C-2 -16 -5 -16 -7 -14C-9 -16 -12 -16 -14 -14ZM-1 -14H1V-2C1 1 -4 1 -4 -2H-3C-3 -1 -1 -1 -1 -2Z' },
+  // (places, for friend treasure's clue cards: the same hand)
+  wave: { m: 'bob', d: 'M-15 -6C-11 -12 -7 -12 -3 -6C1 -12 5 -12 9 -6C11 -9 13 -10 15 -9V-3H-15Z' },
+  bench: { m: 'sway', d: 'M-14 -10H14V-7H-14ZM-12 -7H-10V0H-12ZM10 -7H12V0H10ZM-14 -17H14V-14H-14ZM-12 -14H-10V-10H-12ZM10 -14H12V-10H10Z' },
+  lamp: { m: 'glow', d: 'M-1 0V-20H1V0ZM-5 -20L-3 -28H3L5 -20ZM-2 -28L0 -31L2 -28ZM-4 0V-2H4V0Z' },
+  well: { m: 'sway', d: 'M-11 0V-9H11V0ZM-10 -9V-22H-8V-9ZM8 -9V-22H10V-9ZM-13 -22L0 -28L13 -22Z' },
+  sign: { m: 'sway', d: 'M-1 0V-18H1V0ZM-11 -22H8L12 -18.5L8 -15H-11Z' },
+  stones: { m: 'sway', d: 'M-14 0L-13 -14H-8L-7 0ZM-4 0L-3 -20H3L4 0ZM7 0L8 -12H13L14 0Z' },
+  shell: { m: 'bob', d: 'M0 -1L-12 -9C-11 -17 11 -17 12 -9ZM-3 -1H3V1H-3Z' },
+  house: { m: 'sway', d: 'M-12 0V-12L0 -22L12 -12V0ZM6 -16V-22H9V-13.5Z' },
+  gate: { m: 'sway', d: 'M-13 0V-16H-11V0ZM11 0V-16H13V0ZM-11 -14H11V-12H-11ZM-11 -7H11V-5H-11ZM-6 -12H-4V-7H-6ZM4 -12H6V-7H4Z' },
+  lighthouse: { m: 'glow', d: 'M-6 0L-4 -22H4L6 0ZM-5 -22V-25H5V-22ZM-3 -25L0 -29L3 -25Z' },
+  mill: { m: 'sway', d: 'M-6 0L-4 -16H4L6 0ZM0 -18L-12 -28L-11 -29L0 -19ZM0 -18L12 -28L13 -27L1 -18ZM0 -18L-11 -8L-12 -9L-1 -18ZM0 -18L11 -7L10 -6L0 -17Z' },
+  apple: { m: 'sway', d: 'M0 -2C-8 -2 -10 -10 -7 -14C-5 -16 -2 -16 0 -14C2 -16 5 -16 7 -14C10 -10 8 -2 0 -2ZM0 -14L1 -19L3 -19L1 -14Z' },
 });
 function _p3aPics(pics, seed) {
   let s = '<g class="p3a-show" aria-hidden="true">';
