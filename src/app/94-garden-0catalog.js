@@ -277,6 +277,10 @@ const GARDEN_PLANTS = _gdRows([
   _gP('titan-arum', 'Titan arum', 'exotic', 'legendary', 'ancient', 'all', { form: 'titan', c: '#7a1a3a', c2: '#e6d36a', leaf: '#4f7f3a', h: 2.4 }, { price: 0, unlock: { ribbon: 'master-gardener' }, special: 'rare-bloom', blurb: 'Blooms for two days every few weeks. People travel to see it.' }),
   /* after dark (94-garden-zz-afterdark-*.js): found, never sold */
   _gP('starbloom', 'Starbloom', 'flower', 'epic', 'medium', 'all', { form: 'star', c: '#d8c8ff', c2: '#fff4c8', leaf: '#4a6a5a', h: 0.8, v: ['#d8c8ff', '#c8d8ff', '#f4e0ff'] }, { yield: _G_CUT(14, 48), price: 0, unlock: { find: 1 }, night: 1, glow: 1, attracts: ['moth'], blurb: 'It grows where a star fell. From a seed of it, it grows in your own beds too, and glows all night.' }),
+  /* (p1pockets) grown only in the work bed (94-garden-p1pockets-8workbed.js): its oldest blooms go to seed on a Monday. Found, never sold */
+  _gP('quiet-poppy', 'Quiet poppy', 'flower', 'rare', 'medium', 'all', { form: 'poppy', c: '#d8889a', c2: '#3a2a3a', leaf: '#6a8c5a', h: 0.8, v: ['#d8889a', '#f0c8d0', '#b8687a'] }, { yield: _G_CUT(8, 48), price: 0, unlock: { find: 1 }, attracts: ['bumblebee'], blurb: 'A soft pink poppy that only grows from the work bed’s seed. It nods, and says nothing.' }),
+  _gP('hush-aster', 'Hush aster', 'flower', 'rare', 'medium', 'all', { form: 'star', c: '#8a8ad8', c2: '#f4d060', leaf: '#5a7a5a', h: 0.75, v: ['#8a8ad8', '#b8a8e8', '#6a7ac8'] }, { yield: _G_CUT(8, 48), price: 0, unlock: { find: 1 }, attracts: ['peacock-butterfly'], blurb: 'Lavender-blue stars on a quiet stem. Grown from the work bed’s seed, nowhere else.' }),
+  _gP('lamplight-daisy', 'Lamplight daisy', 'flower', 'rare', 'medium', 'all', { form: 'daisy', c: '#f8e8a8', c2: '#e8a030', leaf: '#5a8a4a', h: 0.6, v: ['#f8e8a8', '#fff4d0', '#f0d080'] }, { yield: _G_CUT(8, 48), price: 0, unlock: { find: 1 }, glow: 1, attracts: ['moth'], blurb: 'A daisy the colour of a lit window. It comes only from the work bed, and it glows a little after dark.' }),
   _gP('field-mushroom', 'Field mushroom', 'veg', 'uncommon', 'fast', ['summer', 'autumn'], { form: 'mushroom', c: '#f2eadc', c2: '#a87a6a', leaf: '#6a5a4a', h: 0.3 }, { yield: { n: [1, 2], regrow: 0, sell: 4 }, price: 0, unlock: { find: 1 }, blurb: 'Under the trees the morning after rain. For the pot.' }),
 ]);
 const _GD_PLANT = new Map(GARDEN_PLANTS.map(p => [p.id, p]));
@@ -589,6 +593,11 @@ const GARDEN_DECOR = _gdRows([
     ['hf-curio-shelf', 'Curio shelf', 35, { hp: 'wall', hw: 96, hd: 0, hh: 46, fk: 'curios', look: { c: '#8a5a32', c2: '#d8b45a' }, blurb: 'Home. A little shelf for four small finds, and the first coin you ever earned, framed.' }],
     ['hf-trophy-wall', 'Trophy wall', 60, { lv: 4, hp: 'wall', hw: 156, hd: 0, hh: 64, fk: 'trophy', look: { c: '#6a4426', c2: '#d8b45a' }, blurb: 'Home. Your three heaviest fish, each on a board with a brass plate of its weight. It keeps itself up to date.' }],
   ]),
+  /* (p1pockets) small delights, placed by you like any decoration; any thing of their kind does what its kind does (94-garden-p1pockets-7tumble.js,
+     -7chime.js, -8workbed.js; painted in 94-garden-native-painted-decor-9p1.js). The first of each comes as a present (the doorstep, Tam's letter) */
+  _gD('pebble-tumbler', 'Pebble tumbler', 'ornament', { price: 45, lv: 3, look: { c: '#8a6a46', c2: '#9aa2a6', h: 0.75 }, blurb: 'A wooden drum on a trestle. River pebbles in, a day of turning, and out they come polished, with whatever was hidden inside them showing.' }),
+  _gD('chime-hoop', 'Chime hoop', 'ornament', { price: 30, lv: 2, look: { c: '#3a3e40', c2: '#b08c5e', h: 1.8 }, blurb: 'An iron arm on an oak post, with a wooden hoop. Thread on what you find, shells, sea glass, stones, and it rings when the real wind blows.' }),
+  _gD('work-bed', 'Work bed', 'planter', { w: 2, craft: 1, price: 0, look: { c: '#8a6a46', c2: '#d8708a', h: 0.45 }, blurb: 'A little raised bed of twelve squares. It looks after itself while you are busy elsewhere, and flowers in the colours you choose.' }),
   /* after dark (94-garden-zz-afterdark-*.js), painted in 94-garden-native-painted-decor-afterdark.js */
   _gD('moth-sheet', 'Moth sheet', 'light', { w: 1, price: 7, lv: 3, glow: 1, look: { c: '#f6f2e8', c2: '#ffd36a', h: 1.8 }, effect: { kind: 'play', game: 'moth-sheet' }, habitat: _gdF(['moth', 'firefly', 'cicada']), blurb: 'A white sheet and a lantern. On a warm night the moths come to it, a few at first, then more.' }),
   _gD('weathervane', 'Weathervane', 'ornament', { price: 6, lv: 2, look: { c: '#2f3438', c2: '#c8a24a', h: 2 }, effect: { kind: 'play', game: 'weather-vane' }, blurb: 'A cockerel on a post. Tell it what tomorrow will be, and find out if you were right.' }),
@@ -799,6 +808,10 @@ const GARDEN_RIBBONS = _gdRows([
   // (p1pockets) things on show at home, and today's odd things (94-garden-p1pockets-1kit.js gardenP1Facts)
   { id: 'home-museum', label: 'A home museum', hint: 'Put ten things on show in your house.', icon: 'landmark', fact: 'p1OnShow', of: 10, reward: { i: { 'decor:hf-tank-wall': 1 } } },
   { id: 'odd-one-out', label: 'Odd one out', hint: 'Find 25 different odd things around the vale.', icon: 'search', fact: 'p1Odd', of: 25, reward: { c: 120, i: { 'decor:driftwood-seat': 1 } } },
+  // (p1pockets) the small delights: polished stones, a chime in tune, letters from the vale's folk (94-garden-p1pockets-1kit.js gardenP1Facts)
+  { id: 'polished', label: 'Polished', hint: 'Tumble every kind of polished stone.', icon: 'gem', fact: 'p1Stones', of: 6, reward: { i: { 'decor:hare-statue': 1 } } },
+  { id: 'in-tune', label: 'In tune', hint: 'Hang a chime that rings all five notes.', icon: 'music', fact: 'p1Tune', of: 5, reward: { i: { 'decor:wind-chimes': 1 } } },
+  { id: 'pen-friend', label: 'Pen friend', hint: 'Get a letter back from five of the vale’s folk.', icon: 'mail', fact: 'p1Pen', of: 5, reward: { c: 60, i: { 'decor:hf-wall-clock': 1 } } },
   { id: 'night-garden', label: 'Night garden', hint: 'Spot 3 visitors that only come out at night.', icon: 'moon', fact: 'nightVisitors', of: 3, reward: { c: 50, i: { 'seed:glowcap': 2 } } },
   { id: 'four-seasons', label: 'Four seasons', hint: 'Tend your garden in all four seasons.', icon: 'calendar-range', fact: 'seasons', of: 4, reward: { c: 120, i: { 'seed:sakura': 1 } } },
   { id: 'decorator', label: 'Decorator', hint: 'Place 12 decorations.', icon: 'paintbrush', fact: 'decorPlaced', of: 12, reward: { c: 50, i: { 'decor:gazing-ball': 1 } } },

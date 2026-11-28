@@ -79,7 +79,7 @@ const GARDEN_KINDS = Object.freeze({
   /* things that ring, play or chime */
   chapel: { name: 'the chapel bell', arts: ['chapel'], words: ['chapel'], acts: [{ act: 'bell', stand: [0, 0.6], deg: -90 }], pet: 'bell' },
   bell: { name: 'the bell', art: 'bell', place: true, words: ['bell'], acts: [{ act: 'bell', stand: [0, 0.6], deg: -90 }], pet: 'bell' },   // a ship's bell on a post (no drawing yet: offers nothing until one is drawn)
-  chime: { name: 'the wind chimes', decor: ['wind-chimes', 'can-chimes'], words: ['chime', 'chimes'], pet: 'chime' },
+  chime: { name: 'the wind chimes', decor: ['wind-chimes', 'can-chimes', 'chime-hoop'], words: ['chime', 'chimes'], pet: 'chime' },   // (p1pockets: the chime hoop you thread finds on, 94-garden-p1pockets-7chime.js)
   'music-box': { name: 'the music box', art: 'musicbox', place: true, decor: ['dc-gramophone'], words: ['music', 'gramophone'], pet: 'music' },
   // a band's pitch (music, 20 Nov): four places, each one player's, each with its own instrument (the fiddle on its stool, the squeezebox on a
   // crate, the tin whistle in the open case, the frame drum by a sack); whoever plays at once adds a part to one tune (94-garden-zz-7act-3music.js)
@@ -142,6 +142,11 @@ const GARDEN_KINDS = Object.freeze({
   'standing-tree': { name: 'the tree', words: ['tree', 'birch', 'oak', 'ash', 'beech', 'rowan', 'alder', 'willow', 'pine', 'yew', 'holly', 'hawthorn', 'chestnut', 'sapling', 'elder', 'lime'], noPerch: true },   // a tree a painter drew as a thing: its moves come from its trunk (the walker's trunk list)
   sundial: { name: 'the sundial', arts: ['sundial'], paint: 'sundial', w: 0.8, h: 0.4, words: ['sundial', 'dial'], pet: 'board', top: 30 },
   postbox: { name: 'the post box', arts: ['postbox'], paint: 'postbox', w: 0.6, h: 0.3, words: ['postbox', 'letterbox', 'mailbox'], noPerch: true },
+
+  // (p1pockets) placed by you like any decoration, or by a layout as a `things` row: any tumbler turns river pebbles, any work bed flowers
+  // from focus time only (94-garden-p1pockets-7tumble.js, -8workbed.js)
+  tumbler: { name: 'the tumbler', decor: ['pebble-tumbler'], words: ['tumbler'], noPerch: true },
+  'work-bed': { name: 'the work bed', decor: ['work-bed'], words: ['workbed'], noPerch: true },
   maypole: { name: 'the maypole', decor: ['dc-maypole'], words: ['maypole'], pet: 'maypole' },
   mill: { name: 'the mill', arts: ['mill', 'windmill'], decor: ['play-mill', 'windmill'], words: ['mill', 'windmill'], pet: 'mill' },
   stall: { name: 'the stall', arts: ['stall', 'shop', 'tackle'], words: ['stall', 'shop'], pet: 'stall' },
