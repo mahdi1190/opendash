@@ -26,7 +26,7 @@ const P3_SCENES = Object.freeze({
     lines: Object.freeze(['Happy birthday to you, happy birthday to you...', 'Make a wish! Not out loud. That’s the rule.']),
     steps: [
       { cam: ['stage', 'you'], t: 1.2 },
-      { gather: 'crowd', max: 9 },
+      { gather: 'crowd', max: 14 },   // (guests on their way from the dusk's party places get there)
       { fx: 'p3cake' },
       { cam: ['stage', 'teller', 'crowd'], t: 1.6 },
       { pose: 'crowd', p: 'sing', face: 'stage' },
@@ -45,7 +45,7 @@ const P3_SCENES = Object.freeze({
     lines: Object.freeze(['Happy birthday! We all came. Well, most of us. Perpetua is on her way.', 'Cake! Make a wish. Don’t tell us. We’ll know anyway, by your face.']),
     steps: [
       { cam: ['stage', 'you'], t: 1.2 },
-      { gather: 'crowd', max: 11 },
+      { gather: 'crowd', max: 14 },
       { fx: 'p3cake' },
       { cam: ['stage', 'teller', 'crowd', 'you'], t: 1.6 },
       { pose: 'teller', p: 'cheer', face: 'you' },

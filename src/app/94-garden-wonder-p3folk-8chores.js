@@ -2,8 +2,9 @@
    FOLK TO PLAY WITH, step 8: seasonal chores you can join. On some days of each season one of the folk is busy at a job you can see from
    a way off, with what they need set out beside them. Walk up: E "Lend a hand". A short game, never a fail, better with two (a friend near
    you gets Join in: folk3's engine does the invite, the join, the chip, Leave, the sync and the friendship).
-     wall   Bramble, spring, Tue and Fri: at the end of a wall (a `wall` thing nearest his home), a heap of field stones and a new piece
-            of wall growing course by course: a gap shows, pick the stone that fits; five courses
+     wall   Bramble, spring, Tue and Fri: at the end of a wall (a `wall` thing nearest his home; with none open within reach, a new bit
+            of wall on open ground near his home), a heap of field stones and a new piece of wall growing course by course: a gap
+            shows, pick the stone that fits; five courses
      brook  Pip, summer, Mon and Thu mornings: on the bank of flowing water (a river line of the layout's own, never within ten cells of a
             mill), nearest his holt: leaves, twigs and odd things float past; E when one is in front of your net; eight things
      press  Quince, autumn, Mon and Thu afternoons: on open ground by fruit trees nearest her home: a cider press; turn it when the marker is
@@ -51,7 +52,17 @@ function _p3cWallSite(home) {
       const d = home ? Math.hypot(px - home.x, py - home.y) : 0; if (d < bd) { bd = d; best = { x, y, px, py, face: -s, side: s }; }
     }
   }
-  return best && bd < 40 ? best : null;
+  if (best && bd < 40) return best;
+  // (no wall of the layout's within reach, or none open yet: he builds a new bit of wall on open ground near his home, from nothing,
+  // course by course, by terrain alone; the stub stands clear of everything drawn, with room for him on its near side)
+  if (!home) return null;
+  for (const [dx, dy] of [[2.2, 1.4], [-2.2, 1.4], [2.8, 0.4], [-2.8, 0.4], [0.6, 2.8], [-0.6, 2.8], [3.4, 1.8], [-3.4, 1.8]]) {
+    const s = dx > 0 ? 1 : -1, px = home.x + dx, py = home.y + dy, x = px - s * 1.2, y = py + 0.3;
+    if (!_p3cOpen(px, py) || !_p3cGround(px, py) || !_p3cGround(px - 0.6, py) || !_p3cGround(px + 0.6, py)) continue;
+    if (!p3StandOk(px - 0.6, py) || !p3StandOk(px + 0.6, py) || !p3StandOk(x, y)) continue;
+    return { x, y, px, py, face: s, side: -s };
+  }
+  return null;
 }
 function _p3cBrookSite(home) {
   const R = (gardenIslandData().presentation || {}).rivers || {}, mills = _p3cMills();
@@ -157,6 +168,7 @@ p3On('solids', () => {
   const site = _p3c.sites.get(T.C.id + '.' + m.season); if (!site) return [];
   if (T.C.id === 'press') return [{ x0: site.px - 0.42, y0: site.py - 0.3, x1: site.px + 0.42, y1: site.py + 0.04, src: 'the cider press' }];
   if (T.C.id === 'logs') return [{ x0: site.px - 0.4, y0: site.py - 0.3, x1: site.px + 0.4, y1: site.py + 0.04, src: 'the log stack' }];
+  if (T.C.id === 'wall') return [{ x0: site.px - 0.74, y0: site.py - 0.18, x1: site.px + 0.74, y1: site.py + 0.04, src: 'the new bit of wall and its heap of stones' }];   // (courses one side, the heap the other: the drawn base, rule 15)
   return [];
 });
 /* ---------- the row: Lend a hand ---------- */

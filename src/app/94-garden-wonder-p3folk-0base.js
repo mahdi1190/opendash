@@ -181,6 +181,7 @@ function _p3DoorTick(m) {
     const at = p3DoorStand(door, (p3Seed(q.id, today) % 2) ? 1 : -1); if (!at) continue;
     _p3.door = { id: q.id, why: q.why, o: q.o, at, door, phase: 'go', t0: now };
     gardenFolkDrive(q.id, { to: at, gait: 'w', by: 'week', face: { x: door.x, y: door.y + 3 }, then: () => { const Dd = _p3.door; if (!Dd || Dd.id !== q.id) return; Dd.phase = 'wait'; Dd.t0 = performance.now(); const near = Math.hypot(_gw.px - at.x, _gw.py - at.y); if (near > 6) p3Ambient(q.o.knockWords || (q.o.house === false ? `${p3Name(q.id)} is waiting where you came in.` : `${p3Name(q.id)} is at your door.`), 8000); } });
+    if (q.o.carry) p3HoldProp(q.id, q.o.carry);   // (what they bring, in their hand all the way: a keepsake comes wrapped)
     return;
   }
 }

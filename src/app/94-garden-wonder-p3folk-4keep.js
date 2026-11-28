@@ -28,6 +28,7 @@ function _p3kTick(m) {
     const had = Number(W['p3k.' + id]) || 0, h = p3KeepDue(id, wdKinHeart(id), had); if (!h) continue;
     const d = P3_KEEP[id][h]; if (typeof GardenPaintedDecor !== 'undefined' && !GardenPaintedDecor.has(d)) continue;   // (never a keepsake that is not painted yet)
     p3DoorWant(id, 'keep', {
+      carry: 'parcel',
       arrive: (V, done) => {
         _p3kGive(id, h);
         const ok = p3Moment('p3-keepsake', { teller: id, lines: [_p3kLine(id, h)], replay: true }, { who: id, prop: 'k:' + d });

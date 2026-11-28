@@ -74,6 +74,13 @@ function _p3bBuntSvg(span, seed) {
 function _p3bPosts(door) {
   // (free ground clear of everything drawn: never on a bed, a sign or a pot by the door; a step out from the door if the step itself is busy)
   for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (p3StandOk(a.x, a.y) && p3StandOk(b.x, b.y)) return [a, b]; }
+  // (a door in a bank, or with a pot or a bed on one side: the two posts each where there is room, still either side of the door,
+  // the string level between them; a little further out before giving up)
+  const W = [0.95, 1.15, 1.35, 1.6, 1.9, 2.2];
+  for (const dy of [0.35, 0.8, 1.25]) {
+    const L = W.find(w => p3StandOk(door.x - w, door.y + dy)), R = W.find(w => p3StandOk(door.x + w, door.y + dy));
+    if (L != null && R != null && L + R <= 3.8) return [{ x: door.x - L, y: door.y + dy }, { x: door.x + R, y: door.y + dy }];
+  }
   return null;
 }
 function _p3bBuntUp(id, m) {
