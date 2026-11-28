@@ -11,9 +11,9 @@
    what is off screen, and nothing runs while the garden is hidden. A friend key never leaves this device.
    ============================================================ */
 const _gwbw = { pool: [], used: 0, at: 0, sig: '', hives: [], follow: [], ring: null, ringT: 0, pol: { at: 0, near: '', since: 0, took: new Set(), visit: '', said: '' }, ph: 0 };
-const GWBW_BEE = '<g class="gw-bee"><ellipse cx="-1.5" cy="-3.9" rx="1.7" ry="1.1" fill="#eef6fa" opacity=".88"/><ellipse cx="1.4" cy="-4" rx="1.5" ry="1" fill="#eef6fa" opacity=".8"/><ellipse cx="0" cy="-1.7" rx="2.7" ry="1.75" fill="#e8a628"/><rect x="-1" y="-3.4" width=".85" height="3.5" fill="#2c2520"/><rect x=".7" y="-3.3" width=".75" height="3.3" fill="#2c2520"/><circle cx="-2.3" cy="-1.9" r=".9" fill="#2c2520"/><ellipse cx="-.6" cy="-2.6" rx="1" ry=".45" fill="#fff6c8" opacity=".55"/></g>';
+const GWBW_BEE = '<g class="gw-bee" transform="scale(1.2)"><ellipse cx="-1.5" cy="-3.9" rx="1.7" ry="1.1" fill="#eef6fa" opacity=".88"/><ellipse cx="1.4" cy="-4" rx="1.5" ry="1" fill="#eef6fa" opacity=".8"/><ellipse cx="0" cy="-1.7" rx="2.7" ry="1.75" fill="#e8a628"/><rect x="-1" y="-3.4" width=".85" height="3.5" fill="#2c2520"/><rect x=".7" y="-3.3" width=".75" height="3.3" fill="#2c2520"/><circle cx="-2.3" cy="-1.9" r=".9" fill="#2c2520"/><ellipse cx="-.6" cy="-2.6" rx="1" ry=".45" fill="#fff6c8" opacity=".55"/></g>';
 function _gwbwWeather(m) { return !!m && GROW_BEES.seasons.includes(m.season) && GROW_BEES.tods.includes(m.tod) && !(m.rain && (m.rain.now || m.rain.snow)); }
-function _gwbwIdle(S) { S.st = 'idle'; S.x = -99; S.y = -99; S.lift = 0; S.z = -1; }
+function _gwbwIdle(S) { S.st = 'idle'; S.x = -99; S.y = -99; S.lift = 0; S.z = null; }
 /** A bee sprite from the pool (made once, reused). */
 function _gwbwBee() {
   let S = _gwbw.pool.find(b => b.st === 'idle' && !b.own);
@@ -22,7 +22,7 @@ function _gwbwBee() {
     S = gardenWorldAdd({ svg: GWBW_BEE, x: -99, y: -99, lift: 0, hit: 0, ground: false, update: _gwbwStep, nodeAttrs: { 'pointer-events': 'none' } });
     S.ph = (_gwbw.pool.length * 2.399) % 6.283; _gwbw.pool.push(S);
   }
-  S.st = 'in'; S.t = 0; S.dur = 0.2 + Math.random() * 1.2; S.own = true;
+  S.st = 'in'; S.t = 0; S.dur = 0.2 + Math.random() * 1.2; S.own = true; S.z = null;   // (its depth is its ground row: it changes only when it crosses a third of a cell, never every frame)
   return S;
 }
 function _gwbwFree(S) { S.own = false; S.role = ''; S.hive = null; S.who = null; _gwbwIdle(S); }
@@ -35,12 +35,12 @@ function _gwbwStep(dt, S) {
     const P = S.who && S.who(); if (!P) { _gwbwFree(S); return; }
     if (S.dart) {   // to a flower and back
       const D = S.dart, k = Math.min(1, S.t / D.dur), u = k < 0.5 ? k * 2 : (1 - k) * 2, ease = u * u * (3 - 2 * u);
-      S.x = P.x + (D.x - P.x) * ease; S.y = P.y - 0.15 + (D.y - P.y) * ease; S.lift = 30 + (D.lift - 30) * ease + Math.sin(S.t * 17 + S.ph) * 1.2; S.z = S.y + 0.02;
+      S.x = P.x + (D.x - P.x) * ease; S.y = P.y - 0.15 + (D.y - P.y) * ease; S.lift = 30 + (D.lift - 30) * ease + Math.sin(S.t * 17 + S.ph) * 1.2;
       if (k >= 1) S.dart = null;
       return;
     }
     const a = S.t * 2.1 + S.ph, r = 0.42 + Math.sin(S.t * 0.7 + S.ph) * 0.08;
-    S.x = P.x + Math.cos(a) * r; S.y = P.y - 0.15 + Math.sin(a) * r * 0.45; S.lift = 31 + Math.sin(S.t * 3.3 + S.ph) * 3; S.z = P.y + (Math.sin(a) > 0 ? 0.03 : -0.03);
+    S.x = P.x + Math.cos(a) * r; S.y = P.y - 0.15 + Math.sin(a) * r * 0.45; S.lift = 31 + Math.sin(S.t * 3.3 + S.ph) * 3;
     return;
   }
   const H = S.hive; if (!H) { _gwbwFree(S); return; }
@@ -51,10 +51,10 @@ function _gwbwStep(dt, S) {
     else if (S.st === 'at') { S.from = S.to; S.to = { x: H.ex, y: H.ey, lift: H.el }; S.st = 'back'; S.dur = Math.max(0.9, Math.hypot(S.from.x - H.ex, (S.from.y - H.ey) * 1.3) / 1.7); }
     else { S.st = 'in'; S.dur = 0.6 + Math.random() * 1.6; }
   }
-  if (S.st === 'in') { S.x = H.ex + Math.sin(S.t * 5 + S.ph) * 0.06; S.y = H.ey; S.lift = H.el + 1 + Math.sin(S.t * 7 + S.ph) * 1.2; S.z = H.ey + 0.02; return; }
-  if (S.st === 'at') { const T = S.to; S.x = T.x + Math.sin(S.t * 3.1 + S.ph) * 0.12; S.y = T.y; S.lift = T.lift + 3 + Math.sin(S.t * 6.3 + S.ph) * 2; S.z = T.y + 0.02; return; }
+  if (S.st === 'in') { S.x = H.ex + Math.sin(S.t * 5 + S.ph) * 0.06; S.y = H.ey; S.lift = H.el + 1 + Math.sin(S.t * 7 + S.ph) * 1.2; return; }
+  if (S.st === 'at') { const T = S.to; S.x = T.x + Math.sin(S.t * 3.1 + S.ph) * 0.12; S.y = T.y; S.lift = T.lift + 3 + Math.sin(S.t * 6.3 + S.ph) * 2; return; }
   const k = Math.min(1, S.t / S.dur), A = S.from, B = S.to, arc = Math.sin(k * Math.PI) * (10 + Math.hypot(B.x - A.x, B.y - A.y) * 3);
-  S.x = A.x + (B.x - A.x) * k + Math.sin(S.t * 9 + S.ph) * 0.05; S.y = A.y + (B.y - A.y) * k; S.lift = A.lift + (B.lift - A.lift) * k + arc + Math.sin(S.t * 13 + S.ph) * 1.1; S.z = S.y + 0.02;
+  S.x = A.x + (B.x - A.x) * k + Math.sin(S.t * 9 + S.ph) * 0.05; S.y = A.y + (B.y - A.y) * k; S.lift = A.lift + (B.lift - A.lift) * k + arc + Math.sin(S.t * 13 + S.ph) * 1.1;
   void W;
 }
 /** Where the bees of a hive go: up to twelve flowers in bloom in its reach (those nearest it), with how high their blooms stand. */
@@ -62,8 +62,8 @@ function _gwbwFlowers(m, h) {
   const R = GROW_BEES.reach, cx = h.x + h.w / 2, cy = h.y + h.h / 2, out = [];
   for (const p of m.plants || []) {
     if (p.stage < 4 || !['flower', 'wild', 'water', 'exotic', 'herb'].includes(p.def.cat)) continue;
-    const fx = p.x + (p.fp || 1) / 2, fy = p.y + (p.fp || 1) - 0.15; if (Math.max(Math.abs(fx - cx), Math.abs(fy - cy)) > R) continue;
-    out.push({ x: fx, y: fy, lift: Math.max(9, 64 * 0.75 * ((p.def.look && p.def.look.h) || 0.7) * 0.78), d: Math.hypot(fx - cx, fy - cy) });
+    const fx = p.x + (p.fp || 1) / 2, fy = p.y + (p.fp || 1) + 0.06; if (Math.max(Math.abs(fx - cx), Math.abs(fy - cy)) > R) continue;   // (just in front of its foot: a bee at a bloom is drawn over it, not behind it)
+    out.push({ x: fx, y: fy, lift: Math.max(14, 64 * 0.75 * ((p.def.look && p.def.look.h) || 0.7) * 0.78 + 6), d: Math.hypot(fx - cx, fy - cy), p });
   }
   out.sort((a, b) => a.d - b.d);
   return out.slice(0, 12);
@@ -75,11 +75,11 @@ function _gwbwHivesNow(m) {
     if (!d.def.effect || d.def.effect.kind !== 'hive') continue;
     const h = { uid: d.uid, x: d.x, y: d.y, w: d.def.w || 1, h: d.def.h || 1, at: Number(d.at) || 0 };
     if (!m.visit && !gardenGrowHiveReady(h, m.now)) continue;
-    const ex = d.x + h.w / 2, ey = d.y + h.h - 0.08;
+    const ex = d.x + h.w / 2, ey = d.y + h.h + 0.06;   // (just in front of its foot, the entrance's height above that: drawn over the hive, not behind it)
     if (typeof _gwInView === 'function' && !_gwInView(ex, ey, 3)) continue;
-    out.push(Object.assign(h, { ex, ey, el: d.def.id === 'bee-skep' ? 4 : 6, dist: Math.hypot(ex - _gw.px, ey - _gw.py) }));
+    out.push(Object.assign(h, { ex, ey, el: d.def.id === 'bee-skep' ? 7 : 8.5, dist: Math.hypot(ex - _gw.px, ey - _gw.py) }));
   }
-  if (!m.visit) for (const h of gardenGrowHivesOwn(m)) if (h.kind === 'feature') { const ex = h.x + h.w / 2, ey = h.y + h.h - 0.08; if (typeof _gwInView === 'function' && !_gwInView(ex, ey, 3)) continue; out.push(Object.assign({}, h, { ex, ey, el: 5, dist: Math.hypot(ex - _gw.px, ey - _gw.py) })); }
+  if (!m.visit) for (const h of gardenGrowHivesOwn(m)) if (h.kind === 'feature') { const ex = h.x + h.w / 2, ey = h.y + h.h + 0.06; if (typeof _gwInView === 'function' && !_gwInView(ex, ey, 3)) continue; out.push(Object.assign({}, h, { ex, ey, el: 5, dist: Math.hypot(ex - _gw.px, ey - _gw.py) })); }
   out.sort((a, b) => a.dist - b.dist);
   return out;
 }
@@ -137,7 +137,7 @@ function _gwbwLook(now) {
     for (let i = have; i < GROW_BEES.follow; i++) { const S = _gwbwBee(); if (!S) break; S.role = 'follow'; S.fkey = p.key; S.who = p.at; S.ph = i * 2.094 + (p.key.length * 0.7); S.t = Math.random() * 3; }
   }
   if (_gwbw.followMe) _gwbwPollen(m, now);
-  if (_gwbw.ring && now > _gwbw.ringT) { try { _gwbw.ring.remove(); } catch (e) { /* gone */ } _gwbw.ring = null; }
+  if (_gwbw.ring && now > _gwbw.ringT) { try { _gwbw.ring.remove(); } catch (e) { /* gone */ } _gwbw.ring = null; _gwbwPipsOff(); }
   _gwbwGlints(m, fun === 'off' ? [] : on ? hives : _gwbwHivesNow(m));   // (a jar can be ready in any weather)
 }
 /** A jar is ready: the hive's roof glints (your own hives on screen, three at most). */
@@ -165,7 +165,7 @@ function _gwbwPollen(m, now) {
   if (fresh && list.length < GROW_BEES.pollenPerDay) { list.push([best.def.id, hue]); g.wd[wk] = list; }
   // a bee darts to it and back
   const S = _gwbw.pool.find(b => b.own && b.role === 'follow' && b.fkey === 'me' && !b.dart);
-  if (S) { S.dart = { x: best.x + 0.5, y: best.y + 0.85, lift: Math.max(9, 64 * 0.75 * ((best.def.look && best.def.look.h) || 0.7) * 0.78), dur: 1.6 }; S.t = 0; }
+  if (S) { S.dart = { x: best.x + 0.5, y: best.y + 1.06, lift: Math.max(14, 64 * 0.75 * ((best.def.look && best.def.look.h) || 0.7) * 0.78 + 6), dur: 1.6 }; S.t = 0; }
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'pollen', { p: best.def.id, x: best.x, y: best.y });
   const xk = 'gw.' + today + '.po.' + fk;
   if (fresh && !g.led[xk]) g.led[xk] = { d: today, k: 'gw', x: _gwcXp(g, today, GROW_ECON.pollen), n: 1 };
@@ -180,15 +180,23 @@ function gardenGrowReachRing(x, y) {
   _gwbw.ring = gardenWorldAdd({ svg: `<g class="gw-ring" pointer-events="none"><ellipse cx="0" cy="0" rx="${rx.toFixed(0)}" ry="${ry.toFixed(0)}" fill="#fff6c8" fill-opacity=".07" stroke="#fff6c8" stroke-opacity=".75" stroke-width="2.4" stroke-dasharray="10 9"/><ellipse cx="0" cy="0" rx="${(rx - 3).toFixed(0)}" ry="${(ry - 2).toFixed(0)}" fill="none" stroke="#6a4a14" stroke-opacity=".22" stroke-width="1.2" stroke-dasharray="10 9"/></g>`, x, y, lift: 0, hit: 0, ground: false, z: -50 });
   _gwbwRingFix(_gwbw.ring, y);
   _gwbw.ringT = performance.now() + GROW_BEES.ringMs;
+  // close in, the ring is wider than the view: the flowers the bees visit are marked too, a soft gold ring at each foot
+  if (!_gwbw.pips) _gwbw.pips = [];
+  let flowers = [];
+  try { const m = gardenHere(), d = (m.decor || []).find(q => q.def.effect && q.def.effect.kind === 'hive' && Math.abs(q.x + (q.def.w || 1) / 2 - x) < 0.6 && Math.abs(q.y + (q.def.h || 1) / 2 - y) < 0.6); if (d) flowers = _gwbwFlowers(m, { x: d.x, y: d.y, w: d.def.w || 1, h: d.def.h || 1 }); } catch (e) { flowers = []; }
+  while (_gwbw.pips.length < flowers.length) _gwbw.pips.push(gardenWorldAdd({ svg: GWBW_PIP, x: -99, y: -99, lift: 0, hit: 0, ground: false, nodeAttrs: { 'pointer-events': 'none' } }));
+  _gwbw.pips.forEach((S, i) => { const f = flowers[i]; if (f) { S.x = f.x; S.y = f.y - 0.12; S.z = f.y - 0.12; } else { S.x = -99; S.y = -99; S.z = null; } });
 }
+const GWBW_PIP = '<g class="gw-pip" pointer-events="none"><ellipse rx="15" ry="5.2" fill="#ffe9a0" fill-opacity=".32" stroke="#e8b830" stroke-opacity=".9" stroke-width="1.6" stroke-dasharray="3.4 2.6"/></g>';
 function _gwbwRingFix(S, y) { S.update = () => { S.z = -50; S.y = y; }; }
+function _gwbwPipsOff() { for (const S of _gwbw.pips || []) { S.x = -99; S.y = -99; S.z = null; } }
 /** A friend did something you can see (fx 'grow'): their bee darts to a flower, a brush's dab. */
 function gardenGrowFx(A, ev) {
   if (!A || !ev) return;
   if (ev.e === 'pollen' && Number.isInteger(ev.x) && Number.isInteger(ev.y)) {
     const S = _gwbw.pool.find(b => b.own && b.role === 'follow' && b.fkey === 'a' + A.w && !b.dart);
     const p = typeof gardenPlant === 'function' ? gardenPlant(ev.p) : null;
-    if (S) { S.dart = { x: ev.x + 0.5, y: ev.y + 0.85, lift: Math.max(9, 64 * 0.75 * ((p && p.look && p.look.h) || 0.7) * 0.78), dur: 1.6 }; S.t = 0; }
+    if (S) { S.dart = { x: ev.x + 0.5, y: ev.y + 1.06, lift: Math.max(14, 64 * 0.75 * ((p && p.look && p.look.h) || 0.7) * 0.78 + 6), dur: 1.6 }; S.t = 0; }
     return;
   }
   if (ev.e === 'brush' && Number.isInteger(ev.x) && Number.isInteger(ev.y) && typeof _gllFloat === 'function') { try { _gllFloat(_gw.svg, ev.x, ev.y, '✨', A.n || ''); } catch (e) { /* only a flourish */ } }

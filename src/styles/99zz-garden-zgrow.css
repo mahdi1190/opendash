@@ -32,3 +32,7 @@
   .gw-jkind { min-height: 104px; }
   .gw-jsources { grid-template-columns: 1fr; }
 }
+.gw-jhgrid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.gw-jhoney { min-height: 166px; }
+.gw-jhoney b { font-size: .9rem; line-height: 1.18; }
+.gw-jhoney small { line-height: 1.2; }

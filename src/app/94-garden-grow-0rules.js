@@ -84,17 +84,17 @@ const GROW_HONEY = Object.freeze({
   talker: 'quince',   // the villager who keeps bees (her talk and letters come from 94-garden-grow-2bees.js)
   min: 1.5, single: 0.6,
   sources: Object.freeze([
-    _growSrc('clover', 'Clover', 'clover', ['spring', 'summer', 'autumn'], '#f2d27a', ['light', 'sweet'], 'Clover. Honest stuff. Tastes like a Tuesday.', 'clover and lawn, most of the year'),
-    _growSrc('blossom', 'Orchard blossom', 'orchard', ['spring'], '#f4dc9c', ['light', 'fruity'], 'Blossom honey. Spring in a jar, and it knows it.', 'fruit trees in blossom, in spring'),
-    _growSrc('lime', 'Lime', 'lime', ['summer'], '#e6dd96', ['fresh', 'minty'], 'Lime trees. The bees go silly for them in July. So do I.', 'lime trees, in summer'),
+    _growSrc('clover', 'Clover', 'clover', ['spring', 'summer', 'autumn'], '#eab84a', ['light', 'sweet'], 'Clover. Honest stuff. Tastes like a Tuesday.', 'clover and lawn, most of the year'),
+    _growSrc('blossom', 'Orchard blossom', 'orchard', ['spring'], '#f0c862', ['light', 'fruity'], 'Blossom honey. Spring in a jar, and it knows it.', 'fruit trees in blossom, in spring'),
+    _growSrc('lime', 'Lime', 'lime', ['summer'], '#d8c858', ['fresh', 'minty'], 'Lime trees. The bees go silly for them in July. So do I.', 'lime trees, in summer'),
     _growSrc('heather', 'Heather', 'heather', ['summer', 'autumn'], '#c07a3a', ['deep', 'smoky'], 'Heather honey. It sets like toffee. You have to mean it.', 'the fells, in late summer'),
-    _growSrc('lavender', 'Lavender', 'lavender', ['summer'], '#f0d68a', ['floral', 'soft'], 'Lavender. Tastes like a nice afternoon somebody else planned.', 'lavender in bloom'),
-    _growSrc('wild', 'Wildflower', 'meadow', ['spring', 'summer'], '#eab24a', ['bright', 'flowery'], 'Wildflower. A bit of everything, like a good party.', 'a meadow, or a bed of many flowers'),
-    _growSrc('bramble', 'Bramble', 'bramble', ['summer'], '#d89a42', ['rich', 'berry'], 'Bramble honey. Blackberry flowers, before the blackberries. Patience in a jar.', 'woods and brambles, in summer'),
-    _growSrc('ivy', 'Ivy', 'ivy', ['autumn'], '#e2cf8a', ['thick', 'nutty'], 'Ivy honey. Sets hard as a doorstep. Lovely on toast, if you have a chisel.', 'woods, in autumn'),
+    _growSrc('lavender', 'Lavender', 'lavender', ['summer'], '#e8bc52', ['floral', 'soft'], 'Lavender. Tastes like a nice afternoon somebody else planned.', 'lavender in bloom'),
+    _growSrc('wild', 'Wildflower', 'meadow', ['spring', 'summer'], '#e0a03a', ['bright', 'flowery'], 'Wildflower. A bit of everything, like a good party.', 'a meadow, or a bed of many flowers'),
+    _growSrc('bramble', 'Bramble', 'bramble', ['summer'], '#cc8a30', ['rich', 'berry'], 'Bramble honey. Blackberry flowers, before the blackberries. Patience in a jar.', 'woods and brambles, in summer'),
+    _growSrc('ivy', 'Ivy', 'ivy', ['autumn'], '#e4cc80', ['thick', 'nutty'], 'Ivy honey. Sets hard as a doorstep. Lovely on toast, if you have a chisel.', 'woods, in autumn'),
     _growSrc('sunflower', 'Sunflower', 'sunflower', ['summer', 'autumn'], '#f4b82a', ['golden', 'buttery'], 'Sunflower. Bright as a brass band. Not subtle.', 'sunflowers'),
     _growSrc('thyme', 'Thyme', 'thyme', ['spring', 'summer', 'autumn'], '#d4a04a', ['herby', 'warm'], 'Thyme honey. Old as the hills. The hills would know.', 'herbs in flower, and rocky ground'),
-    _growSrc('watermint', 'Water mint', 'water mint', ['summer'], '#d8c27a', ['cool', 'green'], 'Water mint. The bees have been down by the water again.', 'reeds and pond edges, in summer'),
+    _growSrc('watermint', 'Water mint', 'water mint', ['summer'], '#c8b058', ['cool', 'green'], 'Water mint. The bees have been down by the water again.', 'reeds and pond edges, in summer'),
   ]),
 });
 const _GROW_SRC = new Map(GROW_HONEY.sources.map(s => [s.id, s]));
@@ -232,7 +232,7 @@ function gardenGrowHoneyOf(tally) {
 /** A honey id ('clover', 'blossom-wild', 'garden') -> { id, parts: [sources], name, col, taste: 'light and fruity', line } or null. */
 function gardenGrowHoney(id) {
   const s = String(id || '');
-  if (s === 'garden' || s === '') return { id: 'garden', parts: [], name: 'Garden honey', short: 'Garden', col: '#f2b01e', taste: 'golden and sweet', line: 'Garden honey. A bit of whatever was out. The best kind, some days.' };
+  if (s === 'garden' || s === '') return { id: 'garden', parts: [], name: 'Garden honey', short: 'Garden', col: '#e8a828', taste: 'golden and sweet', line: 'Garden honey. A bit of whatever was out. The best kind, some days.' };
   if (!GROW_HONEY_RE.test(s)) return null;
   const parts = s.split('-').map(gardenGrowSource);
   if (parts.some(p => !p) || (parts.length === 2 && parts[0].id >= parts[1].id)) return null;

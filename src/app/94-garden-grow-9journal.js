@@ -76,7 +76,7 @@ function _gwjHoney(left, right, m) {
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Honey</h3><i class="gj-hand">every jar tastes of where the bees went</i>`;
   left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = `<span>Kinds bottled: <b>${real}</b> of 66</span>`;
   const box = left.appendChild(_gjEl('div', 'gj-pagerbox'));
-  gardenPager(box, { key: 'jn:honey', items: found, grid: 'gj-grid', row: 150, none: 'No honey yet. A hive near flowers makes a jar every two days.', draw: (f) => {
+  gardenPager(box, { key: 'jn:honey', items: found, grid: 'gj-grid gw-jhgrid', row: 178, none: 'No honey yet. A hive near flowers makes a jar every two days.', draw: (f) => {
     const c = _gjEl('div', 'gj-card is-caught gw-jhoney');
     c.innerHTML = `<span class="gj-cart">${typeof gardenGrowJarSvg === 'function' ? gardenGrowJarSvg(f.h.id, 56) : ''}</span><b>${esc(f.h.name)}</b><small>${esc(f.h.taste)}</small><small class="gj-hand">${f.n} jar${f.n === 1 ? '' : 's'} · since ${esc(_gwjDay(f.d))}</small>`;
     c.title = f.h.line || '';

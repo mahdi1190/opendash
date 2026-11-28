@@ -28,6 +28,7 @@ function _gwbFormKinds() {
 function _gwbTrunks() {
   try {
     const sig = typeof _gwTrunkSig === 'function' ? _gwTrunkSig() : 'x';
+    if (typeof _ga !== 'undefined' && _ga.trunks && _ga.trunks.length && _ga.trunkSig === sig) return _ga.trunks;   // (the act system's list for the same trees: never built twice)
     if (!_gwb.trunks || sig !== _gwb.trunkSig) { _gwb.trunkSig = sig; _gwb.trunks = typeof _gwPaintedTrunks === 'function' && typeof gardenIslandData === 'function' ? _gwPaintedTrunks(gardenIslandData()) : []; }
   } catch (e) { _gwb.trunks = []; }
   return _gwb.trunks || [];
