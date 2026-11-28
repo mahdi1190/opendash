@@ -593,7 +593,7 @@ function _p1muSlotSync(R, S, scene, sl, r, here) {
   const px = sl.mode === 'swim' ? _p1muFishLen(sl.id, r.cm) : sl.mode === 'floor' ? 74 : sl.mode === 'mount' ? 116 : Math.max(24, (sl.bw || 40));
   const depth = sl.mode === 'floor' ? 1000 + sl.y + 30 : sl.mode === 'plinth' ? 1000 + 404 : sl.mode === 'swim' ? 80 + (p1Hash(sl.id) % 9) / 10 : 82;
   const onTex = (im) => {
-    if (sl.mode === 'plinth' || sl.mode === 'floor') im.setOrigin(.5, 1);
+    if (sl.mode === 'plinth' || sl.mode === 'floor') im.setOrigin(.5, sl.mode === 'plinth' ? .88 : .8);   // (where the thing itself meets its stand: a bone's drawing has its shadow at .88 of its box, a shore find sits at about .8)
     if (sl.bh && sl.mode !== 'swim') { const k = Math.min(1, (sl.bw || 40) / Math.max(1, im.width / P1TX.K), (sl.bh || 40) / Math.max(1, im.height / P1TX.K)); im.setScale(k / P1TX.K); }
     it.base = { sx: im.scaleX, sy: im.scaleY };
     if (S.justGave === sl.key && gardenMotionOn()) { S.justGave = ''; _p1muArrive(S, sl, im); }
