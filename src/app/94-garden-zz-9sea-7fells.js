@@ -1,0 +1,212 @@
+/* ============================================================
+   OUT ON THE WATER, the flocks and the lambs in the fog (FUN-ROADMAP Phase 4, step 2.5). Nothing here names a place.
+   FLOCKS. Any barn, and any shepherd's hut, with open grass round it in a region you have opened, keeps a small flock: three sheep grazing
+   on the grass there, on a slow wander worked out from the day and the clock (every screen sees the same sheep in the same places, with
+   no messages). They drift off when you walk up, and come back.
+   THE LAMBS. On a fog morning or evening (the dawn and dusk fog events), walk up near a flock and "A lamb's wandered off in this." The
+   fog closes round you (gardenSeaVeil); somewhere out on the grass a lamb is bleating, to one side or the other. It is behind a boulder in
+   a hollow, shivering. Pick up the lamb, carry it back and put it back with its mother: a thank-you, and three XP. Bring three home and
+   a lamb comes to live in your garden (friends see it: the snapshot's `l`). If you never go: "Found it myself. It was eating my hat."
+   FRIENDS. Where the lambs hide comes from the day and the flock's place, so every screen agrees; carrying one says so on the wire
+   (what you are doing, i 'lamb-<n>'): it is gone from its spot on every screen.
+   ============================================================ */
+const _gsf = { key: '', flocks: [], sheep: [], lambs: [], hunt: null, carry: null, saidT: 0, bleatT: 0, frameT: 0, garden: null, taken: new Map() };
+const GSF = Object.freeze({ perHome: 3, max: 6, range: 6.5, near: 11, pick: 1.25, home: 2.8, veil: 3.6, lambMax: 4 });
+
+/* ---------- where the flocks are: by kind, on open grass, in open land ---------- */
+function _gsfHomes() {
+  const out = [];
+  let things = []; try { things = gardenAffordThings(); } catch (e) { things = []; }
+  for (const t of things) {
+    const hut = t.kind === 'building' && /shepherd|hut|bothy/.test(String(t.art || '') + ' ' + String(t.id || ''));
+    if (t.kind !== 'barn' && !hut) continue;
+    try { if (typeof gardenZoneLockAt === 'function' && gardenZoneLockAt(Math.floor(t.x), Math.floor(t.y))) continue; } catch (e) { /* open */ }
+    const grass = [];
+    for (let r = 2.5; r <= GSF.range; r += 1.25) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + r, x = t.x + Math.cos(a) * r, y = t.y + 0.8 + Math.sin(a) * r * 0.75; let g = ''; try { g = gardenTerrainAt(x, y); } catch (e) { g = ''; } if ((g === 'open-grass' || g === 'snow' || g === 'slope') && (typeof _gwFree !== 'function' || _gwFree(x, y))) grass.push({ x, y }); }
+    if (grass.length >= 6) out.push({ id: t.id, x: t.x, y: t.y + 0.9, grass, hut });
+  }
+  return out;
+}
+function _gsfReady() {
+  let key = ''; try { key = String(gardenIslandData().id) + '|' + (typeof _gks !== 'undefined' ? String(_gks.key) : '') + '|' + _gdToday(); } catch (e) { return false; }
+  if (_gsf.key === key) return true;
+  _gsf.key = key; _gsfClear();
+  _gsf.flocks = _gsfHomes().slice(0, 2);
+  return true;
+}
+function _gsfClear() { for (const S of _gsf.sheep) { try { S.spr.remove(); } catch (e) { /* gone */ } } for (const L of _gsf.lambs) { try { if (L.spr) L.spr.remove(); } catch (e) { /* gone */ } } _gsf.sheep = []; _gsf.lambs = []; if (_gsf.garden) { try { _gsf.garden.spr.remove(); } catch (e) { /* gone */ } _gsf.garden = null; } }
+
+/* ---------- the sheep: grazing, on a wander from the day and the clock ---------- */
+function _gsfSheepSvg(k, dark) {
+  const wool = dark ? '#5a5048' : '#f2eee4', woolDk = dark ? '#3a3430' : '#d8d2c4', face = dark ? '#2a2420' : '#3a3430';
+  return `<g class="gsf-sheep" transform="scale(${k})"><ellipse cx="0" cy="1" rx="17" ry="4" fill="#1a1408" opacity=".22"/>`
+    + `<path d="M-8 -4v6M-3 -4v6M5 -4v6M10 -4v6" stroke="${face}" stroke-width="2.4" stroke-linecap="round"/>`
+    + `<g class="gsf-body"><ellipse cx="0" cy="-11" rx="15" ry="9.5" fill="${woolDk}"/><ellipse cx="-1" cy="-13" rx="13.5" ry="8.4" fill="${wool}"/>`
+    + [[-8, -17], [-1, -19], [6, -17], [-11, -11], [9, -12], [2, -14]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.2" fill="${wool}"/>`).join('')
+    + `<path d="M-6 -18q4 -3 9 -1" stroke="#ffffff" stroke-width="1.4" fill="none" opacity=".7"/></g>`
+    + `<g class="gsf-head" transform="translate(13 -12)"><ellipse cx="3" cy="2" rx="4.6" ry="6" fill="${face}" transform="rotate(-20)"/><ellipse cx="-1" cy="-3" rx="3.4" ry="2" fill="${face}" transform="rotate(-30)"/><circle cx="4" cy="-1" r=".9" fill="#f4f0e6"/><circle cx="1" cy="-5" r="3.2" fill="${wool}"/></g></g>`;
+}
+function _gsfLambSvg(shiver) {
+  return `<g class="gsf-lamb"><ellipse cx="0" cy="1" rx="11" ry="3" fill="#1a1408" opacity=".22"/><path d="M-5 -3v5M-1 -3v5M3 -3v5M6 -3v5" stroke="#3a3430" stroke-width="1.8" stroke-linecap="round"/><g class="${shiver ? 'gsf-shiver' : ''}"><ellipse cx="0" cy="-8" rx="9.5" ry="6.4" fill="#f6f2ea"/>${[[-5, -12], [0, -13], [5, -11]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#faf8f2"/>`).join('')}<g transform="translate(9 -10)"><ellipse cx="2" cy="1" rx="3.4" ry="4.2" fill="#3a3430" transform="rotate(-18)"/><ellipse cx="-1.6" cy="-2.6" rx="2.6" ry="1.4" fill="#3a3430" transform="rotate(-40)"/><circle cx="2.6" cy="0" r=".7" fill="#f4f0e6"/></g></g></g>`;
+}
+function _gsfBoulderSvg() { return '<g><ellipse cx="0" cy="2" rx="24" ry="5" fill="#1a1408" opacity=".25"/><path d="M-22 2Q-24 -14 -10 -20Q4 -26 16 -18Q26 -10 22 2Z" fill="#7a786c"/><path d="M-16 -10Q-6 -20 8 -18" stroke="#a8a698" stroke-width="2" fill="none" opacity=".7"/><path d="M-22 2Q0 6 22 2" stroke="#4a483e" stroke-width="2" fill="none" opacity=".6"/><path d="M-18 -2l-4 4M14 -4l5 5" stroke="#5a6a3a" stroke-width="2.4" stroke-linecap="round"/></g>'; }
+/** Where a sheep is now: between two grass points of its flock, chosen by the clock's minute (the same on every screen). */
+function _gsfSheepAt(F, i, now, out) {
+  const slot = Math.floor(now / 40000), t = (now % 40000) / 40000, h0 = gardenHash('sheep|' + F.id + '|' + i + '|' + slot), h1 = gardenHash('sheep|' + F.id + '|' + i + '|' + (slot + 1));
+  const a = F.grass[h0 % F.grass.length], b = F.grass[h1 % F.grass.length], walk = Math.max(0, Math.min(1, (t - 0.7) / 0.3)), e = walk * walk * (3 - 2 * walk);
+  out.x = a.x + (b.x - a.x) * e; out.y = a.y + (b.y - a.y) * e; out.face = b.x >= a.x ? 1 : -1; out.walking = walk > 0 && walk < 1; out.graze = !out.walking && ((h0 >>> 5) % 3 !== 0);
+  return out;
+}
+function _gsfSheepMake() {
+  if (_gsf.sheep.length || typeof wdSprite !== 'function') return;
+  let n = 0;
+  for (const F of _gsf.flocks) for (let i = 0; i < GSF.perHome && n < GSF.max; i++, n++) {
+    const dark = gardenHash('sheepc|' + F.id + '|' + i) % 5 === 0, k = 0.92 + (gardenHash('sheepk|' + F.id + '|' + i) % 10) / 60;
+    const S = { F, i, at: { x: F.x, y: F.y }, off: { x: 0, y: 0 }, face: 1, k, dark, spr: null, key: '' };
+    S.spr = wdSprite({ id: 'gsf-sheep-' + F.id + '-' + i, svg: _gsfSheepSvg(k, dark), x: F.x, y: F.y, lift: 0, update: (dt, sp) => _gsfSheepStep(S, sp, dt) });
+    _gsf.sheep.push(S);
+  }
+}
+function _gsfSheepStep(S, sp, dt) {
+  const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(), p = _gsfSheepAt(S.F, S.i, now, S.at);   // clock-ok: the shared wander
+  // shy of you: a step or two away while you are close, back when you go
+  const dx = p.x + S.off.x - _gw.px, dy = p.y + S.off.y - _gw.py, d = Math.hypot(dx, dy);
+  const want = d < 1.6 && d > 0.01 ? { x: S.off.x + dx / d * (1.6 - d), y: S.off.y + dy / d * (1.6 - d) * 0.7 } : { x: S.off.x * 0.98, y: S.off.y * 0.98 };
+  S.off.x += (want.x - S.off.x) * Math.min(1, dt * 3); S.off.y += (want.y - S.off.y) * Math.min(1, dt * 3);
+  sp.x = p.x + S.off.x; sp.y = p.y + S.off.y;
+  if (!sp.node) return;
+  if (S.node !== sp.node) { S.node = sp.node; S.head = sp.node.querySelector('.gsf-head'); S.inner = sp.node.querySelector('.gsf-sheep'); S.key = ''; }   // (its parts, found once for each drawing of it)
+  const g = typeof gardenMotionOn !== 'function' || gardenMotionOn(), head = S.head;
+  const key = (p.face < 0 ? 'l' : 'r') + (p.graze && g ? Math.floor(now / 700) % 2 : 'u');
+  if (key !== S.key) {
+    S.key = key;
+    const flip = p.face < 0 ? 'scale(-1 1) ' : '', inner = S.inner; if (inner) inner.setAttribute('transform', flip + 'scale(' + S.k + ')');
+    if (head) head.setAttribute('transform', p.graze && key.slice(1) === '1' ? 'translate(14 -4) rotate(38)' : p.graze ? 'translate(14 -6) rotate(24)' : 'translate(13 -12)');
+  }
+}
+
+/* ---------- the lambs in the fog ---------- */
+/** Today's fog hunt at a flock: how many lambs (one each for the people here when the fog began, four at most), where each hides. */
+function _gsfHuntFor(F) {
+  let n = 1; try { if (typeof _gll !== 'undefined' && _gll.actors) n = Math.min(GSF.lambMax, 1 + [..._gll.actors.values()].filter(A => A && !A.me).length); } catch (e) { n = 1; }
+  const day = _gdToday(), band = (gardenHere().tod || 'dawn'), lambs = [];
+  const far = [];
+  for (let r = 5; r <= 12; r += 1.5) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + r * 0.3, x = F.x + Math.cos(a) * r, y = F.y + Math.sin(a) * r * 0.8; let g = ''; try { g = gardenTerrainAt(x, y); } catch (e) { g = ''; } if ((g === 'open-grass' || g === 'snow' || g === 'slope') && (typeof _gwFree !== 'function' || (_gwFree(x, y) && _gwFree(x - 0.9, y)))) far.push({ x, y }); }
+  if (!far.length) return null;
+  for (let k = 0; k < n; k++) { const p = far[gardenHash('lamb|' + F.id + '|' + day + '|' + band + '|' + k) % far.length]; if (lambs.some(q => Math.hypot(q.x - p.x, q.y - p.y) < 2)) continue; lambs.push({ n: k + 1, x: p.x, y: p.y, F, home: false, spr: null, rock: null }); }
+  return { F, day, band, lambs, t0: performance.now() };
+}
+function _gsfHuntBegin(F) {
+  if (_gsf.hunt) return;
+  const H = _gsfHuntFor(F); if (!H || !H.lambs.length) return;
+  _gsf.hunt = H;
+  for (const L of H.lambs) {
+    if (gpGet('sea.lamb.' + H.day + '.' + H.band + '.' + L.n, 0)) { L.home = true; continue; }
+    L.rock = wdSprite({ id: 'gsf-rock-' + L.n, svg: _gsfBoulderSvg(), x: L.x + 0.55, y: L.y + 0.12, lift: 0 });
+    L.spr = wdSprite({ id: 'gsf-lamb-' + L.n, svg: _gsfLambSvg(true), x: L.x, y: L.y, lift: 0, update: (dt, sp) => { if (sp.node && (typeof gardenMotionOn !== 'function' || gardenMotionOn())) { const s = sp.node.querySelector('.gsf-shiver'), v = 'translate(' + (Math.sin(performance.now() / 45) * 0.5).toFixed(2) + ' 0)'; if (s && s._v !== v) { s._v = v; s.setAttribute('transform', v); } } } });
+  }
+  if (H.lambs.every(L => L.home)) { _gsf.hunt = null; return; }
+  try { gardenMessage('“A lamb’s wandered off in this,” says a voice through the fog. “Hark: you can hear it.”', { ms: 6400 }); } catch (e) { /* quiet */ }
+}
+function _gsfHuntEnd(quiet) {
+  const H = _gsf.hunt; if (!H) return;
+  for (const L of H.lambs) { try { if (L.spr) L.spr.remove(); if (L.rock) L.rock.remove(); } catch (e) { /* gone */ } L.spr = null; L.rock = null; }
+  if (_gsf.carry) { try { if (_gsf.carry.held) _gsf.carry.held.remove(); } catch (e) { /* gone */ } _gsf.carry = null; }
+  _gsf.hunt = null; _gsi.lamb = false;
+  if (!quiet && H.lambs.some(L => !L.home)) { try { gardenMessage('The fog lifts. Out on the grass a farmer laughs: “Found it myself. It was eating my hat.”', { ms: 6000 }); } catch (e) { /* quiet */ } }
+}
+/** A small bleat from the nearest lamb still out, panned to where it is (only with the garden's sounds on). */
+function _gsfBleat(L) {
+  try {
+    if (typeof _gmG !== 'function' || !_gmG().prefs.sounds) return;
+    const ac = gardenAudioContext(); if (!ac) return;
+    const out = typeof gardenSoundOut === 'function' ? gardenSoundOut(ac) : ac.destination, p = ac.createStereoPanner ? ac.createStereoPanner() : null, d = Math.hypot(L.x - _gw.px, L.y - _gw.py);
+    const cam = _gw.cam, W = GARDEN_WORLD; if (p) { p.pan.value = cam && cam.w ? Math.max(-0.9, Math.min(0.9, ((L.x * W.cellW - cam.x) / cam.w) * 2 - 1)) : 0; p.connect(out); }
+    const vol = 0.05 * Math.max(0.2, Math.min(1, 1.3 - d / 14)), t0 = ac.currentTime + 0.02;
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lg = ac.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t0); o.frequency.linearRampToValueAtTime(560, t0 + 0.5); lfo.frequency.value = 9; lg.gain.value = 26; lfo.connect(lg); lg.connect(o.frequency);
+    lp.type = 'lowpass'; lp.frequency.value = 1500; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.6);
+    o.connect(lp); lp.connect(g); g.connect(p || out); o.start(t0); lfo.start(t0); o.stop(t0 + 0.65); lfo.stop(t0 + 0.65);
+  } catch (e) { /* no sound, no matter */ }
+}
+/* the prompts: pick up a lamb you are by; put it back by the flock */
+if (typeof gartActNearby === 'function') {
+  const _gsfNear0 = gartActNearby;
+  gartActNearby = function () {   // eslint-disable-line no-func-assign
+    const rows = _gsfNear0(), H = _gsf.hunt;
+    try {
+      if (H && typeof _gw !== 'undefined' && _gw.on && !_gw.boat) {
+        if (_gsf.carry) { if (Math.hypot(H.F.x - _gw.px, H.F.y - _gw.py) < GSF.home) rows.unshift({ key: 'gsf-home', act: 'carry', name: 'the flock', x: H.F.x, y: H.F.y, stand: null, deg: null, lift: 0, src: 'gsf', words: 'Put the lamb back with its mother', run: () => _gsfPutBack() }); }
+        else for (const L of H.lambs) if (!L.home && !_gsf.taken.has(L.n) && L.spr && Math.hypot(L.x - _gw.px, (L.y - _gw.py) * 1.3) < GSF.pick + 0.4) rows.unshift({ key: 'gsf-lamb-' + L.n, act: 'carry', name: 'the lamb', x: L.x, y: L.y, stand: { x: L.x - 0.7, y: L.y + 0.1 }, deg: 0, lift: 0, src: 'gsf', words: 'Pick up the lamb', run: () => _gsfPickUp(L) });
+      }
+    } catch (e) { /* none */ }
+    return rows;
+  };
+}
+function _gsfPickUp(L) {
+  if (_gsf.carry || L.home) return false;
+  if (L.spr) { L.spr.remove(); L.spr = null; }
+  _gsf.carry = { L, held: wdSprite({ id: 'gsf-held', svg: '<g transform="translate(0 -26) scale(.9)">' + _gsfLambSvg(false) + '</g>', x: _gw.px, y: _gw.py, lift: 0, update: (dt, sp) => { sp.x = _gw.px + 0.22 * (_gw.face || 1); sp.y = _gw.py + 0.02; sp.z = _gw.py + 0.05; } }) };
+  try { gardenSfx('pick'); } catch (e) { /* quiet */ }
+  try { gardenMessage('You scoop up the lamb. It is cold and damp and very glad of you. Back to the flock.', { ms: 4600 }); } catch (e) { /* quiet */ }
+  if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
+  return true;
+}
+function _gsfPutBack() {
+  const C = _gsf.carry, H = _gsf.hunt; if (!C || !H) return false;
+  const L = C.L; L.home = true; try { C.held.remove(); } catch (e) { /* gone */ } _gsf.carry = null;
+  if (!(typeof gpVisiting === 'function' && gpVisiting())) {
+    try { gpSet('sea.lamb.' + H.day + '.' + H.band + '.' + L.n, 1); const n = (Number(gpGet('sea.lambs', 0)) | 0) + 1; gpSet('sea.lambs', n); _grGive('sea.lamb.' + H.band, { 'mat:timber': 1, x: 3 }); if (n === 3) setTimeout(() => { try { gardenToast('Three lambs home! One of the flock comes to live in your garden.', { icon: 'heart', timeout: 7000 }); } catch (e) { /* quiet */ } }, 2400); } catch (e) { /* later */ }
+    try { gardenLifeFound('k', 'fleece-tuft', { userAction: true }); } catch (e) { /* later */ }
+  }
+  try { gardenSfx('cheer'); gardenMessage('The lamb runs straight to its mother and sets about having breakfast. The farmer gives you a bundle of fencing stakes for your trouble.', { ms: 6000 }); } catch (e) { /* quiet */ }
+  if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
+  if (H.lambs.every(q => q.home)) setTimeout(() => _gsfHuntEnd(true), 4000);
+  return true;
+}
+/* (what you carry goes on the wire with what you are doing, so a friend's copy of the lamb leaves its spot; theirs comes in the same way) */
+if (typeof _gadBody === 'function') {
+  const _gsfBody0 = _gadBody;
+  _gadBody = function () { const b = _gsfBody0(); if (b && _gsf.carry && !b.i) { b.i = 'lamb-' + _gsf.carry.L.n; b.h = 'lamb'; } return b; };   // eslint-disable-line no-func-assign
+}
+if (typeof gartActDoingIn === 'function') {
+  const _gsfIn0 = gartActDoingIn;
+  gartActDoingIn = function (A, ev) {   // eslint-disable-line no-func-assign
+    try { const m = ev && /^lamb-(\d)$/.exec(String(ev.i || '')); if (A && m) { _gsf.taken.set(Number(m[1]), A.w); const H = _gsf.hunt, L = H && H.lambs.find(q => q.n === Number(m[1])); if (L && L.spr) { L.spr.remove(); L.spr = null; } } } catch (e) { /* only a note */ }
+    return _gsfIn0(A, ev);
+  };
+}
+/* the keepsake, once */
+try { if (typeof GL_KEEPSAKE !== 'undefined' && !GL_KEEPSAKE.has('fleece-tuft')) GL_KEEPSAKE.set('fleece-tuft', Object.freeze({ id: 'fleece-tuft', name: 'A tuft of a lost lamb’s fleece', c: '#f2eee4', kind: 'fluff', hint: 'From a lamb you carried home through the fog.', museum: true, sea: true })); } catch (e) { /* the shelf without it */ }
+
+/* ---------- each frame: the sheep, the hunt, the fog round you on the grass, the garden's own lamb ---------- */
+function _gsfFrame(dt) {
+  if (typeof _gw === 'undefined' || !_gw.on) return;
+  const now = performance.now(); if (now - _gsf.frameT < 250) return; _gsf.frameT = now;
+  if (!_gsfReady()) return;
+  _gsfSheepMake();
+  _gsfGardenLamb();
+  const fog = typeof gardenSeaFogOn === 'function' && gardenSeaFogOn(), H = _gsf.hunt;
+  if (H && (!fog || H.day !== _gdToday())) { _gsfHuntEnd(false); return; }
+  if (!H && fog && !_gw.boat) { for (const F of _gsf.flocks) if (Math.hypot(F.x - _gw.px, F.y - _gw.py) < GSF.near) { _gsfHuntBegin(F); break; } }
+  if (_gsf.hunt) {
+    const Hh = _gsf.hunt, out = Hh.lambs.filter(L => !L.home && !_gsf.taken.has(L.n));
+    _gsi.lamb = Math.hypot(Hh.F.x - _gw.px, Hh.F.y - _gw.py) < GSF.near + 6;
+    if (_gsi.lamb && typeof gardenSeaVeil === 'function') gardenSeaVeil(GSF.veil);
+    if (out.length && now - _gsf.bleatT > 5600) { _gsf.bleatT = now; let best = out[0], bd = 1e9; for (const L of out) { const d = Math.hypot(L.x - _gw.px, L.y - _gw.py); if (d < bd) { bd = d; best = L; } } if (!_gsf.carry) _gsfBleat(best); }
+  }
+}
+wdMod({ id: 'sea-fells', fun: false, visit: true, frame(dt) { try { _gsfFrame(dt); } catch (e) { console.error('[garden fells]', e); } }, end() { _gsfHuntEnd(true); _gsfClear(); _gsf.key = ''; } });
+/** Three lambs home: a lamb of your own grazes near your garden's arrival point (on a visit, your friend's, from their `l`). */
+function _gsfGardenLamb() {
+  let n = 0; try { const m = gardenHere(); if (m.visit) { const s = typeof _gdvSnap === 'function' ? _gdvSnap() : null, c = s && typeof gardenSeaSnapClean === 'function' ? gardenSeaSnapClean(s.sea) : null; n = c && c.l ? c.l : 0; } else n = Number(gpGet('sea.lambs', 0)) | 0; } catch (e) { n = 0; }
+  if (n < 3) { if (_gsf.garden) { try { _gsf.garden.spr.remove(); } catch (e) { /* gone */ } _gsf.garden = null; } return; }
+  if (_gsf.garden) return;
+  let st = null; try { st = (gardenIslandData().anchors || {}).start || GARDEN_WORLD.start; } catch (e) { st = null; }
+  if (!st) return;
+  const grass = []; for (let r = 3; r <= 7; r += 1) for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, x = st.x + Math.cos(a) * r, y = st.y + Math.sin(a) * r * 0.7; let g = ''; try { g = gardenTerrainAt(x, y); } catch (e) { g = ''; } if ((g === 'open-grass' || g === 'snow') && (typeof _gwFree !== 'function' || _gwFree(x, y))) grass.push({ x, y }); }
+  if (grass.length < 3) return;
+  const F = { id: 'garden-lamb', x: st.x, y: st.y, grass }, G = { F, i: 0, at: { x: st.x, y: st.y }, off: { x: 0, y: 0 }, face: 1, k: 0.62, dark: false, key: '' };
+  G.spr = wdSprite({ id: 'gsf-garden-lamb', svg: _gsfSheepSvg(0.62, false), x: grass[0].x, y: grass[0].y, lift: 0, update: (dt, sp) => _gsfSheepStep(G, sp, dt) });
+  _gsf.garden = G;
+}

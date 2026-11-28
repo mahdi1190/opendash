@@ -173,7 +173,7 @@ function _gsiGo(R, title, sub) {
   const el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', R.bg || '#1c3a46');
   el.innerHTML = `<i></i><b><svg viewBox="-40 -60 80 66" width="120" height="100" aria-hidden="true">${R.sym ? R.sym() : ''}</svg></b><span>${esc(title || R.name)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`;
   document.body.appendChild(el);
-  setTimeout(go, 900); setTimeout(() => el.remove(), 2000);
+  setTimeout(go, 700); setTimeout(() => el.remove(), 2000);
   return true;
 }
 
@@ -237,20 +237,19 @@ function _gsiLanded(R, S, I) {
   }
   try { if (typeof gardenTickSoon === 'function') gardenTickSoon(); } catch (e) { /* later */ }
 }
-/** A second scene's way down: back to the first. */
-function _gsiDown(R) {
-  const to = _gsiRow(R.down); if (!to || _gsi.swap) return;
+/** From one scene of an isle to the other (up the stair, in at the hut's door, and back): under a fade, so the vale never shows between. */
+function _gsiSwap(R, to, words) {
+  if (!to || _gsi.swap) return;
   _gsi.swap = true;
-  try { if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); else gardenRoomLeave(); } catch (e) { /* out */ }
-  setTimeout(() => { _gsi.swap = false; try { gardenRoomEnter(to); } catch (e) { console.error('[garden isles]', e); } }, 480);
+  const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
+  let el = null; if (motion) { el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', to.bg || '#1c3a46'); el.innerHTML = '<i></i><span>' + esc(words || to.name) + '</span>'; document.body.appendChild(el); setTimeout(() => el.remove(), 1700); }
+  setTimeout(() => {
+    try { if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); else gardenRoomLeave(); } catch (e) { /* out */ }
+    setTimeout(() => { _gsi.swap = false; try { gardenRoomEnter(to); } catch (e) { console.error('[garden isles]', e); } }, motion ? 120 : 460);
+  }, motion ? 640 : 0);
 }
-/** Up the stair, or in at the hut's door: the second scene. */
-function _gsiUp(R, sid) {
-  const to = _gsiRow(sid); if (!to || _gsi.swap) return;
-  _gsi.swap = true;
-  try { if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); else gardenRoomLeave(); } catch (e) { /* out */ }
-  setTimeout(() => { _gsi.swap = false; try { gardenRoomEnter(to); } catch (e) { console.error('[garden isles]', e); } }, 480);
-}
+function _gsiDown(R) { _gsiSwap(R, _gsiRow(R.down), R.down === 'heather-holm' ? 'Out into the heather' : 'Back down the stair'); }
+function _gsiUp(R, sid) { const to = _gsiRow(sid); _gsiSwap(R, to, sid === 'heather-holm-hut' ? 'A voice says “Come in, come in”' : 'Up the stair cut in the rock'); }
 /** Out of an isle's scene (home, or to its other scene): the boat is where she was, at the buoy, the wind behind her. */
 function _gsiLeft(R, S) {
   _gsi.cur = null;
@@ -546,10 +545,10 @@ function _gsiHorn(answer) {
 }
 /** The answer's ring, pulsing at the edge of the screen it came from (for those with the sound off, and everyone). */
 function _gsiRingFrame(now) {
+  const R = _gsi.ring; let el = _gsi.ringEl && _gsi.ringEl.isConnected ? _gsi.ringEl : null;
+  if (!R || now - R.t0 > 3600) { if (el && !el.hidden) el.hidden = true; if (R && now - R.t0 > 3600) _gsi.ring = null; return; }
   const box = typeof _gdgBox === 'function' ? _gdgBox() : null; if (!box) return;
-  let el = box.querySelector(':scope > .gsi-ring');
-  const R = _gsi.ring; if (!R || now - R.t0 > 3600) { if (el) el.hidden = true; if (R && now - R.t0 > 3600) _gsi.ring = null; return; }
-  if (!el) { el = document.createElement('div'); el.className = 'gsi-ring'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i><span>a horn answers</span>'; box.appendChild(el); }
+  if (!el || el.parentNode !== box) { el = document.createElement('div'); el.className = 'gsi-ring'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i><span>a horn answers</span>'; box.appendChild(el); _gsi.ringEl = el; }
   const cam = _gw.cam, W = GARDEN_WORLD; if (!cam || !cam.w) return;
   const bw = box.clientWidth || 800, bh = box.clientHeight || 600, sx = (R.at.x * W.cellW - cam.x) / cam.w * bw, sy = (W.sky + R.at.y * W.cellH - cam.y) / cam.h * bh;
   const x = Math.max(60, Math.min(bw - 60, sx)), y = Math.max(70, Math.min(bh - 70, sy)), tf = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;

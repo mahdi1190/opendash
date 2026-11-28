@@ -24,3 +24,25 @@
 .gsea-name { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: var(--text-sm); font-weight: 600; }
 .gsea-name input { flex: 1; }
 .gsea-note { font-size: var(--text-sm); margin: 6px 0 0; }
+/* (step 2) looking out: the far view card over the garden, the look-out's corner, the fog horn's ring, the fade out to an isle, the chart */
+.gsk-far { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 18px; background: color-mix(in srgb, #0a1420 34%, transparent); opacity: 0; transition: opacity 0.45s ease; }
+.gsk-far.is-on { opacity: 1; }
+.gsk-far-in { width: min(980px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 12px; border-radius: 18px; background: linear-gradient(#f6eedc, #eadfc4); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(90, 64, 36, 0.35); transform: translateY(10px) scale(0.985); transition: transform 0.45s ease; }
+.gsk-far.is-on .gsk-far-in { transform: none; }
+.gsk-far-pic { border-radius: 14px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(40, 28, 14, 0.4); line-height: 0; }
+.gsk-far-pic svg { width: 100%; height: auto; display: block; }
+.gsk-far-txt { padding: 2px 8px; color: #3a2a18; }
+.gsk-far-txt b { display: block; font: italic 600 15px/1.3 Georgia, serif; }
+.gsk-far-txt p { margin: 4px 0 0; font-size: var(--text-sm); line-height: 1.45; color: #4a3a26; }
+.gsk-far-go { display: flex; justify-content: flex-end; gap: 8px; padding: 0 6px; }
+.gsk-hud { position: absolute; z-index: 6; right: 12px; bottom: 150px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(420px, calc(100% - 24px)); }
+.gsk-hud .gsea-b svg { width: 16px; height: 16px; }
+.gsi-ring { position: absolute; left: 0; top: 0; z-index: 4; width: 0; height: 0; pointer-events: none; }
+.gsi-ring i { position: absolute; left: -40px; top: -16px; width: 80px; height: 32px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 50%; animation: gsi-ring 1.8s ease-out infinite; }
+.gsi-ring i + i { animation-delay: -0.9s; }
+.gsi-ring span { position: absolute; left: -60px; top: 22px; width: 120px; text-align: center; font: italic 13px Georgia, serif; color: #f4f6f6; text-shadow: 0 1px 3px rgba(20, 30, 40, 0.8); }
+@keyframes gsi-ring { from { transform: scale(0.4); opacity: 0.95; } to { transform: scale(1.8); opacity: 0; } }
+.gsi-through small { position: absolute; top: calc(50% + 92px); max-width: 80vw; text-align: center; color: #f4ecd8; font-size: 14px; font-style: italic; text-shadow: 0 1px 4px #000; animation: grm-through 1.5s ease-in-out forwards; }
+.gsi-chart .gsi-chart-pic { display: flex; justify-content: center; padding: 6px; border-radius: 10px; background: #e8dcbc; box-shadow: inset 0 0 0 1px rgba(90, 64, 36, 0.3); }
+.gsi-chart .gsi-chart-pic svg { width: 100%; height: auto; max-height: 64vh; }
+@media (prefers-reduced-motion: reduce) { .gsi-ring i, .gsi-through small { animation: none; } .gsk-far, .gsk-far-in { transition: none; } }
