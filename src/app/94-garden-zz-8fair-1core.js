@@ -190,7 +190,9 @@ function _gfaMooring(why) {
   // pieces in the water (a feeder's float and flag, a lantern); not the landing itself, nor the spots' own art (the rules above)
   const pics = [];
   for (const [id, rec] of E) {
-    const q = rec && rec.bounds; if (!q || !q.width || id === 'prop:' + L.id || id.startsWith('prop:ca-')) continue;
+    // (only the layout's things and the player's own pieces, read by their names before their drawn bounds: a world has thousands)
+    if (!(id.startsWith('prop:') || id.startsWith('plot:')) || id === 'prop:' + L.id || id.startsWith('prop:ca-')) continue;
+    const q = rec && rec.bounds; if (!q || !q.width) continue;
     const x0 = q.x / W.cellW, x1 = (q.x + q.width) / W.cellW, y0 = (q.y - W.sky) / W.cellH, y1 = (q.y + q.height - W.sky) / W.cellH;
     if (x1 < b.x0 - 9 || x0 > b.x1 + 9 || y1 < b.y0 || y0 > b.y1 + 12) continue;
     pics.push({ id, x0, x1, y0, y1 });
