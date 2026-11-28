@@ -232,6 +232,7 @@ function _glvResult(b) {
       if (P.resend && (b.why === 'level' || b.why === 'wait')) { _gdvTouch(); return; }   // asked again and not looked at: it may have happened the first time, when the answer was lost. It stays spent until a real answer or a week.
       _glvRefund(b.i, P); _gdvTouch();
       if ((P.t === 'grab' || P.t === 'set') && typeof gardenCarryRefused === 'function') { gardenCarryRefused(P, b.why); return; }   // (build phase 1: someone else got it first)
+      if (P.t === 'donate' && typeof gardenB2VisitRefused === 'function') gardenB2VisitRefused(b, P);   // (coop2: the museum's keeper says so too)
       const at = _glvCellAt(P.f && P.f.x, P.f && P.f.y);
       if (b.why === 'level' && typeof gardenVisitDenied === 'function') gardenVisitDenied(P.t);
       else gameDeny(null, { at: at || undefined, say: P.t === 'solve' ? (b.why === 'have' ? 'It was solved here already.' : 'That did not reach their garden. It is solved on your screen.') : P.t === 'gate' ? (b.why === 'have' ? 'It is open already.' : 'That gate needs its find first.') : (P.t === 'land' || P.t === 'build') ? ({ have: 'They have that already. Your coins are back.', 'not-yet': 'That is not open in this garden yet. Your coins are back.', spot: 'Something is in the way there. Your coins are back.' }[b.why] || 'That did not go through. Your coins are back.') : / /.test(String(b.why || '')) ? String(b.why).slice(0, 100) + '.' : 'That did not work here.', kind: 'tool' });   // (build phase 1: the rules file's own plain reason, the same words you would see at home)
