@@ -125,6 +125,7 @@ function gardenMessageHost() {
   if (h.parentNode !== at) at.appendChild(h);
   h.classList.toggle('is-over', at === document.body);
   h.classList.toggle('is-room', at.classList.contains('ee-room'));
+  if (typeof gardenFloatNote === 'function') gardenFloatNote(h);   // (over a panel: the first clear band, never on the tool ring: 94-garden-polish-0float.js)
   return h;
 }
 function _gmsgWait(M) { const len = Math.max(2600, Math.min(12000, 1400 + M.text.length * 60)); return Math.max(len, Number(M.ms) || 0, M.acts.length || M.kind === 'err' ? 10000 : 0); }
@@ -163,6 +164,7 @@ function _gmsgPaint() {
   }
   _gmsg.shown = M;
   _gmsgArm();
+  if (typeof gardenFloatNote === 'function') gardenFloatNote(host);
 }
 function gardenMessage(text, o) {
   o = o || {};

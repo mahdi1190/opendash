@@ -469,12 +469,14 @@ function _hsPrompt(R, S) {
     P.bg.clear().fillStyle(0x18120c, .9).fillRoundedRect(-w / 2, -h / 2, w, h, 9).lineStyle(1, 0xffdca0, .45).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
     P.kb.clear().fillStyle(0xffe6b0, 1).fillRoundedRect(-w / 2 + 7, -9, 20, 18, 4); P.e.setPosition(-w / 2 + 17, 0); P.t.setPosition(-w / 2 + 34, 0);
   }
-  const w = P.w, x = Math.max(w / 2 + 8, Math.min(960 - w / 2 - 8, n.x));
+  const w = P.w; let x = Math.max(w / 2 + 8, Math.min(960 - w / 2 - 8, n.x));
   let y = Math.max(24, n.y - 22);
   // (clear of the way-out badge over the door and of your own name over your head: standing at the loft's hatch or beside a bed,
-  // the prompt covered them. It goes up above whichever it would cover.)
-  const avoid = _hsPromptAvoid(s, S);
-  for (let k = 0; k <= avoid.length; k++) {
+  // the prompt covered them. It goes up above whichever it would cover.) Polish: and of a picture on the wall and anyone else's
+  // name, by the one placer for everything floating (94-garden-polish-0float.js): over it, beside it, or under it.
+  const avoid = _hsPromptAvoid(s, S, n);
+  if (typeof gardenFloatPlace === 'function') { const Q = gardenFloatPlace(x - w / 2, y - h / 2, w, h, avoid, { x0: 8, y0: 4, x1: 952, y1: 596 }, null); x = Q.x0 + w / 2; y = Q.y0 + h / 2; }
+  else for (let k = 0; k <= avoid.length; k++) {
     let b = null; for (const q of avoid) if (x - w / 2 < q.x1 && x + w / 2 > q.x0 && y - h / 2 < q.y1 && y + h / 2 > q.y0) { b = q; break; }
     if (!b) break;
     y = Math.max(h / 2 + 4, b.y0 - 4 - h / 2);
@@ -483,14 +485,19 @@ function _hsPrompt(R, S) {
   if (key === S.promptKey) return; S.promptKey = key;
   P.c.setVisible(true).setPosition(x, y);
 }
-/** What the prompt keeps clear of (room px boxes): the way-out badge (_grmOutMark, moved over this room's door in begin) and your name. */
-function _hsPromptAvoid(s, S) {
+/** What the prompt keeps clear of (room px boxes): the way-out badge (_grmOutMark, moved over this room's door in begin), your name,
+ *  anyone else's name, and what hangs on the walls (but n's own piece: its prompt is over it). */
+function _hsPromptAvoid(s, S, n) {
   const A = S.promptAvoid || (S.promptAvoid = { badge: { x0: 0, x1: 0, y0: 0, y1: 0 }, name: { x0: 0, x1: 0, y0: 0, y1: 0 }, list: [] });   // (kept: nothing new each time)
   A.list.length = 0;
   const r = s.doorMark && s.doorMark.root, D = GRM.door;
   if (r && r.visible !== false) { const cx = (D.x0 + D.x1) / 2 + r.x, cy = D.y0 - 56 + r.y, B = A.badge; B.x0 = cx - 23; B.x1 = cx + 23; B.y0 = cy - 23; B.y1 = cy + 23; A.list.push(B); }   // (the badge: r 19 and its ring, at the door's middle, 56 over its top)
   const M = _grm.me;
   if (M) { const top = M.y - 112 * GARDEN_ACTOR_SCALE - 4, B = A.name; B.x0 = M.x - 24; B.x1 = M.x + 24; B.y0 = top - 19; B.y1 = top + 2; A.list.push(B); }   // ("You": its foot 112 x the figures' scale over the feet, as 94-garden-native-rooms.js draws it)
+  // (polish) anyone else's name over their head, the same way, as wide as the name
+  for (const Q of _grm.m.values()) { if (!Q || !Number.isFinite(Q.x) || !Number.isFinite(Q.y)) continue; const top = Q.y - 112 * GARDEN_ACTOR_SCALE - 4, hw = 8 + String(Q.n || '').length * 3.9; A.list.push({ x0: Q.x - hw, x1: Q.x + hw, y0: top - 19, y1: top + 2 }); }
+  // and every picture, shelf, clock or string of lights on this room's walls but the one the prompt is for
+  for (const p of S.pieces || []) { if (n && n.p === p) continue; const def = gardenDecor(p.d), sh = houseShape(def); if (!sh || (sh.hp !== 'wall' && sh.hp !== 'string')) continue; const b = houseBox(p, def); if (b) A.list.push({ x0: b.x0 - 3, x1: b.x1 + 3, y0: b.y0 - 3, y1: b.y1 + 3 }); }
   return A.list;
 }
 /** Using a piece, by its kind. */

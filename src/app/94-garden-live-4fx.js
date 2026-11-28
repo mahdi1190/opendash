@@ -146,6 +146,7 @@ function _gllFxPlay(A, ev) {
     A.dir = 's'; _gllPose(A, 'hold', holdMs);
     const g = _gllSvgEl('g', 'gll-held gd-catch-moment'); g.setAttribute('transform', 'scale(.74)'); g.innerHTML = gardenMomentSvg(spec, { who });
     A.root.appendChild(g); A.heldG = g;
+    if (typeof gardenFloatMoment === 'function') gardenFloatMoment('moment:' + A.w, spec, () => (A.heldG === g ? [A.x * GARDEN_WORLD.cellW, GARDEN_WORLD.sky + A.y * GARDEN_WORLD.cellH] : null), .74, holdMs);   // (your prompt keeps clear of what they hold up)
     const tag = A.root.querySelector('.gll-name'); if (tag) tag.style.display = 'none';
     setTimeout(() => { g.remove(); if (A.heldG === g) A.heldG = null; const now = A.root && A.root.querySelector('.gll-name'); if (now && !A.heldG && !A.photoG) now.style.display = ''; }, holdMs);
     if (typeof _fxSound === 'function') _fxSound('sparkle');
