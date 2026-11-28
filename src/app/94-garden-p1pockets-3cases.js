@@ -294,8 +294,8 @@ function* _p1muPaintHall(T, R, G, L, band) {
   }
   yield;
   // a potted palm by the way in (in the bay between the door and the first pilaster)
-  { const x = 152, y = 404; T.soft(x, y, 30, 6, .45); T.fill(`M${x - 18} ${y}L${x - 22} ${y - 34}H${x + 22}L${x + 18} ${y}Z`, T.lin(x - 22, 0, x + 22, 0, [[0, '#c87a4a'], [.5, '#a85a34'], [1, '#6a3a20']])); T.rect(x - 24, y - 38, 48, 6, '#b8683e');
-    for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * .34, l = 70 + (i % 3) * 18, ex = x + Math.cos(a) * l, ey = y - 40 + Math.sin(a) * l * .9; T.stroke(`M${x} ${y - 40}Q${(x + ex) / 2} ${ey - 20} ${ex} ${ey}`, '#3a6a2e', 3); for (let k = 1; k < 7; k++) { const t = k / 7, px = x + (ex - x) * t, py = y - 40 + (ey - y + 40) * t - Math.sin(t * Math.PI) * 18; T.ell(px - 6, py + 3, 8, 2.6, T.pick(['#4a8a3a', '#5a9a44', '#3a7a30']), .95, a - .5); T.ell(px + 6, py + 3, 8, 2.6, T.pick(['#4a8a3a', '#6aaa50']), .95, a + .5); } } }
+  { const x = 154, y = 404; T.soft(x, y, 22, 5, .45); T.fill(`M${x - 18} ${y}L${x - 22} ${y - 34}H${x + 22}L${x + 18} ${y}Z`, T.lin(x - 22, 0, x + 22, 0, [[0, '#c87a4a'], [.5, '#a85a34'], [1, '#6a3a20']])); T.rect(x - 24, y - 38, 48, 6, '#b8683e');
+    for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * .06, l = 52 + (i % 3) * 12, ex = x + Math.cos(a) * l, ey = y - 40 + Math.sin(a) * l * .95;   /* (a narrow palm: it stays in its bay, clear of the door and the first pilaster) */ T.stroke(`M${x} ${y - 40}Q${(x + ex) / 2} ${ey - 20} ${ex} ${ey}`, '#3a6a2e', 3); for (let k = 1; k < 7; k++) { const t = k / 7, px = x + (ex - x) * t, py = y - 40 + (ey - y + 40) * t - Math.sin(t * Math.PI) * 18; T.ell(px - 5, py + 3, 6, 2.2, T.pick(['#4a8a3a', '#5a9a44', '#3a7a30']), .95, a - .5); T.ell(px + 5, py + 3, 6, 2.2, T.pick(['#4a8a3a', '#6aaa50']), .95, a + .5); } } }
   yield;
   // the front desk by the way in: a mahogany counter, its bell, a ledger and the keepers' booklets
   { const D = P1MU.desk, x0 = D.x - D.w / 2, x1 = D.x + D.w / 2, top = D.y - 70, y = D.y;
@@ -521,7 +521,7 @@ function _p1muSync(R, S, first) {
   const s = typeof _p1muNative === 'function' ? _p1muNative() : null; if (!s) return;
   const scene = s.context.scene, here = _p1muState(R, S), lay = S.lay;
   S.rev = typeof _gd !== 'undefined' ? _gd.rev : 0; S.vrev = typeof _gdv !== 'undefined' ? _gdv.rev : 0;
-  const sig = lay.slots.map(sl => here.rows.has(sl.key) ? 1 : _p1muSeen(sl) ? 2 : 0).join('') + '|' + (R.G.kind === 'hall' ? _p1muArches().map(A => _p1muWingN(here, A.W.id) + ':' + gardenMuseumIds(A.W.id).length).join(',') + '|' + here.rows.size : '');
+  const sig = lay.slots.map(sl => here.rows.has(sl.key) ? 1 : _p1muSeen(sl) ? 2 : 0).join('') + '|' + (R.G.kind === 'hall' ? _p1muArches().map(A => _p1muArchN(here, A.W.id)).join(',') + '|' + here.rows.size : '');
   if (!first && sig === S.sig) { S.synced = true; return; }
   S.sig = sig;
   for (const sl of lay.slots) _p1muSlotSync(R, S, scene, sl, here.rows.get(sl.key) || null, here);
@@ -638,9 +638,9 @@ function _p1muSkelPaint(T, id, dims) {
 function _p1muHallSync(R, S, scene, here) {
   const s = _p1muNative(); if (!s) return;
   for (const A of _p1muArches()) {
-    const n = _p1muWingN(here, A.W.id), all = gardenMuseumIds(A.W.id).length, k = 'arch-' + A.W.id;
+    const n = _p1muArchN(here, A.W.id), all = _p1muRoomWings(A.W.id).reduce((t, w) => t + gardenMuseumIds(w).length, 0), k = 'arch-' + A.W.id;
     let H = S.extras.get(k); if (!H) { H = { rope: null, txt: null }; S.extras.set(k, H); }
-    if (!n && !H.rope) { const rk = _p1muPieceKey(scene, 'rope', key => { if (_grm.S === S && !H.rope && !_p1muWingN(_p1muState(R, S), A.W.id)) H.rope = _p1muImg(S, scene, key, '', A.x, 404, 1000 + 404, im => im.setOrigin(.5, 76 / 82)); }); if (rk) H.rope = _p1muImg(S, scene, rk, '', A.x, 404, 1000 + 404, im => im.setOrigin(.5, 76 / 82)); }
+    if (!n && !H.rope) { const rk = _p1muPieceKey(scene, 'rope', key => { if (_grm.S === S && !H.rope && !_p1muArchN(_p1muState(R, S), A.W.id)) H.rope = _p1muImg(S, scene, key, '', A.x, 404, 1000 + 404, im => im.setOrigin(.5, 76 / 82)); }); if (rk) H.rope = _p1muImg(S, scene, rk, '', A.x, 404, 1000 + 404, im => im.setOrigin(.5, 76 / 82)); }
     else if (n && H.rope) { if (H.rope.destroy) { const rope = H.rope; if (gardenMotionOn()) scene.tweens.add({ targets: rope, alpha: 0, y: rope.y + 6, duration: 600, onComplete: () => rope.destroy() }); else rope.destroy(); } H.rope = null; }
     const words = n ? `${n} of ${all}` : 'Not open yet';
     if (!H.txt || !H.txt.active) { H.txt = scene.add.text(A.x, P1MU.arch.top - 20, words, { fontFamily: "Georgia, 'Times New Roman', serif", fontSize: '11px', color: '#6a4818', resolution: 2 }).setOrigin(.5, .5).setDepth(97); s.root.add(H.txt); }

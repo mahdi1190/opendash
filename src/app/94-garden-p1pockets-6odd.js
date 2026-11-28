@@ -138,7 +138,7 @@ function _p1dHere() {
     const row = p1OddRow(od[1]); if (!row) return null;
     const mine = p1DayNum(_gdToday()); if (Math.abs(od[0] - mine) > 1) return null;   // (yesterday's copy: gone)
     if (_p1d.foundV.has(fid + '|' + od[0]) || p1Get('oddv.' + fid, 0) === od[0]) return null;
-    return { i: od[1], row, obj: p1OddObj(row.obj), x: od[2] / 10, y: od[3] / 10, lift: od[4], z: .04, visit: true, fid, dn: od[0] };
+    return { i: od[1], row, obj: p1OddObj(row.obj), x: od[2] / 10, y: od[3] / 10, lift: od[4], z: .04, visit: true, fid, dn: od[0], hid: od[5] === 1 };
   }
   if (p1Get('oddf', '') === _gdToday()) return null;
   return _p1dToday();
@@ -201,7 +201,9 @@ function _p1dFind() {
     const k = 'p1.oddv.' + P.fid + '.' + P.dn, g = _gdG();
     if (!g.led[k]) { g.led[k] = { d: _gdToday(), k: 'p1', c: P1ODD.visitCoins, x: P1ODD.visitXp, i: {}, n: 1 }; _p1dCard(P.obj.id); _gdSaveQuiet(); say(`You found your friend’s odd thing! +${P1ODD.visitCoins} coins.`); }
     else say('');
-    try { if (typeof _glvLive === 'function' && _glvLive()) _gdvDo('p1', { item: 'odd', u: String(P.dn) }); } catch (e) { /* only the diary */ }
+    const live = typeof _glvLive === 'function' && _glvLive();
+    try { if (live) _gdvDo('p1', { item: 'odd', u: String(P.dn) }); } catch (e) { /* only the diary */ }
+    if (live && !P.hid) setTimeout(() => { try { gardenToast('You found it first! Hide it again, for the others?', { icon: 'search', timeout: 10000, action: { label: 'Hide it again', run: () => _p1dHideAgain(P) } }); } catch (e) { /* only an offer */ } }, 2600);
     return;
   }
   const today = _gdToday(), g = _gdG(), k = 'p1.odd.' + today;
@@ -213,6 +215,15 @@ function _p1dFind() {
   if (fresh && gift) { g.led['p1.oddp.' + gift] = { d: today, k: 'p1', i: { ['decor:' + gift]: 1 }, n: 0 }; extra += ` ${n} different odd things! Bramble sends ${p1A(gardenDecor(gift).name)} for your garden, “for spotting what is out of place”.`; }
   _gdSaveQuiet(); p1Snap();
   say(extra.trim());
+}
+/** On a visit: hide it again nearby, on another host of the same kind (worked out here, the same world on both screens; their page checks it). */
+function _p1dHideAgain(P) {
+  const hosts = _p1dHosts(), list = (P.row.on === 'edge' || P.row.on === 'ground') ? _p1dCells(P.row.on, hosts) : hosts[P.row.on] || [];
+  const near = list.map(h => ({ h, d: Math.hypot(h.x - P.x, h.y - P.y) })).filter(o => o.d >= 2.5 && o.d <= 8).sort((a, b) => a.d - b.d);
+  if (!near.length) { p1Say('There is nowhere else of that sort nearby to hide it. You put it back where it was.', { icon: 'search' }); return; }
+  const h = near[p1Hash(P.fid + '|' + P.dn) % Math.min(3, near.length)].h, W = GARDEN_WORLD;
+  const r = _gdvDo('p1', { item: 'hide', fx: Math.max(0, Math.min(W.cols * 10, Math.round(h.x * 10))), fy: Math.max(0, Math.min(W.rows * 10, Math.round(h.y * 10))), u: String(Math.max(0, Math.min(255, Math.round(h.lift)))) });
+  if (r && r.ok !== false) p1Say(`You hide it again, ${h.words === 'a tree' ? 'up in the next tree' : h.words === 'on a roof' ? 'on a roof nearby' : 'nearby'}. Now the others must look again.`, { icon: 'search' });
 }
 function _p1dCard(objId) { const k = 'oddk.' + objId; if (p1Get(k, '')) return false; p1Set(k, _gdToday()); return true; }
 function _p1dKinds() { let n = 0; for (const k of Object.keys(_gdG().wd)) if (k.startsWith('p1.oddk.')) n++; return n; }
@@ -250,7 +261,7 @@ p1Feature({
     if (p1Visiting()) return;
     const P = _p1dToday(); if (!P) return;
     const W = GARDEN_WORLD;
-    o.od = [Math.max(0, Math.min(99999, p1DayNum(_gdToday()))), Math.max(0, Math.min(255, P.i)), Math.max(0, Math.min(W.cols * 10, Math.round(P.x * 10))), Math.max(0, Math.min(W.rows * 10, Math.round(P.y * 10))), Math.max(0, Math.min(255, Math.round(P.lift))), 0];
+    o.od = [Math.max(0, Math.min(99999, p1DayNum(_gdToday()))), Math.max(0, Math.min(255, P.i)), Math.max(0, Math.min(W.cols * 10, Math.round(P.x * 10))), Math.max(0, Math.min(W.rows * 10, Math.round(P.y * 10))), Math.max(0, Math.min(255, Math.round(P.lift))), p1Get('oddh', '') === _gdToday() ? 1 : 0];
   },
   facts(out) { out.p1Odd = _p1dKinds(); },
   shelf(left) {   // the Field Journal's keepsakes: a card for each odd thing found
@@ -258,7 +269,22 @@ p1Feature({
     const shelf = left.appendChild(document.createElement('div')); shelf.className = 'gj-grid gj-shelf p1-shelf';
     for (const O of P1_ODD_OBJ) { const day = p1Get('oddk.' + O.id, ''), c = shelf.appendChild(document.createElement('div')); c.className = 'gj-card' + (day ? ' is-caught' : ' is-unheard'); c.innerHTML = `<span class="gj-cart${day ? '' : ' gj-sil'} p1-odd-art"><svg viewBox="-14 -24 28 28" aria-hidden="true">${p1OddSvg(O.id, { k: 1, glint: false })}</svg></span>${day ? `<b>${esc(O.a.charAt(0).toUpperCase() + O.a.slice(1))}</b><small>${esc(typeof _gjDay === 'function' ? _gjDay(day) : day)}</small>` : '<b class="gj-q">? ? ?</b><small class="gj-clue">“Read the note on a notice board.”</small>'}`; }
   },
-  host: { odd(ev, put) { return put([], { noUndo: true, item: 'odd', u: ev.u }); } },
-  diary: { odd(e, n, who) { return `${who} found your odd thing today`; } },
-  done: { odd() { /* (your own reward was paid when you found it) */ } },
+  host: {
+    odd(ev, put) { return put([], { noUndo: true, item: 'odd', u: ev.u }); },
+    /** a friend who found it first hides it again: on a host of the same kind, within 8 cells of where it was */
+    hide(ev, put) {
+      const today = _gdToday(), cur = p1Get('odd', null); if (!cur || cur.d !== today || !P1_ODD[cur.i]) return 'There is nothing odd here today';
+      if (p1Get('oddh', '') === today) return 'Somebody hid it again already today';
+      const fx = Number(ev.fx) / 10, fy = Number(ev.fy) / 10, row = P1_ODD[cur.i];
+      if (!Number.isFinite(fx) || !Number.isFinite(fy) || Math.hypot(fx - cur.x / 10, fy - cur.y / 10) > 8.5) return 'Too far from where it was';
+      const hosts = _p1dHosts(), list = row.on === 'edge' || row.on === 'ground' ? _p1dCells(row.on, hosts) : hosts[row.on] || [];
+      if (!list.some(h => Math.hypot(h.x - fx, h.y - fy) < .9)) return 'It would not stay there';
+      p1Set('odd', { d: today, i: cur.i, x: Math.round(fx * 10), y: Math.round(fy * 10), l: Math.max(0, Math.min(255, Number(ev.u) || 0)) });
+      p1Set('oddh', today); p1Set('oddf', ''); _p1d.pick = null; _p1d.key = '';
+      setTimeout(() => { try { p1Say(`${typeof _gscFirst === 'function' ? _gscFirst(ev.f) : 'A friend'} hid today’s odd thing again. Read the pinned note: it has moved.`, { icon: 'search', ms: 7000 }); } catch (e) { /* quiet */ } p1Snap(); }, 0);
+      return put([], { noUndo: true, item: 'hide' });
+    },
+  },
+  diary: { odd(e, n, who) { return `${who} found your odd thing today`; }, hide(e, n, who) { return `${who} hid your odd thing again`; } },
+  done: { odd() { /* (your own reward was paid when you found it) */ }, hide() { /* (said when it was sent) */ } },
 });

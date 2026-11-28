@@ -248,7 +248,7 @@ function _p1muState(R, S) {
   if (S.here && S.stateRev === rev) return S.here;
   S.stateRev = rev; const here = gardenMuseumHere(); S.here = here; S.pays = new Map(); S.firstPays = new Map();
   for (const s of S.lay.slots) if (!here.rows.has(s.key)) { const p = _p1muPayFor(s, here); if (p) S.pays.set(s.key, p); }
-  if (R.G.kind === 'hall') for (const A of _p1muArches()) if (!_p1muWingN(here, A.W.id)) S.firstPays.set(A.W.id, _p1muFirstPay(A.W, here));
+  if (R.G.kind === 'hall') for (const A of _p1muArches()) if (!_p1muArchN(here, A.W.id)) S.firstPays.set(A.W.id, _p1muFirstPay(A.W, here));
   return here;
 }
 /** Everything to do in this room, as rows { id, kind, x, y (the prompt's foot), sx, sy (where you stand), words, slot? }. */
@@ -258,7 +258,7 @@ function _p1muThings(R, S) {
   if (G.next) out.push({ id: 'way', kind: 'way', x: (P1MU.way.x0 + P1MU.way.x1) / 2, y: P1MU.way.y0 + 20, sx: P1MU.wayStand.x, sy: P1MU.wayStand.y, words: 'On to ' + _p1muShort(G.next) });
   if (G.kind === 'hall') {
     for (const A of _p1muArches()) {
-      const open = _p1muWingN(here, A.W.id) > 0, pay = open ? null : S.firstPays.get(A.W.id) || '';
+      const open = _p1muArchN(here, A.W.id) > 0, pay = open ? null : S.firstPays.get(A.W.id) || '';
       const words = open ? 'Go into ' + A.W.name.replace(/^The /, 'the ') : pay ? `Give your first ${_p1muWhat1(A.W)}` : 'Read the sign';
       out.push({ id: 'arch-' + A.W.id, kind: 'arch', W: A.W, room: A.room, open, pay, x: A.x, y: P1MU.arch.top + 30, sx: A.x, sy: 426, words, box: { x0: A.x0, x1: A.x1, y0: P1MU.arch.top, y1: 404 } });
     }
@@ -273,13 +273,17 @@ function _p1muThings(R, S) {
     let words;
     if (r) words = 'Read the plaque (' + gardenMuseumName(s.w, s.id) + ')';
     else { const pay = S.pays.get(s.key) || ''; words = pay ? `Give your ${gardenMuseumName(s.w, s.id).toLowerCase()}` : 'Look at the empty place'; }
-    out.push({ id: 'slot-' + s.key, kind: 'slot', slot: s, on: !!r, x: s.px, y: Math.min(s.py, s.y) - 26, sx: s.sx, sy: s.sy, words, box: _p1muSlotBox(s) });
+    const moving = s.mode === 'swim' || s.mode === 'fly' || s.mode === 'pin', top = moving ? s.py - 22 : (s.cell ? s.cell.y0 : s.y - (s.bh || 40) / 2) - 12;   // (over its plaque, or over its case: never on the exhibit's own name)
+    out.push({ id: 'slot-' + s.key, kind: 'slot', slot: s, on: !!r, x: s.px, y: Math.max(40, top), sx: s.sx, sy: s.sy, words, box: _p1muSlotBox(s) });
   }
   return out;
 }
 function _p1muShort(id) { const G = _p1muRoom(id); return G ? (G.kind === 'hall' ? 'the hall' : G.name.replace(/^The /, 'the ')) : 'the hall'; }
 function _p1muWhat1(W) { return { f: 'fish', b: 'bug', o: 'fossil piece', c: 'curio', s: 'shell or stone', t: 'polished stone' }[W.id] || 'find'; }
 function _p1muWingN(here, w) { let n = 0; for (const r of here.rows.values()) if (r.w === w) n++; return n; }
+/** A wing's own letter and those shown in its rooms (the Stone Gallery holds the polished stones' drawers too). */
+function _p1muRoomWings(w) { return [w].concat((typeof GB2_WINGS !== 'undefined' ? GB2_WINGS : []).filter(W => W.inRoom === w).map(W => W.id)); }
+function _p1muArchN(here, w) { let n = 0; for (const x of _p1muRoomWings(w)) n += _p1muWingN(here, x); return n; }
 function _p1muSlotBox(s) {
   if (s.cell) return s.cell;
   if (s.mode === 'swim' || s.mode === 'fly' || s.mode === 'pin') return { x0: s.px - 22, x1: s.px + 22, y0: s.py - 16, y1: s.py + 16 };   // (moving things: their plaque)
@@ -293,7 +297,7 @@ function _p1muPayFor(s, here) {
   } catch (e) { return ''; }
 }
 function _p1muFirstPay(W, here) {
-  for (const id of gardenMuseumIds(W.id)) { const p = _p1muPayFor({ w: W.id, id }, here); if (p) return p; }
+  for (const w of _p1muRoomWings(W.id)) for (const id of gardenMuseumIds(w)) { const p = _p1muPayFor({ w, id }, here); if (p) return p; }
   return '';
 }
 function _p1muNearest(R, S) {
@@ -319,7 +323,7 @@ function _p1muHit(R, S, x, y) {
 /** A click by the doors: walk there and through (in an inner room the left door is the way back, never out of the museum). */
 function _p1muDoorTap(R, S, p) {
   const D = P1MU.door, Y = P1MU.way, G = R.G;
-  if (p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 470) { _grmWalk(P1MU.doorStand.x, P1MU.doorStand.y, () => _p1muBack(R)); return true; }
+  if (p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 574) { _grmWalk(P1MU.doorStand.x, P1MU.doorStand.y, () => _p1muBack(R)); return true; }   // (down to the floor's front: the engine's own door there would leave the museum from any room)
   if (G.next && p.x >= Y.x0 - 8 && p.x <= Y.x1 + 8 && p.y >= Y.y0 - 10 && p.y <= 470) { _grmWalk(P1MU.wayStand.x, P1MU.wayStand.y, () => _p1muGoRoom(G.next, 'left')); return true; }
   return false;
 }
