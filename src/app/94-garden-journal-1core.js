@@ -306,6 +306,8 @@ function _gjPeople(left, right, m) {
   else pet.appendChild(_gjEl('p', 'gj-hand gj-empty', 'No pet yet.'));
   const sig = right.appendChild(_gjEl('div', 'gj-acts'));
   sig.appendChild(_gdpBtn('Signed by friends', { icon: 'feather', run: () => { if (typeof gardenPopupOpen === 'function') gardenPopupOpen('visit'); } }));
+
+  if (typeof gardenP3PeoplePage === 'function') { try { gardenP3PeoplePage(left, right, m); } catch (e) { /* optional */ } }   // (p3folk: what each one loves to eat, their birthdays, your own birthday in the vale, walks)
 }
 
 /* ---------- Places ---------- */
