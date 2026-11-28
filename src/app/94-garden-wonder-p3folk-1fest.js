@@ -248,11 +248,11 @@ p3On('talk', (row, F, m, lines) => {
 });
 /** Wassail at dusk: the folk come to your oldest tree and sing (once a day, when you are near it and nothing else is on). */
 function _p3fWassailTick(m) {
-  if (m.visit || m.tod !== 'dusk' || !_p3fDayOn('wassail', m) || _p3f.wassail === m.today) return;
+  if (m.visit || m.tod !== 'dusk' || !_p3fDayOn('wassail', m) || _p3f.wassail === m.today || performance.now() - (_p3f.wassailT || 0) < 20000) return;
   const a = gardenFestAt('wassail', m); if (!a || typeof _gw === 'undefined' || Math.hypot(_gw.px - a.x, _gw.py - a.y) > 9 || p3Busy() || p3Walking()) return;
-  _p3f.wassail = m.today;
+  _p3f.wassailT = performance.now();   // (nobody free to lead it just now: asked again in a little while)
   const ok = p3Moment('p3-wassail', { stage: { x: a.x, y: a.y, w: 1.2, h: 3 }, replay: true, public: true }, { id: 'p3-wassail' });
-  if (ok) { const W = _p3W(), k = 'p3ws.' + String(m.today).slice(0, 4); if (!W[k]) { W[k] = m.today; _p3Save(); p3Xp('wassail', 1); } }
+  if (ok) { _p3f.wassail = m.today; const W = _p3W(), k = 'p3ws.' + String(m.today).slice(0, 4); if (!W[k]) { W[k] = m.today; _p3Save(); p3Xp('wassail', 1); } }
 }
 /** Pip jumps the midsummer fire once an evening, while you are there to see it (a short run across it, a hop, a cheer). */
 function _p3fJumpTick(m) {
