@@ -33,7 +33,7 @@ function _gwjHomes(left, right, m) {
     const r = _gjEl('div', 'gw-jhome'), x = now.find(q => q.d.uid === d.uid), first = W['gw.gh.' + d.uid];
     let art = ''; try { art = gardenIconSvg(d.def.id, { kind: 'decor', px: 42 }); } catch (e) { art = ''; }
     const who = x ? (x.G.name.charAt(0).toUpperCase() + x.G.name.slice(1)) : first && GROW_GUESTS[first.g] ? GROW_GUESTS[first.g].name.charAt(0).toUpperCase() + GROW_GUESTS[first.g].name.slice(1) + ' (away just now)' : 'Nobody yet';
-    const since = x && x.since ? `, since ${_gwjDay(x.since)}` : first && first.d ? `, since ${_gwjDay(first.d)}` : '';
+    const sinceDay = x ? (first && first.g === x.guest && first.d ? first.d : x.since) : first && first.d ? first.d : '', since = sinceDay ? `, since ${_gwjDay(sinceDay)}` : '';   // (the day this guest came, not the day the home went up)
     const today = x && GWH_STAGE_WORDS[x.stage] ? GWH_STAGE_WORDS[x.stage] : x ? (x.out ? 'about now' : 'tucked inside') : 'waiting for a guest';
     r.innerHTML = `<span class="gw-jhome-art">${art}</span><span><b>${esc(d.def.name)}: ${esc(who)}${esc(since)}</b><small class="gj-hand">${esc(today)}</small></span>`;
     return r;

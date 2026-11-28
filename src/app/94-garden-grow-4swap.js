@@ -55,14 +55,14 @@ function gardenGrowSwapTick(m) {
 function _gwsRefill(m) {
   const g = _gdG(), W = g.wd, today = m.today;
   if (W['gw.sbd'] === today) return null;
-  const first = !W['gw.sbd']; W['gw.sbd'] = today;
+  const first = !W['gw.sbd'], gap = first ? 3 : Math.max(1, Math.min(3, Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(String(W['gw.sbd']) + 'T12:00:00Z')) / 86400000) || 1)); W['gw.sbd'] = today;   // clock-ok: whole days since the last refill (after days away, a packet for each, three at most)
   const rnd = gardenRand('gw-sb|' + today + '|' + (g.since || ''));
   // a week in the box, then a packet goes (yours back to the vale's swap round, in words only)
   for (const r of _gwsRows(W)) if (!r.gone && r.d && r.d < _gdAddDays(today, -GROW_SWAP.keepDays)) W['gw.sb.' + r.key] = Object.assign({}, W['gw.sb.' + r.key], { gone: today });
   const put = (key, v) => { if (!W['gw.sb.' + key]) W['gw.sb.' + key] = Object.assign({ d: today }, v); };
   // a villager's packet (the first day: three, so the box is never empty when you first open it)
   const met = _gwsMet();
-  for (let i = 0; i < (first ? 3 : 1); i++) {
+  for (let i = 0; i < gap; i++) {
     const who = met[Math.floor(rnd() * met.length)], myst = rnd() < GROW_SWAP.mystery;
     const p = myst ? (GROW_SWAP.mysteryPool.filter(id => gardenPlant(id))[Math.floor(rnd() * GROW_SWAP.mysteryPool.length)] || _gwsSeedPool(m, rnd, true)) : _gwsSeedPool(m, rnd, false);
     put(today + '.v' + i, { p, from: 'v:' + who, n: Math.floor(rnd() * 3), my: myst ? 1 : 0 });
@@ -137,7 +137,7 @@ function gardenGrowSwapOpen() {
 function _gwsEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function _gwsSeedArt(id, px, myst) { if (myst) return _gwsMystSvg(px); try { return gardenIconSvg(id, { kind: 'seed', px }); } catch (e) { return ''; } }
 function _gwsPaint() {
-  const el = _gws.open; if (!el || !el.isConnected) return;
+  const el = _gws.open; if (!el) return;   // (the first paint comes before the dialog puts its body on the page)
   const m = gardenHere(), g = _gdG(), W = g.wd, visit = !!m.visit;
   el.textContent = '';
   const left = GROW_SWAP.perDay - _gwsToday(g, m.today);

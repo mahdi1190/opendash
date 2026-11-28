@@ -160,7 +160,7 @@ function _gwhArt(id) {
   } catch (e) { /* drawn as a dot */ }
   return { svg: '<circle r="2" fill="#3a2a20"/>', clips: {} };
 }
-function _gwhSvg(id) { const A = _gwhArt(id); return `<g pointer-events="none"><g class="gl-pose" transform="scale(${(GARDEN_ACTOR_SCALE * 0.9).toFixed(2)})"><g class="gl-art" data-clip="${(A.clips && A.clips.rest) || ''}">${A.svg}</g></g><g class="gw-zzz" opacity="0"><text x="6" y="-8" font-family="Georgia, serif" font-size="7" fill="#f4f0e0">z</text><text x="10" y="-14" font-family="Georgia, serif" font-size="5" fill="#f4f0e0">z</text></g></g>`; }
+function _gwhSvg(id) { const A = _gwhArt(id); return `<g pointer-events="none"><g class="gl-pose" transform="scale(${(GARDEN_ACTOR_SCALE * 0.9).toFixed(2)})"><g class="gl-art" data-clip="${(A.clips && A.clips.rest) || ''}">${A.svg}</g></g><g class="gw-zzz" opacity="0"><text x="4" y="-6" font-family="Georgia, serif" font-size="11" font-weight="bold" fill="#fbf6e6">z</text><text x="11" y="-15" font-family="Georgia, serif" font-size="9" font-weight="bold" fill="#fbf6e6">z</text><text x="16" y="-23" font-family="Georgia, serif" font-size="7" font-weight="bold" fill="#fbf6e6">z</text></g></g>`; }
 function _gwhClip(S, name) {
   if (!S.node || S.clip === name) return; S.clip = name;
   const A = _gwhArt(S.gid), t = (A.clips && (A.clips[name] || A.clips.rest)) || '', el = S.node.querySelector && S.node.querySelector('.gl-art'); if (el) el.setAttribute('data-clip', t);
@@ -192,7 +192,7 @@ function _gwhStep(dt, S) {
     else if (S.leg === 'back' && S.legT > 0.9) { S.leg = 'home'; S.legT = 0; }
     const P = S.to || X.perch, k = Math.min(1, S.legT / 0.9), e = k * k * (3 - 2 * k);
     if (S.leg === 'home') { S.x = D.x; S.y = D.y; S.lift = D.up - 3 + Math.sin(S.t * 2.2 + ph) * 0.6; S.z = D.z; _gwhClip(S, 'rest'); _gwhFace(S, Math.sin(S.t * 0.4 + ph) > 0 ? 1 : -1); }
-    else if (S.leg === 'perch') { S.x = P.x; S.y = P.y; S.lift = P.lift; S.z = P.y + 0.06; _gwhClip(S, 'preen'); }
+    else if (S.leg === 'perch') { S.x = P.x + (P.ground ? Math.sin(S.legT * 1.3 + ph) * 0.18 : 0); S.y = P.y; S.lift = P.lift; S.z = P.y + 0.06; _gwhClip(S, P.ground ? (Math.sin(S.legT * 2.1 + ph) > 0.2 ? 'peck' : 'hop') : 'preen'); }
     else { const out = S.leg === 'out', ax = out ? D.x : P.x, ay = out ? D.y : P.y, al = out ? D.up : P.lift, bx = out ? P.x : D.x, by = out ? P.y : D.y, bl = out ? P.lift : D.up; S.x = ax + (bx - ax) * e; S.y = ay + (by - ay) * e; S.lift = al + (bl - al) * e + Math.sin(k * Math.PI) * 14; S.z = Math.max(ay, by) + 0.06; _gwhClip(S, 'fly'); _gwhFace(S, bx >= ax ? 1 : -1); }   // (numbers only: nothing made in a frame)
     return;
   }
@@ -214,7 +214,7 @@ function _gwhPerch(m, x) {
   const D = _gwhDoor(x); let best = null, bd = 3.2;
   for (const p of m.plants || []) { if (p.stage < 3 || !['tree', 'fruit', 'shrub', 'hedge'].includes(p.def.cat)) continue; const d = Math.hypot(p.x + 0.5 - D.x, p.y + 1 - D.y); if (d < bd && d > 0.8) { bd = d; best = { x: p.x + 0.5, y: p.y + (p.fp || 1) - 0.1, lift: 30 + 14 * ((p.def.look && p.def.look.h) || 1) }; } }
   if (!best) for (const d of m.decor || []) { if (d === x.d || !(d.def.cat === 'fence' || d.def.cat === 'seat' || d.def.cat === 'structure')) continue; const dd = Math.hypot(d.x + 0.5 - D.x, d.y + 1 - D.y); if (dd < bd && dd > 0.8) { bd = dd; best = { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1) - 0.1, lift: 18 + 20 * ((d.def.look && d.def.look.h) || 0.6) }; } }
-  return best || { x: D.x + (gardenHash(x.d.uid) % 2 ? 1.6 : -1.6), y: D.y + 0.3, lift: 34 };
+  return best || { x: D.x + (gardenHash(x.d.uid) % 2 ? 1.3 : -1.3), y: D.y + 0.45, lift: 0, ground: true };   // (nothing to sit on near: down to the grass to peck about, never a perch in mid-air)
 }
 function gardenGrowHomesFrame(now) {
   if (now - _gwh.at < 500) return; _gwh.at = now;
