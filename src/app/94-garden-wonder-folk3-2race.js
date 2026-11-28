@@ -206,8 +206,10 @@ valeGameAdd('race', {
     const C = R.data.course, p = R.people.get(w); if (!C || !p || p.done) return false;
     const n = Number(ev.n) || 0, at = A && Number.isFinite(A.x) ? { x: A.x, y: A.y } : null; if (!at) return false;
     p.claimed = true;
-    if (n === p.n && n < C.flags.length && Math.hypot(at.x - C.flags[n].on.x, at.y - C.flags[n].on.y) < 3.2) { p.n++; return true; }
-    if (n === C.flags.length && p.n >= C.flags.length && Math.hypot(at.x - C.stand.x, at.y - C.stand.y) < 3.2) { const t = (performance.now() - R.goT) / 1000; if (t < C.len / 300) return false; p.done = true; p.fin = t; p.score = Math.round(t * 10); if (!R.firstFin) R.firstFin = performance.now(); return true; }   // (no faster than a run could do it)
+    // (a later flag, or the finish, counts the flags before it: their own screen takes them in order, so a flag message that came too late
+    // or not at all, live messages are never sent again, no longer stops a friend for good with "still running" on every other screen)
+    if (n >= p.n && n < C.flags.length && Math.hypot(at.x - C.flags[n].on.x, at.y - C.flags[n].on.y) < 3.2) { p.n = n + 1; return true; }
+    if (n === C.flags.length && Math.hypot(at.x - C.stand.x, at.y - C.stand.y) < 3.2) { const t = (performance.now() - R.goT) / 1000; if (t < C.len / 300) return false; p.n = C.flags.length; p.done = true; p.fin = t; p.score = Math.round(t * 10); if (!R.firstFin) R.firstFin = performance.now(); return true; }   // (no faster than a run could do it)
     return false;
   },
   tap() { return true; },

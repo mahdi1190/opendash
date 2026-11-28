@@ -537,7 +537,16 @@ function gardenGameHeard(A, ev) {
   if (!R || ev.i !== R.i) return;
   if (e === 'join') { if (R.phase === 'result') return; const p = R.people.get(w); if (p) { p.left = false; } else R.people.set(w, { w, me: false, score: 0, place: 0, done: false, n: 0 }); R.dirty = true; _vgChipPaint(true); return; }
   if (e === 'leave') { const p = R.people.get(w); if (p) { p.left = true; p.done = true; R.dirty = true; } if (![...R.people.values()].some(q => !q.left)) _vgEnd(R, true); return; }
-  if (e === 'act') { const p = R.people.get(w); if (!p || p.left || R.phase !== 'play') return; try { if (R.I.act && R.I.act(R, w, ev, A)) R.dirty = true; } catch (err) { console.error('[vale games]', err); } }
+  if (e === 'act') { const p = R.people.get(w); if (!p || p.left || R.phase !== 'play') return; try { if (R.I.act && R.I.act(R, w, ev, _vgAtTold(A, ev))) R.dirty = true; } catch (err) { console.error('[vale games]', err); } }
+}
+/** A guest's move is judged where they said they stood (the cell their own screen counted it at), not where the copy of them here has got
+ *  to: the copy runs a moment behind (the room's hop, the walk's next message), three cells and more at a run, and a flag it missed by a
+ *  hair made the race refuse every later flag and the finish (their screen said "You're in!", every other one "still running").
+ *  Friends are trusted; a move with no place is judged by the copy as before. */
+function _vgAtTold(A, ev) {
+  if (!A || !ev || !Number.isFinite(ev.x) || !Number.isFinite(ev.y)) return A;
+  const x = ev.x + 0.5, y = ev.y + 0.5; if (x < 0 || y < 0 || x > GARDEN_WORLD.cols || y > GARDEN_WORLD.rows) return A;
+  const at = Object.create(A); at.x = x; at.y = y; return at;
 }
 function _vgAskHost(game, by) {
   try { gardenLiveFx('gm', 'ask', { i: 'a' + Math.floor(Math.random() * 1e6).toString(36), p: game, v: by || undefined }); gardenToast(`Asked: ${VALE_GAMES[game].name}`); return true; } catch (e) { return false; }
