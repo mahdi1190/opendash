@@ -83,7 +83,7 @@ function gardenFairLiveTick(m, P) {
     for (const [i, s] of _gfg.horses) if (s !== 'me' && !(_gll.actors && _gll.actors.has(s))) { _gfg.horses.delete(i); if (typeof _gfgRedrawHorse === 'function') _gfgRedrawHorse(i); }
     if (P && (P.phase === 'open' || P.phase === 'night') && _gfa.near) gardenFairLiveState(false);
   }
-  const riders = new Set(); for (const s of _gfg.horses.values()) if (s !== 'me') riders.add(s);
+  const riders = new Set(); if (typeof _gfgRidersDrawn !== 'function' || _gfgRidersDrawn()) for (const s of _gfg.horses.values()) if (s !== 'me') riders.add(s);   // (hidden only where their rider is drawn on the horse)
   try {
     if (typeof _gll !== 'undefined' && _gll.actors) for (const [w, A] of _gll.actors) {
       const hide = riders.has(w), was = _gfl.hidden.has(w); if (hide === was && !hide) continue;

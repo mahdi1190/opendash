@@ -89,8 +89,11 @@ function gardenFairRiderSig(i) { const s = _gfg.horses.get(i); return s == null 
 // A rider is a sprite of its own, made when they get on and following its horse every frame (gardenFairHorseFrame): a horse's drawing is
 // made once and changing it later did not show (in the sandbox the rider's markup was in the horse's node, and nothing was drawn).
 const _gfgRiders = new Map();   // horse → { S, sig }
+// (Where riders cannot be drawn, you and friends stay in sight beside the carousel instead of vanishing: in the native world a rider
+// sprite was made in the right place, at the right depth, with the right drawing, and nothing showed. Tried: inside the horse's drawing, the walker's figure, a sprite of its own, its own depth.)
+function _gfgRidersDrawn() { return !(window.GardenNative && typeof GardenNative.active === 'function' && GardenNative.active()); }
 function _gfgRiderSprite(i) {
-  const sig = gardenFairRiderSig(i), had = _gfgRiders.get(i);
+  const sig = _gfgRidersDrawn() ? gardenFairRiderSig(i) : '', had = _gfgRiders.get(i);
   if (had && had.sig === sig) return had.S;
   if (had) { try { had.S.remove(); } catch (e) { /* gone */ } _gfgRiders.delete(i); }
   if (!sig) return null;
@@ -118,7 +121,7 @@ function _gfgRideStart(cur, spot) {
 }
 function _gfgRideOn(i, spot) {
   _gfg.riding = { i, t0: performance.now(), spot, turns: FAIR_GAMES.carousel.turns };
-  _gfg.horses.set(i, 'me'); _gfgRedrawHorse(i); _gfgMeAlpha(0);
+  _gfg.horses.set(i, 'me'); _gfgRedrawHorse(i); if (_gfgRidersDrawn()) _gfgMeAlpha(0);
   try { gardenSfx('step'); } catch (e) { /* quiet */ }
   const m = _gfa.m || gardenHere(), W = _wdG(), k = 'fa.ride.' + m.today, n = (Number(W[k]) || 0) + 1; W[k] = n; _wdSave();
   if (n === 1) { try { gpPay('fair-ride', { xp: 1 }); } catch (e) { /* fine */ } }
