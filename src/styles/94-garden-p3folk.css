@@ -1,0 +1,114 @@
+/* Folk to play with (the p3folk lane): the poses it adds for the vale's folk (P3_POSES, 94-garden-p3folk-0rules.js) and its small UI.
+   Transforms only, on the named groups every drawing of a villager carries (gca-up the body, gca-hd the head, gca-ar / gca-lg with gca-a
+   the near limb and gca-b the far one; gca-fv the front and back drawings). The rest pose is the transform, the animation moves round it,
+   so with motion off the pose still holds. What a pose holds is drawn in the near arm's own group (94-garden-wonder-p3folk-0base.js), turned
+   back by the arm's rest angle (P3_ARM_REST there says the same numbers as these rules). */
+/* give: both hands held out, something in them */
+.gca-give .gca-ar.gca-a { transform: rotate(-74deg); animation: none; }
+.gca-give .gca-ar.gca-b { transform: rotate(-62deg); animation: none; }
+.gca-give .gca-up { transform: rotate(4deg); animation: none; }
+.gca-give .gca-hd { transform: rotate(-5deg); animation: none; }
+.gca-give.gca-fv .gca-ar.gca-a { transform: rotate(46deg); }
+.gca-give.gca-fv .gca-ar.gca-b { transform: rotate(-46deg); }
+.gca-give.gca-fv .gca-up { transform: none; }
+.gca-give.gca-fv .gca-hd { transform: translateY(.4px); }
+/* heave: crouched, lifting a stone, up and down */
+.gca-heave .gca-up { transform: translateY(2.6px) rotate(14deg); animation: p3-heave 1.7s ease-in-out infinite; }
+@keyframes p3-heave { 0%, 100% { transform: translateY(2.6px) rotate(14deg); } 50% { transform: translateY(.6px) rotate(8deg); } }
+.gca-heave .gca-ar.gca-a { transform: rotate(-30deg); animation: none; }
+.gca-heave .gca-ar.gca-b { transform: rotate(-20deg); animation: none; }
+.gca-heave .gca-lg.gca-a { transform: rotate(-22deg); animation: none; }
+.gca-heave .gca-lg.gca-b { transform: rotate(-12deg); animation: none; }
+.gca-heave .gca-hd { transform: rotate(6deg); animation: none; }
+.gca-heave.gca-fv .gca-up { transform: translateY(2px); animation: p3-heavef 1.7s ease-in-out infinite; }
+@keyframes p3-heavef { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(0); } }
+.gca-heave.gca-fv .gca-ar.gca-a { transform: rotate(30deg); }
+.gca-heave.gca-fv .gca-ar.gca-b { transform: rotate(-30deg); }
+/* net: a pole held out over the water, dipping now and then */
+.gca-net .gca-up { transform: rotate(8deg); animation: none; }
+.gca-net .gca-ar.gca-a { transform: rotate(-62deg); animation: p3-dip 2.6s ease-in-out infinite; }
+@keyframes p3-dip { 0%, 70%, 100% { transform: rotate(-62deg); } 82% { transform: rotate(-55deg); } }
+.gca-net .gca-ar.gca-b { transform: rotate(-50deg); animation: none; }
+.gca-net .gca-hd { transform: rotate(8deg); animation: none; }
+.gca-net.gca-fv .gca-ar.gca-a { transform: rotate(20deg); animation: none; }
+/* turn: both hands on the press's bar, leaning round */
+.gca-turn .gca-up { transform: rotate(10deg); animation: p3-turn 1.5s ease-in-out infinite; }
+@keyframes p3-turn { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(14deg) translateX(.8px); } }
+.gca-turn .gca-ar.gca-a { transform: rotate(-82deg); animation: none; }
+.gca-turn .gca-ar.gca-b { transform: rotate(-74deg); animation: none; }
+.gca-turn .gca-lg.gca-a { transform: rotate(-14deg); animation: none; }
+.gca-turn .gca-lg.gca-b { transform: rotate(16deg); animation: none; }
+.gca-turn.gca-fv .gca-ar.gca-a { transform: rotate(46deg); }
+.gca-turn.gca-fv .gca-ar.gca-b { transform: rotate(-46deg); }
+.gca-turn.gca-fv .gca-up { animation: none; transform: none; }
+/* stack: a log carried at the chest, set down, carried again */
+.gca-stack .gca-up { transform: rotate(4deg); animation: p3-stack 1.9s ease-in-out infinite; }
+@keyframes p3-stack { 0%, 100% { transform: rotate(4deg); } 50% { transform: translateY(2px) rotate(10deg); } }
+.gca-stack .gca-ar.gca-a { transform: rotate(-62deg); animation: none; }
+.gca-stack .gca-ar.gca-b { transform: rotate(-54deg); animation: none; }
+.gca-stack.gca-fv .gca-ar.gca-a { transform: rotate(44deg); }
+.gca-stack.gca-fv .gca-ar.gca-b { transform: rotate(-44deg); }
+/* sing: chin up and a small sway */
+.gca-sing .gca-hd { transform: rotate(-10deg); animation: none; }
+.gca-sing .gca-up { animation: p3-sway 1.6s ease-in-out infinite; }
+@keyframes p3-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.gca-sing.gca-fv .gca-hd { transform: translateY(-.6px); }
+.gca-sing .gca-ar.gca-a { transform: rotate(-24deg); animation: none; }
+/* jump: a hop, the arms up */
+.gca-jump { animation: p3-hop .9s ease-in-out infinite; }
+@keyframes p3-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } 55% { transform: translateY(-6px); } }
+.gca-jump .gca-ar.gca-a { transform: rotate(-130deg); animation: none; }
+.gca-jump .gca-ar.gca-b { transform: rotate(-110deg); animation: none; }
+.gca-jump.gca-fv .gca-ar.gca-a { transform: rotate(-150deg); }
+.gca-jump.gca-fv .gca-ar.gca-b { transform: rotate(150deg); }
+/* greet: the near hand up, waving to callers */
+.gca-greet .gca-ar.gca-a { transform: rotate(-150deg); animation: p3-wave .7s ease-in-out infinite alternate; }
+@keyframes p3-wave { from { transform: rotate(-140deg); } to { transform: rotate(-162deg); } }
+.gca-greet.gca-fv .gca-ar.gca-a { transform: rotate(-140deg); animation: p3-wavef .7s ease-in-out infinite alternate; }
+@keyframes p3-wavef { from { transform: rotate(-130deg); } to { transform: rotate(-152deg); } }
+.gca-greet .gca-hd { transform: rotate(-4deg); animation: none; }
+/* conduct: one arm waving in time (leading a song) */
+.gca-conduct .gca-ar.gca-a { transform: rotate(-118deg); animation: p3-beat .8s ease-in-out infinite alternate; }
+@keyframes p3-beat { from { transform: rotate(-104deg); } to { transform: rotate(-136deg); } }
+.gca-conduct.gca-fv .gca-ar.gca-a { transform: rotate(-120deg); animation: p3-beatf .8s ease-in-out infinite alternate; }
+@keyframes p3-beatf { from { transform: rotate(-106deg); } to { transform: rotate(-138deg); } }
+.gca-conduct .gca-hd { transform: rotate(-8deg); animation: none; }
+/* count2: counting on the fingers by the face */
+.gca-count2 .gca-ar.gca-a { transform: rotate(-132deg); animation: p3-tick .5s steps(2) infinite; }
+@keyframes p3-tick { from { transform: rotate(-128deg); } to { transform: rotate(-138deg); } }
+.gca-count2 .gca-hd { transform: rotate(7deg); animation: none; }
+.gca-count2.gca-fv .gca-ar.gca-a { transform: rotate(-118deg); animation: none; }
+/* curl: curled up for a nap, breathing slowly */
+.gca-curl .gca-up { transform: translateY(5px) rotate(18deg); animation: p3-breath 4s ease-in-out infinite alternate; }
+@keyframes p3-breath { from { transform: translateY(5px) rotate(18deg); } to { transform: translateY(5.6px) rotate(19.5deg); } }
+.gca-curl .gca-hd { transform: rotate(16deg); animation: none; }
+.gca-curl .gca-lg.gca-a { transform: rotate(-60deg); animation: none; }
+.gca-curl .gca-lg.gca-b { transform: rotate(-44deg); animation: none; }
+.gca-curl .gca-ar.gca-a { transform: rotate(-30deg); animation: none; }
+.gca-curl.gca-fv .gca-up { transform: translateY(4px) scale(1, .92); animation: none; }
+/* reach (both arms up high), hat (head tilted, still), umbrella (one arm up, held), toast and tell (seated: a stick held out; a hand
+   moving as they talk), angel (low, arms sweeping), perch (sat still on a top) */
+.gca-reach .gca-ar.gca-a { transform: rotate(-160deg); animation: none; } .gca-reach .gca-ar.gca-b { transform: rotate(-150deg); animation: none; }
+.gca-reach.gca-fv .gca-ar.gca-a { transform: rotate(-160deg); } .gca-reach.gca-fv .gca-ar.gca-b { transform: rotate(160deg); }
+.gca-hat .gca-hd { transform: rotate(-12deg); animation: none; } .gca-hat .gca-up { animation: none; }
+.gca-umbrella .gca-ar.gca-a { transform: rotate(-150deg); animation: none; }
+.gca-toast .gca-ar.gca-a { transform: rotate(-70deg); animation: none; }
+.gca-tell .gca-ar.gca-a { transform: rotate(-60deg); animation: p3-tell 1.3s ease-in-out infinite alternate; }
+@keyframes p3-tell { from { transform: rotate(-50deg); } to { transform: rotate(-84deg); } }
+.gca-angel .gca-up { transform: translateY(6px) rotate(70deg); animation: none; } .gca-angel .gca-ar.gca-a { animation: p3-sweep .9s ease-in-out infinite alternate; }
+@keyframes p3-sweep { from { transform: rotate(-40deg); } to { transform: rotate(-150deg); } }
+.gca-perch .gca-up { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gca-give *, .gca-heave *, .gca-net *, .gca-turn *, .gca-stack *, .gca-sing *, .gca-jump, .gca-jump *, .gca-greet *, .gca-conduct *, .gca-count2 *, .gca-curl *, .gca-tell *, .gca-angel * { animation: none !important; }
+}
+/* the talk card's row of dishes or presents (as Give something's) */
+.p3-give { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.p3-give .wd-give-b { width: 48px; height: 40px; }
+/* the Field Journal's People page: what they love, their birthday, your own birthday */
+.p3-jrow { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 12.5px; }
+.p3-jrow svg { flex: none; }
+.p3-jrow .muted { font-size: 11.5px; }
+.p3-jbox { margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2, #f4efe2) 80%, transparent); }
+.p3-jbox h4 { margin: 0 0 6px; font-size: 13px; }
+.p3-jbox label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 4px 0; }
+.p3-jbox select { font: inherit; padding: 2px 4px; }

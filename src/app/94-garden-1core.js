@@ -766,7 +766,11 @@ function gardenFacts(mArg) {
   try { hsf = typeof gardenHouseFacts === 'function' ? gardenHouseFacts() : null; } catch (e) { hsf = null; }
   let vf3 = null;   // (folk3) games with the vale's folk: wins and bests (94-garden-wonder-folk3-1games.js)
   try { vf3 = typeof gardenFolkFacts === 'function' ? gardenFolkFacts() : null; } catch (e) { vf3 = null; }
+
+  let p3f = null;   // (p3folk) favourites found, keepsakes, birthdays, teas, walks, chores (94-garden-wonder-p3folk-0base.js)
+  try { p3f = typeof gardenP3Facts === 'function' ? gardenP3Facts() : null; } catch (e) { p3f = null; }
   return {
+    ...(p3f || {}),
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),

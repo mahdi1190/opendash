@@ -279,6 +279,8 @@ function gardenWonderWire() {
   if (typeof gardenShadowCourtyardWire === 'function') { const sc = gardenShadowCourtyardWire(w); if (sc) out.sc = sc; }
   if (typeof gardenShadowCourtyardAnchor === 'function') { const sa = gardenShadowCourtyardAnchor(w); if (sa) out.sa = sa; }
   if (typeof gardenGameWire === 'function') { const gb = gardenGameWire(w); if (gb) out.gb = gb; }   // (folk3: your games' wins and bests, for a friend's Games board)
+
+  if (typeof gardenP3Wire === 'function') { try { gardenP3Wire(w, out); } catch (e) { /* optional */ } }   // (p3folk: your birthday, today's tea, rosettes, tins, the rumour: 94-garden-p3folk-3wire.js cleans them)
   return Object.keys(out).length ? out : null;
 }
 function _wdTheir(m) { return (m && m.visit && m.visit.snap && m.visit.snap.wd) || {}; }
