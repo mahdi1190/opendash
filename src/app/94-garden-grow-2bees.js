@@ -73,7 +73,11 @@ function gardenGrowForage(h, m) {
   return out;
 }
 /** 'clover in the grass and daisies': the two biggest reasons, in words. */
-function _gwbWhy(F) { const rows = Object.entries(F.who).sort((a, b) => b[1] - a[1]).map(r => r[0]).filter(Boolean).slice(0, 2); return rows.join(' and '); }
+function _gwbWhy(F) {
+  const all = Object.entries(F.who).sort((a, b) => b[1] - a[1]).map(r => r[0]).filter(Boolean), out = [], first = (w) => String(w).split(' ')[0];
+  for (const w of all) { if (out.some(o => first(o) === first(w))) continue; out.push(w); if (out.length === 2) break; }   // (never "clover and clover in the grass")
+  return out.join(' and ');
+}
 
 /* ---------- a hive's row: what it makes, when the next jar is ---------- */
 function _gwbSlot(today) { return Math.floor(Date.parse(today + 'T12:00:00Z') / (2 * _GD_DAY)); }   // clock-ok: a two-day slot from the ISO day
