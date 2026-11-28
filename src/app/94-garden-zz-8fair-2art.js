@@ -211,7 +211,7 @@ function _gfHorseSvg(i, rider) {
 /** A rider in their own look on a horse: the figure side on from the hips up over the saddle, one leg down the near side. */
 function gardenFairRiderSvg(avatar) {
   try {
-    if (!avatar || typeof gartPlayerSvg !== 'function') return '';
+    if (typeof gartPlayerSvg !== 'function') return '';
     const fig = gartPlayerSvg(avatar, { dir: 'e', pose: 'idle', motion: false }); if (!fig) return '';
     const S = typeof GW_SCALE === 'number' ? GW_SCALE : 0.592, uid = 'gfr' + (GART.hash(JSON.stringify(avatar)) % 99999);
     // (facing left with the horse: the side-on figure faces right, so it is mirrored; clipped at the hips, which sit in the saddle)

@@ -76,7 +76,7 @@ function gardenFairRiderOf(i) {
   const slot = _gfg.horses.get(i); if (slot == null) return '';
   let av = null;
   try { if (slot === 'me') av = typeof _gplAvatar === 'function' ? _gplAvatar() : null; else if (typeof _gll !== 'undefined' && _gll.actors) { const A = _gll.actors.get(slot); av = A && A.a; } } catch (e) { av = null; }
-  return av ? gardenFairRiderSvg(av) : '';
+  return gardenFairRiderSvg(av);   // (no look saved: the figure's own defaults, as the walker draws it)
 }
 function gardenFairRiderSig(i) { const s = _gfg.horses.get(i); return s == null ? '' : String(s); }
 function _gfgRedrawHorse(i) { const S = _gfaSpr('carousel:horse' + i); if (S) { wdArt(S, _gfHorseSvg(i, gardenFairRiderOf(i))); S._gfgKey = ''; S._gfaLook = 'x'; } }
@@ -137,7 +137,7 @@ function _gfgGoDone(game, n) {
   const set = FAIR_PRIZES[P.v.id] || FAIR_PRIZES.may, got = _gfgPrizeOnce(_gfgVisitKey() + '.' + game + '.' + m.today, set[tier], FAIR_GAMES[game].name);
   if (!got) { try { gpPay('fair-' + game, { xp: FAIR_CAPS.xpPerGo }); } catch (e) { /* fine */ } }
   if (game === 'bell' && n >= 10) _gfgPrizeOnce(_gfgVisitKey() + '.bell-medal', FAIR_MEDALS.bell, 'You rang the bell');
-  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well thrown!', 'The top shelf! The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
+  return got ? ['A prize from the bottom shelf!', 'Take one from the second shelf!', 'The third shelf! Well played!', 'The top shelf! The best prize on the stall!'][tier] : '+1 XP. The prizes are once a day each; have as many goes as you like.';
 }
 /* ---------- the strip at the stage's foot, and the fair's own keys while a game is on ---------- */
 function _gfgStrip(o) {

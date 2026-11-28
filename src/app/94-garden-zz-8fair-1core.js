@@ -65,7 +65,8 @@ function _gfaPlanKey() {
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   const g = _gfaGrounds().map(q => [q.id, q.x, q.y, q.w, q.h, (q.pieces || []).join('.')].join(',')).join(';');
   const sizes = FAIR_PIECES.filter(Boolean).map(p => { const K = GARDEN_KINDS[p.kind] || {}; return p.id + K.w + 'x' + K.h; }).join('');
-  let h = 0; const s = 'r2|' + id + '|' + g + '|' + sizes;   // (r2: the plan's own rules; a new rule works every plan out again) for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
+  let h = 0; const s = 'r3|' + id + '|' + g + '|' + sizes;   // (r3: the plan's own rules; a new rule works every plan out again)
+  for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36);
 }
 /** Doors (the layout's fixed things with one, the placed buildings): a piece's picture never stands in front of one. */
@@ -101,6 +102,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   // front, or just at its sides: the crown would cover it); a tree behind it, its crown over the piece's roof, is ordinary depth
   for (const b of ctx.pictures) if (b.y > y + 0.05 && x + hw > b.x0 && x - hw < b.x1 && y - h < b.y && y > b.top) return 'behind ' + b.id;
   for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
+  // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
+  if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
     if (typeof _gwFree === 'function' && !_gwFree(sp.stand.x, sp.stand.y)) return 'its standing spot is shut in';
     try { if (typeof gardenReachableFromArrival === 'function' && !gardenReachableFromArrival(Math.floor(sp.stand.x), Math.floor(sp.stand.y))) return 'its standing spot cannot be reached'; } catch (e) { /* no map */ }
@@ -174,9 +177,11 @@ function _gfaMooring() {
   const K = GARDEN_KINDS['fair-barge'], bw = K.w, bh = K.h, rise = 3.6, b = L.box, mid = (b.x0 + b.x1) / 2, W = GARDEN_WORLD;
   const decks = []; try { for (const d of typeof _gardenPierDecksNow === 'function' ? _gardenPierDecksNow() : []) decks.push(d); for (const r of gardenIslandData().static || []) if (r.walk) decks.push(r); } catch (e) { /* the landing's own */ }
   const things = gardenAffordThings().filter(t => t.src !== 'fair' && t.kind !== 'pier' && !(GARDEN_KINDS[t.kind] && GARDEN_KINDS[t.kind].mark));
-  // what else is in the water there: the fishing spots (the sunken log, the old wreck: they are drawn where they lie) and whatever is
-  // drawn standing up near the landing (a boathouse's slipway is part of its picture)
-  const spots = []; try { for (const s0 of typeof GARDEN_SPOTS !== 'undefined' ? GARDEN_SPOTS : []) { const s = typeof _gtIslandSpot === 'function' ? _gtIslandSpot(s0) : s0; if (Number.isFinite(s.x) && Math.hypot(s.x - mid, s.y - b.y1) < 16) spots.push({ x: s.x, y: s.y, r: (s.r || 1.5) * 0.8 }); } } catch (e) { /* no spots */ }
+  // what else is in the water there: the fishing spots drawn standing in it (the sunken log, the old wreck: they are drawn where they
+  // lie; the flat ones, weed under the water or the drop-off's darker water, she floats over) and whatever is drawn standing up near
+  // the landing (a boathouse's slipway is part of its picture)
+  const flat = typeof _GCW_FLAT !== 'undefined' ? _GCW_FLAT : null;
+  const spots = []; try { for (const s0 of typeof GARDEN_SPOTS !== 'undefined' ? GARDEN_SPOTS : []) { if (flat && flat.has(s0.id)) continue; const s = typeof _gtIslandSpot === 'function' ? _gtIslandSpot(s0) : s0; if (Number.isFinite(s.x) && Math.hypot(s.x - mid, s.y - b.y1) < 16) spots.push({ x: s.x, y: s.y, r: (s.r || 1.5) * 0.8 }); } } catch (e) { /* no spots */ }
   const pics = []; try { const w = window.GardenNative && GardenNative.world(), E = w && w.entities instanceof Map ? w.entities : null; if (E) for (const t of things) { if (!t.static || Math.hypot(t.x - mid, t.y - b.y1) > 14) continue; const rec = E.get('prop:' + t.id), q = rec && rec.bounds; if (q && q.width) pics.push({ x0: q.x / W.cellW, x1: (q.x + q.width) / W.cellW, y0: (q.y - W.sky) / W.cellH, y1: (q.y + q.height - W.sky) / W.cellH }); } } catch (e) { /* not drawn yet */ }
   const fits = (x, y) => {
     for (let qy = y - bh; qy <= y + 0.01; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) { if (!_gksWet(qx, qy) || decks.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) return false; }
@@ -185,18 +190,25 @@ function _gfaMooring() {
     for (const p of pics) if (x + bw / 2 > p.x0 && x - bw / 2 < p.x1 && y > p.y0 && y - bh - rise * 0.5 < p.y1) return false;
     return true;
   };
-  // along each long side of the landing, from its far end back towards the shore, then across its end
+  // along each long side of the landing, from its far end (she may reach a little past it) back towards the shore, then across its end
   const cands = [];
-  for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 - 0.4; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
+  for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 + 0.2; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
   cands.push([mid, b.y1 + 1.6, 's'], [mid, b.y1 + 2.2, 's']);
   for (const [x, y, side] of cands) if (fits(x, y)) { _gfa.moor = { x, y, side, landing: L, gang: side === 'e' ? { x: b.x1, y: y - bh / 2 } : side === 'w' ? { x: b.x0, y: y - bh / 2 } : { x: mid, y: b.y1 } }; break; }
+  // where she sails in from and out to: the open water beyond the landing's far end (the way it points out from the shore), off the map
+  if (_gfa.moor) {
+    const M = _gfa.moor, upright = b.y1 - b.y0 >= b.x1 - b.x0, wetAt = (qx, qy) => { try { return _gksWet(qx, qy); } catch (e) { return true; } };
+    const dx = upright ? 0 : wetAt(b.x1 + 3, (b.y0 + b.y1) / 2) ? 1 : -1, dy = upright ? (wetAt(mid, b.y1 + 3) ? 1 : -1) : 0, aside = M.side === 'w' ? -1 : M.side === 'e' ? 1 : 0;
+    M.out = { x: M.x + dx * 16 + (upright ? aside * 3 : 0), y: M.y + dy * 16 + (upright ? 0 : 3) };
+  }
   return _gfa.moor;
 }
 /** The boat's place now (cells) and its look: sailing in on the eve, moored, sailing out after packing, or away (null). */
-// (out: an object to fill, so the boat's frame makes nothing new; it comes in from off the east edge and leaves the same way)
+// (out: an object to fill, so the boat's frame makes nothing new; she comes in from the open water off the landing's far end, M.out, and
+// leaves the same way)
 function _gfaBoatAt(P, M, out) {
   if (!P || !M) return null;
-  const o = out || {}, fx = GARDEN_WORLD.cols + 6, fy = M.y + 5;
+  const o = out || {}, fx = M.out ? M.out.x : GARDEN_WORLD.cols + 6, fy = M.out ? M.out.y : M.y + 5;
   if (P.phase === 'eve' && P.t < 120) { const k = _gfaEase(P.t / 120); o.x = fx + (M.x - fx) * k; o.y = fy + (M.y - fy) * k; o.sail = true; o.lit = true; return o; }
   if (P.phase === 'pack' && P.t >= 120) { const k = _gfaEase((P.t - 120) / 120); o.x = M.x + (fx - M.x) * k; o.y = M.y + (fy - M.y) * k; o.sail = true; o.lit = false; return o; }
   if (P.phase === 'eve' || P.phase === 'open' || P.phase === 'night' || P.phase === 'pack') { o.x = M.x; o.y = M.y; o.sail = false; o.lit = false; return o; }

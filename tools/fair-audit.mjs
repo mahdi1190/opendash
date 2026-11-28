@@ -168,18 +168,36 @@ const leftAt = out.length;   // (the left-out lines go here once the boat's moor
 const placedIds = new Set(plan.rows.map(r => r.id));
 const always = R.FAIR_PIECES.filter(p => p && p.when === 'always').map(p => p.id);
 out.push(`  the games booth and the prize stall: ${always.every(id => placedIds.has(id)) ? 'at the fair (the Play menu shows them as "At the fair")' : 'NOT placed: the games stay in their old Play groups (the fallback)'}`);
-// the boat: open water beside the landing's far end, as long as its footprint, over nothing
+// the boat: the game's own search (94-garden-zz-8fair-1core.js _gfaMooring): open water along either side of the landing from its far
+// end (a little past it) back to the shore, then across its end; clear of decks, of what stands, and of the fishing spots drawn
+// standing in the water (the game's own spot places, 94-garden-fish-0tackle.js; the flat ones, 94-garden-fish-9world.js _GCW_FLAT, she
+// floats over). (Not here: the drawn pictures, which only the running game knows.)
 let mooring = null;
+const spotsIn = (() => { try {
+  const fish = { GARDEN_WORLD: W, gardenIslandActive: () => true, gardenIslandData: () => data, Math, Object, Array, Number, String };
+  vm.createContext(fish);
+  const t = src('src/app/94-garden-fish-0tackle.js'), a0 = t.indexOf('let _gtIslandCoastalMemo'), b0 = t.indexOf('const _GT_SPOT');
+  vm.runInContext(t.slice(a0, b0) + '\n;this.spots=GARDEN_SPOTS;', fish);
+  const fl = (src('src/app/94-garden-fish-9world.js').match(/const _GCW_FLAT = new Set\((\[[^\]]*\])\)/) || [])[1];
+  const flat = new Set(fl ? JSON.parse(fl.replace(/'/g, '"')) : []);
+  return fish.spots.filter(q => !flat.has(q.id));
+} catch (e) { out.push('  (fishing spots not read: ' + e.message + ')'); return []; } })();
 if (landing) {
-  const L = landing.r, bw = KS['fair-barge'].w, bh = KS['fair-barge'].h, endY = L.y + L.h;
-  for (const [dx, dy] of [[0, 1.6], [0, 2.2], [L.w / 2 + bw / 2 + 0.3, -1.5], [-(L.w / 2 + bw / 2 + 0.3), -1.5], [L.w / 2 + bw / 2 + 0.3, -3.5]]) {
-    const x = landing.x + dx, y = endY + dy; let ok = true;
-    for (let qy = y - bh; qy <= y + 0.01 && ok; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) if (!wet(qx, qy) || walkOn.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) { ok = false; break; }
-    if (ok) { mooring = { x, y }; break; }
-  }
+  const L = landing.r, bw = KS['fair-barge'].w, bh = KS['fair-barge'].h, b = { x0: L.x, x1: L.x + L.w, y0: L.y, y1: L.y + L.h }, mid = (b.x0 + b.x1) / 2;
+  const standing = things.filter(t => !/pier|jetty|landing/.test(t.id) || !statById.get(t.id).walk);
+  const fits = (x, y) => {
+    for (let qy = y - bh; qy <= y + 0.01; qy += 0.5) for (let qx = x - bw / 2; qx <= x + bw / 2 + 0.01; qx += 0.5) if (!wet(qx, qy) || walkOn.some(r => qx >= r.x - 0.2 && qx < r.x + r.w + 0.2 && qy >= r.y && qy < r.y + r.h + 0.2)) return 'over ' + (wet(qx, qy) ? 'a deck' : 'land');
+    const t = standing.find(t => ctx.meet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1)); if (t) return 'on ' + t.id;
+    for (const q of spotsIn) { const cx = Math.max(x - bw / 2, Math.min(x + bw / 2, q.x)), cy = Math.max(y - bh, Math.min(y, q.y)); if (Math.hypot(cx - q.x, (cy - q.y) * 1.3) < (q.r || 1.5) * 0.8 + 0.2) return 'on the ' + q.id; }
+    return '';
+  };
+  const cands = [];
+  for (const [side, x] of [['e', b.x1 + bw / 2 + 0.3], ['w', b.x0 - bw / 2 - 0.3]]) for (let y = b.y1 + 0.2; y >= b.y0 + bh + 0.6; y -= 0.5) cands.push([x, y, side]);
+  cands.push([mid, b.y1 + 1.6, 's'], [mid, b.y1 + 2.2, 's']);
+  for (const [x, y, side] of cands) if (!fits(x, y)) { mooring = { x, y, side }; break; }
 }
-out.splice(leftAt, 0, ...plan.left.map(l => R.FAIR_PIECE.get(l.id) && R.FAIR_PIECE.get(l.id).aboard && mooring ? `  ABOARD   ${l.id.padEnd(8)} (${/^by /.test(l.why) ? 'no room ' + l.why : l.why}): it opens on the showboat's deck, from the pier` : `  LEFT OUT ${l.id.padEnd(8)} ${l.why}`));
-out.push(`  the boat: ${mooring ? `moored at ${mooring.x.toFixed(1)},${mooring.y.toFixed(1)} by the ${landing.id}` : landing ? 'NO open water beside the ' + landing.id + ': the fair comes without its boat' : 'no landing on this layout'}`);
+out.splice(leftAt, 0, ...plan.left.map(l => R.FAIR_PIECE.get(l.id) && R.FAIR_PIECE.get(l.id).aboard && mooring && mooring.side !== 's' ? `  ABOARD   ${l.id.padEnd(8)} (${/^by /.test(l.why) ? 'no room ' + l.why : l.why}): it opens on the showboat's deck, from the pier` : `  LEFT OUT ${l.id.padEnd(8)} ${l.why}`));
+out.push(`  the boat: ${mooring ? `moored at ${mooring.x.toFixed(1)},${mooring.y.toFixed(1)} on the ${{ e: 'east', w: 'west', s: 'far' }[mooring.side]} side of the ${landing.id}${mooring.side === 's' ? ' (off its end: nothing opens aboard)' : ''}` : landing ? 'NO open water beside the ' + landing.id + ': the fair comes without its boat' : 'no landing on this layout'}`);
 for (const l of plan.left) if (always.includes(l.id) && !NO_ROOM) faults.push(`${l.id} left out: ${l.why}`);
 
 /* ---------- 3. a thumbnail of the fair ground ---------- */
