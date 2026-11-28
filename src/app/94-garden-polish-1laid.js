@@ -158,7 +158,10 @@ window.GardenLaidPaint = (function () {
     if (D) {
       // every route the vale paints as a surface, at its painted width; not the woodland's deer track (grass trodden flat)
       const laid = G().layoutPaths(W, D, { plazas: true, skip: r => !!(r.track && r.zone === 1 && r.id !== 'wren-log') });
-      for (const r of laid.routes) { const line = G().centreLine(r.points, r.width || 26, r.closed); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, wm = 0; for (const p of line) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); wm = Math.max(wm, p.w); } out.lines.push({ line, bb: [x0 - wm, y0 - wm, x1 + wm, y1 + wm] }); }
+      // (an earth trail is cut only as wide as the size standard paints a trail: its authored width is the ground it may wander over, and
+      // where the vale's planting lies over its sides a laid path cut at that width stopped a stride short of the worn line, 28 Nov 2026)
+      const trail = (G().ROUTE_WIDTH && G().ROUTE_WIDTH.earth || 22) + 4;
+      for (const r of laid.routes) { const line = G().centreLine(r.points, r.width || 26, r.closed); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, wm = 0; for (const p of line) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); wm = Math.max(wm, p.w); } out.lines.push({ line, bb: [x0 - wm, y0 - wm, x1 + wm, y1 + wm], cap: r.kind === 'earth' ? trail : 0 }); }
       for (const a of laid.areas) { if (!a.points || a.points.length < 3) continue; const p = new Path2D(); p.moveTo(a.points[0].x, a.points[0].y); for (let i = 1; i < a.points.length; i++) p.lineTo(a.points[i].x, a.points[i].y); p.closePath(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const q of a.points) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } out.areas.push({ path: p, bb: [x0, y0, x1, y1] }); }
     }
     S.roads = out; S.roadsKey = key; return out;
@@ -453,7 +456,7 @@ window.GardenLaidPaint = (function () {
     return { seed: 980, name: 'cut', draw(B, r0, cb) {
       const cx = B.cx, c = cx.canvas, K = scaleOf(cx), s = G().scratch('gplCut', c.width, c.height); s.cx.setTransform(cx.getTransform()); s.cx.fillStyle = '#000'; s.cx.strokeStyle = '#000'; s.cx.lineCap = 'round'; s.cx.lineJoin = 'round';
       const near = [cb[0] - 30, cb[1] - 30, cb[2] + 30, cb[3] + 30];
-      for (const rd of roads) { const L = rd.line; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], m = Math.max(p.w, q.w); if (Math.max(p.x, q.x) < near[0] - m || Math.min(p.x, q.x) > near[2] + m || Math.max(p.y, q.y) < near[1] - m || Math.min(p.y, q.y) > near[3] + m) continue; s.cx.lineWidth = (p.w + q.w) / 2 * .98; s.cx.beginPath(); s.cx.moveTo(p.x, p.y); s.cx.lineTo(q.x, q.y); s.cx.stroke(); } }
+      for (const rd of roads) { const L = rd.line; for (let i = 1; i < L.length; i++) { const p = L[i - 1], q = L[i], m = Math.max(p.w, q.w); if (Math.max(p.x, q.x) < near[0] - m || Math.min(p.x, q.x) > near[2] + m || Math.max(p.y, q.y) < near[1] - m || Math.min(p.y, q.y) > near[3] + m) continue; s.cx.lineWidth = rd.cap ? Math.min((p.w + q.w) / 2 * .98, rd.cap) : (p.w + q.w) / 2 * .98; s.cx.beginPath(); s.cx.moveTo(p.x, p.y); s.cx.lineTo(q.x, q.y); s.cx.stroke(); } }
       for (const a of areas) s.cx.fill(a.path);
       cx.save(); cx.setTransform(1, 0, 0, 1, 0, 0); cx.globalCompositeOperation = 'destination-out'; cx.filter = 'blur(' + Math.max(1, Math.round(5 * K)) + 'px)'; cx.drawImage(s.c, 0, 0); cx.restore(); cx.filter = 'none'; cx.globalCompositeOperation = 'source-over';
     } };
