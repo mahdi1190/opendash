@@ -152,6 +152,7 @@ function _p3DoorTick(m) {
   const D = _p3.door;
   if (D) {
     // met: what they came for is under way (a moment, a talk card); over when the moment ends, or after two minutes at most
+    if (D.o.cancel) { let c = false; try { c = !!D.o.cancel(); } catch (e) { c = false; } if (c) { p3DoorDone(true); return; } }   // (what they came for happened another way: tea inside the house)
     if (D.phase === 'met') { if (D.waitScene ? !(typeof gardenSceneBusy === 'function' && gardenSceneBusy()) && now - D.metT > 1500 : now - D.metT > 120000) p3DoorDone(true); return; }
     const drv = typeof gardenFolkDriven === 'function' ? gardenFolkDriven(D.id) : null;
     if (!drv || drv.by !== 'week') { _p3.door = null; return; }   // (taken by a game or a moment, or let go: another time today)

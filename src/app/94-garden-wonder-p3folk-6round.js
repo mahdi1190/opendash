@@ -126,7 +126,7 @@ p3On('talk', (row, F, m, lines, actions) => {
 function _p3rInviteTick(m) {
   const W = _p3W(), inv = W.p3inv; if (!inv || inv.d !== m.today || inv.done) return;
   if (typeof _hsInside === 'function' && _hsInside()) return;   // (you are in: the knock comes in the room, gardenP3RoomFrame)
-  p3DoorWant(inv.id, 'invite', { minute: inv.t, until: inv.t + 200, arrive: (V, done) => {
+  p3DoorWant(inv.id, 'invite', { minute: inv.t, until: inv.t + 200, cancel: () => { const I = _p3W().p3inv; return !I || I.id !== inv.id || !!I.done; }, arrive: (V, done) => {
     try { wdTalk({ name: p3Name(inv.id), art: p3Art(inv.id), lines: [P3_INVITE.inTalk], at: { x: V.x, y: V.y }, bye: 'Not today', actions: [
       { label: P3_INVITE.goIn, primary: true, run: () => { wdTalkClose(true); _p3r.teaNow = { id: inv.id, t: performance.now() }; done(true); try { gardenHouseGo(); } catch (e) { /* the door is there */ } } },
       { label: P3_INVITE.outside, run: (T) => { _p3rTeaDone(inv.id, false); T.say(P3_INVITE.outsideLine, []); done(true); } },

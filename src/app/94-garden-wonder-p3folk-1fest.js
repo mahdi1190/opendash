@@ -118,7 +118,13 @@ function _p3fNearRiver(x, y, r) {
   return false;
 }
 /* ---------- the folk come (the planner's places: p3On things) ---------- */
-function _p3fRows(m) { try { return typeof _vfrRows === 'function' ? _vfrRows(m).map(r => r.id) : VALE_FOLK.map(r => r.id); } catch (e) { return []; } }
+/** Who is in the vale today (kept a few seconds: the prompt's rows ask several times a second). */
+function _p3fRows(m) {
+  const now = performance.now(), M = _p3f.rowsMemo; if (M && m && M.d === m.today && now - M.t < 3000) return M.v;
+  let v = []; try { v = typeof _vfrRows === 'function' ? _vfrRows(m).map(r => r.id) : VALE_FOLK.map(r => r.id); } catch (e) { v = []; }
+  _p3f.rowsMemo = { d: m && m.today, t: now, v };
+  return v;
+}
 /** Pick up to n who get on with each other (valeGameFolkOk), in the order given, from those in the vale today. */
 function _p3fPick(order, here, n, not) {
   const out = [];
