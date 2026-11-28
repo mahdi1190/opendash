@@ -28,10 +28,13 @@ function gardenFairShowNow(m) {
   m = m || _gfaM(); if (!m) return null;
   const P = _gfa.P || gardenFairPhaseNow(m), st = fairShowStage(P);
   if (st) return { vn: P.vn, v: P.v, stage: st, P };
-  // after the packing: the last Show with entries of yours whose results you have not had
+  // after the packing: the last Show with entries of yours whose results you have not had (looked for twice a minute, not every tick)
   try {
     const W = _wdG(); let best = null;
-    for (const k of Object.keys(W)) { const mm = /^fa\.sh\.(\d+)$/.exec(k); if (!mm) continue; const vn = Number(mm[1]); if (W['fa.shr.' + vn]) continue; if (!best || vn > best) best = vn; }
+    if (performance.now() - (_gfsh.lateT || 0) < 30000 && !_gfsh.lateDirty) best = _gfsh.late; else {
+      for (const k of Object.keys(W)) { const mm = /^fa\.sh\.(\d+)$/.exec(k); if (!mm) continue; const vn = Number(mm[1]); if (W['fa.shr.' + vn]) continue; if (best == null || vn > best) best = vn; }
+      _gfsh.late = best; _gfsh.lateT = performance.now(); _gfsh.lateDirty = false;
+    }
     if (best != null) { const v = FAIR_VISITS[best % FAIR_VISITS.length], y = 2026 + Math.floor(best / FAIR_VISITS.length), D = v && gardenFairDates(v, y, _gfaNow(m).south); if (D && D.to < _gfaNow(m).iso && _gdAddDays(D.to, 21) >= _gfaNow(m).iso) return { vn: best, v, stage: 'late', P: null }; }
   } catch (e) { /* none */ }
   return null;
@@ -78,7 +81,7 @@ function _gfshMine(vn) { const e = _wdG()['fa.sh.' + vn]; return e && typeof e =
 function gardenFairShowEnter(vn, cls, opt) {
   const W = _wdG(), k = 'fa.sh.' + vn, cur = Object.assign({}, _gfshMine(vn));
   if (opt) cur[cls] = [opt.item, Math.max(1, Math.min(99999, Math.floor(opt.n)))]; else delete cur[cls];
-  W[k] = cur; _wdSave();
+  W[k] = cur; _wdSave(); _gfsh.lateDirty = true;
   _gfsh.lastSig = '';   // (the tables drawn again)
   try { if (typeof _glh !== 'undefined' && _glh.on && typeof _glhSnapAll === 'function') _glhSnapAll(); } catch (e) { /* friends see it next time */ }
 }
@@ -216,7 +219,7 @@ function _gfsResults(m, S) {
   for (const C of FAIR_SHOW_CLASSES) { const e = (J[C.id] || []).find(q => q.who === me && q.mine); if (!e) continue; places[C.id] = e.place || 0; if (e.place >= 1) { const ros = FAIR_SHOW_PRIZES.rosettes[e.place - 1]; items['decor:' + ros] = (items['decor:' + ros] || 0) + 1; coins += FAIR_SHOW_PRIZES.coins[e.place - 1]; if (e.place === 1) firsts++; } }
   let seed = '';
   if (firsts >= 2) { try { const g = _gdG(), have = gardenWallet().items, pool = (typeof GARDEN_PLANTS !== 'undefined' ? GARDEN_PLANTS : []).filter(p => p && p.rarity === 'rare' && !(p.unlock && p.unlock.find) && !g.disc[p.id] && !have['seed:' + p.id]); if (pool.length) { const p = pool[gardenHash('show-seed|' + vn + '|' + me) % pool.length]; seed = p.id; items['seed:' + p.id] = 1; } } catch (e) { seed = ''; } }
-  W['fa.shr.' + vn] = places; _wdSave();
+  W['fa.shr.' + vn] = places; _wdSave(); _gfsh.lateDirty = true;
   if (Object.keys(items).length || coins) {
     const g = _gdG(), key = 'plg.fair.' + vn + '.show';
     if (!g.led[key] && !g.seen['pl.gr.fair.' + vn + '.show']) { g.led[key] = { d: m.today, k: 'pl', c: coins, x: 2 * Object.keys(places).length, i: items, n: 1 }; g.seen['pl.gr.fair.' + vn + '.show'] = m.today; _gdSave(); }
