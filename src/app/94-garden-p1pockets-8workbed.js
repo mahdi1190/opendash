@@ -44,22 +44,24 @@ function _p1wbGrow() {
   const now = performance.now(); if (!_p1wb.dirty && now - _p1wb.at < 30000) return; _p1wb.dirty = false; _p1wb.at = now;
   const beds = p1KindThings('work-bed'); if (!beds.length) return;
   const S = _p1wbSessions(), today = _gdToday();
-  const monday = new Date(today + 'T12:00:00Z').getUTCDay() === 1;   // clock-ok: is today (the garden's own day) a Monday
+  // the week's Monday (today, or the last one): the oldest blooms go to seed once a week, whenever you next come (not only if you came on the Monday)
+  const dow = new Date(today + 'T12:00:00Z').getUTCDay(), monday = typeof Clock !== 'undefined' && Clock.addDays ? Clock.addDays(today, -((dow + 6) % 7)) : today;   // clock-ok: the weekday of an ISO day
   for (const t of beds) {
     let R = _p1wbRec(t.id), changed = false;
-    if (!R) { R = { c: null, sq: [], last: _p1wbNow(), turn: 0, mon: '' }; changed = true; }   // (only sessions after it was set out count)
+    if (!R) { R = { c: null, sq: [], last: _p1wbNow(), turn: 0, mon: monday }; changed = true; }   // (only sessions after it was set out count; its first seeds come next week)
+    if (!R.mon) { R.mon = monday; changed = true; }
     for (const s of S) {
       if (s.s <= R.last) continue;
       R.last = s.s; changed = true;
       if (s.ms < P1WB.min || R.sq.length >= 12) continue;
       R.sq.push([s.ms >= P1WB.big ? 3 : s.ms >= P1WB.mid ? 2 : 1, (R.turn || 0) % 3, s.s + s.ms]); R.turn = ((R.turn || 0) + 1) % 3;
     }
-    if (monday && R.mon !== today) {
-      R.mon = today; changed = true;
+    if (R.mon < monday) {
+      R.mon = monday; changed = true;
       const open = R.sq.filter(q => _p1wbNow() - q[2] >= P1WB.open);
       if (open.length >= 3) {
         const seed = P1WB.seeds[p1Hash('p1wbseed|' + t.id + '|' + today) % P1WB.seeds.length];
-        if (typeof gardenPlant === 'function' && gardenPlant(seed)) { const g = _gdG(), lk = 'p1wb.' + t.id + '.' + today; if (!g.led[lk]) g.led[lk] = { d: today, k: 'p1', n: 1, i: { ['seed:' + seed]: 2 } }; setTimeout(() => p1Say(`It is Monday: the oldest flowers in your work bed have gone to seed. Two seeds of ${gardenPlant(seed).name.toLowerCase()}, a flower nobody sells. In your pockets.`, { icon: 'sprout', ms: 8000 }), 1500); }
+        if (typeof gardenPlant === 'function' && gardenPlant(seed)) { const g = _gdG(), lk = 'p1wb.' + t.id + '.' + monday; if (!g.led[lk]) g.led[lk] = { d: today, k: 'p1', n: 1, i: { ['seed:' + seed]: 2 } }; setTimeout(() => p1Say(`A new week: the oldest flowers in your work bed have gone to seed. Two seeds of ${gardenPlant(seed).name.toLowerCase()}, a flower nobody sells. In your pockets.`, { icon: 'sprout', ms: 8000 }), 1500); }
         R.sq = R.sq.slice(Math.min(4, open.length));
       }
     }
