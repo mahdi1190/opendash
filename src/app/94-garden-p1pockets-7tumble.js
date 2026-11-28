@@ -17,7 +17,7 @@
    'p1.tbv.<friend>.<key>' (your pebbles in a friend's tumbler), 'p1.tb.want' (your first pebble's day), ledger lines.
    ============================================================ */
 const P1TB = Object.freeze({ max: 6, reach: 1.5, firstXp: 5, budgetMs: 6 });
-const _p1tb = { glints: [], glintsKey: '', rowsLeft: null, show: null, seenOpen: new Map(), creditAt: 0 };
+const _p1tb = { glints: [], glintsKey: '', rowsLeft: null, show: null, seenOpen: new Map(), creditAt: 0, rattle: 0 };
 
 /* ---------- river pebbles: on the lip of running water ---------- */
 function _p1tbOpen(x, y) {
@@ -127,6 +127,8 @@ function _p1tbShow() {
     if (!V.st) continue;
     keep.add(key);
     p1Spr(key, { x: t.x, y: t.y, z: t.y + .015, lift: 4, svg: () => _p1tbLiveSvg(V.st, f) }, V.st + '|' + f);
+    // a soft rattle now and then while it turns, only when you are beside it (the garden's own sound: Effects volume)
+    if (V.st === 1 && typeof _gw !== 'undefined' && Math.hypot(t.x - _gw.px, t.y - _gw.py) < 4 && (++_p1tb.rattle % 4) === 0) p1Tone([170, 150, 190], { len: .05, gap: .06, vol: .02, type: 'square' });
   }
   p1SprKeep('tb:', keep);
 }
