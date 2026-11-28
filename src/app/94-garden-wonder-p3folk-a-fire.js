@@ -179,6 +179,8 @@ function _p3aTrunks() { if (_p3a.trunks) return _p3a.trunks; let L = []; try { L
 function _p3aRoom(x, y, why) {
   const no = (k) => { if (why) why[k] = (why[k] || 0) + 1; return false; };
   try { if (gardenZoneLockAt(Math.floor(x), Math.floor(y))) return no('locked'); } catch (e) { /* open */ }
+  if (!_p3aGround(x, y) || !_p3aGround(x - 1.6, y - 0.3) || !_p3aGround(x + 1.6, y - 0.3)) return no('ground');
+  if (_p3aTrunks().some(t => Math.hypot(t.x - x, (t.y - y) * 1.2) < 2)) return no('trunk');
   // (the ring and its seats: 3.2 cells across, from the back seat to just in front of the fire)
   for (const dx of [-1.6, -0.8, 0, 0.8, 1.6]) for (const dy of [-1.5, -0.9, -0.3, 0.3]) {
     const px = x + dx, py = y + dy;
@@ -187,27 +189,29 @@ function _p3aRoom(x, y, why) {
     if (typeof _vfpBedAt === 'function' && _vfpBedAt(px, py)) return no('bed');
     if (typeof gardenKitCovers === 'function' && gardenKitCovers(px, py)) return no('kit');
   }
-  for (const [dx, dy] of [[0, 0], [-1.2, 0], [1.2, 0], [0, -1.2], [-0.8, -0.9], [0.8, -0.9]]) if (!p3StandOk(x + dx, y + dy)) return no('drawn');
-  if (_p3aTrunks().some(t => Math.hypot(t.x - x, (t.y - y) * 1.2) < 2)) return no('trunk');
   let things = []; try { things = gardenAffordThings(); } catch (e) { things = []; }
   for (const t of things) {
     if (t.kind === 'mill' && Math.hypot(t.x - x, t.y - y) < 10) return no('mill');
     if (t.door && Math.hypot(t.door.x - x, t.door.y - y) < 2.2) return no('door');
     if (/tree/.test(String(t.kind || '')) && Math.hypot(t.x - x, (t.y - y) * 1.2) < 2) return no('tree');
   }
+  for (const [dx, dy] of [[0, 0], [-1.2, 0], [1.2, 0], [0, -1.2], [-0.8, -0.9], [0.8, -0.9]]) if (!p3StandOk(x + dx, y + dy)) return no('drawn');
   return true;
 }
 /** Where you could light one from here (looked for at most twice a second, when you stand still): the fire's middle, or null. */
+/** (in front of you first, so you sit on its west seat facing the fire; then round about) */
+const P3_FIRE_TRY = Object.freeze([[1.6, -0.1], [1.6, 0.6], [-1.6, -0.1], [1.2, 1.5], [-1.2, 1.5], [0, 1.9], [2.2, -0.8], [-2.2, -0.8], [0, -2.2], [2.6, 0.9], [-2.6, 0.9]]);
 function _p3aSiteNear(px, py, force) {
   const key = Math.round(px * 2) + ',' + Math.round(py * 2), now = performance.now();
-  if (_p3a.siteKey === key && now - _p3a.siteT < 4000) return _p3a.site;
-  if (!force && (now - _p3a.siteT < 500 || p3Walking())) return _p3a.siteKey === key ? _p3a.site : null;
-  _p3a.siteKey = key; _p3a.siteT = now; _p3a.site = null;
-  // (in front of you first, so you sit on its west seat facing the fire; then round about)
-  for (const [dx, dy] of [[1.6, -0.1], [1.6, 0.6], [-1.6, -0.1], [1.2, 1.5], [-1.2, 1.5], [0, 1.9], [2.2, -0.8], [-2.2, -0.8], [0, -2.2], [2.6, 0.9], [-2.6, 0.9]]) {
-    const x = px + dx, y = py + dy;
+  if (_p3a.siteKey !== key || (_p3a.siteDone && now - _p3a.siteT > 4000)) { if (!force && p3Walking()) return null; _p3a.siteKey = key; _p3a.siteK = 0; _p3a.siteDone = false; _p3a.site = null; }
+  if (_p3a.siteDone) return _p3a.site;
+  if (!force && (now - (_p3a.siteStepT || 0) < 150 || p3Walking())) return null;
+  _p3a.siteStepT = now;
+  for (let n = 0; n < (force ? P3_FIRE_TRY.length : 3) && _p3a.siteK < P3_FIRE_TRY.length; n++) {
+    const [dx, dy] = P3_FIRE_TRY[_p3a.siteK++], x = px + dx, y = py + dy;
     if (p3NoFolk(() => _p3aRoom(x, y))) { _p3a.site = { x, y }; break; }
   }
+  if (_p3a.site || _p3a.siteK >= P3_FIRE_TRY.length) { _p3a.siteDone = true; _p3a.siteT = now; }
   return _p3a.site;
 }
 /* ---------- the prompt's rows: light one, or sit by one ---------- */
@@ -681,7 +685,7 @@ p3On('tick', (m, n) => {
   if (m.tod === 'dawn' || m.tod === 'day' || performance.now() - _p3a.nearT > 600000) { _p3aKitDown(); _p3a.F = null; p3SolidsChanged(); return; }
   if (!_p3a.S.length) _p3aKitUp(F); else if (!_p3a.glow) _p3aGlow();
 });
-p3On('end', () => { _p3aKitDown(); _p3a.F = null; _p3a.G = null; _p3a.mm = null; _p3a.pick = null; _p3a.trunks = null; _p3a.siteKey = ''; });
+p3On('end', () => { _p3aKitDown(); _p3a.F = null; _p3a.G = null; _p3a.mm = null; _p3a.pick = null; _p3a.trunks = null; _p3a.siteKey = ''; _p3aBar(null); });
 p3On('facts', () => ({ p3Tales: Object.keys(_p3W()).filter(k => k.startsWith('p3t.')).length }));
 /* ---------- the Journal: Vale tales (the Letters page, hook H20) ---------- */
 function gardenValeTalesBox(el, m) {
@@ -704,8 +708,8 @@ function gardenValeTalesBox(el, m) {
 }
 p3On('dev', (what) => {
   const m = _p3M();
-  if (what === 'light') { const s = _p3aSiteNear(_gw.px, _gw.py) || (p3NoFolk(() => _p3aRoom(_gw.px + 1.6, _gw.py)) ? { x: _gw.px + 1.6, y: _gw.py } : null); if (!s) return 'no room here'; _p3a.siteT = 0; return _p3aLight(s) ? JSON.stringify(s) : 'not lit'; }
-  if (what === 'site') { _p3a.siteT = 0; _p3a.siteKey = ''; return JSON.stringify(_p3aSiteNear(_gw.px, _gw.py)); }
+  if (what === 'light') { _p3a.siteKey = ''; const s = _p3aSiteNear(_gw.px, _gw.py, true) || (p3NoFolk(() => _p3aRoom(_gw.px + 1.6, _gw.py)) ? { x: _gw.px + 1.6, y: _gw.py } : null); if (!s) return 'no room here'; return _p3aLight(s) ? JSON.stringify(s) : 'not lit'; }
+  if (what === 'site') { _p3a.siteKey = ''; const t0 = performance.now(), s = _p3aSiteNear(_gw.px, _gw.py, true); return JSON.stringify({ site: s, ms: Math.round(performance.now() - t0) }); }
   if (what === 'why') { const why = {}; let ok = null; for (let r = 1; r < 26 && !ok; r += 1) for (let a = 0; a < 16 && !ok; a++) { const x = _gw.px + Math.cos(a / 16 * 6.283) * r, y = _gw.py + Math.sin(a / 16 * 6.283) * r * 0.7; if (p3NoFolk(() => _p3aRoom(x, y, why))) ok = { x: +x.toFixed(2), y: +y.toFixed(2), r }; } return JSON.stringify({ ok, why }); }
   if (what === 'cards') return JSON.stringify(_p3aCards(m).map(c => [c, (_p3aCard(c) || {}).thing]));
   if (what === 'heard') { const W = _p3W(); W['p3t.h-hats'] = _p3Today(); W['p3t.h-frogs'] = _p3Today(); _p3Save(); return 'two tales heard'; }
