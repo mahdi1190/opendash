@@ -113,7 +113,8 @@ function _gsiRow(sid) {
   let R = _gsi.rows.get(sid); if (R) return R;
   const I = gardenSeaIsle(sc.isle);
   const name = sid === 'bird-stack-top' ? 'The top of the Bird Stack' : sid === 'heather-holm-hut' ? 'Fennick’s hut' : I.name;
-  R = { id: 'isle-' + sid, name, isle: I.id, scene: sid, outdoor: sid !== 'heather-holm-hut', play: 'isle', door: 'water', bg: sc.bg, edge: sc.edge, floor: sc.floor, spawn: sc.spawn, blocks: sc.blocks,
+  R = { id: 'isle-' + sid, at: 'sea-isle', name, isle: I.id, scene: sid, outdoor: sid !== 'heather-holm-hut', play: 'isle', door: 'water',   // (at: no prop has it, so the rooms' 'Go in too' never offers a way there: you sail out, or go with the helm)
+    bg: sc.bg, edge: sc.edge, floor: sc.floor, spawn: sc.spawn, blocks: sc.blocks,
     say: sc.say, how: sc.how, sym: () => _gsiSym(I), art: () => (typeof gardenSeaIsleArtSvg === 'function' ? gardenSeaIsleArtSvg(sid) : `<rect width="960" height="600" fill="${sc.bg}"/>`),
     water: sc.water ? { room: I.id, cy: sc.water.cy, kinds: I.fish.slice(), e: sc.water.e.map(e => e.slice()) } : null, down: sc.down || '' };
   _gsi.rows.set(sid, R);
