@@ -198,3 +198,6 @@
 .p3b-chip .gvg-tx { min-width: 230px; max-width: 340px; }
 .p3b-chip .gvg-line { white-space: normal; }
 .p3b-chip .gvg-big { font-size: 1.05rem; white-space: nowrap; }
+/* the fire's own button, for when you are sat on your log (the prompt rests while you sit; E presses this instead of standing you up) */
+.p3a-actbar { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 14px rgba(40, 24, 8, .28); }
+.p3a-actbar kbd { font: 700 11px var(--font-mono, monospace); padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, .25); }

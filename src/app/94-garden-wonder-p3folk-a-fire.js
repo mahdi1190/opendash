@@ -476,6 +476,57 @@ function _p3aMakeUp(T, done) {
   }
   go.parentNode.insertBefore(box, go);
 }
+/* ---------- your move at the fire, whichever way you press it: the prompt's E when you stand, or, sat on your log (where E would stand
+   you up and the prompt rests), the little button above the toolbar and E for it ---------- */
+function _p3aMmPress(R, p, px, py) {
+  const F = R.F; if (!F || !p || p.mm) return;
+  if (_p3a.mm && _p3a.mm.t0) { const out = _p3aMmOut(); if (out) { p.mm = out; p.n = _p3aN(p); R.dirty = true; } }
+  else _p3aMmStart(F.seats[p.seat] || { x: px, y: py }, F);
+  _p3aActSync();
+}
+function _p3aMmPressGuest(G, px, py) {
+  const D = G && G.data, F = G && G.F; if (!D || !F || D.mm) return;
+  if (_p3a.mm && _p3a.mm.t0) { const out = _p3aMmOut(); if (out && !D.mm) { D.mm = out; try { gardenLiveFx('gm', 'act', { i: G.i, n: out }); } catch (e) { /* alone */ } } }
+  else _p3aMmStart(F.seats[D.seat] || { x: px, y: py }, F);
+  _p3aActSync();
+}
+/** What you can do at the fire right now: { label, run } or null. */
+function _p3aActNow() {
+  if (typeof _gw === 'undefined') return null;
+  const R = typeof _vgm !== 'undefined' ? _vgm.R : null, G = typeof _vgm !== 'undefined' ? _vgm.G : null;
+  if (R && R.game === 'fire' && !R.over && R.phase === 'play' && R.data) {
+    const p = R.people.get(_vgMeSlot()), D = R.data; if (!p || p.left) return null;
+    if (D.ph === 'm' && !p.mm) return { label: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, run: () => _p3aMmPress(R, p, _gw.px, _gw.py) };
+    if (D.ph === 't' && D.turn && D.turn.w === _vgMeSlot() && !D.tale && !_p3a.pick) return { label: P3_FIRE_SAY.tell, run: () => _p3aPickMine(R) };
+    return null;
+  }
+  if (G && G.game === 'fire' && !G.over && G.joined && G.phase === 2 && G.data) {
+    if (G.data.ph === 'm' && !G.data.mm) return { label: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, run: () => _p3aMmPressGuest(G, _gw.px, _gw.py) };
+    return null;
+  }
+  return null;
+}
+function _p3aActSync() { const A = _p3aActNow(); _p3aBar(A); }
+/** The button above the toolbar (redrawn only when its words change), and E for it while it shows and no talk card is open. */
+function _p3aBar(A) {
+  _p3a.act = A || null;
+  const box = typeof _ghBox === 'function' ? _ghBox() : null;
+  if (!A || !box) { if (_p3a.bar) { _p3a.bar.remove(); _p3a.bar = null; } return; }
+  let b = _p3a.bar;
+  if (!b || !b.isConnected) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary p3a-actbar'; b.addEventListener('pointerdown', (ev) => ev.stopPropagation()); b.onclick = (ev) => { ev.stopPropagation(); if (_p3a.act) _p3a.act.run(); }; box.appendChild(b); _p3a.bar = b; b._t = ''; }
+  if (b._t !== A.label) { b._t = A.label; b.innerHTML = esc(A.label) + ' <kbd>E</kbd>'; }
+  if (!_p3a.keys) {
+    _p3a.keys = true;
+    window.addEventListener('keydown', (ev) => {
+      if (!_p3a.act || !_p3a.bar || (ev.key !== 'e' && ev.key !== 'E') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
+      if ((typeof _wd !== 'undefined' && _wd.talk) || (typeof gardenSceneBusy === 'function' && gardenSceneBusy())) return;   // (a talk card has the key: Go on)
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      ev.preventDefault(); ev.stopPropagation();
+      if (!ev.repeat) _p3a.act.run();
+    }, true);
+  }
+}
 valeGameAdd('fire', {
   late: true,
   can(at) {
@@ -514,6 +565,7 @@ valeGameAdd('fire', {
   },
   tick(R, dt, now) {
     const D = R.data;
+    _p3aActSync();
     // late joiners get a seat; seats and marshmallows go out in the people rows
     for (const p of R.people.values()) { if (p.left) continue; if (p.seat == null || p.seat < 0) { p.seat = _p3aFreeSeat(R, P3_FIRE_PEOPLE); if (p.seat >= 0) { p.n = _p3aN(p); R.dirty = true; } } }
     if (D.ph === 'm') {
@@ -546,7 +598,7 @@ valeGameAdd('fire', {
     for (const id of R.folk) out.push({ v: id, place: 1, tie: true, score: 0 });
     return out;
   },
-  clear(R) { _p3aSayOff(); _p3aShowOff(); _p3aStickOff(); _p3a.mm = null; if (_p3a.pick) { _p3a.pick = null; try { if (_wd.talk && _wd.talk.o && _wd.talk.o.name === 'Your turn') wdTalkClose(true); } catch (e) { /* closed */ } } if (R.F && !R.F.own) { _p3aKitDown(); if (_p3a.F === R.F) _p3a.F = null; } },
+  clear(R) { _p3aSayOff(); _p3aShowOff(); _p3aStickOff(); _p3a.mm = null; _p3aBar(null); if (_p3a.pick) { _p3a.pick = null; try { if (_wd.talk && _wd.talk.o && _wd.talk.o.name === 'Your turn') wdTalkClose(true); } catch (e) { /* closed */ } } if (R.F && !R.F.own) { _p3aKitDown(); if (_p3a.F === R.F) _p3a.F = null; } },
   line(R, me) {
     const D = R.data;
     if (D.ph === 'm') { const p = R.people.get(me); return p && p.mm ? P3_FIRE_SAY.mmWait : _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.mmHold : P3_FIRE_SAY.mmLine; }
@@ -557,7 +609,7 @@ valeGameAdd('fire', {
   meter() { return 0; },
   rows(R, px, py, me) {
     const D = R.data, p = R.people.get(me), F = R.F; if (!p || !F) return [];
-    if (D.ph === 'm' && !p.mm) { const seat = F.seats[p.seat] || { x: px, y: py }; return [{ key: 'p3a-mm', act: 'game', src: 'p3a', run: () => { if (_p3a.mm && _p3a.mm.t0) { const out = _p3aMmOut(); if (out) { p.mm = out; p.n = _p3aN(p); R.dirty = true; } } else _p3aMmStart(seat, F); }, words: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, x: px, y: py, pri: 3 }]; }
+    if (D.ph === 'm' && !p.mm) return [{ key: 'p3a-mm', act: 'game', src: 'p3a', run: () => _p3aMmPress(R, p, px, py), words: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, x: px, y: py, pri: 3 }];
     if (D.ph === 't' && D.turn && D.turn.w === me && !D.tale && !_p3a.pick) return [{ key: 'p3a-tell', act: 'game', src: 'p3a', run: () => _p3aPickMine(R), words: P3_FIRE_SAY.tell, x: px, y: py, pri: 3 }];
     return [];
   },
@@ -598,16 +650,16 @@ valeGameAdd('fire', {
     }
     if (ph === 'e') { _p3aSayOff(); _p3aShowOff(); }
   },
-  gFrame() { const M = _p3a.mm, G = _p3a.G; if (!M || !G || !G.data) return; const out = _p3aMmFrame(); if (out && !G.data.mm) { G.data.mm = out; try { gardenLiveFx('gm', 'act', { i: G.i, n: out }); } catch (e) { /* alone */ } } },
+  gFrame() { const now = performance.now(); if (now - (_p3a.barT || 0) > 200) { _p3a.barT = now; _p3aActSync(); } const M = _p3a.mm, G = _p3a.G; if (!M || !G || !G.data) return; const out = _p3aMmFrame(); if (out && !G.data.mm) { G.data.mm = out; try { gardenLiveFx('gm', 'act', { i: G.i, n: out }); } catch (e) { /* alone */ } } },
   gRows(G, px, py) {
     const D = G.data, F = G.F; if (!D || !F) return [];
-    if (D.ph === 'm' && !D.mm) { const seat = F.seats[D.seat] || { x: px, y: py }; return [{ key: 'p3a-mm', act: 'game', src: 'p3a', run: () => { if (_p3a.mm && _p3a.mm.t0) { const out = _p3aMmOut(); if (out && !D.mm) { D.mm = out; try { gardenLiveFx('gm', 'act', { i: G.i, n: out }); } catch (e) { /* alone */ } } } else _p3aMmStart(seat, F); }, words: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, x: px, y: py, pri: 3 }]; }
+    if (D.ph === 'm' && !D.mm) return [{ key: 'p3a-mm', act: 'game', src: 'p3a', run: () => _p3aMmPressGuest(G, px, py), words: _p3a.mm && _p3a.mm.t0 ? P3_FIRE_SAY.takeOut : P3_FIRE_SAY.toast, x: px, y: py, pri: 3 }];
     return [];
   },
   gLine(G) { const D = G.data || {}; if (D.ph === 'm') return D.mm ? P3_FIRE_SAY.mmWait : P3_FIRE_SAY.mmLine; if (D.ph === 't') return D.turn === 'p' + _vgMeSlot() && D.code === 'n' ? P3_FIRE_SAY.yourTurn : P3_FIRE_SAY.listen; return VALE_GAMES.fire.rule; },
   gMeter() { return 0; },
   gEnd() { _p3aSayOff(); _p3aShowOff(); },
-  gClear(G) { _p3aSayOff(); _p3aKitDown(); _p3a.mm = null; if (_p3a.G === G) _p3a.G = null; },
+  gClear(G) { _p3aSayOff(); _p3aKitDown(); _p3a.mm = null; _p3aBar(null); if (_p3a.G === G) _p3a.G = null; },
 });
 /* ---------- the fire you lit: until dawn, or ten minutes with nobody near ---------- */
 p3On('tick', (m, n) => {

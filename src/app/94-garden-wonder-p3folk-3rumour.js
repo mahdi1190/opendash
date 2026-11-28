@@ -139,7 +139,7 @@ p3On('wire', (w, out) => {
   const r = w && w.p3rm; if (!r || !r.by || !P3_RUMOUR_KINDS.includes(r.k)) return;
   const now = _p3mNow(null); if (!p3RumourLive(r, now)) return;
   const h = Array.isArray(r.h) ? r.h : [], carrier = h.length ? h[h.length - 1] : r.by;
-  const item = r.k === 'win' ? String(r.i || '') : String(r.i || '');
+  const item = String(r.i || '');   // (a game won: 'race-pip', the game and who you beat)
   if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(item)) return;
   out.rm = [r.k, item, p3RumourStage(r), carrier, p3DayNum(r.d), Math.max(0, Math.min(999, Math.round(Number(r.n) || 0)))];
 });
