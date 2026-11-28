@@ -207,6 +207,7 @@ function _gdxItemName(k) {
   if (kind === 'decor') { const d = gardenDecor(id); return d ? d.name : id; }
   if (kind === 'seed') { const p = gardenPlant(id); return p ? p.name + ' seeds' : id; }
   if (typeof gardenNightItemName === 'function') { const n = gardenNightItemName(k); if (n) return n; }   // after dark: a star stone (94-garden-zz-afterdark-1kit.js)
+  if (typeof gardenGrowItemName === 'function') { const n = gardenGrowItemName(k); if (n) return n; }   // (Phase 5) a jar of clover honey, a blush tulip cutting (94-garden-grow-2bees.js)
   return { honey: 'Honey', fertiliser: 'Compost', clover: 'Four-leaf clover' }[k] || k;
 }
 function _gdxItemIcon(k, px) {
@@ -216,6 +217,7 @@ function _gdxItemIcon(k, px) {
   if (kind === 'decor') return gardenIconSvg(id, { kind: 'decor', px });
   if (kind === 'seed') return gardenIconSvg(id, { kind: 'seed', px });
   if (typeof gardenNightItemIcon === 'function') { const s = gardenNightItemIcon(k, px); if (s) return s; }   // after dark: a star stone
+  if (typeof gardenGrowItemSvg === 'function') { const s = gardenGrowItemSvg(k, px); if (s) return s; }   // (Phase 5) a jar of honey, a cutting
   return gardenIconSvg(k, { kind: 'tool', px });
 }
 function _gdxSellRow(k, n, each, note) {

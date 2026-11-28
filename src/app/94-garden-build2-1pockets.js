@@ -194,6 +194,7 @@ function gardenB2Swap(a, b) {
 function _gb2Split(item) { const k = String(item || ''), i = k.indexOf(':'); return [k, i < 0 ? k : k.slice(0, i), i < 0 ? '' : k.slice(i + 1)]; }
 function gardenB2Name(item) {
   const [k, kind, id] = _gb2Split(item);
+  if (typeof gardenGrowItemName === 'function') { const n = gardenGrowItemName(item); if (n) return n; }   // (Phase 5) a jar of clover honey, a blush tulip cutting (94-garden-grow-2bees.js)
   try {
     if (kind === 'seed') { const p = gardenPlant(id); return p ? p.name + ' seeds' : 'Seeds'; }
     if (kind === 'crop') { const p = gardenPlant(id); if (!p) return 'Something picked'; const n = p.yield && p.yield.item ? p.yield.item : p.name.replace(/ (tree|bush|plant|vine)$/i, ''); return n.charAt(0).toUpperCase() + n.slice(1); }
@@ -220,6 +221,7 @@ const _GB2_PICS = Object.freeze({
 function _gb2Pic(name, px) { return `<svg class="gd-ico gb2-pic" viewBox="-20 -34 40 38" width="${px}" height="${px}" aria-hidden="true" focusable="false">${_GB2_PICS[name] || _GB2_PICS.parcel}</svg>`; }
 function gardenB2Svg(item, px) {
   const [k, kind, id] = _gb2Split(item); px = px || 40;
+  if (typeof gardenGrowItemSvg === 'function') { const s = gardenGrowItemSvg(item, px); if (s) return s; }   // (Phase 5) a jar of honey, a cutting
   try {
     if (kind === 'seed') return gardenIconSvg(id, { kind: 'seed', px });
     if (kind === 'crop') return gardenIconSvg(id, { kind: 'crop', px });
@@ -283,7 +285,7 @@ gardenB2SlotAct({ id: 'release', order: 20, icon: 'waves', label: () => 'Let it 
 gardenB2SlotAct({ id: 'hall', order: 25, icon: 'landmark', label: () => 'Give to the lake hall', when: (e, c) => { if (!_gb2Catch(e, c) || c.store || (c.kind === 'fish' && !_gb2RealFish(e))) return false; const hall = (_gca().hall || {}), given = (c.kind === 'bug' ? hall.b : hall.f) || {}, id = c.kind === 'fish' ? gardenFishParse(e.i).id : c.id; return !given[id]; }, run: (e, c) => gardenHallGive(c.kind === 'bug' ? 'bug' : 'fish', c.kind === 'fish' ? gardenFishParse(e.i).id : c.id) });
 gardenB2SlotAct({ id: 'sell', order: 30, icon: 'coins', label: (e, c) => { const p = _gb2SellEach(e, c); return `Sell one for ${p}`; }, when: (e, c) => _gb2SellEach(e, c) > 0, run: (e, c) => (_gb2Catch(e, c) ? gardenCatchSell(e.i, 1) : gardenSell(e.i, 1)) });
 gardenB2SlotAct({ id: 'home', order: 90, icon: 'house', label: (e, c) => (c.store ? 'Put it away' : 'Send home'), when: () => true, run: (e, c, s) => gardenB2SendHome(s) });
-function _gb2SellEach(e, c) { try { if (_gb2Catch(e, c)) return gardenCatchEach(e.i) || 0; if (c.kind === 'crop' || c.kind === 'bq' || c.kind === 'decor' || e.i === 'honey') return gardenSellPrice(e.i) || 0; } catch (err) { /* not sold */ } return 0; }
+function _gb2SellEach(e, c) { try { if (_gb2Catch(e, c)) return gardenCatchEach(e.i) || 0; if (c.kind === 'crop' || c.kind === 'bq' || c.kind === 'decor' || e.i === 'honey' || /^honey:/.test(String(e.i))) return gardenSellPrice(e.i) || 0;   // (Phase 5: every kind of honey sells) } catch (err) { /* not sold */ } return 0; }
 
 /** The seeds in your pockets, the way the page's own list has them (94-garden-4page.js _gdpSeedList); null before pockets are filled. */
 function gardenB2SeedList() {

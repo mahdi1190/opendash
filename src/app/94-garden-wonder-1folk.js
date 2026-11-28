@@ -256,6 +256,7 @@ function _wdFolkTalk(S) {
   if (typeof gardenGameTalkLines === 'function') lines.push(...gardenGameTalkLines(row, F));   // (folk3: what they remember of your last game together)
   if (typeof gardenGameTalkActs === 'function') acts.push(...gardenGameTalkActs(row, F, S));   // (folk3: Play, 94-garden-wonder-folk3-1games.js)
   if (typeof gardenShoreFolkTalk === 'function') { try { const sh = gardenShoreFolkTalk(row, F, S); if (sh && sh.lines) lines.push(...sh.lines); if (sh && sh.actions) acts.push(...sh.actions); } catch (e) { console.error('[shore folk]', e); } }   // something lost, a thing given back, a game of pebble pits (94-garden-tide-a-lost.js, -c-pits.js)
+  if (typeof gardenGrowFolkTalk === 'function') { try { const gx = gardenGrowFolkTalk(row, F, S); if (gx && gx.lines) lines.push(...gx.lines); if (gx && gx.actions) acts.push(...gx.actions); } catch (e) { console.error('[grow folk]', e); } }   // (Phase 5) the beekeeper's word on each new honey you bottled (94-garden-grow-2bees.js)
   if (!S.gave) acts.push({ label: 'Give something', run: (T) => _wdFolkGive(S, T) });
   _wdSave();
   wdTalk({ name: kin && kin.name || row.name, art: _wdFolkArt(row), lines, actions: acts, at: { x: S.x, y: S.y }, onClose: () => _wdFolkLeave(S), closeQuiet: true });
@@ -271,7 +272,7 @@ function _wdBagFor() {
       if (k === 'crop') { const d = gardenPlant(id); if (!d) continue; name = d.name.replace(/ tree$/i, ''); art = gardenIconSvg(id, { kind: 'plant', stage: 4, px: 28 }); }
       else if (k === 'fish') { const d = GARDEN_FISH.find(x => id.startsWith(x.id + '-')); if (!d) continue; name = d.name; art = gardenCatchSvg('fish', d.id, 28, { uid: 'wdb' + d.id }); }
       else if (k === 'bug') { const d = typeof GARDEN_BUGS !== 'undefined' && GARDEN_BUGS.find(x => x.id === id); if (!d) continue; name = d.name; art = gardenCatchSvg('bug', d.id, 28, { uid: 'wdb' + d.id }); }
-      else continue;
+      else { const ga = typeof gardenGrowGiftArt === 'function' ? gardenGrowGiftArt(item) : null; if (!ga) continue; name = ga.name; art = ga.art; }   // (Phase 5) a jar of honey, any kind (94-garden-grow-2bees.js)
     } catch (e) { continue; }
     out.push({ item, name, art });
     if (out.length >= 8) break;

@@ -28,6 +28,7 @@ const GP_FX = Object.freeze({ feet: 'Light feet: you walk a good bit faster for 
 function gpDish(id) { return GP_DISHES.find(d => d.id === id) || null; }
 function _gpIngTag(item) {
   if (item === 'egg') return 'egg'; if (item === 'honey') return 'honey'; if (item === 'flour') return 'flour';
+  if (/^honey:/.test(item)) return 'honey';   // (Phase 5) every kind of honey cooks as honey (94-garden-grow-2bees.js)
   if (/^fish:/.test(item)) { const m = /^fish:(.+)-[0-3]$/.exec(item), d = m && gardenFishDef(m[1]); return d && d.cat === 'fish' ? 'fish' : ''; }
   const c = /^crop:(.+)$/.exec(item), p = c && gardenPlant(c[1]); if (!p) return '';
   return { veg: 'veg', fruit: 'fruit', tree: 'fruit', herb: 'herb', flower: 'flower', wild: 'flower', exotic: 'fruit', succulent: 'veg', water: 'veg' }[p.cat] || '';

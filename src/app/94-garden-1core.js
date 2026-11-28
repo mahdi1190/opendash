@@ -1403,6 +1403,7 @@ function gardenSellPrice(item, mArg) {
   if (kind === 'bq') { const b = GARDEN_BOUQUETS.find(x => x.id === id); return b ? Math.round((b.bonus + b.n * 3) * boost) : 0; }
   if (kind === 'decor') { const d = gardenDecor(id); return d ? Math.floor(d.price / 2) : 0; }
   if (item === 'honey') return Math.round(12 * boost);
+  if (typeof gardenGrowSellPrice === 'function') { const p = gardenGrowSellPrice(item, m, boost); if (p) return p; }   // (Phase 5) every kind of honey (94-garden-grow-2bees.js)
   return 0;
 }
 function gardenSell(item, n, o) {
@@ -1450,6 +1451,7 @@ function gardenBouquetGift(bouquetId) {
  * flowers bloom), the wishing well (a coin in, sometimes a seed back, daily). */
 function gardenCollectInfo(uid, mArg) {
   const m = mArg || gardenModel(), d = gardenDecorById(m, uid), g = _gdG();
+  if (d && d.def.effect && d.def.effect.kind === 'hive' && typeof gardenGrowHiveInfo === 'function') return gardenGrowHiveInfo(d, m);   // (Phase 5) honey of the place, and a friend's hive shares a jar when they are there (94-garden-grow-2bees.js)
   if (!d || !d.def.effect || m.visit) return null;   // (a friend's hive is theirs)
   const k = d.def.effect.kind;
   if (k === 'compost') { const key = 'cp.' + m.today + '.' + uid; return { kind: k, key, ready: !g.led[key], label: 'Take the compost', soon: 'More compost tomorrow' }; }
@@ -1466,6 +1468,7 @@ function gardenCollect(uid) {
   const m = gardenModel(), info = gardenCollectInfo(uid, m);
   if (!info) return _gdNo('Nothing to collect');
   if (!info.ready) return _gdNo(info.soon);
+  if (info.kind === 'hive' && typeof gardenGrowHiveCollect === 'function') return gardenGrowHiveCollect(uid, m, info);   // (Phase 5) a jar of the honey it makes now (94-garden-grow-2bees.js)
   const g = _gdG(), mark = _gdMark([['led', info.key]]);
   let msg = '';
   if (info.kind === 'compost') { g.led[info.key] = { d: m.today, k: 'cp', i: { fertiliser: 1 }, n: 1 }; msg = 'A bag of compost from the bin'; }
