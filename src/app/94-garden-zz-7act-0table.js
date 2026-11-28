@@ -321,6 +321,13 @@ const GARDEN_ACTS = Object.freeze({
   agility: { verb: 'Run your pet round the ring', dir: 'n', ms: 600, first: 'Ran my pet round the agility ring at the fair.', enter: _GA_BROWSE },
   showenter: { verb: 'Enter the Vale Show', dir: 'n', ms: 600, hold: true, first: 'Put an entry in the Vale Show.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
   showlook: { verb: 'Look along the Show tables', dir: 'n', ms: 600, hold: true, first: 'Looked along the Show tables, at everyone’s entries.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
+  // the fair's games with others (94-garden-zz-8fair-7race.js): out of step in the three-legged race, a tumble into the grass and up again;
+  // on the tug-of-war rope, leaning back with both hands forward, a heave on every beat
+  tumble: { verb: '', dir: 's', ms: 1300, first: 'Tumbled over in the three-legged race. So did my partner.', sound: 'pat',
+    enter: { root: [[0.18, { y: 6, sy: 0.9, r: -14 }, 'i'], [0.32, { y: 9, sy: 0.82, r: -22 }, 'b'], [0.7, { y: 8, sy: 0.84, r: -18 }], [1, {}, 'io']], up: [[0.3, { r: -20 }, 'b'], [0.7, { r: -16 }], [1, {}, 'io']], armL: [[0.3, { r: 70 }, 'o'], [0.7, { r: 60 }], [1, {}]], armR: [[0.3, { r: -80 }, 'o'], [0.7, { r: -70 }], [1, {}]], head: [[0.3, { r: -10 }], [0.75, { r: 8 }], [1, {}]] } },
+  tugpull: { verb: '', dir: 'e', ms: 600, hold: true, first: 'Pulled on the tug-of-war rope at the fair.',
+    enter: _gaHoldPose({ up: { r: -14, x: -2 }, root: { x: -1 }, armL: { r: -78, sy: 0.92 }, armR: { r: -84, sy: 0.92 }, head: { r: -4 } }, 0.5),
+    loop: Object.assign({ ms: 500 }, _gaHoldPose({ armL: { r: -78, sy: 0.92 }, armR: { r: -84, sy: 0.92 } }, 0, 'l'), { up: [[0, { r: -14, x: -2 }], [0.3, { r: -19, x: -3 }, 'o'], [1, { r: -14, x: -2 }, 'io']], root: [[0, { x: -1 }], [0.3, { x: -2.2 }, 'o'], [1, { x: -1 }, 'io']] }) },
   laugh: { verb: 'Laugh', dir: 's', ms: 1500, first: '', enter: { up: _GA_K(8, (i) => [0.08 + i * 0.1, { y: i % 2 ? 1 : -1, r: i % 2 ? 3 : 1 }, 'io']).concat([[1, {}]]), head: [[0.1, { r: -8 }, 'o'], [0.8, { r: -8 }], [1, {}]], armL: [[0.1, { r: 30 }, 'o'], [0.8, { r: 30 }], [1, {}]], armR: [[0.1, { r: -50 }, 'o'], [0.8, { r: -50 }], [1, {}]] } },
 });
 /* What each KIND of thing offers (where you stand, which way you face, what it needs) is in 94-garden-zz-7act-0kinds.js (GARDEN_KINDS, and

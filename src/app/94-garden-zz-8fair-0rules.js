@@ -428,7 +428,7 @@ const FAIR_PAIR_KEEPS = Object.freeze({ may: 'fair-pair-may', lammas: 'fair-pair
 const FAIR_LEGS = Object.freeze({ minLen: 10, maxLen: 18, tap: 0.35, beat: 0.62, stride: 0.42, tumbleMs: 1300, folkPace: [0.92, 1.06] });
 /** Tug of war: you (and friends) against three of the vale's folk; pull on the drum's beat (2 a second, within `window` seconds of it);
  *  best of three pulls, each won when the knot crosses a mark `mark` cells from the middle. */
-const FAIR_TUG = Object.freeze({ beat: 0.5, window: 0.14, rounds: 3, mark: 1.1, pull: 0.07, folkPull: 0.055, slip: 0.012, roundMs: 22000 });
+const FAIR_TUG = Object.freeze({ beat: 0.5, window: 0.14, rounds: 3, mark: 1.1, pull: 0.09, folkPull: 0.055, slip: 0.012, roundMs: 22000 });
 /** Four in a row against a friend at the booth's two stools: the host keeps the board (a string of 42: 0 empty, 1 the host's side, 2 the
  *  guest's), whose turn, and who won. */
 const FAIR_C4 = Object.freeze({ W: 7, H: 6 });

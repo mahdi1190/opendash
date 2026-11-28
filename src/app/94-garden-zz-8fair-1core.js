@@ -452,7 +452,7 @@ function gardenFairTalk(id) {
   const S = _gfa.folk.get(id), m = _gfaM(), art = typeof gardenFairFolkSvg === 'function' ? gardenFairFolkSvg(id, true) : '';
   const line = F.hello[(gardenHash(id + '|' + (m ? m.today : '')) + Math.floor(performance.now() / 60000)) % F.hello.length];
   const at = S ? { x: S.x, y: S.y } : { x: _gw.px, y: _gw.py };
-  if (id === 'tumble') { const P = _gfa.P, last = P && P.phase === 'open' && P.t >= 690; wdTalk({ name: F.name, art, lines: [last ? (P.day >= 2 ? F.waltz : F.last) : line], at, actions: [{ label: 'What’s on?', primary: true, run: () => { wdTalkClose(true); gardenFairProgramme(); } }], bye: 'Thank you' }); return true; }
+  if (id === 'tumble') { const P = _gfa.P, last = P && P.phase === 'open' && P.t >= 690; wdTalk({ name: F.name, art, lines: [last ? (P.day >= 2 ? F.waltz : F.last) : line], at, actions: [{ label: 'What’s on?', primary: true, run: () => { wdTalkClose(true); gardenFairProgramme(); } }].concat(typeof gardenFairRaceActs === 'function' ? gardenFairRaceActs() : []), bye: 'Thank you' }); return true; }   // (step 2: the three-legged race, tug of war)
   if (id === 'burr') { wdTalk({ name: F.name, art, lines: [_gfa.P && _gfa.P.phase !== 'open' && _gfa.P.phase !== 'night' ? F.away : line], at, actions: [{ label: 'Sit down for a game', primary: true, run: () => { wdTalkClose(true); gardenFairWalkTo('games'); } }, { label: 'Today’s prize', run: () => { wdTalkClose(true); gardenFairWalkTo('prizes'); } }], bye: 'Bye, Burr' }); return true; }
   return false;
 }

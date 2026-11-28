@@ -58,3 +58,8 @@
 .gfw-went { color: #a8302a; font-style: italic; }
 .gfw-foot { margin: 0; font-size: 12px; text-align: center; max-width: 300px; }
 .gfa-show-mine { font-weight: 600; } .gfa-show-how { max-width: 180px; text-align: right; line-height: 1.25; }
+/* (step 2) the fair's races: the beat to follow (Pip's step, the tug's drum) */
+.gfr-beat { display: flex; justify-content: center; margin: 2px 0 4px; }
+.gfr-beat i { display: block; width: 14px; height: 14px; border-radius: 50%; background: #c8b48a; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18); transition: transform .08s, background-color .08s; }
+.gfr-beat i[data-on="1"] { background: #c8453a; transform: scale(1.3); }
+@media (prefers-reduced-motion: reduce) { .gfr-beat i { transition: none; } }

@@ -100,7 +100,7 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // (p7fair) the travelling fair (94-garden-zz-8fair-*.js): riding the carousel, a stool at the games booth, the prize shelf, the souvenirs, a go at the coconuts or the rings and each throw, hooking a duck, the mallet up and down, into Hepzie's tent
   'act-ride', 'act-games', 'act-prizes', 'act-souvenirs', 'act-coconuts', 'act-rings', 'act-shythrow', 'act-hook', 'act-swing', 'act-strike', 'act-fortune',
   // (p7fair step 2) the agility ring, putting in a Show entry, looking along the Show tables
-  'act-agility', 'act-showenter', 'act-showlook']);
+  'act-agility', 'act-showenter', 'act-showlook', 'act-tumble', 'act-tugpull']);
 const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'hi', t: 'Hello!' }), Object.freeze({ id: 'lovely', t: 'Your garden is lovely' }), Object.freeze({ id: 'look', t: 'Look at this!' }),
   Object.freeze({ id: 'help', t: 'Can I help?' }), Object.freeze({ id: 'thanks', t: 'Thank you!' }), Object.freeze({ id: 'follow', t: 'Follow me!' }),
@@ -119,7 +119,7 @@ const GL_FX_HOST_ONLY = Object.freeze(new Set(['mo|*', 'gm|start', 'gm|state', '
 const GL_FX_TO_HOST = Object.freeze(new Set(['gm|act', 'gm|join', 'gm|leave', 'gm|ask', 'folk|talk', 'folk|bye', 'tune|ping', 'bug|claim', 'pick|claim', 'cr|poke', 'fs|hook', 'fs|land', 'fs|free', 'sync|ask', 'sync|away', 'sync|back', 'pose|on', 'pose|off', 'kite|take', 'kite|letgo', 'soap|take', 'soap|letgo', 'soap|release', 'leaf|launch', 'leaf|control', 'leaf|retrieve', 'marble|set', 'marble|roll', 'marble|reset', 'tide|haul', 'tide|castle', 'tide|rpick', 'tide|cheer', 'tide|lback', 'nt|bowin', 'fair|ride', 'fair|off', 'fair|throw', 'fair|c4']));
 const glFxHostOnly = (b) => !!b && (GL_FX_HOST_ONLY.has(b.c + '|' + b.e) || GL_FX_HOST_ONLY.has(b.c + '|*') || b.c === 'petplay' && b.u != null);
 const glFxToHost = (b) => !!b && GL_FX_TO_HOST.has(b.c + '|' + b.e);
-const GL_GM_GAMES = Object.freeze(['race', 'seek', 'hide', 'stones', 'hunt']);   // (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js)
+const GL_GM_GAMES = Object.freeze(['race', 'seek', 'hide', 'stones', 'hunt', 'legs', 'tug']);   // (p7fair step 2: the fair's three-legged race and tug of war, 94-garden-zz-8fair-7race.js)   // (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js)
 const GL_FX_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /** WHAT I AM DOING (gl:dg, 2.74.1): one person's whole state, sent when it changes (never a stream), so every screen shows the same, and a late
  *  arrival or a lost message comes right with the next one. a: the move from the things-to-do table (an 'act-' id of GL_EMOTES), none = nothing;
