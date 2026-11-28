@@ -189,7 +189,7 @@ valeGameAdd('seek', {
     let place = 1;
     if (!all) { for (const id of R.folk) if (!F[id]) rows.push({ v: id, place: 1, words: 'never found' }); place = 2; }
     for (const p of ppl) rows.push({ w: p.w, place: place++, score: p.n, words: p.n + ' found', last: p.last });
-    for (const id of R.folk) if (F[id]) rows.push({ v: id, place: place++, words: 'found at ' + Math.round(F[id].t) + ' s' });
+    for (const id of R.folk) if (F[id]) rows.push({ v: id, place: place++, words: 'found at ' + Math.round(F[id].t) + ' s', t: Math.round(F[id].t) });
     if (!all && rows[0] && rows[1] && rows[1].v) rows.forEach(r => { if (r.v && !F[r.v]) r.tie = true; });
     if (all) R.data.allT = Math.max(...R.folk.map(id => F[id].t));
     const top = rows[0]; if (top) { const id = top.v || R.folk[0], t = id ? vgLine(id, 'seek', top.v ? 'win' : 'lose') : ''; if (t) setTimeout(() => { try { wdAmbient('“' + t + '”', 5000, 'folk'); } catch (e) { /* quiet */ } }, 900); }
@@ -199,6 +199,8 @@ valeGameAdd('seek', {
   },
   best(mine, won) { return won && Number.isFinite(_vgm.R && _vgm.R.data.allT) ? Math.round(_vgm.R.data.allT) : null; },
   words(score) { return score + ' found'; },
+  folkScore(r) { return Number.isFinite(r.t) ? r.t + 1 : 0; },   // (coop2: the folk's rows on a friend's board: 0 never found, else the second they were found, plus one)
+  folkWords(s) { return s ? 'found at ' + (s - 1) + ' s' : 'never found'; },
   podium(R) { return R.at; },
   folkWord(R) { const F = R.data.found || {}; return R.folk.filter(id => !F[id]).join('_') || 'none'; },
   clear() { _vgDim(false); },
@@ -279,7 +281,7 @@ valeGameAdd('hide', {
   done(R) { return R.data.found || R.data.home || (performance.now() - R.goT) / 1000 > R.G.cap - 1; },
   result(R) {
     const id = R.folk[0], won = !R.data.found, t = Math.round(((R.data.found ? R.data.foundT : (performance.now() - R.goT) / 1000)) || 0);
-    const rows = won ? [{ w: _vgMeSlot(), place: 1, score: t, words: R.data.home ? 'home!' : 'never found' }, { v: id, place: 2, words: 'looking' }] : [{ v: id, place: 1, words: 'found you at ' + t + ' s' }, { w: _vgMeSlot(), place: 2, score: t, words: 'hid ' + t + ' s' }];
+    const rows = won ? [{ w: _vgMeSlot(), place: 1, score: t, words: R.data.home ? 'home!' : 'never found' }, { v: id, place: 2, words: 'looking' }] : [{ v: id, place: 1, words: 'found you at ' + t + ' s', t }, { w: _vgMeSlot(), place: 2, score: t, words: 'hid ' + t + ' s' }];
     const say = vgLine(id, 'hide', won ? 'lose' : 'win'); if (say) setTimeout(() => { try { wdAmbient('“' + say + '”', 5000, 'folk'); } catch (e) { /* quiet */ } }, 800);
     const D = gardenFolkDriven(id); if (D) { D.pose = won ? 'laugh' : 'cheer'; D.face = { x: _gw.px, y: _gw.py }; }
     R.data.secs = t;
@@ -287,5 +289,7 @@ valeGameAdd('hide', {
   },
   best(mine, won) { return won && Number.isFinite(mine.score) ? mine.score : null; },
   words(score) { return score + ' s'; },
+  folkScore(r) { return Number.isFinite(r.t) ? r.t + 1 : 0; },   // (coop2: their row on a friend's board: 0 still looking, else the second they found you, plus one)
+  folkWords(s) { return s ? 'found you at ' + (s - 1) + ' s' : 'looking'; },
   podium(R) { return R.at; },
 });

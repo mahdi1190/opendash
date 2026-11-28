@@ -515,8 +515,9 @@ function _vgSend(R, step, extra, to) {
     }
     if (step === 'end') {
       const l = [], folk = [];
-      for (const r of R.res || []) { if (r.w != null && r.w <= 8) l.push([r.w, Math.max(0, Math.min(9999, Math.round(r.score || 0))), Math.max(0, Math.min(99, r.place))]); else if (r.v) folk.push(r.v + r.place); }
-      const o = { i: R.i, v: (folk.join('_') || 'none').slice(0, 64) }; if (l.length) o.l = l.slice(0, 8);
+      for (const r of R.res || []) { if (r.w != null && r.w <= 8) l.push([r.w, Math.max(0, Math.min(9999, Math.round(r.score || 0))), Math.max(0, Math.min(99, r.place))]); else if (r.v) { folk.push(r.v + r.place); const s = _vgFolkScore(R, r); if (s != null) folk.push('s' + s); } }   // (coop2: and what each of the folk scored, as an 's' word after their row, which an older app skips: a friend's board showed them with no time)
+      let v = ''; for (const t of folk) { const nv = v ? v + '_' + t : t; if (nv.length > 64) break; v = nv; }   // (whole words only)
+      const o = { i: R.i, v: v || 'none' }; if (l.length) o.l = l.slice(0, 8);
       if (extra) { o.x = Math.floor(extra.x); o.y = Math.floor(extra.y); o.tt = Math.min(9, Math.round((extra.x % 1) * 9)) * 10 + Math.min(9, Math.round((extra.y % 1) * 9)); }   // (the podium's place, to a ninth of a cell)
       const w1 = (R.res || [])[0]; if (w1 && w1.w != null) o.to = w1.w;
       gardenLiveFx('gm', 'end', o); return;
@@ -570,6 +571,9 @@ function gardenGameJoinTell(fid, w) {
   else if (R.phase === 'play' && !R.I.late && !(p && !p.left)) return;   // (too late to start this one)
   _vgSend(R, 'start', null, fid); _vgSend(R, 'state', null, fid);
 }
+/** (coop2) One of the folk's rows on the board as a whole number the game's own words read back on a friend's screen (the game's
+ *  folkScore, else the row's score); null when there is none. */
+function _vgFolkScore(R, r) { let n = null; try { n = R.I && R.I.folkScore ? R.I.folkScore(r) : r.score; } catch (e) { n = null; } return Number.isFinite(n) && n >= 0 ? Math.min(9999, Math.round(n)) : null; }
 /** One person's copy of a round's message (the host's page): what gardenLiveFx('gm', e, o) sends everyone, to them alone. */
 function _vgFxTo(fid, e, o) {
   const body = Object.assign({ c: 'gm', e }, o);
@@ -610,7 +614,12 @@ function gardenGameGuestEvent(ev) {
     G.phase = 3; G.pt = performance.now(); G.over = false; G.ended = true;
     const res = [];
     for (const r of Array.isArray(ev.l) ? ev.l : []) res.push({ w: r[0], score: r[1], place: r[2], words: G.I.words ? G.I.words(r[1]) : '' });
-    for (const t of String(ev.v || '').split('_')) { const m = /^([a-z]+)(\d+)$/.exec(t); if (m && VALE_FOLK_ROW.has(m[1])) res.push({ v: m[1], place: Number(m[2]), score: 0, words: '' }); }
+    let fr = null;
+    for (const t of String(ev.v || '').split('_')) {
+      const s = /^s(\d{1,4})$/.exec(t);   // (coop2) what the row before it scored, said in the game's own words, as the host's board says it
+      if (s) { if (fr) { fr.score = Number(s[1]); try { fr.words = G.I.folkWords ? G.I.folkWords(fr.score) : G.I.words ? G.I.words(fr.score) : ''; } catch (err) { fr.words = ''; } } fr = null; continue; }
+      const m = /^([a-z]+)(\d+)$/.exec(t); fr = m && VALE_FOLK_ROW.has(m[1]) ? { v: m[1], place: Number(m[2]), score: 0, words: '' } : null; if (fr) res.push(fr);
+    }
     res.sort((a, b) => a.place - b.place);
     G.res = res;
     if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) { const fx = Math.floor((Number(ev.tt) || 0) / 10) / 9, fy = ((Number(ev.tt) || 0) % 10) / 9; _vgCratesAt({ x: ev.x + fx, y: ev.y + fy }); }
