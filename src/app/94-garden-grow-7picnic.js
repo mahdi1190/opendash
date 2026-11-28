@@ -267,7 +267,7 @@ function _gwpFeastCheck(m, d, rec, villager) {
   _gdSaveQuiet();
   try { if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'feast', { p: F.id, x: d.x, y: d.y }); } catch (e) { /* only a flourish */ }
   try { if (typeof gartEmoteRun === 'function' && _gwpNear({ x: d.x, y: d.y })) gartEmoteRun('cheer', { quiet: true }); } catch (e) { /* a cheer */ }
-  for (const [id] of _gwp.runs) { try { if (typeof gardenFolkPose === 'function') gardenFolkPose(id, 'cheer'); } catch (e) { /* only a flourish */ } }
+  for (const [id, R] of _gwp.runs) { try { if (typeof gardenFolkPose === 'function') { gardenFolkPose(id, 'cheer'); setTimeout(() => { try { if (_gwp.runs.get(id) === R && R.phase === 'sitting') gardenFolkPose(id, 'sit', R.S ? R.S.face : null); } catch (e) { /* stood will do */ } }, 4200); } } catch (e) { /* only a flourish */ } }   // (a cheer, then back to their seat)
   const by = villager ? ` ${_gwpFolkName(villager)} brought the other half.` : String([...cooks].find(c => c.startsWith('f:')) || '') ? ' Two cooks, one cloth.' : '';
   _gdMoment({ kind: 'grow', icon: 'utensils', text: `A feast: ${F.name}!${by} ${F.line}${first ? ' It is in Thistle’s kitchen now, on the Larder page of your Field Journal.' : ''}` });
 }

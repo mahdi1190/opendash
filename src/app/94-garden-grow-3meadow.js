@@ -218,7 +218,9 @@ function _gwmSeedStep(dt, S) {
 /** (build2 hands, gardenB2HandRows) a seed that likes rough grass, held over rough grass: the prompt is "Scatter ... here". */
 function gardenGrowHandRow(H, A) {
   try {
-    const it = H && H.item; if (!it || !String(it).startsWith('seed:') || typeof _gw === 'undefined' || !_gw.on) return null;
+    const it = H && H.item;
+    if (it && String(it).startsWith('sap:') && typeof gardenGrowSapHandRow === 'function') return gardenGrowSapHandRow(it);   /* (G3) a sapling in your hands: plant it here (94-garden-grow-8sapling.js) */
+    if (!it || !String(it).startsWith('seed:') || typeof _gw === 'undefined' || !_gw.on) return null;
     const id = it.slice(5), def = gardenPlant(id); if (!def || !gardenGrowSowable(def)) return null;
     { const g = _gdG(); if (!g.seen['gw.tip.sow'] && !(typeof gardenVisitOn === 'function' && gardenVisitOn())) { g.seen['gw.tip.sow'] = _gdToday(); _gdSaveQuiet(); gardenMessage(`${def.name} likes rough grass too: stand on open grass off the paths and press E to scatter it. In about a week, a wildflower patch.`, { ambient: true, source: 'gw-tip', icon: 'sprout', ms: 9000 }); } }   // (the first time a wildflower packet is in your hands)
     if (A && !A.why && !A.none) return null;   // (a bed it fits: it goes in the bed, as any seed)

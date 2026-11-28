@@ -24,7 +24,7 @@ function _gwtJobs() {
   if (_gwsap.map && now - _gwsap.at < 60000) return _gwsap.map;
   const out = new Map();
   try {
-    const list = typeof state !== 'undefined' && state && Array.isArray(state.tasks) ? state.tasks : [];
+    const list = typeof state !== 'undefined' && state && Array.isArray(state.custom) ? state.custom : [];   // (the task list, as the game reads it: 92-game-1core.js)
     for (const t of list) if (t && t.id && typeof _gmIsBoss === 'function' && _gmIsBoss(t)) out.set(_gwtHash(t.id), t);
   } catch (e) { /* no tasks here (a friend's copy, the assistant's engine) */ }
   _gwsap.map = out; _gwsap.at = now;
@@ -95,6 +95,17 @@ function _gwtSpotItems(cell, m) {
   const ok = GROW_SAPLING.species.filter(sp => { const d = gardenPlant(sp); return d && !_gdPlaceOk(m, d, cell.x, cell.y, 'plant'); });
   if (!ok.length) return [];
   return [{ svg: _gwtSapSvg(34), n: 1, label: 'Plant the sapling for the long job here', cls: 'is-go', run: () => gardenGrowSapChoose(k, cell.x, cell.y, ok) }];
+}
+/** (build2 hands) a sapling in your hands: E plants it on the square in front of you, if a fruit tree grows there. */
+function gardenGrowSapHandRow(item) {
+  try {
+    if (typeof _gw === 'undefined' || !_gw.on) return null;
+    const m = gardenHere(); if (!m || m.visit) return null;
+    const at = typeof _gwmLanding === 'function' ? _gwmLanding(m) : { x: _gw.px, y: _gw.py + 0.7 }, x = Math.floor(at.x), y = Math.floor(at.y);
+    const ok = GROW_SAPLING.species.filter(sp => { const d = gardenPlant(sp); return d && !_gdPlaceOk(m, d, x, y, 'plant'); });
+    if (!ok.length) return null;
+    return { key: 'gw:sap', src: 'gw:sap', act: 'gw', words: 'Plant the sapling here', name: '', x: x + 0.5, y: y + 0.5, run: () => { gardenGrowSapChoose(item, x, y, ok); return true; } };
+  } catch (e) { return null; }
 }
 /** The choice: four trees, in big pictures. */
 function gardenGrowSapChoose(item, x, y, ok) {

@@ -25,6 +25,7 @@ window.GardenGrowLarderArt = (function () {
     const J = gardenGrowJar(id, o && o.nm); if (!J) return;
     const c = J.col, deep = shade(c, -0.34), lite = shade(c, 0.36), glow = shade(c, 0.6), cl = J.clear == null ? 0.5 : J.clear, cx = B.cx;
     cx.save(); cx.translate(x, y); cx.scale(k, k);
+    if (o && o.night) B.f(B.circ(2, -18, 19), B.rad(2, -18, 19, [[0, 'rgba(255,212,136,.34)'], [0.6, 'rgba(255,200,120,.12)'], [1, 'rgba(255,200,120,0)']]));   // (the lantern's light behind the glass at dusk)
     B.f(B.ell(0, -0.6, 14, 2.4), '#2a1e10', 0.28);
     if (J.cork) {
       B.f('M-5 -40H5V-33Q12 -30 12 -22V-6Q12 -2 8 -2H-8Q-12 -2 -12 -6V-22Q-12 -30 -5 -33Z', 'rgba(214,230,222,.55)');

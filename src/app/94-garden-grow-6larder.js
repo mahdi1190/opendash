@@ -68,6 +68,7 @@ function _gwlShelve(m, ids, o) {
 const GWL_SIDES = Object.freeze([['cook', 'Cook', 'utensils'], ['preserve', 'Preserve', 'archive'], ['tea', 'Tea', 'coffee']]);
 function gardenGrowPotSides(el, paint) {
   try {
+    if (_gwl.potEl !== el) { _gwl.potEl = el; _gwl.made = null; _gwl.pick = []; _gwl.teaPick = []; }   // (the pot opened afresh: nothing left over from last time)
     const row = el.appendChild(gpEl('div', 'gw-potsides')); row.setAttribute('role', 'tablist'); row.setAttribute('aria-label', 'What to make at the pot');
     for (const [id, name, ic] of GWL_SIDES) {
       const b = row.appendChild(gpEl('button', 'gw-potside' + (_gwl.side === id ? ' is-on' : ''))); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(_gwl.side === id));
