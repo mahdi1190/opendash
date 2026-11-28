@@ -758,6 +758,10 @@ function gardenLevelOf(xp) {
 
 /* ---------- ribbons (the garden's achievements; facts from gardenFacts, 94-garden-1core.js) ---------- */
 const GARDEN_RIBBONS = _gdRows([
+  // (Phase 4) out on the water (94-garden-zz-9sea-*.js): your own little boat under sail, the race home with a friend
+  { id: 'sea-under-sail', label: 'Under sail', hint: 'Mend the old dinghy on the slipway and raise a sail on her.', icon: 'ship', fact: 'seaSail', of: 1, reward: { c: 40 } },
+  { id: 'sea-first-quay', label: 'First to the quay', hint: 'Win a race home to the pier against a friend in their own boat.', icon: 'flag', fact: 'seaRaceWon', of: 1, reward: { c: 30 } },
+  { id: 'sea-good-race', label: 'A good race', hint: 'Race a friend home to the pier, boat against boat.', icon: 'waves', fact: 'seaRaced', of: 1, reward: { i: { 'mat:timber': 2 } } },
   // a region's page finished (94-garden-regions-1core.js)
   { id: 'region-garden', label: 'Knows the garden', hint: 'Find everything that lives in the main garden.', icon: 'flower-2', fact: 'rg-garden', of: 1, reward: { c: 100 } },
   { id: 'region-lake', label: 'Knows the lake', hint: 'Find everything that lives in the lake.', icon: 'fish', fact: 'rg-lake', of: 1, reward: { c: 150 } },
@@ -1169,6 +1173,7 @@ function gardenSnapshotClean(raw) {
   if (raw.mu && typeof gardenMuseumClean === 'function') { const mu = gardenMuseumClean(raw.mu); if (mu) out.mu = mu; }   // (build2) their museum: ids and sizes (94-garden-build2-0museum.js)
   { const tg = gardenTogetherClean(raw.tg); if (tg) out.tg = tg; }   // 94-garden-zz-*.js: ids and numbers only
   { const ti = gardenTideSnapClean(raw.ti); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): numbers and ids only; an older app drops it
+  { const sea = gardenSeaSnapClean(raw.sea); if (sea) out.sea = sea; }   // (Phase 4) out on the water (94-garden-zz-9sea-0rules.js gardenSeaWire): the little boat, isles, the hide, the regatta, lambs, the Holm, the ship's crates; an older app drops it
   if (raw.rf && typeof raw.rf === 'object' && !Array.isArray(raw.rf)) {   // what they have put in their hidden rooms: {room: [[decor, x, y]]} (94-garden-world-4rooms2.js); an older app drops it
     const rf = {};
     for (const [k, l] of Object.entries(raw.rf).slice(0, 8)) { if (!/^[a-z0-9-]{1,24}$/.test(k) || !Array.isArray(l)) continue; const r = []; for (const d of l.slice(0, 12)) { if (!Array.isArray(d) || !_GD_DECOR.has(d[0])) continue; const x = int(d[1], 0, 960), y = int(d[2], 0, 600); if (x !== null && y !== null) r.push([d[0], x, y]); } if (r.length) rf[k] = r; }
@@ -1222,6 +1227,22 @@ function gardenTideSnapClean(raw) {
   if (Array.isArray(raw.sk) && raw.sk.length === 2 && int(raw.sk[0], 0, 9999) !== null && int(raw.sk[1], 0, 999) !== null) out.sk = [raw.sk[0], raw.sk[1]];
   if (Array.isArray(raw.lf)) { const lf = raw.lf.slice(0, 3).filter(q => Array.isArray(q) && q.length === 2 && mark(q[0]) && int(q[1], 0, 99999) !== null).map(q => q.slice(0, 2)); if (lf.length) out.lf = lf; }
   return out;
+}
+/** (Phase 4) What a garden tells friends about its boats and the sea (94-garden-zz-9sea-0rules.js gardenSeaWire): b your little boat
+ *  [stage 0-3, hull 0-15, sail 0-15, motif 0-7, flag 0-15], n the name you gave her (one capped line, drawn with textContent), m isles
+ *  [[id, bits]] (1 seen, 2 landed, 4 mooring, 8 page full, 16 story done), h the bird hide open, r this week's best regatta run [week,
+ *  tenths, 16 points in tenths of a cell], rb regatta ribbons, l lambs brought home, w Mist Holm log pages, sh the ship's crates on the
+ *  quay. Never where a boat is, who is aboard or anything about a countdown. Pure: the server evaluates this file. */
+function gardenSeaSnapClean(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null), sid = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(v), o = {};
+  if (Array.isArray(raw.b) && raw.b.length === 5 && raw.b.every(n => int(n, 0, 15) !== null) && raw.b[0] <= 3 && raw.b[3] <= 7) o.b = raw.b.slice();
+  if (typeof raw.n === 'string') { const n = raw.n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18); if (n) o.n = n; }
+  if (Array.isArray(raw.m)) { const m = raw.m.filter(r => Array.isArray(r) && r.length === 2 && sid(r[0]) && int(r[1], 0, 255) !== null).slice(0, 8).map(r => [r[0], r[1]]); if (m.length) o.m = m; }
+  if (raw.h === 1) o.h = 1;
+  if (Array.isArray(raw.r) && raw.r.length === 3 && int(raw.r[0], 0, 99999) !== null && int(raw.r[1], 0, 36000) !== null && Array.isArray(raw.r[2]) && raw.r[2].length <= 32 && raw.r[2].every(n => int(n, 0, 960) !== null)) o.r = [raw.r[0], raw.r[1], raw.r[2].slice()];
+  for (const [k, hi] of [['rb', 99], ['l', 999], ['w', 7], ['sh', 1]]) { const v = int(raw[k], 0, hi); if (v) o[k] = v; }
+  return Object.keys(o).length ? o : null;
 }
 /** What a garden tells friends about what you share (docs/dev/GARDEN_TOGETHER.md section 24). Ids and numbers, every one in bounds; anything else is dropped. */
 function gardenTogetherClean(raw) {

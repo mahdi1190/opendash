@@ -96,7 +96,10 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // the shore's games (94-garden-tide-6castle.js to -c-pits.js): patting a sandcastle into shape, cheering a crab on, kneeling at a game of pebble pits, throwing a bottle out to sea
   'act-build', 'act-cheer', 'act-pits', 'act-throw',
   // after dark: the reel, learned at a barn dance (94-garden-zz-afterdark-9music.js)
-  'reel']);
+  'reel',
+  // (Phase 4) out on the water (94-garden-zz-9sea-*.js): a boat's seats, mending a hull, pushing off, sailing out, looking out, a reed raft.
+  // For the relay's next redeploy: until then the page sends each one's alias (GARDEN_ACTS wire, GARDEN_SEA.wireNew)
+  'act-helm', 'act-trim', 'act-paddle', 'act-mend', 'act-launch', 'act-sailout', 'act-lookout', 'act-raftsit']);
 const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'hi', t: 'Hello!' }), Object.freeze({ id: 'lovely', t: 'Your garden is lovely' }), Object.freeze({ id: 'look', t: 'Look at this!' }),
   Object.freeze({ id: 'help', t: 'Can I help?' }), Object.freeze({ id: 'thanks', t: 'Thank you!' }), Object.freeze({ id: 'follow', t: 'Follow me!' }),

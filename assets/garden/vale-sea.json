@@ -1,0 +1,8 @@
+{
+  "about": "Phase 4, out on the water (src/app/94-garden-zz-9sea-*.js): things placed through layout data, each of a kind in GARDEN_KINDS (94-garden-zz-7act-0kinds.js). Not part of the saved-world identity. Rows are found by kind and terrain: a slipway on a sea shore by the boathouse (snapped to the bank's lip, facing the water), a seamark (a bell buoy) in the swell band at the open-sea edge. Proposals and checks: node tools/sea-sites.mjs --check",
+  "things": [
+    {"id": "sea-slipway", "kind": "slipway", "on": "ld-boathouse", "at": [-4.5, 2.1], "note": "the bay's north shore between the pier and the old angler: its head between the quay path and the water's edge, the ramp down into the bay, clear of the pier's deck (1.8 cells), the angler (3 cells) and the boathouse"},
+    {"id": "sea-buoy-south", "kind": "seamark", "x": 56, "y": 94.6, "isles": ["seal-skerry", "lantern-rock"], "note": "in the swell band off the harbour mouth, clear of the pier's end, the Old Man and the skerries"},
+    {"id": "sea-buoy-east", "kind": "seamark", "x": 94.6, "y": 50, "isles": ["bird-stack", "heather-holm"], "note": "in the swell band off the east strip"}
+  ]
+}

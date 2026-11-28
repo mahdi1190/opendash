@@ -127,6 +127,11 @@ const GARDEN_KINDS = Object.freeze({
   // ground: drawn by the vale (94-garden-paint-vale-1depth-mouths.js) and never moved, so it is found where its row puts it
   tunnel: { name: 'the tunnel', place: true, ground: 'under', w: 1.5, h: 0.6, noPerch: true, solid: 'free' },
   post: { name: 'the post', arts: ['post'], words: ['post', 'mooring'], noPerch: true },
+  // (Phase 4, out on the water: 94-garden-zz-9sea-*.js) a slipway: laid stone down into the sea, the little boat on her cradle at its head
+  // (the ramp is walked on; the cradle's small box stops the feet). Its foot is the bank's lip, its front the water. mend: beside the
+  // cradle; launch: behind her stern at the ramp's head. A seamark: a bell buoy at the open-sea edge, used from a boat (step 2: sail out)
+  slipway: { name: 'the slipway', paint: 'slipway', place: true, ground: 'water-edge', boat: 'dinghy', w: 1.4, h: 1.2, acts: [{ act: 'mend', stand: [-0.95, -0.62], deg: 0 }, { act: 'launch', stand: [0.05, -1.55], deg: 90 }], noPerch: true, solid: 'free' },
+  seamark: { name: 'the bell buoy', paint: 'seamark', place: true, ground: 'open-sea', w: 0.9, h: 0.4, acts: [{ act: 'sailout', stand: [0, 0.9], deg: -90, boat: true, water: true }], noPerch: true, solid: 'block' },
   /* to kick, carry or play with */
   ball: { name: 'the ball', art: 'ball', place: true, w: 0.4, h: 0.2, acts: [{ act: 'kick', stand: [0, -0.3], deg: 90, kick: 'ball' }], pet: 'ball', solid: 'free' },
   'leaf-pile': { name: 'the leaf pile', art: 'leaves', place: true, decor: ['leaf-pile'], w: 1, h: 0.3, acts: [{ act: 'kick', stand: [0, -0.32], deg: 90, kick: 'leaves', needs: { season: 'autumn' } }], pet: 'leaves', solid: 'free' },
@@ -184,6 +189,8 @@ const GARDEN_TERRAIN = Object.freeze({
   puddle: { acts: [], pets: ['puddle'], after: 'rain' },   // open soil or grass after rain
   path: { acts: [], pets: [] },
   shallows: { acts: [], pets: ['paddle'] },   // sand the tide covers now (94-garden-tide-0rules.js): no lying down or digging in the sea
+  'open-sea': { acts: [], pets: [] },   // (Phase 4) the swell band at the sea's edge (gardenSeaOpenEdge): where seamarks stand
+  'still-deep': { acts: [], pets: [] },   // (Phase 4) still water well out from its banks (gardenSeaWaterClass 'still'): the reed raft's water
 });
 /** Every kind's pets word -> the kinds that count as it (built once). */
 const GARDEN_KIND_BY_PET = Object.freeze(Object.entries(GARDEN_KINDS).reduce((o, [k, v]) => { if (v.pet) (o[v.pet] || (o[v.pet] = [])).push(k); return o; }, {}));
