@@ -221,7 +221,7 @@ function _gfsResults(m, S) {
     const g = _gdG(), key = 'plg.fair.' + vn + '.show';
     if (!g.led[key] && !g.seen['pl.gr.fair.' + vn + '.show']) { g.led[key] = { d: m.today, k: 'pl', c: coins, x: 2 * Object.keys(places).length, i: items, n: 1 }; g.seen['pl.gr.fair.' + vn + '.show'] = m.today; _gdSave(); }
   }
-  const won = FAIR_SHOW_CLASSES.filter(C => places[C.id] >= 1).map(C => `${FAIR_SHOW_PRIZES.words[places[C.id] - 1].toLowerCase()} for ${C.short.toLowerCase()}`);
+  const won = FAIR_SHOW_CLASSES.filter(C => places[C.id] >= 1).map(C => `${FAIR_SHOW_PRIZES.words[places[C.id] - 1].replace(/^The /, 'the ')} for ${C.short.toLowerCase()}`);
   setTimeout(() => {
     try { gardenToast(won.length ? `The Vale Show: ${won.join(', ')}. ${coins ? coins + ' coins and ' : ''}${won.length === 1 ? 'a rosette' : 'rosettes'}, in your bag to put out.${seed ? ' And a rare seed: ' + gardenPlant(seed).name + '.' : ''}` : 'The Vale Show: no rosettes this time. The judges wrote “promising” on every one of your cards.', { icon: 'award', timeout: 9000, action: { label: 'See the tables', run: () => gardenFairShowOpen('look') } }); } catch (e) { /* quiet */ }
   }, 600);

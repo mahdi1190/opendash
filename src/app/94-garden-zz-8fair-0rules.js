@@ -366,7 +366,7 @@ const FAIR_SHOW_CLASS = new Map(FAIR_SHOW_CLASSES.map(c => [c.id, c]));
 /** Minutes after ten on the fair's last day: entries close at noon, the judges walk at three (twenty seconds' walk), rosettes at four. */
 const FAIR_SHOW_HOURS = Object.freeze({ close: 120, judge: 300, walk: 20, prizes: 360 });
 /** By place (1st, 2nd, 3rd, highly commended): the coins (the festival weigh-in's own tiers) and the rosette, given once a Show each. */
-const FAIR_SHOW_PRIZES = Object.freeze({ coins: Object.freeze([50, 25, 10, 0]), rosettes: Object.freeze(['fair-rosette-1', 'fair-rosette-2', 'fair-rosette-3', 'fair-rosette-hc']), words: Object.freeze(['First', 'Second', 'Third', 'Highly commended']) });
+const FAIR_SHOW_PRIZES = Object.freeze({ coins: Object.freeze([50, 25, 10, 0]), rosettes: Object.freeze(['fair-rosette-1', 'fair-rosette-2', 'fair-rosette-3', 'fair-rosette-hc']), words: Object.freeze(['The red rosette', 'The blue rosette', 'The yellow rosette', 'Highly commended']) });   // (by colour: the story keeps a FIRST ribbon of its own, so the fair never names one)
 /** Where a Show is, from the fair's phase (gardenFairPhase): '' (no Show), 'early' (the boat is in, the marquee not open), 'entries',
  *  'closed' (entries in, the judges not yet round), 'walk' (the judges walk the tables), 'judged' (the cards are being written),
  *  'results' (the rosettes are out: till the packing). */

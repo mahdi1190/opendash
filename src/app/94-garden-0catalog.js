@@ -476,9 +476,9 @@ const GARDEN_DECOR = _gdRows([
   // (p7fair step 2) the Vale Show's rosettes (once a Show each, with their coins), the three-legged race's ribbon and the tug-of-war knot
   // (once a fair), the keepsakes two friends both get when both went to a fair one invited the other to, and the painted year wheel (four
   // stamps in a year). Never sold. Painted in 94-garden-native-painted-decor-8fair2.js
-  _gD('fair-rosette-1', 'Vale Show first prize', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#c8453a', h: 1.1 }, blurb: 'First at the Vale Show. The judges wrote “firm” on the card, and meant it kindly.' }),
-  _gD('fair-rosette-2', 'Vale Show second prize', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#3f6ab0', h: 1 }, blurb: 'Second at the Vale Show. Only just. The judges argued about it all through tea.' }),
-  _gD('fair-rosette-3', 'Vale Show third prize', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#e2b03a', h: 1 }, blurb: 'Third at the Vale Show, out of everyone you know.' }),
+  _gD('fair-rosette-1', 'Vale Show red rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#c8453a', h: 1.1 }, blurb: 'The red rosette: the best in its class at the Vale Show. The judges wrote “firm” on the card, and meant it kindly.' }),
+  _gD('fair-rosette-2', 'Vale Show blue rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#3f6ab0', h: 1 }, blurb: 'The blue rosette, next to the best at the Vale Show. Only just. The judges argued about it all through tea.' }),
+  _gD('fair-rosette-3', 'Vale Show yellow rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#e2b03a', h: 1 }, blurb: 'The yellow rosette from the Vale Show, out of everyone you know.' }),
   _gD('fair-rosette-hc', 'Highly commended', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#3a7656', h: 0.9 }, blurb: 'Highly commended at the Vale Show. A green card. The best colour, Thistle says.' }),
   _gD('fair-race-ribbon', 'Three-legged race ribbon', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8453a', h: 1 }, blurb: 'From the three-legged race at the fair, with the scarf you were tied with still knotted round the post.' }),
   _gD('fair-tug-knot', 'Tug-of-war knot', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8b48a', h: 0.8 }, blurb: 'The knot from the middle of the tug-of-war rope, on a stump. It has been in a lot of straw.' }),
