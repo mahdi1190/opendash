@@ -35,6 +35,7 @@ function _wdLetterDue(m) {
   if (W.ld === today) return null;
   const ago = (d, n) => !!d && _wdDaysBetween(d, today) >= (n || 0);
   for (const r of _wdGiftLetters()) if (!W['l.' + r.id] && ago(r.due, 2)) return r;
+  if (typeof _wdFairLetters === 'function') for (const r of _wdFairLetters(m)) if (!W['l.' + r.id]) return r;   // (p7fair) the fair boat's eve: a card (94-garden-zz-8fair-1core.js)
   const F = wdFacts(m, '');
   for (const r of WD_LETTERS) {
     if (W['l.' + r.id]) continue;
@@ -78,7 +79,7 @@ function wdLetterPage(r) {
   wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${_wdItemWords(r.got)}. It is in your bag.` : '' });
 }
 function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
-function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
+function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : []), ...(typeof _wdFairLettersHad === 'function' ? _wdFairLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
 function _wdUnread() { const W = _wdG(); return _wdLettersHad().filter(r => !W['lr.' + r.id]).length; }
 /* ---------- the snail ---------- */
 const _wdp = { snail: null, flag: null, tried: false };

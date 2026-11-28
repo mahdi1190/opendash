@@ -168,6 +168,23 @@ const GARDEN_KINDS = Object.freeze({
   // Fleetwater Vale's village has no free lot for it yet). fill: a building, so its whole footprint is kept clear of paths, plots, trunks and
   // water, and stops the feet; door: its door in the middle of its front
   museum: { name: 'the museum', arts: ['museum', 'hall'], words: ['museum'], museum: true, place: true, paint: 'vale-museum', fill: true, door: true, w: 5, h: 2.4, solid: 'block', noPerch: true },
+  /* (p7fair) the travelling fair (94-garden-zz-8fair-*.js): a `fair-ground` row of layout data is ground the fair may stand on (a marker:
+     nothing is drawn, nothing is offered, nothing else is kept off it, so it never moves another thing); each piece is a kind laid out
+     there by the fair itself (src 'fair'), its places relative to its own drawn footprint. fair: when it stands ('always' the games
+     booth and the prize stall, 'fair' from the eve to the packing). */
+  'fair-ground': { name: 'the fair ground', place: true, ground: 'fair', w: 6, h: 3, solid: 'free', noPerch: true, mark: true },
+  // the games booth: two stools at its counter (sit, and Burr asks which game: four in a row, the bird bells or the patchwork map) and the
+  // prize shelf at its end (one free silly thing a day)
+  'games-booth': { name: 'the games booth', art: 'fair-booth', w: 2.4, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'always',
+    acts: [{ act: 'games', name: 'the near stool', stand: [-0.29, 0.42], deg: -90, seat: 0.26 }, { act: 'games', name: 'the far stool', stand: [-0.04, 0.42], deg: -90, seat: 0.26, two: true }, { act: 'prizes', stand: [0.3, 0.5], deg: -90 }] },
+  carousel: { name: 'the carousel', art: 'fair-carousel', w: 4, h: 2.4, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'ride', stand: [0.18, 0.4], deg: -90 }] },
+  'coconut-shy': { name: 'the coconut shy', art: 'fair-coconut', w: 2.2, h: 1, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'coconuts', stand: [0, 1.3], deg: -90 }] },
+  'ring-toss': { name: 'the ring-toss', art: 'fair-rings', w: 1.7, h: 0.8, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'rings', stand: [0, 1.05], deg: -90 }] },
+  'duck-pond': { name: 'hook-a-duck', art: 'fair-ducks', w: 1.8, h: 1.1, solid: 'block', noPerch: true, pet: 'bath', drink: true, fair: 'fair', acts: [{ act: 'hook', stand: [-0.18, 0.45], deg: -90 }] },
+  'strength-bell': { name: 'the strength bell', art: 'fair-bell', w: 0.8, h: 0.6, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'swing', stand: [-1.05, 0.22], deg: 0 }] },
+  'fortune-tent': { name: 'Old Hepzie’s tent', art: 'fair-fortune', w: 1.8, h: 1.3, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'fortune', stand: [0, 0.45], deg: -90 }] },
+  'souvenir-stall': { name: 'the souvenir stall', art: 'fair-souvenir', w: 1.8, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'souvenirs', stand: [0, 0.55], deg: -90 }] },
+  'fair-barge': { name: 'the fair boat', art: 'fair-barge', place: true, ground: 'mooring', w: 7, h: 2, noPerch: true, solid: 'free' },   // (in the water by the landing: not walked on in this step)
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
   building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'lookout', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],

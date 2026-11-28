@@ -234,6 +234,7 @@ function _gwBuildSolids(m) {
       if (top != null) add(r.x0, top - .02, r.x1, r.y0 + .01, r.src);
     } }
   if (typeof gardenKitSolids === 'function') { try { for (const b of gardenKitSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } }   // (folk3: a market stall's counter, the brazier, the card table: 94-garden-wonder-folk3-6kit.js)
+  if (typeof gardenFairSolids === 'function') { try { for (const b of gardenFairSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* no fair */ } }   // (p7fair: the travelling fair's pieces, along their drawn feet: 94-garden-zz-8fair-1core.js)
   return { list, at };
 }
 /** The one trunk-collision list for painted trees, in cells ({x0, y0, x1, y1, src}). Five painters plant trees, each

@@ -703,7 +703,8 @@ function gardenSnapshot() {
     try { const hs = typeof gardenHouseWire === 'function' ? gardenHouseWire() : null; if (hs) out.hs = hs; } catch (e) { /* optional */ }   // your own house: its rooms and what stands in them (94-garden-house-6share.js)
     try { const bk = typeof gardenBuildWire === 'function' ? gardenBuildWire() : null; if (bk) out.bk = bk; } catch (e) { /* optional */ }   // how you have painted your buildings: ids and small numbers, an older app drops the field
     try { const wd = typeof gardenWonderWire === 'function' ? gardenWonderWire() : null; if (wd) out.wd = wd; } catch (e) { /* optional */ }   // the sky you have learned, your cairn (94-garden-wonder-*.js)
-    try { const nt = typeof gardenNightWire === 'function' ? gardenNightWire() : null; if (nt) out.nt = nt; } catch (e) { /* optional */ }   // after dark: the last rain, your weather guess, lanterns and named stars (94-garden-zz-afterdark-*.js)
+    try { const nt = typeof gardenNightWire === 'function' ? gardenNightWire() : null; if (nt) out.nt = nt; } catch (e) { /* optional */ }
+    try { const fa = typeof gardenFairWire === 'function' ? gardenFairWire() : null; if (fa) out.fa = fa; } catch (e) { /* optional */ }   // (p7fair) the travelling fair: the plan, the last visit, this year's bests (94-garden-zz-8fair-1core.js)   // after dark: the last rain, your weather guess, lanterns and named stars (94-garden-zz-afterdark-*.js)
     try { const tg = typeof gardenTogetherWire === 'function' ? gardenTogetherWire() : null; if (tg) out.tg = tg; } catch (e) { /* optional */ }   // what you share with friends (94-garden-zz-*.js)
     try { if (typeof gartMoveTell === 'function') { const t = gartMoveTell(); out.pf = [t.h, t.g]; } } catch (e) { /* optional */ }   // (move360) which way you face (sixteenths) and how you last walked: a friend who arrives sees you turned the right way
     try { const mu = typeof gardenMuseumWire === 'function' ? gardenMuseumWire() : null; if (mu) out.mu = mu; } catch (e) { /* optional */ }   // (build2) the museum: ids and numbers, no names (94-garden-build2-3museum.js)
@@ -791,7 +792,7 @@ function gardenUnlockCtx(mArg) {
   const g = _gdG(), m = mArg || gardenModel();
   let ach = [];
   try { ach = typeof achUnlockedIds === 'function' ? achUnlockedIds() : Object.keys((state.achievements && state.achievements.unlocked) || {}); } catch (e) { ach = []; }
-  return { level: m.level.level, season: m.season, events: m.events, ach: new Set(ach), ribbons: new Set(Object.keys(g.rib)) };
+  return { level: m.level.level, season: m.season, events: m.events, ach: new Set(ach), ribbons: new Set(Object.keys(g.rib)), fair: typeof gardenFairStallOpen === 'function' && gardenFairStallOpen() };   // (p7fair: the souvenir stall)
 }
 
 /* ---------- the tick: rewards, discoveries, tidying ---------- */

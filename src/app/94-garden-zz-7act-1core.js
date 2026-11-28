@@ -239,7 +239,8 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
-  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
+  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));
+  if (typeof gardenFairActRows === 'function') rows.push(...gardenFairActRows(px, py));   // (p7fair) the fair folk: talk to Mrs Tumble, Burr (94-garden-zz-8fair-1core.js)   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenB2ActRows === 'function') { const own = gardenB2ActRows(px, py, rows); if (own) return own; }   // (build2) a chest in reach: open your storage (94-garden-zz-8build2-store.js)
   // where you would stand to do it counts: on the bell's spot the bell comes before the tree whose trunk is as near; and a tree offers each
   // of its moves where you would do it (in front of the trunk: climb; at its side: hide behind it; out under the crown: a nap)
@@ -500,6 +501,8 @@ function _gaStart(cur) {
   if (row.music || row.prop === 'fiddle' || row.fiddle) { _gaResync(); if (typeof gardenMusicStart === 'function') gardenMusicStart(cur); }   // (an instrument: its place at the pitch is drawn empty, and you join the tune, 94-garden-zz-7act-3music.js)
   if (row.clouds) _gaSky(cur, true);
   _gaFirst(cur);
+  if (spot && String(spot.src || '').startsWith('fair:') && typeof gardenFairUse === 'function') { try { gardenFairUse(cur, spot); } catch (e) { console.error('[fair]', e); } }   // (p7fair) a piece of the travelling fair: its game, its ride, its stall (94-garden-zz-8fair-1core.js)
+  if (cur.id === 'read' && spot && spot.kind === 'notice-board' && typeof gardenNoticeRead === 'function') { try { gardenNoticeRead(spot); } catch (e) { /* the notices as ever */ } }   // (p7fair) the fair's poster, the week before
   if (!row.hold) cur.endT = setTimeout(() => { if (_ga.cur !== cur) return; gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); }, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);
   if (_ga.el) _ga.el.hidden = true;
