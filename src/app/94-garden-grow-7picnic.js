@@ -200,10 +200,10 @@ function _gwpFolkName(id) { const row = typeof WD_FOLK_ROW !== 'undefined' ? WD_
 function _gwpArrive(id, R) {
   if (_gwp.runs.get(id) !== R) return;
   try {
-    if (typeof gardenFolkPose === 'function') gardenFolkPose(id, 'sit', R.S ? R.S.face : null);
+    R.pose = R.S && R.S.seat > 0 ? 'sit' : 'crouch';   // (on a bench or a chair: sat at its seat's height; at a cloth on the grass: down on their heels beside it, as the folk's own art can kneel)
+    if (typeof gardenFolkPose === 'function') gardenFolkPose(id, R.pose, R.S ? R.S.face : null);
     const D = typeof gardenFolkDriven === 'function' ? gardenFolkDriven(id) : null, V = typeof _vf3V === 'function' ? _vf3V(id) : null;
-    if (D && R.S && R.S.seat > 0 && V && typeof _vfrSeatLift === 'function') D.lift = _vfrSeatLift(V, { seat: R.S.seat });   // (on a bench or a chair: at its seat's height)
-    else if (D && V && V.row) D.lift = -Math.round((typeof gardenCastTop === 'function' ? gardenCastTop(V.row.cast) || 50 : 50) * 0.3 * (typeof GARDEN_ACTOR_SCALE === 'number' ? GARDEN_ACTOR_SCALE : 0.8));   // (on the grass: down to it, legs out, as anyone sits on a rug)
+    if (D && R.pose === 'sit' && V && typeof _vfrSeatLift === 'function') D.lift = _vfrSeatLift(V, { seat: R.S.seat });
   } catch (e) { /* stood will do */ }
   const rnd = gardenRand('gw-stay|' + id + '|' + R.uid + '|' + R.t0);
   R.phase = 'sitting'; R.until = performance.now() + (GROW_PICNIC.stayS[0] + rnd() * (GROW_PICNIC.stayS[1] - GROW_PICNIC.stayS[0])) * 1000;
@@ -268,7 +268,7 @@ function _gwpFeastCheck(m, d, rec, villager) {
   _gdSaveQuiet();
   try { if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'feast', { p: F.id, x: d.x, y: d.y }); } catch (e) { /* only a flourish */ }
   try { if (typeof gartEmoteRun === 'function' && _gwpNear({ x: d.x, y: d.y })) gartEmoteRun('cheer', { quiet: true }); } catch (e) { /* a cheer */ }
-  for (const [id, R] of _gwp.runs) { try { if (typeof gardenFolkPose === 'function') { gardenFolkPose(id, 'cheer'); setTimeout(() => { try { if (_gwp.runs.get(id) === R && R.phase === 'sitting') gardenFolkPose(id, 'sit', R.S ? R.S.face : null); } catch (e) { /* stood will do */ } }, 4200); } } catch (e) { /* only a flourish */ } }   // (a cheer, then back to their seat)
+  for (const [id, R] of _gwp.runs) { try { if (typeof gardenFolkPose === 'function') { gardenFolkPose(id, 'cheer'); setTimeout(() => { try { if (_gwp.runs.get(id) === R && R.phase === 'sitting') gardenFolkPose(id, R.pose || 'sit', R.S ? R.S.face : null); } catch (e) { /* stood will do */ } }, 4200); } } catch (e) { /* only a flourish */ } }   // (a cheer, then back to their seat)
   const by = villager ? ` ${_gwpFolkName(villager)} brought the other half.` : String([...cooks].find(c => c.startsWith('f:')) || '') ? ' Two cooks, one cloth.' : '';
   _gdMoment({ kind: 'grow', icon: 'utensils', text: `A feast: ${F.name}!${by} ${F.line}${first ? ' It is in Thistle’s kitchen now, on the Larder page of your Field Journal.' : ''}` });
 }
