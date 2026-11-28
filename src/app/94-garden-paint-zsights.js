@@ -312,7 +312,7 @@
     if (!snowy) { for (let k = 2; k < 17; k += 2) { const [x, y] = lip[k]; for (let jj = 0; jj < 3; jj++) B.s(`M${x} ${y}q${(jj - 1) * 3} 3 ${(jj - 1) * 4.6} ${7 + r() * 7}`, jj % 2 ? L[1] : L[2], 1.2, .9); }
       ferns(B, r, -56, -36, 18, 5, s); ferns(B, r, 56, -34, 16, 4, s); ferns(B, r, -24, -88, 20, 4, s); ferns(B, r, 30, -90, 16, 3, s); ivy(B, r, -70, -4, -40, s); ivy(B, r, 70, -6, -34, s); }
     else for (let k = 0; k < 9; k++) { const x = -mw / 2 + 5 + k * 4.4; B.f(`M${x - 1.2} ${-mh + 8}l1.2 ${6 + r() * 9}l1.2 ${-6 - r() * 9}z`, '#e6f3f8', .9); }
-    B.s(`M7 ${-mh + 6}q1 ${mh * .4} -1 ${mh - 8}`, '#bfe0e4', 1, .55);
+    B.s(`M7 ${-mh + 6}q1 ${mh * .4} -1 ${mh - 8}`, '#bfe0e4', 1, .55);
     B.boulder(r, -66, 1, 18, 13, G, snowy); B.boulder(r, 68, 1, 15, 10, G, snowy);
     lichenDots(B, r, -64, -110, 128, 90, 16, s);
   } };
