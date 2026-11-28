@@ -379,6 +379,13 @@ function* _p1muPaintBeds(T, G, L, lay, band) {
     const fy = y - h; for (let p = 0; p < 6; p++) { const a = p / 6 * 6.28; T.ell(x + Math.cos(a) * 4.6, fy + Math.sin(a) * 4.6, 4.2, 3, c, .95, a); } T.ell(x, fy, 2.6, 2.6, '#f4c040');
   }
   T.soft(480, 300, 480, 18, .25);
+  // hanging baskets from the roof's iron, trailing green and flowers
+  for (const [bx, by] of [[256, 118], [704, 112]]) {
+    T.stroke(`M${bx} 34L${bx - 16} ${by - 6}M${bx} 34L${bx + 16} ${by - 6}M${bx} 34V${by - 8}`, '#3a3a3a', 1.2, .8);
+    T.fill(`M${bx - 22} ${by - 8}Q${bx} ${by + 22} ${bx + 22} ${by - 8}Z`, T.lin(0, by - 8, 0, by + 14, [[0, '#8a6a3a'], [1, '#4a3418']]));
+    for (let k = 0; k < 7; k++) { const tx = bx - 18 + k * 6, len = 20 + T.rnd(0, 26); T.stroke(`M${tx} ${by}q${T.rnd(-6, 6)} ${len * .5} ${T.rnd(-4, 4)} ${len}`, '#4a8a3a', 1.6); T.ell(tx + T.rnd(-3, 3), by + len, 3, 2.4, T.pick(['#e85a7a', '#ffffff', '#c870e0', '#f4d050']), .95); }
+    for (let k = 0; k < 6; k++) T.ell(bx + T.rnd(-18, 18), by - 10 + T.rnd(-4, 4), 5, 3.4, T.pick(['#4a8a3a', '#5a9a44', '#6aaa50']), .95);
+  }
   // a palm in a tub at the far end, a watering can by it
   { const x = 820, yy = 404; T.soft(x, yy, 34, 6, .45); T.rrect(x - 26, yy - 40, 52, 40, 4, T.lin(x - 26, 0, x + 26, 0, [[0, '#8a5a32'], [1, '#4a2a14']])); for (const by of [yy - 34, yy - 12]) T.rect(x - 27, by, 54, 3, '#3a3a40'); for (let i = 0; i < 8; i++) { const a = -Math.PI / 2 + (i - 3.5) * .4, l = 80 + (i % 3) * 16, ex = x + Math.cos(a) * l, ey = yy - 44 + Math.sin(a) * l; T.stroke(`M${x} ${yy - 44}Q${(x + ex) / 2} ${ey - 24} ${ex} ${ey}`, '#3a7a3a', 3.4); for (let k = 1; k < 6; k++) { const t = k / 6; T.ell(x + (ex - x) * t, yy - 44 + (ey - yy + 44) * t - Math.sin(t * 3.1) * 20, 10, 3, '#4a9a44', .95, a + 1.2); } } }
 }
@@ -470,6 +477,16 @@ function* _p1muPaintDrawers(T, G, L, lay, band) {
   for (let i = 1; i < Wn.n + 1; i++) T.rect(Wn.x0 + i * w / (Wn.n + 1) - 1.5, top + 10, 3, Wn.y1 - top - 10, '#e8e0d0');
   T.rect(Wn.x0, (top + Wn.y1) / 2 + 22, w, 3, '#e8e0d0');
   T.rect(Wn.x0 - 14, Wn.y1 + 4, w + 28, 8, '#d8d0c0'); T.rect(Wn.x0 - 14, Wn.y1 + 4, w + 28, 2, '#fff', .5);
+  // either side of the window: a fishing net hung with glass floats, and an old ship's wheel
+  { const x0 = 170, y0 = 70, nw = 150, nh = 120; T.soft(x0 + nw / 2, y0 + nh + 6, nw * .5, 5, .25);
+    for (let i = 0; i <= 10; i++) T.stroke(`M${x0 + i * nw / 10} ${y0}Q${x0 + i * nw / 10 + 6} ${y0 + nh * .55} ${x0 + i * nw / 10 - 2} ${y0 + nh - Math.abs(5 - i) * 6}`, '#c8b48a', 1.1, .75);
+    for (let j = 1; j < 7; j++) T.stroke(`M${x0} ${y0 + j * nh / 7}Q${x0 + nw / 2} ${y0 + j * nh / 7 + 14} ${x0 + nw} ${y0 + j * nh / 7}`, '#c8b48a', 1, .6);
+    T.stroke(`M${x0 - 6} ${y0}H${x0 + nw + 6}`, '#6a5038', 4);
+    for (const [fx, fy, c] of [[x0 + 30, y0 + 56, '#7ac4b4'], [x0 + 92, y0 + 84, '#6a9ad8'], [x0 + 122, y0 + 40, '#8ac4a0']]) { T.ell(fx, fy, 11, 11, T.rad(fx - 4, fy - 4, 13, [[0, T.shade(c, .5)], [.6, c], [1, T.shade(c, -.4)]])); T.ell(fx - 4, fy - 4, 3, 2, '#ffffff', .7); T.stroke(`M${fx - 11} ${fy}H${fx + 11}M${fx} ${fy - 11}V${fy + 11}`, '#8a7450', 1, .7); } }
+  { const cx = 712, cy = 130, r = 46; T.soft(cx, cy + r + 10, r, 5, .25);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, ex = cx + Math.cos(a) * (r + 14), ey = cy + Math.sin(a) * (r + 14); T.stroke(`M${cx} ${cy}L${ex} ${ey}`, '#6a4426', 5); T.ell(ex, ey, 4.4, 4.4, '#8a5a32'); }
+    T.ell(cx, cy, r, r, '#000', 0); const cxx = T.cx; cxx.save(); cxx.lineWidth = 9; cxx.strokeStyle = '#7a5030'; cxx.beginPath(); cxx.arc(cx, cy, r, 0, Math.PI * 2); cxx.stroke(); cxx.lineWidth = 2; cxx.strokeStyle = 'rgba(232,184,128,.5)'; cxx.beginPath(); cxx.arc(cx - 1, cy - 1, r + 2, Math.PI * 1.05, Math.PI * 1.7); cxx.stroke(); cxx.restore();
+    T.ell(cx, cy, 10, 10, '#8a5a32'); T.ell(cx, cy, 4, 4, '#d8b45a'); }
   if (band !== 'night') T.shaft([[Wn.x0 + 10, Wn.y1], [Wn.x1 - 10, Wn.y1], [Wn.x1 + 120, 396], [Wn.x0 - 120, 396]], '#e8f6ff', .16, Wn.y1, 396);
 }
 /* driftwood, stones and storms: wood on wall mounts, stones in a tray on a shelf, the storm's finds on low stands */
