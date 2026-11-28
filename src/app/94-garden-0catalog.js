@@ -395,6 +395,11 @@ const GARDEN_DECOR = _gdRows([
   _gD('hay-bale', 'Hay bale', 'seasonal', { price: 12, unlock: { event: 'harvest-home' }, look: { c: '#e8c96a', c2: '#c9a24a', h: 0.5 }, blurb: 'Harvest home: a seat that smells of summer.' }),
   _gD('snowman', 'Snowman', 'seasonal', { price: 10, unlock: { season: 'winter' }, look: { c: '#fbfdff', c2: '#ef7f1a', h: 1.0 }, v: 3, blurb: 'Carrot nose, coal buttons, a borrowed scarf.' }),
   _gD('festive-lights', 'Festive lights', 'seasonal', { w: 2, price: 30, unlock: { event: 'winter-lights' }, look: { c: '#2f5f2e', c2: '#ffd36a', h: 1.2 }, v: 2, effect: { kind: 'light' }, blurb: 'A twinkling garland for the darkest weeks.' }),
+  // the winter drop's keepsakes (94-garden-zz-8winter-*.js): found, never sold; painted in 94-garden-native-painted-decor-8winter.js
+  _gD('gw-skate-rack', 'Skate rack', 'seasonal', { price: 0, unlock: { find: 1 }, look: { c: '#7a5634', c2: '#cfd8de', h: 1.0 }, blurb: 'Four figures on the ice: a rack for your skates by the door.' }),
+  _gD('gw-ice-lantern', 'Ice lantern', 'seasonal', { price: 0, unlock: { find: 1 }, look: { c: '#dceef6', c2: '#ffd36a', h: 0.55 }, effect: { kind: 'light' }, blurb: 'A circle for two, skated hand in hand. It glows at night.' }),
+  _gD('gw-frost-window', 'Frost window', 'seasonal', { price: 0, unlock: { find: 1 }, look: { c: '#e6f2f8', c2: '#8a6a44', h: 1.1 }, blurb: 'Twelve snowflakes caught on a mitten, set in a little window frame.' }),
+  _gD('gw-twin-flakes', 'Twin flakes', 'seasonal', { price: 0, unlock: { find: 1 }, look: { c: '#f4fafc', c2: '#6a8aa8', h: 0.7 }, blurb: 'Two snowflakes exactly alike, caught by two friends at once.' }),
   _gD('bunting', 'Bunting', 'seasonal', { w: 2, price: 15, unlock: { season: 'summer' }, look: { c: '#d83a3a', c2: '#3a6fc4', h: 1.3 }, v: 2, blurb: 'Little flags for a summer fete.' }),
   _gD('painted-eggs', 'Painted eggs', 'seasonal', { price: 10, unlock: { event: 'spring-bloom' }, look: { c: '#f2a7c8', c2: '#7fb3f0', h: 0.25 }, blurb: 'Hidden in the grass for someone to find.' }),
   // 2.40: play (docs/dev/HUNDRED_PLAY.md). Won or given, never sold, except the coop. They travel as any decoration does, so friends see them.
@@ -915,6 +920,53 @@ function gardenSeasonOf(iso, south) {
   const s = m >= 3 && m <= 5 ? 0 : m >= 6 && m <= 8 ? 1 : m >= 9 && m <= 11 ? 2 : 3;
   return GARDEN_SEASONS[south ? (s + 2) % 4 : s];
 }
+/* ---------- the winter drop (94-garden-zz-8winter-*.js): the vale's own snow calendar, the same days for every vale in a hemisphere ----------
+   All dates live here: moving one is a one-row change. Month-days are for the north; south of the equator each moves six months (firstFoot
+   stays in January). first: the first snow day (the first `weekday` on or after `from`), its falls [[from hour, to hour, strength]], the days
+   it lies; spells: later spells, each seeded inside its window (days: [fewest, most]); fallHours: a seeded spell's first day falls in one of
+   these; realLies: days real snow lies after its last snowy hour; lieMin: minutes from the first flake to a full cover. Pure: the page, the
+   server and the agent engine share it. */
+const GARDEN_WINTER = _gdF({
+  first: _gdF({ from: '12-10', weekday: 6, fall: _gdF([_gdF([7.5, 11, 1]), _gdF([11, 14, 0.35])]), days: 4 }),
+  spells: _gdF([_gdF({ from: '12-20', to: '12-27', days: _gdF([2, 3]) }), _gdF({ from: '01-05', to: '01-25', days: _gdF([3, 3]) }), _gdF({ from: '02-01', to: '02-20', days: _gdF([2, 2]) })]),
+  fallHours: _gdF([_gdF([7, 11]), _gdF([15, 19])]),
+  realLies: 2, lieMin: 90,
+  windows: _gdF({ from: '12-10', nights: 12, keepTo: '01-06' }),
+  party: _gdF({ night: 12, until: 21 }),
+  bonfire: _gdF({ weekday: 0, until: 23 }),
+  firstFoot: _gdF({ from: '01-01', to: '01-07', calendar: 1 }),
+  stillMin: 12, fallsOpen: 3, inflowOpen: 1,
+});
+/** An ISO day as a day number (days since 1970), and back. */
+function gardenDayNum(iso) { const t = Date.parse(String(iso || '').slice(0, 10) + 'T12:00:00Z'); return Number.isFinite(t) ? Math.floor(t / 864e5) : 0; }   // clock-ok: the number of an ISO day (as houseDayNum and _gtDayNo)
+function gardenDayIso(n) { return new Date(Math.round(n) * 864e5).toISOString().slice(0, 10); }   // clock-ok: the ISO day of a day number
+function _gwiMd(md, south) { if (!south) return md; const mo = Number(md.slice(0, 2)), n = ((mo + 5) % 12) + 1; return String(n).padStart(2, '0') + md.slice(2); }
+const _gwiSpells = new Map();
+/** The snow spells of one winter (W: the year its first snow falls in), in day numbers: [{ id, from, to (the last day it lies), thaw (the
+ *  day it melts), fall: [[h0, h1, strength]] (the first day's falls), first }]. Seeded by the year and the hemisphere only. */
+function gardenSnowSpells(W, south) {
+  const key = W + (south ? 's' : 'n'); if (_gwiSpells.has(key)) return _gwiSpells.get(key);
+  const G = GARDEN_WINTER, day = (md) => { const s = _gwiMd(md, south), mo = Number(s.slice(0, 2)); return gardenDayNum((!south && mo <= 2 ? W + 1 : W) + '-' + s); };
+  const out = [];
+  let d0 = day(G.first.from); for (let i = 0; i < 7 && new Date(d0 * 864e5).getUTCDay() !== G.first.weekday; i++) d0++;   // clock-ok: the weekday of a day number
+  out.push(_gdF({ id: key + '-0', from: d0, to: d0 + G.first.days - 1, thaw: d0 + G.first.days, fall: G.first.fall, first: true }));
+  G.spells.forEach((s, i) => {
+    const r = gardenRand('vale-snow|' + W + '|' + (south ? 's' : 'n') + '|' + i), a = day(s.from), b = day(s.to), n = s.days[0] + Math.floor(r() * (s.days[1] - s.days[0] + 1));
+    let from = a + Math.floor(r() * Math.max(1, b - a - n + 2)); const prev = out[out.length - 1]; if (from <= prev.thaw) from = prev.thaw + 1;
+    const fh = G.fallHours[Math.floor(r() * G.fallHours.length)], h0 = Math.round((fh[0] + r() * (fh[1] - fh[0] - 1.5)) * 4) / 4, len = Math.round((1.5 + r() * 2) * 4) / 4, st = Math.round((0.6 + r() * 0.4) * 100) / 100;
+    out.push(_gdF({ id: key + '-' + (i + 1), from, to: from + n - 1, thaw: from + n, fall: _gdF([_gdF([h0, h0 + len, st]), _gdF([h0 + len, h0 + len + 1.5, 0.3])]), first: false }));
+  });
+  const list = _gdF(out); _gwiSpells.set(key, list); return list;
+}
+/** The vale's snow on an ISO day (its own hemisphere's calendar): { spell (or null), fall: [[h0, h1, strength]] falling that day, first (the
+ *  winter's first snow), day (0 the day it came), thaw (the day it melts) }. The same answer on every device and for every friend. */
+function gardenSnowOf(iso, south) {
+  const n = gardenDayNum(iso), y = Number(String(iso || '').slice(0, 4)), mo = Number(String(iso || '').slice(5, 7));
+  const W = south ? (mo >= 5 && mo <= 9 ? y : null) : (mo >= 11 ? y : mo <= 3 ? y - 1 : null), none = { spell: null, fall: [], first: false, day: -1, thaw: false };
+  if (W == null || !y) return none;
+  for (const s of gardenSnowSpells(W, south)) if (n >= s.from && n <= s.thaw) return { spell: s, fall: n === s.from ? s.fall : [], first: s.first, day: n - s.from, thaw: n === s.thaw };
+  return none;
+}
 /** The garden events running on a day (ids). */
 function gardenEventsOn(iso) {
   const md = String(iso || '').slice(5, 10);
@@ -1169,6 +1221,7 @@ function gardenSnapshotClean(raw) {
   if (raw.mu && typeof gardenMuseumClean === 'function') { const mu = gardenMuseumClean(raw.mu); if (mu) out.mu = mu; }   // (build2) their museum: ids and sizes (94-garden-build2-0museum.js)
   { const tg = gardenTogetherClean(raw.tg); if (tg) out.tg = tg; }   // 94-garden-zz-*.js: ids and numbers only
   { const ti = gardenTideSnapClean(raw.ti); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): numbers and ids only; an older app drops it
+  { const wi = gardenWinterClean(raw.wi); if (wi) out.wi = wi; }   // the winter drop (94-garden-zz-8winter-*.js): blade lines on the ice, what was made in the snow; numbers and ids only, an older app drops it
   if (raw.rf && typeof raw.rf === 'object' && !Array.isArray(raw.rf)) {   // what they have put in their hidden rooms: {room: [[decor, x, y]]} (94-garden-world-4rooms2.js); an older app drops it
     const rf = {};
     for (const [k, l] of Object.entries(raw.rf).slice(0, 8)) { if (!/^[a-z0-9-]{1,24}$/.test(k) || !Array.isArray(l)) continue; const r = []; for (const d of l.slice(0, 12)) { if (!Array.isArray(d) || !_GD_DECOR.has(d[0])) continue; const x = int(d[1], 0, 960), y = int(d[2], 0, 600); if (x !== null && y !== null) r.push([d[0], x, y]); } if (r.length) rf[k] = r; }
@@ -1236,5 +1289,33 @@ function gardenTogetherClean(raw) {
   if (Array.isArray(raw.bt)) { const bt = raw.bt.slice(0, 3).filter(r => Array.isArray(r) && id(r[0]) && int(r[1], 99) !== null && int(r[2], 99999) !== null).map(r => r.slice(0, 3)); if (bt.length) out.bt = bt; }
   if (int(raw.bw, 9)) out.bw = raw.bw;
   if (raw.ev === 1) out.ev = 1;
+  return Object.keys(out).length ? out : null;
+}
+/** What a garden tells friends about its winter (94-garden-zz-8winter-6wire.js gardenWinterWire): sn a real snow spell [from day, to day, 1];
+ *  k the gardener has skates; sk blade lines on the ice [[body, x0, y0, dx, dy, ...]] in tenths of a cell (at most 12 lines, 300 points);
+ *  sf snow-folk, fw snow-wall cells, sj jumps, sl the gardener's sledge, sb best sledge times, bf this week's fire, ff first-footed this year.
+ *  Numbers and table ids, each in bounds; anything else is dropped. Pure: the server evaluates this file. */
+const GARDEN_WINTER_SNAP = _gdF({ strokes: 12, points: 300, perStroke: 160, folk: 8, walls: 48, jumps: 4, best: 6 });
+function gardenWinterClean(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const W = GARDEN_WORLD, L = GARDEN_WINTER_SNAP, int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null), out = {};
+  const tup = (a, R) => Array.isArray(a) && a.length === R.length && R.every(([lo, hi], i) => int(a[i], lo, hi) !== null);
+  if (tup(raw.sn, [[0, 99999], [0, 99999], [1, 1]]) && raw.sn[1] >= raw.sn[0]) out.sn = raw.sn.slice(0, 3);
+  if (raw.k === 1) out.k = 1;
+  if (Array.isArray(raw.sk)) {
+    let pts = 0; const sk = [];
+    for (const s of raw.sk.slice(0, L.strokes)) {
+      if (!Array.isArray(s) || s.length < 5 || s.length > L.perStroke || s.length % 2 !== 1 || int(s[0], 0, 15) === null || int(s[1], 0, W.cols * 10) === null || int(s[2], 0, W.rows * 10) === null || !s.every(v => int(v, -9999, 9999) !== null)) continue;
+      const n = (s.length - 1) / 2; if (pts + n > L.points) break; pts += n; sk.push(s.slice());
+    }
+    if (sk.length) out.sk = sk;
+  }
+  if (Array.isArray(raw.sf)) { const R = [[0, W.cols * 10], [0, W.rows * 10], [0, 3], [2, 3], [0, 4], [0, 99], [0, 99], [0, 99], [0, 4], [0, 1]], sf = raw.sf.slice(0, L.folk).filter(r => tup(r, R)).map(r => r.slice()); if (sf.length) out.sf = sf; }
+  if (Array.isArray(raw.fw)) { const fw = [...new Set(raw.fw.slice(0, L.walls).filter(v => int(v, 0, W.cols * W.rows - 1) !== null))]; if (fw.length) out.fw = fw; }
+  if (Array.isArray(raw.sj)) { const sj = raw.sj.slice(0, L.jumps).filter(r => tup(r, [[0, W.cols * 10], [0, W.rows * 10], [0, 7]])).map(r => r.slice()); if (sj.length) out.sj = sj; }
+  if (tup(raw.sl, [[0, 7], [0, 1]])) out.sl = raw.sl.slice();
+  if (Array.isArray(raw.sb)) { const sb = raw.sb.slice(0, L.best).filter(r => Array.isArray(r) && r.length === 2 && typeof r[0] === 'string' && /^[a-z0-9-]{1,32}$/.test(r[0]) && int(r[1], 0, 9999) !== null).map(r => r.slice()); if (sb.length) out.sb = sb; }
+  if (tup(raw.bf, [[0, 99999], [0, 12]])) out.bf = raw.bf.slice();
+  if (tup(raw.ff, [[2026, 2100], [1, 1]])) out.ff = raw.ff.slice();
   return Object.keys(out).length ? out : null;
 }
