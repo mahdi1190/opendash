@@ -42,7 +42,7 @@ function _p3sSignUp(m) {
   if (!want) { if (_p3s.sign) { try { _p3s.sign.remove(); } catch (e) { /* gone */ } _p3s.sign = null; } return; }
   if (_p3s.sign) return;
   const sh = _p3sShop(); if (!sh) return;
-  let at = null; for (const [dx, dy] of [[1.15, 0.45], [-1.15, 0.45], [1.5, 0.9], [-1.5, 0.9]]) { const x = sh.door.x + dx, y = sh.door.y + dy; if (p3StandOk(x, y)) { at = { x, y }; break; } }
+  const at = p3NoFolk(() => { for (const [dx, dy] of [[1.15, 0.45], [-1.15, 0.45], [1.5, 0.9], [-1.5, 0.9]]) { const x = sh.door.x + dx, y = sh.door.y + dy; if (p3StandOk(x, y)) return { x, y }; } return null; });
   if (!at) return;
   try { _p3s.sign = wdSprite({ id: 'p3s-sign', x: at.x, y: at.y, still: true, ground: true, hit: 0.4, hitUp: 10, label: 'A sign in Tam’s writing', cursor: 'hand', svg: _p3sSignSvg(), onClick: () => wdWhisper('“PRICES ALL WRONG TODAY.” The prices are exactly the same. Tam is very pleased with it.', 5000), update() { } }); } catch (e) { /* no stage */ }
 }

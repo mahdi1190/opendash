@@ -36,7 +36,7 @@ function _p3cSite(C, who, m) {
   const W = _p3W(), saved = W['p3cs.' + key];
   if (saved && Number.isFinite(saved.x) && p3StandOk(saved.x, saved.y)) { _p3c.sites.set(key, saved); return saved; }
   let site = null; const home = _p3cHomeDoor(who);
-  try { site = C.id === 'wall' ? _p3cWallSite(home) : C.id === 'brook' ? _p3cBrookSite(home) : C.id === 'press' ? _p3cPressSite(home) : _p3cLogSite(home); } catch (e) { site = null; }
+  try { site = p3NoFolk(() => C.id === 'wall' ? _p3cWallSite(home) : C.id === 'brook' ? _p3cBrookSite(home) : C.id === 'press' ? _p3cPressSite(home) : _p3cLogSite(home)); } catch (e) { site = null; }   // (never where someone happens to be standing)
   _p3c.sites.set(key, site);
   if (site && typeof _vfr !== 'undefined' && _vfr.homes && _vfr.homes.size) { W['p3cs.' + key] = site; _p3Save(); }   // (kept only once the homes are known: found by the doer's own home)
   return site;
@@ -308,6 +308,6 @@ p3On('end', () => { for (const S of _p3c.S.values()) { try { S.remove(); } catch
 p3On('facts', () => { const W = _p3W(); return { p3Chore: P3_CHORE_IDS.filter(id => W['p3ch.' + id]).length }; });
 p3On('dev', (id) => {
   const m = _p3M(), T = _p3cToday(m);
-  if (id === 'sites') { const out = {}; for (const cid of P3_CHORE_IDS) { const C = P3_CHORES[cid], who = _p3cDoer(C, m) || C.who; _p3c.sites.delete(cid + '.' + m.season); const k = 'p3cs.' + cid + '.' + m.season, W = _p3W(); delete W[k]; const s = (() => { const home = _p3cHomeDoor(who); try { return cid === 'wall' ? _p3cWallSite(home) : cid === 'brook' ? _p3cBrookSite(home) : cid === 'press' ? _p3cPressSite(home) : _p3cLogSite(home); } catch (e) { return String(e); } })(); out[cid] = s && typeof s === 'object' ? { x: +s.x.toFixed(2), y: +s.y.toFixed(2), px: +s.px.toFixed(2), py: +s.py.toFixed(2) } : s; } return JSON.stringify(out); }
+  if (id === 'sites') { const out = {}; for (const cid of P3_CHORE_IDS) { const C = P3_CHORES[cid], who = _p3cDoer(C, m) || C.who; const s = p3NoFolk(() => { const home = _p3cHomeDoor(who); try { return cid === 'wall' ? _p3cWallSite(home) : cid === 'brook' ? _p3cBrookSite(home) : cid === 'press' ? _p3cPressSite(home) : _p3cLogSite(home); } catch (e) { return String(e); } });   /* (looked for afresh and only shown: the kept sites stay as they are) */ out[cid] = s && typeof s === 'object' ? { x: +s.x.toFixed(2), y: +s.y.toFixed(2), px: +s.px.toFixed(2), py: +s.py.toFixed(2) } : s; } return JSON.stringify(out); }
   return JSON.stringify({ today: T ? T.C.id + ' by ' + T.who : 'no chore today', on: T ? _p3cBlockOn(T.C, m) : false, site: T ? _p3cSite(T.C, T.who, m) : null });
 }, 'chores');

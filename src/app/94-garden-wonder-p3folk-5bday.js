@@ -46,7 +46,8 @@ function _p3bGuests(id, m) {
   return out;
 }
 /** The ring in front of their door at dusk, for the party: free stands either side of the way in (never on the path to the door). */
-function _p3bRing(door) {
+function _p3bRing(door) { return p3NoFolk(() => _p3bRing0(door)); }
+function _p3bRing0(door) {
   const out = [];
   for (const [dx, dy] of [[-1.5, 1.6], [1.5, 1.6], [-2.4, 1.1], [2.4, 1.1], [-1.0, 2.5], [1.0, 2.5], [-2.6, 2.2], [2.6, 2.2]]) { const x = door.x + dx, y = door.y + dy; if (p3StandOk(x, y) && !out.some(p => Math.hypot(p.x - x, p.y - y) < 1)) out.push({ x, y }); if (out.length >= 4) break; }
   return out;
@@ -71,7 +72,8 @@ function _p3bBuntSvg(span, seed) {
   return s;
 }
 /** Where the bunting's posts go for a door: free ground either side of the doorway, as wide apart as fits (about two cells). */
-function _p3bPosts(door) {
+function _p3bPosts(door) { return p3NoFolk(() => _p3bPosts0(door)); }
+function _p3bPosts0(door) {
   // (free ground clear of everything drawn: never on a bed, a sign or a pot by the door; a step out from the door if the step itself is busy)
   for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (p3StandOk(a.x, a.y) && p3StandOk(b.x, b.y)) return [a, b]; }
   // (a door in a bank, or with a pot or a bed on one side: the two posts each where there is room, still either side of the door,

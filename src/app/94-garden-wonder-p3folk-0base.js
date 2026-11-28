@@ -82,7 +82,7 @@ function gardenP3Things(m) {
   // (each place three times over, at the same stand: the planner books a thing for a block with a few minutes' margin, its holder's own
   // booking too, so one place for one villager could not be kept on into the next block and they wandered off for half an hour between
   // dusk and evening; with a second and a third copy they stay where they are, one block to the next)
-  for (const fn of _p3.reg.things) { try { const L = fn(m); if (L && L.length) for (const t of L) { out.push(t); if (t && t.p3) for (let k = 1; k <= 2; k++) out.push(Object.assign({}, t, { id: t.id + '~' + k })); } } catch (e) { console.error('[p3folk] things', e); } }
+  p3NoFolk(() => { for (const fn of _p3.reg.things) { try { const L = fn(m); if (L && L.length) for (const t of L) { out.push(t); if (t && t.p3) for (let k = 1; k <= 2; k++) out.push(Object.assign({}, t, { id: t.id + '~' + k })); } } catch (e) { console.error('[p3folk] things', e); } } });
   _p3.thKey = key; _p3.things = out;
   return out;
 }
@@ -118,6 +118,9 @@ function gardenP3Solids() {
 }
 function p3SolidsChanged() { _p3.solids = null; try { if (typeof _gks !== 'undefined') _gks.rev = (_gks.rev || 0) + 1; } catch (e) { /* walking catches up */ } }
 /** Can a standing figure be here (feet free with room, clear of everything drawn, in open land)? */
+/** fn() with the folk standing about not counted as in the way: a place worked out is the same whoever happens to stand there (and on
+ *  every screen). */
+function p3NoFolk(fn) { const has = typeof _gw !== 'undefined' && !!_gw, fs = has ? _gw.folkSolid : false; if (has) _gw.folkSolid = false; try { return fn(); } finally { if (has) _gw.folkSolid = fs; } }
 function p3StandOk(x, y) { try { return typeof _vfrBodyOk === 'function' ? _vfrBodyOk(x, y, '', false) : (typeof _gwFree !== 'function' || _gwFree(x, y)); } catch (e) { return false; } }
 /* ---------- your door (found by kind), and a stand beside it ---------- */
 /** { x, y (the door), house: true } of your cottage, or the arrival point when the layout has no house for you. */
