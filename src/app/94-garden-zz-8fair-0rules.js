@@ -168,7 +168,7 @@ function fairPieceNo(id) { return FAIR_PIECES.findIndex(p => p && p.id === id); 
 const FAIR_RISE = Object.freeze({ 'games-booth': 3.4, 'prize-stall': 3.3, carousel: 5.2, 'coconut-shy': 3.4, 'strength-bell': 6.2, 'duck-pond': 3.1, 'fortune-tent': 3.7, 'souvenir-stall': 3.3, 'ring-toss': 2.1, busker: 1.2,
   // (step 2) the Show's marquee 4.5 rows to its ridge, its trestles 2.8; the marble machine 5.8 (its rails and the lift's wheel), the
   // shadow court's lantern pole 5.6 above the court's back edge, the soap tray 1.4, the agility ring's posts and flags 1.6
-  'show-marquee': 4.8, 'show-tables': 2.8, 'marble-run': 5.8, 'shadow-booth': 5.6, 'bubble-stall': 1.4, 'agility-ring': 1.6 });
+  'show-marquee': 4.8, 'show-tables': 2.8, 'marble-run': 5.8, 'shadow-booth': 5.6, 'bubble-stall': 3, 'agility-ring': 1.6 });   // (the soap films' wands stand up from the tray: 3 rows)
 const FAIR_GAP = 1.0;   // cells kept clear between pieces: a lane at least two figures wide
 /** The plan, as a generator (the page steps it a few ms a frame; the audit runs it whole).
  *  ctx = { kinds (GARDEN_KINDS), grounds: [{ x, y (foot middle), w, h, pieces? [piece ids it takes] }], route: [{x, y}] (the walk up

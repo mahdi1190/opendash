@@ -224,9 +224,10 @@ function _gfsResults(m, S) {
     const g = _gdG(), key = 'plg.fair.' + vn + '.show';
     if (!g.led[key] && !g.seen['pl.gr.fair.' + vn + '.show']) { g.led[key] = { d: m.today, k: 'pl', c: coins, x: 2 * Object.keys(places).length, i: items, n: 1 }; g.seen['pl.gr.fair.' + vn + '.show'] = m.today; _gdSave(); }
   }
-  const won = FAIR_SHOW_CLASSES.filter(C => places[C.id] >= 1).map(C => `${FAIR_SHOW_PRIZES.words[places[C.id] - 1].replace(/^The /, 'the ')} for ${C.short.toLowerCase()}`);
+  // (grouped by colour: 'Red rosettes for the best bake and the oddest carrot; the blue one for the brightest posy')
+  const won = []; for (let pl = 1; pl <= 4; pl++) { const cls = FAIR_SHOW_CLASSES.filter(C => places[C.id] === pl).map(C => 'the ' + C.short.toLowerCase()); if (!cls.length) continue; const list = cls.length > 1 ? cls.slice(0, -1).join(', ') + ' and ' + cls[cls.length - 1] : cls[0], col = ['red', 'blue', 'yellow'][pl - 1]; won.push(pl === 4 ? 'highly commended for ' + list : (cls.length > 1 ? col.charAt(0).toUpperCase() + col.slice(1) + ' rosettes for ' : 'The ' + col + ' rosette for ') + list); }
   setTimeout(() => {
-    try { gardenToast(won.length ? `The Vale Show: ${won.join(', ')}. ${coins ? coins + ' coins and ' : ''}${won.length === 1 ? 'a rosette' : 'rosettes'}, in your bag to put out.${seed ? ' And a rare seed: ' + gardenPlant(seed).name + '.' : ''}` : 'The Vale Show: no rosettes this time. The judges wrote “promising” on every one of your cards.', { icon: 'award', timeout: 9000, action: { label: 'See the tables', run: () => gardenFairShowOpen('look') } }); } catch (e) { /* quiet */ }
+    try { gardenToast(won.length ? `The Vale Show: ${won.join('; ')}. ${(() => { const one = Object.values(places).filter(n => n >= 1).length === 1; return coins ? coins + ' coins and the ' + (one ? 'rosette are' : 'rosettes are') : one ? 'The rosette is' : 'The rosettes are'; })()} in your bag, to put out.${seed ? ' And a rare seed: ' + gardenPlant(seed).name + '.' : ''}` : 'The Vale Show: no rosettes this time. The judges wrote “promising” on every one of your cards.', { icon: 'award', timeout: 9000, action: { label: 'See the tables', run: () => gardenFairShowOpen('look') } }); } catch (e) { /* quiet */ }
   }, 600);
 }
 /* ---------- the drawings: the marquee and the trestle tables, with everyone's entries on them ---------- */
@@ -267,6 +268,7 @@ function _gfsItemSvg(e, x, y, place) {
     else g += A.P(t[1], A.ell(x, y - 3.2, 4, 3.2)) + A.P(t[0], A.ell(x - 0.6, y - 3.6, 3.2, 2.6)) + A.P(t[2], A.ell(x - 1.4, y - 4.6, 1.2, 0.8), 0.7) + A.S('#5a8a3a', 0.9, `M${x} ${y - 6.2}l-1.6 -3.4M${x} ${y - 6.2}l1.4 -3.6`) + A.S(t[3], 0.5, `M${x + 1} ${y - 1}q1 1.6 0 3`, 0.6);
     g += A.P('#1a1612', A.circ(x + 0.8 + lean * 0.2, y - 4, 0.45) + A.circ(x + 2.2 + lean * 0.2, y - 4.2, 0.45), 0.8);   // (it has a face. Of course it does)
   }
+  g = `<g transform="translate(${A.f1(x)} ${A.f1(y)}) scale(1.35) translate(${A.f1(-x)} ${A.f1(-y)})">${g}</g>`;   // (a little larger than life: they have to read from across the tent)
   // the name card in front (folded, a dot of your colour or your friend's), and the rosette pinned on it once judged
   g += A.P('#2a2018', A.rect(x - 3.6, y + 1.1, 7.6, 3.6), 0.18) + A.P(e.mine ? '#fbf3e0' : '#f2f2ec', `M${x - 3.8} ${y + 4.2}l0.8 -3.4h6.2l0.8 3.4z`) + A.P(e.mine ? GFA_PAL.red : GFA_PAL.navy, A.circ(x - 1.6, y + 2.6, 0.7), 0.8) + A.S('#8a7a5a', 0.4, `M${x - 0.4} ${y + 2.6}h3`, 0.6);
   if (place >= 1) { const c = _GFS_COL.rosette[place - 1]; g += A.P(c, `M${x + 2.6} ${y + 3}l-1 4l1.2 -0.8l0.6 1.4l0.8 -4.4z`) + A.P(c, A.circ(x + 3, y + 1.6, 2.4)) + A.P('#ffffff', A.circ(x + 3, y + 1.6, 1), 0.75); }

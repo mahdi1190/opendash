@@ -191,7 +191,7 @@ const GARDEN_KINDS = Object.freeze({
   // (snap: the machine's foot and the soap tray fall on a cell's middle: their friends' messages send whole cells)
   'marble-run': { name: 'the marble workshop', w: 5.8, h: 1, solid: 'free', noPerch: true, fair: 'always', yard: 'marble-workshop', snap: [0.5, 0.5] },
   'shadow-booth': { name: 'the courtyard of borrowed shadows', w: 4.8, h: 4.6, solid: 'free', noPerch: true, fair: 'always', yard: 'shadow-courtyard' },
-  'bubble-stall': { name: 'the soap films', w: 1.6, h: 0.9, solid: 'free', noPerch: true, fair: 'always', yard: 'soap-film', snap: [0.5, 0.95] },
+  'bubble-stall': { name: 'the soap films', w: 2.8, h: 0.9, solid: 'free', noPerch: true, fair: 'always', yard: 'soap-film', snap: [0.5, 0.95] },   // (w: as wide as its two wands drawn at rest, so nothing stands under their loops)
   'agility-ring': { name: 'the agility ring', art: 'fair-agility', w: 3.6, h: 1.7, solid: 'free', noPerch: true, fair: 'always', acts: [{ act: 'agility', stand: [-0.36, 0.42], deg: -90 }] },
   'show-marquee': { name: 'the Show marquee', art: 'fair-marquee', w: 4.2, h: 2.2, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [0, 0.45], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.34, 0.45], deg: -90 }] },
   'show-tables': { name: 'the Show tables', art: 'fair-tables', w: 3, h: 1.1, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [-0.2, 0.5], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.25, 0.5], deg: -90 }] },
