@@ -14,7 +14,7 @@ function gardenSnowLying() { return _gws.lying; }
 function gardenSnowFalling() { return _gws.falling; }
 const WINTER_LINES = Object.freeze({
   tomorrow: 'Tam says it will snow tomorrow. Tam’s knees are rarely wrong.',
-  came: 'It snowed in the night. Everyone’s out.',
+  came: 'It snowed. Everyone’s out.',
   falling: 'It’s snowing. Hold out your mitten: no two flakes are alike.',
   board: 'SNOW EXPECTED. Sledges out of sheds. No snowballs near the post box. T.',
 });
@@ -77,8 +77,11 @@ function _gwsReadBoard(m) {
 function _gwsOpening(m) {
   if (m.visit) return;
   const sn = m.snow || {}, W = _wdG(), x = _gwsNext(m), say = (k, line) => { if (W['wn.told.' + k]) return; W['wn.told.' + k] = m.today; if (typeof _wdSave === 'function') _wdSave(); const scope = _wd.key; setTimeout(() => { if (_wd.on && _wd.key === scope) wdAmbient(line, 7000, 'winter'); }, 2600); };
+  // (the vale's snow falls by day, so never "in the night": while it falls, once a day, the mitten; once it lies, once a spell, real or the vale's)
+  const real = W['wn.real'], spell = sn.spell ? sn.spell.id : sn.src === 'real' && Array.isArray(real) ? 'real.' + real[0] : '';
   if (x && x.tomorrow) say(gardenDayIso(x.from - 1), WINTER_LINES.tomorrow);
-  else if (sn.spell && sn.day > 0 && sn.lying >= 0.3) say('came.' + sn.spell.id, WINTER_LINES.came);
+  else if (sn.falling > 0) say('fall.' + m.today, WINTER_LINES.falling);
+  else if (spell && sn.lying >= 0.3) say('came.' + spell, WINTER_LINES.came);
 }
 /* ---------- the mitten ---------- */
 /** The moves wheel's mitten is there only while snow falls (97-pets-tricks-6emote.js _peWheelRow asks). */
