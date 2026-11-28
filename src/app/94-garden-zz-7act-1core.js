@@ -278,6 +278,7 @@ function _gaWords(r) { if (r.folk || r.b2 || r.house || r.run || r.tide) return 
 function gartActFrame() {
   if (typeof _gw === 'undefined' || !_gw.on) return;
   const now = performance.now();
+  if (typeof gardenGrowFrame === 'function') gardenGrowFrame(now);   // (Phase 5) bees at the hives and round people, pollen (94-garden-grow-2bees-world.js; throttled inside)
   if (_ga.cur && _ga.cur.doing) {
     const cur = _ga.cur;
     if (!cur.H) { const inner = _gw.node && _gw.node.querySelector('.gd-pl-in'), k = (inner && inner._gplKey) || ''; if (k.startsWith('idle' + cur.wantDir) || now - cur.t0 > 600) { const gpl = _gaMyFigure(); if (gpl) { cur.playT = now; if (cur.row.fetch && _ga.fetch && _ga.fetch.cur === cur) { if (!_ga.fetch.playT) _ga.fetch.playT = now; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); } } if (gpl) cur.H = gartActPlay(gpl, cur.id, { noProp: !!(cur.spot && cur.spot.noProp), skips: cur.skips, leaves: !!(cur.spot && cur.spot.kick === 'leaves'), tree: cur.spot && cur.spot.tree, at: cur.spot && cur.spot.stand }); } }

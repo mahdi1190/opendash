@@ -23,6 +23,7 @@ function gardenGearLook() {
   for (const id of ['can-4', 'can-3', 'can-2']) if (gardenHas('tool:' + id) > 0) { out.c = id; break; }
   if (typeof gardenStyleLook === 'function') gardenStyleLook(out);   // the look of your rod and net, what you carry: 94-garden-style-0rules.js
   if (typeof gardenB2GearLook === 'function') gardenB2GearLook(out);   // (build2) the tool from your ring in your hand (t)
+  if (typeof gardenGrowGearLook === 'function') gardenGrowGearLook(out);   // (Phase 5) bz: your bees go with you on a visit (94-garden-grow-2bees-world.js)
   return typeof gardenTackleLook === 'function' ? gardenTackleLook(out) : out;   // reel, line, hook, lantern, jar, boat: 94-garden-fish-8catch.js
 }
 /** Yours, for your own figure (it is asked every frame; what you carry changes rarely). */
