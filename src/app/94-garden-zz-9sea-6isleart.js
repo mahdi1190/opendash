@@ -56,16 +56,35 @@ function _giaSea(T, P, y0, y1, caps) {
   }
   for (let i = 0; i < (caps == null ? 24 : caps); i++) { const k = 0.3 + T.r() * 0.7, y = y0 + k * k * (y1 - y0), x = T.rnd(0, 960), w = 6 + k * 26; T.stroke(`M${x} ${y}q${w / 2} ${-2 - k * 3} ${w} 0`, '#ffffff', 0.8 + k * 1.4, 0.3 + k * 0.3); }
 }
-/** A mass of rock: lit from the upper left, banded, faceted and cracked, its top edge catching the light. */
+/** A mass of rock: crags and ledges, each facet lit on its upper left and in shadow below, deep fissures, lichen, a wet dark foot. */
 function _giaRock(T, d, P, box, o) {
-  o = o || {}; const base = o.base || P.rock, lit = T.mix(base, P.rockLit, 0.55), dk = T.shade(base, -0.5);
-  T.fill(d, T.lin(box[0], box[1], box[0] + (box[2] - box[0]) * 0.7, box[3], [[0, lit], [0.42, base], [1, dk]]));
+  o = o || {}; const base = o.base || P.rock, lit = T.mix(base, P.rockLit, 0.62), dk = T.shade(base, -0.55), w = box[2] - box[0], h = box[3] - box[1];
+  T.fill(d, T.lin(box[0], box[1], box[0] + w * 0.6, box[3], [[0, T.mix(base, P.rockLit, 0.35)], [0.45, base], [1, dk]]));
   T.clip(d, () => {
-    for (let i = 0; i < (o.strata || 12); i++) { const y = box[1] + T.r() * (box[3] - box[1]); T.stroke(`M${box[0] - 20} ${y}q${(box[2] - box[0]) * 0.5} ${T.rnd(-16, 16)} ${box[2] - box[0] + 40} ${T.rnd(-24, 24)}`, T.shade(base, T.rnd(-0.4, 0.12)), T.rnd(1.2, 4.2), T.rnd(0.18, 0.42)); }
-    for (let i = 0; i < (o.facets || 20); i++) { const x = T.rnd(box[0], box[2]), y = T.rnd(box[1], box[3]); T.blob(x, y, T.rnd(14, 50), T.rnd(8, 24), T.shade(base, T.rnd(-0.28, 0.18)), 0.34, 7, 0.4); T.stroke(`M${x - 20} ${y - 6}q12 -9 32 -4`, lit, 1.4, 0.28); }
-    for (let i = 0; i < (o.cracks || 8); i++) { let x = T.rnd(box[0], box[2]), y = T.rnd(box[1], box[3]), c = `M${x} ${y}`; for (let k = 0; k < 5; k++) { x += T.rnd(-10, 10); y += T.rnd(6, 16); c += `L${x} ${y}`; } T.stroke(c, dk, 1.1, 0.55); }
-    if (o.rim) T.stroke(o.rim, lit, o.rimW || 3, 0.55);
-    T.rect(box[0], box[1], box[2] - box[0], box[3] - box[1], T.lin(box[0], 0, box[2], 0, [[0, '#ffffff', 0.05], [0.5, '#000000', 0], [1, '#000000', 0.22]]));
+    // crags: irregular facets, the big ones first, each a lit top face and a shadowed flank
+    const n = o.facets == null ? 26 : o.facets + 10;
+    for (let i = 0; i < n; i++) {
+      const big = i < n * 0.35, cx = box[0] + T.r() * w, cy = box[1] + T.r() * h, fw = (big ? T.rnd(40, 110) : T.rnd(16, 46)) * (o.scale || 1), fh = fw * T.rnd(0.45, 0.9);
+      const tone = T.shade(base, T.rnd(-0.22, 0.12)), top = [[cx - fw * 0.5, cy + fh * 0.1], [cx - fw * T.rnd(0.15, 0.35), cy - fh * 0.5], [cx + fw * T.rnd(0.1, 0.4), cy - fh * T.rnd(0.4, 0.6)], [cx + fw * 0.5, cy - fh * 0.05]];
+      T.poly([top[0], top[1], top[2], top[3], [cx + fw * 0.46, cy + fh * 0.5], [cx - fw * 0.42, cy + fh * 0.52]], T.lin(0, cy - fh * 0.5, 0, cy + fh * 0.5, [[0, T.mix(tone, P.rockLit, 0.4)], [0.35, tone], [1, T.shade(tone, -0.4)]]), 0.9);
+      T.stroke('M' + top.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'), T.mix(lit, '#ffffff', 0.15), big ? 2 : 1.2, 0.5);
+      T.stroke('M' + (cx - fw * 0.42).toFixed(1) + ' ' + (cy + fh * 0.52).toFixed(1) + 'L' + (cx + fw * 0.46).toFixed(1) + ' ' + (cy + fh * 0.5).toFixed(1), dk, big ? 2.4 : 1.4, 0.45);
+    }
+    // strata: a few long bedding lines, broken
+    for (let i = 0; i < (o.strata || 10) * 0.6; i++) { const y = box[1] + T.r() * h, x = box[0] + T.r() * w * 0.6, l = T.rnd(60, 220); T.stroke('M' + x + ' ' + y + 'q' + (l * 0.5) + ' ' + T.rnd(-8, 8) + ' ' + l + ' ' + T.rnd(-10, 10), dk, T.rnd(1, 2.4), 0.35); }
+    // fissures: deep dark cracks with a lit lip on one side
+    for (let i = 0; i < (o.cracks || 8) + 4; i++) {
+      let x = box[0] + T.r() * w, y = box[1] + T.r() * h * 0.8; const pts = [[x, y]], steps = 4 + Math.floor(T.r() * 5);
+      for (let k = 0; k < steps; k++) { x += T.rnd(-9, 9); y += T.rnd(8, 20); pts.push([x, y]); }
+      T.stroke('M' + pts.map(q => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L'), T.shade(base, -0.7), T.rnd(1.6, 3), 0.7);
+      T.stroke('M' + pts.map(q => (q[0] + 1.6).toFixed(1) + ' ' + q[1].toFixed(1)).join('L'), lit, 0.8, 0.35);
+    }
+    // lichen on the lit faces, a little
+    for (let i = 0; i < (o.lichen == null ? 10 : o.lichen); i++) T.blob(box[0] + T.r() * w, box[1] + T.r() * h * 0.6, T.rnd(4, 12), T.rnd(3, 7), T.pick(['#c8b84a', '#d8c870', '#a8a858', '#e0d8a0']), 0.35, 7, 0.5);
+    if (o.rim) T.stroke(o.rim, T.mix(lit, '#ffffff', 0.25), o.rimW || 3, 0.6);
+    // the light falling across the mass, and the wet dark foot
+    T.rect(box[0], box[1], w, h, T.lin(box[0], 0, box[2], 0, [[0, '#ffffff', 0.06], [0.55, '#000000', 0], [1, '#000000', 0.26]]));
+    T.rect(box[0], box[3] - h * 0.22, w, h * 0.22, T.lin(0, box[3] - h * 0.22, 0, box[3], [[0, '#000000', 0], [1, '#000000', 0.34]]));
   });
 }
 /** Bladderwrack and kelp hanging along a waterline (points left to right). */
@@ -82,11 +101,11 @@ function _giaFoam(T, pts, a) {
     for (let k = 0; k < n; k++) { const t = k / n, x = x0 + (x1 - x0) * t + T.rnd(-2, 2), y = y0 + (y1 - y0) * t + T.rnd(-1, 2); T.stroke(`M${x} ${y}q4 ${-1.6 - T.r() * 2} 9 0`, '#ffffff', T.rnd(1, 2.2), (a || 0.7) * T.rnd(0.6, 1)); if (T.r() < 0.4) T.ell(x + T.rnd(0, 9), y + T.rnd(1, 4), 1.2, 0.8, '#ffffff', 0.6); }
   }
 }
-function _giaBarnacles(T, x0, y0, x1, y1, n) { for (let i = 0; i < n; i++) { const x = T.rnd(x0, x1), y = T.rnd(y0, y1), r = T.rnd(1, 2.6); T.ell(x, y, r, r * 0.8, '#d8d4c4', 0.75); T.ell(x, y - 0.3, r * 0.4, r * 0.3, '#5a5850', 0.6); } }
+function _giaBarnacles(T, x0, y0, x1, y1, n) { const k = Math.max(3, Math.round(n / 26)); for (let c = 0; c < k; c++) { const cx = T.rnd(x0, x1), cy = T.rnd(y0, y1), rx = T.rnd(14, 34), ry = rx * 0.45; for (let i = 0; i < n / k; i++) { const a = T.r() * 6.283, d = Math.sqrt(T.r()), x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d, r = T.rnd(0.7, 1.8) * (1 - d * 0.4); T.ell(x, y + 0.4, r * 1.1, r * 0.7, '#1a1a16', 0.28); T.ell(x, y, r, r * 0.75, T.pick(['#b8b4a4', '#a8a494', '#c8c4b0']), 0.62); } } }
 function _giaLimpets(T, x0, y0, x1, y1, n) { for (let i = 0; i < n; i++) { const x = T.rnd(x0, x1), y = T.rnd(y0, y1), r = T.rnd(3, 5); T.fill(`M${x - r} ${y}Q${x} ${y - r * 1.2} ${x + r} ${y}Z`, T.pick(['#8a8270', '#a89a80', '#6a6458'])); T.stroke(`M${x - r * 0.5} ${y - r * 0.4}q${r * 0.5} -${r * 0.4} ${r} 0`, '#e8e0cc', 0.7, 0.5); } }
 function _giaMussels(T, cx, cy, rx, ry, n) { for (let i = 0; i < n; i++) { const a = T.r() * 6.28, d = Math.sqrt(T.r()), x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d; T.ell(x, y, T.rnd(3, 5), T.rnd(1.4, 2.2), T.pick(['#1e2230', '#2a2e44', '#141824']), 0.92, T.rnd(-1, 1)); T.ell(x - 1, y - 0.6, 1.6, 0.5, '#6a7aa0', 0.5); } }
 /** A puddle in the rock holding the sky. */
-function _giaPuddle(T, x, y, rx, ry, P) { T.ell(x, y + 1.5, rx + 3, ry + 1.5, '#000000', 0.28); T.ell(x, y, rx, ry, T.lin(0, y - ry, 0, y + ry, [[0, P.sky2], [1, P.sky1]])); T.ell(x - rx * 0.3, y - ry * 0.3, rx * 0.4, ry * 0.25, '#ffffff', 0.35); }
+function _giaPuddle(T, x, y, rx, ry, P) { T.ell(x, y + 1.2, rx + 4, ry + 2, '#0a0e10', 0.32); T.ell(x, y, rx, ry, T.lin(0, y - ry, 0, y + ry, [[0, T.mix(P.sky1, P.seaMid, 0.35)], [1, T.mix(P.seaMid, P.rock, 0.45)]])); T.ell(x + rx * 0.1, y - ry * 0.15, rx * 0.55, ry * 0.32, P.sky1, 0.28); T.stroke('M' + (x - rx * 0.6) + ' ' + (y - ry * 0.35) + 'q' + (rx * 0.3) + ' ' + (-ry * 0.3) + ' ' + (rx * 0.7) + ' ' + (-ry * 0.15), '#ffffff', 1, 0.45); }
 /** A tuft of grass, sea pinks or campion. kind: 'grass' | 'thrift' | 'campion' | 'heather' | 'samphire' */
 function _giaTuft(T, x, y, k, kind, P) {
   const g = kind === 'heather' ? '#3e5a32' : kind === 'samphire' ? '#7aa05a' : P.grass;
@@ -217,13 +236,21 @@ const _GIA_PAINT = {
     _giaSea(T, P, 268, 600, 26); yield;
     const stack = 'M400 470Q420 360 452 280Q470 180 480 0H960V470Z';
     _giaRock(T, stack, P, [400, 0, 960, 470], { strata: 28, facets: 46, cracks: 22, rim: 'M400 470Q420 360 452 280Q470 180 480 0', rimW: 4, base: T.mix(P.rock, '#6a6058', 0.3) });
-    // ledges: long shelves across the face, each with its row of birds and the white below it
+    // columns and fissures down the face, then ledges in broken runs, each with its colony and the white below it
     T.clip(stack, () => {
-      for (let i = 0; i < 12; i++) {
-        const y = 36 + i * 36 + T.rnd(-6, 6), x0 = 470 + i * 2, x1 = 960;
-        T.stroke(`M${x0} ${y}Q${(x0 + x1) / 2} ${y + T.rnd(-6, 6)} ${x1} ${y + T.rnd(-8, 8)}`, T.shade(P.rock, -0.5), 5, 0.6); T.stroke(`M${x0} ${y - 3}Q${(x0 + x1) / 2} ${y - 3} ${x1} ${y - 4}`, P.rockLit, 1.6, 0.4);
-        for (let k = 0; k < 18; k++) T.stroke(`M${T.rnd(x0, x1)} ${y + 2}v${T.rnd(8, 30)}`, '#f2f2ea', T.rnd(1.2, 3.2), T.rnd(0.25, 0.6));
-        for (let b = 0; b < 26; b++) { const bx = T.rnd(x0 + 10, x1), up = T.r() < 0.5; T.ell(bx, y - 5, 2.6, 4.4, up ? '#2a241c' : '#f4f4ee'); T.ell(bx, y - 10, 2, 1.8, up ? '#2a241c' : '#f4f4ee'); if (!up) T.ell(bx + 1.2, y - 4, 1.6, 2.6, '#a8b0b8', 0.8); }
+      for (let i = 0; i < 9; i++) { const x = T.rnd(500, 950), w2 = T.rnd(26, 70); T.rect(x, 0, w2, 470, T.lin(x, 0, x + w2, 0, [[0, P.rockLit, 0.12], [0.3, '#000000', 0], [1, '#000000', 0.22]])); T.stroke('M' + (x + w2) + ' 0q' + T.rnd(-8, 8) + ' 240 ' + T.rnd(-12, 12) + ' 470', T.shade(P.rock, -0.7), T.rnd(1.6, 3.2), 0.55); }
+      for (let i = 0; i < 16; i++) {
+        const y = 24 + i * 27 + T.rnd(-8, 8), x0 = T.rnd(470 + i * 2, 720), x1 = Math.min(960, x0 + T.rnd(110, 320)), tilt = T.rnd(-10, 10);
+        T.stroke('M' + x0 + ' ' + y + 'Q' + ((x0 + x1) / 2) + ' ' + (y + tilt * 0.5 + T.rnd(-3, 3)) + ' ' + x1 + ' ' + (y + tilt), T.shade(P.rock, -0.6), T.rnd(3.5, 6.5), 0.62);
+        T.stroke('M' + x0 + ' ' + (y - 3) + 'Q' + ((x0 + x1) / 2) + ' ' + (y - 3 + tilt * 0.5) + ' ' + x1 + ' ' + (y - 3 + tilt), P.rockLit, 1.4, 0.38);
+        for (let k = 0; k < 7; k++) { const sx = T.rnd(x0, x1); T.stroke('M' + sx + ' ' + (y + 3) + 'q' + T.rnd(-2, 2) + ' ' + T.rnd(6, 14) + ' ' + T.rnd(-3, 3) + ' ' + T.rnd(10, 36), '#ecebe2', T.rnd(1.4, 3.6), T.rnd(0.22, 0.5)); }
+        // a colony: birds packed along a stretch of the ledge, then a gap
+        let bx = x0 + T.rnd(4, 30);
+        while (bx < x1 - 6) {
+          const run = T.rnd(18, 70), guil = T.r() < 0.5;
+          for (let q = bx; q < Math.min(x1 - 4, bx + run); q += T.rnd(4.2, 6.4)) { const yy = y + tilt * (q - x0) / Math.max(1, x1 - x0) - 4; if (guil) { T.ell(q, yy, 2.3, 4.2, '#2a241c'); T.ell(q + 0.6, yy + 0.8, 1.4, 2.8, '#f4f2ea'); T.ell(q, yy - 5, 1.8, 1.7, '#2a241c'); } else { T.ell(q, yy + 0.5, 3, 3.2, '#f6f6f0'); T.ell(q - 1.2, yy - 0.2, 2.2, 1.4, '#a8b0b8', 0.85); T.ell(q + 1.4, yy - 3.4, 1.6, 1.6, '#f8f8f4'); } }
+          bx += run + T.rnd(14, 60);
+        }
       }
     });
     yield;
@@ -272,7 +299,9 @@ const _GIA_PAINT = {
     for (let i = 0; i < 22; i++) _giaTuft(T, T.rnd(40, 920), T.rnd(410, 590), T.rnd(0.7, 1.2), T.pick(['thrift', 'thrift', 'campion', 'grass']), P);
     // the cliff's lip at the very front, and the stair's head on the left going down
     T.fill('M0 600V582Q240 572 480 580Q720 572 960 584V600Z', T.shade(P.rock, -0.2));
-    T.fill('M10 560V420Q60 404 112 420V560Z', T.shade(P.rock, -0.45)); for (let i = 0; i < 6; i++) T.rect(18 + i * 2, 430 + i * 20, 86 - i * 4, 8, T.shade(P.rock, 0.1 - i * 0.05));
+    T.fill('M8 566V430Q14 410 60 404Q106 410 114 430V566Z', T.shade(P.grass, -0.45)); T.fill('M20 566V440Q60 426 102 440V566Z', '#141210');
+    for (let i = 0; i < 6; i++) { const y = 444 + i * 21, inset = 4 + i * 2.6, tone = T.mix(T.mix(P.rock, '#a8a090', 0.5), '#141210', i * 0.15); T.rrect(20 + inset, y, 82 - inset * 2, 13, 2, tone); T.rect(20 + inset, y, 82 - inset * 2, 2.4, T.mix(tone, '#ffffff', 0.25), 0.7); T.rect(20 + inset, y + 11, 82 - inset * 2, 3, '#000000', 0.35); }
+    T.stroke('M8 430Q14 410 60 404Q106 410 114 430', T.shade(P.grass, 0.25), 3, 0.8); for (let i = 0; i < 18; i++) T.stroke('M' + T.rnd(10, 112) + ' ' + T.rnd(404, 432) + 'l' + T.rnd(-2, 2) + ' ' + (-T.rnd(4, 9)), T.shade(P.grass, T.rnd(-0.1, 0.3)), 1.2, 0.85);
     _giaGull(T, 640, 130, 1.3, '#ffffff'); _giaGull(T, 200, 170, 1, '#ffffff');
     T.finish({ vignette: 0.32, vcol: '#06101a' });
   },
@@ -283,7 +312,7 @@ const _GIA_PAINT = {
     const hill = 'M0 470Q60 400 200 360Q360 300 520 296Q700 296 820 340Q920 380 960 420V600H0Z';
     T.fill(hill, T.lin(0, 296, 0, 600, [[0, T.shade(P.grass, 0.2)], [0.55, P.grass], [1, T.shade(P.grass, -0.3)]]));
     T.clip(hill, () => {
-      for (let i = 0; i < 40; i++) { const x = T.rnd(0, 960), y = T.rnd(320, 590), w = T.rnd(40, 110); T.blob(x, y, w, w * 0.24, T.pick(['#7a4a7a', '#8a5a8a', '#6a3a6a', '#9a6a9a']), 0.55, 9, 0.5); for (let k = 0; k < 30; k++) T.ell(x + T.rnd(-w, w) * 0.8, y + T.rnd(-w, w) * 0.18, 1.6, 1.4, T.pick(['#c070a8', '#a8488a', '#d898c8']), 0.85); }
+      for (let i = 0; i < 44; i++) { const x = T.rnd(0, 960), y = T.rnd(320, 590), w = T.rnd(40, 110), k0 = 0.6 + (y - 320) / 270 * 0.6; T.blob(x, y + 3, w, w * 0.26, '#2e3a22', 0.75, 9, 0.5); T.blob(x, y, w * 0.96, w * 0.22, T.pick(['#6a3a6e', '#7a427e', '#5e3462']), 0.9, 9, 0.5); for (let k = 0; k < 46; k++) { const fx = x + T.rnd(-w, w) * 0.85, fy = y + T.rnd(-w, w) * 0.2; T.ell(fx, fy, 1.7 * k0, 1.4 * k0, T.pick(['#b4509a', '#c868ac', '#9a3c84', '#d88cc4', '#a8468e']), 0.95); } T.stroke('M' + (x - w * 0.8) + ' ' + (y - w * 0.16) + 'q' + (w * 0.8) + ' ' + (-w * 0.1) + ' ' + (w * 1.6) + ' 0', '#e8a8d8', 1.2, 0.35); }
       for (let i = 0; i < 12; i++) { const x = T.rnd(0, 960), y = T.rnd(330, 560); T.blob(x, y, T.rnd(16, 30), T.rnd(10, 18), '#4a5a2a', 0.9, 9, 0.5); for (let k = 0; k < 16; k++) T.ell(x + T.rnd(-18, 18), y - T.rnd(0, 16), 2, 1.6, '#e8c030', 0.9); }
       for (let i = 0; i < 14; i++) { const x = T.rnd(0, 960), y = T.rnd(340, 580); T.soft(x + 4, y + 4, 22, 6, 0.4); T.blob(x, y, T.rnd(12, 26), T.rnd(8, 14), T.mix(P.rock, '#8a8478', 0.4), 1, 8, 0.35); }
     });
@@ -295,7 +324,7 @@ const _GIA_PAINT = {
     const hx = 640, hy = 444, Hk = 73 * 0.72;
     T.soft(hx, hy + 4, 120, 14, 0.45);
     T.fill(`M${hx - 96} ${hy}V${hy - 1.8 * Hk}H${hx + 96}V${hy}Z`, T.lin(hx - 96, 0, hx + 96, 0, [[0, T.mix(P.rock, '#c8c0b0', 0.55)], [1, T.mix(P.rock, '#7a7468', 0.5)]]));
-    for (let row = 0; row < 8; row++) for (let x = hx - 96 + (row % 2) * 9; x < hx + 92; x += 18) T.rrect(x + 1, hy - 1.8 * Hk + row * (1.8 * Hk / 8) + 1, 16, 1.8 * Hk / 8 - 2, 3, T.shade(T.mix(P.rock, '#a8a090', 0.5), T.rnd(-0.2, 0.2)), 0.9);
+    T.clip('M' + (hx - 96) + ' ' + hy + 'V' + (hy - 1.8 * Hk) + 'H' + (hx + 96) + 'V' + hy + 'Z', () => { T.rect(hx - 96, hy - 1.8 * Hk, 192, 1.8 * Hk, T.mix(P.rock, '#4a443a', 0.5)); for (let row = 0; row < 9; row++) for (let x = hx - 100 + T.rnd(0, 10); x < hx + 96;) { const w2 = T.rnd(13, 24), h2 = 1.8 * Hk / 9 + T.rnd(-1, 2), y = hy - 1.8 * Hk + row * (1.8 * Hk / 9) + T.rnd(-1, 1), c = T.shade(T.mix(P.rock, '#b0a898', 0.55), T.rnd(-0.22, 0.18)); T.blob(x + w2 / 2, y + h2 / 2, w2 / 2 - 0.6, h2 / 2 - 0.6, c, 1, 7, 0.25); T.ell(x + w2 * 0.4, y + h2 * 0.3, w2 * 0.28, h2 * 0.16, T.mix(c, '#ffffff', 0.3), 0.45); x += w2 + 1; } });
     T.fill(`M${hx - 110} ${hy - 1.8 * Hk + 4}L${hx} ${hy - 3 * Hk}L${hx + 110} ${hy - 1.8 * Hk + 4}Z`, T.lin(0, hy - 3 * Hk, 0, hy - 1.8 * Hk, [[0, '#7a8a4a'], [1, '#4a5a2a']]));
     for (let i = 0; i < 60; i++) { const t = T.r(), x = hx - 104 + t * 208, y = hy - 1.8 * Hk + 2 - (1 - Math.abs(t - 0.5) * 2) * (1.2 * Hk) + T.rnd(0, 8); T.stroke(`M${x} ${y}l${T.rnd(-3, 3)} ${-T.rnd(4, 9)}`, T.pick(['#8a9a5a', '#5a6a32', '#a8b06a']), 1.2, 0.8); }
     T.rect(hx + 50, hy - 3 * Hk - 6, 18, 0.9 * Hk, T.mix(P.rock, '#8a8478', 0.5)); T.rect(hx + 48, hy - 3 * Hk - 10, 22, 6, T.mix(P.rock, '#6a645a', 0.5));
@@ -403,6 +432,7 @@ function gardenSeaIsleArtSvg(sid) {
 /* ---------- spots' small live parts ---------- */
 function _giaBoat() {
   let L = null; try { const B = typeof gardenSeaAboard === 'function' ? gardenSeaAboard() : null; L = B ? B.look : gardenSeaLook(); } catch (e) { L = null; }
+  try { const B = typeof gardenSeaAboard === 'function' ? gardenSeaAboard() : null; if (B && B.type === 'rowing') return '<g class="gia-boat"><ellipse cx="0" cy="4" rx="58" ry="7" fill="#04101a" opacity=".3"/><path d="M-54 -12Q-48 4 -26 6H34Q52 2 58 -14Q20 -7 0 -7Q-30 -7 -54 -12Z" fill="#3e6e74"/><path d="M-50 -8Q0 -3 54 -10" stroke="#f2ece0" stroke-width="3" fill="none"/><path d="M-54 -12Q-30 -7 0 -7Q20 -7 58 -14" stroke="#c8a070" stroke-width="2.4" fill="none"/><path d="M-10 -12L-44 -26M14 -12L48 -24" stroke="#8a6440" stroke-width="2.4" stroke-linecap="round"/><path d="M-58 6q12 3 24 0M22 6q12 3 26 0" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".55"/></g>'; } catch (e) { /* the little boat */ }   // (the rowing boat: her own colours, no mast)
   const H = (L && GARDEN_BOAT_LOOKS.hull[L.hull]) || GARDEN_BOAT_LOOKS.hull[1], S = (L && GARDEN_BOAT_LOOKS.sail[L.sail]) || GARDEN_BOAT_LOOKS.sail[0], F = GARDEN_BOAT_LOOKS.flag[(L && L.flag) || 0];
   return `<g class="gia-boat"><ellipse cx="0" cy="4" rx="66" ry="7" fill="#04101a" opacity=".3"/><path d="M-6 -150V-4" stroke="#5a3a20" stroke-width="3.4"/><path d="M-4 -146L-4 -40L44 -42Q30 -96 -4 -146Z" fill="${S.c}" opacity=".95"/><path d="M-4 -146L-4 -40L14 -41Q8 -96 -4 -146Z" fill="#000" opacity=".08"/><path d="M-6 -150l18 4l-18 4z" fill="${F}"/><path d="M-62 -14Q-56 4 -30 6H40Q60 2 68 -16Q22 -8 0 -8Q-34 -8 -62 -14Z" fill="${H.c}"/><path d="M-62 -14Q-34 -8 0 -8Q22 -8 68 -16" stroke="#d8b07e" stroke-width="2.6" fill="none"/><path d="M-54 -4Q0 2 60 -6" stroke="${H.dk}" stroke-width="1.2" fill="none" opacity=".7"/><path d="M-70 -10Q-90 -30 -100 -36" stroke="#c8a874" stroke-width="1.4" fill="none" opacity=".8"/><path d="M-66 6q12 3 24 0M24 6q12 3 26 0" stroke="#ffffff" stroke-width="1.2" fill="none" opacity=".55"/></g>`;
 }

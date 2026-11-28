@@ -88,8 +88,10 @@ function _gskFrame() {
  *  lie that way. Null when there is no sea to see. */
 function _gskFarDir(src) {
   const H = _gskH(); if (!src || (src.h < GSK.far * H && src.kind !== 'telescope')) return null;
+  // the way to the nearest seamark in reach (the isles lie its way), else to the nearest stretch of open sea
   let best = null;
-  for (let a = 0; a < 360; a += 10) {
+  try { for (const t of gardenAffordThings()) { if (t.kind !== 'seamark' || !gardenSeaIslesOf(t).length) continue; const d = Math.hypot(t.x - src.x, t.y - src.y); if (d <= GSK.edge + 6 && (!best || d < best.d)) { const dir = Math.atan2(t.y - src.y, t.x - src.x) * 180 / Math.PI, r = dir * Math.PI / 180; best = { dir, d, x: Math.max(0, Math.min(GARDEN_WORLD.cols, t.x + Math.cos(r) * 3)), y: Math.max(0, Math.min(GARDEN_WORLD.rows + 2, t.y + Math.sin(r) * 3)), buoy: t.id }; } } } catch (e) { best = null; }
+  if (!best) for (let a = 0; a < 360; a += 10) {
     const r = a * Math.PI / 180, ca = Math.cos(r), sa = Math.sin(r);
     for (let d = 3; d <= GSK.edge; d += 1.5) { const x = src.x + ca * d, y = src.y + sa * d; if (x < 0 || y < 0 || x > GARDEN_WORLD.cols || y > GARDEN_WORLD.rows) break; if (gardenSeaOpenEdge(x, y)) { if (!best || d < best.d) best = { dir: a, d, x, y }; break; } }
   }
@@ -98,10 +100,10 @@ function _gskFarDir(src) {
   const isles = [];
   try {
     for (const t of gardenAffordThings()) {
-      if (t.kind !== 'seamark' || !Array.isArray(t.isles)) continue;
+      const list = gardenSeaIslesOf(t); if (t.kind !== 'seamark' || !list.length) continue;
       const brg = Math.atan2(t.y - src.y, t.x - src.x) * 180 / Math.PI, off = gardenSeaWrap(brg - best.dir);
       if (Math.abs(off) > GSK.cone) continue;
-      t.isles.forEach((id, i) => { const I = gardenSeaIsle(id); if (I && I.from !== 'fog') isles.push({ I, off: Math.max(-GSK.cone, Math.min(GSK.cone, off + (i - (t.isles.length - 1) / 2) * 22)) }); });
+      list.forEach((id, i) => { const I = gardenSeaIsle(id); if (I && I.from !== 'fog') isles.push({ I, off: Math.max(-GSK.cone, Math.min(GSK.cone, off + (i - (list.length - 1) / 2) * 22)) }); });
     }
   } catch (e) { /* no seamarks */ }
   best.isles = isles;
@@ -201,7 +203,7 @@ if (window.GardenActivityCamera) GardenActivityCamera.define('lookout', () => { 
 /** A ring and a "?" over what the view stops on, while it holds there. */
 function _gskPing(t) {
   _gskPingOff(); if (!t || typeof gardenWorldAdd !== 'function') return;
-  const svg = '<g class="gsk-ping"><ellipse rx="40" ry="14" fill="none" stroke="#fff6dc" stroke-width="3" opacity=".9"/><ellipse rx="56" ry="20" fill="none" stroke="#fff6dc" stroke-width="1.6" opacity=".5"/><g transform="translate(0 -70)"><circle r="17" fill="#fff6dc" stroke="#6a4a24" stroke-width="2"/><text y="8" text-anchor="middle" font-size="24" font-weight="700" font-family="Georgia, serif" fill="#6a4a24">?</text></g></g>';
+  const svg = '<g class="gsk-ping" transform="scale(2.2)"><ellipse rx="40" ry="14" fill="none" stroke="#fff6dc" stroke-width="3" opacity=".9"/><ellipse rx="56" ry="20" fill="none" stroke="#fff6dc" stroke-width="1.6" opacity=".5"/><g transform="translate(0 -70)"><circle r="17" fill="#fff6dc" stroke="#6a4a24" stroke-width="2"/><text y="8" text-anchor="middle" font-size="24" font-weight="700" font-family="Georgia, serif" fill="#6a4a24">?</text></g></g>';
   _gsk.ping = gardenWorldAdd({ id: 'gsk-ping', svg, x: t.x, y: t.y, z: 999, lift: 0, still: false, update(dt, S) { S.k = (S.k || 0) + dt; if (S.node) { const o = String(Math.round((0.65 + 0.35 * Math.sin(S.k * 4)) * 100) / 100); if (S._o !== o) { S._o = o; S.node.setAttribute('opacity', o); } } } });
 }
 function _gskPingOff() { if (_gsk.ping) { try { _gsk.ping.remove(); } catch (e) { /* gone */ } _gsk.ping = null; } }
@@ -235,7 +237,7 @@ function _gskHud(force) {
   } catch (e) { /* alone */ }
   if (_gsk.on.far && _gsk.on.phase !== 'card') btns.push(['far', 'The far view', 'waves']);
   btns.push(['done', 'Stop looking', 'x']);
-  const sig = btns.map(b => b[0]).join('|');
+  const sig = btns.map(b => b[0]).join('|') + (_gsk.card ? '|card' : '');
   if (!force && sig === _gsk.hudSig && el) return;
   _gsk.hudSig = sig;
   if (!el) {
@@ -245,6 +247,7 @@ function _gskHud(force) {
     box.appendChild(el);
   }
   el.innerHTML = btns.map(b => `<button type="button" class="gsea-b" data-a="${esc(b[0])}">${icon(b[2])}<span>${esc(b[1])}</span></button>`).join('');
+  el.hidden = !!_gsk.card;   // (never over the far view: its own Back is the way on)
 }
 function _gskHudDo(a) {
   if (a === 'done') { _gskEnd(true); return; }

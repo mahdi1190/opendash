@@ -24,7 +24,7 @@
      gardenSeaVeil(r)              the fog closing round you (r cells clear), or off (0): shared with the lambs (94-garden-zz-9sea-7fells.js)
    ============================================================ */
 const _gsi = { rows: new Map(), swap: false, hornT: 0, answerT: 0, ring: null, veil: null, veilR: 0, veilK: 0, holmSpr: null, holmKey: '', lift: null, followT: 0, checkT: 0 };
-const GSI = Object.freeze({ reach: 1.9, hornEvery: 30000, answerLag: 2600, holmReach: 2.6, landCoins: 15, landXp: 10, lift: 6000 });
+const GSI = Object.freeze({ reach: 1.9, hornEvery: 30000, answerLag: 2600, holmReach: 3.2, landCoins: 15, landXp: 10, lift: 6000 });
 
 /* ---------- the scenes: floor, way in, water, spots (room units, 960 x 600; spots' x, y their foot, w, h the box above it) ---------- */
 const GSI_SCENES = Object.freeze({
@@ -141,10 +141,10 @@ function gardenSeaHudExtra(B, M) {
   if (!B || !M || !B.mine || (typeof _gsea !== 'undefined' && _gsea.anim)) return null;
   const out = [];
   if (gardenSeaFogOn() && _gsi.holm && Math.hypot(_gsi.holm.x - B.x, _gsi.holm.y - B.y) < GSI.holmReach) out.push(['holm', 'Tie up at the jetty', 'anchor', true]);
-  const t = _gsiSeamarkNear(B); if (!t || !Array.isArray(t.isles)) return out;
+  const t = _gsiSeamarkNear(B), list = gardenSeaIslesOf(t); if (!t || !list.length) return out;
   if (B.type !== 'dinghy' || (B.look.stage | 0) < 3) return out;   // (the swell's own line says why: a keel)
   let any = false;
-  for (const id of t.isles) { const I = gardenSeaIsle(id); if (!I || !gardenSeaIsleSeen(id)) continue; any = true; out.push(['out:' + id, 'Sail out to ' + I.name.replace(/^The /, 'the '), 'ship', false]); }
+  for (const id of list) { const I = gardenSeaIsle(id); if (!I || !gardenSeaIsleSeen(id)) continue; any = true; out.push(['out:' + id, 'Sail out to ' + I.name.replace(/^The /, 'the '), 'ship', false]); }
   if (!any) out.push(['outq', 'The open sea', 'waves', false]);
   return out;
 }
@@ -157,7 +157,7 @@ function gardenSeaHudAct(a) {
 /** Sail out from the seamark your boat is at, to an isle on its row. */
 function gardenSeaSailOut(id) {
   const M = typeof _gsea !== 'undefined' && _gsea.me, B = M && M.boat, I = gardenSeaIsle(id); if (!B || !B.mine || !I) return false;
-  const t = _gsiSeamarkNear(B); if (!t || !Array.isArray(t.isles) || !t.isles.includes(I.id)) { _gseaSay('far', 'Get her to the buoy first.', 3200, 1500); return false; }
+  const t = _gsiSeamarkNear(B); if (!t || !gardenSeaIslesOf(t).includes(I.id)) { _gseaSay('far', 'Get her to the buoy first.', 3200, 1500); return false; }
   if ((B.look.stage | 0) < 3) { _gseaSay('keel', 'She needs a keel for the open sea.', 3600, 2000); return false; }
   if (I.level > _gsiLevel()) { _gseaSay('lvl', I.name + ' is a long way out. Your garden needs to be level ' + I.level + ' before she will make it.', 5600, 2000); return false; }
   let m = null; try { m = gardenHere(); } catch (e) { m = null; }
@@ -597,13 +597,13 @@ function gardenSeaVeil(r, now) {
   const V = _gsi.veil;
   if (!(r > 0)) { if (V && V.im.visible) { _gsi.veilK = now ? 0 : Math.max(0, _gsi.veilK - 0.04); V.im.setAlpha(_gsi.veilK); if (_gsi.veilK <= 0) { V.im.setVisible(false); _gsi.veilR = 0; } } return; }
   if (!V || !V.im.scene) {
-    const key = 'gsi-veil';
-    if (!S.textures.exists(key)) { const c = document.createElement('canvas'); c.width = c.height = 512; const cx = c.getContext('2d'), g = cx.createRadialGradient(256, 256, 0, 256, 256, 256); g.addColorStop(0, 'rgba(234,238,238,0)'); g.addColorStop(0.08, 'rgba(234,238,238,0)'); g.addColorStop(0.16, 'rgba(232,236,236,.3)'); g.addColorStop(0.26, 'rgba(230,234,234,.66)'); g.addColorStop(0.42, 'rgba(228,232,232,.9)'); g.addColorStop(0.62, 'rgba(226,230,230,.98)'); g.addColorStop(1, 'rgba(226,230,230,1)'); cx.fillStyle = g; cx.fillRect(0, 0, 512, 512); S.textures.addCanvas(key, c); }
+    const key = 'gsi-veil2';
+    if (!S.textures.exists(key)) { const c = document.createElement('canvas'); c.width = c.height = 512; const cx = c.getContext('2d'), g = cx.createRadialGradient(256, 256, 0, 256, 256, 256); g.addColorStop(0, 'rgba(236,240,240,0)'); g.addColorStop(0.07, 'rgba(236,240,240,0)'); g.addColorStop(0.1, 'rgba(234,238,238,.42)'); g.addColorStop(0.14, 'rgba(232,236,236,.8)'); g.addColorStop(0.19, 'rgba(230,234,234,.95)'); g.addColorStop(0.3, 'rgba(228,232,232,1)'); g.addColorStop(1, 'rgba(228,232,232,1)'); cx.fillStyle = g; cx.fillRect(0, 0, 512, 512); S.textures.addCanvas(key, c); }
     const im = S.add.image(0, 0, key).setDepth(79950).setAlpha(0); _gsi.veil = { im }; _gsi.veilK = 0;
   }
   const im = _gsi.veil.im, W = GARDEN_WORLD;
   if (!_gsi.veilR) _gsi.veilR = r; else _gsi.veilR += (r - _gsi.veilR) * 0.04;
-  const clear = _gsi.veilR * W.cellW, k = clear / (256 * 0.08);   // (the clear middle of the picture is 0.08 of its half-width; its edge is far off the screen)
+  const clear = _gsi.veilR * W.cellW, k = clear / (256 * 0.07);   // (the clear middle is 0.07 of the picture's half-width; thick fog by twice that, and the picture's own edge far off the screen)
   im.setVisible(true); im.setPosition(_gw.px * W.cellW, W.sky + _gw.py * W.cellH - 20); im.setScale(Math.max(1, k), Math.max(1, k) * 0.78);
   _gsi.veilK = Math.min(1, _gsi.veilK + 0.03); im.setAlpha(_gsi.veilK);
   // beyond the picture's own edge the fog goes on: a big pale rectangle behind it would be a second image; its edge is far off-screen at these sizes
@@ -638,7 +638,7 @@ function gardenSeaChartOpen() {
   try {
     for (const t of gardenAffordThings()) {
       if (t.kind === 'seamark') { marks += `<g transform="translate(${N(t.x)} ${N(t.y)})"><circle r="1.4" fill="#c8392a" stroke="#3a2010" stroke-width=".3"/><path d="M0 -1.4v-2.2M-1 -3.2h2" stroke="#3a2010" stroke-width=".35"/></g>`;
-        (t.isles || []).forEach((id, i) => { const I = gardenSeaIsle(id); if (!I) return; const b = gardenSeaIsleBits(id), out = t.y > W.rows * 0.7 ? { x: t.x + (i - 0.5) * 22, y: W.rows + 12 } : { x: W.cols + 12, y: t.y + (i - 0.5) * 22 }; isles += _gsiChartIsle(I, b, out, t); }); }
+        gardenSeaIslesOf(t).forEach((id, i) => { const I = gardenSeaIsle(id); if (!I) return; const b = gardenSeaIsleBits(id), out = t.y > W.rows * 0.7 ? { x: t.x + (i - 0.5) * 22, y: W.rows + 12 } : { x: W.cols + 12, y: t.y + (i - 0.5) * 22 }; isles += _gsiChartIsle(I, b, out, t); }); }
       if (t.kind === 'lighthouse') marks += `<g transform="translate(${N(t.x)} ${N(t.y)})"><path d="M-.8 0L-.5 -3.4H.5L.8 0Z" fill="#f4f0e6" stroke="#3a2010" stroke-width=".3"/><circle cy="-3.8" r=".7" fill="#e8b040"/></g>`;
     }
   } catch (e) { /* none */ }
@@ -706,7 +706,9 @@ function _gsiSealPlace() {
   try {
     const t = gardenAffordThings().find(q => q.kind === 'slipway'); if (!t) return null;
     const fr = (t.front == null ? 90 : t.front) * Math.PI / 180;
-    for (const along of [4.5, 5.5, 3.6, 6.5]) for (const side of [1.6, -1.6, 2.6, -2.6, 0]) { const x = t.x + Math.cos(fr) * along - Math.sin(fr) * side, y = t.y + Math.sin(fr) * along + Math.cos(fr) * side; if (gardenSeaWaterClass(x, y) === 'sea' && !gardenSeaOpenEdge(x, y) && !gardenSeaRockAt(x, y, 0.6)) return { x, y }; }
+    const rests = Object.values(typeof gardenSeaHomes === 'function' ? gardenSeaHomes() : {}).map(h => h.rest);
+    const clear = (x, y) => { for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.6], [0, -0.6]]) { const qx = x + dx, qy = y + dy; if (gardenSeaWaterClass(qx, qy) !== 'sea' || gardenSeaOpenEdge(qx, qy) || gardenSeaRockAt(qx, qy, 0.6)) return false; try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ } } return !rests.some(r => r && Math.hypot(r.x - x, r.y - y) < 2.4); };   // (open water: never under a pier's deck, by a moored boat, on a rock)
+    for (const along of [4.5, 5.5, 3.6, 6.5, 7.5]) for (const side of [1.6, -1.6, 2.6, -2.6, 0, 3.6, -3.6]) { const x = t.x + Math.cos(fr) * along - Math.sin(fr) * side, y = t.y + Math.sin(fr) * along + Math.cos(fr) * side; if (clear(x, y)) return { x, y }; }
   } catch (e) { /* none */ }
   return null;
 }

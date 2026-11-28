@@ -289,6 +289,15 @@ function gardenSeaIsleMark(id, bit) {
   const now = gardenSeaIsleBits(id); if (now & bit) return false;
   try { if (typeof gpVisiting === 'function' && gpVisiting() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; gardenSeaSet('sea.m.' + String(id), (Number(gpGet('sea.m.' + String(id), 0)) | 0) | bit); return true; } catch (e) { return false; }
 }
+/** The isles a seamark's row lists (its own layout row: the things scanner keeps only the fields every thing has). Cached 4 s. */
+const _gseaIslesOf = { at: 0, m: new Map() };
+function gardenSeaIslesOf(t) {
+  if (!t) return [];
+  if (Array.isArray(t.isles)) return t.isles;
+  const now = typeof performance !== 'undefined' ? performance.now() : 0;
+  if (now - _gseaIslesOf.at > 4000) { _gseaIslesOf.at = now; _gseaIslesOf.m.clear(); try { for (const r of (typeof gardenThingsPlaced === 'function' ? gardenThingsPlaced() : [])) if (r && r.id && Array.isArray(r.isles)) _gseaIslesOf.m.set(r.id, r.isles.filter(id => GARDEN_ISLE_BY_ID.has(id))); } catch (e) { /* none */ } }
+  return _gseaIslesOf.m.get(t.id) || [];
+}
 /** Is an isle's Field Journal page open (H11): once you have landed there. */
 function gardenSeaIsleKnown(pageId) { const I = gardenSeaIsle(pageId); return !!I && (gardenSeaIsleBits(I.id) & GSEA_BIT.landed) > 0; }
 /** Has it been seen from somewhere high (or landed)? */
