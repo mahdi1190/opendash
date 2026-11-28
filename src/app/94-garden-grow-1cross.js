@@ -234,7 +234,8 @@ function gardenGrowCutSvg(item, px) {
   return `<svg class="gd-ico gw-cut-ico" viewBox="-32 -62 64 68" width="${px}" height="${px}" aria-hidden="true" focusable="false"><ellipse cx="0" cy="3" rx="17" ry="3.4" fill="#3a2a18" opacity=".22"/><g transform="translate(0 -8) scale(.62)">${plant}</g><path d="M-11 -10L11 -10L8 3Q0 6 -8 3Z" fill="#efe2c4"/><path d="M-11 -10L-8 3Q-5 4 -3 4L-6 -10Z" fill="#d8c8a4" opacity=".8"/><path d="M-10 -4Q0 -1 10 -4" stroke="#8a5a34" stroke-width="1.6" fill="none"/><circle cx="7" cy="-3" r="2.2" fill="${h.c}" stroke="#8a5a34" stroke-width=".7"/></svg>`;
 }
 /** Cuttings in your bag that would grow on this empty spot (the spot's bubble). */
-function gardenGrowSpotItems(cell, m) {
+function gardenGrowSpotItems(cell, m) { try { return _gwcSpotItems(cell, m); } catch (e) { console.error('[garden grow] spot', e); return []; } }
+function _gwcSpotItems(cell, m) {
   if (!cell || m.visit) return [];
   const out = [];
   for (const [k, n] of Object.entries(m.wallet.items || {})) {
@@ -269,7 +270,8 @@ function gardenGrowBrush(p) {
   return _gdDone('Brushed. Leave the rest to the night: look in the morning.', 'brushing pollen', mark, { icon: 'paintbrush' });
 }
 /** A flower's bubble (H21): its own name, a line about what may come of it, and the brush. -> { title?, hint? } */
-function gardenGrowPlantBubble(p, m, items) {
+function gardenGrowPlantBubble(p, m, items) { try { return _gwcPlantBubble(p, m, items); } catch (e) { console.error('[garden grow] bubble', e); return null; } }
+function _gwcPlantBubble(p, m, items) {
   if (!p || !p.def || p.def.special) return null;
   const out = {};
   if (p.bred) {

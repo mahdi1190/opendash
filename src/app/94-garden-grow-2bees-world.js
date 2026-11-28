@@ -106,6 +106,9 @@ function gardenGrowFrame(now) {
   if (typeof _gw === 'undefined' || !_gw.on || (typeof document !== 'undefined' && document.hidden)) return;
   if (now - _gwbw.at < 400) return;
   _gwbw.at = now;
+  try { _gwbwLook(now); } catch (e) { if (!_gwbw.failed) { _gwbw.failed = 1; console.error('[garden grow] bees', e); } }   // (it runs inside the walker's frame: never let it stop the prompts)
+}
+function _gwbwLook(now) {
   let m = null; try { m = gardenHere(); } catch (e) { return; }
   if (!m || m.worldPending) return;
   _gwbw.followMe = gardenGrowFollowing();

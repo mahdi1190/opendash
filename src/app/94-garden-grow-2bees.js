@@ -122,7 +122,8 @@ function gardenGrowFeatureHoney(f, body, bits, m) {
 }
 
 /* ---------- the hive's bubble and the E prompt ---------- */
-function gardenGrowDecorBubble(d, m, items, ci) {
+function gardenGrowDecorBubble(d, m, items, ci) { try { return _gwbDecorBubble(d, m, items, ci); } catch (e) { console.error('[garden grow] hive bubble', e); return null; } }
+function _gwbDecorBubble(d, m, items, ci) {
   if (!d || !d.def.effect || d.def.effect.kind !== 'hive') return null;
   const info = ci && ci.kind === 'hive' ? ci : gardenGrowHiveInfo(d, m); if (!info) return null;
   const H = gardenGrowHoney(info.honey) || gardenGrowHoney('garden');
@@ -143,7 +144,8 @@ function gardenGrowLookIn(d) {
   return true;
 }
 /** Hives near you: E to collect, or to look in. */
-function gardenGrowActRows(px, py) {
+function gardenGrowActRows(px, py) { try { return _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); return []; } }
+function _gwbActRows(px, py) {
   if (typeof _gw === 'undefined' || !_gw.on) return [];
   let m = null; try { m = gardenHere(); } catch (e) { return []; }
   const out = [];
