@@ -349,6 +349,8 @@ function _p1dsTake(row) {
     else { const lk = 'p1d.' + today; if (!g.led[lk]) { g.led[lk] = { d: today, k: 'p1', n: 1, x: row.rare ? 3 : 1, i: Object.assign({}, gift.i), ...(gift.c ? { c: gift.c } : {}) }; } }
   } else if (row.only) p1Set('once.door.' + row.id, today);
   p1Set('door', Object.assign({}, S, { o: today }));
+  const at = p1SprGet('door:thing'); p1SprKeep('door:thing', new Set());   // (it is in your hands now: off the step at once)
+  if (row.who === 'hedgehog' && row.look === P1_DOOR_LOOK.indexOf('boots') && at) _p1dsTrundle(at.x, at.y);
   if (row.story || row.only) p1Set('dst.' + row.id, today);
   if (fresh) p1Set('dk.' + row.what, today);
   if (row.id === 'packet-quince') p1Set('dsxk', today);   // (now you know whose the seeds were, and what they are)
@@ -365,6 +367,15 @@ function _p1dsTake(row) {
   p1Tone([660, 880, 990], { len: .2, gap: .09, vol: .045 });
 }
 function _p1dsKinds() { let n = 0; for (const k of Object.keys(_gdG().wd)) if (k.startsWith('p1.dk.')) n++; return n; }
+/** The hedgehog from your boots yawns and trundles off, away from the door, and is gone into the grass. */
+function _p1dsTrundle(x0, y0) {
+  if (typeof gardenMotionOn === 'function' && !gardenMotionOn()) return;
+  const dir = p1Hash('p1hog|' + _gdToday()) % 2 ? 1 : -1, t0 = performance.now();
+  const hog = `<g transform="scale(${-dir} 1)"><ellipse cx="0" cy=".6" rx="5.6" ry="1.4" fill="#1e1a12" opacity=".3"/><g class="ad-bob"><path d="M-5 0q-1 -7 5 -8q6 0 6 5q0 3 -2 3z" fill="#6a5034"/><path d="M-4.4 -2q0 -5 4 -6M-2 -1q0 -5 4 -6.4M0 -.6q1 -4 4.4 -5.4" stroke="#3e3022" stroke-width=".8" fill="none"/><path d="M5 -3.4q2.6 .4 2.6 2.4q-1.4 .8 -3.6 .4z" fill="#c8a87e"/><circle cx="7.4" cy="-1.4" r=".7" fill="#1a1410"/><circle cx="5.6" cy="-3" r=".5" fill="#1a1410"/></g></g>`;
+  const S = p1Spr('hog:door', { x: x0, y: y0 + .05, z: y0 + .06, svg: hog }, 'hog');
+  S.still = false;
+  S.update = () => { const k = (performance.now() - t0) / 3600; if (k >= 1) { S.update = null; p1SprKeep('hog:door', new Set()); return; } S.x = x0 + dir * k * 2.6; S.y = y0 + .05 + k * .5; S.z = S.y + .01; S.tf = null; S.zk = null; };
+}
 function _p1dsUnwrap(a) {
   const P = _p1dsSpots(1)[0];
   const go = () => { try { if (typeof gardenSocialUnwrap === 'function') gardenSocialUnwrap(a.id); } catch (e) { _p1Err('door unwrap', e); } _p1ds.key = ''; setTimeout(() => { try { _p1dsShow(); } catch (e) { /* next tick */ } }, 400); };
