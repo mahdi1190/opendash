@@ -1256,13 +1256,16 @@ window.GardenNativeWorld = (function () {
     // moment longer and is owed, and a follow-up pass in a task of its own makes the owed ones. The hour turning lit every window, and a
     // season repaints every prop, all in the one task with the rest of the sync. A follow-up does not look at the walking grid again.
     // (While the garden opens, behind its cover, a pass makes more: SYNC_ROOM_OPEN.)
-    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 35, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
-    function syncOwe() { if (performance.now() <= syncDue) return false; syncOwed = true; return true; }
+    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 35, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncRoom = 0, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
+    // (speed3 finisher) the room is counted from the first thing the pass makes, and that one is always made: every pass reads all the
+    // plants' and props' pictures first (10 to 15 ms on its own), so counted from the pass's start a pass could reach the first changed
+    // thing with no room left, make nothing, owe it again, and its follow-ups ran on, a task after task, without end
+    function syncOwe() { if (syncRoom) { syncDue = performance.now() + syncRoom; syncRoom = 0; return false; } if (performance.now() <= syncDue) return false; syncOwed = true; return true; }
     function sync(next, owedPass) {
       let threw = true;
       try { const out = syncInner(next, !!owedPass); threw = false; return out; }
       finally {
-        syncDue = Infinity;
+        syncDue = Infinity; syncRoom = 0;
         // (a pass that threw is not tried again in a loop: the next change syncs as before, and the opening does not wait for it)
         if (threw) { syncOwed = false; opening = false; }
         if (syncOwed && !syncOwedTimer && !dead && !openJob) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0);
@@ -1304,7 +1307,7 @@ window.GardenNativeWorld = (function () {
       else if (terrainKey !== tk) { const first = !terrainKey; terrainKey = tk; terrainLand = tkLand; terrainBase = tkBase; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks, first); }
       shorelineRevision = lake && lake.revision || 0;
       if (openJob) { syncOwed = true; return; }   // (speed3: opening: the things on the land are made once the painters have painted it)
-      syncDue = performance.now() + (opening ? SYNC_ROOM_OPEN : SYNC_ROOM);   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
+      syncDue = Infinity; syncRoom = opening ? SYNC_ROOM_OPEN : SYNC_ROOM;   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
       const keep = new Set(), modelPlants = new Map(m.plants.map(p => [p.uid, p])), modelDecor = new Map(m.decor.map(p => [p.uid, p]));
       const add = (id, html, metadata, depth, parent) => { if (!html) return; keep.add(id); if (!drawings.has(id) && syncOwe()) return; return nodeDrawing(id, html, metadata, depth, parent); };   // (speed3: past the pass's room a new drawing comes on the next pass)
       if (typeof gardenCraftSurfaceRows === 'function' && !packGround) for (const row of gardenCraftSurfaceRows(sc)) add('ground:craft:' + row.id, row.html, { kind: 'ground', id: row.id }, -9370);
