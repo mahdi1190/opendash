@@ -260,10 +260,10 @@ p1Feature({
   painted() { _p1ch.listAt = 0; p1SprKeep('ch', new Set()); },
   end() { p1SprKeep('ch', new Set()); _p1ch.cr.clear(); _p1ch.rang.clear(); _p1ch.listAt = 0; },
   rows(px, py, out) {
-    const t = p1Nearest(p1KindThings('chime'), px, py, P1CH.reach); if (!t) return;
+    const E = p1NearestEdge(p1KindThings('chime'), px, py, P1CH.reach); if (!E) return; const t = E.t;   // (measured as Pick up is: its own use comes first)
     const visit = p1Visiting(), hoop = t.decor === 'chime-hoop';
     const words = !hoop ? 'Listen to the chimes' : visit ? (p1Live() ? 'Thread one of yours on' : 'Listen to their chime') : _p1chItems(t.id).length ? 'Thread something on' : 'Thread something on';
-    out.push({ key: 'p1:ch:' + t.id, src: 'p1:ch:' + t.id, act: 'p1-chime', words, x: t.x, y: t.y, promptY: t.y - 2.6, pri: .55, run: () => { if (hoop) _p1chThread(t); else { try { wdTalk({ name: 'The chimes', art: _p1chArt(), lines: [_P1CH_WIND_WORDS[_p1chBand()]], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { /* only words */ } } return true; } });
+    out.push({ key: 'p1:ch:' + t.id, src: 'p1:ch:' + t.id, act: 'p1-chime', words, x: E.x, y: E.y, promptY: t.y - 2.6, pri: .55, run: () => { if (hoop) _p1chThread(t); else { try { wdTalk({ name: 'The chimes', art: _p1chArt(), lines: [_P1CH_WIND_WORDS[_p1chBand()]], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { /* only words */ } } return true; } });
   },
   wire(o) {   // what hangs on each hoop (as notes), and the wind, so friends hear the same tune
     if (p1Visiting()) return;

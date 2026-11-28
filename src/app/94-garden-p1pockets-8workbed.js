@@ -155,9 +155,9 @@ p1Feature({
   painted() { p1SprKeep('wb:', new Set()); _p1wb.dirty = true; },
   end() { p1SprKeep('wb:', new Set()); },
   rows(px, py, out) {
-    const t = p1Nearest(p1KindThings('work-bed'), px, py, P1WB.reach); if (!t) return;
+    const E = p1NearestEdge(p1KindThings('work-bed'), px, py, P1WB.reach); if (!E) return; const t = E.t;   // (measured as Pick up is: its own use comes first)
     const R = p1Visiting() ? null : _p1wbRec(t.id), words = p1Visiting() ? 'Look at their work bed' : !R || !Array.isArray(R.c) ? 'Choose its flowers' : 'Look at the work bed';
-    out.push({ key: 'p1:wb:' + t.id, src: 'p1:wb:' + t.id, act: 'p1-workbed', words, x: t.x, y: t.y, promptY: t.y - 1.4, pri: .5, run: () => { _p1wbLook(t); return true; } });
+    out.push({ key: 'p1:wb:' + t.id, src: 'p1:wb:' + t.id, act: 'p1-workbed', words, x: E.x, y: E.y, promptY: t.y - 1.4, pri: .5, run: () => { _p1wbLook(t); return true; } });
   },
   wire(o) {   // only the three flowers chosen: a friend always sees it in full bloom (nothing about your real work goes anywhere)
     if (p1Visiting()) return;

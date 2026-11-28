@@ -309,10 +309,10 @@ p1Feature({
       out.push({ key: 'p1:' + k, src: 'p1:' + k, act: 'p1-pebble', words: 'Pick up the pebble', x: S.x, y: S.y, promptY: S.y - 1, pri: .4, run: () => { _p1tbPick(g); return true; } });
       break;
     }
-    const t = p1Nearest(p1KindThings('tumbler'), px, py, P1TB.reach); if (!t) return;
+    const E = p1NearestEdge(p1KindThings('tumbler'), px, py, P1TB.reach); if (!E) return; const t = E.t;   // (measured as Pick up is: its own use comes first)
     const V = _p1tbView(t), mine = !p1Visiting();
     const words = V.st === 2 ? (mine ? 'Open the tumbler' : 'Look at their tumbler') : mine ? (p1Has('pb:river') > 0 && (V.st === 0 || V.n < P1TB.max) ? (V.st === 1 ? 'Put more pebbles in' : 'Put pebbles in') : 'Look at the tumbler') : (p1Live() && p1Has('pb:river') > 0 && V.st !== 2 ? 'Put a pebble in their tumbler' : 'Look at their tumbler');
-    out.push({ key: 'p1:tb:' + t.id, src: 'p1:tb:' + t.id, act: 'p1-tumbler', words, x: t.x, y: t.y, promptY: t.y - 1.5, pri: .6, run: () => { _p1tbUse(t); return true; } });
+    out.push({ key: 'p1:tb:' + t.id, src: 'p1:tb:' + t.id, act: 'p1-tumbler', words, x: E.x, y: E.y, promptY: t.y - 1.5, pri: .6, run: () => { _p1tbUse(t); return true; } });
   },
   wire(o) {   // each tumbler: its cell, empty / turning / ready, how many pebbles, the batch's key, whether it was opened
     if (p1Visiting()) return;

@@ -34,6 +34,17 @@ function p1Nearest(list, px, py, reach) {
   for (const t of list) { const d = Math.hypot(t.x - px, (t.y - py) * 1.3); if (d < bd && d <= (reach || 1.6)) { bd = d; best = t; } }
   return best;
 }
+/** The nearest of a list measured the way your hands' "Pick up" is (94-garden-zz-8build2-hands.js): from the point of its foot nearest
+ *  you, so a thing's own use is offered wherever picking it up is, and (by its pri) comes first. Measured from its middle, a work bed
+ *  answered "Pick up the work bed" from its side and its own use only on Tab. { t, x, y } (that point, for the row) or null. */
+function p1NearestEdge(list, px, py, reach) {
+  let best = null, bd = Infinity;
+  for (const t of list) {
+    const hw = (t.w || 1) / 2, fy = t.y - .2, d = Math.hypot(Math.max(0, Math.abs(t.x - px) - hw), (fy - py) * 1.3);
+    if (d < bd && d <= Math.max(1.7, reach || 0)) { bd = d; best = { t, x: Math.max(t.x - hw + .3, Math.min(t.x + hw - .3, px)), y: fy }; }
+  }
+  return best;
+}
 /* ---------- live parts in the world ---------- */
 /** spec.svg may be a function: it is only called when the drawing is new or its signature changed (nothing built a tick for nothing). */
 function p1Spr(key, spec, sig) {
