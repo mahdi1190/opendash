@@ -25,7 +25,7 @@ window.GardenPaintWater = (function () {
   const TEX = 'gpw', BUDGET_MB = 24;   // the still picture's memory bound (the paint kit's layer keeps to it)
   let serialAll = 0;
   const slowest = { ms: 0, what: '' };
-  let state = null, lastError = null, tickWorst = 0;
+  let state = null, lastError = null, tickWorst = 0, modelMemo = null;   // (modelMemo, speed3: the waters' model for one layout, see paint)
   const ok = f => { try { return f(); } catch (e) { lastError = String(e && e.stack || e); return null; } };
   function rng(seed) { let s = (seed >>> 0) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -1355,9 +1355,13 @@ window.GardenPaintWater = (function () {
     if (!info || !info.data || !info.data.freshwater) return null;
     const t0 = performance.now();
     const S = state = { scene, parent, objects: objects || null, W: info.W, data: info.data, season: info.season || 'summer', tod: info.tod || 'day', serial: 0, clock: 0, last: null, sortParent: false };
-    S.P = palette(S.tod, S.season); S.M = ok(() => build(info.W, info.data)); if (!S.M || !S.M.all) { state = null; return null; }
+    // (speed3) the waters' shapes and the coarse map of where they lie are read from the layout alone: a new hour, a new season or a
+    // repaint for a gate paints again from the same model, worked out once (about a third of a relight's water task)
+    const memo = modelMemo && modelMemo.W === info.W && modelMemo.data === info.data ? modelMemo : null;
+    S.P = palette(S.tod, S.season); S.M = memo ? memo.M : ok(() => build(info.W, info.data)); if (!S.M || !S.M.all) { state = null; return null; }
+    if (!memo) modelMemo = { W: info.W, data: info.data, M: S.M, mask: undefined };
     const sp = ok(() => setPieces(S)) || { extras: [], foams: [], mists: [] }; S.extras = sp.extras; S.foams = sp.foams; S.mists = sp.mists;
-    S.tex = liveTextures(scene); S.mask = ok(() => waterMask(S)); S.em = ok(() => emitters(S)) || [];
+    S.tex = liveTextures(scene); S.mask = modelMemo.M === S.M && modelMemo.mask !== undefined ? modelMemo.mask : ok(() => waterMask(S)); if (modelMemo.M === S.M) modelMemo.mask = S.mask; S.em = ok(() => emitters(S)) || [];
     // every reed stamp is drawn now, with the ground, so walking never pays for one
     { const w0 = performance.now(), need = new Set(); for (const w of S.M.waters) for (const f of w.feats) if (f.needs) for (const q of f.needs) need.add(stampKey(q[0], q[1], S.season, q[2]) + '#' + q.join('#')); for (const k of need) { const q = k.split('#').slice(1); stampCanvas(q[0], +q[1], S.season, +q[2]); } S.warmMs = Math.round(performance.now() - w0); S.warmCount = need.size; }
     // the still picture: the paint kit's layer bakes it at the camera's level; the chunks on screen now are baked at once
