@@ -349,7 +349,7 @@ function _gseaStep(dt) {
       if (sailing) {   // into the wind's eye: she zigzags herself, close-hauled at fifty degrees, a tack every few cells or near a bank
         const off = _gseaWr(brg - wind.from);
         if (Math.abs(off) < 45 && !wind.fog) {
-          if (!B.tack) { B.tack = off >= 0 ? 1 : -1; B.tackFrom = { x: B.x, y: B.y }; _gseaSay('tack', 'Tacking: into the wind is slow.', 3200, 30000); }
+          if (!B.tack) { B.tack = off >= 0 ? 1 : -1; B.tackFrom = { x: B.x, y: B.y }; const clear = (t) => !_gseaFits(B, B.x + Math.cos((wind.from + t * 50) * Math.PI / 180) * 1.4, B.y + Math.sin((wind.from + t * 50) * Math.PI / 180) * 1.4, wind.from + t * 50); if (!clear(B.tack) && clear(-B.tack)) B.tack = -B.tack;   /* (the first tack the one with water ahead) */ _gseaSay('tack', 'Tacking: into the wind is slow.', 3200, 30000); }
           want = wind.from + B.tack * 50;
           const run = B.tackFrom ? Math.hypot(B.x - B.tackFrom.x, B.y - B.tackFrom.y) : 0, ahead = _gseaFits(B, B.x + Math.cos(want * Math.PI / 180) * 1.4, B.y + Math.sin(want * Math.PI / 180) * 1.4, want);
           if (run > 4.5 + (gardenHash('tack|' + Math.round(B.x) + '|' + Math.round(B.y)) % 3) || (ahead && run > 0.8)) { B.tack = -B.tack; B.tackFrom = { x: B.x, y: B.y }; want = wind.from + B.tack * 50; }
@@ -401,7 +401,7 @@ function _gseaStep(dt) {
     const why = _gseaFits(B, nx, ny, B.h);
     if (!why) { B.x = nx; B.y = ny; B.moving = true; continue; }
     let slid = false;
-    for (const turn of [25, -25, 50, -50]) { const b = (B.h + turn) * Math.PI / 180, sx = B.x + Math.cos(b) * st * 0.7, sy = B.y + Math.sin(b) * st * 0.7; if (!_gseaFits(B, sx, sy, B.h)) { B.x = sx; B.y = sy; const nh = _gseaWr(B.h + turn * 0.04); if (!_gseaFits(B, sx, sy, nh)) B.h = nh; slid = true; B.moving = true; break; } }
+    for (const turn of [25, -25, 50, -50]) { const b = (B.h + turn) * Math.PI / 180, sx = B.x + Math.cos(b) * st * 0.7, sy = B.y + Math.sin(b) * st * 0.7; if (tgt && Math.hypot(tgt.x - sx, tgt.y - sy) > Math.hypot(tgt.x - B.x, tgt.y - B.y)) continue;   /* (on her way somewhere she slides along a bank only the way that gets her nearer) */ if (!_gseaFits(B, sx, sy, B.h)) { B.x = sx; B.y = sy; const nh = _gseaWr(B.h + turn * 0.04); if (!_gseaFits(B, sx, sy, nh)) B.h = nh; slid = true; B.moving = true; break; } }
     if (!slid) { B.v *= -0.15; _gseaBump(B, why); break; }
   }
   const p = _gseaSeatPoint(B, M.seat, _gsea.pt); _gw.px = p.x; _gw.py = p.y;
