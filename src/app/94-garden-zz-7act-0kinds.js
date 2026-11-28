@@ -66,6 +66,17 @@ const GARDEN_KINDS = Object.freeze({
   stump: { name: 'the stump', arts: ['stump'], words: ['stump'], acts: [{ act: 'sit', at: [-0.35, 0], drawn: false, stand: [-0.35, -0.02], deg: 90, seat: 0.5 }], pet: 'stump', top: 24, petSeat: 24 },   // on the fallen log its painter lays against the stump's left side (u: a share of the stump as drawn), legs down its front
   'log-seat': { name: 'the log', art: 'logseat', place: true, w: 1.8, h: 0.4, acts: [{ act: 'sit', stand: [-0.25, 0.12], deg: 90, seat: 0.42 }, { act: 'sit', stand: [0.25, 0.12], deg: 90, seat: 0.42 }], pet: 'stump', solid: 'block' },   // a log laid by a fire to sit on
   'log-pile': { name: 'the log pile', decor: ['log-pile', 'rw-orn-logs'], words: ['logpile', 'logstack', 'woodpile', 'logs'], pet: 'stump' },
+
+  // (p3folk) the keepsake builds the folk use (P3_BUILD_USE, 94-garden-p3folk-0rules.js: their places are laid out by the drawn footprint)
+  'p3-log-bench': { name: 'the log bench', decor: ['p3-log-bench'], acts: [{ act: 'sit', stand: [-0.25, 0.08], deg: 90, seat: 0.4 }, { act: 'sit', stand: [0.25, 0.08], deg: 90, seat: 0.4 }], pet: 'bench' },
+  'p3-map-table': { name: 'the map table', decor: ['p3-map-table'], pet: 'bench' },   // (reading it is its own row: 94-garden-wonder-p3folk-4keep.js)
+  'p3-perch': { name: 'the owl perch', decor: ['p3-owl-perch'], pet: 'board', noPerch: true },
+  'p3-molehill': { name: 'the molehill door', decor: ['p3-molehill-door'], pet: 'stump' },
+  'p3-bee-bole': { name: 'the bee bole', decor: ['p3-bee-bole'], pet: 'wall', noPerch: true },
+  'p3-chute': { name: 'the otter chute', decor: ['p3-otter-chute'], pet: 'stump', noPerch: true },
+  'p3-leaf-house': { name: 'the leaf house', decor: ['p3-leaf-house'], pet: 'leaves' },
+  'p3-rod-rest': { name: 'the rod rest', decor: ['p3-rod-rest'], pet: 'stump', noPerch: true },
+  'p3-postbox': { name: 'the little post box', decor: ['p3-little-postbox'], pet: 'board', noPerch: true },
   /* water you work, wish in or drink from */
   pump: { name: 'the pump', arts: ['pump'], decor: ['water-pump'], words: ['pump'], acts: [{ act: 'pump', stand: [-0.74, 0.12], deg: 0, edge: true }], pet: 'pump', drink: true },   // side on at the lever's end
   well: { name: 'the wishing well', arts: ['wish'], paint: 'wish', w: 1.4, h: 0.8, words: ['well', 'wish'], acts: [{ act: 'wish', stand: [0, 0.95], deg: -90, reach: 3.2 }], pet: 'well', drink: true },

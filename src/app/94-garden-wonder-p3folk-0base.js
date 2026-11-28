@@ -151,8 +151,10 @@ function _p3DoorTick(m) {
   const W = _p3W(), today = m.today, now = performance.now();
   const D = _p3.door;
   if (D) {
+    // met: what they came for is under way (a moment, a talk card); over when the moment ends, or after two minutes at most
+    if (D.phase === 'met') { if (D.waitScene ? !(typeof gardenSceneBusy === 'function' && gardenSceneBusy()) && now - D.metT > 1500 : now - D.metT > 120000) p3DoorDone(true); return; }
     const drv = typeof gardenFolkDriven === 'function' ? gardenFolkDriven(D.id) : null;
-    if (!drv || drv.by !== 'week') { if (D.phase !== 'met') { _p3.door = null; } return; }   // (taken by a game or a moment, or let go: another time today)
+    if (!drv || drv.by !== 'week') { _p3.door = null; return; }   // (taken by a game or a moment, or let go: another time today)
     if (D.phase === 'go' && (drv.failed || now - D.t0 > 240000)) { p3DoorDone(false); return; }   // (no way to your door, or too long on the way: another time)
     const dd = Math.hypot(_gw.px - D.at.x, _gw.py - D.at.y);
     if (D.phase === 'wait') {
@@ -186,7 +188,7 @@ function _p3DoorFrame() {
   const D = _p3.door; if (!D || D.phase !== 'wait') return;
   const V = p3V(D.id); if (!V || typeof _gw === 'undefined') return;
   if (Math.hypot(_gw.px - V.x, (_gw.py - V.y) * 1.3) > 5 || p3Busy()) return;
-  D.phase = 'met';
+  D.phase = 'met'; D.metT = performance.now();
   try { if (typeof gardenFolkPose === 'function') gardenFolkPose(D.id, '', { x: _gw.px, y: _gw.py }); } catch (e) { /* stood */ }
   try { if (D.o.arrive) D.o.arrive(V, (ok) => p3DoorDone(ok)); else p3DoorDone(true); } catch (e) { console.error('[p3folk] door', e); p3DoorDone(true); }
 }

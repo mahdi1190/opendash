@@ -24,7 +24,7 @@ const P3_ACTS = Object.freeze({
   fwarm: Object.freeze({ act: 'warm', clip: 'warm', d: [40, 160] }),    // round the midsummer fire
   fbank: Object.freeze({ act: 'watch', clip: 'idle', d: [30, 120] }),   // on the bank on lantern night
   party: Object.freeze({ act: 'watch', clip: 'idle', d: [40, 140] }),   // in the ring at a birthday party, at dusk
-  stroll: Object.freeze({ act: 'look', clip: 'idle', d: [20, 45] }),    // a stroll round your garden, stopped at something you made
+  stroll: Object.freeze({ act: 'look', clip: 'idle', d: [12, 28] }),    // a stroll round your garden, stopped at something you made
   // at a chore's site, working (each chore's own pose: P3_CHORES)
   cwall: Object.freeze({ act: 'chore', clip: 'heave', d: [90, 300] }), cbrook: Object.freeze({ act: 'chore', clip: 'net', d: [90, 300] }),
   cpress: Object.freeze({ act: 'chore', clip: 'turn', d: [90, 300] }), clogs: Object.freeze({ act: 'chore', clip: 'stack', d: [90, 300] }),
