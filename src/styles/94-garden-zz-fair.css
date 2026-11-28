@@ -38,3 +38,23 @@
 /* (step 2) four in a row with a friend at the booth: your colour beside the line, the foot's Play again */
 .gfa-4who { display: inline-block; width: 26px; flex: 0 0 26px; } .gfa-4who .gp-4d { width: 22px; }
 .gfa-4foot { display: flex; justify-content: center; gap: 8px; min-height: 0; } .gfa-4foot:empty { display: none; }
+/* (step 2) the Year Wheel in the Journal's "The year": the painted wheel, its beads (a glow within a week, a stamp where you went), the
+   line under it for the bead you picked */
+.gfw { display: grid; gap: 6px; justify-items: center; margin: 4px 0 10px; }
+.gfw-svg { width: min(280px, 100%); height: auto; display: block; overflow: visible; }
+.gfw-svg .gfw-mo { font: 600 8.6px/1 Georgia, serif; fill: #5a4630; }
+.gfw-svg .gfw-season { font: italic 600 8px/1 Georgia, serif; fill: #5a4630; opacity: .75; letter-spacing: .04em; }
+.gfw-svg .gfw-year { font: italic 700 11px/1 Georgia, serif; fill: #8a6a46; }
+.gfw-svg .gfw-q { font: 700 10px/1 Georgia, serif; fill: #8a7a5a; }
+.gfw-bead { cursor: pointer; outline: none; }
+.gfw-bead:focus-visible > circle:nth-of-type(1), .gfw-bead:hover > circle:last-of-type { stroke-width: 2; }
+.gfw-bead:focus-visible { filter: drop-shadow(0 0 2px #e2b03a); }
+.gfw-bead.is-unseen { opacity: .7; }
+.gfw-bead.is-near .gfw-glow { animation: gfw-glow 1.8s ease-in-out infinite alternate; }
+@keyframes gfw-glow { from { opacity: .25; } to { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .gfw-bead.is-near .gfw-glow { animation: none; } }
+.gfw-info { display: grid; gap: 2px; justify-items: start; max-width: 300px; font-size: 13px; line-height: 1.35; min-height: 2.6em; }
+.gfw-info .btn { margin-top: 4px; }
+.gfw-went { color: #a8302a; font-style: italic; }
+.gfw-foot { margin: 0; font-size: 12px; text-align: center; max-width: 300px; }
+.gfa-show-mine { font-weight: 600; } .gfa-show-how { max-width: 180px; text-align: right; line-height: 1.25; }

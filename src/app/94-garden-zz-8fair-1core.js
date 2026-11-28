@@ -574,15 +574,19 @@ function gardenFairBoxRows(el, m) {
 }
 /** The eve's card, brought by the post (94-garden-wonder-2post.js reads these): due on the eve, read any time after. */
 function _wdFairLetters(m) {
-  if (!_gfaOn() || !m || m.visit) return [];
+  if (!m || m.visit) return [];
+  // (step 2) friends' cards for a day of the year come in the post too, whether or not the fair is switched on
+  const more = typeof gardenFairInviteLetters === 'function' ? gardenFairInviteLetters(m) : [];
+  if (!_gfaOn()) return more;
   const T = _gfaNow(m), P = gardenFairPhase(T.iso, T.min, T.south);
-  if (!P || P.phase !== 'eve' && !(P.phase === 'poster' && T.iso === P.eve)) return [];
-  return [_wdFairLetterRow(P.vn, P.v)];
+  if (!P || P.phase !== 'eve' && !(P.phase === 'poster' && T.iso === P.eve)) return more;
+  return [_wdFairLetterRow(P.vn, P.v)].concat(more);
 }
 function _wdFairLetterRow(vn, v) { return { id: 'fair-' + vn, from: 'Perpetua', card: 'sea', text: FAIR_WORDS.eveCard(v), sign: 'Perpetua, Post', due: '' }; }
 function _wdFairLettersHad() {
   const W = _wdG(), out = [];
   for (const k of Object.keys(W)) { const mm = /^l\.fair-(\d+)$/.exec(k); if (!mm) continue; const vn = Number(mm[1]), v = FAIR_VISITS[vn % FAIR_VISITS.length]; if (v) out.push(_wdFairLetterRow(vn, v)); }
+  if (typeof gardenFairInviteLetters === 'function') { try { for (const r of gardenFairInviteLetters(null, true)) if (W['l.' + r.id]) out.push(r); } catch (e) { /* none */ } }   // (step 2: friends' cards, read)
   return out;
 }
 /* ---------- the mini map: a small striped tent where the fair stands ---------- */

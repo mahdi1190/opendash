@@ -147,6 +147,7 @@ wdMod({
 });
 /* ---------- The year: what is coming ---------- */
 function wdBoxDays(el, m) {
+  if (typeof gardenFairWheel === 'function') { try { gardenFairWheel(el, m); } catch (e) { console.error('[year wheel]', e); } }   // (p7fair step 2: the Year Wheel, above the list: 94-garden-zz-8fair-7year.js)
   const south = !!m.south, md = String(m.today).slice(5);
   const rows = WD_DAYS.map(r => { const f = _wdMd(r.from, south && !r.sky), t = _wdMd(r.to, south && !r.sky); return { r, f, t, now: _wdDayOnDate(f, t, md), wait: f >= md ? 0 : 1 }; }).sort((a, b) => (b.now - a.now) || (a.wait - b.wait) || a.f.localeCompare(b.f));
   const P = wdMoon(m.today);

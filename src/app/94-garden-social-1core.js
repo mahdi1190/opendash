@@ -156,6 +156,7 @@ function _gscArrived(d, from) {
   else if (d.t === 'sign') { text = `${who} signed your guestbook`; ic = 'feather'; action = { label: 'Read it', run: () => setView('garden:friends') }; }
   else if (d.t === 'like') { text = `${who} gave your garden a heart`; ic = 'heart'; }
   else if (d.t === 'visit') { if (_gscFun() !== 'full') return; text = `${who} is visiting your garden`; ic = 'footprints'; }
+  else if (d.t === 'invite') { const c = typeof gardenFairInviteArrived === 'function' ? gardenFairInviteArrived(d, from, who) : null; if (!c) return; text = c.text; ic = 'mail'; action = c.action; }   // (p7fair) a card for a day of the year (94-garden-zz-8fair-7year.js)
   if (!text) return;
   if (!action && !/^garden(:|$)/.test(String(state.view || ''))) action = { label: 'See', run: () => setView('garden:friends') };
   gardenToast(text, { icon: ic, timeout: 6000, action });
@@ -413,6 +414,7 @@ function _gscDescribeAct(e, f) {
     case 'react': return { icon: 'smile', text: out ? `You reacted to ${who}'s garden ${r ? r.e : ''}`.trim() : `${who} loved your garden ${r ? r.e + ' ' + r.label : ''}`.trim(), tone: 'warm' };
     case 'sign': return { icon: 'feather', text: out ? `You signed ${who}'s guestbook:${q(b.txt)}` : `${who} signed your guestbook:${q(b.txt)}`, tone: 'warm' };
     case 'like': return { icon: 'heart', text: out ? `You gave ${who}'s garden a heart` : `${who} gave your garden a heart`, tone: 'warm' };
+    case 'invite': { const w = typeof gardenFairInviteWords === 'function' ? gardenFairInviteWords(b.p) : 'something on the year'; return { icon: 'mail', text: out ? `You sent ${who} a card for ${w}` : `${who} sent you a card for ${w}`, tone: 'party' }; }   // (p7fair)
     default: return { icon: 'sprout', text: out ? `You visited ${who}'s garden` : `${who} visited your garden` };
   }
 }
