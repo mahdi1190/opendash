@@ -236,7 +236,7 @@ function gardenSeaClimbAboard(B, seat) {
   _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? 600 : 120, from: { x: _gw.px, y: _gw.py }, seat: _gseaSeatPoint(B, i, { x: 0, y: 0 }) };
   _gsea.anim.seatOf = i;
   try { _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); gardenSfx('splash'); } catch (e) { /* fine */ }
-  try { const id = _gseaSeatAct(B, i); if (GARDEN_ACTS[id]) _gaFirst({ id, row: GARDEN_ACTS[id] }); } catch (e) { /* fine */ }
+  try { _gseaFirst(_gseaSeatAct(B, i)); } catch (e) { /* fine */ }
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
   _gseaHud(true);
   const act = _gseaSeatAct(B, i);

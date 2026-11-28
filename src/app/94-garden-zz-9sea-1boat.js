@@ -182,12 +182,19 @@ function gardenSeaBoard(type) {
   else _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? 650 : 150, from, seat };
   try { _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); } catch (e) { /* the look waits */ }
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
-  try { _gaFirst({ id: type === 'dinghy' ? 'launch' : 'row', row: GARDEN_ACTS[type === 'dinghy' ? 'launch' : 'row'] }); } catch (e) { /* fine */ }
+  _gseaFirst(type === 'dinghy' ? 'launch' : 'row');
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
   _gseaHud(true);
   if (type === 'dinghy' && look.stage >= 2 && !B.sail) _gseaSay('fog', gardenSeaWindWords(), 5200, 4000);   // (becalmed in the fog: she is rowed)
-  if (!gpGet('sea.hint.' + type, 0)) { try { gpSet('sea.hint.' + type, 1); } catch (e) { /* fine */ } _gseaSay('hint', type === 'dinghy' && look.stage >= 2 ? 'Steer with the arrows or A and D. Click the water to sail there. Watch the pennant: it shows the wind.' : 'Row with the arrows: left and right turn, up pulls, down backs water. Or click the water to row there.', 7000, 0); }
+  if (!gpGet('sea.hint.' + type, 0)) { try { _gdG().seen['pl.sea.hint.' + type] = 1; _gseaSaveQuiet(); } catch (e) { /* fine */ } _gseaSay('hint', type === 'dinghy' && look.stage >= 2 ? 'Steer with the arrows or A and D. Click the water to sail there. Watch the pennant: it shows the wind.' : 'Row with the arrows: left and right turn, up pulls, down backs water. Or click the water to row there.', 7000, 0); }
   return true;
+}
+/** Saved without drawing the garden again (nothing on the stage changes: a journal line, a hint seen; a full repaint at the push-off
+ *  was a long task of 130 ms). */
+function _gseaSaveQuiet() { if (typeof _gdSaveQuiet === 'function') _gdSaveQuiet(); else _gdSave(); }
+/** A move's first time, in your journal (as gartActRun's own first-time line, saved quietly). */
+function _gseaFirst(id) {
+  try { const row = GARDEN_ACTS[id], line = row && row.first; if (!line) return; const g = _gdG(); if (!g.disc || g.disc['act.' + id]) return; g.disc['act.' + id] = _gdToday(); _gseaSaveQuiet(); gardenToast('New in your journal: ' + line); } catch (e) { /* not ready */ }
 }
 /** Can a visitor take out the host's rowing boat? Only on a live visit (friends are trusted), when the host owns one. */
 function _gseaVisitBoatsOk() {
@@ -750,7 +757,7 @@ function _gseaCrewTrim() {
   const M = _gsea.me; if (!M) return;
   M.presses = ((M.presses || 0) + 1) % 1296;
   const good = gardenSeaTrimNow(M.boat);
-  try { _gaFirst({ id: 'trim', row: GARDEN_ACTS.trim }); } catch (e) { /* fine */ }
+  _gseaFirst('trim');
   if (good) _gseaSay('trimgood', 'A good trim! She leaps.', 2200, 1500);
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
 }
@@ -795,6 +802,10 @@ if (typeof _gwPushOut === 'function') {
     return _gseaPush0(dt);
   };
 }
+/* the walking world's grid while you are in a boat: the land's own. (The old lake boat's water-walking grid was built at every push-off,
+   a long task of 90 ms, and it let anything that asks the grid, a pet following you, walk out on the water; she moves by her own probes.) */
+if (typeof _gwGridNow === 'function') { const _gseaGridNow0 = _gwGridNow; _gwGridNow = function (groundOnly) { return _gseaGridNow0(groundOnly || !!_gsea.me); }; }   // eslint-disable-line no-func-assign
+if (typeof _gwGrid === 'function') { const _gseaGrid0 = _gwGrid; _gwGrid = function (m, groundOnly) { return _gseaGrid0(m, groundOnly || !!_gsea.me); }; }   // eslint-disable-line no-func-assign
 if (typeof _gwMoveBy === 'function') {
   const _gseaMove0 = _gwMoveBy;
   _gwMoveBy = function (dx, dy) { if (_gsea.me) return false; return _gseaMove0(dx, dy); };   // eslint-disable-line no-func-assign
