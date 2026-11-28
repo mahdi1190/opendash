@@ -1,0 +1,6 @@
+{
+  "about": "The winter drop's things, placed through layout data (not part of the saved world's identity). Kinds: src/app/94-garden-zz-7act-0kinds.js. Rows with a season are there only in that season and never block the feet out of it. A water-edge kind is laid on the nearest bank lip within 4 cells (gardenKindSnap), facing the ice.",
+  "things": [
+    { "id": "gw-chestnuts-1", "kind": "chestnut-barrow", "season": "winter", "x": 45.8, "y": 41.1, "front": -90, "note": "on the bank of the biggest still water that opens first, between the reed bank and the lakeside terrace: the ice in front, open grass behind for the customer" }
+  ]
+}
