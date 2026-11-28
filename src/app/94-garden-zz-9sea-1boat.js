@@ -80,6 +80,7 @@ function _gseaWhyNot(T, x, y, own) {
   const c = gardenSeaWaterClass(x, y);
   if (!T.water.includes(c)) return c === 'fast' || c === 'white' ? 'fast' : 'shore';
   try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(x), Math.floor(y))) return 'shore'; } catch (e) { /* none */ }   // (a pier's deck)
+  if (_gseaPlotAt(x, y)) return 'shore';   // (the next stretch of a pier, begun: its piles and rope)
   if (c === 'sea' && gardenSeaOpenEdge(x, y) && !(own && own.look && own.look.stage >= 3 && own.outOk)) return 'swell';
   if (c === 'sea') { let P = null; try { P = gardenWaterFootProbe(x, y, 0.3, 0.13, true, _gsea.probe); } catch (e) { P = null; } if (P && !P.free) return 'shore'; }
   if (gardenSeaRockAt(x, y, 0.2)) return 'rock';
@@ -90,6 +91,21 @@ function _gseaWhyNot(T, x, y, own) {
   for (const B of _gsea.boats.values()) { if (B === own) continue; const a = B.h * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), dx = x - B.x, dy = y - B.y, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, hl = B.T.L * _gseaH() / W.cellW / 2 + 0.15, hb = B.T.B * _gseaH() / W.cellW / 2 + 0.12; if ((u / hl) ** 2 + (v / hb) ** 2 < 1) return 'boat'; }
   return '';
 }
+/** The marked-out site of the next stretch of a pier not built yet (its piles driven, a rope along their heads): the walked statics
+ *  the game draws as such a plot (94-garden-native-world.js: a work not owned whose own first step is; none on a visit). Cached 2 s. */
+function _gseaPlots() {
+  const now = _gseaNow(); if (_gsea.plots && now - (_gsea.plotsAt || 0) < 2000) return _gsea.plots;
+  _gsea.plotsAt = now; const out = [];
+  try {
+    if (!(typeof _gdv !== 'undefined' && _gdv && _gdv.on) && typeof gardenWorkOwned === 'function') for (const s of gardenIslandData().static || []) {
+      if (!s.walk || !s.needs || gardenWorkOwned(s.needs)) continue;
+      const def = typeof gardenGearDef === 'function' ? gardenGearDef(s.needs) : null; if (def && def.needs && !gardenWorkOwned(def.needs)) continue;
+      out.push([s.x, s.y, s.x + s.w, s.y + s.h]);
+    }
+  } catch (e) { /* none */ }
+  return (_gsea.plots = out);
+}
+function _gseaPlotAt(x, y) { const P = _gseaPlots(); for (let i = 0; i < P.length; i++) { const p = P[i]; if (x >= p[0] && x < p[2] && y >= p[1] && y < p[3]) return true; } return false; }
 /** A solid thing (a pile, a post, a wreck) standing in the water at (x, y), the walking world's own boxes; within a stride or two of
  *  her home's rest (its post, her cradle) she is let be. */
 function _gseaSolidAt(own, x, y) {
@@ -111,7 +127,7 @@ function _gseaFits(B, x, y, h) {
   const T = B.T, W = GARDEN_WORLD, a = h * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), hl = T.L * _gseaH() / W.cellW * 0.42;
   for (const k of [1, 0, -1]) { const why = _gseaWhyNot(T, x + ca * hl * k, y + sa * hl * k, B); if (why) return why; }
   // her sides against a pier's deck (the keel's probes let her topsides lie over its edge)
-  if (typeof gardenPropWalk === 'function') { const hb = T.B * _gseaH() / W.cellW * 0.5 + 0.1; for (const s of [1, -1]) { try { if (gardenPropWalk(Math.floor(x - sa * hb * s), Math.floor(y + ca * hb * s))) return 'shore'; } catch (e) { /* none */ } } }
+  if (typeof gardenPropWalk === 'function') { const hb = T.B * _gseaH() / W.cellW * 0.5 + 0.1; for (const s of [1, -1]) { const px = x - sa * hb * s, py = y + ca * hb * s; try { if (gardenPropWalk(Math.floor(px), Math.floor(py)) || _gseaPlotAt(px, py)) return 'shore'; } catch (e) { /* none */ } } }
   return '';
 }
 
@@ -262,6 +278,7 @@ function _gseaRoomAt(B, x, y, near) {
     if (!(qx > 0.05 && qy > 0.05 && qx < W.cols - 0.05 && qy < W.rows - 0.05)) return false;
     const c = gardenSeaWaterClass(qx, qy); if (!T.water.includes(c)) return false;
     try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ }
+    if (_gseaPlotAt(qx, qy)) return false;
     if (c === 'sea' && !out && gardenSeaOpenEdge(qx, qy)) return false;
     return !gardenSeaRockAt(qx, qy, 0.25) && !_gseaSolidAt(B, qx, qy);
   };
