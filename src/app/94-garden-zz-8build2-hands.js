@@ -258,6 +258,7 @@ function gardenB2Put() {
   const A = _gb2h, H = A.held; if (!H) return false;
   if (!A.at) { A.dir = _gb2hDir(); A.pcx = Math.floor(_gw.px); A.pcy = Math.floor(_gw.py); }
   A.dirty = false; _gb2hAimNow();
+  if ((A.none || A.why) && typeof gardenGrowHandsPut === 'function' && gardenGrowHandsPut()) return true;   // (Phase 5) a wildflower seed over rough grass is scattered, not planted (94-garden-grow-3meadow.js)
   if (A.none) { _gb2hDeny(H.k === 'feed' ? 'Face a plant to give it compost' : 'Turn to face open ground'); return true; }
   if (A.why) { _gb2hDeny(A.why); return true; }
   return _gb2hPutAt(A.x, A.y);
@@ -359,6 +360,7 @@ function gardenB2Click(it, cell, ev) {
 function gardenB2HandRows() {
   const A = _gb2h, H = A.held; if (!H) return null;
   if (!A.aimed && !A.none) return [];   // (the square is not placed yet: no prompt for a moment)
+  if ((A.none || A.why) && typeof gardenGrowHandRow === 'function') { const gw = gardenGrowHandRow(H, A); if (gw) return [gw]; }   // (Phase 5) a wildflower seed over rough grass: Scatter it here (94-garden-grow-3meadow.js)
   const words = A.none ? (H.k === 'feed' ? 'Face a plant to give it compost' : 'Turn to face open ground') : A.why ? 'Not here: ' + A.why.charAt(0).toLowerCase() + A.why.slice(1) : _gb2hVerb(H) + (A.snapped ? ' (moved over a little)' : '');
   return [{ key: 'b2put:' + words, act: 'b2-put', b2: () => gardenB2Put(), words, name: '', x: A.x + H.fw / 2, y: A.y + H.fh, src: 'b2put', promptY: A.y - 0.75 }];
 }

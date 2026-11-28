@@ -196,6 +196,11 @@ function gardenGrowTick(m) {
     moments.push({ kind: 'grow', icon: 'flower', id: p.def.id, text: `${_gwcBang(gardenGrowName(p.def, p.bred))}${two ? ' A colour only two vales together could make.' : anyBefore ? '' : ' Your first new colour: it is on the Colours page of your Field Journal.'}` });
     _gwc.lastFound = key;
   }
+  // (G2) wild ground: first blooms, spreading, the week's wild corner; the swap box's new packets; guests moving in (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
+  for (const f of [typeof gardenGrowWildTick === 'function' ? gardenGrowWildTick : null, typeof gardenGrowSwapTick === 'function' ? gardenGrowSwapTick : null, typeof gardenGrowHomesTick === 'function' ? gardenGrowHomesTick : null]) {
+    if (!f) continue;
+    try { const r = f(m); if (r) { changed = true; moments.push(...(r.moments || [])); } } catch (e) { console.error('[garden grow] tick', e); }
+  }
   if (!changed) return;
   _gdSave();
   for (const x of moments.slice(0, 3)) _gdMoment(x);
@@ -244,6 +249,8 @@ function _gwcSpotItems(cell, m) {
     out.push({ svg: gardenGrowCutSvg(k, 34), n: Math.floor(n), label: `${gardenGrowName(c.def, c.h)} cutting`, run: (b) => { const r = gardenGrowPlantCut(k, cell.x, cell.y); if (r && !r.ok && typeof gameDenyOf === 'function') gameDenyOf(r, b); } });
     if (out.length >= 3) break;
   }
+  // (G2) mystery packets that grow here, and wildflower seed for rough grass (94-garden-grow-4swap.js, -3meadow.js)
+  for (const f of [typeof _gwsSpotItems === 'function' ? _gwsSpotItems : null, typeof _gwmSpotItems === 'function' ? _gwmSpotItems : null]) { if (!f || out.length >= 4) continue; try { out.push(...(f(cell, m) || []).slice(0, 4 - out.length)); } catch (e) { /* spot items are a nicety */ } }
   return out;
 }
 
@@ -319,5 +326,8 @@ function gardenGrowFacts(m) {
   let colours = 0, two = 0, honey = 0;
   for (const k of Object.keys(g.disc)) { const mm = /^hx\.[a-z0-9-]+\.([a-z]+)$/.exec(k); if (!mm) continue; colours++; const h = gardenGrowHueDef(mm[1]); if (h && h.need === 'two') two++; }
   for (const k of Object.keys(g.wd)) if (/^gw\.hk\.[a-z-]+$/.test(k) && k !== 'gw.hk.garden') honey++;
-  return { gwColours: colours, gwTwoVale: two, gwHoney: honey };
+  const out = { gwColours: colours, gwTwoVale: two, gwHoney: honey };
+  // (G2) patches in bloom, wild corners found, swaps, guests and first flights (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
+  for (const f of [typeof gardenGrowWildFacts === 'function' ? gardenGrowWildFacts : null, typeof gardenGrowSwapFacts === 'function' ? gardenGrowSwapFacts : null, typeof gardenGrowHomesFacts === 'function' ? gardenGrowHomesFacts : null]) { if (!f) continue; try { Object.assign(out, f(m) || {}); } catch (e) { /* a fact for later */ } }
+  return out;
 }

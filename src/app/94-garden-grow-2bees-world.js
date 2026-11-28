@@ -107,9 +107,12 @@ function _gwbwPeople(m) {
 /** Once a frame (H18b): every 400 ms the hives on screen and who has bees with them are looked at again; the bees move themselves. */
 function gardenGrowFrame(now) {
   if (typeof _gw === 'undefined' || !_gw.on || (typeof document !== 'undefined' && document.hidden)) return;
+  // (G2) the wildflower patches drawn near you (one small bake a frame at most), and mowing with the shears out: each throttles itself
+  try { if (typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.frame(now); if (typeof gardenGrowMowFrame === 'function') gardenGrowMowFrame(now); if (typeof gardenGrowHomesFrame === 'function') gardenGrowHomesFrame(now); } catch (e) { if (!_gwbw.failed2) { _gwbw.failed2 = 1; console.error('[garden grow] wild', e); } }
   if (now - _gwbw.at < 400) return;
   _gwbw.at = now;
   try { _gwbwLook(now); } catch (e) { if (!_gwbw.failed) { _gwbw.failed = 1; console.error('[garden grow] bees', e); } }   // (it runs inside the walker's frame: never let it stop the prompts)
+  try { if (typeof gardenGrowCornerFrame === 'function') gardenGrowCornerFrame(gardenHere()); } catch (e) { /* a wild corner is a nicety */ }
 }
 function _gwbwLook(now) {
   let m = null; try { m = gardenHere(); } catch (e) { return; }

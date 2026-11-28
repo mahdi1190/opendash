@@ -99,8 +99,8 @@ function gardenGrowHiveCollect(uid, m, info) {
   if (first) g.led[xk] = { d: today, k: 'gw', x: _gwcXp(g, today, GROW_ECON.newHoney), n: 1 };
   { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: 'hive', what: 'hive', x: dc ? dc.x : null, y: dc ? dc.y : null }); }
   try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwbJarFrag(H), 1700); } catch (e) { /* only a flourish */ }
-  if (first) _gdMoment({ kind: 'grow', icon: 'hexagon', text: `New for your honey shelf: ${H.name.toLowerCase()}. ${H.taste.charAt(0).toUpperCase() + H.taste.slice(1)}.` });
-  return _gdDone(`A jar of ${H.name.toLowerCase()}`, 'collecting', mark, { icon: 'hexagon' });
+  if (first) _gdMoment({ kind: 'grow', icon: 'droplet', text: `New for your honey shelf: ${H.name.toLowerCase()}. ${H.taste.charAt(0).toUpperCase() + H.taste.slice(1)}.` });
+  return _gdDone(`A jar of ${H.name.toLowerCase()}`, 'collecting', mark, { icon: 'droplet' });
 }
 /** Built land features that give honey (old straw skeps): the jar tastes of their reach too. (lands-1core hook) */
 function gardenGrowFeatureHoney(f, body, bits, m) {
@@ -137,7 +137,13 @@ function gardenGrowLookIn(d) {
   return true;
 }
 /** Hives near you: E to collect, or to look in. */
-function gardenGrowActRows(px, py) { try { return _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); return []; } }
+function gardenGrowActRows(px, py) {
+  let out = [];
+  try { out = _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); out = []; }
+  // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
+  for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null]) { if (!f) continue; try { out = out.concat(f(px, py) || []); } catch (e) { if (!gardenGrowActRows.said) { gardenGrowActRows.said = 1; console.error('[garden grow] rows', e); } } }
+  return out;
+}
 function _gwbActRows(px, py) {
   if (typeof _gw === 'undefined' || !_gw.on) return [];
   let m = null; try { m = gardenHere(); } catch (e) { return []; }
@@ -147,7 +153,7 @@ function _gwbActRows(px, py) {
     const x = d.x + (d.def.w || 1) / 2, y = d.y + (d.def.h || 1);
     if (Math.hypot(x - px, (y - py) * 1.3) > 1.6) continue;
     const info = gardenGrowHiveInfo(d, m);
-    if (info && info.ready) out.push({ key: 'gw:hive:' + d.uid, src: 'gw:hive:' + d.uid, act: 'gw', words: info.label, x, y, pri: 1.2, run: () => { const r = gardenCollect(d.uid); if (r && !r.ok && r.msg) gardenToast(r.msg, { icon: 'hexagon' }); return true; } });
+    if (info && info.ready) out.push({ key: 'gw:hive:' + d.uid, src: 'gw:hive:' + d.uid, act: 'gw', words: info.label, x, y, pri: 1.2, run: () => { const r = gardenCollect(d.uid); if (r && !r.ok && r.msg) gardenToast(r.msg, { icon: 'droplet' }); return true; } });
     out.push({ key: 'gw:look:' + d.uid, src: 'gw:look:' + d.uid, act: 'gw', words: 'Look in on the bees', x, y, pri: info && info.ready ? 0.6 : 0.9, run: () => { gardenGrowLookIn(d); try { gardenDecorBubble(d, m); } catch (e) { /* the bubble is a nicety */ } return true; } });
   }
   return out;

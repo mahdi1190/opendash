@@ -296,6 +296,7 @@ function _gcBugsBase(mArg) {
   const ctx = { level: m.level.level, tod: m.tod, season: m.season, rain: wet, moon: gardenMoonPhase(m.today), decor: (id) => m.decor.some(d => d.def.id === id), plant: (id) => blooms.some(p => p.def.id === id), caught: (id) => !!g.bl[id] };
   if (typeof gardenPlaceHas === 'function') ctx.home = gardenPlaceHas;
   if (typeof gardenEventOn === 'function') ctx.event = gardenEventOn;
+  if (typeof gardenGrowBugCtx === 'function') { try { gardenGrowBugCtx(ctx, m); } catch (e) { /* no meadow */ } }   // (Phase 5) ctx.grow('meadow'): a wildflower patch of yours in bloom (94-garden-grow-3meadow.js)
   const rg = gardenRegionBugs(m, habOk);   // where each kind lives: only what lives on open land (94-garden-regions-1core.js)
   const pool = GARDEN_BUGS.filter(b => gardenBugFits(b, ctx) && rg.ok(b));
   if (!pool.length) return [];
@@ -304,7 +305,7 @@ function _gcBugsBase(mArg) {
   // one more for each region you have opened: the vale's bugs are spread over all its pages, and with two for the whole vale a player in the village saw none for long stretches
   const zones = island ? m.areas.filter(a => /^zn-\d+$/.test(a)).length : (woods ? 1 : 0);
   const n = Math.max(1, Math.min(cap, 1 + Math.floor(blooms.length / 8) + Math.floor(trees.length / 6) + zones + (m.tod === 'night' ? -1 : 0) + (wet ? -1 : 0)));
-  const weights = pool.map(b => gardenBugWeight(b, ctx) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1));   // (habitats you built: a kind comes more often, never more bugs)
+  const weights = pool.map(b => gardenBugWeight(b, ctx) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1) * (typeof gardenGrowBugWeight === 'function' ? gardenGrowBugWeight(b, m) : 1));   // (habitats you built: a kind comes more often, never more bugs; Phase 5: lawn and flower kinds a little more by a patch in bloom)
   rg.even(pool, weights);
   const out = []; let beachUsed = false;
   for (let i = 0; i < n * 3 && out.length < n; i++) {
@@ -312,7 +313,8 @@ function _gcBugsBase(mArg) {
     for (; k < pool.length - 1; k++) { r -= weights[k]; if (r <= 0) break; }
     const b = pool[k], habs = b.hab.filter(habOk), hab = habs[Math.floor(rnd() * habs.length)] || b.hab[0], want = b.needs && b.needs.plant ? blooms.find(p => p.def.id === b.needs.plant) : null;
     const shore = _GC_SHORE.has(b.id), beach = (!beachUsed || shore) && hab === 'ground' && !want && !rg.away(b) ? _gcBeachBugSpot(b, m, rnd, out) : null;
-    const s = beach || (want ? { x: want.x + 0.5, y: want.y + 0.6 } : rg.away(b) ? rg.cell(b, rnd, free) : spot(hab));
+    const gs = !beach && !want && typeof gardenGrowBugSpot === 'function' ? gardenGrowBugSpot(b, m, rnd) : null;   // (Phase 5) on a wildflower patch in bloom (94-garden-grow-3meadow.js)
+    const s = beach || gs || (want ? { x: want.x + 0.5, y: want.y + 0.6 } : rg.away(b) ? rg.cell(b, rnd, free) : spot(hab));
     if (shore && !beach) continue;   // (a shore bug is on the strand or not out at all)
     if (beach) beachUsed = true;
     if (!s) continue;

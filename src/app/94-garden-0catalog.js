@@ -588,6 +588,10 @@ const GARDEN_DECOR = _gdRows([
   _gD('bandstand', 'Bandstand', 'structure', { craft: 1, price: 0, w: 3, h: 2, col: 'full', glow: 1, look: { c: '#f4efe2', c2: '#3e6a52', h: 3 }, blurb: 'For the night all four places at a band’s pitch were played at once. Bunting, and lanterns that light at dusk.' }),
   /* (Phase 5) grow something new, painted in 94-garden-native-painted-decor-9grow.js */
   _gD('colour-frame', 'Colour chart', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e8608a', h: 1 }, blurb: 'Ten colours your bees bred, painted on a board by the beds: everyone who walks by can see them.' }),
+  /* (Phase 5, wild ground) painted in 94-garden-native-painted-zgrow.js; who moves in: 94-garden-grow-5homes.js; the swap box: 94-garden-grow-4swap.js */
+  _gD('bat-box', 'Bat box', 'wildlife', { price: 30, lv: 5, look: { c: '#6e5236', c2: '#3a2c20', h: 2 }, effect: { kind: 'bats' }, attracts: ['bat'], blurb: 'A box high on a post. At dusk a pipistrelle drops out and loops over the garden.' }),
+  _gD('swap-box', 'Seed swap box', 'ornament', { price: 20, lv: 2, look: { c: '#8a6a44', c2: '#d8c890', h: 1.2 }, effect: { kind: 'swap' }, blurb: 'Leave a packet, take a packet. Every swap box opens the same box of seeds.' }),
+  _gD('wild-sign', 'Wild corner sign', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e23d28', h: 1 }, blurb: 'Painted by Quince: let it grow. For the Wild Corners page, full.' }),
 ]);
 const _GD_DECOR = new Map(GARDEN_DECOR.map(d => [d.id, d]));
 
@@ -845,8 +849,13 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'gw-first-colour', label: 'A colour of your own', hint: 'Grow a flower in a colour your bees bred.', icon: 'flower', fact: 'gwColours', of: 1, reward: { i: { 'tool:pollen-brush': 1 } } },
   { id: 'gw-colours-10', label: 'Painter’s eye', hint: 'Grow ten new colours.', icon: 'palette', fact: 'gwColours', of: 10, reward: { i: { 'decor:colour-frame': 1 } } },
   { id: 'gw-two-vales', label: 'Two vales, one flower', hint: 'Grow a colour only two vales together can make.', icon: 'sparkles', fact: 'gwTwoVale', of: 1, reward: { i: { 'seed:*rare': 1 } } },
-  { id: 'gw-honey-5', label: 'Honey taster', hint: 'Bottle five kinds of honey.', icon: 'hexagon', fact: 'gwHoney', of: 5, reward: { i: { 'decor:bee-skep': 1 } } },
+  { id: 'gw-honey-5', label: 'Honey taster', hint: 'Bottle five kinds of honey.', icon: 'droplet', fact: 'gwHoney', of: 5, reward: { i: { 'decor:bee-skep': 1 } } },
   { id: 'gw-honey-20', label: 'Honey library', hint: 'Bottle twenty kinds of honey.', icon: 'library', fact: 'gwHoney', of: 20, reward: { i: { 'tool:can-4': 1 } } },
+  // (Phase 5, wild ground) facts from gardenGrowWildFacts, gardenGrowSwapFacts, gardenGrowHomesFacts (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
+  { id: 'gw-meadow-3', label: 'Let it grow', hint: 'Have three wildflower patches in bloom at once.', icon: 'flower-2', fact: 'gwPatches', of: 3, reward: { i: { 'decor:butterfly-bush': 1 } } },
+  { id: 'gw-swap-10', label: 'Seed swapper', hint: 'Swap ten packets at a seed swap box.', icon: 'repeat', fact: 'gwSwaps', of: 10, reward: { i: { 'seed:*rare': 1 } } },
+  { id: 'gw-guests-3', label: 'Open house', hint: 'Have three kinds of guest move into homes you put up.', icon: 'house', fact: 'gwGuests', of: 3, reward: { i: { 'decor:bird-box': 1 } } },
+  { id: 'gw-first-flight', label: 'First flight', hint: 'See blue tits fledge from your bird box.', icon: 'feather', fact: 'gwFledged', of: 1, reward: { i: { 'decor:hedgehog-house': 1 } } },
 ]);
 
 /* ---------- daily garden tasks and weekly garden quests ----------

@@ -52,7 +52,7 @@ function gardenGrowVisitDone(b, P) {
   _gscSaveGarden();
   try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwbJarFrag(H), 1700); } catch (e) { /* only a flourish */ }
   let who = 'your friend'; try { const m = gardenHere(); who = _gwfFirst(m); } catch (e) { /* the words will do */ }
-  gardenToast(`A jar of ${H.name.toLowerCase()} from ${who}’s vale`, { icon: 'hexagon', kind: 'ok' });
+  gardenToast(`A jar of ${H.name.toLowerCase()} from ${who}’s vale`, { icon: 'droplet', kind: 'ok' });
 }
 function gardenGrowDiaryWhat(e, n, who) {
   if (!e || e.t !== 'honey') return '';
