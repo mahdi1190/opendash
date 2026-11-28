@@ -270,9 +270,10 @@ function _p3cBrookTick(R, now) {
   if (now - (R.data.spawnT || 0) > 2300 && (R.data.items || []).filter(o => !o.got).length < 3) {
     R.data.spawnT = now; const k = P3_FLOATS[R.data.k++ % P3_FLOATS.length];
     const x = s.wx - s.fx * 4, y = s.wy - s.fy * 4;
-    try { const S = wdSprite({ id: 'p3cf-' + R.data.k, x, y, still: false, ground: true, hit: 0, svg: _p3cFloatSvg(k), lift: 0, update() { } }); R.data.items.push({ S, k, t0: now }); } catch (e) { /* no stage */ }
+    // (moved every frame from the time since it was set on the water: numbers only, nothing made per frame)
+    try { const t0 = now, S = wdSprite({ id: 'p3cf-' + R.data.k, x, y, still: false, ground: true, hit: 0, svg: _p3cFloatSvg(k), lift: 0, update(dt, Sp) { const a = (performance.now() - t0) / 1000; Sp.x = s.wx - s.fx * 4 + s.fx * a * 1.05; Sp.y = s.wy - s.fy * 4 + s.fy * a * 1.05 + Math.sin(a * 2) * 0.05; Sp.lift = Math.sin(a * 3) * 0.6; } }); R.data.items.push({ S, k, t0 }); } catch (e) { /* no stage */ }
   }
-  for (const o of R.data.items) { if (o.got) continue; const a = (now - o.t0) / 1000; o.S.x = s.wx - s.fx * 4 + s.fx * a * 1.05; o.S.y = s.wy - s.fy * 4 + s.fy * a * 1.05 + Math.sin(a * 2) * 0.05; if (a > 8.5) { o.got = true; try { o.S.remove(); } catch (e) { /* gone */ } } }
+  for (const o of R.data.items) { if (o.got) continue; if ((now - o.t0) / 1000 > 8.5) { o.got = true; try { o.S.remove(); } catch (e) { /* gone */ } } }
   R.data.items = R.data.items.filter(o => !o.got);
 }
 function _p3cFloatSvg(k) {
