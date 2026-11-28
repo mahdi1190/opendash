@@ -163,7 +163,7 @@ function _gfrLegsTumble(R, line) {
   // (Pip's beat starts again from the top once you are up)
   D.beat0 = D.tumbleTo + 400; D.usedBeat = -1;
 }
-function _gfrLegsCourse(L) { return [[0, Math.round(L.a * 10), Math.round(L.y)], [0, Math.round(L.b * 10), Math.round(L.y)]]; }
+function _gfrLegsCourse(L) { return [[0, Math.round(L.a * 10), Math.floor(L.y)], [0, Math.round(L.b * 10), Math.floor(L.y)]]; }   // (the row's cell: a guest adds the half back)
 valeGameAdd('legs', {
   late: false,
   can() { return _gfrCan('legs'); },
@@ -268,7 +268,7 @@ valeGameAdd('tug', {
     if (k !== D.beatK) {
       D.beatK = k;
       try { if (!D.roundEnd) wdSound([[98, 0.12, 'triangle', 0.05]]); } catch (e) { /* quiet */ }
-      if (!D.roundEnd && now > D.restTo) { const pull = R.folk.reduce((s, id) => s + ((VALE_GAME_FOLK[id] || {}).tug || {}).pull || 1, 0) / R.folk.length; D.knot += FAIR_TUG.folkPull * pull * (0.85 + 0.3 * ((k * 7919) % 10) / 10); for (const id of R.folk) { try { gardenFolkPose(id, k % 2 ? 'throw' : 'ready', { x: D.L.mid, y: D.L.y }); } catch (e) { /* fine */ } } }
+      if (!D.roundEnd && now > D.restTo) { const pull = R.folk.reduce((s, id) => s + ((((VALE_GAME_FOLK[id] || {}).tug || {}).pull) || 1), 0) / Math.max(1, R.folk.length); D.knot += FAIR_TUG.folkPull * pull * (0.85 + 0.3 * ((k * 7919) % 10) / 10); for (const id of R.folk) { try { gardenFolkPose(id, k % 2 ? 'throw' : 'ready', { x: D.L.mid, y: D.L.y }); } catch (e) { /* fine */ } } }
       R.dirty = true;
     }
     const beat = _gfr.strip && _gfr.strip.querySelector('.gfr-beat i'); if (beat) { const on = _gfrOnBeat() ? '1' : '0'; if (beat.dataset.on !== on) beat.dataset.on = on; }
@@ -303,7 +303,7 @@ valeGameAdd('tug', {
   words(score) { return (score || 0) + ' pulls'; },
   podium(R) { const L = R.data.L; return L ? { x: L.mid, y: L.y + 1.2 } : R.at; },
   folkWord(R) { const D = R.data; return ((R.folk.slice(0, 3).join('_') || 'none') + '_k' + Math.round(((D && D.knot) || 0) * 100 + 500) + '_w' + ((D && D.wins) ? D.wins.join('') : '00')).slice(0, 64); },
-  wire(R) { const L = R.data.L; return L ? [[0, Math.round(L.mid * 10), Math.round(L.y)]] : null; },
+  wire(R) { const L = R.data.L; return L ? [[0, Math.round(L.mid * 10), Math.floor(L.y)]] : null; },
   clear() { _gfrStripOff(); try { if (_ga.cur && _ga.cur.id === 'tugpull') gartActStop(true); } catch (e) { /* fine */ } },
   // a guest: the pitch from the start, the knot from the state
   gStart(G, ev) {
