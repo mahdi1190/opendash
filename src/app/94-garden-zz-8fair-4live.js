@@ -41,6 +41,7 @@ function gardenFairLiveHook(n) { if (_gflGuest() || _gflHost()) _gflSend('hook',
 function gardenFairHeard(A, ev) {
   if (!A || !ev || ev.c !== 'fair' || glFxOk(ev)) return;
   const n = Number(ev.n) || 0, e = ev.e;
+  if (e === 'c4') { if (_gflHost() && typeof gardenFairC4Heard === 'function') gardenFairC4Heard(A, n); return; }   // (step 2: four in a row with a friend, 94-garden-zz-8fair-7four.js)
   if (e === 'bell') { if (A.w !== _gflMySlot()) _gfg.puck = { n, t0: performance.now() }; if (_gflHost()) { _gfg.board.set(A.w, Math.max(_gfg.board.get(A.w) || 0, n)); gardenFairLiveState(true); } return; }
   if (e === 'hook') { _gfg.duckLift = { i: n, t0: performance.now() }; return; }
   if (!_gflHost()) return;
@@ -58,6 +59,7 @@ function gardenFairHeard(A, ev) {
 /* ---------- a guest hears the host (94-garden-live-2visit.js, case 'fx') ---------- */
 function gardenFairGuestState(ev, A) {
   if (!ev || ev.c !== 'fair' || glFxOk(ev)) return;
+  if (ev.e === 'f4') { if (typeof gardenFairF4Guest === 'function') gardenFairF4Guest(ev); return; }   // (step 2: the host's board)
   if (ev.e === 'bell' || ev.e === 'hook') { if (A) gardenFairHeard(A, ev); return; }
   if (ev.e !== 'state') return;
   const me = _gflMySlot(), next = new Map(), boards = new Map();

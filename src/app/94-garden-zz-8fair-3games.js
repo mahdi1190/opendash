@@ -335,8 +335,10 @@ function gardenFairBooth(cur, spot) {
   const open = (id) => { const m = _gfa.m || gardenHere(), P = _gfa.P; _gfg.booth = P && P.phase === 'open' ? { game: id, vn: P.vn, day: m.today, base: _gfgBoothCount(id, m.today) } : null; setTimeout(() => { try { gardenPlayOpen(id); } catch (e) { console.error('[fair] booth', e); } }, 200); };
   if (pick) { open(pick); return; }
   const F = FAIR_FOLK.burr, here = _gfa.folk.has('burr');
-  wdTalk({ name: here ? F.name : 'The games booth', art: here && typeof gardenFairFolkSvg === 'function' ? gardenFairFolkSvg('burr', true) : '', lines: [here ? 'What’ll it be? The board, the bells or the map?' : 'Burr has left the games out. A card says: “Help yourself. Put the pieces back.”'], at: spot ? { x: spot.x, y: spot.y } : null,
-    actions: [{ label: 'Four in a row', primary: true, run: () => { wdTalkClose(true); open('four'); } }, { label: 'The bird bells', run: () => { wdTalkClose(true); open('song'); } }, { label: 'The patchwork map', run: () => { wdTalkClose(true); open('map'); } }], bye: 'Not now' });
+  // (step 2) a friend in the garden too: four in a row against them, the two stools at the one table (94-garden-zz-8fair-7four.js)
+  const friend = typeof gardenFairBoothFriend === 'function' ? gardenFairBoothFriend(spot) : null;
+  wdTalk({ name: here ? F.name : 'The games booth', art: here && typeof gardenFairFolkSvg === 'function' ? gardenFairFolkSvg('burr', true) : '', lines: [here ? (friend ? friend.line : 'What’ll it be? The board, the bells or the map?') : 'Burr has left the games out. A card says: “Help yourself. Put the pieces back.”'], at: spot ? { x: spot.x, y: spot.y } : null,
+    actions: (friend ? [{ label: friend.label, primary: true, run: () => { wdTalkClose(true); friend.run(); } }] : []).concat([{ label: friend ? 'Four in a row with your pet' : 'Four in a row', primary: !friend, run: () => { wdTalkClose(true); open('four'); } }, { label: 'The bird bells', run: () => { wdTalkClose(true); open('song'); } }, { label: 'The patchwork map', run: () => { wdTalkClose(true); open('map'); } }]), bye: 'Not now' });
 }
 function _gfgBoothCount(id, day) { try { if (id === 'four') return Number(gpGet('f4.' + day, 0)) || 0; if (id === 'song') return Number(gpGet('sg.' + day, 0)) || 0; if (id === 'map') return gpGet('map.' + day) ? 1 : 0; } catch (e) { /* none */ } return 0; }
 /** On a fair day, the first win of the day at each of the booth's games gives a tier-1 prize (polled a second at a time). */
