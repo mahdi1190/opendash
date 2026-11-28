@@ -518,6 +518,8 @@ function gardenFairProgramme() {
         list.appendChild(row);
       }
       if (!list.childElementCount) list.appendChild(_gdpEl('p', 'muted', 'Nothing is out just now.'));
+      // (step 2) the Vale Show's entries, from here too: where no marquee or table fits, this is the way in
+      try { const S = typeof gardenFairShowNow === 'function' ? gardenFairShowNow() : null; if (S && S.stage !== 'early') { const row = _gdpEl('div', 'gfa-prog-row'), t = _gdpEl('span', 'gfa-prog-t'); t.appendChild(_gdpEl('b', null, 'The Vale Show')); t.appendChild(_gdpEl('small', 'muted', S.stage === 'entries' ? 'Enter your best: entries close on Sunday at noon.' : 'See the tables and the rosettes.')); row.appendChild(t); row.appendChild(uiButton({ label: S.stage === 'entries' ? 'Enter' : 'See', icon: 'award', size: 'sm', run: () => { try { document.querySelector('.wd-pagedlg .dialog-close, .wd-pagedlg [aria-label="Close"]')?.click(); } catch (e) { /* closed */ } setTimeout(() => gardenFairShowOpen(S.stage === 'entries' ? 'enter' : 'look'), 120); } })); list.appendChild(row); } } catch (e) { /* no Show */ }
       el.appendChild(list);
     } });
 }
@@ -600,6 +602,9 @@ function gardenFairWire() {
     let v = -1; for (const k of Object.keys(W)) { const mm = /^fa\.at\.(\d+)$/.exec(k); if (mm) v = Math.max(v, Number(mm[1])); } if (v >= 0) out.v = Math.min(9999, v);
     const y = String(_gdToday()).slice(0, 4), r = [W['fa.yr.' + y + '.bell'], W['fa.yr.' + y + '.coconut'], W['fa.yr.' + y + '.ducks'], W['fa.yr.' + y + '.rings']].map(n => Math.max(0, Math.min(999, Math.floor(Number(n) || 0))));
     if (r.some(Boolean)) out.r = r;
+    // (step 2) your Vale Show entries, this year's Year Wheel stamps (public events only)
+    try { const sh = typeof gardenFairShowWire === 'function' ? gardenFairShowWire() : null; if (sh) out.sh = sh; } catch (e) { /* optional */ }
+    try { const yw = typeof gardenFairYearWire === 'function' ? gardenFairYearWire() : 0; if (yw) out.yw = yw; } catch (e) { /* optional */ }
     return Object.keys(out).length ? out : null;
   } catch (e) { return null; }
 }

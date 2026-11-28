@@ -251,9 +251,9 @@ try {
 } catch (e) { out.push('  (no thumbnail: ' + e.message + ')'); }
 
 /* ---------- the catalog: every prize and souvenir has a row ---------- */
-{ const cat = src('src/app/94-garden-0catalog.js'), ids = [].concat(...Object.values(R.FAIR_PRIZES), R.FAIR_SOUVENIRS, ['fair-bell-medal', 'fair-ride-ribbon']);
+{ const cat = src('src/app/94-garden-0catalog.js'), ids = [].concat(...Object.values(R.FAIR_PRIZES), R.FAIR_SOUVENIRS, ['fair-bell-medal', 'fair-ride-ribbon'], R.FAIR_SHOW_PRIZES.rosettes, Object.values(R.FAIR_PAIR_KEEPS), ['fair-race-ribbon', 'fair-tug-knot', 'fair-year-wheel']);
   const missing = ids.filter(id => !cat.includes(`_gD('${id}'`)); if (missing.length) faults.push('catalog rows missing: ' + missing.join(', '));
-  let paint = ''; try { paint = src('src/app/94-garden-native-painted-decor-8fair.js'); } catch (e) { paint = ''; }
+  let paint = ''; for (const f of ['src/app/94-garden-native-painted-decor-8fair.js', 'src/app/94-garden-native-painted-decor-8fair2.js']) { try { paint += src(f); } catch (e) { /* not there */ } }
   const unpainted = ids.filter(id => !paint.includes(`'${id}'`)); if (unpainted.length) faults.push('no painter for: ' + unpainted.join(', '));
   out.push('', `PRIZES AND SOUVENIRS: ${ids.length} rows, ${ids.length - missing.length} in the catalog, ${ids.length - unpainted.length} painted`); }
 
