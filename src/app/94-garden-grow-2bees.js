@@ -12,9 +12,10 @@
      gardenGrowFolkTalk(row, F, S)   (H26) the beekeeper's word on each new honey you bottled; honey in the gift basket
      GROW_LETTERS                    (H25) the beekeeper's letters: a spare hive, then the pollen brush
    Rule 17: a hive is any decoration whose effect is `hive`, or any built land feature that gives honey; the land, landforms and
-   trees in reach are read from the layout's cells and kinds, never by name.
+   trees in reach are read from the layout's own data (cells, section kinds, landform kinds, a plaza's lime tree), never by name and
+   never from what happens to be painted near the camera, so every device (and the assistant's engine) makes the same honey.
    ============================================================ */
-const _gwb = { f: new Map(), fRev: '', forms: null, formsId: null, trunks: null, trunkSig: '' };
+const _gwb = { f: new Map(), fRev: '', forms: null, formsId: null };
 const GWB_MASS = Object.freeze(['clover', 'lavender', 'thyme', 'rosemary', 'sage', 'chives', 'chamomile', 'water-mint', 'bramble', 'cow-parsley', 'meadow-grass', 'four-leaf-clover', 'heather']);
 const GWB_LAND_WORDS = Object.freeze({ meadow: 'the meadow', orchard: 'the orchard', wood: 'the woods', dell: 'the dell', reed: 'the reeds', pondedge: 'the pond', rock: 'the rocks', herb: 'the herb beds', green: 'the green', berry: 'the fruit beds', mountain: 'the fells', 'rock-wall': 'the rocks' });
 
@@ -25,15 +26,6 @@ function _gwbFormKinds() {
   if (_gwb.formsId !== D) { _gwb.formsId = D; _gwb.forms = new Map((D.landforms || []).map(l => [l.id, l.kind])); }
   return _gwb.forms;
 }
-function _gwbTrunks() {
-  try {
-    const sig = typeof _gwTrunkSig === 'function' ? _gwTrunkSig() : 'x';
-    if (typeof _ga !== 'undefined' && _ga.trunks && _ga.trunks.length && _ga.trunkSig === sig) return _ga.trunks;   // (the act system's list for the same trees: never built twice)
-    if (!_gwb.trunks || sig !== _gwb.trunkSig) { _gwb.trunkSig = sig; _gwb.trunks = typeof _gwPaintedTrunks === 'function' && typeof gardenIslandData === 'function' ? _gwPaintedTrunks(gardenIslandData()) : []; }
-  } catch (e) { _gwb.trunks = []; }
-  return _gwb.trunks || [];
-}
-function _gwbSpecies(sp) { for (const w of String(sp || '').toLowerCase().replace(/^tree\./, '').split(/[^a-z]+/)) if (GROW_FORAGE.species[w]) return [w, GROW_FORAGE.species[w]]; return null; }
 /** The tally of a hive's reach. h: { uid, x, y, w, h }. */
 function gardenGrowForage(h, m) {
   const rev = (m.visit ? m.visit.key : String(typeof _gd !== 'undefined' ? _gd.rev : 0)) + '|' + m.season + '|' + m.today;
@@ -62,12 +54,8 @@ function gardenGrowForage(h, m) {
     if (srcs) { for (const s of String(srcs).split('|')) add(s, F.w.land, GWB_LAND_WORDS[lk] || ''); continue; }
     if (!c.beach && !c.route && !c.solid && !c.staticId && !c.reservation && !(L && L.green) && !(m.occ && m.occ.get(x + ',' + y))) add(F.grass, F.w.grass, 'clover in the grass');
   }
-  // painted trees in reach, by their species (lime, and fruit trees in blossom)
-  for (const t of _gwbTrunks()) {
-    const tx = (t.x0 + t.x1) / 2, ty = t.y1; if (!near(tx, ty)) continue;
-    const s = _gwbSpecies(t.sp); if (!s) continue;
-    add(s[1], F.w.species, s[1] === 'lime' ? 'lime trees' : 'blossom on the fruit trees');
-  }
+  // trees the layout itself names (a plaza's lime tree: its data, not its picture), so every device makes the same honey
+  try { const D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; for (const pz of (D && D.presentation && D.presentation.plazas) || []) if (pz && pz.lime && Number.isFinite(pz.lime.x) && near(pz.lime.x, pz.lime.y)) add(F.species.lime || 'lime', F.w.species, 'the lime tree on the green'); } catch (e) { /* a layout with no green */ }
   const total = Object.values(tally).reduce((a, b) => a + b, 0);
   const out = { tally, total, who, honey: gardenGrowHoneyOf(tally) };
   _gwb.f.set(ck, out);
@@ -75,7 +63,7 @@ function gardenGrowForage(h, m) {
 }
 /** 'clover in the grass and daisies': the two biggest reasons, in words. */
 function _gwbWhy(F) {
-  const all = Object.entries(F.who).sort((a, b) => b[1] - a[1]).map(r => r[0]).filter(Boolean), out = [], first = (w) => String(w).split(' ')[0];
+  const all = Object.entries(F.who).sort((a, b) => b[1] - a[1]).map(r => r[0]).filter(Boolean), out = [], first = (w) => String(w).replace(/^the /, '').split(' ')[0];
   for (const w of all) { if (out.some(o => first(o) === first(w))) continue; out.push(w); if (out.length === 2) break; }   // (never "clover and clover in the grass")
   return out.join(' and ');
 }
@@ -159,8 +147,8 @@ function _gwbActRows(px, py) {
     const x = d.x + (d.def.w || 1) / 2, y = d.y + (d.def.h || 1);
     if (Math.hypot(x - px, (y - py) * 1.3) > 1.6) continue;
     const info = gardenGrowHiveInfo(d, m);
-    if (info && info.ready) out.push({ key: 'gw:hive:' + d.uid, src: 'gw:hive:' + d.uid, act: 'gw', words: info.label, x, y, pri: 0.4, run: () => { const r = gardenCollect(d.uid); if (r && !r.ok && r.msg) gardenToast(r.msg, { icon: 'hexagon' }); return true; } });
-    out.push({ key: 'gw:look:' + d.uid, src: 'gw:look:' + d.uid, act: 'gw', words: 'Look in on the bees', x, y, pri: info && info.ready ? 0.1 : 0.3, run: () => { gardenGrowLookIn(d); try { gardenDecorBubble(d, m); } catch (e) { /* the bubble is a nicety */ } return true; } });
+    if (info && info.ready) out.push({ key: 'gw:hive:' + d.uid, src: 'gw:hive:' + d.uid, act: 'gw', words: info.label, x, y, pri: 1.2, run: () => { const r = gardenCollect(d.uid); if (r && !r.ok && r.msg) gardenToast(r.msg, { icon: 'hexagon' }); return true; } });
+    out.push({ key: 'gw:look:' + d.uid, src: 'gw:look:' + d.uid, act: 'gw', words: 'Look in on the bees', x, y, pri: info && info.ready ? 0.6 : 0.9, run: () => { gardenGrowLookIn(d); try { gardenDecorBubble(d, m); } catch (e) { /* the bubble is a nicety */ } return true; } });
   }
   return out;
 }

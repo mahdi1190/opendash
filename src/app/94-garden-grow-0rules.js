@@ -100,7 +100,7 @@ const GROW_HONEY = Object.freeze({
 const _GROW_SRC = new Map(GROW_HONEY.sources.map(s => [s.id, s]));
 /* What gives which source. plants: by plant id (a 2-cell plant counts double); cats: by category (flowers and wildflowers are a meadow's
    worth); trees: fruit trees in blossom in spring; land: by the kind of a land section (sampled across the reach); forms: by the
-   layout's landform kind; species: by a painted tree's species word; grass: open, unmown grass (clover in the lawn). */
+   layout's landform kind; species: a tree the layout names by its species (a plaza's lime); grass: open, unmown grass (clover in the lawn). */
 const GROW_FORAGE = Object.freeze({
   plants: Object.freeze({ clover: 'clover', 'four-leaf-clover': 'clover', lavender: 'lavender', sunflower: 'sunflower', 'golden-sunflower': 'sunflower', thyme: 'thyme', rosemary: 'thyme', sage: 'thyme', chives: 'thyme', chamomile: 'thyme',
     'water-mint': 'watermint', bramble: 'bramble', raspberry: 'bramble', blackcurrant: 'bramble', gooseberry: 'bramble', blueberry: 'bramble' }),
