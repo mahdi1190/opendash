@@ -195,6 +195,8 @@ function _gfHorseSvg(i, rider) {
   // the brass pole through the horse, from the floor (a little below: it slides through the platform) up into the canopy
   s += A.P('#8a6a2a', A.rect(-1.6, -C.pole, 3.2, C.pole + 6)) + A.P('#e8c870', A.rect(-1.6, -C.pole, 1.1, C.pole + 6), 0.8);
   for (let y = -C.pole + 4; y < 0; y += 7) s += A.P('#f4dc8a', `M-1.6 ${y}l3.2 -2.4v1.4l-3.2 2.4z`, 0.7);
+  // a rider sits behind the horse's body, which hides the legs: only the top half shows above the saddle (no clip: it is drawn natively)
+  if (rider && rider.body) s += rider.body;
   // the horse, about 0.9 H: body, neck and head forward (left), legs in a gallop, a carved saddle and a flowing mane
   const y = -20;
   s += A.P(bt[1], `M-20 ${y - 6}q-2 -9 8 -10l18 0q8 1 8 9q0 7 -8 8l-18 0q-8 0 -8 -7z`) + A.P(bt[0], `M-19 ${y - 7}q-1 -7.4 7.4 -8.4l17 0q6.4 1 6.6 7q-0.2 5 -6.6 6l-17 0q-7.6 0 -7.4 -4.6z`);
@@ -205,19 +207,19 @@ function _gfHorseSvg(i, rider) {
   s += A.P(_gfT(mane)[1], `M14 ${y - 9}q8 -2 9 6q-4 -2 -8 0z`);
   s += A.P(st[1], `M-8 ${y - 16}q6 -5 14 0l-1 6q-6 2 -12 0z`) + A.P(st[0], `M-7.4 ${y - 15.6}q5.6 -4.4 12.6 0l-0.8 4.6q-5.6 1.6 -11 0z`) + A.S(GFA_PAL.gold, 0.9, `M-8 ${y - 10}q7 2 13 0`, 0.9);
   s += A.S(GFA_PAL.gold, 0.8, `M-21 ${y - 28}l6 2M-19 ${y - 22}l12 4`, 0.85);   // (the bridle)
-  if (rider) s += rider;
+  if (rider && rider.leg) s += rider.leg;
   return `<g data-h="1">${s}</g>`;
 }
-/** A rider in their own look on a horse: the figure side on from the hips up over the saddle, one leg down the near side. */
+/** A rider in their own look on a horse: { body, leg }. The figure side on (flat colours: a painted figure's shading brings its own
+ *  gradients, which a sprite does not carry), sitting in the saddle behind the horse's body; one leg down the near side, over it. */
 function gardenFairRiderSvg(avatar) {
   try {
-    if (typeof gartPlayerSvg !== 'function') return '';
-    const fig = gartPlayerSvg(avatar, { dir: 'e', pose: 'idle', motion: false }); if (!fig) return '';
-    const S = typeof GW_SCALE === 'number' ? GW_SCALE : 0.592, uid = 'gfr' + (GART.hash(JSON.stringify(avatar)) % 99999);
-    // (facing left with the horse: the side-on figure faces right, so it is mirrored; clipped at the hips, which sit in the saddle)
-    return `<clipPath id="${uid}"><rect x="-40" y="-80" width="80" height="54"/></clipPath><g transform="translate(-1 -18) scale(${-S} ${S})"><g clip-path="url(#${uid})">${fig}</g></g>`
-      + GART.P('#3a4a6a', 'M-2 -21q-1 6 1 12l3 -1q-1 -6 0 -11z') + GART.P('#2a2420', GART.ell(0, -8.4, 3, 1.6));
-  } catch (e) { return ''; }
+    if (typeof gartPlayerSvg !== 'function') return null;
+    const fig = gartPlayerSvg(avatar, { dir: 'e', pose: 'idle', motion: false, flat: true }); if (!fig) return null;
+    const S = typeof GW_SCALE === 'number' ? GW_SCALE : 0.592;
+    // (facing left with the horse: the side-on figure faces right, so it is mirrored)
+    return { body: `<g transform="translate(-1 -19.5) scale(${-S} ${S})">${fig}</g>`, leg: GART.P('#3a4a6a', 'M-2 -24q-1 7 1 13l3 -1q-1 -7 0 -12z') + GART.P('#2a2420', GART.ell(0, -10.4, 3, 1.6)) };
+  } catch (e) { return null; }
 }
 function _gfHorsePos(i, ang, out) {
   const C = GFA_CAR, a = ang + i * Math.PI / 4, o = out || {};
