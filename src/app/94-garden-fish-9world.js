@@ -189,6 +189,7 @@ function gardenBoatAsk() {
   return true;
 }
 function gardenBoatIn() {
+  if (typeof gardenSeaBoard === 'function' && gardenSeaBoard('rowing')) return;   // (Phase 4, H16) the rowing boat is a boat of the sea engine: drawn as one boat on every screen, she leaves her post (94-garden-zz-9sea-1boat.js)
   const C = GARDEN_CATCH_CELLS.boatIn;
   _gw.boat = true; _gw.path = []; _gw.reach = null; _gw.px = C.x; _gw.py = C.y;
   _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' });
@@ -196,6 +197,7 @@ function gardenBoatIn() {
   if (typeof _gdgNote === 'function') _gdgNote('Click the water to row there and cast. The arrow keys row too.', icon('ship'));
 }
 function gardenBoatOut() {
+  if (typeof gardenSeaAboard === 'function' && gardenSeaAboard() && typeof gardenSeaLeave === 'function') { gardenSeaLeave(); return; }   // (Phase 4, H16)
   const hop = () => { const C = GARDEN_CATCH_CELLS.boatOut; _gw.boat = false; _gw.path = []; _gw.reach = null; _gw.px = C.x; _gw.py = C.y; _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); gardenBoatHud(); };
   const home = GARDEN_CATCH_CELLS.boatIn;
   if (_gwFishBusy()) _gwFishCancel();

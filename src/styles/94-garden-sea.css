@@ -1,0 +1,26 @@
+/* Out on the water (FUN-ROADMAP Phase 4, 94-garden-zz-9sea-*.js): the boat's corner (the wind, what you can do aboard) and the paint card.
+   The corner sits where the old "Row back to shore" pill sat, clear of the tool ring and the hotbar, and grows upwards only. */
+.gsea-hud { position: absolute; z-index: 5; right: 12px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(320px, calc(100% - 24px)); pointer-events: none; }
+.gsea-hud > * { pointer-events: auto; }
+.gsea-wind { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 1px solid var(--border-subtle); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow-md); font-size: var(--text-sm); color: var(--fg); }
+.gsea-wind svg { flex: none; color: color-mix(in srgb, var(--fg) 82%, #2f6aa8); }
+.gsea-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.gsea-b { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border: 1px solid var(--border-subtle); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow-md); font: inherit; font-size: var(--text-sm); color: var(--fg); cursor: pointer; }
+.gsea-b:hover { background: var(--surface); }
+.gsea-b:focus-visible { outline: 2px solid var(--accent, #2f6aa8); outline-offset: 2px; }
+.gsea-b .icon, .gsea-b svg { width: 16px; height: 16px; }
+.gsea-b.is-hot { border-color: color-mix(in srgb, var(--sw-amber, #e8a83a) 70%, var(--border-subtle)); background: color-mix(in srgb, var(--sw-amber, #e8a83a) 30%, var(--surface)); animation: gsea-hot 0.8s ease-in-out infinite alternate; }
+@keyframes gsea-hot { from { transform: scale(1); } to { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .gsea-b.is-hot { animation: none; } }
+/* the paint card */
+.gsea-paint .gsea-pv { display: flex; justify-content: center; margin: 2px 0 8px; padding: 6px; border-radius: 12px; background: linear-gradient(#cfe4ec, #9cc3d0); }
+.gsea-row { margin: 8px 0; }
+.gsea-rowh { font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px; }
+.gsea-sw { display: flex; flex-wrap: wrap; gap: 6px; }
+.gsea-swb { min-width: 28px; height: 28px; padding: 0 8px; border: 2px solid var(--border-subtle); border-radius: 8px; background: var(--sw, var(--surface)); font: inherit; font-size: var(--text-sm); color: var(--fg); cursor: pointer; }
+.gsea-swb[style] { width: 28px; padding: 0; }
+.gsea-swb[aria-checked="true"] { border-color: var(--fg); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--fg) 60%, transparent); }
+.gsea-swb.is-locked { opacity: 0.35; cursor: not-allowed; background-image: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--fg) 30%, transparent) 4px 5px); }
+.gsea-name { display: flex; align-items: center; gap: 10px; margin: 10px 0 4px; font-size: var(--text-sm); font-weight: 600; }
+.gsea-name input { flex: 1; }
+.gsea-note { font-size: var(--text-sm); margin: 6px 0 0; }
