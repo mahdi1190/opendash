@@ -127,7 +127,7 @@ function _gskMarks() { try { const L = gpGet('sea.tgts', null); return Array.isA
 function _gskMarkAdd(t) {
   if (!t || (typeof gpVisiting === 'function' && gpVisiting())) return;
   const sk = _gskSeasonKey(), L = _gskMarks().filter(r => r[0] !== t.key); L.push([t.key, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, sk, String(t.words || '').slice(0, 60)]);
-  try { gpSet('sea.tgts', L.slice(-8)); } catch (e) { /* not kept */ }
+  gardenSeaSet('sea.tgts', L.slice(-8));
 }
 /** Walk within two cells of a "?" and it is found. */
 function _gskFoundCheck() {
@@ -163,7 +163,7 @@ function gardenSeaLookOut(src) {
   if (!far && !tgt) { L.phase = 'idle'; _gskSay('Out over the vale, as far as you can see. Nothing new from up here this season.'); }
   // the first time at this viewpoint
   if (!(typeof gpVisiting === 'function' && gpVisiting()) && !gpGet('sea.view.' + src.key, 0)) {
-    try { gpSet('sea.view.' + src.key, _gdToday()); gpSet('sea.views', (Number(gpGet('sea.views', 0)) | 0) + 1); _grGive('sea.view.' + src.key, { x: GSK.xp }); } catch (e) { /* not kept */ }
+    try { gardenSeaSet('sea.view.' + src.key, _gdToday()); gardenSeaSet('sea.views', (Number(gpGet('sea.views', 0)) | 0) + 1); _grGive('sea.view.' + src.key, { x: GSK.xp }); } catch (e) { /* not kept */ }
     try { if (typeof _gseaFirst === 'function') _gseaFirst('lookout'); } catch (e) { /* fine */ }
   }
   if (tgt) _gskMarkAdd(tgt);
@@ -192,7 +192,8 @@ function _gskBounds() {
   else if (L.phase === 'hold') { C = L.tgt; pad = 5; }
   else if (L.phase === 'back') { const k = _gskEase(t / GSK.back), a = L.tgt || L.sea || P; C = { x: a.x + (P.x - a.x) * k, y: a.y + (P.y - a.y) * k }; pad = 5 - 3 * k; }
   if (!C) return null;
-  const B = _gsk.bnd, x0 = Math.min(P.x, C.x) - pad, x1 = Math.max(P.x, C.x) + pad, y0 = Math.min(P.y, C.y) - pad * 0.8, y1 = Math.max(P.y, C.y) + pad * 0.8;
+  const up = L.src && L.src.floor ? (L.src.h || 0) / W.cellH + 2.4 : 0;   // (up on a floor: your figure is drawn that high, and stays in the frame)
+  const B = _gsk.bnd, x0 = Math.min(P.x, C.x) - pad, x1 = Math.max(P.x, C.x) + pad, y0 = Math.min(P.y - up, C.y) - pad * 0.8, y1 = Math.max(P.y, C.y) + pad * 0.8;
   B.x = x0 * W.cellW; B.y = W.sky + y0 * W.cellH; B.width = Math.max(1, (x1 - x0) * W.cellW); B.height = Math.max(1, (y1 - y0) * W.cellH);
   return B;
 }

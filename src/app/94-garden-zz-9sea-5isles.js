@@ -477,7 +477,16 @@ if (typeof gardenRoomHear === 'function') {
       const R = gardenRoomRowExtra(ev && ev.i); if (!R || !A) return r;
       const M = typeof _gsea !== 'undefined' && _gsea.me, crew = M && !M.boat.mine && M.boat.helm === A.w;
       if (ev.e === 'in' && crew && !(_grm.on && _grm.R)) { _gseaSay('follow', (A.n || 'The helm') + ' is sailing out. You go too.', 3000, 0); _gsiGo(R, R.name, ''); }
-      else if (ev.e === 'out' && crew && _grm.on && _grm.R && _grm.R.isle === R.isle && !R.down) { _gsiSay((A.n || 'The helm') + ' is pushing off. Back to the boat.', 2600); setTimeout(() => { try { if (_grm.R && _grm.R.isle === R.isle) gardenRoomLeave(); } catch (e) { /* gone */ } }, 2200); }
+      else if (ev.e === 'out' && crew && _grm.on && _grm.R && _grm.R.isle === R.isle && !R.down) {   // (out of the isle's first scene: home, unless it was only up the stair or in at the hut's door)
+        setTimeout(() => {
+          try {
+            const now = A.rm && gardenRoomRowExtra(A.rm); if (now && now.isle === R.isle) return;
+            if (!(_grm.R && _grm.R.isle === R.isle)) return;
+            _gsiSay((A.n || 'The helm') + ' is pushing off. Back to the boat.', 2600);
+            setTimeout(() => { try { if (_grm.R && _grm.R.isle === R.isle) gardenRoomLeave(); } catch (e) { /* gone */ } }, 2200);
+          } catch (e) { /* as it is */ }
+        }, 1400);
+      }
       else if (ev.e === 'in' && !crew && !R.down && Date.now() - _gsi.followT > 20000) { _gsi.followT = Date.now(); try { gardenMessage((A.n || 'A friend') + ' sailed out to ' + R.name.replace(/^The /, 'the ') + '.', { ms: 5200 }); } catch (e) { /* quiet */ } }   // clock-ok: a quiet line now and then
     } catch (e) { /* only a note */ }
     return r;

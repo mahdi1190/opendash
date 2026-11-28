@@ -279,12 +279,15 @@ function gardenSeaLook() {
 }
 /** Is a colour, motif or flag yours to use? The first few of each are free; the rest are earned (sea:paint:<part><n> in the wallet). */
 function gardenSeaLookOpen(part, i) { if (i < GARDEN_BOAT_LOOKS.free) return true; try { return gardenHas('sea:paint:' + part + i) > 0; } catch (e) { return false; } }
+/** A mark that changes nothing on the stage (seen, a count, a list for the map): kept without drawing the garden again (a full repaint is
+ *  a long task). */
+function gardenSeaSet(k, v) { try { _gdG().seen['pl.' + k] = v; if (typeof _gdSaveQuiet === 'function') _gdSaveQuiet(); else _gdSave(); } catch (e) { /* not ready */ } }
 /** An isle's marks on your own device (bits of GSEA_BIT), 0 when none. */
-function gardenSeaIsleBits(id) { try { return Number(gpGet('sea.m.' + String(id), 0)) | 0; } catch (e) { return 0; } }
+function gardenSeaIsleBits(id) { let b = 0; try { b = Number(gpGet('sea.m.' + String(id), 0)) | 0; if (typeof gardenHas === 'function' && gardenHas('sea:moor:' + String(id)) > 0) b |= GSEA_BIT.moor; } catch (e) { b = 0; } return b; }   // (a mooring is a thing you built: its ledger line, so Undo takes it back too)
 /** Set a mark on an isle (your own device; never on a visit's saved copy). Returns true when it is new. */
 function gardenSeaIsleMark(id, bit) {
   const now = gardenSeaIsleBits(id); if (now & bit) return false;
-  try { if (typeof gpVisiting === 'function' && gpVisiting() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; gpSet('sea.m.' + String(id), now | bit); return true; } catch (e) { return false; }
+  try { if (typeof gpVisiting === 'function' && gpVisiting() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; gardenSeaSet('sea.m.' + String(id), (Number(gpGet('sea.m.' + String(id), 0)) | 0) | bit); return true; } catch (e) { return false; }
 }
 /** Is an isle's Field Journal page open (H11): once you have landed there. */
 function gardenSeaIsleKnown(pageId) { const I = gardenSeaIsle(pageId); return !!I && (gardenSeaIsleBits(I.id) & GSEA_BIT.landed) > 0; }

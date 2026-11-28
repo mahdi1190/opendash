@@ -71,8 +71,8 @@ function _gsfSheepStep(S, sp, dt) {
   const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(), p = _gsfSheepAt(S.F, S.i, now, S.at);   // clock-ok: the shared wander
   // shy of you: a step or two away while you are close, back when you go
   const dx = p.x + S.off.x - _gw.px, dy = p.y + S.off.y - _gw.py, d = Math.hypot(dx, dy);
-  const want = d < 1.6 && d > 0.01 ? { x: S.off.x + dx / d * (1.6 - d), y: S.off.y + dy / d * (1.6 - d) * 0.7 } : { x: S.off.x * 0.98, y: S.off.y * 0.98 };
-  S.off.x += (want.x - S.off.x) * Math.min(1, dt * 3); S.off.y += (want.y - S.off.y) * Math.min(1, dt * 3);
+  const shy = d < 1.6 && d > 0.01, wx = shy ? S.off.x + dx / d * (1.6 - d) : S.off.x * 0.98, wy = shy ? S.off.y + dy / d * (1.6 - d) * 0.7 : S.off.y * 0.98, k = Math.min(1, dt * 3);   // (numbers, no object a frame)
+  S.off.x += (wx - S.off.x) * k; S.off.y += (wy - S.off.y) * k;
   sp.x = p.x + S.off.x; sp.y = p.y + S.off.y;
   if (!sp.node) return;
   if (S.node !== sp.node) { S.node = sp.node; S.head = sp.node.querySelector('.gsf-head'); S.inner = sp.node.querySelector('.gsf-sheep'); S.key = ''; }   // (its parts, found once for each drawing of it)
