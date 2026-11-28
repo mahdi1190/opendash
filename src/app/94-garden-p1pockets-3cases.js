@@ -693,7 +693,13 @@ function _p1muFlySetup(R, S) {
   for (const it of S.items.values()) {
     const sl = it.sl; if (!it.ex || it.state !== 1) continue;
     const h = p1Hash(sl.id);
-    if (sl.mode === 'swim') { const T0 = lay.tank, L = it.ex.width / P1TX.K, Hh = it.ex.height / P1TX.K, lo = T0.x0 + L / 2 + 10, hi = T0.x1 - L / 2 - 10, amp = Math.max(20, Math.min(170, (hi - lo) / 2.2)), cx = Math.max(lo + amp, Math.min(hi - amp, sl.x)); S.fly.push({ it, mode: 'swim', cx, cy: Math.max(T0.y0 + 14 + Hh / 2, Math.min(T0.y1 - 28 - Hh / 2, sl.y)), amp, sp: .18 + (h % 7) * .03, ph: (h % 628) / 100 }); }
+    if (sl.mode === 'swim') {
+      const T0 = lay.tank, L = it.ex.width / P1TX.K, Hh = it.ex.height / P1TX.K, lo = T0.x0 + L / 2 + 10, hi = T0.x1 - L / 2 - 10, amp = Math.max(20, Math.min(170, (hi - lo) / 2.2)), cx = Math.max(lo + amp, Math.min(hi - amp, sl.x));
+      // a night fish rests near the bottom by day, barely moving; by night it is out and about
+      let night = false; try { const d = gardenFishDef(sl.id); night = !!(d && d.tod && d.tod.length && d.tod.every(t => t === 'night' || t === 'dusk')); } catch (e) { night = false; }
+      const resting = night && _p1muBand() === 'day', bottom = T0.y1 - 28 - Hh / 2;
+      S.fly.push({ it, mode: 'swim', cx, cy: resting ? bottom : Math.max(T0.y0 + 14 + Hh / 2, Math.min(bottom, sl.y)), amp: resting ? Math.min(amp, 18) : amp, sp: (resting ? .3 : 1) * (.18 + (h % 7) * .03), ph: (h % 628) / 100 });
+    }
     else if (sl.mode === 'fly') { const air = flying++ < 10; S.fly.push({ it, mode: air ? 'air' : 'rest', cx: sl.x, cy: air ? 140 + (h % 5) * 26 : sl.y, ax: 60 + (h % 50), ay: 26 + (h % 17), a: .3 + (h % 9) * .04, b: .5 + (h % 7) * .05, ph: (h % 628) / 100 }); }
     else if (sl.mode === 'pin') S.fly.push({ it, mode: 'pin', ph: (h % 628) / 100 });
   }
