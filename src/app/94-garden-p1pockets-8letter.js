@@ -262,13 +262,13 @@ function _p1ltFriendsIn(home) {
       W[rk] = { c: r[2], t: [r[3], r[4], r[5]].filter(x => x !== P1LT.none), k: r[6] !== P1LT.none ? (P1_TUCKS[r[6]] || '') : '', a: _gdToday(), f: f.id, h: home ? 0 : 1 };
       if (home) p1MailDrop(('p1-fl-' + pair + '-' + r[1]).slice(0, 43));
       _wdSave();
-      try { if (typeof wdAmbient === 'function') wdAmbient(`A letter from ${typeof _gscFirst === 'function' ? _gscFirst(f.id) : 'a friend'}${home ? ' in your mailbox' : ' waits at the post box'}.`, 5000, 'post'); } catch (e) { /* only words */ }
+      try { if (typeof wdAmbient === 'function') wdAmbient(`A letter from ${p1FirstOr(f.id, 'a friend')}${home ? ' in your mailbox' : ' waits at the post box'}.`, 5000, 'post'); } catch (e) { /* only words */ }
     }
   }
 }
 function _p1ltMyName() { try { const me = window.Friends && Friends.me && Friends.me(); const n = me && (me.name || (me.profile && me.profile.name)); return n ? String(n).split(/\s+/)[0] : 'friend'; } catch (e) { return 'friend'; } }
 function _p1ltFriendLetter(rec) {
-  const who = typeof _gscFirst === 'function' ? _gscFirst(rec.f) : 'A friend';
+  const who = p1FirstOr(rec.f, 'A friend');
   const text = p1LetterText(rec.c, rec.t, _p1ltMyName()).split('\n');
   if (rec.k) text.push(`Tucked in with it: ${p1ItemA(rec.k)}.`);
   return { from: who, sign: who, text, gift: rec.k ? { [rec.k]: 1 } : {} };

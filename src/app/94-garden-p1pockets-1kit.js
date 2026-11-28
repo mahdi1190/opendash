@@ -48,6 +48,9 @@ function gardenP1ShownName(fid) {
     return n.slice(0, 22);
   } catch (e) { return ''; }
 }
+/** A friend's first name as you see them, or `none` when they are not (or no longer) among your friends: never "A", the first word of
+ *  "A friend" (a plaque read "Given by A" for a friend no longer in your list). For ids kept and shown later: plaques, displays, letters. */
+function p1FirstOr(fid, none) { try { return fid && typeof _gscFriend === 'function' && _gscFriend(fid) && typeof _gscFirst === 'function' ? _gscFirst(fid) : none; } catch (e) { return none; } }
 
 /* ---------- the dispatchers ---------- */
 function gardenP1ActRows(px, py) {

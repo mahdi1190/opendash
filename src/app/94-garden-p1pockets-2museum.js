@@ -410,7 +410,7 @@ function _p1muPlaque(s, r, here) {
 function gardenMuseumByWords(r, here) {
   if (!r) return '';
   here = here || { visit: false };
-  if (!here.visit) return r.by ? 'Given by ' + (typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend') : 'Given by you';
+  if (!here.visit) return r.by ? 'Given by ' + p1FirstOr(r.by, 'a friend') : 'Given by you';
   if (r.by === 'you') return 'Given by you';
   if (r.by === 'friend') return r.byName ? 'Given by ' + r.byName : 'Given by a friend';
   return 'Given by ' + (here.first || 'your friend');

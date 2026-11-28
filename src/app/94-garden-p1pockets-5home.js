@@ -141,7 +141,7 @@ function _p1hPlaque(r, fk) {
   const sp = r.sp;
   if (sp) { const where = gardenSpecWhere(sp), withw = gardenSpecWith(sp), day = gardenSpecDay(sp.d).replace(/ \d{4}$/, ''); line += ` ${r.w === 'b' ? 'Netted' : 'Caught'}${day ? ' on ' + day : ''}${where ? ' ' + where : ''}${withw ? ', ' + withw : ''}.`; }
   else if (r.w !== 'f' && r.w !== 'b') { const fact = typeof _gb2mFact === 'function' ? _gb2mFact(r.w, r.id) : ''; if (fact) line += ' ' + fact; }
-  if (r.by) line += ` From ${typeof _gscFirst === 'function' ? _gscFirst(r.by) : 'a friend'}.`;
+  if (r.by) line += ` From ${p1FirstOr(r.by, 'a friend')}.`;
   if (fk === 'trophy' && r.i === 0) line = 'Your heaviest ever: ' + line.charAt(0).toLowerCase() + line.slice(1);
   return line;
 }

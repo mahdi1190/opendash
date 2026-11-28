@@ -276,7 +276,7 @@ function _p1tbCredit() {
     const lk = 'p1tbv.' + fid + '.' + key, g = _gdG();
     if (!g.led[lk]) { g.led[lk] = { d: _gdToday(), k: 'p1', n: 1, i: items }; for (const s of R.s) { const id = p1TumbleOut(key, s, -1); if (!W['p1.tsk.' + id]) W['p1.tsk.' + id] = _gdToday(); } }
     delete W[k]; _gdSaveQuiet();
-    const who = typeof _gscFirst === 'function' ? _gscFirst(fid) : 'A friend';
+    const who = p1FirstOr(fid, 'A friend');
     p1Say(`${who} opened the tumbler. Your pebble${R.s.length > 1 ? 's' : ''} came out as ${names.map(n => p1A(n)).join(' and ')}. In your pockets now.`, { icon: 'gem', ms: 7000 });
   }
 }
