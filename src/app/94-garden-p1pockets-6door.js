@@ -143,6 +143,27 @@ const P1_DOOR = Object.freeze([
   // mornings and evenings
   _p1dr('gull-morning', 'gull', 'shell', 'shell', { 'sh:periwinkle': 2 }, 'Two periwinkles on the step, side by side. The gull who left them is already out at sea, a white dot.', { need: { t: 'morning' } }),
   _p1dr('wick-evening', 'wick', 'feather', 'feather', { c: 6 }, 'At dusk, a feather on the step, and somewhere above, a soft “hoo”. Wick says good evening.', { need: { t: 'evening' } }),
+  // more neighbours, more weathers
+  _p1dr('robin-worm', 'robin', 'feather', 'robin', { fertiliser: 1 }, 'A robin on your step with a worm, looking at you as if you were the one who ought to explain yourself. It leaves the worm. You put it on the compost.'),
+  _p1dr('quince-jelly', 'quince', 'jar', 'jelly', { honey: 1 }, 'A pot of quince jelly the colour of a sunset, and a label: “It is my name. I have to.”'),
+  _p1dr('tam-mushroom', 'tam', 'basket', 'mushrooms', { 'crop:field-mushroom': 1 }, 'A clump of mushrooms in a twist of paper. A note: “Grew in my hallway. Better in your garden.”', { need: { s: ['autumn'] } }),
+  _p1dr('pip-forgetmenots', 'pip', 'posy', 'posy', { 'seed:forget-me-not': 1 }, 'A soggy bunch of water forget-me-nots, still dripping, and an otter’s pawprint on the label.', { need: { s: ['spring', 'summer'] } }),
+  _p1dr('wick-acorn', 'wick', 'cone', 'acorn', { fertiliser: 1 }, 'A single acorn, polished as if by a beak, set exactly in the middle of the step. Wick likes things just so.', { need: { s: ['autumn', 'winter'] } }),
+  _p1dr('bramble-labels', 'bramble', 'parcel', 'labels', { 'mat:timber': 1 }, 'A bundle of garden labels, neatly lettered: CARROTS, BEANS, MISC. A card: “For your beds. Use them. Especially MISC.”'),
+  _p1dr('thistle-soup', 'thistle', 'jar', 'soup', { 'seed:carrot': 2 }, 'A flask of soup on the step, still hot, wrapped in a tea towel. “Nettle, dear. Do not make that face.” A packet of carrot seeds for next year’s pot.', { need: { s: ['autumn', 'winter'] } }),
+  _p1dr('angler-bait', 'angler', 'jar', 'bait', { c: 6 }, 'A tin of bait on your step with a note on the lid: “Worms. Do not open indoors.” And a coin, for luck.'),
+  _p1dr('mice-button', 'mice', 'pebble', 'button', { c: 4 }, 'A brass button on the step, polished to a shine. The mice found it, and either want you to have it or want you to know they found it.'),
+  _p1dr('gull-glass', 'gull', 'shell', 'shell', { 'sh:glass-green': 1 }, 'A piece of green sea glass on the step, frosted like a sweet. The gull on the chimney has very good taste.'),
+  _p1dr('wind-leaves', 'wind', 'cone', 'leaves', { fertiliser: 1 }, 'The wind has swept the gold leaves into a heap against your door, as neatly as a broom would. In the middle of the heap, a conker.', { need: { s: ['autumn'] } }),
+  _p1dr('hollin-moss', 'hollin', 'pebble', 'moss', { 'mat:stone': 1 }, 'A cushion of moss on a flat stone, green and soft as velvet. Hollin’s, surely. The stone is a good one.'),
+  _p1dr('quince-eggs', 'quince', 'basket', 'eggs', { egg: 2 }, 'Six painted eggs in a basket, each one a different colour. Two of them are real, and you are allowed to eat those.', { need: { s: ['spring'] } }),
+  _p1dr('perpetua-stamp', 'perpetua', 'note', 'stamp', { c: 3 }, 'A single postage stamp on the step, with a snail on it. The note: “For your first letter. Write to someone. Slowly.”'),
+  _p1dr('pip-ducklings', 'pip', 'feather', 'ducklings', { 'pb:river': 1 }, 'Three ducklings on your step, very lost. You walk them back to the water. Pip waves from the river and throws you a pebble as a thank-you.', { need: { s: ['spring', 'summer'] } }),
+  _p1dr('tam-key', 'tam', 'note', 'key', { c: 5 }, 'An old iron key on the step, rusty and handsome, with a note: “Dug it up. Opens nothing. Keep it anyway.”'),
+  _p1dr('wick-lantern', 'wick', 'jar', 'lantern', { c: 4 }, 'A jam jar lantern on your step, a candle burning low inside it. Wick has left you a light for the evening.', { need: { t: 'evening' } }),
+  _p1dr('snow-prints', 'snow', 'cone', 'prints', { c: 3 }, 'Little footprints in the snow lead up to your door and away again. At the end of them, somebody left a fir cone.', { need: { w: 'snow' } }),
+  _p1dr('squirrel-hazel', 'squirrel', 'cone', 'acorn', { fertiliser: 1 }, 'Hazelnuts in a row along the step. The squirrel watching from the fence plainly thinks this is a bank.', { need: { s: ['autumn'] } }),
+  _p1dr('hollin-kindle-winter', 'hollin', 'parcel', 'parcel', { 'mat:timber': 2 }, 'Two split logs and a bundle of kindling by your door, stacked against the cold. Hollin never knocks.', { need: { s: ['winter'] } }),
   // the rare end (after a long stretch of real work: never said)
   _p1dr('wick-star', 'wick', 'pebble', 'star', { 'ts:rose-quartz': 1 }, 'A small pink stone on your step, still faintly warm, wrapped in a page of star chart: “It came down near you. I think it was meant to.”', { rare: 1 }),
   _p1dr('quince-pie', 'quince', 'cake', 'pie', { honey: 1, flour: 2, c: 15 }, 'A whole cherry pie on your step, the lattice perfect. A card: “For no reason at all. Well, for one reason. You know.”', { rare: 1 }),
@@ -156,7 +177,8 @@ const P1_DOOR = Object.freeze([
 const P1_DOOR_BY = new Map(P1_DOOR.map(r => [r.id, r]));
 // the cards: one for each kind of thing (what), in the order they are first listed
 const P1_DOOR_WHATS = Object.freeze([...new Set(P1_DOOR.map(r => r.what))]);
-const _P1DS_WHAT_NAME = Object.freeze({ hoop: 'A chime hoop', bed: 'A little work bed', tumbler: 'A pebble tumbler', shell: 'A shell', honey: 'A jar of honey', berries: 'Berries', seeds: 'Seeds', mystery: 'A packet with no name', note: 'A note', pressed: 'A pressed flower', feather: 'A feather', pebble: 'A pebble', cake: 'Cake', bread: 'Bread', apples: 'A basket of fruit', mushrooms: 'Mushrooms', eggs: 'Eggs', boots: 'In your boots', hoghouse: 'A hedgehog house', posy: 'A posy', cone: 'A pine cone', pet: 'From your pet', parcel: 'A parcel', snowman: 'Snow', star: 'A warm stone', pie: 'A whole pie', geode: 'A geode', cushion: 'A cushion', map: 'A map', float: 'A float', stick: 'A walking stick', pearls: 'Nearly pearls' });
+const _P1DS_WHAT_NAME = Object.freeze({ hoop: 'A chime hoop', bed: 'A little work bed', tumbler: 'A pebble tumbler', shell: 'A shell', honey: 'A jar of honey', berries: 'Berries', seeds: 'Seeds', mystery: 'A packet with no name', note: 'A note', pressed: 'A pressed flower', feather: 'A feather', pebble: 'A pebble', cake: 'Cake', bread: 'Bread', apples: 'A basket of fruit', mushrooms: 'Mushrooms', eggs: 'Eggs', boots: 'In your boots', hoghouse: 'A hedgehog house', posy: 'A posy', cone: 'A pine cone', pet: 'From your pet', parcel: 'A parcel', snowman: 'Snow', star: 'A warm stone', pie: 'A whole pie', geode: 'A geode', cushion: 'A cushion', map: 'A map', float: 'A float', stick: 'A walking stick', pearls: 'Nearly pearls',
+  robin: 'A robin’s visit', jelly: 'Quince jelly', acorn: 'Acorns and nuts', labels: 'Garden labels', soup: 'A flask of soup', bait: 'A tin of bait', button: 'A brass button', leaves: 'A heap of leaves', moss: 'A cushion of moss', stamp: 'A stamp', ducklings: 'Ducklings', key: 'An old key', lantern: 'A jam jar lantern', prints: 'Footprints in the snow' });
 const _P1DS_WHO = Object.freeze({ gull: 'A gull', hedgehog: 'A hedgehog', mice: 'The mice', robin: 'A robin', squirrel: 'The squirrels', wind: 'The wind', rain: 'The rain', snow: 'The snow', anon: 'Somebody', pet: 'Your pet' });
 
 /* ---------- which, today ---------- */
