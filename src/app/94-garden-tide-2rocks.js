@@ -52,6 +52,7 @@ function _gtpCands(S) {
     if (c.k !== 2) continue;
     const b = gardenIslandBaseCell(c.x, c.y); if (!b || b.route || b.staticId || b.reserved || b.solid) continue;
     if (statics.some(s => c.x + .5 > s.x - .9 && c.x + .5 < s.x + (s.w || 1) + .9 && c.y + .5 > s.y - .7 && c.y + .5 < s.y + (s.h || 1) + .7)) continue;
+    if (typeof gardenPlacedFootNear === 'function' && gardenPlacedFootNear(c.x + .5, c.y + .5, .9)) continue;   // (polish lane: beside a placed outcrop, never under it)
     let near = false; for (const [dx, dy] of [[1, 0], [-1, 0]]) { const q = gardenIslandBaseCell(c.x + dx, c.y + dy); if (q && q.staticId) near = true; } if (near) continue;
     // low on the shore, where every usual high water covers it: the cell's middle, or the one of its quarters nearest the middle of that
     // band (a rocky cell often straddles it). A pool the sea never reaches is not a rock pool: one sat in the grass above the tide line.
