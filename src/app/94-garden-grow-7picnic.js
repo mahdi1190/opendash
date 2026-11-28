@@ -12,7 +12,7 @@
    dishes stand and people sit are points on its own painted foot. Saved: wd 'gw.pc.<uid>' { d: [[code, by, at, item]], at, who },
    wd 'gw.pv.<day>' (who came today: one picnic a villager a day), disc 'gw.feast.<id>' (feasts had, for good).
    ============================================================ */
-const _gwp = { open: null, place: null, runs: new Map(), at: 0, lastUndo: null };
+const _gwp = { open: null, place: null, runs: new Map(), came: new Map(), at: 0, lastUndo: null };
 function gardenGrowPicnicOf(def) { return def ? GROW_PICNIC.places[def.id] || null : null; }
 /** An item code for the cloth, and back: 'dish:soup' <-> 'd_soup', 'jar:jam-plum' <-> 'j_jam-plum', 'tea:mint_sage' -> 't_mint', 'honey:clover' -> 'h_clover'. */
 function gardenGrowPicnicCode(item) {
@@ -167,9 +167,9 @@ function gardenGrowPicnicFrame(now) {
   for (const x of gardenGrowPicnics(m)) {
     if (!x.rec || !x.codes.length) continue;
     const rec = x.rec, who = Array.isArray(rec.who) ? rec.who : [], busy = [..._gwp.runs.values()].filter(R => R.uid === x.d.uid).length;
-    if (who.length + busy >= GROW_PICNIC.perPicnic || busy) continue;
-    const rnd = gardenRand('gw-pc|' + x.d.uid + '|' + rec.at + '|' + who.length), wait = (GROW_PICNIC.arriveS[0] + rnd() * (GROW_PICNIC.arriveS[1] - GROW_PICNIC.arriveS[0])) * 1000;
-    const since = Math.max(Number(rec.at) || 0, Number(rec.lastLeft) || 0);
+    if (who.length + busy >= GROW_PICNIC.perPicnic) continue;   // (two at most: the second may come while the first is still there)
+    const rnd = gardenRand('gw-pc|' + x.d.uid + '|' + rec.at + '|' + (who.length + busy)), wait = (GROW_PICNIC.arriveS[0] + rnd() * (GROW_PICNIC.arriveS[1] - GROW_PICNIC.arriveS[0])) * 1000;
+    const since = Math.max(Number(rec.at) || 0, Number(rec.lastLeft) || 0, _gwp.came.get(x.d.uid) || 0);
     if (wall - since < wait) continue;
     // the best match who is out and free, and has not been to a picnic today (half a feast laid: who loves the other half, first)
     const half = x.codes.length < x.P.n ? GROW_FEASTS.find(F => x.codes.includes('d_' + F.a) !== x.codes.includes('d_' + F.b)) : null;
@@ -188,7 +188,7 @@ function gardenGrowPicnicFrame(now) {
     const R = { uid: x.d.uid, seat: si, phase: 'coming', t0: now, until: 0, at: { x: seat.x, y: seat.y }, S: seat };
     const D = gardenFolkDrive(best, { to: { x: seat.x, y: seat.y }, gait: 'w', by: 'picnic', face: seat.face, view: seat.view, then: () => _gwpArrive(best, R) });
     if (!D) continue;
-    _gwp.runs.set(best, R);
+    _gwp.runs.set(best, R); _gwp.came.set(x.d.uid, wall);
     W['gw.pv.' + today] = came.concat([best]);
     for (const k of Object.keys(W)) { const mm = /^gw\.pv\.(\d{4}-\d{2}-\d{2})$/.exec(k); if (mm && mm[1] < _gdAddDays(today, -3)) delete W[k]; }
     _gdSaveQuiet();
@@ -233,7 +233,7 @@ function _gwpEat(id, R, m) {
     rec.d.forEach((r, i) => { if (String(r[1] || '').startsWith('v:')) return; let s = 0; for (const t of gardenGrowTagsOf(r[0])) if (T.likes.includes(t)) s++; if (s > bs) { bs = s; bi = i; } });
     const ate = bi >= 0 ? rec.d[bi] : null, left = rec.d.filter((r, i) => i !== bi && !(R.brought && r[1] === 'v:' + id));
     W[key] = Object.assign({}, rec, { d: left, who: (Array.isArray(rec.who) ? rec.who : []).concat([id]), lastLeft: _gdNow() });
-    if (!left.length) delete W[key];
+    if (!left.length && ![..._gwp.runs.values()].some(Q => Q !== R && Q.uid === R.uid)) delete W[key];   // (an empty cloth is put away, once nobody is still sitting at it)
     // what they leave: a seed packet, a jar of their own, or a recipe on a scrap of paper
     const rnd = gardenRand('gw-gift|' + id + '|' + today + '|' + R.uid), lk = 'gw.' + today + '.pg.' + id;
     let line = '';
@@ -289,7 +289,7 @@ function gardenGrowPicnicTick(m) {
   const W = _gdG().wd; let changed = false;
   for (const k of Object.keys(W)) {
     const mm = /^gw\.pc\.([A-Za-z0-9_-]+)$/.exec(k); if (!mm) continue;
-    const r = W[k]; if (!r || typeof r !== 'object' || !Array.isArray(r.d)) { delete W[k]; changed = true; continue; }
+    const r = W[k]; if (!r || typeof r !== 'object' || !Array.isArray(r.d) || (!r.d.length && m.now - (Number(r.lastLeft) || Number(r.at) || 0) > 10 * 60000)) { delete W[k]; changed = true; continue; }   // (an empty cloth, everyone gone a while: put away)
     const placed = (m.decor || []).some(d => d.uid === mm[1]);
     if (!placed || m.now - (Number(r.at) || 0) > GROW_PICNIC.keepH * _GD_H) {
       const back = {}; for (const q of r.d) if (q[3] && !String(q[1] || '').startsWith('v:') && !String(q[1] || '').startsWith('f:')) back[q[3]] = (back[q[3]] || 0) + 1;

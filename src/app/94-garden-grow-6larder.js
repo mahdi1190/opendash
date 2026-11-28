@@ -619,8 +619,8 @@ function gardenGrowLarderFacts(m) {
 function gardenGrowLarderWire(m) {
   const sh = [], ck = [], W = _gdG().wd;
   try {
-    for (const S of gardenGrowShelves(m)) { if (sh.length >= 6) break; sh.push([S.d.x, S.d.y, gardenGrowJarOrder(S.jars).map(j => j.j).slice(0, 12)]); }
-    for (const d of m.decor || []) { if (!gardenGrowIsCask(d.def) || ck.length >= 4) continue; const r = _gwlCask(W, d.uid); ck.push([d.x, d.y, r ? gardenGrowCaskStage(Math.floor((m.now - r.t) / _GD_DAY)) + 1 : 0]); }
+    for (const S of gardenGrowShelves(m)) { if (sh.length >= 6) break; if (S.jars.length) sh.push([S.d.x, S.d.y, gardenGrowJarOrder(S.jars).map(j => j.j).slice(0, 12)]); }   // (an empty shelf or cask: no row, and a friend's screen shows it empty)
+    for (const d of m.decor || []) { if (!gardenGrowIsCask(d.def) || ck.length >= 4) continue; const r = _gwlCask(W, d.uid); if (r) ck.push([d.x, d.y, gardenGrowCaskStage(Math.floor((m.now - r.t) / _GD_DAY)) + 1]); }
   } catch (e) { /* the rows are a nicety */ }
   return { sh, ck };
 }
