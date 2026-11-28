@@ -191,3 +191,10 @@
 .p3mo-pagebox h4 { margin: 10px 0 4px; font: 600 15px Georgia, serif; }
 .p3mo-next { margin-top: 10px; font-size: 12px; opacity: .85; }
 .p3mo-foot { font-size: 12px; opacity: .8; }
+/* the Journal's ribbons: nine with the Moments book (folk3 fitted eight the same way) */
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { height: clamp(48px, calc((100vh - 320px) / 9), 90px); }
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon span { font-size: .66rem; letter-spacing: 0; }
+/* friend treasure's chip: the clues need room to read in a line or two */
+.p3b-chip .gvg-tx { min-width: 230px; max-width: 340px; }
+.p3b-chip .gvg-line { white-space: normal; }
+.p3b-chip .gvg-big { font-size: 1.05rem; white-space: nowrap; }

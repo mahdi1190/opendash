@@ -421,7 +421,7 @@ const P3_TIN_SAY = Object.freeze({
   yours: 'Your name goes on the lid, and the tin goes back in the ground for the next friend.',
   arrive: (who, clues) => `${who} has buried a tin for you to find. The clue${clues.length === 1 ? '' : 's'}: ${clues.join('. ')}.`,
   chip: (who) => `A tin from ${who}`,
-  warm: Object.freeze({ here: 'Here! Press E to dig.', hot: 'Hot!', warmer: 'Warmer...', colder: 'Colder...', same: 'Keep looking...' }),
+  warm: Object.freeze({ here: 'Here!', hot: 'Hot!', warmer: 'Warmer', colder: 'Colder', same: 'Look about' }),
   found: (who, where, what) => `${who} found your tin${where ? ' ' + where : ''}${what ? ' and left ' + what : ''}.`,
   gone: 'That tin is not there any more. Someone must have dug it up.',
   forGood: 'You dig it up for good. A little tin box with names scratched on the lid: it is in your bag, to put out where you like.',

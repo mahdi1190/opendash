@@ -174,22 +174,24 @@ function _p3aGround(x, y) { try { return /^(open-grass|sand|snow)$/.test(gardenT
 function _p3aTrunks() { if (_p3a.trunks) return _p3a.trunks; let L = []; try { L = (typeof _gwPaintedTrunks === 'function' ? _gwPaintedTrunks(gardenIslandData()) : []) || []; } catch (e) { L = []; } _p3a.trunks = L.map(b => ({ x: (b.x0 + b.x1) / 2, y: b.y1 })); return _p3a.trunks; }
 /** Room for a campfire here: a 3 by 2.5 cell patch free to the feet and clear of everything drawn, on grass, sand or snow in open land, off
  *  lanes, beds and doorways, 2.5 cells from tree trunks, ten from a mill. */
-function _p3aRoom(x, y) {
-  try { if (gardenZoneLockAt(Math.floor(x), Math.floor(y))) return false; } catch (e) { /* open */ }
-  for (let dx = -1.5; dx <= 1.51; dx += 0.75) for (let dy = -1.6; dy <= 0.91; dy += 0.5) {
+function _p3aRoom(x, y, why) {
+  const no = (k) => { if (why) why[k] = (why[k] || 0) + 1; return false; };
+  try { if (gardenZoneLockAt(Math.floor(x), Math.floor(y))) return no('locked'); } catch (e) { /* open */ }
+  // (the ring and its seats: 3.2 cells across, from the back seat to just in front of the fire)
+  for (const dx of [-1.6, -0.8, 0, 0.8, 1.6]) for (const dy of [-1.5, -0.9, -0.3, 0.3]) {
     const px = x + dx, py = y + dy;
-    if (!_p3aGround(px, py)) return false;
-    if (typeof _gwFree === 'function' && !_gwFree(px, py)) return false;
-    if (typeof _vfpBedAt === 'function' && _vfpBedAt(px, py)) return false;
-    if (typeof gardenKitCovers === 'function' && gardenKitCovers(px, py)) return false;
+    if (!_p3aGround(px, py)) return no('ground');
+    if (typeof _gwFree === 'function' && !_gwFree(px, py)) return no('feet');
+    if (typeof _vfpBedAt === 'function' && _vfpBedAt(px, py)) return no('bed');
+    if (typeof gardenKitCovers === 'function' && gardenKitCovers(px, py)) return no('kit');
   }
-  for (const [dx, dy] of [[0, 0], [-1.2, 0], [1.2, 0], [0, -1.2], [-0.8, -0.9], [0.8, -0.9]]) if (!p3StandOk(x + dx, y + dy)) return false;
-  if (_p3aTrunks().some(t => Math.hypot(t.x - x, (t.y - y) * 1.2) < 2.5)) return false;
+  for (const [dx, dy] of [[0, 0], [-1.2, 0], [1.2, 0], [0, -1.2], [-0.8, -0.9], [0.8, -0.9]]) if (!p3StandOk(x + dx, y + dy)) return no('drawn');
+  if (_p3aTrunks().some(t => Math.hypot(t.x - x, (t.y - y) * 1.2) < 2)) return no('trunk');
   let things = []; try { things = gardenAffordThings(); } catch (e) { things = []; }
   for (const t of things) {
-    if (t.kind === 'mill' && Math.hypot(t.x - x, t.y - y) < 10) return false;
-    if (t.door && Math.hypot(t.door.x - x, t.door.y - y) < 2.6) return false;
-    if (/tree/.test(String(t.kind || '')) && Math.hypot(t.x - x, (t.y - y) * 1.2) < 2.5) return false;
+    if (t.kind === 'mill' && Math.hypot(t.x - x, t.y - y) < 10) return no('mill');
+    if (t.door && Math.hypot(t.door.x - x, t.door.y - y) < 2.2) return no('door');
+    if (/tree/.test(String(t.kind || '')) && Math.hypot(t.x - x, (t.y - y) * 1.2) < 2) return no('tree');
   }
   return true;
 }
@@ -644,6 +646,7 @@ p3On('dev', (what) => {
   const m = _p3M();
   if (what === 'light') { const s = _p3aSiteNear(_gw.px, _gw.py) || (p3NoFolk(() => _p3aRoom(_gw.px + 1.6, _gw.py)) ? { x: _gw.px + 1.6, y: _gw.py } : null); if (!s) return 'no room here'; _p3a.siteT = 0; return _p3aLight(s) ? JSON.stringify(s) : 'not lit'; }
   if (what === 'site') { _p3a.siteT = 0; _p3a.siteKey = ''; return JSON.stringify(_p3aSiteNear(_gw.px, _gw.py)); }
+  if (what === 'why') { const why = {}; let ok = null; for (let r = 1; r < 26 && !ok; r += 1) for (let a = 0; a < 16 && !ok; a++) { const x = _gw.px + Math.cos(a / 16 * 6.283) * r, y = _gw.py + Math.sin(a / 16 * 6.283) * r * 0.7; if (p3NoFolk(() => _p3aRoom(x, y, why))) ok = { x: +x.toFixed(2), y: +y.toFixed(2), r }; } return JSON.stringify({ ok, why }); }
   if (what === 'cards') return JSON.stringify(_p3aCards(m).map(c => [c, (_p3aCard(c) || {}).thing]));
   if (what === 'heard') { const W = _p3W(); W['p3t.h-hats'] = _p3Today(); W['p3t.h-frogs'] = _p3Today(); _p3Save(); return 'two tales heard'; }
   const R = _vgm.R; return JSON.stringify({ fire: _p3a.F ? { x: _p3a.F.x, y: _p3a.F.y, lit: _p3a.F.lit, seats: (_p3a.F.seats || []).filter(Boolean).length } : null, game: R && R.game === 'fire' ? { phase: R.phase, st: _p3aState(R), folk: R.folk } : null });
