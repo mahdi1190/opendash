@@ -288,7 +288,7 @@ function _gseaRoute(B, to) {
   // A*, a small binary heap of [f, k]
   const hf = [], hk = [], push = (f, k) => { let i = hf.length; hf.push(f); hk.push(k); while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hk[i] = hk[p]; i = p; } hf[i] = f; hk[i] = k; };
   const pop = () => { const k = hk[0], lf = hf.pop(), lk = hk.pop(); if (hf.length) { let i = 0; const n = hf.length; for (;;) { const a = 2 * i + 1, b = a + 1; let m = i, mf = lf; if (a < n && hf[a] < mf) { m = a; mf = hf[a]; } if (b < n && hf[b] < mf) m = b; if (m === i) break; hf[i] = hf[m]; hk[i] = hk[m]; i = m; } hf[i] = lf; hk[i] = lk; } return k; };
-  const hd = (ix, iy) => Math.hypot(ix - gx, iy - gy);
+  const hd = (ix, iy) => Math.hypot(ix - gx, iy - gy) * 1.4;   // (a greedy search: a little longer a way, found in far fewer steps; straightened after)
   const k0 = key(sx, sy), kg = key(gx, gy); g[k0] = 0; push(hd(sx, sy), k0);
   let n = 0, found = false;
   while (hf.length && n < R.max) {
