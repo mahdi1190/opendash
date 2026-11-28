@@ -191,7 +191,7 @@ function _p1dsNeedOk(r, m) {
   if (n.w) {
     let wx = null; try { wx = _gdWeather(); } catch (e) { wx = null; }
     const c = wx && wx.current ? wx.current : {}, code = Number(c.code);
-    if (n.w === 'snow' && !(m.season === 'winter' && (code >= 71 && code <= 86 || m.wx === 2))) return false;
+    if (n.w === 'snow' && !(m.season === 'winter' && (code >= 71 && code <= 86 || m.wx === 2)) && !(m.snow && m.snow.lying >= .5)) return false;   // (or the vale's own snow lying: the winter drop's calendar, gardenSnowNow)
     if (n.w === 'rain' && !(code >= 51 && code <= 67 || code >= 80 && code <= 82 || m.wx === 1)) return false;
     if (n.w === 'wind' && !(p1WindKmh() >= 25)) return false;
   }
