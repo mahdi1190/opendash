@@ -40,6 +40,7 @@ const GSI_SCENES = Object.freeze({
       { id: 'drift', kind: 'gift', x: 214, y: 564, w: 110, h: 40, tip: 'Take the driftwood', line: 'A length of driftwood, silvered by the sea, wedged in the rocks.', none: 'You took today’s driftwood. The sea will bring more.' },
       { id: 'ring', kind: 'build', x: 138, y: 446, w: 76, h: 62, tip: 'The old ring', line: 'A rusted ring in the rock and a chalk mark. Somebody meant to cut steps here.', done: 'Your steps, cut in the rock, and a new ring. The seals have taken to sunning on them.' },
       { id: 'net', kind: 'story', story: 'seal', x: 716, y: 548, w: 96, h: 62, tip: 'The young seal' },
+      { id: 'pool', kind: 'tide', x: 420, y: 530, w: 90, h: 34, tip: 'The rock pool, at low water', line: 'At low water the pool is full of life: a beadlet anemone like a drop of red jelly, a prawn, a tiny blenny, and a good flat stone on the bottom.' },
     ] },
   'lantern-rock': { isle: 'lantern-rock', bg: '#1a2a3a', edge: ['#5a7a98', '#2a2a2e'], floor: { x0: 128, x1: 900, y0: 456, y1: 574 }, spawn: { x: 176, y: 528 },
     water: { cy: 32, e: [[700, 530, 170, 30]] }, blocks: [[480, 470, 70, 16]],
@@ -203,6 +204,7 @@ GRM_PLAY.isle = {
     for (const q of sc.spots) {
       if (q.kind === 'page' && (q.id !== S.page || _gsiPageToday())) continue;
       if (q.kind === 'find' && q.needStory && !(gardenSeaIsleBits(R.isle) & GSEA_BIT.story)) continue;
+      if (q.kind === 'tide' && !(typeof window !== 'undefined' && window.GardenTide && GardenTide.lowNow && GardenTide.lowNow())) continue;   // (only at low water, the strand's own tide: 94-garden-tide-0rules.js)
       if (q.kind === 'story' && q.story === 'seal' && (gardenSeaIsleBits(R.isle) & GSEA_BIT.story)) continue;
       const art = typeof gardenSeaIsleSpotArt === 'function' ? gardenSeaIsleSpotArt(R, S, q) : '';
       out.push({ id: q.id, x: q.x, y: q.y, w: q.w, h: q.h, tip: _gsiTip(R, S, q), art: art || '', now: q.kind === 'count' && S.count && S.count.on });
@@ -292,6 +294,11 @@ function _gsiAct(R, S, id) {
     if (have) { _gsiSay(q.none || 'Nothing more here.'); return; }
     try { gardenLifeFound('k', I.keep, { userAction: true }); } catch (e) { /* later */ }
     _gsiSay(q.line); if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.burst();
+    return;
+  }
+  if (q.kind === 'tide') {
+    const got = _grGive(_gsiDayKey(R, 'pool'), { 'mat:stone': 1, x: 2 });
+    _gsiSay(got ? q.line : 'The pool at low water: the anemone, the prawn, the blenny. You have had its stone today.');
     return;
   }
   if (q.kind === 'gift') {

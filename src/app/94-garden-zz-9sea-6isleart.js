@@ -420,7 +420,7 @@ function gardenSeaIsleSpotArt(R, S, q) {
   if (q.kind === 'watch' && q.id === 'seals') return '<g class="gia-seals"><g class="gia-seal0" transform="translate(-40 -36)"><ellipse rx="9" ry="7" fill="#8e969a"/><circle cx="5" cy="-2" r="1.4" fill="#101010"/></g><g class="gia-seal1" transform="translate(60 -50)"><ellipse rx="8" ry="6.4" fill="#7a8288"/><circle cx="-4" cy="-2" r="1.3" fill="#101010"/></g></g>';
   if (q.kind === 'page') return '<g class="gia-page"><path d="M-12 -10l20 -4l4 16l-20 4z" fill="#f4ecd8" stroke="#a89878" stroke-width=".6"/><path d="M-8 -7l14 -3M-7 -3l14 -3M-6 1l12 -2" stroke="#8a7a5a" stroke-width=".7" opacity=".7"/></g>';
   if (q.kind === 'count') return S.count && S.count.on ? `<g><text y="-54" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#fff6dc" stroke="#2a1a10" stroke-width="3" paint-order="stroke">${S.count.n}</text></g>` : '';
-  if (q.kind === 'find' || q.kind === 'pick' || q.kind === 'gift') { const have = q.kind === 'find' ? typeof gardenLifeHas === 'function' && gardenLifeHas('k', I.keep) : false; return have ? '' : `<g class="gia-glint"><circle cx="0" cy="-10" r="3" fill="#ffffff" opacity=".85"/><path d="M0 -18v16M-8 -10h16" stroke="#ffffff" stroke-width="1" opacity=".6"/></g>`; }
+  if (q.kind === 'find' || q.kind === 'pick' || q.kind === 'gift' || q.kind === 'tide') { const have = q.kind === 'find' ? typeof gardenLifeHas === 'function' && gardenLifeHas('k', I.keep) : false; return have ? '' : `<g class="gia-glint"><circle cx="0" cy="-10" r="3" fill="#ffffff" opacity=".85"/><path d="M0 -18v16M-8 -10h16" stroke="#ffffff" stroke-width="1" opacity=".6"/></g>`; }
   void N;
   return '';
 }
