@@ -1470,7 +1470,9 @@ window.GardenNativeArt = (function () {
   }
   function create(scene, markup, options) {
     options = options || {}; const defs = new Map(stateFor(scene).defs), context = { defs, options, building: true }, ast = parse((options.defs || '') + String(markup || '')); collectDefs(ast, defs); for (const [id, value] of defs) stateFor(scene).defs.set(id, value);
-    const node = build(scene, ast, context, 0); context.building = false; node.restyle(true); stateFor(scene).roots.add(node); if (options.depth != null) node.target.setDepth(options.depth);
+    // (speed3) options.attach: the caller appends the drawing at once, and appendChild styles and draws it in its place; styled here too,
+    // every drawing was drawn twice (a lake fog of gradients: 38 ms each time)
+    const node = build(scene, ast, context, 0); context.building = false; if (!options.attach) node.restyle(true); stateFor(scene).roots.add(node); if (options.depth != null) node.target.setDepth(options.depth);
     const handle = { root: node.target, rootNode: node, node, get bounds() { return node.getBBox(); }, update(time) { updateMotionState(scene, time); const walk = n => { if (n._animations.length) animateNode(n, time); for (const child of n.children) walk(child); }; walk(node); }, find(name) { return node.querySelectorAll(name.startsWith('.') || name.startsWith('#') || name.includes('[') ? name : '.' + name); }, query(selector) { return node.querySelector(selector); }, queryAll(selector) { return node.querySelectorAll(selector); }, contains(x, y) { return !!node.hit(x, y); }, hit(x, y) { return node.hit(x, y); }, destroy() { node.destroy(); }, cache(cacheOptions) { cacheNative(node, cacheOptions); return handle; } };
     return handle;
   }

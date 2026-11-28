@@ -28,17 +28,25 @@ window.GardenPaintNature = (function () {
      stand. All of them with the whole ground drawn again under them were one task of 755 to 894 ms. Each part keeps showing its old
      picture until its own turn (the woods keep their old floor up until each chunk's new one is baked, as on any repaint).
      A paint() or clear() meanwhile drops what is left of it. Returns false when nothing is painted yet (then the caller paints in full). */
-  function relight(scene, root, objects, info) {
+  // only: the painters to paint again (default: every one); a land's state that changed without the hour reads the vale's alone
+  function relight(scene, root, objects, info, only) {
+    // (a relight still under way: the painters it had yet to paint are painted by this one too, with the newer state)
+    const left = relightJob ? relightJob.list.slice(relightJob.i) : [];
     relightStop(); if (!on || held || !info || !info.data) return false;
-    const job = relightJob = { list: parts(), i: 0, timer: 0 };
+    const job = relightJob = { list: only ? parts().filter(p => only.includes(p) || left.includes(p)) : parts(), i: 0, timer: 0 };
     const gone = () => !scene.textures || !scene.textures.game || !scene.sys;   // (the garden was left: its scene is gone)
     const step = () => {
       job.timer = 0; if (relightJob !== job) return;
       if (gone()) { relightJob = null; return; }
       const p = job.list[job.i++]; if (!p) { relightJob = null; return; }
-      try { p.clear(); p.paint(scene, root, info, objects); } catch (e) { lastError = String(e && e.stack || e); }
-      if (p === window.GardenPaintWater) waterKey = [scene, root, objects, info.data, info.season, info.tod];
-      job.timer = setTimeout(step, 0);
+      const swap = () => {
+        if (relightJob !== job) return; if (gone()) { relightJob = null; return; }
+        try { p.clear(); p.paint(scene, root, info, objects); } catch (e) { lastError = String(e && e.stack || e); }
+        if (p === window.GardenPaintWater) waterKey = [scene, root, objects, info.data, info.season, info.tod];
+        job.timer = setTimeout(step, 0);
+      };
+      // (a painter that composes first, the vale: a part a task, its old picture up meanwhile, then the swap)
+      if (p.prepare) { try { p.prepare(info, swap); } catch (e) { lastError = String(e && e.stack || e); swap(); } } else swap();
     };
     job.timer = setTimeout(step, 0);
     return true;

@@ -261,39 +261,70 @@ window.GardenPaintVale = (function () {
   }
 
   /* ---------- the front door ---------- */
-  function paint(scene, root, info, objects) {
-    if (!wanted() || !info || !info.data || window.__gpvOff) { clear(); return; }
-    const t0 = performance.now(), kit = KIT(), W = info.W, season = info.season || 'summer', P = PAL[season] || PAL.summer;
-    // stateSig: what the parts' level-tied art says about the garden now (a rope that comes down at a level, a stone rolled
-    // back into the line, a field's fence). The composition is memoised on it too, so when the level changes during a
-    // session the next repaint composes again and nothing stays drawn that the walk has already opened (round 3 review).
-    const stateSig = groundSigs.map(f => ok(f) || '').join('');
+  // What a paint is keyed by. stateSig: what the parts' level-tied art says about the garden now (a rope that comes down at a level, a
+  // stone rolled back into the line, a field's fence). The composition is memoised on it too, so when the level changes during a
+  // session the next repaint composes again and nothing stays drawn that the walk has already opened (round 3 review).
+  function keysOf(info) {
+    const W = info.W, season = info.season || 'summer', stateSig = groundSigs.map(f => ok(f) || '').join('');
     const L = readLayout(W, info.data, info.cellAt), sig = 'gpv-1|' + season + '|' + (GardenIslandLayout.fingerprint || ''), groundSig = sig + '|g|' + L.soil.sig + stateSig, compSig = sig + '|s|' + stateSig;   // (an area part whose ground follows the garden adds its key: 94-garden-paint-vale-1valley.js)
+    return { L, sig, groundSig, compSig };
+  }
+  // The composition, a part a step (speed3): paint() runs it through at once; prepare() runs one part a task while the vale on the stage
+  // stays as it is, so a repaint that must compose again (a secret way heaved open: 891 ms in one task, most of it composing) never
+  // holds a frame for more than one part.
+  function* composeSteps(info, L, sig, compSig) {
+    const kit = KIT(), W = info.W, season = info.season || 'summer', P = PAL[season] || PAL.summer;
+    const comp = { L, ground: [], main: [], under: [], things: [], live: [] };
+    const ctx = { L, P, season, tod: info.tod, kit, W, sig, add: (bb, seed, draw, extra) => comp.ground.push(Object.assign({ bb, seed, draw, name: partNow }, extra || {})), main: (bb, seed, draw) => comp.main.push({ bb, seed, draw }), under: o => comp.under.push(o), thing: o => comp.things.push(o), live: o => comp.live.push(o), things: () => comp.things };   // (things: what the parts before have stood up, to keep clear of: the tide's rock pools, 94-garden-tide-2rocks.js)   // (live: drawn each frame near the camera, the swash)
+    // (vf-perf) a part whose picture depends on the layout and the season only (STILL_PARTS) keeps what it composed last time:
+    // a level-up or an opened field composes the vale again (the state parts change), and these took 150 to 200 ms of it
+    const ms = {}; const arrays = ['ground', 'main', 'under', 'things', 'live'];
+    for (const p of parts) {
+      const c0 = performance.now(); partNow = p.id; const kept = STILL_PARTS.has(p.id) && stillMemo.get(p.id);
+      if (kept && kept.sig === sig) { kept.L.cellAt = L.cellAt; kept.L.soil = L.soil; for (const a of arrays) for (const o of kept[a]) comp[a].push(o); ms[p.id] = 0; continue; }
+      const at = arrays.map(a => comp[a].length); ok(() => p.compose(ctx));
+      if (STILL_PARTS.has(p.id)) { const rec = { sig, L }; arrays.forEach((a, i) => { rec[a] = comp[a].slice(at[i]); }); stillMemo.set(p.id, rec); }
+      ms[p.id] = Math.round(performance.now() - c0);
+      yield;
+    }
+    composeMs = ms; memo.clear(); memo.set(compSig, comp);
+    // the standing things that say where their foot is: walking stops the feet there (_gwBuildSolids)
+    const cw = W.cellW, ch = W.cellH, names = { 'cold-cove-rock': 'shore boulder', block: 'chopping block', 'chapel-stone': 'chapel stone' };
+    feetNow = comp.things.filter(o => o.foot && o.key).map(o => { const id = o.key.split('|')[0], name = names[id.replace(/-\d+$/, '')] || id; return Object.freeze({ x0: (o.x + o.foot[0]) / cw, y0: (o.y - o.foot[2] - W.sky) / ch, x1: (o.x + o.foot[1]) / cw, y1: (o.y + 2 - W.sky) / ch, src: 'painted ' + name }); });
+    feetSig = feetNow.length + ':' + feetNow.reduce((h, f) => (Math.imul(h, 31) + Math.round(f.x0 * 64) * 7 + Math.round(f.y0 * 64)) | 0, 0);
+    return comp;
+  }
+  /** (speed3) Compose what paint(info) would show, a part a task, then call done() (at once when it is composed already). A newer
+   *  prepare() or a clear() drops one under way; paint() itself never waits for it. */
+  let prep = null;
+  function prepare(info, done) {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
+    if (!wanted() || !info || !info.data || window.__gpvOff) { done(); return; }
+    let keys = null; try { keys = keysOf(info); } catch (e) { lastError = String(e && e.stack || e); done(); return; }
+    if (memo.get(keys.compSig)) { done(); return; }
+    const job = prep = { steps: composeSteps(info, keys.L, keys.sig, keys.compSig), timer: 0 };
+    const step = () => {
+      job.timer = 0; if (prep !== job) return;
+      let r = null; const t0 = performance.now();
+      try { do r = job.steps.next(); while (!r.done && performance.now() - t0 < 4); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }
+      if (!r.done) { job.timer = setTimeout(step, 0); return; }
+      prep = null; done();
+    };
+    job.timer = setTimeout(step, 0);
+  }
+  function paint(scene, root, info, objects) {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
+    if (!wanted() || !info || !info.data || window.__gpvOff) { clear(); return; }
+    const t0 = performance.now(), kit = KIT(), W = info.W;
+    const { L, sig, groundSig, compSig } = keysOf(info);   // (stateSig and what it keys: keysOf)
     clear(groundSig);
     // Only crossing water uses the four water-light palettes. Keep the ground
     // and standing-object caches unchanged when that discrete bucket changes.
     const waterTod = ['dawn', 'dusk', 'night'].includes(info.tod) ? info.tod : 'day', underSig = sig + '|u|' + waterTod + '|';
     // the composition is the same for the same picture: compose once, then a repaint (a gate opening) only places it
     let comp = memo.get(compSig);
-    if (!comp) {
-      comp = { L, ground: [], main: [], under: [], things: [], live: [] };
-      const ctx = { L, P, season, tod: info.tod, kit, W, sig, add: (bb, seed, draw, extra) => comp.ground.push(Object.assign({ bb, seed, draw, name: partNow }, extra || {})), main: (bb, seed, draw) => comp.main.push({ bb, seed, draw }), under: o => comp.under.push(o), thing: o => comp.things.push(o), live: o => comp.live.push(o), things: () => comp.things };   // (things: what the parts before have stood up, to keep clear of: the tide's rock pools, 94-garden-tide-2rocks.js)   // (live: drawn each frame near the camera, the swash)
-      // (vf-perf) a part whose picture depends on the layout and the season only (STILL_PARTS) keeps what it composed last time:
-      // a level-up or an opened field composes the vale again (the state parts change), and these took 150 to 200 ms of it
-      composeMs = {}; const arrays = ['ground', 'main', 'under', 'things', 'live'];
-      for (const p of parts) {
-        const c0 = performance.now(); partNow = p.id; const kept = STILL_PARTS.has(p.id) && stillMemo.get(p.id);
-        if (kept && kept.sig === sig) { kept.L.cellAt = L.cellAt; kept.L.soil = L.soil; for (const a of arrays) for (const o of kept[a]) comp[a].push(o); composeMs[p.id] = 0; continue; }
-        const at = arrays.map(a => comp[a].length); ok(() => p.compose(ctx));
-        if (STILL_PARTS.has(p.id)) { const rec = { sig, L }; arrays.forEach((a, i) => { rec[a] = comp[a].slice(at[i]); }); stillMemo.set(p.id, rec); }
-        composeMs[p.id] = Math.round(performance.now() - c0);
-      }
-      memo.clear(); memo.set(compSig, comp);
-      // the standing things that say where their foot is: walking stops the feet there (_gwBuildSolids)
-      const cw = W.cellW, ch = W.cellH, names = { 'cold-cove-rock': 'shore boulder', block: 'chopping block', 'chapel-stone': 'chapel stone' };
-      feetNow = comp.things.filter(o => o.foot && o.key).map(o => { const id = o.key.split('|')[0], name = names[id.replace(/-\d+$/, '')] || id; return Object.freeze({ x0: (o.x + o.foot[0]) / cw, y0: (o.y - o.foot[2] - W.sky) / ch, x1: (o.x + o.foot[1]) / cw, y1: (o.y + 2 - W.sky) / ch, src: 'painted ' + name }); });
-      feetSig = feetNow.length + ':' + feetNow.reduce((h, f) => (Math.imul(h, 31) + Math.round(f.x0 * 64) * 7 + Math.round(f.y0 * 64)) | 0, 0);
-    } else { comp.L.cellAt = L.cellAt; comp.L.soil = L.soil; }
+    if (!comp) { const steps = composeSteps(info, L, sig, compSig); let r = steps.next(); while (!r.done) r = steps.next(); comp = r.value; }
+    else { comp.L.cellAt = L.cellAt; comp.L.soil = L.soil; }
     const { ground, main, under, things } = comp;
     const worldBox = { x: -1800, y: -1200, w: W.cols * W.cellW + 4800, h: W.sky + W.rows * W.cellH + 2600 };
     const gBox = { x: 0, y: 0, w: W.cols * W.cellW, h: W.sky + W.rows * W.cellH };
@@ -358,6 +389,7 @@ window.GardenPaintVale = (function () {
     stats.queueWorstMs = Math.max(stats.queueWorstMs || 0, Math.round(performance.now() - t0)); if (typeof gardenBakeSpent === 'function') gardenBakeSpent(performance.now() - t0);
   }
   function clear(nextGroundSig) {
+    if (prep && !nextGroundSig) { clearTimeout(prep.timer); prep = null; }   // (a clear for good, not the one a paint begins with)
     if (cur) {
       for (const h of cur.handles) ok(() => h.destroy(true));
       for (const s of cur.sprites) ok(() => s.destroy());
@@ -383,5 +415,5 @@ window.GardenPaintVale = (function () {
   }
   /** Landform kinds painted here (the world skips its own art for them). */
   function owns(kind) { return (kind === 'ruin-wall' || kind === 'ruin' || kind === 'screen') && wanted(); }   // (round 3: the valley's screens, 94-garden-paint-vale-2valley-screens.js)
-  return { feet: () => (wanted() ? feetNow : []), feetSig: () => (wanted() ? feetSig : ''), parts, groundSigs, softRoutes, PAL, wanted, paint, tick, clear, pendingGround, playerCanopies: () => cur ? cur.covering : null, status, paintTo, owns, readLayout, loopPath, smoothLoop, strokePts, routeRibbon, shapeLoop, clipGround, groundClips, walk, lobe, capsule, hull, lawn, flags, setts, ok, get lastError() { return lastError; } };
+  return { feet: () => (wanted() ? feetNow : []), feetSig: () => (wanted() ? feetSig : ''), parts, groundSigs, softRoutes, PAL, wanted, paint, prepare, tick, clear, pendingGround, playerCanopies: () => cur ? cur.covering : null, status, paintTo, owns, readLayout, loopPath, smoothLoop, strokePts, routeRibbon, shapeLoop, clipGround, groundClips, walk, lobe, capsule, hull, lawn, flags, setts, ok, get lastError() { return lastError; } };
 })();
