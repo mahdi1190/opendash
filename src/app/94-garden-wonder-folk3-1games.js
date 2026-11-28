@@ -500,15 +500,16 @@ function _vgDim(on, text) {
 }
 /* ---------- with friends: the wire ---------- */
 function _vgFolkWord(R) { return R.folk.slice(0, 4).join('_') || 'none'; }
-function _vgSend(R, step, extra) {
+function _vgSend(R, step, extra, to) {
   if (!R || !_vgFriends()) return;
   try {
-    if (step === 'start') { const o = { i: R.i, p: R.game, x: Math.floor(R.at.x), y: Math.floor(R.at.y), n: R.G.cap, v: _vgFolkWord(R), ql: 0 }; const l = R.I.wire ? R.I.wire(R) : null; if (l && l.length) o.l = l.slice(0, 8); gardenLiveFx('gm', 'start', o); return; }
+    if (step === 'start') { const o = { i: R.i, p: R.game, x: Math.floor(R.at.x), y: Math.floor(R.at.y), n: R.G.cap, v: _vgFolkWord(R), ql: 0 }; const l = R.I.wire ? R.I.wire(R) : null; if (l && l.length) o.l = l.slice(0, 8); if (to) _vgFxTo(to, 'start', o); else gardenLiveFx('gm', 'start', o); return; }
     if (step === 'state') {
       const ph = { gather: 0, ready: 1, play: 2, result: 3 }[R.phase] || 0, l = [];
       for (const p of R.people.values()) if (!p.left && p.w <= 8) l.push([p.w, Math.max(0, Math.min(9999, Math.round(p.score || 0))), Math.max(0, Math.min(99, p.n || 0))]);
       const o = { i: R.i, ql: ph, n: Math.max(0, Math.min(600, Math.round(R.G.cap - (performance.now() - R.pt) / 1000))), v: (R.I.folkWord ? R.I.folkWord(R) : _vgFolkWord(R)).slice(0, 64) };
       if (l.length) o.l = l.slice(0, 8);
+      if (to) { _vgFxTo(to, 'state', o); return; }   // (coop2: to someone who has just come in, whatever everyone was told last)
       const sig = JSON.stringify(o); if (sig === _vgm.sig && performance.now() - (_vgm.sigT || 0) < 4500) return; _vgm.sig = sig; _vgm.sigT = performance.now();   // (the same state again only after a while: friends' screens know the round is still on)
       gardenLiveFx('gm', 'state', o); return;
     }
@@ -535,7 +536,7 @@ function gardenGameHeard(A, ev) {
     return;
   }
   if (!R || ev.i !== R.i) return;
-  if (e === 'join') { if (R.phase === 'result') return; const p = R.people.get(w); if (p) { p.left = false; } else R.people.set(w, { w, me: false, score: 0, place: 0, done: false, n: 0 }); R.dirty = true; _vgChipPaint(true); return; }
+  if (e === 'join') { if (R.phase === 'result') return; const p = R.people.get(w); if (p) { p.left = false; p.gone = false; if (!p.fin) p.done = false; } else R.people.set(w, { w, me: false, score: 0, place: 0, done: false, n: 0 }); R.dirty = true; _vgChipPaint(true); return; }   // (coop2: back in after Leave game, they carry on: a racer still running could never finish, done stayed set)
   if (e === 'leave') { const p = R.people.get(w); if (p) { p.left = true; p.done = true; R.dirty = true; } if (![...R.people.values()].some(q => !q.left)) _vgEnd(R, true); return; }
   if (e === 'act') { const p = R.people.get(w); if (!p || p.left || R.phase !== 'play') return; try { if (R.I.act && R.I.act(R, w, ev, _vgAtTold(A, ev))) R.dirty = true; } catch (err) { console.error('[vale games]', err); } }
 }
@@ -548,6 +549,34 @@ function _vgAtTold(A, ev) {
   const x = ev.x + 0.5, y = ev.y + 0.5; if (x < 0 || y < 0 || x > GARDEN_WORLD.cols || y > GARDEN_WORLD.rows) return A;
   const at = Object.create(A); at.x = x; at.y = y; return at;
 }
+/** (coop2) A friend went home, or their visit ended, in the middle of a round (94-garden-live-3host.js _glhRemove): they are out of it as if
+ *  they had pressed Leave game, so no board says "still running" for someone who is not here and the round does not wait for them. Whose
+ *  place it was is kept (the slot goes to the next person to come in): if they come back before it ends they are in it again. */
+function gardenGameGone(w) {
+  const R = _vgm.R; if (!R || R.over || R.phase === 'result' || w === _vgMeSlot()) return;
+  const p = R.people.get(w); if (!p || p.left) return;
+  const A = typeof _gll !== 'undefined' ? _gll.actors.get(w) : null;
+  p.left = true; p.done = true; p.gone = true; p.gf = (A && A.f) || ''; R.dirty = true;
+  if (![...R.people.values()].some(q => !q.left)) _vgEnd(R, true); else _vgChipPaint(true);
+}
+/** (coop2) A friend has just come in, or back (94-garden-live-3host.js, join): a round going on is told to them alone, as if they had been
+ *  here when it began (its course, its folk), and then how it stands. One who was in it and went home part way is in it again, from where
+ *  they had got to; anyone else may join in where the game still takes newcomers. Before, they never heard of it: no chip, no way to join. */
+function gardenGameJoinTell(fid, w) {
+  const R = _vgm.R; if (!R || R.over || !R.ready || R.phase === 'result' || !fid) return;
+  let p = R.people.get(w);
+  if (p && p.gone && p.gf !== fid) { R.people.delete(w); p = null; }   // (somebody else, given the slot of someone who went home)
+  if (p && p.gone) { p.left = false; p.gone = false; p.done = !!p.fin; R.dirty = true; }
+  else if (R.phase === 'play' && !R.I.late && !(p && !p.left)) return;   // (too late to start this one)
+  _vgSend(R, 'start', null, fid); _vgSend(R, 'state', null, fid);
+}
+/** One person's copy of a round's message (the host's page): what gardenLiveFx('gm', e, o) sends everyone, to them alone. */
+function _vgFxTo(fid, e, o) {
+  const body = Object.assign({ c: 'gm', e }, o);
+  for (const k of Object.keys(body)) if (body[k] == null || (body[k] === 0 && (k === 'n' || k === 'ql'))) delete body[k];
+  if (glFxOk(body) || typeof _glhSend !== 'function') return;
+  try { _glhSend(fid, 'fx', body); } catch (err) { /* only a message */ }
+}
 function _vgAskHost(game, by) {
   try { gardenLiveFx('gm', 'ask', { i: 'a' + Math.floor(Math.random() * 1e6).toString(36), p: game, v: by || undefined }); gardenToast(`Asked: ${VALE_GAMES[game].name}`); return true; } catch (e) { return false; }
 }
@@ -557,6 +586,7 @@ function gardenGameGuestEvent(ev) {
   const e = ev.e;
   if (e === 'start') {
     if (!VALE_GAMES[ev.p] || !_vgm.impl.has(ev.p)) return;
+    if (_vgm.G && !_vgm.G.over && _vgm.G.i === ev.i) return;   // (coop2: the same round told again, to someone coming back: nothing to start over)
     _vgGuestClear();
     const G = _vgm.G = { i: ev.i, game: ev.p, G: VALE_GAMES[ev.p], I: _vgm.impl.get(ev.p), at: { x: ev.x + 0.5, y: ev.y + 0.5 }, folk: String(ev.v || '').split('_').filter(id => VALE_FOLK_ROW.has(id)), phase: Number(ev.ql) || 0, people: [], joined: false, over: false, lastT: performance.now(), pt: performance.now(), l: Array.isArray(ev.l) ? ev.l : [], sprites: [] };
     try { if (G.I.gStart) G.I.gStart(G, ev); } catch (err) { console.error('[vale games]', err); }
@@ -570,6 +600,7 @@ function gardenGameGuestEvent(ev) {
     const ph = Number(ev.ql) || 0; if (ph !== G.phase) { G.phase = ph; G.pt = performance.now(); }
     G.secs = Number(ev.n) || 0; G.people = Array.isArray(ev.l) ? ev.l : []; G.fw = String(ev.v || '');
     const was = G.joined; G.joined = G.people.some(r => r[0] === _vgMeSlot());
+    { const mine = G.people.find(r => r[0] === _vgMeSlot()); if (mine && Number.isInteger(G.myN) && mine[2] > G.myN) G.myN = mine[2]; }   // (coop2: back in a race part way: the flags you had passed still count, the next one is the one to run for)
     if (G.joined && !was) { try { gardenToast('You’re in!', { icon: G.G.icon }); } catch (e2) { /* fine */ } }
     try { if (G.I.gState) G.I.gState(G, ev); } catch (err) { console.error('[vale games]', err); }
     _vgChipPaint();

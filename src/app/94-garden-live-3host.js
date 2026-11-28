@@ -205,6 +205,7 @@ function _glhRemove(w) {
   if (typeof gardenLeafBoatLeft === 'function') gardenLeafBoatLeft(w);
   if (typeof gardenMarbleLeft === 'function') gardenMarbleLeft(w);
   if (typeof _glgLeft === 'function') _glgLeft(w);   // (a slot is given to the next person to come in: what this one did in a shared goal stays counted, and is theirs no longer)
+  if (typeof gardenGameGone === 'function') gardenGameGone(w);   // (coop2: out of a game with the folk they were in, and in it again if they come back before it ends)
   const S = _glh.sprites.get(w); if (S) { S.remove(); _glh.sprites.delete(w); }
   const A = _gll.actors.get(w); if (A && typeof _gllPetDrop === 'function') _gllPetDrop(A);
   if (typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
@@ -230,6 +231,7 @@ function _glhEvent(ev) {
       if (typeof _glcJoin === 'function') _glcJoin(ev.f);
       if (typeof gardenContestJoin === 'function') gardenContestJoin(ev.f);
       if (typeof gardenNightJoin === 'function') gardenNightJoin(ev.f);   // after dark: a rainbow's foot still on the ground (94-garden-zz-afterdark-1kit.js)
+      if (typeof gardenGameJoinTell === 'function') gardenGameJoinTell(ev.f, ev.w);   // (coop2) a game with the folk going on: told to them, as if they had been here when it began
       if (typeof _glgJoin === 'function') _glgJoin(ev.f);
       _glhResendDrops(ev.f);
       if (typeof gardenDropTell === 'function') gardenDropTell(ev.f, true);   // (build phase 1: where things lie, and who carries what)
