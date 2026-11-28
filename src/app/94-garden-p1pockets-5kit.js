@@ -87,6 +87,24 @@ function p1Move(items, label, more) {
   try { if (typeof _gb2 !== 'undefined') { _gb2.wallet = null; _gb2.rev++; } } catch (e) { /* the pockets look again */ }
   return lk;
 }
+/** A chime hoop or a tumbler of yours put back into your pockets (gardenRemoveDecor's 'take') brings back what was in it: the finds
+ *  threaded on it (a curio never left your pockets) and the river pebbles inside; a work bed's chosen flowers simply go. Moving a thing
+ *  keeps its id, so nothing changes then. Only on the screen where it was put away (the host's, for a friend on a live visit), as one
+ *  ledger line, so no other device gives the same things back; the putting away keeps its own Undo (the thing comes back empty). */
+function p1PutAway(uid) {
+  if (!uid || p1Visiting()) return;
+  const g = _gdG(), W = g && g.wd; if (!W) return;
+  const keys = ['ch.' + uid, 'tb.' + uid, 'bed.' + uid].filter(k => W['p1.' + k] !== undefined); if (!keys.length) return;
+  const back = {}, ch = W['p1.ch.' + uid], tb = W['p1.tb.' + uid];
+  if (Array.isArray(ch)) for (const it of ch) if (typeof it === 'string' && it.indexOf(':') > 0 && !/^cur:/.test(it)) back[it] = (back[it] || 0) + 1;
+  if (tb && typeof tb === 'object' && !tb.o && Number.isInteger(tb.n) && tb.n > 0) back['pb:river'] = (back['pb:river'] || 0) + Math.min(P1_TB_MAX_BACK, tb.n);
+  const drop = () => { for (const k of keys) delete W['p1.' + k]; };
+  if (Object.keys(back).length) { p1Move(back, '', { before: drop }); p1Say(Array.isArray(ch) && ch.length ? 'What you threaded on it is back in your pockets too.' : 'The pebbles inside are back in your pockets too.', { icon: 'package' }); }
+  else { drop(); _gdSaveQuiet(); }
+  p1KindsAgain();
+}
+const P1_TB_MAX_BACK = 6;   // (a tumbler holds six)
+document.addEventListener('opendash:garden', (e) => { try { const d = e && e.detail; if (d && d.kind === 'take' && d.uid) p1PutAway(String(d.uid)); } catch (err) { if (typeof _p1Err === 'function') _p1Err('put away', err); } });
 function p1Has(item) { try { return typeof gardenHas === 'function' ? gardenHas(item) : 0; } catch (e) { return 0; } }
 /** What is in your pockets that passes test(item, kind, id): newest kinds first is not known, so by name. */
 function p1PocketList(test, max) {
