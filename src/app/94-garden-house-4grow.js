@@ -169,7 +169,7 @@ function _hsBuiltNow(slot, by) {
   const row = HOUSE_PLAN_OF.get(slot); if (!row) return;
   const g = _gdG(), made = g.hs && g.hs.made && g.hs.made.s === row.from && g.hs.made.d === _gdToday() ? g.hs.made : null;
   const who = by && typeof _glhByName === 'function' ? _glhByName(by) : '';
-  const left = (HOUSE_ROOM_START[slot] || []).map(p => p.said).filter(Boolean).join(' and ');
+  const said = (HOUSE_ROOM_START[slot] || []).map(p => p.said).filter(Boolean), left = said.length > 1 ? said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] : said.join('');
   const line = `${row.name} is finished${who ? `: ${who} lent the builders a hand` : ''}! ${row.via === 'ladder' ? 'There is a ladder up to it from the parlour.' : row.via === 'door' ? 'Its door is in the loft.' : 'Its doorway is at the end of the kitchen.'}${left ? ` The builders left ${left}.` : ''}` + (made && made.n + made.a ? ` The builders moved ${made.n + made.a === 1 ? 'one thing' : 'a few things'} out of the way${made.a ? ' (what had nowhere to go is in your chest)' : ''}.` : '');
   try { gardenToast(line, { icon: 'house', kind: 'ok' }); } catch (e) { /* only words */ }
   if (_hsInside()) { _grmSay(line, 10000); try { GardenNativeRooms.burst(); } catch (e) { /* fine */ } }
