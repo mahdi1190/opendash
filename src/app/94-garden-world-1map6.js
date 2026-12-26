@@ -204,9 +204,20 @@ function _m6Body(R, q) {
 function gardenLinkGo(l) {
   if (!l || _m6.ride) return false; const from = _m6.pl, to = from === l.a.layer ? l.b : l.a, why = _m6LinkWhy(l, from); if (why) { if (typeof gardenToast === 'function') gardenToast(why, { icon: 'lock' }); return true; }
   if (l.one && from) { const g = _gdG(); if (!g.wd['m6.' + l.id]) { g.wd['m6.' + l.id] = 1; _gdSave(); if (l.kind !== 'zip-line' && typeof gardenToast === 'function') gardenToast(`Open from both sides now: ${l.name}.`, { icon: 'door-open' }); } }
-  _m6.off = l.id; const A = { x: _gw.px, y: _gw.py }, d = Math.hypot(to.x - A.x, (to.y - A.y) * .8), up = _m6Up(to.layer) > _m6Up(from), straight = /ladder|rope|trapdoor|hatch|lift/.test(l.kind);
-  _m6.ride = { link: l, from: A, to, s0: from, s1: to.layer, t: 0, T: l.kind === 'zip-line' ? Math.max(1.4, d / 9) : /lift/.test(l.kind) ? 2.6 : /ladder|rope/.test(l.kind) ? 2.1 : straight ? 1.7 : .9, straight, pose: l.kind === 'zip-line' ? 'hang' : /ladder|rope|trapdoor|hatch/.test(l.kind) ? 'climb' : '', up, zip: l.kind === 'zip-line' }; const R = _m6.ride; R.m = R.zip ? null : _m6At(l); if (R.m) { R.T = R.m.secs || R.T; if (R.m.go) R.m.go(from === 0); } _gw.path = []; return true;
+  _m6.off = l.id; _m6.ride = _m6LinkRide(l, from, { x: _gw.px, y: _gw.py }); if (typeof _gaTell === 'function') _gaTell('way' + to.layer, _gw.px, _gw.py); _gw.path = []; return true;
 }
+/** Somebody at A on their way through l from floor `from`: you, or a friend seen from here. */
+function _m6LinkRide(l, from, A) {
+  const to = from === l.a.layer ? l.b : l.a, d = Math.hypot(to.x - A.x, (to.y - A.y) * .8), up = _m6Up(to.layer) > _m6Up(from), straight = /ladder|rope|trapdoor|hatch|lift/.test(l.kind);
+  const R = { link: l, from: A, to, s0: from, s1: to.layer, t: 0, T: l.kind === 'zip-line' ? Math.max(1.4, d / 9) : /lift/.test(l.kind) ? 2.6 : /ladder|rope/.test(l.kind) ? 2.1 : straight ? 1.7 : .9, straight, pose: l.kind === 'zip-line' ? 'hang' : /ladder|rope|trapdoor|hatch/.test(l.kind) ? 'climb' : '', up, zip: l.kind === 'zip-line' }; R.m = R.zip ? null : _m6At(l); if (R.m) { R.T = R.m.secs || R.T; if (R.m.go) R.m.go(from === 0); } return R;
+}
+/** A friend set off from (x, y) for floor s: the way they took, climbed on this screen too. */
+function gardenWayFriend(A, s, x, y) {
+  let best = null, bd = 2.2; for (const l of _m6Data().links) for (const [e, o] of [[l.a, l.b], [l.b, l.a]]) { if (o.layer !== s || e.layer === s) continue; const d = Math.hypot(e.x - x, e.y - y); if (d < bd) { bd = d; best = [l, e.layer]; } }
+  if (!best) return; A.link6 = _m6LinkRide(best[0], best[1], { x, y }); A.pl = best[1]; A.x = x; A.y = y; A.tx = null; A.way = null; A.moving = false;
+}
+/** Where a way being taken has got to, q done: {x, y}. */
+function _m6WayAt(R, q) { if (R.m) return _m6Body(R, q); const e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); return { x: R.from.x + (R.to.x - R.from.x) * e, y: R.from.y + (R.to.y - R.from.y) * e }; }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
   if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); const R = _m6.ride;
@@ -218,7 +229,7 @@ function gardenMap6Frame(dt) {
   return false;
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
-function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.pose, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '', m: R.m || null, body: R.m ? _m6Body(R, q) : null }; }
+function gardenLayerBlend(A) { const R = A ? A.link6 : _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.pose, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '', m: R.m || null, body: R.m ? _m6Body(R, q) : null }; }
 /* ---------- carts, ferries: the quick ways about ---------- */
 function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
 /** A cart's way from a to b: along the roads wherever there is one, never through a wall or a tree; a boat's: over water, round the piers. [[x, y], ...] or null. */
@@ -257,7 +268,7 @@ function gardenRideGo(r) {
 }
 /** A friend set off for (x, y): the same ride, seen from here. */
 function gardenRideFriend(A, kind, x, y) { const r = gardenRides().find(q => /^ferry/.test(q.kind) === (kind === 'ferry') && [q.a, q.b].some(e => Math.hypot(e[0] - x, e[1] - y) < 1.5)); if (!r) return; const back = Math.hypot(r.a[0] - x, r.a[1] - y) < 1.5, m = _m6RideMid(r, back); A.ride6 = { kind: r.kind, mid: m.mid, T: m.T, t: 0 }; A.pl = 0; A.tx = null; A.way = null; A.moving = false; }
-function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const R = A.ride6; if (!R) continue; R.t += dt / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }
+function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const W = A.link6; if (W) { W.t += dt / W.T; const p = _m6WayAt(W, Math.min(1, W.t)); A.x = p.x; A.y = p.y; if (W.t >= .5) A.pl = W.s1; if (W.t >= 1) { A.link6 = null; A.x = W.to.x; A.y = W.to.y; } } const R = A.ride6; if (!R) continue; R.t += dt / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }
 /* ---------- the Mere's five levels ---------- */
 function gardenMereLevel() { return _m6.mere; }
 function gardenMereWaterY(level) { const w = gardenIslandData().waterLevels; return w[Math.max(0, Math.min(w.length - 1, level == null ? _m6.mere : level))]; }

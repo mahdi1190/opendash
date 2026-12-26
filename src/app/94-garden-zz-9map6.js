@@ -111,11 +111,13 @@ function _g6On(s, fn) { const pl = _m6.pl, fg = _gw.frameGrid, gq = _gw.gq; if (
   if (typeof _vfpGridKey === 'function') _vfpGridKey = ground(_vfpGridKey); if (typeof _vfpBuildSlice === 'function') _vfpBuildSlice = ground(_vfpBuildSlice);
 }
 /* eslint-enable no-func-assign */
-function _g6Remote(A, s, x, y) { const far = A.pl !== s || Math.hypot(A.x - x, A.y - y) > 3; A.pl = s; if (far) { A.x = x; A.y = y; A.tx = null; A.way = null; A.moving = false; } }
+function _g6Remote(A, s, x, y) { if (A.link6) { if (A.link6.s1 === s) return; A.link6 = null; }   // (still on their way there, as seen from here)
+  const far = A.pl !== s || Math.hypot(A.x - x, A.y - y) > 3; A.pl = s; if (far) { A.x = x; A.y = y; A.tx = null; A.way = null; A.moving = false; } }
 if (typeof _gllEmoteAt === 'function') {
   const _g6Em0 = _gllEmoteAt;
   _gllEmoteAt = function (A, ev) {   // eslint-disable-line no-func-assign
     const go = GARDEN_MAP6 && A && ev && /^act-(cart|ferry)$/.exec(String(ev.e)); if (go) { if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) gardenRideFriend(A, go[1], ev.x, ev.y); return; }
+    const up = GARDEN_MAP6 && A && ev && /^act-way([012])$/.exec(String(ev.e)); if (up) { if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) gardenWayFriend(A, +up[1], ev.x, ev.y); return; }
     const m = GARDEN_MAP6 && A && ev && /^act-layer([012])$/.exec(String(ev.e)); if (!m) return _g6Em0(A, ev); if (Number.isFinite(ev.x) && Number.isFinite(ev.y)) _g6Remote(A, +m[1], ev.x, ev.y);
   };
 }
