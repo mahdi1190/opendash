@@ -93,7 +93,7 @@ function _gaStaticRows() {
       if (U && U.stand) stand = { x: t.x + U.stand[0] / W.cellW, y: t.y + U.stand[1] / W.cellH };
       if (U && U.spout) spout = { x: t.x + U.spout[0] / W.cellW, y: t.y + U.spout[1] / W.cellH, to: t.y + (U.spout[2] != null ? U.spout[2] : U.spout[1] + 16) / W.cellH };
       if (stand && !U && s.seat == null && !s.edge && !s.wade && !s.boat && typeof _gksSolidAt === 'function' && _gksSolidAt(stand.x, stand.y, t.id)) { stand = _gaClearStand(stand, t.id, foot); if (!stand) return; }
-      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, pri: s.pri || (K.fair ? 0.7 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
+      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
     });
   }
   return out;
