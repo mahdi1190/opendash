@@ -82,11 +82,13 @@ function gardenSeaRockAt(x, y, pad) {
   return false;
 }
 /** Why a boat of type T may not have a probe at (x, y): '' when she may. own: the boat itself (other boats are gone round). */
+function _gseaIceAt(x, y) { return typeof _GD_ICE !== 'undefined' && _GD_ICE.size > 0 && gardenIceAt(x, y); }
 function _gseaWhyNot(T, x, y, own) {
   const W = GARDEN_WORLD; if (!(x > 0.05 && y > 0.05 && x < W.cols - 0.05 && y < W.rows - 0.05)) return 'swell';
   const c = gardenSeaWaterClass(x, y);
   if (!T.water.includes(c)) return c === 'fast' || c === 'white' ? 'fast' : 'shore';
   if (c === 'still' && _gsea6() && gardenMereLevel() && gardenMereBed(x, y) > 0 && !gardenMereWet(x, y)) return 'low';   // (the lake stands lower: its bed is bare here)
+  if (_gseaIceAt(x, y)) return 'ice';
   try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(x), Math.floor(y))) return 'shore'; } catch (e) { /* none */ }   // (a pier's deck)
   if (_gseaPlotAt(x, y)) return 'shore';   // (the next stretch of a pier, begun: its piles and rope)
   if (c === 'sea' && gardenSeaOpenEdge(x, y) && !(own && own.look && own.look.stage >= 3 && own.outOk)) return 'swell';
@@ -179,6 +181,7 @@ function gardenSeaBoard(type) {
   if (type === 'dinghy' && typeof _gseaSlipState === 'function') { const S = _gseaSlipState(); if (S.stage < 1 || (S.visit && !S.live)) return false; }
   const other = _gsea.boats.get(home.key);
   if (other && !other.mine) { _gseaSay('out', 'Someone has her out on the water already.', 4200, 2000); return true; }
+  if (_gseaIceAt(home.rest.x, home.rest.y)) { _gseaSay('ice', 'She is frozen in until the thaw. Something has been walking round her.', 5200, 3000); return true; }
   if (typeof gardenHeightReset === 'function' && (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming())) return false;
   try { if (typeof gartActStop === 'function') gartActStop(true); if (typeof _ga !== 'undefined' && _ga.carry && typeof gartActSetDown === 'function') gartActSetDown(); } catch (e) { /* fine */ }
   const look = _gseaLookFor(type);
@@ -443,6 +446,7 @@ function _gseaStep(dt) {
 /** She has stopped against something: say why, once in a while (rule 15). */
 function _gseaBump(B, why) {
   if (why === 'fast') _gseaSay('fast', 'The water is too fast here. It runs on to the weir.', 4200, 9000);
+  else if (why === 'ice') _gseaSay('ice', 'Ice from here. It will bear you, but not a boat.', 4200, 9000);
   else if (why === 'low') _gseaSay('low', 'Too shallow. There is a street under her.', 4200, 12000);
   else if (why === 'swell') _gseaSay('swell', B.look.stage >= 3 ? 'The open sea. Sail out at a buoy.' : 'The open sea. Too big a swell for a little boat. She will need a keel, and a sail to get anywhere.', 6000, 20000);
   else if (why === 'rock') _gseaSay('rock', 'Rocks. Go round them.', 2600, 9000);

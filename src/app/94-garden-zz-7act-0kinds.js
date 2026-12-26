@@ -149,6 +149,7 @@ const GARDEN_KINDS = Object.freeze({
   // (the ramp is walked on; the cradle's small box stops the feet). Its foot is the bank's lip, its front the water. mend: beside the
   // cradle; launch: behind her stern at the ramp's head. A seamark: a bell buoy at the open-sea edge, used from a boat (step 2: sail out)
   slipway: { name: 'the slipway', paint: 'slipway', place: true, ground: 'water-edge', boat: 'dinghy', w: 1.4, h: 1.2, acts: [{ act: 'mend', stand: [-0.95, -0.62], deg: 0 }, { act: 'launch', stand: [0.05, -1.55], deg: 90 }], noPerch: true, solid: 'free' },
+  'sea-yard': { name: 'the sailmaker\'s bench', paint: 'sea-yard', place: true, w: 2.4, h: 1, noPerch: true, solid: 'free' },
   'canoe-landing': { name: 'the canoe landing', paint: 'canoe-landing', place: true, ground: 'calm-bank', boat: 'canoe', w: 1.6, h: 0.8, acts: [{ act: 'canoe', stand: [0, 0], deg: 0 }], noPerch: true, solid: 'free' },   // (its row says which way the water lies: front)
   seamark: { name: 'the bell buoy', paint: 'seamark', place: true, ground: 'open-sea', w: 0.9, h: 0.4, acts: [{ act: 'sailout', stand: [0, 0.9], deg: -90, boat: true, water: true }], noPerch: true, solid: 'block' },
   /* to kick, carry or play with */
