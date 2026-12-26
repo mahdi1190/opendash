@@ -411,11 +411,17 @@ function gardenFishAhead() {
   const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
   // the line goes over water and bank, never through a bridge between you and the float
   const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = false; for (let i = 1; i <= n; i++) { const deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(_gw.px + (t.x - _gw.px) * i / n, _gw.py + (t.y - _gw.py) * i / n); if (!deck) off = true; else if (off || i === n) return false; } return true; };
-  const at = (x, y) => { if (gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
+  const at = (x, y) => { if (!gardenIsWater(Math.floor(x), Math.floor(y)) || gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
   // a fish you are looking towards comes first: the float goes down a little short of it, near enough to be noticed and not on its head
   if (typeof _gfs !== 'undefined') {
     const near = [..._gfs.list.values()].filter(f => f.st === GF_ST.swim && f.to == null).map(f => { const x = f.sx == null ? f.x : f.sx, y = f.sy == null ? f.y : f.sy, dx = x - _gw.px, dy = y - _gw.py, d = Math.hypot(dx, dy); let e = Math.atan2(dx, dy * .8) - a0; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); return { x, y, dx, dy, d, e }; }).filter(q => q.d > 2 && q.d < Math.min(reach, 7) + 1.2 && q.e < .8).sort((p, q) => p.d + p.e * 4 - q.d - q.e * 4);
     for (const q of near) { const k = (q.d - 1.4) / q.d, t = at(_gw.px + q.dx * k, _gw.py + q.dy * k); if (t && Math.hypot(t.x - q.x, t.y - q.y) > .9) return t; }
+  }
+  // out on the ice: the hole you face, or the nearest one
+  if (gardenIceAt(_gw.px, _gw.py)) {
+    const holes = [], R = Math.ceil(reach), cx = Math.floor(_gw.px), cy = Math.floor(_gw.py);
+    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (!gardenIsWater(x, y)) continue; const dx = x + .5 - _gw.px, dy = y + .5 - _gw.py, d = Math.hypot(dx, dy); if (d > reach) continue; const e = Math.atan2(dx, dy * .8) - a0; holes.push({ x: x + .5, y: y + .5, s: d + Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) * 1.5 }); }
+    for (const h of holes.sort((p, q) => p.s - q.s)) { const t = at(h.x, h.y); if (t) return t; }
   }
   const far = Math.min(reach * .8, 4.6);   // (a longer throw is a click on the water)
   for (const D of [[far, far * .75, far * 1.25, far * .5], [reach * .95, 1.3]]) for (const da of [0, .25, -.25, .5, -.5, .8, -.8, 1.15, -1.15, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, 3.14]) {
