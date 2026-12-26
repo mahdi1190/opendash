@@ -130,7 +130,7 @@ function _usCredits(R) {
 function _usCountry() { try { const l = (navigator.language || '').toUpperCase(), z = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; if (/-GB$/.test(l) || /London|Belfast|Jersey|Guernsey|Isle_of_Man/.test(z)) return 'UK'; if (/-US$/.test(l) || /^America\//.test(z)) return 'US'; } catch (e) { /* everywhere */ } return ''; }
 function _usSupportInto(el) {
   const box = _usE('div', 'us-support'); box.appendChild(_usE('p', 'us-support-w', US_SUPPORT.words)); const c = _usCountry(), rows = US_SUPPORT.rows.slice().sort((a, b) => (b.c === c) - (a.c === c)), dl = _usE('dl');
-  for (const r of rows) { dl.appendChild(_usE('dt', '', r.name + (r.c ? ' (' + r.c + ')' : ''))); const dd = _usE('dd'); if (r.web) { const a = _usE('a', '', r.no); a.href = r.web; a.target = '_blank'; a.rel = 'noopener noreferrer'; dd.appendChild(a); } else { const a = _usE('a', '', r.no); a.href = 'tel:' + r.no.replace(/\s+/g, ''); dd.appendChild(a); } dl.appendChild(dd); }
+  for (const r of rows) { dl.appendChild(_usE('dt', '', r.name + (r.c ? ' (' + r.c + ')' : ''))); const dd = _usE('dd'); if (r.web) { const a = _usE('a', '', r.no); a.href = r.web; a.target = '_blank'; a.rel = 'noopener noreferrer'; dd.appendChild(a); } else { const a = _usE('a', '', r.no); a.href = 'tel:' + r.no.replace(/\s+/g, ''); dd.appendChild(a); } if (r.h) dd.appendChild(document.createTextNode(' · ' + r.h)); dl.appendChild(dd); }
   box.append(dl, _usE('p', 'us-support-now', US_SUPPORT.now)); el.appendChild(box);
 }
 function usSupportCard() { usCard({ cls: 'us-pause', leaf: true, title: 'Somewhere to talk to someone', body: (el) => _usSupportInto(el), actions: [{ label: 'Close', primary: true }] }); }

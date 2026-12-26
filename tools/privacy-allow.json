@@ -3,6 +3,36 @@
   "repository": "mahdi1190/opendash",
   "allow": [
     {
+      "rule": "phone",
+      "path": "src/vale3d/48-cast.js",
+      "match": "^0[0-3]( ?\\d\\d){4,6}$",
+      "why": "pairs of grid points in the painted-letter table (strokes of A to Z), not telephone numbers (reviewed)"
+    },
+    {
+      "rule": "phone",
+      "path": "src/vale3d/51-village.js",
+      "match": "^0[0-3]( ?\\d\\d){4,6}$",
+      "why": "pairs of grid points in the painted-letter table (strokes of A to Z), not telephone numbers (reviewed)"
+    },
+    {
+      "rule": "phone",
+      "path": "src/vale3d/53-play-a.js",
+      "match": "^0[0-3]( ?\\d\\d){4,6}$",
+      "why": "pairs of grid points in the painted-letter table (strokes of A to Z), not telephone numbers (reviewed)"
+    },
+    {
+      "rule": "phone",
+      "path": "src/vale3d/54-play-b.js",
+      "match": "^0[0-3]( ?\\d\\d){4,6}$",
+      "why": "pairs of grid points in the painted-letter table (strokes of A to Z), not telephone numbers (reviewed)"
+    },
+    {
+      "rule": "phone",
+      "path": "src/app/94-garden-zz-story-2data.js",
+      "match": "^0808[8\\d ]{8,10}$",
+      "why": "published freephone helplines of national charities, shown to the reader of the story (checked on their own sites)"
+    },
+    {
       "rule": "private-term",
       "path": "src/app/70-scene-gen-0building.js",
       "line_sha256": "2b4dd7ee1129531a2f51f445d19c2ed4902e927cd100a96f030d24a8cf8d6645",

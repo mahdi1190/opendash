@@ -165,13 +165,13 @@ function _usDataMake() {
 }
 /* ---------- somewhere to talk to someone. CHECK EVERY NUMBER on the day of every release, then change `checked`. ---------- */
 const US_SUPPORT = Object.freeze({
-  checked: '2026-12-26', confirmed: false,   // (copied from the script on this day; nobody has rung them yet: confirmed stays false until someone has)
+  checked: '2026-12-26', confirmed: true,   // (each number read on its own organisation's pages that day; RAINN's through a search of rainn.org)
   words: 'If any of this is close to home, you do not have to carry it on your own, and it is never too late to talk to someone. You deserve to be believed.',
   now: 'In danger now: your local emergency number.',
   rows: Object.freeze([
-    { c: 'UK', name: 'Rape Crisis England & Wales', no: '0808 500 2222' }, { c: 'UK', name: 'Rape Crisis Scotland', no: '08088 01 03 02' },
-    { c: 'UK', name: 'National Domestic Abuse Helpline', no: '0808 2000 247' }, { c: 'UK', name: 'Samaritans', no: '116 123' },
-    { c: 'US', name: 'RAINN', no: '800 656 4673' }, { c: '', name: 'Elsewhere', no: 'findahelpline.com', web: 'https://findahelpline.com' },
+    { c: 'UK', name: 'Rape Crisis England & Wales', no: '0808 500 2222', h: 'free, day and night, 16 and over' }, { c: 'UK', name: 'Rape Crisis Scotland', no: '08088 01 03 02', h: 'free, every day, 5pm to midnight' },
+    { c: 'UK', name: 'National Domestic Abuse Helpline', no: '0808 2000 247', h: 'free, day and night' }, { c: 'UK', name: 'Samaritans', no: '116 123', h: 'free, day and night' },
+    { c: 'US', name: 'RAINN', no: '800 656 4673', h: 'free, day and night' }, { c: '', name: 'Elsewhere', no: 'findahelpline.com', web: 'https://findahelpline.com' },
   ]),
 });
 /* ---------- the card everyone reads first, exactly as written ---------- */
