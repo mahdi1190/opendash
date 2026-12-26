@@ -2,6 +2,7 @@
 //
 //   GET /api/garden-3d.js   -> three.js, then every src/vale3d file in name order inside one function. Loaded by
 //                              src/app/94-garden-vale3d.js the first time the garden opens; nothing else on the page waits for it.
+//   GET /api/garden-3d-land -> the baked land (assets/garden/island-v6-fields.bin).
 //
 // Read-only: it joins files of the app itself, never anything named by the request. Kept in memory until a file changes.
 import { createHash } from 'node:crypto';
@@ -23,7 +24,19 @@ export async function garden3dScript() {
   return kept;
 }
 
+/** The baked land of the vale (heights, shores, paths), as the map maker wrote it: unpacked by V.unpackLand (src/vale3d/10-land.js). */
+const LAND = join(ROOT, 'assets', 'garden', 'island-v6-fields.bin'); let land = { key: '', body: null, tag: '' };
+async function garden3dLand() { const s = await stat(LAND), key = s.size + ':' + s.mtimeMs; if (land.key === key) return land; const body = await readFile(LAND); land = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` }; return land; }
+
 export default function register(app) {
+  app.route({
+    path: '/api/garden-3d-land', method: 'GET', methodError: 'GET only', quiet: true,
+    handler: async (c) => {
+      const s = await garden3dLand(), head = { ETag: s.tag, 'Cache-Control': 'private, no-cache' };
+      if (String(c.req.headers['if-none-match'] || '') === s.tag) return c.send(304, '', 'application/octet-stream', head);
+      c.send(200, s.body, 'application/octet-stream', head); return undefined;
+    },
+  });
   app.route({
     path: '/api/garden-3d.js', method: 'GET', methodError: 'GET only', quiet: true,
     handler: async (c) => {
