@@ -13,7 +13,7 @@
    (state.animPrefs.look), so they follow the user to every device.
    ============================================================ */
 let _agMemo = { key: '', look: null };
-let _agUI = { slot: '', pack: '', technique: '', season: '', place: '', q: '', sel: null, page: 0, time: 'live', prefs: false };
+let _agUI = { slot: '', pack: '', technique: '', season: '', place: '', q: '', sel: null, page: 0, time: 'live', prefs: false, drawn: false, special: '' };
 /** Bound the amount of illustrated SVG in the gallery, without hiding later scenes. */
 function animGalleryPage(items, page) {
   const size = 24, pages = Math.max(1, Math.ceil(items.length / size));
@@ -221,7 +221,7 @@ function animGalleryRender(el) {
   }
   function selectItem(it) {
     if (_agUI.sel === it.ref) return;
-    _agUI.sel = it.ref;
+    _agUI.sel = it.ref; _agUI.special = '';
     grid.querySelectorAll('[data-gallery-ref]').forEach(f => {
       const on = f.getAttribute('data-gallery-ref') === it.ref;
       f.classList.toggle('is-sel', on); f.querySelector('.apg-preview-button')?.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -232,19 +232,35 @@ function animGalleryRender(el) {
   function showStage(it, again) {
     if (!it || animLocked(it, animLook())) { stage.hidden = true; stage.replaceChildren(); stage.removeAttribute('data-ref'); return; }
     // The same item already on the stage keeps playing (a repaint of the grid must not rebuild a 1 MB scene).
-    const stageKey = it.ref + '|' + _agUI.time;
-    if (!again && !stage.hidden && stage.getAttribute('data-ref') === stageKey && stage.querySelector('.anim-scene')) return;
+    // An opening plays in 3D (78-anim-openings3d.js) unless the drawn one is asked for, or 3D is off.
+    const can3d = it.slot === 'opening' && !it.galleryLegacy && typeof a3dOn === 'function' && a3dOn(true), film = can3d && (!_agUI.drawn || !!_agUI.special);
+    const special = film ? A3D_SPECIALS.find(x => x.id === _agUI.special) : null, time = special && _agUI.time === 'all' ? 'live' : _agUI.time;
+    const stageKey = it.ref + '|' + _agUI.time + '|' + (film ? '3d' : 'drawn') + '|' + (special ? special.id : '');
+    if (!again && !stage.hidden && stage.getAttribute('data-ref') === stageKey && stage.querySelector('.anim-scene, .od-3d')) return;
     stage.setAttribute('data-ref', stageKey);
     if (again) replayGeneration++;
     stage.hidden = false;
-    stage.classList.toggle('is-full', !!it.full);   // a full scene plays large, at 16:9 (71-anim-wire.css)
+    stage.classList.toggle('is-full', !!it.full || film);   // a full scene plays large, at 16:9 (71-anim-wire.css)
     const info = animGalleryInfo(it), pk = animPack(it.pack);
     const art = time => animItemHtml(it, Object.assign({ size: it.full ? 'fill' : 'hero', live: true, reduced }, animGalleryPreviewOptions(it, time)));
-    const allTimes = it.full && _agUI.time === 'all';
-    const picture = allTimes ? `<div class="apg-time-comparison">${[['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']].map(([key, label]) => `<figure class="apg-time-preview" data-scene-key="gallery-${esc(it.ref)}-${key}-${replayGeneration}"><div class="apg-time-art">${art(key)}</div><figcaption>${label}</figcaption></figure>`).join('')}</div>` : `<div class="apg-stage-art" data-scene-key="gallery-${esc(it.ref)}-${esc(_agUI.time)}-${replayGeneration}">${art(_agUI.time)}</div>`;
-    stage.innerHTML = `${picture}<div class="apg-stage-meta"><b class="apg-stage-title">${esc(it.label)}</b><span class="muted">${esc([info.placeLabel, pk ? pk.name : it.pack, _agSlotLabel(it.slot)].filter(Boolean).join(' · '))}</span><span class="apg-badges">${badgeHtml(it)}</span></div>`;
+    const allTimes = (it.full || film) && time === 'all';
+    const picture = allTimes ? `<div class="apg-time-comparison">${[['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night']].map(([key, label]) => `<figure class="apg-time-preview" data-scene-key="gallery-${esc(it.ref)}-${key}-${replayGeneration}${film ? '-3d' : ''}"><div class="apg-time-art" data-time="${key}">${film ? '' : art(key)}</div><figcaption>${label}</figcaption></figure>`).join('')}</div>` : `<div class="apg-stage-art" data-scene-key="gallery-${esc(it.ref)}-${esc(_agUI.time)}-${replayGeneration}${film ? '-3d' + esc(_agUI.special) : ''}">${film ? '' : art(_agUI.time)}</div>`;
+    stage.innerHTML = `${picture}<div class="apg-stage-meta"><b class="apg-stage-title">${esc(special ? special.label : it.label)}</b><span class="muted">${esc(special ? (special.cap || 'At ' + (it.site || it.label)) : [info.placeLabel, pk ? pk.name : it.pack, _agSlotLabel(it.slot)].filter(Boolean).join(' · '))}</span><span class="apg-badges">${badgeHtml(it)}</span></div>`;
     const stageMeta = stage.querySelector('.apg-stage-meta');
-    if (it.full) {
+    if (film && allTimes) a3dFour([...stage.querySelectorAll('.apg-time-art')].map(b => [b.dataset.time, b]), it, () => stage.isConnected && stage.getAttribute('data-ref') === stageKey).catch(() => { _agUI.drawn = true; if (stage.isConnected) showStage(it, true); });
+    else if (film) {
+      const spec = a3dSpec(it, { time, event: special && special.event ? special.id : '', here: false }); if (special && !special.event) { spec.ref = special.id; spec.recipe = undefined; }
+      a3dMount(stage.querySelector('.apg-stage-art'), spec, { old: () => art(time), reduce: reduced, play: true });
+    }
+    if (can3d) {
+      const look3 = document.createElement('div'); look3.className = 'apg-time-row apg-3d-row'; look3.setAttribute('role', 'group'); look3.setAttribute('aria-label', 'Drawn or 3D');
+      look3.innerHTML = '<span class="muted">Scene</span>';
+      for (const [d, label] of [[false, '3D'], [true, 'Drawn']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-pressed', !film === d ? 'true' : 'false'); b.onclick = () => { if (!film === d) return; _agUI.drawn = d; _agUI.special = ''; showStage(it); }; look3.appendChild(b); }
+      stageMeta.appendChild(look3);
+      const sp = document.createElement('div'); sp.className = 'apg-specials'; sp.innerHTML = a3dSpecialsHtml(_agUI.special); stageMeta.appendChild(sp);
+      sp.querySelectorAll('[data-a3d-special]').forEach(b => { b.onclick = () => { const id = b.getAttribute('data-a3d-special'); _agUI.special = _agUI.special === id ? '' : id; showStage(it, true); stage.querySelector(`[data-a3d-special="${id}"]`)?.focus(); }; });
+    }
+    if ((it.full || film) && !special) {
       const times = document.createElement('div'); times.className = 'apg-time-row'; times.setAttribute('role', 'group'); times.setAttribute('aria-label', 'Preview time of day');
       times.innerHTML = '<span class="muted">Time of day</span>';
       for (const [key, label] of [['live', 'Live'], ['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Dusk'], ['night', 'Night'], ['all', 'All times']]) {
