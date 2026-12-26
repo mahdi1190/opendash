@@ -7,8 +7,8 @@ const LIFT = 1 / 42;
 /** Speed and heading from where a thing was: kept on the thing's own record. */
 function motion(r, x, y, dt) { if (r.px == null) { r.px = x; r.py = y; r.sp = 0; r.yaw = r.yaw || 0; } const dx = x - r.px, dz = (y - r.py) * ZS, d = Math.hypot(dx, dz); if (d > 2.5) { r.px = x; r.py = y; r.sp = 0; return r; } r.sp = lerp(r.sp, d / Math.max(dt, .001), 1 - Math.exp(-dt * 14)); if (d > .0025) r.yaw = Math.atan2(dx, dz); r.px = x; r.py = y; return r; }
 /* The game's own words for what a figure is doing, in the body's poses. */
-const POSE_OF = { swimming: 'swim', swimmingside: 'swim', climbing: 'climb', ladder: 'climb', ladderhi: 'climb', ladderlo: 'climb', nap: 'lie', perch: 'sit', dangle: 'sit', loftsit: 'sit', fishsitfront: 'fishsit' };
-V.poseName = (p) => { if (!p) return 'idle'; const n = POSES[p] ? p : POSE_OF[p]; return n && POSES[n] ? n : 'idle'; };
+const POSE_OF = { swimming: 'swim', swimmingside: 'swim', climbing: 'climb', ladder: 'ladder', ladderhi: 'ladder', ladderlo: 'ladder', nap: 'nap', perch: 'perch', dangle: 'dangle', loftsit: 'loftsit', fishsitfront: 'fishsit' };
+V.poseName = (p) => { if (!p) return 'idle'; const n = POSES[p] ? p : POSE_OF[p]; return n && POSES[n] ? n : POSES.sit && /sit|perch|dangle/.test(p) ? 'sit' : 'idle'; };
 function meFrame(dt, t) {
   const g = _gw, av = typeof state !== 'undefined' && state.profile && state.profile.avatar, key = JSON.stringify([av || 0, (state.wardrobe || {}).outfit || 0]); if (!LV.me || LV.meKey !== key) { const old = LV.me; let wear = av; try { if (typeof profileWire === 'function') { const w = profileWire(profileGet(), {}); if (w && w.avatar) wear = w.avatar; } } catch (e) { /* the saved look */ } LV.me = new Actor(V.personSpec(wear || {})); LV.meKey = key; if (old) { LV.me.yaw = old.yaw; old.remove(); } }
   const a = LV.me, r = LV.mr || (LV.mr = {}); motion(r, g.px, g.py, dt); let lift = 0; try { lift = (typeof gardenHeightLift === 'function' ? gardenHeightLift() : 0) + (typeof gartActLift === 'function' ? gartActLift() : 0); } catch (e) { lift = 0; }

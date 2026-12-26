@@ -385,7 +385,7 @@ window.GardenNativeWorld = (function () {
     // (asked before the terrain is painted too: the base ground and its grove stands are drawn first, and with packTerrain
     // still null the old generic star-crowned stands were planted on the fells under the painted ones; 19 Nov 2026)
     function terrainOwnsRegion(id) { return !!(window.GardenPaintedTerrain && (packTerrain || GardenPaintedTerrain.wanted()) && GardenPaintedTerrain.ownsRegion(id)); }
-    function packOn() { const on = !!(window.GardenNativePainted && GardenNativePainted.wanted() && GardenNativePainted.ready() && typeof gardenIslandActive === 'function' && gardenIslandActive()); if (on) GardenNativePainted.overLayer = rootNode._inner; return on; }
+    function packOn() { if (window.GardenVale3D && GardenVale3D.wanted()) return false; const on = !!(window.GardenNativePainted && GardenNativePainted.wanted() && GardenNativePainted.ready() && typeof gardenIslandActive === 'function' && gardenIslandActive()); if (on) GardenNativePainted.overLayer = rootNode._inner; return on; }
     function clearPack(repaint) { if (packGround) packGround.destroy(); if (packPlanting) packPlanting.destroy(); if (packTerrain) packTerrain.destroy(); packGround = packPlanting = packTerrain = null; if (window.GardenPaintNature) { if (repaint && GardenPaintNature.release) GardenPaintNature.release(); else GardenPaintNature.clear(); } }
     // Painted nature (94-garden-paint-*.js): the vale's water and woods, drawn from the layout.
     function natureLayers(sc, cellAt) { terrainCellAt = cellAt; if (window.GardenPaintNature) try { GardenPaintNature.paint(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); } }
@@ -613,6 +613,7 @@ window.GardenNativeWorld = (function () {
       return { cells, kinds, sig: kinds.size + ':' + sig };
     }
     function drawTerrain(m, sc, lake, cultivated, decks, staged) {
+      if (window.GardenVale3D && GardenVale3D.wanted()) { terrainCellAt = null; surfaceRevision++; frontierMetadata.revision = surfaceRevision; opening = false; return; }   // (the 3D world draws the land itself)
       terrainCellAt = null; if (openJob) { clearTimeout(openJob.timer); openJob = null; }   // (a whole repaint paints the painters itself)
       if (terrain._cache) terrain._uncache(); clearPierDecks(); clearPack(true);
       for (const chunk of terrainChunks.values()) { cacheQueue.delete(chunk.node); chunk.node.remove(); } terrainChunks.clear(); terrainBaseQueue.clear();
@@ -1385,7 +1386,7 @@ window.GardenNativeWorld = (function () {
         const frame = _gldIslandGateFrame(g), rec = paintedRecord(key, GardenPaintedProps.gateSignature(g, true, sc), () => GardenPaintedProps.gate(scene, g, sc, paintOpts, true), { kind: 'scenery', id: g.id, model: { id: g.id, kind: 'gate-open', x: frame.x / W.cellW - .5, y: (frame.y - W.sky) / W.cellH - 1, w: 1, h: 1 } }, frame.y + 2);
         if (rec) keep.add(key);
       }
-      if (typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length) {
+      if (!(window.GardenVale3D && GardenVale3D.wanted()) && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length) {
         for (const row of _gldIslandUnderstoryRows(sc)) if (!terrainOwnsRegion(row.region) && !(window.GardenPaintWood && GardenPaintWood.ownsRegion && GardenPaintWood.ownsRegion(row.region))) add('ground:understory:' + row.id, row.html, { kind: 'ground', id: row.id }, -9340);
         for (const row of _gldIslandLandformRows(sc)) if (!terrainOwns(row.landformKind)) add('landform:' + row.id, row.html, { kind: 'scenery', id: row.id, model: { id: row.id, kind: row.kind, x: row.x, y: row.y, w: row.w, h: row.h }, foot: row.foot }, row.foot.y - 2);
       }
@@ -2146,6 +2147,7 @@ window.GardenNativeWorld = (function () {
       return preparation.poses.length - preparation.next;
     }
     function prepareCaches() {
+      if (window.GardenVale3D && GardenVale3D.wanted()) return;
       if (dead) return { ready: true, terrainReady: 0, terrainTotal: 0, terrainRequired: 0, terrainRequiredReady: 0, terrainDeferred: 0, pendingVisible: 0, pendingPlayerPoses: 0 };
       const started = performance.now();
       // Only loading calls this method. Compile one current-avatar pose per

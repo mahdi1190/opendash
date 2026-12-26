@@ -6,11 +6,11 @@ const S = V.stage = { cam: { yaw: 0, dist: 15, want: 15, pitch: .86, x: 48, z: 4
 const DAY = [
   [0, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1], [4.6, '#7f9be8', .6, '#22386e', '#161f3c', .8, '#121d3c', 1], [6, '#ff9d6e', 1.7, '#7c8bc4', '#544757', 1.1, '#c79892', .5],
   [7.6, '#ffcf94', 3.0, '#93b8e2', '#6d6a4c', 1.2, '#bccbd8', 0], [12, '#fff0d2', 3.7, '#a3cbef', '#76804e', 1.25, '#b3d0de', 0], [16, '#ffdda2', 3.5, '#9cc0e8', '#7e754a', 1.2, '#c6d2d4', 0],
-  [18.2, '#ff9550', 3.1, '#8f8cc4', '#74553f', 1.1, '#e0a07c', .2], [19.6, '#c9709a', 1.1, '#4d5aa6', '#352f4c', 1.05, '#5c5188', .8], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
+  [18.2, '#ffab61', 3.0, '#9aa3cc', '#6c5a42', 1.35, '#d9ab86', .15], [19.6, '#b98a9c', 1.0, '#53669e', '#343650', 1.15, '#56567f', .78], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 function lightAt(h, short) {
   // a winter evening comes earlier: the hours are bent about noon by how short the day is
-  h = ((h % 24) + 24) % 24; const s = short || 0; h = h < 12 ? 12 - (12 - h) * (1 + s * .16) : 12 + (h - 12) * (1 + s * .3); h = clamp(h, 0, 23.99);
+  h = ((h % 24) + 24) % 24; const s = short || 0; h = h < 12 ? 12 - (12 - h) * (1 + s * .16) : 12 + (h - 12) * (1 + s * .2); h = clamp(h, 0, 23.99);
   let i = 0; while (i < DAY.length - 2 && DAY[i + 1][0] <= h) i++; const a = DAY[i], b = DAY[i + 1], t = sstep(0, 1, (h - a[0]) / (b[0] - a[0])), c = (k) => cA.set(a[k]).lerp(cB.set(b[k]), t).clone(), n = (k) => lerp(a[k], b[k], t);
   return { sun: c(1), sunI: n(2), sky: c(3), ground: c(4), hemiI: n(5), fog: c(6), night: n(7), h };
 }
@@ -30,7 +30,7 @@ V.start = function (host, opt) {
   S.land = new THREE.Group(); sc.add(S.land); S.things = new THREE.Group(); sc.add(S.things); S.actors = new THREE.Group(); sc.add(S.actors);
   V.buildLand(S.land); for (const p of V.parts) if (p.build) p.build(S); V.setSeason(opt.season || 'summer'); V.resize(); return S;
 };
-V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, px = Math.min(window.devicePixelRatio || 1, 2) * (S.quality || 1); S.r.setPixelRatio(px); S.r.setSize(w, h, false); S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
+V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
 V.setLight = function (hour, short) {
   const q = S.light = lightAt(hour, short), a = (q.h - 6) / 13 * Math.PI, day = q.h > 5.5 && q.h < 19.8, dir = day ? U.uSunDir.value.set(-Math.cos(a) * .85, .35 + Math.sin(a) * .75, .42).normalize() : U.uSunDir.value.set(.45, .8, .35).normalize();
   S.sun.color.copy(q.sun); S.sun.intensity = q.sunI * (1 - .45 * (S.gloom || 0)) * (1 - .34 * U.uSnow.value * (1 - q.night)); if (U.uSnow.value > .01) S.sun.color.lerp(cA.set('#e9effa'), .55 * U.uSnow.value * (1 - q.night) * (q.h > 8 && q.h < 16.5 ? 1 : .3)); S.hemi.color.copy(q.sky); S.hemi.groundColor.copy(q.ground); S.hemi.intensity = q.hemiI * (1 + .2 * U.uSnow.value * (1 - q.night)); S.scene.fog.color.copy(q.fog); S.scene.background.copy(q.fog); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
@@ -51,6 +51,9 @@ V.point = function (sx, sy) {
 };
 /** Cells (and a lift in units) -> canvas CSS pixels. */
 V.project = function (x, y, lift) { v1.set(x, V.height(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
-V.tick = function (now) { const t = now / 1000; V.dt = Math.min(.1, V.last ? t - V.last : .016); V.last = t; V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
-V.draw = function () { if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); };
+V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
+/* Smooth before sharp: when the median frame runs long the picture is drawn a little smaller (the screen stretches it, hardly seen), and back up when there is room. */
+const PACE = V.pace = { f: [], q: 1, hold: 0, steps: [1, .88, .77, .67, .58] }; let paceI = 0;
+V.keepPace = function (ms) { if (ms > 200 || V.cine === 'load') return; PACE.f.push(ms); if (PACE.f.length < 45) return; const m = PACE.f.sort((a, b) => a - b)[Math.floor(PACE.f.length * .6)]; PACE.f = []; PACE.ms = m; const now = V.t; if (now < PACE.hold) return; if (m > 9.5 && paceI < PACE.steps.length - 1) { paceI++; PACE.hold = now + 1.2; PACE.tried = now; } else if (m < 6.9 && paceI > 0 && now - (PACE.tried || 0) > 12) { paceI--; PACE.hold = now + 3; PACE.tried = now; } else return; S.quality = PACE.q = PACE.steps[paceI]; V.resize(); };
+V.draw = function () { const sm = S.r.shadowMap; sm.autoUpdate = false; if (V.frame % 2 || !S.shadowed) { sm.needsUpdate = true; S.shadowed = true; } if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); };
 V.stop = function () { if (!S.r) return; S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.domElement.remove(); S.r = null; };

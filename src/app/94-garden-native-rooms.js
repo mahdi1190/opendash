@@ -130,7 +130,7 @@ window.GardenNativeRooms = (function () {
     const cam = scene.cameras.main; cam.setZoom(s.zoom); cam.centerOn(GRM.W / 2, GRM.H / 2);
   }
   function point(clientX, clientY) {
-    const s = current(); if (!s) return null;
+    const s = current(); if (!s) return null; if (window.GardenVale3D && GardenVale3D.inside()) return GardenVale3D.roomPoint(clientX, clientY);
     const b = sceneCanvas(s).getBoundingClientRect(), x = (clientX - b.left) * s.width / Math.max(1, b.width), y = (clientY - b.top) * s.height / Math.max(1, b.height);
     return { x: (x - (s.width - GRM.W * s.zoom) / 2) / s.zoom, y: (y - (s.height - GRM.H * s.zoom) / 2) / s.zoom };
   }
