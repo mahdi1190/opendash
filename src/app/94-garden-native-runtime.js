@@ -357,7 +357,7 @@ window.GardenNative = (function () {
           for (let i = 0; i < steps; i++) { _gwFishFrame(dt); _gwBugsFrame(dt); _gwPetFrame(dt); _gwSpritesFrame(dt); } if (typeof gardenLifeVisitFrame === 'function') gardenLifeVisitFrame(time); if (typeof _ptw !== 'undefined' && _ptw.on) _ptwFrame(time, true); if (s.world.flushDepth) s.world.flushDepth(); gardenHudFrame(); if (typeof gardenPoseFrame === 'function') gardenPoseFrame();
         } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
       }
-      const v3 = !!(window.GardenVale3D && GardenVale3D.on()); if (v3) { openingVisibility(s); if (typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta); s.frames++; s.time = time; GardenVale3D.frame(time); return; } if (s.openingCovered && !s.openingCover) openingVisibility(s);
+      const v3 = !!(window.GardenVale3D && (GardenVale3D.on() || GardenVale3D.inside())); if (window.GardenVale3D && !v3) GardenVale3D.frame(time); if (v3) { openingVisibility(s); if (typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta); s.frames++; s.time = time; GardenVale3D.frame(time); return; } if (s.openingCovered && !s.openingCover) openingVisibility(s);
       hoverProjection(s, false);
       s.lighting.update(time, delta); GardenNativeArt.updateAll(s.scene, time);
       if (!inRoom() && typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta);
@@ -584,7 +584,7 @@ window.GardenNative = (function () {
   function openingVisibility(s) {
     if (s.dead || !s.ready || !s.scene) return;
     const cover = s.openingCover;
-    const v3 = !!(window.GardenVale3D && GardenVale3D.on());   // (the 3D world is what you see: this scene still plays, undrawn)
+    const v3 = !!(window.GardenVale3D && (GardenVale3D.on() || GardenVale3D.inside()));   // (the 3D world is what you see: this scene still plays, undrawn)
     const covered = v3 || !!(cover && cover.isConnected && !cover.classList.contains('is-out') && !cover.classList.contains('is-skip') && !s.capturing);
     if (covered !== !!s.openingCovered) {
       s.openingCovered = covered;

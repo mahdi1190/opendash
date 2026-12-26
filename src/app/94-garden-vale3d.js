@@ -23,13 +23,13 @@ window.GardenVale3D = (function () {
     catch (e) { fail(e); return false; }
   }
   function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); detach(); if (window.GardenNative && GardenNative.active()) { try { GardenNative.sync(); } catch (x) { /* painted garden */ } } }
-  function detach() { const me = st; if (!me) return; st = null; me.dead = true; if (me.ro) me.ro.disconnect(); try { if (V && V.stage.r) { V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); }
+  function detach() { const me = st; if (!me) return; st = null; me.dead = true; try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V && V.stage.r) { V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); }
   function sync(m) { if (st && !st.dead && V && V.stage.r) { try { V.syncWorld(m); if (m && m.season && m.season !== V.stage.season) V.setSeason(m.season); } catch (e) { console.error('[garden 3D] sync', e); } } }
   const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
   function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
   function shortDay(m) { const s = m && m.season; return s === 'winter' ? 1 : s === 'autumn' ? .55 : s === 'spring' ? .2 : 0; }
   function frame(now, snap) {
-    const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(); if (me.host.hidden !== room) me.host.hidden = room; if (room) return;
+    const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), mine = room && houseIn(); if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (mine) { roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
     V.stage.cam.want = c.mode === 'fit' ? 78 : c.temporary ? (c.activity === 'fishing' ? 11 : 10) / Math.max(.5, z) : DIST[Math.max(0, Math.min(7, Math.round(z)))]; void p;
     const rain = m && m.rain || {}, fz = m && m.snow || {}; U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); U.uSnow.value = snap ? snow : U.uSnow.value + (snow - U.uSnow.value) * .01; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
@@ -42,6 +42,27 @@ window.GardenVale3D = (function () {
   const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
   function point(cx, cy) { const b = boxOf(); return V.point(cx - b.left, cy - b.top) || { x: _gw.px, y: _gw.py }; }
   function project(x, y, lift) { return V.project(x, y, (lift || 0) / 42); }
+  /* ---------- your own house, indoors (src/vale3d/66-inside.js): the same room, seen in 3D ---------- */
+  const houseIn = () => !!(V && V.inside && V.room && typeof _hsInside === 'function' && _hsInside() && _grm.S.pieces);
+  const inside = () => !!(st && st.shown && !st.dead && V && V.inside && (V.inside.on || houseIn()) && GardenNative.inRoom());
+  function pieceRow(p) { const def = gardenDecor(p.d), sh = houseShape(def); return sh ? { u: p.u == null ? 'held' : p.u, d: p.d, v: p.v | 0, x: p.x, y: p.y, z: p.z || 0, r: p.r | 0, l: sh.lit && p.l ? 1 : 0, hp: sh.hp, w: sh.w, h: sh.h, span: sh.hp === 'string' && typeof houseSpan === 'function' ? houseSpan(p.v) : 0 } : null; }
+  function roomWant() { const R = _grm.R, H = _grm.S, P = _hsPaintParams(R), carry = H.carry && H.carry.u; return { key: [R.slot, P.wall, P.floor, P.open].join('|'), slot: R.slot, wall: P.wall, floor: P.floor, shell: H.shell || HOUSE_SHELL, pieces: H.pieces.filter(p => p.u !== carry).map(pieceRow).filter(Boolean) }; }
+  function closeRoom() { try { V.inside.close(); } catch (e) { console.error('[garden 3D] room', e); } if (st.tip) { st.tip.remove(); st.tip = null; } st.roomSig = ''; }
+  function roomTip(H) {
+    const n = H.move || H.carry ? (typeof _hsMovePromptRow === 'function' ? _hsMovePromptRow(_grm.R, H) : null) : _hsNearest(H); let el = st.tip; if (!n || !n.words) { if (el) el.hidden = true; return; }
+    if (!el) { el = st.tip = document.createElement('div'); el.className = 'gd-v3-tip'; el.style.cssText = 'position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:12px;background:#faf3e3;border:2px solid #d9c39a;color:#3b2a1b;font:600 14px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(20,12,6,.35);pointer-events:none'; const k = document.createElement('b'); k.textContent = 'E'; k.style.cssText = 'display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#3b2a1b;color:#faf3e3;font-size:12px'; const w = document.createElement('span'); el.append(k, w); st.host.appendChild(el); }
+    el.hidden = false; if (st.tipWords !== n.words) { st.tipWords = n.words; el.lastChild.textContent = n.words; } const q = V.inside.over(n.x, n.y, n.p && n.p.u); el.style.transform = `translate(${Math.round(Math.max(90, Math.min(V.stage.w - 90, q.x)))}px, ${Math.round(Math.max(40, q.y))}px) translate(-50%, -100%)`;
+  }
+  function roomFrame(now) {
+    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.min(.1, V.last ? t - V.last : .016); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
+    const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
+    let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry ? pieceRow(H.carry) : null;
+    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); roomTip(H); V.draw();
+  }
+  /** A press indoors, in the room's own pixels. */
+  function roomPoint(cx, cy) { const b = boxOf(), H = _grm.S, sh = H && H.carry ? houseShape(gardenDecor(H.carry.d)) : null, q = V.inside.pick(cx - b.left, cy - b.top, sh ? sh.hp : ''); return { x: q.x, y: q.y }; }
+  /** Which piece that press was on: undefined when this was not asked in 3D. */
+  function roomHit(x, y) { const q = V.inside.last; return q && Math.abs(q.x - x) < .6 && Math.abs(q.y - y) < .6 ? (q.piece == null ? null : _grm.S.pieces.find(p => p.u === q.piece) || null) : undefined; }
   /** Where a prompt for a thing hangs: a little over its top (a person's reach at most for tall things). */
   function over(r) { const it = V.world.items.get('prop:' + (r.src || r.id)) || V.world.items.get('prop:' + r.id) || V.world.items.get('decor:' + r.id), h = it ? it.box.max.y - V.height(r.x, r.y) : r.carry ? .45 : 1; return V.project(r.x, r.y, Math.max(.35, Math.min(1.55, h)) + .16); }
   /** What is under the pointer, as the native runtime's pick() reports it. */
@@ -52,5 +73,5 @@ window.GardenVale3D = (function () {
     const row = w.drawingOf(h.kind === 'prop' ? 'prop:' + h.id : h.kind + ':' + h.id); if (row) { const r = { ...row.metadata, depth: row.depth, record: row }; return { ...r, uid: r.uid || (r.model && r.model.uid), prop: r.kind === 'prop' ? r.id : null, land: null, ground: !!(r.model && r.model.def && r.model.def.layer === 'ground'), node: row.node || null }; }
     return h.kind === 'prop' ? { kind: 'prop', id: h.id, prop: h.id, land: null, depth: 1e6, node: null } : { kind: h.kind, uid: h.id, id: h.id, prop: null, land: null, depth: 1e6, node: null };
   }
-  return { wanted, on, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
+  return { wanted, on, inside, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
 })();

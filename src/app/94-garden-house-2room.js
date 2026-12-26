@@ -411,6 +411,7 @@ function _hsShellSwapStep(S) {
 /* ---------- what is where, and what it does ---------- */
 /** The piece under a point in the room (the topmost drawn), or null. */
 function _hsHit(S, x, y) {
+  if (window.GardenVale3D && GardenVale3D.inside()) { const q = GardenVale3D.roomHit(x, y); if (q !== undefined) return q; }
   let best = null, bd = -Infinity;
   for (const p of S.pieces) {
     if (S.carry && S.carry.u === p.u) continue;
