@@ -97,7 +97,7 @@ function gardenGrowHiveCollect(uid, m, info) {
   g.wd[hk] = { d: (pk && pk.d) || today, n: (pk ? Number(pk.n) || 0 : 0) + 1 };
   g.wd[hv] = { n: (pv ? Number(pv.n) || 0 : 0) + 1, k: honey };
   if (first) g.led[xk] = { d: today, k: 'gw', x: _gwcXp(g, today, GROW_ECON.newHoney), n: 1 };
-  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: 'hive', what: 'hive', x: dc ? dc.x : null, y: dc ? dc.y : null }); }
+  { const dc = gardenDecorById(m, uid); _gdEmit('collect', { kind: 'hive', what: 'hive', x: dc ? dc.x : null, y: dc ? dc.y : null }); if (dc) gardenGrowDo('honey', 1300, { x: dc.x, y: dc.y }); }
   try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwbJarFrag(H), 1700); } catch (e) { /* only a flourish */ }
   if (first) _gdMoment({ kind: 'grow', icon: 'droplet', text: `New for your honey shelf: ${H.name.toLowerCase()}. ${H.taste.charAt(0).toUpperCase() + H.taste.slice(1)}.` });
   return _gdDone(`A jar of ${H.name.toLowerCase()}`, 'collecting', mark, { icon: 'droplet' });
@@ -133,7 +133,7 @@ function _gwbDecorBubble(d, m, items, ci) {
 }
 /** Look in on the bees: you reach in and lift the lid (the pick pose), a low hum, the hive's bubble, and the reach ring for a few seconds. */
 function gardenGrowLookIn(d) {
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 1300); } catch (e) { /* a pose is a nicety */ }
+  gardenGrowDo('hive', 1300, { x: d.x, y: d.y });
   try { if (typeof wdSound === 'function') wdSound([[110, 0.9, 'sine', 0.03], [165, 0.7, 'triangle', 0.015, 0.1]]); } catch (e) { /* no sound */ }
   if (typeof gardenGrowReachRing === 'function') gardenGrowReachRing(d.x + (d.def.w || 1) / 2, d.y + (d.def.h || 1) / 2);
   return true;

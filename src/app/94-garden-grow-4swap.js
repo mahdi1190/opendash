@@ -108,7 +108,7 @@ function gardenGrowSwap(give, key, note) {
   W['gw.sbn'] = n;
   const item = _gwsItem(row);
   g.led[lk] = { d: today, k: 'gw', i: { ['seed:' + give]: -1, [item]: 1 }, x: _gwcXp(g, today, GROW_SWAP.xp.swap), n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 700); } catch (e) { /* a pose */ }
+  gardenGrowDo('swap', 700);
   const story = n % GROW_SWAP.storyEvery === 0 && n / GROW_SWAP.storyEvery <= GROW_SWAP_STORY.length;
   const msg = `Swapped. You left ${giveDef.name.toLowerCase()} seed with your note, and took ${row.my ? 'a packet with no name on it' : _gwsName(row).toLowerCase() + ' seed'}.${story ? ' There is a folded note in the box.' : ''}`;
   const r = _gdDone(msg, 'a swap', mark, { icon: 'repeat', quiet: true });

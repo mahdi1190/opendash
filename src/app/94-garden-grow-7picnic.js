@@ -59,6 +59,7 @@ function gardenGrowPicnicLay(d, item) {
     if (!(s && s.gw && (s.gw.v || 1) >= 3)) return _gdNo(`${who}’s Freeflo has no picnics yet: once it is updated, you can.`);
     if (typeof _gdvHow === 'function' && !_gdvHow('spread')) return _gdNo(`${who}’s garden is not open for that just now.`);
     const here = gardenGrowPicnics(m).find(x => x.d.uid === d.uid); if (here && here.codes.length >= P.n) return _gdNo('The cloth is full');
+    gardenGrowDo('lay', 800, { x: d.x, y: d.y });
     return _gdvDo('spread', { p: d.def.id, x: d.x, y: d.y, item: code }, item, typeof _ghNodeOf === 'function' ? _ghNodeOf(d.uid) : null);
   }
   const g = _gdG(), W = g.wd, key = 'gw.pc.' + d.uid, rec = _gwpRec(W, d.uid) || { d: [], at: m.now, who: [] };
@@ -68,7 +69,7 @@ function gardenGrowPicnicLay(d, item) {
   W[key] = Object.assign({}, rec, { d: rec.d.concat([[code, '', m.now, item]]), at: first ? m.now : rec.at, who: Array.isArray(rec.who) ? rec.who : [] });
   const lays = Object.keys(g.led).filter(k => k.startsWith('gw.' + today + '.pl.')).length;
   g.led[lk] = { d: today, k: 'gw', i: { [item]: -1 }, x: lays ? 0 : _gwcXp(g, today, GROW_PICNIC.xp.lay), n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 800); } catch (e) { /* a pose */ }
+  gardenGrowDo('lay', 800, { x: d.x, y: d.y });
   const out = _gdDone(`${_gwpName(code, item)}, laid out`, 'laying out a dish', mark, { icon: 'utensils', quiet: true });
   _gwp.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
   _gwpFeastCheck(m, d, W[key], '');

@@ -265,6 +265,7 @@ function gardenGrowDab(p) {
   _gwc.dab = { uid: p.uid, id: p.def.id, x: p.x, y: p.y, at: Date.now() };   // clock-ok: how long pollen stays on the brush
   gardenToast(`Pollen on the brush. Now brush it on another ${p.def.name.toLowerCase().replace(/^the /, '')} close by.`, { icon: 'paintbrush' });
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'brush', { p: p.def.id, x: p.x, y: p.y });
+  gardenGrowDo('dab', 900, { x: p.x, y: p.y, quiet: true });
   return { ok: true, msg: '' };
 }
 function gardenGrowBrush(p) {
@@ -278,6 +279,7 @@ function gardenGrowBrush(p) {
   const mark = _gdMark([['wd', key]]);
   list.push(pair); g.wd[key] = list; _gwc.dab = null;
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'brush', { p: p.def.id, x: p.x, y: p.y });
+  gardenGrowDo('brush', 1100, { x: p.x, y: p.y, quiet: true });
   return _gdDone('Brushed. Leave the rest to the night: look in the morning.', 'brushing pollen', mark, { icon: 'paintbrush' });
 }
 /** A flower's bubble (H21): its own name, a line about what may come of it, and the brush. -> { title?, hint? } */

@@ -196,7 +196,7 @@ function gardenGrowSow(id, o) {
 /** The throw: you reach and fling, a little spray of seed arcs out and settles where it lands. Pooled sprites, gone in a second. */
 const _gwmSeeds = [];
 function _gwmThrow(x, y, def, from) {
-  if (!from) { try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 650); } catch (e) { /* a pose is a nicety */ } }
+  if (!from) { gardenGrowDo('sow', 650, { x, y, id: def.id, quiet: true }); }
   if (!from || !from.quiet) { try { if (typeof gardenSfx === 'function') gardenSfx('plant'); } catch (e) { /* quiet */ } }
   if (typeof gardenWorldAdd !== 'function' || (typeof gardenFun === 'function' && gardenFun() === 'off')) return;
   const col = (def.look && (def.look.c2 && def.look.form === 'poppy' ? '#3a2a20' : '#d8c890')) || '#d8c890', F = from || { x: _gw.px, y: _gw.py, face: _gw.face }, sx = F.x + (F.face > 0 ? 0.25 : -0.25), sy = F.y;
@@ -253,7 +253,7 @@ function gardenGrowPosy(u) {
   const lk = 'gw.' + today + '.posy.' + u, mark = _gdMark([['wd', pk], ['led', lk]]);
   list.push(u); g.wd[pk] = list;
   g.led[lk] = { d: today, k: 'gw', i: items, x: _gwcXp(g, today, GROW_MEADOW.xp.posy), n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 760); } catch (e) { /* a pose */ }
+  gardenGrowDo('posy', 760);
   const words = Object.entries(items).map(([k, n]) => `${n} ${n === 1 ? String(gardenPlant(k.slice(5)).name).toLowerCase() : _gwmPlural(k.slice(5))}`).join(' and ');
   return _gdDone(`A posy: ${words}. They make a bouquet at the market stall`, 'picking a posy', mark, { icon: 'flower' });
 }
@@ -277,6 +277,7 @@ function gardenGrowMowFrame(now) {
   const W = _gwm.mow; W.last = now;
   if (P.mown.has(ck) || W.cells.has(ck)) return;
   W.cells.add(ck);
+  if (typeof gardenLiveFx === 'function' && now - (_gwm.told || 0) > 700) { _gwm.told = now; gardenLiveFx('grow', 'do', { p: 'mow', x: cx, y: cy }); }   // (a friend sees the scythe go)
   _gwmCuttings(_gw.px, _gw.py);
   if (typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.mownNow(P.u, ck);
 }

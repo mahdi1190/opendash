@@ -209,3 +209,64 @@ V.parts.push({ name: 'growstate', build() { LAYERS.clear(); nextAt = 0; }, frame
   for (const [key, L] of LAYERS) if (!seen.has(key)) { toss(L); LAYERS.delete(key); }
 } });
 }
+/* ============================================================
+   WILDFLOWER PATCHES: rough grass and flowers over the cells you sowed, at the age they are, waving in the wind and leaning away from
+   whoever walks through; the way you mowed through them lies flat and pale. One small set of clumps, drawn many times over.
+     V.meadows   Map of what stands now: patch id -> {P, look, spots: [[x, y, height, colour]]}    (bees and butterflies ask it)
+   ============================================================ */
+V.meadows = new Map();
+{
+const { sin, cos, PI } = Math;
+/* head: how a flower is made; c its colour, h how tall it stands */
+const FL = { poppy: ['cup', '#d8372a', .56, '#2a2024'], cornflower: ['rag', '#4668c4', .54, '#2f3f7a'], 'oxeye-daisy': ['ray', '#f2eee0', .54, '#e0b02e'], cowslip: ['bunch', '#e8c840', .34], buttercup: ['cup', '#ecc62c', .42, '#c99a1e'], 'red-campion': ['disc', '#d65a8c', .52, '#a83a68'], 'cow-parsley': ['umbel', '#f0ecdc', .74], harebell: ['bell', '#7f92d8', .44], clover: ['ball', '#cf7fa4', .3], foxglove: ['spire', '#b8569a', .84], primrose: ['disc', '#efe08c', .22, '#d9a62c'], chamomile: ['ray', '#f2eee0', .36, '#dba428'], 'meadow-grass': ['plume', '#b8a45e', .66], cosmos: ['disc', '#d98ab8', .62, '#dba428'], marigold: ['disc', '#e08a24', .36, '#a8581c'], 'forget-me-not': ['bunch', '#7fa8dc', .26], daisy: ['ray', '#f2eee0', .24, '#e0b02e'], bluebell: ['bell', '#5a64b8', .42], thistle: ['ball', '#9a5fae', .66] };
+const flOf = (id) => { if (FL[id]) return FL[id]; let c = '#c98ab0', h = .45; try { const p = gardenPlant(id), l = p && p.look; if (l) { if (/^#/.test(l.c || '')) c = l.c; h = clamp((l.h || .6) * .75, .2, .8); } } catch (e) { /* a pink one */ } return ['disc', c, h, '#dba428']; };
+const HEAD = {
+  cup: (k, x, y, z, c, c2, a) => { k.turn([[0, 0], [.035, .008], [.062, .045], [.056, .05], [.028, .018]], c, { x, y, z, rx: .5 * cos(a), rz: .5 * sin(a), seg: 7, vary: .1 }); k.ball(.018, c2, { x, y: y + .022, z, seg: 5, rows: 3 }); },
+  disc: (k, x, y, z, c, c2, a) => k.group({ x, y, z, rx: .7, rz: .4 * sin(a) }, () => { for (let i = 0; i < 5; i++) { const q = i / 5 * TAU; k.brick(.042, .008, .042, c, { x: cos(q) * .034, z: sin(q) * .034, ry: -q, vary: .08, shade: 0 }); } k.ball(.017, c2 || c, { y: .008, seg: 5, rows: 3 }); }),
+  ray: (k, x, y, z, c, c2, a) => k.group({ x, y, z, rx: .7, rz: .4 * sin(a) }, () => { for (let i = 0; i < 4; i++) k.brick(.115, .006, .022, c, { ry: i / 4 * PI, y: i * .001, shade: 0, vary: .04 }); k.ball(.021, c2, { y: .008, sy: .7, seg: 6, rows: 3 }); }),
+  rag: (k, x, y, z, c, c2, a) => k.group({ x, y, z, rx: .6, rz: .3 * sin(a) }, () => { for (let i = 0; i < 7; i++) { const q = i / 7 * TAU; k.brick(.034, .01, .02, c, { x: cos(q) * .036, y: .012, z: sin(q) * .036, ry: -q, rz: .5, shade: 0, vary: .14 }); } k.ball(.02, c2, { seg: 5, rows: 3 }); }),
+  ball: (k, x, y, z, c) => { k.ball(.036, c, { x, y: y + .015, z, seg: 7, rows: 5, vary: .1 }); k.ball(.024, '#6d7f4a', { x, y: y - .008, z, seg: 5, rows: 3 }); },
+  bunch: (k, x, y, z, c) => { for (let i = 0; i < 5; i++) { const q = i * 2.4; k.ball(.018, c, { x: x + cos(q) * .026, y: y + (i % 2) * .014, z: z + sin(q) * .026, seg: 5, rows: 3 }); } },
+  umbel: (k, x, y, z, c) => { for (let i = 0; i < 7; i++) { const q = i * 2.4, r = .02 + i * .009; k.ball(.021, c, { x: x + cos(q) * r, y: y + .02 - r * .12, z: z + sin(q) * r, sy: .5, seg: 5, rows: 3, vary: .05 }); } },
+  bell: (k, x, y, z, c, c2, a) => { for (let i = 0; i < 3; i++) { const q = a + i * 1.1, u = 1 - i * .16; k.cone(.026, .046, c, { x: x + cos(q) * .035, y: y * u - .03, z: z + sin(q) * .035, seg: 5 }); } },
+  spire: (k, x, y, z, c) => { for (let i = 0; i < 8; i++) { const q = i * 2.4, u = i / 8; k.ball(.028 * (1 - u * .55), c, { x: x + cos(q) * .024, y: y - .2 + u * .24, z: z + sin(q) * .024, sy: 1.25, seg: 5, rows: 3, vary: .12 }); } },
+  plume: (k, x, y, z, c, c2, a) => k.tube([[x, y - .1, z], [x + cos(a) * .02, y, z + sin(a) * .02], [x + cos(a) * .06, y + .05, z + sin(a) * .06]], [.01, .017, .004], c, { seg: 4 }),
+};
+const GEO = new Map(), GREEN = ['#6f8a3e', '#82994a', '#5d7838', '#94a456'], STRAW = ['#b7a060', '#a18a4c', '#c4b076', '#8f7d4a'], DEAD = ['#8d7c50', '#7a6b47', '#9c8b5e'];
+/** A clump of one kind at one age; v: which of its three shapes. */
+function clump(id, look, v) {
+  const key = id + '/' + look + '/' + v; let g = GEO.get(key); if (g) return g; const k = new Kit('mdw' + key), [head, c, h, c2] = flOf(id), R = k.R;
+  if (look === 'sprout') { for (let i = 0; i < 5; i++) { const x = (R() - .5) * .34, z = (R() - .5) * .28, q = R() * TAU, y = .05 + R() * .05; k.tube([[x, -.02, z], [x, y, z]], .006, '#a9b86a', { seg: 3 }); for (const s of [0, PI]) k.brick(.042, .006, .02, '#8fae4c', { x: x + cos(q + s) * .022, y, z: z + sin(q + s) * .022, ry: -q, rz: s ? -.4 : .4, shade: 0 }); } }
+  else if (look === 'mown') { for (let i = 0; i < 12; i++) { const x = (R() - .5) * .5, z = (R() - .5) * .42; k.tube([[x, -.02, z], [x + (R() - .5) * .02, .035 + R() * .03, z]], [.009, .006], ['#a8b86a', '#94a85a', '#bcc47c'][i % 3], { seg: 3 }); } for (let i = 0; i < 4; i++) { const x = (R() - .5) * .4, z = (R() - .5) * .3, a = R() * TAU; k.tube([[x, .012, z], [x + cos(a) * .11, .022, z + sin(a) * .11]], .006, STRAW[i % 4], { seg: 3 }); } }
+  else {
+    const P = look === 'seed' ? STRAW : look === 'rest' ? DEAD : GREEN, f = look === 'rest' ? .42 : look === 'leaf' ? .72 : .92, lay = look === 'rest' ? .55 : .2;
+    for (let i = 0; i < 11; i++) { const a = R() * TAU, r = R() * .16, x = cos(a) * r, z = sin(a) * r * .8, l = h * f * (.5 + R() * .5), b = R() * TAU, o = l * lay * (.4 + R()); k.tube([[x, -.03, z], [x + cos(b) * o * .3, l * .6, z + sin(b) * o * .3], [x + cos(b) * o, l * (look === 'rest' ? .7 : 1), z + sin(b) * o]], [.013, .01, .002], P[i % P.length], { seg: 3, vary: .1 }); }
+    if (look !== 'leaf') for (let i = 0; i < (look === 'bloom' ? 4 : 2); i++) { const a = i * 2.1 + v, r = .05 + R() * .1, x = cos(a) * r, z = sin(a) * r * .8, y = h * (.82 + R() * .3) * (look === 'rest' ? .6 : 1); k.tube([[x * .6, -.03, z * .6], [x * .8, y * .6, z * .8], [x, y, z]], .007, P[1], { seg: 3 }); if (look === 'bloom') { if (head === 'bell' || head === 'spire') HEAD[head](k, x, y, z, c, c2 || c, a); else k.group({ x, y, z, s: 1.4 }, () => HEAD[head](k, 0, 0, 0, c, c2 || c, a)); } else { k.ball(.021, '#7a5f3c', { x, y: y + .008, z, sy: 1.3, seg: 5, rows: 3 }); } }
+    else for (let i = 0; i < 2; i++) k.ball(.015, '#8fa45c', { x: (R() - .5) * .18, y: h * .66, z: (R() - .5) * .14, sy: 1.4, seg: 5, rows: 3 });
+  }
+  g = k.build(); GEO.set(key, g); return g;
+}
+const SWAY = 'float sw = max(0., position.y); v3w.xz += uWind * sw * (.16 * sin(uTime * 1.9 + v3w.x * 1.3 + v3w.z * .9) + .07 * sin(uTime * 4.3 + v3w.x * 3.) + .34 * (n1(v3w.xz * .05 + uTime * .07 * uWind) - .35)) * (.6 + uGust); { vec2 aw = v3w.xz - uHead.xz; float nr = 1. - smoothstep(.12, .62, length(aw)); v3w.xz += normalize(aw + 1e-4) * nr * sw * .85; v3w.y -= nr * sw * .3; }';
+let mat = null, floor = null; const mats2 = () => { if (!mat) { mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'meadow', vWorld: SWAY, rim: .2 }); floor = patch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { key: 'meadowfloor', noRim: true }); } };
+/** Ground laid over cells: soil just sown, or the pale stripe of a mown way. Its edge wanders. */
+function drape(cells, kind) {
+  const N = 4, P = [], C = [], I = [], NN = [], set = new Set(cells.map(c => c.x + ',' + c.y)), c0 = new THREE.Color(), cs = (kind === 'soil' ? ['#7a5d40', '#6b5038', '#8a6c4a'] : ['#b3bd72', '#a0ad62', '#c2c884']).map(h => new THREE.Color(h));
+  for (const c of cells) { const b = P.length / 3; for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { let x = c.x + i / N, y = c.y + j / N; const out = (i === 0 && !set.has((c.x - 1) + ',' + c.y)) ? [1, 0] : (i === N && !set.has((c.x + 1) + ',' + c.y)) ? [-1, 0] : (j === 0 && !set.has(c.x + ',' + (c.y - 1))) ? [0, 1] : (j === N && !set.has(c.x + ',' + (c.y + 1))) ? [0, -1] : null; if (out) { const q = noise(x * 2.3 + 5, y * 2.3) * (kind === 'soil' ? .85 : .34); x += out[0] * q; y += out[1] * q; } P.push(x, V.height(x, y) + .022, y * ZS); NN.push(0, 1, 0); const n = kind === 'soil' ? noise(x * 5, y * 6) : (Math.floor((x + y * .25) * 3.2) & 1) * .5 + noise(x * 3, y * 3) * .5; c0.copy(cs[n < .34 ? 1 : n < .67 ? 0 : 2]); C.push(c0.r, c0.g, c0.b); } for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = b + j * (N + 1) + i; I.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); const m = new THREE.Mesh(g, floor); m.receiveShadow = true; return m;
+}
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+/** One patch, made: at most a handful of draws. */
+V.meadowMesh = (P, mown) => {
+  mats2(); const g = new THREE.Group(), sets = new Map(), spots = [], add = (geo, x, y, s, a) => { let l = sets.get(geo); if (!l) sets.set(geo, l = []); _m.compose(_p.set(x, V.height(x, y), y * ZS), _q.setFromAxisAngle(UP, a), _s.set(s, s, s)); l.push(_m.clone()); }, cut = P.cells.filter(c => mown.has(c.x + ',' + c.y)), rest = P.cells.filter(c => !mown.has(c.x + ',' + c.y));
+  if (cut.length) g.add(drape(cut, 'cut')); if (P.look === 'sown' && rest.length) g.add(drape(rest, 'soil'));
+  for (const c of P.cells) { const m = mown.has(c.x + ',' + c.y), n = m ? 3 : P.look === 'sown' ? 0 : P.look === 'sprout' ? 4 : 6; for (let i = 0; i < n; i++) { const h1 = hash2(c.x * 31 + i * 7, c.y * 17 + i), h2 = hash2(c.x * 13 + i, c.y * 29 + i * 11), x = c.x + (i % 3 + .15 + h1 * .7) / 3, y = c.y + ((i / 3 | 0) + .15 + h2 * .7) / 2, d = Math.hypot(x - P.cx, y - P.cy) / P.R, id = P.k[Math.floor(noise(x * .9 + 3, y * .9) * 1.6 * P.k.length + h1) % P.k.length], s = (.82 + h2 * .4) * (m ? 1 : 1 - Math.max(0, d - .7) * .6); add(clump(id, m ? 'mown' : P.look, i % 3), x, y, s, h1 * TAU); if (!m && P.look === 'bloom' && i % 2 === 0) { const f = flOf(id); spots.push([x, y, f[2] * s + .06, f[1]]); } } }
+  for (const [geo, L] of sets) { const m = new THREE.InstancedMesh(geo, mat, L.length); L.forEach((q, i) => m.setMatrixAt(i, q)); m.computeBoundingSphere(); m.boundingSphere.radius += .6; m.receiveShadow = true; m.userData.shared = true; g.add(m); } g.userData.spots = spots; return g;
+};
+let next = 0; const drop = (M) => { if (M.g.parent) M.g.parent.remove(M.g); M.g.traverse(n => { if (n.isInstancedMesh) n.dispose(); else if (n.geometry) n.geometry.dispose(); }); };
+V.parts.push({ name: 'meadows', build() { V.meadows.clear(); next = 0; }, frame(dt, t) {
+  if (!V.playing || t < next || typeof gardenGrowPatches !== 'function') return; next = t + .25; let m = null, L = []; try { m = gardenHere(); L = gardenGrowPatches(m); } catch (e) { return; } const seen = new Set(), f = U.uFocus.value, live = typeof _gwm !== 'undefined' && _gwm.mow; let made = 0;
+  for (const P of L) { if (Math.abs(P.cx - f.x) + Math.abs(P.cy * ZS - f.z) > 46 + S.cam.dist) continue; seen.add(P.u); let mown = P.mown; if (live && live.u === P.u && live.cells.size) mown = new Set([...P.mown, ...live.cells]); { const h = V.mownHeard && V.mownHeard.get(P.u); if (h) mown = new Set([...mown, ...h]); } const sig = [P.look, P.k.join('+'), P.cells.length, P.R, P.cx, P.cy, mown.size].join('|'), M = V.meadows.get(P.u); if (M && M.sig === sig) { M.P = P; continue; } if (made && M == null) continue;   // (one new patch a look: never a hitch)
+    made++; const g = V.meadowMesh(P, mown); g.traverse(n => { n.matrixAutoUpdate = false; }); S.things.add(g); g.updateMatrixWorld(true); if (M) { drop(M); if (M.look !== P.look && !VB.calm()) V.fx('leaf', { x: P.cx, y: V.height(P.cx, P.cy) + .3, z: P.cy * ZS, n: 14, w: P.R * 1.6, d: P.R * 1.2, up: .8, size: .04 }); } V.meadows.set(P.u, { P, g, sig, look: P.look, spots: g.userData.spots }); }
+  for (const [u, M] of V.meadows) if (!seen.has(u)) { drop(M); V.meadows.delete(u); }
+} });
+}
