@@ -227,6 +227,7 @@ p3On('rows', (px, py) => {
   { const k = px.toFixed(1) + ',' + py.toFixed(1), now = performance.now(); if (_p3a.stillK !== k) { _p3a.stillK = k; _p3a.stillT = now; } if (now - _p3a.stillT < 5000) return []; }
   if (typeof gardenPlayActRows === 'function' && gardenPlayActRows(px, py).length || typeof gardenFolkActRows === 'function' && gardenFolkActRows(px, py).length) return [];
   if (!_p3aGround(px, py)) return [];
+  if (gardenPlayThings().some(t => !t.layer && Math.hypot(t.x - px, t.y - py) < 6)) return [];   // (3.1: a fairground, a green, a playground is not open country)
   const site = _p3aSiteNear(px, py); if (!site) return [];
   return [{ key: 'p3a-light', act: 'p3', src: 'p3a:light', run: () => _p3aLight(site), words: P3_FIRE_SAY.light, x: px, y: py, promptY: py - 2.4, pri: 0.4 }];
 });

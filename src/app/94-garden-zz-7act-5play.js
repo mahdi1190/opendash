@@ -76,7 +76,7 @@ quoits|Throw a ring|swing|2.6|Got a ring over the pin, eventually.
 skittles|Bowl at the skittles|drag|4|Bowled at nine carved villagers. There is a tenth place in the row.
 draughts-table|Make a move|wood|3|Made a move in somebody’s game. Next time, they had answered it.
 marble-run|Drop a marble|tick|5|Dropped a marble in at the top and walked down with it.
-stocks|Try the stocks|wood|4|Put my hands through the stocks for a photograph. Nobody came with a camera.
+stocks|Try the stocks|wood|16|Put my hands through the stocks for a photograph. Nobody came with a camera.
 photo-board|Put your face through|shutter|4|Put my face through the hole and was married for a moment.
 tripod-camera|Take a picture|shutter|3|Went under the cloth. Upside down, the village looks more honest.
 scarecrow|Straighten its coat|grass|2.6|Straightened the scarecrow’s coat. It is a better coat than mine. It has a ticket in the pocket.
