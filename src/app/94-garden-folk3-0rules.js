@@ -26,8 +26,15 @@ const VF3_POSE_CLS = Object.freeze({
   cheer: 'gca-cheer', clap: 'gca-clap', point: 'gca-point', crouch: 'gca-crouch', peek: 'gca-crouch gca-peek', count: 'gca-count', listen: 'gca-listen',
   boots: 'gca-boots', throw: 'gca-throw', ready: 'gca-ready', seek: 'gca-seekp', dig: 'gca-dig', shrug: 'gca-shrug', laugh: 'gca-laugh',
   stall: 'gca-stall', warm: 'gca-warm', browse: 'gca-browse',   // (the week and the fair: behind a counter, hands to the brazier, looking over the goods)
+
+  // (p3folk: P3_POSES, styled in src/styles/94-garden-p3folk.css: a keepsake held out, the chores, a song, a birthday wave, a nap)
+  give: 'gca-give', heave: 'gca-heave', turn: 'gca-turn', net: 'gca-net', stack: 'gca-stack', sing: 'gca-sing', toast: 'gca-sit gca-toast', tell: 'gca-sit gca-tell',
+  reach: 'gca-reach', hat: 'gca-hat', conduct: 'gca-conduct', count2: 'gca-count2', jump: 'gca-jump', umbrella: 'gca-umbrella', angel: 'gca-angel', perch: 'gca-sit gca-perch', curl: 'gca-curl', greet: 'gca-greet',
+  hatup: 'gca-reach gca-hatup', potted: 'gca-crouch gca-peek', reedup: 'gca-conduct', brolly: 'gca-umbrella',   // (p3folk: the Moments book; what each holds: 94-garden-wonder-p3folk-0base.js _P3_POSE_HELD)
 });
-const VF3_POSE_VIEW = Object.freeze({ cheer: 's', clap: 's', count: 's', shrug: 's', laugh: 's', stall: 's' });
+const VF3_POSE_VIEW = Object.freeze({ cheer: 's', clap: 's', count: 's', shrug: 's', laugh: 's', stall: 's',
+
+  give: 's', sing: 's', greet: 's', conduct: 's', count2: 's', hat: 's', umbrella: 's' });   // (p3folk)
 /** The kinds a race may finish at: things you can see from a way off and touch (a sign, a bell, a well, a post box). */
 const VALE_FINISH_KINDS = Object.freeze(['signpost', 'milestone', 'bell', 'well', 'village-well', 'garden-well', 'postbox', 'sundial', 'pump', 'notice-board', 'maypole']);
 /** Things big enough to hide behind (trees come from the painter's own trunk list; tall decorations by their drawn height). */
@@ -42,19 +49,33 @@ const VALE_GAMES = Object.freeze({
   hide: Object.freeze({ id: 'hide', name: 'Hide and seek: you hide', word: 'You hide', icon: 'eye-off', rule: 'They count, you hide. Get behind something, or get back to the start before you are found.', folk: [1, 1], gather: 6, ready: 15, cap: 100, best: 'high', unit: 'secs', r: 12, home: 1.3, mat: 'mat:timber', matWords: 'a good stick Tam found', again: 'seek' }),
   stones: Object.freeze({ id: 'stones', name: 'Skimming stones', word: 'Skimming', icon: 'waves', rule: 'Three throws each, turn about. The most skips wins. Throw when the marker is in the middle.', folk: [1, 2], gather: 8, ready: 2, cap: 150, best: 'high', unit: 'skips', throws: 3, r: 6, mat: 'mat:stone', matWords: 'a flat stone, the best kind' }),
   hunt: Object.freeze({ id: 'hunt', name: 'Treasure hunt', word: 'Treasure', icon: 'map', rule: 'Three things are buried. Read the clue, find the place, press E to dig.', folk: [1, 2], gather: 4, ready: 2, cap: 300, best: 'low', unit: 'secs', r: 26, spots: 3, mat: 'mat:timber', matWords: 'an old plank from the chest' }),
+
+  // (p3folk) jobs done together, for nobody's win (coop: no podium, "All done" words): the seasonal chores (94-garden-wonder-p3folk-8chores.js) and campfire stories
+  wall: Object.freeze({ id: 'wall', name: 'Mending the wall', word: 'Lend a hand', icon: 'brick-wall', rule: 'A gap shows in the wall. Pick the stone that fits: 1, 2 or 3.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'courses', mat: 'mat:stone', matWords: 'two good stones' }),
+  brook: Object.freeze({ id: 'brook', name: 'Clearing the brook', word: 'Lend a hand', icon: 'waves', rule: 'Press E when something floats in front of your net.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'things', mat: 'fertiliser', matWords: 'a bag of leaf mould' }),
+  press: Object.freeze({ id: 'press', name: 'The cider press', word: 'Lend a hand', icon: 'apple', rule: 'Turn the press when the marker is in the middle. Eight good turns.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'turns', mat: 'mat:timber', matWords: 'apples' }),
+  logs: Object.freeze({ id: 'logs', name: 'Stacking the logs', word: 'Lend a hand', icon: 'axe', rule: 'Press E to drop the log on the stack. Eight logs.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'logs', mat: 'mat:timber', matWords: 'two logs' }),
+  fire: Object.freeze({ id: 'fire', name: 'Campfire stories', word: 'Sit by the fire', icon: 'flame', rule: 'Toast a marshmallow, then tell a story, or listen to one.', folk: [0, 3], gather: 14, ready: 3, cap: 300, coop: 1, best: 'high', unit: 'tales', mat: 'mat:timber', matWords: 'a good log for next time' }),
+  // (p7fair step 2) the travelling fair's games with the folk, on its open days only (94-garden-zz-8fair-7race.js): tied at the ankle
+  // with a partner (a friend, else Pip keeps the beat) along a straight run by the fair; a tug of war, you and friends against three of them
+  legs: Object.freeze({ id: 'legs', name: 'The three-legged race', word: 'Three legs', icon: 'footprints', rule: 'Tied at the ankle: left, right, left, in step with your partner. Out of step, you tumble.', folk: [0, 1], gather: 10, ready: 3, cap: 90, after: 10, best: 'low', unit: 'time', fair: 1, mat: 'mat:timber', matWords: 'a good length of rope' }),
+  tug: Object.freeze({ id: 'tug', name: 'Tug of war', word: 'Tug of war', icon: 'grip-horizontal', rule: 'Pull on the drum’s beat. Best of three: get the knot past your mark.', folk: [3, 3], gather: 10, ready: 3, cap: 100, after: 10, best: 'high', unit: 'pulls', fair: 1, mat: 'mat:timber', matWords: 'a hank of old rope' }),
+  // (3.1) tag, anywhere there is room to run: villagers, you and friends; whoever is It wears the red ribbon (94-garden-wonder-folk3-5tag.js)
+  tag: Object.freeze({ id: 'tag', name: 'Tag', word: 'Tag', icon: 'hand', rule: 'Whoever has the ribbon is It. Touch someone to pass it on. The longest time without it wins.', folk: [0, 3], gather: 6, ready: 3, cap: 75, best: 'high', unit: 'secs', r: 15, mat: 'mat:timber', matWords: 'a scrap of red ribbon' }),
 });
 const VALE_GAME_IDS = Object.freeze(Object.keys(VALE_GAMES));
 /** Who plays what, and how. asks: the games they ask you to play, in the order they like them. A villager not listed plays nothing yet. */
 const VALE_GAME_FOLK = Object.freeze({
-  pip: Object.freeze({ asks: ['race', 'stones', 'seek'], race: { pace: 1.05, stop: 'water' }, seek: { hide: 'middle', tell: 'tail', every: [15, 25], seeker: 1 }, stones: { skips: [3, 9] }, hunt: { pace: 1.1, wrong: 1 } }),
-  quince: Object.freeze({ asks: ['seek', 'race'], race: { pace: 0.98, steady: 1 }, seek: { hide: 'near', tell: 'giggle', every: [18, 30], seeker: 1 }, stones: { skips: [2, 6] } }),
-  tam: Object.freeze({ asks: ['hunt', 'seek'], seek: { hide: 'farthest', tell: 'soil', at: 60 }, hunt: { pace: 0.8, dig: 1 } }),
-  bramble: Object.freeze({ asks: ['hunt'], race: { pace: 0.9, starter: 1 }, hunt: { maker: 1 } }),
-  angler: Object.freeze({ asks: ['stones'], stones: { skips: [5, 8], few: 1 } }),
+  pip: Object.freeze({ asks: ['race', 'tag', 'stones', 'seek'], tag: { chase: .94, flee: .9 }, race: { pace: 1.05, stop: 'water' }, seek: { hide: 'middle', tell: 'tail', every: [15, 25], seeker: 1 }, stones: { skips: [3, 9] }, hunt: { pace: 1.1, wrong: 1 }, legs: { beat: 1 }, tug: { pull: 0.9 } }),
+  quince: Object.freeze({ asks: ['tag', 'seek', 'race'], tag: { chase: .9, flee: .88 }, race: { pace: 0.98, steady: 1 }, seek: { hide: 'near', tell: 'giggle', every: [18, 30], seeker: 1 }, stones: { skips: [2, 6] } }),
+  tam: Object.freeze({ asks: ['hunt', 'seek'], tag: { chase: .82, flee: .76 }, seek: { hide: 'farthest', tell: 'soil', at: 60 }, hunt: { pace: 0.8, dig: 1 }, tug: { pull: 1.1 } }),
+  bramble: Object.freeze({ asks: ['hunt'], race: { pace: 0.9, starter: 1 }, hunt: { maker: 1 }, tug: { pull: 1 } }),
+  angler: Object.freeze({ asks: ['stones'], tag: { chase: .78, flee: .74 }, stones: { skips: [5, 8], few: 1 }, tug: { pull: 1 } }),
   perpetua: Object.freeze({ race: { keeper: 1 } }),
 });
 /** A villager who plays `game` at all (a starter or a keeper only helps). */
-function valeGamePlays(id, game) { const r = VALE_GAME_FOLK[id]; const g = r && (game === 'hide' ? r.seek && r.seek.seeker && r.seek : r[game]); return !!g && !g.starter && !g.keeper && !g.maker; }
+function valeGamePlays(id, game) { if (typeof P3_GAME_FOLK !== 'undefined' && P3_GAME_FOLK[id] && P3_GAME_FOLK[id][game]) return true;   // (p3folk: who does each chore)
+  const r = VALE_GAME_FOLK[id]; const g = r && (game === 'hide' ? r.seek && r.seek.seeker && r.seek : r[game]); return !!g && !g.starter && !g.keeper && !g.maker; }
 /** Everyone in the list gets on (never two who are 'no' or 'cold' with each other in one game). */
 function valeGameFolkOk(ids, flags) {
   if (typeof valeFolkRel !== 'function') return true;

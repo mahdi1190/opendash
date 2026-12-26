@@ -19,8 +19,9 @@ const _gad = { sig: '', at: 0, n: 0, sentAt: 0 };
 const _gadR2 = (v) => Math.round(v * 100) / 100;
 function _gadBody() {
   const b = {}, cur = _ga.cur;
-  if (cur && cur.doing && typeof GL_EMOTES !== 'undefined' && GL_EMOTES.includes(GA_WIRE + cur.id)) {
-    b.a = cur.id; b.x = _gadR2(Number.isFinite(cur.x) ? cur.x : _gw.px); b.y = _gadR2(Number.isFinite(cur.y) ? cur.y : _gw.py);
+  if (cur && cur.doing && typeof GL_EMOTES !== 'undefined' && (GL_EMOTES.includes(GA_WIRE + cur.id) || cur.row.play)) {
+    b.a = cur.id; if (cur.row.play) b.u = cur.id;   // (one of the hundred things to play with: a is a word every version knows, u is which)
+    b.x = _gadR2(Number.isFinite(cur.x) ? cur.x : _gw.px); b.y = _gadR2(Number.isFinite(cur.y) ? cur.y : _gw.py);
     { const deg = cur.spot && cur.spot.deg != null ? Math.round(_gmvWrap(cur.spot.deg)) : typeof gartMoveFacingDeg === 'function' ? Math.round(_gmvWrap(gartMoveFacingDeg())) : null; if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (2.74.2: the way the thing they use wants them to face, as _gaStart turns them, not the turn still under way)   // (the way they face for it: the same on every screen)
     b.t = Math.max(0, Math.min(6000, Math.round((performance.now() - (cur.playT || cur.t0 || performance.now())) / 100)));   // (2.74.2: from when your figure really began it, after the turn: their copy and the stick keep time with yours)
   }
@@ -99,7 +100,7 @@ function gartActRedraw(A) {
 }
 function gartActDoingIn(A, ev) {
   if (!A || !ev || (typeof glDoingOk === 'function' && glDoingOk(ev))) return;
-  A.dg = true;
+  A.dg = true; if (typeof ev.u === 'string' && /^p2?-[a-z-]{1,24}$/.test(ev.u) && Object.prototype.hasOwnProperty.call(GARDEN_ACTS, ev.u)) ev = Object.assign({}, ev, { a: ev.u });
   if (ev.gk || ev.gz) _gadGatesIn(ev);
   // the thing in their hands: off the ground here too, drawn in their arms (gartMoveActor)
   const hold = ev.i ? String(ev.i) : '';

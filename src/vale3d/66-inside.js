@@ -87,6 +87,8 @@ IN.overSpecial = function (id, x, y) { const Q = IN.sp; let b = null; try { for 
 IN.to = (x, y, h) => { v1.set(x, h, y).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h }; };
 /** Over a spot of the room (its pixels), on the screen: a piece's own top when it is given. */
 IN.over = function (x, y, u) { const it = u != null && IN.items.get(u); if (it) return IN.to((it.box.min.x + it.box.max.x) / 2, it.box.max.z, it.box.max.y + .12); return y < 400 ? IN.to(FX(x), BACK, Math.max((400 - y) / PX, y > 280 ? 1.75 : 0)) : IN.to(FX(x), FZ(y), 1.4); };
+/** Over the head of somebody standing at x, y in this room. */
+IN.overHead = function (x, y) { if (!IN.sp) return IN.to(FX(x), FZ(y), 1.5); const p = IN.sp.sp.at(x, y); return IN.to(p.x, p.z, p.y + 1.5); };
 const plane = (n, c, R) => { const d = R.direction[n]; if (Math.abs(d) < 1e-6) return null; const q = (c - R.origin[n]) / d; return q > 0 ? R.at(q, new THREE.Vector3()) : null; };
 IN.pick = function (sx, sy, carry) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, hit = new THREE.Vector3(), fl = plane('y', 0, R), wl = plane('z', BACK, R), px = x => clamp(480 + x * PX, 0, 960), floor = fl && fl.z > BACK && fl.z < RD / 2 + 1 ? { x: px(fl.x), y: 400 + (fl.z - (-RD / 2 + .3)) / (RD - .72) * 156, d: fl.distanceTo(R.origin) } : null, wall = wl ? { x: px(wl.x), y: clamp(400 - wl.y * PX, 0, 399), d: wl.distanceTo(R.origin) } : null;

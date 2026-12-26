@@ -1,0 +1,141 @@
+/* ============================================================
+   GROW SOMETHING NEW (FUN-ROADMAP Phase 5): the Field Journal's Colours and Honey pages (94-garden-grow-9journal.js).
+   On the journal's own paper and ink (99zz-garden-journal.css tokens): a book is cream in light and dark alike.
+   ============================================================ */
+.gw-jlabels { margin-bottom: 2px; }
+.gw-jkinds { display: grid; grid-template-columns: 1fr; gap: 8px; align-content: start; }
+.gw-jkind { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: #fffaf0; border: 1.5px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); min-height: 84px; box-sizing: border-box; }
+.gw-jkind-art { flex: none; width: 46px; display: flex; justify-content: center; }
+.gw-jkind-b { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.gw-jkind-b b { font-family: var(--gj-serif, Georgia, serif); font-size: .95rem; }
+.gw-jkind-b small { font-size: .76rem; }
+.gw-jblobs { display: flex; flex-wrap: wrap; gap: 4px; }
+.gw-blob { position: relative; width: 16px; height: 16px; border-radius: 50%; box-sizing: border-box; background: #ece2c8; border: 1.5px dashed #b4a27a; }
+.gw-blob::after { content: '?'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 9px/1 var(--gj-serif, Georgia, serif); color: #a8946c; }
+.gw-blob.is-found { background: var(--gw-c, #e8608a); border: 1.5px solid rgba(58, 40, 20, .35); box-shadow: inset -2px -2px 0 rgba(0, 0, 0, .14), inset 2px 2px 0 rgba(255, 255, 255, .45); }
+.gw-blob.is-found::after { content: ''; }
+.gw-blob.is-two { outline: 1.5px solid #6ab8a6; outline-offset: 1px; }
+.gw-blob.is-surprise:not(.is-found) { border-color: #8a7aa8; }
+.gw-jnotes { display: flex; flex-direction: column; gap: 6px; }
+.gw-jnotes p { margin: 0; font-size: .92rem; line-height: 1.35; }
+.gw-jsub { margin: 6px 0 0; font-family: var(--gj-serif, Georgia, serif); font-size: 1.05rem; color: var(--gj-ink, #3a2f1c); }
+.gw-jsources { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px; }
+.gw-jsrc { display: flex; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 9px; background: #f6eedb; border: 1px dashed #d4c296; color: var(--gj-ink-2, #6b5a3e); }
+.gw-jsrc.is-found { background: #fffaf0; border: 1px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); }
+.gw-jsrc > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.gw-jsrc b { font-family: var(--gj-serif, Georgia, serif); font-size: .86rem; }
+.gw-jsrc small { font-size: .74rem; line-height: 1.2; }
+.gw-jsrc-jar { flex: none; width: 36px; display: flex; justify-content: center; }
+.gw-jnote { margin: 4px 0 0; font-size: .88rem; }
+.gw-cut-ico, .gw-jar-ico { overflow: visible; }
+@media (max-width: 760px) {
+  .gw-jkind { min-height: 104px; }
+  .gw-jsources { grid-template-columns: 1fr; }
+}
+.gw-jhgrid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+.gw-jhoney { min-height: 166px; }
+.gw-jhoney b { font-size: .9rem; line-height: 1.18; }
+.gw-jhoney small { line-height: 1.2; }
+
+/* ---------- (G2, wild ground) the seed swap box (94-garden-grow-4swap.js), a peep inside a home, the Homes page ----------
+   The box is a garden pop-up: cream paper in both themes (the --gu-* tokens of 99zz-garden-ui.css). */
+.gw-swap { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink); }
+.gw-swap-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; }
+.gw-swap-head p { margin: 0; font-size: 1rem; }
+.gw-swap-left { font-size: .82rem; font-weight: 600; color: var(--gu-leaf); background: var(--gu-leaf-soft); padding: 3px 10px; border-radius: 999px; }
+.gw-swap-left.is-none { color: var(--gu-ink-2); background: var(--gu-paper-2); }
+.gw-swap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.gw-swap-empty { grid-column: 1 / -1; margin: 6px 0; }
+.gw-packet { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 8px 9px; min-height: 150px; border-radius: var(--gu-r); background: var(--gu-card); border: 1.5px solid var(--gu-line); color: var(--gu-ink); text-align: center; cursor: pointer; box-shadow: var(--gu-shadow-sm); transition: transform var(--gu-dur) var(--gu-ease), border-color var(--gu-dur); }
+.gw-packet:hover { transform: translateY(-2px); border-color: var(--gu-line-2); }
+.gw-packet:focus-visible { outline: none; box-shadow: var(--gu-ring); }
+.gw-packet.is-on { border-color: var(--gu-leaf); box-shadow: 0 0 0 2px var(--gu-leaf-soft), var(--gu-shadow-sm); background: #fbfdf4; }
+.gw-packet.is-mystery { background: #fbf6ea; border-style: dashed; }
+.gw-packet b { font-family: var(--gj-serif, Georgia, serif); font-size: .95rem; line-height: 1.15; }
+.gw-packet-art { height: 46px; display: flex; align-items: flex-end; }
+.gw-packet-note { font-size: .86rem; line-height: 1.25; color: var(--gu-ink-2); }
+.gw-packet-note i { white-space: nowrap; }
+.gw-packet small { font-size: .74rem; color: var(--gu-ink-2); }
+.gw-swap-sub { margin: 4px 0 0; font-family: var(--gj-serif, Georgia, serif); font-size: 1rem; font-weight: 600; }
+.gw-swap-mine, .gw-swap-notes { display: flex; flex-wrap: wrap; gap: 6px; }
+.gw-seedchip, .gw-notechip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 3px 10px 3px 6px; border-radius: 999px; background: var(--gu-card); border: 1.5px solid var(--gu-line); color: var(--gu-ink); font-size: .86rem; cursor: pointer; }
+.gw-notechip { padding: 3px 12px; font-size: .95rem; }
+.gw-seedchip small { color: var(--gu-ink-2); font-size: .74rem; }
+.gw-seedchip.is-on, .gw-notechip.is-on { border-color: var(--gu-leaf); background: var(--gu-leaf-soft); }
+.gw-seedchip:focus-visible, .gw-notechip:focus-visible { outline: none; box-shadow: var(--gu-ring); }
+.gw-swap-foot { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 2px; }
+.gw-swap-yours { margin: 0; font-size: .82rem; }
+.gw-swap-story { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--gu-r-sm); border: 1.5px dashed var(--gu-line-2); background: var(--gu-paper-2); color: var(--gu-ink); text-align: left; cursor: pointer; }
+.gw-swap-story span:last-child { display: flex; flex-direction: column; }
+.gw-swap-story small { color: var(--gu-ink-2); font-size: .78rem; }
+.gw-swap-fold { width: 26px; height: 20px; flex: none; background: linear-gradient(135deg, #fffaf0 0 50%, #ead9b4 50% 100%); border: 1px solid var(--gu-line-2); border-radius: 2px; transform: rotate(-6deg); }
+.gw-swap-note { margin: 0; padding: 10px 14px; border-left: 3px solid var(--gu-line-2); background: var(--gu-card); font-size: 1.02rem; line-height: 1.4; }
+.gw-myst-ico { overflow: visible; }
+@media (max-width: 560px) { .gw-swap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gw-packet { min-height: 140px; } }
+.gw-peep-body { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink); }
+.gw-peep-pic { border-radius: var(--gu-r); overflow: hidden; box-shadow: inset 0 0 0 2px rgba(58, 40, 20, .25); background: #2a1e14; }
+.gw-peep-pic svg { display: block; width: 100%; height: auto; }
+.gw-peep-line { margin: 0; font-size: 1.02rem; line-height: 1.4; }
+.gw-jhomes { display: grid; grid-template-columns: 1fr; gap: 6px; align-content: start; }
+.gw-jhome { display: flex; gap: 10px; align-items: center; padding: 5px 10px; border-radius: 10px; background: #fffaf0; border: 1.5px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); min-height: 56px; box-sizing: border-box; }
+.gw-jhome > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.gw-jhome b { font-family: var(--gj-serif, Georgia, serif); font-size: .9rem; line-height: 1.2; }
+.gw-jhome small { font-size: .8rem; }
+.gw-jhome-art { flex: none; width: 42px; display: flex; justify-content: center; }
+.gw-jguests { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+.gw-jguest { display: flex; flex-direction: column; padding: 6px 9px; border-radius: 9px; background: #f6eedb; border: 1px dashed #d4c296; color: var(--gj-ink-2, #6b5a3e); }
+.gw-jguest.is-found { background: #fffaf0; border: 1px solid #e4d4ae; color: var(--gj-ink, #3a2f1c); }
+.gw-jguest b { font-family: var(--gj-serif, Georgia, serif); font-size: .88rem; }
+.gw-jguest small { font-size: .76rem; line-height: 1.25; }
+
+/* ---------- (G3, the larder and the long table) the pot's Preserve and Tea sides, a larder shelf's jars, a picnic's cloth, the sapling's
+   four trees, the name card (94-garden-grow-6larder.js, -7picnic.js, -8sapling.js). Cream paper in both themes (the --gu-* tokens). */
+.gw-potsides { display: flex; gap: 6px; margin: 0 0 10px; padding: 4px; border-radius: 999px; background: var(--gu-paper-2, #f4ecda); width: max-content; max-width: 100%; }
+.gw-potside { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border-radius: 999px; border: 0; background: transparent; color: var(--gu-ink-2, #6b5a3e); font-weight: 600; cursor: pointer; }
+.gw-potside .icon, .gw-potside svg { width: 16px; height: 16px; }
+.gw-potside.is-on { background: var(--gu-card, #fffaf0); color: var(--gu-ink, #3a2f1c); box-shadow: var(--gu-shadow-sm, 0 1px 3px rgba(58, 40, 20, .18)); }
+.gw-potside:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-pot-note { margin: 2px 0 8px; font-size: .86rem; }
+.gw-made { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 14px; border-radius: var(--gu-r, 14px); background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); }
+.gw-made-art { flex: none; width: 96px; display: flex; justify-content: center; }
+.gw-made > span:nth-child(2) { display: flex; flex-direction: column; gap: 4px; min-width: 180px; flex: 1; }
+.gw-made b { font-family: var(--gj-serif, Georgia, serif); font-size: 1.15rem; }
+.gw-made small { font-size: .95rem; line-height: 1.35; }
+.gw-made-btns { display: flex; gap: 8px; }
+.gw-tea-now { margin: 0 0 8px; padding: 6px 12px; border-radius: var(--gu-r-sm, 10px); background: var(--gu-leaf-soft, #eef4e2); font-size: .95rem; }
+.gw-larder { display: flex; flex-direction: column; gap: 10px; color: var(--gu-ink, #3a2f1c); }
+.gw-larder-lead { margin: 0; font-size: 1rem; line-height: 1.35; }
+.gw-jars { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 10px; border-radius: var(--gu-r, 14px); background: linear-gradient(180deg, #6e5234 0 6px, #f6eedb 6px calc(100% - 6px), #6e5234 calc(100% - 6px)); border: 1.5px solid #8a6a44; }
+.gw-jar { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 8px; min-height: 128px; border-radius: 10px; background: var(--gu-card, #fffaf0); border: 1px solid var(--gu-line, #e4d4ae); text-align: center; }
+.gw-jar b { font-family: var(--gj-serif, Georgia, serif); font-size: .86rem; line-height: 1.15; }
+.gw-jar small { font-size: .74rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-jar.is-setting { background: #fbf6ea; }
+.gw-jar.is-empty { min-height: 128px; background: rgba(255, 250, 240, .45); border-style: dashed; }
+.gw-jar-art { height: 58px; display: flex; align-items: flex-end; }
+.gw-jar .btn { margin-top: auto; }
+.gw-cloth { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding: 12px; border-radius: var(--gu-r, 14px); background-color: #f6f0e4; background-image: linear-gradient(90deg, rgba(200, 64, 58, .16) 50%, transparent 50%), linear-gradient(rgba(200, 64, 58, .16) 50%, transparent 50%); background-size: 22px 22px; border: 1.5px solid #e0c8b4; }
+.gw-plate { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 6px; min-height: 112px; border-radius: 12px; background: rgba(255, 252, 246, .92); border: 1px solid var(--gu-line, #e4d4ae); text-align: center; }
+.gw-plate.is-empty { background: rgba(255, 252, 246, .5); border-style: dashed; justify-content: center; }
+.gw-plate b { font-family: var(--gj-serif, Georgia, serif); font-size: .88rem; line-height: 1.15; }
+.gw-plate small { font-size: .76rem; }
+.gw-plate-art { height: 64px; display: flex; align-items: flex-end; }
+.gw-feastline { margin: 0; padding: 8px 12px; border-radius: var(--gu-r-sm, 10px); background: #fff4d8; border: 1.5px solid #e8c878; font-family: var(--gj-serif, Georgia, serif); font-size: 1rem; }
+.gw-feasthint { margin: 0; font-size: .95rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-sapchoose-body, .gw-namecard-body { display: flex; flex-direction: column; gap: 12px; color: var(--gu-ink, #3a2f1c); }
+.gw-sapgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.gw-sapbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: var(--gu-r, 14px); background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); color: var(--gu-ink, #3a2f1c); cursor: pointer; transition: transform .12s ease, border-color .12s ease; }
+.gw-sapbtn:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gu-leaf, #5e8a44); }
+.gw-sapbtn:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-sapbtn:disabled { opacity: .55; cursor: default; }
+.gw-sapbtn b { font-family: var(--gj-serif, Georgia, serif); font-size: 1.02rem; }
+.gw-sapbtn-art { height: 112px; display: flex; align-items: flex-end; }
+.gw-namecard-art { display: flex; justify-content: center; }
+.gw-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.gw-namechip { min-height: 38px; padding: 4px 14px; border-radius: 999px; background: var(--gu-card, #fffaf0); border: 1.5px solid var(--gu-line, #e4d4ae); color: var(--gu-ink, #3a2f1c); font-size: 1rem; cursor: pointer; }
+.gw-namechip:hover { border-color: var(--gu-leaf, #5e8a44); background: var(--gu-leaf-soft, #eef4e2); }
+.gw-namechip:focus-visible { outline: none; box-shadow: var(--gu-ring, 0 0 0 3px rgba(94, 138, 68, .45)); }
+.gw-nameown { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.gw-nameown-l { font-size: .9rem; color: var(--gu-ink-2, #6b5a3e); }
+.gw-nameown-i { flex: 1; min-width: 180px; }
+.gw-dry-ico, .gw-tea-ico, .gw-sap-ico { overflow: visible; }
+@media (max-width: 560px) { .gw-sapgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .gw-jars { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

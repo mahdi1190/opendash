@@ -36,7 +36,7 @@ function _gksKey() {
 function _gksDecorKey() {
   let m = null; try { m = gardenHere(); } catch (e) { return ''; }
   let n = 0, h = 0; for (const d of m.decor || []) { if (d.def && d.def.layer === 'ground') continue; n++; h = (h * 31 + Math.round(d.x * 7 + d.y * 131) + (d.uid ? d.uid.length : 0)) | 0; }
-  return n + ':' + h;
+  return n + ':' + h + (typeof gardenFairKey === 'function' ? '|' + gardenFairKey() : '');   // (p7fair: the fair's pieces are read again with the decorations, never the whole scan)
 }
 /** The garden's level as a number (the model keeps { level, ... }). */
 function _gksLevel() { try { const L = gardenModel().level; return Number(L && typeof L === 'object' ? L.level : L) || 0; } catch (e) { return 0; } }
@@ -105,6 +105,7 @@ function gardenAffordThings() {
 function _gksDecorRows(base) {
   const list = base.slice(), seen = new Set(base.map(t => t.src + ':' + t.id));
   try { for (const d of gardenHere().decor || []) { const def = d.def || {}; if (def.layer === 'ground' || seen.has('decor:' + d.uid)) continue; seen.add('decor:' + d.uid); const w = def.w || 1, h = def.h || 1; list.push({ id: d.uid, kind: gardenKindOf({ decor: def.id, effect: def.effect && def.effect.kind, id: def.id }), x: d.x + w / 2, y: d.y + h, w, h, src: 'decor', name: def.name ? 'the ' + String(def.name).toLowerCase() : '', decor: def.id }); } } catch (e) { /* none */ }
+  try { if (typeof gardenFairPieces === 'function') for (const t of gardenFairPieces()) list.push(t); } catch (e) { /* no fair */ }   // (p7fair) the travelling fair's pieces standing now (94-garden-zz-8fair-1core.js), src 'fair'
   return list;
 }
 /** Why a placed thing may not lie with its foot's middle at (x, y), w by h cells, or '' when it may: the same ground rule for every kind.
@@ -120,7 +121,7 @@ function _gksPlaceFault(K, x, y, w, h, list, self) {
   // (the layout's own cells: a building's footprint or rock; never the walker's whole map, which also shuts land not yet opened)
   for (const [px, py] of pts) { let c = null; try { c = gardenIslandBaseCell(px, py); } catch (e) { c = null; } if (!c || !c.land) return 'off the land'; if (c.staticId && c.staticId !== self) { let st = null; try { st = (gardenIslandData().static || []).find(q => q.id === c.staticId); } catch (e) { st = null; } if (st && (st.col || 'full') === 'full' && !st.walk) return 'on ' + c.staticId; } if (c.solid) return 'on rock or a wall'; }
   try { if (walker) { const S = _gw.solids, tag = '[thing:' + self + ']', x0 = x - hw - 0.2, x1 = x + hw + 0.2, y0 = y - h - 0.2, y1 = y + 0.25;   /* (a little room all round: a fire's ring was drawn against a wall's end) */ for (let gy = Math.floor(y0); gy <= Math.floor(y1); gy++) for (let gx = Math.floor(x0); gx <= Math.floor(x1); gx++) for (const r of S.at.get(gx + ',' + gy) || []) { if (String(r.src).includes(tag)) continue; if (x1 > r.x0 && x0 < r.x1 && y1 > r.y0 && y0 < r.y1 && (!r.form || typeof _gwFormHitsBox !== 'function' || _gwFormHitsBox(r.form, x0, y0, x1, y1))) return 'on ' + (r.src || 'something solid'); } } } catch (e) { /* no walker yet */ }
-  for (const o of list) { if (o.id === self || o.src === 'decor') continue; if (gardenKindBoxesMeet(x, y, w, h, o.x, o.y, o.w || 1, o.h || 1)) return 'on ' + o.id; }   // (as drawn: a fire's ring of stones and its shadow reach past its foot)
+  for (const o of list) { if (o.id === self || o.src === 'decor' || (GARDEN_KINDS[o.kind] && GARDEN_KINDS[o.kind].mark)) continue; if (gardenKindBoxesMeet(x, y, w, h, o.x, o.y, o.w || 1, o.h || 1)) return 'on ' + o.id; }   // (a marker, a fair ground, keeps nothing off it)   // (as drawn: a fire's ring of stones and its shadow reach past its foot)
   // (and a little room past its edge: a walled yard's dry-stone rim is painted along its outline, so a thing just outside would lie on it)
   if (!K.onPath) for (const [px, py] of pts.concat([[x - hw - 0.45, y - 0.1], [x + hw + 0.45, y - 0.1], [x, y + 0.4], [x, y - h - 0.45]])) if (typeof _plStoneAt === 'function' && _plStoneAt(px, py)) return 'on paving';
   // where you stand to use it is open ground on the same side of any wall (a fire with its warming spot over a wall is no use)
@@ -206,6 +207,6 @@ function gardenTerrainTakes(kind, x, y) {
 /** Is (x, y) on, or just in front of, a found thing's footprint (nothing is laid on top of anything)? */
 function gardenAffordOverlap(x, y, pad) {
   const p = pad == null ? 0.25 : pad;
-  for (const o of gardenAffordThings()) { if (o.src === 'painted') continue; const hw = (o.w || 1) / 2 + p; if (Math.abs(o.x - x) < hw && y > o.y - (o.h || 1) - p && y < o.y + p + 0.1) return true; }
+  for (const o of gardenAffordThings()) { if (o.src === 'painted' || (GARDEN_KINDS[o.kind] && GARDEN_KINDS[o.kind].mark)) continue; const hw = (o.w || 1) / 2 + p; if (Math.abs(o.x - x) < hw && y > o.y - (o.h || 1) - p && y < o.y + p + 0.1) return true; }
   return false;
 }

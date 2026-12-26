@@ -32,6 +32,27 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.1.0] - 2026-12-26
+
+### Added
+- **Things to do with a friend:** hold hands and walk side by side, play tag anywhere there is room, a real high five, piano duets, the other end of the see-saw, a push on the swing, and kicking a ball back and forth.
+- **Wet sponges:** put your head in the stocks and anybody near can throw one at you. The folk volunteer too.
+- **Friends in 3D have their names over their heads**, speech bubbles, a lantern after dark and whatever tool they are using. Click a friend (or their name) for the menu.
+- **The travelling fair in 3D:** carousel, coconut shy, ring toss, duck pond, strength bell, races, a fortune tent, the show and its prizes.
+- **The water in 3D:** the canoe, sailing out to the isles, seals, puffins, lambs you can carry home, and a very old tortoise.
+- **The folk have working days:** jobs, rounds, suppers, campfire stories, bunting and birthdays, chores and umbrellas in the rain. Ten more people live in the vale, and they come over and join you at things for two.
+- **Growing in 3D:** wildflower patches, bees and honey, bred colours, a larder, picnics and guests in the garden.
+- About forty more things to play with in the emptier parts of the map, and some sixty small finds are now real objects instead of flat drawings.
+- **Your house shows what you built on:** the parlour, loft and guest room, with its mailbox and painted banner.
+
+### Fixed
+- Friends using a plaything were only shown as looking at it, so nothing for two ever worked between friends.
+- Whoever sits on a bench can be seen, on the seat and facing the right way.
+- Trees near the camera melt away with a clean edge, and the stray dots over roofs, boards and stalls are gone.
+- Notes no longer lose their closing words, and "their Freeflo is older" is only said when it is true.
+- Fish are there as soon as a friend arrives.
+- Snow settles while you watch.
+
 ## [3.0.2] - 2026-12-26
 
 ### Fixed

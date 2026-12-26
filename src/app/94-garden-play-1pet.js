@@ -42,6 +42,7 @@ function _gpLunchKind(item) {
 }
 function _gpLunchName(item) {
   if (item === 'egg') return 'An egg'; if (item === 'honey') return 'A jar of honey';
+  if (typeof gardenGrowItemName === 'function') { const n = gardenGrowItemName(item); if (n) return n; }   // (Phase 5) a jar of clover honey, plum jam (94-garden-grow-2bees.js)
   if (/^dish:/.test(item)) { const d = typeof gpDish === 'function' ? gpDish(item.slice(5)) : null; return d ? d.name : 'A meal'; }
   if (/^fish:/.test(item)) { const m = /^fish:(.+)-[0-3]$/.exec(item), d = m && gardenFishDef(m[1]); return d ? d.name : 'A fish'; }
   const c = /^crop:(.+)$/.exec(item), p = c && gardenPlant(c[1]); return p ? p.name : item;
@@ -50,6 +51,7 @@ function _gpLunchSvg(item, px) {
   try {
     if (/^crop:/.test(item)) return gardenIconSvg(item.slice(5), { kind: 'crop', px });
     if (/^fish:/.test(item)) { const m = /^fish:(.+)-[0-3]$/.exec(item); return gardenCatchSvg('fish', m[1], px, { uid: 'gpl' + m[1] }); }
+    if (typeof gardenGrowItemSvg === 'function') { const s = gardenGrowItemSvg(item, px); if (s) return s; }   // (Phase 5) honey of a kind, a jar, dried herbs
   } catch (e) { /* below */ }
   return `<span style="font-size:${Math.round(px * 0.5)}px">${icon(item === 'egg' ? 'circle-dot' : item === 'honey' ? 'droplet' : 'utensils')}</span>`;
 }

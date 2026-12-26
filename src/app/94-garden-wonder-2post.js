@@ -24,6 +24,7 @@ const WD_LETTERS = Object.freeze([
   { id: 'thistle1', from: 'Mother Thistle', metAt: 'thistle', days: 4, text: ['Dear,', 'I have told all the frogs that you are a nice person. They did not say anything, but they looked as if they were thinking it over.'], sign: 'Mother Thistle' },
   { id: 'wick1', from: 'Wick', if: F => F.stars >= 1, days: 0, text: ['You found one. Now you will see it every year, whether you like it or not. That’s what knowing something is.', 'Nobody ever writes to me, so I thought I would.'], sign: 'W. No, not that W. The owl.' },
   ...(typeof WK_LETTERS !== 'undefined' ? WK_LETTERS : []),   // the folk's letters (94-garden-wonder-1kin.js)
+  ...(typeof GROW_LETTERS !== 'undefined' ? GROW_LETTERS : []),   // (Phase 5) the beekeeper's: a spare hive, the pollen brush (94-garden-grow-2bees.js)
   { id: 'wick2', from: 'Wick', if: F => F.stars >= 12, after: 'wick1', days: 0, text: ['That is all twelve. It took you a year, because they don’t come up any faster than that. There is nothing I can give you for it. It was already yours, it was just over your head.'], sign: 'Wick' },
 ]);
 function _wdGiftLetters() {
@@ -37,6 +38,7 @@ function _wdLetterDue(m) {
   if (W.ld === today) return null;
   const ago = (d, n) => !!d && _wdDaysBetween(d, today) >= (n || 0);
   for (const r of _wdGiftLetters()) if (!W['l.' + r.id] && ago(r.due, 2)) return r;
+  if (typeof _wdFairLetters === 'function') for (const r of _wdFairLetters(m)) if (!W['l.' + r.id]) return r;   // (p7fair) the fair boat's eve: a card (94-garden-zz-8fair-1core.js)
   const F = wdFacts(m, '');
   for (const r of WD_LETTERS) {
     if (W['l.' + r.id]) continue;
@@ -46,6 +48,7 @@ function _wdLetterDue(m) {
     if (r.if && !r.if(F)) continue;
     return r;
   }
+  { const gl = typeof gardenGrowLetterDue === 'function' ? gardenGrowLetterDue(m) : null; if (gl) return gl; }   // (Phase 5) Tam's sapling for a long job (94-garden-grow-8sapling.js)
   return typeof wdTaleLetterDue === 'function' ? wdTaleLetterDue(m) : null;   // a story's letter (94-garden-wonder-1tale.js)
 }
 function _wdLetterArrive(r) {
@@ -66,6 +69,7 @@ function _wdLetterRead(r) {
   if (r.gift && r.gift.item) item = r.gift.item;   // (a thing of its own: the skates)
   if (r.back === 'fertiliser') item = 'fertiliser';
   if (r.back === 'seed') { const pool = GARDEN_PLANTS.filter(p => p.price > 0 && !p.unlock && gardenInSeason(p, gardenModel().season)); const p = pool.length ? pool[gardenHash(r.id) % pool.length] : null; if (p) item = 'seed:' + p.id; }
+  if (r.grow && typeof gardenGrowLetterGift === 'function') item = gardenGrowLetterGift(r) || item;   // (Phase 5) the beekeeper's spare hive (94-garden-grow-2bees.js)
   if (item && first && !g.led['wdl.' + r.id]) { g.led['wdl.' + r.id] = { d: today, k: 'wd', i: { [item]: 1 }, n: 1 }; r.got = item; }
   _gdSave();
   _wdPostFlag();
@@ -74,14 +78,16 @@ const _WD_CARDS = Object.freeze({
   river: '<rect width="280" height="130" fill="#bfe0ea"/><path d="M0 70C50 55 90 80 140 62S240 50 280 66V130H0z" fill="#7aae6a"/><path d="M120 130C130 100 150 84 138 66C160 80 170 104 186 130z" fill="#6fb6d8"/><path d="M138 66C126 56 120 50 104 46M138 66C150 56 168 50 182 44" fill="none" stroke="#6fb6d8" stroke-width="5"/><circle cx="238" cy="30" r="14" fill="#fff3bf"/>',
   hills: '<rect width="280" height="130" fill="#f3d9c0"/><path d="M0 92C40 50 90 44 130 80C160 50 220 40 280 84V130H0z" fill="#8a9a6a"/><path d="M0 112C60 90 120 96 170 112S250 112 280 104V130H0z" fill="#6a7e50"/><circle cx="60" cy="34" r="16" fill="#ffefb0"/>',
   sea: '<rect width="280" height="130" fill="#cfe6ef"/><rect y="62" width="280" height="68" fill="#4e8ea8"/><path d="M0 76h60M90 90h80M190 74h70M30 106h70M170 112h90" stroke="#a8d0dc" stroke-width="2.4"/><path d="M0 130V116C40 110 90 122 140 130z" fill="#e2cfa0"/><path d="M204 62l10-22 3 22z" fill="#fff"/>',
+  // (p7fair) a friend's card for a day of the year: the fair's striped tent and bunting by the sea (94-garden-zz-8fair-7year.js)
+  fair: '<rect width="280" height="130" fill="#f6e6c8"/><rect y="78" width="280" height="52" fill="#5e98b4"/><path d="M0 92h70M110 104h80M200 90h60" stroke="#a8d0dc" stroke-width="2"/><path d="M0 130V112C60 104 120 118 160 130z" fill="#8ab060"/><path d="M96 112L130 58L164 112z" fill="#c8453a"/><path d="M110 112L130 58L120 112zM140 112L130 58L150 112z" fill="#f6ecd6"/><path d="M130 58V46l12 4l-12 4" fill="#e2b03a"/><path d="M0 18Q70 40 140 18T280 18" fill="none" stroke="#5a4630" stroke-width="1.4"/><path d="M14 22l6 12 6-11zM44 30l6 12 6-11zM78 34l6 12 6-11zM112 28l6 12 6-11zM164 28l6 12 6-11zM198 34l6 12 6-11zM232 30l6 12 6-11z" fill="#e2b03a"/><path d="M29 27l6 12 6-11zM61 33l6 12 6-11zM95 32l6 12 6-11zM181 32l6 12 6-11zM215 33l6 12 6-11zM249 26l6 12 6-11z" fill="#3a7656"/>',
 });
 function wdLetterPage(r) {
   const fresh = !_wdGet('lr.' + r.id);
   _wdLetterRead(r);
   wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${r.gift && r.gift.words || _wdItemWords(r.got)}. It is in your bag.` : '' });
 }
-function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
-function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
+function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; if (typeof gardenGrowItemWords === 'function') { const w = gardenGrowItemWords(item); if (w) return w; } /* (Phase 5) a spare hive, a jar, a cutting */ const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
+function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : []), ...(typeof gardenGrowLettersHad === 'function' ? gardenGrowLettersHad() : [, ...(typeof _wdFairLettersHad === 'function' ? _wdFairLettersHad() : [])])];   /* (Phase 5: Tam's sapling letters) */ return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
 function _wdUnread() { const W = _wdG(); return _wdLettersHad().filter(r => !W['lr.' + r.id]).length; }
 /* ---------- the snail ---------- */
 const _wdp = { snail: null, flag: null, tried: false };

@@ -459,12 +459,14 @@
   /* ---------- the rowing boat at its mooring: a clinker-built boat of painted planks, two thwarts, the oars shipped along
      her, a painter rope up to the oak mooring post on the bank (the post is drawn with her: it has no drawing of its own);
      she rides the water a little ---------- */
-  A['boat'] = { box: [-42, -64, 44, 12], seat: false, bob: 1.1, shade: false, state: () => { try { return typeof gardenWorkOwned === 'function' && gardenWorkOwned('rowing-boat') ? 'own' : ''; } catch (e) { return ''; } }, draw(B, o) {
+  A['boat'] = { box: [-42, -64, 44, 12], seat: false, bob: 1.1, shade: false, state: () => { try { if (typeof gardenSeaBoatOut === 'function' && gardenSeaBoatOut('rowing')) return 'out'; return typeof gardenWorkOwned === 'function' && gardenWorkOwned('rowing-boat') ? 'own' : ''; } catch (e) { return ''; } }, draw(B, o) {
     const r = KIT().rng(591), s = o.season, px = 30, py = -28, top = py - H * .62;
     // the post on the bank behind her, then the rope from her bow ring up to it
     B.f(`M${px - 5} ${py}V${top + 2}Q${px} ${top - 1.2} ${px + 5} ${top + 2}V${py}Z`, drum(B, px - 5, px + 5, ['#a8906a', '#8a7050', '#6a5238', '#4a3826', '#2e2218']));
     B.f(B.ell(px, top + 1.6, 5, 1.6), '#b8a07a').f(B.rect(px - 5.2, top + 7, 10.4, 2), IRON[1]);
     for (let k = 0; k < 2; k++) B.s(`M${px - 5.4} ${top + 12 + k * 2.2}q5.4 2.4 10.8 0`, k ? '#c8a874' : '#a88a54', 1.6);
+    // (Phase 4, H14) out on the water (rowed by you or a friend, 94-garden-zz-9sea-1boat.js): her post alone, its rope hanging slack into the water
+    if (o.state === 'out') { B.s(`M${px - 4} ${top + 13}Q${px - 9} ${py + 6} ${px - 16} ${py + 22}`, '#b8a074', 1.1).f(B.ell(px - 16, py + 23, 3.4, 1), '#e8f4f4', .5).s(B.ell(px - 16, py + 23, 6, 1.8), '#e8f4f4', .6, .4); return; }
     B.s(`M28 -6Q${px - 6} ${py - 2} ${px - 4} ${top + 13}`, '#b8a074', 1.1);
     // the water round her: a dark contact, a ring of ripples
     B.f(B.ell(0, 2, 38, 6.4), 'rgba(16,40,56,.32)').s(B.ell(0, 2.4, 40, 7.4), '#e8f4f4', .8, .45);

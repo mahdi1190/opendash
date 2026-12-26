@@ -310,6 +310,7 @@ function wdKinTalk(row, F, m, S) {
   if (!tale || tale.s.kind !== 'arc') { _wkGateBits(id, m, lines, actions); _wkAsk(id, m, lines, firstToday && !tale); }
   if (firstToday) _wkAdd(id, 1);
   _wkHeartUp(id, row.name, lines);
+  if (typeof gardenP3Talk === 'function') { try { gardenP3Talk(row, F, m, lines, actions); } catch (e) { console.error('[p3folk]', e); } }   // (p3folk: a favourite dish, a birthday, an invitation, a chore, swap day)
   const h = wdKinHeart(id);
   return { lines: lines.filter(Boolean).slice(0, 9), actions, name: h ? `${row.name} (${WK_HEART_WORDS[h]})` : row.name };
 }
@@ -377,7 +378,7 @@ function wdAnglerTalk(p) {
   if (m.visit || gardenFun() === 'off') return false;
   const W = _wdG(), today = m.today, tale = typeof wdTaleFor === 'function' ? wdTaleFor('angler', m) : null;
   const play = typeof gardenGameTalkActs === 'function' ? gardenGameTalkActs({ id: 'angler' }, null, null) : [];   // (folk3: skimming stones with him)
-  if (!tale && W['fv.angler'] === today && !play.length) return false;
+  if (!tale && W['fv.angler'] === today && !play.length && !(typeof gardenP3TalkWants === 'function' && gardenP3TalkWants('angler', m))) return false;   // (p3folk: a dish or a present to give him keeps the talk open)
   const F = _wkFacts(wdFacts(m, 'angler'), m), lines = [], actions = [];
   if (typeof gardenGameTalkLines === 'function') lines.push(...gardenGameTalkLines({ id: 'angler' }, F));
   if (!F.met) lines.push('Evening. Or morning. I lose track, out here. I’m the old angler. That’s all anyone calls me, and I’ve stopped minding.');
@@ -391,6 +392,7 @@ function wdAnglerTalk(p) {
   actions.push({ label: 'The lake book', primary: !actions.length, run: () => { wdTalkClose(true); gardenPopupOpen('catch', { sub: 'lake', title: 'The old angler' }); } });
   actions.push({ label: 'Give something', run: (T) => _wkAnglerGive(T) });
   actions.push(...play);
+  if (typeof gardenP3Talk === 'function') { try { gardenP3Talk({ id: 'angler', name: WK_ANGLER.name }, F, m, lines, actions); } catch (e) { console.error('[p3folk]', e); } }   // (p3folk)
   const h = wdKinHeart('angler');
   wdTalk({ name: h ? `The old angler (${WK_HEART_WORDS[h]})` : 'The old angler', art: _wkAnglerArt(), lines: lines.length ? lines : ['Quiet today. Good.'], actions, at, bye: 'See you' });
   return true;

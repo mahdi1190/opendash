@@ -129,7 +129,7 @@ function gardenLiveOverlay(fid, data) {
 /* ---------- you, walking ---------- */
 /** You walked: they see where you are going. (The route is your own: your feet know this garden as well as theirs do.) */
 function _glvWalked(pt) {
-  if (!_glv.followGo) _glv.follow = null;
+  if (!_glv.followGo) { _glv.follow = null; if (typeof gardenHandsSelf === 'function') gardenHandsSelf(); }
   if (!_glvLive()) return;
   _glv.lastGo = Date.now(); _glv.goX = pt.x; _glv.goY = pt.y;   // clock-ok: spacing messages
   _glvGoSend(pt.x, pt.y);
@@ -263,6 +263,8 @@ function _glvResult(b) {
     if (P) _glvEcho(P.t, P.f);
     if (P && P.t === 'donate' && typeof gardenB2VisitDone === 'function') { try { gardenB2VisitDone(b, P); } catch (e) { /* said next time */ } }   // (build2) your gift is in their museum
     if (P && P.t === 'p1' && typeof gardenP1VisitDone === 'function') { try { gardenP1VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p1pockets)
+    if (P && P.t === 'p3' && typeof gardenP3VisitDone === 'function') { try { gardenP3VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p3folk) your name on their villager's card, your find at their tin
+    if (P && GL_ACTS[P.t] && GL_ACTS[P.t].grow && typeof gardenGrowVisitDone === 'function') { try { gardenGrowVisitDone(b, P); } catch (e) { /* said next time */ } }   // (Phase 5) a jar of their honey is yours (94-garden-grow-9friends.js)
     const g = _gdG(), led = g.led['gl.o.' + b.i];
     if (led && !led.ok) { _glvSettled(b.i, led, b.t); _gscSaveGarden(); }
     if (b.t === 'water') _gscXp('water', _glv.fid, _gllToday());
@@ -358,7 +360,7 @@ function _glvActorGone(w) {
 }
 /* ---------- what you can say to someone ---------- */
 function _glvPersonMenu(A) {
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gll-menu');
     el.appendChild(_gsvEl('b', null, A.n));
     { const carries = typeof gardenGearRow === 'function' ? gardenGearRow(A.g) : null; if (carries) el.appendChild(carries); }
@@ -367,6 +369,7 @@ function _glvPersonMenu(A) {
     go('Wave', 'hand', () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('wave', { quiet: true }); _glvSend('em', { c: 'em', e: 'wave', to: A.w }); });
     go('High five', 'hand', () => _glvHigh5(A));
     go(_glv.follow === A.w ? 'Stop following' : 'Follow', 'footprints', () => { _glv.follow = _glv.follow === A.w ? null : A.w; _glvSend('em', { c: 'do', e: _glv.follow != null ? 'follow' : 'unfollow', to: A.w }); if (_glv.follow != null) _glvFollowGo(A.x - 0.8, A.y + 0.3); });
+    go(gardenHandsWith(_glv.w, A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A));
     if (!glMayDo(_glv.lv, 'drop')) go('Give something', 'gift', () => _glvGiveMenu(A));
     if (glAtLeast(_glv.lv, GL_TRADE.lv)) go('Trade', 'repeat', () => gardenLiveTradeOpen(A));
     if (typeof gardenGameFriendButtons === 'function') for (const b of gardenGameFriendButtons(A, close)) r.appendChild(b);   // (folk3: ask the host for a race or hide and seek)
@@ -377,13 +380,13 @@ function _glvFollowGo(x, y) { _glv.followGo = true; try { gardenWalkToPoint({ x,
 function _glvHigh5(A) {
   gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => {
     if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true });
-    _glvSend('em', { c: 'do', e: 'high5', to: A.w });
+    _glvSend('em', { c: 'do', e: 'high5', to: A.w }); if (window.Vale3D && Vale3D.high5) Vale3D.high5('me', A.w);
     _gllFloat(_glvSvg(), A.x - 0.35, A.y - 1.4, '✋', '');
   }, { radius: 2 });
 }
 function _glvGiveMenu(A) {
   const list = _gsvGiftables();
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gsv-gifts');
     el.appendChild(_gsvEl('div', 'pop-label', `For ${A.n}`));
     const box = _gsvEl('div', 'gsv-gift-list');
@@ -454,14 +457,15 @@ function _glvEvent(ev) {
     case 'go': {
       const A = _gll.actors.get(ev.w); if (!A) return;   // (you are not one of them: your own feet are the world's)
       if (_gllHeldNudge(A, ev)) return;
-      _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) _glvFollowGo(ev.x - 0.8, ev.y + 0.3);
+      _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
       return;
     }
     case 'em': {
       const A = _gll.actors.get(ev.w); if (!A) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
-      else if (ev.c === 'do' && ev.e === 'high5') { _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === _glv.w ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && (ev.e === 'hand' || ev.e === 'unfollow')) gardenHandsHeard(A, ev);
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === _glv.w) _gllFloat(_glvSvg(), A.x, A.y - 1.4, '🚶', A.n);
       return;
     }
@@ -495,9 +499,12 @@ function _glvEvent(ev) {
       if (ev.c === 'leaf') { if (typeof gardenLeafBoatGuestState === 'function') gardenLeafBoatGuestState(ev); return; }
       if (ev.c === 'marble') { if (typeof gardenMarbleGuestState === 'function') gardenMarbleGuestState(ev); return; }
       if (ev.c === 'kite') { if (typeof gardenKiteGuestState === 'function') gardenKiteGuestState(ev); return; }
+      if (ev.c === 'fair') { if (typeof gardenFairGuestState === 'function') gardenFairGuestState(ev, _gll.actors.get(ev.w) || null); return; }   // (p7fair) the travelling fair: the host's horses, coconuts and board (94-garden-zz-8fair-4live.js)
       if (ev.c === 'ct') { if (typeof _ctGuestEvent === 'function') _ctGuestEvent(ev); return; }   // the host's contest round (94-garden-live-7contest.js)
       if (ev.c === 'gm') { if (typeof gardenGameGuestEvent === 'function') gardenGameGuestEvent(ev); return; }
       if (ev.c === 'mo') { if (typeof gardenSceneGuestEvent === 'function') gardenSceneGuestEvent(ev); return; }   // (folk3: the host's public moment, a festival's opening)   // (folk3: the host's game with the vale's folk, 94-garden-wonder-folk3-1games.js)
+
+      if (ev.c === 'p3') { if (typeof gardenP3GuestEvent === 'function') gardenP3GuestEvent(ev); return; }   // (p3folk: the host's bunting, tea, a walk's words)
       const A = _gll.actors.get(ev.w); if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return;
     }
     case 'd': _glvDelta(ev.ops); return;

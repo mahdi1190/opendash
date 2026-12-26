@@ -9,6 +9,7 @@ const GP_DISHES = Object.freeze([
   { id: 'pancakes', name: 'Pancakes', need: { egg: 1, flour: 1 }, fx: 'arm', hint: 'An egg and something from the mill' },
   { id: 'bread', name: 'A small loaf', need: { flour: 2 }, fx: 'arm', hint: 'Only what the mill gives you, twice' },
   { id: 'custard', name: 'Honey custard', need: { egg: 1, honey: 1 }, fx: 'feet', hint: 'From a hen and from a bee' },
+  { id: 'toffee-apple', name: 'Toffee apple', need: { fruit: 1, honey: 1 }, fx: 'feet', hint: 'Fruit, dipped in something sweet and sticky' },   // (p7fair) the souvenir stall sells them at the fair too (94-garden-zz-8fair-3games.js)
   { id: 'herb-omelette', name: 'Herb omelette', need: { egg: 1, herb: 1 }, fx: 'feet', hint: 'An egg and something that smells good' },
   { id: 'omelette', name: 'Omelette', need: { egg: 1, veg: 1 }, fx: 'arm', hint: 'An egg and something from the veg patch' },
   { id: 'fish-feast', name: 'Fisher’s platter', need: { fish: 2 }, fx: 'feet', hint: 'Two from the lake' },
@@ -28,6 +29,8 @@ const GP_FX = Object.freeze({ feet: 'Light feet: you walk a good bit faster for 
 function gpDish(id) { return GP_DISHES.find(d => d.id === id) || null; }
 function _gpIngTag(item) {
   if (item === 'egg') return 'egg'; if (item === 'honey') return 'honey'; if (item === 'flour') return 'flour';
+  if (/^honey:/.test(item)) return 'honey';   // (Phase 5) every kind of honey cooks as honey (94-garden-grow-2bees.js)
+  if (/^jar:/.test(item)) return typeof gardenGrowJarTag === 'function' ? gardenGrowJarTag(item) : '';   // (Phase 5) jam cooks as fruit, pickles as veg (94-garden-grow-6larder.js)
   if (/^fish:/.test(item)) { const m = /^fish:(.+)-[0-3]$/.exec(item), d = m && gardenFishDef(m[1]); return d && d.cat === 'fish' ? 'fish' : ''; }
   const c = /^crop:(.+)$/.exec(item), p = c && gardenPlant(c[1]); if (!p) return '';
   return { veg: 'veg', fruit: 'fruit', tree: 'fruit', herb: 'herb', flower: 'flower', wild: 'flower', exotic: 'fruit', succulent: 'veg', water: 'veg' }[p.cat] || '';
@@ -66,6 +69,7 @@ function _gpCookOpen() {
     const chosen = [];
     const paint = () => {
       el.textContent = '';
+      if (typeof gardenGrowPotSides === 'function' && gardenGrowPotSides(el, paint)) return;   // (Phase 5) the pot's Preserve and Tea sides (94-garden-grow-6larder.js)
       el.appendChild(gpEl('p', 'gp-lead', 'Choose up to four things and put them in. There is no wrong answer, only mash. Eggs come from a hen coop, flour from the mill.'));
       const pot = gpEl('div', 'gp-potrow');
       const slots = gpEl('div', 'gp-slots');

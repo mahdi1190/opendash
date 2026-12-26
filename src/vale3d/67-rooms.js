@@ -97,7 +97,7 @@ const bx1 = new THREE.Box3(); /** The world box of a piece, its glows left out. 
 function boxOf(n, b) { n.updateWorldMatrix(true, true); b.makeEmpty(); n.traverse(m => { if (!m.isMesh) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); bx1.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld); b.union(bx1); }); return b; }
 function furn(R) { try { return typeof _grmFurnList === 'function' && R && R.id ? (_grmFurnList(R) || []).map(f => ({ k: f.k, d: f.d, v: f.v, x: f.x, y: f.y })) : []; } catch (e) { return []; } }
 function fishOf(fake) { if (fake) return fake; const out = []; try { const w = _grwa.w; if (!w) return out; for (const f of _gfs.list.values()) { if (!(f.x >= GARDEN_ROOM_X) || f.y < w.cy || f.y > w.cy + 8) continue; const p = _grwRoomPt(w, f.sx == null ? f.x : f.sx, f.sy == null ? f.y : f.sy); out.push({ k: f.id || f.key || f.def.id + f.x, id: f.def.id, x: p.x, y: p.y }); } } catch (e) { return out; } return out; }
-Object.assign(RK, { def, Ctx, FZ, boxOf, SPEC });
+Object.assign(RK, { def, Ctx, FZ, boxOf, SPEC, fishOf });
 
 /* ---------- small things several rooms use ---------- */
 const plank = (k, w, d, h, y, z, c, o) => k.group(Object.assign({ y, z }, o || {}), () => { const n = Math.max(1, Math.round(d / .16)); for (let i = 0; i < n; i++) k.box(w + jit(k, .03), h, d / n - .008, shadeC(c, .9 + k.R() * .2), { z: -d / 2 + (i + .5) * d / n, r: .012 }); });

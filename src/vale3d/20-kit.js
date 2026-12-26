@@ -82,9 +82,9 @@ V.Kit = Kit;
 const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
 Object.assign(U, HOLE);
 const GLSL_HOLE = 'uniform float uNearCut; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
-const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3 && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); if (ign(gl_FragCoord.xy) > smoothstep(.55, 1.15, hd) - .01) discard; } if (uNearCut > 0. && ign(gl_FragCoord.xy) > smoothstep(.46, .64, 1. / gl_FragCoord.w / uNearCut)) discard;`;
+const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3 && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); if (ign(gl_FragCoord.xy) + .002 > smoothstep(.78, 1., hd) * 1.01) discard; } if (uNearCut > 0. && ign(gl_FragCoord.xy) + .002 > smoothstep(.548, .562, 1. / gl_FragCoord.w / uNearCut) * 1.01) discard;`;
 /* A crown over you opens much wider than a wall does. */
-const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.55, 1.15, hd)', 'smoothstep(.35, 1.1, hd)');
+const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.84, .96, hd)');
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
 const mats = V.mats = {};

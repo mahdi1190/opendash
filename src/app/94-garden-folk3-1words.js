@@ -8,6 +8,15 @@
    ============================================================ */
 const VF3_LINES = Object.freeze({
   pip: Object.freeze({
+    tag: Object.freeze({
+      ask: ['Tag! You’re not It yet. Nobody is. Shall we fix that?', 'I’ve got a ribbon and I’m not afraid to use it. Tag?'],
+      yes: ['Run! No, wait. Three seconds. THEN run!', 'You’ll never catch me. You might. Let’s see!'],
+      no: ['I’ll tag a tree. Trees never tag back.', 'Later! My legs will still be fast later.'],
+      win: ['Hardly ever It! I’m basically the wind. The wind with a hat.'],
+      lose: ['I was It for ages. It’s lonely, being It.'],
+      memWon: ['You barely wore that ribbon last time! I’ve been practising swerving.'],
+      memLost: ['You had the ribbon for so long I thought it was yours. Again?'],
+    }),
     race: Object.freeze({
       ask: ['Race you to {at}! Now! Go! No, wait, not yet. Now!', 'I bet I can get to {at} before you. I bet my whole hat.', 'Race? Race. Race! To {at}! I’ve been sat still for nearly a minute.'],
       yes: ['Yes! Right. Flags. Follow the flags. I put them out. Well, they’re out.', 'Brilliant! Don’t look at me, look at the flags!'],
@@ -49,6 +58,15 @@ const VF3_LINES = Object.freeze({
     }),
   }),
   quince: Object.freeze({
+    tag: Object.freeze({
+      ask: ['Would you care for a dignified game of tag? There is no such thing. That is why I like it.', 'Tag, I think. I have the right shoes on for once.'],
+      yes: ['Splendid. I shall be running in a zigzag. Do not tell Pip.', 'Very well. May the least winded of us prevail.'],
+      no: ['Quite right. It is undignified. Tomorrow, then.', 'Another time. I shall loosen my waistcoat in readiness.'],
+      win: ['Untouched, very nearly! I put it down to the zigzag.'],
+      lose: ['Caught, and caught again. I regret the waistcoat.'],
+      memWon: ['You outran me at tag. I have been doing stretches. Two of them.'],
+      memLost: ['I seem to recall you were It rather a lot. Shall we again?'],
+    }),
     seek: Object.freeze({
       ask: ['Hide and seek? I used to be the best in the orchard. Bees told on me, mind.', 'Fancy a game of hide and seek? I’ll count my breaths. Keeps me quiet.'],
       yes: ['Eyes closed, and count. Ten. Not nine. Pip always says nine.', 'Right. Shut your eyes. I’ll know if you don’t. The bees will tell me.'],
@@ -79,6 +97,15 @@ const VF3_LINES = Object.freeze({
     }),
   }),
   tam: Object.freeze({
+    tag: Object.freeze({
+      ask: ['Tag? I’m slow. But I know where the holes are.'],
+      yes: ['Right. Mind the holes. Some of them are mine.'],
+      no: ['Good. My knees thank you.'],
+      win: ['Nobody looks for a slow one. That’s the trick of it.'],
+      lose: ['Got me. Got me every time. Knees.'],
+      memWon: ['You were too quick for me at tag. Everybody is. I don’t mind.'],
+      memLost: ['Beat you at tag, didn’t I. Me. I told the worms.'],
+    }),
     seek: Object.freeze({
       ask: ['Hide and seek. I’ll hide. You won’t find me. Thought you’d want to know.', 'Game of hide and seek? I’m good at it. I’m small and brown and I don’t move.'],
       yes: ['Right. Count. I’ll be somewhere.', 'Eyes shut. I’m already gone.'],

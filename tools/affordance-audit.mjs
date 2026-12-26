@@ -100,7 +100,7 @@ const placeFault = (K, x, y, w, h, self) => {
   for (const [px, py] of pts) { const c = cell(px, py); let fresh = false; try { fresh = isl.fresh(px, py) || !isl.land(px, py); } catch (e) { fresh = !!(c && c.freshwater); } if (fresh) return 'in the water'; if (!c || !c.land) return 'off the land'; if (c.solid) return 'on rock or a wall'; if (!K.onPath && c.route) return 'on a path (' + c.route + ')'; if (c.staticId && c.staticId !== self) { const st = statById.get(c.staticId); if (st && (st.col || 'full') === 'full' && !st.walk) return 'on ' + c.staticId; } }
   for (const [px, py] of pts) if (ctx.plot(data, px, py, 0.45)) return 'on a garden plot or its wall';   // (the game's own gardenPlotNear)
   for (const f of wallForms) for (const [px, py] of pts) if (inPoly(px, py, f.polygon)) return 'on the ' + f.kind + ' ' + f.id;
-  for (const o of things) { if (o.id === self) continue; if (ctx.meet(x, y, w, h, o.x, o.y, o.w || 1, o.h || 1)) return 'on ' + o.id; }   // (as drawn: the game's own gardenKindBoxesMeet)
+  for (const o of things) { if (o.id === self || (o.kind && ctx.K[o.kind] && ctx.K[o.kind].mark)) continue; if (ctx.meet(x, y, w, h, o.x, o.y, o.w || 1, o.h || 1)) return 'on ' + o.id; }   // (as drawn: the game's own gardenKindBoxesMeet; a marker, a fair ground, keeps nothing off it)
   if (!K.onPath) for (const [px, py] of pts.concat([[x - hw - 0.45, y - 0.1], [x + hw + 0.45, y - 0.1], [x, y + 0.4], [x, y - h - 0.45]])) if (stoneAt(px, py)) return 'on paving';   // (the game's own margin: a walled yard's rim)
   // where you stand to use it can be walked to from the arrival point (the game asks the same, over the land open now)
   if (K.acts) { const kid = Object.keys(ctx.K).find(k => ctx.K[k] === K); for (const sp of ctx.spots({ kind: kid, x, y, w })) { if (sp.pierEnd || sp.wade || sp.boat) continue; if (!reachable(sp.stand.x, sp.stand.y)) return 'its standing spot cannot be walked to from the arrival point (shut in)'; } }
@@ -127,9 +127,12 @@ for (const t of things) {
   if (!K) { report.unknown.push(t.id + (t.art ? ' (art ' + t.art + ')' : '')); report.things.push(row); continue; }
   report.kinds[t.kind] = (report.kinds[t.kind] || 0) + 1;
   if (K.pet) row.pets.push(K.pet); if (K.drink) row.pets.push('drink'); if (K.warm) row.pets.push('warm'); if (!K.noPerch && (K.top || K.petSeat)) row.pets.push('perch');
-  if (t.src === 'thing') {   // a placed thing's own ground
+  if (t.src === 'thing' && K.ground === 'open-sea') {   // (Phase 4) a thing that stands in the sea (a bell buoy): its foot is the open sea, off any coast
+    const c = cell(t.x, t.y); if (c && c.land) report.faults.push(`${t.id} (${t.kind}): its foot ${round(t.x)},${round(t.y)} is on the land, not out at sea`);
+  } else if (t.src === 'thing') {   // a placed thing's own ground
     const c = cell(t.x, t.y - 0.1);
-    if (!c || !c.land) report.faults.push(`${t.id} (${t.kind}): its foot ${round(t.x)},${round(t.y)} is off the land`);
+    let lipLand = false; if (K.ground === 'water-edge') { try { lipLand = isl.land(t.x, t.y - 0.1) && !isl.fresh(t.x, t.y - 0.1); } catch (e) { lipLand = false; } }   // (a thing on the bank's lip: the coast's own outline, as the game's snap reads it; the lip's cell may have its middle in the water)
+    if ((!c || !c.land) && !lipLand) report.faults.push(`${t.id} (${t.kind}): its foot ${round(t.x)},${round(t.y)} is off the land`);
     else if (c.freshwater && K.solid !== 'free') report.faults.push(`${t.id} (${t.kind}): its foot is in the water`);
     else if (c.staticId && c.staticId !== t.id) report.faults.push(`${t.id} (${t.kind}): stands on ${c.staticId}'s footprint (nothing overlaps)`);
     else if (c.route && K.solid === 'block') report.faults.push(`${t.id} (${t.kind}): blocks a path (${c.route})`);
@@ -141,6 +144,7 @@ for (const t of things) {
   const partW = (K.acts || []).some(a => a.at) && K.dw ? K.dw : t.w;   // (a part and its stand point are on the thing as its painter draws it: the game reads the drawn width, the audit the kind's dw)
   for (const s of ctx.spots({ kind: t.kind, x: t.x, y: t.y, w: s0IsPart(K) ? partW : t.w, front: t.front })) {
     if (s.pierEnd) { row.acts.push({ act: s.act, stand: 'the far end of the built pier', ok: true }); continue; }
+    if (s.water) { const c = cell(s.stand.x, s.stand.y), wet = !c || !c.land || c.freshwater; row.acts.push({ act: s.act, stand: [round(s.stand.x), round(s.stand.y)], deg: s.deg, water: true, ok: wet }); if (!wet) report.faults.push(`${t.id} (${t.kind}) ${s.act}: used from a boat, but its place ${round(s.stand.x)},${round(s.stand.y)} is on the land`); continue; }   // (Phase 4: used from a boat on the water)
     const c = cell(s.stand.x, s.stand.y), walk = !blocks(s.stand.x, s.stand.y) || (s.boat && !blocks(s.stand.x + 0.4, s.stand.y)), edge = !!(s.edge || s.seat != null || s.wade || s.boat), rch = reachable(s.stand.x, s.stand.y) || nearReach(s.stand.x, s.stand.y, s.boat ? 1.2 : 0.6);   // (the walker gets you within reach of it; a boat is boarded from beside it)
     const ok = (walk || edge) && rch;
     row.acts.push({ act: s.act, stand: [round(s.stand.x), round(s.stand.y)], deg: s.deg, walkable: walk, reachable: rch, ok, needs: s.needs || undefined });

@@ -9,6 +9,8 @@
     {"id":  "ga-busker", "kind":  "busker", "on":  "market-stall", "at":  [2.6, 0.45], "note":  "the busker's pitch by the market"},
     {"id":  "ga-basket", "kind":  "basket", "on":  "market-stall", "at":  [-1.15, 1.55], "note":  "a basket of apples to carry off, beside the stall"},
     {"id":  "ga-log", "kind":  "log", "on":  "ld-woodhut", "at":  [-2.7, 3.5], "note":  "a log to carry, below the hut's camp"},
-    {"id":  "ga-bank", "kind":  "fishing-bank", "on":  "lake-board", "at":  [-0.75, -2.0], "front":  -90, "note":  "the Mere's south shore, legs over the water, on the grass bank between the Lake Hall and the board (behind the hall it sat on the roof; merge 1: at the water edge itself, where the game put it)"}
+    {"id":  "ga-bank", "kind":  "fishing-bank", "on":  "lake-board", "at":  [-0.75, -2.0], "front":  -90, "note":  "the Mere's south shore, legs over the water, on the grass bank between the Lake Hall and the board (behind the hall it sat on the roof; merge 1: at the water edge itself, where the game put it)"},
+    {"id":  "fair-ground-west", "kind":  "fair-ground", "x":  40.5, "y":  78.0, "w":  11, "h":  4, "pieces":  ["carousel", "bell", "ducks", "coconut", "rings", "band"], "note":  "the travelling fair's ground west of the quay (94-garden-zz-8fair-*.js): the grass between the quay walk, the cottage gardens and the strand. A marker: nothing is drawn, nothing else is moved off it"},
+    {"id":  "fair-ground-east", "kind":  "fair-ground", "x":  59.75, "y":  78.5, "w":  8.5, "h":  4.5, "pieces":  ["booth", "fortune", "souvenir", "ducks", "rings", "coconut"], "note":  "the fair's ground east of the quay, behind the boathouse: the games booth (with its prize shelf) stands here all year"}
   ]
 }

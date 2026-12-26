@@ -29,7 +29,7 @@
    gardenMusicStart(cur) / gardenMusicStop(cur)   94-garden-zz-7act-1core.js calls these when you start or stop an act with `music`
    gardenMusicHeard(A, ev)                         a friend's tune message (94-garden-live-2visit.js, 3host.js)
    gardenMusicHeld(id) -> Set of places in use at that thing (its drawing leaves those instruments out: they are in someone's hands)
-   gardenMusicState()                              for checking: { me, them, off, synced, roles, n, step, notes }
+   gardenBandState()                              for checking: { me, them, off, synced, roles, n, step, notes }
    ============================================================ */
 const GMU = Object.freeze({ bpm: 96, steps: 8, bars: 16, ear: 7, far: 20, ahead: 0.35, tickMs: 100, beatMs: 5000, staleMs: 26000, pingMs: 8000, pingQuickMs: 350, quickRtt: 220, awayMs: 400, healMs: 500, newcomerMs: [900, 3000], walkOff: 1.2 });
 const GM_STEP = 60000 / GMU.bpm / 2, GM_LOOP = GM_STEP * GMU.steps * GMU.bars, GM_NSTEP = GMU.steps * GMU.bars, GM_SYNC = GM_LOOP * 2;   // (the clock is told modulo two times round, so every screen is on the same time round too: the descant is on the second)
@@ -414,4 +414,4 @@ if (typeof _gaWords === 'function') {
   const _gmWords0 = _gaWords;
   _gaWords = function (r) { const s = _gmWords0(r); try { const row = r && GARDEN_ACTS[r.act]; if (row && row.music && r.src && _gmBands().get(r.src)) return 'Join in: ' + s.charAt(0).toLowerCase() + s.slice(1); } catch (e) { /* as it was */ } return s; };   // eslint-disable-line no-func-assign
 }
-function gardenMusicState() { const b = _gmu.band; return { me: _gmu.me, them: [..._gmu.them].map(([w, r]) => ({ w, id: r.id, i: r.i, voice: r.voice })), off: Math.round(_gmu.off), synced: _gmu.synced, rtt: _gmu.samples.length ? Math.round(Math.min(..._gmu.samples.map(s => s.rtt))) : null, roles: b && b.roles, n: b && b.n, k: b && b.k, step: Math.floor(gmNow() / GM_STEP) % GM_NSTEP, on: !!_gmu.iv, notes: _gmu.notes }; }
+function gardenBandState() { const b = _gmu.band; return { me: _gmu.me, them: [..._gmu.them].map(([w, r]) => ({ w, id: r.id, i: r.i, voice: r.voice })), off: Math.round(_gmu.off), synced: _gmu.synced, rtt: _gmu.samples.length ? Math.round(Math.min(..._gmu.samples.map(s => s.rtt))) : null, roles: b && b.roles, n: b && b.n, k: b && b.k, step: Math.floor(gmNow() / GM_STEP) % GM_NSTEP, on: !!_gmu.iv, notes: _gmu.notes }; }

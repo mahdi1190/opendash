@@ -24,6 +24,8 @@ const GJ_SECTIONS = Object.freeze([
   ['creatures', 'Creatures', 'leaf', '#6a8a4a'], ['plants', 'Plants', 'sprout', '#7a8a3a'], ['people', 'People', 'user', '#b0605a'],
   ['places', 'Places', 'map', '#4a7a98'], ['stories', 'Letters', 'mail', '#7a5a98'], ['keep', 'Keepsakes', 'star', '#c8902a'], ['photos', 'Photos', 'camera', '#7a5a3a'],
   ['chron', 'Chronicle', 'scroll-text', '#8a6a3a'],   // (folk3: the Chronicle, 94-garden-wonder-folk3-9chron.js)
+
+  ['moments', 'Moments', 'flower-2', '#a86a8a'],   // (p3folk: the Moments book, 94-garden-wonder-p3folk-c-moments.js)
 ]);
 /* W.'s old notes, in the margins (JOURNAL.md section 4): one ordinary sentence each, all about life before. */
 const GJ_MARGIN = Object.freeze({
@@ -44,7 +46,8 @@ function _gjGlimpsed(id) { try { return !!_gdG().disc['jn.' + id]; } catch (e) {
 function gardenJournalGlimpse(id) {
   try { if (!gardenValeKind(id) || !gardenReady()) return; const g = _gdG(); if (g.disc['jn.' + id]) return; g.disc['jn.' + id] = _gdToday(); _gdSave(); } catch (e) { /* only a note */ }
 }
-function _gjZoneOpen(p, m) { return !p.zone || p.sea || (m.areas || []).includes('zn-' + p.zone); }
+function _gjZoneOpen(p, m) { if (p.isle) return typeof gardenSeaIsleKnown === 'function' && gardenSeaIsleKnown(p.id, m); return !p.zone || p.sea || (m.areas || []).includes('zn-' + p.zone); }   // (Phase 4: an isle's page once you have landed there)
+function _gjIsleHid(p) { return !!p.isle && !(typeof gardenSeaIsleSeen === 'function' && gardenSeaIsleSeen(p.id)); }   // (an isle not yet seen from anywhere high has no tab at all)
 function _gjKinds(pageId, kind) { return (kind === 'bug' ? GARDEN_BUGS : GARDEN_FISH_ONLY).filter(d => d.page === pageId); }
 function _gjSeenRows(pageId) { return (GARDEN_JOURNAL_SEEN[pageId] || []).map(id => (typeof GL_CREATURE !== 'undefined' && GL_CREATURE.get(id)) || null).filter(Boolean); }
 function _gjSeen(id) { return typeof gardenLifeHas === 'function' && gardenLifeHas('c', id); }
@@ -121,6 +124,8 @@ function gardenJournalTab(el, m) {
     else if (_gj.sec === 'stories') _gjStories(left, right, m);
     else if (_gj.sec === 'keep') _gjKeep(left, right, m);
     else if (_gj.sec === 'chron' && typeof gardenChronicleTab === 'function') gardenChronicleTab(left, right, m);   // (folk3)
+
+    else if (_gj.sec === 'moments' && typeof gardenMomentsBookTab === 'function') gardenMomentsBookTab(left, right, m);   // (p3folk: the Moments book)
     else _gjPhotos(left, right, m);
   } catch (e) { console.error('[journal]', e); left.appendChild(_gjEl('p', 'muted', 'This page would not open. Close the journal and try again.')); }
 }
@@ -129,6 +134,7 @@ function gardenJournalTab(el, m) {
 function _gjRegionTabs(left, m) {
   const row = left.appendChild(_gjEl('div', 'gj-labels'));
   for (const p of GARDEN_JOURNAL_PAGES) {
+    if (_gjIsleHid(p)) continue;
     const open = _gjZoneOpen(p, m), b = row.appendChild(_gjEl('button', 'gj-label' + (p.id === _gj.page ? ' is-on' : '') + (open ? '' : ' is-far'), p.short)); b.type = 'button'; b.dataset.gjPage = p.id;
     b.onclick = () => { _gj.page = p.id; _gj.pick = ''; _gjRepaint(); };
   }
@@ -256,7 +262,7 @@ function _gjWalk(def, m) {
 }
 
 /* ---------- Plants ---------- */
-const _GJ_PAGE_PLANTS = Object.freeze({ village: ['sweet-pea', 'rose', 'sunflower', 'lavender', 'daisy', 'tomato', 'cabbage'], woodland: ['foxglove', 'bluebell', 'fern', 'primrose', 'wild-garlic', 'oak'], valley: ['wheat', 'barley', 'potato', 'carrot', 'bean', 'willow'], oldwood: ['yew', 'ivy', 'snowdrop', 'mushroom', 'holly'], orchard: ['apple', 'pear', 'plum', 'cherry', 'blackberry'], mountains: ['heather', 'gorse', 'aster', 'thyme', 'pine'], sea: ['sea-thrift', 'samphire', 'marram'] });
+const _GJ_PAGE_PLANTS = Object.freeze({ village: ['sweet-pea', 'rose', 'sunflower', 'lavender', 'daisy', 'tomato', 'cabbage'], woodland: ['foxglove', 'bluebell', 'fern', 'primrose', 'wild-garlic', 'oak'], valley: ['wheat', 'barley', 'potato', 'carrot', 'bean', 'willow'], oldwood: ['yew', 'ivy', 'snowdrop', 'mushroom', 'holly'], orchard: ['apple', 'pear', 'plum', 'cherry', 'blackberry'], mountains: ['heather', 'gorse', 'aster', 'thyme', 'pine'], sea: ['sea-thrift', 'samphire', 'marram'], wild: ['poppy', 'cornflower', 'oxeye-daisy', 'cowslip', 'red-campion', 'harebell', 'meadow-grass'] })   // (Phase 5: wild: what likes rough grass, 94-garden-grow-0wild.js);
 function _gjPagePlants(id) { const ids = _GJ_PAGE_PLANTS[id] || []; return ids.map(x => gardenPlant(x)).filter(Boolean); }
 function _gjPlantCard(d, m) {
   const g = _gdG(), found = !!g.disc[d.id];
@@ -266,6 +272,7 @@ function _gjPlantCard(d, m) {
   return c;
 }
 function _gjPlants(left, right, m) {
+  if (typeof gardenGrowJournal === 'function' && gardenGrowJournal(left, right, m)) return;   // (Phase 5) the labels Plants / Colours / Honey, and those pages (94-garden-grow-9journal.js)
   const g = _gdG(), list = GARDEN_PLANTS.slice().sort((a, b) => (g.disc[a.id] ? 0 : 1) - (g.disc[b.id] ? 0 : 1) || String(a.name).localeCompare(b.name));
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Plants</h3><i class="gj-hand">grown to bloom, or found wild</i>`;
   left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = `<span>Found <b>${list.filter(p => g.disc[p.id]).length}</b> of ${list.length}</span>`;
@@ -306,6 +313,8 @@ function _gjPeople(left, right, m) {
   else pet.appendChild(_gjEl('p', 'gj-hand gj-empty', 'No pet yet.'));
   const sig = right.appendChild(_gjEl('div', 'gj-acts'));
   sig.appendChild(_gdpBtn('Signed by friends', { icon: 'feather', run: () => { if (typeof gardenPopupOpen === 'function') gardenPopupOpen('visit'); } }));
+
+  if (typeof gardenP3PeoplePage === 'function') { try { gardenP3PeoplePage(left, right, m); } catch (e) { /* optional */ } }   // (p3folk: what each one loves to eat, their birthdays, your own birthday in the vale, walks)
 }
 
 /* ---------- Places ---------- */
@@ -313,11 +322,13 @@ function _gjPlaces(left, right, m) {
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Places</h3><i class="gj-hand">the vale, region by region</i>`;
   const list = left.appendChild(_gjEl('div', 'gj-places'));
   for (const p of GARDEN_JOURNAL_PAGES) {
+    if (_gjIsleHid(p)) continue;
     const open = _gjZoneOpen(p, m), S = gardenJournalPageState(p.id), row = list.appendChild(_gjEl('button', 'gj-place' + (open ? '' : ' is-far'))); row.type = 'button';
     row.innerHTML = `<i class="gj-swatch" style="background:${escAttr(p.color)}"></i><span><b>${esc(open ? p.name : p.short)}</b><small class="gj-hand">${esc(open ? p.line : '?? to find')}</small></span>${S.taken ? `<span class="gj-stampsm">full</span>` : ''}`;
     row.onclick = () => { _gj.sec = 'creatures'; _gj.page = p.id; _gjRepaint(); };
   }
   left.appendChild(_gdpBtn('Open the map (M)', { icon: 'map', run: () => { if (typeof gardenPopupClose === 'function') gardenPopupClose(); const b = document.querySelector('[data-menu="map"]'); if (b) b.click(); } }));
+  if (typeof gardenSeaChartOpen === 'function') left.appendChild(_gdpBtn('Bramble’s sea chart', { icon: 'compass', run: () => gardenSeaChartOpen() }));   // (Phase 4: what lies past the buoys)
   const sky = right.appendChild(_gjEl('div', 'gj-sky'));
   sky.appendChild(_gjEl('h3', null, 'The night sky'));
   const stars = typeof WD_STARS !== 'undefined' ? WD_STARS : [];
@@ -346,6 +357,8 @@ function _gjStories(left, right, m) {
   if (typeof wdBoxStories === 'function') wdBoxStories(box, m);   // the story engine's chapters (wdTaleAdd), told as you heard them
   if (typeof gardenMomentsBox === 'function') gardenMomentsBox(box, m);   // (folk3: moments you saw, to watch again)
   else box.appendChild(_gjEl('p', 'gj-hand gj-empty', 'Nothing written here yet. Stories find you: sit with people, and listen.'));
+
+  if (typeof gardenValeTalesBox === 'function') { try { gardenValeTalesBox(box, m); } catch (e) { /* optional */ } }   // (p3folk: tales told round a campfire)
   left.appendChild(_gdpBtn('If this brings anything up', { icon: 'heart', kind: 'btn-ghost', run: () => { if (typeof wdCareNote === 'function') wdCareNote(); else gardenMessage('If anything in the story is hard to read, it is fine to stop. Settings › Garden can soften the darker turns.', { icon: 'heart' }); } }));
   const h2 = right.appendChild(_gjEl('div', 'gj-etitle')); h2.innerHTML = '<h3>Letters</h3><small>tipped in, to open and read again</small>';
   const lt = right.appendChild(_gjEl('div', 'gj-letters wd-box'));

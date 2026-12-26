@@ -383,6 +383,8 @@
         const p = out(q, 90 + rr() * 90), c = cellOf(p.x, p.y); if (c[0] < 1 || c[1] < 1 || c[0] > W.cols - 1 || c[1] > W.rows - .5 || harbourBox(c)) continue;
         let wet = true; for (const [dx, dy] of [[0, 0], [-70, 0], [70, 0], [0, -50], [0, 40]]) { const b = L.base((p.x + dx) / cw, (p.y + dy - W.sky) / ch); if (!b || !b.ocean) wet = false; } if (!wet || skerries.some(o => Math.hypot(o.x - p.x, o.y - p.y) < 520)) continue;
         skerries.push({ x: p.x, y: p.y, seed: kit.hash(Math.round(p.x), Math.round(p.y), 153) }); }
+      // (Phase 4, H15) boats and swimmers go round them: each skerry's foot in cells for 94-garden-zz-9sea-1boat.js gardenSeaRockAt
+      V.seaRocks = (V.seaRocks || []).filter(r => r[4] !== 'skerry'); for (const k of skerries) V.seaRocks.push([k.x / cw, (k.y - W.sky) / ch, 1.25, 0.42, 'skerry']);
       const SK = { rock: '#6e6a62', rockLo: '#4e4b46', rockHi: '#9a958a', rockDk: '#2e2c2a', lichen: '#d8d4c4' };
       skerries.forEach((k, i) => thing({ key: 'skerry-' + i, x: k.x, y: k.y, box: [-70, -52, 70, 16], shade: false, draw: B => {
         const rr = kit.rng(k.seed), n = 2 + Math.floor(rr() * 3), rocks = [];

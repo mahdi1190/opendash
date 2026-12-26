@@ -99,7 +99,7 @@ function cine(dt) {
 T.light = (h) => { const now = X.hour == null ? S.light ? S.light.h : 12 : X.hour; X.h0 = calm() || !X.framed ? null : { a: now, b: h, k: 0 }; X.hour = h; if (!X.h0 && X.shown) V.hour = h; };
 /** The lamp that stands in the lake: the nearest lamp the world knows there, or one lit for the scene. */
 T.lamp = (on) => {
-  if (!on) { if (X.lamp) X.lamp.on = 0; if (X.glow) X.glow.visible = false; return; } const p = typeof usPlace === 'function' && usPlace('lamp-19'), x = p && p.ok ? p.x : X.c ? X.c.x : 0, y = p && p.ok ? p.y : X.c ? X.c.y - 8 : 0; let q = X.lamp;
+  if (!on) { if (X.lamp) X.lamp.on = 0; if (X.glow) X.glow.visible = false; return; } const p = typeof usStoryPlace === 'function' && usStoryPlace('lamp-19'), x = p && p.ok ? p.x : X.c ? X.c.x : 0, y = p && p.ok ? p.y : X.c ? X.c.y - 8 : 0; let q = X.lamp;
   if (!q) { q = V.lamps.find(l => Math.hypot(l.x - x, l.y - y) < 1.2); if (!q) { q = V.lamp(x, y, 1.6, '#ffc873', 11); q.mine = 1; } q.was = q.on; X.lamp = q; } q.on = 1;
   if (!X.glow) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 1, 32, 32, 32); g.addColorStop(0, 'rgba(255,240,200,1)'); g.addColorStop(.18, 'rgba(255,206,120,.75)'); g.addColorStop(1, 'rgba(255,170,70,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); X.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); X.glow.scale.setScalar(1.9); S.scene.add(X.glow); }
   X.glow.position.set(q.x, Math.max(V.height(q.x, q.y), V.waterY(q.x, q.y)) + q.h, q.y * ZS); X.glow.visible = true;
