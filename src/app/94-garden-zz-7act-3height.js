@@ -226,7 +226,7 @@ function _ghtClimbEnd() {
 /* ---------- swimming ---------- */
 function _ghtWet(x, y) { try { return typeof _gksWetDrawn === 'function' ? _gksWetDrawn(x, y) : _gksWet(x, y); } catch (e) { return false; } }
 /** Water a swimmer can be in: on the big map also the water under a bridge, where the drawn water's outline stops at the bridge's edge. */
-function _ghtSwimWet(x, y) { if (_ghtWet(x, y)) return true; if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6 || !(_m6Sdf(_m6Data().full, x, y) > -.7)) return false; try { const V = window.Vale3D; return !!(V && V.height && V.waterY) && V.height(x, y) < V.waterY(x, y) - .3; } catch (e) { return false; } }
+function _ghtSwimWet(x, y) { if (typeof gardenIceOn6 === 'function' && gardenIceOn6(x, y)) return false; if (_ghtWet(x, y)) return true; if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6 || !(_m6Sdf(_m6Data().full, x, y) > -.7)) return false; try { const V = window.Vale3D; return !!(V && V.height && V.waterY) && V.height(x, y) < V.waterY(x, y) - .3; } catch (e) { return false; } }
 function _ghtSwimFree(x, y) { return _ghtSwimWet(x, y) && _ghtSwimWet(x - 0.18, y) && _ghtSwimWet(x + 0.18, y) && _ghtSwimWet(x, y - 0.12) && _ghtSwimWet(x, y + 0.14) && !_ghtAfloat(x, y) && !(typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? _ghtLow6(x, y) : _ghtDeck(x, y)); }
 /** On the big map you swim under a bridge or a pier; only what lies close over the water (a line of stones, a low boardwalk) turns you. */
 function _ghtLow6(x, y) { if (!_ghtDeck6(x, y)) return false; const a = _ghtAbove(x, y, x, y); return a > -.2 && a < .42; }   // (lower still is the bed beside it)

@@ -114,10 +114,31 @@ function _m6OwnSolids(m, add) {
   for (const p of m.plants) { if (!gardenPlantBlocks(p)) continue; const fp = p.fp || 1, cx = p.x + fp / 2, foot = p.y + fp - .08, w = fp > 1 ? .5 : .4, d = fp > 1 ? .32 : .28; add(cx - w / 2, foot - d, cx + w / 2, foot, 'tree trunk: ' + ((p.def && p.def.name) || 'a planted tree')); }
   for (const dc of m.decor) { const def = dc.def; if (!def || def.layer === 'ground') continue; const b = gardenFenceBand(dc); if (b) { add(b.x0, b.y0, b.x1, b.y1, 'decoration: ' + (def.name || def.id)); continue; } if (gardenDecorCol(def) !== 'soft') continue; const long = def.id === 'planter-box', w = def.w || 1, h = def.h || 1, cx = dc.x + w / 2, foot = dc.y + h - .08, bw = long ? w - .04 : Math.min(w, 2) * .5, d = long ? .44 : .28 + (h > 1 ? .3 : 0); add(cx - bw / 2, foot - d, cx + bw / 2, foot, 'decoration: ' + (def.name || def.id)); }
 }
+/* ---------- the ice: the still waters in winter (94-garden-zz-2season.js says which cells), with a natural edge ---------- */
+const _m6Ice = { sz: 0, D: null, f: null, gen: 0 };
+/** The ice as a field of half cells (255 ice, 0 open), or null when nothing is frozen: walked on, and drawn, from the same one. */
+function gardenIceField() {
+  const sz = GARDEN_MAP6 && typeof _GD_ICE !== 'undefined' ? _GD_ICE.size : 0, D = gardenIslandData(); if (sz === _m6Ice.sz && D === _m6Ice.D) return _m6Ice.f; _m6Ice.sz = sz; _m6Ice.D = D; _m6Ice.gen++; if (!sz) return (_m6Ice.f = null);
+  const N = M6_N * M6_N, f = new Uint8Array(N), seen = new Set(), now = new Map(), far = (px, py, x, y) => Math.hypot(Math.max(x - px, 0, px - x - 1), Math.max(y - py, 0, py - y - 1));
+  for (const k of _GD_ICE) { const q = k.indexOf(','), cx = +k.slice(0, q), cy = +k.slice(q + 1); for (let j = cy * 2 - 2; j < cy * 2 + 4; j++) for (let i = cx * 2 - 2; i < cx * 2 + 4; i++) {
+    const n = j * M6_N + i; if (i < 0 || j < 0 || i >= M6_N || j >= M6_N || seen.has(n)) continue; seen.add(n); const px = (i + .5) / 2, py = (j + .5) / 2, x0 = Math.floor(px), y0 = Math.floor(py); let ice = 9, open = 9;
+    for (let y = y0 - 1; y <= y0 + 1; y++) for (let x = x0 - 1; x <= x0 + 1; x++) { if (_GD_ICE.has(x + ',' + y)) ice = Math.min(ice, far(px, py, x, y)); else if (gardenIslandFreshwaterCell(x, y)) open = Math.min(open, far(px, py, x, y)); }
+    if (Math.min(ice, open) < .9) now.set(n, ice < open ? 1 : 0);   // (nearer the ice than any open water: up to the bank, not out over the stream)
+  } }
+  // its edge over open water worn round; the bank counts for neither, so the ice goes right up to it
+  let V = now; for (let p = 0; p < 3; p++) { const out = new Map(); for (const n of V.keys()) { let a = 0, w = 0; for (const o of [0, 1, -1, M6_N, -M6_N, M6_N + 1, M6_N - 1, 1 - M6_N, -M6_N - 1]) { const v = V.get(n + o); if (v != null) { const q = o ? 1 : 2; a += v * q; w += q; } } out.set(n, a / w); } V = out; }
+  for (const [n, v] of V) f[n] = Math.round(v * 255);
+  for (const w of gardenStillWaters()) for (const [hx, hy] of w.holes) for (let j = hy * 2 - 2; j < hy * 2 + 4; j++) for (let i = hx * 2 - 2; i < hx * 2 + 4; i++) { const n = j * M6_N + i; if (n >= 0 && n < N) f[n] = Math.min(f[n], Math.round(Math.max(0, Math.min(1, (Math.hypot((i + .5) / 2 - hx - .5, (j + .5) / 2 - hy - .5) - .3) / .75)) * 255)); }
+  return (_m6Ice.f = f);
+}
+/** Is (x, y) on the ice? */
+function gardenIceOn6(x, y) { const F = gardenIceField(); if (!F) return false; const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, a = u - i, b = v - j; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + M6_N] * (1 - a) + F[k + M6_N + 1] * a) * b > 127; }
+/** Feet on the ice, or half on it and half on the bank. */
+function _m6OnIce(L, x, y, fx, fy) { if (!gardenIceField()) return false; const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, -fy], [fx, -fy], [-fx, fy], [fx, fy]]) { const X = x + u, Y = y + v, d = _m6In(L, 0, X, Y); if (d > 0) continue; if (!gardenIceOn6(X, Y) || d < -.6 && _gi6At(c, 'terrain', X, Y) !== 2) return false; } return true; }
 /** May the feet stand here on this map's floor? The one test for walking, routes, folk and pets. */
 function _m6GridFeet(g, x, y, fx, fy) {
   const W = GARDEN_WORLD, L = _m6Data(); if (g.liquid) return _m6Afloat(x, y, fx, fy);
-  if (_m6In(L, g.sheet, x, y) < _m6Need(fx, fy) && !(g.sheet === 0 && _m6OnPier(x, y, fx, fy))) return false; if (_m6Hit(L, g.sheet, x, y, fx, fy)) return false; if (g.sheet) return true;
+  if (_m6In(L, g.sheet, x, y) < _m6Need(fx, fy) && !(g.sheet === 0 && (_m6OnPier(x, y, fx, fy) || _m6OnIce(L, x, y, fx, fy)))) return false; if (_m6Hit(L, g.sheet, x, y, fx, fy)) return false; if (g.sheet) return true;
   const h = g.hard; for (let cy = Math.floor(y - fy); cy <= Math.floor(y + fy); cy++) for (let cx = Math.floor(x - fx); cx <= Math.floor(x + fx); cx++) if (cx < 0 || cy < 0 || cx >= W.cols || cy >= W.rows || h[cy * W.cols + cx]) return false;
   return true;
 }

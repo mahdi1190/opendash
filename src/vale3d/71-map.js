@@ -88,7 +88,7 @@ V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor 
   if (!V.playing) return; const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); openOver(f); dip(); if (MAP.floor === 1) { for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; S.sun.intensity = 0; S.hemi.intensity = 1.7; S.hemi.color.set('#8d97b4'); S.hemi.groundColor.set('#5a4636'); belowFrame(); S.scene.background.set('#0b0b10'); S.scene.fog.color.set('#0b0b10'); S.scene.fog.near = S.cam.dist + 9; S.scene.fog.far = S.cam.dist + 30; U.uNight.value = 1; }
 } });
 /* ---------- the height feet stand at ---------- */
-const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
+const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); if (V.iceAt(x, y)) h = Math.max(h, V.waterY(x, y) + .012); return h; };
 V.stand = (x, y, floor) => {
   if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return V.rideFloor(x, y, B.cart); if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);

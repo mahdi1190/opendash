@@ -19,7 +19,7 @@ Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
-  uTime: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
+  uTime: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
   uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) },
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
