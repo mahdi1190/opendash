@@ -56,15 +56,19 @@ const VALE_GAMES = Object.freeze({
   press: Object.freeze({ id: 'press', name: 'The cider press', word: 'Lend a hand', icon: 'apple', rule: 'Turn the press when the marker is in the middle. Eight good turns.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'turns', mat: 'mat:timber', matWords: 'apples' }),
   logs: Object.freeze({ id: 'logs', name: 'Stacking the logs', word: 'Lend a hand', icon: 'axe', rule: 'Press E to drop the log on the stack. Eight logs.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'logs', mat: 'mat:timber', matWords: 'two logs' }),
   fire: Object.freeze({ id: 'fire', name: 'Campfire stories', word: 'Sit by the fire', icon: 'flame', rule: 'Toast a marshmallow, then tell a story, or listen to one.', folk: [0, 3], gather: 14, ready: 3, cap: 300, coop: 1, best: 'high', unit: 'tales', mat: 'mat:timber', matWords: 'a good log for next time' }),
+  // (p7fair step 2) the travelling fair's games with the folk, on its open days only (94-garden-zz-8fair-7race.js): tied at the ankle
+  // with a partner (a friend, else Pip keeps the beat) along a straight run by the fair; a tug of war, you and friends against three of them
+  legs: Object.freeze({ id: 'legs', name: 'The three-legged race', word: 'Three legs', icon: 'footprints', rule: 'Tied at the ankle: left, right, left, in step with your partner. Out of step, you tumble.', folk: [0, 1], gather: 10, ready: 3, cap: 90, after: 10, best: 'low', unit: 'time', fair: 1, mat: 'mat:timber', matWords: 'a good length of rope' }),
+  tug: Object.freeze({ id: 'tug', name: 'Tug of war', word: 'Tug of war', icon: 'grip-horizontal', rule: 'Pull on the drum’s beat. Best of three: get the knot past your mark.', folk: [3, 3], gather: 10, ready: 3, cap: 100, after: 10, best: 'high', unit: 'pulls', fair: 1, mat: 'mat:timber', matWords: 'a hank of old rope' }),
 });
 const VALE_GAME_IDS = Object.freeze(Object.keys(VALE_GAMES));
 /** Who plays what, and how. asks: the games they ask you to play, in the order they like them. A villager not listed plays nothing yet. */
 const VALE_GAME_FOLK = Object.freeze({
-  pip: Object.freeze({ asks: ['race', 'stones', 'seek'], race: { pace: 1.05, stop: 'water' }, seek: { hide: 'middle', tell: 'tail', every: [15, 25], seeker: 1 }, stones: { skips: [3, 9] }, hunt: { pace: 1.1, wrong: 1 } }),
+  pip: Object.freeze({ asks: ['race', 'stones', 'seek'], race: { pace: 1.05, stop: 'water' }, seek: { hide: 'middle', tell: 'tail', every: [15, 25], seeker: 1 }, stones: { skips: [3, 9] }, hunt: { pace: 1.1, wrong: 1 }, legs: { beat: 1 }, tug: { pull: 0.9 } }),
   quince: Object.freeze({ asks: ['seek', 'race'], race: { pace: 0.98, steady: 1 }, seek: { hide: 'near', tell: 'giggle', every: [18, 30], seeker: 1 }, stones: { skips: [2, 6] } }),
-  tam: Object.freeze({ asks: ['hunt', 'seek'], seek: { hide: 'farthest', tell: 'soil', at: 60 }, hunt: { pace: 0.8, dig: 1 } }),
-  bramble: Object.freeze({ asks: ['hunt'], race: { pace: 0.9, starter: 1 }, hunt: { maker: 1 } }),
-  angler: Object.freeze({ asks: ['stones'], stones: { skips: [5, 8], few: 1 } }),
+  tam: Object.freeze({ asks: ['hunt', 'seek'], seek: { hide: 'farthest', tell: 'soil', at: 60 }, hunt: { pace: 0.8, dig: 1 }, tug: { pull: 1.1 } }),
+  bramble: Object.freeze({ asks: ['hunt'], race: { pace: 0.9, starter: 1 }, hunt: { maker: 1 }, tug: { pull: 1 } }),
+  angler: Object.freeze({ asks: ['stones'], stones: { skips: [5, 8], few: 1 }, tug: { pull: 1 } }),
   perpetua: Object.freeze({ race: { keeper: 1 } }),
 });
 /** A villager who plays `game` at all (a starter or a keeper only helps). */

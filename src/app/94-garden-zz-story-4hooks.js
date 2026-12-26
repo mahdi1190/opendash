@@ -1,6 +1,6 @@
 /* ============================================================
    THE UNDERSTORY, hooks: where the garden's ordinary jobs meet the story.
-     usPlace(id)         {x, y, ok, exact}: a story place on this map. The map's own storyPlaces first, then a thing of that id, then the
+     usStoryPlace(id)         {x, y, ok, exact}: a story place on this map. The map's own storyPlaces first, then a thing of that id, then the
                          nearest thing of a like kind (the lists are in 94-garden-zz-story-2data.js). The only place in the code that looks.
      jobs                dig, plant, harvest, fish, mend, build, cook, post, letter, photo, read, walk, lamp. Each is reported by KIND (usDo({o: 'job'}));
                          the host's page decides whether anything turned up (_usJobRoll) and tells only the person who did it.
@@ -17,7 +17,7 @@ function _usKindAt(ids) {
 }
 /** Where the garden you own begins: the anchor the map names, or where you stand. */
 function _usHomeSpot() { try { const a = gardenIslandData().anchors, s = a && (a.start || a.home || a.garden); if (s && Number.isFinite(Number(s.x))) return { x: Number(s.x), y: Number(s.y) }; if (Array.isArray(s)) return { x: s[0], y: s[1] }; } catch (e) { /* no map */ } return { x: _gw.px, y: _gw.py }; }
-function usPlace(id) {
+function usStoryPlace(id) {
   let key = ''; try { const D = gardenIslandData(); key = (D.storyPlaces ? 'm' : 'o') + '|' + (D.id || D.v || '') + '|' + (gardenHere().areas || []).length + '|' + (gardenVisitOn && gardenVisitOn() ? 'v' : 'h'); } catch (e) { /* no map yet */ }
   if (_ush.at !== key) { _ush.at = key; _ush.memo.clear(); } const had = _ush.memo.get(id); if (had) return had;
   let r = { x: 0, y: 0, ok: false, exact: false }; const ids = [id, ...((_usData().places[id]) || [])];
@@ -25,7 +25,7 @@ function usPlace(id) {
   if (!r.ok && typeof _gw !== 'undefined' && _gw.on) { const mine = ['gate', 'garden', 'shed'].includes(id), h0 = mine ? _usHomeSpot() : null; let t = _usKindAt(ids); if (t && mine && Math.hypot(t.x - h0.x, t.y - h0.y) > 16) t = null; if (t) r = { x: t.x, y: t.y + .9, ok: true, exact: t.id === id, id: t.id }; else if (mine) { r = { x: h0.x, y: h0.y, ok: true, exact: false, id: '' }; } }
   if (r.ok || typeof _gw !== 'undefined' && _gw.on) _ush.memo.set(id, r); return r;
 }
-function _usNear(id, r) { const p = usPlace(id); return p.ok && Math.hypot(_gw.px - p.x, _gw.py - p.y) <= r; }
+function _usNear(id, r) { const p = usStoryPlace(id); return p.ok && Math.hypot(_gw.px - p.x, _gw.py - p.y) <= r; }
 
 /* ---------- a job was done: did anything turn up? (the host's page) ---------- */
 const US_JOB_EASY = Object.freeze({ letter: 2, lamp: 2, read: 2, harvest: 2, photo: 2, post: 3, walk: 3, cook: 3 });
@@ -83,11 +83,11 @@ function _usActRows(px, py) {
   const out = []; if (!usDark() || usSceneBusy() || _usRole() === 'look') return out;
   const at = (p, r) => p && p.ok !== false && Math.hypot(p.x - px, (p.y - py) * 1.3) <= r, row = (key, words, p, pri, run) => out.push({ key: 'us:' + key, act: 'talk', words, name: '', x: p.x, y: p.y, pri, reach: 6, run });
   if (typeof _usStandRows === 'function') out.push(..._usStandRows(px, py));
-  for (const s of _usReadyMemo()) { const p = usPlace(s.place); if (at(p, 5)) { row('scene-' + s.id, s.ask || s.who[0] ? 'Stop a while with ' + _usName(s.ask || s.who[0]) : 'Stop a while here', { x: px, y: py - .4 }, 1.4, () => { usScenePlay(s.id); return true; }); break; } }
-  if (_usNight()) for (const k of Object.keys(US_LOWAT)) { const [pl, need] = US_LOWAT[k], p = usPlace(pl); if (at(p, 2.6) && need()) { row('low-' + k, 'Hold the lamp low', p, .7, () => { usJob('lamp'); usLampOpen(k); return true; }); break; } }
+  for (const s of _usReadyMemo()) { const p = usStoryPlace(s.place); if (at(p, 5)) { row('scene-' + s.id, s.ask || s.who[0] ? 'Stop a while with ' + _usName(s.ask || s.who[0]) : 'Stop a while here', { x: px, y: py - .4 }, 1.4, () => { usScenePlay(s.id); return true; }); break; } }
+  if (_usNight()) for (const k of Object.keys(US_LOWAT)) { const [pl, need] = US_LOWAT[k], p = usStoryPlace(pl); if (at(p, 2.6) && need()) { row('low-' + k, 'Hold the lamp low', p, .7, () => { usJob('lamp'); usLampOpen(k); return true; }); break; } }
   let L = null; const things = () => L || (L = gardenAffordThings().filter(t => Math.abs(t.x - px) < 2.4 && Math.abs(t.y - py) < 2.4));
   if (_usNight() && !out.some(r => r.key.startsWith('us:low'))) { const t = things().find(q => US_LOWKIND.includes(q.kind)); if (t && !_ush.spots.has(t.src + t.id)) row('lampat-' + t.id, 'Hold the lamp low', { x: t.x, y: t.y }, -.3, () => { _ush.spots.add(t.src + t.id); usJob('lamp'); _usCue({ sc: { id: 'lamp' } }, 'lampon'); setTimeout(() => { if (!_usp.card) gardenToast('Only the grain, tonight.', { icon: 'lamp' }); }, 900); return true; }); }
-  const w = things().find(q => US_WALLKIND.includes(q.kind) || US_WALLKIND.includes(q.id)) || (at(usPlace('shed'), 2.2) ? usPlace('shed') : null); if (w && usKeys('pk.').length) row('wall', 'Look at the Seed Wall', { x: w.x, y: w.y }, .2, () => { usWallOpen(); return true; });
+  const w = things().find(q => US_WALLKIND.includes(q.kind) || US_WALLKIND.includes(q.id)) || (at(usStoryPlace('shed'), 2.2) ? usStoryPlace('shed') : null); if (w && usKeys('pk.').length) row('wall', 'Look at the Seed Wall', { x: w.x, y: w.y }, .2, () => { usWallOpen(); return true; });
   if (_usDusk() && _usDone("boat")) { const h = _usHomeSpot(), s = things().find(q => US_SEATKIND.includes(q.kind)); if (s && (Math.hypot(s.x - h.x, s.y - h.y) < 26 || _usOwnSeat(s)) && usReady({ now: 1 }).length) row('stayup', 'Stay up a bit', { x: s.x, y: s.y }, .15, () => { const n = usReady({ now: 1 })[0]; if (n) usScenePlay(n.id); return true; }); }
   return out;
 }

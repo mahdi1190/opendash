@@ -9,6 +9,7 @@ const GP_DISHES = Object.freeze([
   { id: 'pancakes', name: 'Pancakes', need: { egg: 1, flour: 1 }, fx: 'arm', hint: 'An egg and something from the mill' },
   { id: 'bread', name: 'A small loaf', need: { flour: 2 }, fx: 'arm', hint: 'Only what the mill gives you, twice' },
   { id: 'custard', name: 'Honey custard', need: { egg: 1, honey: 1 }, fx: 'feet', hint: 'From a hen and from a bee' },
+  { id: 'toffee-apple', name: 'Toffee apple', need: { fruit: 1, honey: 1 }, fx: 'feet', hint: 'Fruit, dipped in something sweet and sticky' },   // (p7fair) the souvenir stall sells them at the fair too (94-garden-zz-8fair-3games.js)
   { id: 'herb-omelette', name: 'Herb omelette', need: { egg: 1, herb: 1 }, fx: 'feet', hint: 'An egg and something that smells good' },
   { id: 'omelette', name: 'Omelette', need: { egg: 1, veg: 1 }, fx: 'arm', hint: 'An egg and something from the veg patch' },
   { id: 'fish-feast', name: 'Fisher’s platter', need: { fish: 2 }, fx: 'feet', hint: 'Two from the lake' },

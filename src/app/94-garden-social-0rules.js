@@ -44,12 +44,14 @@ const GSOC_ACTS = Object.freeze({
   react: Object.freeze({ icon: 'smile-plus', verb: 'React', past: 'loved your garden' }),
   sign: Object.freeze({ icon: 'feather', verb: 'Sign the guestbook', past: 'signed your guestbook' }),
   like: Object.freeze({ icon: 'heart', verb: 'Give a heart', past: 'gave your garden a heart' }),
+  // (p7fair step 2) a card for something on the year (94-garden-zz-8fair-7year.js): p the event and its year ('fair-may-2027'), or 'mind-garden'
+  invite: Object.freeze({ icon: 'mail', verb: 'Send a card', past: 'sent you a card' }),
 });
 const GSOC_ACT_IDS = Object.freeze(Object.keys(GSOC_ACTS));
 /** [all friends a day, one friend a day]. Sending is checked by the sender, receiving by the gardener's app. */
 const GSOC_CAPS = Object.freeze({
-  send: Object.freeze({ visit: [12, 1], water: [5, 1], gift: [3, 1], react: [16, 3], sign: [6, 1], like: [12, 1], ask: [40, 6] }),
-  recv: Object.freeze({ visit: [60, 1], water: [12, 1], gift: [8, 1], react: [80, 3], sign: [30, 1], like: [80, 1], ask: [200, 8] }),
+  send: Object.freeze({ visit: [12, 1], water: [5, 1], gift: [3, 1], react: [16, 3], sign: [6, 1], like: [12, 1], ask: [40, 6], invite: [8, 2] }),
+  recv: Object.freeze({ visit: [60, 1], water: [12, 1], gift: [8, 1], react: [80, 3], sign: [30, 1], like: [80, 1], ask: [200, 8], invite: [40, 3] }),
   askGapMs: 10 * 60 * 1000,      // a friend's "send me your garden" is answered at most this often
   unopened: 12,                  // parcels waiting to be unwrapped, from one friend
 });
@@ -93,6 +95,7 @@ function gsocActOk(b) {
   if (b.t === 'gift' && !gsocGiftOk(b.k, b.item)) return 'gift';
   if (b.t === 'react' && !gsocReact(b.e)) return 'react';
   if (b.t === 'sign' && !gsocText(b.txt)) return 'text';
+  if (b.t === 'invite' && !(typeof b.p === 'string' && /^[a-z][a-z0-9-]{2,31}$/.test(b.p))) return 'invite';   // (p7fair: an event id, never words)
   return '';
 }
 

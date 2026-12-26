@@ -209,7 +209,7 @@ function _gpRunOpen() {
     });
   });
 }
-gardenPlayAdd({ id: 'agility', name: 'Pet agility', icon: 'footprints', group: 'pet', blurb: 'Your pet, a course, and three rosettes to win.', status: () => { const b = gpGet('best.run'); return b != null ? `Best round: ${b}` : ''; }, open: _gpRunOpen });
+gardenPlayAdd({ id: 'agility', name: 'Pet agility', icon: 'footprints', group: 'pet', where: 'fair', blurb: 'Your pet, a course, and three rosettes to win.', status: () => { const b = gpGet('best.run'); return b != null ? `Best round: ${b}` : ''; }, open: _gpRunOpen });
 
 /* ---------- four in a row, against your pet ---------- */
 const GP4 = Object.freeze({ W: 7, H: 6 });
@@ -281,7 +281,7 @@ function _gp4Open() {
     paint();
   }, { size: 'md' });
 }
-gardenPlayAdd({ id: 'four', name: 'Four in a row', icon: 'gamepad-2', group: 'pet', blurb: 'Against your pet, who thinks hard. It plays better as you bond, and worse at bedtime.', status: () => { const w = Number(gpGet('f4wins', 0)), l = Number(gpGet('f4loss', 0)); return w + l ? `You ${w}, your pet ${l}` : ''; }, open: _gp4Open });
+gardenPlayAdd({ id: 'four', name: 'Four in a row', icon: 'gamepad-2', group: 'pet', where: 'fair', blurb: 'Against your pet, who thinks hard. It plays better as you bond, and worse at bedtime.', status: () => { const w = Number(gpGet('f4wins', 0)), l = Number(gpGet('f4loss', 0)); return w + l ? `You ${w}, your pet ${l}` : ''; }, open: _gp4Open });
 
 /* ---------- birdsong and tunes ---------- */
 const GP_NOTES = Object.freeze([523.25, 587.33, 659.25, 783.99, 880]);
@@ -349,7 +349,7 @@ function _gpSongOpen() {
     paintTunes();
   }, { size: 'md' });
 }
-gardenPlayAdd({ id: 'song', name: 'Birdsong', icon: 'music', group: 'games', blurb: 'Sing back what the bird sings, and learn tunes that do things.', status: () => { const n = GP_TUNES.filter(T => Number(gpGet('best.song', 0)) >= T.at).length; return n ? `${n} of ${GP_TUNES.length} tunes learnt` : ''; }, open: _gpSongOpen });
+gardenPlayAdd({ id: 'song', name: 'Birdsong', icon: 'music', group: 'games', where: 'fair', blurb: 'Sing back what the bird sings, and learn tunes that do things.', status: () => { const n = GP_TUNES.filter(T => Number(gpGet('best.song', 0)) >= T.at).length; return n ? `${n} of ${GP_TUNES.length} tunes learnt` : ''; }, open: _gpSongOpen });
 
 /* ---------- the patchwork map ---------- */
 const GP_LAND = Object.freeze({ M: ['Meadow', '#a9d870'], W: ['Woods', '#4f8a4a'], V: ['Village', '#d8a878'], R: ['River', '#5fa8d8'], F: ['Fields', '#e8d070'] });
@@ -413,4 +413,4 @@ function _gpMapOpen() {
 }
 /** Which of a tile's six painted wedges faces neighbour k: wedges start at angle 0 and go clockwise; a neighbour sits across the wedge whose middle points at it. */
 function _gpSideIdx(k) { return k; }
-gardenPlayAdd({ id: 'map', name: 'Patchwork map', icon: 'map', group: 'games', blurb: 'A quiet puzzle: lay pieces to grow a little country.', status: () => { const t = gpGet('map.' + _gdToday()); const b = gpGet('best.map'); return t ? `Today: ${t}` : b ? `Best: ${b}` : ''; }, open: _gpMapOpen });
+gardenPlayAdd({ id: 'map', name: 'Patchwork map', icon: 'map', group: 'games', where: 'fair', blurb: 'A quiet puzzle: lay pieces to grow a little country.', status: () => { const t = gpGet('map.' + _gdToday()); const b = gpGet('best.map'); return t ? `Today: ${t}` : b ? `Best: ${b}` : ''; }, open: _gpMapOpen });

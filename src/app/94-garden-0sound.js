@@ -539,7 +539,7 @@ function _gsMusicHold(now) {
   T.pauseT = setTimeout(() => { try { if (T.held) T.el.pause(); } catch (e) { /* gone */ } }, GSM.hold * 1000 + 150);
 }
 /** The band (people playing instruments together: 94-garden-zz-7act-3music.js) or the stage room behind the garden (its own song). */
-function _gsBandOn() { try { return (typeof _gmu !== 'undefined' && !!(_gmu.iv && _gmu.band)) || (typeof _ee !== 'undefined' && !!_ee.on); } catch (e) { return false; } }
+function _gsBandOn() { try { return (typeof _gmu !== 'undefined' && !!(_gmu.iv && _gmu.band)) || (typeof _ee !== 'undefined' && !!_ee.on) || (typeof gardenFairOrganOn === 'function' && gardenFairOrganOn()); } catch (e) { return false; } }   // (p7fair: the carousel's organ holds the song while you are near it)
 function _gsMusic(c, t, s) {
   const G = _gsn.g, M = _gsMu();
   // the mood: rain muffles it, a room softens it, snow a little

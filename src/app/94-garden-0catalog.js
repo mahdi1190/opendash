@@ -506,6 +506,46 @@ const GARDEN_DECOR = _gdRows([
   _gD('p3-story-stone', 'A story stone', 'ornament', { craft: 1, price: 0, look: { c: '#9a948a', c2: '#c8a050', h: 0.6, parts: [['stone', { w: 30 }], ['stone', { y: -14, w: 20 }]] }, blurb: 'Five tales told round a fire. Someone has scratched a little flame on it.' }),
   _gD('p3-fireside-bench', 'A carved fireside bench', 'seat', { craft: 1, price: 0, w: 2, effect: { kind: 'sit' }, look: { c: '#7a5a3a', c2: '#c8a878', h: 0.45, parts: [['box', { x: -34, w: 14, h: 12 }], ['box', { x: 34, w: 14, h: 12 }], ['block', { y: -22, w: 96, h: 9 }]] }, blurb: 'A log bench with tales carved down its side. Ten of them, so far.' }),
   _gD('p3-treasure-tin', 'A treasure tin', 'ornament', { craft: 1, price: 0, look: { c: '#8a929a', c2: '#c8a050', h: 0.35, parts: [['stone', { w: 26 }], ['box', { y: -10, w: 18, h: 9, c: '#8a929a' }]] }, blurb: 'The tin your friends dug up, and buried again, and dug up. Their names are scratched on the lid.' }),
+  // (p7fair) the travelling fair's prizes (94-garden-zz-8fair-*.js): a season set of four tiers for each visit, won at its quick games, once a
+  // game a fair day; two medals; never sold (craft: 1). Painted in 94-garden-native-painted-decor-8fair.js
+  _gD('fair-windmill', 'Paper windmill', 'ornament', { craft: 1, price: 0, look: { c: '#c8453a', c2: '#f2c43a', h: 0.9 }, blurb: 'From the May fair. It turns in the smallest breeze, and in no breeze at all if you blow.' }),
+  _gD('fair-goldfish', 'Goldfish in a bowl', 'ornament', { craft: 1, price: 0, look: { c: '#cfe6ee', c2: '#f08a2a', h: 0.6 }, blurb: 'From the May fair. He goes round and round. He seems to like it.' }),
+  _gD('fair-tent-mini', 'Little striped tent', 'ornament', { craft: 1, price: 0, look: { c: '#c8453a', c2: '#f6ecd6', h: 0.8 }, blurb: 'From the May fair. Big enough for a beetle’s circus.' }),
+  _gD('fair-horse', 'Carousel horse on a post', 'ornament', { craft: 1, price: 0, look: { c: '#f4ecdc', c2: '#c8453a', h: 1.4 }, blurb: 'From the May fair, the top shelf. It still goes up and down in the wind.' }),
+  _gD('fair-pinwheel', 'Pinwheel', 'ornament', { craft: 1, price: 0, look: { c: '#3a7656', c2: '#e2b03a', h: 0.9 }, blurb: 'From the Lammas fair. A summer’s worth of spinning.' }),
+  _gD('fair-fish-kite', 'Fish kite on a pole', 'ornament', { craft: 1, price: 0, look: { c: '#f08a2a', c2: '#3f7fa8', h: 1.4 }, blurb: 'From the Lammas fair. It swims in the air when the wind is up.' }),
+  _gD('fair-swingboat-mini', 'Little swingboat', 'ornament', { craft: 1, price: 0, look: { c: '#2f8a8a', c2: '#e2b03a', h: 1 }, blurb: 'From the Lammas fair. It rocks if you touch it, and sometimes when you don’t.' }),
+  _gD('fair-coconut-trophy', 'Coconut trophy', 'ornament', { craft: 1, price: 0, look: { c: '#e2b03a', c2: '#5a3a1e', h: 1 }, blurb: 'From the Lammas fair, the top shelf. A golden cup with a coconut in it, for no reason anyone can give.' }),
+  _gD('fair-goose-vane', 'Goose weathervane', 'ornament', { craft: 1, price: 0, look: { c: '#3a3a40', c2: '#f4f0e6', h: 1.5 }, blurb: 'From the Goose fair. It points where the wind is going, and honks in spirit.' }),
+  _gD('fair-toffee-cart', 'Toffee cart', 'ornament', { craft: 1, price: 0, look: { c: '#c8453a', c2: '#a8742a', h: 0.8 }, blurb: 'From the Goose fair. Empty. It still smells of toffee.' }),
+  _gD('fair-helter-mini', 'Little helter-skelter', 'ornament', { craft: 1, price: 0, look: { c: '#f6ecd6', c2: '#c8453a', h: 1.5 }, blurb: 'From the Goose fair. The slide goes round it four times. Marbles love it.' }),
+  _gD('fair-golden-goose', 'Golden goose', 'ornament', { craft: 1, price: 0, look: { c: '#e2b03a', c2: '#f4dc8a', h: 0.9 }, blurb: 'From the Goose fair, the top shelf. It does not lay anything. It has done enough.' }),
+  _gD('fair-snowglobe', 'Snow globe', 'ornament', { craft: 1, price: 0, look: { c: '#cfe6ee', c2: '#f4f6f8', h: 0.6 }, blurb: 'From the fair boat at the Frost Fair. Inside, it snows on a tiny quay.' }),
+  _gD('fair-sledge-sign', 'Sledging sign', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8453a', h: 1.1 }, blurb: 'From the fair boat at the Frost Fair. It points downhill, which is the right way.' }),
+  _gD('fair-skate-stand', 'Pair of skates on a stand', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8d0d8', h: 0.9 }, blurb: 'From the fair boat at the Frost Fair. For a pond, when it freezes. Carefully.' }),
+  _gD('fair-frost-horse', 'Frost horse', 'ornament', { craft: 1, price: 0, look: { c: '#e8f0f6', c2: '#9ac0d8', h: 1.4 }, blurb: 'From the fair boat at the Frost Fair, the top shelf. A carousel horse in winter white and silver.' }),
+  _gD('fair-bell-medal', 'Strength bell medal', 'ornament', { craft: 1, price: 0, look: { c: '#e2b03a', c2: '#c8453a', h: 0.9 }, blurb: 'You rang the bell at the fair. Half the quay looked round.' }),
+  _gD('fair-ride-ribbon', 'Carousel ribbon', 'ornament', { craft: 1, price: 0, look: { c: '#c8453a', c2: '#e2b03a', h: 0.8 }, blurb: 'For the first ride on the carousel with a friend on the next horse.' }),
+  // the souvenir stall's things: coins your real work earned, and only at the stall while the fair is open (unlock.fair: gardenLockOf)
+  _gD('fair-bunting', 'Fair bunting', 'ornament', { price: 40, unlock: { fair: 1 }, w: 2, look: { c: '#c8453a', c2: '#e2b03a', h: 1.1 }, blurb: 'A string of the fair’s own flags between two posts. Every day is a little bit fair day.' }),
+  _gD('fair-lamps', 'Fair lamps', 'light', { price: 80, unlock: { fair: 1 }, effect: { kind: 'light' }, look: { c: '#3a3a40', c2: '#ffe28a', h: 1.6 }, blurb: 'A post of round fair bulbs that come on at dusk.' }),
+  _gD('fair-sign', 'Fair sign', 'ornament', { price: 60, unlock: { fair: 1 }, look: { c: '#8a6a46', c2: '#f6ecd6', h: 1.2 }, blurb: 'A painted sign on two posts: Fair Days, with a gold star at each end.' }),
+  _gD('fair-garden-tent', 'Striped garden tent', 'structure', { price: 120, unlock: { fair: 1 }, w: 2, h: 1, look: { c: '#c8453a', c2: '#f6ecd6', h: 1.6 }, blurb: 'A little striped tent of your own, flag on top.' }),
+  _gD('fair-horse-post', 'Galloper on a post', 'ornament', { price: 150, unlock: { fair: 1 }, look: { c: '#f4ecdc', c2: '#2f4a6a', h: 1.5 }, blurb: 'A painted horse from an old carousel, on a striped post.' }),
+  // (p7fair step 2) the Vale Show's rosettes (once a Show each, with their coins), the three-legged race's ribbon and the tug-of-war knot
+  // (once a fair), the keepsakes two friends both get when both went to a fair one invited the other to, and the painted year wheel (four
+  // stamps in a year). Never sold. Painted in 94-garden-native-painted-decor-8fair2.js
+  _gD('fair-rosette-1', 'Vale Show red rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#c8453a', h: 1.1 }, blurb: 'The red rosette: the best in its class at the Vale Show. The judges wrote “firm” on the card, and meant it kindly.' }),
+  _gD('fair-rosette-2', 'Vale Show blue rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#3f6ab0', h: 1 }, blurb: 'The blue rosette, next to the best at the Vale Show. Only just. The judges argued about it all through tea.' }),
+  _gD('fair-rosette-3', 'Vale Show yellow rosette', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#e2b03a', h: 1 }, blurb: 'The yellow rosette from the Vale Show, out of everyone you know.' }),
+  _gD('fair-rosette-hc', 'Highly commended', 'ornament', { craft: 1, price: 0, look: { c: '#7a5a3a', c2: '#3a7656', h: 0.9 }, blurb: 'Highly commended at the Vale Show. A green card. The best colour, Thistle says.' }),
+  _gD('fair-race-ribbon', 'Three-legged race ribbon', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8453a', h: 1 }, blurb: 'From the three-legged race at the fair, with the scarf you were tied with still knotted round the post.' }),
+  _gD('fair-tug-knot', 'Tug-of-war knot', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#c8b48a', h: 0.8 }, blurb: 'The knot from the middle of the tug-of-war rope, on a stump. It has been in a lot of straw.' }),
+  _gD('fair-pair-may', 'May fair keepsake', 'ornament', { craft: 1, price: 0, look: { c: '#3a7656', c2: '#e86a8a', h: 0.9 }, blurb: 'One of a pair of carousel tokens from the May fair. Your friend has the other one.' }),
+  _gD('fair-pair-lammas', 'Lammas fair keepsake', 'ornament', { craft: 1, price: 0, look: { c: '#e2b03a', c2: '#c8453a', h: 0.9 }, blurb: 'One of a pair of carousel tokens from the Lammas fair. Your friend has the other one.' }),
+  _gD('fair-pair-goose', 'Goose fair keepsake', 'ornament', { craft: 1, price: 0, look: { c: '#a8582a', c2: '#f4f0e6', h: 0.9 }, blurb: 'One of a pair of carousel tokens from the Goose fair. Your friend has the other one.' }),
+  _gD('fair-pair-frost', 'Frost Fair keepsake', 'ornament', { craft: 1, price: 0, look: { c: '#9ac0d8', c2: '#f4f6f8', h: 0.9 }, blurb: 'One of a pair of carousel tokens from the fair boat at the Frost Fair. Your friend has the other one.' }),
+  _gD('fair-year-wheel', 'The year wheel', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a46', c2: '#e2b03a', h: 1.4 }, blurb: 'A painted wheel of the year on a post: a stamp on it for everything you went to. Four or more, and it was a good year.' }),
   // 2.23: made at the crafting bench (94-garden-craft-0rules.js), never sold: craft: 1 keeps them out of the shop, price 0 means the market pays nothing for them
   _gD('flower-barrow', 'Flower barrow', 'planter', { craft: 1, price: 0, w: 2, look: { c: '#a86a3a', c2: '#e87a9a', h: 0.7, parts: [['box', { w: 40, h: 18, y: -6 }], ['post', { x: -24, w: 4, h: 10, y: 0 }], ['orb', { x: 16, r: 6, y: 2, c: '#3a3a3a' }], ['bush', { x: -8, y: -22, w: 20, clip: 'sway' }], ['bush', { x: 10, y: -22, w: 16, clip: 'sway' }]] }, blurb: 'Parked for good.' }),
   _gD('herb-rack', 'Drying rack', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#7aa45a', h: 0.9, parts: [['post', { x: -16, w: 4, h: 44 }], ['post', { x: 16, w: 4, h: 44 }], ['block', { y: -42, w: 42, h: 4 }], ['bush', { x: -9, y: -20, w: 11, h: 18, clip: 'sway' }], ['bush', { x: 9, y: -20, w: 11, h: 18, clip: 'sway' }]] }, blurb: 'Hang it, forget it, cook with it.' }),
@@ -1140,6 +1180,7 @@ function gardenLockOf(def, ctx) {
   if (u && u.ribbon && !has(ctx.ribbons, u.ribbon)) { const r = GARDEN_RIBBONS.find(x => x.id === u.ribbon); return 'Ribbon: ' + (r ? r.label : u.ribbon); }
   if (u && u.event && !(ctx.events || []).includes(u.event)) { const e = GARDEN_EVENTS.find(x => x.id === u.event); return 'Event: ' + (e ? e.label : u.event); }
   if (u && u.season && ctx.season !== u.season) return GARDEN_SEASON_LABEL[u.season] + ' only';
+  if (u && u.fair && !ctx.fair) return 'Sold at the travelling fair’s souvenir stall';   // (p7fair: 94-garden-zz-8fair-3games.js)
   if ((def.lv || 1) > (ctx.level || 1)) return 'Garden level ' + def.lv;
   return '';
 }
@@ -1360,6 +1401,7 @@ function gardenSnapshotClean(raw) {
   if (raw.mu && typeof gardenMuseumClean === 'function') { const mu = gardenMuseumClean(raw.mu); if (mu) out.mu = mu; }   // (build2) their museum: ids and sizes (94-garden-build2-0museum.js)
   if (raw.p1 && typeof gardenP1Clean === 'function') { const p1 = gardenP1Clean(raw.p1); if (p1) out.p1 = p1; }   // (p1pockets) the odd thing, their displays, tumblers, chimes, work beds, letters: numbers and ids (94-garden-p1pockets-0rules.js)
   { const tg = gardenTogetherClean(raw.tg); if (tg) out.tg = tg; }   // 94-garden-zz-*.js: ids and numbers only
+  { const fa = gardenFairClean(raw.fa); if (fa) out.fa = fa; }   // (p7fair) the travelling fair: the host's plan, the last visit, this year's bests; ids and numbers
   { const ti = gardenTideSnapClean(raw.ti); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): numbers and ids only; an older app drops it
   { const wi = gardenWinterClean(raw.wi); if (wi) out.wi = wi; }   // the winter drop (94-garden-zz-8winter-*.js): blade lines on the ice, what was made in the snow; numbers and ids only, an older app drops it
   { const sea = gardenSeaSnapClean(raw.sea); if (sea) out.sea = sea; }   // (Phase 4) out on the water (94-garden-zz-9sea-0rules.js gardenSeaWire): the little boat, isles, the hide, the regatta, lambs, the Holm, the ship's crates; an older app drops it
@@ -1433,6 +1475,24 @@ function gardenSeaSnapClean(raw) {
   if (Array.isArray(raw.r) && raw.r.length === 3 && int(raw.r[0], 0, 99999) !== null && int(raw.r[1], 0, 36000) !== null && Array.isArray(raw.r[2]) && raw.r[2].length <= 32 && raw.r[2].every(n => int(n, 0, 960) !== null)) o.r = [raw.r[0], raw.r[1], raw.r[2].slice()];
   for (const [k, hi] of [['rb', 99], ['l', 999], ['w', 7], ['sh', 1]]) { const v = int(raw[k], 0, hi); if (v) o[k] = v; }
   return Object.keys(o).length ? o : null;
+}
+/** (p7fair) What a garden tells friends about the travelling fair (94-garden-zz-8fair-1core.js gardenFairWire; GARDEN_SCHEMA's `fa`): s the
+ *  host's hemisphere, p the plan [[piece, x tenths, y tenths]], v the last visit, r this year's bests [bell, coconuts, ducks, rings]; and
+ *  step 2's and 3's fields (sh, yw, dy, fi, ig, cn). Ids and numbers, each in bounds; null when empty. Pure: the server evaluates this file. */
+function gardenFairClean(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const W = GARDEN_WORLD, int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null), id = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(v), out = {};
+  if (raw.s === 1) out.s = 1; else if (raw.s === 0) out.s = 0;
+  if (Array.isArray(raw.p)) { const p = raw.p.slice(0, 16).filter(r => Array.isArray(r) && int(r[0], 0, 31) !== null && int(r[1], 0, W.cols * 10) !== null && int(r[2], 0, W.rows * 10) !== null).map(r => r.slice(0, 3)); if (p.length) out.p = p; }
+  if (int(raw.v, 0, 9999) !== null) out.v = raw.v;
+  if (Array.isArray(raw.r) && raw.r.length <= 4 && raw.r.every(n => int(n, 0, 999) !== null)) out.r = raw.r.slice(0, 4);
+  if (Array.isArray(raw.sh)) { const sh = raw.sh.slice(0, 8).filter(r => Array.isArray(r) && id(r[0]) && typeof r[1] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(r[1]) && int(r[2], 0, 99999) !== null).map(r => r.slice(0, 3)); if (sh.length) out.sh = sh; }   // (the server's own id rule: a colon refuses a whole snapshot)
+  if (int(raw.yw, 0, 16777215) !== null) out.yw = raw.yw;
+  if (Array.isArray(raw.dy) && int(raw.dy[0], 0, 99999) !== null && int(raw.dy[1], 0, 999) !== null && int(raw.dy[2], 0, 999) !== null && int(raw.dy[3], 0, 99) !== null && typeof raw.dy[4] === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(raw.dy[4])) out.dy = raw.dy.slice(0, 5);
+  if (Array.isArray(raw.fi)) { const fi = raw.fi.slice(0, 12).filter(r => Array.isArray(r) && id(r[0]) && int(r[1], 0, 99999) !== null).map(r => r.slice(0, 2)); if (fi.length) out.fi = fi; }
+  if (int(raw.ig, 0, 99999) !== null) out.ig = raw.ig;
+  if (Array.isArray(raw.cn) && int(raw.cn[0], 0, 999) !== null && int(raw.cn[1], 0, 99) !== null) out.cn = raw.cn.slice(0, 2);
+  return Object.keys(out).length ? out : null;
 }
 /** What a garden tells friends about what you share (docs/dev/GARDEN_TOGETHER.md section 24). Ids and numbers, every one in bounds; anything else is dropped. */
 function gardenTogetherClean(raw) {

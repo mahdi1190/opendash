@@ -13,7 +13,7 @@
    number), my (a mystery), d, gone? }, wd 'gw.sbd' (the day it was refilled), wd 'gw.sbn' (swaps in all), wd 'gw.sbr' (the minder's
    notes read), ledger 'gw.<day>.swap.<key>'. The minder is whoever lives at the post box, by the folk table's own data.
    ============================================================ */
-const _gws = { open: null, give: '', take: '', note: 'well', lastUndo: null };
+const _ggsw = { open: null, give: '', take: '', note: 'well', lastUndo: null };
 
 /* ---------- the box's contents ---------- */
 function _gwsRows(W) {
@@ -112,7 +112,7 @@ function gardenGrowSwap(give, key, note) {
   const story = n % GROW_SWAP.storyEvery === 0 && n / GROW_SWAP.storyEvery <= GROW_SWAP_STORY.length;
   const msg = `Swapped. You left ${giveDef.name.toLowerCase()} seed with your note, and took ${row.my ? 'a packet with no name on it' : _gwsName(row).toLowerCase() + ' seed'}.${story ? ' There is a folded note in the box.' : ''}`;
   const r = _gdDone(msg, 'a swap', mark, { icon: 'repeat', quiet: true });
-  _gws.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
+  _ggsw.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
   return r;
 }
 /** The minder's notes that lie in the box, not yet read: one for every ten swaps. */
@@ -126,18 +126,18 @@ function gardenGrowSwapOpen() {
   try { gardenBubbleClose(); } catch (e) { /* none */ }
   try { if (typeof gardenSfx === 'function') gardenSfx('open'); } catch (e) { /* quiet */ }
   if (!m.visit) { try { if (_gwsRefill(m)) _gdSaveQuiet(); } catch (e) { /* the tick will do it */ } }   // (today's new packets, if the tick has not put them in yet)
-  _gws.give = ''; _gws.take = ''; _gws.lastUndo = null;
+  _ggsw.give = ''; _ggsw.take = ''; _ggsw.lastUndo = null;
   openDialog({
     title: m.visit ? `${_gwfFirst(m)}’s seed swap box` : 'The seed swap box', size: 'lg', className: 'gd-popup gd-popup-swap', keepOnOutside: false,
-    body(el) { el.classList.add('gd-body', 'gd-popup-body', 'gw-swap'); _gws.open = el; _gwsPaint(); },
-    onClose() { _gws.open = null; try { if (typeof gardenSfx === 'function') gardenSfx('close'); } catch (e) { /* quiet */ } if (typeof _gdp !== 'undefined' && _gdp.root && _gdp.root.isConnected) { const box = _gdp.root.querySelector('.gd-stagebox'); if (box) box.focus({ preventScroll: true }); } },
+    body(el) { el.classList.add('gd-body', 'gd-popup-body', 'gw-swap'); _ggsw.open = el; _gwsPaint(); },
+    onClose() { _ggsw.open = null; try { if (typeof gardenSfx === 'function') gardenSfx('close'); } catch (e) { /* quiet */ } if (typeof _gdp !== 'undefined' && _gdp.root && _gdp.root.isConnected) { const box = _gdp.root.querySelector('.gd-stagebox'); if (box) box.focus({ preventScroll: true }); } },
   });
   return true;
 }
 function _gwsEl(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function _gwsSeedArt(id, px, myst) { if (myst) return _gwsMystSvg(px); try { return gardenIconSvg(id, { kind: 'seed', px }); } catch (e) { return ''; } }
 function _gwsPaint() {
-  const el = _gws.open; if (!el) return;   // (the first paint comes before the dialog puts its body on the page)
+  const el = _ggsw.open; if (!el) return;   // (the first paint comes before the dialog puts its body on the page)
   const m = gardenHere(), g = _gdG(), W = g.wd, visit = !!m.visit;
   el.textContent = '';
   const left = GROW_SWAP.perDay - _gwsToday(g, m.today);
@@ -157,9 +157,9 @@ function _gwsPaint() {
   if (!shown.length) grid.appendChild(_gwsEl('p', 'gj-hand gw-swap-empty', visit ? `${_gwfFirst(m)} has not left any packets yet.` : 'The box is empty today. Look again tomorrow.'));
   for (const r of shown) {
     const F = visit ? { who: _gwfFirst(m), note: gardenGrowSwapNote(r.n).text } : _gwsFrom(r);
-    const c = grid.appendChild(_gwsEl('button', 'gw-packet' + (_gws.take === r.key ? ' is-on' : '') + (r.my ? ' is-mystery' : ''))); c.type = 'button'; c.setAttribute('role', 'option'); c.setAttribute('aria-selected', String(_gws.take === r.key));
+    const c = grid.appendChild(_gwsEl('button', 'gw-packet' + (_ggsw.take === r.key ? ' is-on' : '') + (r.my ? ' is-mystery' : ''))); c.type = 'button'; c.setAttribute('role', 'option'); c.setAttribute('aria-selected', String(_ggsw.take === r.key));
     c.innerHTML = `<span class="gw-packet-art">${_gwsSeedArt(r.p, 46, r.my)}</span><b>${esc(_gwsName(r))}</b><span class="gw-packet-note gj-hand">“${esc(F.note)}”${F.sign ? ` <i>${esc(F.sign)}</i>` : ''}</span><small>${r.my ? 'Smells of summer.' : ''}${r.my ? ' ' : ''}from ${esc(F.who)}</small>`;
-    c.onclick = () => { _gws.take = _gws.take === r.key ? '' : r.key; _gwsPaint(); };
+    c.onclick = () => { _ggsw.take = _ggsw.take === r.key ? '' : r.key; _gwsPaint(); };
   }
   // your own seeds: what to leave
   const yours = Object.entries(gardenWallet().items || {}).filter(([k, n]) => n >= 1 && k.startsWith('seed:') && gardenPlant(k.slice(5)) && !gardenPlant(k.slice(5)).special).sort((a, b) => b[1] - a[1]).slice(0, 18);
@@ -167,28 +167,28 @@ function _gwsPaint() {
   const mine = el.appendChild(_gwsEl('div', 'gw-swap-mine'));
   if (!yours.length) mine.appendChild(_gwsEl('p', 'muted', 'You have no seed packets just now. The shop has them, and so does work: a free packet for every 50 minutes of it.'));
   for (const [k, n] of yours) {
-    const id = k.slice(5), def = gardenPlant(id), b = mine.appendChild(_gwsEl('button', 'gw-seedchip' + (_gws.give === id ? ' is-on' : ''))); b.type = 'button'; b.setAttribute('aria-pressed', String(_gws.give === id));
+    const id = k.slice(5), def = gardenPlant(id), b = mine.appendChild(_gwsEl('button', 'gw-seedchip' + (_ggsw.give === id ? ' is-on' : ''))); b.type = 'button'; b.setAttribute('aria-pressed', String(_ggsw.give === id));
     b.innerHTML = `${_gwsSeedArt(id, 26)}<span>${esc(def.name)}</span><small>${Math.floor(n)}</small>`;
-    b.onclick = () => { _gws.give = _gws.give === id ? '' : id; _gwsPaint(); };
+    b.onclick = () => { _ggsw.give = _ggsw.give === id ? '' : id; _gwsPaint(); };
   }
   // the note you tie to it
   el.appendChild(_gwsEl('h4', 'gw-swap-sub', 'Tie on a note'));
   const notes = el.appendChild(_gwsEl('div', 'gw-swap-notes'));
-  for (const N of GROW_SWAP_NOTES) { const b = notes.appendChild(_gwsEl('button', 'gw-notechip gj-hand' + (_gws.note === N.id ? ' is-on' : ''), N.text)); b.type = 'button'; b.setAttribute('aria-pressed', String(_gws.note === N.id)); b.onclick = () => { _gws.note = N.id; _gwsPaint(); }; }
+  for (const N of GROW_SWAP_NOTES) { const b = notes.appendChild(_gwsEl('button', 'gw-notechip gj-hand' + (_ggsw.note === N.id ? ' is-on' : ''), N.text)); b.type = 'button'; b.setAttribute('aria-pressed', String(_ggsw.note === N.id)); b.onclick = () => { _ggsw.note = N.id; _gwsPaint(); }; }
   // swap, and undo while you are still at the box
   const foot = el.appendChild(_gwsEl('div', 'gw-swap-foot'));
-  const take = shown.find(r => r.key === _gws.take), give = _gws.give && gardenPlant(_gws.give);
+  const take = shown.find(r => r.key === _ggsw.take), give = _ggsw.give && gardenPlant(_ggsw.give);
   const go = foot.appendChild(_gwsEl('button', 'btn btn-primary', take && give ? `Leave ${give.name.toLowerCase()}, take ${take.my ? 'the mystery packet' : _gwsName(take).toLowerCase()}` : 'Pick a packet to take and one of yours to leave'));
   go.type = 'button'; go.disabled = !(take && give) || left <= 0;
   go.onclick = () => {
-    const r = gardenGrowSwap(_gws.give, _gws.take, _gws.note);
-    if (r && r.ok) { gardenMessage(r.msg || 'Swapped.', { ambient: true, source: 'gw-swap', icon: 'repeat' }); _gws.give = ''; _gws.take = ''; }
+    const r = gardenGrowSwap(_ggsw.give, _ggsw.take, _ggsw.note);
+    if (r && r.ok) { gardenMessage(r.msg || 'Swapped.', { ambient: true, source: 'gw-swap', icon: 'repeat' }); _ggsw.give = ''; _ggsw.take = ''; }
     else if (r && r.msg) gardenMessage(r.msg.replace(/\.?$/, '.'), { ambient: true, source: 'gw-swap', icon: 'repeat' });
     _gwsPaint();
   };
-  if (!visit && _gws.lastUndo && typeof _gd !== 'undefined' && _gd.undo[_gd.undo.length - 1] === _gws.lastUndo) {
+  if (!visit && _ggsw.lastUndo && typeof _gd !== 'undefined' && _gd.undo[_gd.undo.length - 1] === _ggsw.lastUndo) {
     const u = foot.appendChild(_gwsEl('button', 'btn btn-ghost', 'Undo that swap')); u.type = 'button';
-    u.onclick = () => { if (gardenUndo()) { _gws.lastUndo = null; gardenMessage('Undone: your packet is back in your pockets.', { ambient: true, source: 'gw-swap', icon: 'undo-2' }); } _gwsPaint(); };
+    u.onclick = () => { if (gardenUndo()) { _ggsw.lastUndo = null; gardenMessage('Undone: your packet is back in your pockets.', { ambient: true, source: 'gw-swap', icon: 'undo-2' }); } _gwsPaint(); };
   }
   if (!visit) {
     const mineNow = _gwsMine(W).slice(0, 6);

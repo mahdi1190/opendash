@@ -203,6 +203,33 @@ const GARDEN_KINDS = Object.freeze({
   // (a `things` row: assets/garden/vale-grow.json puts the village's beside its post box, on the square's edge), or the decoration you buy.
   // Painted by 'swapbox' (94-garden-native-painted-zgrow.js), a small post: it stops the feet at its foot only
   'swap-box': { name: 'the seed swap box', arts: ['swapbox'], paint: 'swapbox', place: true, onPath: true, decor: ['swap-box'], words: ['swapbox', 'seedbox'], w: 0.7, h: 0.3, solid: 'block', noPerch: true },
+  /* (p7fair) the travelling fair (94-garden-zz-8fair-*.js): a `fair-ground` row of layout data is ground the fair may stand on (a marker:
+     nothing is drawn, nothing is offered, nothing else is kept off it, so it never moves another thing); each piece is a kind laid out
+     there by the fair itself (src 'fair'), its places relative to its own drawn footprint. fair: when it stands ('always' the games
+     booth and the prize stall, 'fair' from the eve to the packing). */
+  'fair-ground': { name: 'the fair ground', place: true, ground: 'fair', w: 6, h: 3, solid: 'free', noPerch: true, mark: true },
+  // the games booth: two stools at its counter (sit, and Burr asks which game: four in a row, the bird bells or the patchwork map) and the
+  // prize shelf at its end (one free silly thing a day)
+  'games-booth': { name: 'the games booth', art: 'fair-booth', w: 2.4, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'always',
+    acts: [{ act: 'games', name: 'the near stool', stand: [-0.29, 0.42], deg: -90, seat: 0.26 }, { act: 'games', name: 'the far stool', stand: [-0.04, 0.42], deg: -90, seat: 0.26, two: true }, { act: 'prizes', stand: [0.3, 0.5], deg: -90 }] },
+  carousel: { name: 'the carousel', art: 'fair-carousel', w: 4, h: 2.4, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'ride', stand: [0.18, 0.4], deg: -90 }] },
+  'coconut-shy': { name: 'the coconut shy', art: 'fair-coconut', w: 2.2, h: 1, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'coconuts', stand: [0, 1.3], deg: -90 }] },
+  'ring-toss': { name: 'the ring-toss', art: 'fair-rings', w: 1.7, h: 0.8, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'rings', stand: [0, 1.05], deg: -90 }] },
+  'duck-pond': { name: 'hook-a-duck', art: 'fair-ducks', w: 1.8, h: 1.1, solid: 'block', noPerch: true, pet: 'bath', drink: true, fair: 'fair', acts: [{ act: 'hook', stand: [-0.18, 0.45], deg: -90 }] },
+  'strength-bell': { name: 'the strength bell', art: 'fair-bell', w: 0.8, h: 0.6, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'swing', stand: [-1.05, 0.22], deg: 0 }] },
+  'fortune-tent': { name: 'Old Hepzie’s tent', art: 'fair-fortune', w: 1.8, h: 1.3, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'fortune', stand: [0, 0.45], deg: -90 }] },
+  'souvenir-stall': { name: 'the souvenir stall', art: 'fair-souvenir', w: 1.8, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'souvenirs', stand: [0, 0.55], deg: -90 }] },
+  'fair-barge': { name: 'the fair boat', art: 'fair-barge', place: true, ground: 'mooring', w: 4.4, h: 2, noPerch: true, solid: 'free' },   // (in the water by the landing: not walked on in this step)
+  /* (p7fair step 2) the fair's yard, where the garden's quiet installations live all year (94-garden-zz-8fair-6yard.js: each installation's
+     own module draws it and keeps its own handles; the fair only hands it its place, or a covered shape while its garden level is not
+     reached), the agility ring, and the Vale Show's marquee (or its trestle tables) at the Lammas and Goose fairs */
+  // (snap: the machine's foot and the soap tray fall on a cell's middle: their friends' messages send whole cells)
+  'marble-run': { name: 'the marble workshop', w: 5.8, h: 1, solid: 'free', noPerch: true, fair: 'always', yard: 'marble-workshop', snap: [0.5, 0.5] },
+  'shadow-booth': { name: 'the courtyard of borrowed shadows', w: 4.8, h: 4.6, solid: 'free', noPerch: true, fair: 'always', yard: 'shadow-courtyard' },
+  'bubble-stall': { name: 'the soap films', w: 2.8, h: 0.9, solid: 'free', noPerch: true, fair: 'always', yard: 'soap-film', snap: [0.5, 0.95] },   // (w: as wide as its two wands drawn at rest, so nothing stands under their loops)
+  'agility-ring': { name: 'the agility ring', art: 'fair-agility', w: 3.6, h: 1.7, solid: 'free', noPerch: true, fair: 'always', acts: [{ act: 'agility', stand: [-0.36, 0.42], deg: -90 }] },
+  'show-marquee': { name: 'the Show marquee', art: 'fair-marquee', w: 4.2, h: 2.2, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [0, 0.45], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.34, 0.45], deg: -90 }] },
+  'show-tables': { name: 'the Show tables', art: 'fair-tables', w: 3, h: 1.1, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [-0.2, 0.5], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.25, 0.5], deg: -90 }] },
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
   building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],

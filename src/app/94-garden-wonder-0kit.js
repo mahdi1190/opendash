@@ -84,6 +84,8 @@ const WD_PREFS = Object.freeze([
   ['weather', 'Weather you can feel', 'Footprints in snow and after rain, and whatever else leaves them.'],
   ['still', 'Things that come to you', 'A bird on your head if you stand still long enough.'],
   ['night', 'After dark', 'Named moons, moths at the sheet, falling stars, mushrooms after rain and night walks.'],   // 94-garden-zz-afterdark-*.js
+  ['fair', 'The travelling fair', 'Four times a year a fair comes by sea for three days, with rides, stalls and prizes. The games booth stays either way.'],   // (p7fair) 94-garden-zz-8fair-*.js
+  ['home', 'Welcome home after a trip', 'Back from a few days away, and the vale has minded your garden: a banner, a little welcome and a diary of what grew. It reads only your trip’s dates, and tells nobody.'],   // (p7fair step 2) 94-garden-zz-8fair-8home.js
 ]);
 function _wdOn(k) { try { const p = _gdG().prefs.wd; return !p || p[k] !== false; } catch (e) { return true; } }
 registerSettingsGroup({

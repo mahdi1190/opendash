@@ -157,6 +157,7 @@ function _gscArrived(d, from) {
   else if (d.t === 'sign') { text = `${who} signed your guestbook`; ic = 'feather'; action = { label: 'Read it', run: () => setView('garden:friends') }; }
   else if (d.t === 'like') { text = `${who} gave your garden a heart`; ic = 'heart'; }
   else if (d.t === 'visit') { if (_gscFun() !== 'full') return; text = `${who} is visiting your garden`; ic = 'footprints'; }
+  else if (d.t === 'invite') { const c = typeof gardenFairInviteArrived === 'function' ? gardenFairInviteArrived(d, from, who) : null; if (!c) return; text = c.text; ic = 'mail'; action = c.action; }   // (p7fair) a card for a day of the year (94-garden-zz-8fair-7year.js)
   if (!text) return;
   if (!action && !/^garden(:|$)/.test(String(state.view || ''))) action = { label: 'See', run: () => setView('garden:friends') };
   gardenToast(text, { icon: ic, timeout: 6000, action });
@@ -170,7 +171,7 @@ function _gscSnapBody() {
   if (!s || !Array.isArray(s.plants)) return null;
   const v = _gsc.data && _gsc.data.tally ? _gsc.data.tally : null;
   const body = { v: 1, lv: Math.max(1, Math.min(999, Number(s.lv) || 1)), season: s.season, areas: s.areas.slice(0, 12), plants: s.plants, decor: s.decor, heart: Math.max(0, Math.min(6, Number(s.heart) || 0)), at: Math.floor(Number(s.at) || _gscNow()) };
-  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt', 'wi', 'sea', 'gw']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
+  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt', 'wi', 'sea', 'gw', 'fa']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
   if (s.p1 !== undefined) body.p1 = s.p1;   // (p1pockets) the odd thing, displays, tumblers, chimes, work beds, letters
   if (body.wi && JSON.stringify(body).length > _GSC_BYTES) { const wi = body.wi = Object.assign({}, body.wi); delete wi.sk; if (JSON.stringify(body).length > _GSC_BYTES) delete wi.fw; }   // (the winter drop: the blade lines on the ice go first, then the snow walls, before anything of the garden's own)
   if (v && Number(v['in.like']) > 0) body.hearts = Math.min(1e7, Number(v['in.like']));
@@ -420,6 +421,7 @@ function _gscDescribeAct(e, f) {
     case 'react': return { icon: 'smile', text: out ? `You reacted to ${who}'s garden ${r ? r.e : ''}`.trim() : `${who} loved your garden ${r ? r.e + ' ' + r.label : ''}`.trim(), tone: 'warm' };
     case 'sign': return { icon: 'feather', text: out ? `You signed ${who}'s guestbook:${q(b.txt)}` : `${who} signed your guestbook:${q(b.txt)}`, tone: 'warm' };
     case 'like': return { icon: 'heart', text: out ? `You gave ${who}'s garden a heart` : `${who} gave your garden a heart`, tone: 'warm' };
+    case 'invite': { const w = typeof gardenFairInviteWords === 'function' ? gardenFairInviteWords(b.p) : 'something on the year'; return { icon: 'mail', text: out ? `You sent ${who} a card for ${w}` : `${who} sent you a card for ${w}`, tone: 'party' }; }   // (p7fair)
     default: return { icon: 'sprout', text: out ? `You visited ${who}'s garden` : `${who} visited your garden` };
   }
 }

@@ -101,7 +101,8 @@ function _gllFxPlay(A, ev) {
   if (c === 'soap') { if (typeof gardenSoapHeard === 'function') gardenSoapHeard(A, ev); return; }
   if (c === 'leaf') { if (typeof gardenLeafBoatHeard === 'function') gardenLeafBoatHeard(A, ev); return; }
   if (c === 'marble') { if (typeof gardenMarbleHeard === 'function') gardenMarbleHeard(A, ev); return; }
-  if (c === 'nt') { if (typeof gardenNightHeard === 'function') gardenNightHeard(A, ev); return; }   // after dark (94-garden-zz-afterdark-1kit.js)
+  if (c === 'nt') { if (typeof gardenNightHeard === 'function') gardenNightHeard(A, ev); return; }
+  if (c === 'fair') { if (typeof gardenFairHeard === 'function') gardenFairHeard(A, ev); return; }   // (p7fair) the travelling fair: the host referees (94-garden-zz-8fair-4live.js)   // after dark (94-garden-zz-afterdark-1kit.js)
   if (c === 'grow') { if (typeof gardenGrowFx === 'function') gardenGrowFx(A, ev); return; }   // (Phase 5) a bee darting to a flower, a dab of the brush (94-garden-grow-2bees-world.js)
   if ((c === 'hall' && e === 'in' || c === 'fish' && e === 'cast' || c === 'pose' && e === 'on') && _gll.role === 'host' && typeof gardenSoapLeft === 'function') gardenSoapLeft(A.w);
   if ((c === 'hall' && e === 'in' || c === 'fish' && e === 'cast' || c === 'pose' && e === 'on') && _gll.role === 'host' && typeof gardenLeafBoatLeft === 'function') gardenLeafBoatLeft(A.w);

@@ -241,7 +241,8 @@ function gartActNearby() {
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
   if (typeof gardenP3ActRows === 'function') rows.push(...gardenP3ActRows(px, py));   // (p3folk: sit with them at the supper, a parcel on your step, walk with someone, lend a hand: 94-garden-wonder-p3folk-0base.js)
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
-  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
+  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));
+  if (typeof gardenFairActRows === 'function') rows.push(...gardenFairActRows(px, py));   // (p7fair) the fair folk: talk to Mrs Tumble, Burr (94-garden-zz-8fair-1core.js)   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenP1ActRows === 'function') rows.push(...gardenP1ActRows(px, py));   // (p1pockets) today's odd thing, the notice boards' pinned note, the doorstep... (94-garden-p1pockets-1kit.js); each row brings its own `run`
   if (typeof gardenGrowActRows === 'function') rows.push(...gardenGrowActRows(px, py));   // (Phase 5) at a hive: collect the honey, look in on the bees (94-garden-grow-2bees.js); its rows bring their own `run`
   if (typeof gardenB2ActRows === 'function') { const own = gardenB2ActRows(px, py, rows); if (own) return own; }   // (build2) a chest in reach: open your storage (94-garden-zz-8build2-store.js)
@@ -509,6 +510,8 @@ function _gaStart(cur) {
   if (row.clouds) _gaSky(cur, true);
   if (row.play && typeof gardenPlayDid === 'function') gardenPlayDid(row.play);
   _gaFirst(cur);
+  if (spot && String(spot.src || '').startsWith('fair:') && typeof gardenFairUse === 'function') { try { gardenFairUse(cur, spot); } catch (e) { console.error('[fair]', e); } }   // (p7fair) a piece of the travelling fair: its game, its ride, its stall (94-garden-zz-8fair-1core.js)
+  if (cur.id === 'read' && spot && spot.kind === 'notice-board' && typeof gardenNoticeRead === 'function') { try { gardenNoticeRead(spot); } catch (e) { /* the notices as ever */ } }   // (p7fair) the fair's poster, the week before
   if (!row.hold) cur.endT = setTimeout(() => { if (_ga.cur !== cur) return; gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); }, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);
   if (_ga.el) _ga.el.hidden = true;

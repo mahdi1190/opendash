@@ -156,6 +156,7 @@ wdMod({
 });
 /* ---------- The year: what is coming ---------- */
 function wdBoxDays(el, m) {
+  if (typeof gardenFairWheel === 'function') { try { gardenFairWheel(el, m); } catch (e) { console.error('[year wheel]', e); } }   // (p7fair step 2: the Year Wheel, above the list: 94-garden-zz-8fair-7year.js)
   const south = !!m.south, md = String(m.today).slice(5);
   const rows = WD_DAYS.map(r => { const f = _wdMd(r.from, south && !r.sky), t = _wdMd(r.to, south && !r.sky); return { r, f, t, now: _wdDayOnDate(f, t, md), wait: f >= md ? 0 : 1 }; }).sort((a, b) => (b.now - a.now) || (a.wait - b.wait) || a.f.localeCompare(b.f));
   const P = wdMoon(m.today);
@@ -167,5 +168,6 @@ function wdBoxDays(el, m) {
     const t = _gdpEl('span', 'wd-letter-t'); t.appendChild(_gdpEl('b', null, x.r.name + (x.now ? ': now' : ''))); t.appendChild(_gdpEl('small', 'muted', x.r.blurb)); d.appendChild(t); el.appendChild(d);
   }
   if (typeof gardenYearBoxRows === 'function') gardenYearBoxRows(el, m);   // (folk3: the festivals and the week)
+  if (typeof gardenFairBoxRows === 'function') gardenFairBoxRows(el, m);   // (p7fair: the travelling fair's visits)
 }
 function _wdDayOnDate(f, t, md) { return (f <= t ? md >= f && md <= t : md >= f || md <= t) ? 1 : 0; }
