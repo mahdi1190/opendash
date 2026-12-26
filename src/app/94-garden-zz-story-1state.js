@@ -102,7 +102,7 @@ function _usApply(c, tag, fid) {
     case 'flag': if (['asked_quince', 'sold', 'fewword', 'nightseen'].includes(k) && c.a) _usPut('fl.' + k, c.a); else if (k === 'bag' && ['cushat', 'writers'].includes(c.a) && usGet('sc.bag')) { _usPut('fl.bag', c.a); if (c.a === 'cushat') { _usPut('end', 4); _usPut('wl', 1); } else if (usGet('end') === 4) { _usPut('end', null); _usPut('sc.naming', null); _usPut('wl', 3); } } return;
     case 'letter': { const L = US_DOORS5.find(x => x.id === k); if (!L || !usGet('sc.bag') || usGet('fl.bag') === 'cushat' || usGet('lt.' + k)) return; _usPut('lt.' + k, usLetterWish(k, usGet)); _usTrust(L.who, 'post', tag); return; }
     case 'light': if (/^\d{1,2}$/.test(k) && Number(k) >= 1 && Number(k) <= 19) _usPut('lm.' + Number(k), c.n === 0 ? null : 1); return;
-    case 'stage': { const cur = usGet('st.us') || {}, d = D.details.find(x => x[0] === k); if (d && d[2][c.a]) _usPut('st.us', Object.assign({}, cur, { [k]: c.a, b: tag })); else if (k.startsWith('low-')) _usTell({ o: 'stage', k, x: c.x, y: c.y }); return; }
+    case 'stage': { const cur = usGet('st.us') || {}, d = D.details.find(x => x[0] === k); if (d && d[2][c.a]) _usPut('st.us', Object.assign({}, cur, { [k]: c.a, b: tag })); else if (k.startsWith('low-')) { _usTell({ o: 'stage', k, x: c.x, y: c.y }); if (tag !== 'host') _usLowMoved(c); } return; }
     case 'scene': case 'next': case 'pick': case 'leave': if (typeof _usPlayAsk === 'function') _usPlayAsk(c, tag, fid); return;
     default:
   }

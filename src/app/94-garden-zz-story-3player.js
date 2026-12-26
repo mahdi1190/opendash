@@ -88,7 +88,7 @@ function _usPlayIn(c) {
 function usScenePassed(id) { const s = US_SCENES[id]; if (s) usCard({ name: _usName(s.ask || s.who[0]), text: '\u201cTwo. And not the one who tiptoes.\u201d', note: 'There is only room for two at this one. What is said will be on the Seed Wall if it is given to you.', actions: [{ label: 'All right', primary: true }] }); }
 
 /* ---------- running ---------- */
-function _usBox() { return typeof _wdBox === 'function' && _wdBox() || document.body; }
+function _usBox() { const b = typeof _wdBox === 'function' && _wdBox(); return b && b.isConnected && b.getClientRects().length ? b : document.body; }
 function _us3() { try { if (!window.GardenVale3D || !GardenVale3D.on()) return null; const V = window.Vale3D; return V && V.story ? V.story : null; } catch (e) { return null; } }
 function _usName(w) { if (!w) return ''; if (w === 'all') return 'Everybody'; const c = _usData().cast[w]; return c ? c.name : w[0].toUpperCase() + w.slice(1); }
 function _usNames(l) { const n = l.map(_usName); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]; }
