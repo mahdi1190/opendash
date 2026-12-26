@@ -403,13 +403,13 @@ window.GardenNativeRooms = (function () {
     for (const item of s.effects) if (item.until <= time) { removeHandle(item.art); if (item.onEnd) item.onEnd(); } s.effects = s.effects.filter(item => item.until > time);
     if (s.root.sort) s.root.sort('depth');
   }
-  function enter(R, context) {
+  function enter(R, context, gardenCamera) {
     if (current() || !R || !context || !context.scene || !window.GardenNativeArt) return false;
     const scene = context.scene, music = R === 'back' || R.id === 'back', room = music ? { id: 'back', name: 'A room behind the garden', bg: '#12060a' } : R;
     const s = { context, R: room, music, serial: ++roomSerial, sourceSerial: 0, effectRevision: 0, scenery: [], root: scene.add.container(0, 0).setDepth(100000), people: new Map(), spots: new Map(), spotList: [], queries: new Map(), fishArts: new Map(), bugArts: new Map(), effects: [], pawns: [], time: 0, now: performance.now(), dead: false, water: music ? null : _grwOf(room) };
     s.effectState = { revision: s.serial + ':0', parent: s.root, regions: s.water ? [{ id: 'room-water:' + room.id, parent: s.root, ellipses: s.water.e, bounds: { x: s.water.x0, y: s.water.y0, width: s.water.x1 - s.water.x0, height: s.water.y1 - s.water.y0 }, frozen: false }] : [], containsWater: (x, y) => !!(s.water && _grwIn(s.water, x, y)), actors: [], reflectables: [], lights: [] };
     live = s;
-    s.previousCamera = { zoom: scene.cameras.main.zoom, x: scene.cameras.main.midPoint.x, y: scene.cameras.main.midPoint.y, background: scene.cameras.main.backgroundColor && scene.cameras.main.backgroundColor.rgba, bounded: scene.cameras.main.useBounds, bounds: scene.cameras.main._bounds ? { ...scene.cameras.main._bounds } : null };
+    s.previousCamera = gardenCamera || { zoom: scene.cameras.main.zoom, x: scene.cameras.main.midPoint.x, y: scene.cameras.main.midPoint.y, background: scene.cameras.main.backgroundColor && scene.cameras.main.backgroundColor.rgba, bounded: scene.cameras.main.useBounds, bounds: scene.cameras.main._bounds ? { ...scene.cameras.main._bounds } : null };
     if (scene.cameras.main.removeBounds) scene.cameras.main.removeBounds();
     scene.cameras.main.setBackgroundColor(room.bg || '#101b19');
     s.paintSpec = window.GardenRoomArt && GardenRoomArt.wanted(room) ? GardenRoomArt.spec(room) : null;
@@ -458,7 +458,7 @@ window.GardenNativeRooms = (function () {
     if (context.box && context.box.focus) context.box.focus({ preventScroll: true });
     return true;
   }
-  function leave() {
+  function leave(keepGarden) {
     const s = current(); if (!s || s.leaving) return false; s.leaving = true;
     suspendInput(s, true);
     document.removeEventListener('focusin', s.controlFocus, true); window.removeEventListener('blur', s.inputBlur, true); document.removeEventListener('visibilitychange', s.inputVisibility);
@@ -466,12 +466,35 @@ window.GardenNativeRooms = (function () {
     if (s.context.onInteract) s.context.onInteract({ kind: 'room-leave', room: s.R });
     if (s.music) { _eeSendAt(0, 0, 'out'); _ee.on = false; _ee.closing = false; _eeSongStop(); _ee.root = _ee.svg = _ee.actors = _ee.notes = _ee.me = null; _ee.m.clear(); _ee.keys.clear(); _ee.pawns = []; }
     else { _grmSend(0, 0, 'out'); const S = _grm.S; if (S && S.leave) S.leave(); _grm.on = false; _grm.closing = false; clearTimeout(_grm.sayT); clearTimeout(_grm.howT); _grm.root = _grm.svg = _grm.props = _grm.game = _grm.actors = _grm.school = _grm.bugL = _grm.me = _grm.R = _grm.S = null; _grm.m.clear(); _grm.keys.clear(); _grm.carry = ''; _grm.fu = false; _grwa.w = null; }
-    s.dead = true; live = null; clearTimeout(s.howTimer); for (const [M, N] of s.people) { clearPeerFishing(M); for (const handle of N.poses.values()) removeHandle(handle); } for (const item of s.spots.values()) removeHandle(item.art); for (const handle of s.fishArts.values()) removeHandle(handle); for (const handle of s.bugArts.values()) removeHandle(handle); for (const item of s.effects) removeHandle(item.art); removeHandle(s.background); removeHandle(s.doorMark); removeHandle(s.musicTop); removeHandle(s.front); removeHandle(s.band); removeHandle(s.waterTop); s.root.destroy(); if (s.waterMask) s.waterMask.destroy(); s.ui.remove();
+    s.dead = true; live = null; clearTimeout(s.howTimer); for (const [M, N] of s.people) { clearPeerFishing(M); for (const handle of N.poses.values()) removeHandle(handle); } for (const item of s.spots.values()) removeHandle(item.art); for (const handle of s.fishArts.values()) removeHandle(handle); for (const handle of s.bugArts.values()) removeHandle(handle); for (const item of s.effects) removeHandle(item.art); removeHandle(s.background); removeHandle(s.doorMark); removeHandle(s.musicTop); removeHandle(s.front); removeHandle(s.band); removeHandle(s.waterTop); if (keepGarden) s.root.setVisible(false); else s.root.destroy(); if (s.waterMask) s.waterMask.destroy(); s.ui.remove();
+    if (keepGarden) return s;   // (speed3: swap(), on into the next room: the garden stays hidden and keeps the camera it had; the room's container goes at swapDone())
+    outdoors(s); return true;
+  }
+  /** The garden back as you left it: shown, its camera as it was, its own paint (the end of leave()). */
+  function outdoors(s) {
     if (s.context.world && s.context.world.root) s.context.world.root.setVisible(true);
     if (s.context.box) s.context.box.classList.remove('gd-native-indoor');
     const cam = s.context.scene.cameras.main; if (s.previousCamera.bounded && s.previousCamera.bounds) { const b = s.previousCamera.bounds; cam.setBounds(b.x, b.y, b.width, b.height); } if (s.previousCamera.background) cam.setBackgroundColor(s.previousCamera.background); cam.setZoom(s.previousCamera.zoom); cam.centerOn(s.previousCamera.x, s.previousCamera.y);
-    if (s.context.onExit) s.context.onExit(s.R); focusScene(s); return true;
+    if (s.context.onExit) s.context.onExit(s.R); focusScene(s);
   }
+  /** (speed3) From this room straight into the next (the rooms of your house), in one task: the room behind you is put away as leave()
+   *  does and the next is made as enter() does, but the garden outside is never shown, drawn or its camera put back between them (a
+   *  frame of the whole garden under the closed iris, 85 to 115 ms a move). The camera the garden had when you first came in goes with
+   *  you, so the way out puts it back exactly as before. between(): run once the old room is gone, before the new one is made (the
+   *  runtime's own going-in steps). False, and nothing changed, when there is no room to go from. */
+  function swap(R, between) {
+    const s = current(); if (!s || s.leaving || !R || !s.context || !s.context.scene) return false;
+    const context = s.context, camera = s.previousCamera;
+    swapDone(); leave(true); swapRoot = s.root;
+    let entered = false;
+    try { if (between) between(); entered = enter(R, context, camera); }
+    finally { if (!entered && !current()) { outdoors(s); swapDone(); } }
+    return entered;
+  }
+  /** (speed3) The room behind you, hidden since swap(), is destroyed now: the light and water layers that lived in its container have been
+   *  moved to the next room's (the runtime's roomEffects), so they are not destroyed with it. */
+  let swapRoot = null;
+  function swapDone() { const root = swapRoot; swapRoot = null; if (root) try { root.destroy(); } catch (e) { /* gone with its scene */ } }
   function addActor(M) { const s = current(); return s ? nativeActor(s, M) : null; }
   function got(A, spec, who) {
     const s = current(); if (!s || !A || !A.rm) return false;
@@ -545,5 +568,5 @@ window.GardenNativeRooms = (function () {
     state.revision = s.serial + ':' + s.effectRevision; state.lights = roomLights(s); return state;
   }
   function lighting() { const s = current(); if (!s) return null; return { indoor: true, room: s.R.id, background: s.R.bg, width: GRM.W, height: GRM.H, ambient: s.paintSpec && s.paintSpec.ambient != null ? s.paintSpec.ambient : s.music ? .38 : /cellar|cave|grotto/.test(s.R.id) ? .42 : .58, lights: roomLights(s), occluders: s.spotList.filter(q => !q.still && q.w > 30 && q.h > 60).map(q => ({ x: q.x - q.w * .35, y: q.y - 12, width: q.w * .7, height: 12, tall: q.h })) }; }
-  return { current, enter, leave, update, paint, kick, burst, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: M => { const s = current(); if (s) poseActor(s, M); }, bugs, float, swing, got, lighting, effectsState };
+  return { current, enter, leave, swap, swapDone, update, paint, kick, burst, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: M => { const s = current(); if (s) poseActor(s, M); }, bugs, float, swing, got, lighting, effectsState };
 })();

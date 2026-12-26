@@ -205,7 +205,8 @@ function _hsOutRoof(B) {
     const data = cx.getImageData(0, 0, N, M).data, tops = [];
     for (let i = 0; i < N; i++) { let y = M; for (let j = 0; j < M; j++) if (data[(j * N + i) * 4 + 3] > 150) { y = j; break; } tops.push(y); }
     const x0 = main.x - main.displayWidth * main.originX, y0 = main.y - main.displayHeight * main.originY, sx = main.displayWidth / N, sy = main.displayHeight / M;
-    const R = { at(dx) { const i = Math.floor((B.cx + dx - x0) / sx); if (i < 0 || i >= N || tops[i] >= M) return null; return y0 + (tops[i] + .5) * sy - B.foot; } };
+    const bx = B.cx, bf = B.foot;   // (speed3: the kept reading holds numbers only, not the house's drawing and with it the whole garden scene)
+    const R = { at(dx) { const i = Math.floor((bx + dx - x0) / sx); if (i < 0 || i >= N || tops[i] >= M) return null; return y0 + (tops[i] + .5) * sy - bf; } };
     _hso.roofs.set(key, R); if (_hso.roofs.size > 8) _hso.roofs.delete(_hso.roofs.keys().next().value);
     return R;
   } catch (e) { return null; }

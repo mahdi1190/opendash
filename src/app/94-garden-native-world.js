@@ -158,6 +158,7 @@ window.GardenNativeWorld = (function () {
     const effectIds = new WeakMap(), creatureMotion = new WeakMap();
     const chunkWidth = W.cellW * 4, chunkHeight = W.cellH * 6;
     const route = scene.add.graphics(); route.setDepth(89000); root.add(route);
+    let terrainLand = '', terrainBase = '', terrainCellAt = null, terrainCellsSig = '';   // (speed3: the terrain key without the hour, and without the land's signature too; the cell table the painters were last given, and its signature)
     let model = null, modelKey = '', terrainKey = '', terrainVisit = '', terrainLater = false, terrainFlush = false, terrainRest = '', terrainStillAt = 0, terrainLawnMemo = null, shorelineRevision = 0, sorted = false, dead = false, routeKey = '', fishZoom = 1, wasFishing = false, fishViewMode = '', playerViewKey = '', playerProfile = null, playerWardrobe = null, visibleStatic = 0, visibleTerrain = 0, cacheQuality = 0, terrainBaseQuality = 1, terrainBaseReady = 0;
     let camera = { x: 0, y: 0, w: 800, h: 600, scale: 1, left: 0, top: 0 }, camLead = { x: 0, y: 0, px: null, py: null }, zoomInputAt = 0, activityCamera = null, cameraUiMode = '', cameraUiZoomIn = null, cameraUiZoomOut = null, size = { w: options.width || scene.scale.width || 1000, h: options.height || scene.scale.height || 700 };
     const playerNode = element(scene, 'g', { class: 'gd-player', 'data-live': '1' });
@@ -191,8 +192,9 @@ window.GardenNativeWorld = (function () {
           }
         }
       }
+      if (old && syncOwe()) { old.metadata = metadata; return old; }
       if (old) { old.handle.destroy(); drawings.delete(id); }
-      const handle = GardenNativeArt.create(scene, source, { depth });
+      const handle = GardenNativeArt.create(scene, source, { depth, attach: true });
       (parent || objects).appendChild(handle.rootNode); handle.root.setDepth(depth);
       const record = { id, source, handle, root: handle.root, node: handle.rootNode, metadata, depth, bounds: handle.bounds };
       drawings.set(id, record); cacheQueue.set(handle.rootNode, { ...sceneryCache, staticOnly: true }); sorted = true; return record;
@@ -385,11 +387,24 @@ window.GardenNativeWorld = (function () {
     function packOn() { const on = !!(window.GardenNativePainted && GardenNativePainted.wanted() && GardenNativePainted.ready() && typeof gardenIslandActive === 'function' && gardenIslandActive()); if (on) GardenNativePainted.overLayer = rootNode._inner; return on; }
     function clearPack(repaint) { if (packGround) packGround.destroy(); if (packPlanting) packPlanting.destroy(); if (packTerrain) packTerrain.destroy(); packGround = packPlanting = packTerrain = null; if (window.GardenPaintNature) { if (repaint && GardenPaintNature.release) GardenPaintNature.release(); else GardenPaintNature.clear(); } }
     // Painted nature (94-garden-paint-*.js): the vale's water and woods, drawn from the layout.
-    function natureLayers(sc, cellAt) { if (window.GardenPaintNature) try { GardenPaintNature.paint(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); } }
+    function natureLayers(sc, cellAt) { terrainCellAt = cellAt; if (window.GardenPaintNature) try { GardenPaintNature.paint(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); } }
+    // (speed3) the hour turned: the painted nature takes the new light, one painter a task (94-garden-paint-nature.js relight), over the
+    // ground, roads and planting already drawn; false when there is none to relight (then the terrain is drawn in full)
+    function relight(sc, only) {
+      if (!terrainCellAt || !packOn() || !window.GardenPaintNature || !GardenPaintNature.relight) return false;
+      try { return GardenPaintNature.relight(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt: terrainCellAt }, only); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); return false; }
+    }
+    // (speed3) the land's state changed: false (the terrain is drawn in full) when any cell of the land changed with it
+    function landRelight(m, sc, lake, cultivated, todToo) {
+      if (!terrainCellAt || !terrainCellsSig || !packOn() || !window.GardenPaintVale || typeof gardenIslandActive !== 'function' || !gardenIslandActive()) return false;
+      let now = null; try { now = terrainCells(m, gardenIslandGeometry(), lake, cultivated); } catch (e) { return false; }
+      if (!now || now.sig !== terrainCellsSig) return false;
+      return relight(sc, todToo ? null : [window.GardenPaintVale]);
+    }
     function natureTick(time) { if (window.GardenNativePainted && GardenNativePainted.fadeUnder) try { GardenNativePainted.fadeUnder(time); } catch (e) { /* a frame without the fade */ } if (!window.GardenPaintNature) return; const cam = scene.cameras.main, zx = cam.zoomX || cam.zoom || 1, zy = cam.zoomY || cam.zoom || 1; GardenPaintNature.tick(time, { x: cam.scrollX + cam.width / 2 - cam.width / zx / 2, y: cam.scrollY + cam.height / 2 - cam.height / zy / 2, w: cam.width / zx, h: cam.height / zy }); }
-    function packLayers(m, sc, island, cellAt, cultivatedNow, cells, routePaint) {
+    function packLayers(m, sc, island, cellAt, cultivatedNow, cells, routePaint, staged) {
       if (!island || !packOn()) return false;
-      paintTerrain(sc);
+      if (!staged) paintTerrain(sc);
       const D = GardenIslandLayout.data, start = D.anchors.start;
       const cbox = { x0: start.x - 18, x1: start.x + 18, y0: start.y - 26, y1: start.y + 17 };
       // The ground is painted for the whole map by the shared kit (94-garden-paint-ground-0kit.js); only the village's own
@@ -532,34 +547,52 @@ window.GardenNativeWorld = (function () {
         return near(x, y, 2, isPath) ? 'edge' : tree;
       };
       try { packPlanting = GardenNativePainted.planting(scene, objects._inner || objects.target, { W, box: cbox, spot, season: sc.season }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); }
-      natureLayers(sc, cellAt);
+      if (staged) openPaint(sc, cellAt); else natureLayers(sc, cellAt);
       sorted = true;
       return true;
     }
-    function drawTerrain(m, sc, lake, cultivated, decks) {
-      if (terrain._cache) terrain._uncache(); clearPierDecks(); clearPack(true);
-      for (const chunk of terrainChunks.values()) { cacheQueue.delete(chunk.node); chunk.node.remove(); } terrainChunks.clear(); terrainBaseQueue.clear();
-      for (const old of terrainObjects) old.destroy(); terrainObjects.length = 0; terrainLabels.length = 0; markers.length = 0;
-      waterRegions.length = 0; lockedRegions.length = 0; gateRows.length = 0; forestRows.length = 0; surfaceRevision++; frontierMetadata.revision = surfaceRevision;
-      terrain.nativeBounds = { x: 0, y: 0, width, height }; pierBoards.nativeBounds = null;
-      const island = typeof gardenIslandActive === 'function' && gardenIslandActive() ? gardenIslandGeometry() : null;
-      const coast = island ? island.land.map(loop => { const l = loop.map(point => ({ x: point[0] * W.cellW, y: W.sky + point[1] * W.cellH })); return window.GardenPaintVale && GardenPaintVale.smoothLoop ? GardenPaintVale.smoothLoop(l) : l; }) : [];   // (paint only: a curve through the outline, coast fix round 2)
-      const p = terrainPalette(sc.season), g = terrainPainter(0), cells = new Array(W.cols * W.rows), kinds = new Set(), level = m.level.level;
-      oceanBackdrop.clear().setVisible(!!island);
-      if (island) {
-        oceanBackdrop.fillStyle(p.water).fillRect(-3000, -3000, width + 6000, height + 6000);
-        // Exact shared coast outside; an inland sand band only changes paint.
-        for (const loop of coast) {
-          fillOutlines(g, [loop], sc.season === 'winter' ? 0xd4d1b5 : 0xd9c99f);
-          fillOutlines(g, [insetTerrainContour(loop, 10)], sc.season === 'winter' ? 0xdedcc5 : 0xe4d6b2);
-          fillOutlines(g, [insetTerrainContour(loop, island.beachWidthPx * .86)], woodlandFloorTone(p.lawn, 0xd9c99f, .22));
-          fillOutlines(g, [insetTerrainContour(loop, island.beachWidthPx)], p.lawn);
+    // (speed3) The garden opening, behind its cover: the fells and the painted nature (the water, the woods, the vale, the tide) are
+    // painted after the world is built, a painter a task, instead of inside the one task that built it (3.4 s); the things that stand
+    // on the land are made after them, a slice a pass (syncOwe). The world is ready to show (prepareCaches) when all of it is there.
+    function openPaint(sc, cellAt) {
+      terrainCellAt = cellAt;
+      const job = openJob = { timer: 0 }, T = window.GardenPaintedTerrain;
+      const info = { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt, staged: true };
+      // each step a task: a generator run in slices of about 25 ms (one step of it may be longer: a peak's height field), then the next
+      // (behind the cover a slice can be fuller: every slice's end is a frame of its own, and the frames were most of the opening's time)
+      function run(steps, then) {
+        function slice() {
+          job.timer = 0; if (openJob !== job || dead) return;
+          const t0 = performance.now(); let r = { done: !steps };
+          try { while (steps && !(r = steps.next()).done && performance.now() - t0 < 25); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); r = { done: true }; }
+          if (!r.done) { job.timer = setTimeout(slice, 0); return; }
+          then();
         }
-        const b = island.visualOceanBounds, points = [{ x: b.x * W.cellW, y: W.sky + b.y * W.cellH }, { x: (b.x + b.w) * W.cellW, y: W.sky + b.y * W.cellH }, { x: (b.x + b.w) * W.cellW, y: W.sky + (b.y + b.h) * W.cellH }, { x: b.x * W.cellW, y: W.sky + (b.y + b.h) * W.cellH }];
-        waterRegions.push({ id: 'ocean:' + island.revision, ocean: true, points, holes: coast.map(loop => loop.slice().reverse()), bounds: terrainBox(points), frozen: false });
+        job.timer = setTimeout(slice, 0);
       }
-      const soilKinds = new Set(['bed', 'patch', 'veg', 'rich', 'herb', 'berry']), woods = new Set(['wood', 'dell', 'wild']);
-      if (!island) g.fillStyle(p.lawn).fillRect(0, W.sky, width, height - W.sky);
+      // 1. the fells: worked out (a peak a step), then built, then their standing rocks (the walk's grid asks for them next: 120 ms in one go)
+      function fells() { run(T && T.prepareSteps ? T.prepareSteps(sc) : null, () => { paintTerrain(sc); sorted = true; run(T && T.standingSteps ? T.standingSteps() : null, tide); }); }
+      // and the tide pools' candidate places along the shore, which the vale's tide rocks ask for (a tenth of a second in one go)
+      function tide() { run(typeof gardenTidePoolPrepSteps === 'function' ? gardenTidePoolPrepSteps() : null, nature); }
+      // 2. the painted nature, a painter a task (its own job, 94-garden-paint-nature.js paintStaged)
+      function nature() {
+        if (openJob !== job || dead) return;
+        if (!window.GardenPaintNature || !GardenPaintNature.paintStaged) { natureLayers(sc, cellAt); rest(); return; }
+        try { GardenPaintNature.paintStaged(scene, rootNode._inner, objects._inner || objects.target, info, rest); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); rest(); }
+      }
+      // 3. what the first pass asks for once: the low ground foliage's rows (a third of a second in one go)
+      function rest() {
+        if (openJob !== job) return;
+        run(typeof _gldIslandUnderstorySteps === 'function' && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length ? _gldIslandUnderstorySteps(sc) : null, finish);
+      }
+      // 4. then the things on the land, a slice a pass (syncOwe)
+      function finish() { if (openJob !== job) return; openJob = null; sorted = true; modelKey = ''; if (!syncOwedTimer && !dead) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0); }
+      fells();
+    }
+    // The canonical cell table the terrain is drawn from (speed3: a function of its own, with a signature of what it holds, so a change of
+    // the land's signature that leaves every cell as it was, a secret way opened or a painter's level step, does not draw the ground again)
+    function terrainCells(m, island, lake, cultivated) {
+      const cells = new Array(W.cols * W.rows), kinds = new Set(), level = m.level.level, soilKinds = new Set(['bed', 'patch', 'veg', 'rich', 'herb', 'berry']);
       // Owning an empty section does not turn its whole footprint into a dirt
       // patch. Cultivated ground stays visible beneath plants and ground decor;
       // planting/land guides still describe the unchanged canonical sections.
@@ -575,6 +608,35 @@ window.GardenNativeWorld = (function () {
         const route = !!(islandCell && islandCell.route), plantingReserved = !!(islandCell && (route || ['static', 'apron', 'facade', 'future-pier'].includes(islandCell.reservation)));
         cells[y * W.cols + x] = { material, locked, area, row, water, route, plantingReserved, screen: !!(islandCell && /^screen-/.test(islandCell.landformId || '')) }; kinds.add(material);
       }
+      let sig = 0; for (const c of cells) { const t = c.material + '|' + c.area + '|' + (c.row ? c.row.id || c.row.kind || 1 : '') + (c.locked ? 'L' : '') + (c.water ? 'W' : '') + (c.route ? 'R' : '') + (c.plantingReserved ? 'P' : '') + (c.screen ? 'S' : ''); for (let i = 0; i < t.length; i++) sig = (Math.imul(sig, 31) + t.charCodeAt(i)) | 0; sig = (Math.imul(sig, 31) + 59) | 0; }
+      return { cells, kinds, sig: kinds.size + ':' + sig };
+    }
+    function drawTerrain(m, sc, lake, cultivated, decks, staged) {
+      terrainCellAt = null; if (openJob) { clearTimeout(openJob.timer); openJob = null; }   // (a whole repaint paints the painters itself)
+      if (terrain._cache) terrain._uncache(); clearPierDecks(); clearPack(true);
+      for (const chunk of terrainChunks.values()) { cacheQueue.delete(chunk.node); chunk.node.remove(); } terrainChunks.clear(); terrainBaseQueue.clear();
+      for (const old of terrainObjects) old.destroy(); terrainObjects.length = 0; terrainLabels.length = 0; markers.length = 0;
+      waterRegions.length = 0; lockedRegions.length = 0; gateRows.length = 0; forestRows.length = 0; surfaceRevision++; frontierMetadata.revision = surfaceRevision;
+      terrain.nativeBounds = { x: 0, y: 0, width, height }; pierBoards.nativeBounds = null;
+      const island = typeof gardenIslandActive === 'function' && gardenIslandActive() ? gardenIslandGeometry() : null;
+      const coast = island ? island.land.map(loop => { const l = loop.map(point => ({ x: point[0] * W.cellW, y: W.sky + point[1] * W.cellH })); return window.GardenPaintVale && GardenPaintVale.smoothLoop ? GardenPaintVale.smoothLoop(l) : l; }) : [];   // (paint only: a curve through the outline, coast fix round 2)
+      const p = terrainPalette(sc.season), g = terrainPainter(0), level = m.level.level, { cells, kinds, sig: cellsSig } = terrainCells(m, island, lake, cultivated);
+      terrainCellsSig = cellsSig;
+      oceanBackdrop.clear().setVisible(!!island);
+      if (island) {
+        oceanBackdrop.fillStyle(p.water).fillRect(-3000, -3000, width + 6000, height + 6000);
+        // Exact shared coast outside; an inland sand band only changes paint.
+        for (const loop of coast) {
+          fillOutlines(g, [loop], sc.season === 'winter' ? 0xd4d1b5 : 0xd9c99f);
+          fillOutlines(g, [insetTerrainContour(loop, 10)], sc.season === 'winter' ? 0xdedcc5 : 0xe4d6b2);
+          fillOutlines(g, [insetTerrainContour(loop, island.beachWidthPx * .86)], woodlandFloorTone(p.lawn, 0xd9c99f, .22));
+          fillOutlines(g, [insetTerrainContour(loop, island.beachWidthPx)], p.lawn);
+        }
+        const b = island.visualOceanBounds, points = [{ x: b.x * W.cellW, y: W.sky + b.y * W.cellH }, { x: (b.x + b.w) * W.cellW, y: W.sky + b.y * W.cellH }, { x: (b.x + b.w) * W.cellW, y: W.sky + (b.y + b.h) * W.cellH }, { x: b.x * W.cellW, y: W.sky + (b.y + b.h) * W.cellH }];
+        waterRegions.push({ id: 'ocean:' + island.revision, ocean: true, points, holes: coast.map(loop => loop.slice().reverse()), bounds: terrainBox(points), frozen: false });
+      }
+      const soilKinds = new Set(['bed', 'patch', 'veg', 'rich', 'herb', 'berry']), woods = new Set(['wood', 'dell', 'wild']);
+      if (!island) g.fillStyle(p.lawn).fillRect(0, W.sky, width, height - W.sky);
       const routePaint = island ? routePaintAllowance(cells, sc, cultivated) : null;
       const lakeHoles = lake && !island ? outlines(cells.map((c, index) => ({ material: lake.cellContains(index % W.cols, Math.floor(index / W.cols)) && (!c.water || c.material === 'ice') ? 'hole' : '' })), 'hole', W, true).filter(loop => polygonArea(loop) > 0).map(loop => loop.slice().reverse()) : [];
       const frozenLake = lake && kinds.has('ice') && !kinds.has('lake');
@@ -957,7 +1019,7 @@ window.GardenNativeWorld = (function () {
       }
       const entry = island && GardenIslandLayout.data.anchors.start;
       const cx = (entry ? entry.x : 22.5) * W.cellW, cy = W.sky + (entry ? entry.y : 20.5) * W.cellH;
-      const packed = packLayers(m, sc, island, cellAt, cultivated, cells, routePaint); if (window.GardenPaintNature && GardenPaintNature.settle) GardenPaintNature.settle();
+      const packed = packLayers(m, sc, island, cellAt, cultivated, cells, routePaint, staged); if (window.GardenPaintNature && GardenPaintNature.settle) GardenPaintNature.settle();
       if (packed) { /* the pack's plaza replaces the painted arrival disc */ } else g.fillStyle(0xb8b491).fillEllipse(cx, cy, 65, 26).lineStyle(1.1, 0x7f9270, .8).strokeEllipse(cx, cy, 65, 26).lineStyle(.8, 0xe2dcb9, .65).strokeEllipse(cx, cy, 56, 21);
       g.fillStyle(0x788d6c, .8).fillTriangle(cx, cy - 7, cx + 3, cy + 1, cx - 3, cy + 1).fillTriangle(cx, cy + 7, cx + 2, cy - 1, cx - 2, cy - 1);
       if (island) {
@@ -1048,7 +1110,8 @@ window.GardenNativeWorld = (function () {
     // kept while their signature (what they show) is unchanged.
     function paintedRecord(key, signature, make, metadata, depth, parent) {
       const old = drawings.get(key);
-      if (old && old.source === signature) { old.metadata = Object.assign(metadata, { foot: old.handle.foot }); return old; }
+      if (old && (old.source === signature || syncOwe())) { old.metadata = Object.assign(metadata, { foot: old.handle.foot }); return old; }
+      if (!old && syncOwe()) return OWED;   // (speed3: a new painted thing past the pass's room: the next pass makes it; truthy, so no plain picture is drawn for it meanwhile)
       let made = null; try { made = make(); } catch (e) { if (window.GardenNativePainted) GardenNativePainted.lastError = String(e && e.stack || e); }
       if (!made) return null;
       if (old) old.handle.destroy();
@@ -1189,7 +1252,28 @@ window.GardenNativeWorld = (function () {
       seatUnder(made, prop, sc, prop.kind === 'bench' ? { kind: 'earth', w: cw * .9, front: 18 } : { kind: 'flags', w: cw * .86, front: prop.kind === 'board' ? 16 : 20 });
       return made;
     }
-    function sync(next) {
+    // (speed3) The pictures one sync makes again are budgeted (SYNC_ROOM ms a pass): past it, a changed thing keeps its old picture a
+    // moment longer and is owed, and a follow-up pass in a task of its own makes the owed ones. The hour turning lit every window, and a
+    // season repaints every prop, all in the one task with the rest of the sync. A follow-up does not look at the walking grid again.
+    // (While the garden opens, behind its cover, a pass makes more: SYNC_ROOM_OPEN.)
+    const SYNC_ROOM = 10, SYNC_ROOM_OPEN = 35, OWED = Object.freeze({ owed: true }); let syncDue = Infinity, syncRoom = 0, syncOwed = false, syncOwedTimer = 0, openJob = null, opening = true, passRan = false;
+    // (speed3 finisher) the room is counted from the first thing the pass makes, and that one is always made: every pass reads all the
+    // plants' and props' pictures first (10 to 15 ms on its own), so counted from the pass's start a pass could reach the first changed
+    // thing with no room left, make nothing, owe it again, and its follow-ups ran on, a task after task, without end
+    function syncOwe() { if (syncRoom) { syncDue = performance.now() + syncRoom; syncRoom = 0; return false; } if (performance.now() <= syncDue) return false; syncOwed = true; return true; }
+    function sync(next, owedPass) {
+      let threw = true;
+      try { const out = syncInner(next, !!owedPass); threw = false; return out; }
+      finally {
+        syncDue = Infinity; syncRoom = 0;
+        // (a pass that threw is not tried again in a loop: the next change syncs as before, and the opening does not wait for it)
+        if (threw) { syncOwed = false; opening = false; }
+        if (syncOwed && !syncOwedTimer && !dead && !openJob) syncOwedTimer = setTimeout(() => { syncOwedTimer = 0; if (dead || !model) return; modelKey = ''; sync(model, true); }, 0);
+        if (passRan && !syncOwed && !openJob) opening = false;
+      }
+    }
+    function syncInner(next, owedPass) {
+      passRan = false;
       if (dead) return;
       const m = next || gardenHere(), designRev = typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0;
       const lake = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
@@ -1197,13 +1281,16 @@ window.GardenNativeWorld = (function () {
       const decks = gardenPierDecks(m.works || [], m), deckKey = decks.map(p => [p.id, p.x, p.y, p.w, p.h].join(',')).join(';');
       const key = (m.visit ? m.visit.key : _gd.memoKey || _gd.rev) + '|' + designRev + '|' + m.tod + '|' + m.season + '|' + surfaceKey + '|' + (lake && lake.revision || 0) + '|' + deckKey + '|' + (typeof gardenAffordRev === 'function' ? gardenAffordRev() : 0) + '|' + (typeof gardenActDrawRev === 'function' ? gardenActDrawRev() : 0);   // (a placed thing moved aside: 94-garden-zz-7act-0scan.js)
       if (model === m && modelKey === key) return;
-      model = m; modelKey = key;
+      model = m; modelKey = key; passRan = true; syncOwed = false;
       const sc = gardenSceneFromModel(m), opts = { uid: 'gnative', size: 'l', crop: 'world', interactive: true, still: false, native: true, readOnly: !!m.visit, friend: m.visit && m.visit.drawFriend };
       const nightMaterials = sc.tod === 'dusk' || sc.tod === 'night';
       // Precipitation changes the live atmosphere. Actual ice and shoreline
       // geometry already participate through the surface and lake revisions.
       const cultivated = typeof gardenIslandActive === 'function' && gardenIslandActive() ? cultivatedSections(m) : null;
-      const tk = [packOn() ? 'painted' : '', sc.season, sc.tod, typeof gardenLevelLandSig === 'function' ? gardenLevelLandSig(m.level.level) : m.level.level, (sc.areas || []).join(','), designRev, surfaceKey, lake && lake.revision, cultivated && [...cultivated].sort().join(','), deckKey].join('|');
+      const tkParts = [packOn() ? 'painted' : '', sc.season, sc.tod, typeof gardenLevelLandSig === 'function' ? gardenLevelLandSig(m.level.level) : m.level.level, (sc.areas || []).join(','), designRev, surfaceKey, lake && lake.revision, cultivated && [...cultivated].sort().join(','), deckKey];
+      // (speed3) and the same without the hour (tkParts[2]): the ground, the roads, the regions and the planting are drawn the same at
+      // every hour, so when only the hour has turned the painters that bake the light paint again (relight) and nothing else does
+      const tk = tkParts.join('|'), tkLand = tkParts.filter((v, i) => i !== 2).join('|'), tkBase = tkParts.filter((v, i) => i !== 2 && i !== 3).join('|');
       // (village fix round 3) a new level or a newly opened piece of land while you are walking (the garden earns a level
       // from what you find on a walk) waits to be drawn until you stop: drawing the whole ground again is far longer than a
       // frame, and walking must never stall. The walk itself already follows the new land; only the paint waits.
@@ -1211,11 +1298,18 @@ window.GardenNativeWorld = (function () {
       // (vf-perf) standing too, a change of land is drawn a moment later, in a task of its own: drawn in the same task as the new
       // walking grid and the rest of this sync, a level-up held the picture for over half a second (a CPU profile, 21 Nov 2026)
       const tkRest = [sc.season, sc.tod, designRev, surfaceKey, lake && lake.revision, deckKey].join('|');   /* (all but the level's land: a change there, a design or a new hour, is drawn at once) */
-      if (terrainKey !== tk && (walkingNow || (terrainKey && visitKey === terrainVisit && !terrainFlush && tkRest === terrainRest))) terrainLater = true;
-      else if (terrainKey !== tk) { terrainKey = tk; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks); }
+      if (terrainKey !== tk && terrainKey && !terrainLater && tkLand === terrainLand && visitKey === terrainVisit && relight(sc)) { terrainKey = tk; terrainRest = tkRest; }
+      // (speed3) the land's signature changed (a secret way heaved open, a level where a painter's stone rolls back) but no cell of the land
+      // did: the ground, roads and regions stand, and only the painted vale, whose pictures read that state, paints again (with the
+      // hour's painters if the hour turned too). Drawn whole, the slab's heave was one task of 891 ms.
+      else if (terrainKey !== tk && terrainKey && !terrainLater && tkBase === terrainBase && visitKey === terrainVisit && landRelight(m, sc, lake, cultivated, tkParts[2] !== terrainKey.split('|')[2])) { terrainKey = tk; terrainLand = tkLand; terrainRest = tkRest; }
+      else if (terrainKey !== tk && (walkingNow || (terrainKey && visitKey === terrainVisit && !terrainFlush && tkRest === terrainRest))) terrainLater = true;
+      else if (terrainKey !== tk) { const first = !terrainKey; terrainKey = tk; terrainLand = tkLand; terrainBase = tkBase; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks, first); }
       shorelineRevision = lake && lake.revision || 0;
+      if (openJob) { syncOwed = true; return; }   // (speed3: opening: the things on the land are made once the painters have painted it)
+      syncDue = Infinity; syncRoom = opening ? SYNC_ROOM_OPEN : SYNC_ROOM;   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
       const keep = new Set(), modelPlants = new Map(m.plants.map(p => [p.uid, p])), modelDecor = new Map(m.decor.map(p => [p.uid, p]));
-      const add = (id, html, metadata, depth, parent) => { if (!html) return; keep.add(id); return nodeDrawing(id, html, metadata, depth, parent); };
+      const add = (id, html, metadata, depth, parent) => { if (!html) return; keep.add(id); if (!drawings.has(id) && syncOwe()) return; return nodeDrawing(id, html, metadata, depth, parent); };   // (speed3: past the pass's room a new drawing comes on the next pass)
       if (typeof gardenCraftSurfaceRows === 'function' && !packGround) for (const row of gardenCraftSurfaceRows(sc)) add('ground:craft:' + row.id, row.html, { kind: 'ground', id: row.id }, -9370);
       for (const item of sc.plants || []) add('plant:' + item.uid, _gdrItem('plant', item, sc, opts), { kind: 'plant', uid: item.uid, id: item.id, model: modelPlants.get(item.uid) }, W.sky + (item.y + (gardenPlant(item.id).fp || 1)) * W.cellH);
       const paintOpts = { element, W, night: nightMaterials, layer: rootNode._inner, standing: objects._inner || objects.target };   // (standing: the object layer itself, for a part of a ground-level picture that must sort against whoever walks by it: a bridge's near parapet)
@@ -1236,7 +1330,7 @@ window.GardenNativeWorld = (function () {
             const support = crossing.support.map(p => ({ x: p.x * W.cellW, y: W.sky + p.y * W.cellH })), b = terrainBox(support), foot = crossing.deckPoint(.5, 0);
             const html = '<g class="gd-prop" data-prop="ld-bridge"><rect x="' + b.x + '" y="' + b.y + '" width="' + b.width + '" height="' + b.height + '" opacity="0"/></g>';
             const rec = add(key, html, { kind: 'prop', id, prop, model: prop, foot, crossingSupport: support }, foot.y);
-            rec.bounds = b; rec.handle.hitPoint = (x, y) => insidePolygon({ x, y }, support);
+            if (rec) { rec.bounds = b; rec.handle.hitPoint = (x, y) => insidePolygon({ x, y }, support); }
             continue;
           }
         }
@@ -1252,11 +1346,13 @@ window.GardenNativeWorld = (function () {
           if (rec) { keep.add(key); continue; }
         }
         const old = drawings.get(key), standardLook = (villageStyle(prop) || sceneryKind(prop)) && !(typeof gardenBuildLookOf === 'function' && Object.values(gardenBuildLookOf(prop.id)).some(Boolean));
-        if ((standardLook || window.GardenPaintedMarks && GardenPaintedMarks.knows(id) && packOn()) && old && old.source === signature) {
+        if ((standardLook || window.GardenPaintedMarks && GardenPaintedMarks.knows(id) && packOn()) && old && (old.source === signature || syncOwe())) {
           keep.add(key); old.metadata = { kind: prop.act ? 'prop' : 'scenery', id, prop, model: prop, foot: old.handle.foot };
-          if (old.handle.setLitWindows) { old.handle.setLitWindows(nightMaterials); old.materialKey = paneMaterialKey; }
+          // (speed3) a window lit or put out paints its picture again: one slice of them a pass, the rest a moment later (syncOwe)
+          if (old.handle.setLitWindows && old.source === signature && (old.litSet !== nightMaterials || old.materialKey !== paneMaterialKey) && !(old.litSet !== undefined && syncOwe())) { old.handle.setLitWindows(nightMaterials); old.litSet = nightMaterials; old.materialKey = paneMaterialKey; }
           continue;
         }
+        if (prop && !old && syncOwe()) { keep.add(key); continue; }   // (speed3: a new standing thing past the pass's room: the next pass)
         const custom = prop && (terrainMark(prop, sc) || sceneryBuilding(prop, sc) || villageBuilding(prop, sc));
         if (custom) {
           if (custom.setLitWindows) custom.setLitWindows(nightMaterials);
@@ -1296,7 +1392,8 @@ window.GardenNativeWorld = (function () {
         if (window.GardenPaintNature && GardenPaintNature.covers(W, spec.x, spec.y)) continue;   // painted woods stand there
         const id = spec.id, signature = 'native-forest-crafted-9|' + id + '|' + sc.season; keep.add(id);
         if (drawings.get(id)?.source === signature) continue;
-        const old = drawings.get(id); if (old) old.handle.destroy();
+        const old = drawings.get(id); if (old && syncOwe()) continue; if (old) old.handle.destroy();
+        if (!old && syncOwe()) continue;
         const handle = GardenNativeScenery.create(scene, { ...spec, season: sc.season }); if (!handle) continue;
         if (typeof gardenCraftTreeDetail === 'function') {
           const bark = element(scene, 'g', { class: 'gd-crafted-bark', 'pointer-events': 'none' });
@@ -1369,8 +1466,10 @@ window.GardenNativeWorld = (function () {
       // that grid stands unless its own key says otherwise (the painted trunks); built again here it doubled the level-up's work
       // (vf-perf, 2) the grid is looked at again, not thrown away: the one there serves while a level's new grid is built in slices
       // (_gwGridSliceable); thrown away, it was built whole in this task, 90 ms of a 401 ms level-up
+      if (!owedPass) {   // (speed3: a follow-up pass only makes owed pictures again; the walk was looked at by the pass that owed them)
       if (!terrainFlush) { _gw.gq = null; _gw.gridKey = ''; _gw.frameGrid = null; } _gw.cam.dirty = true;
       if (typeof _gwGrid === 'function') _gwGrid(m);
+      }
       sortObjects();
     }
     function sortObjects() { if (!sorted) return; discoverSpecialMainActors(); (objects._inner || objects.target).sort('depth'); (rootNode._inner || root).sort('depth'); sorted = false; }
@@ -2053,6 +2152,9 @@ window.GardenNativeWorld = (function () {
       // Hidden loading can use a few short jobs per engine frame. Normal play
       // keeps its single-capture limit, while opening avoids idle frame waits.
       for (let i = 0; i < 6; i++) { cullAndCache(null, false, true); if (performance.now() - started >= 5) break; }
+      // (speed3) and the painted nature's own bakers run while it opens (the frame that ticks them waits until it shows), so the vale's
+      // standing things and the woods' trees in view are made behind the cover: the Great Oak came in a second after the garden showed
+      if (!openJob) natureTick(performance.now());
       sortObjects();
       let terrainReady = 0, terrainRequired = 0, terrainRequiredReady = 0, pendingVisible = GardenNativeArt.pendingCaches(scene);
       for (const chunk of terrainChunks.values()) {
@@ -2071,7 +2173,8 @@ window.GardenNativeWorld = (function () {
       // Lazy Vale ground is part of the visible picture too. Let its existing
       // sliced streamer finish this view before opening (the runtime timeout stays).
       const pendingGround = (window.GardenPaintVale && GardenPaintVale.pendingGround ? GardenPaintVale.pendingGround() : 0) + (packGround && window.GardenNativePainted && GardenNativePainted.pendingGround ? GardenNativePainted.pendingGround() : 0);
-      return { ready: terrainRequiredReady === terrainRequired && !pendingVisible && !pendingPlayerPoses && !pendingGround, terrainReady, terrainTotal: terrainChunks.size, terrainRequired, terrainRequiredReady, terrainDeferred: terrainChunks.size - terrainRequired, pendingVisible, pendingPlayerPoses, pendingGround };
+      const building = !!openJob || opening;   // (speed3: still painting or making the world's things, a slice at a time)
+      return { ready: terrainRequiredReady === terrainRequired && !pendingVisible && !pendingPlayerPoses && !pendingGround && !building, building, terrainReady, terrainTotal: terrainChunks.size, terrainRequired, terrainRequiredReady, terrainDeferred: terrainChunks.size - terrainRequired, pendingVisible, pendingPlayerPoses, pendingGround };
     }
     function resize(w, h) { size = { w: Math.max(1, w), h: Math.max(1, h) }; _gw.size = { ...size }; _gw.sizeOk = true; _gw.cam.init = false; updateCamera(.016, true); }
     function destroy() { if (dead) return; dead = true; silhouetteBodies.clear(); clearPack(); designPreview(null); restoreCanopyAlpha(); for (const row of drawings.values()) row.handle.destroy(); for (const row of dynamic.values()) row.handle.destroy(); for (const record of specialMainActors.values()) drawingMainExclusion(record, false); specialMainActors.clear(); drawings.clear(); dynamic.clear(); needRings.clear(); clearPierDecks(); cacheQueue.clear(); terrainBaseQueue.clear(); terrainChunks.clear(); rootNode.remove(); }

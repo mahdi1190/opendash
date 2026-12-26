@@ -25,7 +25,7 @@ window.GardenPaintWood = (function () {
   // baked again, behind the old picture, when you zoom in; CAP_MB bounds what is held.
   const CH = 256, MAX_CHUNKS = 56, CAP_MB = 44, TEX = 'gpwd', BLEED = 2, FLOOR_REACH = 128;
   const slowStep = { ms: 0, at: '' };
-  let texSerial = 0, leftover = null, state = null, lastError = null, bakes = 0, bakeMs = 0, worstBake = 0, tickWorst = 0;
+  let texSerial = 0, leftover = null, state = null, lastError = null, bakes = 0, bakeMs = 0, worstBake = 0, tickWorst = 0, modelMemo = null;   // (modelMemo, speed3: the woods' model for one land and season, see paint)
   const ok = f => { try { return f(); } catch (e) { lastError = String(e && e.stack || e); return null; } };
   function rng(seed) { let s = (seed >>> 0) % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -371,7 +371,7 @@ window.GardenPaintWood = (function () {
       const L = LIT[s.id]; if (!L) continue; const w = s.w || 1, h = s.h || 1, fx = (s.x + w / 2 + (L.dx || 0)) * W.cellW, fy = W.sky + (s.y + h) * W.cellH, H = typeof GARDEN_H !== 'undefined' ? GARDEN_H : 41;
       out.glows.push({ kind: 'window', id: s.id, x: fx, y: fy - L.up * H, ground: fy + 8, r: L.r, pool: L.pool, color: L.color, a: L.a });
     }
-    if (out.canopy) for (const t of out.trees) {
+    const tintTrees = () => { if (out.canopy) for (const t of out.trees) {
       if (!t.kit && !t.thicket && !(WOODS[t.region] && WOODS[t.region].mood !== 'meadow')) continue; const o = WOODS[t.region] && WOODS[t.region].mood === 'old', v = Math.min(1, out.canopy.at(t.x, t.y - 8));
       const f = ((o ? .93 : 1) - v * (o ? .3 : .2) * (t.thicket ? 1.3 : 1) - h3(t.cx, t.cy, 71) * .06) * (t.kit || !/willow/.test(t.id) ? 1 : .8), cool = o ? .04 + v * .05 : v * .03;   // (the library's willows are painted brighter than the kit's trees)
       // (19 Nov 2026, round 3 fixes, round 2: each species its own green, and each grove its own cast, warmer or cooler, lighter
@@ -379,7 +379,10 @@ window.GardenPaintWood = (function () {
       const hu = HUE[t.kit] || HUE.other, g = noise(t.cx, t.cy, 6.5, 997) - .5, ff = f * (.84 + noise(t.cx, t.cy, 3.8, 991) * .24);
       const q = c => Math.round(255 * Math.max(0, Math.min(1, c)));
       t.tint = (q(ff * (1 - cool) * hu[0] * (g < 0 ? 1 + g * .5 : 1)) << 16) | (q(ff * hu[1] * (1 - Math.abs(g) * .1)) << 8) | q(ff * (1 + cool) * hu[2] * (g > 0 ? 1 - g * .6 : 1));
-    }
+    } };
+    tintTrees();
+    // (speed3) a new hour on the same land and season: only the canopy's shade and the trees' tints follow the light (paint reuses the rest)
+    out.relight = tod => { out.canopy = ok(() => canopyField(out, data, W, cellAt, plazas, moodAt, info.season || 'summer', wet, isPath, tod || 'day')); tintTrees(); };
     return out;
   }
 
@@ -756,7 +759,12 @@ window.GardenPaintWood = (function () {
     if (!info || !info.data || !info.cellAt || !objects) { for (const o of stale) dropStale(scene, o); return null; }
     const t0 = performance.now();
     const S = state = { stale, staleAt: performance.now(), scene, root, objects, W: info.W, season: info.season || 'summer', tod: info.tod || 'day', serial: 0, clock: 0, last: null, frame: 0, covering: [] };
-    S.M = ok(() => build(info, info.cellAt)); if (!S.M) { state = null; return null; }
+    // (speed3) the same land, layout and season as the woods last painted (a new hour): their model stands, with the canopy's shade and
+    // the trees' tints taken again for the light, and the ground's clip paths it keeps (a whole build was most of a relight's woods task)
+    const memo = modelMemo && modelMemo.W === info.W && modelMemo.data === info.data && modelMemo.cellAt === info.cellAt && modelMemo.season === S.season ? modelMemo : null;
+    if (memo) { S.M = memo.M; if (memo.tod !== S.tod) { ok(() => S.M.relight(S.tod)); memo.tod = S.tod; } for (const t of S.M.trees) { t.im = null; t.failed = false; t.fade = false; t.dim = false; } }
+    else { S.M = ok(() => build(info, info.cellAt)); modelMemo = S.M && S.M.relight ? { W: info.W, data: info.data, cellAt: info.cellAt, season: S.season, tod: S.tod, M: S.M } : null; }
+    if (!S.M) { state = null; return null; }
     // A lobe can cross a chunk even when no land-cell origin lies inside it.
     // Reserve every touched chunk, and bucket its contributors now: streaming
     // no longer walks a whole region three times to bake one small picture.
@@ -827,11 +835,43 @@ window.GardenPaintWood = (function () {
     // (speed pass) at the resolution the tick would bake a chunk in view: bakeChunk had no K here, so each of these made a 0 x 0
     // picture (a WebGL warning apiece), hid the chunk's shade and left it blank until the tick baked it again
     const cam0 = scene.cameras && scene.cameras.main, K0 = S.wantK || (window.GardenPaintGround ? GardenPaintGround.levelFor(cam0 ? cam0.zoom || 1 : 1, 1, 3) : 1);
-    if (here && !S.stale.length) for (const ch of S.chunks.values()) if (hit(ch.box, here)) ok(() => { const g = bakeChunk(ch, K0); while (!g.next().done); });
+    // (speed3: not while the garden opens behind its cover, info.staged: its ticks bake them, under the canopy's shade, before it shows)
+    if (here && !S.stale.length && !info.staged) for (const ch of S.chunks.values()) if (hit(ch.box, here)) ok(() => { const g = bakeChunk(ch, K0); while (!g.next().done); });
     S.buildMs = Math.round(performance.now() - t0);
     return { destroy: clear };
   }
+  /** (speed3) What paint(info) works out before it shows anything, a slice a task: the woods' model (unless it is kept for this land and
+   *  season), every tree texture and every floor stamp. The opening and a new hour run this first; paint() then finds them made. */
+  let prep = null;
+  function prepare(info, done, scene) {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
+    if (!info || !info.data || !info.cellAt || !scene || !scene.textures) { done(); return; }
+    const season = info.season || 'summer';
+    const steps = (function* () {
+      let M = modelMemo && modelMemo.W === info.W && modelMemo.data === info.data && modelMemo.cellAt === info.cellAt && modelMemo.season === season ? modelMemo.M : null;
+      if (!M) { M = ok(() => build(info, info.cellAt)); if (!M) return; modelMemo = M.relight ? { W: info.W, data: info.data, cellAt: info.cellAt, season, tod: info.tod || 'day', M } : null; yield; }
+      const GP = window.GardenNativePainted, seen = new Set(); let t0 = performance.now();
+      const room = () => performance.now() - t0 > 8;
+      for (const t of M.trees) {
+        const k = t.kit ? kitKey(t, season) : t.id + '|' + t.v + '|' + t.h; if (seen.has(k)) continue; seen.add(k);
+        if (t.kit) ok(() => { const im = GardenPaintTrees.image(scene, { species: t.kit, season, v: t.v, h: t.h, x: 0, y: 0 }); if (im) im.destroy(); });
+        else if (GP && GP.objectImage) ok(() => { const im = GP.objectImage(scene, t.id, t.v, season, { h: t.h }, 0, 0, false); if (im) im.destroy(); });
+        if (room()) { yield; t0 = performance.now(); }
+      }
+      for (const f of M.floors) if (f.kind === 'stamp') { stampCanvas(f.id, f.v, season, f.h); if (room()) { yield; t0 = performance.now(); } }
+    })();
+    const job = prep = { timer: 0 };
+    const step = () => {
+      job.timer = 0; if (prep !== job) return;
+      if (!scene.textures || !scene.textures.game) { prep = null; done(); return; }
+      let r = null; const t0 = performance.now(); try { do r = steps.next(); while (!r.done && info.staged && performance.now() - t0 < 25); } catch (e) { lastError = String(e && e.stack || e); r = { done: true }; }   // (behind the opening's cover, fuller slices)
+      if (!r.done) { job.timer = setTimeout(step, 0); return; }
+      prep = null; done();
+    };
+    job.timer = setTimeout(step, 0);
+  }
   function clear() {
+    if (prep) { clearTimeout(prep.timer); prep = null; }
     if (!state) return; const S = state; state = null;
     // the floor pictures are handed on, not destroyed: a paint() straight after (a repaint) keeps them up until its own are
     // baked; if none comes in this turn they go
@@ -952,5 +992,8 @@ window.GardenPaintWood = (function () {
    *  woodland stops the feet where its knot is drawn and nowhere else (94-garden-world-0walk.js gardenLockedPlotOpenToFeet). */
   function thicketCells() { const S = state; if (!S || !S.M) return null; if (!S.thicketCells) { const set = new Set(), cols = GARDEN_WORLD.cols; for (const t of S.M.trees) if (t.thicket) set.add(t.cy * cols + t.cx); S.thicketCells = set; } return S.thicketCells; }
   // (read only: where every tree of the woods stands, in cells, for what is set out near them: 94-garden-1stored.js)
-  return { shadesOak: true, ownsRegion, probe, paint, tick, clear, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
+  /** (speed3) The garden's scene is gone (you left the garden): the woods' kept model goes with it. It is keyed by that world's own cell
+   *  reader (info.cellAt), so a new garden never finds it again; kept, that reader held the whole dead world and scene. */
+  function release() { modelMemo = null; }
+  return { shadesOak: true, ownsRegion, probe, paint, prepare, tick, clear, release, playerCanopies: () => null, coveringCrowns: () => state ? state.covering : null, status, memory, covers, trunks, thicketCells, WOODS, canopyAt, standing: () => state && state.M ? state.M.trees : null, thicketWood: id => !!(WOODS[id] && WOODS[id].mood !== 'meadow'), get lastError() { return lastError; } };
 })();

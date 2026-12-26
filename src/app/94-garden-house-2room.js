@@ -617,6 +617,7 @@ function _hsGoRoom(slot, via) {
     const native = !!(window.GardenNative && GardenNative.inRoom && GardenNative.inRoom());
     _hs.swapping = true;
     try {
+      if (native && GardenNative.swapRoom && GardenNative.swapRoom(R)) { _grmChipClear(); return; }   // (speed3) the room behind you put away and the next made in the same task: the garden outside is never drawn between them
       if (native) { GardenNative.leaveRoom(); setTimeout(() => { if (!_grm.on && !_grm.closing && _gw.on) { _hs.arrive = { slot, via }; gardenRoomEnter(R); } }, 0); return; }   // (the room behind you closes in one task and the next opens in the following one, both under the closed iris)
       gardenRoomLeave(); setTimeout(() => { _hs.arrive = { slot, via }; gardenRoomEnter(R); }, 470);   // (the standard room needs its close to finish)
     } finally { _hs.swapping = false; }

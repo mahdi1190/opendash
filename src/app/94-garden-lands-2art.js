@@ -772,7 +772,9 @@ function _gldIslandRegionStands() {
 /** Low ground foliage occupies clear common only. The authored map has narrow
  * clear pockets between plots and paths, so these are moss, fern and grass
  * masses, not mature tree crowns or new physical obstacles. */
-function _gldIslandUnderstoryRows(sc) {
+function _gldIslandUnderstoryRows(sc) { const steps = _gldIslandUnderstorySteps(sc); let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+/** (speed3) The same, a row of cells a step: the garden opening works it out a slice a task (it was a third of a second in one). */
+function* _gldIslandUnderstorySteps(sc) {
   _gldIslandRegionGeometry();
   const cache = _GLD_ISLAND_REGIONS, key = sc.season;
   if (cache.understoryKey === key && cache.understory) return cache.understory;
@@ -780,6 +782,7 @@ function _gldIslandUnderstoryRows(sc) {
   const rect = (x, y, r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
   const touches = (x, y, r) => x + 1 > r.x && y + 1 > r.y && x < r.x + r.w && y < r.y + r.h;
   for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
+    if (!x && y) yield;
     const cell = gardenIslandBaseCell(x, y), row = typeof gardenLandCell === 'function' ? gardenLandCell(x, y) : null;
     if (!cell || !cell.regionZone || !cell.land || cell.beach || cell.freshwater || cell.reserved || cell.solid || row && (row.plot || row.solid || row.trail || row.lane)) continue;
     const region = gardenIslandRegionAt(x + .5, y + .5); if (!region || !region.zone) continue;
@@ -798,6 +801,7 @@ function _gldIslandUnderstoryRows(sc) {
   }
   const out = [];
   for (const chunk of chunks.values()) {
+    yield;
     const theme = String(chunk.region.theme || chunk.region.id), forest = /wood|forest/.test(theme), orchard = /orchard/.test(theme), mountain = /mount|headland|peak/.test(theme), valley = /valley|mill/.test(theme);
     const colors = forest ? winter ? ['#77917b','#8fa18b','#b2bd9c'] : autumn ? ['#627c50','#86924d','#b1a367'] : ['#486e4b','#65874e','#91a76b']
       : orchard ? winter ? ['#8c9e83','#9cac8f','#c3c8a7'] : autumn ? ['#81894d','#9ba456','#bcb277'] : ['#78944f','#92aa60','#b0c37a']

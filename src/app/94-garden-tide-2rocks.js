@@ -39,6 +39,14 @@ function gardenTidePoolPlaces(clear) {
   }
   return out;
 }
+/** (speed3) The pools' candidate places for the shore now, worked out a slice a step (the garden opening runs this before the vale composes:
+ *  a tenth of a second in one go inside the tide's rocks). */
+function* gardenTidePoolPrepSteps() {
+  let S = null; try { S = gardenTideShore(); } catch (e) { return; }
+  if (_gtp.key === S.lay && _gtp.cands) return;
+  const steps = _gtpCandsSteps(S); let r = steps.next(); while (!r.done) { yield; r = steps.next(); }
+  _gtp.cands = r.value; _gtp.key = S.lay;
+}
 function _gtpPlace(c, n) {
   const r = gardenRand(c.h), fx = Number.isFinite(c.fx) ? c.fx : .5, fy = Number.isFinite(c.fy) ? c.fy : .5, x = c.x + fx + (r() - .5) * .2, y = c.y + fy + (r() - .5) * .14;   // (at the point of the cell the rule chose, low on the shore)
   // the way to the sea from here (a few coast distances round it): the shelf leans that way, the weed is on that side
@@ -46,10 +54,13 @@ function _gtpPlace(c, n) {
   const e = .4, W = GARDEN_WORLD, gx = (gardenIslandCoastDistance(x + e, y) - gardenIslandCoastDistance(x - e, y)) / W.cellW, gy = (gardenIslandCoastDistance(x, y + e) - gardenIslandCoastDistance(x, y - e)) / W.cellH, gl = Math.hypot(gx, gy) || 1;
   return Object.freeze({ id: 'tp' + c.x + '-' + c.y, n, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, rx: 19 + r() * 8, seed: c.h, zone: c.zone, d: c.d, sx: -gx / gl, sy: -gy / gl, stones: 1 + (c.h % 3 === 0 ? 1 : 0) });
 }
-function _gtpCands(S) {
-  const D = gardenIslandData(), statics = D.static || [], cands = [];
+function _gtpCands(S) { const steps = _gtpCandsSteps(S); let r = steps.next(); while (!r.done) r = steps.next(); return r.value; }
+/** (speed3) The same, a few shore cells a step; gardenTidePoolPrepSteps keeps the result where gardenTidePoolPlaces looks for it. */
+function* _gtpCandsSteps(S) {
+  const D = gardenIslandData(), statics = D.static || [], cands = []; let n = 0;
   for (const c of S.list) {
     if (c.k !== 2) continue;
+    if (++n % 24 === 0) yield;
     const b = gardenIslandBaseCell(c.x, c.y); if (!b || b.route || b.staticId || b.reserved || b.solid) continue;
     if (statics.some(s => c.x + .5 > s.x - .9 && c.x + .5 < s.x + (s.w || 1) + .9 && c.y + .5 > s.y - .7 && c.y + .5 < s.y + (s.h || 1) + .7)) continue;
     let near = false; for (const [dx, dy] of [[1, 0], [-1, 0]]) { const q = gardenIslandBaseCell(c.x + dx, c.y + dy); if (q && q.staticId) near = true; } if (near) continue;
@@ -108,7 +119,11 @@ if (window.GardenPaintVale) GardenPaintVale.parts.push({ id: 'tide-rocks', compo
   const W = C.W, kit = C.kit, stood = typeof C.things === 'function' ? C.things() : [];
   // (nothing overlaps: a pool and its shelf keep a stride clear of every thing the vale's other parts have stood up)
   const clear = (p) => { const cx = p.x * W.cellW, cy = W.sky + p.y * W.cellH, rx = p.rx * 2.1 + 10, ry = p.rx * 1.25 + 8; for (const o of stood) { if (!o || !Number.isFinite(o.x) || !Number.isFinite(o.y) || o.depth != null && o.depth < -1000) continue;   /* (a flat piece of ground, the cove's shingle, is not a thing standing there) */ const b = Array.isArray(o.box) ? o.box : [-24, -40, 24, 6]; if (o.x + b[2] > cx - rx && o.x + b[0] < cx + rx && o.y + Math.max(b[3], 4) > cy - ry && o.y + Math.min(b[1], -6) * .35 < cy + ry) return false; } return true; };
-  const offPath = (p) => { for (let k = 0; k <= 24; k++) { const a = k / 12 * Math.PI * 2, ring = k < 12 ? 1.9 : 1.1, x = k === 24 ? p.x : p.x + Math.cos(a) * p.rx * ring / W.cellW, y = k === 24 ? p.y : p.y + Math.sin(a) * p.rx * ring * .5 / W.cellH + .1, c = gardenIslandBaseCell(x, y); if (!c || c.route || c.staticId || c.solid || c.freshwater || c.reservation === 'apron') return false; if (c.land && Math.max(gardenIslandCoastDistance(x, y), gardenTideRaiseAt(x, y)) > GARDEN_TIDE.reach.big + 10) return false; } return true; };   // (and below the strand line: the shelf lies on the beach, never up on the grass behind it)   // (the shelf never lies on a path, a building's footing or doorway, or a solid wall or rock: two rings of points, so a narrow wall is not missed)
+  // (speed3) whether a pool's shelf keeps off the paths and below the strand line reads the layout alone: worked out once per pool place
+  // (the vale composes again at every state change, and this was most of a slab's or a level's tide-rocks step, 70 ms)
+  const offMemo = _gtp.offMemo && _gtp.offMemo.key === _gtp.key ? _gtp.offMemo.map : null;
+  const offPath = (p) => { const k0 = p.id + '|' + p.rx; if (offMemo && offMemo.has(k0)) return offMemo.get(k0); const v = offPath0(p); if (_gtp.offMemo && _gtp.offMemo.key === _gtp.key) _gtp.offMemo.map.set(k0, v); else _gtp.offMemo = { key: _gtp.key, map: new Map([[k0, v]]) }; return v; };
+  const offPath0 = (p) => { for (let k = 0; k <= 24; k++) { const a = k / 12 * Math.PI * 2, ring = k < 12 ? 1.9 : 1.1, x = k === 24 ? p.x : p.x + Math.cos(a) * p.rx * ring / W.cellW, y = k === 24 ? p.y : p.y + Math.sin(a) * p.rx * ring * .5 / W.cellH + .1, c = gardenIslandBaseCell(x, y); if (!c || c.route || c.staticId || c.solid || c.freshwater || c.reservation === 'apron') return false; if (c.land && Math.max(gardenIslandCoastDistance(x, y), gardenTideRaiseAt(x, y)) > GARDEN_TIDE.reach.big + 10) return false; } return true; };   // (and below the strand line: the shelf lies on the beach, never up on the grass behind it)   // (the shelf never lies on a path, a building's footing or doorway, or a solid wall or rock: two rings of points, so a narrow wall is not missed)
   const pools = gardenTidePoolPlaces((p) => offPath(p) && clear(p));
   _gtp.drawn = pools; _gtp.drawnKey = _gtp.key;
   if (!pools.length) return;

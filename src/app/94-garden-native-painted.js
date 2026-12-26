@@ -734,8 +734,18 @@ window.GardenNativePainted = (function () {
     } }, key);
     g.composed = key; composeMs = Math.round(performance.now() - t0);
   }
+  /** (speed3) The garden's scene is gone (you left the garden): the ground layer kept for it, the one being retired and the planting drawn
+   *  in it are let go now. Kept, they held the whole dead scene until the garden was opened again, when ground() let them go anyway. */
+  function release(scene) {
+    if (cachedGround && cachedGround.scene === scene) { const old = cachedGround.layer; cachedGround = null; for (const l of [old, retiring]) if (l) try { l.destroy(true); } catch (e) { /* gone with its scene */ } retiring = null; }
+    const ofScene = im => !!im && (im.scene === scene || !im.scene);
+    if (plantingTall.some(t => ofScene(t.im))) { plantingTall = []; plantingCoverage.length = 0; }
+    if (lastPlanting.some(ofScene)) lastPlanting = [];
+    if (overLayer && (overLayer.scene === scene || overLayer.target && overLayer.target.scene === scene)) overLayer = null;
+    if (!cachedGround) lastInfo = null;   // (its meadow test read that world's cells; the next ground sets it again)
+  }
   function memory(scene) { const l = cachedGround && cachedGround.layer; return { groundBytes: l ? l.texturePx * 4 : 0, groundTextures: l ? l.live : 0 }; }
   function pendingGround() { const l = cachedGround && cachedGround.layer; return l && !retiring ? l.pendingInView() : 0; }
   function status() { const l = cachedGround && cachedGround.layer; return { wanted: wanted(), ready: ready(), groundMs, composeMs, K: l ? l.level : K, ground: l ? { level: l.level, chunks: l.chunks, live: l.live, MB: l.MB, medianMs: l.median, p95Ms: l.p95, worstSliceMs: l.sliceWorstMs } : null, planted: lastPlanting.length, spots: spotCounts, rebuilds, lastError: lastError || (window.GardenPaintGround && GardenPaintGround.lastError) || null }; }
-  return { wanted, ready, preload, ground, building, planting, fanSetts, trunks: () => plantingTrunks, tall: () => plantingTall.map(t => ({ x: t.x, y: t.y, h: t.h, w: t.im && t.im.displayWidth || t.h })), trunkFoot, fadeUnder, crownCovers, fishingCrownCovers, playerCanopies: () => plantingCoverage, status, objectImage, objectCanvas, paintIntoGround, compose, memory, pendingGround, get lastError() { return lastError; }, set lastError(v) { lastError = v; }, set overLayer(v) { overLayer = v; } };
+  return { wanted, ready, preload, ground, building, planting, fanSetts, trunks: () => plantingTrunks, tall: () => plantingTall.map(t => ({ x: t.x, y: t.y, h: t.h, w: t.im && t.im.displayWidth || t.h })), trunkFoot, fadeUnder, crownCovers, fishingCrownCovers, playerCanopies: () => plantingCoverage, status, objectImage, objectCanvas, paintIntoGround, compose, memory, pendingGround, release, get lastError() { return lastError; }, set lastError(v) { lastError = v; }, set overLayer(v) { overLayer = v; } };
 })();

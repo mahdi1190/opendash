@@ -424,21 +424,43 @@ function _gwSegHitsBox(e, x0, y0, x1, y1) {
 }
 /** Do feet (the box x0..x1, y0..y1) touch a landform: a cell wholly inside, an edge crossing the feet, or the feet inside? */
 function _gwFormHitsBox(f, x0, y0, x1, y1) {
-  let edgy = false;
+  let edgy = false; const F = _gwFormFast(f);
   for (let cy = Math.floor(y0); cy <= Math.floor(y1); cy++) for (let cx = Math.floor(x0); cx <= Math.floor(x1); cx++) {
-    const c = f.cells.get(cx + ',' + cy); if (!c) continue; if (c === 1) return true; edgy = true;
+    const c = F.cells.get((cy + 32768) * 65536 + cx + 32768); if (!c) continue; if (c === 1) return true; edgy = true;
     for (const e of c) if (_gwSegHitsBox(e, x0, y0, x1, y1)) return true;
   }
-  return edgy && _gwInPoly((x0 + x1) / 2, (y0 + y1) / 2, f.poly);
+  return edgy && _gwFormInPoly(F, (x0 + x1) / 2, (y0 + y1) / 2);
+}
+/** (speed3) A landform's outline read fast, the same answers: its cells under number keys (no key string made for every cell a foot
+ *  touches), and its edges by the row of the map they cross, so the inside test looks only at the edges a level line through the
+ *  point can cross (the same edges, sums and parity as _gwInPoly over the whole outline). Made once a form. */
+function _gwFormFast(f) {
+  const memo = _gw.formFast || (_gw.formFast = new WeakMap()); let F = memo.get(f); if (F) return F;
+  const cells = new Map(), rows = new Map(), P = f.poly;
+  for (const [k, v] of f.cells) { const c = k.indexOf(','); cells.set((Number(k.slice(c + 1)) + 32768) * 65536 + Number(k.slice(0, c)) + 32768, v); }
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const yi = P[i][1], yj = P[j][1]; for (let r = Math.floor(Math.min(yi, yj)); r <= Math.floor(Math.max(yi, yj)); r++) { let L = rows.get(r); if (!L) rows.set(r, L = []); L.push(P[i][0], yi, P[j][0], yj); } }
+  F = { cells, rows }; memo.set(f, F); return F;
+}
+function _gwFormInPoly(F, x, y) {
+  const L = F.rows.get(Math.floor(y)); let on = false; if (!L) return false;
+  for (let k = 0; k < L.length; k += 4) { const xi = L[k], yi = L[k + 1], xj = L[k + 2], yj = L[k + 3]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) on = !on; }
+  return on;
 }
 /** Do feet (half width fx, half depth fy, in cells) at x, y touch one of the boxes (or a landform's outline)? */
 function _gwSolidHit(x, y, fx, fy) {
   const S = _gw.solids; if (!S || !S.list.length) return false;
+  const C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows, ix = S.ixN === S.at.size ? S.ix : _gwSolidIx(S);   // (speed3: the cell's boxes by number, not a key string a cell)
   for (let cy = Math.floor(y - fy); cy <= Math.floor(y + fy); cy++) for (let cx = Math.floor(x - fx); cx <= Math.floor(x + fx); cx++) {
-    const rs = S.at.get(cx + ',' + cy); if (!rs) continue;
+    const rs = cx >= 0 && cy >= 0 && cx < C && cy < R ? ix[cy * C + cx] : S.at.get(cx + ',' + cy); if (!rs) continue;
     for (const r of rs) if (x + fx > r.x0 && x - fx < r.x1 && y + fy > r.y0 && y - fy < r.y1 && (!r.form || _gwFormHitsBox(r.form, x - fx, y - fy, x + fx, y + fy))) return true;
   }
   return false;
+}
+/** (speed3) The solid boxes' cell index by number (the same lists as S.at), made again if a cell is added. */
+function _gwSolidIx(S) {
+  const C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows, ix = new Array(C * R);
+  for (const [k, rs] of S.at) { const c = k.indexOf(','), x = Number(k.slice(0, c)), y = Number(k.slice(c + 1)); if (Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < C && y < R) ix[y * C + x] = rs; }
+  S.ix = ix; S.ixN = S.at.size; return ix;
 }
 /** Does a plot you have not bought yet let the feet through? It stops them where the painted garden draws its edge: a
  *  fence, wall or hedge ring in open country (94-garden-paint-vale-1valley.js), a knot of bramble and holly on every cell
@@ -742,6 +764,7 @@ function _gwGridNow(groundOnly) {
   // simulation step. Checking the clock and rebuilding its revision string for
   // every corner of every foot made route sampling needlessly expensive.
   if (_gw.boat && !groundOnly) return _gwContinuousBoatGrid(null);
+  if (_gw.routePin) return _gw.routePin;   // (speed3) inside one route search: the grid it began with (_gwRoute), not the clock and the revision string again for every point it tests
   if (_gw.frameActive && _gw.frameGrid && _gw.frameGrid === _gw.grid && _gw.frameRev === _gd.rev && _gw.frameWorks === _GD_WORKS_REV) return _gw.frameGrid;
   // Read the resident revision here; do not derive the shoreline for every
   // corner sampled by a route. _gwGrid resolves it when this memo expires.
@@ -1242,6 +1265,9 @@ function _gwLineClear(a, b, grid) {
 }
 /** The way from one point to another: [waypoints] ending exactly at `to`, as straight as it can be, or null. */
 function _gwRoute(from, to) {
+  // (speed3) one search sees one grid: held while it runs (on land; a boat's grid is worked out as before), so the hundreds of points
+  // it tests do not each read the clock and build the grid's revision string (a fifth of a far click's search)
+  if (!_gw.routePin && !_gw.boat) { const held = _gwGridNow(); if (held) { _gw.routePin = held; try { return _gwRoute(from, to); } finally { _gw.routePin = null; } } }
   { const way = gardenWonderWayRoute(from, to); if (way) return way; }   // over the stones to the island: along the line of them
   if (_gwLos(from, to, GW_CLEAR) || _gwLos(from, to)) return [{ x: to.x, y: to.y }];
   const raw = gardenPath(from, { x: Math.floor(to.x), y: Math.floor(to.y) }, true);
@@ -1250,6 +1276,7 @@ function _gwRoute(from, to) {
   const out = []; let at = { x: from.x, y: from.y }, i = 0;
   while (i < pts.length) {
     let j = pts.length - 1;
+    if (!i && j > 0) j--;   // (speed3: from the start, the straight line to the end was found shut just above)
     while (j > i && !_gwLos(at, pts[j], GW_CLEAR)) j--;
     out.push(pts[j]); at = pts[j]; i = j + 1;
   }

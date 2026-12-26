@@ -539,9 +539,13 @@ function _gwBugsSync(m) {
   if (!_gw.bugs) _gw.bugs = new Map();
   const layer = _gwBugsLayer(); if (!layer) return;
   const now = gardenBugsNow(m).filter(s => !(_gw.goneKeys && _gw.goneKeys.has(s.key))), keep = new Set();   // (one a friend netted is gone for you too)
+  // (speed3) a new hour brings a new set of creatures (the moths and glow-worms of the night): about 6 ms of them a call, the rest a
+  // moment later, so their drawing never adds a long task to the repaint that brought them
+  const t0 = performance.now(); let owed = false;
   for (const s of now) {
     keep.add(s.key);
     if (_gw.bugs.has(s.key)) continue;
+    if (performance.now() - t0 > 6) { owed = true; continue; }
     const def = gardenBugDef(s.id); if (!def) continue;
     const node = _gwEl('g', { class: 'gd-bug', 'data-bk': s.key, 'data-live': '1', 'data-z': String(s.y) });
     node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
@@ -551,6 +555,7 @@ function _gwBugsSync(m) {
   }
   for (const [k, b] of _gw.bugs) if (!keep.has(k)) { if (b.node && b.node.remove) b.node.remove(); _gw.bugs.delete(k); }
   _gw.bugsAt = performance.now();
+  if (owed && !_gw.bugsOwed) _gw.bugsOwed = setTimeout(() => { _gw.bugsOwed = 0; if (_gw.on && _gwBugsLayer()) _gwBugsSync(gardenHere()); }, 40);
 }
 function _gwBugBeachRoute(ax, ay, bx, by) {
   const W = GARDEN_WORLD, steps = Math.max(1, Math.ceil(Math.hypot((bx - ax) * W.cellW, (by - ay) * W.cellH) / 8));

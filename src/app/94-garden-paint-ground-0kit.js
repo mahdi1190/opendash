@@ -335,6 +335,12 @@ window.GardenPaintGround = (function () {
       else L.attach(parent);
     }
     function detach() { if (L) L.detach(); }
+    /** (speed3) The garden's scene is gone (you left the garden): its shadow layer and its sprites' shadows go now, as attach() lets them go
+     *  when the garden opens again (kept, they held the whole dead scene). The ovals are plain numbers and stay. */
+    function release(scene) {
+      if (at && at.scene === scene) { if (L) ok(() => L.destroy()); L = null; at = null; }
+      for (const [k, q] of items) if (q.scene === scene) items.delete(k);
+    }
     // Things that have no sprite of their own to lay over (a library building, a bench): a soft oval thrown the same way.
     // list: [{ id, x, y (base, world px), w, h, a }]; the whole set each time, and only what changed is painted again.
     const ovals = new Map();
@@ -346,7 +352,7 @@ window.GardenPaintGround = (function () {
     }
     /** What throws a shadow now (for checking a place): [{ id, x, y, w, h, sprite }] */
     const list = () => [...items.values()].map(q => ({ id: q.key.split('|').slice(-2).join('|'), x: Math.round(q.x), y: Math.round(q.y), w: Math.round(q.box[2] - q.box[0]), h: Math.round(-q.box[1]), sprite: true, gone: !!q.gone })).concat([...ovals].map(([id, o]) => ({ id: String(id), x: Math.round(o.q.x), y: Math.round(o.q.y), w: Math.round(o.q.w), h: Math.round(o.q.h), sprite: false })));
-    return { add, drop, attach, detach, blobs, list, get count() { return items.size + ovals.size; }, get layer() { return L; } };
+    return { add, drop, attach, detach, release, blobs, list, get count() { return items.size + ovals.size; }, get layer() { return L; } };
   })();
 
   /* ---------- 2. the ground kinds ---------- */
