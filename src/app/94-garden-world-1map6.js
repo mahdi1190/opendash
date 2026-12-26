@@ -110,23 +110,27 @@ function _m6LinkWhy(l, from) {
   const seen = (_gdG().wd || {})['m6.' + l.id]; if (l.one && !seen && from === 0) return l.kind === 'zip-line' ? 'The line only runs one way: down to here.' : 'It is shut from the other side. There must be another way round.';
   if (l.when === 'tide') { let t = null; try { t = typeof gardenTideNow === 'function' ? gardenTideNow() : null; } catch (e) { t = null; } if (from === 0 && t && !(t.low || t.level <= .35)) return 'The sea is over the steps. Come back at low water.'; }
   if (l.when === 'water2' && from === 0 && _m6.mere < 2) return 'Three steps, and then the water. There is a fourth one under it.';
-  if (l.when === 'act4' && from === 0 && !_m6Act(4)) return 'Clem has the bandstand stage nailed down.';
+  if (l.when === 'act4' && from === 0 && !_m6Act(4)) return 'Clem has the trap nailed down. The nails are new.';
   // you may walk beneath a region whose gate is shut, not come up inside it
   if (from) { const c = gardenIslandCells6(), z = _gi6At(c, 'zone', l.a.x, l.a.y); if (z && !_GD_LAND.has('zn-' + z)) { const r = c.regions.get(z); return `It is bolted above. ${r ? r.name : 'That land'} is not open yet.`; } }
   return '';
 }
 function _m6Act(n) { try { return typeof usAct === 'function' && usAct() >= n; } catch (e) { return false; } }
 /** Take the way l from the floor you are on. */
+const _m6Up = (s) => (s === 1 ? -1 : s === 2 ? 1 : 0), _m6Ease = (q) => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
+/** A ladder, a rope, a hatch, a lift: over to it, straight up or down it, and off at the end (how far across, how far up or down, of a way that is q done). */
+function _m6Side(R, q) { return R.up ? _m6Ease((q - .78) / .22) : _m6Ease(q / .22); }
+function _m6Rise(R, q) { return Math.max(0, Math.min(1, R.up ? (q - .04) / .78 : (q - .18) / .78)); }
 function gardenLinkGo(l) {
   if (!l || _m6.ride) return false; const from = _m6.pl, to = from === l.a.layer ? l.b : l.a, why = _m6LinkWhy(l, from); if (why) { if (typeof gardenToast === 'function') gardenToast(why, { icon: 'lock' }); return true; }
   if (l.one && from) { const g = _gdG(); if (!g.wd['m6.' + l.id]) { g.wd['m6.' + l.id] = 1; _gdSave(); if (l.kind !== 'zip-line' && typeof gardenToast === 'function') gardenToast(`Open from both sides now: ${l.name}.`, { icon: 'door-open' }); } }
-  _m6.off = l.id; const A = { x: _gw.px, y: _gw.py }, d = Math.hypot(to.x - A.x, (to.y - A.y) * .8), up = to.layer > from || from === 1;
-  _m6.ride = { link: l, from: A, to, s0: from, s1: to.layer, t: 0, T: l.kind === 'zip-line' ? Math.max(1.4, d / 9) : /ladder|rope/.test(l.kind) ? 1.15 : .55, pose: l.kind === 'zip-line' ? 'hang' : /ladder|rope|trapdoor|hatch/.test(l.kind) ? 'climb' : '', up, zip: l.kind === 'zip-line' }; _gw.path = []; return true;
+  _m6.off = l.id; const A = { x: _gw.px, y: _gw.py }, d = Math.hypot(to.x - A.x, (to.y - A.y) * .8), up = _m6Up(to.layer) > _m6Up(from), straight = /ladder|rope|trapdoor|hatch|lift/.test(l.kind);
+  _m6.ride = { link: l, from: A, to, s0: from, s1: to.layer, t: 0, T: l.kind === 'zip-line' ? Math.max(1.4, d / 9) : /lift/.test(l.kind) ? 2.6 : /ladder|rope/.test(l.kind) ? 2.1 : straight ? 1.7 : .9, straight, pose: l.kind === 'zip-line' ? 'hang' : /ladder|rope|trapdoor|hatch/.test(l.kind) ? 'climb' : '', up, zip: l.kind === 'zip-line' }; _gw.path = []; return true;
 }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
   if (!GARDEN_MAP6 || !_gw.on) return false; const R = _m6.ride;
-  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.cart && R.mid) { const P = R.mid, f = e * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); _gw.px = P[i][0] + (P[i + 1][0] - P[i][0]) * (f - i); _gw.py = P[i][1] + (P[i + 1][1] - P[i][1]) * (f - i); } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
+  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.cart && R.mid) { const P = R.mid, f = e * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); _gw.px = P[i][0] + (P[i + 1][0] - P[i][0]) * (f - i); _gw.py = P[i][1] + (P[i + 1][1] - P[i][1]) * (f - i); } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
   // a stair, a cave mouth, a ramp: walked on to, no question asked
@@ -134,7 +138,7 @@ function gardenMap6Frame(dt) {
   return false;
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
-function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : q * q * (3 - 2 * q), a: R.from, b: R.to, pose: R.pose, zip: !!R.zip, cart: R.cart || '' }; }
+function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.pose, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '' }; }
 /* ---------- carts, ferries: the quick ways about ---------- */
 function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
 function _m6RideWay(r) {

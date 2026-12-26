@@ -47,8 +47,6 @@ VB.frames.push(function lights() {
     it.flick = true; const b = it.box, z = b.max.z; V.play([0, .07, .13, .24, .34].map((at, j) => ({ at, d: 0, on: () => setLit(it, j % 2 ? !want : want) })).concat([{ at: .34, d: 0, on: () => { if (want && VB.isNear(it.x, it.y * ZS, 16)) V.fx('spark', { x: it.x, y: lerp(b.min.y, b.max.y, home ? .3 : .85), z, n: 5, w: (b.max.x - b.min.x) * .6 }); } }]), { then: () => { it.flick = false; setLit(it, want); } }); }
 });
 
-/* ---------- smoke ---------- */
-const sm = new THREE.Vector3(); let smT = 0; VB.frames.push(function smoke(dt) { smT += dt; if (smT < .32) return; smT = 0; const cold = S.season === 'winter' || S.season === 'autumn', h = S.light ? S.light.h : 12; for (const it of W3.items.values()) { const q = it.node.userData.smoke; if (!q || !VB.isNear(it.x, it.y * ZS, 26)) continue; if (!cold && hs(it.key) > .45 && h > 8 && h < 17) continue; sm.set(q[0], q[1], q[2]); it.node.localToWorld(sm); V.fx('smoke', { x: sm.x, y: sm.y, z: sm.z, n: 1, w: .06 }); } });
 
 /* ---------- feet, breath ---------- */
 const leafy = () => S.season === 'autumn', frame1 = Actor.prototype.frame;
