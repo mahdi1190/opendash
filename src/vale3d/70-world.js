@@ -56,9 +56,12 @@ V.parts.push({ name: 'fixed', build() {
 } });
 /* a landmark is made while you are within sight of it (the tall ones from further) */
 const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + S.cam.dist * 1.2 + (p.tall || 0) * 6; };
+/** The map's own word on where a building or a landmark stands and which way it looks (its walls, its door and the paths to it follow that, so the picture must). */
+let _own = null;
+function mapOwn() { const D = GardenIslandLayout.data; if (_own && _own.D === D) return _own; _own = new Map(); _own.D = D; for (const m of D.static || []) if (m.cx != null) _own.set(m.id, { x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, turn: m.turn || 0, kind: m.kind, v: m.v }); return _own; }
 V.syncProps = function () {
   W3.propAt = { x: U.uFocus.value.x, z: U.uFocus.value.z };
-  const list = typeof gardenPropsNow === 'function' ? gardenPropsNow().slice() : GardenIslandLayout.data.static, seen = new Set(); let v = 0;
+  const own = mapOwn(), list = (typeof gardenPropsNow === 'function' ? gardenPropsNow() : GardenIslandLayout.data.static).map(p => { const m = own.get(p.id); return m ? Object.assign({}, p, m) : p; }), seen = new Set(); let v = 0;
   if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const has = new Set(list.map(p => p.id)); for (const p of GardenIslandLayout.data.static) if (p.added && !has.has(p.id)) list.push(p); }   // (the new map's own houses: nobody's shop, always there)
   for (const p of list) {
     const nm = PROP_NAME[p.id], id = nm ? nm[0] : V.has(p.id) ? p.id : V.has(p.art) ? p.art : V.has('ld-' + p.art) ? 'ld-' + p.art : V.has(p.kind) ? p.kind : null; if (!id) continue; const key = 'prop:' + p.id, sig = [id, p.x, p.y, p.w, p.h, p.turn || 0].join(); seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; const x = p.cx || p.x + p.w / 2, big = p.h > 1 || p.w > 2, y = p.cy || p.y + p.h / 2, pier = /^pier/.test(p.id); let foot = 1e9;

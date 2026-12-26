@@ -11,7 +11,7 @@ const MAP = V.map6 = { rows: null, on: new Map(), shapes: new Map(), at: null, u
 const floorNow = () => (typeof gardenLayer === 'function' ? gardenLayer() : 0);
 /** One shape for every thing of the same kind and size (three hands of each); things with moving parts keep their own parts. */
 function mapBuild(kind, o) {
-  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.w ? o.w.toFixed(1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
+  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.make(kind, Object.assign({}, o, { seed: kind + v })), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
@@ -23,7 +23,7 @@ function seatOf(q) {
   if (Math.max(f[1] - f[0], f[3] - f[2]) < 1.3) return { y: at((f[0] + f[1]) / 2, (f[2] + f[3]) / 2), rz: 0 }; let lo = 1e9; for (const x of [f[0], 0, f[1]]) for (const z of [f[2], 0, f[3]]) lo = Math.min(lo, at(x * .92, z * .92)); return { y: lo + clamp((at(0, f[3]) - lo) * .5, 0, .3), rz: 0 };
 }
 function mapRows() {
-  const D = GardenIslandLayout.data, T = D.things, own = new Set(D.static.map(p => p.id)), out = []; T.rows.forEach((r, i) => { const kind = T.kinds[r[0]], K = T.kind[kind]; if (!K || K.cat === 'tree' && kind.startsWith('tree-') || own.has(r[5]) || !V.has(kind) && /^tree-/.test(kind)) return; const id = r[5] || 'pt-' + i, x = r[1], y = r[2]; out.push({ id, key: 'map:' + id, kind, x, y, z: y * ZS, turn: r[3] || 0, floor: r[4] || 0, name: r[6] || '', w: r[7] || 0, v: r[8], K, foot: K.foot, big: Math.max(K.foot[1] - K.foot[0], K.h || 1) }); }); return out;
+  const D = GardenIslandLayout.data, T = D.things, own = new Set(D.static.map(p => p.id)), out = []; T.rows.forEach((r, i) => { const kind = T.kinds[r[0]], K = T.kind[kind]; if (!K || K.cat === 'tree' && kind.startsWith('tree-') || own.has(r[5]) || !V.has(kind) && /^tree-/.test(kind)) return; const id = r[5] || 'pt-' + i, x = r[1], y = r[2]; out.push({ id, key: 'map:' + id, kind, x, y, z: y * ZS, turn: r[3] || 0, floor: r[4] || 0, name: r[6] || '', w: r[7] || 0, v: r[8], K, foot: K.foot, big: Math.max(K.foot[1] - K.foot[0], K.h || 1) }); }); if (V.wayRows) out.push(...V.wayRows(T)); return out;
 }
 const marker = (o) => { const k = new Kit('marker'); k.cyl(.05, .06, .7, '#8a6b4c', { seg: 7 }); k.sign(.5, .3, '#c99a62', { y: .55 }); return { g: new THREE.Group().add(V.mesh(k)), parts: null }; };
 /** A house whose roof is walked on is built to that very height (null: its own). */
@@ -35,7 +35,7 @@ function pierRow(q) {
   g.add(V.mesh(k, V.mats.over)); const it = placeItem(q.key, 'prop', q.id, g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, y: base }); it.model = q.kind; it.floor = q.floor; it.name = q.name; g.visible = seen(q.floor);
 }
 function putRow(q) {
-  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
+  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
 /* what you can see from the floor you are on: under the ground, only what is under it */
@@ -62,7 +62,7 @@ function overFloors() {
     if (kind === 'rope-bridge' || kind === 'roof-plank') { const a = p.line[0], b = p.line[p.line.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz), q = build(kind, { w: len, len, d: p.w || 1.2, seed: P.id + a[0], id: P.id }), pg = new THREE.Group(); q.g.rotation.z = Math.atan2(b[2] - a[2], len); pg.add(q.g); add(pg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 * ZS, (a[2] + b[2]) / 2, Math.atan2(-dz, dx)); continue; }
     const k = new Kit(P.id + kind); if (p.line) { const L1 = deckRun(k, p, kind === 'viaduct' || kind === 'ledge'); if (kind === 'viaduct') archesUnder(k, p, L1); } else if (p.box) { const [x, y, w, d, t] = p.box; k.group({ x, z: y * ZS, y: p.h, ry: -(t || 0) * Math.PI / 180 }, () => { const n = Math.max(2, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n * .97, .06, d, ['#8f7452', '#7d6446', '#9d8160'][i % 3], { x: -w / 2 + (i + .5) * w / n, y: -.06, lite: 1, r: .015, vary: .08 }); }); } if (k.P.length) { const m = V.mesh(k); m.updateMatrixWorld(true); g.add(m); }
   } catch (e) { console.warn('[vale3d] ' + P.id, e); } }
-  g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; }); return g;
+  if (V.wayLines) V.wayLines(g); g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; }); return g;
 }
 /** What a floor is lit and drawn as: under the ground the sky goes, and only your light and the lamps are left. */
 function floorTo(f) { MAP.floor = f; const under = f === 1; if (under && !MAP.under) { MAP.under = underFloor(); S.scene.add(MAP.under); } if (MAP.under) MAP.under.visible = under; if (MAP.over) MAP.over.visible = !under; S.land.visible = !under; for (const it of W3.items.values()) it.node.visible = seen(it.floor || 0); for (const n of S.things.children) if (n.isInstancedMesh) n.userData.up = !under; V.underground = under; }
@@ -81,7 +81,7 @@ V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor 
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
 V.stand = (x, y, floor) => {
-  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return stand0(x, y) + .3; return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
+  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return stand0(x, y) + .3; if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */

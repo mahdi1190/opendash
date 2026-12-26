@@ -79,9 +79,10 @@ V.Kit = Kit;
 
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
-const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) } }; Object.assign(U, HOLE);
-const GLSL_HOLE = 'uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
-const HOLE_CUT = `if (uHole.w > 0. && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); if (ign(gl_FragCoord.xy) > smoothstep(.55, 1.15, hd) + .08) discard; }`;
+const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
+Object.assign(U, HOLE);
+const GLSL_HOLE = 'uniform float uNearCut; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
+const HOLE_CUT = `if (uHole.w > 0. && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); if (ign(gl_FragCoord.xy) > smoothstep(.55, 1.15, hd) + .08) discard; } if (uNearCut > 0. && ign(gl_FragCoord.xy) > smoothstep(.3, .46, 1. / gl_FragCoord.w / uNearCut)) discard;`;
 /* A crown over you opens much wider than a wall does. */
 const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.55, 1.15, hd) + .08', 'smoothstep(.35, 1.1, hd) + .05');
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
@@ -105,4 +106,4 @@ class Scatter {
   refresh(fx, fz) { if (!this.meshes) return; let k = 0; const r2 = this.reach * this.reach; for (const s of this.sites) { if (!s.on) continue; const dx = s.x - fx, dz = s.z - fz; if (dx * dx * .55 + dz * dz > r2) continue; for (const m of this.meshes) { m.instanceMatrix.array.set(s.m, k * 16); const a = m.instanceColor.array; a[k * 3] = s.c; a[k * 3 + 1] = s.c; a[k * 3 + 2] = s.c; } k++; } for (const m of this.meshes) { m.count = k; m.visible = k > 0; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, k * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } this.dirty = false; }
 }
 V.Scatter = Scatter; const _sf = { x: 1e9, z: 1e9 };
-V.parts.push({ frame() { const f = U.uFocus.value, moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5; if (moved) { _sf.x = f.x; _sf.z = f.z; } const far = Math.max(1, S.cam.dist / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });
+V.parts.push({ frame() { U.uNearCut.value = V.playing && !V.cine && !V.underground && !(V.inside && V.inside.on) ? S.cam.dist : 0; const f = U.uFocus.value, moved = Math.abs(f.x - _sf.x) + Math.abs(f.z - _sf.z) > 2.5; if (moved) { _sf.x = f.x; _sf.z = f.z; } const far = Math.max(1, S.cam.dist / 18); for (const s of scatters) if (moved || s.dirty || s._far !== Math.round(far * 4)) { const r = s.reach; s.reach = r * far; s.refresh(f.x, f.z); s.reach = r; s._far = Math.round(far * 4); } } });
