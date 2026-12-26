@@ -147,7 +147,7 @@ async function a3dFour(boxes, it, stillWanted) {
   const V = await a3dLoad();
   for (const [key, box] of boxes) {
     if (!stillWanted()) return; const host = document.createElement('div'); host.className = 'od-3d'; box.replaceChildren(host); let film = null;
-    try { film = V.opening(host, a3dSpec(it, { time: key }), { quality: 0.7 }); await film.ready; const src = film.at(1), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = 'od3-canvas'; film.stop(); film = null; host.replaceChildren(c); host.classList.add('is-ready'); }
+    try { film = V.opening(host, a3dSpec(it, { time: key }), { quality: 1 }); await film.ready; const src = film.at(1), c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); c.className = 'od3-canvas'; film.stop(); film = null; host.replaceChildren(c); host.classList.add('is-ready'); }
     catch (e) { if (film) film.stop(); if (box.isConnected) box.textContent = 'This scene could not be drawn in 3D here.'; }
   }
 }
