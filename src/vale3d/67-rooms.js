@@ -145,7 +145,7 @@ def('cellar', {
 
 /* ============================================================ THE LAMPLIGHTER'S CUPBOARD: five wicks on one wire ============================================================ */
 def('lampcup', {
-  wall: 'planksV', finish: 'hff-boards', w: 8.5, d: 4.6, floor: { x0: 140, x1: 820, y0: 410, y1: 566 }, win: [], mood: { sun: .1, hemi: .4, bg: '#06070f', dim: .34 }, lamps: [['#ffbe68', 0, 0, 1.8, -1.2, 9], ['#6a86d8', 9, .3, 2.3, .8, 8]], clear: [[-5, 5, .16, 2.0, -3, 2.6]],
+  wall: 'planksV', finish: 'hff-boards', w: 8.5, d: 4.6, floor: { x0: 140, x1: 820, y0: 410, y1: 566 }, win: [], mood: { sun: .3, hemi: .8, bg: '#06070f', dim: .62 }, lamps: [['#ffbe68', 0, 0, 1.8, -1.2, 9], ['#6a86d8', 9, .3, 2.3, .8, 8]], clear: [[-5, 5, .16, 2.0, -3, 2.6]],
   make(G) {
     const k = G.k, B = G.back, z = B + .42; k.group({ z }, () => { plank(k, 5.7, .56, .09, .68, 0, OAK[1], { rz: .006 }); k.box(5.6, .1, .04, OAK[2], { y: .62, z: .29, r: .01 }); for (const x of [-2.7, -.9, .95, 2.7]) { k.box(.13, .68, .13, OAK[3], { x, z: .16, r: .015 }); k.tube([[x, .34, .14], [x, .6, -.18]], .035, OAK[3], { seg: 5 }); }
       // the one wire, twisted round every cup, and the join somebody made in the middle
