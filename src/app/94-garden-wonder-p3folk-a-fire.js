@@ -223,6 +223,9 @@ p3On('rows', (px, py) => {
   if (!_p3aDusk(m)) return [];
   const T = _p3aThing(px, py, 3);
   if (T) return [{ key: 'p3a-sit', act: 'p3', src: 'p3a:' + T.thing, run: () => _p3aStart(T), words: P3_FIRE_SAY.sit, x: T.x, y: T.y, promptY: T.y - 2.4, pri: 0.85 }];
+  // (open grass is everywhere: it is offered once you have stood a while with nothing else to do here, never in front of a thing's own prompt)
+  { const k = px.toFixed(1) + ',' + py.toFixed(1), now = performance.now(); if (_p3a.stillK !== k) { _p3a.stillK = k; _p3a.stillT = now; } if (now - _p3a.stillT < 5000) return []; }
+  if (typeof gardenPlayActRows === 'function' && gardenPlayActRows(px, py).length || typeof gardenFolkActRows === 'function' && gardenFolkActRows(px, py).length) return [];
   if (!_p3aGround(px, py)) return [];
   const site = _p3aSiteNear(px, py); if (!site) return [];
   return [{ key: 'p3a-light', act: 'p3', src: 'p3a:light', run: () => _p3aLight(site), words: P3_FIRE_SAY.light, x: px, y: py, promptY: py - 2.4, pri: 0.4 }];
