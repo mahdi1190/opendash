@@ -25,7 +25,7 @@ const P3_FLOATS = Object.freeze(['leaf', 'leaf', 'twig', 'leaf', 'boot', 'twig',
 /* ---------- who does it today, and where ---------- */
 function _p3cDoer(C, m) { const here = typeof _p3fRows === 'function' ? _p3fRows(m) : []; for (const id of [C.who].concat(C.alt || [])) if (here.includes(id)) return id; return ''; }
 function _p3cToday(m) { if (!m || m.visit) return null; const C = p3ChoreToday(m.season, p3Weekday(m.today)); if (!C) return null; const who = _p3cDoer(C, m); return who ? { C, who } : null; }
-function _p3cHomeDoor(who) { try { const H = _vfr.homes.get(who); if (H && H.kind !== 'road' && !(_vfr.away && _vfr.away.has(who))) return _vfr.ctx && _vfr.ctx.door ? _vfr.ctx.door(H) : _vfrDoorOf(H); } catch (e) { /* none */ } try { const P = gardenVillagePlaza(); if (P) return { x: P.cx, y: P.cy }; } catch (e) { /* none */ } return GARDEN_WORLD.start ? { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 } : null; }
+function _p3cHomeDoor(who) { try { const H = _vfr.homes.get(who); if (H && H.kind !== 'road' && !(_vfr.away && _vfr.away.has(who))) return _vfr.ctx && _vfr.ctx.door ? _vfr.ctx.door(H) : _vfrDoorOf(H); } catch (e) { /* none */ } try { const P = p3Square(); if (P) return { x: P.cx, y: P.cy }; } catch (e) { /* none */ } return GARDEN_WORLD.start ? { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 } : null; }
 function _p3cMills() { try { return gardenAffordThings().filter(t => t.kind === 'mill'); } catch (e) { return []; } }
 function _p3cOpen(x, y) { try { return !gardenZoneLockAt(Math.floor(x), Math.floor(y)); } catch (e) { return true; } }
 function _p3cWet(x, y) { try { const t = gardenTerrainAt(x, y); return t === 'water' || t === 'deep'; } catch (e) { return false; } }

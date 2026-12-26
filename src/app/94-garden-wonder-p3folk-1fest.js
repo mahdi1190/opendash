@@ -54,13 +54,39 @@ function _p3fStep(budget) {
 }
 /** Does today's small day stand anything that stops the feet (the harvest table, a fire of our own)? */
 function _p3fSolid() { return !!(_p3f.done && (_p3f.at.feast || (_p3f.at.fire && _p3f.at.fire.own))); }
+/** The squares a small day can be held on, nearest where you arrive first (the village's own plaza when the layout tells of no others). */
+function _p3fPlazas(m) {
+  const out = []; let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
+  const L = ((D && D.presentation) || {}).plazas || [], st = (D && D.anchors && D.anchors.start) || GARDEN_WORLD.start;
+  if (st) for (const pz of L) {
+    if (!Number.isFinite(pz.rx) || pz.rx * (pz.ry || pz.rx) < 8 || Math.hypot(pz.x - st.x, pz.y - st.y) > 34 || !_vkOpen(pz.x, pz.y, m)) continue;
+    const ring = []; for (let k = 0; k < 32; k++) { const a = k / 32 * Math.PI * 2; ring.push({ x: pz.x + Math.cos(a) * pz.rx, y: pz.y + Math.sin(a) * (pz.ry || pz.rx) }); }
+    out.push({ id: pz.id, x: pz.x, y: pz.y, cx: pz.x, cy: pz.y, ring, half: 1, lawn: Array.isArray(pz.lawn) && pz.lawn.length > 2 ? pz.lawn : null, shape: null, square: null, route: pz.route || '', d: Math.hypot(pz.x - st.x, pz.y - st.y) });
+  }
+  out.sort((a, b) => a.d - b.d);
+  if (!out.length) { const P = typeof gardenVillagePlaza === 'function' ? gardenVillagePlaza() : null; if (P) out.push(P); }
+  return out;
+}
+/** The square at the heart of things: the one nearest where you arrive (kept per layout and opened land). */
+let _p3sq = { key: '', P: null };
+function p3Square() {
+  try { const D = gardenIslandData(), m = _p3M() || {}, key = (D && D.id) + '|' + (m.areas || []).length; if (_p3sq.key !== key) _p3sq = { key, P: _p3fPlazas(m)[0] || null }; return _p3sq.P; } catch (e) { return null; }
+}
+/** Look on each square in turn until every kind has its place. */
 function* _p3fGen(m, kinds) {
   if (!kinds.length) return;
   yield;
-  const P = typeof gardenVillagePlaza === 'function' ? gardenVillagePlaza() : null;
+  const L = _p3fPlazas(m);
+  if (!L.length) { yield* _p3fGenOn(m, kinds, null); return; }
+  for (let i = 0; i < L.length; i++) {
+    const left = kinds.filter(k => !(k === 'feast' || k === 'fire' ? _p3f.at[k] : i)); if (!left.length) break;
+    yield* _p3fGenOn(m, left, L[i]);
+  }
+}
+function* _p3fGenOn(m, kinds, P) {
   const ctx = P && typeof _vkCtx === 'function' ? _vkCtx(m, P) : null;
   yield;
-  const own = typeof _vk !== 'undefined' && _vk.plan ? _vk.plan.pieces : [];   // (today's kit counts: a market's stalls)
+  const own = (typeof _vk !== 'undefined' && _vk.plan ? _vk.plan.pieces : []).concat(_p3f.at.feast ? [{ kind: 'longtable', x: _p3f.at.feast.x, y: _p3f.at.feast.y }] : []);   // (today's kit counts: a market's stalls)
   if (kinds.includes('feast')) {
     if (!P || !ctx) _p3f.why.feast = 'no village plaza';
     else {

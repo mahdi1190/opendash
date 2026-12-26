@@ -401,6 +401,15 @@ function _p3aFreeSeat(R, order) {
   for (const k of order) { const q = R.F.seats[k]; if (q && !taken.has(k)) return k; }
   return -1;
 }
+/** E while you sit by the fire: your marshmallow in, then out (true when there was one to see to). */
+function p3FireKey() {
+  try {
+    const R = _vgm.R, p = R && R.game === 'fire' && R.data && R.data.ph === 'm' ? R.people.get(_vgMeSlot()) : null;
+    if (p) { if (p.mm) return false; _p3aMmPress(R, p, _gw.px, _gw.py); return true; }
+    const G = _vgm.G; if (G && G.game === 'fire' && G.data && G.data.ph === 'm' && !G.data.mm) { _p3aMmPressGuest(G, _gw.px, _gw.py); return true; }
+  } catch (e) { /* stand up */ }
+  return false;
+}
 /** Sit down on your seat (walk there, then sit facing the fire). */
 function _p3aSitMe(F, seat) {
   if (!F || !seat || typeof gartActRun !== 'function') return;
