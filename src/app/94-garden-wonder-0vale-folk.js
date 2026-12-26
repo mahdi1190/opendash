@@ -382,7 +382,7 @@ function _vfrStep(V, dt, speedMul) {
     const p = V.path[0], dx = (p.x - V.x) * G.cellW, dy = (p.y - V.y) * G.cellH, d = Math.hypot(dx, dy);
     if (d <= left) { V.x = p.x; V.y = p.y; V.path.shift(); left -= d; continue; }
     const nx = V.x + dx / d * left / G.cellW, ny = V.y + dy / d * left / G.cellH;
-    const who = _vfrIntoYou(V, nx, ny);
+    const who = V.visit && V.visit.pair && Math.hypot(V.visit.at.x - nx, V.visit.at.y - ny) < 2.6 ? null : _vfrIntoYou(V, nx, ny);   // (the seat next to yours: right up to it)
     if (who) { const now = performance.now(); if (!V.bumpT) V.bumpT = now; else if (now - V.bumpT > 900) { V.bumpT = 0; if (!_vfrRoundYou(V, who)) { V.path = null; V.pathFor = ''; V.noWay = false; } } V.waiting = true; return false; }   // (no room either side: the way is looked for again, from here)
     V.bumpT = 0; V.waiting = false;
     V.x = nx; V.y = ny; _vfrHeadTo(V, dx, dy, dt); left = 0;
