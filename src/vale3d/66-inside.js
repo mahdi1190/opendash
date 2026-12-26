@@ -91,6 +91,8 @@ IN.overSpecial = function (id, x, y) { const Q = IN.sp; let b = null; try { for 
 IN.to = (x, y, h) => { v1.set(x, h, y).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h }; };
 /** Over a spot of the room (its pixels), on the screen: a piece's own top when it is given. */
 IN.over = function (x, y, u) { const it = u != null && IN.items.get(u); if (it) return IN.to((it.box.min.x + it.box.max.x) / 2, it.box.max.z, it.box.max.y + .12); return y < 400 ? IN.to(FX(x), BACK, Math.max((400 - y) / PX, y > 280 ? 1.75 : 0)) : IN.to(FX(x), FZ(y), 1.4); };
+/** Never across your own face: a prompt that would hang there goes over your head instead. */
+for (const n of ['over', 'overSpecial']) { const was = IN[n]; IN[n] = function (...a) { const q = was.apply(IN, a), me = typeof _grm !== 'undefined' && _grm.me; if (!q || !me || !IN.overHead) return q; const top = IN.overHead(me.x, me.y), foot = IN.sp ? (() => { const p = IN.sp.sp.at(me.x, me.y); return IN.to(p.x, p.z, p.y); })() : IN.to(FX(me.x), FZ(me.y), 0); if (Math.abs(q.x - top.x) < 125 && q.y > top.y && q.y < foot.y) q.y = top.y; return q; }; }
 /** Over the head of somebody standing at x, y in this room. */
 IN.overHead = function (x, y) { if (!IN.sp) return IN.to(FX(x), FZ(y), 1.5); const p = IN.sp.sp.at(x, y); return IN.to(p.x, p.z, p.y + 1.5); };
 const plane = (n, c, R) => { const d = R.direction[n]; if (Math.abs(d) < 1e-6) return null; const q = (c - R.origin[n]) / d; return q > 0 ? R.at(q, new THREE.Vector3()) : null; };
