@@ -379,7 +379,7 @@ function _glvFollowGo(x, y) { _glv.followGo = true; try { gardenWalkToPoint({ x,
 function _glvHigh5(A) {
   gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => {
     if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true });
-    _glvSend('em', { c: 'do', e: 'high5', to: A.w });
+    _glvSend('em', { c: 'do', e: 'high5', to: A.w }); if (window.Vale3D && Vale3D.high5) Vale3D.high5('me', A.w);
     _gllFloat(_glvSvg(), A.x - 0.35, A.y - 1.4, '✋', '');
   }, { radius: 2 });
 }
@@ -463,7 +463,7 @@ function _glvEvent(ev) {
       const A = _gll.actors.get(ev.w); if (!A) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
-      else if (ev.c === 'do' && ev.e === 'high5') { _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === _glv.w ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === _glv.w) _gllFloat(_glvSvg(), A.x, A.y - 1.4, '🚶', A.n);
       return;
     }

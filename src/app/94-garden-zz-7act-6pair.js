@@ -22,6 +22,10 @@ photo-board|Be the other half|Put two faces through the board. For a moment we w
 brazier|Share the fire|Warmed our hands and said nothing, which was the best part.|Don’t mind me. My hands have been cold since about October.
 mine-cart|Sit on the coal|Rode the tub while somebody else pushed. This is how the big houses got built.|Mind the bumps. That’s my good coat on that coal.
 handbells|Take the other bells|Rang the handbells between us, and only hit one of us.|You do the odd ones. I’ll do the ones that are left.
+ball|Kick it back|Kicked a ball back and forth with somebody until we both forgot what we had come out for.|I was very nearly picked for the village, once. Somebody else was free.
+quoits|Take turns|Took turns at the rings. We agreed not to keep score, and both kept score.|I’ll have you know I once did this for money. A penny.
+coconut-shy|Take turns|Took turns throwing things at wooden faces. It is more use than talking about it.|That one in the middle never paid me back.
+skittles|Take turns|Bowled against somebody. The tenth place in the row is still empty.|Nine of them. There were always ten when I was a lad.
 barrel-organ|Dance to it|Danced to the organ in front of everybody, meaning a duck.|Oh, I know this one. Nobody’s ever proud of knowing this one.
 gramophone|Dance to it|Danced to the same four bars, over and over, and didn’t mind.|Same four bars? Good. I only know four bars’ worth of steps.
 `.trim().split('\n').map(l => { const [kind, verb, first, say] = l.split('|'); return Object.freeze({ kind, verb, first, say }); }));
@@ -53,6 +57,7 @@ function gardenPairTick() {
 function gardenPairAgain(c) {
   if (!c || !_gprRow(c.id) || performance.now() - (c.since || (c.since = c.t0)) > 30 * 60000) return false;
   c.t0 = performance.now(); c.playT = c.t0; if (c.mate && c.row.sound) { try { gardenSfx(c.row.sound); } catch (e) { /* quiet */ } }
+  if (c.mate && c.row.play === 'ball') { c.kept = (c.kept || 0) + 1; if (c.kept === 10 || c.kept === 25 || c.kept % 50 === 0) { try { gardenToast(`That’s ${c.kept} there and back without losing it.`); if (c.kept === 25 && !gpVisiting()) _grGive('rally', { x: 15 }); } catch (e) { /* fine */ } } } else c.kept = 0;
   _gaTell(c.id, c.x, c.y); return true;
 }
 /* ---------- a villager joins in ---------- */

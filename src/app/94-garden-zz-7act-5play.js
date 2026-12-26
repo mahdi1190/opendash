@@ -119,6 +119,7 @@ function gardenPlayThings() {
   let D = null; try { D = gardenIslandData(); } catch (e) { return []; } const T = D && D.things; if (!T || !T.rows) return [];
   if (_gap.data === T) return _gap.list; _gap.data = T; _gap.list = [];
   T.rows.forEach((r, n) => { const kind = T.kinds[r[0]]; if (GARDEN_PLAY.has(kind)) _gap.list.push({ id: r[5] || 'pt-' + n, kind, x: r[1], y: r[2], turn: r[3] || 0, layer: r[4] || 0, name: r[6] || '', v: r[8] || 0 }); });
+  if (typeof gardenMore6 === 'function' && typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const r of gardenMore6()) if (GARDEN_PLAY.has(r.art || r.kind)) _gap.list.push({ id: r.id, kind: r.art || r.kind, x: r.x, y: r.y, turn: r.turn || 0, layer: r.layer || 0, name: r.name || '', v: r.v || 0 });
   return _gap.list;
 }
 /** The floor you are on: 0 the ground, 1 below, 2 overhead (the new map's walk says; the ground until it does). */
