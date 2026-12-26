@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.0.2] - 2026-12-26
+
+### Fixed
+
+- The update to version 3 could stop with "The move would lose 1 things" and go back to the old version. The check on your garden's start date was wrong; nothing was ever lost.
+
 ## [3.0.1] - 2026-12-26
 
 ### Fixed
