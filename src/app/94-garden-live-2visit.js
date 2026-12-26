@@ -129,7 +129,7 @@ function gardenLiveOverlay(fid, data) {
 /* ---------- you, walking ---------- */
 /** You walked: they see where you are going. (The route is your own: your feet know this garden as well as theirs do.) */
 function _glvWalked(pt) {
-  if (!_glv.followGo) _glv.follow = null;
+  if (!_glv.followGo) { _glv.follow = null; if (typeof gardenHandsSelf === 'function') gardenHandsSelf(); }
   if (!_glvLive()) return;
   _glv.lastGo = Date.now(); _glv.goX = pt.x; _glv.goY = pt.y;   // clock-ok: spacing messages
   _glvGoSend(pt.x, pt.y);
@@ -369,6 +369,7 @@ function _glvPersonMenu(A) {
     go('Wave', 'hand', () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('wave', { quiet: true }); _glvSend('em', { c: 'em', e: 'wave', to: A.w }); });
     go('High five', 'hand', () => _glvHigh5(A));
     go(_glv.follow === A.w ? 'Stop following' : 'Follow', 'footprints', () => { _glv.follow = _glv.follow === A.w ? null : A.w; _glvSend('em', { c: 'do', e: _glv.follow != null ? 'follow' : 'unfollow', to: A.w }); if (_glv.follow != null) _glvFollowGo(A.x - 0.8, A.y + 0.3); });
+    go(gardenHandsWith(_glv.w, A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A));
     if (!glMayDo(_glv.lv, 'drop')) go('Give something', 'gift', () => _glvGiveMenu(A));
     if (glAtLeast(_glv.lv, GL_TRADE.lv)) go('Trade', 'repeat', () => gardenLiveTradeOpen(A));
     if (typeof gardenGameFriendButtons === 'function') for (const b of gardenGameFriendButtons(A, close)) r.appendChild(b);   // (folk3: ask the host for a race or hide and seek)
@@ -456,7 +457,7 @@ function _glvEvent(ev) {
     case 'go': {
       const A = _gll.actors.get(ev.w); if (!A) return;   // (you are not one of them: your own feet are the world's)
       if (_gllHeldNudge(A, ev)) return;
-      _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) _glvFollowGo(ev.x - 0.8, ev.y + 0.3);
+      _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
       return;
     }
     case 'em': {
@@ -464,6 +465,7 @@ function _glvEvent(ev) {
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
       else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === _glv.w ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && (ev.e === 'hand' || ev.e === 'unfollow')) gardenHandsHeard(A, ev);
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === _glv.w) _gllFloat(_glvSvg(), A.x, A.y - 1.4, '🚶', A.n);
       return;
     }
