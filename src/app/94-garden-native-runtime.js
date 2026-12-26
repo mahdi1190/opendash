@@ -469,6 +469,7 @@ window.GardenNative = (function () {
   // Zoom changes that count even when every visible object is already cached.
   // Prepare the reachable native suite before input, on the engine's own clock.
   function prepareShaders(s, complete) {
+    if (window.GardenVale3D && GardenVale3D.wanted()) { s.scene.sys.setVisible(false); s.shaderPreparation = { state: '3d', ms: 0 }; setTimeout(() => { if (!s.dead) complete(null); }, 0); return; }   // (nothing of this scene will be drawn: no pictures to make, no shaders to warm)
     const renderer = s.game.renderer, nodes = renderer.renderNodes, started = performance.now();
     const report = s.shaderPreparation = { state: 'preparing', prepared: 0, compiled: 0, limit: 0, ms: 0 };
     const cacheReport = s.cachePreparation = { state: 'preparing', frames: 0, terrainReady: 0, terrainTotal: 0, pendingVisible: 0, ms: 0, mainRenders: 0, hiddenTicks: 0, warmRenders: 0, renderState: 'first-render' };
@@ -621,6 +622,7 @@ window.GardenNative = (function () {
     };
     s.slowTimer = setTimeout(() => retry('Still opening the garden. It may have lost the connection to this computer’s app.'), 15000);
     s.retry = retry;
+    if (window.GardenVale3D && GardenVale3D.wanted()) GardenVale3D.load().catch(() => {});   // (both engines come in together)
     FreefloGameEngine.load().then(Phaser => {
       if (s.dead) return; installComponents(); if (typeof gardenAudioPrepare === 'function') gardenAudioPrepare();
       if (!stylesConfigured) { const css = [...document.querySelectorAll('style')].map(node => node.textContent.replace(/@font-face\s*\{[^}]*\}/g, '')).join('\n'); GardenNativeArt.configure(css); stylesConfigured = true; }
