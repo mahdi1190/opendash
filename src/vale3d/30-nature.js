@@ -129,7 +129,8 @@ V.buildFlowers = function () {
   const soft = mat('a', false), hard = mat('b', true), S4 = {};
   V.strewer((x0, y0, R, lay) => { const put = (id, i, j, w, h, m, x, y, s) => { if (!S4[id]) { S4[id] = 1; V.strew(id, [{ geo: card(i, j, w, h), mat: m }], { reach: 26, room: 1500 }); } lay(id, x, y, { s, ry: R() * TAU, tint: .9 + R() * .2 }); };
   for (let i = 0; i < 740; i++) { const x = x0 + R() * TILE, y = y0 + R() * TILE; if (x < .5 || y < .5 || x > 255.5 || y > 255.5) continue; const q = V.maskAt(x, y); if (q.way > .25 || q.soil > .1 || q.sea < 2.3 || q.rock > .4) continue;
-    if (q.fresh < .5) { if (q.fresh > -.35 && noise(x * .5, y * .5) > .5) put('reed', 3, 1, .8, .95, hard, x, y, .75 + R() * .5); continue; } const n = noise(x * .22 + 40, y * .22), k = noise(x * .09, y * .09 + 70);
+    if (q.fresh < .5) { if (q.fresh > -.35 && noise(x * .5, y * .5) > .5 && V.height(x, y) < V.waterY(x, y) + .3) put('reed', 3, 1, .8, .95, hard, x, y, .75 + R() * .5); continue; } const n = noise(x * .22 + 40, y * .22), k = noise(x * .09, y * .09 + 70);
+    if (Math.hypot(V.height(x + .4, y) - V.height(x - .4, y), V.height(x, y + .5) - V.height(x, y - .5)) > .95) continue;   // (nothing roots on a cliff)
     if (q.moor > .6) { if (n > .55 && R() < .6) put('heath', 2, 2, .7, .5, hard, x, y, .8 + R() * .5); else if (n < .3) put('tuft', 0, 2, .6, .5, hard, x, y, .8 + R() * .5); continue; }
     if (q.forest > .5) { if (n > .5 && R() < .55) put('fern', 2, 1, .9, .8, hard, x, y, .7 + R() * .5); else if (R() < .012) put('shroom', 1, 2, .5, .42, soft, x, y, .7 + R() * .4); else if (k > .66 && R() < .5) put('blue', 3, 0, .46, .46, soft, x, y, .8 + R() * .3); continue; }
     if (n > .6 && R() < .75) { const f = Math.floor(k * 7.9) % 6; put('fl' + f, f % 4, f >> 2, .4, .4, soft, x, y, .6 + R() * .4); } else if (R() < .1) put('tuft', 0, 2, .55, .42, hard, x, y, .7 + R() * .5); }
