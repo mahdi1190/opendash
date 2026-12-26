@@ -25,14 +25,14 @@ function rest(it) { for (const p of it.parts || []) if (p.use && !p.m0) { p.node
 /** Someone sat on, or holding on to, a part that moves goes with it: their place on it at rest, carried by the part. */
 function ride(it, u, a) {
   const part = (it.parts || []).find(p => p.name === u.ride) || null; it.node.updateWorldMatrix(true, false); _m.copy(it.node.matrixWorld); if (part) { part.node.updateMatrix(); _m.multiply(part.node.matrix).multiply(_i.copy(part.m0).invert()); }
-  _m.multiply(_r.makeTranslation(u.stand[0], u.up || 0, u.stand[1])); _m.decompose(_p, _q0, _s); const hip = a.J.hip.position.y - .07; a.root.quaternion.copy(_q0).multiply(_qy.setFromAxisAngle(UP, u.face || 0)); _s.set(0, -hip, 0).applyQuaternion(a.root.quaternion); a.root.position.copy(_p).add(_s); a.yaw = Math.atan2(2 * (a.root.quaternion.w * a.root.quaternion.y), 1 - 2 * a.root.quaternion.y ** 2);
+  _m.multiply(_r.makeTranslation(u.stand[0], u.up || 0, u.stand[1])); _m.decompose(_p, _q0, _s); const hip = a.J.hip.position.y - .07; a.root.quaternion.copy(_q0).multiply(_qy.setFromAxisAngle(UP, u.face || 0)); _s.set(0, -hip, 0).applyQuaternion(a.root.quaternion); a.root.position.copy(_p).add(_s); _s.set(0, 0, 1).applyQuaternion(a.root.quaternion); a.yaw = Math.atan2(_s.x, _s.z);
 }
 const _qy = new THREE.Quaternion();
 function one(who, kind, x, y, t0, ms, a, t) {
-  const now = performance.now(), k = clamp((now - t0) / ms, 0, 1); let r = USING.get(who); if (!r || r.kind !== kind || r.t0 !== t0) { const th = typeof gardenPlayNear === 'function' ? gardenPlayNear(kind, x, y) : null, it = itemOf(th); if (!it) return; r = { kind, t0, it }; USING.set(who, r); rest(it); }
+  const now = performance.now(), k = clamp((now - t0) / ms, 0, 1); let r = USING.get(who); if (!r || r.kind !== kind || r.t0 !== t0) { const th = typeof gardenPlayNear === 'function' ? gardenPlayNear(kind, x, y) : null, it = itemOf(th); if (r) done(who, r); if (!it) return; r = { kind, t0, it, a }; USING.set(who, r); rest(it); }
   const it = r.it, u = V.USE && V.USE[kind]; r.on = t; for (const p of it.parts || []) if (p.use) { const h = p.hold ? (HELD.get(it.key) ? 1 - k : k) : k; p.use(h, p.node, t); } if (u && u.ride && a) ride(it, u, a);
 }
-function done(who, r) { USING.delete(who); let hold = false; for (const p of r.it.parts || []) if (p.use) { if (p.hold) hold = true; else p.use(1, p.node, V.t); } if (hold) HELD.set(r.it.key, !HELD.get(r.it.key)); if (who === 'me' && LV.me) { LV.me.root.quaternion.identity(); LV.me.root.rotation.set(0, LV.me.yaw || 0, 0); } }
+function done(who, r) { USING.delete(who); let hold = false; for (const p of r.it.parts || []) if (p.use) { if (p.hold) hold = true; else p.use(1, p.node, V.t); } if (hold) HELD.set(r.it.key, !HELD.get(r.it.key)); if (r.a) r.a.root.rotation.set(0, r.a.yaw || 0, 0); }
 V.parts.push({ name: 'use', build() { HELD.clear(); USING.clear(); }, frame(dt, t) {
   if (!V.playing || typeof _ga === 'undefined') return; if (t > (V.playT || 0)) { V.playT = t + 2; V.syncPlay(); }
   const c = _ga.cur; if (c && c.doing && c.row.play) one('me', c.row.play, c.x, c.y, c.t0, c.row.ms, LV.me, t);
