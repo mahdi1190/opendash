@@ -17,6 +17,7 @@ function mapBuild(kind, o) {
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
 function seatOf(q) {
   if (q.floor) { const h = gardenGroundTop(q.x, q.y, q.floor); if (h != null) return { y: h, rz: 0 }; } const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (lx, lz) => V.height(q.x + lx * c + lz * s, q.y + (-lx * s + lz * c) / ZS), f = q.foot, K = q.K;
+  if (/^reeds|rush/.test(q.kind)) return { y: Math.max(V.height(q.x, q.y), V.waterY(q.x, q.y) - .22), rz: 0 };   // in the shallows, not on the bed of the deep
   if (K.on === 'water') return { y: Math.max(V.waterY(q.x, q.y), V.height(q.x, q.y)), rz: 0 };
   if (K.cat === 'line') { const w = (q.w || f[1] - f[0]) / 2, l = at(-w, 0), r = at(w, 0); return { y: (l + r) / 2 - .02, rz: Math.atan2(r - l, w * 2) }; }
   if (Math.max(f[1] - f[0], f[3] - f[2]) < 1.3) return { y: at((f[0] + f[1]) / 2, (f[2] + f[3]) / 2), rz: 0 }; let lo = 1e9; for (const x of [f[0], 0, f[1]]) for (const z of [f[2], 0, f[3]]) lo = Math.min(lo, at(x * .92, z * .92)); return { y: lo + clamp((at(0, f[3]) - lo) * .5, 0, .3), rz: 0 };
@@ -61,12 +62,18 @@ function overFloors() {
     if (kind === 'rope-bridge' || kind === 'roof-plank') { const a = p.line[0], b = p.line[p.line.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz), q = build(kind, { w: len, len, d: p.w || 1.2, seed: P.id + a[0], id: P.id }), pg = new THREE.Group(); q.g.rotation.z = Math.atan2(b[2] - a[2], len); pg.add(q.g); add(pg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 * ZS, (a[2] + b[2]) / 2, Math.atan2(-dz, dx)); continue; }
     const k = new Kit(P.id + kind); if (p.line) { const L1 = deckRun(k, p, kind === 'viaduct' || kind === 'ledge'); if (kind === 'viaduct') archesUnder(k, p, L1); } else if (p.box) { const [x, y, w, d, t] = p.box; k.group({ x, z: y * ZS, y: p.h, ry: -(t || 0) * Math.PI / 180 }, () => { const n = Math.max(2, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n * .97, .06, d, ['#8f7452', '#7d6446', '#9d8160'][i % 3], { x: -w / 2 + (i + .5) * w / n, y: -.06, lite: 1, r: .015, vary: .08 }); }); } if (k.P.length) { const m = V.mesh(k); m.updateMatrixWorld(true); g.add(m); }
   } catch (e) { console.warn('[vale3d] ' + P.id, e); } }
-  g.traverse(n => { n.matrixAutoUpdate = false; }); return g;
+  g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; }); return g;
 }
 /** What a floor is lit and drawn as: under the ground the sky goes, and only your light and the lamps are left. */
 function floorTo(f) { MAP.floor = f; const under = f === 1; if (under && !MAP.under) { MAP.under = underFloor(); S.scene.add(MAP.under); } if (MAP.under) MAP.under.visible = under; if (MAP.over) MAP.over.visible = !under; S.land.visible = !under; for (const it of W3.items.values()) it.node.visible = seen(it.floor || 0); for (const n of S.things.children) if (n.isInstancedMesh) n.userData.up = !under; V.underground = under; }
+/** Under a bridge, a gallery or the road on its arches: how open it stands over you, and which way the camera looks in. */
+function openOver(f) {
+  const O = U.uOver.value, c = S.camera.position, x = _gw.px, z = _gw.py * ZS; let dx = c.x - x, dz = c.z - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let on = 0;
+  if (f === 0) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
+  O.x = x; O.y = z; O.z += (on - O.z) * Math.min(1, V.dt * 5); if (O.z < .01) O.z = 0; U.uOverD.value.set(dx * 7, dz * 7);
+}
 V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor = 0; MAP.under = null; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {
-  if (!V.playing) return; const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); if (MAP.floor === 1) { for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; S.sun.intensity = 0; S.hemi.intensity = 1.7; S.hemi.color.set('#8d97b4'); S.hemi.groundColor.set('#5a4636'); belowFrame(); S.scene.background.set('#0b0b10'); S.scene.fog.color.set('#0b0b10'); S.scene.fog.near = S.cam.dist + 9; S.scene.fog.far = S.cam.dist + 30; U.uNight.value = 1; }
+  if (!V.playing) return; const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); openOver(f); if (MAP.floor === 1) { for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; S.sun.intensity = 0; S.hemi.intensity = 1.7; S.hemi.color.set('#8d97b4'); S.hemi.groundColor.set('#5a4636'); belowFrame(); S.scene.background.set('#0b0b10'); S.scene.fog.color.set('#0b0b10'); S.scene.fog.near = S.cam.dist + 9; S.scene.fog.far = S.cam.dist + 30; U.uNight.value = 1; }
 } });
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };

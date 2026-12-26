@@ -88,6 +88,9 @@ V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+/* what is built over your head opens round you and towards the camera while you walk beneath it (uOver: you, how open; uOverD: that way) */
+U.uOver = { value: new THREE.Vector3(0, 0, 0) }; U.uOverD = { value: new THREE.Vector2(0, 0) };
+mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); if (ign(gl_FragCoord.xy) > smoothstep(2.4, 4.6, od) + .05 + (1. - uOver.z)) discard; } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 /** A mesh from a kit or a geometry, casting and catching shadows. */
 V.mesh = (g, mat, o) => { const m = new THREE.Mesh(g instanceof Kit ? g.build() : g, mat || mats.solid); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };

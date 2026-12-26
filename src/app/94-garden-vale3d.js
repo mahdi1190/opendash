@@ -78,7 +78,7 @@ window.GardenVale3D = (function () {
   /** Which piece that press was on: undefined when this was not asked in 3D. */
   function roomHit(x, y) { const q = V.inside.sp ? null : V.inside.last; return q && Math.abs(q.x - x) < .6 && Math.abs(q.y - y) < .6 ? (q.piece == null ? null : _grm.S.pieces.find(p => p.u === q.piece) || null) : undefined; }
   /** Where a prompt for a thing hangs: a little over its top (a person's reach at most for tall things). */
-  function over(r) { const it = V.world.items.get('prop:' + (r.src || r.id)) || V.world.items.get('prop:' + r.id) || V.world.items.get('decor:' + r.id), h = it ? it.box.max.y - V.height(r.x, r.y) : r.carry ? .45 : 1; return V.project(r.x, r.y, Math.max(.35, Math.min(1.55, h)) + .16); }
+  function over(r) { const it = V.world.items.get('prop:' + (r.src || r.id)) || V.world.items.get('prop:' + r.id) || V.world.items.get('decor:' + r.id), h = it ? it.box.max.y - V.height(r.x, r.y) : r.carry ? .45 : 1; const q = V.project(r.x, r.y, Math.max(.35, Math.min(1.55, h)) + .16), top = V.project(_gw.px, _gw.py, 1.72), foot = V.project(_gw.px, _gw.py, .1); if (q && top && Math.abs(q.x - top.x) < 130 && q.y > top.y && q.y < foot.y) q.y = top.y; return q; }   // (never across your own face: over your head instead)
   /** What is under the pointer, as the native runtime's pick() reports it. */
   function pick(cx, cy) {
     const b = boxOf(), h = V.pick(cx - b.left, cy - b.top, V.actorBoxes()), w = GardenNative.world(); if (!h || h.kind === 'ground') { const g = h && h.at; return g && w.pickFlat ? w.pickFlat(g.x, g.y) : null; }
