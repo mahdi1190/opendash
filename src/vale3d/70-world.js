@@ -58,12 +58,13 @@ V.parts.push({ name: 'fixed', build() {
 const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + S.cam.dist * 1.2 + (p.tall || 0) * 6; };
 V.syncProps = function () {
   W3.propAt = { x: U.uFocus.value.x, z: U.uFocus.value.z };
-  const list = typeof gardenPropsNow === 'function' ? gardenPropsNow() : GardenIslandLayout.data.static, seen = new Set(); let v = 0;
+  const list = typeof gardenPropsNow === 'function' ? gardenPropsNow().slice() : GardenIslandLayout.data.static, seen = new Set(); let v = 0;
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const has = new Set(list.map(p => p.id)); for (const p of GardenIslandLayout.data.static) if (p.added && !has.has(p.id)) list.push(p); }   // (the new map's own houses: nobody's shop, always there)
   for (const p of list) {
     const nm = PROP_NAME[p.id], id = nm ? nm[0] : V.has(p.id) ? p.id : V.has(p.art) ? p.art : V.has('ld-' + p.art) ? 'ld-' + p.art : V.has(p.kind) ? p.kind : null; if (!id) continue; const key = 'prop:' + p.id, sig = [id, p.x, p.y, p.w, p.h, p.turn || 0].join(); seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; const x = p.cx || p.x + p.w / 2, big = p.h > 1 || p.w > 2, y = p.cy || p.y + p.h / 2, pier = /^pier/.test(p.id); let foot = 1e9;
     if (pier) foot = .2; else { for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) foot = Math.min(foot, V.height(x + a * p.w * .4, y + b * p.h * .4)); if (!big) foot = V.height(x, y); } if (pier) { V.decks = V.decks.filter(d => d.id !== p.id); V.decks.push({ id: p.id, x: p.x - .1, y: p.y - .3, w: p.w + .2, h: p.h + .3, top: () => foot + .12 }); }
     const mapped = p.cx != null, K = mapped && GardenIslandLayout.data.things.kind[p.kind]; if (mapped && !near6(x, y, p)) { QUEUE.delete(key); if (old) dropItem(key); continue; }
-    wantItem(key, sig, x, y, () => { const q = build(id, mapped ? { v: p.v == null ? undefined : p.v, seed: p.id, id: p.id } : { w: p.w, d: p.h * ZS, v: nm ? nm[1] : seedOf(p.id) % 7, seed: p.id, id: p.id }); if (K && !pier) foot = seatOf({ x, y, turn: p.turn, K, foot: K.foot }).y; const it = placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot, ry: -(p.turn || 0) * Math.PI / 180 }); it.model = p.kind; });
+    wantItem(key, sig, x, y, () => { const at = K && !pier ? seatOf({ x, y, turn: p.turn, K, foot: K.foot }).y : foot, q = build(id, mapped ? { v: p.v == null ? undefined : p.v, roof: V.roofOf ? V.roofOf(p.id, at) : undefined, seed: p.id, id: p.id } : { w: p.w, d: p.h * ZS, v: nm ? nm[1] : seedOf(p.id) % 7, seed: p.id, id: p.id }); foot = at; const it = placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot, ry: -(p.turn || 0) * Math.PI / 180 }); it.model = p.kind; });
   }
   for (const k of [...W3.items.keys()]) if (k.startsWith('prop:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('prop:') && !seen.has(k)) QUEUE.delete(k);
 };
