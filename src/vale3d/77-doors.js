@@ -75,8 +75,9 @@ class Door {
   bang(p) { if (this.c.part && this.kind !== 'gate') { V.sfx('place', this.at[0], this.at[1]); return; } V.sfx(p > .5 ? 'place' : 'door', this.at[0], this.at[1]); V.fx('dust', { x: this.at[0] + this.n[0] * .1, y: this.y + .05, z: this.at[1] + this.n[1] * .1, n: 4 + p * 7 | 0, w: this.w, out: .5, size: .07 }); if (p > .55) V.fx('dust', { x: this.at[0] + this.n[0] * .12, y: this.y + this.h, z: this.at[1] + this.n[1] * .12, n: 5, w: this.w, up: .05, out: .15, size: .05 }); if (VB.isNear(this.at[0], this.at[1], 7)) V.shake(.012 + p * .02, .22); }
 }
 const live = d => typeof d === 'string' ? V.doors[d] : d;
-V.openDoor = (d, how, o) => { d = live(d); if (!d) return; o = o || {}; d.behind(); d.want = Math.max(d.rest, Math.min(d.max, how == null ? d.max * .92 : how)); d.k = o.soft ? 9 : 26; d.dmp = o.soft ? 5 : 7.5; d.rt = 0; if (!d.spill && !d.c.part && !d.c.noRoom && !d.dark && !VB.quiet) d.spill = V.mark('light', { x: d.at[0] + d.n[0] * 1.05, z: d.at[1] + d.n[1] * 1.05, size: 1.1, ry: d.yaw, c: '#ffb765', a: 0, life: 2 }); active.add(d); if (d.a < .1 && !o.quiet) { V.sfx(d.kind === 'gate' ? 'gate' : 'door', d.at[0], d.at[1]); V.fx('dust', { x: d.at[0] + d.n[0] * .1, y: d.y + .04, z: d.at[1] + d.n[1] * .1, n: 4, w: d.w, size: .05, a: .7 }); } };
-V.shutDoor = (d, o) => { d = live(d); if (!d) return; o = o || {}; d.want = o.ajar ? d.rest : o.to || (d.rest && !o.slam ? d.rest : 0); d.k = o.slam ? 60 : o.soft ? 8 : 24; d.dmp = o.slam ? 3 : o.soft ? 5 : 4.6; active.add(d); };
+const pair = (d) => d.id && V.doors[d.id + ':2'] && Math.hypot(V.doors[d.id + ':2'].at[0] - d.at[0], V.doors[d.id + ':2'].at[1] - d.at[1]) < 1.2 ? V.doors[d.id + ':2'] : null;
+V.openDoor = (d, how, o) => { d = live(d); if (!d) return; o = o || {}; const p2 = pair(d); if (p2) V.openDoor(p2, how, { quiet: 1, soft: o.soft }); d.behind(); d.want = Math.max(d.rest, Math.min(d.max, how == null ? d.max * .92 : how)); d.k = o.soft ? 9 : 26; d.dmp = o.soft ? 5 : 7.5; d.rt = 0; if (!d.spill && !d.c.part && !d.c.noRoom && !d.dark && !VB.quiet) d.spill = V.mark('light', { x: d.at[0] + d.n[0] * 1.05, z: d.at[1] + d.n[1] * 1.05, size: 1.1, ry: d.yaw, c: '#ffb765', a: 0, life: 2 }); active.add(d); if (d.a < .1 && !o.quiet) { V.sfx(d.kind === 'gate' ? 'gate' : 'door', d.at[0], d.at[1]); V.fx('dust', { x: d.at[0] + d.n[0] * .1, y: d.y + .04, z: d.at[1] + d.n[1] * .1, n: 4, w: d.w, size: .05, a: .7 }); } };
+V.shutDoor = (d, o) => { d = live(d); if (!d) return; o = o || {}; const p2 = pair(d); if (p2) V.shutDoor(p2, o); d.want = o.to != null ? o.to : d.rest && !o.slam ? d.rest : 0; d.gust = 0; d.k = o.slam ? 60 : o.soft ? 8 : 24; d.dmp = o.slam ? 3 : o.soft ? 5 : 4.6; active.add(d); };
 /** At once, unseen. */
 V.setDoor = (d, a) => { d = live(d); if (!d) return; d.behind(); d.a = d.want = a; d.v = 0; d.turn(); active.add(d); };
 V.rattle = (d) => { d = live(d); if (!d) return; d.rt = .55; active.add(d); V.sfx('gate', d.at[0], d.at[1]); V.fx('dust', { x: d.at[0] + d.n[0] * .1, y: d.y + d.h * .9, z: d.at[1] + d.n[1] * .1, n: 4, w: d.w, up: 0, size: .04 }); };
@@ -101,7 +102,7 @@ VB.cell = cell;
 /** The camera's own angles for looking at a door from a little to one side. */
 const shotAt = (d, dist, pitch, off, h) => ({ x: d.at[0] + d.n[0] * .3, z: d.at[1] + d.n[1] * .3, h: d.y + (h || .62), yaw: d.yaw + (off || 0), pitch, dist });
 V.goIn = (d, o) => {
-  o = o || {}; const me = LV.me; VB.inside = null; const done = () => { VB.going = false; const go = () => { V.drive('me', null); if (me) me._pose = null; if (d && !d.way) { V.setDoor(d, d.rest); } VB.inside = { d, at: performance.now() }; if (o.then) o.then(); }; if (VB.calm() || !S.r) go(); else { VB.veil(.75); go(); } }; if (!d || !me || VB.calm()) { done(); return null; }
+  o = o || {}; const me = LV.me; VB.inside = null; const done = () => { VB.going = false; const go = () => { V.drive('me', null); if (me) me._pose = null; if (d && !d.way) { V.setDoor(d, d.rest); } VB.inside = { d }; if (o.then) o.then(); }; if (VB.calm() || !S.r) go(); else { VB.veil(.75); go(); } }; if (!d || !me || VB.calm()) { done(); return null; }
   VB.going = true; const a = [me.root.position.x, me.root.position.z / ZS], stand = cell(d, .62, -d.w * .16 * (d.sg || -1)), wall = cell(d, -.5), l = Math.hypot(stand[0] - a[0], (stand[1] - a[1]) * ZS), w = clamp(l / 2.5, .15, 1.1), back = Math.atan2(-d.n[0], -d.n[1]), side = clamp(Math.sin(S.cam.yaw - d.yaw), -.5, .5) || .34;
   return V.play([
     { cam: shotAt(d, 5.4, .3, side), at: 0, d: .8 }, V.stepWalk(me, a, stand, w, { at: 0, face: back }),
@@ -116,7 +117,7 @@ V.comeOut = (d, o) => {
 /** A shop: the door gives, the light and the bell come out, then the counter (the game's own window) opens. */
 V.peekIn = (d, then) => { if (!d || d.way || VB.calm()) { then(); return null; } let went = false; const go = () => { if (!went) { went = true; then(); } }; const p = V.play([{ at: 0, d: .3, on: () => V.pose('me', 'reach', .45) }, { at: .16, d: 0, on: () => V.openDoor(d, 1.25) }, { at: .2, fx: ['glint', { x: d.at[0], y: d.y + d.h + .05, z: d.at[1] + .1, n: 3 }] }, { at: .46, d: 0 }], { hold: true, key: 'door', then: go }); V.play([{ at: 2.6, d: 0, on: () => V.shutDoor(d, {}) }]); return p; };
 /* back in the open air: you come out of the door you went in by */
-VB.frames.push(function outAgain() { const q = VB.inside; if (!q || VB.going || performance.now() - q.at < 700 || GardenNative.inRoom()) return; VB.inside = null; if (q.d && !q.d.gone) V.comeOut(q.d); else VB.veil(.5, true); });
+VB.frames.push(function outAgain() { const q = VB.inside; if (!q || !q.seen || VB.going || GardenNative.inRoom()) return; VB.inside = null; if (q.d && !q.d.gone) V.comeOut(q.d); else VB.veil(.5, true); });
 
 /* ---------- the poses of doing things ---------- */
 Object.assign(POSES, {
