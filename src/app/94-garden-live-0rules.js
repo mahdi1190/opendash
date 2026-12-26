@@ -158,7 +158,7 @@ const GL_GM_GAMES = Object.freeze(['race', 'seek', 'hide', 'stones', 'hunt',
 
   'wall', 'brook', 'press', 'logs', 'fire',
 
-  'legs', 'tug']);   // (p7fair: the fair's three-legged race and tug of war) (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js; p3folk: the chores and campfire stories)
+  'legs', 'tug', 'tag']);   // (p7fair: the fair's three-legged race and tug of war) (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js; p3folk: the chores and campfire stories)
 const GL_FX_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /** WHAT I AM DOING (gl:dg, 2.74.1): one person's whole state, sent when it changes (never a stream), so every screen shows the same, and a late
  *  arrival or a lost message comes right with the next one. a: the move from the things-to-do table (an 'act-' id of GL_EMOTES), none = nothing;

@@ -159,7 +159,7 @@ function _vgPhase(R, ph) {
 }
 /** Ready, steady, go: three notes, the last one higher (the starter's word in the chip). */
 function _vgCountdown(R) {
-  if (R.game !== 'race') return;
+  if (R.game !== 'race' && R.game !== 'tag') return;
   const n = R.G.ready; for (let k = 0; k < n; k++) setTimeout(() => { if (_vgm.R !== R) return; try { wdSound([[k === n - 1 ? 880 : 587, 0.18, 'triangle', 0.05]]); } catch (e) { /* quiet */ } }, k * 1000 + 20);
 }
 /** The end of play: places, the podium, the rewards (yours here; each friend's on their own computer from gm|end). */
@@ -659,7 +659,7 @@ function _vgGuestFrame(dt) {
 /** A friend's figure menu (94-garden-live-3host.js and -2visit.js, hook W5): play a game with them, no villager needed. */
 function gardenGameFriendButtons(A, close) {
   const out = []; if (!A || gardenGameBusy() || typeof _gsvBtn !== 'function') return out;
-  for (const g of ['race', 'seek']) {
+  for (const g of ['tag', 'race', 'seek']) {
     if (!_vgm.impl.has(g)) continue;
     if (_vgHostSide() && gardenGameCan(g)) continue;
     out.push(_gsvBtn(VALE_GAMES[g].word, { icon: VALE_GAMES[g].icon, kind: 'btn-ghost', tip: VALE_GAMES[g].rule, run: () => { close(); if (_vgHostSide()) { const R0 = gardenValeGameStart(g, {}); if (R0 && _vgm.R) { _vgm.R.people.set(A.w, { w: A.w, me: false, score: 0, place: 0, done: false, n: 0 }); _vgm.R.dirty = true; } } else _vgAskHost(g, ''); } }));
