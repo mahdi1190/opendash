@@ -75,9 +75,9 @@ V.syncProps = function () {
 /* ---------- things put about to be used (a basket, a telescope, a camp fire): by kind; its old drawing where there is no model ---------- */
 const THING_AS = { scope: 'telescope', fire: 'campfire', logseat: 'log-seat', log: 'log-seat', busker: 'busker-pitch' };
 V.syncThings = function () {
-  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season;
+  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season; const laid = new Set((typeof gardenMore6 === 'function' ? gardenMore6() : []).filter(q => q.art && V.has(q.art)).map(q => q.id));   // (the map's own rows stand already: 71-map.js)
   for (const r of rows) {
-    if (r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
+    if (laid.has(r.id) || r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
     const key = 'thing:' + r.id, w = r.w || r.row && r.row.w || 1, h = r.h || .5, id = [r.kind, r.art, THING_AS[r.art], r.paint, r.paint && 'ld-' + r.paint].find(q => q && V.has(q)); seen.add(key);
     if (id) { const sig = [id, x, y, w, h].join(); wantItem(key, sig, x, y, () => { const q = build(id, { w, d: Math.max(.5, h) * ZS, seed: r.id, id: r.id }); placeItem(key, 'prop', r.id, q.g, x, y - Math.min(.5, h / 2), { sig, parts: q.parts }); }); continue; }
     if (mv) continue; let svg = ''; try { const A = _GAW_ART[r.art] || typeof VALE_FOLK_ART !== 'undefined' && VALE_FOLK_ART[r.art]; svg = A ? A({}, false, r.row || r, null) : ''; } catch (e) { svg = ''; } if (!svg || W3.cards.has(key)) continue; const c = new Card(svg); c.kind = 'prop'; c.id = r.id; c.x = x; c.y = y; W3.cards.set(key, c);
