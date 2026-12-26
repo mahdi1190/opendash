@@ -1,0 +1,101 @@
+/* ============================================================
+   VALE 3D: the garden drawn as a real 3D world.
+   The game underneath (walking, collisions, villagers, friends, saves) is unchanged; this folder only draws it.
+   Everything here runs inside one function, evaluated with three.js on first use (94-garden-vale3d.js).
+
+   Space: one cell = 1 unit across (x) and ZS units deep (z = y * ZS). Heights are units. A grown-up is about 1.25 tall.
+   A change of light, hour, weather or season is a change of uniforms: nothing is ever repainted.
+   ============================================================ */
+const V = window.Vale3D = { THREE, parts: [], frame: 0, t: 0, dt: 0 };
+const ZS = V.ZS = 0.8;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const TAU = Math.PI * 2;
+/** Seeded random: rng('oak3') -> () => 0..1 */
+function rng(seed) { let h = 2166136261; seed = String(seed); for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619); return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash2(i, j), hash2(i + 1, j), a), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), a), b); }
+function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); i++) { s += noise(x, y) * a; k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s / k; }
+Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
+
+/* ---------- uniforms every material shares ---------- */
+const U = V.U = {
+  uTime: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
+  uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) },
+  uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
+  uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
+  uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uMap: { value: new THREE.Vector4() },
+};
+
+/* ---------- GLSL every material shares ---------- */
+const GLSL_COMMON = `
+uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead;
+float n1(vec2 p){ return texture2D(tNoise, p).r; }
+float n2(vec2 p){ return texture2D(tNoise, p).g; }
+float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
+`;
+V.GLSL = GLSL_COMMON;
+
+/** A tiling noise texture: r coarse value noise, g fine, b soft clouds, a cells (voronoi edge). */
+function noiseTexture() {
+  const N = 256, d = new Uint8Array(N * N * 4), P = 8, pts = [];
+  const tn = (x, y, f) => { const w = (i) => ((i % f) + f) % f, i = Math.floor(x * f), j = Math.floor(y * f), u = x * f - i, v = y * f - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (p, q) => hash2(w(p) + f * 31, w(q) + f * 17); return lerp(lerp(h(i, j), h(i + 1, j), a), lerp(h(i, j + 1), h(i + 1, j + 1), a), b); };
+  for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i, j + 90) * .7) / P, (j + .15 + hash2(i + 50, j) * .7) / P]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N, k = (y * N + x) * 4; let a = 9, b = 9; const ci = Math.floor(u * P), cj = Math.floor(v * P);
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const p = pts[((cj + j + P) % P) * P + (ci + i + P) % P]; let dx = Math.abs(p[0] - u), dy = Math.abs(p[1] - v); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy) * P; if (q < a) { b = a; a = q; } else if (q < b) b = q; }
+    d[k] = 255 * (tn(u, v, 4) * .5 + tn(u, v, 8) * .3 + tn(u, v, 16) * .2); d[k + 1] = 255 * (tn(u, v, 32) * .55 + tn(u, v, 64) * .45);
+    d[k + 2] = 255 * (tn(u, v, 3) * .6 + tn(u, v, 6) * .28 + tn(u, v, 12) * .12); d[k + 3] = 255 * clamp((b - a) * 1.6, 0, 1);
+  }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
+/** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
+let _patchId = 0;
+function patch(mat, o) {
+  o = o || {}; const id = 'v3-' + (o.key || ++_patchId);
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, o.uniforms || {});
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.vDecl || ''))
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
+      .replace('#include <project_vertex>', `
+        #ifdef USE_INSTANCING
+          mat4 v3m = modelMatrix * instanceMatrix;
+        #else
+          mat4 v3m = modelMatrix;
+        #endif
+        vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
+        ${o.vWorld || ''}
+        vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
+      .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
+        { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
+      .replace('#include <opaque_fragment>', (o.fLight || '') + (o.noRim ? '' : `
+        { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
+        outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
+        #include <opaque_fragment>`);
+  };
+  mat.customProgramCacheKey = () => id; return mat;
+}
+V.patch = patch;
+/** Depth material for alpha-cut, waving things, so their shadows match. */
+function depthFor(o) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaTest: o.alphaTest || 0, map: o.map || null, side: THREE.DoubleSide });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U, o.uniforms || {});
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.vDecl || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvec3 objectNormal = vec3(normal);\n' + (o.vBegin || ''))
+      .replace('#include <project_vertex>', `
+        #ifdef USE_INSTANCING
+          mat4 v3m = modelMatrix * instanceMatrix;
+        #else
+          mat4 v3m = modelMatrix;
+        #endif
+        vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = vec3(0.,1.,0.);
+        ${o.vWorld || ''}
+        vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`);
+  };
+  m.customProgramCacheKey = () => 'v3d-' + (o.key || 'x'); return m;
+}
+V.depthFor = depthFor;
