@@ -216,6 +216,7 @@ function _glCtBoardOk(l) {
 /** '' when an fx body fits the tables, else why. (The page checks the ids against its own catalogues, and ignores what it does not know.) */
 function glFxOk(b) {
   if (!b || typeof b !== 'object' || !GL_FX_KINDS.includes(b.c) || !GL_FX_ID_RE.test(String(b.e || ''))) return 'kind';
+  if (b.x != null && b.x > GARDEN_WORLD.cols - 1 && b.c !== 'fish') return 'cell';   // (past the map's edge is the water inside rooms: only a line goes there)
   if (b.pc != null && b.c !== 'petplay') return 'pet';
   if ((b.lb != null || b.lc != null) && b.c !== 'leaf') return 'leaf';
   // Only the new play family addresses a host pack member. A species check
