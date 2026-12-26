@@ -420,7 +420,7 @@ window.GardenNative = (function () {
   }
   function interact(hit) {
     const s = live; if (!s) return;
-    if (hit.kind === 'room-leave') { roomEffects(s, false); s.box.classList.remove('gd-native-indoor'); return; }
+    if (hit.kind === 'room-leave') { if (s.roomSwap) return; roomEffects(s, false); s.box.classList.remove('gd-native-indoor'); return; }   // (speed3: on into the next room, swapRoom: the effects go straight to it)
     if (hit.kind === 'fish-press') { _gwFishPress(true); return; }
     if (hit.kind === 'water' && hit.room) { _gwFishCast(hit.cell); }
   }
@@ -433,6 +433,21 @@ window.GardenNative = (function () {
     return entered;
   }
   function leaveRoom() { const s = live; if (!s || !inRoom()) return false; roomEffects(s, false); const result = GardenNativeRooms.leave(); s.box.classList.remove('gd-native-indoor'); return result; }
+  /** (speed3) From the room you are in straight into another (your house's rooms): the old one put away and the new one made in one task,
+   *  with enterRoom's own steps between them, and the garden outside never shown or drawn in between. False when you are not in a room. */
+  function swapRoom(room) {
+    const s = live; if (!s || !s.world || !inRoom() || !GardenNativeRooms.swap) return false;
+    // the light and water layers live in the room's own container: they move straight from this room's (kept, hidden, until then) to the
+    // next room's, as roomEffects(s, true) does, and only then does the old container go (GardenNativeRooms.swapDone). Set back to the
+    // garden's in between, as leaving did, they worked out the garden's waters again for nothing (20 ms a move). The hover goes as it did.
+    clearHover(s); s.roomSwap = true; let swapped = false;
+    try {
+      swapped = GardenNativeRooms.swap(room, () => { if (typeof _fxS !== 'undefined' && _fxS.live) _fxS.live.stop(true); _gwFishCancel(); if (typeof petGardenSuspend === 'function') petGardenSuspend(); s.world.stopMoving(); s.world.setVisible(false); });
+      if (swapped) { roomEffects(s, true); s.box.classList.add('gd-native-indoor'); }
+    } finally { s.roomSwap = false; GardenNativeRooms.swapDone(); }
+    if (!swapped && !inRoom()) { roomEffects(s, false); s.world.setVisible(true); s.box.classList.remove('gd-native-indoor'); }
+    return swapped;
+  }
   function roomEffects(s, on) {
     if (!!s.hoverRoom !== !!on) { s.hoverRoom = !!on; clearHover(s); }
     const room = on ? { ...GardenNativeRooms.lighting(), root: GardenNativeRooms.current().root, effectsState: GardenNativeRooms.effectsState } : null;
@@ -508,7 +523,10 @@ window.GardenNative = (function () {
         const now = performance.now(), cache = s.world.prepareCaches ? s.world.prepareCaches() : { ready: true };
         Object.assign(cacheReport, cache); cacheReport.frames++; cacheReport.ms = now - started;
         GardenNativeArt.updateAll(s.scene, now); if (s.water) s.water.update(now, 0, s.lighting.environment());
-        const cacheDone = cache.ready || now - started >= 6000;
+        // (speed3) while the world is still making itself a slice at a time (cache.building) the opening waits for it, up to 20 s, and the
+        // "took too long" error stays ten seconds ahead of it; shown after 6 s regardless, things still came in after it had opened
+        if (cache.building && now - started < 20000) { clearTimeout(timer); timer = setTimeout(tooLong, 10000); }
+        const cacheDone = cache.ready || now - started >= (cache.building ? 20000 : 6000);
         if (cacheDone) cacheReport.state = cache.ready ? 'ready' : 'continuing';
         if (shaderState) { if (cacheDone) warmMain(shaderState); return; }
         if (!jobs) {
@@ -542,8 +560,23 @@ window.GardenNative = (function () {
     };
     s.stopShaderPreparation = () => { if (finished) return; finished = true; cleanup(); report.state = 'cancelled'; report.ms = performance.now() - started; cacheReport.renderState = 'cancelled'; };
     s.scene.events.once('shutdown', shutdown); s.game.canvas.addEventListener('webglcontextlost', lost);
-    timer = setTimeout(() => finish(new Error('The garden graphics took too long to open. Reopen the garden to try again.')), 10000);
+    const tooLong = () => finish(new Error('The garden graphics took too long to open. Reopen the garden to try again.'));
+    timer = setTimeout(tooLong, 10000);
     s.game.events.on('postrender', advance);
+  }
+  /* (speed3) The first frame of play works out, once, what each part of the garden's life needs (the fish schools' water, the pets'
+     resting spots, the folk's plans and paths, the things you can do where you stand): all of it fell in the first frame after the
+     garden showed, half a second. Behind the cover, each part runs one step of its own frame, a task apiece, before it shows. */
+  function warmFirstFrame(s, then) {
+    const parts = [() => _gwFishFrame(.016), () => _gwBugsFrame(.016), () => _gwPetFrame(.016), () => _gwSpritesFrame(.016), () => { if (typeof _ptw !== 'undefined' && _ptw.on) _ptwFrame(performance.now(), true); }, () => s.world.update(performance.now(), 16)];
+    let i = 0;
+    const step = () => {
+      if (s.dead) return;
+      const f = parts[i++]; if (!f) { then(); return; }
+      if (s.world && !inRoom()) { _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs(); try { f(); } catch (error) { /* the first frame of play does it */ } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; } }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
   }
   function openingVisibility(s) {
     if (s.dead || !s.ready || !s.scene) return;
@@ -607,7 +640,9 @@ window.GardenNative = (function () {
           s.lighting.update(performance.now(), 16); GardenNativeArt.updateAll(s.scene, performance.now()); if (s.frontier) s.frontier.update(performance.now(), 0); let presentationEnvironment = null; if (s.surface) s.surface.update(performance.now(), 0, presentationEnvironment = s.lighting.environment()); if (s.water) s.water.update(performance.now(), 0, presentationEnvironment || s.lighting.environment());
           prepareShaders(s, error => {
             if (error) { lastError = String(error && error.message || error); clearTimeout(s.slowTimer); retry('The garden could not open: ' + lastError); console.error('[native garden]', error); return; }
+            warmFirstFrame(s, () => { if (s.dead) return;
             bindInput(s); _gwBuildCamUi(box); s.ready = true; clearTimeout(s.slowTimer); s.loadMs = performance.now() - s.started; openingVisibility(s); host.style.visibility = ''; loading.remove(); box.focus({ preventScroll: true });
+            });
           });
         } catch (error) { lastError = String(error && error.message || error); loading.textContent = 'The garden could not open: ' + lastError; throw error; }
       }, update(time, delta) { step(s, time, delta); } };
@@ -697,10 +732,11 @@ window.GardenNative = (function () {
     if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); if (typeof _ptwStop === 'function') _ptwStop();
     if (s.frontier) s.frontier.destroy(); if (s.surface) s.surface.destroy(); if (s.winter) s.winter.destroy(); if (s.water) s.water.destroy(); if (s.lighting) s.lighting.destroy(); if (s.world) s.world.destroy(); if (s.game) s.game.destroy(true); if (s.host) s.host.remove(); if (s.loading) s.loading.remove();
     _gw.on = false; _gw.svg = null; _gdp.svg = null; _gw.nativeWorld = null;
+    if (typeof gardenNativeRelease === 'function') gardenNativeRelease(s.scene);   // (speed3: what the painters kept of the scene goes with it, 94-garden-speed3-release.js)
   }
   function status() { const s = live; return s ? { ready: s.ready, session: s.id, backend: 'phaser-native', native: true, roomsNative: true, compatibilityDom: false, frames: s.frames, loadMs: s.loadMs || performance.now() - s.started, syncs: { full: s.syncFull || 0, reused: s.syncReused || 0 }, shaderPreparation: s.shaderPreparation ? { ...s.shaderPreparation } : null, cachePreparation: s.cachePreparation ? { ...s.cachePreparation } : null, room: inRoom(), entities: s.scene ? GardenNativeArt.stats(s.scene) : null, world: s.world ? s.world.renderStats() : null, lighting: s.lighting ? s.lighting.status() : null, water: s.water ? s.water.status() : null, frontier: s.frontier ? s.frontier.status() : null, surface: s.surface ? s.surface.status() : null, winter: s.winter ? s.winter.status() : null, lastError } : { ready: false, backend: 'none', lastError }; }
   function setAmbientPaused(state) { if (typeof _gfs !== 'undefined') _gfs.ambientPaused = !!(state && (state.hush || state.frozen)); if (!live) return; if (GardenNativeArt.pauseAmbient) GardenNativeArt.pauseAmbient(state); if (window.GardenNativeActions) GardenNativeActions.pauseAmbient(state); if (live.lighting && live.lighting.pauseAmbient) live.lighting.pauseAmbient(state); if (live.water && live.water.pauseAmbient) live.water.pauseAmbient(state); if (live.world && live.world.pauseAmbient) live.world.pauseAmbient(state); if (live.frontier) live.frontier.pauseAmbient(state); if (live.surface) live.surface.pauseAmbient(state); }
   function setPhotoFilter(filter) { if (live && live.host) live.host.style.filter = String(filter || ''); }
   function float(text, x, y) { if (!scene() || !text) return; const object = scene().add.text(x, y, String(text), { fontFamily: 'Inter, sans-serif', fontSize: '17px', fontStyle: 'bold', color: '#fff5cc', stroke: '#344130', strokeThickness: 3, resolution: 3 }).setOrigin(.5, 1).setDepth(91000); scene().tweens.add({ targets: object, y: y - 38, alpha: 0, duration: 1450, ease: 'Sine.easeOut', onComplete: () => object.destroy() }); }
-  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface, winter: () => live && live.winter };
+  return { active, isReady: () => !!(live && live.ready && !live.dead), scene, root, world, wanted, mount, sync, point, pick, capture, destroy, status, enterRoom, leaveRoom, swapRoom, inRoom, animate, matrix, setAmbientPaused, setPhotoFilter, float, lighting: () => live && live.lighting, water: () => live && live.water, surface: () => live && live.surface, winter: () => live && live.winter };
 })();

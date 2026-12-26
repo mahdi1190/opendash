@@ -20,18 +20,20 @@ function gardenShorePrepared(shape) {
     const a = points[i], b = points[(i + 1) % points.length]; addEdge({ ax: a.x, ay: a.y, bx: b.x, by: b.y });
   }
   const W = GARDEN_WORLD, reference = new Uint8Array(W.cols * W.rows), bounds = shape.bounds;
+  // (speed3) the same edge lists by cell number, for the cells on the map: a foot no longer makes a key string for every cell it tests
+  const ix = new Array(W.cols * W.rows); for (const [key, list] of cells) { const c = key.indexOf(','), x = Number(key.slice(0, c)), y = Number(key.slice(c + 1)); if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) ix[y * W.cols + x] = list; }
   for (let y = Math.max(0, Math.floor(bounds.y)); y <= Math.min(W.rows - 1, Math.floor(bounds.y + bounds.height)); y++) for (let x = Math.max(0, Math.floor(bounds.x)); x <= Math.min(W.cols - 1, Math.floor(bounds.x + bounds.width)); x++) reference[y * W.cols + x] = shape.contains(x + .500000123, y + .500000321) ? 1 : 0;
   const contains = (x, y) => {
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < bounds.x || y < bounds.y || x > bounds.x + bounds.width || y > bounds.y + bounds.height) return false;
     const cx = Math.floor(x), cy = Math.floor(y); if (cx < 0 || cy < 0 || cx >= W.cols || cy >= W.rows) return shape.contains(x, y);
-    let inside = !!reference[cy * W.cols + cx]; const list = cells.get(cx + ',' + cy); if (!list) return inside;
+    let inside = !!reference[cy * W.cols + cx]; const list = ix[cy * W.cols + cx]; if (!list) return inside;
     const sx = cx + .500000123, sy = cy + .500000321, dx = x - sx, dy = y - sy, length = dx * dx + dy * dy; if (length < 1e-20) return inside;
     // Only crossings between this cell's cached reference point and the query
     // can change parity. Vertex crossings use the same half-open rule as a ray.
     for (const index of list) { const e = edges[index], ax = e.ax - sx, ay = e.ay - sy, bx = e.bx - sx, by = e.by - sy, a = dx * ay - dy * ax, b = dx * by - dy * bx; if ((a > 0) === (b > 0)) continue; const u = a / (a - b), t = ((ax + (bx - ax) * u) * dx + (ay + (by - ay) * u) * dy) / length; if (t > 0 && t <= 1) inside = !inside; }
     return inside;
   };
-  prepared = { shape, cells, edges, contains }; _gardenShoreEdges.set(shape, prepared); return prepared;
+  prepared = { shape, cells, edges, contains, ix }; _gardenShoreEdges.set(shape, prepared); return prepared;
 }
 function _gardenShoreSegment(edge, cx, cy, x, y, rx, ry, out) {
   // Clip the edge to this uncovered cell before measuring in elliptical-foot
@@ -60,7 +62,7 @@ function gardenShoreFootProbe(shape, x, y, rx, ry, inside, cover, out) {
     const covered = cover ? !!cover[cy * W.cols + cx] : gardenPropWalk(cx, cy);
     if (covered) { if (inside) out.free = false; continue; }
     if (!!prepared.contains(qx, qy) !== !!inside) out.free = false;
-    const list = prepared.cells.get(cx + ',' + cy); if (!list) continue;
+    const list = cx >= 0 && cy >= 0 && cx < W.cols && cy < W.rows ? prepared.ix[cy * W.cols + cx] : prepared.cells.get(cx + ',' + cy); if (!list) continue;
     for (const index of list) if (_gardenShoreSegment(prepared.edges[index], cx, cy, x, y, rx, ry, out)) out.free = false;
   }
   if (out.edge) {

@@ -290,6 +290,15 @@ function _grmClamp(x, y) {
   }
   return { x: Math.max(F.x0, Math.min(F.x1, cx)), y: Math.max(F.y0, Math.min(F.y1, cy)) };
 }
+/** Where you come in: the room's spawn for the garden's host, a stride further in for each friend by their place in the garden, so two
+ *  people who go in one after the other never stand on one spot with their names on top of each other (both are drawn at the door).
+ *  Clamped like any step: inside the floor, round its water and what stands on it. */
+const GRM_SPAWN_STEP = Object.freeze([[0, 0], [40, 10], [-32, 16], [76, 4], [20, 28], [-60, 6], [56, 26], [-14, 32]]);
+function gardenRoomSpawnAt(sp) {
+  let w = 0; try { w = _gll.role === 'visit' && Number.isInteger(_glv.w) ? _glv.w : 0; } catch (e) { w = 0; }
+  const o = GRM_SPAWN_STEP[Math.abs(w) % GRM_SPAWN_STEP.length];
+  return _grmClamp(sp.x + o[0], sp.y + o[1]);
+}
 function _grmSend(x, y, e) {
   try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))) }); } catch (err) { /* only a message */ }
 }
@@ -543,7 +552,7 @@ function gardenRoomItems(id, items) {
 function _grmShow(A, inside) { try { if (A.root) A.root.style.visibility = inside ? 'hidden' : ''; } catch (e) { /* only a look */ } }
 function gardenRoomHear(A, ev) {
   if (!A || A.me || !ev) return;
-  const e = String(ev.e || ''), R = GRM_ROOMS.find(r => r.id === ev.i) || (typeof gardenHouseRoomRow === 'function' ? gardenHouseRoomRow(ev.i) : null); if (!R) return;   // (or a room of a house: 94-garden-house-2room.js)
+  const e = String(ev.e || ''), R = GRM_ROOMS.find(r => r.id === ev.i) || (typeof gardenHouseRoomRow === 'function' ? gardenHouseRoomRow(ev.i) : null) || (typeof gardenP1RoomRow === 'function' ? gardenP1RoomRow(ev.i) : null); if (!R) return;   // (or a room of a house: 94-garden-house-2room.js)
   if (e === 'out') { A.rm = ''; _grmChipCheck(); _grmShow(A, false); const Q = _grm.m.get(A.w); if (Q && _grm.R === R) { Q.g.remove(); if (Q.fxr) Q.fxr.remove(); _grm.m.delete(A.w); } return; }
   if (e === 'hold') { if (_grm.on && _grm.R === R && typeof gardenHouseHold === 'function') gardenHouseHold(A, R, ev); return; }   // (what someone carries in a house: 94-garden-house-6share.js)
   if ((e !== 'in' && e !== 'at') || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;

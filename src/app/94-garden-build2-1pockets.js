@@ -195,6 +195,7 @@ function _gb2Split(item) { const k = String(item || ''), i = k.indexOf(':'); ret
 function gardenB2Name(item) {
   const [k, kind, id] = _gb2Split(item);
   try {
+    if (typeof gardenP1ItemName === 'function') { const n = gardenP1ItemName(k); if (n) return n; }   // (p1pockets) river pebbles and polished stones (94-garden-p1pockets-1kit.js)
     if (kind === 'seed') { const p = gardenPlant(id); return p ? p.name + ' seeds' : 'Seeds'; }
     if (kind === 'crop') { const p = gardenPlant(id); if (!p) return 'Something picked'; const n = p.yield && p.yield.item ? p.yield.item : p.name.replace(/ (tree|bush|plant|vine)$/i, ''); return n.charAt(0).toUpperCase() + n.slice(1); }
     if (kind === 'decor') { const d = gardenDecor(id); return d ? d.name : 'A decoration'; }
@@ -221,6 +222,7 @@ function _gb2Pic(name, px) { return `<svg class="gd-ico gb2-pic" viewBox="-20 -3
 function gardenB2Svg(item, px) {
   const [k, kind, id] = _gb2Split(item); px = px || 40;
   try {
+    if (typeof gardenP1ItemSvg === 'function') { const v = gardenP1ItemSvg(k, px); if (v) return v; }   // (p1pockets) river pebbles and polished stones
     if (kind === 'seed') return gardenIconSvg(id, { kind: 'seed', px });
     if (kind === 'crop') return gardenIconSvg(id, { kind: 'crop', px });
     if (kind === 'decor') return gardenIconSvg(id, { kind: 'decor', px });

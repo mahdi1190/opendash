@@ -23,6 +23,10 @@
   const fieldOfCell = () => { if (!cellField) { cellField = new Map(); for (const f of fields()) for (const s of f.sections) for (const c of cellsOf(s)) cellField.set(c[0] + ',' + c[1], f); } return cellField; };
   /** A section of a village field: it wears its field's edge, so the valley's fences leave it alone. */
   V.villageSection = id => { if (!secSet) secSet = new Set(fields().flatMap(f => f.sections)); return secSet.has(id); };
+  /** (polish lane) Does this painter fill the cell at (x, y) with planting: one of the green's planters, as drawn at your level now
+   *  (compose's planters below)? Nothing stands in it (94-garden-polish-4tidy.js gardenPaintedPlantingAt). */
+  let plantedLv = null, planted = null;
+  V.plantedAt = (x, y) => { const lv = level(); if (!planted || plantedLv !== lv) { planted = new Set(); plantedLv = lv; for (const f of fields()) for (const s of f.sections) { const row = rowOf(s), cs = cellsOf(s); if (row && row.kind === 'green' && cs.length && !lockedAt(cs[0][0], cs[0][1], lv)) for (const c of cs) planted.add(c[0] + ',' + c[1]); } } return planted.has(Math.floor(x) + ',' + Math.floor(y)); };
   const level = () => { try { return (typeof gardenHere === 'function' ? gardenHere() : gardenModel()).level.level; } catch (e) { return 1; } };
   const lockedAt = (x, y, lv) => { try { return String(gardenAreaAt(x, y, lv)).startsWith('locked:'); } catch (e) { return false; } };
   const cellsOf = id => { try { return data().sectionCells[id] || []; } catch (e) { return []; } };

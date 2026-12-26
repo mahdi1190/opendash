@@ -58,10 +58,12 @@ const GB2_KEEPER_SAYS = Object.freeze({
 /** The keeper's thank-you for the n-th gift, the thing's name worked in ('a perch', 'an eel', 'Old Whiskers'). proper: a legend's own
  *  name, said without 'a'. */
 function gardenMuseumThanks(keeper, name, n, proper) {
-  const K = GB2_KEEPER_SAYS[keeper] || GB2_KEEPER_SAYS.pip, list = K.thanks, line = list[Math.abs(Math.floor(Number(n) || 0)) % list.length];
+  const K = _gb2muK(keeper), list = K.thanks, line = list[Math.abs(Math.floor(Number(n) || 0)) % list.length];
   return _gb2muWords(line, name, proper);
 }
-function gardenMuseumHave(keeper, name, proper) { const K = GB2_KEEPER_SAYS[keeper] || GB2_KEEPER_SAYS.pip; return _gb2muWords(K.have, name, proper); }
+function gardenMuseumHave(keeper, name, proper) { const K = _gb2muK(keeper); return _gb2muWords(K.have, name, proper); }
+/** A keeper's words: these four, or a later wing's keeper (p1pockets: P1_KEEPER_SAYS, 94-garden-p1pockets-0rules.js). */
+function _gb2muK(keeper) { return GB2_KEEPER_SAYS[keeper] || (typeof P1_KEEPER_SAYS !== 'undefined' && P1_KEEPER_SAYS[keeper]) || GB2_KEEPER_SAYS.pip; }
 /** 'a perch', 'an eel', 'an Atlantic salmon', 'the Duchess', 'Old Whiskers'. */
 function gardenMuseumA(name, proper) {
   const n = String(name || 'that');
@@ -237,7 +239,7 @@ const GB2_FACTS = Object.freeze({
     dice: 'People have played with dice carved from bone for thousands of years.',
   }),
 });
-function gardenMuseumFact(wing, id) { const t = GB2_FACTS[wing]; return (t && t[id]) || ''; }
+function gardenMuseumFact(wing, id) { const t = GB2_FACTS[wing]; if (t && t[id]) return t[id]; const W = gardenMuseumWing(wing); return W && typeof W.fact === 'function' ? String(W.fact(id) || '') : ''; }   // (a later wing brings its own facts: p1pockets)
 /* ---------- which wing a thing belongs to ---------- */
 function gardenMuseumWing(id) { return GB2_WINGS.find(w => w.id === id) || null; }
 const _GB2MU_ITEM = Object.freeze({ fish: 'f', bug: 'b', fos: 'o', cur: 'c' });
@@ -278,6 +280,12 @@ function gardenMuseumClean(raw) {
   for (const r of Array.isArray(raw.f) ? raw.f.slice(0, 80) : []) { if (!Array.isArray(r) || !F.has(r[0]) || seenF.has(r[0])) continue; seenF.add(r[0]); out.f.push([String(r[0]), int(r[1], 0, 400)]); }
   for (const w of ['b', 'o', 'c']) { const K = known(w), seen = new Set(), max = w === 'b' ? 80 : w === 'o' ? 24 : 64; for (const id of Array.isArray(raw[w]) ? raw[w].slice(0, max) : []) { if (typeof id !== 'string' || !K.has(id) || seen.has(id)) continue; seen.add(id); out[w].push(id); } }
   if (Array.isArray(raw.g)) { const g = []; for (const r of raw.g.slice(0, 64)) { if (!Array.isArray(r) || !['f', 'b', 'o', 'c'].includes(r[0]) || typeof r[1] !== 'string') continue; const list = r[0] === 'f' ? out.f.map(x => x[0]) : out[r[0]]; if (list.includes(r[1])) g.push([r[0], r[1]]); } if (g.length) out.g = g; }
-  out.n = int(Math.max(Number(raw.n) || 0, out.f.length + out.b.length + out.o.length + out.c.length), 0, 9999);
+  // (p1pockets) w: the wings a lane added (shells and stones, polished stones): [[wing, [ids]]], ids by pattern, checked against the wing's
+  // table only where this app has it (the friends' server has no shore table, so it keeps them by pattern)
+  let nw = 0;
+  if (Array.isArray(raw.w)) { const w = [], seenW = new Set(); for (const r of raw.w.slice(0, 4)) { if (!Array.isArray(r) || typeof r[0] !== 'string' || !/^[a-z]$/.test(r[0]) || ['f', 'b', 'o', 'c'].includes(r[0]) || seenW.has(r[0]) || !Array.isArray(r[1])) continue; seenW.add(r[0]); const K = known(r[0]), seen = new Set(), ids = []; for (const id of r[1].slice(0, 80)) { if (typeof id !== 'string' || !/^[a-z0-9-]{1,40}$/.test(id) || (K.size && !K.has(id)) || seen.has(id)) continue; seen.add(id); ids.push(id); } if (ids.length) { w.push([r[0], ids]); nw += ids.length; } } if (w.length) out.w = w; }
+  // (p1pockets) gn: who gave each exhibit, as the name they show (never an id): [[wing, id, name]], only for what is on show
+  if (Array.isArray(raw.gn)) { const gn = [], on = (wg, id) => wg === 'f' ? out.f.some(x => x[0] === id) : out[wg] ? out[wg].includes(id) : !!(out.w && out.w.some(x => x[0] === wg && x[1].includes(id))); for (const r of raw.gn.slice(0, 64)) { if (!Array.isArray(r) || typeof r[0] !== 'string' || !/^[a-z]$/.test(r[0]) || typeof r[1] !== 'string' || typeof r[2] !== 'string' || !on(r[0], r[1])) continue; let nm = typeof gsocText === 'function' ? gsocText(r[2]) : String(r[2]).replace(/[^\p{L}\p{N} '’.-]/gu, ''); nm = String(nm || '').replace(/\s+/g, ' ').trim().slice(0, 22).trim(); if (nm) gn.push([r[0], r[1], nm]); } if (gn.length) out.gn = gn; }
+  out.n = int(Math.max(Number(raw.n) || 0, out.f.length + out.b.length + out.o.length + out.c.length + nw), 0, 9999);
   return out;   // (empty too: a museum with nothing in it yet, and a friend's page knows it can be given to)
 }

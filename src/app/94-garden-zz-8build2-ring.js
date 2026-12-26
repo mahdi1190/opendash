@@ -3,8 +3,9 @@
    and your net), always with you, never in a pocket. Then what is in your hand from your pockets (a seed, a decoration, compost), and your
    pockets. The owner, 21 Nov 2026: "things like a rod and net always equipped".
 
-   Choosing a tool: tap it, or press its number (1 Hands ... 6 Net), or T for the next one (Shift+T back), or Shift and the mouse wheel.
-   The plain wheel still zooms. Choosing the same tool again puts it away (Hands). The can, shears and spade are the page's own tools
+   Choosing a tool: tap it, or press its number (1 Hands ... 9), or T for the next one, or turn the mouse wheel over the ring. The ring never
+   reads Shift (Shift runs): T with Shift held is still the next tool, and the wheel over the world always zooms, Shift held or not, so you
+   can zoom while you run (polish lane, 28 Nov 2026). Choosing the same tool again puts it away (Hands). The can, shears and spade are the page's own tools
    (94-garden-4page.js), so a click on a plant does what they do there. The rod and the net were always ready (click the water, click a bug);
    chosen, E or Space casts in front of you or nets the bug in reach before anything else, and the tool is in your hand whenever you stand,
    on every screen: friends see it (look `g.t`, lib/friends/live.mjs GEAR: an older app leaves it out). Walking, the figure's drawings are
@@ -15,7 +16,7 @@
      gardenB2PickTool(id, o)      choose one (o.toggle: the same again is Hands)   gardenB2Step(d)   the next (1) or previous (-1)
      gardenB2PutBack()            what is in your hand goes back in your pockets
      gardenB2Bar(box, m)          the ring, drawn into the hotbar's place (94-garden-world-2hud.js _ghBar)
-     gardenB2SlotKey(n) / gardenB2Key(ev, k) / gardenB2Wheel(dy)   numbers, T I X, Shift + wheel
+     gardenB2SlotKey(n) / gardenB2Key(ev, k) / gardenB2Wheel(dy)   numbers, T I X, the wheel over the ring
      gardenB2GearLook(out)        the tool in your hand, for your figure and for friends (94-garden-fish-7gear.js gardenGearLook)
      gardenB2HeldTool(t, gear)    that tool drawn in a figure's hand (94-garden-art-g-player.js), yours or a friend's
      gardenB2Interact()           E or Space with the rod or the net chosen (94-garden-world-0walk.js gardenWorldInteract)
@@ -81,7 +82,7 @@ function gardenB2SlotKey(n) {
 }
 function gardenB2Key(ev, k) {
   if (!gardenB2On() || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
-  if (k === 't' || k === 'T') { if (!ev.repeat) gardenB2Step(ev.shiftKey ? -1 : 1); return true; }
+  if (k === 't' || k === 'T') { if (!ev.repeat) gardenB2Step(1); return true; }   // (Shift runs: T while running is still the next tool)
   if (k === 'i' || k === 'I') { if (!ev.repeat) gardenSlotPick('bag', true); return true; }
   if ((k === 'x' || k === 'X') && (_gb2HandItem() || (typeof gardenB2Holding === 'function' && gardenB2Holding()))) { if (!ev.repeat) gardenB2PutBack(); return true; }
   if ((k === 'r' || k === 'R') && !ev.shiftKey) {   // R: turn what you hold, or the next stones and ground for the path kit and the hoe
@@ -95,19 +96,30 @@ function gardenB2Key(ev, k) {
   }
   return false;
 }
-let _gb2WheelAt = 0;
+let _gb2WheelAt = 0, _gb2WheelSum = 0, _gb2WheelLast = 0;
+/** A turn of the wheel over the ring: one tool a notch (down the next, up the one before); a trackpad's little deltas add up first. */
 function gardenB2Wheel(dy) {
   if (!gardenB2On() || !dy) return false;
-  const now = performance.now(); if (now - _gb2WheelAt < 140) return true;
-  _gb2WheelAt = now; gardenB2Step(dy > 0 ? 1 : -1); return true;
+  const now = performance.now(); if (now - _gb2WheelLast > 300) _gb2WheelSum = 0; _gb2WheelLast = now; _gb2WheelSum += dy;
+  if (now - _gb2WheelAt < 140 || Math.abs(_gb2WheelSum) < 24) return true;
+  const d = _gb2WheelSum; _gb2WheelSum = 0; _gb2WheelAt = now; gardenB2Step(d > 0 ? 1 : -1); return true;
 }
-/** Shift and the wheel over the world step round the ring: taken on the stage, before the world's own wheel (which zooms) sees it.
- *  Over a panel, Shift and the wheel scroll as they always do. */
+/** The wheel on the stage, taken before the world's own wheel sees it: over the ring it steps the tools (no key needed); over the world
+ *  with Shift held (you are running) Chrome and Edge turn a notch sideways (deltaY 0), which the world's zoom never saw, so it zooms here,
+ *  with the world's own notch sum (24 px, 65 ms). Ctrl and the wheel stay the pinch zoom's; over a panel the wheel scrolls as always. */
+let _gb2ZoomSum = 0, _gb2ZoomAt = 0;
 function _gb2WheelBind(box) {
   if (!box || box._gb2Wheel) return; box._gb2Wheel = true;
   box.addEventListener('wheel', (ev) => {
-    if (!ev.shiftKey || ev.ctrlKey || ev.metaKey || !ev.target || ev.target.tagName !== 'CANVAS') return;
-    if (gardenB2Wheel(ev.deltaY || ev.deltaX)) { ev.preventDefault(); ev.stopPropagation(); }
+    if (ev.ctrlKey || ev.metaKey || !ev.target) return;
+    const ring = ev.target.closest ? ev.target.closest('.gd-hotbar.gb2-on') : null;
+    if (ring) { if (gardenB2Wheel(ev.deltaY || ev.deltaX)) { ev.preventDefault(); ev.stopPropagation(); } return; }
+    if (!ev.shiftKey || ev.deltaY || !ev.deltaX || ev.target.tagName !== 'CANVAS') return;   // (a plain notch, or one the browser left upright: the world zooms it itself)
+    const nw = typeof GardenNative !== 'undefined' && GardenNative.active() ? GardenNative.world() : null;
+    if (!nw || typeof nw.zoom !== 'function' || GardenNative.inRoom() || (typeof _gdpPopOpen === 'function' && _gdpPopOpen())) return;
+    ev.preventDefault(); ev.stopPropagation();
+    _gb2ZoomSum += ev.deltaX; const now = performance.now();
+    if (Math.abs(_gb2ZoomSum) >= 24 && now - _gb2ZoomAt > 65) { nw.zoom(_gb2ZoomSum > 0 ? 1 : -1); _gb2ZoomSum = 0; _gb2ZoomAt = now; if (typeof _gwUpdateCamUi === 'function') _gwUpdateCamUi(); }
   }, { capture: true, passive: false });
 }
 

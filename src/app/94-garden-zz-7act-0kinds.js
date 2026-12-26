@@ -79,7 +79,7 @@ const GARDEN_KINDS = Object.freeze({
   /* things that ring, play or chime */
   chapel: { name: 'the chapel bell', arts: ['chapel'], words: ['chapel'], acts: [{ act: 'bell', stand: [0, 0.6], deg: -90 }], pet: 'bell' },
   bell: { name: 'the bell', art: 'bell', place: true, words: ['bell'], acts: [{ act: 'bell', stand: [0, 0.6], deg: -90 }], pet: 'bell' },   // a ship's bell on a post (no drawing yet: offers nothing until one is drawn)
-  chime: { name: 'the wind chimes', decor: ['wind-chimes', 'can-chimes'], words: ['chime', 'chimes'], pet: 'chime' },
+  chime: { name: 'the wind chimes', decor: ['wind-chimes', 'can-chimes', 'chime-hoop'], words: ['chime', 'chimes'], pet: 'chime' },   // (p1pockets: the chime hoop you thread finds on, 94-garden-p1pockets-7chime.js)
   'music-box': { name: 'the music box', art: 'musicbox', place: true, decor: ['dc-gramophone'], words: ['music', 'gramophone'], pet: 'music' },
   // a band's pitch (music, 20 Nov): four places, each one player's, each with its own instrument (the fiddle on its stool, the squeezebox on a
   // crate, the tin whistle in the open case, the frame drum by a sack); whoever plays at once adds a part to one tune (94-garden-zz-7act-3music.js)
@@ -94,6 +94,9 @@ const GARDEN_KINDS = Object.freeze({
   /* walls to lean on, things to climb */
   wall: { name: 'the wall', arts: ['wall'], decor: ['stone-wall', 'dc-old-wall'], words: ['wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
   stones: { name: 'the stones', arts: ['stones'], words: ['stones', 'standing'], pet: 'wall' },
+  // (polish lane) a small rocky outcrop on a beach, placed as data where the shore rule finds it (94-garden-polish-3shore.js): it stands
+  // on rock, so the tide makes the sand round it rocky and lays a pool beside it; the low flat stone in front is a seat by the sea
+  outcrop: { name: 'the rocks', arts: ['outcrop'], paint: 'outcrop', place: true, w: 1.5, h: 0.7, rockFoot: true, solid: 'block', acts: [{ act: 'sit', stand: [0.17, 0.05], deg: 90, seat: 0.5 }], pet: 'stump', top: 22 },
   lighthouse: { name: 'the lighthouse', arts: ['lighthouse'], decor: ['dc-lighthouse'], words: ['lighthouse'], pet: 'lighthouse', dw: 3.82, rockFoot: true,   // (rockFoot: it stands on rock, so the shore round it is rocky, with pools: 94-garden-tide-0rules.js)
     // the gallery round the lamp room, all the way round, up a long iron ladder on the tower's face (its painter draws the deck and rail)
     levels: [{ id: 'gallery', name: 'the gallery', at: [0, 0], h: 5, shape: { ring: [0.45, 0.235, 0.37, 0.12] }, core: [0.42, 0], rail: { ring: [0.664, 0.265], h: 0.36, post: 0.106, post0: -0.652, mid: false }, ways: [{ by: 'ladder', art: 'ladder', name: 'the lighthouse ladder', foot: [0.34, 0.1], top: [0.34, 0.16] }] }] },
@@ -145,6 +148,11 @@ const GARDEN_KINDS = Object.freeze({
   'standing-tree': { name: 'the tree', words: ['tree', 'birch', 'oak', 'ash', 'beech', 'rowan', 'alder', 'willow', 'pine', 'yew', 'holly', 'hawthorn', 'chestnut', 'sapling', 'elder', 'lime'], noPerch: true },   // a tree a painter drew as a thing: its moves come from its trunk (the walker's trunk list)
   sundial: { name: 'the sundial', arts: ['sundial'], paint: 'sundial', w: 0.8, h: 0.4, words: ['sundial', 'dial'], pet: 'board', top: 30 },
   postbox: { name: 'the post box', arts: ['postbox'], paint: 'postbox', w: 0.6, h: 0.3, words: ['postbox', 'letterbox', 'mailbox'], noPerch: true },
+
+  // (p1pockets) placed by you like any decoration, or by a layout as a `things` row: any tumbler turns river pebbles, any work bed flowers
+  // from focus time only (94-garden-p1pockets-7tumble.js, -8workbed.js)
+  tumbler: { name: 'the tumbler', decor: ['pebble-tumbler'], words: ['tumbler'], noPerch: true },
+  'work-bed': { name: 'the work bed', decor: ['work-bed'], words: ['workbed'], noPerch: true },
   maypole: { name: 'the maypole', decor: ['dc-maypole'], words: ['maypole'], pet: 'maypole' },
   mill: { name: 'the mill', arts: ['mill', 'windmill'], decor: ['play-mill', 'windmill'], words: ['mill', 'windmill'], pet: 'mill' },
   stall: { name: 'the stall', arts: ['stall', 'shop', 'tackle'], words: ['stall', 'shop'], pet: 'stall' },

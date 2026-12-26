@@ -169,7 +169,7 @@ function _hsBuiltNow(slot, by) {
   const row = HOUSE_PLAN_OF.get(slot); if (!row) return;
   const g = _gdG(), made = g.hs && g.hs.made && g.hs.made.s === row.from && g.hs.made.d === _gdToday() ? g.hs.made : null;
   const who = by && typeof _glhByName === 'function' ? _glhByName(by) : '';
-  const left = (HOUSE_ROOM_START[slot] || []).map(p => p.said).filter(Boolean).join(' and ');
+  const said = (HOUSE_ROOM_START[slot] || []).map(p => p.said).filter(Boolean), left = said.length > 1 ? said.slice(0, -1).join(', ') + ' and ' + said[said.length - 1] : said.join('');
   const line = `${row.name} is finished${who ? `: ${who} lent the builders a hand` : ''}! ${row.via === 'ladder' ? 'There is a ladder up to it from the parlour.' : row.via === 'door' ? 'Its door is in the loft.' : 'Its doorway is at the end of the kitchen.'}${left ? ` The builders left ${left}.` : ''}` + (made && made.n + made.a ? ` The builders moved ${made.n + made.a === 1 ? 'one thing' : 'a few things'} out of the way${made.a ? ' (what had nowhere to go is in your chest)' : ''}.` : '');
   try { gardenToast(line, { icon: 'house', kind: 'ok' }); } catch (e) { /* only words */ }
   if (_hsInside()) { _grmSay(line, 10000); try { GardenNativeRooms.burst(); } catch (e) { /* fine */ } }
@@ -205,7 +205,8 @@ function _hsOutRoof(B) {
     const data = cx.getImageData(0, 0, N, M).data, tops = [];
     for (let i = 0; i < N; i++) { let y = M; for (let j = 0; j < M; j++) if (data[(j * N + i) * 4 + 3] > 150) { y = j; break; } tops.push(y); }
     const x0 = main.x - main.displayWidth * main.originX, y0 = main.y - main.displayHeight * main.originY, sx = main.displayWidth / N, sy = main.displayHeight / M;
-    const R = { at(dx) { const i = Math.floor((B.cx + dx - x0) / sx); if (i < 0 || i >= N || tops[i] >= M) return null; return y0 + (tops[i] + .5) * sy - B.foot; } };
+    const bx = B.cx, bf = B.foot;   // (speed3: the kept reading holds numbers only, not the house's drawing and with it the whole garden scene)
+    const R = { at(dx) { const i = Math.floor((bx + dx - x0) / sx); if (i < 0 || i >= N || tops[i] >= M) return null; return y0 + (tops[i] + .5) * sy - bf; } };
     _hso.roofs.set(key, R); if (_hso.roofs.size > 8) _hso.roofs.delete(_hso.roofs.keys().next().value);
     return R;
   } catch (e) { return null; }

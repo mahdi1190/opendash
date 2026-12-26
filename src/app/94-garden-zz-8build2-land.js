@@ -195,6 +195,7 @@ function _gb2lStyles(kind) {
 }
 function _gb2lStyleName(kind, i) { if (kind === 'path') return (GDZ_PATHS[i] || GDZ_PATHS[0]).name; return i < 0 ? 'Ground as it was' : (GDZ_GROUND[i] || GDZ_GROUND[0]).name; }
 function _gb2lSwatch(kind, i) {
+  { const pic = typeof gardenLaidSwatch === 'function' ? gardenLaidSwatch(kind, i) : null; if (pic) return pic; }   // (polish) the style painted as it will lie (94-garden-polish-1laid.js), once it is made
   if (kind === 'path') return `<svg viewBox="0 0 92 92" aria-hidden="true">${gardenDesignPathMarkup(GDZ_PATHS[i] || GDZ_PATHS[0], 'M10 80Q26 14 50 44T84 12')}</svg>`;
   if (i < 0) return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22q5-9 11-6t11-5" fill="none" stroke="#7fb257" stroke-width="7" stroke-linecap="round"/><path d="M8 12l16 12M24 12L8 24" stroke="#c0453a" stroke-width="2.400" stroke-linecap="round" opacity=".8"/></svg>';
   const st = GDZ_GROUND[i] || GDZ_GROUND[0], dots = (st.dots || []).map((c, k) => `<circle cx="${9 + k * 5}" cy="${14 + (k % 2) * 6}" r="1.700" fill="${c}"/>`).join(''), rows = st.rows ? `<path d="M7 13h18M6 18h20M7 23h18" stroke="${st.rows}" stroke-width="1.600"/>` : '';
@@ -289,6 +290,7 @@ function _gb2lLive(html) {
 }
 function _gb2lLiveDraw() {
   const L = _gb2l.lay, W = GARDEN_WORLD; if (!L) { _gb2lLive(''); return; }
+  if (typeof gardenLaidPreview === 'function' && gardenLaidPreview(L)) return;   // (polish) marked out on the ground, staying until it is painted (94-garden-polish-1laid.js)
   if (L.kind === 'path') {
     const pts = L.pts.concat([[_gw.px, _gw.py]]).map(([x, y]) => [x * W.cellW, W.sky + y * W.cellH]);
     const d = pts.length > 1 ? gardenDesignCurve(pts) : '';

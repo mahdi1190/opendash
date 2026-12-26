@@ -136,6 +136,8 @@ function gardenTideShore() {
     try { const k = _gtdThingKind(s), K = k && typeof GARDEN_KINDS !== 'undefined' ? GARDEN_KINDS[k] : null; on = K ? !!K.rockFoot : /lighthouse/.test(s.id); } catch (e) { on = /lighthouse/.test(s.id); }
     if (on) rockFeet.push({ x: s.x + (s.w || 1) / 2, y: s.y + (s.h || 1) });
   }
+  // (polish lane) and things placed through layout data of such a kind (a rocky outcrop), where their rows stand: 94-garden-polish-3shore.js
+  try { if (typeof gardenPlacedRockFeet === 'function') for (const p of gardenPlacedRockFeet()) rockFeet.push({ x: p.x, y: p.y }); } catch (e) { /* none placed */ }
   const mouths = _gtdMouths(D, W);
   const near = (mask, x, y, rx, ry, test) => { for (let dy = -ry; dy <= ry; dy++) for (let dx = -rx; dx <= rx; dx++) { const qx = x + dx, qy = y + dy; if (qx < 0 || qy < 0 || qx >= W.cols || qy >= W.rows || !mask[qy * W.cols + qx]) continue; if (!test || test(dx, dy)) return true; } return false; };
   for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
@@ -540,6 +542,7 @@ function _gtdCrowded(x, y, wide) {
   // (below a plaza, a quay's wall face is painted down towards the water: nothing lies at its foot)
   if (_gtdPlazaFace(x, y)) return true;
   try { if (typeof gardenIslandHarbourThings === 'function') for (const t of gardenIslandHarbourThings()) { const f = t.foot; if (x > f[0] - hm && x < f[2] + hm && y > f[1] - hm - .15 && y < f[3] + hm) return true; } } catch (e) { /* no harbour */ }   // (the drying net, the boat on the sand, the crates: by the harbour's own rule, the same on every screen)
+  try { if (typeof gardenPlacedFootNear === 'function' && gardenPlacedFootNear(x, y, hm + .1)) return true; } catch (e) { /* none placed */ }   // (polish lane: a placed rock or seat on the sand)
   return false;
 }
 

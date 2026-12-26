@@ -10,6 +10,30 @@ upgrades it.
 
 ## [Unreleased]
 
+## [2.77.0] - 2026-12-26
+
+### Added
+
+- The Vale Museum is a place you walk through: an entrance hall, an arch for each wing, a plaque on everything given, and two new wings for shells and sea glass and for polished stones.
+- Show your own catches and finds at home in fish tanks, a terrarium, a glass cabinet, a curio shelf and a trophy wall.
+- Something odd turns up in the vale each day, with a riddle on the notice boards, and something is left on your doorstep, with friends' parcels beside it.
+- Turn river pebbles in a tumbler into polished stones, thread finds on a chime hoop, and write to the villagers with a find tucked in.
+- A rocky outcrop with two rock pools in the west woods' cove, so you can race crabs close to home.
+- New rooms in your cottage come with four fitting pieces of furniture.
+
+### Changed
+
+- Paths and ground you lay are painted like the vale's own roads and lawns, and what you hold is shown in the world's own art.
+- T picks the next tool, the mouse wheel over the tool ring steps through tools, and the wheel over the garden zooms. Running no longer changes your tool.
+- Notes, prompts and cards keep clear of each other and of open panels.
+- The garden opens in slices, moving between rooms is quicker, and clicking somewhere far away finds its way three to five times faster.
+
+### Fixed
+
+- The garden no longer freezes for up to a second when the time of day changes, and no longer keeps redrawing itself over and over afterwards in a big garden.
+- Leaving the garden gives its memory back.
+- Playing with a friend: arriving friends appear straight away, two people never stand on one spot indoors, race results and shore finds match on both screens, you find each other again after a restart, and messages no longer fill with repeats.
+
 ## [2.76.2] - 2026-11-28
 
 ### Added

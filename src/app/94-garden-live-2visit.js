@@ -64,7 +64,7 @@ function _glvClear() {
   if (typeof gardenLeafBoatGuestClear === 'function') gardenLeafBoatGuestClear();
   if (typeof gardenMarbleGuestClear === 'function') gardenMarbleGuestClear();
   _glvAmbientClear();
-  clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT);
+  clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT); clearTimeout(_glv.kwT);
   _glvPeopleOut();
   _gll.by.clear();
   Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
@@ -90,8 +90,13 @@ function _glvTake(d) {
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
   _glvSayWhy(was, wasWhy);
+  if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
 }
+/** (coop2) While knocking, ask this computer's server how it is going every few seconds. Its "you are in" comes by the page's live stream,
+ *  and a page that has just loaded (a reload in the middle of a visit) or whose stream was still connecting missed it: it stood at the gate,
+ *  showing the saved copy, for up to half a minute (the next heartbeat) while the friend already saw them in their garden. */
+function _glvKnockWatch() { clearTimeout(_glv.kwT); _glv.kwT = setTimeout(() => { _glv.kwT = 0; if (_glv.fid && _gll.role === 'visit' && _glv.state === 'knocking') _glvBeat(); }, 2500); }
 /** Being sent home, or let back in, said out loud on the visitor's screen (a grey dot and a vanished friend told a novice nothing: critic, 21 Nov). */
 function _glvSayWhy(was, wasWhy) {
   if (typeof gardenToast !== 'function') return;
@@ -232,6 +237,7 @@ function _glvResult(b) {
       if (P.resend && (b.why === 'level' || b.why === 'wait')) { _gdvTouch(); return; }   // asked again and not looked at: it may have happened the first time, when the answer was lost. It stays spent until a real answer or a week.
       _glvRefund(b.i, P); _gdvTouch();
       if ((P.t === 'grab' || P.t === 'set') && typeof gardenCarryRefused === 'function') { gardenCarryRefused(P, b.why); return; }   // (build phase 1: someone else got it first)
+      if (P.t === 'donate' && typeof gardenB2VisitRefused === 'function') gardenB2VisitRefused(b, P);   // (coop2: the museum's keeper says so too)
       const at = _glvCellAt(P.f && P.f.x, P.f && P.f.y);
       if (b.why === 'level' && typeof gardenVisitDenied === 'function') gardenVisitDenied(P.t);
       else gameDeny(null, { at: at || undefined, say: P.t === 'solve' ? (b.why === 'have' ? 'It was solved here already.' : 'That did not reach their garden. It is solved on your screen.') : P.t === 'gate' ? (b.why === 'have' ? 'It is open already.' : 'That gate needs its find first.') : (P.t === 'land' || P.t === 'build') ? ({ have: 'They have that already. Your coins are back.', 'not-yet': 'That is not open in this garden yet. Your coins are back.', spot: 'Something is in the way there. Your coins are back.' }[b.why] || 'That did not go through. Your coins are back.') : / /.test(String(b.why || '')) ? String(b.why).slice(0, 100) + '.' : 'That did not work here.', kind: 'tool' });   // (build phase 1: the rules file's own plain reason, the same words you would see at home)
@@ -256,6 +262,7 @@ function _glvResult(b) {
     _glv.pending.delete(b.i);
     if (P) _glvEcho(P.t, P.f);
     if (P && P.t === 'donate' && typeof gardenB2VisitDone === 'function') { try { gardenB2VisitDone(b, P); } catch (e) { /* said next time */ } }   // (build2) your gift is in their museum
+    if (P && P.t === 'p1' && typeof gardenP1VisitDone === 'function') { try { gardenP1VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p1pockets)
     const g = _gdG(), led = g.led['gl.o.' + b.i];
     if (led && !led.ok) { _glvSettled(b.i, led, b.t); _gscSaveGarden(); }
     if (b.t === 'water') _gscXp('water', _glv.fid, _gllToday());
@@ -336,7 +343,7 @@ function _glvActorAdd(ev) {
   if (ev.w === 0 && !Number.isInteger(ev.h) && _glv.snap && Array.isArray(_glv.snap.pf)) ev = { ...ev, h: _glv.snap.pf[0], gt: _glv.snap.pf[1] };   // (move360) the host: the way they faced when the garden was last sent
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); _gll.actors.set(ev.w, A); }
-  else _gllActorLook(A, ev);   // the same complete look changes nothing on screen
+  else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.stale = false;
   if (!_glv.sprites.has(ev.w)) _glv.sprites.set(ev.w, _gllSprite(A, () => _glvPersonMenu(A)));
   return A;

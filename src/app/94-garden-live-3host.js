@@ -52,7 +52,14 @@ function _glhClaim() {
   const later = (ms) => { _glh.claimT = setTimeout(() => { _glh.claimT = 0; _glhClaim(); }, ms || 30000); };
   _gllApi('/api/garden-live/here', _glhHereBody(true)).then((d) => {
     _glh.claiming = false;
-    if (_glh.on || typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') return;
+    if (_glh.on) return;
+    if (typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') {
+      // (coop2) the server made this tab the host, but you had already left your garden (off to a friend's within a second or two): it is
+      // told so now. Before, your server kept you "at home" for minutes with no page hosting: a friend who came was let into an empty
+      // garden where nothing they did arrived, and your next tab (a reload) was told "Your garden is open in another tab".
+      if (d && d.lead === true) _gllApi('/api/garden-live/here', { role: 'host', on: false, tab: _GLL_TAB }).catch(() => {});
+      return;
+    }
     _glh.claimFails = 0;
     if (d && d.lead === false) { _glhElsewhere(true); later(); return; }
     _glhStart();
@@ -148,7 +155,16 @@ function _glhWalk(A, ev) {
       if (way && (tgt.x !== ev.x || tgt.y !== ev.y)) way = way.concat([{ x: ev.x, y: ev.y }]);
     } catch (e) { way = null; }
   }
-  if (GARDEN_WORLD.v >= 4 && routeTried && !way) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }
+  // (coop2) no way round from where their figure stands here, though their own screen walked them there: their figure goes there too (a
+  // step or two is walked, further is a jump). Sent back instead, their screen never took it (a walker's feet are their own), and the two
+  // screens parted for good: a friend who picked up a log and walked off with it stood frozen at the log here, and when they went home the
+  // log was set down there, two cells from where they really stood. Locked land is still refused above.
+  if (GARDEN_WORLD.v >= 4 && routeTried && !way) {
+    if (Math.hypot(ev.x - A.x, ev.y - A.y) > 4) { A.x = ev.x; A.y = ev.y; A.tx = null; A.ty = null; A.way = null; A.stationaryPosition = null; }
+    else _gllWalkVia(A, null, ev.x, ev.y);
+    if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) });
+    return;
+  }
   const turns = _glhTurns(way);
   _gllWalkVia(A, turns.r, ev.x, ev.y);
   if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...turns, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) });   // (with nobody else here, nobody needs telling: the walker's own feet are their own)
@@ -193,7 +209,7 @@ function _glhAdd(ev) {
   let A = _gll.actors.get(ev.w);
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); A.f = ev.f; _gll.actors.set(ev.w, A); }
-  else _gllActorLook(A, ev);   // the same complete look changes nothing on screen
+  else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.f = ev.f;
   if (!_glh.sprites.has(ev.w) && typeof gardenWorldAdd === 'function') _glh.sprites.set(ev.w, _gllSprite(A, () => _glhPersonMenu(A)));
   _glhQuickSoon();   // (the Say button shows while somebody is here)
@@ -205,6 +221,7 @@ function _glhRemove(w) {
   if (typeof gardenLeafBoatLeft === 'function') gardenLeafBoatLeft(w);
   if (typeof gardenMarbleLeft === 'function') gardenMarbleLeft(w);
   if (typeof _glgLeft === 'function') _glgLeft(w);   // (a slot is given to the next person to come in: what this one did in a shared goal stays counted, and is theirs no longer)
+  if (typeof gardenGameGone === 'function') gardenGameGone(w);   // (coop2: out of a game with the folk they were in, and in it again if they come back before it ends)
   const S = _glh.sprites.get(w); if (S) { S.remove(); _glh.sprites.delete(w); }
   const A = _gll.actors.get(w); if (A && typeof _gllPetDrop === 'function') _gllPetDrop(A);
   if (typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
@@ -230,6 +247,7 @@ function _glhEvent(ev) {
       if (typeof _glcJoin === 'function') _glcJoin(ev.f);
       if (typeof gardenContestJoin === 'function') gardenContestJoin(ev.f);
       if (typeof gardenNightJoin === 'function') gardenNightJoin(ev.f);   // after dark: a rainbow's foot still on the ground (94-garden-zz-afterdark-1kit.js)
+      if (typeof gardenGameJoinTell === 'function') gardenGameJoinTell(ev.f, ev.w);   // (coop2) a game with the folk going on: told to them, as if they had been here when it began
       if (typeof _glgJoin === 'function') _glgJoin(ev.f);
       _glhResendDrops(ev.f);
       if (typeof gardenDropTell === 'function') gardenDropTell(ev.f, true);   // (build phase 1: where things lie, and who carries what)
@@ -455,6 +473,7 @@ function _glhApply(ev, key) {
   const W = gardenOpWorld(m), opDo = (op, extra) => { const why = gardenOpCheck(W, op, f); if (why) return why; const mark = _gdMark(gardenOpTouches(op, g, f)); gardenOpApply(g, op, f, W); return put(mark, extra); };
   switch (t) {
     case 'house': return typeof gardenHouseHostDo === 'function' ? gardenHouseHostDo(ev, put, g) : 'kind';   // your house: the same house rules as your own page (94-garden-house-6share.js)
+    case 'p1': return typeof gardenP1HostIntent === 'function' ? gardenP1HostIntent(ev, put, g, m) : 'kind';   // (p1pockets) the odd thing found or hidden again, a shell for the museum, a catch in your tank (94-garden-p1pockets-1kit.js)
     case 'plant': {
       const def = gardenPlant(ev.p); if (!def) return 'Unknown seed';
       const uid = _gdUid('p'), variants = (def.look.v || []).length || 1;
@@ -839,6 +858,7 @@ function _glhDiaryWhat(e, n) {
   const who = _glhByName(e.f), p = e.p ? gardenPlant(e.p) : null, d = e.p ? gardenDecor(e.p) : null, what = (p || d) ? (p || d).name.toLowerCase().replace(/^the /, '') : 'something';
   const some = n > 1 ? n + ' ' + _glhMany(what) : _gscA(what);
   if (typeof gardenB2DiaryWhat === 'function') { const own = gardenB2DiaryWhat(e, n, who); if (own) return own; }   // (build2) "Sam gave your museum a perch"
+  if (typeof gardenP1DiaryWhat === 'function') { const own = gardenP1DiaryWhat(e, n, who); if (own) return own; }   // (p1pockets) "Sam found today's odd thing"
   switch (e.t) {
     case 'plant': return `${who} planted ${some}`;
     case 'place': return `${who} placed ${some}`;

@@ -313,7 +313,10 @@ function _vfrDraw(V, walking) {
   const nod = V.nod && performance.now() < V.nod.until ? V.nod : null; if (V.nod && !nod) V.nod = null;
   if (nod) { const O = _vfr.V.get(nod.other); if (O) { V.h = Math.atan2((O.y - V.y) * 30 * 1.6, (O.x - V.x) * 48) * 180 / Math.PI; if (Math.abs(O.x - V.x) > 0.2) V.face = O.x > V.x ? 1 : -1; } }   // (a nod in passing: the head and body turn to the other a moment)
   const mark = V.mark && !V.hold ? true : nod ? 'wave' : false, face = V.face < 0 ? -1 : 1, view = _vfrView3(V, walking && !V.hold, pose), k = pose + (walking ? 'w' : '') + face + (mark ? (mark === 'wave' ? 'v' : 'm') : '') + view;
-  if (V.drawn !== k) { V.drawn = k; wdArt(S, _vfrMarkup(V, pose, walking && !V.hold, face, mark, view)); }
+  // (speed3) a new hour gives many folk a new look at once (each one is drawn again, 5 to 15 ms): past this frame's few milliseconds of
+  // them, one already drawn keeps its look a frame longer and takes the new one on the next
+  const late = V.drawn && _vfr.drawBy && performance.now() > _vfr.drawBy && performance.now() - _vfr.drawBy < 40;
+  if (V.drawn !== k && !late) { V.drawn = k; wdArt(S, _vfrMarkup(V, pose, walking && !V.hold, face, mark, view)); }
   S.x = V.x; S.y = V.y;
   _vfrStride(V, walking && !V.hold, view);
   const sat = pose === 'sit' || pose === 'rub' || pose === 'sittalk';
@@ -351,6 +354,7 @@ function _vfrStep(V, dt, speedMul) {
 /** Can a standing figure be here: the feet free with room for its width, clear of every drawn thing but `skip`, in open land. */
 function _vfrBodyOk(x, y, skip, relaxed) {
   if (typeof _gwFree === 'function' && !(_gwFree(x, y, 0.04) && _gwFree(x - 0.28, y) && _gwFree(x + 0.28, y))) return false;
+  if (typeof gardenPaintedPlantingAt === 'function' && gardenPaintedPlantingAt(x, y)) return false;   // (polish: never in a painted flower bed, 94-garden-polish-4tidy.js)
   if (_vfr.ctx && !_vfrClearOfThings(_vfr.ctx, x, y, skip || '', relaxed)) return false;
   return !_vfr.m || _vfrOpenAt(x, y, _vfr.m);
 }
@@ -519,6 +523,7 @@ function _vfrCrossingWait(V, list, now) {
 function _vfrFrame(dt) {
   if (!_vfr.on) return;
   const f0 = performance.now();
+  _vfr.drawBy = f0 + 10;   // (speed3: about 10 ms of new looks a frame; see _vfrDraw)
   const walking = typeof wdWalkingLately === 'function' ? wdWalkingLately() : false;
   try { if (typeof gardenFolkPathPump === 'function') gardenFolkPathPump(walking ? VFR_MS_WALK : VFR_MS_IDLE); } catch (e) { console.error('[folk path]', e); }
   _vfr.t += dt;

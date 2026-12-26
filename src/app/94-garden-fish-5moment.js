@@ -44,6 +44,7 @@ function gardenMomentSvg(spec, o) {
   const star = (x, yy, s, dl) => `<g transform="translate(${x} ${yy}) scale(${s})"><path class="gmo-spark" style="animation-delay:${dl}s" d="M0-5L1.3-1.3L5 0L1.3 1.3L0 5L-1.3 1.3L-5 0L-1.3-1.3z" fill="#ffe27a" stroke="#e8a83a" stroke-width=".5"/></g>`;
   const rays = rank >= 2 && typeof gardenVariantMomentSvg === 'function' ? gardenVariantMomentSvg(rank, y) : '';
   const tag = rank >= 3 ? `${spec.tier}!` : '', tagW = tag.length * 4.8 + 10;
+  spec.box = [Math.min(-tw / 2, -px / 2, -36) - 2, by - (tag ? 26 : flag ? 20 : 12) - 3, Math.max(tw / 2 + (flag ? flag.length * 4.8 - 8 : 0), px / 2, 36) + 2, y + Math.max(22, px / 2 + 2)];   // (the banner and the thing held up, feet at 0, 0: what a prompt keeps clear of, 94-garden-polish-0float.js)
   return `<g class="gmo">${rays}${Fx.back}<g class="gmo-pop"><ellipse cx="0" cy="${y}" rx="26" ry="22" fill="#fff6c8" fill-opacity=".38"/><g transform="translate(${-px / 2} ${y - px / 2 + 2})"><g class="${Fx.cls}">${spec.art(px)}</g></g></g>${Fx.over}`
     + star(-26, y - 16, 1, 0) + star(27, y - 10, .8, .3) + star(8, y - 30, .7, .6) + (rank >= 2 ? star(-34, y + 8, .8, .45) + star(36, y + 12, .9, .15) + star(-12, y - 36, .8, .75) : '')
     + `<g class="gmo-pop" style="animation-delay:.12s"><rect class="gmo-b" x="${-tw / 2}" y="${by - 12}" width="${tw}" height="${sub ? 24 : 17}" rx="8"/><text class="gmo-t" text-anchor="middle" y="${by}">${esc(title)}</text>${sub ? `<text class="gmo-s" text-anchor="middle" y="${by + 10}">${esc(sub)}</text>` : ''}`
@@ -52,6 +53,7 @@ function gardenMomentSvg(spec, o) {
 let _gmo = { g: null, t: 0, off: null };
 function gardenMomentEnd() {
   clearTimeout(_gmo.t); if (_gmo.g) { _gmo.g.remove(); _gmo.g = null; }
+  if (typeof gardenFloatDrop === 'function') gardenFloatDrop('moment:me');
   if (_gmo.off) { _gmo.off(); _gmo.off = null; }
   if (typeof gartPlayerAct === 'function') gartPlayerAct('idle', 1);
 }
@@ -70,6 +72,7 @@ function gardenCatchMoment(kind, id, o) {
   g.innerHTML = gardenMomentSvg(spec, {});
   a.appendChild(g); _gmo.g = g;
   const holdMs = gardenMomentMs(spec);
+  if (typeof gardenFloatMoment === 'function') gardenFloatMoment('moment:me', spec, _gwFeet, figureScale, holdMs);   // (the next find's prompt keeps clear of what you hold up)
   gartPlayerAct('hold', holdMs);
   if (typeof _fxSound === 'function') _fxSound(spec.isNew || spec.rank >= 3 ? 'chime' : 'sparkle');
   _gmo.t = setTimeout(gardenMomentEnd, holdMs);
