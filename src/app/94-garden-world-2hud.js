@@ -96,6 +96,7 @@ function _ghMenu(box, m) {
   const btn = ([id, label, ic]) => `<button type="button" class="gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(label)}</span></button>`;
   const by = id => _GH_MENU.find(row => row[0] === id), group = (name, rows) => `<section class="gd-mgroup"><h3>${esc(name)}</h3><div>${rows.filter(Boolean).map(btn).join('')}</div></section>`;
   const garden = ['shop', 'basket', 'craft', 'design'].map(by);
+  if (!m.visit && typeof gardenGrowMenuRows === 'function') garden.push(...gardenGrowMenuRows());   // (Phase 5) Saplings for long jobs: on or off (94-garden-grow-8sapling.js)
   const own = !m.visit && _gdG(), predecessor = '94f5b2dbe4dce765cafb2b40';
   if (own && own.since && (gardenWorldIsLegacy() || GARDEN_WORLD.v === 3 && Number(own.seen.world) === 3 && own.seen.worldLayout === predecessor && GARDEN_WORLD.lh !== predecessor) && gardenWorldReady()) garden.push(['update', 'Update my garden', 'sprout']);
   const together = ['play', 'tricks', 'friends'].map(by).concat([['emote', 'Dance (Q)', 'smile']]);
@@ -128,6 +129,7 @@ function _ghMenu(box, m) {
       if (id === 'graphics') { gardenGraphicsOpen(); return; }
       if (id === 'sound') { gardenSoundOpen(); return; }
       if (id === 'collide') { if (typeof gardenCollideToggle === 'function') gardenCollideToggle(); return; }
+      if (typeof gardenGrowMenuRun === 'function' && gardenGrowMenuRun(id)) { _ghMenu(box, gardenHere()); return; }   // (Phase 5) the sapling setting
       if (id === 'design') { if (typeof gardenB2BuildOpen === 'function' && gardenB2BuildOpen()) return; gardenDesignEnter(); return; }   // (build2: building is done in the game, with the tools on the ring)
       gardenPopupOpen(id);
     });
@@ -303,7 +305,7 @@ function _ghMini(box, m) {
   const open = new Set(m.areas);
   const island = typeof gardenIslandActive === 'function' && gardenIslandActive();
   const area = gardenLandMini(open, m.season, m.level.level, m) + (island ? '' : GARDEN_AREAS.filter(a => a.water && open.has(a.id)).map(a => `<rect x="${a.water.x}" y="${a.water.y}" width="${a.water.w}" height="${a.water.h}" fill="#4f93c8"/>`).join(''));
-  const html = `<div class="gd-map-head"><b>Garden map</b><button type="button" data-map="close" aria-label="Close map">${icon('x')}</button></div><svg viewBox="0 0 ${W.cols} ${W.rows}" preserveAspectRatio="none" role="img" aria-label="Garden paths, plants, your position and camera"><rect width="${W.cols}" height="${W.rows}" fill="#7ea85a"/>${area}${marks}<rect class="gd-mini-view" fill="none" stroke="#fff" stroke-width=".35"/><circle class="gd-mini-me" r="1.100" fill="#fff" stroke="#2a2a2a" stroke-width=".3"/></svg><div class="gd-map-foot"><span>Click or tap to walk.</span><button type="button" data-map="fit">Fit whole garden</button></div>`;
+  const html = `<div class="gd-map-head"><b>Garden map</b><button type="button" data-map="close" aria-label="Close map">${icon('x')}</button></div><svg viewBox="0 0 ${W.cols} ${W.rows}" preserveAspectRatio="none" role="img" aria-label="Garden paths, plants, your position and camera"><rect width="${W.cols}" height="${W.rows}" fill="#7ea85a"/>${area}${marks}${typeof gardenSeaMapMarks === 'function' ? gardenSeaMapMarks(m) : ''}${typeof gardenFairMapMark === 'function' ? gardenFairMapMark(m) : ''}<rect class="gd-mini-view" fill="none" stroke="#fff" stroke-width=".35"/><circle class="gd-mini-me" r="1.100" fill="#fff" stroke="#2a2a2a" stroke-width=".3"/></svg><div class="gd-map-foot"><span>Click or tap to walk.</span><button type="button" data-map="fit">Fit whole garden</button></div>`;
   el = _ghHost(box, 'gd-mini', 'section'); el.hidden = false; el.id = 'gd-map-panel';
   if (_gh.mini !== html || !el.firstChild) {
     _gh.mini = html; el.innerHTML = html; _gh.dot = '';
@@ -491,14 +493,16 @@ function gardenPlantBubble(p, m) {
   else items.push({ ic: 'move', label: 'Move', run: () => gardenMoveStart(p.uid, 'plant') });
   items.push({ svg: _GH_GLYPH.dig, label: 'Dig up', run: () => { _ghDoTo(p.uid, gardenDig(p.uid)); _gdp.sel = ''; } });
   const a = gardenStageName(def, p.stage);
-  gardenBubbleOpen({ x: p.x + p.fp / 2, y: p.y - 0.4 - 0.5 * p.stage / 4 }, { title: def.name, sub: m.visit ? gardenVisitPlantLine(p, a) : p.ripe ? 'Ready' : p.nextIn ? `${a} · ${_gdHoursLabel(p.nextIn)}` : a, items });
+  const gw = typeof gardenGrowPlantBubble === 'function' ? gardenGrowPlantBubble(p, m, items) : null;   // (Phase 5) a bred colour's name, what the bees may do with neighbours, the pollen brush (94-garden-grow-1cross.js)
+  gardenBubbleOpen({ x: p.x + p.fp / 2, y: p.y - 0.4 - 0.5 * p.stage / 4 }, { title: def.name, sub: m.visit ? gardenVisitPlantLine(p, a) : p.ripe ? 'Ready' : p.nextIn ? `${a} · ${_gdHoursLabel(p.nextIn)}` : a, items, ...(gw || {}) });
 }
 function gardenDecorBubble(d, m) {
   const def = d.def, items = [], ci = gardenCollectInfo(d.uid, m);
   if (typeof gardenB2DecorBubble === 'function') gardenB2DecorBubble(d, m, items);   // (build2) a chest opens your storage
   if (def.effect && def.effect.kind === 'sit' && typeof gardenWonderSeatItem === 'function') items.push(gardenWonderSeatItem(d));
   if (ci) items.push({ ic: 'gift', label: ci.ready ? ci.label : ci.soon, cls: ci.ready ? 'is-go' : 'is-off', run: (b) => { const r = gardenCollect(d.uid); if (r && !r.ok) gameDenyOf(r, b); } });
-  if (m.visit) { gardenVisitDecorBubble(d, m, items); gardenBubbleOpen({ x: d.x + (def.w || 1) / 2, y: d.y - 0.5 }, { title: def.name, sub: gardenVisitDecorLine(d), items }); return; }
+  const gw = typeof gardenGrowDecorBubble === 'function' ? gardenGrowDecorBubble(d, m, items, ci) : null;   // (Phase 5) a hive: what honey it makes and why, a look in on the bees (94-garden-grow-2bees.js)
+  if (m.visit) { gardenVisitDecorBubble(d, m, items); gardenBubbleOpen({ x: d.x + (def.w || 1) / 2, y: d.y - 0.5 }, { title: def.name, sub: gardenVisitDecorLine(d), items, ...(gw || {}) }); return; }
   if (def.effect && def.effect.kind === 'play' && typeof gardenPlayBubble === 'function') gardenPlayBubble(d, items);
   if (def.effect && def.effect.kind === 'show') items.push({ ic: 'eye', label: 'See your catches', run: () => gardenCatchOpen('show') });
   if (def.rot) items.push({ ic: 'rotate-cw', label: 'Turn', run: () => _ghDoTo(d.uid, gardenRotateDecor(d.uid)) });
@@ -506,7 +510,7 @@ function gardenDecorBubble(d, m) {
   if (typeof gardenB2PickUp === 'function') items.push({ svg: _GH_GLYPH.hand, label: 'Pick up: carry it somewhere else', cls: 'is-go', run: () => gardenB2PickUp(d.uid) });   // (build2: in your hands, with the square in front of you)
   else items.push({ ic: 'move', label: 'Move', run: () => gardenMoveStart(d.uid, 'decor') });
   items.push({ svg: _GH_GLYPH.bag, label: typeof gardenB2PickUp === 'function' ? 'Into your pockets' : 'Back in the bag', run: () => { _ghDoTo(d.uid, gardenRemoveDecor(d.uid)); _gdp.sel = ''; } });
-  gardenBubbleOpen({ x: d.x + (def.w || 1) / 2, y: d.y - 0.5 }, { title: def.name, items });
+  gardenBubbleOpen({ x: d.x + (def.w || 1) / 2, y: d.y - 0.5 }, { title: def.name, items, ...(gw || {}) });
 }
 /** An empty spot in a bed: the seeds that would grow right here. */
 function gardenSpotBubble(cell, m) {
@@ -515,6 +519,7 @@ function gardenSpotBubble(cell, m) {
     const r = gardenPlantAt(x.id, cell.x, cell.y);
     if (r && !r.ok) gameDenyOf(r, b);
   } }));
+  if (typeof gardenGrowSpotItems === 'function') items.unshift(...gardenGrowSpotItems(cell, m));   // (Phase 5) cuttings of your bred colours that grow here (94-garden-grow-1cross.js)
   items.push({ ic: 'store', label: 'More seeds in the shop', cls: fit.length ? '' : 'is-go', run: () => gardenPopupOpen('shop') });
   const a = gardenArea(gardenAreaAt(cell.x, cell.y, m.level.level));
   gardenBubbleOpen({ x: cell.x + 0.5, y: cell.y - 0.1 }, { title: a ? a.name : '', items, cls: fit.length ? '' : 'is-empty' });

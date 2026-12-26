@@ -70,10 +70,27 @@ const GL_ACTS = Object.freeze({
   // the winter drop (94-garden-zz-8winter-*.js): p the step (roll, stack, dress, wall, unwall, jump) and x, y where; the host applies it with the same placement rules as for itself, saves and answers. log: a log put on a fire (p the fire's id)
   snow: Object.freeze({ lv: 'play', snow: true }),
   log: Object.freeze({ lv: 'play', log: true }),
+  // (p3folk) the folk's days with friends: u says what ('sign' a villager's birthday card: p the villager; 'tin' a friend's dig at your tin: p the tin, k and item what they leave, x, y the cell), applied by the host's page (94-garden-wonder-p3folk-0base.js gardenP3HostDo)
+  p3: Object.freeze({ lv: 'play', p3: true }),
+  // (Phase 5, 94-garden-grow-9friends.js) take this garden's next jar from one of its hives (p: the hive's decoration id, x, y; item: the honey it makes, as your copy says): the host's page decides, and the jar is yours
+  honey: Object.freeze({ lv: 'play', on: 'decor', grow: 'honey' }),
+  // (Phase 5, wild ground) throw wildflower seed on this garden's rough grass (p: the seed's plant id, fx, fy: where it lands, tenths of a
+  // cell): the host's page puts it in a patch by the same rule as its own, "sown by you and Sam"; your seed is paid on its yes. mow: walk a
+  // patch with the shears (u: the patch, item: the cells, 'c' + bits); swap: at this garden's seed swap box (p: the seed you leave, item:
+  // the packet's plant you take, u: your note, r 1: a packet with no name): 94-garden-grow-9friends.js
+  sow: Object.freeze({ lv: 'play', grow: 'sow' }),
+  mow: Object.freeze({ lv: 'play', grow: 'mow' }),
+  swap: Object.freeze({ lv: 'play', grow: 'swap' }),
+  // (Phase 5, the larder and the long table) put a jar of yours on this garden's larder shelf (p: the shelf's decoration id, x, y; item: the
+  // jar's id), lay a dish on its picnic cloth (p: the place's decoration id, x, y; item: the dish's code, 'd_soup'): the host's page decides
+  shelf: Object.freeze({ lv: 'play', on: 'decor', grow: 'shelf' }),
+  spread: Object.freeze({ lv: 'play', on: 'decor', grow: 'spread' }),
 });
 const GL_ACT_IDS = Object.freeze(Object.keys(GL_ACTS));
 // Friends are trusted (full co-op, the owner, 20 Nov 2026): these are only there so a runaway loop cannot fill the diary, never to hold a friend back
-const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, postsPerFriend: 120 });
+const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, honey: 200, sow: 500, mow: 2000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120,
+
+  p3: 200 });   // (p3folk)
 /** What can wait for an owner who is out: which acts (each still needs its level in GL_ACTS), how many from one friend at once and in a day, and how many days it keeps. */
 const GL_QUEUE = Object.freeze({ acts: Object.freeze(['plant', 'place', 'water', 'snow', 'log']), perFriend: 20, perDay: 30, days: 14 });
 /** Room messages a host's rooms carry in a day, what it sends and what arrives from visitors: 80,000 is 4,000 of Cloudflare's 100,000 free requests (incoming socket messages count 20 to 1). Over thin, walking sends less. guestDay: one visitor's share (the relay holds them to it too: ROOM.guestDay). */
@@ -103,7 +120,14 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // after dark: the reel, learned at a barn dance (94-garden-zz-afterdark-9music.js)
   'reel',
   // the winter drop (94-garden-zz-8winter-*.js): a spin on the ice, a mitten held out for a flake, hot chestnuts; and for the snow days and the long nights: packing and throwing a snowball, a snow wall, rolling, stacking and dressing a snow-folk, the tray and the sledge (and sitting behind), a jump, a log on the fire, looking in at a window, a knock
-  'act-skate', 'act-spin', 'act-mitten', 'act-chestnuts', 'act-snowpack', 'act-snowthrow', 'act-wall', 'act-roll', 'act-stack', 'act-dress', 'act-tray', 'act-sledge', 'act-sledgeback', 'act-jump', 'act-logon', 'act-lookin', 'act-knock']);
+  'act-skate', 'act-spin', 'act-mitten', 'act-chestnuts', 'act-snowpack', 'act-snowthrow', 'act-wall', 'act-roll', 'act-stack', 'act-dress', 'act-tray', 'act-sledge', 'act-sledgeback', 'act-jump', 'act-logon', 'act-lookin', 'act-knock',
+  // (Phase 4) out on the water (94-garden-zz-9sea-*.js): a boat's seats, mending a hull, pushing off, sailing out, looking out, a reed raft.
+  // For the relay's next redeploy: until then the page sends each one's alias (GARDEN_ACTS wire, GARDEN_SEA.wireNew)
+  'act-helm', 'act-trim', 'act-paddle', 'act-mend', 'act-launch', 'act-sailout', 'act-lookout', 'act-raftsit',
+  // (p7fair) the travelling fair (94-garden-zz-8fair-*.js): riding the carousel, a stool at the games booth, the prize shelf, the souvenirs, a go at the coconuts or the rings and each throw, hooking a duck, the mallet up and down, into Hepzie's tent
+  'act-ride', 'act-games', 'act-prizes', 'act-souvenirs', 'act-coconuts', 'act-rings', 'act-shythrow', 'act-hook', 'act-swing', 'act-strike', 'act-fortune',
+  // (p7fair step 2) the agility ring, putting in a Show entry, looking along the Show tables
+  'act-agility', 'act-showenter', 'act-showlook', 'act-tumble', 'act-tugpull']);
 const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'hi', t: 'Hello!' }), Object.freeze({ id: 'lovely', t: 'Your garden is lovely' }), Object.freeze({ id: 'look', t: 'Look at this!' }),
   Object.freeze({ id: 'help', t: 'Can I help?' }), Object.freeze({ id: 'thanks', t: 'Thank you!' }), Object.freeze({ id: 'follow', t: 'Follow me!' }),
@@ -115,14 +139,26 @@ const GL_TOGETHER = Object.freeze(['high5', 'follow', 'unfollow', 'sit', 'greet'
 /** What people SEE each other do (gl:fx, a kind of its own: an older app has no such kind and drops it, so GL_V stays). Ids and cells on the wire, each side draws them from its own tables;
  *  an id this version does not know is ignored. `c` is the family, `e` the step or the id: pet (a clip of the pet library, or pat / eat), petplay (an environment/guide endpoint or critical exact-request guide stop; optional u 1..3 plus i species addresses the host pack), wow (a pet spectacle), nap (on / off), roam (a species of the host's pack),
  *  fish (a step of the line), bug (a step of the net), got (what was caught or found: `e` its kind, `i` its id), make (a recipe's id), cheer (a moment of yours: a garden level, an achievement's id, a photo taken), ct (a contest round: the host's, see GL_CT), snap (ask for a group photo: `i` its id, `x` and `y` the middle of the frame, see GL_SNAP). `to` and `w` are slots as in gl:em. */
-const GL_FX_KINDS = Object.freeze(['pet', 'petplay', 'wow', 'nap', 'roam', 'fish', 'bug', 'got', 'make', 'cr', 'egg', 'pick', 'cheer', 'ct', 'snap', 'hall', 'fs', 'sync', 'use', 'pose', 'kite', 'soap', 'leaf', 'marble', 'tune', 'folk', 'gm', 'mo', 'tide', 'nt', 'snow']);
-const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask']), hall: Object.freeze(['in', 'at', 'out', 'hold']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']) });
+const GL_FX_KINDS = Object.freeze(['pet', 'petplay', 'wow', 'nap', 'roam', 'fish', 'bug', 'got', 'make', 'cr', 'egg', 'pick', 'cheer', 'ct', 'snap', 'hall', 'fs', 'sync', 'use', 'pose', 'kite', 'soap', 'leaf', 'marble', 'tune', 'folk', 'gm', 'mo', 'tide', 'nt', 'snow',
+
+  'p3', 'grow', 'fair']);   // (p3folk: a villager's cheer at a dish, birthday bunting going up, tea in your house, a walk together and its words)
+const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask']), hall: Object.freeze(['in', 'at', 'out', 'hold']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), fair: Object.freeze(['ride', 'off', 'throw', 'bell', 'hook', 'state', 'c4', 'f4']), grow: Object.freeze(['pollen', 'brush', 'jar', 'snip', 'sow', 'peep', 'feast', 'do']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']),
+
+  p3: Object.freeze(['sponge', 'cheer', 'bunt', 'tea', 'walk', 'say']) });   // (p3folk)
 /** What only the garden's host may say (the host decides: who netted a bug, who took a gift, which creatures are about, what the pets notice), and what goes to the host alone (a claim, a poke). A guest's own fx of these kinds is refused at both ends. */
-const GL_FX_HOST_ONLY = Object.freeze(new Set(['mo|*', 'gm|start', 'gm|state', 'gm|end', 'gm|stop', 'tune|pong', 'bug|gone', 'bug|lost', 'cr|react', 'cr|look', 'cr|greet', 'egg|fire', 'pick|spawn', 'pick|take', 'pick|gone', 'roam|*', 'ct|*', 'kite|state', 'soap|state', 'leaf|state', 'marble|state', 'tide|heave', 'tide|open', 'tide|cset', 'tide|race', 'tide|rstate', 'tide|rend', 'nt|bow', 'nt|bowgot', 'snow|twin', 'snow|round', 'snow|state']));
-const GL_FX_TO_HOST = Object.freeze(new Set(['gm|act', 'gm|join', 'gm|leave', 'gm|ask', 'folk|talk', 'folk|bye', 'tune|ping', 'bug|claim', 'pick|claim', 'cr|poke', 'fs|hook', 'fs|land', 'fs|free', 'sync|ask', 'sync|away', 'sync|back', 'pose|on', 'pose|off', 'kite|take', 'kite|letgo', 'soap|take', 'soap|letgo', 'soap|release', 'leaf|launch', 'leaf|control', 'leaf|retrieve', 'marble|set', 'marble|roll', 'marble|reset', 'tide|haul', 'tide|castle', 'tide|rpick', 'tide|cheer', 'tide|lback', 'nt|bowin']));
+const GL_FX_HOST_ONLY = Object.freeze(new Set(['mo|*', 'gm|start', 'gm|state', 'gm|end', 'gm|stop', 'tune|pong', 'bug|gone', 'bug|lost', 'cr|react', 'cr|look', 'cr|greet', 'egg|fire', 'pick|spawn', 'pick|take', 'pick|gone', 'roam|*', 'ct|*', 'kite|state', 'soap|state', 'leaf|state', 'marble|state', 'tide|heave', 'tide|open', 'tide|cset', 'tide|race', 'tide|rstate', 'tide|rend', 'nt|bow', 'nt|bowgot', 'snow|twin', 'snow|round', 'snow|state',
+
+  'p3|bunt', 'p3|tea', 'p3|say', 'fair|state', 'fair|f4']));   // (p3folk: the host's to say)
+const GL_FX_TO_HOST = Object.freeze(new Set(['gm|act', 'gm|join', 'gm|leave', 'gm|ask', 'folk|talk', 'folk|bye', 'tune|ping', 'bug|claim', 'pick|claim', 'cr|poke', 'fs|hook', 'fs|land', 'fs|free', 'sync|ask', 'sync|away', 'sync|back', 'pose|on', 'pose|off', 'kite|take', 'kite|letgo', 'soap|take', 'soap|letgo', 'soap|release', 'leaf|launch', 'leaf|control', 'leaf|retrieve', 'marble|set', 'marble|roll', 'marble|reset', 'tide|haul', 'tide|castle', 'tide|rpick', 'tide|cheer', 'tide|lback', 'nt|bowin',
+
+  'p3|cheer', 'p3|walk', 'fair|ride', 'fair|off', 'fair|throw', 'fair|c4']));   // (p3folk: a guest's, to the host)
 const glFxHostOnly = (b) => !!b && (GL_FX_HOST_ONLY.has(b.c + '|' + b.e) || GL_FX_HOST_ONLY.has(b.c + '|*') || b.c === 'petplay' && b.u != null);
 const glFxToHost = (b) => !!b && GL_FX_TO_HOST.has(b.c + '|' + b.e);
-const GL_GM_GAMES = Object.freeze(['race', 'seek', 'hide', 'stones', 'hunt']);   // (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js)
+const GL_GM_GAMES = Object.freeze(['race', 'seek', 'hide', 'stones', 'hunt',
+
+  'wall', 'brook', 'press', 'logs', 'fire',
+
+  'legs', 'tug', 'tag']);   // (p7fair: the fair's three-legged race and tug of war) (folk3: the games a gm message may name, VALE_GAMES in 94-garden-folk3-0rules.js; p3folk: the chores and campfire stories)
 const GL_FX_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 /** WHAT I AM DOING (gl:dg, 2.74.1): one person's whole state, sent when it changes (never a stream), so every screen shows the same, and a late
  *  arrival or a lost message comes right with the next one. a: the move from the things-to-do table (an 'act-' id of GL_EMOTES), none = nothing;
@@ -138,7 +174,7 @@ function glDoingOk(b) {
   if (!num(b.x, cols) || !num(b.y, rows) || !num(b.fx, cols) || !num(b.fy, rows)) return 'cell';
   if (b.t != null && !(Number.isInteger(b.t) && b.t >= 0 && b.t <= 6000)) return 'time';
   if (b.d != null && !(Number.isInteger(b.d) && b.d >= -180 && b.d <= 180)) return 'facing';
-  for (const k of ['i', 'h']) if (b[k] != null && !GL_FX_ID_RE.test(String(b[k]))) return 'thing';
+  for (const k of ['i', 'h', 'u']) if (b[k] != null && !GL_FX_ID_RE.test(String(b[k]))) return 'thing';
   if (b.p != null && !(Number.isInteger(b.p) && b.p >= 0 && b.p <= 3)) return 'stick';
   if (b.gk != null && (!Array.isArray(b.gk) || b.gk.length > 12 || b.gk.some(k => typeof k !== 'string' || !/^[a-z][a-z0-9-]{0,23}$/.test(k)))) return 'finds';
   if (b.gz != null && (!Array.isArray(b.gz) || b.gz.length > 32 || b.gz.some(n => !Number.isInteger(n) || n < 0 || n > 64))) return 'gates';
@@ -208,6 +244,21 @@ function glFxOk(b) {
     if (b.i != null && !GL_FX_ID_RE.test(String(b.i)) || b.v != null && !GL_FX_ID_RE.test(String(b.v))) return 'id';
     return '';
   }
+  if (b.c === 'fair') {   // (p7fair) the travelling fair (94-garden-zz-8fair-4live.js): i the piece; n a horse 0..7, a coconut 0..4, a height 0..10, a duck 0..5, or in the state the coconuts down (a mask 0..31); ql a knock-down; the state's v the visit and l [slot, horse + 1, the day's best ring]
+    const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi, hi = { ride: 7, off: 7, throw: 4, bell: 10, hook: 5, state: 31, c4: 8, f4: 5 }[b.e];
+    if (b.i != null && !/^[a-z][a-z0-9-]{0,15}$/.test(String(b.i))) return 'fair';
+    if (b.n != null && !int(b.n, 0, hi)) return 'fair';
+    if (b.ql != null && !int(b.ql, 0, 1)) return 'fair';
+    // (step 2) four in a row with a friend at the booth's stools (94-garden-zz-8fair-7four.js): c4 a guest's column 0..6, 7 sat down to play,
+    // 8 stood up; f4 the host's board (v: 42 of 0 empty, 1 the host's side, 2 the guest's), n 0 waiting, 1 the host's turn, 2 the guest's,
+    // 3 the host won, 4 the guest won, 5 a full board; l [slot, side 1..2, 0]
+    if (b.e === 'c4') return b.l == null && b.v == null ? '' : 'fair';   // (no n: column 0, gardenLiveFx leaves a 0 out)
+    if (b.e === 'f4') { if (b.v != null && !/^[0-2]{42}$/.test(String(b.v))) return 'fair'; if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 2) return 'fair'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !int(r[0], 0, GL_PEOPLE) || !int(r[1], 1, 2) || r[2] !== 0) return 'fair'; } return ''; }
+    if (b.e !== 'state') return b.l == null && b.v == null ? '' : 'fair';
+    if (b.v != null && !/^\d{1,4}$/.test(String(b.v))) return 'fair';
+    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > GL_PEOPLE) return 'fair'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !int(r[0], 0, GL_PEOPLE) || !int(r[1], 0, 8) || !int(r[2], 0, 10)) return 'fair'; }
+    return '';
+  }
   if (b.c === 'nt') return glNightFxOk(b);   // after dark: the rainbow's foot, lanterns on the water, stars joined together
   if (b.c === 'snow') {   // the winter drop: a snowball (throw: x, y the cell it lands in, fx, fy where it was thrown from in tenths, tt its flight in hundredths), a hit (to: the slot hit), a flake caught (v: the slot of the clock it fell in, base 36), a flag, a round, a changed thing (i its id, n its row number)
     const int = (v, lo, hi) => v == null || Number.isInteger(v) && v >= lo && v <= hi;
@@ -216,7 +267,11 @@ function glFxOk(b) {
     if (b.e === 'flake' && b.v == null) return 'snow';
     return '';
   }
+  if (b.c === 'grow') { const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi; return (b.p == null || GL_FX_ID_RE.test(String(b.p))) && (b.i == null || GL_FX_ID_RE.test(String(b.i))) && (b.x == null || int(b.x, 0, GARDEN_WORLD.cols - 1)) && (b.y == null || int(b.y, 0, GARDEN_WORLD.rows - 1)) && b.l == null && b.mr == null && b.sb == null ? '' : 'grow'; }   // (Phase 5) a bee darts to a flower, a dab of the brush, a jar held up: an id and a cell (94-garden-grow-*.js)
   if (b.c === 'folk') return typeof b.i === 'string' && b.i.length <= 24 && GL_FX_ID_RE.test(b.i) ? '' : 'folk';   // a guest talks to one of the host's folk (94-garden-wonder-0vale-folk.js): which one, nothing else
+
+  if (b.c === 'p3') { const int = (v, lo, hi) => v == null || (Number.isInteger(v) && v >= lo && v <= hi); return typeof b.i === 'string' && b.i.length <= 24 && /^[a-z][a-z0-9-]*$/.test(b.i) && int(b.n, 0, 99) && int(b.w, 0, GL_PEOPLE) && b.p == null && b.v == null && b.l == null && b.x == null && b.y == null ? '' : 'p3'; }   // (p3folk) i: a villager (or the tea's visitor), n: a line's number, w: a slot; nothing else
+
   // games with the vale's folk (94-garden-wonder-folk3-1games.js), the host refereeing: `i` the round, `p` the game, `v` folk ids or their
   // state, `x`/`y` a cell, `n` seconds or a move's number, `ql` the phase, `l` people's [slot, score, count] or a course's [k, cell, fraction]
   // a public moment (a festival's opening, 94-garden-wonder-folk3-8scene.js): `i` the moment, `x`/`y` its stage's cell, `tt` seconds in
@@ -383,7 +438,15 @@ function glIntentOk(b) {
   if (a.house) { if (!['put', 'move', 'lift', 'use', 'wall', 'floor', 'jar', 'help', 'dye'].includes(b.item) || !Number.isInteger(b.x) || b.x < 0 || b.x > 7) return 'house'; if (['put', 'wall', 'floor'].includes(b.item) && !gardenDecor(b.p)) return 'decor'; if (['put', 'move', 'lift', 'use', 'dye'].includes(b.item) && !/^[A-Za-z0-9_-]{1,24}$/.test(String(b.u || ''))) return 'id'; if (['put', 'move'].includes(b.item) && !(Number.isInteger(b.fx) && b.fx >= 0 && b.fx <= 960 && Number.isInteger(b.fy) && b.fy >= 0 && b.fy <= 640 && (b.y == null || Number.isInteger(b.y) && b.y >= 0 && b.y <= 95))) return 'cell'; if (b.item === 'jar' && (!['coin', 'timber', 'stone'].includes(b.p) || b.p === 'coin' && !(Number.isInteger(b.fx) && b.fx >= 1 && b.fx <= 960))) return 'house'; if (b.item === 'dye' && !(Number.isInteger(b.fx) && b.fx >= 0 && b.fx <= 7 && (b.fx === 0 || /^[a-z0-9-]{1,32}$/.test(String(b.p || ''))))) return 'house'; }   // (ids and numbers: the host's page runs the house rules; jar: p coin (fx of them) or one timber or stone; dye: fx the colour, p the crop boiled)
   if (a.snow) { if (!['roll', 'stack', 'dress', 'wall', 'unwall', 'jump'].includes(b.p) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows) return 'snow'; }   // (the winter drop: 94-garden-zz-8winter-3play.js)
   if (a.log) { if (!GL_FX_ID_RE.test(String(b.p || '')) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows) return 'log'; }
+  if (a.grow === 'sow' && (!gardenPlant(b.p) || !Number.isInteger(b.fx) || !Number.isInteger(b.fy) || b.fx < 0 || b.fy < 0 || b.fx > GARDEN_WORLD.cols * 10 || b.fy > GARDEN_WORLD.rows * 10)) return 'grow';   // (Phase 5) a throw of wildflower seed
+  if (a.grow === 'mow' && (!GL_FX_ID_RE.test(String(b.u || '')) || !/^c[0-9a-z]{1,4}$/.test(String(b.item || '')))) return 'grow';
+  if (a.grow === 'swap' && (!gardenPlant(b.p) || !gardenPlant(b.item) || !GL_FX_ID_RE.test(String(b.u || '')))) return 'grow';
+  if (a.grow === 'shelf' && !(typeof gsocGiftOk === 'function' && gsocGiftOk('jar', b.item))) return 'grow';   // (Phase 5) a jar, by its pattern
+  if (a.grow === 'spread' && !/^[dhjt]_[a-z0-9-]{1,40}$/.test(String(b.item || ''))) return 'grow';   // (Phase 5) a dish, jar, tea or honey for the cloth
   if (a.carry) { const op = a.carry === 'grab' ? { o: 'grab', i: 'thing:' + b.p } : { o: 'drop', i: 'thing:' + b.p, fx: b.fx, fy: b.fy }; if (typeof gardenOpShape !== 'function' || gardenOpShape(op)) return 'carry'; }   // (the same rules file as the page: 94-garden-build-0rules.js)
+
+  if (a.p3) { if (!['sign', 'tin'].includes(b.u) || !/^[a-z0-9][a-z0-9-]{0,23}$/.test(String(b.p || ''))) return 'p3'; if (b.u === 'tin' && ((b.k != null && !gsocGiftOk(b.k, b.item)) || (b.x != null && (!_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows)))) return 'p3'; }   // (p3folk) ids and a cell: the host's page does the rest
+
   if (!GL_ID_RE.test(String(b.i || ''))) return 'id';
   return '';
 }

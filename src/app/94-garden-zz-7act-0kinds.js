@@ -66,6 +66,18 @@ const GARDEN_KINDS = Object.freeze({
   stump: { name: 'the stump', arts: ['stump'], words: ['stump'], acts: [{ act: 'sit', at: [-0.35, 0], drawn: false, stand: [-0.35, -0.02], deg: 90, seat: 0.5 }], pet: 'stump', top: 24, petSeat: 24 },   // on the fallen log its painter lays against the stump's left side (u: a share of the stump as drawn), legs down its front
   'log-seat': { name: 'the log', art: 'logseat', place: true, w: 1.8, h: 0.4, acts: [{ act: 'sit', stand: [-0.25, 0.12], deg: 90, seat: 0.42 }, { act: 'sit', stand: [0.25, 0.12], deg: 90, seat: 0.42 }], pet: 'stump', solid: 'block' },   // a log laid by a fire to sit on
   'log-pile': { name: 'the log pile', decor: ['log-pile', 'rw-orn-logs'], words: ['logpile', 'logstack', 'woodpile', 'logs'], pet: 'stump' },
+
+  // (p3folk) the keepsake builds the folk use (P3_BUILD_USE, 94-garden-p3folk-0rules.js: their places are laid out by the drawn footprint)
+  'p3-log-bench': { name: 'the log bench', decor: ['p3-log-bench'], acts: [{ act: 'sit', stand: [-0.25, 0.08], deg: 90, seat: 0.4 }, { act: 'sit', stand: [0.25, 0.08], deg: 90, seat: 0.4 }], pet: 'bench' },
+  'p3-map-table': { name: 'the map table', decor: ['p3-map-table'], pet: 'bench' },   // (reading it is its own row: 94-garden-wonder-p3folk-4keep.js)
+  'p3-perch': { name: 'the owl perch', decor: ['p3-owl-perch'], pet: 'board', noPerch: true },
+  'p3-molehill': { name: 'the molehill door', decor: ['p3-molehill-door'], pet: 'stump' },
+  'p3-bee-bole': { name: 'the bee bole', decor: ['p3-bee-bole'], pet: 'wall', noPerch: true },
+  'p3-chute': { name: 'the otter chute', decor: ['p3-otter-chute'], pet: 'stump', noPerch: true },
+  'p3-leaf-house': { name: 'the leaf house', decor: ['p3-leaf-house'], pet: 'leaves' },
+  'p3-rod-rest': { name: 'the rod rest', decor: ['p3-rod-rest'], pet: 'stump', noPerch: true },
+  'p3-postbox': { name: 'the little post box', decor: ['p3-little-postbox'], pet: 'board', noPerch: true },
+  'p3-fireside-bench': { name: 'the fireside bench', decor: ['p3-fireside-bench'], acts: [{ act: 'sit', stand: [-0.25, 0.08], deg: 90, seat: 0.4 }, { act: 'sit', stand: [0.25, 0.08], deg: 90, seat: 0.4 }], pet: 'bench' },   // (campfire stories' prize: two to sit on it)
   /* water you work, wish in or drink from */
   pump: { name: 'the pump', arts: ['pump'], decor: ['water-pump'], words: ['pump'], acts: [{ act: 'pump', stand: [-0.74, 0.12], deg: 0, edge: true }], pet: 'pump', drink: true },   // side on at the lever's end
   well: { name: 'the wishing well', arts: ['wish'], paint: 'wish', w: 1.4, h: 0.8, words: ['well', 'wish'], acts: [{ act: 'wish', stand: [0, 0.95], deg: -90, reach: 3.2 }], pet: 'well', drink: true },
@@ -90,6 +102,9 @@ const GARDEN_KINDS = Object.freeze({
   milestone: { name: 'the milestone', arts: ['mile'], words: ['mile', 'milestone'], acts: [{ act: 'read', stand: [0, 0.6], deg: 90 }], pet: 'board', top: 26, petSeat: 26 },
   /* to look through or pose at */
   telescope: { name: 'the telescope', art: 'scope', place: true, words: ['scope', 'telescope', 'spyglass'], w: 0.8, h: 0.3, acts: [{ act: 'look', stand: [-0.39, 0.06], deg: 0, noProp: true }], pet: 'board', solid: 'block' },   // side on at the eyepiece
+  // (Phase 4) a viewpoint: a toposcope or any lookout. Look out: the camera pulls back over the land and out to sea; from high enough, near the
+  // open sea, a far view of the horizon and what lies on it (94-garden-zz-9sea-4look.js). Every high floor and every telescope offers it too
+  viewpoint: { name: 'the viewpoint', arts: ['lookout'], words: ['toposcope', 'lookout', 'viewpoint'], acts: [{ act: 'lookout', stand: [0, 0.55], deg: -90 }], pet: 'board' },
   camera: { name: 'the camera', arts: ['tripod'], paint: 'tripod', w: 0.6, h: 0.3, words: ['camera', 'tripod'], acts: [{ act: 'photo', stand: [-0.3, 1.25], deg: 90 }] },
   /* walls to lean on, things to climb */
   wall: { name: 'the wall', arts: ['wall'], decor: ['stone-wall', 'dc-old-wall'], words: ['wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
@@ -130,6 +145,13 @@ const GARDEN_KINDS = Object.freeze({
   // ground: drawn by the vale (94-garden-paint-vale-1depth-mouths.js) and never moved, so it is found where its row puts it
   tunnel: { name: 'the tunnel', place: true, ground: 'under', w: 1.5, h: 0.6, noPerch: true, solid: 'free' },
   post: { name: 'the post', arts: ['post'], words: ['post', 'mooring'], noPerch: true },
+  // (Phase 4, out on the water: 94-garden-zz-9sea-*.js) a slipway: laid stone down into the sea, the little boat on her cradle at its head
+  // (the ramp is walked on; the cradle's small box stops the feet). Its foot is the bank's lip, its front the water. mend: beside the
+  // cradle; launch: behind her stern at the ramp's head. A seamark: a bell buoy at the open-sea edge, used from a boat (step 2: sail out)
+  slipway: { name: 'the slipway', paint: 'slipway', place: true, ground: 'water-edge', boat: 'dinghy', w: 1.4, h: 1.2, acts: [{ act: 'mend', stand: [-0.95, -0.62], deg: 0 }, { act: 'launch', stand: [0.05, -1.55], deg: 90 }], noPerch: true, solid: 'free' },
+  'sea-yard': { name: 'the sailmaker\'s bench', paint: 'sea-yard', place: true, w: 2.4, h: 1, noPerch: true, solid: 'free' },
+  'canoe-landing': { name: 'the canoe landing', paint: 'canoe-landing', place: true, ground: 'calm-bank', boat: 'canoe', w: 1.6, h: 0.8, acts: [{ act: 'canoe', stand: [0, 0], deg: 0 }], noPerch: true, solid: 'free' },   // (its row says which way the water lies: front)
+  seamark: { name: 'the bell buoy', paint: 'seamark', place: true, ground: 'open-sea', w: 0.9, h: 0.4, acts: [{ act: 'sailout', stand: [0, 0.9], deg: -90, boat: true, water: true }], noPerch: true, solid: 'block' },
   /* to kick, carry or play with */
   ball: { name: 'the ball', art: 'ball', place: true, w: 0.4, h: 0.2, acts: [{ act: 'kick', stand: [0, -0.3], deg: 90, kick: 'ball' }], pet: 'ball', solid: 'free' },
   'leaf-pile': { name: 'the leaf pile', art: 'leaves', place: true, decor: ['leaf-pile'], w: 1, h: 0.3, acts: [{ act: 'kick', stand: [0, -0.32], deg: 90, kick: 'leaves', needs: { season: 'autumn' } }], pet: 'leaves', solid: 'free' },
@@ -179,10 +201,43 @@ const GARDEN_KINDS = Object.freeze({
   // Fleetwater Vale's village has no free lot for it yet). fill: a building, so its whole footprint is kept clear of paths, plots, trunks and
   // water, and stops the feet; door: its door in the middle of its front
   museum: { name: 'the museum', arts: ['museum', 'hall'], words: ['museum'], museum: true, place: true, paint: 'vale-museum', fill: true, door: true, w: 5, h: 2.4, solid: 'block', noPerch: true },
+  // (Phase 5, wild ground) the seed swap box: any thing of this kind opens the one box of the garden (94-garden-grow-4swap.js): a layout's
+  // (a `things` row: assets/garden/vale-grow.json puts the village's beside its post box, on the square's edge), or the decoration you buy.
+  // Painted by 'swapbox' (94-garden-native-painted-zgrow.js), a small post: it stops the feet at its foot only
+  'swap-box': { name: 'the seed swap box', arts: ['swapbox'], paint: 'swapbox', place: true, onPath: true, decor: ['swap-box'], words: ['swapbox', 'seedbox'], w: 0.7, h: 0.3, solid: 'block', noPerch: true },
+  /* (p7fair) the travelling fair (94-garden-zz-8fair-*.js): a `fair-ground` row of layout data is ground the fair may stand on (a marker:
+     nothing is drawn, nothing is offered, nothing else is kept off it, so it never moves another thing); each piece is a kind laid out
+     there by the fair itself (src 'fair'), its places relative to its own drawn footprint. fair: when it stands ('always' the games
+     booth and the prize stall, 'fair' from the eve to the packing). */
+  'fair-ground': { name: 'the fair ground', place: true, ground: 'fair', w: 6, h: 3, solid: 'free', noPerch: true, mark: true },
+  // the games booth: two stools at its counter (sit, and Burr asks which game: four in a row, the bird bells or the patchwork map) and the
+  // prize shelf at its end (one free silly thing a day)
+  'games-booth': { name: 'the games booth', art: 'fair-booth', w: 2.8, h: 1.7, solid: 'block', pet: 'stall', noPerch: true, fair: 'always',
+    acts: [{ act: 'games', name: 'the near stool', stand: [-0.29, 0.42], deg: -90, seat: 0.26 }, { act: 'games', name: 'the far stool', stand: [-0.04, 0.42], deg: -90, seat: 0.26, two: true }, { act: 'prizes', stand: [0.3, 0.5], deg: -90 }] },
+  carousel: { name: 'the carousel', art: 'fair-carousel', w: 4.4, h: 5.5, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'ride', stand: [0.18, 0.45], deg: -90 }] },
+  'coconut-shy': { name: 'the coconut shy', art: 'fair-coconut', w: 2.8, h: 1.9, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'coconuts', stand: [0, 0.75], deg: -90 }] },
+  'ring-toss': { name: 'the ring-toss', art: 'fair-rings', w: 2, h: 1.4, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'rings', stand: [0, 0.95], deg: -90 }] },
+  'duck-pond': { name: 'hook-a-duck', art: 'fair-ducks', w: 2.2, h: 2.1, solid: 'block', noPerch: true, pet: 'bath', drink: true, fair: 'fair', acts: [{ act: 'hook', stand: [0.03, 0.4], deg: -90 }] },
+  'strength-bell': { name: 'the strength bell', art: 'fair-bell', w: 1.3, h: 0.8, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'swing', stand: [-0.72, -0.15], deg: 0 }] },
+  'fortune-tent': { name: 'Old Hepzie’s tent', art: 'fair-fortune', w: 2.2, h: 2.6, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'fortune', stand: [0, 0.45], deg: -90 }] },
+  'souvenir-stall': { name: 'the souvenir stall', art: 'fair-souvenir', w: 2.4, h: 1.4, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'souvenirs', stand: [0, 0.55], deg: -90 }] },
+  // the fair's organ: its three carved players need no help, but there is room for the band in front of it
+  'fair-organ': { name: 'the fair organ', art: 'busker', w: 2.6, h: 1.1, solid: 'block', noPerch: true, fair: 'fair', pet: 'music', acts: [{ act: 'play', name: 'the fiddle', stand: [-0.36, 0.5], deg: 90, music: 0 }, { act: 'squeeze', name: 'the squeezebox', stand: [-0.12, 0.62], deg: 90, music: 1 }, { act: 'whistle', name: 'the tin whistle', stand: [0.12, 0.62], deg: 90, music: 2 }, { act: 'drum', name: 'the drum', stand: [0.36, 0.5], deg: 90, music: 3 }] },
+  'fair-barge': { name: 'the fair boat', art: 'fair-barge', place: true, ground: 'mooring', w: 4.4, h: 2, noPerch: true, solid: 'free' },   // (in the water by the landing: not walked on in this step)
+  /* (p7fair step 2) the fair's yard, where the garden's quiet installations live all year (94-garden-zz-8fair-6yard.js: each installation's
+     own module draws it and keeps its own handles; the fair only hands it its place, or a covered shape while its garden level is not
+     reached), the agility ring, and the Vale Show's marquee (or its trestle tables) at the Lammas and Goose fairs */
+  // (snap: the machine's foot and the soap tray fall on a cell's middle: their friends' messages send whole cells)
+  'marble-run': { name: 'the marble workshop', w: 5.8, h: 1, solid: 'free', noPerch: true, fair: 'always', yard: 'marble-workshop', snap: [0.5, 0.5] },
+  'shadow-booth': { name: 'the courtyard of borrowed shadows', w: 4.8, h: 4.6, solid: 'free', noPerch: true, fair: 'always', yard: 'shadow-courtyard' },
+  'bubble-stall': { name: 'the soap films', w: 2.8, h: 0.9, solid: 'free', noPerch: true, fair: 'always', yard: 'soap-film', snap: [0.5, 0.95] },   // (w: as wide as its two wands drawn at rest, so nothing stands under their loops)
+  'agility-ring': { name: 'the agility ring', art: 'fair-agility', w: 3.6, h: 1.7, solid: 'free', noPerch: true, fair: 'always', acts: [{ act: 'agility', stand: [-0.36, 0.42], deg: -90 }] },
+  'show-marquee': { name: 'the Show marquee', art: 'fair-marquee', w: 4.4, h: 3.2, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [0, 0.45], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.34, 0.45], deg: -90 }] },
+  'show-tables': { name: 'the Show tables', art: 'fair-tables', w: 3, h: 1.1, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [-0.2, 0.5], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.25, 0.5], deg: -90 }] },
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
-  building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'lookout', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],
-    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'toposcope', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk', 'bakery', 'inn', 'stable', 'ropewalk', 'farm', 'kiln', 'glass'] },
+  building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],
+    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk', 'bakery', 'inn', 'stable', 'ropewalk', 'farm', 'kiln', 'glass'] },
 });
 /** Ground, read from the layout's own cells: what each type offers you and your pet. */
 const GARDEN_TERRAIN = Object.freeze({
@@ -196,6 +251,8 @@ const GARDEN_TERRAIN = Object.freeze({
   path: { acts: [], pets: [] },
   shallows: { acts: [], pets: ['paddle'] },   // sand the tide covers now (94-garden-tide-0rules.js): no lying down or digging in the sea
   ice: { acts: [], pets: [] },   // a still water frozen in winter (94-garden-zz-8winter-1ice.js): on one big enough to bear you, you skate
+  'open-sea': { acts: [], pets: [] },   // (Phase 4) the swell band at the sea's edge (gardenSeaOpenEdge): where seamarks stand
+  'still-deep': { acts: [], pets: [] },   // (Phase 4) still water well out from its banks (gardenSeaWaterClass 'still'): the reed raft's water
 });
 /** Every kind's pets word -> the kinds that count as it (built once). */
 const GARDEN_KIND_BY_PET = Object.freeze(Object.entries(GARDEN_KINDS).reduce((o, [k, v]) => { if (v.pet) (o[v.pet] || (o[v.pet] = [])).push(k); return o; }, {}));
@@ -249,6 +306,11 @@ function gardenKindSpots(t) {
     const sx = a.cells ? a.stand[0] : a.stand[0] * w, [ox, oy] = _gkTurn(sx, a.stand[1], t.front);
     const p = a.at ? _gkTurn(a.at[0] * w, a.at[1], t.front) : [0, 0];
     const fr = t.front == null ? 90 : ((t.front % 360) + 360) % 360, side = fr > 225 && fr < 315 ? 'n' : fr >= 45 && fr <= 135 ? 's' : fr > 135 && fr <= 225 ? 'w' : 'e';
+    const M = t.m6 && (a.seat != null || !t.m6.fixed && !a.at) ? t.m6 : null;
+    if (M) {   // a thing the new map turns any way it likes: its own front, its own middle; a seat is sat on in the middle of its depth
+      const c = Math.cos(M.turn * Math.PI / 180), s = Math.sin(M.turn * Math.PI / 180), lx = a.seat != null ? Math.sign(Math.round(a.stand[0] * 100)) * Math.max(0, Math.min(M.w > 2.4 ? 0.42 : 0.25, M.w / 2 - 0.34)) : a.cells ? a.stand[0] : a.stand[0] * M.w, lz = a.seat != null ? 0.04 : M.d / 2 + a.stand[1] * 0.8;
+      out.push(Object.assign({}, a, { act: a.act, kind: t.kind, i, name: a.name || K.name, x: M.x, y: M.y, stand: { x: M.x + lx * c - lz * s, y: M.y + (lx * s + lz * c) / 0.8 }, deg: a.deg == null ? null : a.deg + M.turn })); return;
+    }
     const act = a.byFront && a.byFront[side] ? a.byFront[side] : a.act;   // (a move whose pose depends on which way the thing faces: sat on a north bank, back to you; on a south bank, facing you)
     out.push(Object.assign({}, a, { act, kind: t.kind, i, name: a.name || K.name, x: t.x + p[0], y: t.y + p[1], stand: { x: t.x + ox, y: t.y + oy }, deg: a.deg == null ? null : a.deg + ((t.front == null ? 90 : t.front) - 90) }));
   });

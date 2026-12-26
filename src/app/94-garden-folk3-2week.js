@@ -88,6 +88,7 @@ function valeYearToday(iso, south) {
 const VY_STALL_KINDS = Object.freeze(['vk-keep']);
 /** The week's own activities (the planner asks this for an id it does not know: P3). Each asks for kit spots by kind, like any bench. */
 function valeWeekAct(id) {
+  if (String(id || '').startsWith('p3') && typeof valeP3Act === 'function') return valeP3Act(id);   // (p3folk: the lane's own places, 94-garden-p3folk-0rules.js)
   const s = String(id || '');
   if (s.startsWith('vy:keep:')) return { q: { kinds: ['vk-keep-' + s.slice(8)], acts: ['keep'] }, d: [90, 300], clip: 'stall' };
   if (s === 'vy:browse') return { q: { kinds: ['vk-browse'], acts: ['browse'] }, d: [14, 34], clip: 'browse' };
@@ -115,6 +116,7 @@ function _vyKitOf(ctx) {
 /** A villager's choices for a block on a day something is on (null: their own routine stands). Asleep and indoor blocks are left alone
  *  (a night owl sleeps through market day), and so is anyone away from home (they visit by day, as always). */
 function valeWeekBlock(row, blk, ctx) {
+  if (typeof valeP3Block === 'function') { const o = valeP3Block(row, blk, ctx); if (o) return o; }   // (p3folk: a special day's places; it yields to a kit out for the block)
   const K = _vyKitOf(ctx); if (!K || !row || !K.row.blocks.includes(blk)) return null;
   if (ctx.away && ctx.away.has && ctx.away.has(row.id)) return null;
   const own = (typeof VALE_ROUTINES !== 'undefined' && VALE_ROUTINES[row.routine] && VALE_ROUTINES[row.routine][blk]) || [];

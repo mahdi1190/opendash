@@ -118,7 +118,7 @@ if (DAY) {
 }
 /* ---------- rule 17: landmark ids used as places in the folk's code ---------- */
 const ids = new Set(TINY ? [] : things.filter(t => t.src === 'layout').map(t => t.id));
-for (const f of ['src/app/94-garden-folk-0rules.js', 'src/app/94-garden-folk-3path.js', 'src/app/94-garden-wonder-0vale-folk.js']) {
+for (const f of ['src/app/94-garden-folk-0rules.js', 'src/app/94-garden-folk-3path.js', 'src/app/94-garden-wonder-0vale-folk.js', ...readdirSync(join(root, 'src/app')).filter(n => /^94-garden-(wonder-)?p3folk-/.test(n)).map(n => 'src/app/' + n)]) {   // (p3folk: the lane's files too)
   const lines = readFileSync(join(root, f), 'utf8').split('\n');
   lines.forEach((l, n) => { if (/prefer:|preferred|\/\/|^\s*\*/.test(l)) return; for (const id of ids) if (!ctxVm.K[id] && l.includes(`'${id}'`)) report.grep.push(`${f}:${n + 1} names '${id}'`); });
 }

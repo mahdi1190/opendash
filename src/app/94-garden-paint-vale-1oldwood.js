@@ -91,6 +91,7 @@
   function oldMan(C) {
     const { L, thing, kit } = C, ow = L.pres.oldwood; if (!ow || !Array.isArray(ow.oldMan)) return;
     const p = L.cpt(ow.oldMan[0], ow.oldMan[1] + .9), winter = C.season === 'winter';
+    { const V0 = window.GardenPaintVale; if (V0) { V0.seaRocks = (V0.seaRocks || []).filter(r => r[4] !== 'oldman'); V0.seaRocks.push([p.x / GARDEN_WORLD.cellW + 0.2, (p.y - GARDEN_WORLD.sky) / GARDEN_WORLD.cellH, 1.6, 0.52, 'oldman']); } }   // (Phase 4, H15: boats and swimmers go round the Old Man and the dog beside him)
     thing({ key: 'ow-oldman-2|' + C.season, x: Math.round(p.x), y: Math.round(p.y), box: [-92, -132, 92, 24], draw: B => {
       B.cx.save(); B.cx.scale(.8, .8);   // (about three of you tall: its top stays out over the water seen from the shore)
       const r = kit.rng(611), R = { body: '#867c6c', lo: '#5e564a', hi: '#b2a68e', dk: '#3a352e', weed: '#3e4a2a', guano: '#eeeae0' };

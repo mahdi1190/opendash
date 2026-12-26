@@ -185,7 +185,7 @@ function _gdrItem(kind, it, sc, o) {
   const ax = (it.x + fw / 2) * cw, ay = base + (it.y + fh) * ch - (ground ? 0 : 4);
   const showy = kind === 'decor' && def.effect && def.effect.kind === 'show';   // 2.22: the aquarium, the case and the board draw what you caught
   const frag = _gdArt(it.id, kind === 'plant'
-    ? { kind, stage: it.stage, season: sc.season, variant: it.variant, size: o.size, t: it.t || 0, tod: sc.tod, thirsty: it.thirsty, nativeHealth: !!o.native, overgrown: it.overgrown, ripe: it.ripe, glow: !!def.glow, heart: it.heart }
+    ? { kind, stage: it.stage, season: it.bs || sc.season, variant: it.variant, size: o.size, t: it.t || 0, tod: sc.tod, thirsty: it.thirsty, nativeHealth: !!o.native, overgrown: it.overgrown, ripe: it.ripe, glow: !!def.glow, heart: it.heart, hue: it.hue }   // (hue: Phase 5, a colour the bees bred)
     : { kind, season: sc.season, variant: it.v || 0, v: it.v || 0, size: o.size, t: it.t || 0, tod: sc.tod, r: it.r || 0, show: showy ? sc.show || null : null, shw: showy ? sc.showSig || '' : '' });
   if (!frag) return '';
   const tr = ground ? `translate(${_gdrN(ax)} ${_gdrN(ay)}) scale(${_gdrN(cw / 64 * fw / fw)} ${_gdrN(ch / 40)})` : `translate(${_gdrN(ax)} ${_gdrN(ay)}) scale(0.75)`;
@@ -349,7 +349,7 @@ function gardenSceneFromModel(m) {
   const snap = m.visit && m.visit.snap, hostTime = snap && Number.isFinite(snap.tz) ? new Date(m.now + snap.tz * 60000) : null;
   const hour = hostTime ? hostTime.getUTCHours() + hostTime.getUTCMinutes() / 60 : p.h + p.mi / 60;
   return {
-    plants: m.plants.map(x => ({ id: x.def.id, uid: x.uid, x: x.x, y: x.y, stage: x.stage, variant: x.variant, thirsty: x.thirsty, overgrown: x.overgrown, ripe: x.ripe, t: x.t, heart: x.heart, pend: x.pend })),
+    plants: m.plants.map(x => ({ id: x.def.id, uid: x.uid, x: x.x, y: x.y, stage: x.stage, variant: x.variant, thirsty: x.thirsty, overgrown: x.overgrown, ripe: x.ripe, t: x.t, heart: x.heart, pend: x.pend, hue: x.hue, bs: x.bs })),   // (hue: Phase 5, a colour the bees bred; bs: a named tree in blossom the morning its long job was done)
     dz: typeof gardenDesignShown === 'function' ? gardenDesignShown() : null,
     decor: (typeof gardenDesignDecorDraft === 'function' ? gardenDesignDecorDraft(m.decor) : m.decor).map(d => ({ id: d.def.id, uid: d.uid, x: d.x, y: d.y, r: d.r, v: d.v, t: (gardenHash(d.uid) % 100) / 100, pend: d.pend })),
     works: [...(m.works || [])], wv: m.wv, lh: m.lh,
@@ -363,6 +363,7 @@ function _gdrSceneFromSnapshot(snap, o) {
   const season = o.season || snap.season;
   const tod = o.tod || _gdTod(now, season);
   const plants = snap.plants.map(([id, x, y, stage, variant, flags]) => ({ id, x, y, stage, variant, thirsty: !!(flags & 1), overgrown: !!(flags & 2), ripe: !!(flags & 4), t: (gardenHash(id + x + ',' + y) % 1000) / 1000, heart: id === 'heart-oak' ? snap.heart : undefined }));
+  if (typeof gardenGrowSnapHues === 'function') gardenGrowSnapHues(plants, snap);   // (Phase 5) the colours their bees bred, from the snapshot's gw (94-garden-grow-1cross.js)
   const decor = snap.decor.map(([id, x, y, r, v]) => ({ id, x, y, r, v, t: (gardenHash(id + x + ',' + y) % 100) / 100 }));
   // a few visitors from what grows there (the same for 20 minutes)
   const visitors = [];

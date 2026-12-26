@@ -194,7 +194,7 @@ function _glyTick() {
     _gly.atAt = now;
     gardenLiveFx('sync', 'at', _glyAtBody());
   }
-  if (guestLive && !_gly.oldTold && now - _gly.liveAt > GL_SYNC.oldHostMs && typeof _gfs !== 'undefined' && !_gfs.hostSeen) {
+  if (guestLive && !_gly.oldTold && now - _gly.liveAt > GL_SYNC.oldHostMs && typeof _gfs !== 'undefined' && !_gfs.hostSeen && !_gly.heard) {
     _gly.oldTold = true;
     if (typeof _gllFeed === 'function') _gllFeed('Their Freeflo is older, so you each see your own fish. Ask them to update.');
   }

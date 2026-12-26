@@ -25,7 +25,7 @@ function _grwOf(R) {
 }
 // The room catalogue is fixed. A fish or float projection must not rebuild its
 // water list on every frame; individual shapes are already cached by _grwOf.
-function _grwAll() { return _grwa.all || (_grwa.all = GRM_ROOMS.map(_grwOf).filter(Boolean)); }
+function _grwAll() { return _grwa.all || (_grwa.all = GRM_ROOMS.concat(typeof gardenRoomRowsExtra === 'function' ? gardenRoomRowsExtra() : []).map(_grwOf).filter(Boolean)); }   // (Phase 4: and the isles' waters, 94-garden-zz-9sea-5isles.js)
 function _grwByCell(x, y) { for (const w of _grwAll()) if (y >= w.cy && y < w.cy + GRW.rows) return w; return null; }
 function _grwIn(w, x, y, pad) { const p = pad || 0; return w.e.some(([cx, cy, rx, ry]) => { const a = (x - cx) / (rx + p), b = (y - cy) / (ry + p * 0.6); return a * a + b * b <= 1; }); }
 function _grwCell(w, x, y) { return { x: w.cx + (x - w.x0) / GRW.cw, y: w.cy + (y - w.y0) / GRW.ch }; }

@@ -101,7 +101,9 @@ function _gllFxPlay(A, ev) {
   if (c === 'soap') { if (typeof gardenSoapHeard === 'function') gardenSoapHeard(A, ev); return; }
   if (c === 'leaf') { if (typeof gardenLeafBoatHeard === 'function') gardenLeafBoatHeard(A, ev); return; }
   if (c === 'marble') { if (typeof gardenMarbleHeard === 'function') gardenMarbleHeard(A, ev); return; }
-  if (c === 'nt') { if (typeof gardenNightHeard === 'function') gardenNightHeard(A, ev); return; }   // after dark (94-garden-zz-afterdark-1kit.js)
+  if (c === 'nt') { if (typeof gardenNightHeard === 'function') gardenNightHeard(A, ev); return; }
+  if (c === 'fair') { if (typeof gardenFairHeard === 'function') gardenFairHeard(A, ev); return; }   // (p7fair) the travelling fair: the host referees (94-garden-zz-8fair-4live.js)   // after dark (94-garden-zz-afterdark-1kit.js)
+  if (c === 'grow') { if (typeof gardenGrowFx === 'function') gardenGrowFx(A, ev); return; }   // (Phase 5) a bee darting to a flower, a dab of the brush (94-garden-grow-2bees-world.js)
   if ((c === 'hall' && e === 'in' || c === 'fish' && e === 'cast' || c === 'pose' && e === 'on') && _gll.role === 'host' && typeof gardenSoapLeft === 'function') gardenSoapLeft(A.w);
   if ((c === 'hall' && e === 'in' || c === 'fish' && e === 'cast' || c === 'pose' && e === 'on') && _gll.role === 'host' && typeof gardenLeafBoatLeft === 'function') gardenLeafBoatLeft(A.w);
   if (c === 'kite') { if (typeof gardenKiteHeard === 'function') gardenKiteHeard(A, ev); return; }
@@ -109,6 +111,8 @@ function _gllFxPlay(A, ev) {
   if (c === 'pose') { if (typeof _gllPhotoIn === 'function') _gllPhotoIn(A, ev); return; }
   if ((c === 'hall' || c === 'got' || c === 'make' || c === 'fish' && e === 'cast' || c === 'bug' && (e === 'sneak' || e === 'swing')) && typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
   if (c === 'ct' || c === 'gm' || c === 'mo') return;   // (the host's round: a visitor hears it in 94-garden-live-7contest.js, or -wonder-folk3-1games.js; a guest cannot say it)
+
+  if (c === 'p3') return;   // (p3folk: heard by 94-garden-wonder-p3folk-0base.js)
   if (_gll.role === 'host' && (c === 'fish' || c === 'got') && typeof gardenContestSeen === 'function') { try { gardenContestSeen(A, ev); } catch (err) { console.error('[garden live] contest', err); } }   // the host counts what it can match
   if (c === 'pet' || c === 'petplay' || c === 'wow' || c === 'nap') { if (typeof _gllPetFx === 'function') _gllPetFx(A, ev); return; }
   if (c === 'cr' || c === 'egg' || c === 'pick') { _glcFx(A, ev); return; }
@@ -160,6 +164,7 @@ function _gllUseFx(A, e, ev) {
   if (_gllOffscreen(A)) return;
   _gllFloat(_gw.svg, ev.x, ev.y - 1, { wish: '✨', collect: '🧺', machine: '⚙️' }[e] || '', '');
   if (typeof _fxSound === 'function') _fxSound(e === 'wish' ? 'splash' : 'pop');
+  if (e === 'collect') document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: 'collect', x: ev.x, y: ev.y, id: '', who: A.w } }));   // (the 3D world opens the bin's hatch for them)
 }
 /** Somebody's moment: they cheer, a spark goes up and one line in the corner says what. An id this version does not know is ignored. */
 function _gllCheerFx(A, e, ev) {

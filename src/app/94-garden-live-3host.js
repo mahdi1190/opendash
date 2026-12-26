@@ -211,6 +211,7 @@ function _glhAdd(ev) {
   if (!A) { A = _gllActor(ev); A.f = ev.f; _gll.actors.set(ev.w, A); }
   else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.f = ev.f;
+  if (typeof _gfs !== 'undefined') { _gfs.dirty = true; _gfs.forceTell = true; _gfs.sentAt = 0; }   // (whoever has just come in is told about the fish now, not at the next quiet beat)
   if (!_glh.sprites.has(ev.w) && typeof gardenWorldAdd === 'function') _glh.sprites.set(ev.w, _gllSprite(A, () => _glhPersonMenu(A)));
   _glhQuickSoon();   // (the Say button shows while somebody is here)
   return A;
@@ -265,11 +266,12 @@ function _glhEvent(ev) {
       const A = _gll.actors.get(ev.w); if (!A) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
-      else if (ev.c === 'do' && ev.e === 'high5') { _gllEmote(A, 'clap'); if (ev.to === 0 && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_gw.svg, A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === 0 ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === 0 && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_gw.svg, A.x + 0.35, A.y - 1.4, '✋', ''); }
+      else if (ev.c === 'do' && (ev.e === 'hand' || ev.e === 'unfollow')) gardenHandsHeard(A, ev);
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === 0) _gllFloat(_gw.svg, A.x, A.y - 1.4, '🚶', A.n);
       return;
     }
-    case 'fx': { const A = _gll.actors.get(ev.w); if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
+    case 'fx': { const A = _gll.actors.get(ev.w); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
     case 'pp': _gllPlacesIn(ev); return;
     case 'dg': { const A = _gll.actors.get(ev.w); if (A && typeof gartActDoingIn === 'function') gartActDoingIn(A, ev); return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'do': _glhIntent(Object.assign({}, ev, { k: ev.ik })); return;
@@ -474,6 +476,7 @@ function _glhApply(ev, key) {
   switch (t) {
     case 'house': return typeof gardenHouseHostDo === 'function' ? gardenHouseHostDo(ev, put, g) : 'kind';   // your house: the same house rules as your own page (94-garden-house-6share.js)
     case 'p1': return typeof gardenP1HostIntent === 'function' ? gardenP1HostIntent(ev, put, g, m) : 'kind';   // (p1pockets) the odd thing found or hidden again, a shell for the museum, a catch in your tank (94-garden-p1pockets-1kit.js)
+    case 'p3': return typeof gardenP3HostDo === 'function' ? gardenP3HostDo(ev, put, g) : 'kind';   // (p3folk: a friend signs a birthday card, digs at your tin)
     case 'plant': {
       const def = gardenPlant(ev.p); if (!def) return 'Unknown seed';
       const uid = _gdUid('p'), variants = (def.look.v || []).length || 1;
@@ -579,7 +582,7 @@ function _glhApply(ev, key) {
       B.caught.add(f);
       return put([], { noUndo: true, bug: B.p });
     }
-    default: return typeof gardenB2HostIntent === 'function' ? gardenB2HostIntent(ev, put, m, W) : 'kind';   // (build2) a gift to your museum (94-garden-build2-3museum.js)
+    default: { const r = typeof gardenB2HostIntent === 'function' ? gardenB2HostIntent(ev, put, m, W) : 'kind'; return r === 'kind' && typeof gardenGrowHostIntent === 'function' ? gardenGrowHostIntent(ev, put, m, W) : r; }   // (build2) a gift to your museum (94-garden-build2-3museum.js); (Phase 5) a jar from one of your hives (94-garden-grow-9friends.js)
   }
 }
 function _gbOwnLed(g, k) { return !!g.led && Object.prototype.hasOwnProperty.call(g.led, k); }
@@ -587,6 +590,7 @@ function _gbOwnLed(g, k) { return !!g.led && Object.prototype.hasOwnProperty.cal
  *  you nothing and is yours for good, the same rows your own purchase writes (land:<id> / feat:<id> in the ledger, so the snapshot, the map, the gates and what you can walk on
  *  follow by themselves). A thing that stands is set out near where they stand. No Undo: their coins are spent. Your own coins and level are never touched. */
 function _glhLand(ev, put, m) {
+  if (ev.t === 'build' && /^sea-/.test(String(ev.p || '')) && typeof gardenSeaBuildFor === 'function') return gardenSeaBuildFor(ev, put, m);   // (Phase 4: a friend builds a mooring on an isle, 94-garden-zz-9sea-5isles.js)
   if (ev.t === 'gate') return _glhGate(ev, put, m);
   if (ev.t === 'solve') return _glhSolve(ev, put, m);
   const feat = ev.t === 'build', id = String(ev.p || '');
@@ -823,13 +827,14 @@ function _glhHoverBind() {
 /* ---------- your gate: who is here, what they may do, what happened ---------- */
 function _glhPersonMenu(A) {
   const f = A.f;
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gll-menu');
     el.appendChild(_gsvEl('b', null, A.n));
     { const carries = typeof gardenGearRow === 'function' ? gardenGearRow(A.g) : null; if (carries) el.appendChild(carries); }
     const r = _gsvEl('div', 'gll-menu-row');
     r.appendChild(_gsvBtn('Wave', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); if (typeof gartEmoteRun === 'function') gartEmoteRun('wave', { quiet: true }); _glhSend('all', 'em', { c: 'em', e: 'wave', to: A.w }); } }));
-    r.appendChild(_gsvBtn('High five', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllEmote(A, 'clap'); _glhSend('all', 'em', { c: 'do', e: 'high5', to: A.w }); }); } }));
+    r.appendChild(_gsvBtn('High five', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllEmote(A, 'clap'); if (window.Vale3D && Vale3D.high5) Vale3D.high5('me', A.w); _glhSend('all', 'em', { c: 'do', e: 'high5', to: A.w }); }); } }));
+    r.appendChild(_gsvBtn(gardenHandsWith(0, A.w) ? 'Let go' : 'Hold hands', { icon: 'heart', kind: 'btn-ghost', tip: 'Walk about hand in hand', run: () => { close(); gardenHandsTake(A); } }));
     r.appendChild(_gsvBtn('Trade', { icon: 'repeat', kind: 'btn-ghost', tip: 'Swap things from your bags, face to face', run: () => { close(); gardenLiveTradeOpen(A); } }));
     r.appendChild(_gsvBtn('Send home', { icon: 'log-out', kind: 'btn-ghost', tip: 'Ends their visit and turns their permission off', run: () => { close(); _gllApi('/api/garden-live/home', { id: f }).then(() => gardenLiveLoad(true)).then(_glhHud).catch(() => {}); } }));
     if (typeof gardenGameFriendButtons === 'function') for (const b of gardenGameFriendButtons(A, close)) r.appendChild(b);   // (folk3: a race or hide and seek with them)
@@ -859,6 +864,7 @@ function _glhDiaryWhat(e, n) {
   const some = n > 1 ? n + ' ' + _glhMany(what) : _gscA(what);
   if (typeof gardenB2DiaryWhat === 'function') { const own = gardenB2DiaryWhat(e, n, who); if (own) return own; }   // (build2) "Sam gave your museum a perch"
   if (typeof gardenP1DiaryWhat === 'function') { const own = gardenP1DiaryWhat(e, n, who); if (own) return own; }   // (p1pockets) "Sam found today's odd thing"
+  if (typeof gardenGrowDiaryWhat === 'function') { const own = gardenGrowDiaryWhat(e, n, who); if (own) return own; }   // (Phase 5) "Sam took a jar of clover honey from your hive"
   switch (e.t) {
     case 'plant': return `${who} planted ${some}`;
     case 'place': return `${who} placed ${some}`;
@@ -882,6 +888,8 @@ function _glhDiaryWhat(e, n) {
     case 'gate': { const gt = typeof gardenGateOf === 'function' ? gardenGateOf(e.land || e.p) : null, z = gt && gardenZone(gt.n); return `${who} opened the way into ${z ? String(z.name).replace(/^The /, 'the ') : 'a new part'} of your garden`; }
     case 'trade': return e.f2 ? `${who} and ${_glhByName(e.f2)} traded` : `${who} traded with you`;
     case 'house': return typeof gardenHouseDiary === 'function' ? gardenHouseDiary(e, who, n) : `${who} helped in your house`;
+
+    case 'p3': return e.u === 'sign' ? `${who} signed a birthday card` : e.u === 'tin' ? `${who} found your tin` : `${who} was here`;   // (p3folk)
     default: return `${who} was here`;
   }
 }

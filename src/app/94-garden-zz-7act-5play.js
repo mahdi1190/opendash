@@ -76,7 +76,7 @@ quoits|Throw a ring|swing|2.6|Got a ring over the pin, eventually.
 skittles|Bowl at the skittles|drag|4|Bowled at nine carved villagers. There is a tenth place in the row.
 draughts-table|Make a move|wood|3|Made a move in somebody’s game. Next time, they had answered it.
 marble-run|Drop a marble|tick|5|Dropped a marble in at the top and walked down with it.
-stocks|Try the stocks|wood|4|Put my hands through the stocks for a photograph. Nobody came with a camera.
+stocks|Try the stocks|wood|16|Put my hands through the stocks for a photograph. Nobody came with a camera.
 photo-board|Put your face through|shutter|4|Put my face through the hole and was married for a moment.
 tripod-camera|Take a picture|shutter|3|Went under the cloth. Upside down, the village looks more honest.
 scarecrow|Straighten its coat|grass|2.6|Straightened the scarecrow’s coat. It is a better coat than mine. It has a ticket in the pocket.
@@ -110,7 +110,7 @@ dolls-house|Open the front|wood|4|Opened the dolls’ house. It is the village. 
 brazier|Warm your hands|pat|4|Warmed my hands at the brazier with nobody in particular.
 `.trim().split('\n').map(l => { const [kind, verb, sound, secs, first] = l.split('|'); return Object.freeze({ kind, verb, sound, ms: Math.round(Number(secs) * 1000), first }); }));
 const GARDEN_PLAY = new Map(GARDEN_PLAY_ROWS.map(r => [r.kind, r]));
-for (const r of GARDEN_PLAY_ROWS) GARDEN_ACTS['p-' + r.kind] = Object.freeze({ verb: r.verb, dir: 'n', ms: r.ms, sound: r.sound, first: r.first, play: r.kind, enter: {} });
+for (const r of GARDEN_PLAY_ROWS) GARDEN_ACTS['p-' + r.kind] = Object.freeze({ verb: r.verb, dir: 'n', ms: r.ms, sound: r.sound, first: r.first, play: r.kind, wire: 'look', enter: {} });   // (wire: what friends' computers are told it is by name; which thing it is goes beside it, gl:dg u)
 /** Where the feet go and which way they face, from the model's own table: local [x, z] in units and a yaw, 0 toward the front. */
 function _gapUse(kind) { const V = window.Vale3D, u = V && V.USE && V.USE[kind]; return u || null; }
 const _gap = { data: null, list: [] };
@@ -119,12 +119,14 @@ function gardenPlayThings() {
   let D = null; try { D = gardenIslandData(); } catch (e) { return []; } const T = D && D.things; if (!T || !T.rows) return [];
   if (_gap.data === T) return _gap.list; _gap.data = T; _gap.list = [];
   T.rows.forEach((r, n) => { const kind = T.kinds[r[0]]; if (GARDEN_PLAY.has(kind)) _gap.list.push({ id: r[5] || 'pt-' + n, kind, x: r[1], y: r[2], turn: r[3] || 0, layer: r[4] || 0, name: r[6] || '', v: r[8] || 0 }); });
+  if (typeof gardenMore6 === 'function' && typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const r of gardenMore6()) if (GARDEN_PLAY.has(r.art || r.kind)) _gap.list.push({ id: r.id, kind: r.art || r.kind, x: r.x, y: r.y, turn: r.turn || 0, layer: r.layer || 0, name: r.name || '', v: r.v || 0 });
   return _gap.list;
 }
 /** The floor you are on: 0 the ground, 1 below, 2 overhead (the new map's walk says; the ground until it does). */
 function _gapLayer() { try { return typeof gardenLayerNow === 'function' ? gardenLayerNow() || 0 : 0; } catch (e) { return 0; } }
-function _gapStand(t, px, py) {
-  const u = _gapUse(t.kind), a = -(t.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = ([sx, sz]) => ({ x: t.x + sx * c + sz * s, y: t.y + (-sx * s + sz * c) / .8 }); let p = at(u && u.stand || [0, .7]), yaw = (u && u.face != null ? u.face : Math.PI) + a, to = null;
+function _gapStand(t, px, py, two) {
+  let u = _gapUse(t.kind); if (two && u && u.pair) u = u.pair; const a = -(t.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = ([sx, sz]) => ({ x: t.x + sx * c + sz * s, y: t.y + (-sx * s + sz * c) / .8 }); let p = at(u && u.stand || [0, .7]), yaw = (u && u.face != null ? u.face : Math.PI) + a, to = null;
+  if (u && u.alt && !_gwFree(p.x, p.y)) { const q = at(u.alt); if (_gwFree(q.x, q.y)) { p = q; yaw += Math.PI; } }   // (a wall behind it: from the other side)
   if (u && u.over) { to = at(u.over); if (px != null && Math.hypot(to.x - px, to.y - py) < Math.hypot(p.x - px, p.y - py)) { const q = p; p = to; to = q; yaw += Math.PI; } }   // (something you go over: from whichever side you are on)
   return { x: p.x, y: p.y, deg: 90 - yaw * 180 / Math.PI, to };
 }
@@ -132,8 +134,9 @@ function gardenPlayActRows(px, py) {
   const out = [], L = _gapLayer();
   for (const t of gardenPlayThings()) {
     if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3) continue;
-    const s = _gapStand(t, px, py), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
-    const u = _gapUse(t.kind); out.push({ key: 'play:' + t.id, act: 'p-' + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up || u.over)), src: t.id, kind: t.kind, play: t, over: s.to });
+    const pair = typeof GARDEN_PAIR !== 'undefined' && GARDEN_PAIR.has(t.kind), on = pair ? _gapOn(t) : null; if (on && on.a && on.b) continue; const two = !!(on && on.a);   // (a thing for two: whoever comes second has the other place)
+    const s = _gapStand(t, px, py, two), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
+    const u0 = _gapUse(t.kind), u = two && u0 && u0.pair || u0; out.push({ key: 'play:' + t.id, pair, act: (two ? 'p2-' : 'p-') + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up || u.over)), src: t.id, kind: t.kind, play: t, over: s.to });
   }
   return out;
 }

@@ -302,6 +302,7 @@ function _wtResTalk(r, S) {
   else if (W['fy.' + r.id] !== today && (r.dayRows || r.day)) { const rows = r.dayRows ? r.dayRows() : null, d = rows && typeof _wkDayPick === 'function' ? _wkDayPick(r.id, rows, _wkFacts(F, m), today) : r.day ? r.day[gardenHash('wt|' + today + r.id) % r.day.length] : ''; W['fy.' + r.id] = today; if (d) lines.push(d); }
   if (F.last !== today && typeof _wkAdd === 'function') _wkAdd(r.id, 1);
   W['fv.' + r.id] = today; W['fn.' + r.id] = F.talks + 1; _wdSave();
+  if (typeof gardenP3Talk === 'function' && !t) { try { gardenP3Talk({ id: r.id, name: r.name }, F, m, lines, actions); } catch (e) { console.error('[p3folk]', e); } }   // (p3folk: a dish, a birthday, a keepsake: never during his story)
   wdTalk({ name: r.name, art: r.art(), lines: lines.length ? lines : [r.quiet || '…'], actions, at: { x: S.x, y: S.y }, bye: 'Goodbye' });
 }
 wdMod({

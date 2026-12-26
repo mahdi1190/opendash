@@ -136,7 +136,7 @@ function usSceneSkip() { if (_usp.R) _usRunEnd(true); }
 function usCalm() { return typeof gardenMotionOn === 'function' && !gardenMotionOn(); }
 
 /* ---------- what the @ lines do. Returns seconds to wait, or true when it goes on by itself later. ---------- */
-function _usScenery(R) { const T = _us3(), p = T && !US_INDOOR[R.back] ? usPlace(R.place) : null; R.world = !!(p && p.ok); if (R.world) { try { if (!R.begun) { T.begin(R.sc.id); R.begun = true; } T.place(p); } catch (e) { console.error('[story 3D]', e); R.world = false; } } else if (T && R.begun) T.hide(); if (_usp.el) { _usp.el.classList.toggle('is-stage', !R.world); if (!R.world) usStageShow(_usp.el.querySelector('.us-stage'), R); else _usp.el.querySelector('.us-stage').textContent = ''; } }
+function _usScenery(R) { const T = _us3(), p = T && !US_INDOOR[R.back] ? usStoryPlace(R.place) : null; R.world = !!(p && p.ok); if (R.world) { try { if (!R.begun) { T.begin(R.sc.id); R.begun = true; } T.place(p); } catch (e) { console.error('[story 3D]', e); R.world = false; } } else if (T && R.begun) T.hide(); if (_usp.el) { _usp.el.classList.toggle('is-stage', !R.world); if (!R.world) usStageShow(_usp.el.querySelector('.us-stage'), R); else _usp.el.querySelector('.us-stage').textContent = ''; } }
 function _usCommand(R, st, quick) {
   const a = st.a, T = R.world ? _us3() : null, num = (v, d) => Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d, secs = quick || usCalm() ? .01 : 0;
   switch (st.c) {
@@ -147,7 +147,7 @@ function _usCommand(R, st, quick) {
     case 'go': { const c = R.cast.get(a[0]); if (!c) return; c.x = num(a[1], c.x); c.y = num(a[2], c.y); const d = secs || num(a[3], 4); if (T) T.go(a[0], c.x, c.y, d); else usStageCast(R, a[0], d); return; }
     case 'face': for (const k of a[0] === 'all' ? [...R.cast.keys()] : [a[0]]) if (T) T.face(k, a[1]); else usStageFace(R, k, a[1]); return;
     case 'me': if (T && T.me) T.me(a[0]); if (a[0] === 'lantern') _usp.el.classList.add('has-lantern'); return;
-    case 'cam': R.shot = a.slice(); if (T) { const at = a[1] === 'here' || a[1] === 'me' ? null : a[1], p = at && !R.cast.has(at) ? usPlace(at) : null; T.cam(a[0], at, p && p.ok ? p : null, secs || num(a[2], 3)); } else usStageCam(R, a[0], a[1], secs || num(a[2], 3)); return;
+    case 'cam': R.shot = a.slice(); if (T) { const at = a[1] === 'here' || a[1] === 'me' ? null : a[1], p = at && !R.cast.has(at) ? usStoryPlace(at) : null; T.cam(a[0], at, p && p.ok ? p : null, secs || num(a[2], 3)); } else usStageCam(R, a[0], a[1], secs || num(a[2], 3)); return;
     case 'light': R.hour = num(a[0], 12); if (T) T.light(R.hour); usStageLight(R); return;
     case 'back': R.back = a[0]; _usScenery(R); return;
     case 'place': R.place = a[0]; _usScenery(R); return;

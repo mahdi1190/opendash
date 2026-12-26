@@ -150,6 +150,7 @@ function gardenVisitModel() {
     if (def.cat === 'tree' && r.s >= 3) trees++;
     cats[def.cat] = (cats[def.cat] || 0) + 1;
   }
+  if (typeof gardenGrowVisitPlants === 'function') gardenGrowVisitPlants(plants, s);   // (Phase 5) the colours their bees bred, from the snapshot's gw (94-garden-grow-1cross.js)
   for (const r of rows.decor) {
     const def = gardenDecor(r.id); if (!def) continue;
     const name = r.by == null ? by(def.layer === 'ground' ? 'g' : 'd', r.x, r.y) : r.by;
@@ -209,6 +210,7 @@ function gardenVisitAct(t, a) {
   const m = gardenHere(), p = a.uid ? gardenPlantById(m, a.uid) : null, d = a.uid && !p ? gardenDecorById(m, a.uid) : null, it = p || d, node = a.uid ? _ghNodeOf(a.uid) : null;
   const need = (act) => (gardenVisitMay(act, it) ? null : _gdvDeny(act, node));
   if (it && it.pend === 'pend' && t !== 'plant' && t !== 'place') return { ok: true, msg: '' };   // it is on its way already
+  if (typeof gardenGrowVisitAct === 'function') { const r = gardenGrowVisitAct(t, a, m); if (r) return r; }   // (Phase 5) a jar from a friend's hive (94-garden-grow-9friends.js)
   switch (t) {
     case 'plant': {
       const def = gardenPlant(a.id); if (!def) return _gdNo('Unknown seed');

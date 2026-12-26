@@ -16,6 +16,10 @@
    ============================================================ */
 const GARDEN_MAP6 = GARDEN_WORLD.v >= 6;
 const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: null, said: {}, grids: [null, null, null], fine: [null, null, null], ride: null };
+/** What is laid on this map beside its own list: every row marked `map: 6` in assets/garden/vale-*.json: { map: 6, id, x, y, kind? (what it does, GARDEN_KINDS),
+ *  art? (the 3D model it stands as), turn? (degrees), layer?, foot? ([x0, x1, z0, z1] what feet walk round), name?, w?, v? }. Not part of the map's identity: a row added here moves nobody's garden. */
+let _more6 = null;
+function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === 6 && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } return (_more6 = L); }
 const M6_N = 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
 function _m6Data() {
   if (_m6.L) return _m6.L;
@@ -23,8 +27,9 @@ function _m6Data() {
   for (const l of D.layers) { L.sdf[l.sheet] = gardenIslandUnpack(l.sdf, n); L.h[l.sheet] = gardenIslandUnpack(l.h, n); }
   L.full = L.sdf[0];
   // everything that stands, as the round or turned box of its own model's foot
-  for (const r of T.rows) {
-    const kind = T.kinds[r[0]], K = T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
+  const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.round ? 'round' : 'box' }]);
+  for (const r of T.rows.concat(more)) {
+    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
     const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
     const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', kind, id: r[5] || '' };
     const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);

@@ -71,9 +71,9 @@ function _gaStaticRows() {
     // (places to sit are spread over the seat as drawn: a log seat drawn a cell wide on a plan of nearly two put its two sitters out past
     // both its ends, sat on the grass beside it; any kind of seat whose picture is narrower than its plan)
     let sw = t.w; if (K.acts.some(a => a.seat != null && !a.at) && typeof gardenAffordDrawnBase === 'function') { try { const B = gardenAffordDrawnBase(t); if (B && B.from === 'drawn' && B.w > 0.3 && B.w < (t.w || K.w || 1) * 0.8) sw = B.w; } catch (e) { /* as planned */ } }
-    const onFoot = gardenKindSpots({ kind: t.kind, x: foot.x, y: foot.y, w: sw, front: t.front }), DB = t.static && K.acts.some(a => a.at) ? gardenAffordDrawnBase(t) : null, onDrawn = DB ? gardenKindSpots({ kind: t.kind, x: DB.x, y: DB.y, w: DB.w, front: t.front }) : onFoot;
+    const onFoot = gardenKindSpots({ kind: t.kind, x: foot.x, y: foot.y, w: sw, front: t.front, m6: t.m6 }), DB = t.static && K.acts.some(a => a.at) ? gardenAffordDrawnBase(t) : null, onDrawn = DB ? gardenKindSpots({ kind: t.kind, x: DB.x, y: DB.y, w: DB.w, front: t.front, m6: t.m6 }) : onFoot;
     // (a seat on a part of the drawing, the log against a stump: across as drawn, and down at the drawn foot, where the picture meets the ground)
-    const onSeat = DB && K.acts.some(a => a.at && a.seat != null) ? gardenKindSpots({ kind: t.kind, x: DB.x, y: foot.y, w: DB.w, front: t.front }) : null;
+    const onSeat = DB && K.acts.some(a => a.at && a.seat != null) ? gardenKindSpots({ kind: t.kind, x: DB.x, y: foot.y, w: DB.w, front: t.front, m6: t.m6 }) : null;
     onFoot.forEach((s0, i) => {
       const s = s0.at ? (s0.seat != null && onSeat ? onSeat[i] : onDrawn[i]) : s0;
       if (!gardenKindNeedsOk(s.needs, ctx)) return;
@@ -93,7 +93,7 @@ function _gaStaticRows() {
       if (U && U.stand) stand = { x: t.x + U.stand[0] / W.cellW, y: t.y + U.stand[1] / W.cellH };
       if (U && U.spout) spout = { x: t.x + U.spout[0] / W.cellW, y: t.y + U.spout[1] / W.cellH, to: t.y + (U.spout[2] != null ? U.spout[2] : U.spout[1] + 16) / W.cellH };
       if (stand && !U && s.seat == null && !s.edge && !s.wade && !s.boat && typeof _gksSolidAt === 'function' && _gksSolidAt(stand.x, stand.y, t.id)) { stand = _gaClearStand(stand, t.id, foot); if (!stand) return; }
-      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, pri: s.pri || 0, kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
+      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
     });
   }
   return out;
@@ -185,7 +185,7 @@ function _gaWaterRows(px, py) {
  *  standing or sitting on its stand point has it: one person to a place, whatever the thing or its kind. */
 const GA_TAKEN_R = 0.34;   // cells: a friend's feet this near a place's stand point are on it
 function gartActTaken(r) {
-  const row = r && GARDEN_ACTS[r.act];
+  const row = r && GARDEN_ACTS[r.act]; if (r && r.pair) return false;   // (a thing for two is offered only where there is room)
   if (!r || !r.stand || !(r.seated || r.noProp || (row && (row.hold || (row.then && GARDEN_ACTS[row.then] && GARDEN_ACTS[row.then].hold))))) return false;   // (a seat, a bank, a wall to lean on, a telescope's eyepiece; any place a move is held: a branch, behind a trunk)
   try {
     if (typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return false;
@@ -205,7 +205,7 @@ function gartActTaken(r) {
 /** A place to stand for a move that is not a seat, when a friend's figure is on it: the nearest spot beside it (a body's width off, on open
  *  ground, the same distance from the thing) that nobody is on. Any kind, any move; a seat's own places are kept by gartActTaken. */
 function _gaStandClear(spot) {
-  if (!spot || !spot.stand || spot.seated || typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return spot;
+  if (!spot || !spot.stand || spot.seated || spot.pair || typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return spot;
   const who = []; for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away) continue; const at = A.actAt || A; if (Number.isFinite(at.x) && Number.isFinite(at.y)) who.push(at); }
   const busy = (x, y) => who.some(a => Math.hypot(a.x - x, (a.y - y) * 1.3) < 0.62);
   if (!busy(spot.stand.x, spot.stand.y)) return spot;
@@ -230,6 +230,7 @@ function gartActTakenWords() {
 }
 /** Everything in reach, the nearest first (things with a place before the water's edge). */
 function gartActNearby() {
+  if (typeof _gfg !== 'undefined' && _gfg.play) return [];   // (a game at the fair is on: its own strip says what to press)
   if (typeof _gw === 'undefined' || !_gw.on) return [];
   const now = performance.now();
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
@@ -239,9 +240,12 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
+  if (typeof gardenP3ActRows === 'function') rows.push(...gardenP3ActRows(px, py));   // (p3folk: sit with them at the supper, a parcel on your step, walk with someone, lend a hand: 94-garden-wonder-p3folk-0base.js)
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
-  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
+  if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));
+  if (typeof gardenFairActRows === 'function') rows.push(...gardenFairActRows(px, py));   // (p7fair) the fair folk: talk to Mrs Tumble, Burr (94-garden-zz-8fair-1core.js)   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenP1ActRows === 'function') rows.push(...gardenP1ActRows(px, py));   // (p1pockets) today's odd thing, the notice boards' pinned note, the doorstep... (94-garden-p1pockets-1kit.js); each row brings its own `run`
+  if (typeof gardenGrowActRows === 'function') rows.push(...gardenGrowActRows(px, py));   // (Phase 5) at a hive: collect the honey, look in on the bees (94-garden-grow-2bees.js); its rows bring their own `run`
   if (typeof gardenB2ActRows === 'function') { const own = gardenB2ActRows(px, py, rows); if (own) return own; }   // (build2) a chest in reach: open your storage (94-garden-zz-8build2-store.js)
   // where you would stand to do it counts: on the bell's spot the bell comes before the tree whose trunk is as near; and a tree offers each
   // of its moves where you would do it (in front of the trunk: climb; at its side: hide behind it; out under the crown: a nap)
@@ -279,6 +283,7 @@ function _gaWords(r) { if (r.folk || r.b2 || r.house || r.run || r.tide) return 
 function gartActFrame() {
   if (typeof _gw === 'undefined' || !_gw.on) return;
   const now = performance.now();
+  if (typeof gardenGrowFrame === 'function') gardenGrowFrame(now);   // (Phase 5) bees at the hives and round people, pollen (94-garden-grow-2bees-world.js; throttled inside)
   if (_ga.cur && _ga.cur.doing) {
     const cur = _ga.cur;
     if (!cur.H) { const inner = _gw.node && _gw.node.querySelector('.gd-pl-in'), k = (inner && inner._gplKey) || ''; if (k.startsWith('idle' + cur.wantDir) || now - cur.t0 > 600) { const gpl = _gaMyFigure(); if (gpl) { cur.playT = now; if (cur.row.fetch && _ga.fetch && _ga.fetch.cur === cur) { if (!_ga.fetch.playT) _ga.fetch.playT = now; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); } } if (gpl) cur.H = gartActPlay(gpl, cur.id, { noProp: !!(cur.spot && cur.spot.noProp), skips: cur.skips, leaves: !!(cur.spot && cur.spot.kick === 'leaves'), tree: cur.spot && cur.spot.tree, at: cur.spot && cur.spot.stand }); } }
@@ -290,6 +295,7 @@ function gartActFrame() {
   try { const B = typeof _gh !== 'undefined' && _gh.bubble; if (B) { if (!B._gaP) B._gaP = { x: _gw.px, y: _gw.py }; else if (Math.hypot(_gw.px - B._gaP.x, _gw.py - B._gaP.y) > 2.5) gardenBubbleClose(); } } catch (e) { /* no bubble */ }   // (round 6: a place's bubble closes when you walk off, not at the far side of the vale)
   if (now - _ga.t < 200) { if (_ga.near && _ga.el && !_ga.el.hidden) _gaPlace(); return; }
   _ga.t = now;
+  if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;
   const busy = (_ga.cur && _ga.cur.doing) || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
   const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gartActNearby());
@@ -378,7 +384,7 @@ function _gaPlace() {
 /** E or Space: the prompt's action, if one is showing. Returns true when it did something. */
 function gartActInteract() {
   if (_ga.carry && !(_ga.cur && _ga.cur.doing)) { gartActSetDown(); return true; }
-  if (_ga.cur && _ga.cur.doing) { gartActStop(); return true; }
+  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; gartActStop(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryLost === 'function' && gardenCarryLost()) return true;   // (build phase 1: a friend got it first)
   // (a thing a friend is carrying right beside you, with nothing nearer to do: who has it, in a line, and E does nothing else; the stall
   // or seat a step further on does not open in its place: critic, 21 Nov)
@@ -506,7 +512,10 @@ function _gaStart(cur) {
   if (row.clouds) _gaSky(cur, true);
   if (row.play && typeof gardenPlayDid === 'function') gardenPlayDid(row.play);
   _gaFirst(cur);
-  if (!row.hold) cur.endT = setTimeout(() => { if (_ga.cur !== cur) return; gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); }, (_gaMotion() ? row.ms : 1200) + 60);
+  if (spot && String(spot.src || '').startsWith('fair:') && typeof gardenFairUse === 'function') { try { gardenFairUse(cur, spot); } catch (e) { console.error('[fair]', e); } }   // (p7fair) a piece of the travelling fair: its game, its ride, its stall (94-garden-zz-8fair-1core.js)
+  if (cur.id === 'read' && spot && spot.kind === 'notice-board' && typeof gardenNoticeRead === 'function') { try { gardenNoticeRead(spot); } catch (e) { /* the notices as ever */ } }   // (p7fair) the fair's poster, the week before
+  const over = () => { if (_ga.cur !== cur) return; if (row.play && typeof gardenPairAgain === 'function' && gardenPairAgain(cur)) { cur.endT = setTimeout(over, row.ms); return; } gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); };
+  if (!row.hold) cur.endT = setTimeout(over, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);
   if (_ga.el) _ga.el.hidden = true;
   _ga.pickKey = null; _gaChooser(null);

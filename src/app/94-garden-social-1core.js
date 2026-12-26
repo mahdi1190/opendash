@@ -87,6 +87,7 @@ function _gscItemName(k, id) {
   if (k === 'fish') { const m = /^([a-z0-9-]+)-([0-3])$/.exec(String(id)), d = m && gardenFishDef(m[1]); return d ? `${d.name.toLowerCase()}${m[2] > 0 ? ' ' + gardenQuality(Number(m[2])).stars : ''}` : 'fish'; }
   if (k === 'bug') { const d = gardenBugDef(id); return d ? d.name.toLowerCase() : 'bug'; }
   if (k === 'seed') { const p = gardenPlant(id); return p ? `${p.name.toLowerCase().replace(/^the /, '')} seed` : 'seed'; }
+  if ((k === 'cut' || k === 'jar') && typeof gardenGrowItemName === 'function') { const n = gardenGrowItemName(k + ':' + id); if (n) return n.toLowerCase(); }   // (Phase 5) a blush tulip cutting (94-garden-grow-2bees.js)
   const d = gardenDecor(id); return d ? d.name.toLowerCase() : 'decoration';
 }
 function _gscA(name) { const n = String(name); if (/^(a|an|the|some) /i.test(n)) return n.charAt(0).toLowerCase() + n.slice(1); return (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n; }   // (a name that already has its article, 'A wished-on star': it keeps it, not 'an A wished-on star')
@@ -156,6 +157,7 @@ function _gscArrived(d, from) {
   else if (d.t === 'sign') { text = `${who} signed your guestbook`; ic = 'feather'; action = { label: 'Read it', run: () => setView('garden:friends') }; }
   else if (d.t === 'like') { text = `${who} gave your garden a heart`; ic = 'heart'; }
   else if (d.t === 'visit') { if (_gscFun() !== 'full') return; text = `${who} is visiting your garden`; ic = 'footprints'; }
+  else if (d.t === 'invite') { const c = typeof gardenFairInviteArrived === 'function' ? gardenFairInviteArrived(d, from, who) : null; if (!c) return; text = c.text; ic = 'mail'; action = c.action; }   // (p7fair) a card for a day of the year (94-garden-zz-8fair-7year.js)
   if (!text) return;
   if (!action && !/^garden(:|$)/.test(String(state.view || ''))) action = { label: 'See', run: () => setView('garden:friends') };
   gardenToast(text, { icon: ic, timeout: 6000, action });
@@ -169,7 +171,7 @@ function _gscSnapBody() {
   if (!s || !Array.isArray(s.plants)) return null;
   const v = _gsc.data && _gsc.data.tally ? _gsc.data.tally : null;
   const body = { v: 1, lv: Math.max(1, Math.min(999, Number(s.lv) || 1)), season: s.season, areas: s.areas.slice(0, 12), plants: s.plants, decor: s.decor, heart: Math.max(0, Math.min(6, Number(s.heart) || 0)), at: Math.floor(Number(s.at) || _gscNow()) };
-  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt', 'wi']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
+  for (const k of ['wv', 'lh', 'fp', 'rp', 'ls', 'lf', 'lc', 'lz', 'lr', 'wk', 'sh', 'tk', 'wd', 'dz', 'bk', 'rf', 'tg', 'ca', 'tz', 'sr', 'ss', 'wx', 'pa', 'jn', 'gk', 'ex', 'fk', 'pf', 'dr', 'pw', 'dp', 'mu', 'hs', 'ti', 'nt', 'wi', 'sea', 'gw', 'fa']) if (s[k] !== undefined) body[k] = s[k];   // Preserve the island identity and optional placements alongside the land, lake works, showcase and pet tricks in the saved copy.
   if (s.p1 !== undefined) body.p1 = s.p1;   // (p1pockets) the odd thing, displays, tumblers, chimes, work beds, letters
   if (body.wi && JSON.stringify(body).length > _GSC_BYTES) { const wi = body.wi = Object.assign({}, body.wi); delete wi.sk; if (JSON.stringify(body).length > _GSC_BYTES) delete wi.fw; }   // (the winter drop: the blade lines on the ice go first, then the snow walls, before anything of the garden's own)
   if (v && Number(v['in.like']) > 0) body.hearts = Math.min(1e7, Number(v['in.like']));
@@ -178,6 +180,7 @@ function _gscSnapBody() {
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.jn;
   if (JSON.stringify(body).length > _GSC_BYTES && body.p1) delete body.p1.lt;   // (p1pockets: letters first, then who gave what by name)
   if (JSON.stringify(body).length > _GSC_BYTES && body.mu) delete body.mu.gn;
+  if (JSON.stringify(body).length > _GSC_BYTES && typeof gardenGrowSnapTrim === 'function') gardenGrowSnapTrim(body, _GSC_BYTES);   // (Phase 5) grow rows give way next, before any decoration (94-garden-grow-0rules.js)
   if (JSON.stringify(body).length > _GSC_BYTES && body.mu) { delete body.mu.g; if (JSON.stringify(body).length > _GSC_BYTES) delete body.mu; }   // (build2: then who gave what, then the museum)   // (then the journal: friends can still visit)   // (what the lake shows goes before anything in the garden)
   if (typeof gardenDesignSnapTrim === 'function') gardenDesignSnapTrim(body, _GSC_BYTES);   // a design gives up its ground and paths before anyone's decorations go
   let json = JSON.stringify(body);
@@ -276,6 +279,7 @@ function gardenSocialUnwrap(id) {
     g.led['gg.' + id] = { d: _gscToday(), k: 'gg', i: { [a.k + ':' + a.item]: 1 }, n: 1 };
     if (a.k === 'decor' && !g.disc[a.item]) g.disc[a.item] = _gscToday();
     if ((a.k === 'fish' || a.k === 'bug') && typeof gardenCatchReceived === 'function') gardenCatchReceived(a.k, a.item);   // 2.22: it goes in your book too
+    if (a.k === 'jar' && typeof gardenGrowJarFromFriend === 'function') a.shelved = gardenGrowJarFromFriend(a.item, a.f, id);   // (Phase 5) a friend's jar goes up on your larder shelf, their name on the label (94-garden-grow-6larder.js)
     _gscSaveGarden();
   }
   d.pending = (d.pending || []).filter(x => x.id !== id);
@@ -283,7 +287,7 @@ function gardenSocialUnwrap(id) {
   _gscApi('/api/garden-social/applied', { ids: [id] }).then(() => _gscReloadSoon(300)).catch(() => {});
   const what = _gscA(_gscItemName(a.k, a.item));
   const plant = a.k === 'seed', catchy = a.k === 'fish' || a.k === 'bug';
-  gardenToast(`From ${_gscFirst(a.f)}: ${what}. It is in your bag.`, { icon: 'gift', kind: 'ok', timeout: 7000,
+  gardenToast(`From ${_gscFirst(a.f)}: ${what}. ${a.shelved ? 'It is on your larder shelf, with their name on the label.' : 'It is in your bag.'}`, { icon: 'gift', kind: 'ok', timeout: 7000,
     action: catchy ? { label: 'See it', run: () => gardenCatchOpen('bag') } : { label: plant ? 'Plant it' : 'Place it', run: () => { try { const p = g.prefs || (g.prefs = {}); if (plant) { p.mode = 'tend'; p.tool = 'seed'; p.seed = a.item; } else p.mode = 'decorate'; if (typeof saveUI === 'function') saveUI(); } catch (e) { /* prefs are a nicety */ } setView('garden'); } } });
   if (_gscFun() === 'full' && typeof _gdpBurst === 'function' && /^garden/.test(String(state.view || ''))) { try { _gdpBurst('ribbon'); } catch (e) { /* a flourish */ } }
   _gscRepaintSoon();
@@ -417,6 +421,7 @@ function _gscDescribeAct(e, f) {
     case 'react': return { icon: 'smile', text: out ? `You reacted to ${who}'s garden ${r ? r.e : ''}`.trim() : `${who} loved your garden ${r ? r.e + ' ' + r.label : ''}`.trim(), tone: 'warm' };
     case 'sign': return { icon: 'feather', text: out ? `You signed ${who}'s guestbook:${q(b.txt)}` : `${who} signed your guestbook:${q(b.txt)}`, tone: 'warm' };
     case 'like': return { icon: 'heart', text: out ? `You gave ${who}'s garden a heart` : `${who} gave your garden a heart`, tone: 'warm' };
+    case 'invite': { const w = typeof gardenFairInviteWords === 'function' ? gardenFairInviteWords(b.p) : 'something on the year'; return { icon: 'mail', text: out ? `You sent ${who} a card for ${w}` : `${who} sent you a card for ${w}`, tone: 'party' }; }   // (p7fair)
     default: return { icon: 'sprout', text: out ? `You visited ${who}'s garden` : `${who} visited your garden` };
   }
 }

@@ -56,6 +56,14 @@ const GA_PROPS = Object.freeze({
   mitten: '<g transform="translate(13 -40)"><path d="M-5 1Q-6 -4 -3 -5.6Q1 -6.6 4.6 -5Q6.4 -3.6 5.6 1Q2 3 -5 1z" fill="#c8403a" stroke="#6a1a14" stroke-width="0.7"/><path d="M4.6 -4.6Q7.4 -6.6 8 -4Q7.4 -2.4 5.4 -2.6" fill="#c8403a" stroke="#6a1a14" stroke-width="0.6"/><path d="M-5 1Q0 2.8 5.6 1L5.4 3.4Q0 5 -5 3.2z" fill="#f2ece0" stroke="#8a7a6a" stroke-width="0.5"/><path d="M-1 -3.4v3M-2.4 -1.9h2.8M-2 -3l2 2.4M0 -3l-2 2.4" stroke="#ffffff" stroke-width="0.5" opacity="0.9"/></g>',
   cone: '<g transform="translate(0 -35)"><path d="M-6 -3L0 9L6 -3z" fill="#f2e8d2" stroke="#a8946a" stroke-width="0.7"/><path d="M-6 -3L6 -3" stroke="#c8b48a" stroke-width="0.9"/><path d="M-2 1L4 -1M-3.6 -0.4L2 4" stroke="#d8c8a4" stroke-width="0.4"/><circle cx="-2.6" cy="-4" r="2" fill="#7a4a2a" stroke="#3a2010" stroke-width="0.4"/><circle cx="0.6" cy="-4.8" r="2.1" fill="#8a5432" stroke="#3a2010" stroke-width="0.4"/><circle cx="3.4" cy="-3.8" r="1.8" fill="#6a3e22" stroke="#3a2010" stroke-width="0.4"/><path d="M-0.4 -5.6l1 1" stroke="#e8c49a" stroke-width="0.6"/><g class="ga-steam" opacity="0"><path d="M-2 -8q-2 -3 0 -5q2 -2 0 -4M2 -8q2 -3 0 -5q-2 -2 0 -4" stroke="#ffffff" stroke-width="1.1" fill="none" stroke-linecap="round"/></g></g>',
   peek: '',
+  // (Phase 4, out on the water) the mallet and the pot of pitch for mending a hull, knelt beside it; a lamb carried home in the fog
+  mallet: '<g><g class="ga-mallet" transform="translate(12 -34) rotate(-30)"><path d="M0 0L0 -15" stroke="#7a5432" stroke-width="1.8" stroke-linecap="round"/><rect x="-4.4" y="-20" width="8.8" height="5.4" rx="1.2" fill="#8a6a44" stroke="#3a2818" stroke-width="0.6"/></g><g transform="translate(-14 -2)"><ellipse cx="0" cy="1" rx="5.6" ry="1.6" fill="#1a1408" opacity="0.25"/><path d="M-4.4 0V-6.6H4.4V0z" fill="#3a3430" stroke="#1a1410" stroke-width="0.6"/><ellipse cx="0" cy="-6.6" rx="4.4" ry="1.4" fill="#141210"/><path d="M1.6 -7L4.6 -13" stroke="#8a6a44" stroke-width="1.1"/></g></g>',
+  lamb: '<g transform="translate(0 -36)"><ellipse cx="0" cy="0" rx="10" ry="6.6" fill="#f2eee4" stroke="#bdb6a6" stroke-width="0.7"/><circle cx="-6" cy="-2" r="3" fill="#f6f2ea"/><circle cx="5" cy="-3" r="3.4" fill="#f6f2ea"/><path d="M9 -2q5 -1 6 3q-1 3 -5 2z" fill="#3a3430"/><circle cx="12.6" cy="0" r="0.6" fill="#f4f0e6"/><path d="M-6 5v5M-2 6v5M3 6v5M7 5v5" stroke="#3a3430" stroke-width="1.4" stroke-linecap="round"/></g>',
+  // (p7fair) the fair's things in hand, side on (the strength bell) or from behind (hook-a-duck): the mallet raised over the head in both
+  // hands, the same brought down on the striker, a long hook pole held out over the trough
+  mallet: '<g transform="translate(2 -68) rotate(-24)"><path d="M0 26L0 -30" stroke="#6a4a2a" stroke-width="2.6" stroke-linecap="round"/><path d="M-0.7 24L-0.7 -28" stroke="#a8804e" stroke-width="0.8" opacity="0.8"/><path d="M-11 -40h22v11h-22z" fill="#8a5a2e"/><path d="M-11 -40h22v3.4h-22z" fill="#c08a4e" opacity="0.85"/><path d="M-11 -32h22v3h-22z" fill="#5a3a1e" opacity="0.6"/><path d="M-11.6 -40.4v12M11.6 -40.4v12" stroke="#4a4e52" stroke-width="1.6"/></g>',
+  malletdown: '<g transform="translate(14 -26) rotate(84)"><path d="M0 22L0 -30" stroke="#6a4a2a" stroke-width="2.6" stroke-linecap="round"/><path d="M-0.7 20L-0.7 -28" stroke="#a8804e" stroke-width="0.8" opacity="0.8"/><path d="M-11 -40h22v11h-22z" fill="#8a5a2e"/><path d="M-11 -40h22v3.4h-22z" fill="#c08a4e" opacity="0.85"/><path d="M-11.6 -40.4v12M11.6 -40.4v12" stroke="#4a4e52" stroke-width="1.6"/></g>',
+  hookpole: '<g><path d="M8 -38L21 -104" stroke="#8a6a40" stroke-width="1.8" stroke-linecap="round"/><path d="M7.6 -40L20.4 -102" stroke="#c8a070" stroke-width="0.5" opacity="0.8"/><path d="M21 -104V-84" stroke="#e8e4d8" stroke-width="0.6" opacity="0.85"/><path d="M21 -84q0 3.4 2.6 3.4q2 0 2 -2.4" stroke="#7a7e82" stroke-width="1.1" fill="none"/></g>',
 });
 /* Parts: front on, root (feet at 0,0) / up (from the hips) / head / armL armR (hang from the shoulders: + turns the left arm out, - the right) / legL legR. */
 /* SEATED, with knees (round 2). Front on, the figure's legs are 28 units from hip to sole: a thigh of 12.7 down to the knee and a shin of 15.3.
@@ -71,6 +79,14 @@ const _GA_SITLOOP = (ms) => Object.assign({ ms }, _gaHoldPose(_GA_SITP, 0, 'l'),
   kneeL: [[0, { sy: _GA_SH, r: -21 }], [0.12, { sy: _GA_SH * 0.72, r: -26 }, 'io'], [0.24, { sy: _GA_SH, r: -21 }, 'io'], [0.36, { sy: _GA_SH * 0.76, r: -25 }, 'io'], [0.48, { sy: _GA_SH, r: -21 }, 'io'], [1, { sy: _GA_SH, r: -21 }]],
   kneeR: [[0, { sy: _GA_SH, r: 21 }], [0.5, { sy: _GA_SH, r: 21 }], [0.62, { sy: _GA_SH * 0.72, r: 26 }, 'io'], [0.74, { sy: _GA_SH, r: 21 }, 'io'], [0.86, { sy: _GA_SH * 0.76, r: 25 }, 'io'], [1, { sy: _GA_SH, r: 21 }, 'io']],
   head: [[0, {}], [0.3, {}], [0.4, { r: 8 }, 'io'], [0.58, { r: 8 }], [0.68, { r: -4 }, 'io'], [0.8, {}, 'io'], [1, {}]] });
+/* (p7fair) on a stool at the fair's games booth, back to you, elbows on the counter, the head bent to the board now and then; at a stall's
+   shelves, hands behind the back, the head turning along them */
+const _GA_STOOLP = { root: { y: 10 }, legL: { sy: 0.4 }, legR: { sy: 0.4 }, kneeL: { sy: 0.7 }, kneeR: { sy: 0.7 }, armL: { r: 152, sy: 0.4 }, armR: { r: -152, sy: 0.4 } };
+const _GA_STOOL = _gaHoldPose(Object.assign({ up: { y: 0.5, r: 3 } }, _GA_STOOLP), 0.6);
+const _GA_STOOLLOOP = Object.assign({ ms: 3600 }, _gaHoldPose(_GA_STOOLP, 0, 'l'), { up: [[0, { y: 0.5, r: 3 }], [0.5, { y: 0.8, r: 5 }, 'io'], [1, { y: 0.5, r: 3 }, 'io']], head: [[0, { y: 1 }], [0.4, { y: 2, r: -3 }, 'io'], [0.7, { y: 1, r: 4 }, 'io'], [1, { y: 1 }, 'io']] });
+const _GA_BROWSEP = { armL: { r: -34, sy: 0.7 }, armR: { r: 34, sy: 0.7 } };
+const _GA_BROWSE = _gaHoldPose(Object.assign({ head: { y: 1 } }, _GA_BROWSEP), 0.6);
+const _GA_BROWSELOOP = Object.assign({ ms: 4200 }, _gaHoldPose(_GA_BROWSEP, 0, 'l'), { head: [[0, { y: 1 }], [0.3, { y: 1, r: -8 }, 'io'], [0.55, { y: 1, r: -8 }], [0.75, { y: 1, r: 7 }, 'io'], [1, { y: 1 }, 'io']] });
 /* the ladder: 14 rungs 9.4 apart from 6 up, the landing at 134 (the world draws both: 94-garden-zz-7act-2world.js) */
 const GA_LADDER = Object.freeze({ rungs: 14, first: 6, gap: 9.4, top: 134 });
 const _gaLadder = (top) => {   // top: the landing's height in the figure's units (the rungs keep their spacing; round 3: one per ladder's height)
@@ -193,6 +209,27 @@ const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play 
   row: { verb: 'Take the oars', dir: 's', ms: 700, hold: true, prop: 'oars', first: 'Took the boat out on the water.', sound: 'splash', fx: { every: 1300, kind: 'water', dy: 0.2, width: 40 },
     enter: _GA_SIT,
     loop: { ms: 1300, root: [[0, { y: 14 }], [1, { y: 14 }]], legL: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], legR: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], up: [[0, { r: 0, y: 0 }], [0.45, { y: -3, sy: 1.02 }, 'io'], [1, { y: 0 }, 'io']], armL: [[0, { r: 70 }], [0.45, { r: 30 }, 'io'], [1, { r: 70 }, 'io']], armR: [[0, { r: -70 }], [0.45, { r: -30 }, 'io'], [1, { r: -70 }, 'io']] } },
+  // (Phase 4, out on the water: 94-garden-zz-9sea-*.js) the boat's seats (a figure in a boat is posed seat by seat, every frame, by the
+  // sea engine: these rows give the words, the journal's first lines and the pose an older app draws), mending a hull, looking out from
+  // somewhere high, a reed raft. wire: the id friends' screens are told until the relay knows the new ones (GARDEN_SEA.wireNew)
+  helm: { verb: 'Take the helm', dir: 's', ms: 600, hold: true, wire: 'row', first: 'Took the helm of my own little boat.',
+    enter: _GA_SIT, loop: { ms: 2400, root: [[0, { y: 14 }], [1, { y: 14 }]], legL: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], legR: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], armR: [[0, { r: -38, sy: 0.9 }], [0.5, { r: -44, sy: 0.9 }, 'io'], [1, { r: -38, sy: 0.9 }, 'io']], armL: [[0, { r: 18 }], [1, { r: 18 }]] } },
+  trim: { verb: 'Take the sheet', dir: 's', ms: 600, hold: true, wire: 'row', first: 'Trimmed the sail just as a gust came in.',
+    enter: _GA_SIT, loop: { ms: 1800, root: [[0, { y: 14 }], [1, { y: 14 }]], legL: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], legR: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], armR: [[0, { r: -62, sy: 0.82 }], [0.5, { r: -54, sy: 0.84 }, 'io'], [1, { r: -62, sy: 0.82 }, 'io']], armL: [[0, { r: 58, sy: 0.82 }], [0.5, { r: 50, sy: 0.84 }, 'io'], [1, { r: 58, sy: 0.82 }, 'io']] } },
+  paddle: { verb: 'Take a paddle', dir: 's', ms: 600, hold: true, wire: 'row', first: 'Paddled a canoe, one side each.',
+    enter: _GA_SIT, loop: { ms: 1400, root: [[0, { y: 14 }], [1, { y: 14 }]], legL: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], legR: [[0, { sy: 0.52 }], [1, { sy: 0.52 }]], armL: [[0, { r: 40 }], [0.5, { r: 10 }, 'io'], [1, { r: 40 }, 'io']], armR: [[0, { r: -10 }], [0.5, { r: -40 }, 'io'], [1, { r: -10 }, 'io']] } },
+  canoe: { verb: 'Take the canoe', dir: 's', ms: 600, wire: 'row', first: 'Took the canoe out. It went where it liked, and then where I liked.' },
+  mend: { verb: 'Mend her', dir: 'e', ms: 3000, wire: 'pump', prop: 'mallet', first: 'Mended the old dinghy with tar and timber.', sound: 'step', fx: { at: [0.25, 0.5, 0.75], kind: 'lift', spot: [0.5, -0.2], width: 14 },
+    enter: { root: [[0.15, { y: 9 }, 'io'], [0.9, { y: 9 }], [1, {}]], legL: [[0.15, { r: -70, sy: 0.7 }, 'io'], [0.9, { r: -70, sy: 0.7 }], [1, {}]], kneeL: [[0.15, { r: 90 }, 'io'], [0.9, { r: 90 }], [1, {}]], legR: [[0.15, { r: 18, sy: 0.6 }, 'io'], [0.9, { r: 18, sy: 0.6 }], [1, {}]], up: [[0.15, { r: 14 }, 'io'], [0.9, { r: 14 }], [1, {}]],
+      armR: [[0.15, { r: -130 }, 'o'], [0.25, { r: -60 }, 'i'], [0.38, { r: -130 }, 'o'], [0.5, { r: -60 }, 'i'], [0.63, { r: -130 }, 'o'], [0.75, { r: -60 }, 'i'], [0.9, { r: -90 }], [1, {}]], armL: [[0.15, { r: -60, sy: 0.8 }], [0.9, { r: -60, sy: 0.8 }], [1, {}]] } },
+  launch: { verb: 'Push her off', dir: 'n', ms: 700, wire: 'row', first: 'Pushed off in my own little boat.', sound: 'splash' },
+  sailout: { verb: 'Sail out', dir: 's', ms: 600, wire: 'row', first: 'Sailed out past the buoy to the open sea.' },
+  lookout: { verb: 'Look out', dir: 's', ms: 700, hold: true, wire: 'look', first: 'Looked out from up high, over the whole vale and the sea.',
+    enter: _gaHoldPose({ armR: { r: -150, sy: 0.62 }, head: { r: -4, y: -0.6 }, up: { r: -2 } }, 0.6),
+    loop: Object.assign({ ms: 5200 }, _gaHoldPose({ armR: { r: -150, sy: 0.62 }, up: { r: -2 } }, 0, 'l'), { head: [[0, { r: -4, y: -0.6 }], [0.4, { r: 8, y: -0.6 }, 'io'], [0.8, { r: -10, y: -0.6 }, 'io'], [1, { r: -4, y: -0.6 }, 'io']] }) },
+  raftsit: { verb: 'Climb on to the raft', dir: 's', ms: 700, hold: true, wire: 'sit', pet: 'sit', first: 'Sat on the reed raft, feet in the water.',
+    enter: _gaHoldPose(Object.assign({}, _GA_SITP, { root: { y: 27 }, armL: { r: 26, sy: 0.8 }, armR: { r: -26, sy: 0.8 } }), 0.6),
+    loop: Object.assign(_GA_SITLOOP(2600), { root: [[0, { y: 27 }], [1, { y: 27 }]], armL: [[0, { r: 26, sy: 0.8 }], [1, { r: 26, sy: 0.8 }]], armR: [[0, { r: -26, sy: 0.8 }], [1, { r: -26, sy: 0.8 }]] }) },
   photo: { verb: 'Strike a pose for a photo', dir: 's', ms: 2600, first: 'Posed for a photo by the harbour.', sound: 'shutter', use: 'photo',
     enter: { armR: [[0.2, { r: -150 }, 'b'], [0.85, { r: -150 }], [1, {}]], armL: [[0.2, { r: 40 }, 'o'], [0.85, { r: 40 }], [1, {}]], root: [[0.2, { r: -4, y: 1 }, 'o'], [0.85, { r: -4, y: 1 }], [1, {}]], head: [[0.2, { r: 8 }, 'o'], [0.85, { r: 8 }], [1, {}]] } },
   angel: { verb: 'Make a snow angel', dir: 's', ms: 900, hold: true, lying: true, first: 'Made a snow angel. It is still there, a bit wonky.', winter: true,
@@ -296,6 +333,42 @@ const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play 
   fishsitfront: { verb: 'Sit on the bank and fish', dir: 's', ms: 700, hold: true, pet: 'sit', prop: 'bankrodfront', first: 'Sat on the bank and fished, legs over the water.',
     enter: _gaHoldPose(Object.assign({}, _GA_SITP, { root: { y: 27 }, armL: { r: -40, sy: 0.8 }, armR: { r: -52, sy: 0.82 } }), 0.6),
     loop: Object.assign(_GA_SITLOOP(4000), { root: [[0, { y: 27 }], [1, { y: 27 }]], armL: [[0, { r: -40, sy: 0.8 }], [1, { r: -40, sy: 0.8 }]], armR: [[0, { r: -52, sy: 0.82 }], [0.45, { r: -48, sy: 0.84 }, 'io'], [0.5, { r: -62, sy: 0.8 }, 'b'], [0.6, { r: -52, sy: 0.82 }, 'io'], [1, { r: -52, sy: 0.82 }]] }) },
+  // (p7fair) the travelling fair (94-garden-zz-8fair-*.js). Its games run in the world, the act is only the figure's part: the fair's own
+  // keys take Space, E and the arrows while a game is on, so a held act is never stopped by its own game's key
+  // on the carousel: your figure steps up on to the platform and is drawn riding a horse (the fair hides the walker's figure meanwhile)
+  ride: { verb: 'Ride the carousel', dir: 's', ms: 500, hold: true, first: 'Rode the carousel. The horses go up and down, and so did I.', sound: 'step' },
+  // a stool at the games booth, back to you, elbows on the counter, looking down at the board now and then
+  games: { verb: 'Sit down for a game', dir: 'n', ms: 700, hold: true, pet: 'sit', first: 'Sat down for a game at the fair’s games booth.', enter: _GA_STOOL, loop: _GA_STOOLLOOP },
+  prizes: { verb: 'See today’s prize', dir: 'n', ms: 600, hold: true, first: 'Chose a prize from the prize stall.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
+  souvenirs: { verb: 'Look at the souvenirs', dir: 'n', ms: 600, hold: true, first: 'Looked over the souvenirs at the fair.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
+  // a go at the coconut shy or the ring-toss: step up to the line (the game itself is played with the fair's own keys), and each throw
+  coconuts: { verb: 'Have a go at the coconuts', dir: 'n', ms: 700, first: 'Had a go at the coconut shy.', enter: _gaHoldPose({ armR: { r: 24 }, up: { r: -3 } }, 0.5) },
+  rings: { verb: 'Have a go at the ring-toss', dir: 'n', ms: 700, first: 'Threw rings at the ring-toss.', enter: _gaHoldPose({ armR: { r: 24 }, up: { r: -3 } }, 0.5) },
+  shythrow: { verb: '', dir: 'n', ms: 900,
+    enter: { root: [[0.2, { y: 2, sy: 0.96 }, 'io'], [0.42, { x: 2, y: -1 }, 'o'], [1, {}]], up: [[0.2, { r: -8 }, 'io'], [0.42, { r: 9 }, 'o'], [0.75, { r: 2 }], [1, {}]], armR: [[0.2, { r: 60 }, 'io'], [0.42, { r: -140 }, 'b'], [0.75, { r: -90 }], [1, {}]], armL: [[0.2, { r: -16 }, 'io'], [0.42, { r: 30 }, 'o'], [1, {}]] } },
+  hook: { verb: 'Hook a duck', dir: 'n', ms: 700, hold: true, prop: 'hookpole', first: 'Hooked a duck at the fair. Everybody wins.',
+    enter: _gaHoldPose({ up: { r: 6, y: 2, sy: 0.96 }, armR: { r: -150, sy: 0.55 }, armL: { r: 150, sy: 0.5 }, head: { y: 1.5 } }, 0.6),
+    loop: Object.assign({ ms: 2600 }, _gaHoldPose({ armL: { r: 150, sy: 0.5 }, head: { y: 1.5 } }, 0, 'l'), { up: [[0, { r: 6, y: 2, sy: 0.96 }], [0.5, { r: 8, y: 2.6, sy: 0.95 }, 'io'], [1, { r: 6, y: 2, sy: 0.96 }, 'io']], armR: [[0, { r: -150, sy: 0.55 }], [0.5, { r: -146, sy: 0.57 }, 'io'], [1, { r: -150, sy: 0.55 }, 'io']] }) },
+  // the strength bell, side on: the mallet up over the head in both hands while the bar rises; then down on the striker and a little hop
+  swing: { verb: 'Swing the mallet', dir: 'e', ms: 700, hold: true, prop: 'mallet', first: 'Swung the mallet at the strength bell.',
+    enter: _gaHoldPose({ armL: { r: -168, sy: 0.92 }, armR: { r: -172, sy: 0.92 }, up: { r: -6 }, root: { y: 1 } }, 0.6),
+    loop: Object.assign({ ms: 1400 }, _gaHoldPose({ armL: { r: -168, sy: 0.92 }, armR: { r: -172, sy: 0.92 } }, 0, 'l'), { up: [[0, { r: -6 }], [0.5, { r: -9 }, 'io'], [1, { r: -6 }, 'io']], root: [[0, { y: 1 }], [0.5, { y: 1.8 }, 'io'], [1, { y: 1 }, 'io']] }) },
+  strike: { verb: '', dir: 'e', ms: 1100, prop: 'malletdown', sound: 'pat',
+    enter: { armL: [[0.12, { r: -80, sy: 0.95 }, 'b'], [0.6, { r: -80, sy: 0.95 }], [1, {}]], armR: [[0.12, { r: -84, sy: 0.95 }, 'b'], [0.6, { r: -84, sy: 0.95 }], [1, {}]], up: [[0.12, { r: 14, y: 2 }, 'b'], [0.6, { r: 10, y: 1 }], [1, {}]], root: [[0.12, { y: 3, sy: 0.95 }, 'b'], [0.45, { y: -4 }, 'o'], [0.62, { y: 0 }, 'i'], [1, {}]] } },
+  fortune: { verb: 'Visit Old Hepzie', dir: 'n', ms: 900, first: 'Had my fortune told by a tortoise of a hundred and four.', sound: 'step',
+    enter: { root: [[0.6, { y: -3, sy: 0.96 }, 'io'], [1, {}]], head: [[0.5, { y: 2 }, 'io'], [1, {}]] } },
+  // (p7fair step 2) the agility ring at the fair's yard (pet agility, the same game and rosettes); the Vale Show's marquee: an entry for the
+  // tables, and a look along them (everyone's entries with their cards, and the rosettes once the judges have been round)
+  agility: { verb: 'Run your pet round the ring', dir: 'n', ms: 600, first: 'Ran my pet round the agility ring at the fair.', enter: _GA_BROWSE },
+  showenter: { verb: 'Enter the Vale Show', dir: 'n', ms: 600, hold: true, first: 'Put an entry in the Vale Show.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
+  showlook: { verb: 'Look along the Show tables', dir: 'n', ms: 600, hold: true, first: 'Looked along the Show tables, at everyone’s entries.', enter: _GA_BROWSE, loop: _GA_BROWSELOOP },
+  // the fair's games with others (94-garden-zz-8fair-7race.js): out of step in the three-legged race, a tumble into the grass and up again;
+  // on the tug-of-war rope, leaning back with both hands forward, a heave on every beat
+  tumble: { verb: '', dir: 's', ms: 1300, first: 'Tumbled over in the three-legged race. So did my partner.', sound: 'pat',
+    enter: { root: [[0.18, { y: 6, sy: 0.9, r: -14 }, 'i'], [0.32, { y: 9, sy: 0.82, r: -22 }, 'b'], [0.7, { y: 8, sy: 0.84, r: -18 }], [1, {}, 'io']], up: [[0.3, { r: -20 }, 'b'], [0.7, { r: -16 }], [1, {}, 'io']], armL: [[0.3, { r: 70 }, 'o'], [0.7, { r: 60 }], [1, {}]], armR: [[0.3, { r: -80 }, 'o'], [0.7, { r: -70 }], [1, {}]], head: [[0.3, { r: -10 }], [0.75, { r: 8 }], [1, {}]] } },
+  tugpull: { verb: '', dir: 'e', ms: 600, hold: true, first: 'Pulled on the tug-of-war rope at the fair.',
+    enter: _gaHoldPose({ up: { r: -14, x: -2 }, root: { x: -1 }, armL: { r: -78, sy: 0.92 }, armR: { r: -84, sy: 0.92 }, head: { r: -4 } }, 0.5),
+    loop: Object.assign({ ms: 500 }, _gaHoldPose({ armL: { r: -78, sy: 0.92 }, armR: { r: -84, sy: 0.92 } }, 0, 'l'), { up: [[0, { r: -14, x: -2 }], [0.3, { r: -19, x: -3 }, 'o'], [1, { r: -14, x: -2 }, 'io']], root: [[0, { x: -1 }], [0.3, { x: -2.2 }, 'o'], [1, { x: -1 }, 'io']] }) },
   laugh: { verb: 'Laugh', dir: 's', ms: 1500, first: '', enter: { up: _GA_K(8, (i) => [0.08 + i * 0.1, { y: i % 2 ? 1 : -1, r: i % 2 ? 3 : 1 }, 'io']).concat([[1, {}]]), head: [[0.1, { r: -8 }, 'o'], [0.8, { r: -8 }], [1, {}]], armL: [[0.1, { r: 30 }, 'o'], [0.8, { r: 30 }], [1, {}]], armR: [[0.1, { r: -50 }, 'o'], [0.8, { r: -50 }], [1, {}]] } },
 });
 /* What each KIND of thing offers (where you stand, which way you face, what it needs) is in 94-garden-zz-7act-0kinds.js (GARDEN_KINDS, and

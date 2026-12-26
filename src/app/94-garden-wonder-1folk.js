@@ -256,6 +256,7 @@ function _wdFolkTalk(S) {
   if (typeof gardenGameTalkLines === 'function') lines.push(...gardenGameTalkLines(row, F));   // (folk3: what they remember of your last game together)
   if (typeof gardenGameTalkActs === 'function') acts.push(...gardenGameTalkActs(row, F, S));   // (folk3: Play, 94-garden-wonder-folk3-1games.js)
   if (typeof gardenShoreFolkTalk === 'function') { try { const sh = gardenShoreFolkTalk(row, F, S); if (sh && sh.lines) lines.push(...sh.lines); if (sh && sh.actions) acts.push(...sh.actions); } catch (e) { console.error('[shore folk]', e); } }   // something lost, a thing given back, a game of pebble pits (94-garden-tide-a-lost.js, -c-pits.js)
+  if (typeof gardenGrowFolkTalk === 'function') { try { const gx = gardenGrowFolkTalk(row, F, S); if (gx && gx.lines) lines.push(...gx.lines); if (gx && gx.actions) acts.push(...gx.actions); } catch (e) { console.error('[grow folk]', e); } }   // (Phase 5) the beekeeper's word on each new honey you bottled (94-garden-grow-2bees.js)
   if (!S.gave) acts.push({ label: 'Give something', run: (T) => _wdFolkGive(S, T) });
   _wdSave();
   wdTalk({ name: kin && kin.name || row.name, art: _wdFolkArt(row), lines, actions: acts, at: { x: S.x, y: S.y }, onClose: () => _wdFolkLeave(S), closeQuiet: true });
@@ -271,7 +272,7 @@ function _wdBagFor() {
       if (k === 'crop') { const d = gardenPlant(id); if (!d) continue; name = d.name.replace(/ tree$/i, ''); art = gardenIconSvg(id, { kind: 'plant', stage: 4, px: 28 }); }
       else if (k === 'fish') { const d = GARDEN_FISH.find(x => id.startsWith(x.id + '-')); if (!d) continue; name = d.name; art = gardenCatchSvg('fish', d.id, 28, { uid: 'wdb' + d.id }); }
       else if (k === 'bug') { const d = typeof GARDEN_BUGS !== 'undefined' && GARDEN_BUGS.find(x => x.id === id); if (!d) continue; name = d.name; art = gardenCatchSvg('bug', d.id, 28, { uid: 'wdb' + d.id }); }
-      else continue;
+      else { const ga = typeof gardenGrowGiftArt === 'function' ? gardenGrowGiftArt(item) : null; if (!ga) continue; name = ga.name; art = ga.art; }   // (Phase 5) a jar of honey, any kind (94-garden-grow-2bees.js)
     } catch (e) { continue; }
     out.push({ item, name, art });
     if (out.length >= 8) break;
@@ -293,6 +294,7 @@ function _wdFolkGive(S, T) {
       S.gave = true; _gdSave();
       const said = typeof wdKinGave === 'function' ? wdKinGave(r, b) : null;   // a favour they asked for, and friendship (94-garden-wonder-1kin.js)
       if (said) { T.say(said, []); return; }
+      { const gl = typeof gardenGrowGaveLine === 'function' ? gardenGrowGaveLine(r, b) : ''; if (gl) { T.say(gl, []); return; } }   // (Phase 5) a jar: their own words for it, and a little more friendship (94-garden-grow-6larder.js)
       T.say(r.likes === b.item.slice(0, b.item.indexOf(':')) ? `A ${b.name.toLowerCase()}! Oh, you shouldn’t have. I mean that. I shall be thinking about this.` : `A ${b.name.toLowerCase()}. Well now. I shall find something to do with that.`, [{ label: 'Take it back', run: (T2) => { const G = _gdG(); delete G.led[key]; delete G.wd[gk]; G.wd['fgn.' + r.id] = n - 1; S.gave = false; _gdSave(); T2.say('Quite right. Keep it.', []); } }]);
     };
     row.appendChild(x);
