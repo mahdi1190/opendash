@@ -118,7 +118,7 @@ function _p3cLogSite(home) {
 p3On('things', (m) => {
   const T = _p3cToday(m); if (!T) return [];
   const site = _p3cSite(T.C, T.who, m); if (!site) return [];
-  return [p3Place('ch-' + T.C.id, 'c' + T.C.id, T.who, site.x, site.y, { act: 'chore', blocks: T.C.blocks.slice(), w: 14, look: { x: site.px, y: site.py }, p3: { seasons: [T.C.season] } })];
+  return [p3Place('ch-' + T.C.id, 'c' + T.C.id, T.who, site.x, site.y, { act: 'chore', blocks: T.C.blocks.slice(), w: 14, look: { x: site.px, y: site.py }, p3: { seasons: [T.C.season], pri: 1 } })];
 });
 function _p3cBlockOn(C, m) { try { const H = VALE_BLOCK_HOURS[m.season] || VALE_BLOCK_HOURS.spring, h = (typeof _vfrMinute === 'function' ? _vfrMinute() : 720) / 60; return C.blocks.some(b => h >= H[b][0] && h < H[b][1]); } catch (e) { return false; } }
 /* ---------- the props: still sprites while the chore is on and you are within 30 cells; their stones, things, jug and logs grow ---------- */
