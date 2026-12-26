@@ -54,7 +54,7 @@ window.GardenVale3D = (function () {
     el.hidden = false; if (st.tipWords !== n.words) { st.tipWords = n.words; el.lastChild.textContent = n.words; } const q = V.inside.over(n.x, n.y, n.p && n.p.u); el.style.transform = `translate(${Math.round(Math.max(90, Math.min(V.stage.w - 90, q.x)))}px, ${Math.round(Math.max(40, q.y))}px) translate(-50%, -100%)`;
   }
   function roomFrame(now) {
-    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.min(.1, V.last ? t - V.last : .016); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
+    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
     const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
     let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry ? pieceRow(H.carry) : null;
     V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); roomTip(H); V.draw();

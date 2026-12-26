@@ -51,7 +51,7 @@ V.point = function (sx, sy) {
 };
 /** Cells (and a lift in units) -> canvas CSS pixels. */
 V.project = function (x, y, lift) { v1.set(x, V.height(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
-V.tick = function (now) { const t = now / 1000; V.dt = Math.min(.1, V.last ? t - V.last : .016); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
+V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
 /* Smooth before sharp: when the median frame runs long the picture is drawn a little smaller (the screen stretches it, hardly seen), and back up when there is room. */
 const PACE = V.pace = { f: [], q: 1, hold: 0, steps: [1, .88, .77, .67, .58] }; let paceI = 0;
 V.keepPace = function (ms) { if (ms > 200 || V.cine === 'load') return; PACE.f.push(ms); if (PACE.f.length < 45) return; const m = PACE.f.sort((a, b) => a - b)[Math.floor(PACE.f.length * .6)]; PACE.f = []; PACE.ms = m; const now = V.t; if (now < PACE.hold) return; if (m > 9.5 && paceI < PACE.steps.length - 1) { paceI++; PACE.hold = now + 1.2; PACE.tried = now; } else if (m < 6.9 && paceI > 0 && now - (PACE.tried || 0) > 12) { paceI--; PACE.hold = now + 3; PACE.tried = now; } else return; S.quality = PACE.q = PACE.steps[paceI]; V.resize(); };
