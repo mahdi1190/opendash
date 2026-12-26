@@ -78,10 +78,11 @@ function _p3bPosts0(door) {
   for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (p3StandOk(a.x, a.y) && p3StandOk(b.x, b.y)) return [a, b]; }
   // (a door in a bank, or with a pot or a bed on one side: the two posts each where there is room, still either side of the door,
   // the string level between them; a little further out before giving up)
-  const W = [0.95, 1.15, 1.35, 1.6, 1.9, 2.2];
-  for (const dy of [0.35, 0.8, 1.25]) {
-    const L = W.find(w => p3StandOk(door.x - w, door.y + dy)), R = W.find(w => p3StandOk(door.x + w, door.y + dy));
-    if (L != null && R != null && L + R <= 3.8) return [{ x: door.x - L, y: door.y + dy }, { x: door.x + R, y: door.y + dy }];
+  // (last: any free ground a little further out, for a door hemmed in by its own garden)
+  const W = [0.95, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6], free = (x, y) => { try { return _gwFree(x, y); } catch (e) { return false; } };
+  for (const ok of [p3StandOk, free]) for (const dy of [0.35, 0.8, 1.25, 1.7, 2.2, 2.7]) {
+    const L = W.find(w => ok(door.x - w, door.y + dy)), R = W.find(w => ok(door.x + w, door.y + dy));
+    if (L != null && R != null && L + R <= 4.4) return [{ x: door.x - L, y: door.y + dy }, { x: door.x + R, y: door.y + dy }];
   }
   return null;
 }
