@@ -33,9 +33,9 @@ const K = OP.U = Object.assign(U, {   // the openings' own dials, beside the one
 /* ---------- the sky: one function, so the air over far hills is exactly the sky behind them ---------- */
 const GLSL_SKY = `uniform vec3 oZen, oMid, oHor, oGlow, oCl, oCd, oOrb, oOrbCol, oFog; uniform float oCloudy, oStar, oMoon, oAurora, oDark, oFlash;
 vec3 skyBase(vec3 d){ float u = max(d.y, 0.); vec3 c = mix(oHor, oMid, smoothstep(0., .2, u)); c = mix(c, oZen, smoothstep(.1, .72, u)); float s = max(dot(d, oOrb), 0.); c += oGlow * (pow(s, 5.) * .34 * (1. - u * .8) + pow(s, 40.) * .42); return mix(c, vec3(dot(c, vec3(.3,.5,.2))) * vec3(.78,.86,.96), oDark * .72) * (1. - oDark * .35) + oFlash * vec3(.5,.55,.75); }`;
-const FOG_PARS = '#ifdef USE_FOG\n varying float vFogDepth; uniform vec3 fogColor; uniform float fogNear, fogFar;\n#endif', FOG = `#ifdef USE_FOG
+const FOG_PARS = '#ifdef USE_FOG\n varying float vFogDepth; uniform vec3 fogColor; uniform float fogNear, fogFar;\n#endif', FOG = `\n#ifdef USE_FOG
   { vec3 fd = vWp - cameraPosition; float fl = length(fd); fd /= max(fl, .001); float f = 1. - exp(-pow(fl * oFog.x, 1.35)); f *= mix(.5, 1., exp(-max(vWp.y, 0.) * oFog.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, skyBase(normalize(vec3(fd.x, max(fd.y, .012), fd.z))) * oFog.z, clamp(f, 0., 1.)); }
-#endif`;
+#endif\n`;
 OP.air = () => { const c = THREE.ShaderChunk; if (c.fog_fragment === FOG) return; c.fog_pars_fragment = FOG_PARS + '\n' + GLSL_SKY; c.fog_fragment = FOG; };   // (this copy of three.js is the openings' own)
 
 function skyDome() {
@@ -107,7 +107,7 @@ function waterMat() {
     varying float vD; varying vec3 vWp; ${GLSL_COMMON} ${GLSL_SKY} uniform sampler2D tMirror; uniform vec2 oPx, oFlow; uniform float oMirror, oSea, uIce; uniform vec3 oDeep, oShal;
     void main(){ vec2 p = vWp.xz; vec3 eye = cameraPosition - vWp; float dist = length(eye); vec3 v = eye / dist; float calm = 1. / (1. + dist * .03), t = uTime;
       vec2 w = (vec2(n1(p * .07 + oFlow * t * .05), n1(p * .07 - oFlow.yx * t * .04 + .5)) - .5) * .8 + (vec2(n2(p * .055 - oFlow * t * .09), n2(p * .055 + oFlow * t * .07 + .3)) - .5) * .9 + (vec2(n2(p * .19 + t * .012), n2(p * .19 - t * .014 + .6)) - .5) * .5; w *= mix(.35, 1.5, oSea); vec3 n = normalize(vec3(w.x * (.25 + calm * .5), 1., w.y * (.25 + calm * .5)));
-      float fr = .035 + .965 * pow(1. - max(dot(v, n), 0.), 4.2); vec3 r = reflect(-v, n); r.y = abs(r.y); vec3 sky = skyBase(r); vec2 uv = gl_FragCoord.xy * oPx; vec3 mir = texture2D(tMirror, vec2(uv.x, uv.y) + w * vec2(.035, .075) * (.35 + calm)).rgb; mir = mix(mir, texture2D(tMirror, uv + w * vec2(.05, .13) * (.35 + calm)).rgb, .4); vec3 ref = mix(sky, mir, oMirror);
+      float fr = .035 + .965 * pow(1. - max(dot(v, n), 0.), 4.2); vec3 r = reflect(-v, n); r.y = abs(r.y); vec3 sky = skyBase(r); vec2 uv = vec2(1. - gl_FragCoord.x * oPx.x, gl_FragCoord.y * oPx.y); vec3 mir = texture2D(tMirror, vec2(uv.x, uv.y) + w * vec2(.035, .075) * (.35 + calm)).rgb; mir = mix(mir, texture2D(tMirror, uv + w * vec2(.05, .13) * (.35 + calm)).rgb, .4); vec3 ref = mix(sky, mir, oMirror);
       float d = max(vD, 0.); vec3 lightIn = uSkyCol * .5 + uSunCol * .5 * max(uSunDir.y, .12); vec3 body = mix(oShal, oDeep, smoothstep(.1, 2.6, d + w.x * .4)) * (.24 + lightIn * .95) * (1. - oDark * .3); float cs = pow(1. - min(texture2D(tNoise, p * .16 + w * .05 + t * .006).a, texture2D(tNoise, p * .19 - w * .06 - t * .005).a), 7.); body += cs * uSunCol * .22 * (1. - smoothstep(.1, 1.2, d)) * (1. - uNight);
       vec3 c = mix(body, ref, clamp(fr * 1.05 + .05, 0., .96)); vec3 hv = normalize(v + uSunDir); float gl = pow(max(dot(normalize(vec3(n.x * 1.4, n.y, n.z * 1.4)), hv), 0.), 420.); c += uSunCol * gl * 6. * (1. - oDark);
       float sh = d + (n2(p * .2 + t * .01) - .5) * .12, wv = fract(d * .85 - t * .09 + n1(p * .04) * 2.); float foam = smoothstep(.11 + .05 * oSea, .015, sh) * (.35 + oSea * .6) + smoothstep(.12, 0., abs(wv - .5)) * smoothstep(1.7, .15, d) * smoothstep(.4, .62, n2(p * .11 + t * .008)) * oSea; foam += smoothstep(.72, .82, n2(p * .07 + t * .02) * .6 + n1(p * .11 - t * .015) * .4) * smoothstep(.55, 1., oSea) * smoothstep(1., 4., d) * calm * 2.; c = mix(c, (uSkyCol * .55 + uSunCol * .7) * vec3(.95, .98, 1.), clamp(foam, 0., 1.) * .85);
@@ -171,6 +171,6 @@ class Lens {
     bl(this.a, this.b, 1, 0, lerp(1.15, .5, U.uNight.value)); bl(this.b, this.a, 0, 1); bl(this.a, this.c, 1, 0); bl(this.c, this.d, 0, 1.6); bl(this.d, this.c, 1.9, 0); F.t.value = this.rt.texture; F.z.value = this.rt.depthTexture; F.b.value = this.h1.texture; F.g1.value = this.a.texture; F.g2.value = this.c.texture; F.ry.value = this.e.texture; F.dof.value = on.dof ? this.dofWant : 0; F.asp.value = this.w / this.h; this.pass(this.fin, null);
   }
 }
-OP.parts = { skyDome, groundMat, waterMat, grassTuft, grassMat, fallMesh, Lens };
+OP.parts = { Fan, skyDome, groundMat, waterMat, grassTuft, grassMat, fallMesh, Lens };
 OP.GLSL_SKY = GLSL_SKY; OP.C3 = C3; OP.V3 = V3;
 }
