@@ -123,16 +123,17 @@ function gardenPlayThings() {
 }
 /** The floor you are on: 0 the ground, 1 below, 2 overhead (the new map's walk says; the ground until it does). */
 function _gapLayer() { try { return typeof gardenLayerNow === 'function' ? gardenLayerNow() || 0 : 0; } catch (e) { return 0; } }
-function _gapStand(t) {
-  const u = _gapUse(t.kind), a = -(t.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [sx, sz] = u && u.stand || [0, .7], face = u && u.face != null ? u.face : Math.PI, yaw = face + a;
-  return { x: t.x + sx * c + sz * s, y: t.y + (-sx * s + sz * c) / .8, deg: 90 - yaw * 180 / Math.PI };
+function _gapStand(t, px, py) {
+  const u = _gapUse(t.kind), a = -(t.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = ([sx, sz]) => ({ x: t.x + sx * c + sz * s, y: t.y + (-sx * s + sz * c) / .8 }); let p = at(u && u.stand || [0, .7]), yaw = (u && u.face != null ? u.face : Math.PI) + a, to = null;
+  if (u && u.over) { to = at(u.over); if (px != null && Math.hypot(to.x - px, to.y - py) < Math.hypot(p.x - px, p.y - py)) { const q = p; p = to; to = q; yaw += Math.PI; } }   // (something you go over: from whichever side you are on)
+  return { x: p.x, y: p.y, deg: 90 - yaw * 180 / Math.PI, to };
 }
 function gardenPlayActRows(px, py) {
   const out = [], L = _gapLayer();
   for (const t of gardenPlayThings()) {
     if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3) continue;
-    const s = _gapStand(t), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
-    const u = _gapUse(t.kind); out.push({ key: 'play:' + t.id, act: 'p-' + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up)), src: t.id, kind: t.kind, play: t });
+    const s = _gapStand(t, px, py), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
+    const u = _gapUse(t.kind); out.push({ key: 'play:' + t.id, act: 'p-' + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up || u.over)), src: t.id, kind: t.kind, play: t, over: s.to });
   }
   return out;
 }
