@@ -184,6 +184,12 @@ const GARDEN_PLANTS = _gdRows([
   _gP('meadow-grass', 'Meadow grass', 'wild', 'common', 'quick', 'all', { form: 'grass', c: '#d4c27a', leaf: '#8aae5a', h: 0.9 }, { price: 1, thirst: 48, attracts: ['cabbage-white'], blurb: 'Long grass that ripples like water in the wind.' }),
   _gP('fern', 'Fern', 'wild', 'common', 'fast', 'all', { form: 'fern', leaf: '#3f8f4a', h: 0.7 }, { lv: 3, thirst: 20, attracts: ['snail'], blurb: 'Unfurls like a green question mark in the shade.' }),
   _gP('four-leaf-clover', 'Four-leaf clover', 'wild', 'epic', 'fast', 'all', { form: 'clover', c: '#4fb36a', leaf: '#2f8f4a', h: 0.32 }, { price: 0, unlock: { find: 1 }, thirst: 36, blurb: 'Found, never bought. Gardens with one find rare seeds more often.' }),
+  /* (Phase 4) found only out on the isles (94-garden-zz-9sea-5isles.js): a seed a visit day, never sold */
+  _gP('thrift', 'Thrift', 'wild', 'uncommon', 'medium', ['spring', 'summer'], { form: 'pompom', c: '#ec8ab4', c2: '#c8588a', leaf: '#6a8a5a', h: 0.32 }, { yield: _G_CUT(4, 48), price: 0, unlock: { find: 1 }, thirst: 48, attracts: ['bumblebee'], blurb: 'Sea pinks: a cushion of grassy leaves and pink pompoms. From the Seal Skerry.' }),
+  _gP('samphire', 'Rock samphire', 'herb', 'uncommon', 'medium', ['summer', 'autumn'], { form: 'frilly', c: '#c8d870', leaf: '#7aa05a', h: 0.4 }, { yield: { n: [2, 3], regrow: 36, sell: 5 }, price: 0, unlock: { find: 1 }, thirst: 60, blurb: 'Salty, green and crisp, from a crack in the Lantern Rock.' }),
+  _gP('sea-campion', 'Sea campion', 'wild', 'uncommon', 'fast', ['spring', 'summer'], { form: 'star-small', c: '#f6f4ec', leaf: '#8aa88a', h: 0.4 }, { yield: _G_CUT(4, 36), price: 0, unlock: { find: 1 }, thirst: 48, blurb: 'White papery flowers in a blue-green cushion, from the top of the Bird Stack.' }),
+  _gP('bell-heather', 'Bell heather', 'wild', 'uncommon', 'slow', ['summer', 'autumn'], { form: 'needle-bush', c: '#a8488a', leaf: '#4a6a3a', h: 0.5 }, { yield: _G_CUT(5, 48), price: 0, unlock: { find: 1 }, thirst: 60, attracts: ['honeybee', 'bumblebee'], blurb: 'Purple bells the bees cannot leave alone, from the Heather Holm.' }),
+  _gP('mist-poppy', 'Mist poppy', 'flower', 'rare', 'fast', ['spring', 'summer', 'autumn'], { form: 'poppy', c: '#dfe4ea', c2: '#6a7a88', leaf: '#8a9aa0', h: 0.8 }, { yield: _G_CUT(10, 48), price: 0, unlock: { find: 1 }, blurb: 'Petals the colour of the fog, from the Mist Holm. Its flowers open widest on a misty morning.' }),
   /* herbs */
   _gP('basil', 'Basil', 'herb', 'common', 'fast', ['summer'], { form: 'leafy', leaf: '#3f9b3a', h: 0.5, v: ['#3f9b3a', '#5b2a5e'] }, { yield: { n: [2, 3], regrow: 24, sell: 3 }, blurb: 'Pinch the tops and it grows bushier.' }),
   _gP('mint', 'Mint', 'herb', 'common', 'quick', ['spring', 'summer'], { form: 'leafy', leaf: '#4fb36a', h: 0.45 }, { yield: { n: [2, 4], regrow: 18, sell: 2 }, price: 3, blurb: 'Grows like it has somewhere to be.' }),
@@ -838,6 +844,15 @@ function gardenLevelOf(xp) {
 
 /* ---------- ribbons (the garden's achievements; facts from gardenFacts, 94-garden-1core.js) ---------- */
 const GARDEN_RIBBONS = _gdRows([
+  // (Phase 4) out on the water (94-garden-zz-9sea-*.js): your own little boat under sail, the race home with a friend
+  { id: 'sea-under-sail', label: 'Under sail', hint: 'Mend the old dinghy on the slipway and raise a sail on her.', icon: 'ship', fact: 'seaSail', of: 1, reward: { c: 40 } },
+  { id: 'sea-first-quay', label: 'First to the quay', hint: 'Win a race home to the pier against a friend in their own boat.', icon: 'flag', fact: 'seaRaceWon', of: 1, reward: { c: 30 } },
+  { id: 'sea-good-race', label: 'A good race', hint: 'Race a friend home to the pier, boat against boat.', icon: 'waves', fact: 'seaRaced', of: 1, reward: { i: { 'mat:timber': 2 } } },
+  // (Phase 4, step 2) looking out from up high, the isles, the fog, the lambs
+  { id: 'sea-view-top', label: 'A view from the top', hint: 'Look out from five high places: a gallery, a tower, a treehouse, a lookout, a telescope.', icon: 'binoculars', fact: 'seaViews', of: 5, reward: { c: 50 } },
+  { id: 'sea-seen-all', label: 'Seen them all', hint: 'Spot all four isles out at sea, from somewhere high.', icon: 'map', fact: 'seaIslesSeen', of: 4, reward: { c: 40 } },
+  { id: 'sea-knows-fog', label: 'Knows the fog', hint: 'Find all seven loose pages of the Mist Holm’s weather log.', icon: 'cloud', fact: 'seaHolmLog', of: 7, reward: { c: 60 } },
+  { id: 'sea-shepherd', label: 'Good shepherd', hint: 'Bring five lost lambs home through the fog.', icon: 'heart', fact: 'seaLambs', of: 5, reward: { c: 50 } },
   // a region's page finished (94-garden-regions-1core.js)
   { id: 'region-garden', label: 'Knows the garden', hint: 'Find everything that lives in the main garden.', icon: 'flower-2', fact: 'rg-garden', of: 1, reward: { c: 100 } },
   { id: 'region-lake', label: 'Knows the lake', hint: 'Find everything that lives in the lake.', icon: 'fish', fact: 'rg-lake', of: 1, reward: { c: 150 } },
@@ -1318,6 +1333,7 @@ function gardenSnapshotClean(raw) {
   { const tg = gardenTogetherClean(raw.tg); if (tg) out.tg = tg; }   // 94-garden-zz-*.js: ids and numbers only
   { const ti = gardenTideSnapClean(raw.ti); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): numbers and ids only; an older app drops it
   { const wi = gardenWinterClean(raw.wi); if (wi) out.wi = wi; }   // the winter drop (94-garden-zz-8winter-*.js): blade lines on the ice, what was made in the snow; numbers and ids only, an older app drops it
+  { const sea = gardenSeaSnapClean(raw.sea); if (sea) out.sea = sea; }   // (Phase 4) out on the water (94-garden-zz-9sea-0rules.js gardenSeaWire): the little boat, isles, the hide, the regatta, lambs, the Holm, the ship's crates; an older app drops it
   if (raw.rf && typeof raw.rf === 'object' && !Array.isArray(raw.rf)) {   // what they have put in their hidden rooms: {room: [[decor, x, y]]} (94-garden-world-4rooms2.js); an older app drops it
     const rf = {};
     for (const [k, l] of Object.entries(raw.rf).slice(0, 8)) { if (!/^[a-z0-9-]{1,24}$/.test(k) || !Array.isArray(l)) continue; const r = []; for (const d of l.slice(0, 12)) { if (!Array.isArray(d) || !_GD_DECOR.has(d[0])) continue; const x = int(d[1], 0, 960), y = int(d[2], 0, 600); if (x !== null && y !== null) r.push([d[0], x, y]); } if (r.length) rf[k] = r; }
@@ -1371,6 +1387,22 @@ function gardenTideSnapClean(raw) {
   if (Array.isArray(raw.sk) && raw.sk.length === 2 && int(raw.sk[0], 0, 9999) !== null && int(raw.sk[1], 0, 999) !== null) out.sk = [raw.sk[0], raw.sk[1]];
   if (Array.isArray(raw.lf)) { const lf = raw.lf.slice(0, 3).filter(q => Array.isArray(q) && q.length === 2 && mark(q[0]) && int(q[1], 0, 99999) !== null).map(q => q.slice(0, 2)); if (lf.length) out.lf = lf; }
   return out;
+}
+/** (Phase 4) What a garden tells friends about its boats and the sea (94-garden-zz-9sea-0rules.js gardenSeaWire): b your little boat
+ *  [stage 0-3, hull 0-15, sail 0-15, motif 0-7, flag 0-15], n the name you gave her (one capped line, drawn with textContent), m isles
+ *  [[id, bits]] (1 seen, 2 landed, 4 mooring, 8 page full, 16 story done), h the bird hide open, r this week's best regatta run [week,
+ *  tenths, 16 points in tenths of a cell], rb regatta ribbons, l lambs brought home, w Mist Holm log pages, sh the ship's crates on the
+ *  quay. Never where a boat is, who is aboard or anything about a countdown. Pure: the server evaluates this file. */
+function gardenSeaSnapClean(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null), sid = (v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(v), o = {};
+  if (Array.isArray(raw.b) && raw.b.length === 5 && raw.b.every(n => int(n, 0, 15) !== null) && raw.b[0] <= 3 && raw.b[3] <= 7) o.b = raw.b.slice();
+  if (typeof raw.n === 'string') { const n = raw.n.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18); if (n) o.n = n; }
+  if (Array.isArray(raw.m)) { const m = raw.m.filter(r => Array.isArray(r) && r.length === 2 && sid(r[0]) && int(r[1], 0, 255) !== null).slice(0, 8).map(r => [r[0], r[1]]); if (m.length) o.m = m; }
+  if (raw.h === 1) o.h = 1;
+  if (Array.isArray(raw.r) && raw.r.length === 3 && int(raw.r[0], 0, 99999) !== null && int(raw.r[1], 0, 36000) !== null && Array.isArray(raw.r[2]) && raw.r[2].length <= 32 && raw.r[2].every(n => int(n, 0, 960) !== null)) o.r = [raw.r[0], raw.r[1], raw.r[2].slice()];
+  for (const [k, hi] of [['rb', 99], ['l', 999], ['w', 7], ['sh', 1]]) { const v = int(raw[k], 0, hi); if (v) o[k] = v; }
+  return Object.keys(o).length ? o : null;
 }
 /** What a garden tells friends about what you share (docs/dev/GARDEN_TOGETHER.md section 24). Ids and numbers, every one in bounds; anything else is dropped. */
 function gardenTogetherClean(raw) {

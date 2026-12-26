@@ -102,6 +102,9 @@ const GARDEN_KINDS = Object.freeze({
   milestone: { name: 'the milestone', arts: ['mile'], words: ['mile', 'milestone'], acts: [{ act: 'read', stand: [0, 0.6], deg: 90 }], pet: 'board', top: 26, petSeat: 26 },
   /* to look through or pose at */
   telescope: { name: 'the telescope', art: 'scope', place: true, words: ['scope', 'telescope', 'spyglass'], w: 0.8, h: 0.3, acts: [{ act: 'look', stand: [-0.39, 0.06], deg: 0, noProp: true }], pet: 'board', solid: 'block' },   // side on at the eyepiece
+  // (Phase 4) a viewpoint: a toposcope or any lookout. Look out: the camera pulls back over the land and out to sea; from high enough, near the
+  // open sea, a far view of the horizon and what lies on it (94-garden-zz-9sea-4look.js). Every high floor and every telescope offers it too
+  viewpoint: { name: 'the viewpoint', arts: ['lookout'], words: ['toposcope', 'lookout', 'viewpoint'], acts: [{ act: 'lookout', stand: [0, 0.55], deg: -90 }], pet: 'board' },
   camera: { name: 'the camera', arts: ['tripod'], paint: 'tripod', w: 0.6, h: 0.3, words: ['camera', 'tripod'], acts: [{ act: 'photo', stand: [-0.3, 1.25], deg: 90 }] },
   /* walls to lean on, things to climb */
   wall: { name: 'the wall', arts: ['wall'], decor: ['stone-wall', 'dc-old-wall'], words: ['wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
@@ -142,6 +145,11 @@ const GARDEN_KINDS = Object.freeze({
   // ground: drawn by the vale (94-garden-paint-vale-1depth-mouths.js) and never moved, so it is found where its row puts it
   tunnel: { name: 'the tunnel', place: true, ground: 'under', w: 1.5, h: 0.6, noPerch: true, solid: 'free' },
   post: { name: 'the post', arts: ['post'], words: ['post', 'mooring'], noPerch: true },
+  // (Phase 4, out on the water: 94-garden-zz-9sea-*.js) a slipway: laid stone down into the sea, the little boat on her cradle at its head
+  // (the ramp is walked on; the cradle's small box stops the feet). Its foot is the bank's lip, its front the water. mend: beside the
+  // cradle; launch: behind her stern at the ramp's head. A seamark: a bell buoy at the open-sea edge, used from a boat (step 2: sail out)
+  slipway: { name: 'the slipway', paint: 'slipway', place: true, ground: 'water-edge', boat: 'dinghy', w: 1.4, h: 1.2, acts: [{ act: 'mend', stand: [-0.95, -0.62], deg: 0 }, { act: 'launch', stand: [0.05, -1.55], deg: 90 }], noPerch: true, solid: 'free' },
+  seamark: { name: 'the bell buoy', paint: 'seamark', place: true, ground: 'open-sea', w: 0.9, h: 0.4, acts: [{ act: 'sailout', stand: [0, 0.9], deg: -90, boat: true, water: true }], noPerch: true, solid: 'block' },
   /* to kick, carry or play with */
   ball: { name: 'the ball', art: 'ball', place: true, w: 0.4, h: 0.2, acts: [{ act: 'kick', stand: [0, -0.3], deg: 90, kick: 'ball' }], pet: 'ball', solid: 'free' },
   'leaf-pile': { name: 'the leaf pile', art: 'leaves', place: true, decor: ['leaf-pile'], w: 1, h: 0.3, acts: [{ act: 'kick', stand: [0, -0.32], deg: 90, kick: 'leaves', needs: { season: 'autumn' } }], pet: 'leaves', solid: 'free' },
@@ -193,8 +201,8 @@ const GARDEN_KINDS = Object.freeze({
   museum: { name: 'the museum', arts: ['museum', 'hall'], words: ['museum'], museum: true, place: true, paint: 'vale-museum', fill: true, door: true, w: 5, h: 2.4, solid: 'block', noPerch: true },
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
-  building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'lookout', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],
-    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'toposcope', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk', 'bakery', 'inn', 'stable', 'ropewalk', 'farm', 'kiln', 'glass'] },
+  building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],
+    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk', 'bakery', 'inn', 'stable', 'ropewalk', 'farm', 'kiln', 'glass'] },
 });
 /** Ground, read from the layout's own cells: what each type offers you and your pet. */
 const GARDEN_TERRAIN = Object.freeze({
@@ -208,6 +216,8 @@ const GARDEN_TERRAIN = Object.freeze({
   path: { acts: [], pets: [] },
   shallows: { acts: [], pets: ['paddle'] },   // sand the tide covers now (94-garden-tide-0rules.js): no lying down or digging in the sea
   ice: { acts: [], pets: [] },   // a still water frozen in winter (94-garden-zz-8winter-1ice.js): on one big enough to bear you, you skate
+  'open-sea': { acts: [], pets: [] },   // (Phase 4) the swell band at the sea's edge (gardenSeaOpenEdge): where seamarks stand
+  'still-deep': { acts: [], pets: [] },   // (Phase 4) still water well out from its banks (gardenSeaWaterClass 'still'): the reed raft's water
 });
 /** Every kind's pets word -> the kinds that count as it (built once). */
 const GARDEN_KIND_BY_PET = Object.freeze(Object.entries(GARDEN_KINDS).reduce((o, [k, v]) => { if (v.pet) (o[v.pet] || (o[v.pet] = [])).push(k); return o; }, {}));

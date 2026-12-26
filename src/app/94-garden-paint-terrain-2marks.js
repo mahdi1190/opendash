@@ -167,7 +167,7 @@ window.GardenPaintedMarks = (function () {
     let lit = night0, last = null, paused = false, checked = 0, animT = 0;
     // (lit windows threw almost no light on the ground: art director, round 3. Each light now reaches half as far again)
     const lights = night0 && art.lights ? art.lights.map(([dx, dy, r]) => ({ x: x + dx, y: foot + dy, ground: foot + 8, radius: (r || 110) * 1.5, pool: true })) : [];
-    const repaint = on => { const next = body(on); if (!next) return false; next.setDepth(depthOf()); im.destroy(); im = next; makeParts(on); return true; };
+    const repaint = on => { const next = body(on); if (!next) return false; next.setDepth(depthOf()); im.destroy(); im = next; makeParts(on); try { if (node._uncache) node._uncache(false, true); } catch (e) { /* drawn as it is */ } return true; };   // (a picture kept as a texture is let go and kept again with the new one: a state or lit change kept showing the old picture)
     const h = { root: node.target, rootNode: node, bounds: b, painted: true, shaded: art.shade !== false || !!art.flat, foot: { x, y: foot }, lights,
       update(time, env) {
         if (seat) { seat.setVisible(node.target.visible); seat.setAlpha(node.target.alpha); }

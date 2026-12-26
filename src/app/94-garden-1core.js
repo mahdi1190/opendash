@@ -736,6 +736,7 @@ function gardenSnapshot() {
     if (typeof gardenExploreIds === 'function' && typeof gpGet === 'function') { const ex = gardenExploreIds().filter(id => gpGet('explore.' + id)); if (ex.length) out.ex = ex.slice(0, 16); }   // 2.74.1: the trail puzzles solved here, so a friend's trail stop says so too (94-garden-wonder-h-trails.js)
     if (typeof gardenFolkSnap === 'function') { const fk = gardenFolkSnap(); if (fk && fk.length) out.fk = fk; }   // the vale's folk's homes (94-garden-wonder-0vale-folk.js): a visit sees who lives where
     if (typeof gardenTideWire === 'function') { const ti = gardenTideWire(); if (ti) out.ti = ti; }   // the strand (94-garden-tide-0rules.js): its own number, how rich its next low water is, the last storm, so a friend sees the same tide and finds
+    try { const sea = typeof gardenSeaWire === 'function' ? gardenSeaWire() : null; if (sea) out.sea = sea; } catch (e) { /* optional */ }   // (Phase 4) your little boat, its look and name, and what you have done at sea (94-garden-zz-9sea-0rules.js)
     if (typeof GARDEN_GATE_ITEMS !== 'undefined') { const gk = Object.keys(GARDEN_GATE_ITEMS).filter(k => gardenHas('gk:' + k) > 0); if (gk.length) out.gk = gk.slice(0, 12); }   // 2.74.1: the gates' finds you hold, so a friend's gate sign says what yours does (94-garden-wonder-7gates.js)
     if (m.rain && (m.rain.snow || m.rain.now)) out.wx = m.rain.snow ? 2 : 1;   // 2.28: is it raining (1) or snowing (2) over your garden now? A visit has the same sky
     // 2.28: your time zone and your sunrise and sunset, so a friend who visits sees your sky as it is for you now (the offset tells them roughly where you are in the world)
@@ -825,8 +826,11 @@ function gardenFacts(mArg) {
   try { p1f = typeof gardenP1Facts === 'function' ? gardenP1Facts() : null; } catch (e) { p1f = null; }
   let p3f = null;   // (p3folk) favourites found, keepsakes, birthdays, teas, walks, chores (94-garden-wonder-p3folk-0base.js)
   try { p3f = typeof gardenP3Facts === 'function' ? gardenP3Facts() : null; } catch (e) { p3f = null; }
+  let sea = null;   // (Phase 4) out on the water: your little boat's stages, races home (94-garden-zz-9sea-0rules.js)
+  try { sea = typeof gardenSeaFacts === 'function' ? gardenSeaFacts() : null; } catch (e) { sea = null; }
   return {
     ...(p3f || {}),
+    ...(sea || {}),
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),

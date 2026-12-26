@@ -107,7 +107,10 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // after dark: the reel, learned at a barn dance (94-garden-zz-afterdark-9music.js)
   'reel',
   // the winter drop (94-garden-zz-8winter-*.js): a spin on the ice, a mitten held out for a flake, hot chestnuts; and for the snow days and the long nights: packing and throwing a snowball, a snow wall, rolling, stacking and dressing a snow-folk, the tray and the sledge (and sitting behind), a jump, a log on the fire, looking in at a window, a knock
-  'act-skate', 'act-spin', 'act-mitten', 'act-chestnuts', 'act-snowpack', 'act-snowthrow', 'act-wall', 'act-roll', 'act-stack', 'act-dress', 'act-tray', 'act-sledge', 'act-sledgeback', 'act-jump', 'act-logon', 'act-lookin', 'act-knock']);
+  'act-skate', 'act-spin', 'act-mitten', 'act-chestnuts', 'act-snowpack', 'act-snowthrow', 'act-wall', 'act-roll', 'act-stack', 'act-dress', 'act-tray', 'act-sledge', 'act-sledgeback', 'act-jump', 'act-logon', 'act-lookin', 'act-knock',
+  // (Phase 4) out on the water (94-garden-zz-9sea-*.js): a boat's seats, mending a hull, pushing off, sailing out, looking out, a reed raft.
+  // For the relay's next redeploy: until then the page sends each one's alias (GARDEN_ACTS wire, GARDEN_SEA.wireNew)
+  'act-helm', 'act-trim', 'act-paddle', 'act-mend', 'act-launch', 'act-sailout', 'act-lookout', 'act-raftsit']);
 const GL_PHRASES = Object.freeze([
   Object.freeze({ id: 'hi', t: 'Hello!' }), Object.freeze({ id: 'lovely', t: 'Your garden is lovely' }), Object.freeze({ id: 'look', t: 'Look at this!' }),
   Object.freeze({ id: 'help', t: 'Can I help?' }), Object.freeze({ id: 'thanks', t: 'Thank you!' }), Object.freeze({ id: 'follow', t: 'Follow me!' }),
