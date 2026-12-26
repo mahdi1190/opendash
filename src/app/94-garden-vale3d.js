@@ -12,7 +12,8 @@ window.GardenVale3D = (function () {
   const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
   function load() {
     if (V) return Promise.resolve(V); if (loading) return loading;
-    loading = new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); }).catch(e => { loading = null; throw e; });
+    const land = fetch('/api/garden-3d-land').then(r => { if (!r.ok) throw new Error('The land could not be loaded.'); return r.arrayBuffer(); }); land.catch(() => { /* told below */ });
+    loading = new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); }).then(async v => { await v.unpackLand(await land); return v; }).catch(e => { loading = null; throw e; });
     return loading;
   }
   function hostOf(s) { const h = document.createElement('div'); h.className = 'gd-v3'; h.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; s.host.appendChild(h); return h; }
@@ -31,9 +32,9 @@ window.GardenVale3D = (function () {
   function frame(now, snap) {
     const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (sp) { specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
-    V.stage.cam.want = c.mode === 'fit' ? 78 : c.temporary ? (c.activity === 'fishing' ? 11 : 10) / Math.max(.5, z) : DIST[Math.max(0, Math.min(7, Math.round(z)))]; void p;
+    V.stage.cam.want = c.mode === 'fit' ? 74 : c.temporary ? (c.activity === 'fishing' ? 11 : 10) / Math.max(.5, z) : DIST[Math.max(0, Math.min(7, Math.round(z)))]; void p;
     const rain = m && m.rain || {}, fz = m && m.snow || {}; U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); U.uSnow.value = snap ? snow : U.uSnow.value + (snow - U.uSnow.value) * .01; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
-    V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); V.tick(now); const sc = V.cine, F = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null; if (sc) sc(V.dt); else { let x = _gw.px, y = _gw.py - .35; if (c.mode === 'fit') { x = 48; y = 50; } else if (F) { x = (x + F.bx) / 2; y = (y + F.by) / 2; } V.aim(x, y, V.dt, snap); } view(); hole(); V.draw();
+    V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); V.tick(now); const sc = V.cine, F = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null; if (sc) sc(V.dt); else { let x = _gw.px, y = _gw.py - .35; if (F) { x = (x + F.bx) / 2; y = (y + F.by) / 2; } V.aim(x, y, V.dt, snap); } view(); hole(); V.draw();
   }
   /** The patch of land in view, in the painted garden's pixels: what the game asks before it wakes a bug or shows a sign. */
   function view() { const W = GARDEN_WORLD, S = V.stage, a = V.point(0, 0) || { x: 0, y: 0 }, b = V.point(S.w, 0) || a, d = V.point(S.w / 2, S.h) || a, x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.max(-6, Math.min(a.y, b.y)), C = _gw.cam; C.x = x0 * W.cellW; C.y = W.sky + y0 * W.cellH; C.w = Math.max(60, (x1 - x0) * W.cellW); C.h = C.vh = Math.max(60, (d.y - y0) * W.cellH); C.goal = C; }

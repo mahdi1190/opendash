@@ -1478,6 +1478,7 @@ window.GardenNativeWorld = (function () {
     function sortObjects() { if (!sorted) return; discoverSpecialMainActors(); (objects._inner || objects.target).sort('depth'); (rootNode._inner || root).sort('depth'); sorted = false; }
     function walkTo(pt, then, opts) {
       opts = opts || {}; if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+      if (typeof gardenTripTo === 'function') { const trip = gardenTripTo(pt, then, opts); if (trip != null) return trip; }   // (map v6) a spot on another floor: by its ladder or its steps
       const target = _gwFree(pt.x, pt.y) ? { x: pt.x, y: pt.y } : _gwNearestFreePt(pt.x, pt.y, opts.radius || 3);
       if (!target) { _gw.path = []; _gw.then = null; _gw.goal = null; return false; }
       const path = _gwRoute({ x: _gw.px, y: _gw.py }, target);
@@ -1491,6 +1492,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
+      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = 0; _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
