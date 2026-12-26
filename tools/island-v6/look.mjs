@@ -8,7 +8,8 @@ export function picture(D, o = {}) {
   const at = (x, y) => [(x - X0) * S, (y - Y0) * S], blend = (i, j, c, a = 1) => { i |= 0; j |= 0; if (i < 0 || j < 0 || i >= w || j >= h) return; const q = (j * w + i) * 3; for (let m = 0; m < 3; m++) px[q + m] = lerp(px[q + m], c[m], a); };
   const disc = (x, y, r, c, a = 1) => { const [u, v] = at(x, y), R = Math.max(1, r * S); for (let j = -Math.ceil(R); j <= R; j++) for (let i = -Math.ceil(R); i <= R; i++) if (i * i + j * j <= R * R) blend(u + i, v + j, c, a); };
   const box = (x, y, bw, bd, turn, c, a = 1) => { const [u, v] = at(x, y), t = turn / 180 * Math.PI, cs = Math.cos(t), sn = Math.sin(t), R = Math.ceil(Math.hypot(bw, bd) / 2 * S) + 1; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const p = i * cs + j * sn, q = -i * sn + j * cs; if (Math.abs(p) <= Math.max(.6, bw * S / 2) && Math.abs(q) <= Math.max(.6, bd * S / 2)) blend(u + i, v + j, c, a); } };
+  const quad = (b, c, a = 1) => { const [u, v] = at(b.x, b.z / .8), R = Math.ceil(Math.hypot(b.hx, b.hz) / .8 * S) + 1; for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const X = i / S, Z = j / S * .8; if (Math.abs(X * b.c - Z * b.s) <= Math.max(b.hx, .5 / S) && Math.abs(X * b.s + Z * b.c) <= Math.max(b.hz, .5 / S)) blend(u + i, v + j, c, a); } };
   const line = (L, r, c, a = 1) => { for (let i = 1; i < L.length; i++) { const p = at(...L[i - 1]), q = at(...L[i]), m = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]))); for (let z = 0; z <= m; z++) for (let e = -r; e <= r; e++) for (let f = -r; f <= r; f++) blend(lerp(p[0], q[0], z / m) + e, lerp(p[1], q[1], z / m) + f, c, a); } };
   const label = (s, x, y, sz = 2, c = [30, 24, 20], back = [250, 244, 226]) => { const [u, v] = at(x, y); text(px, w, h, s, u, v, sz, c, back); };
-  return { px, w, h, disc, box, line, label, blend, at, S, png: () => png(w, h, px) };
+  return { px, w, h, quad, disc, box, line, label, blend, at, S, png: () => png(w, h, px) };
 }
