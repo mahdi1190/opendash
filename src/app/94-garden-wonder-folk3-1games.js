@@ -87,6 +87,7 @@ function gardenValeGameStart(game, o) {
   let gid = 'vale'; try { gid = (state && state.garden && state.garden.id) || 'vale'; } catch (e) { gid = 'vale'; }
   _vgm.n = (_vgm.n || 0) + 1;
   const R = _vgm.R = { i: _vgNewId(), game, G, I, host: true, phase: 'gather', t0: performance.now(), pt: performance.now(), at: { x: at.x, y: at.y }, by: o.by || '', folk, helpers: [], people: new Map(), data: {}, sprites: [], seed: gid + '|' + _wdToday() + '|' + game + '|' + _vgm.n, said: 0, over: false, guest: o.guest != null ? o.guest : null };
+  R.hopeFriend = !folk.length && !G.solo && _vgFriends() && [..._gll.actors.values()].some(A => !A.me && !A.rm && !A.away && Math.hypot(A.x - at.x, A.y - at.y) < 30);
   if (o.me !== false) R.people.set(_vgMeSlot(), { w: _vgMeSlot(), me: true, score: 0, place: 0, done: false, n: 0 });
   if (o.guest != null) R.people.set(o.guest, { w: o.guest, me: false, score: 0, place: 0, done: false, n: 0 });
   // the villager who asked and is no player (Bramble with his map) stays by the start to see it go
@@ -123,6 +124,8 @@ function _vgFail(R, why) {
   _vgEnd(R, true);
   try { if (by && typeof wdTalk === 'function') wdTalk({ name: _vgFolkCap(by), art: gardenCastSvg(VALE_FOLK_ROW.get(by).cast), lines: [line], actions: [], at: { x: _gw.px, y: _gw.py }, bye: 'All right' }); else gardenToast(line); } catch (e) { /* fine */ }
 }
+/** No villager about (they are all in bed) but a friend is here: the start waits for them to join. R.wantFriend (set by a game's setup): it cannot be played alone. Any other game waits twenty seconds for them, then goes ahead. */
+function _vgWaiting(R) { return (R.wantFriend || R.hopeFriend && performance.now() - R.pt < 20000) && R.folk.length + [...R.people.values()].filter(p => !p.left).length < 2; }
 /* ---------- the round, on the host ---------- */
 function _vgHostFrame(dt) {
   const R = _vgm.R; if (!R) return;
@@ -131,7 +134,7 @@ function _vgHostFrame(dt) {
   if (R.phase === 'gather') {
     // the course is found meanwhile (the path service, sliced); folk run to the start; at most the game's own gather time
     const allIn = R.folk.every(id => (R.inAt && R.inAt[id]) || !gardenFolkDriven(id) || (gardenFolkDriven(id).failed));
-    if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
+    if (_vgWaiting(R)) { if (R.wantFriend && secs > 40) { _vgFail(R, 'Nobody joined in this time. Ask again when they are nearer.'); return; } } else if ((R.ready && (allIn || secs > R.G.gather + 4)) || secs > R.G.gather + 8) {   // (a few seconds more for anyone still running there)
       if (!R.ready) { _vgFail(R, VF3_SAY.noWhere); return; }
       // anyone who could not get there is left out (they go back to their day)
       for (const id of R.folk.slice()) if (!(R.inAt && R.inAt[id])) { const D = gardenFolkDriven(id); const V = _vf3V(id); if (!D || !V || Math.hypot(V.x - R.at.x, V.y - R.at.y) > 6) { R.folk.splice(R.folk.indexOf(id), 1); gardenFolkRelease(id, 'game'); } }
@@ -454,7 +457,7 @@ function _vgRowsHtml(res, nameOf) {
 function _vgChipHost(R) {
   const secs = (performance.now() - R.pt) / 1000, me = R.people.get(_vgMeSlot()), playing = me && !me.left;
   const v = { name: R.G.name, icon: R.G.icon, line: '', big: '', btns: [], phase: R.phase };
-  if (R.phase === 'gather') { v.line = R.ready ? 'Everyone to the start!' : (R.I.finding ? R.I.finding(R) : 'Getting ready...'); if (playing) v.btns.push([VF3_SAY.leave, () => gardenGameLeave()]); else v.btns.push([VF3_SAY.join(R.G.word), () => _vgJoinMe(), true]); }   // (a friend started it: join in)
+  if (R.phase === 'gather') { v.line = _vgWaiting(R) ? 'Waiting for your friend to join in...' : R.ready ? 'Everyone to the start!' : (R.I.finding ? R.I.finding(R) : 'Getting ready...'); if (playing) v.btns.push([VF3_SAY.leave, () => gardenGameLeave()]); else v.btns.push([VF3_SAY.join(R.G.word), () => _vgJoinMe(), true]); }   // (a friend started it: join in)
   else if (R.phase === 'ready') {
     if (R.I.readyLine) { const o = R.I.readyLine(R, secs); v.line = o.line; v.big = o.big || ''; }
     else { const k = Math.min(VF3_SAY.ready.length - 1, Math.floor(secs)); v.line = R.G.rule; v.big = VF3_SAY.ready[k]; }

@@ -584,7 +584,13 @@ function _gfsSpawn(b, m, at, o) {
   const coastDistance = b.islandOcean ? gardenIslandCoastDistance(p.x, p.y) : 0, outward = b.zone === 'deep' ? b.islandOcean ? 1 + Math.min(1.5, coastDistance / 300) : 1 + Math.max(0, p.y - 17) / 2.5 : 1;
   let odds = gardenFishOdds(ctx).map(([k, w]) => { const d0 = gardenFishDef(k); return [k, d0.cat !== 'fish' ? w * GF_SCHOOL.finds : d0.rarity === 'common' ? w : w * outward]; });
   if (b.zone === 'deep' && !odds.some(([k]) => gardenFishDef(k).cat === 'fish')) odds = odds.concat(gardenFishOdds(Object.assign({}, ctx, { zone: 'mid' })).filter(([k]) => gardenFishDef(k).cat === 'fish'));
-  odds = b.kinds ? b.kinds.map(gardenFishDef).filter(d => d && gardenFishFits(d, ctx)).map(d => [d.id, gardenBugWeight(d, ctx)]) : gardenRegionOdds(odds, b, ctx); if (!odds.length) return;   // only what lives in this water
+  if (b.kinds) {
+    const mine = b.kinds.map(gardenFishDef).filter(Boolean), anyHour = Object.assign({}, ctx, { rain: true });
+    odds = mine.filter(d => gardenFishFits(d, ctx)).map(d => [d.id, gardenBugWeight(d, ctx)]);
+    // a room's water is never empty either: when none of its own is about at this hour or season its commonest still bite, at half the odds (as gardenRegionOdds does outdoors)
+    if (!odds.length) { const plain = mine.filter(d => !d.legend), few = plain.some(d => d.rarity === 'common') ? plain.filter(d => d.rarity === 'common') : plain; odds = few.filter(d => gardenFishFits(Object.assign({}, d, { tod: [], seasons: [] }), anyHour)).map(d => [d.id, gardenBugWeight(d, ctx) * 0.5]); }
+  } else odds = gardenRegionOdds(odds, b, ctx);
+  if (!odds.length) return;   // only what lives in this water
   if (plus && plus.weigh) odds = odds.map(([k, w]) => [k, plus.weigh(gardenFishDef(k), w, p)]);
   let forced = plus && plus.forced ? plus.forced(ctx) : null;
   if (forced && (b.kinds || !gardenRegionBandHas(forced.id, b))) forced = null;   // the one that got away, a legend, a fish you let go

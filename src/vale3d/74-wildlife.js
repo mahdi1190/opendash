@@ -41,8 +41,9 @@ function flock(dt, t) {
 }
 function gulls(dt, t) {
   const F = U.uFocus.value, y0 = F.z / ZS; let want = 0; if (U.uNight.value < .5) for (const [dx, dy] of [[-9, 0], [9, 0], [0, -9], [0, 8], [-7, -7], [7, 7]]) if (wet(F.x + dx, y0 + dy)) want++; want = want >= 3 ? 2 : 0;
-  while (WL.gulls.length < want) { let b; try { b = V.gull(); } catch (e) { return; } WL.gulls.push({ b, a: rnd(0, TAU), r: rnd(4, 8), cx: F.x, cz: F.z, h: rnd(3.4, 5), s: rnd(.28, .42) }); } while (WL.gulls.length > want) WL.gulls.pop().b.remove();
-  for (const g of WL.gulls) { g.a += g.s * dt; g.cx += (F.x - g.cx) * dt * .12; g.cz += (F.z - g.cz) * dt * .12; const x = g.cx + Math.cos(g.a) * g.r * 1.4, z = g.cz + Math.sin(g.a) * g.r; g.b.set({ x, y: z / ZS, yaw: Math.atan2(-Math.sin(g.a) * 1.4, Math.cos(g.a)), speed: 2, lift: g.h + Math.sin(t * .5 + g.r) * .4, ground: V.waterY(x, z / ZS) }); g.b.frame(dt, t); }
+  while (WL.gulls.length < want) { let b; try { b = V.gull(); } catch (e) { return; } WL.gulls.push({ b, a: rnd(0, TAU), r: rnd(4, 7), cx: F.x - Math.sin(S.cam.yaw) * 5.5, cz: F.z - Math.cos(S.cam.yaw) * 5.5, h: rnd(2.8, 4), s: rnd(.28, .42) }); } while (WL.gulls.length > want) WL.gulls.pop().b.remove();
+  const away = [Math.sin(S.cam.yaw) * 5.5, Math.cos(S.cam.yaw) * 5.5];   // (they circle on the far side of you: one at the lens was as big as the boat)
+  for (const g of WL.gulls) { g.a += g.s * dt; g.cx += (F.x - away[0] - g.cx) * dt * .12; g.cz += (F.z - away[1] - g.cz) * dt * .12; const x = g.cx + Math.cos(g.a) * g.r * 1.4, z = g.cz + Math.sin(g.a) * g.r; g.b.set({ x, y: z / ZS, yaw: Math.atan2(-Math.sin(g.a) * 1.4, Math.cos(g.a)), speed: 2, lift: g.h + Math.sin(t * .5 + g.r) * .4, ground: V.waterY(x, z / ZS) }); g.b.frame(dt, t); }
 }
 /* A fish clears the water: up, over, in, and a ring spreading. */
 const JUMP = ['roach', 'perch', 'brown-trout', 'rudd', 'grayling'];

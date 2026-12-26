@@ -390,6 +390,7 @@ function gardenFishClickPt(pt, m) {
 }
 function gardenFishClick(cell, m) { return gardenFishClickPt({ x: cell.x + 0.5, y: cell.y + 0.5 }, m); }
 function _gwFishCast(pt0) {
+  if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) { _gdpSay({ ok: false, msg: 'Not while you are swimming: climb out on the bank first.' }); return; }   // (every way of casting comes through here: E with the rod out was still let through)
   const pt = { x: Math.floor(pt0.x) + 0.5, y: Math.floor(pt0.y) + 0.5 };   // the middle of the cell: that is what everyone else is told
   if (!gardenFishOpenAt(pt.x, pt.y) || _gwFishStoneCovered(pt.x, pt.y)) { _gdpSay({ ok: false, msg: 'Too close to the bank. Try a little farther into the water.' }); return; }
   _gwFacePt(pt);

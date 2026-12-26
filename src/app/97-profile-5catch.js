@@ -36,4 +36,4 @@ if (typeof profileExtend === 'function') {
   try { profileExtend({ key: 'catch', order: 25, wire: () => _pctPayload(), sanitize: (v) => _pctSanitize(v), card: (el, view, o) => _pctCard(el, view, o) }); } catch (e) { /* the card does fine without it */ }
 }
 // the catch strip follows the garden: share the new showcase soon after you change it
-document.addEventListener('opendash:garden', (ev) => { if (ev && ev.detail && (ev.detail.kind === 'show' || ev.detail.kind === 'gear')) { try { if (typeof _pfShareSoon === 'function') _pfShareSoon(); } catch (e) { /* later */ } } });
+document.addEventListener('opendash:garden', (ev) => { if (ev && ev.detail && (ev.detail.kind === 'show' || ev.detail.name === 'gear')) { try { if (typeof _pfShareSoon === 'function') _pfShareSoon(); } catch (e) { /* later */ } } });
