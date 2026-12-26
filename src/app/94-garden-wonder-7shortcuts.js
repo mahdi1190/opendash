@@ -31,7 +31,7 @@ const GARDEN_ORCHARD_CLIFF = Object.freeze([
   Object.freeze({ box: [84.95, 40.3, 85.2, 40.8], src: 'the cliff at the head of the cove' }),
   Object.freeze({ box: [85.05, 36.5, 85.45, 40.35], src: 'blackthorn on the cliff top' }),
 ]);
-function _gscOrchard() { const D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; return D && D.version >= 5 && D.presentation && D.presentation.orchard || null; }
+function _gscOrchard() { const D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; return D && D.version === 5 && D.presentation && D.presentation.orchard || null; }
 function gardenShortcutOpen(id) { try { const m = typeof gardenHere === 'function' ? gardenHere() : null; if (m && m.visit) return true; const g = _gdG(); return !!(g && (g.led && g.led['sc.' + id] || g.seen && g.seen['sc.' + id])); } catch (e) { return true; } }
 /** What stops the feet: the shut shortcuts and the cliff, [{x0, y0, x1, y1, src}] in cells (94-garden-world-0walk.js). */
 function gardenOrchardShortcutBlocks() {

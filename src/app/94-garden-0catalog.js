@@ -678,6 +678,12 @@ const _GD_TILE = new Map(GARDEN_TILES.map(t => [t.id, t]));
    x, y, w, h in cells (the world is 20 x 11; y grows towards you). lv = garden level that opens it. cats = the plant
    categories that grow there; water = the pond's water cells (only pond plants), the rest of the pond is its edge
    (flowers, wildflowers and the willow). The lawn is every cell no area claims: decorations only. */
+/** On map 6 an old area is where its first section lies, and the pond's water is the Mere off the reed bank. */
+function _gdAreaHere(a) {
+  if (GARDEN_WORLD.v < 6 || a.buy || a.fishing) return a; const D = GardenIslandLayout.data, c = D.sectionCells[{ bed: 'lc-front-bed', veg: 'lc-salad-patch', orchard: 'lc-old-apple', pond: 'lc-pond', greenhouse: 'lc-glasshouse', meadow: 'lc-poppy-bank', woods: 'lc-old-logs' }[a.id]]; if (!c || !c.length) return a;
+  const X = c.map(q => q[0]), Y = c.map(q => q[1]), x = Math.min(...X), y = Math.min(...Y), out = Object.assign({}, a, { x, y, w: Math.max(...X) - x + 1, h: Math.max(...Y) - y + 1 }), reeds = a.water && D.static.find(r => r.id === 'reed-bank');
+  return reeds ? Object.assign(out, { water: _gdF({ x: Math.round(reeds.cx) - 7, y: Math.round(reeds.cy) - 6, w: 8, h: 4 }) }) : out;
+}
 const GARDEN_AREAS = _gdRows([
   // the old garden's areas are families of small sections now (94-garden-lands-0table.js, `fam`): x, y, w, h say roughly where, for what looks for a spot. The pond and the greenhouse are drawn in theirs.
   { id: 'bed', name: 'Front garden', lv: 1, x: 15, y: 13, w: 7, h: 4, tile: 'soil', cats: _gdF(['flower', 'wild', 'herb', 'fruit', 'tree', 'succulent']), icon: 'flower-2', blurb: 'Where it all starts: flowers, herbs and the old oak.' },
@@ -693,7 +699,7 @@ const GARDEN_AREAS = _gdRows([
   { id: 'field', name: 'The west fields', lv: 3, buy: 300, look: 'veg', x: 0, y: 0, w: 0, h: 0, tile: 'tilled', cats: _gdF(['veg', 'herb', 'fruit']), icon: 'carrot', blurb: 'Long rows of good dark soil.' },
   { id: 'grove', name: 'The east orchards', lv: 5, buy: 500, look: 'orchard', x: 0, y: 0, w: 0, h: 0, tile: 'orchard-grass', cats: _gdF(['tree', 'fruit', 'wild', 'flower']), icon: 'trees', blurb: 'Fruit trees going up the valley.' },
   { id: 'marsh', name: 'The south marsh', lv: 7, buy: 800, look: 'pond', x: 0, y: 0, w: 0, h: 0, tile: 'pond-edge', cats: _gdF(['water', 'flower', 'wild', 'tree']), icon: 'waves', blurb: 'Reeds and still water, round the far side of the lake.' },
-]);
+].map(_gdAreaHere));
 /* The land you own, kept here so gardenAreaAt stays a plain lookup: 94-garden-1core.js fills it from your wallet (items 'land:<id>'). Empty in Node, where nothing asks by level. */
 const _GD_LAND = new Set();
 function gardenLandSet(ids) { _GD_LAND.clear(); for (const id of ids || []) _GD_LAND.add(id); if (typeof gardenLandPropsReset === 'function') gardenLandPropsReset(); }

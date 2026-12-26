@@ -295,6 +295,7 @@ registerSettingsGroup({
       const seg = _settingsSeg([['every', 'Every load'], ['daily', 'First load of the day'], ['off', 'Off']], animOpeningMode(),
         (k) => { animLookSave({ opening: k }); animOpeningModeSync(); render(); });
       el.appendChild(_settingsRow('Opening', 'A short welcome when Freeflo opens. Click or press a key to skip.', seg));
+      if (typeof a3dWanted === 'function') el.appendChild(_settingsRow('Opening scenes in 3D', 'Places are built as small 3D worlds. Turn this off to see the drawn scenes, or if the opening is slow on this computer.', _settingsSwitch(a3dWanted(), 'Opening scenes in 3D', (on) => { _a3dMemo(on ? { late: 0, lateOn: '', no: '' } : { ahead: 0 }); animLookSave({ open3d: on }); render(); })));
     }
     el.appendChild(_settingsRow('Animations', sys ? 'Reduced motion is on (system or Appearance), so scenes stay still whatever this says.' : 'Weather, scenes and moving text. Everything stays still when this is off.', _settingsSwitch(p.animations, 'Animations', (on) => save({ animations: on }))));
     el.appendChild(_settingsRow('Celebrate completed tasks', 'A tiny animation where you clicked, for a second. Never for bulk changes.', _settingsSwitch(p.celebrate, 'Celebrations', (on) => save({ celebrate: on }))));

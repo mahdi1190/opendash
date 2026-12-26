@@ -1,0 +1,21 @@
+/* @part 78-anim-openings3d.css · OWNER: Animation library */
+/* The opening scenes in 3D (src/app/78-anim-openings3d.js): one canvas filling its box, under the words. */
+.od-3d { position: absolute; inset: 0; overflow: hidden; background: #171a26; }
+.od-3d > canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; }
+.od-3d.is-old { background: none; }
+.od-3d.is-old > .anim-scene { position: absolute; inset: 0; width: 100%; height: 100%; --as-size: 100%; border-radius: 0; }
+.od-3d.is-old > .anim-scene svg { width: 100%; height: 100%; }
+/* the welcome over a real picture: white words, a dark breath behind them instead of the pale veil */
+.od-splash .od-seq.has-3d .od-seq-shade { background: radial-gradient(58% 46% at 50% 50%, rgb(10 12 24 / 0.46), rgb(10 12 24 / 0.1) 70%, transparent); }
+.od-splash .od-seq.has-3d .od-seq-title { color: #fff; text-shadow: 0 2px 6px rgb(6 8 20 / 0.35), 0 6px 40px rgb(6 8 20 / 0.55); }
+.od-splash .od-seq.has-3d .od-seq-over { opacity: 0.92; }
+.od-splash .od-seq.has-3d::after { background: linear-gradient(to top, rgb(8 10 24 / 0.58), rgb(8 10 24 / 0.2) 18%, transparent 34%); }
+/* the next scene is being built: there, but not seen yet, and its fades have not begun */
+.od-splash .od-seq-wait { visibility: hidden; }
+.od-splash .od-seq-wait .od-seq-bg, .od-splash .od-seq-wait .od-seq-cap { animation: none !important; }
+.ap-cine.is-waiting, .ap-cine.is-waiting * { animation-play-state: paused; }
+.ap-cine.is-waiting { opacity: 0; }
+.apg-stage-art > .od-3d, .apg-time-art > .od-3d { opacity: 0; transition: opacity 420ms ease-out; }
+.apg-stage-art > .od-3d:is(.is-ready, .is-old), .apg-time-art > .od-3d.is-ready { opacity: 1; }
+.apg-specials { display: grid; gap: var(--space-2); }
+.apg-specials-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }

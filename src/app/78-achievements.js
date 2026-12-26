@@ -74,7 +74,7 @@ function achTaskDone(item, due) {
   if (typeof gameTaskDone === 'function') gameTaskDone(item);   // XP, the bonus task, boss tasks, quests (92-game-1core.js)
   achCheckSoon(1400);
 }
-function achCheckSoon(ms) { clearTimeout(_ach.timer); _ach.timer = setTimeout(() => { try { achCheck(); } catch (e) { console.error('[ach]', e); } }, ms == null ? 1500 : ms); }
+function achCheckSoon(ms) { clearTimeout(_ach.timer); _ach.timer = setTimeout(async () => { try { if (typeof a3dCalm === 'function') await a3dCalm(); achCheck(); } catch (e) { console.error('[ach]', e); } }, ms == null ? 1500 : ms); }   // (up to 300 ms of counting: after a 3D opening)
 /** A pack registered after the page started (a 2.18 module): check soon (71-ach-0dsl.js calls this). */
 function _achOnPack() { if (typeof _gf !== 'undefined') { _gf.rev++; _gf.key = ''; } if (typeof state !== 'undefined' && state) achCheckSoon(2500); }
 const _achMetaMemo = new WeakMap();

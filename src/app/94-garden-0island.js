@@ -4,6 +4,17 @@ const _gardenIslandDerived = { geometry: null, base: null, sightGround: null, be
 function gardenIslandData() { return GardenIslandLayout.data; }
 function gardenIslandActive() { return typeof GardenIslandLayout !== 'undefined' && !!(GardenIslandLayout.data && GardenIslandLayout.data.version >= 3); }
 function gardenCanonicalWorld() { const island = typeof GardenIslandCanonicalLayout !== 'undefined' ? GardenIslandCanonicalLayout : GardenIslandLayout; return { wv: island.data.world.v, lh: island.fingerprint }; }
+/** Layout 6 keeps its small grids packed (tools/island-v6/emit.mjs): runs of [value, count - 1 | 255 and two bytes] in base64. */
+function gardenIslandUnpack(text, n) { const t = atob(text), a = new Uint8Array(n); let o = 0, i = 0; while (i < t.length) { const v = t.charCodeAt(i++); let c = t.charCodeAt(i++); if (c === 255) { c = t.charCodeAt(i) | t.charCodeAt(i + 1) << 8; i += 2; } else c++; a.fill(v, o, o + c); o += c; } return a; }
+/** Layout 6: what each cell is, read once: terrain (0 sea, 1 land, 2 fresh water, 3 beach, 4 rock), zone, route (its number + 1), hold (1 something stands there, 2 before a door), static (its number + 1). Null on older layouts. */
+let _gardenIslandCells6 = null;
+function gardenIslandCells6() {
+  const D = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data; if (!D || D.version < 6 || !D.cells) return null;
+  if (_gardenIslandCells6 && _gardenIslandCells6.D === D) return _gardenIslandCells6;
+  const n = D.world.cols * D.world.rows, out = { D, C: D.world.cols, R: D.world.rows }; for (const k of Object.keys(D.cells)) out[k] = gardenIslandUnpack(D.cells[k], n);
+  out.regions = new Map((D.regions || []).map(r => [r.zone, r])); return _gardenIslandCells6 = out;
+}
+function _gi6At(c, k, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < c.C && y < c.R ? c[k][y * c.C + x] : 0; }
 function gardenWorldIsLegacy() { const current = gardenCanonicalWorld(); return GARDEN_WORLD.v !== current.wv || GARDEN_WORLD.lh !== current.lh; }
 /** Presentation stays inside the existing broad road reservations. */
 function gardenIslandRoadStyle(route) {
@@ -54,7 +65,7 @@ function gardenIslandStaticRow(row) {
   const next = Object.assign({}, row, { x: p.x, y: p.y, w: p.w, h: p.h, col: p.col, walk: p.walk ? 1 : 0 });
   if (p.door) next.door = Object.freeze({ x: p.door.x, y: p.door.y });
   // The old angler sits on the quay as one of the vale's folk: you walk round him, not onto his lap (hunter, round 3).
-  if (data.version === 5 && p.col === 'none' && typeof valeFolkStandIn === 'function' && valeFolkStandIn({ kind: row.kind || p.kind }) && !(typeof VALE_FOLK_LIVE !== 'undefined' && VALE_FOLK_LIVE)) next.col = 'soft';   // (the folk live their days, 94-garden-wonder-0vale-folk.js: he walks, and his old seat on the quay is not drawn, so it blocks nothing)
+  if (data.version >= 5 && p.col === 'none' && typeof valeFolkStandIn === 'function' && valeFolkStandIn({ kind: row.kind || p.kind }) && !(typeof VALE_FOLK_LIVE !== 'undefined' && VALE_FOLK_LIVE)) next.col = 'soft';   // (the folk live their days, 94-garden-wonder-0vale-folk.js: he walks, and his old seat on the quay is not drawn, so it blocks nothing)
   else if (data.version >= 5 && p.door === null) next.door = null;   // an explicit removal must not retain a pre-island doorway
   // The v5 well moved to the village but retained a doorway ten cells east.
   // Repair only that authored row; later Designer placements keep their own doors.
@@ -65,6 +76,7 @@ function gardenIslandStaticRow(row) {
 /** The woodpile's authored anchor and ground contact, shared by paint and feet. */
 function gardenIslandLogStack(data) {
   data = data || (gardenIslandActive() ? gardenIslandData() : null);
+  if (data && data.version >= 6) return null;   // (its own rows say what stands: things.rows)
   const hut = data && data.version >= 5 && (data.static || []).find(p => p.id === 'ld-woodhut');
   if (!hut) return null;
   const W = data.world, x = hut.x + hut.w / 2 + 2.2, y = hut.y + hut.h + .4;
@@ -80,7 +92,7 @@ function gardenIslandLogStack(data) {
 const _GD_OLDWOOD_LAMPS = [[21.6, 66.6], [19.1, 69.6], [23.6, 77.1], [18.6, 80.6], [23.4, 85.2], [30.5, 85.6], [34.2, 77.6]];
 function gardenIslandOldWoodLamps(data) {
   data = data || (gardenIslandActive() ? gardenIslandData() : null);
-  if (!data || data.version < 5 || !(data.regions || []).some(r => r.id === 'southwest-ruins')) return [];
+  if (!data || data.version < 5 || data.version >= 6 || !(data.regions || []).some(r => r.id === 'southwest-ruins')) return [];
   // (round 3: the Whispering woodland's forks have the same lamps, at the spots its layout names: presentation.woodland.lamps)
   const wood = (data.presentation && data.presentation.woodland && data.presentation.woodland.lamps) || [];
   if (data._oldLamps) return data._oldLamps;
@@ -103,7 +115,7 @@ function gardenIslandOldWoodLamps(data) {
 /** The postern: a gap in the old woodland's east wall where its circuit meets the cottage lane, marked by two stone piers at the path's edges. Cells. */
 function gardenIslandPosternPiers(data) {
   data = data || (gardenIslandActive() ? gardenIslandData() : null);
-  const sc = data && data.version >= 5 && ((data.presentation && data.presentation.shortcuts) || []).find(s => s.id === 'postern');
+  const sc = data && data.version === 5 && ((data.presentation && data.presentation.shortcuts) || []).find(s => s.id === 'postern');
   if (!sc || !sc.at) return [];
   return [[sc.at[0] + .3, sc.at[1] - 1.05], [sc.at[0] + .55, sc.at[1] + 1.25]].map(([x, y]) => ({ x, y, foot: { x0: x - .28, y0: y - .34, x1: x + .28, y1: y + .14 } }));   // (village fix round 1: as deep as the pier stands on the ground, so the feet stop at its stones and never stand on its foot)
 }
@@ -156,7 +168,7 @@ function _gardenIslandInLoop(x, y, points) {
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const a = points[i], b = points[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }
   return inside;
 }
-function gardenIslandLandContains(x, y) { return Number.isFinite(x) && Number.isFinite(y) && gardenIslandGeometry().land.some(points => _gardenIslandInLoop(x, y, points)); }
+function gardenIslandLandContains(x, y) { const c6 = gardenIslandCells6(); if (c6) return _gi6At(c6, 'terrain', x, y) > 0; return Number.isFinite(x) && Number.isFinite(y) && gardenIslandGeometry().land.some(points => _gardenIslandInLoop(x, y, points)); }
 function gardenIslandOceanContains(x, y) { const W = GARDEN_WORLD; return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < W.cols && y < W.rows && !gardenIslandLandContains(x, y); }
 function _gardenIslandRect(x, y, r) { return x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h; }
 // (speed pass) each outline's box is tried before the outline (every cell of the map asks once, and walking asks for points): the
@@ -164,6 +176,7 @@ function _gardenIslandRect(x, y, r) { return x >= r.x && y >= r.y && x < r.x + r
 const _gardenIslandFreshBoxes = new WeakMap();
 function _gardenIslandLoopBox(points) { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of points || []) { const x = p[0], y = p[1]; if (!Number.isFinite(x) || !Number.isFinite(y)) return [-Infinity, -Infinity, Infinity, Infinity]; if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; } return [x0 - 1e-6, y0 - 1e-6, x1 + 1e-6, y1 + 1e-6]; }
 function _gardenIslandFreshwaterTest(G, cx, cy) {
+  const c6 = gardenIslandCells6(); if (c6) return _gi6At(c6, 'terrain', cx, cy) === 2;
   const F = G.freshwater; let B = _gardenIslandFreshBoxes.get(F); if (!B) { B = F.map(p => p.boundary ? _gardenIslandLoopBox(p.boundary) : null); _gardenIslandFreshBoxes.set(F, B); }
   for (let i = 0; i < F.length; i++) { const p = F[i]; if (p.boundary) { const b = B[i]; if (cx < b[0] || cy < b[1] || cx > b[2] || cy > b[3]) continue; if (_gardenIslandInLoop(cx, cy, p.boundary)) return true; } else if (_gardenIslandRect(cx, cy, p.wet)) return true; }
   return false;
@@ -253,6 +266,15 @@ function gardenIslandCrossingGeometry() {
   if (_gardenIslandDerived.crossings) return _gardenIslandDerived.crossings;
   const D = gardenIslandData(), W = GARDEN_WORLD, pres = D.presentation || {}, result = [];
   if (D.version < 5) return _gardenIslandDerived.crossings = result;
+  if (D.version >= 6) {   // every bridge is authored bank to bank: its own line, width and heights
+    for (const c of pres.crossings || []) {
+      const L = c.line, A = L[0], B = L[L.length - 1], a = { x: A[0] * W.cellW, y: W.sky + A[1] * W.cellH }, b = { x: B[0] * W.cellW, y: W.sky + B[1] * W.cellH }, length = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / length, uy = (b.y - a.y) / length, halfWidth = c.w * W.cellW / 2;
+      const deckPoint = (t, s) => ({ x: a.x + (b.x - a.x) * t - uy * s, y: a.y + (b.y - a.y) * t + ux * s }), at = p => ({ x: p.x / W.cellW, y: (p.y - W.sky) / W.cellH }), support = [at(deckPoint(0, -halfWidth)), at(deckPoint(1, -halfWidth)), at(deckPoint(1, halfWidth)), at(deckPoint(0, halfWidth))];
+      const river = pres.rivers && pres.rivers[c.over], hw = river && river.halfWidth || 1, mid = { x: c.x, y: c.y, tx: -uy, ty: ux }, points = [-1, 1].flatMap(k => [-1, 1].map(j => ({ x: c.x + mid.tx * k * 1.4 + ux * j * k * hw, y: c.y + mid.ty * k * 1.4 + uy * j * k * hw }))), count = Math.max(3, Math.round(length / 21));
+      result.push({ id: 'crossing-water:' + c.id, crossing: c, over: c.over, kind: c.kind, points, support, holes: [support], mid, span: null, a, b, length, halfWidth, deckPoint, stones: { count, alongRadius: .5 * length / count, acrossRadius: halfWidth } });
+    }
+    return _gardenIslandDerived.crossings = result;
+  }
   const cell = p => ({ x: p.x / W.cellW, y: (p.y - W.sky) / W.cellH });
   for (const c of pres.crossings || []) {
     const river = pres.rivers && pres.rivers[c.over]; if (!river || !river.line || river.line.length < 2) continue;
@@ -292,6 +314,7 @@ function gardenIslandInPolygon(x, y, points) {
   let on = false; for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const a = points[i], b = points[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) on = !on; } return on;
 }
 function gardenIslandFreshwaterContains(x, y) {
+  const c6 = gardenIslandCells6(); if (c6) return _gi6At(c6, 'terrain', x, y) === 2;
   const crossings = gardenIslandCrossingGeometry();
   if (crossings.some(c => gardenIslandInPolygon(x, y, c.support))) return false;
   return _gardenIslandFreshwaterTest(gardenIslandGeometry(), x, y) || crossings.some(c => gardenIslandInPolygon(x, y, c.points));
@@ -329,12 +352,13 @@ function gardenIslandFreshwaterCell(x, y) {
 }
 /** Authored frontier regions share the same contours with drawing, walking and visits. */
 function gardenIslandRegionForZone(zone) { return (gardenIslandData().regions || []).find(region => region.zone === Number(zone)) || null; }
-function _gardenIslandRegionForKnownLand(x, y) { return (gardenIslandData().regions || []).find(region => (region.polygons || []).some(points => _gardenIslandInLoop(x, y, points))) || null; }
+function _gardenIslandRegionForKnownLand(x, y) { const c6 = gardenIslandCells6(); if (c6) return c6.regions.get(_gi6At(c6, 'zone', x, y)) || null; return (gardenIslandData().regions || []).find(region => (region.polygons || []).some(points => _gardenIslandInLoop(x, y, points))) || null; }
 // (vf-perf) answered once per point for the layout and coast it was read from: painters ask it for every cell of the map on each
 // repaint (a level-up's compose spent a second in these outline tests), and the same points come back every time
 let _gardenIslandRegionMemo = null;
 function gardenIslandRegionAt(x, y) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  const c6 = gardenIslandCells6(); if (c6) return _gi6At(c6, 'terrain', x, y) ? _gardenIslandRegionForKnownLand(x, y) : null;
   const D = gardenIslandData(), G = typeof gardenIslandGeometry === 'function' ? gardenIslandGeometry() : null; let M = _gardenIslandRegionMemo;
   if (!M || M.D !== D || M.G !== G || M.m.size > 250000) M = _gardenIslandRegionMemo = { D, G, m: new Map() };
   const k = x + ',' + y; if (M.m.has(k)) return M.m.get(k);
@@ -368,7 +392,8 @@ function gardenIslandRouteWidthAt(route, x, y) {
  * and <= boundary comparison are identical to gardenIslandCoastDistance. */
 function _gardenIslandBeachCells() {
   if (_gardenIslandDerived.beachCells) return _gardenIslandDerived.beachCells;
-  const W = GARDEN_WORLD, radius = gardenIslandData().coast.beachWidthPx, cells = new Uint8Array(W.cols * W.rows);
+  const W = GARDEN_WORLD, radius = gardenIslandData().coast.beachWidthPx, cells = new Uint8Array(W.cols * W.rows), c6 = gardenIslandCells6();
+  if (c6) { for (let i = 0; i < cells.length; i++) cells[i] = c6.terrain[i] === 3 ? 1 : 0; return _gardenIslandDerived.beachCells = cells; }
   for (const points of gardenIslandGeometry().land) for (let i = 0; i < points.length; i++) {
     const a = points[i], b = points[(i + 1) % points.length], ax = a[0] * W.cellW, ay = a[1] * W.cellH, bx = b[0] * W.cellW, by = b[1] * W.cellH, dx = (b[0] - a[0]) * W.cellW, dy = (b[1] - a[1]) * W.cellH;
     // Keep the bounds conservative: boundary and winding never decide membership here.
@@ -412,7 +437,15 @@ function _gardenIslandBase() {
   for (let i = 0; i < n; i++) cells[i] = _gardenIslandBaseCellAt(i);
   return _gardenIslandDerived.base = cells;
 }
+/** A cell of layout 6, from its own grids: nothing is worked out from outlines here. */
+function _gardenIslandBaseWork6(c, x, y) {
+  const D = c.D, i = y * c.C + x, t = c.terrain[i], land = t > 0, route = c.route[i] ? D.routes[c.route[i] - 1] : null, prop = c.static[i] ? D.static[c.static[i] - 1] : null, region = land ? c.regions.get(c.zone[i]) : null, hold = c.hold[i];
+  const side = D.reservedSidePiers.find(p => _gardenIslandRect(x + .5, y + .5, p.reserved) || _gardenIslandRect(x + .5, y + .5, p.apron)), rock = t === 4, reservation = rock ? 'landform' : prop ? 'static' : hold === 2 ? 'apron' : route ? 'route' : side ? 'future-pier' : hold ? 'static' : '';
+  return Object.freeze({ inside: true, land, ocean: !land, freshwater: t === 2, beach: t === 3, region: region && region.id || '', regionZone: region && region.zone || 0, solid: rock, landformId: rock ? 'rock' : '', route: route && route.id || '', routePublic: !!(route && route.public), routeLevel: route && route.level || 1, routeZone: route && route.zone || 0, gateId: route && route.gateId || '', reserved: !!reservation, reservation, staticId: prop && prop.id || '',
+    reason: rock ? 'Rock stands here' : prop ? 'Something stands here' : hold === 2 ? 'Keep the doorway clear' : route ? 'Keep the path clear' : side ? 'Reserved for a later pier' : hold ? 'Something stands here' : '', district: region && region.id || '', districtLevel: region && region.level || 1 });
+}
 function _gardenIslandBaseWork(x, y) {
+  const c6 = gardenIslandCells6(); if (c6) return _gardenIslandBaseWork6(c6, x, y);
   const W = GARDEN_WORLD, data = gardenIslandData(), beachCells = _gardenIslandBeachCells(), boxes = _gardenIslandBaseBoxes(data);
   {
     const cx = x + .5, cy = y + .5, land = gardenIslandLandContains(cx, cy), ocean = !land, freshwater = land && gardenIslandFreshwaterCell(x, y), beach = land && !freshwater && !!beachCells[y * W.cols + x];
@@ -451,7 +484,7 @@ function gardenIslandZoneAt(x, y) {
 const GARDEN_SIGHT_REACH = Object.freeze({ 'ld-barn': [-92, -176, 96], 'ld-barrels': [-42, -84, 56], 'ld-beacon': [-34, -134, 36], 'ld-boathouse': [-84, -190, 86], 'ld-boles': [-70, -60, 72], 'ld-cairn': [-42, -96, 46], 'ld-chapel': [-84, -204, 84], 'ld-churn': [-34, -56, 34], 'ld-clamp': [-52, -44, 66], 'ld-cross': [-34, -120, 36], 'ld-driftwood': [-62, -108, 62], 'ld-folly': [-52, -272, 54], 'ld-frog': [-44, -54, 46], 'ld-grotto': [-82, -128, 84], 'ld-hide': [-76, -100, 80], 'ld-hollow': [-104, -246, 106], 'ld-house': [-62, -140, 64], 'ld-hull': [-60, -58, 62], 'ld-hut': [-70, -138, 72], 'ld-icehouse': [-66, -84, 66], 'ld-labyrinth': [-74, -66, 76], 'ld-lighthouse': [-46, -274, 48], 'ld-mile': [-24, -50, 64], 'ld-mill': [-134, -224, 92], 'ld-oldhouse': [-64, -146, 64], 'ld-orchard-wall': [-64, -72, 66], 'ld-pump': [-66, -94, 68], 'ld-ring': [-46, -70, 48], 'ld-smoke': [-80, -156, 82], 'ld-statue': [-32, -118, 58], 'ld-stones': [-112, -104, 118], 'ld-stump': [-72, -92, 74], 'ld-sunk': [-56, -42, 56], 'ld-tower': [-84, -250, 86], 'ld-treehouse': [-130, -262, 126], 'ld-warren': [-80, -46, 82], 'ld-wish': [-36, -96, 36], 'ld-woodhut': [-74, -180, 76] });
 function gardenIslandSightGround() {
   if (_gardenIslandDerived.sightGround) return _gardenIslandDerived.sightGround;
-  const data = gardenIslandData(), W = data.world, out = new Set();
+  const data = gardenIslandData(), W = data.world, out = new Set(); if (data.version >= 6) return _gardenIslandDerived.sightGround = out;   // (its generator keeps every plot clear of what stands there)
   if (data.version >= 5) for (const p of data.static || []) {
     const b = GARDEN_SIGHT_REACH[p.id]; if (!b || p.col === 'none') continue;
     const w = p.w || 1, h = p.h || 1, mid = (p.x + w / 2) * W.cellW;

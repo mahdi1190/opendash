@@ -12,6 +12,7 @@ derived from OpenStreetMap and hill outlines derived from open elevation data
 |---|---|---|---|---|
 | Apache ECharts | 5.6.1 | Charts in Finances | Apache License 2.0 (`Apache-2.0`) | `vendor/echarts.LICENSE`, `vendor/echarts.NOTICE` |
 | Phaser | 4.2.1 | Optional WebGL garden renderer; loaded on first use | MIT (`MIT`) | `vendor/phaser/LICENSE`, `vendor/phaser/SOURCE.md` |
+| three.js | 0.188.0 | The garden's 3D world; loaded on first use | MIT (`MIT`) | `vendor/three/LICENSE`, `vendor/three/SOURCE.md` |
 | Inter (rsms/inter), variable, Latin subset | 4.x | The interface font | SIL Open Font License 1.1 (`OFL-1.1`) | `vendor/fonts/Inter-OFL.txt` |
 | Lucide icons (lucide-static), subset as an SVG sprite | current | Interface icons | ISC License (`ISC`); the Feather-derived icons MIT (`MIT`) | `vendor/icons/Lucide-LICENSE.txt` |
 | GeoNames cities15000 and countryInfo, a subset | 2026-10 | The travel features' city and country tables (`src/app/69-travel-data.js`) | Creative Commons Attribution 4.0 (`CC-BY-4.0`) | below |

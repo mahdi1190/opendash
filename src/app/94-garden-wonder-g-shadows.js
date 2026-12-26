@@ -44,7 +44,8 @@ function _wshPlace() {
   const m = gardenHere(), saved = m.visit ? _wdTheir(m).sa : gardenShadowCourtyardAnchor();
   if (m.visit) { if (!saved) return false; _wsh.centre = { x: saved[0] / 100, y: saved[1] / 100 }; return true; }
   const start = GARDEN_WORLD.start, from = _wshDry(start) ? start : wdFreeNear(start.x, start.y, 2); if (!from) return false;
-  const candidates = [{ x: 35.5, y: 13.5 }, { x: 36.5, y: 13.5 }, { x: 34.5, y: 13.5 }, { x: 35.5, y: 13 }, { x: 36, y: 13 }]; if (saved) candidates.unshift({ x: saved[0] / 100, y: saved[1] / 100 });
+  const candidates = [{ x: 35.5, y: 13.5 }, { x: 36.5, y: 13.5 }, { x: 34.5, y: 13.5 }, { x: 35.5, y: 13 }, { x: 36, y: 13 }]; if (GARDEN_WORLD.v >= 6) { candidates.length = 0; for (let r = 4; r <= 26; r += 2) for (let a = 0; a < r * 2; a++) { const t = a / (r * 2) * Math.PI * 2; candidates.push({ x: Math.round((start.x + Math.cos(t) * r) * 2) / 2, y: Math.round((start.y + Math.sin(t) * r) * 2) / 2 }); } }
+  if (saved) candidates.unshift({ x: saved[0] / 100, y: saved[1] / 100 });
   for (const c of candidates) {
     const targets = [[-88, 10], ...WSH_LAMPS.x.map(x => [x, WSH_LAMPS.y])];
     for (let i = 0; i < 3; i++) for (const notch of [0, 4]) { const row = WSH_INITIAL.slice(); row[2 + i * 2] = notch; const p = _wshPoint(row, i); targets.push([p.x, p.y]); }

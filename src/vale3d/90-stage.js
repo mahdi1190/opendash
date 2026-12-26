@@ -1,0 +1,59 @@
+/* ============================================================
+   THE STAGE: renderer, camera, sun and the hour. V.start(host, box) -> V.render(now) each frame -> V.stop().
+   ============================================================ */
+const S = V.stage = { cam: { yaw: 0, dist: 15, want: 15, pitch: .86, x: 48, z: 43, y: 0, init: false } };
+/* The light through the day: hour -> sun colour and strength, sky (from above), bounce (from below), fog, night. */
+const DAY = [
+  [0, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1], [4.6, '#7f9be8', .6, '#22386e', '#161f3c', .8, '#121d3c', 1], [6, '#ff9d6e', 1.7, '#7c8bc4', '#544757', 1.1, '#c79892', .5],
+  [7.6, '#ffcf94', 3.0, '#93b8e2', '#6d6a4c', 1.2, '#bccbd8', 0], [12, '#fff0d2', 3.7, '#a3cbef', '#76804e', 1.25, '#b3d0de', 0], [16, '#ffdda2', 3.5, '#9cc0e8', '#7e754a', 1.2, '#c6d2d4', 0],
+  [18.2, '#ffab61', 3.0, '#9aa3cc', '#6c5a42', 1.35, '#d9ab86', .15], [19.6, '#b98a9c', 1.0, '#53669e', '#343650', 1.15, '#56567f', .78], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
+const cA = new THREE.Color(), cB = new THREE.Color();
+function lightAt(h, short) {
+  // a winter evening comes earlier: the hours are bent about noon by how short the day is
+  h = ((h % 24) + 24) % 24; const s = short || 0; h = h < 12 ? 12 - (12 - h) * (1 + s * .16) : 12 + (h - 12) * (1 + s * .2); h = clamp(h, 0, 23.99);
+  let i = 0; while (i < DAY.length - 2 && DAY[i + 1][0] <= h) i++; const a = DAY[i], b = DAY[i + 1], t = sstep(0, 1, (h - a[0]) / (b[0] - a[0])), c = (k) => cA.set(a[k]).lerp(cB.set(b[k]), t).clone(), n = (k) => lerp(a[k], b[k], t);
+  return { sun: c(1), sunI: n(2), sky: c(3), ground: c(4), hemiI: n(5), fog: c(6), night: n(7), h };
+}
+V.lightAt = lightAt;
+const SEASON = {
+  spring: { a: '#7fae47', b: '#4c8239', tip: '#c6d468', dry: '#a9b45e', leaf: 1, autumn: 0, blossom: 1 }, summer: { a: '#7f9f3f', b: '#486f38', tip: '#c3c25c', dry: '#b99c52', leaf: 1, autumn: 0, blossom: 0 },
+  autumn: { a: '#959540', b: '#6b7634', tip: '#cfae50', dry: '#b9803a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
+V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.value.set(s.a); U.uGrassB.value.set(s.b); U.uGrassTip.value.set(s.tip); U.uDry.value.set(s.dry); U.uLeaf.value = s.leaf; U.uAutumn.value = s.autumn; U.uBlossom.value = s.blossom; S.season = name; for (const p of V.parts) if (p.season) p.season(name); };
+
+V.start = function (host, opt) {
+  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.02;
+  r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; host.appendChild(r.domElement); S.host = host;
+  const sc = S.scene = new THREE.Scene(); sc.background = new THREE.Color('#bfe0f2'); sc.fog = new THREE.Fog('#bfe0f2', 34, 90);
+  S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420);
+  const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 90; sc.add(sun, sun.target);
+  S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi);
+  S.land = new THREE.Group(); sc.add(S.land); S.things = new THREE.Group(); sc.add(S.things); S.actors = new THREE.Group(); sc.add(S.actors);
+  V.buildLand(S.land); for (const p of V.parts) if (p.build) p.build(S); V.setSeason(opt.season || 'summer'); V.resize(); return S;
+};
+V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
+V.setLight = function (hour, short) {
+  const q = S.light = lightAt(hour, short), a = (q.h - 6) / 13 * Math.PI, day = q.h > 5.5 && q.h < 19.8, dir = day ? U.uSunDir.value.set(-Math.cos(a) * .85, .35 + Math.sin(a) * .75, .42).normalize() : U.uSunDir.value.set(.45, .8, .35).normalize();
+  S.sun.color.copy(q.sun); S.sun.intensity = q.sunI * (1 - .45 * (S.gloom || 0)) * (1 - .34 * U.uSnow.value * (1 - q.night)); if (U.uSnow.value > .01) S.sun.color.lerp(cA.set('#e9effa'), .55 * U.uSnow.value * (1 - q.night) * (q.h > 8 && q.h < 16.5 ? 1 : .3)); S.hemi.color.copy(q.sky); S.hemi.groundColor.copy(q.ground); S.hemi.intensity = q.hemiI * (1 + .2 * U.uSnow.value * (1 - q.night)); S.scene.fog.color.copy(q.fog); S.scene.background.copy(q.fog); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
+};
+const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
+V.aim = function (x, y, dt, snap) {
+  const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
+  const pitch = clamp(.47 + (c.dist - 7) * .017, .45, .98), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
+  U.uFocus.value.set(c.x, c.y, c.z); const e = 8 + c.dist * .85, sh = S.sun.shadow.camera, tx = 2 * e / 2048; sh.left = -e; sh.right = e; sh.top = e; sh.bottom = -e; sh.updateProjectionMatrix();
+  S.sun.target.position.set(Math.round(c.x / tx) * tx, c.y, Math.round((c.z - 2) / tx) * tx); S.sun.position.copy(S.sun.target.position).addScaledVector(U.uSunDir.value, 45);
+  S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; const n = Math.max(30, c.dist * 2.6); L.grassArea.value.set(Math.min(64, n * Math.min(1.5, S.camera.aspect * .62)), n * .9);
+};
+/** Screen (canvas CSS pixels) -> the ground, in cells, by walking the ray down onto the height field. */
+V.point = function (sx, sy) {
+  nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const o = ray.ray.origin, d = ray.ray.direction; let t = Math.max(0, (o.y - 9) / -d.y), last = t; if (!(d.y < 0)) return null;
+  for (let i = 0; i < 220; i++) { v0.copy(d).multiplyScalar(t).add(o); const gx = v0.x, gy = v0.z / ZS, g = V.surf(gx, gy); if (v0.y <= g) { let a = last, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; v0.copy(d).multiplyScalar(m).add(o); const q = V.surf(v0.x, v0.z / ZS); if (v0.y <= q) b = m; else a = m; } return { x: v0.x, y: v0.z / ZS }; } last = t; t += Math.max(.06, (v0.y - g) * .5); }
+  return { x: v0.x, y: v0.z / ZS };
+};
+/** Cells (and a lift in units) -> canvas CSS pixels. */
+V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
+V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
+/* Smooth before sharp: when the median frame runs long the picture is drawn a little smaller (the screen stretches it, hardly seen), and back up when there is room. */
+const PACE = V.pace = { f: [], q: 1, hold: 0, steps: [1, .88, .77, .67, .58] }; let paceI = 0;
+V.keepPace = function (ms) { if (ms > 200 || V.cine === 'load') return; PACE.f.push(ms); if (PACE.f.length < 45) return; const m = PACE.f.sort((a, b) => a - b)[Math.floor(PACE.f.length * .6)]; PACE.f = []; PACE.ms = m; const now = V.t; if (now < PACE.hold) return; if (m > 9.5 && paceI < PACE.steps.length - 1) { paceI++; PACE.hold = now + 1.2; PACE.tried = now; } else if (m < 6.9 && paceI > 0 && now - (PACE.tried || 0) > 12) { paceI--; PACE.hold = now + 3; PACE.tried = now; } else return; S.quality = PACE.q = PACE.steps[paceI]; V.resize(); };
+V.draw = function () { const sm = S.r.shadowMap; sm.autoUpdate = false; if (V.frame % 2 || !S.shadowed) { sm.needsUpdate = true; S.shadowed = true; } if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); };
+V.stop = function () { V.ends.abort(); if (!S.r) return; S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.forceContextLoss(); S.r.domElement.remove(); S.r = null; };

@@ -1,4 +1,5 @@
-/* Graphics choices for the classic garden and the native Phaser game scene. */
+/* Graphics choices: the 3D vale (the usual one), the older painted scene, the classic drawing. */
+function gardenGraphicsMode(e) { return e === 'standard' ? 'standard' : e === 'painted' ? 'painted' : '3d'; }
 function gardenGraphicsOpen() {
   let close = null, applying = false;
   const body = document.createElement('div');
@@ -9,12 +10,12 @@ function gardenGraphicsOpen() {
   body.appendChild(lead);
   const group = document.createElement('fieldset');
   const legend = document.createElement('legend'); legend.textContent = 'Garden graphics'; group.appendChild(legend);
-  const choices = [['standard', 'Classic', 'The original garden artwork and browser renderer.'], ['phaser', 'Painted', 'The vale and its rooms painted as a game scene, with light and weather. The usual choice.']];
+  const choices = [['3d', '3D', 'The vale as a real place, with light, weather and depth. The usual choice, and the smoothest.'], ['painted', 'Painted', 'The older flat painting of the vale.'], ['standard', 'Classic', 'The first garden artwork, for computers without graphics.']];
   const inputs = [];
   for (const [value, label, detail] of choices) {
     const row = document.createElement('label'); row.className = 'gd-graphics-choice';
     const input = document.createElement('input'); input.type = 'radio'; input.name = 'garden-rendering'; input.value = value;
-    input.checked = value === (prefs.renderEngine === 'standard' ? 'standard' : 'phaser');
+    input.checked = value === gardenGraphicsMode(prefs.renderEngine);
     const text = document.createElement('span'), name = document.createElement('strong'), hint = document.createElement('small');
     name.textContent = label; hint.textContent = detail; text.append(name, hint); row.append(input, text); group.appendChild(row); inputs.push(input);
   }
@@ -26,12 +27,14 @@ function gardenGraphicsOpen() {
   const refreshStatus = () => {
     if (applying) return;
     const graphics = window.GardenNative && GardenNative.status ? GardenNative.status() : window.GardenPhaser && GardenPhaser.status ? GardenPhaser.status() : null;
-    const mode = _gdpPrefs().renderEngine === 'standard' ? 'standard' : 'phaser';
+    const mode = gardenGraphicsMode(_gdpPrefs().renderEngine), three = window.GardenVale3D ? GardenVale3D.status() : {};
     if (mode === 'standard') status.textContent = 'Classic graphics are selected.';
-    else if (graphics && graphics.ready) status.textContent = graphics.room ? 'Phaser is drawing the indoor scene.' : 'Phaser is drawing the garden.';
-    else if (graphics && graphics.lastError) status.textContent = 'Phaser could not open the garden. You can switch to Classic.';
-    else if (window.GardenNative && GardenNative.active() || graphics && graphics.initialized) status.textContent = 'Opening the Phaser garden…';
-    else status.textContent = 'Phaser will open when you enter the garden.';
+    else if (mode === '3d' && three.failed) status.textContent = '3D could not start on this computer, so the painted garden is showing.';
+    else if (mode === '3d' && three.on) status.textContent = 'The garden is showing in 3D.';
+    else if (graphics && graphics.ready) status.textContent = graphics.room ? 'You are indoors.' : 'The garden is open.';
+    else if (graphics && graphics.lastError) status.textContent = 'The garden could not open like this. You can switch to Classic.';
+    else if (window.GardenNative && GardenNative.active() || graphics && graphics.initialized) status.textContent = 'Opening the garden…';
+    else status.textContent = 'It will show when you next open the garden.';
   };
   refreshStatus();
   body.appendChild(status);
@@ -39,14 +42,14 @@ function gardenGraphicsOpen() {
     actions: [{ label: 'Cancel', run: () => close && close() }, { label: 'Use these graphics', primary: true, run: async () => {
       if (applying) return false;
       const selected = inputs.find(i => i.checked), mode = selected ? selected.value : 'standard';
-      const currentMode = _gdpPrefs().renderEngine === 'standard' ? 'standard' : 'phaser';
+      const currentMode = gardenGraphicsMode(_gdpPrefs().renderEngine);
       const styleChanged = false;
-      if (mode === currentMode && !styleChanged && (mode !== 'phaser' || window.GardenNative && GardenNative.status().ready)) { if (close) close(); return; }
+      if (mode === currentMode && !styleChanged && (mode === 'standard' || window.GardenNative && GardenNative.status().ready)) { if (close) close(); return; }
       applying = true;
-      if (mode === 'phaser') {
-        status.textContent = 'Loading Phaser…';
+      if (mode !== 'standard') {
+        status.textContent = 'Getting it ready…';
         try { await FreefloGameEngine.load(); }
-        catch (e) { applying = false; status.textContent = e.message || 'Phaser could not load. You can keep Classic graphics.'; return false; }
+        catch (e) { applying = false; status.textContent = e.message || 'It could not load. You can keep Classic graphics.'; return false; }
       }
       _gdpSetPref('renderEngine', mode);
       if (close) close();
@@ -67,4 +70,4 @@ function gardenGraphicsOpen() {
   });
   const refresh = setInterval(() => { if (!body.isConnected) { clearInterval(refresh); return; } refreshStatus(); }, 1000);
 }
-registerCommand({ id: 'garden-graphics', label: 'Garden graphics', icon: 'monitor', keywords: 'garden graphics classic smooth performance renderer phaser native lighting weather', run: gardenGraphicsOpen });
+registerCommand({ id: 'garden-graphics', label: 'Garden graphics', icon: 'monitor', keywords: 'garden graphics classic smooth performance renderer 3d painted lighting weather', run: gardenGraphicsOpen });

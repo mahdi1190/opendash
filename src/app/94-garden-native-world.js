@@ -385,7 +385,7 @@ window.GardenNativeWorld = (function () {
     // (asked before the terrain is painted too: the base ground and its grove stands are drawn first, and with packTerrain
     // still null the old generic star-crowned stands were planted on the fells under the painted ones; 19 Nov 2026)
     function terrainOwnsRegion(id) { return !!(window.GardenPaintedTerrain && (packTerrain || GardenPaintedTerrain.wanted()) && GardenPaintedTerrain.ownsRegion(id)); }
-    function packOn() { const on = !!(window.GardenNativePainted && GardenNativePainted.wanted() && GardenNativePainted.ready() && typeof gardenIslandActive === 'function' && gardenIslandActive()); if (on) GardenNativePainted.overLayer = rootNode._inner; return on; }
+    function packOn() { if (window.GardenVale3D && GardenVale3D.wanted()) return false; const on = !!(window.GardenNativePainted && GardenNativePainted.wanted() && GardenNativePainted.ready() && typeof gardenIslandActive === 'function' && gardenIslandActive()); if (on) GardenNativePainted.overLayer = rootNode._inner; return on; }
     function clearPack(repaint) { if (packGround) packGround.destroy(); if (packPlanting) packPlanting.destroy(); if (packTerrain) packTerrain.destroy(); packGround = packPlanting = packTerrain = null; if (window.GardenPaintNature) { if (repaint && GardenPaintNature.release) GardenPaintNature.release(); else GardenPaintNature.clear(); } }
     // Painted nature (94-garden-paint-*.js): the vale's water and woods, drawn from the layout.
     function natureLayers(sc, cellAt) { terrainCellAt = cellAt; if (window.GardenPaintNature) try { GardenPaintNature.paint(scene, rootNode._inner, objects._inner || objects.target, { W, data: GardenIslandLayout.data, season: sc.season, tod: sc.tod, cellAt }); } catch (e) { GardenNativePainted.lastError = String(e && e.stack || e); } }
@@ -613,6 +613,7 @@ window.GardenNativeWorld = (function () {
       return { cells, kinds, sig: kinds.size + ':' + sig };
     }
     function drawTerrain(m, sc, lake, cultivated, decks, staged) {
+      if (window.GardenVale3D && GardenVale3D.wanted()) { terrainCellAt = null; surfaceRevision++; frontierMetadata.revision = surfaceRevision; opening = false; return; }   // (the 3D world draws the land itself)
       terrainCellAt = null; if (openJob) { clearTimeout(openJob.timer); openJob = null; }   // (a whole repaint paints the painters itself)
       if (terrain._cache) terrain._uncache(); clearPierDecks(); clearPack(true);
       for (const chunk of terrainChunks.values()) { cacheQueue.delete(chunk.node); chunk.node.remove(); } terrainChunks.clear(); terrainBaseQueue.clear();
@@ -1385,7 +1386,7 @@ window.GardenNativeWorld = (function () {
         const frame = _gldIslandGateFrame(g), rec = paintedRecord(key, GardenPaintedProps.gateSignature(g, true, sc), () => GardenPaintedProps.gate(scene, g, sc, paintOpts, true), { kind: 'scenery', id: g.id, model: { id: g.id, kind: 'gate-open', x: frame.x / W.cellW - .5, y: (frame.y - W.sky) / W.cellH - 1, w: 1, h: 1 } }, frame.y + 2);
         if (rec) keep.add(key);
       }
-      if (typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length) {
+      if (!(window.GardenVale3D && GardenVale3D.wanted()) && typeof gardenIslandActive === 'function' && gardenIslandActive() && (gardenIslandData().regions || []).length) {
         for (const row of _gldIslandUnderstoryRows(sc)) if (!terrainOwnsRegion(row.region) && !(window.GardenPaintWood && GardenPaintWood.ownsRegion && GardenPaintWood.ownsRegion(row.region))) add('ground:understory:' + row.id, row.html, { kind: 'ground', id: row.id }, -9340);
         for (const row of _gldIslandLandformRows(sc)) if (!terrainOwns(row.landformKind)) add('landform:' + row.id, row.html, { kind: 'scenery', id: row.id, model: { id: row.id, kind: row.kind, x: row.x, y: row.y, w: row.w, h: row.h }, foot: row.foot }, row.foot.y - 2);
       }
@@ -1477,6 +1478,7 @@ window.GardenNativeWorld = (function () {
     function sortObjects() { if (!sorted) return; discoverSpecialMainActors(); (objects._inner || objects.target).sort('depth'); (rootNode._inner || root).sort('depth'); sorted = false; }
     function walkTo(pt, then, opts) {
       opts = opts || {}; if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+      if (typeof gardenTripTo === 'function') { const trip = gardenTripTo(pt, then, opts); if (trip != null) return trip; }   // (map v6) a spot on another floor: by its ladder or its steps
       const target = _gwFree(pt.x, pt.y) ? { x: pt.x, y: pt.y } : _gwNearestFreePt(pt.x, pt.y, opts.radius || 3);
       if (!target) { _gw.path = []; _gw.then = null; _gw.goal = null; return false; }
       const path = _gwRoute({ x: _gw.px, y: _gw.py }, target);
@@ -1490,6 +1492,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
+      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = 0; _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
@@ -1979,7 +1982,7 @@ window.GardenNativeWorld = (function () {
       if (!local && options.box) { const box = options.box.getBoundingClientRect(); x -= box.left; y -= box.top; }
       return { x: (camera.x + (x - camera.left) / camera.scale) / W.cellW, y: (camera.y + (y - camera.top) / camera.scale - W.sky) / W.cellH };
     }
-    function project(x, y, lift) { return { x: (x * W.cellW - camera.x) * camera.scale + camera.left, y: (W.sky + y * W.cellH - (lift || 0) - camera.y) * camera.scale + camera.top }; }
+    function project(x, y, lift) { if (window.GardenVale3D && GardenVale3D.on()) return GardenVale3D.project(x, y, lift); return { x: (x * W.cellW - camera.x) * camera.scale + camera.left, y: (W.sky + y * W.cellH - (lift || 0) - camera.y) * camera.scale + camera.top }; }
     function cameraControlsFor(prefs, result) {
       const fishing = !!(_gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx < GARDEN_ROOM_X), temporary = fishing || !!activityCamera;
       const mode = fishing ? fishViewMode : activityCamera ? activityCamera.mode : prefs.cam;
@@ -2146,6 +2149,7 @@ window.GardenNativeWorld = (function () {
       return preparation.poses.length - preparation.next;
     }
     function prepareCaches() {
+      if (window.GardenVale3D && GardenVale3D.wanted()) return;
       if (dead) return { ready: true, terrainReady: 0, terrainTotal: 0, terrainRequired: 0, terrainRequiredReady: 0, terrainDeferred: 0, pendingVisible: 0, pendingPlayerPoses: 0 };
       const started = performance.now();
       // Only loading calls this method. Compile one current-avatar pose per
@@ -2279,6 +2283,9 @@ window.GardenNativeWorld = (function () {
     function playerOcclusionState() { return { active: coveringCanopies.length + externalCanopies.length > 0, occluders: coveringCanopies.slice(), tracked: canopyOccluders.length, externalCoverage: externalCanopies.length, overlapping: externalCanopies.length > 0 && externalCanopies.length + coveringCanopies.length >= 2, silhouetteVisible, silhouetteBuilds, outline: silhouetteVisible, silhouetteBodies: silhouetteBodies.size, treeRootAlphaUnchanged: true, fadedCrowns: canopyOccluders.filter(crown => crown.faded).map(crown => ({ id: crown.id, alpha: crown.node.target.alpha, normalAlpha: crown.normalAlpha })) }; }
     const api = { root, rootNode, objectsNode: objects, actorsNode: actors, petsNode: pets, uiNode: ui, effectsNode: effects, playerNode, sync, update, prepareRender, prepareCaches, walkTo, actor, spawn: spec => actor(spec.id, spec.svg || '', spec.x, spec.y, spec), remove, point, project, pick, bounds, resize, cameraSet, cameraControls, zoom: step => cameraSet(null, step), camera: () => ({ ...camera }), model: () => model, playerState: () => ({ x: _gw.px, y: _gw.py, face: _gw.face, moving: _gw.moving }), entities: drawings, dynamic, occluders, forestTrunks: () => forestRows.filter(spec => drawings.has(spec.id)).map(spec => [+(spec.x / W.cellW).toFixed(2), +((spec.y - W.sky) / W.cellH).toFixed(2), gardenTrunkBoxWidth(17)]) /* (their drawn trunk is 17 px wide at the foot: 94-garden-native-scenery.js) */, lightSources: () => pointLights, renderStats: () => ({ staticObjects: drawings.size, visibleStatic, terrainChunks: terrainChunks.size, visibleTerrain, cacheQuality, terrainBaseQuality, terrainBaseReady, queuedTerrainBase: terrainBaseQueue.size, queuedCaches: cacheQueue.size, needGroundRings: needRings.size, mainCameraCull: { cameraId: mainExclusionCameraId, guardWorldPx: mainDrawingGuard, excludedDrawings: mainExcludedDrawings, specialActors: specialMainStatus() }, playerOcclusion: playerOcclusionState() }), setVisible: value => root.setVisible(value), depthChanged: () => { sorted = true; }, flushDepth: sortObjects, stopMoving: () => { _gw.path = []; _gw.then = null; _gw.hold = null; _gw.keys.clear(); _gw.spd = 0; }, destroy };
     api.effectsState = effectsState;
+    /** (the 3D world) the drawing kept under a key, and what the ground itself offers at a cell point (land for sale, signs). */
+    api.drawingOf = key => drawings.get(key) || null;
+    api.pickFlat = (x, y) => { const wx = x * W.cellW, wy = W.sky + y * W.cellH; for (const row of markers) if (wx >= row.x && wx <= row.x + row.width && wy >= row.y && wy <= row.y + row.height) return row; return null; };
     api.waterAt = (x, y) => waterRegions.length ? containsWater(x * GARDEN_WORLD.cellW, GARDEN_WORLD.sky + y * GARDEN_WORLD.cellH) : null;   // the water AS PAINTED (cells), null before it is drawn
     api.pierPiles = () => pierPiles; api.pierDecks = () => pierDeckRecords;   // (the depth lane: the piles a swimmer passes between, the deck drawn again over them)
     api.frontierState = () => frontierMetadata;
