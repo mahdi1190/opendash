@@ -211,6 +211,7 @@ function _glhAdd(ev) {
   if (!A) { A = _gllActor(ev); A.f = ev.f; _gll.actors.set(ev.w, A); }
   else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
   A.f = ev.f;
+  if (typeof _gfs !== 'undefined') { _gfs.dirty = true; _gfs.forceTell = true; _gfs.sentAt = 0; }   // (whoever has just come in is told about the fish now, not at the next quiet beat)
   if (!_glh.sprites.has(ev.w) && typeof gardenWorldAdd === 'function') _glh.sprites.set(ev.w, _gllSprite(A, () => _glhPersonMenu(A)));
   _glhQuickSoon();   // (the Say button shows while somebody is here)
   return A;
@@ -826,7 +827,7 @@ function _glhHoverBind() {
 /* ---------- your gate: who is here, what they may do, what happened ---------- */
 function _glhPersonMenu(A) {
   const f = A.f;
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gll-menu');
     el.appendChild(_gsvEl('b', null, A.n));
     { const carries = typeof gardenGearRow === 'function' ? gardenGearRow(A.g) : null; if (carries) el.appendChild(carries); }

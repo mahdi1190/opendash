@@ -360,7 +360,7 @@ function _glvActorGone(w) {
 }
 /* ---------- what you can say to someone ---------- */
 function _glvPersonMenu(A) {
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gll-menu');
     el.appendChild(_gsvEl('b', null, A.n));
     { const carries = typeof gardenGearRow === 'function' ? gardenGearRow(A.g) : null; if (carries) el.appendChild(carries); }
@@ -386,7 +386,7 @@ function _glvHigh5(A) {
 }
 function _glvGiveMenu(A) {
   const list = _gsvGiftables();
-  openPopover(A.root, (el, close) => {
+  openPopover(gardenFriendAnchor(A), (el, close) => {
     el.classList.add('gsv-pop', 'gsv-gifts');
     el.appendChild(_gsvEl('div', 'pop-label', `For ${A.n}`));
     const box = _gsvEl('div', 'gsv-gift-list');
