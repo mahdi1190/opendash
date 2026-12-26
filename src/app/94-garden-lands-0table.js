@@ -354,6 +354,7 @@ const GARDEN_LAND_FEATURES = (function () {
       used.add(key(x, y + 1));
       return Object.assign({}, f, { x, y, door: { x, y: y + 1 } });
     }
+    if (GARDEN_WORLD.v >= 6 && cells.length) return Object.assign({}, f, { x: cells[0][0], y: cells[0][1], door: { x: cells[0][0], y: cells[0][1] + 1 } });   // (a round green with no straight front: you choose its place anyway when you set it out)
     return f;   // (the throwaway check says if one has no spot; it is then not drawn or built)
   };
   return _gdMovable(_GLD_FEATURE_ROWS.map(place).map(f => { const q = f.sec ? _GLD_ROW.get(f.sec) : null; return q && q.lv > f.lv ? Object.assign({}, f, { lv: q.lv }) : f; }));   // (never before the zone it stands in)

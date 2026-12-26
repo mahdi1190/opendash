@@ -50,12 +50,13 @@ function _wdKindPt(kinds, dx, dy, more) {
   return Object.assign(o, more || {});
 }
 const _WD_LAKE = (GARDEN_AREAS.find(a => a.id === 'lake') || {}).water || { x: 0, y: 13, w: 28, h: 17 };
-const _WD_ISLE_C = Object.freeze({ cx: _WD_LAKE.x + _WD_LAKE.w * 0.786, cy: _WD_LAKE.y + _WD_LAKE.h * 0.535, rx: 3.5, ry: 2.3 });
+const _WD_SEAT6 = GARDEN_WORLD.v >= 6 && GardenIslandLayout.data.static.find(r => r.id === 'stone-seat') || null;   // map 6: the island in the Mere is a real one, with Wren's stone seat on it
+const _WD_ISLE_C = _WD_SEAT6 ? Object.freeze({ cx: _WD_SEAT6.cx, cy: _WD_SEAT6.cy + .6, rx: 3.5, ry: 2.3 }) : Object.freeze({ cx: _WD_LAKE.x + _WD_LAKE.w * 0.786, cy: _WD_LAKE.y + _WD_LAKE.h * 0.535, rx: 3.5, ry: 2.3 });
 const WD_AT = Object.freeze({   // world cells
   isle: _WD_ISLE_C,
   road: (() => { const a = _wdPt('tackle-shop', -0.9, 0), s = { x: a.x, y: _WD_LAKE.y - 0.3 }, e = { x: _WD_ISLE_C.cx - 0.8, y: _WD_ISLE_C.cy - _WD_ISLE_C.ry + 0.1 }, at = (t, bend) => [s.x + (e.x - s.x) * t + bend, s.y + (e.y - s.y) * t]; return Object.freeze([[s.x, s.y], at(0.33, -0.5), at(0.66, -0.3), [e.x, e.y]]); })(),
   willow: Object.freeze({ x: _WD_ISLE_C.cx + 0.2, y: _WD_ISLE_C.cy - 1.2 }),
-  seat: Object.freeze({ x: _WD_ISLE_C.cx - 1.1, y: _WD_ISLE_C.cy + 0.8 }),
+  seat: _WD_SEAT6 ? Object.freeze({ x: _WD_SEAT6.cx + .9, y: _WD_SEAT6.cy + .9 }) : Object.freeze({ x: _WD_ISLE_C.cx - 1.1, y: _WD_ISLE_C.cy + 0.8 }),
   bell: Object.freeze({ x: _WD_ISLE_C.cx + 1.9, y: _WD_ISLE_C.cy + 0.5 }),
   rowboat: Object.freeze({ x: _WD_ISLE_C.cx - 0.7, y: _WD_ISLE_C.cy - 2 }),
   rowHome: _wdPt('tackle-shop', -0.9, 0),

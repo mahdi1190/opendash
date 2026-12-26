@@ -402,7 +402,9 @@ function gardenLandEgg(id) {
 const _GD_STARTER_V3 = _gdF({ bed: _gdF({ x: 15, y: 13 }), start: _gdF({ x: 22, y: 17 }) });
 function gardenStarterCell(x, y, from) {
   const A = GardenIslandLayout.data.anchors || {}, to = from === 'bed' ? A.bed : A.start, base = _GD_STARTER_V3[from === 'bed' ? 'bed' : 'start'];
-  return to ? { x: x - base.x + to.x, y: y - base.y + to.y } : { x, y };
+  const p = to ? { x: x - base.x + to.x, y: y - base.y + to.y } : { x, y }, cells = GARDEN_WORLD.v >= 6 && from === 'bed' && GardenIslandLayout.data.sectionCells['lc-front-bed'];
+  if (cells && !cells.some(c => c[0] === p.x && c[1] === p.y)) { const q = cells.filter(c => c[1] < p.y).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (q) return { x: q[0], y: q[1] }; }   // (the bed's corners are rounded off on map 6)
+  return p;
 }
 const GARDEN_LAND_HEART = _gdF((GardenIslandLayout.data.anchors && GardenIslandLayout.data.anchors.heart) ? { x: GardenIslandLayout.data.anchors.heart.x, y: GardenIslandLayout.data.anchors.heart.y } : { x: 16, y: 13 });   // world cells: the old oak, at the back of the front bed (the island's own anchor)
 function _gldBackToBag(g, uid, pl, today) {

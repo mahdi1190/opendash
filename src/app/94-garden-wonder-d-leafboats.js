@@ -26,12 +26,14 @@ function _gleafPrepare() {
   if (_gleaf.spot && _gleaf.course) return true;
   const now = performance.now(); if (now < _gleaf.probeAt || typeof _gwFree !== 'function') return false; _gleaf.probeAt = now + 1500;
   const yards = [[31.5, 20.5], [30.5, 20.5], [32.5, 20.5], [29.5, 20.5], [33.5, 20.5]];
+  // map 6: from the leaf-boat docks the map stands at its still waters, whichever side the water lies
+  const T6 = GARDEN_WORLD.v >= 6 && gardenIslandData().things; if (T6) { yards.length = 0; for (const r of T6.rows) if (!r[4] && T6.kinds[r[0]] === 'leaf-boat-dock') for (let a = 0; a < 16; a++) yards.push([r[1] + Math.cos(a * .3927) * (a % 2 ? 1.6 : 1.1), r[2] + Math.sin(a * .3927) * (a % 2 ? 1.6 : 1.1)]); }
   for (const [x, y] of yards) {
     if (!_gwFree(x, y) || gardenWaterContainsPoint(x, y)) continue;
-    for (const dy of [1.8, 2.2, 2.6, 3]) for (const dx of [0, -.5, .5]) {
+    for (const dy of T6 ? [-1.8, 1.8, -2.4, 2.4, -3, 3, -3.6] : [1.8, 2.2, 2.6, 3]) for (const dx of [0, -.5, .5]) { const v = dy < 0 ? -1 : 1;
       const launch = { x: x + dx, y: y + dy }; if (!_gleafWet(launch.x, launch.y)) continue;
       for (const side of [1, -1]) {
-        const points = [launch, { x: launch.x + side * 2.3, y: launch.y + 1.4 }, { x: launch.x + side * .2, y: launch.y + 3.7 }, { x: launch.x - side * 2, y: launch.y + 1.9 }, { ...launch }];
+        const points = [launch, { x: launch.x + side * 2.3, y: launch.y + 1.4 * v }, { x: launch.x + side * .2, y: launch.y + 3.7 * v }, { x: launch.x - side * 2, y: launch.y + 1.9 * v }, { ...launch }];
         if (!points.every(p => _gleafWet(p.x, p.y)) || !points.slice(1).every((p, i) => _gleafSegmentWet(points[i], p))) continue;
         _gleaf.spot = { x, y }; _gleaf.course = points; _gleafRound(); return true;
       }
