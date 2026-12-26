@@ -963,6 +963,8 @@ function _gdTidy(g, today) {
 }
 
 /* ---------- moments (the Fun level gates them) ---------- */
+/** The first sentence of a note; somebody's words keep their full stop and closing mark. */
+function _gdFirstSaid(text) { const t = String(text).split('. ')[0]; return t.includes('“') && !t.includes('”') ? t + '.”' : t; }
 function _gdMoment(x) {
   _gdEmit(x.kind, x);
   try { if (x.kind === 'level' && x.level && typeof gardenLiveCheer === 'function') gardenLiveCheer('level', x.level); } catch (e) { /* only a cheer */ }   // 2.29.0: the others in a live garden see it
@@ -994,7 +996,7 @@ function _gdMoment(x) {
         }
       }
       const away = state.view !== 'garden' && !String(state.view || '').startsWith('garden:');
-      if (_gdOnPage() && typeof _gdgNote === 'function') _gdgNote(String(x.text).split('. ')[0], icon(x.icon || 'sprout'));   // in the garden, a note in the sky, not a toast
+      if (_gdOnPage() && typeof _gdgNote === 'function') _gdgNote(_gdFirstSaid(x.text), icon(x.icon || 'sprout'));   // in the garden, a note in the sky, not a toast
       else if (typeof toast === 'function') gardenToast(x.text, { icon: x.icon || 'sprout', kind: x.kind === 'level' || x.kind === 'ribbon' ? 'ok' : '', action: away ? { label: 'Open the garden', run: () => setView(x.kind === 'ribbon' ? 'garden:almanac' : 'garden') } : undefined });
       if (fun === 'full' && (x.kind === 'level' || x.kind === 'ribbon') && typeof _gdpBurst === 'function') _gdpBurst(x.kind);
     } catch (e) { /* the toast host is gone */ }
