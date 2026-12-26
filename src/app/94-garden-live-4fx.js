@@ -17,7 +17,7 @@ function gardenLiveFx(c, e, o) {
     if (c === 'hall' && (e === 'in' || e === 'out') && typeof gardenMarbleRoomChanged === 'function') gardenMarbleRoomChanged(e === 'in');
     const body = Object.assign({ c, e: String(e) }, o || {});
     for (const k of Object.keys(body)) if (body[k] == null || (body[k] === 0 && (k === 'n' || k === 'ql' || k === 'nw'))) delete body[k];
-    if (glFxOk(body)) return;
+    const why = glFxOk(body); if (why) { const R = _gll.refused || (_gll.refused = {}), k = c + ' ' + e + ': ' + why; R[k] = (R[k] || 0) + 1; return; }   // (counted, so a move friends never hear of can be found: _gll.refused in the console)
     if (c === 'fish' && e === 'cast') _gllGoNow();   // (where you really stand goes first: everyone's figure must be there for the line)
     if (c === 'got' && _gll.role === 'host' && typeof _glgOwnGot === 'function') _glgOwnGot(String(e), body.i);   // (the host's own catch counts towards a shared goal)
     if (_gll.role === 'visit') { if (_glvLive()) _glvSend('fx', body); return; }

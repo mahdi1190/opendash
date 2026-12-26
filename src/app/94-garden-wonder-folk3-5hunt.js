@@ -186,11 +186,11 @@ valeGameAdd('hunt', {
   words(score) { return score + ' found'; },
   podium(R) { return R.at; },
   folkWord(R) { let m = 0; R.data.spots.forEach((s, k) => { if (R.data.found[k]) m |= 1 << k; }); return 'h' + m; },
-  wire(R) { return R.data.spots.map((s, k) => [k, Math.floor(s.dig.x) * 100 + Math.floor(s.dig.y), Math.min(9, Math.round((s.dig.x % 1) * 9)) * 10 + Math.min(9, Math.round((s.dig.y % 1) * 9))]); },
+  wire(R) { return R.data.spots.map((s, k) => [k, Math.floor(s.dig.x) * 256 + Math.floor(s.dig.y), Math.min(9, Math.round((s.dig.x % 1) * 9)) * 10 + Math.min(9, Math.round((s.dig.y % 1) * 9))]); },
   /* ---------- a friend's screen ---------- */
   gStart(G) {
     const C = { things: typeof gardenAffordThings === 'function' ? gardenAffordThings() : [] };   // (the garden you are visiting: its own things)
-    G.spots = (G.l || []).map(r => ({ dig: { x: Math.floor(r[1] / 100) + Math.floor(r[2] / 10) / 9, y: (r[1] % 100) + (r[2] % 10) / 9, side: '' } }));
+    G.spots = (G.l || []).map(r => ({ dig: { x: Math.floor(r[1] / 256) + Math.floor(r[2] / 10) / 9, y: (r[1] % 256) + (r[2] % 10) / 9, side: '' } }));
     for (const s of G.spots) { let best = null, bd = 3; for (const t of C.things) { if (!VALE_HUNT_KINDS.includes(t.kind)) continue; const d = Math.hypot(t.x - s.dig.x, t.y - s.dig.y); if (d < bd) { bd = d; best = t; } } s.t = best || { x: s.dig.x, y: s.dig.y }; s.kind = best ? best.kind : 'place'; s.d = Math.hypot(s.t.x - G.at.x, s.t.y - G.at.y); s.dig.side = s.dig.y > s.t.y + 0.4 ? 'on its sunny side' : s.dig.y < s.t.y - 0.4 ? 'behind it' : s.dig.x > s.t.x ? 'on its east side' : 'on its west side'; s.clue = _vghClue(s, G.at, C); }
     G.mask = 0; G.shown = 0; G.mine = 0;
   },
