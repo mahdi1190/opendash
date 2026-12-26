@@ -165,8 +165,8 @@ const GARDEN_KINDS = Object.freeze({
   // homes of the vale's folk (94-garden-folk-0rules.js): small homes are placed through layout data (assets/garden/vale-folk.json) and
   // painted into their ground (94-garden-folk-2art.js): a door in a bank with a worn step, a mat and a pipe chimney; a holt in the roots
   // at a water edge. Nobody's home offers you a move of its own: knocking is the folk's (94-garden-wonder-0vale-folk.js)
-  burrow: { name: 'the burrow', art: 'burrow', place: true, w: 2.2, h: 0.5, solid: 'block', noPerch: true, home: true },
-  holt: { name: 'the holt', art: 'holt', place: true, w: 2.1, h: 0.45, solid: 'block', noPerch: true, home: true },
+  burrow: { name: 'the burrow', art: 'burrow', words: ['burrow'], place: true, w: 2.2, h: 0.5, solid: 'block', noPerch: true, home: true },
+  holt: { name: 'the holt', art: 'holt', words: ['holt'], place: true, w: 2.1, h: 0.45, solid: 'block', noPerch: true, home: true },
   nest: { name: 'the nest', place: true, w: 1, h: 0.4, noPerch: true, home: true },
   tent: { name: 'the tent', place: true, w: 1.6, h: 0.6, solid: 'block', noPerch: true, home: true },
   finds: { name: 'your finds', arts: ['finds'], words: ['finds'], noPerch: true },
@@ -182,7 +182,7 @@ const GARDEN_KINDS = Object.freeze({
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
   building: { name: 'the building', arts: ['hall', 'oldhouse', 'summer', 'boathouse', 'hide', 'smoke', 'shepherd', 'ice', 'grotto', 'temple', 'folly', 'hull', 'lectern', 'smoker', 'bench', 'cross', 'statue', 'topiary', 'gate', 'cairn', 'barrels', 'boles', 'beacon', 'warren', 'ring', 'frogstone', 'drift', 'cart', 'office', 'thatched-cottage', 'arch', 'bandstand', 'barrel', 'boots', 'circle', 'dew', 'help', 'kettle', 'lookout', 'moon', 'oak', 'observatory', 'rack', 'rg-fields', 'rg-garden', 'rg-hill', 'rg-lake', 'rg-marsh', 'rg-orchards', 'scarecrow', 'shelf', 'skeps', 'stars', 'stone', 'worms', 'chest'],
-    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'toposcope', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk'] },
+    words: ['house', 'hut', 'cottage', 'hall', 'office', 'tower', 'shed', 'folly', 'temple', 'grotto', 'icehouse', 'hide', 'beacon', 'cairn', 'cross', 'statue', 'journal', 'barrels', 'boles', 'warren', 'ring', 'frog', 'driftwood', 'hull', 'smoker', 'craft', 'press', 'bothy', 'toposcope', 'gate', 'box', 'arch', 'lamp', 'clamp', 'smoke', 'woodshed', 'quince', 'pippin', 'woodhut', 'oldhouse', 'labyrinth', 'boathouse', 'chapel', 'sunk', 'bakery', 'inn', 'stable', 'ropewalk', 'farm', 'kiln', 'glass'] },
 });
 /** Ground, read from the layout's own cells: what each type offers you and your pet. */
 const GARDEN_TERRAIN = Object.freeze({

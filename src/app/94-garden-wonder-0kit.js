@@ -66,11 +66,11 @@ const WD_AT = Object.freeze({   // world cells
   bench: _wdPt('reed-bank', -0.3, 0.4),
   trunk: _wdPt('reed-bank', 1.2, -0.58),
   rug: _wdPt('notice-board', -1, -2.8),
-  cairn: _wdPt('notice-board', -2, 0.25),
+  cairn: GARDEN_WORLD.v >= 6 ? _wdPt('notice-board', -1, 2.2) : _wdPt('notice-board', -2, 0.25),
   farShore: Object.freeze({ x0: _WD_LAKE.x + _WD_LAKE.w * 0.5, x1: _WD_LAKE.x + _WD_LAKE.w * 0.96, y: _WD_LAKE.y + _WD_LAKE.h * 0.8 }),
   lakeStars: Object.freeze({ x: _WD_LAKE.x + 1.2, y: _WD_LAKE.y + 2.2 }),
   feast: _wdPt('notice-board', 2.5, -2.3),
-  fire: _wdPt('camera-tripod', -0.5, 0.1),
+  fire: GARDEN_WORLD.v >= 6 ? _wdPt('camera-tripod', -2.5, 2.1) : _wdPt('camera-tripod', -0.5, 0.1),
   lanterns: _wdPt('pier', 0, 2.6),
   miceBack: _wdPt('sundial', -2, -2.4),
 });

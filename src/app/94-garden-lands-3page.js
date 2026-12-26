@@ -151,7 +151,7 @@ function gardenLandsPaint(m) {
     if (dig) want.set('dig', { x: dig.x + 0.5, y: dig.y + 0.7, svg: _gldDigArt(), hit: 0.45, label: 'Something is buried here', run: () => _gldSay(gardenLandDig(), null, 'gift') });
     for (const s of gardenLandForageSpots(m)) want.set('f' + s.i + m.season, { x: s.x + 0.5, y: s.y + 0.7, svg: _gldForageArt(m.season), hit: 0.4, label: 'Something to pick', run: () => _gldSay(gardenLandForage(s.i), null, 'leaf') });
     const cart = gardenLandCart(m);
-    if (cart) want.set('cart', { x: 43.5, y: 20.2, svg: _gldCartArt(), hit: 0.8, hitUp: 18, label: 'The weekend cart', run: () => _gldCartBubble() });
+    if (cart) want.set('cart', { ..._gldCartAt(), svg: _gldCartArt(), hit: 0.8, hitUp: 18, label: 'The weekend cart', run: () => _gldCartBubble() });
   }
   for (const [k, S] of _gldp.sprites) if (!want.has(k)) { S.remove(); _gldp.sprites.delete(k); }
   for (const [k, w] of want) {
@@ -159,10 +159,12 @@ function gardenLandsPaint(m) {
     _gldp.sprites.set(k, gardenWorldAdd({ id: 'gld-' + k, svg: w.svg, x: w.x, y: w.y, hit: w.hit, hitUp: w.hitUp || 0, label: w.label, cursor: 'hand', onClick: w.run }));
   }
 }
+/** Where the weekend cart stands: on the green, beside the market stall, wherever the map has put that. */
+function _gldCartAt() { const m = GARDEN_MAP6 && gardenIslandData().static.find(q => q.id === 'market-stall'); return m ? { x: m.cx - 3.2, y: m.cy + 2.4 } : { x: 43.5, y: 20.2 }; }
 function _gldCartBubble() {
   const m = gardenModel(), list = gardenLandCart(m) || [];
   const items = list.map(r => ({ ic: r.key.startsWith('seed:') ? 'sprout' : 'gift', n: r.bought ? '✓' : r.price, label: r.bought ? `${r.name}: sold` : `${r.name} for ${r.price} coins`, cls: r.bought ? 'is-off' : m.wallet.coins >= r.price ? 'is-go' : 'is-off', keep: false, run: (b) => _gldSay(gardenLandCartBuy(r.key), b, 'store') }));
-  gardenBubbleOpen({ x: 43.5, y: 19.1 }, { title: 'The weekend cart', sub: 'Here Saturdays and Sundays. Things you may not have reached yet, one of each.', items });
+  gardenBubbleOpen({ x: _gldCartAt().x, y: _gldCartAt().y - 1.1 }, { title: 'The weekend cart', sub: 'Here Saturdays and Sundays. Things you may not have reached yet, one of each.', items });
 }
 
 /* ---------- the land office ---------- */
