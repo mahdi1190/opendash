@@ -225,7 +225,9 @@ function _ghtClimbEnd() {
 }
 /* ---------- swimming ---------- */
 function _ghtWet(x, y) { try { return typeof _gksWetDrawn === 'function' ? _gksWetDrawn(x, y) : _gksWet(x, y); } catch (e) { return false; } }
-function _ghtSwimFree(x, y) { return _ghtWet(x, y) && _ghtWet(x - 0.18, y) && _ghtWet(x + 0.18, y) && _ghtWet(x, y - 0.12) && _ghtWet(x, y + 0.14) && !_ghtAfloat(x, y) && !(typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? _ghtLow6(x, y) : _ghtDeck(x, y)); }
+/** Water a swimmer can be in: on the big map also the water under a bridge, where the drawn water's outline stops at the bridge's edge. */
+function _ghtSwimWet(x, y) { if (_ghtWet(x, y)) return true; if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6 || !(_m6Sdf(_m6Data().full, x, y) > -.7)) return false; try { const V = window.Vale3D; return !!(V && V.height && V.waterY) && V.height(x, y) < V.waterY(x, y) - .3; } catch (e) { return false; } }
+function _ghtSwimFree(x, y) { return _ghtSwimWet(x, y) && _ghtSwimWet(x - 0.18, y) && _ghtSwimWet(x + 0.18, y) && _ghtSwimWet(x, y - 0.12) && _ghtSwimWet(x, y + 0.14) && !_ghtAfloat(x, y) && !(typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? _ghtLow6(x, y) : _ghtDeck(x, y)); }
 /** On the big map you swim under a bridge or a pier; only what lies close over the water (a line of stones, a low boardwalk) turns you. */
 function _ghtLow6(x, y) { if (!_ghtDeck6(x, y)) return false; const a = _ghtAbove(x, y, x, y); return a > -.2 && a < .42; }   // (lower still is the bed beside it)
 /** Is (x, y) on or under a way across the water (a bridge's deck, a weir walk, stepping stones: any crossing the layout lays, as its
@@ -244,7 +246,7 @@ function _ghtAfloat(x, y) {
   const now = performance.now();
   if (!_ght.afloat || now - _ght.afloatT > 4000) {
     _ght.afloatT = now; _ght.afloat = [];
-    try { for (const t of gardenAffordThings()) { if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue; const w = Math.max(0.5, t.w || 1), h = Math.max(0.3, Math.min(t.h || 1, 3)); if (_ghtWet(t.x, t.y - h / 2) || _ghtWet(t.x, t.y - 0.1)) _ght.afloat.push([t.x - w / 2, t.y - h, t.x + w / 2, t.y + 0.1]); } } catch (e) { /* none */ }
+    try { for (const t of gardenAffordThings()) { if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue; if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _ghtDeck6(t.x, t.y - .1) && _ghtAbove(t.x, t.y - .1, t.x, t.y - .1) > .42) continue; const w = Math.max(0.5, t.w || 1), h = Math.max(0.3, Math.min(t.h || 1, 3)); if (_ghtWet(t.x, t.y - h / 2) || _ghtWet(t.x, t.y - 0.1)) _ght.afloat.push([t.x - w / 2, t.y - h, t.x + w / 2, t.y + 0.1]); } } catch (e) { /* none */ }
   }
   for (const b of _ght.afloat) if (x > b[0] - 0.15 && x < b[2] + 0.15 && y > b[1] - 0.1 && y < b[3] + 0.15) return true;
   return false;
