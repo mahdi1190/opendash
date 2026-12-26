@@ -58,17 +58,17 @@ export async function loadMigrations(dir = MIG_DIR) {
 const stamp = () => new Date().toISOString().replace(/[:.]/g, '-');
 
 /** Copy the data folder (minus bulky derived folders) to <data>/backups/pre-migrate-<stamp>/. */
-export async function backupDataDir(dataDir) {
+export async function backupDataDir(dataDir, { onFile } = {}) {
   const p = dataPaths(dataDir);
   const dest = join(p.backups, `pre-migrate-${stamp()}`);
   const skip = (rel, isDir) => {
     const r = rel.replace(/\\/g, '/');
     // secrets/: an old <data>/secrets never gets a copy inside the (shared) data folder;
-    // hosts/: other computers' presence files are not data
-    return (isDir && (r === 'backups' || r === 'logs' || r === 'state/backups' || r === 'state/sync-backups' || r === 'secrets' || r === 'hosts'
+    // hosts/: other computers' presence files are not data; update-backup/: the previous version of the app, thousands of files
+    return (isDir && (r === 'backups' || r === 'logs' || r === 'state/backups' || r === 'state/sync-backups' || r === 'secrets' || r === 'hosts' || r === 'update-backup'
       || r === 'finance/_system/backups' || /(^|\/)__pycache__$/.test(r))) || /\.lock$/.test(r);
   };
-  const r = await copyTree(p.root, dest, { skip });
+  const r = await copyTree(p.root, dest, { skip, onFile });
   const { readdir, rm } = await import('node:fs/promises');
   const old = (await readdir(p.backups)).filter(n => n.startsWith('pre-migrate-')).sort();
   for (const n of old.slice(0, Math.max(0, old.length - BACKUP_KEEP))) await rm(join(p.backups, n), { recursive: true, force: true });
@@ -108,7 +108,9 @@ export async function autoMigrate({ dataDir, dryRun = false, log = console.log, 
   const quiet = fresh && !dryRun;
   if (quiet) log('  A new data folder: setting it up.');
   else if (!dryRun) {
-    const b = await backupDataDir(dataDir);
+    log('  Making a safety copy of your data first. Please leave this window open: OpenDash starts by itself afterwards.');
+    let said = Date.now();
+    const b = await backupDataDir(dataDir, { onFile: (n, of) => { if (n < of && Date.now() - said > 3000) { said = Date.now(); log(`    ${n} of ${of} files copied`); } } });
     log(`  backed up the data folder (${b.files} files) to ${b.dest}`);
   }
   const applied = [];

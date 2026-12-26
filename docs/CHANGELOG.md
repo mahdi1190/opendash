@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-26
+
+### Fixed
+
+- The first start after an update could look stuck for many minutes. The safety copy of your data no longer includes the previous version of the app, copies several files at once, and says how far it has got.
+
 ## [3.0.0] - 2026-12-26
 
 The garden is rebuilt from the ground up: Fleetwater Vale is now a real 3D place. Your level, coins, collections and belongings all come with you. Plants and decorations move to the matching part of the new map, or into storage when there is no room, and a backup is saved first.
