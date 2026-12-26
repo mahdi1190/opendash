@@ -28,6 +28,7 @@ VB.frames.push(function talking(dt, t) {
   if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, a = T.o.name ? whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false }; if (a && !VB.calm() && !VB.holding()) tk.look = sides(a.root.position, LV.me.root.position); }
   if (tk.look && !VB.holding()) { const r = tk.look.next(); if (r.done) { tk.look = null; if (r.value) { V.shot(r.value, 1.1, true); tk.cam = true; document.documentElement.classList.add('v3-talk'); } } }
   const a = tk.a; if (!a || !a.root.parent) return; const m = LV.me.root.position, q = a.root.position; a._turnTo = { yaw: Math.atan2(m.x - q.x, m.z - q.z), until: t + .3 }; if (LV.me.s.speed < .2) LV.me._turnTo = { yaw: Math.atan2(q.x - m.x, q.z - m.z), until: t + .3 };
+  if (LV.me.s.speed < .2 && !LV.me._drive) V.pose('me', 'idle', .25); // no stretching or yawning while someone is telling you something
   const text = (T.el.querySelector('.wd-talk-t') || {}).textContent || ''; if (text !== tk.text) { tk.text = text; tk.until = t + clamp(text.length * .042, .5, 5); tk.mood = (MOOD.find(r => r[0].test(text)) || [0, null])[1]; V.express(a, tk.mood); if (text) V.pose(a, 'talk', tk.until - t); V.express(LV.me, tk.mood === 'laugh' || tk.mood === 'smile' ? 'smile' : tk.mood === 'fear' || tk.mood === 'sad' ? 'sad' : null); }
 });
 /* ---------- folk and their doors ---------- */
@@ -59,7 +60,7 @@ Actor.prototype.frame = function (dt, t) {
   const p0 = Math.floor(this.ph / Math.PI); frame1.call(this, dt, t); if (!this.J || !VB.isNear(this.root.position.x, this.root.position.z, 15) || VB.calm()) return; if (this.wet > 0) this.wet -= dt; const p = this.root.position, sp = this.s.speed;
   if (sp > .4 && Math.floor(this.ph / Math.PI) !== p0) { const side = p0 % 2 ? 1 : -1, w = .075 * (this.o.wide || 1), x = p.x + Math.cos(this.yaw) * w * side, z = p.z - Math.sin(this.yaw) * w * side; step(this, x, z, side); for (const f of V.onStep) f(this, x, z, side); }
   if (this.s.pose === 'skate' && sp > .6) { this.sk = (this.sk || 0) + dt; if (this.sk > .07) { this.sk = 0; V.mark('spot', { x: p.x, z: p.z, size: .045, c: '#ffffff', a: .5, life: 9 }); if (Math.abs(this.root.rotation.z) > .06) V.fx('snow', { x: p.x, y: p.y + .03, z: p.z, n: 2, up: .5, size: .025 }); } }
-  if (U.uSnow.value > .3 || S.season === 'winter') { this.br = (this.br == null ? Math.random() * 3 : this.br) - dt * (1 + sp * .25); if (this.br < 0) { this.br = 2.6 + Math.random(); const h = (this.o.tall || 1) * 1.0, y = this.yaw || 0; V.fx('steam', { x: p.x + Math.sin(y) * .27, y: p.y + h, z: p.z + Math.cos(y) * .27, n: 3, size: .04, w: .03, up: .12, out: .05, dir: [Math.sin(y) * .3, Math.cos(y) * .3], life: .9 }); } }
+  if (U.uSnow.value > .3 || S.season === 'winter') { this.br = (this.br == null ? Math.random() * 3 : this.br) - dt * (1 + sp * .25); if (this.br < 0) { this.br = 2.6 + Math.random(); const h = (this.o.tall || 1) * 1.0, y = this.yaw || 0; V.fx('steam', { x: p.x + Math.sin(y) * .36, y: p.y + h * .9, z: p.z + Math.cos(y) * .36, n: 3, size: .032, w: .03, up: .12, out: .05, dir: [Math.sin(y) * .3, Math.cos(y) * .3], life: .9 }); } }
 };
 
 /* ---------- crows: on the ground in twos and threes, up and off as you come ---------- */
