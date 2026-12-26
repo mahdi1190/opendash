@@ -63,10 +63,10 @@ V.model('pj-statue', (k, o) => {
 /** The projects the game has out there, kept standing as models; one that has grown is seen being built. */
 V.syncProjects = function (all) {
   const seen = new Set(); for (const s of all) { const p = s.pj; if (!p) continue; const key = 'proj:' + p.id, sig = p.stage + '/' + s.x.toFixed(1) + '/' + s.y.toFixed(1) + '/' + S.scene; seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; const was = old ? parseInt(old.sig, 10) : -1;
-    const q = build('pj-' + p.id, { stage: p.stage, seed: p.id, id: p.id }); const it = placeItem(key, 'sprite', s.id, q.g, s.x, s.y, { sig, ry: (p.turn || 0) * -Math.PI / 180, parts: q.parts, y: p.id === 'bridge' ? V.height(s.x, s.y) : V.height(s.x, s.y) - .04 }); it.rec = { s };
-    if (was >= 0 && was < p.stage && V.raise) V.raise(key, { style: p.id === 'bridge' ? 'along' : undefined, mine: true });
+    if (old) dropItem(key); const q = build('pj-' + p.id, { stage: p.stage, seed: p.id, id: p.id }); const it = placeItem(key, 'sprite', s.id, q.g, s.x, s.y, { sig, ry: (p.turn || 0) * -Math.PI / 180, parts: q.parts, y: p.id === 'bridge' ? V.height(s.x, s.y) : V.height(s.x, s.y) - .04 }); it.rec = { s };
+    if (was >= 0 && was < p.stage && V.raise) it.litAt = V.t + 9, V.raise(key, { style: p.id === 'bridge' ? 'along' : undefined, mine: true });
   }
   for (const k of [...W3.items.keys()]) if (k.startsWith('proj:') && !seen.has(k)) dropItem(k);
 };
-let beam = null; V.parts.push({ name: 'projects', frame(dt, t) { const it = W3.items.get('proj:lighthouse'), on = it && it.sig[0] === '5' && V.playing; if (!on) { if (beam) beam.visible = false; return; } if (!beam) { beam = V.lighthouseBeam(); beam.scale.setScalar(.8); S.things.add(beam); } if (!beam.parent) S.things.add(beam); beam.visible = !V.underground; beam.position.copy(it.node.position); beam.rotation.y = t * .5; } });
+let beam = null; V.parts.push({ name: 'projects', frame(dt, t) { const it = W3.items.get('proj:lighthouse'), on = it && it.sig[0] === '5' && V.playing && !(V.t < it.litAt); if (!on) { if (beam) beam.visible = false; return; } if (!beam) { beam = V.lighthouseBeam(); beam.scale.setScalar(.8); S.things.add(beam); } if (!beam.parent) S.things.add(beam); beam.visible = !V.underground; beam.position.copy(it.node.position); beam.rotation.y = t * .5; } });
 }
