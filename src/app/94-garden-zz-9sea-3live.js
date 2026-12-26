@@ -230,6 +230,7 @@ function gardenSeaClimbAboard(B, seat) {
   if (_gsea.me || _gsea.anim || !B || typeof _gw === 'undefined') return false;
   const i = seat == null ? _gslFreeSeat(B, true) : seat; if (i < 0) { gardenMessage('The boat is full.'); return false; }
   try { if (typeof gartActStop === 'function') gartActStop(true); if (typeof _ga !== 'undefined' && _ga.carry && typeof gartActSetDown === 'function') gartActSetDown(); } catch (e) { /* fine */ }
+  if (typeof gardenHeightOutOfWater === 'function') gardenHeightOutOfWater();   // (over the side from the water: you are not swimming any more)
   B.crew.set(_gseaSlot(), i);
   _gsea.me = { boat: B, seat: i, presses: 0 };
   _gw.boat = true; _gw.path = []; _gw.then = null; _gw.spd = 0; _gw.moving = false;
@@ -263,7 +264,7 @@ if (typeof gartActNearby === 'function') {
         const i = _gslFreeSeat(B, true); if (i < 0) continue;
         const p = _gseaSeatPoint(B, i, { x: 0, y: 0 }), d = Math.hypot(p.x - _gw.px, (p.y - _gw.py) * 1.3); if (d > 2.4) continue;
         const A = typeof _gll !== 'undefined' && _gll.actors.get(B.helm), who = A && A.n ? A.n + '’s' : 'the';
-        rows.unshift({ key: 'sea-aboard:' + B.key, act: 'sit', name: 'the boat', x: p.x, y: p.y, stand: null, deg: null, lift: 0, src: 'sea:' + B.key, words: 'Climb aboard ' + who + ' boat', run: () => gardenSeaClimbAboard(B, null) });
+        rows.unshift({ key: 'sea-aboard:' + B.key, act: 'sit', name: 'the boat', x: p.x, y: p.y, stand: null, deg: null, lift: 0, src: 'sea:' + B.key, wet: true, words: 'Climb aboard ' + who + ' boat', run: () => gardenSeaClimbAboard(B, null) });
       }
     } catch (e) { /* none */ }
     return rows;

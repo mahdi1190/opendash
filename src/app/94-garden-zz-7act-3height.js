@@ -321,8 +321,22 @@ function _ghtSwimTick(now) {
     if (k >= 1) { _ght.swim = null; _gw.px = S.out.to.x; _gw.py = S.out.to.y; _ghtLimbsReset(); try { _gwBody(); } catch (e) { /* fine */ } if (typeof gardenLiveWalked === 'function') try { gardenLiveWalked({ x: _gw.px, y: _gw.py }); } catch (e) { /* alone */ } }
     return;
   }
+  if (S.on) _ghtBoatsPush();
   // splashes as you swim, rings as you float
   if (S.on && window.GardenNativeActions && _gaMotion() && now - S.fxT > (_gw.moving ? 520 : 1900)) { S.fxT = now; const W = GARDEN_WORLD; try { GardenNativeActions.effect('water', _gw.px * W.cellW, W.sky + _gw.py * W.cellH - 2, { width: _gw.moving ? 26 : 34 }); } catch (e) { /* only water */ } }
+}
+/** Out of the water without the bank: into a boat (it moves you from here). */
+function gardenHeightOutOfWater() { if (!_ght.swim) return false; _ght.swim = null; try { _ghtLimbsReset(); } catch (e) { /* no drawing */ } return true; }
+/** A boat coming at a swimmer noses them aside: out past her side, the way there is water, never through her. */
+function _ghtBoatsPush() {
+  if (typeof _gsea === 'undefined' || !_gsea.boats) return;
+  for (const B of _gsea.boats.values()) {
+    if (B.dropAt || !B.type) continue; const T = GARDEN_BOATS[B.type]; if (!T) continue;
+    const a = B.h * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), dx = _gw.px - B.x, dy = _gw.py - B.y, u = dx * c + dy * s, v = dy * c - dx * s, L = T.L / 2 + .3, W = T.B / 2 + .42;
+    const k = Math.hypot(u / L, v / W); if (k >= 1) continue;
+    const side = v < 0 ? -1 : 1, want = side * W * Math.sqrt(Math.max(0, 1 - u * u / (L * L)));
+    for (const q of [want, -want]) { const x = B.x + u * c - q * s, y = B.y + u * s + q * c, st = Math.min(1, .3 / Math.max(.001, Math.hypot(x - _gw.px, y - _gw.py))); if (!_ghtSwimFree(x, y)) continue; _gw.px += (x - _gw.px) * st; _gw.py += (y - _gw.py) * st; break; }
+  }
 }
 /** Out on to the bank at (x, y): a pull up and a step. */
 function _ghtSwimOut(x, y) {
@@ -518,7 +532,11 @@ if (typeof gartActInteract === 'function') {
   // (E on a ladder: you finish the climb. Swimming, E is nothing: the ground's fallbacks after this, a door, a room, a net or a cast,
   // were done from mid-water. On a floor only the floor's own moves: beyond their reach E went on to ground doors and casts.)
   gartActInteract = function () {   // eslint-disable-line no-func-assign
-    if (_ght.climb || _ght.swim) return true;
+    if (_ght.climb) return true;
+    if (_ght.swim) {   // (in the water E does only what can be done from the water: a row marked `wet`, such as climbing aboard a boat)
+      if (_ght.swim.on && !_ght.swim.out) try { const r = gartActNearby(_gw.px, _gw.py).find(q => q.wet); if (r) r.run(); } catch (e) { console.error('[garden height] from the water', e); }
+      return true;
+    }
     if (_ght.lv) { if (!_ghtE0() && typeof _gh !== 'undefined' && _gh.bubble) { const b = _gh.bubble.el.querySelector('.gd-bub-btn'); if (b) b.click(); } return true; }   // (an open bubble still takes E)
     return _ghtE0();
   };
