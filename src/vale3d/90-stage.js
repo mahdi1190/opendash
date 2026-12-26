@@ -6,11 +6,11 @@ const S = V.stage = { cam: { yaw: 0, dist: 15, want: 15, pitch: .86, x: 48, z: 4
 const DAY = [
   [0, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1], [4.6, '#7f9be8', .6, '#22386e', '#161f3c', .8, '#121d3c', 1], [6, '#ff9d6e', 1.7, '#7c8bc4', '#544757', 1.1, '#c79892', .5],
   [7.6, '#ffcf94', 3.0, '#93b8e2', '#6d6a4c', 1.2, '#bccbd8', 0], [12, '#fff0d2', 3.7, '#a3cbef', '#76804e', 1.25, '#b3d0de', 0], [16, '#ffdda2', 3.5, '#9cc0e8', '#7e754a', 1.2, '#c6d2d4', 0],
-  [18.2, '#ff9550', 3.1, '#8f8cc4', '#74553f', 1.1, '#e0a07c', .2], [19.6, '#c9709a', 1.1, '#4d5aa6', '#352f4c', 1.05, '#5c5188', .8], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
+  [18.2, '#ffab61', 3.0, '#9aa3cc', '#6c5a42', 1.35, '#d9ab86', .15], [19.6, '#b98a9c', 1.0, '#53669e', '#343650', 1.15, '#56567f', .78], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 function lightAt(h, short) {
   // a winter evening comes earlier: the hours are bent about noon by how short the day is
-  h = ((h % 24) + 24) % 24; const s = short || 0; h = h < 12 ? 12 - (12 - h) * (1 + s * .16) : 12 + (h - 12) * (1 + s * .3); h = clamp(h, 0, 23.99);
+  h = ((h % 24) + 24) % 24; const s = short || 0; h = h < 12 ? 12 - (12 - h) * (1 + s * .16) : 12 + (h - 12) * (1 + s * .2); h = clamp(h, 0, 23.99);
   let i = 0; while (i < DAY.length - 2 && DAY[i + 1][0] <= h) i++; const a = DAY[i], b = DAY[i + 1], t = sstep(0, 1, (h - a[0]) / (b[0] - a[0])), c = (k) => cA.set(a[k]).lerp(cB.set(b[k]), t).clone(), n = (k) => lerp(a[k], b[k], t);
   return { sun: c(1), sunI: n(2), sky: c(3), ground: c(4), hemiI: n(5), fog: c(6), night: n(7), h };
 }
