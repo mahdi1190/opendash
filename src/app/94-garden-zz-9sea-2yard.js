@@ -275,6 +275,7 @@ if (typeof gartActRun === 'function') {
       go(); return true;
     }
     if (id === 'launch' && spot && spot.kind === 'slipway') return gardenSeaLaunch(spot);
+    if (id === 'canoe') { _gsea.homes = null; return gardenSeaBoard('canoe'); }   // (the landing nearest you)
     if (id === 'sailout') { gardenMessage('The open sea. Sail out at a buoy, in a boat with a keel.'); return true; }
     return _gsyRun0(id, spot);
   };

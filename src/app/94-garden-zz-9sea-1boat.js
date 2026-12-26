@@ -25,7 +25,10 @@
    ============================================================ */
 const _gsea = { me: null, boats: new Map(), anim: null, hud: null, hudSig: '', said: {}, tex: new Map(), texN: 0, probe: {}, pt: { x: 0, y: 0 }, homes: null, homesAt: 0, frameT: 0, lastLook: '', faceDeg: null, gustT: 0, paws: [] };
 const GSEA_BUCKETS = 24;
-function _gseaH() { return typeof GARDEN_H === 'number' ? GARDEN_H : 41.44; }
+const _gsea6 = () => typeof GARDEN_MAP6 !== 'undefined' && !!GARDEN_MAP6;
+function _gseaH() { return (typeof GARDEN_H === 'number' ? GARDEN_H : 41.44) * (_gsea6() ? 1.3 : 1); }   // (the big map's people stand taller in their boats: every boat a little longer there)
+/** The big map's sea is wide: every boat goes faster there. */
+function _gseaPace(sailing) { return _gsea6() ? (sailing ? 1.6 : 1.45) : 1; }
 function _gseaSQ() { return GARDEN_WORLD.cellH / GARDEN_WORLD.cellW; }
 function _gseaNow() { return typeof performance !== 'undefined' ? performance.now() : 0; }
 function _gseaMotion() { try { return typeof gardenMotionOn !== 'function' || gardenMotionOn(); } catch (e) { return true; } }
@@ -39,24 +42,28 @@ const _gseaWr = (d) => gardenSeaWrap(d);
 /** Every boat's home in this garden: { rowing: {...}, dinghy: {...} } with the thing, the pose she rests in, where she is brought in
  *  (dock, on the water), and where you step ashore. Made again every few seconds (the layout's things are read twice a second anyway). */
 function gardenSeaHomes() {
-  const now = _gseaNow(); if (_gsea.homes && now - _gsea.homesAt < 3000) return _gsea.homes;
+  const now = _gseaNow(); if (_gsea.homes && now - _gsea.homesAt < (_gsea6() ? 900 : 3000)) return _gsea.homes;
   _gsea.homesAt = now; const out = {};
   let things = []; try { things = typeof gardenAffordThings === 'function' ? gardenAffordThings() : []; } catch (e) { things = []; }
   const W = GARDEN_WORLD;
   for (const [type, T] of Object.entries(GARDEN_BOATS)) {
-    const t = things.find(q => q.kind === T.home); if (!t) continue;
+    let t = null, td = 1e9; for (const q of things) if (q.kind === T.home) { const d = Math.hypot(q.x - _gw.px, q.y - _gw.py); if (d < td || !(d === d)) { td = d; t = q; } } if (!t) continue;   // (more than one landing: the nearest)
     const key = T.letter + (typeof gardenHash === 'function' ? gardenHash(String(t.id)) : 0).toString(36).slice(0, 4);
     if (T.home === 'boat') {   // the moored boat: she rides at her post, bow to the east as her painter draws her; you step out where you got in
       const out0 = typeof GARDEN_CATCH_CELLS !== 'undefined' && GARDEN_CATCH_CELLS.boatOut ? GARDEN_CATCH_CELLS.boatOut : { x: t.x + 1, y: t.y - 1.5 };
       const rest = { x: t.x + 0.02, y: t.y - 0.1, h: 0 };
-      out[type] = { type, key, t, rest, dock: { x: rest.x + 0.6, y: rest.y + 0.35, h: 0 }, ashore: { x: out0.x, y: out0.y }, front: 90 };
+      let on = out0; if (_gsea6()) { if (!_gsea.bank || _gsea.bank.id !== t.id) _gsea.bank = { id: t.id, p: _gwNearestFreePt(rest.x, rest.y, 4) || out0 }; on = _gsea.bank.p; }   // (the nearest planks or bank to where she lies)
+      out[type] = { type, key, t, rest, dock: { x: rest.x + 0.6, y: rest.y + 0.35, h: 0 }, ashore: { x: on.x, y: on.y }, front: 90 };
     } else if (T.home === 'slipway') {   // her cradle at the slipway's head (straddling the lip), afloat a little way down the ramp
       const fr = (t.front == null ? 90 : t.front) * Math.PI / 180, ux = Math.cos(fr), uy = Math.sin(fr), Lc = T.L * _gseaH() / W.cellW;
       const rest = { x: t.x + ux * 0.04, y: t.y + uy * 0.04, h: t.front == null ? 90 : t.front };
       const dock = { x: t.x + ux * (Lc * 0.5 + 0.9), y: t.y + uy * (Lc * 0.5 + 0.9), h: rest.h };
       const ashore = { x: t.x - ux * (Lc * 0.5 + 0.35) - uy * 0.9 * 0, y: t.y - uy * (Lc * 0.5 + 0.35) };
       out[type] = { type, key, t, rest, dock, ashore, front: rest.h };
-    } else out[type] = { type, key, t, rest: { x: t.x, y: t.y + 1, h: 0 }, dock: { x: t.x, y: t.y + 1.4, h: 0 }, ashore: { x: t.x, y: t.y - 0.3 }, front: t.front == null ? 90 : t.front };
+    } else {   // a canoe landing: she lies along the end of its stage, afloat; out over the water is the thing's front
+      const f0 = t.front == null ? 90 : t.front, fr = f0 * Math.PI / 180, ux = Math.cos(fr), uy = Math.sin(fr), h = _gseaWr(f0 + 90), rest = { x: t.x + ux * 2.1, y: t.y + uy * 2.1, h };
+      out[type] = { type, key, t, rest, dock: { x: rest.x + ux, y: rest.y + uy, h }, ashore: { x: t.x - ux * 0.75, y: t.y - uy * 0.75 }, front: f0 };
+    }
   }
   return (_gsea.homes = out);
 }
@@ -75,10 +82,13 @@ function gardenSeaRockAt(x, y, pad) {
   return false;
 }
 /** Why a boat of type T may not have a probe at (x, y): '' when she may. own: the boat itself (other boats are gone round). */
+function _gseaIceAt(x, y) { return typeof _GD_ICE !== 'undefined' && _GD_ICE.size > 0 && gardenIceAt(x, y); }
 function _gseaWhyNot(T, x, y, own) {
   const W = GARDEN_WORLD; if (!(x > 0.05 && y > 0.05 && x < W.cols - 0.05 && y < W.rows - 0.05)) return 'swell';
   const c = gardenSeaWaterClass(x, y);
   if (!T.water.includes(c)) return c === 'fast' || c === 'white' ? 'fast' : 'shore';
+  if (c === 'still' && _gsea6() && gardenMereLevel() && gardenMereBed(x, y) > 0 && !gardenMereWet(x, y)) return 'low';   // (the lake stands lower: its bed is bare here)
+  if (_gseaIceAt(x, y)) return 'ice';
   try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(x), Math.floor(y))) return 'shore'; } catch (e) { /* none */ }   // (a pier's deck)
   if (_gseaPlotAt(x, y)) return 'shore';   // (the next stretch of a pier, begun: its piles and rope)
   if (c === 'sea' && gardenSeaOpenEdge(x, y) && !(own && own.look && own.look.stage >= 3 && own.outOk)) return 'swell';
@@ -110,6 +120,7 @@ function _gseaPlotAt(x, y) { const P = _gseaPlots(); for (let i = 0; i < P.lengt
  *  her home's rest (its post, her cradle) she is let be. */
 function _gseaSolidAt(own, x, y) {
   if (typeof _gwSolidHit !== 'function') return false;
+  if (own && own.type === 'canoe' && own.home) { const t = own.home.t, f = (own.home.front || 0) * Math.PI / 180, dx = x - t.x, dy = y - t.y, u = dx * Math.cos(f) + dy * Math.sin(f), v = -dx * Math.sin(f) + dy * Math.cos(f); if (u < 1.3 && Math.abs(v) < 0.8) return true; }   // (her own landing's stage)
   const r = own && own.home && own.home.rest; if (r && Math.hypot(x - r.x, y - r.y) < 1.8) return false;
   try { return _gwSolidHit(x, y, 0.06, 0.06); } catch (e) { return false; }
 }
@@ -171,6 +182,7 @@ function gardenSeaBoard(type) {
   if (type === 'dinghy' && typeof _gseaSlipState === 'function') { const S = _gseaSlipState(); if (S.stage < 1 || (S.visit && !S.live)) return false; }
   const other = _gsea.boats.get(home.key);
   if (other && !other.mine) { _gseaSay('out', 'Someone has her out on the water already.', 4200, 2000); return true; }
+  if (_gseaIceAt(home.rest.x, home.rest.y)) { _gseaSay('ice', 'She is frozen in until the thaw. Something has been walking round her.', 5200, 3000); return true; }
   if (typeof gardenHeightReset === 'function' && (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming())) return false;
   try { if (typeof gartActStop === 'function') gartActStop(true); if (typeof _ga !== 'undefined' && _ga.carry && typeof gartActSetDown === 'function') gartActSetDown(); } catch (e) { /* fine */ }
   const look = _gseaLookFor(type);
@@ -180,7 +192,7 @@ function gardenSeaBoard(type) {
   _gw.boat = true; _gw.path = []; _gw.then = null; _gw.reach = null; _gw.spd = 0; _gw.moving = false;
   const from = { x: _gw.px, y: _gw.py }, seat = _gseaSeatPoint(B, 0, { x: 0, y: 0 });
   if (type === 'dinghy') { const d = home.dock; _gsea.anim = { kind: 'launch', t0: _gseaNow(), ms: _gseaMotion() ? 1700 : 200, from, seat, a: { x: B.x, y: B.y }, b: { x: d.x, y: d.y } }; }
-  else _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? 650 : 150, from, seat };
+  else _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? (type === 'canoe' ? 1500 : 650) : 150, from, seat, push: type === 'canoe' ? { a: { x: B.x, y: B.y }, b: { x: home.dock.x, y: home.dock.y } } : null };   // (a canoe is pushed off sideways, clear of the stage she must turn beside)
   try { _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); } catch (e) { /* the look waits */ }
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   _gseaFirst(type === 'dinghy' ? 'launch' : 'row');
@@ -229,8 +241,8 @@ function _gseaStepAshore() {
 /** The nearest point on land a figure can stand on, within R cells (walked from the boat's seat), or null. */
 function _gseaShorePoint(x, y, R) {
   let best = null, bd = R;
-  const free = _gsea.free0 || ((qx, qy) => !gardenWaterContainsPoint(qx, qy));
-  for (let r = 0.3; r <= R; r += 0.2) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r * 0.8; if (gardenWaterContainsPoint(qx, qy)) continue; let ok = false; try { ok = free(qx, qy); } catch (e) { ok = false; } if (ok && r < bd) { bd = r; best = { x: qx, y: qy }; } }
+  const free = _gsea.free0 || ((qx, qy) => !gardenWaterContainsPoint(qx, qy) && (!_gsea6() || _gwFree(qx, qy)));
+  for (let r = 0.3; r <= R; r += 0.2) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r * 0.8; if (gardenWaterContainsPoint(qx, qy) || gardenSeaWaterClass(qx, qy)) continue; let ok = false; try { ok = free(qx, qy); } catch (e) { ok = false; } if (ok && r < bd) { bd = r; best = { x: qx, y: qy }; } }
   return best;
 }
 /** Off the boat at once (the garden closed, a reset): standing where she is kept. */
@@ -251,7 +263,9 @@ function _gseaAnimStep() {
   if (A.kind === 'in') {   // a step down into her at her post
     const B = M && M.boat; if (!B) { _gsea.anim = null; return; }
     _gseaSeatPoint(B, 0, A.seat);
-    _gw.px = A.from.x + (A.seat.x - A.from.x) * q; _gw.py = A.from.y + (A.seat.y - A.from.y) * q;
+    const P = A.push, k1 = P ? Math.min(1, k / 0.45) : k, q1 = k1 * k1 * (3 - 2 * k1);
+    if (P && k > 0.45) { const s = (k - 0.45) / 0.55, e = s * s * (3 - 2 * s); B.x = P.a.x + (P.b.x - P.a.x) * e; B.y = P.a.y + (P.b.y - P.a.y) * e; }
+    _gw.px = A.from.x + (A.seat.x - A.from.x) * q1; _gw.py = A.from.y + (A.seat.y - A.from.y) * q1;
     if (k >= 1) _gsea.anim = null;
   } else if (A.kind === 'launch') {   // a shove, and she slides down the ramp into the water with you at the helm
     const B = M && M.boat; if (!B) { _gsea.anim = null; return; }
@@ -277,7 +291,7 @@ function _gseaAnimStep() {
 }
 
 /* ---------- the way there: round a pier's end, a point, a moored boat (a half-cell grid searched once for each order) ---------- */
-const GSEA_ROUTE = Object.freeze({ step: 0.5, ring: 0.6, pad: 7, max: 3000, reach: 0.95, stuckMs: 1000, backS: 1.2 });
+const GSEA_ROUTE = Object.freeze({ step: 0.5, ring: 0.6, pad: 7, max: 9000, reach: 0.95, stuckMs: 1000, backS: 1.2 });
 /** Room for her here (her beam round her middle): the water classes, a pier's deck, the swell band, rocks, the things afloat. Quick: not
  *  the shore's own foot probe (the controller's probes still have the last word). near: her own two ends of the way, the middle alone. */
 function _gseaRoomAt(B, x, y, near) {
@@ -361,6 +375,7 @@ function _gseaStep(dt) {
   if (tk || fk) { B.target = null; B.then = null; B.auto = null; if (fk > 0) B.anchored = false; }
   const sailing = _gseaSailing(B);
   let wind = sailing ? gardenSeaWind() : null, wantW = tk * T.turn, wantV = 0;
+  const pull = (T.drive === 'oars' ? T.speed : T.drive === 'paddles' ? 1.75 * (B.crew.size > 1 ? 1 : T.alone + 0.2) : T.oars || 1.2) * _gseaPace(false);   // (two paddles are faster than one)
   const tgtEnd = B.auto === 'home' ? B.home.dock : B.target, tgt = tgtEnd && !fishing ? _gseaWay(B, tgtEnd) : tgtEnd;   // (by her route: round whatever is in the way)
   if (tgt && !fishing) {
     const dx = tgt.x - B.x, dy = tgt.y - B.y, dist = Math.hypot(tgtEnd.x - B.x, tgtEnd.y - B.y), brg = Math.atan2(dy, dx) * 180 / Math.PI;
@@ -373,7 +388,8 @@ function _gseaStep(dt) {
       let want = brg;
       if (sailing) {   // into the wind's eye: she zigzags herself, close-hauled at fifty degrees, a tack every few cells or near a bank
         const off = _gseaWr(brg - wind.from);
-        if (Math.abs(off) < 45 && !wind.fog) {
+        if (Math.abs(off) < 45 && !wind.fog && B.auto === 'home' && _gsea6()) { B.sail = false; B.tack = 0; _gseaSay('rowin', 'The wind is dead against you. Sail down, oars out.', 3600, 30000); _gseaHud(true); }   // (a long beat home on the big water would take minutes: she is rowed in)
+        else if (Math.abs(off) < 45 && !wind.fog) {
           if (!B.tack) { B.tack = off >= 0 ? 1 : -1; B.tackFrom = { x: B.x, y: B.y }; const clear = (t) => !_gseaFits(B, B.x + Math.cos((wind.from + t * 50) * Math.PI / 180) * 1.4, B.y + Math.sin((wind.from + t * 50) * Math.PI / 180) * 1.4, wind.from + t * 50); if (!clear(B.tack) && clear(-B.tack)) B.tack = -B.tack;   /* (the first tack the one with water ahead) */ _gseaSay('tack', 'Tacking: into the wind is slow.', 3200, 30000); }
           want = wind.from + B.tack * 50;
           const run = B.tackFrom ? Math.hypot(B.x - B.tackFrom.x, B.y - B.tackFrom.y) : 0, ahead = _gseaFits(B, B.x + Math.cos(want * Math.PI / 180) * 1.4, B.y + Math.sin(want * Math.PI / 180) * 1.4, want);
@@ -382,12 +398,12 @@ function _gseaStep(dt) {
       }
       const err = _gseaWr(want - B.h);
       wantW = Math.max(-T.turn, Math.min(T.turn, err * 2.4));
-      if (!sailing) wantV = (T.drive === 'oars' ? T.speed : T.oars || 1.2) * Math.max(0.12, Math.cos(err * Math.PI / 180)) * Math.max(0.35, Math.min(1, dist / 1.4));
+      if (!sailing) wantV = pull * Math.max(0.12, Math.cos(err * Math.PI / 180)) * Math.max(0.35, Math.min(1, dist / 1.4));
     }
-  } else if (!sailing) wantV = fk > 0 ? (T.drive === 'oars' ? T.speed : T.oars || 1.2) : fk < 0 ? -(T.back || 0.5) : 0;
+  } else if (!sailing) wantV = fk > 0 ? pull : fk < 0 ? -(T.back || 0.5) : 0;
   if (sailing) {
     const off = Math.abs(_gseaWr(B.h - wind.from)), gust = gardenSeaGust();
-    wantV = GARDEN_SEA.sail * gardenSeaPolar(off) * wind.k * (1 + 0.45 * gust) * _gseaTrimK(B, gust);
+    wantV = GARDEN_SEA.sail * _gseaPace(true) * gardenSeaPolar(off) * wind.k * (1 + 0.45 * gust) * _gseaTrimK(B, gust);
     if (fk < 0) wantV *= 0.3;   // (easing the sheet: she slows)
     else if (!tgt && fk <= 0) wantV = 0;   // (nobody sailing her: the sheet eased, she luffs and drifts to a stop)
     if (off < 40 && !tk && !tgt) wantW = (_gseaWr(B.h - wind.from) >= 0 ? 1 : -1) * 26;   // (in irons: she falls off the wind by herself)
@@ -434,6 +450,8 @@ function _gseaStep(dt) {
 /** She has stopped against something: say why, once in a while (rule 15). */
 function _gseaBump(B, why) {
   if (why === 'fast') _gseaSay('fast', 'The water is too fast here. It runs on to the weir.', 4200, 9000);
+  else if (why === 'ice') _gseaSay('ice', 'Ice from here. It will bear you, but not a boat.', 4200, 9000);
+  else if (why === 'low') _gseaSay('low', 'Too shallow. There is a street under her.', 4200, 12000);
   else if (why === 'swell') _gseaSay('swell', B.look.stage >= 3 ? 'The open sea. Sail out at a buoy.' : 'The open sea. Too big a swell for a little boat. She will need a keel, and a sail to get anywhere.', 6000, 20000);
   else if (why === 'rock') _gseaSay('rock', 'Rocks. Go round them.', 2600, 9000);
   else if (_gseaNow() - (_gsea.bumpT || 0) > 900) { _gsea.bumpT = _gseaNow(); try { gardenSfx('plop'); } catch (e) { /* quiet */ } }
@@ -585,6 +603,7 @@ function _gseaNodes(S) {
 const _gseaA = (N, el, k, name, v) => { if (el && N.a[k] !== v) { N.a[k] = v; el.setAttribute(name, v); } };
 /** Each frame: the boat's sprites where she is, her hull at her heading, her oars, her rig. */
 function _gseaDraw(B, dt) {
+  if (window.GardenVale3D && GardenVale3D.on()) { B.z0 = B.y - 0.3; B.z1 = B.y + 0.3; if (B.spr) { for (const S of [B.spr.back, B.spr.front]) { try { S.remove(); } catch (e) { /* gone */ } } B.spr = null; } return; }   // (the 3D world has its own: src/vale3d/81-sea-moves.js)
   const S = _gseaSprites(B); if (!S) return;
   const W = GARDEN_WORLD, H = _gseaH(), T = B.T, SQ = _gseaSQ();
   // the depths: behind everyone aboard, in front of everyone aboard (her seats' rows), raised over her home's picture as she leaves it
@@ -783,6 +802,7 @@ function _gseaFrame() {
 }
 /** Cat's paws: a darker patch of ripples racing over the water upwind of you a moment before each gust reaches you (3 pooled pictures). */
 function _gseaPaws(B, dt) {
+  if (window.GardenVale3D && GardenVale3D.on()) return;
   const show = B.type === 'dinghy' && B.look.stage >= 2 && _gseaSailing(B) && _gseaMotion();
   const w = show ? gardenSeaWind() : null, local = w ? w.local + (_gseaNow() - (_gseaWind.at || _gseaNow())) : 0, next = w && !w.fog ? gardenSeaGustNext(local) : Infinity;
   const k = next <= GARDEN_SEA.gust.warn ? 1 - next / GARDEN_SEA.gust.warn : gardenSeaGustAt(local) > 0 ? 1 : -1;
