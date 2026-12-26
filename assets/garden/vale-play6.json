@@ -39,7 +39,6 @@
     { "map": 6, "id": "pl6-36", "kind": "see-saw", "art": "see-saw", "x": 27, "y": 211.5, "turn": 120, "foot": [-1.3, 1.3, -0.25, 0.25] },
     { "map": 6, "id": "pl6-37", "kind": "peep-box", "art": "peep-box", "x": 6, "y": 85.5, "turn": 60, "foot": [-0.35, 0.35, -0.25, 0.25] },
     { "map": 6, "id": "pl6-38", "kind": "brazier", "art": "brazier", "x": 60, "y": 28.5, "foot": [-0.3, 0.3, -0.3, 0.3] },
-    { "map": 6, "id": "pl6-39", "kind": "stocks", "art": "stocks", "x": 87, "y": 154.5, "turn": 10, "foot": [-0.75, 0.75, -0.25, 0.25] },
     { "map": 6, "id": "pl6-40", "kind": "pull-chain", "art": "pull-chain", "x": 73.5, "y": 171, "foot": [-0.15, 0.15, -0.15, 0.15], "name": "a chain hanging from a branch" },
     { "map": 6, "id": "pl6-41", "kind": "barrel-organ", "art": "barrel-organ", "x": 220.5, "y": 129, "turn": 330, "foot": [-0.55, 0.55, -0.4, 0.4] },
     { "map": 6, "id": "pl6-42", "kind": "draughts-table", "art": "draughts-table", "x": 6, "y": 159, "turn": 40, "foot": [-0.5, 0.5, -0.4, 0.4], "name": "the sexton’s game" },
