@@ -32,3 +32,6 @@
 .ga-choose kbd { display: inline-grid; place-items: center; min-width: 26px; height: 17px; padding: 0 3px; border-radius: 5px; background: #5a4630; color: #fff7e6; font: 700 10px/1 system-ui, sans-serif; }
 .ga-choose button { padding: 3px 8px; border: 1.5px solid #d9c49a; border-radius: 999px; background: #fdf4e3; color: #3a2c1c; font: inherit; cursor: pointer; }
 .ga-choose button:hover, .ga-choose button:focus-visible { background: #fff; outline: 2px solid #c89a4a; }
+/* a 3D moment is playing (going in at a door, holding up a catch): prompts wait until it is over */
+.v3-moment .ga-prompt, .v3-moment .ga-choose { visibility: hidden; }
+.v3-talk .wd-talk-art { display: none; }

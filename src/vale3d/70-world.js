@@ -7,7 +7,7 @@ const W3 = V.world = { items: new Map(), props: new Map(), cards: new Map() };
 const _box = new THREE.Box3(), _hit = new THREE.Vector3();
 /* A thing in the world: key, mesh, its foot, and a box for the pointer. */
 function placeItem(key, kind, id, node, x, y, o) {
-  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.setScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
+  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
   const b = new THREE.Box3().setFromObject(node); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12 }; W3.items.set(key, it); return it;
 }
 /* The building queue: nearest first, a few milliseconds a frame, so nothing the world needs ever stops the picture. What it replaces stands until it is ready. */
