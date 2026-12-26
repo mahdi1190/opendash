@@ -44,7 +44,7 @@ V.play = (steps, o) => { const p = new Play(steps, o), k = p.o.key; if (k) for (
 V.skip = () => { let n = 0; for (const p of VB.plays.slice()) if (p.o.hold && !p.dead) { p.skip(); n++; } return n; };
 VB.holding = () => VB.plays.some(p => p.o.hold && !p.dead);
 const onSkip = (e) => { if (e.repeat || !VB.plays.length) return; const now = performance.now(); for (const p of VB.plays.slice()) if (p.o.hold && !p.dead && now - p.born > 220) p.skip(); };
-window.addEventListener('keydown', onSkip, true); window.addEventListener('pointerdown', onSkip, true);
+window.addEventListener('keydown', onSkip, { capture: true, signal: V.ends.signal }); window.addEventListener('pointerdown', onSkip, { capture: true, signal: V.ends.signal });
 
 /* ---------- the camera: shots over the game's own following camera, and shakes ---------- */
 const CM = VB.cm = { k: 0, want: 0, rate: 2, q: null, from: null, to: null, u: 1, d: .6 }, sp = new THREE.Vector3(), sl = new THREE.Vector3(), bl = new THREE.Vector3(), SK = { a: 0, t: 0, d: .3 };

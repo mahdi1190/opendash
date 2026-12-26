@@ -7,13 +7,14 @@
    ============================================================ */
 window.GardenVale3D = (function () {
   'use strict';
-  let V = null, loading = null, st = null, failed = '';
+  let V = null, fields = null, loading = null, st = null, failed = '';
   const wanted = () => { try { const e = _gdpPrefs().renderEngine; return !failed && e !== 'standard' && e !== 'painted'; } catch (e) { return false; } };
   const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
   function load() {
     if (V) return Promise.resolve(V); if (loading) return loading;
+    if (fields && window.Vale3DBoot) { V = window.Vale3DBoot(); V.fields = fields; return Promise.resolve(V); }   // every visit starts from nothing: no part remembers the last world
     const land = fetch('/api/garden-3d-land').then(r => { if (!r.ok) throw new Error('The land could not be loaded.'); return r.arrayBuffer(); }); land.catch(() => { /* told below */ });
-    loading = new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); }).then(async v => { await v.unpackLand(await land); return v; }).catch(e => { loading = null; throw e; });
+    loading = new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); }).then(async v => { await v.unpackLand(await land); fields = v.fields; return v; }).catch(e => { loading = null; throw e; });
     return loading;
   }
   function hostOf(s) { const h = document.createElement('div'); h.className = 'gd-v3'; h.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; s.host.appendChild(h); return h; }
@@ -24,16 +25,16 @@ window.GardenVale3D = (function () {
     catch (e) { fail(e); return false; }
   }
   function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); detach(); if (window.GardenNative && GardenNative.active()) { try { GardenNative.sync(); } catch (x) { /* painted garden */ } } }
-  function detach() { const me = st; if (!me) return; st = null; me.dead = true; try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V && V.stage.r) { V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); }
+  function detach() { const me = st; if (!me) return; st = null; me.dead = true; try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V && V.stage.r) { V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); if (V) { V = null; loading = null; } }
   function sync(m) { if (st && !st.dead && V && V.stage.r) { try { V.syncWorld(m); if (m && m.season && m.season !== V.stage.season) V.setSeason(m.season); } catch (e) { console.error('[garden 3D] sync', e); } } }
   const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
   function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
   function shortDay(m) { const s = m && m.season; return s === 'winter' ? 1 : s === 'autumn' ? .55 : s === 'spring' ? .2 : 0; }
   function frame(now, snap) {
-    const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (sp) { specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
+    const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (sp) { V.U.uSnow.value = 0; specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); V.U.uSnow.value = 0; roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
     V.stage.cam.want = c.mode === 'fit' ? 74 : c.temporary ? (c.activity === 'fishing' ? 11 : 10) / Math.max(.5, z) : DIST[Math.max(0, Math.min(7, Math.round(z)))]; void p;
-    const rain = m && m.rain || {}, fz = m && m.snow || {}; U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); U.uSnow.value = snap ? snow : U.uSnow.value + (snow - U.uSnow.value) * .01; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
+    const rain = m && m.rain || {}, fz = m && m.snow || {}; U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
     V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); V.tick(now); const sc = V.cine, F = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null; if (sc) sc(V.dt); else { let x = _gw.px, y = _gw.py - .35; if (F) { x = (x + F.bx) / 2; y = (y + F.by) / 2; } V.aim(x, y, V.dt, snap); } view(); hole(); V.draw();
   }
   /** The patch of land in view, in the painted garden's pixels: what the game asks before it wakes a bug or shows a sign. */
