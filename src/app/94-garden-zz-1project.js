@@ -21,6 +21,7 @@ function _gtgpSite(id) {
       if (id === 'bridge') { let deep = 0; for (let a = 0; a < 360; a += 30) { const c = Math.sin(a * Math.PI / 180), q = Math.cos(a * Math.PI / 180) / .8; let w = 0; for (const t of [1.2, 2.4, 3.6, 5, 6.5]) w += gardenMereBed(x + c * t, y + q * t) > .3 ? 1 : 0; if (w > deep) { deep = w; turn = (360 - a) % 360; } } if (deep < 5) continue; }
       else if (id === 'lighthouse') { const c = gardenIslandCoastDistance(x, y), k = gardenIslandBaseCell(x, y); if (!k || !k.land || k.solid || Math.hypot(x - old.x, y - old.y) < 40) continue; s -= Math.abs(Math.abs(c) / 42 - 3) * 1.5; if (Math.abs(c) / 42 > 7) continue; }
       else if (d < 7) continue;
+      if (D.routes.some(r => [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(o => _gardenIslandOnRoute(x + o[0], y + o[1], r)))) continue;
       if (s > bs && clear(x, y, id === 'bridge' ? 1.6 : 2.2)) { bs = s; best = { x, y, turn }; }
     }
     if (best) return (_gtgpSites[id] = Object.freeze(best));
