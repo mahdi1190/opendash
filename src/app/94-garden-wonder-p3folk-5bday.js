@@ -74,13 +74,15 @@ function _p3bBuntSvg(span, seed) {
 /** Where the bunting's posts go for a door: free ground either side of the doorway, as wide apart as fits (about two cells). */
 function _p3bPosts(door) { return p3NoFolk(() => _p3bPosts0(door)); }
 function _p3bPosts0(door) {
+  // (and never on a hatch, a ladder's foot or any other way down: those are flat, so the ground there counts as free)
+  const ways = typeof gardenLinks === 'function' ? gardenLinks() : [], clear = (x, y) => !ways.some(l => [l.a, l.b].some(e => e && !e.layer && Math.hypot(e.x - x, e.y - y) < 1.8)), okay = (x, y) => clear(x, y) && p3StandOk(x, y);
   // (free ground clear of everything drawn: never on a bed, a sign or a pot by the door; a step out from the door if the step itself is busy)
-  for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (p3StandOk(a.x, a.y) && p3StandOk(b.x, b.y)) return [a, b]; }
+  for (const dy of [0.35, 0.8]) for (const w of [1.15, 1.35, 0.95, 1.6]) { const a = { x: door.x - w, y: door.y + dy }, b = { x: door.x + w, y: door.y + dy }; if (okay(a.x, a.y) && okay(b.x, b.y)) return [a, b]; }
   // (a door in a bank, or with a pot or a bed on one side: the two posts each where there is room, still either side of the door,
   // the string level between them; a little further out before giving up)
   // (last: any free ground a little further out, for a door hemmed in by its own garden)
-  const W = [0.95, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6], free = (x, y) => { try { return _gwFree(x, y); } catch (e) { return false; } };
-  for (const ok of [p3StandOk, free]) for (const dy of [0.35, 0.8, 1.25, 1.7, 2.2, 2.7]) {
+  const W = [0.95, 1.15, 1.35, 1.6, 1.9, 2.2, 2.6], free = (x, y) => { try { return clear(x, y) && _gwFree(x, y); } catch (e) { return false; } };
+  for (const ok of [okay, free]) for (const dy of [0.35, 0.8, 1.25, 1.7, 2.2, 2.7]) {
     const L = W.find(w => ok(door.x - w, door.y + dy)), R = W.find(w => ok(door.x + w, door.y + dy));
     if (L != null && R != null && L + R <= 4.4) return [{ x: door.x - L, y: door.y + dy }, { x: door.x + R, y: door.y + dy }];
   }
