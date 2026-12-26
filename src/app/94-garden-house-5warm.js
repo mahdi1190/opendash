@@ -81,7 +81,7 @@ function _hsWarmFrame(R, S, dt) {
   }
   if (W.step === 'talk') {
     if (W.said < W.who.length && W.t > W.said * 4.2) {
-      const V = W.who[W.said], c = V.c, lines = HOUSE_WARM_LINES[c.id] || {}, line = lines[V.kind] || lines.none || 'What a lovely room.';
+      const V = W.who[W.said], c = V.c, lines = HOUSE_WARM_LINES[c.id] || {}, line = lines[V.kind] || (typeof gardenP1DisplayLine === 'function' ? gardenP1DisplayLine(c.id, V.kind) : '') || lines.none || 'What a lovely room.';
       const gift = W.due.mine ? _hsWarmGift(c) : '';
       _grmSay(`${V.name}: “${line}”${gift ? ' ' + gift : ''}`, 4800);
       _hsWarmBob(V); W.said++;
@@ -109,7 +109,7 @@ function _hsWarmFrame(R, S, dt) {
 /** Where a caller makes for: the nearest free spot in front of a thing of a kind they like, else somewhere in the room. */
 function _hsWarmSpot(S, c, taken) {
   const sh = S.shell || HOUSE_SHELL, used = taken.map(V => [V.tx, V.ty]), free = (x, y) => used.every(([a, b]) => Math.hypot(a - x, b - y) > 64);
-  for (const kind of c.likes) {
+  for (const kind of (typeof gardenP1WarmLikes === 'function' ? gardenP1WarmLikes(c, S) : c.likes)) {   // (p1pockets: a display they care about first)
     if (kind === 'fire' && sh.fire) { const x = (sh.fire.x0 + sh.fire.x1) / 2 - 40, y = 462; if (free(x, y)) return { x, y, kind }; continue; }
     if (kind === 'window') { const x = (sh.window.x0 + sh.window.x1) / 2 + (used.length % 2 ? 40 : -40), y = 438; if (free(x, y)) return { x, y, kind }; continue; }
     for (const p of S.pieces) {

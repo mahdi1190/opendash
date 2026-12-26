@@ -260,6 +260,7 @@ const HOUSE_PLAY = {
     if (S.pend.size && typeof _hsGuestPendTick === 'function') _hsGuestPendTick(R, S);
     if (S.heldList && S.heldList.length) _hsHeldFrame(S);
     if (S.warm && typeof _hsWarmFrame === 'function') _hsWarmFrame(R, S, dt);   // a housewarming (94-garden-house-5warm.js)
+    if (typeof gardenP1HouseFrame === 'function') gardenP1HouseFrame(R, S, dt);   // (p1pockets) what swims and flutters in the displays
   },
 };
 function _hsSnapRef() { try { const m = gardenHere(); return m && m.visit && m.visit.snap ? m.visit.snap.hs || null : null; } catch (e) { return null; } }
@@ -370,6 +371,7 @@ function _hsSync(R, S) {
   _hsClocks(S);
   if (typeof _hsStringsSync === 'function') _hsStringsSync(R, S);
   if (R.slot === 0 && typeof _hsHandsDraw === 'function') _hsHandsDraw(R, S, s);   // (friends who lent the builders a hand, pressed into the hearthstone)
+  if (typeof gardenP1HouseSync === 'function') gardenP1HouseSync(R, S, s);   // (p1pockets) what is on show in the displays
 }
 function _hsClocks(S) {
   let h = 12, mi = 0; try { const p = Clock.parts(_gdNow()); h = p.h; mi = p.mi; } catch (e) { const d = new Date(); h = d.getHours(); mi = d.getMinutes(); }
@@ -434,7 +436,7 @@ const HOUSE_USE = Object.freeze({
   clock: () => 'What time is it?', plant: () => 'Water it', picture: () => 'Look at it', shelf: () => 'Look at the jars',
   lights: () => 'Look at the lights', guestbook: () => gpVisiting() ? 'Sign the guest book' : 'Read the guest book', dye: () => 'Use the dye pot', banner: () => gpVisiting() ? 'Look at their banner' : 'Change your banner',
 });
-function _hsUseOf(p) { const sh = houseShape(gardenDecor(p.d)); const f = sh && HOUSE_USE[sh.fk]; return f ? f(p) : ''; }
+function _hsUseOf(p) { const sh = houseShape(gardenDecor(p.d)); const f = sh && (HOUSE_USE[sh.fk] || (typeof gardenP1HouseUseOf === 'function' ? gardenP1HouseUseOf(sh.fk) : null)); return f ? f(p) : ''; }   // (p1pockets: tanks, cabinets, the trophy wall)
 /** The nearest thing to use, from where you stand: a piece by kind, or the door, the window, the fire. */
 function _hsNearest(S) {
   const M = _grm.me; if (!M) return null;
@@ -520,6 +522,7 @@ function _hsUse(R, S, p) {
     case 'guestbook': if (typeof _hsGuestBookOpen === 'function') _hsGuestBookOpen(); return;
     case 'dye': if (typeof _hsDyeOpen === 'function') _hsDyeOpen(R, S, p); return;
     case 'banner': if (typeof _hsBannerOpen === 'function') _hsBannerOpen(); return;
+    default: if (typeof gardenP1HouseUse === 'function') gardenP1HouseUse(R, S, p, sh); return;   // (p1pockets) tanks, terrariums, cabinets, the curio shelf, the trophy wall
   }
 }
 function _hsLine(kind, p, lines) { return lines[gardenHash(kind + '|' + p.u + '|' + _gdToday()) % lines.length]; }

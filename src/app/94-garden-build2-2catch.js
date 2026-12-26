@@ -26,7 +26,7 @@ function gardenB2MuseumNear(r) {
   return best;
 }
 /** Is the museum's pop-up open, or a museum's door beside you? Then giving happens now. */
-function _gb2AtMuseum() { try { if (typeof _gdp !== 'undefined' && _gdp.pop && _gdp.pop.tab === 'museum') return true; } catch (e) { /* no page */ } return !!gardenB2MuseumNear(3.2); }
+function _gb2AtMuseum() { if (typeof gardenP1InMuseum === 'function' && gardenP1InMuseum()) return true; try { if (typeof _gdp !== 'undefined' && _gdp.pop && _gdp.pop.tab === 'museum') return true; } catch (e) { /* no page */ } return !!gardenB2MuseumNear(3.2); }   // (p1pockets: inside the museum you walk through, you are at it)
 /** 'f.perch' when this is new for the museum here (yours, or on a visit your friend's), else ''. */
 function _gb2NewFor(item) {
   const key = typeof gardenMuseumKeyOf === 'function' ? gardenMuseumKeyOf(item) : ''; if (!key) return '';

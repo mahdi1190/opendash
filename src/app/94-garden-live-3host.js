@@ -473,6 +473,7 @@ function _glhApply(ev, key) {
   const W = gardenOpWorld(m), opDo = (op, extra) => { const why = gardenOpCheck(W, op, f); if (why) return why; const mark = _gdMark(gardenOpTouches(op, g, f)); gardenOpApply(g, op, f, W); return put(mark, extra); };
   switch (t) {
     case 'house': return typeof gardenHouseHostDo === 'function' ? gardenHouseHostDo(ev, put, g) : 'kind';   // your house: the same house rules as your own page (94-garden-house-6share.js)
+    case 'p1': return typeof gardenP1HostIntent === 'function' ? gardenP1HostIntent(ev, put, g, m) : 'kind';   // (p1pockets) the odd thing found or hidden again, a shell for the museum, a catch in your tank (94-garden-p1pockets-1kit.js)
     case 'plant': {
       const def = gardenPlant(ev.p); if (!def) return 'Unknown seed';
       const uid = _gdUid('p'), variants = (def.look.v || []).length || 1;
@@ -857,6 +858,7 @@ function _glhDiaryWhat(e, n) {
   const who = _glhByName(e.f), p = e.p ? gardenPlant(e.p) : null, d = e.p ? gardenDecor(e.p) : null, what = (p || d) ? (p || d).name.toLowerCase().replace(/^the /, '') : 'something';
   const some = n > 1 ? n + ' ' + _glhMany(what) : _gscA(what);
   if (typeof gardenB2DiaryWhat === 'function') { const own = gardenB2DiaryWhat(e, n, who); if (own) return own; }   // (build2) "Sam gave your museum a perch"
+  if (typeof gardenP1DiaryWhat === 'function') { const own = gardenP1DiaryWhat(e, n, who); if (own) return own; }   // (p1pockets) "Sam found today's odd thing"
   switch (e.t) {
     case 'plant': return `${who} planted ${some}`;
     case 'place': return `${who} placed ${some}`;
