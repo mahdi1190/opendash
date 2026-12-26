@@ -238,6 +238,7 @@ function gartActNearby() {
   if (typeof gardenHouseActRows === 'function') rows.push(...gardenHouseActRows(px, py));   // your own house's door: E  Go in (94-garden-house-2room.js)
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
+  if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
   if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenP1ActRows === 'function') rows.push(...gardenP1ActRows(px, py));   // (p1pockets) today's odd thing, the notice boards' pinned note, the doorstep... (94-garden-p1pockets-1kit.js); each row brings its own `run`
@@ -503,6 +504,7 @@ function _gaStart(cur) {
   if (row.use && typeof gardenLiveFx === 'function' && (row.use === 'bell' || row.use === 'wish')) { try { const on = spot && Number.isFinite(spot.x) && Number.isFinite(spot.y) ? spot : { x: _gw.px, y: _gw.py }; gardenLiveFx('use', row.use, { x: Math.floor(on.x), y: Math.floor(on.y) });   /* (at the thing itself: the wish shows over the well's mouth on their screen, not beside it) */ } catch (e) { /* alone */ } }
   if (row.music || row.prop === 'fiddle' || row.fiddle) { _gaResync(); if (typeof gardenMusicStart === 'function') gardenMusicStart(cur); }   // (an instrument: its place at the pitch is drawn empty, and you join the tune, 94-garden-zz-7act-3music.js)
   if (row.clouds) _gaSky(cur, true);
+  if (row.play && typeof gardenPlayDid === 'function') gardenPlayDid(row.play);
   _gaFirst(cur);
   if (!row.hold) cur.endT = setTimeout(() => { if (_ga.cur !== cur) return; gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); }, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);

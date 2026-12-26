@@ -89,7 +89,7 @@ const _gaLadder = (top) => {   // top: the landing's height in the figure's unit
   root.push([1, {}]); for (const a of [legL, legR, kneeL, kneeR, armL, armR]) a.push([1, {}]);
   return { root, legL, legR, kneeL, kneeR, armL, armR, head: [[0.47, {}], [0.5, { r: -9 }, 'io'], [0.54, { r: -9 }], [0.57, { r: 9 }, 'io'], [0.6, {}, 'io']] };
 };
-const GARDEN_ACTS = Object.freeze({
+const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play with)
   sit: { verb: 'Sit down', dir: 's', ms: 600, hold: true, pet: 'sit', sound: 'pat', first: 'Sat a while and watched the vale go by.',
     enter: _GA_SIT, loop: _GA_SITLOOP(4200) },
   dangle: { verb: 'Sit on the end and dangle your feet', dir: 's', ms: 700, hold: true, pet: 'sit', first: 'Sat at the end of the pier, feet over the water.',
