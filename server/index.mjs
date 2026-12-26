@@ -44,7 +44,7 @@ import { createApp } from './router.mjs';
 import { createLogger } from './log.mjs';
 import { createStateStore } from './state-store.mjs';
 import { send, hostAllowed } from './http.mjs';
-import { createAppShell } from './app-shell.mjs';
+import { APP_SCRIPT_PATH, createAppShell } from './app-shell.mjs';
 import { gardenWorldTag } from '../lib/garden-world-fence.mjs';
 import { EXIT, initLifecycle, lastStopFromLog, readTail } from './lifecycle.mjs';
 
@@ -193,6 +193,9 @@ export async function main(argv = process.argv.slice(2)) {
         const wt = await savedWorldTag();
         return await shell.respond(req, res, { ...publicConfig(config), pageKey: ctx.pageKey, ...(wt ? { gardenSavedWorld: wt.tag } : {}) });
       }
+      // The page's own big scripts, by the hash of their content (app-shell.mjs splitScripts): never a file path.
+      const script = APP_SCRIPT_PATH.exec(url.pathname);
+      if (script && await shell.respondScript(req, res, script[1])) return;
       if (url.pathname === '/favicon.ico') return send(res, 204, '');
       return send(res, 404, 'not found');
     } catch (err) {

@@ -122,7 +122,8 @@ function worldHostWorldPrepare(spec, o) {
     if (world) { worldHostWorldAdopt(spec, season, world); return true; }
     if (o.build === false) return false;
     // built in an idle period (one task: worldBuild has no steps; a returning load never gets here, it restores)
-    await new Promise((res) => _wh5Idle(() => {
+    // (o.now: the opening's own scene, with the splash over the page: the next task, not an idle period)
+    await new Promise((res) => (o.now ? (f) => setTimeout(f, 0) : _wh5Idle)(() => {
       _wh5InIdle = true;
       try { if (!worldHostWorldReady(spec, season)) worldHostWorld(spec, { season }); } catch (e) { /* the mount builds it */ } finally { _wh5InIdle = false; }
       res();

@@ -144,7 +144,7 @@ function worldStageCreate(el, canvas, data, o) {
     t0: _wsgNow(), tBakerReady: 0, tEngine: 0, tGame: 0, tReady: 0, warm: 0, grace: 0, boot: 0, frameNo: 0, lastGardenCheck: 0,
     times: [], st: { frames: 0, uploads: 0, uploadMs: 0, uploadMax: 0, textures: 0, texBytes: 0, objects: 0, images: 0, figures: 0, redraws: 0, statics: 0, fades: 0, errors: [] },
     gov: { tier: 0, base: 1, zoom: 1, iv: [], missFor: 0, okFor: 0, evalAt: 0, lastStep: 0, lastUp: -1e9, upWait: WORLD_STAGE_GOV.upS * 1000, steps: [], median: 0, target: 0, off: false },
-    lastStepAt: 0, lodK: 1 };
+    lastStepAt: 0, lodK: 1, opening: !!(el.closest && el.closest('#od-splash')) };
   // the baker: the v2 renderer on a detached canvas, frames into a 1 x 1 context while the stage plays (o.layers), the host's
   // canvas once it falls back. The persistent cache (interface C2, docs/dev/WORLD_LOAD.md 2): the host's own options (o.cache, else
   // sceneHostCacheOpts(el): the cache id, the scene's own version, the size buckets, the kept still shown under the stage while it restores,
@@ -354,7 +354,8 @@ function _wsgPrepare(st) {
   if (!B.ready || !B.env || !B.env._wfr || !B.env._wfr.ready) return;
   const env = B.env, out = env.out;
   if (out && (out.W !== st.W || out.H !== st.H)) _wsgResize(st, out.W, out.H);
-  if (!_wsgGenReady(st, env, WORLD_STAGE_SLICE_MS)) return;
+  // (behind the opening nobody can scroll or type yet, and its brand and welcome move on the compositor: bigger slices, sooner there)
+  if (!_wsgGenReady(st, env, WORLD_STAGE_SLICE_MS * (st.opening ? 4 : 1))) return;
   st.envShown = env;
   const rec = env._wfr.rec;
   if (!rec.driver && _wsgNow() - st.tBakerReady < WORLD_STAGE_PEOPLE_MS) return;

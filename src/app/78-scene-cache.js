@@ -172,25 +172,13 @@ async function sceneStoreStats() {
 }
 
 /* ---------- encoding (a worker where the page allows one) and decoding ---------- */
-const _SCST_WORKER_SRC = `self.onmessage = async (e) => {
-  const { id, bitmaps } = e.data, out = [];
-  try {
-    for (const b of bitmaps) {
-      const c = new OffscreenCanvas(b.width, b.height), x = c.getContext('2d');
-      x.drawImage(b, 0, 0); b.close();
-      out.push(await c.convertToBlob({ type: 'image/png' }));
-    }
-    self.postMessage({ id, blobs: out });
-  } catch (err) { self.postMessage({ id, error: String(err && err.message || err) }); }
-};`;
-/** The encoder worker, or null (no Worker, or the page's CSP refuses blob: workers: the main thread's async encoder instead). */
+/** The encoder worker (server/routes/scene-encode.mjs), or null (no Worker, or no server: the main thread's async encoder instead). */
 function _scstWorker() {
   if (_scstWk !== undefined) return _scstWk;
   _scstWk = null;
   try {
-    if (typeof Worker !== 'function' || typeof Blob !== 'function' || typeof URL === 'undefined') return null;
-    const url = URL.createObjectURL(new Blob([_SCST_WORKER_SRC], { type: 'text/javascript' }));
-    const w = new Worker(url);
+    if (typeof Worker !== 'function') return null;
+    const w = new Worker('/scene-encode.js');   // (from this server: the page's security policy refuses a blob: worker)
     w.onmessage = (e) => { const j = _scstWkJobs.get(e.data.id); if (!j) return; _scstWkJobs.delete(e.data.id); if (e.data.error) j.rej(new Error(e.data.error)); else j.res(e.data.blobs); };
     w.onerror = () => { for (const j of _scstWkJobs.values()) j.rej(new Error('worker failed')); _scstWkJobs.clear(); _scstWk = null; };
     _scstWk = w;

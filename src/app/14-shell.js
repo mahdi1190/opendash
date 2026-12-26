@@ -863,7 +863,7 @@ function brandLogoSrc() {
  * 17-app-icon.js) wins; automatic: nearby location artwork, then the user's
  * initial or the OpenDash logo. `pref` overrides the saved choice (the picker's preview).
  */
-function setBrandMark(el, name, pref) {
+function setBrandMark(el, name, pref, paint) {
   if (!el) return;
   const n = String(name || '').trim();
   const choice = pref !== undefined ? String(pref || '') : String((typeof APP_CONFIG !== 'undefined' && APP_CONFIG.appIcon) || '');
@@ -873,7 +873,17 @@ function setBrandMark(el, name, pref) {
   if (local) {
     const live = !local.full && animEnabled();
     const key = 'nearby:' + local.ref + ':' + _agLevel() + ':' + animTimeOfDay() + ':' + live;
-    if (el.dataset.mark === key) return;
+    if (el.dataset.mark === key || el._markNext === key) return;
+    // A full scene's still takes a few hundred ms to draw for a mark this small: never inside a render. The orb (or the last mark)
+    // stands until the page is idle.
+    if (local.full && !paint) {
+      el._markNext = key;
+      const later = () => { if (el._markNext === key) { el._markNext = ''; if (el.isConnected) setBrandMark(el, name, pref, true); } };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(later, { timeout: 8000 }); else setTimeout(later, 1500);
+      if (!el.dataset.mark && typeof FreefloBrand !== 'undefined') { el.dataset.mark = 'wait'; el.classList.toggle('has-logo', true); el.innerHTML = FreefloBrand.orb({ cls: 'brand-logo' }); }
+      return;
+    }
+    el._markNext = '';
     el.dataset.mark = key;
     el.classList.toggle('has-logo', false); el.classList.toggle('has-sym', false);
     el.title = local.site || local.label;
@@ -881,7 +891,7 @@ function setBrandMark(el, name, pref) {
     el.innerHTML = animItemHtml(local, { size: local.full ? 'sm' : 'fill', live, reduced: !live, tod: animTimeOfDay() });
     return;
   }
-  el.removeAttribute('title');
+  el.removeAttribute('title'); el._markNext = '';
   if (kind === 'icon' || kind === 'emoji') {
     const key = kind + ':' + choice;
     if (el.dataset.mark === key) return;

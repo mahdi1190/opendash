@@ -10,6 +10,22 @@ upgrades it.
 
 ## [Unreleased]
 
+### Changed
+
+- Freeflo starts faster: the browser keeps the app's code ready between starts instead of reading all of it again each time, start-up repaints are grouped, and slow extras wait until the page is idle.
+- The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
+- The welcome is white lettering over the scene in both themes, instead of a white or dark wash.
+- On a holiday, small holiday art sits in the corner of the scene instead of following it as a page of its own, so the opening is shorter.
+- On a computer too slow to play a scene smoothly, the opening shows it as a still picture with a slow pull-back.
+
+### Fixed
+
+- The opening no longer shows its welcome on an empty page, flashes white between scenes, plays the same scene twice or stops half way on a slow start.
+- The scene prepared in advance is now the one that plays.
+- On a new browser the opening waits for your settings, so it uses your place and your choice of how often it plays.
+- The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
+- Finished scene pictures are saved in the background again instead of holding up the page.
+
 ## [2.77.0] - 2026-12-26
 
 ### Added

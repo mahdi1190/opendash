@@ -816,7 +816,8 @@ function gardenFacts(mArg) {
   let rgn = null;   // a region's page finished (94-garden-regions-1core.js)
   try { rgn = typeof gardenRegionFacts === 'function' ? gardenRegionFacts() : null; } catch (e) { rgn = null; }
   let dep = null;   // (the depth lane) the bridges and piers you have swum under (94-garden-zz-8depth-1under.js)
-  try { dep = typeof gardenDepthFacts === 'function' ? gardenDepthFacts() : null; } catch (e) { dep = null; }
+  // (a garden nobody has played has none of them; finding that out worked out every bridge and tunnel, a quarter of a second at start-up)
+  try { dep = typeof gardenDepthFacts === 'function' && (Object.keys(g.led).length || disc.length) ? gardenDepthFacts() : null; } catch (e) { dep = null; }
   let hsf = null;   // your own house: rooms built, housewarmings, cosy stars (94-garden-house-4grow.js)
   try { hsf = typeof gardenHouseFacts === 'function' ? gardenHouseFacts() : null; } catch (e) { hsf = null; }
   let vf3 = null;   // (folk3) games with the vale's folk: wins and bests (94-garden-wonder-folk3-1games.js)

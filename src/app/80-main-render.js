@@ -98,7 +98,15 @@ function _renderMainBody(main) {
  * Inside render() they run once at its end, in the order first asked; anywhere else, at once. */
 var _renderLater = null;
 function renderMeasureLater(key, fn) { if (_renderLater) _renderLater.set(key, fn); else fn(); }
+/** A repaint for news that arrived by itself (start-up's answers, a background scan): several close together are one render, and any
+ * render() in between already is it. While the opening covers the page there is no hurry. */
+let _renderSoonT = 0;
+function renderSoon() {
+  if (_renderSoonT) return;
+  _renderSoonT = setTimeout(render, document.querySelector('#od-splash.is-hold:not(.is-out, .is-skip)') ? 600 : 120);
+}
 function render() {
+  if (_renderSoonT) { clearTimeout(_renderSoonT); _renderSoonT = 0; }
   const outer = !_renderLater;
   if (outer) _renderLater = new Map();
   try { return _render(); }

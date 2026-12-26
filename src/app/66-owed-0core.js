@@ -59,7 +59,7 @@ async function owdLoad(force) {
 function owdRepaint(background) {
   if (background && document.querySelector('.modal')) { clearTimeout(OWD.repaintT); OWD.repaintT = setTimeout(() => owdRepaint(true), 1000); return; }
   try {
-    if (state.view === 'owed' || state.view === 'home') { if (typeof render === 'function') render(); }
+    if (state.view === 'owed' || state.view === 'home') { if (background) renderSoon(); else if (typeof render === 'function') render(); }
     else if (state.view === 'finance' && window.FinanceView && window.FinanceView.repaintTabs) window.FinanceView.repaintTabs();
   } catch (e) { console.error('[owed] repaint', e); }
 }
