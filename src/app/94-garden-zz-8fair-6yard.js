@@ -156,7 +156,7 @@ function gardenFairYardCard(r, m) {
   const Y = FAIR_YARD_OF.get(r.id);
   if (Y) {
     if (!gardenFairYardHas(r.id, m)) return { here: false, where: '' };
-    return { here: true, where: _gfyLocked(Y, m) ? `In the fair’s yard, under a cover till garden level ${_gfyLevel(Y)} · See it` : 'In the fair’s yard, by the landing · Walk there' };
+    return { here: true, where: _gfyLocked(Y, m) ? `In the fair’s yard, under a cover till garden level ${_gfyLevel(Y)} · See it` : 'In the fair’s yard · Walk there' };
   }
   if (r.id === 'agility') { const here = _gfaOn() && !!_gfyRowOf('agility', m); return { here, where: here ? 'The agility ring, in the fair’s yard · Walk there' : '' }; }
   return null;

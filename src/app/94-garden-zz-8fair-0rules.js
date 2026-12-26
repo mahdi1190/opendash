@@ -2,7 +2,7 @@
    THE TRAVELLING FAIR, the rules (FUN-ROADMAP Phase 7, step 1, "The fair comes"). Pure: no page, no DOM, nothing called at load, so
    tools/fair-audit.mjs evaluates this file as it is (with the kinds file) on any layout.
 
-   THE FAIR'S YEAR. Four times a year a painted showboat brings the fair across the sea for three days. Three visits are its own weekends,
+   THE FAIR'S YEAR. Four times a year painted wagons bring the fair down the road for three days. Three visits are its own weekends,
    Friday to Sunday round a Saturday; the fourth comes FOR the vale's own Frost Fair (folk3: VALE_YEAR_ROW 'frost-fair', 19 to 21
    December), so midwinter has one fair, not two: the stalls and the brazier on the green, the boat's rides at the quay. South of the
    equator every visit is six months on, as the vale's festivals are. The dates miss the fishing festival (2nd Saturday), the bug-off
@@ -143,7 +143,7 @@ const FAIR_PIECES = Object.freeze([
   Object.freeze({ id: 'fortune', kind: 'fortune-tent', when: 'fair', pri: 7, aboard: true }),
   Object.freeze({ id: 'souvenir', kind: 'souvenir-stall', when: 'fair', pri: 8, aboard: true }),
   Object.freeze({ id: 'rings', kind: 'ring-toss', when: 'fair', pri: 9 }),
-  Object.freeze({ id: 'band', kind: 'busker', when: 'fair', pri: 13 }),
+  Object.freeze({ id: 'band', kind: 'fair-organ', when: 'fair', pri: 13 }),
   // (step 2) placed after every piece of step 1, so step 1's places never move for them
   Object.freeze({ id: 'marquee', kind: 'show-marquee', when: 'show', pri: 18, spiral: true }),
   Object.freeze({ id: 'marble', kind: 'marble-run', when: 'always', pri: 14, spiral: true, yard: 'marble-workshop' }),
@@ -165,7 +165,7 @@ const FAIR_PIECE = new Map(FAIR_PIECES.filter(Boolean).map(p => [p.id, p]));
 function fairPieceNo(id) { return FAIR_PIECES.findIndex(p => p && p.id === id); }
 /** How tall each piece's picture is, in cells above its foot (rule 12: a piece never stands inside another's picture; a door is never
  *  behind one). Sizes against H (GARDEN_H, 41.4 px; a cell row is 30 px): the carousel 3.7 H, the bell tower 4.4 H, stalls 2.3 H. */
-const FAIR_RISE = Object.freeze({ 'games-booth': 3.4, 'prize-stall': 3.3, carousel: 5.2, 'coconut-shy': 3.4, 'strength-bell': 6.2, 'duck-pond': 3.1, 'fortune-tent': 3.7, 'souvenir-stall': 3.3, 'ring-toss': 2.1, busker: 1.2,
+const FAIR_RISE = Object.freeze({ 'games-booth': 3.4, 'prize-stall': 3.3, carousel: 5.2, 'coconut-shy': 3.4, 'strength-bell': 6.2, 'duck-pond': 3.1, 'fortune-tent': 3.7, 'souvenir-stall': 3.3, 'ring-toss': 2.1, 'fair-organ': 2.6,
   // (step 2) the Show's marquee 4.5 rows to its ridge, its trestles 2.8; the marble machine 5.8 (its rails and the lift's wheel), the
   // shadow court's lantern pole 5.6 above the court's back edge, the soap tray 1.4, the agility ring's posts and flags 1.6
   'show-marquee': 4.8, 'show-tables': 2.8, 'marble-run': 5.8, 'shadow-booth': 5.6, 'bubble-stall': 3, 'agility-ring': 1.6 });   // (the soap films' wands stand up from the tray: 3 rows)
@@ -334,12 +334,12 @@ const FAIR_CAPS = Object.freeze({ prizePerGameDay: 1, xpPerGo: 1, ridesDay: 60, 
 /* ---------- the fair folk: not villagers of the vale. Light words only: no pasts, nothing about the vale's history or the old fair ---------- */
 const FAIR_FOLK = Object.freeze({
   tumble: Object.freeze({ name: 'Mrs Tumble', who: 'the showwoman', at: 'carousel', hours: [9.5, 22.5],
-    hello: ['Roll up, roll up! The fair has come by sea, and the sea has nearly forgiven us.', 'Welcome, welcome! Mind the guy ropes. They mind you back.', 'Ah, a face I like. Rides are free, love. The smile is the fare.'],
+    hello: ['Roll up, roll up! The fair has come by road, and the road has nearly forgiven us.', 'Welcome, welcome! Mind the guy ropes. They mind you back.', 'Ah, a face I like. Rides are free, love. The smile is the fare.'],
     last: 'Last ride! Last ride of the night, and the horses are yawning!', waltz: 'Last waltz, my dears. Then the lamps go low and the horses sleep.',
     shut: 'We are shut, love. The horses are asleep, and so should I be.' }),
   burr: Object.freeze({ name: 'Burr', who: 'her son', at: 'booth', hours: [10, 20],
     hello: ['The games are all set out. Sit anywhere. Not that stool, it wobbles. Fine, that stool.', 'I mind the games. Mostly I mind the pieces. They roll off.', 'Four in a row is the best one. I lose at it a lot, so I would know.'],
-    away: 'I’ll mind the games till they’re back. They always come back. The boat knows the way.',
+    away: 'I’ll mind the games till they’re back. They always come back. The wagons know the way.',
     sulk: 'Your pet won again. It is very good. I am not cross. I am thinking.' }),
   hepzie: Object.freeze({ name: 'Old Hepzie', who: 'the fortune teller', at: 'fortune', hours: [10, 22],
     hello: ['Come in, dear, come in. I am a hundred and four. I remember the future.', 'Sit, dear. The glass is cloudy today. It is always cloudy. That is the fun of it.'],
@@ -348,8 +348,8 @@ const FAIR_FOLK = Object.freeze({
     done: 'One fortune a day, dear. The glass gets tired. So do I. Come back tomorrow.' }),
 });
 const FAIR_WORDS = Object.freeze({
-  poster: (v) => [`THE FAIR IS COMING BY SEA`, `${v.name}: ${v.with ? 'the fair boat comes for it, with rides at the quay' : 'Friday to Sunday, ten till ten'}.`, 'The carousel, the coconut shy, hook-a-duck, the strength bell, Old Hepzie’s tent and the games booth. Free rides. Prizes for everyone who has a go.' + (v.show ? ' And the Vale Show in the marquee: bring your best vegetable.' : '')],
-  eveCard: (v) => [`The fair boat is due tonight, for ${v.short}. Mind the quay.`, 'It comes in slowly. They always say it is the tide. I think it is the band.'],
+  poster: (v) => [`THE FAIR IS COMING`, `${v.name}: ${v.with ? 'the wagons come for it, with rides on the fair ground' : 'Friday to Sunday, ten till ten'}.`, 'The carousel, the coconut shy, hook-a-duck, the strength bell, Old Hepzie’s tent and the games booth. Free rides. Prizes for everyone who has a go.' + (v.show ? ' And the Vale Show in the marquee: bring your best vegetable.' : '')],
+  eveCard: (v) => [`The fair’s wagons are due tonight, for ${v.short}. Mind the road.`, 'They come in slowly, at dusk. They always say it is the hill. I think it is the band.'],
 });
 /* ============================================================
    STEP 2, "The rest of the games, and friends" (still pure: the page's files and tools/fair-audit.mjs read these)

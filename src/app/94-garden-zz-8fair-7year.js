@@ -31,7 +31,7 @@ function _gfwDates(ev, y, south) {
 }
 function _gfwName(ev) {
   try {
-    if (ev.src === 'fair') { const v = FAIR_VISIT.get(ev.ref); return v.with ? 'The fair boat, for ' + v.short : v.name; }
+    if (ev.src === 'fair') { const v = FAIR_VISIT.get(ev.ref); return v.with ? 'The fair’s wagons, for ' + v.short : v.name; }
     if (ev.src === 'show') return 'The Vale Show, at ' + FAIR_VISIT.get(ev.ref).short;
     if (ev.src === 'day') { const r = WD_DAYS.find(q => q.id === ev.ref); return r ? r.name : ev.id; }
     if (ev.src === 'fest') { const r = VALE_YEAR_ROW.get(ev.ref); return r ? r.name : ev.id; }
@@ -40,7 +40,7 @@ function _gfwName(ev) {
 }
 function _gfwBlurb(ev) {
   try {
-    if (ev.src === 'fair') return 'The travelling fair comes by sea: rides, games and prizes, Friday to Sunday, ten till ten.';
+    if (ev.src === 'fair') return 'The travelling fair comes by road: rides, games and prizes, Friday to Sunday, ten till ten.';
     if (ev.src === 'show') return 'In the Show marquee: the heaviest vegetable, the longest fish, the brightest posy, the best bake, the oddest find and the oddest carrot.';
     if (ev.src === 'day') { const r = WD_DAYS.find(q => q.id === ev.ref); return r ? r.blurb : ''; }
     if (ev.src === 'fest') { const r = VALE_YEAR_ROW.get(ev.ref); return r ? r.blurb : ''; }
@@ -110,7 +110,7 @@ function _gfwCardText(p, who) {
   const I = fairInviteParse(p); if (!I) return [`${who} sent you a card. It has a little drawing of a striped tent on it.`];
   if (I.ev === 'mind-garden') return ['I am going away for a few days. Would you look in on my garden now and then? Water anything that looks thirsty, and say hello to the birds.', 'Thank you. I will bring you something back.'];
   const D = _gfwDates(I.row, I.year, false), when = D ? _gfwDateWords(D.from) : '';
-  if (I.row.src === 'fair') return [`Come to ${FAIR_VISIT.get(I.row.ref).short} with me!${when ? ' It comes by sea on ' + when + ', Friday to Sunday, ten till ten.' : ''}`, 'Meet me by the carousel. I will be the one on the horse, waving.'];
+  if (I.row.src === 'fair') return [`Come to ${FAIR_VISIT.get(I.row.ref).short} with me!${when ? ' It comes by road on ' + when + ', Friday to Sunday, ten till ten.' : ''}`, 'Meet me by the carousel. I will be the one on the horse, waving.'];
   if (I.row.src === 'show') return [`Come to the Vale Show with me${when ? ', on ' + when : ''}! Bring your best vegetable.`, 'Mine is enormous. Probably. Bramble says it is “firm”.'];
   return [`It is ${_gfwName(I.row).toLowerCase()}${when ? ' on ' + when : ''}. Come and see it with me?`, _gfwBlurb(I.row)];
 }

@@ -2,7 +2,7 @@
   "about": "What is laid on map v6 beside its own list (gardenMore6 in src/app/94-garden-world-1map6.js says what a row may hold). Every row says map 6; older maps leave them out. Not part of the map's identity: adding a row moves nobody's garden.",
   "things": [
     { "map": 6, "id": "m6-swapbox", "kind": "swap-box", "art": "swap-box", "x": 133.4, "y": 129.6, "foot": [-0.35, 0.35, -0.2, 0.2], "name": "the seed swap box" },
-    { "map": 6, "id": "m6-fair-west", "kind": "fair-ground", "x": 91, "y": 146, "w": 12, "h": 5, "pieces": ["carousel", "bell", "ducks", "coconut", "rings", "band"] },
-    { "map": 6, "id": "m6-fair-east", "kind": "fair-ground", "x": 87, "y": 139, "w": 12, "h": 5, "pieces": ["booth", "fortune", "souvenir", "ducks", "rings", "coconut"] }
+    { "map": 6, "id": "m6-fair-west", "kind": "fair-ground", "x": 84, "y": 154.9, "w": 21, "h": 3.9, "pieces": ["booth", "coconut", "rings", "ducks", "souvenir", "fortune", "band"] },
+    { "map": 6, "id": "m6-fair-east", "kind": "fair-ground", "x": 93.7, "y": 149, "w": 13, "h": 8.5, "pieces": ["carousel", "bell", "band"] }
   ]
 }

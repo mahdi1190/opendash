@@ -431,7 +431,7 @@ function gardenFairParts(r, look) {
     case 'coconut-shy': return [{ part: 'shy', sig: look, svg: () => _gfCoconutSvg(look), hit: 1.1, hitUp: 40, label: 'The coconut shy' }].concat(look === 'shut' ? [] : [0, 1, 2, 3, 4].map(i => ({ part: 'nut' + i, sig: 'n', svg: _gfCoconutBallSvg, hit: 0, dx: (-50 + 13.7 + i * 19) / cw, dy: 0.02, z: 0.03, lift: 29, update: (dt, S) => { if (typeof gardenFairNutFrame === 'function') gardenFairNutFrame(i, r, S); } })));
     case 'fortune-tent': return [{ part: 'tent', sig: look, svg: () => _gfTentSvg(look), hit: 1, hitUp: 40, label: 'Old Hepzie’s tent' }];
     case 'souvenir-stall': return [{ part: 'stall', sig: look, svg: () => _gfSouvenirSvg(look), hit: 1, hitUp: 40, label: 'The souvenir stall' }];
-    case 'busker': return [{ part: 'pitch', sig: look, svg: () => (typeof _GAW_ART !== 'undefined' && _GAW_ART.busker ? _GAW_ART.busker({}, false, {}, null) : ''), hit: 0 }];
+    case 'fair-organ': case 'busker': return [{ part: 'pitch', sig: look, svg: () => (typeof _GAW_ART !== 'undefined' && _GAW_ART.busker ? _GAW_ART.busker({}, false, {}, null) : ''), hit: 0 }];
   }
   return typeof gardenFairParts2 === 'function' ? gardenFairParts2(r, look) : [];   // (step 2's pieces: the yard's covers, the agility ring, the Show)
 }

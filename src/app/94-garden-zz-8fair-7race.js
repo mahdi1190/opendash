@@ -44,7 +44,7 @@ function _gfrLane(min, max, near) {
 /** Can a fair game be played now: '' or why not (the engine never offers one that says why). */
 function _gfrCan(game) {
   const P = _gfa.P; if (!P || P.phase !== 'open') return 'That is a fair day game: the fair is not open.';
-  const mid = _gfrMid(); if (!mid || Math.hypot(_gw.px - mid.x, _gw.py - mid.y) > 26) return 'That is played at the fair, down by the landing.';
+  const mid = _gfrMid(); if (!mid || Math.hypot(_gw.px - mid.x, _gw.py - mid.y) > 26) return 'That is played at the fair, on the fair ground.';
   if (game === 'legs' && !_gfrLane(FAIR_LEGS.minLen, FAIR_LEGS.maxLen, mid)) return 'There is no straight run of open ground by the fair for a race.';
   if (game === 'legs') { let friend = false; try { friend = typeof _gll !== 'undefined' && _gll.actors && [..._gll.actors.values()].some(A => A && !A.me); } catch (e) { friend = false; } if (!friend && !(typeof gardenFolkFree === 'function' && gardenFolkFree('pip', 'game'))) return 'You need a partner for that: Pip, or a friend.'; }
   if (game === 'tug') { if (!_gfrLane(8, 9, mid)) return 'There is no room by the fair for a tug of war.'; if (_gfrTuggers(mid).length < 3) return 'Not enough of the folk are about for a tug of war.'; }

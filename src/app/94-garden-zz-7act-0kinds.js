@@ -210,15 +210,17 @@ const GARDEN_KINDS = Object.freeze({
   'fair-ground': { name: 'the fair ground', place: true, ground: 'fair', w: 6, h: 3, solid: 'free', noPerch: true, mark: true },
   // the games booth: two stools at its counter (sit, and Burr asks which game: four in a row, the bird bells or the patchwork map) and the
   // prize shelf at its end (one free silly thing a day)
-  'games-booth': { name: 'the games booth', art: 'fair-booth', w: 2.4, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'always',
+  'games-booth': { name: 'the games booth', art: 'fair-booth', w: 2.8, h: 1.7, solid: 'block', pet: 'stall', noPerch: true, fair: 'always',
     acts: [{ act: 'games', name: 'the near stool', stand: [-0.29, 0.42], deg: -90, seat: 0.26 }, { act: 'games', name: 'the far stool', stand: [-0.04, 0.42], deg: -90, seat: 0.26, two: true }, { act: 'prizes', stand: [0.3, 0.5], deg: -90 }] },
-  carousel: { name: 'the carousel', art: 'fair-carousel', w: 4, h: 2.4, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'ride', stand: [0.18, 0.4], deg: -90 }] },
-  'coconut-shy': { name: 'the coconut shy', art: 'fair-coconut', w: 2.2, h: 1, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'coconuts', stand: [0, 1.3], deg: -90 }] },
-  'ring-toss': { name: 'the ring-toss', art: 'fair-rings', w: 1.7, h: 0.8, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'rings', stand: [0, 1.05], deg: -90 }] },
-  'duck-pond': { name: 'hook-a-duck', art: 'fair-ducks', w: 1.8, h: 1.1, solid: 'block', noPerch: true, pet: 'bath', drink: true, fair: 'fair', acts: [{ act: 'hook', stand: [-0.18, 0.45], deg: -90 }] },
-  'strength-bell': { name: 'the strength bell', art: 'fair-bell', w: 0.8, h: 0.6, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'swing', stand: [-1.05, 0.22], deg: 0 }] },
-  'fortune-tent': { name: 'Old Hepzie’s tent', art: 'fair-fortune', w: 1.8, h: 1.3, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'fortune', stand: [0, 0.45], deg: -90 }] },
-  'souvenir-stall': { name: 'the souvenir stall', art: 'fair-souvenir', w: 1.8, h: 1, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'souvenirs', stand: [0, 0.55], deg: -90 }] },
+  carousel: { name: 'the carousel', art: 'fair-carousel', w: 4.4, h: 5.5, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'ride', stand: [0.18, 0.45], deg: -90 }] },
+  'coconut-shy': { name: 'the coconut shy', art: 'fair-coconut', w: 2.8, h: 1.9, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'coconuts', stand: [0, 0.75], deg: -90 }] },
+  'ring-toss': { name: 'the ring-toss', art: 'fair-rings', w: 2, h: 1.4, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'rings', stand: [0, 0.95], deg: -90 }] },
+  'duck-pond': { name: 'hook-a-duck', art: 'fair-ducks', w: 2.2, h: 2.1, solid: 'block', noPerch: true, pet: 'bath', drink: true, fair: 'fair', acts: [{ act: 'hook', stand: [0.03, 0.4], deg: -90 }] },
+  'strength-bell': { name: 'the strength bell', art: 'fair-bell', w: 1.3, h: 0.8, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'swing', stand: [-0.72, -0.15], deg: 0 }] },
+  'fortune-tent': { name: 'Old Hepzie’s tent', art: 'fair-fortune', w: 2.2, h: 2.6, solid: 'block', noPerch: true, fair: 'fair', acts: [{ act: 'fortune', stand: [0, 0.45], deg: -90 }] },
+  'souvenir-stall': { name: 'the souvenir stall', art: 'fair-souvenir', w: 2.4, h: 1.4, solid: 'block', pet: 'stall', noPerch: true, fair: 'fair', acts: [{ act: 'souvenirs', stand: [0, 0.55], deg: -90 }] },
+  // the fair's organ: its three carved players need no help, but there is room for the band in front of it
+  'fair-organ': { name: 'the fair organ', art: 'busker', w: 2.6, h: 1.1, solid: 'block', noPerch: true, fair: 'fair', pet: 'music', acts: [{ act: 'play', name: 'the fiddle', stand: [-0.36, 0.5], deg: 90, music: 0 }, { act: 'squeeze', name: 'the squeezebox', stand: [-0.12, 0.62], deg: 90, music: 1 }, { act: 'whistle', name: 'the tin whistle', stand: [0.12, 0.62], deg: 90, music: 2 }, { act: 'drum', name: 'the drum', stand: [0.36, 0.5], deg: 90, music: 3 }] },
   'fair-barge': { name: 'the fair boat', art: 'fair-barge', place: true, ground: 'mooring', w: 4.4, h: 2, noPerch: true, solid: 'free' },   // (in the water by the landing: not walked on in this step)
   /* (p7fair step 2) the fair's yard, where the garden's quiet installations live all year (94-garden-zz-8fair-6yard.js: each installation's
      own module draws it and keeps its own handles; the fair only hands it its place, or a covered shape while its garden level is not
@@ -228,7 +230,7 @@ const GARDEN_KINDS = Object.freeze({
   'shadow-booth': { name: 'the courtyard of borrowed shadows', w: 4.8, h: 4.6, solid: 'free', noPerch: true, fair: 'always', yard: 'shadow-courtyard' },
   'bubble-stall': { name: 'the soap films', w: 2.8, h: 0.9, solid: 'free', noPerch: true, fair: 'always', yard: 'soap-film', snap: [0.5, 0.95] },   // (w: as wide as its two wands drawn at rest, so nothing stands under their loops)
   'agility-ring': { name: 'the agility ring', art: 'fair-agility', w: 3.6, h: 1.7, solid: 'free', noPerch: true, fair: 'always', acts: [{ act: 'agility', stand: [-0.36, 0.42], deg: -90 }] },
-  'show-marquee': { name: 'the Show marquee', art: 'fair-marquee', w: 4.2, h: 2.2, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [0, 0.45], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.34, 0.45], deg: -90 }] },
+  'show-marquee': { name: 'the Show marquee', art: 'fair-marquee', w: 5, h: 3.8, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [0, 0.45], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.34, 0.45], deg: -90 }] },
   'show-tables': { name: 'the Show tables', art: 'fair-tables', w: 3, h: 1.1, solid: 'block', noPerch: true, fair: 'show', acts: [{ act: 'showenter', stand: [-0.2, 0.5], deg: -90 }, { act: 'showlook', name: 'the Show tables', stand: [0.25, 0.5], deg: -90 }] },
   /* known, nothing to do yet: listed so the audit does not call them unknown */
   scenery: { name: 'the rock', words: ['stone', 'rock', 'boulder', 'block', 'bollard', 'buoy', 'shingle', 'haze', 'ruin', 'crutch', 'posternpier', 'gatepier', 'plinth', 'crate', 'crates', 'pots', 'net', 'anchor', 'face', 'hatch', 'fence', 'baskets', 'sacks', 'barrel', 'barrels', 'hurdle', 'gap', 'water', 'brick', 'hedge', 'oldman', 'wallend', 'foot', 'weir', 'haze'], noPerch: true },   // the land's own stones and the harbour's clutter: nothing to do
