@@ -64,7 +64,7 @@ export const POOLS = [
   { id: 'marsh-1', name: 'Marsh water', level: 6, poly: ell(207, 190, 5.4, 3.4, 16, .16, .4) }, { id: 'marsh-2', name: 'Marsh water', level: 6, poly: ell(219, 187, 4.2, 3, 14, .16, 1.4) }, { id: 'marsh-3', name: 'Marsh water', level: 6, poly: ell(211, 200, 4.6, 2.6, 14, .14, 2) }];
 export const RIVERS = [   // line: the middle; w: half width; the level only ever falls along it
   { id: 'gorge', w: 1.35, steep: 1, from: 'tarn', to: 'high-water', line: [[131, 45], [137, 49], [144, 50.4], [150, 52], [152.6, 56], [153.4, 58.4], [153.6, 61.6]], falls: { id: 'fleet-falls', at: 57.2 } },
-  { id: 'hatch-race', w: .9, from: 'high-water', to: 'pond', line: [[153, 66.4], [152, 70], [150.6, 74]], fall: 1 },
+  { id: 'hatch-race', w: .9, from: 'high-water', to: 'pond', line: [[153, 66.4], [152.2, 70], [152.6, 74.4]], fall: 1 },
   { id: 'river', w: 2.3, from: 'pond', to: 'sea', line: [[154.6, 95], [157.4, 101], [158.4, 108], [159.6, 116], [161, 124], [162, 132], [163.4, 141], [167, 149], [173, 155], [179, 160], [184, 167], [187, 176], [189, 186], [191, 194], [196, 201.4], [197, 212]], weir: 109.4 },
   { id: 'brook', w: 1.05, from: 'spring', to: 'sea', line: [[24.6, 83], [32, 86], [40, 93], [46, 101], [50, 110], [51, 120], [57, 129], [65, 137], [69, 146], [68, 156], [66, 168], [66, 180], [63, 192], [58, 202], [50, 210], [42, 217], [37, 222]] },
   { id: 'cut', w: .95, from: 'pond', to: 'sea', line: [[104, 95], [102, 103], [104, 113], [107, 122], [106.5, 134], [107, 146], [110, 156], [115, 165], [116, 176], [117, 188], [118.5, 198], [119, 208]] },
@@ -72,7 +72,7 @@ export const RIVERS = [   // line: the middle; w: half width; the level only eve
 /** Wren's own small island, in the deep half: stepping stones at dawn and dusk. */
 export const EYOT = { id: 'wrens-seat-isle', name: "Wren's Island", poly: ell(115, 90, 3.6, 2.5, 16, .08), h: .55 };
 /** The Mere's drowned half: a road and three houses under shallow water, bared as the story lets the water down. Levels are under the first (W0). */
-export const MERE = { pool: 'pond', levels: [0, -.25, -.7, -1.05, -1.4], names: { W0: 0, W1: 1, W2: 2, W3: 4 }, wade: .32, west: 3.2, meadow: [[131, 60], [127, 84], [130, 94], [134, 110], [170, 110], [170, 60]], bed: 1.24, lane: { w: 2.2, bed: .82, dip: 1.06, dipAt: [139, 88], line: [[146, 102.6], [145.4, 99], [141, 94], [139, 88], [141, 81], [146.4, 75.4], [150.6, 70.4]] }, lamp: [139, 88], hatch: [152, 69.8], gate: [127.4, 104.2], start: [124, 137.8] };
+export const MERE = { pool: 'pond', levels: [0, -.25, -.7, -1.05, -1.4], names: { W0: 0, W1: 1, W2: 2, W3: 4 }, wade: .32, west: 3.2, meadow: [[131, 60], [127, 84], [130, 94], [134, 110], [170, 110], [170, 60]], bed: 1.24, lane: { w: 2.2, bed: .82, dip: 1.06, dipAt: [139, 88], line: [[146, 102.6], [145.4, 99], [141, 94], [139, 88], [141, 81], [145.6, 75.6], [148.6, 70.4]] }, lamp: [139, 88], hatch: [152, 69.8], gate: [127.4, 104.2], start: [124, 137.8] };
 
 /* ---------- ways: every one is walked, graded and drawn; `s` its surface, w its width ---------- */
 const R = (id, tier, w, pts, o = {}) => ({ id, tier, w, pts, ...o });

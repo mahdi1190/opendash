@@ -1,8 +1,15 @@
 // The country itself: heights, water, ways and where the feet may go, worked out once from plan.mjs.
+import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serialize, deserialize } from 'node:v8';
 import * as P from './plan.mjs';
 import { Grid, clamp, lerp, sstep, noise, fbm, smooth, lenOf, alongLine, nearLine, inPoly } from './raster.mjs';
 export const L0 = -20, LS = 296, HN = 1184;
+/** The land, kept in the temp folder until the plan or this code changes (it is most of the generator's time). */
 export function buildLand() {
+  const here = (f) => readFileSync(new URL(f, import.meta.url)), key = createHash('sha1').update(here('./plan.mjs')).update(here('./land.mjs')).update(here('./raster.mjs')).digest('hex').slice(0, 16), file = join(tmpdir(), 'vale-land-' + key + '.bin');
+  if (existsSync(file)) { try { const D = deserialize(readFileSync(file)); D.G = new Grid(L0, LS, HN); return D; } catch { /* made again below */ } }
+  const D = makeLand(), { G, ...rest } = D; void G; for (const f of readdirSync(tmpdir())) if (/^vale-land-[0-9a-f]{16}\.bin$/.test(f)) try { unlinkSync(join(tmpdir(), f)); } catch { /* in use */ } writeFileSync(file, serialize(rest)); return D;
+}
+function makeLand() {
   const G = new Grid(L0, LS, HN), n = HN * HN, H = G.make(), T0 = Date.now(), t = (w) => { if (process.env.V6T) console.log(w, Date.now() - T0); };
   /* land and sea */
   const land = G.make(Uint8Array); G.poly(land, P.COAST, 1); for (const i of P.ISLES) G.poly(land, i.poly, 1); const sea = G.sdf(i => land[i] === 1); t('coast');
@@ -49,6 +56,9 @@ export function buildLand() {
   for (let k = 0; k < n; k++) if (ww[k] > 0) { const d = wd[k], h = wh[k] / ww[k]; if (d < .15) onWay[k] = 1; if (wet[k] === 2 && sea[k] < -.2 || wet[k] === 1) continue; if (fd[k] < .35) continue; const dh = Math.abs(H[k] - h), b = 1.2 + Math.min(2.6, dh * .9); H[k] = lerp(h, H[k], sstep(.12, b, d)); } t('ways');
   for (let k = 0; k < n; k++) if (peak[k] > 0) { const e = Math.min(1, Math.max(0, wd[k] - .4) / 2.5); H[k] += peak[k] * e; }
   for (let k = 0; k < n; k++) if (!wet[k] && fd[k] > .4) { const x = G.x(k % HN), y = G.x(k / HN | 0), o = sstep(.2, 1.6, wd[k]) * (pz[k] ? 0 : 1); H[k] += (noise(x * .6, y * .6) - .5) * .13 * o; }
+  /* both ends of the drowned lane climb out of the bed as one slope; the bank under the look from the gate to the Hatch stays low */
+  { const m = P.MERE, L = smooth(m.lane.line, .5), n1 = L.length; for (const dir of [0, 1]) { const q = dir ? L.slice().reverse() : L, end = G.at(H, ...q[0]); let i = 0; while (i < q.length - 1 && G.at(fd, ...q[i]) > -1.6) i++; i = Math.min(q.length - 1, Math.max(i, 7)); const bed = G.at(H, ...q[i]); G.line(q.slice(0, i + 1), 1.9, (k, d, s, a, u) => { const h = lerp(end, bed, (a + u) / i), t = sstep(1.1, 1.9, d); if (wd[k] < 0) return; H[k] = lerp(h, H[k], t); if (d < 1.1 && !wet[k]) onWay[k] = 1; }); } void n1;
+    const a = m.gate, b = m.hatch, at0 = pools[0].at, h0 = Math.max(G.at(H, ...a), at0) + 1.1, h1 = Math.max(G.at(H, ...b), at0) + 1; G.line([a, b], 1.6, (k, d, s, i, u) => { if (wd[k] < .1 || wet[k]) return; const cap = lerp(h0, h1, u) - .4; if (H[k] > cap) H[k] = lerp(cap, H[k], sstep(.7, 1.6, d)); }); }
   /* where a way goes over water: a bridge, its two banks and its deck */
   const crossings = []; for (const w of ways) { let from = -1; for (let i = 0; i < w.line.length; i++) { const p = w.line[i], over = G.at(fd, p[0], p[1]) < .12 && G.at(sea, p[0], p[1]) > -1; if (over && from < 0) from = i; if ((!over || i === w.line.length - 1) && from >= 0) { const a0 = Math.max(0, from - 2), b0 = Math.min(w.line.length - 1, i + 1), m = w.line[Math.round((from + i) / 2)], r = rivers.map(r => ({ id: r.id, d: nearLine(r.line, m[0], m[1]).d, w: r.w })).sort((a, b) => a.d - b.d)[0], pool = pools.find(q => inPoly(m[0], m[1], q.poly)); const seg = w.line.slice(a0, b0 + 1), len = lenOf(seg); crossings.push({ id: w.id + (crossings.some(c => c.along === w.id) ? '-' + (crossings.filter(c => c.along === w.id).length + 1) : ''), along: w.id, over: pool && r.d > r.w + .5 ? pool.id : r.id, x: +m[0].toFixed(2), y: +m[1].toFixed(2), w: w.w, len: +len.toFixed(2), line: seg, h: w.level.slice(a0, b0 + 1), tier: w.tier }); from = -1; } } }
   // two ways meeting on one bridge are one bridge
