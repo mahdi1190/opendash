@@ -32,7 +32,7 @@ valeGameAdd('tag', {
   late: true,
   can(at) { let n = 0; if (typeof _gwFree === 'function') { for (let a = 0; a < 12; a++) for (const r of [3, 6]) if (_gwFree(at.x + Math.cos(a * Math.PI / 6) * r, at.y + Math.sin(a * Math.PI / 6) * r)) n++; if (n < 13) return 'Not enough room to run about here.'; } if (typeof gardenLayer === 'function' && gardenLayer()) return 'Not down here: up in the open.'; return ''; },
   finding() { return 'Everyone round you...'; },
-  setup(R, cb) { if (_vgtgKeys(R).length < 2) { cb(false, 'Nobody about to play tag with. Try nearer the village.'); return; } R.data.free = {}; R.data.tags = 0; cb(true); },
+  setup(R, cb) { if (_vgtgKeys(R).length < 2 && _vgFriends()) R.wantFriend = true; else if (_vgtgKeys(R).length < 2) { cb(false, 'Nobody about to play tag with. Try nearer the village.'); return; } R.data.free = {}; R.data.tags = 0; cb(true); },
   ready(R) { const k = R.folk[0], t = k ? vgLine(k, 'tag', 'yes') : ''; if (t) { try { wdAmbient('“' + t + '”', 3000, 'folk'); } catch (e) { /* quiet */ } } },
   go(R) {
     const K = _vgtgKeys(R); this.pass(R, R.folk.length ? R.folk[Math.floor(Math.random() * R.folk.length)] : K[Math.floor(Math.random() * K.length)], null);
