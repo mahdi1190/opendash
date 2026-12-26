@@ -354,6 +354,6 @@ p3On('dev', (what) => {
   if (what === 'bury') { _p3tn.spotT = 0; _p3tn.spotKey = ''; const s = _p3tnSpot(_gw.px, _gw.py); if (!s) return 'no room for a tin here'; const cards = _p3tnClues(s.x, s.y, s.how === 'tuck' ? s.kind : '').slice(0, 2); _p3tnDoBury(s, null, cards.length ? cards : ['house']); return JSON.stringify(_p3tnTins()); }
   if (what === 'friend') { _p3tn.dev = !_p3tn.dev; _p3W()['p3tfa.host.' + ((_p3tnTins()[0] || {}).id || '') + '.0'] = ''; return 'practice as a friend: ' + (_p3tn.dev ? 'on (walk about: the chip says warmer or colder)' : 'off'); }
   if (what === 'wire') { const out = {}; gardenP3Wire(_p3W(), out); const clean = {}; gardenP3Clean(out, clean); return JSON.stringify({ out: { ft: out.ft, fl: out.fl }, clean: { ft: clean.ft, fl: clean.fl } }); }
-  if (what === 'found') { const T = _p3tnTins()[0]; if (!T) return 'no tin'; _p3tnFound(T.id, 'Taylor', 'seed', 'sweet-pea', 'live'); return JSON.stringify(_p3tnTins()[0]); }
+  if (what === 'found') { const T = _p3tnTins()[0]; if (!T) return 'no tin'; _p3tnFound(T.id, 'Robin', 'seed', 'sweet-pea', 'live'); return JSON.stringify(_p3tnTins()[0]); }
   return JSON.stringify({ tins: _p3tnTins(), guest: _p3tnGuestOn(m) ? _p3tnTheirs(m) : null });
 }, 'tin');
