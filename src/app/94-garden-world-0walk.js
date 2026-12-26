@@ -915,6 +915,7 @@ function _gwMoveBy(dx, dy) {
 }
 function _gwMoveByEdge(dx, dy) {
   const W = GARDEN_WORLD, x0 = _gw.px, y0 = _gw.py;
+  if (GARDEN_MAP6 && _m6.pl === 2) { const r = _m6RoundEdge(dx, dy); if (r) { _gw.px = r.x; _gw.py = r.y; _gw.slideHold = null; return Math.hypot(r.x - x0, r.y - y0) > 1e-4; } }   // (round a gallery, along a board: the edge turns you)
   const shore = _gwShoreSlide(x0, y0, dx, dy, GW_FOOT.x, GW_FOOT.y, _gwFree, _gwGridNow(), _gw.shoreMove || (_gw.shoreMove = {}));
   // how far a candidate gets the way you are pressing, as a share of the step
   const len2 = (dx * W.cellW) ** 2 + (dy * W.cellH) ** 2, gain = (px, py) => len2 ? ((px - x0) * W.cellW * dx * W.cellW + (py - y0) * W.cellH * dy * W.cellH) / len2 : 0;
