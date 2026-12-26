@@ -1,0 +1,75 @@
+/* ============================================================
+   THE WORLD AS IT IS NOW: buildings, crossings, everything planted, placed or left about, kept in step with the game's model.
+     V.syncWorld(model)       after any change        V.pick(sx, sy)    what is under the pointer: {kind, id, at} or null
+   Whatever has no model of its own yet stands as its old drawing on a card, so nothing in the garden is ever missing.
+   ============================================================ */
+const W3 = V.world = { items: new Map(), props: new Map(), cards: new Map() };
+const _box = new THREE.Box3(), _hit = new THREE.Vector3();
+/* A thing in the world: key, mesh, its foot, and a box for the pointer. */
+function placeItem(key, kind, id, node, x, y, o) {
+  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.setScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
+  const b = new THREE.Box3().setFromObject(node); const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12 }; W3.items.set(key, it); return it;
+}
+function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
+/** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
+function build(id, o, mat) { const g = new THREE.Group(), k = V.make(id, o); g.add(V.mesh(k, mat)); if (k.smoke) g.userData.smoke = k.smoke; let parts = null; const P = V.PARTS && V.PARTS[id]; if (P) { try { parts = P(o).map(p => { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh); n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); } catch (e) { console.warn('[vale3d] parts of ' + id, e); } } return { g, parts }; }
+V.PARTS = V.PARTS || {};
+
+/* ---------- cards: the old drawing, stood up, facing the camera ---------- */
+let cardCss = null; const cardTex = new Map();
+function cardFor(svg, done) {
+  if (cardTex.has(svg)) { const c = cardTex.get(svg); c.t ? done(c) : c.q.push(done); return; } const c = { q: [done], t: null }; cardTex.set(svg, c); if (cardTex.size > 260) cardTex.delete(cardTex.keys().next().value);
+  if (cardCss == null) { cardCss = ''; try { for (const s of document.querySelectorAll('style')) cardCss += (s.textContent.match(/[^{}]*\.(gd|gl|gva|gba|gca|gcp|gb|gda|wd|vf|gt)-?[^{}]*\{[^{}]*\}/g) || []).filter(r => !/@|animation/.test(r)).join('\n'); } catch (e) { /* plain */ } }
+  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); holder.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:400px;overflow:visible'; holder.setAttribute('viewBox', '-200 -300 400 400'); const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g'); wrap.innerHTML = svg; holder.appendChild(wrap); document.body.appendChild(holder); let b; try { b = wrap.getBBox(); } catch (e) { b = null; } holder.remove(); if (!b || !(b.width > .5) || !(b.height > .5)) { c.dead = true; return; }
+  const pad = 2, x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2, k = Math.min(6, 384 / Math.max(w, h)), src = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="${x} ${y} ${w} ${h}"><style>${cardCss.replace(/[<&]/g, '')}</style>${svg}</svg>`, im = new Image();
+  im.onload = () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; Object.assign(c, { t, x, y, w, h }); for (const f of c.q) f(c); c.q = []; }; im.onerror = () => { c.dead = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+}
+const PX = 1 / 42;                                                  // the old drawings' pixels, in units
+const cardGeo = new THREE.PlaneGeometry(1, 1);
+class Card {
+  constructor(svg) { this.root = new THREE.Group(); this.svg = null; this.draw(svg); S.actors.add(this.root); }
+  draw(svg) { if (svg === this.svg || !svg) return; this.svg = svg; cardFor(svg, (c) => { if (this.svg !== svg || this.gone) return; if (!this.m) { this.mat = patch(new THREE.MeshLambertMaterial({ transparent: false, alphaTest: .35, side: THREE.DoubleSide }), { key: 'cardart', noSnow: true, noRim: true }); const b = this.mat.onBeforeCompile; this.mat.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0., .8, .6, 0.)).xyz); vec3 nonPerturbedNormal = normal;'); }; this.m = new THREE.Mesh(cardGeo, this.mat); this.m.castShadow = true; this.m.userData.shared = true; this.root.add(this.m); } this.mat.map = c.t; this.mat.needsUpdate = true; this.c = c; this.m.scale.set(c.w * PX, c.h * PX, 1); this.m.position.set((c.x + c.w / 2) * PX, -(c.y + c.h / 2) * PX, 0); this.h = -c.y * PX; }); }
+  at(x, y, lift, flip) { const g = this.root; g.position.set(x, V.stand(x, y) + (lift || 0) * PX + .02, y * ZS + .02); g.scale.x = flip ? -1 : 1; g.rotation.set(-.35, S.cam.yaw, 0, 'YXZ'); }
+  remove() { this.gone = true; S.actors.remove(this.root); if (this.mat) this.mat.dispose(); }
+}
+V.Card = Card;
+
+/* ---------- the fixed landmarks ---------- */
+const PROP_NAME = { 'ld-cottage-1': ['cottage', 0], 'ld-cottage-2': ['cottage', 1], 'ld-cottage-3': ['cottage', 2], 'ld-cottage-4': ['cottage', 3], 'ld-smoke': ['ld-smoke'] };
+function crossings(D) {
+  const P = D.presentation; for (const c of P.crossings) {
+    const r = D.routes.find(q => q.id === c.along) || D.routes[0]; let best = 0, bd = 1e9; r.points.forEach((p, i) => { const d = Math.hypot(p[0] - c.x, p[1] - c.y); if (d < bd) { bd = d; best = i; } }); const a = r.points[Math.max(0, best - 2)], b = r.points[Math.min(r.points.length - 1, best + 2)]; let dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const reach = (s) => { for (let t = .2; t < 4; t += .1) if (L.freshDist(c.x + dx * t * s, c.y + dz * t * s / ZS) > .45) return t; return 1.6; }, t0 = reach(-1), t1 = reach(1), len = clamp(t0 + t1 + .3, 1.6, 7), mx = c.x + dx * (t1 - t0) / 2, my = c.y + dz * (t1 - t0) / 2 / ZS, kind = c.kind === 'hump-bridge' ? 'hump-bridge' : c.kind === 'footbridge' ? 'footbridge' : c.kind === 'log' ? 'log-bridge' : c.style === 'clapper' ? 'clapper' : 'stepping-stones', w = kind === 'hump-bridge' ? 2.2 : 1.15;
+    const h0 = V.height(mx - dx * len / 2, my - dz * len / 2 / ZS), h1 = V.height(mx + dx * len / 2, my + dz * len / 2 / ZS), arch = kind === 'hump-bridge' ? .62 : kind === 'footbridge' ? .2 : .03, base = (h0 + h1) / 2, ry = Math.atan2(-dz, dx);
+    if (V.has(kind)) { const q = build(kind, { w: len, d: w, len, seed: c.id }); placeItem('cross:' + c.id, 'fixed', c.id, q.g, mx, my, { y: base, ry, parts: q.parts }); }
+    V.decks.push({ x: mx - 4, y: my - 5, w: 8, h: 10, id: c.id, top(x, y) { const ux = x - mx, uz = (y - my) * ZS, t = (ux * dx + uz * dz) / len + .5, s = Math.abs(-ux * dz + uz * dx); if (t < 0 || t > 1 || s > w / 2 + .1) return -99; if (V.humpTop && kind === 'hump-bridge') return base + V.humpTop(t); return lerp(h0, h1, t) + Math.sin(t * Math.PI) * arch + .06; } }); }
+}
+V.parts.push({ name: 'fixed', build() {
+  const D = GardenIslandLayout.data; V.decks.length = 0; crossings(D); V.syncProps();
+} });
+V.syncProps = function () {
+  const list = typeof gardenPropsNow === 'function' ? gardenPropsNow() : GardenIslandLayout.data.static, seen = new Set(); let v = 0;
+  for (const p of list) { const nm = PROP_NAME[p.id], id = nm ? nm[0] : V.has(p.id) ? p.id : V.has(p.art) ? p.art : V.has('ld-' + p.art) ? 'ld-' + p.art : V.has(p.kind) ? p.kind : null; if (!id) continue; const key = 'prop:' + p.id, sig = [id, p.x, p.y, p.w, p.h].join(); seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; dropItem(key); const x = p.x + p.w / 2, big = p.h > 1 || p.w > 2, y = p.y + p.h / 2; let q; try { q = build(id, { w: p.w, d: p.h * ZS, v: nm ? nm[1] : v++, seed: p.id, id: p.id }); } catch (e) { console.warn('[vale3d] ' + id, e); continue; }
+    const pier = /^pier/.test(p.id); let foot = 1e9; if (pier) foot = .2; else { for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) foot = Math.min(foot, V.height(x + a * p.w * .4, y + b * p.h * .4)); if (!big) foot = V.height(x, y); } placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot }); if (pier) { V.decks = V.decks.filter(d => d.id !== p.id); V.decks.push({ id: p.id, x: p.x - .1, y: p.y - .3, w: p.w + .2, h: p.h + .3, top: () => foot + .12 }); } }
+  for (const k of [...W3.items.keys()]) if (k.startsWith('prop:') && !seen.has(k)) dropItem(k);
+};
+
+/* ---------- planted and placed ---------- */
+V.syncWorld = function (m) {
+  if (!S.r || !m) return; const seen = new Set(), want = (key, sig, make) => { seen.add(key); const o = W3.items.get(key); if (o && o.sig === sig) return; dropItem(key); try { make(sig); } catch (e) { if (!W3.bad) W3.bad = new Set(); if (!W3.bad.has(key)) { W3.bad.add(key); console.warn('[vale3d] ' + key, e); } } };
+  for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.xh || ''].join();
+    want(key, sig, () => { const g = new THREE.Group(), o = { variant: p.variant, ripe: p.ripe, dry: p.dry, hue: p.xh, seed: p.uid }; if (p.def.id === 'heart-oak') { const K = treeKind('oak').parts[1]; const a = new THREE.Mesh(K[0].geo, K[0].mat), b = new THREE.Mesh(K[1].geo, K[1].mat); b.customDepthMaterial = K[1].depth; for (const n of [a, b]) { n.castShadow = n.receiveShadow = true; n.userData.shared = true; g.add(n); } g.scale.setScalar(1.15); } else if (V.plant) { g.add(V.mesh(V.plant(p.def.id, p.stage, o))); const c = big && V.plantCrown ? V.plantCrown(p.def.id, p.stage, o) : null; if (c) { const n = new THREE.Mesh(c.geo, c.mat); if (c.depth) n.customDepthMaterial = c.depth; n.castShadow = n.receiveShadow = true; g.add(n); } } else { const k = new Kit(p.uid); k.pot({ s: .8, bloom: ['#e8b84a'] }); g.add(V.mesh(k)); } placeItem(key, 'plant', p.uid, g, x, y, { sig, ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 }); }); }
+  for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, () => { const q = build(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
+  for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const [k, c] of W3.cards) if (!seen.has(k)) { c.remove(); W3.cards.delete(k); }
+  V.syncProps();
+};
+V.wantCard = function (key, kind, id, d, def, x, y) { if (W3.cards.has(key)) return; let svg = ''; try { svg = typeof gardenDecorArt === 'function' ? gardenDecorArt(def, d) : ''; } catch (e) { svg = ''; } const c = new Card(svg); c.kind = kind; c.id = id; c.x = x; c.y = y; W3.cards.set(key, c); };
+V.parts.push({ frame(dt, t) { for (const it of W3.items.values()) if (it.parts) for (const p of it.parts) { if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) p.node.rotation.z = p.r0.z + Math.sin(t * 1.6 + it.x) * p.sway; if (p.frame) p.frame(dt, t, p.node); p.node.matrixAutoUpdate = true; } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
+
+/* ---------- the pointer ---------- */
+V.pick = function (sx, sy, extra) {
+  nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, g = V.point(sx, sy), gd = g ? R.origin.distanceTo(v0.set(g.x, V.height(g.x, g.y), g.y * ZS)) : 1e9; let best = null, bd = 1e9;
+  const test = (box, hit, pad) => { _box.copy(box); if (pad) _box.expandByScalar(pad); if (!R.intersectBox(_box, _hit)) return; const d = R.origin.distanceTo(_hit); if (d < bd) { bd = d; best = hit; } };
+  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
+  if (best && bd < gd + .8) return { kind: best.kind, id: best.id, item: best, at: g }; const flat = g && [...W3.items.values()].find(it => it.flat && g.x >= it.box.min.x && g.x <= it.box.max.x && g.y * ZS >= it.box.min.z && g.y * ZS <= it.box.max.z); if (flat) return { kind: flat.kind, id: flat.id, item: flat, at: g }; return { kind: 'ground', at: g };
+};

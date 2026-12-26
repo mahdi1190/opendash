@@ -113,7 +113,7 @@ function groundMesh(group) {
     float gg, gr; vec4 gc = groundCol(vWp.xz, gg, gr); vec3 nn = normalize(vWn);
     float steep = smoothstep(.82, .62, nn.y); gc.rgb = mix(gc.rgb, mix(vec3(.47,.44,.42), vec3(.66,.62,.57), n1(vWp.xz * .3 + vWp.y * .2)) * (.85 + .3 * n2(vec2(vWp.x + vWp.z, vWp.y * 3.) * .2)), steep);
     float below = smoothstep(-.05, -.5, vWp.y - texture2D(tHeight, mapUv(vWp.xz)).g); gc.rgb *= mix(vec3(1.), vec3(.62,.8,.78), below);
-    float sn = uSnow * (1. - below) * smoothstep(.5, .85, nn.y + (n1(vWp.xz * .13) - .5) * .5); vec3 snow = mix(vec3(.86,.91,.99), vec3(.97,.98,1.), n1(vWp.xz * .09)); snow = mix(snow, mix(gc.rgb, vec3(.78,.82,.9), .72), gc.a * .75);
+    float thin = smoothstep(.62, .8, n1(vWp.xz * .11 + .7) * .6 + n2(vWp.xz * .17) * .4); float sn = uSnow * (1. - below) * smoothstep(.5, .85, nn.y) * (1. - thin * .55); vec3 snow = mix(vec3(.86,.91,.99), vec3(.97,.98,1.), n1(vWp.xz * .09)); snow *= .93 + .1 * n2(vWp.xz * .05); snow = mix(snow, mix(gc.rgb * .8, vec3(.72,.76,.84), .55), gc.a * .8);
     gc.rgb = mix(gc.rgb, snow, sn); gc.rgb *= 1. - uWet * .22 * (1. - sn); diffuseColor.rgb = gc.rgb;` });
   const C = 17, S = HN / 16;                                      // 16 by 16 pieces, each culled on its own
   const pos = new Float32Array((HN + 1) * (HN + 1) * 3), nor = new Float32Array(pos.length), at = (i, j) => V.height(L0 + i * LS / HN, L0 + j * LS / HN), st = LS / HN;
@@ -130,27 +130,28 @@ function groundMesh(group) {
 
 /* ---------- grass: blades in a patch that travels with you; each one looks up its own ground ---------- */
 function grassMesh(group, count) {
-  const g = new THREE.InstancedBufferGeometry(), R = rng('grass');
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, 0, 0, .5, 0, 0, -.36, .5, 0, .36, .5, 0, 0, 1, 0]), 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]);
+  const g = new THREE.InstancedBufferGeometry(), R = rng('grass'), P = [], B = [], I = [];
+  for (let b = 0; b < 5; b++) { const an = b / 5 * 6.283 + R() * .9, r = .03 + R() * .05, q = P.length / 3, h = .62 + R() * .5, ln = .16 + R() * .34; for (const [u, v] of [[-1, 0], [1, 0], [-.78, .45], [.78, .45], [0, 1]]) { P.push(u, v, 0); B.push(an, r, h, ln); } I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3, q + 2, q + 3, q + 4); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('blade', new THREE.BufferAttribute(new Float32Array(B), 4)); g.setIndex(I);
   const s = new Float32Array(count * 4); for (let i = 0; i < count; i++) { const cl = R(); s[i * 4] = R(); s[i * 4 + 1] = R(); s[i * 4 + 2] = R(); s[i * 4 + 3] = cl; } g.setAttribute('seed', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
   const uArea = { value: new THREE.Vector2(46, 34) };
   const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, fog: true, uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), U, { uArea }),
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND} attribute vec4 seed; uniform vec2 uArea; uniform vec3 uFocus; varying vec3 vC; varying float vK; varying vec3 vWp;
+      ${GLSL_COMMON}${GLSL_GROUND} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform vec3 uFocus; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
       void main(){
         vec2 o = uFocus.xz + vec2(0., -uArea.y * .14), p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
         float gr, ro; vec4 gc = groundCol(p, gr, ro); vec4 hw = texture2D(tHeight, mapUv(p)); vec4 mb = texture2D(tMaskB, mapUv(p));
         float tall = n1(p * .05 + .1), keep = step(.35 + seed.w * .5, gr) * step(hw.g - .02, hw.r); vec2 e = abs(p - o) / (uArea * .5); keep *= 1. - smoothstep(.86, 1., max(e.x, e.y));
-        float h = (.1 + .17 * seed.z + .2 * smoothstep(.55, .8, tall)) * keep * (1. - uSnow * .45); float a = seed.w * 6.283; vec2 dir = vec2(cos(a), sin(a));
-        float w = .05 + .04 * seed.z, k = position.y; vec3 wp = vec3(p.x, hw.r - .02, p.y);
-        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * (.35 * (seed.z - .3)); vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
+        keep *= 1. - uSnow * step(.2, seed.z); float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
+        float w = .013 + .008 * seed.z, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
+        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
         wp.xz += vec2(dir.y, -dir.x) * position.x * w; wp.xz += bend * k * k * h * .9; wp.y += h * k * (1. - .35 * min(1., dot(bend, bend)));
-        vec3 tip = mix(gc.rgb * 1.32 + vec3(.03,.045,.0), uGrassTip, .22 + .3 * seed.z); vC = mix(gc.rgb * .82, tip, k); vC = mix(vC, vec3(.93,.96,1.), uSnow * smoothstep(.35, 1., k) * .8); vK = k; vWp = wp;
+        vec3 tip = mix(gc.rgb * 1.3 + vec3(.02,.03,.0), uGrassTip, .16 + .34 * seed.z); vC = mix(gc.rgb * .7, tip, k * (.75 + .25 * seed.y)); vC = mix(vC, vec3(.93,.96,1.), uSnow * smoothstep(.35, 1., k) * .8); vK = k; vWp = wp;
         vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);
         #include <shadowmap_vertex>
-        vec4 mvPosition = viewMatrix * worldPosition; gl_Position = projectionMatrix * mvPosition;
+        vec4 mvPosition = viewMatrix * worldPosition; vVp = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: `#include <common>
@@ -159,13 +160,16 @@ function grassMesh(group, count) {
       #include <lights_pars_begin>
       #include <shadowmap_pars_fragment>
       #include <shadowmask_pars_fragment>
-      ${GLSL_COMMON} varying vec3 vC; varying float vK; varying vec3 vWp;
+      ${GLSL_COMMON} varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
       void main(){ float sh = getShadowMask(); vec3 li = ambientLightColor;
         #if NUM_HEMI_LIGHTS > 0
           li += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 1.);
         #endif
         #if NUM_DIR_LIGHTS > 0
           vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); li += directionalLights[0].color * (max(dot(up, directionalLights[0].direction), 0.) * .92 + .12 * vK) * sh;
+        #endif
+        #if NUM_POINT_LIGHTS > 0
+          for (int i = 0; i < NUM_POINT_LIGHTS; i++) { vec3 lp = pointLights[i].position - vVp; float ld = length(lp); li += pointLights[i].color * getDistanceAttenuation(ld, pointLights[i].distance, pointLights[i].decay) * (.35 + .65 * max(0., dot(normalize(lp), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz)))); }
         #endif
         vec3 c = vC * li * RECIPROCAL_PI; c *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight); gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
@@ -197,4 +201,4 @@ function waterMesh(group) {
     diffuseColor = vec4(mix(c, vec3(1.), foam), max(al, foam) * smoothstep(-.004, .012, d));`, fLight: 'outgoingLight += uSunCol * sp * .8;' });
   const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; m.frustumCulled = false; group.add(m); L.waterMesh = m;
 }
-V.buildLand = function (group) { buildLand(); groundMesh(group); grassMesh(group, 110000); waterMesh(group); };
+V.buildLand = function (group) { buildLand(); groundMesh(group); grassMesh(group, 78000); waterMesh(group); };

@@ -46,6 +46,7 @@ window.GardenNative = (function () {
   function screenMatrix(node, screen) {
     const transform = node.target.getWorldTransformMatrix(), local = matrix(transform);
     if (!screen) return local;
+    if (window.GardenVale3D && GardenVale3D.on()) { const W = GARDEN_WORLD, q = GardenVale3D.project(transform.tx / W.cellW, (transform.ty - W.sky) / W.cellH), b = node.scene.game.canvas.getBoundingClientRect(), k = 1.5; return matrix({ a: transform.a * k, b: 0, c: 0, d: Math.abs(transform.d) * k, e: b.left + q.x, f: b.top + q.y }); }
     const cam = node.scene.cameras.main, o = cam.getWorldPoint(0, 0), x = cam.getWorldPoint(1, 0), y = cam.getWorldPoint(0, 1), inv = GardenNativeArt.inverse({ a: x.x - o.x, b: x.y - o.y, c: y.x - o.x, d: y.y - o.y, e: o.x, f: o.y });
     // (round 3, pets: the camera works in the canvas's own pixels, which are the screen's pixel ratio times page pixels; without this scale a
     // pet's box on a high pixel-ratio screen was twice too big and off to the side, so tapping your pet did nothing there)
@@ -356,6 +357,7 @@ window.GardenNative = (function () {
           for (let i = 0; i < steps; i++) { _gwFishFrame(dt); _gwBugsFrame(dt); _gwPetFrame(dt); _gwSpritesFrame(dt); } if (typeof gardenLifeVisitFrame === 'function') gardenLifeVisitFrame(time); if (typeof _ptw !== 'undefined' && _ptw.on) _ptwFrame(time, true); if (s.world.flushDepth) s.world.flushDepth(); gardenHudFrame(); if (typeof gardenPoseFrame === 'function') gardenPoseFrame();
         } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
       }
+      const v3 = !!(window.GardenVale3D && GardenVale3D.on()); if (v3) { openingVisibility(s); if (typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta); s.frames++; s.time = time; GardenVale3D.frame(time); return; } if (s.openingCovered && !s.openingCover) openingVisibility(s);
       hoverProjection(s, false);
       s.lighting.update(time, delta); GardenNativeArt.updateAll(s.scene, time);
       if (!inRoom() && typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta);
@@ -416,7 +418,7 @@ window.GardenNative = (function () {
     _gwBugsSync(model); gardenLifeSync(model); gardenWonderSync(model); gardenLiveHostPainted(model); gardenGamePainted(model); if (typeof gardenDesignPainted === 'function') gardenDesignPainted(_gdp.svg, model.dz);
     gardenHudPaint(model); if (typeof _ptwCheck === 'function') _ptwCheck();
     } catch (error) { console.error('[garden] painting the page round the garden', error); }
-    s.presentationKey = key;
+    s.presentationKey = key; if (window.GardenVale3D) GardenVale3D.sync(model);
   }
   function interact(hit) {
     const s = live; if (!s) return;
@@ -581,7 +583,8 @@ window.GardenNative = (function () {
   function openingVisibility(s) {
     if (s.dead || !s.ready || !s.scene) return;
     const cover = s.openingCover;
-    const covered = !!(cover && cover.isConnected && !cover.classList.contains('is-out') && !cover.classList.contains('is-skip') && !s.capturing);
+    const v3 = !!(window.GardenVale3D && GardenVale3D.on());   // (the 3D world is what you see: this scene still plays, undrawn)
+    const covered = v3 || !!(cover && cover.isConnected && !cover.classList.contains('is-out') && !cover.classList.contains('is-skip') && !s.capturing);
     if (covered !== !!s.openingCovered) {
       s.openingCovered = covered;
       // Visibility gates Phaser rendering, independently of scene updates.
@@ -641,7 +644,10 @@ window.GardenNative = (function () {
           prepareShaders(s, error => {
             if (error) { lastError = String(error && error.message || error); clearTimeout(s.slowTimer); retry('The garden could not open: ' + lastError); console.error('[native garden]', error); return; }
             warmFirstFrame(s, () => { if (s.dead) return;
+            const show = () => { if (s.dead) return;
             bindInput(s); _gwBuildCamUi(box); s.ready = true; clearTimeout(s.slowTimer); s.loadMs = performance.now() - s.started; openingVisibility(s); host.style.visibility = ''; loading.remove(); box.focus({ preventScroll: true });
+            };
+            if (window.GardenVale3D && GardenVale3D.wanted()) GardenVale3D.attach(s).then(show, show); else show();
             });
           });
         } catch (error) { lastError = String(error && error.message || error); loading.textContent = 'The garden could not open: ' + lastError; throw error; }
@@ -658,9 +664,10 @@ window.GardenNative = (function () {
       s.visibility = () => { if (s.dead || !s.game) return; if (document.hidden) { if (s.blur) s.blur(); s.game.loop.sleep(); } else s.game.loop.wake(); }; document.addEventListener('visibilitychange', s.visibility);
     }).catch(error => { lastError = String(error && error.message || error); if (s.dead) return; clearTimeout(s.slowTimer); retry('The garden could not open: ' + lastError); console.error('[native garden]', error); });
   }
-  function point(x, y) { const s = live; if (!s || !s.world) return null; return inRoom() ? GardenNativeRooms.point(x, y) : s.world.point(x, y); }
+  function point(x, y) { const s = live; if (!s || !s.world) return null; if (window.GardenVale3D && GardenVale3D.on()) return GardenVale3D.point(x, y); return inRoom() ? GardenNativeRooms.point(x, y) : s.world.point(x, y); }
   function pick(x, y) {
     const s = live; if (!s || !s.world || inRoom()) return null;
+    if (window.GardenVale3D && GardenVale3D.on()) return GardenVale3D.pick(x, y);
     const p = s.world.point(x, y), W = GARDEN_WORLD, hit = s.world.pick(p.x * W.cellW, W.sky + p.y * W.cellH);
     let pet = null;
     if (typeof _ptwFreeHand === 'function' && _ptwFreeHand()) {
@@ -722,7 +729,7 @@ window.GardenNative = (function () {
     if (typeof _fxS !== 'undefined' && _fxS.live) _fxS.live.stop(true);
     if (window.GardenNativeArt) GardenNativeArt.pauseAmbient({ hush: false, frozen: false });
     if (window.GardenNativeActions) GardenNativeActions.destroy();
-    live = null; s.dead = true; if (typeof _gfs !== 'undefined') _gfs.ambientPaused = false;
+    live = null; s.dead = true; if (window.GardenVale3D) GardenVale3D.detach(); if (typeof _gfs !== 'undefined') _gfs.ambientPaused = false;
     if (s.openingObserver) s.openingObserver.disconnect();
     if (s.stopShaderPreparation) s.stopShaderPreparation();
     if (s.resize) s.resize.disconnect(); if (s.visibility) document.removeEventListener('visibilitychange', s.visibility); if (s.blur) window.removeEventListener('blur', s.blur);
