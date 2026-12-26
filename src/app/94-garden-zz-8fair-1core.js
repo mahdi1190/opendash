@@ -75,6 +75,25 @@ function _gfaDoors() {
   try { for (const p of typeof gardenPropsNow === 'function' ? gardenPropsNow() : GARDEN_PROPS) if (p && p.door && Number.isFinite(p.door.x) && (p.col || 'full') === 'full') out.push({ x: p.door.x + 0.5, y: p.door.y + 0.5 }); } catch (e) { /* none */ }
   return out;
 }
+/** On the new map the routes are worked out once for the whole ground: where the fair's pieces have gone up or come down since, those few
+ *  cells are worked out again (what _m6Prepare does, 94-garden-world-1map6.js), so a walk goes round a stall and never into its corner. */
+function gardenFairRoutes(g, was, now) {
+  if (!g || g.sheet || g.liquid || !g.shoreCells) return;
+  const W = GARDEN_WORLD, C = W.cols, F = _m6Data().sdf[0], off = [0.5, 0.25, 0.75, 0.08, 0.92], cells = new Set(), mine = (S) => (S && S.list || []).filter(b => /^fair piece/.test(String(b.src)));
+  const key = (b) => b.x0 + ',' + b.y0 + ',' + b.x1 + ',' + b.y1, a = mine(was), z = mine(now), ka = new Set(a.map(key)), kz = new Set(z.map(key));
+  for (const b of a.filter(q => !kz.has(key(q))).concat(z.filter(q => !ka.has(key(q))))) for (let y = Math.max(0, Math.floor(b.y0 - 1)); y <= Math.min(W.rows - 1, Math.floor(b.y1 + 1)); y++) for (let x = Math.max(0, Math.floor(b.x0 - 1)); x <= Math.min(C - 1, Math.floor(b.x1 + 1)); x++) cells.add(y * C + x);
+  if (!cells.size) return;
+  const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y);
+  for (const i of cells) {
+    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; if (g.shoreEdgeClear) g.shoreEdgeClear.fill(0, i * 8, i * 8 + 8);
+    if (_m6Sdf(F, x + 0.5, y + 0.5) < -0.9 && !gardenPropWalk(x, y)) continue;
+    if (ok(x + 0.5, y + 0.5)) { g[i] = 0; continue; } if (g.hard[i]) continue;
+    s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
+  }
+  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); _gw.reach = null;
+}
+/** On the new map: is this bit of ground open, clear of every wall, trunk and thing the map itself stands there? */
+function _gfaOpen6(x, y) { if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return true; const L = _m6Data(); return _m6Sdf(L.sdf[0], x, y) >= 0.25 && !_m6Hit(L, 0, x, y, 0.3, 0.3); }
 /** The page's own fault rule for a piece (the audit's twin is cell-raster only): '' or why not. */
 function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   const hw = w / 2, rise = FAIR_RISE[kind] || 3, st = ctx.start;
@@ -82,6 +101,7 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   for (let qy = y - h + 0.15; qy <= y - 0.05 + 1e-6; qy += 0.45) for (let qx = x - hw + 0.1; qx <= x + hw - 0.1 + 1e-6; qx += 0.45) {
     let c = null; try { c = gardenIslandBaseCell(qx, qy); } catch (e) { c = null; }
     if (!c || !c.land) return 'off the land';
+    if (!_gfaOpen6(qx, qy)) return 'on something that stands there';
     if (_gksWet(qx, qy)) return 'in the water';
     if (c.solid) return 'on rock or a wall';
     if (c.route) return 'on a path';
@@ -102,6 +122,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   // front, or just at its sides: the crown would cover it); a tree behind it, its crown over the piece's roof, is ordinary depth
   for (const b of ctx.pictures) if (b.y > y + 0.05 && x + hw > b.x0 && x - hw < b.x1 && y - h < b.y && y > b.top) return 'behind ' + b.id;
   for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
+  // (in 3D a big tree further in front stands between you and the whole of a stall)
+  if (GARDEN_WORLD.v >= 6 || typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const t of ctx.trunks) if (t.y > y && t.y < y + 4.4 && Math.abs(t.x - x) < hw * 0.5 + 0.45) return 'behind a tree';
   // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
   if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
@@ -129,7 +151,7 @@ function _gfaPlanCtx() {
   let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
   const cellOpen = (x, y) => {
     const qx = x + 0.5, qy = y + 0.5; let cc = null; try { cc = gardenIslandBaseCell(qx, qy); } catch (e) { cc = null; }
-    if (!cc || !cc.land || cc.solid || cc.route || _gksWet(qx, qy)) return false;
+    if (!cc || !cc.land || cc.solid || cc.route || _gksWet(qx, qy) || !_gfaOpen6(qx, qy)) return false;
     if (cc.reservation === 'apron' || cc.reservation === 'facade') return false;
     if (cc.staticId) { const s = (D && D.static || []).find(q => q.id === cc.staticId); if (s && !s.walk) return false; }
     try { if (gardenPlotNear(D, qx, qy, 0)) return false; } catch (e) { /* no plots */ }
@@ -190,8 +212,37 @@ function gardenFairSiteReady(m) {
   const plan = P || _gfaPlanNow(m) || (m.visit ? null : (() => { const s = _wdG()['fa.plan']; return s && Array.isArray(s.p) ? _gfaRowsFrom(s.p) : null; })());
   return !!(plan && plan.rows.some(r => r.id === 'booth'));
 }
+/* ---------- by road: where the vale's landing is a long way off (map 6) the fair comes with a road engine and two wagons, and stands them on
+   open grass beside its own pieces. M.path: from the parking place out along the way to the arrival point, never a named place ---------- */
+function _gfaRoadSpot() {
+  const pl = _gfa.plan; if (!pl || !pl.rows.length) return null;
+  const key = 'road|' + _gfa.planKey + '|' + pl.rows.length; if (_gfa.moorKey === key) return _gfa.moor;
+  _gfa.moorKey = key; _gfa.moor = null;
+  const bw = 6.6, bh = 1.6, c = _gfaPlanCtx(), mid = _faMiddle(pl.rows, c.grounds, null), st = c.debug.start; if (!mid) return null;
+  const cands = []; for (let dy = -16; dy <= 16; dy++) for (let dx = -20; dx <= 20; dx++) cands.push([Math.round(mid.x) + dx, Math.round(mid.y) + dy, Math.hypot(dx, dy * 1.2) + (dy > 0 ? 5 : 0)]);   // (behind the stalls sooner than before them)
+  cands.sort((a, b) => a[2] - b[2]);
+  const ok = (x, y) => {
+    for (let qy = Math.floor(y - bh); qy <= Math.floor(y); qy++) for (let qx = Math.floor(x - bw / 2); qx <= Math.floor(x + bw / 2); qx++) if (!c.cellOpen(qx, qy) || (typeof _gwFree === 'function' && !_gwFree(qx + 0.5, qy + 0.5))) return false;
+    for (const q of pl.rows) if (gardenKindBoxesMeet(x, y + 0.8, bw + 1, bh + 1.6, q.x, q.y + 0.9, q.w, q.h + 0.9)) return false;
+    for (const t of c.debug.things) if (gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1)) return false;
+    return true;
+  };
+  for (const [x, y] of cands) {
+    if (!ok(x, y)) continue;
+    const way = _gfaWalkPath({ x: x - bw / 2 - 0.4, y: y - 0.6 }, st); if (!way || way.length < 2) continue;
+    const path = [{ x: x + 2.3, y: y - 0.8 }, { x: x - bw / 2 - 0.2, y: y - 0.8 }]; let len = 0; for (const q of way) { const e = path[path.length - 1]; len += Math.hypot(q.x - e.x, q.y - e.y); path.push({ x: q.x, y: q.y }); if (len > 46) break; }
+    _gfa.moor = { x, y, side: 'road', path, len: len + bw, landing: { id: 'road', box: { x0: x - bw / 2, x1: x + bw / 2, y0: y - bh, y1: y } }, gang: { x, y }, out: path[path.length - 1] }; break;
+  }
+  return _gfa.moor;
+}
+/** The place u cells along the way out from the parking place. */
+function gardenFairRoadAt(M, u, out) {
+  const o = out || {}, L = M.path; let i = 1; u = Math.max(0, u); while (i < L.length - 1) { const d = Math.hypot(L[i].x - L[i - 1].x, L[i].y - L[i - 1].y); if (u <= d) break; u -= d; i++; }
+  const a = L[i - 1], b = L[i], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = Math.min(1, u / d); o.x = a.x + (b.x - a.x) * k; o.y = a.y + (b.y - a.y) * k; return o;
+}
 /* ---------- the boat: open water by the landing, as long as its footprint, over nothing ---------- */
 function _gfaMooring(why) {
+  if (GARDEN_WORLD.v >= 6) return _gfaRoadSpot();
   const L = _gfaLanding(); if (!L) return null;
   // what is drawn near the landing: only the drawn world knows (not drawn yet: asked again next time)
   let E = null; try { const w = window.GardenNative && GardenNative.world(); E = w && w.entities instanceof Map && w.entities.size ? w.entities : null; } catch (e) { E = null; }
@@ -255,6 +306,10 @@ function _gfaMooring(why) {
 // leaves the same way)
 function _gfaBoatAt(P, M, out) {
   if (!P || !M) return null;
+  if (M.path) {   // (by road: u = how far out along the way she is)
+    const o = out || {}, inn = P.phase === 'eve' && P.t < 120, off = P.phase === 'pack' && P.t >= 120; if (P.phase === 'poster') return null;
+    o.u = inn ? M.len * (1 - _gfaEase(P.t / 120)) : off ? M.len * _gfaEase((P.t - 120) / 120) : 0; gardenFairRoadAt(M, o.u, o); o.sail = inn || off; o.lit = inn; if (!o.sail) { o.x = M.x; o.y = M.y; } return o;
+  }
   const o = out || {}, fx = M.out ? M.out.x : GARDEN_WORLD.cols + 6, fy = M.out ? M.out.y : M.y + 5;
   if (P.phase === 'eve' && P.t < 120) { const k = _gfaEase(P.t / 120); o.x = fx + (M.x - fx) * k; o.y = fy + (M.y - fy) * k; o.sail = true; o.lit = true; return o; }
   if (P.phase === 'pack' && P.t >= 120) { const k = _gfaEase((P.t - 120) / 120); o.x = M.x + (fx - M.x) * k; o.y = M.y + (fy - M.y) * k; o.sail = true; o.lit = false; return o; }
@@ -299,6 +354,7 @@ function _gfaWant(m, P) {
     const aboard = FAIR_PIECES.filter(d => d && d.aboard && _gfaStands(d, P) && !plan.rows.some(q => q.id === d.id)), lb = M.landing.box;
     aboard.forEach((d, i) => {
       const K = GARDEN_KINDS[d.kind];
+      if (M.side === 'road') { const n = aboard.length; out.push({ id: 'fair:' + d.id, piece: d.id, kind: d.kind, x: M.x - 1 + (i - (n - 1) / 2) * 1.4, y: M.y, w: 0.6, h: 0.3, front: 90, src: 'fair', name: K ? K.name : d.kind, aboard: true }); return; }
       if (M.side === 's') {
         // (she lies at anchor off the end: the counters' places to stand are side by side at the landing's end, facing her)
         // (close together at the middle of the end: its corners are where an angler stands to fish)
@@ -334,8 +390,10 @@ function gardenFairSolids() {
     if (K && K.yard) { const b = typeof gardenFairYardSolid === 'function' ? gardenFairYardSolid(r) : null; if (b) out.push(b); continue; }   // (step 2: an installation under its cover)
     if (!K || K.solid !== 'block') continue;
     const inset = r.kind === 'carousel' ? 0.25 : 0.08;
+    if (r.kind === 'carousel') { const R = r.w / 2, cy = r.y - r.h / 2; for (const [a, b] of [[1, 0.38], [0.92, 0.72], [0.7, 0.94]]) out.push({ x0: r.x - R * a, y0: cy - r.h / 2 * b, x1: r.x + R * a, y1: cy + r.h / 2 * b - 0.05, src: 'fair piece ' + r.kind + ' [fair:' + r.piece + ']' }); continue; }   // (round, as it is)
     out.push({ x0: r.x - r.w / 2 + inset, y0: r.y - r.h + 0.12, x1: r.x + r.w / 2 - inset, y1: r.y - 0.02, src: 'fair piece ' + r.kind + ' [fair:' + r.piece + ']' });
   }
+  const M = _gfa.moor; if (M && M.path && _gfa.rows.some(r => (FAIR_PIECE.get(r.piece) || {}).when === 'fair')) out.push({ x0: M.x - 3, y0: M.y - 1.35, x1: M.x + 3, y1: M.y - 0.25, src: 'fair piece wagons [fair:wagons]' });
   _gfa.solids = out; return out;
 }
 /* ---------- sprites ---------- */
@@ -508,12 +566,12 @@ function gardenFairProgramme() {
   const have = _gfa.rows.map(r => r.piece);
   const words = { carousel: ['The carousel', 'Free rides, three turns a go.'], coconut: ['The coconut shy', 'Three balls. Knock one down.'], bell: ['The strength bell', 'Swing the mallet. Ring the bell.'], ducks: ['Hook-a-duck', 'Everybody wins.'], rings: ['Ring-toss', 'Five rings. Ring a bottle.'], booth: ['The games booth', 'Four in a row (with your pet, or a friend on the far stool), the bird bells, the patchwork map, and the prize shelf.'], fortune: ['Old Hepzie', 'One true thing you have not found yet. Five coins.'], souvenir: ['The souvenir stall', 'Fair things for your garden.'], band: ['The band', 'Play along.'],
     marquee: ['The Vale Show', 'In the marquee: your best vegetable, fish, posy, bake and oddest find. Entries close on Sunday at noon; rosettes at four.'], tables: ['The Vale Show', 'On the trestle tables: your best vegetable, fish, posy, bake and oddest find. Entries close on Sunday at noon.'], agility: ['The agility ring', 'Your pet, a course, and three rosettes to win.'] };
-  wdPage({ title: v ? v.name : 'The fair', text: [P && (P.phase === 'open' || P.phase === 'night') ? 'Open ten till ten. Everything that came by sea is here:' : 'The fair comes by sea. When it is here, this is what comes:'],
+  wdPage({ title: v ? v.name : 'The fair', text: [P && (P.phase === 'open' || P.phase === 'night') ? 'Open ten till ten. Everything that came down the road is here:' : 'The fair comes by road, at dusk. When it is here, this is what comes:'],
     after(el) {
       const list = _gdpEl('div', 'gfa-prog');
       for (const id of ['carousel', 'coconut', 'bell', 'ducks', 'rings', 'marquee', 'tables', 'booth', 'agility', 'fortune', 'souvenir', 'band']) {
         if (!have.includes(id)) continue;
-        const row = _gdpEl('div', 'gfa-prog-row'), t = _gdpEl('span', 'gfa-prog-t'); t.appendChild(_gdpEl('b', null, words[id][0])); t.appendChild(_gdpEl('small', 'muted', words[id][1] + (_gfaRowOf(id) && _gfaRowOf(id).aboard ? ' On the boat, from the pier.' : ''))); row.appendChild(t);
+        const row = _gdpEl('div', 'gfa-prog-row'), t = _gdpEl('span', 'gfa-prog-t'); t.appendChild(_gdpEl('b', null, words[id][0])); t.appendChild(_gdpEl('small', 'muted', words[id][1] + (_gfaRowOf(id) && _gfaRowOf(id).aboard ? ' At the wagons.' : ''))); row.appendChild(t);
         row.appendChild(uiButton({ label: 'Walk me there', icon: 'footprints', size: 'sm', run: () => { try { document.querySelector('.wd-pagedlg .dialog-close, .wd-pagedlg [aria-label="Close"]')?.click(); } catch (e) { /* closed */ } setTimeout(() => gardenFairWalkTo(id), 120); } }));
         list.appendChild(row);
       }
@@ -542,7 +600,7 @@ function _gfaPosters(m, P) {
 function gardenNoticeRead(spot) {
   const m = _gfaM(), P = _gfa.P || gardenFairPhaseNow(m); if (!_gfaPosterUp(P) || !_gfaOn()) return;
   setTimeout(() => { try { const W = FAIR_WORDS.poster(P.v), days = Math.max(0, Math.round((Date.parse(P.from + 'T12:00:00Z') - Date.parse(_gfaNow(m).iso + 'T12:00:00Z')) / 86400000));   // clock-ok: days to the fair
-    wdPage({ title: W[0], text: [W[1], days ? `It comes in ${days === 1 ? 'one day' : days + ' days'}.` : P.phase === 'eve' ? 'The boat comes in tonight.' : 'It is here now.', W[2]], foot: 'Pinned to every notice board in the vale.' }); } catch (e) { console.error('[fair] poster', e); } }, 700);
+    wdPage({ title: W[0], text: [W[1], days ? `It comes in ${days === 1 ? 'one day' : days + ' days'}.` : P.phase === 'eve' ? 'The wagons come in tonight.' : 'It is here now.', W[2]], foot: 'Pinned to every notice board in the vale.' }); } catch (e) { console.error('[fair] poster', e); } }, 700);
 }
 /** The menu's Notice board: the fair's card (what is on, or when it comes). */
 function gardenFairNoticeCards(cards, m) {
@@ -551,11 +609,11 @@ function gardenFairNoticeCards(cards, m) {
   const T = _gfaNow(m), P = gardenFairPhase(T.iso, T.min, T.south), n = gardenFairNext(T.iso, T.south)[0];
   const C = _gcpCard(P && (P.phase === 'open' || P.phase === 'night') ? P.v.name + ' is here' : 'The travelling fair', 'tent');
   const p = (t) => C.appendChild(_gdpEl('p', 'gca-p', t));
-  if (P && P.phase === 'open') p('Open now, till ten tonight, down by the landing: rides, games and prizes.');
+  if (P && P.phase === 'open') p('Open now, till ten tonight, on the fair ground: rides, games and prizes.');
   else if (P && P.phase === 'night') p('Shut for the night. It opens again at ten in the morning.');
-  else if (P && P.phase === 'eve') p('The fair boat is due tonight. It opens at ten tomorrow.');
-  else if (P && P.phase === 'pack') p('Packing up. The boat sails this morning. The games booth stays.');
-  else if (P && P.phase === 'poster' && n) p(`${n.v.name} comes by sea in ${n.days === 1 ? 'one day' : n.days + ' days'}. Friday to Sunday, ten till ten.`);
+  else if (P && P.phase === 'eve') p('The fair’s wagons are due tonight. It opens at ten tomorrow.');
+  else if (P && P.phase === 'pack') p('Packing up. The wagons leave this morning. The games booth stays.');
+  else if (P && P.phase === 'poster' && n) p(`${n.v.name} comes by road in ${n.days === 1 ? 'one day' : n.days + ' days'}. Friday to Sunday, ten till ten.`);
   else if (n) p(`Next: ${n.v.name}, in ${n.days} days. The games booth is open all year.`);
   const f = _gdpEl('div', 'gd-card-f'); f.appendChild(_gdpBtn('The programme', { icon: 'list', run: () => gardenFairProgramme() })); if (gardenFairSiteReady(m)) f.appendChild(_gdpBtn('Walk to the games booth', { icon: 'footprints', run: () => gardenFairWalkTo('games') })); C.appendChild(f);
   cards.appendChild(C);
@@ -569,8 +627,8 @@ function gardenFairBoxRows(el, m) {
       const d = _gdpEl('div', 'wd-yearrow' + (x.days === 0 ? ' is-now' : '')), dd = new Date(x.from + 'T12:00:00Z');   // clock-ok: a calendar day
       d.innerHTML = `<span class="wd-date" aria-hidden="true"><b>${dd.getUTCDate()}</b><small>${esc(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dd.getUTCMonth()])}</small></span>`;
       const went = !!_wdG()['fa.at.' + x.vn], t = _gdpEl('span', 'wd-letter-t');
-      t.appendChild(_gdpEl('b', null, (x.v.with ? 'The fair boat, for ' + x.v.short : x.v.name) + (x.days === 0 ? ': now' : x.days <= 7 ? `: in ${x.days === 1 ? 'one day' : x.days + ' days'}` : '')));
-      t.appendChild(_gdpEl('small', 'muted', (x.v.with ? 'Rides and games at the landing while the Frost Fair is on.' : 'The travelling fair comes by sea: rides, games and prizes, Friday to Sunday.') + (went ? ' You went.' : '')));
+      t.appendChild(_gdpEl('b', null, (x.v.with ? 'The fair’s wagons, for ' + x.v.short : x.v.name) + (x.days === 0 ? ': now' : x.days <= 7 ? `: in ${x.days === 1 ? 'one day' : x.days + ' days'}` : '')));
+      t.appendChild(_gdpEl('small', 'muted', (x.v.with ? 'Rides and games on the fair ground while the Frost Fair is on.' : 'The travelling fair comes by road: rides, games and prizes, Friday to Sunday.') + (went ? ' You went.' : '')));
       d.appendChild(t); el.appendChild(d);
     }
   } catch (e) { /* later */ }
@@ -637,7 +695,7 @@ function gardenFairPlayCard(r, m) {
   // (step 2) an installation of the yard, the agility ring: theirs to say
   if (typeof gardenFairYardCard === 'function') { const y = gardenFairYardCard(r, m); if (y) return y; }
   const here = gardenFairSiteReady(m);
-  return { here, where: here ? (r.id === 'stall' ? 'At the games booth’s prize shelf, by the landing · Walk there' : 'At the fair’s games booth, by the landing · Walk there') : '' };
+  return { here, where: here ? (r.id === 'stall' ? 'At the games booth’s prize shelf, on the fair ground · Walk there' : 'At the fair’s games booth, on the fair ground · Walk there') : '' };
 }
 /* ---------- the module ---------- */
 function _gfaTick(m) {

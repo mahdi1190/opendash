@@ -311,7 +311,7 @@ function _gfgSwing(G) {
     if (typeof gardenFairLiveBell === 'function') gardenFairLiveBell(n);
     _gfg.board.set('me', Math.max(_gfg.board.get('me') || 0, n));
     const word = FAIR_GAMES.bell.words[n];
-    setTimeout(() => { if (n >= 10) { try { wdSound([[1046, 1.6, 'sine', 0.06], [1568, 1.2, 'sine', 0.03, 0.02]]); } catch (e) { /* quiet */ } } _gfgEnd(G, n, n >= 10 ? 'BELL! Half the quay looks round.' : `${word}! (${n} of 10)`); }, 600);
+    setTimeout(() => { if (n >= 10) { try { wdSound([[1046, 1.6, 'sine', 0.06], [1568, 1.2, 'sine', 0.03, 0.02]]); } catch (e) { /* quiet */ } } _gfgEnd(G, n, n >= 10 ? 'BELL! Half the vale looks round.' : `${word}! (${n} of 10)`); }, 600);
   }, 280);
 }
 function _gfgEnd(G, n, line) {
