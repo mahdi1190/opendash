@@ -15,6 +15,8 @@
 
 /* ---------- a scene ---------- */
 .us-scene { position: absolute; inset: 0; z-index: 60; overflow: hidden; opacity: 0; transition: opacity .6s; user-select: none; outline: 0; cursor: pointer; }
+.gd-stagebox .us-scene.us-scene, .gd-stagebox .us-wall.us-wall { position: absolute !important; outline: 0 !important; } .gd-stagebox .us-scene.us-scene { z-index: 60 !important; } .gd-stagebox .us-wall.us-wall { z-index: 70 !important; } .us-card.us-card.us-card { outline: 0 !important; }
+.us-on.us-on.us-on > :not(.gd-stage, .us-scene, .us-cardwrap, .us-wall, .us-lampwrap) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
 .us-scene.is-in { opacity: 1; }
 .us-scene.is-off { opacity: 0; pointer-events: none; }
 .us-scene::before, .us-scene::after { content: ''; position: absolute; inset-inline: 0; height: clamp(26px, 6.4vh, 84px); background: #120d0a; z-index: 3; transition: transform .8s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
