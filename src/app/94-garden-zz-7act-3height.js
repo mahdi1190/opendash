@@ -327,6 +327,16 @@ function _ghtSwimTick(now) {
 }
 /** Out of the water without the bank: into a boat (it moves you from here). */
 function gardenHeightOutOfWater() { if (!_ght.swim) return false; _ght.swim = null; try { _ghtLimbsReset(); } catch (e) { /* no drawing */ } return true; }
+/** Open water beside a boat to slip into from (x, y), or null (ice, a bank all round, the shallows). */
+function gardenHeightOverboard(x, y) {
+  for (const r of [1.1, 1.4, 1.8]) for (let i = 0; i < 12; i++) { const a = Math.PI / 2 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 6, qx = x + Math.cos(a) * r, qy = y + Math.sin(a) * r; if (_ghtSwimFree(qx, qy)) return { x: qx, y: qy }; }
+  return null;
+}
+/** Swimming from here on, where you are (over a boat's side). bank: where you go if the garden shuts. */
+function gardenHeightSwimHere(bank) {
+  _ght.swim = { on: true, t0: performance.now(), from: { x: bank.x, y: bank.y }, to: { x: _gw.px, y: _gw.py }, ms: 1, ph: 0, fxT: 0, jump: 0 };
+  try { _gwBody(); gardenSfx('splash'); } catch (e) { /* quiet */ } _gaTell('swim', _gw.px, _gw.py);
+}
 /** A boat coming at a swimmer noses them aside: out past her side, the way there is water, never through her. */
 function _ghtBoatsPush() {
   if (typeof _gsea === 'undefined' || !_gsea.boats) return;

@@ -230,11 +230,17 @@ function _gseaDock(B) {
   _gsea.anim = { kind: B.type === 'dinghy' ? 'haul' : 'out', t0: _gseaNow(), ms: _gseaMotion() ? (B.type === 'dinghy' ? 1500 : 700) : 150, a: { x: B.x, y: B.y, h: B.h }, b: B.home.rest };
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
 }
+/** Is there a bank to step on to from your seat? (looked at twice a second) */
+function _gseaByBank() { const now = _gseaNow(); if (now - (_gsea.bankT || 0) > 500) { _gsea.bankT = now; _gsea.bankOk = !!_gseaShorePoint(_gw.px, _gw.py, 1.6); } return _gsea.bankOk; }
 /** Crew stepping off: only by the bank (the nearest open ground within a stride and a half of the seat). */
 function _gseaStepAshore() {
   const M = _gsea.me; if (!M) return false;
   const p = _gseaShorePoint(_gw.px, _gw.py, 1.6);
-  if (!p) { _gseaSay('ashore', 'Wait till she is by the bank to step off.', 3600, 2500); return false; }
+  if (!p) {   // (out on the water: over the side for a swim, as you can climb in from one)
+    const w = typeof gardenHeightOverboard === 'function' ? gardenHeightOverboard(_gw.px, _gw.py) : null;
+    if (!w) { _gseaSay('ashore', 'Wait till she is by the bank to step off.', 3600, 2500); return false; }
+    _gsea.anim = { kind: 'ashore', swim: true, t0: _gseaNow(), ms: _gseaMotion() ? 620 : 120, from: { x: _gw.px, y: _gw.py }, to: w }; return true;
+  }
   _gsea.anim = { kind: 'ashore', t0: _gseaNow(), ms: _gseaMotion() ? 520 : 120, from: { x: _gw.px, y: _gw.py }, to: p };
   return true;
 }
@@ -285,7 +291,7 @@ function _gseaAnimStep() {
     if (k >= 1) { _gsea.anim = null; _gseaToShore(B); }
   } else if (A.kind === 'ashore') {
     _gw.px = A.from.x + (A.to.x - A.from.x) * q; _gw.py = A.from.y + (A.to.y - A.from.y) * q;
-    if (k >= 1) { const B = M && M.boat; _gsea.anim = null; _gseaToShore(B); if (typeof _gw !== 'undefined') { _gw.px = A.to.x; _gw.py = A.to.y; } }
+    if (k >= 1) { const B = M && M.boat; _gsea.anim = null; _gseaToShore(B); if (typeof _gw !== 'undefined') { const bank = { x: _gw.px, y: _gw.py }; _gw.px = A.to.x; _gw.py = A.to.y; if (A.swim) gardenHeightSwimHere(bank); } }
   }
   if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; }
 }
@@ -749,7 +755,7 @@ function _gseaHud(force) {
   if (!mine && seatAct === 'trim') btns.push(['trim', gust > 0 ? 'Trim now!' : 'Trim', 'waves', gust > 0]);
   if (mine && typeof gardenSeaRaceButton === 'function') { const rb = gardenSeaRaceButton(); if (rb) btns.unshift(rb); }
   if (typeof gardenSeaHudExtra === 'function') { try { const ex = gardenSeaHudExtra(B, M); if (ex) for (let i = ex.length - 1; i >= 0; i--) btns.unshift(ex[i]); } catch (e) { /* none */ } }   // (step 2: sail out at a buoy, land at the Mist Holm: 94-garden-zz-9sea-5isles.js)
-  btns.push(mine ? ['home', B.auto === 'home' ? 'Going home...' : 'Bring her in', 'house'] : ['ashore', 'Step ashore', 'footprints']);
+  btns.push(mine ? ['home', B.auto === 'home' ? 'Going home...' : 'Bring her in', 'house'] : ['ashore', _gseaByBank() ? 'Step ashore' : 'Go for a swim', _gseaByBank() ? 'footprints' : 'waves']);
   const sig = [sailing ? Math.round(w.from / 5) + w.word : '', btns.filter(Boolean).map(b => b.join(':')).join('|'), B.anchored ? 1 : 0].join('/');
   if (!force && sig === _gsea.hudSig) return;
   _gsea.hudSig = sig;
