@@ -24,7 +24,7 @@ p3On('talk', (row, F, m, lines) => {
 });
 /* ---------- the sign on the shop's door (the shop kind's own door, by its drawn footprint) ---------- */
 function _p3sShop() {
-  let P = null; try { P = gardenVillagePlaza(); } catch (e) { P = null; }
+  let P = null; try { P = p3Square(); } catch (e) { P = null; }
   let best = null, bd = 1e9;
   try { for (const t of gardenAffordThings()) { if (t.kind !== 'stall' || !t.static) continue; let row = null; try { row = (gardenIslandData().static || []).find(q => q.id === t.id) || null; } catch (e) { row = null; } if (!row || !row.door || !Number.isFinite(row.door.x)) continue; const d = P ? Math.hypot(t.x - P.cx, t.y - P.cy) : 0; if (d < bd) { bd = d; best = { t, door: { x: row.door.x + 0.5, y: row.door.y + 0.5 } }; } } } catch (e) { return null; }
   return best;
@@ -72,7 +72,7 @@ function _p3sGive(id, m) {
   if (job.done.length >= job.to.length) _p3sDone(m, 'post');
 }
 function _p3sLamps(m) {
-  let P = null; try { P = gardenVillagePlaza(); } catch (e) { P = null; }
+  let P = null; try { P = p3Square(); } catch (e) { P = null; }
   const c = P ? { x: P.cx, y: P.cy } : GARDEN_WORLD.start ? { x: GARDEN_WORLD.start.x, y: GARDEN_WORLD.start.y } : null; if (!c) return [];
   let T = []; try { T = gardenAffordThings(); } catch (e) { T = []; }
   return T.filter(t => t.kind === 'lamp' && Math.hypot(t.x - c.x, t.y - c.y) < 16).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 3);

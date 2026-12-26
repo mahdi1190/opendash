@@ -399,7 +399,8 @@ function _p3Cake(S, C) {
   for (const [dx, dy] of [[1.3, 1.1], [-1.3, 1.1], [0, 1.9], [1.8, 1.6], [-1.8, 1.6]]) { const x = st.x + dx, y = st.y + dy; if (p3StandOk(x, y) && !(S.R.crowd || []).some(c => Math.hypot(c.to.x - x, (c.to.y - y) * 1.4) < 1)) { at = { x, y }; break; } }
   if (!at) return;
   const Sp = wdSprite({ id: 'p3-cake', x: at.x, y: at.y, still: true, ground: true, hit: 0, svg: _p3CakeSvg(C && C.candles), lift: 0, update() { } });
-  setTimeout(() => { try { Sp.remove(); } catch (e) { /* gone */ } }, 26000);
+  const gone = () => { if (typeof _vsc !== 'undefined' && _vsc.S === S) { setTimeout(gone, 3000); return; } try { Sp.remove(); } catch (e) { /* gone */ } };   // (it stays while the moment is still on, however long you take over a line)
+  setTimeout(gone, 26000);
 }
 function _p3CakeSvg(n) {
   const A = GART, wood = ['#8a6a46', '#6a5034', '#b08c5e'];

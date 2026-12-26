@@ -108,7 +108,7 @@ function _p3tnClues(x, y, tuck) {
   try { const t = gardenTerrainAt(x, y); if (t === 'sand') out.push('sand'); else if (t === 'snow') out.push('snow'); } catch (e) { /* plain */ }
   try { const D = p3Door(); if (D && D.house && Math.hypot(D.x - x, D.y - y) <= 10) out.push('house'); } catch (e) { /* none */ }
   try { const st = (gardenIslandData().anchors || {}).start || GARDEN_WORLD.start; if (st && Math.hypot(st.x + 0.5 - x, st.y + 0.5 - y) <= 12) out.push('start'); } catch (e) { /* none */ }
-  try { const P = typeof gardenVillagePlaza === 'function' ? gardenVillagePlaza() : null; if (P && Math.hypot(P.cx - x, P.cy - y) <= 20 && Math.hypot(P.cx - x, P.cy - y) > 4) out.push('plaza'); } catch (e) { /* none */ }
+  try { const P = p3Square(); if (P && Math.hypot(P.cx - x, P.cy - y) <= 20 && Math.hypot(P.cx - x, P.cy - y) > 4) out.push('plaza'); } catch (e) { /* none */ }
   if (near(['lighthouse'], 25)) out.push('see-lighthouse');
   if (near(['mill'], 25)) out.push('see-mill');
   try { if (typeof _p3cFruitTrees === 'function' && _p3cFruitTrees().some(f => Math.hypot(f.x - x, f.y - y) < 4)) out.push('fruit'); } catch (e) { /* none */ }

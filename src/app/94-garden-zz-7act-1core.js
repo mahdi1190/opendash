@@ -383,7 +383,7 @@ function _gaPlace() {
 /** E or Space: the prompt's action, if one is showing. Returns true when it did something. */
 function gartActInteract() {
   if (_ga.carry && !(_ga.cur && _ga.cur.doing)) { gartActSetDown(); return true; }
-  if (_ga.cur && _ga.cur.doing) { gartActStop(); return true; }
+  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; gartActStop(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryLost === 'function' && gardenCarryLost()) return true;   // (build phase 1: a friend got it first)
   // (a thing a friend is carrying right beside you, with nothing nearer to do: who has it, in a line, and E does nothing else; the stall
   // or seat a step further on does not open in its place: critic, 21 Nov)
