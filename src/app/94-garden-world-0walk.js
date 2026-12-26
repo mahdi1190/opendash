@@ -2278,7 +2278,8 @@ function gardenWorldInteract() {
     const c = m.occ.get(cx + ',' + cy), p = c && c.plant ? gardenPlantById(m, c.plant) : null;
     if (p) { _gdpActOn(p.uid); return; }
   }
-  if (typeof gardenFishFront === 'function') {
+  if (GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { if (typeof _gdpTool === 'function' && _gdpTool() === 'rod' && gardenFishAhead()) { gardenFishFront(); return; } }
+  else if (typeof gardenFishFront === 'function') {
     const wet = (x, y) => typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x + .5, y + .5) : gardenIsWater(x, y);
     for (let r = 1; r <= gardenRod().st.range; r++) for (const dy of [1, 0, -1]) { const x = px + _gw.face * r, y = py + dy; if (x >= 0 && x < W.cols && y >= 0 && y < W.rows && wet(x, y)) { gardenFishFront(); return; } }
     for (let r = 1; r <= gardenRod().st.range; r++) if (py + r < W.rows && wet(px, py + r)) { gardenFishFront(); return; }

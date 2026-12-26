@@ -404,8 +404,20 @@ function _gwFishCast(pt0) {
   if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'cast', { x: Math.floor(pt.x), y: Math.floor(pt.y), i: plan.baitDef.id });
   _gdpRefreshChromeSoon(); if (typeof _gdpPaintSide === 'function') _gdpPaintSide(gardenModel());
 }
+/** On the big map: the water your line would go to from here, the way you face first, then round to either side; a good way out, not at
+ *  your toes. {x, y} (the middle of a cell the float can sit in) or null when no open water is in reach of this rod. */
+function gardenFishAhead() {
+  if (typeof _gwFree !== 'function' || !_gwFree(_gw.px, _gw.py)) return null;
+  const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
+  for (const da of [0, .25, -.25, .5, -.5, .8, -.8, 1.15, -1.15, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, 3.14]) {
+    const dx = Math.sin(a0 + da), dy = Math.cos(a0 + da) / .8;
+    for (const f of [.72, .85, .58, .97, .45, .32]) { const d = Math.max(1.1, reach * f), x = _gw.px + dx * d, y = _gw.py + dy * d; if (gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) continue; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); if (t && far <= reach && far >= .9) return { x: t.x, y: t.y }; }
+  }
+  return null;
+}
 /** Space / E with a rod and nothing out: cast at the water in front of you. */
 function gardenFishFront() {
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { const t = gardenFishAhead(); if (t) { _gw.path = []; _gwFishCast(t); } else _gdpSay({ ok: false, msg: 'No open water in reach. Walk to the bank, or click the water.' }); return; }
   const W = GARDEN_WORLD, m = gardenHere(), px = Math.floor(_gw.px), py = Math.floor(_gw.py), rod = gardenRod();
   const wet = (x, y) => x >= 0 && x < W.cols && y >= 0 && y < W.rows && (typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x + .5, y + .5) : gardenIsWater(x, y)) && !gardenWaterNo(x, y, m);   // (only water that is open: shut water is not "in front of you")
   for (let r = 2; r <= rod.st.range; r++) {

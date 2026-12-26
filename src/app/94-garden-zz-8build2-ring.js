@@ -231,6 +231,7 @@ function gardenB2Interact() {
     return false;   // (no bug in reach: E does what it always does)
   }
   if (typeof gardenFishFront !== 'function') return false;
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { if (!gardenFishAhead()) return false; gardenFishFront(); return true; }
   const W = GARDEN_WORLD, px = Math.floor(_gw.px), py = Math.floor(_gw.py), range = gardenRod().st.range;
   const wet = (x, y) => (typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x + .5, y + .5) : gardenIsWater(x, y));
   for (let r = 1; r <= range; r++) for (const dy of [1, 0, -1]) { const x = px + _gw.face * r, y = py + dy; if (x >= 0 && x < W.cols && y >= 0 && y < W.rows && wet(x, y)) { gardenFishFront(); return true; } }
