@@ -302,6 +302,11 @@ function gardenKindSpots(t) {
     const sx = a.cells ? a.stand[0] : a.stand[0] * w, [ox, oy] = _gkTurn(sx, a.stand[1], t.front);
     const p = a.at ? _gkTurn(a.at[0] * w, a.at[1], t.front) : [0, 0];
     const fr = t.front == null ? 90 : ((t.front % 360) + 360) % 360, side = fr > 225 && fr < 315 ? 'n' : fr >= 45 && fr <= 135 ? 's' : fr > 135 && fr <= 225 ? 'w' : 'e';
+    const M = t.m6 && (a.seat != null || !t.m6.fixed && !a.at) ? t.m6 : null;
+    if (M) {   // a thing the new map turns any way it likes: its own front, its own middle; a seat is sat on in the middle of its depth
+      const c = Math.cos(M.turn * Math.PI / 180), s = Math.sin(M.turn * Math.PI / 180), lx = a.seat != null ? Math.sign(Math.round(a.stand[0] * 100)) * Math.max(0, Math.min(M.w > 2.4 ? 0.42 : 0.25, M.w / 2 - 0.34)) : a.cells ? a.stand[0] : a.stand[0] * M.w, lz = a.seat != null ? 0.04 : M.d / 2 + a.stand[1] * 0.8;
+      out.push(Object.assign({}, a, { act: a.act, kind: t.kind, i, name: a.name || K.name, x: M.x, y: M.y, stand: { x: M.x + lx * c - lz * s, y: M.y + (lx * s + lz * c) / 0.8 }, deg: a.deg == null ? null : a.deg + M.turn })); return;
+    }
     const act = a.byFront && a.byFront[side] ? a.byFront[side] : a.act;   // (a move whose pose depends on which way the thing faces: sat on a north bank, back to you; on a south bank, facing you)
     out.push(Object.assign({}, a, { act, kind: t.kind, i, name: a.name || K.name, x: t.x + p[0], y: t.y + p[1], stand: { x: t.x + ox, y: t.y + oy }, deg: a.deg == null ? null : a.deg + ((t.front == null ? 90 : t.front) - 90) }));
   });

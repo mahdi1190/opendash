@@ -37,17 +37,17 @@ if (typeof gartActNearby === 'function') {
 }
 /* ---------- what the map stands, in the words the game's moves know ---------- */
 const G6_KIND = Object.freeze({ 'mossy-bench': 'bench', 'long-bench': 'bench', 'stone-seat': 'seat', 'yard-trough': 'trough', 'bird-bath': 'bath', haystack: 'hay', haycock: 'hay', 'fallen-log': 'log-seat', 'chopping-block': 'stump', stump: 'stump', campfire: 'campfire', swing: 'swing', hammock: 'hammock', 'log-pile': 'log-pile', trough: 'trough', signpost: 'signpost', brazier: 'fire' });
-const G6_FRONT = ['s', 'w', 'n', 'e'];
+const G6_FRONT = [90, 180, -90, 0];
 function _g6Things() {
   const T = gardenIslandData().things; if (_g6.rows && _g6.src === T) return _g6.rows; _g6.src = T; const known = new Set((gardenIslandData().static || []).map(r => r.id)), out = [];
   T.rows.forEach((r, n) => { const kind = T.kinds[r[0]], k = G6_KIND[kind]; if (!k || r[4] || r[5] && known.has(r[5]) || !GARDEN_KINDS[k]) return; const K = T.kind[kind], f = (K && K.foot) || [-.5, .5, -.5, .5], q = ((Math.round((r[3] || 0) / 90) % 4) + 4) % 4, side = q & 1, w = side ? (f[3] - f[2]) / .8 * .8 : f[1] - f[0], h = (side ? f[1] - f[0] : f[3] - f[2]) / .8;
-    out.push({ id: r[5] || 'pt-' + n, kind: k, x: r[1], y: r[2] + h / 2, w: Math.max(.6, w), h: Math.max(.4, h), front: G6_FRONT[q], name: r[6] || '', src: 'thing', drawn: false, art: kind }); });
+    out.push({ id: r[5] || 'pt-' + n, kind: k, x: r[1], y: r[2] + h / 2, w: Math.max(.6, w), h: Math.max(.4, h), front: G6_FRONT[q], name: r[6] || '', src: 'thing', drawn: false, art: kind, m6: { x: r[1], y: r[2], turn: r[3] || 0, w: f[1] - f[0], d: f[3] - f[2] } }); });
   return (_g6.rows = out);
 }
 if (typeof gardenThingsPlaced === 'function') { const _g6Placed0 = gardenThingsPlaced; gardenThingsPlaced = function () { return GARDEN_MAP6 ? gardenMore6().filter(r => r.kind) : _g6Placed0().filter(r => r.map !== 6); }; }   // eslint-disable-line no-func-assign
 if (typeof gardenAffordThings === 'function') {
   const _g6Aff0 = gardenAffordThings; let was = null, now = null;
-  gardenAffordThings = function () { const L = _g6Aff0(); if (!GARDEN_MAP6) return L; if (was === L && now) return now; was = L; return (now = L.filter(t => t.src !== 'painted').concat(_g6Things())); };   // eslint-disable-line no-func-assign
+  gardenAffordThings = function () { const L = _g6Aff0(); if (!GARDEN_MAP6) return L; if (was === L && now) return now; was = L; const T = gardenIslandData(), by = new Map((T.static || []).map(s => [s.id, s])); for (const t of L) { const s = t.static && !t.m6 && by.get(t.id); if (s && s.cx != null) { const f = ((T.things.kind[s.kind] || {}).foot) || [-.5, .5, -.4, .4]; t.m6 = { x: s.cx, y: s.cy, turn: s.turn || 0, w: f[1] - f[0], d: f[3] - f[2], fixed: 1 }; } } return (now = L.filter(t => t.src !== 'painted').concat(_g6Things())); };   // eslint-disable-line no-func-assign
 }
 if (typeof gardenLevels === 'function') { const _g6Lev0 = gardenLevels; gardenLevels = function () { return GARDEN_MAP6 ? [] : _g6Lev0(); }; }   // eslint-disable-line no-func-assign
 if (typeof gardenTunnels === 'function') { const _g6Tun0 = gardenTunnels; gardenTunnels = function () { return GARDEN_MAP6 ? [] : _g6Tun0(); }; }   // eslint-disable-line no-func-assign

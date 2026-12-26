@@ -55,9 +55,9 @@ function _vfrCtx(m) {
       if (spotsMemo.has(t.id)) return spotsMemo.get(t.id);
       if (t.kit && typeof gardenKitSpots === 'function') { const ks = gardenKitSpots(t); spotsMemo.set(t.id, ks); return ks; }   // (folk3: a kit place has its own stand)
       let B = { x: t.x, y: t.y, w: t.w }; try { if (typeof gardenAffordDrawnBase === 'function') B = gardenAffordDrawnBase(t); } catch (e) { /* the plan's */ }
-      let s = []; try { s = gardenKindSpots({ kind: t.kind, x: B.x, y: B.y, w: B.w, front: t.front }); } catch (e) { s = []; }
+      let s = []; try { s = gardenKindSpots({ kind: t.kind, x: B.x, y: B.y, w: B.w, front: t.front, m6: t.m6 }); } catch (e) { s = []; }
       s = s.filter(q => !q.needs || gardenKindNeedsOk(q.needs, { season: m.season, night: m.tod === 'night', level: m.level && m.level.level }));
-      s = _vfrSideOn(s, C.base(t), t.kind);
+      s = t.m6 && !t.m6.fixed ? s.map(q => q.seat ? q : Object.assign({}, q, { look: { x: t.m6.x, y: t.m6.y } })) : _vfrSideOn(s, C.base(t), t.kind);
       spotsMemo.set(t.id, s); return s;
     },
     base(t) {
