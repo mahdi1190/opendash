@@ -421,6 +421,16 @@ function gardenB2VisitDone(b, P) {
   try { gardenMessage(`You gave ${first}’s museum ${gardenMuseumA(name, _gb2mProper(W.id, P.f.item))}. +${GB2_MUSEUM.xp} XP`, { icon: 'landmark', ms: 5000 }); } catch (e) { /* quiet */ }
   _gb2mRepaint();
 }
+/** (coop2) The host's page said no (it had one already: two of you gave the same one at once, or a friend's came first). The keeper says
+ *  so in plain words; before, they kept saying "Off it goes…" for good while the line at the top said it was back in your pockets. */
+function gardenB2VisitRefused(b, P) {
+  if (!P || !P.f) return;
+  const W = GB2_WINGS.find(x => x.item === P.f.k); if (!W) return;
+  const why = String((b && b.why) || ''), name = gardenMuseumName(W.id, P.f.item), first = typeof _gdvFirst === 'function' ? _gdvFirst() : 'your friend';
+  _gb2m.pending = null;
+  _gb2m.say = { who: W.keeper, lines: [/ /.test(why) ? why.replace(/\.?$/, '.') : `That did not reach ${first}’s museum. Your ${name.toLowerCase()} is back in your pockets.`], key: W.id + '.' + P.f.item, fresh: true };
+  _gb2mRepaint();
+}
 /** On the host's page: a friend's gift to this museum. '' when done (written with whose it was), else why not. */
 function gardenB2HostIntent(ev, put) {
   if (!ev || ev.t !== 'donate') return 'kind';

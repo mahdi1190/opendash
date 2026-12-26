@@ -281,7 +281,7 @@ function _gtlAtlas(scene) {
   const cx = tex.context; let left = ids.length;
   ids.forEach((id, i) => {
     const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; if (!tex.has(id)) tex.add(id, 0, x, y, cell, cell);
-    const img = new Image(), fin = () => { if (--left <= 0) { tex.refresh(); _gtl.atlas = true; _gtl.busy = false; } };
+    const img = new Image(), fin = () => { if (--left > 0) return; _gtl.busy = false; try { tex.refresh(); _gtl.atlas = true; } catch (e) { _gtl.atlas = false; } };   // (coop2: a garden that closed meanwhile threw here and left the sheet "busy" for good; the next garden draws it anew)
     img.onload = () => { try { cx.drawImage(img, x + 2, y + 2, cell - 4, cell - 4); } catch (e) { /* skip */ } fin(); };
     img.onerror = fin;
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(gardenLostSvg(id, 36).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
