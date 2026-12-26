@@ -79,7 +79,7 @@ id-signature: plain land=ash bg=volcano vh=60 vx=26 track=0 hero=bromo;s:1.2;dz:
 kh-signature: axis pw=6 hero=angkor;s:1.1;dz:-6 avenue=palm trees=palm,jungle nt=26 land=tropic bg=flat +lily@0,4 +lily@3,-4 +lily@-3,-9 folk=5 sky=#ffb070 birds=parrot pave=#9a8c74
 la-signature: terrace land=tropic bg=karst hero=wat;s:1.15 trees=palm,jungle nt=30 fog=2.2 folk=5 folkc=#d8842c,#c8702a
 mm-signature: plain land=dry bg=hills hero=baganbig;s:1.2 +bagan@-12,-22;s:1 +bagan@15,-34;s:1.1;v:1 +bagan@-24,-46;s:1.2;v:2 +bagan@30,-56;s:1.3 +bagan@-7,-60;s:1.4;v:1 +bagan@-40,-80;s:1.6 +bagan@48,-90;s:1.7;v:2 balloons=-12/12/-44|10/17/-60|24/11/-50|-28/16/-80|2/22/-90|38/18/-84 trees=jungle,palm nt=26 fog=2 folk=3 beasts=cow*4
-my-signature: axis pool=1 pw=5 hero=tower;kind:twin;h:38;w:7;c:#a8b8c0;s:1 +skyline@-26,-46;n:9;w:28;h:18 +skyline@28,-46;n:9;w:28;h:18 land=tropic avenue=palm trees=jungle,palm bg=flat ty=13 cam.fov=40 lit=1.4 birds=parrot
+my-signature: axis pool=1 pw=5 hero=tower;kind:twin;h:38;w:7;c:#a8b8c0;s:1 +skyline@-26,-46;n:9;w:28;h:18 +skyline@28,-46;n:9;w:28;h:18 land=tropic avenue=palm trees=jungle,palm bg=flat lit=1.4 birds=parrot
 kuala-lumpur-skyline: vale land=tropic town=0 hero=tower;kind:twin;h:34;w:6.4;c:#a8b8c0;dz:-18 +skyline@-14,-66;n:18;w:56;h:16 +needle@-26,-56;kind:pod;h:28 +skyline@40,-70;n:14;w:46;h:15 trees=jungle,palm nt=50 bg=hills fields=0 folk=6 ty=10 lit=1.5
 ph-signature: lake land=tropic bg=karst bgs=1.25 lw=34 farz=-58 deep=#0f7a80 shal=#6fe0cc hero=karst;h:12;s:.9;dx:-4 +karst@20,-34;h:15;v:1 +karst@-24,-38;h:14;v:2 boats=dhow*2,canoe*2 trees=jungle,palm nt=26 folk=0 sand=#f4e6c4 ptx=-6 snowline=999
 sg-signature: bank farz=-24 paving=1 norows=1 hero=tower;kind:deck;h:17;w:6;d:3.6;c:#d8dcd8;dx:4 +lotusmuseum@-9,-26;s:1.1 +skyline@-34,-44;n:14;w:36;h:24;pal:glass,white +merlion@-9,2;s:.9;ry:2.6 boats=ferry*1 land=tropic trees=palm lit=1.4 ty=8 folk=12
@@ -139,7 +139,7 @@ dubai-ae-burj: axis pw=7 hero=tower;kind:stack;h:52;w:9;c:#a8bcc4;dz:-16 +jet@0,
 sy-signature: plain land=desert bg=hills hero=palmyra;s:1.25 trees=palm nt=8 folk=2 beasts=camel*3 stones=16 track=1 birds=crow
 damascus-skyline: hill up=5 r=36 town=1 sty=bath,mud hero=mosque;square:1;c:#ddc9a0;cap:#7f9aa0;s:1.4 land=dry bg=fells bgs=.6 trees=cypress,lime nt=20 fields=0 birds=pigeon
 tr-signature: canyon dry=1 w=6 rock=#e4c49c rock2=#c89a74 land=dry sand=#e0c49c up=12 bg=mesa bgs=.6 +fairychim@hero;s:1.2 +fairychim@left;s:1;v:1 +fairychim@right;s:1.1;v:2 balloons=-10/11/-30|7/16/-46|19/12/-40|-24/18/-66|1/24/-80|32/20/-76|-3/9/-60|14/27/-96 folk=3 trees=none
-istanbul-skyline: bank farz=-26 up=12 sty=pastel,haus storeys=3 hero=mosque;c:#d8ccb4;cap:#8a969c;mcap:#8a969c;s:1.5;min:4;mh:14;r:3.4;dz:-14 +galata@-26,-44;s:1.2;y:9 boats=ferry*2,fishing*1 birds=gull bg=hills trees=cypress ty=9
+istanbul-skyline: bank farz=-26 up=12 sty=pastel,haus storeys=3 hero=mosque;c:#d8ccb4;cap:#8a969c;mcap:#8a969c;s:1.5;min:4;mh:14;r:3.4;dz:-14 +galata@-26,-44;s:1.2 boats=ferry*2,fishing*1 birds=gull bg=hills trees=cypress ty=9
 ye-signature: hill up=9 r=36 town=1 sty=qamar hero=mosque;min:2;c:#f0e4cc;cap:#f0e4cc;s:.9 land=desert bg=fells bgs=.8 rock=#a88464 rock2=#7a5c48 trees=acacia nt=4 fields=0 storeys=5
 # ---- The United States: Texas
 hill-country-bluebonnets: vale bg=hills hero=ranch;s:1.05 crop=lavender/13/-12/-14/12/1.25 cropc=#4f66c4 trees=oak nt=22 +fence@fore;l:6 beasts=longhorn*4 bfx=14 bfz=-10 flower=#e8503c,#4f66c4 fields=0 folk=0 birds=crow
@@ -203,7 +203,7 @@ ut-bryce-hoodoos: canyon dry=1 w=5 land=red rock=#e08a5c rock2=#c05f3c sand=#e0a
 salt-lake-city-temple-wasatch: axis pw=4 hero=slctemple;s:1.3 avenue=lime trees=lime,pine nt=20 bg=alps bgs=.95 snowline=24 folk=9 flowers=80 paving=1 pave=#d8d2c4 +skyline@28,-66;n:10;w:32;h:14
 wy-old-faithful: plain land=alp bg=fells hero=geyser;s:1.7 trees=pine nt=50 beasts=bison*6 folk=9 track=1 paved=0 sand=#e0d8c4 woods=.7 trackto=-16
 # ---- US north-east
-ny-statue: isle up=2.4 r=13 steep=3 norows=1 hero=liberty;s:1.3 ix=5 trees=lime,oak nt=16 wood=.6 bg=flat boats=ferry*1,dinghy*2 +skyline@-46,-150;n:26;w:70;h:44;y:0;pal:glass,stone ty=9 rocky=1
+ny-statue: isle up=2.4 r=13 steep=3 norows=1 hero=liberty;s:1.6 ix=6 trees=lime,oak nt=9 wood=.75 bg=flat boats=dinghy*3 +skyline@-46,-150;n:26;w:70;h:44;y:0;pal:glass,stone ty=9 rocky=1
 new-york-skyline: bank farz=-70 near=11 soft=0 norows=1 +suspension@-6,-22;l:78;h:20;y:8;stone:#b8946c;c:#7a7268;ry:.36 hero=skyline;n:44;w:120;h:40;d:18;pal:stone,glass,brick;kinds:slab,set,set,taper2,crown;dz:-8 +tower@24,-84;h:52;w:7;kind:taper;c:#8fb0c4 boats=ferry*1,dinghy*1 bg=flat lit=1.4 ty=9 trees=none +rail@-6,11.6;l:12 +rail@7,11.6;l:12
 new-york-us-skyline: hill up=3 r=50 norows=1 bg=flat hero=empire;s:1.25;dz:-10 +skyline@-26,-62;n:28;w:60;h:28;d:16;pal:stone,brick,glass;kinds:slab,set,set,crown +skyline@38,-62;n:28;w:60;h:28;d:16;pal:stone,glass,brick;kinds:slab,set,crown trees=oak,lime nt=44 fields=0 folk=9 +bench@fore lit=1.4 ty=11
 buffalo-deco-tower: square sw=17 sty=main,brown,bath storeys=5 hero=buffhall;s:1.3 +needle@mid;kind:column;h:7;c:#e8e2d2 traffic=bus*1,taxi*2 bg=flat hw=10 folk=12
@@ -214,7 +214,7 @@ ma-old-north: street w=1.9 bend=4 sty=redbrick,brown,clap hero=church;tower:stee
 boston-charles: bank farz=-24 sty=brown,redbrick storeys=5 hero=domed;r:2.4;w:10;cap:#e0b048;c:#b8604a;dz:-4 +tower@-16,-42;h:26;w:5;kind:slab;c:#8fb0c4 +tower@22,-46;h:23;w:4.4;kind:crown;c:#b8b4a4 boats=dinghy*7,canoe*1 trees=oak,lime nt=20 bg=flat ty=7
 ct-charter-oak: vale bg=hills hero=oakbig;s:1.5;dz:14;dx:-6 +church@16,-42;tower:steeple;c:#f6f2e8;tx:0;ry:-.3 town=1 sty=clap gap=1.6 +wall@left;l:8 trees=oak,lime nt=34 fields=0 folk=5
 ri-anchor: bank farz=-26 soft=1 norows=1 up=5 hero=palace;w:15;c:#e8dcc0;roof:#a85a40;dz:-6 boats=dinghy*8 trees=oak,lime nt=20 bg=flat +house@-22,-33;sty:clap +house@-27,-34;sty:clap;v:1 +house@28,-34;sty:clap;v:2 birds=gull
-nh-old-man: lake bg=peaks bgs=.8 snowline=60 hero=log rock=#9a9690 rock2=#6f6c68 trees=pine,birch,oak nt=56 farz=-46 lw=46 folk=1 beasts=moose*1 bfx=13 bfz=8 woods=.9
+nh-old-man: lake bg=peaks bgs=.8 snowline=60 hero=log rock=#9a9690 rock2=#6f6c68 trees=pine,birch,oak nt=56 farz=-46 lw=46 folk=1 beasts=moose*1 bfx=9 bfz=6 woods=.9
 vt-covered-bridge: river soft=1 w=4 bend=6 top=.9 norows=1 +covered@hero;s:1.15;y:.3 +church@16,-50;tower:steeple;c:#f6f2e8;tx:0;ry:-.4 +barn@-17,-36;ry:.5;s:.9 trees=oak,oak,birch,pine nt=60 bg=hills fields=1 stones=10 boats=duck*3 folk=2 woods=.85
 me-moose: coast top=6 hero=lighthouse;h:6.6;band:#c0392f;s:1.1 rock=#8f8478 rock2=#5f5750 fog=1.7 trees=pine boats=fishing*2 bg=sea sea=.9 folk=1 woods=.7 +pots@fore beasts=moose*1 bfx=-11 bfz=-4
 nj-palisades: bay prom=1 beach=13 norows=1 bg=flat head=0 +wheel@6,-44;r:8;y:1.6 +pier@pier;l:30 +stall@left;dx:4 +stall@-13,2;ry:1.5 +vegas@-20,-34;s:.9;ry:1.2 folk=20 lit=1.6 birds=gull hero=boulder;s:.01 ty=6
@@ -228,7 +228,7 @@ anchorage-aurora-moose: lake bg=alps bgs=.9 snowline=20 land=tundra trees=pine,b
 ca-redwoods: wood trees=redwood nt=54 hero=log;s:1.6 fog=3 floor=.6 folk=2 beasts=deer*2 bfx=4 bfz=-9 rays=2.4 ferns=1 cam.t1=7 ty=6 bg=hills
 los-angeles-palms-searchlights: hill up=3 r=50 land=dry hero=skyline;n:20;w:40;h:22;dz:-24;pal:glass,white,stone +skyline@-10,-64;n:30;w:110;h:4;pal:white,stone avenue2=1 trees=palm nt=40 bg=fells bgs=.8 searchlights=1 fields=0 lit=1.7 fog=1.4 folk=3 ty=9
 san-francisco-bridge-fog: coast top=13 trees=cypress,pine land=dry hero=boulder;s:.01 +suspension@34,-60;l:110;h:27;y:11;c:#c04a30;ry:.95;y0:0 rock=#a88464 rock2=#7a6048 fogbank=1 boats=dinghy*2,ship*1 bg=hills folk=2 flower=#f4a02c,#f8c040 flowers=70 sea=.6
-san-diego-sailboats-sea-lion: quay up=5 sty=cube,white,clap norows=1 land=dry hero=skyline;w:50;h:15;n:22;pal:glass,white;dz:4 moor=dinghy*8 boats=dinghy*4 trees=palm nt=10 birds=pelican bg=hills +sealion@fore;y:.85;dx:1.6
+san-diego-sailboats-sea-lion: quay up=5 sty=cube,white,clap norows=1 land=dry hero=skyline;w:50;h:15;n:22;pal:glass,white;dz:4 moor=dinghy*8 boats=dinghy*4 trees=palm nt=10 birds=pelican bg=hills +sealion@fore;dx:-.8;dz:-5
 hi-volcano-night: coast top=11 rock=#3a3638 rock2=#262428 land=ash lava=1 trees=palm nt=5 bg=volcano vh=46 vx=-40 snowline=999 hero=boulder;s:.01 folk=3 sea=.9 woods=0 +steam@14,-30;y:0;s:1.6 birds=0
 honolulu-diamond-head-surf: bay norows=1 land=tropic beach=13 sand=#f6e6c0 deep=#1080a0 shal=#7fe0d4 bg=flat head=0 crater=1 surfers=4 +skyline@-6,-70;n:16;w:36;h:15;y:1.4;pal:white,neon trees=palm nt=22 +parasol@beach +parasol@-7,4;v:1 +parasol@-5,-10;v:2 folk=9 boats=dinghy*2 hero=boulder;s:.01
 or-crater-lake: lake bg=peaks bgs=.75 snowline=30 deep=#0a2f7a shal=#2f6fb0 lw=80 farz=-86 hero=log trees=pine nt=20 folk=1 rock=#8f8478 rock2=#5f5850 +coneisle@16,-46;s:1.4 stones=16

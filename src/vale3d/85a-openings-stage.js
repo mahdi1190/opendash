@@ -25,7 +25,7 @@ OP.lightAt = (h) => { h = ((h % 24) + 24) % 24; let i = 0; while (i < HOURS.leng
 const K = OP.U = Object.assign(U, {   // the openings' own dials, beside the ones every vale material shares
   oZen: { value: C3('#2268bd') }, oMid: { value: C3('#74b3e6') }, oHor: { value: C3('#d3e8f0') }, oGlow: { value: C3('#fff0c8') }, oCl: { value: C3('#fff') }, oCd: { value: C3('#9fb6d0') }, oOrb: { value: V3(0, .3, -1) }, oOrbCol: { value: C3('#fff') },
   oFog: { value: new THREE.Vector3(.006, .05, 1) }, oCloudy: { value: .45 }, oLit: { value: 0 }, oStar: { value: 0 }, oMoon: { value: 0 }, oBig: { value: 1 }, oAurora: { value: 0 }, oDark: { value: 0 }, oFlash: { value: 0 },
-  oGreen: { value: 0 }, oPath: { value: C3('#b79a6c') }, oPave: { value: C3('#a59c8c') }, oRock: { value: C3('#8d8a80') }, oRock2: { value: C3('#6d6a66') }, oSand: { value: C3('#e8d2a0') }, oCrop: { value: C3('#d9b95c') }, oDeep: { value: C3('#0e4a5c') }, oShal: { value: C3('#5fae9f') },
+  oGreen: { value: 0 }, oShore: { value: -9 }, oShoreC: { value: C3('#b79a6c') }, oPath: { value: C3('#b79a6c') }, oPave: { value: C3('#a59c8c') }, oRock: { value: C3('#8d8a80') }, oRock2: { value: C3('#6d6a66') }, oSand: { value: C3('#e8d2a0') }, oCrop: { value: C3('#d9b95c') }, oDeep: { value: C3('#0e4a5c') }, oShal: { value: C3('#5fae9f') },
   oGround: { value: new THREE.Vector4(0, 0, 999, 0) },   // fields 0..1, paving kind (0 cobbles, 1 slabs, 2 plain), snow line, stripes
   oSea: { value: .3 }, oFlow: { value: new THREE.Vector2(.2, .1) }, tMirror: { value: null }, oMirror: { value: 1 }, oPx: { value: new THREE.Vector2(1, 1) },
 });
@@ -58,7 +58,7 @@ function skyDome() {
 }
 
 /* ---------- the ground: a fan of cells opening out from the camera, fine at your feet, broad on the horizon ---------- */
-const GLSL_OG = `uniform float oGreen; uniform vec3 uGrassA, uGrassB, uGrassTip, uDry, oPath, oPave, oRock, oRock2, oSand, oCrop; uniform vec4 oGround;
+const GLSL_OG = `uniform float oGreen, oShore; uniform vec3 oShoreC, uGrassA, uGrassB, uGrassTip, uDry, oPath, oPave, oRock, oRock2, oSand, oCrop; uniform vec4 oGround;
 vec2 hh(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
 vec3 vor(vec2 p){ vec2 n = floor(p), f = fract(p); float a = 9., b = 9., id = 0.; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = hh(n + g); float d = length(g + .15 + o * .7 - f); if (d < a) { b = a; a = d; id = o.x * .7 + o.y * .3; } else if (d < b) b = d; } return vec3(b - a, id, a); }
 vec3 meadow(vec2 p){ float a = n1(p * .035), c = n2(p * .11), e = n1(p * .013 + .3); vec3 g = mix(uGrassB, uGrassA, smoothstep(.3, .7, a * .7 + c * .3)); g = mix(g, uGrassTip, smoothstep(.5, .9, e) * .4); return mix(g, uDry, smoothstep(.56, .8, n1(p * .06 + .6)) * .3); }`;
@@ -69,6 +69,7 @@ function groundMat() {
     if (oGround.x > .01) { vec3 v = vor(p * .052 + (n1(p * .02) - .5) * .5); float far = smoothstep(16., 34., dist) * oGround.x; vec3 fc = v.y < .3 ? uGrassA : v.y < .5 ? mix(uGrassB, uGrassA, .4) : v.y < .66 ? oCrop : v.y < .82 ? mix(uDry, uGrassTip, .5) : mix(oPath, uGrassB, .35); float an = v.y * 20.; float ln = .5 + .5 * sin(dot(p, vec2(cos(an), sin(an))) * 5.); fc *= .93 + .1 * ln * (1. - smoothstep(40., 110., dist)); fc *= .9 + .2 * nB; g = mix(g, fc, far * .85); g = mix(g, uGrassB * .42, far * (1. - smoothstep(.03, .055 + dist * .0002, v.x)) * .8); }
     if (oGround.w > .01) g *= 1. + oGround.w * .13 * (smoothstep(-.1, .1, sin(p.x * 1.6 + p.y * .25)) - .5);
     float steep = smoothstep(.83 - oGreen, .6 - oGreen, nn.y + (n2(p * .13 + vWp.y * .1) - .5) * .22); float strat = n2(vec2((p.x + p.y) * .05, vWp.y * .32)) * .6 + n1(vec2((p.x - p.y) * .08, vWp.y * .11)) * .4; vec3 rk = mix(oRock2, oRock, smoothstep(.3, .68, strat)) * (.82 + .36 * n2(p * .3 + vWp.y * .27)); g = mix(g, rk, steep);
+    if (oShore > -5.) { float sh = 1. - smoothstep(oShore - .1, oShore + .22, vWp.y + wob * .5); g = mix(g, oShoreC * (.88 + .16 * nA + .1 * n2(p * .9)) * mix(.72, 1., smoothstep(.02, .3, vWp.y)), sh); }
     vec3 dirt = oPath * (.86 + .2 * nA + .1 * n2(p * .7)); float rut = smoothstep(.35, .65, vLay.x + wob * .7); g = mix(g, dirt, rut);
     vec3 pv = oPave * (.9 + .2 * nB); if (vLay.y > .3) { if (oGround.y < .5) { vec3 v = vor(p * 3.7); float e = smoothstep(.02, .2, v.x); pv *= mix(1., mix(.74, .9 + v.y * .24, e), near); } else if (oGround.y < 1.5) { vec2 q = p * vec2(.95, 1.3); q.x += mod(floor(q.y), 2.) * .5; vec2 f = abs(fract(q) - .5), id = floor(q); float e = 1. - smoothstep(.455, .485, max(f.x, f.y)); pv *= mix(1., mix(.74, .88 + .24 * hh(id).x, e), near); } else pv *= .95 + .1 * n2(p * 1.1); } g = mix(g, pv, smoothstep(.42, .58, vLay.y + wob * .12));
     vec3 sn = oSand * (.92 + .16 * nB); sn *= .95 + .08 * sin(p.y * 3. + n1(p * .1) * 14. + p.x * .8); sn = mix(sn, sn * vec3(.6, .56, .55), 1. - smoothstep(.02, .34, vWp.y + wob * .15)); g = mix(g, sn, smoothstep(.4, .6, vLay.z + wob * .5));
