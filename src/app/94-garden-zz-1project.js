@@ -7,10 +7,32 @@
 const GTG_PJ = Object.freeze({ stages: 5, minShare: 0.1, stageGift: Object.freeze({ 'mat:timber': 1 }), doneGift: Object.freeze({ 'mat:timber': 6, 'mat:stone': 6 }) });
 const _GTG_MATS = Object.freeze([['p', 'mat:timber', 'Timber (pegs)'], ['t', 'mat:timber', 'Timber'], ['s', 'mat:stone', 'Stone']]);
 /* What can be built. cost is for the two of you together. Ids are stable. */
+/** Where each one stands, found from the land itself, so a new map moves them too (the same land gives you and your friend the same spot):
+ *  the bridge leaves the bank of the lake over deep water, the lighthouse is on open shore well away from the old one, the statue near the green. */
+const _GTGP_V5 = Object.freeze({ bridge: Object.freeze({ x: 15.5, y: 21.4, turn: 0 }), lighthouse: Object.freeze({ x: 38.4, y: 20.6, turn: 0 }), statue: Object.freeze({ x: 26, y: 13.2, turn: 0 }) }), _gtgpSites = {};
+function _gtgpSite(id) {
+  if (_gtgpSites[id]) return _gtgpSites[id]; const out = _GTGP_V5[id]; if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return (_gtgpSites[id] = out);
+  try {
+    const D = gardenIslandData(), A = D.anchors, L = _m6Data(), foot = (x, y) => _m6Sdf(L.full, x, y), near = new Map(); for (const r of D.things.rows) if (!(r[4] > 0)) { const k = (r[1] >> 2) + ',' + (r[2] >> 2); (near.get(k) || near.set(k, []).get(k)).push(r); }
+    const clear = (x, y, d) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const r of near.get(((x >> 2) + i) + ',' + ((y >> 2) + j)) || []) if (Math.hypot(r[1] - x, (r[2] - y) * .8) < d + (r[7] || 0) / 2) return false; return true; };
+    const old = D.static.find(p => /lighthouse/.test(p.id)), from = id === 'lighthouse' ? A.start : id === 'bridge' ? A.heart : A.start; let best = null, bs = -1e9;
+    for (let y = 4; y < GARDEN_WORLD.rows - 4; y++) for (let x = 4; x < GARDEN_WORLD.cols - 4; x++) {
+      const d = Math.hypot(x - from.x, y - from.y); if (d > (id === 'lighthouse' ? 110 : 45) || foot(x, y) < (id === 'bridge' ? .15 : 1.1)) continue; let s = -d * (id === 'lighthouse' ? .05 : .12), turn = 0;
+      if (id === 'bridge') { let deep = 0; for (let a = 0; a < 360; a += 30) { const c = Math.sin(a * Math.PI / 180), q = Math.cos(a * Math.PI / 180) / .8; let w = 0; for (const t of [1.2, 2.4, 3.6, 5, 6.5]) w += gardenMereBed(x + c * t, y + q * t) > .3 ? 1 : 0; if (w > deep) { deep = w; turn = (360 - a) % 360; } } if (deep < 5) continue; }
+      else if (id === 'lighthouse') { const c = gardenIslandCoastDistance(x, y), k = gardenIslandBaseCell(x, y); if (!k || !k.land || k.solid || Math.hypot(x - old.x, y - old.y) < 40) continue; s -= Math.abs(Math.abs(c) / 42 - 3) * 1.5; if (Math.abs(c) / 42 > 7) continue; }
+      else if (d < 7) continue;
+      if (s > bs && clear(x, y, id === 'bridge' ? 1.6 : 2.2)) { bs = s; best = { x, y, turn }; }
+    }
+    if (best) return (_gtgpSites[id] = Object.freeze(best));
+  } catch (e) { console.warn('[garden] no site for the ' + id, e); }
+  return (_gtgpSites[id] = Object.freeze({ x: gardenIslandData().anchors.start.x + ({ bridge: -6, lighthouse: 6, statue: 0 })[id], y: gardenIslandData().anchors.start.y - 5, turn: 0 }));
+}
+/** The world's sprite knows which project it is and how far along, for the 3D garden to stand the model there. */
+function _gtgpStand(row, stage, spec) { const S = gtgSprite('pj-' + row.id, spec); if (S) S.pj = { id: row.id, stage, turn: _gtgpSite(row.id).turn }; return S; }
 const GTG_PROJECTS = Object.freeze([
-  Object.freeze({ id: 'bridge', name: 'A bridge between gardens', short: 'bridge', icon: 'landmark', x: 15.5, y: 21.4, cost: Object.freeze({ p: 40, t: 110, s: 60 }), blurb: 'Stone piers and a timber deck, going out over your lake towards theirs. When it is done, you can walk across.', go: 'Walk across' }),   // world cells
-  Object.freeze({ id: 'lighthouse', name: 'A lighthouse', short: 'lighthouse', icon: 'lightbulb', x: 38.4, y: 20.6, cost: Object.freeze({ p: 30, t: 70, s: 110 }), blurb: 'On the shore at the end of the lake, the same one in both gardens. When it is done, it is lit every night.', go: 'Go over' }),   // world cells
-  Object.freeze({ id: 'statue', name: 'A shared statue', short: 'statue', icon: 'trophy', x: 26, y: 13.2, cost: Object.freeze({ p: 20, t: 50, s: 130 }), blurb: 'Two gardeners in stone, in the middle of the green. People will ask who they are.', go: 'Go over' }),   // world cells
+  Object.freeze({ id: 'bridge', name: 'A bridge between gardens', short: 'bridge', icon: 'landmark', get x() { return _gtgpSite('bridge').x; }, get y() { return _gtgpSite('bridge').y; }, cost: Object.freeze({ p: 40, t: 110, s: 60 }), blurb: 'Stone piers and a timber deck, going out over your lake towards theirs. When it is done, you can walk across.', go: 'Walk across' }),   // world cells
+  Object.freeze({ id: 'lighthouse', name: 'A lighthouse', short: 'lighthouse', icon: 'lightbulb', get x() { return _gtgpSite('lighthouse').x; }, get y() { return _gtgpSite('lighthouse').y; }, cost: Object.freeze({ p: 30, t: 70, s: 110 }), blurb: 'On the shore at the end of the lake, the same one in both gardens. When it is done, it is lit every night.', go: 'Go over' }),   // world cells
+  Object.freeze({ id: 'statue', name: 'A shared statue', short: 'statue', icon: 'trophy', get x() { return _gtgpSite('statue').x; }, get y() { return _gtgpSite('statue').y; }, cost: Object.freeze({ p: 20, t: 50, s: 130 }), blurb: 'Two gardeners in stone, in the middle of the green. People will ask who they are.', go: 'Go over' }),   // world cells
 ]);
 const _GTG_PJ_ROW = new Map(GTG_PROJECTS.map(r => [r.id, r]));
 function _gtgpMine(fid) { const W = _gtgW(), out = { p: 0, t: 0, s: 0 }, pre = 'tg.pa.' + fid + '.'; for (const k of Object.keys(W)) if (k.startsWith(pre) && W[k]) for (const m of ['p', 't', 's']) out[m] += Number(W[k][m]) || 0; for (const m of ['p', 't', 's']) out[m] = Math.max(0, out[m]); return out; }
@@ -135,16 +157,16 @@ function _gtgpDraw(m) {
   if (m.visit) {
     for (const r of _gtgTheirs(m).pj || []) {
       const row = _GTG_PJ_ROW.get(r[1]); if (!row || seen.has(row.id)) continue; seen.add(row.id);
-      gtgSprite('pj-' + row.id, { x: row.x, y: row.y, z: row.y, hit: 1.2, hitUp: 22, label: row.name, svg: gtgProjectSvg(row.id, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), m), onClick: () => wdTalk({ lines: [r[0] === gtgPair(m.visit.fid) ? `Yours and ${_gscFirst(m.visit.fid)}’s. ${Math.floor(r[5] / 10)}% of the way there.` : `${_gscFirst(m.visit.fid)} is building this with someone. ${Math.floor(r[5] / 10)}% of the way there.`], bye: 'Lovely' }) });
+      _gtgpStand(row, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), { x: row.x, y: row.y, z: row.y, hit: 1.2, hitUp: 22, label: row.name, svg: gtgProjectSvg(row.id, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), m), onClick: () => wdTalk({ lines: [r[0] === gtgPair(m.visit.fid) ? `Yours and ${_gscFirst(m.visit.fid)}’s. ${Math.floor(r[5] / 10)}% of the way there.` : `${_gscFirst(m.visit.fid)} is building this with someone. ${Math.floor(r[5] / 10)}% of the way there.`], bye: 'Lovely' }) });
     }
   } else {
     for (const P of _gtgpList()) {
       seen.add(P.row.id); const S = _gtgpState(P);
-      gtgSprite('pj-' + P.row.id, { x: P.row.x, y: P.row.y, z: P.row.y, hit: 1.2, hitUp: 22, label: `${P.row.name}, with ${_gscFirst(P.fid)}`, svg: gtgProjectSvg(P.row.id, S.stage, m), onClick: () => (S.done ? wdTalk({ lines: [`Yours and ${_gscFirst(P.fid)}’s, and finished.`], actions: [{ label: P.row.go, primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + P.fid); } }], bye: 'Leave it' }) : gardenProjectOpen()) });
+      _gtgpStand(P.row, S.stage, { x: P.row.x, y: P.row.y, z: P.row.y, hit: 1.2, hitUp: 22, label: `${P.row.name}, with ${_gscFirst(P.fid)}`, svg: gtgProjectSvg(P.row.id, S.stage, m), onClick: () => (S.done ? wdTalk({ lines: [`Yours and ${_gscFirst(P.fid)}’s, and finished.`], actions: [{ label: P.row.go, primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + P.fid); } }], bye: 'Leave it' }) : gardenProjectOpen()) });
     }
     for (const I of _gtgpInvites()) {
       if (seen.has(I.row.id)) continue; seen.add(I.row.id);
-      gtgSprite('pj-' + I.row.id, { x: I.row.x, y: I.row.y, z: I.row.y, hit: 1.2, hitUp: 22, label: `${I.name} has staked something out`, svg: gtgProjectSvg(I.row.id, 0, m) + gtgSaySvg(`${I.name}?`, -28), onClick: () => wdTalk({ lines: [`A stake and a string, and ${I.name}’s handwriting on a label: ${I.row.name.toLowerCase()}, with you. ${I.row.blurb}`], actions: [{ label: 'Build it together', primary: true, run: () => { wdTalkClose(true); _gtgpStart(I.fid, I.row.id); gardenProjectOpen(); } }], bye: 'Not now' }) });
+      _gtgpStand(I.row, 0, { x: I.row.x, y: I.row.y, z: I.row.y, hit: 1.2, hitUp: 22, label: `${I.name} has staked something out`, svg: gtgProjectSvg(I.row.id, 0, m) + gtgSaySvg(`${I.name}?`, -28), onClick: () => wdTalk({ lines: [`A stake and a string, and ${I.name}’s handwriting on a label: ${I.row.name.toLowerCase()}, with you. ${I.row.blurb}`], actions: [{ label: 'Build it together', primary: true, run: () => { wdTalkClose(true); _gtgpStart(I.fid, I.row.id); gardenProjectOpen(); } }], bye: 'Not now' }) });
     }
   }
   for (const row of GTG_PROJECTS) if (!seen.has(row.id)) gtgSprite('pj-' + row.id, null);
