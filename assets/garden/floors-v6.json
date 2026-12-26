@@ -375,6 +375,10 @@
    ]
   }
  },
+ "things": {
+  "p-rowing-boat": [116.77, 205.14],
+  "p-swan-boat": [103.26, 94.86]
+ },
  "links": {
   "lamp-gallery": {
    "ask": 1,
