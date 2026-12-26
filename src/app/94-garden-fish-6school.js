@@ -331,7 +331,8 @@ function _gfsClock() {
 /* ---------- the water, for the one who decides ---------- */
 function _gfsWaterAt(x, y) {
   const water = typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x, y) : gardenIsWater(Math.floor(x), Math.floor(y));
-  return water && !(GARDEN_WORLD.v >= 4 && x < GARDEN_ROOM_X && gardenZoneLockOf(x, y, _gfs.m ? _gfs.m.areas : _GD_LAND));
+  // (a frozen water keeps its fish: they swim about under the ice and come up to a line let down a hole)
+  return (water || GARDEN_WORLD.v >= 4 && x < GARDEN_ROOM_X && _GD_ICE.size > 0 && gardenIceAt(x, y)) && !(GARDEN_WORLD.v >= 4 && x < GARDEN_ROOM_X && gardenZoneLockOf(x, y, _gfs.m ? _gfs.m.areas : _GD_LAND));
 }
 function _gfsWaterClear(fish, x, y) {
   if (!_gfsWaterAt(x, y)) return false;

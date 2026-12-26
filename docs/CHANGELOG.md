@@ -10,6 +10,24 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-26
+
+### Added
+- **Fish you can see:** dark shapes swim in every river, pond and stretch of sea, and come to your float. They swim about under the ice as well.
+- **Real ice in winter:** ponds and the lake freeze and you can walk, skate and fish through the holes. Rivers and falls stay open.
+- **Carts and ferries are really there:** a pony and cart that follows the roads, a raft that steers round the piers, and somebody at the reins. Your friend sees the ride too.
+- **Your own moves in 3D:** wave, clap, bow, shrug, dance, twirl, backflip, waltz, jazz hands and the reel all move your figure, and your friend sees them.
+- The folly has a ladder to climb.
+
+### Fixed
+- **Lighthouse, towers and lofts:** the top floors are as high as the building, stairs and ladders ask before they take you, and a friend is seen going up and coming down instead of jumping to the top.
+- **Swimming:** you can swim under every bridge that has room for you, wade in from a bank, and climb out again. A swimming friend swims, where they used to stand on the bottom.
+- **Fishing:** you cast the way you are facing, never through a bridge, and the camera keeps you and the float in view. A caught fish no longer fills the screen.
+- **Walking off with a line out** winds it in. You used to be stuck on the spot.
+- A friend who is fishing holds a rod, casts, reels and faces the float.
+- The rowing boat and the swan boat are moored where you can get in.
+- Stepping into a boat ends whatever path or bed you were laying.
+
 ## [3.1.0] - 2026-12-26
 
 ### Added

@@ -87,7 +87,7 @@ const toolKit = {
   spade(k) { k.tube([[0, .3, 0], [0, -.42, 0]], .016, '#a9784e', { seg: 6 }); k.box(.12, .03, .03, '#8a5e3a', { y: .29 }); k.slab([[-.07, 0], [.07, 0], [.075, -.12], [0, -.2], [-.075, -.12]], .018, '#8f9aa0', { y: -.4 }); },
   shears(k) { for (const s of [-1, 1]) { k.tube([[s * .035, .03, 0], [s * .012, -.05, 0]], .012, '#b8412e', { seg: 6 }); k.slab([[-.014, 0], [.014, 0], [s * .008, -.2]], .008, '#aeb7bb', { x: s * .008, y: -.05, rz: s * .09, bevel: 0 }); } },
   lantern(k) { k.lantern({ y: -.27 }); }, hammer(k) { k.tube([[0, .05, 0], [0, -.22, 0]], .014, '#a9784e', { seg: 6 }); k.box(.06, .055, .14, '#5a5f66', { y: -.26, r: .012 }); } };
-VB.tool = (id) => { if (!toolKit[id]) return null; const k = new Kit('tool' + id); toolKit[id](k); const m = V.mesh(k, mats.actor); m.userData.tilt = id; if (id === 'rod') V.rodTip = [0, -.03, 1.25]; return m; };
+VB.tool = (id) => { if (!toolKit[id]) return null; const k = new Kit('tool' + id); toolKit[id](k); const m = V.mesh(k, mats.actor); m.userData.tilt = id; if (id === 'rod' && V.tool === VB.tool) V.rodTip = [0, -.03, 1.25]; return m; };
 if (!V.tool) V.tool = VB.tool;
 
 /* ---------- specks: one cloud of cards for every puff, drop, chip, leaf and spark ---------- */

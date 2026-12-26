@@ -276,6 +276,7 @@ function _gwFishLost(msg) {
   if (msg && _grm.on) _grmSay(msg);
   else if (msg) { const s = _ghProject(_gw.fishing.bx, _gw.fishing.by), r = _gw.box && _gw.box.getBoundingClientRect(); gameDeny(null, { at: s && r ? { x: r.left + s.x, y: r.top + s.y } : null, say: msg }); }
   if (gardenMotionOn()) { const [x, y] = _gwPx(_gw.fishing.bx, _gw.fishing.by); _gwRing(x, y, 1.2); }
+  if (msg && !_grm.on && !_gw.boat && gardenMotionOn() && typeof gartEmoteRun === 'function') setTimeout(() => { if (_gw.on && !_gwFishBusy() && !_gw.keys.size && !_gw.path.length) gartEmoteRun('shrug'); }, 350);   // (it got away: you say so with your shoulders)
   _gdpRefreshChromeSoon();
 }
 
@@ -404,8 +405,35 @@ function _gwFishCast(pt0) {
   if (typeof gardenLiveFx === 'function') gardenLiveFx('fish', 'cast', { x: Math.floor(pt.x), y: Math.floor(pt.y), i: plan.baitDef.id });
   _gdpRefreshChromeSoon(); if (typeof _gdpPaintSide === 'function') _gdpPaintSide(gardenModel());
 }
+/** On the big map: the water your line would go to from here, the way you face first, then round to either side; a good way out, not at
+ *  your toes. {x, y} (the middle of a cell the float can sit in) or null when no open water is in reach of this rod. */
+function gardenFishAhead() {
+  if (typeof _gwFree !== 'function' || !_gwFree(_gw.px, _gw.py)) return null;
+  const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
+  // the line goes over water and bank, never through a bridge between you and the float
+  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = false; for (let i = 1; i <= n; i++) { const deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(_gw.px + (t.x - _gw.px) * i / n, _gw.py + (t.y - _gw.py) * i / n); if (!deck) off = true; else if (off || i === n) return false; } return true; };
+  const at = (x, y) => { if (!gardenIsWater(Math.floor(x), Math.floor(y)) || gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
+  // a fish you are looking towards comes first: the float goes down a little short of it, near enough to be noticed and not on its head
+  if (typeof _gfs !== 'undefined') {
+    const near = [..._gfs.list.values()].filter(f => f.st === GF_ST.swim && f.to == null).map(f => { const x = f.sx == null ? f.x : f.sx, y = f.sy == null ? f.y : f.sy, dx = x - _gw.px, dy = y - _gw.py, d = Math.hypot(dx, dy); let e = Math.atan2(dx, dy * .8) - a0; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); return { x, y, dx, dy, d, e }; }).filter(q => q.d > 2 && q.d < Math.min(reach, 7) + 1.2 && q.e < .8).sort((p, q) => p.d + p.e * 4 - q.d - q.e * 4);
+    for (const q of near) { const k = (q.d - 1.4) / q.d, t = at(_gw.px + q.dx * k, _gw.py + q.dy * k); if (t && Math.hypot(t.x - q.x, t.y - q.y) > .9) return t; }
+  }
+  // out on the ice: the hole you face, or the nearest one
+  if (gardenIceAt(_gw.px, _gw.py)) {
+    const holes = [], R = Math.ceil(reach), cx = Math.floor(_gw.px), cy = Math.floor(_gw.py);
+    for (let y = cy - R; y <= cy + R; y++) for (let x = cx - R; x <= cx + R; x++) { if (!gardenIsWater(x, y)) continue; const dx = x + .5 - _gw.px, dy = y + .5 - _gw.py, d = Math.hypot(dx, dy); if (d > reach) continue; const e = Math.atan2(dx, dy * .8) - a0; holes.push({ x: x + .5, y: y + .5, s: d + Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) * 1.5 }); }
+    for (const h of holes.sort((p, q) => p.s - q.s)) { const t = at(h.x, h.y); if (t) return t; }
+  }
+  const far = Math.min(reach * .8, 4.6);   // (a longer throw is a click on the water)
+  for (const D of [[far, far * .75, far * 1.25, far * .5], [reach * .95, 1.3]]) for (const da of [0, .25, -.25, .5, -.5, .8, -.8, 1.15, -1.15, 1.6, -1.6, 2.1, -2.1, 2.6, -2.6, 3.14]) {
+    const dx = Math.sin(a0 + da), dy = Math.cos(a0 + da) / .8;
+    for (const d of D) { const t = at(_gw.px + dx * d, _gw.py + dy * d); if (t) return t; }
+  }
+  return null;
+}
 /** Space / E with a rod and nothing out: cast at the water in front of you. */
 function gardenFishFront() {
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { const t = gardenFishAhead(); if (t) { _gw.path = []; _gwFishCast(t); } else _gdpSay({ ok: false, msg: 'No open water in reach. Walk to the bank, or click the water.' }); return; }
   const W = GARDEN_WORLD, m = gardenHere(), px = Math.floor(_gw.px), py = Math.floor(_gw.py), rod = gardenRod();
   const wet = (x, y) => x >= 0 && x < W.cols && y >= 0 && y < W.rows && (typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x + .5, y + .5) : gardenIsWater(x, y)) && !gardenWaterNo(x, y, m);   // (only water that is open: shut water is not "in front of you")
   for (let r = 2; r <= rod.st.range; r++) {

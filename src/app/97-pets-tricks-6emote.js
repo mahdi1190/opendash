@@ -82,7 +82,7 @@ function gartEmoteRun(id, o) {
   for (const [part, frames] of comp) for (const el of node.querySelectorAll(_PE_SEL[part])) {
     try { const a = gardenVisualAnimate(el, frames, { duration: row.ms, fill: row.hold ? 'forwards' : 'none', easing: 'linear' }); if (!motion) { a.pause(); a.currentTime = row.ms * (row.hold ? 1 : 0.5); } anims.push(a); } catch (e) { /* an old browser */ }
   }
-  const H = { anims, timers, node };
+  const H = { anims, timers, node, id, onSeat: !!o.seat };
   // on a seat the figure is raised to it (the walker leaves this transform alone while you stand still)
   if (o.seat && o.seat.top && _gw.node) { const bob = _gw.node.querySelector('.gd-pl-bob'); if (bob) { bob.setAttribute('transform', `translate(0 ${-(o.seat.top.lift + 2)})`); _gw.bobTf = ''; H.seat = true; } }
   _pe.H = H; _pe.hold = !!row.hold;

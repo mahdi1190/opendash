@@ -225,7 +225,11 @@ function _ghtClimbEnd() {
 }
 /* ---------- swimming ---------- */
 function _ghtWet(x, y) { try { return typeof _gksWetDrawn === 'function' ? _gksWetDrawn(x, y) : _gksWet(x, y); } catch (e) { return false; } }
-function _ghtSwimFree(x, y) { return _ghtWet(x, y) && _ghtWet(x - 0.18, y) && _ghtWet(x + 0.18, y) && _ghtWet(x, y - 0.12) && _ghtWet(x, y + 0.14) && !_ghtAfloat(x, y) && !_ghtDeck(x, y); }
+/** Water a swimmer can be in: on the big map also the water under a bridge, where the drawn water's outline stops at the bridge's edge. */
+function _ghtSwimWet(x, y) { if (typeof gardenIceOn6 === 'function' && gardenIceOn6(x, y)) return false; if (_ghtWet(x, y)) return true; if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6 || !(_m6Sdf(_m6Data().full, x, y) > -.7)) return false; try { const V = window.Vale3D; return !!(V && V.height && V.waterY) && V.height(x, y) < V.waterY(x, y) - .3; } catch (e) { return false; } }
+function _ghtSwimFree(x, y) { return _ghtSwimWet(x, y) && _ghtSwimWet(x - 0.18, y) && _ghtSwimWet(x + 0.18, y) && _ghtSwimWet(x, y - 0.12) && _ghtSwimWet(x, y + 0.14) && !_ghtAfloat(x, y) && !(typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? _ghtLow6(x, y) : _ghtDeck(x, y)); }
+/** On the big map you swim under a bridge or a pier; only what lies close over the water (a line of stones, a low boardwalk) turns you. */
+function _ghtLow6(x, y) { if (!_ghtDeck6(x, y)) return false; const a = _ghtAbove(x, y, x, y); return a > -.2 && a < .42; }   // (lower still is the bed beside it)
 /** Is (x, y) on or under a way across the water (a bridge's deck, a weir walk, stepping stones: any crossing the layout lays, as its
  *  standing surface is drawn)? You swim round it, never up on to it or under it, and never climb out on to it from the water. */
 function _ghtDeck(x, y) {
@@ -242,7 +246,7 @@ function _ghtAfloat(x, y) {
   const now = performance.now();
   if (!_ght.afloat || now - _ght.afloatT > 4000) {
     _ght.afloatT = now; _ght.afloat = [];
-    try { for (const t of gardenAffordThings()) { if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue; const w = Math.max(0.5, t.w || 1), h = Math.max(0.3, Math.min(t.h || 1, 3)); if (_ghtWet(t.x, t.y - h / 2) || _ghtWet(t.x, t.y - 0.1)) _ght.afloat.push([t.x - w / 2, t.y - h, t.x + w / 2, t.y + 0.1]); } } catch (e) { /* none */ }
+    try { for (const t of gardenAffordThings()) { if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y)) continue; if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _ghtDeck6(t.x, t.y - .1) && _ghtAbove(t.x, t.y - .1, t.x, t.y - .1) > .42) continue; const w = Math.max(0.5, t.w || 1), h = Math.max(0.3, Math.min(t.h || 1, 3)); if (_ghtWet(t.x, t.y - h / 2) || _ghtWet(t.x, t.y - 0.1)) _ght.afloat.push([t.x - w / 2, t.y - h, t.x + w / 2, t.y + 0.1]); } } catch (e) { /* none */ }
   }
   for (const b of _ght.afloat) if (x > b[0] - 0.15 && x < b[2] + 0.15 && y > b[1] - 0.1 && y < b[3] + 0.15) return true;
   return false;
@@ -252,12 +256,37 @@ function _ghtAfloat(x, y) {
  *  so the visible water is about a third of a cell further; any further back and the prompt showed on dry paving and sand.) null: no swim here. The prompt is offered only where this finds water, and E
  *  does exactly this, so "Go for a swim" never shows on dry ground or where E would do something else. */
 function _ghtSwimTarget(x, y) {
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) return _ghtSwimTarget6(x, y);
   for (const [dx, dy] of [[0, -1], [0.7, -0.7], [-0.7, -0.7], [1, 0], [-1, 0], [0, 1], [0.7, 0.7], [-0.7, 0.7]]) {
     let d0 = -1; for (let d = 0.05; d <= 0.351; d += 0.05) if (_ghtWet(x + dx * d, y + dy * d)) { d0 = d; break; }
     if (d0 < 0) continue;
     for (let d = Math.max(0.6, d0 + 0.3); d <= d0 + 1.7; d += 0.2) { const qx = x + dx * d, qy = y + dy * d; if (_ghtSwimFree(qx, qy) && _ghtSwimFree(qx + dx * 0.6, qy + dy * 0.6) && _ghtWadeClear({ x, y }, { x: qx + dx * 0.25, y: qy + dy * 0.25 })) return { x: qx + dx * 0.25, y: qy + dy * 0.25, dx, dy }; }
   }
   return null;
+}
+/** How far (x, y) stands above water at (wx, wy), as drawn (0 when nothing can say). */
+function _ghtAbove(x, y, wx, wy) { try { const V = window.Vale3D; if (V && V.height && V.waterY) return V.stand(x, y, 0) - V.waterY(wx, wy); } catch (e) { /* flat */ } return 0; }
+/** On the big map the feet stop where the bank does, a step or two short of the water: the nearest open water within reach, the way you
+ *  face first; from a low bank you wade in, from a deck or a quay not too high over it you jump. Never through a thing that stands. */
+function _ghtSwimTarget6(x, y) {
+  if (typeof gardenLayer === 'function' && gardenLayer()) return null;
+  const L = _m6Data(), onDeck = _ghtWet(x, y); if (!onDeck && _m6Sdf(L.full, x, y) > 1.9) return null;
+  const fa = (_gw && x === _gw.px && y === _gw.py && typeof _GPL !== 'undefined' && _GPL.yaw != null ? _GPL.yaw : 90) * Math.PI / 180, fx = Math.sin(fa) * (_gw && _gw.face < 0 ? -1 : 1), fy = Math.cos(fa); let best = null, bd = 9;
+  for (let a = 0; a < 16; a++) {
+    const dx = Math.cos(a / 8 * Math.PI), dy = Math.sin(a / 8 * Math.PI); let d0 = -1; for (let d = .05; d <= 1.4; d += .15) { const qx = x + dx * d, qy = y + dy * d; if (_ghtWet(qx, qy) && !(onDeck && _ghtDeck6(qx, qy))) { d0 = d; break; } if (_m6Hit(L, 0, qx, qy, .1, .08)) break; }
+    if (d0 < 0) continue; const cost = d0 - (dx * fx + dy * fy) * .45; if (cost >= bd) continue;
+    for (let d = d0 + .3; d <= d0 + 1.8; d += .2) { const qx = x + dx * d, qy = y + dy * d; if (!_ghtSwimFree(qx, qy)) continue; if (!_ghtSwimFree(qx + dx * .7, qy + dy * .7) || !_ghtSwimFree(qx + dx * 1.4, qy + dy * 1.4)) break; const up = _ghtAbove(x, y, qx, qy); if (up > 2.6) break; bd = cost; best = { x: qx + dx * .25, y: qy + dy * .25, dx, dy, jump: onDeck || up > .95 ? 1 : 0 }; break; }
+  }
+  return best;
+}
+function _ghtSwimRow6(T, px, py) { return { key: 'water:swim', act: 'swim', name: 'the water', x: px + T.dx * .6, y: py + T.dy * .6, stand: null, deg: Math.atan2(T.dy, T.dx) * 180 / Math.PI, lift: 0, src: 'water', words: T.jump ? 'Jump in' : 'Go for a swim', run: () => gardenSwimStart() }; }
+/** Are the feet held here by something over the water: a pier, a quay, a bridge? */
+function _ghtDeck6(x, y) { return _ghtDeck(x, y) || _ghtWet(x, y) && _m6Sdf(_m6Data().full, x, y) > .05; }
+/** The nearest dry ground a swimmer can climb out on to, the way (ux, uy) within about a quarter turn: {x, y} or null. */
+function _ghtBank6(x, y, ux, uy, reach) {
+  const L = _m6Data(); let best = null, bd = 9;
+  for (const t of [0, .3, -.3, .6, -.6, .9, -.9]) { const c = Math.cos(t), n = Math.sin(t), dx = ux * c - uy * n, dy = ux * n + uy * c; for (let d = .2; d <= (reach || 2.1); d += .1) { const qx = x + dx * d, qy = y + dy * d; if (_m6Hit(L, 0, qx, qy, .1, .08)) break; if (!_ght.free0(qx, qy) || _ghtDeck6(qx, qy) && _ghtAbove(qx, qy, x, y) >= .42) continue; if (_ghtAbove(qx, qy, x, y) > 1.5) break; const cost = d + Math.abs(t) * .5; if (cost < bd) { bd = cost; best = { x: qx + dx * .06, y: qy + dy * .06 }; if (!_ght.free0(best.x, best.y)) best = { x: qx, y: qy }; } break; } }
+  return best;
 }
 /** Wade in from the bank to where the water holds you, then swim under your own control. */
 function gardenSwimStart() {
@@ -266,10 +295,10 @@ function gardenSwimStart() {
   const to = _ghtSwimTarget(_gw.px, _gw.py);
   if (!to) { try { gardenToast('The water is too shallow here for a swim.'); } catch (e) { /* fine */ } return false; }
   _gw.path = []; _gw.then = null; _gw.spd = 0; _gw.moving = false;
-  _ght.swim = { on: false, t0: performance.now(), from: { x: _gw.px, y: _gw.py }, to, ms: _gaMotion() ? 1500 : 300, ph: 0, fxT: 0 };
+  _ght.swim = { on: false, t0: performance.now(), from: { x: _gw.px, y: _gw.py }, to, ms: _gaMotion() ? (to.jump ? 900 : 1500) : 300, ph: 0, fxT: 0, jump: to.jump || 0 };
   const dx = to.x - _gw.px, dy = to.y - _gw.py; _gaFace(Math.atan2(dy * GARDEN_WORLD.cellH, dx * GARDEN_WORLD.cellW) * 180 / Math.PI);
   try { _gwBody(); } catch (e) { /* fine */ }
-  try { gardenSfx('splash'); } catch (e) { /* quiet */ }
+  if (!to.jump) try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   _gaTell('swim', _gw.px, _gw.py);
   try { _gaFirst({ id: 'swim', row: GARDEN_ACTS.swim }); } catch (e) { /* fine */ }
   if (_ga.el) _ga.el.hidden = true;
@@ -282,7 +311,7 @@ function _ghtSwimTick(now) {
     _gw.px = S.from.x + (S.to.x - S.from.x) * q; _gw.py = S.from.y + (S.to.y - S.from.y) * q;
     if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; }
     if (k >= 1) {
-      S.on = true;
+      S.on = true; if (S.jump) try { gardenSfx('splash'); } catch (e) { /* quiet */ }
       if (!_ght.hintSwim) { _ght.hintSwim = true; try { gardenToast('Swim with the arrow keys, or click the water. Swim to the bank to climb out.'); } catch (e) { /* fine */ } }
     }
   }
@@ -298,7 +327,7 @@ function _ghtSwimTick(now) {
 /** Out on to the bank at (x, y): a pull up and a step. */
 function _ghtSwimOut(x, y) {
   const S = _ght.swim; if (!S || S.out) return;
-  S.out = { t0: performance.now(), ms: _gaMotion() ? 520 : 1, from: { x: _gw.px, y: _gw.py }, to: { x, y } };
+  S.out = { t0: performance.now(), ms: _gaMotion() ? Math.max(520, Math.hypot(x - _gw.px, y - _gw.py) * 620) : 1, from: { x: _gw.px, y: _gw.py }, to: { x, y } };
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   try { if (typeof gartMoveHop === 'function') gartMoveHop(); } catch (e) { /* no hop */ }
   _gaTell('swimout', x, y);
@@ -374,6 +403,7 @@ if (typeof _gwMoveBy === 'function') {
       if (_gwFree(x0 + dx, y0 + dy)) { _gw.px += dx; _gw.py += dy; return true; }
       if (_ght.swim) {   // at the bank: climb out where the ground takes your feet
         const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+        if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const b = _ghtBank6(x0, y0, ux, uy); if (b) { _ghtSwimOut(b.x, b.y); return false; } } else
         for (let d = 0.2; d <= 1.0; d += 0.1) { const qx = x0 + ux * d, qy = y0 + uy * d; if (_ghtDeck(qx, qy)) break; if (!_ghtWet(qx, qy) && _ght.free0(qx, qy)) { _ghtSwimOut(qx + ux * 0.15, qy + uy * 0.15); return false; } }
       }
       if (dx && Math.abs(dx * 48) > Math.abs(dy * 30) * 0.3 && _gwFree(x0 + dx, y0)) { _gw.px += dx; return true; }   // (a press nearly straight up or down does not creep along the bank)
@@ -427,6 +457,7 @@ if (typeof _gaWaterRows === 'function') {
   const _ghtWater0 = _gaWaterRows;
   _gaWaterRows = function (px, py) {   // eslint-disable-line no-func-assign
     let rows = _ghtWater0(px, py);
+    if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const T = _ghtSwimTarget6(px, py); rows = rows.filter(r => r.act !== 'swim'); if (T) rows.unshift(_ghtSwimRow6(T, px, py)); return rows; }
     if (rows.some(r => r.act === 'swim')) { const T = _ghtWet(px, py) ? null : _ghtSwimTarget(px, py); rows = T ? rows.map(r => r.act === 'swim' ? Object.assign({}, r, { x: px + T.dx * 0.6, y: py + T.dy * 0.6 }) : r) : rows.filter(r => r.act !== 'swim'); }   // (a swim only where E would really swim)
     if (rows.length || _ghtWet(px, py)) return rows;
     try { for (const t of gardenAffordThings()) { const K = GARDEN_KINDS[t.kind]; if (K && K.calmsWater && Math.hypot(px - t.x, (py - t.y) * 1.3) < Math.max(K.calmsWater, t.w || 1)) return rows; } } catch (e) { /* none */ }
@@ -447,7 +478,8 @@ if (typeof gartActNearby === 'function') {
   gartActNearby = function () {   // eslint-disable-line no-func-assign
     if (_ght.climb || _ght.swim) return [];
     if (_ght.lv) { const px = _gw.px, py = _gw.py; return _ghtRows().filter(r => Math.hypot(r.x - px, (r.y - py) * 1.3) <= 1.1).sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py)); }
-    return _ghtRank(_ghtNear0());
+    const rows = _ghtRank(_ghtNear0()); if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && rows.length && !rows.some(r => r.act === 'swim') && _ghtDeck6(_gw.px, _gw.py)) { const T = _ghtSwimTarget6(_gw.px, _gw.py); if (T) rows.push(_ghtSwimRow6(T, _gw.px, _gw.py)); }   // (off a pier's end, beside its other offers)
+    return rows;
   };
 }
 /** On the ground: a way up is offered from in front of its foot only (not from behind the thing it climbs), and before the moves of a

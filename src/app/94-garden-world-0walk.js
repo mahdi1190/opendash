@@ -915,6 +915,7 @@ function _gwMoveBy(dx, dy) {
 }
 function _gwMoveByEdge(dx, dy) {
   const W = GARDEN_WORLD, x0 = _gw.px, y0 = _gw.py;
+  if (GARDEN_MAP6 && _m6.pl === 2) { const r = _m6RoundEdge(dx, dy); if (r) { _gw.px = r.x; _gw.py = r.y; _gw.slideHold = null; return Math.hypot(r.x - x0, r.y - y0) > 1e-4; } }   // (round a gallery, along a board: the edge turns you)
   const shore = _gwShoreSlide(x0, y0, dx, dy, GW_FOOT.x, GW_FOOT.y, _gwFree, _gwGridNow(), _gw.shoreMove || (_gw.shoreMove = {}));
   // how far a candidate gets the way you are pressing, as a share of the step
   const len2 = (dx * W.cellW) ** 2 + (dy * W.cellH) ** 2, gain = (px, py) => len2 ? ((px - x0) * W.cellW * dx * W.cellW + (py - y0) * W.cellH * dy * W.cellH) / len2 : 0;
@@ -2226,6 +2227,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
     // up lifts the bar while you reel; otherwise it walks
     if (dir === 'up' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
     if (down && typeof gartActStop === 'function' && typeof gartActBusy === 'function' && gartActBusy()) gartActStop();   // any movement key ends what you are doing
+    if (down && !ev.repeat && !_gw.boat && typeof _gwFishBusy === 'function' && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in: you used to stand there stuck)
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
     ev.preventDefault(); return true;
   }
@@ -2277,7 +2279,8 @@ function gardenWorldInteract() {
     const c = m.occ.get(cx + ',' + cy), p = c && c.plant ? gardenPlantById(m, c.plant) : null;
     if (p) { _gdpActOn(p.uid); return; }
   }
-  if (typeof gardenFishFront === 'function') {
+  if (GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { if (typeof _gdpTool === 'function' && _gdpTool() === 'rod' && gardenFishAhead()) { gardenFishFront(); return; } }
+  else if (typeof gardenFishFront === 'function') {
     const wet = (x, y) => typeof gardenWaterContainsPoint === 'function' ? gardenWaterContainsPoint(x + .5, y + .5) : gardenIsWater(x, y);
     for (let r = 1; r <= gardenRod().st.range; r++) for (const dy of [1, 0, -1]) { const x = px + _gw.face * r, y = py + dy; if (x >= 0 && x < W.cols && y >= 0 && y < W.rows && wet(x, y)) { gardenFishFront(); return; } }
     for (let r = 1; r <= gardenRod().st.range; r++) if (py + r < W.rows && wet(px, py + r)) { gardenFishFront(); return; }
