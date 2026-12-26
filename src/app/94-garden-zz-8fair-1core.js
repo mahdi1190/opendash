@@ -75,6 +75,23 @@ function _gfaDoors() {
   try { for (const p of typeof gardenPropsNow === 'function' ? gardenPropsNow() : GARDEN_PROPS) if (p && p.door && Number.isFinite(p.door.x) && (p.col || 'full') === 'full') out.push({ x: p.door.x + 0.5, y: p.door.y + 0.5 }); } catch (e) { /* none */ }
   return out;
 }
+/** On the new map the routes are worked out once for the whole ground: where the fair's pieces have gone up or come down since, those few
+ *  cells are worked out again (what _m6Prepare does, 94-garden-world-1map6.js), so a walk goes round a stall and never into its corner. */
+function gardenFairRoutes(g, was, now) {
+  if (!g || g.sheet || g.liquid || !g.shoreCells) return;
+  const W = GARDEN_WORLD, C = W.cols, F = _m6Data().sdf[0], off = [0.5, 0.25, 0.75, 0.08, 0.92], cells = new Set(), mine = (S) => (S && S.list || []).filter(b => /^fair piece/.test(String(b.src)));
+  const key = (b) => b.x0 + ',' + b.y0 + ',' + b.x1 + ',' + b.y1, a = mine(was), z = mine(now), ka = new Set(a.map(key)), kz = new Set(z.map(key));
+  for (const b of a.filter(q => !kz.has(key(q))).concat(z.filter(q => !ka.has(key(q))))) for (let y = Math.max(0, Math.floor(b.y0 - 1)); y <= Math.min(W.rows - 1, Math.floor(b.y1 + 1)); y++) for (let x = Math.max(0, Math.floor(b.x0 - 1)); x <= Math.min(C - 1, Math.floor(b.x1 + 1)); x++) cells.add(y * C + x);
+  if (!cells.size) return;
+  const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y);
+  for (const i of cells) {
+    const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; if (g.shoreEdgeClear) g.shoreEdgeClear.fill(0, i * 8, i * 8 + 8);
+    if (_m6Sdf(F, x + 0.5, y + 0.5) < -0.9 && !gardenPropWalk(x, y)) continue;
+    if (ok(x + 0.5, y + 0.5)) { g[i] = 0; continue; } if (g.hard[i]) continue;
+    s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
+  }
+  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); _gw.reach = null;
+}
 /** On the new map: is this bit of ground open, clear of every wall, trunk and thing the map itself stands there? */
 function _gfaOpen6(x, y) { if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return true; const L = _m6Data(); return _m6Sdf(L.sdf[0], x, y) >= 0.25 && !_m6Hit(L, 0, x, y, 0.3, 0.3); }
 /** The page's own fault rule for a piece (the audit's twin is cell-raster only): '' or why not. */

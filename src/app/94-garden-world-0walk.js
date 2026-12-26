@@ -619,7 +619,7 @@ function _gwGrid(m, groundOnly) {
     _gw.grid.routeState = state; _gw.grid.landSig = gardenLevelLandSig(mm.level.level); _gw.grid.trunkSig = _gwTrunkSig() || ''; _gw.gridKey = key; _gw.grid.affordRev = ar;
   }
   _gw.grid.model = mm;
-  if (_gw.grid && _gw.solids && _gw.grid.affordRev !== ar) { const was = _gw.solids; _gw.solids = _gwBuildSolids(mm); _gw.grid.affordRev = ar; if (_gw.routeSnapshot && _gw.routeSnapshot.solids === was) _gw.routeSnapshot.solids = _gw.solids; }
+  if (_gw.grid && _gw.solids && _gw.grid.affordRev !== ar) { const was = _gw.solids; _gw.solids = _gwBuildSolids(mm); _gw.grid.affordRev = ar; if (_gw.grid.six && typeof gardenFairRoutes === 'function') gardenFairRoutes(_gw.grid, was, _gw.solids); if (_gw.routeSnapshot && _gw.routeSnapshot.solids === was) _gw.routeSnapshot.solids = _gw.solids; }
   return _gw.grid;
 }
 /** Can a new grid wait for a sliced build? Only while you walk on the same garden with a grid already there, on land. */

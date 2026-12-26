@@ -23,7 +23,14 @@ function _gfrMid() {
 }
 /** A straight lane of open ground near the fair: rows of cells, left to right, every cell free for two side by side, dry and walked to
  *  from the arrival point; the longest (to `max`), then the nearest the fair. { y, x0, x1 } cell middles, or null. */
-function _gfrLane(min, max, near) {
+function _gfrLane(min, max, near) { return (_gfrFar() > 100 && (_gfrLaneAt(min, max, near, _gfrHid) || _gfrLaneAt(min, max, near, _gfrBeside))) || _gfrLaneAt(min, max, near, false); }
+/** Would a stall stand between you and somebody here? (the 3D eye looks over the stalls from the front) */
+function _gfrHid(x, y) { for (const r of _gfa.rows) if (!r.aboard && Math.abs(x - r.x) < r.w / 2 + 0.5 && r.y > y && r.y - r.h < y + 4) return true; const M = _gfa.moor; if (M && M.path && Math.abs(x - M.x) < 4.5 && M.y > y - 1 && M.y < y + 6.5) return true; for (const t of _gfrTrees()) if (Math.abs(x - t[0]) < 1.5 && t[1] > y - 0.5 && t[1] < y + 5.5) return true; return false; }
+/** Right behind or in front of a stall (the next best: at least nobody pulls behind the organ). */
+function _gfrBeside(x, y) { for (const r of _gfa.rows) if (!r.aboard && Math.abs(x - r.x) < r.w / 2 + 0.4 && r.y > y - 1.5 && r.y - r.h < y + 1.2) return true; return false; }
+let _gfrTreeRows = null;
+function _gfrTrees() { if (_gfrTreeRows) return _gfrTreeRows; const out = []; try { const T = GardenIslandLayout.data.things; for (const r of T.rows) if (!r[4] && /^tree-/.test(T.kinds[r[0]])) out.push([r[1], r[2]]); } catch (e) { return []; } return (_gfrTreeRows = out); }
+function _gfrLaneAt(min, max, near, seen) {
   const W = GARDEN_WORLD, runs = [];
   const free = (x, y) => (typeof _gwFree !== 'function' || _gwFree(x, y)) && !gardenWaterContainsPoint(x, y);
   for (let dy = -10; dy <= 10; dy++) {
@@ -31,7 +38,7 @@ function _gfrLane(min, max, near) {
     let run = null;
     for (let dx = -26; dx <= 27; dx++) {
       const x = Math.floor(near.x) + dx + 0.5;
-      const ok = dx < 27 && x > 1.5 && x < W.cols - 1.5 && free(x, y) && free(x, y - 0.34) && free(x, y + 0.34) && (typeof gardenReachableFromArrival !== 'function' || gardenReachableFromArrival(Math.floor(x), Math.floor(y))) && !(typeof gardenAffordOverlap === 'function' && gardenAffordOverlap(x, y, 0.05));
+      const ok = dx < 27 && x > 1.5 && x < W.cols - 1.5 && !(seen && seen(x, y)) && free(x, y) && free(x, y - 0.34) && free(x, y + 0.34) && (typeof gardenReachableFromArrival !== 'function' || gardenReachableFromArrival(Math.floor(x), Math.floor(y))) && !(typeof gardenAffordOverlap === 'function' && gardenAffordOverlap(x, y, 0.05));
       if (ok) { if (!run) run = { x0: x, n: 0 }; run.n++; } else { if (run && run.n >= min) runs.push({ y, x0: run.x0, n: run.n }); run = null; }
     }
   }
@@ -50,9 +57,19 @@ function _gfrCan(game) {
   if (game === 'tug') { if (!_gfrLane(8, 9, mid)) return 'There is no room by the fair for a tug of war.'; if (_gfrTuggers(mid).length < 3) return 'Not enough of the folk are about for a tug of war.'; }
   return '';
 }
+/** How far off the folk may be and still come for a fair game: on the big map they are often at its other end, and it is fair day. */
+function _gfrFar() { return typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? 400 : 48; }
+/** Whoever is a long way off and out of sight was already on the road to the fair: they come in from a few cells away. */
+function _gfrBring(R) {
+  if (_gfrFar() < 100 || typeof _vfr === 'undefined') return;
+  R.folk.forEach((id, k) => {
+    const V = (_vfr.list || []).find(q => q.id === id); if (!V || (V.x != null && Math.hypot(V.x - R.at.x, V.y - R.at.y) < 20)) return;
+    for (const [dx, dy] of [[9, 0], [-9, 0], [7, 5], [-7, 5], [8, -4], [-8, -4], [0, 7]]) { const p = { x: R.at.x + dx + k * 0.8, y: R.at.y + dy }; if (!_gwFree(p.x, p.y) || Math.hypot(p.x - _gw.px, p.y - _gw.py) < 3) continue; V.x = p.x; V.y = p.y; V.path = null; V.pathFor = ''; V.inside = false; break; }
+  });
+}
 function _gfrTuggers(mid) {
   const out = [];
-  try { for (const V of (typeof _vfr !== 'undefined' && _vfr.list) || []) { if (!valeGamePlays(V.id, 'tug') || !gardenFolkFree(V.id, 'game')) continue; const d = Math.hypot(V.x - mid.x, V.y - mid.y); if (d < 48) out.push({ id: V.id, d }); } } catch (e) { /* none */ }
+  try { for (const V of (typeof _vfr !== 'undefined' && _vfr.list) || []) { if (!valeGamePlays(V.id, 'tug') || !gardenFolkFree(V.id, 'game')) continue; const d = Math.hypot(V.x - mid.x, V.y - mid.y); if (d < _gfrFar()) out.push({ id: V.id, d }); } } catch (e) { /* none */ }
   return out.sort((a, b) => a.d - b.d).map(o => o.id).filter((id, i, a) => valeGameFolkOk(a.slice(0, i + 1))).slice(0, 3);
 }
 /** Mrs Tumble's card and the programme: the fair's two games, when they can be played. */
@@ -175,7 +192,7 @@ valeGameAdd('legs', {
     const fromLeft = Math.abs(L.x0 - _gw.px) <= Math.abs(L.x1 - _gw.px);
     R.data.L = { y: L.y, a: fromLeft ? L.x0 : L.x1, b: fromLeft ? L.x1 : L.x0, dir: fromLeft ? 1 : -1 };
     R.at = { x: R.data.L.a, y: L.y };
-    _gfrLaneDraw(R.sprites, R.data.L, 'legs');
+    _gfrLaneDraw(R.sprites, R.data.L, 'legs'); _gfrBring(R);
     cb(true);
   },
   gather(R) { const L = R.data.L; return R.folk.map(() => _gfrPt(L, 0, 1)); },
@@ -252,7 +269,7 @@ valeGameAdd('tug', {
     if (!L) { cb(false, 'There is no room by the fair for a tug of war.'); return; }
     if (R.folk.length < 3) { cb(false, 'Not enough of the folk are about for a tug of war.'); return; }
     R.data.L = { y: L.y, mid: (L.x0 + L.x1) / 2 }; R.at = { x: R.data.L.mid - 1.6, y: L.y };
-    _gfrLaneDraw(R.sprites, R.data.L, 'tug');
+    _gfrLaneDraw(R.sprites, R.data.L, 'tug'); _gfrBring(R);
     const rope = wdSprite({ id: 'gfr-rope', x: R.data.L.mid, y: L.y + 0.02, still: false, hit: 0, svg: _gfrRopeSvg(), lift: 0, update(dt, S) { const D = R.data; if (!D) return; S.x = D.L.mid + (D.knot || 0); } });
     R.sprites.push(rope);
     cb(true);
