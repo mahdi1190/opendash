@@ -114,7 +114,7 @@ function _m6LinkWhy(l, from) {
   if (from) { const c = gardenIslandCells6(), z = _gi6At(c, 'zone', l.a.x, l.a.y); if (z && !_GD_LAND.has('zn-' + z)) { const r = c.regions.get(z); return `It is bolted above. ${r ? r.name : 'That land'} is not open yet.`; } }
   return '';
 }
-function _m6Act(n) { try { return typeof gardenStoryAct === 'function' ? gardenStoryAct() >= n : false; } catch (e) { return false; } }
+function _m6Act(n) { try { return typeof usAct === 'function' && usAct() >= n; } catch (e) { return false; } }
 /** Take the way l from the floor you are on. */
 function gardenLinkGo(l) {
   if (!l || _m6.ride) return false; const from = _m6.pl, to = from === l.a.layer ? l.b : l.a, why = _m6LinkWhy(l, from); if (why) { if (typeof gardenToast === 'function') gardenToast(why, { icon: 'lock' }); return true; }

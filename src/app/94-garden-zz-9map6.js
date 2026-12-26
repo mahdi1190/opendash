@@ -87,6 +87,13 @@ function _g6Next() {
   if (!go({ x: n.e.x, y: n.e.y }, () => { if (_g6.trip === T && !_m6.ride && T.way[0] === n) gardenLinkGo(n.l); }, { radius: 1.5 })) _g6.trip = null;
 }
 document.addEventListener('opendash:garden', (ev) => { const d = ev.detail, T = _g6.trip; if (!d || d.kind !== 'layer' || !T || !T.way.length) return; const l = T.way[0].l; if (Math.hypot(d.x - l.a.x, d.y - l.a.y) < .1 || Math.hypot(d.x - l.b.x, d.y - l.b.y) < .1) { T.way.shift(); setTimeout(() => { if (_g6.trip === T && !(_gw.keys && _gw.keys.size)) _g6Next(); }, 0); } else _g6.trip = null; });
+/* ---------- the lake stands where the story has it: in your garden, or in the friend's you are in ---------- */
+function _g6Mere(now) {
+  if (now < (_g6.mereT || 0) || typeof usGet !== 'function') return; _g6.mereT = now + 700; const lv = Math.max(0, Math.min(4, Number(usGet('wl')) || 0)); if (lv === _m6.mere) return;
+  const up = lv < _m6.mere; gardenMereSet(lv); if (!up || _m6.pl || _m6.ride || _gwFree(_gw.px, _gw.py)) return;
+  const p = _gwNearestFreePt(_gw.px, _gw.py, 40) || GARDEN_WORLD.start; gardenLayerGo(0, p.x, p.y);   // (it filled round your feet: you are on the bank)
+}
+document.addEventListener('opendash:story-water', () => { _g6.mereT = 0; });
 /* ---------- friends ---------- */
 function gardenLayerTell() { _g6.told = performance.now(); if (typeof _gaTell === 'function' && typeof _gll !== 'undefined' && _gll.actors && _gll.actors.size) _gaTell('layer' + _m6.pl, _gw.px, _gw.py); }
 function _g6Retell(now) {
@@ -117,5 +124,5 @@ if (typeof _gduPlaceFromSnap === 'function') { const _g6Snap0 = _gduPlaceFromSna
 /* ---------- each frame ---------- */
 if (typeof gartActFrame === 'function') {
   const _g6Frame0 = gartActFrame;
-  gartActFrame = function () { if (GARDEN_MAP6) { try { _g6Retell(performance.now()); } catch (e) { /* alone */ } if (_g6.trip && _gw.keys && _gw.keys.size) _g6.trip = null; } return _g6Frame0(); };   // eslint-disable-line no-func-assign
+  gartActFrame = function () { if (GARDEN_MAP6) { try { _g6Mere(performance.now()); _g6Retell(performance.now()); } catch (e) { /* alone */ } if (_g6.trip && _gw.keys && _gw.keys.size) _g6.trip = null; } return _g6Frame0(); };   // eslint-disable-line no-func-assign
 }
