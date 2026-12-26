@@ -1,0 +1,204 @@
+/* Folk to play with (the p3folk lane): the poses it adds for the vale's folk (P3_POSES, 94-garden-p3folk-0rules.js) and its small UI.
+   Transforms only, on the named groups every drawing of a villager carries (gca-up the body, gca-hd the head, gca-ar / gca-lg with gca-a
+   the near limb and gca-b the far one; gca-fv the front and back drawings). The rest pose is the transform, the animation moves round it,
+   so with motion off the pose still holds. What a pose holds is drawn in the near arm's own group (94-garden-wonder-p3folk-0base.js), turned
+   back by the arm's rest angle (P3_ARM_REST there says the same numbers as these rules). */
+/* give: both hands held out, something in them */
+.gca-give .gca-ar.gca-a { transform: rotate(-74deg); animation: none; }
+.gca-give .gca-ar.gca-b { transform: rotate(-62deg); animation: none; }
+.gca-give .gca-up { transform: rotate(4deg); animation: none; }
+.gca-give .gca-hd { transform: rotate(-5deg); animation: none; }
+.gca-give.gca-fv .gca-ar.gca-a { transform: rotate(46deg); }
+.gca-give.gca-fv .gca-ar.gca-b { transform: rotate(-46deg); }
+.gca-give.gca-fv .gca-up { transform: none; }
+.gca-give.gca-fv .gca-hd { transform: translateY(.4px); }
+/* heave: crouched, lifting a stone, up and down */
+.gca-heave .gca-up { transform: translateY(2.6px) rotate(14deg); animation: p3-heave 1.7s ease-in-out infinite; }
+@keyframes p3-heave { 0%, 100% { transform: translateY(2.6px) rotate(14deg); } 50% { transform: translateY(.6px) rotate(8deg); } }
+.gca-heave .gca-ar.gca-a { transform: rotate(-30deg); animation: none; }
+.gca-heave .gca-ar.gca-b { transform: rotate(-20deg); animation: none; }
+.gca-heave .gca-lg.gca-a { transform: rotate(-22deg); animation: none; }
+.gca-heave .gca-lg.gca-b { transform: rotate(-12deg); animation: none; }
+.gca-heave .gca-hd { transform: rotate(6deg); animation: none; }
+.gca-heave.gca-fv .gca-up { transform: translateY(2px); animation: p3-heavef 1.7s ease-in-out infinite; }
+@keyframes p3-heavef { 0%, 100% { transform: translateY(2px); } 50% { transform: translateY(0); } }
+.gca-heave.gca-fv .gca-ar.gca-a { transform: rotate(30deg); }
+.gca-heave.gca-fv .gca-ar.gca-b { transform: rotate(-30deg); }
+/* net: a pole held out over the water, dipping now and then */
+.gca-net .gca-up { transform: rotate(8deg); animation: none; }
+.gca-net .gca-ar.gca-a { transform: rotate(-62deg); animation: p3-dip 2.6s ease-in-out infinite; }
+@keyframes p3-dip { 0%, 70%, 100% { transform: rotate(-62deg); } 82% { transform: rotate(-55deg); } }
+.gca-net .gca-ar.gca-b { transform: rotate(-50deg); animation: none; }
+.gca-net .gca-hd { transform: rotate(8deg); animation: none; }
+.gca-net.gca-fv .gca-ar.gca-a { transform: rotate(20deg); animation: none; }
+/* turn: both hands on the press's bar, leaning round */
+.gca-turn .gca-up { transform: rotate(10deg); animation: p3-turn 1.5s ease-in-out infinite; }
+@keyframes p3-turn { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(14deg) translateX(.8px); } }
+.gca-turn .gca-ar.gca-a { transform: rotate(-82deg); animation: none; }
+.gca-turn .gca-ar.gca-b { transform: rotate(-74deg); animation: none; }
+.gca-turn .gca-lg.gca-a { transform: rotate(-14deg); animation: none; }
+.gca-turn .gca-lg.gca-b { transform: rotate(16deg); animation: none; }
+.gca-turn.gca-fv .gca-ar.gca-a { transform: rotate(46deg); }
+.gca-turn.gca-fv .gca-ar.gca-b { transform: rotate(-46deg); }
+.gca-turn.gca-fv .gca-up { animation: none; transform: none; }
+/* stack: a log carried at the chest, set down, carried again */
+.gca-stack .gca-up { transform: rotate(4deg); animation: p3-stack 1.9s ease-in-out infinite; }
+@keyframes p3-stack { 0%, 100% { transform: rotate(4deg); } 50% { transform: translateY(2px) rotate(10deg); } }
+.gca-stack .gca-ar.gca-a { transform: rotate(-62deg); animation: none; }
+.gca-stack .gca-ar.gca-b { transform: rotate(-54deg); animation: none; }
+.gca-stack.gca-fv .gca-ar.gca-a { transform: rotate(44deg); }
+.gca-stack.gca-fv .gca-ar.gca-b { transform: rotate(-44deg); }
+/* sing: chin up and a small sway */
+.gca-sing .gca-hd { transform: rotate(-10deg); animation: none; }
+.gca-sing .gca-up { animation: p3-sway 1.6s ease-in-out infinite; }
+@keyframes p3-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+.gca-sing.gca-fv .gca-hd { transform: translateY(-.6px); }
+.gca-sing .gca-ar.gca-a { transform: rotate(-24deg); animation: none; }
+/* jump: a hop, the arms up */
+.gca-jump { animation: p3-hop .9s ease-in-out infinite; }
+@keyframes p3-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7px); } 55% { transform: translateY(-6px); } }
+.gca-jump .gca-ar.gca-a { transform: rotate(-130deg); animation: none; }
+.gca-jump .gca-ar.gca-b { transform: rotate(-110deg); animation: none; }
+.gca-jump.gca-fv .gca-ar.gca-a { transform: rotate(-150deg); }
+.gca-jump.gca-fv .gca-ar.gca-b { transform: rotate(150deg); }
+/* greet: the near hand up, waving to callers */
+.gca-greet .gca-ar.gca-a { transform: rotate(-150deg); animation: p3-wave .7s ease-in-out infinite alternate; }
+@keyframes p3-wave { from { transform: rotate(-140deg); } to { transform: rotate(-162deg); } }
+.gca-greet.gca-fv .gca-ar.gca-a { transform: rotate(-140deg); animation: p3-wavef .7s ease-in-out infinite alternate; }
+@keyframes p3-wavef { from { transform: rotate(-130deg); } to { transform: rotate(-152deg); } }
+.gca-greet .gca-hd { transform: rotate(-4deg); animation: none; }
+/* conduct: one arm waving in time (leading a song) */
+.gca-conduct .gca-ar.gca-a { transform: rotate(-118deg); animation: p3-beat .8s ease-in-out infinite alternate; }
+@keyframes p3-beat { from { transform: rotate(-104deg); } to { transform: rotate(-136deg); } }
+.gca-conduct.gca-fv .gca-ar.gca-a { transform: rotate(-120deg); animation: p3-beatf .8s ease-in-out infinite alternate; }
+@keyframes p3-beatf { from { transform: rotate(-106deg); } to { transform: rotate(-138deg); } }
+.gca-conduct .gca-hd { transform: rotate(-8deg); animation: none; }
+/* count2: counting on the fingers by the face */
+.gca-count2 .gca-ar.gca-a { transform: rotate(-132deg); animation: p3-tick .5s steps(2) infinite; }
+@keyframes p3-tick { from { transform: rotate(-128deg); } to { transform: rotate(-138deg); } }
+.gca-count2 .gca-hd { transform: rotate(7deg); animation: none; }
+.gca-count2.gca-fv .gca-ar.gca-a { transform: rotate(-118deg); animation: none; }
+/* curl: curled up for a nap, breathing slowly */
+.gca-curl .gca-up { transform: translateY(5px) rotate(18deg); animation: p3-breath 4s ease-in-out infinite alternate; }
+@keyframes p3-breath { from { transform: translateY(5px) rotate(18deg); } to { transform: translateY(5.6px) rotate(19.5deg); } }
+.gca-curl .gca-hd { transform: rotate(16deg); animation: none; }
+.gca-curl .gca-lg.gca-a { transform: rotate(-60deg); animation: none; }
+.gca-curl .gca-lg.gca-b { transform: rotate(-44deg); animation: none; }
+.gca-curl .gca-ar.gca-a { transform: rotate(-30deg); animation: none; }
+.gca-curl.gca-fv .gca-up { transform: translateY(4px) scale(1, .92); animation: none; }
+/* reach (both arms up high), hat (head tilted, still), umbrella (one arm up, held), toast and tell (seated: a stick held out; a hand
+   moving as they talk), angel (low, arms sweeping), perch (sat still on a top) */
+.gca-reach .gca-ar.gca-a { transform: rotate(-160deg); animation: none; } .gca-reach .gca-ar.gca-b { transform: rotate(-150deg); animation: none; }
+.gca-reach.gca-fv .gca-ar.gca-a { transform: rotate(-160deg); } .gca-reach.gca-fv .gca-ar.gca-b { transform: rotate(160deg); }
+.gca-hat .gca-hd { transform: rotate(-12deg); animation: none; } .gca-hat .gca-up { animation: none; }
+.gca-umbrella .gca-ar.gca-a { transform: rotate(-150deg); animation: none; }
+.gca-toast .gca-ar.gca-a { transform: rotate(-70deg); animation: none; }
+.gca-tell .gca-ar.gca-a { transform: rotate(-60deg); animation: p3-tell 1.3s ease-in-out infinite alternate; }
+@keyframes p3-tell { from { transform: rotate(-50deg); } to { transform: rotate(-84deg); } }
+.gca-angel .gca-up { transform: translateY(6px) rotate(70deg); animation: none; } .gca-angel .gca-ar.gca-a { animation: p3-sweep .9s ease-in-out infinite alternate; }
+@keyframes p3-sweep { from { transform: rotate(-40deg); } to { transform: rotate(-150deg); } }
+.gca-perch .gca-up { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .gca-give *, .gca-heave *, .gca-net *, .gca-turn *, .gca-stack *, .gca-sing *, .gca-jump, .gca-jump *, .gca-greet *, .gca-conduct *, .gca-count2 *, .gca-curl *, .gca-tell *, .gca-angel * { animation: none !important; }
+}
+/* the talk card's row of dishes or presents (as Give something's) */
+.p3-give { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.p3-give .wd-give-b { width: 48px; height: 40px; }
+/* the Field Journal's People page: what they love, their birthday, your own birthday */
+.p3-jrow { display: flex; align-items: center; gap: 8px; margin: 3px 0; font-size: 12.5px; }
+.p3-jrow svg { flex: none; }
+.p3-jrow .muted { font-size: 11.5px; }
+.p3-jbox { margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--surface-2, #f4efe2) 80%, transparent); }
+.p3-jbox h4 { margin: 0 0 6px; font-size: 13px; }
+.p3-jbox label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; margin: 4px 0; }
+.p3-jbox select { font: inherit; padding: 2px 4px; }
+/* campfire stories (94-garden-wonder-p3folk-a-fire.js): the flames flicker, sparks rise, the smoke drifts up, and the shadow pictures in it
+   act the tale out. Transforms and opacity only; nothing is redrawn while they move. */
+.p3a-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: p3a-flick .46s ease-in-out infinite alternate; }
+@keyframes p3a-flick { from { transform: scale(1, .9) skewX(-3deg); } to { transform: scale(.95, 1.07) skewX(3deg); } }
+.p3a-spark { animation: p3a-spark 1.8s linear infinite; }
+@keyframes p3a-spark { from { transform: translateY(4px); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-16px); opacity: 0; } }
+.p3a-smoke { transform-box: fill-box; transform-origin: center; animation: p3a-rise 5.6s linear infinite; }
+@keyframes p3a-rise { from { transform: translateY(10px) scale(.8); opacity: 0; } 25% { opacity: 1; } to { transform: translateY(-28px) scale(1.3); opacity: 0; } }
+.p3a-pic { animation: p3a-in 1s ease-out both; }
+@keyframes p3a-in { from { opacity: 0; transform: translateY(8px) scale(.85); } to { opacity: 1; transform: none; } }
+.p3a-m-leap { animation: p3a-leap 2.6s ease-in-out infinite; }
+@keyframes p3a-leap { 0%, 100% { transform: translate(-6px, 0) rotate(-8deg); } 45% { transform: translate(2px, -12px) rotate(10deg); } 70% { transform: translate(6px, -2px) rotate(16deg); } }
+.p3a-m-fly { animation: p3a-fly 3.4s ease-in-out infinite; }
+@keyframes p3a-fly { 0%, 100% { transform: translate(-8px, 2px); } 50% { transform: translate(8px, -8px); } }
+.p3a-m-walk { animation: p3a-walk 4s ease-in-out infinite; }
+@keyframes p3a-walk { 0%, 100% { transform: translateX(-7px); } 50% { transform: translateX(7px); } 25%, 75% { transform: translate(0, -1.5px); } }
+.p3a-m-fall { animation: p3a-fall 2.2s linear infinite; }
+@keyframes p3a-fall { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+.p3a-m-bob { animation: p3a-bob 2.8s ease-in-out infinite; }
+@keyframes p3a-bob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-4px) rotate(5deg); } }
+.p3a-m-glow { animation: p3a-glow 2.4s ease-in-out infinite alternate; }
+@keyframes p3a-glow { from { opacity: .55; transform: scale(.94); } to { opacity: 1; transform: scale(1.04); } }
+.p3a-m-sway { transform-box: fill-box; transform-origin: 50% 100%; animation: p3a-swayp 3s ease-in-out infinite; }
+@keyframes p3a-swayp { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .p3a-flame, .p3a-spark, .p3a-smoke, .p3a-pic, [class^="p3a-m-"] { animation: none !important; } }
+/* the picture cards for a made-up tale, and the Journal's Vale tales */
+.p3a-cards .p3a-card { width: 74px; height: 70px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px 3px; position: relative; }
+.p3a-cards .p3a-card small { font-size: 9.5px; line-height: 1.1; text-align: center; color: var(--text-2, #5a4a3a); }
+.p3a-cards .p3a-card.is-on { outline: 2px solid #c8902a; opacity: .7; }
+.p3a-cards .p3a-card.is-on::after { content: attr(data-n); position: absolute; top: 2px; right: 4px; font: 700 11px Georgia, serif; color: #8a5a1a; }
+.p3a-tales { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 10px; }
+.p3a-tale { display: grid; grid-template-columns: 1fr auto; gap: 0 8px; font-size: 12.5px; }
+.p3a-tale b { grid-column: 1; }
+.p3a-tale .gj-hand { grid-column: 1 / -1; font-size: 12px; opacity: .85; }
+.p3a-tale small { grid-column: 2; grid-row: 1; }
+/* the Moments book (94-garden-wonder-p3folk-c-moments.js): the moments' pictures in the world, moved by CSS (made once a moment) */
+.p3mo-leaf { animation: p3mo-fall 2.8s cubic-bezier(.4, .1, .7, 1) both; }
+@keyframes p3mo-fall { 0% { transform: translate(var(--x0), -96px) rotate(0); opacity: 0; } 10% { opacity: 1; } 35% { transform: translate(calc(var(--x0) + 9px), -62px) rotate(140deg); } 65% { transform: translate(calc(var(--x1) - 6px), -26px) rotate(320deg); } 100% { transform: translate(var(--x1), var(--y1)) rotate(400deg); opacity: 1; } }
+.p3mo-heap { transform-box: fill-box; transform-origin: 50% 100%; animation: p3mo-rise 2.2s ease-out both; }
+@keyframes p3mo-rise { from { transform: scale(.2, .1); } to { transform: none; } }
+.p3mo-shim { animation: p3mo-shim 2.2s ease-in-out infinite alternate; }
+@keyframes p3mo-shim { from { opacity: .3; transform: translateX(-2px); } to { opacity: .8; transform: translateX(2px); } }
+.p3mo-moon { animation: p3a-in 1.6s ease-out both; }
+.p3mo-pouch { transform-box: fill-box; transform-origin: center; animation: p3mo-pouch .52s ease-in-out infinite alternate; }
+@keyframes p3mo-pouch { from { transform: scale(.4); } to { transform: scale(1.15); } }
+.p3mo-note { animation: p3mo-note 2.1s ease-out infinite; }
+@keyframes p3mo-note { from { transform: translate(0, 0); opacity: 0; } 20% { opacity: .9; } to { transform: translate(var(--nx), -24px); opacity: 0; } }
+.p3mo-gust { animation: p3mo-gust 1.1s ease-out both; }
+@keyframes p3mo-gust { from { transform: translateX(-20px); opacity: 0; } 40% { opacity: .75; } to { transform: translateX(30px); opacity: 0; } }
+.p3mo-tumble { animation: p3mo-tumble .5s linear infinite; }
+@keyframes p3mo-tumble { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+.p3mo-flap { transform-box: fill-box; transform-origin: 50% 0; animation: p3mo-flap .4s ease-in-out infinite alternate; }
+@keyframes p3mo-flap { from { transform: skewX(-6deg); } to { transform: skewX(5deg); } }
+.p3mo-orbit { animation: p3mo-orbit 2s linear infinite; }
+@keyframes p3mo-orbit { from { transform: rotate(0) translateX(var(--r)) rotate(0); } to { transform: rotate(360deg) translateX(var(--r)) rotate(-360deg); } }
+.p3mo-bee { animation: p3mo-buzz .18s linear infinite alternate; }
+@keyframes p3mo-buzz { from { transform: translateY(-.6px); } to { transform: translateY(.6px); } }
+.p3mo-legs { animation: p3mo-legs .25s steps(2) infinite; }
+@keyframes p3mo-legs { from { transform: translateX(-.5px); } to { transform: translateX(.5px); } }
+.p3mo-shape { animation: p3a-in 1.4s ease-out both; }
+.gca-hatup .gca-hd { transform: rotate(-14deg); animation: none; }
+@media (prefers-reduced-motion: reduce) { .p3mo-leaf { animation-duration: .01s; } .p3mo-heap, .p3mo-shim, .p3mo-moon, .p3mo-pouch, .p3mo-note, .p3mo-gust, .p3mo-tumble, .p3mo-flap, .p3mo-orbit, .p3mo-bee, .p3mo-legs, .p3mo-shape { animation: none !important; } }
+/* the book's pages */
+.p3mo-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0 12px; }
+.p3mo-thumb { position: relative; aspect-ratio: 3 / 4; border: 0; border-radius: 4px; padding: 4px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(160deg, #fbf6e8, #efe4c8); box-shadow: 0 1px 3px rgba(60, 40, 20, .22), inset 0 0 0 1px rgba(120, 90, 50, .12); }
+.p3mo-thumb.is-on { box-shadow: 0 0 0 2px #a86a8a, 0 2px 6px rgba(60, 40, 20, .25); }
+.p3mo-thumb small { position: absolute; bottom: 2px; right: 5px; font: italic 10px Georgia, serif; color: #8a7a5a; }
+.p3mo-thumb:not(.is-seen) { background: linear-gradient(160deg, #f4efe2, #e8dfc8); }
+.p3mo-blank { font: 700 18px Georgia, serif; color: #c8b898; }
+.p3mo-thumb:focus-visible { outline: 2px solid #a86a8a; outline-offset: 2px; }
+.p3mo-pagebox { padding: 6px 4px; }
+.p3mo-art { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 6px; min-height: 216px; border-radius: 6px;
+  background: linear-gradient(170deg, #fdf9ee, #f0e6cc); box-shadow: inset 0 0 18px rgba(140, 110, 60, .18); }
+.p3mo-vig { filter: sepia(.7) saturate(.6) opacity(.5); margin-bottom: 8px; }
+.p3mo-empty { align-items: center; font: 700 40px Georgia, serif; color: #d8c8a8; }
+.p3mo-pagebox h4 { margin: 10px 0 4px; font: 600 15px Georgia, serif; }
+.p3mo-next { margin-top: 10px; font-size: 12px; opacity: .85; }
+.p3mo-foot { font-size: 12px; opacity: .8; }
+/* the Journal's ribbons: nine with the Moments book (folk3 fitted eight the same way) */
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { height: clamp(48px, calc((100vh - 320px) / 9), 90px); }
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon { padding: 5px 3px; }
+.gj-ribbons:has(> .gj-ribbon:nth-child(9)) .gj-ribbon span { font-size: .58rem; letter-spacing: -.01em; line-height: 1; }
+/* friend treasure's chip: the clues need room to read in a line or two */
+.p3b-chip .gvg-tx { min-width: 230px; max-width: 340px; }
+.p3b-chip .gvg-line { white-space: normal; }
+.p3b-chip .gvg-big { font-size: 1.05rem; white-space: nowrap; }
+/* the fire's own button, for when you are sat on your log (the prompt rests while you sit; E presses this instead of standing you up) */
+.p3a-actbar { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 40; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 4px 14px rgba(40, 24, 8, .28); }
+.p3a-actbar kbd { font: 700 11px var(--font-mono, monospace); padding: 1px 6px; border-radius: 4px; background: rgba(255, 255, 255, .25); }

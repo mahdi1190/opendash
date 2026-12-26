@@ -109,6 +109,8 @@ function _gllFxPlay(A, ev) {
   if (c === 'pose') { if (typeof _gllPhotoIn === 'function') _gllPhotoIn(A, ev); return; }
   if ((c === 'hall' || c === 'got' || c === 'make' || c === 'fish' && e === 'cast' || c === 'bug' && (e === 'sneak' || e === 'swing')) && typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
   if (c === 'ct' || c === 'gm' || c === 'mo') return;   // (the host's round: a visitor hears it in 94-garden-live-7contest.js, or -wonder-folk3-1games.js; a guest cannot say it)
+
+  if (c === 'p3') return;   // (p3folk: heard by 94-garden-wonder-p3folk-0base.js)
   if (_gll.role === 'host' && (c === 'fish' || c === 'got') && typeof gardenContestSeen === 'function') { try { gardenContestSeen(A, ev); } catch (err) { console.error('[garden live] contest', err); } }   // the host counts what it can match
   if (c === 'pet' || c === 'petplay' || c === 'wow' || c === 'nap') { if (typeof _gllPetFx === 'function') _gllPetFx(A, ev); return; }
   if (c === 'cr' || c === 'egg' || c === 'pick') { _glcFx(A, ev); return; }

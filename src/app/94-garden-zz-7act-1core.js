@@ -239,6 +239,7 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
+  if (typeof gardenP3ActRows === 'function') rows.push(...gardenP3ActRows(px, py));   // (p3folk: sit with them at the supper, a parcel on your step, walk with someone, lend a hand: 94-garden-wonder-p3folk-0base.js)
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
   if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenP1ActRows === 'function') rows.push(...gardenP1ActRows(px, py));   // (p1pockets) today's odd thing, the notice boards' pinned note, the doorstep... (94-garden-p1pockets-1kit.js); each row brings its own `run`

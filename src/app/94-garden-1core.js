@@ -823,7 +823,10 @@ function gardenFacts(mArg) {
 
   let p1f = null;   // (p1pockets) things on show at home, odd things found, polished stones... (94-garden-p1pockets-1kit.js)
   try { p1f = typeof gardenP1Facts === 'function' ? gardenP1Facts() : null; } catch (e) { p1f = null; }
+  let p3f = null;   // (p3folk) favourites found, keepsakes, birthdays, teas, walks, chores (94-garden-wonder-p3folk-0base.js)
+  try { p3f = typeof gardenP3Facts === 'function' ? gardenP3Facts() : null; } catch (e) { p3f = null; }
   return {
+    ...(p3f || {}),
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),

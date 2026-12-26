@@ -43,6 +43,8 @@ function _vfrOpenAt(x, y, m) { try { const z = gardenIslandZoneAt(Math.floor(x),
 function _vfrCtx(m) {
   const things = (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => t.kind && t.kind !== 'person' && !(t.needs && typeof gardenWorkOwned === 'function' && !gardenWorkOwned(t.needs)));   // (a longer pier not built yet is not there to sit on)
   if (typeof gardenKitThings === 'function' && !m.visit) { try { things.push(...gardenKitThings()); } catch (e) { /* an ordinary day */ } }   // (folk3: the day's kit, a stall's counter, the brazier, the card table: 94-garden-wonder-folk3-6kit.js)
+
+  if (typeof gardenP3Things === 'function' && !m.visit) { try { things.push(...gardenP3Things(m)); } catch (e) { /* an ordinary day */ } }   // (p3folk: the supper's seats, a party's ring, a chore's site, a build's use: 94-garden-wonder-p3folk-0base.js)
   const spotsMemo = new Map(), doorMemo = new Map(), baseMemo = new Map();
   const free = (x, y) => typeof _gwFree !== 'function' || _gwFree(x, y);
   const C = {
@@ -237,7 +239,7 @@ function _vfrNearView(x, y, v, pad) { return x > v.x0 - pad && x < v.x1 + pad &&
 const _vfrArt = new Map();
 function _vfrMarkup(V, pose, walk, face, mark, view) {
   view = view === 's' || view === 'n' ? view : 'e';
-  const cast = V.row.cast, k = cast + '|' + pose + '|' + (walk ? 1 : 0) + '|' + face + '|' + (mark === 'wave' ? 2 : mark ? 1 : 0) + view;
+  const cast = V.row.cast, k = cast + '|' + pose + '|' + (walk ? 1 : 0) + '|' + face + '|' + (mark === 'wave' ? 2 : mark ? 1 : 0) + view + '|' + (typeof gardenFolkAcc === 'function' ? gardenFolkAcc(V) : '');   // (p3folk: a day's crown or the thing held)
   let s = _vfrArt.get(k); if (s != null) return s;
   // walking: the stride rig drives the legs (planted feet, every way round); standing: front on, or side on for what they do there
   let fig = typeof gardenCastSvg === 'function' ? gardenCastSvg(cast, { stride: !!walk, view: view === 'e' ? '' : view, fish: pose === 'fish' }) : '';
@@ -246,6 +248,7 @@ function _vfrMarkup(V, pose, walk, face, mark, view) {
   const cls = { sit: 'gca-sit', read: 'gca-read', rub: 'gca-sit gca-rub', talk: 'gca-talk', sittalk: 'gca-sit gca-talk' }[pose] || (typeof VF3_POSE_CLS !== 'undefined' && VF3_POSE_CLS[pose]) || '';   // (folk3: cheer, clap, crouch, count... 94-garden-folk3-0rules.js)
   if (cls) fig = fig.replace(/class="gca gca-(walk|idle)/, 'class="gca gca-$1 ' + cls);
   if (face < 0 && view === 'e') fig = fig.replace('<g class="wd-flip">', '<g class="wd-flip" transform="scale(-1 1)">');
+  if (typeof gardenFolkPropArt === 'function') { try { fig = gardenFolkPropArt(V, pose, face, view, walk, fig); } catch (e) { /* drawn without it */ } }   // (p3folk: a paper crown in the head's group, a thing held in the hand's)
   // a rod and line for those who fish without one of their own (the angler's own picture has his rod and line: nothing is added to it)
   let extra = '';
   if (pose === 'fish') extra = `<path d="M${face * 6} -22L${face * 34} -52" stroke="#6e4c2a" stroke-width="1.6" stroke-linecap="round"/><path d="M${face * 34} -52Q${face * 64} -24 ${face * 88} 16" stroke="#f4f4ea" stroke-width=".5" fill="none" opacity=".8"/>`;
@@ -701,7 +704,9 @@ function _vfrPerpetuaTalk(V, m) {
   if (d) { lines.push(d); W['fy.perpetua'] = m.today; }
   if (F.last !== m.today && typeof _wkAdd === 'function') _wkAdd('perpetua', 1);
   W['fv.perpetua'] = m.today; W['fn.perpetua'] = F.talks + 1; _wdSave();
-  wdTalk({ name: 'Perpetua', art: gardenCastSvg('perpetua'), lines: lines.length ? lines : ['Still on my round.'], actions: [], at: { x: V.x, y: V.y }, bye: 'Goodbye' });
+  const acts = [];
+  if (typeof gardenP3Talk === 'function') { try { gardenP3Talk({ id: 'perpetua', name: 'Perpetua' }, F, m, lines, acts); } catch (e) { console.error('[p3folk]', e); } }   // (p3folk: a dish, a birthday, a keepsake, swap day)
+  wdTalk({ name: 'Perpetua', art: gardenCastSvg('perpetua'), lines: lines.length ? lines : ['Still on my round.'], actions: acts, at: { x: V.x, y: V.y }, bye: 'Goodbye' });
 }
 /** Are you at this one's home, at their calm hour (the stories' `home` beats ask)? null when the folk are not living their days. */
 function gardenFolkAtHome(who) {

@@ -262,7 +262,7 @@ function _vgCratesAt(at) {
 }
 function _vgPodium(R, res) {
   R.podium = [];
-  if (res.length < 2) return null;   // (a round on your own: no podium to stand alone on)
+  if (res.length < 2 || R.G.coop) return null;   // (a round on your own: no podium to stand alone on; p3folk: a job done together, for nobody's win)
   const avoid = R.sprites.filter(S => S && Number.isFinite(S.x)).map(S => ({ x: S.x, y: S.y }));   // (the game's own flags and chests)
   const at = _vgPodiumAt(R.I.podium ? R.I.podium(R) : R.at, avoid); if (!at) return null;
   const crates = _vgCratesAt(at); R.podium = [];
@@ -309,7 +309,8 @@ function _vgReward(game, folk, res, me, visit) {
   if (mat) bits.push(mat);
   if (warm) bits.push(folk.length === 1 ? _vgFolkCap(folk[0]) + ' is a little fonder of you' : 'the folk are a little fonder of you');
   if (pb) bits.push('your best yet: ' + valeBestWords(game, best));
-  const head = won ? VF3_SAY.first : VF3_SAY.place(mine.place), tail = bits.join(', ');
+  if (G.coop && I && I.reward) { try { const b = I.reward(mine, visit); if (b) bits.unshift(b); } catch (e) { console.error('[vale games]', e); } }   // (p3folk: a chore's own reward, on each person's own computer)
+  const head = G.coop ? (I && I.doneWords ? I.doneWords(mine) : 'Thank you!') : won ? VF3_SAY.first : VF3_SAY.place(mine.place), tail = bits.join(', ');
   try { gardenToast(head + (tail ? ' ' + tail[0].toUpperCase() + tail.slice(1) + '.' : ''), { icon: G.icon }); } catch (e) { /* fine */ }
   for (const id of prizes) { const def = typeof gardenDecor === 'function' ? gardenDecor(id) : null; if (def) setTimeout(() => { try { gardenToast(`A prize: ${def.name}. It is in your bag, to put out where you like.`, { icon: 'gift' }); } catch (e) { /* fine */ } }, 1600); }
   if (said.length) setTimeout(() => { try { wdAmbient(said[0], 7000, 'folk'); } catch (e) { /* quiet */ } }, 2600);
@@ -467,7 +468,7 @@ function _vgChipHost(R) {
     if (R.I.giveUp && secs > R.I.giveUp && playing) v.btns.unshift(['Give up', () => { R.giveUp = true; }]);
   } else if (R.phase === 'result') {
     const res = R.res || [];
-    v.line = res.length ? (res[0].w === _vgMeSlot() ? (res[0].tie ? VF3_SAY.tie : VF3_SAY.first) : _vgResName(res[0]) + ' won!') : 'All done.';
+    v.line = R.G.coop ? (R.I.doneLine ? R.I.doneLine(R) : 'All done. Thank you!') : res.length ? (res[0].w === _vgMeSlot() ? (res[0].tie ? VF3_SAY.tie : VF3_SAY.first) : _vgResName(res[0]) + ' won!') : 'All done.';   // (p3folk: coop)
     v.rows = _vgRowsHtml(res, _vgResName);
     v.btns.push([VF3_SAY.again, () => _vgAgain(R), true], [VF3_SAY.enough, () => _vgEnd(R)]);
   }
@@ -641,7 +642,7 @@ function _vgGuestClear() {
 }
 function _vgChipGuest(G) {
   const v = { name: G.G.name, icon: G.G.icon, line: '', big: '', btns: [], phase: ['gather', 'ready', 'play', 'result'][G.phase] || '' };
-  if (G.phase === 3) { v.line = G.res && G.res.length ? (G.res[0].w === _vgMeSlot() ? VF3_SAY.first : _vgResName(G.res[0]) + ' won!') : 'All done.'; v.rows = _vgRowsHtml(G.res || [], _vgResName); v.btns.push([VF3_SAY.enough, () => _vgGuestClear()]); return v; }
+  if (G.phase === 3) { v.line = G.G.coop ? (G.I && G.I.doneLine ? G.I.doneLine(G) : 'All done. Thank you!') : G.res && G.res.length ? (G.res[0].w === _vgMeSlot() ? VF3_SAY.first : _vgResName(G.res[0]) + ' won!') : 'All done.'; /* (p3folk: coop) */ v.rows = _vgRowsHtml(G.res || [], _vgResName); v.btns.push([VF3_SAY.enough, () => _vgGuestClear()]); return v; }
   if (!G.joined) { v.line = 'Walk up to the start and press E to join in.'; v.btns.push([VF3_SAY.join(G.G.word), () => _vgGuestJoin(), true]); return v; }
   v.line = (G.I.gLine ? G.I.gLine(G) : '') || G.G.rule;
   v.meter = G.phase === 2 && G.I.gMeter ? G.I.gMeter(G) : 0;

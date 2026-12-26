@@ -50,6 +50,7 @@ function _hsPostDue() {
   const M = _hsMail(), H = _hsMailFacts(), ago = (id, n) => M[id] && M[id].a && typeof _wdDaysBetween === 'function' && _wdDaysBetween(M[id].a, H.today) >= n;
   for (const L of HOUSE_LETTERS) { if (M[L.id]) continue; if (L.after && !ago(L.after, L.days || 0)) continue; if (L.when && !L.when(H)) continue; return L; }
   const hw = hs.hw; if (hw && hw.done && hw.d && hw.d < H.today && !M['hl-thx-' + hw.s + '-' + hw.d]) { const c = houseCallersFor(hw.seed, null)[0]; if (c && HOUSE_THANKS[c.id]) { const row = VALE_FOLK_ROW.get(c.id); return { id: 'hl-thx-' + hw.s + '-' + hw.d, from: row ? row.name : c.id, text: HOUSE_THANKS[c.id], sign: row ? row.name : c.id, seeds: 2 }; } }
+  if (typeof gardenP3HouseLetter === 'function') { try { const P3L = gardenP3HouseLetter(H, M); if (P3L) return P3L; } catch (e) { /* the season's letter */ } }   // (p3folk: a villager's wish after tea, a note when you were out, their thanks, a parcel from your step)
   const season = gardenHere().season, yr = H.today.slice(0, 4), sid = 'hl-s-' + season + '-' + yr, SL = HOUSE_SEASON_LETTERS[season];
   if (SL && H.days >= 3 && !M[sid]) return Object.assign({ id: sid, seeds: 3 }, SL);
   return null;
@@ -63,6 +64,7 @@ function _hsPostHad() {
     const thx = /^hl-thx-(\d)-(\d{4}-\d{2}-\d{2})$/.exec(id), sea = /^hl-s-(spring|summer|autumn|winter)-\d{4}$/.exec(id);
     if (!L && thx && e.from && HOUSE_THANKS[e.from]) { const row = VALE_FOLK_ROW.get(e.from); L = { id, from: row ? row.name : e.from, text: HOUSE_THANKS[e.from], sign: row ? row.name : e.from, seeds: 2 }; }
     if (!L && sea) L = Object.assign({ id, seeds: 3 }, HOUSE_SEASON_LETTERS[sea[1]]);
+    if (!L && typeof gardenP3HouseLetterOf === 'function') { try { L = gardenP3HouseLetterOf(id, e); } catch (e2) { L = null; } }   // (p3folk: rebuilt from its id)
     if (L) out.push(Object.assign({ a: e.a, r: e.r || '' }, L));
   }
   if (typeof gardenP1MailRows === 'function') { try { for (const L of gardenP1MailRows(M)) out.push(L); } catch (e) { /* (p1pockets) none */ } }   // (p1pockets) keepers' notes and replies (94-garden-p1pockets-1kit.js)

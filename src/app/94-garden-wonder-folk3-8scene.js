@@ -69,6 +69,8 @@ function _vscResolve(sc, o) {
   if (sc.stage.at === 'teller') { const V = _vscV(tellerId); if (!V || V.x == null) { R.why = 'teller'; return null; } stage = { x: V.x, y: V.y, w: 0.8, h: 1.6 }; }
   else if (sc.stage.at === 'plaza') { const mid = (o.stage) || (typeof gardenKitMark === 'function' ? gardenKitMark('middle') : null); if (!mid) { R.why = 'plaza'; return null; } stage = { x: mid.x, y: mid.y, w: 4, h: 2.4 }; }
   else if (sc.stage.role) { stage = _vscRole(sc.stage.role, you, sc.stage.r); if (!stage) { R.why = 'no ' + sc.stage.role + ' near'; return null; } }
+
+  else if (sc.stage.at === 'given') { const g = o.stage; if (!g || !Number.isFinite(g.x) || !Number.isFinite(g.y)) { R.why = 'stage'; return null; } stage = { x: g.x, y: g.y, w: g.w || 1, h: g.h || 1.6 }; }   // (p3folk: a door, your oldest tree: where the caller says)
   if (Math.hypot(stage.x - you.x, stage.y - you.y) > 26) { R.why = 'too far off'; return null; }   // (a moment is played where you can see it: a replay of one far off is remembered as words)
   R.stage = stage; R.names.set('stage', { x: stage.x, y: stage.y, w: stage.w, h: stage.h });
   R.names.set('you', { x: you.x, y: you.y, fig: 1 });
@@ -76,6 +78,8 @@ function _vscResolve(sc, o) {
   const actors = [];
   if (tellerId) { if (!o.replay || _vscOut(tellerId)) actors.push(['teller', tellerId]); else { R.why = 'teller not out'; return null; } }
   if (sc.opener) { const pick = sc.opener.find(id => _vscOut(id) && _vscFree(id) && Math.hypot(_vscV(id).x - stage.x, _vscV(id).y - stage.y) < 30); if (!pick) { R.why = 'no opener'; return null; } actors.push(['opener', pick]); }
+
+  if (sc.with) { const pool = o.with ? [o.with] : sc.with, pick = pool.find(id => id !== tellerId && _vscOut(id) && _vscFree(id) && Math.hypot(_vscV(id).x - stage.x, _vscV(id).y - stage.y) < (sc.withR || 10)); if (!pick) { R.why = 'with'; return null; } actors.push(['with', pick]); }   // (p3folk: a second actor, for the Moments book)
   for (const [role, id] of actors) { R.actors.set(role, id); const V = _vscV(id); R.names.set(role, { x: V.x, y: V.y, fig: 1, id }); }
   // the look (the angler pointing down the water to the mill)
   if (sc.look) { const V = _vscV(tellerId); const L = V ? _vscRole(sc.look.role, { x: V.x, y: V.y }, sc.look.r) : null; if (L) { R.names.set('look', L); if (Math.hypot(L.x - V.x, L.y - V.y) < 12) R.names.set('lookNear', L); } }
@@ -111,7 +115,7 @@ function _vscResolve(sc, o) {
   // the crowd: folk who are out, free and near (never two who do not get on side by side: Hollin is never in it, he stands apart)
   if (sc.crowd) {
     const not = new Set([...(sc.crowd.not || []), ...R.actors.values()]), have = [];
-    for (const V of (typeof _vfr !== 'undefined' && _vfr.list) || []) { if (not.has(V.id) || !_vscOut(V.id) || !_vscFree(V.id)) continue; if (Math.hypot(V.x - stage.x, V.y - stage.y) > (sc.crowd.r || 25)) continue; have.push(V); }
+    for (const V of (typeof _vfr !== 'undefined' && _vfr.list) || []) { if (not.has(V.id) || !_vscOut(V.id) || !_vscFree(V.id)) continue; if (o.only && !o.only.includes(V.id)) continue; if (Math.hypot(V.x - stage.x, V.y - stage.y) > (sc.crowd.r || 25)) continue; have.push(V); }   // (p3folk: o.only, a party's own guests)
     have.sort((a, b) => Math.hypot(a.x - stage.x, a.y - stage.y) - Math.hypot(b.x - stage.x, b.y - stage.y));
     const ring = (R.marks.get('ring') || []).slice(), ids = [];
     for (const V of have) { if (ids.length >= (sc.crowd.any || 5) || ids.length >= ring.length) break; if (typeof valeGameFolkOk === 'function' && !valeGameFolkOk(ids.concat(V.id))) continue; ids.push(V.id); }
@@ -210,7 +214,7 @@ function gardenSceneForTalk(id, V, m) {
 }
 function gardenScenePlay(id, o) {
   o = o || {};
-  const sc = VALE_SCENES[id]; if (!sc || _vsc.S || _vsc.G || typeof _gw === 'undefined' || !_gw.on) return false;
+  const sc = VALE_SCENES[id] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[id]); if (!sc || _vsc.S || _vsc.G || typeof _gw === 'undefined' || !_gw.on) return false;   // (p3folk: the lane's moments, 94-garden-p3folk-2moments.js)
   if (!(typeof gardenFolkLive === 'function' && gardenFolkLive())) return false;
   let R = null; try { R = _vscResolve(sc, o); } catch (e) { console.error('[moments]', e); R = null; }
   if (!R) return false;
@@ -227,7 +231,7 @@ function gardenScenePlay(id, o) {
       after = told.lines.filter(t => !said.has(t)); acts = told.actions || [];
       _vscTalked(o.teller || sc.teller, m, after);
     }
-  } else lines = (sc.lines || []).slice();
+  } else lines = (o.lines || sc.lines || []).slice();   // (p3folk: o.lines, the words of the day: a keepsake's)
   const S = _vsc.S = { id, sc, R, i: -1, step: null, t0: performance.now(), st: 0, lines, after, acts, replay: !!o.replay, public: !!(o.public || sc.public), teller: o.teller || sc.teller, driven: new Set(), follow: false };
   // (watching again with the cast far off: the moment opens on a short cut, and under it they are at their first marks; never seen to jump)
   if (o.replay) {
@@ -307,6 +311,8 @@ function _vscFx(S, fx) {
     P.forEach((q, k) => setTimeout(() => { if (!gardenSceneBusy()) return; try { if (typeof _glFx === 'function') _glFx(q.x + 0.3, q.y, 'sparkle', { lift: 66 }); wdSound([[660 + k * 40, 0.35, 'sine', 0.012]]); } catch (e) { /* quiet */ } }, 300 + k * 380));
     try { if (typeof gardenSfx === 'function') gardenSfx('cheer'); } catch (e) { /* quiet */ }
   }
+
+  else if (typeof gardenP3SceneFx === 'function') gardenP3SceneFx(S, fx);   // (p3folk: a keepsake held out, a cake, a song, a sparkle)
 }
 /** Each frame while a moment plays: walking steps wait for their walkers (at most a while; anyone who cannot get there is let go). */
 function _vscFrame() {
@@ -355,7 +361,7 @@ function gardenSceneGuestEvent(ev) {
   if (!ev || ev.c !== 'mo') return;
   if (ev.e === 'skip') { if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
   if (ev.e !== 'play' || _vsc.G || _vsc.S) return;
-  const sc = VALE_SCENES[ev.i]; if (!sc || !sc.public || typeof _gw === 'undefined' || !_gw.on) return;
+  const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk)
   const stage = { x: ev.x + 0.5, y: ev.y + 0.5 };
   if (Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > 24) return;   // (too far off to see it: nothing to play)
   const R = { sc, names: new Map([['stage', { x: stage.x, y: stage.y, w: 6, h: 2.6 }], ['you', { x: _gw.px, y: _gw.py, fig: 1 }]]), marks: new Map(), actors: new Map(), crowd: [], stage, baseH: (_gw.cam && _gw.cam.h) || 420, ar: 1.6 };
@@ -367,9 +373,10 @@ function _vscGuestFrame() {
   const G = _vsc.G; if (!G) return;
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
   if (performance.now() - G.t0 > 60000) { _vscGuestEnd(false); return; }
+  if (typeof gardenP3SceneGuestFx === 'function') gardenP3SceneGuestFx(G);   // (p3folk: a moment's pictures, played from the time since it began)
   if (performance.now() < G.nextT || (typeof _wd !== 'undefined' && _wd.talk)) return;
   G.k++;
-  if (G.k >= G.lines.length) { if (performance.now() - G.nextT > 1800) _vscGuestEnd(false); return; }
+  if (G.k >= G.lines.length) { if (performance.now() - G.nextT > 1800 && performance.now() - G.t0 > (Number(G.sc.len) || 0) * 1000) _vscGuestEnd(false); else G.k--; return; }   // (p3folk: a moment with no words is held for its length)
   G.nextT = performance.now() + 5200;
   try { wdTalk({ name: G.sc.name, art: '', lines: [G.lines[G.k]], actions: [], at: null, bye: 'Go on', onClose: () => { if (_vsc.G === G) G.nextT = performance.now() + 600; } }); } catch (e) { /* fine */ }
 }
@@ -402,7 +409,7 @@ function _vscRemember(s) {
   try { wdTalk({ name: s.name, art: s.teller ? _vscArt(s.teller) : '', lines: ['You remember it like this.' + where].concat(lines), actions: [], at: null, bye: 'Close' }); } catch (e) { /* fine */ }
 }
 /** Console only (and the sandbox check): play a moment now, as a replay (no flags, no gifts). */
-function gardenSceneDev(id, o) { const sc = VALE_SCENES[id || 'still']; if (!sc) return 'no such moment'; const ok = gardenScenePlay(sc.id, Object.assign({ replay: !sc.public, teller: sc.teller }, o || {})); return ok ? 'playing' : 'cannot play here: ' + (_vscWhy(sc) || 'unknown'); }
+function gardenSceneDev(id, o) { const sc = VALE_SCENES[id || 'still'] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[id]); if (!sc) return 'no such moment'; const ok = gardenScenePlay(sc.id, Object.assign({ replay: !sc.public, teller: sc.teller }, o || {})); return ok ? 'playing' : 'cannot play here: ' + (_vscWhy(sc) || 'unknown'); }
 function _vscWhy(sc) { try { const R = _vscResolve(sc, { teller: sc.teller, replay: true }); return R ? '' : 'stage or cast not found'; } catch (e) { return String(e); } }
 wdMod({
   id: 'vale-scenes', pref: 'folk', visit: true,
