@@ -2227,6 +2227,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
     // up lifts the bar while you reel; otherwise it walks
     if (dir === 'up' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
     if (down && typeof gartActStop === 'function' && typeof gartActBusy === 'function' && gartActBusy()) gartActStop();   // any movement key ends what you are doing
+    if (down && !ev.repeat && !_gw.boat && typeof _gwFishBusy === 'function' && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in: you used to stand there stuck)
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
     ev.preventDefault(); return true;
   }

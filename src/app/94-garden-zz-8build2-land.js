@@ -255,6 +255,7 @@ function _gb2lStart(kind) {
 /** Once a frame while you lay: your feet, sampled; the line drawn again at most seven times a second. */
 function _gb2lTick() {
   const L = _gb2l.lay; if (!L || typeof _gw === 'undefined' || !_gw.on) return;
+  if (_gw.boat) { _gb2lStop(); return; }   // (nobody lays a path from a boat)
   if (L.kind === 'path') {
     const last = L.pts[L.pts.length - 1], dx = _gw.px - last[0], dy = _gw.py - last[1];
     if (dx * dx + dy * dy >= 0.16 && L.pts.length < 240) { L.pts.push([_gw.px, _gw.py]); L.dirty = true; }
@@ -344,7 +345,7 @@ function gardenB2LandRows(px, py, rows) {
   if (L) {
     let words = '';
     if (L.kind === 'path') { let a = null; try { a = gardenDesignAnchor({ x: px, y: py }, L.d, gardenHere()); } catch (e) { a = null; } words = L.pts.length > 2 && a ? `Finish the path at ${a.what}` : 'Walk on to a path, a plaza or a door, then press E'; }
-    else words = L.st < 0 ? (L.n ? 'Finish taking it up' : 'Walk over ground you laid') : L.added.size >= GDZ_STRICT.ground.patchMin ? `Finish the ${_gb2lStyleName('ground', L.st).toLowerCase()} here` : `Keep going: ${GDZ_STRICT.ground.patchMin - L.added.size} more squares`;
+    else words = L.st < 0 ? (L.n ? 'Finish taking it up' : 'Walk over ground you laid') : L.added.size >= GDZ_STRICT.ground.patchMin ? `Finish the ${_gb2lStyleName('ground', L.st).toLowerCase()} here` : `Keep going: ${GDZ_STRICT.ground.patchMin - L.added.size} more square${GDZ_STRICT.ground.patchMin - L.added.size === 1 ? '' : 's'}`;
     return [{ key: 'b2lay:' + words, act: 'b2-lay', b2: () => { _gb2lFinish(); return true; }, words, name: '', x: px, y: py, src: 'b2lay', promptY: py - 2.1 }];
   }
   let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; }

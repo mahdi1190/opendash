@@ -276,6 +276,7 @@ function _gwFishLost(msg) {
   if (msg && _grm.on) _grmSay(msg);
   else if (msg) { const s = _ghProject(_gw.fishing.bx, _gw.fishing.by), r = _gw.box && _gw.box.getBoundingClientRect(); gameDeny(null, { at: s && r ? { x: r.left + s.x, y: r.top + s.y } : null, say: msg }); }
   if (gardenMotionOn()) { const [x, y] = _gwPx(_gw.fishing.bx, _gw.fishing.by); _gwRing(x, y, 1.2); }
+  if (msg && !_grm.on && !_gw.boat && gardenMotionOn() && typeof gartEmoteRun === 'function') setTimeout(() => { if (_gw.on && !_gwFishBusy() && !_gw.keys.size && !_gw.path.length) gartEmoteRun('shrug'); }, 350);   // (it got away: you say so with your shoulders)
   _gdpRefreshChromeSoon();
 }
 
