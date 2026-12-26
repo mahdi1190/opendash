@@ -579,7 +579,7 @@ function _gwRouteSourceInputs(m) {
 function _gwGrid(m, groundOnly) {
   if (GARDEN_MAP6 && _m6.pl && !groundOnly) return _m6SheetGrid(_m6.pl);
   if (_gw.boat && !groundOnly) return _gwContinuousBoatGrid(m);
-  const mm = m || gardenHere(), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(mm) : null, otherShapes = typeof gardenOtherWaterShapes === 'function' ? gardenOtherWaterShapes(mm) : null, state = _gwRouteState();
+  const mm = m || gardenHere(), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(mm) : null, otherShapes = !GARDEN_MAP6 && typeof gardenOtherWaterShapes === 'function' ? gardenOtherWaterShapes(mm) : null, state = _gwRouteState();   // (map 6 keeps its waters in its own fields: compared here, the grid was made again every picture)
   const key = (mm.visit ? mm.visit.key : _gd.memoKey) + '|' + gardenLevelLandSig(mm.level.level) + '|' + (typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0) + '|' + (shore && shore.revision || 0) + '|' + gardenPierDeckSignature() + '|' + (_gwTrunkSig() || '') + '|' + (typeof gardenOrchardShortcutSig === 'function' ? gardenOrchardShortcutSig() : '');
   // a placed thing moved aside (gardenAffordRev): only what stops the feet is made again (15 ms), its foot's box goes with it; the grid and
   // its prepared routes (about 280 ms) stay

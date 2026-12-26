@@ -87,7 +87,8 @@ function* _m6Prepare(g) {
 }
 /** The walking map of the floor you are on (the ground's is the game's own grid). */
 function _m6SheetGrid(s) {
-  let g = _m6.grids[s]; const m = gardenHere(); if (!g) { g = _m6.grids[s] = _m6Grid(m, s); for (const i = _m6Prepare(g); !i.next().done;); } g.model = m; return g;
+  let g = _m6.grids[s]; const now = performance.now(); if (g && now - _m6.gridAt < 250) return g; _m6.gridAt = now;   // (asked many times a picture: the garden's own state is read again a few times a second)
+  const m = gardenHere(); if (!g) { g = _m6.grids[s] = _m6Grid(m, s); for (const i = _m6Prepare(g); !i.next().done;); } g.model = m; return g;
 }
 /* ---------- which floor ---------- */
 function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }

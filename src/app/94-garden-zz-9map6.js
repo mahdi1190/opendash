@@ -103,6 +103,14 @@ function _g6Retell(now) {
 }
 /** With the floor taken to be s for a moment (a friend's walk is planned on the friend's floor, not on yours). */
 function _g6On(s, fn) { const pl = _m6.pl, fg = _gw.frameGrid, gq = _gw.gq; if (pl === s) return fn(); _m6.pl = s; _gw.frameGrid = null; _gw.gq = null; try { return fn(); } finally { _m6.pl = pl; _gw.frameGrid = fg; _gw.gq = gq; } }
+/* The vale's people live on the ground, whatever floor you are on: their day is worked out on the ground's own map. */
+/* eslint-disable no-func-assign */
+{
+  const ground = (f) => function (...a) { return GARDEN_MAP6 && _m6.pl ? _g6On(0, () => f(...a)) : f(...a); };
+  if (typeof _vfrFrame === 'function') _vfrFrame = ground(_vfrFrame); if (typeof _vfgFrame === 'function') _vfgFrame = ground(_vfgFrame); if (typeof _vfrBegin === 'function') _vfrBegin = ground(_vfrBegin);
+  if (typeof _vfpGridKey === 'function') _vfpGridKey = ground(_vfpGridKey); if (typeof _vfpBuildSlice === 'function') _vfpBuildSlice = ground(_vfpBuildSlice);
+}
+/* eslint-enable no-func-assign */
 function _g6Remote(A, s, x, y) { const far = A.pl !== s || Math.hypot(A.x - x, A.y - y) > 3; A.pl = s; if (far) { A.x = x; A.y = y; A.tx = null; A.way = null; A.moving = false; } }
 if (typeof _gllEmoteAt === 'function') {
   const _g6Em0 = _gllEmoteAt;
