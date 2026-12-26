@@ -11,12 +11,12 @@ uz-signature: square paving=1 norows=1 hero=madrasa;s:1.35 +madrasa@-16,-15;ry:1
 almaty-skyline: vale bg=alps snowline=26 hero=skyline;w:40;h:13;n:22;pal:white,stone,glass;dz:-8 +needle@far;kind:pod;h:16;y:12 trees=apple,birch,pine nt=40 fields=0 folk=5 flowers=40
 ashgabat-skyline: axis hero=domed;c:#f8f6f0;cap:#e0b048;lan:#e0b048;w:18;r:3.2;s:1.15 avenue=pine bg=peaks bgs=.5 land=dry +needle@-20,-44;kind:column;h:14;c:#f4f2ea +needle@20,-44;kind:spike;h:20 pave=#e8e4da paving=1
 astana-skyline: axis pool=1 hero=needle;kind:bayterek;h:20;s:1 +skyline@-24,-48;n:9;w:26;h:20;pal:glass,white +skyline@26,-48;n:9;w:26;h:22;pal:glass +pyramid@-13,-34;glass:1;h:7;c:#8fb0bc bg=flat land=steppe avenue=birch
-novosibirsk-skyline: bank farz=-34 soft=1 norows=1 up=2 +truss@4,-12;l:74;n:6;y:7;ry:.35;c:#6b7a80 rail=train/7/-12/1/4 hero=skyline;w:50;h:13;n:26;pal:stone,white,glass trees=birch,pine nt=16 bg=flat boats=ship*1
+novosibirsk-skyline: bank farz=-34 soft=1 norows=1 up=2 +truss@4,-12;l:74;n:6;y:7;ry:0;c:#6b7a80 rail=train/7.1/-12/1/4 hero=skyline;w:50;h:13;n:26;pal:stone,white,glass trees=birch,pine nt=16 bg=flat boats=ship*1
 tashkent-skyline: axis hero=mosque;cap:#3f9ab0;tile:#3f9ab0;c:#e0c89c;onion:.12;s:1.1 +needle@22,-60;kind:pod;h:26 avenue=lime trees=lime,oak nt=24 bg=peaks bgs=.35 land=dry
 vladivostok-skyline: quay up=14 hz=-46 sty=haus,stucco,soviet hero=church;tower:onion;c:#f0ead8;cap:#d8ab45 +cablestay@24,-12;l:76;h:26;y:9;ry:-.7;a:1 moor=fishing*3 boats=ship*1,ferry*1 bg=hills
 yekaterinburg-skyline: bank farz=-24 sty=stucco,haus,soviet hero=church;tower:onion;c:#f0e8d8;cap:#d8ab45;s:1.2 +skyline@-26,-44;n:8;w:26;h:20;pal:glass trees=birch,lime nt=26 bg=hills boats=rowboat*2 traffic=tram*1
 # ---- Asia, east
-cn-signature: hill hero=watch;roof:1;s:1.4 up=20 r=30 greatwall=1 trees=pine,oak nt=36 bg=peaks bgs=.5 fields=0 folk=5 birds=crow snowline=999
+cn-signature: hill hero=watch;roof:1;s:1.4 up=20 r=30 greatwall=1 trees=pine,oak nt=36 bg=peaks bgs=.5 fields=0 green=.32 folk=5 birds=crow snowline=999
 hk-signature: bank farz=-26 norows=1 up=16 hero=skyline;n:34;w:74;h:28;d:12;pal:glass,white,neon;kinds:slab,slab,taper2,crown,set;hd:0 +tower@16,-34;h:33;w:3.4;kind:taper;c:#8fb0c4 +tower@-14,-33;h:30;w:3;kind:slab;c:#d8dcd8 boats=junk*1,ferry*1 trees=jungle bg=peaks bgs=.5 snowline=999 lit=1.4 ty=9 birds=kite
 hong-kong-skyline: bank farz=-26 near=11 norows=1 up=18 hero=skyline;n:36;w:80;h:30;d:12;pal:glass,neon,white +tower@9,-35;h:36;w:3.4;kind:taper;c:#8fb0c4 +tower@-20,-34;h:31;w:3;kind:wedge;c:#7f98b0 boats=junk*2,ferry*1 bg=peaks bgs=.5 snowline=999 lit=1.4 trees=jungle ty=10 +rail@-5,12;l:14 +rail@9,12;l:12
 jp-signature: lake bg=volcano vh=96 vx=6 snowline=38 hero=pagoda;c:#c04a34;s:1.15;roof:#4a5054 trees=apple,pine nt=26 lw=70 farz=-74 boats=rowboat*1 folk=3 flowers=30 ty=8 birds=crow
@@ -36,7 +36,7 @@ fukuoka-skyline: river w=7 bend=2 sty=tube,office,machiya storeys=4 +bridge@far;
 guangzhou-skyline: bank farz=-26 norows=1 hero=canton;s:1.25;dz:-4 +skyline@-24,-42;n:16;w:46;h:20;pal:glass,white +skyline@38,-42;n:12;w:30;h:20;pal:glass boats=ferry*2 trees=palm,jungle bg=flat ty=9 lit=1.3
 hangzhou-skyline: lake land=tropic bg=hills lw=70 hero=pavilion;s:1.15 +pagoda@34,-74;n:7;w:3;s:1;y:6 +hump@4,-24;l:16;h:3;c:#c8bca4;ry:.1 boats=sampan*3 trees=willow,apple nt=20 +lily@water +lily@1,1 +lily@-4,2 fog=1.8 folk=4
 kaohsiung-skyline: lake bg=flat land=tropic lw=60 farz=-60 hero=pagoda;n:7;w:2.8;c:#e0a03c;roof:#c8703c;s:1.1 +pagoda@6,-30;n:7;w:2.8;c:#e0a03c;roof:#c8703c;y:0;s:1.1 +dragon@1,-24;s:1.1 +skyline@30,-80;n:10;w:40;h:18 +lily@water +lily@0,3 +lily@9,-3 trees=palm,jungle folk=7
-nanjing-skyline: vale town=0 hero=gatehouse;c:#8f8a80;tx:1;s:1.4 +wallseg@-4,-38;c:#8f8a80;s:1.4 +wallseg@-10,-38;c:#8f8a80;s:1.4 +wallseg@16,-38;c:#8f8a80;s:1.4 +wallseg@22,-38;c:#8f8a80;s:1.4 +skyline@-26,-100;n:12;w:46;h:26 trees=apple,hawthorn nt=40 bg=hills folk=9 paved=1 fields=0 season=
+nanjing-skyline: vale town=0 hero=gatehouse;c:#8f8a80;tx:1;s:1.9;dz:8 +wallseg@-4,-38;c:#8f8a80;s:1.4 +wallseg@-10,-38;c:#8f8a80;s:1.4 +wallseg@16,-38;c:#8f8a80;s:1.4 +wallseg@22,-38;c:#8f8a80;s:1.4 +skyline@-26,-100;n:12;w:46;h:26 trees=apple,hawthorn nt=40 bg=hills folk=9 paved=1 fields=0 season=
 osaka-skyline: hill up=7 r=24 crag=.7 rock=#a8a294 rock2=#8a8578 hero=tenshu;s:1.35 trees=apple,apple,pine nt=44 bg=flat fields=0 folk=9 +skyline@-34,-100;n:12;w:46;h:20 flower=#ffd8e4,#fff
 pyongyang-skyline: bank farz=-24 paving=1 sty=soviet hero=needle;kind:column;h:20;c:#d8d0bc;s:1 +domed@-24,-34;r:3;w:16;c:#e8e2d2;cap:#6f9a88 boats=ferry*1 trees=willow,pine nt=14 bg=hills traffic=tram*1
 sapporo-skyline: axis pool=0 steps=1 hero=needle;kind:lattice;h:20;c:#b5563a;s:1.1 +skyline@-22,-44;n:9;w:26;h:12;pal:stone,white +skyline@24,-44;n:9;w:26;h:12;pal:stone,brick avenue=birch trees=pine,birch bg=fells bgs=.8 folk=12 +fountain@mid
@@ -46,12 +46,12 @@ taipei-skyline: hill up=6 r=34 land=tropic hero=t101;s:1.4 town=0 +skyline@-6,-5
 tianjin-skyline: river w=9 bend=2 sty=haus,office,stucco storeys=4 +wheel@hero;r:9;dz:-6;y:1.5;dx:0 +bridge@hero;l:24;n:3;h:2.8 boats=ferry*1 bg=flat trees=willow,lime ty=7 lit=1.3
 tokyo-skyline: hill up=5 r=36 hero=needle;kind:lattice;h:28;c:#c8503a;s:1.05;dz:4 +skyline@-24,-60;n:24;w:60;h:15;pal:white,neon,stone +skyline@36,-60;n:20;w:50;h:15;pal:glass,neon +needle@-46,-120;kind:spike;h:56 trees=apple,oak,pine nt=34 fields=0 bg=flat lit=1.5 folk=7
 tokyo-jp-tower: =tokyo-skyline
-wuhan-skyline: hill up=10 r=24 hero=crane;s:1.25 trees=apple,pine nt=36 bg=flat fields=0 +suspension@-30,-90;l:90;h:16;y:6;stone:#a89a84;c:#6f7a80 +skyline@40,-110;n:14;w:50;h:22 folk=8
+wuhan-skyline: hill up=10 r=24 hero=pagoda;n:5;w:5.4;fh:1.9;t:.12;c:#a8452f;roof:#d8a23c trees=apple,pine nt=36 bg=flat fields=0 +suspension@-30,-90;l:90;h:16;y:6;stone:#a89a84;c:#6f7a80 +skyline@40,-110;n:14;w:50;h:22 folk=8
 xian-skyline: axis pool=1 hero=pagoda;n:7;w:5.4;t:.1;fh:1.7;c:#c09468;roof:#8a7050;edge:#a8885c avenue=lime trees=lime,pine nt=20 bg=flat folk=12 +hall@-17,-30;w:7;ry:.6 +hall@17,-30;w:7;ry:-.6
 # ---- Asia, south
 af-signature: lake bg=mesa land=desert deep=#0f4f9a shal=#3fa8c4 rock=#d8b48c rock2=#b08a64 hero=house;sty:mud;s:1.1 trees=none boats=swanboat*2 folk=4 beasts=goat*5 bfx=15 bfz=15 lw=66
 bd-signature: lake bg=flat land=tropic lw=90 farz=-90 boats=dhow*4,sampan*2 hero=house;sty:hut;s:1.1 trees=palm,banana,jungle nt=20 reeds=30 fog=1.7 deep=#6b7a5c shal=#a8a878 folk=4 ty=4
-bt-signature: hill up=26 r=22 crag=1 iz=-44 ix=8 hero=dzong;s:.95 rock=#7a746a rock2=#57534c trees=pine nt=46 bg=alps bgs=.8 fields=0 folk=3 flags=1 fog=1.5 birds=crow ty=20
+bt-signature: hill up=19 r=22 crag=1 iz=-44 ix=8 hero=dzong;s:.95 rock=#7a746a rock2=#57534c trees=pine nt=46 bg=alps bgs=.8 fields=0 folk=3 flags=1 fog=1.5 birds=crow ty=20
 in-signature: axis hero=taj;s:1.2 avenue=cypress bg=flat land=tropic folk=14 paving=1 pave=#d8b49a trees=jungle nt=14 birds=parrot fog=1.3
 lk-signature: vale land=tropic bg=hills bgs=1.7 hero=viaduct;h:9;l:64;n:9;c:#a89078;tx:1;dz:-4;dx:-3 rail=train/12/-42/1/3.2 trees=palm,jungle,banana nt=50 crop=hedge/2/-18/-20/-4/2.4 fields=0 folk=6
 mv-signature: bay norows=1 land=tropic bg=sea beach=14 head=0 sand=#fbf0d8 deep=#1490a8 shal=#8fe8dc sea=.14 +overwater@14,-18;s:1.1 +overwater@26,-34;s:1.1;v:1 trees=palm nt=26 boats=dhow*1,canoe*1 folk=4 up=.6 +parasol@beach +parasol@-5.4,5;v:1
@@ -266,6 +266,6 @@ berlin-de-brandenburg: axis pool=0 steps=1 paving=1 hero=brandenburg;s:1.35 +par
 amsterdam-nl-canal-houses: canal w=4.4 bend=6 sty=canal storeys=4 +hump@hero;tx:1;c:#8f5a44;l:12;h:1.8;span:.6 moor=narrowboat*4,rowboat*3 boats=ferry*1,duck*3 bg=flat trees=lime nt=24 bankrow=lime bikes=9 +church@far;tower:steeple;c:#a8604a;tx:1;dz:10;y:.5
 prague-cz-spires: river w=11 bend=2 sty=haus up=15 +charles@hero;dz:4;s:1.15 +cathedral@hill;c:#a89a80;wh:10;top:spire;cross:8;s:1.1;dx:-4;ry:-.5 boats=rowboat*3,swan*5,ferry*1 bg=hills trees=lime,oak ty=8
 lisbon-pt-tram: street w=2 bend=6 rise=7 sty=med,pastel storeys=4 hero=church;tower:bell;c:#f4ead8;roof:#b9623e;tx:0 +oldtram@-1,-4;ry:1.35;s:1.05 traffic= land=dry bg=hills folk=12 lampgap=8
-sydney-au-opera-house: bank farz=-90 near=12 soft=1 norows=1 hero=shells;s:1.3;dz:58;dx:-6;y:0 +steelarch@30,-46;l:44;h:15;y:6;c:#6b7480;stone:#c8b490;ry:-.35 +skyline@-34,-74;n:20;w:44;h:26;y:1 boats=ferry*2,dinghy*4 bg=flat trees=umbrella,palm ty=7 deep=#12587a
+sydney-au-opera-house: bank farz=-90 near=12 soft=1 norows=1 hero=shells;s:2.3;dz:54;dx:-8;y:0 +steelarch@30,-46;l:44;h:15;y:6;c:#6b7480;stone:#c8b490;ry:-.35 +skyline@-34,-74;n:20;w:44;h:26;y:1 boats=ferry*1,dinghy*4 bg=flat trees=umbrella,palm ty=7 deep=#12587a
 `);
 }
