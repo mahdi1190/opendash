@@ -15,7 +15,7 @@ function _vgtgKeys(R) { return [...R.people.values()].filter(p => !p.left).map(p
 /** The ribbon over whoever is It: one sprite, moved every frame. */
 function _vgtgMark(O, k, guest) {
   if (!k || typeof wdSprite !== 'function') return; const p = _vgtgPos(k, guest); if (!p) return;
-  if (!O.mark) O.mark = wdSprite({ id: 'vg-it', x: p.x, y: p.y, hit: 0, hitUp: 0, label: '', ground: false, still: false, svg: _vgtgSvg(), lift: 50, update(dt, S) { const q = O.markOf && _vgtgPos(O.markOf, guest); if (!q) return; S.x = q.x; S.y = q.y; S.z = q.y + .3; S.tf = null; } });
+  if (!O.mark) O.mark = wdSprite({ id: 'vg-it', x: p.x, y: p.y, hit: 0, hitUp: 0, label: '', ground: false, still: false, svg: _vgtgSvg(), lift: 50, update(dt, S) { const q = O.markOf && _vgtgPos(O.markOf, guest); if (!q) return; S.x = q.x; S.y = q.y; S.z = q.y + .3; S.tf = null; S.lift = /^w/.test(O.markOf) && O.markOf !== 'w' + _vgMeSlot() ? 72 : 50; /* (above a friend's name, not behind it) */ } });
   O.markOf = k;
 }
 function _vgtgUnmark(O) { if (O && O.mark) { try { O.mark.remove(); } catch (e) { /* gone */ } O.mark = null; } }
