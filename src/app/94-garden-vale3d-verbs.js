@@ -6,6 +6,8 @@
 /* eslint-disable no-func-assign, no-global-assign */
 Promise.resolve().then(function gardenVale3dVerbs() {                      // after the whole app script has run, so every function is the last one of its name
   const V3 = () => { try { return window.GardenVale3D && GardenVale3D.on() && window.Vale3D && Vale3D.goIn ? Vale3D : null; } catch (e) { return null; } };
+  // (70-world.js stands up the old drawing of anything with no model yet, and asks for it by this name)
+  if (typeof gardenDecorArt === 'undefined' && typeof _gdaDecor === 'function') window.gardenDecorArt = (def, o) => { const s = _gdaDecor(def, o || {}); return def.layer === 'ground' ? `<g transform="scale(1 1.3333)">${s}</g>` : s; };
   const wrap = (f, fn) => typeof f === 'function' ? fn(f) : f;
   const doorOf = (V, id, P) => { const d = V.doors[id]; return d && d.y - V.height(d.at[0], d.at[1] / V.ZS) < .8 ? d : P ? V.doorNear(P.x, P.y, 2.2) || V.wayIn(P.x, P.y) : null; };
   if (typeof gardenRoomGo === 'function') gardenRoomGo = wrap(gardenRoomGo, (go0) => function (R, here) {
