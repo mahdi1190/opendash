@@ -1,5 +1,5 @@
 /* ============================================================
-   FOLK TO PLAY WITH, step 11: friend treasure. In your own garden, E "Bury a tin here" on grass, sand or snow (or "Tuck a tin in" the
+   FOLK TO PLAY WITH, step 11: friend treasure. In your own garden, with the trowel in hand, E "Bury a tin here" on grass, sand or snow (or "Tuck a tin in" the
    reeds, a log pile, the hay or a hollow tree: by kind). Put one thing from your bag in it (a seed packet, a decoration, a fish or a bug,
    as a gift can be) or nothing but a note, and pick one to three clue cards from the true ones the game finds round the spot ("Near
    water", "By a seat", "On the sand": P3_CLUES, by kind and terrain). At most two tins out at once.
@@ -330,7 +330,7 @@ p3On('rows', (px, py) => {
   const mine = _p3tnTins().find(T => Math.hypot(T.x - px, (T.y - py) * 1.2) < 1.3);
   if (mine) { out.push({ key: 'p3b-mine:' + mine.id, act: 'p3', src: 'p3b:' + mine.id, run: () => _p3tnOpenMine(mine), words: P3_TIN_SAY.look, x: mine.x, y: mine.y, promptY: mine.y - 1.6, pri: 0.7 }); return out; }
   if (_p3tnTins().length >= 2 || !_p3tnHasFriends()) return out;   // (a tin is for friends to find: with nobody to find it, no offer on every patch of grass)
-  const spot = _p3tnSpot(px, py); if (!spot) return out;
+  const spot = _p3tnSpot(px, py); if (!spot || spot.how !== 'tuck' && typeof _gdpTool === 'function' && _gdpTool() !== 'dig') return out;   /* (burying wants the trowel in your hand, or the prompt followed you over every patch of grass) */
   out.push({ key: 'p3b-bury', act: 'p3', src: 'p3b:bury', run: () => _p3tnBury(spot), words: spot.how === 'tuck' ? P3_TIN_SAY.tuck(spot.name) : P3_TIN_SAY.bury, x: spot.x, y: spot.y, promptY: spot.y - 1.8, pri: 0.25 });
   return out;
 });

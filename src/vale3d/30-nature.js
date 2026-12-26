@@ -20,7 +20,7 @@ function crownGeo(balls, per, size, seed) {
 /** A leaf material: colours deep, light and autumn; ever = keeps its leaves in winter; bloom = blossom colour in spring. */
 function leafMat(tex, o) {
   const u = { cDeep: { value: new THREE.Color(o.deep) }, cLight: { value: new THREE.Color(o.light) }, cFall: { value: new THREE.Color(o.fall || o.light) }, cFall2: { value: new THREE.Color(o.fall2 || o.fall || o.light) }, cBloom: { value: new THREE.Color(o.bloom || '#ffffff') }, uEver: { value: o.ever ? 1 : 0 }, uBloomy: { value: o.bloom ? 1 : 0 }, uSway: { value: o.sway || 1 } };
-  const vDecl = 'attribute vec3 leaf; attribute vec3 mid; attribute float csz; varying vec3 vLeaf; varying float vIdx; uniform float uLeaf, uEver, uSway;', vBegin = `vLeaf = leaf; float full = max(uEver, uLeaf); float snowy = (1. - full) * step(.62, leaf.z) * step(.2, leaf.y) * uSnow; float keepL = max(step(leaf.z, full * 1.2 - .1), snowy); float csc = csz * keepL * mix(1., .5, snowy); transformed = mid;`;
+  const vDecl = 'attribute vec3 leaf; attribute vec3 mid; attribute float csz; varying vec3 vLeaf; varying float vIdx; uniform float uLeaf, uEver, uSway;', vBegin = `vLeaf = leaf; float full = max(uEver, uLeaf); float keepL = step(leaf.z, full * 1.2 - .1); float csc = csz * keepL; transformed = mid;`;
   const vWorld = `vIdx = fract(v3m[3].x * 3.17 + v3m[3].z * 1.73); float sw = v3w.y - v3m[3].y; vec2 wv = uWind * (.03 * sin(uTime * 1.3 + v3w.x * .5 + v3w.z * .4) + .05 * (n1(v3w.xz * .03 + uTime * .05 * uWind) - .3)) * sw * uSway * (.4 + uGust); { vec3 cr = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), cu = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]), cf = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); vec2 q = (uv - .5) * 2.; float an = leaf.z * 6.283 + sin(uTime * 1.7 + leaf.z * 30.) * .06; q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q; float sc = length(v3m[0].xyz) * csc; v3w.xyz += (cr * q.x + cu * q.y) * sc + cf * sc * (leaf.z - .3) * .5; }
       v3w.xz += wv; v3w.xyz += .03 * uSway * sin(uTime * vec3(2.9,3.7,3.1) + leaf.z * 40. + v3w.x * 2.);`;
   const m = patch(new THREE.MeshLambertMaterial({ map: tex, alphaTest: .42, side: THREE.DoubleSide }), { key: 'leaf', noSnow: true, noRim: true, uniforms: u, vDecl, vBegin, vWorld,
@@ -39,6 +39,17 @@ function boughs(k, o) {
   grow([0, -.12, 0], [(R() - .5) * .1, 1, (R() - .5) * .1], o.trunk || 1.3, o.r || .17, 0);
   for (let i = 0; i < (o.roots == null ? 5 : o.roots); i++) { const a = i / 5 * TAU + R(), r = (o.r || .17); k.tube([[Math.cos(a) * r * .8, .22, Math.sin(a) * r * .8], [Math.cos(a) * r * 1.9, .06, Math.sin(a) * r * 1.9], [Math.cos(a) * r * 3, -.06, Math.sin(a) * r * 3]], [r * .5, r * .36, r * .1], bark, { seg: 5, vary: .03 }); }
   return tips;
+}
+/** Twigs from the bough ends out to the edge of the crown: hidden in the leaves all summer, the whole shape of the tree in winter (the snow
+ *  lies along them, as on any bough). A limb into each ball of the crown, and a spray of twigs from it. */
+function twigs(k, balls, tips, o, R) {
+  const bark = o.bark || '#7a5a3e';
+  for (const b of balls) {
+    let t = tips[0], bd = 1e9; for (const q of tips) { const d = Math.hypot(q[0] - b[0], q[1] - b[1], q[2] - b[2]) + Math.max(0, q[1] - b[1]) * 1.5; if (d < bd) { bd = d; t = q; } }
+    const c = [b[0] + (R() - .5) * .2, b[1] - b[3] * .3, b[2] + (R() - .5) * .2], r0 = Math.max(.022, (o.r || .15) * .2), m = [(t[0] + c[0]) / 2 + (R() - .5) * .12, (t[1] + c[1]) / 2 - .05, (t[2] + c[2]) / 2 + (R() - .5) * .12];
+    k.tube([t, m, c], [r0, r0 * .85, r0 * .7], bark, { seg: 4, vary: .03 });
+    const n = Math.round(5 + b[3] * 5), a0 = R() * TAU; for (let i = 0; i < n; i++) { const a = a0 + i * 2.4, up = -.15 + 1.1 * ((i + .5) / n), fl = Math.sqrt(Math.max(0, 1 - up * up)), r = b[3] * (.84 + R() * .14), s = i % 3 ? c : m, e = [b[0] + Math.cos(a) * fl * r, b[1] + up * r, b[2] + Math.sin(a) * fl * r], h = [(s[0] + e[0]) / 2 + (R() - .5) * .14, (s[1] + e[1]) / 2 + .03, (s[2] + e[2]) / 2 + (R() - .5) * .14]; k.tube([s, h, e], [r0 * .6, r0 * .42, r0 * .14], bark, { seg: 3, vary: .03 }); }
+  }
 }
 const SPECIES = {
   oak: { h: 1.25, r: .2, depth: 3, split: 4, spread: 1, ball: .74, top: [[0, 3.1, 0, 1.05], [.75, 2.7, .3, .85], [-.8, 2.75, .1, .88], [.1, 2.55, -.8, .8], [.05, 2.5, .8, .8]], per: 74, size: .33, leaf: 'leaf', deep: '#3f7a3a', light: '#a2c653', fall: '#d9772b', fall2: '#c2502a', bark: '#75573d' },
@@ -60,7 +71,7 @@ const VARIANTS = 3, leafTex = {}, treeKinds = V.treeKinds = {};
 function treeKind(name) {
   if (treeKinds[name]) return treeKinds[name]; const o = SPECIES[name], tex = o.leaf && (leafTex[o.leaf] || (leafTex[o.leaf] = leafTexture(o.leaf))), lm = tex ? leafMat(tex, o) : null, out = [];
   for (let v = 0; v < VARIANTS; v++) { const k = new Kit(name + v), R = rng('b' + name + v); let balls; if (o.pine) { const H = 3.6 + v * .5; k.tube([[0, -.1, 0], [.03, 1, 0], [0, H * .9, 0]], [o.r * 1.4, o.r, .03], o.bark, { seg: 7 }); balls = []; const tiers = 6; for (let i = 0; i < tiers; i++) { const t = i / (tiers - 1), y = .95 + t * (H - 1.1), r = lerp(1.0, .22, Math.pow(t, .85)), n = Math.max(1, Math.round(lerp(7, 1, t))); for (let j = 0; j < n; j++) { const a = j / n * TAU + i * .9 + R() * .4; balls.push([Math.cos(a) * r * .62, y - r * .12 + R() * .1, Math.sin(a) * r * .62, lerp(.44, .24, t)]); } } }
-    else { const tips = boughs(k, { trunk: o.h * (.92 + R() * .2), r: o.r, depth: o.depth, split: o.split, spread: o.spread, bark: o.bark, leader: o.leader }); balls = (o.top || []).map(b => [b[0] * (v % 2 ? -1 : 1) + (R() - .5) * .3, b[1] + (R() - .5) * .25, b[2] + (R() - .5) * .3, b[3] * (.92 + R() * .18)]); void tips; }
+    else { const tips = boughs(k, { trunk: o.h * (.92 + R() * .2), r: o.r, depth: o.depth, split: o.split, spread: o.spread, bark: o.bark, leader: o.leader }); balls = (o.top || []).map(b => [b[0] * (v % 2 ? -1 : 1) + (R() - .5) * .3, b[1] + (R() - .5) * .25, b[2] + (R() - .5) * .3, b[3] * (.92 + R() * .18)]); if (!o.ever && tips.length) twigs(k, balls, tips, o, R); }
     if (name === 'birch') for (let i = 0; i < 12; i++) k.box(.05 + R() * .05, .018, .02, '#4a423c', { x: (R() - .5) * .06, y: .25 + i * .13, z: .1 * (1 - i * .03), r: .004, rz: (R() - .5) * .3 });
     out.push(balls.length ? [{ geo: k.build(), mat: mats.solid }, { geo: crownGeo(balls, o.per, o.size, name + 'c' + v), mat: lm.mat, depth: lm.depth }] : [{ geo: k.build(), mat: mats.solid }]); }
   return (treeKinds[name] = { parts: out, lm, o });
