@@ -107,7 +107,7 @@ function _gwhActRows(px, py) {
 function gardenGrowPeep(x) {
   if (!x || typeof openDialog !== 'function') return false;
   const m = gardenHere(), g = _gdG(), today = m.today;
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 900); } catch (e) { /* a pose */ }
+  gardenGrowDo('peep', 900, { x: x.d.x, y: x.d.y });
   if (!m.visit) { const pk = 'gw.pp.' + today; if (!g.wd[pk]) { g.wd[pk] = 1; g.led['gw.' + today + '.peep'] = { d: today, k: 'gw', x: _gwcXp(g, today, GROW_HOMES_XP.peep), n: 1 }; for (const k of Object.keys(g.wd)) { const pm = /^gw\.pp\.(\d{4}-\d{2}-\d{2})$/.exec(k); if (pm && pm[1] < _gdAddDays(today, -3)) delete g.wd[k]; } _gdSaveQuiet(); } }
   if (typeof gardenLiveFx === 'function') gardenLiveFx('grow', 'peep', { x: x.d.x, y: x.d.y });
   const P = _gwhPeepPicture(x, m);

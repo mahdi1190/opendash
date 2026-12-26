@@ -164,6 +164,7 @@ function _gllUseFx(A, e, ev) {
   if (_gllOffscreen(A)) return;
   _gllFloat(_gw.svg, ev.x, ev.y - 1, { wish: '✨', collect: '🧺', machine: '⚙️' }[e] || '', '');
   if (typeof _fxSound === 'function') _fxSound(e === 'wish' ? 'splash' : 'pop');
+  if (e === 'collect') document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: 'collect', x: ev.x, y: ev.y, id: '', who: A.w } }));   // (the 3D world opens the bin's hatch for them)
 }
 /** Somebody's moment: they cheer, a spark goes up and one line in the corner says what. An id this version does not know is ignored. */
 function _gllCheerFx(A, e, ev) {

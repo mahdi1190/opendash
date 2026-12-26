@@ -202,6 +202,7 @@ function gardenGrowTreeNamed(uid, name) {
     g.led[lk] = { d: today, k: 'gw', i: { 'decor:name-plate': 1 }, x: _gwcXp(g, today, GROW_SAPLING.xp.named), n: 1 };
     if (plate) g.decor[plate.u] = { d: 'name-plate', x: plate.x, y: plate.y, r: 0, v: 0, at: m.now, tn: uid };
   }
+  { const at = plate || Object.values(g.decor).find(q => q && q.tn === uid) || p; gardenGrowDo('plate', 900, { x: at.x, y: at.y }); }
   _gdDone(`${t}. ${first ? (plate ? 'A little plate stands at its foot.' : 'Its plate is in your bag: put it by the tree.') : 'Renamed.'}`, 'naming a tree', mark, { icon: 'flower-2', quiet: true });
   if (first) _gdMoment({ kind: 'grow', icon: 'flower-2', text: `${t}. Its fruit is a variety all your own: jam and cider made from it carry its name.` });
   else gardenMessage(`Renamed: ${t}.`, { ambient: true, source: 'gw-sap', icon: 'flower-2' });

@@ -232,7 +232,7 @@ function gardenGrowTeaDrink(item) {
   if (T && T.fx) W['gw.tea'] = { k: k.slice(4), fx: T.fx, at: now, until: now + T.min * 60000 };
   if (T && T.fx === 'feet') { const cur = Number(g.seen['pl.fx.feet']) || 0; mark.push(..._gdMark([['seen', 'pl.fx.feet']])); g.seen['pl.fx.feet'] = Math.max(cur, now + T.min * 60000); }   // (the walker's own light feet, as a dish from the pot gives)
   if (T && T.fx === 'pet') { try { const P = typeof gpPetMe === 'function' ? gpPetMe() : null; if (P && P.sit) { P.sit({ eyes: 'happy' }); if (P.hearts) P.hearts(); } } catch (e) { /* no pet about */ } }
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 900); } catch (e) { /* a pose */ }
+  gardenGrowDo('tea', 900, { quiet: true });
   _gdDone('', 'drinking tea', mark, { quiet: true });
   return { ok: true, msg: `${_gwlTeaName(k.slice(4))}. ${T ? T.line : GROW_TEA_PLAIN}` };
 }
@@ -302,7 +302,7 @@ function gardenGrowJarTake(uid, n) {
   const today = _gdToday(), lk = 'gw.' + today + '.jt.' + _gdUid(''), mark = _gdMark([['wd', key], ['led', lk]]), J = gardenGrowJar(r.j, r.nm);
   delete W[key];
   g.led[lk] = { d: today, k: 'gw', i: { ['jar:' + r.j]: 1 }, x: 0, n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 700); } catch (e) { /* a pose */ }
+  { const d = gardenDecorById(gardenModel(), uid); gardenGrowDo('jar', 700, d ? { x: d.x, y: d.y, id: r.j } : null); }
   const out = _gdDone(`${J ? J.name : 'A jar'}, into your bag`, 'taking a jar', mark, { icon: 'archive', quiet: true });
   _gwl.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
   return Object.assign(out, { msg: `${J ? J.name : 'A jar'}: in your bag.` });
@@ -317,6 +317,7 @@ function gardenGrowJarPut(uid, id) {
   const put = _gwlShelve(m, [id], { mark, onlyUid: uid });
   if (!put) return _gdNo('This shelf is full');
   g.led[lk] = { d: today, k: 'gw', i: { ['jar:' + id]: -1 }, x: 0, n: 1 };
+  gardenGrowDo('shelve', 700, { x: d.x, y: d.y, id });
   const J = gardenGrowJar(id), out = _gdDone(`${J ? J.name : 'A jar'}, on the shelf`, 'putting a jar on the shelf', mark, { icon: 'archive', quiet: true });
   _gwl.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
   return Object.assign(out, { msg: `${J ? J.name : 'A jar'}: on the shelf.` });
@@ -359,7 +360,7 @@ function gardenGrowCaskFill(d) {
   const today = m.today, lk = 'gw.' + today + '.ck.' + d.uid, mark = _gdMark([['wd', key], ['led', lk]]);
   W[key] = { t: m.now, f: fruit, y: String(today).slice(0, 4), s: m.season, nm: _gwlVarietyName(fruit) || undefined };
   g.led[lk] = { d: today, k: 'gw', i: { ['crop:' + fruit]: -GROW_CASK.need }, x: _gwcXp(g, today, GROW_CASK.xp.fill), n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 1100); } catch (e) { /* a pose */ }
+  gardenGrowDo('fill', 1100, { x: d.x, y: d.y, id: fruit });
   try { if (typeof wdSound === 'function') wdSound([[196, 0.5, 'triangle', 0.03], [147, 0.7, 'sine', 0.025, 0.2]]); } catch (e) { /* no sound */ }
   return _gdDone(`Six ${fruit === 'apple' ? 'apples' : 'pears'} in the cask: cloudy juice for now. It turns over the weeks: look at the card.`, 'filling the cask', mark, { icon: 'cylinder' });
 }
@@ -375,6 +376,7 @@ function gardenGrowCaskDraw(d) {
   const first = C.stage === 4 && !(Number(W['gw.vn']) > 0);
   if (C.stage === 4) W['gw.vn'] = (Number(W['gw.vn']) || 0) + 1;
   g.led[lk] = { d: today, k: 'gw', i, x: first ? _gwcXp(g, today, GROW_CASK.xp.vintage) : 0, n: 1 };
+  gardenGrowDo('tap', 1100, { x: d.x, y: d.y, id });
   try { if (typeof _gwHeldUp === 'function') _gwHeldUp(_gwlJarFrag(id, { nm }), 1700); } catch (e) { /* only a flourish */ }
   if (first) _gdMoment({ kind: 'grow', icon: 'award', text: `A vintage: ${nm}. It is on your larder shelf, and on the Larder page of your Field Journal.` });
   const J = gardenGrowJar(id);
@@ -394,7 +396,7 @@ function gardenGrowRackHang(d, herb) {
   const key = 'gw.dr.' + d.uid + '.' + n, today = m.today, lk = 'gw.' + today + '.dh.' + _gdUid(''), mark = _gdMark([['wd', key], ['led', lk]]);
   W[key] = { h: herb, at: m.now };
   g.led[lk] = { d: today, k: 'gw', i: { ['crop:' + herb]: -1 }, x: 0, n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 900); } catch (e) { /* a pose */ }
+  gardenGrowDo('hang', 900, { x: d.x, y: d.y });
   return _gdDone(`A bunch of ${String(def.name).toLowerCase()} hung up to dry. Dry by ${GROW_DRY.h} hours from now.`, 'hanging herbs', mark, { icon: 'leaf' });
 }
 function gardenGrowRackTake(d, n) {
@@ -404,7 +406,7 @@ function gardenGrowRackTake(d, n) {
   const def = gardenPlant(r.h), today = m.today, lk = 'gw.' + today + '.dt.' + _gdUid(''), mark = _gdMark([['wd', key], ['led', lk]]);
   delete W[key];
   g.led[lk] = { d: today, k: 'gw', i: { ['dry:' + r.h]: 1 }, x: _gwcXp(g, today, GROW_DRY.xp), n: 1 };
-  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 700); } catch (e) { /* a pose */ }
+  gardenGrowDo('unhang', 700, { x: d.x, y: d.y });
   return _gdDone(`Dried ${def ? String(def.name).toLowerCase() : 'herbs'}, into your bag. The cooking pot’s Tea side makes tea of it.`, 'taking dried herbs', mark, { icon: 'leaf' });
 }
 

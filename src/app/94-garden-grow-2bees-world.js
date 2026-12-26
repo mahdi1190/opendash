@@ -108,9 +108,10 @@ function _gwbwPeople(m) {
 function gardenGrowFrame(now) {
   if (typeof _gw === 'undefined' || !_gw.on || (typeof document !== 'undefined' && document.hidden)) return;
   // (G2) the wildflower patches drawn near you (one small bake a frame at most), and mowing with the shears out: each throttles itself
-  try { if (typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.frame(now); if (typeof gardenGrowMowFrame === 'function') gardenGrowMowFrame(now); if (typeof gardenGrowHomesFrame === 'function') gardenGrowHomesFrame(now); } catch (e) { if (!_gwbw.failed2) { _gwbw.failed2 = 1; console.error('[garden grow] wild', e); } }
+  const flat = !(window.GardenVale3D && GardenVale3D.on());   // (the 3D world grows its own patches, jars and dishes: nothing to bake)
+  try { if (flat && typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.frame(now); if (typeof gardenGrowMowFrame === 'function') gardenGrowMowFrame(now); if (typeof gardenGrowHomesFrame === 'function') gardenGrowHomesFrame(now); } catch (e) { if (!_gwbw.failed2) { _gwbw.failed2 = 1; console.error('[garden grow] wild', e); } }
   // (G3) jars on shelves, the cask's card, bunches on the rack, dishes on the cloth (one small bake a frame at most); who comes to a picnic: each throttles itself
-  try { if (typeof GardenGrowLarderArt !== 'undefined') GardenGrowLarderArt.frame(now); if (typeof gardenGrowPicnicFrame === 'function') gardenGrowPicnicFrame(now); } catch (e) { if (!_gwbw.failed3) { _gwbw.failed3 = 1; console.error('[garden grow] larder', e); } }
+  try { if (flat && typeof GardenGrowLarderArt !== 'undefined') GardenGrowLarderArt.frame(now); if (typeof gardenGrowPicnicFrame === 'function') gardenGrowPicnicFrame(now); } catch (e) { if (!_gwbw.failed3) { _gwbw.failed3 = 1; console.error('[garden grow] larder', e); } }
   if (now - _gwbw.at < 400) return;
   _gwbw.at = now;
   try { _gwbwLook(now); } catch (e) { if (!_gwbw.failed) { _gwbw.failed = 1; console.error('[garden grow] bees', e); } }   // (it runs inside the walker's frame: never let it stop the prompts)
@@ -195,9 +196,19 @@ function gardenGrowReachRing(x, y) {
 const GWBW_PIP = '<g class="gw-pip" pointer-events="none"><ellipse rx="15" ry="5.2" fill="#ffe9a0" fill-opacity=".32" stroke="#e8b830" stroke-opacity=".9" stroke-width="1.6" stroke-dasharray="3.4 2.6"/></g>';
 function _gwbwRingFix(S, y) { S.update = () => { S.z = -50; S.y = y; }; }
 function _gwbwPipsOff() { for (const S of _gwbw.pips || []) { S.x = -99; S.y = -99; S.z = null; } }
+/** You do something of this part of the garden: the body's own pose for a moment, the 3D world told (document event 'opendash:grow'
+    {do, x, y, id, me}), and friends here shown it. o: {x, y} the thing's cell, id what with; quiet: friends hear of it another way. */
+function gardenGrowDo(kind, ms, o) {
+  o = o || {};
+  try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', ms || 800); } catch (e) { /* a pose is a nicety */ }
+  try { document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: kind, x: o.x, y: o.y, id: o.id || '', me: true } })); } catch (e) { /* old browser */ }
+  try { if (!o.quiet && typeof gardenLiveFx === 'function') { const b = { p: kind }; if (Number.isFinite(o.x) && Number.isFinite(o.y)) { b.x = Math.floor(o.x); b.y = Math.floor(o.y); } gardenLiveFx('grow', 'do', b); } } catch (e) { /* only a flourish */ }
+}
 /** A friend did something you can see (fx 'grow'): their bee darts to a flower, a brush's dab. */
 function gardenGrowFx(A, ev) {
   if (!A || !ev) return;
+  { const what = ev.e === 'do' ? ev.p : ev.e === 'brush' || ev.e === 'sow' ? ev.e : ''; if (what) { try { document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: String(what), x: ev.x, y: ev.y, id: ev.e === 'sow' ? String(ev.p || '') : '', who: A.w } })); } catch (e) { /* old browser */ } } }
+  if (ev.e === 'do') return;
   if (ev.e === 'pollen' && Number.isInteger(ev.x) && Number.isInteger(ev.y)) {
     const S = _gwbw.pool.find(b => b.own && b.role === 'follow' && b.fkey === 'a' + A.w && !b.dart);
     const p = typeof gardenPlant === 'function' ? gardenPlant(ev.p) : null;
