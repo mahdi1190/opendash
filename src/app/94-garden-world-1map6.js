@@ -200,17 +200,17 @@ function gardenMap6Frame(dt) {
 function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.pose, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '', m: R.m || null, body: R.m ? _m6Body(R, q) : null }; }
 /* ---------- carts, ferries: the quick ways about ---------- */
 function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
-/** A cart's way from a to b: along the roads wherever there is one, never through a wall or a tree. [[x, y], ...] or null. */
-function _m6Road(a, b) {
+/** A cart's way from a to b: along the roads wherever there is one, never through a wall or a tree; a boat's: over water, round the piers. [[x, y], ...] or null. */
+function _m6Road(a, b, boat) {
   const c = gardenIslandCells6(), C = c.C, R = c.R, N = C * R, G = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), free = new Int8Array(N).fill(-1), H = [];
-  const ok = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= R) return false; const i = y * C + x; if (free[i] < 0) free[i] = _gwFree(x + .5, y + .5) ? 1 : 0; return free[i] === 1; };
+  const ok = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= R) return false; const i = y * C + x; if (free[i] < 0) free[i] = (boat ? Math.min(Math.hypot(x + .5 - a[0], y + .5 - a[1]), Math.hypot(x + .5 - b[0], y + .5 - b[1])) < 3 || _ghtWet(x + .5, y + .5) && !_ghtDeck6(x + .5, y + .5) : _gwFree(x + .5, y + .5)) ? 1 : 0; return free[i] === 1; };
   const put = (f, i) => { let k = H.length; H.push([f, i]); while (k) { const p = (k - 1) >> 1; if (H[p][0] <= f) break; H[k] = H[p]; k = p; } H[k] = [f, i]; }, take = () => { const top = H[0], last = H.pop(); if (H.length) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= H.length) break; if (q + 1 < H.length && H[q + 1][0] < H[q][0]) q++; if (H[q][0] >= last[0]) break; H[k] = H[q]; k = q; } H[k] = last; } return top; };
   const s = Math.floor(a[1]) * C + Math.floor(a[0]), e = Math.floor(b[1]) * C + Math.floor(b[0]), ex = e % C, ey = Math.floor(e / C); G[s] = 0; put(0, s);
   while (H.length) {
     const i = take()[1]; if (done[i]) continue; done[i] = 1; if (i === e) break; const x = i % C, y = (i - x) / C;
     for (const [dx, dy, d] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]) {
       const X = x + dx, Y = y + dy, n = Y * C + X; if (n !== e && !ok(X, Y) || dx && dy && (!ok(x + dx, y) || !ok(x, y + dy)) || done[n]) continue;
-      const g = G[i] + d * ((c.route[n] ? 1 : 5) + (ok(X + 1, Y) && ok(X - 1, Y) && ok(X, Y + 1) && ok(X, Y - 1) ? 0 : 1.5)); if (g < G[n]) { G[n] = g; from[n] = i; put(g + Math.hypot(ex - X, ey - Y), n); }
+      const g = G[i] + d * ((boat || c.route[n] ? 1 : 5) + (ok(X + 1, Y) && ok(X - 1, Y) && ok(X, Y + 1) && ok(X, Y - 1) ? 0 : boat ? 6 : 1.5)); if (g < G[n]) { G[n] = g; from[n] = i; put(g + Math.hypot(ex - X, ey - Y), n); }
     }
   }
   if (e !== s && from[e] < 0) return null; const P = []; for (let i = e; i >= 0; i = from[i]) P.push([i % C + .5, Math.floor(i / C) + .5]); P.reverse(); P[0] = a; P[P.length - 1] = b;
@@ -218,7 +218,7 @@ function _m6Road(a, b) {
   return P;
 }
 function _m6RideWay(r) {
-  const k = 'ride.' + r.id; if (_m6[k]) return _m6[k]; if (!/^ferry/.test(r.kind)) { const way = _m6Road(r.a, r.b); if (way) return (_m6[k] = way); }
+  const k = 'ride.' + r.id; if (_m6[k]) return _m6[k]; { const way = _m6Road(r.a, r.b, /^ferry/.test(r.kind)); if (way) return (_m6[k] = way); }
   return [r.a, r.b];
 }
 /** The ride r taken towards `to`: { mid: points a cell apart, T: seconds }. */
