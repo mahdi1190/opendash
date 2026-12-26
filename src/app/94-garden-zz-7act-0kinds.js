@@ -94,6 +94,9 @@ const GARDEN_KINDS = Object.freeze({
   /* walls to lean on, things to climb */
   wall: { name: 'the wall', arts: ['wall'], decor: ['stone-wall', 'dc-old-wall'], words: ['wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
   stones: { name: 'the stones', arts: ['stones'], words: ['stones', 'standing'], pet: 'wall' },
+  // (polish lane) a small rocky outcrop on a beach, placed as data where the shore rule finds it (94-garden-polish-3shore.js): it stands
+  // on rock, so the tide makes the sand round it rocky and lays a pool beside it; the low flat stone in front is a seat by the sea
+  outcrop: { name: 'the rocks', arts: ['outcrop'], paint: 'outcrop', place: true, w: 1.5, h: 0.7, rockFoot: true, solid: 'block', acts: [{ act: 'sit', stand: [0.17, 0.05], deg: 90, seat: 0.5 }], pet: 'stump', top: 22 },
   lighthouse: { name: 'the lighthouse', arts: ['lighthouse'], decor: ['dc-lighthouse'], words: ['lighthouse'], pet: 'lighthouse', dw: 3.82, rockFoot: true,   // (rockFoot: it stands on rock, so the shore round it is rocky, with pools: 94-garden-tide-0rules.js)
     // the gallery round the lamp room, all the way round, up a long iron ladder on the tower's face (its painter draws the deck and rail)
     levels: [{ id: 'gallery', name: 'the gallery', at: [0, 0], h: 5, shape: { ring: [0.45, 0.235, 0.37, 0.12] }, core: [0.42, 0], rail: { ring: [0.664, 0.265], h: 0.36, post: 0.106, post0: -0.652, mid: false }, ways: [{ by: 'ladder', art: 'ladder', name: 'the lighthouse ladder', foot: [0.34, 0.1], top: [0.34, 0.16] }] }] },

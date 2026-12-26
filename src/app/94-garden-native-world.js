@@ -226,6 +226,7 @@ window.GardenNativeWorld = (function () {
       if (changed) { rootNode._gartAux = null; rootNode._gartViewKey = null; }
     }
     function designLayer(draft) {
+      if (typeof gardenLaidPaint === 'function' && gardenLaidPaint(scene, rootNode._inner, { dz: draft, season: model && model.season })) { const old = drawings.get('ground:design'); if (old) { old.handle.destroy(); drawings.delete('ground:design'); } editorLayerPaints++; return design; }   // (polish: 94-garden-polish-1laid.js)
       const row = nodeDrawing('ground:design', gardenDesignLayer({ dz: draft }), { kind: 'ground' }, -9350, design);
       editorLayerPaints++; sortObjects(); return row.node;
     }
@@ -1342,7 +1343,7 @@ window.GardenNativeWorld = (function () {
           let rec = null;
           if (gateRow && gateRow.crossSpan) { const open = (sc.areas || []).includes('zn-' + gateRow.n); rec = paintedRecord(key, GardenPaintedProps.gateSignature(gateRow, open, sc), () => GardenPaintedProps.gate(scene, gateRow, sc, paintOpts, open), meta, 76000, rootNode); }
           else if (sceneryKind(prop) === 'falls') rec = paintedRecord(key, 'painted-falls-2|' + prop.id + '|' + [prop.x, prop.y, prop.w, prop.h, sc.season].join(','), () => GardenPaintedProps.falls(scene, { id: prop.id, width: prop.w * W.cellW, x: (prop.x + prop.w / 2) * W.cellW, y: W.sky + (prop.y + prop.h) * W.cellH - 4, season: sc.season }, paintOpts), meta, W.sky + row.z * W.cellH);
-          else { const sig = GardenPaintedProps.signature(prop, sc, nightMaterials); if (sig) rec = paintedRecord(key, sig, () => GardenPaintedProps.prop(scene, prop, sc, paintOpts), meta, W.sky + row.z * W.cellH); }
+          else { const sig = GardenPaintedProps.signature(prop, sc, nightMaterials); if (sig) rec = paintedRecord(key, sig, () => GardenPaintedProps.prop(scene, prop, sc, paintOpts), meta, Number.isFinite(prop.y) && Number.isFinite(prop.h) ? W.sky + (prop.y + prop.h) * W.cellH - 3 : W.sky + row.z * W.cellH); }   // (polish: a painted prop sorts at its own drawn foot, the front of what it blocks, not at the whole cell below: someone just in front of the glade bench was drawn behind it)
           if (rec) { keep.add(key); continue; }
         }
         const old = drawings.get(key), standardLook = (villageStyle(prop) || sceneryKind(prop)) && !(typeof gardenBuildLookOf === 'function' && Object.values(gardenBuildLookOf(prop.id)).some(Boolean));
@@ -1403,7 +1404,8 @@ window.GardenNativeWorld = (function () {
         objects.appendChild(handle.rootNode); handle.root.setDepth(spec.y - 2); if (ambientPause) handle.pauseAmbient(ambientPause);
         const record = { id, source: signature, handle, root: handle.root, node: handle.rootNode, metadata: { kind: 'scenery', tree: true, model: { id, kind: 'tree', x: (spec.x - spec.width) / W.cellW, y: (spec.y - W.sky) / W.cellH - 1, w: spec.width * 2 / W.cellW, h: 1 }, foot: { x: spec.x, y: spec.y } }, depth: spec.y - 2, bounds: handle.bounds }; drawings.set(id, record); queueDrawing(record); sorted = true;
       }
-      if (typeof gardenDesignLayer === 'function') add('ground:design', gardenDesignLayer(sc), { kind: 'ground' }, -9350, design);
+      if (typeof gardenLaidPaint === 'function' && gardenLaidPaint(scene, rootNode._inner, sc)) { /* (polish) laid paths and ground, painted by the vale's own kit: 94-garden-polish-1laid.js */ }
+      else if (typeof gardenDesignLayer === 'function') add('ground:design', gardenDesignLayer(sc), { kind: 'ground' }, -9350, design);
       if (typeof gardenDesignPainted === 'function') gardenDesignPainted(rootNode, sc.dz);
       for (const [id, record] of drawings) if (!keep.has(id)) { record.handle.destroy(); drawings.delete(id); sorted = true; }
       // Painted village: every standing thing is composed into the ground picture (shadow, foundation planting, worn door)
@@ -2177,7 +2179,7 @@ window.GardenNativeWorld = (function () {
       return { ready: terrainRequiredReady === terrainRequired && !pendingVisible && !pendingPlayerPoses && !pendingGround && !building, building, terrainReady, terrainTotal: terrainChunks.size, terrainRequired, terrainRequiredReady, terrainDeferred: terrainChunks.size - terrainRequired, pendingVisible, pendingPlayerPoses, pendingGround };
     }
     function resize(w, h) { size = { w: Math.max(1, w), h: Math.max(1, h) }; _gw.size = { ...size }; _gw.sizeOk = true; _gw.cam.init = false; updateCamera(.016, true); }
-    function destroy() { if (dead) return; dead = true; silhouetteBodies.clear(); clearPack(); designPreview(null); restoreCanopyAlpha(); for (const row of drawings.values()) row.handle.destroy(); for (const row of dynamic.values()) row.handle.destroy(); for (const record of specialMainActors.values()) drawingMainExclusion(record, false); specialMainActors.clear(); drawings.clear(); dynamic.clear(); needRings.clear(); clearPierDecks(); cacheQueue.clear(); terrainBaseQueue.clear(); terrainChunks.clear(); rootNode.remove(); }
+    function destroy() { if (dead) return; dead = true; silhouetteBodies.clear(); clearPack(); if (typeof gardenLaidDetach === 'function') gardenLaidDetach(scene); designPreview(null); restoreCanopyAlpha(); for (const row of drawings.values()) row.handle.destroy(); for (const row of dynamic.values()) row.handle.destroy(); for (const record of specialMainActors.values()) drawingMainExclusion(record, false); specialMainActors.clear(); drawings.clear(); dynamic.clear(); needRings.clear(); clearPierDecks(); cacheQueue.clear(); terrainBaseQueue.clear(); terrainChunks.clear(); rootNode.remove(); }
     function effectBounds(node, localBounds, worldMatrix) {
       const bounds = localBounds || node.getBBox(), matrix = worldMatrix || node.target.getWorldTransformMatrix();
       const ma = matrix.a, mb = matrix.b, mc = matrix.c, md = matrix.d, tx = matrix.tx == null ? matrix.e || 0 : matrix.tx, ty = matrix.ty == null ? matrix.f || 0 : matrix.ty;

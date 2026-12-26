@@ -354,6 +354,7 @@ function _vfrStep(V, dt, speedMul) {
 /** Can a standing figure be here: the feet free with room for its width, clear of every drawn thing but `skip`, in open land. */
 function _vfrBodyOk(x, y, skip, relaxed) {
   if (typeof _gwFree === 'function' && !(_gwFree(x, y, 0.04) && _gwFree(x - 0.28, y) && _gwFree(x + 0.28, y))) return false;
+  if (typeof gardenPaintedPlantingAt === 'function' && gardenPaintedPlantingAt(x, y)) return false;   // (polish: never in a painted flower bed, 94-garden-polish-4tidy.js)
   if (_vfr.ctx && !_vfrClearOfThings(_vfr.ctx, x, y, skip || '', relaxed)) return false;
   return !_vfr.m || _vfrOpenAt(x, y, _vfr.m);
 }
