@@ -30,7 +30,7 @@ function putRow(q) {
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
 /* what you can see from the floor you are on: under the ground, only what is under it */
-const seen = (floor) => (MAP.floor === 1 ? floor === 1 : floor !== 1);
+V.seesFloor = (f) => seen(f); const seen = (floor) => (MAP.floor === 1 ? floor === 1 : floor !== 1);
 /** What the map stands near you is made (nearest first, a few milliseconds a frame); what is far behind you is let go. */
 V.syncMap = function (force) {
   if (!MAP.rows) { MAP.rows = mapRows(); MAP.grid = new Map(); for (const q of MAP.rows) { const k = (q.x >> 4) + ',' + (q.y >> 4); (MAP.grid.get(k) || MAP.grid.set(k, []).get(k)).push(q); } } const f = U.uFocus.value, fy = f.z / ZS, d = S.cam.dist; if (!force && MAP.at && Math.abs(MAP.at.x - f.x) + Math.abs(MAP.at.z - f.z) < 3 && Math.abs(MAP.at.d - d) < 3) return; MAP.at = { x: f.x, z: f.z, d };
@@ -74,9 +74,13 @@ V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor 
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
 V.stand = (x, y, floor) => {
-  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return stand0(x, y) + .3; return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = floorNow(); }
+  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return stand0(x, y) + .3; return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
+/** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
+let lastTop = 0;
+V.top = (x, y) => { const f = floorNow(); if (!f) return V.height(x, y); const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B) return V.stand(_gw.px, _gw.py); const h = gardenGroundTop(x, y, f); if (h != null) return (lastTop = h); return f === 1 ? lastTop : V.height(x, y); };
+V.surf = (x, y) => { const f = floorNow(); if (f) { const h = gardenGroundTop(x, y, f); if (h != null) return h; if (f === 1) return lastTop; } return Math.max(V.height(x, y), V.waterY(x, y)); };
 /** Which floor a friend or a pet is on, for its height (null: the ground). */
 V.groundFor = (A) => { const l = typeof gardenLayerOf === 'function' ? gardenLayerOf(A) : 0; return V.stand(A.x, A.y, l); };
 
@@ -97,3 +101,5 @@ own('snow-pole', (k) => { k.cyl(.035, .045, 1.8, '#c9b48a', { seg: 7 }); for (co
 const poles = (n, w, h, rope) => (k) => { for (let i = 0; i < n; i++) { const x = (i / (n - 1) - .5) * w; for (const s of [-1, 1]) k.tube([[x, 0, s * .2], [x + (k.R() - .5) * .04, h, -s * .04]], [.028, .02], '#a88a5c', { seg: 5 }); for (let j = 0; j < 8; j++) k.lump(.1 + k.R() * .06, pick(k, ['#5a8a3c', '#74a34c']), { det: 1, x: x + (k.R() - .5) * .16, y: h * (.12 + j * .1), z: (k.R() - .5) * .3 * (1 - j / 9), vary: .1 }); if (rope) for (let j = 0; j < 5; j++) k.ball(.035, '#b8c878', { x: x + (k.R() - .5) * .3, y: h * (.4 + k.R() * .5), z: (k.R() - .5) * .2, seg: 5, rows: 4 }); } k.tube([[-w / 2 - .06, h * .96, 0], [w / 2 + .06, h * .96, 0]], [.022, .022], '#a88a5c', { seg: 5 }); };
 own('bean-poles', poles(4, 1.4, 1.75)); own('hop-poles', poles(3, 1.8, 2.35, 1));
 }
+/** Hanging from the zip line's bar, knees up a little into the wind. */
+V.pose('hang', { still: 1, ex: 'joy', set: { air: 1, tx: -.12, lLx: -.7, lRx: -.45, sL: .9, sR: 1.1, L: [.1, .74, .05], R: [-.1, .74, .05], eL: .2, eR: -.2 }, f(A, t) { A.lLx += Math.sin(t * 5) * .12; A.lRx -= Math.sin(t * 5) * .12; A.gL = A.gR = 1; } });

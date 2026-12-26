@@ -37,7 +37,7 @@ V.setLight = function (hour, short) {
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 V.aim = function (x, y, dt, snap) {
-  const c = S.cam, h = V.height(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
+  const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
   const pitch = clamp(.47 + (c.dist - 7) * .017, .45, .98), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
   U.uFocus.value.set(c.x, c.y, c.z); const e = 8 + c.dist * .85, sh = S.sun.shadow.camera, tx = 2 * e / 2048; sh.left = -e; sh.right = e; sh.top = e; sh.bottom = -e; sh.updateProjectionMatrix();
   S.sun.target.position.set(Math.round(c.x / tx) * tx, c.y, Math.round((c.z - 2) / tx) * tx); S.sun.position.copy(S.sun.target.position).addScaledVector(U.uSunDir.value, 45);
@@ -46,11 +46,11 @@ V.aim = function (x, y, dt, snap) {
 /** Screen (canvas CSS pixels) -> the ground, in cells, by walking the ray down onto the height field. */
 V.point = function (sx, sy) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const o = ray.ray.origin, d = ray.ray.direction; let t = Math.max(0, (o.y - 9) / -d.y), last = t; if (!(d.y < 0)) return null;
-  for (let i = 0; i < 220; i++) { v0.copy(d).multiplyScalar(t).add(o); const gx = v0.x, gy = v0.z / ZS, g = Math.max(V.height(gx, gy), V.waterY(gx, gy)); if (v0.y <= g) { let a = last, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; v0.copy(d).multiplyScalar(m).add(o); const q = Math.max(V.height(v0.x, v0.z / ZS), V.waterY(v0.x, v0.z / ZS)); if (v0.y <= q) b = m; else a = m; } return { x: v0.x, y: v0.z / ZS }; } last = t; t += Math.max(.06, (v0.y - g) * .5); }
+  for (let i = 0; i < 220; i++) { v0.copy(d).multiplyScalar(t).add(o); const gx = v0.x, gy = v0.z / ZS, g = V.surf(gx, gy); if (v0.y <= g) { let a = last, b = t; for (let k = 0; k < 9; k++) { const m = (a + b) / 2; v0.copy(d).multiplyScalar(m).add(o); const q = V.surf(v0.x, v0.z / ZS); if (v0.y <= q) b = m; else a = m; } return { x: v0.x, y: v0.z / ZS }; } last = t; t += Math.max(.06, (v0.y - g) * .5); }
   return { x: v0.x, y: v0.z / ZS };
 };
 /** Cells (and a lift in units) -> canvas CSS pixels. */
-V.project = function (x, y, lift) { v1.set(x, V.height(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
+V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
 V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
 /* Smooth before sharp: when the median frame runs long the picture is drawn a little smaller (the screen stretches it, hardly seen), and back up when there is room. */
 const PACE = V.pace = { f: [], q: 1, hold: 0, steps: [1, .88, .77, .67, .58] }; let paceI = 0;

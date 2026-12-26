@@ -2094,6 +2094,7 @@ function gardenWorldPick(it, cell, ev, m) {
   if (!_gw.on) return { kind: 'none' };
   const raw = _gwPointAt(ev) || (cell ? { x: cell.x + 0.5, y: cell.y + 0.5 } : null);
   if (!raw) return { kind: 'none' };
+  if (typeof gardenLayer === 'function' && gardenLayer()) return { kind: 'ground', pt: { x: raw.x, y: raw.y }, cell: { x: Math.floor(raw.x), y: Math.floor(raw.y) } };   // (map v6) on a bridge overhead or under the ground, a click is only ever a walk: the land's own things are on another floor
   // the sky above the garden and the edges are not dead: a click there is a click on the nearest ground
   const WD = GARDEN_WORLD, pt = { x: Math.max(0.2, Math.min(WD.cols - 0.2, raw.x)), y: Math.max(0.2, Math.min(WD.rows - 0.2, raw.y)) };
   const sprite = _gdpTool() === 'hand' ? _gwSpriteAt(raw) : null;   // first, even on a roof: a robin on the shop is the robin, not the shop (a tool in your hand means the plant)
