@@ -87,7 +87,7 @@ function plantMesh(p) {
   const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.cr) { const c = new THREE.Mesh(q.cr.geo, q.cr.mat); if (q.cr.depth) c.customDepthMaterial = q.cr.depth; c.castShadow = c.receiveShadow = true; c.userData.shared = true; g.add(c); } return g;
 }
 V.syncWorld = function (m) {
-  if (!S.r || !m) return; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
+  if (!S.r || !m) return; W3.model = m; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
   for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.xh || ''].join();
     want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
   for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = build(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
