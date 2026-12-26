@@ -355,7 +355,6 @@ function gardenEnsure() {
   g.since = today;
   g.seen.world = GARDEN_WORLD.v;   // (a new garden starts in this world: nothing to move over)
   if (GARDEN_WORLD.v >= 3) g.seen.worldLayout = GARDEN_WORLD.lh;
-  if (_gd.freshMark === GARDEN_WORLD.lh) g.seen.fresh = GARDEN_WORLD.lh;   // (a garden from an earlier layout, started fresh: gardenFreshStart)
   // the old oak: back left of the front garden, at its 2.16 size (it keeps growing with every task)
   g.plants.heart = { p: 'heart-oak', x: GARDEN_LAND_HEART.x, y: GARDEN_LAND_HEART.y, t: now - 30 * _GD_DAY, w: now, v: 0 };
   // the last two weeks' plants, as 2.16 drew them, along the front of the bed
@@ -381,7 +380,7 @@ function gardenEnsure() {
     // 2.74, the rebuilt village: a new garden's stones step from the end of the cottage path, past the corner of its own bed,
     // to the wishing well, and the sign stands at the bed's corner. Any that do not fit stay in the bag: never on the square.)
     const bed = GARDEN_WORLD.v >= 5 && GardenIslandLayout.data.anchors && GardenIslandLayout.data.anchors.bed;
-    const byBed = bed ? [{ x: bed.x + 1, y: bed.y - 1 }, { x: bed.x, y: bed.y - 1 }, { x: bed.x - 1, y: bed.y }] : null, signAt = bed ? { x: bed.x + 5, y: bed.y - 1 } : null;   // (one cell in from the bed's corner: the corner cell is half on the square's paving)
+    const six = GARDEN_WORLD.v >= 6, byBed = bed && six ? [1, 2, 3].map(i => ({ x: bed.x + i, y: bed.y - 1 })) : bed ? [{ x: bed.x + 1, y: bed.y - 1 }, { x: bed.x, y: bed.y - 1 }, { x: bed.x - 1, y: bed.y }] : null, signAt = bed ? { x: bed.x + (six ? 6 : 5), y: bed.y - 1 } : null;   // (one cell in from the bed's corner: the corner cell is half on the square's paving)
     const row = byBed ? byBed.filter(c => fits('stepping-stones', c)) : stones.every(c => fits('stepping-stones', c)) ? stones : spare.filter(c => fits('stepping-stones', c)).slice(0, 3);
     row.forEach((c, i) => { g.decor['p' + (28 + i)] = { d: 'stepping-stones', x: c.x, y: c.y, r: 0, v: 0, at: now }; });
     const c = signAt && fits('welcome-sign', signAt) ? signAt : gardenStarterCell(30, 13, 'start'); if (fits('welcome-sign', c)) g.decor.sign = { d: 'welcome-sign', x: c.x, y: c.y, r: 0, v: 0, at: now }; }

@@ -35,6 +35,7 @@ const _GH_TOOLS = Object.freeze([
 function _ghBox() { return _gdp.root ? _gdp.root.querySelector('.gd-stagebox') : null; }
 function _ghHost(box, cls, tag) { let n = box.querySelector(':scope > .' + cls.split(' ')[0]); if (!n) { n = document.createElement(tag || 'div'); n.className = cls; box.appendChild(n); } return n; }
 function _ghProject(wx, wy) {
+  if (window.GardenVale3D && GardenVale3D.on()) { const p = GardenVale3D.project(wx, wy, 0); return { x: p.x, y: p.y, k: 1.6 }; }
   const c = _gw.cam, s = _gwSize(), W = GARDEN_WORLD; if (!c.w || !s.w) return null;
   const k = Math.min(s.w / c.w, s.h / c.h);
   return { x: (wx * W.cellW - c.x) * k + (s.w - c.w * k) / 2, y: (W.sky + wy * W.cellH - c.y) * k + (s.h - c.h * k) / 2, k };

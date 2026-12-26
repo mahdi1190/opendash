@@ -402,7 +402,9 @@ function gardenLandEgg(id) {
 const _GD_STARTER_V3 = _gdF({ bed: _gdF({ x: 15, y: 13 }), start: _gdF({ x: 22, y: 17 }) });
 function gardenStarterCell(x, y, from) {
   const A = GardenIslandLayout.data.anchors || {}, to = from === 'bed' ? A.bed : A.start, base = _GD_STARTER_V3[from === 'bed' ? 'bed' : 'start'];
-  return to ? { x: x - base.x + to.x, y: y - base.y + to.y } : { x, y };
+  const p = to ? { x: x - base.x + to.x, y: y - base.y + to.y } : { x, y }, cells = GARDEN_WORLD.v >= 6 && from === 'bed' && GardenIslandLayout.data.sectionCells['lc-front-bed'];
+  if (cells && !cells.some(c => c[0] === p.x && c[1] === p.y)) { const q = cells.filter(c => c[1] < p.y).sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0]; if (q) return { x: q[0], y: q[1] }; }   // (the bed's corners are rounded off on map 6)
+  return p;
 }
 const GARDEN_LAND_HEART = _gdF((GardenIslandLayout.data.anchors && GardenIslandLayout.data.anchors.heart) ? { x: GardenIslandLayout.data.anchors.heart.x, y: GardenIslandLayout.data.anchors.heart.y } : { x: 16, y: 13 });   // world cells: the old oak, at the back of the front bed (the island's own anchor)
 function _gldBackToBag(g, uid, pl, today) {
@@ -418,22 +420,21 @@ function gardenWorldReady() {
   const mechanics=typeof GardenIslandLayout!=='undefined'&&GardenIslandLayout.data.mechanics;
   return GARDEN_WORLD.v===3&&GARDEN_WORLD.lh==='c34545b986e497d5d9df5d51'&&g.seen.worldLayout==='94f5b2dbe4dce765cafb2b40'&&mechanics?.revision===1&&mechanics.predecessorLayout==='94f5b2dbe4dce765cafb2b40'&&mechanics.contract==='optional-side-pier-walk-cover-v1';
 }
-/** The garden starts fresh in this world, keyed on its layout identity, so it happens once and two devices agree:
- * after it the saved tag is this world's, and the server accepts the change only with the fresh mark (lib/garden-world-fence.mjs).
- * Pets, profile and tasks are not garden state and stay. The server keeps a copy of the earlier garden in its archive. */
-function gardenFreshStart() {
+/** A garden from an earlier map moves onto this one, once, with everything it holds (lib/garden-move.mjs, embedded with the layout):
+ * a bed keeps its arrangement in its own section, and what finds no room waits whole in the bag. The same on every device, so two of
+ * them agree. The server checks that nothing is missing and keeps a copy of the garden as it was. */
+function gardenMoveHere() {
   // Only the page does this: Node readers (MCP, agents) never write the garden.
-  if (typeof document === 'undefined' || typeof state === 'undefined' || !state) return false;
-  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.freshFor === GARDEN_WORLD.lh) return false;
-  _gd.freshFor = GARDEN_WORLD.lh;
-  state.garden = { v: 1 }; _gd.freshMark = GARDEN_WORLD.lh;
-  try { gardenEnsure(); } finally { _gd.freshMark = ''; }
-  const n = _gdG(); if (!n.since) return false;
-  n.seen.fresh = GARDEN_WORLD.lh; _gd.undo = [];
+  if (typeof document === 'undefined' || typeof state === 'undefined' || !state || typeof window.gardenMoveToVale6 !== 'function') return false;
+  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.movedFor === GARDEN_WORLD.lh) return false;
+  _gd.movedFor = GARDEN_WORLD.lh;
+  const r = window.gardenMoveToVale6(g, GardenIslandLayout, { plant: gardenPlant, decor: gardenDecor, feature: id => GARDEN_LAND_FEATURES.find(f => f.id === id) || GARDEN_PROPS.find(p => p.id === id) });
+  if (!r) return false;
+  state.garden = r.garden; _gdG(); _gd.undo = [];
   if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = GARDEN_WORLD.start.x + 0.5; _gw.py = GARDEN_WORLD.start.y + 0.5; _gw.path = []; }
   if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); } catch (e) { /* private mode */ } }
   _gdSave();
-  gardenFreshNote();
+  gardenMoveNote();
   return true;
 }
 /** The garden is drawn and nothing is over it (the opening splash, a loading note): a note shown now is seen. */
@@ -441,25 +442,26 @@ function gardenShownNow() {
   const sp = typeof document !== 'undefined' && document.getElementById('od-splash'), covered = sp && sp.isConnected && !sp.classList.contains('is-out') && !sp.classList.contains('is-skip');
   return !covered && typeof GardenNative !== 'undefined' && !!(GardenNative.isReady ? GardenNative.isReady() : GardenNative.status().ready);
 }
-/** One short note per device, the first time it shows a garden that started fresh here. */
-function gardenFreshNote() {
-  const g = _gdG(), key = 'gd-fresh-note:' + GARDEN_WORLD.lh;
-  if (_gd.freshNoted || typeof document === 'undefined' || !g.seen || g.seen.fresh !== GARDEN_WORLD.lh) return;
-  _gd.freshNoted = true;
+/** One short note per device, the first time it shows a garden that has moved here. */
+function gardenMoveNote() {
+  const g = _gdG(), key = 'gd-move-note:' + GARDEN_WORLD.v;
+  if (_gd.moveNoted || typeof document === 'undefined' || !g.seen || !g.seen['world6.from']) return;
+  _gd.moveNoted = true;
   try { if (localStorage.getItem(key)) return; } catch (e) { /* private mode: once per page */ }
-  // (marked as seen only once it is on screen: the fresh start runs while the app is still starting, when the home page
+  // (marked as seen only once it is on screen: the move runs while the app is still starting, when the home page
   // asks the garden for its numbers, and a toast then had nowhere to go, so the note was used up unseen)
   const seen = () => { try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } };
   // Over the garden when it is open (an app toast sits under the full-screen garden and is never seen); wait for the garden
   // to open, a few minutes at most; then the app's own toast, once the app can show one.
-  const msg = 'Fleetwater Vale has been rebuilt, the village and every region round it. Gardens start fresh in this version.';
+  const bag = Number((g.seen['world6.counts'] || {}).packed) || 0;
+  const msg = 'Fleetwater Vale is a much bigger place now. Your garden has moved with you, beds and all.' + (bag ? ` ${bag} thing${bag === 1 ? ' is' : 's are'} in your bag, waiting for a new spot.` : '');
   let tries = 0;
   const shown = gardenShownNow;
   const say = () => {
     // held over the garden's passing notes for twelve seconds (as a plain message the walking hint and the welcome replaced
     // it at once, so nobody saw it), and kept in the recent list
     if (shown() && typeof gardenMessageHold === 'function' && typeof _gmsgWhere === 'function' && _gmsgWhere()) {
-      seen(); gardenMessageHold('fresh-start', msg, { urgent: true }); setTimeout(() => gardenMessageDrop('fresh-start'), 12000);
+      seen(); gardenMessageHold('garden-moved', msg, { urgent: true }); setTimeout(() => gardenMessageDrop('garden-moved'), 12000);
       if (typeof _toastRemember === 'function') _toastRemember(msg, '', 'sprout');
       return;
     }
@@ -473,9 +475,9 @@ function gardenWorldCheck() {
   const g = _gdG(); if (!g.since) return;
   // Island relocation is an explicit backed-up migration. Neither the old
   // refund conversion nor its later worldAt deletion sweep may touch v3.
-  // Fleetwater Vale (v5): a garden saved on an earlier layout is not moved; it starts fresh here, once.
-  if (GARDEN_WORLD.v >= 5 && !gardenWorldReady() && gardenReady()) gardenFreshStart();
-  else if (GARDEN_WORLD.v >= 5 && g.seen.fresh) gardenFreshNote();   // (it started fresh on another of your devices)
+  // Layout 6: a garden saved on an earlier map moves here whole, once.
+  if (GARDEN_WORLD.v >= 6 && !gardenWorldReady() && gardenReady()) gardenMoveHere();
+  else if (GARDEN_WORLD.v >= 6 && g.seen['world6.from']) gardenMoveNote();   // (it moved on another of your devices)
   if (GARDEN_WORLD.v >= 3) { _gd.worldPending = !gardenWorldReady(); return; }
   if ((Number(g.seen.world) || 1) >= GARDEN_WORLD.v) {
     // (keep it cheap: once per change to the garden)

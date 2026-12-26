@@ -1,0 +1,112 @@
+/* ============================================================
+   THE WORLD AS IT IS NOW: buildings, crossings, everything planted, placed or left about, kept in step with the game's model.
+     V.syncWorld(model)       after any change        V.pick(sx, sy)    what is under the pointer: {kind, id, at} or null
+   Whatever has no model of its own yet stands as its old drawing on a card, so nothing in the garden is ever missing.
+   ============================================================ */
+const W3 = V.world = { items: new Map(), props: new Map(), cards: new Map() };
+const _box = new THREE.Box3(), _hit = new THREE.Vector3();
+/* A thing in the world: key, mesh, its foot, and a box for the pointer. */
+function placeItem(key, kind, id, node, x, y, o) {
+  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
+  const b = new THREE.Box3().setFromObject(node); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12 }; W3.items.set(key, it); return it;
+}
+/* The building queue: nearest first, a few milliseconds a frame, so nothing the world needs ever stops the picture. What it replaces stands until it is ready. */
+const seedOf = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
+const QUEUE = W3.queue = new Map();
+function wantItem(key, sig, x, y, make) { const it = W3.items.get(key); if (it && it.sig === sig) { QUEUE.delete(key); return; } const q = QUEUE.get(key); if (q && q.sig === sig) return; QUEUE.set(key, { key, sig, x, y, make }); }
+function runQueue(ms) {
+  if (!QUEUE.size) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
+  for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); try { q.make(); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) return; }
+}
+V.runQueue = runQueue;
+function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
+/** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
+function build(id, o, mat) { const g = new THREE.Group(), k = V.make(id, o); g.add(V.mesh(k, mat)); if (k.smoke) g.userData.smoke = k.smoke; let parts = null; const P = V.PARTS && V.PARTS[id]; if (P) { try { parts = P(o).map(p => { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh); n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); } catch (e) { console.warn('[vale3d] parts of ' + id, e); } } return { g, parts }; }
+V.PARTS = V.PARTS || {};
+
+/* ---------- cards: the old drawing, stood up, facing the camera ---------- */
+let cardCss = null; const cardTex = new Map();
+function cardFor(svg, done) {
+  if (cardTex.has(svg)) { const c = cardTex.get(svg); c.t ? done(c) : c.q.push(done); return; } const c = { q: [done], t: null }; cardTex.set(svg, c); if (cardTex.size > 260) cardTex.delete(cardTex.keys().next().value);
+  if (cardCss == null) { cardCss = ''; try { const want = /\.(gd|gl|gva|gba|gca|gcp|gb|gda|wd|vf|gt)-/; for (const st of document.styleSheets) { let rules; try { rules = st.cssRules; } catch (e) { continue; } for (const r of rules) if (r.selectorText && r.selectorText.length < 400 && want.test(r.selectorText) && /fill|stroke|opacity|font|display/.test(r.cssText)) cardCss += r.selectorText + '{' + r.style.cssText.replace(/animation[^;]*;?/g, '') + '}'; } } catch (e) { /* plain */ } }
+  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); holder.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:400px;overflow:visible'; holder.setAttribute('viewBox', '-200 -300 400 400'); const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g'); wrap.innerHTML = svg; holder.appendChild(wrap); document.body.appendChild(holder); let b; try { b = wrap.getBBox(); } catch (e) { b = null; } holder.remove(); if (!b || !(b.width > .5) || !(b.height > .5)) { c.dead = true; return; }
+  const pad = 2, x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2, k = Math.min(6, 384 / Math.max(w, h)), src = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="${x} ${y} ${w} ${h}"><style>${cardCss.replace(/[<&]/g, '')}</style>${svg}</svg>`, im = new Image();
+  im.onload = () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; Object.assign(c, { t, x, y, w, h }); for (const f of c.q) f(c); c.q = []; }; im.onerror = () => { c.dead = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);
+}
+const PX = 1 / 42;                                                  // the old drawings' pixels, in units
+const cardGeo = new THREE.PlaneGeometry(1, 1);
+class Card {
+  constructor(svg) { this.root = new THREE.Group(); this.svg = null; this.draw(svg); S.actors.add(this.root); }
+  draw(svg) { if (svg === this.svg || !svg) return; this.svg = svg; cardFor(svg, (c) => { if (this.svg !== svg || this.gone) return; if (!this.m) { this.mat = patch(new THREE.MeshLambertMaterial({ transparent: false, alphaTest: .35, side: THREE.DoubleSide }), { key: 'cardart', noSnow: true, noRim: true }); const b = this.mat.onBeforeCompile; this.mat.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0., .8, .6, 0.)).xyz); vec3 nonPerturbedNormal = normal;'); }; this.m = new THREE.Mesh(cardGeo, this.mat); this.m.castShadow = true; this.m.userData.shared = true; this.root.add(this.m); } this.mat.map = c.t; this.mat.needsUpdate = true; this.c = c; this.m.scale.set(c.w * PX, c.h * PX, 1); this.m.position.set((c.x + c.w / 2) * PX, -(c.y + c.h / 2) * PX, 0); this.h = -c.y * PX; }); }
+  at(x, y, lift, flip) { const g = this.root; g.position.set(x, V.stand(x, y) + (lift || 0) * PX + .02, y * ZS + .02); g.scale.x = flip ? -1 : 1; g.rotation.set(-.35, S.cam.yaw, 0, 'YXZ'); }
+  remove() { this.gone = true; S.actors.remove(this.root); if (this.mat) this.mat.dispose(); }
+}
+V.Card = Card;
+
+/* ---------- the fixed landmarks ---------- */
+const PROP_NAME = { 'ld-cottage-1': ['cottage', 0], 'ld-cottage-2': ['cottage', 1], 'ld-cottage-3': ['cottage', 2], 'ld-cottage-4': ['cottage', 3], 'ld-smoke': ['ld-smoke'] };
+function crossings(D) {
+  for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs
+    const l = c.line, a = l[0], b = l[l.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, kind = V.has(c.kind) ? c.kind : 'footbridge', w = c.w || 1.5, h0 = c.h[0], h1 = c.h[c.h.length - 1], arch = kind === 'hump-bridge' ? .62 : kind === 'footbridge' ? .2 : .03, ry = Math.atan2(-dz, dx);
+    { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
+    const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
+}
+V.parts.push({ name: 'fixed', build() {
+  const D = GardenIslandLayout.data; V.decks.length = 0; crossings(D); V.syncProps();
+} });
+/* a landmark is made while you are within sight of it (the tall ones from further) */
+const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + S.cam.dist * 1.2 + (p.tall || 0) * 6; };
+/** The map's own word on where a building or a landmark stands and which way it looks (its walls, its door and the paths to it follow that, so the picture must). */
+let _own = null;
+function mapOwn() { const D = GardenIslandLayout.data; if (_own && _own.D === D) return _own; _own = new Map(); _own.D = D; for (const m of D.static || []) if (m.cx != null) _own.set(m.id, { x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, turn: m.turn || 0, kind: m.kind, v: m.v }); return _own; }
+V.syncProps = function () {
+  W3.propAt = { x: U.uFocus.value.x, z: U.uFocus.value.z };
+  const own = mapOwn(), list = (typeof gardenPropsNow === 'function' ? gardenPropsNow() : GardenIslandLayout.data.static).map(p => { const m = own.get(p.id); return m ? Object.assign({}, p, m) : p; }), seen = new Set(); let v = 0;
+  if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const has = new Set(list.map(p => p.id)); for (const p of GardenIslandLayout.data.static) if (p.added && !has.has(p.id)) list.push(p); }   // (the new map's own houses: nobody's shop, always there)
+  for (const p of list) {
+    const nm = PROP_NAME[p.id], id = nm ? nm[0] : V.has(p.id) ? p.id : V.has(p.art) ? p.art : V.has('ld-' + p.art) ? 'ld-' + p.art : V.has(p.kind) ? p.kind : null; if (!id) continue; const key = 'prop:' + p.id, sig = [id, p.x, p.y, p.w, p.h, p.turn || 0].join(); seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; const x = p.cx || p.x + p.w / 2, big = p.h > 1 || p.w > 2, y = p.cy || p.y + p.h / 2, pier = /^pier/.test(p.id); let foot = 1e9;
+    if (pier) foot = .2; else { for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) foot = Math.min(foot, V.height(x + a * p.w * .4, y + b * p.h * .4)); if (!big) foot = V.height(x, y); } if (pier) { V.decks = V.decks.filter(d => d.id !== p.id); V.decks.push({ id: p.id, x: p.x - .1, y: p.y - .3, w: p.w + .2, h: p.h + .3, top: () => foot + .12 }); }
+    const mapped = p.cx != null, K = mapped && GardenIslandLayout.data.things.kind[p.kind]; if (mapped && !near6(x, y, p)) { QUEUE.delete(key); if (old) dropItem(key); continue; }
+    wantItem(key, sig, x, y, () => { const at = K && !pier ? seatOf({ x, y, turn: p.turn, K, foot: K.foot }).y : foot, q = build(id, mapped ? { v: p.v == null ? undefined : p.v, roof: V.roofOf ? V.roofOf(p.id, at) : undefined, seed: p.id, id: p.id } : { w: p.w, d: p.h * ZS, v: nm ? nm[1] : seedOf(p.id) % 7, seed: p.id, id: p.id }); foot = at; const it = placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot, ry: -(p.turn || 0) * Math.PI / 180 }); it.model = p.kind; });
+  }
+  for (const k of [...W3.items.keys()]) if (k.startsWith('prop:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('prop:') && !seen.has(k)) QUEUE.delete(k);
+};
+
+/* ---------- things put about to be used (a basket, a telescope, a camp fire): by kind; its old drawing where there is no model ---------- */
+const THING_AS = { scope: 'telescope', fire: 'campfire', logseat: 'log-seat', log: 'log-seat', busker: 'busker-pitch' };
+V.syncThings = function () {
+  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season;
+  for (const r of rows) {
+    if (r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
+    const key = 'thing:' + r.id, w = r.w || r.row && r.row.w || 1, h = r.h || .5, id = [r.kind, r.art, THING_AS[r.art], r.paint, r.paint && 'ld-' + r.paint].find(q => q && V.has(q)); seen.add(key);
+    if (id) { const sig = [id, x, y, w, h].join(); wantItem(key, sig, x, y, () => { const q = build(id, { w, d: Math.max(.5, h) * ZS, seed: r.id, id: r.id }); placeItem(key, 'prop', r.id, q.g, x, y - Math.min(.5, h / 2), { sig, parts: q.parts }); }); continue; }
+    if (mv) continue; let svg = ''; try { const A = _GAW_ART[r.art] || typeof VALE_FOLK_ART !== 'undefined' && VALE_FOLK_ART[r.art]; svg = A ? A({}, false, r.row || r, null) : ''; } catch (e) { svg = ''; } if (!svg || W3.cards.has(key)) continue; const c = new Card(svg); c.kind = 'prop'; c.id = r.id; c.x = x; c.y = y; W3.cards.set(key, c);
+  }
+  for (const k of [...W3.items.keys()]) if (k.startsWith('thing:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('thing:') && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
+};
+/* ---------- planted and placed ---------- */
+/* One shape for every plant of the same kind, age and state (three seeds of each, so a bed is not a row of twins). */
+const plantGeo = new Map();
+function plantMesh(p) {
+  const id = p.def.id, tree = p.def.cat === 'tree', winter = tree && S.season === 'winter', o = { variant: p.variant, ripe: winter ? false : p.ripe, dry: p.dry, hue: p.xh, seed: hash2(p.x * 13 + 5, p.y * 7 + 3) * 3 | 0 }, key = [id, p.stage, o.variant || 0, o.ripe === false ? 0 : 1, o.dry ? 1 : 0, o.hue || '', o.seed].join('/'); let q = plantGeo.get(key);
+  if (!q) { const m = V.mesh(V.plant(id, p.stage, o)), cr = tree && V.plantCrown ? V.plantCrown(id, p.stage, o) : null; q = { m, cr }; plantGeo.set(key, q); m.userData.shared = true; }
+  const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.cr) { const c = new THREE.Mesh(q.cr.geo, q.cr.mat); if (q.cr.depth) c.customDepthMaterial = q.cr.depth; c.castShadow = c.receiveShadow = true; c.userData.shared = true; g.add(c); } return g;
+}
+V.syncWorld = function (m) {
+  if (!S.r || !m) return; W3.model = m; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
+  for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.xh || ''].join();
+    want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
+  for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = build(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
+  for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (!k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
+  V.syncProps(); V.syncThings();
+};
+V.wantCard = function (key, kind, id, d, def, x, y) { if (W3.cards.has(key)) return; let svg = ''; try { svg = typeof gardenDecorArt === 'function' ? gardenDecorArt(def, d) : ''; } catch (e) { svg = ''; } const c = new Card(svg); c.kind = kind; c.id = id; c.x = x; c.y = y; W3.cards.set(key, c); };
+V.parts.push({ frame(dt, t) { if (V.playing && t > (W3.thingT || 0)) { W3.thingT = t + .6; V.syncThings(); } if (V.playing && W3.propAt && Math.abs(W3.propAt.x - U.uFocus.value.x) + Math.abs(W3.propAt.z - U.uFocus.value.z) > 6) V.syncProps(); runQueue(V.frame < 3 ? 120 : 4); const fx = U.uFocus.value.x, fz = U.uFocus.value.z; for (const it of W3.items.values()) if (it.parts) { if (Math.abs(it.x - fx) + Math.abs(it.y * ZS - fz) > 60) continue; for (const p of it.parts) { if (!p.live) continue; if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) { const ax = p.axis || 'x'; p.node.rotation[ax] = p.r0[ax] + Math.sin(t * 1.6 + it.x) * p.sway; } if (p.flicker) { const q = Math.sin(t * 11 + it.x * 3) * .5 + Math.sin(t * 17.3 + it.y * 5) * .5; p.node.scale.set(1 - q * .06, 1 + q * .14, 1 - q * .06); } if (p.night) p.node.visible = U.uNight.value > .25; if (p.frame) p.frame(dt, t, p.node); } } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
+
+/* ---------- the pointer ---------- */
+V.pick = function (sx, sy, extra) {
+  nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, g = V.point(sx, sy), gd = g ? R.origin.distanceTo(v0.set(g.x, V.height(g.x, g.y), g.y * ZS)) : 1e9; let best = null, bd = 1e9;
+  const test = (box, hit, pad) => { _box.copy(box); if (pad) _box.expandByScalar(pad); if (!R.intersectBox(_box, _hit)) return; const d = R.origin.distanceTo(_hit); if (d < bd) { bd = d; best = hit; } };
+  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
+  if (best && bd < gd + .8) return { kind: best.kind, id: best.id, item: best, at: g }; const flat = g && [...W3.items.values()].find(it => it.flat && g.x >= it.box.min.x && g.x <= it.box.max.x && g.y * ZS >= it.box.min.z && g.y * ZS <= it.box.max.z); if (flat) return { kind: flat.kind, id: flat.id, item: flat, at: g }; return { kind: 'ground', at: g };
+};

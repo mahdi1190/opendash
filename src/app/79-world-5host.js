@@ -121,6 +121,8 @@ function worldHostWorldPrepare(spec, o) {
     if (worldHostWorldReady(spec, season)) return true;
     if (world) { worldHostWorldAdopt(spec, season, world); return true; }
     if (o.build === false) return false;
+    if (typeof a3dCalm === 'function') await a3dCalm();   // never under a 3D opening (78-anim-openings3d.js)
+    if (worldHostWorldReady(spec, season)) return true;
     // built in an idle period (one task: worldBuild has no steps; a returning load never gets here, it restores)
     // (o.now: the opening's own scene, with the splash over the page: the next task, not an idle period)
     await new Promise((res) => (o.now ? (f) => setTimeout(f, 0) : _wh5Idle)(() => {

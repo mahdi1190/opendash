@@ -32,6 +32,36 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.0.2] - 2026-12-26
+
+### Fixed
+
+- The update to version 3 could stop with "The move would lose 1 things" and go back to the old version. The check on your garden's start date was wrong; nothing was ever lost.
+
+## [3.0.1] - 2026-12-26
+
+### Fixed
+
+- The first start after an update could look stuck for many minutes. The safety copy of your data no longer includes the previous version of the app, copies several files at once, and says how far it has got.
+
+## [3.0.0] - 2026-12-26
+
+The garden is rebuilt from the ground up: Fleetwater Vale is now a real 3D place. Your level, coins, collections and belongings all come with you. Plants and decorations move to the matching part of the new map, or into storage when there is no room, and a backup is saved first.
+
+### Added
+
+- A new 3D look for the whole garden: hand-built buildings, trees, people, animals, weather, snow, and light that follows the hour.
+- A new and far bigger map with hills, cliffs and water, and two more floors: cellars, a mine, a crypt and sea caves below; towers, rooftops, a viaduct and a treehouse above. Get between them by ladder, stair, rope, lift, hatch and zip wire.
+- Rides across the vale, and big things to build together over time.
+- Things move as you use them: doors open, lids lift, ladders are climbed rung by rung, and building, digging, watering and fishing are all acted out.
+- "The Understory", an optional mystery for adults. It deals with sexual violence and murder through evidence, testimony and what people leave unsaid; neither is ever shown. It stays off until you turn it on, any scene can be skipped, and helplines are always one click away.
+- The opening scenes are filmed in 3D, with special ones for the first snow, midsummer, the harvest moon, storms and New Year's Eve. Computers that cannot manage it show the drawn scenes as before.
+
+### Changed
+
+- The garden runs much faster on large screens, and draws a little smaller for a moment when a computer needs the help.
+- Friends see which floor you are on, and can follow you underground or up a tower. Both of you need this version to play together.
+
 ## [2.77.0] - 2026-12-26
 
 ### Added

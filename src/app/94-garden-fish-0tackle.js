@@ -66,7 +66,9 @@ function _gtIslandCoastal() {
     ['reed-bank', boat.x - 2, pier.y + 2, 30], ['lily-pads', pier.x + pier.w + 3, pier.y + 4, 30],
     ['weed-bed', boat.x - 1, boat.y + 2, 90], ['sunken-log', pier.x + pier.w + 3, boat.y + 4, 90],
     ['cold-spring', W.cols - 2, pier.y - 5, 90], ['drop-off', pier.x - 3, end + 2, 210], ['old-wreck', pier.x + pier.w + 3, end + 3, 210],
-  ], spots = {};
+  ], spots = {}, six = GARDEN_WORLD.v >= 6;
+  // (map 6: the pier stands in deeper water and the boat lies against it, so the places are set out from the pier's two sides)
+  if (six) { const L = pier.x, R = pier.x + pier.w, T = pier.y; targets.splice(0, 4, ['reed-bank', L - 5, T, 30], ['lily-pads', R + 6, T, 30], ['weed-bed', L - 5, T + 3, 90], ['sunken-log', R + 6, T + 3, 90]); targets.splice(5, 2, ['drop-off', L - 6, end, 330], ['old-wreck', R + 6, end + 3, 480]); }
   for (const [id, x, y, depth] of targets) {
     let nearest = null;
     for (const points of data.coast.land) {

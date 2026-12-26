@@ -29,7 +29,11 @@ const GDZ_STRICT = Object.freeze({
   groundOther: Object.freeze(['grass', 'flowers', 'bark']),
 });
 function _gdzsThe(name) { return String(name || 'that').replace(/^(The|An|A) /, (w) => w.toLowerCase()); }
-function _gdzsPlazas() { return [GDZ_STRICT.heart].concat(GARDEN_LAND_SQUARES); }
+const _gdzs6 = { D: null, rows: null };
+function _gdzsPlazas() {
+  if (GARDEN_WORLD.v < 6) return [GDZ_STRICT.heart].concat(GARDEN_LAND_SQUARES);
+  const D = gardenIslandData(), W = GARDEN_WORLD; if (_gdzs6.D !== D) { _gdzs6.D = D; _gdzs6.rows = ((D.presentation || {}).plazas || []).map(p => [p.x, p.y, p.rx * W.cellW, p.ry * W.cellH]); } return _gdzs6.rows;   // (the squares the map itself paves)
+}
 /** How far into a plaza this point is: under 1 is on it, under GDZ_STRICT.plazaMiddle in its middle. */
 function _gdzsPlazaAt(x, y) { const W = GARDEN_WORLD; let best = 9; for (const [cx, cy, rx, ry] of _gdzsPlazas()) best = Math.min(best, Math.hypot((x - cx) * W.cellW / rx, (y - cy) * W.cellH / ry)); return best; }
 
@@ -134,7 +138,7 @@ function _gdzsProtected(x, y, w, h, selfId) {
   for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) {
     if (_gdzsPlazaAt(cx + 0.5, cy + 0.5) < GDZ_STRICT.plazaMiddle) return 'The middle of a plaza stays open. Try nearer its edge.';
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (gardenIsWater(cx + dx, cy + dy)) return 'The water’s edge stays clear. Try a step back from it.';
-    for (const brook of GARDEN_LAND_BROOKS) for (const [bx, by] of brook) if (Math.abs(bx - cx - 0.5) <= G + 0.5 && Math.abs(by - cy - 0.5) <= G + 0.5) return 'The brook and the falls stay as they are. Try further from them.';
+    for (const brook of GARDEN_WORLD.v >= 6 ? [] : GARDEN_LAND_BROOKS) for (const [bx, by] of brook) if (Math.abs(bx - cx - 0.5) <= G + 0.5 && Math.abs(by - cy - 0.5) <= G + 0.5) return 'The brook and the falls stay as they are. Try further from them.';
   }
   for (const id of GDZ_STRICT.landmarks) {
     if (id === selfId) continue;

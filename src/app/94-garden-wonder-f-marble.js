@@ -84,6 +84,7 @@ function _gmarClearSite(x, y, scenery) {
 }
 function _gmarSites() {
   const sites = [[21.5, 12.5], [19.5, 12.5], [20.5, 12.5], [20.5, 10.5], [20.5, 11.5], [22.5, 12.5], [24.5, 12.5], [29.5, 11.5], [10.5, 11.5], [46.5, 17.5]], seen = new Set(sites.map(p => p.join('|')));
+  if (GARDEN_WORLD.v >= 6) { const S = GARDEN_WORLD.start, out = []; for (let r = 2; r <= 16; r++) for (let a = 0; a < r * 5; a++) { const t = a / (r * 5) * Math.PI * 2; out.push([Math.floor(S.x + Math.cos(t) * r) + .5, Math.floor(S.y + 5 + Math.sin(t) * r) + .5]); } return out; }   // (the nearest open ground to where you arrive)
   for (let y = 6.5; y <= 20.5; y++) for (let x = 5.5; x <= 46.5; x++) { const key = x + '|' + y; if (!seen.has(key)) { seen.add(key); sites.push([x, y]); } }
   return sites;
 }

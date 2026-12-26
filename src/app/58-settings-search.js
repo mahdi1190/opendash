@@ -127,6 +127,7 @@ const SETTINGS_SEARCH_CATALOG = {
     ['Animate anyway', 'Override this device’s reduced-motion request.'],
     ['Intensity', 'Off, subtle, standard or playful motion.'],
     ['Opening', 'The opening animation on every load, daily or off.', 'welcome intro logo'],
+    ['Opening scenes in 3D', 'Show the opening’s places as 3D worlds, or as drawings.', '3d webgl graphics slow drawn old'],
     ['Animations', 'Animate weather, scenes and moving text.'],
     ['Celebrate completed tasks', 'Small celebrations when you finish a task.', 'confetti'],
     ['Your keyword rules', 'Match words in titles to animation scenes.'],

@@ -1,0 +1,52 @@
+// server/routes/garden-3d.mjs - the app's 3D worlds (src/vale3d/*.js drawn with vendor/three), each as one script.
+//
+//   GET /api/garden-3d.js    -> three.js, then the garden's src/vale3d files in name order inside one function. Loaded by
+//                               src/app/94-garden-vale3d.js the first time the garden opens; nothing else on the page waits for it.
+//   GET /api/openings-3d.js  -> the day's opening scenes: a much smaller set (its own files, 85*, and the few the garden shares
+//                               with it). Everything, three.js included, stays inside Opening3DBoot, so it never meets the garden's copy.
+//   GET /api/garden-3d-land -> the baked land (assets/garden/island-v6-fields.bin).
+//
+// Read-only: it joins files of the app itself, never anything named by the request. Kept in memory until a file changes.
+import { createHash } from 'node:crypto';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
+const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
+const OPENING = /^85/, SHARED = /^(00|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
+const kept = {};
+
+async function script(name, wants, wrap) {
+  const files = [THREE_JS, ...(await readdir(DIR)).filter(f => /^[\w.-]+\.js$/.test(f) && wants(f)).sort().map(f => join(DIR, f))];
+  const key = (await Promise.all(files.map(async f => { const s = await stat(f); return s.size + ':' + s.mtimeMs; }))).join('|');
+  if (kept[name] && kept[name].key === key) return kept[name];
+  const [three, ...parts] = await Promise.all(files.map(f => readFile(f, 'utf8')));
+  const body = wrap(three, parts.join('\n'));
+  return (kept[name] = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` });
+}
+export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src) => `${three}\n;window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
+export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
+
+/** The baked land of the vale (heights, shores, paths), as the map maker wrote it: unpacked by V.unpackLand (src/vale3d/10-land.js). */
+const LAND = join(ROOT, 'assets', 'garden', 'island-v6-fields.bin'); let land = { key: '', body: null, tag: '' };
+async function garden3dLand() { const s = await stat(LAND), key = s.size + ':' + s.mtimeMs; if (land.key === key) return land; const body = await readFile(LAND); land = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` }; return land; }
+
+export default function register(app) {
+  app.route({
+    path: '/api/garden-3d-land', method: 'GET', methodError: 'GET only', quiet: true,
+    handler: async (c) => {
+      const s = await garden3dLand(), head = { ETag: s.tag, 'Cache-Control': 'private, no-cache' };
+      if (String(c.req.headers['if-none-match'] || '') === s.tag) return c.send(304, '', 'application/octet-stream', head);
+      c.send(200, s.body, 'application/octet-stream', head); return undefined;
+    },
+  });
+  for (const [path, make] of [['/api/garden-3d.js', garden3dScript], ['/api/openings-3d.js', openings3dScript]]) app.route({
+    path, method: 'GET', methodError: 'GET only', quiet: true,
+    handler: async (c) => {
+      const s = await make(), head = { ETag: s.tag, 'Cache-Control': 'private, no-cache' };
+      if (String(c.req.headers['if-none-match'] || '') === s.tag) return c.send(304, '', 'text/javascript; charset=utf-8', head);
+      c.send(200, s.body, 'text/javascript; charset=utf-8', head); return undefined;
+    },
+  });
+}

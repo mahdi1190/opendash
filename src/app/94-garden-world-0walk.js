@@ -97,6 +97,7 @@ function _gwBuildSolids(m) {
     for (let cy = Math.floor(y0); cy <= Math.floor(y1 - 1e-6); cy++) for (let cx = Math.floor(x0); cx <= Math.floor(x1 - 1e-6); cx++) { const k = cx + ',' + cy; (at.get(k) || at.set(k, []).get(k)).push(r); }
     return r;
   };
+  if (GARDEN_MAP6) { _m6OwnSolids(m, add); if (typeof gardenKitSolids === 'function') { try { for (const b of gardenKitSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } } return { list, at }; }   // (what the map itself stands is one list: 94-garden-world-1map6.js)
   for (const p of m.plants) {
     if (!gardenPlantBlocks(p)) continue;
     const fp = p.fp || 1, cx = p.x + fp / 2, foot = p.y + fp - 0.08, w = fp > 1 ? 0.5 : 0.4, d = fp > 1 ? 0.32 : 0.28;
@@ -448,7 +449,7 @@ function _gwFormInPoly(F, x, y) {
 }
 /** Do feet (half width fx, half depth fy, in cells) at x, y touch one of the boxes (or a landform's outline)? */
 function _gwSolidHit(x, y, fx, fy) {
-  const S = _gw.solids; if (!S || !S.list.length) return false;
+  const S = _gw.solids; if (!S || !S.list.length || GARDEN_MAP6 && _m6.pl) return false;
   const C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows, ix = S.ixN === S.at.size ? S.ix : _gwSolidIx(S);   // (speed3: the cell's boxes by number, not a key string a cell)
   for (let cy = Math.floor(y - fy); cy <= Math.floor(y + fy); cy++) for (let cx = Math.floor(x - fx); cx <= Math.floor(x + fx); cx++) {
     const rs = cx >= 0 && cy >= 0 && cx < C && cy < R ? ix[cy * C + cx] : S.at.get(cx + ',' + cy); if (!rs) continue;
@@ -485,6 +486,7 @@ function gardenLockedPlotOpenToFeet(x, y, id) {
  *  (a level-up opens land) is built in short slices between frames by _gwGridJobStep, so no frame waits for the whole map. */
 function _gwBuildGrid(m) { const it = _gwBuildGridRows(m); let r; while (!(r = it.next()).done); return r.value; }
 function* _gwBuildGridRows(m) {
+  if (GARDEN_MAP6) return _m6Grid(m, 0);
   const W = GARDEN_WORLD, g = new Uint8Array(W.cols * W.rows), otherWater = new Uint8Array(g.length), waterCover = new Uint8Array(g.length), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
   const lvl = m.level.level;
   // a shut village field stops the feet along its painted outline (_gwBuildSolids); its cells only steer the routes round it
@@ -575,8 +577,9 @@ function _gwRouteSourceInputs(m) {
   return values;
 }
 function _gwGrid(m, groundOnly) {
+  if (GARDEN_MAP6 && _m6.pl && !groundOnly) return _m6SheetGrid(_m6.pl);
   if (_gw.boat && !groundOnly) return _gwContinuousBoatGrid(m);
-  const mm = m || gardenHere(), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(mm) : null, otherShapes = typeof gardenOtherWaterShapes === 'function' ? gardenOtherWaterShapes(mm) : null, state = _gwRouteState();
+  const mm = m || gardenHere(), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(mm) : null, otherShapes = !GARDEN_MAP6 && typeof gardenOtherWaterShapes === 'function' ? gardenOtherWaterShapes(mm) : null, state = _gwRouteState();   // (map 6 keeps its waters in its own fields: compared here, the grid was made again every picture)
   const key = (mm.visit ? mm.visit.key : _gd.memoKey) + '|' + gardenLevelLandSig(mm.level.level) + '|' + (typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0) + '|' + (shore && shore.revision || 0) + '|' + gardenPierDeckSignature() + '|' + (_gwTrunkSig() || '') + '|' + (typeof gardenOrchardShortcutSig === 'function' ? gardenOrchardShortcutSig() : '');
   // a placed thing moved aside (gardenAffordRev): only what stops the feet is made again (15 ms), its foot's box goes with it; the grid and
   // its prepared routes (about 280 ms) stay
@@ -664,7 +667,7 @@ function _gwGridJobStep() {
 function _gwContinuousBoatGrid(m) {
   const land = _gwGrid(m || gardenHere(), true), to = gardenLakeOpenTo(), key = land.routeRevision + '|boat:' + to;
   if (_gw.boatGrid && _gw.boatGridKey === key && _gw.boatGrid.landGrid === land) { _gw.boatGrid.model = land.model; return _gw.boatGrid; }
-  const grid = new Uint8Array(land.length); Object.assign(grid, { hard: land.hard, otherWater: land.otherWater, waterCover: land.waterCover, shore: land.shore, otherShapes: land.otherShapes, otherBuckets: land.otherBuckets, noShapes: land.noShapes, landGrid: land, model: land.model, anchors: new Map(), probe: {}, contact: {}, liquid: true, waterTo: to });
+  const grid = new Uint8Array(land.length); Object.assign(grid, { hard: land.hard, otherWater: land.otherWater, waterCover: land.waterCover, shore: land.shore, otherShapes: land.otherShapes, otherBuckets: land.otherBuckets, noShapes: land.noShapes, landGrid: land, model: land.model, anchors: new Map(), probe: {}, contact: {}, liquid: true, waterTo: to, six: land.six, sheet: 0 });
   _gwPrepareRouteGrid(grid); _gw.routeGridStats.boatPreparations++; _gw.boatGrid = grid; _gw.boatGridKey = key; return grid;
 }
 function _gwHardFeet(grid, x, y, fx, fy) {
@@ -674,6 +677,7 @@ function _gwHardFeet(grid, x, y, fx, fy) {
   return true;
 }
 function _gwGridFeet(grid, x, y, fx, fy) {
+  if (grid.six) return _m6GridFeet(grid, x, y, fx, fy);
   if (!_gwHardFeet(grid, x, y, fx, fy)) return false;
   if (grid.liquid && y + fy >= grid.waterTo) return false;
   if (!grid.liquid && !grid.otherShapes && grid.otherWater) { const W = GARDEN_WORLD; for (let cy = Math.floor(y - fy); cy <= Math.floor(y + fy); cy++) for (let cx = Math.floor(x - fx); cx <= Math.floor(x + fx); cx++) if (grid.otherWater[cy * W.cols + cx]) return false; }
@@ -691,6 +695,7 @@ function _gwWaterProbe(grid, x, y, fx, fy) {
 }
 function _gwPrepareRouteGrid(grid) { const it = _gwPrepareRouteGridRows(grid); while (!it.next().done); }
 function* _gwPrepareRouteGridRows(grid) {
+  if (grid.six) { yield* _m6Prepare(grid); return; }
   // Only cells touched by a continuous shoreline need extra edge clearance.
   // Two dry cell centres can still have a wet bank tip between them.
   const shoreCells = grid.shoreCells = new Uint8Array(grid.length);
@@ -764,6 +769,7 @@ function _gwGridNow(groundOnly) {
   // simulation step. Checking the clock and rebuilding its revision string for
   // every corner of every foot made route sampling needlessly expensive.
   if (_gw.boat && !groundOnly) return _gwContinuousBoatGrid(null);
+  if (GARDEN_MAP6 && _m6.pl) return _m6SheetGrid(_m6.pl);   // (another floor: its own map)
   if (_gw.routePin) return _gw.routePin;   // (speed3) inside one route search: the grid it began with (_gwRoute), not the clock and the revision string again for every point it tests
   if (_gw.frameActive && _gw.frameGrid && _gw.frameGrid === _gw.grid && _gw.frameRev === _gd.rev && _gw.frameWorks === _GD_WORKS_REV) return _gw.frameGrid;
   // Read the resident revision here; do not derive the shoreline for every
@@ -1896,14 +1902,14 @@ function _gwSaveSoon() {
   const key = _gwPositionKey(); if (!key || !_gwOutdoorPosition({ x: _gw.px, y: _gw.py })) return;
   if (GARDEN_WORLD.v >= 3 && typeof gardenWorldReady === 'function' && !gardenWorldReady()) return;
   _gw.saveDue = performance.now() + 1200; _gw.savePosKey = key;
-  _gw.saveX = Math.round(_gw.px * 10) / 10; _gw.saveY = Math.round(_gw.py * 10) / 10;
+  _gw.saveX = Math.round(_gw.px * 10) / 10; _gw.saveY = Math.round(_gw.py * 10) / 10; _gw.savePl = gardenLayer();
   if (!_gw.saveT) _gw.saveT = setTimeout(_gwSavePosition, 1200);
 }
 function _gwSavePosition() {
   _gw.saveT = 0;
   const wait = _gw.saveDue - performance.now();
   if (wait > 1) { _gw.saveT = setTimeout(_gwSavePosition, wait); return; }
-  const key = _gwPositionKey(), point = { x: _gw.saveX, y: _gw.saveY };
+  const key = _gwPositionKey(), point = { x: _gw.saveX, y: _gw.saveY, ...(_gw.savePl ? { pl: _gw.savePl } : {}) };
   if (!key || key !== _gw.savePosKey || !_gwOutdoorPosition(point) || typeof gardenVisitOn === 'function' && gardenVisitOn()) return;
   if (GARDEN_WORLD.v >= 3 && typeof gardenWorldReady === 'function' && !gardenWorldReady()) return;
   const value = GARDEN_WORLD.v >= 3 ? { wv: GARDEN_WORLD.v, lh: GARDEN_WORLD.lh, ...point } : point;
@@ -1931,6 +1937,7 @@ function _gwSavedPos() {
     const tagged = current && current.wv === GARDEN_WORLD.v && current.lh === GARDEN_WORLD.lh;
     const legacyRaw = tagged ? null : localStorage.getItem(GW_POS_KEY), legacy = legacyRaw ? JSON.parse(legacyRaw) : null;
     const before = tagged ? current : legacy;
+    if (GARDEN_MAP6) { const q = tagged && current && (current.pl === 1 || current.pl === 2) ? current.pl : 0; if (q !== _m6.pl) { _m6.pl = q; _gw.gq = null; } }
     // A raw legacy foot becomes a current foot only after the real new coast,
     // solids and current owned access have accepted or relocated it.
     const point = _gwRestorePosition(before); if (!point) return null;
@@ -2087,6 +2094,7 @@ function gardenWorldPick(it, cell, ev, m) {
   if (!_gw.on) return { kind: 'none' };
   const raw = _gwPointAt(ev) || (cell ? { x: cell.x + 0.5, y: cell.y + 0.5 } : null);
   if (!raw) return { kind: 'none' };
+  if (typeof gardenLayer === 'function' && gardenLayer()) return { kind: 'ground', pt: { x: raw.x, y: raw.y }, cell: { x: Math.floor(raw.x), y: Math.floor(raw.y) } };   // (map v6) on a bridge overhead or under the ground, a click is only ever a walk: the land's own things are on another floor
   // the sky above the garden and the edges are not dead: a click there is a click on the nearest ground
   const WD = GARDEN_WORLD, pt = { x: Math.max(0.2, Math.min(WD.cols - 0.2, raw.x)), y: Math.max(0.2, Math.min(WD.rows - 0.2, raw.y)) };
   const sprite = _gdpTool() === 'hand' ? _gwSpriteAt(raw) : null;   // first, even on a roof: a robin on the shop is the robin, not the shop (a tool in your hand means the plant)

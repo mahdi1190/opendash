@@ -33,6 +33,11 @@ const _GRG_WATER_ROWS = [
 const _GRG_POOL_LIKE = Object.freeze({ 'ls-lily-pool': /lily|pipefish|reed|weed|sunfish|bluegill|crappie/, 'ls-deep-pool': /catfish|burbot|snakehead|bowfin|gar$|eel/, 'ls-clear-pool': /clear|pearl|silver|glass/, 'ls-moon-pool': /moon|night/, 'ls-sedge-pool': /pike|perch|sedge/, 'ls-stone-pool': /bass|stone|rock/ });
 function gardenIslandBasinHomeIds(id) {
   // Fleetwater Vale (v5) gives the waters their own places along the river; v4 kept them in three basins.
+  // map 6: by what each water is (its row's river, its own id), so another reach of the same river is the same home
+  if (GARDEN_WORLD.v >= 6) {
+    const row = (gardenIslandData().freshwater || []).find(w => w.id === id) || {}, river = { brook: ['brook'], race: ['race'], gorge: [], river: [], cut: [], 'hatch-race': [] }[row.river]; if (river) return river;
+    return /^marsh/.test(id) ? ['frogpool'] : { pond: ['pond'], 'high-water': ['falls'], tarn: ['tarn'], spring: ['spring'], 'allotment-pool': ['folly', 'light'], 'orchard-pool': ['cider'], 'orchard-dip': ['dip'] }[id] || [];
+  }
   if (GARDEN_WORLD.v >= 5) {
     const pres = gardenIslandData().presentation || {}, race = pres.millRace || '';
     const homes = { pond: ['pond', 'falls'], tarn: ['tarn'], spring: ['spring'], 'brook-2': ['brook'], 'allotment-pool': ['folly', 'light'], 'river-4': ['frogpool'], 'orchard-pool': ['cider'], 'orchard-dip': ['dip'] };   // (round 3: the dip is its own warm pool under the orchard bank, vale-orchard.json) (the frog pool's kinds are on the Field Journal's Millwater page: the marsh below the bird hide)
@@ -88,6 +93,12 @@ function gardenIslandFishCoastOdds(odds, band) {
 }
 function gardenIslandBasinPatchHomes(pool, centre) {
   const mx = pool.wet.x + pool.wet.w / 2, my = pool.wet.y + pool.wet.h / 2;
+  if (GARDEN_WORLD.v >= 6) {
+    if (pool.id === 'high-water' || pool.river === 'gorge' || pool.river === 'hatch-race') return ['falls', 'pond'];   // (under the falls, and what runs to and from there)
+    if (pool.river === 'river' || pool.river === 'cut') return ['pond'];   // (what leaves the Mere keeps the Mere's fish)
+    if (pool.id === 'allotment-pool') return centre.x < mx ? ['folly'] : ['folly', 'light'];
+    return gardenIslandBasinHomeIds(pool.id).slice();
+  }
   // v5: the plunge pool under Fleet Falls is the Mere's north-west corner; the rest is the Mere.
   if (GARDEN_WORLD.v >= 5 && pool.id === 'pond') return centre.x < mx - 2 && centre.y < my ? ['falls', 'pond'] : ['pond'];
   // The Mere's outlet keeps its existing fish through the two upstream
@@ -105,8 +116,12 @@ function gardenIslandBasinPatchHomes(pool, centre) {
 }
 function _grgIslandBasin(id) { return (gardenIslandData().freshwater || []).find(pool => gardenIslandBasinHomeIds(pool.id).includes(id)) || null; }
 function _grgIslandHomeZone(home) { const p = gardenJournalPage(home.r); return p ? p.zone : 0; }
+/** Where a water is, as a small box: a pool's own; for a long stream on map 6, the reach by its first bridge (its whole box is mostly dry land). */
+function _grgBasinBox(pool) {
+  const c = GARDEN_WORLD.v >= 6 && pool.river && ((gardenIslandData().presentation || {}).crossings || []).find(q => q.over === pool.river); return c ? { x: Math.round(c.x) - 2, y: Math.round(c.y) - 2, w: 5, h: 5 } : pool.wet;
+}
 const GARDEN_REGION_WATERS = _gdRows(_GRG_WATER_ROWS.map(w => {
-  if (GARDEN_WORLD.v >= 4 && !w.room) { const pool = _grgIslandBasin(w.id); if (pool) return Object.assign({}, w, pool.wet, { islandBasin: pool.id }); }
+  if (GARDEN_WORLD.v >= 4 && !w.room) { const pool = _grgIslandBasin(w.id); if (pool) return Object.assign({}, w, _grgBasinBox(pool), { islandBasin: pool.id }); }
   if (w.area !== 'pond') return w;
   const p = gardenArea('pond').water;   // derived, so it stays with the pond
   return Object.assign({}, w, { x: p.x + p.w - 2, y: p.y, w: 2, h: p.h });

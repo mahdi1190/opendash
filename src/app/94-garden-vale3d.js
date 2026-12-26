@@ -1,0 +1,92 @@
+/* ============================================================
+   THE GARDEN IN 3D (src/vale3d, served as one script by server/routes/garden-3d.mjs). The game is the same game: its walking,
+   collisions, folk, friends, tools and saves run exactly as before in the native scene, which simply is not drawn while the 3D
+   world stands in front of it. A press or a click is turned from the 3D view into the same places and things the game knows.
+     GardenVale3D.wanted()   the player's graphics choice      GardenVale3D.on()   the 3D world is what you see now
+   If it cannot start (no graphics card, an old browser) the painted garden is still there underneath and shows instead.
+   ============================================================ */
+window.GardenVale3D = (function () {
+  'use strict';
+  let V = null, fields = null, loading = null, st = null, failed = '';
+  const wanted = () => { try { const e = _gdpPrefs().renderEngine; return !failed && e !== 'standard' && e !== 'painted'; } catch (e) { return false; } };
+  const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
+  function load() {
+    if (V) return Promise.resolve(V); if (loading) return loading;
+    if (fields && window.Vale3DBoot) { V = window.Vale3DBoot(); V.fields = fields; return Promise.resolve(V); }   // every visit starts from nothing: no part remembers the last world
+    const land = fetch('/api/garden-3d-land').then(r => { if (!r.ok) throw new Error('The land could not be loaded.'); return r.arrayBuffer(); }); land.catch(() => { /* told below */ });
+    loading = new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); }).then(async v => { await v.unpackLand(await land); fields = v.fields; return v; }).catch(e => { loading = null; throw e; });
+    return loading;
+  }
+  function hostOf(s) { const h = document.createElement('div'); h.className = 'gd-v3'; h.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden'; s.host.appendChild(h); return h; }
+  /** Called by the native runtime once its own game is ready, before it shows. Never throws: on any trouble the painted garden shows. */
+  async function attach(s) {
+    detach(); if (!wanted()) return false; const me = st = { s, dead: false, shown: false, key: '' };
+    try { await load(); if (me.dead || s.dead) return false; me.host = hostOf(s); V.start(me.host, { season: s.model.season }); V.playing = true; V.syncWorld(s.model); frame(performance.now(), true); me.shown = true; me.lost = (e) => { e.preventDefault(); fail('the graphics card let go'); }; V.stage.r.domElement.addEventListener('webglcontextlost', me.lost); me.ro = new ResizeObserver(() => { if (!me.dead && V.stage.r) V.resize(); }); me.ro.observe(me.host); return true; }
+    catch (e) { fail(e); return false; }
+  }
+  function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); detach(); if (window.GardenNative && GardenNative.active()) { try { GardenNative.sync(); } catch (x) { /* painted garden */ } } }
+  function detach() { const me = st; if (!me) return; st = null; me.dead = true; try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V && V.stage.r) { V.stage.r.domElement.removeEventListener('webglcontextlost', me.lost); V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); if (V) { V = null; loading = null; } }
+  function sync(m) { if (st && !st.dead && V && V.stage.r) { try { V.syncWorld(m); if (m && m.season && m.season !== V.stage.season) V.setSeason(m.season); } catch (e) { console.error('[garden 3D] sync', e); } } }
+  const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
+  function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
+  function shortDay(m) { const s = m && m.season; return s === 'winter' ? 1 : s === 'autumn' ? .55 : s === 'spring' ? .2 : 0; }
+  function frame(now, snap) {
+    const me = st; if (!me || me.dead || !V || !V.stage.r) return; const room = GardenNative.inRoom(), own = room && houseIn(), sp = room && !own ? special() : null, mine = own || !!sp; if (me.host.hidden !== (room && !mine)) me.host.hidden = room && !mine; if (sp) { V.U.uSnow.value = 0; specialFrame(now, sp); return; } if (mine) { if (V.inside.sp) closeRoom(); V.U.uSnow.value = 0; roomFrame(now); return; } if (V.inside && V.inside.on) closeRoom(); if (room) return;
+    const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
+    V.stage.cam.want = c.mode === 'fit' ? 74 : c.temporary ? (c.activity === 'fishing' ? 11 : 10) / Math.max(.5, z) : DIST[Math.max(0, Math.min(7, Math.round(z)))]; void p;
+    const rain = m && m.rain || {}, fz = m && m.snow || {}; U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
+    V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); V.tick(now); const sc = V.cine, F = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null; if (sc) sc(V.dt); else { let x = _gw.px, y = _gw.py - .35; if (F) { x = (x + F.bx) / 2; y = (y + F.by) / 2; } V.aim(x, y, V.dt, snap); } view(); hole(); V.draw();
+  }
+  /** The patch of land in view, in the painted garden's pixels: what the game asks before it wakes a bug or shows a sign. */
+  function view() { const W = GARDEN_WORLD, S = V.stage, a = V.point(0, 0) || { x: 0, y: 0 }, b = V.point(S.w, 0) || a, d = V.point(S.w / 2, S.h) || a, x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.max(-6, Math.min(a.y, b.y)), C = _gw.cam; C.x = x0 * W.cellW; C.y = W.sky + y0 * W.cellH; C.w = Math.max(60, (x1 - x0) * W.cellW); C.h = C.vh = Math.max(60, (d.y - y0) * W.cellH); C.goal = C; }
+  /** Whatever stands between the camera and you melts away round you. */
+  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), q = V.project(_gw.px, _gw.py, .75), at = V.U.uHead.value, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - .9; H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
+  const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
+  function point(cx, cy) { const b = boxOf(); return V.point(cx - b.left, cy - b.top) || { x: _gw.px, y: _gw.py }; }
+  function project(x, y, lift) { return V.project(x, y, (lift || 0) / 42); }
+  /* ---------- your own house, indoors (src/vale3d/66-inside.js): the same room, seen in 3D ---------- */
+  const houseIn = () => !!(V && V.inside && V.room && typeof _hsInside === 'function' && _hsInside() && _grm.S.pieces);
+  const special = () => { const R = V && V.inside && GardenNative.inRoom() && typeof _grm !== 'undefined' && _grm.on && !houseIn() ? _grm.R : null; if (!R || !R.id || st.noRoom === R.id) return null; if (!V.special) return null; if (st.spId !== R.id) { st.spId = R.id; let q = null; try { q = V.special(R.id, R); } catch (e) { q = null; } st.spOk = !!q; } return st.spOk ? R : null; };
+  const inside = () => !!(st && st.shown && !st.dead && V && V.inside && (V.inside.on || houseIn() || special()) && GardenNative.inRoom());
+  function pieceRow(p) { const def = gardenDecor(p.d), sh = houseShape(def); return sh ? { u: p.u == null ? 'held' : p.u, d: p.d, v: p.v | 0, x: p.x, y: p.y, z: p.z || 0, r: p.r | 0, l: sh.lit && p.l ? 1 : 0, hp: sh.hp, w: sh.w, h: sh.h, span: sh.hp === 'string' && typeof houseSpan === 'function' ? houseSpan(p.v) : 0 } : null; }
+  function roomWant() { const R = _grm.R, H = _grm.S, P = _hsPaintParams(R), carry = H.carry && H.carry.u; return { key: [R.slot, P.wall, P.floor, P.open].join('|'), slot: R.slot, wall: P.wall, floor: P.floor, shell: H.shell || HOUSE_SHELL, pieces: H.pieces.filter(p => p.u !== carry).map(pieceRow).filter(Boolean) }; }
+  function closeRoom() { try { V.inside.close(); } catch (e) { console.error('[garden 3D] room', e); } if (st.tip) { st.tip.remove(); st.tip = null; } st.roomSig = ''; }
+  function roomTip(H, own, at) {
+    const n = own || (H.move || H.carry ? (typeof _hsMovePromptRow === 'function' ? _hsMovePromptRow(_grm.R, H) : null) : _hsNearest(H)); let el = st.tip; if (!n || !n.words) { if (el) el.hidden = true; return; }
+    if (!el) { st.tipWords = null; el = st.tip = document.createElement('div'); el.className = 'gd-v3-tip'; el.style.cssText = 'position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 6px;border-radius:12px;background:#faf3e3;border:2px solid #d9c39a;color:#3b2a1b;font:600 14px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(20,12,6,.35);pointer-events:none'; const k = document.createElement('b'); k.textContent = 'E'; k.style.cssText = 'display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#3b2a1b;color:#faf3e3;font-size:12px'; const w = document.createElement('span'); el.append(k, w); st.host.appendChild(el); }
+    el.hidden = false; if (st.tipWords !== n.words) { st.tipWords = n.words; el.lastChild.textContent = n.words; } const q = at || V.inside.over(n.x, n.y, n.p && n.p.u); el.style.transform = `translate(${Math.round(Math.max(90, Math.min(V.stage.w - 90, q.x)))}px, ${Math.round(Math.max(40, q.y))}px) translate(-50%, -100%)`;
+  }
+  function roomFrame(now) {
+    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
+    const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
+    let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry ? pieceRow(H.carry) : null;
+    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); roomTip(H); V.draw();
+  }
+  function tick(now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000); return t; }
+  function avatarNow() { try { const w = profileWire(profileGet(), {}); return w && w.avatar; } catch (e) { return state.profile && state.profile.avatar; } }
+  /** The hidden rooms and the museum: their own row draws them, from the game's own room and state. */
+  function specialFrame(now, R) {
+    const me = _grm.me; if (!me) return; const t = tick(now), w = { id: R.id, R, S: _grm.S }; if (V.inside.on && (!V.inside.sp || V.inside.sp.id !== R.id)) closeRoom(); if (!V.inside.on && !V.inside.openSpecial(w)) { st.noRoom = R.id; st.spOk = false; return; }
+    const pose = (M) => { let P = null; try { P = _grmPose(M); } catch (e) { P = null; } const p = P && P.pose || ''; return { pose: /walk|run/.test(p) ? '' : p, rod: !!(P && P.rod) }; }, F = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null && _grwa.w ? _gw.fishing : null, fp = F ? _grwRoomPt(_grwa.w, F.bx, F.by) : null, mp = pose(me);
+    V.inside.frameSpecial(V.dt, t, { me: { x: me.x, y: me.y, av: avatarNow(), pose: mp.pose, rod: mp.rod || !!F }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: pose(Q).pose })), cast: fp ? { x: fp.x, y: fp.y, state: F.state } : null, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }, w); specialTip(R); V.draw();
+  }
+  function specialTip(R) {
+    let n = null; try { if (R.play === 'museum' || String(R.id).startsWith('mu-')) { const b = _p1muNearest(R, _grm.S); if (b) n = { id: b.kind === 'slot' ? 'slot-' + b.slot.key : b.id || b.kind, x: b.x, y: b.y, words: b.words || b.tip || b.label || (b.kind === 'slot' ? 'Look closer' : '') }; } else { const M = _grm.me; let bd = 130; if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70) n = { id: 'door', x: 66, y: 540, words: 'Go out' }; else for (const q of _grmAllSpots(R, _grm.S)) { if (q.still) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; n = { id: q.id, x: q.x, y: q.y, words: q.tip || R.tip }; } } } } catch (e) { n = null; }
+    roomTip(null, n && n.words && !_gwFishBusy() ? n : { words: '' }, n && n.words ? V.inside.overSpecial(n.id, n.x, n.y) : null);
+  }
+  /** A press indoors, in the room's own pixels. */
+  function roomPoint(cx, cy) { const b = boxOf(); if (V.inside.sp) return V.inside.pickSpecial(cx - b.left, cy - b.top); const H = _grm.S, sh = H && H.carry ? houseShape(gardenDecor(H.carry.d)) : null, q = V.inside.pick(cx - b.left, cy - b.top, sh ? sh.hp : ''); return { x: q.x, y: q.y }; }
+  /** Which piece that press was on: undefined when this was not asked in 3D. */
+  function roomHit(x, y) { const q = V.inside.sp ? null : V.inside.last; return q && Math.abs(q.x - x) < .6 && Math.abs(q.y - y) < .6 ? (q.piece == null ? null : _grm.S.pieces.find(p => p.u === q.piece) || null) : undefined; }
+  /** Where a prompt for a thing hangs: a little over its top (a person's reach at most for tall things). */
+  function over(r) { const it = V.world.items.get('prop:' + (r.src || r.id)) || V.world.items.get('prop:' + r.id) || V.world.items.get('decor:' + r.id), h = it ? it.box.max.y - V.height(r.x, r.y) : r.carry ? .45 : 1; const q = V.project(r.x, r.y, Math.max(.35, Math.min(1.55, h)) + .16), top = V.project(_gw.px, _gw.py, 1.72), foot = V.project(_gw.px, _gw.py, .1); if (q && top && Math.abs(q.x - top.x) < 130 && q.y > top.y && q.y < foot.y) q.y = top.y; return q; }   // (never across your own face: over your head instead)
+  /** What is under the pointer, as the native runtime's pick() reports it. */
+  function pick(cx, cy) {
+    const b = boxOf(), h = V.pick(cx - b.left, cy - b.top, V.actorBoxes()), w = GardenNative.world(); if (!h || h.kind === 'ground') { const g = h && h.at; return g && w.pickFlat ? w.pickFlat(g.x, g.y) : null; }
+    if (h.kind === 'pet') { const P = h.item.rec && h.item.rec.P; return P && P.node ? { kind: 'pet', node: P.node, depth: 1e6 } : null; } if (h.kind === 'folk') { const v = _vfr.V.get(h.id), S0 = v && v.S; return S0 ? { kind: 'sprite', id: S0.id, model: S0, depth: 1e6, node: S0.node || null } : null; }
+    if (h.kind === 'sprite') { const S0 = h.item.rec && h.item.rec.s; return S0 ? { kind: 'sprite', id: S0.id, model: S0, depth: 1e6, node: S0.node || null } : null; }
+    const row = w.drawingOf(h.kind === 'prop' ? 'prop:' + h.id : h.kind + ':' + h.id); if (row) { const r = { ...row.metadata, depth: row.depth, record: row }; return { ...r, uid: r.uid || (r.model && r.model.uid), prop: r.kind === 'prop' ? r.id : null, land: null, ground: !!(r.model && r.model.def && r.model.def.layer === 'ground'), node: row.node || null }; }
+    return h.kind === 'prop' ? { kind: 'prop', id: h.id, prop: h.id, land: null, depth: 1e6, node: null } : { kind: h.kind, uid: h.id, id: h.id, prop: null, land: null, depth: 1e6, node: null };
+  }
+  return { wanted, on, inside, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
+})();

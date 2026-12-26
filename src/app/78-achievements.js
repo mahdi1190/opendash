@@ -80,7 +80,7 @@ function achCheckSoon(ms) {
     // The first check of a load works out every fact there is (a few hundred ms with a garden): never under the opening's scene, and in an
     // idle moment of the page rather than in the middle of a click. Later ones have the facts kept.
     if (!_ach.first && document.getElementById('od-splash')) { achCheckSoon(1500); return; }
-    const run = () => { _ach.first = true; try { achCheck(); } catch (e) { console.error('[ach]', e); } };
+    const run = async () => { if (typeof a3dCalm === 'function') await a3dCalm(); _ach.first = true; try { achCheck(); } catch (e) { console.error('[ach]', e); } };
     if (!_ach.first && typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 4000 }); else run();
   }, ms == null ? 1500 : ms);
 }
