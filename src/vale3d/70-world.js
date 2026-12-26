@@ -8,7 +8,7 @@ const _box = new THREE.Box3(), _hit = new THREE.Vector3();
 /* A thing in the world: key, mesh, its foot, and a box for the pointer. */
 function placeItem(key, kind, id, node, x, y, o) {
   o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.setScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
-  const b = new THREE.Box3().setFromObject(node); const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12 }; W3.items.set(key, it); return it;
+  const b = new THREE.Box3().setFromObject(node); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12 }; W3.items.set(key, it); return it;
 }
 function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
@@ -64,7 +64,7 @@ V.syncWorld = function (m) {
   V.syncProps();
 };
 V.wantCard = function (key, kind, id, d, def, x, y) { if (W3.cards.has(key)) return; let svg = ''; try { svg = typeof gardenDecorArt === 'function' ? gardenDecorArt(def, d) : ''; } catch (e) { svg = ''; } const c = new Card(svg); c.kind = kind; c.id = id; c.x = x; c.y = y; W3.cards.set(key, c); };
-V.parts.push({ frame(dt, t) { for (const it of W3.items.values()) if (it.parts) for (const p of it.parts) { if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) p.node.rotation.z = p.r0.z + Math.sin(t * 1.6 + it.x) * p.sway; if (p.frame) p.frame(dt, t, p.node); p.node.matrixAutoUpdate = true; } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
+V.parts.push({ frame(dt, t) { const fx = U.uFocus.value.x, fz = U.uFocus.value.z; for (const it of W3.items.values()) if (it.parts) { if (Math.abs(it.x - fx) + Math.abs(it.y * ZS - fz) > 60) continue; for (const p of it.parts) { if (!p.live) continue; if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) { const ax = p.axis || 'x'; p.node.rotation[ax] = p.r0[ax] + Math.sin(t * 1.6 + it.x) * p.sway; } if (p.flicker) { const q = Math.sin(t * 11 + it.x * 3) * .5 + Math.sin(t * 17.3 + it.y * 5) * .5; p.node.scale.set(1 - q * .06, 1 + q * .14, 1 - q * .06); } if (p.night) p.node.visible = U.uNight.value > .25; if (p.frame) p.frame(dt, t, p.node); } } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
 
 /* ---------- the pointer ---------- */
 V.pick = function (sx, sy, extra) {

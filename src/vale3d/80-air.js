@@ -26,9 +26,9 @@ function quads() {
 V.mood = (v) => { AIR.want = v; };
 V.present = function () {
   const r = S.r, pass = (m, to) => { r.setRenderTarget(to); r.render(m, AIR.cam); }; if (!AIR.final) quads(); if (!AIR.rt) V.presentSize(S.w * r.getPixelRatio(), S.h * r.getPixelRatio()); const tm = r.toneMapping; r.setRenderTarget(AIR.rt); r.render(S.scene, S.camera);
-  const B = AIR.bright.material.uniforms, Q = AIR.blur.material.uniforms, F = AIR.final.material.uniforms, sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; B.t.value = AIR.rt.texture; B.px.value.set(1 / AIR.w, 1 / AIR.h); pass(AIR.bright, AIR.a); const bl = (src, dst, w, h, x, y) => { Q.t.value = src.texture; Q.d.value.set(x / w, y / h); pass(AIR.blur, dst); };
+  const B = AIR.bright.material.uniforms, Q = AIR.blur.material.uniforms, F = AIR.final.material.uniforms, sh = false; B.t.value = AIR.rt.texture; B.px.value.set(1 / AIR.w, 1 / AIR.h); pass(AIR.bright, AIR.a); const bl = (src, dst, w, h, x, y) => { Q.t.value = src.texture; Q.d.value.set(x / w, y / h); pass(AIR.blur, dst); };
   bl(AIR.a, AIR.b, AIR.a.width, AIR.a.height, 1, 0); bl(AIR.b, AIR.a, AIR.a.width, AIR.a.height, 0, 1); bl(AIR.a, AIR.c, AIR.c.width, AIR.c.height, 1, 0); bl(AIR.c, AIR.d, AIR.c.width, AIR.c.height, 0, 1); bl(AIR.d, AIR.c, AIR.c.width, AIR.c.height, 1.8, 0); bl(AIR.c, AIR.d, AIR.c.width, AIR.c.height, 0, 1.8);
-  F.uMood.value = lerp(F.uMood.value, AIR.want == null ? U.uNight.value * .35 : AIR.want, .03); F.t.value = AIR.rt.texture; F.g1.value = AIR.a.texture; F.g2.value = AIR.d.texture; r.toneMapping = tm; pass(AIR.final, null); r.shadowMap.autoUpdate = sh;
+  F.uMood.value = lerp(F.uMood.value, AIR.want == null ? U.uNight.value * .35 : AIR.want, .03); F.t.value = AIR.rt.texture; F.g1.value = AIR.a.texture; F.g2.value = AIR.d.texture; r.toneMapping = tm; pass(AIR.final, null); void sh;
 };
 
 /* ---------- lamplight: the few lamps nearest you are real lights; the rest only glow ---------- */
