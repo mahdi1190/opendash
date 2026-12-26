@@ -144,10 +144,65 @@ const _SCC_WARM_T = [0, 0.5, 1.1, 1.7, 2.3, 2.9, 3.6, 4.3, 5.1, 6, 7.2, 8.5, 9.9
 const _SCC_WARM_BYTES = 48 * 1024 * 1024;
 let _sccWarmCx = null;   // the warm-up's unseen frames draw here (1 x 1: the first-sight sprites are made, nothing is rasterised)   // sprite pixels sent to the raster per warm-up step (a few frames for a whole scene)
 /**
+ * A heap or a strip as a volume. The plan's lobes say where the cloud is; noise breaks their outline into billows and wisps; the light
+ * walks from each point toward the sun (or the moon) through what cloud lies between, so the tops are bright, the hollows and the base in
+ * shade and the edge toward the light rimmed. Worked out at most 420 px wide (a cloud is soft: the bitmap is scaled up), about 10 ms.
+ */
+const _sccNoiseT = (() => { let a = 7331; const t = new Float32Array(4096); for (let i = 0; i < 4096; i++) { a = (Math.imul(a, 1664525) + 1013904223) | 0; t[i] = (a >>> 8) / 16777216; } return t; })();
+function _sccNoise2(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = (yi & 63) << 6, b = ((yi + 1) & 63) << 6, c = xi & 63, d = (xi + 1) & 63, T = _sccNoiseT;
+  const p = T[a + c], q = T[b + c];
+  return (p + (T[a + d] - p) * u) * (1 - v) + (q + (T[b + d] - q) * u) * v;
+}
+function _sccCloudVolume(cx, p, k) {
+  const t = p.tone, strip = p.kind === 'strip', q = Math.min(k, 420 / p.w), W = Math.max(8, Math.ceil(p.w * q)), H = Math.max(8, Math.ceil(p.h * q)), D = new Float32Array(W * H);
+  const lobes = [p.shelf].concat(p.lobes.filter(l => l[2] > (strip ? 8 : 15))), sx = (p.x0 * 0.013) % 64, sy = (p.y * 0.021) % 64, base = p.base;
+  for (let y = 0; y < H; y++) {
+    const Y = (y + 0.5) / q, foot = Math.max(0, Math.min(1, (base + 1 - Y) / (strip ? 7 : 9)));
+    if (foot <= 0) continue;
+    for (let x = 0; x < W; x++) {
+      const X = (x + 0.5) / q;
+      // the noise: a warp (the outline wanders), then billows (folded noise: round tops, sharp creases) in three sizes
+      const wx = X + 30 * (_sccNoise2(X / 46 + sx + 5, Y / 34 + sy) - 0.5) + 9 * (_sccNoise2(X / 13 + sx, Y / 12 + sy + 7) - 0.5), wy = Y + 22 * (_sccNoise2(X / 40 + sx, Y / 36 + sy + 9) - 0.5) + 7 * (_sccNoise2(X / 12 + sx + 3, Y / 13 + sy) - 0.5);
+      const fold = (v) => 1 - Math.abs(2 * v - 1), n = fold(_sccNoise2(X / 27 + sx, Y / (strip ? 11 : 21) + sy)) * 0.5 + fold(_sccNoise2(X / 12.5 + sx + 2, Y / 9.5 + sy + 3)) * 0.3 + fold(_sccNoise2(X / 5.6 + sx + 11, Y / 4.6 + sy)) * 0.2;
+      let f = 0;
+      for (let i = 0; i < lobes.length; i++) { const l = lobes[i], a = (wx - l[0]) / (l[2] * 1.18), b = (wy - l[1]) / (l[3] * 1.18), r2 = a * a + b * b; if (r2 < 1) f += (1 - r2) * (i ? 1 : 0.8) * (1 - Math.min(0.9, f)); }
+      if (f <= 0) continue;
+      const d = f * 1.55 - (1 - n) * (strip ? 0.55 : 0.62) * (1.25 - Math.min(1, f));
+      // (gone before the bitmap's own edge: the warp may carry a billow past it)
+      const m = Math.min(1, Math.min(X, p.w - X) / 26, Y / 10);
+      if (d > 0 && m > 0) D[y * W + x] = Math.max(0, Math.min(1.2, d) * (0.25 + 0.75 * n) * foot * foot * (3 - 2 * foot) - (1 - m) * 0.6);
+    }
+  }
+  const img = new ImageData(W, H), px = img.data, C = (h) => _scHex(h), lit = C(t.lit), body = C(t.body), shade = C(t.shade), baseC = C(t.baseCol), rim = C(t.rim);
+  // toward the light: up and to its side, in steps that widen
+  const L = 6, dx = t.side * 0.62, dy = -0.78, step = Math.max(1, 2.6 * q);
+  for (let y = 0; y < H; y++) {
+    const low = Math.max(0, Math.min(1, ((y + 0.5) / q) / base)), under = low * low * low;
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x, d = D[i];
+      if (d <= 0) continue;
+      let thick = 0;
+      for (let s = 1, r = step; s <= L; s++, r += step * (1 + s * 0.55)) { const u = Math.round(x + dx * r), v = Math.round(y + dy * r); if (u < 0 || v < 0 || u >= W || v >= H) break; thick += D[v * W + u] * (0.7 + s * 0.16); }
+      const a = Math.min(1, d * 4.4), sun = Math.exp(-thick * 0.62), edge = Math.max(0, 1 - d * 2.6) * Math.max(0, 1 - thick * 0.9);
+      const kLit = Math.min(1, sun * 1.05) * t.hk * 1.12, kSh = Math.min(1, (1 - sun) * 0.82 + under * (strip ? 0.28 : 0.42));
+      for (let c = 0; c < 3; c++) {
+        let v = body[c] + (shade[c] - body[c]) * kSh;
+        v += (baseC[c] - v) * under * (strip ? 0.4 : 0.55);
+        v += (lit[c] - v) * kLit;
+        v += (rim[c] - v) * edge * t.rimK * 0.8;
+        px[i * 4 + c] = v;
+      }
+      px[i * 4 + 3] = 255 * a * a * (3 - 2 * a);
+    }
+  }
+  const c = _sccCanvas(W, H); c.getContext('2d', _SCC_CPU).putImageData(img, 0, 0);
+  cx.setTransform(1, 0, 0, 1, 0, 0); cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+  cx.drawImage(c, 2, 2, W / q * k, H / q * k);
+}
+/**
  * One planned cloud (sceneCloudPlan) painted into its own sprite at device scale k, once per bake (a frame only draws it).
- * Heaps and strips: overlapping lobes whose radial gradients fade to nothing (the soft edge: no outline), cut flat and soft
- * at the base; then, only where the cloud is, the shade toward the base (or the low sun's glow under it) and on the side away
- * from the light, a lit top on every lobe and a bright rim on the sun's (or the moon's) side; a ragged soft underside.
+ * Heaps and strips: a small volume (_sccCloudVolume): billows broken up by noise, lit through their own depth.
  * Cirrus: soft streaks and a few fine fibres. The opacity is baked in.
  */
 function _sccCloudSprite(p, k) {
@@ -167,20 +222,7 @@ function _sccCloudSprite(p, k) {
       cx.beginPath(); cx.moveTo(f[0], f[1]); cx.quadraticCurveTo(f[2], f[3], f[4], f[5]); cx.stroke();
     }
   } else {
-    const strip = p.kind === 'strip', edge = strip ? 0.55 : 0.8, hk = t.hk * (strip ? 0.6 : 0.85), rk = t.rimK * (strip ? 0.6 : 1);
-    for (const l of [p.shelf, ...p.lobes]) blob(l[0], l[1], l[2], l[3], t.body, [[0, 1], [edge, 1], [1, 0]]);
-    cx.globalCompositeOperation = 'destination-out';
-    cover(grad(cx.createLinearGradient(0, p.base - 5, 0, p.base + 3), '#000000', [[0, 0], [1, 1]]));
-    cx.globalCompositeOperation = 'source-atop';
-    cover(grad(cx.createLinearGradient(0, 0, 0, p.base), t.baseCol, [[0, 0], [0.45, 0], [1, strip ? 0.6 : 0.82]]));
-    cover(grad(cx.createLinearGradient(sd > 0 ? 0 : p.w, 0, sd > 0 ? p.w : 0, 0), t.shade, [[0, 0.38], [0.55, 0], [1, 0]]));
-    for (const l of p.lobes) {
-      blob(l[0] - sd * 0.15 * l[2], l[1] + 0.35 * l[3], l[2] * 0.85, l[3] * 0.85, t.shade, [[0, 0.2], [1, 0]]);
-      blob(l[0] + sd * 0.28 * l[2], l[1] - 0.32 * l[3], l[2] * 0.78, l[3] * 0.78, t.lit, [[0, 0.9 * hk], [0.55, 0.5 * hk], [1, 0]]);
-      if (rk > 0.02 && l[1] - l[3] < p.base * 0.55) blob(l[0] + sd * 0.5 * l[2], l[1] - 0.5 * l[3], l[2] * 0.55, l[3] * 0.55, t.rim, [[0, rk], [1, 0]]);
-    }
-    cx.globalCompositeOperation = 'source-over';
-    for (const g of p.rag) blob(g[0], g[1], g[2], g[3], t.ragCol, [[0, 0.5], [1, 0]]);
+    _sccCloudVolume(cx, p, k);
   }
   cx.globalCompositeOperation = 'destination-out';
   cover(`rgba(0,0,0,${Math.round((1 - t.op) * 1000) / 1000})`);
@@ -317,6 +359,8 @@ function sceneRendererCreate(canvas, src, o) {
       const tb = _sccPartsBox(sh, names, detail);
       if (!tb) return { c: null, x0: 0, y0: 0, w: 0, h: 0, sc, bytes: 0 };
       let [x0, y0, x1, y1] = tb;
+      const lm = typeof sceneFoliageMargin === 'function' ? sceneFoliageMargin([].concat(...names.map(p => sh.parts[p] || [])), sc) : 0;
+      x0 -= lm; y0 -= lm; x1 += lm; y1 += lm;
       let k = sc;
       const maxDim = 2048;
       if ((x1 - x0) * k > maxDim || (y1 - y0) * k > maxDim) k = Math.min(maxDim / (x1 - x0), maxDim / (y1 - y0));
@@ -331,7 +375,10 @@ function sceneRendererCreate(canvas, src, o) {
       for (const p of names) for (const s0 of sh.parts[p] || []) {
         if (!detail && s0.detail) continue;
         if (litGlow && s0.glow) drawShape(cx, Object.assign({}, s0, { f: nc[s0.glow] || (s0.glow === 'lamp' ? '#ffe2a0' : '#ffd98a'), s: null, op: 1 }), plain, Lx);
-        else drawShape(cx, s0, p === 'lit' ? litCol : col, Lx);
+        else {
+          drawShape(cx, s0, p === 'lit' ? litCol : col, Lx);
+          if (s0.leaf && !s0.m) { cx.globalAlpha = s0.op == null ? 1 : s0.op; sceneFoliageDress(cx, s0, _sccPath(s0.d), col(s0.f), k, oid); }
+        }
         any = true;
       }
       // an image still decoding: no sprite this time (not cached); the bake runs again when the image is ready

@@ -277,9 +277,9 @@ function _wsgGame(st, Ph, W, H) {
   };
   try {
     st.game = new Ph.Game({ type: Ph.WEBGL, canvas: cv, parent: st.el, width: GW, height: GH, backgroundColor: '#000000', transparent: false, antialias: true, roundPixels: false, clearBeforeRender: false,
-      powerPreference: 'default', failIfMajorPerformanceCaveat: !_wsgSoftOk(), maxTextures: WORLD_STAGE_TEXTURES, preserveDrawingBuffer: false,
+      powerPreference: 'default', failIfMajorPerformanceCaveat: !_wsgSoftOk(), maxTextures: Math.max(4, WORLD_STAGE_TEXTURES), preserveDrawingBuffer: false,
       audio: { noAudio: true }, input: { keyboard: false, mouse: false, touch: false, gamepad: false }, disableContextMenu: false, banner: false, autoFocus: false,
-      fps: { target: 60, min: 10, limit: maxFps, smoothStep: false }, scene });
+      fps: { target: 60, min: 10, limit: maxFps, smoothStep: false }, render: { renderNodes: typeof _wsgLookConfig === 'function' && worldLookOn() ? _wsgLookConfig(Ph) : {} }, scene });
   } catch (e) { _wsgNoGl = 'webgl: ' + (e && e.message); _wsgFall(st, _wsgNoGl); return; }
   if (st.game && st.game.renderer && st.game.renderer.type !== Ph.WEBGL) { _wsgNoGl = 'no webgl'; _wsgFall(st, _wsgNoGl); }
 }
@@ -303,8 +303,11 @@ function _wsgReadyOnce(st) {
 }
 /** The scene exists: its fixed objects (stars, the fx graphics, pools); the rest comes with the first bake. */
 function _wsgSceneInit(st) {
+  // (the game has four texture units, for the look's own shader: 79-world-7stage-4look.js; every batch still takes one: WORLD_STAGE_TEXTURES)
+  try { st.game.renderer.renderNodes.setMaxParallelTextureUnits(WORLD_STAGE_TEXTURES); } catch (e) { /* the engine's own count */ }
   _wsgCamera(st);
   if (typeof _wsgLayersInit === 'function') _wsgLayersInit(st);
+  if (typeof _wsgLookInit === 'function') _wsgLookInit(st);
 }
 /** The render scale now: the backing-store cap times the governor's tier scale. */
 function _wsgZoom(st) { return Math.max(0.1, Math.min(1, (st.gov.base || 1) * (WORLD_STAGE_GOV.scales[Math.min(3, st.gov.tier)] || 1))); }
@@ -393,6 +396,7 @@ function _wsgFrame(st, t, warming) {
   const env = st.envShown;
   if (!env) return;
   st.frameNo++;
+  if (typeof _wsgLookFrame === 'function') { try { _wsgLookFrame(st, env, t, warming); } catch (e) { st.st.errors.push('look: ' + (e && e.message)); } }
   try { _wsgDraw(st, env, t, warming); } finally { st.slotsInstant = false; }
   if (typeof _wsgSnapFrame === 'function') _wsgSnapFrame(st);
   st.st.frames++;
@@ -490,7 +494,7 @@ function _wsgShaders(st) {
     const src = Object.values(manager.programs || {}).map(s => s.config).find(standard) || (standard(manager.currentConfig) ? manager.currentConfig : null);
     if (!src) { rep.state = 'unsupported'; return; }
     const copy = (c) => ({ base: { ...c.base }, additions: c.additions.map(x => ({ ...x })), features: [...c.features] });
-    rep.limit = Math.floor(Math.min(16, renderer.maxTextures, quad.maxTexturesPerBatch || renderer.maxTextures));
+    rep.limit = Math.floor(Math.min(16, WORLD_STAGE_TEXTURES, renderer.maxTextures, quad.maxTexturesPerBatch || renderer.maxTextures));
     for (let n = 1; n <= rep.limit; n++) {
       const prev = manager.currentConfig;
       try {

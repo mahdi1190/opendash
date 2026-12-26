@@ -10,8 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+### Added
+
+- Painted scenes are lit like film: glow around lamps, windows and a low sun, sun rays through trees and roofs, mist between near and far, slow cloud shadows, and colour that follows the hour and the weather. It needs the graphics card, turns itself down on a slow one, and has a switch in Settings (Scene lighting).
+- Scene studio for making scenes (`tools/scene-studio.mjs`): a live page to try any hour, weather and look; a sheet of a scene at many moments; and a film renderer that saves a scene as a video.
+
 ### Changed
 
+- Clouds have real volume and light, and nearby trees and plants show leaves instead of flat shapes.
 - Freeflo starts faster: the browser keeps the app's code ready between starts instead of reading all of it again each time, start-up repaints are grouped, and slow extras wait until the page is idle.
 - The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
 - The welcome is white lettering over the scene in both themes, instead of a white or dark wash.

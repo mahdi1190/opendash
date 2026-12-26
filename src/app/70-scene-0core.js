@@ -151,6 +151,7 @@ function sceneObjShapes(id, v, season) {
       const o = Array.isArray(sh) ? { f: sh[0], d: sh[1], op: sh[2] } : sh;
       const r = { f: o.f == null ? null : _scPaint(def, se, o.f), d: o.d, op: o.op == null ? 1 : o.op, s: o.s ? _scPaint(def, se, o.s) : null, w: o.w || 0, cap: o.cap || null, m: o.m || null, glow: o.glow || null, detail: !!o.detail };
       if (o.img) r.img = o.img;   // a raster object's image (70-scene-0raster.js)
+      if (typeof sceneFoliageSlot === 'function' && sceneFoliageSlot(id, o.f, o.op)) r.leaf = true;   // a leafy mass: leaves when it is drawn large (70-scene-1foliage.js)
       return r;
     });
   }

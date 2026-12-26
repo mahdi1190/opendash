@@ -515,7 +515,7 @@ function _wcStyleGuess(spec) {
 
 /* ---------- the validator and the repair (5.2) ---------- */
 const _WC_KEYS = {
-  top: ['v', 'place', 'camera', 'cameras', 'ground', 'surfaces', 'lines', 'buildings', 'entities', 'landmarks', 'life', 'backdrop', 'fill', 'seed', 'marsh', 'valley'],
+  top: ['v', 'place', 'camera', 'cameras', 'ground', 'surfaces', 'lines', 'buildings', 'entities', 'landmarks', 'life', 'backdrop', 'fill', 'seed', 'marsh', 'valley', 'look'],
   place: ['lat', 'lon', 'alt', 'region', 'origin', 'style'],
   camera: ['eye', 'fov', 'horizon', 'heading', 'x0', 'lat', 'lon', 'alt', 'water', 'preset'],
   camera31: ['id', 'at', 'height', 'eye', 'heading', 'lookAt', 'frame', 'fov', 'horizon', 'pitch', 'x0', 'lat', 'lon', 'alt', 'water', 'preset', 'relief'],

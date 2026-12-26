@@ -77,7 +77,7 @@ There is one `Phaser.Game` per stage:
 - sized in device px from the baker's geometry. Phaser 4.2.1 has no resolution option, so CSS sizes the
   box;
 - no banner, input or audio; `powerPreference` 'default'; `fps.limit` = the host's `maxFps`;
-- `maxTextures: 1`. Phaser 4.2.1's multi-texture shader chooses a sampler by exact float equality on an
+- One texture per batch (`WORLD_STAGE_TEXTURES`; the game itself has four units, for the look's finishing shader: WORLD_LOOK.md). Phaser 4.2.1's multi-texture shader chooses a sampler by exact float equality on an
   interpolated varying (`outTexDatum == float(INDEX)`, else transparent). Wherever interpolation is off by a
   rounding error, the fragments of every texture but the batch's first vanish: rectangles of leaves went
   missing from a tree under SwiftShader. One texture per batch costs a draw call per texture change and
@@ -224,7 +224,7 @@ median over the last 2 s (`WORLD_STAGE_GOV`):
 
 ## 6. Pitfalls found (Phaser 4.2.1)
 
-- `maxTextures` > 1 drops fragments: see §3.
+- More than one texture per batch drops fragments: see §3.
 - `DynamicTexture.erase('key')` and `draw('key')` stamp the texture CENTRED (origin 0.5). Erase with an
   Image object at origin 0 (`_wsgMaskImg`).
 - A render texture's `draw(gameObject)` keeps the OBJECT, not its state, until `render()`. Use one object
