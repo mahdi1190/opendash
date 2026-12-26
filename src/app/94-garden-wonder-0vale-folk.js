@@ -580,7 +580,7 @@ function _vfrFrame(dt) {
     const e = V.entry, to = e.spot, near = _vfrNearView(V.x, V.y, v, VFR_NEAR) || _vfrNearView(to.x, to.y, v, VFR_NEAR) && !e.inside;
     // a teller on their way to you: their visit stands in for the plan until you talk, or it runs out
     // (round 2) once there, they wait a little while you are about (75 s), not the rest of their block: then back to what their day says
-    const vgone = V.visit && V.visit.arr && (now - V.visit.arr > 75000 || Math.hypot(_gw.px - V.x, _gw.py - V.y) > 14);
+    const vgone = V.visit && V.visit.arr && !V.visit.pair && (now - V.visit.arr > 75000 || Math.hypot(_gw.px - V.x, _gw.py - V.y) > 14);
     const goal = V.visit && now < V.visit.until && !vgone ? V.visit : null; if (V.visit && !goal) { V.visit = null; V.mark = false; V.drawn = ''; V.arrived = false; V.path = null; V.pathFor = ''; }
     let dest = goal ? goal.at : to;
     if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now);   // (someone else already stood there: the gnome by the bed, a traveller)
@@ -609,7 +609,7 @@ function _vfrFrame(dt) {
     if (!there) {
       _vfrAsk(V, dest, _vfrNearView(V.x, V.y, v, 0) ? 2 : 1);
       // the plan says they should have arrived long ago (a path was slow, a talk held them): a little quicker, never a jump in view
-      const late = !goal && !w.walking ? 1.35 : 1;
+      const late = goal && goal.pair ? 1.7 : !goal && !w.walking ? 1.35 : 1;
       const wait = !!V.path && _vfrCrossingWait(V, list, now);
       if (V.path && !wait) _vfrStep(V, dt, late);
       V.arrived = false;   // (arriving is the next frame's: there, they take their pose)
@@ -627,6 +627,7 @@ function _vfrFrame(dt) {
   }
   _vfrCrossings(list);
   _vfr.list = list;
+  if (typeof gardenPairFolk === 'function') { try { gardenPairFolk(now); } catch (e) { console.error('[pair]', e); } }
   _vfrHostSend(now);
   const ms = performance.now() - f0; _vfr.stats.frames++; if (ms > _vfr.stats.frameMax) _vfr.stats.frameMax = ms;
 }
@@ -804,7 +805,7 @@ function _vfrPoseWord(V) {
   const e = V.entry; if (V.hold) return V.arrived && e && e.clip === 'sit' ? 'sittalk' : 'talk';
   if (V.waiting) return 'idle';   // (stopped for someone in the way: stood, on every screen)
   if (!V.arrived || !e) return 'walk';
-  if (V.visit) return 'idle';
+  if (V.visit) return V.visit.pair && V.visit.arr ? V.visit.word : 'idle';   // (joined you at a thing for two)
   { const w = _vfrWorkWord(e); if (w) return w; }
   return e.clip === 'sit' ? (V.rubbing ? 'rub' : 'sit') : e.clip === 'fish' ? 'fish' : e.clip === 'read' ? 'read' : (typeof VF3_POSE_CLS !== 'undefined' && VF3_POSE_CLS[e.clip] ? e.clip : 'idle');   // (folk3: stall, warm, browse)
 }

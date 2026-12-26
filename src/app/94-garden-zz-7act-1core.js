@@ -185,7 +185,7 @@ function _gaWaterRows(px, py) {
  *  standing or sitting on its stand point has it: one person to a place, whatever the thing or its kind. */
 const GA_TAKEN_R = 0.34;   // cells: a friend's feet this near a place's stand point are on it
 function gartActTaken(r) {
-  const row = r && GARDEN_ACTS[r.act];
+  const row = r && GARDEN_ACTS[r.act]; if (r && r.pair) return false;   // (a thing for two is offered only where there is room)
   if (!r || !r.stand || !(r.seated || r.noProp || (row && (row.hold || (row.then && GARDEN_ACTS[row.then] && GARDEN_ACTS[row.then].hold))))) return false;   // (a seat, a bank, a wall to lean on, a telescope's eyepiece; any place a move is held: a branch, behind a trunk)
   try {
     if (typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return false;
@@ -205,7 +205,7 @@ function gartActTaken(r) {
 /** A place to stand for a move that is not a seat, when a friend's figure is on it: the nearest spot beside it (a body's width off, on open
  *  ground, the same distance from the thing) that nobody is on. Any kind, any move; a seat's own places are kept by gartActTaken. */
 function _gaStandClear(spot) {
-  if (!spot || !spot.stand || spot.seated || typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return spot;
+  if (!spot || !spot.stand || spot.seated || spot.pair || typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return spot;
   const who = []; for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away) continue; const at = A.actAt || A; if (Number.isFinite(at.x) && Number.isFinite(at.y)) who.push(at); }
   const busy = (x, y) => who.some(a => Math.hypot(a.x - x, (a.y - y) * 1.3) < 0.62);
   if (!busy(spot.stand.x, spot.stand.y)) return spot;
@@ -294,6 +294,7 @@ function gartActFrame() {
   try { const B = typeof _gh !== 'undefined' && _gh.bubble; if (B) { if (!B._gaP) B._gaP = { x: _gw.px, y: _gw.py }; else if (Math.hypot(_gw.px - B._gaP.x, _gw.py - B._gaP.y) > 2.5) gardenBubbleClose(); } } catch (e) { /* no bubble */ }   // (round 6: a place's bubble closes when you walk off, not at the far side of the vale)
   if (now - _ga.t < 200) { if (_ga.near && _ga.el && !_ga.el.hidden) _gaPlace(); return; }
   _ga.t = now;
+  if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;
   const busy = (_ga.cur && _ga.cur.doing) || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
   const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gartActNearby());
@@ -512,7 +513,8 @@ function _gaStart(cur) {
   _gaFirst(cur);
   if (spot && String(spot.src || '').startsWith('fair:') && typeof gardenFairUse === 'function') { try { gardenFairUse(cur, spot); } catch (e) { console.error('[fair]', e); } }   // (p7fair) a piece of the travelling fair: its game, its ride, its stall (94-garden-zz-8fair-1core.js)
   if (cur.id === 'read' && spot && spot.kind === 'notice-board' && typeof gardenNoticeRead === 'function') { try { gardenNoticeRead(spot); } catch (e) { /* the notices as ever */ } }   // (p7fair) the fair's poster, the week before
-  if (!row.hold) cur.endT = setTimeout(() => { if (_ga.cur !== cur) return; gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); }, (_gaMotion() ? row.ms : 1200) + 60);
+  const over = () => { if (_ga.cur !== cur) return; if (row.play && typeof gardenPairAgain === 'function' && gardenPairAgain(cur)) { cur.endT = setTimeout(over, row.ms); return; } gartActStop(true); if (row.then && GARDEN_ACTS[row.then]) _gaThen(row.then, cur); };
+  if (!row.hold) cur.endT = setTimeout(over, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);
   if (_ga.el) _ga.el.hidden = true;
   _ga.pickKey = null; _gaChooser(null);
