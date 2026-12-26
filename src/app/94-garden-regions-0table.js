@@ -118,7 +118,7 @@ function _grgIslandBasin(id) { return (gardenIslandData().freshwater || []).find
 function _grgIslandHomeZone(home) { const p = gardenJournalPage(home.r); return p ? p.zone : 0; }
 /** Where a water is, as a small box: a pool's own; for a long stream on map 6, the reach by its first bridge (its whole box is mostly dry land). */
 function _grgBasinBox(pool) {
-  const c = GARDEN_WORLD.v >= 6 && pool.river && ((gardenIslandData().presentation || {}).crossings || []).find(q => q.over === pool.river); return c ? { x: Math.round(c.x) - 1, y: Math.round(c.y) - 1, w: 3, h: 3 } : pool.wet;
+  const c = GARDEN_WORLD.v >= 6 && pool.river && ((gardenIslandData().presentation || {}).crossings || []).find(q => q.over === pool.river); return c ? { x: Math.round(c.x) - 2, y: Math.round(c.y) - 2, w: 5, h: 5 } : pool.wet;
 }
 const GARDEN_REGION_WATERS = _gdRows(_GRG_WATER_ROWS.map(w => {
   if (GARDEN_WORLD.v >= 4 && !w.room) { const pool = _grgIslandBasin(w.id); if (pool) return Object.assign({}, w, _grgBasinBox(pool), { islandBasin: pool.id }); }
