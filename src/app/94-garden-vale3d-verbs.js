@@ -7,7 +7,7 @@
 Promise.resolve().then(function gardenVale3dVerbs() {                      // after the whole app script has run, so every function is the last one of its name
   const V3 = () => { try { return window.GardenVale3D && GardenVale3D.on() && window.Vale3D && Vale3D.goIn ? Vale3D : null; } catch (e) { return null; } };
   const wrap = (f, fn) => typeof f === 'function' ? fn(f) : f;
-  const doorOf = (V, id, P) => { const d = V.doors[id]; return d && d.y - V.height(d.at[0], d.at[1] / V.ZS) < .8 ? d : P ? V.wayIn(P.x, P.y) : null; };
+  const doorOf = (V, id, P) => { const d = V.doors[id]; return d && d.y - V.height(d.at[0], d.at[1] / V.ZS) < .8 ? d : P ? V.doorNear(P.x, P.y, 2.2) || V.wayIn(P.x, P.y) : null; };
   if (typeof gardenRoomGo === 'function') gardenRoomGo = wrap(gardenRoomGo, (go0) => function (R, here) {
     const V = V3(); if (!V || !R || !gardenMotionOn()) return go0(R, here); const P = _grmDoorPt(R), why = !gpVisiting() && R.shut ? R.shut(gardenHere()) : '', d = doorOf(V, R.at || (R.museum ? 'lake-hall' : ''), P || { x: _gw.px, y: _gw.py - .6 }), near = P && Math.hypot(_gw.px - P.x, _gw.py - P.y) < 2.4;
     if (why) { if (near && !d.way) { V.face('me', d.at[0], d.at[1] / V.ZS, 1.2); V.pose('me', 'reach', .7); setTimeout(() => V.rattle(d), 180); } return go0(R, here); } if (V.verbs.going) return undefined; gardenBubbleClose();

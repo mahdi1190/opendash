@@ -462,7 +462,7 @@ Object.assign(DOORS, {
   'burrow-door': { x: 0, z: .24, w: .66, h: .66 }, 'holt-door': { x: 0, z: .19, w: .56, h: .68 } });
 for (const [a, b] of [['burrow', 'burrow-door'], ['fk-burrow-tam', 'burrow-door'], ['holt', 'holt-door'], ['fk-holt-pip', 'holt-door']]) DOORS[a] = DOORS[b];
 /** Where a building's door stands for these options: V.DOORS stretched the way the model is, and the old cottage, whose door moves with its v and its size. */
-V.doorOf = (kind, o) => { o = o || {}; const m = /^ld-cottage-([1-4])$/.exec(kind); if (kind === 'cottage' || m) { const v = m ? m[1] - 1 : (o.v || 0) % 4, w = Math.max(2.2, (o.w || 1) * .92), d = Math.max(1.55, (o.d || .8) * .8); return { x: +(w * [.06, -.22, 0, .25][v]).toFixed(3), z: +(d / 2 + .06).toFixed(3), w: v === 2 ? .44 : .42, h: v === 2 ? .76 : .74 }; }
+V.doorOf = (kind, o) => { o = o || {}; const m = /^ld-cottage-([1-4])$/.exec(kind); if (kind === 'cottage' || m) { const v = m ? m[1] - 1 : (o.v || 0) % 4, w = Math.max(2.2, (o.w || 1) * .92), d = Math.max(1.55, (o.d || .8) * .8); return { x: +(w * [.06, -.22, 0, .25][v]).toFixed(3), z: +(d / 2 + .06).toFixed(3), w: v === 2 ? .52 : .5, h: v === 2 ? 1.22 : 1.2 }; }
   const q = DOORS[kind]; if (!q || !q.W) return q || null; const [w, d] = size(Object.assign({ w: 1, d: .8 }, o), q.W, q.D), sx = clamp(w / q.W, .7, 1.4), sz = clamp(d / q.D, .7, 1.4); return { x: q.x * sx, z: q.z * sz, y: q.y || 0, w: q.w * sx, h: q.h * (o.roof && ROOFS[kind] ? clamp(o.roof / ROOFS[kind].y, .6, 1.6) : 1) }; };
 DOORS.cottage = V.doorOf('cottage'); for (let i = 1; i < 5; i++) DOORS['ld-cottage-' + i] = V.doorOf('ld-cottage-' + i);
 }

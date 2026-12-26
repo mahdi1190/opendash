@@ -56,10 +56,10 @@ function cine(dt) {
 }
 /** How far back the camera can stand along (yaw, pitch) before a building is in the way. */
 const cb = new THREE.Vector3(); function clear(q) { const cp = Math.cos(q.pitch), dx = Math.sin(q.yaw) * cp, dy = Math.sin(q.pitch), dz = Math.cos(q.yaw) * cp, L = []; for (const it of W3.items.values()) { const b = it.box; if (it.flat || it.kind === 'fixed' || b.max.y - b.min.y < .7 || Math.abs((b.min.x + b.max.x) / 2 - q.x) > 9 || Math.abs((b.min.z + b.max.z) / 2 - q.z) > 9) continue; cb.set(q.x, q.h, q.z); if (b.containsPoint(cb)) continue; L.push(b); } for (let s = .5; s <= q.dist; s += .3) { const x = q.x + dx * s, y = q.h + dy * s, z = q.z + dz * s; for (const b of L) if (x > b.min.x - .2 && x < b.max.x + .2 && z > b.min.z - .2 && z < b.max.z + .2 && y > b.min.y && y < b.max.y + .15) return s - .3; } return q.dist; }
-function roomFor(q) { if (q.dist < 2) return q; const p0 = q.pitch, y0 = q.yaw; let best = null, bd = 0; for (const a of [0, -.35, .35, -.7, .7]) for (let p = p0; p < Math.min(1.05, p0 + .5); p += .12) { q.yaw = y0 + a; q.pitch = p; const d = clear(q), sc = d - Math.abs(a) * 1.4 - (p - p0) * 2.2; if (sc > bd) { bd = sc; best = [a, p, d]; } if (d >= q.dist && !a && p === p0) return q; } if (best) { q.yaw = y0 + best[0]; q.pitch = best[1]; q.dist = Math.max(2.2, best[2]); } return q; }
+function roomFor(q) { if (q.dist < 2) return q; const p0 = q.pitch, y0 = q.yaw; let best = null, bd = 0; for (const a of [0, -.35, .35, -.7, .7]) for (let p = p0; p < Math.min(1.05, p0 + .5); p += .12) { q.yaw = y0 + a; q.pitch = p; const d = clear(q), sc = d - Math.abs(a) * 1.4 - (p - p0) * 2.2; if (sc > bd) { bd = sc; best = [a, p, d]; } if (d >= q.dist && !a && p === p0) return q; } if (best) { q.yaw = y0 + best[0]; q.pitch = best[1]; q.dist = best[2]; } if (!best || q.dist < 2.7) { q.yaw = y0; q.pitch = 1.02; q.dist = 5.2; } return q; }
 /** Look at (x, h, z) from yaw (0 = from the south), pitch and dist, getting there in d seconds. */
-V.shot = (o, d) => {
-  if (V.cine && V.cine !== cine) return; const c = S.cam, now = CM.q && V.cine === cine ? CM.q : null, base = { x: c.x, z: c.z, h: c.y + .75, yaw: c.yaw, pitch: clamp(.47 + (c.dist - 7) * .017, .45, .98), dist: c.dist }, to = roomFor(Object.assign({}, now || base, o));
+V.shot = (o, d, sure) => { // sure: already known to be clear
+  if (V.cine && V.cine !== cine) return; const c = S.cam, now = CM.q && V.cine === cine ? CM.q : null, base = { x: c.x, z: c.z, h: c.y + .75, yaw: c.yaw, pitch: clamp(.47 + (c.dist - 7) * .017, .45, .98), dist: c.dist }, to = Object.assign({}, now || base, o); if (!sure) roomFor(to); { const w = Math.round((to.yaw - (now || base).yaw) / (Math.PI * 2)); to.yaw -= w * Math.PI * 2; }
   if (!now) { CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) CM.q = Object.assign({}, to); } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
 };
 V.shotEnd = (d) => { CM.want = 0; CM.rate = 1 / Math.max(.05, d || .7); };
@@ -67,12 +67,12 @@ V.shake = (a, d) => { if (VB.calm() || VB.quiet) return; SK.a = Math.max(SK.a * 
 
 /* ---------- bodies: driven for a moment, posed for a moment ---------- */
 const frame0 = Actor.prototype.frame;
-Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until) this.s.pose = this._pose.pose; if (this._face) { if (t > this._face.until || this.s.speed > .4) this._face = null; else this.s.yaw = this._face.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } if (this._pn !== this.s.pose) { this._pn = this.s.pose; this.pt = 0; } else this.pt += dt; frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
+Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until) this.s.pose = this._pose.pose; if (this._turnTo) { if (t > this._turnTo.until || this.s.speed > .4) this._turnTo = null; else this.s.yaw = this._turnTo.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } if (this._pn !== this.s.pose) { this._pn = this.s.pose; this.pt = 0; } else this.pt += dt; frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
 /** Take a body over: {x, y, yaw, speed, pose, lift}; null gives it back. */
 V.drive = (a, s) => { a = a === 'me' ? LV.me : a; if (a) a._drive = s; };
 V.pose = (a, pose, secs) => { if (a === 'me' || a === LV.me) { V.act(pose, secs); return; } if (a) a._pose = { pose, until: V.t + (secs || 1) }; };
 /** Turn to look at a place for a moment (walking on ends it). */
-V.face = (a, x, y, secs) => { a = a === 'me' ? LV.me : a; if (a) a._face = { yaw: Math.atan2(x - a.root.position.x, y * ZS - a.root.position.z), until: V.t + (secs || 1) }; };
+V.face = (a, x, y, secs) => { a = a === 'me' ? LV.me : a; if (a) a._turnTo = { yaw: Math.atan2(x - a.root.position.x, y * ZS - a.root.position.z), until: V.t + (secs || 1) }; };
 /** A tool in your hand for a moment (what the game gave you comes back after). */
 V.lend = (id, secs) => { const a = LV.me, m = a && VB.tool(id); if (!m) return; LV.lent = { m, until: V.t + secs, a }; a.hold('R', m); };
 /** Walk a body from a to b ([x, y] cells) in a timeline. o.face: the way it ends up facing. */

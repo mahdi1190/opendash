@@ -7,7 +7,29 @@
    ============================================================ */
 V.onStep = [];
 {
+/* while a moment has you (a door, a gift, something held up) the "press E" prompts wait */
+let held = false; VB.frames.push(function hush() { const h = VB.holding(); if (h !== held) { held = h; document.documentElement.classList.toggle('v3-moment', h); } });
 const cell = VB.cell, rnd = (a) => (Math.random() - .5) * 2 * a, hs = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return hash2(h, 3); };
+/* ---------- talking: they turn to each other, the camera comes in close, mouths move while a line is said, and faces follow the words ---------- */
+const MOOD = [[/\b(ha|heh|hah)\b|!\s*$/i, 'laugh'], [/\b(sorry|sad|miss(ed)? (her|him|them)|gone|buried|lost|alone|grave)\b/i, 'sad'], [/\b(afraid|scared|scream|blood|dark|never came|did ?n.t come back)\b/i, 'fear'], [/\b(lie|liar|careful|don.t ask|leave it|none of your|hush|watch(ed|ing)?)\b/i, 'wary'], [/\b(how dare|enough|get out|stop)\b/i, 'angry'], [/\b(thank|lovely|glad|welcome|good (morning|evening|afternoon)|pleased)\b/i, 'smile'], [/\?\s*$/, 'surprised']];
+let tk = null; const whoIsBy = (x, y) => { let b = null, bd = 3.2; for (const r of LV.folk.values()) { if (!r.a || !r.a.root || r.a instanceof Card) continue; const p = r.a.root.position, d = Math.hypot(p.x - x, p.z / ZS - y); if (d < bd) { bd = d; b = r.a; } } return b; };
+/* Where to stand to see two people talk: over the listener's shoulder, on whichever side nothing is in the way. Two tries a frame, so it costs nothing you would notice. */
+const RC = new THREE.Raycaster(), ro = new THREE.Vector3(), rd = new THREE.Vector3();
+function* sides(q, m) {
+  q = q.clone(); m = m.clone(); const face = Math.atan2(m.x - q.x, m.z - q.z), l = Math.hypot(m.x - q.x, m.z - q.z), mid = { x: (m.x + q.x) / 2, z: (m.z + q.z) / 2, h: (m.y + q.y) / 2 + .62 }, dist = clamp(2.7 + l * .8, 3.2, 5); let best = null, bs = 1.7, n = 0;
+  for (const pitch of [.17, .5]) for (const off of [.9, -.9, .6, -.6, 1.3, -1.3, 1.6, -1.6]) {
+    const yaw = face + off, cp = Math.cos(pitch), cx = mid.x + Math.sin(yaw) * cp * dist, cy = mid.h + Math.sin(pitch) * dist, cz = mid.z + Math.cos(yaw) * cp * dist; let sc = Math.abs(Math.abs(off) - .9) * .5 + (pitch > .3 ? .45 : 0) + (Math.cos(yaw - S.cam.yaw) < 0 ? .3 : 0) + (cy < V.height(cx, cz / ZS) + .3 ? 2 : 0);
+    if (sc < bs) for (const [p, h, w] of [[q, 1.08, 1.2], [m, 1.08, .8], [q, .7, .5]]) { ro.set(p.x, p.y + h, p.z); rd.set(cx, cy, cz).sub(ro); RC.far = rd.length() + .4; RC.near = .3; RC.set(ro, rd.normalize()); RC.camera = S.camera; if (RC.intersectObject(S.things, true).length) { sc += w; if (sc >= bs) break; } }
+    if (sc < bs) { bs = sc; best = Object.assign({ yaw, pitch, dist }, mid); if (sc < .1) return best; } if (++n % 2 === 0) yield 0;
+  } return best;
+}
+VB.frames.push(function talking(dt, t) {
+  const T = typeof _wd !== 'undefined' && _wd.talk && _wd.talk.el.isConnected ? _wd.talk : null; if (tk && tk.T !== T) { if (tk.a) V.express(tk.a, null); V.express(LV.me, null); if (tk.cam) V.shotEnd(.8); document.documentElement.classList.remove('v3-talk'); tk = null; } if (!T || !LV.me) return;
+  if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, a = T.o.name ? whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false }; if (a && !VB.calm() && !VB.holding()) tk.look = sides(a.root.position, LV.me.root.position); }
+  if (tk.look && !VB.holding()) { const r = tk.look.next(); if (r.done) { tk.look = null; if (r.value) { V.shot(r.value, 1.1, true); tk.cam = true; document.documentElement.classList.add('v3-talk'); } } }
+  const a = tk.a; if (!a || !a.root.parent) return; const m = LV.me.root.position, q = a.root.position; a._turnTo = { yaw: Math.atan2(m.x - q.x, m.z - q.z), until: t + .3 }; if (LV.me.s.speed < .2) LV.me._turnTo = { yaw: Math.atan2(q.x - m.x, q.z - m.z), until: t + .3 };
+  const text = (T.el.querySelector('.wd-talk-t') || {}).textContent || ''; if (text !== tk.text) { tk.text = text; tk.until = t + clamp(text.length * .042, .5, 5); tk.mood = (MOOD.find(r => r[0].test(text)) || [0, null])[1]; V.express(a, tk.mood); if (text) V.pose(a, 'talk', tk.until - t); V.express(LV.me, tk.mood === 'laugh' || tk.mood === 'smile' ? 'smile' : tk.mood === 'fear' || tk.mood === 'sad' ? 'sad' : null); }
+});
 /* ---------- folk and their doors ---------- */
 const loose = new Map(), wasIn = new Set(), sweep0 = sweep; const letGo = (k) => { const q = loose.get(k); if (!q) return; loose.delete(k); q.a.remove(); };
 sweep = function (map, seen) { if (map === LV.folk && !VB.calm()) for (const [k, r] of map) { if (seen.has(k) || !r.at || !r.a || r.a instanceof Card || !r.a.set) continue; const v = _vfr.V.get(k); if (!v || !v.inside) continue; const d = V.doorNear(r.at[0], r.at[1], 2.6); if (!d) continue; map.delete(k); goHome(k, r.a, d, r.at); } sweep0(map, seen); };
