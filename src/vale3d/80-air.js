@@ -6,7 +6,7 @@ const AIR = V.air = {};
 const FS_V = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 V.presentSize = function (w, h) {
   w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); if (AIR.w === w && AIR.h === h && AIR.rt) return; AIR.w = w; AIR.h = h; for (const k of ['rt', 'a', 'b', 'c', 'd']) if (AIR[k]) AIR[k].dispose();
-  const T = (q, o) => new THREE.WebGLRenderTarget(Math.max(1, Math.round(w / q)), Math.max(1, Math.round(h / q)), Object.assign({ type: THREE.HalfFloatType, depthBuffer: false }, o)); AIR.rt = T(1, { samples: 4, depthBuffer: true }); AIR.a = T(4); AIR.b = T(4); AIR.c = T(12); AIR.d = T(12); U.uRes.value.set(w, h);
+  const T = (q, o) => new THREE.WebGLRenderTarget(Math.max(1, Math.round(w / q)), Math.max(1, Math.round(h / q)), Object.assign({ type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false }, o)); AIR.rt = T(1, { samples: 4, depthBuffer: true }); AIR.a = T(4); AIR.b = T(4); AIR.c = T(12); AIR.d = T(12); U.uRes.value.set(w, h);
 };
 function quads() {
   const tri = new THREE.PlaneGeometry(2, 2), mk = (f, u) => new THREE.Mesh(tri, new THREE.ShaderMaterial({ vertexShader: FS_V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false })); AIR.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -14,21 +14,22 @@ function quads() {
   AIR.blur = mk('varying vec2 vUv; uniform sampler2D t; uniform vec2 d; void main(){ vec3 c = texture2D(t, vUv).rgb * .227; c += (texture2D(t, vUv + d * 1.385).rgb + texture2D(t, vUv - d * 1.385).rgb) * .316; c += (texture2D(t, vUv + d * 3.23).rgb + texture2D(t, vUv - d * 3.23).rgb) * .0703; gl_FragColor = vec4(c, 1.); }', { t: { value: null }, d: { value: new THREE.Vector2() } });
   AIR.final = mk(`varying vec2 vUv; uniform sampler2D t, g1, g2; uniform float uNight, uTime, uMood, uFade; uniform vec2 uRes; uniform vec3 uTintLo, uTintHi;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main(){ vec3 c = texture2D(t, vUv).rgb; c += texture2D(g1, vUv).rgb * .55 + texture2D(g2, vUv).rgb * mix(.45, .8, uNight);
+    uniform vec2 uPx; uniform float uSharp; vec3 tl(vec3 c){ return c / (1. + max(c.r, max(c.g, c.b))); }
+    void main(){ vec3 c = texture2D(t, vUv).rgb; if (uSharp > .01) { vec3 a = tl(texture2D(t, vUv + vec2(0., uPx.y)).rgb), b = tl(texture2D(t, vUv - vec2(0., uPx.y)).rgb), d = tl(texture2D(t, vUv + vec2(uPx.x, 0.)).rgb), e = tl(texture2D(t, vUv - vec2(uPx.x, 0.)).rgb), m = tl(c), lo = min(m, min(min(a, b), min(d, e))), hi = max(m, max(max(a, b), max(d, e))), w = sqrt(clamp(min(lo, 1. - hi) / max(hi, 1e-4), 0., 1.)) * -mix(.125, .2, uSharp); m = clamp((m + (a + b + d + e) * w) / (1. + 4. * w), 0., .995); c = m / (1. - max(m.r, max(m.g, m.b))); } c += texture2D(g1, vUv).rgb * .55 + texture2D(g2, vUv).rgb * mix(.45, .8, uNight);
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       c = gl_FragColor.rgb; float l = dot(c, vec3(.299, .587, .114)); c = mix(vec3(l), c, mix(1.04, .82, uMood)); c = c * mix(vec3(1.), uTintHi, smoothstep(.25, .95, l)) ; c += uTintLo * (1. - smoothstep(0., .45, l)); c = mix(c, c * c * (3. - 2. * c), .34 + .2 * uMood);
       vec2 q = (vUv - .5) * vec2(min(1.25, uRes.x / uRes.y * .62), 1.); float v = smoothstep(.95, .28, length(q)); c *= mix(mix(.72, .5, uMood), 1., v); c *= uFade; gl_FragColor = vec4(c, 1.);
       #include <colorspace_fragment>
-      gl_FragColor.rgb += (h(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.012, .034, uMood); }`, { t: { value: null }, g1: { value: null }, g2: { value: null }, uNight: U.uNight, uTime: U.uTime, uRes: U.uRes, uMood: { value: 0 }, uFade: { value: 1 }, uTintLo: { value: new THREE.Color(.004, .010, .022) }, uTintHi: { value: new THREE.Color(1.03, 1.0, .95) } });
+      gl_FragColor.rgb += (h(gl_FragCoord.xy + fract(uTime) * 61.) - .5) * mix(.012, .034, uMood); }`, { t: { value: null }, g1: { value: null }, g2: { value: null }, uNight: U.uNight, uTime: U.uTime, uRes: U.uRes, uPx: { value: new THREE.Vector2() }, uSharp: { value: 1 }, uMood: { value: 0 }, uFade: { value: 1 }, uTintLo: { value: new THREE.Color(.004, .010, .022) }, uTintHi: { value: new THREE.Color(1.03, 1.0, .95) } });
 }
 /** Mood 0..1: how uneasy the picture feels (colder, greyer, darker corners, grain). Story scenes and the dead of night raise it. */
 V.mood = (v) => { AIR.want = v; };
 V.present = function () {
-  const r = S.r, pass = (m, to) => { r.setRenderTarget(to); r.render(m, AIR.cam); }; if (!AIR.final) quads(); if (!AIR.rt) V.presentSize(S.w * r.getPixelRatio(), S.h * r.getPixelRatio()); const tm = r.toneMapping; r.setRenderTarget(AIR.rt); r.render(S.scene, S.camera);
+  const r = S.r, pass = (m, to) => { r.setRenderTarget(to); r.render(m, AIR.cam); }; if (!AIR.final) quads(); if (!AIR.rt) V.presentSize(S.w * r.getPixelRatio() * (S.quality || 1), S.h * r.getPixelRatio() * (S.quality || 1)); const tm = r.toneMapping; r.setRenderTarget(AIR.rt); r.render(S.scene, S.camera);
   const B = AIR.bright.material.uniforms, Q = AIR.blur.material.uniforms, F = AIR.final.material.uniforms, sh = false; B.t.value = AIR.rt.texture; B.px.value.set(1 / AIR.w, 1 / AIR.h); pass(AIR.bright, AIR.a); const bl = (src, dst, w, h, x, y) => { Q.t.value = src.texture; Q.d.value.set(x / w, y / h); pass(AIR.blur, dst); };
   bl(AIR.a, AIR.b, AIR.a.width, AIR.a.height, 1, 0); bl(AIR.b, AIR.a, AIR.a.width, AIR.a.height, 0, 1); bl(AIR.a, AIR.c, AIR.c.width, AIR.c.height, 1, 0); bl(AIR.c, AIR.d, AIR.c.width, AIR.c.height, 0, 1); bl(AIR.d, AIR.c, AIR.c.width, AIR.c.height, 1.8, 0); bl(AIR.c, AIR.d, AIR.c.width, AIR.c.height, 0, 1.8);
-  F.uMood.value = lerp(F.uMood.value, AIR.want == null ? U.uNight.value * .35 : AIR.want, .03); F.t.value = AIR.rt.texture; F.g1.value = AIR.a.texture; F.g2.value = AIR.d.texture; r.toneMapping = tm; pass(AIR.final, null); void sh;
+  F.uMood.value = lerp(F.uMood.value, AIR.want == null ? U.uNight.value * .35 : AIR.want, .03); F.uPx.value.set(1 / AIR.w, 1 / AIR.h); F.uSharp.value = (S.quality || 1) < .95 ? 1 : .35; F.t.value = AIR.rt.texture; F.g1.value = AIR.a.texture; F.g2.value = AIR.d.texture; r.toneMapping = tm; pass(AIR.final, null); void sh;
 };
 
 /* ---------- lamplight: the few lamps nearest you are real lights; the rest only glow ---------- */

@@ -38,10 +38,12 @@ window.GardenVale3D = (function () {
   /** The patch of land in view, in the painted garden's pixels: what the game asks before it wakes a bug or shows a sign. */
   function view() { const W = GARDEN_WORLD, S = V.stage, a = V.point(0, 0) || { x: 0, y: 0 }, b = V.point(S.w, 0) || a, d = V.point(S.w / 2, S.h) || a, x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.max(-6, Math.min(a.y, b.y)), C = _gw.cam; C.x = x0 * W.cellW; C.y = W.sky + y0 * W.cellH; C.w = Math.max(60, (x1 - x0) * W.cellW); C.h = C.vh = Math.max(60, (d.y - y0) * W.cellH); C.goal = C; }
   /** Whatever stands between the camera and you melts away round you. */
-  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio(), q = V.project(_gw.px, _gw.py, .75), at = V.U.uHead.value, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - .9; H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
+  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), q = V.project(_gw.px, _gw.py, .75), at = V.U.uHead.value, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - .9; H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
   const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
   function point(cx, cy) { const b = boxOf(); return V.point(cx - b.left, cy - b.top) || { x: _gw.px, y: _gw.py }; }
   function project(x, y, lift) { return V.project(x, y, (lift || 0) / 42); }
+  /** Where a prompt for a thing hangs: a little over its top (a person's reach at most for tall things). */
+  function over(r) { const it = V.world.items.get('prop:' + (r.src || r.id)) || V.world.items.get('prop:' + r.id) || V.world.items.get('decor:' + r.id), h = it ? it.box.max.y - V.height(r.x, r.y) : r.carry ? .45 : 1; return V.project(r.x, r.y, Math.max(.35, Math.min(1.55, h)) + .16); }
   /** What is under the pointer, as the native runtime's pick() reports it. */
   function pick(cx, cy) {
     const b = boxOf(), h = V.pick(cx - b.left, cy - b.top, V.actorBoxes()), w = GardenNative.world(); if (!h || h.kind === 'ground') { const g = h && h.at; return g && w.pickFlat ? w.pickFlat(g.x, g.y) : null; }
@@ -50,5 +52,5 @@ window.GardenVale3D = (function () {
     const row = w.drawingOf(h.kind === 'prop' ? 'prop:' + h.id : h.kind + ':' + h.id); if (row) { const r = { ...row.metadata, depth: row.depth, record: row }; return { ...r, uid: r.uid || (r.model && r.model.uid), prop: r.kind === 'prop' ? r.id : null, land: null, ground: !!(r.model && r.model.def && r.model.def.layer === 'ground'), node: row.node || null }; }
     return h.kind === 'prop' ? { kind: 'prop', id: h.id, prop: h.id, land: null, depth: 1e6, node: null } : { kind: h.kind, uid: h.id, id: h.id, prop: null, land: null, depth: 1e6, node: null };
   }
-  return { wanted, on, load, attach, detach, frame, sync, point, project, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
+  return { wanted, on, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
 })();

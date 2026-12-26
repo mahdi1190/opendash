@@ -66,6 +66,18 @@ V.syncProps = function () {
   for (const k of [...W3.items.keys()]) if (k.startsWith('prop:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('prop:') && !seen.has(k)) QUEUE.delete(k);
 };
 
+/* ---------- things put about to be used (a basket, a telescope, a camp fire): by kind; its old drawing where there is no model ---------- */
+const THING_AS = { scope: 'telescope', fire: 'campfire', logseat: 'log-seat', log: 'log-seat', busker: 'busker-pitch' };
+V.syncThings = function () {
+  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season;
+  for (const r of rows) {
+    if (r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
+    const key = 'thing:' + r.id, w = r.w || r.row && r.row.w || 1, h = r.h || .5, id = [r.kind, r.art, THING_AS[r.art], r.paint, r.paint && 'ld-' + r.paint].find(q => q && V.has(q)); seen.add(key);
+    if (id) { const sig = [id, x, y, w, h].join(); wantItem(key, sig, x, y, () => { const q = build(id, { w, d: Math.max(.5, h) * ZS, seed: r.id, id: r.id }); placeItem(key, 'prop', r.id, q.g, x, y - Math.min(.5, h / 2), { sig, parts: q.parts }); }); continue; }
+    if (mv) continue; let svg = ''; try { const A = _GAW_ART[r.art] || typeof VALE_FOLK_ART !== 'undefined' && VALE_FOLK_ART[r.art]; svg = A ? A({}, false, r.row || r, null) : ''; } catch (e) { svg = ''; } if (!svg || W3.cards.has(key)) continue; const c = new Card(svg); c.kind = 'prop'; c.id = r.id; c.x = x; c.y = y; W3.cards.set(key, c);
+  }
+  for (const k of [...W3.items.keys()]) if (k.startsWith('thing:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('thing:') && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
+};
 /* ---------- planted and placed ---------- */
 /* One shape for every plant of the same kind, age and state (three seeds of each, so a bed is not a row of twins). */
 const plantGeo = new Map();
@@ -79,11 +91,11 @@ V.syncWorld = function (m) {
   for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.xh || ''].join();
     want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
   for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = build(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
-  for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (!seen.has(k)) { c.remove(); W3.cards.delete(k); }
-  V.syncProps();
+  for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (!k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
+  V.syncProps(); V.syncThings();
 };
 V.wantCard = function (key, kind, id, d, def, x, y) { if (W3.cards.has(key)) return; let svg = ''; try { svg = typeof gardenDecorArt === 'function' ? gardenDecorArt(def, d) : ''; } catch (e) { svg = ''; } const c = new Card(svg); c.kind = kind; c.id = id; c.x = x; c.y = y; W3.cards.set(key, c); };
-V.parts.push({ frame(dt, t) { runQueue(V.frame < 3 ? 120 : 4); const fx = U.uFocus.value.x, fz = U.uFocus.value.z; for (const it of W3.items.values()) if (it.parts) { if (Math.abs(it.x - fx) + Math.abs(it.y * ZS - fz) > 60) continue; for (const p of it.parts) { if (!p.live) continue; if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) { const ax = p.axis || 'x'; p.node.rotation[ax] = p.r0[ax] + Math.sin(t * 1.6 + it.x) * p.sway; } if (p.flicker) { const q = Math.sin(t * 11 + it.x * 3) * .5 + Math.sin(t * 17.3 + it.y * 5) * .5; p.node.scale.set(1 - q * .06, 1 + q * .14, 1 - q * .06); } if (p.night) p.node.visible = U.uNight.value > .25; if (p.frame) p.frame(dt, t, p.node); } } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
+V.parts.push({ frame(dt, t) { if (V.playing && t > (W3.thingT || 0)) { W3.thingT = t + .6; V.syncThings(); } runQueue(V.frame < 3 ? 120 : 4); const fx = U.uFocus.value.x, fz = U.uFocus.value.z; for (const it of W3.items.values()) if (it.parts) { if (Math.abs(it.x - fx) + Math.abs(it.y * ZS - fz) > 60) continue; for (const p of it.parts) { if (!p.live) continue; if (p.spin) { p.node.rotation.x += p.spin[0] * dt; p.node.rotation.y += p.spin[1] * dt; p.node.rotation.z += p.spin[2] * dt; } if (p.sway) { const ax = p.axis || 'x'; p.node.rotation[ax] = p.r0[ax] + Math.sin(t * 1.6 + it.x) * p.sway; } if (p.flicker) { const q = Math.sin(t * 11 + it.x * 3) * .5 + Math.sin(t * 17.3 + it.y * 5) * .5; p.node.scale.set(1 - q * .06, 1 + q * .14, 1 - q * .06); } if (p.night) p.node.visible = U.uNight.value > .25; if (p.frame) p.frame(dt, t, p.node); } } for (const c of W3.cards.values()) c.at(c.x, c.y, 0); } });
 
 /* ---------- the pointer ---------- */
 V.pick = function (sx, sy, extra) {
