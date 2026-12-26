@@ -83,9 +83,33 @@ function _vfrCtx(m) {
       return _vfrClearOfThings(C, x, y, t && t.id);   // (rule 12: never behind a notice board, so as to stand on its roof, nor over another thing's foot)
     },
     season: m.season, rain: !!(m.rain && m.rain.now), snow: !!(m.rain && m.rain.snow),
+    works: _vfrWorks(), workStand: _vfrWorkStand,
   };
   return C;
 }
+/* ---------- work: what the map stands about that a person can put their hands to ---------- */
+const _vfw = { of: null, list: [], by: new Map() };
+/** Every thing on the ground of the map by its kind, and every door in it (kind 'door'). Read once for a map. */
+function _vfrWorks() {
+  let D = null; try { D = gardenIslandData(); } catch (e) { return []; } const T = D && D.things; if (!T || !T.rows) return [];
+  if (_vfw.of === T) return _vfw.list; _vfw.of = T; _vfw.list = []; _vfw.by = new Map(); const want = new Set(); for (const A of Object.values(VALE_ACTIVITIES)) for (const k of A.q.works || []) want.add(k);
+  T.rows.forEach((r, n) => { const kind = T.kinds[r[0]]; if (r[4] || !want.has(kind)) return; _vfw.list.push({ id: r[5] || 'pt-' + n, kind, x: r[1], y: r[2], turn: r[3] || 0, foot: (T.kind[kind] || {}).foot || [-0.4, 0.4, -0.3, 0.3] }); });
+  for (const s of D.static || []) if (s.door && Number.isFinite(s.door.x)) _vfw.list.push({ id: 'door:' + s.id, kind: 'door', x: s.cx != null ? s.cx : s.x + s.w / 2, y: s.cy != null ? s.cy : s.y + s.h / 2, turn: 0, door: { x: s.door.x + 0.5, y: s.door.y + 0.5 } });
+  for (const t of _vfw.list) _vfw.by.set(t.id, t);
+  return _vfw.list;
+}
+/** Where the feet go to work at a thing: a door's step, the thing's own stand (as yours, from its model), else beside it, in front first. */
+function _vfrWorkStand(t) {
+  const free = (x, y) => { if (typeof _gwFree !== 'function' || _gwFree(x, y)) return { x, y }; return typeof _gwNearestFreePt === 'function' ? _gwNearestFreePt(x, y, 0.5) : null; };
+  const out = (p) => p && { x: p.x, y: p.y, deg: Math.atan2((t.y - p.y) * 0.8, t.x - p.x) * 180 / Math.PI };
+  if (t.door) return out(free(t.door.x, t.door.y));
+  if (typeof GARDEN_PLAY !== 'undefined' && GARDEN_PLAY.has(t.kind) && typeof _gapStand === 'function') { const q = _gapStand(t), p = free(q.x, q.y); return p && { x: p.x, y: p.y, deg: q.deg }; }
+  const a = -(t.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), [x0, x1, z0, z1] = t.foot;
+  for (const [lx, lz] of [[0, z1 + 0.42], [x1 + 0.42, 0], [x0 - 0.42, 0], [0, z0 - 0.42]]) { const p = free(t.x + lx * c + lz * s, t.y + (-lx * s + lz * c) / 0.8); if (p) return out(p); }
+  return null;
+}
+/** The body's own word for what somebody is doing at a thing they work ('p-<kind>': the thing moves in their hands), or ''. */
+function _vfrWorkWord(e) { const A = e && VALE_ACTIVITIES[e.act]; return !A || !e.spot || !e.spot.work ? '' : A.use ? 'p-' + e.spot.kind : A.show || ''; }
 /** Things a figure may stand on or beside freely (flat ground things); everything else is drawn and must not be overlapped. */
 function _vfrFlat(t) { const K = (t && GARDEN_KINDS[t.kind]) || {}; return !t.kind || t.flat || K.solid === 'free' || /^(pier|bridge|fishing-bank|ball|leaf-pile|log|stepping|road|plaza|path|field|plot|pond|crossing|ford)/.test(t.kind); }
 /** Can a standing figure be here without covering a thing or being hidden behind it (rule 12)? The figure is about 0.6 cells wide and
@@ -116,10 +140,20 @@ function _vfrSideOn(spots, B, kind) {
 /** Who lives in the vale today: the eight and Perpetua (a resident's own `here` and the gentle telling still count). */
 function _vfrRows(m) {
   return VALE_FOLK.filter(r => {
+    if (r.story) return _vfrStoryHere(r.id);
     if (r.resident && typeof WD_TALE_RESIDENTS !== 'undefined') { const R = WD_TALE_RESIDENTS.get(r.id); if (R && R.deep && typeof _wtDeep === 'function' && !_wtDeep()) return false; if (R && typeof R.here === 'function') { try { if (!R.here(m)) return false; } catch (e) { return false; } } }
     return true;
   });
 }
+/** The people of the Understory live here like anyone, except those it brings in later, or takes away. */
+function _vfrStoryHere(id) {
+  try {
+    const c = _usData().cast[id], done = _usDone('naming'), end = usGet('end'); if (!c) return false;
+    if (c.from && (!usDark() || usAct() < c.from)) return false;
+    return !(id === 'coot' && done) && !(id === 'cushat' && done && (end === 1 || end === 3));
+  } catch (e) { return false; }
+}
+function _vfrStoryKey() { try { return (usDark() ? 1 : 0) + ',' + usAct() + ',' + (_usDone('naming') ? 'n' + usGet('end') : ''); } catch (e) { return ''; } }
 /* ---------- homes and the day's plans ---------- */
 function _vfrBegin(m) {
   try { if (typeof gardenFolkFieldNow === 'function') gardenFolkFieldNow(); } catch (e) { /* planned without it: found as they go */ }
@@ -195,7 +229,7 @@ function _vfrMarksDraw() {
     try { _vfr.marks.push(wdSprite({ id: 'vfm-' + id, x: p.door.x + 0.5, y: foot + 0.02, hit: 0.2, hitUp: 8, label: (row ? row.name : id) + '’s home', ground: true, svg: _vfrMarkSvg(id), lift: 30 + Math.max(0, (foot - p.door.y - 1)) * 30, update() { } })); } catch (e) { /* no stage */ }
   }
 }
-function _vfrKey(m) { return [m.today, (m.areas || []).length, m.season, m.rain && m.rain.now ? 1 : 0, typeof _vfpGridKey === 'function' ? _vfpGridKey() : ''].join('|'); }
+function _vfrKey(m) { return [m.today, _vfrStoryKey(), (m.areas || []).length, m.season, m.rain && m.rain.now ? 1 : 0, typeof _vfpGridKey === 'function' ? _vfpGridKey() : ''].join('|'); }
 /** One villager's plan (a frame's work; at most a few ms). */
 function _vfrPlanOne(m) {
   const row = _vfr.queue.shift(); if (!row) return;
@@ -243,6 +277,7 @@ function _vfrMarkup(V, pose, walk, face, mark, view) {
   let s = _vfrArt.get(k); if (s != null) return s;
   // walking: the stride rig drives the legs (planted feet, every way round); standing: front on, or side on for what they do there
   let fig = typeof gardenCastSvg === 'function' ? gardenCastSvg(cast, { stride: !!walk, view: view === 'e' ? '' : view, fish: pose === 'fish' }) : '';
+  if (!fig && V.row.story && typeof usPortrait === 'function') { try { fig = usPortrait(V.id); } catch (e) { fig = ''; } }
   if (!fig) fig = typeof _wdFolkArt === 'function' && typeof WD_FOLK_ROW !== 'undefined' && WD_FOLK_ROW.get(V.id) ? _wdFolkArt(WD_FOLK_ROW.get(V.id)) : '';
   // (fishing is done standing at the edge with the rod out: a side-on figure sat with its legs out over a deck reads as floating over the boards)
   const cls = { sit: 'gca-sit', read: 'gca-read', rub: 'gca-sit gca-rub', talk: 'gca-talk', sittalk: 'gca-sit gca-talk' }[pose] || (typeof VF3_POSE_CLS !== 'undefined' && VF3_POSE_CLS[pose]) || '';   // (folk3: cheer, clap, crouch, count... 94-garden-folk3-0rules.js)
@@ -541,14 +576,14 @@ function _vfrFrame(dt) {
     list.push(V); V.offWalk = false;
     if (V.x == null) { V.x = w.x; V.y = w.y; V.inside = w.inside || !!w.e.offmap; }
     if (V.drive && typeof gardenFolkDriveFrame === 'function') { gardenFolkDriveFrame(V, dt, now, v); continue; }   // (folk3: out of their day for a game or a moment, 94-garden-wonder-folk3-0drive.js)
-    if (V.entry !== w.e) { V.entry = w.e; V.arrived = false; V.rubbing = false; V.path = null; V.pathFor = ''; }
+    if (V.entry !== w.e) { V.entry = w.e; if (w.e.spot && w.e.spot.work) { const q = _vfrWorkStand(_vfw.by.get(w.e.spot.src) || w.e.spot); if (q && q.x != null && _vfw.by.has(w.e.spot.src)) w.e.spot = Object.assign({}, w.e.spot, q); } V.arrived = false; V.rubbing = false; V.path = null; V.pathFor = ''; }
     const e = V.entry, to = e.spot, near = _vfrNearView(V.x, V.y, v, VFR_NEAR) || _vfrNearView(to.x, to.y, v, VFR_NEAR) && !e.inside;
     // a teller on their way to you: their visit stands in for the plan until you talk, or it runs out
     // (round 2) once there, they wait a little while you are about (75 s), not the rest of their block: then back to what their day says
     const vgone = V.visit && V.visit.arr && (now - V.visit.arr > 75000 || Math.hypot(_gw.px - V.x, _gw.py - V.y) > 14);
     const goal = V.visit && now < V.visit.until && !vgone ? V.visit : null; if (V.visit && !goal) { V.visit = null; V.mark = false; V.drawn = ''; V.arrived = false; V.path = null; V.pathFor = ''; }
     let dest = goal ? goal.at : to;
-    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide)) dest = _vfrClearDest(V, e, to, now);   // (someone else already stood there: the gnome by the bed, a traveller)
+    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now);   // (someone else already stood there: the gnome by the bed, a traveller)
     if (V.hold && !V.S && !V.inside && near) _vfrShow(V);   // (held while off the page: drawn as soon as you look)
     if (V.hold) { if (now > V.hold.until || (V.hold.by == null && typeof _wd !== 'undefined' && !_wd.talk && now - V.hold.t0 > 1500) || (V.hold.A && !_gll.actors.has(V.hold.by))) { V.hold = null; V.drawn = ''; } else { const tx = V.hold.A ? V.hold.A.x : _gw.px, ty = V.hold.A ? V.hold.A.y : _gw.py;
       // (stopped too close, on your feet: a step back first, to talking distance, then turn to you)
@@ -685,7 +720,28 @@ function _vfrTalkWith(id, V, m) {
   if (WD_FOLK_ROW.get(id)) { _wdFolkTalk(_vfrProxy(V)); return true; }
   if (typeof WD_TALE_RESIDENTS !== 'undefined' && WD_TALE_RESIDENTS.get(id)) { _wtResTalk(WD_TALE_RESIDENTS.get(id), { x: V.x, y: V.y }); return true; }
   if (id === 'perpetua') { _vfrPerpetuaTalk(V, m); return true; }
+  if (V.row && V.row.story) return _vfrStoryTalk(id, V, m);
   return false;
+}
+/** Everyday words for the people of the Understory, for whoever is not in it (and when it has nothing new for them to say). */
+const VFR_STORY_DAY = Object.freeze({
+  cushat: ['Oyez. That is all. There is no news, and I have been paid to say so.', 'Mind the third cobble. I have written to myself about it twice.', 'I ring at nine, and at noon, and whenever I am asked not to.', 'A village is a sort of clock. Somebody has to wind it. One does not ask for thanks. One does notice.'],
+  marigold: ['Yesterday’s are half price. Today’s are half price as well, if you look at me like that.', 'Four in the morning, every morning. I have not seen a midnight since I was twenty.', 'That one is not burnt. That one is “rustic”. I had a sign made.', 'Sit down before you fall down. Eat that. Do not tell me you have eaten.'],
+  clem: ['The band is me, a tuba, and an understanding with the wind.', 'Third Sunday of the month we do requests. The request is usually that we stop.', 'Every tune is about somebody. I never say who. I just play it when they walk past.', 'Listen. No, listen. That hinge is a B flat.'],
+  len: ['Bait is a penny. Advice is free, and worth less.', 'Tide will be in by the time you have finished asking me when the tide will be in.', 'My knees say rain. My knees said rain all through the drought.', 'I have mended this net so often there is none of the net left in it.'],
+  fennick: ['Lamps. Up at dusk, down at dawn. I have never seen what you people do in between.', 'You can tell a lot about a house by when it puts its light out. I do not tell it. But you can.', 'This pole was my father’s. The hook on the end was his as well. The dents are mine.', 'I count them out loud. You would too, if you did it in the dark.'],
+  nib: ['I am Nib. That one is Tuck. If you get it wrong we will both answer.', 'We do a tour. It is mostly true. Tuck does the voices.', 'Thirty-four, and still the twins. We will be ninety and the twins.', 'There is one scarf. We have a rota.'],
+  tuck: ['I am Tuck. If I said I was Nib earlier, that was Nib.', 'I do the voices. Nib does the money. Neither of us does the washing up.', 'We are between performances. We have been between performances since the spring.', 'Hold this. No reason. It just looked better on you.'],
+  morwenna: ['Eighty-one, and I have watched that water for sixty of them. It has never once watched me back. I think.', 'Wind has gone round. You will not have noticed. I have written it down.', 'I keep a log. Weather, tide, and anybody out after midnight.', 'If the lamp on the Point ever goes out, I am dead or I am asleep. Check for the second one first.'],
+  coot: ['Coot. Drainage Board. I should like to see where your water goes.', 'It is all in the file. The file is damp, which is also in the file.', 'I have been told the brook has moved. Brooks do not move, in my experience, without a form.'],
+  avens: ['Hold that end. Thank you. No, higher. Thank you.', 'I am only measuring. People get very quiet round somebody who is only measuring.', 'Maps are what everybody agreed to say. I like to check.'],
+});
+function _vfrStoryTalk(id, V, m) {
+  const at = { x: V.x, y: V.y }; try { if (usDark()) return false; } catch (e) { /* no story here */ }   // (in it: the story opens the card itself, 94-garden-zz-story-7folk.js)
+  const W = _wdG(), today = (m && m.today) || _wdToday(), said = W['fv.' + id] === today; let n = Number(W['fn.' + id]) || 0; W['fv.' + id] = today; W['fn.' + id] = n + 1; _wdSave();
+  if (!said) { try { if (_usTalkOpen(id, at)) return true; } catch (e) { /* the everyday ones */ } }
+  const L = VFR_STORY_DAY[id]; if (!L) return false; let art = ''; try { art = usPortrait(id); } catch (e) { art = ''; }
+  wdTalk({ name: V.row.name, art, lines: [L[(valeHash(id + today) + n) % L.length]], actions: [], at, bye: 'Goodbye' }); return true;
 }
 const VFR_PERPETUA_DAY = Object.freeze([
   { if: F => F.rain, t: 'Rain. Lovely. The post goes quicker in the rain. That is a lie. It goes exactly as quick.' },
@@ -749,6 +805,7 @@ function _vfrPoseWord(V) {
   if (V.waiting) return 'idle';   // (stopped for someone in the way: stood, on every screen)
   if (!V.arrived || !e) return 'walk';
   if (V.visit) return 'idle';
+  { const w = _vfrWorkWord(e); if (w) return w; }
   return e.clip === 'sit' ? (V.rubbing ? 'rub' : 'sit') : e.clip === 'fish' ? 'fish' : e.clip === 'read' ? 'read' : (typeof VF3_POSE_CLS !== 'undefined' && VF3_POSE_CLS[e.clip] ? e.clip : 'idle');   // (folk3: stall, warm, browse)
 }
 function _vfrHostSend(now) {
@@ -756,8 +813,9 @@ function _vfrHostSend(now) {
   if (now - _vfl.at < (typeof gardenGameBusy === 'function' && gardenGameBusy() ? 400 : 800)) return; _vfl.at = now;   // (folk3: twice as often while a game runs: a runner covers four cells in 0.8 s)
   if (_gll.actors.size !== _vfl.n) { _vfl.n = _gll.actors.size; _vfl.sig = ''; _vfl.sentAt = 0; }   // (someone has just come in: the whole list at once)
   const n10 = (v, hi) => Math.max(0, Math.min(hi * 10, Math.round(v * 10))), W = GARDEN_WORLD, l = [];
-  for (const V of _vfr.list || []) {
-    if (V.inside || V.x == null) continue;
+  // (the ones nearest anybody first: a message holds about a dozen, and nobody can see the rest)
+  const figs = _vfrFigures(), far = (V) => figs.reduce((d, P) => Math.min(d, Math.hypot(P.x - V.x, P.y - V.y)), 1e9), near = (_vfr.list || []).filter(V => !V.inside && V.x != null).map(V => [far(V), V]).filter(q => q[0] < 60).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  for (const V of near) {
     // the way ahead (the next few points of their path, on screen or off), so a friend's copy walks the same way round things
     const ahead = V.waiting ? null : V.path && V.path.length ? V.path : V.offWalk && V.ahead && V.ahead.length ? V.ahead : null;
     const p = ahead ? ahead[ahead.length - 1] : { x: V.x, y: V.y };
@@ -769,6 +827,7 @@ function _vfrHostSend(now) {
   }
   // (a live message is at most 1400 bytes: the ways ahead are shortened, the farthest first, until it fits)
   for (let guard = 0; guard < 40 && JSON.stringify({ l }).length > 1300; guard++) { let big = null; for (const r of l) if (r.p && (!big || r.p.length > big.p.length)) big = r; if (!big) break; big.p.length -= 2; if (!big.p.length) delete big.p; }
+  while (l.length > 1 && JSON.stringify({ l }).length > 1300) l.pop();
   const sig = JSON.stringify(l.map(r => [r.i, Math.round(r.x / 5), Math.round(r.y / 5), r.tx, r.ty, r.a, r.f, r.h, r.w, r.p ? r.p.slice(0, 2) : 0]));   // (where they are, to half a cell: a walk is told every 0.8 s, a rest every 8 s)
   if (sig === _vfl.sig && now - _vfl.sentAt < 8000) return;
   _vfl.sig = sig; _vfl.sentAt = now;

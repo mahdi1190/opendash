@@ -51,8 +51,16 @@ V.parts.push({ name: 'use', build() { HELD.clear(); USING.clear(); }, frame(dt, 
   if (!V.playing || typeof _ga === 'undefined') return; if (t > (V.playT || 0)) { V.playT = t + 2; V.syncPlay(); }
   const c = _ga.cur; if (c && c.doing && c.row.play) one('me', c.row.play, c.x, c.y, c.t0, c.row.ms, LV.me, t);
   if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, F] of _gll.actors) { const id = F.actId || ''; if (id.slice(0, 2) !== 'p-' || !GARDEN_ACTS[id]) continue; const f = LV.friends.get(k); one(k, id.slice(2), F.x, F.y, F.actT0 || 0, GARDEN_ACTS[id].ms, f && f.a, t); }
+  for (const [id, r] of LV.folk) if (r.turnT0) one('npc:' + id, r.word.slice(2), r.at[0], r.at[1], r.turnT0, r.turnMs, r.a, t);
   for (const [who, r] of USING) if (r.on !== t) done(who, r);
 } });
+/** A villager working a thing: go after go at it, with a breath (and a look round) between. True while a go is on. The same on every screen near enough. */
+V.npcTurn = (id, r, x, y) => {
+  r.turnT0 = 0; const kind = r.word.slice(2), row = typeof GARDEN_ACTS !== 'undefined' && GARDEN_ACTS['p-' + kind]; if (!row || !W3.items.size) return false;
+  for (const u of USING.values()) if (u.kind === kind && u.a !== r.a && Math.hypot(u.it.node.position.x - x, u.it.node.position.z / ZS - y) < 2.2) return false;   // (somebody is having a go: they wait their turn)
+  const u = V.USE && V.USE[kind], sat = u && (u.ride || u.pose === 'sit'), gap = sat ? 0 : 1400 + (id.length * 733) % 2200, len = row.ms + gap, now = performance.now(), n = Math.floor(now / len); if (now - n * len > row.ms) return false;
+  r.turnT0 = n * len; r.turnMs = row.ms; return true;
+};
 /* a move with a thing takes its pose from the thing */
 const name0 = V.poseName; V.poseName = (p) => { if (p && p.slice && p.slice(0, 2) === 'p-') { const u = V.USE && V.USE[p.slice(2)]; return u && POSES[u.pose] ? u.pose : 'reach'; } return name0(p); };
 }

@@ -127,7 +127,7 @@ function _p3fNearRiver(x, y, r) {
 /** Who is in the vale today (kept a few seconds: the prompt's rows ask several times a second). */
 function _p3fRows(m) {
   const now = performance.now(), M = _p3f.rowsMemo; if (M && m && M.d === m.today && now - M.t < 3000) return M.v;
-  let v = []; try { v = typeof _vfrRows === 'function' ? _vfrRows(m).map(r => r.id) : VALE_FOLK.map(r => r.id); } catch (e) { v = []; }
+  let v = []; try { v = typeof _vfrRows === 'function' ? _vfrRows(m).filter(r => !r.story).map(r => r.id) : VALE_FOLK.filter(r => !r.story).map(r => r.id); } catch (e) { v = []; }
   _p3f.rowsMemo = { d: m && m.today, t: now, v };
   return v;
 }

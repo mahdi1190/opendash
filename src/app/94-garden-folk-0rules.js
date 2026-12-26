@@ -46,19 +46,62 @@ const VALE_ACTIVITIES = Object.freeze({
   wander:  { q: { kinds: ['lamp', 'signpost', 'sundial', 'well', 'bench', 'postbox', 'notice-board', 'milestone', 'bridge'], public: true, any: true }, d: [8, 20], clip: 'idle' },
   tend:    { q: { home: true, ground: 'open-grass', r: 4 }, d: [25, 60], clip: 'idle' },
   shelter: { q: { home: true, porch: true }, d: [30, 80], clip: 'idle', rain: true },
+  /* WORK AND PLAY with what the map stands about (ctx.works: every playable thing, lamp, bed, grave, wall and door there is, by kind).
+     use: they work the thing itself, and it moves in their hands (pose word 'p-<kind>', as when you do it)
+     show: the body's own pose beside it     round: that many short stops, one after another, each the nearest not been to yet */
+  smith:   { q: { works: ['anvil', 'forge', 'grindstone'], r: 90 }, d: [30, 90], clip: 'idle', use: 1 },
+  weave:   { q: { works: ['loom', 'spinning-wheel', 'mangle'], r: 60 }, d: [30, 80], clip: 'idle', use: 1 },
+  pots:    { q: { works: ['kiln', 'potters-wheel'], r: 60 }, d: [30, 80], clip: 'idle', use: 1 },
+  quay:    { q: { works: ['dock-crane', 'net-winch', 'crab-pots', 'fish-scales', 'ships-bell'], r: 60 }, d: [20, 50], clip: 'idle', use: 1, round: 3 },
+  draw:    { q: { works: ['hand-pump', 'wish-well', 'trough'], r: 45 }, d: [6, 14], clip: 'idle', use: 1 },
+  milling: { q: { works: ['mill-hoist', 'windlass', 'churn-dasher', 'cider-press', 'printing-press'], r: 60 }, d: [25, 60], clip: 'idle', use: 1 },
+  games:   { q: { works: ['draughts-table', 'skittles', 'quoits', 'hoop-toss', 'marble-run'], r: 60 }, d: [20, 50], clip: 'idle', use: 1 },
+  larks:   { q: { works: ['swing', 'tree-swing', 'see-saw', 'stocks', 'photo-board', 'barrel-roll'], r: 60 }, d: [10, 25], clip: 'idle', use: 1, round: 2 },
+  tune:    { q: { works: ['barrel-organ', 'piano', 'gramophone', 'handbells', 'music-stand', 'xylo-fence'], r: 70 }, d: [20, 50], clip: 'idle', use: 1 },
+  birds:   { q: { works: ['feeding-table', 'pigeon-loft', 'hen-coop'], r: 60 }, d: [10, 25], clip: 'idle', use: 1 },
+  gaze:    { q: { works: ['telescope', 'coin-viewer', 'periscope'], r: 60 }, d: [12, 35], clip: 'idle', use: 1 },
+  candle:  { q: { works: ['candle-rack'], r: 90 }, d: [6, 15], clip: 'idle', use: 1 },
+  puppets: { q: { works: ['puppet-booth', 'magic-lantern', 'peep-box'], r: 60 }, d: [25, 60], clip: 'idle', use: 1 },
+  dials:   { q: { works: ['rain-gauge', 'moon-dial', 'tide-post', 'weather-house', 'orrery'], r: 70 }, d: [6, 14], clip: 'idle', use: 1, round: 3 },
+  scare:   { q: { works: ['scarecrow'], r: 60 }, d: [8, 18], clip: 'idle', use: 1 },
+  lamps:   { q: { works: ['street-lamp', 'lamp-post', 'ld-lamp', 'ld-vlamp', 'lamp-19'], r: 70 }, d: [4, 7], clip: 'idle', show: 'lightlamp', round: 12 },
+  doors:   { q: { works: ['door'], r: 45 }, d: [4, 8], clip: 'idle', show: 'knock', round: 8 },
+  graves:  { q: { works: ['grave', 'small-stone'], r: 120 }, d: [10, 25], clip: 'idle', show: 'hatoff' },
+  carving: { q: { works: ['grave', 'small-stone', 'standing-stone', 'ruin-wall', 'dry-wall'], r: 60 }, d: [30, 80], clip: 'idle', show: 'carve' },
+  washing: { q: { works: ['washing-line'], r: 60 }, d: [12, 30], clip: 'idle', show: 'reach' },
+  beds:    { q: { works: ['rose-bed', 'planter-box', 'cloche-row', 'bean-poles', 'dc-lavender-tub', 'hop-poles'], r: 45 }, d: [12, 30], clip: 'idle', show: 'water', round: 3 },
+  clip:    { q: { works: ['hedge', 'yew-topiary', 'yew-hedge'], r: 45 }, d: [20, 50], clip: 'idle', show: 'snip' },
+  hives:   { q: { works: ['beehive', 'bee-skep', 'ld-bee-boles'], r: 45 }, d: [15, 40], clip: 'idle', show: 'reach', round: 2 },
+  shift:   { q: { works: ['barrel', 'sacks', 'crate-stack', 'log-pile', 'yard-wain', 'wheelbarrow'], r: 35 }, d: [8, 20], clip: 'idle', show: 'heave', round: 3 },
+  stall:   { q: { works: ['market-stall', 'craft-bench'], r: 60 }, d: [30, 80], clip: 'idle', show: 'counting' },
+  band:    { q: { works: ['bandstand'], r: 80 }, d: [30, 80], clip: 'idle', show: 'conduct' },
+  cry:     { q: { works: ['bellmans-step', 'notice-board', 'ld-cross', 'maypole', 'bandstand', 'market-stall'], r: 60 }, d: [6, 12], clip: 'idle', show: 'proclaim', round: 4 },
+  survey:  { q: { works: ['milestone', 'ld-mile', 'signpost', 'tide-post', 'way-cairn', 'standing-stone', 'lock-paddle', 'lamp-19'], r: 90 }, d: [10, 25], clip: 'idle', show: 'jot', round: 4 },
+  watch:   { q: { works: ['ld-lighthouse', 'flagpole', 'coin-viewer', 'gatepost'], r: 60 }, d: [12, 40], clip: 'idle', show: 'spy' },
 });
 /** Routines: per block, weighted choices [activity, weight, when?] (when: 'rain' | 'dry' | 'snow' | a season | a list). 4 or 5 blocks each
  *  carry a real choice; the rest are home or sleep. */
 const VALE_ROUTINES = Object.freeze({
-  angler: { dawn: [['fish', 6]], morning: [['fish', 8], ['sit', 1]], midday: [['fish', 5], ['sitout', 2, 'dry']], afternoon: [['fish', 7], ['shelter', 4, 'rain']], dusk: [['fish', 6], ['warm', 2]], evening: [['home', 3], ['warm', 3], ['sitout', 2, 'dry']], night: [['sleep', 1]] },
-  thistle: { dawn: [['tend', 3], ['home', 2]], morning: [['sleep', 1]], midday: [['sleep', 1]], afternoon: [['home', 3], ['sit', 2, 'dry']], dusk: [['tend', 4], ['warm', 3], ['sitout', 1, 'dry']], evening: [['tend', 3], ['warm', 3], ['look', 1]], night: [['tend', 2, 'dry'], ['home', 2]] },
-  pip: { dawn: [['fish', 4], ['look', 2]], morning: [['wander', 5], ['fish', 3], ['read', 1]], midday: [['sitout', 3, 'dry'], ['wander', 3], ['post', 1]], afternoon: [['fish', 4], ['wander', 4], ['shelter', 3, 'rain']], dusk: [['wander', 2], ['sitout', 2, 'dry'], ['fish', 2], ['home', 1]], evening: [['home', 1], ['warm', 2], ['sitout', 2, 'dry'], ['fish', 1]], night: [['sleep', 1]] },
-  tam: { dawn: [['tend', 4], ['look', 1]], morning: [['tend', 3], ['home', 2], ['wander', 2, 'rain']], midday: [['home', 1], ['sit', 2, 'dry'], ['wander', 2], ['read', 1]], afternoon: [['tend', 3], ['wander', 3], ['sitout', 1, 'dry']], dusk: [['tend', 3], ['sit', 2]], evening: [['home', 2], ['warm', 1], ['sitout', 1, 'dry']], night: [['sleep', 1]] },
-  bramble: { dawn: [['home', 1]], morning: [['read', 3], ['sitout', 3, 'dry'], ['look', 3]], midday: [['sitout', 4, 'dry'], ['sit', 2], ['shelter', 4, 'rain']], afternoon: [['look', 3], ['read', 2], ['sitout', 3, 'dry'], ['wander', 2]], dusk: [['sit', 3], ['look', 2]], evening: [['home', 2], ['warm', 2], ['sitout', 1, 'dry']], night: [['sleep', 1]] },
-  quince: { dawn: [['tend', 4], ['look', 1]], morning: [['post', 3], ['read', 2], ['sitout', 2, 'dry']], midday: [['sit', 3], ['tend', 2], ['shelter', 3, 'rain']], afternoon: [['tend', 3], ['look', 2], ['wander', 2]], dusk: [['porch', 3], ['sit', 2], ['wander', 1]], evening: [['home', 2], ['sitout', 2, 'dry'], ['warm', 1]], night: [['sleep', 1]] },
-  wick: { dawn: [['home', 1]], morning: [['sleep', 1]], midday: [['sleep', 1]], afternoon: [['sleep', 1]], dusk: [['look', 4], ['porch', 1]], evening: [['look', 4], ['sitout', 1, 'dry'], ['warm', 1]], night: [['look', 3, 'dry'], ['home', 2]] },
-  hollin: { dawn: [['warm', 3], ['porch', 1]], morning: [['tend', 3], ['look', 2], ['fish', 1, 'thursday']], midday: [['sit', 3], ['warm', 2], ['fish', 3, 'thursday']], afternoon: [['tend', 3], ['look', 2], ['shelter', 3, 'rain']], dusk: [['warm', 4], ['sit', 1]], evening: [['warm', 2], ['home', 3]], night: [['sleep', 1]] },
-  perpetua: { dawn: [['home', 1]], morning: [['post', 3], ['wander', 2]], midday: [['wander', 3], ['post', 2]], afternoon: [['wander', 3], ['sitout', 1, 'dry'], ['shelter', 2, 'rain']], dusk: [['post', 2], ['wander', 2], ['home', 1]], evening: [['home', 2], ['post', 1], ['wander', 1]], night: [['sleep', 1]] },
+  angler: { dawn: [['fish', 6]], morning: [['fish', 8], ['sit', 1]], midday: [['fish', 5], ['sitout', 2, 'dry'], ['quay', 3]], afternoon: [['fish', 7], ['shelter', 4, 'rain']], dusk: [['fish', 6], ['warm', 2], ['graves', 1]], evening: [['home', 3], ['warm', 3], ['sitout', 2, 'dry']], night: [['sleep', 1]] },
+  thistle: { dawn: [['tend', 3], ['home', 2]], morning: [['sleep', 1]], midday: [['sleep', 1]], afternoon: [['home', 3], ['sit', 2, 'dry']], dusk: [['tend', 4], ['warm', 3], ['sitout', 1, 'dry'], ['beds', 3, 'dry'], ['weave', 2]], evening: [['tend', 3], ['warm', 3], ['look', 1], ['weave', 2], ['candle', 1]], night: [['tend', 2, 'dry'], ['home', 2]] },
+  pip: { dawn: [['fish', 4], ['look', 2]], morning: [['wander', 5], ['fish', 3], ['read', 1], ['draw', 2], ['quay', 2]], midday: [['sitout', 3, 'dry'], ['wander', 3], ['post', 1]], afternoon: [['fish', 4], ['wander', 4], ['shelter', 3, 'rain'], ['games', 3, 'dry'], ['larks', 3, 'dry'], ['milling', 2]], dusk: [['wander', 2], ['sitout', 2, 'dry'], ['fish', 2], ['home', 1]], evening: [['home', 1], ['warm', 2], ['sitout', 2, 'dry'], ['fish', 1]], night: [['sleep', 1]] },
+  tam: { dawn: [['tend', 4], ['look', 1]], morning: [['tend', 3], ['home', 2], ['wander', 2, 'rain'], ['carving', 6, 'dry']], midday: [['home', 1], ['sit', 2, 'dry'], ['wander', 2], ['read', 1], ['games', 2, 'dry']], afternoon: [['tend', 3], ['wander', 3], ['sitout', 1, 'dry'], ['carving', 6, 'dry'], ['graves', 2]], dusk: [['tend', 3], ['sit', 2]], evening: [['home', 2], ['warm', 1], ['sitout', 1, 'dry']], night: [['sleep', 1]] },
+  bramble: { dawn: [['home', 1]], morning: [['read', 3], ['sitout', 3, 'dry'], ['look', 3], ['survey', 4, 'dry']], midday: [['sitout', 4, 'dry'], ['sit', 2], ['shelter', 4, 'rain']], afternoon: [['look', 3], ['read', 2], ['sitout', 3, 'dry'], ['wander', 2], ['survey', 4, 'dry'], ['games', 2, 'dry']], dusk: [['sit', 3], ['look', 2]], evening: [['home', 2], ['warm', 2], ['sitout', 1, 'dry']], night: [['sleep', 1]] },
+  quince: { dawn: [['tend', 4], ['look', 1], ['hives', 6, 'dry']], morning: [['post', 3], ['read', 2], ['sitout', 2, 'dry'], ['milling', 3], ['stall', 3, 'dry']], midday: [['sit', 3], ['tend', 2], ['shelter', 3, 'rain']], afternoon: [['tend', 3], ['look', 2], ['wander', 2], ['hives', 3, 'dry'], ['beds', 3, 'dry']], dusk: [['porch', 3], ['sit', 2], ['wander', 1]], evening: [['home', 2], ['sitout', 2, 'dry'], ['warm', 1]], night: [['sleep', 1]] },
+  wick: { dawn: [['home', 1]], morning: [['sleep', 1]], midday: [['sleep', 1]], afternoon: [['sleep', 1]], dusk: [['look', 4], ['porch', 1], ['gaze', 3, 'dry'], ['dials', 2]], evening: [['look', 4], ['sitout', 1, 'dry'], ['warm', 1], ['gaze', 4, 'dry'], ['tune', 1]], night: [['look', 3, 'dry'], ['home', 2], ['gaze', 3, 'dry']] },
+  hollin: { dawn: [['warm', 3], ['porch', 1]], morning: [['tend', 3], ['look', 2], ['fish', 1, 'thursday'], ['shift', 4, 'dry'], ['clip', 3, 'dry']], midday: [['sit', 3], ['warm', 2], ['fish', 3, 'thursday']], afternoon: [['tend', 3], ['look', 2], ['shelter', 3, 'rain'], ['shift', 3, 'dry'], ['clip', 2, 'dry'], ['scare', 1, 'dry']], dusk: [['warm', 4], ['sit', 1]], evening: [['warm', 2], ['home', 3]], night: [['sleep', 1]] },
+  perpetua: { dawn: [['home', 1]], morning: [['post', 3], ['wander', 2], ['doors', 8]], midday: [['wander', 3], ['post', 2], ['doors', 5]], afternoon: [['wander', 3], ['sitout', 1, 'dry'], ['shelter', 2, 'rain'], ['doors', 3, 'dry']], dusk: [['post', 2], ['wander', 2], ['home', 1]], evening: [['home', 2], ['post', 1], ['wander', 1]], night: [['sleep', 1]] },
+  /* the ten who live round the green, the quay and the Point */
+  cushat: { dawn: [['home', 1]], morning: [['cry', 8], ['read', 1]], midday: [['sitout', 3, 'dry'], ['doors', 2], ['home', 1]], afternoon: [['cry', 4, 'dry'], ['wander', 3], ['games', 1, 'dry'], ['home', 1, 'rain']], dusk: [['cry', 4], ['sitout', 1, 'dry']], evening: [['home', 3], ['wander', 2]], night: [['sleep', 1]] },
+  marigold: { dawn: [['shift', 2, 'dry'], ['porch', 2]], morning: [['stall', 4, 'dry'], ['porch', 3], ['home', 1]], midday: [['home', 2], ['draw', 2], ['birds', 2, 'dry']], afternoon: [['stall', 3, 'dry'], ['washing', 3, 'dry'], ['doors', 2], ['home', 2, 'rain']], dusk: [['porch', 3], ['sitout', 1, 'dry']], evening: [['home', 3], ['candle', 1]], night: [['sleep', 1]] },
+  clem: { dawn: [['sleep', 1]], morning: [['home', 2], ['tune', 2]], midday: [['band', 4], ['sitout', 2, 'dry']], afternoon: [['band', 6], ['tune', 3]], dusk: [['band', 4, 'dry'], ['tune', 2]], evening: [['tune', 4], ['warm', 2], ['home', 1]], night: [['sleep', 1]] },
+  len: { dawn: [['quay', 4]], morning: [['quay', 6], ['stall', 1, 'dry']], midday: [['fish', 2], ['sitout', 3, 'dry'], ['games', 2, 'dry']], afternoon: [['quay', 4], ['games', 3, 'dry'], ['shelter', 2, 'rain']], dusk: [['fish', 3], ['sitout', 2, 'dry']], evening: [['home', 3], ['warm', 2]], night: [['sleep', 1]] },
+  fennick: { dawn: [['lamps', 1]], morning: [['sleep', 1]], midday: [['sleep', 1]], afternoon: [['home', 2], ['shift', 2, 'dry'], ['sitout', 2, 'dry']], dusk: [['lamps', 1]], evening: [['lamps', 5], ['warm', 1]], night: [['lamps', 2], ['home', 1]] },
+  nib: { dawn: [['sleep', 1]], morning: [['larks', 3, 'dry'], ['home', 2]], midday: [['games', 4, 'dry'], ['sitout', 2, 'dry'], ['home', 1]], afternoon: [['puppets', 5], ['larks', 4, 'dry']], dusk: [['doors', 3], ['puppets', 3]], evening: [['warm', 3], ['graves', 2], ['tune', 1]], night: [['sleep', 1]] },
+  tuck: { dawn: [['sleep', 1]], morning: [['larks', 3, 'dry'], ['draw', 2]], midday: [['games', 4, 'dry'], ['sitout', 2, 'dry'], ['home', 1]], afternoon: [['larks', 4, 'dry'], ['puppets', 4], ['birds', 1]], dusk: [['doors', 2], ['games', 3, 'dry']], evening: [['warm', 3], ['graves', 2], ['tune', 1]], night: [['sleep', 1]] },
+  morwenna: { dawn: [['watch', 3], ['dials', 2]], morning: [['dials', 4], ['gaze', 3]], midday: [['home', 2], ['sitout', 3, 'dry']], afternoon: [['watch', 4], ['quay', 2]], dusk: [['watch', 5]], evening: [['home', 3], ['gaze', 2, 'dry']], night: [['home', 2], ['watch', 1, 'dry']] },
+  coot: { dawn: [['home', 1]], morning: [['survey', 5], ['read', 3]], midday: [['sitout', 3, 'dry'], ['home', 1]], afternoon: [['survey', 5], ['doors', 3], ['dials', 2]], dusk: [['read', 2], ['wander', 2]], evening: [['home', 1]], night: [['sleep', 1]] },
+  avens: { dawn: [['survey', 2], ['warm', 1]], morning: [['survey', 6]], midday: [['sit', 2, 'dry'], ['graves', 2]], afternoon: [['survey', 6], ['graves', 1]], dusk: [['warm', 2], ['look', 2]], evening: [['warm', 2], ['home', 2]], night: [['sleep', 1]] },
 });
 /** THE REGISTRY. look: the painted cast id (94-garden-art-g-cast.js), plus the classic drawing's colours (the classic style keeps its own).
  *  home: a query on kinds and words (valeFolkHomeOf), prefer: old landmark ids, tried first; region: where the old tables put them.
@@ -73,6 +116,18 @@ const VALE_FOLK = Object.freeze([
   Object.freeze({ id: 'wick', name: 'Wick', species: 'owl', body: 'bird', cast: 'wick', temper: 'dry', nocturnal: 1, home: Object.freeze({ want: ['hut', 'bothy', 'nest'], high: true }), prefer: Object.freeze(['ld-hut', 'summit-cairn']), region: 'north-headland', place: 'the mountain hut', routine: 'wick', caller: 1, arrives: 'start' }),
   Object.freeze({ id: 'hollin', name: 'Hollin', species: 'stag', body: 'tall', cast: 'hollin', temper: 'quiet', home: Object.freeze({ want: ['woodhut', 'hut', 'cottage'], away: Object.freeze({ kinds: ['trough', 'bell'], r: 12 }) }), prefer: Object.freeze(['ld-woodhut', 'ld-hollin-yard']), region: 'southwest-ruins', place: 'the woodman\u2019s hut', routine: 'hollin', resident: 1, tells: Object.freeze(['steps-aside']), arrives: 'start' }),
   Object.freeze({ id: 'perpetua', name: 'Perpetua', species: 'snail', body: 'shell', cast: 'perpetua', temper: 'proud', home: Object.freeze({ want: ['postbox'], postbox: true }), prefer: Object.freeze(['post-box']), region: '', place: 'the post box', routine: 'perpetua', speed: 0.42, arrives: 'start' }),
+  /* story: they are people of the Understory (94-garden-zz-story-2data.js has who they are there); their pictures and most of their words
+     are its own. They have no part in the older friendship tables, so nothing there asks them for a line they do not have. */
+  Object.freeze({ id: 'cushat', name: 'Ambrose Cushat', species: 'pigeon', body: 'bird', cast: 'cushat', temper: 'proud', story: 1, home: Object.freeze({ want: ['cottage', 'house'], near: Object.freeze({ kinds: ['notice-board'], r: 14 }) }), prefer: Object.freeze([]), region: '', place: 'the green', routine: 'cushat', arrives: 'start' }),
+  Object.freeze({ id: 'marigold', name: 'Marigold', species: 'hen', body: 'bird', cast: 'marigold', temper: 'cosy', story: 1, home: Object.freeze({ want: ['bakery', 'cottage'] }), prefer: Object.freeze([]), region: '', place: 'the bakery', routine: 'marigold', arrives: 'start' }),
+  Object.freeze({ id: 'clem', name: 'Clem', species: 'toad', body: 'small', cast: 'clem', temper: 'bright', story: 1, home: Object.freeze({ want: ['cottage', 'house'], near: Object.freeze({ kinds: ['campfire', 'notice-board'], r: 30 }) }), prefer: Object.freeze([]), region: '', place: 'the bandstand', routine: 'clem', arrives: 'start' }),
+  Object.freeze({ id: 'len', name: 'Len', species: 'badger', body: 'tall', cast: 'len', temper: 'dry', story: 1, home: Object.freeze({ want: ['cottage', 'house'], near: Object.freeze({ kinds: ['pier'], r: 20 }) }), prefer: Object.freeze([]), region: '', place: 'the quay', routine: 'len', arrives: 'start' }),
+  Object.freeze({ id: 'fennick', name: 'Fennick', species: 'squirrel', body: 'small', cast: 'fennick', temper: 'quiet', story: 1, home: Object.freeze({ want: ['cottage', 'house'], near: Object.freeze({ kinds: ['lamp'], r: 20 }) }), prefer: Object.freeze([]), region: '', place: 'the lamps', routine: 'fennick', nocturnal: 1, arrives: 'start' }),
+  Object.freeze({ id: 'nib', name: 'Nib', species: 'hedgehog', body: 'small', cast: 'nib', temper: 'bright', story: 1, home: Object.freeze({ want: ['cottage', 'house'] }), prefer: Object.freeze([]), region: '', place: 'the green', routine: 'nib', arrives: 'start' }),
+  Object.freeze({ id: 'tuck', name: 'Tuck', species: 'hedgehog', body: 'small', cast: 'tuck', temper: 'bright', story: 1, home: Object.freeze({ want: ['cottage', 'house'] }), prefer: Object.freeze([]), region: '', place: 'the green', routine: 'tuck', with: 'nib', arrives: 'start' }),
+  Object.freeze({ id: 'morwenna', name: 'Morwenna', species: 'otter', body: 'tall', cast: 'morwenna', temper: 'dry', story: 1, home: Object.freeze({ want: ['lighthouse', 'house', 'cottage'] }), prefer: Object.freeze([]), region: '', place: 'the Point', routine: 'morwenna', arrives: 'start' }),
+  Object.freeze({ id: 'coot', name: 'Enid Coot', species: 'coot', body: 'bird', cast: 'coot', temper: 'dry', story: 1, home: Object.freeze({ want: ['inn', 'cottage'] }), prefer: Object.freeze([]), region: '', place: 'the inn', routine: 'coot', arrives: 'start' }),
+  Object.freeze({ id: 'avens', name: 'Avens', species: 'badger', body: 'tall', cast: 'avens', temper: 'quiet', story: 1, home: Object.freeze({ want: ['bothy', 'inn', 'cottage'] }), prefer: Object.freeze([]), region: '', place: 'the Pass', routine: 'avens', arrives: 'start' }),
 ]);
 const VALE_FOLK_ROW = new Map(VALE_FOLK.map(r => [r.id, r]));
 /** A layout thing that is a painted figure of one of the folk (its kind is a villager's cast, as the quay's seated angler is of kind
@@ -86,6 +141,9 @@ const VALE_REL = Object.freeze([
   Object.freeze({ a: 'hollin', b: 'angler', v: 'close' }),
   Object.freeze({ a: 'pip', b: 'bramble', v: 'close' }),
   Object.freeze({ a: 'tam', b: 'thistle', v: 'close' }),
+  Object.freeze({ a: 'nib', b: 'tuck', v: 'close' }),
+  Object.freeze({ a: 'len', b: 'angler', v: 'close' }),
+  Object.freeze({ a: 'fennick', b: 'wick', v: 'close' }),
 ]);
 function valeFolkRel(a, b, flags) {
   for (const r of VALE_REL) if ((r.a === a && r.b === b) || (r.a === b && r.b === a)) return r.turns && flags && flags[r.turns] ? 'warm' : r.v;
@@ -97,13 +155,14 @@ function valeFolkAside(a, b) { for (const r of VALE_REL) if (((r.a === a && r.b 
 function valeHash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function valeRng(seed) { let a = valeHash(seed) || 1; return () => { a ^= a << 13; a >>>= 0; a ^= a >> 17; a ^= a << 5; a >>>= 0; return a / 4294967296; }; }
 /* ---------- homes ---------- */
-const VALE_HOME_WORDS = Object.freeze(['boathouse', 'woodhut', 'oldhouse', 'cottage', 'house', 'hut', 'bothy', 'keeper', 'hollow', 'burrow', 'holt', 'nest', 'tent']);
+const VALE_HOME_WORDS = Object.freeze(['bakery', 'inn', 'boathouse', 'woodhut', 'oldhouse', 'cottage', 'house', 'hut', 'bothy', 'keeper', 'hollow', 'burrow', 'holt', 'nest', 'tent']);
 const VALE_NOT_HOME = /shop|hall|office|stall|icehouse|chapel|barn|mill|tower|lighthouse|folly|grotto|woodshed|smoke|hide|journal/;
 /** The home word a thing answers to ('' : nobody lives there). Kinds first (a burrow row is a burrow), then the last home word in its id. */
 function valeFolkHomeOf(t) {
   if (!t) return '';
   if (['burrow', 'holt', 'nest', 'tent', 'hollow', 'treehouse'].includes(t.kind)) return t.kind === 'treehouse' ? 'nest' : t.kind;
   if (t.kind === 'postbox') return 'postbox';
+  if (t.kind === 'lighthouse') return 'lighthouse';   // (its keeper lives in it)
   if (t.kind !== 'building') return '';
   const id = String(t.id || '').toLowerCase().replace(/^(ld|lf|fk)-/, '').replace(/-\d+$/, '');
   if (VALE_NOT_HOME.test(id)) return '';
@@ -157,6 +216,7 @@ function valeFolkFind(q, ctx, o) {
     if (q.porch) return { x: door.x + 0.55, y: door.y + 0.35, deg: 90, src: home.id, kind: 'porch', act: 'porch', key: 'porch:' + home.id };
     return { x: door.x, y: door.y, deg: -90, src: home.id, kind: 'door', act: 'home', key: 'door:' + home.id, inside: true };
   }
+  if (q.works) return _vfFindWork(q, ctx, o, from, home, rng);
   const cands = [];
   for (const t of ctx.things) {
     if (!q.kinds.includes(t.kind)) continue;
@@ -187,6 +247,26 @@ function valeFolkFind(q, ctx, o) {
     const key = 's:' + c.t.id;
     if (o.booked && o.booked(key)) continue;
     return { x: c.s.stand.x, y: c.s.stand.y, deg: c.s.deg == null ? 90 : c.s.deg, src: c.t.id, kind: c.t.kind, act: c.s.act, seat: c.s.seat, edge: !!c.s.edge, edgeSide: c.s.edgeSide || 0, mid: c.s.mid, key, at: c.s.look ? { x: c.s.look.x, y: c.s.look.y } : { x: c.t.x, y: c.t.y } };   // (look: the point the figure turns to, the thing's own drawn middle)
+  }
+  return null;
+}
+/** A working thing of one of these kinds (ctx.works: [{ id, kind, x, y }], ctx.workStand(t) -> { x, y, deg, at } or null), near home and
+ *  near where they are; the nearest few shuffled by the day's seed. A round (o.near) takes the nearest outright. The stand is only worked
+ *  out for the ones looked at. */
+function _vfFindWork(q, ctx, o, from, home, rng) {
+  const c = [], hd = home && !(ctx.away && ctx.away.has(o.who)) ? (ctx.door ? ctx.door(home) : home) : null; if (!ctx.works || !ctx.workStand) return null;
+  for (const t of ctx.works) {
+    if (!q.works.includes(t.kind) || (o.skip && o.skip.has(t.id))) continue;
+    if (hd && _vfD(t, hd) / 48 > (q.r || 40)) continue;
+    c.push({ t, d: from ? _vfD(t, from) : 0 });
+  }
+  c.sort((a, b) => a.d - b.d); let L = c;
+  if (!o.near) { const n = Math.min(c.length, 6), P = c.slice(0, n); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const x = P[i]; P[i] = P[j]; P[j] = x; } L = P.concat(c.slice(n)); if (o.avoid && o.avoid.length) L.sort((a, b) => (o.avoid.includes('s:' + a.t.id) ? 1 : 0) - (o.avoid.includes('s:' + b.t.id) ? 1 : 0)); }
+  let tried = 0;
+  for (const { t } of L) {
+    const key = 's:' + t.id; if (o.booked && o.booked(key)) continue; if (++tried > 14) return null;
+    const s = ctx.workStand(t); if (!s || (ctx.public && !ctx.public(s.x, s.y)) || (ctx.reach && from && !ctx.reach(from, s))) continue;
+    return { x: s.x, y: s.y, deg: s.deg == null ? 90 : s.deg, src: t.id, kind: t.kind, act: 'work', key, work: 1, at: { x: t.x, y: t.y } };
   }
   return null;
 }
@@ -237,6 +317,16 @@ function valeFolkPlanAll(rows, ctx) {
         // (a night owl the other way about: out in the evening and the night, asleep by day)
         const offBlk = row.nocturnal ? blk === 'morning' || blk === 'midday' || blk === 'afternoon' : blk === 'evening' || blk === 'night' || blk === 'dawn';
         if (ctx.away && ctx.away.has(row.id) && VALE_ACTIVITIES[id] && VALE_ACTIVITIES[id].q.home) id = offBlk || (id === 'sleep' && !row.nocturnal) ? 'sleep' : (_vfPick([['sitout', 3, 'dry'], ['look', 3], ['wander', 1], ['shelter', 3, 'rain']], ctx, rng) || 'look');   // (round 2: a seat, a view near the way home, now and then a stroll; not pacing)
+        if (VALE_ACTIVITIES[id] && VALE_ACTIVITIES[id].round) {   // a round: short stops one after another, for the block's share
+          const RA = VALE_ACTIVITIES[id], end = used + 1 >= nIn ? b1 : Math.min(b1, t + Math.round((b1 - b0) / nIn * (0.8 + rng() * 0.4))), skip = new Set(); let n = 0, q0 = t;
+          while (n < RA.round && q0 < end - 3) {
+            let sp = null; const len = Math.round(RA.d[0] + rng() * (RA.d[1] - RA.d[0])); sp = valeFolkFind(RA.q, fctx, { rng, from: at, near: n > 0, who: row.id, skip, booked: (key) => isBooked(key, q0, q0 + len + 4) }); if (!sp) break; skip.add(sp.src);
+            const walk = valeFolkWalkSecs(at, sp, speed), q1 = Math.min(end, q0 + len + Math.ceil(walk / 60)); if (q1 - q0 < 3) break;
+            out.push({ t0: q0, t1: q1, act: id, spot: sp, inside: false, walk: Math.round(walk), clip: RA.clip, prop: '' }); doBook(sp.key, q0, q1); at = sp; q0 = q1; n++;
+          }
+          if (n) { t = q0; used++; lastId = id; continue; }
+          id = 'wander';   // (nothing of the kind near: a stroll)
+        }
         const A = VALE_ACTIVITIES[id] || (typeof valeWeekAct === 'function' && valeWeekAct(id)) || VALE_ACTIVITIES.home;   // (folk3: the week's own places, by kind)
         const share = used + 1 >= nIn ? b1 - t : Math.round((b1 - b0) / nIn * (0.8 + rng() * 0.4)); let t1 = Math.min(b1, t + Math.max(share, A.d[0]));
         if (A.d[1] <= 30) t1 = Math.min(t1, t + A.d[1] * 2);   // (a short errand, a stroll, a read of the board: then the block's other thing for the rest)
@@ -245,7 +335,7 @@ function valeFolkPlanAll(rows, ctx) {
         const prevE = out[out.length - 1];
         if (prevE && prevE.act === id && prevE.spot && !prevE.inside && !isBooked(prevE.spot.key, t, t1)) spot = prevE.spot;   // (fishing on into the next block: the same pier end, no walk to the bank and back)
         const recent = out.slice(-3).map(q => q.spot && q.spot.key).filter(Boolean);
-        for (let k = 0; k < 3 && !spot; k++) spot = valeFolkFind(A.q, fctx, { rng, from: at, booked: (key) => isBooked(key, t, t1), avoid: recent });
+        for (let k = 0; k < 3 && !spot; k++) spot = valeFolkFind(A.q, fctx, { rng, who: row.id, from: at, booked: (key) => isBooked(key, t, t1), avoid: recent });
         let act = id, inside = !!A.inside;
         // nothing free for that: a visitor (home in closed land) wanders the open vale rather than leaving by the road and coming back
         if (!spot && ctx.away && ctx.away.has(row.id) && id !== 'sleep') { const strolled = out.length && out[out.length - 1].act === 'wander' && out[out.length - 1].t0 >= b0; for (const alt of ['sitout', 'look', 'wander']) { if (spot) break; if (alt === 'wander' && strolled) continue; const W = VALE_ACTIVITIES[alt]; if (alt === 'wander') t1 = Math.min(t1, t + W.d[1] * 2); for (let k = 0; k < 6 && !spot; k++) spot = valeFolkFind(W.q, fctx, { rng, from: at, booked: (key) => isBooked(key, t, t1) }); if (spot) { act = alt; inside = false; } } }
