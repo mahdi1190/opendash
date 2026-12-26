@@ -74,7 +74,7 @@ function me(dt) {
   mending(LV.me);
   const M = _gsea.me, a = LV.me; if (!a) return; if (!M) { if (a._sea) { a._sea = null; a._pose = null; } return; } const r = BO.get(M.boat.key); if (!r) return; const A = _gsea.anim, k = A ? clamp((_gseaNow() - A.t0) / A.ms, 0, 1) : 1;
   if (A && A.kind === 'launch' && k < .22) { a._pose = { pose: 'sealaunch', until: V.t + .1 }; a.yaw = a.s.yaw = Math.atan2(r.b.root.position.x - a.root.position.x, r.b.root.position.z - a.root.position.z); if (k > .12) step(a, r, M.seat, (k - .12) / .1); return; }
-  if (A && A.kind === 'in') { step(a, r, M.seat, k); return; } if (A && A.kind === 'ashore') { step(a, r, M.seat, 1 - k); return; } if (A && (A.kind === 'out' || A.kind === 'haul') && k > .7) { a._pose = null; step(a, r, M.seat, 1 - (k - .7) / .3); return; }
+  if (A && A.kind === 'in' && (!A.push || k < .45)) { step(a, r, M.seat, A.push ? k / .45 : k); return; } if (A && A.kind === 'ashore') { step(a, r, M.seat, 1 - k); return; } if (A && (A.kind === 'out' || A.kind === 'haul') && k > .7) { a._pose = null; step(a, r, M.seat, 1 - (k - .7) / .3); return; }
   sit(a, r, M.seat, _gseaSeatAct(M.boat, M.seat));
 }
 function crew() {

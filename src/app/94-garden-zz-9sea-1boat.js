@@ -62,7 +62,7 @@ function gardenSeaHomes() {
       out[type] = { type, key, t, rest, dock, ashore, front: rest.h };
     } else {   // a canoe landing: she lies along the end of its stage, afloat; out over the water is the thing's front
       const f0 = t.front == null ? 90 : t.front, fr = f0 * Math.PI / 180, ux = Math.cos(fr), uy = Math.sin(fr), h = _gseaWr(f0 + 90), rest = { x: t.x + ux * 2.1, y: t.y + uy * 2.1, h };
-      out[type] = { type, key, t, rest, dock: { x: rest.x + ux * 0.3, y: rest.y + uy * 0.3, h }, ashore: { x: t.x - ux * 0.75, y: t.y - uy * 0.75 }, front: f0 };
+      out[type] = { type, key, t, rest, dock: { x: rest.x + ux, y: rest.y + uy, h }, ashore: { x: t.x - ux * 0.75, y: t.y - uy * 0.75 }, front: f0 };
     }
   }
   return (_gsea.homes = out);
@@ -120,6 +120,7 @@ function _gseaPlotAt(x, y) { const P = _gseaPlots(); for (let i = 0; i < P.lengt
  *  her home's rest (its post, her cradle) she is let be. */
 function _gseaSolidAt(own, x, y) {
   if (typeof _gwSolidHit !== 'function') return false;
+  if (own && own.type === 'canoe' && own.home) { const t = own.home.t, f = (own.home.front || 0) * Math.PI / 180, dx = x - t.x, dy = y - t.y, u = dx * Math.cos(f) + dy * Math.sin(f), v = -dx * Math.sin(f) + dy * Math.cos(f); if (u < 1.3 && Math.abs(v) < 0.8) return true; }   // (her own landing's stage)
   const r = own && own.home && own.home.rest; if (r && Math.hypot(x - r.x, y - r.y) < 1.8) return false;
   try { return _gwSolidHit(x, y, 0.06, 0.06); } catch (e) { return false; }
 }
@@ -191,7 +192,7 @@ function gardenSeaBoard(type) {
   _gw.boat = true; _gw.path = []; _gw.then = null; _gw.reach = null; _gw.spd = 0; _gw.moving = false;
   const from = { x: _gw.px, y: _gw.py }, seat = _gseaSeatPoint(B, 0, { x: 0, y: 0 });
   if (type === 'dinghy') { const d = home.dock; _gsea.anim = { kind: 'launch', t0: _gseaNow(), ms: _gseaMotion() ? 1700 : 200, from, seat, a: { x: B.x, y: B.y }, b: { x: d.x, y: d.y } }; }
-  else _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? 650 : 150, from, seat };
+  else _gsea.anim = { kind: 'in', t0: _gseaNow(), ms: _gseaMotion() ? (type === 'canoe' ? 1500 : 650) : 150, from, seat, push: type === 'canoe' ? { a: { x: B.x, y: B.y }, b: { x: home.dock.x, y: home.dock.y } } : null };   // (a canoe is pushed off sideways, clear of the stage she must turn beside)
   try { _gcaUseDirty(); _gdEmit('gear', { kind: 'boat' }); } catch (e) { /* the look waits */ }
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   _gseaFirst(type === 'dinghy' ? 'launch' : 'row');
@@ -262,7 +263,9 @@ function _gseaAnimStep() {
   if (A.kind === 'in') {   // a step down into her at her post
     const B = M && M.boat; if (!B) { _gsea.anim = null; return; }
     _gseaSeatPoint(B, 0, A.seat);
-    _gw.px = A.from.x + (A.seat.x - A.from.x) * q; _gw.py = A.from.y + (A.seat.y - A.from.y) * q;
+    const P = A.push, k1 = P ? Math.min(1, k / 0.45) : k, q1 = k1 * k1 * (3 - 2 * k1);
+    if (P && k > 0.45) { const s = (k - 0.45) / 0.55, e = s * s * (3 - 2 * s); B.x = P.a.x + (P.b.x - P.a.x) * e; B.y = P.a.y + (P.b.y - P.a.y) * e; }
+    _gw.px = A.from.x + (A.seat.x - A.from.x) * q1; _gw.py = A.from.y + (A.seat.y - A.from.y) * q1;
     if (k >= 1) _gsea.anim = null;
   } else if (A.kind === 'launch') {   // a shove, and she slides down the ramp into the water with you at the helm
     const B = M && M.boat; if (!B) { _gsea.anim = null; return; }

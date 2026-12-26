@@ -41,8 +41,8 @@ function hull(k, G, o) {
   const kl = []; for (let i = 0; i <= N; i++) { const a = pt(P(i), 0); kl.push([a[0], a[1] - .015, 0]); } const tip = pt(1, 1); if (two) { const a = pt(-1, 1); kl.unshift([a[0], a[1] + .05, 0]); kl.push([tip[0], tip[1] + .05, 0]); } else kl.push([tip[0] - .02, (tip[1] + pt(1, 0)[1]) / 2, 0], [tip[0] + .015, tip[1] + .09, 0]); k.tube(kl, .026, o.stem || o.rail || OAK[2], { seg: 5 });
   // ribs and the boards you stand on: laid above the waterline, so no sea is ever seen inside her
   for (let i = 2; i < N - 1; i += 2) { const t = P(i); for (const s of [-1, 1]) { const r = []; for (const v of [.35, .6, .82, .98]) { const a = pt(t, v, -.036); r.push([a[0], a[1], s * a[2]]); } k.tube(r, .013, OAK[(i >> 1) % 4], { seg: 4 }); } }
-  const F = []; for (let i = 1; i < N; i++) { const t = P(i), w = Math.max(.01, G.hb(t) * (two ? .86 : .9) - .02); F.push([[t * L / 2, .03, -w], [t * L / 2, .022, 0], [t * L / 2, .03, w]]); } k.sheet(F, o.floor || OAK[2], { shade: 0, vary: .03 });
-  if (!o.lite) for (let i = 0; i < 5; i++) { const z = (i - 2) * G.B * .13; k.brick(L * (.62 - abs(i - 2) * .06), .016, G.B * .115, OAK[(i * 3 + 1) % 4], { x: -L * .05, y: .03, z, vary: .1 }); }
+  const F = []; for (let i = 0; i <= N; i++) { const t = P(i) * .985, w = Math.max(.01, G.hb(t) * (two ? .86 : .9) - .02); F.push([[t * L / 2, .062, -w], [t * L / 2, .056, 0], [t * L / 2, .062, w]]); } k.sheet(F, o.floor || OAK[2], { shade: 0, vary: .03 });
+  if (!o.lite) for (let i = 0; i < 5; i++) { const z = (i - 2) * G.B * .13; k.brick(L * (.62 - abs(i - 2) * .06), .016, G.B * .115, OAK[(i * 3 + 1) % 4], { x: -L * .05, y: .06, z, vary: .1 }); }
 }
 const thwart = (k, G, t, y, w, c) => k.box(w || .2, .032, Math.max(.1, G.hb(t) * 1.86), c || OAK[3], { x: t * G.L / 2, y: y - .032, r: .01 });
 /** A coil of rope; a cleat; a clump of weed. */
@@ -238,6 +238,8 @@ V.model('sea-buoy', (k, o) => {
 SEA.bell = () => { const k = new Kit('bell'); k.turn([[0, 0], [.035, -.01], [.07, -.05], [.085, -.16], [.12, -.23], [.105, -.23], [.07, -.16], [0, -.04]], BRASS, { seg: 14 }); k.tube([[0, -.03, 0], [0, -.2, 0]], .01, IRON, { seg: 4 }); k.ball(.03, IRON, { y: -.22, seg: 7, rows: 5 }); return k; };
 
 /** A canoe landing: y = 0 the water's face, z = 0 the bank; the stage runs out to +z. o.h: the bank's height. */
+/* Nothing strewn (reeds, flowers) grows through a landing, a slip, or the boat lying off it. */
+{ const m0 = V.maskAt; let L = null; V.maskAt = (x, y) => { const q = m0(x, y); if (!L) { try { L = gardenMore6().filter(r => r.kind === 'canoe-landing' || r.kind === 'slipway').map(r => { const f = (r.front || 0) * PI / 180; return [r.x + Math.cos(f) * 1, r.y + Math.sin(f) * 1]; }); } catch (e) { return q; } } for (const p of L) if ((x - p[0]) ** 2 + (y - p[1]) ** 2 < 3.6) { q.way = 1; break; } return q; }; }
 V.model('sea-canoe-landing', (k, o) => {
   const h = o.h == null ? .3 : o.h, y = Math.max(.2, h * .8), R = k.R, end = 1.12;
   for (let i = 0; i < 9; i++) k.box(1.16 + (R() - .5) * .16, .045, .155, OAK[(i * 7) % 4], { x: (R() - .5) * .06, y: y + (i === 6 ? -.03 : 0), z: -.32 + i * .172, ry: (R() - .5) * .05, rz: (R() - .5) * .03, r: .01, lite: 1, vary: .1 });
