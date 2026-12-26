@@ -34,6 +34,7 @@
 .us-page p { margin: 0 0 .5em; } .us-page p:last-child { margin: 0; }
 .us-page.is-short { width: max-content; max-width: 86vw; text-align: center; font-size: clamp(22px, .8vw + 16px, 40px); }
 .us-bubble { position: absolute; z-index: 5; left: 0; top: 0; width: max-content; max-width: min(27em, 84vw); padding: .75em 1.1em .85em; font-size: clamp(17px, .45vw + 13.500px, 27px); line-height: 1.42; background: var(--us-paper); border: 2px solid #4a3423; border-radius: 20px 17px 21px 15px; box-shadow: 0 8px 26px rgb(10 5 2 / .4); }
+.is-paused > .us-bubble, .is-paused > .us-choice, .is-paused > .us-cap { opacity: 0; }
 .us-bubble b { display: inline-block; font-size: .74em; letter-spacing: .02em; color: #7a4a24; margin-right: .5em; }
 .us-bubble i { font-size: .74em; color: var(--us-ink2); }
 .us-bubble p { margin: .1em 0 0; text-wrap: pretty; }

@@ -22,7 +22,7 @@ function usPlace(id) {
   if (_ush.at !== key) { _ush.at = key; _ush.memo.clear(); } const had = _ush.memo.get(id); if (had) return had;
   let r = { x: 0, y: 0, ok: false, exact: false }; const ids = [id, ...((_usData().places[id]) || [])];
   try { const S = gardenIslandData().storyPlaces; if (S) for (const k of ids) { const p = S[k]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { r = { x: p.x, y: p.y, layer: p.layer, ok: true, exact: true, id: k }; break; } } } catch (e) { /* not on this map */ }
-  if (!r.ok && typeof _gw !== 'undefined' && _gw.on) { const t = _usKindAt(ids); if (t) r = { x: t.x, y: t.y + .9, ok: true, exact: t.id === id, id: t.id }; else if (['gate', 'garden', 'shed'].includes(id)) { const h = _usHomeSpot(); r = { x: h.x, y: h.y, ok: true, exact: false, id: '' }; } }
+  if (!r.ok && typeof _gw !== 'undefined' && _gw.on) { const mine = ['gate', 'garden', 'shed'].includes(id), h0 = mine ? _usHomeSpot() : null; let t = _usKindAt(ids); if (t && mine && Math.hypot(t.x - h0.x, t.y - h0.y) > 16) t = null; if (t) r = { x: t.x, y: t.y + .9, ok: true, exact: t.id === id, id: t.id }; else if (mine) { r = { x: h0.x, y: h0.y, ok: true, exact: false, id: '' }; } }
   if (r.ok || typeof _gw !== 'undefined' && _gw.on) _ush.memo.set(id, r); return r;
 }
 function _usNear(id, r) { const p = usPlace(id); return p.ok && Math.hypot(_gw.px - p.x, _gw.py - p.y) <= r; }
