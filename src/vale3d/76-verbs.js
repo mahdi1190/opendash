@@ -72,7 +72,7 @@ Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.
 V.drive = (a, s) => { a = a === 'me' ? LV.me : a; if (a) a._drive = s; };
 V.pose = (a, pose, secs) => { if (a === 'me' || a === LV.me) { V.act(pose, secs); return; } if (a) a._pose = { pose, until: V.t + (secs || 1) }; };
 /** Turn to look at a place for a moment (walking on ends it). */
-V.face = (a, x, y, secs) => { a = a === 'me' ? LV.me : a; if (a) a._face = { yaw: Math.atan2(x - a.root.position.x, y * ZS - a.root.position.z), until: V.t + (secs || 1) }; };
+V.face = (a, x, y, secs) => { if (!isFinite(x + y)) return; a = a === 'me' ? LV.me : a; if (a) a._face = { yaw: Math.atan2(x - a.root.position.x, y * ZS - a.root.position.z), until: V.t + (secs || 1) }; };
 /** A tool in your hand for a moment (what the game gave you comes back after). */
 V.lend = (id, secs) => { const a = LV.me, m = a && VB.tool(id); if (!m) return; LV.lent = { m, until: V.t + secs, a }; a.hold('R', m); };
 /** Walk a body from a to b ([x, y] cells) in a timeline. o.face: the way it ends up facing. */
@@ -101,9 +101,11 @@ const KIND = {   // shape 0 soft, 1 drop, 2 chip, 3 leaf, 4 spark, 5 note. g gra
   splash: { s: 1, g: 8, drag: .1, size: .034, grow: 0, life: .95, up: 2.7, out: 1.1, a: .9, c: ['#e6f6fb', '#bfe2f0', '#ffffff'], stop: 1, splash: 1 }, note: { s: 5, g: -.35, drag: .9, size: .09, grow: .1, life: 1.7, up: .5, out: .25, a: .95, c: ['#4a2c18', '#7a3f2a', '#2f4a4f'], sway: 1 }, glint: { s: 4, g: 0, drag: 4, size: .09, grow: -.4, life: .55, up: .2, out: .5, a: 1, c: ['#fff6d8'] } };
 const tint = new Map(), rgb = (c) => { let q = tint.get(c); if (!q) { const k = new THREE.Color(c); tint.set(c, q = [k.r, k.g, k.b]); } return q; };
 /** o: x, y (height), z, n, c (colour or colours), w/h/d (spread), up, out, size, life, dir [x,z] (blown that way), vy */
+const SNOWDUST = ['#eef3fb', '#dfe7f5', '#ffffff'];
 V.fx = (kind, o) => {
   const K = KIND[kind] || KIND.dust; if (!o || VB.quiet || VB.calm() && !o.calm || !VB.isNear(o.x, o.z, VB.near + S.cam.dist * .4)) return; const n = o.n || 6, C = o.c ? [].concat(o.c) : K.c;
-  for (let i = 0; i < n; i++) { let j; if (pn < N) j = pn++; else { j = rr; rr = (rr + 1) % N; } const a = Math.random() * TAU, q = Math.random(), v = (o.out == null ? K.out : o.out) * (.35 + q * .9), b = j * 16, c = rgb(C[Math.random() * C.length | 0]), D = o.dir;
+  const pale = kind === 'dust' && !o.c && U.uSnow.value > .35 ? SNOWDUST : C;   // on snow it is snow that flies
+  for (let i = 0; i < n; i++) { let j; if (pn < N) j = pn++; else { j = rr; rr = (rr + 1) % N; } const a = Math.random() * TAU, q = Math.random(), v = (o.out == null ? K.out : o.out) * (.35 + q * .9), b = j * 16, c = rgb(pale[Math.random() * pale.length | 0]), D = o.dir;
     PA[b] = o.x + (Math.random() - .5) * (o.w || .08); PA[b + 1] = o.y + (Math.random() - .5) * (o.h || .05); PA[b + 2] = o.z + (Math.random() - .5) * (o.d || o.w || .08); PA[b + 3] = Math.cos(a) * v + (D ? D[0] : 0); PA[b + 4] = o.vy != null ? o.vy * (.8 + q * .4) : (o.up == null ? K.up : o.up) * (.4 + Math.random() * .8); PA[b + 5] = Math.sin(a) * v + (D ? D[1] : 0);
     PA[b + 6] = PA[b + 7] = (o.life || K.life) * (.7 + Math.random() * .6); PA[b + 8] = (o.size || K.size) * (.7 + Math.random() * .7); PA[b + 9] = c[0]; PA[b + 10] = c[1]; PA[b + 11] = c[2]; PA[b + 12] = KINDS.indexOf(K); PA[b + 13] = Math.random() * TAU; PA[b + 14] = o.floor == null ? -99 : o.floor; PA[b + 15] = (o.a == null ? 1 : o.a); }
 };
@@ -172,7 +174,8 @@ const small = { coin: k => { k.cyl(.062, .062, .02, '#e0b13c', { rx: Math.PI / 2
 /** A small model of what was caught, picked or found: fish, bug, crop, seed, coin, letter, parcel, stick, stone. Anything else: its own picture on a card. */
 V.thing = (kind, id, svg) => {
   const g = new THREE.Group(); let m = null; try { if (kind === 'fish' || kind === 'bug') { const f = kind === 'fish' ? V.fish : V.bug, r = f && f(id), d = kind === 'fish' ? gardenFishDef(id) : gardenBugDef(id); if (r) m = r.root || r; else if (d && d.look && (kind === 'bug' || d.cat === 'fish')) m = kitMesh(kind + id, k => (kind === 'fish' ? fishKit : bugKit)(k, d)); } else if (kind === 'crop') { const d = gardenPlant(id); if (d) m = kitMesh('crop' + id, k => cropKit(k, d)); } else if (small[kind]) m = kitMesh('sm' + kind, small[kind]); } catch (e) { m = null; }
-  if (m) { if (m.parent) m.parent.remove(m); g.add(m); return g; } let art = svg || ''; if (!art) try { art = typeof _gdxItemIcon === 'function' ? _gdxItemIcon((kind ? kind + ':' : '') + id, 40) : ''; } catch (e) { art = ''; } if (!art) { g.add(kitMesh('smbag', small.bag)); return g; } const c = new Card(art); S.actors.remove(c.root); c.root.scale.setScalar(.8); g.add(c.root); g.userData.card = c; return g;
+  if (m) { if (m.parent) m.parent.remove(m); g.add(m); return g; } let art = svg || ''; if (!art) try { art = typeof _gdxItemIcon === 'function' ? _gdxItemIcon((kind ? kind + ':' : '') + id, 40) : ''; } catch (e) { art = ''; } if (!art) { g.add(kitMesh('smbag', small.bag)); return g; } const c = new Card(art); S.actors.remove(c.root); g.add(c.root); g.userData.card = c;
+  const fit = (n) => { if (c.gone || n > 60) return; if (!c.m) { setTimeout(fit, 40, n + 1); return; } const q = .46 / Math.max(c.m.scale.x, c.m.scale.y); c.m.scale.multiplyScalar(q); c.m.position.set(0, .14, 0); }; fit(0); return g;   // icons are drawn from their corner: hold them by the middle, all one size
 };
 const v2 = new THREE.Vector3(), at3 = (p, out) => { const q = typeof p === 'function' ? p() : p; return Array.isArray(q) ? out.set(q[0], q[1], q[2]) : out.copy(q); };
 V.away = (o) => { if (!o) return; if (o.parent) o.parent.remove(o); if (o.userData.card) o.userData.card.remove(); };
@@ -207,3 +210,6 @@ VB.frames = [];
 /* solid things whose lights are not lit yet (dusk comes to one window at a time) */
 mats.dim = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'dim', uniforms: { uUnlit: { value: 0 } }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * .12;' });
 }
+/* The first animation frame after the world is built carries the time from before the building began, and a step back in time throws every
+   easing figure to the stars (they took twenty seconds to come down). Time only ever goes forward here. (Belongs in V.tick, 90-stage.js.) */
+Promise.resolve().then(() => { const tick0 = V.tick; if (tick0) V.tick = (now) => { if (V.last && now / 1000 < V.last) V.last = now / 1000; tick0(now); }; });
