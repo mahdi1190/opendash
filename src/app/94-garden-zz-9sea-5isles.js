@@ -135,7 +135,7 @@ function _gsiSym(I) {
 
 /* ---------- the seamark's buttons on your boat's corner: sail out, land at the Mist Holm ---------- */
 /** The seamark your boat is at (within reach), or null. */
-function _gsiSeamarkNear(B) { try { let best = null, bd = GSI.reach; for (const t of gardenAffordThings()) { if (t.kind !== 'seamark') continue; const d = Math.hypot(t.x - B.x, t.y - B.y); if (d < bd) { bd = d; best = t; } } return best; } catch (e) { return null; } }
+function _gsiSeamarkNear(B) { try { let best = null, bd = GSI.reach * (typeof _gsea6 === 'function' && _gsea6() ? 1.7 : 1); for (const t of gardenAffordThings()) { if (t.kind !== 'seamark') continue; const d = Math.hypot(t.x - B.x, t.y - B.y); if (d < bd) { bd = d; best = t; } } return best; } catch (e) { return null; } }
 function _gsiLevel() { try { return gardenHere().level.level; } catch (e) { return 1; } }
 function gardenSeaHudExtra(B, M) {
   if (!B || !M || !B.mine || (typeof _gsea !== 'undefined' && _gsea.anim)) return null;

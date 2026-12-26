@@ -388,7 +388,8 @@ function _gseaStep(dt) {
       let want = brg;
       if (sailing) {   // into the wind's eye: she zigzags herself, close-hauled at fifty degrees, a tack every few cells or near a bank
         const off = _gseaWr(brg - wind.from);
-        if (Math.abs(off) < 45 && !wind.fog) {
+        if (Math.abs(off) < 45 && !wind.fog && B.auto === 'home' && _gsea6()) { B.sail = false; B.tack = 0; _gseaSay('rowin', 'The wind is dead against you. Sail down, oars out.', 3600, 30000); _gseaHud(true); }   // (a long beat home on the big water would take minutes: she is rowed in)
+        else if (Math.abs(off) < 45 && !wind.fog) {
           if (!B.tack) { B.tack = off >= 0 ? 1 : -1; B.tackFrom = { x: B.x, y: B.y }; const clear = (t) => !_gseaFits(B, B.x + Math.cos((wind.from + t * 50) * Math.PI / 180) * 1.4, B.y + Math.sin((wind.from + t * 50) * Math.PI / 180) * 1.4, wind.from + t * 50); if (!clear(B.tack) && clear(-B.tack)) B.tack = -B.tack;   /* (the first tack the one with water ahead) */ _gseaSay('tack', 'Tacking: into the wind is slow.', 3200, 30000); }
           want = wind.from + B.tack * 50;
           const run = B.tackFrom ? Math.hypot(B.x - B.tackFrom.x, B.y - B.tackFrom.y) : 0, ahead = _gseaFits(B, B.x + Math.cos(want * Math.PI / 180) * 1.4, B.y + Math.sin(want * Math.PI / 180) * 1.4, want);
