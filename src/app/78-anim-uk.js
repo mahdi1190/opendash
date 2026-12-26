@@ -164,7 +164,7 @@ function animUkCheck(o) {
     const tod = typeof animTimeOfDay === 'function' ? animTimeOfDay() : 'day';
     const art = it ? animItemHtml(it, { size: 'fill', live: true, tod }) : (typeof animOpeningFallbackHtml === 'function' ? animOpeningFallbackHtml(animSeasonOf(todayStr()), tod) : '');
     const ms = ({ subtle: 2400, standard: 3400, playful: 4200 }[typeof _agLevel === 'function' ? _agLevel() : 'standard'] || 3400) + (arrival.egg ? arrival.egg.extraMs : 0);
-    const el = animCineShow({ art, over: arrival.remaining > 0 ? 'Welcome to' : '', place: animOpeningPlace(it, w), origin, egg: arrival.egg, ms, cls: 'ap-uk-welcome', onEnd: reason => {
+    const el = animCineShow({ film: { it, point: w }, art, over: arrival.remaining > 0 ? 'Welcome to' : '', place: animOpeningPlace(it, w), origin, egg: arrival.egg, ms, cls: 'ap-uk-welcome', onEnd: reason => {
       _aukShowing = false;
       // Arrival has the same ordering as the daily splash. Skipping ends the
       // whole sequence; a completed welcome may continue with today's event.

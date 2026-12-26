@@ -32,6 +32,8 @@
   if (hold) { sp.classList.add('is-hold'); try { localStorage.setItem('dashboard-opening-day', day); } catch (e) { /* storage blocked */ } }
   try { sp.querySelector('.od-sp-in').innerHTML = FreefloBrand.lockup({ intro: true, speed: hold ? 1 : 0.62 }); }   // the orb for today (season or holiday)
   catch (e) { sp.querySelector('.od-sp-in').textContent = 'Freeflo'; }
+  // The 3D scenes' script, asked for with the first paint once a 3D opening has played here (78-anim-openings3d.js): it is ready when the app is.
+  if (hold) try { if (/"ahead":1/.test(localStorage.getItem('freeflo-opening3d') || '')) { var o3 = document.createElement('script'); o3.async = true; o3.src = '/api/openings-3d.js'; document.head.appendChild(o3); } } catch (e) { /* the app asks for it */ }
   // The next opening's first frame (kept after the app prepared it in idle time: 78-anim-wire.js animOpeningBootKeep), behind the brand
   // from the first painted frame, while the app script parses; the live scene fades in over it at the welcome (docs/dev/WORLD_LOAD.md 5).
   // Only when the full opening holds, the still is under 36 hours old and made for about this time of day; our own data URL only.
