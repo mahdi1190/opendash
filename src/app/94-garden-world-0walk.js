@@ -97,6 +97,7 @@ function _gwBuildSolids(m) {
     for (let cy = Math.floor(y0); cy <= Math.floor(y1 - 1e-6); cy++) for (let cx = Math.floor(x0); cx <= Math.floor(x1 - 1e-6); cx++) { const k = cx + ',' + cy; (at.get(k) || at.set(k, []).get(k)).push(r); }
     return r;
   };
+  if (GARDEN_MAP6 && typeof gardenFairSolids === 'function') { try { for (const b of gardenFairSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* no fair */ } }   // (p7fair: the travelling fair's pieces, on this map too)
   if (GARDEN_MAP6) { _m6OwnSolids(m, add); if (typeof gardenKitSolids === 'function') { try { for (const b of gardenKitSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } } return { list, at }; }   // (what the map itself stands is one list: 94-garden-world-1map6.js)
   for (const p of m.plants) {
     if (!gardenPlantBlocks(p)) continue;

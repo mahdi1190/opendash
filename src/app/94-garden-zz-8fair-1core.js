@@ -75,6 +75,8 @@ function _gfaDoors() {
   try { for (const p of typeof gardenPropsNow === 'function' ? gardenPropsNow() : GARDEN_PROPS) if (p && p.door && Number.isFinite(p.door.x) && (p.col || 'full') === 'full') out.push({ x: p.door.x + 0.5, y: p.door.y + 0.5 }); } catch (e) { /* none */ }
   return out;
 }
+/** On the new map: is this bit of ground open, clear of every wall, trunk and thing the map itself stands there? */
+function _gfaOpen6(x, y) { if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return true; const L = _m6Data(); return _m6Sdf(L.sdf[0], x, y) >= 0.25 && !_m6Hit(L, 0, x, y, 0.3, 0.3); }
 /** The page's own fault rule for a piece (the audit's twin is cell-raster only): '' or why not. */
 function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   const hw = w / 2, rise = FAIR_RISE[kind] || 3, st = ctx.start;
@@ -82,6 +84,7 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   for (let qy = y - h + 0.15; qy <= y - 0.05 + 1e-6; qy += 0.45) for (let qx = x - hw + 0.1; qx <= x + hw - 0.1 + 1e-6; qx += 0.45) {
     let c = null; try { c = gardenIslandBaseCell(qx, qy); } catch (e) { c = null; }
     if (!c || !c.land) return 'off the land';
+    if (!_gfaOpen6(qx, qy)) return 'on something that stands there';
     if (_gksWet(qx, qy)) return 'in the water';
     if (c.solid) return 'on rock or a wall';
     if (c.route) return 'on a path';
@@ -102,6 +105,8 @@ function gardenFairFault(kind, x, y, w, h, rows, ctx) {
   // front, or just at its sides: the crown would cover it); a tree behind it, its crown over the piece's roof, is ordinary depth
   for (const b of ctx.pictures) if (b.y > y + 0.05 && x + hw > b.x0 && x - hw < b.x1 && y - h < b.y && y > b.top) return 'behind ' + b.id;
   for (const t of ctx.trunks) if (t.y > y + 0.1 && t.y < y + 3.2 && Math.abs(t.x - x) < hw + 1) return 'under a tree';
+  // (in 3D a big tree further in front stands between you and the whole of a stall)
+  if (GARDEN_WORLD.v >= 6 || typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) for (const t of ctx.trunks) if (t.y > y && t.y < y + 4.4 && Math.abs(t.x - x) < hw * 0.5 + 0.45) return 'behind a tree';
   // (a tall piece, the bell's tower or the carousel's canopy, stands up into the crown of a tree just beside it: its scale was drawn over the leaves)
   if (rise >= 4) for (const t of ctx.trunks) if (Math.abs(t.y - y) <= 1.2 && Math.abs(t.x - x) < hw + 1.2) return 'against a tree';
   for (const sp of gardenKindSpots({ kind, x, y, w })) {
@@ -129,7 +134,7 @@ function _gfaPlanCtx() {
   let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
   const cellOpen = (x, y) => {
     const qx = x + 0.5, qy = y + 0.5; let cc = null; try { cc = gardenIslandBaseCell(qx, qy); } catch (e) { cc = null; }
-    if (!cc || !cc.land || cc.solid || cc.route || _gksWet(qx, qy)) return false;
+    if (!cc || !cc.land || cc.solid || cc.route || _gksWet(qx, qy) || !_gfaOpen6(qx, qy)) return false;
     if (cc.reservation === 'apron' || cc.reservation === 'facade') return false;
     if (cc.staticId) { const s = (D && D.static || []).find(q => q.id === cc.staticId); if (s && !s.walk) return false; }
     try { if (gardenPlotNear(D, qx, qy, 0)) return false; } catch (e) { /* no plots */ }

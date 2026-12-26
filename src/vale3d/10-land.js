@@ -92,6 +92,10 @@ function groundMesh(group) {
 }
 
 /* ---------- grass: blades in a patch that travels with you; each one looks up its own ground ---------- */
+/** Ground something stands on for a while (the fair): no blade grows through it. [middle x, z, half width, half depth, how far in front no bush or flower stands either], V.clearing(rows) sets them all. */
+U.uClear = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }; U.uClearN = { value: 0 }; V.clearings = [];
+V.clearing = (rows) => { V.clearings = rows; U.uClearN.value = Math.min(16, rows.length); for (let i = 0; i < U.uClearN.value; i++) U.uClear.value[i].set(...rows[i]); if (V.strewAgain) V.strewAgain(); };
+V.cleared = (x, z) => { for (const c of V.clearings) if (Math.abs(x - c[0]) < c[2] + (c[4] ? .45 : .12) && z > c[1] - c[3] - .12 && z < c[1] + c[3] + .12 + (c[4] || 0)) return true; return false; };
 function grassMesh(group, count) {
   const g = new THREE.InstancedBufferGeometry(), R = rng('grass'), P = [], B = [], I = [];
   for (let b = 0; b < 5; b++) { const an = b / 5 * 6.283 + R() * .9, r = .03 + R() * .05, q = P.length / 3, h = .62 + R() * .5, ln = .16 + R() * .34; for (const [u, v] of [[-1, 0], [1, 0], [-.78, .45], [.78, .45], [0, 1]]) { P.push(u, v, 0); B.push(an, r, h, ln); } I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3, q + 2, q + 3, q + 4); }
@@ -102,11 +106,12 @@ function grassMesh(group, count) {
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform vec3 uFocus; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
+      ${GLSL_COMMON}${GLSL_GROUND} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform vec3 uFocus; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
       void main(){
         vec2 o = uFocus.xz + vec2(0., -uArea.y * .14), p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
         float gr, ro; vec4 gc = groundCol(p, gr, ro); vec4 hw = texture2D(tHeight, mapUv(p)); vec4 mb = texture2D(tMaskB, mapUv(p));
         float tall = n1(p * .05 + .1), keep = step(.35 + seed.w * .5, gr) * step(hw.g - .02, hw.r); vec2 e = abs(p - o) / (uArea * .5); keep *= 1. - smoothstep(.86, 1., max(e.x, e.y));
+        for (int i = 0; i < 16; i++) { if (i >= uClearN) break; vec2 cq = abs(p - uClear[i].xy) - uClear[i].zw; keep *= step(0., max(cq.x, cq.y)); }
         keep *= 1. - uSnow * step(.2, seed.z); float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
         float w = .013 + .008 * seed.z, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
         float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
