@@ -1,0 +1,164 @@
+/* ============================================================
+   THE VALE OF LAYOUT 6, underfoot. The layout (assets/garden/island-v6.json, made by tools/make-island-v6.mjs) is the one truth: where the
+   feet may go is a distance field for each floor (walk.sdf for the ground, layers[].sdf for under and overhead) and the list of everything
+   that stands (things.rows), the same rows the 3D world draws. No painter registers anything that stops you here.
+
+   FLOORS. 0 the ground, 1 under it, 2 overhead. Each is a walking map of its own of the same size, so somebody can pass under a bridge
+   while a friend walks over it. LINKS join them (a stair, a ladder, a well, a cave mouth): you walk on to a stair and you are on the other
+   floor; a ladder, a hatch or a rope asks first. `one`: it opens from its far side first. `when`: only at low tide, or with the lake down.
+   THE MERE. data.waterLevels are the five heights of the lake, full to drained: gardenMereSet(level) says where it stands, and the drowned
+   lane and the lake bed can be walked as the water leaves them.
+     gardenLayer(), gardenLayerOf(actor)     the floor you, or a friend, are on
+     gardenGroundTop(x, y, layer)            the height of a floor there (null: the ground's own, which the 3D world knows)
+     gardenLinks()                           every way between floors
+     gardenMereLevel(), gardenMereWet(x, y, level), gardenMereWalk(x, y, level)
+     gardenPlaceOfStory(id)                  { x, y, layer, r } of a place the story uses (data.storyPlaces)
+   ============================================================ */
+const GARDEN_MAP6 = GARDEN_WORLD.v >= 6;
+const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: null, said: {}, grids: [null, null, null], fine: [null, null, null], ride: null };
+const M6_N = 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
+function _m6Data() {
+  if (_m6.L) return _m6.L;
+  const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
+  for (const l of D.layers) { L.sdf[l.sheet] = gardenIslandUnpack(l.sdf, n); L.h[l.sheet] = gardenIslandUnpack(l.h, n); }
+  L.full = L.sdf[0];
+  // everything that stands, as the round or turned box of its own model's foot
+  for (const r of T.rows) {
+    const kind = T.kinds[r[0]], K = T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
+    const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
+    const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', kind, id: r[5] || '' };
+    const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
+    for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
+  }
+  L.links = D.links.map(l => Object.assign({}, l, { ends: [l.a, l.b] })); return (_m6.L = L);
+}
+/** A field between its samples (cells to the edge of where you may go; under 0: not there). */
+function _m6Sdf(F, x, y) {
+  let u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1; const i = u | 0, j = v | 0, k = j * M6_N + i; u -= i; v -= j;
+  return ((F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + M6_N] * (1 - u) + F[k + M6_N + 1] * u) * v - 128) / 60;
+}
+/** Do feet (half fx wide, fy deep, in cells) meet something that stands on floor s? */
+function _m6Hit(L, s, x, y, fx, fy) {
+  const W = GARDEN_WORLD, l = L.at[s][Math.floor(y) * W.cols + Math.floor(x)]; if (!l) return null; const z = y * .8, g = (fx + fy * .8) / 2 + .02;
+  for (const b of l) { const dx = x - b.x, dz = z - b.z; if (b.round) { if (dx * dx + dz * dz < (Math.max(b.hx, b.hz) + g) ** 2) return b; } else if (Math.abs(dx * b.c - dz * b.s) < b.hx + g && Math.abs(dx * b.s + dz * b.c) < b.hz + g) return b; }
+  return null;
+}
+function _m6Need(fx, fy) { return Math.max(fx, fy) * .9; }
+function _m6Foot(L, s, x, y, fx, fy) { return _m6Sdf(L.sdf[s], x, y) >= _m6Need(fx, fy) && !_m6Hit(L, s, x, y, fx, fy); }
+/* ---------- the walking map the rest of the game asks (94-garden-world-0walk.js) ---------- */
+/** Which cells of the ground your own garden shuts: land past a closed gate, a solid decoration, ground on a friend's lock. */
+function _m6Shut(m) {
+  const W = GARDEN_WORLD, c = gardenIslandCells6(), out = new Uint8Array(W.cols * W.rows), open = [true]; for (const r of c.regions.values()) open[r.zone] = !r.zone || _GD_LAND.has('zn-' + r.zone);
+  for (let i = 0; i < out.length; i++) if (!open[c.zone[i]] && c.terrain[i]) out[i] = 1;
+  // (the gate's own doorway belongs to neither side: you can walk up to it and look through)
+  for (const g of c.D.gates) if (!open[g.n]) for (let y = g.y - 3; y <= g.y + 3; y++) for (let x = g.x - 3; x <= g.x + 3; x++) if (((x - g.x) * g.dx + (y - g.y) * g.dy) <= 0) out[y * W.cols + x] = 0;
+  for (const d of m.decor) if (d.def && gardenDecorCol(d.def) === 'full' && !gardenFenceBand(d)) for (let y = d.y; y < d.y + (d.def.h || 1); y++) for (let x = d.x; x < d.x + (d.def.w || 1); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) out[y * W.cols + x] = 2;
+  return out;
+}
+function _m6Grid(m, s) {
+  const n = GARDEN_WORLD.cols * GARDEN_WORLD.rows, g = new Uint8Array(n), none = new Uint8Array(n); g.six = true; g.sheet = s; g.hard = s ? none : _m6Shut(m); g.otherWater = none; g.waterCover = none; g.shore = null; g.otherShapes = null; g.model = m; g.anchors = new Map(); g.probe = {}; g.contact = {}; g.fieldSteer = new Set(); g.otherBuckets = new Map(); g.noShapes = [];
+  return g;
+}
+/** The boxes of your own things: the trunk of a tree you planted, a small decoration, a fence. (What the map stands is in its own list.) */
+function _m6OwnSolids(m, add) {
+  for (const p of m.plants) { if (!gardenPlantBlocks(p)) continue; const fp = p.fp || 1, cx = p.x + fp / 2, foot = p.y + fp - .08, w = fp > 1 ? .5 : .4, d = fp > 1 ? .32 : .28; add(cx - w / 2, foot - d, cx + w / 2, foot, 'tree trunk: ' + ((p.def && p.def.name) || 'a planted tree')); }
+  for (const dc of m.decor) { const def = dc.def; if (!def || def.layer === 'ground') continue; const b = gardenFenceBand(dc); if (b) { add(b.x0, b.y0, b.x1, b.y1, 'decoration: ' + (def.name || def.id)); continue; } if (gardenDecorCol(def) !== 'soft') continue; const long = def.id === 'planter-box', w = def.w || 1, h = def.h || 1, cx = dc.x + w / 2, foot = dc.y + h - .08, bw = long ? w - .04 : Math.min(w, 2) * .5, d = long ? .44 : .28 + (h > 1 ? .3 : 0); add(cx - bw / 2, foot - d, cx + bw / 2, foot, 'decoration: ' + (def.name || def.id)); }
+}
+/** May the feet stand here on this map's floor? The one test for walking, routes, folk and pets. */
+function _m6GridFeet(g, x, y, fx, fy) {
+  const W = GARDEN_WORLD, L = _m6Data(); if (g.liquid) return _m6Afloat(x, y, fx, fy);
+  if (_m6Sdf(L.sdf[g.sheet], x, y) < _m6Need(fx, fy) && !(g.sheet === 0 && _m6OnPier(x, y, fx, fy))) return false; if (_m6Hit(L, g.sheet, x, y, fx, fy)) return false; if (g.sheet) return true;
+  const h = g.hard; for (let cy = Math.floor(y - fy); cy <= Math.floor(y + fy); cy++) for (let cx = Math.floor(x - fx); cx <= Math.floor(x + fx); cx++) if (cx < 0 || cy < 0 || cx >= W.cols || cy >= W.rows || h[cy * W.cols + cx]) return false;
+  return true;
+}
+/** The lengths of pier you have built since: a deck over the sea the map did not count. */
+function _m6OnPier(x, y, fx, fy) { for (const p of _gardenPierDecksNow()) if (x - fx >= p.x && x + fx <= p.x + p.w && y - fy >= p.y - .4 && y + fy <= p.y + p.h) return true; return false; }
+function _m6Afloat(x, y, fx, fy) { const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, 0], [fx, 0], [0, -fy], [0, fy]]) { const t = _gi6At(c, 'terrain', x + u, y + v); if (t !== 0 && t !== 2 || x + u < 0 || y + v < 0 || x + u >= c.C || y + v >= c.R || gardenPropWalk(Math.floor(x + u), Math.floor(y + v)) || _gi6At(c, 'route', x + u, y + v)) return false; } return true; }
+/** Every cell of a floor: open, and where in it the feet can stand when its middle is not free. */
+function* _m6Prepare(g) {
+  const W = GARDEN_WORLD, C = W.cols, L = _m6Data(), F = L.sdf[g.sheet], off = [.5, .25, .75, .08, .92], edge = g.shoreCells = new Uint8Array(g.length); g.shoreEdgeClear = new Uint8Array(g.length * 8);
+  const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
+  if (!g.sheet && !g.liquid && _gw.solids) for (const k of _gw.solids.at.keys()) { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < W.rows) edge[y * C + x] = 1; }
+  for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
+    const i = y * C + x, d = g.liquid ? 0 : _m6Sdf(F, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1;
+    if (ok(x + .5, y + .5)) { g[i] = 0; continue; } if (g.hard[i] || g.liquid) continue;
+    s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
+  } }
+}
+/** The walking map of the floor you are on (the ground's is the game's own grid). */
+function _m6SheetGrid(s) {
+  let g = _m6.grids[s]; const m = gardenHere(); if (!g) { g = _m6.grids[s] = _m6Grid(m, s); for (const i = _m6Prepare(g); !i.next().done;); } g.model = m; return g;
+}
+/* ---------- which floor ---------- */
+function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }
+/** The same, by the name the play things ask for (94-garden-zz-7act-5play.js): 0 ground, 1 below, 2 overhead. */
+function gardenLayerNow() { return gardenLayer(); }
+function gardenLayerOf(A) { return A && A.pl === 1 || A && A.pl === 2 ? A.pl : 0; }
+function gardenGroundTop(x, y, s) { if (!GARDEN_MAP6 || !s) return null; const L = _m6Data(), H = L.h[s], F = L.sdf[s]; const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, fu = u - i, fv = v - j; let a = 0, w = 0; for (const [q, t] of [[k, (1 - fu) * (1 - fv)], [k + 1, fu * (1 - fv)], [k + M6_N, (1 - fu) * fv], [k + M6_N + 1, fu * fv]]) if (H[q] && F[q] > 60) { a += H[q] * t; w += t; } return w > .001 ? a / w / 10 - 6 : null; }
+function clamp6(v) { return v < 0 ? 0 : v > M6_N - 2 ? M6_N - 2 : v; }
+function gardenLinks() { return GARDEN_MAP6 ? _m6Data().links : []; }
+/** Put your feet on floor s at (x, y): a click's walk ends, the game's own grid is that floor's. */
+function gardenLayerGo(s, x, y) {
+  _m6.pl = s; _gw.px = x; _gw.py = y; _gw.path = []; _gw.then = null; _gw.goal = null; _gw.hold = null; _gw.gq = null; _gw.frameGrid = null; _gw.reach = null; _gw.spd = 0; _gwSaveSoon();
+  try { document.dispatchEvent(new CustomEvent('opendash:garden', { detail: { kind: 'layer', layer: s, x, y } })); } catch (e) { /* old browser */ }
+  if (typeof gardenLayerTell === 'function') try { gardenLayerTell(); } catch (e) { /* alone */ }
+}
+/* ---------- the ways between floors ---------- */
+const M6_ASK = Object.freeze({ ladder: ['Climb the ladder', 'Climb down'], 'well-ladder': ['Climb down the well', 'Climb out'], 'cellar-hatch': ['Go down to the cellar', 'Go back up'], trapdoor: ['Lift the trapdoor', 'Climb back up'], 'lift-cage': ['Ride the lift down', 'Ride the lift up'], 'rope-drop': ['Climb the rope', 'Slide down the rope'], 'zip-line': ['Climb to the zip line', 'Ride the zip line'], 'rock-step': ['Step up on to the ledge', 'Step down'], 'icehouse-door': ['Go in', 'Go out'], 'mine-adit': ['Go into the mine', 'Go out into the light'], 'cave-mouth': ['Go into the dark', 'Go out into the light'], 'crypt-steps': ['Go down the steps', 'Go up the steps'], 'stair-stone': ['Climb the stair', 'Go down the stair'], 'stair-wood': ['Climb the stair', 'Go down the stair'], ramp: ['Walk up', 'Walk down'] });
+function _m6LinkWhy(l, from) {
+  const seen = (_gdG().wd || {})['m6.' + l.id]; if (l.one && !seen && from === 0) return l.kind === 'zip-line' ? 'The line only runs one way: down to here.' : 'It is shut from the other side. There must be another way round.';
+  if (l.when === 'tide') { let t = null; try { t = typeof gardenTideNow === 'function' ? gardenTideNow() : null; } catch (e) { t = null; } if (from === 0 && t && !(t.lv <= .35 || t.low || t.phase === 'low')) return 'The sea is over the steps. Come back at low water.'; }
+  if (l.when === 'water2' && from === 0 && _m6.mere < 2) return 'Three steps, and then the water. There is a fourth one under it.';
+  if (l.when === 'act4' && from === 0 && !_m6Act(4)) return 'Clem has the bandstand stage nailed down.';
+  // you may walk beneath a region whose gate is shut, not come up inside it
+  if (from) { const c = gardenIslandCells6(), z = _gi6At(c, 'zone', l.a.x, l.a.y); if (z && !_GD_LAND.has('zn-' + z)) { const r = c.regions.get(z); return `It is bolted above. ${r ? r.name : 'That land'} is not open yet.`; } }
+  return '';
+}
+function _m6Act(n) { try { return typeof gardenStoryAct === 'function' ? gardenStoryAct() >= n : false; } catch (e) { return false; } }
+/** Take the way l from the floor you are on. */
+function gardenLinkGo(l) {
+  if (!l || _m6.ride) return false; const from = _m6.pl, to = from === l.a.layer ? l.b : l.a, why = _m6LinkWhy(l, from); if (why) { if (typeof gardenToast === 'function') gardenToast(why, { icon: 'lock' }); return true; }
+  if (l.one && from) { const g = _gdG(); if (!g.wd['m6.' + l.id]) { g.wd['m6.' + l.id] = 1; _gdSave(); if (l.kind !== 'zip-line' && typeof gardenToast === 'function') gardenToast(`Open from both sides now: ${l.name}.`, { icon: 'door-open' }); } }
+  _m6.off = l.id; const A = { x: _gw.px, y: _gw.py }, d = Math.hypot(to.x - A.x, (to.y - A.y) * .8), up = to.layer > from || from === 1;
+  _m6.ride = { link: l, from: A, to, s0: from, s1: to.layer, t: 0, T: l.kind === 'zip-line' ? Math.max(1.4, d / 9) : /ladder|rope/.test(l.kind) ? 1.15 : .55, pose: l.kind === 'zip-line' ? 'hang' : /ladder|rope|trapdoor|hatch/.test(l.kind) ? 'climb' : '', up, zip: l.kind === 'zip-line' }; _gw.path = []; return true;
+}
+/** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
+function gardenMap6Frame(dt) {
+  if (!GARDEN_MAP6 || !_gw.on) return false; const R = _m6.ride;
+  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.cart && R.mid) { const P = R.mid, f = e * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); _gw.px = P[i][0] + (P[i + 1][0] - P[i][0]) * (f - i); _gw.py = P[i][1] + (P[i + 1][1] - P[i][1]) * (f - i); } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
+  const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
+  _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
+  // a stair, a cave mouth, a ramp: walked on to, no question asked
+  if (near && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind)) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
+  return false;
+}
+/** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
+function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : q * q * (3 - 2 * q), a: R.from, b: R.to, pose: R.pose, zip: !!R.zip, cart: R.cart || '' }; }
+/* ---------- carts, ferries: the quick ways about ---------- */
+function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
+function _m6RideWay(r) {
+  const k = 'ride.' + r.id; if (_m6[k]) return _m6[k]; if (!/^ferry/.test(r.kind)) { const g = _gwGridNow(), way = g && gardenPath({ x: r.a[0], y: r.a[1] }, { x: Math.floor(r.b[0]), y: Math.floor(r.b[1]) }); if (way && way.length) return (_m6[k] = [r.a].concat(way.map(p => [p.x + .5, p.y + .5]), [r.b])); }
+  return [r.a, r.b];
+}
+function gardenRideGo(r) {
+  if (_m6.ride || _m6.pl) return false; const near = Math.hypot(r.a[0] - _gw.px, r.a[1] - _gw.py) <= Math.hypot(r.b[0] - _gw.px, r.b[1] - _gw.py), to = near ? r.b : r.a, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]); if (z && !_GD_LAND.has('zn-' + z)) { gardenToast(`${c.regions.get(z).name} is not open yet.`, { icon: 'lock' }); return true; }
+  const way = _m6RideWay(r).slice(); if (!near) way.reverse(); let len = 0; for (let i = 1; i < way.length; i++) len += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
+  const mid = []; for (let i = 1; i < way.length; i++) { const n = Math.max(1, Math.round(Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]))); for (let k = i === 1 ? 0 : 1; k <= n; k++) mid.push([way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k / n, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k / n]); }
+  _m6.ride = { link: null, from: { x: _gw.px, y: _gw.py }, to: { x: to[0], y: to[1] }, s0: 0, s1: 0, t: 0, T: Math.max(2.4, len / 13), pose: 'sit', cart: r.kind, mid }; _gw.path = []; return true;
+}
+/* ---------- the Mere's five levels ---------- */
+function gardenMereLevel() { return _m6.mere; }
+function gardenMereWaterY(level) { const w = gardenIslandData().waterLevels; return w[Math.max(0, Math.min(w.length - 1, level == null ? _m6.mere : level))]; }
+function _m6Bed() { if (_m6.bed) return _m6.bed; const M = gardenIslandData().mere; return (_m6.bed = gardenIslandUnpack(M.bed, M.box.w * M.box.h)); }
+/** How deep the lake's bed lies under the full water here (cells), or 0 outside it. */
+function gardenMereBed(x, y) { const M = gardenIslandData().mere, i = Math.floor(x * 2) - M.box.x, j = Math.floor(y * 2) - M.box.y; if (i < 0 || j < 0 || i >= M.box.w || j >= M.box.h) return 0; const v = _m6Bed()[j * M.box.w + i]; return v ? (v - 1) / M.bedK : 0; }
+function gardenMereWet(x, y, level) { const w = gardenIslandData().waterLevels, b = gardenMereBed(x, y); return b > 0 && b > w[0] - gardenMereWaterY(level) + .01; }
+/** May you stand on the bed here with the lake at this level (dry, or no deeper than you can wade)? */
+function gardenMereWalk(x, y, level) { const M = gardenIslandData().mere, w = gardenIslandData().waterLevels, b = gardenMereBed(x, y); return b > 0 && b - (w[0] - gardenMereWaterY(level)) <= M.wade; }
+/** The lake stands at this level now (the story says; 0 full to 4 drained): the feet's map of the ground follows. */
+function gardenMereSet(level) {
+  level = Math.max(0, Math.min(4, level | 0)); if (!GARDEN_MAP6 || level === _m6.mere) return; _m6.mere = level; const L = _m6Data(), M = L.D.mere;
+  if (!level) L.sdf[0] = L.full; else { const a = L.full.slice(), s = gardenIslandUnpack(M.sdf[level], M.box.w * M.box.h); for (let j = 0; j < M.box.h; j++) a.set(s.subarray(j * M.box.w, (j + 1) * M.box.w), (M.box.y + j) * M6_N + M.box.x); L.sdf[0] = a; }
+  _gw.grid = null; _gw.gridKey = ''; _gw.gq = null; _gw.routeSnapshot = null; _gw.frameGrid = null; _m6.grids = [null, null, null]; if (typeof _gd !== 'undefined') { _gd.rev++; _gd.memoKey = ''; }
+}
+function gardenPlaceOfStory(id) { const p = GARDEN_MAP6 && gardenIslandData().storyPlaces[id]; return p || null; }
