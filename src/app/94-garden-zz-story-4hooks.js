@@ -96,6 +96,8 @@ let _usRdT = 0, _usRd = [];
 function _usReadyMemo() { const now = performance.now(); if (now - _usRdT > 1500) { _usRdT = now; _usRd = usReady(); } return _usRd; }
 
 /* ---------- each second ---------- */
+/** A small leaf after the name of a friend who left the Understory off, so that nobody blurts it out to them. */
+function _usLeaves() { if (typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return; const L = usLeafSlots(); for (const [w, A] of _gll.actors) { if (!A || A.me || !A.root) continue; const t = A.root.querySelector('.gll-name'), s = A.n + (L.has(w) ? ' \u2767' : ''); if (t && t.textContent !== s) t.textContent = s; } }
 wdMod({
   id: 'understory', visit: true, fun: false,
   begin() { _usWrap(); _ush.wl = null; },
@@ -106,7 +108,7 @@ wdMod({
     if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !_wd.talk && !_usOpenElse()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
     if (typeof _usStandTick === 'function') _usStandTick(m); if (!usDark()) return;
     if (_us.find && !usSceneBusy() && !_usp.card && !_wd.talk && !_gwFishBusy()) _usFindCard(_us.find);
-    _usWantWord(m); _usNightTick(m);
+    _usWantWord(m); _usNightTick(m); _usLeaves();
   },
   end() { if (_usp.R) _usRunClose(); usCardClose(); if (typeof usWallClose === 'function') usWallClose(); if (typeof _usStandEnd === 'function') _usStandEnd(); },
 });

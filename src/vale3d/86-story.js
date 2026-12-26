@@ -92,7 +92,7 @@ function cine(dt) {
   const far = Math.max(5, eye.distanceTo(at)); S.cam.want = far; S.cam.dist = far; V.aim(at.x, at.z / ZS, dt, !X.framed || Math.hypot(S.cam.x - at.x, S.cam.z - at.z) > 12); X.framed = 1;
   const floor = Math.max(V.stand(eye.x, eye.z / ZS), V.waterY(eye.x, eye.z / ZS)) + .35; if (eye.y < floor) eye.y = floor; S.camera.position.copy(eye); if (X.sh > 0) { X.sh -= dt; const s = X.sh * .09; S.camera.position.x += Math.sin(V.t * 61) * s; S.camera.position.y += Math.sin(V.t * 47) * s; } S.camera.lookAt(at); S.camera.updateMatrixWorld();
   // nobody stands in front of the lens
-  for (const r of X.cast.values()) if (r.a) r.a.root.visible = r.a.root.position.distanceTo(S.camera.position) > 1.25; if (V.live.me) { const m = V.live.me.root; pv.copy(m.position); pv.y += .8; const d = pv.distanceTo(S.camera.position); m.visible = q.who === 'me' || d > 1.3 && !(d < eye.distanceTo(at) - .3 && /close|low|hands|two/.test(q.shot)); }
+  for (const r of X.cast.values()) if (r.a) r.a.root.visible = r.a.root.position.distanceTo(S.camera.position) > (r.who === q.who ? 1 : 1.9); if (V.live.me) { const m = V.live.me.root; pv.copy(m.position); pv.y += .8; const d = pv.distanceTo(S.camera.position); m.visible = q.who === 'me' || d > 1.3 && !(d < eye.distanceTo(at) - .3 && /close|low|hands|two/.test(q.shot)); }
 }
 
 /* ---------- light ---------- */

@@ -83,7 +83,7 @@ function usPuppet(who, o) {
   return `<g class="us-pup is-${o.pose || 'idle'}"${small ? ' transform="scale(.8)"' : ''}><path class="us-rod" d="M0 0V90" stroke="#3a2a1c" stroke-width="2.500"/><g class="us-pupin">${body}<g class="us-head" style="transform-origin:${sp === 'snail' ? '22px -54px' : '0px -64px'}"><g transform="translate(${sp === 'snail' ? 23 : 0} ${sp === 'snail' ? -58 : -72})${sp === 'boy' ? '' : ' scale(1.06)'}">${_usHead(sp, f, q)}</g></g></g></g>`;
 }
 /** A face for a talk card: feet at 0,0 in the card's own frame. */
-function usPortrait(who) { const c = _usData().cast[who]; if (c && c.folk && typeof gardenCastSvg === 'function') { try { const s = gardenCastSvg(c.folk); if (s) return s; } catch (e) { /* the cut-out */ } } return `<g transform="scale(.56)">${usPuppet(who)}</g>`; }
+function usPortrait(who) { const c = _usData().cast[who]; if (c && c.folk && typeof gardenCastSvg === 'function') { try { const s = gardenCastSvg(c.folk); if (s) return s; } catch (e) { /* the cut-out */ } } return `<g transform="translate(-2 52)">${usPuppet(who)}</g>`; }
 
 /* ---------- showing it ---------- */
 const US_DEFS = '<defs><radialGradient id="usGlow"><stop offset="0" stop-color="#ffd98a" stop-opacity=".85"/><stop offset=".3" stop-color="#ffc766" stop-opacity=".3"/><stop offset="1" stop-color="#ffb84a" stop-opacity="0"/></radialGradient><linearGradient id="usSky" x1="0" y1="0" x2="0" y2="1"><stop class="us-sky0" offset="0"/><stop class="us-sky1" offset=".62"/></linearGradient></defs>';

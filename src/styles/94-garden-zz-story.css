@@ -103,7 +103,7 @@
 .us-tstick { transform-origin: 440px 250px; animation: us-swing .8s ease-in-out infinite alternate; } .us-tcoat { animation: us-float 9s linear infinite; } @keyframes us-float { from { transform: translate(0, -2px); } 50% { transform: translate(470px, 5px) rotate(4deg); } to { transform: translate(1000px, -2px); } }
 .us-tdark { opacity: 0; transition: opacity 3s 2s; } .us-tboy { transition: transform 3s ease-in, opacity 1.4s 1.6s; } [data-st="sticks-empty"] .us-tboy { transform: translateY(-460px); opacity: 0; } [data-st="sticks-empty"] .us-tdark { opacity: .45; } [data-st="sticks-empty"] :is(.us-tstick, .us-tsun) { animation: none; transform: translateY(-300px); transition: transform 2s; }
 .us-train { animation: us-rain .7s linear infinite; } @keyframes us-rain { from { transform: translate(8px, -30px); } to { transform: translate(-14px, 60px); } } [data-st="meeting-still"] :is(.us-pupin, .us-train) { animation-play-state: paused; }
-.us-evart svg.us-evsvg { width: 100%; height: auto; display: block; } .us-guess { opacity: .38; } .us-ring { transform-box: fill-box; transform-origin: 50% 0; animation: us-swing2 .7s ease-in-out infinite alternate; } @keyframes us-swing2 { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
+.us-evart svg.us-evsvg { width: 100%; height: auto; max-height: 46vh; display: block; background: #7a4d2c; } .us-guess { opacity: .38; } .us-ring { transform-box: fill-box; transform-origin: 50% 0; animation: us-swing2 .7s ease-in-out infinite alternate; } @keyframes us-swing2 { from { transform: rotate(-13deg); } to { transform: rotate(13deg); } }
 .us-twalk { transform: translate(120px, 0); animation: us-gone 14s linear infinite; } @keyframes us-gone { 0% { transform: translate(90px, 0); } 72%, 100% { transform: translate(690px, 0); } }
 
 /* ---------- paper cards ---------- */
@@ -158,5 +158,4 @@ body > .us-cardwrap, body > .us-wall, body > .us-scene { position: fixed; z-inde
   .us-wbody { flex-direction: column; } .us-drawers { width: auto; flex: 0 0 auto; display: flex; overflow: auto hidden; max-height: 215px; align-items: stretch; } .us-drawer { flex: 0 0 62px; align-self: center; } .us-drawer.is-open { flex: 0 0 148px; align-self: stretch; } .us-drawer.is-open .us-pkt { touch-action: pan-x; } .us-board { width: 880px; height: 100%; min-height: 560px; }
   .us-card { padding: 1.3em 1.2em; } .us-theatre { width: 96vw; } .us-support dl { grid-template-columns: 1fr; gap: .1em; } .us-support dd { margin-bottom: .5em; }
 }
-.us-leafy::after { content: ''; display: inline-block; width: .8em; height: .8em; margin-left: .3em; border-radius: 0 100% 0 100%; background: #8fa06a; vertical-align: middle; }
 @media (prefers-reduced-motion: reduce) { .us-scene *, .us-cardwrap *, .us-wall * { animation: none !important; transition-duration: .01s !important; } }
