@@ -6,6 +6,7 @@
 const MODELS = V.MODELS = {};
 V.model = (ids, fn) => { for (const id of [].concat(ids)) MODELS[id] = fn; };
 V.has = (id) => !!MODELS[id];
+V.modelIds = () => Object.keys(MODELS);
 V.make = (id, o) => { const k = new Kit(id + (o && o.seed || '')); (MODELS[id] || MODELS.crate)(k, Object.assign({ w: 1, d: .8, id }, o)); return k; };
 const STONES = ['#b3a387', '#a39274', '#bfb092', '#94846a'], GREYS = ['#aaa59a', '#9c978d', '#b6b0a3', '#8f8b82'], TERRA = ['#a5532f', '#8f4628', '#b8683f', '#7d3f28', '#8a6a3c'], SLATE = ['#5f7186', '#54657a', '#6b7d92', '#4b5a6d'], WOOD = ['#a9784e', '#99693f', '#b5865c', '#8a5e3a'], PLASTER = '#e2d2b0', BEAM = '#5a3b26';
 Object.assign(V, { STONES, GREYS, TERRA, SLATE, WOOD, PLASTER, BEAM });
