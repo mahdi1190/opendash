@@ -443,6 +443,7 @@ function _gdNearEffect(occDecor, x, y, fp, kind, r) {
  * stage or ripeness), variant}. ctx {A, rain, season, events, now, decorList, g}.
  */
 function _gdPlantState(pl, def, ctx) {
+  if (pl.sap && typeof gardenGrowSapState === 'function') { const s = gardenGrowSapState(pl, def, ctx); if (s) return s; }   // (Phase 5) a sapling for a long job grows as the job does (94-garden-grow-8sapling.js)
   const now = ctx.now, A = ctx.A;
   if (def.special === 'heart') {
     const lv = _gdHeartLevel(A, now < _gdNow() - _GD_H ? _gdDayOf(now) : '');
@@ -632,6 +633,7 @@ function _gardenModel(nowArg) {
     const s = _gdPlantState(pl, def, ctx);
     if (nowArg && Number(pl.t) > now) continue;   // the time-lapse: not planted yet
     const it = Object.assign({ uid, def, x: pl.x, y: pl.y, fp: def.fp || 1, t: (gardenHash(uid) % 1000) / 1000, hc: pl.hc || 0, planted: Number(pl.t) || 0 }, s);
+    if ((pl.xh || pl.mq === 1 || pl.sap) && typeof gardenGrowHue === 'function') gardenGrowHue(it, pl);   // (Phase 5) a colour the bees bred: it.hue, it.bred; a mystery seedling: it.mq; a sapling for a long job: it.sap, its name (94-garden-grow-1cross.js)
     plants.push(it);
     if (s.stage >= 4 && (def.cat === 'flower' || def.cat === 'wild' || def.cat === 'water' || def.cat === 'exotic')) blooms++;
     if (s.ripe) ripe++;
@@ -764,6 +766,7 @@ function gardenSnapshot() {
     try { const p1 = typeof gardenP1Wire === 'function' ? gardenP1Wire() : null; if (p1) out.p1 = p1; } catch (e) { /* optional */ }   // (p1pockets) the odd thing, displays at home, tumblers, chimes, work beds, letters (94-garden-p1pockets-1kit.js)
     if (typeof gardenDropRows === 'function') out.dr = gardenDropRows(_gdG());   // (build phase 1) where carried things were set down: [[key, item, x tenths, y tenths]], always there (empty: all at home), so a friend knows this garden says it
     try { const dw = typeof gardenDepthWire === 'function' ? gardenDepthWire() : null; if (dw && dw.pw) out.pw = dw.pw; if (dw && dw.dp) out.dp = dw.dp; } catch (e) { /* optional */ }   // (the depth lane) where you are (up on a floor, beneath a bridge, in a tunnel), the tunnels' state: an older app drops both
+    try { const gw = typeof gardenGrowWire === 'function' ? gardenGrowWire(m) : null; if (gw) out.gw = gw; } catch (e) { /* optional */ }   // (Phase 5) the colours your bees bred and what your hives make (94-garden-grow-9friends.js): an older app drops it
     return out;
   } catch (e) { console.error('[garden]', e); return null; }
 }
@@ -828,9 +831,12 @@ function gardenFacts(mArg) {
   try { p3f = typeof gardenP3Facts === 'function' ? gardenP3Facts() : null; } catch (e) { p3f = null; }
   let sea = null;   // (Phase 4) out on the water: your little boat's stages, races home (94-garden-zz-9sea-0rules.js)
   try { sea = typeof gardenSeaFacts === 'function' ? gardenSeaFacts() : null; } catch (e) { sea = null; }
+  let grw = null;   // (Phase 5) colours bred, two-vale colours, honey kinds (94-garden-grow-1cross.js)
+  try { grw = typeof gardenGrowFacts === 'function' ? gardenGrowFacts(m) : null; } catch (e) { grw = null; }
   return {
     ...(p3f || {}),
     ...(sea || {}),
+    ...(grw || {}),
     ...(dep || {}),
     ...(hsf || {}),
     ...(vf3 || {}),
@@ -868,6 +874,7 @@ function gardenTick() {
     const g = _gdG(), m = gardenModel(), today = m.today, moments = [];
     let changed = false;
     if (typeof gardenRewardTick === 'function') { try { gardenRewardTick(m); } catch (e) { console.error('[garden rewards]', e); } }   // small things for what you did today, and milestones
+    if (typeof gardenGrowTick === 'function') { try { gardenGrowTick(m); } catch (e) { console.error('[garden grow]', e); } }   // (Phase 5) the night's new buds, and new colours in bloom (94-garden-grow-1cross.js)
     // the season you tended in (Four seasons)
     if (!g.seen['season:' + m.season] && (Object.keys(g.wl[today] || {}).length || Object.values(g.led).some(e => e && e.d === today && e.k !== 'mig'))) { g.seen['season:' + m.season] = today; changed = true; }
     // rare seeds for achievements and events: granted once, then in the shop
@@ -1257,9 +1264,10 @@ function gardenPrune(uid) {
   const lk = 'r.' + m.today + '.' + uid;
   const mark = _gdMark([['plants', uid], ['led', lk]]);
   pl.pr = m.now;
-  g.led[lk] = { d: m.today, k: 'r', x: 2, n: 1, i: cut ? { ['seed:' + p.def.id]: 1 } : undefined };
+  const gcut = pl.xh && typeof gardenGrowCutItem === 'function' ? gardenGrowCutItem(pl, rnd, m) : '';   // (Phase 5) a bred colour's cutting, the first trim always (94-garden-grow-1cross.js)
+  g.led[lk] = { d: m.today, k: 'r', x: 2, n: 1, i: gcut ? { [gcut]: 1 } : cut ? { ['seed:' + p.def.id]: 1 } : undefined };
   _gdEmit('prune', { uid, id: p.def.id, x: p.x, y: p.y, fp: p.fp });
-  return _gdDone(cut ? `A tidy trim, and a cutting: +1 ${p.def.name} seed` : `A tidy trim for the ${p.def.name.toLowerCase().replace(/^the /, '')}`, 'trimming', mark, { icon: 'scissors' });
+  return _gdDone(gcut ? `A tidy trim, and a cutting: ${typeof gardenGrowItemName === 'function' ? gardenGrowItemName(gcut) : 'a cutting'}` : cut ? `A tidy trim, and a cutting: +1 ${p.def.name} seed` : `A tidy trim for the ${p.def.name.toLowerCase().replace(/^the /, '')}`, 'trimming', mark, { icon: 'scissors' });
 }
 /** Harvest one plant: its crop into your basket. */
 function gardenHarvest(uid) {
@@ -1463,11 +1471,13 @@ function gardenSellPrice(item, mArg) {
   if (kind === 'bq') { const b = GARDEN_BOUQUETS.find(x => x.id === id); return b ? Math.round((b.bonus + b.n * 3) * boost) : 0; }
   if (kind === 'decor') { const d = gardenDecor(id); return d ? Math.floor(d.price / 2) : 0; }
   if (item === 'honey') return Math.round(12 * boost);
+  if (typeof gardenGrowSellPrice === 'function') { const p = gardenGrowSellPrice(item, m, boost); if (p) return p; }   // (Phase 5) every kind of honey (94-garden-grow-2bees.js)
   return 0;
 }
 function gardenSell(item, n, o) {
   o = o || {};
   if (String(item).startsWith('craft:') && typeof gardenCraftSell === 'function') return gardenCraftSell(item, n, o);   // 2.23: a little, and not much of it (94-garden-craft-0rules.js)
+  if (String(item).startsWith('jar:') && typeof gardenGrowJarSell === 'function') return gardenGrowJarSell(item, n, o);   // (Phase 5) a jar: what went in and a tenth, inside the same daily cap (94-garden-grow-6larder.js)
   const have = gardenHas(item);
   n = Math.max(1, Math.min(have, Math.floor(Number(n) || 1)));
   if (have < 1) return _gdNo('Nothing to sell');
@@ -1510,6 +1520,7 @@ function gardenBouquetGift(bouquetId) {
  * flowers bloom), the wishing well (a coin in, sometimes a seed back, daily). */
 function gardenCollectInfo(uid, mArg) {
   const m = mArg || gardenModel(), d = gardenDecorById(m, uid), g = _gdG();
+  if (d && d.def.effect && d.def.effect.kind === 'hive' && typeof gardenGrowHiveInfo === 'function') return gardenGrowHiveInfo(d, m);   // (Phase 5) honey of the place, and a friend's hive shares a jar when they are there (94-garden-grow-2bees.js)
   if (!d || !d.def.effect || m.visit) return null;   // (a friend's hive is theirs)
   const k = d.def.effect.kind;
   if (k === 'compost') { const key = 'cp.' + m.today + '.' + uid; return { kind: k, key, ready: !g.led[key], label: 'Take the compost', soon: 'More compost tomorrow' }; }
@@ -1526,6 +1537,7 @@ function gardenCollect(uid) {
   const m = gardenModel(), info = gardenCollectInfo(uid, m);
   if (!info) return _gdNo('Nothing to collect');
   if (!info.ready) return _gdNo(info.soon);
+  if (info.kind === 'hive' && typeof gardenGrowHiveCollect === 'function') return gardenGrowHiveCollect(uid, m, info);   // (Phase 5) a jar of the honey it makes now (94-garden-grow-2bees.js)
   const g = _gdG(), mark = _gdMark([['led', info.key]]);
   let msg = '';
   if (info.kind === 'compost') { g.led[info.key] = { d: m.today, k: 'cp', i: { fertiliser: 1 }, n: 1 }; msg = 'A bag of compost from the bin'; }

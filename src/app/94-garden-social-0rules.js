@@ -76,6 +76,7 @@ function gsocGiftOk(k, id) {
   // 2.22: a caught fish ('carp-2': its kind and quality) or bug (94-garden-fish-0catalog.js); never junk or treasure
   if (k === 'fish') { const m = /^([a-z0-9-]+)-([0-3])$/.exec(String(id)); const d = m && typeof gardenFishDef === 'function' ? gardenFishDef(m[1]) : null; return !!d && d.cat === 'fish'; }
   if (k === 'bug') return typeof gardenBugDef === 'function' && !!gardenBugDef(id);
+  if ((k === 'cut' || k === 'jar') && typeof gardenGrowGiftOk === 'function') return gardenGrowGiftOk(k, id);   // (Phase 5) a cutting of a bred colour, a jar (94-garden-grow-0rules.js)
   if (k !== 'seed') return false;
   const p = gardenPlant(id);
   return !!p && p.special !== 'heart' && !(p.unlock && p.unlock.find);

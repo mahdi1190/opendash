@@ -24,6 +24,7 @@ const WD_LETTERS = Object.freeze([
   { id: 'thistle1', from: 'Mother Thistle', metAt: 'thistle', days: 4, text: ['Dear,', 'I have told all the frogs that you are a nice person. They did not say anything, but they looked as if they were thinking it over.'], sign: 'Mother Thistle' },
   { id: 'wick1', from: 'Wick', if: F => F.stars >= 1, days: 0, text: ['You found one. Now you will see it every year, whether you like it or not. That’s what knowing something is.', 'Nobody ever writes to me, so I thought I would.'], sign: 'W. No, not that W. The owl.' },
   ...(typeof WK_LETTERS !== 'undefined' ? WK_LETTERS : []),   // the folk's letters (94-garden-wonder-1kin.js)
+  ...(typeof GROW_LETTERS !== 'undefined' ? GROW_LETTERS : []),   // (Phase 5) the beekeeper's: a spare hive, the pollen brush (94-garden-grow-2bees.js)
   { id: 'wick2', from: 'Wick', if: F => F.stars >= 12, after: 'wick1', days: 0, text: ['That is all twelve. It took you a year, because they don’t come up any faster than that. There is nothing I can give you for it. It was already yours, it was just over your head.'], sign: 'Wick' },
 ]);
 function _wdGiftLetters() {
@@ -46,6 +47,7 @@ function _wdLetterDue(m) {
     if (r.if && !r.if(F)) continue;
     return r;
   }
+  { const gl = typeof gardenGrowLetterDue === 'function' ? gardenGrowLetterDue(m) : null; if (gl) return gl; }   // (Phase 5) Tam's sapling for a long job (94-garden-grow-8sapling.js)
   return typeof wdTaleLetterDue === 'function' ? wdTaleLetterDue(m) : null;   // a story's letter (94-garden-wonder-1tale.js)
 }
 function _wdLetterArrive(r) {
@@ -66,6 +68,7 @@ function _wdLetterRead(r) {
   if (r.gift && r.gift.item) item = r.gift.item;   // (a thing of its own: the skates)
   if (r.back === 'fertiliser') item = 'fertiliser';
   if (r.back === 'seed') { const pool = GARDEN_PLANTS.filter(p => p.price > 0 && !p.unlock && gardenInSeason(p, gardenModel().season)); const p = pool.length ? pool[gardenHash(r.id) % pool.length] : null; if (p) item = 'seed:' + p.id; }
+  if (r.grow && typeof gardenGrowLetterGift === 'function') item = gardenGrowLetterGift(r) || item;   // (Phase 5) the beekeeper's spare hive (94-garden-grow-2bees.js)
   if (item && first && !g.led['wdl.' + r.id]) { g.led['wdl.' + r.id] = { d: today, k: 'wd', i: { [item]: 1 }, n: 1 }; r.got = item; }
   _gdSave();
   _wdPostFlag();
@@ -80,8 +83,8 @@ function wdLetterPage(r) {
   _wdLetterRead(r);
   wdPage({ title: r.card ? 'A postcard from ' + r.from : 'A letter from ' + r.from, art: r.card ? `<svg viewBox="0 0 280 130" class="wd-card" role="img" aria-label="A picture on the front of the card">${_WD_CARDS[r.card]}</svg>` : '', text: r.text, sign: r.sign, foot: fresh && r.got ? `There was something in the envelope: ${r.gift && r.gift.words || _wdItemWords(r.got)}. It is in your bag.` : '' });
 }
-function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
-function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : [])]; return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
+function _wdItemWords(item) { if (item === 'fertiliser') return 'a bag of compost'; if (typeof gardenGrowItemWords === 'function') { const w = gardenGrowItemWords(item); if (w) return w; } /* (Phase 5) a spare hive, a jar, a cutting */ const p = item.startsWith('seed:') ? gardenPlant(item.slice(5)) : null; return p ? 'a ' + p.name.toLowerCase().replace(/ tree$/, '') + ' seed' : 'something small'; }
+function _wdLettersHad() { const W = _wdG(), all = [...WD_LETTERS, ..._wdGiftLetters(), ...(typeof wdTaleLettersHad === 'function' ? wdTaleLettersHad() : []), ...(typeof gardenGrowLettersHad === 'function' ? gardenGrowLettersHad() : [])];   /* (Phase 5: Tam's sapling letters) */ return all.filter(r => W['l.' + r.id]).sort((a, b) => String(W['l.' + b.id]).localeCompare(String(W['l.' + a.id]))); }
 function _wdUnread() { const W = _wdG(); return _wdLettersHad().filter(r => !W['lr.' + r.id]).length; }
 /* ---------- the snail ---------- */
 const _wdp = { snail: null, flag: null, tried: false };

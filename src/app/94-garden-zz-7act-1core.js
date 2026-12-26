@@ -243,6 +243,7 @@ function gartActNearby() {
   if (typeof gardenTideActRows === 'function') rows.push(...gardenTideActRows(px, py));   // the shore at low water: a glint to pick up, a stone to lift, a rock pool, the tide card, the shore's games (94-garden-tide-*.js)
   if (typeof gardenNightActRows === 'function') rows.push(...gardenNightActRows(px, py));   // after dark: a star stone, a mushroom, a moon drop to pick up (94-garden-zz-afterdark-1kit.js); such a row brings its own `run`
   if (typeof gardenP1ActRows === 'function') rows.push(...gardenP1ActRows(px, py));   // (p1pockets) today's odd thing, the notice boards' pinned note, the doorstep... (94-garden-p1pockets-1kit.js); each row brings its own `run`
+  if (typeof gardenGrowActRows === 'function') rows.push(...gardenGrowActRows(px, py));   // (Phase 5) at a hive: collect the honey, look in on the bees (94-garden-grow-2bees.js); its rows bring their own `run`
   if (typeof gardenB2ActRows === 'function') { const own = gardenB2ActRows(px, py, rows); if (own) return own; }   // (build2) a chest in reach: open your storage (94-garden-zz-8build2-store.js)
   // where you would stand to do it counts: on the bell's spot the bell comes before the tree whose trunk is as near; and a tree offers each
   // of its moves where you would do it (in front of the trunk: climb; at its side: hide behind it; out under the crown: a nap)
@@ -280,6 +281,7 @@ function _gaWords(r) { if (r.folk || r.b2 || r.house || r.run || r.tide) return 
 function gartActFrame() {
   if (typeof _gw === 'undefined' || !_gw.on) return;
   const now = performance.now();
+  if (typeof gardenGrowFrame === 'function') gardenGrowFrame(now);   // (Phase 5) bees at the hives and round people, pollen (94-garden-grow-2bees-world.js; throttled inside)
   if (_ga.cur && _ga.cur.doing) {
     const cur = _ga.cur;
     if (!cur.H) { const inner = _gw.node && _gw.node.querySelector('.gd-pl-in'), k = (inner && inner._gplKey) || ''; if (k.startsWith('idle' + cur.wantDir) || now - cur.t0 > 600) { const gpl = _gaMyFigure(); if (gpl) { cur.playT = now; if (cur.row.fetch && _ga.fetch && _ga.fetch.cur === cur) { if (!_ga.fetch.playT) _ga.fetch.playT = now; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); } } if (gpl) cur.H = gartActPlay(gpl, cur.id, { noProp: !!(cur.spot && cur.spot.noProp), skips: cur.skips, leaves: !!(cur.spot && cur.spot.kick === 'leaves'), tree: cur.spot && cur.spot.tree, at: cur.spot && cur.spot.stand }); } }

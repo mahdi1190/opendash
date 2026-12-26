@@ -262,7 +262,7 @@ function _gjWalk(def, m) {
 }
 
 /* ---------- Plants ---------- */
-const _GJ_PAGE_PLANTS = Object.freeze({ village: ['sweet-pea', 'rose', 'sunflower', 'lavender', 'daisy', 'tomato', 'cabbage'], woodland: ['foxglove', 'bluebell', 'fern', 'primrose', 'wild-garlic', 'oak'], valley: ['wheat', 'barley', 'potato', 'carrot', 'bean', 'willow'], oldwood: ['yew', 'ivy', 'snowdrop', 'mushroom', 'holly'], orchard: ['apple', 'pear', 'plum', 'cherry', 'blackberry'], mountains: ['heather', 'gorse', 'aster', 'thyme', 'pine'], sea: ['sea-thrift', 'samphire', 'marram'] });
+const _GJ_PAGE_PLANTS = Object.freeze({ village: ['sweet-pea', 'rose', 'sunflower', 'lavender', 'daisy', 'tomato', 'cabbage'], woodland: ['foxglove', 'bluebell', 'fern', 'primrose', 'wild-garlic', 'oak'], valley: ['wheat', 'barley', 'potato', 'carrot', 'bean', 'willow'], oldwood: ['yew', 'ivy', 'snowdrop', 'mushroom', 'holly'], orchard: ['apple', 'pear', 'plum', 'cherry', 'blackberry'], mountains: ['heather', 'gorse', 'aster', 'thyme', 'pine'], sea: ['sea-thrift', 'samphire', 'marram'], wild: ['poppy', 'cornflower', 'oxeye-daisy', 'cowslip', 'red-campion', 'harebell', 'meadow-grass'] })   // (Phase 5: wild: what likes rough grass, 94-garden-grow-0wild.js);
 function _gjPagePlants(id) { const ids = _GJ_PAGE_PLANTS[id] || []; return ids.map(x => gardenPlant(x)).filter(Boolean); }
 function _gjPlantCard(d, m) {
   const g = _gdG(), found = !!g.disc[d.id];
@@ -272,6 +272,7 @@ function _gjPlantCard(d, m) {
   return c;
 }
 function _gjPlants(left, right, m) {
+  if (typeof gardenGrowJournal === 'function' && gardenGrowJournal(left, right, m)) return;   // (Phase 5) the labels Plants / Colours / Honey, and those pages (94-garden-grow-9journal.js)
   const g = _gdG(), list = GARDEN_PLANTS.slice().sort((a, b) => (g.disc[a.id] ? 0 : 1) - (g.disc[b.id] ? 0 : 1) || String(a.name).localeCompare(b.name));
   const h = left.appendChild(_gjEl('div', 'gj-ptitle')); h.innerHTML = `<h3>Plants</h3><i class="gj-hand">grown to bloom, or found wild</i>`;
   left.appendChild(_gjEl('div', 'gj-tally')).innerHTML = `<span>Found <b>${list.filter(p => g.disc[p.id]).length}</b> of ${list.length}</span>`;

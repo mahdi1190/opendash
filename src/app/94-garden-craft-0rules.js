@@ -96,11 +96,13 @@ function petCraftFieldOf(id) { const s = String(id); return s.startsWith('pi-cwi
 /* ---------- what you carry: fish count by kind, whatever their size ---------- */
 function _grHave(key, items) {
   items = items || gardenWallet().items;
+  if (key === 'honey' && typeof gardenGrowHoneyHave === 'function') return gardenGrowHoneyHave(items);   // (Phase 5) every kind of honey crafts as honey (94-garden-grow-2bees.js)
   if (key.startsWith('fish:')) { const id = key.slice(5); let n = 0; for (const q of [0, 1, 2, 3]) n += Math.floor(items[`fish:${id}-${q}`] || 0); return n; }
   return Math.max(0, Math.floor(items[key] || 0));
 }
 /** The ledger's lines for taking n of an item (the smallest fish first). */
 function _grTake(key, n, items, out) {
+  if (key === 'honey' && typeof gardenGrowHoneyTake === 'function') { gardenGrowHoneyTake(n, items, out); return; }   // (Phase 5) plain honey first, then the kind you have most of
   if (!key.startsWith('fish:')) { out[key] = (out[key] || 0) - n; return; }
   const id = key.slice(5); let left = n;
   for (const q of [0, 1, 2, 3]) { if (left <= 0) break; const k = `fish:${id}-${q}`, have = Math.floor(items[k] || 0), take = Math.min(have, left); if (take > 0) { out[k] = (out[k] || 0) - take; left -= take; } }

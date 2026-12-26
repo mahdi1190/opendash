@@ -112,6 +112,7 @@ function gardenLandCollect(id) {
   if (G.coins) { body.c = _gldInt('lc|' + id + '|' + m.today, G.coins[0], G.coins[1]); bits.push(`${body.c} coins`); }
   if (G.x) body.x = G.x;
   if (G.i) { body.i = _gdResolve(G.i, 'lc|' + id + '|' + info.period); for (const k of Object.keys(body.i)) bits.push(_gldItemName(k)); }
+  if (body.i && body.i.honey && typeof gardenGrowFeatureHoney === 'function') gardenGrowFeatureHoney(f, body, bits, m);   // (Phase 5) honey of the place, from what blooms in its reach (94-garden-grow-2bees.js)
   if (G.season) { const sid = GARDEN_LAND_SEASON_SEED[m.season]; body.i = { ['seed:' + sid]: 1 }; bits.push(_gldItemName('seed:' + sid)); }
   if (G.dew) bits.push(`${G.dew} more cans of water today`);
   if (G.x >= 50) bits.push(`${G.x} experience`);

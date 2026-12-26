@@ -454,6 +454,11 @@ const _GB_ALL = Object.freeze([   // every bug row ever drawn (the vale's own li
   _gbB('common-blue', 'Common blue', 'butterfly', 'common', ['lawn', 'flower'], 2, 'perch', 5, { c: '#3560c1', c2: '#f5ece6', c3: '#9db3db', p: 'edge' }, { seasons: ['summer'], lv: 5, blurb: 'Blue above, freckled below. Rarely common.' }),
   _gbB('small-copper', 'Small copper', 'butterfly', 'common', ['lawn', 'flower'], 1, 'perch', 5, { c: '#db5514', c2: '#0c0400', c3: '#eea187', p: 'check' }, { seasons: ['summer', 'autumn'], lv: 4, blurb: 'A bright little coin on the thistle.' }),
   _gbB('skipper', 'Skipper', 'butterfly', 'common', ['lawn'], 2, 'perch', 4, { c: '#f7a229', c2: '#fcd99a', c3: '#cf5b21', w: 'long' }, { seasons: ['summer'], lv: 3, blurb: 'Holds its wings like a small plane.' }),
+  // (Phase 5, wild ground) the meadow butterflies' own drawings (they live on a wildflower patch in bloom: the vale rows below)
+  _gbB('small-blue', 'Small blue', 'butterfly', 'common', ['lawn'], 2, 'perch', 6, { c: '#7088c8', c2: '#3a3c44', c3: '#d8dee8', p: 'edge' }, { seasons: ['spring', 'summer'], lv: 1, size: 0.8, blurb: 'Smallest butterfly in the vale, and it knows it.' }),
+  _gbB('grizzled-skipper', 'Grizzled skipper', 'butterfly', 'common', ['lawn'], 3, 'perch', 6, { c: '#4a4640', c2: '#ece8de', c3: '#8a8478', p: 'check', w: 'long' }, { seasons: ['spring', 'summer'], lv: 1, size: 0.85, blurb: 'Chequered like a tea towel, and twice as quick.' }),
+  _gbB('chalkhill-blue', 'Chalkhill blue', 'butterfly', 'uncommon', ['lawn'], 2, 'perch', 14, { c: '#a8c6e6', c2: '#3a3a3e', c3: '#eef2f6', p: 'edge' }, { seasons: ['summer'], lv: 1, blurb: 'Silvery blue, like milk with a drop of sky in it.' }),
+  _gbB('marsh-fritillary', 'Marsh fritillary', 'butterfly', 'rare', ['lawn'], 3, 'perch', 40, { c: '#d8742e', c2: '#f2dca4', c3: '#6e3418', p: 'check' }, { seasons: ['spring', 'summer'], lv: 1, size: 1.05, blurb: 'Stained glass in orange and cream.' }),
   _gbB('marbled-white', 'Marbled white', 'butterfly', 'uncommon', ['lawn', 'flower'], 2, 'perch', 13, { c: '#f1f0e1', c2: '#1e2415', c3: '#fffef6', p: 'marble' }, { seasons: ['summer'], lv: 5, size: 1.02, blurb: 'Not a white. Looks like a chessboard in a storm.' }),
   _gbB('clouded-yellow', 'Clouded yellow', 'butterfly', 'uncommon', ['lawn', 'flower'], 2, 'perch', 11, { c: '#f2c636', c2: '#211e1a', c3: '#efedae', p: 'edge' }, { seasons: ['summer', 'autumn'], lv: 3, size: 1.02, needs: { plant: 'clover' }, blurb: 'Blown in from the south, and fast.' }),
   _gbB('dark-green-fritillary', 'Dark green fritillary', 'butterfly', 'uncommon', ['flower', 'woods'], 2, 'perch', 15, { c: '#f38f23', c2: '#825932', c3: '#f0c295', p: 'check' }, { seasons: ['summer'], lv: 3, size: 1.02, needs: { plant: 'thistle' }, blurb: 'Fast and fond of thistles.' }),
@@ -784,6 +789,10 @@ const GARDEN_JOURNAL_PAGES = Object.freeze([
   Object.freeze({ id: 'mist-holm', zone: 0, isle: 1, name: 'The Mist Holm', short: 'Mist Holm', where: 'the jetty, the alders, the walled garden', by: 'wick', byName: 'Wick', color: '#8a9498',
     line: 'An isle that is only there in the fog, with a walled garden still in bloom.', glimpse: 'a horn answering, out in the white.',
     reward: 'When this page is full, Wick gives you a pale lantern that glows on foggy nights.', prize: 'moon-lantern' }),
+  // (Phase 5, wild ground) what comes to a wildflower patch you sowed, and to corners nobody walks in: open from the start, in your own garden
+  Object.freeze({ id: 'wild', zone: 0, name: 'Wild Corners', short: 'Wild corners', where: 'wildflower patches you sowed, and corners nobody walks in', by: 'quince', byName: 'Quince', color: '#a8764a',
+    line: 'What comes when you let a corner go.', glimpse: 'poppies over the far grass, where nobody planted any.',
+    reward: 'When this page is full, Quince paints you a sign for your wild patch, so nobody mows it by mistake.', prize: 'wild-sign' }),
 ]);
 const _GJ_PAGE = new Map(GARDEN_JOURNAL_PAGES.map(p => [p.id, p]));
 function gardenJournalPage(id) { return _GJ_PAGE.get(String(id)) || null; }
@@ -938,6 +947,11 @@ const _GV_BUGS = [
   ['angle-shades', 'Angle shades', 'village', 1, 'c', [40, 50], ['autumn'], ['night'], { hab: ['light'], needs: { event: 'moth-sheet' } }, 'On a moth sheet, autumn nights.', 'wick', 'Folded like a dead leaf, with very good tailoring.'],
   ['kettle-moth', 'Kettle moth', 'village', 1, 'r', [40, 50], ['autumn'], ['night'], { needs: { event: 'moth-sheet', moon: ['full'] } }, 'On a moth sheet, when an autumn moon is full.', 'wick', 'Brown and soft as an old tea cosy. Wick keeps a cup ready for it.'],
   ['december-moth', 'December moth', 'village', 1, 'c', [30, 38], ['winter'], ['night'], { hab: ['light'], needs: { event: 'moth-sheet' } }, 'On a moth sheet, even in the cold.', 'wick', 'A fur coat, and out in December on purpose.'],
+  // (Phase 5, wild ground) the meadow butterflies: only on a wildflower patch of yours in bloom (94-garden-grow-3meadow.js)
+  ['small-blue', 'Small blue', 'wild', 1, 'c', [18, 24], ['spring', 'summer'], ['day'], { hab: ['lawn'], needs: { grow: 'meadow' } }, 'On a wildflower patch you sowed, any sunny day.', 'pip', 'Smallest butterfly in the vale, and it knows it.'],
+  ['grizzled-skipper', 'Grizzled skipper', 'wild', 1, 'c', [22, 28], ['spring', 'summer'], ['day'], { hab: ['lawn'], needs: { grow: 'meadow' } }, 'Darting low over a meadow you let grow.', 'quince', 'Chequered like a tea towel, and twice as quick.'],
+  ['chalkhill-blue', 'Chalkhill blue', 'wild', 1, 'u', [30, 36], ['summer'], ['day'], { hab: ['lawn'], needs: { grow: 'meadow' } }, 'A pale blue over a patch in bloom, high summer.', 'thistle', 'Silvery blue, like milk with a drop of sky in it.'],
+  ['marsh-fritillary', 'Marsh fritillary', 'wild', 1, 'r', [30, 42], ['spring', 'summer'], ['day'], { hab: ['lawn'], needs: { grow: 'meadow' } }, 'Only where a wild patch has had time to grow big.', 'bramble', 'Stained glass in orange and cream. Rarer every year, Bramble says.'],
   ['blue-moon-moth', 'The Blue Moon moth', 'village', 1, 'L', [70, 90], ['spring', 'summer', 'autumn', 'winter'], ['night'], { needs: { event: 'moth-sheet', blue: 1 } }, 'Once in a blue moon, at a moth sheet.', 'wick', 'Once in a blue moon. Really: only then, and only to a sheet.'],
 ];
 /* the birds and beasts each page has (Nature book creatures, noted by saying hello: gardenLifeFound('c', id)). Seen, never caught. */
@@ -1094,6 +1108,7 @@ function _gfWorldOk(n, ctx) {
   if (n.plant && ctx.plant && !ctx.plant(n.plant)) return false;
   if (n.event && ctx.event && !ctx.event(n.event)) return false;
   if (n.room && ctx.room !== n.room) return false;   // it lives inside a hidden room, and nowhere else (94-garden-world-4rooms2.js)
+  if (n.grow && !(ctx.grow && ctx.grow(n.grow))) return false;   // (Phase 5) only where you grew its place: a wildflower patch in bloom (94-garden-grow-3meadow.js)
   return true;
 }
 /** How narrow its window is: the narrower, the more it counts while the window is open (so a fish that needs a full moon really does turn up at one). */

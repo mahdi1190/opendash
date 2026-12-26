@@ -264,6 +264,7 @@ function _glvResult(b) {
     if (P && P.t === 'donate' && typeof gardenB2VisitDone === 'function') { try { gardenB2VisitDone(b, P); } catch (e) { /* said next time */ } }   // (build2) your gift is in their museum
     if (P && P.t === 'p1' && typeof gardenP1VisitDone === 'function') { try { gardenP1VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p1pockets)
     if (P && P.t === 'p3' && typeof gardenP3VisitDone === 'function') { try { gardenP3VisitDone(b, P); } catch (e) { /* said next time */ } }   // (p3folk) your name on their villager's card, your find at their tin
+    if (P && GL_ACTS[P.t] && GL_ACTS[P.t].grow && typeof gardenGrowVisitDone === 'function') { try { gardenGrowVisitDone(b, P); } catch (e) { /* said next time */ } }   // (Phase 5) a jar of their honey is yours (94-garden-grow-9friends.js)
     const g = _gdG(), led = g.led['gl.o.' + b.i];
     if (led && !led.ok) { _glvSettled(b.i, led, b.t); _gscSaveGarden(); }
     if (b.t === 'water') _gscXp('water', _glv.fid, _gllToday());

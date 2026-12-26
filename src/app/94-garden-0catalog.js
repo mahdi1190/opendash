@@ -666,6 +666,17 @@ const GARDEN_DECOR = _gdRows([
   _gD('moon-dial', 'Moon dial', 'ornament', { craft: 1, price: 0, look: { c: '#b4b0a6', c2: '#c8a05a', h: 0.95 }, effect: { kind: 'play', game: 'ad-moons' }, blurb: 'For twelve named moons. The moon’s eight shapes, and which one is next.' }),
   _gD('rainbow-arch', 'Rainbow arch', 'structure', { craft: 1, price: 0, w: 2, col: 'none', look: { c: '#f6f2e6', c2: '#e8504e', h: 2.2 }, blurb: 'Seven scales from where the rainbow really touched the ground.' }),
   _gD('bandstand', 'Bandstand', 'structure', { craft: 1, price: 0, w: 3, h: 2, col: 'full', glow: 1, look: { c: '#f4efe2', c2: '#3e6a52', h: 3 }, blurb: 'For the night all four places at a band’s pitch were played at once. Bunting, and lanterns that light at dusk.' }),
+  /* (Phase 5) grow something new, painted in 94-garden-native-painted-decor-9grow.js */
+  _gD('colour-frame', 'Colour chart', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e8608a', h: 1 }, blurb: 'Ten colours your bees bred, painted on a board by the beds: everyone who walks by can see them.' }),
+  /* (Phase 5, wild ground) painted in 94-garden-native-painted-zgrow.js; who moves in: 94-garden-grow-5homes.js; the swap box: 94-garden-grow-4swap.js */
+  _gD('bat-box', 'Bat box', 'wildlife', { price: 30, lv: 5, look: { c: '#6e5236', c2: '#3a2c20', h: 2 }, effect: { kind: 'bats' }, attracts: ['bat'], blurb: 'A box high on a post. At dusk a pipistrelle drops out and loops over the garden.' }),
+  _gD('swap-box', 'Seed swap box', 'ornament', { price: 20, lv: 2, look: { c: '#8a6a44', c2: '#d8c890', h: 1.2 }, effect: { kind: 'swap' }, blurb: 'Leave a packet, take a packet. Every swap box opens the same box of seeds.' }),
+  _gD('wild-sign', 'Wild corner sign', 'ornament', { craft: 1, price: 0, look: { c: '#8a6a44', c2: '#e23d28', h: 1 }, blurb: 'Painted by Quince: let it grow. For the Wild Corners page, full.' }),
+  /* (Phase 5, the larder and the long table) painted in 94-garden-native-painted-decor-9grow3.js; what they hold: 94-garden-grow-6larder.js, -7picnic.js, -8sapling.js */
+  _gD('larder-shelf', 'Larder shelf', 'structure', { w: 2, price: 50, lv: 3, col: 'full', look: { c: '#8a6a44', c2: '#5e6870', h: 1.3 }, effect: { kind: 'larder' }, blurb: 'Two boards for jars under a little slate roof. Jam sets on it overnight; twelve jars, by colour.' }),
+  _gD('cider-cask', 'Cider cask', 'structure', { price: 70, lv: 8, col: 'full', look: { c: '#8a6a44', c2: '#c8a24a', h: 0.75 }, effect: { kind: 'cask' }, blurb: 'Six apples for cider, six pears for perry. The card on it changes over the weeks. It never goes off.' }),
+  _gD('long-table', 'Long table', 'seat', { craft: 1, price: 0, w: 3, look: { c: '#b89870', c2: '#c8403a', h: 0.6 }, effect: { kind: 'sit' }, blurb: 'For your first feast. Four dishes along a gingham runner, benches for six.' }),
+  _gD('name-plate', 'Tree name plate', 'ornament', { craft: 1, price: 0, col: 'none', look: { c: '#8a6a44', c2: '#f2e8cc', h: 0.5 }, blurb: 'The name you gave a tree, at its foot.' }),
 ]);
 const _GD_DECOR = new Map(GARDEN_DECOR.map(d => [d.id, d]));
 
@@ -816,6 +827,8 @@ const GARDEN_TOOLS = _gdRows(([
   // (build2) bigger pockets (94-garden-build2-0rules.js GB2_SIZE): worked out from what you own
   { id: 'satchel', name: 'Satchel', kind: 'bag', price: 300, lv: 12, icon: 'package', blurb: 'Ten more pockets: 30 in all, so fewer walks home.' },
   { id: 'big-bag', name: 'Big bag', kind: 'bag', price: 600, lv: 20, needs: 'satchel', icon: 'package', blurb: 'Ten more again: 40 pockets in all.' },
+  // (Phase 5) given with your first new colour (the ribbon gw-first-colour), never sold: 94-garden-grow-1cross.js
+  { id: 'pollen-brush', name: 'Pollen brush', kind: 'brush', price: 0, lv: 1, noShop: 1, icon: 'paintbrush', blurb: 'Dab one flower, brush another. The bees take it from there.' },
 ]).map(x => Object.assign({}, x, { price: _gdUp(x.price) })));
 const _GD_TOOL = new Map(GARDEN_TOOLS.map(t => [t.id, t]));
 /* Bouquets: the first style whose rule the chosen flowers meet (gardenBouquetOf). n = how many stems at least. */
@@ -950,6 +963,22 @@ const GARDEN_RIBBONS = _gdRows([
   { id: 'fireside', label: 'Fireside', hint: 'Hear 10 tales round a campfire.', icon: 'flame', fact: 'p3Tales', of: 10, reward: { c: 40 } },
   { id: 'buried-treasure', label: 'Buried treasure', hint: 'Have friends find your buried tins 3 times.', icon: 'shovel', fact: 'p3Tin', of: 3, reward: { c: 30 } },
   { id: 'moments-book', label: 'Moments', hint: 'Fill the first ten pages of the Moments book.', icon: 'flower-2', fact: 'p3Moments', of: 10, reward: { c: 40 } },
+  // (Phase 5) grow something new: the facts come from gardenGrowFacts() (94-garden-grow-1cross.js); they give things, not coins
+  { id: 'gw-first-colour', label: 'A colour of your own', hint: 'Grow a flower in a colour your bees bred.', icon: 'flower', fact: 'gwColours', of: 1, reward: { i: { 'tool:pollen-brush': 1 } } },
+  { id: 'gw-colours-10', label: 'Painter’s eye', hint: 'Grow ten new colours.', icon: 'palette', fact: 'gwColours', of: 10, reward: { i: { 'decor:colour-frame': 1 } } },
+  { id: 'gw-two-vales', label: 'Two vales, one flower', hint: 'Grow a colour only two vales together can make.', icon: 'sparkles', fact: 'gwTwoVale', of: 1, reward: { i: { 'seed:*rare': 1 } } },
+  { id: 'gw-honey-5', label: 'Honey taster', hint: 'Bottle five kinds of honey.', icon: 'droplet', fact: 'gwHoney', of: 5, reward: { i: { 'decor:bee-skep': 1 } } },
+  { id: 'gw-honey-20', label: 'Honey library', hint: 'Bottle twenty kinds of honey.', icon: 'library', fact: 'gwHoney', of: 20, reward: { i: { 'tool:can-4': 1 } } },
+  // (Phase 5, wild ground) facts from gardenGrowWildFacts, gardenGrowSwapFacts, gardenGrowHomesFacts (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
+  { id: 'gw-meadow-3', label: 'Let it grow', hint: 'Have three wildflower patches in bloom at once.', icon: 'flower-2', fact: 'gwPatches', of: 3, reward: { i: { 'decor:butterfly-bush': 1 } } },
+  { id: 'gw-swap-10', label: 'Seed swapper', hint: 'Swap ten packets at a seed swap box.', icon: 'repeat', fact: 'gwSwaps', of: 10, reward: { i: { 'seed:*rare': 1 } } },
+  { id: 'gw-guests-3', label: 'Open house', hint: 'Have three kinds of guest move into homes you put up.', icon: 'house', fact: 'gwGuests', of: 3, reward: { i: { 'decor:bird-box': 1 } } },
+  { id: 'gw-first-flight', label: 'First flight', hint: 'See blue tits fledge from your bird box.', icon: 'feather', fact: 'gwFledged', of: 1, reward: { i: { 'decor:hedgehog-house': 1 } } },
+  // (Phase 5, the larder and the long table) facts from gardenGrowLarderFacts, gardenGrowPicnicFacts, gardenGrowSapFacts (94-garden-grow-6larder.js, -7picnic.js, -8sapling.js)
+  { id: 'gw-larder-12', label: 'A full larder', hint: 'Have twelve jars on show on your larder shelves.', icon: 'archive', fact: 'gwJars', of: 12, reward: { i: { 'decor:larder-shelf': 1 } } },
+  { id: 'gw-vintage', label: 'A good year', hint: 'Draw a vintage from a cider cask.', icon: 'award', fact: 'gwVintage', of: 1, reward: { i: { 'decor:cider-cask': 1 } } },
+  { id: 'gw-feast', label: 'Two cooks', hint: 'Have a feast at a picnic: two halves, two cooks.', icon: 'utensils', fact: 'gwFeasts', of: 1, reward: { i: { 'decor:long-table': 1 } } },
+  { id: 'gw-named-tree', label: 'The long job', hint: 'Name a tree you grew for a long job.', icon: 'flower-2', fact: 'gwTrees', of: 1, reward: { i: { 'seed:cherry': 1 } } },
 ]);
 
 /* ---------- daily garden tasks and weekly garden quests ----------
@@ -1367,6 +1396,7 @@ function gardenSnapshotClean(raw) {
     if (Array.isArray(n.g) && iv(n.g[0], 0, 99999) && iv(n.g[1], 0, 3)) nt.g = [n.g[0], n.g[1]];
     if (Object.keys(nt).length) out.nt = nt;
   }
+  if (raw.gw && typeof gardenGrowClean === 'function') { const gw = gardenGrowClean(raw.gw); if (gw) out.gw = gw; }   // (Phase 5, grow something new: 94-garden-grow-0rules.js) bred colours, hives and their honey, and what later steps add; ids and numbers only, an older app drops it
   return out;
 }
 /** What a garden tells friends about its strand (94-garden-tide-0rules.js gardenTideWire): sd the strand's own number (the same glints on

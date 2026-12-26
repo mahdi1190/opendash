@@ -266,7 +266,7 @@ function _gartOpts(def, o, cat, kind) {
   const t = Math.max(0, Math.min(1, +o.t || 0));
   const size = o.size === 's' || o.size === 'l' ? o.size : 'm';
   const look = (cat && cat.look) || {};
-  const main = (look.v && look.v[variant]) || look.c || null;
+  const main = (GART.HEX.test(String(o.hue)) && o.hue) || (look.v && look.v[variant]) || look.c || null;   // (o.hue: Phase 5, a colour the bees bred, 94-garden-grow-1cross.js)
   const out = Object.assign({}, o, {
     kind, id: String(o.id || ''), cat, look, stage, s5: stage, season, variant, tod, night: tod === 'night', dusk: tod === 'dusk' || tod === 'dawn', t, size,
     lod: size === 's' ? 0 : size === 'l' ? 2 : 1, dn: size === 's' ? 0.5 : size === 'l' ? 1 : 0.75, r: Math.max(0, Math.min(3, Math.round(+o.r || 0))),
