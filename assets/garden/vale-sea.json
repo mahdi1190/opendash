@@ -3,6 +3,12 @@
   "things": [
     {"id": "sea-slipway", "kind": "slipway", "on": "ld-boathouse", "at": [-4.5, 2.1], "note": "the bay's north shore between the pier and the old angler: its head between the quay path and the water's edge, the ramp down into the bay, clear of the pier's deck (1.8 cells), the angler (3 cells) and the boathouse"},
     {"id": "sea-buoy-south", "kind": "seamark", "x": 56, "y": 94.6, "isles": ["seal-skerry", "lantern-rock"], "note": "in the swell band off the harbour mouth, clear of the pier's end, the Old Man and the skerries"},
-    {"id": "sea-buoy-east", "kind": "seamark", "x": 94.6, "y": 50, "isles": ["bird-stack", "heather-holm"], "note": "in the swell band off the east strip"}
+    {"id": "sea-buoy-east", "kind": "seamark", "x": 94.6, "y": 50, "isles": ["bird-stack", "heather-holm"], "note": "in the swell band off the east strip"},
+    {"map": 6, "id": "sea6-slipway", "kind": "slipway", "x": 110.7, "y": 205.6, "front": 90, "foot": [-0.55, 0.55, -0.95, 0.1], "note": "the bay's north shore, just west of the boathouse: head on the grass, ramp down into the bay"},
+    {"map": 6, "id": "sea6-yard", "art": "sea-yard", "x": 106.8, "y": 204.4, "turn": 20, "foot": [-1.2, 1.2, -0.25, 0.85], "h": 0.7, "name": "The sailmaker's bench", "note": "beside the slipway, on the grass"},
+    {"map": 6, "id": "sea6-buoy-south", "kind": "seamark", "x": 102, "y": 254.4, "isles": ["seal-skerry", "lantern-rock"], "note": "in the swell band south of the bay, clear water all the way"},
+    {"map": 6, "id": "sea6-buoy-east", "kind": "seamark", "x": 254.4, "y": 214, "isles": ["bird-stack", "heather-holm"], "note": "in the swell band east of the marsh mouth"},
+    {"map": 6, "id": "sea6-canoe-lake", "kind": "canoe-landing", "x": 158.7, "y": 88.6, "front": 180, "note": "the big lake's east shore"},
+    {"map": 6, "id": "sea6-canoe-river", "kind": "canoe-landing", "x": 186.4, "y": 187.5, "front": 0, "note": "the river's calm reach below the last weir, west bank"}
   ]
 }
