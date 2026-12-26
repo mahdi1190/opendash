@@ -386,6 +386,10 @@
   "tower-top": {
    "ask": 1
   },
+  "folly-top": {
+   "ask": 1,
+   "as": "ladder"
+  },
   "hall-balcony": {
    "ask": 1
   },

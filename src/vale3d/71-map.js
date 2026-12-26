@@ -90,7 +90,7 @@ V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor 
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
 V.stand = (x, y, floor) => {
-  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return stand0(x, y) + .3; if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
+  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.cart) return V.rideFloor(x, y, B.cart); if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); } floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */

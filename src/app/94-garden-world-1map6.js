@@ -36,7 +36,7 @@ function _m6Data() {
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
   const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
-  L.links = D.links.map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
+  L.links = D.links.map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
 }
 /** A field between its samples (cells to the edge of where you may go; under 0: not there). */
 function _m6Sdf(F, x, y) {
@@ -188,8 +188,8 @@ function gardenLinkGo(l) {
 }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; const R = _m6.ride;
-  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const P = R.mid, f = e * (P.length - 1), i = Math.min(P.length - 2, Math.floor(f)); _gw.px = P[i][0] + (P[i + 1][0] - P[i][0]) * (f - i); _gw.py = P[i][1] + (P[i + 1][1] - P[i][1]) * (f - i); } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
+  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); const R = _m6.ride;
+  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
   // a stair, a cave mouth, a ramp: walked on to, no question asked
@@ -200,16 +200,43 @@ function gardenMap6Frame(dt) {
 function gardenLayerBlend() { const R = _m6.ride; if (!R) return null; const q = Math.min(1, R.t); return { from: R.s0, to: R.s1, q: R.zip ? q : R.straight ? _m6Rise(R, q) : q * q * (3 - 2 * q), t: q, a: R.from, b: R.to, pose: R.pose, up: !!R.up, straight: !!R.straight, zip: !!R.zip, cart: R.cart || '', m: R.m || null, body: R.m ? _m6Body(R, q) : null }; }
 /* ---------- carts, ferries: the quick ways about ---------- */
 function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
+/** A cart's way from a to b: along the roads wherever there is one, never through a wall or a tree. [[x, y], ...] or null. */
+function _m6Road(a, b) {
+  const c = gardenIslandCells6(), C = c.C, R = c.R, N = C * R, G = new Float64Array(N).fill(Infinity), from = new Int32Array(N).fill(-1), done = new Uint8Array(N), free = new Int8Array(N).fill(-1), H = [];
+  const ok = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= R) return false; const i = y * C + x; if (free[i] < 0) free[i] = _gwFree(x + .5, y + .5) ? 1 : 0; return free[i] === 1; };
+  const put = (f, i) => { let k = H.length; H.push([f, i]); while (k) { const p = (k - 1) >> 1; if (H[p][0] <= f) break; H[k] = H[p]; k = p; } H[k] = [f, i]; }, take = () => { const top = H[0], last = H.pop(); if (H.length) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= H.length) break; if (q + 1 < H.length && H[q + 1][0] < H[q][0]) q++; if (H[q][0] >= last[0]) break; H[k] = H[q]; k = q; } H[k] = last; } return top; };
+  const s = Math.floor(a[1]) * C + Math.floor(a[0]), e = Math.floor(b[1]) * C + Math.floor(b[0]), ex = e % C, ey = Math.floor(e / C); G[s] = 0; put(0, s);
+  while (H.length) {
+    const i = take()[1]; if (done[i]) continue; done[i] = 1; if (i === e) break; const x = i % C, y = (i - x) / C;
+    for (const [dx, dy, d] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]) {
+      const X = x + dx, Y = y + dy, n = Y * C + X; if (n !== e && !ok(X, Y) || dx && dy && (!ok(x + dx, y) || !ok(x, y + dy)) || done[n]) continue;
+      const g = G[i] + d * ((c.route[n] ? 1 : 5) + (ok(X + 1, Y) && ok(X - 1, Y) && ok(X, Y + 1) && ok(X, Y - 1) ? 0 : 1.5)); if (g < G[n]) { G[n] = g; from[n] = i; put(g + Math.hypot(ex - X, ey - Y), n); }
+    }
+  }
+  if (e !== s && from[e] < 0) return null; const P = []; for (let i = e; i >= 0; i = from[i]) P.push([i % C + .5, Math.floor(i / C) + .5]); P.reverse(); P[0] = a; P[P.length - 1] = b;
+  for (let k = 0; k < 3; k++) for (let i = 1, last = P[0]; i < P.length - 1; i++) { const p = P[i]; P[i] = [(last[0] + p[0] * 2 + P[i + 1][0]) / 4, (last[1] + p[1] * 2 + P[i + 1][1]) / 4]; last = p; }   // (corners taken wide)
+  return P;
+}
 function _m6RideWay(r) {
-  const k = 'ride.' + r.id; if (_m6[k]) return _m6[k]; if (!/^ferry/.test(r.kind)) { const g = _gwGridNow(), way = g && gardenPath({ x: r.a[0], y: r.a[1] }, { x: Math.floor(r.b[0]), y: Math.floor(r.b[1]) }); if (way && way.length) return (_m6[k] = [r.a].concat(way.map(p => [p.x + .5, p.y + .5]), [r.b])); }
+  const k = 'ride.' + r.id; if (_m6[k]) return _m6[k]; if (!/^ferry/.test(r.kind)) { const way = _m6Road(r.a, r.b); if (way) return (_m6[k] = way); }
   return [r.a, r.b];
 }
+/** The ride r taken towards `to`: { mid: points a cell apart, T: seconds }. */
+function _m6RideMid(r, back) {
+  const way = _m6RideWay(r).slice(); if (back) way.reverse(); const mid = [way[0]]; let len = 0, left = 1;
+  for (let i = 1; i < way.length; i++) { let [x, y] = way[i - 1]; const dx = way[i][0] - x, dy = way[i][1] - y, d = Math.hypot(dx, dy); let at = 0; len += d; while (d - at >= left) { at += left; left = 1; mid.push([x + dx * at / d, y + dy * at / d]); } left -= d - at; }
+  mid.push(way[way.length - 1]); return { mid, T: Math.max(4, len / (/^ferry/.test(r.kind) ? 5.5 : 8.5) + 1.2) };
+}
+/** Where a ride is after q (0..1) of its time: it sets off and pulls up gently, and keeps its pace between. */
+function _m6RideAt(mid, T, q) { const k = Math.min(.45, 1.2 / T), e = q < k ? q * q / (2 * k * (1 - k)) : q > 1 - k ? 1 - (1 - q) * (1 - q) / (2 * k * (1 - k)) : (q - k / 2) / (1 - k), f = e * (mid.length - 1), i = Math.max(0, Math.min(mid.length - 2, Math.floor(f))); return { x: mid[i][0] + (mid[i + 1][0] - mid[i][0]) * (f - i), y: mid[i][1] + (mid[i + 1][1] - mid[i][1]) * (f - i) }; }
 function gardenRideGo(r) {
   if (_m6.ride || _m6.pl) return false; const near = Math.hypot(r.a[0] - _gw.px, r.a[1] - _gw.py) <= Math.hypot(r.b[0] - _gw.px, r.b[1] - _gw.py), to = near ? r.b : r.a, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]); if (z && !_GD_LAND.has('zn-' + z)) { gardenToast(`${c.regions.get(z).name} is not open yet.`, { icon: 'lock' }); return true; }
-  const way = _m6RideWay(r).slice(); if (!near) way.reverse(); let len = 0; for (let i = 1; i < way.length; i++) len += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]);
-  const mid = []; for (let i = 1; i < way.length; i++) { const n = Math.max(1, Math.round(Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]))); for (let k = i === 1 ? 0 : 1; k <= n; k++) mid.push([way[i - 1][0] + (way[i][0] - way[i - 1][0]) * k / n, way[i - 1][1] + (way[i][1] - way[i - 1][1]) * k / n]); }
-  _m6.ride = { link: null, from: { x: _gw.px, y: _gw.py }, to: { x: to[0], y: to[1] }, s0: 0, s1: 0, t: 0, T: Math.max(2.4, len / 13), pose: 'sit', cart: r.kind, mid }; _gw.path = []; return true;
+  const { mid, T } = _m6RideMid(r, !near); _m6.ride = { link: null, from: { x: _gw.px, y: _gw.py }, to: { x: to[0], y: to[1] }, s0: 0, s1: 0, t: 0, T, pose: 'sit', cart: r.kind, mid }; _gw.path = [];
+  if (typeof _gaTell === 'function') _gaTell(/^ferry/.test(r.kind) ? 'ferry' : 'cart', to[0], to[1]); return true;
 }
+/** A friend set off for (x, y): the same ride, seen from here. */
+function gardenRideFriend(A, kind, x, y) { const r = gardenRides().find(q => /^ferry/.test(q.kind) === (kind === 'ferry') && [q.a, q.b].some(e => Math.hypot(e[0] - x, e[1] - y) < 1.5)); if (!r) return; const back = Math.hypot(r.a[0] - x, r.a[1] - y) < 1.5, m = _m6RideMid(r, back); A.ride6 = { kind: r.kind, mid: m.mid, T: m.T, t: 0 }; A.pl = 0; A.tx = null; A.way = null; A.moving = false; }
+function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const R = A.ride6; if (!R) continue; R.t += dt / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }
 /* ---------- the Mere's five levels ---------- */
 function gardenMereLevel() { return _m6.mere; }
 function gardenMereWaterY(level) { const w = gardenIslandData().waterLevels; return w[Math.max(0, Math.min(w.length - 1, level == null ? _m6.mere : level))]; }

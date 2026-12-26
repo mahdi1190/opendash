@@ -112,7 +112,7 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // music (20 Nov): the band's other places at a pitch
   'act-whistle', 'act-squeeze', 'act-drum',
   // (the depth lane) into a tunnel at its mouth, out at a mouth, and where someone is underground (told to whoever arrives): 94-garden-zz-8depth-3tunnel.js
-  'act-tunnelin', 'act-tunnelout', 'act-intunnel', 'act-layer0', 'act-layer1', 'act-layer2',
+  'act-tunnelin', 'act-tunnelout', 'act-intunnel', 'act-layer0', 'act-layer1', 'act-layer2', 'act-cart', 'act-ferry',
   // the tide (94-garden-tide-*.js): scooping a find from the sand, lifting a stone on the rocks, kneeling to look into a rock pool, hauling a storm's chest
   'act-scoop', 'act-lift', 'act-peer', 'act-heave',
   // the shore's games (94-garden-tide-6castle.js to -c-pits.js): patting a sandcastle into shape, cheering a crab on, kneeling at a game of pebble pits, throwing a bottle out to sea
