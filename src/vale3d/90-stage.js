@@ -16,8 +16,8 @@ function lightAt(h, short) {
 }
 V.lightAt = lightAt;
 const SEASON = {
-  spring: { a: '#7fae47', b: '#4c8239', tip: '#c6d468', dry: '#a9b45e', leaf: 1, autumn: 0, blossom: 1 }, summer: { a: '#7f9f3f', b: '#486f38', tip: '#c3c25c', dry: '#b99c52', leaf: 1, autumn: 0, blossom: 0 },
-  autumn: { a: '#959540', b: '#6b7634', tip: '#cfae50', dry: '#b9803a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
+  spring: { a: '#74984a', b: '#456f3a', tip: '#aebb62', dry: '#a0a25e', leaf: 1, autumn: 0, blossom: 1 }, summer: { a: '#74904a', b: '#456539', tip: '#aaae62', dry: '#a8965e', leaf: 1, autumn: 0, blossom: 0 },
+  autumn: { a: '#888746', b: '#616b38', tip: '#b99b54', dry: '#a5794a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
 V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.value.set(s.a); U.uGrassB.value.set(s.b); U.uGrassTip.value.set(s.tip); U.uDry.value.set(s.dry); U.uLeaf.value = s.leaf; U.uAutumn.value = s.autumn; U.uBlossom.value = s.blossom; S.season = name; for (const p of V.parts) if (p.season) p.season(name); };
 
 V.start = function (host, opt) {
