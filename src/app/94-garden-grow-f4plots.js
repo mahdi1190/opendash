@@ -27,12 +27,13 @@ const GPLOT_KINDS = Object.freeze([
 function gardenPlotPlan(id, kind, mArg) {
   const m = mArg || gardenHere(), a = gardenArea(id), K = GPLOT_KINDS.find(k => k.id === kind), out = { till: [], sow: [], cells: 0 }; if (!a || !a.cells || !K) return out;
   const own = new Set(a.cells.map(c => c[0] + ',' + c[1])), D = gardenLandDoor(a), gx = D ? D.x : -99, gy = D ? D.y : -99, xs = a.cells.map(c => c[0]), ys = a.cells.map(c => c[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 + 1, h = Math.max(...ys) - y0 + 1, inside = (x, y) => own.has((x - 1) + ',' + y) && own.has((x + 1) + ',' + y) && own.has(x + ',' + (y - 1)) && own.has(x + ',' + (y + 1));
-  const rim = Math.min(w, h) >= 6, mx = Math.floor(x0 + w / 2), my = Math.floor(y0 + h / 2), S = K.seeds(m, mx, my), left = new Map(S.map(s => [s, gardenHas('seed:' + s)])), take = (s) => { const n = left.get(s) || 0; if (n < 1) return false; left.set(s, n - 1); return true; };
+  const rim = a.cells.length >= 70, mx = Math.floor(x0 + w / 2), my = Math.floor(y0 + h / 2), S = K.seeds(m, mx, my), left = new Map(S.map(s => [s, gardenHas('seed:' + s)])), take = (s) => { const n = left.get(s) || 0; if (n < 1) return false; left.set(s, n - 1); return true; };
   if (K.trees) {
-    const used = new Set(); let n = 0; for (let y = y0 + 1; y < y0 + h; y += 1) for (let x = x0 + 1; x < x0 + w; x += 1) {
+    const used = new Set(); let n = 0; for (let y = y0; y < y0 + h; y += 1) for (let x = x0; x < x0 + w; x += 1) {
       if (!S.length) break; const s = S[n % S.length], fp = gardenPlant(s).fp || 1, cells = []; for (let j = 0; j < fp; j++) for (let i = 0; i < fp; i++) cells.push([x + i, y + j]);
-      if (Math.abs(x - gx) + Math.abs(y - gy) < 3 || !cells.every(c => own.has(c.join()) && _gplotFree(m, c[0], c[1]))) continue; let ok = true; for (const u of used) { const [ux, uy] = u.split(',').map(Number); if (Math.abs(ux - x) < fp + 2 && Math.abs(uy - y) < fp + 2) { ok = false; break; } } if (!ok || !take(s)) continue;
-      used.add(x + ',' + y); out.sow.push({ id: s, x, y }); n++; } out.cells = out.sow.length; return out;
+      if (Math.abs(x - gx) + Math.abs(y - gy) < 3 || !cells.every(c => own.has(c.join()) && _gplotFree(m, c[0], c[1]))) continue; let ok = true; for (const u of used) { const [ux, uy] = u.split(',').map(Number); if (Math.abs(ux - x) < fp + 1 && Math.abs(uy - y) < fp + 2) { ok = false; break; } } if (!ok || !take(s)) continue;
+      used.add(x + ',' + y); out.till.push(...cells); out.sow.push({ id: s, x, y }); n++; }   // (a ring of dug earth round each trunk; hoed ground takes any tree)
+    out.cells = out.sow.length; return out;
   }
   let row = 0, band = 0; for (let y = y0; y < y0 + h; y++) {
     const path = band >= K.rows; if (path) { band = 0; continue; } const line = []; for (let x = x0; x < x0 + w; x++) { if (!own.has(x + ',' + y) || rim && !inside(x, y) || Math.abs(x - gx) + Math.abs(y - gy) < 2 || !_gplotFree(m, x, y)) continue; if (K.rows > 1 && w > 9 && x === mx) continue; line.push(x); }   // (a way down the middle of a wide one)

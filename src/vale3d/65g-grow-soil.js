@@ -118,12 +118,17 @@ Object.assign(V.GROWDO, {
   found: (c) => { let m = null; try { m = V.thing(/^seed:/.test(c.id) ? 'seed' : 'crop', String(c.id).replace(/^\w+:/, '')); } catch (e) { m = null; } return [put(.1, 'glint', { x: c.x, y: c.g + .25, z: c.z, n: 12, w: .3, c: ['#ffe9a0', '#fff6d8'] }), m ? V.fly(m, [c.x, c.g + .05, c.z], c.pocket, { at: .1, d: .7, arc: .8, spin: 5, s1: .5 }) : null]; },
 });
 
+/* ---------- growing while you watch ---------- */
+let grewT = 0, grewKey = '';
+function grew() { let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (!m || m.worldPending || !V.playing) return; let h = m.plants.length; for (const p of m.plants) h = (h * 31 + p.stage * 7 + (p.ripe ? 3 : 0) + (p.dry ? 1 : 0)) | 0; const k = (m.visit ? 'v' : '') + h; if (k !== grewKey) { const first = !grewKey; grewKey = k; if (!first) V.syncWorld(m); } }
+
 /* ---------- every frame ---------- */
 V.parts.push({ name: 'soil',
   build() { group = new THREE.Group(); group.name = 'soil'; S.scene.add(group); for (const k in SETS) delete SETS[k]; ghost = ghostMesh(); group.add(ghost); now.clear(); was.clear(); fades.clear(); seen = seenPlants = maskOf = null; ghostKey = ''; },
   frame(dt, t) {
     if (!group || typeof gardenSoil !== 'function' || !L.A || !U.tMaskA.value) return; if (maskOf !== L.A) { maskOf = L.A; now.clear(); was.clear(); fades.clear(); seen = null; }
     gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants) { seen = s; seenPlants = m.plants; renew(m, first); hoed(m); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
+    if (t > grewT) { grewT = t + 3; grew(); }   // (plants grow while you stand there: the world is told when a stage has changed)
     fadeFrame(t); ghostFrame(dt, t);
   } });
 }
