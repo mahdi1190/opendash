@@ -65,7 +65,7 @@ function gardenDigOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw
 function gardenDigSpots() {
   if (!gardenDigOn()) return _gdig.near = []; const now = performance.now(), N = GDIG.size, cx = Math.floor(_gw.px / N), cy = Math.floor(_gw.py / N), day = _gdToday(), k = cx + ',' + cy + day; if (k === _gdig.at && now - _gdig.nearT < 2500) return _gdig.near; _gdig.at = k; _gdig.nearT = now;
   let m = null; try { m = gardenHere(); } catch (e) { return _gdig.near; } if (!m || m.worldPending) return _gdig.near; const out = [], tell = !!m.rain.now || m.tod === 'dusk' || m.tod === 'dawn' || m.season === 'winter' || (typeof gardenSetOn === 'function' && gardenSetOn('shine'));
-  for (let j = -GDIG.reach; j <= GDIG.reach; j++) for (let i = -GDIG.reach; i <= GDIG.reach; i++) { if (cx + i < 0 || cy + j < 0) continue; const s = _gdigSquare(cx + i, cy + j, day); if (!s || _gdigTaken(s.key) || !_gdigFree(s.cx, s.cy, m) || _gdig.pits.has(s.cx + ',' + s.cy)) continue; out.push(Object.assign({ shine: s.hidden && tell }, s)); }
+  for (let j = -GDIG.reach; j <= GDIG.reach; j++) for (let i = -GDIG.reach; i <= GDIG.reach; i++) { if (cx + i < 0 || cy + j < 0) continue; const s = _gdigSquare(cx + i, cy + j, day); if (!s || _gdigTaken(s.key) || !_gdigFree(s.cx, s.cy, m) || _gdig.pits.has(s.cx + ',' + s.cy)) continue; out.push(Object.assign({ shine: s.hidden && tell }, s, typeof gardenNoseFound === 'function' && gardenNoseFound(s.key) ? { hidden: false } : null)); }
   return _gdig.near = out;
 }
 function _gdigD(a) { return Math.hypot(a.x - _gw.px, (a.y - _gw.py) * .8); }
