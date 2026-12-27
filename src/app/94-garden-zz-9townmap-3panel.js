@@ -130,7 +130,7 @@ function _gtmMiniPaint(box) {
 }
 /** The whole vale as one picture for the corner, made once in a quiet moment and again when the season or what you built has changed. */
 function _gtmMiniBase() {
-  const s = _gtmSeason(), B = _gtm.base; if (B && B.s === s && B.n === (_gtm.baseN || 0)) return B.el; if (window.Vale3D && Vale3D.mayTake && !Vale3D.mayTake('town map', 6)) return B && B.el; const t0 = performance.now(); if (!gardenMapInk() || !gardenMapGround() || _gtm.groundG) { if (window.Vale3D && Vale3D.took) Vale3D.took(t0); return B && B.el; }
+  const s = _gtmSeason(), B = _gtm.base; if (B && (B.s === s && B.n === (_gtm.baseN || 0) || _gw.moving || typeof _fob !== 'undefined' && _fob.on)) return B.el;   // (made again only while you stand still and are not building) if (window.Vale3D && Vale3D.mayTake && !Vale3D.mayTake('town map', 6)) return B && B.el; const t0 = performance.now(); if (!gardenMapInk() || !gardenMapGround() || _gtm.groundG) { if (window.Vale3D && Vale3D.took) Vale3D.took(t0); return B && B.el; }
   const k = GTM_MINI.k * Math.min(1.5, window.devicePixelRatio || 1), c = document.createElement('canvas'); c.width = Math.round(GARDEN_WORLD.cols * k); c.height = Math.round(GARDEN_WORLD.rows * GTM_Z * k); gardenMapPaint(c.getContext('2d'), { x: GARDEN_WORLD.cols / 2, z: GARDEN_WORLD.rows * GTM_Z / 2, k, w: c.width, h: c.height, dpr: 1 }, { quiet: 1 }); _gtm.base = { el: c, s, n: _gtm.baseN || 0, k }; _gtm.miniKey = ''; if (window.Vale3D && Vale3D.took) Vale3D.took(t0); return c;
 }
 function _gtmMiniTick() {

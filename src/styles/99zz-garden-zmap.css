@@ -22,14 +22,14 @@
 .gtm-side header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .gtm-side h2 { margin: 0; font: 700 23px/1.15 "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; color: var(--gu-ink); }
 .gtm-x { display: grid; place-items: center; flex: none; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: var(--gu-paper-2); color: var(--gu-ink); cursor: pointer; }
-.gtm-body { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; overflow: auto; }
+.gtm-body { display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 10px; overflow: hidden auto; }
 .gtm-find { display: flex; align-items: center; gap: 8px; flex: none; height: 42px; padding: 0 12px; border: 1.5px solid var(--gu-line-2); border-radius: 12px; background: var(--gu-card); color: var(--gu-ink-2); }
 .gtm-find:focus-within { box-shadow: var(--gu-ring); }
 .gtm-find input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: var(--gu-ink); font: inherit; box-shadow: none; }
 .gtm-cats { display: flex; flex-wrap: wrap; gap: 5px; flex: none; }
 .gtm-cats button { min-height: 32px; padding: 3px 11px; border: 1.5px solid var(--gu-line); border-radius: 999px; background: var(--gu-card); color: var(--gu-ink); font: inherit; font-size: 13.5px; cursor: pointer; }
 .gtm-cats button[aria-pressed="true"] { border-color: var(--gu-leaf-2); background: var(--gu-leaf); color: var(--gu-leaf-ink); }
-.gtm-list { flex: 1; min-height: 120px; margin: 0 -6px; padding: 0 6px; overflow: auto; scrollbar-width: thin; }
+.gtm-list { flex: 1; min-height: 120px; margin: 0 -6px; padding: 0 6px; overflow: hidden auto; scrollbar-width: thin; }
 .gtm-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 5px 8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .gtm-list button:hover, .gtm-list button:focus-visible { background: var(--gu-paper-2); }
 .gtm :is(button, input):focus-visible { outline: none; box-shadow: var(--gu-ring); }
@@ -72,7 +72,7 @@
 .gtm-mini[hidden], .gtm-mini.is-wet, .is-fishing .gtm-mini, .gtm-on > .gtm-trip { display: none; }
 .gtm-mini canvas { display: block; width: 176px; height: 132px; }
 .gtm-mini:hover { box-shadow: 0 0 0 2px var(--gu-wood), 0 6px 18px rgba(30, 18, 8, .4); }
-.gtm-trip { position: absolute; left: 50%; top: 66px; z-index: 7; display: flex; align-items: center; gap: 11px; max-width: min(520px, 80%); padding: 7px 8px 7px 14px; transform: translateX(-50%); border: 1.5px solid var(--gu-line-2); border-radius: 999px; background: var(--gu-paper); color: var(--gu-ink); box-shadow: var(--gu-shadow-sm); font-size: 14.5px; }
+.gtm-trip { position: absolute; left: 12px; top: 70px; z-index: 7; display: flex; align-items: center; gap: 11px; max-width: min(420px, 60%); padding: 7px 8px 7px 14px; border: 1.5px solid var(--gu-line-2); border-radius: 999px; background: var(--gu-paper); color: var(--gu-ink); box-shadow: var(--gu-shadow-sm); font-size: 14.5px; }
 .gtm-trip > .i { flex: none; width: 19px; height: 19px; color: #a8432f; }
 .gtm-trip span { display: grid; min-width: 0; line-height: 1.25; }
 .gtm-trip i { color: var(--gu-ink-2); font-style: normal; font-size: 13.5px; font-variant-numeric: tabular-nums; }

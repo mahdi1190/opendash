@@ -36,7 +36,7 @@ function* _gtmGroundMake(season) {
 }
 function gardenMapGround() {
   const s = _gtmSeason(), G = _gtm.ground; if (G && G.season === s && !_gtm.groundG) return G; const V = window.Vale3D; if (!V || !V.land || !V.land.A || !V.fields || !V.fields.shore) return G || null;
-  if (!_gtm.groundG) _gtm.groundG = _gtmGroundMake(s); const t = performance.now(), ms = _gtm.open ? 9 : 2; for (;;) { const r = _gtm.groundG.next(); if (r.done) { _gtm.groundG = null; _gtm.dirty = true; return (_gtm.ground = r.value); } if (performance.now() - t > ms) return G || null; }
+  if (!_gtm.groundG) _gtm.groundG = _gtmGroundMake(s); const t = performance.now(), ms = _gtm.open ? 9 : 4; for (;;) { const r = _gtm.groundG.next(); if (r.done) { _gtm.groundG = null; _gtm.dirty = true; return (_gtm.ground = r.value); } if (performance.now() - t > ms) return G || null; }
 }
 
 /** The whole picture for a view. */
@@ -46,9 +46,9 @@ function gardenMapPaint(c, v, o) {
   if (G) { c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(G.el, G.l0, G.l0 * GTM_Z, G.size, G.size * GTM_Z); }
   else { const D = _gtmData(), draw = (P, f) => { c.beginPath(); P.forEach((p, i) => (i ? c.lineTo(p[0], p[1] * GTM_Z) : c.moveTo(p[0], p[1] * GTM_Z))); c.closePath(); c.fillStyle = f; c.fill(); c.strokeStyle = GTM_INK; c.lineWidth = .22; c.stroke(); }; for (const P of D.coast.land) draw(P, '#cdd398'); for (const w of D.freshwater || []) if (w.boundary) draw(w.boundary, '#a9cfcb'); }
   if (!I) return false; const px = 1 / k, thin = (w) => Math.max(w, px);
-  c.fillStyle = 'rgba(176,196,122,.55)'; c.fill(I.greens); c.globalAlpha = .75; for (const [f, P] of I.crops) { c.fillStyle = f; c.fill(P); } c.globalAlpha = 1; c.fillStyle = '#eedfb8'; c.fill(I.floors); if (k > 5) { c.strokeStyle = 'rgba(110,84,56,.35)'; c.lineWidth = px * .8; c.stroke(I.floors); }
+  c.fillStyle = 'rgba(176,196,122,.55)'; c.fill(I.greens); c.globalAlpha = .55; for (const [f, P] of I.crops) { c.fillStyle = f; c.fill(P); } c.globalAlpha = 1; c.fillStyle = '#eedfb8'; c.fill(I.floors); if (k > 5) { c.strokeStyle = 'rgba(110,84,56,.35)'; c.lineWidth = px * .8; c.stroke(I.floors); }
   // ways: first every edge, then every middle, so that streets run into each other
-  c.strokeStyle = '#8d7150'; for (const w of I.ways) if (w.tier !== 'trail') { c.lineWidth = thin(w.w * .82) + px * 1.7; c.stroke(w.path); } for (const w of I.ways) if (w.tier !== 'trail') { c.strokeStyle = w.tier === 'main' ? '#fbf0cf' : '#f3e6c3'; c.lineWidth = thin(w.w * .82); c.stroke(w.path); }
+  c.lineCap = 'butt'; c.strokeStyle = '#8d7150'; for (const w of I.ways) if (w.tier !== 'trail') { c.lineWidth = thin(w.w * .82) + px * 1.7; c.stroke(w.path); } c.lineCap = 'round'; for (const w of I.ways) if (w.tier !== 'trail') { c.strokeStyle = w.tier === 'main' ? '#fbf0cf' : '#f3e6c3'; c.lineWidth = thin(w.w * .82); c.stroke(w.path); }
   c.strokeStyle = '#9a7449'; c.setLineDash([1.1, 1]); c.lineCap = 'butt'; for (const w of I.ways) if (w.tier === 'trail') { c.lineWidth = Math.max(.32, px * 1.1); c.stroke(w.path); } c.setLineDash([]); if (k < 1.6 && o.quiet) c.lineCap = 'round';
   for (const [P, w] of I.bridges) { c.strokeStyle = '#6b4b30'; c.lineWidth = w + px * 2; c.stroke(P); c.strokeStyle = '#c69a68'; c.lineWidth = w; c.stroke(P); }
   c.strokeStyle = 'rgba(90,70,52,.7)'; c.lineWidth = Math.max(.22, px * .8); c.stroke(I.terr); c.strokeStyle = GTM_INK; c.lineWidth = Math.max(1.1, px * 1.6); c.stroke(I.walls); c.strokeStyle = '#d8c7a4'; c.lineWidth = Math.max(.55, px * .6); c.setLineDash([.9, .7]); c.stroke(I.walls); c.setLineDash([]);
@@ -87,7 +87,7 @@ function _gtmNames(c, v, I, x0, z0, x1, z1, dpr) {
   if (k < 15) for (const p of main) { const t = big(p), a = t && t.poly ? area(t) : 900, s = a > 6000 ? Math.min(30, 17 + k * 1.6) : a > 2500 ? Math.min(25, 14 + k * 1.3) : Math.min(21, 12.5 + k); say(p.name.toUpperCase(), sx(p.x), sy(p.y * GTM_Z), { s: Math.round(s), b: 1, ls: a > 6000 ? 3 : 1.6, hw: 5, a: k > 11 ? .55 : 1 }); }
   for (const p of P) if (p.cat === 'yours' && !p.pin && p !== pick) { p.solid = 1; const q = badge(p, 11); if (q) say(p.name, q[0], q[1] + 19, { s: 13, b: 1, f: '#3c6126' }); }
   if (k > 1.5 && k < 12) for (const n of I.names) { if (n.kind === 'land' && k > 6) continue; if (n.big * 1.4 + k < 2.6) continue; say(n.name, sx(n.x), sy(n.z), { s: Math.round(Math.min(22, 11 + n.big * 2 + k * .9)), it: 1, f: n.kind === 'water' ? '#28566b' : '#6d6142', ls: .6, halo: n.kind === 'water' ? 'rgba(214,232,226,.75)' : 'rgba(244,234,208,.75)' }); }
-  const from = [0, 2.1, 4.6, 7.2, 10.5], word = [0, 5, 7.5, 10.5, 13]; for (let r = 1; r <= 4; r++) { if (k < from[r]) break; for (const p of P) { if (p.rank !== r || p.cat === 'towns' || p.cat === 'yours' || p === pick) continue; if (p.quiet) { if (k > 8) say(p.name, sx(p.x), sy(p.y * GTM_Z), { s: 13, it: 1, f: '#7a5c36' }); continue; } const q = badge(p, k > 9 ? 11 : 9); if (q && k >= word[r]) say(p.name, q[0], q[1] + (k > 9 ? 19 : 17), { s: k > 14 ? 14 : 12.5, f: '#43301f', hw: 3.2 }); } if (r === 2 && k > 4.8) _gtmStreets(c, I, k, sx, sy, v, free, take); }
+  const from = [0, 2.1, 4.6, 7.2, 10.5], word = [0, 5, 7.5, 10.5, 13]; for (let r = 1; r <= 4; r++) { if (k < from[r]) break; for (const p of P) { if (p.rank !== r || p.cat === 'towns' || p.cat === 'yours' || p === pick) continue; if (p.quiet) { if (k > 8) say(p.name, sx(p.x), sy(p.y * GTM_Z), { s: 13, it: 1, f: '#7a5c36' }); continue; } const q = badge(p, k > 9 ? 11 : 9); if (q && k >= word[r]) say(p.name, q[0], q[1] + (k > 9 ? 20.5 : 17.5), { s: k > 14 ? 14 : 12.5, f: '#43301f', hw: 3.2 }); } if (r === 2 && k > 4.8) _gtmStreets(c, I, k, sx, sy, v, free, take); }
 }
 /** A street's name written along it, letter by letter, where it has a long enough stretch. */
 function _gtmStreets(c, I, k, sx, sy, v, free, take) {

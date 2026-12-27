@@ -39,8 +39,12 @@ function* gardenMapWays(x, y) {
     for (let i = 1; i < legs.length; i++) if (legs[i].go === 'ride' && legs[i - 1].go === 'ride' && legs[i].g === legs[i - 1].g) { const p = legs[i - 1]; p.k = legs[i].k; p.b = legs[i].b; p.secs += legs[i].wait + legs[i].secs; legs.splice(i--, 1); }
     return { secs: end, legs, by: [...new Set(legs.filter(l => l.go === 'ride').map(l => l.g.kind))] };
   };
-  const out = [], put = (w) => { if (w && !out.some(o => o.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join() === w.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join())) out.push(w); }; put(best(() => true)); yield; put(best(() => false)); yield; for (const k of new Set(G.map(g => g.kind))) { put(best(g => g.kind === k)); yield; }
-  out.sort((a, b) => a.secs - b.secs); const cap = out.length ? out[0].secs * 3 + 60 : 0; return out.filter((w, i) => i < 4 && (w.secs < cap || !w.by.length));
+  const out = [], put = (w) => { if (w && !out.some(o => o.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join() === w.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join())) out.push(w); }; put(best(() => true)); yield; put(best(() => false)); yield; 
+  // and one ride of each kind that saves you a good part of the walk, though your own feet may be quicker: a train is worth taking for itself
+  const all = _gtmSecs(Z[me]); for (const k of new Set(G.map(g => g.kind))) {
+    let b = null; for (const n of N) { if (n.g.kind !== k) continue; for (const m of N) { if (m.g !== n.g || m.s.id === n.s.id) continue; const a = _gtmSecs(A[n.f]), z = _gtmSecs(Z[m.f]); if (!(a + z < all * .7)) continue; let wait = 0, ride; if (n.g.r) ride = (cart.get(n.g.id) || _m6RideMid(n.g.r, false).T) + 1; else { const R = n.g.R, t0 = clock(R) + a; wait = Math.max(0, R.due(n.i, t0)) + 1; ride = Math.max(Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z) / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); } const secs = a + wait + ride + z; if (!b || secs < b.secs) b = { secs, by: [k], legs: [{ go: 'walk', to: { x: n.s.x, y: n.s.y }, stop: n.s, secs: a }, { go: 'ride', g: n.g, i: n.i, k: m.i, a: n.s, b: m.s, wait, secs: ride }, { go: 'walk', to: { x, y }, secs: z }] }; } } put(b); yield;
+  }
+  out.sort((a, b) => a.secs - b.secs); const cap = out.length ? out[0].secs * 3 + 90 : 0; return out.filter(w => w.secs < cap || !w.by.length).slice(0, 5);
 }
 const gardenMapTime = (s) => { if (s < 15) return 'a few steps'; if (s < 95) return Math.round(s / 10) * 10 + ' seconds'; const m = Math.round(s / 30) / 2; return Math.floor(m) + (m % 1 ? ' and a half' : '') + ' minutes'; };
 /** 'Walk to Market Square, tram to East Gate, then walk.' */
