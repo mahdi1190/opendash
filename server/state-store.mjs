@@ -206,7 +206,7 @@ export function createStateStore({ stateDir, log = () => {}, now = () => Date.no
       if (fenced.moved && prev && prev.garden) gardenArchive = await archiveGardenUiComponent(stateDir, prev.garden, {
         receivedAt: new Date(now()).toISOString(), source: opts.source || 'ui', client: opts.client || null,
         requestVersion: base, keptVersion: prevSave, clientWorld: gardenClaim == null ? null : gardenClaim,
-        keptWorld: fenced.world || null, reason: 'garden-moved-to-layout-6',
+        keptWorld: fenced.world || null, reason: 'garden-moved-to-layout-' + gardenIslandLayout.world.v,
       });
       if (fenced.held && Object.hasOwn(parsed, 'garden')) gardenArchive = await archiveGardenUiComponent(stateDir, parsed.garden, {
         receivedAt: new Date(now()).toISOString(), source: opts.source || 'ui', client: opts.client || null,
