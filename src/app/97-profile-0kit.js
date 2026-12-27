@@ -258,13 +258,13 @@ const PF_PARTS = Object.freeze([
     ['antlers', 'Antlers', { season: 'festive' }], ['flowers', 'Flower crown', { season: 'spring' }], ['bunny', 'Bunny ears', { season: 'spring' }],
     ['party', 'Party hat', { season: 'birthday' }],
     ['anglerhat', 'Angler’s hat', { ribbon: 'angler' }], ['pith', 'Explorer’s helmet', { ribbon: 'bug-catcher' }],   // 2.22: garden ribbons
-    ['flowercrown', 'Daisy crown', { craft: 'flower-crown' }], ['strawhat', 'Straw hat', { craft: 'straw-hat' }], ['leafwreath', 'Herb wreath', { craft: 'herb-wreath' }], ['wildcirclet', 'Meadow circlet', { craft: 'meadow-circlet' }], ['beekeeper', 'Beekeeper’s hat', { craft: 'beekeeper-hat' }]]) },   // 2.23: made at the crafting bench
+    ['flowercrown', 'Daisy crown', { craft: 'flower-crown' }], ['strawhat', 'Straw hat', { craft: 'straw-hat' }], ['hayhat', 'Hay meadow hat', { set: 'step' }], ['leafwreath', 'Herb wreath', { craft: 'herb-wreath' }], ['wildcirclet', 'Meadow circlet', { craft: 'meadow-circlet' }], ['beekeeper', 'Beekeeper’s hat', { craft: 'beekeeper-hat' }]]) },   // 2.23: made at the crafting bench
   { k: 'hatCol', tab: 'extras', label: 'Hat colour', colour: 'cloth' },
   { k: 'headphones', tab: 'extras', label: 'Headphones', opts: _pfO([['none', 'None'], ['over', 'Headphones'], ['buds', 'Earbuds'], ['gaming', 'Headset'], ['muffs', 'Ear muffs'],
     ['cat', 'Cat ears', { level: 12 }]]) },
   { k: 'headphonesCol', tab: 'extras', label: 'Headphones colour', colour: 'cloth' },
   { k: 'scarf', tab: 'extras', label: 'Scarf', opts: _pfO([['none', 'None'], ['plain', 'Plain'], ['striped', 'Striped'], ['chunky', 'Chunky knit'], ['tartan', 'Tartan'], ['silk', 'Silk scarf'],
-    ['bandana', 'Neckerchief'], ['rainbow', 'Rainbow', { level: 7 }], ['gardenscarf', 'Gardener’s scarf', { craft: 'gardener-scarf' }], ['daisychain', 'Daisy chain', { craft: 'daisy-chain' }]]) },
+    ['bandana', 'Neckerchief'], ['rainbow', 'Rainbow', { level: 7 }], ['gardenscarf', 'Gardener’s scarf', { craft: 'gardener-scarf' }], ['snowmoth', 'Winter moth scarf', { set: 'winter' }], ['daisychain', 'Daisy chain', { craft: 'daisy-chain' }]]) },
   { k: 'scarfCol', tab: 'extras', label: 'Scarf colour', colour: 'cloth' },
   { k: 'scarf2Col', tab: 'extras', label: 'Stripe colour', colour: 'cloth' },
   { k: 'tie', tab: 'extras', label: 'Tie', opts: _pfO([['none', 'None'], ['tie', 'Tie'], ['skinny', 'Skinny tie'], ['bow', 'Bow tie'], ['lanyard', 'Lanyard']]) },
@@ -357,6 +357,7 @@ function profileLockOf(k, id, ctx) {
   const o = part.opts ? part.opts.find(x => x.id === id)
     : colours && Object.prototype.hasOwnProperty.call(colours, id) && colours[id];
   if (!o) return 'Not available';
+  if (o.set && !(typeof gardenSetGiven === 'function' && gardenSetGiven(o.set))) return 'Comes with a full set in the museum';   // (94-garden-grow-g3sets.js)
   if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && !(ctx && ctx.real)) return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: the whole wardrobe is open; ctx.real asks what is really earned: the catalogue)
   ctx = ctx || {};
   if (o.season) {
