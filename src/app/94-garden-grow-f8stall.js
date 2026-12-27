@@ -9,7 +9,8 @@
    goes. What they think: their own likes (94-garden-city-1who-*.js), your price, how well they know you, and a mood that lasts a day.
    Somebody who cannot make up their mind can be talked round, once.
    WHILE YOU ARE AWAY the box on the counter is an honesty box: fewer come, some leave a note.
-   SAVED in garden.wd: 'fs.<uid>' = { t: [[item, n]], p: price 0-2, c: coins in the box, a: last visit counted, l: [[who, item, n, note]], n: sold }.
+   SAVED in garden.wd: 'fs.<uid>' = { t: [[item, n]], p: price 0-2, c: your coins in the box, a: last visit counted, l: [[who, item, n, note]], n: sold }.
+   WITH FRIENDS: they do all of this too, and are paid for what they brought (.o, .f): 94-garden-grow-f9together.js.
    Numbers to balance: GARDEN_PACE.stall (94-garden-grow-f0pace.js).
    ============================================================ */
 const GST = Object.freeze({ slot: 34000, pace: 1.3, look: 3.4, say: 3.6, pay: 2.6, near: 24, reach: 22, trays: 6, full: 10, take: 5, open: [6.5, 21.5] });
@@ -62,7 +63,7 @@ function _gstRec(uid) { const r = _gdG().wd['fs.' + uid]; return r && typeof r =
 function gardenStalls() {
   const now = performance.now(); if (now - _gst.at < 700) return _gst.list; _gst.at = now; let m = null; try { m = gardenHere(); } catch (e) { return _gst.list; } if (!m || m.worldPending) return _gst.list;
   const far = m.visit ? (m.visit.snap && m.visit.snap.gw && m.visit.snap.gw.fs) || [] : null, out = [];
-  for (const d of m.decor || []) { if (!(d.def && d.def.effect && d.def.effect.kind === 'stall4')) continue; const f = far && far.find(q => q[0] === d.x && q[1] === d.y), r = far ? (f ? { t: f[2], p: f[3] } : null) : _gstRec(d.uid); out.push({ uid: d.uid, sid: 'st' + d.x + ',' + d.y, x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1), home: d, visit: !!far, trays: r && Array.isArray(r.t) ? r.t : [], tier: r ? r.p == null ? 1 : r.p : 1, coins: r && r.c || 0, log: r && r.l || [], rec: r, at: r && r.a || 0 }); }
+  for (const d of m.decor || []) { if (!(d.def && d.def.effect && d.def.effect.kind === 'stall4')) continue; const f = far && far.find(q => q[0] === d.x && q[1] === d.y), co = far && gcoStallRow(d.x, d.y), r = co || (far ? (f ? { t: f[2], p: f[3] } : null) : _gstRec(d.uid)), F = !far && r && r.f; out.push({ co: !far || !!co, every: !!(co && co.e), mine: co ? co.m : r && r.c || 0, theirs: F ? Object.values(F).reduce((a, n) => a + n, 0) : 0, uid: d.uid, sid: 'st' + d.x + ',' + d.y, x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1), home: d, visit: !!far, trays: r && Array.isArray(r.t) ? r.t : [], tier: r ? r.p == null ? 1 : r.p : 1, coins: r && r.c || 0, log: r && r.l || [], rec: r, at: r && r.a || 0 }); }
   return _gst.list = out;
 }
 /** For a friend's copy of the garden: [x, y, [[item, n]], price]. */
@@ -103,7 +104,7 @@ function _gstThink(s, k, id, trays, tier) {
 }
 const _gstHour = () => { try { return cityClock().s / 3600; } catch (e) { return 12; } };
 /** Does anybody come in this slot. */
-function _gstComes(s, k) { return _gstRnd('c' + s.sid + k) < .86 || !s.visit && typeof gardenSetOn === 'function' && gardenSetOn('fishday'); }
+function _gstComes(s, k) { return _gstRnd('c' + s.sid + k) < .86 || s.every || !s.visit && typeof gardenSetOn === 'function' && gardenSetOn('fishday'); }
 /** Who is there now. */
 function gardenStallCalls(s, ms) {
   const out = [], h = _gstHour(), K = Math.floor(ms / GST.slot); if (h < GST.open[0] || h > GST.open[1]) return out; const W = _gstWays(s); if (!W.length || !s.trays.length && !_gst.deal.has(s.sid + '|' + K) && !_gst.deal.has(s.sid + '|' + (K - 1))) return out;
@@ -111,7 +112,7 @@ function gardenStallCalls(s, ms) {
     if (!_gstComes(s, k)) continue; const id = _gstWho(s, k); if (!id) continue; const A = W[gardenHash('in' + s.sid + k) % W.length], B = W[gardenHash('out' + s.sid + k) % W.length], t = (ms - k * GST.slot) / 1000, side = (k % 3 - 1) * .62, tc = A.l / GST.pace; let u = t; const c = { k, id, r: cityResident(id), side, say: '', deal: null, sp: 0, step: '' }, face = () => { c.dx = 0; c.dy = -1; };
     const key = s.sid + '|' + k; let d = _gst.deal.get(key); const ends = () => { c.x = s.x + side; c.y = s.y + .62; face(); };
     if (u < tc) { _gstAlong(A, u * GST.pace, c); const near = Math.max(0, 1 - (tc - u) / 1.4); c.x += side * near; c.sp = GST.pace; c.step = 'come'; out.push(c); continue; } u -= tc;
-    if (!d) { if (u > 2.5) continue; _gst.deal.set(key, d = _gstThink(s, k, id, s.trays, s.tier)); d.t = ms; if (_gst.deal.size > 60) _gst.deal.delete(_gst.deal.keys().next().value); } c.deal = d;
+    if (!d) { if (u > 2.5) continue; if (s.visit && s.co && u < 1.3) { ends(); c.step = 'look'; c.u = 0; out.push(c); continue; } /* (the garden's own page says what they think) */ _gst.deal.set(key, d = _gstThink(s, k, id, s.trays, s.tier)); if (!s.visit) gcoDeal(s, k, d); d.t = ms; if (_gst.deal.size > 60) _gst.deal.delete(_gst.deal.keys().next().value); } c.deal = d;
     if (u < GST.look) { ends(); c.step = 'look'; c.u = u / GST.look; out.push(c); continue; } u -= GST.look; const talk = GST.say + (d.verdict === 'doubt' ? 3.4 : 0);
     if (u < talk) { ends(); c.step = 'say'; c.u = u / talk; c.say = d.after && u > d.after ? d.end : d.say; out.push(c); continue; } u -= talk; const buys = d.verdict === 'buy' || d.verdict === 'doubt' && d.talked && d.won;
     if (buys && u < GST.pay) { ends(); c.step = 'pay'; c.u = u / GST.pay; out.push(c); continue; } if (buys) u -= GST.pay; c.has = buys ? d.item : '';
@@ -122,16 +123,16 @@ function gardenStallCalls(s, ms) {
 
 /* ---------- sold ---------- */
 /** Count one deal at home: off the tray, into the box. */
-function _gstSell(uid, d, id, away) { const r = _gstRec(uid); if (!r) return 0; const i = r.t.findIndex(q => q[0] === d.item && q[1] > 0); if (i < 0) return 0; const n = Math.min(d.n, r.t[i][1]); r.t[i] = [d.item, r.t[i][1] - n]; r.t = r.t.filter(q => q[1] > 0); r.c = Math.min(99999, (r.c || 0) + n * d.price); r.n = (r.n || 0) + n; if (away) r.l = (r.l || []).concat([[id, d.item, n, gardenHash(id + d.item + _gdToday()) % GST_SAY.note.length]]).slice(-6); return n; }
+function _gstSell(uid, d, id, away) { const r = _gstRec(uid); if (!r) return 0; const i = r.t.findIndex(q => q[0] === d.item && q[1] > 0); if (i < 0) return 0; const n = Math.min(d.n, r.t[i][1]); for (const [f, m] of Object.entries(_gcoOut(r, d.item, n))) if (f) r.f = Object.assign({}, r.f, { [f]: Math.min(99999, ((r.f || {})[f] || 0) + m * d.price) }); else r.c = Math.min(99999, (r.c || 0) + m * d.price); _gcoSoon(); r.n = (r.n || 0) + n; if (away) r.l = (r.l || []).concat([[id, d.item, n, gardenHash(id + d.item + _gdToday()) % GST_SAY.note.length]]).slice(-6); return n; }
 /** Those who came while nobody was here. */
 function _gstAway(s) {
   const r = s.rec, now = _gdNow(), P = _gstPace(); if (!r || !r.t || !r.t.length) return; const gap = now - (r.a || now), step = P.away * 60000 / (gardenAlphaAll() ? 4 : 1); if (gap < step * 1.5) return; const N = Math.min(P.most, Math.floor(gap / step)); let sold = 0; for (let j = 0; j < N && r.t.length; j++) { const k = Math.floor(r.a / step) + j + 1e7, id = _gstWho(s, k); if (!id) break; const d = _gstThink(s, k, id, r.t, r.p == null ? 1 : r.p); if (d.verdict === 'buy') sold += _gstSell(s.uid, d, id, true); }
   r.a = now; _gdSaveQuiet(); _gst.at = 0; if (sold) setTimeout(() => gardenToast(`${sold} thing${sold > 1 ? 's' : ''} sold at your stall while you were away.`, { icon: 'coins' }), 1800);
 }
 function gardenStallFrame() {
-  const now = performance.now(); if (now < _gst.tick) return; _gst.tick = now + 240; _gst.busy.clear(); if (!gardenStallOn()) { return; } const ms = _gdNow();
+  const now = performance.now(); if (now < _gst.tick) return; _gst.tick = now + 240; _gst.busy.clear(); const on = gardenStallOn(), G = _usGuests().length ? [..._gll.actors.values()].filter(A => A.f && Number.isFinite(A.x)) : []; if (!on && !G.length) return; const ms = _gdNow();
   for (const s of gardenStalls()) {
-    const near = Math.hypot(s.x - _gw.px, (s.y - _gw.py) * .8) < GST.near; if (!s.visit && s.rec) { if (!near) continue; if (ms - (s.rec.a || 0) > 90000) _gstAway(s); else if (ms - (s.rec.a || 0) > 20000) { s.rec.a = ms; _gdSaveQuiet(); } } if (!near) continue;
+    const near = on && Math.hypot(s.x - _gw.px, (s.y - _gw.py) * .8) < GST.near || G.some(A => Math.hypot(s.x - A.x, (s.y - A.y) * .8) < GST.near);   /* (a friend alone at your stall sells too) */ if (!s.visit && s.rec) { if (!near) continue; if (ms - (s.rec.a || 0) > 90000) _gstAway(s); else if (ms - (s.rec.a || 0) > 20000) { s.rec.a = ms; _gdSaveQuiet(); } } if (!near) continue;
     for (const c of gardenStallCalls(s, ms)) { _gst.busy.add(c.id); const d = c.deal; if (c.step === 'say' && c.say && d.told !== c.say) { d.told = c.say; if (Math.hypot(c.x - _gw.px, (c.y - _gw.py) * .8) < 9) { gardenStallSpeak(c.id, c.say, () => c.x, () => c.y); if (typeof cityVoice === 'function') cityVoice(c.id, c.say); } }
       if (c.step === 'pay' && !d.paid) { d.paid = 1; gardenStallPaid(s, c); if (!s.visit) { _gstSell(s.uid, d, c.id); _gdSaveQuiet(); _gst.at = 0; if (typeof _ctyPoints === 'function' && !_gst.said.has(c.id + _gdToday())) { _gst.said.set(c.id + _gdToday(), 1); _ctyPoints(c.id, 1); } } } }
   }
@@ -148,29 +149,37 @@ function gardenStallSpeak(id, text, x, y) {
 /* ---------- E ---------- */
 /** What you carry that people would buy, the dearest first. */
 function _gstBag() { const w = gardenWallet(), out = []; for (const [item, n] of Object.entries(w.items || {})) { if (n < 1 || !/^(crop|milk|cheese|honey|jar|fish|bq|brew|jug)\b|^egg$/.test(item)) continue; const p = _gstBase(item); if (!p) continue; out.push({ item, n, p }); } return out.sort((a, b) => b.p - a.p || (a.item < b.item ? -1 : 1)).slice(0, 12); }
-function _gstPut(uid, item) {
-  const r = _gstNew(uid), had = r.t.find(q => q[0] === item), have = gardenHas(item), n = Math.min(GST.take, have, GST.full - (had ? had[1] : 0)); if (n < 1) { gardenToast(have ? 'That tray is as full as it gets.' : 'You have none left.', { icon: 'package' }); return false; } if (!had && r.t.length >= GST.trays) { gardenToast('All six trays are in use.', { icon: 'package' }); return false; }
-  if (had) r.t = r.t.map(q => q === had ? [item, q[1] + n] : q); else r.t = r.t.concat([[item, n]]); r.a = _gdNow(); _gsoLed('fs.g', { i: { [item]: -n }, n: 1 }); _gdSave(); _gst.at = 0; return n;
+function _gstPut(s0, item) {
+  _gst.at = 0; const s = gardenStalls().find(q => q.uid === s0.uid) || s0, had = s.trays.find(q => q[0] === item), have = gardenHas(item), n = Math.min(GST.take, have, GST.full - (had ? had[1] : 0)); if (n < 1) { gardenToast(have ? 'That tray is as full as it gets.' : 'You have none left.', { icon: 'package' }); return false; } if (!had && s.trays.length >= GST.trays) { gardenToast('All six trays are in use.', { icon: 'package' }); return false; }
+  return gcoDo('put', { s: _gstAt(s), i: item, n }, [item, n]) && n;
 }
-function _gstAsk(s) {
+const _gstAt = (s) => s.home.x + ',' + s.home.y;
+/** Whose money it is, in one line: only when there is somebody to share it with. */
+function _gstWhose(s) { if (s.visit) { const f = _gcoFriend(); return ` What you bring pays you, what is ${f}’s pays ${f}.`; } const o = s.rec && s.rec.o || {}, f = Object.values(o).flatMap(w => Object.keys(w))[0]; if (!f) return ''; const N = _glhByName(f); return ` What is yours pays you, what ${N} brought pays ${N}.`; }
+function _gstAsk(s) { return _gstChoose({ x: s.x, y: s.home.y }, 'What shall go out?', 'Five at a time. Six trays.' + _gstWhose(s), (it) => `${gardenStallName(it)}: ${gardenStallPrice(it, s.tier)} coins each`, (it) => { const n = _gstPut(s, it); if (n) gardenGrowDo('stallput', 700, { x: s.x, y: s.y, id: it }); return n; }); }
+/** Out of your store, a handful at a time: on to a stall, into a basket. put(item) -> how many went. */
+function _gstChoose(at, title, sub, label, put) {
   const bag = _gstBag(); if (!bag.length) { gardenToast('Your basket is empty. Pick, milk or fish something first.', { icon: 'package' }); return true; }
-  const items = bag.map(b => ({ svg: _gstArt(b.item, 34), n: b.n, label: `${gardenStallName(b.item)}: ${gardenStallPrice(b.item, s.tier)} coins each`, keep: true, run: (btn) => { const n = _gstPut(s.uid, b.item); if (!n) return; gardenGrowDo('stallput', 700, { x: s.x, y: s.y, id: b.item }); gardenSfx('crate'); const left = gardenHas(b.item), i = btn && btn.querySelector('.gd-slotn'); if (i) i.textContent = left; if (btn && !left) btn.classList.add('is-off'); } }));
-  const el = gardenBubbleOpen({ x: s.x, y: s.home.y }, { title: 'What shall go out?', sub: 'Five at a time. Six trays.', items, cls: 'is-plot gst-ask' }), b = el && el.querySelector('.gd-bub-btn'); if (b) b.focus({ preventScroll: true }); return true;
+  const items = bag.map(b => ({ svg: _gstArt(b.item, 34), n: b.n, label: label(b.item), keep: true, run: (btn) => { const n = put(b.item); if (!n) return; gardenSfx('crate'); const left = gardenHas(b.item), i = btn && btn.querySelector('.gd-slotn'); if (i) i.textContent = left; if (btn && !left) btn.classList.add('is-off'); } }));
+  const el = gardenBubbleOpen(at, { title, sub, items, cls: 'is-plot gst-ask' }), b = el && el.querySelector('.gd-bub-btn'); if (b) b.focus({ preventScroll: true }); return true;
 }
-function _gstBox(s) { const r = _gstNew(s.uid), c = r.c || 0; if (!c) return true; r.c = 0; _gsoLed('fs.c', { c, x: Math.min(20, 2 + Math.floor(c / 25)), n: 1 }); _gdSave(); _gst.at = 0; gardenGrowDo('stallbox', 900, { x: s.x, y: s.y }); gardenSfx('stallcoins'); gardenToast(`${c} coin${c === 1 ? '' : 's'} from the box.`, { icon: 'coins' }); return true; }
+function _gstBox(s) { gardenGrowDo('stallbox', 900, { x: s.x, y: s.y }); if (!s.visit) gardenSfx('stallcoins'); gcoDo('box', { s: _gstAt(s) }); if (s.visit && !s.mine) gardenToast(`${s.coins} coins, all ${_gcoFriend()}’s: in their purse.`, { icon: 'coins' }); return true; }
 function _gstNotes(s) {
-  const r = _gstNew(s.uid), L = (r.l || []).slice(); r.l = []; _gdSave(); _gst.at = 0; if (!L.length) return true; const one = ([id, item, n, i]) => { const p = cityResident(id); return { who: p ? p.name : 'Somebody', text: GST_SAY.note[i % GST_SAY.note.length].replace(/\{i\}/g, gardenStallWords(item)).replace(/\{q\}/g, gardenStallWords(item, n)) }; };
+  const L = s.log.slice(); if (!L.length) return true; gcoDo('notes', { s: _gstAt(s) }); const one = ([id, item, n, i]) => { const p = cityResident(id); return { who: p ? p.name : 'Somebody', text: GST_SAY.note[i % GST_SAY.note.length].replace(/\{i\}/g, gardenStallWords(item)).replace(/\{q\}/g, gardenStallWords(item, n)) }; };
   const N = L.slice(-3).map(one), T = wdTalk({ name: 'Notes under the box', lines: N.map(q => `“${q.text}” ${q.who}`), at: { x: s.x, y: s.home.y }, bye: 'Put them away', closeQuiet: true }); if (T && T.el) T.el.classList.add('gst-notes'); gardenSfx('paper'); return true;
 }
-function _gstPriceNext(s) { const r = _gstNew(s.uid); r.p = ((r.p == null ? 1 : r.p) + 1) % 3; _gdSave(); _gst.at = 0; gardenSfx('tick'); gardenToast(['A friend’s price. People will take more, and pity you.', 'A fair price: a little over what the shops pay.', 'A cheeky price. The rich will not notice. The others will.'][r.p], { icon: 'coins' }); return true; }
-function _gstBackIn(s) { const r = _gstNew(s.uid); if (!r.t.length) return true; _gsoLed('fs.g', { i: Object.fromEntries(r.t.map(q => [q[0], q[1]])), n: 1 }); r.t = []; _gdSave(); _gst.at = 0; gardenGrowDo('stallput', 700, { x: s.x, y: s.y }); gardenSfx('crate'); return true; }
+function _gstPriceNext(s) { const p = (s.tier + 1) % 3; if (!gcoDo('price', { s: _gstAt(s) })) return true; gardenSfx('tick'); gardenToast(['A friend’s price. People will take more, and pity you.', 'A fair price: a little over what the shops pay.', 'A cheeky price. The rich will not notice. The others will.'][p], { icon: 'coins' }); return true; }
+function _gstBackIn(s) { if (!s.trays.length || !gcoDo('in', { s: _gstAt(s) })) return true; gardenGrowDo('stallput', 700, { x: s.x, y: s.y }); gardenSfx('crate'); return true; }
 /** Say something for it. Once each. */
-function _gstTalk(s, c) { const d = c.deal; if (!d || d.talked) return true; d.talked = 1; try { for (const e of document.querySelectorAll('.gst-say')) e.remove(); } catch (e) { /* theirs fades */ } const t = GST_SAY.you[gardenHash(c.id + c.k) % GST_SAY.you.length]; gardenStallSpeak('me', t, () => _gw.px, () => _gw.py); d.end = GST_SAY[d.won ? 'won' : 'lost'][gardenHash(c.id + c.k) % 3]; d.after = Math.min(GST.say + 1.2, (_gdNow() - c.k * GST.slot) / 1000 - c.t0 + 1.9); gardenGrowDo('stalltalk', 1400, { x: c.x, y: c.y }); return true; }
+function _gstTalked(s, c) { const d = c.deal; if (!d || d.talked) return false; d.talked = 1; if (c.t0 == null) { const W = _gstWays(s), A = W[gardenHash('in' + s.sid + c.k) % W.length]; c.t0 = A.l / GST.pace + GST.look; } d.end = GST_SAY[d.won ? 'won' : 'lost'][gardenHash(c.id + c.k) % 3]; d.after = Math.min(GST.say + 1.2, (_gdNow() - c.k * GST.slot) / 1000 - c.t0 + 1.9); if (!s.visit) gcoTalked(s, c.k); return true; }
+function _gstTalk(s, c) { if (!_gstTalked(s, c)) return true; if (s.visit) gcoDo('talk', { s: _gstAt(s), k: c.k }); try { for (const e of document.querySelectorAll('.gst-say')) e.remove(); } catch (e) { /* theirs fades */ } const t = GST_SAY.you[gardenHash(c.id + c.k) % GST_SAY.you.length]; gardenStallSpeak('me', t, () => _gw.px, () => _gw.py); gardenGrowDo('stalltalk', 1400, { x: c.x, y: c.y }); return true; }
+/** How far (px, py) is from a stall's edge. */
+function _gstFar(s, px, py) { return Math.hypot(Math.max(0, Math.abs(px - s.x) - (s.home.def.w || 2) / 2), Math.max(0, py > s.y ? py - s.y : s.home.y - py) * .9); }
 function gardenStallRows(px, py) {
   if (!gardenStallOn()) return []; const out = []; for (const s of gardenStalls()) {
-    const w = s.home.def.w || 2, dx = Math.max(0, Math.abs(px - s.x) - w / 2), dy = Math.max(0, py > s.y ? py - s.y : s.home.y - py), far = Math.hypot(dx, dy * .9); if (far > 2.6) continue; let pri = 1.9; const row = (k, words, icon, run) => { out.push({ key: 'stall:' + s.uid + k, act: 'stall', words, icon, src: 'b2:' + s.uid, x: Math.max(s.x - .8, Math.min(s.x + .8, px)), y: s.y, promptY: s.y - 2, pri, run }); pri -= .22; };
-    for (const c of gardenStallCalls(s, _gdNow())) if (c.step === 'say' && c.deal && c.deal.verdict === 'doubt' && !c.deal.talked) { const W = _gstWays(s), A = W[gardenHash('in' + s.sid + c.k) % W.length]; c.t0 = A.l / GST.pace + GST.look; out.push({ key: 'stall:t' + c.k, act: 'stall', words: 'Say something for it', icon: 'message-circle', src: 'stall:' + c.id, x: c.x, y: c.y, stand: { x: px, y: py }, promptY: c.y - 2.3, pri: 6, run: () => _gstTalk(s, c) }); }   /* (stand: it is offered whichever way you face) */
-    if (s.visit || far > 1.25) continue; if (s.coins) row('box', `Empty the box (${s.coins} coin${s.coins === 1 ? '' : 's'})`, 'coins', () => _gstBox(s)); if (s.log.length) row('note', 'Read the notes they left', 'scroll-text', () => _gstNotes(s)); row('put', s.trays.length ? 'Put out more' : 'Put something out to sell', 'package', () => _gstAsk(s)); row('price', GST_PRICE[s.tier][0] + ': change it', 'coins', () => _gstPriceNext(s)); if (s.trays.length) row('in', 'Take it all back in', 'package', () => _gstBackIn(s));
+    const far = _gstFar(s, px, py); if (far > 2.6) continue; let pri = 1.9; const row = (k, words, icon, run) => { out.push({ key: 'stall:' + s.uid + k, act: 'stall', words, icon, src: 'b2:' + s.uid, x: Math.max(s.x - .8, Math.min(s.x + .8, px)), y: s.y, promptY: s.y - 2, pri, run }); pri -= .22; };
+    if (s.co) for (const c of gardenStallCalls(s, _gdNow())) if (c.step === 'say' && c.deal && c.deal.verdict === 'doubt' && !c.deal.talked) { const W = _gstWays(s), A = W[gardenHash('in' + s.sid + c.k) % W.length]; c.t0 = A.l / GST.pace + GST.look; out.push({ key: 'stall:t' + c.k, act: 'stall', words: 'Say something for it', icon: 'message-circle', src: 'stall:' + c.id, x: c.x, y: c.y, stand: { x: px, y: py }, promptY: c.y - 2.3, pri: 6, run: () => _gstTalk(s, c) }); }   /* (stand: it is offered whichever way you face) */
+    if (!s.co || far > 1.25) continue; const all = s.coins + s.theirs; if (all) row('box', `Empty the box (${all} coin${all === 1 ? '' : 's'}${s.mine < all ? ', ' + (s.mine || 'none') + ' of them yours' : ''})`, 'coins', () => _gstBox(s)); if (s.log.length) row('note', 'Read the notes they left', 'scroll-text', () => _gstNotes(s)); row('put', s.trays.length ? 'Put out more' : 'Put something out to sell', 'package', () => _gstAsk(s)); row('price', GST_PRICE[s.tier][0] + ': change it', 'coins', () => _gstPriceNext(s)); if (s.trays.length) row('in', 'Take it all back in', 'package', () => _gstBackIn(s));
   } return out;
 }
 if (typeof _gsSfx !== 'undefined') Object.assign(_gsSfx, {

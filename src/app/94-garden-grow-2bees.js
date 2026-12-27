@@ -148,6 +148,7 @@ function gardenGrowActRows(px, py) {
   if (typeof gardenBeastRows === 'function') { try { const b = gardenBeastRows(px, py); if (b.length && b[0].key === 'beast:milk') return b; out = out.concat(b); } catch (e) { console.error('[garden beasts] rows', e); } }   // (4.0) hens, goats and cows
   if (typeof gardenWorkRows === 'function') { try { const G = gardenWorkRows(px, py); if (G.length && out.length && gardenFarmTool() !== 'hands' || out.some(r => /^dig/.test(r.src || r.key))) for (const r of G) r.pri = -2; /* (she waits while you work: what is in front of your tool comes first) */ out = out.concat(G); } catch (e) { console.error('[garden work] rows', e); } }   // (4.0) the goose with a parcel
   if (typeof gardenStallRows === 'function') { try { out = out.concat(gardenStallRows(px, py)); } catch (e) { console.error('[garden stall] rows', e); } }   // (4.0) your farm stall
+  if (typeof gcoRows === 'function') { try { out = out.concat(gcoRows(px, py)); } catch (e) { console.error('[garden goods] rows', e); } }   // (4.0) baskets
   const farm = out; try { out = farm.concat(_gwbActRows(px, py)); } catch (e) { console.error('[garden grow] rows', e); out = []; }
   // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
   for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null,
