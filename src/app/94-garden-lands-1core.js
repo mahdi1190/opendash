@@ -427,8 +427,8 @@ function gardenWorldReady() {
 function gardenMoveHere() {
   // Only the page does this: Node readers (MCP, agents) never write the garden.
   if (typeof document === 'undefined' || typeof state === 'undefined' || !state || typeof window.gardenMoveToVale !== 'function') return false;
-  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.movedFor === GARDEN_WORLD.lh) return false;
-  _gd.movedFor = GARDEN_WORLD.lh; const old = [Number(g.seen.world) || 1, g.seen.worldLayout];
+  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.movedFor === GARDEN_WORLD.lh && _gd.moves > 3) return false;   // (an earlier copy may come back, from another device or because the save was refused: then it moves again, a few times at most)
+  _gd.movedFor = GARDEN_WORLD.lh; _gd.moves = (_gd.moves || 0) + 1; const old = [Number(g.seen.world) || 1, g.seen.worldLayout];
   const r = window.gardenMoveToVale(g, GardenIslandLayout, { plant: gardenPlant, decor: gardenDecor, feature: id => GARDEN_LAND_FEATURES.find(f => f.id === id) || GARDEN_PROPS.find(p => p.id === id) });
   if (!r) return false;
   state.garden = r.garden; _gdG(); _gd.undo = [];
@@ -437,7 +437,8 @@ function gardenMoveHere() {
   if (!at) at = { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 };
   if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = at.x; _gw.py = at.y; _gw.path = []; }
   if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); localStorage.setItem(GW_POS_KEY + '.v' + GARDEN_WORLD.v + '.' + GARDEN_WORLD.lh, JSON.stringify({ wv: GARDEN_WORLD.v, lh: GARDEN_WORLD.lh, x: at.x, y: at.y })); } catch (e) { /* private mode */ } }
-  _gdSave();
+  _gdSave(); if (typeof schedulePersist === 'function') schedulePersist(0);   // (at once: what is saved is the move itself, before anything is done in the garden)
+  if (_gd.moves > 1 && /^garden/.test(String(state.view || '')) && typeof render === 'function') setTimeout(render, 0);
   gardenMoveNote();
   return true;
 }

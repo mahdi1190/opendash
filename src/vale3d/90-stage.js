@@ -20,15 +20,19 @@ const SEASON = {
   autumn: { a: '#888746', b: '#616b38', tip: '#b99b54', dry: '#a5794a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
 V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.value.set(s.a); U.uGrassB.value.set(s.b); U.uGrassTip.value.set(s.tip); U.uDry.value.set(s.dry); U.uLeaf.value = s.leaf; U.uAutumn.value = s.autumn; U.uBlossom.value = s.blossom; S.season = name; for (const p of V.parts) if (p.season) p.season(name); };
 
-V.start = function (host, opt) {
-  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
+/** The whole world made at once (V.start), or a little at a time, so that the page stays awake meanwhile (V.startSoon: null when it was given up on the way). A part's build may be a generator that stops now and then. */
+V.start = function (host, opt) { for (const _ of startSteps(host, opt)); return S; };
+V.startSoon = async function (host, opt, breathe) { V.covered = true; let t = performance.now(); for (const _ of startSteps(host, opt)) { if (performance.now() - t < 14) continue; await breathe(); if (V.ends.signal.aborted || !S.r) return null; t = performance.now(); } return S; };
+function* startSteps(host, opt) {
+  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.debug.checkShaderErrors = false; r.extensions.has('KHR_parallel_shader_compile'); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
   r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; host.appendChild(r.domElement); S.host = host;
   const sc = S.scene = new THREE.Scene(); sc.background = new THREE.Color('#bfe0f2'); sc.fog = new THREE.Fog('#bfe0f2', 34, 90);
   S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420); { const c = S.camera, up = c.updateMatrixWorld; c.updateMatrixWorld = function (f) { up.call(this, f); this.matrixWorldInverse.elements[3] = HDR_MARK; }; }
   const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.shadowStep = -1; sun.shadow.bias = -.00021; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 170; sc.add(sun, sun.target);
   S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi);
   S.land = new THREE.Group(); sc.add(S.land); S.things = new THREE.Group(); sc.add(S.things); S.actors = new THREE.Group(); sc.add(S.actors);
-  V.buildLand(S.land); for (const p of V.parts) if (p.build) p.build(S); V.setSeason(opt.season || 'summer'); V.resize(); GFX.start(); return S;
+  V.buildMs = {}; let t = performance.now(); const did = (n) => { const u = performance.now(); V.buildMs[n] = Math.round(u - t); t = u; };
+  yield; V.buildLand(S.land); did('land'); yield; for (const p of V.parts) if (p.build) { t = performance.now(); const g = p.build(S); if (g && g[Symbol.iterator] && g.next) yield* g; did(p.name || 'part'); yield; } V.setSeason(opt.season || 'summer'); V.resize(); GFX.start();
 };
 V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
 V.setLight = function (hour, short) {

@@ -15,27 +15,37 @@ V.unpackLand = async function (buf) {
   const F = { head }, n = head.n * head.n; let at = 0; for (const p of head.parts) { const l = head.sizes[p]; F[p] = body.subarray(at, at + l); at += l; } const N = head.n; for (const p of ['hard', 'road', 'soft', 'wear']) { const a = F[p]; for (let j = 0, k = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, k++) a[k] = v = v + a[k] & 255; } } for (const p of ['run', 'side']) { const a = F[p], o = new Uint16Array(n); for (let j = 0, k = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, k++) o[k] = v = v + a[k] + (a[n + k] << 8) & 65535; } F[p] = o; } if (F.levelHi) { const a = new Uint16Array(n); for (let k = 0; k < n; k++) a[k] = F.level[k] | F.levelHi[k] << 8; F.level = a; } V.fields = F; return F;
 };
 U.tLaid = { value: null }; U.uTrod = { value: 1 }; U.uPud = { value: 0 }; U.uRain = { value: 0 };
-function buildLand() {
-  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), D = GardenIslandLayout.data, { head } = F, n = head.n * head.n, N = head.n; HN = N; L0 = head.l0; LS = head.size;
+/** Which cells are dug beds: 1 each. */
+function soilCells(C) {
+  const D = GardenIslandLayout.data, soil = new Uint8Array(C * C); for (const id in D.sectionCells) { const own = D.retainedSectionEntitlements.find(e => e.id === id); if (own && !/bed|veg|crop|plot|patch|row/.test((own.kind || '') + (own.fam || ''))) continue; for (const [x, y] of D.sectionCells[id]) soil[y * C + x] = 1; } return soil;
+}
+/* The numbers of the land, all of them, from the baked file: { H, W, hf, a, c, q, lines }. It touches neither page nor card: a helper beside the page does it (09-work.js). */
+function landSize(head) { HN = head.n; L0 = head.l0; LS = head.size; }
+function landNumbers(F, zone, soil) {
+  const { head } = F, n = head.n * head.n, N = head.n; landSize(head);
   const H = new Float32Array(n), W = new Float32Array(n), hf = new Float32Array(n * 4), gk = head.groundK || 100, lo = head.lo, k16 = head.span / 65535;
   for (let j = 0, q = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, q++) { v = v + F.h16[q] + (F.h16[n + q] << 8) & 65535; const h = lo + v * k16, lv = F.level[q]; let w = lv ? lv / 20 - 1 : -.2; if (F.shore[q] < 126 && w > h - .06) w = h - .1; H[q] = h; W[q] = w; hf[q * 4] = h; hf[q * 4 + 1] = w; hf[q * 4 + 2] = (F.road[q] - 128) / gk; hf[q * 4 + 3] = (F.hard[q] - 128) / gk; } }
   // where a stream drops from one level to the next its sheet lies on the rock all the way down (else it would sink through the lip in spikes)
   { const lv = F.level, R = 5; for (let j = R; j < N - R; j++) for (let i = R, q = j * N + R; i < N - R; i++, q++) { if (F.shore[q] < 124 || F.salt[q] < 128 || !lv[q]) continue; let a = lv[q], b = a; for (const o of [R, -R, R * N, -R * N, 2, -2, 2 * N, -2 * N]) { const l = lv[q + o]; if (l && F.shore[q + o] >= 124) { if (l < a) a = l; if (l > b) b = l; } } if (b - a < 6) continue; let w = Math.max(W[q], H[q] + .13); const low = a / 20 - 1, over = w - H[q]; if (w > low + .2 && over > .45) { const e = clamp((over - .45) / .5, 0, 1); w = Math.max(low, w + (H[q] + .13 - w) * e * e * (3 - 2 * e)); } if (Math.abs(w - W[q]) > .002) { W[q] = w; hf[q * 4 + 1] = w; } } }
-  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.hf = hf;
+  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N);
   // which country a cell is in, softened, and where the beds are dug
-  const cell = gardenIslandCells6(), C = Math.round(Math.sqrt(cell.zone.length)), forest = new Float32Array(C * C), moor = new Float32Array(C * C), soil = new Uint8Array(C * C), tmp = new Float32Array(C * C);
-  for (let i = 0; i < C * C; i++) { const z = cell.zone[i]; forest[i] = z === 1 || z === 3 ? 1 : 0; moor[i] = z === 5 ? 1 : 0; }
+  const C = Math.round(Math.sqrt(zone.length)), forest = new Float32Array(C * C), moor = new Float32Array(C * C), tmp = new Float32Array(C * C);
+  for (let i = 0; i < C * C; i++) { const z = zone[i]; forest[i] = z === 1 || z === 3 ? 1 : 0; moor[i] = z === 5 ? 1 : 0; }
   const soft = (a) => { for (let t = 0; t < 2; t++) for (const [s, o] of [[1, C], [C, 1]]) { for (let r = 0; r < C; r++) { let sum = a[r * o] * 5; for (let i = 1; i <= 4; i++) sum += a[r * o + i * s]; for (let i = 0; i < C; i++) { tmp[i] = sum / 9; sum += a[r * o + Math.min(C - 1, i + 5) * s] - a[r * o + Math.max(0, i - 4) * s]; } for (let i = 0; i < C; i++) a[r * o + i * s] = tmp[i]; } } }; soft(forest); soft(moor);
-  for (const id in D.sectionCells) { const own = D.retainedSectionEntitlements.find(e => e.id === id); if (own && !/bed|veg|crop|plot|patch|row/.test((own.kind || '') + (own.fam || ''))) continue; for (const [x, y] of D.sectionCells[id]) soil[y * C + x] = 1; }
   const a = new Uint8Array(n * 4), c = new Uint8Array(n * 4), per = N / LS;
   for (let j = 0, q = 0; j < N; j++) { const cy = clamp(L0 + (j + .5) / per, 0, C - .01), v = clamp(cy - .5, 0, C - 1.01), jy = v | 0, fv = v - jy, row = (cy | 0) * C; for (let i = 0; i < N; i++, q++) {
     const cx = clamp(L0 + (i + .5) / per, 0, C - .01), u = clamp(cx - .5, 0, C - 1.01), ix = u | 0, fu = u - ix, k = jy * C + ix, z = q * 4, w0 = (1 - fu) * (1 - fv), w1 = fu * (1 - fv), w2 = (1 - fu) * fv, w3 = fu * fv, sf = F.surf[q]; a[z] = F.soft[q]; a[z + 1] = F.wear[q]; a[z + 2] = 256 - F.shore[q] > 255 ? 255 : 256 - F.shore[q]; a[z + 3] = soil[row + (cx | 0)] ? 255 : 0;
     c[z] = (forest[k] * w0 + forest[k + 1] * w1 + forest[k + C] * w2 + forest[k + C + 1] * w3) * 255; c[z + 1] = (moor[k] * w0 + moor[k + 1] * w1 + moor[k + C] * w2 + moor[k + C + 1] * w3) * 255; c[z + 2] = sf & 64 ? 150 : 0; c[z + 3] = F.salt[q]; } }
+  // whose stones lie where, and how far along and across that street: whole numbers, read by themselves (11-surfaces.js)
+  const q = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { q[k * 4] = F.kind[k] | F.bond[k] << 8; q[k * 4 + 1] = F.run[k]; q[k * 4 + 2] = F.side[k]; q[k * 4 + 3] = F.turn[k] | F.raise[k] << 8; }
+  if (L.letDown) L.letDown(hf, F); return { H, W, hf, a, c, q, lines: L.lines };
+}
+function buildLand() {
+  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), N = F.head.n; landSize(F.head); let B = V.baked('land'); if (!B) { const zone = gardenIslandCells6().zone; B = landNumbers(F, zone, soilCells(Math.round(Math.sqrt(zone.length)))); } const { H, W, hf, a, c, q } = B;
+  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.hf = hf; L.lines = B.lines;
   const tex = (d) => { const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); L.A = a; L.B = c;
-  // whose stones lie where, and how far along and across that street: whole numbers, read by themselves (11-surfaces.js)
-  { const q = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { q[k * 4] = F.kind[k] | F.bond[k] << 8; q[k * 4 + 1] = F.run[k]; q[k * 4 + 2] = F.side[k]; q[k * 4 + 3] = F.turn[k] | F.raise[k] << 8; } const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
-  if (L.letDown) L.letDown(hf, F);
+  { const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
   const ht = L.tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.FloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
   const sSalt = sampler(F.salt, N), sShore = sampler(F.shore, N); L.seaDist = (x, y) => (sSalt(x, y) - 128) / 12; L.shoreDist = (x, y) => (128 - sShore(x, y)) / 24; L.freshDist = (x, y) => { const d = L.shoreDist(x, y), s = L.seaDist(x, y); return d < s - .25 ? d : Math.max(d, s > 2 ? d : 4); };
   U.uMap.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); L.ms = performance.now() - t0;

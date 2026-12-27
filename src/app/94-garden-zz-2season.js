@@ -198,6 +198,7 @@ function _gtgFallSvg(season) {
   return s;
 }
 function _gtgGround(m) {
+  if (window.GardenVale3D && GardenVale3D.wanted()) return;   // (the 3D world has its own leaves, petals and ice)
   const svg = typeof _gw !== 'undefined' ? _gw.svg : null, objs = svg && svg.querySelector('.gd-objects'); if (!objs || !objs.parentNode) return;
   const ice = m.season === 'winter', key = m.season + '|' + gardenPierDecks(m.works || [], m).map(p => [p.id, p.x, p.y, p.w, p.h].join(',')).join(';') + '|' + gardenFun();
   let g = svg.querySelector('.tg-ground');

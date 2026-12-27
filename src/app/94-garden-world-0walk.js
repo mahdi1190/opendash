@@ -827,8 +827,8 @@ function gardenReachableFromArrival(x, y) {
     let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
     const st = (D && D.anchors && D.anchors.start) || W.start || { x: C / 2, y: R / 2 };
     let s0 = -1; for (let r = 0; r <= 6 && s0 < 0; r++) for (let dy = -r; dy <= r && s0 < 0; dy++) for (let dx = -r; dx <= r; dx++) { const cx = Math.floor(st.x) + dx, cy = Math.floor(st.y) + dy; if (cx >= 0 && cy >= 0 && cx < C && cy < R && !grid[cy * C + cx]) { s0 = cy * C + cx; break; } }
-    const seen = new Uint8Array(C * R);
-    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; seen[j] = 1; stack.push(j); } } }
+    const seen = new Uint8Array(C * R), edge = grid.shoreCells, anch = grid.anchors, plain = (i) => !(edge && edge[i]) && !(anch && anch.has(i));   // (between two plain cells the way is always clear: the same answer _gwRouteEdgeClear gives, without asking it half a million times)
+    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!(plain(i) && plain(j)) && !_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; seen[j] = 1; stack.push(j); } } }
     _gw.reachA = seen; _gw.reachAGrid = grid;
   }
   return !!_gw.reachA[y * C + x];

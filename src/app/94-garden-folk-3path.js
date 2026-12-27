@@ -21,7 +21,7 @@ function _vfpGridKey() {
 }
 function _vfpZoneOpen(x, y, areas) { try { const z = gardenIslandZoneAt(x, y); return !z || areas.includes('zn-' + z); } catch (e) { return true; } }
 /** One slice of the field's build: half the rows. Returns true when the field is whole. */
-function _vfpBuildSlice() {
+function _vfpBuildSlice(ms) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, key = _vfpGridKey();
   if (!key) return false;
   if (_vfp.key === key && _vfp.cost) return true;
@@ -29,8 +29,8 @@ function _vfpBuildSlice() {
     let areas = []; try { areas = gardenHere().areas || []; } catch (e) { areas = []; }
     _vfp.build = { key, y: 0, cost: new Float32Array(C * R), tier: new Uint8Array(C * R), grid: _gwGridNow(true), areas };
   }
-  const B = _vfp.build, t0 = performance.now(), y1 = Math.min(R, B.y + Math.ceil(R / 2));
-  for (let y = B.y; y < y1; y++) for (let x = 0; x < C; x++) {
+  const B = _vfp.build, t0 = performance.now(), until = t0 + (ms || 4); let y1 = B.y;
+  for (let y = B.y; y < R && (y === B.y || performance.now() < until); y++, y1 = y) for (let x = 0; x < C; x++) {
     const i = y * C + x;
     // (and the feet's own test at the cell's middle: a prop's solid foot inside a grid-free cell is walked round, not through)
     if ((B.grid.hard || B.grid)[i] || B.grid[i] || !_vfpZoneOpen(x, y, B.areas) || (typeof _gwFree === 'function' && !_gwFree(x + 0.5, y + 0.5))) { B.cost[i] = Infinity; B.tier[i] = 9; continue; }
@@ -68,7 +68,7 @@ function _vfpBedAt(x, y) {
   return typeof gardenFolkBedHook === 'function' ? !!gardenFolkBedHook(x, y) : false;
 }
 /** Build the cost field now if it is not there (when the day is planned: entering the garden, never mid-walk). True when it is whole. */
-function gardenFolkFieldNow() { for (let k = 0; k < 3; k++) if (_vfpBuildSlice()) return true; return false; }
+function gardenFolkFieldNow() { for (let k = 0; k < 3; k++) if (_vfpBuildSlice(1e6)) return true; return false; }
 /** Can anyone walk from a to b at all (the same piece of open ground, round water and walls)? From the cost field's pieces, labelled
  *  once a field (a flood fill, a few ms). True when there is no field yet (nothing is ruled out on a guess). */
 function gardenFolkReach(a, b) {

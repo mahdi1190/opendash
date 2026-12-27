@@ -70,13 +70,18 @@ const LEAVES = {
   palm: { tiles: null }, ivy: { L: .36, star: 5, soft: 1.4, n: 5 }, vine: { L: .42, star: 5, soft: .8, n: 4 }, laurel: { L: .36, w: t => .2 * sinp(t, .95, .7), n: 6 }, wisteria: { L: .5, pin: 5, n: 4, droop: 1 },
   pine: { needle: 'tuft', L: .36 }, larch: { needle: 'rose', L: .095 }, spruce: { needle: 'comb', L: .095 }, yew: { needle: 'flat', L: .12 }, scale: { needle: 'scale', L: .085 }, gorse: { needle: 'comb', L: .16 }, needle: { needle: 'comb', L: .2 }, heather: { needle: 'scale', L: .09 },
 };
-const SP = { layers: new Map(), data: null, tex: { value: null }, fresh: false };
+const SP = { layers: new Map(), data: null, tex: { value: null }, fresh: false, later: new Map() };
 /** The layer of a leaf's pictures, painted the first time it is asked for. */
 function sprigLayer(kind) {
   if (!LEAVES[kind]) kind = 'round'; if (SP.layers.has(kind)) return SP.layers.get(kind); const l = SP.layers.size; if (l >= SPL) return 0; SP.layers.set(kind, l);
-  if (!SP.data) { SP.data = new Uint8Array(SPN * SPN * 4 * SPL); const t = SP.tex.value = new THREE.DataArrayTexture(SP.data, SPN, SPN, SPL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; SP.fresh = true; }
-  const px = paintSprig(kind); SP.data.set(px, l * SPN * SPN * 4); const t = SP.tex.value; if (!SP.fresh) t.addLayerUpdate(l); t.needsUpdate = true; return l;
+  if (!SP.data) { SP.data = new Uint8Array(SPN * SPN * 4 * SPL); const t = SP.tex.value = new THREE.DataArrayTexture(SP.data, SPN, SPN, SPL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; SP.fresh = true; t.onUpdate = () => { SP.fresh = false; }; }
+  const H = V.helpers, k = 'sprig:' + kind, px = V.baked(k); if (px) sprigIn(l, px); else if (H && H.busy(k)) { SP.later.set(kind, l); H.on = sprigsCome; SP.tex.value.needsUpdate = true; } else sprigIn(l, paintSprig(kind)); return l;
 }
+function sprigIn(l, px) { SP.data.set(px, l * SPN * SPN * 4); const t = SP.tex.value; if (!SP.fresh) t.addLayerUpdate(l); t.needsUpdate = true; }
+/** A helper has painted another leaf: into its place, if something is waiting for it. (One that will never come is painted here.) */
+function sprigsCome() { for (const [kind, l] of SP.later) { const k = 'sprig:' + kind, px = V.baked(k); if (px) { SP.later.delete(kind); sprigIn(l, px); } else if (!V.helpers.busy(k)) { SP.later.delete(kind); sprigIn(l, paintSprig(kind)); } } }
+/** True when no leaf in the picture is still waiting to be painted. */
+V.leavesIn = () => { if (SP.later.size) sprigsCome(); return !SP.later.size; };
 /* red, green: which way each leaf is turned; blue: its shade (under .16 a twig); alpha: is anything there */
 function paintSprig(kind) {
   const A = LEAVES[kind], R = rng('sprig' + kind), mk = () => { const c = document.createElement('canvas'); c.width = c.height = SPN; return c.getContext('2d', { willReadFrequently: true }); }, g = mk(), m = mk(); g.fillStyle = 'rgb(128,128,120)'; g.fillRect(0, 0, SPN, SPN); m.fillStyle = '#fff'; m.strokeStyle = '#fff';
@@ -139,8 +144,8 @@ function kindRow(o) {
 
 /* ---------- bark: ridges, plates, bands, flakes; red and green its slope, blue how high it stands, alpha its own mark ---------- */
 const BKN = 256, BKL = 8, BARK = { tex: { value: null } };
-function barkTexture() {
-  if (BARK.tex.value) return BARK.tex.value; const N = BKN, D = new Uint8Array(N * N * 4 * BKL), oct = (fx, fy, s) => { const o = new Float32Array(N * N), h = (i, j) => hash2((i % fx + fx) % fx + s * 57, (j % fy + fy) % fy + s * 131); for (let y = 0; y < N; y++) { const v = y / N * fy, j = Math.floor(v), b = v - j, tb = b * b * (3 - 2 * b); for (let x = 0; x < N; x++) { const u = x / N * fx, i = Math.floor(u), a = u - i, ta = a * a * (3 - 2 * a); o[y * N + x] = lerp(lerp(h(i, j), h(i + 1, j), ta), lerp(h(i, j + 1), h(i + 1, j + 1), ta), tb); } } return o; };
+function barkPixels() {
+  const N = BKN, D = new Uint8Array(N * N * 4 * BKL), oct = (fx, fy, s) => { const o = new Float32Array(N * N), h = (i, j) => hash2((i % fx + fx) % fx + s * 57, (j % fy + fy) % fy + s * 131); for (let y = 0; y < N; y++) { const v = y / N * fy, j = Math.floor(v), b = v - j, tb = b * b * (3 - 2 * b); for (let x = 0; x < N; x++) { const u = x / N * fx, i = Math.floor(u), a = u - i, ta = a * a * (3 - 2 * a); o[y * N + x] = lerp(lerp(h(i, j), h(i + 1, j), ta), lerp(h(i, j + 1), h(i + 1, j + 1), ta), tb); } } return o; };
   const cells = (cx, cy, s, wx, warp) => { const e = new Float32Array(N * N), id = new Float32Array(N * N), P = []; for (let j = 0; j < cy; j++) for (let i = 0; i < cx; i++) P.push([i + .1 + hash2(i + s, j + 90) * .8, j + .1 + hash2(i + 50, j + s) * .8]); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x, u = x / N * cx + (warp ? (warp[k] - .5) * wx : 0), v = y / N * cy, ci = Math.floor(u), cj = Math.floor(v); let a = 9, b = 9, n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const I = ((ci + i) % cx + cx) % cx, J = ((cj + j) % cy + cy) % cy, p = P[J * cx + I], dx = p[0] + ci + i - I - u, dy = p[1] + cj + j - J - v, d = Math.sqrt(dx * dx + dy * dy); if (d < a) { b = a; a = d; n = J * cx + I; } else if (d < b) b = d; } e[k] = b - a; id[k] = hash2(n, s + 3); } return [e, id]; };
   const f1 = oct(4, 4, 1), f2 = oct(16, 16, 2), f3 = oct(48, 48, 3), st = oct(40, 5, 4), fine = oct(96, 24, 5), wide = oct(3, 24, 6), [o1, oi] = cells(8, 2, 7, .55, f2), [o2] = cells(17, 5, 9, .5, f2), [p1, pi] = cells(5, 3, 21, .5, f2), [p2, pi2] = cells(9, 9, 31, .6, f2), [q1, qi] = cells(9, 6, 41, 1.9, f1);
   const H = [ /* 0 ridged  1 smooth  2 birch  3 plates  4 flakes  5 fibres  6 scales  7 bands */
@@ -148,7 +153,10 @@ function barkTexture() {
     (k) => { const v = Math.floor(qi[k] * 3) / 2; return [.45 + v * .22 + sstep(0, .06, q1[k]) * .16 + f3[k] * .05, v]; }, (k) => [clamp(st[k] * .75 + fine[k] * .3, 0, 1), f2[k]], (k) => [clamp(sstep(.02, .22, p2[k]) * .7 + f3[k] * .25, 0, 1), pi2[k]], (k) => [.6 + (wide[k] - .5) * .5 + (f3[k] - .5) * .14, sstep(.66, .74, wide[k])]];
   const [le] = cells(9, 26, 77, .3, f2), li = cells(9, 26, 77, .3, f2)[1], oct2 = (x, y) => { const k = y * N + x; return li[k] > .74 ? .6 + le[k] * .8 : 0; }, h = new Float32Array(N * N), a = new Float32Array(N * N), b8 = (v) => Math.max(0, Math.min(255, Math.round(v * 255)));
   H.forEach((fn, l) => { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x, r = fn(k, x, y); h[k] = r[0]; a[k] = r[1]; } for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = y * N + x, o = (l * N * N + k) * 4, sx = (h[y * N + (x + N - 1) % N] - h[y * N + (x + 1) % N]) * 3.2, sy = (h[((y + N - 1) % N) * N + x] - h[((y + 1) % N) * N + x]) * 3.2; D[o] = b8(clamp(sx, -1, 1) * .5 + .5); D[o + 1] = b8(clamp(sy, -1, 1) * .5 + .5); D[o + 2] = b8(h[k]); D[o + 3] = b8(a[k]); } });
-  const t = new THREE.DataArrayTexture(D, N, N, BKL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return (BARK.tex.value = t);
+  return D;
+}
+function barkTexture() {
+  if (BARK.tex.value) return BARK.tex.value; const N = BKN, t = new THREE.DataArrayTexture(V.baked('bark') || barkPixels(), N, N, BKL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return (BARK.tex.value = t);
 }
 
 /* ---------- small numbers, packed ---------- */
