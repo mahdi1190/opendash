@@ -35,11 +35,11 @@ V.rockMat = () => mats.rock || (mats.rock = patch(new THREE.MeshLambertMaterial(
 /* ---------- ledges standing out of a cliff: [x, top, z, w, h, d] of each block; the front is +z (down the slope), the back is in the hill, the feet go well under the ground ---------- */
 const CRAGS = [[[-.42, -.2, .02, .95, 1.05, .8], [.46, -.42, .1, .85, .95, .8], [.1, .05, -.3, .8, .8, .6]], [[0, -.3, .06, 1.5, 1.0, .85], [-.35, .1, -.24, .8, .7, .6], [.62, -.55, .2, .55, .75, .6]], [[-.5, -.45, .14, .7, .9, .7], [.2, -.12, .0, .95, 1.1, .8], [.72, -.35, .04, .5, .9, .65]], [[0, -.05, -.05, .8, 1.3, .75], [-.55, -.45, .08, .6, .85, .65], [.5, -.5, .14, .7, .8, .7]],
   [[-.1, -.38, .1, 1.9, .8, .8], [.35, -.02, -.2, 1.1, .7, .7], [-.7, -.6, .24, .6, .6, .6]], [[.05, .3, -.12, .7, 1.7, .7], [-.4, -.12, .02, .6, 1.2, .7], [.5, -.34, .12, .65, 1, .7], [.1, -.62, .32, .7, .6, .5]]];
-const cragGeo = (v) => { const k = new Kit('crag' + v), R = k.R; CRAGS[v].forEach(([x, top, z, w, h, d], i) => stone(k, w * 1.12, h, d * 1.12, { x, y: top - h + .3, z, ry: (R() - .5) * .3, rz: (R() - .5) * .08, rx: -.05, round: .1, beds: .9, bed: .2, flat: 1, det: 8, cuts: 10, c: TINT[(v + i) % 4] })); return k.build(); };
+const cragGeo = (v, det) => { const k = new Kit('crag' + v), R = k.R; CRAGS[v].forEach(([x, top, z, w, h, d], i) => stone(k, w * 1.12, h, d * 1.12, { x, y: top - h + .3, z, ry: (R() - .5) * .3, rz: (R() - .5) * .08, rx: -.05, round: .1, beds: .9, bed: .2, flat: 1, det: det || 8, cuts: 10, c: TINT[(v + i) % 4] })); return k.build(); };
 const rockGeo = (v) => { const k = new Kit('rock' + v), R = k.R; stone(k, 1.05, .62, .88, { y: -.1, ry: R() * 6, rz: (R() - .5) * .3, round: .35 + .15 * (v % 3), beds: v % 2 ? .6 : 0, det: 5, c: TINT[v % 4] }); if (v % 2) { stone(k, .5, .36, .44, { x: .56, y: -.06, z: .2, round: .4, det: 3 }); stone(k, .3, .2, .26, { x: -.5, y: -.04, z: .34, round: .5, det: 2 }); } return k.build(); };
 const screeGeo = (v) => V.scree(new Kit('scree' + v), 9, 1.5, 1.1, .3).build();
 /* what the helpers beside the page may make ahead (09-work.js) */
-V.shapes = [...CRAGS.map((_, v) => ['crag' + v, () => cragGeo(v)]), ...[0, 1, 2, 3].map(v => ['rock' + v, () => rockGeo(v)]), ...[0, 1].map(v => ['scree' + v, () => screeGeo(v)])];
+V.shapes = [...CRAGS.map((_, v) => ['crag' + v, () => cragGeo(v)]), ...CRAGS.map((_, v) => ['cragfar' + v, () => cragGeo(v, 2)]), ...[0, 1, 2, 3].map(v => ['rock' + v, () => rockGeo(v)]), ...[0, 1].map(v => ['scree' + v, () => screeGeo(v)])];
 const isRock = 'crag';
 /** How high the ledges of a cliff come at x, y (map cells), or -Infinity: whoever climbs it goes over them (94-garden-zz-7leap.js). */
 V.cragTop = (x, y) => {
@@ -49,7 +49,7 @@ V.cragTop = (x, y) => {
 };
 /** Everything of stone that lies about by itself: ledges in the steep sides, scree at their feet, boulders on the mountain. */
 V.strewRock = (inMap) => {
-  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true })); CRAGS.forEach((_, v) => V.strew('crag' + v, [{ key: 'crag' + v, geo: () => cragGeo(v), mat: V.rockMat() }], { reach: 60, room: 360, cast: true }));
+  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true })); CRAGS.forEach((_, v) => V.strew('crag' + v, [{ key: 'crag' + v, geo: () => cragGeo(v), mat: V.rockMat() }], { reach: 60, room: 360, cast: true, far: 20, low: [{ key: 'cragfar' + v, geo: () => cragGeo(v, 2), mat: V.rockMat() }] }));
   [0, 1].forEach(v => V.strew('scree' + v, [{ key: 'scree' + v, geo: () => screeGeo(v), mat: V.rockMat() }], { reach: 26, room: 260 }));
   const ways = gardenLinks().flatMap(l => l.a.layer === 0 || l.b.layer === 0 ? [[l.a.x, l.a.y, l.b.x, l.b.y]] : []), offWay = (x, y) => ways.every(([a, b, c, d]) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a + u * t - x, b + v * t - y) > 1.7; }), foot = (x, y) => typeof _m6Sdf === 'function' ? _m6Sdf(_m6Data().sdf[0], x, y) : 1;
   const slope = (x, y) => { const gx = (V.height(x + .35, y) - V.height(x - .35, y)) / .7, gz = (V.height(x, y + .35) - V.height(x, y - .35)) / (.7 * ZS); return [gx, gz, Math.hypot(gx, gz)]; };
