@@ -90,8 +90,8 @@ const HOLE_CUT = `if (uHole.w * uHoleK > .5 && vWp.y > uHead.y + .3) { float ah 
 /* A crown over you opens much wider than a wall does. */
 const CROWN_CUT = HOLE_CUT.replace('smoothstep(.2, .3,', 'smoothstep(.36, .54,').replace('uHole.w * uHoleK > .5', 'uHole.w > 0.').replace(' / max(.04, uHoleK)', '').replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.72, 1., hd)');
 /* A whole tree goes when its crown comes between you and the picture, never a ring of loose leaves: crown = how high its middle is, how wide and how tall it is from there. Its foot and its shadow stay. vCut < 0: no crown known, the hole does it. */
-const WHOLE_V = `attribute vec4 crown; varying float vCut; float gLens = 1.; uniform vec4 uHole; uniform float uNearCut; float wholeCut(mat4 m){ if (crown.y <= 0.) return -1.; float s = length(m[1].xyz), R = crown.y * s; vec3 k = vec3(1., crown.y / crown.z, 1.), c = m[3].xyz + vec3(0., crown.x * s, 0.), h = uHead + vec3(0., .8, 0.), a = (c - h) * k, l = (cameraPosition - h) * k; float near = smoothstep(R * .95 + uNearCut * .4, R * 1.1 + uNearCut * .54 + .4, length((cameraPosition - c) * k)); if (uHole.w <= 0.) return 1.; gLens = smoothstep(.3, .75, near); near = min(near, smoothstep(R, R * 1.25 + .4, length(a))); l = normalize(l); float t = dot(a, l), d = length(a - l * t); return smoothstep(.3, .75, min(near, max(smoothstep(R * .85, R * 1.1 + .5, d), 1. - smoothstep(-R * .35, R * .25, t)))); }\n`;
-const CROWN_ALL = `if (vCut < 0.) { ${CROWN_CUT} } else { v3Cut = min(v3Cut, vCut); if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.36, .54, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard; }`;
+const WHOLE_V = `attribute vec4 crown; varying float vCut; float gLens = 1.; uniform vec4 uGone[16]; float wholeCut(mat4 m){ if (crown.y <= 0.) return -1.; float q = 1.; for (int i = 0; i < 16; i++) { vec4 g = uGone[i]; if (g.z + g.w > 0. && abs(g.x - m[3].x) + abs(g.y - m[3].z) < .08) { q = 1. - g.z; gLens = 1. - g.w; } } return q; }\n`;
+const CROWN_ALL = `if (vCut < 0.) { ${CROWN_CUT} } else { v3Cut = min(v3Cut, min(vCut, vLens)); if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.16, .24, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard; }`;
 /* (Only what is right against the lens fades by nearness: cut further off, a house below you lost its roof.) */
 /* A tree's wood: the trunk opens as a wall does, and every branch over you goes with the leaves it carried. */
 const WOOD_CUT = 'if (uHole.w > 0. && vWp.y > uHead.y + .9 && gl_FragCoord.z < uHole.z) v3Cut = min(v3Cut, max(smoothstep(.72, 1., length((gl_FragCoord.xy - uHole.xy) / (uHole.w * 2.5))), 1. - smoothstep(uHead.y + .9, uHead.y + 1.7, vWp.y))); ' + HOLE_CUT;
@@ -119,7 +119,7 @@ V.cord = (n, color, px) => {
 V.mesh = (g, mat, o) => { const m = new THREE.Mesh(g instanceof Kit ? g.build() : g, mat || mats.solid); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };
 
 /* ---------- many of the same thing: every place is kept, only those near the camera are sent to the card ---------- */
-const scatters = [];
+const scatters = V.scatters = [];
 class Scatter {
   /** parts: [{geo, mat, depth}] drawn together at every site; reach: how far from the focus they are still drawn. */
   constructor(parts, group, o) { o = o || {}; this.sites = []; this.parts = parts; this.group = group; this.reach = o.reach || 60; this.cast = o.cast !== false; this.meshes = null; scatters.push(this); }
