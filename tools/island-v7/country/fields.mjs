@@ -72,7 +72,7 @@ export const THINGS = [
   // the pickers' stall
   ['stall-flowers', 295.6, 211.8, 180, 'pickers-stall', 'Pick Your Own, Pay Your Own'], ['crates-flowers', 297.6, 211.8, 180], ['baskets', 293.4, 211.8, 180], ['menu-board', 291.8, 211.2, 180],
   // rewards of the maze: a gong at the wrong end, a bench at the other wrong end
-  ['gong', 347, 214.1, 180, 'maze-gong', 'The Gong of Defeat'], ['iron-bench', 351.8, 216.4, 90, 'maze-bench', 'Sit Down and Think'],
+  ['gong', 347, 214.3, 90, 'maze-gong', 'The Gong of Defeat'],
   // the scarecrow took early retirement: his back to the field, his face to the sea
   ['scarecrow', 356.2, 221.4, 270, 'retired-scarecrow', 'The Scarecrow, Retired'], ['deckchair', 356.2, 223, 270], ['deckchair', 354.6, 220.4, 270],
   ['long-bench', 308.7, 189.9, 0, null, 'The Colour Bench']];

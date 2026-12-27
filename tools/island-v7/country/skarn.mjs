@@ -92,7 +92,7 @@ export const THINGS = [
   // 7. the shoulder: coffee, sledges and people telling each other how it went
   ['cafe-set', 178.2, 50.9, 0], ['cafe-set', 180.6, 50.2, 90], ['cafe-parasol', 178.6, 52.8, 0], ['cafe-set', 181, 52.2, 0], ['menu-board', 183.2, 52.2, 0], ['coin-viewer', 176.8, 52.4, 0], ['deckchair', 188.4, 50.4, 90], ['deckchair', 188.5, 51.7, 80], ['street-sledge', 183.2, 55.7, 20], ['street-sledge', 184.2, 50.1, 70],
   // 8. the ice tarn
-  ['brazier', 215.4, 55.7, 0], ['long-bench', 217.4, 55.9, 0], ['log-pile', 209.8, 57, 90], ['long-bench', 208.7, 60, 270], ['finger-post', 209.6, 66.4, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
+  ['brazier', 211.4, 56.4, 0], ['log-pile', 209.8, 57, 90], ['finger-post', 209.6, 66.4, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
   // 9. the last ridge: cairns on both sides, and the gloves
   ...all('cairn-small', 0, [[179.8, 47.5], [173, 45.5], [167.7, 48.1], [160.9, 47], [155.2, 48.8], [149, 47.6], [143.1, 45.6], [137.4, 42.6], [141.6, 36.9]]), ['bunting', 164.4, 47.4, 85], ['bunting', 146, 45.6, 105], ['bunting', 138.4, 40.6, 25],
   // 10. the top
