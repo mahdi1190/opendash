@@ -29,7 +29,7 @@ city({
     away: ['You were gone a week. I had begun to bind your things.'],
     gift: { love: ['Honey, or lavender, or both. You have been asking about me.'], like: ['That will do nicely.'], cold: ['A fish. In a paper shop.'] },
     heart: ['You may use my name. The first one.', 'The key is under the wrong pot. You will know which one is wrong.', 'There is a cupboard here that is only pages. Some day somebody will want them back. I should like you to know which cupboard.', 'Here. I made it for you. There is nothing in it. That is rarer than you think.'],
-    about: { 'bastian-roe': ['He will tell you he paid. He has a lovely voice for it.', 'He played under my floor for a year. When he stopped I could not sleep. I have not told him either thing.'], 'nell-varr': ['My daughter thinks I fix books. Do not correct her. She has her father’s sense of justice and it did him no good.'] },
+    about: { 'wendel-stroop': ['There is a man at the Orrinbridge post who finds people with no address. I hope that he never looks for a page.'], 'magnus-orrery': ['A lighthouse sent me a book. I took a page out, and it has been in my head ever since. Somebody has set it to a hymn.'], 'horatio-inchbald': ['Inchbald’s sheets come to me square and clean. I sent one lot back unbound. He knows which. My husband could count, you see. It was the only thing wrong with him.'], 'constance-ilk': ['I put a page in for once, instead of taking one out. She counted the money onto the table. I looked at her hands and gave it back. She has never forgiven me for either.'], 'bastian-roe': ['He will tell you he paid. He has a lovely voice for it.', 'He played under my floor for a year. When he stopped I could not sleep. I have not told him either thing.'], 'nell-varr': ['My daughter thinks I fix books. Do not correct her. She has her father’s sense of justice and it did him no good.'] },
     asleep: ['...page nine...'], note: ['Back at four. If it is urgent, it was urgent yesterday.'], leaving: ['Pull the door. It sticks. So do I, they say.'] } });
 city({
   id: 'bastian-roe', name: 'Bastian Roe', age: 44, trade: 'cellist, for now', base: 'musician', temper: 'warm',
@@ -60,7 +60,7 @@ city({
     away: ['I told everybody you had been murdered. It passed the evenings.'],
     gift: { love: ['You know what I think of when I taste this? No. No, I shan’t say. But thank you.'], like: ['For me? I shall owe you. It is a figure of speech.'], cold: ['A vegetable. You have been talking to Odile.'] },
     heart: ['Call me Bas. The people who call me Bastian want something back.', 'I leave the door unlocked. There is nothing to steal but the one thing, and nobody would believe you.', 'It is not the same model of cello. It is the same cello. There. I said it to somebody.', 'Take it. If I keep it I shall only sell it, and then I shall have to tell you it was stolen.'],
-    about: { 'odile-varr': ['She leaves bread at my door. She thinks I think it is the baker.'], 'wilhelmina-stokes': ['Billie pays me in soup and never asks for a happy one. She is the last great patron of the arts.'] },
+    about: { 'ambrose-wyke': ['Ambrose buys my fiddle, and I am a rich man until Thursday! Then he sells it back to me for less. He says that it is business. He is a terrible, terrible businessman.'], 'odile-varr': ['She leaves bread at my door. She thinks I think it is the baker.'], 'wilhelmina-stokes': ['Billie pays me in soup and never asks for a happy one. She is the last great patron of the arts.'] },
     asleep: ['...from the top, gentlemen...'], note: ['Playing at the Drowner. Come and be sad with us, there is stew.'], leaving: ['Mind your head on the beam. And the next beam. And the second-floor widow.'] } });
 city({
   id: 'nell-varr', name: 'Nell Varr', age: 33, trade: 'tram driver', base: 'clerk', temper: 'blunt',
@@ -88,7 +88,7 @@ city({
     away: ['Kept your seat. Not really. But I looked at it.'],
     gift: { love: ['Now that has a bit of bite. You are all right.'], like: ['Ta. That goes in the pan.'], cold: ['Flowers. What do I do, water it? Fine. Fine.'] },
     heart: ['Ride for nothing. If the inspector gets on, you are my cousin.', 'I told you about the bell for the twelfth stop. I do not tell people that.', 'I followed her on Friday. My mother. She burned something behind the town hall, and she was careful to burn it badly.', 'Take the lamp. It is off the old number 1. It was still lit when we found it.'],
-    about: { 'odile-varr': ['She thinks I do not know. She raised me on proof reading. I know.'] },
+    about: { 'horatio-inchbald': ['The printer rides to the end and back when it rains. He asked if I was Varr’s girl. I said yes. He got off. It was not a stop.'], 'josiah-obare': ['Obare swaps with me. He gets the mornings. I drove his evenings for a month, and I never said why, and he brought me soup, and he never said why.'], 'odile-varr': ['She thinks I do not know. She raised me on proof reading. I know.'] },
     asleep: ['...hold tight please...'], note: ['On shift. Or asleep. Neither one wants company.'], leaving: ['Mind the gap. Force of habit.'] } });
 city({
   id: 'cornelius-aske', name: 'Cornelius Aske', age: 67, trade: 'clockmaker', base: 'keeper', temper: 'precise',
@@ -144,7 +144,7 @@ city({
     away: ['I looked for your name among the Smiths.'],
     gift: { love: ['Do you know what this is? You do. And you gave it to me with your bare hands. We shall get on.'], like: ['Fresh. Thank you. That is worth more than what is in the drawers.'], cold: ['Sweet things. I see what they do to people.'] },
     heart: ['Come round the counter. You will find it is just a floor.', 'If you ever have to leave in a hurry, tap twice. I shall not ask, and there will be a bag.', 'It was a good forgery. I admired it. That is the part I cannot tell the priest.', 'Grow it somewhere shady. It heals nothing at all. I find that restful.'],
-    about: { 'greta-hallam': ['Greta knows. She has never said what she knows, and she buys her bandages here.'], 'jasper-cole': ['He buys sleeping drops for a man who, I think, does not live there.'] },
+    about: { 'cuthbert-fennimore': ['He sells water. I have read the label to the end. It is the most honest thing in the trade.'], 'greta-hallam': ['Greta knows. She has never said what she knows, and she buys her bandages here.'], 'jasper-cole': ['He buys sleeping drops for a man who, I think, does not live there.'] },
     asleep: ['...no, that one is mine...'], note: ['Closed. If it cannot wait, tap twice.'], leaving: ['Go out as if you had bought soap.'] } });
 city({
   id: 'hob-garrity', name: 'Hob Garrity', age: 48, trade: 'docker', base: 'docker', temper: 'blunt',
@@ -171,5 +171,5 @@ city({
     away: ['Thought the river had you.'],
     gift: { love: ['...That is a proper one. That is a really proper one.'], like: ['Good. I will eat that.'], cold: ['It is grass.'] },
     heart: ['You can have the good mug.', 'Told them on the quay: anything falls near you, it answers to me.', 'Read me something. Not the letter. Anything. ...Slower.', 'It was off her bow. They said take what you like, there is no one to ask. I never knew where to put it. You have a garden.'],
-    about: { 'wilhelmina-stokes': ['Billie gave me a job the week nobody would look at me. Cellar did not need mending. I broke it a bit so it would.'], 'anton-brask': ['He sold the tickets. That is all. Somebody sold the tickets.'] },
+    about: { 'brita-skaal': ['Woman out on the island sends the tallies home. No letter. Mine is on the mantel. She has not asked for it. That is how I know she looks.'], 'wilhelmina-stokes': ['Billie gave me a job the week nobody would look at me. Cellar did not need mending. I broke it a bit so it would.'], 'anton-brask': ['He sold the tickets. That is all. Somebody sold the tickets.'] },
     asleep: ['...forty-one here... here...'], note: ['DOK'], leaving: ['Go on, then. Step’s loose. I like it loose, you hear people.'] } });

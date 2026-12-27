@@ -32,7 +32,7 @@
    nothing here calls Claude or reads friends' data.
    ============================================================ */
 const _GD_H = 3600000, _GD_DAY = 86400000;
-const _gd = { rev: 0, obj: null, memo: null, memoKey: '', wallet: null, walletKey: '', act: null, actKey: '', undo: [],
+const _gd = { asked: 0, rev: 0, obj: null, memo: null, memoKey: '', wallet: null, walletKey: '', act: null, actKey: '', undo: [],
   tickT: 0, tickBusy: false, paintQ: 0, seenVisit: '', lastToastAt: 0 };
 
 /* ---------- state ---------- */
@@ -52,6 +52,7 @@ function _gdG() {
   const g = state.garden;
   // a newer copy from another tab or device replaces the object: forget what was worked out from the old one
   if (_gd.obj !== g) { _gd.obj = g; _gd.rev++; _gd.memoKey = ''; _gd.walletKey = ''; }
+  else if (++_gd.asked & 63) return g;   // (asked hundreds of times a frame: its shelves are looked over every 64th time)
   for (const k of _GD_MAPS) if (!g[k] || typeof g[k] !== 'object' || Array.isArray(g[k])) g[k] = {};
   if (!g.v) g.v = 1;
   return g;
@@ -69,7 +70,8 @@ function _gdWeekFrom(iso) {
 }
 function _gdEmit(kind, detail) { try { document.dispatchEvent(new CustomEvent('opendash:garden', { detail: Object.assign({ kind }, detail || {}, { name: kind }) })); } catch (e) { /* old browser */ } }
 function gardenFun() { try { return typeof memFunLevel === 'function' ? memFunLevel() : 'subtle'; } catch (e) { return 'subtle'; } }
-function gardenMotionOn() { return !(window.Motion && Motion.prefersReduced && Motion.prefersReduced()) && gardenFun() !== 'off'; }
+let _gdMotion = true, _gdMotionAt = -1e9;
+function gardenMotionOn() { const t = performance.now(); if (t - _gdMotionAt > 250) { _gdMotionAt = t; _gdMotion = !(window.Motion && Motion.prefersReduced && Motion.prefersReduced()) && gardenFun() !== 'off'; } return _gdMotion; }   // (asked by everything that moves: looked up four times a second)
 function _gdSouth() { try { return gardenSouthern(typeof Clock !== 'undefined' ? Clock.zone() : ''); } catch (e) { return false; } }
 
 /** Save, forget the memos, repaint what shows the garden. */

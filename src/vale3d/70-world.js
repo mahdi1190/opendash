@@ -7,10 +7,26 @@ const W3 = V.world = { items: new Map(), props: new Map(), cards: new Map() };
 const _box = new THREE.Box3(), _hit = new THREE.Vector3();
 /* A thing in the world: key, mesh, its foot, and a box for the pointer. */
 function placeItem(key, kind, id, node, x, y, o) {
-  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); S.things.add(node);
+  if (V.slicing && V.slicing.key === key) { V.slicing.key = ''; dropItem(key); }   // (what stood here stands until its successor is ready, however many frames that takes)
+  o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); (o.moves ? S.things : cellFor(x, y * ZS)).add(node);
   const b = new THREE.Box3().setFromObject(node); node.traverse(n => { const l = n.userData.leaves; if (!l) return; delete n.userData.leaves; for (const m of l) { m.matrixAutoUpdate = false; n.add(m); m.updateMatrixWorld(true); } }); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12, floor: o.floor || 0 }; if (V.seesFloor && !V.seesFloor(it.floor)) node.visible = false;   // (made while you are on another floor: it waits for you)
+  if (node.parent && node.parent.isCell) node.parent.box.union(it.box);
   W3.items.set(key, it); return it;
 }
+/* What stands still is kept in blocks of 14 units, so that a block nobody sees is passed over whole, by the picture and by the sun's: of a thousand things a fifth is in view. */
+const CELLS = W3.cells = new Map(), CELL = 14, _cf = new THREE.Frustum(), _cs = new THREE.Frustum(), _cm = new THREE.Matrix4(), _cb = new THREE.Box3();
+function cellFor(x, z) { const k = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let c = CELLS.get(k); if (c && c.parent === S.things) return c; c = new THREE.Group(); c.name = 'cell'; c.isCell = true; c.matrixAutoUpdate = false; c.box = new THREE.Box3(); c.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; CELLS.set(k, c); S.things.add(c); return c; }
+let cellTurn = 0; const _csp = new THREE.Sphere();
+/** How far a block really reaches: landmarks grow after they are placed, lids open, so one block a frame is measured again. */
+function measure(c) { const b = c.box.makeEmpty(); c.traverse(n => { const g = n.geometry; if (!g) return; if (!g.boundingSphere) g.computeBoundingSphere(); _csp.copy(n.boundingSphere || g.boundingSphere); if (!(_csp.radius >= 0)) return; _csp.applyMatrix4(n.matrixWorld); b.expandByPoint(_cv.copy(_csp.center).addScalar(_csp.radius)); b.expandByPoint(_cv.copy(_csp.center).addScalar(-_csp.radius)); }); }
+const _cv = new THREE.Vector3();
+/** Something that stands still and belongs to no list of ours: into the block it stands in (its position is where it stands). */
+V.standIn = (n) => { const c = cellFor(n.position.x, n.position.z); c.box.makeEmpty(); c.add(n); return n; };
+V.cullCells = () => {
+  const c = S.camera, h = S.sun.shadow.camera; c.updateMatrixWorld(); _cf.setFromProjectionMatrix(_cm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _cs.setFromProjectionMatrix(_cm.multiplyMatrices(h.projectionMatrix, h.matrixWorldInverse));
+  { const n = CELLS.size; if (n) { cellTurn = (cellTurn + 1) % n; let i = 0; for (const q of CELLS.values()) if (i++ === cellTurn) { if (!q.visible) { q.visible = true; q.updateMatrixWorld(); } measure(q); break; } } }
+  for (const [k, q] of CELLS) { if (!q.children.length) { q.removeFromParent(); CELLS.delete(k); continue; } _cb.copy(q.box).expandByScalar(2.5); q.visible = q.box.isEmpty() || _cf.intersectsBox(_cb) || _cs.intersectsBox(_cb); }
+};
 /* The building queue: nearest first, a few milliseconds a frame, so nothing the world needs ever stops the picture. What it replaces stands until it is ready. */
 const seedOf = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const QUEUE = W3.queue = new Map();
@@ -19,10 +35,10 @@ function wantItem(key, sig, x, y, make) { const it = W3.items.get(key); if (it &
 V.buildNear = (ms, far) => { runQueue(ms); const f = U.uFocus.value; for (const q of QUEUE.values()) if (Math.hypot(q.x - f.x, q.y * ZS - f.z) < far) return false; return true; };
 function runQueue(ms) {
   if (!QUEUE.size) return; ms = V.mayTake('things', ms); if (!ms) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
-  for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); const t1 = performance.now(); try { q.make(); V.dear(q.key + (q.kind ? ' ' + q.kind : ''), performance.now() - t1); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) break; } V.took(t0);
+  for (const q of L) { QUEUE.delete(q.key); const t1 = performance.now(), old = W3.items.get(q.key), Z = V.playing && V.sliceMake && V.frame > 90 ? q.sl || (q.sl = {}) : null; if (Z) { Z.first = 1; Z.until = t0 + ms; Z.key = q.key; } else dropItem(q.key); V.slicing = Z; try { try { q.make(); } finally { V.slicing = null; } if (Z && old && W3.items.get(q.key) === old) dropItem(q.key); V.dear(q.key + (q.kind ? ' ' + q.kind : ''), performance.now() - t1); } catch (e) { if (e === V.PAUSE) { if (!QUEUE.has(q.key)) QUEUE.set(q.key, q); break; } const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) break; } V.took(t0);
 }
 V.runQueue = runQueue; V.wantItem = wantItem;
-function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
+function dropItem(key) { const it = W3.items.get(key); if (!it) return; it.node.removeFromParent(); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
 /** What stands outside: a street thing is drawn in its page (54-street-0pool.js), the rest as ever. */
 const built = (id, o) => V.poolBuild && V.poolBuild(id, o, 1) || build(id, o);
@@ -31,9 +47,11 @@ V.PARTS = V.PARTS || {};
 
 /* ---------- cards: the old drawing, stood up, facing the camera ---------- */
 let cardCss = null; const cardTex = new Map();
+/** What the old drawings need of the page's own styles: gathered once, while the garden is still covered. */
+V.cardStyle = function () { if (cardCss != null) return; cardCss = ''; try { const want = /\.(gd|gl|gva|gba|gca|gcp|gb|gda|wd|vf|gt)-/; for (const st of document.styleSheets) { let rules; try { rules = st.cssRules; } catch (e) { continue; } for (const r of rules) { const s = r.selectorText; if (s && s.length < 400 && want.test(s)) { const t = r.style.cssText; if (/fill|stroke|opacity|font|display/.test(s + t)) cardCss += s + '{' + t.replace(/animation[^;]*;?/g, '') + '}'; } } } } catch (e) { /* plain */ } };
 function cardFor(svg, done) {
   if (cardTex.has(svg)) { const c = cardTex.get(svg); c.t ? done(c) : c.q.push(done); return; } const c = { q: [done], t: null }; cardTex.set(svg, c); if (cardTex.size > 260) cardTex.delete(cardTex.keys().next().value);
-  if (cardCss == null) { cardCss = ''; try { const want = /\.(gd|gl|gva|gba|gca|gcp|gb|gda|wd|vf|gt)-/; for (const st of document.styleSheets) { let rules; try { rules = st.cssRules; } catch (e) { continue; } for (const r of rules) if (r.selectorText && r.selectorText.length < 400 && want.test(r.selectorText) && /fill|stroke|opacity|font|display/.test(r.cssText)) cardCss += r.selectorText + '{' + r.style.cssText.replace(/animation[^;]*;?/g, '') + '}'; } } catch (e) { /* plain */ } }
+  V.cardStyle();
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); holder.style.cssText = 'position:absolute;left:-9999px;top:0;width:400px;height:400px;overflow:visible'; holder.setAttribute('viewBox', '-200 -300 400 400'); const wrap = document.createElementNS('http://www.w3.org/2000/svg', 'g'); wrap.innerHTML = svg; holder.appendChild(wrap); document.body.appendChild(holder); let b; try { b = wrap.getBBox(); } catch (e) { b = null; } holder.remove(); if (!b || !(b.width > .5) || !(b.height > .5)) { c.dead = true; return; }
   const pad = 2, x = b.x - pad, y = b.y - pad, w = b.width + pad * 2, h = b.height + pad * 2, k = Math.min(6, 384 / Math.max(w, h)), src = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${w * k}" height="${h * k}" viewBox="${x} ${y} ${w} ${h}"><style>${cardCss.replace(/[<&]/g, '')}</style>${svg}</svg>`, im = new Image();
   im.onload = () => { const t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; Object.assign(c, { t, x, y, w, h }); for (const f of c.q) f(c); c.q = []; }; im.onerror = () => { c.dead = true; }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src);

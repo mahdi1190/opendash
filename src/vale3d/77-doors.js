@@ -88,7 +88,8 @@ VB.frames.push(function doors(dt, t) { for (const d of active) if (d.gone || !d.
 
 /* ---------- into the world: the leaves leave the mesh as each building is made ---------- */
 const make0 = V.make; let taking = null, build0 = build, place0 = placeItem, drop0 = dropItem;
-V.make = function (id, o) { const was = making; making = id; let k; try { k = make0(id, o); } finally { making = was; } if (taking) { const cuts = cutOut(k); if (cuts) taking.push(...cuts); } return k; };
+V.slicing9 = (L, id, o) => { const was = making; making = id; try { return V.sliceMake(L, id, o); } finally { making = was; } };
+V.make = function (id, o, whole) { const was = making, L = V.slicing; making = id; let k; try { if (L && L.first && !whole && !V.sliceWhole.has(id)) { L.first = 0; k = V.sliceMake(L, id, o); } else k = make0(id, o); if (whole) return k; } finally { making = was; } if (taking) { const cuts = cutOut(k); if (cuts) taking.push(...cuts); } return k; };
 build = function (id, o, mat) { const was = taking; taking = []; let q, C; try { q = build0(id, o, mat); } finally { C = taking; taking = was; } if (C.length) { q.g.userData.parts = C.map(c => { const d = new Door(c, null); q.g.add(d.node); d.model = id; d.room = /hall|museum|chapel/.test(id) ? 'hall' : /ice|sunk|tower/.test(id) ? 'cold' : /smoke|bothy/.test(id) ? 'red' : 'cosy'; return d; }); if (!(o && o.roof)) q.g.scale.y = grown(C); } return q; };
 /** How much taller a building is made so that a grown person fits under its door. (One built to a set roof height is left alone.) */
 function grown(C) { let h = 9; for (const c of C) if (c.name === 'leaf' && c.pos.y < .5) h = Math.min(h, c.h); return h < 1.18 ? clamp(1.18 / h, 1, 1.32) : 1; }

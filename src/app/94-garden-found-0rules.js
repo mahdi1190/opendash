@@ -18,7 +18,7 @@
    ============================================================ */
 const FO_OPS_MAX = 12, FO_TEXT_MAX = 2700, FO_ROW_MAX = 1500;
 const FO_ASK = Object.freeze(['hi', 'set', 'del', 'many', 'do']), FO_TOLD = Object.freeze(['fresh', 'row', 'del', 'many', 'ready', 'no', 'said']);
-const FO_KEY = /^(l|e|t|w|a|h|s|v|q|nw|r|g|k|day)(\.[A-Za-z0-9][A-Za-z0-9_-]{0,31}){0,2}$/;
+const FO_KEY = /^(l|e|t|w|a|h|s|v|q|nw|r|g|k|pn|day)(\.[A-Za-z0-9][A-Za-z0-9_-]{0,31}){0,2}$/;
 const _foInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, _foObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const _foId = (v, n) => typeof v === 'string' && v.length <= (n || 32) && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(v), _foDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
 const _foName = (v) => typeof v === 'string' && v.length <= 32 && foText(v, 32) === v, _foAt = (v) => _foInt(v, 0, 99999);
@@ -84,6 +84,7 @@ const FO_ROW = Object.freeze({
   q: (v) => _foPick(v, { s: _foId, v: _foId, k: _foId, a: _foId, d: _foDay, st: (n) => _foInt(n, 0, 3), n: (n) => _foInt(n, 0, 999) }, ['s', 'k']),
   k: (v) => _foPick(v, { p: (n) => _foInt(n, 0, 2), t: (n) => _foInt(n, 0, 999999), c: (n) => _foInt(n, 0, 99999), g: (q) => typeof q === 'string' && /^[a-z0-9:=,_-]{0,240}$/i.test(q) }),
   nw: (v) => _foPick(v, { s: _foId, k: _foId, a: _foName, b: _foName, n: (n) => _foInt(n, -99999, 99999) }, ['k']),
+  pn: (v) => _foPick(v, { x: _foAt, y: _foAt, n: _foName, i: (q) => typeof q === 'string' && /^[a-z0-9-]{0,20}$/.test(q), d: _foDay, b: (q) => _foId(q, 24) }, ['x', 'y']),   // a pin on the town map (94-garden-zz-9townmap-0data.js)
   day: (v) => _foPick(v, { d: _foDay, n: (n) => _foInt(n, 0, 99999) }),
 });
 function foRowClean(k, v) { if (typeof k !== 'string' || k.length > 70 || !FO_KEY.test(k) || v == null) return null; const p = k.split('.'), f = FO_ROW[p[0]]; if (!f || p.length !== (p[0] === 'day' ? 1 : p[0] === 'g' || p[0] === 'r' ? 3 : 2)) return null; if (p[0] === 'g' && !(/^\d{1,3}$/.test(p[1]) && /^\d{1,3}$/.test(p[2]))) return null; const r = f(v); return r == null || JSON.stringify(r).length > FO_ROW_MAX ? null : r; }
@@ -109,7 +110,7 @@ function foBodyBad(body, toHost) { if (!_foObj(body) || !Array.isArray(body.ops)
 const FO_SHIFT = Object.freeze({ '6>7': [40, 112] });
 function foMoveKey(k, dx, dy) { const p = k.split('.'); if (p[0] === 'g') return dx % 8 || dy % 8 ? '' : 'g.' + (+p[1] + dx / 8) + '.' + (+p[2] + dy / 8); return k; }
 function foMoveRow(k, v, dx, dy) {
-  const p = k.split('.')[0], X = dx * 100, Y = dy * 100; if (p === 'l') return Object.assign({}, v, { x: v.x + dx, y: v.y + dy }); if (p === 'h' || p === 's') return Object.assign({}, v, { x: v.x + X, y: v.y + Y });
+  const p = k.split('.')[0], X = dx * 100, Y = dy * 100; if (p === 'l') return Object.assign({}, v, { x: v.x + dx, y: v.y + dy }); if (p === 'h' || p === 's' || p === 'pn') return Object.assign({}, v, { x: v.x + X, y: v.y + Y });
   const S = p === 't' ? [foThing, foThingStr] : p === 'w' ? [foLine, foLineStr] : p === 'a' ? [foArea, foAreaStr] : null; if (!S) return v; const o = S[0](v); if (!o) return v; if (o.pts) o.pts = o.pts.map(q => [q[0] + X, q[1] + Y]); else { o.x += X; o.y += Y; } return S[1](o);
 }
 /** Moves every 'fo.<v>.' row of a wd map up to version `to`. Changes W; says how many. Used by lib/garden-move.mjs and by the page whenever it meets an old row. */

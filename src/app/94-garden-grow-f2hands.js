@@ -149,7 +149,8 @@ function gardenFarmRelease() { if (!_gfm.press) return false; _gfm.press = null;
 /* ---------- the prompt ---------- */
 function gardenFarmRows() {
   const t = gardenFarmTool(), A = t ? _gfmAimNow() : null; if (!A || (t !== 'hands' && !A.ok && !A.why)) return []; if (!A.ok) return [];
-  const G = GFARM[A.do], cut = A.do === 'seeds' ? _gfmCut(A.id) : null, p = A.do === 'seeds' && !cut ? gardenPlant(A.id) : null, words = cut ? `Plant the ${cut.name.toLowerCase()} cutting` : p ? `Sow ${p.name.toLowerCase()}` : G.words;
+  const X = t === 'hands' && typeof gardenCrossRows === 'function' ? gardenCrossRows(_gw.px, _gw.py)[0] : null; if (X && X.brush) return [];
+  const G = GFARM[A.do], cut = A.do === 'seeds' ? _gfmCut(A.id) : null, p = A.do === 'seeds' && !cut ? gardenPlant(A.id) : null, words = cut ? `Plant the ${cut.name.toLowerCase()} cutting` : p ? `Sow ${p.name.toLowerCase()}` : G.words + (X && A.do === 'pick' ? ', or R for its pollen' : '');
   return [{ key: 'farm:' + words, act: 'farm', run: () => { _gfmBegin(A.x, A.y, t); _gfm.busy = 0; _gfmTick(); }, words, name: '', x: _gw.px, y: _gw.py + .01, src: 'farm', pri: t === 'hands' ? .2 : 1.2, promptY: _gw.py - 1.9 }];
 }
 
@@ -176,7 +177,7 @@ function gardenFarmPouch(open) {
 function _gfmTip(p, m) { if (!p) return ''; const h = GARDEN_GROW[p.grow || 'medium'][3] / (gardenPlantSpeed(p.id, null).sp || 1) / (gardenInSeason(p, m.season) ? 1.3 : .8), L = gardenSoilLikes(p); return `${p.name}: ${h < 1 ? 'about ' + Math.max(5, Math.round(h * 12) * 5) + ' minutes' : 'about ' + (h < 48 ? Math.round(h) + ' hours' : Math.round(h / 24) + ' days')}${gardenInSeason(p, m.season) ? '' : ', slower out of season'}${L ? '. Loves ' + GSOIL_KINDS[L] : ''}.`; }
 function gardenFarmPick(id) { _gfm.seed = id; const g = _gdG(); g.prefs.farmSeed = id; _gdSaveQuiet(); if (gardenB2RingTool() !== 'seeds') gardenB2PickTool('seeds'); _gfm.aimT = 0; _gb2RingPaint(); try { gardenSfx('tab'); } catch (e) { /* quiet */ } }
 /** R with the pouch in your hand opens it; Esc shuts it. */
-function gardenFarmR(k) { if (k === 'Escape') { if (!_gfm.pouch) return false; gardenFarmPouch(false); return true; } if (typeof gardenDigTable === 'function' && _gdigTool()) { gardenDigTable(true); return true; } if (gardenFarmTool() !== 'seeds') return false; gardenFarmPouch(); return true; }
+function gardenFarmR(k) { if (k === 'Escape') { if (!_gfm.pouch) return false; gardenFarmPouch(false); return true; } if (typeof gardenDigTable === 'function' && _gdigTool()) { gardenDigTable(true); return true; } if (gardenFarmTool() === 'hands' && gardenCrossR()) return true; if (gardenFarmTool() !== 'seeds') return false; gardenFarmPouch(); return true; }
 /** What the ring shows beside the tools: the seed in your pouch. */
 function gardenFarmSlot() { let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; } if (t !== 'seeds' || (typeof gardenB2Holding === 'function' && gardenB2Holding())) return null; const id = gardenFarmSeed(), f = id === 'fertiliser', cut = _gfmCut(id); if (cut) return { key: 'farm:' + id, name: cut.name, svg: gardenGrowCutSvg(id, 36) }; return { key: 'farm:' + id, name: f ? 'Compost' : gardenPlant(id).name, svg: f ? gardenB2Svg('fertiliser', 34) : gardenIconSvg(id, { kind: 'plant', stage: 4, px: 36 }) }; }
 
