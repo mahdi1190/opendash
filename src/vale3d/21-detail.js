@@ -12,7 +12,7 @@
      a roof, streaks under ledges, and snow that lies with an edge to it.
    ============================================================ */
 {
-const NAMES = ['none', 'plaster', 'cracked', 'brick', 'ashlar', 'rubble', 'timber', 'plank', 'clay', 'slate', 'thatch', 'lead', 'copper', 'paint', 'iron', 'cloth', 'basket', 'leather', 'stone', 'bark', 'pantile', 'shake', 'sash', 'casement', 'smooth', 'glass', 'brass', 'terracotta', 'plain'];
+const NAMES = ['none', 'plaster', 'cracked', 'brick', 'ashlar', 'rubble', 'timber', 'plank', 'clay', 'slate', 'thatch', 'lead', 'copper', 'paint', 'iron', 'cloth', 'basket', 'leather', 'stone', 'bark', 'pantile', 'shake', 'sash', 'casement', 'smooth', 'glass', 'brass', 'terracotta', 'plain', 'pane', 'sign'];
 const SURF = V.SURF = {}; NAMES.forEach((n, i) => { SURF[n] = i; }); const PAINTED = SURF.smooth + 1;   // (glass, brass and terracotta are smooth ones with their own light)
 /* units across one repeat | how deep it goes, in units | tone from piece to piece | joint starts, is over | the joint's own colour | gloss, how tight the glint | snow it holds, rain streaks, moss */
 const TAB = {
@@ -22,7 +22,7 @@ const TAB = {
   copper: [2.4, .012, .10, 0, 0, [1, 1, 1], .45, 24, 1, 1, 0], paint: [1.6, .004, .05, .0, .12, [.16, .11, .07], .34, 40, 1, .3, 0], iron: [1, .008, .10, 0, 0, [1, 1, 1], .38, 26, 1, .2, 0], cloth: [.36, .0016, .06, .0, .5, [.5, .5, .5], .01, 6, 1, 0, 0],
   basket: [.8, .020, .20, .10, .45, [.10, .065, .035], .04, 14, 1, 0, 0], leather: [.8, .006, .10, .05, .4, [.12, .07, .045], .24, 20, 1, 0, 0], stone: [1.6, .009, .10, 0, 0, [1, 1, 1], .03, 14, 1, .5, .3], bark: [1.4, .050, .22, .10, .5, [.075, .055, .04], .04, 8, 1, 0, .7],
   pantile: [2.4, .055, .26, .06, .22, [.05, .024, .015], .07, 20, 1.2, 0, .8], shake: [2.4, .026, .30, .05, .22, [.055, .042, .03], .03, 10, 1.2, 0, .9], sash: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0], casement: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0],
-  smooth: [2, .002, .04, 0, 0, [1, 1, 1], .30, 40, 1, .2, 0], glass: [1, 0, 0, 0, 0, [1, 1, 1], 1, 120, .2, 0, 0], brass: [1, .001, .05, 0, 0, [1, 1, 1], .9, 46, .8, 0, 0], terracotta: [2, .005, .14, 0, 0, [1, 1, 1], .05, 18, 1, .3, .2], plain: [1, 0, 0, 0, 0, [1, 1, 1], .10, 18, 1, 0, 0] };
+  smooth: [2, .002, .04, 0, 0, [1, 1, 1], .30, 40, 1, .2, 0], glass: [1, 0, 0, 0, 0, [1, 1, 1], 1, 120, .2, 0, 0], brass: [1, .001, .05, 0, 0, [1, 1, 1], .9, 46, .8, 0, 0], terracotta: [2, .005, .14, 0, 0, [1, 1, 1], .05, 18, 1, .3, .2], plain: [1, 0, 0, 0, 0, [1, 1, 1], .10, 18, 1, 0, 0], pane: [8, 0, 0, 0, 0, [1, 1, 1], .10, 18, .2, 0, 0], sign: [8, 0, 0, 0, 0, [1, 1, 1], .16, 24, .6, 0, 0] };
 const tab = NAMES.map(n => TAB[n]), REP = V.SURF_REP = tab.map(t => t[0]);
 /* ---------- the pictures, painted by the card: first how high and which piece, then from that which way it leans ---------- */
 const FS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -89,7 +89,7 @@ const SURF_F = `varying vec4 vSrf; varying float vGh; uniform highp sampler2DArr
 ${col('JA', 'vec4', t => `vec4(${f3(t[2])},${f3(t[3])},${f3(Math.max(t[3] + .001, t[4]))},${f3(t[8])})`)}${col('JC', 'vec3', t => `vec3(${t[5].map(f3)})`)}${col('JG', 'vec4', t => `vec4(${f3(t[6])},${t[7].toFixed(1)},${f3(t[9])},${f3(t[10])})`)}
 /* the colour of what is here, which way it leans, how it shines; li: its surface */
 void surfAt(inout vec3 c, int li, float k){
-  float face = gl_FrontFacing ? 1. : -1.; vec3 N = normalize(vWn) * face; vec4 s = texture(tSurf, vec3(vSrf.xy, float(min(li, ${PAINTED - 1})))); vec4 ja = JA[li], jg = JG[li]; float on = li == 0 || li == ${SURF.plain} ? 0. : k;
+  float face = gl_FrontFacing ? 1. : -1.; vec3 N = normalize(vWn) * face; vec4 s = texture(tSurf, vec3(vSrf.xy, float(min(li, ${PAINTED - 1})))); vec4 ja = JA[li], jg = JG[li]; float on = li == 0 || li >= ${SURF.plain} ? 0. : k;
   float J = ja.z > .01 ? smoothstep(ja.y, ja.z, s.b) : 1., t = s.a - .5, big = n1(vWp.xz * .043 + vWp.y * .061), mid = n2(vWp.xz * .31 + vWp.y * .43), up = N.y;
   c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .88);
   vec3 b = c * (1. + t * 2. * ja.x * on);
@@ -125,7 +125,7 @@ const SURF_LIGHT = `{ vec3 vd = normalize(cameraPosition - vWp), rr = reflect(-v
 const SURF_MAT = 'material.specularShininess = v3Sh; material.specularColor = mix(vec3(.55), diffuseColor.rgb * 3., v3Mt); material.specularStrength = v3Sp;';
 /** A lit, detailed material. o: what V.patch takes; wood: brown wood is bark here. */
 DT.mat = (key, o) => { o = o || {}; const back = o.glow == null ? '.25 + 2.6 * uNight' : o.glow; return patch(new THREE.MeshPhongMaterial(Object.assign({ vertexColors: true, shininess: 18, specular: '#888888' }, o.mat)), Object.assign({}, o, { key: key + '-d', noSnow: true, lampN: 'v3N',
-  vDecl: SURF_V + GLOW_V + (o.vDecl || ''), vBegin: GLOW_B + SURF_VB + (o.vBegin || ''), vWorld: (o.vWorld || '') + SURF_VW, fDecl: 'varying float vGlow;' + (o.fDecl || '') + SURF_F,
+  vDecl: SURF_V + GLOW_V + (o.vDecl || ''), vBegin: GLOW_B + SURF_VB + (o.vBegin || ''), vWorld: (o.vWorld || '') + SURF_VW, fDecl: 'varying float vGlow;' + (o.fDecl || '') + SURF_F + (o.fDecl2 || ''),
   fColor: (o.fColor || '') + `\n int li = int(vSrf.z + .5); ${o.wood ? `if (li == ${SURF.timber}) li = ${SURF.bark};` : ''} surfAt(diffuseColor.rgb, li, vSrf.w); ${o.fAfter || ''}`,
   fNormal: 'normal = normalize((viewMatrix * vec4(v3N, 0.)).xyz);', fMat: SURF_MAT, fLight: SURF_LIGHT + ` outgoingLight += diffuseColor.rgb * vGlow * (${back});` + (o.fLight || '') })); };
 Object.assign(DT, { SURF_V, SURF_VB, SURF_VW, SURF_F, SURF_MAT, SURF_LIGHT });
