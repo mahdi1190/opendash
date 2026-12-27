@@ -14,7 +14,7 @@ function _usG() { try { return _wdG(); } catch (e) { return {}; } }
 function usGet(k) { return _usRole() === 'own' ? _usG()['us.w.' + k] : _us.W ? _us.W[k] : undefined; }
 function usKeys(p) { const own = _usRole() === 'own', o = own ? _usG() : _us.W || {}, q = own ? 'us.w.' + p : p, cut = own ? 5 : 0, out = []; for (const k in o) if (k.startsWith(q) && o[k] != null) out.push(k.slice(cut)); return out; }
 function usMine(k) { return _usG()['us.p.' + k]; }
-function usMineSet(k, v) { const G = _usG(); if (v === undefined) delete G['us.p.' + k]; else G['us.p.' + k] = v; _wdSave(); _usChanged(); }
+function usMineSet(k, v) { const G = _usG(); if (v === undefined) delete G['us.p.' + k]; else G['us.p.' + k] = v; _wdSave(); _usChanged(); if (k === 'on') queueMicrotask(_usOptCheck); }
 function usDark() { return usMine('on') === 1; }
 function usHas(p) { return !!usGet('pk.' + p); }
 function usAct() { return usGet('act') || 1; }
@@ -38,21 +38,25 @@ function usLeafSlots() { const out = new Set(); if (!usDark()) return out; if (_
 
 /* ---------- the wire (gl:us) ---------- */
 function _usTell(op, fid) { if (typeof _gll === 'undefined' || _gll.role !== 'host' || !_gll.actors.size) return; const q = (fid || '*') + '|' + op.o + '|' + (op.k || '') + '|' + (op.o === 'row' || op.o === 'del' ? '' : _us.seq = (_us.seq || 0) + 1); _us.out.set(q.replace('|del|', '|row|'), { op, fid }); if (!_us.outT) _us.outT = setTimeout(_usFlush, 120); }
+/** What moves a scene goes before the rows, and is said once more when it did not get away: a scene, a step or its end that is lost leaves two friends in two places. */
+const _usUrgent = (o) => o.o === 'scene' || o.o === 'step' || o.o === 'over' || o.o === 'next' || o.o === 'leave';
+/** still true half a second later? (a step that has been passed, or a scene that is over, is not said again) */
+const _usStill = (o) => { const L = _usp.lead; return o.o === 'step' ? !!L && L.id === o.k && L.seq === o.n && !L.done : o.o === 'scene' ? !!L && L.id === o.k && !L.done : true; };
 function _usFlush() {
   _us.outT = 0; const all = [..._us.out.values()]; _us.out.clear(); if (typeof _glhSend !== 'function') return;
-  const guests = _usGuests(); for (const g of guests) { const ops = all.filter(r => (!r.fid || r.fid === g.f) && _usMayHear(r.op, g.dark)).map(r => r.op); _usSendTo((b) => _glhSend(g.f, 'us', b), ops); }
+  const guests = _usGuests(); for (const g of guests) { const ops = all.filter(r => (!r.fid || r.fid === g.f) && _usMayHear(r.op, g.dark)).map(r => r.op); ops.sort((a, b) => _usUrgent(b) - _usUrgent(a)); _usSendTo((b) => _glhSend(g.f, 'us', b), ops); }
 }
 /** What a friend without the Understory is sent: the water, the lamps, the act. Nothing else, ever. */
 function _usMayHear(op, dark) { return dark || op.o === 'opt' || op.o === 'fresh' || (op.o === 'row' || op.o === 'del') && usRowPublic(op.k); }
-function _usSendTo(send, ops) { let i = 0; const go = () => { if (i >= ops.length) return; const part = []; let n = 0; while (i < ops.length && part.length < US_OPS_MAX) { const l = JSON.stringify(ops[i]).length; if (part.length && n + l > 2600) break; n += l; part.push(ops[i++]); } try { const r = send({ ops: part }); if (r && r.catch) r.catch(() => {}); } catch (e) { /* gone home */ } if (i < ops.length) setTimeout(go, 220); }; go(); }
+function _usSendTo(send, ops) { let i = 0; const go = () => { if (i >= ops.length) return; const part = []; let n = 0; while (i < ops.length && part.length < US_OPS_MAX) { const l = JSON.stringify(ops[i]).length; if (part.length && n + l > 2600) break; n += l; part.push(ops[i++]); } try { const r = send({ ops: part }), hot = part.filter(_usUrgent); if (r && r.then) r.then((v) => { if (v == null && hot.length) setTimeout(() => { const now = hot.filter(_usStill); if (now.length) try { const q = send({ ops: now }); if (q && q.catch) q.catch(() => {}); } catch (e) { /* gone home */ } }, 500); }).catch(() => {}); } catch (e) { /* gone home */ } if (i < ops.length) setTimeout(go, 220); }; go(); }
 /** Everything, for someone who has just come in or just chosen. */
-function _usTellAll(g) { const ops = [{ o: 'fresh' }]; for (const k of usKeys('')) ops.push({ o: 'row', k, t: JSON.stringify(usGet(k)) }); ops.push(..._usRoster()); if (g.dark && _us.run && _us.run.lead && !_us.run.sc.heavy) ops.push({ o: 'scene', k: _us.run.sc.id, n: _us.run.i }); _usSendTo((b) => _glhSend(g.f, 'us', b), ops.filter(o => _usMayHear(o, g.dark))); }
+function _usTellAll(g) { const ops = [{ o: 'fresh' }]; for (const k of usKeys('')) ops.push({ o: 'row', k, t: JSON.stringify(usGet(k)) }); ops.push(..._usRoster()); _usSendTo((b) => _glhSend(g.f, 'us', b), ops.filter(o => _usMayHear(o, g.dark))); }
 function _usRoster() { return [{ o: 'opt', a: 'host', n: 0, x: usDark() ? 1 : 0 }, ..._usGuests().map(g => ({ o: 'opt', a: g.tag, n: g.w, x: g.dark ? 1 : 0 }))]; }
 /** Do something in the story here: at once in your own garden, asked of the host in a friend's. */
 function usDo(op) {
   const c = usOpClean(op, true); if (!c) { console.warn('[story] not something to do:', op); return false; }
   const r = _usRole(); if (r === 'own') { _usApply(c, 'host', ''); return true; }
-  if (r === 'guest' && typeof _glvSend === 'function') { try { const p = _glvSend('us', { ops: [c] }); if (p && p.catch) p.catch(() => {}); } catch (e) { /* away */ } return true; }
+  if (r === 'guest' && typeof _glvSend === 'function') { const to = _glv.fid; try { const p = _glvSend('us', { ops: [c] }); if (p && p.then) p.then((v) => { if (v == null && _usUrgent(c)) setTimeout(() => { if (_usRole() === 'guest' && _glv.fid === to) _glvSend('us', { ops: [c] }).catch(() => {}); }, 500); }).catch(() => {}); } catch (e) { /* away */ } return true; }
   return false;
 }
 function _usHostIn(ev) { const tag = usTag(ev.f); for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) { const c = usOpClean(o, true); if (!c) continue; if (c.o !== 'opt' && _us.on.get(tag) !== 1 && c.o !== 'job') continue; try { _usApply(c, tag, ev.f); } catch (e) { console.error('[story]', e); } } }
@@ -81,7 +85,7 @@ function _usLearn(id, teller, tag, o) {
 function _usApply(c, tag, fid) {
   const D = _usData(), today = _usToday(), k = c.k || '';
   switch (c.o) {
-    case 'opt': { if (!fid) return; const was = _us.on.get(tag); _us.on.set(tag, c.n === 1 ? 1 : 0); if (was !== _us.on.get(tag) || c.x === 1) { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); for (const o of _usRoster()) _usTell(o); } _usChanged(); return; }
+    case 'opt': { if (!fid) return; const was = _us.on.get(tag); _us.on.set(tag, c.n === 1 ? 1 : 0); if (was !== _us.on.get(tag) || c.x === 1) { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); for (const o of _usRoster()) _usTell(o); } if (c.n === 1 && was !== 1) { const L = _usp.lead; if (L && L.in.size && !L.done && Date.now() - L.at < 600000) _usTell({ o: 'scene', k: L.id, n: L.seq, a: L.tag === tag ? 'host' : L.tag, x: L.x }, fid); } _usChanged(); return; }   // clock-ok: how long a scene has stood still (said yes, or came in, while one is going on: asked in)
     case 'all': { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); return; }
     case 'job': _usJobRoll(k, tag, fid); return;
     case 'learn': { const p = D.packets[k]; if (!p) return; if (_usLearn(k, c.a || '', tag, { dn: c.n === 1 && _usGuests().length > 0 })) { if (c.a) _usTrust(c.a, 'visit', tag); } return; }
@@ -157,10 +161,18 @@ function _usWaterWork() {
 const US_WATER_WHY = Object.freeze(['', 'The mill is turning, and the lake has gone down by a hand.', 'The race runs clear again, and the lake has gone down with it.', 'The Hatch is shut for the season. There is a road where the water was.', 'The brook is back in its bed.']);
 
 /* ---------- once a second or so, from the garden's own loop ---------- */
+/** In a friend's garden: tell the host whether this page has the Understory on, and again until the host has said it back. It has a timer of its own: the
+ *  modules of a garden begin and tick when the 3D world has time for them, and while a town was being built round a friend his yes was not said, nor a scene heard. */
+function _usOptCheck() {
+  if (_usRole() !== 'guest') { if (_us.sentOpt) { _us.sentOpt = ''; _us.W = null; _us.W0 = ''; _us.on.clear(); _usChanged(); } return; }
+  const want = usDark() ? 1 : 0, key = _glv.fid + '|' + (_glv.gen || 0) + '|' + want, now = performance.now(), same = _us.sentOpt === key; let r = null; for (const q of _us.on.values()) if (q && q.w === _glv.w) r = q;
+  if (same && (_us.W && r && (r.on ? 1 : 0) === want || now - _us.optT < (_us.optN > 4 ? 10000 : 3000))) return; if (_us.W0 !== _glv.fid) { _us.W = null; _us.on.clear(); }
+  _us.optN = same ? _us.optN + 1 : 1; _us.sentOpt = key; _us.optT = now; usDo({ o: 'opt', n: want, x: 1 });
+}
+setInterval(() => { if (_us.sentOpt || typeof _gll !== 'undefined' && _gll.role === 'visit') _usOptCheck(); }, 1000);
 function _usTickState() {
   const r = _usRole(), today = _usToday();
-  if (r === 'guest') { const key = _glv.fid + '|' + (usDark() ? 1 : 0); if (_us.sentOpt !== key || !_us.W && performance.now() - _us.optT > 8000) { if (_us.W0 !== _glv.fid) { _us.W = null; _us.on.clear(); } _us.sentOpt = key; _us.optT = performance.now(); usDo({ o: 'opt', n: usDark() ? 1 : 0, x: 1 }); } return; }
-  if (_us.sentOpt) { _us.sentOpt = ''; _us.W = null; _us.W0 = ''; _us.on.clear(); _usChanged(); }
+  if (r === 'guest' || _us.sentOpt) _usOptCheck();
   if (r !== 'own') return;
   const live = usDark() || _usGuests().some(g => g.dark); if (!live) return; if (!usGet('act')) { _usPut('act', 1); _usPut('since', today); }
   if (_us.day !== today) { _us.day = today; _usMorning(); } _usWaterWork();
