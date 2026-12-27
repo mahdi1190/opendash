@@ -266,7 +266,7 @@ usScene('wheel', { n: 2, title: 'Everybody Came Down to Hear It', act: 2, place:
 @me pull
 @snd wheel
 @shake
-@cam up here 6
+@cam turning here 6
 @wait 3
 @cast pip -1 0.3 cheer
 @cast bramble 0.2 -0.3 idle
@@ -295,7 +295,10 @@ CUSHAT: Well! Somebody's pulled the plug!
 @pose all laugh
 @wait 2.5
 @pose all idle
-@cam far pier 5
+@clear
+@place pier
+@cast noll 0 1 sit
+@cam wide noll 5
 ~ The pier. Noll, alone, with his back to the wheel. His shoulders are up round his ears.
 @cam over lamp-19 5
 @wait 3
