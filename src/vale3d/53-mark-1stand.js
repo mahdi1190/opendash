@@ -18,7 +18,7 @@
   /** All the stages of one landmark at one depth of detail, a breath between each. Leaves {geo, lights, smoke}. */
   function* cut(id, spec, o, l) {
     const k = new Kit(id + (o.v || 0)); k.lod = l; k.vary = .02; k.shade = .06; k.S4 = V.SURF ? [] : undefined; for (const fn of spec.build) { const g = fn(k, o); if (g && g.next) yield* g; yield; } if (spec.crook) k.crook(spec.crook, { lean: spec.lean });
-    if (l < 2) { yield; yield* MK.ao(k, spec.ao == null ? .6 : spec.ao, (spec.cell || .16) * (l ? 1.7 : 1), { floor: spec.floor }); } yield; const g = yield* pack(k); g.userData.shared = true; yield; return { geo: g, lights: k.lights || [], smoke: k.smoke, tri: k.I.length / 3, at: V.t };
+    if (l < 2 && spec.ao !== 0) { yield; yield* MK.ao(k, spec.ao == null ? .6 : spec.ao, (spec.cell || .16) * (l ? 1.7 : 1), { floor: spec.floor }); } yield; const g = yield* pack(k); g.userData.shared = true; yield; return { geo: g, lights: k.lights || [], smoke: k.smoke, tri: k.I.length / 3, at: V.t };
   }
   const keyOf = (id, spec, o) => id + '/' + (spec.key ? spec.key(o) : (o.w ? (+o.w).toFixed(2) : '') + '/' + (o.v || 0));
   /** The shape asked for, or null while it is being cut. now: at once, whatever it takes. */
