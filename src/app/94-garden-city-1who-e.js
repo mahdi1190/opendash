@@ -445,7 +445,7 @@ city({
     { at: 'chest', model: 'parcel', name: 'A wet sack, dried', look: 'BONE MEAL, it says. It is quite clean inside, and faintly grey along the seams. She has tied the neck in four knots, for something empty.', heart: 2, says: 'I shook it out on the step. Then it was the next evening.' } ],
   wants: 'one proper wave', fears: 'Wednesday', secret: 'She is paid to be shut on Tuesday nights, when boats without lamps come in under her window.',
   ties: [{ id: 'cordelia-arrowby', is: 'keeps a board by for her', v: 'close' }, { id: 'magnus-orrery', is: 'he has written her Tuesdays down', v: 'no' }], day: { base: 'shop', evening: [['tavern', 2], ['home', 1]] },
-  likes: { love: ['crop:banana', 'crop:raspberry'], like: ['fruit', 'veg', 'fish'], cold: ['crop:pansy'] },
+  likes: { love: ['crop:banana', 'crop:raspberry'], like: ['fruit', 'veg', 'fish'], cold: ['crop:lavender'] },
   trades: [{ give: ['crop:raspberry', 5], get: ['decor:dc-buoy', 1], perDay: 1, heart: 0, say: 'Raspberries. Five. Have a buoy. It says no swimming past this point. I swam past it, that is how I got it.' }],
   favours: [{ ask: 'fruit', say: 'Got any fruit? I have been in since six. My fingers look like my gran’s.', thanks: 'Ta. Sun in it. That will do me until there is some.' }], keepsake: 'decor:dc-buoy',
   lines: {
