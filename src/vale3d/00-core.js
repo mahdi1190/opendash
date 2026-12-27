@@ -24,6 +24,8 @@ const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = 
 V.rushing = () => performance.now() < PURSE.rush;
 V.mayTake = (who, ms) => { PURSE.who = who; if (!V.playing || V.frame < 90) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < 8) return 0; PURSE.hungry.delete(who); return Math.min(ms, 1); };
 V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
+/** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
+V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
 /* ---------- a thing that has not moved is not worked out again ---------- */
 /* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
