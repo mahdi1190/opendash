@@ -551,6 +551,9 @@ function glNightFxOk(b) {
   if (b.e === 'sky') return n0(1) ? '' : 'nt';
   if (b.e === 'star') return n0(15) && (b.v == null || typeof b.v === 'string' && /^\d{1,2}(-\d{1,2}){0,7}$/.test(b.v)) ? '' : 'nt';   // (v: the other ends of the lines this press closed)
   if (b.e === 'name') return n0(15) && typeof b.v === 'string' && /^\d{1,2}-\d{1,2}$/.test(b.v) ? '' : 'nt';
+  if (b.e === 'csl') return n0(7) && int(b.tt, 1, 2) && typeof b.v === 'string' && /^\d{1,4}-\d{1,4}$/.test(b.v) ? '' : 'nt';   // (a line of a constellation: i its id, v the two stars, n its colour, tt 1 drawn or 2 taken out)
+  if (b.e === 'csn') return n0(7) && int(b.tt, 0, 1) ? '' : 'nt';   // (tt 1 finished, 0 given up)
+  if (b.e === 'gz') return n0(359) && (b.tt == null || int(b.tt, 0, 90)) ? '' : 'nt';   // (where they are looking: n round from north, tt up, in degrees; i 'x' stopped)
   if (b.e === 'dance') return n0(1) ? '' : 'nt';   // (i: the floor; n 1 dancing on it, 0 stopped)
   return 'nt';
 }

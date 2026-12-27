@@ -1443,6 +1443,7 @@ function gardenSnapshotClean(raw) {
     if (Array.isArray(n.l)) { const l = n.l.slice(0, 5).filter(r => Array.isArray(r) && iv(r[0], 0, 7) && iv(r[1], 0, 3) && iv(r[2], 0, 99999)).map(r => r.slice(0, 3)); if (l.length) nt.l = l; }
     if (Array.isArray(n.s)) { const s = n.s.slice(0, 12).filter(r => Array.isArray(r) && typeof r[0] === 'string' && /^[a-z0-9-]{1,32}$/.test(r[0]) && iv(r[1], 0, 15) && iv(r[2], 0, 63) && iv(r[3], 0, 63) && typeof r[4] === 'string' && /^[0-9a-z]{1,14}$/.test(r[4])).map(r => r.slice(0, 5)); if (s.length) nt.s = s; }
     if (Array.isArray(n.g) && iv(n.g[0], 0, 99999) && iv(n.g[1], 0, 3)) nt.g = [n.g[0], n.g[1]];
+    if (Array.isArray(n.c)) { const c = n.c.slice(0, 12).filter(r => Array.isArray(r) && typeof r[0] === 'string' && /^[a-z0-9]{1,14}$/.test(r[0]) && typeof r[1] === 'string' && r[1] && Array.from(r[1]).length <= 22 && iv(r[2], 0, 7) && iv(r[3], 0, 99999) && typeof r[4] === 'string' && /^([0-9a-z]{4}){1,24}$/.test(r[4])).map(r => r.slice(0, 5)); if (c.length) nt.c = c; }   // constellations drawn by hand (94-garden-zz-sky-1core.js gardenSkyRow, which cleans the name again before it is shown)
     if (Object.keys(nt).length) out.nt = nt;
   }
   if (raw.gw && typeof gardenGrowClean === 'function') { const gw = gardenGrowClean(raw.gw); if (gw) out.gw = gw; }   // (Phase 5, grow something new: 94-garden-grow-0rules.js) bred colours, hives and their honey, and what later steps add; ids and numbers only, an older app drops it
