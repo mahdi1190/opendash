@@ -19,11 +19,19 @@ const restOf = (a, p, x, y, s, yaw, mine) => { if (!V.physTop) return null; if (
  *  S: the game's own swim (94-garden-zz-7act-3height.js). Gives the pose and the height of the feet. */
 function underSwim(x, y) { const w = typeof gardenUnderWater === 'function' ? gardenUnderWater(x, y) : null; return w && w.swim && w.y - V.stand(x, y, 1) > .78 ? { p: 'swim', y: w.y - .1 } : null; }   // (a bath or a lake below ground, where it is too deep to stand)
 function swimBody(S, x, y) {
-  const w = V.waterY(x, y), now = performance.now(), leg = S.out || (S.on ? null : S); if (!leg) return { p: 'swim', y: w - .1 - (V.divedBy ? V.divedBy(null) : 0) };
-  const k = clamp((now - leg.t0) / leg.ms, 0, 1), a = leg.from, b = leg.to;
-  if (S.jump && !S.out) { const y0 = V.stand(a.x, a.y, 0), y1 = V.waterY(b.x, b.y) - .1; return k > .9 ? { p: 'swim', y: y1 } : { p: k < .12 ? 'crouch' : 'jump', y: lerp(y0, y1, k * k) + Math.sin(k * Math.PI) * .55 }; }
-  const h = V.stand(x, y, 0); if (h < w - .5) return { p: 'swim', y: w - .1 };
-  return { p: 'idle', y: h };
+  const w = V.waterY(x, y), now = performance.now(), leg = S.out || (S.on ? null : S), dt = clamp((now - (S.yT || now)) / 1000, 0, .1), under = V.divedBy ? V.divedBy(null) : 0; S.yT = now; let p, y1;
+  /* the feet are on the bed until it is too deep to stand, and again as soon as they reach it */
+  const wade = () => { const h = V.stand(x, y, 0); S.deep = w - h > (S.deep ? .56 : .66); return S.deep ? { p: 'swim', y: w - .1 } : { p: 'idle', y: h }; };
+  if (leg) {
+    const k = clamp((now - leg.t0) / leg.ms, 0, 1), a = leg.from, b = leg.to, top = V.stand(b.x, b.y, 0), wa = V.waterY(a.x, a.y);
+    if (S.jump && !S.out) { const y0 = V.stand(a.x, a.y, 0), bed = V.stand(b.x, b.y, 0), wb = V.waterY(b.x, b.y), yb = (S.deep = wb - bed > .66) ? wb - .1 : bed; S.y = null; return k > .9 ? { p: S.deep ? 'swim' : 'idle', y: yb } : { p: k < .12 ? 'crouch' : 'jump', y: lerp(y0, yb, k * k) + Math.sin(k * Math.PI) * .55 }; }
+    if (S.out && top > wa + .5) { /* up a quay: to the wall, hand over hand, and a step on to it */
+      if (leg.wall == null) { leg.wall = .5; for (let q = .05; q <= 1; q += .05) if (V.stand(lerp(a.x, b.x, q), lerp(a.y, b.y, q), 0) > wa + .3) { leg.wall = Math.max(0, q - .22 / Math.max(.3, Math.hypot(b.x - a.x, (b.y - a.y) * ZS))); break; } leg.y0 = S.y == null ? wa - .1 : S.y; }
+      const go = sstep(0, .22, k), rise = sstep(.18, .82, k), on = sstep(.78, 1, k), q = lerp(leg.wall * go, 1, on); S.y = lerp(leg.y0, top, rise); return { p: k < .16 ? (S.deep ? 'swim' : 'idle') : k < .84 ? 'ladder' : 'idle', y: S.y, x: lerp(a.x, b.x, q), z: lerp(a.y, b.y, q), yaw: Math.atan2(b.x - a.x, (b.y - a.y) * ZS) };
+    }
+  }
+  if (under > .05) { S.deep = true; S.y = null; return { p: 'swim', y: w - .1 - under }; }
+  ({ p, y: y1 } = wade()); if (S.y == null || Math.abs(S.y - y1) > 1.6) S.y = leg && !S.out ? V.stand(leg.from.x, leg.from.y, 0) : y1; const st = 1.9 * dt; S.y += clamp(y1 - S.y, -st, st); return { p, y: S.y };   // (down a bank and up again at a walker's pace: never from one height to another at once)
 }
 /** The moves off the wheel (GART_EMOTES), and a jump of fright: [the body's pose, how long]. A move is over when you walk off. */
 const EMOTE = { wave: ['wave', 1.9], cheer: ['cheer', 1.7], clap: ['clap', 1.7], bow: ['bow', 2.2], shrug: ['shrug', 1.9], sit: ['ground', 1e9], dance: ['dance', 2.8], twirl: ['twirl', 1.4], backflip: ['backflip', 1.3], waltz: ['waltz', 2.6], jazz: ['jazz', 1.6], reel: ['reeldance', 2.6], startled: ['recoil', .9], point: ['point', 1.8], beckon: ['beckon', 1.9], salute: ['salute', 1.7], thumbs: ['thumbs', 1.7], kiss: ['blowkiss', 2], shh: ['shh', 2.2], think: ['think', 3], facepalm: ['facepalm', 2.3], cry: ['weep', 3.2], stamp: ['stamp', 2.2], cold: ['cold', 2.8], stretch: ['stretch', 3], kneel: ['kneel', 1e9], pressups: ['pressups', 4.6], starjump: ['starjump', 3], airguitar: ['airguitar', 3.6], robot: ['robot', 3.6], playdead: ['playdead', 1e9], handstand: ['handstand', 3.4] };
@@ -49,9 +57,9 @@ function meFrame(dt, t) {
   const lp = typeof gardenLeapNow === 'function' ? gardenLeapNow() : null; if (lp) p = lp.pose;   /* over it, across it, up it (94-garden-zz-7leap.js) */
   const tb = topBody(r, g.px, g.py, p, typeof _pe !== 'undefined' && _pe.H ? _pe.H.id : '', !lp && typeof _tops !== 'undefined' && _tops.on); p = tb.p;
   // standing: face what the game faces; walking: face where you go
-  let yaw = r.yaw; if (slow && typeof _GPL !== 'undefined') { const q = _GPL.yaw == null ? (typeof gplDirYaw === 'function' ? gplDirYaw(_GPL.dir) : 0) : _GPL.yaw, face = q / 180 * Math.PI * (g.face < 0 ? -1 : 1); if (LV.faceKey !== face) { LV.faceKey = face; LV.turned = t; r.yaw = face; } yaw = r.yaw; } if (F && F.bx != null) yaw = r.yaw = Math.atan2(F.bx - g.px, (F.by - g.py) * ZS); if (way) { const q = wayYaw(way); if (q != null) yaw = r.yaw = q; } if (lp && lp.yaw != null) yaw = r.yaw = lp.yaw; if (tb.yaw != null) yaw = r.yaw = tb.yaw;
+  let yaw = r.yaw; if (slow && typeof _GPL !== 'undefined') { const q = _GPL.yaw == null ? (typeof gplDirYaw === 'function' ? gplDirYaw(_GPL.dir) : 0) : _GPL.yaw, face = q / 180 * Math.PI * (g.face < 0 ? -1 : 1); if (LV.faceKey !== face) { LV.faceKey = face; LV.turned = t; r.yaw = face; } yaw = r.yaw; } if (F && F.bx != null) yaw = r.yaw = Math.atan2(F.bx - g.px, (F.by - g.py) * ZS); if (way) { const q = wayYaw(way); if (q != null) yaw = r.yaw = q; } if (lp && lp.yaw != null) yaw = r.yaw = lp.yaw; if (tb.yaw != null) yaw = r.yaw = tb.yaw; if (inW && inW.yaw != null) yaw = r.yaw = inW.yaw;
   const rk = (act || em) && !way && (slow || gardenRestOn()) && tb.h == null ? restOf(a, p, g.px, g.py, floorNow(), yaw, _ga.cur && _ga.cur.spot && _ga.cur.spot.rest) : null; if (rk) { p = rk.p; if (rk.yaw != null) yaw = r.yaw = rk.yaw; } else if (p === 'idle' && gardenPhysHolding()) p = 'carry'; else if (p === 'idle' && gardenPhysPushing()) p = 'shove';
-  a.set({ x: tb.x, y: tb.y, yaw, speed: r.sp, pose: p, lift: rk ? rk.lift : p === 'sit' && (act || em) && !way && slow ? seatLift(r, a, g.px, g.py) : Math.max(0, lift) * LIFT - (p === 'swim' ? .12 : 0), ground: lp ? lp.g : tb.h != null ? tb.h : inW ? inW.y : typeof gardenTopHeight === 'function' ? gardenTopHeight() : null, k: lp ? lp.k : 0 }); if (lp) a.gy = lp.g; leapDust(r, lp, g.px, g.py); a.root.visible = !(way && way.body && way.body.hide) && !(typeof _dpt !== 'undefined' && _dpt && _dpt.hidden); a.frame(dt, t); U.uHead.value.copy(a.root.position);
+  a.set({ x: inW && inW.x != null ? inW.x : tb.x, y: inW && inW.z != null ? inW.z : tb.y, yaw, speed: r.sp, pose: p, lift: rk ? rk.lift : p === 'sit' && (act || em) && !way && slow ? seatLift(r, a, g.px, g.py) : Math.max(0, lift) * LIFT - (p === 'swim' ? .12 : 0), ground: lp ? lp.g : tb.h != null ? tb.h : inW ? inW.y : typeof gardenTopHeight === 'function' ? gardenTopHeight() : null, k: lp ? lp.k : 0 }); if (lp) a.gy = lp.g; leapDust(r, lp, g.px, g.py); a.root.visible = !(way && way.body && way.body.hide) && !(typeof _dpt !== 'undefined' && _dpt && _dpt.hidden); a.frame(dt, t); U.uHead.value.copy(a.root.position);
 }
 /** The body does something for a moment (the tools, a greeting): V.act('water', .9) */
 V.act = (pose, secs) => { LV.busy = { pose, until: V.t + (secs || 1) }; };
