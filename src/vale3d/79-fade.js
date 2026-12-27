@@ -18,7 +18,7 @@ const inWay = (q, on) => {
   l.subVectors(P, h); l.y *= k; l.normalize(); const t = a.dot(l); if (t < -R * .05) return 0; e.copy(a).addScaledVector(l, -t); return e.length() < (R * .92 + .25) * m ? 1 : 0;
 };
 V.parts.push({ name: 'fade', frame(dt) {
-  const G = U.uGone.value; if (!V.playing || V.cine || V.underground || U.uHole.value.w <= 0 || (V.inside && V.inside.on)) { if (now.size) { now.clear(); for (const g of G) g.set(0, 0, 0, 0); } at = -1; return; }
+  const G = U.uGone.value; if (!V.playing || V.cine && V.cine !== VB.cine || V.underground || U.uHole.value.w <= 0 || (V.inside && V.inside.on)) { if (now.size) { now.clear(); for (const g of G) g.set(0, 0, 0, 0); } at = -1; return; }
   if ((at -= dt) < 0) { at = .25; gather(); }
   h.copy(U.uHead.value); h.y += .8; const up = dt * 4.2, seen = new Set();
   for (const q of list) { const id = q.x.toFixed(1) + ',' + q.z.toFixed(1), o = now.get(id), w = inWay(q, !!o); if (!w && !o) continue; if (!o && now.size >= N) continue; const r = o || { x: q.x, z: q.z, k: 0, l: 0 }; if (!o) now.set(id, r); seen.add(id); r.want = Math.max(r.want || 0, w); }
