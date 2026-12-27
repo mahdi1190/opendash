@@ -81,6 +81,7 @@ class SKit extends V.Kit {
     const P = this.P, N = this.N, I = this.I, n = P.length / 3, lo = [1e9, 0, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const a = i % 3; if (P[i] < lo[a]) lo[a] = P[i]; if (P[i] > hi[a]) hi[a] = P[i]; } const c = clamp(Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 44, .028, .11), D = [0, 1, 2].map(a => Math.ceil((hi[a] - lo[a]) / c) + 3), X = D[0], Y = D[1], on = new Uint8Array(X * Y * D[2]), at = (x, y, z) => { const i = ((x - lo[0]) / c + 1) | 0, j = ((y - lo[1]) / c + 1) | 0, k = ((z - lo[2]) / c + 1) | 0; return i < 0 || j < 0 || k < 0 || i >= X || j >= Y || k >= D[2] ? -1 : (k * Y + j) * X + i; };
     for (let i = 0; i < I.length; i += 3) { if (i % 900 === 899 || i % 900 === 0 && i) yield 0; if (this.WV[I[i] * 4 + 3] === 1) continue; const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, L = Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[d], P[a + 1] - P[d + 1], P[a + 2] - P[d + 2]), Math.hypot(P[b] - P[d], P[b + 1] - P[d + 1], P[b + 2] - P[d + 2])), m = Math.min(60, Math.ceil(L / c * 1.3)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const p = u / m, q = v / m, r = 1 - p - q, e = at(P[a] * r + P[b] * p + P[d] * q, P[a + 1] * r + P[b + 1] * p + P[d + 1] * q, P[a + 2] * r + P[b + 2] * p + P[d + 2] * q); if (e >= 0) on[e] = 1; } }
     const K = SKit.DIR || (SKit.DIR = Array.from({ length: 12 }, (_, i) => { const y = 1 - (i + .5) / 6, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; })); for (let i = 0; i < n; i++) { if (i % 250 === 249) yield 0; const a = i * 3, x = P[a] + N[a] * c * 1.5, y = P[a + 1] + N[a + 1] * c * 1.5, z = P[a + 2] + N[a + 2] * c * 1.5;
+      if (this.G[i] > .3) this.FN[i * 4 + 3] = 1;   // (no snow on a flame or a lit pane)
       if (N[a + 1] > .25 && this.FN[i * 4 + 3] < 1) { let roof = 0; for (let h = c * 2.2; y + h < hi[1] + c; h += c) { const e = at(x, y + h, z); if (e >= 0 && on[e]) { roof = 1; break; } } this.FN[i * 4 + 3] = roof; } if (this.G[i] > .3 || this.WV[i * 4 + 3] === 1 || !amt) continue;
       let s = 0, W = 0; for (const q of K) { const f = q[0] * N[a] + q[1] * N[a + 1] + q[2] * N[a + 2]; if (f < .08) continue; W += f; for (let t = 0, l = c * .7; t < 5; t++, l += c * (1 + t * .5)) { const e = at(x + q[0] * l, y + q[1] * l, z + q[2] * l); if (y + q[1] * l < 0 || e >= 0 && on[e]) { s += f * (1 - t / 6); break; } } } const k = 1 - amt * s / (W || 1); this.C[a] *= k; this.C[a + 1] *= lerp(k, 1, .06); this.C[a + 2] *= lerp(k, 1, .13); }
   }
@@ -101,7 +102,9 @@ const V_BEGIN = `vFin = fin; vSnowy = step(.99, wave.w);
 const F_AFTER = `v3Sp = max(v3Sp, vFin.x); v3Sh = mix(v3Sh, 46., step(.2, vFin.x)); v3Rf = max(v3Rf, vFin.x * .4);
   if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, normalize(vWn).y)) * (.94 + .10 * n1(vWp.xz * .09)); v3Sp = .1; v3Rf = 0.; v3Mt = 0.; }`;
 /* (what lies under an awning is lit through the cloth and off the street) */
-const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);';
+const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);'
+  /* and lamplight comes back up off the paving, so the back of a thing in a lit street is dim, not black */
+  + ' if (uLampOn > .004) outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampSoft(texture2D(tLampA, (vWp.xz - uLampBox.xy) * uLampBox.zw).rgb) * uLampOn * vec3(.34, .27, .2) * (.75 - .5 * normalize(vWn).y);';
 const SNOWS = 'if (uSnow > .004 && low > .5) {';
 const surface = (key) => { const m = V.detail.mat(key, { vDecl: V_DECL, vBegin: V_BEGIN, fDecl: 'varying vec4 vFin; varying float vSnowy;' + V.GLSL_HOLE, fColor: V.HOLE_CUT, fAfter: F_AFTER, fLight: F_LIGHT, glow: '.22 + 2.7 * uNight' }), b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); if (!s.fragmentShader.includes(SNOWS)) console.warn('[street] the snow line in 21-detail.js has changed'); s.fragmentShader = s.fragmentShader.replace(SNOWS, 'if (uSnow > .004 && low > .5 && vFin.w < .5) {'); }; return m; };
 /** For the pages, for a mesh of its own (a clock's hand, a crane's arm), and a stand-in nobody sees: its shape is what feet, seats and rays meet. */
@@ -132,24 +135,29 @@ ST.part = (at, more, fn, q) => { const k = new SKit('part', 0); fn(k); const m =
 
 /* ---------- pages ---------- */
 const VERTS = 150000, INDEX = 420000;
-function pageFor(nv, ni) {
-  for (const p of ST.pages) if (p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
-  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
+/** Close shapes have pages of their own: when NEAR of them are full, the one nobody has stood near for longest is given back, so a walk through every town never fills the card. */
+const NEAR = 7;
+function pageFor(nv, ni, near) {
+  for (const p of ST.pages) if (p.near === near && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
+  if (near && ST.pages.filter(p => p.near).length >= NEAR) { let o = null; for (const p of ST.pages) if (p.near && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[0] && sh.g[0].p === o) { sh.g[0] = undefined; if (sh.want) sh.want[0] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
+  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, near, at: V.t || 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
-function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l); if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l); if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
 /** Called by the map for a kind of ours (71-map.js mapBuild): a group with an unseen stand-in and its moving parts; the page draws the rest. */
-V.poolBuild = (kind, o) => {
+V.poolBuild = (kind, o, live) => {
   const K = ST.K[kind]; if (!K || ST.off) return null; const sh = shapeOf(K, o); shapeAt(sh, 2); const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
   if (K.parts) { parts = K.parts(o).map(p => { const n = p.mesh; n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); }
-  ST.live.push({ K, sh, m, g, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
+  ST.live.push({ K, sh, m, g, live, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
 };
 V.streetHas = (kind) => !!ST.K[kind] && !!ST.K[kind].named;
 V.streetAdd = (kind, a) => { const K = ST.K[kind]; if (!K) return null; const r = { K, sh: shapeOf(K, a), m: null, g: null, inst: -1, page: null, l: -1, on: true, mat: new THREE.Matrix4(), t: .94 + h32(a.id || kind + a.x + a.z) % 100 / 800 }, H = { rec: r, move(q) { r.mat.compose(new THREE.Vector3(q.x || 0, q.y || 0, q.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(q.rx || 0, q.ry || 0, q.rz || 0)), new THREE.Vector3(q.s || 1, q.s || 1, q.s || 1)); r.moved = ST.dirty = true; return H; }, show(on) { r.on = !!on; ST.dirty = true; return H; }, drop() { r.gone = true; ST.dirty = true; } }; ST.live.push(r); return H.move(a); };
-const off = (r) => { if (r.inst >= 0) { r.page.m.deleteInstance(r.inst); r.page.n--; r.inst = -1; r.page = null; r.l = -1; } };
+const off = (r) => { if (r.inst >= 0) { r.page.m.deleteInstance(r.inst); r.page.n--; r.page.at = V.t || 0; r.inst = -1; r.page = null; r.l = -1; } };
+/** Things of the garden may be carried, dropped in or shaken: they are followed. */
+const follow = () => { for (const r of ST.live) if (r.live && r.mat && r.g.parent) { const a = r.mat.elements, b = r.m.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > 1e-4) { r.mat.copy(r.m.matrixWorld); r.moved = ST.dirty = true; break; } } };
 const _p = new THREE.Vector3();
 /** Who is drawn, and how finely: by how large it stands in the picture. */
 ST.refresh = () => {
@@ -167,7 +175,7 @@ ST.work = (ms) => { if (!job && !ST.jobs.length) return; const t0 = performance.
 /* the light each lamp throws on the ground: the list 80-air.js made knows lamps by their name alone */
 const lampsOwn = () => { const rows = V.map6 && V.map6.rows, L = V.lamps; if (!rows || !L || ST.lit === rows) return; ST.lit = rows; const mine = rows.filter(q => ST.K[q.kind]), soon = new Set(); for (const q of mine) { const sh = shapeOf(ST.K[q.kind], q); if (!sh.g[2] && !soon.has(sh)) { soon.add(sh); ST.jobs.push({ sh, l: 2, d: -1 }); } } const at = new Set(mine.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2))); for (let i = L.length - 1; i >= 0; i--) if (!L[i].floor && at.has(L[i].x.toFixed(2) + ',' + L[i].y.toFixed(2))) L.splice(i, 1); for (const q of mine) { const K = ST.K[q.kind]; if (!K.lamp || q.floor) continue; const a = -(q.turn || 0) * Math.PI / 180, z = K.lamp[3] || 0, n = V.lamp(q.x + Math.sin(a) * z, q.y + Math.cos(a) * z / ZS, K.lamp[0], K.lamp[1], K.lamp[2]); if (K.lamp[4]) n.k = K.lamp[4]; } };
 const _was = new THREE.Vector3(1e9, 0, 0); let next = 0;
-V.parts.push({ name: 'street', build() { ST.own(); for (const p of ST.pages) p.m.dispose(); ST.pages.length = 0; ST.shapes.clear(); ST.jobs.length = 0; job = null; ST.live = ST.live.filter(r => !r.g); for (const r of ST.live) { r.inst = -1; r.page = null; r.l = -1; r.sh = shapeOf(r.K, r.sh.o); } ST.lit = null; ST.dirty = true; }, frame(dt, t) { lampsOwn(); ST.work(V.playing ? 3 : 14); const c = V.stage.camera.position; if (ST.dirty || t > next || _was.distanceToSquared(c) > .4) { next = t + .35; _was.copy(c); ST.refresh(); } } });
+V.parts.push({ name: 'street', build() { ST.own(); for (const p of ST.pages) p.m.dispose(); ST.pages.length = 0; ST.shapes.clear(); ST.jobs.length = 0; job = null; ST.live = ST.live.filter(r => !r.g); for (const r of ST.live) { r.inst = -1; r.page = null; r.l = -1; r.sh = shapeOf(r.K, r.sh.o); } ST.lit = null; ST.dirty = true; }, frame(dt, t) { lampsOwn(); follow(); ST.work(V.playing ? 3 : 14); const c = V.stage.camera.position; if (ST.dirty || t > next || _was.distanceToSquared(c) > .4) { next = t + .35; _was.copy(c); ST.refresh(); } } });
 /** What is drawn now, for the curious. */
 ST.count = () => { let n = 0, tris = 0; for (const r of ST.live) if (r.inst >= 0) { n++; tris += r.sh.g[r.l].tris; } return { things: ST.live.length, drawn: n, tris, pages: ST.pages.length, shapes: ST.shapes.size, jobs: ST.jobs.length, verts: ST.pages.map(p => p.m._nextVertexStart) }; };
 }

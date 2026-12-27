@@ -24,6 +24,8 @@ function runQueue(ms) {
 V.runQueue = runQueue;
 function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
+/** What stands outside: a street thing is drawn in its page (54-street-0pool.js), the rest as ever. */
+const built = (id, o) => V.poolBuild && V.poolBuild(id, o, 1) || build(id, o);
 function build(id, o, mat) { const g = new THREE.Group(), k = V.make(id, o); const base = V.mesh(k, mat); g.add(base); if (k.crowns) g.userData.leaves = V.leavesOf(id, k, base); if (k.smoke) g.userData.smoke = k.smoke; let parts = null; const P = V.PARTS && V.PARTS[id]; if (P) { try { parts = P(o).map(p => { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh); n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); } catch (e) { console.warn('[vale3d] parts of ' + id, e); } } return { g, parts }; }
 V.PARTS = V.PARTS || {};
 
@@ -49,13 +51,18 @@ V.Card = Card;
 /* ---------- the fixed landmarks ---------- */
 const PROP_NAME = { 'ld-cottage-1': ['cottage', 0], 'ld-cottage-2': ['cottage', 1], 'ld-cottage-3': ['cottage', 2], 'ld-cottage-4': ['cottage', 3], 'ld-smoke': ['ld-smoke'] };
 function crossings(D) {
-  for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs
+  for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs (a town's own bridges are drawn with the town: 53-mark-9town.js)
     const l = c.line, a = l[0], b = l[l.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, kind = V.has(c.kind) ? c.kind : 'footbridge', w = c.w || 1.5, h0 = c.h[0], h1 = c.h[c.h.length - 1], arch = kind === 'hump-bridge' ? .62 : kind === 'footbridge' ? .2 : .03, ry = Math.atan2(-dz, dx);
-    { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
-    const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
+    if (c.kind !== 'city-bridge') { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
+    const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); if (c.kind === 'city-bridge') { const b = V.bridgeTop && V.bridgeTop(x, y * ZS); return b == null ? y0 : b; } return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
+}
+/** Ground laid on legs (data.decks: { id, poly, h }): feet stand on it, whatever lies lower beneath. */
+function boards(D) {
+  for (const d of D.decks || []) { const P = d.poly, X = P.map(p => p[0]), Y = P.map(p => p[1]), x = Math.min(...X), y = Math.min(...Y);
+    V.decks.push({ x, y, w: Math.max(...X) - x, h: Math.max(...Y) - y, id: d.id, boards: 1, top(u, v) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > v) !== (P[j][1] > v) && u < (P[j][0] - P[i][0]) * (v - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c ? d.h : -99; } }); }
 }
 V.parts.push({ name: 'fixed', build() {
-  const D = GardenIslandLayout.data; V.decks.length = 0; crossings(D); V.syncProps();
+  const D = GardenIslandLayout.data; V.decks.length = 0; crossings(D); boards(D); V.syncProps();
 } });
 /* a landmark is made while you are within sight of it (the tall ones from further) */
 const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + V.span() * 1.2 + (p.tall || 0) * 6 && (d < 58 + S.cam.dist * 1.2 || V.near(x, y * ZS) < 58 + V.span() * 1.2 + (p.tall || 0) * 6 || W3.items.has('prop:' + p.id)); };
@@ -70,7 +77,7 @@ V.syncProps = function () {
     const nm = PROP_NAME[p.id], id = nm ? nm[0] : V.has(p.id) ? p.id : V.has(p.art) ? p.art : V.has('ld-' + p.art) ? 'ld-' + p.art : V.has(p.kind) ? p.kind : null; if (!id) continue; const key = 'prop:' + p.id, sig = [id, p.x, p.y, p.w, p.h, p.turn || 0].join(); seen.add(key); const old = W3.items.get(key); if (old && old.sig === sig) continue; const x = p.cx || p.x + p.w / 2, big = p.h > 1 || p.w > 2, y = p.cy || p.y + p.h / 2, pier = /^pier/.test(p.id); let foot = 1e9;
     if (pier) foot = .2; else { for (const [a, b] of [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]]) foot = Math.min(foot, V.height(x + a * p.w * .4, y + b * p.h * .4)); if (!big) foot = V.height(x, y); } if (pier) { V.decks = V.decks.filter(d => d.id !== p.id); V.decks.push({ id: p.id, x: p.x - .1, y: p.y - .3, w: p.w + .2, h: p.h + .3, top: () => foot + .12 }); }
     const mapped = p.cx != null, K = mapped && GardenIslandLayout.data.things.kind[p.kind]; if (mapped && !near6(x, y, p)) { QUEUE.delete(key); if (old) dropItem(key); continue; }
-    wantItem(key, sig, x, y, () => { const at = K && !pier ? seatOf({ x, y, turn: p.turn, K, foot: K.foot }).y : foot, q = build(id, mapped ? { v: p.v == null ? undefined : p.v, roof: V.roofOf ? V.roofOf(p.id, at) : undefined, seed: p.id, id: p.id } : { w: p.w, d: p.h * ZS, v: nm ? nm[1] : seedOf(p.id) % 7, seed: p.id, id: p.id }); foot = at; const it = placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot, ry: -(p.turn || 0) * Math.PI / 180 }); it.model = p.kind; });
+    wantItem(key, sig, x, y, () => { const at = K && !pier ? seatOf({ x, y, turn: p.turn, K, foot: K.foot }).y : foot, q = built(id, mapped ? { v: p.v == null ? undefined : p.v, roof: V.roofOf ? V.roofOf(p.id, at) : undefined, seed: p.id, id: p.id } : { w: p.w, d: p.h * ZS, v: nm ? nm[1] : seedOf(p.id) % 7, seed: p.id, id: p.id }); foot = at; const it = placeItem(key, 'prop', p.id, q.g, x, y, { sig, parts: q.parts, y: foot, ry: -(p.turn || 0) * Math.PI / 180 }); it.model = p.kind; });
   }
   for (const k of [...W3.items.keys()]) if (k.startsWith('prop:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('prop:') && !seen.has(k)) QUEUE.delete(k);
 };
@@ -82,7 +89,7 @@ V.syncThings = function () {
   for (const r of rows) {
     if (laid.has(r.id) || r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
     const key = 'thing:' + r.id, w = r.w || r.row && r.row.w || 1, h = r.h || .5, id = [r.kind, r.art, THING_AS[r.art], r.paint, r.paint && 'ld-' + r.paint].find(q => q && V.has(q)); seen.add(key);
-    if (id) { const sig = [id, x, y, w, h].join(); wantItem(key, sig, x, y, () => { const q = build(id, { w, d: Math.max(.5, h) * ZS, seed: r.id, id: r.id }); placeItem(key, 'prop', r.id, q.g, x, y - Math.min(.5, h / 2), { sig, parts: q.parts }); }); continue; }
+    if (id) { const sig = [id, x, y, w, h].join(); wantItem(key, sig, x, y, () => { const q = built(id, { w, d: Math.max(.5, h) * ZS, seed: r.id, id: r.id }); placeItem(key, 'prop', r.id, q.g, x, y - Math.min(.5, h / 2), { sig, parts: q.parts }); }); continue; }
     if (mv) continue; let svg = ''; try { const A = _GAW_ART[r.art] || typeof VALE_FOLK_ART !== 'undefined' && VALE_FOLK_ART[r.art]; svg = A ? A({}, false, r.row || r, null) : ''; } catch (e) { svg = ''; } if (!svg || W3.cards.has(key)) continue; const c = new Card(svg); c.kind = 'prop'; c.id = r.id; c.x = x; c.y = y; W3.cards.set(key, c);
   }
   for (const k of [...W3.items.keys()]) if (k.startsWith('thing:') && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if (k.startsWith('thing:') && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
@@ -99,7 +106,7 @@ V.syncWorld = function (m) {
   if (!S.r || !m) return; W3.model = m; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
   for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.hue || ''].join();
     want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
-  for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = build(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
+  for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = built(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }
   for (const k of [...W3.items.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) dropItem(k); for (const k of [...QUEUE.keys()]) if ((k.startsWith('plant:') || k.startsWith('decor:')) && !seen.has(k)) QUEUE.delete(k); for (const [k, c] of W3.cards) if (!k.startsWith('thing:') && !seen.has(k)) { c.remove(); W3.cards.delete(k); }
   V.syncProps(); V.syncThings();
 };
