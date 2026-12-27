@@ -23,7 +23,7 @@ function gardenRestTop(x, z, most, s) {
 }
 function gardenRestAt(x, z, yaw, h, s) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), T = (a, b, m) => gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + (m || 1.05), s);   // a ahead, b to the side
-  for (const [a, b] of [[0, 0], [-.07, 0], [.05, .1], [.05, -.1]]) if (Math.abs(T(a, b, .5) - h) > .075) return null; const f = Math.min(T(.36, 0), T(.47, 0)), g = T(.27, .1), e = T(.27, -.1), drop = h - f; if (drop < REST.low) return null;   // (on a stair your feet are two steps down)
+  for (const [a, b] of [[0, 0], [-.07, 0], [.05, .07], [.05, -.07]]) if (Math.abs(T(a, b, .5) - h) > .075) return null; const f = Math.min(T(.36, 0), T(.47, 0)), g = T(.27, .1), e = T(.27, -.1), drop = h - f; if (drop < REST.low) return null;   // (on a stair your feet are two steps down)
   if (T(.24, 0) > h + .04 || T(.05, 0) > h + .09) return null;   // (nothing over your lap)
   if (Math.max(g, e) > h - .1) return null; return { x, z, h, yaw, drop, dangle: drop > REST.hang || !s && !!_gpxWet(x + fx * .4, z + fz * .4) };
 }
@@ -36,7 +36,9 @@ function gardenRestTaken(x, z, s, L, cosy) { for (const p of L || _rstOthers(s |
 /** From a good place the nearest one along the same edge that nobody has, up to `far` either way; null: full. */
 function _rstBeside(P, s, L, far, only) {
   if (!gardenRestTaken(P.x, P.z, s, L)) return P;   // (elbow room when there is some, else close together)
-  const Q = []; for (const k of only ? [only] : [1, -1]) { let q = P; for (let d = .06; q && d <= (far || 1.7); d += .06) { q = _rstSlide(q, .06 * k, s); if (q) Q.push([d, q]); } } Q.sort((a, b) => a[0] - b[0]); for (const cosy of [0, 1]) for (const [, q] of cosy ? [[0, P], ...Q] : Q) if (!gardenRestTaken(q.x, q.z, s, L, cosy)) return q; return null;
+  const Q = []; for (const k of only ? [only] : [1, -1]) { let q = P; for (let d = .06; q && d <= (far || 1.7); d += .06) { q = _rstSlide(q, .06 * k, s); if (q) Q.push([d, q]); } } Q.sort((a, b) => a[0] - b[0]); for (const cosy of [0, 1]) for (const [, q] of cosy ? [[0, P], ...Q] : Q) if (!gardenRestTaken(q.x, q.z, s, L, cosy)) return q;
+  // full as people sit now, but long enough for one more: the end furthest from them, and they move up (gardenRestKeys)
+  let best = null, bd = .17, lo = 0, hi = 0; for (const [, q] of Q) { const u = (q.x - P.x) * Math.cos(P.yaw) - (q.z - P.z) * Math.sin(P.yaw); lo = Math.min(lo, u); hi = Math.max(hi, u); let m = 9; for (const p of L) if (p[3] >= 0 || p[4]) m = Math.min(m, Math.hypot(p[0] - q.x, p[1] - q.z)); if (m > bd) { bd = m; best = q; } } return hi - lo >= .28 ? best : null;
 }
 /** d along the edge from P (its right hand is +), still the same seat all the way: the edge may bend and the top may wander a little. */
 function _rstSlide(P, d, s) {
@@ -44,10 +46,10 @@ function _rstSlide(P, d, s) {
 }
 /** The edge of a top at h by (x, z), looking along yaw: the hips a hand's width in from it, square to it. null: no edge there.
     (A line through the edge as it is, not two points of it: slats and rough stone are never quite straight.) */
-function _rstSnap(x, z, yaw, h, s) {
+function _rstSnap(x, z, yaw, h, s, again) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), edge = (b) => { let last = null; for (let a = -.12; a <= .5; a += .04) { const t = gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + .3, s); if (Math.abs(t - h) < .075) last = a; else if (last != null) { if (t > h) return null; let lo = last, hi = a; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (Math.abs(gardenRestTop(x + fx * m + fz * b, z + fz * m - fx * b, h + .3, s) - h) < .075) lo = m; else hi = m; } return (lo + hi) / 2; } } return null; };
   const e0 = edge(0), l = edge(-.13), r = edge(.13); if (e0 == null || l == null && r == null) return null; const E = [[0, e0], [-.13, l], [.13, r], [-.26, edge(-.26)], [.26, edge(.26)], [-.07, edge(-.07)], [.07, edge(.07)]].filter(p => p[1] != null && Math.abs(p[1] - e0) < .2); let n = 0, sb = 0, sa = 0, bb = 0, ab = 0; for (const [b, a] of E) { n++; sb += b; sa += a; bb += b * b; ab += a * b; }
-  const dn = n * bb - sb * sb, sl = dn > 1e-4 ? (n * ab - sa * sb) / dn : 0, m = (sa - sl * sb) / n; let turn = Math.atan(-sl); if (Math.abs(turn) < .14 || Math.abs(turn) > .6) turn = 0; const Y = yaw + turn, H = gardenRestTop(x + fx * (m - REST.inset), z + fz * (m - REST.inset), h + .1, s), X = x + fx * (m - REST.inset), Z = z + fz * (m - REST.inset); return gardenRestAt(X, Z, Y, H, s) || (turn ? gardenRestAt(X, Z, yaw, H, s) : null);
+  const dn = n * bb - sb * sb, sl = dn > 1e-4 ? (n * ab - sa * sb) / dn : 0, m = (sa - sl * sb) / n; let turn = Math.atan(-sl); if (Math.abs(turn) > .3) return again || Math.abs(turn) > 1 ? null : _rstSnap(x + fx * (m - .1), z + fz * (m - .1), yaw + turn, h, s, 1); if (Math.abs(turn) < .14) turn = 0; const Y = yaw + turn, H = gardenRestTop(x + fx * (m - REST.inset), z + fz * (m - REST.inset), h + .1, s), X = x + fx * (m - REST.inset), Z = z + fz * (m - REST.inset); return gardenRestAt(X, Z, Y, H, s) || (turn ? gardenRestAt(X, Z, yaw, H, s) : null);
 }
 /** The best place near (x, z). Looks outward from you: an edge that rises (a seat you back on to) or one that falls away (a quay, a wall you stand on). */
 function gardenRestFind(x, z, o) {
@@ -87,7 +89,7 @@ function gardenRestOff(c) {
 function gardenRestKeys(dt) {
   if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; if (c.spot.rest.lie) { if (_gw.keys.size && performance.now() - c.t0 > 350) { gardenRestOff(c); return true; } return false; } const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
   if (_rst.need && now - _rst.slid > 180) { _rst.need = 0; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); }
-  if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L, 1); if (q && q[4] && (q[3] < 0 || q[3] < _gpxMine())) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) > .12) { gardenRestOff(c); return true; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get)
+  if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L, 1); _rst.tight = q && q[4] ? (_rst.tight || 0) + 1 : 0; if (_rst.tight && _rst.tight < 9 && (q[3] < 0 || q[3] < _gpxMine() || _rst.tight > 1)) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) > .12) { gardenRestOff(c); return true; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get)
   if (_rst.to) { const n = _rst.to, d = Math.hypot(n.x - P.x, n.z - P.z), st = REST.pace * dt; if (d < st + .01 || d > 3) { _rstPut(c, n); _rst.to = null; } else { const k = ((n.x - P.x) * Math.cos(P.yaw) - (n.z - P.z) * Math.sin(P.yaw)) > 0 ? 1 : -1, q = _rstSlide(P, st * k, s); if (q) _rstPut(c, q); else { _rstPut(c, n); _rst.to = null; } } _rst.need = 1; return true; }
   if (!dx && !dz) return false; const yawCam = window.Vale3D.stage && window.Vale3D.camYaw ? window.Vale3D.camYaw() : 0, wx = dx * Math.cos(yawCam) + dz * Math.sin(yawCam), wz = -dx * Math.sin(yawCam) + dz * Math.cos(yawCam), l = Math.hypot(wx, wz) || 1, side = (wx * Math.cos(P.yaw) - wz * Math.sin(P.yaw)) / l;
   if (now - c.t0 < 350) return true; if (Math.abs(side) > .6) { const L = _rstOthers(s), q = _rstSlide(P, REST.pace * dt * Math.sign(side), s), hit = q && gardenRestTaken(q.x, q.z, s, L); if (q && (!hit || Math.hypot(hit[0] - q.x, hit[1] - q.z) >= Math.hypot(hit[0] - P.x, hit[1] - P.z))) { _rstPut(c, q); _rst.need = 1; _rst.edge = 0; } else { _rst.edge = (_rst.edge || 0) + dt; if (_rst.edge > .45) { _rst.edge = 0; gardenRestOff(c); } } return true; }
