@@ -30,3 +30,11 @@ foOn(ks => {
   const V = window.Vale3D; if (V && V.found && V.found.touch) { try { V.found.touch(ks.has('*') ? '*' : ks); } catch (e) { console.error('[found]', e); } }
   if (!_fos.pd && (ks.has('*') || [...ks].some(k => k[0] === 'a'))) _fos.pd = setTimeout(_fosPonds, 0);
 });
+/* ---------- wild trees that made room ---------- */
+const _fosFell = new Map();   // the body of a tree that stands aside -> where it was
+/** The trees (their feet, [x, z] in units) that stand aside now: their trunks stop nobody. Those that are back stop you again. */
+function foFelled(list) {
+  if (!GARDEN_MAP6) return; const L = _m6Data(), want = new Set(); for (const [x, z] of list) for (const b of L.at[0][Math.floor(z / .8) * GARDEN_WORLD.cols + Math.floor(x)] || []) if (/^(tree|bush|shrub|hedge|gorse|bramble)/.test(b.kind || '') && Math.hypot(b.x - x, b.z - z) < .4) want.add(b);
+  for (const b of want) if (!_fosFell.has(b)) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); _fosFell.set(b, 1); _fosCells(b); }
+  const key = new Set(list.map(p => Math.round(p[0] * 20) + ',' + Math.round(p[1] * 20))); for (const b of [..._fosFell.keys()]) if (!want.has(b) && ![...key].some(k => { const [x, z] = k.split(','); return Math.hypot(b.x - x / 20, b.z - z / 20) < .45; })) { _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); _fosFell.delete(b); _fosCells(b); }
+}

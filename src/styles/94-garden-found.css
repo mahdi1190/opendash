@@ -1,0 +1,52 @@
+/* Building in the 3D garden (94-garden-found-5mode.js) */
+.gd-stagebox.fo-on > .gd-toolbar.gd-hotbar, .gd-stagebox.fo-on > .gd-quick, .gd-stagebox.fo-on .gvg-chip, .gd-stagebox.fo-on .gr-tip { display: none !important; }
+.gd-stagebox.fo-on > .gd-viewtools { bottom: 206px; }
+.fo-ui { position: absolute; inset: auto 0 0 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; color: var(--gh-ink); font: 500 13px/1.35 system-ui, sans-serif; }
+.fo-ui > * { pointer-events: auto; }
+.fo-hint { pointer-events: none; max-width: min(720px, calc(100% - 32px)); padding: 6px 12px; border-radius: 999px; background: var(--gh-glass); text-align: center; }
+.fo-hint:empty { display: none; }
+.fo-hint.is-bad { background: #6d2c22; color: #fff3e6; }
+.fo-opts { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px; max-width: calc(100% - 24px); padding: 5px 6px 5px 12px; border-radius: 12px; background: var(--gh-glass-strong); }
+.fo-opts:empty { display: none; }
+.fo-t { margin-right: 6px; font-weight: 650; }
+.fo-b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 5px 10px; border: 1px solid transparent; border-radius: 9px; background: var(--gh-slot); color: inherit; font: inherit; cursor: pointer; }
+.fo-b .i { width: 17px; height: 17px; }
+.fo-b:hover { background: rgba(255, 248, 225, .16); }
+.fo-b:focus-visible, .fo-it:focus-visible, .fo-search:focus-visible { outline: 2px solid var(--gh-gold); outline-offset: 1px; }
+.fo-b:disabled { opacity: .4; cursor: default; }
+.fo-b.fo-ic { width: 34px; padding: 0; }
+.fo-b.is-on { border-color: var(--gh-gold); background: rgba(223, 189, 116, .2); }
+.fo-b.fo-bad:hover { background: #7a3327; }
+.fo-dock { box-sizing: border-box; width: min(1180px, calc(100% - 20px)); margin-bottom: 10px; padding: 8px; border-radius: 14px; background: var(--gh-glass-strong); box-shadow: var(--gh-shadow); }
+.fo-shelf { display: flex; gap: 6px; height: 128px; overflow: auto hidden; scrollbar-width: thin; scrollbar-color: rgba(242, 236, 223, .35) transparent; }
+.fo-none { margin: auto; opacity: .75; }
+.fo-it { position: relative; flex: 0 0 96px; display: grid; grid-template-rows: 76px auto auto; justify-items: center; align-content: start; height: 118px; padding: 3px; border: 1px solid transparent; border-radius: 10px; background: var(--gh-slot); color: inherit; font: 500 11.5px/1.2 system-ui, sans-serif; cursor: pointer; }
+.fo-it:hover { background: rgba(255, 248, 225, .14); }
+.fo-it.is-on { border-color: var(--gh-gold); background: rgba(223, 189, 116, .2); }
+.fo-pic { width: 76px; height: 76px; object-fit: contain; }
+.fo-pic:not([src]):not(.fo-draw) { visibility: hidden; }
+.fo-draw { display: grid; place-items: center; } .fo-draw svg { width: 58px; height: 58px; border-radius: 8px; }
+.fo-nm { overflow: hidden; width: 100%; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.fo-pr { font-size: 11px; opacity: .7; font-variant-numeric: tabular-nums; }
+.fo-star { position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 24px; height: 24px; opacity: 0; } .fo-star .i { width: 14px; height: 14px; }
+.fo-it:hover .fo-star { opacity: .65; } .fo-star.is-on { opacity: 1 !important; color: var(--gh-gold); } .fo-star.is-on .i { fill: currentColor; }
+.fo-head { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.fo-tabs { display: flex; flex: 1 1 auto; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.fo-tab { flex: 0 0 34px; width: 34px; padding: 0; background: transparent; } .fo-tab[aria-selected="true"] { border-color: var(--gh-gold); background: rgba(223, 189, 116, .2); }
+.fo-search { flex: 0 1 150px; min-width: 80px; height: 34px; padding: 0 10px; border: 1px solid rgba(242, 236, 223, .22); border-radius: 9px; background: rgba(0, 0, 0, .22); color: inherit; font: inherit; }
+.fo-purse { padding: 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; } .fo-purse::after { content: ' coins'; font-weight: 500; opacity: .7; }
+.fo-done { border-color: var(--gh-gold); }
+.fo-tags { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.fo-tags > * { position: absolute; top: 0; left: 0; }
+.fo-dot { width: 18px; height: 18px; margin: -9px 0 0 -9px; padding: 0; border: 2px solid #4a3a20; border-radius: 50%; background: #ffe09a; pointer-events: auto; cursor: grab; }
+.fo-dot:active { cursor: grabbing; }
+.fo-dot.fo-all { display: grid; place-items: center; width: 30px; height: 30px; margin: -15px 0 0 -15px; color: #4a3a20; } .fo-dot.fo-all .i { width: 16px; height: 16px; }
+.fo-sign { margin: 0; padding: 7px 12px; border: 2px solid #6b4e2c; border-radius: 6px; background: #efe0bd; color: #3b2a17; font: 600 13px/1.3 Georgia, serif; text-align: center; white-space: nowrap; box-shadow: 0 3px 0 rgba(40, 28, 14, .5); }
+.fo-sign b { display: block; font-size: 15px; } .fo-sign.is-bad { background: #d9b8a4; }
+.fo-card { box-sizing: border-box; position: absolute; top: 64px; left: 14px; z-index: 8; width: min(330px, calc(100% - 28px)); max-height: calc(100% - 300px); overflow: auto; padding: 16px 18px; border-radius: 6px; background: #f1e6cc; color: #33261a; font: 400 13.5px/1.45 Georgia, serif; box-shadow: 0 8px 26px rgba(20, 14, 6, .45); }
+.fo-card h2 { margin: 0 24px 2px 0; font: 600 20px/1.2 Georgia, serif; } .fo-card p { margin: 6px 0; } .fo-card h3 { margin: 14px 0 4px; font: 600 13.5px/1.3 Georgia, serif; }
+.fo-card input[type="text"] { box-sizing: border-box; width: 100%; height: 34px; padding: 0 9px; border: 1px solid #a58d63; border-radius: 4px; background: #fbf5e4; color: inherit; font: inherit; }
+.fo-card .fo-b { border-color: #b79d70; border-radius: 5px; background: #e6d6b1; } .fo-card .fo-b:hover { background: #dcc896; } .fo-card .fo-b.is-on { border-color: #6b4e2c; background: #cfb27a; } .fo-card .fo-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.fo-card .fo-x { position: absolute; top: 8px; right: 8px; background: transparent; border-color: transparent; }
+@media (max-width: 700px) { .fo-search { display: none; } .fo-shelf { height: 122px; } .fo-hint { font-size: 12px; } }
+@media (prefers-reduced-motion: no-preference) { .fo-b, .fo-it { transition: background-color .12s; } }
