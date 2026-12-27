@@ -98,7 +98,7 @@ function _gcsHigh(w, x, z) { let h = 0; try { h = w.V && w.V.height ? w.V.height
 function _gcsWheels(c, w, x, z, inn, add, ones) {
   if (typeof _ride === 'undefined' || !_ride.rides.size) return; const S = _gcs, now = performance.now();
   for (const R of _ride.rides.values()) {
-    if (R.kind !== 'tram' && R.kind !== 'rail') continue;
+    if (R.kind !== 'tram' && R.kind !== 'train') continue;
     for (let k = 0; k < R.cars; k++) {
       let p; try { p = R.place(k, 0, _rideT(R, k), {}); } catch (e) { continue; } if (!p) continue; const id = R.id + '/' + k, was = S.cars.get(id), d = Math.hypot(p.x - x, p.z - z); S.cars.set(id, { x: p.x, z: p.z, yaw: p.yaw, at: now, v: 0, run: was ? was.run : 0 }); if (d > 60 || !was) continue;
       const dt = (now - was.at) / 1000, go = Math.hypot(p.x - was.x, p.z - was.z), v = dt > 0.05 && dt < 4 ? go / dt : 0, me = S.cars.get(id), far = R.kind === 'tram' ? 30 : 58, u = d / far; if (v > 30) continue; me.v = v; if (u >= 1) continue; const pan = _gcsPan(p.x - x, p.z - z), q = (1 - u) ** 2 * inn;
