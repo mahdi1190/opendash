@@ -84,7 +84,7 @@ void street(vec2 p, vec2 uv, out int hid, out int sid, out vec2 st, out vec2 u, 
   for (int j = 0; j < 4; j++) if (T[j].r >> 8u == T[b].r >> 8u) { float an = float(T[j].a & 255u) * .0245436926, ds = float(int(T[j].g) - int(T[b].g)); if (ds > 32768.) ds -= 65536.; if (ds < -32768.) ds += 65536.; vec2 e = vec2(cos(an), sin(an)), d = (f - vec2(j & 1, j >> 1)) * cell; st += (w[j] + 1e-3) * vec2(ds * .0078125 + dot(d, e), (float(T[j].b) - 32768.) * .0078125 + dot(d, vec2(-e.y, e.x))); k += w[j] + 1e-3; if (j == b) u = e; }
   st /= k; st.x += float(T[b].g) * .0078125;
 }
-void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp);
+void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp) * (1. - sheltered(wp));
   vec2 p = wp.xz, uv = mapUv(p); gX = dFdx(p); gY = dFdy(p); vec4 f = texture2D(tHeight, uv), A = texture2D(tMaskA, uv), B = texture2D(tMaskB, uv); vec4 a, b, a2, b2; vec3 t, t2;
   float far = max(length(gX), length(gY)), hard = f.a, road = f.b, soft = (A.r - .502) * 2.55, wh = max(fwidth(hard), 1e-4), wr = max(fwidth(road), 1e-4), m = n1(p * .19), g = n2(p * .23), big = n1(p * .035 + .2), sea = (B.a - .502) * 21.2, wd = (A.b - .502) * 10.6; gWear = A.g; gHard = hard; gRoad = road; gPor = 1.; gCav = 1.;
   float laid = clamp(.5 - hard / wh, 0., 1.), wob = (g - .5) * .22 + (m - .5) * .12, softE = soft + wob; gLoose = 0.; gStreet = 0.; gLaid = laid; gP = vec3(0.); gH = 0.; gRough = .95; gAlb = vec3(0.);
