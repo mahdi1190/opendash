@@ -171,7 +171,7 @@ function* _ctyLegsMake(id, B, i, s, b, n, dt, j, k) {
 /* ---------- passers-by: people of no address, in from the country, off the tram, on their way through ---------- */
 /** How full the streets are at an hour, 0 to 1. wet: how much the weather keeps people in (rain 1, snow a little). */
 /** How full the towns are altogether: 1 crowded (some 75 within 20 units on the main square at noon), .25 about 30; residents keep their days. The same number for everybody, or friends would not see the same people. */
-const CITY_FULL = { n: .25 };
+const CITY_FULL = { n: .5 };
 const _ctyBusy = (h, wet) => { const K = [[0, .1], [2, .02], [5, .05], [7, .45], [9, .8], [12, 1], [14, .8], [17, 1], [19, .75], [21, .5], [23, .22], [24, .1]]; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++; const [a, u] = K[i], [b, v] = K[i + 1]; return (u + (v - u) * (h - a) / (b - a)) * (1 - .55 * (wet || 0)); };
 const _ctyWet = (T) => T.wet ? 1 : T.snow ? .25 : 0;
 /** One of them for every home, near that home. */
