@@ -14,21 +14,21 @@ const today = () => { if (F.day) return F.day; const d = new Date(); return Stri
 F.midwinter = () => { const d = today(); return d >= '12-01' || d <= '01-06'; };
 
 /* ---------- where: in units ---------- */
-function wall(x, z, nx, nz) { for (let k = .4; k < WIDE; k += .12) if (V.cityAt(x + nx * k, z + nz * k)) return k; return 0; }
+function wall(x, z, nx, nz) { for (let k = .8; k < WIDE; k += .4) if (V.cityAt(x + nx * k, z + nz * k)) { for (let q = k - .3; q < k; q += .1) if (V.cityAt(x + nx * q, z + nz * q)) return q; return k; } return 0; }
 function* slotsOf(P) {
   const out = [], taken = []; let n = 0;
   for (const s of P.streets || []) {
-    const gap = GAP[s.kind]; if (!gap) continue; let left = gap * .55;
+    const gap = GAP[s.kind]; if (!gap) continue; let left = 2;
     for (let i = 0; i < s.line.length - 1; i++) {
-      const a = s.line[i], b = s.line[i + 1], ax = a[0], az = a[1] * ZS, dx = b[0] - ax, dz = b[1] * ZS - az, L = hypot(dx, dz); let u = left;
-      for (; u < L; u += gap) {
+      const a = s.line[i], b = s.line[i + 1], ax = a[0], az = a[1] * ZS, dx = b[0] - ax, dz = b[1] * ZS - az, L = hypot(dx, dz); let u = left, hung = 0;
+      for (; u < L; u += hung ? gap : 2) { hung = 0;
         const x = ax + dx * u / L, z = az + dz * u / L, nx = -dz / L, nz = dx / L, w1 = wall(x, z, nx, nz), w2 = w1 && wall(x, z, -nx, -nz); if (++n % 6 === 0) yield; if (!w1 || !w2 || w1 + w2 < 2.4 || w1 + w2 > WIDE) continue;
-        const c = (w1 - w2) / 2, q = { k: 'over', x: x + nx * c, z: z + nz * c, y: a[2] + (b[2] - a[2]) * u / L, ry: atan2(dx, dz), w: round((w1 + w2) * 2) / 2, tier: s.kind }; if (taken.some(t => hypot(t.x - q.x, t.z - q.z) < 5)) continue; q.id = 'fe' + s.id + i + '.' + round(u * 10); q.h = H(q.id); q.d = V.districtAt ? V.districtAt(q.x, q.z / ZS) : ''; taken.push(q); out.push(q);
+        const c = (w1 - w2) / 2, q = { k: 'over', x: x + nx * c, z: z + nz * c, y: a[2] + (b[2] - a[2]) * u / L, ry: atan2(dx, dz), w: round((w1 + w2) * 2) / 2, tier: s.kind }; if (taken.some(t => hypot(t.x - q.x, t.z - q.z) < 5)) continue; q.id = 'fe' + s.id + i + '.' + round(u * 10); q.h = H(q.id); q.d = V.districtAt ? V.districtAt(q.x, q.z / ZS) : ''; taken.push(q); out.push(q); hung = 1;
       } left = u - L;
     }
   }
   /* one gathering place for each town: the widest, and free of houses and of everything that is in the way of feet */
-  const best = new Map(); for (const s of P.spots || []) { if (s.kind !== 'gathering' && s.kind !== 'stage' || !(s.r >= 1.3)) continue; const at = s.at || [s.x, s.y], x = at[0], z = at[1] * ZS, t = s.town || (V.districtAt && V.districtAt(x, z / ZS) ? 'city' : ''); if (!t) continue; const o = best.get(t); if (!o || s.r > o.r) best.set(t, { r: s.r, x, z, t }); }
+  const best = new Map(); for (const s of P.spots || []) { if (s.kind !== 'gathering' && s.kind !== 'stage' || !(s.r >= 1.3)) continue; const at = s.at || [s.x, s.y], x = at[0], z = at[1] * ZS, t = s.town || ((P.lots || []).some(l => !l.town && hypot(l.poly[0][0] - x, l.poly[0][1] * ZS - z) < 15) ? 'city' : ''); if (!t) continue; const o = best.get(t); if (!o || s.r > o.r) best.set(t, { r: s.r, x, z, t }); }
   for (const q of best.values()) { yield; let p = null; for (let r = 0; r < 3.4 && !p; r += .4) for (let a = 0; a < 6.28 && !p; a += r ? .5 : 9) { const x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (clear(x, z, 1.15)) p = [x, z]; } if (!p) continue; const id = 'fetree' + q.t; out.push({ k: 'tree', x: p[0], z: p[1], id, h: H(id), town: q.t, d: V.districtAt ? V.districtAt(p[0], p[1] / ZS) : '' }); for (const a of [.9, 4.1]) { const x = p[0] + sin(a) * 2.7, z = p[1] + cos(a) * 2.7; if (clear(x, z, .45)) { out.push({ k: 'fire', x, z, id: id + a, h: H(id + a), town: q.t, d: '' }); break; } } }
   return out;
 }

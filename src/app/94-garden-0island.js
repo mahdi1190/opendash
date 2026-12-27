@@ -139,7 +139,8 @@ function gardenSidePierLevel(side, extension) {
 /** Fresh main + owned side rectangles (at most three). Explicit works require an explicit source tag for side decks. */
 function gardenPierDecks(works, source) {
   const resident = works === undefined, owned = resident ? _GD_WORKS : works, p = GARDEN_PROPS.find(p => p.id === 'pier');
-  const decks = p ? [Object.assign({}, p, { h: p.h + gardenPierMore(owned), side: 'south', col: 'none', walk: 1 })] : [];
+  const decks = p ? [Object.assign({}, p, { h: p.h + (GARDEN_WORLD.v >= 6 ? 0 : gardenPierMore(owned)), side: 'south', col: 'none', walk: 1 })] : [];
+  if (GARDEN_WORLD.v >= 6) for (const q of GARDEN_PROPS) if (/^pier-\d$/.test(q.id) && q.w > 0 && q.h > 0) decks.push(Object.assign({}, q, { side: 'south', col: 'none', walk: 1 }));   // (the big map's pier stands at its full length from the first day: each stretch as wide as it is drawn)
   const ready = resident ? _GD_WORKS_SIDE_READY : source !== undefined && gardenSidePierMechanicsReady(source);
   if (!ready || !gardenIslandActive()) return decks;
   for (const side of ['west', 'east']) {

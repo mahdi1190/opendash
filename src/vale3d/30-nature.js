@@ -487,7 +487,9 @@ let ahead = 0; function rocksAhead() { if (V.covered || V.t < ahead) return; ahe
 V.strewer = (fn) => tileGen.push(fn);
 /** Lay the ground out afresh: after V.planting(...) at run time. */
 V.retile = () => { tiles.clear(); tileAt = null; };
-V.strewAgain = () => { tileAt = null; };   // (what stands on the ground has changed: V.clearing, 10-land.js)
+V.strewAgain = () => { tileAt = null; };
+/** The same for one box of cells: its tiles are worked out again (57f-found-*). */
+V.strewBox = (x0, y0, x1, y1) => { for (let j = Math.floor(y0 / TILE); j <= Math.floor(y1 / TILE); j++) for (let i = Math.floor(x0 / TILE); i <= Math.floor(x1 / TILE); i++) tiles.delete(i + ',' + j); tileAt = null; };   // (what stands on the ground has changed: V.clearing, 10-land.js)
 function tileOf(i, j) { const k = i + ',' + j; let t = tiles.get(k); if (t) return t; t = {}; const R = rng('tile' + k), put = (id, x, y, o) => { o = o || {}; const q = o.s || 1; _tm.compose(_tp.set(x, V.height(x, y) - (o.sink || 0), y * ZS), _tq.setFromEuler(_te.set(0, o.ry || 0, 0)), _ts.set(q * (o.sx || 1), q * (o.sy || 1), q * (o.sz || 1))); (t[id] || (t[id] = [])).push({ x, z: y * ZS, c: o.tint || 1, tint: o.tint || 1, ry: o.ry || 0, v: o.v || 0, m: _tm.toArray() }); }; for (const g of tileGen) g(i * TILE, j * TILE, R, put); tiles.set(k, t); if (tiles.size > 260) tiles.delete(tiles.keys().next().value); return t; }
 const _tm = new THREE.Matrix4(), _tp = new THREE.Vector3(), _tq = new THREE.Quaternion(), _te = new THREE.Euler(), _ts = new THREE.Vector3();
 function strewn() {
