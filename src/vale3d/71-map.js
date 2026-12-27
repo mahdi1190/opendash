@@ -11,6 +11,7 @@ const MAP = V.map6 = { rows: null, on: new Map(), shapes: new Map(), at: null, u
 const floorNow = () => (typeof gardenLayer === 'function' ? gardenLayer() : 0);
 /** One shape for every thing of the same kind and size (three hands of each); things with moving parts keep their own parts. */
 function mapBuild(kind, o) {
+  const mine = V.poolBuild && V.poolBuild(kind, o); if (mine) return mine;   // (street things are drawn in pages: 54-street-0pool.js)
   const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.make(kind, Object.assign({}, o, { seed: kind + v })), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke, leaves: k.crowns && V.leavesOf(kind + v, k, m) }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.leaves) g.userData.leaves = q.leaves.map(m => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.userData.shared = true; return c; }); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
@@ -23,7 +24,7 @@ function seatOf(q) {
   if (Math.max(f[1] - f[0], f[3] - f[2]) < 1.3) return { y: at((f[0] + f[1]) / 2, (f[2] + f[3]) / 2), rz: 0 }; let lo = 1e9; for (const x of [f[0], 0, f[1]]) for (const z of [f[2], 0, f[3]]) lo = Math.min(lo, at(x * .92, z * .92)); return { y: lo + clamp((at(0, f[3]) - lo) * .5, 0, .3), rz: 0 };
 }
 function mapRows() {
-  const D = GardenIslandLayout.data, T = D.things, own = new Set(D.static.map(p => p.id)), out = []; T.rows.forEach((r, i) => { const kind = T.kinds[r[0]], K = T.kind[kind]; if (!K || K.cat === 'tree' && kind.startsWith('tree-') || own.has(r[5]) || !V.has(kind) && /^tree-/.test(kind)) return; const id = r[5] || 'pt-' + i, x = r[1], y = r[2]; out.push({ id, key: 'map:' + id, kind, x, y, z: y * ZS, turn: r[3] || 0, floor: r[4] || 0, name: r[6] || '', w: r[7] || 0, v: r[8], K, foot: K.foot, big: Math.max(K.foot[1] - K.foot[0], K.h || 1) }); }); if (V.wayRows) out.push(...V.wayRows(T));
+  const D = GardenIslandLayout.data, T = D.things, own = new Set(D.static.map(p => p.id)), out = []; T.rows.forEach((r, i) => { const kind = T.kinds[r[0]], K = T.kind[kind]; if (!K || V.grownKinds && V.grownKinds.has(kind) && !r[4] || K.cat === 'tree' && kind.startsWith('tree-') || own.has(r[5]) || !V.has(kind) && /^tree-/.test(kind)) return; const id = r[5] || 'pt-' + i, x = r[1], y = r[2]; out.push({ id, key: 'map:' + id, kind, x, y, z: y * ZS, turn: r[3] || 0, floor: r[4] || 0, name: r[6] || '', w: r[7] || 0, v: r[8], K, foot: K.foot, big: Math.max(K.foot[1] - K.foot[0], K.h || 1) }); }); if (V.wayRows) out.push(...V.wayRows(T));
   if (typeof gardenMore6 === 'function') for (const r of gardenMore6()) { if (!r.art || !V.has(r.art)) continue; const f = r.foot || [-.5, .5, -.4, .4]; out.push({ id: r.id, key: 'map:' + r.id, kind: r.art, x: r.x, y: r.y, z: r.y * ZS, turn: r.turn || 0, floor: r.layer || 0, name: r.name || '', w: r.w || 0, v: r.v, K: { foot: f, h: r.h || 1, on: r.on6 }, foot: f, big: Math.max(f[1] - f[0], r.h || 1) }); }   // (laid beside the map's own list: assets/garden/vale-*.json, map 6)
   return out;
 }
@@ -37,7 +38,7 @@ function pierRow(q) {
   g.add(V.mesh(k, V.mats.over)); const it = placeItem(q.key, 'prop', q.id, g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, y: base }); it.model = q.kind; it.floor = q.floor; it.name = q.name; g.visible = seen(q.floor);
 }
 function putRow(q) {
-  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
+  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.name && V.streetHas && V.streetHas(q.kind)) o.name = q.name; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
 /** The light shape of a big thing far off (V.farForm, 91-cam.js). */

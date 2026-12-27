@@ -1,10 +1,11 @@
 // THE CITY OF FLEETWATER, planned by hand. Everything here is in UNITS: x runs east, z runs south (z = cells * 0.8), heights above the sea.
 // A block is one or more rows; a row is a four-cornered strip [front-left, front-right, back-right, back-left] (as seen from the street, facing the houses)
 // cut into lots from left to right. Neighbours share their side walls exactly. tools/make-island-v7.mjs turns it into assets/garden/city-v7.json.
-export const ZS = .8;
+export const ZS = .8, id = 'fleetwater', name = 'Fleetwater', at = [126, 129];
 /** Old towns are never square: the whole plan below is drawn straight and then bent by this gentle swell, so every street curves a little and every corner still meets. */
-export const bend = (x, z) => [x + 1.7 * Math.sin(z / 14.5 + .9) + .4 * Math.sin(z / 6.7 + x / 30), z + 1.5 * Math.sin(x / 16.5 + .4) + .4 * Math.sin(x / 7.1 + z / 33)];
-export const unbend = (x, z) => { let u = x, v = z; for (let i = 0; i < 12; i++) { const [a, b] = bend(u, v); u += x - a; v += z - b; } return [u, v]; };
+export const OFF = [40, 89.6];   // where the plan's own 0, 0 lies on the map (units)
+export const bend = (x, z) => [OFF[0] + x + 1.7 * Math.sin(z / 14.5 + .9) + .4 * Math.sin(z / 6.7 + x / 30), OFF[1] + z + 1.5 * Math.sin(x / 16.5 + .4) + .4 * Math.sin(x / 7.1 + z / 33)];
+export const unbend = (x, z) => { let u = x - OFF[0], v = z - OFF[1]; for (let i = 0; i < 12; i++) { const [a, b] = bend(u, v); u += x - a; v += z - b; } return [u, v]; };
 /** How far the plan is turned at a place, in degrees (the way a landmark's turn is counted). */
 export const swing = (x, z) => { const a = bend(x - 2, z), b = bend(x + 2, z), c = bend(x, z - 2), d = bend(x, z + 2); return (Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[0] - c[0], d[1] - c[1])) / 2 * 180 / Math.PI; };
 /** A line or an outline, bent, with enough points to curve. */
@@ -26,6 +27,7 @@ export const HILL = 7.4;
 export const highX = z => z < 105 ? mix(130.5, 131.5, (z - 96) / 9) : mix(131.5, 137.1, (z - 105) / 14);
 const highH = z => mix(6.2, 3.8, (z - 96) / 23);
 /** The height of the paving anywhere inside the wall. */
+export const height = (x, z) => cityH(x, z);
 export function cityH(x, z) {
   if (x >= 156) return z < 140 ? 3.2 : mix(3.2, 1.45, (z - 140) / 23);                                     // Overwater
   if (x >= 146.1) return z < 112 ? 4.5 : z < 131 ? mix(4.5, 3.8, (z - 112) / 19) : z < 139 ? 3.8 : z < 152 ? mix(3.8, 2, (z - 139) / 13) : mix(2, 1.3, (z - 152) / 11);   // the river walk
