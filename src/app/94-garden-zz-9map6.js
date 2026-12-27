@@ -28,8 +28,8 @@ function gardenMap6ActRows(px, py) {
 if (typeof gartActNearby === 'function') {
   const _g6Near0 = gartActNearby;
   gartActNearby = function () {   // eslint-disable-line no-func-assign
-    if (!GARDEN_MAP6) return _g6Near0(); if (typeof _gw === 'undefined' || !_gw.on || _m6.ride) return [];
-    const mine = gardenMap6ActRows(_gw.px, _gw.py), used = new Set(mine.map(r => r.kind));
+    if (!GARDEN_MAP6) return _g6Near0(); if (typeof _gw === 'undefined' || !_gw.on || _m6.ride || gardenRiding()) return [];
+    const mine = gardenMap6ActRows(_gw.px, _gw.py).concat(gardenRideRows()), used = new Set(mine.map(r => r.kind));
     // off the ground only what stands on your own floor is in reach: the play things there and the ways
     const rest = _m6.pl ? (typeof gardenPlayActRows === 'function' ? gardenPlayActRows(_gw.px, _gw.py) : []) : _g6Near0();
     return mine.concat(rest.filter(r => !(r.play && used.has(r.kind) && r.act === 'p-' + r.kind)));
