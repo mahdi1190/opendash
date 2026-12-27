@@ -193,10 +193,10 @@ function grassMesh(group) {
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
       #define GONE { gl_Position = vec4(2., 2., 2., 1.); return; }
       void main(){
-        vec2 fw = -vec2(viewMatrix[0][2], viewMatrix[2][2]); vec2 o = uFocus.xz + fw * uArea.x * .16, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;   /* (the patch lies mostly ahead of the lens, whichever way that is) */
+        vec2 fw = -vec2(viewMatrix[0][2], viewMatrix[2][2]); vec2 o = uFocus.xz + uAhead * uArea.y, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;   /* (the patch lies mostly ahead of the lens, whichever way that is) */
         float rd = length(p - o) / (uArea.x * .5), near = (1. - smoothstep(.70 + .22 * seed.w, .78 + .22 * seed.w, rd)) * uShow; if (near < .01) GONE
         vec2 uv = mapUv(p); vec4 hw = texture2D(tHeight, uv); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.);
         if (hw.a < .02 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) GONE   /* (paved, under water, or off the picture) */

@@ -149,7 +149,7 @@ function _gflkBleat(L) {
     if (typeof _gmG !== 'function' || !_gmG().prefs.sounds) return;
     const ac = gardenAudioContext(); if (!ac) return;
     const out = typeof gardenSoundOut === 'function' ? gardenSoundOut(ac) : ac.destination, p = ac.createStereoPanner ? ac.createStereoPanner() : null, d = Math.hypot(L.x - _gw.px, L.y - _gw.py);
-    const cam = _gw.cam, W = GARDEN_WORLD; if (p) { p.pan.value = cam && cam.w ? Math.max(-0.9, Math.min(0.9, ((L.x * W.cellW - cam.x) / cam.w) * 2 - 1)) : 0; p.connect(out); }
+    const cam = _gw.cam, W = GARDEN_WORLD; if (p) { p.pan.value = gardenPanOf(L.x, L.y, cam && cam.w ? Math.max(-0.9, Math.min(0.9, ((L.x * W.cellW - cam.x) / cam.w) * 2 - 1)) : 0); p.connect(out); }
     const vol = 0.05 * Math.max(0.2, Math.min(1, 1.3 - d / 14)), t0 = ac.currentTime + 0.02;
     const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter(), lfo = ac.createOscillator(), lg = ac.createGain();
     o.type = 'sawtooth'; o.frequency.setValueAtTime(620, t0); o.frequency.linearRampToValueAtTime(560, t0 + 0.5); lfo.frequency.value = 9; lg.gain.value = 26; lfo.connect(lg); lg.connect(o.frequency);

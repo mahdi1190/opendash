@@ -41,13 +41,15 @@ function putRow(q) {
   const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.name && V.streetHas && V.streetHas(q.kind)) o.name = q.name; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
+/** The light shape of a big thing far off (V.farForm, 91-cam.js). */
+function putFar(q, make) { const g = make(q); if (!g) return putRow(q); const it = placeItem(q.key, 'prop', q.id, g, q.x, q.y, { sig: 'far', ry: -q.turn * Math.PI / 180, y: seatOf(q).y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; g.visible = seen(q.floor); }
 /* what you can see from the floor you are on: under the ground, only what is under it */
 V.seesFloor = (f) => seen(f); const seen = (floor) => (MAP.floor === 1 ? floor === 1 : floor !== 1);
 /** What the map stands near you is made (nearest first, a few milliseconds a frame); what is far behind you is let go. */
 V.syncMap = function (force) {
-  if (!MAP.rows) { MAP.rows = mapRows(); MAP.grid = new Map(); for (const q of MAP.rows) { const k = (q.x >> 4) + ',' + (q.y >> 4); (MAP.grid.get(k) || MAP.grid.set(k, []).get(k)).push(q); } } const f = U.uFocus.value, fy = f.z / ZS, d = S.cam.dist; if (!force && MAP.at && Math.abs(MAP.at.x - f.x) + Math.abs(MAP.at.z - f.z) < 3 && Math.abs(MAP.at.d - d) < 3) return; MAP.at = { x: f.x, z: f.z, d };
-  const near = 30 + d * 1.1, far = near + 22, R = Math.ceil((far + 12) / 16), ci = f.x >> 4, cj = fy >> 4;
-  for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) for (const q of MAP.grid.get(i + ',' + j) || []) { const l = Math.hypot(q.x - f.x, q.z - f.z), reach = near * (q.big > 2.2 ? 1.75 : q.big > .9 ? 1 : .8); if (l < reach && !W3.items.has(q.key)) wantItem(q.key, 'm', q.x, q.y, () => putRow(q)); else if (l > reach + 14 && W3.items.has(q.key) && !(V.using && [...V.using.values()].some(u => u.it.key === q.key))) dropItem(q.key); else if (l > reach + 14) QUEUE.delete(q.key); }
+  if (!MAP.rows) { MAP.rows = mapRows(); MAP.grid = new Map(); for (const q of MAP.rows) { const k = (q.x >> 4) + ',' + (q.y >> 4); (MAP.grid.get(k) || MAP.grid.set(k, []).get(k)).push(q); } } const f = U.uFocus.value, fy = f.z / ZS, d = V.span(), turn = V.turnedBy(MAP.at ? MAP.at.turn : null); if (!force && MAP.at && Math.abs(MAP.at.x - f.x) + Math.abs(MAP.at.z - f.z) < 3 && Math.abs(MAP.at.d - d) < 3 && turn === MAP.at.turn && V.t - MAP.at.t < 4) return; MAP.at = { x: f.x, z: f.z, d, turn, t: V.t };
+  const near = 30 + d * 1.1, keep = V.reachKeep(1, near), far = keep + 22, R = Math.ceil((far + 12) / 16), ci = f.x >> 4, cj = fy >> 4;
+  for (let j = cj - R; j <= cj + R; j++) for (let i = ci - R; i <= ci + R; i++) for (const q of MAP.grid.get(i + ',' + j) || []) { const l = Math.hypot(q.x - f.x, q.z - f.z), size = q.big > 2.2 ? 1.75 : q.big > .9 ? 1 : .8, reach = keep * size; const it = W3.items.get(q.key), ff = V.farForms[q.kind], sig = ff && l > V.FAR + (it && it.sig === 'far' ? -4 : 4) ? 'far' : 'm'; if (it ? it.sig !== sig && l < reach : l < near * size && V.near(q.x, q.z) < near * size) wantItem(q.key, sig, q.x, q.y, () => (sig === 'far' ? putFar(q, ff) : putRow(q))); else if (l > reach + 14 && W3.items.has(q.key) && !(V.using && [...V.using.values()].some(u => u.it.key === q.key))) dropItem(q.key); else if (l > reach + 14) QUEUE.delete(q.key); }
   for (const [k, it] of W3.items) if (k.startsWith('map:') && Math.hypot(it.x - f.x, it.y * ZS - f.z) > far * 1.75 + 30) dropItem(k);
 };
 
@@ -86,7 +88,7 @@ function dip() { const B = typeof gardenLayerBlend === 'function' ? gardenLayerB
 /** Under a bridge, a gallery or the road on its arches: how open it stands over you, and which way the camera looks in. */
 function openOver(f) {
   const O = U.uOver.value, c = S.camera.position, x = _gw.px, z = _gw.py * ZS; let dx = c.x - x, dz = c.z - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let on = 0;
-  if (f === 0) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
+  if (f === 0 && !S.cam.low) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
   O.x = x; O.y = z; O.z += (on - O.z) * Math.min(1, V.dt * 5); if (O.z < .01) O.z = 0; U.uOverD.value.set(dx * 7, dz * 7);
 }
 V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor = 0; MAP.under = null; MAP.dig = null; MAP.dug = false; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {

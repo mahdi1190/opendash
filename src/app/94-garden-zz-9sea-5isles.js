@@ -544,7 +544,7 @@ function _gsiHorn(answer) {
   else { try { const t = gardenAffordThings().find(q => q.kind === 'lighthouse'); if (t) at = { x: t.x, y: t.y }; } catch (e) { at = null; } }
   if (!at) return;
   const d = Math.hypot(at.x - _gw.px, at.y - _gw.py), vol = (answer ? 0.05 : 0.09) * Math.max(0.15, Math.min(1, 1.4 - d / 50));
-  const cam = _gw.cam, W = GARDEN_WORLD, sx = cam && cam.w ? ((at.x * W.cellW - cam.x) / cam.w) * 2 - 1 : 0, pan = Math.max(-0.9, Math.min(0.9, sx));
+  const cam = _gw.cam, W = GARDEN_WORLD, sx = cam && cam.w ? ((at.x * W.cellW - cam.x) / cam.w) * 2 - 1 : 0, pan = gardenPanOf(at.x, at.y, Math.max(-0.9, Math.min(0.9, sx)));
   if (answer) _gsi.ring = { t0: performance.now(), at };
   try {
     if (typeof _gmG !== 'function' || !_gmG().prefs.sounds) return;
@@ -567,7 +567,8 @@ function _gsiRingFrame(now) {
   const box = typeof _gdgBox === 'function' ? _gdgBox() : null; if (!box) return;
   if (!el || el.parentNode !== box) { el = document.createElement('div'); el.className = 'gsi-ring'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i><i></i><span>a horn answers</span>'; box.appendChild(el); _gsi.ringEl = el; }
   const cam = _gw.cam, W = GARDEN_WORLD; if (!cam || !cam.w) return;
-  const bw = box.clientWidth || 800, bh = box.clientHeight || 600, sx = (R.at.x * W.cellW - cam.x) / cam.w * bw, sy = (W.sky + R.at.y * W.cellH - cam.y) / cam.h * bh;
+  const bw = box.clientWidth || 800, bh = box.clientHeight || 600; let sx = (R.at.x * W.cellW - cam.x) / cam.w * bw, sy = (W.sky + R.at.y * W.cellH - cam.y) / cam.h * bh;
+  const side = gardenEdgeOf(R.at.x, R.at.y, bw, bh); if (side) [sx, sy] = side;
   const x = Math.max(60, Math.min(bw - 60, sx)), y = Math.max(70, Math.min(bh - 70, sy)), tf = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   if (el._tf !== tf) { el._tf = tf; el.style.transform = tf; }
   el.hidden = false;

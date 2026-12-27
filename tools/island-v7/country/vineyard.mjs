@@ -45,13 +45,13 @@ T.push(['tree-pine', 3.4, 212.8, 1.4], ['tree-pine', 16, 267.4, 1.35], ['tree-pi
 // the orchard: three rows, the middle one cherries, for the birds' sake
 for (const [z, k, s] of [[263, 'tree-apple', [1, .85, 1.1]], [265.4, 'tree-cherry', [.9, 1.05]], [267.6, 'tree-pear', [1.05, .9, 1]]]) s.forEach((q, i) => T.push([k, r2((s.length === 3 ? 37 : 38.4) + i * 2.9), z, q]));
 // a rose at the head of every third row: it falls ill first, which is what it is paid for
-row('rose-bush', [12.2, 247.4], [12.2, 249.4], 1.9, [1]); row('rose-bush', [5.4, 257.2], [7.4, 257.2], 1.9, [1, .9]); row('rose-bush', [43.8, 256.3], [47.6, 256.3], 1.9, [1, .9]); row('rose-bush', [16, 223.4], [16, 223.4], 1, [1]);
+row('rose-bush', [12.2, 247.4], [12.2, 249.4], 1.9, [1]); row('rose-bush', [5.4, 257.2], [7.4, 257.2], 1.9, [1, .9]); row('rose-bush', [43.8, 256.3], [47.6, 256.3], 1.9, [1, .9]);
 T.push(['gorse', 12.6, 272.4, 1], ['gorse', 14, 273.4, 1], ['gorse', 45.6, 273, 1]);
 export const TREES = T, WOODS = [];
 /* ---------- things ---------- */
 export const THINGS = [
   // four tables that have been one table since the wedding
-  ['tavern-table', 24.9, 266, 0], ['tavern-table', 26.95, 266, 0], ['tavern-table', 29.05, 266, 0], ['tavern-table', 31.1, 266, 0], ['menu-board', 26, 263.4, 180], ['ld-barrels', 32, 263.6, 0], ['telescope', 28, 268.9, 0, 'vy-telescope', 'The Sea, Closer'], ['long-bench', 25.2, 268.2, 0], ['long-bench', 30.8, 268.2, 0],
+  ['tavern-table', 24.9, 266, 0], ['tavern-table', 26.95, 266, 0], ['tavern-table', 29.05, 266, 0], ['tavern-table', 31.1, 266, 0], ['menu-board', 26, 263.4, 180], ['ld-barrels', 32, 263.6, 0], ['gas-lamp', 23, 264.2, 0], ['gas-lamp', 33.2, 266.4, 0], ['gas-lamp', 38.6, 255.2, 0], ['telescope', 28, 268.9, 0, 'vy-telescope', 'The Sea, Closer'], ['long-bench', 25.2, 268.2, 0], ['long-bench', 30.8, 268.2, 0],
   // the yard: everything in the order in which a grape meets it
   ['yard-wain', 34.4, 253.4, 0], ['crates-fruit', 33.5, 251.8, 90], ['cider-press', 34.4, 250.4, 0, 'vy-cider-press'], ['barrel-roll', 39.4, 253.4, 90, 'vy-barrel-roll'], ['barrels-stacked', 39.6, 250.2, 0], ['tavern-barrel', 40.6, 251.8, 0],
   ['coin-viewer', 6.4, 217.8, 45, 'vy-viewer'], ['long-bench', 9.6, 217.8, 90], ['scarecrow', 24, 218, 0, 'vy-critic', 'The Critic'], ['scarecrow', 6.6, 250, 0],

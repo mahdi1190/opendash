@@ -6,7 +6,7 @@
 if (typeof _gsea !== 'undefined') {
 const PI = Math.PI, SEA = V.SEA, BO = SEA.boats = new Map(), PL = SEA.places = new Map(), GR = { t: 0, hop: 0 }, _p = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _s0 = new THREE.Vector3(), _u = new THREE.Vector3(), _mm = new THREE.Matrix4();
 const calm = () => VB.calm(), wY = (x, y) => V.waterY(x, y) - (U.uMere && U.uMere.value.y > 0 && gardenMereBed(x, y) > 0 ? U.uMere.value.y : 0),   // (the lake may stand lower)
-  far = (x, y, r) => Math.hypot(x - U.uFocus.value.x, y * ZS - U.uFocus.value.z) > r + S.cam.dist;
+  far = (x, y, r) => Math.hypot(x - U.uFocus.value.x, y * ZS - U.uFocus.value.z) > r + V.span();
 { const f0 = V.standFor; V.standFor = (s) => { if (/^gsea-|^sea-(swell|boom)-/.test(String(s.id || ''))) { const root = new THREE.Group(); return { root, svg: s.svg, h: 0, draw(v) { this.svg = v; }, at() {}, remove() {} }; } return f0(s); }; }
 { const n0 = V.poseName, M = { helm: 'seasit', trim: 'seasit', paddle: 'seasit', mend: 'seamend', launch: 'sealaunch', lookout: 'lookout' }; V.poseName = (p) => (M[p] && POSES[M[p]] ? M[p] : n0(p)); }
 

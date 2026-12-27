@@ -347,7 +347,7 @@ function _gaArtTop(art) {
 function _gaPlace() {
   const r = _ga.near, el = _ga.el; if (!r || !el) return;
   // (in 3D: straight up over the thing's own height, not further up the ground behind it)
-  const s = window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.over(r) : typeof _ghProject === 'function' ? _ghProject(r.x, r.promptY != null ? r.promptY : r.top != null ? Math.max(r.top + 0.55, r.y - 6) : r.src === 'tree' ? r.y - 3.2 : r.carry ? r.y - _gaArtTop(r.art) : r.y - 1.9) : null; if (!s) return;   // (promptY: over a ladder's top, up on its floor)
+  const s = window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.over(r) : typeof _ghProject === 'function' ? _ghProject(r.x, r.promptY != null ? r.promptY : r.top != null ? Math.max(r.top + 0.55, r.y - 6) : r.src === 'tree' ? r.y - 3.2 : r.carry ? r.y - _gaArtTop(r.art) : r.y - 1.9) : null; if (!s) return; { const v = s.behind ? 'hidden' : ''; if (el._vis !== v) { el._vis = v; el.style.visibility = v; } if (s.behind) return; }   // (promptY: over a ladder's top, up on its floor)
   // never under the garden's own messages strip at the top (a welcome, a find): below it, and above the thing's foot at most
   // (n-move) the page's sizes are read at most every 600 ms (and when the prompt's words change), not every frame: reading them right after
   // the last frame moved the prompt forced the page to lay itself out again, 7-20 ms of every walking frame with a prompt showing

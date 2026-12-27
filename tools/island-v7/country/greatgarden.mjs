@@ -12,7 +12,7 @@ const MAZE = [
   yew(arc(RING[2], 320 + gap(4.6, 2.2), 680 - gap(4.6, 2.2))), yew(arc(RING[3], 120 + gap(2.4, 2.4), 480 - gap(2.4, 2.4))),
   yew([pol(9, 200), pol(6.8, 200)]), yew([pol(6.8, 205), pol(4.6, 205)]), yew([pol(6.8, 292), pol(4.6, 292)]), yew([pol(4.6, 60), pol(2.4, 60)])];
 export const GOALS = [['the heart of the maze', ...MZ]];
-export const POOL = [ell(16.6, 160.8, 4.1, 3.5).map(([x, z], i) => [r2(x + Math.sin(i * 1.7) * .3), r2(z + Math.cos(i * 1.3) * .25)])], STREAM = [];
+export const POOL = [ell(16.9, 160.8, 3.6, 3.5).map(([x, z], i) => [r2(x + Math.sin(i * 1.7) * .3), r2(z + Math.cos(i * 1.3) * .25)])], STREAM = [];
 /* ---------- ways ---------- */
 export const PATHS = [
   { id: 'gg-long-walk', tier: 'main', w: 3, s: 'gravel', line: [[46, 176], [42, 176], [37.6, 176], [34.25, 176]] },
@@ -31,7 +31,7 @@ export const PLACES = [
   { id: 'gg-court', name: 'The Court of Reasonable Flowers', floor: 'gravel', border: .4, poly: box(21, 168, 38, 184) },
   { id: 'gg-music', name: 'The Bandstand Round', floor: 'gravel', border: .3, poly: ell(30, 154.8, 3.6, 3.6) },
   { id: 'gg-tea-deck', name: 'The Tea Deck', floor: 'boards', border: 0, poly: box(20.4, 158.4, 22.6, 165.4) },
-  { id: 'gg-temple-step', name: 'The Step', floor: 'flags', border: .3, poly: box(6.6, 159.2, 11.9, 164.2) },
+  { id: 'gg-temple-step', name: 'The Step', floor: 'flags', border: .3, poly: box(6.8, 159.2, 12.8, 164.2) },
   { id: 'gg-rose-round', name: 'The Rose Round', floor: 'gravel', border: .3, poly: ell(40, 192.6, 2, 2) },
   { id: 'gg-maze', name: 'The Maze of Second Opinions', floor: 'lawn', border: 0, poly: ell(...MZ, 8.6, 8.6) },
   { id: 'gg-cedar-lawn', name: 'The Cedar Lawn', floor: 'lawn', border: 0, poly: [[34.4, 157.6], [37.6, 156.6], [40.6, 158.2], [42.2, 162.4], [41, 165.6], [38.6, 167.4], [34.4, 167.4]] },
@@ -68,7 +68,7 @@ for (const [x, S] of [[27.1, [1, .92, 1.08, .96]], [32.9, [.95, 1.05, .9, 1.02]]
 row('tree-cherry', [27.3, 158.7], [27.3, 163.7], 2, [1.05, .9]); row('tree-cherry', [32.8, 158.7], [32.8, 166.2], 3, [.95, 1.12, .92]);
 T.push(['tree-cedar', 38.4, 162, 1.35], ['tree-magnolia', 17.6, 191.4, 1.1]);
 // round the pool: red maples in uneven company, two willows
-T.push(['tree-willow', 19.4, 156.6, 1.1], ['tree-willow', 11.2, 157.4, .8], ['tree-acer', 13, 164.5, 1.3], ['tree-acer', 14.6, 164.6, .75], ['tree-acer', 19.2, 164.6, 1.15], ['tree-acer', 13.4, 156.4, 1], ['tree-acer', 22.4, 156.8, 1.35], ['tree-acer', 23.6, 157.6, .85], ['hydrangea', 19.8, 157.8, 1], ['hydrangea', 21.6, 157.4, 1]);
+T.push(['tree-willow', 19.4, 156.6, 1.1], ['tree-willow', 11.2, 157.4, .8], ['tree-acer', 13.8, 164.3, 1.3], ['tree-acer', 15.2, 164.7, .75], ['tree-acer', 19.2, 164.6, 1.15], ['tree-acer', 13.4, 156.4, 1], ['tree-acer', 22.4, 156.8, 1.35], ['tree-acer', 23.6, 157.6, .85], ['hydrangea', 19.8, 157.8, 1], ['hydrangea', 21.6, 157.4, 1]);
 // the rhododendron dell, between the glass and the wild wall
 for (const [x, z, s] of [[11.4, 169, 1.3], [12.2, 170.2, 1], [11.6, 171.4, 1.1], [5.8, 168.9, 1.2], [5.9, 170.4, 1.3], [5.4, 171.6, 1], [11.8, 173, 1.2], [12.2, 174.4, .9], [7, 174.8, 1.2], [5.4, 176, 1.1], [6.2, 177.4, .9], [11, 176.6, 1.4], [12, 178, 1], [10.6, 178, 1.1], [4.8, 181, 1.2], [4.6, 183, 1], [9.6, 183.8, 1.2], [8.8, 185, .9]]) T.push(['rhododendron', x, z, s]);
 T.push(['tree-magnolia', 7.2, 173, 1.1], ['tree-spruce', 4, 172.4, 1.2], ['tree-spruce', 3.6, 178.4, 1.35], ['tree-holly', 4.4, 186.4, 1], ['tree-holly', 4, 189, 1.2], ['tree-oak', 3.8, 193.4, 1.3], ['tree-yew', 4.4, 198.4, 1.1], ['tree-maple', 6.2, 204.4, 1.2]);
@@ -83,6 +83,7 @@ export const THINGS = [
   ['gatepost', 45.6, 174.1, 0], ['gatepost', 45.7, 177.7, 0], ['menu-board', 41.4, 173.8, 0], ['notice-frame', 39.2, 178.6, 90, 'gg-rules', 'Please do not improve the flowers'],
   ['stone-bench-long', 22, 170.8, 270], ['stone-bench-long', 22, 181.2, 270], ['stone-bench-long', 37.4, 171.6, 90], ['stone-bench-long', 37.4, 180.4, 90],
   ['urn', 21.6, 173.6, 0], ['urn', 21.6, 178.4, 0], ['urn', 28.4, 168.6, 0], ['urn', 31.6, 168.6, 0], ['urn', 28.4, 183.4, 0], ['urn', 31.6, 183.4, 0], ['flower-kiosk', 41.8, 182.4, 90, 'gg-kiosk', 'Cut Remarks'],
+  ['gas-lamp', 42.6, 174.1, 0], ['gas-lamp', 41.2, 177.9, 180], ['gas-lamp', 28.4, 191.7, 0], ['gas-lamp', 31.6, 193.5, 0], ['gas-lamp', 28.5, 200.6, 0], ['gas-lamp', 28.6, 166.9, 0], ['gas-lamp', 31.5, 157.9, 0],
   ['confession-chair', 17.6, 193.5, 90, 'gg-heart', 'The Complaints Desk'],
   ['cafe-parasol', 21.4, 159.4, 0], ['cafe-set', 21.4, 164.4, 0],
   ['long-bench', 34.6, 156.9, 0], ['long-bench', 5.4, 188, 270], ['long-bench', 14, 167.9, 180],
