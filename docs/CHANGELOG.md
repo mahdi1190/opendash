@@ -32,6 +32,24 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.7.0] - 2026-12-27
+
+### Added
+- **The story is played in full 3D.** The hall, the museum, the land office, the post office, the bakery and the cellar under the pool are real rooms now, and the boats are real boats on real water. The puppet tellings stay flat on purpose.
+- **The nights are really there.** Whoever is at your gate, digging in your bed, or carrying a light under the pool can be seen from your garden.
+- **Twelve more cards** for While You Were Out, and a tin at home to keep them all in.
+- **A sound for every moment of the story:** oars, rain, a latch, a room of people laughing, and then not.
+- **Bodies make sounds.** Hands on a wall, landings, swimming strokes, claps and footsteps are heard as they happen, and sound of what is underfoot. Friends and villagers are heard from their side.
+
+### Changed
+- **Eight songs play at night** instead of three.
+- No music plays under a story scene, and the garden is heard through the wall when you are indoors.
+- Story pictures look at the thing being talked about, and nobody passing by wanders into them.
+
+### Fixed
+- Story pictures no longer end up on top of someone, behind a house, or looking at an empty road.
+- Prompts stay clear of your head on the ice.
+
 ## [3.6.0] - 2026-12-27
 
 ### Added

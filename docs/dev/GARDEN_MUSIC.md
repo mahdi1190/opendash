@@ -29,8 +29,9 @@ code's MIT licence (`assets/music/README.md`). The player is the music part of
   or a friend's when you visit their garden.
 - Files for the current season win. If the slot has none, its plain files play. If the slot has no
   files at all, it borrows from another slot: `late` borrows `night`.
+- A slot with four songs or fewer also plays a few calm ones from its neighbours (`GS_SLOT_ALSO`), so the nine dark hours are not three songs.
 - Everyone hears the same thing: the slot's songs play on one shared timeline worked out from the clock (rounds of a seeded
-  shuffle, 4 s of quiet after each song, lengths from the server), so two players in a garden hear the same song at the same
+  shuffle, a quiet after each song that is longest in the dark hours (`GS_QUIET`: 70 s late, 32 s at night, 8 s by day), lengths from the server), so two players in a garden hear the same song at the same
   second with nothing sent between them, and someone arriving mid-song joins where the others are. A song more than 1.5 s
   off the timeline (a slow load, a resumed tab) is moved back onto it. Never the same song twice in a row. (A file whose length
   the server cannot read, such as .ogg or .m4a, makes that slot fall back to a shuffle of its own.)

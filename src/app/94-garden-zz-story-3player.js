@@ -136,7 +136,7 @@ function usSceneSkip() { if (_usp.R) _usRunEnd(true); }
 function usCalm() { return typeof gardenMotionOn === 'function' && !gardenMotionOn(); }
 
 /* ---------- what the @ lines do. Returns seconds to wait, or true when it goes on by itself later. ---------- */
-function _usScenery(R) { const T = _us3(), p = T && !US_INDOOR[R.back] ? usStoryPlace(R.place) : null; R.world = !!(p && p.ok); if (R.world) { try { if (!R.begun) { T.begin(R.sc.id); R.begun = true; } T.place(p); } catch (e) { console.error('[story 3D]', e); R.world = false; } } else if (T && R.begun) T.hide(); if (_usp.el) { _usp.el.classList.toggle('is-stage', !R.world); if (!R.world) usStageShow(_usp.el.querySelector('.us-stage'), R); else _usp.el.querySelector('.us-stage').textContent = ''; } }
+function _usScenery(R) { const T = _us3(), kd = T && T.kind ? T.kind(R.back) : '', p = T && kd !== 'room' && (kd || !US_INDOOR[R.back]) ? usStoryPlace(R.place) : null; R.world = !!(kd === 'room' || p && p.ok); if (R.world) { try { if (!R.begun) { T.begin(R.sc.id); R.begun = true; } if (kd === 'room' ? !T.room(R.back) : kd === 'boat' && !T.afloat(R.back, p)) { R.world = false; T.hide(); } else if (!kd) T.place(p); } catch (e) { console.error('[story 3D]', e); R.world = false; } } else if (T && R.begun) T.hide(); if (_usp.el) { _usp.el.classList.toggle('is-stage', !R.world); if (!R.world) usStageShow(_usp.el.querySelector('.us-stage'), R); else _usp.el.querySelector('.us-stage').textContent = ''; } }
 function _usCommand(R, st, quick) {
   const a = st.a, T = R.world ? _us3() : null, num = (v, d) => Number.isFinite(Number(v)) && v !== '' && v != null ? Number(v) : d, secs = quick || usCalm() ? .01 : 0;
   switch (st.c) {

@@ -66,8 +66,8 @@ function _gsApply() {
   const p = _gsPrefs(), t = c.currentTime;
   G.master.gain.setTargetAtTime(p.vol * p.vol, t, 0.05);
   G.fx.gain.setTargetAtTime(p.fx ? 1 : 0, t, 0.05);
-  G.amb.gain.setTargetAtTime(p.amb ? 1 : 0, t, 0.2);
-  G.music.gain.setTargetAtTime(p.amb ? 1 : 0, t, 0.2);
+  G.amb.gain.setTargetAtTime(p.amb ? _gsn.ambRest == null ? 1 : _gsn.ambRest : 0, t, 0.2);
+  G.music.gain.setTargetAtTime(p.amb ? _gsn.musRest == null ? 1 : _gsn.musRest : 0, t, 0.2);   // (a story scene asks for quiet: 94-garden-zz-story-6sound.js)
 }
 /** Where an older garden chime plugs in. */
 function gardenSoundOut(ac) { return _gsn.g && ac === _gsn.ac ? _gsn.g.fx : ac.destination; }
@@ -409,9 +409,14 @@ function _gsAmbience(c) {
    Volume, the Music and nature switch, the rain's muffle and a room's softening all reach it. Nothing is fetched until music would play. */
 const GS_SLOTS = Object.freeze([[0, 5, 'late'], [5, 8, 'dawn'], [8, 12, 'morning'], [12, 17, 'afternoon'], [17, 20, 'evening'], [20, 24, 'night']]);
 const GS_SLOT_BORROW = Object.freeze({ late: 'night' });
+/* A slot with only a few songs of its own (GS_FEW or less) also plays these, so nine hours of dark are not three songs round and round. */
+const GS_FEW = 4;
+const GS_SLOT_ALSO = Object.freeze({ night: ['evening-4', 'evening-5', 'evening-6', 'evening-8', 'evening-9'], late: ['evening-6', 'evening-8', 'evening-9', 'dawn-1', 'morning-5'], dawn: ['morning-3', 'morning-5', 'evening-8'] });
+/** The quiet after a song, in seconds: long in the dark hours, so the crickets, the wind and the sea are heard on their own. */
+const GS_QUIET = Object.freeze({ late: 70, night: 32, dawn: 24, evening: 12 }), GS_QUIET_DAY = 8;
 /** fadeIn / fadeOut (a slot change) / endFade (a song's last seconds) / hold (before a pause): seconds; gap: the quiet between two songs;
     level: the songs' gain at a trim of 0 dB; dbDefault: the trim of a file levels.json does not know yet (about the measured ones). */
-const GSM = Object.freeze({ fadeIn: 4, fadeOut: 4, endFade: 4, gap: [2.5, 5], hold: 1.2, level: 0.2, dbDefault: -2, retryS: 60 });
+const GSM = Object.freeze({ fadeIn: 4, fadeOut: 4, endFade: 4, gap: [2.5, 5], hold: 1.2, level: 0.168, dbDefault: -0.4, retryS: 60 });
 function _gsMu() { return _gsn.mu || (_gsn.mu = { list: null, listAt: 0, loading: false, cur: null, old: [], bags: Object.create(null), last: '', gapUntil: 0, starts: 0 }); }
 /** The garden's hour, 0..24: a friend's garden by their clock, your own by the app's (Clock: the travel zone, and _setNow for checking). */
 function _gsHour() {
@@ -425,7 +430,10 @@ function _gsPool(list, slot, season) {
   for (const sl of [slot, GS_SLOT_BORROW[slot]]) {
     if (!sl) continue;
     const mine = list.filter(x => x.slot === sl), theirs = mine.filter(x => x.season && x.season === season), files = theirs.length ? theirs : mine.filter(x => !x.season);
-    if (files.length) return { key: sl + (theirs.length ? '-' + season : ''), files };
+    if (files.length) {
+      const also = files.length <= GS_FEW ? (GS_SLOT_ALSO[slot] || []).map(n => list.find(x => String(x.file).replace(/\.\w+$/, '') === n)).filter(x => x && !files.includes(x)) : [];
+      return { key: (also.length ? slot : sl) + (theirs.length ? '-' + season : ''), files: files.concat(also), quiet: GS_QUIET[slot] || GS_QUIET_DAY };
+    }
   }
   return { key: slot, files: [] };
 }
@@ -440,10 +448,9 @@ function _gsPick(M, pool) {
 }
 /* ---------- one shared timeline, so everyone in a garden hears the same song at the same moment ----------
    Every slot's songs (sorted by name) play in rounds: each round is a shuffle seeded by the slot key and the round number, with
-   GS_SYNC_GAP seconds of quiet after each song. A round always lasts the same (the songs' lengths, from the server, plus the gaps),
+   the slot's quiet (GS_QUIET) after each song. A round always lasts the same (the songs' lengths, from the server, plus the gaps),
    so the round and the place in it follow from the clock alone: two players (or a friend visiting) work out the same song and the
    same second with nothing sent between them, and someone joining mid-song comes in where everyone else is. */
-const GS_SYNC_GAP = 4;
 function _gsRoundOrder(names, key, round) {
   if (names.length < 3) return names.slice();   // (one or two songs: they simply take turns)
   const shuffle = (r) => { const b = names.slice(), rnd = gardenRand('gs-music|' + key + '|' + r); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
@@ -456,13 +463,14 @@ function _gsRoundOrder(names, key, round) {
 function _gsSchedule(pool, nowS) {
   const fs = pool.files.slice().sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
   if (!fs.length || fs.some(x => !(Number(x.dur) > 10))) return null;
-  const by = new Map(fs.map(x => [x.file, x])), R = fs.reduce((n, x) => n + Number(x.dur) + GS_SYNC_GAP, 0), round = Math.floor(nowS / R);
+  const quiet = pool.quiet || GS_QUIET_DAY;
+  const by = new Map(fs.map(x => [x.file, x])), R = fs.reduce((n, x) => n + Number(x.dur) + quiet, 0), round = Math.floor(nowS / R);
   let off = nowS - round * R;
   for (const f of _gsRoundOrder(fs.map(x => x.file), pool.key, round)) {
     const x = by.get(f), d = Number(x.dur);
     if (off < d) return { x, at: off, left: d - off };
-    off -= d; if (off < GS_SYNC_GAP) return { x: null, gapLeft: GS_SYNC_GAP - off };
-    off -= GS_SYNC_GAP;
+    off -= d; if (off < quiet) return { x: null, gapLeft: quiet - off };
+    off -= quiet;
   }
   return { x: null, gapLeft: 1 };
 }
@@ -640,6 +648,7 @@ function _gsFeet(c) {
   const S = _gsn.step, room = _gsRoom();
   let x, y, sx = GARDEN_WORLD.cellW, sy = GARDEN_WORLD.cellH;
   if (room && room.me && room.me.me) { x = room.me.me.x; y = room.me.me.y; sx = sy = 1; } else if (!room) { x = _gw.px; y = _gw.py; } else return;
+  if (!room && window.GardenVale3D && GardenVale3D.on()) { S.x = x; S.y = y; S.moving = false; return; }   // (the figures' own feet are heard: src/vale3d/79-body-sound.js)
   const v = Number.isFinite(S.x) ? Math.hypot((x - S.x) * sx, (y - S.y) * sy) / (GS_TICK_MS / 1000) : 0;
   S.x = x; S.y = y;
   const moving = v > 45 && v < 1500, t = c.currentTime;
@@ -653,7 +662,7 @@ function _gsFeet(c) {
 function _gsSurface(x, y) {
   try {
     const p = typeof gardenPropAt === 'function' ? gardenPropAt(x, y) : null;
-    if (p && /pier|jetty|deck|bridge|board|boat|dock|walk/.test(p.id || '')) return 'wood';
+    if (p && /(^|-)(pier|jetty|deck|bridge|boardwalk|boards|boat|dock|planks?|staging)(-|$)/.test(p.id || '')) return 'wood';
     const m = gardenHere();
     if (m && m.rain && m.rain.snow && m.season === 'winter') return 'snow';
     const c = m && m.occ && m.occ.get(x + ',' + y);

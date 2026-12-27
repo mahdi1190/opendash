@@ -44,7 +44,7 @@ PIP: I taught him to swim. I was so pleased with him.
 @wait 3
 `);
 
-usScene('pen', { n: 5, title: 'Who\u2019s Got a Pen', act: 3, place: 'pool', back: 'cellar', hour: 12, who: [], give: ['fiveletters', 'jar', 'twopegs', 'isbel'], needWater: 2,
+usScene('pen', { n: 5, title: 'Who\u2019s Got a Pen', act: 3, place: 'pool', back: 'mere', hour: 12, who: [], give: ['fiveletters', 'jar', 'twopegs', 'isbel'], needWater: 2,
   skip: 'Under your garden is the old sorting room. Isbel Marrow and four other women wrote to the Assize about three men. You found copies of all but one of the letters. Someone had already taken that one.' }, () => `
 @cam close here 3
 ~ At the pool. Three steps.
@@ -74,6 +74,7 @@ usScene('pen', { n: 5, title: 'Who\u2019s Got a Pen', act: 3, place: 'pool', bac
 [ Follow them
 ]
 ~ They go up the fourth step, the third, the second, and out.
+@cam close pegs 5
 ~ Two pegs behind the door, low, side by side. On one, a blue apron, cut for somebody with no waist and strong opinions about pockets.
 " P. \u2014 your turn to bail.
 `);
@@ -82,7 +83,7 @@ usScene('nails', { n: 6, title: 'The Least Interesting Thing About Me', act: 3, 
   skip: 'Quince told you that Hollin raped her at the fair, forty years ago, and that four friends believed her and wrote it down with her. She would like to be asked before you repeat it.' }, () => `
 @light 11
 @cast quince 0.7 0 sit
-@cam fixed here 1
+@cam fixed quince 1
 @snd bees
 [ Knock the pins in
 ]

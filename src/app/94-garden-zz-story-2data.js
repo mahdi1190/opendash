@@ -83,6 +83,19 @@ function _usDataMake() {
   f('notslug', 'post', 2, ['I am NOT a slug. I am a snail who went out. Kindly amend your Christmas list.'], { card: 1, at: 'In a boot at Len\u2019s' });
   f('youwon', 'plant', 3, ['Lettice. You won. I saw. You were an absolute disgrace, and nobody was near you. Well run.'], { card: 1, at: 'In the orchard wall' });
   f('bothcoats', 'mend', 3, ['P. Gone to do the lighthouse. Both coats. Back when I\u2019m back, which is my best time.'], { card: 1, at: 'Behind the two pegs', pk: ['isbel'] });
+  // (twelve more of hers: the script promises twenty-four)
+  f('running', 'walk', 1, ['WHILE YOU WERE OUT: so was I. We must have passed. You were the one running.'], { card: 1, at: 'Under a stone on the steps' });
+  f('bites', 'build', 1, ['Your letterbox bites. I have put the post through the window. You will also be wanting a window.'], { card: 1, at: 'Behind a loose board' });
+  f('tomato', 'harvest', 1, ['Taken: one (1) tomato, in place of 1d. owing. It was not ripe. We are quits.'], { card: 1, at: 'Under a flowerpot' });
+  f('class', 'post', 1, ['Second class arrives when it arrives. First class arrives when it arrives, and I knock.'], { card: 1, at: 'At the back of the sorting rack' });
+  f('ducks', 'fish', 2, ['Postcard for you. Lovely weather, wish you were here. You were not here either, so I have read it to the ducks.'], { card: 1, at: 'In a tobacco tin, on your line' });
+  f('hill', 'walk', 2, ['Wick. Your letter weighs nothing. The hill weighs a great deal. Next time, write to me about something heavier.'], { card: 1, at: 'In a cairn on the mountain path' });
+  f('dog', 'photo', 2, ['BEWARE OF THE DOG, it says. I have been very careful of her for nine years. She has put on weight.'], { card: 1, at: 'On the back of a gate' });
+  f('fragile', 'cook', 2, ['Parcel marked FRAGILE. It is now several. I think it was always going to be shortbread.'], { card: 1, at: 'In the bottom of a flour bin' });
+  f('worm', 'dig', 2, ['Tam. No answer, so I have left it with a worm. The worm has signed.'], { card: 1, at: 'In a molehill, folded very small' });
+  f('lit', 'lamp', 2, ['To the lamplighter. Lamp 19 was lit when I went by, because I lit it. This is not a complaint. It is a hint.'], { card: 1, at: 'In the door of a street lamp' });
+  f('birthday', 'letter', 3, ['Wren. There was no post for you on your birthday, so I have written some. Dear Wren. There. You have had a letter.'], { card: 1, at: 'Between two packets of seed' });
+  f('laughed', 'read', 4, ['P. asks if I mind being laughed at. I said it depends who stops first.'], { card: 1, at: 'Inside the back cover of the old round book' });
   f('boot', 'read', 1, ['LADY\u2019S BOOT, left. Owner hopped home.'], { o: 1, at: 'The Curiosity Table, in his hand', sold: 'You sold it to him on your first day.' });
   f('horn', 'read', 1, ['POST HORN, broken. Used for blowing one\u2019s own.'], { at: 'Museum' });
   f('badge', 'read', 1, ['DROWNER\u2019S BADGE. It\u2019s a meadow job! (Ask the Keeper to tell you the one about the cow.)'], { at: 'Museum', pk: ['badge'] });
