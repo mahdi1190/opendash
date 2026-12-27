@@ -87,7 +87,7 @@ crScene('st-barber', { light: 1, title: 'Walk-ins', place: 'cr-barber', back: 'c
 ~ Ames has one chair, one mirror and a sign that says WALK IN. The chair's empty.
 PIERS: Just the back and sides.
 BARBER: We're full.
-@face piers here
+@face piers me
 ~ Everybody has a look at the chair.
 PIERS: I could wait.
 BARBER: It's full of appointments.
@@ -136,7 +136,7 @@ DRAY: And what's in the bag, one D?
 DAV: Gloves.
 DRAY: In this weather.
 DAV: It's boxing.
-@face plumm wall
+@face plumm floor
 ~ Constable Plumm has found something to look at on the roof.
 [ Stop, and stand where they can see you
   @face dray me
@@ -297,7 +297,7 @@ RUFUS: She has. She's in there writing it down.
 @wait 1
 @cam close bruno 1.4
 BRUNO: Good evening, sir. Your cab's here.
-@face punter wall
+@face punter floor
 PUNTER: What cab?
 @wait .6
 @go punter -.6 .5 1.1

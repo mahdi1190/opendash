@@ -76,7 +76,7 @@ TAMSIN: Hold the lamp. Higher. Don't tell me about it, hold it.
   @cam close teo 1.6
   TEO: ...'m waiting for the tram.
   TAMSIN: It's late, love. It's always late.
-  @pose orsolya cry
+  @pose orsolya weep
   @cam close tamsin 1.4
   TAMSIN: Who kept him here?
   ORSOLYA: That one did.
@@ -93,7 +93,7 @@ TAMSIN: Hold the lamp. Higher. Don't tell me about it, hold it.
   TAMSIN: What time is it?
   ~ You tell her.
   TAMSIN: Twenty to eleven. Somebody write that down. It's for the form.
-  @pose orsolya cry
+  @pose orsolya weep
   !ORSOLYA: He said good evening to me.
   @cam close tamsin 1.4
   TAMSIN: Listen to me. You found him late. That's all you did. It was somebody else who found him early.
@@ -194,7 +194,7 @@ GRAILE: It's a sedative. I'm a qualified man. I print the dose on the packet!
   GRAILE: But he's alive.
 ?else
   ~ You tell him about Teo, and what time it was, and who wrote it down.
-  @pose graile cry
+  @pose graile weep
   GRAILE: He used to hold the door for me. At the stop. He said, "Mind the step, Doctor." I'm not a doctor.
 ?end
 [ "I could shout it from your doorstep. I'd start with your neighbours."
@@ -505,7 +505,7 @@ crScene('hush-7', { heavy: 1, title: 'The sum', place: 'cr-watch-house', back: '
 function _crHushEnd() { const w = crGet('f.hushway'); if (w === 'silent' || w === 'small') return w; crFlag('sloane', 'gone'); if (crNeed('c:h-letter n:h->=5 f:graile=turned|f:kit=turned')) { crFlag('stane', 'out'); crFlag('marta', 'spoke'); return 'top'; } return 'sloane'; }
 
 CR_STEPS.push(
-  ['hush-1', { need: '!o:quay !o:list !o:sergeant !o:first', at: ['washhouse', 0, 1, .9], label: 'Orsolya\u2019s calling, from behind the washhouse', h: [19, 4], r: 5 }],
+  ['hush-1', { need: 'e:quay !o:quay !o:list !o:sergeant !o:first', at: ['washhouse', 0, 1, .9], label: 'Orsolya\u2019s calling, from behind the washhouse', h: [19, 4], r: 5 }],
   ['hush-2', { need: 's:hush-1', at: ['clinic', 0, .2, 1], label: 'Go in and see Tamsin' }],
   ['hush-3', { need: 's:hush-2', at: ['chemist', 0, .2, 1], label: 'Ring the bell at the chemist\u2019s' }],
   ['hush-4', { need: 's:hush-3', at: ['landing', 0, .2, 1], label: 'Wait for the boat with no lamp', h: [20, 5] }],
