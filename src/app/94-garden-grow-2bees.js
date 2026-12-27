@@ -142,6 +142,7 @@ function gardenGrowLookIn(d) {
 function gardenGrowActRows(px, py) {
   let out = [];
   if (typeof gardenFarmRows === 'function') { try { const f = gardenFarmRows(px, py); if (f.length && gardenFarmTool() !== 'hands') return f; out = f; } catch (e) { console.error('[garden farm] rows', e); } }   // (4.0) the hoe, the seeds, the can and the shears in your hand
+  if (typeof gardenCrossRows === 'function') { try { out = out.concat(gardenCrossRows(px, py)); } catch (e) { console.error('[garden cross] rows', e); } }   // (4.0) the pollen brush
   if (typeof gardenBugRows === 'function') { try { out = out.concat(gardenBugRows(px, py)); } catch (e) { console.error('[garden bugs] rows', e); } }   // (4.0) a stone to look under
   if (typeof gardenDigRows === 'function') { try { out = out.concat(gardenDigRows()); } catch (e) { console.error('[garden dig] rows', e); } }   // (4.0) somewhere to dig
   if (typeof gardenBeastRows === 'function') { try { const b = gardenBeastRows(px, py); if (b.length && b[0].key === 'beast:milk') return b; out = out.concat(b); } catch (e) { console.error('[garden beasts] rows', e); } }   // (4.0) hens, goats and cows

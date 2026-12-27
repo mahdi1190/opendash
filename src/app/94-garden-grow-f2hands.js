@@ -54,11 +54,11 @@ function _gfmPlan(t, x, y, m) {
   }
   if (t === 'seeds') {
     const id = gardenFarmSeed(); if (id === 'fertiliser') { const ok = !!c && c.rich < GSOIL.richMax; return { do: 'feed', cells: [[x, y]], ok, why: !c ? 'Hoe it first: compost goes on soil' : 'As rich as it gets' }; }
-    const def = gardenPlant(id); if (!def) return { do: 'seeds', cells: [[x, y]], ok: false, why: 'Press R and choose a seed' };
+    const cut = _gfmCut(id), def = cut ? cut.def : gardenPlant(id); if (!def) return { do: 'seeds', cells: [[x, y]], ok: false, why: 'Press R and choose a seed' };
     const fp = def.fp || 1, cells = []; for (let dy = 0; dy < fp; dy++) for (let dx = 0; dx < fp; dx++) cells.push([x + dx, y + dy]);
     if (cells.some(([a, b]) => { const o = m.occ.get(a + ',' + b); return o && o.plant; })) return { do: 'seeds', cells, ok: false, why: 'Something grows here' };
     let why = _gdPlaceOk(m, def, x, y, 'plant'); if (why && def.cat !== 'water') { why = ''; for (const [a, b] of cells) if (!S.cells.get(a + ',' + b)) why = why || gardenSoilWhy(m, a, b); }
-    if (!why && gardenHas('seed:' + id) < 1) why = 'No ' + def.name.toLowerCase() + ' seeds left';
+    if (!why && gardenHas(cut ? id : 'seed:' + id) < 1) why = cut ? 'No cutting of that left' : 'No ' + def.name.toLowerCase() + ' seeds left';
     return { do: 'seeds', cells, ok: !why, why, id };
   }
   if (t === 'can') { const cells = _gfmWide(x, y).filter(([a, b]) => S.cells.has(a + ',' + b) || _gfmPlantAt(m, a, b)); return cells.length ? { do: 'can', cells, ok: true, fresh: cells.some(([a, b]) => { const q = S.cells.get(a + ',' + b), pl = _gfmPlantAt(m, a, b); return q ? q.wet < 2 : pl && pl.thirsty; }) } : { do: 'can', cells: [[x, y]], ok: false, why: 'Nothing here is thirsty' }; }
@@ -91,9 +91,9 @@ function _gfmStroke(P, m) {
     _gfmShow(G.act, x, y); gardenSfx(P.do === 'weed' ? 'pull' : P.do === 'feed' ? 'sow' : 'hoe'); _gfmFound(r.found, x, y); return true;
   }
   if (P.do === 'seeds') {
-    const S = gardenSoil(m), bare = gardenPlant(P.id).cat === 'water' ? [] : P.cells.filter(([a, b]) => !S.cells.has(a + ',' + b)); if (bare.length) { const w = gardenSoilWork('till', bare, { m }); if (!w.n) { _gfmSay('till', w.why || 'Not here'); return false; } _gfmFound(w.found, x, y); }
-    const r = gardenPlantAt(P.id, x, y, { quiet: true }); if (!r || r.ok === false) { _gfmSay('sow', (r && r.msg) || 'Not here'); return false; }
-    _gfmShow(G.act, x, y, P.id); gardenSfx('sow'); _gfmSoilWord(gardenPlant(P.id), x, y); return true;
+    const S = gardenSoil(m), cut = _gfmCut(P.id), D = cut ? cut.def : gardenPlant(P.id), bare = D.cat === 'water' ? [] : P.cells.filter(([a, b]) => !S.cells.has(a + ',' + b)); if (bare.length) { const w = gardenSoilWork('till', bare, { m }); if (!w.n) { _gfmSay('till', w.why || 'Not here'); return false; } _gfmFound(w.found, x, y); }
+    const r = cut ? gardenGrowPlantCut(P.id, x, y) : gardenPlantAt(P.id, x, y, { quiet: true }); if (!r || r.ok === false) { _gfmSay('sow', (r && r.msg) || 'Not here'); return false; }
+    _gfmShow(G.act, x, y, D.id); gardenSfx('sow'); _gfmSoilWord(D, x, y); return true;
   }
   if (P.do === 'can') { const r = gardenSoilWork('water', P.cells, { m }); if (!r.n && !r.plants) return false; _gdEmit('water', { cells: P.cells.map(c => [c[0], c[1], 1]), n: P.cells.length, sweep: 1 }); if (m.visit) for (const [a, b] of P.cells) { const p = _gfmPlantAt(m, a, b); if (p && p.thirsty && !gardenSoilAt(a, b, m)) gardenWater(p.uid, { quiet: true }); } gardenSfx('water'); return true; }
   // picking: each plant its own handful, one after the other
@@ -149,14 +149,14 @@ function gardenFarmRelease() { if (!_gfm.press) return false; _gfm.press = null;
 /* ---------- the prompt ---------- */
 function gardenFarmRows() {
   const t = gardenFarmTool(), A = t ? _gfmAimNow() : null; if (!A || (t !== 'hands' && !A.ok && !A.why)) return []; if (!A.ok) return [];
-  const G = GFARM[A.do], p = A.do === 'seeds' ? gardenPlant(A.id) : null, words = p ? `Sow ${p.name.toLowerCase()}` : G.words;
+  const G = GFARM[A.do], cut = A.do === 'seeds' ? _gfmCut(A.id) : null, p = A.do === 'seeds' && !cut ? gardenPlant(A.id) : null, words = cut ? `Plant the ${cut.name.toLowerCase()} cutting` : p ? `Sow ${p.name.toLowerCase()}` : G.words;
   return [{ key: 'farm:' + words, act: 'farm', run: () => { _gfmBegin(A.x, A.y, t); _gfm.busy = 0; _gfmTick(); }, words, name: '', x: _gw.px, y: _gw.py + .01, src: 'farm', pri: t === 'hands' ? .2 : 1.2, promptY: _gw.py - 1.9 }];
 }
 
 /* ---------- the seed pouch ---------- */
 const GFARM_TABS = Object.freeze([['now', 'Good now'], ['veg', 'Vegetables'], ['field', 'Fields'], ['flower', 'Flowers'], ['fruit', 'Fruit, herbs'], ['tree', 'Trees'], ['other', 'Pond, glass']]);
 const GFARM_FIELD = Object.freeze(['wheat', 'barley', 'hops', 'rice', 'flax', 'grapevine', 'sweetcorn', 'sunflower', 'pumpkin', 'potato', 'lavender']);
-function gardenFarmSeed() { if (!_gfm.seed) { const s = _gdG().prefs.farmSeed; _gfm.seed = s === 'fertiliser' || (s && gardenPlant(s)) ? s : 'carrot'; if (_gfm.seed !== 'fertiliser' && !gardenPlant(_gfm.seed)) _gfm.seed = GARDEN_PLANTS[0].id; } return _gfm.seed; }
+function gardenFarmSeed() { if (!_gfm.seed) { const s = _gdG().prefs.farmSeed; _gfm.seed = s === 'fertiliser' || _gfmCut(s) || (s && gardenPlant(s)) ? s : 'carrot'; if (_gfm.seed !== 'fertiliser' && !_gfmCut(_gfm.seed) && !gardenPlant(_gfm.seed)) _gfm.seed = GARDEN_PLANTS[0].id; } return _gfm.seed; }
 function _gfmList(tab) {
   const m = gardenModel(), have = GARDEN_PLANTS.filter(p => p.special !== 'heart' && gardenHas('seed:' + p.id) > 0), g = GARDEN_GROW, h = (p) => (g[p.grow] || g.medium)[3];
   const f = { now: p => p.cat !== 'tree' && p.cat !== 'water' && gardenInSeason(p, m.season) && h(p) <= 64, veg: p => p.cat === 'veg', field: p => !!p.field || GFARM_FIELD.includes(p.id), flower: p => p.cat === 'flower' || p.cat === 'wild', fruit: p => p.cat === 'fruit' || p.cat === 'herb', tree: p => p.cat === 'tree', other: p => p.cat === 'water' || p.cat === 'exotic' || p.cat === 'succulent' }[tab];
@@ -167,7 +167,7 @@ function gardenFarmPouch(open) {
   const el = document.createElement('div'); el.className = 'gfarm-pouch gu-panel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Seed pouch');
   const paint = () => {
     const cur = gardenFarmSeed(), L = _gfmList(_gfm.tab), m = gardenModel();
-    el.innerHTML = `<div class="gfarm-tabs" role="tablist">${GFARM_TABS.map(([id, n]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === _gfm.tab}">${esc(n)}</button>`).join('')}</div><div class="gfarm-grid"><button type="button" data-seed="fertiliser" class="gfarm-seed" aria-pressed="${cur === 'fertiliser'}">${gardenB2Svg('fertiliser', 38)}<span>Compost</span></button>${L.map(p => `<button type="button" class="gfarm-seed" data-seed="${escAttr(p.id)}" aria-pressed="${cur === p.id}" data-tip="${escAttr(_gfmTip(p, m))}">${gardenIconSvg(p.id, { kind: 'plant', stage: 4, px: 40 })}<span>${esc(p.name)}</span></button>`).join('')}</div><p class="gfarm-say">${esc(cur === 'fertiliser' ? 'Compost on soil gives bigger harvests.' : _gfmTip(gardenPlant(cur), m))}</p>`;
+    el.innerHTML = `<div class="gfarm-tabs" role="tablist">${GFARM_TABS.map(([id, n]) => `<button type="button" role="tab" data-tab="${id}" aria-selected="${id === _gfm.tab}">${esc(n)}</button>`).join('')}</div><div class="gfarm-grid"><button type="button" data-seed="fertiliser" class="gfarm-seed" aria-pressed="${cur === 'fertiliser'}">${gardenB2Svg('fertiliser', 38)}<span>Compost</span></button>${(_gfm.tab === 'now' || _gfm.tab === 'flower' ? gardenCuttings() : []).map(c => `<button type="button" class="gfarm-seed" data-seed="${escAttr(c.id)}" aria-pressed="${cur === c.id}" data-tip="${escAttr(c.name + ': a cutting, it keeps its colour.')}">${gardenGrowCutSvg(c.id, 40)}<span>${esc(c.name)}</span></button>`).join('')}${L.map(p => `<button type="button" class="gfarm-seed" data-seed="${escAttr(p.id)}" aria-pressed="${cur === p.id}" data-tip="${escAttr(_gfmTip(p, m))}">${gardenIconSvg(p.id, { kind: 'plant', stage: 4, px: 40 })}<span>${esc(p.name)}</span></button>`).join('')}</div><p class="gfarm-say">${esc(cur === 'fertiliser' ? 'Compost on soil gives bigger harvests.' : _gfmCut(cur) ? _gfmCut(cur).name + ': a cutting, it keeps its colour.' : _gfmTip(gardenPlant(cur), m))}</p>`;
   };
   paint(); el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('wheel', ev => ev.stopPropagation(), { passive: true });
   el.addEventListener('click', ev => { ev.stopPropagation(); const t = ev.target.closest('[data-tab]'); if (t) { _gfm.tab = t.dataset.tab; paint(); return; } const s = ev.target.closest('[data-seed]'); if (s) { gardenFarmPick(s.dataset.seed); gardenFarmPouch(false); } });
@@ -178,7 +178,7 @@ function gardenFarmPick(id) { _gfm.seed = id; const g = _gdG(); g.prefs.farmSeed
 /** R with the pouch in your hand opens it; Esc shuts it. */
 function gardenFarmR(k) { if (k === 'Escape') { if (!_gfm.pouch) return false; gardenFarmPouch(false); return true; } if (typeof gardenDigTable === 'function' && _gdigTool()) { gardenDigTable(true); return true; } if (gardenFarmTool() !== 'seeds') return false; gardenFarmPouch(); return true; }
 /** What the ring shows beside the tools: the seed in your pouch. */
-function gardenFarmSlot() { let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; } if (t !== 'seeds' || (typeof gardenB2Holding === 'function' && gardenB2Holding())) return null; const id = gardenFarmSeed(), f = id === 'fertiliser'; return { key: 'farm:' + id, name: f ? 'Compost' : gardenPlant(id).name, svg: f ? gardenB2Svg('fertiliser', 34) : gardenIconSvg(id, { kind: 'plant', stage: 4, px: 36 }) }; }
+function gardenFarmSlot() { let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; } if (t !== 'seeds' || (typeof gardenB2Holding === 'function' && gardenB2Holding())) return null; const id = gardenFarmSeed(), f = id === 'fertiliser', cut = _gfmCut(id); if (cut) return { key: 'farm:' + id, name: cut.name, svg: gardenGrowCutSvg(id, 36) }; return { key: 'farm:' + id, name: f ? 'Compost' : gardenPlant(id).name, svg: f ? gardenB2Svg('fertiliser', 34) : gardenIconSvg(id, { kind: 'plant', stage: 4, px: 36 }) }; }
 
 /* ---------- while the garden is open (called once a second by gardenTick, and by the 3D frame) ---------- */
 function gardenFarmFrame() { if (typeof _gw === 'undefined' || !_gw.on) return; try { _gfmTick(); if (_gfm.pouch && gardenFarmTool() !== 'seeds') gardenFarmPouch(false); } catch (e) { if (!_gfm.err) { _gfm.err = true; console.error('[garden farm]', e); } } }
