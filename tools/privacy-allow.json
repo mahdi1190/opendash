@@ -3,6 +3,12 @@
   "repository": "mahdi1190/opendash",
   "allow": [
     {
+      "rule": "user-path",
+      "path": "vendor/stockfish/stockfish-19-lite-single.js",
+      "match": "^/(home)/web_user",
+      "why": "the made-up home folder Emscripten puts in every program it compiles; upstream's file, unmodified (reviewed 27 Dec 2026)"
+    },
+    {
       "rule": "phone",
       "path": "src/vale3d/48-cast.js",
       "match": "^0[0-3]( ?\\d\\d){4,6}$",

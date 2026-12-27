@@ -11,7 +11,7 @@ const TP = V.tops = { step: .1, none: -1e6, list: [], at: null, made: 0 }, _ta =
 /** Not for standing on: ground paint, crossings (they are ground already), boats, anything drawn as light, mist or glass, and whatever turns. */
 const topless = (it) => !it.node || !it.box || it.flat || /^(cross|sea|plant)$/.test(it.kind) || it.box.max.y - it.box.min.y < .28 || (it.box.max.x - it.box.min.x) * (it.box.max.z - it.box.min.z) > 900;
 function topGrid(it) {
-  const b = it.box, q = TP.step, x0 = b.min.x - q, z0 = b.min.z - q, nx = Math.ceil((b.max.x - x0) / q) + 2, nz = Math.ceil((b.max.z - z0) / q) + 2, H = new Float32Array(nx * nz).fill(TP.none), spin = new Set(); for (const p of it.parts || []) if (p.spin && p.node) spin.add(p.node);
+  const b = it.box, q = (it.box.max.x - it.box.min.x) * (it.box.max.z - it.box.min.z) < 9 ? TP.step / 2 : TP.step, x0 = b.min.x - q, z0 = b.min.z - q, nx = Math.ceil((b.max.x - x0) / q) + 2, nz = Math.ceil((b.max.z - z0) / q) + 2, H = new Float32Array(nx * nz).fill(TP.none), spin = new Set(); for (const p of it.parts || []) if (p.spin && p.node) spin.add(p.node);
   const lay = (a, b2, c) => {
     const lx = Math.min(a.x, b2.x, c.x), hx = Math.max(a.x, b2.x, c.x), lz = Math.min(a.z, b2.z, c.z), hz = Math.max(a.z, b2.z, c.z), i0 = Math.max(0, Math.floor((lx - x0) / q)), i1 = Math.min(nx - 1, Math.ceil((hx - x0) / q)), j0 = Math.max(0, Math.floor((lz - z0) / q)), j1 = Math.min(nz - 1, Math.ceil((hz - z0) / q)), D = (b2.z - c.z) * (a.x - c.x) + (c.x - b2.x) * (a.z - c.z);
     for (const p of [a, b2, c]) { const k = Math.round((p.z - z0) / q) * nx + Math.round((p.x - x0) / q); if (p.y > H[k]) H[k] = p.y; } if (Math.abs(D) < 1e-7) return;
@@ -26,7 +26,7 @@ function topGrid(it) {
     }
     for (const c of o.children) walk(c);
   };
-  it.node.updateWorldMatrix(true, true); walk(it.node); TP.made++; return { x0, z0, nx, nz, H };
+  it.node.updateWorldMatrix(true, true); walk(it.node); TP.made++; return { x0, z0, nx, nz, H, q };   // (q: benches, crates and chairs twice as fine: one sits on them anywhere, 94-garden-zz-7rest.js)
 }
 /** The things about here, looked up again every few steps. */
 function topsBy(x, z) {
@@ -35,7 +35,7 @@ function topsBy(x, z) {
 }
 /** How high the highest thing stands at (x, y) in cells; null where there is only ground. */
 V.topOf = (x, y, feet) => {
-  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / TP.step), j = Math.round((z - G.z0) / TP.step); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
+  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / G.q), j = Math.round((z - G.z0) / G.q); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
   return h > TP.none ? h : null;
 };
 /** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
