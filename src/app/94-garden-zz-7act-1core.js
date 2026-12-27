@@ -238,11 +238,14 @@ function gartActNearby() {
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
   const px = _gw.px, py = _gw.py, d = (r) => Math.hypot(r.x - px, (r.y - py) * 1.3);
   const rows = _ga.list.concat(_gaTreeRows(px, py)).filter(r => d(r) <= Math.max(GA_REACH, r.reach || 0) && !gartActHidden(r.src) && !gartActTaken(r));
+  if (typeof gardenRestRows === 'function') gardenRestRows(rows, px, py);   // a seat is wherever you stop beside it (94-garden-zz-7rest.js)
   if (typeof gardenHouseActRows === 'function') rows.push(...gardenHouseActRows(px, py));   // your own house's door: E  Go in (94-garden-house-2room.js)
   if (typeof gardenLandActRows === 'function') rows.push(...gardenLandActRows(px, py));   /* a section for sale: its board (94-garden-lands-4signs.js) */
   if (typeof gardenRoomActRows === 'function') rows.push(...gardenRoomActRows(px, py));   // a way in to a side place beside you (94-garden-world-6doors.js)
+  if (typeof gardenVenueActRows === 'function') rows.push(...gardenVenueActRows(px, py));   // a venue's door: the bowling, the tavern, the dance (94-garden-venue-3halls.js)
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenSledRows === 'function') rows.push(...gardenSledRows(px, py));   // a slope under you: down it (94-garden-zz-7sled.js)
+  if (typeof gardenPhysActRows === 'function') rows.push(...gardenPhysActRows(px, py));   // a ball, a crate, a barrel: kick it, pick it up (94-garden-phys-2world.js)
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
@@ -347,7 +350,7 @@ function _gaArtTop(art) {
 function _gaPlace() {
   const r = _ga.near, el = _ga.el; if (!r || !el) return;
   // (in 3D: straight up over the thing's own height, not further up the ground behind it)
-  const s = window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.over(r) : typeof _ghProject === 'function' ? _ghProject(r.x, r.promptY != null ? r.promptY : r.top != null ? Math.max(r.top + 0.55, r.y - 6) : r.src === 'tree' ? r.y - 3.2 : r.carry ? r.y - _gaArtTop(r.art) : r.y - 1.9) : null; if (!s) return;   // (promptY: over a ladder's top, up on its floor)
+  const s = window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.over(r) : typeof _ghProject === 'function' ? _ghProject(r.x, r.promptY != null ? r.promptY : r.top != null ? Math.max(r.top + 0.55, r.y - 6) : r.src === 'tree' ? r.y - 3.2 : r.carry ? r.y - _gaArtTop(r.art) : r.y - 1.9) : null; if (!s) return; { const v = s.behind ? 'hidden' : ''; if (el._vis !== v) { el._vis = v; el.style.visibility = v; } if (s.behind) return; }   // (promptY: over a ladder's top, up on its floor)
   // never under the garden's own messages strip at the top (a welcome, a find): below it, and above the thing's foot at most
   // (n-move) the page's sizes are read at most every 600 ms (and when the prompt's words change), not every frame: reading them right after
   // the last frame moved the prompt forced the page to lay itself out again, 7-20 ms of every walking frame with a prompt showing
@@ -360,6 +363,7 @@ function _gaPlace() {
 }
 /** E or Space: the prompt's action, if one is showing. Returns true when it did something. */
 function gartActInteract() {
+  if (typeof gardenPhysHandsE === 'function' && gardenPhysHandsE()) return true;
   if (_ga.carry && !(_ga.cur && _ga.cur.doing)) { gartActSetDown(); return true; }
   if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; gartActStop(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryLost === 'function' && gardenCarryLost()) return true;   // (build phase 1: a friend got it first)
@@ -884,6 +888,7 @@ function _gaSky(cur, on) {
 }
 /** Lying down needs clear ground: grass, sand or snow, not a path, a plaza, a building's apron or a thing. */
 function gartActGroundClear(x, y) {
+  if (typeof gardenRestGround === 'function') { const q = gardenRestGround(x, y); if (q != null) return q; }   // (any level, open ground: 94-garden-zz-7rest.js)
   try {
     for (const [dx, dy] of [[0, 0], [-0.6, 0], [0.6, 0], [-1.1, 0], [1.1, 0]]) {
       const c = gardenIslandBaseCell(x + dx, y + dy); if (!c || !c.land || c.ocean || c.freshwater || c.solid || c.route || c.reservation || c.staticId || c.district === 'garden-core') return false;   /* (your own beds: soil, not somewhere to lie) */
@@ -979,7 +984,7 @@ if (typeof gardenLifePetGoal === 'function') {
   };
 }
 /* ---------- the moves wheel: the ground actions are on it too ---------- */
-const GART_ACT_WHEEL = Object.freeze({ lie: { name: 'Lie down', icon: 'cloud' }, nap: { name: 'Nap', icon: 'moon' }, throwstick: { name: 'Throw a stick', icon: 'paw-print', pet: true }, rub: { name: 'Belly rub', icon: 'heart', pet: true }, laugh: { name: 'Laugh', icon: 'smile' }, angel: { name: 'Snow angel', icon: 'snowflake', winter: true }, mitten: { name: 'Hold out your mitten', icon: 'snowflake', snowing: true } });   // (mitten: the winter drop, only while snow falls: 94-garden-zz-8winter-2snow.js)
+const GART_ACT_WHEEL = Object.freeze({ lookup: { name: 'Look up', icon: 'star' }, lie: { name: 'Lie down', icon: 'cloud' }, nap: { name: 'Nap', icon: 'moon' }, throwstick: { name: 'Throw a stick', icon: 'paw-print', pet: true }, rub: { name: 'Belly rub', icon: 'heart', pet: true }, laugh: { name: 'Laugh', icon: 'smile' }, angel: { name: 'Snow angel', icon: 'snowflake', winter: true }, mitten: { name: 'Hold out your mitten', icon: 'snowflake', snowing: true } });   // (mitten: the winter drop, only while snow falls: 94-garden-zz-8winter-2snow.js)
 /** A click on a fixed thing with no door: do its first action (a bench: sit on it). */
 function gartActForProp(p) {
   if (!p || p.act) return false;

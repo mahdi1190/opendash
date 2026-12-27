@@ -34,14 +34,14 @@ const inside = (P, x, z) => { let on = false; for (let i = 0, j = P.length - 1; 
 const plant = (k, x, z, s, room = 1.7, off = 0) => { x = r2(x); z = r2(z); if (far(x, z) < (/spruce|larch|holly|birch|hazel/.test(k) ? 1.45 : 1.55) - off || T.some(t => Math.hypot(t[1] - x, t[2] - z) < room)) return; T.push([k, x, z, r2(s)]); };
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 /** A stand: trees about `gap` apart, of every age, old ones inside and young ones at the edge if `edge` says so. */
-const stand = (poly, gap, kinds, lo = .75, hi = 1.45) => { const X = poly.map(p => p[0]), Z = poly.map(p => p[1]); let odd = 0; for (let z = Math.min(...Z); z < Math.max(...Z); z += gap * .87, odd ^= 1) for (let x = Math.min(...X) + odd * gap / 2; x < Math.max(...X); x += gap) { const px = x + (rnd() - .5) * gap * .7, pz = z + (rnd() - .5) * gap * .7, k = kinds[Math.floor(rnd() * kinds.length)], s = lo + (hi - lo) * rnd(); if (px > 1.5 && inside(poly, px, pz)) plant(k, px, pz, s, gap * .62); } };
+const stand = (poly, gap, kinds, lo = .75, hi = 1.45) => { const X = poly.map(p => p[0]), Z = poly.map(p => p[1]); let odd = 0; for (let z = Math.min(...Z); z < Math.max(...Z); z += gap * .87, odd ^= 1) for (let x = Math.min(...X) + odd * gap / 2; x < Math.max(...X); x += gap) { const px = x + (rnd() - .5) * gap * .7, pz = z + (rnd() - .5) * gap * .7, k = kinds[Math.floor(rnd() * kinds.length)], s = lo + (hi - lo) * rnd(); if (px > 1.5 && inside(poly, px, pz)) plant(k, px, pz, s, Math.max(1.12, gap * .62)); } };
 /* ---------- the nave: beeches of one mind ---------- */
 for (const [z, s] of [[138.6, 1.42], [145.2, 1.42], [135.6, 1.2], [148.2, 1.2]]) for (let i = 0; i < 5; i++) { const x = r2(12.6 + i * 3.7 + (s < 1.3 ? 1.6 : 0)); plant('tree-beech', x, z + ((i * 7) % 3 - 1) * .25, s + ((i * 5) % 4 - 1.5) * .06); }
 // round the lunch: spruces shoulder to shoulder, one gap
 for (let i = 0; i < 13; i++) { const a = (i / 14) * 6.2832 + 3.5; plant('tree-spruce', 20.4 + Math.cos(a) * 5, 123.4 + Math.sin(a) * 4.4, 1.05 + (i * 5 % 4) * .1, 1.5, .3); }
 // the birches that watch the deer; the oaks of the charcoal yard; the ring of the moot
 T.push(['tree-birch', 37.2, 130.4, 1.1], ['tree-birch', 34.6, 132.2, .8], ['tree-birch', 35.6, 135.4, 1], ['tree-birch', 47.8, 130.2, 1.15], ['tree-birch', 48.6, 131.6, .85], ['tree-birch', 48.2, 133.4, 1], ['tree-thorn', 44.4, 131.6, 1.1]);
-T.push(['tree-oak', 36.6, 146.8, 1.4], ['tree-oak', 51.6, 146.6, 1.3], ['tree-oak', 44.6, 148.4, 1.2], ['tree-holly', 41.4, 148.4, 1]);
+T.push(['tree-oak', 35.6, 147.4, 1.4], ['tree-oak', 51.6, 146.6, 1.3], ['tree-oak', 44.6, 148.4, 1.2], ['tree-holly', 41.4, 148.4, 1]);
 for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + .3; plant('tree-lime', 77.6 + Math.cos(a) * 5.6, 146.2 + Math.sin(a) * 4.6, 1 + (i * 3 % 4) * .08); }
 // at the spring, and at the four ways
 T.push(['tree-alder', 26, 137.4, 1.1], ['tree-alder', 22.6, 134.6, .85], ['tree-holly', 31.8, 134.2, 1.1], ['tree-yew', 26.4, 130, 1.3]);
@@ -50,15 +50,16 @@ T.push(['tree-oak', 51.4, 183.4, 1.4], ['tree-oak', 57.4, 189.6, 1.15], ['tree-l
 // the wall at the end of the map: all the way from the mountain to the vineyard, thick, dark and not to be argued with
 const S_ = 'tree-spruce', B_ = 'tree-beech', H_ = 'tree-holly', O_ = 'tree-oak', Y_ = 'tree-yew';
 stand([[1.4, 100], [33, 101], [36.4, 112], [33, 116], [26, 111.8], [14.6, 111.6], [7.4, 119], [8, 127.6], [12, 132], [7, 137.6], [6.6, 149], [1.4, 149]], 2.35, [S_, S_, S_, S_, 'tree-pine', H_, 'tree-larch'], .8, 1.5);
-stand([[1.4, 149], [8.4, 149.6], [9.6, 152.6], [5.8, 156], [4.4, 162], [5, 168], [2.6, 171], [2.6, 179.6], [3.4, 185], [1.8, 193], [2, 198], [5, 200.6], [6.8, 206], [6.8, 211.6], [1.4, 212]], 1.95, [S_, S_, B_, H_, H_, O_, Y_], .8, 1.4);
-stand([[1.4, 212], [4, 212], [3.8, 258.4], [1.4, 258.4]], 1.75, [S_, H_, H_, 'tree-poplar', B_, Y_], .8, 1.3);
+stand([[1.4, 149], [8.4, 149.6], [9.6, 152.6], [5.8, 156], [4.4, 162], [5, 168], [2.6, 171], [2.6, 179.6], [3.4, 185], [1.8, 193], [2, 198], [5, 200.6], [5.2, 206], [6, 211.6], [1.4, 212]], 1.95, [S_, S_, B_, H_, H_, O_, Y_], .8, 1.4);
+stand([[1.4, 150], [3.4, 150], [3.4, 212], [1.4, 212]], 1.35, [S_, H_, S_, Y_], .7, 1.25);
+stand([[1.4, 212], [4.1, 212], [4, 258.4], [1.4, 258.4]], 1.45, [S_, H_, H_, 'tree-poplar', S_, B_], .8, 1.35);
 // where the forest's own rule leaves it bald, and between the secret path and the one that knows about it
 for (const [x, z, q] of [[10.9, 119.4, 1.3], [12, 116.8, 1.1], [11.2, 122.6, 1.2], [11.6, 125.6, 1.35], [14.6, 114.8, 1.2], [23.6, 114.8, 1.1], [19.4, 119, 1], [16, 119.8, .95], [28.8, 115.4, 1.2], [30.2, 118.4, 1.1]]) plant(S_, x, z, q, 1.3, .3);
-stand([[9.2, 118], [14.6, 113.4], [26, 113], [32.6, 118], [34, 125.6], [28.4, 131.4], [15, 132.6], [9.4, 127.6]], 2.15, [S_, S_, S_, 'tree-larch'], .8, 1.45);
+stand([[9.2, 118], [14.6, 113.4], [26, 113], [32.6, 118], [34, 125.6], [28.4, 131.4], [15, 132.6], [9.4, 127.6]], 2.15, [S_, S_, S_, S_, S_, S_, S_, 'tree-larch'], .8, 1.45);
 stand([[11, 149.2], [28.6, 149.2], [28.6, 152.6], [21.8, 152.8], [21.8, 149.8], [18.6, 150], [18, 152.8], [13.6, 152.8]], 2.5, [B_, B_, B_, H_], .8, 1.3);
 stand([[31.6, 144.2], [35.4, 143.4], [38, 148.6], [44, 149.4], [44.8, 152.4], [40, 149.8], [35.6, 149.4], [32, 149.8]], 2.6, [O_, B_, 'tree-hazel', H_], .7, 1.35);
 stand([[50.4, 143], [57, 144.4], [59, 150], [52, 154], [48.8, 151.6], [51, 148]], 2.7, [O_, O_, 'tree-hazel', 'tree-birch'], .7, 1.4);
-export const TREES = T.filter(([, x, z]) => Math.hypot(x - 9.46, z - 114.98) > .1 && Math.hypot((x - 20.4) / 3.9, (z - 123.4) / 3.3) > 1);
+export const TREES = T.filter(([, x, z]) => [[9.46, 114.98, .1], [3.4, 212.8, 1.1], [5.6, 215.4, 2.4]].every(q => Math.hypot(x - q[0], z - q[1]) > q[2]) && Math.hypot((x - 20.4) / 3.9, (z - 123.4) / 3.3) > 1);
 /* ---------- the woods by rule ---------- */
 const FERN = ['fern-bank', 'bracken', 'fallen-log', 'mushroom-ring'];
 export const WOODS = [

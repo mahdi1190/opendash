@@ -29,6 +29,18 @@ const _BODY_SFX = {
   carve: (c, o, t, R, k, p) => _gsHiss(c, o, t, { type: 'highpass', f: 3000, a: 0.06, d: 0.3, peak: 0.032 * k, pan: p }),
   munch: (c, o, t, R, k, p) => { for (let i = 0; i < 2; i++) _gsHiss(c, o, t + i * 0.07, { f: _gsJ(R, 1700, 0.25), q: 1.6, a: 0.004, d: 0.035, peak: 0.07 * k, pan: p }); },
 };
+Object.assign(_BODY_SFX, {   // (loose things meeting something: 94-garden-phys-2world.js)
+  'knock-leather': (c, o, t, R, k, p) => { _gsTone(c, o, t, { f: _gsJ(R, 168, 0.08), f2: 92, a: 0.002, d: 0.1, peak: 0.24 * k, pan: p }); _gsHiss(c, o, t, { f: 900, q: 0.9, a: 0.001, d: 0.035, peak: 0.1 * k, pan: p }); },
+  'knock-air': (c, o, t, R, k, p) => { _gsTone(c, o, t, { f: _gsJ(R, 255, 0.08), f2: 170, type: 'triangle', a: 0.003, d: 0.14, peak: 0.17 * k, pan: p }); },
+  'knock-wood': (c, o, t, R, k, p) => { const f = _gsJ(R, 410, 0.16); _gsTone(c, o, t, { f, f2: f * 0.82, type: 'triangle', a: 0.001, d: 0.055, peak: 0.24 * k, pan: p }); _gsHiss(c, o, t, { f: 1700, q: 1.2, a: 0.001, d: 0.025, peak: 0.12 * k, pan: p }); },
+  'knock-barrel': (c, o, t, R, k, p) => { const f = _gsJ(R, 128, 0.08); _gsTone(c, o, t, { f, f2: f * 0.8, a: 0.002, d: 0.2, peak: 0.3 * k, pan: p }); _gsTone(c, o, t, { f: f * 2.7, f2: f * 2.2, type: 'triangle', a: 0.001, d: 0.07, peak: 0.1 * k, pan: p }); _gsHiss(c, o, t, { f: 1200, q: 1, a: 0.001, d: 0.03, peak: 0.08 * k, pan: p }); },
+  'knock-tin': (c, o, t, R, k, p) => { const f = _gsJ(R, 760, 0.1); for (const [i, m] of [1, 1.52, 2.41].entries()) _gsTone(c, o, t + i * 0.002, { f: f * m, f2: f * m * 0.985, a: 0.001, d: 0.22 - i * 0.05, peak: 0.075 * k / (i + 1), pan: p }); _gsHiss(c, o, t, { f: 3400, q: 1, a: 0.001, d: 0.03, peak: 0.08 * k, pan: p }); },
+  'knock-cloth': (c, o, t, R, k, p) => { _gsHiss(c, o, t, { type: 'lowpass', f: 620, q: 0.5, a: 0.004, d: 0.13, peak: 0.24 * k, pan: p }); _gsTone(c, o, t, { f: 84, f2: 58, a: 0.004, d: 0.08, peak: 0.14 * k, pan: p }); },
+  'knock-gourd': (c, o, t, R, k, p) => { const f = _gsJ(R, 196, 0.1); _gsTone(c, o, t, { f, f2: f * 0.7, a: 0.002, d: 0.09, peak: 0.28 * k, pan: p }); _gsHiss(c, o, t, { type: 'lowpass', f: 1100, q: 0.6, a: 0.002, d: 0.05, peak: 0.1 * k, pan: p }); },
+  'knock-wicker': (c, o, t, R, k, p) => { for (let i = 0; i < 4; i++) _gsHiss(c, o, t + i * 0.012 + R() * 0.01, { f: _gsJ(R, 2300, 0.3), q: 2.4, a: 0.001, d: 0.02, peak: 0.08 * k, pan: p }); },
+  'knock-snow': (c, o, t, R, k, p) => { _gsHiss(c, o, t, { type: 'lowpass', f: 1500, q: 0.4, a: 0.003, d: 0.11, peak: 0.2 * k, pan: p }); for (let i = 0; i < 3; i++) _gsHiss(c, o, t + 0.03 + R() * 0.08, { f: _gsJ(R, 3000, 0.3), q: 2, a: 0.001, d: 0.02, peak: 0.04 * k, pan: p }); },
+  plop: (c, o, t, R, k, p) => { _gsTone(c, o, t, { f: 240, fm: 130, f2: 520, a: 0.003, d: 0.14, peak: 0.2 * k, pan: p }); _gsHiss(c, o, t + 0.01, { f: 1500, f2: 700, q: 0.7, a: 0.006, d: 0.24, peak: 0.18 * k, pan: p }); },
+});
 const _bdy = { n: 0, at: 0 };
 function gardenBodySound(name, k, pan, surface) {
   try {

@@ -41,7 +41,7 @@ const cardGeo = new THREE.PlaneGeometry(1, 1);
 class Card {
   constructor(svg) { this.root = new THREE.Group(); this.svg = null; this.draw(svg); S.actors.add(this.root); }
   draw(svg) { if (svg === this.svg || !svg) return; this.svg = svg; cardFor(svg, (c) => { if (this.svg !== svg || this.gone) return; if (!this.m) { this.mat = patch(new THREE.MeshLambertMaterial({ transparent: false, alphaTest: .35, side: THREE.DoubleSide }), { key: 'cardart', noSnow: true, noRim: true }); const b = this.mat.onBeforeCompile; this.mat.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(0., .8, .6, 0.)).xyz); vec3 nonPerturbedNormal = normal;'); }; this.m = new THREE.Mesh(cardGeo, this.mat); this.m.castShadow = true; this.m.userData.shared = true; this.root.add(this.m); } this.mat.map = c.t; this.mat.needsUpdate = true; this.c = c; this.m.scale.set(c.w * PX, c.h * PX, 1); this.m.position.set((c.x + c.w / 2) * PX, -(c.y + c.h / 2) * PX, 0); this.h = -c.y * PX; }); }
-  at(x, y, lift, flip) { const g = this.root; g.position.set(x, V.stand(x, y) + (lift || 0) * PX + .02, y * ZS + .02); g.scale.x = flip ? -1 : 1; g.rotation.set(-.35, S.cam.yaw, 0, 'YXZ'); }
+  at(x, y, lift, flip) { const g = this.root; g.position.set(x, V.stand(x, y) + (lift || 0) * PX + .02, y * ZS + .02); g.scale.x = flip ? -1 : 1; g.rotation.set(V.cardLean(), S.cam.yaw, 0, 'YXZ'); }
   remove() { this.gone = true; S.actors.remove(this.root); if (this.mat) this.mat.dispose(); }
 }
 V.Card = Card;
@@ -58,7 +58,7 @@ V.parts.push({ name: 'fixed', build() {
   const D = GardenIslandLayout.data; V.decks.length = 0; crossings(D); V.syncProps();
 } });
 /* a landmark is made while you are within sight of it (the tall ones from further) */
-const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + S.cam.dist * 1.2 + (p.tall || 0) * 6; };
+const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y * ZS - f.z); return d < 58 + V.span() * 1.2 + (p.tall || 0) * 6 && (d < 58 + S.cam.dist * 1.2 || V.near(x, y * ZS) < 58 + V.span() * 1.2 + (p.tall || 0) * 6 || W3.items.has('prop:' + p.id)); };
 /** The map's own word on where a building or a landmark stands and which way it looks (its walls, its door and the paths to it follow that, so the picture must). */
 let _own = null;
 function mapOwn() { const D = GardenIslandLayout.data; if (_own && _own.D === D) return _own; _own = new Map(); _own.D = D; for (const m of D.static || []) if (m.cx != null) _own.set(m.id, { x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, turn: m.turn || 0, kind: m.kind, v: m.v }); return _own; }
@@ -110,6 +110,6 @@ V.parts.push({ frame(dt, t) { if (V.playing && t > (W3.thingT || 0)) { W3.thingT
 V.pick = function (sx, sy, extra) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, g = V.point(sx, sy), gd = g ? R.origin.distanceTo(v0.set(g.x, V.height(g.x, g.y), g.y * ZS)) : 1e9; let best = null, bd = 1e9;
   const test = (box, hit, pad) => { _box.copy(box); if (pad) _box.expandByScalar(pad); if (!R.intersectBox(_box, _hit)) return; const d = R.origin.distanceTo(_hit); if (d < bd) { bd = d; best = hit; } };
-  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
+  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible || it._cam && it._cam.k > .5) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
   if (best && bd < gd + .8) return { kind: best.kind, id: best.id, item: best, at: g }; const flat = g && [...W3.items.values()].find(it => it.flat && g.x >= it.box.min.x && g.x <= it.box.max.x && g.y * ZS >= it.box.min.z && g.y * ZS <= it.box.max.z); if (flat) return { kind: flat.kind, id: flat.id, item: flat, at: g }; return { kind: 'ground', at: g };
 };
