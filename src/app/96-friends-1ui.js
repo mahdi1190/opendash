@@ -472,8 +472,8 @@ function _frSettingsSec(d, o) {
   // Advanced: connect directly, and a lost computer
   setFold(body, 'friends-settings-adv', 'Advanced', ({ body: b }) => {
     const on = d.me.prefs.direct !== false;
-    const sw = _settingsSwitch(on, 'Connect directly on the same Wi-Fi', (v) => { sw.setAttribute('aria-checked', v ? 'true' : 'false'); _frDo(null, async () => { await _frApi('/api/friends/me', { direct: v }); await friendsLoad(true); }, null, 'change it'); });
-    b.appendChild(_settingsRow('Connect directly on the same Wi-Fi', 'Shares this computer’s local address with friends.' + (d.direct && d.direct.on ? '' : ' Off on this computer for now.'), sw));
+    const sw = _settingsSwitch(on, 'Connect directly', (v) => { sw.setAttribute('aria-checked', v ? 'true' : 'false'); _frDo(null, async () => { await _frApi('/api/friends/me', { direct: v }); await friendsLoad(true); }, null, 'change it'); });
+    b.appendChild(_settingsRow('Connect directly', 'Makes visits to each other’s gardens smoother. A friend’s computer can then see this one’s internet address.' + (d.direct && d.direct.on ? '' : ' Off on this computer for now.'), sw));
     if (d.me && d.me.id) b.appendChild(_settingsRow('Lost a computer?', 'Lock it out so it can’t act as you.', _frKeysEl(d)));
   }, { advanced: true });
   det.appendChild(body);

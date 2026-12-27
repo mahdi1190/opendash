@@ -7,6 +7,7 @@
        act(R, s, k, a)          the host: null = not now. { a, wait (or until()), then } = everyone plays the move (play), and after `wait` ms the host runs then(). { now: 1 } = done at once
        play(R, s, k, a, z)      every page: show the move (3D reads R.fx)      think(R, s)   the host: a villager's move { k, a } or null
        state(R) -> ints   read(R, b)        tick(R, dt) the host, 20 times a second       places(R) -> place per seat, or stars(R) -> 0..3
+       team                     true: several may win (places gives every winner 0)
        note(R, s)               the record's number for that seat              run(R)   every page: carry the shown move on (time, not frames)      heard(R, s, k, a)   a word for one player's eyes only
      A round R: { i, g, u, ph 'open'|'play'|'end', r, q, s (whose turn), t0, seats: [{ w (friend's slot, 0 the host, -1 a villager), f, rdy, sc, x }], st, fx }
    Friends: gl:vn (see the rules file). State goes out on every change and every 4 s; a guest who hears nothing for 18 s puts the round away.
@@ -132,7 +133,7 @@ function vnPlaces(R) { const I = _vn.impl[R.g]; if (I.places) return I.places(R)
 function vnCoinsToday() { const led = _gdG().led, p = 'vn.' + _gdToday() + '.'; let n = 0; for (const k in led) if (k.startsWith(p)) n += led[k].c || 0; return n; }
 const _VN_STEPS = Object.freeze([[1, { 'mat:timber': 2 }], [5, { 'mat:stone': 3 }], [15, { 'mat:timber': 6 }], [40, { 'mat:stone': 10 }]]);
 function _vnPay(R) {
-  const s = vnMe(R); if (s < 0 || R.pays) return; R.pays = 1; const G = VENUE_GAMES[R.g], I = _vn.impl[R.g], P = vnPlaces(R), stars = I.stars ? I.stars(R) : 0, friends = R.seats.some((q, n) => n !== s && q.w >= 0), won = G.coop ? stars >= 2 : R.seats.length > 1 ? P[s] === 0 && P.filter(p => !p).length === 1 : stars >= 2;
+  const s = vnMe(R); if (s < 0 || R.pays) return; R.pays = 1; const G = VENUE_GAMES[R.g], I = _vn.impl[R.g], P = vnPlaces(R), stars = I.stars ? I.stars(R) : 0, friends = R.seats.some((q, n) => n !== s && q.w >= 0), won = G.coop ? stars >= 2 : I.team ? P[s] === 0 && P.some(p => p > 0) : R.seats.length > 1 ? P[s] === 0 && P.filter(p => !p).length === 1 : stars >= 2;
   const out = { won, place: P[s], stars, coins: 0, best: 0, first: 0 }; R.paid = out;
   try {
     const day = _gdToday(), key = 'vn.' + day + '.' + R.i.replace(/[^a-z0-9]/g, '') + '.' + R.r, led = _gdG().led; if (!led[key]) { const c = Math.max(0, Math.min(VN.dayCap - vnCoinsToday(), vnWorth(R.g, P[s], R.seats.length, stars, friends))); led[key] = { d: day, k: 'pl', c, x: 2, n: 1, w: 'venue ' + R.g }; out.coins = c; }

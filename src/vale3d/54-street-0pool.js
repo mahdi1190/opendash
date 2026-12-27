@@ -105,8 +105,8 @@ const F_AFTER = `v3Sp = max(v3Sp, vFin.x); v3Sh = mix(v3Sh, 46., step(.2, vFin.x
 const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);'
   /* and lamplight comes back up off the paving, so the back of a thing in a lit street is dim, not black */
   + ' if (uLampOn > .004) outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampSoft(texture2D(tLampA, (vWp.xz - uLampBox.xy) * uLampBox.zw).rgb) * uLampOn * vec3(.34, .27, .2) * (.75 - .5 * normalize(vWn).y);';
-const SNOWS = 'if (uSnow > .004 && low > .5) {';
-const surface = (key) => { const m = V.detail.mat(key, { vDecl: V_DECL, vBegin: V_BEGIN, fDecl: 'varying vec4 vFin; varying float vSnowy;' + V.GLSL_HOLE, fColor: V.HOLE_CUT, fAfter: F_AFTER, fLight: F_LIGHT, glow: '.22 + 2.7 * uNight' }), b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); if (!s.fragmentShader.includes(SNOWS)) console.warn('[street] the snow line in 21-detail.js has changed'); s.fragmentShader = s.fragmentShader.replace(SNOWS, 'if (uSnow > .004 && low > .5 && vFin.w < .5) {'); }; return m; };
+const SNOWS = 'if (sno > .004 && low > .5) {';
+const surface = (key) => { const m = V.detail.mat(key, { vDecl: V_DECL, vBegin: V_BEGIN, fDecl: 'varying vec4 vFin; varying float vSnowy;' + V.GLSL_HOLE, fColor: V.HOLE_CUT, fAfter: F_AFTER, fLight: F_LIGHT, glow: '.22 + 2.7 * uNight' }), b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); if (!s.fragmentShader.includes(SNOWS)) console.warn('[street] the snow line in 21-detail.js has changed'); s.fragmentShader = s.fragmentShader.replace(SNOWS, 'if (sno > .004 && low > .5 && vFin.w < .5) {'); }; return m; };
 /** For the pages, for a mesh of its own (a clock's hand, a crane's arm), and a stand-in nobody sees: its shape is what feet, seats and rays meet. */
 V.mats.street = surface('street'); V.mats.streetOne = surface('street-one'); V.mats.ghost = new THREE.MeshBasicMaterial({ visible: false });
 

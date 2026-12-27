@@ -1,0 +1,24 @@
+/* ============================================================
+   LAYING A PLAN, what V.layTown leaves out: every landmark learns the look of its neighbours, its size and the water it stands in,
+   boards get their legs, spots of kind 'huts' get their row of huts. Read from the plan alone: no town is known by name.
+     MK.about[id] = {look, w, d, level, up, down}    what the plan says about the landmark id; given to its opts
+     look: the row's own `look`, or the look of most of the nearest houses (their opts.look)
+   ============================================================ */
+{
+  const MK = V.MK, ABOUT = MK.about = MK.about || {}, inP = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; return c; };
+  for (const id in V.MARKS) { const s = V.MARKS[id]; if (!s.two) continue; const f = s.opts || (o => Object.assign({}, o)); s.opts = (o) => { const a = o && ABOUT[o.id]; return f(a ? Object.assign({}, a, o) : o || {}); }; }
+  const near = (L, at, n) => L.map(l => { const p = l.poly[0]; return [Math.hypot(p[0] - at[0], (p[1] - at[1]) * ZS), l]; }).sort((a, b) => a[0] - b[0]).slice(0, n);
+  const lookOf = (C, m) => { if (m.look != null) return m.look; const T = {}; let best = '', b = 0; for (const [d, l] of near((C.lots || []).filter(l => !m.town || l.town === m.town), m.at, 7)) { const q = l.look || l.opts && l.opts.look || ''; T[q] = (T[q] || 0) + 1 / (d + 6); if (T[q] > b) { b = T[q]; best = q; } } return best; };
+  const waters = (C, m) => { const a = -m.turn * Math.PI / 180, L = []; for (const c of C.channels || []) { let hit = 0; for (const d of [-7, -5, -3.4, -2.2, 0, 2.2, 3.4, 5, 7]) { const x = m.at[0] + Math.sin(a) * d, z = m.at[1] + Math.cos(a) * d / ZS; if (inP(c.poly, x, z)) hit = hit ? (Math.abs(d) < Math.abs(hit) ? d : hit) : d || .01; } if (hit) L.push([hit, c.level]); } return L.sort((p, q) => p[0] - q[0]); };
+  const lay = V.layTown; V.layTown = (C, o) => {
+    const boards = (C.places || []).filter(p => p.floor === 'boards'), more = []; o = o || {}; const key = o.key || 'town', land = o.land === false ? null : V.height, gr = land ? (x, z) => { const h = land(x, z / ZS); return Number.isFinite(h) ? h : -1; } : null;
+    /** The kind a row of the plan really stands as (its look counted in): solids, tops and door are those of V.MARKS[V.markOf(row)]. */
+    V.markOf = (m) => { const s = V.MARKS[m.kind], look = ABOUT[m.id] ? ABOUT[m.id].look : s && s.looks ? lookOf(C, m) : ''; return look && V.MARKS[m.kind + '-' + look] ? m.kind + '-' + look : m.kind; };
+    const marks = (C.marks || []).map(m => { const s = V.MARKS[m.kind]; if (!s) return m; const look = s.looks ? lookOf(C, m) : ''; const q = { look, w: m.foot && m.foot[0], d: m.foot && m.foot[1] }, W = s.wet ? waters(C, m) : []; if (W.length) { const h = m.h; q.level = Math.min(...W.map(e => e[1])) - h; const up = Math.max(...W.map(e => e[1])) - h; q.up = up; q.down = q.level; if (s.wet === 2 && W[0][1] < W[W.length - 1][1]) q.flip = 1; } ABOUT[m.id] = q; if (m.kind === 'mark-pier-deck' && boards.some(p => inP(p.poly, m.at[0], m.at[1]))) return null; return q.flip ? Object.assign({}, m, { turn: m.turn + 180 }) : m; }).filter(Boolean);
+    const T = lay(Object.assign({}, C, { marks }), o); T.C = C; if (o.marks === false) return T;
+    const legs = boards.filter(p => p.legs || gr && p.poly.some(q => gr(q[0], q[1] * ZS) < p.h - .5)), U = legs.map(p => p.poly.map(q => [q[0], q[1] * ZS])), gaps = []; for (const s of C.streets || []) for (const p of [s.line[0], s.line[s.line.length - 1]]) gaps.push([p[0], p[1] * ZS, s.w / 2 + .3]); for (const s of C.stairs || []) for (const p of [s.from, s.to]) gaps.push([p[0], p[1] * ZS, s.w / 2 + .5]); for (const s of C.spots || []) if (s.kind === 'moor') gaps.push([s.at[0], s.at[1] * ZS, 1.0]);
+    legs.forEach((p, i) => { const q = { at: [p.poly[0][0], p.poly[0][1]], town: p.town }; more.push(V.boardRun(p, { key: key + '-' + p.id, ground: gr, others: U.slice(0, i).filter((_, j) => Math.abs(legs[j].h - p.h) < .3), later: U.slice(i + 1).filter((_, j) => Math.abs(legs[i + 1 + j].h - p.h) < .3), gaps, iron: lookOf(C, q) === 'seaside', water: land && V.waterY ? V.waterY(q.at[0], q.at[1]) : null })); });
+    for (const s of C.spots || []) if (s.kind === 'huts') { const k = key + '-huts-' + s.id, sp = V.MARKS['mark-bathing-huts'], g = gr ? gr(s.at[0], s.at[1] * ZS) : s.at[2] || 0; V.markRun(k, s.at[0], g, s.at[1] * ZS, -s.turn * Math.PI / 180, Object.assign({}, sp, { id: 'mark-bathing-huts' }), sp.opts({ w: s.r * 2, v: Math.round(s.at[0]) % 7 })); more.push({ end() { V.markEnd(k); } }); }
+    const end = T.end; T.boards = more; T.end = () => { for (const q of more) q.end(); end(); }; return T;
+  };
+}
