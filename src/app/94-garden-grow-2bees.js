@@ -141,7 +141,14 @@ function gardenGrowLookIn(d) {
 /** Hives near you: E to collect, or to look in. */
 function gardenGrowActRows(px, py) {
   let out = [];
-  try { out = _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); out = []; }
+  if (typeof gardenFarmRows === 'function') { try { const f = gardenFarmRows(px, py); if (f.length && gardenFarmTool() !== 'hands') return f; out = f; } catch (e) { console.error('[garden farm] rows', e); } }   // (4.0) the hoe, the seeds, the can and the shears in your hand
+  if (typeof gardenCrossRows === 'function') { try { out = out.concat(gardenCrossRows(px, py)); } catch (e) { console.error('[garden cross] rows', e); } }   // (4.0) the pollen brush
+  if (typeof gardenBugRows === 'function') { try { out = out.concat(gardenBugRows(px, py)); } catch (e) { console.error('[garden bugs] rows', e); } }   // (4.0) a stone to look under
+  if (typeof gardenDigRows === 'function') { try { out = out.concat(gardenDigRows()); } catch (e) { console.error('[garden dig] rows', e); } }   // (4.0) somewhere to dig
+  if (typeof gardenBeastRows === 'function') { try { const b = gardenBeastRows(px, py); if (b.length && b[0].key === 'beast:milk') return b; out = out.concat(b); } catch (e) { console.error('[garden beasts] rows', e); } }   // (4.0) hens, goats and cows
+  if (typeof gardenWorkRows === 'function') { try { out = out.concat(gardenWorkRows(px, py)); } catch (e) { console.error('[garden work] rows', e); } }   // (4.0) the goose with a parcel
+  if (typeof gardenStallRows === 'function') { try { out = out.concat(gardenStallRows(px, py)); } catch (e) { console.error('[garden stall] rows', e); } }   // (4.0) your farm stall
+  const farm = out; try { out = farm.concat(_gwbActRows(px, py)); } catch (e) { console.error('[garden grow] rows', e); out = []; }
   // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
   for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null,
     typeof _gwlActRows === 'function' ? _gwlActRows : null, typeof _gwpActRows === 'function' ? _gwpActRows : null, typeof _gwtActRows === 'function' ? _gwtActRows : null]) {   /* (G3) a larder shelf, a cask, a rack, a picnic, a name plate */ if (!f) continue; try { out = out.concat(f(px, py) || []); } catch (e) { if (!gardenGrowActRows.said) { gardenGrowActRows.said = 1; console.error('[garden grow] rows', e); } } }
@@ -167,6 +174,8 @@ function gardenGrowItemName(item) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') { const H = gardenGrowHoney(hid); return H ? 'Jar of ' + H.name.toLowerCase() : 'Jar of honey'; }
   if (s.startsWith('cut:')) { const c = gardenGrowCutParse(s.slice(4)); return c ? gardenGrowName(c.def, c.h) + ' cutting' : 'A cutting'; }
+  if (typeof gardenDigItemName === 'function') { const n = gardenDigItemName(s); if (n) return n; }   // (4.0) a piece of something old (94-garden-grow-f5dig.js)
+  if (typeof gardenBeastItemName === 'function') { const n = gardenBeastItemName(s); if (n) return n; }   // (4.0) milk and cheese (94-garden-grow-f7beasts.js)
   if (s.startsWith('myst:')) return 'Mystery seed packet';   // (G2, the swap box: no name on it until it flowers)
   if (typeof gardenGrowLarderItemName === 'function') { const n = gardenGrowLarderItemName(s); if (n) return n; }   // (G3) a jar, dried herbs, a tea
   if (typeof gardenGrowSapItemName === 'function') { const n = gardenGrowSapItemName(s); if (n) return n; }   // (G3) a sapling for the long job
@@ -175,6 +184,8 @@ function gardenGrowItemName(item) {
 function gardenGrowItemSvg(item, px) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') return gardenGrowJarSvg(hid, px);
+  if (/^re?[pl]:/.test(s) && typeof gardenDigSvg === 'function') { const v = gardenDigSvg(s, px); if (v) return v; }   // (4.0)
+  if (/^(milk|cheese):/.test(s) && typeof gardenBeastItemSvg === 'function') { const v = gardenBeastItemSvg(s, px); if (v) return v; }   // (4.0)
   if (s.startsWith('cut:')) return gardenGrowCutSvg(s, px);
   if (s.startsWith('myst:') && typeof _gwsMystSvg === 'function') return _gwsMystSvg(px);
   if (typeof gardenGrowLarderItemSvg === 'function') { const v = gardenGrowLarderItemSvg(s, px); if (v) return v; }   // (G3)
@@ -198,7 +209,7 @@ function gardenGrowJarSvg(id, px, grey) {
   const H = gardenGrowHoney(id) || (gardenGrowSource(id) ? gardenGrowHoney(id) : null) || gardenGrowHoney('garden');
   return `<svg class="gd-ico gw-jar-ico" viewBox="-20 -44 40 46" width="${px || 40}" height="${px || 40}" aria-hidden="true" focusable="false">${_gwbJarFrag(H, grey)}</svg>`;
 }
-function gardenGrowSellPrice(item, m, boost) { const hid = gardenGrowHoneyItem(item); if (!hid && typeof gardenGrowLarderSellPrice === 'function') return gardenGrowLarderSellPrice(item, m, boost); return hid && String(item) !== 'honey' ? Math.round(GROW_ECON.sell * (boost || 1)) : 0; }   // (G3: a jar, at what went in and a tenth)
+function gardenGrowSellPrice(item, m, boost) { if (typeof gardenBeastItemPrice === 'function') { const b = gardenBeastItemPrice(item); if (b) return Math.round(b * (boost || 1)); } const hid = gardenGrowHoneyItem(item); if (!hid && typeof gardenGrowLarderSellPrice === 'function') return gardenGrowLarderSellPrice(item, m, boost); return hid && String(item) !== 'honey' ? Math.round(GROW_ECON.sell * (boost || 1)) : 0; }   // (G3: a jar, at what went in and a tenth)
 /** Every honey counts as honey at the crafting bench: how many jars of any kind. */
 function gardenGrowHoneyHave(items) { let n = 0; for (const [k, v] of Object.entries(items || gardenWallet().items)) if (gardenGrowHoneyItem(k)) n += Math.max(0, Math.floor(Number(v) || 0)); return n; }
 /** Take n jars: plain honey first, then the kinds you have most of. */

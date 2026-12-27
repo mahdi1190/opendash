@@ -11,7 +11,7 @@
    gardenFolkPathAsk(a, b, cb)  -> asks for a way from a to b (cells); cb(points | null) runs when it is found (maybe this frame)
    gardenFolkPathPump(ms)       -> works on the waiting searches for at most ms (the runner calls it each frame)
    ============================================================ */
-const VFP_SLICE = 1500, VFP_CACHE = 2000;
+const VFP_SLICE = 250, VFP_CACHE = 2000;
 const _vfp = { key: '', cost: null, tier: null, build: null, jobs: [], cache: new Map(), cur: null, pool: null, stats: { found: 0, cells: 0, ms: 0, slices: 0, maxSlice: 0 } };
 function _vfpGridKey() {
   const g = typeof _gwGridNow === 'function' ? _gwGridNow(true) : null; if (!g) return '';
@@ -21,7 +21,7 @@ function _vfpGridKey() {
 }
 function _vfpZoneOpen(x, y, areas) { try { const z = gardenIslandZoneAt(x, y); return !z || areas.includes('zn-' + z); } catch (e) { return true; } }
 /** One slice of the field's build: half the rows. Returns true when the field is whole. */
-function _vfpBuildSlice() {
+function _vfpBuildSlice(ms) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, key = _vfpGridKey();
   if (!key) return false;
   if (_vfp.key === key && _vfp.cost) return true;
@@ -29,8 +29,8 @@ function _vfpBuildSlice() {
     let areas = []; try { areas = gardenHere().areas || []; } catch (e) { areas = []; }
     _vfp.build = { key, y: 0, cost: new Float32Array(C * R), tier: new Uint8Array(C * R), grid: _gwGridNow(true), areas };
   }
-  const B = _vfp.build, t0 = performance.now(), y1 = Math.min(R, B.y + Math.ceil(R / 2));
-  for (let y = B.y; y < y1; y++) for (let x = 0; x < C; x++) {
+  const B = _vfp.build, t0 = performance.now(), until = t0 + (ms || 4); let y1 = B.y;
+  for (let y = B.y; y < R && (y === B.y || performance.now() < until); y++, y1 = y) for (let x = 0; x < C; x++) {
     const i = y * C + x;
     // (and the feet's own test at the cell's middle: a prop's solid foot inside a grid-free cell is walked round, not through)
     if ((B.grid.hard || B.grid)[i] || B.grid[i] || !_vfpZoneOpen(x, y, B.areas) || (typeof _gwFree === 'function' && !_gwFree(x + 0.5, y + 0.5))) { B.cost[i] = Infinity; B.tier[i] = 9; continue; }
@@ -68,7 +68,7 @@ function _vfpBedAt(x, y) {
   return typeof gardenFolkBedHook === 'function' ? !!gardenFolkBedHook(x, y) : false;
 }
 /** Build the cost field now if it is not there (when the day is planned: entering the garden, never mid-walk). True when it is whole. */
-function gardenFolkFieldNow() { for (let k = 0; k < 3; k++) if (_vfpBuildSlice()) return true; return false; }
+function gardenFolkFieldNow() { for (let k = 0; k < 3; k++) if (_vfpBuildSlice(1e6)) return true; return false; }
 /** Can anyone walk from a to b at all (the same piece of open ground, round water and walls)? From the cost field's pieces, labelled
  *  once a field (a flood fill, a few ms). True when there is no field yet (nothing is ruled out on a guess). */
 function gardenFolkReach(a, b) {
@@ -184,7 +184,7 @@ function _vfpPoints(job) {
   // on the lawn went straight across the lawn: the owner's "weird paths")
   const raw = cells.map(pt), out = []; let at = { x: job.a.x, y: job.a.y }, i = 0;
   const clearUpTo = (a, k0, k1) => { let tm = 0; for (let k = k0; k <= k1; k++) { const tt = gardenFolkTier(raw[k].x, raw[k].y); if (tt > tm) tm = tt; } return clear(a, raw[k1], tm); };
-  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearUpTo(at, i, j)) j--; out.push(raw[j]); at = raw[j]; i = j + 1; }
+  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearUpTo(at, i, j)) j = i + Math.floor((j - i) * .7); out.push(raw[j]); at = raw[j]; i = j + 1; }
   // round the corners a little: a turn is taken as an arc, not a pivot
   const sm = [];
   for (let k = 0; k < out.length; k++) {

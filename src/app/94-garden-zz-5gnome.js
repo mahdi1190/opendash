@@ -106,11 +106,12 @@ function _gtgbWaiting() {
     const h = gtgPair(f.id); if (!h) continue;
     for (const r of f.tg.bt) if (r[0] === h && now >= r[2] + days && !W[`tg.br.${f.id}.${r[2]}`] && GTG_BOTTLE_LINES[r[1]]) out.push({ fid: f.id, name: f.name, l: r[1], dn: r[2] });
   }
-  return out.slice(0, _gtgbSpots().length);
+  return out.length ? out.slice(0, _gtgbSpots().length) : out;   // (where they would float is only looked for when there is one)
 }
 function _gtgbSvg() { const A = GART; return A.P('#0a2a3a', A.ell(0, 2, 13, 3), 0.25) + `<g transform="rotate(-24)">` + A.P('#6a9a7a', A.rrect(-10, -5, 15, 10, 3), 0.85) + A.P('#6a9a7a', A.rrect(4, -2.4, 7, 4.8, 1), 0.85) + A.P('#b88a4a', A.rrect(10, -2, 3, 4, 0.6)) + A.P('#f4ead0', A.rrect(-7, -2.6, 9, 5, 0.5)) + A.P('#ffffff', A.rrect(-8, -4, 9, 1.2, 0.5), 0.6) + '</g>'; }
 function _gtgbDraw(m) {
-  const rows = m.visit ? new Array(Math.min(_gtgbSpots().length, Number(_gtgTheirs(m).bw) || 0)).fill(null) : _gtgbWaiting();
+  const n = m.visit ? Number(_gtgTheirs(m).bw) || 0 : 0, rows = m.visit ? new Array(n ? Math.min(_gtgbSpots().length, n) : 0).fill(null) : _gtgbWaiting();
+  if (!rows.length) { for (let i = 0; i < GTG_BOTTLE_N; i++) gtgSprite('bt-' + i, null); return; }
   _gtgbSpots().forEach(([x, y], i) => {
     const B = rows[i];
     if (i >= rows.length) { gtgSprite('bt-' + i, null); return; }

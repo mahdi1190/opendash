@@ -55,7 +55,16 @@ function gardenGrowPreserveOf(items, tagOf) {
 /* The cask: six apples make cider, six pears perry. Its chalked card changes over real weeks; it never goes off. */
 const GROW_CASK = Object.freeze({
   need: 6, jugs: 3, xp: Object.freeze({ fill: 1, vintage: 10 }),
-  fruits: Object.freeze({ apple: 'cider', pear: 'perry' }),
+  fruits: Object.freeze({ apple: 'cider', pear: 'perry', grapevine: 'wine', barley: 'beer', rice: 'rice-wine', juniper: 'gin' }),   // (what it is known by -> what it becomes)
+  /* what goes in, and how the garden speaks of it (4.0). cols: the five colours of its life. */
+  brews: Object.freeze({
+    apple: Object.freeze({ name: 'cider', need: Object.freeze({ apple: 6 }), says: 'six apples', first: 'cloudy juice' }),
+    pear: Object.freeze({ name: 'perry', need: Object.freeze({ pear: 6 }), says: 'six pears', first: 'cloudy juice' }),
+    grapevine: Object.freeze({ name: 'wine', need: Object.freeze({ grapevine: 6 }), says: 'six bunches of grapes', first: 'purple, sweet and up to nothing' }),
+    barley: Object.freeze({ name: 'beer', need: Object.freeze({ barley: 4, hops: 2 }), says: 'four barley and two hops', first: 'warm, brown and bubbling' }),
+    rice: Object.freeze({ name: 'rice wine', need: Object.freeze({ rice: 6 }), says: 'six rice', first: 'white as milk' }),
+    juniper: Object.freeze({ name: 'gin', need: Object.freeze({ juniper: 3, barley: 3 }), says: 'three juniper and three barley', first: 'raw enough to clean the tap' }),
+  }),
   stages: Object.freeze([
     Object.freeze({ d: 0, id: 'cloudy', card: 'Cloudy juice', word: 'cloudy' }),
     Object.freeze({ d: 3, id: 'green', card: 'Still green', word: 'young' }),
@@ -101,7 +110,7 @@ const GROW_DISH_TAGS = Object.freeze({
   custard: ['sweet'], 'herb-omelette': ['herb', 'savoury'], omelette: ['savoury', 'veg'], 'fish-feast': ['fish'], 'baked-fish': ['fish', 'herb'],
   'fish-stew': ['fish', 'savoury'], compote: ['fruit', 'honey', 'sweet'], 'big-stew': ['veg', 'root', 'savoury'], soup: ['veg', 'root', 'savoury'],
   broth: ['herb', 'veg'], 'fruit-salad': ['fruit', 'sweet'], 'flower-tea': ['tea', 'sweet'], 'herb-tea': ['tea', 'herb'], 'petal-salad': ['sweet', 'herb'], mash: [],
-  'j:jam': ['sweet', 'fruit'], 'j:chutney': ['savoury', 'fruit'], 'j:pickle': ['savoury', 'veg', 'root'], 'j:cordial': ['sweet'], 'j:cider': ['fruit'], 'j:perry': ['fruit'], 'j:honey': ['honey', 'sweet'],
+  'j:jam': ['sweet', 'fruit'], 'j:chutney': ['savoury', 'fruit'], 'j:pickle': ['savoury', 'veg', 'root'], 'j:cordial': ['sweet'], 'j:cider': ['fruit'], 'j:perry': ['fruit'], 'j:wine': ['fruit'], 'j:beer': ['savoury', 'bread'], 'j:rice': ['sweet'], 'j:gin': ['herb'], 'j:honey': ['honey', 'sweet'],
   't:': ['tea', 'herb'], 'h:': ['honey', 'sweet'],
 });
 /* Who likes what (the villagers' ids, from the folk table), what they say when they sit down to it, and what they leave. Only those
@@ -119,6 +128,8 @@ const GROW_TASTES = Object.freeze({
 const GROW_HINTS = Object.freeze([
   'Two plums and a jar of honey make jam. Three jars, if you are careful.',
   'Six apples in the cask, and forget about it for a month. That is the whole secret.',
+  'Four barley and two hops, and somebody to be patient with. That is beer.',
+  'Six bunches of grapes. Do not look at it for a month. Wine is shy.',
   'Mint, hung up to dry, makes the kind of tea fish can smell.',
   'Soup and a small loaf on one cloth: a ploughman would cry.',
   'A pie and a jug of honey custard: that is a pudding supper, and nobody needs to know more.',
@@ -165,24 +176,28 @@ const GROW_LARDER_XP = Object.freeze({ dry: 1, tea: 0, jarGift: 1 });
 const GROW_JAR_LOOK = Object.freeze({
   jam: Object.freeze({ deep: -0.18, sat: 1.12, clear: 0.42 }), chutney: Object.freeze({ deep: -0.35, sat: 0.8, clear: 0.18, brown: 0.45 }),
   pickle: Object.freeze({ deep: 0, sat: 1, clear: 0.7, brine: 1 }), cordial: Object.freeze({ deep: 0.25, sat: 0.9, clear: 0.85 }),
-  cider: Object.freeze({ clear: 0.6 }), perry: Object.freeze({ clear: 0.7 }), honey: Object.freeze({ clear: 0.55 }),
+  cider: Object.freeze({ clear: 0.6 }), perry: Object.freeze({ clear: 0.7 }), wine: Object.freeze({ clear: 0.4 }), beer: Object.freeze({ clear: 0.55 }), 'rice-wine': Object.freeze({ clear: 0.8 }), gin: Object.freeze({ clear: 0.95 }), honey: Object.freeze({ clear: 0.55 }),
 });
 const GROW_CIDER_COL = Object.freeze({ cloudy: '#e8d27a', green: '#d8cc6a', round: '#e0b04a', fine: '#d8962e', vintage: '#c07a22' });
 const GROW_PERRY_COL = Object.freeze({ cloudy: '#e8e2a0', green: '#dcdc8a', round: '#e4d472', fine: '#dcc054', vintage: '#cfa83c' });
+const GROW_BREW_COL = Object.freeze({ cider: GROW_CIDER_COL, perry: GROW_PERRY_COL,
+  wine: Object.freeze({ cloudy: '#a85a7a', green: '#963a5c', round: '#84284a', fine: '#6e1c3a', vintage: '#5a1a2c' }), beer: Object.freeze({ cloudy: '#c89a52', green: '#c08838', round: '#b0702a', fine: '#9a5820', vintage: '#7a401c' }),
+  'rice-wine': Object.freeze({ cloudy: '#f0ece0', green: '#ece6cc', round: '#e8dfb4', fine: '#e2d49a', vintage: '#d8c280' }), gin: Object.freeze({ cloudy: '#dce6e0', green: '#d4e4dc', round: '#cfe2de', fine: '#c8e0e2', vintage: '#c4d8c0' }) });
+function gardenGrowBrewKey(what) { return Object.keys(GROW_CASK.fruits).find(k => GROW_CASK.fruits[k] === what) || 'apple'; }
 const GROW_CAPS = Object.freeze(['#c8403a', '#3a6fc4', '#3f8f5a', '#e8a628', '#a8508a', '#f4ece0']);
 function _gwzShade(hex, f) { const n = parseInt(String(hex || '#888888').slice(1), 16) || 0, t = f < 0 ? 0 : 255, p = Math.abs(f); const ch = (v) => Math.round((t - v) * p + v); return '#' + ((1 << 24) + (ch(n >> 16) << 16) + (ch((n >> 8) & 255) << 8) + ch(n & 255)).toString(16).slice(1); }
 function _gwzMix(a, b, t) { const A = parseInt(String(a).slice(1), 16) || 0, B = parseInt(String(b).slice(1), 16) || 0; let o = 0; for (const sh of [16, 8, 0]) o |= Math.round(((A >> sh) & 255) * (1 - t) + ((B >> sh) & 255) * t) << sh; return '#' + o.toString(16).padStart(6, '0'); }
 function gardenGrowJar(id, nm) {
-  const s = String(id || ''), mm = /^(jam|chutney|pickle|cordial|cider|perry|honey)-([a-z0-9-]{1,40})$/.exec(s); if (!mm) return null;
+  const s = String(id || ''), mm = /^(jam|chutney|pickle|cordial|cider|perry|wine|beer|rice-wine|gin|honey)-([a-z0-9-]{1,40})$/.exec(s); if (!mm) return null;
   const kind = mm[1], main = mm[2], L = GROW_JAR_LOOK[kind] || {}, cap = GROW_CAPS[(typeof gardenHash === 'function' ? gardenHash(s) : s.length) % GROW_CAPS.length];
   const cap1 = (w) => w.charAt(0).toUpperCase() + w.slice(1);
   if (kind === 'honey') {
     const H = typeof gardenGrowHoney === 'function' ? gardenGrowHoney(main) : null; if (!H) return null;
     return { id: s, kind, main, name: H.name.charAt(0).toUpperCase() + H.name.slice(1), short: H.short || 'Honey', col: H.col, cap: '#c8403a', clear: L.clear, item: main === 'garden' ? 'honey' : 'honey:' + main };
   }
-  if (kind === 'cider' || kind === 'perry') {
+  if (GROW_BREW_COL[kind]) {
     const st = GROW_CASK.stages.find(r => r.id === main); if (!st) return null;
-    const what = kind === 'cider' ? 'cider' : 'perry', col = (kind === 'cider' ? GROW_CIDER_COL : GROW_PERRY_COL)[main];
+    const what = GROW_CASK.brews[gardenGrowBrewKey(kind)].name, col = GROW_BREW_COL[kind][main];
     return { id: s, kind, main, stage: st.id, name: (main === 'vintage' ? 'Vintage ' : main === 'cloudy' ? 'Cloudy ' : cap1(st.word) + ' ') + what, short: cap1(what), col, cap: '#8a5a34', clear: L.clear * (main === 'cloudy' ? 0.5 : 1), cork: 1 };
   }
   const def = typeof gardenPlant === 'function' ? gardenPlant(main) : null; if (!def) return null;

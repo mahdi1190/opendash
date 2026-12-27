@@ -25,7 +25,7 @@ function gardenLandActRows(px, py) {
   for (const L of gardenLandsForSale()) {
     if (Math.abs(L.x - px) > 3 || Math.hypot(L.x - px, (L.y - py) * 1.3) > 1.7) continue;
     const open = typeof _gh !== 'undefined' && _gh.bubble && _gh.bubble.el && _gh.bubble.el.classList.contains('is-land') && _glsale.at === L.id;
-    out.push({ key: 'land:' + L.id, act: 'p3', src: 'land:' + L.id, x: L.x, y: L.y, promptY: L.y - 2, pri: 0.35,
+    out.push({ key: 'land:' + L.id, act: 'p3', src: 'land:' + L.id, x: L.x, y: L.y, promptY: L.y - 2, pri: Math.hypot(L.x - px, (L.y - py) * 0.8) < 1.1 ? 1.4 : 0.35,   // (standing at the board, the board comes first)
       words: open ? `Buy it for ${_gdpNum(L.cost)} coins` : L.lv ? `${L.name}: from level ${L.lv}` : `${L.name}: for sale`,
       run: () => { if (open) { const b = _gh.bubble.el.querySelector('.is-buy, .gd-bub-btn'); if (b) { b.click(); _glsale.t = 0; } return; } if (L.ok) { _glsale.at = L.id; gardenLandBubble(L.id, gardenHere()); } else gardenLandClick(L.id); } });
   }

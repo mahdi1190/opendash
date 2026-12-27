@@ -15,6 +15,7 @@ pose('chairread', { still: 1, ex: 'calm', set: Object.assign({ R: [-.07, .2, .2]
 pose('chairwrite', { still: 1, ex: 'calm', set: Object.assign({ L: [.12, .2, .22], eL: .5, hx: .36 }, CH), f(A, t, a) { const l = (t * .21) % 1, up = sin(t * .37) > .82 ? 1 : 0; A.tx = .2 - up * .16; reach(A, a, 'R', up ? [-.12, .36, .2] : [-.12 + l * .12 + sin(t * 9) * .006, .2 + sin(t * 13) * .004, .27], -.4); A.hy = up ? .45 : -.1 + l * .12; A.hx -= up * .34; } });
 pose('chairdrink', { still: 1, ex: 'calm', set: Object.assign({ L: [.1, .16, .24], eL: .4 }, CH), f(A, t, a) { const c = (t * .11 + a.seed) % 1, k = c < .1 ? c * 10 : c < .2 ? 1 : c < .3 ? 1 - (c - .2) * 10 : 0, q = k * k * (3 - 2 * k); reach(A, a, 'R', [-.09 + q * .05, .22 + q * .22, .24 - q * .1], -.2 - q * .35); A.hx = .08 - q * .3; A.hy = (1 - q) * sin(t * .4 + a.seed) * .45; } });
 pose('chaireat', { still: 1, ex: 'calm', set: Object.assign({ L: [.09, .2, .23], eL: .45 }, CH), f(A, t, a) { const q = .5 - .5 * cos(t * 2.2); A.tx = .12; reach(A, a, 'R', [-.07 + q * .025, .2 + q * .2, .22 - q * .08], -.25 - q * .3); A.hx = .26 - q * .1; A.hz = sin(t * 6) * .02 * q; } });
+pose('chairmend', { still: 1, ex: 'calm', set: Object.assign({ L: [.06, .17, .22], eL: .5, hx: .36 }, CH), f(A, t, a) { const c = (t * .42 + a.seed) % 1, q = c < .5 ? c * 2 : 2 - c * 2, s = q * q * (3 - 2 * q); reach(A, a, 'R', [.0 - s * .13, .18 + s * .13, .22 + s * .02], -.35 - s * .25); A.tx += .05; A.hx -= s * .06; A.hy = .06 - s * .12; } });
 pose('nod', { still: 1, ex: 'shut', set: Object.assign({ R: [-.04, .1, .18], L: [.05, .11, .18], eR: -.4, eL: .4 }, CH), f(A, t) { A.tx = .06 + sin(t * .9) * .03; A.hx = .55 + sin(t * .9) * .05; A.hz = .16; A.hy = 0; } });
 pose('counter', { ex: 'calm', set: { R: [-.17, .13, .22], L: [.17, .13, .22], eR: -.55, eL: .55, tx: .13, hx: -.06, wR: -.7, wL: -.7 }, f(A, t, a) { A.hy = sin(t * .4 + a.seed) * .4; A.tz = sin(t * .3 + a.seed) * .05; A.lRx = -.2; A.sR = .4; A.kR = .35; } });
 pose('stir', { ex: 'calm', set: { L: [.14, .12, .1], eL: .9, tx: .14, hx: .34 }, f(A, t, a) { const q = t * 2.6; reach(A, a, 'R', [-.05 + cos(q) * .05, .24 + sin(q * .5) * .01, .27 + sin(q) * .04], -.45); A.tz = cos(q) * .02; } });
@@ -22,8 +23,10 @@ pose('sweep', { ex: 'calm', set: { tx: .22, hx: .22 }, f(A, t, a) { const q = si
 pose('load', { ex: 'effort', set: { L: [.1, .3, .2], eL: .3 }, gait(A, f) { A.tz += sin(f) * .035; A.tx += .12; }, f(A, t, a) { reach(A, a, 'R', [-.17, .5, .06], -.75); A.tx += .1; A.hz = -.16; A.hx -= .08; } });
 pose('letter', { ex: 'calm', set: { R: [-.06, .3, .2], L: [.06, .28, .2], eR: -.4, eL: .4, hx: .36 }, f(A, t) { A.hy = sin(t * 1.1) * .12; } });
 /** A body for a look. Animals made by V.folkSpec, people from their avatar; height and a bent back on top. */
-V.resident = (look, seed) => {
+V.resident = (look, seed) => { const g = V.residentSteps(look, seed, true); for (;;) { const q = g.next(); if (q.done) return q.value; } };
+/** The same a little at a time: a generator, the body is what it returns. */
+V.residentSteps = function* (look, seed, now) {
   look = look || {}; let sp; try { if (look.person) sp = V.personSpec(look.person); else { const q = Object.assign({}, look); delete q.animal; delete q.tall; sp = V.folkSpec(look.animal || 'fox', q, seed || 'r'); } } catch (e) { console.warn('[vale3d] resident', e); sp = V.folkSpec('fox', {}, 'r'); }
-  const a = new V.Actor(sp); if (look.tall) a.root.scale.multiplyScalar(look.person ? 1.06 * look.tall : look.tall); a.bent = look.stoop || 0; return a;
+  const a = new V.Actor(sp, !now); a.root.visible = !!now; while (a.building && !a.building.next().done) yield; a.building = null; a.root.visible = true; if (look.tall) a.root.scale.multiplyScalar(look.person ? 1.06 * look.tall : look.tall); a.bent = look.stoop || 0; return a;
 };
 }

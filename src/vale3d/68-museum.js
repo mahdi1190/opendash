@@ -69,7 +69,7 @@ const B1 = '#ddd0b0', B2 = '#bfae88', BN = {
 const parcel = k => { k.box(.24, .17, .2, '#a88a5a', { r: .015 }); k.box(.03, .175, .205, '#8f3a30', { r: .004 }); k.box(.245, .175, .03, '#8f3a30', { r: .004 }); };
 const shoreDef = id => { try { const d = typeof gardenTideFindDef === 'function' && gardenTideFindDef(id); return d ? d.look : null; } catch (e) { return null; } }, gemDef = id => { try { return typeof p1TumbleRow === 'function' ? p1TumbleRow(id) : null; } catch (e) { return null; } };
 /** Any exhibit that is a thing, not a creature. */
-const item = (w, id, art) => { if (w === 'c' && CU[id]) return CU[id]; if (w === 'o' && BN[id]) return BN[id]; if (w === 't') { const g = art || gemDef(id); if (g) return k => stoneItem(k, g.c, g.c2, g.c3, g.mark); } const a = art || shoreDef(id); return a && SH[a.s] ? k => SH[a.s](k, a) : parcel; };
+const item = (w, id, art) => { if (w === 'c' && CU[id]) return CU[id]; if (w === 'o' && BN[id]) return BN[id]; if (w === 'r' && V.relic) return k => k.group({ s: .8 }, () => V.relic(k, id)); if (w === 't') { const g = art || gemDef(id); if (g) return k => stoneItem(k, g.c, g.c2, g.c3, g.mark); } const a = art || shoreDef(id); return a && SH[a.s] ? k => SH[a.s](k, a) : parcel; };
 
 /* ---------- what an empty place shows ---------- */
 const card = (k, o) => k.group(o, () => { k.box(.15, .18, .012, '#d8ccb0', { r: .004 }); text(k, '?', .1, '#8f3a30', { y: .04, z: .008 }); });
