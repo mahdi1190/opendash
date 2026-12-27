@@ -84,7 +84,7 @@ V.folkLook = (v) => { const D = v.drive, f = D && D.face; if (f && Number.isFini
 /** Short legs on a tall seat: sat on a cushion's worth more, so nobody is lost behind the table. */
 V.folkLift = (a, word) => word === 'sit' || word && word.slice(-3) === 'sit' || word === 'sittalk' ? a.J && a.J.hip ? clamp(.43 - a.J.hip.position.y * (a.o && a.o.tall || 1), 0, .3) : 0 : 0;
 /** What they hold and wear, from the game's own list for them. */
-function dress(a, v, word) { let hand = HOLDS[word] || '', hat = ''; const L = app(() => gardenFolkAcc(v), ''); if (L) for (const q of L.split(',')) { if (WORN[q]) hat = q; else { const h = q.indexOf('k:') === 0 ? 'parcel' : q; if (!hand && (HELD[h] || TOOL[h])) hand = h; } } if (word === 'potted') hat = 'pot'; carry(a, hand); wear(a, hat); return hand; }
+function dress(a, v, word) { let hand = HOLDS[word] || '', hat = ''; const L = app(() => gardenFolkAcc(v), ''); if (L) for (const q of L.split(',')) { if (WORN[q]) hat = q; else { const h = q.indexOf('k:') === 0 ? 'parcel' : q; if (!hand && (HELD[h] || TOOL[h])) hand = h; } } if (word === 'potted') hat = 'pot'; if (!hand && !(v && v.inside) && a.hold && (!word || word === 'idle' || word === 'talk') && U.uNight.value > (a._car === 'lantern' ? .5 : .6)) hand = 'lantern'; carry(a, hand); wear(a, hat); return hand; }
 
 /* ============================================================ SET PIECES */
 class Set3 {

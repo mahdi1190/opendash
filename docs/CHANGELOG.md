@@ -32,6 +32,24 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.5.0] - 2026-12-27
+
+### Added
+- **Sledging.** On any slope worth it, E sits you on the sledge, or on a tea tray when there is no snow. The arrows steer, pulling back brakes, Space hops, and Space again with a long way under you opens the umbrella. The frozen lake is a very long slide.
+- **Flag runs.** Every day a few hills have pairs of little flags down them, the same for you and your friends. Go through every pair in one ride for coins. Your best time and longest ride are kept.
+- **A light where nobody should be.** Most nights something glows under the lake, or walks between the old stones, and goes out when you come near. It leaves something behind.
+- **Nights with people in them.** Fennick goes round the street lamps with a pole, a few others are up late, and everyone out after dark carries a lantern.
+
+### Changed
+- Lamps and lanterns close together no longer burn the snow out to white.
+- The camera rises over a cliff's edge that comes between you, as it does over roofs.
+- What you hold up when you find something has the picture to itself, with its name clear above it.
+
+### Fixed
+- On the ice and in deep water the camera looked at the bed below, so you slid to the top of the picture.
+- E with the net out swings the net, and no longer opens the card of the plant beside you.
+- "Check the post" gives way to your front door unless you are at the mailbox.
+
 ## [3.4.0] - 2026-12-27
 
 ### Added

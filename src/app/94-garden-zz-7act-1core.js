@@ -242,6 +242,7 @@ function gartActNearby() {
   if (typeof gardenLandActRows === 'function') rows.push(...gardenLandActRows(px, py));   /* a section for sale: its board (94-garden-lands-4signs.js) */
   if (typeof gardenRoomActRows === 'function') rows.push(...gardenRoomActRows(px, py));   // a way in to a side place beside you (94-garden-world-6doors.js)
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
+  if (typeof gardenSledRows === 'function') rows.push(...gardenSledRows(px, py));   // a slope under you: down it (94-garden-zz-7sled.js)
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
