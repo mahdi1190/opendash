@@ -78,10 +78,10 @@ PIKE: It's a popular lentil.
 ]
 `);
 
-crScene('st-barber', { light: 1, title: 'Walk-ins', place: 'cr-barber', back: 'cr-shop', hour: 14, who: ['piers'] }, `
+crScene('st-barber', { light: 1, title: 'Walk-ins', place: 'cr-barber', back: 'cr-barber', hour: 14, who: ['piers'] }, `
 @cast barber -.9 .1 idle
 @cast piers .7 .5 hatoff
-@cast stroud -2 .8 sit
+@cast stroud -2.5 -.5 sit
 @me
 @cam wide barber 2
 ~ Ames has one chair, one mirror and a sign that says WALK IN. The chair's empty.
@@ -121,9 +121,9 @@ BARBER: It's my towels, Gideon.
 `);
 
 crScene('st-stop', { light: 1, title: 'Hands on the wall', place: 'cr-heart-poor', back: 'cr-row', hour: 18, who: ['dav', 'dray', 'plumm'] }, `
-@cast dav .1 -1.2 holdarm
-@cast dray -.7 -.5 look
-@cast plumm 1.9 .2 idle
+@cast dav -2.75 -2.45 onwall
+@cast dray -1.7 -1.7 look
+@cast plumm .4 -.6 idle
 @me
 @cam wide dav 2
 ~ Six o'clock, the lane by the pump. Dav Sedge has his hands on a wall. It's his own wall. He lives behind it.
@@ -189,42 +189,42 @@ DAV: It's boxing.
 @go dav .1 -1.9 2
 `);
 
-crScene('st-room', { light: 1, title: 'Room to let', place: 'cr-good-house', back: 'cr-lane', hour: 11, who: ['nessa'] }, `
+crScene('st-room', { light: 1, title: 'Room to let', place: 'cr-good-house', back: 'cr-terrace', hour: 11, who: ['nessa'] }, `
 @cast landlady 2.2 -1.3 idle
-@cast nessa .9 -.4 hatoff
+@cast nessac .9 -.4 idle
 @me
 @cam two landlady 2
 ~ There's a card in the window. ROOM TO LET, NORTH LIGHT, QUIET PERSON. Constable Quill is in her own clothes, with her hair done.
 LANDLADY: Oh, what a shame. It went this morning.
-NESSA: The card's still up.
+NESSAC: The card's still up.
 LANDLADY: Is it? I'm hopeless.
-@face nessa me
-NESSA: Never mind. Thank you for your time.
-@go nessa -1.4 .4 2
-@cam close nessa 1.4
-NESSA: That's nine. I keep a list. I'm a police officer, I like a list.
-NESSA: Do me a favour. Go and ask her.
+@face nessac me
+NESSAC: Never mind. Thank you for your time.
+@go nessac -1.4 .4 2
+@cam close nessac 1.4
+NESSAC: That's nine. I keep a list. I'm a police officer, I like a list.
+NESSAC: Do me a favour. Go and ask her.
 @wait .8
 ~ You go and ask.
 @cam two landlady 1.4
 LANDLADY: The room? Yes, dear, it's free! Come in, you'll love the light.
 @wait 1.2
-@cam close nessa 1.4
-NESSA: Did she say about the light?
+@cam close nessac 1.4
+NESSAC: Did she say about the light?
 ~ You tell her she did.
-NESSA: It is nice light.
-@pose nessa writeon
+NESSAC: It is nice light.
+@pose nessac writeon
 ~ She writes it down. Time, number, words used. It's the neatest handwriting you've ever seen, and there's nobody to give it to.
 [ "Give it to me. I'll put it up on the guildhall door."
-  NESSA: You wouldn't.
-  NESSA: It's Garland with an A. It's a pretty name.
+  NESSAC: You wouldn't.
+  NESSAC: It's Garland with an A. It's a pretty name.
   @regard nessa 3
   @effect room
 [ "I'm sorry."
-  NESSA: I know. People are. I've a separate list for that.
+  NESSAC: I know. People are. I've a separate list for that.
   @regard nessa 1
 [ "Perhaps there were two rooms."
-  NESSA: Perhaps.
+  NESSAC: Perhaps.
   ~ She looks at you quite kindly. It's how you'd look at somebody who has asked which way is north, in a cellar.
   @regard nessa -1
 ]
@@ -469,7 +469,7 @@ LILY: I'm number five. I've got my coat. It's got a hole in it: will I be cold, 
 RUFUS: They were at the same thing in my grandmother's time. She said the hats were better.
 `);
 
-crScene('cabaret', { light: 1, title: 'Caspian Bell, at the Blue Heron', place: 'cr-cabaret', back: 'cr-heron', hour: 21.5, who: ['caspian'] }, `
+crScene('cabaret', { light: 1, song: 1, title: 'Caspian Bell, at the Blue Heron', place: 'cr-cabaret', back: 'cr-heron', hour: 21.5, who: ['caspian'] }, `
 @cast sloane -3.5 .9 sit
 @cast rufus -1.5 1.7 sit
 @cast nadia -2.1 1.5 sit

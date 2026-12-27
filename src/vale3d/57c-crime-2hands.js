@@ -6,6 +6,7 @@
 {
 const pose = V.pose, sin = Math.sin;
 pose('scrub', { ex: 'effort', set: { R: [-.06, .42, .3], eR: -.35, gR: 1, L: [.15, .1, .1], tx: .1 }, f(A, t) { const q = t * 7; A.aRz = (A.aRz || 0) + sin(q) * .16; A.ty = sin(q) * .07; A.bob = Math.abs(sin(q)) * .008; } });
+pose('onwall', { still: 1, ex: 'calm', set: { hipRy: Math.PI, R: [-.27, .5, .3], L: [.27, .5, .3], eR: -.2, eL: .2, tx: .16, lLz: .2, lRz: -.2 }, f(A, t) { A.hx = .12; A.hy = sin(t * .35) * .5; } });
 pose('holdbox', { ex: 'calm', set: { R: [-.13, .14, .21], L: [.13, .14, .21], eR: -.25, eL: .25, gR: 1, gL: 1, hx: .18 }, f(A, t) { A.hy = sin(t * .5) * .12; } });
 pose('holdclock', { on: 'holdbox', ex: 'calm', set: { hx: .34, hz: .14 }, f() { } });
 const mk = (n, fn) => { const k = new Kit('crime-hold-' + n); fn(k); return k; }, KITS = {
