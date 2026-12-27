@@ -40,7 +40,7 @@ V.setLight = function (hour, short) {
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 V.aim = function (x, y, dt, snap) {
   const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
-  const pitch = clamp(.47 + (c.dist - 7) * .017, .45, .98), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
+  const pitch0 = clamp(.47 + (c.dist - 7) * .017, .45, .98), up = V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, pitch0) : 0; c.rise = snap || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1))); const pitch = Math.min(1.15, pitch0 + c.rise), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
   U.uFocus.value.set(c.x, c.y, c.z); sunShadow(c);
   S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; 
 };
@@ -61,7 +61,7 @@ V.point = function (sx, sy) {
 };
 /** Cells (and a lift in units) -> canvas CSS pixels. */
 V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
-V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
+V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) { try { p.frame(V.dt, t); } catch (e) { if (p.err !== e.message) { p.err = e.message; console.error('[garden 3D] ' + (p.name || 'part'), e); } } } };   // (one part in trouble never stops the picture)
 V.keepPace = (ms) => GFX.pace(ms);   // (05-gfx.js: only Auto ever changes the picture, and only when it is truly slow)
 V.draw = function () { const sm = S.r.shadowMap; sm.autoUpdate = false; if (V.frame % 2 || GFX.at !== 'low' && GFX.at !== 'medium' || !S.shadowed) { sm.needsUpdate = true; S.shadowed = true; } GFX.before(); if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); GFX.after(); };
 V.stop = function () { V.ends.abort(); if (!S.r) return; S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.forceContextLoss(); S.r.domElement.remove(); S.r = null; };

@@ -54,7 +54,7 @@ function _tpFirst() { try { if (typeof _gaFirst === 'function' && !_tops.told &&
 function gardenTopFrame(dt) {
   if (!_tops.on) return false; const W = GARDEN_WORLD, keys = _gw.keys; if (Math.hypot(_gw.px - _tops.x, _gw.py - _tops.y) > .7 || gardenLayer() || _gw.boat) { _tops.on = false; _tops.after = null; return false; }   // (taken somewhere else)
   const here = _tpFoot(_gw.px, _gw.py); if (!here) { const f = _gwNearestFreePt(_gw.px, _gw.py, 6); if (f) gardenLeapGo({ kind: 'off', x: f.x, y: f.y, d: 1, h: 0 }); else _tops.on = false; return true; }
-  _tops.g = here.h; _tops.thin = here.thin; let dx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), dy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0), ux = 0, uy = 0, want = 0; const busy = _gw.fishing && _gw.fishing.state !== 'idle' || typeof gartActBusy === 'function' && gartActBusy();
+  _tops.g = here.h; _tops.thin = here.thin; if (!_gw.keys.size) gardenGlideHint(); let dx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), dy = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0), ux = 0, uy = 0, want = 0; const busy = _gw.fishing && _gw.fishing.state !== 'idle' || typeof gartActBusy === 'function' && gartActBusy();
   if (busy) dx = dy = 0; if (dx || dy) { _tops.to = null; const l = Math.hypot(dx * W.cellW, dy * W.cellH); ux = dx * W.cellW / l; uy = dy * W.cellH / l; if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt); const run = keys.has('shift') && !here.thin; _gw.gait = run ? 'r' : 'w'; want = (run ? GW_SPEED.run * .92 : GW_SPEED.walk) * (here.thin ? .62 : 1); }
   else if (_tops.to) { const ex = (_tops.to.x - _gw.px) * W.cellW, ey = (_tops.to.y - _gw.py) * W.cellH, l = Math.hypot(ex, ey); if (l < 3) { const t = _tops.to; _tops.to = null; if (typeof t.then === 'function') t.then(true); } else { ux = ex / l; uy = ey / l; want = Math.min(GW_SPEED.walk, l * 6 + 20); _gw.gait = 'w'; } }
   _tops.spd = want ? _tops.spd + Math.max(-GW_ACC * dt * 1.4, Math.min(GW_ACC * dt, want - _tops.spd)) : 0; _gw.moving = false; _gw.path = [];
@@ -74,9 +74,9 @@ function gardenTopWalk(pt, then, opts) {
   let P = _tpDown(dx / L, dy * .8 / L); if (!P) { const f = _gwNearestFreePt(_gw.px, _gw.py, 8); if (!f) return false; P = { kind: 'off', x: f.x, y: f.y, d: 1, h: 0 }; } _tops.after = () => { if (!_tops.on) gardenWalkToPoint(pt, then, opts); }; gardenLeapGo(P); return true;
 }
 /** The one prompt up here. */
-function gardenTopRows() { return [{ key: 'top:down', act: 'move', words: 'Get down', icon: 'arrow-down', x: _gw.px, y: _gw.py, src: 'top', run: () => { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180, P = _tpDown(Math.cos(h), Math.sin(h)); if (!P) return false; gardenLeapGo(P); return true; } }]; }
+function gardenTopRows() { return [{ key: 'top:down', act: 'move', words: 'Get down', icon: 'arrow-down', x: _gw.px, y: _gw.py, src: 'top', run: () => { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180, P = _tpDown(Math.cos(h), Math.sin(h)); if (!P) return false; gardenLeapGo(P); return true; } }].concat(gardenGlideWay() ? [{ key: 'top:glide', act: 'move', words: 'Glide off', icon: 'umbrella', x: _gw.px, y: _gw.py, src: 'top', run: () => { const w = gardenGlideWay(); if (!w) return false; gardenGlideOpen(_gw.px, _gw.py, _tops.g + .15, w[0], w[1], 3.4); _lp.r.fly.vs = 2.2; return true; } }] : []); }
 /** The height your feet are at while a thing, or the way to or from one, has them; else null. */
-function gardenTopHeight() { if (_lp.r && (_tops.on || _lp.r.kind === 'up')) return gardenLeapBody(_lp.r, _lp.r.t).g; return _tops.on ? _tops.g : null; }
+function gardenTopHeight() { if (_lp.r && (_tops.on || _lp.r.kind === 'up' || _lp.r.fly || _lp.r.after)) return gardenLeapBody(_lp.r, _lp.r.t).g; return _tops.on ? _tops.g : null; }
 /** A friend's feet: the height of the thing they stand on, or null. */
 function gardenTopFriend(A) { if (!A.top || A.leap6) return null; const F = _tpFoot(A.x, A.y); return F ? F.h : null; }
 /* in the air your friends have the leap itself ('mv'): no walk on top of it */

@@ -33,7 +33,7 @@ function buildLand() {
     const st = PATH_STONE >> id & 1; a[z] = st ? 0 : m * 255; a[z + 1] = st ? m * 255 : 0; a[z + 2] = 256 - F.shore[q] > 255 ? 255 : 256 - F.shore[q]; a[z + 3] = soil[row + (cx | 0)] ? 255 : 0;
     c[z] = (forest[k] * w0 + forest[k + 1] * w1 + forest[k + C] * w2 + forest[k + C + 1] * w3) * 255; c[z + 1] = (moor[k] * w0 + moor[k + 1] * w1 + moor[k + C] * w2 + moor[k + C + 1] * w3) * 255; c[z + 2] = sf & 64 ? 150 : 0; c[z + 3] = F.salt[q]; } }
   const tex = (d) => { const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
-  U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); L.A = a; L.B = c;
+  U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); (U.tPave = U.tPave || { value: null }).value = paveTexture(); L.A = a; L.B = c;
   const ht = L.tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
   const sSalt = sampler(F.salt, N), sShore = sampler(F.shore, N); L.seaDist = (x, y) => (sSalt(x, y) - 128) / 12; L.shoreDist = (x, y) => (128 - sShore(x, y)) / 24; L.freshDist = (x, y) => { const d = L.shoreDist(x, y), s = L.seaDist(x, y); return d < s - .25 ? d : Math.max(d, s > 2 ? d : 4); };
   U.uMap.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); L.ms = performance.now() - t0;
@@ -59,6 +59,7 @@ vec3 rockCol(vec2 q, vec2 p, float h){
   c = mix(c, vec3(.74,.68,.4), smoothstep(.64, .76, n2(p * .37 + .4)) * .5);
   return mix(c, vec3(.33,.42,.19) * (.8 + .4 * nA), smoothstep(.5, .68, n1(p * .15 + .2) + (.12 - slab) * .8 + (h == 0. ? 0. : (led - .75) * .35)) * .8);
 }
+float gEarth, gStone, gSand, gSoil, gJoint;
 vec4 groundCol(vec2 p, out float grass, out float rough){
   vec2 uv = mapUv(p); vec4 a = texture2D(tMaskA, uv), b = texture2D(tMaskB, uv);
   float nA = n2(p * .23), nB = n1(p * .19), wob = (nA - .5) * .55 + (nB - .5) * .35;
@@ -77,18 +78,43 @@ vec4 groundCol(vec2 p, out float grass, out float rough){
   col = mix(col, rockc, smoothstep(.35, .7, b.b + wob)); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
   col = mix(col, soilc, soil); col = mix(col, dirt, earth); col = mix(col, cob, stone);
   float edge = max(earth, stone); float lip = smoothstep(.2, .45, max(a.r, a.g) + wob) * (1. - edge); col *= 1. - lip * .14;
+  gEarth = earth * (1. - stone); gStone = stone; gSand = sand; gSoil = soil; gJoint = max(a.r, a.g);
   grass = (1. - max(max(edge, soil), max(sand, bank))) * (1. - smoothstep(.3, .6, b.b + wob)); rough = 1. - grass;
   return vec4(col, max(edge, sand));
 }`;
 V.GLSL_GROUND = GLSL_GROUND;
+/* Close to: every slab its own stone with a lit and a shaded side, grit and pebbles on a beaten path, moss in the joints, fallen leaves. For the ground itself only, not for each blade. */
+const GLSL_FINE = `
+uniform sampler2D tPave;
+float slabH(vec2 q){ return smoothstep(.03, .34, texture2D(tNoise, q).a); }
+float gritH(vec2 q){ return smoothstep(.0, .5, texture2D(tPave, q).a) * step(.915, texture2D(tPave, q).b); }
+vec3 groundFine(vec2 p, vec3 c, float forest){
+  vec2 sd = normalize(uSunDir.xz + vec2(1e-4)); float n = n2(p * .23), big = n1(p * .07 + .2);
+  if (gStone > .01) {
+    vec2 q = p * vec2(.27, .3); float h = slabH(q), lit = h - slabH(q + sd * vec2(.27, .3) * .045); vec4 id = texture2D(tPave, q); float worn = smoothstep(.55, 1., gJoint);
+    vec3 s = mix(vec3(.47,.42,.36), vec3(.70,.61,.48), id.r); s = mix(s, vec3(.47,.49,.51), step(.7, id.g) * .75); s = mix(s, vec3(.63,.47,.36), step(id.g, .14) * .6); s *= .86 + .28 * n2(p * .9 + id.rg * 3.); s *= mix(.80, .95, worn);
+    float moss = smoothstep(.42, .62, big + n * .2 + forest * .22 + (1. - worn) * .3); vec3 j = mix(vec3(.30,.25,.19), vec3(.30,.37,.16), moss);
+    s = mix(j, s, h); s = mix(s, vec3(.34,.41,.19) * (.8 + .4 * n), moss * (1. - smoothstep(.2, .62, texture2D(tNoise, q).a)) * .6); s *= 1. + clamp(lit, -.55, .5) * .62; c = mix(c, s, gStone);
+  }
+  if (gEarth > .01) {
+    vec2 q = p * .42; float h = gritH(q), lit = h - gritH(q + sd * .42 * .03); vec4 id = texture2D(tPave, q); float mid = smoothstep(.6, 1., gJoint), w = n1(p * .16);
+    vec3 e = mix(vec3(.42,.29,.18), vec3(.61,.45,.29), clamp(w * .75 + mid * .35, 0., 1.)); e *= .84 + .3 * n2(p * .7); e = mix(e, e * vec3(.78,.76,.74), forest * .6);
+    float lump = n1(p * .34) - n1(p * .34 + sd * .02); e *= 1. + clamp(lump * 3.2, -.22, .22); e = mix(e, mix(vec3(.45,.41,.37), vec3(.66,.6,.5), fract(id.b * 7.)), h * .8); e *= 1. + clamp(lit, -.6, .5) * .55;
+    e = mix(e, vec3(.33,.38,.16), smoothstep(.62, .75, n2(p * .31 + .6) + (1. - mid) * .16) * .55); c = mix(c, e, gEarth);
+  }
+  if (gSand > .01) { vec2 q = p * vec2(.16, .62) + n1(p * .08) * .35; float r = n1(q) - n1(q + sd * .02); c *= 1. + gSand * clamp(r * 2.6, -.13, .13); float sh = step(.955, texture2D(tPave, p * .3).b) * smoothstep(.2, .5, texture2D(tPave, p * .3).a); c = mix(c, mix(vec3(.98,.93,.86), vec3(.86,.62,.5), fract(texture2D(tPave, p * .3).b * 90.)), sh * gSand * .85); }
+  if (gSoil > .01) c *= 1. + gSoil * clamp((n1(p * .5) - n1(p * .5 + sd * .02)) * 3., -.25, .25);
+  float lf = uAutumn * (1. - gSand) * smoothstep(.42, .66, n1(p * .05 + .37) + forest * .2); if (lf > .01) { vec2 q = p * mat2(.8, .6, -.6, .8) * .33; vec4 id = texture2D(tPave, q); float on = smoothstep(.12, .24, id.a) * step(1. - lf * .55, id.b); float k = fract(id.b * 23.); vec3 l = k < .4 ? vec3(.72,.33,.10) : k < .7 ? vec3(.80,.55,.14) : vec3(.48,.20,.10); c = mix(c * (1. - .25 * smoothstep(.0, .12, id.a) * step(1. - lf * .55, id.b) * (1. - on)), l * (.8 + .4 * id.a), on * .92); }
+  return c;
+}`;
 
 function groundMesh(group) {
   const mat = patch(new THREE.MeshLambertMaterial(), { key: 'ground', noPick: true, noRim: true, noSnow: true, vDecl: 'uniform sampler2D tHeight; uniform vec4 uMap; float landY(vec2 p){ return texture2D(tHeight, (p - uMap.xy) * uMap.zw).r; }\n',
-    vNormal: 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;', fDecl: GLSL_GROUND, fColor: `
-    float gg, gr; vec4 gc = groundCol(vWp.xz, gg, gr); vec3 nn = normalize(vWn);
-    float steep = smoothstep(.66, .46, nn.y + (n2(vWp.xz * .3) - .5) * .12); if (steep > .001) gc.rgb = mix(gc.rgb, rockCol(vec2(vWp.x + vWp.y * .3, vWp.z - vWp.y * 1.2) * vec2(.095, .15), vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013), steep);
+    vNormal: 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;', fDecl: GLSL_GROUND + GLSL_FINE, fColor: `
+    float gg, gr; vec4 gc = groundCol(vWp.xz, gg, gr); vec3 nn = normalize(vWn); gc.rgb = groundFine(vWp.xz, gc.rgb, texture2D(tMaskB, mapUv(vWp.xz)).r);
+    float steep = smoothstep(.66, .46, nn.y + (n2(vWp.xz * .3) - .5) * .12); float ledge = 0.; if (steep > .001) { vec2 rq = vec2(vWp.x + vWp.y * .3, vWp.z - vWp.y * 1.2) * vec2(.095, .15); vec3 rc = rockCol(rq, vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013); vec2 rl = vec2(uSunDir.x * .6, -1.) * .0075; float rh = slabH(rq) + .5 * slabH(rq * 2.3 + .31), up = rh - slabH(rq + rl) - .5 * slabH(rq * 2.3 + .31 + rl * 2.3); float band = n1(vec2(vWp.x * .02 + vWp.z * .02, vWp.y * .32)); rc *= mix(vec3(.78,.77,.80), vec3(1.12,1.07,.98), smoothstep(.34, .66, band)); rc *= 1. + clamp(up, -.8, .7) * .5; ledge = smoothstep(.12, .5, up) * steep; rc = mix(rc, rc * vec3(.80,.85,.95), uSnow * .8); gc.rgb = mix(gc.rgb, rc, steep); }
     float below = smoothstep(-.05, -.5, vWp.y - texture2D(tHeight, mapUv(vWp.xz)).g); gc.rgb *= mix(vec3(1.), vec3(.62,.8,.78), below);
-    float thin = smoothstep(.62, .8, n1(vWp.xz * .11 + .7) * .6 + n2(vWp.xz * .17) * .4); float sn = uSnow * (1. - below) * smoothstep(.5, .85, nn.y) * (1. - thin * .55); vec3 snow = mix(vec3(.86,.91,.99), vec3(.97,.98,1.), n1(vWp.xz * .09)); snow *= .93 + .1 * n2(vWp.xz * .05); snow = mix(snow, mix(gc.rgb * .8, vec3(.72,.76,.84), .55), gc.a * .8);
+    float thin = smoothstep(.62, .8, n1(vWp.xz * .11 + .7) * .6 + n2(vWp.xz * .17) * .4); float sn = uSnow * (1. - below) * max(smoothstep(.40, .64, nn.y + (n2(vWp.xz * .3) - .5) * .12) * (1. - thin * .55), ledge * .92); vec3 snow = mix(vec3(.86,.91,.99), vec3(.97,.98,1.), n1(vWp.xz * .09)); snow *= .93 + .1 * n2(vWp.xz * .05); { vec2 sd = normalize(uSunDir.xz + vec2(1e-4)); float dr = n1(vWp.xz * vec2(.16, .3)) - n1((vWp.xz + sd * .09) * vec2(.16, .3)); snow *= 1. + clamp(dr * 3., -.1, .07); snow = mix(snow, snow * vec3(.86,.92,1.03), smoothstep(.0, -.03, dr) * .5); float gl = texture2D(tPave, vWp.xz * 1.7 + cameraPosition.xz * .012).b; snow += step(.985, gl) * .35 * (1. - uNight * .6) * smoothstep(26., 9., distance(cameraPosition, vWp)); } snow = mix(snow, mix(gc.rgb * .8, vec3(.72,.76,.84), .55), gc.a * .8);
     gc.rgb = mix(gc.rgb, snow, sn); gc.rgb *= 1. - uWet * .22 * (1. - sn); diffuseColor.rgb = gc.rgb;` });
   // 16 by 16 pieces of one flat sheet, each lifted into its own hills by the card; the far ones coarser, with a hem hanging down so no crack shows
   const P = 16, side = LS / P, sheet = (n) => { const st = side / n, m = n + 3, pos = new Float32Array(m * m * 3), ix = new Uint32Array((m - 1) * (m - 1) * 6); let k = 0; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const q = (j * m + i) * 3, a = clamp(i - 1, 0, n), b = clamp(j - 1, 0, n); pos[q] = (a - n / 2) * st; pos[q + 1] = a !== i - 1 || b !== j - 1 ? -1 : 0; pos[q + 2] = (b - n / 2) * st * ZS; } for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const p = j * m + i, q = p + m; ix[k++] = p; ix[k++] = q; ix[k++] = p + 1; ix[k++] = p + 1; ix[k++] = q; ix[k++] = q + 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; };
@@ -176,9 +202,10 @@ function waterMesh(group) {
     float t = uTime * .02; vec2 w1 = vec2(n1(p * .09 + t), n1(p * .09 - t + .5)) - .5, w2 = vec2(n2(p * .06 - t * 1.6), n2(p * .06 + t * 1.4 + .3)) - .5; vec3 wn = normalize(vec3(w1.x * .9 + w2.x * .5, 1., w1.y * .9 + w2.y * .5));
     vec3 shallow = mix(vec3(.45,.83,.76), vec3(.5,.87,.84), sea), deep = mix(vec3(.07,.36,.42), vec3(.05,.34,.52), sea); vec3 c = mix(shallow, deep, smoothstep(.0, sea > .5 ? 1.35 : .95, d + w1.x * .25));
     float ca = texture2D(tNoise, p * .11 + w1 * .16 + t * .5).a, cb = texture2D(tNoise, p * .13 - w2 * .2 - t * .4).a; float caus = pow(1. - min(ca, cb), 7.); c += caus * .22 * (1. - smoothstep(.2, 1.1, d));
+    if (sea > .5) { float off = inMap ? -(b.a - .502) * 21.2 : 10., sw = n1(p * vec2(.03, .055) + vec2(t * .9, t * 1.7)), sw2 = n1(p * vec2(.07, .11) - vec2(t * 1.1, -t * 2.1)), cr0 = sw * .65 + sw2 * .35; c = mix(c, vec3(.025,.20,.36), smoothstep(1.5, 9.5, off) * .62); c *= 1. + (cr0 - .5) * .75 * smoothstep(.5, 4., off); c += vec3(.05,.13,.13) * smoothstep(.58, .74, cr0) * smoothstep(1., 5., off); }
     float line = wd * -1., f1 = smoothstep(mix(.055, .085, sea), .02, d + (n2(p * .22 + t) - .5) * .07) * mix(.55, .95, sea), wave = fract(line * .7 - uTime * .11 + n1(p * .05) * 1.6); float f2 = smoothstep(.1, .0, abs(wave - .5) - .02) * smoothstep(1.5, .2, line) * smoothstep(.35, .6, n2(p * .13 + t * .6)) * mix(.35, 1., sea);
-    float foam = clamp(f1 + f2 * .8, 0., 1.) ; vec3 vd = normalize(cameraPosition - vWp); float fr = pow(1. - max(dot(vd, wn), 0.), 4.); c = mix(c, uSkyCol * 1.05, clamp(fr * .75 + .05, 0., .6));
-    float sp = pow(max(dot(reflect(-uSunDir, wn), vd), 0.), 90.) * 1.6 * (1. - uNight * .6); float al = smoothstep(0., .03, d) * clamp(.42 + smoothstep(0., .5, d) * .55, 0., 1.);
+    float caps = sea * smoothstep(1.5, 4., line) * smoothstep(.60, .70, n2(p * vec2(.05, .12) + vec2(t * .8, t * 2.2))) * smoothstep(.56, .68, n1(p * vec2(.03, .055) + vec2(t * .9, t * 1.7))) * (.35 + .4 * uGust); float foam = clamp(f1 + f2 * .8 + caps * .7, 0., 1.) ; vec3 vd = normalize(cameraPosition - vWp); float fr = pow(1. - max(dot(vd, wn), 0.), 4.); c = mix(c, uSkyCol * 1.05, clamp(fr * .75 + .05, 0., .6));
+    float sp = pow(max(dot(reflect(-uSunDir, wn), vd), 0.), 90.) * 1.6 * (1. - uNight * .6); { float gx = n2(p * .55 + vec2(t * 2.6, -t * 1.9)) * n2(p * .47 - vec2(t * 2.1, t * 2.8)), az = pow(max(dot(reflect(-uSunDir, vec3(0., 1., 0.)), vd), 0.), 5.); sp += smoothstep(.40, .52, gx) * az * mix(1.5, 1.1, uNight) * mix(.35, 1., sea) * smoothstep(.1, .5, d); } float al = smoothstep(0., .03, d) * clamp(.42 + smoothstep(0., .5, d) * .55, 0., 1.);
     { vec3 gn = normalize(cross(dFdx(vWp), dFdy(vWp))); float st = smoothstep(.22, .6, 1. - abs(gn.y)) * (1. - sea); if (st > 0.) { float sx = abs(gn.x) > abs(gn.z) ? p.y : p.x, s1 = n2(vec2(sx * .55, vWp.y * .09 + uTime * .32)), s2 = n1(vec2(sx * .9 + .3, vWp.y * .16 + uTime * .5)); foam = mix(foam, smoothstep(.38, .72, s1 * .6 + s2 * .5) * .9, st); c = mix(c, vec3(.42,.78,.82), st * .75); al = mix(al, .96, st); } }
     float iceV = texture2D(tIce, vec2(vWp.x, vWp.z / .8) / 256.).r; iceV += ((n1(p * .23) - .5) * .5 + (n2(p * .71) - .5) * .3) * iceV * (1. - iceV) * 4. * .8; float ice = uIce * (1. - sea) * max(smoothstep(.45, .5, iceV), .85 * smoothstep(.13, .07, d + (n1(p * .09) - .5) * .14) * step(.75, abs(normalize(cross(dFdx(vWp), dFdy(vWp))).y))); if (ice > .02) { vec3 c0 = c; float al0 = al, fo0 = foam, sp0 = sp; float cr = smoothstep(.05, .0, texture2D(tNoise, p * .05 + .13).a); c = mix(vec3(.74,.88,.95), vec3(.9,.96,1.), n1(p * .07)) - cr * .12; c = mix(c, vec3(.97), smoothstep(.5, .75, n1(p * .045 + .4)) * .7); foam *= .3; sp *= .4; al = .97; c = mix(c, vec3(.99), smoothstep(.62, .47, iceV) * step(.2, iceV) * .8); c = mix(c0, c, ice); al = mix(al0, al, ice); foam = mix(fo0, foam, ice); sp = mix(sp0, sp, ice); }
     diffuseColor = vec4(mix(c, vec3(1.), foam), max(al, foam) * smoothstep(-.004, .012, d));`, fLight: 'outgoingLight += uSunCol * sp * .8;' });

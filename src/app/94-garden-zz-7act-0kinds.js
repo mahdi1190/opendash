@@ -79,8 +79,9 @@ const GARDEN_KINDS = Object.freeze({
   'p3-postbox': { name: 'the little post box', decor: ['p3-little-postbox'], pet: 'board', noPerch: true },
   'p3-fireside-bench': { name: 'the fireside bench', decor: ['p3-fireside-bench'], acts: [{ act: 'sit', stand: [-0.25, 0.08], deg: 90, seat: 0.4 }, { act: 'sit', stand: [0.25, 0.08], deg: 90, seat: 0.4 }], pet: 'bench' },   // (campfire stories' prize: two to sit on it)
   /* water you work, wish in or drink from */
-  pump: { name: 'the pump', arts: ['pump'], decor: ['water-pump'], words: ['pump'], acts: [{ act: 'pump', stand: [-0.74, 0.12], deg: 0, edge: true }], pet: 'pump', drink: true },   // side on at the lever's end
-  well: { name: 'the wishing well', arts: ['wish'], paint: 'wish', w: 1.4, h: 0.8, words: ['well', 'wish'], acts: [{ act: 'wish', stand: [0, 0.95], deg: -90, reach: 3.2 }], pet: 'well', drink: true },
+  pump: { name: 'the pump', arts: ['pump'], words: ['pump'], acts: [{ act: 'pump', stand: [0.86, -0.2], own: true, deg: 180, edge: true }], pet: 'pump', drink: true },   // side on at the lever's end
+  'garden-pump': { name: 'the pump', decor: ['water-pump'], acts: [{ act: 'pump', stand: [0.72, 0.02], own: true, deg: 180, edge: true }], pet: 'pump', drink: true },
+  well: { name: 'the wishing well', arts: ['wish'], paint: 'wish', w: 1.4, h: 0.8, words: ['well', 'wish'], acts: [{ act: 'wish', stand: [0, 0.82], own: true, deg: -90, reach: 3.2 }], pet: 'well', drink: true },
   'garden-well': { name: 'the well', decor: ['wishing-well'], effects: ['wish'], acts: [{ act: 'wish', stand: [0, 0.5], deg: -90 }], pet: 'well', drink: true },
   'village-well': { name: 'the well', arts: ['well'], pet: 'well', drink: true },   // a well with its own use (draw a bucket): the pets drink there
   trough: { name: 'the trough', arts: ['churn'], decor: ['water-butt', 'dc-milk-churns'], words: ['trough', 'churn'], pet: 'trough', drink: true },
@@ -97,9 +98,9 @@ const GARDEN_KINDS = Object.freeze({
   // crate, the tin whistle in the open case, the frame drum by a sack); whoever plays at once adds a part to one tune (94-garden-zz-7act-3music.js)
   busker: { name: 'the band’s pitch', art: 'busker', place: true, onPath: true, w: 2.6, h: 0.45, acts: [{ act: 'play', name: 'the fiddle', stand: [-0.36, 0.5], deg: 90, music: 0 }, { act: 'squeeze', name: 'the squeezebox', stand: [-0.12, 0.62], deg: 90, music: 1 }, { act: 'whistle', name: 'the tin whistle', stand: [0.12, 0.62], deg: 90, music: 2 }, { act: 'drum', name: 'the drum', stand: [0.36, 0.5], deg: 90, music: 3 }], pet: 'music', solid: 'block' },
   /* to read */
-  'notice-board': { name: 'the notices', arts: ['board', 'lakeboard', 'cider-board'], paint: 'board', w: 1.6, h: 0.4, words: ['board', 'notice', 'noticeboard'], acts: [{ act: 'read', stand: [0, 0.6], deg: 90 }], pet: 'board' },
-  signpost: { name: 'the sign', arts: ['finger'], paint: 'post', w: 0.6, h: 0.3, decor: ['signpost', 'welcome-sign'], words: ['sign', 'signpost', 'finger'], acts: [{ act: 'read', stand: [0, 0.6], deg: 90 }], pet: 'board', top: 40 },
-  milestone: { name: 'the milestone', arts: ['mile'], words: ['mile', 'milestone'], acts: [{ act: 'read', stand: [0, 0.6], deg: 90 }], pet: 'board', top: 26, petSeat: 26 },
+  'notice-board': { name: 'the notices', arts: ['board', 'lakeboard', 'cider-board'], paint: 'board', w: 1.6, h: 0.4, words: ['board', 'notice', 'noticeboard'], acts: [{ act: 'read', stand: [0, 0.45], deg: -90 }], pet: 'board' },
+  signpost: { name: 'the sign', arts: ['finger'], paint: 'post', w: 0.6, h: 0.3, decor: ['signpost', 'welcome-sign'], words: ['sign', 'signpost', 'finger'], acts: [{ act: 'read', stand: [0, 0.45], deg: -90 }], pet: 'board', top: 40 },
+  milestone: { name: 'the milestone', arts: ['mile'], words: ['mile', 'milestone'], acts: [{ act: 'read', stand: [0, 0.62], own: true, deg: -90 }], pet: 'board', top: 26, petSeat: 26 },
   /* to look through or pose at */
   telescope: { name: 'the telescope', art: 'scope', place: true, words: ['scope', 'telescope', 'spyglass'], w: 0.8, h: 0.3, acts: [{ act: 'look', stand: [-0.39, 0.06], deg: 0, noProp: true }], pet: 'board', solid: 'block' },   // side on at the eyepiece
   // (Phase 4) a viewpoint: a toposcope or any lookout. Look out: the camera pulls back over the land and out to sea; from high enough, near the
@@ -107,7 +108,7 @@ const GARDEN_KINDS = Object.freeze({
   viewpoint: { name: 'the viewpoint', arts: ['lookout'], words: ['toposcope', 'lookout', 'viewpoint'], acts: [{ act: 'lookout', stand: [0, 0.55], deg: -90 }], pet: 'board' },
   camera: { name: 'the camera', arts: ['tripod'], paint: 'tripod', w: 0.6, h: 0.3, words: ['camera', 'tripod'], acts: [{ act: 'photo', stand: [-0.3, 1.25], deg: 90 }] },
   /* walls to lean on, things to climb */
-  wall: { name: 'the wall', arts: ['wall'], decor: ['stone-wall', 'dc-old-wall'], words: ['wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
+  wall: { name: 'the wall', decor: ['stone-wall', 'dc-old-wall'], acts: [{ act: 'lean', stand: [-0.25, 0.03], deg: 90, pri: 1.2, edge: true }], pet: 'wall', top: 24, petSeat: 24 },   // back to it, right against it; its prompt before a tree's beside it
   stones: { name: 'the stones', arts: ['stones'], words: ['stones', 'standing'], pet: 'wall' },
   // (polish lane) a small rocky outcrop on a beach, placed as data where the shore rule finds it (94-garden-polish-3shore.js): it stands
   // on rock, so the tide makes the sand round it rocky and lays a pool beside it; the low flat stone in front is a seat by the sea
@@ -136,7 +137,7 @@ const GARDEN_KINDS = Object.freeze({
   /* water's things */
   pier: { name: 'the pier end', words: ['pier', 'jetty', 'landing'], acts: [{ act: 'dangle', stand: [0, -0.3], deg: 90, pierEnd: true }], pet: 'pier', noPerch: true, solid: 'free' },   // the end of the pier as far as it is built today
   boat: { name: 'the boat', arts: ['boat'], words: ['boat', 'dinghy'], acts: [{ act: 'row', stand: [0.72, 0.2], deg: 180, boat: true, needs: { owns: 'gear:rowing-boat' } }], noPerch: true },   // your own rowing boat takes you out
-  falls: { name: 'the falls', arts: ['falls'], words: ['falls', 'waterfall', 'cascade'], acts: [{ act: 'shower', stand: [0, 0.4], deg: 90, reach: 3.4, wade: true }], pet: 'falls', calmsWater: 5 },   // white water near it: no skimming, no ducks
+  falls: { name: 'the falls', arts: ['falls'], words: ['falls', 'waterfall', 'cascade'], acts: [{ act: 'shower', stand: [0, 0.3], own: true, deg: 90, reach: 3.4, wade: true, edge: true, hop: true }], pet: 'falls', calmsWater: 5 },   // white water near it: no skimming, no ducks
   'fishing-bank': { name: 'the bank', place: true, ground: 'water-edge', w: 1.2, h: 0.3, acts: [{ act: 'fishsit', byFront: { s: 'fishsitfront', e: 'fishsitfront', w: 'fishsitfront' }, stand: [-0.5, 0], deg: 90, edge: true }, { act: 'fishsit', byFront: { s: 'fishsitfront', e: 'fishsitfront', w: 'fishsitfront' }, stand: [0.5, 0], deg: 90, edge: true }], solid: 'free' },   // a worn grassy bank, room for two, legs over the water (its own grass is the seat: nothing drawn). Its front is the water's side, whichever way the shore runs (gardenKindSnap): back to you on a north shore, facing you or side on elsewhere
   rill: { name: 'the spring', arts: ['rill'], words: ['rill', 'spring'], drink: true, noPerch: true },
   reeds: { name: 'the reeds', arts: ['reeds'], words: ['reeds', 'reed'], noPerch: true },
@@ -306,9 +307,9 @@ function gardenKindSpots(t) {
     const sx = a.cells ? a.stand[0] : a.stand[0] * w, [ox, oy] = _gkTurn(sx, a.stand[1], t.front);
     const p = a.at ? _gkTurn(a.at[0] * w, a.at[1], t.front) : [0, 0];
     const fr = t.front == null ? 90 : ((t.front % 360) + 360) % 360, side = fr > 225 && fr < 315 ? 'n' : fr >= 45 && fr <= 135 ? 's' : fr > 135 && fr <= 225 ? 'w' : 'e';
-    const M = t.m6 && (a.seat != null || !t.m6.fixed && !a.at) ? t.m6 : null;
+    const M = t.m6 && (a.own || a.seat != null || !t.m6.fixed && !a.at) ? t.m6 : null;   // (own: stand is [across, toward its front] in cells from the model's own middle)
     if (M) {   // a thing the new map turns any way it likes: its own front, its own middle; a seat is sat on in the middle of its depth
-      const c = Math.cos(M.turn * Math.PI / 180), s = Math.sin(M.turn * Math.PI / 180), lx = a.seat != null ? Math.sign(Math.round(a.stand[0] * 100)) * Math.max(0, Math.min(M.w > 2.4 ? 0.42 : 0.25, M.w / 2 - 0.34)) : a.cells ? a.stand[0] : a.stand[0] * M.w, lz = a.seat != null ? 0.04 : M.d / 2 + a.stand[1] * 0.8;
+      const c = Math.cos(M.turn * Math.PI / 180), s = Math.sin(M.turn * Math.PI / 180), lx = a.own ? a.stand[0] : a.seat != null ? Math.sign(Math.round(a.stand[0] * 100)) * Math.max(0, Math.min(M.w > 2.4 ? 0.42 : 0.25, M.w / 2 - 0.34)) : a.cells ? a.stand[0] : a.stand[0] * M.w, lz = a.own ? a.stand[1] : a.seat != null ? 0.04 : M.d / 2 + a.stand[1] * 0.8;
       out.push(Object.assign({}, a, { act: a.act, kind: t.kind, i, name: a.name || K.name, x: M.x, y: M.y, stand: { x: M.x + lx * c - lz * s, y: M.y + (lx * s + lz * c) / 0.8 }, deg: a.deg == null ? null : a.deg + M.turn })); return;
     }
     const act = a.byFront && a.byFront[side] ? a.byFront[side] : a.act;   // (a move whose pose depends on which way the thing faces: sat on a north bank, back to you; on a south bank, facing you)

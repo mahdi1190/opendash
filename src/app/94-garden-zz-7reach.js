@@ -40,7 +40,19 @@ function _grxExtras() {
   const out = [], px = _gw.px, py = _gw.py, near = (q, r) => Math.hypot(q.x - px, (q.y - py) * 1.3) <= r;
   for (const r of _ga.opts || []) if (r.folk && !r.knock) out.push({ key: 'wave:' + r.folk, act: 'wave', words: 'Wave to ' + String(r.name || 'them').replace(/^The /, 'the '), icon: 'hand', src: r.src, x: r.x, y: r.y, run: () => gartEmoteRun('wave') });
   if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
-  return out;
+  const w = _grxWall(); if (w) out.push(w); return out;
+}
+/** Anything tall enough beside you to put your back against: { a row }, or null. Read from the models themselves, so a barn, a boulder and a tree will all do. */
+function _grxWall() {
+  const V = window.Vale3D; if (!V || !V.topOf || !GARDEN_MAP6 || typeof _tops !== 'undefined' && _tops.on || typeof gardenLayerNow === 'function' && gardenLayerNow()) return null;
+  const px = _gw.px, py = _gw.py, W = GARDEN_WORLD; let best = null; try {
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, h = V.topOf(px + Math.cos(a) * .5, py + Math.sin(a) * .5 / .8), g = V.height(px, py); if (h == null || h - g < .78) continue; const q = V.wallAt(px, py, a, .62, best ? best.d : 1); if (q && q.a != null && Math.abs(Math.cos(q.a - a)) > .7) best = { d: q.d, i: a, a: q.a }; }
+    if (!best) return null;
+    // room on both sides for a back, and the face of it where the shoulders will be
+    const k = best.d * Math.cos(best.i - best.a) - .16, x = px + Math.cos(best.i) * best.d - Math.cos(best.a) * .16, y = py + (Math.sin(best.i) * best.d - Math.sin(best.a) * .16) / .8; for (const s of [-.11, .11]) { const q = V.wallAt(x - Math.sin(best.a) * s, y + Math.cos(best.a) * s / .8, best.a, .62, .4); if (!q) return null; }
+    const deg = ((Math.atan2(Math.sin(best.a) * W.cellH / .8, Math.cos(best.a) * W.cellW) * 180 / Math.PI + 180 + 180) % 360 + 360) % 360 - 180; void k;
+    return { key: 'lean', act: 'lean', words: 'Lean back', icon: 'user-round', x: px, y: py, run: () => gartActRun('lean', { key: 'lean', act: 'lean', name: 'the wall', x, y, stand: { x, y }, deg, seated: true, noProp: true, src: 'lean' }) };
+  } catch (e) { return null; }
 }
 /** What you can do with a friend beside you. The first is their prompt; the rest are in the ring. */
 function gardenFriendRows(A, rest) {
