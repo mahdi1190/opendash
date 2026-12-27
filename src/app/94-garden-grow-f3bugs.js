@@ -76,9 +76,18 @@ function _gwb4Square(cx, cy, m, ctx, pool, layer) {
   const s = rnd() < (layer ? .3 : .62) ? cell(layer ? null : ['lawn', 'woods', 'high', 'beach']) : null; if (s) { const x = s[0] + .5, y = s[1] + .5, look = s[2] === 'woods' ? 'log' : s[2] === 'beach' ? 'weed' : rnd() < .5 ? 'slab' : 'stone', k = key0 + '.9'; const full = rnd() < .68 && take('stone', x, y, { cover: k, key: k }, 9); if (full) out.bugs[out.bugs.length - 1].key = k; out.stones.push({ key: k, x, y, look, layer, ry: rnd() * 6.28, big: .8 + rnd() * .5, full }); }
   if (_gwild.memo.size > 260) _gwild.memo.clear(); _gwild.memo.set(id, out); return out;
 }
+function _gwb4Pool(m) {
+  const ctx = _gwb4Ctx(m), lit = Object.assign({}, ctx, { event: (id) => id === 'moth-sheet' || !!(ctx.event && ctx.event(id)) }), fits = GARDEN_BUGS.filter(b => gardenBugFits(b, b.legend ? ctx : lit));
+  return { ctx, fits, pool: fits.map(def => ({ def, crawl: def.rest === 'crawl', sleeps: 0 })).concat(ctx.season === 'winter' ? GARDEN_BUGS.filter(b => gardenBugSleeps(b, ctx)).map(def => ({ def, crawl: true, sleeps: _GWILD_SLEEPERS.includes(def.shape) || _GWILD_SLEEPERS.includes(def.id) ? 2 : 1 })) : []) };
+}
+/** Who a key names, wherever it is on the map (the host asks when a guest far away nets one). */
+function gardenWildByKey(key) {
+  const q = /^b([0-9a-z]+)([01])([0-9a-z]{2})([0-9a-z]{2})\.\d+$/.exec(String(key)); if (!q || !gardenWildOn()) return null; const m = gardenHere(), P = _gwb4Pool(m), S = _gwb4Square(parseInt(q[3], 36), parseInt(q[4], 36), m, P.ctx, P.pool, Number(q[2]));
+  const b = S.bugs.find(r => r.key === key); return b ? { key, id: b.id, v: b.v || '', def: gardenBugDef(b.id) } : null;
+}
 function gardenWildBugs(mArg) {
   const m = mArg || gardenHere(), g = _gdG(); if (gardenFun() === 'off') return []; const px = typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && _gw.px < GARDEN_ROOM_X ? _gw.px : GARDEN_WORLD.start.x, py = Number.isFinite(_gw.py) ? _gw.py : GARDEN_WORLD.start.y, layer = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 1 : 0;
-  const ctx = _gwb4Ctx(m), lit = Object.assign({}, ctx, { event: (id) => id === 'moth-sheet' || !!(ctx.event && ctx.event(id)) }), fits = GARDEN_BUGS.filter(b => gardenBugFits(b, b.legend ? ctx : lit)), pool = fits.map(def => ({ def, crawl: def.rest === 'crawl', sleeps: 0 })).concat(ctx.season === 'winter' ? GARDEN_BUGS.filter(b => gardenBugSleeps(b, ctx)).map(def => ({ def, crawl: true, sleeps: _GWILD_SLEEPERS.includes(def.shape) || _GWILD_SLEEPERS.includes(def.id) ? 2 : 1 })) : []), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = new Set((fd && fd.k) || []), out = []; _gwild.stones = [];
+  const { ctx, fits, pool } = _gwb4Pool(m), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = new Set((fd && fd.k) || []), out = []; _gwild.stones = [];
   for (let j = -GWILD.reach; j <= GWILD.reach; j++) for (let i = -GWILD.reach; i <= GWILD.reach; i++) { if (cx + i < 0 || cy + j < 0 || cx + i > 99 || cy + j > 99) continue; const S = _gwb4Square(cx + i, cy + j, m, ctx, pool, layer); for (const s of S.stones) _gwild.stones.push(s); for (const b of S.bugs) if (!caught.has(b.key)) out.push(b); }
   for (const b of fits) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(m.now / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + fits.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
   { const d = (b) => Math.hypot(b.x - px, (b.y - py) * .8); out.sort((a, b) => d(a) - d(b)); if (out.length > GWILD.most) out.length = GWILD.most; }

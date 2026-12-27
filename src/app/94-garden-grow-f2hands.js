@@ -74,7 +74,8 @@ function _gfmAimNow(force) {
   const now = performance.now(); if (!force && now - _gfm.aimT < 70) return _gfm.aim; _gfm.aimT = now;
   const t = gardenFarmTool(); if (!t) { _gfm.aim = null; return null; }
   let m = null; try { m = gardenHere(); } catch (e) { return null; } if (!m || m.worldPending) return _gfm.aim = null;
-  const at = _gfmPointer() || _gfmCellAhead(), P = _gfmPlan(t, at[0], at[1], m);
+  let at = _gfmPointer() || _gfmCellAhead(), P = _gfmPlan(t, at[0], at[1], m);
+  if (!P && t === 'hands') { const px = Math.floor(_gw.px), py = Math.floor(_gw.py); let bd = 1.7; for (let y = py - 1; y <= py + 1; y++) for (let x = px - 1; x <= px + 1; x++) { const d = Math.hypot(x + .5 - _gw.px, (y + .5 - _gw.py) * .8); if (d >= bd) continue; const q = _gfmPlan(t, x, y, m); if (q && q.ok) { bd = d; P = q; at = [x, y]; } } }   // (empty hands find the weed or the ripe thing beside you too)
   _gfm.aim = P ? Object.assign({ x: at[0], y: at[1], tool: t }, P) : null; return _gfm.aim;
 }
 

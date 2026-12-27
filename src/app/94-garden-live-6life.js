@@ -323,9 +323,10 @@ function _glcBugClaim(ev) {
   if (_gll.role !== 'host') return;
   const A = _gll.actors.get(ev.w), key = String(ev.i).replace('-', '.'); if (!A) return;
   const room = _glcRoomBug(key);
-  const known = !!(room || _gw.bugs && _gw.bugs.has(key)) && !(_gw.goneKeys && _gw.goneKeys.has(key));
+  const far = !room && !(_gw.bugs && _gw.bugs.has(key)) && typeof gardenWildByKey === 'function' ? gardenWildByKey(key) : null;   // (4.0) a guest far from the host: the square of its key says who lives there
+  const known = !!(room || far || _gw.bugs && _gw.bugs.has(key)) && !(_gw.goneKeys && _gw.goneKeys.has(key));
   if (!known) { _glhSend(A.f, 'fx', { c: 'bug', e: 'lost', i: String(ev.i), to: ev.w }); return; }
-  const bug = room || _gw.bugs.get(key);
+  const bug = room || far || _gw.bugs.get(key);
   _gllBugGone(key);
   _glhSend('all', 'fx', { c: 'bug', e: 'gone', i: String(ev.i), to: ev.w });
   if (typeof gardenContestBug === 'function') gardenContestBug(ev.w, bug);   // in a bug contest the host scores who it named
