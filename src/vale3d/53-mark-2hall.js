@@ -32,7 +32,7 @@
     },
     function* parapet(k) {
       const l = k.lod; MK.sweep(k, MK.rect(-X, X, -Z, Z), M.grand, PALE, { y: E - .28, closed: 1, ...A }); if (!l) for (const [at, w, n] of [[{ z: Z }, W, 40], [{ z: -Z, ry: Math.PI }, W, 40]]) k.group(at, () => { for (let i = 0; i < n; i++) k.box(.1, .13, .16, PALE, { x: ((i + .5) / n - .5) * w, y: E - .1, z: .2, lite: 1, r: .012 }); });
-      yield; for (const s of [-1, 1]) for (const [a, b] of s > 0 ? [[-X + .3, -2.25], [2.25, X - .3]] : [[-X + .3, X - .3]]) MK.balus(k, [[a, s * (Z + .16)], [b, s * (Z + .16)]], PALE, { y: E + .2, h: .62, bay: 2.8 }); for (const sx of [-1, 1]) for (const sz of [-1, 1]) k.group({ x: sx * (X - .02), z: sz * (Z - .02), y: E + .1 }, () => { k.cyl(.36, .34, 1.1, HALL, { seg: 8, r: .001, ry: Math.PI / 8, ...A }); MK.sweep(k, MK.ngon(8, .35, Math.PI / 8), M.cornice.map(p => [p[0] * .7, p[1] * .7]), PALE, { y: .95, closed: 1, ...A }); MK.spire(k, 8, [[.44, 1.15], [.3, 1.45], [.16, 2.1], [0, 2.9]], SL, { th: .14, rib: .02 }); if (l < 2) MK.finial(k, .08, C.gilt, { y: 2.8 }); });
+      yield; for (const s of [-1, 1]) for (const [a, b] of s > 0 ? [[-X + .3, -2.25], [2.25, X - .3]] : [[-X + .3, X - .3]]) MK.balus(k, [[a, s * (Z + .16)], [b, s * (Z + .16)]], PALE, { y: E + .2, h: .62, bay: 2.8 }); yield; for (const sx of [-1, 1]) for (const sz of [-1, 1]) { yield; k.group({ x: sx * (X - .02), z: sz * (Z - .02), y: E + .1 }, () => { k.cyl(.36, .34, 1.1, HALL, { seg: 8, r: .001, ry: Math.PI / 8, ...A }); MK.sweep(k, MK.ngon(8, .35, Math.PI / 8), M.cornice.map(p => [p[0] * .7, p[1] * .7]), PALE, { y: .95, closed: 1, ...A }); MK.spire(k, 8, [[.44, 1.15], [.3, 1.45], [.16, 2.1], [0, 2.9]], SL, { th: .14, rib: .02 }); if (l < 2) MK.finial(k, .08, C.gilt, { y: 2.8 }); }); }
       yield; if (!l) for (const [i, x] of [-1.5, -.5, .5, 1.5].entries()) for (const s of [-1, 1]) MK.gargoyle(k, (i + (s > 0 ? 0 : 3)) % 6, '#a39474', { x: x * BAY, y: E - .02, z: s * (Z + .3), ry: s > 0 ? 0 : Math.PI, s: .95 });
     },
     function* roof(k) {
@@ -49,8 +49,8 @@
     },
   ];
   const piers = []; for (const i of [-2.5, -1.5, -.5, .5, 1.5, 2.5]) for (const s of [-1, 1]) piers.push([Math.abs(i) > 2 ? Math.sign(i) * (X - .31) : i * BAY, s * (Z - .31), .33, .33]); for (const j of [-.5, .5]) for (const s of [-1, 1]) piers.push([s * (X - .31), j * 2.74, .33, .33]); for (const x of [-1.5, -.5, .5, 1.5]) piers.push([x * BAY, 0, .24, .24]); piers.push([5.85, -2.85, 1.25, 1.25]);
-  V.mark('mark-guildhall', { foot: [-7.5, 7.5, -4.5, 4.5], h: 13.9, eaves: E, door: [5.85, -1.55], front: '+z', floorY: F0, open: 1, solids: piers, crook: .03, cell: .19, build: hall,
-    tops: [{ name: 'the open hall', h: F0, box: [0, 0, 14.6, 8.9], under: 1 }], cam: () => piers.map(([x, z, a, b]) => [x, 0, z, a, 2, b]).concat([[0, 2.6, Z - .3, X, E, .32], [0, 2.6, -Z + .3, X, E, .32], [X - .3, 2.6, 0, .32, E, Z], [-X + .3, 2.6, 0, .32, E, Z], [0, F1 - .4, 0, X, 12, Z * .6]]),
+  V.mark('mark-guildhall', { covers: [[0, 0, 7.35, 4.4, 3.5]], foot: [-7.5, 7.5, -4.5, 4.5], h: 13.9, eaves: E, door: [5.85, -1.55], front: '+z', floorY: F0, open: 1, solids: piers, crook: .03, cell: .19, build: hall,
+    tops: [{ name: 'the open hall', h: F0, box: [0, 0, 7.35, 4.5], under: 1 }], cam: () => piers.map(([x, z, a, b]) => [x, 0, z, a, 2, b]).concat([[0, 2.6, Z - .3, X, E, .32], [0, 2.6, -Z + .3, X, E, .32], [X - .3, 2.6, 0, .32, E, Z], [-X + .3, 2.6, 0, .32, E, Z], [0, F1 - .4, 0, X, 12, Z * .6]]),
     parts: () => [{ mesh: flag('#7c2f2a', C.gilt, 1.5, .8), at: [0, F1 + 2.4, Z + .5], frame: flutter }] });
 
   /* ---------- a banner on a slanting pole ---------- */

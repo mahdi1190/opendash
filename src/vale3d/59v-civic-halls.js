@@ -7,7 +7,7 @@ const VK = V.VENUEKIT, PI = Math.PI, sin = Math.sin, cos = Math.cos, app = (f, d
 for (const w in CV_CAST) V.FOLK['cv-' + w] = { make: () => new V.Actor(V.personSpec(CV_CAST[w])) };
 for (let i = 0; i < 4; i++) V.FOLK['cv-folk' + i] = { make: () => new V.Actor(V.personSpec(civicWear(i % 2 ? 'poor' : 'fine', 'bench' + i))) };
 V.pose('cvsit', { still: 1, ex: 'calm', on: 'sit', set: { R: [-.1, .2, .27], L: [.1, .2, .27], eR: -.4, eL: .4 }, f(A, t, a) { const q = t + (a.seedK || 0) * 7; A.tx = .06 + sin(q * .9) * .015; A.hy = sin(q * .31) * .4; A.hx = .04 + sin(q * .53) * .05; } });
-V.pose('cvhand', { still: 1, ex: 'calm', on: 'sit', set: { L: [.1, .2, .27], eL: .4 }, f(A, t) { A.aRx = -2.75; A.aRz = -.12; A.fR = -.12; A.hx = -.05; A.ty = sin(t) * .04; } });
+V.pose('cvhand', { still: 1, ex: 'calm', on: 'sit', f(A, t) { A.aRx = -2.7; A.aRz = -.2; A.fR = -.3; A.aLx = -.62; A.aLz = .1; A.fL = -.95; A.hx = -.05; A.ty = sin(t) * .04; } });
 /* small things more than one room has */
 const books = (k, w, o) => k.group(o, () => { let x = -w / 2; const C = ['#6a3530', '#3e4f45', '#7a6236', '#3c4a5c', '#5a4030', '#8a7a5a']; while (x < w / 2 - .03) { const t = .03 + k.R() * .035, h = .2 + k.R() * .1; k.box(t, h, .17, C[Math.floor(k.R() * 6)], { x: x + t / 2, r: .006, rz: k.R() < .1 ? .12 : 0 }); x += t + .004; } });
 const shelves = (k, w, n, o) => k.group(o, () => { k.box(w + .1, n * .4 + .1, .04, DARK, { z: -.12, r: .01 }); for (const s of [-1, 1]) k.box(.05, n * .4 + .12, .26, OAK, { x: s * (w / 2 + .03), r: .012 }); for (let i = 0; i <= n; i++) { k.box(w + .1, .04, .26, OAK, { y: i * .4, r: .01 }); if (i < n) books(k, w * (.7 + k.R() * .28), { y: i * .4 + .04, z: .01 }); } });

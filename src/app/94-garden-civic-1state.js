@@ -106,7 +106,7 @@ function _cvGuestIn(ev) {
 function _cvReply(fid, op) { if (!fid) _cvAnswer(op); else _cvTell(op, fid); }
 
 /* ---------- your purse. Coins leave it with one line in your own ledger, and come back with one line; the same id never counts twice. ---------- */
-function _cvPurse(id, c, why) { const G = _gdG(), key = 'cv.' + id; if (G.led[key]) return false; G.led[key] = { d: _gdToday(), k: 'cv', c: c < 0 ? _gdCost(-c) : c, n: 1 }; _gd.rev = (_gd.rev || 0) + 1; _wdSave(); try { gardenTickSoon(); } catch (e) { /* later */ } _cvEmit('purse', { c, why }); return true; }
+function _cvPurse(id, c, why) { const G = _gdG(), key = 'cv.' + id; if (G.led[key]) return false; G.led[key] = { d: _gdToday(), k: 'cv', c: c < 0 ? _gdCost(-c) : c, n: 1 }; _gd.rev = (_gd.rev || 0) + 1; _wdSave(); try { gardenTickSoon(); gardenRepaintSoon(); } catch (e) { /* later */ } _cvEmit('purse', { c, why }); return true; }
 /** what: 'gift', 'kitchen', 'clinic', 'rent', 'poster', 'invest', 'fine', or a project 'pj.lamps.<district>'. -> {ok, msg} */
 function civicPay(what, n, at) {
   n = Math.floor(n); if (_cvRole() === 'look') return { ok: false, msg: 'You are only looking. Come back when your friend is in.' }; if (!(n > 0) || n > CV.payMax) return { ok: false, msg: 'Between 1 and ' + CV.payMax + ' coins.' };
