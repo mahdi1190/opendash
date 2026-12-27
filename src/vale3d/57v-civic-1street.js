@@ -52,7 +52,7 @@ function put(s) { const y = gh(s.x, s.z) + (s.up || 0), h = V.streetAdd(s.kind, 
 function withHouse() { const X = V.camBoxes && V.camBoxes.map; if (!X) return; for (const q of CVS.on.values()) if (q.s.lot && q.h.show) { const B = X.get('lot:' + q.s.lot), hid = !!(B && B.k > .12); if (hid !== !!q.hid) { q.hid = hid; q.h.show(!hid); } } }
 /** The share of a house's windows that are nailed up: by the quarter's step, never a shop's front, and some houses more than others. */
 const BOARDS = [0, .1, .24, .42, .62], wearing = new Map(); V.lotWear = (id) => wearing.get(id) || 0;
-function wear() { for (const D of civicDistricts()) { if (D.kind !== 'poor' && D.kind !== 'lamps') continue; const n = BOARDS[V.district(D.id).looks.boards] || 0; for (const id of D.lots) { const w = n * (roll(id + 'wear') < .3 ? 0 : .6 + roll(id + 'wr') * .9); if (Math.abs(w - (wearing.get(id) || 0)) > .004) { wearing.set(id, w); if (V.cityRedo) V.cityRedo(id); } } } }
+function nailUp() { for (const D of civicDistricts()) { if (D.kind !== 'poor' && D.kind !== 'lamps') continue; const n = BOARDS[V.district(D.id).looks.boards] || 0; for (const id of D.lots) { const w = n * (roll(id + 'wear') < .3 ? 0 : .6 + roll(id + 'wr') * .9); if (Math.abs(w - (wearing.get(id) || 0)) > .004) { wearing.set(id, w); if (V.cityRedo) V.cityRedo(id); } } } }
 function drop(q) { q.h.drop(); if (q.lamp && V.lamps) { const i = V.lamps.indexOf(q.lamp); if (i >= 0) V.lamps.splice(i, 1); } }
 function plan() {
   const f = U.uFocus.value, want = new Map(), L = new Map(), looks = (id) => { if (!L.has(id)) L.set(id, app(() => V.district(id).looks, null)); return L.get(id); };
@@ -106,7 +106,7 @@ function people(f, dt, t) {
 V.parts.push({ name: 'civic', build() { CVS.clear(); CVS.slots = null; CVS.plan = null; CVS.beats = null; roomy.clear(); trouble = ''; things.length = 0; },
   frame(dt, t) {
     if (V.inside && V.inside.on || V.underground || typeof civicReady !== 'function' || !app(() => civicOnMap() && civicReady(), false)) return; const P = window.GardenCity7; if (CVS.plan !== P || !CVS.slots) { if (!V.cityAt || !V.streetAdd) return; CVS.plan = P; CVS.beats = null; roomy.clear(); CVS.clear(); CVS.slots = app(slotsOf, []); CVS.next = 0; }
-    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(wear); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); people(f, dt, t);
+    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(nailUp); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); people(f, dt, t);
   } });
 if (typeof document !== 'undefined') document.addEventListener('opendash:civic', (e) => { const k = e.detail && e.detail.kind; if (k === 'looks' || k === 'rows' || k === 'begun' || k === 'day') CVS.fresh = 1; });
 }
