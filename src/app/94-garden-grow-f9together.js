@@ -155,7 +155,7 @@ function _gcoGuestIn(ev) {
 function _gcoHands() {
   if (typeof gardenB2RingTool !== 'function' || typeof _gw === 'undefined' || !_gw.on || !(_gw.px < GARDEN_ROOM_X)) return; const role = _gcoRole(), now = performance.now(), B = role === 'look' ? null : gcoMine(), t = gardenB2RingTool();
   if (B && B.id !== _gco.mine) { _gco.mine = B.id; _gco.asked = now; if (t !== 'basket') gardenB2PickTool('basket'); return; } if (!B) _gco.mine = '';   // (handed to you, or picked up)
-  if (now < _gco.asked + (role === 'guest' ? 1500 : 250)) return; if (t === 'basket' && !B && (role === 'own' || role === 'guest' && _gco.on)) { _gco.asked = now; gcoDo('btake', {}); } else if (t !== 'basket' && B) { _gco.asked = now; if (B.t.length) gcoSet(B); else gcoDo('bdrop', { id: B.id }); }
+  if (now < _gco.asked + (role === 'guest' ? 1500 : 250)) return; if (t === 'basket' && !B && (role === 'own' || role === 'guest' && _gco.on)) { _gco.asked = now; const q = gcoBaskets().filter(b => b.h === '').map(b => [Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8), b]).sort((a, b) => a[0] - b[0])[0]; if (q && q[0] < GCOB.reach) { gardenGrowDo('basketup', 700, { x: q[1].x, y: q[1].y }); gcoDo('bgrab', { id: q[1].id }); } else gcoDo('btake', {}); } else if (t !== 'basket' && B) { _gco.asked = now; if (B.t.length) gcoSet(B); else gcoDo('bdrop', { id: B.id }); }
 }
 /** A step in front of you, or where you stand if that is no ground. */
 function _gcoFeet() { const [c, s] = _gfmFacing(); for (const d of [.75, .45, 0]) { const x = _gw.px + c * d, y = _gw.py + s * d; if (!d || gardenWalkable(Math.floor(x), Math.floor(y))) return [Math.round(x * 10), Math.round(y * 10)]; } return [0, 0]; }
