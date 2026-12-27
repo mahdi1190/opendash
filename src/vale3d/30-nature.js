@@ -73,7 +73,7 @@ const LEAVES = {
 const SP = { layers: new Map(), data: null, tex: { value: null }, fresh: false };
 /** The layer of a leaf's pictures, painted the first time it is asked for. */
 function sprigLayer(kind) {
-  if (!LEAVES[kind]) kind = 'round'; if (SP.layers.has(kind)) return SP.layers.get(kind); const l = SP.layers.size; if (l >= SPL) return 0; SP.layers.set(kind, l);
+  if (!LEAVES[kind]) kind = 'round'; if (SP.layers.has(kind)) return SP.layers.get(kind); const l = SP.layers.size; if (l >= SPL) { console.warn('[vale3d] no room for the leaf ' + kind); return 0; } SP.layers.set(kind, l);
   if (!SP.data) { SP.data = new Uint8Array(SPN * SPN * 4 * SPL); const t = SP.tex.value = new THREE.DataArrayTexture(SP.data, SPN, SPN, SPL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; SP.fresh = true; }
   const px = paintSprig(kind); SP.data.set(px, l * SPN * SPN * 4); const t = SP.tex.value; if (!SP.fresh) t.addLayerUpdate(l); t.needsUpdate = true; return l;
 }
@@ -126,15 +126,16 @@ const BLOOM = new Set(['laurel', 'hazel', 'heart', 'apple', 'cherry', 'haw', 'pi
 /** V.leafTex(kind): what leafMat wants to know about a leaf's picture. */
 const leafTex = {}, LEAF_AS = { leaf: 'apple', star: 'maple', hand: 'vine', bloom: 'cherry' };
 function leafTexture(kind) { return leafTex[kind] || (leafTex[kind] = { sprig: LEAF_AS[kind] || (LEAVES[kind] ? kind : 'round'), bloom: kind === 'bloom' ? 1 : 0 }); }
-V.leafTex = leafTexture; V.LEAVES = LEAVES;
+V.leafTex = leafTexture; V.LEAVES = LEAVES; V.treeRoom = () => ({ kinds: KIND_T.n, leaves: SP.layers.size, of: SPL });
 
 /* ---------- a table of kinds the card reads: colours, and how each behaves ---------- */
-const KN = 256, KIND_T = { n: 0, data: new Float32Array(KN * 8 * 4), tex: { value: null }, rows: new Map() };
+const KIND_T = { n: 0, room: 512, data: new Float32Array(512 * 8 * 4), tex: { value: null }, rows: new Map() };
 function kindRow(o) {
-  const key = JSON.stringify([o.deep, o.light, o.fall, o.fall2, o.bloom, o.ever, o.marc, o.gloss, o.sway, o.trans, o.flower, o.leaf, o.bark, o.fruit, o.only, o.flora, o.when, o.reach]); if (KIND_T.rows.has(key)) return KIND_T.rows.get(key); const n = Math.min(KN - 1, KIND_T.n++), D = KIND_T.data, c = new THREE.Color(), put = (k, col, w) => { c.set(col); D.set([c.r, c.g, c.b, w || 0], (n * 8 + k) * 4); };
+  const key = JSON.stringify([o.deep, o.light, o.fall, o.fall2, o.bloom, o.ever, o.marc, o.gloss, o.sway, o.trans, o.flower, o.leaf, o.bark, o.fruit, o.only, o.flora, o.when, o.reach]); if (KIND_T.rows.has(key)) return KIND_T.rows.get(key); const n = KIND_T.n++; if (n >= KIND_T.room) { const was = KIND_T.data; KIND_T.room *= 2; KIND_T.data = new Float32Array(KIND_T.room * 8 * 4); KIND_T.data.set(was); if (KIND_T.tex.value) { KIND_T.tex.value.dispose(); KIND_T.tex.value = null; } }   /* (it grows: two kinds never share a row) */
+  const D = KIND_T.data, c = new THREE.Color(), put = (k, col, w) => { c.set(col); D.set([c.r, c.g, c.b, w || 0], (n * 8 + k) * 4); };
   put(0, o.deep || '#2c421d', o.ever ? 1 : 0); put(1, o.light || o.deep || '#75893a', o.sway || 1); put(2, o.fall || o.light || '#a8712c', o.marc || 0); put(3, o.fall2 || o.fall || o.light || '#7f4a22', o.gloss || .25); put(4, o.bloom || '#ffffff', o.flora != null ? (o.bloom ? 1 : 0) : o.only ? 2 : o.bloom ? (o.flower || .86) + (o.flower ? 1 : 0) * 0 : 0);
   D.set([sprigLayer(o.leaf || 'round'), o.trans == null ? 1 : o.trans, o.flora != null ? 2 + o.flora : o.flower ? 1 : 0, o.fruit ? 1 : 0], (n * 8 + 5) * 4); const b = o.bark || ['#7c7062', '#3b3129', 0, .8, 1]; put(6, b[0], b[2]); put(7, b[1], b[3]); if (o.flora != null) { D.set(o.when || [1, 1, 1, 0], (n * 8 + 6) * 4); D[(n * 8 + 2) * 4 + 3] = o.reach || 46; }
-  KIND_T.rows.set(key, n); if (!KIND_T.tex.value) { const t = KIND_T.tex.value = new THREE.DataTexture(D, 8, KN, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; } KIND_T.tex.value.needsUpdate = true; return n;
+  KIND_T.rows.set(key, n); if (!KIND_T.tex.value) { const t = KIND_T.tex.value = new THREE.DataTexture(D, 8, KIND_T.room, THREE.RGBAFormat, THREE.FloatType); t.magFilter = t.minFilter = THREE.NearestFilter; } KIND_T.tex.value.needsUpdate = true; return n;
 }
 
 /* ---------- bark: ridges, plates, bands, flakes; red and green its slope, blue how high it stands, alpha its own mark ---------- */
@@ -274,7 +275,7 @@ const LEAF_VW = (pull, dep) => `
   float hh = clamp((v3w.y - root.y) / max(hT, .3), 0., 1.), own = fract(root.x * 3.17 + root.z * 1.73); vec3 dp = k0.rgb, lt = k1.rgb;
   if (st < .5) { float lush = uBlossom * (1. - ever) * .75; dp = mix(dp, mix(dp, lt, .5) * vec3(1.05, 1.18, .8), lush); lt = mix(lt, lt * vec3(1.16, 1.2, .82), lush);
     float turn = brown ? 1. : (flora ? max(uAutumn, 1. - uLeaf) : uAutumn) * (1. - ever) * (flora ? max(1. - uLeaf, smoothstep(-.12, .34, own * .55 + hh * .35 + w2 * .3 - .22)) : smoothstep(-.12, .34, own * .55 + hh * .35 + w2 * .3 - .22)); vec3 f = mix(k2.rgb, k3.rgb, clamp(fract(own * 7.) * .7 + w1 * .5 - .1, 0., 1.)); if (brown) f = mix(k3.rgb, vec3(.21, .12, .06), .35); dp = mix(dp, f * .5, turn); lt = mix(lt, f, turn); }
-  else if (st > 1.5) { dp = kindAt(7, gKind).rgb * .9; lt = mix(kindAt(6, gKind).rgb, dp, .45); } else { lt = mix(vec3(dot(k4.rgb, vec3(.3, .55, .15))), k4.rgb, .8); if (!flora && k5.z > .5) cz *= 1.; dp = flora ? mix(k0.rgb, k1.rgb, .35 + .5 * w2) : k1.rgb * .9; if (flora) lt *= .86 + .28 * w3; }
+  else if (st > 1.5) { dp = kindAt(7, gKind).rgb * .9; lt = mix(kindAt(6, gKind).rgb, dp, .45); } else { lt = mix(vec3(dot(k4.rgb, vec3(.3, .55, .15))), k4.rgb, .8); if (!flora && k5.z > .5) cz *= 1.; dp = flora ? mix(k0.rgb, k1.rgb, .35 + .5 * w2) : k1.rgb * .9; if (flora) { float dead = max(1. - uLeaf, uAutumn * .6) * (1. - ever); dp = mix(dp, mix(k2.rgb, k3.rgb, w1) * .85, dead); lt = mix(lt, mix(lt, k2.rgb, .45) * .85, 1. - uLeaf); } if (flora) lt *= .86 + .28 * w3; }
   lt = mix(vec3(dot(lt, vec3(.3, .6, .1))), lt, .84); dp = mix(vec3(dot(dp, vec3(.3, .6, .1))), dp, .88); float tone = .86 + .22 * w2 + .1 * (own - .5); ${pull ? 'tone *= tB.y;' : ''} vDp = vec4(dp * tone, T); vLt = vec4(lt * tone * vec3(1. + .1 * (own - .5), 1., 1. - .1 * (own - .5)), ao); if (flora) { ao *= mix(.42, 1., cn < 2 ? 0. : 1.); T *= mix(.55, 1., cn < 2 ? 0. : 1.); n0 = normalize(n0 + vec3(0., 1.2, 0.)); vLt.a = ao; vDp.a = T; } vN3 = n0; vX = vec4(w2, k5.y, k3.w, hh); vec3 axv = (viewMatrix * vec4(cu, 0.)).xyz; vRt = normalize(axv.xy + vec2(1e-4)); if (w1 <= .5) vX.x = -vX.x - .001;`}
   v3n = n0; ${dep ? '' : 'vCut = wholeCut(v3m); vLens = gLens; vSw = snowAt(root + vec3(0., 1., 0.));'} }`;
 const LEAF_A = `float gLod; float sprigA(vec3 uvl, out vec4 tx){ tx = texture(tSprig, uvl); vec2 dx = dFdx(uvl.xy) * 512., dy = dFdy(uvl.xy) * 512.; float lod = gLod = max(0., .5 * log2(max(dot(dx, dx), dot(dy, dy)))); return tx.a * (1. + lod * .3); }
