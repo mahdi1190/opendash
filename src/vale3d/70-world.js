@@ -70,9 +70,11 @@ const near6 = (x, y, p) => { const f = U.uFocus.value, d = Math.hypot(x - f.x, y
 let _own = null;
 function mapOwn() { const D = GardenIslandLayout.data; if (_own && _own.D === D) return _own; _own = new Map(); _own.D = D; for (const m of D.static || []) if (m.cx != null) _own.set(m.id, { x: m.x, y: m.y, w: m.w, h: m.h, cx: m.cx, cy: m.cy, turn: m.turn || 0, kind: m.kind, v: m.v }); return _own; }
 /** Does a house of the city's plan stand where this one is written? Then that house is the building, and the old model is not made (its name, door and trade live on in the plan). */
-const _onLot = new Map(); let _lotsOf = null;
+const _onLot = new Map(); let _lotsOf = null, _planned = null, _plannedOf = null;
+/* (the old places that are houses of the plan now: they keep their door and their trade, not their model) */
+function planned() { const S = GardenIslandLayout.data.static; if (_plannedOf !== S) { _plannedOf = S; _planned = new Set(S.filter(p => p.lot).map(p => p.id)); } return _planned; }
 function onLot(p, x, y) {
-  const C = typeof window !== 'undefined' && window.GardenCity7; if (!C || !C.lots || p.cx != null || p.col && p.col !== 'none') return false; if (_lotsOf !== C) { _lotsOf = C; _onLot.clear(); } const k = p.id + x + ',' + y; if (_onLot.has(k)) return _onLot.get(k); let hit = false;
+  const C = typeof window !== 'undefined' && window.GardenCity7; if (planned().has(p.id)) return true; if (!C || !C.lots || p.cx != null || p.col && p.col !== 'none') return false; if (_lotsOf !== C) { _lotsOf = C; _onLot.clear(); } const k = p.id + x + ',' + y; if (_onLot.has(k)) return _onLot.get(k); let hit = false;
   for (const l of C.lots) { const P = l.poly; if (Math.abs(P[0][0] - x) > 9 || Math.abs(P[0][1] - y) > 11) continue; let on = false, m = 1e9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) on = !on; const dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * ZS * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(x - a[0] - dx * t, (y - a[1]) * ZS - dz * t)); } if (on || m < .4) { hit = true; break; } }
   _onLot.set(k, hit); return hit;
 }
