@@ -42,7 +42,7 @@ export const STREETS = [
   { id: 'porters-lane', name: 'Porters’ Lane', kind: 'lane', w: 3.1, pave: 0, line: [[305.6, 180.6], [311, 180.6], [315.6, 180.6]] },
   { id: 'swan-bridge-road', name: 'Swan Bridge', kind: 'street', w: 4, pave: .5, line: [[312.4, 138.9], [320, 138.9], [334.5, 138.9]] },
   { id: 'swan-walk', name: 'Swan Walk', kind: 'quay', w: 3, pave: 0, line: [[333.8, 137], [334.4, 144], [335.2, 152], [335.8, 156], [338.2, 159.8], [338.4, 163.4]] },
-  { id: 'swan-crescent', name: 'Swan Crescent', kind: 'street', w: 3.2, pave: .5, line: [[335.2, 142.5], [343.4, 142.5], [346.3, 143.7], [347.6, 146.7], [346.3, 149.7], [343.4, 150.9], [335.8, 150.9]] },
+  { id: 'swan-crescent', name: 'Swan Crescent', kind: 'street', w: 3.2, pave: .5, line: [[335.2, 142.7], [343.3, 142.7], [346.1, 143.8], [347.6, 146.7], [346.3, 149.7], [343.4, 150.9], [335.8, 150.9]] },
   { id: 'maltmans-lane', name: 'Maltman’s Lane', kind: 'lane', w: 3.2, pave: 0, line: [[340.6, 164.6], [341.2, 171], [341.3, 175], [341.8, 179], [342.6, 183], [343, 185.8]] },
   { id: 'first-light', name: 'First Light', kind: 'lane', w: 2.4, pave: 0, line: [[352.7, 161], [352.7, 172], [352.7, 186]] },
   { id: 'tun-lane', name: 'Tun Lane', kind: 'lane', w: 2.3, pave: 0, line: [[342.8, 185.8], [348, 185.8], [352.7, 185.8]] },
@@ -70,7 +70,7 @@ const chain = (id, back, P, list) => list.map((l, i) => ({ id: id + (i + 1), q: 
 export const ROWS = [
   // Inkhorn Street, north side, against the church wall: printers by day, cellars by night
   { id: 'ob-ia', q: [[294.4, 149.8], [309, 149.8], [309, 145.7], [294.4, 145.7]], open: 'lr', back: 'yard', list: [[3.7, 'warehouse', 3, 'printer', 'The Orrin Regret', B], [3.4, 'narrow', 4, 'records', 'Scratch', B], [3.5, 'step-gable', 4, 'theatre', 'The Understudy', B], [3.9, 'corner-turret', 4, 'bookshop', 'Errata', b({ side: 1 })]] },
-  { id: 'ob-ib', q: [[309, 153.5], [296.2, 153.5], [296.2, 157.6], [309, 157.6]], open: 'lr', list: [[3.3, 'step-gable', 5, 'tavern', 'The Widow and Orphan', b({ side: 1 })], [3, 'narrow', 4, 'music', 'The Low Note', B], [3.1, 'bell-gable', 4, H, 0, B], [3.1, 'warehouse', 3, 'printer', 'Posters While You Weep', B]] },
+  { id: 'ob-ib', q: [[309, 153.5], [296.2, 153.5], [296.2, 157.6], [309, 157.6]], open: 'lr', list: [[3.1, 'step-gable', 5, 'tavern', 'The Widow and Orphan', b({ side: 1 })], [3.2, 'narrow', 4, 'music', 'The Low Note', B], [3.15, 'bell-gable', 4, H, 0, B], [3.1, 'warehouse', 3, 'printer', 'Posters While You Weep', B]] },
   { id: 'ob-is', q: [[296.2, 161.8], [309, 161.8], [309, 157.6], [296.2, 157.6]], open: 'lr', list: [[3.1, 'step-gable', 4, 'pawn', 'Left Luggage', B], [3, 'narrow', 4, 'tattoo', 'No Refunds', B], [3, 'bell-gable', 4, 'barber', 'A Little Off', B], [3.4, 'corner-turret', 5, 'bank', 'Orrin Mercantile', b({ side: 1 })]] },
   // the Long Market, river side: six merchants’ houses, their backs straight out of the water
   { id: 'ob-me', q: [[315.8, 141], [317.9, 159.9], W(159.9), W(141)], open: 'lr', back: 'front', list: [[3.4, 'warehouse', 5, 'tea', 'Steep', b({ side: 1 })], [3.2, 'step-gable', 5, 'cheesemonger', 'The Blue Vein', B], [3.1, 'timber', 4, 'hatter', 'Overhead', {}], [3.2, 'step-gable', 5, 'apothecary', 'Drops & Doubts', B], [3.1, 'warehouse', 5, 'tailor', 'Cut Twice', B], [3.2, 'timber', 4, 'inn', 'The Reluctant Ferryman', { side: 1, terrace: 1 }]] },
@@ -90,7 +90,7 @@ export const ROWS = [
   { id: 'ob-we', q: [[351.5, 184.4], [351.5, 171.5], [347.2, 171.5], [348, 184.4]], open: 'l', list: [[3.4, 'brick-tall', 3, H, 'Dawn End', B], [3.2, 'brick-tall', 3, H, 0, B], [3.1, 'brick-tall', 3, H, 0, B], [3.1, 'brick-tall', 3, F, 0, b({ homes: 2 })]] }];
 export const MARKS = [
   ['station', 'orrinbridge-station', 297.6, 177.2, 270, 'Orrinbridge Station', [16, 7]], ['church-brick', 'saint-osk', 301, 140.9, 270, 'Saint Osk’s', [7.9, 13]],
-  ['cloth-hall', 'cloth-hall', 309.6, 173.4, 270, 'The Cloth Hall', [10.8, 5.2]], ['glass-cone', 'glass-cone', west(180) + 5.6, 179.8, 0, 'The Ember', [3.4, 3.4]], ['bandstand', 'swan-bandstand', 341.2, 146.7, 270, 'The Bandstand', [2.6, 2.6]]];
+  ['cloth-hall', 'cloth-hall', 309.6, 173.4, 270, 'The Cloth Hall', [10.8, 5.2]], ['glass-cone', 'glass-cone', west(180) + 5.6, 179.8, 90, 'The Ember', [3.4, 3.4]], ['bandstand', 'swan-bandstand', 341.2, 146.7, 270, 'The Bandstand', [2.6, 2.6]]];
 /* What stands over or in the water: the same format as MARKS, kept apart because the checker (rightly) lets nothing in MARKS stand in the river or in a street. */
 export const BRIDGES = [
   ['bridge-covered', 'covered-bridge', 328.1, 164.2, 0, 'The Covered Bridge', [18, 8.4]], ['bridge-wide', 'swan-bridge', 326.2, 138.9, 0, 'Swan Bridge', [15.4, 4.4]],
@@ -100,9 +100,9 @@ export const EDGES = [
   ['terrace', [[308.4, 145.4], [308.4, 136.6], [294.3, 136.6], [294.3, 145.4], [308.4, 145.4]]]];
 export const STAIRS = [{ id: 'saint-osk-steps', from: [311, 141], to: [308.3, 141], w: 4 }];
 const run = (kind, a, c, n) => Array.from({ length: n }, (_, i) => [kind, a[0] + (c[0] - a[0]) * (n > 1 ? i / (n - 1) : 0), a[1] + (c[1] - a[1]) * (n > 1 ? i / (n - 1) : 0)]);
-export const TREES = [...run('plane', [333.3, 143], [334.4, 156], 4), ['lime', 338.7, 145.3], ['lime', 338.7, 148.1], ['lime', 344, 146.7], ['willow', 329.2, 171], ['lime', 303, 170.6], ['lime', 303, 179], ['oak', 340.1, 185.2], ['apple', 352.2, 138.2], ['apple', 350.4, 137.4], ['lime', 309.9, 144.6]];
+export const TREES = [...run('plane', [333.3, 143], [334.4, 156], 4), ['lime', 338.7, 145.3], ['lime', 338.7, 148.1], ['lime', 344, 146.7], ['willow', 329.2, 171], ['lime', 303, 170.6], ['lime', 303, 179], ['oak', 340.1, 185.2], ['apple', 352.2, 138.2], ['apple', 350.4, 137.4]];
 export const SPOTS = [
   ['ob-stalls-n', 'market-row', 311.9, 148, 90, 2.6], ['ob-stalls-m', 'market-row', 312.8, 156, 90, 3.2], ['ob-stalls-s', 'market-row', 315.2, 173, 90, 2.6], ['ob-night-market', 'market-row', 304.4, 174.8, 90, 2.4], ['ob-cafe-ferryman', 'cafe', 316, 158.4, 90, 1.6], ['ob-busker-cross', 'busker', 316.6, 166.8, 270, 1.2],
   ['ob-lock-tables', 'tables', 321.2, 171, 0, 1.8], ['ob-lock-look', 'lookout', 322.4, 173.2, 270, 1], ['ob-weir-look', 'lookout', 337, 170, 90, 1], ['ob-ink-queue', 'queue', 302.8, 150.6, 0, 1.4], ['ob-church', 'gathering', 312, 143.6, 270, 1.6], ['ob-cabs', 'queue', 302.4, 176, 270, 1.4],
-  ['ob-band', 'stage', 341.2, 146.7, 270, 1.4], ['ob-tun-yard', 'yard', 339, 183.6, 0, 1.6], ['ob-tun-crane', 'crane', 338.3, 183.6, 90, 1], ['ob-swan-moor', 'moor', 332.8, 150, 90, 1.6], ['ob-lock-moor', 'moor', 324.6, 184.6, 270, 1.4]];
+  ['ob-band', 'stage', 341.2, 146.7, 270, 1.4], ['ob-tun-yard', 'yard', 339, 183.6, 0, 1.6], ['ob-tun-crane', 'crane', 338.3, 183.6, 90, 1], ['ob-swan-moor', 'moor', 332.8, 150, 90, 1.6], ['ob-lock-moor', 'moor', 326.7, 184.2, 270, 1.2]];
 export const JOINS = [{ id: 'north', at: [312, 136], h: 4.5 }, { id: 'west', at: [288, 165], h: 4 }, { id: 'south', at: [318, 187], h: 2.8 }, { id: 'east', at: [354, 160], h: 3.6 }];
