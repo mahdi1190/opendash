@@ -185,12 +185,44 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
 @cast hedda .2 -1.7 folded
 @cast amma -1.8 -1.3 idle
 @me
+?f:at-bruno=yes
+  @cast bruno -.2 -1.0 folded
+?end
+?f:at-dav=yes
+  @cast dav 1.7 -1.2 idle
+?end
+?f:at-magda=yes
+  @cast magda -2.7 -1.0 folded
+?end
+?f:at-clemence=yes
+  @cast clemence 2.5 -.9 folded
+?end
+?f:at-orsolya=yes
+  @cast orsolya -3.5 -.8 carrysack
+?end
+?f:at-gannet=yes
+  @cast gannet 3.2 -.6 idle
+?end
+?f:at-nessa=yes
+  @cast nessa 1.2 -.4 idle
+?end
+?f:at-pearl=yes
+  @cast pearl -1.3 -.4 hold
+?end
+?f:at-jory=yes|f:at-rufus=yes|f:at-nadia=yes|f:at-balthazar=yes|f:at-tamsin=yes
+  @cast collar 3.9 -1.2 idle
+?end
+?f:at-jory=yes|f:at-rufus=yes|f:at-nadia=yes|f:at-balthazar=yes|f:at-tamsin=yes
+  @cast washer -4.3 -1.0 idle
+?end
+?f:at-mreeve=yes
+  @cast mreeve .9 -1.1 sit
+?end
 @wait .8
 @black off
 @cam wide hedda 3
 ~ Ten o'clock. You can hear the band. It's playing something cheerful.
 ?f:at-mreeve=yes
-  @cast mreeve .9 -1.1 sit
   MREEVE: Is that them? They're flat.
 ?end
 ?!w:thin
@@ -199,39 +231,25 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
   HEDDA: Well. I said it was sums.
 ?else
   ?f:at-bruno=yes
-    @cast bruno -.2 -1.0 folded
     ~ Bruno Kess has come. He's found the exact middle of the step, and he's standing on it.
   ?end
   ?f:at-dav=yes
-    @cast dav 1.7 -1.2 idle
     ~ Dav's got his hands in his pockets. He's sewn them shut.
   ?end
   ?f:at-magda=yes
-    @cast magda -2.7 -1.0 folded
     ~ And there are eleven people from the lamps, in their good coats, in a row. Magda Rook's counting them, from habit.
   ?end
   ?f:at-clemence=yes
-    @cast clemence 2.5 -.9 folded
     ~ Sister Clemence is wearing everything she's got. She rattles.
   ?end
-  ?f:at-orsolya=yes
-    @cast orsolya -3.5 -.8 carrysack
-  ?end
   ?f:at-gannet=yes
-    @cast gannet 3.2 -.6 idle
     ~ Gannet Cole takes the left.
   ?end
   ?f:at-nessa=yes
-    @cast nessa 1.2 -.4 idle
     ~ Nessa Quill came along the wall. She stopped at the corner. You saw her put the coat on.
   ?end
   ?f:at-pearl=yes
-    @cast pearl -1.3 -.4 hold
     ~ Pearl's got eggs in her pockets. She says that they're to eat.
-  ?end
-  ?f:at-jory=yes|f:at-rufus=yes|f:at-nadia=yes|f:at-balthazar=yes|f:at-tamsin=yes
-    @cast collar 3.9 -1.2 idle
-    @cast washer -4.3 -1.0 idle
   ?end
   ?f:at-pike=yes
     ~ At the end of the lane there's a light on in the grocer's. It shines all the way up. He must've forgotten it.
