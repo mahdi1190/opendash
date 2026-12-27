@@ -496,7 +496,7 @@ CASPIAN: And you're new. Don't look behind you, it's you. You've chosen the tabl
 " My landlord came to see me with his hand upon his heart.
 " He said, "I've had a think about the roof."
 " He said, "I love an old house, and I love the older part,
-" and I'd love it even better with some proof."
+" and I'd love it even better with some proof.”
 @pose all laugh
 @pose caspian sing
 @cam close caspian 2.4
