@@ -357,7 +357,7 @@ function profileLockOf(k, id, ctx) {
   const o = part.opts ? part.opts.find(x => x.id === id)
     : colours && Object.prototype.hasOwnProperty.call(colours, id) && colours[id];
   if (!o) return 'Not available';
-  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll()) return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: the whole wardrobe is open)
+  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && !(ctx && ctx.real)) return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: the whole wardrobe is open; ctx.real asks what is really earned: the catalogue)
   ctx = ctx || {};
   if (o.season) {
     if (ctx.collected && ctx.collected[k + ':' + id]) return '';

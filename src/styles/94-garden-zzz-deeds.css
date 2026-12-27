@@ -1,0 +1,21 @@
+/* The catalogue (94-garden-zzz-unlock-2page.js) and the card "From the vale" (94-garden-zzz-deeds-2home.js) */
+.ul-page { display: grid; gap: 14px; padding: 14px 18px 20px; color: var(--fg); }
+.ul-head p { margin: 0; } .ul-sum { font-size: 15px; font-weight: 650; } .ul-note { color: var(--fg-muted); font-size: 13px; }
+.ul-next h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.ul-next-g { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.ul-n1 { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid #dfc98f; border-radius: 10px; background: #fff3cf; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ul-n1:hover { background: #ffedb8; } .ul-n1 .i { flex: none; margin-top: 2px; color: #8a6a24; } .ul-n1 > span { display: grid; gap: 3px; flex: 1; min-width: 0; } .ul-n1 small { color: var(--fg-muted); font-size: 12.5px; }
+.ul-n1:focus-visible, .dwn button:focus-visible { outline: 2px solid var(--accent, #7a6a2a); outline-offset: 2px; }
+.ul-page .gd-chips { margin: 0; }
+.ul-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); gap: 10px; }
+.ul-card { position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; min-height: 92px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.ul-card.is-done { background: #f1f4e0; border-color: #c4cf9c; } .ul-card.is-near { box-shadow: 0 0 0 2px #c79a3c; }
+.ul-art { display: grid; place-items: center; width: 72px; height: 72px; overflow: hidden; border-radius: 9px; background: #e9e2cc; color: #8a7650; } .ul-art img, .ul-art svg:not(.i) { width: 66px; height: 66px; object-fit: contain; } .ul-art > .i { width: 28px; height: 28px; }
+.ul-card.is-shut .ul-art { filter: grayscale(.85); opacity: .55; }
+.ul-txt { display: grid; gap: 2px; justify-items: start; min-width: 0; font-size: 13px; line-height: 1.35; } .ul-txt b { padding-right: 18px; font-size: 13.5px; overflow-wrap: anywhere; } .ul-sub, .ul-how, .ul-from, .ul-n { color: var(--fg-muted); font-size: 12.5px; } .ul-from { display: inline-flex; gap: 4px; align-items: center; } .ul-txt .btn { margin-top: 4px; }
+.ul-bar { display: block; width: 100%; height: 5px; margin-top: 3px; overflow: hidden; border-radius: 3px; background: rgba(90, 70, 30, .16); } .ul-bar > i { display: block; height: 100%; border-radius: 3px; background: #6d8a3e; }
+.ul-tick { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #6d8a3e; color: #fff; } .ul-tick .i { width: 13px; height: 13px; }
+.fo-it.is-shut .fo-pic { filter: grayscale(.9); opacity: .45; }
+.dwn { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; } .dwn-i { display: flex; gap: 6px; align-items: flex-start; }
+.dwn button { display: inline-flex; gap: 8px; align-items: flex-start; padding: 6px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: var(--text-sm, 13px); line-height: 1.4; text-align: left; cursor: pointer; } .dwn button:hover { background: var(--bg-subtle, rgba(0, 0, 0, .05)); } .dwn button .i { flex: none; margin-top: 2px; }
+.dwn-go { flex: 1; min-width: 0; } .dwn .dwn-t { flex: none; gap: 4px; color: var(--fg-muted); white-space: nowrap; } .dwn .dwn-t:disabled { cursor: default; opacity: .75; } .dwn-title { margin: 6px 0 0; font-size: 12.5px; }

@@ -49,6 +49,8 @@ const _lc = new THREE.Color();
 function lampBox(q) { const R = q.reach * 1.25, x = (q.x - L0) / (LS / LMN), z = (q.y * ZS + .15 - L0 * ZS) / (LS * ZS / LMN), rx = R / (LS / LMN), rz = R / (LS * ZS / LMN); return [Math.max(0, Math.floor(x - rx)), Math.max(0, Math.floor(z - rz)), Math.min(LMN - 1, Math.ceil(x + rx)), Math.min(LMN - 1, Math.ceil(z + rz))]; }
 const LFADE = 10;   // how many lamps may be coming up or going down at once: the nearest first, so dusk runs down the lanes instead of stopping the picture
 function lampMap(list, dt) {
+  // a whole country of lamps is gone through every fourth frame after dark, and hardly ever while no lamp shows (the time that went by is kept, so they come up just as fast)
+  LM.dt = (LM.dt || 0) + dt; if (LM.a && LM.under === V.underground && (LM.tick = (LM.tick || 0) + 1) < (U.uLampOn.value > .004 || U.uNight.value > .02 ? 4 : 45)) return; LM.tick = 0; dt = Math.min(.12, LM.dt); LM.dt = 0;
   // each lamp comes up and goes down over a third of a second; only the squares round lamps that are changing are laid again
   const f = U.uFocus.value, now = !LM.a || LM.under !== V.underground; let turning = null, busy = 0;
   for (const q of list) { const to = q.on && (q.floor === 1) === !!V.underground ? 1 : 0; if (q.lit == null) q.lit = now ? to : 0; if (q.lit === to) continue; if (now) { q.lit = to; continue; } if (q.lit > 0 && q.lit < 1) { busy++; q.lit = to > q.lit ? Math.min(to, q.lit + dt * 3) : Math.max(to, q.lit - dt * 3); } else (turning || (turning = [])).push(q); }
