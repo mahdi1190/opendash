@@ -106,21 +106,26 @@ const BASE = { hipX: 0, hipY: 0, hipRx: 0, hipRy: 0, hipRz: 0, tx: 0, ty: 0, tz:
 const LEGS = ['lLx', 'lRx', 'sL', 'sR', 'kL', 'kR', 'bob', 'hipRx'], FACES = new Set(), SIDES = [['L', 1], ['R', -1]], LOOKS = new Set(['idle', 'sit', 'talk', 'ready', 'chair', 'lean', 'folded', 'carry', 'drink', 'eat', 'fish', 'listen', 'rail', 'benched', 'chat', 'hips', 'wave', 'laugh', 'argue', 'comfort']);
 /* small things that cross a face on their own, added to the look it has */
 const MOODS = [{ cur: .35, sq: .15 }, { by: .5, wide: .12 }, { bl: .7, cur: .2 }, { cur: -.3, br: .15 }, { mw: -.18, cur: .1, by: -.2 }, { lid: .14, cur: .25 }, { br: -.25, sq: .25 }, { cur: .5, sq: .3, by: .2 }, { cur: -.12, mw: .1, by: .35, br: .2 }];
+/** Bones that only stand somewhere at rest, never turned: the same numbers as three.js finds, without sixteen products each. */
+function skinned() { const B = this.bones, D = this.boneMatrices, f = this.off; for (let i = 0, k = 0, j = 0; i < B.length; i++, k += 16, j += 3) { const e = B[i].matrixWorld.elements, x = f[j], y = f[j + 1], z = f[j + 2]; for (let q = 0; q < 12; q++) D[k + q] = e[q]; for (let q = 0; q < 4; q++) D[k + 12 + q] = e[q] * x + e[4 + q] * y + e[8 + q] * z + e[12 + q]; } if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }
+const SOON = [];
+V.parts.push({ name: 'bodies', build() { SOON.length = 0; }, frame() { if (!SOON.length) return; const ms = V.mayTake('bodies', 3); if (!ms) return; const t0 = performance.now(); while (SOON.length && performance.now() - t0 < ms) { const a = SOON[0]; let r; try { r = a.building.next(); } catch (e) { console.warn('[vale3d] body', e); SOON.shift(); a.building = null; continue; } if (r.done) { SOON.shift(); a.building = null; a.root.add(a.J.hip); } } V.took(t0); } });
 class Actor {
-  /** later: only the joints now; the rest is made by a.building, a generator, a little at a time (67c-city-streets.js). */
+  /** later: only the joints now; the rest is made by a.building, a generator, a little at a time (67c-city-streets.js).
+   *  later 'soon': the same, and nobody need think of it again: it is finished over the next frames and is seen when it is whole. Place it, pose it and take it away as ever. */
   constructor(spec, later) {
-    this.spec = spec; const o = this.o = Object.assign({ skin: '#f0c4a0', leg: .4, tall: 1, head: .225, wide: 1 }, spec.body || {}); this.root = new THREE.Group(); this.root.scale.setScalar(o.tall); const J = this.J = {}; this.lags = []; const tr = o.trunk || 1, l1 = o.arm || .155, l2 = o.fore || .15, ft = o.ankle || .055;
+    this.spec = spec; const o = this.o = Object.assign({ skin: '#f0c4a0', leg: .4, tall: 1, head: .225, wide: 1 }, spec.body || {}); this.root = new THREE.Group(); this.root.actor = this; this.root.scale.setScalar(o.tall); const J = this.J = {}; this.lags = []; const tr = o.trunk || 1, l1 = o.arm || .155, l2 = o.fore || .15, ft = o.ankle || .055;
     this.joint('hip', this.root, 0, o.leg, 0); this.joint('torso', J.hip, 0, 0, 0); this.joint('head', J.torso, 0, o.headY || .42 * tr, 0); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { this.joint('arm' + n, J.torso, s * (o.shx || .15 * o.wide), o.sh || .355 * tr, 0); this.joint('fore' + n, J['arm' + n], 0, -l1, 0); this.joint('hand' + n, J['fore' + n], 0, -l2, 0); this.joint('fing' + n, J['hand' + n], 0, -(o.palm || .045), 0); this.joint('leg' + n, J.hip, s * (o.hipx || .078 * o.wide), 0, 0); this.joint('shin' + n, J['leg' + n], 0, -(o.thigh || o.leg * .5), 0); this.joint('foot' + n, J['shin' + n], 0, -(o.leg - (o.thigh || o.leg * .5) - ft), 0); }
     if (o.tail) this.joint('tail', J.hip, 0, .06, -.12 * o.wide);
     this.building = this._make(spec, later); if (!later) { while (!this.building.next().done); this.building = null; }
-    this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.A = Object.assign({}, BASE); this.cur = null; this.X = {}; this.ph = 0; this.sp = 0; this.pt = 0; this.mix = 1; this.blink = 2 + Math.random() * 3; this.seed = Math.random() * 9; this.held = {}; this.gz = { x: 0, y: 0, tx: 0, ty: 0, n: 1 }; S.actors.add(this.root); FACES.add(this);
+    this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.A = Object.assign({}, BASE); this.cur = null; this.X = {}; this.ph = 0; this.sp = 0; this.pt = 0; this.mix = 1; this.blink = 2 + Math.random() * 3; this.seed = Math.random() * 9; this.held = {}; this.gz = { x: 0, y: 0, tx: 0, ty: 0, n: 1 }; S.actors.add(this.root); FACES.add(this); if (later === 'soon') { this.root.remove(J.hip); SOON.push(this); }
   }
   *_make(spec, later) {
     const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (later && spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;
     for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
     yield* this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
   }
-  joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
+  joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.isJoint = true; g.visible = false; g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
   /** An extra joint that lags behind the body on a spring. o: to (its parent), at, k (stiffness), d (damping), wind, up (how far it may lift behind), in (how far it may swing inward) */
   lag(n, o) { const j = this.joint(n, this.J[o.to || 'torso'], o.at[0], o.at[1], o.at[2]); this.lags.push(Object.assign({ j, x: 0, z: 0, vx: 0, vz: 0, k: 70, d: 9, gain: .13, up: 1.1, in: .12, side: .5 }, o)); return j; }
   /** Which joints a corner follows: [joint, weight, ...]. Elbows, knees, waist and ankles bend softly; a skirt or coat hem follows the legs. */
@@ -140,7 +145,7 @@ class Actor {
       N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
     }
     const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
-    const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
+    const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); { const f = m.skeleton.off = new Float64Array(names.length * 3); names.forEach((n, i) => { for (let a = 0; a < 3; a++) f[i * 3 + a] = -at[n][a]; }); m.skeleton.update = skinned; }
   }
   set(s) { Object.assign(this.s, s); }
   /** Put a thing (a mesh) in a hand: hold('R', mesh) or hold('R', null). userData.hang: it hangs upright from the fist (a bucket, a lantern). */
@@ -225,7 +230,7 @@ class Actor {
     const w = this.who; if (!w || !w.root.parent) { this.at = null; } else { const o = w.root.position, p = this.root.position, dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1; let an = Math.atan2(dx, dz) - (this.yaw || 0); an = Math.atan2(Math.sin(an), Math.cos(an)); this.at = { a: an, y: clamp((o.y + 1.1 * w.root.scale.y - p.y - 1.1 * this.root.scale.y) / d, -.5, .5) }; }
     const on = this.at && !this.s.look && LOOKS.has(this.s.pose) ? 1 : 0; this.atK = lerp(this.atK || 0, on, 1 - Math.exp(-dt * 2.5)); if (this.atK > .01 && this.at) { this.aa = lerp(this.aa || 0, clamp(this.at.a, -.8, .8), 1 - Math.exp(-dt * 5)); const k = this.atK * (this.s.pose === 'idle' ? .55 + .35 * Math.sin((this.t || 0) * .37 + this.seed * 3) : .75); A.hy += (this.aa - A.hy) * clamp(k, 0, 1); A.hx -= this.at.y * .5 * this.atK; }
   }
-  remove() { FACES.delete(this); S.actors.remove(this.root); this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
+  remove() { if (this.building) { const i = SOON.indexOf(this); if (i >= 0) { SOON.splice(i, 1); this.root.add(this.J.hip); } } FACES.delete(this); S.actors.remove(this.root); this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
 }
 const _hq = new THREE.Quaternion();
 V.Actor = Actor;
