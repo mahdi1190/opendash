@@ -9,7 +9,7 @@ const PAUSE = V.PAUSE = { pause: 1 }, NOT = new Set(['constructor', 'group', 'pa
 /* what one piece did to the kit: what it laid at the end of its lists, and whatever else it left changed */
 const mark = (k) => { const o = {}; for (const n of Object.keys(k)) if (!HOLD.has(n)) { const v = k[n]; o[n] = Array.isArray(v) ? v.length : v; } return o; };
 function did(k, was) { const tails = [], set = []; for (const n of Object.keys(k)) { if (HOLD.has(n)) continue; const v = k[n]; if (Array.isArray(v)) { const l = typeof was[n] === 'number' ? was[n] : 0; if (v.length > l || !(n in was) || was[n] == null) tails.push([n, v.slice(l)]); } else if (was[n] !== v) set.push([n, v]); } return [tails, set]; }
-function again(k, r) { for (const [n, t] of r.d[0]) { const a = k[n] || (k[n] = []); if (t.length < 4000) a.push.apply(a, t); else for (let i = 0; i < t.length; i++) a.push(t[i]); } for (const [n, v] of r.d[1]) k[n] = v; }
+function again(k, r) { for (const [n, t] of r.d[0]) { const a = k[n] || (k[n] = []); for (let i = 0; i < t.length; i++) a.push(t[i]); } for (const [n, v] of r.d[1]) k[n] = v; }
 let W = null; const teach = () => { W = Object.create(Kit.prototype); for (const n of Object.getOwnPropertyNames(Kit.prototype)) { if (NOT.has(n) || typeof Kit.prototype[n] !== 'function') continue; W[n] = function (...a) {
   const f = Kit.prototype[n], s = this.sl; if (!s || s.deep) return f.apply(this, a); for (const q of a) if (typeof q === 'function') return f.apply(this, a);
   const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; again(this, r); return r.back; }
