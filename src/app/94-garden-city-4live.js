@@ -30,9 +30,14 @@ const _ctl = { iso: '', plan: null, days: new Map(), legs: new Map(), G: null, r
 
 /* ---------- the clock ---------- */
 function cityClock() {
-  let iso = '', h = 12; const V = typeof window !== 'undefined' && window.Vale3D; try { iso = _gdToday(); } catch (e) { iso = '2026-01-01'; }
-  try { h = V && V.hour != null && !V.cine ? V.hour : _gsHour(); } catch (e) { h = 12; }
-  let wet = 0, snow = 0; try { const w = V && V.weather; wet = w === 'rain' ? 1 : 0; snow = w === 'snow' ? 1 : 0; } catch (e) { wet = 0; } return { iso, s: ((h % 24) + 24) % 24 * 3600, wet, snow };
+  const V = typeof window !== 'undefined' && window.Vale3D, now = typeof _gdNow === 'function' ? _gdNow() : 0; let c = _ctl.ck; const abroad = typeof _gdv !== 'undefined' && !!_gdv.on;
+  // the garden's hour goes by whole minutes: the seconds are put on here, or everybody would stand still for a minute and then jump. On a visit it is the day and hour of the friend's town.
+  if (!c || now < c.n || now - c.n > 2000 || Math.floor(now / 6e4) !== Math.floor(c.n / 6e4) || c.abroad !== abroad) {
+    let iso = '2026-01-01', h = 12; try { iso = _gdToday(); } catch (e) { /* as it is */ } try { h = _gsHour(); } catch (e) { h = 12; }
+    if (abroad) try { const q = _gdvSnap(); if (q && Number.isFinite(q.tz)) iso = new Date(now + q.tz * 60000).toISOString().slice(0, 10); } catch (e) { /* our own day */ }
+    c = _ctl.ck = { n: now, iso, abroad, m: Math.round(h * 60) * 60 };
+  }
+  let s = c.m + now % 6e4 / 1000; if (V && V.hour != null && !V.cine) s = ((V.hour % 24) + 24) % 24 * 3600; const w = V && V.weather; return { iso: c.iso, s, wet: w === 'rain' ? 1 : 0, snow: w === 'snow' ? 1 : 0 };
 }
 
 /* ---------- the streets as a net to walk on ----------
