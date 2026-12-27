@@ -151,6 +151,7 @@ function _gllFxPlay(A, ev) {
     const holdMs = gardenMomentMs(spec);
     if (spec.rank >= 3) _gllFeed(`${who} ${spec.verb} ${_gscA(spec.name)}! ${spec.tier}!`);
     A.dir = 's'; _gllPose(A, 'hold', holdMs);
+    try { document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: 'held', who: A.w, id: kind + '|' + ev.i, ms: holdMs, cm: ev.n } })); } catch (err) { /* only to look at */ }   // (the 3D world: over their head for everybody, 65h-grow-bugs.js)
     const g = _gllSvgEl('g', 'gll-held gd-catch-moment'); g.setAttribute('transform', 'scale(.74)'); g.innerHTML = gardenMomentSvg(spec, { who });
     A.root.appendChild(g); A.heldG = g;
     if (typeof gardenFloatMoment === 'function') gardenFloatMoment('moment:' + A.w, spec, () => (A.heldG === g ? [A.x * GARDEN_WORLD.cellW, GARDEN_WORLD.sky + A.y * GARDEN_WORLD.cellH] : null), .74, holdMs);   // (your prompt keeps clear of what they hold up)
@@ -185,6 +186,7 @@ function _gllCheerFx(A, e, ev) {
   if (typeof _fxSound === 'function') _fxSound('sparkle');
 }
 function _gllSwing(A) {
+  A.net3 = performance.now() + 520;   // (75-live.js: their figure swings the net)
   if (gardenRoomSwing(A)) return;
   if (!A.root || _gllReduced()) return;
   const g = _gllSvgEl('g'); g.setAttribute('transform', `translate(0 -30) scale(${A.face < 0 ? -1 : 1} 1)`);
