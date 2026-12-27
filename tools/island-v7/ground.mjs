@@ -59,7 +59,7 @@ export function bakeGround(G, plan) {
   // corners people cut, doors and benches, lines worn over the grass
   for (let k = 0; k < n; k++) { if (hard.d[k] > 0 && soft.d[k] > 0) { const c = Math.min(hard.d[k], soft.d[k]) - wide.d[k]; if (c > .02) wear[k] = Math.max(wear[k], clamp(c * 2.4, 0, .75)); } }
   const touch = (x, z, r, f) => { for (let j = Math.max(0, Math.floor(G.px((z - r) / ZS))); j <= Math.min(G.n - 1, G.px((z + r) / ZS) + 1); j++) for (let i = Math.max(0, Math.floor(G.px(x - r))); i <= Math.min(G.n - 1, G.px(x + r) + 1); i++) f(j * G.n + i, G.x(i) - x, G.x(j) * ZS - z); };
-  for (const s of plan.spots || []) touch(s.x, s.y * ZS, s.r, (k, dx, dz) => { const v = s.a * (1 - sstep(.25, 1, Math.hypot(dx, dz) / s.r)); if (v > wear[k]) wear[k] = v; });
+  for (const s of plan.spots || []) touch(s.x, s.y * ZS, s.r, (k, dx, dz) => { const v = s.a * (hard.d[k] > .1 ? .45 : 1) * (1 - sstep(.25, 1, Math.hypot(dx, dz) / s.r)); if (v > wear[k]) wear[k] = v; });
   for (const l of plan.lines || []) wayField(G, { line: l.line, half: l.line.map(() => (l.w || .5) / 2) }, .5, T, (k, d) => { const v = (l.a || .5) * (1 - sstep(-.15, .5, d)); if (v > wear[k]) wear[k] = v; });
   // the foot of a house: a hand's width of grit where nothing else is laid, so no wall rises out of a lawn
   for (const b of plan.feet || []) touch(b.x, b.z, Math.hypot(b.hx, b.hz) + 1.2, (k, dx, dz) => { const u = Math.abs(dx * b.c - dz * b.s) - b.hx, v = Math.abs(dx * b.s + dz * b.c) - b.hz, d = (u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)) - (b.m || .16); if (d < 1.1 && d < soft.d[k]) { soft.d[k] = d; if (d < .3) sk[k] = SURFACE[b.surface || 'gravel']; } });
