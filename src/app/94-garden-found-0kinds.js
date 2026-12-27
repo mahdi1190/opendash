@@ -76,7 +76,7 @@ const FO_PLANS = Object.freeze([
   { id: 'timber', name: 'Timber house', w: 5.4, d: 5.4, f: 2, st: 'timber', ro: 'gable-front', tn: 4, op: 'boxes', price: 520 },
   { id: 'town', name: 'Town house', w: 4.8, d: 6, f: 3, st: 'step-gable', ro: 'gable-front', tn: 1, op: 'boxes,shutters', price: 760 },
   { id: 'villa', name: 'Villa', w: 8, d: 6.4, f: 2, st: 'stone-grand', ro: 'along', tn: 7, op: 'balcony,bay', price: 980 },
-  { id: 'shop', name: 'Corner shop', w: 5.6, d: 5.6, f: 2, st: 'shop-row', ro: 'along', tn: 3, us: 'grocer', op: 'awning', price: 690 },
+  { id: 'shop', name: 'Corner shop', w: 5.6, d: 5.6, f: 2, st: 'shop-row', ro: 'along', tn: 3, us: 'grocer', op: 'boxes', price: 690 },
   { id: 'workshop', name: 'Workshop', w: 6.4, d: 5.2, f: 1, st: 'timber', lo: 'orchard', ro: 'along', tn: 5, us: 'smithy', op: '', price: 460 },
   { id: 'farm', name: 'Farmhouse', w: 7.6, d: 5.2, f: 2, st: 'plaster-arcade', lo: 'abbey', ro: 'along', tn: 6, op: 'garden', price: 820 },
   { id: 'warehouse', name: 'Warehouse', w: 7, d: 8, f: 4, st: 'warehouse', ro: 'gable-front', tn: 0, op: 'hoist', price: 1200 },
