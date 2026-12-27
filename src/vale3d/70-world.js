@@ -14,6 +14,8 @@ function placeItem(key, kind, id, node, x, y, o) {
 const seedOf = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
 const QUEUE = W3.queue = new Map();
 function wantItem(key, sig, x, y, make) { const it = W3.items.get(key); if (it && it.sig === sig) { QUEUE.delete(key); return; } const q = QUEUE.get(key); if (q && q.sig === sig) return; QUEUE.set(key, { key, sig, x, y, make }); }
+/** While the way in is still covered: make what stands near you. True when there is nothing left close by. */
+V.buildNear = (ms, far) => { runQueue(ms); const f = U.uFocus.value; for (const q of QUEUE.values()) if (Math.hypot(q.x - f.x, q.y * ZS - f.z) < far) return false; return true; };
 function runQueue(ms) {
   if (!QUEUE.size) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
   for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); try { q.make(); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) return; }

@@ -40,7 +40,9 @@ V.topOf = (x, y) => {
 };
 /** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
 V.hiddenAt = (x, z, h) => {
-  const c = V.stage.camera.position; let dx = c.x - x, dy = c.y - h, dz = c.z - z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L; for (let s = .22; s < Math.min(L - 1, 9); s += .14 + s * .03) { const a = x + dx * s, b = (z + dz * s) / ZS, g = h + dy * s, t = V.topOf(a, b); if (t != null && t > g + .03) return s * Math.hypot(dx, dz); } return 0;
+  const c = V.stage.camera.position; let dx = c.x - x, dy = c.y - h, dz = c.z - z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+  if (V.underground) { const D = _m6Data(), F = D.sdf[1], N = M6_N; for (let s = .3; s < Math.min(L - 1, 9); s += .2) { if (dy * s > 1.6) return 0; const i = Math.floor((x + dx * s) * 2), j = Math.floor((z + dz * s) / ZS * 2); if (i >= 0 && j >= 0 && i < N && j < N && F[j * N + i] < 123) return s * Math.hypot(dx, dz); } return 0; }   // (down here it is the rock itself: a bend of the wall between you and the picture)
+  for (let s = .22; s < Math.min(L - 1, 9); s += .14 + s * .03) { const a = x + dx * s, b = (z + dz * s) / ZS, g = h + dy * s, t = V.topOf(a, b); if (t != null && t > g + .03) return s * Math.hypot(dx, dz); } return 0;
 };
 /** The same for somebody at p (feet, in the world): both sides of their head are behind things. */
 V.hidden = (p) => { const c = V.stage.camera.position, dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1, rx = dz / l * .15, rz = -dx / l * .15, h = p.y + 1.02; const a = V.hiddenAt(p.x + rx, p.z + rz, h), b = a && V.hiddenAt(p.x - rx, p.z - rz, h); if (b) return Math.min(a, b); const e = V.hiddenAt(p.x + rx, p.z + rz, p.y + .6), f = e > 2 && V.hiddenAt(p.x - rx, p.z - rz, p.y + .6); return f > 2 ? Math.min(e, f) : 0; };   // (a roof further off that takes all of you but the hair counts too)
