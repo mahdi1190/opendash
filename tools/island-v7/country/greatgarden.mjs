@@ -83,7 +83,7 @@ export const THINGS = [
   ['gatepost', 45.6, 174.1, 0], ['gatepost', 45.7, 177.7, 0], ['menu-board', 41.4, 173.8, 0], ['notice-frame', 39.2, 178.6, 90, 'gg-rules', 'Please do not improve the flowers'],
   ['stone-bench-long', 22, 170.8, 270], ['stone-bench-long', 22, 181.2, 270], ['stone-bench-long', 37.4, 171.6, 90], ['stone-bench-long', 37.4, 180.4, 90],
   ['urn', 21.6, 173.6, 0], ['urn', 21.6, 178.4, 0], ['urn', 28.4, 168.6, 0], ['urn', 31.6, 168.6, 0], ['urn', 28.4, 183.4, 0], ['urn', 31.6, 183.4, 0], ['flower-kiosk', 41.8, 182.4, 90, 'gg-kiosk', 'Cut Remarks'],
-  ['gas-lamp', 42.6, 174.1, 0], ['gas-lamp', 41.2, 177.9, 180], ['gas-lamp', 28.4, 191.7, 0], ['gas-lamp', 31.6, 193.5, 0], ['gas-lamp', 28.5, 200.6, 0], ['gas-lamp', 28.6, 166.9, 0], ['gas-lamp', 31.5, 157.9, 0],
+  ['gas-lamp', 42.6, 174.1, 0], ['gas-lamp', 42.6, 177.7, 180], ['gas-lamp', 28.4, 191.7, 0], ['gas-lamp', 31.6, 193.5, 0], ['gas-lamp', 28.5, 200.6, 0], ['gas-lamp', 28.6, 166.9, 0], ['gas-lamp', 31.5, 157.9, 0],
   ['confession-chair', 17.6, 193.5, 90, 'gg-heart', 'The Complaints Desk'],
   ['cafe-parasol', 21.4, 159.4, 0], ['cafe-set', 21.4, 164.4, 0],
   ['long-bench', 34.6, 156.9, 0], ['long-bench', 5.4, 188, 270], ['long-bench', 14, 167.9, 180],

@@ -40,7 +40,7 @@ window.GardenVale3D = (function () {
   }
   const headAt = (k) => V.tagAt ? V.tagAt(k) : V.overHead(k);
   /** The patch of land in view, in the painted garden's pixels: what the game asks before it wakes a bug or shows a sign. */
-  function view() { const W = GARDEN_WORLD, b = V.viewBox(), k = V.stage.cam, C = _gw.cam; C.x = b.x * W.cellW; C.y = W.sky + b.y * W.cellH; C.w = Math.max(60, b.w * W.cellW); C.h = C.vh = Math.max(60, b.h * W.cellH); C.cam = Math.round(k.yaw * 300) + '|' + Math.round(k.pitch * 300) + '|' + Math.round(k.dist * 20); C.goal = C; }
+  function view() { if (V.sky && V.sky.gazing) return; const W = GARDEN_WORLD, b = V.viewBox(), k = V.stage.cam, C = _gw.cam; C.x = b.x * W.cellW; C.y = W.sky + b.y * W.cellH; C.w = Math.max(60, b.w * W.cellW); C.h = C.vh = Math.max(60, b.h * W.cellH); C.cam = Math.round(k.yaw * 300) + '|' + Math.round(k.pitch * 300) + '|' + Math.round(k.dist * 20); C.goal = C; }
   /* ---------- the camera: 94-garden-zz-7cam.js has its hands, src/vale3d/91-cam.js makes the picture ---------- */
   const NEAR = 3.4, FAR = 42, most = () => V && V.stage.cam.most || FAR;   // (further off the higher you stand)
   /** How far off you like it: the zoom step you chose, or anywhere between two of them. */
@@ -56,11 +56,11 @@ window.GardenVale3D = (function () {
   /** The snow, asked for every two seconds: the model is only handed over when something is repainted, and snow settles between times. */
   function snowHere(me, now) { if (!me.snAt || now - me.snAt > 2000) { me.snAt = now; try { me.sn = typeof gardenVisitOn === 'function' && gardenVisitOn() ? gardenHere().snow : gardenSnowNow(); } catch (e) { me.sn = null; } } return me.sn || {}; }
   /** Friends' names and what people say, over their heads. */
-  function tags(at) { if (typeof gardenTagsFrame === 'function') gardenTagsFrame(st.host, at, V.stage.w, V.stage.h); }
+  function tags(at) { if (V.sky && V.sky.gazing) at = () => null; if (typeof gardenTagsFrame === 'function') gardenTagsFrame(st.host, at, V.stage.w, V.stage.h); }
   const roomHead = (k) => { const Q = k === 'me' ? _grm.me : _grm.m.get(k) || [..._grm.m.values()].find(q => q.w === k); return Q ? V.inside.overHead ? V.inside.overHead(Q.x, Q.y) : null : null; };
   /** Whatever stands between the camera and you melts away round you. */
   const _hid = { t: -9, on: false };   // (is anything hiding you: looked at eight times a second)
-  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), at = V.U.uHead.value, up = typeof _tops !== 'undefined' && (_tops.on || _lp.r) ? at.y - V.top(_gw.px, _gw.py) : 0, q = V.project(_gw.px, _gw.py, .75 + up), use = typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - (use ? 1.9 : .9); if (!(V.t - _hid.t < .07)) { _hid.t = V.t; const o = V.hidden ? V.hidden(at) : 9; _hid.on = o > 0; if (o) V.U.uHoleIn.value = Math.max(.1, Math.min(4, o - .35)); } const hk = V.U.uHoleK; hk.value = Math.max(0, Math.min(1, hk.value + (_hid.on ? 7 : -2.4) * Math.min(.1, V.dt || 0))); H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
+  function hole() { if (V.sky && V.sky.gazing) { V.U.uHoleK.value = 0; return; } const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), at = V.U.uHead.value, up = typeof _tops !== 'undefined' && (_tops.on || _lp.r) ? at.y - V.top(_gw.px, _gw.py) : 0, q = V.project(_gw.px, _gw.py, .75 + up), use = typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - (use ? 1.9 : .9); if (!(V.t - _hid.t < .07)) { _hid.t = V.t; const o = V.hidden ? V.hidden(at) : 9; _hid.on = o > 0; if (o) V.U.uHoleIn.value = Math.max(.1, Math.min(4, o - .35)); } const hk = V.U.uHoleK; hk.value = Math.max(0, Math.min(1, hk.value + (_hid.on ? 7 : -2.4) * Math.min(.1, V.dt || 0))); H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
   const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
   function point(cx, cy) { const b = boxOf(); return V.point(cx - b.left, cy - b.top) || { x: _gw.px, y: _gw.py }; }
   function project(x, y, lift) { return V.project(x, y, (lift || 0) / 42); }
