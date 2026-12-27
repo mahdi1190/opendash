@@ -118,7 +118,7 @@ function _hsPostRow(H, px, py) {
   const B = _hsOutBox(H.id); if (!B) return null;
   const W = GARDEN_WORLD, mx = (B.cx - B.w * .2) / W.cellW, my = (B.foot + 6 - W.sky) / W.cellH;
   if (Math.hypot(mx - px, (my - py) * 1.3) > 1.5) return null;
-  return { key: 'house-post:' + H.id, act: 'house', house: H.id, post: 1, src: 'house-post:' + H.id, words: 'Check the post', name: 'your mailbox', x: mx, y: my, stand: { x: mx, y: my + .55 }, promptY: my - 1.3, pri: .9 };
+  return { key: 'house-post:' + H.id, act: 'house', house: H.id, post: 1, src: 'house-post:' + H.id, words: 'Check the post', name: 'your mailbox', x: mx, y: my, stand: { x: mx, y: my + .55 }, promptY: my - 1.3, pri: Math.hypot(mx - px, (my + .55 - py) * 1.3) < .8 ? .9 : 0 };
 }
 function gardenHouseItems(id, items) {
   let H = null; try { H = gardenHouseMine(); } catch (e) { H = null; } if (!H || H.id !== id) return;

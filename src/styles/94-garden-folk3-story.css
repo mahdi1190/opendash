@@ -42,6 +42,7 @@
 @media (max-width: 640px) { .vsc-skip { right: 8px; } .vsc-title { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vsc-bar, .vsc-title, .vsc-skip, .vsc-veil { transition: none; } }
 body:has(.vsc-ui) .gd-msgs { opacity: 0; transition: opacity .4s; }   /* (the garden's passing words wait: a moment has the floor) */
+body:has(.gd-v3-held) .gd-msgs:not(.is-over) { opacity: 0; pointer-events: none; transition: opacity .3s; }   /* (what you are holding up has the floor) */
 /* the Journal's eighth ribbon (the Chronicle): eight fit as seven did */
 .gj-ribbons:has(> .gj-ribbon:nth-child(8)) .gj-ribbon { height: clamp(60px, calc((100vh - 300px) / 8), 96px); }
 /* Moments in the Journal, to watch again */

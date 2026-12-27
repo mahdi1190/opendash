@@ -72,7 +72,7 @@ function _wdgOpen() {
 function _wdgWelcome() {
   const a = _wdg.at; if (!a) return;
   const near = _wdLandmark(a.x, a.y), go = () => { if (_wdg.at && typeof gardenWalkToPoint === 'function') gardenWalkToPoint({ x: _wdg.at.x, y: _wdg.at.y }, _wdgOpen, { radius: 1.2 }); };
-  if (!gardenMessage(`Welcome to Fleetwater Vale! A starter kit with your name on it is waiting near ${near}: a watering can, a rod, compost and seeds. Tap the little blue present to open it.`, { icon: 'gift', ms: 16000, action: { label: 'Take me there', run: go } }))
+  if (!gardenMessage(`Welcome to Fleetwater Vale! A starter kit with your name on it is waiting near ${near}.`, { icon: 'gift', ms: 11000, action: { label: 'Take me there', run: go } }))
     wdAmbient(`Something is glinting near ${near}.`, 8000, 'gift');
 }
 function _wdgPlace(m) {

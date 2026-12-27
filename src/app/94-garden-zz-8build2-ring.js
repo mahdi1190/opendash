@@ -225,10 +225,11 @@ function gardenB2Interact() {
   const t = gardenB2On() ? gardenB2RingTool() : 'hands';
   if ((t !== 'rod' && t !== 'net') || typeof _gw === 'undefined' || !_gw.on) return false;
   if (t === 'net') {
-    if (!_gw.bugs || !_gw.bugs.size || typeof gardenNetSwing !== 'function') return false;
+    if (typeof gardenNetSwing !== 'function') return false;
     const R = gardenNet().st.reach * 1.35;
-    for (const b of _gw.bugs.values()) if (Math.hypot(b.x - _gw.px, (b.y - _gw.py) * 1.4) < R) { gardenNetSwing(null); return true; }
-    return false;   // (no bug in reach: E does what it always does)
+    for (const b of _gw.bugs ? _gw.bugs.values() : []) if (Math.hypot(b.x - _gw.px, (b.y - _gw.py) * 1.4) < R) { gardenNetSwing(null); return true; }
+    if (!(typeof _ga !== 'undefined' && _ga.near) && typeof _gwNetAir === 'function') { _gwNetAir(); return true; }   // (nothing here and nothing offered: a swing at the air, not the card of the plant beside you)
+    return false;   // (no bug in reach: E does what the prompt says)
   }
   if (typeof gardenFishFront !== 'function') return false;
   if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { if (!gardenFishAhead()) return false; gardenFishFront(); return true; }

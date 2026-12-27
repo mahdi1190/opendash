@@ -76,7 +76,7 @@ function gardenTopWalk(pt, then, opts) {
 /** The one prompt up here. */
 function gardenTopRows() { return [{ key: 'top:down', act: 'move', words: 'Get down', icon: 'arrow-down', x: _gw.px, y: _gw.py, src: 'top', run: () => { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180, P = _tpDown(Math.cos(h), Math.sin(h)); if (!P) return false; gardenLeapGo(P); return true; } }].concat(gardenGlideWay() ? [{ key: 'top:glide', act: 'move', words: 'Glide off', icon: 'umbrella', x: _gw.px, y: _gw.py, src: 'top', run: () => { const w = gardenGlideWay(); if (!w) return false; gardenGlideOpen(_gw.px, _gw.py, _tops.g + .15, w[0], w[1], 3.4); _lp.r.fly.vs = 2.2; return true; } }] : []); }
 /** The height your feet are at while a thing, or the way to or from one, has them; else null. */
-function gardenTopHeight() { if (_lp.r && (_tops.on || _lp.r.kind === 'up' || _lp.r.fly || _lp.r.after)) return gardenLeapBody(_lp.r, _lp.r.t).g; return _tops.on ? _tops.g : null; }
+function gardenTopHeight() { if (_lp.r && (_tops.on || _lp.r.kind === 'up' || _lp.r.fly || _lp.r.sled || _lp.r.after)) return gardenLeapBody(_lp.r, _lp.r.t).g; return _tops.on ? _tops.g : null; }
 /** A friend's feet: the height of the thing they stand on, or null. */
 function gardenTopFriend(A) { if (!A.top || A.leap6) return null; const F = _tpFoot(A.x, A.y); return F ? F.h : null; }
 /* in the air your friends have the leap itself ('mv'): no walk on top of it */

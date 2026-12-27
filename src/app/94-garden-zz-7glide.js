@@ -40,7 +40,7 @@ function gardenGlideOpen(x, y, g, ux, uz, v) {
 }
 /** Space, with something already going on: open it, or shut it. True when it has been seen to. */
 function gardenGlideKey(ev) {
-  const R = _lp.r; if (!R) return false; if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > .3) _glShut(R.fly); return true; }
+  const R = _lp.r; if (!R) return false; if (R.sled) return gardenSledHop(ev); if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > .3) _glShut(R.fly); return true; }
   if (gardenLayer() || !window.Vale3D || !Vale3D.topOf || R.kind === 'clamber' || R.kind === 'mantle' || R.kind === 'vault') return true; const b = gardenLeapBody(R, R.t); let a = b.yaw == null ? R.yaw == null ? Math.PI / 2 - (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180 : R.yaw : b.yaw; const wall = R.kind === 'climb' || R.kind === 'descend' || b.pose === 'climbup'; if (wall) { if (R.kind !== 'up' && !b.on || ev && ev.repeat) return true; a += Math.PI; } const room = _glRoom(b.x, b.y, b.g, Math.sin(a), Math.cos(a)); if (R.t < (wall ? .04 : .12) || !room || _glOut(b.x, b.y)) return true;
      // (off a rock face: pushed away from it)
   gardenGlideOpen(b.x + (wall ? Math.sin(a) * .35 : 0), b.y + (wall ? Math.cos(a) * .35 / .8 : 0), b.g, Math.sin(a), Math.cos(a), wall ? 2.4 : 3.4); if (room > 1) _lp.r.fly.vs = 2.4; return true;
@@ -94,7 +94,7 @@ function gardenGlideFrame(dt) {
 /** How far it was. Your longest is kept, and the first few good ones pay. */
 function _glScore(F) {
   const G = _gdfG(), d = Math.round(F.d); if (!G || !G.seen || F.done) return; F.done = 1; const best = parseInt(G.seen['gl.best'], 10) || 0; if (d <= best || d < 10) return; G.seen['gl.best'] = String(d).padStart(4, '0'); let c = 0; for (const [m, p] of [[20, 10], [40, 20], [80, 40], [150, 80]]) if (d >= m && !G.seen['gl.m' + m] && G.led && !G.led['glm.' + m]) { G.seen['gl.m' + m] = _gdfToday(); G.led['glm.' + m] = { d: _gdfToday(), k: 'dp', c: p, x: 4, n: 1 }; c += p; }
-  _gdqSay(`${d} paces on the wind${best ? ', your longest yet' : ''}.${c ? ` +${c} coins.` : ''}`, 'wind'); try { _gdSave(); if (c) gardenSfx('buy'); } catch (e) { /* quiet */ }
+  _gdqSay(`${d} paces on the wind${best ? ', your longest yet' : ''}.${c ? ` +${c} coins.` : ''}`, 'umbrella'); try { _gdSave(); if (c) gardenSfx('buy'); } catch (e) { /* quiet */ }
 }
 /* ---------- feathers on the wind ---------- */
 /** A line of feathers off a high spot: the first heading, by today's hash, with clear air all along it. */
