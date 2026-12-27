@@ -59,7 +59,7 @@ class Live {
 const f0 = V.standFor;
 V.standFor = (s) => {
   const id = String(s.id || ''); try {
-    if (id === 'wd-bird') return new OnYou(s); if (id === 'wd-snail') return new Live(s, new V.Pet({ species: 'snail', a: '#c8a878', b: '#ecdcc0', c: '#7e5026', keep: 1, size: 1.1 }), { slow: 1 });
+    if (id === 'wd-bird') return new OnYou(s); if (id === 'wd-snail') return new Live(s, V.FOLK.perpetua.make(), { slow: 1 });
     if (id === 'gp-seek') { const q = typeof gpPet === 'function' && gpPet(); if (q) return new Live(s, new V.Pet(q.look || {}), { pose: 'sit' }); }
     let m = /^gll-pk-/.test(id) && typeof _glc !== 'undefined' && _glc.gpicks && [..._glc.gpicks.values()].find(p => p.S === s); if (/^gll-pk-/.test(id)) { m = m || (typeof _glc !== 'undefined' && _glc.gpicks && _glc.gpicks.get(+id.slice(7))); const kd = m ? m.kind : /gll-flop/.test(inner(s)) ? 'fish' : 'keep', fid = m ? m.id : 'roach'; if (kd === 'fish') { const f = V.fish(fid); f.root.scale.multiplyScalar(.6); return new Live(s, f, { still: 1 }); } return new V.THINGS.Thing(s, (k) => keepsake(k, fid) || keepsake(k, 'smooth-pebble'), []); }
     if (/^gll-b-/.test(id) && typeof gardenBugDef === 'function') { const G = typeof _glv !== 'undefined' && _glv.bugs, b = G && G.get && (G.get(id.slice(6)) || G.get(+id.slice(6))), q = b ? b.p : ((/data-bug="([^"]+)"/.exec(inner(s)) || [])[1]); if (q) return new Live(s, V.bug(q), {}); }
