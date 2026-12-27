@@ -7,6 +7,8 @@ const VK = V.VENUEKIT, PI = Math.PI, sin = Math.sin, cos = Math.cos, app = (f, d
 for (const w in CV_CAST) V.FOLK['cv-' + w] = { make: () => new V.Actor(V.personSpec(CV_CAST[w])) };
 for (let i = 0; i < 4; i++) V.FOLK['cv-folk' + i] = { make: () => new V.Actor(V.personSpec(civicWear(i % 2 ? 'poor' : 'fine', 'bench' + i))) };
 V.pose('cvsit', { still: 1, ex: 'calm', on: 'sit', set: { R: [-.1, .2, .27], L: [.1, .2, .27], eR: -.4, eL: .4 }, f(A, t, a) { const q = t + (a.seedK || 0) * 7; A.tx = .06 + sin(q * .9) * .015; A.hy = sin(q * .31) * .4; A.hx = .04 + sin(q * .53) * .05; } });
+/* the hands go up when the vote is taken, for as long as a clerk needs to count to five */
+let saw = '', since = -1e9; const votedAt = (m, now) => { const k = m ? m.k + m.d + m.st : ''; if (k !== saw) { if (m && m.st === 2 && saw === m.k + m.d + 1) since = now; saw = k; } return !!m && m.st === 2 && now - since < 14000; };
 V.pose('cvhand', { still: 1, ex: 'calm', on: 'sit', f(A, t) { A.aRx = -2.7; A.aRz = -.2; A.fR = -.3; A.aLx = -.62; A.aLz = .1; A.fL = -.95; A.hx = -.05; A.ty = sin(t) * .04; } });
 /* small things more than one room has */
 const books = (k, w, o) => k.group(o, () => { let x = -w / 2; const C = ['#6a3530', '#3e4f45', '#7a6236', '#3c4a5c', '#5a4030', '#8a7a5a']; while (x < w / 2 - .03) { const t = .03 + k.R() * .035, h = .2 + k.R() * .1; k.box(t, h, .17, C[Math.floor(k.R() * 6)], { x: x + t / 2, r: .006, rz: k.R() < .1 ? .12 : 0 }); x += t + .004; } });
@@ -41,7 +43,7 @@ function guild(H) {
   for (const [x, z, i] of [[-4.9, -3.2, 5], [-.4, -3.2, 5], [5.4, -4.2, 6]]) H.lamp(x, 2.35, z, { c: '#7a5a34', i, r: 7.5, s: 1.15 });
 }
 V.venue('guildhall', { w: 17, d: 7.4, h: 4.1, floor: 'hff-chequer', wall: 'hfw-limewash', ends: 'hfw-limewash', mood: { sun: .5, hemi: .78, bg: '#130e0a', dim: .76 }, make: guild, games: {},
-  get folk() { const m = civicGet('mt'), R = civicRows(), pl = civicOffice('mayor').player, t = V.t || 0, L = SEATS.map((s, i) => ['cv-' + s.w, s.x, s.z, s.yaw, m && m.st === 2 && m.v && m.v[i] === 'y' && t % 60 < 40 ? 'cvhand' : 'cvsit', UP(.13)]); L.push(['cv-folk0', -7.55, -1.7, PI / 2, 'cvsit'], ['cv-folk1', -7.55, -2.6, PI / 2, 'cvsit']); if (m && m.st === 1) L.push(['cv-folk2', .3, -.95, PI, 'cvsit'], ['cv-folk3', 1.3, -.95, PI, 'cvsit']); if (!pl && !R['fl.vellgone']) L.push(['cv-vell', 5.4, -5.6, 0, 'cvsit', UP(.12)]); return L; },
+  get folk() { const m = civicGet('mt'), R = civicRows(), pl = civicOffice('mayor').player, now = performance.now(), up = votedAt(m, now), L = SEATS.map((s, i) => ['cv-' + s.w, s.x, s.z, s.yaw, up && m.v && m.v[i] === 'y' ? 'cvhand' : 'cvsit', UP(.13)]); L.push(['cv-folk0', -7.55, -1.7, PI / 2, 'cvsit'], ['cv-folk1', -7.55, -2.6, PI / 2, 'cvsit']); if (m && m.st === 1) L.push(['cv-folk2', .3, -.95, PI, 'cvsit'], ['cv-folk3', 1.3, -.95, PI, 'cvsit']); if (!pl && !R['fl.vellgone']) L.push(['cv-vell', 5.4, -5.6, 0, 'cvsit', UP(.12)]); return L; },
   frame(H) { if (H.v.chain) H.v.chain.visible = !civicOffice('mayor').mine; } });
 
 /* ---------- the watch-house ---------- */
