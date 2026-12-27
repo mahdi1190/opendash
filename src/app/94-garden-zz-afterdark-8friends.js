@@ -291,7 +291,7 @@ if (typeof _gaSky === 'function') {
 }
 /** Lying on open ground at night: a note offers the patterns (the button opens the sky; lying on, you look up). */
 function _adgLieDown(cur) {
-  if (!adOn() || !cur || !cur.row || cur.row.nap || _adg.lieFor === cur) return;
+  if (!adOn() || !cur || !cur.row || cur.row.nap || _adg.lieFor === cur || window.GardenVale3D && GardenVale3D.on()) return;
   let tod = ''; try { tod = gardenHere().tod; } catch (e) { tod = ''; }
   if (tod !== 'night') return;
   _adg.lieFor = cur;
@@ -306,7 +306,7 @@ function _adgScopes(m, N) {
   if (N.tod === 'night') for (const t of gardenAffordThings()) {
     if (t.kind !== 'telescope' || !adInView(t.x, t.y, 2)) continue;
     const id = 'scope-' + t.id; want.add(id);
-    if (!_ad.picks.has(id)) _ad.picks.set(id, { x: t.x, y: t.y + 0.1, words: 'Look at the stars', run: () => gardenWonderLookUp(), promptY: t.y - 1.5, pri: 1.6 });
+    if (!_ad.picks.has(id)) _ad.picks.set(id, { x: t.x, y: t.y + 0.1, words: 'Look at the stars', run: () => { if (typeof gardenSkyScope !== 'function' || !gardenSkyScope(t)) gardenWonderLookUp(); }, promptY: t.y - 1.5, pri: 1.6 });
   }
   for (const id of [..._ad.picks.keys()]) if (id.startsWith('scope-') && !want.has(id)) _ad.picks.delete(id);
 }
