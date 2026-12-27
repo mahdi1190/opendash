@@ -47,10 +47,10 @@ export const PLACES = [
 
 export const MARKS = [
   ['dairy-hut', 'bell-dairy', 147.6, 87.4, 0, 'The Loud Dairy', [4.6, 3.6]],
-  ['cable-station', 'cable-bottom', 185.4, 97.6, 0, 'Cable Car, Lower Station', [6, 5]],
+  ['cable-stop', 'cable-bottom', 185.4, 98.4, 180, 'Cable Car, Lower Station', [6, 7]],
   ['cable-pylon', 'cable-pylon-1', 185.7, 86.4, 0, 'Pylon One', [1.6, 1.6]],
   ['cable-pylon', 'cable-pylon-2', 186.2, 71.8, 0, 'Pylon Two', [1.6, 1.6]],
-  ['cable-station', 'cable-top', 186.8, 55.7, 180, 'Cable Car, Upper Station', [6, 5]],
+  ['cable-stop', 'cable-top', 186.8, 55.2, 0, 'Cable Car, Upper Station', [6, 7]],
   ['mountain-hut', 'low-hut', 204, 81, 90, 'The First Excuse', [5, 4]],
   ['mountain-hut', 'high-hut', 118.2, 66.2, 270, 'Second Thoughts', [5, 4]],
   ['sauna-hut', 'ice-sauna', 212.2, 54.4, 0, 'The Hot Box', [3.6, 3]],
@@ -90,20 +90,20 @@ export const THINGS = [
   // 6. the long white bit: poles on the drop side, nothing else at all
   ...all('snow-pole', 0, [[130.1, 62.8], [134.7, 61.8], [139.5, 61.5], [144.3, 61.3], [149.1, 60.9], [156.3, 60.1], [161, 57.7], [166, 57], [171, 56]]),
   // 7. the shoulder: coffee, sledges and people telling each other how it went
-  ['cafe-set', 178.2, 50.9, 0], ['cafe-set', 180.6, 50.2, 90], ['cafe-parasol', 178.6, 52.8, 0], ['cafe-set', 181, 52.2, 0], ['menu-board', 183.2, 52.2, 0], ['coin-viewer', 176.8, 52.4, 0], ['deckchair', 188.4, 50.4, 90], ['deckchair', 188.5, 51.7, 80], ['street-sledge', 183.2, 55.7, 20], ['street-sledge', 184.2, 50.1, 70],
+  ['cafe-set', 178.2, 50.9, 0], ['cafe-set', 180.6, 50.2, 90], ['cafe-parasol', 178.6, 52.8, 0], ['cafe-set', 181, 52.2, 0], ['menu-board', 183.2, 52.2, 0], ['coin-viewer', 176.8, 52.4, 0], ['deckchair', 188.4, 50.4, 90], ['deckchair', 175.8, 53.8, 80], ['street-sledge', 183.2, 55.7, 20], ['street-sledge', 184.2, 50.1, 70],
   // 8. the ice tarn
-  ['brazier', 215.4, 55.7, 0], ['long-bench', 217.4, 55.9, 0], ['log-pile', 209.8, 57, 90], ['long-bench', 208.7, 60, 270], ['finger-post', 209.6, 66.4, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
+  ['brazier', 211.4, 56.4, 0], ['log-pile', 209.8, 57, 90], ['finger-post', 209.6, 66.4, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
   // 9. the last ridge: cairns on both sides, and the gloves
   ...all('cairn-small', 0, [[179.8, 47.5], [173, 45.5], [167.7, 48.1], [160.9, 47], [155.2, 48.8], [149, 47.6], [143.1, 45.6], [137.4, 42.6], [141.6, 36.9]]), ['bunting', 164.4, 47.4, 85], ['bunting', 146, 45.6, 105], ['bunting', 138.4, 40.6, 25],
   // 10. the top
   ['long-bench', 153, 36.9, 0], ['long-bench', 155.4, 33, 270],
   // the cable car and the end of the run
-  ['tram-shelter', 183.2, 101, 0], ['menu-board', 188, 101.2, 0], ['street-sledge', 188.2, 102.2, 80], ['finger-post', 181.4, 104.9, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
+  ['long-bench', 180, 100.2, 0], ['menu-board', 183.2, 104.6, 0], ['street-sledge', 186, 106.4, 80], ['finger-post', 181.4, 104.9, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
   ['haystack', 200.6, 98.6, 0], ['haystack', 206.8, 98.4, 0], ['haystack', 200.2, 101.2, 0], ['notice-frame', 207.4, 101.6, 300], ['long-bench', 200.6, 104.2, 180],
   // the Long Spruces: the burners' clearing, the great larch, the place where the wall begins
   ['campfire', 115.4, 100, 0], ['long-bench', 117.6, 99.8, 270], ['long-bench', 115, 98.4, 0], ['log-pile', 119.6, 98.6, 60], ['log-pile', 118.4, 96.8, 60], ['stump', 113.4, 98.8, 0], ['long-bench', 98.8, 100.2, 200], ['finger-post', 107.6, 79.9, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['mushroom-ring', 97, 103.4, 0],
   // the castle: somebody still weeds the ditch
-  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.8, 138.8, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
+  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.2, 138.9, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
   // the moor: the fold's trough, the hut on wheels and its fire, the stones that walk to the ring
   ['trough', 100.6, 125.2, 340], ['campfire', 108.6, 130.4, 0], ['long-bench', 110.6, 131.2, 250],
   ...all('standing-stone', 0, [[82.4, 128.4, 20], [79.4, 127.4, 60], [75.8, 123.8, 10], [76.8, 129.8, 75], [73, 125.8, 40], [73.6, 131.2, 15]]),

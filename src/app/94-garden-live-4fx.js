@@ -99,6 +99,7 @@ function _gllFxPlay(A, ev) {
   if (!gardenActivityFxAllowed(c)) return;
   if (c === 'tide') { if (typeof gardenTideFx === 'function') gardenTideFx(A, ev); return; }   // the shore: glints, stones, the storm's chest (94-garden-tide-*.js)
   if (c === 'mv') { gardenLeapHeard(A, ev); return; }
+  if (c === 'tg') { if (typeof gardenTablesHeard === 'function') gardenTablesHeard(A, ev); return; }   // table games: what a guest asks of a table (94-garden-zz-tables-1core.js)
   if (c === 'soap') { if (typeof gardenSoapHeard === 'function') gardenSoapHeard(A, ev); return; }
   if (c === 'leaf') { if (typeof gardenLeafBoatHeard === 'function') gardenLeafBoatHeard(A, ev); return; }
   if (c === 'marble') { if (typeof gardenMarbleHeard === 'function') gardenMarbleHeard(A, ev); return; }

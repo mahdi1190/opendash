@@ -16,6 +16,25 @@ function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 66
 function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash2(i, j), hash2(i + 1, j), a), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), a), b); }
 function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); i++) { s += noise(x, y) * a; k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s / k; }
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
+/** Everything that builds a little each frame draws on one purse, so that five builders busy at once do not each take their fill of the same frame.
+    const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same) */
+const PURSE = { frame: -1, left: 0, hungry: new Map() };
+V.mayTake = (who, ms) => { PURSE.who = who; if (!V.playing || V.frame < 90) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = 4.5; } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < 8) return 0; PURSE.hungry.delete(who); return Math.min(ms, 1); };
+V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
+
+/* ---------- a thing that has not moved is not worked out again ---------- */
+/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
+if (!THREE.Object3D.prototype._still) {
+  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
+  O.updateMatrix = function () {
+    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
+    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
+    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
+  };
+  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
+  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) c.matrixWorldNeedsUpdate = true; return add.apply(this, a); };
+}
 
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
