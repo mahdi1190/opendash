@@ -19,8 +19,14 @@ function vnHall(use, H) {
   return H;
 }
 /** Which hall a building of this use opens on. */
-const VENUE_USES = Object.freeze({ bowling: 'bowling', tavern: 'tavern', inn: 'tavern', cafe: 'cafe', tea: 'cafe', dance: 'dance', theatre: 'theatre', arcade: 'arcade', cinema: 'cinema', tailor: 'tailor', hatter: 'tailor', market: 'market', 'market-hall': 'market', auction: 'market', rink: 'rink', court: 'court', regatta: 'regatta', slip: 'regatta', 'mark-theatre': 'theatre', 'mark-market-hall': 'market' });
-function gardenVenueFor(use) { const H = VENUE_HALLS[VENUE_USES[use] || '']; if (!H) return null; return { use: H.use, id: H.id, name: H.name, games: H.units.map(u => u.g), room: H.room, enter: () => gardenRoomGo(H.room, true) }; }
+const VENUE_USES = Object.freeze({ bowling: 'bowling', tavern: 'tavern', inn: 'tavern', shebeen: 'tavern', brewery: 'tavern', casino: 'tavern', cafe: 'cafe', tea: 'cafe', tearoom: 'cafe', 'night-cafe': 'cafe', dance: 'dance', theatre: 'theatre', cabaret: 'theatre', arcade: 'arcade', pavilion: 'dance', cinema: 'cinema', tailor: 'tailor', hatter: 'tailor', market: 'market', 'market-hall': 'market', auction: 'market', rink: 'rink', court: 'court', boules: 'boules', boathouse: 'regatta', regatta: 'regatta' });
+/** Landmarks and open places that are a venue: by their kind in the city's plan. [hall, the words, whole: from any side of it]. */
+const VENUE_MARKS = Object.freeze({ 'mark-theatre': ['theatre', 'Go in by the stage door'], 'mark-market-hall': ['market', 'Go in: a sale is on'], 'mark-cloth-hall': ['market', 'Go in: a sale is on'], 'mark-fountain': ['rink', () => (vnIcy() ? 'Skate on the frozen basin' : 'Roller-skate round the dry basin'), 1], 'mark-pavilion': ['arcade', 'Go in to the stalls'], 'mark-boathouse': ['regatta', 'Ask about the regatta'] });
+const VENUE_SPOTS = Object.freeze({ tables: ['boules', 'Play petanque'], playground: ['court', 'Play football'], stage: ['theatre', 'Put on a scene'], slip: ['regatta', 'Enter the regatta'], moor: ['regatta', 'Enter the regatta'], 'market-row': ['market', 'Haggle at the stalls'] });
+/** The hall a use, a landmark's kind ('mark-theatre') or an open place's kind ('spot-tables') leads to. lot: the building, whose own name the hall then takes. */
+function gardenVenueFor(use, lot) { const s = String(use || ''), k = VENUE_USES[s] || (VENUE_MARKS[s] || VENUE_SPOTS[s.replace(/^spot-/, '')] || [])[0], H = VENUE_HALLS[k || '']; if (!H) return null; return { use: H.use, id: H.id, name: lot && lot.name || H.name, games: H.units.map(u => u.g), room: H.room, enter: () => gardenRoomGo(H.room, true) }; }
+/** Is it the season of ice? */
+function vnIcy() { try { return gardenSeasonNow() === 'winter'; } catch (e) { try { return /-(12|01|02)-/.test(_gdToday()); } catch (q) { return false; } } }
 const vnHallOf = (R) => (R && R.venue ? VENUE_HALLS[R.venue] : null);
 { /* eslint-disable no-func-assign */ const f = gardenRoomRowExtra; gardenRoomRowExtra = function (id) { const m = /^venue-([a-z]+)$/.exec(String(id || '')); return m && VENUE_HALLS[m[1]] ? VENUE_HALLS[m[1]].room : f(id); }; /* eslint-enable no-func-assign */ }
 
@@ -88,11 +94,13 @@ function vnHud() {
 const VN_COL = Object.freeze(['#c4553c', '#3f7486', '#c79a3a', '#6d7f45', '#7d5478', '#b98a5e', '#4d5b7c', '#a3443f']);
 function _vnHudDo(c, n) { if (c === 'pick') vnPick(n); else if (c === 'solo') { _vnh.solo = _vnh.solo ? 0 : 1; vnHud(); } else if (c === 'btn') { const R = vnBusy(); if (R && _vn.impl[R.g].btn) { _vn.impl[R.g].btn(R, vnMe(R), n); vnHud(); } } }
 
-/* ---------- until the city stands: a row of doors on today's land, where the garden begins. A thing with a `use` of its own needs none of this ---------- */
-const _vnd = { list: [], key: '', at: 0 };
-function _vnDoors() {
-  const now = performance.now(); if (now - _vnd.at < 1500) return _vnd.list; _vnd.at = now; if (window.GardenCity7Live) { _vnd.list = []; return _vnd.list; } let key = ''; try { key = gardenIslandData().id + '|' + GARDEN_WORLD.cols + '|' + Object.keys(VENUE_HALLS).length; } catch (e) { return _vnd.list; } if (_vnd.key === key && _vnd.list.length) return _vnd.list;
-  const h = _usHomeSpot(), out = []; let n = 0; for (const use in VENUE_HALLS) { for (; n < 160; n++) { const a = n * 2.399, r = 5 + Math.sqrt(n) * 1.9, x = Math.round(h.x + Math.cos(a) * r) + .5, y = Math.round(h.y + Math.sin(a) * r) + .5; if (_gwFree(x, y) && _gwFree(x, y + 1) && !out.some(q => Math.hypot(q.x - x, q.y - y) < 3)) { out.push({ use, x, y }); n++; break; } } } if (out.length) { _vnd.list = out; _vnd.key = key; } return _vnd.list;
+/* ---------- the doors: a building opens through the city's rooms (94-garden-city-2rooms.js asks gardenVenueFor); landmarks and open places open here, by their kind in the plan ---------- */
+const _vnd = { list: [], of: null };
+/** [{ use, key, x, y, r (how near), words, spot }] in cells. */
+function gardenVenueDoors() {
+  const P = typeof window !== 'undefined' && window.GardenCity7 || null; if (!P || typeof GARDEN_WORLD !== 'undefined' && GARDEN_WORLD.v && GARDEN_WORLD.v < 7) return _vnd.none || (_vnd.none = []); if (_vnd.of === P) return _vnd.list; const L = [], put = (r, key, x, y, near, spot) => { if (r && VENUE_HALLS[r[0]]) L.push({ use: r[0], key, x, y, r: near, words: r[1], spot: spot || null }); };
+  for (const m of P.marks || []) { const r = VENUE_MARKS[m.kind]; if (!r) continue; const a = (m.turn || 0) * Math.PI / 180, dz = m.foot[1] / 2 + .5; if (r[2]) put(r, m.id, m.at[0], m.at[1], Math.max(...m.foot) / 2 + 1.3); else put(r, m.id, m.at[0] + dz * Math.sin(a), m.at[1] + dz * Math.cos(a) / .8, 1.8); }
+  for (const s of P.spots || []) { const r = VENUE_SPOTS[s.play] || VENUE_SPOTS[s.kind]; put(s.play && VENUE_HALLS[s.play] ? [s.play, r ? r[1] : 'Play here'] : r, s.id, s.at[0], s.at[1], Math.min(2, Math.max(1.2, s.r || 1)), s); } _vnd.of = P; return _vnd.list = L;
 }
-function gardenVenueActRows(px, py) { const out = []; for (const d of _vnDoors()) if (Math.hypot(d.x - px, (d.y - py) * 1.2) < 1.7) { const H = VENUE_HALLS[d.use]; out.push({ act: 'venue:' + d.use, key: 'venue:' + d.use, id: 'venue:' + d.use, src: 'venue:' + d.use, kind: 'room', x: d.x, y: d.y, stand: { x: d.x, y: d.y + .5 }, pri: .4, words: H.room.verb, run: () => gardenRoomGo(H.room, true) }); } return out; }
-wdMod({ id: 'venue', fun: false, visit: true, begin() { _vnWire(); }, painted() { _vnWire(); _vnd.key = ''; }, end() { for (const R of [..._vn.on.values()]) _vnDrop(R, 1); _vnh.pick = null; vnHud(); } });
+function gardenVenueActRows(px, py) { const out = []; for (const d of gardenVenueDoors()) if (Math.hypot(d.x - px, (d.y - py) * .8) < d.r) { const H = VENUE_HALLS[d.use], id = 'venue:' + d.key; out.push({ act: id, key: id, id, src: id, kind: 'room', x: d.x, y: d.y, reach: 6, stand: { x: px, y: py }, pri: .4, words: typeof d.words === 'function' ? d.words() : d.words, run: () => gardenRoomGo(H.room, true) }); } return out; }
+wdMod({ id: 'venue', fun: false, visit: true, begin() { _vnWire(); }, painted() { _vnWire(); _vnd.of = null; }, end() { for (const R of [..._vn.on.values()]) _vnDrop(R, 1); _vnh.pick = null; vnHud(); } });

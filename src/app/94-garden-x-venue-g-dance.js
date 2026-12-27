@@ -64,13 +64,22 @@ function _vdnStep(R, me, d) {
   if (b < 0 || bd > 290) { U.hit.push({ d, t, v: 0 }); return; } const right = C.notes[b].d === d && bd <= VDN.good, off = Math.round(t - C.notes[b].t), v = !right ? 3 : bd <= VDN.perfect ? 2 : 1; U.hit.push({ d, t, v, n: b }); if (U.hit.length > 6) U.hit.shift(); if (v === 3) gardenSfx('vnscuff'); else gardenSfx('vnstep', { k: v });
   vnAct(R.i, 'step', [b, off, v === 3 ? 9 : 0]); if (vnRole() === 'visit') S.j[me][b] = v;
 }
+/** One note of the band's: a fiddle and a reed for the tune, a bass, a soft chord. k: how loud. */
+function _vdnNote(B, q, at, k) { const T = (o) => _gsTone(B.ac, B.out, at, Object.assign(o, { peak: o.peak * k })); if (q.k === 'm') { const l = Math.max(.12, q.l * .94); T({ type: 'sawtooth', f: q.f, a: .03, d: l + .1, peak: .035, lp: 1900, q: .5, pan: -.12 }); T({ type: 'triangle', f: q.f * 1.004, a: .02, d: l + .16, peak: .05, pan: .1 }); T({ type: 'triangle', f: q.f / 2, a: .03, d: l, peak: .022 }); } else if (q.k === 'b') { T({ type: 'triangle', f: q.f, a: .006, d: q.l * .9 + .1, peak: .13, lp: 700 }); T({ type: 'sine', f: q.f, a: .004, d: q.l + .15, peak: .08 }); } else T({ type: 'triangle', f: q.f, a: .008, d: q.l * .8 + .06, peak: .026, lp: 1500, pan: .2 }); }
+const _vdt = { key: '', n: 0, lap: 0 };
+/** The same tunes for a hall that only wants music: vnTune('rink', 0, since when, how loud) every frame while it plays, round and round; vnTune('') ends it. */
+function vnTune(key, u, at, k) {
+  if (!key) { if (_vdt.key) { _vdt.key = ''; try { _gsn.musRest = null; _gsApply(); } catch (e) { /* no sound today */ } } return; } const B = gardenSoundBus({ always: 0 }); if (!B) return; const C = vnDanceChart(u), T = Math.max(0, _vnNow() - at), lap = Math.floor(T / C.len), t = T - lap * C.len;
+  if (_vdt.key !== key + u) { _vdt.key = key + u; _vdt.lap = lap; _vdt.n = Math.max(0, C.song.findIndex(q => q.t >= t)); try { _gsn.musRest = .02; _gsApply(); } catch (e) { /* no sound today */ } } if (lap !== _vdt.lap) { _vdt.lap = lap; _vdt.n = 0; }
+  while (_vdt.n < C.song.length && C.song[_vdt.n].t < t + 160) { const q = C.song[_vdt.n++]; if (q.t > t - 60) _vdnNote(B, q, B.ac.currentTime + Math.max(0, (q.t - t) / 1000), k || .7); }
+}
 /* ---------- the band: whoever is in the hall hears the round's tune, each note put down a little ahead ---------- */
 const _vdb = { r: 0, n: 0, quiet: 0 };
 function _vdnBand(R) {
   const B = gardenSoundBus({ always: 0 }), on = !!R && R.ph === 'play'; if (on !== !!_vdb.quiet) { _vdb.quiet = on ? 1 : 0; try { _gsn.musRest = on ? .02 : null; _gsApply(); } catch (e) { /* no sound today */ } } if (!on || !B) { _vdb.r = 0; return; }
   const C = vnDanceChart(R.u), t = _vnNow() - R.st.at, key = R.r + ':' + R.i; if (_vdb.r !== key) { _vdb.r = key; _vdb.n = C.song.findIndex(q => q.t > t); if (_vdb.n < 0) _vdb.n = C.song.length; _vdb.c = 0; }
   if (t < 0 && t > -C.bar * C.beat - 80) { const k = C.bar + Math.floor(t / C.beat); if (k >= 0 && k + 1 > _vdb.c) { _vdb.c = k + 1; gardenSfx('vnwood', { k: .6 }); } }
-  while (_vdb.n < C.song.length && C.song[_vdb.n].t < t + 160) { const q = C.song[_vdb.n++], at = B.ac.currentTime + Math.max(0, (q.t - t) / 1000); if (q.t < t - 60) continue; if (q.k === 'm') { const l = Math.max(.12, q.l * .94); _gsTone(B.ac, B.out, at, { type: 'sawtooth', f: q.f, a: .03, d: l + .1, peak: .035, lp: 1900, q: .5, pan: -.12 }); _gsTone(B.ac, B.out, at, { type: 'triangle', f: q.f * 1.004, a: .02, d: l + .16, peak: .05, pan: .1 }); _gsTone(B.ac, B.out, at, { type: 'triangle', f: q.f / 2, a: .03, d: l, peak: .022 }); } else if (q.k === 'b') { _gsTone(B.ac, B.out, at, { type: 'triangle', f: q.f, a: .006, d: q.l * .9 + .1, peak: .13, lp: 700 }); _gsTone(B.ac, B.out, at, { type: 'sine', f: q.f, a: .004, d: q.l + .15, peak: .08 }); } else _gsTone(B.ac, B.out, at, { type: 'triangle', f: q.f, a: .008, d: q.l * .8 + .06, peak: .026, lp: 1500, pan: .2 }); }
+  while (_vdb.n < C.song.length && C.song[_vdb.n].t < t + 160) { const q = C.song[_vdb.n++], at = B.ac.currentTime + Math.max(0, (q.t - t) / 1000); if (q.t < t - 60) continue; _vdnNote(B, q, at, 1); }
 }
 _gsSfx.vnstep = (c, o, t, R, x) => { _gsTone(c, o, t, { type: 'triangle', f: 150, f2: 84, a: .002, d: .07, peak: .12, lp: 700 }); if (x.k === 2) _gsPluck(c, o, t, 1318, .018, .3, 0); };
 _gsSfx.vnscuff = (c, o, t) => { _gsHiss(c, o, t, { f: 900, f2: 420, q: .8, a: .01, d: .13, peak: .05 }); };
