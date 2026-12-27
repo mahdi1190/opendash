@@ -117,7 +117,7 @@ void surfAt(inout vec3 c, int li, float k){
   float wet = uWet * (1. - dry) * low * smoothstep(-.3, .5, up + .35); c *= 1. - .34 * wet * (.35 + .65 * J) * (li == ${SURF.glass} ? 0. : 1.); v3Sp = mix(v3Sp, max(v3Sp, .16), wet * smoothstep(.0, .6, up)); v3Sh = mix(v3Sh, 90., wet); v3Rf = max(v3Rf, wet * .55 * smoothstep(.2, .8, up));
   if (sno > .004 && low > .5) {
     float lie = up + (n1(vWp.xz * .21) - .5) * .34 + (n2(vWp.xz * .9 + vWp.y) - .5) * .16 + (s.b - .5) * .22 * on, sn = smoothstep(.24, .46, lie * ja.w - (1. - sno) * .55), dust = smoothstep(.10, .55, v3N.y - up) * .55 * wall * smoothstep(.3, .9, sno) * on; vec2 g = vec2(dFdx(sn), dFdy(sn)); vec3 gd = (a1 * g.x + b1 * g.y); float gl = length(gd), edge = 4. * sn * (1. - sn);
-    vec3 sc3 = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, up)) * (.94 + .10 * n1(vWp.xz * .09)); c = mix(c * (1. - .30 * edge * step(sn, .5)), sc3, max(sn, dust)); vec3 Ns = normalize(N + vec3(n2(vWp.xz * .22) - .5, 0., n2(vWp.xz * .22 + .37) - .5) * .32); v3N = normalize(mix(v3N, Ns, sn) - (gl > 1e-7 ? gd / gl : vec3(0.)) * edge * .55);
+    vec3 sc3 = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, up)) * (.94 + .10 * n1(vWp.xz * .09)) * snowLit(); c = mix(c * (1. - .30 * edge * step(sn, .5)), sc3, max(sn, dust)); vec3 Ns = normalize(N + vec3(n2(vWp.xz * .22) - .5, 0., n2(vWp.xz * .22 + .37) - .5) * .32); v3N = normalize(mix(v3N, Ns, sn) - (gl > 1e-7 ? gd / gl : vec3(0.)) * edge * .55);
     float sp = texture2D(tNoise, vWp.xz * 2.3 + cameraPosition.xz * .013).g; c += step(.93, sp) * .30 * sn * (1. - uNight * .6) * smoothstep(20., 6., distance(cameraPosition, vWp)); v3Sp = mix(v3Sp, .10, sn); v3Rf *= 1. - sn; v3Mt *= 1. - sn;
   }
 }

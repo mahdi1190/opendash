@@ -100,7 +100,7 @@ const V_BEGIN = `vFin = fin; vSnowy = step(.99, wave.w);
   #endif
   if (vSnowy > .5) transformed += wave.xyz * .5 * uSnow; else if (dot(wave.xyz, wave.xyz) > 1e-6) { float wq = uTime * 1.9 + dot(wo.xz, vec2(1.7, 2.3)) + wave.w * 14.; transformed += wave.xyz * .5 * (sin(wq) * .62 + sin(wq * 2.27 + 1.) * .3) * (.3 + uGust); }`;
 const F_AFTER = `v3Sp = max(v3Sp, vFin.x); v3Sh = mix(v3Sh, 46., step(.2, vFin.x)); v3Rf = max(v3Rf, vFin.x * .4);
-  if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, normalize(vWn).y)) * (.94 + .10 * n1(vWp.xz * .09)); v3Sp = .1; v3Rf = 0.; v3Mt = 0.; }`;
+  if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, normalize(vWn).y)) * (.94 + .10 * n1(vWp.xz * .09)) * snowLit(); v3Sp = .1; v3Rf = 0.; v3Mt = 0.; }`;
 /* (what lies under an awning is lit through the cloth and off the street) */
 const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);'
   /* and lamplight comes back up off the paving, so the back of a thing in a lit street is dim, not black */
