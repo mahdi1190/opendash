@@ -83,16 +83,18 @@ mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THRE
       /* what it is made of, by its grain: knit is rows of small stitches, denim slants, cloth is a fine cross weave, felt is fuzz, leather creases. Each fades before it can shimmer. */
       if (tId == 1) { vec2 q = vec2(vPat.x * 7.5, vPat.y * 7.); float fd = clamp(1.25 - max(fwidth(q.x), fwidth(q.y)) * 1.6, 0., 1.), c = abs(fract(q.x) - .5) * 2., v = abs(fract(q.y - c * .55) - .5) * 2.; diffuseColor.rgb *= 1. - fd * (.17 * smoothstep(.35, 1., v) + .2 * smoothstep(.72, 1., c)) - .05 * smoothstep(.55, 1., abs(fract(vPat.x * .7) - .5) * 2.); }
       if (tId == 2) { float a = (vPat.x + vPat.y * 1.6) * 9.; diffuseColor.rgb *= 1. + (.1 * smoothstep(.3, .7, abs(fract(a) - .5) * 2.) - .06) * clamp(1.3 - fwidth(a) * 1.8, 0., 1.); float wr = n1(vBp.xy * vec2(1.7, .9) + vBp.z); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.3 + .025, smoothstep(.5, .8, wr) * .5); }
-      if (tId == 9) { vec2 q = vPat.xy * 20.; diffuseColor.rgb *= 1. - .07 * clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 1.7, 0., 1.) * (smoothstep(.3, 1., abs(fract(q.x) - .5) * 2.) + smoothstep(.3, 1., abs(fract(q.y) - .5) * 2.)); }
+      if (tId == 9) { vec2 q = vPat.xy * 20.; diffuseColor.rgb *= 1. - .045 * clamp(1.2 - max(fwidth(q.x), fwidth(q.y)) * 1.7, 0., 1.) * (smoothstep(.3, 1., abs(fract(q.x) - .5) * 2.) + smoothstep(.3, 1., abs(fract(q.y) - .5) * 2.)); }
       if (tId == 3) { float s = n2(vec2(vPat.x * .043, vPat.y * .06 + vPat.x * .001)), s3 = n2(vec2(vPat.x * .013 + 3.1, vPat.y * .035)); diffuseColor.rgb *= .66 + .42 * s + .3 * s3; }
       if (tId == 6) diffuseColor.rgb *= .84 + .28 * n2(vBp.xy * 2.6 + vBp.z * 1.7);
-      if (tId == 5) diffuseColor.rgb *= .86 + .24 * texture2D(tNoise, vPat.xy * .045).a; }`,
+      if (tId == 5) diffuseColor.rgb *= .86 + .24 * texture2D(tNoise, vPat.xy * .045).a;
+      /* white wool, white hair and pale skin keep their folds in full sun */
+      float hi = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)); diffuseColor.rgb *= 1. - (tId == 4 ? .1 : tId == 3 ? .3 : .22) * smoothstep(.4, .95, hi); }`,
   fLight: `{ vec3 vv = normalize(vViewPosition), sd = normalize((viewMatrix * vec4(uSunDir, 0.)).xyz), hv = normalize(sd + vv); float day = 1. - uNight * .8, nh = max(dot(normal, hv), 0.), lit = dot(outgoingLight, vec3(.4)) / max(dot(diffuseColor.rgb, vec3(.4)), .001), sh = 1. - smoothstep(.12, .75, lit), fz = pow(1. - max(dot(normal, vv), 0.), 2.5);
       outgoingLight += diffuseColor.rgb * (tId == 4 ? vec3(.3, .15, .1) : vec3(.07, .06, .06)) * sh * (.62 + .38 * day);
       if (tId == 4) outgoingLight += vec3(.1, .085, .075) * pow(nh, 16.) * day * smoothstep(.2, .7, lit);
       if (tId == 1 || tId == 6) outgoingLight += (diffuseColor.rgb * .5 + .012) * fz * smoothstep(.05, .5, lit);
       if (tId == 3) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), tg = normalize(up - normal * dot(up, normal) + vec3(1e-4)); float th = dot(tg, hv) + (n2(vec2(vPat.x * .043, .3)) - .5) * .34, an = sqrt(max(0., 1. - th * th)), bk = smoothstep(-.1, .5, dot(normal, sd)); outgoingLight += ((diffuseColor.rgb + .02) * .5 * pow(an, 22.) + (diffuseColor.rgb * .4 + .05) * .34 * pow(an, 90.)) * bk * day * smoothstep(.2, .8, lit); }
-      if (tId == 5) outgoingLight += (vec3(.2) * pow(nh, 40.) + (diffuseColor.rgb * .5 + .03) * pow(nh, 7.) + .05 * fz) * day * smoothstep(.15, .7, lit); if (tId == 7) outgoingLight += (diffuseColor.rgb * .8 + .1) * pow(nh, 14.) * day; if (tId == 8) outgoingLight += (diffuseColor.rgb * .6 + .04) * pow(nh, 7.) * day;
+      if (tId == 5) outgoingLight += (vec3(.16) * pow(nh, 40.) + (diffuseColor.rgb * .5 + .008) * pow(nh, 7.) + .02 * fz) * day * smoothstep(.15, .7, lit); if (tId == 7) outgoingLight += (diffuseColor.rgb * .8 + .1) * pow(nh, 14.) * day; if (tId == 8) outgoingLight += (diffuseColor.rgb * .6 + .04) * pow(nh, 7.) * day;
       outgoingLight += diffuseColor.rgb * vec3(.13, .15, .2) * uNight;
       outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight); }` });
 /* Carved wood (0) and beasts keep a little of the knife's flat planes; skin, hair and cloth are round, and cloth has its small creases (a slope read from the noise picture, only near) */
