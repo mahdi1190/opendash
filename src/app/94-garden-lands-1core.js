@@ -428,12 +428,15 @@ function gardenMoveHere() {
   // Only the page does this: Node readers (MCP, agents) never write the garden.
   if (typeof document === 'undefined' || typeof state === 'undefined' || !state || typeof window.gardenMoveToVale !== 'function') return false;
   const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.movedFor === GARDEN_WORLD.lh) return false;
-  _gd.movedFor = GARDEN_WORLD.lh;
+  _gd.movedFor = GARDEN_WORLD.lh; const old = [Number(g.seen.world) || 1, g.seen.worldLayout];
   const r = window.gardenMoveToVale(g, GardenIslandLayout, { plant: gardenPlant, decor: gardenDecor, feature: id => GARDEN_LAND_FEATURES.find(f => f.id === id) || GARDEN_PROPS.find(p => p.id === id) });
   if (!r) return false;
   state.garden = r.garden; _gdG(); _gd.undo = [];
-  if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = GARDEN_WORLD.start.x + 0.5; _gw.py = GARDEN_WORLD.start.y + 0.5; _gw.path = []; }
-  if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); } catch (e) { /* private mode */ } }
+  // you stand where you stood, on the same ground (underground, overhead or never saved: the start)
+  let at = null; try { const q = typeof GW_POS_KEY !== 'undefined' && old[0] >= 3 && JSON.parse(localStorage.getItem(GW_POS_KEY + '.v' + old[0] + '.' + old[1]) || 'null'); if (q && !q.pl) at = r.to(q.x, q.y); } catch (e) { /* the start */ }
+  if (!at) at = { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 };
+  if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = at.x; _gw.py = at.y; _gw.path = []; }
+  if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); localStorage.setItem(GW_POS_KEY + '.v' + GARDEN_WORLD.v + '.' + GARDEN_WORLD.lh, JSON.stringify({ wv: GARDEN_WORLD.v, lh: GARDEN_WORLD.lh, x: at.x, y: at.y })); } catch (e) { /* private mode */ } }
   _gdSave();
   gardenMoveNote();
   return true;
