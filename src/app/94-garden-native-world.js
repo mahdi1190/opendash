@@ -1478,6 +1478,7 @@ window.GardenNativeWorld = (function () {
     function sortObjects() { if (!sorted) return; discoverSpecialMainActors(); (objects._inner || objects.target).sort('depth'); (rootNode._inner || root).sort('depth'); sorted = false; }
     function walkTo(pt, then, opts) {
       opts = opts || {}; if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+      if (typeof gardenTopWalk === 'function' && gardenTopWalk(pt, then, opts)) return true;   // (up on something: along it, or down first)
       if (typeof gardenTripTo === 'function') { const trip = gardenTripTo(pt, then, opts); if (trip != null) return trip; }   // (map v6) a spot on another floor: by its ladder or its steps
       const target = _gwFree(pt.x, pt.y) ? { x: pt.x, y: pt.y } : _gwNearestFreePt(pt.x, pt.y, opts.radius || 3);
       if (!target) { _gw.path = []; _gw.then = null; _gw.goal = null; return false; }

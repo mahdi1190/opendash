@@ -13,11 +13,13 @@
    draws it for you and for your friends ('mv' in the live rules).
    ============================================================ */
 const LEAP = Object.freeze({ reach: .95, reachRun: 1.7, vault: 1.25, clamber: 2.15, step: .45, mantle: 1.75, cliff: 11, gap: 3.1, gapRun: 4.4, drop: 3.2, dive: 6, far: 9 });
-const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive']);
+const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off']);
 const _lp = { r: null, carry: 0 };
 /** How high the ground (or the boards, on another floor) is drawn here. */
 function _lpH(x, y, s) { try { const V = window.Vale3D; if (V && V.stand && V.height) { const h = V.stand(x, y, s || 0); if (Number.isFinite(h)) return h; } } catch (e) { /* flat */ } return 0; }
 function _lpWater(x, y) { try { const V = window.Vale3D; if (V && V.waterY) return V.waterY(x, y); } catch (e) { /* flat */ } return -.3; }
+/** How high the top of the thing at p stands, 0 for none (94-garden-zz-7tops.js). */
+function _tpH(p) { const F = _tpFoot(p.x, p.y); return F ? F.h : 0; }
 /** Is there land at (x, y) that you may not enter yet? */
 function _lpShut(x, y) { const z = _gi6At(gardenIslandCells6(), 'zone', x, y); return !!z && !_GD_LAND.has('zn-' + z); }
 /** Room enough to stand and to walk off again. */
@@ -68,17 +70,20 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 }
 const _lpC = v => Math.max(0, Math.min(1, v)), _lpE = v => { v = _lpC(v); return v * v * (3 - 2 * v); };
 /** The way itself, for whoever takes it: from `from` to `to` on floor s, over something `h` high. A friend's screen works out the same one. */
-function _lpRide(kind, from, to, h, s) {
-  const dx = to.x - from.x, dz = (to.y - from.y) * .8, d = Math.hypot(dx, dz), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d, h, g0: _lpH(from.x, from.y, s), g1: kind === 'dive' ? _lpWater(to.x, to.y) - .1 : _lpH(to.x, to.y, s), yaw: d > .05 ? Math.atan2(dx, dz) : null, d0: d * .3 };
+function _lpRide(kind, from, to, h, s, top) {
+  const dx = to.x - from.x, dz = (to.y - from.y) * .8, d = Math.hypot(dx, dz), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d, h, g0: top && _tpH(from) || _lpH(from.x, from.y, s), g1: kind === 'dive' ? _lpWater(to.x, to.y) - .1 : (kind === 'up' || kind === 'across') && _tpH(to) || _lpH(to.x, to.y, s), yaw: d > .05 ? Math.atan2(dx, dz) : null, d0: d * .3 };
   for (let q = .1; q < d; q += .1) if (!_gwFree(from.x + dx * q / d, from.y + (to.y - from.y) * q / d)) { R.d0 = q; break; } R.d0 = Math.max(.1, Math.min(R.d0, d - .3));
   if (kind === 'climb' || kind === 'descend') { let l = 0, a = R.g0; R.P = [[0, 0, a]]; const n = Math.max(2, Math.ceil(d / .15)); for (let i = 1; i <= n; i++) { const q = i / n, b = _lpH(from.x + dx * q, from.y + (to.y - from.y) * q, s); l += Math.hypot(d / n, (b - a) * 1.25); R.P.push([l, q, b]); a = b; } R.len = l; }
+  if (kind === 'up') { for (let q = .1; q < R.d0; q += .1) { const F = _tpFoot(from.x + dx * q / d, from.y + (to.y - from.y) * q / d); if (F && F.h > R.g0 + .3) { R.d0 = Math.max(.08, q); break; } } const r = R.g1 - R.g0; R.low = r < .8; R.T = R.low ? .46 + r * .2 : .14 + Math.max(0, r - .55) / 1.9 + .58; R.a = .14 / R.T; R.b = 1 - .58 / R.T; return R; }
   const fall = Math.max(0, R.g0 - R.g1);
-  R.T = kind === 'hop' ? d > .2 ? .5 + d * .06 : .55 : kind === 'leap' ? .5 + d * .09 : kind === 'vault' ? .6 + d * .07 : kind === 'clamber' ? 1.35 + d * .1 : kind === 'mantle' ? 1.0 : kind === 'drop' ? .5 + Math.sqrt(fall) * .2 + d * .04 : kind === 'dive' ? .6 + Math.sqrt(fall) * .2 + d * .03 : .4 + R.len / 2.4; return R;
+  R.T = kind === 'across' ? .5 + d * .08 + fall * .06 : kind === 'off' ? .42 + Math.sqrt(fall) * .24 + d * .05 : kind === 'hop' ? d > .2 ? .5 + d * .06 : .55 : kind === 'leap' ? .5 + d * .09 : kind === 'vault' ? .6 + d * .07 : kind === 'clamber' ? 1.35 + d * .1 : kind === 'mantle' ? 1.0 : kind === 'drop' ? .5 + Math.sqrt(fall) * .2 + d * .04 : kind === 'dive' ? .6 + Math.sqrt(fall) * .2 + d * .03 : .4 + R.len / 2.4; return R;
 }
 /** The body, q done: where, how high (g, the ground's own height), the pose and how far through it (k), and which way it looks. */
 function gardenLeapBody(R, q) {
   q = _lpC(q); const D = R.d, at = m => ({ x: R.from.x + (R.to.x - R.from.x) * (D ? m / D : 0), y: R.from.y + (R.to.y - R.from.y) * (D ? m / D : 0) }), k = R.kind; let m, g, pose, p = q, yaw = R.yaw;
-  if (k === 'climb' || k === 'descend') {
+  if (k === 'up' && !R.low) {
+    const near = Math.max(0, R.d0 - .14), r = R.g1 - R.g0; if (q < R.a) { m = near * _lpE(q / R.a); g = R.g0; pose = 'idle'; } else if (q < R.b) { const u = _lpC((q - R.a) / (R.b - R.a)); m = near; g = R.g0 + Math.max(.1, r - .55) * u; pose = 'climbup'; } else { const u = _lpC((q - R.b) / (1 - R.b)); m = near + (D - near) * _lpE(u * 1.15); g = R.g1 - Math.min(.55, r - .1) * (1 - _lpE(u * 1.7)); pose = 'mantle'; p = u; }
+  } else if (k === 'climb' || k === 'descend') {
     const w = q * R.len; let i = 1; while (i < R.P.length - 1 && R.P[i][0] < w) i++; const a = R.P[i - 1], b = R.P[i], f = _lpC((w - a[0]) / Math.max(.001, b[0] - a[0])), steep = Math.abs(b[2] - a[2]) / Math.max(.01, (b[1] - a[1]) * D), up = b[2] >= a[2];
     m = (a[1] + (b[1] - a[1]) * f) * D; g = a[2] + (b[2] - a[2]) * f; const on = steep > .9; if (on && yaw != null) { if (!up) yaw += Math.PI; m += up ? -.12 : .12; }
     pose = on ? up ? 'climbup' : 'climbdown' : 'idle'; return Object.assign(at(Math.max(0, Math.min(D, m))), { g, pose, k: p, yaw, on });
@@ -90,12 +95,12 @@ function gardenLeapBody(R, q) {
   } else if (k === 'mantle') {
     const near = Math.max(0, R.d0 - .1), r = R.g1 - R.g0; if (q < .16) { m = near * _lpE(q / .16); g = R.g0; pose = 'idle'; } else if (q < .5) { const u = _lpE((q - .16) / .34); m = near; g = R.g0 + Math.max(.1, r - .55) * u; pose = 'climbup'; } else { const u = _lpE((q - .5) / .4); m = near + (D - near) * u; g = R.g1 - Math.min(.55, r - .1) * (1 - _lpE(u * 1.5)); pose = 'mantle'; p = (q - .5) / .5; }
   } else {
-    const a = k === 'dive' ? .14 : k === 'drop' ? .1 : .06, z = k === 'dive' ? 1 : .86, u = _lpC((q - a) / (z - a)); m = D * (k === 'hop' || k === 'leap' ? _lpC(q / z) : .12 * _lpC(q / a) * (a ? 1 : 0) + .88 * u); if (D < .05) m = 0;
-    const half = (R.g0 + R.g1) / 2, arc = k === 'vault' ? Math.max(.34, R.g0 + R.h - half - .28) : k === 'leap' ? Math.max(.34 + D * .07, R.g0 + R.h - half + .16) : k === 'hop' ? .5 + D * .05 : 0;
-    if (k === 'drop' || k === 'dive') { const r = R.g1 - R.g0, v = k === 'dive' ? 1.5 : .9; g = R.g0 + v * u - (v - r) * u * u; } else g = R.g0 + (R.g1 - R.g0) * u + arc * 4 * u * (1 - u);
-    pose = k === 'dive' ? 'diving' : k === 'vault' ? 'vault' : k === 'drop' ? 'dropdown' : D > .4 ? 'leap' : 'jumpup';
+    const a = k === 'dive' ? .14 : k === 'drop' ? .1 : .06, z = k === 'dive' ? 1 : .86, u = _lpC((q - a) / (z - a)); m = D * (k === 'hop' || k === 'leap' || k === 'up' || k === 'across' ? _lpC(q / z) : .12 * _lpC(q / a) * (a ? 1 : 0) + .88 * u); if (D < .05) m = 0;
+    const half = (R.g0 + R.g1) / 2, arc = k === 'up' ? .22 + (R.g1 - R.g0) * .3 : k === 'across' ? .3 + D * .1 + Math.max(0, R.g1 - R.g0) * .35 : k === 'vault' ? Math.max(.34, R.g0 + R.h - half - .28) : k === 'leap' ? Math.max(.34 + D * .07, R.g0 + R.h - half + .16) : k === 'hop' ? .5 + D * .05 : 0;
+    if (k === 'drop' || k === 'dive' || k === 'off') { const r = R.g1 - R.g0, v = k === 'dive' ? 1.5 : .9; g = R.g0 + v * u - (v - r) * u * u; } else g = R.g0 + (R.g1 - R.g0) * u + arc * 4 * u * (1 - u);
+    pose = k === 'dive' ? 'diving' : k === 'vault' ? 'vault' : k === 'drop' || k === 'off' && R.g0 - R.g1 > .5 ? 'dropdown' : D > .4 ? 'leap' : 'jumpup';
   }
-  const o = Object.assign(at(m), { pose, k: _lpC(p), yaw }); if (k !== 'dive' && !_ghtWet(o.x, o.y)) g = Math.max(g, _lpH(o.x, o.y, R.s)); o.g = g; return o;
+  const o = Object.assign(at(m), { pose, k: _lpC(p), yaw }); if (k !== 'dive' && k !== 'across' && !_ghtWet(o.x, o.y)) g = Math.max(g, _lpH(o.x, o.y, R.s)); o.g = g; return o;
 }
 /** Go: Space was pressed. False when Space has something else to do. */
 function gardenLeapKey(ev) {
@@ -105,19 +110,19 @@ function gardenLeapKey(ev) {
   if (ev && ev.repeat) return true;
   const keys = _gw.keys, W = GARDEN_WORLD, kx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), ky = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0), going = !!(kx || ky) || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
   if (kx || ky) { ux = kx * W.cellW; uz = ky * W.cellH; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
-  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25), P = gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); gardenLeapGo(P); return true;
+  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25), P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {
-  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = _lpRide(P.kind, from, P, P.h, s); _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
+  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = _lpRide(P.kind, from, P, P.h, s, _tops.on); _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
   if (typeof _gaFace === 'function' && R.yaw != null) _gaFace(Math.atan2((P.y - from.y) * GARDEN_WORLD.cellH, (P.x - from.x) * GARDEN_WORLD.cellW) * 180 / Math.PI);
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.netting = null; if (typeof _ga !== 'undefined' && _ga.el) _ga.el.hidden = true; try { gardenSfx('hop'); } catch (e) { /* quiet */ } _gwEnsureLoop();
   try { gardenLiveFx('mv', P.kind, { x: Math.floor(from.x), y: Math.floor(from.y), pc: [Math.round(P.x * 10), Math.round(P.y * 10), 0], n: Math.max(0, Math.min(999, Math.round(P.h * 100))) }); } catch (e) { /* alone */ }
 }
 /** Each frame: true while the leap has you. */
 function gardenLeapFrame(dt) {
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const F = A.leap6; if (!F) continue; F.t += dt / F.T; const b = gardenLeapBody(F, F.t); A.x = b.x; A.y = b.y; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= 1) { A.leap6 = null; A.x = F.to.x; A.y = F.to.y; } }
+  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const F = A.leap6; if (!F) continue; F.t += dt / F.T; const b = gardenLeapBody(F, F.t); A.x = b.x; A.y = b.y; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= 1) { A.leap6 = null; A.top = F.kind === 'up' || F.kind === 'across'; A.x = F.to.x; A.y = F.to.y; } }
   const R = _lp.r; if (!R) return false; R.t += dt / R.T; const b = gardenLeapBody(R, R.t); _gw.px = b.x; _gw.py = b.y; _gw.moving = false;
-  if (R.t >= 1) { _lp.r = null; _gw.px = R.to.x; _gw.py = R.to.y; _gw.gq = null; _gw.reach = null; _gwSaveSoon(); if (R.kind === 'dive') gardenHeightSwimHere(R.from); }
+  if (R.t >= 1) { _lp.r = null; _gw.px = R.to.x; _gw.py = R.to.y; _gw.gq = null; _gw.reach = null; _gwSaveSoon(); gardenTopLand(R); if (R.kind === 'dive') gardenHeightSwimHere(R.from); }
   return true;
 }
 /** How a body on its way over something is drawn: yours, or friend A's. Null when it is not. */
@@ -125,4 +130,4 @@ function gardenLeapNow(A) { const R = A ? A.leap6 : _lp.r; return R ? gardenLeap
 /** The pace you land with, when you are still holding the way you were going. */
 function gardenLeapCarry() { const c = _lp.carry; if (_lp.r) return 0; _lp.carry = 0; return _gw.keys && _gw.keys.size ? c : 0; }
 /** A friend jumped (their 'mv'). */
-function gardenLeapHeard(A, ev) { if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) return; A.leap6 = _lpRide(ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0); }
+function gardenLeapHeard(A, ev) { if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) return; A.leap6 = _lpRide(ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0, !!A.top); }

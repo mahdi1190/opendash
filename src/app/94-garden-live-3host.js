@@ -143,6 +143,7 @@ function _glhWalk(A, ev) {
     const m = gardenHere();
     if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || ev.x < 0 || ev.y < 0 || ev.x >= GARDEN_WORLD.cols || ev.y >= GARDEN_WORLD.rows || gardenZoneLockOf(ev.x, ev.y, m.areas)) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }
   }
+  if (A.top || A.leap6) { _gllWalkVia(A, null, ev.x, ev.y); if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}) }); return; }   // (up on something: straight along it)
   let way = null, routeTried = false;
   const t = Date.now();   // clock-ok: spacing the sums
   // (a hidden tab draws nothing, so the figure is not where it was: it would be routed from an old place, and everyone would see it walk back)
