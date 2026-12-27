@@ -26,6 +26,8 @@ function civicWear(kind, seed) {
 
 /* ---------- three houses with an inside ---------- */
 const CV_HALLUSE = Object.freeze({ guildhall: 'guildhall', 'mark-guildhall': 'guildhall', court: 'guildhall', 'watch-house': 'watch', police: 'watch', printer: 'echo' });
+/** The hall behind a door of this use. A paper has one house: where a town has other printers, only the lot that carries the hall's own name leads into it. */
+function cvHallAt(use, lot) { const h = CV_HALLUSE[use]; if (h !== 'echo') return h; const id = lot && lot.id || lot, l = id && cityPlan().lots.find(q => q.id === id); return l && l.name === VENUE_HALLS.echo.name ? h : undefined; }
 if (typeof vnHall === 'function') {
   const at = (id, x, z, tip) => ({ id, x, z, tip });
   vnHall('guildhall', { name: 'The Guildhall', w: 17, walk: { x0: -7.9, x1: 7.9, z0: -6.9, z1: -.35 }, units: [], blocks: [[-2.6, -3.95, 2.9, .75], [5.4, -4.7, 1.1, .5], [-7.3, -4.4, .5, .5]], bg: '#1c1510', say: 'Five chairs at one table, and a long bench for everybody else.', how: 'Walk up to the table to be heard. The clerk has the ledger. The mayor’s end is on the right.',
@@ -38,7 +40,7 @@ if (typeof vnHall === 'function') {
   vnHall('echo', { name: 'The Fleet Echo', w: 12, walk: { x0: -5.4, x1: 5.4, z0: -5.7, z1: -.35 }, units: [], blocks: [[2.2, -3.7, 1.7, .95], [-3.4, -4.4, 1.0, .5]], bg: '#191512', say: 'It smells of ink, oil and somebody’s lunch.', how: 'The paper is on the press. The editor is behind his own opinions.',
     extra: () => [at('cv-read', 2.2, -2.3, 'Read today’s Echo'), at('cv-editor', -3.4, -3.5, civicOffice('editor').mine ? 'Sit down in your chair' : 'Talk to the editor'), at('cv-poster', 5, -5, 'Ask what posters cost')], act: (S, id) => { if (id === 'cv-read') civicBook('echo'); else if (id === 'cv-editor') civicSlant(); else civicBook('vote'); } });
   /* eslint-disable no-func-assign */
-  { const f = gardenVenueFor; gardenVenueFor = function (use) { const h = CV_HALLUSE[use], own = f.apply(this, arguments); if (own || !h) return own; const H = VENUE_HALLS[h]; return { use: h, id: H.id, name: H.name, games: [], room: H.room, enter: () => gardenRoomGo(H.room, true) }; }; }
+  { const f = gardenVenueFor; gardenVenueFor = function (use, lot) { const h = cvHallAt(use, lot), own = f.apply(this, arguments); if (own || !h) return own; const H = VENUE_HALLS[h]; return { use: h, id: H.id, name: H.name, games: [], room: H.room, enter: () => gardenRoomGo(H.room, true) }; }; }
   /* eslint-enable no-func-assign */
 }
 
@@ -47,7 +49,7 @@ if (typeof vnHall === 'function') {
 function civicTins() { if (_cvh.tins && _cvh.tinsOf === _cvs.spotOf && _cvs.doors) return _cvh.tins; const D = civicDoors(); _cvh.tinsOf = _cvs.spotOf; return _cvh.tins = D.filter(d => d.use === 'clinic' || d.use === 'soup-kitchen').map(d => ({ use: d.use, at: d.at, x: d.wx + d.nx * .45 - d.ny * 1.25, y: d.wy + d.ny * .45 + d.nx * 1.25, nx: d.nx, ny: d.ny })); }
 /** The street doors of the city's own houses: {x, y, use, hall}. The guildhall is a landmark: its door is under the open hall, in the landmark's own measure (57 MARKS: door). */
 function civicWays() {
-  const P = typeof window !== 'undefined' && window.GardenCity7 || null; if (_cvh.ways && _cvh.waysOf === P) return _cvh.ways; const L = []; if (!P) return L; for (const d of civicDoors()) if (CV_HALLUSE[d.use]) L.push({ x: d.x, y: d.y, use: d.use, hall: CV_HALLUSE[d.use] });
+  const P = typeof window !== 'undefined' && window.GardenCity7 || null; if (_cvh.ways && _cvh.waysOf === P) return _cvh.ways; const L = []; if (!P) return L; for (const d of civicDoors()) if (cvHallAt(d.use, d.lot)) L.push({ x: d.x, y: d.y, use: d.use, hall: CV_HALLUSE[d.use] });
   for (const m of P.marks || []) if (CV_HALLUSE[m.kind]) { const a = (m.turn || 0) * Math.PI / 180, [dx, dz] = CV_MARKDOOR[m.kind] || [0, m.foot[1] / 2 + .6]; L.push({ x: m.at[0] + dx * Math.cos(a) + dz * Math.sin(a), y: m.at[1] + (dz * Math.cos(a) - dx * Math.sin(a)) / .8, use: m.kind, hall: CV_HALLUSE[m.kind] }); }
   _cvh.waysOf = P; return _cvh.ways = L;
 }

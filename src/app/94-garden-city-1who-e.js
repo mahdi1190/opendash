@@ -156,7 +156,7 @@ city({
     asleep: ['...only five, sir... no, I could not say who...'], note: ['Five minutes, at the baths! Sit in the chair, say what you like, I shall hear it later.'], leaving: ['Beautiful. Turn round once. Beautiful. And my regards to the one you did not mention.'] } });
 city({
   id: 'wendel-stroop', name: 'Wendel Stroop', age: 62, trade: 'postmaster', base: 'keeper', temper: 'wistful',
-  look: { person: { skin: 's0', hair: 'short', hairCol: 'h7', eyes: 'sleepy', eyeCol: 'blue', brows: 'bushy', mouth: 'small', facial: 'chops', build: 'slim', top: 'shirt', topCol: 'cream', outer: 'trench', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy' }, tall: 1.05, stoop: .35 },
+  look: { person: { skin: 's0', hair: 'short', hairCol: 'h6', eyes: 'sleepy', eyeCol: 'blue', brows: 'bushy', mouth: 'small', facial: 'chops', build: 'slim', top: 'shirt', topCol: 'cream', outer: 'trench', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy' }, tall: 1.05, stoop: .35 },
   voice: { pitch: .9, pace: 2.5, grain: 'breathy' }, home: { town: 'orrinbridge', use: 'post', kind: 'over', room: 'hallparlour', style: 'plain', plate: 'Stroop, over the Post Office. By hand, if possible.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'letters', name: 'The pigeonholes', look: 'Forty-eight, one for each street. The forty-ninth has no label. It is the only one that is full.', says: 'Those are to people who were there when it was written.' },
@@ -207,7 +207,7 @@ city({
     asleep: ['...no, cross that out...'], note: ['Out, gathering. If it is urgent, say it to their face. It costs nothing, and it is dreadful.'], leaving: ['How shall we end? “With warm regards.” No. Just go. That is the best of them.'] } });
 city({
   id: 'marthe-eskil', name: 'Marthe Eskil', age: 66, trade: 'glassblower’s widow', base: 'widow', temper: 'warm',
-  look: { person: { skin: 's0', hair: 'braids', hairCol: 'h7', eyes: 'happy', eyeCol: 'greygreen', brows: 'soft', mouth: 'smile', marks: 'none', build: 'stout', top: 'cardigan', topCol: 'grey', bottom: 'midi', bottomCol: 'black', shoes: 'slippers', shoesCol: 'charcoal', scarf: 'plain', scarfCol: 'black' }, tall: .93, stoop: .2 },
+  look: { person: { skin: 's0', hair: 'braids', hairCol: 'h5', eyes: 'happy', eyeCol: 'greygreen', brows: 'soft', mouth: 'smile', marks: 'none', build: 'stout', top: 'cardigan', topCol: 'grey', bottom: 'midi', bottomCol: 'black', shoes: 'flats', shoesCol: 'charcoal', scarf: 'plain', scarfCol: 'black' }, tall: .93, stoop: .2 },
   voice: { pitch: .96, pace: 2.6, grain: 'breathy' }, home: { town: 'orrinbridge', kind: 'flat', near: ['lane', 'water'], up: .5, room: 'oneroom', style: 'tidy', plate: 'N. & M. Eskil', open: 'always' },
   belongings: [
     { at: 'bedside', model: 'jar-odd', name: 'A glass bubble', look: 'The size of a plum, sealed, sitting on a folded handkerchief. There is nothing in it. There is a nick in the foot, like a comma.', again: 'Still full.', says: 'That is Nils, breathing out. It was on the bench when he went in. You can come close, only do not shout.' },
@@ -233,7 +233,7 @@ city({
     asleep: ['...you have got all the blanket...'], note: ['At the churchyard, telling him the news. Go in and sit. He is no trouble.'], leaving: ['He says, go carefully. I say so too. That makes two of us, and it is not often.'] } });
 city({
   id: 'ignatius-bole', name: 'Ignatius Bole', age: 71, trade: 'tattooist', base: 'keeper', temper: 'dry',
-  look: { person: { skin: 's10', hair: 'bald', hairCol: 'h7', eyes: 'sleepy', eyeCol: 'dark', brows: 'thin', mouth: 'smirk', facial: 'long', build: 'slim', top: 'shirt', topCol: 'white', pattern: 'stripes', patCol: 'navy', outer: 'gilet', outerCol: 'black', bottom: 'trousers', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'black', earrings: 'hoops' }, tall: 1.0, stoop: .25 },
+  look: { person: { skin: 's10', hair: 'bald', hairCol: 'h6', eyes: 'sleepy', eyeCol: 'dark', brows: 'thin', mouth: 'smirk', facial: 'long', build: 'slim', top: 'shirt', topCol: 'white', pattern: 'stripes', patCol: 'navy', outer: 'gilet', outerCol: 'black', bottom: 'trousers', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'black', earrings: 'hoops' }, tall: 1.0, stoop: .25 },
   voice: { pitch: .7, pace: 2.8, grain: 'gravel' }, home: { town: 'orrinbridge', use: 'tattoo', kind: 'over', room: 'oneroom', style: 'seafaring', plate: 'I. Bole. Think about it on the stairs.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'ledger', name: 'The book of second thoughts', look: 'Names, and what he turned them into. ROSA became a rose. BERTHOLD became a steamship. Beside JIM he has written: “nothing to be done. Moustache?”', says: 'A long name is a steamship. A short one is a bird. Marry somebody with syllables, I tell them.' },
@@ -259,7 +259,7 @@ city({
     asleep: ['...hold still, love... hold still...'], note: ['Shut. If you still want it tomorrow, it was a good idea.'], leaving: ['Keep it dry for a week. Whatever it is that you have got.'] } });
 city({
   id: 'rosalba-keech', name: 'Rosalba Keech', age: 51, trade: 'brewer', base: 'keeper', temper: 'warm',
-  look: { animal: 'bear', coat: '#7a3b2c', style: 'dress', hat: 'scarf', trim: '#d29a28', prop: 'none', tall: 1.04 }, voice: { pitch: .74, pace: 4.2, grain: 'gravel' }, home: { town: 'orrinbridge', use: 'brewery', kind: 'over', room: 'kitchen', style: 'workshop', plate: 'KEECH! Come up!', open: 'always' },
+  look: { animal: 'bear', coat: '#8a6a2a', style: 'apron', hat: 'scarf', trim: '#b83a2a', prop: 'none', tall: 1.04 }, voice: { pitch: .74, pace: 4.2, grain: 'gravel' }, home: { town: 'orrinbridge', use: 'brewery', kind: 'over', room: 'kitchen', style: 'workshop', plate: 'KEECH! Come up!', open: 'always' },
   belongings: [
     { at: 'counter', model: 'parcel', name: 'A crate, nailed down', look: 'Addressed to Bellmere, for the cart at two in the morning. MACHINE PARTS, it says on the lid. It gurgles.', says: 'It is machine parts! In their juice!' },
     { at: 'counter', model: 'cup', name: 'The tasting mug', look: 'It holds as much as other people’s buckets. There is a line on it, and on the line: “that is enough, Rosalba”. The line is above the rim.' },
@@ -384,7 +384,7 @@ city({
     asleep: ['...no, love, it is meant to be cold...'], note: ['OPEN. Only I am on the pier. Shout, or help yourself, or both.'], leaving: ['Hold it upright, and do not look back at it, it drips when it is looked at!'] } });
 city({
   id: 'cordelia-arrowby', name: 'Cordelia Arrowby', age: 68, trade: 'bather, in principle', base: 'lodger', temper: 'dry',
-  look: { person: { skin: 's7', hair: 'bun', hairCol: 'h7', eyes: 'almond', eyeCol: 'blue', brows: 'thin', mouth: 'small', marks: 'none', build: 'slim', top: 'sailor', topCol: 'navy', outer: 'robe', outerCol: 'cream', bottom: 'pleated', bottomCol: 'navy', shoes: 'sandal', shoesCol: 'tan', hat: 'sunhat', hatCol: 'cream' }, tall: 1.02, stoop: .1 },
+  look: { person: { skin: 's7', hair: 'bun', hairCol: 'h6', eyes: 'almond', eyeCol: 'blue', brows: 'thin', mouth: 'small', marks: 'none', build: 'slim', top: 'sailor', topCol: 'navy', outer: 'robe', outerCol: 'cream', bottom: 'pleated', bottomCol: 'navy', shoes: 'sandal', shoesCol: 'tan', hat: 'sunhat', hatCol: 'cream' }, tall: 1.02, stoop: .1 },
   voice: { pitch: 1.02, pace: 2.9, grain: 'reedy' }, home: { town: 'sandlings', kind: 'flat', near: ['seaside', 'main'], up: .5, room: 'oneroom', style: 'tidy', plate: 'Miss Arrowby. At the beach. Presently at sea.', open: 'day' },
   belongings: [
     { at: 'floor', model: 'folded', name: 'A pile of clothes', look: 'A summer dress, gloves, stockings, folded exactly as they were found on the sand, twenty-nine summers ago. You look for the shoes. There are no shoes.', says: 'The police never asked about the shoes. I had an answer ready. I have it still, if you would like to hear it.' },
@@ -509,7 +509,7 @@ city({
     asleep: ['...still... quite still...'], note: ['In the dark room. If you open the door I shall lose a rowing club.'], leaving: ['Go slowly, and do not look back until the door. ...Yes. Like that. Everyone does it like that.'] } });
 city({
   id: 'brita-skaal', name: 'Brita Skaal', age: 70, trade: 'net mender', base: 'keeper', temper: 'wistful',
-  look: { person: { skin: 's6', hair: 'pony', hairCol: 'h7', eyes: 'almond', eyeCol: 'grey', brows: 'soft', mouth: 'neutral', marks: 'rosy', build: 'slim', top: 'jumper', topCol: 'forest', bottom: 'midi', bottomCol: 'charcoal', shoes: 'wellies', shoesCol: 'olive', hat: 'headscarf', hatCol: 'grey' }, tall: .95, stoop: .4 },
+  look: { person: { skin: 's6', hair: 'pony', hairCol: 'h6', eyes: 'almond', eyeCol: 'grey', brows: 'soft', mouth: 'neutral', marks: 'rosy', build: 'slim', top: 'jumper', topCol: 'forest', bottom: 'midi', bottomCol: 'charcoal', shoes: 'wellies', shoesCol: 'olive', hat: 'headscarf', hatCol: 'burgundy' }, tall: .95, stoop: .4 },
   voice: { pitch: .94, pace: 2.4, grain: 'gravel' }, home: { town: 'wennaport', use: 'net-loft', kind: 'over', room: 'workshop', style: 'seafaring', plate: 'SKAAL. Holes, and what goes round them.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'parcel', name: 'Brown paper, string', look: 'Cut into squares the size of a palm. Beside them a pencil, and a list of numbers from one to forty, with twenty-three struck out. There are no names.', says: 'Names I have not got. They had numbers on, so I send them as numbers. Somebody over there must have the names.' },
@@ -634,7 +634,7 @@ city({
     asleep: ['...and how are you... and how are you...'], note: ['On my rounds. If you feel faint, do so in the blue chair.'], leaving: ['Go gently. You are cured of whatever it was. If it returns, so must you.'] } });
 city({
   id: 'vivian-locke', name: 'Vivian Locke', age: 66, trade: 'invalid, by choice', base: 'gentry', temper: 'grand',
-  look: { person: { skin: 's7', hair: 'curly', hairCol: 'h7', eyes: 'almond', eyeCol: 'blue', brows: 'arched', mouth: 'grin', marks: 'rosy', lips: 'rose', build: 'average', dress: 'tea', dressCol: 'lilac', outer: 'robe', outerCol: 'cream', shoes: 'slippers', shoesCol: 'pink', scarf: 'silk', scarfCol: 'lilac', earrings: 'pearls' }, tall: 1.03 },
+  look: { person: { skin: 's7', hair: 'curly', hairCol: 'h5', eyes: 'almond', eyeCol: 'blue', brows: 'arched', mouth: 'grin', marks: 'rosy', lips: 'rose', build: 'average', dress: 'tea', dressCol: 'lilac', outer: 'robe', outerCol: 'cream', shoes: 'flats', shoesCol: 'plum', scarf: 'silk', scarfCol: 'lilac', earrings: 'pearls' }, tall: 1.03 },
   voice: { pitch: 1.1, pace: 3.4, grain: 'smooth' }, home: { town: 'bellmere', kind: 'flat', near: ['main', 'quay'], up: .7, room: 'sickroom', style: 'grand', plate: 'Mrs Locke. Knock softly. No, softer.', open: 'day' },
   belongings: [
     { at: 'floor', model: 'boots', name: 'Good walking shoes', look: 'Twenty-nine years old, and soled seven times. There is sand in the left seam. Bellmere is on a lake, and the shore is shingle.', says: 'I hardly walk at all. With my heart.' },
@@ -659,7 +659,7 @@ city({
     asleep: ['...not laughing... tell them...'], note: ['I am very low. I may be some time. If you have brought a cake, put it where I can reach it when I am better.'], leaving: ['Go, go. Remember me as I was. I shall be here on Tuesday.'] } });
 city({
   id: 'florian-vallot', name: 'Florian Vallot', age: 38, trade: 'dancing partner', base: 'musician', temper: 'wistful',
-  look: { animal: 'stag', coat: '#22242a', style: 'waistcoat', hat: 'none', trim: '#a8486a', prop: 'none', tall: 1.03 }, voice: { pitch: .84, pace: 2.6, grain: 'breathy' }, home: { town: 'bellmere', kind: 'flat', near: ['lane', 'main'], up: .9, room: 'oneroom', style: 'tidy', plate: 'F. Vallot. By the hour, or by the waltz.', open: 'day' },
+  look: { animal: 'stag', coat: '#22242a', style: 'coat', hat: 'none', trim: '#a8486a', prop: 'none', tall: 1.03 }, voice: { pitch: .84, pace: 2.6, grain: 'breathy' }, home: { town: 'bellmere', kind: 'flat', near: ['lane', 'main'], up: .9, room: 'oneroom', style: 'tidy', plate: 'F. Vallot. By the hour, or by the waltz.', open: 'day' },
   belongings: [
     { at: 'chest', model: 'purse', name: 'A fee', look: '“For professional services, room 14.” Seven years old. The envelope has been opened, and the money counted, and not one note is gone. His gloves have been darned nine times.', says: 'I keep meaning to be hungrier.' },
     { at: 'wall', model: 'ct-mirror', name: 'A tall mirror', look: 'There are two scratches on the ceiling above it. They are where his antlers go, when he bows. He has practised one bow, one single bow, until the plaster shows.', says: 'Half a step further back. You see? That would have been correct.' },
@@ -708,7 +708,7 @@ city({
     asleep: ['...just the one, then... just the one...'], note: ['Gone for lettuce. Real people know where to knock.'], leaving: ['Go by the lake. And brush your front. There. Now you look ill.'] } });
 city({
   id: 'ansa-withy', name: 'Ansa Withy', age: 77, trade: 'net mender, of the marsh', base: 'keeper', temper: 'blunt',
-  look: { person: { skin: 's1', hair: 'braids', hairCol: 'h7', eyes: 'almond', eyeCol: 'green', brows: 'arched', mouth: 'smirk', marks: 'sunkissed', build: 'slim', top: 'ruffle', topCol: 'turquoise', outer: 'apron', outerCol: 'plum', bottom: 'midi', bottomCol: 'emerald', shoes: 'sandal', shoesCol: 'tan', hat: 'flowers', earrings: 'bighoops', lips: 'red' }, tall: .96 },
+  look: { person: { skin: 's1', hair: 'braids', hairCol: 'h6', eyes: 'almond', eyeCol: 'green', brows: 'arched', mouth: 'smirk', marks: 'sunkissed', build: 'slim', top: 'ruffle', topCol: 'turquoise', outer: 'apron', outerCol: 'plum', bottom: 'midi', bottomCol: 'emerald', shoes: 'sandal', shoesCol: 'tan', hat: 'flowers', earrings: 'bighoops', lips: 'red' }, tall: .96 },
   voice: { pitch: .98, pace: 3.6, grain: 'gravel' }, home: { town: 'fleetsmouth', use: 'net-loft', kind: 'over', room: 'hallparlour', style: 'foreign', plate: 'ANSA WITHY. You were told wrong.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'rope', name: 'Knots on a board', look: 'All with five turns, and no two alike. There is a name in chalk by every one but the last. That one was sent by a grocer of Orrinbridge, who asks how old it is.', says: 'No. I did not answer. It is his mother’s. Let him go home and ask her.' },
@@ -733,7 +733,7 @@ city({
     asleep: ['...no... no, on the left of the house...'], note: ['No, I am not in. If I were in you would have heard about it.'], leaving: ['No. Not like that. Turn round at the door. ...There. Now I shall remember you.'] } });
 city({
   id: 'joss-merrow', name: 'Joss Merrow', age: 54, trade: 'ferryman', base: 'fisher', temper: 'guarded',
-  look: { animal: 'otter', coat: '#2f4a52', style: 'jumper', hat: 'cap', trim: '#c8b88a', prop: 'none' }, voice: { pitch: .76, pace: 2.6, grain: 'smooth' }, home: { town: 'fleetsmouth', kind: 'house', near: ['water', 'seaside'], up: 0, room: 'oneroom', style: 'seafaring', plate: 'Merrow. Ring for the boat. Ring again for me.', open: 'day' },
+  look: { animal: 'otter', coat: '#6a4030', style: 'coat', hat: 'wide', trim: '#3c5262', prop: 'none' }, voice: { pitch: .76, pace: 2.6, grain: 'smooth' }, home: { town: 'fleetsmouth', kind: 'house', near: ['water', 'seaside'], up: 0, room: 'oneroom', style: 'seafaring', plate: 'Merrow. Ring for the boat. Ring again for me.', open: 'day' },
   belongings: [
     { at: 'desk', model: 'letters', name: 'Forty letters', look: 'From Sandlings, in violet ink. Each has been read on the boat, and each has a thumb mark in river mud, low down on the left. Beside them lies a dictionary, open at “incorrigible”.', says: 'She writes it, I look it up. I look it up, and it is me.' },
     { at: 'desk', model: 'letter', name: 'His own first try', look: '“Dear Mrs Doone, the tide was” There are nine of these. In one he got as far as the weather.', says: 'It goes in as one thing. It comes out as the tide.' },
@@ -832,7 +832,7 @@ city({
     asleep: ['...thought to be... thought to be...'], note: ['The proprietor is believed to be out. Sources differ.'], leaving: ['Farewell. You were here, I shall tell people. They will ask me for proof.'] } });
 city({
   id: 'jerome-luce', name: 'Jerome Luce', age: 79, trade: 'last brother of the abbey', base: 'scholar', temper: 'warm',
-  look: { person: { skin: 's8', hair: 'norwood7', hairCol: 'h7', eyes: 'happy', eyeCol: 'brown', brows: 'bushy', mouth: 'grin', marks: 'rosy', build: 'stout', top: 'turtle', topCol: 'tweed', outer: 'robe', outerCol: 'chocolate', bottom: 'wide', bottomCol: 'chocolate', shoes: 'sandal', shoesCol: 'tan', earrings: 'none' }, tall: .94 },
+  look: { person: { skin: 's8', hair: 'norwood7', hairCol: 'h6', eyes: 'happy', eyeCol: 'brown', brows: 'bushy', mouth: 'grin', marks: 'rosy', build: 'stout', top: 'turtle', topCol: 'tweed', outer: 'robe', outerCol: 'chocolate', bottom: 'wide', bottomCol: 'chocolate', shoes: 'sandal', shoesCol: 'tan', earrings: 'none' }, tall: .94 },
   voice: { pitch: .74, pace: 2.1, grain: 'gravel' }, home: { town: 'abbotsmere', kind: 'house', near: ['abbey', 'quay'], up: 0, room: 'oneroom', style: 'poor', plate: 'Brother Jerome. Knock. I shall say little.', open: 'always' },
   belongings: [
     { at: 'desk', model: 'inkwell', name: 'Seven beans in a saucer', look: 'He moves one across for each word. By eight this morning five had gone over. He had met a dog.' },
@@ -882,7 +882,7 @@ city({
     asleep: ['...he is at market... he will not be long...'], note: ['Gone to tell the bees. If it is news, go round the side and tell them yourself.'], leaving: ['Safe home. They say so too. One of them says, left at the bridge.'] } });
 city({
   id: 'corentin-kol', name: 'Corentin Kol', age: 51, trade: 'mountain guide', base: 'farmer', temper: 'warm',
-  look: { person: { skin: 's9', hair: 'curly', hairCol: 'h2', eyes: 'round', eyeCol: 'dark', brows: 'thick', mouth: 'laugh', marks: 'sunkissed', facial: 'handlebar', build: 'broad', top: 'jumper', topCol: 'red', outer: 'leather', outerCol: 'tan', bottom: 'chinos', bottomCol: 'stone', shoes: 'hiking', shoesCol: 'tan', hat: 'trapper', hatCol: 'chocolate' }, tall: 1.05 },
+  look: { person: { skin: 's9', hair: 'curly', hairCol: 'h2', eyes: 'round', eyeCol: 'dark', brows: 'thick', mouth: 'laugh', marks: 'sunkissed', facial: 'handlebar', build: 'broad', top: 'jumper', topCol: 'red', outer: 'leather', outerCol: 'tan', bottom: 'chinos', bottomCol: 'stone', shoes: 'hiking', shoesCol: 'tan', hat: 'trapper', hatCol: 'forest' }, tall: 1.05 },
   voice: { pitch: .7, pace: 3.5, grain: 'smooth' }, home: { town: 'overfell', kind: 'house', near: ['alpine', 'village'], up: 0, room: 'hallparlour', style: 'plain', plate: 'C. KOL, GUIDE. To the top, very nearly.', open: 'day' },
   belongings: [
     { at: 'floor', model: 'boots', name: 'Two pairs of boots', look: 'One pair has been worn to paper. The other is a size larger, and new, and stands pointing at the door. The laces have been tied for fourteen years.', says: 'Those? Those are waiting for somebody.' },
@@ -907,7 +907,7 @@ city({
     asleep: ['...go on... I am just behind you...'], note: ['Gone up, with a party. Back before the top.'], leaving: ['Go down slowly! It is going down that... Slowly. Off with you!'] } });
 city({
   id: 'selma-raske', name: 'Dr Selma Raske', age: 62, trade: 'mountain doctor', base: 'keeper', temper: 'blunt',
-  look: { person: { skin: 's0', hair: 'bob', hairCol: 'h7', eyes: 'focused', eyeCol: 'lightblue', brows: 'thin', mouth: 'neutral', build: 'slim', top: 'shirt', topCol: 'white', outer: 'gilet', outerCol: 'charcoal', bottom: 'trousers', bottomCol: 'tweed', shoes: 'boot', shoesCol: 'black', glasses: 'rect', glassesCol: 'black' }, tall: 1.02 },
+  look: { person: { skin: 's0', hair: 'bob', hairCol: 'h5', eyes: 'focused', eyeCol: 'lightblue', brows: 'thin', mouth: 'neutral', build: 'slim', top: 'shirt', topCol: 'white', outer: 'gilet', outerCol: 'charcoal', bottom: 'trousers', bottomCol: 'tweed', shoes: 'boot', shoesCol: 'black', glasses: 'rect', glassesCol: 'black' }, tall: 1.02 },
   voice: { pitch: .9, pace: 4.5, grain: 'reedy' }, home: { town: 'skarnfoot', use: 'hospital', kind: 'over', room: 'sickroom', style: 'tidy', plate: 'Dr Raske. Bring all of it.', open: 'always' },
   belongings: [
     { at: 'counter', model: 'stamps', name: 'Luggage labels', look: 'She ties them to a button, for the porters below. “Left knee. Talks.” “Collarbone. Was told not to.” “Heart. Nothing broken. See that someone has tea with him.”' },
@@ -932,7 +932,7 @@ city({
     asleep: ['...yes, it is Karl... yes, I am here...'], note: ['Up at the second hut, with a rope and a leg. If it is urgent, press on it. I shall be back.'], leaving: ['Knees bent, going down. I do not want to see you here. That is a kind thing to say, in this house.'] } });
 city({
   id: 'clothilde-barrique', name: 'Clothilde Barrique', age: 72, trade: 'wine merchant', base: 'keeper', temper: 'grand',
-  look: { person: { skin: 's3', hair: 'bun', hairCol: 'h7', eyes: 'closed', brows: 'arched', mouth: 'small', lips: 'plum', build: 'broad', dress: 'tea', dressCol: 'burgundy', outer: 'cape', outerCol: 'black', shoes: 'heels', shoesCol: 'black', glasses: 'roundsun', glassesCol: 'black', earrings: 'drops' }, tall: 1.0 },
+  look: { person: { skin: 's3', hair: 'bun', hairCol: 'h6', eyes: 'closed', brows: 'arched', mouth: 'small', lips: 'plum', build: 'broad', dress: 'tea', dressCol: 'burgundy', outer: 'cape', outerCol: 'black', shoes: 'heels', shoesCol: 'black', glasses: 'roundsun', glassesCol: 'black', earrings: 'drops' }, tall: 1.0 },
   voice: { pitch: .86, pace: 2.5, grain: 'smooth' }, home: { town: 'vinery', use: 'wine', kind: 'over', room: 'hallparlour', style: 'grand', plate: 'Mme Barrique. She heard you at the gate.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'bottles', name: 'The Honest Cork', look: 'There are no labels. She has cut notches in the wax, with a thumbnail. One bottle has none. When you pick that one up she says “no”, from the next room.' },

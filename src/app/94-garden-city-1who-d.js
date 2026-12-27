@@ -47,7 +47,7 @@ city({
     asleep: ['...it was not on the list... it was not...'], note: ['Out. It is Wednesday, or it is being waited for.'], leaving: ['The door is to be closed gently. It has been slammed before, and by better people.'] } });
 city({
   id: 'fenella-marl', name: 'Fenella Marl', age: 69, trade: 'reads aloud, retired', base: 'widow', temper: 'dry',
-  look: { person: { skin: 's9', hair: 'topknot', hairCol: 'h5', eyes: 'lashes', eyeCol: 'greygreen', brows: 'thin', mouth: 'smirk', lips: 'plum', build: 'slim', top: 'ruffle', topCol: 'black', bottom: 'midi', bottomCol: 'plum', shoes: 'slippers', shoesCol: 'gold', earrings: 'drops', glasses: 'half', glassesCol: 'black', scarf: 'silk', scarfCol: 'teal' }, tall: .97, stoop: .15 },
+  look: { person: { skin: 's9', hair: 'topknot', hairCol: 'h5', eyes: 'lashes', eyeCol: 'greygreen', brows: 'thin', mouth: 'smirk', lips: 'plum', build: 'slim', top: 'ruffle', topCol: 'black', bottom: 'midi', bottomCol: 'plum', shoes: 'flats', shoesCol: 'black', earrings: 'drops', glasses: 'half', glassesCol: 'black', scarf: 'silk', scarfCol: 'teal' }, tall: .97, stoop: .15 },
   voice: { pitch: .84, pace: 3.0, grain: 'gravel' }, home: { kind: 'flat', near: ['lane', 'quay'], up: .5, room: 'salon', style: 'foreign', plate: '19. F. Marl. The other sort of visitor is thirty years late.', open: 'day' },
   belongings: [
     { at: 'table', model: 'newspaper', name: 'The Fleet Echo', look: 'Folded for reading aloud. Wherever it said “the marsh element” there is a small hole, cut with nail scissors, very neat.', says: 'I read it to a gentleman on Wednesdays. Some of it falls out. He has never asked me what.' },
@@ -461,7 +461,7 @@ city({
     asleep: ['...out... that is the last one out...'], note: ['On the round. Look up.'], leaving: ['I will give you a bit more light as far as the corner. Do not tell the council.'] } });
 city({
   id: 'jonas-eyer', name: 'Jonas Eyer', age: 66, trade: 'toymaker', base: 'keeper', temper: 'warm',
-  look: { person: { skin: 's2', hair: 'curly', hairCol: 'h6', eyes: 'happy', eyeCol: 'hazel', brows: 'bushy', mouth: 'small', facial: 'goatee', marks: 'rosy', build: 'stout', top: 'shirt', topCol: 'yellow', outer: 'apron', outerCol: 'teal', bottom: 'trousers', bottomCol: 'tweed', shoes: 'slippers', shoesCol: 'red', glasses: 'round', glassesCol: 'black', tie: 'bow', tieCol: 'red' }, tall: .94, stoop: .3 },
+  look: { person: { skin: 's2', hair: 'curly', hairCol: 'h6', eyes: 'happy', eyeCol: 'hazel', brows: 'bushy', mouth: 'small', facial: 'goatee', marks: 'rosy', build: 'stout', top: 'shirt', topCol: 'yellow', outer: 'apron', outerCol: 'teal', bottom: 'trousers', bottomCol: 'tweed', shoes: 'loafers', shoesCol: 'chocolate', glasses: 'round', glassesCol: 'black', tie: 'bow', tieCol: 'red' }, tall: .94, stoop: .3 },
   voice: { pitch: 1.12, pace: 3.4, grain: 'reedy' }, home: { use: 'toyshop', kind: 'over', room: 'workshop', style: 'workshop', work: 'ct-workbench', plate: 'EYER & STAFF. (Please knock. Some of the staff are nervous.)', open: 'day' },
   belongings: [
     { at: 'counter', model: 'soldiers', name: 'A box of soldiers', look: 'Twenty-three of them, and one lying down. He was made lying down, with his hands behind his head. He looks very comfortable.', says: 'He asked not to go. I thought, in one box out of all of them, one of them might be let off.' },
@@ -530,7 +530,7 @@ city({
     asleep: ['...seven... eight... get up... get up...'], note: ['SCRUBBING. FIGHTING. ONE OR THE OTHER.'], leaving: ['Chin in. Hands up. Good night.'] } });
 city({
   id: 'anna-grey', name: 'Anna Grey', age: 37, trade: 'newly arrived', base: 'lodger', temper: 'guarded',
-  look: { person: { skin: 's0', hair: 'wavy', hairCol: 'h1', eyes: 'lashes', eyeCol: 'violet', brows: 'arched', mouth: 'small', lips: 'nude', build: 'slim', top: 'cardigan', topCol: 'grey', bottom: 'midi', bottomCol: 'grey', shoes: 'flats', shoesCol: 'black', hat: 'headscarf', hatCol: 'grey', outer: 'trench', outerCol: 'stone' }, tall: 1.04 },
+  look: { person: { skin: 's0', hair: 'wavy', hairCol: 'h1', eyes: 'lashes', eyeCol: 'violet', brows: 'arched', mouth: 'small', lips: 'nude', build: 'slim', top: 'cardigan', topCol: 'grey', bottom: 'midi', bottomCol: 'grey', shoes: 'flats', shoesCol: 'black', hat: 'headscarf', hatCol: 'navy', outer: 'trench', outerCol: 'stone' }, tall: 1.04 },
   voice: { pitch: .9, pace: 2.9, grain: 'smooth' }, home: { kind: 'flat', near: ['lane', 'street'], up: .8, room: 'oneroom', style: 'plain', plate: 'A. Grey. (That is all of it.)', open: 'day' },
   belongings: [
     { at: 'table', model: 'cards', name: 'A pack of small cards', look: '“Good morning. Rain again. How is your mother?” The answers are on the back. In pencil she has marked where to breathe.', says: 'One wants to get it right. Everybody else seems to do it without looking.' },
@@ -760,7 +760,7 @@ city({
     asleep: ['...mind the... no... let him...'], note: ['In the cave. Do call down. I shall hear you. I shall be so pleased.'], leaving: ['Do come again. They mostly do. A quarter of a pound, for the way?'] } });
 city({
   id: 'isidore-bell', name: 'Isidore Bell', age: 62, trade: 'cooper', base: 'craftsman', temper: 'blunt',
-  look: { person: { skin: 's4', hair: 'buzz', hairCol: 'h7', eyes: 'almond', eyeCol: 'dark', brows: 'thick', mouth: 'neutral', facial: 'beard', build: 'broad', top: 'henley', topCol: 'oatmeal', outer: 'apron', outerCol: 'chocolate', bottom: 'trousers', bottomCol: 'black', shoes: 'boot', shoesCol: 'chocolate' }, tall: 1.06 },
+  look: { person: { skin: 's4', hair: 'buzz', hairCol: 'h5', eyes: 'almond', eyeCol: 'dark', brows: 'thick', mouth: 'neutral', facial: 'beard', build: 'broad', top: 'henley', topCol: 'oatmeal', outer: 'apron', outerCol: 'chocolate', bottom: 'trousers', bottomCol: 'black', shoes: 'boot', shoesCol: 'chocolate' }, tall: 1.06 },
   voice: { pitch: .6, pace: 2.3, grain: 'gravel' }, home: { use: 'cooper', kind: 'over', near: ['lane', 'quay', 'water'], room: 'workshop', style: 'workshop', work: 'ct-workbench', plate: 'BELL. Barrels.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'tools', name: 'An adze', look: 'The handle has worn into the shape of a hand. There is a second one beside it, a boy’s size, with an edge as good as new. It has been oiled every week for fifteen years.' , says: 'He left. It was in the way. It still is.' },
@@ -829,7 +829,7 @@ city({
     asleep: ['...it was coal... it was only coal...'], note: ['I am in. I am out.'], leaving: ['Go carefully, and nobody is waiting for you. I hope that you got two good ones.'] } });
 city({
   id: 'ulric-penhallow', name: 'Dr Ulric Penhallow', age: 48, trade: 'veterinary surgeon', base: 'nurse', temper: 'warm',
-  look: { person: { skin: 's3', hair: 'side', hairCol: 'h4', eyes: 'round', eyeCol: 'greygreen', brows: 'soft', mouth: 'small', facial: 'full', build: 'broad', top: 'shirt', topCol: 'sky', outer: 'gilet', outerCol: 'olive', bottom: 'trousers', bottomCol: 'tweed', shoes: 'wellies', shoesCol: 'olive', tie: 'bow', tieCol: 'mustard' }, tall: 1.05, stoop: .15 },
+  look: { person: { skin: 's3', hair: 'side', hairCol: 'h2', eyes: 'round', eyeCol: 'greygreen', brows: 'soft', mouth: 'small', facial: 'full', build: 'broad', top: 'shirt', topCol: 'sky', outer: 'gilet', outerCol: 'olive', bottom: 'trousers', bottomCol: 'tweed', shoes: 'wellies', shoesCol: 'olive', tie: 'bow', tieCol: 'mustard' }, tall: 1.05, stoop: .15 },
   voice: { pitch: .74, pace: 2.5, grain: 'smooth' }, home: { town: 'eastgate', use: 'vet', kind: 'over', room: 'sickroom', style: 'scholarly', plate: 'Dr U. Penhallow. Animals. After ten, all animals.', open: 'always' },
   belongings: [
     { at: 'counter', model: 'medicine', name: 'Bottles, made up', look: '“Rex.” “Tibbles.” “For the large grey mare, twice a day after her shift.” Next to them there is a plate for payment, and it has a turnip on it, and a button.' },
