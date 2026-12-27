@@ -98,6 +98,9 @@
 .gset-t { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; } .gset-t b { font-size: 16px; } .gset-t em { font-style: normal; font-weight: 600; color: #4f7230; } .gset-t em .i { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
 .gset-p { display: flex; gap: 6px; } .gset-p span { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; } .gset-p svg { width: 44px; height: 44px; filter: brightness(0) opacity(.17); } .gset-p .on svg { filter: none; }
 .gset-p i { font-style: normal; font-size: 12px; line-height: 1.2; text-align: center; color: #6b543a; }
+.gset-r { grid-template-columns: minmax(180px, 1fr) auto 104px; }
+.gset-g { width: 104px; min-height: 86px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 6px 4px; border: 0; border-radius: 12px; background: none; color: #6b543a; font: inherit; font-size: 12px; line-height: 1.2; text-align: center; } .gset-g svg, .gset-g img { width: 52px; height: 52px; filter: brightness(0) opacity(.17); }
+.gset-g.on { background: #efe6cf; cursor: pointer; color: #4a3826; } .gset-g.on svg, .gset-g.on img { filter: none; } .gset-g.on:hover, .gset-g.on:focus-visible { background: #e6d9b8; } .gset-g em { font-style: normal; font-weight: 600; color: #4f7230; }
 @media (max-width: 720px) { .gset-r { grid-template-columns: 1fr; gap: 8px; } .gset-p { flex-wrap: wrap; } }
 /* pockets: yours first, what is new marked, the test version's endless stacks below */
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-parts { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }

@@ -136,6 +136,8 @@ function _gdigWork() {
   if (p.phase === 'brush') { const step = typeof gardenSetOn === 'function' && gardenSetOn('brush') ? .22 : .11; p.brush = Math.min(1, p.brush + step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
   if (p.phase === 'lift') { _gdig.down = 0; _gdigLift(p); _gdig.busy = now + 1400; }
 }
+/** With the net, the rod or a basket in your hands you are not here to dig: E is theirs, the spot waits. */
+function _gdigElse() { try { return /^(net|rod|basket)$/.test(gardenB2RingTool()); } catch (e) { return false; } }
 function _gdigStart(A) {
   if (!_gdigTool()) { try { gardenB2PickTool('spade'); } catch (e) { return false; } } _gdig.cur = A; _gdig.down = performance.now(); _gdig.busy = Math.max(_gdig.busy, performance.now()); try { _gw.path = []; } catch (e) { /* standing */ } _gdigWork(); return true;
 }
@@ -145,12 +147,12 @@ function gardenDigKey(ev, down) {
   if (!down) { _gdig.wait = 0; if (!_gdig.held) return false; _gdig.held = 0; _gdig.down = 0; ev.preventDefault(); return true; }
   if (_gdig.held) { ev.preventDefault(); const p = _gdig.cur && _gdig.cur.pit; if (_gdig.wait && p && p.phase === 'brush' && performance.now() - _gdig.wait > 1050) { _gdig.wait = 0; _gdigStroke(p, false); } return true; }
   if (ev.repeat || !gardenDigOn() || _gdig.table || (typeof _wd !== 'undefined' && _wd.talk) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
-  const A = _gdigAim(); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (near && near.act !== 'dig' && !A.pit && !(A.spot && _gdigTool())) return false;
+  const A = _gdigAim(); if (!A || _gdigElse()) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (near && near.act !== 'dig' && !A.pit && !(A.spot && _gdigTool())) return false;
   ev.preventDefault(); if (typeof gartActBusy === 'function' && gartActBusy() && typeof gartActStop === 'function') gartActStop(); _gdig.held = 1; _gdigStart(A); return true;
 }
 function gardenDigRows() {
   if (!gardenDigOn()) return []; const A = _gdigAim(), row = (words, x, y, pri, run) => ({ key: 'dig:' + words, act: 'dig', words, name: '', x, y, src: 'dig', pri, promptY: y - 1.5, run }), out = [];
-  if (A) { const p = A.pit, words = !p ? A.spot ? 'Dig here' : 'Dig a hole' : p.phase === 'dig' ? 'Keep digging' : p.phase === 'brush' ? 'Brush it clean' : 'Lift it out'; out.push(row(words, A.x + .5, A.y + .5, A.pit ? 3 : A.spot ? _gdigTool() ? 2 : 1 : -.6, () => _gdigStart(A))); }
+  if (A && !_gdigElse()) { const p = A.pit, words = !p ? A.spot ? 'Dig here' : 'Dig a hole' : p.phase === 'dig' ? 'Keep digging' : p.phase === 'brush' ? 'Brush it clean' : 'Lift it out'; out.push(row(words, A.x + .5, A.y + .5, A.pit ? 3 : A.spot ? _gdigTool() ? 2 : 1 : -.6, () => _gdigStart(A))); }
   if (_gdig.offer > performance.now() && !_gdig.table && _gdig.offerAt && Math.hypot(_gdig.offerAt[0] - _gw.px, _gdig.offerAt[1] - _gw.py) < 2.5) out.push(row('Fit the pieces together', _gw.px, _gw.py + .02, A ? -.7 : .4, () => { _gdig.offer = 0; gardenDigTable(true, _gdig.open); }));
   return out;
 }
