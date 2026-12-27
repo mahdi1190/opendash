@@ -36,6 +36,7 @@ function buildLand() {
   U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); L.A = a; L.B = c;
   // whose stones lie where, and how far along and across that street: whole numbers, read by themselves (11-surfaces.js)
   { const q = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { q[k * 4] = F.kind[k] | F.bond[k] << 8; q[k * 4 + 1] = F.run[k]; q[k * 4 + 2] = F.side[k]; q[k * 4 + 3] = F.turn[k] | F.raise[k] << 8; } const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tSurf.value = t; }
+  if (L.letDown) L.letDown(hf, F, hfOf);
   const ht = L.tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.HalfFloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
   const sSalt = sampler(F.salt, N), sShore = sampler(F.shore, N); L.seaDist = (x, y) => (sSalt(x, y) - 128) / 12; L.shoreDist = (x, y) => (128 - sShore(x, y)) / 24; L.freshDist = (x, y) => { const d = L.shoreDist(x, y), s = L.seaDist(x, y); return d < s - .25 ? d : Math.max(d, s > 2 ? d : 4); };
   U.uMap.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); L.ms = performance.now() - t0;
@@ -156,10 +157,10 @@ vec3 groundShine(vec3 sunLit, vec3 wp){
 
 const LAND_Y = 'uniform sampler2D tHeight; uniform vec4 uMap; float landY(vec2 p){ return texture2D(tHeight, (p - uMap.xy) * uMap.zw).r; }\n';
 /** The ground's own material at one of four levels (Low draws one cut of each stuff and no shine). */
-function groundMat(q) {
+function groundMat(q, strip) {
   const sky = V.GLSL_SKY ? V.GLSL_SKY + '\n#define SKY_AT(r) skyAt(r)\n' : '\n#define SKY_AT(r) (mix(uSkyCol * .62 + uSunCol * .10, uSkyCol, clamp((r).y * 1.4, 0., 1.)) * mix(1., .35, uNight))\n';
-  const m = patch(new THREE.MeshLambertMaterial(), { key: 'ground' + q + (V.GLSL_SKY ? 's' : ''), noPick: true, noRim: true, noSnow: true, lampN: 'gN', lampWrap: .12, uniforms: { tSurf: U.tSurf, tSurfA: U.tSurfA, tSurfB: U.tSurfB, uTrod: U.uTrod, uPud: U.uPud, uRain: U.uRain, uIce: U.uIce }, vDecl: LAND_Y,
-    vNormal: 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;',
+  const m = patch(new THREE.MeshLambertMaterial(), { key: 'ground' + q + (strip ? 'k' : '') + (V.GLSL_SKY ? 's' : ''), noPick: true, noRim: true, noSnow: true, lampN: 'gN', lampWrap: .12, uniforms: { tSurf: U.tSurf, tSurfA: U.tSurfA, tSurfB: U.tSurfB, uTrod: U.uTrod, uPud: U.uPud, uRain: U.uRain, uIce: U.uIce }, vDecl: LAND_Y + (strip ? 'attribute float lift; uniform float uTrod;' : ''),
+    vNormal: strip ? '' : 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: strip ? 'transformed.y += lift * .075 * uTrod * smoothstep(.35, .8, uSnow) * smoothstep(.30, .52, n1(position.xz * .06 + .2)) * (.7 + .6 * n1(position.xz * .3));' : 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;',
     fDecl: `\n#define GQ ${q}\n` + GLSL_GROUND + sky + GLSL_SURF(), fColor: 'groundSurf(vWp, normalize(vWn)); diffuseColor.rgb = gAlb * gCav;', fNormal: 'normal = normalize((viewMatrix * vec4(gN, 0.)).xyz);', fLight: q ? 'outgoingLight += groundShine(reflectedLight.directDiffuse * PI / max(diffuseColor.rgb, vec3(.02)), vWp);' : '' });
   return m;
 }
@@ -171,7 +172,7 @@ function groundMesh(group) {
   for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { let lo = 1e9, hi = -1e9; for (let j = b * step; j < (b + 1) * step; j += 5) for (let i = a * step; i < (a + 1) * step; i += 5) { const h = L.height[j * HN + i]; if (h < lo) lo = h; if (h > hi) hi = h; } const m = new THREE.Mesh(mid, mat), x = L0 + (a + .5) * side, z = (L0 + (b + .5) * side) * ZS; m.position.set(x, 0, z); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.frustumCulled = false; m.userData.hilly = hi - lo > 1.6; m.customDepthMaterial = cast; group.add(m); L.pieces.push({ m, x, z, box: new THREE.Box3(new THREE.Vector3(x - side / 2 - .1, lo - 1.6, z - side * ZS / 2 - .1), new THREE.Vector3(x + side / 2 + .1, hi + .6, z + side * ZS / 2 + .1)) }); }
   L.sheets = [near, mid]; L.mat = mat;
   /** How finely the ground is drawn: 0 Low, 1 Medium, 2 High, 3 Ultra. */
-  L.groundSet = (q) => { V.paintSurfaces(S.r, [256, 512, 512, 1024][q]); if (L.groundQ === q) return; L.groundQ = q; const m = groundMat(q); for (const p of L.pieces) { p.m.material = m; p.m.castShadow = q > 1 && p.m.userData.hilly; } mat.dispose(); mat = L.mat = m; }; L.groundSet(GFX.now.ground == null ? 2 : GFX.now.ground);
+  L.groundSet = (q) => { V.paintSurfaces(S.r, [256, 512, 512, 1024][q]); if (L.groundQ === q) return; L.groundQ = q; const m = groundMat(q); for (const p of L.pieces) { p.m.material = m; p.m.castShadow = q > 1 && p.m.userData.hilly; } mat.dispose(); mat = L.mat = m; if (L.kerbMat) L.kerbMat.dispose(); L.kerbMat = groundMat(q, true); }; L.groundSet(GFX.now.ground == null ? 2 : GFX.now.ground);
 }
 
 /* ---------- grass: three patches, one inside the other, that travel with you; each blade has one place in the world and keeps it, however near or far the camera is and whichever way it looks ---------- */

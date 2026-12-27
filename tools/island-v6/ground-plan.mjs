@@ -19,6 +19,6 @@ export function groundOf(M) {
   const { D } = M, { G } = D, plan = groundPlan(M), B = bakeGround(G, plan), H = Float32Array.from(D.H), at = (x, y) => G.at(D.H, x, y), F = [];
   D.ways.forEach((w, i) => { if (w.steps) for (const f of flights(w, at, { skip: (x, y) => plan.skip(G.idx(x, y)) })) { const h = plan.ways[i].half; F.push({ ...f, half: Math.min(...h) - .04, laid: plan.ways[i].surface !== 'earth' ? 1 : 0 }); } });
   shapeGround(G, H, B, F, k => plan.skip(k) || D.deck[k]); const P = packGround(G, B, at), r = v => +v.toFixed(2);
-  return { H, B, plan, ...P, flights: F.map(f => ({ w: r(f.half * 2), n: f.n, laid: f.laid, pts: f.pts.map(p => p.map(r)) })) };
+  return { H, B, plan, ...P, planks: plan.ways.filter(w => w.surface === 'boards').map(w => ({ w: r(Math.max(...w.half) * 2), pts: w.line.map(p => p.map(r)) })), flights: F.map(f => ({ w: r(f.half * 2), n: f.n, laid: f.laid, pts: f.pts.map(p => p.map(r)) })) };
 }
 export { ZS };
