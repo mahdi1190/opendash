@@ -46,7 +46,7 @@ T.push(['tree-pine', 3.4, 212.8, 1.4], ['tree-pine', 16, 267.4, 1.35], ['tree-pi
 for (const [z, k, s] of [[263, 'tree-apple', [1, .85, 1.1]], [265.4, 'tree-cherry', [.9, 1.05]], [267.6, 'tree-pear', [1.05, .9, 1]]]) s.forEach((q, i) => T.push([k, r2((s.length === 3 ? 37 : 38.4) + i * 2.9), z, q]));
 // a rose at the head of every third row: it falls ill first, which is what it is paid for
 row('rose-bush', [12.2, 247.4], [12.2, 249.4], 1.9, [1]); row('rose-bush', [5.4, 257.2], [7.4, 257.2], 1.9, [1, .9]); row('rose-bush', [43.8, 256.3], [47.6, 256.3], 1.9, [1, .9]);
-T.push(['gorse', 12.6, 272.4, 1], ['gorse', 14, 273.4, 1], ['gorse', 45.6, 273, 1]);
+T.push(['gorse', 12.6, 272.4, 1], ['gorse', 14.6, 274.4, 1], ['gorse', 45.6, 273, 1]);
 export const TREES = T, WOODS = [];
 /* ---------- things ---------- */
 export const THINGS = [
@@ -57,5 +57,5 @@ export const THINGS = [
   ['coin-viewer', 6.4, 217.8, 45, 'vy-viewer'], ['long-bench', 9.6, 217.8, 90], ['scarecrow', 24, 218, 0, 'vy-critic', 'The Critic'], ['scarecrow', 6.6, 250, 0],
   ['log-seat', 17.9, 252, 0], ['bee-skep', 43.8, 266.8, 90], ['bee-skep', 43.8, 265.6, 90], ['stone-bench-long', 36.3, 265.4, 270],
   // the cove: one boat, two chairs, one hut that is never in
-  ['boat-sand', 34.8, 275.2, 200], ['driftwood-seat', 24.6, 272.4, 0], ['deckchair', 28.4, 272.9, 0], ['deckchair', 29.6, 272.9, 0], ['beach-hut', 38.2, 271.2, 10, 'vy-beach-hut', 'NOT IN'], ['campfire', 26.6, 272.6, 0, 'vy-fire'], ['rowing-boat', 30, 278.6, 80], ['cliff-rock', 20.6, 275.4, 30], ['boulder', 22.8, 276, 0], ['cliff-rock', 39.6, 275, 300], ['boulder', 41.4, 274.6, 0]];
+  ['boat-sand', 35.2, 271.9, 10], ['driftwood-seat', 24.6, 272.4, 0], ['deckchair', 28.4, 272.9, 0], ['deckchair', 29.6, 272.9, 0], ['beach-hut', 38.2, 271.2, 10, 'vy-beach-hut', 'NOT IN'], ['campfire', 26.6, 272.6, 0, 'vy-fire'], ['rowing-boat', 30, 278.6, 80], ['cliff-rock', 20.6, 275.4, 30], ['boulder', 22.6, 275.1, 0], ['cliff-rock', 39.8, 274.4, 300], ['boulder', 41.7, 274.2, 0]];
 export const SPOTS = [['vy-table-seats', 'tables', 28, 264.6, 0, 2.2], ['vy-sea-view', 'lookout', 28, 267.8, 0, 1.2], ['vy-treading', 'yard', 37, 251.8, 0, 1.8], ['vy-watch', 'lookout', 8, 216.6, 45, 1], ['vy-tasting-field', 'gathering', 22.4, 255.2, 0, 1], ['vy-cove-spot', 'gathering', 31.4, 273.6, 0, 1.4]];

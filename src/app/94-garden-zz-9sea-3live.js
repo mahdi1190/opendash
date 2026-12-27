@@ -92,7 +92,7 @@ function _gslHear(A, ev, P, S) {
     B.wx = B.x; B.wy = B.y;
     if (Number.isFinite(ev.x)) { const c = _gslCentre(B, S.seat, ev.x, ev.y, Number.isFinite(ev.d) ? ev.d : B.h); B.x = c.x; B.y = c.y; B.h = Number.isFinite(ev.d) ? ev.d : B.h; B.wx = B.x; B.wy = B.y; }
   }
-  if (B.moored) { B.moored = false; B.helm = S.seat === 0 ? A.w : B.helm; }   // (their own boat from the pier's end: out on the water now)
+  if (B.moored) { B.moored = false; B.beached = false; B.helm = S.seat === 0 ? A.w : B.helm; }   // (their own boat from the pier's end: out on the water now)
   B.look = Object.assign({}, B.look, P.look, { name: B.look.name || '' });
   B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now }; A.seaNew = true;
   if (S.seat === 0) { B.helm = A.w; B.wireT = now; if (Number.isFinite(ev.d)) B.wh = ev.d; if (Number.isFinite(ev.x) && !B.goAt) { const c = _gslCentre(B, 0, ev.x, ev.y, B.wh != null ? B.wh : B.h); B.wx = c.x; B.wy = c.y; } }
@@ -292,7 +292,7 @@ function _gslMoored() {
     const home = _gslVisitorHome(null, { key, type: 'dinghy' }); if (!home) continue;
     const M = _gseaBoatNew('dinghy', home, L, { key, mine: false, helm: null }); M.moored = true; M.sail = false;
   }
-  for (const B of [..._gsea.boats.values()]) if (B.moored && !want.has(B.key)) _gseaBoatDrop(B);
+  for (const B of [..._gsea.boats.values()]) if (B.moored && !B.beached && !want.has(B.key)) _gseaBoatDrop(B);
 }
 /** Sail your own little boat from the end of a friend's pier (a live visit). */
 function gardenSeaBoardOwn() {

@@ -22,6 +22,7 @@ export const PLACES = [
   bay('lake-comma-2', 'The Second Comma', [[287.4, 57.2], [291.2, 56.2], [291.6, 57.8], [288.2, 58.9]]),
   bay('pine-look', 'The Pine Look', [[307.6, 45.8], [312.2, 45.6], [312.2, 48.2], [307.6, 48.4]]),
   bay('lake-comma-3', 'The Third Comma', [[333.6, 54.4], [337.2, 55.2], [336.6, 57], [333.2, 56.2]]),
+  bay('little-orrin-hard', 'The Little Orrin Boat', [[266.4, 85.9], [268.4, 85.9], [268.4, 87.9], [266.4, 87.9]]), bay('kettle-steps', 'Undress Here', [[337.4, 78.1], [339.4, 78.1], [339.6, 79.6], [337.6, 80]]),
   bay('kettle-hard', 'The Kettle Boat', [[357.8, 78.6], [361.4, 78.6], [361.4, 81.6], [357.9, 81.6]]),
   { id: 'steam-terrace', name: 'The Boil', poly: [[327.7, 77.2], [329.4, 75.9], [332.6, 75.8], [334.2, 77.6], [334.2, 81.2], [333, 82.8], [329.6, 82.8], [328, 81.4]], floor: 'flags', border: .3 },
   { id: 'temple-lawn', name: 'The Lawn of Minor Doubts', poly: [[292.8, 73.4], [299.6, 73.4], [299.6, 79], [292.8, 79]], floor: 'lawn', border: 0 },
