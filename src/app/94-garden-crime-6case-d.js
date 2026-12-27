@@ -51,7 +51,7 @@ DRAY: You don't want to get that wet.
   DRAY: Evening. You're out late.
   ~ You say that you've come about the washing.
   @wait 1.4
-  ~ Nobody moves. The rain comes down on all six of you, quite fairly.
+  ~ Nobody moves. The rain comes down on all five of you, quite fairly.
   DRAY: Well. We were only passing the time of day. Weren't we, Abram?
   @face dray tull
   ~ He gives back the hat. He's turned the brim up all the way round, neatly, so that it'll hold water.
