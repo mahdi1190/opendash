@@ -83,7 +83,7 @@ usScene('nails', { n: 6, title: 'The Least Interesting Thing About Me', act: 3, 
   skip: 'Quince told you that Hollin raped her at the fair, forty years ago, and that four friends believed her and wrote it down with her. She would like to be asked before you repeat it.' }, () => `
 @light 11
 @cast quince 0.7 0 sit
-@cam fixed here 1
+@cam fixed quince 1
 @snd bees
 [ Knock the pins in
 ]
