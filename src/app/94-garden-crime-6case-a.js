@@ -10,12 +10,12 @@ crTable(CR_PHOTO, {
 });
 crTable(CR_SEARCH, {
   'quay-look': { title: 'The fish stairs', secs: 85, timer: 'The sergeant is coming along the quay', leave: 'Stand back from it', idle: 'Constable Quill has turned her back. She is looking at the sea, and counting out loud.', spots: [
-    ['mticket', 'A bit of card', 'A tram ticket. Punched at twenty to ten last night. One way.', 'q-ticket'],
+    ['mticket', 'A bit of card', 'A tram ticket. Punched at twenty to nine last night. One way.', 'q-ticket'],
     ['mblade', 'Something under the water', 'A short knife, two steps down. New. The handle has a number burnt into it, as a shop does with tools it lends out: 7.', 'q-blade'],
     ['mhand', 'His hand', 'It is as cold as the stone. You put your own in your pocket afterwards, and it takes a long time to get warm.', ''],
     ['mcuff', 'His coat', 'A good coat, brushed. The left pocket is inside out. Whoever it was wanted paper: there are eleven coins still in the right.', '']] },
   'quay-desk': { title: 'The sergeant\'s desk', secs: 80, timer: 'He is at choir practice. It is a short piece', cost: 5, leave: 'Shut it all, and go', idle: 'Plumm is at the front door, whistling. He has told you what it means if he stops.', spots: [
-    ['mdrawer', 'The bottom drawer', 'A boxing hall\'s day book, with a strap round it. The writing leans the wrong way. Tuesday: SEDGE, D. In at seven. Out at ten past ten.', 'ringbook'],
+    ['mdrawer', 'The bottom drawer', 'A boxing hall\'s day book, with a strap round it. The writing leans the wrong way. Tuesday: SEDGE, D. In at seven. Out at ten to twelve.', 'ringbook'],
     ['mledger', 'A report, under the blotter', 'Quill\'s. "Body cold, limbs stiff, clothing dry above the knee." Somebody has crossed out cold and written wet. They used a very nice pencil.', 'q-report'],
     ['mpencil', 'The pen tray', 'A pawn ticket, folded small. One pencil, silver. Three coins. The date is the morning after.', 'q-slip'],
     ['mcoats', 'His coat', 'A hymn sheet. A bag of pears. A child\'s drawing of a man with a very big hat, signed by a niece. You wish you had not looked.', '']] },
@@ -125,7 +125,7 @@ NESSA: There's no pencil.
 @black on
 `);
 
-crScene('quay-2', { title: 'Meat in it', place: 'cr-soup-kitchen', back: 'cr-kitchen', hour: 19, who: ['amma', 'gannet'], skip: 'Dav was in the boxing hall until ten past ten that night. Gannet wrote it in the ring book. Sergeant Dray has taken the book.' }, `
+crScene('quay-2', { title: 'Meat in it', place: 'cr-soup-kitchen', back: 'cr-kitchen', hour: 19, who: ['amma', 'gannet'], skip: 'Dav was in the boxing hall until ten to twelve that night. Gannet wrote it in the ring book. Sergeant Dray has taken the book.' }, `
 @cast amma -1.8 -1.2 cook
 @cast gannet .1 1.4 sit
 @cast orsolya 1.4 1.4 sit
@@ -140,13 +140,13 @@ AMMA: Who wants more?
 ORSOLYA: Amma. Sit down.
 AMMA: Who wants more.
 @cam two gannet 1.4
-GANNET: He was in my ring. Tuesday. He was in at seven, and I threw him out at ten past ten because I wanted my bed. It's in the book. I write everything in the book.
+GANNET: He was in my ring. Tuesday. He was in at seven, and I threw him out at ten to twelve because I wanted my bed. It's in the book. I write everything in the book.
 [ "Where's the book?"
   GANNET: Dray's got it. "For safe keeping."
 [ "Will you swear to that?"
   GANNET: I'll swear to it. I'm a Marrish cornerman with one good hand. I'll swear, and they'll laugh. It's the book they can't laugh at. And Dray's got the book.
 ]
-~ You think about a tram ticket, or about how cold he was. A man who's cold at six wasn't alive at five. If he died in the evening, then it matters a great deal who was where at ten.
+~ You think about a tram ticket, or about how cold he was. A man who's cold at six wasn't alive at five. If he died in the evening, then it matters a great deal who was where until midnight.
 @cam close juno 1.4
 JUNO: Juno Tarn. The Echo.
 @face amma juno
@@ -465,7 +465,7 @@ crScene('quay-7', { title: 'Who gets it', place: 'cr-night-cafe', back: 'cr-cafe
 @cam wide juno 2
 ~ Pearl's, at eleven. You put it all down on the table, between the egg and the salt.
 ?c:ringbook
-  NESSA: That's the ring book. He was in the ring till ten past ten.
+  NESSA: That's the ring book. He was in the ring till ten to twelve.
 ?end
 ?c:q-hand|c:q-report
   NESSA: And Mr Pell was cold at six. So it was before midnight. You can't have the one without the other.
@@ -596,7 +596,7 @@ crScene('quay-8', { heavy: 1, title: 'At the water', place: 'cr-quay', back: 'cr
       @regard leonie 3
     ?else
       THACKE: It's enough to open a door. It isn't enough to shut one.
-      THACKE: He was in a boxing ring at ten. Pell was dead by midnight. So Sedge goes home, and I've an unlocked cell and an empty chair. If you'd had one more thing. If somebody would only have said it out loud.
+      THACKE: He was in a boxing ring till ten to twelve. Pell was dead by midnight, and it's a twenty-minute walk. So Sedge goes home, and I've an unlocked cell and an empty chair. If you'd had one more thing. If somebody would only have said it out loud.
       @flag dav free
       @regard thacke 1
       @regard dav 3
@@ -706,8 +706,8 @@ CR_HINTS.quay = [
   ['!s:quay-2', 'They\u2019ve taken Dav Sedge. His mother\u2019s at the soup kitchen, in the poor quarter.'], ['!s:quay-3', 'Dray has the ring book. Constable Plumm minds the Watch house while the sergeant sings.'], ['!s:quay-4', 'There was a pawn ticket for a silver pencil. The pawnshop\u2019s in the lamps.'], ['!s:quay-5', 'Edgar Pell was a clerk at the Land Company. His widow has gone for his things.'],
   ['!f:quay-tail=done !s:quay-6 !s:quay-7', 'The bailiff, Crimm, leaves the Land Company after three. See where he goes.'], ['!s:quay-6 !s:quay-7', 'Crimm went to the boathouse. Listen there.'], ['!s:quay-7', 'You have what you\u2019re going to have. Pearl\u2019s table is big enough to lay it out on.'], ['!s:quay-8', 'It\u2019s at the Watch house now.']];
 CR_FINDS.push(
-  ['q-print', 'quay', 'photo', 'nessa', 'A boot, in tar. Nine nails in a ring. It goes down to the water. It does not come back.', [['dav', 'shown the picture of the print']]], ['q-hand', 'quay', 'photo', 'leonie', 'His right cuff, with ink on it. He was cold at six in the morning.'], ['q-ticket', 'quay', 'page', '', 'A tram ticket, twenty to ten on Tuesday night. One way.'], ['q-blade', 'quay', 'drawer', 'jory', 'A short new knife. There is a 7 burnt in the handle, leaning back.'],
-  ['ringbook', 'quay', 'book', 'gannet', 'The ring book. Tuesday, SEDGE, D. In at seven, out at ten past ten.'], ['q-report', 'quay', 'page', 'nessa', 'Her report. Somebody has crossed out "cold" and written "wet".'], ['q-slip', 'quay', 'page', 'delphine', 'A pawn ticket for a silver pencil. It is dated the morning after.'], ['q-letter', 'quay', 'letter', 'marta', 'A letter that calls him a thief. She could not get past his name.'], ['q-weights', 'quay', 'page', 'leonie', 'Sixty sacks, weighed. Every tenth is nine pounds light, and grey.'], ['q-talk', 'quay', 'clock', '', 'Behind the boathouse: "She said, deal with it. She was putting her gloves on."']);
+  ['q-print', 'quay', 'photo', 'nessa', 'A boot, in tar. Nine nails in a ring. It goes down to the water. It does not come back.', [['dav', 'shown the picture of the print']]], ['q-hand', 'quay', 'photo', 'leonie', 'His right cuff, with ink on it. He was cold at six in the morning.'], ['q-ticket', 'quay', 'page', '', 'A tram ticket, twenty to nine on Tuesday night. One way.'], ['q-blade', 'quay', 'drawer', 'jory', 'A short new knife. There is a 7 burnt in the handle, leaning back.'],
+  ['ringbook', 'quay', 'book', 'gannet', 'The ring book. Tuesday, SEDGE, D. In at seven, out at ten to twelve.'], ['q-report', 'quay', 'page', 'nessa', 'Her report. Somebody has crossed out "cold" and written "wet".'], ['q-slip', 'quay', 'page', 'delphine', 'A pawn ticket for a silver pencil. It is dated the morning after.'], ['q-letter', 'quay', 'letter', 'marta', 'A letter that calls him a thief. She could not get past his name.'], ['q-weights', 'quay', 'page', 'leonie', 'Sixty sacks, weighed. Every tenth is nine pounds light, and grey.'], ['q-talk', 'quay', 'clock', '', 'Behind the boathouse: "She said, deal with it. She was putting her gloves on."']);
 Object.assign(CR_AFTER, {
   'quay.crimm': [{ kind: 'poor', trust: 8, safety: 3, crime: -4, corr: -4, rep: 6, news: 'crquaycrimm' }], 'quay.free': [{ kind: 'poor', trust: 5, safety: 1, crime: -1, rep: 4, news: 'crquayfree' }], 'quay.held': [{ kind: 'poor', trust: -9, safety: -3, corr: 4, rep: -3, news: 'crquayheld' }], 'quay.buried': [{ kind: 'poor', trust: 1, corr: 5, news: 'crquayburied' }],
 });

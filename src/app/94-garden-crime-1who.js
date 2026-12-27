@@ -381,7 +381,7 @@ Eleven new lads, and two lasses who frighten me. Had to buy a second bucket.
 fall
 No subs again this week. I've put it down as "paid". The tin doesn't know.
 when o:quay
-Dav Sedge was in my ring till gone ten that night. I wrote it in the book. They've had the book off me. For safe keeping, he said.
+Dav Sedge was in my ring till nearly midnight, that night. I wrote it in the book. They've had the book off me. For safe keeping, he said.
 when c:ringbook
 I write with my left. Hand's broken in four places. You'd need to break yours to forge that.
 ask about Dav
