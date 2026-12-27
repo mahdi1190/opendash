@@ -40,7 +40,7 @@ function dwFree(x, y, w, me) {
   for (const [k, q] of _dw.slots) if (k !== me && q && far(q.x, q.y) < w + q.w + .2) return false; return true;
 }
 /* piece: [how wide it is, the first ring it may stand on, which way it is looked for] */
-const DW_PIECE = Object.freeze({ parcel: [.34, 0, .4], band: [1.35, 2.6, 2.1], tree: [.9, 3.4, 5.4], board: [1.9, 2.8, 3.7], pennant: [1.7, 3, .9], lamp: [.22, 2, 0], doves: [.8, 2.2, 4.6] });
+const DW_PIECE = Object.freeze({ parcel: [.34, 0, .4], band: [1.35, 2.6, 2.1], tree: [1.7, 3.4, 5.4], board: [1.9, 2.8, 3.7], pennant: [1.7, 3, .9], lamp: [.22, 2, 0], doves: [.8, 2.2, 4.6] });
 const _dwSeen = (P, x, y) => { if (P.key !== 'home' && !foLandAt(x, y)) return false; const H = foKeys('h.').map(foGet).filter(v => Math.abs(v.x / 100 - x) < 20 && Math.abs(v.y / 100 - y) < 22).map(foHousePoly); for (let i = 0; i <= 8; i++) { const a = P.x + (x - P.x) * i / 8, b = P.y + (y - P.y) * i / 8; if (P.key !== 'home' && H.some(q => foPolyDist(q, a, b) < .1) || i > 1 && foCellWhat(a, b) === 'house') return false; } return true; };
 function dwPlace(id, i) {
   const key = id + (i || 0), have = _dw.slots.get(key); if (have !== undefined) return have; const P = dwSpot(), D = DW_PIECE[id]; if (!P || !D) return null; let out = null;

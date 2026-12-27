@@ -16,13 +16,13 @@ function dwNews(max) {
     const last = foKeys('nw.').sort().reverse().find(k => T.has(foGet(k).s)); if (last) { const w = foNewsWords(last), t = T.get(foGet(last).s); if (w) push(A, { k: 'news', icon: 'newspaper', text: w, at: [t.x, t.y] }); }
     if (N && N.S.band) push(B, { k: 'band', icon: 'music', text: `There is music at ${N.spot.name}.`, at: [N.spot.x, N.spot.y] });
   }
-  try { const n = ulNext(1)[0]; if (n && n[1].n / n[1].of >= .5) push(A, { k: 'next', icon: 'award', text: `${n[0].name}: ${ulHow(n[0]).replace(/^./, c => c.toLowerCase())}, ${n[1].n} so far.`, page: n[0].ch }); } catch (e) { /* not counted yet */ }
+  try { const n = ulNext(1)[0]; if (n && n[1].n / n[1].of >= .5) push(A, { k: 'next', icon: 'award', text: `${n[0].name}: ${ulHow(n[0]).replace(/^./, c => c.toLowerCase())}${n[0].fact === 'stage' ? '' : `, ${n[1].n} so far`}.`, page: n[0].ch }); } catch (e) { /* not counted yet */ }
   return A.concat(B).slice(0, max || 4);
 }
 /** In front of a house's door, two steps out (cells). */
 const _dwDoor = (h) => { const a = h.t * Math.PI / 180, f = h.d / 200 + 1.6; return [h.x / 100 - Math.sin(a) * f, h.y / 100 + Math.cos(a) * f / .8]; };
 function dwToday(line, after) {
-  if (!line || !line.task) return false; const id = addCustomTask(line.task, todayStr(), 'p0', [], null, 'none'); if (!id) return false; const key = todayStr() + line.k; _dwn.put.add(key);
+  if (!line || !line.task) return false; const key = todayStr() + line.k; _dwn.put.add(key); const id = addCustomTask(line.task, todayStr(), 'p0', [], null, 'none'); if (!id) { _dwn.put.delete(key); return false; }
   toast('On today’s list', { kind: 'ok', icon: 'list-todo', action: { label: 'Undo', run: () => { _dwn.put.delete(key); undo(); if (after) after(); } } }); if (after) after(); return id;
 }
 /** Is it on today's list already (put there from here)? */
