@@ -10,7 +10,7 @@ part('ld-falls', () => [{ mesh: V.fallsWater(), at: [0, 0, 0] }]);
 part('ld-lighthouse', () => [{ mesh: V.lighthouseBeam(), at: [0, 0, 0], night: 1, spin: [0, .42, 0] }]);
 
 /* ---------- smoke: one instanced cloud of soft puffs, shared by the chimneys near the camera ---------- */
-const N = 14, MAX = 12; let mesh = null, at = null, next = 0, used = 0;
+const N = 14, MAX = 20; let mesh = null, at = null, next = 0, used = 0;
 V.parts.push({ name: 'smoke', build() {
   const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv);
   const ph = new Float32Array(N * MAX * 2); at = new THREE.InstancedBufferAttribute(new Float32Array(N * MAX * 3), 3); for (let i = 0; i < N * MAX; i++) { ph[i * 2] = (i % N) / N; ph[i * 2 + 1] = hash2(i, 7); } g.setAttribute('aAt', at); g.setAttribute('aPh', new THREE.InstancedBufferAttribute(ph, 2)); g.instanceCount = 0;
@@ -20,7 +20,7 @@ V.parts.push({ name: 'smoke', build() {
   mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 5; S.scene.add(mesh); next = 0;
 }, frame(dt, t) {
   if (!mesh || t < next) return; next = t + .5; mesh.visible = !V.underground; if (V.underground) return; const f = U.uFocus.value, L = [];
-  for (const it of V.world.items.values()) { const s = it.node.userData.smoke; if (!s) continue; const d = Math.hypot(it.x - f.x, it.y * ZS - f.z); if (d < 34) L.push([d, it, s]); } L.sort((a, b) => a[0] - b[0]); used = Math.min(MAX, L.length);
-  const v = new THREE.Vector3(); for (let i = 0; i < used; i++) { v.set(...L[i][2]).applyMatrix4(L[i][1].node.matrixWorld); for (let j = 0; j < N; j++) at.setXYZ(i * N + j, v.x, v.y, v.z); } at.needsUpdate = true; mesh.geometry.instanceCount = used * N;
+  for (const it of V.world.items.values()) { const s = it.node.userData.smoke; if (!s) continue; const d = Math.hypot(it.x - f.x, it.y * ZS - f.z); if (d < 34) L.push([d, it, s]); } if (V.citySmoke) for (const s of V.citySmoke(f.x, f.z, 40)) L.push([Math.hypot(s[0] - f.x, s[2] - f.z), null, s]); L.sort((a, b) => a[0] - b[0]); used = Math.min(MAX, L.length);
+  const v = new THREE.Vector3(); for (let i = 0; i < used; i++) { v.set(...L[i][2]); if (L[i][1]) v.applyMatrix4(L[i][1].node.matrixWorld); for (let j = 0; j < N; j++) at.setXYZ(i * N + j, v.x, v.y, v.z); } at.needsUpdate = true; mesh.geometry.instanceCount = used * N;
 } });
 }

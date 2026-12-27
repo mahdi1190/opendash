@@ -1,10 +1,11 @@
 // THE CITY OF FLEETWATER, planned by hand. Everything here is in UNITS: x runs east, z runs south (z = cells * 0.8), heights above the sea.
 // A block is one or more rows; a row is a four-cornered strip [front-left, front-right, back-right, back-left] (as seen from the street, facing the houses)
 // cut into lots from left to right. Neighbours share their side walls exactly. tools/make-island-v7.mjs turns it into assets/garden/city-v7.json.
-export const ZS = .8;
+export const ZS = .8, id = 'fleetwater', name = 'Fleetwater', at = [126, 129];
 /** Old towns are never square: the whole plan below is drawn straight and then bent by this gentle swell, so every street curves a little and every corner still meets. */
-export const bend = (x, z) => [x + 1.7 * Math.sin(z / 14.5 + .9) + .4 * Math.sin(z / 6.7 + x / 30), z + 1.5 * Math.sin(x / 16.5 + .4) + .4 * Math.sin(x / 7.1 + z / 33)];
-export const unbend = (x, z) => { let u = x, v = z; for (let i = 0; i < 12; i++) { const [a, b] = bend(u, v); u += x - a; v += z - b; } return [u, v]; };
+export const OFF = [40, 89.6];   // where the plan's own 0, 0 lies on the map (units)
+export const bend = (x, z) => [OFF[0] + x + 1.7 * Math.sin(z / 14.5 + .9) + .4 * Math.sin(z / 6.7 + x / 30), OFF[1] + z + 1.5 * Math.sin(x / 16.5 + .4) + .4 * Math.sin(x / 7.1 + z / 33)];
+export const unbend = (x, z) => { let u = x - OFF[0], v = z - OFF[1]; for (let i = 0; i < 12; i++) { const [a, b] = bend(u, v); u += x - a; v += z - b; } return [u, v]; };
 /** How far the plan is turned at a place, in degrees (the way a landmark's turn is counted). */
 export const swing = (x, z) => { const a = bend(x - 2, z), b = bend(x + 2, z), c = bend(x, z - 2), d = bend(x, z + 2); return (Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.atan2(d[0] - c[0], d[1] - c[1])) / 2 * 180 / Math.PI; };
 /** A line or an outline, bent, with enough points to curve. */
@@ -26,6 +27,7 @@ export const HILL = 7.4;
 export const highX = z => z < 105 ? mix(130.5, 131.5, (z - 96) / 9) : mix(131.5, 137.1, (z - 105) / 14);
 const highH = z => mix(6.2, 3.8, (z - 96) / 23);
 /** The height of the paving anywhere inside the wall. */
+export const height = (x, z) => cityH(x, z);
 export function cityH(x, z) {
   if (x >= 156) return z < 140 ? 3.2 : mix(3.2, 1.45, (z - 140) / 23);                                     // Overwater
   if (x >= 146.1) return z < 112 ? 4.5 : z < 131 ? mix(4.5, 3.8, (z - 112) / 19) : z < 139 ? 3.8 : z < 152 ? mix(3.8, 2, (z - 139) / 13) : mix(2, 1.3, (z - 152) / 11);   // the river walk
@@ -71,8 +73,8 @@ export const PLACES = [
 const H = 'home', F = 'flats';
 export const ROWS = [
   // Canons' Row, under the north wall: quiet tall houses of the cathedral people
-  { id: 'cr', q: [[84.2, 103], [107.8, 103], [107.8, 97.7], [84.2, 97.7]], open: 'r', list: [[5, 'stone-grand', 3, H, 'The Deanery', { garden: 1 }], [4.2, 'timber', 3, H], [4.6, 'brick-tall', 3, 'school', 'The Choir School', { id: 'schoolhouse' }], [4, 'narrow', 4, H], [5, 'plaster-arcade', 3, 'library', 'The Cathedral Library']] },
-  { id: 'cn', q: [[110, 103], [128, 103], [127.2, 97.7], [110, 97.7]], open: 'lr', list: [[4.4, 'timber', 3, H], [4, 'narrow', 4, H], [4.6, 'step-gable', 3, 'clockmaker', 'Tock & Daughter'], [5, 'corner-turret', 3, 'garden-shop', 'The Garden Shop', { id: 'garden-shop', side: 1 }]] },
+  { id: 'cr', q: [[84.2, 103], [107.8, 103], [107.8, 97.7], [84.2, 97.7]], open: 'r', list: [[5, 'stone-grand', 3, H, 'The Deanery', { garden: 1 }], [4.2, 'timber', 3, H, 'Kettle House', { id: 'ld-cottage-2' }], [4.6, 'brick-tall', 3, 'school', 'The Choir School', { id: 'schoolhouse' }], [4, 'narrow', 4, 'gallery', 'Dry Dock'], [5, 'plaster-arcade', 3, 'library', 'The Cathedral Library']] },
+  { id: 'cn', q: [[110, 103], [128, 103], [127.2, 97.7], [110, 97.7]], open: 'lr', list: [[4.4, 'timber', 3, 'antiques', 'Formerly Of'], [4, 'narrow', 4, 'sweetshop', 'Humbug'], [4.6, 'step-gable', 3, 'clockmaker', 'Tock & Daughter'], [5, 'corner-turret', 3, 'garden-shop', 'The Garden Shop', { id: 'garden-shop', side: 1 }]] },
   // the square, east side: cafés with the river behind them
   { id: 'se', q: [[140.2, 118.9], [140.2, 130.5], [146, 130.5], [146, 118.9]], flip: 1, open: 'r', back: 'front', list: [[4, 'bell-gable', 4, 'cafe', 'The Quiet Spoon', { terrace: 1 }], [3.6, 'narrow', 5, 'tea', 'Lapsang & Sons'], [4.2, 'step-gable', 4, 'post', 'The Post Office', { id: 'post-office' }]] },
   { id: 'sn', q: [[138.2, 113.7], [140.2, 118.9], [146, 118.9], [146, 113.7]], flip: 1, open: 'l', back: 'front', list: [[5, 'corner-turret', 4, 'hotel', 'Hotel Meridian']] },
@@ -82,26 +84,26 @@ export const ROWS = [
   // the square, west side: an arcade you can walk under in the rain
   { id: 'sw', q: [[111.8, 141.4], [111.8, 126.2], [106.8, 126.2], [106.8, 141.4]], open: 'lr', back: 'yard', list: [[4, 'plaster-arcade', 3, 'cheesemonger', 'Rind', { arcade: 1 }], [3.6, 'plaster-arcade', 4, 'toyshop', 'Small Matters', { arcade: 1 }], [3.8, 'plaster-arcade', 4, 'tailor', 'Hem & Haw', { arcade: 1 }], [4, 'corner-turret', 4, 'inn', 'The Slug and Lantern', { id: 'inn', arcade: 1 }]] },
   { id: 'wn', q: [[106.8, 126.2], [99, 126.2], [99, 130.9], [106.8, 130.9]].map(p => p), open: 'r', back: 'yard', list: [[4, 'timber', 3, 'barber', 'Close Shave'], [4, 'timber', 3, 'pawn', 'Second Thoughts']] },
-  { id: 'ws', q: [[99, 141.4], [106.8, 141.4], [106.8, 136.8], [99, 136.8]], open: 'l', back: 'yard', list: [[3.8, 'timber', 3, H], [4, 'brick-tall', 3, 'printer', 'The Fleetwater Letter']] },
+  { id: 'ws', q: [[99, 141.4], [106.8, 141.4], [106.8, 136.8], [99, 136.8]], open: 'l', back: 'yard', list: [[3.8, 'timber', 3, 'music', 'Loose Strings'], [4, 'brick-tall', 3, 'printer', 'The Fleet Echo']] },
   { id: 'ww', q: [[99, 130.9], [99, 136.8], [103.4, 136.8], [103.4, 130.9]], open: '', back: 'yard', list: [[5.9, 'timber', 3, 'cooper', 'Stave & Hoop', { passage: 1 }]] },
   // the makers by the shipyard
   { id: 'mk', q: [[93.7, 146.6], [84, 146.6], [84, 152.2], [93.7, 152.2]].map(p => p), open: 'l', list: [[4.8, 'warehouse', 2, 'smithy', 'The Smithy', { forge: 1 }], [4.8, 'brick-tall', 2, 'pottery', 'The Kiln House']] },
-  // the lower town, between the canal and the quay
-  { id: 'l1n', q: [[113.4, 154.1], [104.4, 154.1], [104.4, 158.7], [113.6, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 3, 'tavern', 'The Lucky Drowner'], [4.4, 'bell-gable', 3, H, 'Lantern House', { id: 'ld-cottage-1' }]] },
+  // the lower town, between the canal and the quay: the Red Lamps, numbered doors along South Bank, the Watch two doors from the cabaret
+  { id: 'l1n', q: [[113.4, 154.1], [104.4, 154.1], [104.4, 158.7], [113.6, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 3, 'tavern', 'The Lucky Drowner'], [4.4, 'bell-gable', 3, 'red-house', 'No. 3']] },
   { id: 'l1s', q: [[104.4, 163.2], [113.9, 163.2], [113.6, 158.7], [104.4, 158.7]], open: 'lr', list: [[4.4, 'warehouse', 3, 'chandler', 'The Tackle Shop', { id: 'tackle-shop' }], [5, 'corner-turret', 3, 'fishmonger', 'Scales']] },
-  { id: 'l2n', q: [[133, 154.1], [121, 154.1], [121.1, 158.7], [133, 158.7]], open: 'lr', list: [[3.8, 'bell-gable', 4, H, 'Kettle House', { id: 'ld-cottage-2' }], [3.6, 'narrow', 4, 'sweetshop', 'Humbug'], [4.6, 'step-gable', 3, 'music', 'Loose Strings']] },
-  { id: 'l2s', q: [[121.2, 163.2], [133, 163.2], [133, 158.7], [121.1, 158.7]], open: 'lr', list: [[5.2, 'plaster-arcade', 3, 'dance', 'The Anchor Rooms'], [3.4, 'narrow', 4, H, 'Quay House', { id: 'ld-cottage-4' }], [3.2, 'bell-gable', 3, 'police', 'The Watch House', { id: 'watch-house' }]] },
-  { id: 'l3n', q: [[146, 154.1], [137, 154.1], [137, 158.7], [146, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 4, F, 'Crooked House', { id: 'ld-cottage-3', homes: 3 }], [4.4, 'timber', 3, 'antiques', 'Formerly Of']] },
-  { id: 'l3s', q: [[137, 163.2], [146, 163.2], [146, 158.7], [137, 158.7]], open: 'lr', list: [[5, 'warehouse', 3, 'net-loft', 'The Net Loft', { id: 'net-loft' }], [4, 'warehouse', 4, 'gallery', 'Dry Dock']] },
+  { id: 'l2n', q: [[133, 154.1], [121, 154.1], [121.1, 158.7], [133, 158.7]], open: 'lr', list: [[3.8, 'bell-gable', 4, 'red-house', 'No. 9'], [3.6, 'narrow', 4, 'red-house', 'No. 7'], [4.6, 'step-gable', 3, 'red-house', 'No. 5']] },
+  { id: 'l2s', q: [[121.2, 163.2], [133, 163.2], [133, 158.7], [121.1, 158.7]], open: 'lr', list: [[5.2, 'plaster-arcade', 3, 'cabaret', 'The Blue Heron'], [3.4, 'narrow', 4, 'pawn', 'Uncle Regret'], [3.2, 'bell-gable', 3, 'watch-house', 'The Watch House', { id: 'watch-house' }]] },
+  { id: 'l3n', q: [[146, 154.1], [137, 154.1], [137, 158.7], [146, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 4, 'red-house', 'No. 11'], [4.4, 'timber', 3, 'night-cafe', 'The Small Hours']] },
+  { id: 'l3s', q: [[137, 163.2], [146, 163.2], [146, 158.7], [137, 158.7]], open: 'lr', list: [[5, 'warehouse', 3, 'net-loft', 'The Net Loft', { id: 'net-loft' }], [4, 'warehouse', 4, 'mission', 'Soup, Beds, No Sermon']] },
   // Overwater: the flats, round two courts
   { id: 'o1w', q: [[160, 98], [160, 112], [165, 112], [165, 98]], open: 'lr', back: 'yard', list: [[4.6, 'brick-tall', 5, F, 0, { homes: 4 }], [4.8, 'brick-tall', 5, F, 0, { homes: 4, passage: 1 }], [4.6, 'corner-turret', 5, 'grocer', 'Odds & Greens', { homes: 3 }]] },
   { id: 'o1s', q: [[165, 112], [174.4, 112], [174.4, 107.2], [165, 107.2]], open: 'r', back: 'yard', list: [[4.8, 'brick-tall', 4, F, 0, { homes: 3 }], [4.6, 'brick-tall', 5, F, 0, { homes: 4 }]] },
-  { id: 'o1n', q: [[174.4, 98], [165, 98], [165, 102.6], [174.4, 102.6]], open: 'l', back: 'yard', list: [[4.7, 'brick-tall', 4, F, 0, { homes: 3 }], [4.7, 'narrow', 4, H]] },
+  { id: 'o1n', q: [[174.4, 98], [165, 98], [165, 102.6], [174.4, 102.6]], open: 'l', back: 'yard', list: [[4.7, 'brick-tall', 4, F, 0, { homes: 3 }], [4.7, 'narrow', 4, H, 'Lantern House', { id: 'ld-cottage-1' }]] },
   { id: 'o2w', q: [[160, 116], [160, 130.5], [165, 130.5], [165, 116]], open: 'lr', back: 'yard', list: [[4.6, 'stone-grand', 5, F, 0, { homes: 4 }], [5, 'brick-tall', 5, F, 0, { homes: 4, passage: 1 }], [4.8, 'corner-turret', 5, 'bank', 'The Fleet Bank', { homes: 2 }]] },
   { id: 'o2n', q: [[174.4, 116], [165, 116], [165, 120.8], [174.4, 120.8]], open: 'l', back: 'yard', list: [[4.8, 'brick-tall', 4, F, 0, { homes: 3 }], [4.6, 'brick-tall', 4, F, 0, { homes: 3 }]] },
   { id: 'o2s', q: [[165, 130.5], [174.4, 130.5], [174.4, 125.7], [165, 125.7]], open: 'r', back: 'yard', list: [[4.6, 'shop-row', 4, 'florist', 'Late Bloomers', { homes: 2 }], [4.8, 'shop-row', 4, 'butcher', 'Cleaver & Kin', { homes: 2 }]] },
   { id: 'o3n', q: [[174.4, 137.6], [160, 137.6], [160, 142.8], [174.4, 142.8]], open: 'lr', list: [[4.8, 'shop-row', 4, 'hospital', 'The Cottage Hospital'], [4.6, 'brick-tall', 4, F, 0, { homes: 3 }], [5, 'corner-turret', 5, 'cinema', 'The Lantern Picture House']] },
-  { id: 'o3s', q: [[160, 150], [174.4, 150], [174.4, 145], [160, 145]], open: 'lr', list: [[4.8, 'timber', 3, H], [4.8, 'step-gable', 3, H], [4.8, 'timber', 3, F, 0, { homes: 2 }]] },
+  { id: 'o3s', q: [[160, 150], [174.4, 150], [174.4, 145], [160, 145]], open: 'lr', list: [[4.8, 'timber', 3, H, 'Quay House', { id: 'ld-cottage-4' }], [4.8, 'step-gable', 3, H], [4.8, 'timber', 3, F, 'Crooked House', { id: 'ld-cottage-3', homes: 2 }]] },
   { id: 'o4', q: [[160, 163.2], [173.8, 163.2], [173.8, 154.2], [160, 154.2]], open: 'lr', back: 'front', list: [[8, 'warehouse', 3, 'bowling', 'The Ninth Pin'], [6.4, 'warehouse', 3, 'arcade', 'Penny Arcadia']] }];
 /* ---------- landmarks and other single things: [kind, id, x, z, turn, name] turn 0 = front south, 90 = front west, 180 north, 270 east ---------- */
 export const MARKS = [

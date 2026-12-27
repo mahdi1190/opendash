@@ -4,6 +4,7 @@ const _GFX_ROWS = [
   ['res', 'Sharpness', 'How finely the picture is drawn.', [[.7, 'Soft'], [.85, 'Good'], [1, 'Sharp'], [1.25, 'Finest']]],
   ['shadow', 'Shadows', 'How crisp the edges of shadows are.', [[1024, 'Simple'], [2048, 'Good'], [3072, 'Fine'], [4096, 'Finest']]],
   ['grass', 'Grass', 'How thickly the meadows grow.', [[.3, 'Thin'], [.6, 'Some'], [1, 'Full'], [1.7, 'Lush']]],
+  ['ground', 'Ground', 'How fine the streets, earth and snow are, and whether they shine when wet.', [[0, 'Simple'], [1, 'Good'], [2, 'Fine'], [3, 'Finest']]],
   ['msaa', 'Smooth edges', 'Takes the steps out of slanting lines.', [[0, 'Off'], [2, 'Some'], [4, 'Full']]],
   ['ao', 'Soft corners', 'Gentle shade where things meet the ground.', [[0, 'Off'], [1, 'On']]],
   ['bloom', 'Glow', 'Light spills a little from lamps, fire and sun on water.', [[0, 'Off'], [1, 'On']]],
