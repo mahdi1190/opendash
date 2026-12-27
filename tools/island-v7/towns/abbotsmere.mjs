@@ -29,3 +29,5 @@ export const ROWS = [
 export const MARKS = [['cloister', 'am-cloister', 88.8, 217.6, 270, 'The Cloister Garden', [9, 9]], ['abbey-west-front', 'am-west-front', 85.5, 231, 90, 'The West Door', [7.4, 1.5]], ['abbey-piers', 'am-piers-w', 88.2, 233.9, 0, 'Two Pillars, Resting', [3, 1]], ['abbey-piers', 'am-piers-e', 95.2, 233.9, 0, 'Two More', [2.8, 1]]];
 export const TREES = [['yew', 85.8, 237.4], ['yew', 89, 237.5], ['willow', 106.8, 237.6]];
 export const SPOTS = [['am-market', 'market-row', 90.6, 229.4, 0, 2.2], ['am-inn', 'cafe', 94.8, 229.2, 0, 1.6], ['am-choir', 'stage', 94.8, 231.9, 270, 1.2], ['am-vats', 'yard', 105.4, 218.8, 0, 1.2], ['am-bench', 'lookout', 107.2, 236.4, 0, .8]];
+/** How its houses are built (src/vale3d/52-city-5looks.js). */
+export const LOOK = 'abbey';

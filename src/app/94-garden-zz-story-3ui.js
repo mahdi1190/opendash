@@ -18,7 +18,7 @@ function usCard(o) {
   const close = () => { if (shut) return; shut = true; wrap.classList.add('is-off'); setTimeout(() => wrap.remove(), usCalm() ? 0 : 220); if (_usp.card === C) _usp.card = null; if (o.onClose) o.onClose(); try { const b = was && was.isConnected ? was : box; b.focus({ preventScroll: true }); } catch (e) { /* fine */ } };
   if (o.body) o.body(el, close);
   if (o.note) el.appendChild(_usE('p', 'us-card-note', o.note));
-  if (o.actions) { const row = _usE('div', 'us-card-go'); for (const a of o.actions) row.appendChild(_usBtn(a.label, () => { close(); if (a.run) a.run(); }, a.primary ? 'is-main' : a.quiet ? 'is-quiet' : '')); el.appendChild(row); }
+  if (o.actions) { const row = _usE('div', 'us-card-go'); for (const a of o.actions) row.appendChild(_usBtn(a.label, () => { close(); if (a.run) a.run(close); }, a.primary ? 'is-main' : a.quiet ? 'is-quiet' : '')); el.appendChild(row); }
   if (o.small) el.appendChild(_usE('p', 'us-card-small', o.small));
   wrap.appendChild(el); for (const k of ['pointerdown', 'wheel', 'click']) wrap.addEventListener(k, (ev) => ev.stopPropagation());
   const C = { wrap, el, close, keep: !!o.keep }; _usp.card = C; box.appendChild(wrap); _usKeysOn(); const f = el.querySelector('.us-btn.is-main') || el.querySelector('.us-btn'); (f || el).focus({ preventScroll: true }); return C;
