@@ -318,9 +318,15 @@ function _gwFishStoneCovered(x, y) {
  * 2026). A narrow brook still has open water down its middle.
  */
 const GW_FLOAT_CLEAR = 10;
+/** Is this water under something you stand on: a pier you have built, a jetty, a bridge, a weir walk? */
+function gardenFishUnderDeck(x, y) {
+  try { if (typeof _gfsPierBlocks === 'function' && typeof _gardenPierDecksNow === 'function' && _gfsPierBlocks(_gardenPierDecksNow(), x, y)) return true; if (typeof _ghtDeck === 'function' && _ghtDeck(x, y)) return true; } catch (e) { return false; }
+  return false;
+}
 function gardenFishOpenAt(x, y) {
   if (typeof gardenWaterContainsPoint !== 'function') return true;
   if (!gardenWaterContainsPoint(x, y)) return false;
+  if (x < GARDEN_ROOM_X && gardenFishUnderDeck(x, y)) return false;   // (the water under a pier or a bridge: the float lay on the boards)
   if (GARDEN_WORLD.v < 5 || x >= GARDEN_ROOM_X) return true;
   // (water in mountain country is ringed with a stony rim painted over the layout's edge: the float stays further clear of
   // it there, or it sat on the drawn rocks of the tarn and the gorge; read from the region's theme, not a named place)
