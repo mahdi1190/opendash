@@ -48,7 +48,7 @@ const GART_EMOTES = Object.freeze({
 const _pe = { H: null, wheel: null, hold: false };
 function gartEmoteOwned(id) {
   const e = GART_EMOTES[id]; if (!e || e.how.hidden) return false;
-  if (e.how.free) return true;
+  if (e.how.free || typeof gardenAlphaAll === 'function' && gardenAlphaAll()) return true;   // (while everything is open from the start, so are the moves)
   if (e.how.craft) { try { return gardenCraftOwned(e.how.craft) > 0; } catch (x) { return false; } }
   const p = _ptS(); return !!(p.buy && p.buy['emote:' + id]);
 }
