@@ -3,7 +3,7 @@ import { swell } from './kit.mjs';
 export const id = 'oakhollow', name = 'Oakhollow', zone = 1, at = [102, 176.8];
 export const { bend, unbend, swing, bent } = swell(0.9, 15, 'oakhollow-13844');
 export const JOINS = [{ id: 'south', at: [102.6, 191], h: 4.6 }, { id: 'east', at: [119, 178.4], h: 4.6 }, { id: 'north-west', at: [94, 167], h: 4.8 }];
-export const poly = [[95.8, 163.4], [101.3, 161.6], [109.4, 163], [114.6, 166.2], [118.4, 170.6], [119.4, 178.4], [119, 183.6], [115.8, 189.4], [110.4, 190.4], [102.6, 191.4], [94.8, 189.9], [89.8, 186.5], [87.6, 177.2], [88.8, 170], [92.6, 166]];
+export const poly = [[95.8, 163.4], [101.3, 161.6], [109.4, 163], [114.6, 166.2], [119.4, 170.8], [119.8, 178.4], [119, 183.6], [115.8, 189.4], [110.4, 190.4], [102.6, 191.4], [94.8, 189.9], [89.8, 186.5], [87.6, 177.2], [88.8, 170], [92.6, 166]];
 const cl = v => Math.max(0, Math.min(1, v)), ease = t => t * t * (3 - 2 * t);
 /** Nearly level, a little higher to the north-west; the oak stands on the knoll its own roots have lifted. */
 export const height = (x, z) => 4.6 + .2 * ease(cl((186 - z + (102 - x) * .6) / 24)) + .5 * ease(cl((5.6 - Math.hypot(x - at[0], z - at[1])) / 3.2));
@@ -33,5 +33,5 @@ export const ROWS = [
   { id: 'oh-sw', q: [[100.6, 186], [96.2, 184.6], [95, 188.4], [99.4, 189.8]], open: 'lr', back: 'yard', list: [[4.6, 'timber', 2, 'school', 'The Short School', { garden: 1 }]] },
   { id: 'oh-y', q: [[118.2, 180.7], [114.4, 179.9], [113.6, 183.8], [117.4, 184.6]], open: 'lr', back: 'yard', list: [[3.9, 'timber', 2, H, 'The Sawyer’s House']] }];
 export const MARKS = [['great-oak', 'great-oak', 102, 176.8, 0, 'The Great Oak', [5, 5]], ['saw-shed', 'oh-saw-shed', 112.9, 186.6, 180, 'The Saw Pit', [4, 2.8]]];
-export const TREES = [['birch', 95.2, 165.4], ['birch', 111.2, 166], ['birch', 110.9, 167.4], ['oak', 116.6, 168.6], ['willow', 89.4, 186.2], ['birch', 93.2, 187.6], ['pine', 116.6, 187], ['pine', 101.6, 190.9 - 28.6]];
-export const SPOTS = [['oh-swing', 'playground', 99.2, 179.4, 0, 1.5], ['oh-meet', 'gathering', 105.4, 178.6, 0, 1.8], ['oh-tables', 'tables', 106.2, 182.4, 0, 1.4], ['oh-logs', 'yard', 111.8, 182.2, 0, 1.6]];
+export const TREES = [['birch', 95.2, 165.4], ['birch', 111.2, 166], ['birch', 110.9, 167.4], ['oak', 116.6, 168.6], ['willow', 90.2, 185.9], ['birch', 93.2, 187.6], ['pine', 116.6, 187]];
+export const SPOTS = [['oh-swing', 'playground', 98.4, 178.6, 0, 1.3], ['oh-meet', 'gathering', 106.4, 177.6, 0, 1.6], ['oh-tables', 'tables', 106.2, 182.4, 0, 1.4], ['oh-logs', 'yard', 111.8, 182.2, 0, 1.6]];

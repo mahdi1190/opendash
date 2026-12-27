@@ -4,6 +4,8 @@
      V.mark(id, {foot, h, door, solids, tops, cam, build: [(k, o) => ..., ...], parts(o), ...})   a kind of landmark (a kind of the map too)
      V.MARKS[id]                  what is written down for it: sizes, floors to walk on, boxes for the camera
      V.markRun(key, x, y, z, ry, spec, o)   one that is no row of the map (a length of wall, a quay): stands until V.markEnd(key)
+     MK.sub(id, spec, o, x, y, z)  a moving part that is itself cut in slices and depths; o.many: so many of the same, set by stand.inst
+     spec.partsNear               the parts belong to depths 0 and 1 only; depth 2 has all of it standing still
      V.markBoxes(id, o)           [{x, y, z, hx, hy, hz, ry}] what the lens may not enter, in the landmark's own space
    ============================================================ */
 {
@@ -37,19 +39,20 @@
   class Stand {
     /** node: the group it lives in (already placed). base: a coarse mesh somebody else made, hidden once ours is there. */
     constructor(node, id, spec, o, base) { this.node = node; this.id = id; this.spec = spec; this.o = o; this.base = base; this.m = [null, null, null]; this.l = -1; this.next = 0; this.live = null; this.box = null; STANDS.add(this); }
-    make(l, d, now) { if (this.m[l]) return true; const q = shape(this.id, this.spec, this.o, l, now, d); if (!q) return false; const m = new THREE.Mesh(q.geo, MAT()); m.castShadow = m.receiveShadow = true; m.userData.shared = true; m.matrixAutoUpdate = false; m.visible = false; this.node.add(m); m.updateMatrixWorld(true); this.m[l] = m; if (!this.box) { q.geo.computeBoundingBox(); this.box = q.geo.boundingBox; } if (q.smoke) this.node.userData.smoke = q.smoke; this.lamps(q); return true; }
+    make(l, d, now) { if (this.m[l]) return true; const q = shape(this.id, this.spec, this.o, l, now, d); if (!q) return false; const n = this.o.many, m = n ? new THREE.InstancedMesh(q.geo, MAT(), n) : new THREE.Mesh(q.geo, MAT()); if (n) { m.instanceMatrix = this.inst || (this.inst = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16).setUsage(THREE.DynamicDrawUsage)); m.frustumCulled = false; } m.castShadow = m.receiveShadow = true; m.userData.shared = true; m.matrixAutoUpdate = false; m.visible = false; this.node.add(m); m.updateMatrixWorld(true); this.m[l] = m; if (!this.box) { if (this.spec.bounds) this.box = new THREE.Box3(new THREE.Vector3(...this.spec.bounds.slice(0, 3)), new THREE.Vector3(...this.spec.bounds.slice(3))); else { q.geo.computeBoundingBox(); this.box = q.geo.boundingBox; } } if (q.smoke) this.node.userData.smoke = q.smoke; this.lamps(q); return true; }
     lamps(q) { const k = this.key || this.node.uuid; if (LIT.has(k) || !q.lights.length || !V.lamp) return; const L = []; this.node.updateWorldMatrix(true, false); for (const [x, y, z, c, r] of q.lights) { _v.set(x, y, z).applyMatrix4(this.node.matrixWorld); const X = _v.x, Y = _v.z / ZS; L.push(V.lamp(X, Y, Math.max(.5, Math.min(3.2, _v.y - V.height(X, Y))), c, r)); } LIT.set(k, L); }
     /** Which depth for a lens at c; true when it changed. */
     see(c, t) {
       if (t < this.next) return; this.next = t + .13 + Math.random() * .05; if (!this.box) { if (!this.make(2, 0)) return; } const R = reach(); this.node.updateWorldMatrix(true, false); _b.copy(this.box).applyMatrix4(this.node.matrixWorld); const d = this.d = _b.distanceToPoint(c); let l = d > R[1] * (this.l === 2 ? 1 : 1.12) ? 2 : d > R[0] * (this.l === 1 ? 1 : 1.12) || !R[0] ? 1 : 0;
-      if (l < 2) this.make(1, d); if (!l) { if (this.m[1]) this.make(0, d); } while (l < 2 && !this.m[l]) l++; if (l === 2) this.make(2, d); if (l !== this.l && this.m[l]) { this.l = l; this.m.forEach((m, i) => { if (m) m.visible = i === l; }); if (this.base) this.base.visible = false; }
-      if (this.spec.parts && !this.live && (d < 45 || this.spec.partsFar)) this.liven(); if (this.live) this.live.visible = d < 60 || !!this.spec.partsFar;
+      if (l < 2) this.make(1, d); if (!l) { if (this.m[1]) this.make(0, d); } while (l < 2 && !this.m[l]) l++; const near = this.spec.partsNear; if (near && l < 2) { if (!this.live) this.liven(); if (this.parts.some(p => p.stand && p.stand.l < 0)) l = 2; } if (l === 2) this.make(2, d); if (l !== this.l && this.m[l]) { this.l = l; this.m.forEach((m, i) => { if (m) m.visible = i === l; }); if (this.base) this.base.visible = false; }
+      if (this.spec.parts && !this.live && !near && (d < 45 || this.spec.partsFar)) this.liven(); if (this.live) this.live.visible = near ? this.l < 2 : d < 60 || !!this.spec.partsFar;
     }
     liven() { this.live = new THREE.Group(); this.live.userData.noTop = !this.spec.partTops; this.parts = []; this.node.add(this.live); try { for (const p of this.spec.parts(this.o, this)) { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh, MAT()); if (p.at) n.position.set(...p.at); if (p.ry) n.rotation.y = p.ry; this.live.add(n); n.updateMatrixWorld(true); this.parts.push(Object.assign({ node: n }, p)); } } catch (e) { console.warn('[vale3d] parts of ' + this.id, e); } }
     frame(dt, t) { if (this.parts && this.live.visible) for (const p of this.parts) if (p.frame) p.frame(dt, t, p.node, this); if (this.spec.frame) this.spec.frame(this, dt, t); }
     end() { STANDS.delete(this); if (this.live) this.live.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); }
   }
   V.Stand = Stand; V.stands = STANDS;
+  MK.sub = (id, spec, o, x, y, z) => { const g = new THREE.Group(), at = [x || 0, y || 0, z || 0]; g.position.set(...at); g.userData.noTop = true; return { mesh: g, at, stand: new Stand(g, id, Object.assign({ id, far: 0 }, spec), o || {}) }; };
   /** A kind of landmark, and so a kind the map can lay. */
   V.mark = (id, spec) => {
     spec.id = id; spec.far = spec.far == null ? (spec.h || 0) > 5 : spec.far; MARKS[id] = spec; const fix = spec.opts || ((o) => o);
