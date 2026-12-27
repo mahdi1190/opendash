@@ -65,9 +65,9 @@ function lampMap(list, dt) {
     for (const [q, o] of had) { const X = o.box; if (o.lit < .004 || X[0] > x1 || X[2] < x0 || X[1] > y1 || X[3] < y0) continue; _lc.set(q.c); const R = q.reach * 1.25, qz = q.y * ZS + .15, base = q.base == null ? V.height(q.x, q.y) : q.base, i0 = Math.max(x0, X[0]), i1 = Math.min(x1, X[2]), j0 = Math.max(y0, X[1]), j1 = Math.min(y1, X[3]);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = q.x - (L0 + (i + .5) * sx), dz = qz - (z0 + (j + .5) * sz), d2 = dx * dx + dz * dz + q.h * q.h, w0 = 1 - (d2 / (R * R)) ** 2; if (w0 <= 0) continue; const w = 7.5 * q.lit * (q.k || 1) * Math.pow(Math.max(d2, .05), -.85) * w0 * w0, k = (j * LMN + i) * 4; A[k] += _lc.r * w; A[k + 1] += _lc.g * w; A[k + 2] += _lc.b * w; A[k + 3] += w; B[k] += dx * w; B[k + 1] += dz * w; B[k + 2] += (base + q.h) * w; B[k + 3] += q.h * w; } }
     for (let j = y0; j <= y1; j++) for (let i = (j * LMN + x0) * 4, e = (j * LMN + x1 + 1) * 4; i < e; i++) { a[i] = A[i] ? H(A[i]) : 0; b[i] = B[i] ? H(clamp(B[i], -60000, 60000)) : 0; }
-    for (const t of [LM.a, LM.b]) t.addUpdateRange(y0 * LMN * 4, (y1 - y0 + 1) * LMN * 4);
+    for (const t of [LM.a, LM.b]) for (let j = y0; j <= y1; j++) t.addUpdateRange((j * LMN + x0) * 4, (x1 - x0 + 1) * 4);   // (a row at a time: three.js sends one row for each range, whatever its length)
   }
-  LM.a.needsUpdate = LM.b.needsUpdate = true;
+  if (LM.a.updateRanges.length > 300) { LM.a.clearUpdateRanges(); LM.b.clearUpdateRanges(); } LM.a.needsUpdate = LM.b.needsUpdate = true;
 }
 const GLSL_LAMP = V.GLSL_LAMP = `
 uniform sampler2D tLampA, tLampB; uniform vec4 uLampBox, uCarry[4]; uniform float uLampOn;
