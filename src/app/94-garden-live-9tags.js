@@ -33,7 +33,32 @@ function gardenTagsFrame(host, at, w, h) {
     if (T.shown !== A.n && A !== _gllMe) { T.shown = A.n; T.name.textContent = A.n; T.name.setAttribute('aria-label', A.n); } const words = say ? say.t : ''; if (T.said !== words) { T.said = words; T.words.textContent = words; T.say.style.display = words ? 'block' : 'none'; T.say.hidden = !words; }
     T.box.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(Math.max(words ? 64 : 26, q.y))}px) translate(-50%, -100%)`;
   };
-  for (const [k, A] of _gll.actors) if (!A.me) one(k, A); one('me', _gllMe);
+  for (const [k, A] of _gll.actors) if (!A.me) one(k, A); one('me', _gllMe); _glFindFrame(host, seen, w, h);
   for (const [k, T] of _glTags.m) if (!seen.has(k)) { if (typeof _gll !== 'undefined' && !_gll.actors.has(k) && k !== 'me') { T.box.remove(); _glTags.m.delete(k); } else if (T.box.style.display !== 'none') T.box.style.display = 'none'; }
 }
-function gardenTagsClear() { for (const T of _glTags.m.values()) T.box.remove(); _glTags.m.clear(); }
+/* ---------- a friend out of the picture: a small marker at its edge says which way they are; press it and you walk to them ---------- */
+const _glFind = new Map(), _GLT_FIND = 'position:absolute;left:0;top:0;z-index:2;display:flex;align-items:center;gap:7px;padding:4px 11px 4px 5px;border-radius:999px;border:2px solid #d9c39a;background:#faf3e3;color:#3b2a1b;font:600 13px/1.2 Inter,system-ui,sans-serif;white-space:nowrap;box-shadow:0 3px 10px rgba(20,12,6,.35);pointer-events:auto;cursor:pointer';
+function _glFindMake(k) {
+  const el = document.createElement('button'), ar = document.createElement('span'), nm = document.createElement('span'), far = document.createElement('span'); el.type = 'button'; el.tabIndex = -1; el.className = 'gd-v3-find'; el.style.cssText = _GLT_FIND;
+  ar.style.cssText = 'display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#3b2a1b;color:#faf3e3'; ar.innerHTML = '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M6 1.2 10.2 9.6 6 7.6 1.8 9.6Z" fill="currentColor"/></svg>'; far.style.cssText = 'font-weight:500;color:#7a6147';
+  el.append(ar, nm, far); const T = { el, ar, nm, far, k, words: '', x: null, y: null }; el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('click', ev => { ev.stopPropagation(); _glFindGo(k); }); _glFind.set(k, T); return T;
+}
+/** Walk to a friend, whatever floor they are on, and stop beside them. */
+function _glFindGo(k) {
+  const A = _gll.actors.get(k), w = window.GardenNative && GardenNative.world && GardenNative.world(); if (!A || !Number.isFinite(A.x)) return; const p = { x: A.x + (A.x > _gw.px ? -.9 : .9), y: A.y + .1 }, o = { layer: A.pl || 0, radius: 2 };
+  if (w && w.walkTo) w.walkTo(p, null, o); else gardenWalkToPoint(p, null, o);
+}
+function _glFindFrame(host, seen, w, h) {
+  const V = window.Vale3D, out = typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom(), now = performance.now(); const show = new Set();
+  if (V && V.project && !out && !(V.story && V.story.on && V.story.on())) for (const [k, A] of _gll.actors) {
+    if (A.me || A.away || seen.has(k) || !Number.isFinite(A.x) || A.x >= GARDEN_ROOM_X) continue; const dx = A.x - _gw.px, dy = (A.y - _gw.py) * .8, d = Math.hypot(dx, dy), pl = A.pl || 0, mine = typeof gardenLayer === 'function' ? gardenLayer() : 0; if (d < .8 && pl === mine) continue;
+    const m = V.project(_gw.px, _gw.py, .8), q = d < .5 ? { x: m.x, y: m.y + (pl === 1 ? 1 : -1) } : V.project(_gw.px + dx / d * 2, _gw.py + dy / d * 2 / .8, .8); let ux = q.x - m.x, uy = q.y - m.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
+    show.add(k); const T = _glFind.get(k) || _glFindMake(k); if (!T.el.isConnected) host.appendChild(T.el); if (T.el.style.display === 'none') { T.el.style.display = 'flex'; T.x = null; }
+    const steps = Math.round(d), note = pl !== mine ? pl === 1 ? 'underground' : pl === 2 ? 'up above' : mine === 1 ? 'up top' : 'on the ground' : steps + (steps === 1 ? ' step' : ' steps'), words = (A.n || 'Your friend') + '|' + note; if (T.words !== words && (!T.words || now - (T.at || 0) > 250)) { T.words = words; T.at = now; T.nm.textContent = A.n || 'Your friend'; T.far.textContent = note; T.el.setAttribute('aria-label', 'Walk to ' + (A.n || 'your friend') + ', ' + note); T.w = T.el.offsetWidth; }
+    // from the middle of the picture out to a frame that keeps clear of the buttons round it
+    const half = (T.w || 130) / 2 + 14, x0 = half, x1 = w - half, y0 = 84, y1 = h - 132, cx = w / 2, cy = (y0 + y1) / 2, t = Math.min(ux > 0 ? (x1 - cx) / ux : ux < 0 ? (x0 - cx) / ux : 1e9, uy > 0 ? (y1 - cy) / uy : uy < 0 ? (y0 - cy) / uy : 1e9), X = cx + ux * t, Y = cy + uy * t;
+    T.x = T.x == null ? X : T.x + (X - T.x) * .25; T.y = T.y == null ? Y : T.y + (Y - T.y) * .25; T.el.style.transform = `translate(${Math.round(T.x)}px, ${Math.round(T.y)}px) translate(-50%, -50%)`; T.ar.style.transform = `rotate(${Math.round(Math.atan2(ux, -uy) * 180 / Math.PI)}deg)`;
+  }
+  for (const [k, T] of _glFind) if (!show.has(k)) { if (!_gll.actors.has(k)) { T.el.remove(); _glFind.delete(k); } else if (T.el.style.display !== 'none') T.el.style.display = 'none'; }
+}
+function gardenTagsClear() { for (const T of _glFind.values()) T.el.remove(); _glFind.clear(); for (const T of _glTags.m.values()) T.box.remove(); _glTags.m.clear(); }

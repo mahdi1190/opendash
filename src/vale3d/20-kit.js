@@ -10,6 +10,8 @@ class Kit {
   constructor(seed) { this.P = []; this.N = []; this.C = []; this.G = []; this.I = []; this.R = rng(seed || 'kit'); this.m = new THREE.Matrix4(); this.stack = []; this.glow = 0; this.foot = 0; this.shade = .24; this.vary = .05; }
   /** Everything made inside fn is moved, turned (radians) and scaled by o {x,y,z,rx,ry,rz,s,sx,sy,sz}. */
   group(o, fn) { this.stack.push(this.m.clone()); this.m.multiply(this._mat(o)); fn(this); this.m = this.stack.pop(); return this; }
+  /** A crown of real leaves on this model: kind = a tree of 30-nature.js, balls = [[x, y, z, r], ...]; o.wood: the whole model is a tree and goes with its crown when it hides you, but for its lowest o.keep. Leaves are no part of its box (a prompt would stand over them). */
+  leaves(kind, balls, o) { const e = this.m.elements, s = Math.hypot(e[4], e[5], e[6]); (this.crowns || (this.crowns = [])).push(Object.assign({ per: 200, size: .2 }, o, { kind, balls: balls.map(b => { _w.set(b[0], b[1], b[2]).applyMatrix4(this.m); return [_w.x, _w.y, _w.z, b[3] * s]; }) })); }
   _mat(o) { const s = o.s || 1; return new THREE.Matrix4().compose(_p.set(o.x || 0, o.y || 0, o.z || 0), _q.setFromEuler(_e.set(o.rx || 0, o.ry || 0, o.rz || 0)), _s.set((o.sx || 1) * s, (o.sy || 1) * s, (o.sz || 1) * s)); }
   /** Any arrays of corners (pos, nor, idx) in colour c. o also takes x,y,z,rx,ry,rz,s and glow (0..1, lit after dark), vary (colour jitter), shade (darker at its foot), top (colour it blends to at its top), grain (streaks). */
   raw(pos, nor, idx, c, o) {
@@ -87,18 +89,24 @@ const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1.; uniform float uMs, uNearC
 const HOLE_CUT = `if (uHole.w * uHoleK > .5 && vWp.y > uHead.y + .3) { float ah = uHoleIn > 5. ? (gl_FragCoord.z < uHole.z ? 9. : -9.) : dot(vWp.xz - uHead.xz, normalize(cameraPosition.xz - uHead.xz)) - uHoleIn; if (ah > 0.) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w) / max(.04, uHoleK) / mix(.5, 1., smoothstep(0., 1.1, ah)); v3Cut = min(v3Cut, smoothstep(.78, 1., hd)); } } if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.2, .3, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard;`;
 /* A crown over you opens much wider than a wall does. */
 const CROWN_CUT = HOLE_CUT.replace('smoothstep(.2, .3,', 'smoothstep(.36, .54,').replace('uHole.w * uHoleK > .5', 'uHole.w > 0.').replace(' / max(.04, uHoleK)', '').replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.72, 1., hd)');
+/* A whole tree goes when its crown comes between you and the picture, never a ring of loose leaves: crown = how high its middle is, how wide and how tall it is from there. Its foot and its shadow stay. vCut < 0: no crown known, the hole does it. */
+const WHOLE_V = `attribute vec4 crown; varying float vCut; float gLens = 1.; uniform vec4 uGone[20]; float wholeCut(mat4 m){ if (crown.y <= 0.) return -1.; float q = 1.; for (int i = 0; i < 20; i++) { vec4 g = uGone[i]; if (g.z + g.w > 0. && abs(g.x - m[3].x) + abs(g.y - m[3].z) < .08) { q = 1. - g.z; gLens = 1. - g.w; } } return q; }\n`;
+const CROWN_ALL = `if (vCut < 0.) { ${CROWN_CUT} } else { v3Cut = min(v3Cut, min(vCut, vLens)); if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.16, .24, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard; }`;
 /* (Only what is right against the lens fades by nearness: cut further off, a house below you lost its roof.) */
 /* A tree's wood: the trunk opens as a wall does, and every branch over you goes with the leaves it carried. */
 const WOOD_CUT = 'if (uHole.w > 0. && vWp.y > uHead.y + .9 && gl_FragCoord.z < uHole.z) v3Cut = min(v3Cut, max(smoothstep(.72, 1., length((gl_FragCoord.xy - uHole.xy) / (uHole.w * 2.5))), 1. - smoothstep(uHead.y + .9, uHead.y + 1.7, vWp.y))); ' + HOLE_CUT;
+const WOOD_ALL = `if (vCut < 0.) { ${WOOD_CUT} } else { v3Cut = min(v3Cut, min(vLens, max(vCut, 1. - smoothstep(vFoot, vFoot + .9, vWp.y)))); ${HOLE_CUT} }`;
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
-mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wood', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: WOOD_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wood', vDecl: GLOW_V + WHOLE_V + 'varying float vFoot, vLens;', vBegin: GLOW_B, vWorld: 'vCut = wholeCut(v3m); vLens = gLens; vFoot = v3m[3].y + crown.w * length(v3m[1].xyz); if (uHead.y > v3m[3].y + 1.6) vFoot = max(vFoot, uHead.y + .9);', fDecl: 'varying float vGlow, vCut, vFoot, vLens;' + GLSL_HOLE, fColor: WOOD_ALL + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 /* what is built over your head opens round you and towards the camera while you walk beneath it (uOver: you, how open; uOverD: that way) */
 U.uOver = { value: new THREE.Vector3(0, 0, 0) }; U.uOverD = { value: new THREE.Vector2(0, 0) };
 mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); v3Cut = min(1., smoothstep(2.4, 4.6, od) + (1. - uOver.z)); } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
-mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', folk: true, noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+/* a wire or rope overhead: gone well before it can draw a black bar across the picture */
+mats.wire = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wire', noPick: true, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: 'if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.62, .86, 1. / gl_FragCoord.w / uNearCut)); ' + HOLE_CUT });
 /** A mesh from a kit or a geometry, casting and catching shadows. */
 /** A thin line you can see at any distance (a fishing line): a ribbon that faces you, always about px pixels wide. cord.lay(ax, ay, az, bx, by, bz, sag) hangs it between two points. */
 V.cord = (n, color, px) => {
@@ -111,7 +119,7 @@ V.cord = (n, color, px) => {
 V.mesh = (g, mat, o) => { const m = new THREE.Mesh(g instanceof Kit ? g.build() : g, mat || mats.solid); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };
 
 /* ---------- many of the same thing: every place is kept, only those near the camera are sent to the card ---------- */
-const scatters = [];
+const scatters = V.scatters = [];
 class Scatter {
   /** parts: [{geo, mat, depth}] drawn together at every site; reach: how far from the focus they are still drawn. */
   constructor(parts, group, o) { o = o || {}; this.sites = []; this.parts = parts; this.group = group; this.reach = o.reach || 60; this.cast = o.cast !== false; this.meshes = null; scatters.push(this); }

@@ -10,6 +10,31 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.8.0] - 2026-12-27
+
+### Added
+- **Wild creatures are really there.** Robins, foxes, deer, hens, hedgehogs, bees, the dipper on its stone under a footbridge: every one that wanders the vale has a body and moves. Your friend sees them too.
+- **Little finds are real things:** keepsakes creatures leave, parcels, star craters and the starblooms that grow in them, mushrooms, bottles, the prize vegetable at its true size. The robin that lands on your head is a bird.
+- **Plants give way as you walk.** Grass, ferns, bushes and garden plants part, rustle and drop the odd leaf.
+- **Cliffs have ledges,** and you climb over them properly.
+- **Rooms underground look like places** instead of brown boxes.
+- A marker at the edge of the screen shows where your friend is.
+
+### Changed
+- **New leaves, twigs, shrubs, heather, gorse, brambles, roses and grasses.** The Great Oak has its crown.
+- **Trees that are in the way step aside whole** and come back whole. No more loose leaves or half-dissolved trees near the camera.
+- Dusk turns gold, then blue. Ploughed soil looks like soil.
+- Lamps come on gently along the lanes instead of popping.
+- The garden opens faster, and nothing freezes when new things come into view.
+
+### Fixed
+- The glow on the thing you can use no longer spills onto you and the plants beside it.
+- Wires and branches close to the camera no longer draw black bars across the picture.
+- Ten sounds that were never heard now play.
+- A friend's garden now shows its wild creatures where they really are, not in one far corner.
+- You no longer stand on top of bushes.
+- The show's rosettes appear on the winners' doors.
+
 ## [3.7.0] - 2026-12-27
 
 ### Added

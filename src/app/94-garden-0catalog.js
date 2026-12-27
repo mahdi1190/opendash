@@ -807,10 +807,17 @@ const GARDEN_AREAS = _gdRows([
   { id: 'marsh', name: 'The south marsh', lv: 7, buy: 800, look: 'pond', x: 0, y: 0, w: 0, h: 0, tile: 'pond-edge', cats: _gdF(['water', 'flower', 'wild', 'tree']), icon: 'waves', blurb: 'Reeds and still water, round the far side of the lake.' },
 ].map(_gdAreaHere));
 /* The land you own, kept here so gardenAreaAt stays a plain lookup: 94-garden-1core.js fills it from your wallet (items 'land:<id>'). Empty in Node, where nothing asks by level. */
-const _GD_LAND = new Set();
+/** A set of cells that knows when it last changed, so a reader can keep what it worked out (its signature is asked for at every water question: in a frozen winter that was thousands of names read again each time). */
+class _GdCells extends Set {
+  rev = 0;
+  add(v) { if (!super.has(v)) this.rev++; return super.add(v); }
+  delete(v) { const on = super.delete(v); if (on) this.rev++; return on; }
+  clear() { if (this.size) this.rev++; super.clear(); }
+}
+const _GD_LAND = new _GdCells();
 function gardenLandSet(ids) { _GD_LAND.clear(); for (const id of ids || []) _GD_LAND.add(id); if (typeof gardenLandPropsReset === 'function') gardenLandPropsReset(); }
 /* What has been built for the lake in the garden on screen (GARDEN_WORKS): yours, or on a visit your friend's (the snapshot's `wk`). */
-const _GD_WORKS = new Set();
+const _GD_WORKS = new _GdCells();
 let _GD_WORKS_SIDE_READY = false, _GD_WORKS_REV = 0, _GD_PIER_DECKS = null, _GD_PIER_SIGNATURE = '';
 function gardenWorksSet(ids, source) {
   const next = new Set(ids || []), ready = gardenSidePierMechanicsReady(source);
@@ -1245,8 +1252,8 @@ function gardenPropMirrorX(p) {
 }
 /** Walkable prop cell (the pier boards)? */
 /* Cells over water you can stand on with no prop: the island, always; the stones and the moon road while they are open (94-garden-wonder-4isle.js). */
-const _GD_WALK_EXTRA = new Set();
-const _GD_ICE = new Set();   // the lake while it is frozen (94-garden-zz-2season.js): you can stand on it, nothing can be built on it
+const _GD_WALK_EXTRA = new _GdCells();
+const _GD_ICE = new _GdCells();   // the lake while it is frozen (94-garden-zz-2season.js): you can stand on it, nothing can be built on it
 function gardenIceAt(x, y) { const cx = Math.floor(x), cy = Math.floor(y); return _GD_ICE.has(cx + ',' + cy) && (!gardenIslandOceanCell(cx, cy) || gardenLakeGeometry().cellContains(cx, cy)); }
 function gardenPropWalk(x, y) { if (_GD_WALK_EXTRA.has(x + ',' + y) || _GD_ICE.has(x + ',' + y) && gardenIceAt(x, y)) return true; const p = gardenPropAt(x, y); return !!(p && p.walk); }
 /** Can this plant (or decoration) go at x, y (its top-left cell) at this level? '' = yes, else why not (one short line). */

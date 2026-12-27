@@ -4,9 +4,9 @@ const _gardenOtherWaters = (function () {
   'use strict';
   const resident = { key: null, source: null, bundle: null }, variants = new Map(), detached = new Map();
   function setKey(set) {
-    if (!set) return '0'; let sum = 0, xor = 0;
+    if (!set) return '0'; if (set.rev != null && set.sigRev === set.rev) return set.sig; let sum = 0, xor = 0;
     for (const value of set) { const text = String(value); let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); sum = sum + h >>> 0; xor ^= h; }
-    return set.size + ':' + sum + ':' + (xor >>> 0);
+    const key = set.size + ':' + sum + ':' + (xor >>> 0); if (set.rev != null) { set.sigRev = set.rev; set.sig = key; } return key;
   }
   function area(points) { let value = 0; for (let i = 0; i < points.length; i++) { const a = points[i], b = points[(i + 1) % points.length]; value += a.x * b.y - b.x * a.y; } return value / 2; }
   function inside(x, y, points) { let on = false; for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const a = points[i], b = points[j]; if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) on = !on; } return on; }

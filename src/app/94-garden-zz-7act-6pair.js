@@ -38,7 +38,7 @@ function _gprRow(id) { const R = id && GARDEN_ACTS[id]; return R && R.play && GA
 function _gapOn(t, me) {
   const on = { a: '', b: '', ai: '', bi: '' }, put = (R, x, y, name, id) => { if (R && R.play === t.kind && Math.hypot(x - t.x, y - t.y) < 3) { const k = R.two ? 'b' : 'a'; if (!on[k]) { on[k] = name || 'Somebody'; on[k + 'i'] = id || ''; } } };
   if (me && typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing) put(_ga.cur.row, _ga.cur.x, _ga.cur.y, 'you');
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away) continue; const at = A.actAt || A; put(_gprRow(A.actWant || A.actId), at.x, at.y, A.n || 'Your friend'); }
+  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away || !gardenFriendHere(A)) continue; const at = A.actAt || A; put(_gprRow(A.actWant || A.actId), at.x, at.y, A.n || 'Your friend'); }
   if (typeof _vfr !== 'undefined' && _vfr.on) { for (const V of _vfr.list || []) { if (V.inside || V.x == null || V.hold) continue; if (V.visit) { if (V.visit.pair === t.id && V.visit.arr) put(GARDEN_ACTS[V.visit.word], t.x, t.y, V.row.name, V.id); } else if (V.arrived && V.entry && V.entry.spot && V.entry.spot.src === t.id) put(_gprRow(_vfrWorkWord(V.entry)), t.x, t.y, V.row.name, V.id); } }
   else if (typeof _vfg !== 'undefined') for (const V of _vfg.V.values()) put(_gprRow(V.a), V.x, V.y, V.row && V.row.name, V.id);
   return on;
