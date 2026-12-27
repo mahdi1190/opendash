@@ -35,7 +35,7 @@
 .fo-tabs { display: flex; flex: 1 1 auto; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .fo-tab { flex: 0 0 34px; width: 34px; padding: 0; background: transparent; } .fo-tab[aria-selected="true"] { border-color: var(--gh-gold); background: rgba(223, 189, 116, .2); }
 .fo-search { flex: 0 1 150px; min-width: 80px; height: 34px; padding: 0 10px; border: 1.5px solid rgba(120, 90, 50, .4); border-radius: 9px; background: #fffaf0; color: #3a2c1c; font: inherit; }
-.fo-purse { padding: 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; } .fo-purse::after { content: ' coins'; font-weight: 500; opacity: .7; }
+.fo-purse { display: none; padding: 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; } .fo-purse::after { content: ' coins'; font-weight: 500; opacity: .7; }
 .fo-done { border-color: var(--gh-gold); }
 .fo-tags { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
 .fo-tags > * { position: absolute; top: 0; left: 0; }
@@ -66,3 +66,4 @@
   .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-viewtools button.fo-open > span { display: none; }
   .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-viewtools button.fo-open { padding: 0; width: 44px; min-width: 44px; justify-content: center; }
 }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox.fo-on > .gd-status { display: none; }   /* the old hover line; build mode says its own */
