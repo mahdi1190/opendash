@@ -11,7 +11,7 @@
    gardenFolkPathAsk(a, b, cb)  -> asks for a way from a to b (cells); cb(points | null) runs when it is found (maybe this frame)
    gardenFolkPathPump(ms)       -> works on the waiting searches for at most ms (the runner calls it each frame)
    ============================================================ */
-const VFP_SLICE = 1500, VFP_CACHE = 2000;
+const VFP_SLICE = 250, VFP_CACHE = 2000;
 const _vfp = { key: '', cost: null, tier: null, build: null, jobs: [], cache: new Map(), cur: null, pool: null, stats: { found: 0, cells: 0, ms: 0, slices: 0, maxSlice: 0 } };
 function _vfpGridKey() {
   const g = typeof _gwGridNow === 'function' ? _gwGridNow(true) : null; if (!g) return '';
@@ -184,7 +184,7 @@ function _vfpPoints(job) {
   // on the lawn went straight across the lawn: the owner's "weird paths")
   const raw = cells.map(pt), out = []; let at = { x: job.a.x, y: job.a.y }, i = 0;
   const clearUpTo = (a, k0, k1) => { let tm = 0; for (let k = k0; k <= k1; k++) { const tt = gardenFolkTier(raw[k].x, raw[k].y); if (tt > tm) tm = tt; } return clear(a, raw[k1], tm); };
-  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearUpTo(at, i, j)) j--; out.push(raw[j]); at = raw[j]; i = j + 1; }
+  while (i < raw.length) { let j = Math.min(raw.length - 1, i + 24); while (j > i && !clearUpTo(at, i, j)) j = i + Math.floor((j - i) * .7); out.push(raw[j]); at = raw[j]; i = j + 1; }
   // round the corners a little: a turn is taken as an arc, not a pivot
   const sm = [];
   for (let k = 0; k < out.length; k++) {

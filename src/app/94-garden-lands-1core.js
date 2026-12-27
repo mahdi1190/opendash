@@ -283,11 +283,11 @@ function gardenLandChest() {
 /* ---------- things you find ---------- */
 /** Every cell a find could be on, in a fixed order (a day's spot does not move when you buy land elsewhere). */
 const _GLD_FINDS = { cells: null };
-function _gldFindCells() {
+function _gldFindCells(ms) {
   if (_GLD_FINDS.cells) return _GLD_FINDS.cells;
-  const out = [];
-  for (let y = 0; y < GARDEN_WORLD.rows; y++) for (let x = 0; x < GARDEN_WORLD.cols; x++) { const c = gardenLandCell(x, y); if (c && !c.pool && !c.solid && c.fam !== 'pond' && !(c.lane && y === 19)) out.push([x, y]); }
-  return (_GLD_FINDS.cells = out);
+  const B = _GLD_FINDS.job || (_GLD_FINDS.job = { y: 0, out: [] }), out = B.out, t0 = performance.now();   // (ms: a part of it only; null until it is whole)
+  for (; B.y < GARDEN_WORLD.rows; B.y++) { if (ms && performance.now() - t0 > ms) return null; const y = B.y; for (let x = 0; x < GARDEN_WORLD.cols; x++) { const c = gardenLandCell(x, y); if (c && !c.pool && !c.solid && c.fam !== 'pond' && !(c.lane && y === 19)) out.push([x, y]); } }
+  _GLD_FINDS.job = null; return (_GLD_FINDS.cells = out);
 }
 function _gldSpotOk(m, x, y) { if (String(gardenAreaAt(x, y, m.level.level)).startsWith('locked:') || gardenIsWater(x, y) || gardenIceAt(x, y) || gardenPropAt(x, y)) return false; const c = m.occ.get(x + ',' + y); return !(c && (c.plant || c.decor)); }
 /** Today's dig spot: {x, y}, or null once it is dug. */
