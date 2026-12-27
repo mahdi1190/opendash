@@ -45,8 +45,8 @@ class Lodger {
   at(x, y, lift) { this.p = [x, y, lift || 0]; }
   frame(dt, t) {
     if (!this.p) return; this.root.visible = !V.underground; const [x, y, l] = this.p, q = this.s._gdl || {}, r = motion(this.r, x, y, dt), g = Math.max(V.stand(x, y, 0), V.waterY(x, y)), a = q.o && q.o.alpha != null ? q.o.alpha : 1, fly = l > 1;
-    if (this.rock) this.rock.position.set(x, g, y * ZS); const bob = this.K.stone ? Math.max(0, Math.sin(t * 5.2)) * (Math.sin(t * .9) > 0 ? .035 : 0) : 0, y0 = g + (this.K.stone ? .13 - bob - (1 - a) * .3 : fly ? 0 : -.02);
-    this.b.root.visible = a > .05; this.b.root.scale.setScalar(this.k * Math.max(.05, Math.min(1, a * 1.4))); this.b.set({ x, y, yaw: r.sp > .15 || fly ? r.yaw : q.flip ? -.9 : .9, speed: r.sp, pose: 'idle', ground: y0, lift: fly ? Math.max(.2, l * LIFT) : 0 }); this.b.frame(dt, t);
+    if (this.rock) this.rock.position.set(x, g, y * ZS); const bob = this.K.stone ? Math.max(0, Math.sin(t * 5.2)) * (Math.sin(t * .9) > 0 ? .035 : 0) : 0, y0 = g + (this.K.stone ? .13 - bob - (1 - a) * .3 : fly ? 0 : g > V.stand(x, y, 0) + .02 ? -V.draught(this.b) : -.02);
+    this.b.root.visible = a > .05; this.b.root.scale.setScalar(this.k * Math.max(.05, Math.min(1, a * 1.4))); this.b.set({ x, y, yaw: r.sp > .15 || fly ? r.yaw : q.flip ? -.9 : .9, speed: r.sp, pose: 'idle', ground: y0, lift: fly ? Math.max(.2, l * LIFT) : 0 }); this.b.frame(dt, t); if (!fly && !this.K.stone && V.paddle) V.paddle(this, dt, x, y, r.sp, .13);
   }
   remove() { if (this.b.remove) this.b.remove(); S.actors.remove(this.root); }
 }
