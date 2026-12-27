@@ -54,7 +54,7 @@ function gardenRidePlan(K, S, o) {
   const period = T0, mod = (T) => ((T % period) + period) % period;
   const at = (T, out) => {
     out = out || {}; const t = mod(T); let lo = 0, hi = E.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (E[m].t0 <= t) lo = m; else hi = m - 1; } const e = E[lo]; out.e = lo;
-    if (e.stop != null) { const q = E[(lo + 1) % E.length]; out.s = K.fit(e.s); out.v = 0; out.dir = e.dir; out.stop = e.stop; out.left = e.t1 - t; out.stood = t - e.t0; out.next = q.to; out.togo = out.left + q.T; out.end = e.end; out.leg = -1; return out; }
+    if (e.stop != null) { const q = E[(lo + 1) % E.length]; out.s = K.fit(e.s); out.v = 0; out.a = 0; out.dir = e.dir; out.stop = e.stop; out.left = e.t1 - t; out.stood = t - e.t0; out.next = q.to; out.togo = out.left + q.T; out.end = e.end; out.leg = -1; return out; }
     const u = t - e.t0; let a = 0, b = e.n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (e.t[m] <= u) a = m; else b = m - 1; } const w = e.t[a + 1] - e.t[a], q = Math.min(w, u - e.t[a]), acc = (e.v[a + 1] - e.v[a]) / w, run = a * e.d + e.v[a] * q + acc * q * q / 2;
     out.s = K.fit(e.a + e.sg * run); out.v = e.v[a] + acc * q; out.a = acc; out.dir = e.sg; out.stop = -1; out.left = 0; out.stood = 0; out.next = e.to; out.togo = e.T - u; out.run = u; out.end = false; out.leg = e.k; return out;
   };

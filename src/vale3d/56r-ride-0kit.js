@@ -7,7 +7,7 @@
      RK.puff(x, y, z, size, kind, vx, vz)         a ball of steam (0), smoke (1), low steam (2): one draw for all there is
      RK.sit(kind of ride, R, car)                 the town's own passengers, by the hash of the trip: the same people on every screen
    ============================================================ */
-const RK = V.RK = { jobs: [], parts: [], boats: [], T: 0 };
+const RK = V.rideKit = { jobs: [], parts: [], boats: [], T: 0 };
 {
 const SEATS = V.SEATS = V.SEATS || {}; V.rideClock = () => gardenRideClock();
 RK.calm = () => typeof gardenMotionOn === 'function' && !gardenMotionOn();
@@ -36,15 +36,15 @@ const puffBuild = () => {
 };
 
 /* ---------- the town's own passengers: a few sitters made once from the vale's people, drawn many at a time ---------- */
-const SIT = 7, CAP = 26, dolls = []; let seated = 0;
+const SIT = 9, CAP = 26, dolls = []; let seated = 0;
 /** An actor, sat down and still, as one plain model. */
 function bake(a) {
   a.root.updateMatrixWorld(true); const P = [], C = [], G = [], I = [], v = new THREE.Vector3(), inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert(); a.root.traverse(m => {
     if (!m.isMesh || !m.visible || !m.geometry.attributes.color) return; let on = true; for (let p = m; p && p !== a.root; p = p.parent) if (!p.visible) on = false; if (!on) return; const g = m.geometry, b = P.length / 3, n = g.attributes.position.count, col = g.attributes.color, gl = g.attributes.glow; for (let i = 0; i < n; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push(v.x, v.y, v.z); C.push(col.getX(i), col.getY(i), col.getZ(i)); G.push(gl ? gl.getX(i) : 0); } if (g.index) for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); else for (let i = 0; i < n; i++) I.push(b + i); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(G, 1)); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-const LOOKS = [['man', 1], ['man', 5], ['man', 9], ['man', 14], ['man', 22], ['badger', 3], ['hen', 4]];
-function doll(i) { let a = null; try { a = new Actor(V.folkSpec(LOOKS[i][0], null, 'rider' + LOOKS[i][1])); a.root.visible = false; for (let n = 0; n < 12; n++) { a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'sit', lift: 0, ground: 0 }); a.frame(.2, 3 + i); } a.root.position.set(0, 0, 0); a.root.rotation.set(0, 0, 0); a.root.visible = true; const g = bake(a), m = new THREE.InstancedMesh(g, V.mats.actor, CAP); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.actors.add(m); dolls.push(m); } catch (e) { console.warn('[ride] rider', e); } finally { if (a) a.remove(); } }
+const LOOKS = [['man', 31, { hat: 'bowler', style: 'coat', main: '#4f4a44', prop: 'umbrella', trim: '#8c4a34' }], ['man', 32, { hat: 'wide', style: 'dress', main: '#5d4a63', prop: 'basket', trim: '#d29a28' }], ['man', 33, { hat: 'cap', style: 'waistcoat', main: '#7a5236', prop: 'pie', trim: '#2f7590', fur: '#a8714b' }], ['man', 34, { hat: 'straw', style: 'dress', main: '#3f5d54', prop: 'book', trim: '#a8486a', fur: '#8f5f3f' }], ['man', 35, { hat: 'cap', style: 'coat', main: '#3c5262', prop: 'none', trim: '#6f8a3a', fur: '#6e4a34' }], ['man', 36, { hat: 'wide', style: 'coat', main: '#6b3a34', prop: 'stick', trim: '#d0b070', fur: '#e0b08c' }], ['badger', 3], ['hen', 4], ['fox', 12]];
+function doll(i) { let a = null; try { a = new Actor(V.folkSpec(LOOKS[i][0], LOOKS[i][2] || null, 'rider' + LOOKS[i][1])); a.root.visible = false; for (let n = 0; n < 12; n++) { a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'sit', lift: 0, ground: 0 }); a.frame(.2, 3 + i); } a.root.position.set(0, 0, 0); a.root.rotation.set(0, 0, 0); a.root.visible = true; const g = bake(a), m = new THREE.InstancedMesh(g, V.mats.actor, CAP); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.actors.add(m); dolls.push(m); } catch (e) { console.warn('[ride] rider', e); } finally { if (a) a.remove(); } }
 const _M = new THREE.Matrix4(), _P = new THREE.Vector3(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _S = new THREE.Vector3(), _st = {};
 /** Seats filled for this trip: every stop some get off and some get on. Never your seat, never a friend's; and there is always room left. */
 RK.sit = (R, car, tripOf, full, d) => {
@@ -63,7 +63,7 @@ const _wl = []; RK.lampAt = (x, z, h) => { const l = V.lamp ? V.lamp(x, z / ZS, 
 const JOB = 4; RK.ms = 0; RK.max = 0;
 V.parts.push({ name: 'ride-kit', build() { RK.jobs.length = 0; dolls.length = 0; puffBuild(); for (let i = 0; i < SIT; i++) RK.job(() => doll(i)); for (const p of RK.parts) if (p.build) p.build(); }, frame(dt, t) {
   if (!V.playing || typeof _gw === 'undefined') return; const t0 = performance.now(); RK.T = gardenRideClock();
-  if (RK.jobs.length) { const f = U.uFocus.value; let b = 0; if (RK.jobs.length > 1) { let bd = 1e9; for (let i = 0; i < RK.jobs.length; i++) { const j = RK.jobs[i], d = j.x == null ? 20 : Math.hypot(j.x - f.x, j.z - f.z); if (d < bd) { bd = d; b = i; } } } const j = RK.jobs.splice(b, 1)[0]; try { j.fn(); } catch (e) { console.error('[ride job]', e); } }
+  if (RK.jobs.length) { const f = U.uFocus.value; let b = 0; if (RK.jobs.length > 1) { let bd = 1e9; for (let i = 0; i < RK.jobs.length; i++) { const j = RK.jobs[i], d = j.x == null ? 20 : Math.hypot(j.x - f.x, j.z - f.z); if (d < bd) { bd = d; b = i; } } } const j = RK.jobs.splice(b, 1)[0], tj = performance.now(); try { j.fn(); } catch (e) { console.error('[ride job]', e); } (RK.log || (RK.log = [])).push([Math.round((performance.now() - tj) * 10) / 10, String(j.fn).slice(0, 90)]); }
   const t1 = performance.now(); for (const m of dolls) m.count = 0; seated = 0; for (const p of RK.parts) { try { p.frame(dt, t); } catch (e) { if (!p.bad) { p.bad = 1; console.error('[ride]', p.name, e); } } } for (const m of dolls) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; } }
   if (puffs && puffs.visible) { if (V.t - last > 5.2) puffs.visible = false; } const e = performance.now() - t1; RK.ms = lerp(RK.ms, e, .04); RK.max = Math.max(RK.max * .995, e); RK.job1 = Math.max((RK.job1 || 0) * .99, t1 - t0); RK.seated = seated; void JOB;
 } });
