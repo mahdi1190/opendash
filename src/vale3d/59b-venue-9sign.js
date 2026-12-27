@@ -12,7 +12,7 @@ const TOP = {
   market(k) { k.tube([[0, 0, 0], [0, .3, 0]], .014, '#8a6a3a', { seg: 7 }); k.tube([[-.17, .26, 0], [0, .3, 0], [.17, .3, 0]], .01, '#8a6a3a', { seg: 6 }); for (const [x, y] of [[-.17, .26], [.17, .3]]) { k.tube([[x, y, 0], [x, y - .1, 0]], .004, '#3a3026', { seg: 4 }); k.turn([[0, 0], [.06, .02], [.075, .05], [0, .03]], '#c79a45', { x, y: y - .14, seg: 14 }); } },
 };
 TOP.rink = TOP.court;
-V.DK.model('vn-sign', (k, o) => { const u = o && o.v || 'boules'; k.cyl(.035, .045, 1.02, WOOD, { seg: 9 }); k.box(.5, .3, .045, WOOD, { y: .66, r: .02 }); k.box(.43, .235, .05, PAINT[u] || '#5d6d58', { y: .692, r: .012 }); for (const y of [.75, .82, .88]) k.box(y === .82 ? .3 : .22, .018, .056, '#e8dcc0', { y, r: .004, plain: 1 }); k.lump(.09, '#7d8a5a', { y: .02, x: .05, z: .05, det: 1, lump: .3, sy: .5 }); k.group({ y: 1.02 }, () => (TOP[u] || TOP.boules)(k)); }, { warp: .015, lean: .02, sat: .95 });
+V.model('vn-sign', (k, o) => { const u = o && o.v || 'boules'; k.cyl(.035, .045, 1.02, WOOD, { seg: 9 }); k.box(.5, .3, .045, WOOD, { y: .66, r: .02 }); k.box(.43, .235, .05, PAINT[u] || '#5d6d58', { y: .692, r: .012 }); for (const y of [.75, .82, .88]) k.box(y === .82 ? .3 : .22, .018, .056, '#e8dcc0', { y, r: .004, plain: 1 }); k.lump(.09, '#7d8a5a', { y: .02, x: .05, z: .05, det: 1, lump: .3, sy: .5 }); k.group({ y: 1.02 }, () => (TOP[u] || TOP.boules)(k)); });
 let next = 0; const FAR = 46;
 V.parts.push({ name: 'venue-signs', build() { next = 0; }, frame(dt, t) {
   if (!V.playing || t < next || typeof gardenVenueDoors !== 'function') return; next = t + .6; const f = U.uFocus.value, here = new Set();
