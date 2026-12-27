@@ -141,7 +141,8 @@ function gardenGrowLookIn(d) {
 /** Hives near you: E to collect, or to look in. */
 function gardenGrowActRows(px, py) {
   let out = [];
-  try { out = _gwbActRows(px, py); } catch (e) { console.error('[garden grow] rows', e); out = []; }
+  if (typeof gardenFarmRows === 'function') { try { const f = gardenFarmRows(px, py); if (f.length && gardenFarmTool() !== 'hands') return f; out = f; } catch (e) { console.error('[garden farm] rows', e); } }   // (4.0) the hoe, the seeds, the can and the shears in your hand
+  const farm = out; try { out = farm.concat(_gwbActRows(px, py)); } catch (e) { console.error('[garden grow] rows', e); out = []; }
   // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
   for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null,
     typeof _gwlActRows === 'function' ? _gwlActRows : null, typeof _gwpActRows === 'function' ? _gwpActRows : null, typeof _gwtActRows === 'function' ? _gwtActRows : null]) {   /* (G3) a larder shelf, a cask, a rack, a picnic, a name plate */ if (!f) continue; try { out = out.concat(f(px, py) || []); } catch (e) { if (!gardenGrowActRows.said) { gardenGrowActRows.said = 1; console.error('[garden grow] rows', e); } } }

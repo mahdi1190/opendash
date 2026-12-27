@@ -85,6 +85,7 @@ function gardenB2Key(ev, k) {
   if (k === 't' || k === 'T') { if (!ev.repeat) gardenB2Step(1); return true; }   // (Shift runs: T while running is still the next tool)
   if (k === 'i' || k === 'I') { if (!ev.repeat) gardenSlotPick('bag', true); return true; }
   if ((k === 'x' || k === 'X') && (_gb2HandItem() || (typeof gardenB2Holding === 'function' && gardenB2Holding()))) { if (!ev.repeat) gardenB2PutBack(); return true; }
+  if ((k === 'r' || k === 'R' || k === 'Escape') && !ev.shiftKey && !ev.repeat && typeof gardenFarmR === 'function' && gardenFarmR(k)) return true;   // (the seed pouch: 94-garden-grow-f2hands.js)
   if ((k === 'r' || k === 'R') && !ev.shiftKey) {   // R: turn what you hold, or the next stones and ground for the path kit and the hoe
     if (typeof gardenB2Holding === 'function' && gardenB2Holding()) { if (!ev.repeat) gardenB2Turn(); return true; }
     if (typeof gardenB2LandStyle === 'function' && gardenB2LandStyle(1)) return true;
@@ -138,6 +139,8 @@ function _gb2ToolSvg(id) {
 }
 /* the building tools on the ring, painted like the rest of it (lit from the upper left) */
 const _GB2_GLYPH = Object.freeze({
+  till: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 4L10 21" stroke="#a8743e" stroke-width="3" stroke-linecap="round"/><path d="M25.300 3.700l1 1" stroke="#6a4a24" stroke-width="2" stroke-linecap="round"/><path d="M12 19L6.500 16.500 3.500 23l6 2.500 4-4z" fill="#aab4ba" stroke="#5a646c" stroke-width="1.400" stroke-linejoin="round"/><path d="M3 28q3.500-3.500 7 0t7 0 7 0 6 0" fill="none" stroke="#6b4a30" stroke-width="2.400" stroke-linecap="round"/></svg>',
+  seeds: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 10c-4 5-5 9-4 13 1 4 5 5 11 5s10-1 11-5c1-4 0-8-4-13z" fill="#b8935a" stroke="#5e4224" stroke-width="1.400"/><path d="M8 10q8 3.500 16 0l1.500-3.500q-9.500-3-19 0z" fill="#d2b07a" stroke="#5e4224" stroke-width="1.400" stroke-linejoin="round"/><path d="M10 11.500q6 2 12 0" fill="none" stroke="#8a3d2c" stroke-width="1.800" stroke-linecap="round"/><path d="M16 25v-5" stroke="#3f6b2c" stroke-width="1.800" stroke-linecap="round"/><path d="M16 20.500c-4 .5-5-2-5-3.500 3 0 5 1 5 3.500zM16 19.500c0-3 2-4 5-4 0 2.500-1.500 4.500-5 4z" fill="#79a84a" stroke="#3f6b2c" stroke-width="1"/></svg>',
   paths: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12c-2 4-3 8-3 11a4 4 0 0 0 4 4h16a4 4 0 0 0 4-4c0-3-1-7-3-11z" fill="#a8824e" stroke="#5e4224" stroke-width="1.400"/><path d="M8 12c4-2 12-2 16 0" fill="none" stroke="#5e4224" stroke-width="2.200" stroke-linecap="round"/><ellipse cx="11.500" cy="9.800" rx="3.400" ry="2.400" fill="#c9c2b1" stroke="#77726a" stroke-width="1"/><ellipse cx="17.500" cy="8.600" rx="3.600" ry="2.600" fill="#d8d2c2" stroke="#77726a" stroke-width="1"/><ellipse cx="22" cy="10.200" rx="2.800" ry="2.100" fill="#bdb6a4" stroke="#77726a" stroke-width="1"/><path d="M9 19h14M10 23h12" stroke="#8a6638" stroke-width="1" stroke-dasharray="2 2"/></svg>',
   hoe: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M24 4L9 23" stroke="#a8743e" stroke-width="3" stroke-linecap="round"/><path d="M24.500 3.500l1.200 1.200" stroke="#6a4a24" stroke-width="2" stroke-linecap="round"/><path d="M9.500 21.500L4 20l-1 4.500 8.500 2.500 1.500-3z" fill="#aab4ba" stroke="#5a646c" stroke-width="1.400" stroke-linejoin="round"/><path d="M5 25.500l6 1.800" stroke="#6b4a30" stroke-width="2.400" stroke-linecap="round" opacity=".8"/><path d="M14 29q5-3 12-1" stroke="#6b4a30" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7"/></svg>',
   stakes: '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M8 27V9M24 27V9" stroke="#a8743e" stroke-width="3" stroke-linecap="round"/><path d="M8 9l-1.600-3h3.200zM24 9l-1.600-3h3.200z" fill="#a8743e" stroke="#6a4a24" stroke-width="1"/><path d="M8 13Q16 17 24 13" fill="none" stroke="#e8e2d0" stroke-width="1.600"/><path d="M8 13Q16 17 24 13" fill="none" stroke="#c0453a" stroke-width="1.600" stroke-dasharray="3 3"/><path d="M4 28h24" stroke="#6b8a3a" stroke-width="2.400" stroke-linecap="round" opacity=".7"/></svg>',
@@ -148,7 +151,7 @@ function gardenB2Bar(box, m) {
   if (!gardenB2On()) return false;
   const v = gardenB2View(), cur = gardenB2RingTool(), held = _gb2HandItem(), tools = gardenB2Tools(), tag = _gb2.tagT > performance.now();
   let rid = '', nid = ''; try { rid = gardenRod().id; nid = gardenNet().id; } catch (e) { /* none */ }
-  const heldN = held ? _gb2InPockets(v, held) : 0, H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, Ls = typeof gardenB2LandSlot === 'function' ? gardenB2LandSlot() : null;
+  const heldN = held ? _gb2InPockets(v, held) : 0, H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, Fs = typeof gardenFarmSlot === 'function' ? gardenFarmSlot() : null, Ls = Fs || (typeof gardenB2LandSlot === 'function' ? gardenB2LandSlot() : null);
   const key = ['gb2', cur, held, heldN, H ? (H.uid || H.id || H.k) + ':' + (H.r || 0) : '', Ls ? Ls.key : '', v.used, v.size, tools.map(t => t.id).join(','), tag ? 1 : 0, rid, nid, m && m.visit ? 1 : 0, _gh.bag ? 1 : 0, gardenHas('tool:golden-shears') > 0 ? 1 : 0, typeof _gdp !== 'undefined' && _gdp.moving ? _gdp.moving.uid : '', v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() ? 'c' : ''].join('|');
   const el = _ghHost(box, 'gd-toolbar gd-hotbar');
   if (_gh.bar === key && el.firstChild && el.classList.contains('gb2-on')) return true;
@@ -187,7 +190,7 @@ function gardenB2Bar(box, m) {
       const t = ev.target.closest('[data-gb2-tool]'); if (t) { ev.stopPropagation(); gardenB2PickTool(t.dataset.gb2Tool, { toggle: true }); return; }
       const p = ev.target.closest('[data-gb2="putback"]'); if (p) { ev.stopPropagation(); gardenB2PutBack(); return; }
       const tn = ev.target.closest('[data-gb2="turn"]'); if (tn) { ev.stopPropagation(); if (typeof gardenB2Turn === 'function') gardenB2Turn(); return; }
-      const st = ev.target.closest('[data-gb2="style"]'); if (st) { ev.stopPropagation(); if (typeof gardenB2LandStyle === 'function') gardenB2LandStyle(1); return; }
+      const st = ev.target.closest('[data-gb2="style"]'); if (st) { ev.stopPropagation(); if (typeof gardenFarmR === 'function' && gardenFarmR('r')) return; if (typeof gardenB2LandStyle === 'function') gardenB2LandStyle(1); return; }
       const mv = ev.target.closest('[data-gb2="stopmove"]'); if (mv) { ev.stopPropagation(); if (typeof gardenMoveEnd === 'function') gardenMoveEnd(); return; }
       const b = ev.target.closest('[data-slot="bag"]'); if (b) { ev.stopPropagation(); gardenSlotPick('bag'); }
     });

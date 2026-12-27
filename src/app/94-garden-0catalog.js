@@ -1179,6 +1179,7 @@ function gardenStageName(def, stage) {
  */
 function gardenLockOf(def, ctx) {
   if (!def) return 'Unknown';
+  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && def.special !== 'heart') return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: everything from the first minute)
   ctx = ctx || {};
   const has = (s, id) => !!s && (s instanceof Set ? s.has(id) : Array.isArray(s) ? s.includes(id) : !!s[id]);
   const u = def.unlock || null;
@@ -1263,6 +1264,7 @@ function gardenCellOk(def, x, y, level, kind) {
   const fw = kind === 'decor' ? def.w || 1 : def.fp || 1, fh = kind === 'decor' ? def.h || 1 : def.fp || 1;
   if (x < 0 || y < 0 || x + fw > W.cols || y + fh > W.rows) return 'Off the edge of the garden';
   for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) { const why = gardenIslandPlacementWhy(def, x + dx, y + dy, kind); if (why) return why; const pr = gardenPropAt(x + dx, y + dy); if (pr) return `${pr.name} is there`; }
+  if (kind !== 'decor' && def.cat !== 'water' && typeof gardenSoilTilled === 'function') { let all = true; for (let dy = 0; dy < fh && all; dy++) for (let dx = 0; dx < fw; dx++) if (!gardenSoilTilled(x + dx, y + dy)) { all = false; break; } if (all) return ''; }   // (hoed ground takes any seed, wherever it is: 94-garden-grow-f1soil.js)
   let area = null;
   for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) {
     const a = gardenAreaAt(x + dx, y + dy, level);

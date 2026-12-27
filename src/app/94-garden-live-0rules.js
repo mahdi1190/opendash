@@ -80,6 +80,7 @@ const GL_ACTS = Object.freeze({
   // the packet's plant you take, u: your note, r 1: a packet with no name): 94-garden-grow-9friends.js
   sow: Object.freeze({ lv: 'play', grow: 'sow' }),
   mow: Object.freeze({ lv: 'play', grow: 'mow' }),
+  farm: Object.freeze({ lv: 'play', grow: 'farm' }),   // (4.0) hoe, water, weed or feed up to 25 cells: p the work, x and y the first cell, item 'c' and the cells as bits of a 5 x 5 block (94-garden-grow-f1soil.js)
   swap: Object.freeze({ lv: 'play', grow: 'swap' }),
   // (Phase 5, the larder and the long table) put a jar of yours on this garden's larder shelf (p: the shelf's decoration id, x, y; item: the
   // jar's id), lay a dish on its picnic cloth (p: the place's decoration id, x, y; item: the dish's code, 'd_soup'): the host's page decides
@@ -88,7 +89,7 @@ const GL_ACTS = Object.freeze({
 });
 const GL_ACT_IDS = Object.freeze(Object.keys(GL_ACTS));
 // Friends are trusted (full co-op, the owner, 20 Nov 2026): these are only there so a runaway loop cannot fill the diary, never to hold a friend back
-const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, honey: 200, sow: 500, mow: 2000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120,
+const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, honey: 200, sow: 500, mow: 2000, farm: 4000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120,
 
   p3: 200 });   // (p3folk)
 /** What can wait for an owner who is out: which acts (each still needs its level in GL_ACTS), how many from one friend at once and in a day, and how many days it keeps. */
@@ -458,6 +459,7 @@ function glIntentOk(b) {
   if (a.log) { if (!GL_FX_ID_RE.test(String(b.p || '')) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows) return 'log'; }
   if (a.grow === 'sow' && (!gardenPlant(b.p) || !Number.isInteger(b.fx) || !Number.isInteger(b.fy) || b.fx < 0 || b.fy < 0 || b.fx > GARDEN_WORLD.cols * 10 || b.fy > GARDEN_WORLD.rows * 10)) return 'grow';   // (Phase 5) a throw of wildflower seed
   if (a.grow === 'mow' && (!GL_FX_ID_RE.test(String(b.u || '')) || !/^c[0-9a-z]{1,4}$/.test(String(b.item || '')))) return 'grow';
+  if (a.grow === 'farm' && (!['till', 'smooth', 'water', 'weed', 'feed'].includes(b.p) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows || !/^c[0-9a-z]{1,5}$/.test(String(b.item || '')))) return 'grow';
   if (a.grow === 'swap' && (!gardenPlant(b.p) || !gardenPlant(b.item) || !GL_FX_ID_RE.test(String(b.u || '')))) return 'grow';
   if (a.grow === 'shelf' && !(typeof gsocGiftOk === 'function' && gsocGiftOk('jar', b.item))) return 'grow';   // (Phase 5) a jar, by its pattern
   if (a.grow === 'spread' && !/^[dhjt]_[a-z0-9-]{1,40}$/.test(String(b.item || ''))) return 'grow';   // (Phase 5) a dish, jar, tea or honey for the cloth

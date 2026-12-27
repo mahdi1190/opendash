@@ -264,6 +264,7 @@ function gardenGrowClean(raw) {
   const ck = list(raw.ck, 4, r => cell(r[0]) && cell(r[1]) && int(r[2], 0, 5)).map(r => [r[0], r[1], r[2]]); if (ck.length) out.ck = ck;
   const pc = list(raw.pc, 4, r => cell(r[0]) && cell(r[1]) && Array.isArray(r[2]) && r[2].length <= 4 && r[2].every(c => typeof c === 'string' && GROW_DISH_RE.test(c))).map(r => [r[0], r[1], r[2].slice()]); if (pc.length) out.pc = pc;
   const tr = list(raw.tr, 3, r => cell(r[0]) && cell(r[1]) && !!text(r[2])).map(r => [r[0], r[1], text(r[2])]); if (tr.length) out.tr = tr;
+  const fm = list(raw.fm, 160, r => cell(r[0]) && cell(r[1]) && typeof r[2] === 'string' && /^[0-9a-z]{1,40}$/.test(r[2])).map(r => [r[0], r[1], r[2]]); if (fm.length) out.fm = fm;   // (4.0) hoed soil, runs along a row: 94-garden-grow-f1soil.js
   return out;
 }
 /** The saved copy is near its size: Phase 5's rows give way (after the lake's and the journal's, before any decoration). */
@@ -274,5 +275,6 @@ function gardenGrowSnapTrim(body, max) {
   if (Array.isArray(body.gw.sh)) for (const r of body.gw.sh) r[2] = r[2].slice(0, 6);
   if (big() && Array.isArray(body.gw.md)) body.gw.md = body.gw.md.slice(0, 12);
   if (big() && Array.isArray(body.gw.h)) body.gw.h = body.gw.h.slice(0, 30);
+  if (big() && Array.isArray(body.gw.fm)) body.gw.fm = body.gw.fm.slice(0, 60);
   if (big()) body.gw = { v: body.gw.v || 1 };
 }

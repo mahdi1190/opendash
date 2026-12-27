@@ -107,6 +107,7 @@ const _grxDirs = new Set();
 /** The keys, before anything else hears them (gardenWorldKey). True when this took the key. */
 function gardenReachKey(ev, down) {
   const k = ev.key, e = k === 'e' || k === 'E', dir = _GW_KEYMAP[k];
+  if (!_grx.ring && typeof gardenFarmKey === 'function' && gardenFarmKey(ev, down)) return true;   // (field work: hold E along a row, 94-garden-grow-f2hands.js)
   if (_grx.ring) {
     if (dir) { if (down) _grxDirs.add(dir); else _grxDirs.delete(dir); const x = (_grxDirs.has('right') ? 1 : 0) - (_grxDirs.has('left') ? 1 : 0), y = (_grxDirs.has('down') ? 1 : 0) - (_grxDirs.has('up') ? 1 : 0); if (down && (x || y)) _grxAim(x, y); ev.preventDefault(); return true; }
     if (down && k >= '1' && k <= '9') { if (_grx.ring.items[+k - 1]) { _grxOn(+k - 1); gardenReachDone(true); } ev.preventDefault(); return true; }
