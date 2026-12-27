@@ -83,6 +83,7 @@ function _cvWrap() {
     else if (verb === 'slant' && v && host && CV_SLANT[v.k] && civicOffice('editor').who === tag) { const d = 'd' + _cvToday().replace(/-/g, ''); if (civicGet('fl.slant') === d) return; const S = CV_SLANT[v.k]; _cvPut('fl.slant', d); _cvEffect(cvEffectClean(Object.assign({ at: civicByKind('poor'), why: 'paper' }, S.up)), tag); if (S.fv) { const f = civicGet('fv.' + S.fv[0]) || { n: 0 }; _cvPut('fv.' + S.fv[0], { n: _cvClamp(f.n + S.fv[1], -3, 3), d: _cvToday() }); } }
   });
 }
+queueMicrotask(() => { try { _cvWrap(); } catch (e) { console.error('[civic] could not begin', e); } });   // (listening from the start, like the story: what a friend said before the module's turn was lost)
 document.addEventListener('opendash:civic', (ev) => {
   const d = ev.detail || {}; if (d.kind === 'solved' && _cvs.chase && _cvs.chase.id === d.id) _cvs.chase = null;
   if (d.kind === 'vote' && typeof gardenSfx === 'function') gardenSfx(d.pass ? 'cheer' : 'cant'); else if (d.kind === 'office' && d.office === 'mayor' && d.who === civicMe()) usCard({ name: 'The Guildhall', title: 'You are the mayor', lines: ['The clerk puts the chain round your neck. It is heavier than it looks, and it has somebody else’s hair in it.', '“The desk is on the right,” he says. “The drawer sticks. So does everything.”'], cls: 'cv-ask', actions: [{ label: 'See what is on the desk', primary: 1, run: (c) => { c(); civicDesk(); } }, { label: 'Not today', run: (c) => c() }] });
