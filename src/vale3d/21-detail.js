@@ -147,6 +147,7 @@ V.surfaceOf = (c, how, size) => {
   if (h < 23 && s > .42 && l > .29) return ['terracotta', 1]; if (l > .70) return ['plaster', s > .75 ? .4 : 1]; if (s < .275 && l > .44) return ['stone', 1]; if (h < 50 && l < .66) return ['timber', 1]; return ['paint', .6];
 };
 /* ---------- every piece learns where it is on its surface ---------- */
+const short = (L) => { const n = L.length, a = new Int16Array(n); for (let i = 0; i < n; i++) { const v = L[i]; a[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v; } return a; };
 const KP = Kit.prototype, raw0 = KP.raw, build0 = KP.build, bbox = [0, 0, 0, 0, 0, 0];
 function skin(k, a, pos, nor, idx, c, o) {
   const n = pos.length / 3, S4 = k.S4 || (k.S4 = []); while (S4.length < a * 4) S4.push(0, 0, 0, 0); let b0 = 1e9, b1 = 1e9, b2 = 1e9, e0 = -1e9, e1 = -1e9, e2 = -1e9; for (let i = 0; i < n * 3; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (x < b0) b0 = x; if (x > e0) e0 = x; if (y < b1) b1 = y; if (y > e1) e1 = y; if (z < b2) b2 = z; if (z > e2) e2 = z; } const D = [e0 - b0, e1 - b1, e2 - b2], how = k._how || 'block'; void bbox;
@@ -160,7 +161,7 @@ function skin(k, a, pos, nor, idx, c, o) {
   u0 = Math.floor(u0); v0 = Math.floor(v0); for (let i = st; i < S4.length; i += 4) { S4[i] = Math.round((S4[i] - u0) * 2048); S4[i + 1] = Math.round((S4[i + 1] - v0) * 2048); }
 }
 KP.raw = function (pos, nor, idx, c, o) { if (this.A) return raw0.call(this, pos, nor, idx, c, o); const a = this.P.length / 3; raw0.call(this, pos, nor, idx, c, o); skin(this, a, pos, nor, idx, c, o || {}); return this; };
-KP.build = function () { const g = build0.call(this); if (this.S4 && !this.A) { const n = this.P.length / 3 * 4, S4 = this.S4; while (S4.length < n) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(Int16Array.from(S4, v => clamp(v, -32767, 32767)), 4)); } return g; };
+KP.build = function () { const g = build0.call(this); if (this.S4 && !this.A) { const n = this.P.length / 3 * 4, S4 = this.S4; while (S4.length < n) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(short(S4), 4)); } return g; };
 const how = (name, h) => { const f = KP[name]; KP[name] = function (...a) { const was = this._how; this._how = h; try { return f.apply(this, a); } finally { this._how = was; } }; };
 { const turn0 = KP.turn, tube0 = KP.tube, win0 = KP.window;
   KP.turn = function (pts, c, o) { let r = 0; for (const p of pts) r = Math.max(r, p[0]); return turn0.call(this, pts, c, Object.assign({}, o, { _ring: [pts.length, o && o.seg || 12, r] })); };
