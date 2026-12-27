@@ -21,6 +21,10 @@ export const RAIL = { id: 'vale-line', name: 'the Vale Line', w: 2.4, line: [[26
 export function railAt(x, y) { return far(RAIL.line, x, y); }
 /** How far a point is from under the cable car's ropes (units). */
 export function cableAt(x, y) { return far([ROUTES.cable.from, ...ROUTES.cable.posts, ROUTES.cable.to], x, y); }
+/** Where the tram's shelters stand: beside both tracks at every stop and at both ends (units), and how far a point is from the nearest one. */
+const SHELTERS = (() => { const L = ROUTES.tram.line.map(([x, y]) => [x, y * .8]), O = [], put = (i, t) => { const a = L[i - 1], b = L[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (const s of [2.85, -2.85]) O.push([a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) / l * s, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) / l * s]); };
+  put(1, 0); put(L.length - 1, 1); for (const [, x, y] of ROUTES.tram.stops) { let b = [1e9, 1, 0]; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y * .8 - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - a[0] - dx * t, y * .8 - a[1] - dz * t); if (d < b[0]) b = [d, i, t]; } put(b[1], b[2]); } return O; })();
+export function tramStopAt(x, y) { return Math.min(...SHELTERS.map(p => Math.hypot(p[0] - x, p[1] - y * .8))); }
 /** How far a point is from the tram's two tracks (units, from the middle line). */
 export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }
 function far(L, x, y) { let b = 99; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }

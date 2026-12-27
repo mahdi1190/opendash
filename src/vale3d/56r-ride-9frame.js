@@ -14,7 +14,7 @@ function seat(a, s, M) {
 /** A friend's body: their seat, hopped into from where they stood. */
 function friend(a, F) { const D = F.rd, R = _ride.rides.get(D.id); if (!R || D.car >= R.cars) return null; const M = a.rdMine || (a.rdMine = {}), q = gardenRideSeat(R, D.car, D.seat, M); if (!q) return null; if (a.rdD !== D) { if (!a.rdD || a.rdD.id !== D.id || a.rdD.seat !== D.seat) { const p = a.root.position; a.rdFrom = Math.hypot(p.x - M.x, p.z - M.z) < 7 ? [p.x, p.y, p.z] : null; a.rdAt = V.t; } a.rdD = D; } const u = (V.t - a.rdAt) / .55; if (a.rdFrom && u < 1) { const e = u * u * (3 - 2 * u); M.x = lerp(a.rdFrom[0], M.x, e); M.y = lerp(a.rdFrom[1], M.y, e) + Math.sin(u * Math.PI) * .24; M.z = lerp(a.rdFrom[2], M.z, e); if (u < .8) M.pose = 'jump'; } return M; }
 const set0 = Actor.prototype.set, frame0 = Actor.prototype.frame;
-Actor.prototype.set = function (s) { this.rdM = null; if (_ride.on && _ride.me && LV.me === this) s = seat(this, s, _ride.me); else if (this.rdF) { const M = this.rdF.rd ? friend(this, this.rdF) : null; if (M) s = seat(this, s, M); else this.rdD = null; } return set0.call(this, s); };
+Actor.prototype.set = function (s) { this.rdM = null; this.root.userData.body = 1; if (_ride.on && _ride.me && LV.me === this) s = seat(this, s, _ride.me); else if (this.rdF) { const M = this.rdF.rd ? friend(this, this.rdF) : null; if (M) s = seat(this, s, M); else this.rdD = null; } return set0.call(this, s); };
 Actor.prototype.frame = function (dt, t) { frame0.call(this, dt, t); const M = this.rdM; if (M) { this.root.rotation.x = -(M.pitch || 0); this.root.rotation.z = M.roll || 0; this.root.rotation.order = 'YXZ'; } };
 
 /* ---------- a tram drawn by somebody else ---------- */

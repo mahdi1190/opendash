@@ -98,7 +98,7 @@ export const THINGS = [
   // 10. the top
   ['long-bench', 153, 36.9, 0], ['long-bench', 155.4, 33, 270],
   // the cable car and the end of the run
-  ['tram-shelter', 180, 100.2, 0], ['menu-board', 183.2, 104.6, 0], ['street-sledge', 186, 106.4, 80], ['finger-post', 181.4, 104.9, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
+  ['long-bench', 180, 100.2, 0], ['menu-board', 183.2, 104.6, 0], ['street-sledge', 186, 106.4, 80], ['finger-post', 181.4, 104.9, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
   ['haystack', 200.6, 98.6, 0], ['haystack', 206.8, 98.4, 0], ['haystack', 200.2, 101.2, 0], ['notice-frame', 207.4, 101.6, 300], ['long-bench', 200.6, 104.2, 180],
   // the Long Spruces: the burners' clearing, the great larch, the place where the wall begins
   ['campfire', 115.4, 100, 0], ['long-bench', 117.6, 99.8, 270], ['long-bench', 115, 98.4, 0], ['log-pile', 119.6, 98.6, 60], ['log-pile', 118.4, 96.8, 60], ['stump', 113.4, 98.8, 0], ['long-bench', 98.8, 100.2, 200], ['finger-post', 107.6, 79.9, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['mushroom-ring', 97, 103.4, 0],
