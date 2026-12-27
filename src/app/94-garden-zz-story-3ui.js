@@ -147,6 +147,7 @@ function usAskCard(then) {
 function _usFindCard(id) {
   const f = _usData().finds[id]; if (!f || !usDark()) return; if (usSceneBusy() || _usp.card || typeof gardenFishBusy === 'function' && gardenFishBusy()) { _us.find = id; return; } _us.find = null; _usCue({ sc: { id: 'find' } }, 'click');
   const acts = [{ label: 'Keep it', primary: true }]; if (f.sell) acts.push({ label: `Sell it at the Curiosity Table (${f.sell} coins)`, run: () => { usDo({ o: 'sell', k: id }); if (_usRole() === 'own') { try { _gdLed('s', { c: f.sell, i: {}, n: 1 }); _gdSave(); } catch (e) { /* no coins */ } } gardenToast(`Sold for ${f.sell} coins. He is writing a label for it already.`, { icon: 'coins' }); } });
+  if (f.card) acts.push({ label: 'See them all', run: () => usTinOpen() });
   if (f.low) acts.push({ label: 'Hold the lamp low', run: () => usLampOpen(f.low) });
   usCard({ cls: f.card ? 'us-found is-wywo' : 'us-found' + (f.job === 'letter' ? ' is-green' : ''), name: f.at || '', lines: f.words.concat(f.sold && usGet('so.boot') ? [f.sold] : []), note: f.pk && f.pk.length ? 'There is a new packet on the Seed Wall.' : '', actions: acts });
 }

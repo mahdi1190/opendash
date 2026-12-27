@@ -37,7 +37,7 @@ function _usJobRoll(job, tag, fid) {
   const first = !usKeys('cd.').some(k => { const f = D.finds[k.slice(3)]; return f && f.job === job; }), every = US_JOB_EASY[job] || 6;
   if (!(first && n >= 2) && gardenHash('us|' + job + '|' + n + '|' + today) % every) return;
   can.sort((a, b) => a.act - b.act || (gardenHash('us' + a.id) >>> 0) - (gardenHash('us' + b.id) >>> 0)); const f = can.find(x => x.pk && x.pk.some(p => !usHas(p)) && x.act <= act) || can[0];
-  _usPut('cd.' + f.id, { d: today, b: tag }); for (const p of f.pk || []) _usLearn(p, '', tag); _usReply(fid, { o: 'say', k: 'find', a: f.id });
+  _usPut('cd.' + f.id, { d: today, b: tag }); for (const p of f.pk || []) _usLearn(p, '', tag); _usReply(fid, { o: 'say', k: 'find', a: f.id }); if (f.card) setTimeout(usTinCheck, 5000);
 }
 const US_JOBS = Object.freeze(['dig', 'plant', 'harvest', 'fish', 'mend', 'build', 'cook', 'post', 'letter', 'photo', 'read', 'walk', 'lamp']);
 /** You did an ordinary thing. (Never more than one report in a second and a half: a whole bed watered is one job.) */
@@ -120,14 +120,19 @@ function _usWantWord(m) {
 }
 /* ---------- the nights: about one in three, never two running. Everything has a maker and a reason. ---------- */
 const US_NIGHTS = Object.freeze([
-  ['glint', 1, 'A glint on the mountain follows you.'], ['fourten', 1, 'Perpetua goes by, and slows at the ruin.'], ['gate', 2, 'Somebody is standing at your gate, facing out, not in.'], ['bed', 2, 'A bed has been dug over, tidily, and the plants put back.'],
-  ['frogs', 2, 'All the frogs stop.'], ['feet', 2, 'A trail of wet footprints on your step.'], ['laugh', 2, 'Someone laughs, a long way off, once.'], ['chairs', 2, 'Your chairs all face the lake again.'],
-  ['cellar', 3, 'A light under the water, seen green through the pool.'], ['hall', 3, 'Two people in the Hall, upstairs, one talking for a long time.'], ['dark', 4, 'The Oak is dark.'], ['oil', 4, 'Someone is oiling the Hatch.'], ['lights', 4, 'The vale leaves its lights off as you walk home.'],
+  ['glint', 1, 'A glint on the mountain follows you.'], ['fourten', 1, 'Perpetua goes by, and slows at the ruin.'], ['gate', 2, 'Somebody is standing at your gate, facing out, not in.'], ['bed', 2, 'Somebody is digging over your bed, tidily, and putting the plants back.'],
+  ['frogs', 2, 'All the frogs stop.'], ['feet', 2, 'A trail of wet footprints on your step.'], ['laugh', 2, 'Someone laughs, a long way off, once.'], ['chairs', 2, 'Fennick is dusting your bench, at this hour.'],
+  ['cellar', 3, 'A light under the water, seen green through the pool.'], ['hall', 3, 'Two people outside the Hall. One of them has been talking for a long time.'], ['dark', 4, 'The Oak is dark.'], ['oil', 4, 'Someone is oiling the Hatch.'], ['lights', 4, 'The vale leaves its lights off as you walk home.'],
 ]);
+/** You saw it (or, with no picture of it, were told). Said once; and only a night that was seen is used up. */
+function usNightSeen(k) {
+  const n = US_NIGHTS.find(q => q[0] === k), d = _usToday(); if (!n || _ush.said === k + d) return; _ush.said = k + d; if (_usRole() === 'own') _usPut('sy.night-' + k, d);
+  if (k === 'laugh') _usCue({ sc: { id: 'night' } }, 'laughs'); gardenToast(n[2], { icon: 'moon', timeout: 9000 });
+}
 function _usNightTick(m) {
   if (_usRole() !== 'own' || usMine('quiet') === 1 || !_usNight() || usSceneBusy() || _usp.card || _wd.talk || _gwFishBusy() || _wd.t < 60) return; const nt = usGet('nt'), today = m.today; if (nt && _wdDaysBetween(nt.d, today) < 2) return; if (_ush.nightAt === today) return; _ush.nightAt = today; if (gardenHash('usn|' + today) % 3) return;
   const last = nt && nt.k, can = US_NIGHTS.filter(n => n[1] <= Math.min(4, usAct()) && n[0] !== last && !usGet('sy.night-' + n[0])); const n = can.length ? can[gardenHash('usk|' + today) % can.length] : null; if (!n || usAct() >= 5) return;
-  _usPut('nt', { d: today, k: n[0] }); _usPut('sy.night-' + n[0], today); if (n[0] === 'laugh') _usCue({ sc: { id: 'night' } }, 'laughs'); gardenToast(n[2], { icon: 'moon', timeout: 9000 }); try { document.dispatchEvent(new CustomEvent('opendash:story-night', { detail: { name: n[0] } })); } catch (e) { /* none */ }
+  _usPut('nt', { d: today, k: n[0] }); if (!(window.GardenVale3D && GardenVale3D.on())) usNightSeen(n[0]); try { document.dispatchEvent(new CustomEvent('opendash:story-night', { detail: { name: n[0] } })); } catch (e) { /* none */ }
 }
 
 /* ---------- settings ---------- */

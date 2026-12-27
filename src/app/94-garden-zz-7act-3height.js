@@ -322,6 +322,8 @@ function _ghtSwimTick(now) {
     return;
   }
   if (S.on) _ghtBoatsPush();
+  // (taken somewhere dry in the middle of a swim, by the map or a friend: on your feet again)
+  if (S.on && now - (S.dryT || 0) > 400) { S.dryT = now; if (!(typeof gardenLayerNow === 'function' && gardenLayerNow())) { let wet = false; for (let i = 0; i < 9 && !wet; i++) { const a = i * Math.PI / 4, r = i < 8 ? 1.1 : 0; wet = _ghtSwimWet(_gw.px + Math.cos(a) * r, _gw.py + Math.sin(a) * r); } if (!wet) { gardenHeightOutOfWater(); try { _gwBody(); } catch (e) { /* fine */ } return; } } }
   // splashes as you swim, rings as you float
   if (S.on && window.GardenNativeActions && _gaMotion() && now - S.fxT > (_gw.moving ? 520 : 1900)) { S.fxT = now; const W = GARDEN_WORLD; try { GardenNativeActions.effect('water', _gw.px * W.cellW, W.sky + _gw.py * W.cellH - 2, { width: _gw.moving ? 26 : 34 }); } catch (e) { /* only water */ } }
 }
