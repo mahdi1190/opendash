@@ -24,7 +24,7 @@ function hillMat() {
       vec3 g = mix(uGrassB, uGrassA, smoothstep(.3, .7, a + (b - .5) * .5)); g = mix(g, uDry, smoothstep(.55, .85, b * .6 + a * .5) * .4); float hi = smoothstep(70., 135., vP.y + (a - .5) * 40.); g = mix(g, mix(uDry, vec3(.42,.40,.34), .5), hi * .7);
       float wood = smoothstep(.50, .58, a * .55 + n1(p * .021 + .5) * .45 + (c - .5) * .12) * smoothstep(.60, .74, up) * (1. - hi) * vW; float tr = n2(p * .16) * .6 + n2(p.yx * .29 + .2) * .4; vec3 wc = mix(vec3(.035,.085,.055), vec3(.09,.17,.08), tr); wc = mix(wc, mix(vec3(.42,.20,.05), vec3(.50,.33,.08), a), uAutumn * smoothstep(.45, .6, n1(p * .05)) * .7); g = mix(g, wc, wood * .92);
       float ly = vP.y + n1(p * .02) * 9.; float st = n1(vec2(ly * .055, a)) * .6 + n1(vec2(ly * .21, .4)) * .4; vec3 r = mix(vec3(.25,.245,.25), vec3(.50,.475,.44), smoothstep(.3, .7, st * .7 + b * .35)); r *= .82 + .36 * c; float rk = smoothstep(.70, .60, up); vec3 col = mix(g, r, rk);
-      float cap = smoothstep(150., 205., vP.y + (b - .5) * 70. + (n.y - .7) * 60.), sn = max(cap, uSnow * .96) * smoothstep(.44, .66, up + (c - .5) * .2 + cap * .08); sn *= 1. - wood * .45 * (1. - cap); col = mix(col, vec3(.90,.94,1.), sn);
+      float cap = smoothstep(150., 205., vP.y + (b - .5) * 70. + (n.y - .7) * 60.), sn = max(cap, uSnow * .96) * smoothstep(.44, .66, up + (c - .5) * .2 + cap * .08); sn *= 1. - wood * .45 * (1. - cap); col = mix(col, mix(vec3(.90,.94,1.), vec3(.56,.62,.74) * (.86 + .28 * c), cap * (1. - uSnow)), sn);
       float d = max(dot(n, uSunDir), 0.), h = .5 + .5 * n.y; vec3 li = uFSun * d * mix(1., .55 + .45 * cloudShade(p), 1. - uNight * .8) + mix(uFGnd, uFSky, h) * (.72 + .28 * vW); gl_FragColor = vec4(col * li, 1.);
       #include <fog_fragment>
     }` });

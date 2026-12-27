@@ -189,6 +189,8 @@ _wdSkyPick = function (r) { const out = _skWdPick0.apply(this, arguments); if (_
 _wdSkyClose = function () { if (_wdk.el && _wdk.el.classList.contains('is-3d')) { _skClose0(); return; } return _skWdClose0.apply(this, arguments); };   // eslint-disable-line no-func-assign
 /** The rug, the toast: in 3D the sky itself opens (the painted garden keeps its drawing). */
 gardenWonderLookUp = function () { if (_sk.ui) { gardenSkyPatterns(); return; } if (_skV()) { if (_ga.cur && _ga.cur.doing && _ga.cur.row.lying) { gardenSkyOpen('lie', { cur: _ga.cur }); return; } if (gardenSkyOpen('lie')) return; } return _skLook0.apply(this, arguments); };   // eslint-disable-line no-func-assign
+/** The telescope (by kind) at a spot, or null. */
+function _skGlass(s) { const x = s && Number.isFinite(s.x) ? s.x : _gw.px, y = s && Number.isFinite(s.y) ? s.y : _gw.py; try { return gardenAffordThings().find(t => t.kind === 'telescope' && Math.hypot(t.x - x, t.y - y) < 1.6) || null; } catch (e) { return null; } }
 /** A telescope at night. t: { x, y } its place. */
 function gardenSkyScope(t) { if (!_skV() || !_skNight()) return false; const V = window.Vale3D, x = t && Number.isFinite(t.x) ? t.x : _gw.px, y = t && Number.isFinite(t.y) ? t.y : _gw.py; return gardenSkyOpen('scope', { at: [x, y - .3, (V.top ? V.top(x, y) : 0) + .15], cur: _ga.cur && _ga.cur.doing ? _ga.cur : null }); }
 
@@ -199,7 +201,7 @@ GARDEN_ACTS.lookup = Object.assign({}, GARDEN_ACTS.look, { verb: 'Look up at the
     if (!_skV()) return sky0.apply(this, arguments); if (!on) { sky0.apply(this, arguments); return; } if (cur.row.nap) return sky0.apply(this, arguments);   // (a nap: eyes shut)
     setTimeout(() => { if (_ga.cur === cur && cur.doing && !_sk.ui) gardenSkyOpen('lie', { cur }); }, _gaMotion() ? 1000 : 60); };
   _gaStart = function (cur) {   // eslint-disable-line no-func-assign
-    const out = start0.apply(this, arguments); try { if (cur && _ga.cur === cur && _skV()) { const go = cur.row.gaze ? 'stand' : cur.id === 'look' && _skNight() ? 'scope' : ''; if (go) setTimeout(() => { if (_ga.cur !== cur || !cur.doing || _sk.ui) return; if (go === 'scope') gardenSkyScope(cur.spot); else gardenSkyOpen('stand', { cur }); }, _gaMotion() ? 420 : 40); } } catch (e) { console.error('[sky]', e); } return out; };
+    const out = start0.apply(this, arguments); try { if (cur && _ga.cur === cur && _skV()) { const go = cur.row.gaze ? 'stand' : (cur.id === 'look' || cur.row.play === 'telescope') && _skNight() && _skGlass(cur.spot) ? 'scope' : ''; if (go) setTimeout(() => { if (_ga.cur !== cur || !cur.doing || _sk.ui) return; if (go === 'scope') gardenSkyScope(_skGlass(cur.spot)); else gardenSkyOpen('stand', { cur }); }, _gaMotion() ? 420 : 40); } } catch (e) { console.error('[sky]', e); } return out; };
   gartActStop = function () {   // eslint-disable-line no-func-assign
     const c = _ga.cur, out = stop0.apply(this, arguments); if (_sk.ui && _sk.cur && c === _sk.cur) { _sk.stopping = true; try { gardenSkyClose(); } finally { _sk.stopping = false; } } return out; };
 }
