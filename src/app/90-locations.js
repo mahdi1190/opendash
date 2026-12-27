@@ -374,7 +374,7 @@ function _locCheckBadges() {
 function _locMaybeNotice() {
   if (!_loc.data || _loc.data.prefs.noticeAt) return;
   const busy = (typeof _obOpen !== 'undefined' && _obOpen) || (typeof storyIsOpen === 'function' && storyIsOpen()) || document.querySelector('.modal, .scrim, .anew-card, .ob-card, .wn-qs')
-    || (typeof state !== 'undefined' && state && state.view === 'garden')   // includes the waking-up view before the world mounts
+    || (typeof state !== 'undefined' && state && !['home', 'locations'].includes(state.view))   // on Home or its own page, never over what you are in the middle of
     || (document.documentElement.classList.contains('gd-immersive') || document.documentElement.classList.contains('gsv-immersive'));   // not over the garden
   if (busy || document.hidden) { setTimeout(_locMaybeNotice, 20000); return; }
   let answered = false;

@@ -4,7 +4,7 @@
 .owd-sum { display: flex; flex-direction: column; gap: 1px; }
 .owd-sum b { font-size: var(--text-lg); font-weight: 600; }
 .owd-sum span:not(.hg-amt) { color: var(--fg-muted); font-size: var(--text-xs); }
-.owd-sum.is-late b, .owd-sum.is-late span:not(.hg-amt) { color: var(--warning); }
+.owd-sum.is-late b, .owd-sum.is-late span:not(.hg-amt) { color: var(--warning-ink); }
 .owd-ask { flex-wrap: wrap; }
 .owd-ask .xp-ask-t small { display: block; color: var(--fg-muted); font-size: var(--text-xs); margin-top: 2px; }
 .owd-ask.conf-low { border-color: var(--border); background: var(--surface); }
@@ -37,11 +37,11 @@
 .owd-line-am { font-weight: 600; white-space: nowrap; }
 .owd-line.st-paid .owd-line-am, .owd-line.st-off .owd-line-am { color: var(--fg-muted); font-weight: 450; }
 .owd-line.st-off .owd-line-am { text-decoration: line-through; }
-.owd-old { color: var(--warning); }
+.owd-old { color: var(--warning-ink); }
 .owd-st { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .owd-st.st-paid { color: var(--success); }
 .owd-st.st-think { color: var(--accent-ink, var(--accent)); }
-.owd-st.st-part { color: var(--warning); }
+.owd-st.st-part { color: var(--warning-ink); }
 .owd-st.st-wait, .owd-st.st-off { color: var(--fg-muted); }
 .owd-more { padding: 2px; }
 .owd-move { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-bottom: 1px solid var(--border-subtle); }
@@ -188,7 +188,7 @@ input.owd-fx-rate { width: 110px; }
 .owd-rc-thumb { max-width: 100%; max-height: 220px; object-fit: contain; align-self: center; border-radius: 8px; border: 1px solid var(--border-subtle); }
 .owd-rc-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .owd-rc-note { display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--bg-subtle); font-size: var(--text-sm); }
-.owd-rc-note.warn { color: var(--warning); }
+.owd-rc-note.warn { color: var(--warning-ink); }
 .owd-rc-h { font-size: var(--text-sm); }
 .owd-rc-list { display: flex; flex-direction: column; border: 1px solid var(--border-subtle); border-radius: 10px; }
 .owd-rc-list > .xp-fh { padding: 8px 10px; margin: 0; }

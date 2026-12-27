@@ -50,7 +50,7 @@ function sgCards(surface, n) {
 function sgForWidget(wid) { return sgCurrent().assign.widgets[wid] || null; }
 function sgRefresh() {
   clearTimeout(_sgRefreshT);
-  _sgRefreshT = setTimeout(() => { _sgEval = null; if (typeof _sgSnap !== 'undefined') _sgSnap = null; if (typeof render === 'function') render(); }, 250);
+  _sgRefreshT = setTimeout(() => { _sgEval = null; if (typeof _sgSnap !== 'undefined') _sgSnap = null; if (typeof renderArrived === 'function') renderArrived(); }, 250);
 }
 /** Run a card's primary by key (it must be one the engine shows now). */
 function sgRunKey(key, from) {

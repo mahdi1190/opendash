@@ -76,13 +76,13 @@ const WHATS_NEW = [
   { id: 'vale-3d', group: 'n3', icon: 'mountain', title: 'The whole vale, in 3D',
     text: 'A much bigger map with cliffs, caves, cellars and an upstairs. Walk behind the waterfall, under the bridges and in through the doors.', view: ['garden'], present: _wnGarden },
   { id: 'vale-space', group: 'n3', icon: 'footprints', title: 'Space gets you over it',
-    text: 'Vault a wall, climb a cliff, pull yourself up on a roof and leap to the next one. Nearly anything you can see, you can stand on.', view: ['garden'], present: _wnGarden },
+    text: 'Vault a wall, climb a cliff, pull yourself up on a roof and leap to the next one. Nearly anything you can see, you can stand on.', present: _wnGarden },
   { id: 'vale-glide', group: 'n3', icon: 'umbrella', title: 'Glide on your umbrella',
-    text: 'Jump off something high and press Space again in the air. Chimney smoke lifts you. Look for lines of feathers on the wind.', view: ['garden'], present: _wnGarden },
+    text: 'Jump off something high and press Space again in the air. Chimney smoke lifts you. Look for lines of feathers on the wind.', present: _wnGarden },
   { id: 'vale-sled', group: 'n3', icon: 'snowflake', title: 'Sledges and flag runs',
-    text: 'Press E at the top of a slope. A few hills have flags down them every day, the same ones for you and your friends.', view: ['garden'], present: _wnGarden },
+    text: 'Press E at the top of a slope. A few hills have flags down them every day, the same ones for you and your friends.', present: _wnGarden },
   { id: 'vale-ring', group: 'n3', icon: 'circle-dot', title: 'Hold E for everything you can do',
-    text: 'A tap does the obvious thing. Hold it and a ring opens with the rest. Q lays out your moves: wave, bow, handstand, play dead and more.', view: ['garden'], present: _wnGarden },
+    text: 'A tap does the obvious thing. Hold it and a ring opens with the rest. Q lays out your moves: wave, bow, handstand, play dead and more.', present: _wnGarden },
   { id: 'vale-gfx', group: 'n3', icon: 'monitor', title: 'Graphics to suit your computer',
     text: 'Low to Ultra, or let Auto measure and choose. Sharpness, shadows, grass and glow have their own switches.', cmd: ['garden-graphics'], present: _wnGarden },
   { id: 'calm-rows', group: 'n36', icon: 'list-checks', title: 'Calmer task lists',
@@ -605,7 +605,7 @@ async function whatsNewShowMe(id) {
 
 /* ---------- the tour: entries with a view or an element, one at a time ---------- */
 function whatsNewTour() {
-  const steps = _wnVisible().filter(e => _WN_CURRENT_GROUPS.includes(e.group) && (_wnView(e) || (e.sel || []).length));
+  const steps = _wnVisible().filter(e => _WN_CURRENT_GROUPS.includes(e.group) && (e.sel || []).length);   // (a page with nothing to point at is no step)
   let i = 0, shown = 0;
   const finish = () => toast(shown ? 'That’s the tour. Find it again in the More menu › What’s new.' : 'Nothing to point at on this page yet. The list in What’s new has everything.', { kind: 'info', icon: 'sparkles' });
   const next = async () => {
@@ -644,7 +644,7 @@ function openWhatsNew(o) {
         + `<p class="wn-hero-s">The garden is a place you can climb, glide and sledge across, on your own or with a friend. The dashboard round it is quicker and calmer.</p></div>`
         + '<div class="wn-hero-acts"></div>';
       const ha = hero.querySelector('.wn-hero-acts');
-      ha.appendChild(uiButton({ label: 'Take the tour', icon: 'compass', kind: 'primary', run: () => { close(); setTimeout(whatsNewTour, 60); } }));
+      if (_wnGarden() && state.view !== 'garden') ha.appendChild(uiButton({ label: 'Go to the vale', icon: 'mountain', kind: 'primary', run: () => { close(); setView('garden'); } }));
       b.appendChild(hero);
       // Jump chips: the first three groups, then +N with the rest (UX_BLUEPRINT.md 3: at most 3 chips in a row).
       const chips = document.createElement('div'); chips.className = 'wn-jump'; chips.setAttribute('role', 'navigation'); chips.setAttribute('aria-label', 'Groups');

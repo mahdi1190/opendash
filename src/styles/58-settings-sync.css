@@ -4,7 +4,7 @@
 .sync-other input { flex: 1 1 16rem; min-width: 0; }
 .sync-status { font-weight: 500; padding: var(--space-1) 0; }
 .sync-status.sync-ok { color: var(--success, var(--accent)); }
-.sync-status.sync-warn { color: var(--warning, #b7791f); }
+.sync-status.sync-warn { color: var(--warning-ink); }
 .sync-status.sync-err { color: var(--danger, #c0392b); }
 .sync-status.sync-off, .sync-status.sync-idle { color: var(--text-muted, inherit); }
 .sync-devices { white-space: pre-line; }

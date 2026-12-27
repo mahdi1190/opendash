@@ -292,6 +292,7 @@ if (typeof gardenDepthTunnelWire === 'function') {
 if (typeof gardenDepthFacts === 'function') {
   const _gdsFacts0 = gardenDepthFacts;
   gardenDepthFacts = function () {   // eslint-disable-line no-func-assign
+    const kept = gardenFactsKept('depth'); if (kept) return kept;
     const f = Object.assign({}, _gdsFacts0());
     try {
       _gdsBackfill();
@@ -299,6 +300,7 @@ if (typeof gardenDepthFacts === 'function') {
       f.tunnelsSeen = walked; f.tunnelsOf = T.length; f.tunnelsAll = T.length && walked >= T.length ? 1 : 0;
       f.secretWays = T.filter(t => t.secret && _gdsSeen('dp.s.' + t.id)).length;
       f.alcovesOpened = T.filter(t => _gdsSeen('dp.a.' + t.id)).length;
+      gardenFactsKeep('depth', f);
     } catch (e) { /* none */ }
     return f;
   };

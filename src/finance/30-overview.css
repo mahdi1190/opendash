@@ -324,7 +324,7 @@
 .fv-mb-hero.is-entering .fv-mb-say-h { animation: fv-mb-rise 640ms var(--fv-ease) 320ms both; }
 .fv-mb-hero.is-entering .fv-mb-pips i { animation: fv-mb-grow-x 500ms var(--fv-ease) both; animation-delay: calc(500ms + var(--pi, 0) * 120ms); }
 .fv-mb-pips i:nth-child(2) { --pi: 1; } .fv-mb-pips i:nth-child(3) { --pi: 2; }
-.fv-mb-hero.is-entering .fv-mb-say .st-w { animation: fv-mb-word 260ms var(--fv-ease) both; animation-delay: calc(500ms + (var(--mb-off, 0) + var(--i, 0)) * 55ms); }
+.fv-mb-hero.is-entering .fv-mb-say .st-w { animation: fv-mb-word 260ms var(--fv-ease) both; animation-delay: calc(120ms + (var(--mb-off, 0) + var(--i, 0)) * 12ms); }
 .fv-mb-hero.is-entering .fv-mb-say .fv-mb-ent:not(.t-money) { animation: fv-mb-chip 380ms var(--m-pop) both; animation-delay: calc(160ms + (var(--mb-off, 0) + var(--i, 0)) * 12ms); }
 .fv-mb-hero.is-entering .fv-mb-actions { animation: fv-mb-rise 640ms var(--fv-ease) 900ms both; }
 .fv-mb-hero.is-entering .fv-mb-safe { animation: fv-mb-rise 700ms var(--fv-ease) 260ms both; }
