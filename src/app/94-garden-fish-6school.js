@@ -384,8 +384,15 @@ function _gfsIslandShapeSegment(shape, a, b) {
   }
   return true;
 }
-function _gfsIslandGeometry() {
-  const H = _gfsIslandHabitat, revision = gardenIslandGeometry().revision; if (H.revision === revision) return H;
+function _gfsIslandGeometry() { const H = _gfsIslandHabitat, revision = gardenIslandGeometry().revision; if (H.revision === revision) return H; const it = H.job && H.job.revision === revision ? H.job.it : _gfsIslandGeometryRows(revision); while (!it.next().done) { /* all of it now: somebody asks */ } H.job = null; return H; }
+/** The same, a few milliseconds a frame: true when it is there. The first fish may well come a moment after you. */
+function _gfsIslandSoon() {
+  const H = _gfsIslandHabitat, revision = gardenIslandGeometry().revision; if (H.revision === revision) return true;
+  if (!H.job || H.job.revision !== revision) { const J = H.job = { revision, it: _gfsIslandGeometryRows(revision) }, go = () => { if (H.job !== J) return; const t0 = performance.now(); if (!(window.GardenVale3D && GardenVale3D.busy())) do { if (J.it.next().done) { H.job = null; return; } } while (performance.now() - t0 < 4); setTimeout(go, 16); }; setTimeout(go, 16); }
+  return false;
+}
+function* _gfsIslandGeometryRows(revision) {
+  const H = _gfsIslandHabitat;
   const W = GARDEN_WORLD, size = W.cols * W.rows, shapes = [{ id: 'sea', ocean: true }].concat(gardenIslandData().freshwater.map(pool => ({ id: pool.id, pool }))), source = new Int16Array(size).fill(-1), cells = new Int32Array(size).fill(-1), coasts = new Array(size), components = [], groups = new Map();
   // Rendered crossing water is a real local habitat, with its exact board/stone holes.
   // Keep the neighbouring river's species; do not join fish paths across dry land.
@@ -398,11 +405,12 @@ function _gfsIslandGeometry() {
     const boundary = crossing.points.map(p => [p.x, p.y]), xs = boundary.map(p => p[0]), ys = boundary.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
     shapes.push({ id: crossing.id, pool: { ...near, wet: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, boundary, holes: (crossing.holes || []).map(loop => loop.map(p => [p.x, p.y])) } });
   }
-  for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) { const base = gardenIslandBaseCell(x, y), at = y * W.cols + x; if (base.ocean) { source[at] = 0; coasts[at] = gardenIslandFishingReach(x + .5, y + .5); } else if (base.freshwater) { const index = shapes.findIndex(shape => !shape.ocean && _gfsIslandShapeContains(shape, x + .5, y + .5)); if (index >= 0) source[at] = index; } }
+  for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) { if (!(x & 31)) yield; const base = gardenIslandBaseCell(x, y), at = y * W.cols + x; if (base.ocean) { source[at] = 0; coasts[at] = gardenIslandFishingReach(x + .5, y + .5); } else if (base.freshwater) { const index = shapes.findIndex(shape => !shape.ocean && _gfsIslandShapeContains(shape, x + .5, y + .5)); if (index >= 0) source[at] = index; } }
   for (let start = 0; start < size; start++) {
     if (source[start] < 0 || cells[start] >= 0) continue;
     const shape = shapes[source[start]], component = { id: shape.id + ':' + start, index: components.length, shape }, queue = [start]; cells[start] = component.index; components.push(component);
     for (let head = 0; head < queue.length; head++) {
+      if (!(head & 127)) yield;
       const at = queue[head], x = at % W.cols, y = Math.floor(at / W.cols), px = x + .5, py = y + .5;
       for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) { const nx = x + dx, ny = y + dy, next = ny * W.cols + nx; if (nx < 0 || ny < 0 || nx >= W.cols || ny >= W.rows || cells[next] >= 0 || source[next] !== source[start]) continue; const clearInterior = shape.ocean && coasts[at].distance > W.cellW && coasts[next].distance > W.cellW; if (!clearInterior && !_gfsIslandShapeSegment(shape, { x: px, y: py }, { x: nx + .5, y: ny + .5 })) continue; cells[next] = component.index; queue.push(next); }
       const reach = shape.ocean ? coasts[at] : null, zone = shape.ocean ? reach.distance <= 60 ? 'shallow' : reach.distance <= 120 ? 'mid' : 'deep' : 'pond', span = shape.ocean ? 12 : 6, gx = Math.floor(x / span), gy = Math.floor(y / span), key = 'i4:' + component.id + ':' + gx + ',' + gy + ':' + zone;
@@ -413,7 +421,7 @@ function _gfsIslandGeometry() {
   }
   const bands = [...groups.values()], spatial = new Map();
   for (const band of bands) {
-    if (band.islandOcean) band.coastHabitat = [...band.coastCounts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))[0]?.[0] || 'south';
+    yield; if (band.islandOcean) band.coastHabitat = [...band.coastCounts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))[0]?.[0] || 'south';
     else {
       const centre = band.sampleCells.reduce((sum, point) => ({ x: sum.x + point[0] / band.sampleCells.length, y: sum.y + point[1] / band.sampleCells.length }), { x: 0, y: 0 });
       band.islandHomeWaters = gardenIslandBasinPatchHomes(band.islandWater, centre); band.regionZone = gardenZoneOf(centre.x, centre.y);
@@ -668,7 +676,7 @@ function _gfsRun(dt) {
   // (the garden's model is worked out at most every 2 seconds here: this runs four times a second)
   const clk = performance.now();
   if (!_gfs.m || clk - _gfs.mAt > 2000) { try { _gfs.m = gardenHere(); _gfs.mAt = clk; } catch (e) { return; } }
-  const m = _gfs.m; if (!m) return;
+  const m = _gfs.m; if (!m) return; if (GARDEN_WORLD.v >= 4 && !_gfsIslandSoon()) return;
   const bands = _gfsBands(m), byKey = new Map(bands.map(b => [b.key, b])), lines = _gfsLinesNow(), E = GF_SCHOOL, told = typeof _gll !== 'undefined' && _gll.role === 'host' && _glh.on && _glhAnyone(), folk = _gfsFolk();
   const contest = typeof gardenContestLive === 'function' && !!gardenContestLive('fish'), cap = contest || _gfsFrenzy() ? E.wire : E.max;
   // a float that has just landed frightens what is right under it

@@ -475,6 +475,7 @@ function gartMoveWarm(inner, sig, svgOf) {
   if (!(window.GardenNativeArt && typeof GardenNativeArt.warmBody === 'function')) return;
   inner._gmvWarmSig = sig;
   _gmvWarm.q = _gmvWarm.q.filter(j => j.inner !== inner);
+  if (window.GardenVale3D && GardenVale3D.wanted()) return;   // (nobody sees these drawings there)
   for (const pose of GMV_WARM_POSES) for (let i = 0; i <= 8; i++) _gmvWarm.q.push({ inner, sig, svgOf, pose, yaw: i * 22.5 });
   if (!_gmvWarm.busy) { _gmvWarm.busy = true; _gmvWarmLater(); }
 }

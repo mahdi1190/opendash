@@ -29,9 +29,12 @@ function waterTexture() {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 /** The two above as the two leaves of one array: a shader may read sixteen pictures and the ground and the water need every one of them. Leaf 0 the waves, leaf 1 the stones, leaf 2 how the rivers run (over the whole map). */
-function wavesAndStones() {
+function wavesPixels() {
   const N = 512, w = waterTexture(), p = paveTexture(), a = w.image.data, d = new Uint8Array(N * N * 12); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x - .5) / 2, v = (y - .5) / 2, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, A = ((j & 255) * 256 + (i & 255)) * 4, B = ((j & 255) * 256 + (i + 1 & 255)) * 4, C = ((j + 1 & 255) * 256 + (i & 255)) * 4, D = ((j + 1 & 255) * 256 + (i + 1 & 255)) * 4, o = (y * N + x) * 4; for (let c = 0; c < 4; c++) d[o + c] = (a[A + c] * (1 - fu) + a[B + c] * fu) * (1 - fv) + (a[C + c] * (1 - fu) + a[D + c] * fu) * fv + .5; }
-  d.set(p.image.data, N * N * 4); w.dispose(); p.dispose(); const t = new THREE.DataArrayTexture(d, N, N, 3); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  d.set(p.image.data, N * N * 4); w.dispose(); p.dispose(); return d;
+}
+function wavesAndStones() {
+  const N = 512, t = new THREE.DataArrayTexture(V.baked('waves') || wavesPixels(), N, N, 3); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 /** A river that runs between quay walls is kept as an outline: its middle line, from the end further from the sea to the nearer one. Null when it is no longer than it is broad (a basin). */
 function outlineRun(q, rows) {
@@ -132,7 +135,8 @@ const WATER_F = `
       if (sl2 > .01) { float w = sl2 * .86; c = mix(c, vec3(.80,.87,.92) * (.86 + .2 * n2(p * .6)), w); wT *= 1. - w; fr *= 1. - w; } }
     foam *= 1. - ice; float cover = foam; c = mix(c, vec3(.88,.93,.95), cover); wT *= 1. - cover; wF = fr * (1. - cover);
     float edge = smoothstep(-.004, .012, d); diffuseColor = vec4(c, edge);`;
-function waterMesh(group) {
+/** The corners and triangles of the water, piece by piece: the still sea round the map comes last. */
+function waterTiles() {
   // still, deep sea in big squares; near any shore two corners a cell, at the height the water stands there
   const N = LS * 2, T = 8, B = N / T, step = HN / N, PT = 8, tiles = Array.from({ length: PT * PT }, () => ({ pos: [], ix: [], id: new Map() })), wet = (i, j) => L.fieldShore[Math.min(HN - 1, j * step) * HN + Math.min(HN - 1, i * step)] > 101, deep = (i, j) => { const k = Math.min(HN - 1, j * step) * HN + Math.min(HN - 1, i * step); return V.fields.salt[k] < 80; }; L.fieldShore = V.fields.shore;
   const vert = (t, i, j) => { const q = j * (N + 1) + i; let v = t.id.get(q); if (v == null) { v = t.pos.length / 3; t.id.set(q, v); const x = L0 + i / 2, y = L0 + j / 2; t.pos.push(x, V.waterY(x, y), y * ZS); } return v; };
@@ -143,6 +147,10 @@ function waterMesh(group) {
       const a = vert(t, i, j), b = vert(t, i, j + s), c = vert(t, i + s, j), d = vert(t, i + s, j + s); t.ix.push(a, b, c, c, b, d); }; if (all) { if (flat(bi - 1, bj) && flat(bi + 1, bj) && flat(bi, bj - 1) && flat(bi, bj + 1)) { put(i0, j0, T); continue; } const m = vert(t, i0 + T / 2, j0 + T / 2), rim = [], big = (a, b) => flat(a, b) && flat(a - 1, b) && flat(a + 1, b) && flat(a, b - 1) && flat(a, b + 1), st = (a, b) => (big(a, b) ? T : 1); for (let q = 0, s = st(bi, bj - 1); q < T; q += s) rim.push([q, 0]); for (let q = 0, s = st(bi + 1, bj); q < T; q += s) rim.push([T, q]); for (let q = T, s = st(bi, bj + 1); q > 0; q -= s) rim.push([q, T]); for (let q = T, s = st(bi - 1, bj); q > 0; q -= s) rim.push([0, q]); rim.forEach((q, k) => { const n = rim[(k + 1) % rim.length]; t.ix.push(m, vert(t, i0 + n[0], j0 + n[1]), vert(t, i0 + q[0], j0 + q[1])); }); continue; }   // (beside finer water it is a fan, corner to corner with it: no crack)
      for (let j = j0; j < j0 + T; j++) for (let i = i0; i < i0 + T; i++) if (wet(i, j) || wet(i + 1, j) || wet(i, j + 1) || wet(i + 1, j + 1)) put(i, j, 1); }
   { const t = tiles[0].far = { pos: [], ix: [] }, a = L0, e = L0 + LS, f = 420, y = -.2, sq = (x0, y0, x1, y1) => { const o = t.pos.length / 3; t.pos.push(x0, y, y0 * ZS, x0, y, y1 * ZS, x1, y, y0 * ZS, x1, y, y1 * ZS); t.ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }; sq(e - .6, -f, e + f, e + f); sq(-f, e - .6, e, e + f); } /* (a little under its neighbour: no hairline between them) */
+  return [...tiles, tiles[0].far].filter(t => t.ix.length).map(t => ({ pos: new Float32Array(t.pos), ix: new Uint32Array(t.ix) }));
+}
+function waterMesh(group) {
+  const tiles = V.baked('water') || waterTiles();
   if (!U.tWaPa.value) U.tWaPa.value = wavesAndStones(); if (U.tFlow.value) U.tFlow.value.dispose(); U.tFlow.value = flowTexture(); L.iceIn = null; flowLeaf();
   const mat = patch(new THREE.MeshLambertMaterial({ transparent: true }), { key: 'water', noPick: true, noRim: true, noSnow: true, vDecl: 'varying float vSea; uniform sampler2D tMaskB; uniform vec4 uMap, uMereBox; uniform vec2 uMere;', vWorld: `vSea = 0.; { vec2 mp = vec2(v3w.x, v3w.z / .8), me = min(mp - uMereBox.xy, uMereBox.zw - mp); v3w.y -= uMere.y * smoothstep(0., 3., min(me.x, me.y)) * step(abs(v3w.y - uMere.x), .1); } v3w.y += (n1(v3w.xz * .02 + uTime * .02) - .5) * .06;`,
     fDecl: GLSL_GROUND + 'float gFlatIce = 0., gIceW = 0.;' + GLSL_WATER(), fColor: WATER_F, fLight: `if (uSee.x < .5) wT = pow(wT, vec3(1.45)) * .93; outgoingLight = outgoingLight * (vec3(1.) - wT) * (1. - wF) + wR * wF + wG;
@@ -156,7 +164,7 @@ function waterMesh(group) {
     if (uSee.x > .5) { vec3 q = hdr(gl_FragColor.rgb), s = wS;
       s = max(vec3(0.), s - hz0);
       q += s * wT * (1. - wF); gl_FragColor.rgb = q / (1. + .6 * max(q.r, max(q.g, q.b))); }`); };
-  L.waterMat = mat; L.water3 = []; for (const t of [...tiles, tiles[0].far]) { if (!t.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(t.pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(t.ix); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; m.onBeforeRender = seeThrough; group.add(m); L.water3.push(m); }
+  L.waterMat = mat; L.water3 = []; for (const t of tiles) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(t.pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(new THREE.BufferAttribute(t.ix, 1)); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; m.onBeforeRender = seeThrough; group.add(m); L.water3.push(m); }
 }
 /* The first piece of water of a picture takes a copy of what is drawn so far: colour and depth go from the many-sample buffer into the picture's own textures, which nothing is
    writing to just then. With no many-sample buffer (low), or in any other picture (a portal, a photo), the water stays a plain tint. */

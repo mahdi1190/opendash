@@ -136,6 +136,7 @@ function _gdpPendingGarden(container) {
   const paint = data => {
     if (!mounted()) return;
     lastInspection = data;
+    if (data.status === 'moves-itself') { _gd.moves = 0; gardenWorldCheck(); if (gardenWorldReady()) { setTimeout(() => { if (state.view === 'garden:update') setView('garden'); else if (typeof render === 'function') render(); }, 0); return; } }
     const key = reviewKey(data); if (reviewedKey !== key) reviewedKey = null;
     const choosing = !!key && reviewedKey === key;
     review.hidden = !choosing; keep.hidden = !choosing;

@@ -31,6 +31,10 @@ function quads() {
 }
 /** Mood 0..1: how uneasy the picture feels (colder, greyer, darker corners, grain). Story scenes and the dead of night raise it. */
 V.mood = (v) => { AIR.want = v; };
+/** Ask for the programs of the finish now, to be made to one side while the world is built. */
+V.presentSoon = function () {
+  const r = S.r; if (!AIR.final) quads(); if (!AIR.rt) V.presentSize(S.w * r.getPixelRatio() * (S.quality || 1), S.h * r.getPixelRatio() * (S.quality || 1)); const was = r.getRenderTarget(); for (const [m, to] of [[AIR.ao, AIR.o], [AIR.aoB, AIR.p], [AIR.bright, AIR.a], [AIR.blur, AIR.b], [AIR.final, null]]) { r.setRenderTarget(to); r.compile(m, AIR.cam); } r.setRenderTarget(was);
+};
 V.present = function () {
   const r = S.r, pass = (m, to) => { r.setRenderTarget(to); r.render(m, AIR.cam); }; if (!AIR.final) quads(); if (!AIR.rt) V.presentSize(S.w * r.getPixelRatio() * (S.quality || 1), S.h * r.getPixelRatio() * (S.quality || 1)); const tm = r.toneMapping; r.setRenderTarget(AIR.rt); r.render(S.scene, S.camera);
   const ao = GFX.now.ao > 0; if (ao) { const D = AIR.dep, C = S.camera, O = AIR.ao.material.uniforms, W = AIR.aoB.material.uniforms, ty = Math.tan(C.fov * Math.PI / 360); D.tD.value = AIR.rt.depthTexture; D.nf.value.set(C.near, C.far); D.uTan.value.set(ty * C.aspect, ty); O.px.value.set(1 / AIR.w, 1 / AIR.h); pass(AIR.ao, AIR.o); W.t.value = AIR.o.texture; W.d.value.set(1 / AIR.o.width, 0); pass(AIR.aoB, AIR.p); W.t.value = AIR.p.texture; W.d.value.set(0, 1 / AIR.o.height); pass(AIR.aoB, AIR.o); }

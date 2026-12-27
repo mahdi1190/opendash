@@ -219,7 +219,9 @@ function _plStoneGeo() {
   // reads one bucket, not every stretch of every road (the placed things' search asked this thousands of times on a level-up)
   const grid = new Map(), GB = 64; segs.forEach((sg, i) => { const [ax, ay, bx, by, half] = sg; for (let gy = Math.floor((Math.min(ay, by) - half) / GB); gy <= Math.floor((Math.max(ay, by) + half) / GB); gy++) for (let gx = Math.floor((Math.min(ax, bx) - half) / GB); gx <= Math.floor((Math.max(ax, bx) + half) / GB); gx++) { const key = gx + ',' + gy; let l = grid.get(key); if (!l) grid.set(key, l = []); l.push(sg); } });
   const polyBox = polys.map(P => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of P) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } return [x0, y0, x1, y1]; });
-  _plStoneD = { segs, caps, polys, rects, D, k, grid, GB, polyBox };
+  const wide = new Map(), into = (x0, y0, x1, y1, f) => { for (let gy = Math.floor(y0 / GB); gy <= Math.floor(y1 / GB); gy++) for (let gx = Math.floor(x0 / GB); gx <= Math.floor(x1 / GB); gx++) { const key = gx + ',' + gy; let l = wide.get(key); if (!l) wide.set(key, l = { caps: [], polys: [] }); f(l); } };   // (the squares and yards by bucket as well)
+  for (const c of caps) into(Math.min(c[0], c[2]) - c[4], Math.min(c[1], c[3]) - c[5], Math.max(c[0], c[2]) + c[4], Math.max(c[1], c[3]) + c[5], l => l.caps.push(c)); polyBox.forEach((b, i) => { if (Number.isFinite(b[0])) into(b[0], b[1], b[2], b[3], l => l.polys.push(i)); });
+  _plStoneD = { segs, caps, polys, rects, D, k, grid, GB, polyBox, wide };
   return _plStoneD;
 }
 /** soft: a worn earth trail or a gravel lane does not count (a muddy puddle or a drift of leaves lies on one naturally). */
@@ -227,17 +229,17 @@ function _plStoneAt(x, y, soft) {
   try {
     const S = _plStoneGeo(), W = GARDEN_WORLD, px = x * W.cellW, py = W.sky + y * W.cellH;
     for (const [x0, y0, x1, y1] of S.rects) if (px > x0 && px < x1 && py > y0 && py < y1) return true;
-    for (const [ax, ay, bx, by, half, sf] of S.grid.get(Math.floor(px / S.GB) + ',' + Math.floor(py / S.GB)) || []) {
+    const cell = Math.floor(px / S.GB) + ',' + Math.floor(py / S.GB); for (const [ax, ay, bx, by, half, sf] of S.grid.get(cell) || []) {
       if (soft && sf) continue;
       if (px < Math.min(ax, bx) - half || px > Math.max(ax, bx) + half || py < Math.min(ay, by) - half || py > Math.max(ay, by) + half) continue;
       const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l));
       if (Math.hypot(ax + t * dx - px, ay + t * dy - py) < half) return true;
     }
-    for (const [ax, ay, bx, by, rx, ry] of S.caps) {
+    const wide = S.wide.get(cell); if (!wide) return false; for (const [ax, ay, bx, by, rx, ry] of wide.caps) {
       const dx = (bx - ax) / rx, dy = (by - ay) / ry, qx = (px - ax) / rx, qy = (py - ay) / ry, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, (qx * dx + qy * dy) / l));
       if (Math.hypot(t * dx - qx, t * dy - qy) < 1) return true;
     }
-    for (let pi = 0; pi < S.polys.length; pi++) { const P = S.polys[pi], bx = S.polyBox[pi]; if (px < bx[0] || px > bx[2] || py < bx[1] || py > bx[3]) continue; let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > py) !== (b.y > py) && px < (b.x - a.x) * (py - a.y) / (b.y - a.y || 1e-9) + a.x) inside = !inside; } if (inside) return true; }
+    for (const pi of wide.polys) { const P = S.polys[pi], bx = S.polyBox[pi]; if (px < bx[0] || px > bx[2] || py < bx[1] || py > bx[3]) continue; let inside = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a.y > py) !== (b.y > py) && px < (b.x - a.x) * (py - a.y) / (b.y - a.y || 1e-9) + a.x) inside = !inside; } if (inside) return true; }
   } catch (e) { return false; }
   return false;
 }

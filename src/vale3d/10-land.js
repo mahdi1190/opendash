@@ -15,31 +15,41 @@ V.unpackLand = async function (buf) {
   const F = { head }, n = head.n * head.n; let at = 0; for (const p of head.parts) { const l = head.sizes[p]; F[p] = body.subarray(at, at + l); at += l; } const N = head.n; for (const p of ['hard', 'road', 'soft', 'wear']) { const a = F[p]; for (let j = 0, k = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, k++) a[k] = v = v + a[k] & 255; } } for (const p of ['run', 'side']) { const a = F[p], o = new Uint16Array(n); for (let j = 0, k = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, k++) o[k] = v = v + a[k] + (a[n + k] << 8) & 65535; } F[p] = o; } if (F.levelHi) { const a = new Uint16Array(n); for (let k = 0; k < n; k++) a[k] = F.level[k] | F.levelHi[k] << 8; F.level = a; } V.fields = F; return F;
 };
 U.tLaid = { value: null }; U.uTrod = { value: 1 }; U.uPud = { value: 0 }; U.uRain = { value: 0 };
-function buildLand() {
-  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), D = GardenIslandLayout.data, { head } = F, n = head.n * head.n, N = head.n; HN = N; L0 = head.l0; LS = head.size;
+/** Which cells are dug beds: 1 each. */
+function soilCells(C) {
+  const D = GardenIslandLayout.data, soil = new Uint8Array(C * C); for (const id in D.sectionCells) { const own = D.retainedSectionEntitlements.find(e => e.id === id); if (own && !/bed|veg|crop|plot|patch|row/.test((own.kind || '') + (own.fam || ''))) continue; for (const [x, y] of D.sectionCells[id]) soil[y * C + x] = 1; } return soil;
+}
+/* The numbers of the land, all of them, from the baked file: { H, W, hf, a, c, q, lines }. It touches neither page nor card: a helper beside the page does it (09-work.js). */
+function landSize(head) { HN = head.n; L0 = head.l0; LS = head.size; }
+function landNumbers(F, zone, soil, country) {
+  const { head } = F, n = head.n * head.n, N = head.n; landSize(head);
   const H = new Float32Array(n), W = new Float32Array(n), hf = new Float32Array(n * 4), gk = head.groundK || 100, lo = head.lo, k16 = head.span / 65535;
   for (let j = 0, q = 0; j < N; j++) { let v = 0; for (let i = 0; i < N; i++, q++) { v = v + F.h16[q] + (F.h16[n + q] << 8) & 65535; const h = lo + v * k16, lv = F.level[q]; let w = lv ? lv / 20 - 1 : -.2; if (F.shore[q] < 126 && w > h - .06) w = h - .1; H[q] = h; W[q] = w; hf[q * 4] = h; hf[q * 4 + 1] = w; hf[q * 4 + 2] = (F.road[q] - 128) / gk; hf[q * 4 + 3] = (F.hard[q] - 128) / gk; } }
   // where a stream drops from one level to the next its sheet lies on the rock all the way down (else it would sink through the lip in spikes)
   { const lv = F.level, R = 5; for (let j = R; j < N - R; j++) for (let i = R, q = j * N + R; i < N - R; i++, q++) { if (F.shore[q] < 124 || F.salt[q] < 128 || !lv[q]) continue; let a = lv[q], b = a; for (const o of [R, -R, R * N, -R * N, 2, -2, 2 * N, -2 * N]) { const l = lv[q + o]; if (l && F.shore[q + o] >= 124) { if (l < a) a = l; if (l > b) b = l; } } if (b - a < 6) continue; let w = Math.max(W[q], H[q] + .13); const low = a / 20 - 1, over = w - H[q]; if (w > low + .2 && over > .45) { const e = clamp((over - .45) / .5, 0, 1); w = Math.max(low, w + (H[q] + .13 - w) * e * e * (3 - 2 * e)); } if (Math.abs(w - W[q]) > .002) { W[q] = w; hf[q * 4 + 1] = w; } } }
-  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.hf = hf;
+  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N);
   // which country a cell is in, softened, and where the beds are dug
-  const cell = gardenIslandCells6(), C = Math.round(Math.sqrt(cell.zone.length)), forest = new Float32Array(C * C), moor = new Float32Array(C * C), soil = new Uint8Array(C * C), tmp = new Float32Array(C * C);
-  for (let i = 0; i < C * C; i++) moor[i] = cell.zone[i] === 5 ? 1 : 0;
+  const C = Math.round(Math.sqrt(zone.length)), forest = new Float32Array(C * C), moor = new Float32Array(C * C), tmp = new Float32Array(C * C);
+  for (let i = 0; i < C * C; i++) moor[i] = zone[i] === 5 ? 1 : 0;
   // a wood is where trees stand near each other, whatever the country is called: leaves lie under them, and a glade, a field or a vineyard is open grass (orchards and avenues count for little)
-  { const T = D.things, R = 6; for (const r of T.rows) { const k = T.kinds[r[0]]; if (r[4] || !/^tree-|^great-oak$|^big-trunk$/.test(k) || /grate|bench|swing|mugo|juniper/.test(k)) continue; const w = /apple|pear|cherry|cypress|poplar|lime|palm|magnolia/.test(k) ? .35 : 1; for (let j = Math.max(0, Math.floor(r[2] - R)); j <= Math.min(C - 1, r[2] + R); j++) for (let i = Math.max(0, Math.floor(r[1] - R)); i <= Math.min(C - 1, r[1] + R); i++) { const d = Math.hypot(i + .5 - r[1], (j + .5 - r[2]) * ZS); if (d < R - 1) forest[j * C + i] += w * (1 - d / (R - 1)); } } for (let i = 0; i < C * C; i++) forest[i] = sstep(.45, 1.35, forest[i]); }
+  { const R = 6, T = country.trees; for (let t = 0; t < T.length; t += 3) { const x = T[t], y = T[t + 1], w = T[t + 2]; for (let j = Math.max(0, Math.floor(y - R)); j <= Math.min(C - 1, y + R); j++) for (let i = Math.max(0, Math.floor(x - R)); i <= Math.min(C - 1, x + R); i++) { const d = Math.hypot(i + .5 - x, (j + .5 - y) * ZS); if (d < R - 1) forest[j * C + i] += w * (1 - d / (R - 1)); } } for (let i = 0; i < C * C; i++) forest[i] = sstep(.45, 1.35, forest[i]); }
   const soft = (a) => { for (let t = 0; t < 2; t++) for (const [s, o] of [[1, C], [C, 1]]) { for (let r = 0; r < C; r++) { let sum = a[r * o] * 5; for (let i = 1; i <= 4; i++) sum += a[r * o + i * s]; for (let i = 0; i < C; i++) { tmp[i] = sum / 9; sum += a[r * o + Math.min(C - 1, i + 5) * s] - a[r * o + Math.max(0, i - 4) * s]; } for (let i = 0; i < C; i++) a[r * o + i * s] = tmp[i]; } } }; soft(forest); soft(moor);
-  for (const id in D.sectionCells) { const own = D.retainedSectionEntitlements.find(e => e.id === id); if (own && !/bed|veg|crop|plot|patch|row/.test((own.kind || '') + (own.fam || ''))) continue; for (const [x, y] of D.sectionCells[id]) soil[y * C + x] = 1; }
   const a = new Uint8Array(n * 4), c = new Uint8Array(n * 4), per = N / LS;
   for (let j = 0, q = 0; j < N; j++) { const cy = clamp(L0 + (j + .5) / per, 0, C - .01), v = clamp(cy - .5, 0, C - 1.01), jy = v | 0, fv = v - jy, row = (cy | 0) * C; for (let i = 0; i < N; i++, q++) {
     const cx = clamp(L0 + (i + .5) / per, 0, C - .01), u = clamp(cx - .5, 0, C - 1.01), ix = u | 0, fu = u - ix, k = jy * C + ix, z = q * 4, w0 = (1 - fu) * (1 - fv), w1 = fu * (1 - fv), w2 = (1 - fu) * fv, w3 = fu * fv, sf = F.surf[q]; a[z] = F.soft[q]; a[z + 1] = F.wear[q]; a[z + 2] = 256 - F.shore[q] > 255 ? 255 : 256 - F.shore[q]; a[z + 3] = soil[row + (cx | 0)] ? 255 : 0;
     c[z] = (forest[k] * w0 + forest[k + 1] * w1 + forest[k + C] * w2 + forest[k + C + 1] * w3) * 255; c[z + 1] = (moor[k] * w0 + moor[k + 1] * w1 + moor[k + C] * w2 + moor[k + C + 1] * w3) * 255; c[z + 2] = sf & 64 ? 150 : 0; c[z + 3] = F.salt[q]; } }
   // under a crop the ground is dug (no wild flowers between the rows); the crops themselves: 31-flora.js
-  if (typeof GardenCity7 !== 'undefined' && GardenCity7 && GardenCity7.plants && V.inPoly) for (const r of GardenCity7.plants) { if (!r.poly || !/^(tulips|lavender|cabbages|sunflowers|flax|wheat|barley)$/.test(r.kind)) continue; const xs = r.poly.map(p => p[0]), ys = r.poly.map(p => p[1]), at = (v) => Math.round((v - L0) * per), v = /wheat|barley/.test(r.kind) ? 150 : 185; for (let j = Math.max(0, at(Math.min(...ys)) - 1); j <= Math.min(N - 1, at(Math.max(...ys)) + 1); j++) for (let i = Math.max(0, at(Math.min(...xs)) - 1); i <= Math.min(N - 1, at(Math.max(...xs)) + 1); i++) { const x = L0 + (i + .5) / per, y = L0 + (j + .5) / per; if (V.inPoly(x, y, r.poly) || V.inPoly(x + .2, y, r.poly) || V.inPoly(x - .2, y, r.poly) || V.inPoly(x, y + .25, r.poly) || V.inPoly(x, y - .25, r.poly)) a[(j * N + i) * 4 + 3] = v; } }
+  for (const { poly, v } of country.crops) { const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), at = (v) => Math.round((v - L0) * per); for (let j = Math.max(0, at(Math.min(...ys)) - 1); j <= Math.min(N - 1, at(Math.max(...ys)) + 1); j++) for (let i = Math.max(0, at(Math.min(...xs)) - 1); i <= Math.min(N - 1, at(Math.max(...xs)) + 1); i++) { const x = L0 + (i + .5) / per, y = L0 + (j + .5) / per; if (V.inPoly(x, y, poly) || V.inPoly(x + .2, y, poly) || V.inPoly(x - .2, y, poly) || V.inPoly(x, y + .25, poly) || V.inPoly(x, y - .25, poly)) a[(j * N + i) * 4 + 3] = v; } }
+  // whose stones lie where, and how far along and across that street: whole numbers, read by themselves (11-surfaces.js)
+  const q = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { q[k * 4] = F.kind[k] | F.bond[k] << 8; q[k * 4 + 1] = F.run[k]; q[k * 4 + 2] = F.side[k]; q[k * 4 + 3] = F.turn[k] | F.raise[k] << 8; }
+  if (L.letDown) L.letDown(hf, F); return { H, W, hf, a, c, q, lines: L.lines };
+}
+function buildLand() {
+  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), N = F.head.n; landSize(F.head); let B = V.baked('land'); if (!B) { const zone = gardenIslandCells6().zone; B = landNumbers(F, zone, soilCells(Math.round(Math.sqrt(zone.length))), GardenVale3D.country()); } const { H, W, hf, a, c, q } = B;
+  L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.hf = hf; L.lines = B.lines;
   const tex = (d) => { const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); L.A = a; L.B = c;
-  // whose stones lie where, and how far along and across that street: whole numbers, read by themselves (11-surfaces.js)
-  { const q = new Uint16Array(n * 4); for (let k = 0; k < n; k++) { q[k * 4] = F.kind[k] | F.bond[k] << 8; q[k * 4 + 1] = F.run[k]; q[k * 4 + 2] = F.side[k]; q[k * 4 + 3] = F.turn[k] | F.raise[k] << 8; } const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
-  if (L.letDown) L.letDown(hf, F);
+  { const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
   const ht = L.tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.FloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
   const sSalt = sampler(F.salt, N), sShore = sampler(F.shore, N); L.seaDist = (x, y) => (sSalt(x, y) - 128) / 12; L.shoreDist = (x, y) => (128 - sShore(x, y)) / 24; L.freshDist = (x, y) => { const d = L.shoreDist(x, y), s = L.seaDist(x, y); return d < s - .25 ? d : Math.max(d, s > 2 ? d : 4); };
   U.uMap.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); L.ms = performance.now() - t0;
@@ -190,7 +200,7 @@ function groundMesh(group) {
   /** How finely the ground is drawn: 0 Low, 1 Medium, 2 High, 3 Ultra. */
   L.groundSet = (q) => { V.paintSurfaces(S.r, [256, 512, 512, 1024][q]); if (L.groundQ === q) return; L.groundQ = q; const m = groundMat(q), k = groundMat(q, true), swap = () => { if (L.groundQ !== q) { m.dispose(); k.dispose(); return; } for (const p of L.pieces) { p.m.material = m; p.m.castShadow = q > 1 && p.m.userData.hilly; } mat.dispose(); mat = L.mat = m; const old = L.kerbMat; L.kerbMat = k; if (old) old.dispose(); };
     if (!V.readySoon || !(V.frame > 30)) { swap(); return; }   // (while you play, the old ground stays until the card has the new one's program)
-    const seen = L.pieces[0].m, o = new THREE.Group(); for (const x of [m, k]) { const w = new THREE.Mesh(x === k && L.street && L.street.list[0] ? L.street.list[0].geometry : seen.geometry, x); w.receiveShadow = true; o.add(w); } V.readySoon(o); const t0 = performance.now(), go = () => { if (!S.r) return; if (performance.now() - t0 > 6000 || S.r.info.programs.every(p => p.isReady())) swap(); else setTimeout(go, 60); }; setTimeout(go, 60); }; L.groundSet(GFX.now.ground == null ? 2 : GFX.now.ground);
+    const seen = L.pieces[0].m, o = new THREE.Group(); for (const x of [m, k]) { const w = new THREE.Mesh(x === k && L.street && L.street.list[0] ? L.street.list[0].geometry : seen.geometry, x); w.receiveShadow = true; o.add(w); } const hill = q > 1 && L.pieces.find(p => p.m.userData.hilly); if (hill) { const w = new THREE.Mesh(hill.m.geometry, m); w.castShadow = w.receiveShadow = true; w.customDepthMaterial = hill.m.customDepthMaterial; o.add(w); } V.readyFor(o).then(ok => { if (ok) swap(); }); }; L.groundSet(GFX.now.ground == null ? 2 : GFX.now.ground);
 }
 
 /* ---------- grass: three patches, one inside the other, that travel with you; each blade has one place in the world and keeps it, however near or far the camera is and whichever way it looks ---------- */
@@ -210,13 +220,14 @@ function grassMesh(group) {
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} uniform sampler2D tFoot; uniform vec4 uFoot; attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
       #define GONE { gl_Position = vec4(2., 2., 2., 1.); return; }
       void main(){
         vec2 fw = -vec2(viewMatrix[0][2], viewMatrix[2][2]); vec2 o = uFocus.xz + uAhead * uArea.y, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;   /* (the patch lies mostly ahead of the lens, whichever way that is) */
         float rd = length(p - o) / (uArea.x * .5), near = (1. - smoothstep(.70 + .22 * seed.w, .78 + .22 * seed.w, rd)) * uShow; if (near < .01) GONE
         vec2 uv = mapUv(p); vec4 hw = texture2D(tHeight, uv); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.);
         if (hw.a < .02 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) GONE   /* (paved, under water, or off the picture) */
+        { vec2 fu = (p - uFoot.xy) * uFoot.z; if (uFoot.w > .5 && fu.x > 0. && fu.y > 0. && fu.x < 1. && fu.y < 1. && textureLod(tFoot, fu, 0.).r > .97) GONE }   /* (under a house, or whatever else stands there) */
         float gSno = snowAt(vec3(p.x, hw.r, p.y)); float deep = step(.4 * smoothstep(.44, .64, n1(p * .06 + .3)), seed.z); if (gSno * deep > .985) GONE   /* (under the snow) */
         vec4 ma = texture2D(tMaskA, uv), mb = texture2D(tMaskB, uv); float wear, edge, gr = grassAt(p, hw, ma, mb, wear, edge); vec2 cc = p * .82 + (vec2(n1(p * .11), n1(p * .11 + .5)) - .5) * 2.2, ci = floor(cc); vec3 ch = fract(sin(vec3(dot(ci, vec2(12.9898, 78.233)), dot(ci, vec2(39.346, 11.135)), dot(ci, vec2(73.156, 52.235)))) * 43758.5453);
         float worn = smoothstep(.22, .72, wear), keep = step(.12 + seed.w * .7, gr * (1. - worn * .92) * (1. - mb.r * .62)) * near; if (keep < .01) GONE

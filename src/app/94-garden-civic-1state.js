@@ -48,7 +48,11 @@ function civicOnMap() { return GARDEN_WORLD.cols > 256; }
 function civicDistrict(id) { return civicDistricts().find(d => d.id === id) || null; }
 function civicByKind(kind) { const d = civicDistricts().find(q => q.kind === kind); return d ? d.id : ''; }
 function civicPlaceName(id) { const d = civicDistrict(id); return d ? d.name : id === 'city' || !id ? 'the city' : String(id); }
-function civicDistrictAt(x, y) { let b = null, bd = 1e9; for (const d of civicDistricts()) { if (d.poly && _cvInside(d.poly, x, y)) return d.id; } const P = _cv.planOf; if (!P) return ''; const lots = new Map((P.lots || []).map(l => [l.id, l])); for (const d of civicDistricts()) if (!d.poly) for (const id of d.lots) { const m = _cvMid(lots.get(id).poly), q = Math.hypot(m[0] - x, (m[1] - y) * .8); if (q < bd) { bd = q; b = d; } } return bd < 16 ? b.id : ''; }
+function civicDistrictAt(x, y) {
+  const D = civicDistricts(), P = _cv.planOf; if (_cv.midsOf !== D) { _cv.midsOf = D; const lots = new Map((P && P.lots || []).map(l => [l.id, l])); _cv.mids = []; for (const d of D) if (d.poly) { const X = d.poly.map(p => p[0]), Y = d.poly.map(p => p[1]); d.box = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; } else for (const id of d.lots) if (lots.has(id)) { const m = _cvMid(lots.get(id).poly); _cv.mids.push([m[0], m[1], d.id]); } }
+  for (const d of D) if (d.poly && x >= d.box[0] && x <= d.box[2] && y >= d.box[1] && y <= d.box[3] && _cvInside(d.poly, x, y)) return d.id; if (!P) return '';
+  let b = '', bd = 256; for (const m of _cv.mids) { const dx = m[0] - x, dy = (m[1] - y) * .8, q = dx * dx + dy * dy; if (q < bd) { bd = q; b = m[2]; } } return b;
+}
 
 /* ---------- reading ---------- */
 /** Every row of the city's books, as one object. Kept for a moment: it is read many times in a frame of a panel. */
