@@ -58,8 +58,9 @@ function lampMap(list, dt) {
 const GLSL_LAMP = V.GLSL_LAMP = `
 uniform sampler2D tLampA, tLampB; uniform vec4 uLampBox, uCarry[4]; uniform float uLampOn;
 vec3 carryLit(vec3 p, vec3 n, float wrap){ float s = 0.; for (int i = 0; i < 4; i++) { if (uCarry[i].w < .004) continue; vec3 l = uCarry[i].xyz - p; float d = dot(l, l) + .7; s += uCarry[i].w * pow(d, -.8) * (1. - smoothstep(16., 72., d)) * max(0., (dot(n, l) / sqrt(d) + wrap) / (1. + wrap)); } return vec3(1., .56, .26) * s; }
-vec3 lampLit(vec3 p, vec3 n, float wrap){ vec3 mine = carryLit(p, n, max(wrap, .4)); if (uLampOn < .004) return mine; vec2 u = (p.xz - uLampBox.xy) * uLampBox.zw; vec4 a = texture2D(tLampA, u); if (a.a < .002) return mine; vec4 b = texture2D(tLampB, u) / a.a;
-  vec3 l = vec3(b.x, b.z - p.y, b.y); float d0 = dot(b.xy, b.xy) + b.w * b.w, d1 = dot(l, l) + .12, up = min(pow(d0 / d1, .85), 3.5), f = max(0., (dot(n, l) / sqrt(d1) + wrap) / (1. + wrap)); return mine + a.rgb * up * f * uLampOn; }
+vec3 lampSoft(vec3 c){ float m = max(c.r, .001), o = max(0., m - 2.2); return c * ((min(m, 2.2) + o / (1. + o * .45)) / m); } /* two lamps and a lantern together are bright, never a white hole */
+vec3 lampLit(vec3 p, vec3 n, float wrap){ vec3 mine = carryLit(p, n, max(wrap, .4)); if (uLampOn < .004) return lampSoft(mine); vec2 u = (p.xz - uLampBox.xy) * uLampBox.zw; vec4 a = texture2D(tLampA, u); if (a.a < .002) return lampSoft(mine); vec4 b = texture2D(tLampB, u) / a.a;
+  vec3 l = vec3(b.x, b.z - p.y, b.y); float d0 = dot(b.xy, b.xy) + b.w * b.w, d1 = dot(l, l) + .12, up = min(pow(d0 / d1, .85), 3.5), f = max(0., (dot(n, l) / sqrt(d1) + wrap) / (1. + wrap)); return lampSoft(mine + a.rgb * up * f * uLampOn); }
 `;
 
 /* ---------- shadows: nine soft taps in a fixed square, the same for every picture, so an edge neither speckles nor crawls; it fades out before the shadow picture ends ---------- */
