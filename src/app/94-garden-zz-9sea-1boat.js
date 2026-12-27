@@ -52,6 +52,7 @@ function gardenSeaHomes() {
     if (T.home === 'boat') {   // the moored boat: she rides at her post, bow to the east as her painter draws her; you step out where you got in
       const out0 = typeof GARDEN_CATCH_CELLS !== 'undefined' && GARDEN_CATCH_CELLS.boatOut ? GARDEN_CATCH_CELLS.boatOut : { x: t.x + 1, y: t.y - 1.5 };
       const rest = { x: t.x + 0.02, y: t.y - 0.1, h: 0 };
+      if (_gsea6() && typeof _gardenPierDecksNow === 'function') for (const p of _gardenPierDecksNow()) { const e = p.x + p.w + T.L * _gseaH() / W.cellW * .5 + .06; if (rest.y > p.y - .5 && rest.y < p.y + p.h + .5 && rest.x > p.x + p.w && rest.x < e) rest.x = e; }   // (her stern clear of the planks)
       let on = out0; if (_gsea6()) { if (!_gsea.bank || _gsea.bank.id !== t.id) _gsea.bank = { id: t.id, p: _gwNearestFreePt(rest.x, rest.y, 4) || out0 }; on = _gsea.bank.p; }   // (the nearest planks or bank to where she lies)
       out[type] = { type, key, t, rest, dock: { x: rest.x + 0.6, y: rest.y + 0.35, h: 0 }, ashore: { x: on.x, y: on.y }, front: 90 };
     } else if (T.home === 'slipway') {   // her cradle at the slipway's head (straddling the lip), afloat a little way down the ramp
