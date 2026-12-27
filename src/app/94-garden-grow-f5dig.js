@@ -64,7 +64,7 @@ function _gdigTaken(key) { return !!_gdG().seen['gd.' + _gdToday() + '.' + key];
 function gardenDigOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && !_gw.boat && _gw.px < GARDEN_ROOM_X && _gdigLayer() === 0 && typeof gardenFarmGround === 'function' && gardenB2On() && gardenFun() !== 'off'; }
 function gardenDigSpots() {
   if (!gardenDigOn()) return _gdig.near = []; const now = performance.now(), N = GDIG.size, cx = Math.floor(_gw.px / N), cy = Math.floor(_gw.py / N), day = _gdToday(), k = cx + ',' + cy + day; if (k === _gdig.at && now - _gdig.nearT < 2500) return _gdig.near; _gdig.at = k; _gdig.nearT = now;
-  let m = null; try { m = gardenHere(); } catch (e) { return _gdig.near; } if (!m || m.worldPending) return _gdig.near; const out = [], tell = !!m.rain.now || m.tod === 'dusk' || m.tod === 'dawn' || m.season === 'winter';
+  let m = null; try { m = gardenHere(); } catch (e) { return _gdig.near; } if (!m || m.worldPending) return _gdig.near; const out = [], tell = !!m.rain.now || m.tod === 'dusk' || m.tod === 'dawn' || m.season === 'winter' || (typeof gardenSetOn === 'function' && gardenSetOn('shine'));
   for (let j = -GDIG.reach; j <= GDIG.reach; j++) for (let i = -GDIG.reach; i <= GDIG.reach; i++) { if (cx + i < 0 || cy + j < 0) continue; const s = _gdigSquare(cx + i, cy + j, day); if (!s || _gdigTaken(s.key) || !_gdigFree(s.cx, s.cy, m) || _gdig.pits.has(s.cx + ',' + s.cy)) continue; out.push(Object.assign({ shine: s.hidden && tell }, s)); }
   return _gdig.near = out;
 }
@@ -92,7 +92,7 @@ function gardenDigLayer(p) { let n = p.n; for (let i = 0; i < p.layers.length; i
 function _gdigSay(text, icon) { gardenToast(text, { icon: icon || 'shovel' }); }
 /** One stroke of the spade. by: a friend did it. */
 function _gdigStroke(p, by) {
-  if (p.phase !== 'dig') { if (!by && p.phase === 'brush' && !p.chip && p.find && p.find.kind === 'piece') { p.chip = 1; p.hit = performance.now(); gardenGrowDo('digspade', 600, { x: p.cx, y: p.cy }); gardenSfx('digcrack'); _gdigSay('Too hard: a corner broke off. It will mend, with a gold seam.', 'sparkles'); } return; }
+  if (p.phase !== 'dig') { if (!by && !(typeof gardenSetOn === 'function' && gardenSetOn('brush')) && p.phase === 'brush' && !p.chip && p.find && p.find.kind === 'piece') { p.chip = 1; p.hit = performance.now(); gardenGrowDo('digspade', 600, { x: p.cx, y: p.cy }); gardenSfx('digcrack'); _gdigSay('Too hard: a corner broke off. It will mend, with a gold seam.', 'sparkles'); } return; }
   const was = gardenDigLayer(p); p.n++; p.hit = performance.now(); if (!by) { gardenGrowDo('digspade', 640, { x: p.cx, y: p.cy }); gardenSfx(p.kind === 'alpine' || p.kind === 'slope' ? 'digstone' : p.kind === 'sand' ? 'digsand' : 'dig'); }
   const at = gardenDigLayer(p); if (!by && at !== was && p.n < p.need) p.word = p.layers[at][0];
   if (!by && p.n === p.small) _gdigSmall(p);
@@ -131,7 +131,7 @@ function _gdigWork() {
   const now = performance.now(), A = _gdig.cur; if (!A || now < _gdig.busy) return; const p = A.pit || (A.pit = _gdigOpen(A.x, A.y, A.spot || null));
   try { Vale3D.face('me', p.x, p.y, .8); } catch (e) { /* as you stand */ }
   if (p.phase === 'dig') { _gdigStroke(p, false); _gdig.busy = now + GDIG.ms; if (p.phase === 'done') _gdig.down = 0; return; }
-  if (p.phase === 'brush') { const step = .11; p.brush = Math.min(1, p.brush + step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
+  if (p.phase === 'brush') { const step = typeof gardenSetOn === 'function' && gardenSetOn('brush') ? .22 : .11; p.brush = Math.min(1, p.brush + step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
   if (p.phase === 'lift') { _gdig.down = 0; _gdigLift(p); _gdig.busy = now + 1400; }
 }
 function _gdigStart(A) {

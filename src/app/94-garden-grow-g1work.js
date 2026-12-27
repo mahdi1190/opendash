@@ -37,7 +37,7 @@ function gardenWorkMerchant() { try { return _gdG().wd['gl.m'] === _gdToday(); }
 function _gwkGive(L) {
   const g = _gdG(), P = _gwkP(), today = _gdToday(); for (const q of L) {
     const key = 'gl.' + q.day, had = _gwkTaken(q.day); if (had.includes(q.id)) continue; g.wd[key] = had.concat(q.id).join(',');
-    if (q.id === 'rain') { const now = _gsoMin(); let m = null; try { m = gardenModel(); } catch (e) { m = null; } for (const p of (m && m.plants) || []) { const pl = g.plants[p.uid]; if (!pl || p.def.special) continue; if (!p.ripe && p.stage < 4) pl.fb = (Number(pl.fb) || 0) + P.rainH; for (let y = 0; y < (p.fp || 1); y++) for (let x = 0; x < (p.fp || 1); x++) { const r = _gsoRec(g.wd, p.x + x, p.y + y); if (r) r[1] = now; } } _gwk.rain = 1; }
+    if (q.id === 'rain') { const now = _gsoMin(); let m = null; try { m = gardenModel(); } catch (e) { m = null; } for (const p of (m && m.plants) || []) { const pl = g.plants[p.uid]; if (!pl || p.def.special) continue; if (!p.ripe && p.stage < 4) pl.fb = (Number(pl.fb) || 0) + P.rainH * (Number(pl.sp) || 1); for (let y = 0; y < (p.fp || 1); y++) for (let x = 0; x < (p.fp || 1); x++) { const r = _gsoRec(g.wd, p.x + x, p.y + y); if (r) r[1] = now; } } _gwk.rain = 1; }
     else if (q.id === 'cut') { const it = _gwkCut(q.day); if (it) _gsoLed('gl.c', { i: { [it]: 1 }, x: 5, n: 1 }); }
     else if (q.id === 'beasts') { const B = gardenBeasts().filter(b => !(b.m && b.m.visit)); for (const b of B) { const a = [0, 0, 0, 0, 0].map((_, i) => Number(gardenBeastRec(b).raw[i]) || 0); a[0] = Math.min(99, a[0] + P.trust); g.wd['fa.' + b.id] = a; } if (!B.length) _gsoLed('gl.b', { i: { egg: 4 }, x: 3, n: 1 }); }
     else if (q.id === 'buyer') g.wd['gl.m'] = today; }

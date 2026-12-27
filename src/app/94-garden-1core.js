@@ -450,7 +450,7 @@ function _gdPlantState(pl, def, ctx) {
     return { stage: Math.min(4, 1 + lv), hours: 0, thirsty: false, dry: 0, lastWater: now, ripe: false, overgrown: false, inSeason: true, nextIn: null, variant: lv, heart: lv };
   }
   const t0 = Number(pl.t) || now;
-  const inSeason = gardenLandAlways(pl.x, pl.y) || gardenInSeason(def, ctx.season) || _gdNearEffect(ctx.decorList, pl.x, pl.y, def.fp || 1, 'cold', 1);
+  const inSeason = gardenLandAlways(pl.x, pl.y) || gardenInSeason(def, ctx.season) || (ctx.season === 'winter' && typeof gardenSetOn === 'function' && gardenSetOn('winter')) || _gdNearEffect(ctx.decorList, pl.x, pl.y, def.fp || 1, 'cold', 1);
   let sf = inSeason ? 1.3 : 0.8;
   if (ctx.events.includes('midsummer')) sf *= 1.25;
   sf *= (Number(pl.sp) || 1) * gardenLandGrow(pl.x, pl.y);   // (sp: the pace it was sown at, 94-garden-grow-f0pace.js) the kind of land it is in, a scarecrow nearby

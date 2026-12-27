@@ -43,7 +43,7 @@ function gardenBeastRec(b) {
 }
 /** One more thing done for an animal today. slot 1 fed, 2 brushed, 3 milked, 4 treated. Returns true when that was the first time today. */
 function _gbeaNote(b, slot, add) {
-  const day = _gbeaDay(), was = gardenBeastRec(b), a = [0, 0, 0, 0, 0].map((_, i) => Number(was.raw[i]) || 0); if (a[slot] === day) return false; a[slot] = day; a[0] = Math.min(99, a[0] + add);
+  const day = _gbeaDay(), was = gardenBeastRec(b), a = [0, 0, 0, 0, 0].map((_, i) => Number(was.raw[i]) || 0); if (a[slot] === day) return false; a[slot] = day; a[0] = Math.min(99, a[0] + add * (typeof gardenSetOn === 'function' && gardenSetOn('beasts') ? 2 : 1));
   if (b.m && b.m.visit) _gbea.guest.set(b.id, a); else { _gdG().wd['fa.' + b.id] = a; _gdSaveQuiet(); }
   const lv = gardenBeastRec(b).lv; if (lv > was.lv) { b.up = performance.now(); setTimeout(() => { _gbeaSay(`${b.name} ${GBEA.words[lv]}.`, 'heart'); gardenSfx('digclean'); }, 1500); } return true;
 }

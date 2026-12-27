@@ -55,7 +55,7 @@ function gardenStallWords(item, n) {
 function _gstArt(item, px) { const s = String(item), c = s.indexOf(':'), k = s.slice(0, c), id = s.slice(c + 1); try { if (k === 'crop') return gardenIconSvg(id, { kind: 'plant', stage: 4, px }); if (k === 'fish') return gardenCatchSvg('fish', id.replace(/-\d$/, ''), px, { uid: 'gst' + id }); return gardenGrowItemSvg(s, px) || (typeof _gdxItemIcon === 'function' ? _gdxItemIcon(s, px) : ''); } catch (e) { return ''; } }
 /** What one of them costs at this stall. */
 const _gstBase = (item) => gardenSellPrice(item) || (item === 'egg' ? 6 : 0);
-function gardenStallPrice(item, tier) { return Math.max(1, Math.round(_gstBase(item) * _gstPace().tier[tier == null ? 1 : tier])); }
+function gardenStallPrice(item, tier) { return Math.max(1, Math.round(_gstBase(item) * _gstPace().tier[tier == null ? 1 : tier] * (item.startsWith('fish:') && typeof gardenSetOn === 'function' && gardenSetOn('fishday') ? 1.25 : 1))); }
 
 /* ---------- the stalls ---------- */
 function _gstRec(uid) { const r = _gdG().wd['fs.' + uid]; return r && typeof r === 'object' ? r : null; }
@@ -103,7 +103,7 @@ function _gstThink(s, k, id, trays, tier) {
 }
 const _gstHour = () => { try { return cityClock().s / 3600; } catch (e) { return 12; } };
 /** Does anybody come in this slot. */
-function _gstComes(s, k) { return _gstRnd('c' + s.sid + k) < .86; }
+function _gstComes(s, k) { return _gstRnd('c' + s.sid + k) < .86 || !s.visit && typeof gardenSetOn === 'function' && gardenSetOn('fishday'); }
 /** Who is there now. */
 function gardenStallCalls(s, ms) {
   const out = [], h = _gstHour(), K = Math.floor(ms / GST.slot); if (h < GST.open[0] || h > GST.open[1]) return out; const W = _gstWays(s); if (!W.length || !s.trays.length && !_gst.deal.has(s.sid + '|' + K) && !_gst.deal.has(s.sid + '|' + (K - 1))) return out;

@@ -23,8 +23,8 @@ function _gsoIdx(x, y) { return (y & 7) * 8 + (x & 7); }
 function _gsoRec(W, x, y) { const b = W[_gsoKey(x, y)], r = b && typeof b === 'object' ? b[_gsoIdx(x, y)] : null; return Array.isArray(r) ? r : null; }
 /** One cell as it is now. rain: the last rain in minutes. grown: something tall shades it. */
 function _gsoCell(x, y, r, now, rain, cold) {
-  const wetAt = Math.max(r[1] || 0, rain || 0), dry = (now - wetAt) / 60, wet = !wetAt ? 0 : dry < GSOIL.wetH ? 2 : dry < GSOIL.dampH ? 1 : 0;
-  const seed = gardenHash('soil|' + x + '|' + y + '|' + (r[3] || r[0])) % 1000 / 1000, since = (now - (r[3] || r[0])) / 60 / (cold ? 3 : 1), first = GSOIL.weed1 + seed * 40;
+  const wetAt = Math.max(r[1] || 0, rain || 0), mine = typeof gardenSetOn === 'function', dry = (now - wetAt) / 60 / (mine && gardenSetOn('wet') ? 1.5 : 1), wet = !wetAt ? 0 : dry < GSOIL.wetH ? 2 : dry < GSOIL.dampH ? 1 : 0;
+  const seed = gardenHash('soil|' + x + '|' + y + '|' + (r[3] || r[0])) % 1000 / 1000, since = (now - (r[3] || r[0])) / 60 / (cold ? 3 : 1) / (mine && gardenSetOn('weeds') ? 2 : 1), first = GSOIL.weed1 + seed * 40;
   const rich = Math.max(0, Math.min(GSOIL.richMax, (r[4] || 0) - Math.floor(Math.max(0, now - (r[2] || now)) / GSOIL.fade)));
   return { x, y, wet, weeds: since > first + GSOIL.weedMore ? 2 : since > first ? 1 : 0, rich };
 }

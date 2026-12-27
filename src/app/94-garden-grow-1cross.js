@@ -117,7 +117,7 @@ function _gwcNight(m) {
       const b = byCell.get((a.x + dx) + ',' + (a.y + dy));
       if (!b || b.def.id !== a.def.id || !(a.uid < b.uid) || !fresh(b) || !rested(b)) continue;
       const k = Math.min(C.friendCap, 1 + (friends.has(a.uid) ? 1 : 0) + (friends.has(b.uid) ? 1 : 0));
-      rolls.push({ a, b, near: true, chance: C.base * k * hiveK(a) * focusK, seed: 'gw-x|' + today + '|' + a.uid + '|' + b.uid });
+      rolls.push({ a, b, near: true, chance: C.base * k * hiveK(a) * focusK * (typeof gardenSetOn === 'function' && gardenSetOn('pollen') ? 1.5 : 1), seed: 'gw-x|' + today + '|' + a.uid + '|' + b.uid });
     }
   }
   // brushed on purpose (any season, any distance the brush allows)

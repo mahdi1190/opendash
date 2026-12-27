@@ -87,3 +87,15 @@
 .gfd-dots { display: inline-flex; gap: 5px; } .gfd-dots i { width: 11px; height: 11px; border-radius: 50%; background: #e6d9ba; } .gfd-dots i.on { background: #6f9440; }
 .gfd-x { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #7a6a52; cursor: pointer; } .gfd-x:hover { background: #efe6cf; } .gfd-x .i { width: 17px; height: 17px; }
 @media (max-width: 760px) { .gd-page .gfd { max-width: calc(100% - 24px); top: 64px; font-size: 15px; } }
+
+/* ---------- the list on the museum's wall ---------- */
+.gset { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; width: min(780px, calc(100% - 32px)); max-height: calc(100% - 60px); display: flex; flex-direction: column; border-radius: 18px; background: #fffaf0; color: #33261a; box-shadow: 0 10px 40px rgba(30, 18, 8, .4); }
+.gset-h { display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 22px; font-size: 20px; }
+.gset-x { width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: #6b543a; cursor: pointer; } .gset-x:hover { background: #efe6cf; } .gset-x .i { width: 19px; height: 19px; }
+.gset-lead { margin: 0 22px 8px; font-size: 14px; color: #6b543a; }
+.gset-l { overflow: auto; padding: 0 22px 18px; }
+.gset-r { display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 18px; align-items: center; padding: 13px 0; border-top: 1px solid #eadfc6; }
+.gset-t { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.4; } .gset-t b { font-size: 16px; } .gset-t em { font-style: normal; font-weight: 600; color: #4f7230; } .gset-t em .i { width: 15px; height: 15px; margin-right: 5px; vertical-align: -2px; }
+.gset-p { display: flex; gap: 6px; } .gset-p span { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; } .gset-p svg { width: 44px; height: 44px; filter: brightness(0) opacity(.17); } .gset-p .on svg { filter: none; }
+.gset-p i { font-style: normal; font-size: 12px; line-height: 1.2; text-align: center; color: #6b543a; }
+@media (max-width: 720px) { .gset-r { grid-template-columns: 1fr; gap: 8px; } .gset-p { flex-wrap: wrap; } }
