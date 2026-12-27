@@ -1,0 +1,74 @@
+{
+ "v": 1,
+ "why": "Made by tools/make-map7-extras.mjs from floors-v6.json: high floors as they are built, carried to where their buildings stand on layout 7.",
+ "floors": {
+  "canopy-walk": "map",
+  "lamp-gallery": {
+   "parts": [
+    {
+     "ring": [
+      222.74,
+      337.06,
+      0.46,
+      1.09
+     ],
+     "h": 10.31,
+     "kind": "ring",
+     "bare": 1
+    }
+   ]
+  },
+  "treehouse-deck": {
+   "parts": [
+    {
+     "line": [
+      [
+       113.46,
+       204.43,
+       7.95
+      ],
+      [
+       113.81,
+       202.06,
+       7.95
+      ],
+      [
+       112.57,
+       201.63,
+       7.95
+      ]
+     ],
+     "w": 0.62,
+     "kind": "porch",
+     "bare": 1
+    }
+   ]
+  }
+ },
+ "links": {
+  "lamp-gallery": {
+   "ask": 1,
+   "b": [
+    222.68,
+    336.11
+   ]
+  },
+  "treehouse-deck": {
+   "b": [
+    113.76,
+    202.51
+   ]
+  },
+  "tower-top": {
+   "ask": 1
+  },
+  "folly-top": {
+   "ask": 1,
+   "as": "ladder"
+  },
+  "hall-balcony": {
+   "ask": 1
+  }
+ },
+ "things": {}
+}

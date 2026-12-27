@@ -284,7 +284,7 @@ function glFxOk(b) {
     const id = v => typeof v === 'string' && v.length <= 24 && GL_FX_ID_RE.test(v), int = (v, lo, hi) => v == null || (Number.isInteger(v) && v >= lo && v <= hi);
     if (!id(b.i) || (b.p != null && !GL_GM_GAMES.includes(b.p)) || (b.v != null && !GL_FX_ID_RE.test(String(b.v)))) return 'gm';
     if (!int(b.x, 0, GARDEN_WORLD.cols - 1) || !int(b.y, 0, GARDEN_WORLD.rows - 1) || !int(b.n, 0, 600) || !int(b.ql, 0, 3) || !int(b.to, 0, GL_PEOPLE) || !int(b.tt, 0, 999)) return 'gm';
-    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, 65535) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (65535: a cell of the big map packed as x * 256 + y; the old cap kept every race past x 100 from ever reaching a friend)
+    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, GARDEN_WORLD.cols * GARDEN_WORLD.rows - 1) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (a cell of the map packed as x * rows + y; the old cap kept every race past x 100 from ever reaching a friend)
     if ((b.e === 'start' || b.e === 'ask') && b.p == null) return 'gm';
     return '';
   }

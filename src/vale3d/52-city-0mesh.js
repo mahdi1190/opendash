@@ -70,7 +70,7 @@ class Mk {
   wall(u0, u1, y0, top, holes, brk, o) {
     o = o || {}; const f = typeof top === 'function' ? top : () => top, w = o.w || 0, X = [u0, u1], H = holes || []; for (const b of brk || []) X.push(b); for (const h of H) { X.push(h.u0, h.u1); if (h.arch) { const n = o.arc || 8; for (let i = 1; i < n; i++) X.push(h.u0 + (h.u1 - h.u0) * (i / n)); } } if (o.step) for (let x = u0 + o.step; x < u1 - .1; x += o.step) X.push(x);
     X.sort((a, b) => a - b); const Q = []; for (const x of X) if (x >= u0 - 1e-4 && x <= u1 + 1e-4 && (!Q.length || x - Q[Q.length - 1] > 1e-3)) Q.push(x); const e = 1e-4;
-    for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1], mid = (a + b) / 2; let lo0 = y0, lo1 = y0; const C = H.filter(h => h.u0 < mid && h.u1 > mid).sort((p, q) => p.y0 - q.y0), t0 = f(a + e), t1 = f(b - e), put = (p0, p1, q0, q1) => { if (q0 - p0 < 1e-3 && q1 - p1 < 1e-3) return; const n = this.n, S = o.uv || 0; this.v(a, p0, w, 0, 0, 1, a + S, p0); this.v(b, p1, w, 0, 0, 1, b + S, p1); this.v(b, q1, w, 0, 0, 1, b + S, q1); this.v(a, q0, w, 0, 0, 1, a + S, q0); this.q(n, n + 1, n + 2, n + 3); };
+    for (let i = 0; i < Q.length - 1; i++) { const a = Q[i], b = Q[i + 1], mid = (a + b) / 2; let lo0 = y0, lo1 = y0; const C = H.filter(h => h.u0 < mid && h.u1 > mid).sort((p, q) => p.y0 - q.y0), t0 = f(a + e), t1 = f(b - e), put = (p0, p1, q0, q1) => { if (q0 - p0 < 1e-3 && q1 - p1 < 1e-3) return; const n = this.n, S = o.uv || 0, k = this.brd && this.s === S9.plank ? this.brd : 0; if (k) { this.v(a, p0, w, 0, 0, 1, p0 * k, a + S); this.v(b, p1, w, 0, 0, 1, p1 * k, b + S); this.v(b, q1, w, 0, 0, 1, q1 * k, b + S); this.v(a, q0, w, 0, 0, 1, q0 * k, a + S); } else { this.v(a, p0, w, 0, 0, 1, a + S, p0); this.v(b, p1, w, 0, 0, 1, b + S, p1); this.v(b, q1, w, 0, 0, 1, b + S, q1); this.v(a, q0, w, 0, 0, 1, a + S, q0); } this.q(n, n + 1, n + 2, n + 3); };
       for (const h of C) { put(lo0, lo1, Math.min(h.y0, t0), Math.min(h.y0, t1)); lo0 = CT.archY(h, a); lo1 = CT.archY(h, b); } if (t0 > lo0 || t1 > lo1) put(lo0, lo1, Math.max(t0, lo0), Math.max(t1, lo1)); }
     if (!o.flat) for (const h of H) this.reveal(h, h.d == null ? .16 : h.d, w, o.arc || 8); return this;
   }
@@ -111,7 +111,7 @@ class Mk {
 }
 CT.Mk = Mk;
 /** How high an opening is at u. */
-CT.archY = (h, u) => { if (!h.arch) return h.y1; const t = clamp((u - (h.u0 + h.u1) / 2) / ((h.u1 - h.u0) / 2), -1, 1); return h.y1 - h.arch + h.arch * (h.point ? 1 - Math.pow(Math.abs(t), 1.5) : Math.sqrt(Math.max(0, 1 - t * t))); };
+CT.archY = (h, u) => { if (CT.pointed && !h.door && h.arch) { const t = Math.abs(clamp((u - (h.u0 + h.u1) / 2) / ((h.u1 - h.u0) / 2), -1, 1)); return h.y1 - h.arch + h.arch * (1 - Math.pow(t, 1.6)); } if (!h.arch) return h.y1; const t = clamp((u - (h.u0 + h.u1) / 2) / ((h.u1 - h.u0) / 2), -1, 1); return h.y1 - h.arch + h.arch * (h.point ? 1 - Math.pow(Math.abs(t), 1.5) : Math.sqrt(Math.max(0, 1 - t * t))); };
 
 /* ---------- what is kept of each lot for the shader: row 0: how far its four forms are shown; row 1: cut open at this height (world), 0..1 gone, busy 0..1 (lights), its number's chance ---------- */
 const MAXL = 1024, data = new Float32Array(MAXL * 2 * 4), tex = new THREE.DataTexture(data, MAXL, 2, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; for (let i = 0; i < MAXL; i++) { data[(MAXL + i) * 4] = 1e4; data[(MAXL + i) * 4 + 3] = Math.floor(hash2(i, 17) * 512) / 512; } tex.needsUpdate = true;

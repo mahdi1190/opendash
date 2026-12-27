@@ -33,7 +33,7 @@ export const GATES = [   // the first two are the city's own gates: the arch is 
   { id: 'island-woods', name: 'The West Gate', n: 1, x: WG[0], y: WG[1], dx: -1, dy: 0, door: WD, district: 'west-woods', fromZone: 0, kind: 'city' },
   { id: 'island-mill', name: 'The East Gate', n: 2, x: EG[0], y: EG[1], dx: 1, dy: 0, door: ED, district: 'east-mill', fromZone: 0, kind: 'city' },
   { id: 'island-ruins', name: 'Ruined arch', n: 3, x: 96, y: 263, dx: 0, dy: 1, door: [96, 259], district: 'southwest-ruins', fromZone: 1, kind: 'ruined-arch' },
-  { id: 'island-orchard', name: 'Orchard stair', n: 4, x: 240, y: 224, dx: 0, dy: -1, door: [240, 228], district: 'orchard-headland', fromZone: 2, kind: 'stair' },
+  { id: 'island-orchard', name: 'Orchard stair', n: 4, x: 240, y: 220, dx: 0, dy: -1, door: [239.6, 224], district: 'orchard-headland', fromZone: 2, kind: 'stair' },
   { id: 'island-headland', name: 'Cloudbreak pass', n: 5, x: 230, y: 167, dx: 0, dy: -1, door: [230, 171], district: 'north-headland', fromZone: 4, kind: 'pass' }];
 /** The city's streets as the game's routes know them. */
 export const STREET_WAYS = { 'west-street': 'west-lane', 'east-street': 'east-road', 'south-street': 'harbour-walk' };
@@ -129,7 +129,7 @@ export const WAYS = [
   R('pond-walk', 'lane', 1.8, [join('abbotsmere', 'south'), [91.6, 302], [94, 310], [102, 312.6], [110.6, 310], [112, 302.6], [111, 297], join('abbotsmere', 'east')]), R('postern-yard', 'lane', 2, [PO, [115.6, 305.4], [112, 302.6]]), R('barrow-path', 'trail', 1.5, [[111.4, 306.6], [111.2, 311], [113.6, 317], [113, 325], [109, 332], [102, 331.4], [97, 324], [94, 317], [94, 310]]),
   R('hollins-track', 'trail', 1.6, [[79, 288.4], [73, 282.6], [65, 278], [57, 281], [56, 288], [58, 299], [66, 306], [76, 308]]), R('cove-shore', 'trail', 1.6, [[76, 308], [78, 317], [82, 323.4], [88, 318], [94, 310]]), R('headland-loop', 'trail', 1.5, [[58, 299], [50, 307], [50, 322], [58, 329], [67, 322], [76, 308]]),
   // the Millwater valley: the east road to Millwater village, farms, the marsh, Fleetsmouth on the beach
-  R('mill-lane', 'main', 2.8, [EO, [224, 279], join('eastgate', 'west')]), R('stair-lane', 'lane', 2.3, [join('eastgate', 'north'), [239, 228], join('pomery', 'south')], { steps: 1 }),
+  R('mill-lane', 'main', 2.8, [EO, [224, 279], join('eastgate', 'west')]), R('tallow-gap', 'lane', 2, [join('eastgate', 'north'), join('tallowend', 'west')]), R('tallow-field', 'trail', 1.8, [join('tallowend', 'east'), [279, 222]]), R('stair-lane', 'lane', 2.3, [join('tallowend', 'steps'), join('pomery', 'south')], { steps: 1 }),
   
   R('marsh-boardwalk', 'trail', 1.5, [[308, 255], [314, 256], [321, 258], [327, 262], [326, 269], [319, 268.6], [312, 265.4], [306, 264.4], [302, 262]], { s: 'boards' }), 
   // the High orchard: terraces, the cider square, the folly, the cliff walk
@@ -140,7 +140,7 @@ export const WAYS = [
   R('garden-road', 'lane', 2, [[52, 207], [49, 213], join('greatgarden', 'east')]), R('garden-south', 'lane', 2, [join('greatgarden', 'south'), [31, 260], [40, 268], [48, 276], [50, 286], [50, 296]]), R('vine-road', 'lane', 2.2, [[58, 299], [50, 296], join('vinery', 'east')]), R('cellar-road', 'lane', 2, [join('vinery', 'south'), [28, 314], [36, 323], [50, 322]]),
   // the east road: from the suburb through the tulip fields to Orrinbridge, down to the beach, round the marsh
   R('millers-road', 'main', 2.8, [join('eastgate', 'east'), [281, 266], [281, 257], [280.6, 246], [279.6, 234], [279, 222], [282, 212], join('orrinbridge', 'west')]), R('beach-road', 'main', 2.6, [[281, 266], [282.6, 276], join('sandlings', 'north')]), R('orrin-road', 'lane', 2.4, [join('orrinbridge', 'south'), [315, 246], [308, 255], [302, 262], join('sandlings', 'north-east')]), R('tulip-walk', 'trail', 1.8, [[281, 257], [290, 262], [302, 262]]), R('mill-loop', 'trail', 1.7, [[280.6, 246], [287, 245], [292, 250], [290, 262]]),
-  R('terrace-foot', 'trail', 1.7, [[239, 228], [248, 226.4], [258, 226], [268, 223], [279, 222]]), R('beach-walk', 'lane', 2, [[245, 310.6], [253, 309], join('sandlings', 'west')]), R('suburb-shore', 'lane', 2, [join('eastgate', 'south'), [245, 310.6]]), R('delta-road', 'lane', 2, [join('sandlings', 'east'), [320, 300], join('fleetsmouth', 'west')], { s: 'boards' }),
+  R('beach-walk', 'lane', 2, [[245, 310.6], [253, 309], join('sandlings', 'west')]), R('suburb-shore', 'lane', 2, [join('eastgate', 'south'), [245, 310.6]]), R('delta-road', 'lane', 2, [join('sandlings', 'east'), [320, 300], join('fleetsmouth', 'west')], { s: 'boards' }),
   R('east-bank', 'lane', 1.9, [join('orrinbridge', 'east'), [359, 204], [359, 214], [354, 226], [352, 240], [355, 254], [350, 262], [344.6, 250], [346, 236], [348, 222], [350, 210], join('orrinbridge', 'east')]), R('head-road', 'trail', 1.6, [[359, 204], [361.4, 188], [363, 174], [363, 156], [361.6, 141], [356, 131]]),
   // Lake Orrin: the way right round it, the road to the spa, the station
   R('spa-road', 'main', 2.6, [join('orrinbridge', 'north'), join('bellmere', 'south')]), R('station-avenue', 'lane', 2.6, [join('bellmere', 'west'), [269, 147.4], [264.4, 151]]), R('spa-stair', 'trail', 1.6, [[264.4, 151], [262.4, 158], [266, 166], [269, 174]], { steps: 1 }),

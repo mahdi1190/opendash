@@ -91,7 +91,7 @@ export const ROWS = [
   // the lower town, between the canal and the quay: the Red Lamps, numbered doors along South Bank, the Watch two doors from the cabaret
   { id: 'l1n', q: [[113.4, 154.1], [104.4, 154.1], [104.4, 158.7], [113.6, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 3, 'tavern', 'The Lucky Drowner'], [4.4, 'bell-gable', 3, 'red-house', 'No. 3']] },
   { id: 'l1s', q: [[104.4, 163.2], [113.9, 163.2], [113.6, 158.7], [104.4, 158.7]], open: 'lr', list: [[4.4, 'warehouse', 3, 'chandler', 'The Tackle Shop', { id: 'tackle-shop' }], [5, 'corner-turret', 3, 'fishmonger', 'Scales']] },
-  { id: 'l2n', q: [[133, 154.1], [121, 154.1], [121.1, 158.7], [133, 158.7]], open: 'lr', list: [[3.8, 'bell-gable', 4, 'red-house', 'No. 5'], [3.6, 'narrow', 4, 'red-house', 'No. 7'], [4.6, 'step-gable', 3, 'red-house', 'No. 9']] },
+  { id: 'l2n', q: [[133, 154.1], [121, 154.1], [121.1, 158.7], [133, 158.7]], open: 'lr', list: [[3.8, 'bell-gable', 4, 'red-house', 'No. 9'], [3.6, 'narrow', 4, 'red-house', 'No. 7'], [4.6, 'step-gable', 3, 'red-house', 'No. 5']] },
   { id: 'l2s', q: [[121.2, 163.2], [133, 163.2], [133, 158.7], [121.1, 158.7]], open: 'lr', list: [[5.2, 'plaster-arcade', 3, 'cabaret', 'The Blue Heron'], [3.4, 'narrow', 4, 'pawn', 'Uncle Regret'], [3.2, 'bell-gable', 3, 'watch-house', 'The Watch House', { id: 'watch-house' }]] },
   { id: 'l3n', q: [[146, 154.1], [137, 154.1], [137, 158.7], [146, 158.7]], open: 'lr', list: [[4.6, 'step-gable', 4, 'red-house', 'No. 11'], [4.4, 'timber', 3, 'night-cafe', 'The Small Hours']] },
   { id: 'l3s', q: [[137, 163.2], [146, 163.2], [146, 158.7], [137, 158.7]], open: 'lr', list: [[5, 'warehouse', 3, 'net-loft', 'The Net Loft', { id: 'net-loft' }], [4, 'warehouse', 4, 'mission', 'Soup, Beds, No Sermon']] },
