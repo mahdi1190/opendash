@@ -67,7 +67,7 @@ const SPECIES = {
   pear: { h: 1.05, r: .12, depth: 3, split: 4, spread: .6, leader: 1, top: [[0, 2.7, 0, .68], [.32, 2.2, .1, .66], [-.34, 2.1, 0, .66], [0, 1.75, .34, .55]], per: 84, size: .24, leaf: 'leaf', deep: '#46803c', light: '#a6cb58', fall: '#d9a23c', fall2: '#b9582f', bloom: '#ffffff', bark: '#75614e' },
   pine: { h: 1.6, r: .13, depth: 1, split: 0, pine: 1, per: 60, size: .3, leaf: 'needle', deep: '#2c6549', light: '#74aa62', ever: 1, bark: '#7a543c' },
 };
-const VARIANTS = 3, leafTex = {}, treeKinds = V.treeKinds = {};
+const VARIANTS = 3, leafTex = {}, treeKinds = V.treeKinds = {}; V.leafTex = (k) => leafTex[k] || (leafTex[k] = leafTexture(k));
 function treeKind(name) {
   if (treeKinds[name]) return treeKinds[name]; const o = SPECIES[name], tex = o.leaf && (leafTex[o.leaf] || (leafTex[o.leaf] = leafTexture(o.leaf))), lm = tex ? leafMat(tex, o) : null, out = [];
   for (let v = 0; v < VARIANTS; v++) { const k = new Kit(name + v), R = rng('b' + name + v); let balls; if (o.pine) { const H = 3.6 + v * .5; k.tube([[0, -.1, 0], [.03, 1, 0], [0, H * .9, 0]], [o.r * 1.4, o.r, .03], o.bark, { seg: 7 }); balls = []; const tiers = 6; for (let i = 0; i < tiers; i++) { const t = i / (tiers - 1), y = .95 + t * (H - 1.1), r = lerp(1.0, .22, Math.pow(t, .85)), n = Math.max(1, Math.round(lerp(7, 1, t))); for (let j = 0; j < n; j++) { const a = j / n * TAU + i * .9 + R() * .4; balls.push([Math.cos(a) * r * .62, y - r * .12 + R() * .1, Math.sin(a) * r * .62, lerp(.44, .24, t)]); } } }
