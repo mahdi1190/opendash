@@ -73,10 +73,11 @@ function gardenSkyOpen(mode, o) {
   try { if (typeof gartActLooking === 'function') gartActLooking(mode); } catch (e) { /* only a tale */ } return true;
 }
 function gardenSkyClose(now) {
-  const el = _sk.ui; if (!el) return; _skDrop(); if (typeof _wdk !== 'undefined' && _wdk.el && _wdk.el.classList.contains('is-3d')) _skClose0(); _sk.ui = null; cancelAnimationFrame(_sk.raf); document.removeEventListener('keydown', _sk.keys, true); document.removeEventListener('keyup', _sk.keysUp, true); if (el.parentNode) el.parentNode.classList.remove('has-sky'); el.remove(); _sk.fast = false; const K = window.Vale3D && Vale3D.sky; if (K) { K.fast = 0; K.turn = false; if (K.gazing) K.endGaze(!!now); } if (_sk.sent) { _sk.sent = ''; adLive('gz', { i: 'x' }); }
+  const el = _sk.ui; if (!el) return; _skDrop(); if (typeof _wdk !== 'undefined' && _wdk.el && _wdk.el.classList.contains('is-3d')) _skClose0(); _sk.ui = null; cancelAnimationFrame(_sk.raf); window.removeEventListener('keydown', _sk.keys, true); window.removeEventListener('keyup', _sk.keysUp, true); if (el.parentNode) el.parentNode.classList.remove('has-sky'); el.remove(); _sk.fast = false; const K = window.Vale3D && Vale3D.sky; if (K) { K.fast = 0; K.turn = false; if (K.gazing) K.endGaze(!!now); } if (_sk.sent) { _sk.sent = ''; adLive('gz', { i: 'x' }); }
   const c = _sk.cur; _sk.cur = null; if (c && typeof _ga !== 'undefined' && _ga.cur === c && !_sk.stopping) { try { gartActStop(); } catch (e) { /* up already */ } }
 }
 function gardenSkyOn() { return !!_sk.ui; }
+if (typeof gardenHudOwnsKey === 'function') { const own0 = gardenHudOwnsKey; gardenHudOwnsKey = function () { return _sk.ui ? true : own0.apply(this, arguments); }; }   // eslint-disable-line no-func-assign   (the walking keys turn your head while you look up)
 
 /* ---------- hands: drag to turn, wheel or two fingers to come closer, press a star ---------- */
 function _skHands(pad) {
@@ -85,15 +86,15 @@ function _skHands(pad) {
   pad.addEventListener('pointermove', (ev) => { const K = _skV(); if (!K) return; const q = at(ev), was = P.get(ev.pointerId); if (!was) { _sk.ptr = q; return; } _sk.ptr = q; P.set(ev.pointerId, q); if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (two) K.zoom(Math.max(.8, Math.min(1.25, two / Math.max(20, d)))); two = d; moved = 99; return; } moved += Math.hypot(q[0] - was[0], q[1] - was[1]); if (moved > 7) { if (!_sk.dragging) K.drag(q[0] - down[0], q[1] - down[1]); else K.drag(q[0] - was[0], q[1] - was[1]); _sk.dragging = true; pad.classList.add('is-drag'); } });
   const up = (ev) => { ev.stopPropagation(); if (!P.has(ev.pointerId)) return; P.delete(ev.pointerId); if (P.size) return; pad.classList.remove('is-drag'); const drag = _sk.dragging; _sk.dragging = false; if (!drag && moved <= 7 && ev.type === 'pointerup') _skPress(at(ev), ev.pointerType === 'touch' ? 34 : 24); }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('pointerleave', () => { _sk.ptr = null; });
   pad.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); const K = _skV(); if (K) K.zoom(Math.exp(Math.max(-60, Math.min(60, ev.deltaY)) * .0022)); }, { passive: false }); for (const t of ['click', 'dblclick', 'contextmenu']) pad.addEventListener(t, (ev) => { ev.preventDefault(); ev.stopPropagation(); });
-  const held = _sk.held = new Set(), K = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
-  _sk.keys = (ev) => { if (!_sk.ui || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); if (typing) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); _skCard(null); if (_sk.draw && _sk.draw.naming) { _sk.draw.naming = false; _skBar(); } } else ev.stopPropagation(); return; }
-    if (typeof _wdk !== 'undefined' && _wdk.el && ev.key === 'Escape') return; if (K[ev.key]) { held.add(ev.key); ev.preventDefault(); ev.stopPropagation(); return; }
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (!_sk.ui.querySelector('.sky-card').hidden) _skCard(null); else if (_sk.draw) { _skDrop(); _skBar(); } else gardenSkyClose(); return; }
-    if (ev.key === '+' || ev.key === '=' || ev.key === '-') { ev.preventDefault(); ev.stopPropagation(); const S = _skV(); if (S) S.zoom(ev.key === '-' ? 1.18 : 1 / 1.18); return; }
-    if (_sk.draw && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'Backspace')) { ev.preventDefault(); ev.stopPropagation(); _skUndo(); return; }
-    if (_GW_KEYMAP[ev.key]) { ev.preventDefault(); ev.stopPropagation(); if (!_sk.draw && !(typeof _wdk !== 'undefined' && _wdk.el)) gardenSkyClose(); return; }
-    if (t && t.tagName === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Tab')) return; if (ev.key === 'e' || ev.key === 'E' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && !_sk.draw) gardenSkyClose(); } };
-  _sk.keysUp = (ev) => { held.delete(ev.key); }; document.addEventListener('keydown', _sk.keys, true); document.addEventListener('keyup', _sk.keysUp, true);
+  const held = _sk.held = new Set(), stopKey = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); }, K = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  _sk.keys = (ev) => { if (!_sk.ui || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); if (typing) { if (ev.key === 'Escape') { stopKey(ev); _skCard(null); if (_sk.draw && _sk.draw.naming) { _sk.draw.naming = false; _skBar(); } } else ev.stopPropagation(); return; }
+    if (typeof _wdk !== 'undefined' && _wdk.el && ev.key === 'Escape') return; if (K[ev.key]) { held.add(ev.key); stopKey(ev); return; }
+    if (ev.key === 'Escape') { stopKey(ev); if (!_sk.ui.querySelector('.sky-card').hidden) _skCard(null); else if (_sk.draw) { _skDrop(); _skBar(); } else gardenSkyClose(); return; }
+    if (ev.key === '+' || ev.key === '=' || ev.key === '-') { stopKey(ev); const S = _skV(); if (S) S.zoom(ev.key === '-' ? 1.18 : 1 / 1.18); return; }
+    if (_sk.draw && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'Backspace')) { stopKey(ev); _skUndo(); return; }
+    if (_GW_KEYMAP[ev.key]) { stopKey(ev); if (!_sk.draw && !(typeof _wdk !== 'undefined' && _wdk.el)) gardenSkyClose(); return; }
+    if (t && t.tagName === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Tab')) return; if (ev.key === 'e' || ev.key === 'E' || ev.key === ' ') { stopKey(ev); if (!ev.repeat && !_sk.draw) gardenSkyClose(); } };
+  _sk.keysUp = (ev) => { held.delete(ev.key); }; window.addEventListener('keydown', _sk.keys, true); window.addEventListener('keyup', _sk.keysUp, true);   // (on the window: before the walking keys hear them)
 }
 function _skPress(p, r) {
   const K = _skV(); if (!K) return; const P = _sk.view === 'patterns' && _wdk.el && _wdk.cur;
@@ -102,7 +103,7 @@ function _skPress(p, r) {
   if (_sk.mode === 'scope') return; const q = _skNearest(p, 34); if (q) _skAbout(q);
 }
 /* ---------- drawing ---------- */
-function _skDraw(row) { const K = _skV(); if (!K) return; if (_wdk.el) _skClose0(); if (!row && gardenSkyMine().length >= SKY_MINE) { _skSay(`That is ${SKY_MINE} of your own up there. Take one down to make room.`); return; } _sk.draw = { uid: row ? row.uid : (Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')).slice(-10), e: row ? row.e.slice() : [], c: row ? row.ci : gardenSkyMine().length % SKY_TINTS.length, from: -1, name: row ? row.name : '', day: row ? row.day : null, undo: [], born: 0 }; _sk.view = 'draw'; _skCard(null); if (_sk.mode === 'scope') { _sk.mode = 'stand'; } K.penCol = SKY_TINTS[_sk.draw.c][1]; _skSay('Press a star, then the next one. Press the same star again to lift your hand.', 9000); _skBar(); _skSync(); }
+function _skDraw(row) { const K = _skV(); if (!K || !_sk.ui) return; if (_wdk.el) _skClose0(); if (!row && gardenSkyMine().length >= SKY_MINE) { _skSay(`That is ${SKY_MINE} of your own up there. Take one down to make room.`); return; } _sk.draw = { uid: row ? row.uid : (Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')).slice(-10), e: row ? row.e.slice() : [], c: row ? row.ci : gardenSkyMine().length % SKY_TINTS.length, from: -1, name: row ? row.name : '', day: row ? row.day : null, undo: [], born: 0 }; _sk.view = 'draw'; _skCard(null); if (_sk.mode === 'scope') { _sk.mode = 'stand'; } K.penCol = SKY_TINTS[_sk.draw.c][1]; _skSay('Press a star, then the next one. Press the same star again to lift your hand.', 9000); _skBar(); _skSync(); }
 function _skDrop() { const D = _sk.draw; if (!D) return; _sk.draw = null; _sk.view = ''; const K = _skV(); if (K) K.pen(null); if (D.told) adLive('csn', { i: D.uid, tt: 0 }); _skCard(null); _skSync(); }
 function _skStar(i) {
   const D = _sk.draw, K = _skV(); if (!D || !K) return; if (D.from < 0) { D.from = i; wdSound([[660, 0.3, 'sine', 0.012]]); return; } if (D.from === i) { D.from = -1; K.pen(null); return; }
@@ -188,6 +189,8 @@ _wdSkyPick = function (r) { const out = _skWdPick0.apply(this, arguments); if (_
 _wdSkyClose = function () { if (_wdk.el && _wdk.el.classList.contains('is-3d')) { _skClose0(); return; } return _skWdClose0.apply(this, arguments); };   // eslint-disable-line no-func-assign
 /** The rug, the toast: in 3D the sky itself opens (the painted garden keeps its drawing). */
 gardenWonderLookUp = function () { if (_sk.ui) { gardenSkyPatterns(); return; } if (_skV()) { if (_ga.cur && _ga.cur.doing && _ga.cur.row.lying) { gardenSkyOpen('lie', { cur: _ga.cur }); return; } if (gardenSkyOpen('lie')) return; } return _skLook0.apply(this, arguments); };   // eslint-disable-line no-func-assign
+/** The telescope (by kind) at a spot, or null. */
+function _skGlass(s) { const x = s && Number.isFinite(s.x) ? s.x : _gw.px, y = s && Number.isFinite(s.y) ? s.y : _gw.py; try { return gardenAffordThings().find(t => t.kind === 'telescope' && Math.hypot(t.x - x, t.y - y) < 1.6) || null; } catch (e) { return null; } }
 /** A telescope at night. t: { x, y } its place. */
 function gardenSkyScope(t) { if (!_skV() || !_skNight()) return false; const V = window.Vale3D, x = t && Number.isFinite(t.x) ? t.x : _gw.px, y = t && Number.isFinite(t.y) ? t.y : _gw.py; return gardenSkyOpen('scope', { at: [x, y - .3, (V.top ? V.top(x, y) : 0) + .15], cur: _ga.cur && _ga.cur.doing ? _ga.cur : null }); }
 
@@ -198,7 +201,7 @@ GARDEN_ACTS.lookup = Object.assign({}, GARDEN_ACTS.look, { verb: 'Look up at the
     if (!_skV()) return sky0.apply(this, arguments); if (!on) { sky0.apply(this, arguments); return; } if (cur.row.nap) return sky0.apply(this, arguments);   // (a nap: eyes shut)
     setTimeout(() => { if (_ga.cur === cur && cur.doing && !_sk.ui) gardenSkyOpen('lie', { cur }); }, _gaMotion() ? 1000 : 60); };
   _gaStart = function (cur) {   // eslint-disable-line no-func-assign
-    const out = start0.apply(this, arguments); try { if (cur && _ga.cur === cur && _skV()) { const go = cur.row.gaze ? 'stand' : cur.id === 'look' && _skNight() ? 'scope' : ''; if (go) setTimeout(() => { if (_ga.cur !== cur || !cur.doing || _sk.ui) return; if (go === 'scope') gardenSkyScope(cur.spot); else gardenSkyOpen('stand', { cur }); }, _gaMotion() ? 420 : 40); } } catch (e) { console.error('[sky]', e); } return out; };
+    const out = start0.apply(this, arguments); try { if (cur && _ga.cur === cur && _skV()) { const go = cur.row.gaze ? 'stand' : (cur.id === 'look' || cur.row.play === 'telescope') && _skNight() && _skGlass(cur.spot) ? 'scope' : ''; if (go) setTimeout(() => { if (_ga.cur !== cur || !cur.doing || _sk.ui) return; if (go === 'scope') gardenSkyScope(_skGlass(cur.spot)); else gardenSkyOpen('stand', { cur }); }, _gaMotion() ? 420 : 40); } } catch (e) { console.error('[sky]', e); } return out; };
   gartActStop = function () {   // eslint-disable-line no-func-assign
     const c = _ga.cur, out = stop0.apply(this, arguments); if (_sk.ui && _sk.cur && c === _sk.cur) { _sk.stopping = true; try { gardenSkyClose(); } finally { _sk.stopping = false; } } return out; };
 }

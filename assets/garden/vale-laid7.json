@@ -1,0 +1,774 @@
+{
+ "about": "Made by tools/make-map7-extras.mjs: what was laid beside layout 6 (rows map: 6), at a fit place on layout 7. Rows of your own for layout 7 go in another vale-*.json with map: 7.",
+ "things": [
+  {
+   "map": 7,
+   "id": "m7-swapbox",
+   "kind": "swap-box",
+   "art": "swap-box",
+   "x": 177.29,
+   "y": 246.79,
+   "foot": [
+    -0.35,
+    0.35,
+    -0.2,
+    0.2
+   ],
+   "name": "the seed swap box"
+  },
+  {
+   "map": 7,
+   "id": "m7-fair-west",
+   "kind": "fair-ground",
+   "x": 68.23,
+   "y": 280.57,
+   "w": 21,
+   "h": 4.2,
+   "pieces": [
+    "booth",
+    "coconut",
+    "rings",
+    "ducks",
+    "souvenir",
+    "fortune",
+    "band"
+   ]
+  },
+  {
+   "map": 7,
+   "id": "m7-fair-east",
+   "kind": "fair-ground",
+   "x": 87.18,
+   "y": 242.92,
+   "w": 13,
+   "h": 9.5,
+   "pieces": [
+    "carousel",
+    "bell",
+    "band",
+    "rings"
+   ]
+  },
+  {
+   "map": 7,
+   "id": "m7-fair-show",
+   "kind": "fair-ground",
+   "x": 116.46,
+   "y": 233.73,
+   "w": 4.9,
+   "h": 5.1,
+   "pieces": [
+    "marquee"
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-1",
+   "kind": "gong",
+   "art": "gong",
+   "x": 156.66,
+   "y": 115.29,
+   "turn": 20,
+   "foot": [
+    -0.5,
+    0.5,
+    -0.25,
+    0.25
+   ],
+   "name": "the gong for lost walkers"
+  },
+  {
+   "map": 7,
+   "id": "pl7-2",
+   "kind": "telescope",
+   "art": "telescope",
+   "x": 124.05,
+   "y": 119.04,
+   "turn": 200,
+   "foot": [
+    -0.3,
+    0.3,
+    -0.3,
+    0.3
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-3",
+   "kind": "try-door",
+   "art": "try-door",
+   "x": 89.2,
+   "y": 120.21,
+   "turn": 35,
+   "foot": [
+    -0.5,
+    0.5,
+    -0.15,
+    0.15
+   ],
+   "name": "a door with no house"
+  },
+  {
+   "map": 7,
+   "id": "pl7-4",
+   "kind": "roundabout",
+   "art": "roundabout",
+   "x": 142.35,
+   "y": 216.12,
+   "foot": [
+    -1,
+    1,
+    -1,
+    1
+   ],
+   "round": 1,
+   "name": "the roundabout"
+  },
+  {
+   "map": 7,
+   "id": "pl7-5",
+   "kind": "brazier",
+   "art": "brazier",
+   "x": 170.71,
+   "y": 120.51,
+   "foot": [
+    -0.3,
+    0.3,
+    -0.3,
+    0.3
+   ],
+   "name": "the shepherd’s brazier"
+  },
+  {
+   "map": 7,
+   "id": "pl7-6",
+   "kind": "echo-stone",
+   "art": "echo-stone",
+   "x": 162.28,
+   "y": 130.03,
+   "turn": 30,
+   "foot": [
+    -0.3,
+    0.3,
+    -0.3,
+    0.3
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-7",
+   "kind": "confession-chair",
+   "art": "confession-chair",
+   "x": 35.33,
+   "y": 324.9,
+   "turn": 75,
+   "foot": [
+    -0.4,
+    0.4,
+    -0.4,
+    0.4
+   ],
+   "name": "a tall chair facing the trees"
+  },
+  {
+   "map": 7,
+   "id": "pl7-8",
+   "kind": "dolls-house",
+   "art": "dolls-house",
+   "x": 37.12,
+   "y": 319.21,
+   "turn": 340,
+   "foot": [
+    -0.45,
+    0.45,
+    -0.3,
+    0.3
+   ],
+   "name": "a dolls’ house left out in the rain"
+  },
+  {
+   "map": 7,
+   "id": "pl7-9",
+   "kind": "rocking-horse",
+   "art": "rocking-horse",
+   "x": 255.58,
+   "y": 173,
+   "turn": 300,
+   "foot": [
+    -0.55,
+    0.55,
+    -0.25,
+    0.25
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-10",
+   "kind": "draughts-table",
+   "art": "draughts-table",
+   "x": 201.25,
+   "y": 102.21,
+   "turn": 15,
+   "foot": [
+    -0.5,
+    0.5,
+    -0.4,
+    0.4
+   ],
+   "name": "the snowed-in game"
+  },
+  {
+   "map": 7,
+   "id": "pl7-11",
+   "kind": "swing",
+   "art": "swing",
+   "x": 256.98,
+   "y": 136.55,
+   "turn": 30,
+   "foot": [
+    -0.8,
+    0.8,
+    -0.3,
+    0.3
+   ],
+   "name": "the high swing"
+  },
+  {
+   "map": 7,
+   "id": "pl7-12",
+   "kind": "ball",
+   "art": "ball",
+   "x": 172.33,
+   "y": 213.58
+  },
+  {
+   "map": 7,
+   "id": "pl7-13",
+   "kind": "stone-chimes",
+   "art": "stone-chimes",
+   "x": 119.2,
+   "y": 129.67,
+   "turn": 20,
+   "foot": [
+    -1,
+    1,
+    -0.4,
+    0.4
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-14",
+   "kind": "coconut-shy",
+   "art": "coconut-shy",
+   "x": 208.45,
+   "y": 243.29,
+   "turn": 10,
+   "foot": [
+    -1,
+    1,
+    -0.4,
+    0.4
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-15",
+   "kind": "candle-rack",
+   "art": "candle-rack",
+   "x": 66.97,
+   "y": 240.92,
+   "turn": 90,
+   "foot": [
+    -0.4,
+    0.4,
+    -0.2,
+    0.2
+   ],
+   "name": "candles for nobody named"
+  },
+  {
+   "map": 7,
+   "id": "pl7-16",
+   "kind": "music-stand",
+   "art": "music-stand",
+   "x": 68.28,
+   "y": 235.14,
+   "turn": 160,
+   "foot": [
+    -0.2,
+    0.2,
+    -0.2,
+    0.2
+   ],
+   "name": "a music stand among the trees"
+  },
+  {
+   "map": 7,
+   "id": "pl7-17",
+   "kind": "periscope",
+   "art": "periscope",
+   "x": 254.5,
+   "y": 100.39,
+   "foot": [
+    -0.2,
+    0.2,
+    -0.2,
+    0.2
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-18",
+   "kind": "flagpole",
+   "art": "flagpole",
+   "x": 191.66,
+   "y": 114.24,
+   "foot": [
+    -0.15,
+    0.15,
+    -0.15,
+    0.15
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-19",
+   "kind": "see-saw",
+   "art": "see-saw",
+   "x": 295.38,
+   "y": 98.84,
+   "turn": 70,
+   "foot": [
+    -1.3,
+    1.3,
+    -0.25,
+    0.25
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-20",
+   "kind": "mine-cart",
+   "art": "mine-cart",
+   "x": 92.44,
+   "y": 138.94,
+   "turn": 15,
+   "foot": [
+    -0.45,
+    0.45,
+    -0.62,
+    0.62
+   ],
+   "name": "tub thirteen"
+  },
+  {
+   "map": 7,
+   "id": "pl7-21",
+   "kind": "handbells",
+   "art": "handbells",
+   "x": 167.59,
+   "y": 136.74,
+   "turn": 350,
+   "foot": [
+    -0.7,
+    0.7,
+    -0.2,
+    0.2
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-22",
+   "kind": "coin-viewer",
+   "art": "coin-viewer",
+   "x": 210.01,
+   "y": 89.27,
+   "turn": 180,
+   "foot": [
+    -0.25,
+    0.25,
+    -0.25,
+    0.25
+   ],
+   "name": "the iron owl on the edge"
+  },
+  {
+   "map": 7,
+   "id": "pl7-23",
+   "kind": "piano",
+   "art": "piano",
+   "x": 50,
+   "y": 314.58,
+   "turn": 20,
+   "foot": [
+    -0.75,
+    0.75,
+    -0.35,
+    0.35
+   ],
+   "name": "the piano in the ruin"
+  },
+  {
+   "map": 7,
+   "id": "pl7-24",
+   "kind": "quoits",
+   "art": "quoits",
+   "x": 66.12,
+   "y": 315.39,
+   "foot": [
+    -0.4,
+    0.4,
+    -0.4,
+    0.4
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-25",
+   "kind": "roundabout",
+   "art": "roundabout",
+   "x": 276.89,
+   "y": 133.19,
+   "foot": [
+    -1,
+    1,
+    -1,
+    1
+   ],
+   "round": 1,
+   "name": "the orchard roundabout"
+  },
+  {
+   "map": 7,
+   "id": "pl7-26",
+   "kind": "marble-run",
+   "art": "marble-run",
+   "x": 68.68,
+   "y": 199.58,
+   "turn": 10,
+   "foot": [
+    -0.8,
+    0.8,
+    -0.35,
+    0.35
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-27",
+   "kind": "ball",
+   "art": "ball",
+   "x": 166.54,
+   "y": 231.86
+  },
+  {
+   "map": 7,
+   "id": "pl7-28",
+   "kind": "gramophone",
+   "art": "gramophone",
+   "x": 112.66,
+   "y": 208.1,
+   "turn": 340,
+   "foot": [
+    -0.35,
+    0.35,
+    -0.35,
+    0.35
+   ],
+   "name": "the lakeside gramophone"
+  },
+  {
+   "map": 7,
+   "id": "pl7-29",
+   "kind": "xylo-fence",
+   "art": "xylo-fence",
+   "x": 122.54,
+   "y": 169.71,
+   "turn": 10,
+   "foot": [
+    -1,
+    1,
+    -0.15,
+    0.15
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-30",
+   "kind": "swing",
+   "art": "swing",
+   "x": 101.25,
+   "y": 200.78,
+   "turn": 80,
+   "foot": [
+    -0.8,
+    0.8,
+    -0.3,
+    0.3
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-31",
+   "kind": "skittles",
+   "art": "skittles",
+   "x": 280.02,
+   "y": 223.95,
+   "turn": 10,
+   "foot": [
+    -0.6,
+    0.6,
+    -1.5,
+    1.5
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-32",
+   "kind": "photo-board",
+   "art": "photo-board",
+   "x": 236.4,
+   "y": 232.13,
+   "turn": 350,
+   "foot": [
+    -0.8,
+    0.8,
+    -0.15,
+    0.15
+   ],
+   "name": "the wedding board"
+  },
+  {
+   "map": 7,
+   "id": "pl7-33",
+   "kind": "cart",
+   "art": "cart",
+   "x": 292.68,
+   "y": 234.74,
+   "turn": 30,
+   "foot": [
+    -0.65,
+    0.65,
+    -0.9,
+    0.9
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-34",
+   "kind": "typewriter",
+   "art": "typewriter",
+   "x": 170.99,
+   "y": 108.52,
+   "turn": 10,
+   "foot": [
+    -0.35,
+    0.35,
+    -0.25,
+    0.25
+   ],
+   "name": "a typewriter with one line in it"
+  },
+  {
+   "map": 7,
+   "id": "pl7-35",
+   "kind": "magic-lantern",
+   "art": "magic-lantern",
+   "x": 267.83,
+   "y": 122.18,
+   "turn": 330,
+   "foot": [
+    -0.35,
+    0.35,
+    -0.25,
+    0.25
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-36",
+   "kind": "see-saw",
+   "art": "see-saw",
+   "x": 67.16,
+   "y": 303.24,
+   "turn": 120,
+   "foot": [
+    -1.3,
+    1.3,
+    -0.25,
+    0.25
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-37",
+   "kind": "peep-box",
+   "art": "peep-box",
+   "x": 54.39,
+   "y": 237.57,
+   "turn": 60,
+   "foot": [
+    -0.35,
+    0.35,
+    -0.25,
+    0.25
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-38",
+   "kind": "brazier",
+   "art": "brazier",
+   "x": 143.69,
+   "y": 138.09,
+   "foot": [
+    -0.3,
+    0.3,
+    -0.3,
+    0.3
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-40",
+   "kind": "pull-chain",
+   "art": "pull-chain",
+   "x": 113.65,
+   "y": 313.25,
+   "foot": [
+    -0.15,
+    0.15,
+    -0.15,
+    0.15
+   ],
+   "name": "a chain hanging from a branch"
+  },
+  {
+   "map": 7,
+   "id": "pl7-41",
+   "kind": "barrel-organ",
+   "art": "barrel-organ",
+   "x": 255.78,
+   "y": 271.75,
+   "turn": 330,
+   "foot": [
+    -0.55,
+    0.55,
+    -0.4,
+    0.4
+   ]
+  },
+  {
+   "map": 7,
+   "id": "pl7-42",
+   "kind": "draughts-table",
+   "art": "draughts-table",
+   "x": 68.41,
+   "y": 249.42,
+   "turn": 40,
+   "foot": [
+    -0.5,
+    0.5,
+    -0.4,
+    0.4
+   ],
+   "name": "the sexton’s game"
+  },
+  {
+   "map": 7,
+   "id": "pl7-43",
+   "kind": "ball",
+   "art": "ball",
+   "x": 325.91,
+   "y": 267.14
+  },
+  {
+   "map": 7,
+   "id": "pl7-44",
+   "kind": "wish-well",
+   "art": "wish-well",
+   "x": 221.37,
+   "y": 88.96,
+   "foot": [
+    -0.65,
+    0.65,
+    -0.55,
+    0.55
+   ],
+   "name": "the snow well"
+  },
+  {
+   "map": 7,
+   "id": "sea7-slipway",
+   "kind": "slipway",
+   "x": 75.53,
+   "y": 324.1,
+   "front": 90,
+   "foot": [
+    -0.55,
+    0.55,
+    -0.95,
+    0.1
+   ],
+   "note": "the bay's north shore, just west of the boathouse: head on the grass, ramp down into the bay"
+  },
+  {
+   "map": 7,
+   "id": "sea7-yard",
+   "kind": "sea-yard",
+   "x": 72,
+   "y": 316.91,
+   "foot": [
+    -1.2,
+    1.2,
+    -0.25,
+    0.85
+   ],
+   "name": "the sailmaker's bench",
+   "note": "beside the slipway, on the grass"
+  },
+  {
+   "map": 7,
+   "id": "sea7-buoy-south",
+   "kind": "seamark",
+   "x": 59.93,
+   "y": 357.84,
+   "isles": [
+    "seal-skerry",
+    "lantern-rock"
+   ],
+   "note": "in the swell band south of the bay, clear water all the way"
+  },
+  {
+   "map": 7,
+   "id": "sea7-buoy-east",
+   "kind": "seamark",
+   "x": 357.01,
+   "y": 241.2,
+   "isles": [
+    "bird-stack",
+    "heather-holm"
+   ],
+   "note": "in the swell band east of the marsh mouth"
+  },
+  {
+   "map": 7,
+   "id": "sea7-canoe-lake",
+   "kind": "canoe-landing",
+   "x": 200.72,
+   "y": 205.19,
+   "front": 180,
+   "note": "the big lake's east shore"
+  },
+  {
+   "map": 7,
+   "id": "sea7-canoe-river",
+   "kind": "canoe-landing",
+   "x": 311.16,
+   "y": 262.59,
+   "front": 0,
+   "note": "the river's calm reach below the last weir, west bank"
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 //                               src/app/94-garden-vale3d.js the first time the garden opens; nothing else on the page waits for it.
 //   GET /api/openings-3d.js  -> the day's opening scenes: a much smaller set (its own files, 85*, and the few the garden shares
 //                               with it). Everything, three.js included, stays inside Opening3DBoot, so it never meets the garden's copy.
-//   GET /api/garden-3d-land -> the baked land (assets/garden/island-v6-fields.bin).
+//   GET /api/garden-3d-land -> the baked land (assets/garden/island-v7-fields.bin).
 //
 // Read-only: it joins files of the app itself, never anything named by the request. Kept in memory until a file changes.
 import { createHash } from 'node:crypto';
@@ -29,7 +29,7 @@ export const garden3dScript = () => script('garden', f => !OPENING.test(f), (thr
 export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
 
 /** The baked land of the vale (heights, shores, paths), as the map maker wrote it: unpacked by V.unpackLand (src/vale3d/10-land.js). */
-const LAND = join(ROOT, 'assets', 'garden', 'island-v6-fields.bin'); let land = { key: '', body: null, tag: '' };
+const LAND = join(ROOT, 'assets', 'garden', 'island-v7-fields.bin'); let land = { key: '', body: null, tag: '' };
 async function garden3dLand() { const s = await stat(LAND), key = s.size + ':' + s.mtimeMs; if (land.key === key) return land; const body = await readFile(LAND); land = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` }; return land; }
 
 export default function register(app) {
