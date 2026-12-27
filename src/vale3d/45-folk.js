@@ -44,7 +44,7 @@ C.knit = (c, c2, n) => { const A = lin(c), B = lin(c2 || dk(c, .25)); return (a,
 /** Something that moves by itself: its own node on a joint. */
 C.bit = (a, J, name, x, y, z, fn) => { const g = new THREE.Group(), k = new Kit(name); g.position.set(x, y, z); fn(k); g.add(V.mesh(k, mats.actor)); J.add(g); (a.bits = a.bits || {})[name] = g; return g; };
 /** Runs fn(actor, dt, t) after every frame of an actor. */
-C.alive = (a, fn) => { const f = a.frame; a.frame = function (dt, t) { f.call(this, dt, t); fn(this, dt, t + this.seed); }; };
+C.alive = (a, fn) => { const f = a.frame; a.frame = function (dt, t) { f.call(this, dt, t); if (this._still) return; fn(this, dt, t + this.seed); }; };   // (_still: not posed this time, 92b-still.js)
 /** A pair of eyes with lids. e: { x, y, z (of each eye from the head joint), r, turn (outward), up, white, iris, pupil 'round|slit|bar', lid (colour), lidAt (0 wide open .. 1 shut), tilt (+ sly, - sad), bag }.
  *  The eyes blink (a.eyes) and glance about on their own (a.pup). k: the head's kit, for the lids. */
 C.eyes = (a, H, k, e) => {

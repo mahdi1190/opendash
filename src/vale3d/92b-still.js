@@ -39,7 +39,7 @@ V.stillDone = () => { drawing = false; };
 /* (somebody carried by a ride, driven by a scene or turning to you is posed all the same: others read their hands) */
 const frame0 = Actor.prototype.frame;
 Actor.prototype.frame = function (dt, t) {
-  if (this.building) return; if (!this._out || this.rdM || this._drive || this._turnTo || V.cine || !this.root.visible) return frame0.call(this, dt, t); this._miss += dt; const s = this.s, g = s.ground == null ? V.stand(s.x, s.y) : s.ground; this.gy = this.gy == null || Math.abs(this.gy - g) > 1.2 ? g : lerp(this.gy, g, 1 - Math.exp(-dt * 16));
+  if (this.building) { this._still = true; return; } this._still = false; if (!this._out || this.rdM || this._drive || this._turnTo || V.cine || !this.root.visible) return frame0.call(this, dt, t); this._still = true; this._miss += dt; const s = this.s, g = s.ground == null ? V.stand(s.x, s.y) : s.ground; this.gy = this.gy == null || Math.abs(this.gy - g) > 1.2 ? g : lerp(this.gy, g, 1 - Math.exp(-dt * 16));
   let d = s.yaw - (this.yaw == null ? s.yaw : this.yaw); d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw = (this.yaw == null ? s.yaw : this.yaw) + d * (1 - Math.exp(-dt * 11)); this.root.rotation.y = this.yaw; this.root.position.set(s.x, this.gy + (s.lift || 0), s.y * ZS);
 };
 /** How many bodies there are, and how many rest. */
