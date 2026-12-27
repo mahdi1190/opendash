@@ -178,7 +178,7 @@ function _gpxPace() { return (_gw.spd || 0) > GW_SPEED.walk * 1.25 ? 2 : (_gw.sp
 /** A kick: how hard goes by how fast you were going. o the thing. */
 function gardenPhysKick(o, pace) {
   const b = o.b; if (!b) return false; const p = pace == null ? _gpxPace() : pace, [fx, fz] = _gpxYaw(); let dx = b.x - _gw.px, dz = b.z - _gw.py * .8; const l = Math.hypot(dx, dz) || 1; dx = dx / l * .45 + fx; dz = dz / l * .45 + fz; const n = Math.hypot(dx, dz); if (n < .3) { dx = fx; dz = fz; } else { dx /= n; dz /= n; }
-  const v = o.K.kick * [.62, .85, 1.18][p], up = o.K.shape === 'ball' ? v * [.2, .34, .48][p] : v * .3, r = b.r || .15; _gpxClaim(o); o.high = 1; _gpx.W.throw(b, dx * v, up, dz * v, dz * v / r * .5, o.K.shape === 'ball' ? 0 : (Math.random() - .5) * 3, -dx * v / r * .5); o.kicked = 1; o.say = 1; _gpx.hits.push({ o, v: v * .8, x: b.x, h: b.h, z: b.z, kick: 1 }); try { const V = window.Vale3D; if (V.act) V.act('kick', .5); } catch (e) { /* no body yet */ } return true;
+  const v = o.K.kick * [.62, .85, 1.18][p], up = o.K.shape === 'ball' ? v * [.2, .34, .48][p] : v * .3, r = b.r || .15; _gpxClaim(o); o.high = 1; _gpx.W.throw(b, dx * v, up, dz * v, dz * v / r * .5, o.K.shape === 'ball' ? 0 : (Math.random() - .5) * 3, -dx * v / r * .5); o.kicked = 1; o.say = 1; if (o.K.shape === 'ball' && typeof gardenPlayDid === 'function') gardenPlayDid('ball'); _gpx.hits.push({ o, v: v * .8, x: b.x, h: b.h, z: b.z, kick: 1 }); try { const V = window.Vale3D; if (V.act) V.act('kick', .5); } catch (e) { /* no body yet */ } return true;
 }
 function gardenPhysHolding() { return _gpx.hold; }
 function gardenPhysTake(o) {
