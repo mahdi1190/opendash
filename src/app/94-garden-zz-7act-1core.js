@@ -277,6 +277,11 @@ function gartActNearby() {
   // 'Sit on the log' for the log behind you): turn round and it is offered again. Right on top of it, or carrying, it still counts.
   for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (!r.down && back(r) > 1.23 && ds(r) > 0.55) rows.splice(i, 1); }
   const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
+  // a friend's greeting waits: with a tool out, or with a bed, a stall, a door in front of you, E is for that, however close the friend stands (hold E: the greeting is there)
+  if (rows.some(r => r.act === 'friend')) {
+    const tool = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands', other = (r) => r.act !== 'friend' && r.act !== 'goose' && r.kind !== 'folk' && !r.folk;
+    if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
+  }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
   if (!rows.length) return _gaWaterRows(px, py);
   return rows;
