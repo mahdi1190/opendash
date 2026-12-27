@@ -31,7 +31,7 @@ V.readyPass = function () {
 /** When the card has done all it has been given so far. (Any question put to it before that makes the whole page wait for the answer.) */
 V.caughtUp = (most) => new Promise(done => { const g = S.r && S.r.getContext(), t0 = performance.now(); if (!g || g.isContextLost()) return done(0); const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); const look = () => { if (!S.r || g.isContextLost() || g.getSyncParameter(s, g.SYNC_STATUS) === g.SIGNALED || performance.now() - t0 > (most || 8000)) { g.deleteSync(s); done(performance.now() - t0); } else setTimeout(look, 6); }; setTimeout(look, 0); });
 /** Get to know every program that is there: its first use asks the card a dozen things, so it is done while the card is idle, a few at a time. */
-const met = new WeakSet(); async function meet(gone) { let t = performance.now(); for (const p of r.info.programs.slice()) { if (met.has(p) || !p.isReady()) continue; met.add(p); p.getUniforms(); p.getAttributes(); if (performance.now() - t > 14) { await new Promise(f => setTimeout(f)); if (gone()) return; t = performance.now(); } } }
+const met = new WeakSet(); async function meet(gone) { let t = performance.now(); for (const p of r.info.programs.slice()) { if (met.has(p) || !p.isReady()) continue; met.add(p); p.met = 1; p.getUniforms(); p.getAttributes(); if (performance.now() - t > 14) { await new Promise(f => setTimeout(f)); if (gone()) return; t = performance.now(); } } }
 const note = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note */ } };
 V.ready = async function () {
   V.readyPass(); const L = []; fresh.length = 0; look(S.scene, L); begin(L); V.presentSoon(); const t0 = performance.now(), sig = V.ends && V.ends.signal;
