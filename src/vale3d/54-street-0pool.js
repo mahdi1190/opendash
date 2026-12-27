@@ -13,7 +13,7 @@
 const ST = V.street = { K: {}, live: [], shapes: new Map(), pages: [], jobs: [], made: 0 };
 const h32 = (t) => { let h = 2166136261; t = String(t); for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h ^ (h >>> 13)) >>> 0; };
 /* what a piece is made of: [its surface in KIT's pictures (21-detail.js), how strongly it shows, how much more it shines than that surface] */
-const STUFF = ST.stuff = { wood: ['timber', .9, 0], paint: ['paint', .5, .08], enamel: ['smooth', .6, .34], iron: ['iron', .55, .1], brass: ['brass', .8, .2], stone: ['stone', .9, 0], clay: ['terracotta', .9, 0], glaze: ['smooth', .6, .42], cloth: ['cloth', .7, 0], straw: ['basket', .8, 0], glass: ['smooth', .3, .5], food: ['smooth', .8, .12], wet: ['smooth', .4, .75], paper: ['plain', 1, 0], snow: ['plain', 1, 0] };
+const STUFF = ST.stuff = { wood: ['timber', .9, 0], paint: ['paint', .5, .08], enamel: ['smooth', .6, .34], iron: ['iron', .55, .1], brass: ['brass', .8, .2], stone: ['stone', .9, 0], clay: ['terracotta', .9, 0], glaze: ['smooth', .6, .42], cloth: ['cloth', .7, 0], straw: ['basket', .8, 0], glass: ['smooth', .3, .5], food: ['smooth', .8, .12], wet: ['smooth', .4, .75], leaf: ['none', 1, 0], paper: ['plain', 1, 0], snow: ['plain', 1, 0] };
 const _v = new THREE.Vector3(), _M = new THREE.Matrix4(), _C = new THREE.Color(), _D = new THREE.Color('#6d6656'), _F = new THREE.Frustum(), _B = new THREE.Sphere();
 
 /* ---------- the kit, taught what a street needs ---------- */
@@ -94,7 +94,7 @@ const V_BEGIN = `vFin = fin; vSnowy = step(.99, wave.w);
   #endif
   if (vSnowy > .5) transformed += wave.xyz * .5 * uSnow; else if (dot(wave.xyz, wave.xyz) > 1e-6) { float wq = uTime * 1.9 + dot(wo.xz, vec2(1.7, 2.3)) + wave.w * 14.; transformed += wave.xyz * .5 * (sin(wq) * .62 + sin(wq * 2.27 + 1.) * .3) * (.3 + uGust); }`;
 const F_AFTER = `v3Sp = max(v3Sp, vFin.x); v3Sh = mix(v3Sh, 46., step(.2, vFin.x)); v3Rf = max(v3Rf, vFin.x * .4);
-  if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = vec3(.80, .85, .94) * (.95 + .1 * n1(vWp.xz * .3)); v3Sp = .08; v3Rf = 0.; }`;
+  if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, normalize(vWn).y)) * (.94 + .10 * n1(vWp.xz * .09)); v3Sp = .1; v3Rf = 0.; v3Mt = 0.; }`;
 /* (what lies under an awning is lit through the cloth and off the street) */
 const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);';
 const SNOWS = 'if (uSnow > .004 && low > .5) {';
