@@ -19,7 +19,7 @@ const ghosts = () => (typeof _glc !== 'undefined' && _glc.ghosts) || null, kindO
 class Wanderer {
   constructor(s, id, K) {
     this.svg = s.svg; this.s = s; this.id = id; this.r = {}; this.h = K.b ? .25 : .5; this.bug = !!K.b;
-    if (K.b) { this.b = V.bug(K.b); if (!this.b.root.parent) S.actors.add(this.b.root); } else this.b = K.v ? V.critter(K.v) : new V.Pet(K.p);
+    if (K.b) { this.b = V.bug(K.b); if (!this.b.root.parent) S.actors.add(this.b.root); } else this.b = K.v ? V.critter(K.v) : V.petFor(K.p);
     this.root = this.b.root; this.k = this.root.scale.x * (K.s || 1); this.root.scale.setScalar(.001); this.y = null; this.c = null; this.big = 0;
   }
   draw(svg) { this.svg = svg; }
@@ -40,13 +40,13 @@ class Wanderer {
 const UNDER = { dipper: { p: { species: 'wren', a: '#3a2a22', b: '#f6f2ea', c: '#2e221c', keep: 1, size: 1.15 }, s: .62, stone: 1 }, 'daubentons-bat': { v: 'pipistrelle', s: .6 }, 'velvet-crab': { p: { species: 'crab', a: '#5a4466', b: '#8a7492', c: '#2e2236', keep: 1 }, s: .5 } };
 const wetStone = () => { const k = new Kit('stream-stone'); k.lump(.3, '#6e6a5e', { sx: 1.15, sy: .5, sz: .85, lump: .16, y: -.02 }); k.lump(.17, '#8f897a', { sx: 1.2, sy: .3, sz: .8, lump: .12, y: .1, x: -.03 }); k.lump(.12, '#57544a', { sx: 1.2, sy: .55, lump: .2, x: .27, z: .12, y: -.04 }); return V.mesh(k); };
 class Lodger {
-  constructor(s, id, K) { this.svg = s.svg; this.s = s; this.id = id; this.h = .4; this.r = {}; this.K = K; this.b = K.v ? V.critter(K.v) : new V.Pet(K.p); this.root = new THREE.Group(); this.root.name = 'lodger ' + id; this.k = this.b.root.scale.x * K.s; this.b.root.scale.setScalar(this.k); S.actors.remove(this.b.root); this.root.add(this.b.root); if (K.stone) { this.rock = wetStone(); this.root.add(this.rock); } S.actors.add(this.root); }
+  constructor(s, id, K) { this.svg = s.svg; this.s = s; this.id = id; this.h = .4; this.r = {}; this.K = K; this.b = K.v ? V.critter(K.v) : V.petFor(K.p); this.root = new THREE.Group(); this.root.name = 'lodger ' + id; this.k = this.b.root.scale.x * K.s; this.b.root.scale.setScalar(this.k); S.actors.remove(this.b.root); this.root.add(this.b.root); if (K.stone) { this.rock = wetStone(); this.root.add(this.rock); } S.actors.add(this.root); }
   draw(svg) { this.svg = svg; }
   at(x, y, lift) { this.p = [x, y, lift || 0]; }
   frame(dt, t) {
     if (!this.p) return; this.root.visible = !V.underground; const [x, y, l] = this.p, q = this.s._gdl || {}, r = motion(this.r, x, y, dt), g = Math.max(V.stand(x, y, 0), V.waterY(x, y)), a = q.o && q.o.alpha != null ? q.o.alpha : 1, fly = l > 1;
-    if (this.rock) this.rock.position.set(x, g, y * ZS); const bob = this.K.stone ? Math.max(0, Math.sin(t * 5.2)) * (Math.sin(t * .9) > 0 ? .035 : 0) : 0, y0 = g + (this.K.stone ? .13 - bob - (1 - a) * .3 : fly ? 0 : -.02);
-    this.b.root.visible = a > .05; this.b.root.scale.setScalar(this.k * Math.max(.05, Math.min(1, a * 1.4))); this.b.set({ x, y, yaw: r.sp > .15 || fly ? r.yaw : q.flip ? -.9 : .9, speed: r.sp, pose: 'idle', ground: y0, lift: fly ? Math.max(.2, l * LIFT) : 0 }); this.b.frame(dt, t);
+    if (this.rock) this.rock.position.set(x, g, y * ZS); const bob = this.K.stone ? Math.max(0, Math.sin(t * 5.2)) * (Math.sin(t * .9) > 0 ? .035 : 0) : 0, y0 = g + (this.K.stone ? .13 - bob - (1 - a) * .3 : fly ? 0 : g > V.stand(x, y, 0) + .02 ? -V.draught(this.b) : -.02);
+    this.b.root.visible = a > .05; this.b.root.scale.setScalar(this.k * Math.max(.05, Math.min(1, a * 1.4))); this.b.set({ x, y, yaw: r.sp > .15 || fly ? r.yaw : q.flip ? -.9 : .9, speed: r.sp, pose: 'idle', ground: y0, lift: fly ? Math.max(.2, l * LIFT) : 0 }); this.b.frame(dt, t); if (!fly && !this.K.stone && V.paddle) V.paddle(this, dt, x, y, r.sp, .13);
   }
   remove() { if (this.b.remove) this.b.remove(); S.actors.remove(this.root); }
 }

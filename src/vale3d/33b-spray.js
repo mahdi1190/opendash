@@ -52,6 +52,10 @@ V.spray = (o) => {
 
 /* ---------- a sheet over an edge ---------- */
 let sheetM = null;
+/** How deep a swimming bird sits: the water comes up round its breast. */
+V.draught = (b) => { const q = b && b.q; return q && q.beak && q.H ? ((q.leg || .07) + q.H * 1.0) * b.root.scale.x : .05; };
+/** Rings behind whatever swims: call every frame with its place (map cells), its speed and its size. it: an object of its own that keeps the time. */
+V.paddle = (it, dt, x, y, sp, size) => { if ((it.pdl = (it.pdl == null ? .3 : it.pdl) - dt * (.5 + Math.min(2, sp || 0) * 1.6)) > 0) return; it.pdl = .62; if (U.uIce.value > .55 || V.underground || !V.mark) return; const c = V.stage.camera.position, z = y * ZS, w = V.waterY(x, y); if (w < V.height(x, y) + .03 || Math.hypot(c.x - x, c.z - z, c.y - w) > 26) return; V.mark('ring', { x, z, y: w + .012, size: size || .16, grow: 2.6, life: 1.9, c: '#f2fafc', a: .55 }); };
 V.sheetMat = () => sheetM || (sheetM = patch(new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { key: 'spsheet', noSnow: true, noPick: true, noRim: true, lampWrap: .8,
   vDecl: 'attribute vec2 run; varying vec4 vRn; uniform float uIce;', vBegin: 'vRn = vec4(uv.x, run, uv.y); transformed += normal * sin(run.x * 14. - uTime * 9. + uv.x * 3.) * .012 * min(1., run.x * 4.) * (1. - uIce);', fDecl: `varying vec4 vRn; uniform float uIce; float shW = 0.; float icH(float x, float t){ return n2(vec2(x * .19, t * .020)) * .9 + n1(vec2(x * .47 + .3, t * .035)) * .55 + n2(vec2(x * 1.15, t * .06)) * .25; }`,
   fColor: `{ float x = vRn.x, t = vRn.y, tau = uTime - t, fr = smoothstep(.45, .6, uIce); if (fr > .5) tau = 0.;
@@ -61,7 +65,7 @@ V.sheetMat = () => sheetM || (sheetM = patch(new THREE.MeshLambertMaterial({ tra
     if (fr > .01) { /* frozen as it fell: columns grown together, dark between them, white at heart, ragged where they end */
       float h0 = icH(x, t), h1 = icH(x + .035, t), sd = clamp((h1 - h0) * 7., -1., 1.), deep = smoothstep(.62, .95, h0), bub = n1(vec2(x * 1.7, vWp.y * .45)), kn = smoothstep(.55, .75, n2(vec2(x * .33 + .2, vWp.y * .23))); vec3 ic = mix(vec3(.10, .22, .30), vec3(.50, .70, .80), deep); ic = mix(ic, vec3(.84, .91, .96), smoothstep(.80, 1.12, h0 + (bub - .5) * .35) * .8 + kn * .25); ic *= 1. + sd * .42; float end = .80 + .34 * smoothstep(.6, 1.05, h0) - .12 * bub;
       diffuseColor.rgb = mix(diffuseColor.rgb, ic, fr); diffuseColor.a = mix(diffuseColor.a, ed * smoothstep(end + .02, end - .02, vRn.w) * mix(.72, .97, deep), fr); shW = mix(shW, .25 + .5 * max(sd, 0.), fr); } }`,
-  fLight: '{ vec3 vd = normalize(cameraPosition - vWp); outgoingLight += diffuseColor.rgb * (uSkyCol * .06 + uSunCol * .7 * pow(max(dot(-vd, uSunDir), 0.), 4.)) * mix(1., .25, uNight) * (.4 + .6 * shW); }' }));
+  fLight: '{ vec3 vd = normalize(cameraPosition - vWp); outgoingLight += diffuseColor.rgb * (uSkyCol * .06 + uSunCol * .7 * pow(max(dot(-vd, uSunDir), 0.), 4.)) * mix(1., .25, uNight) * (.4 + .6 * shW); float hi = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= 1. / (1. + .62 * max(0., hi - .42)); /* (in full sun its threads must still be seen: it never burns out) */ }' }));
 
 /* ---------- churned water ---------- */
 let frothM = null;

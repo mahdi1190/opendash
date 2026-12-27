@@ -31,7 +31,7 @@ V.stillNow = () => {
   for (const r of S.actors.children) {
     const a = r.actor; if (!a || a.building) continue; if (r.updateMatrixWorld !== lazily) r.updateMatrixWorld = lazily; let on = !V.rest || a === me; if (!on && r.visible) { _s.center.copy(r.position); _s.center.y += .7; _s.radius = REACH * Math.max(1, r.scale.x); on = _cam.intersectsSphere(_s) || _sun.intersectsSphere(_s) && swept(_s); }
     if (on !== !!a._out) continue; const hip = a.J.hip;
-    if (on) { a._out = false; if (a.mesh) a.mesh.layers.mask = a._lay; if (hip.isJoint) hip.visible = !V.bareJoint(hip); if (a._miss > 0) { const n = a.s.pose === a._was && a.s.speed > .1 === a._went ? 1 : 5, q = Math.min(.1, a._miss); a._miss = 0; for (let i = n - 1; i >= 0; i--) a.frame(q, V.t - i * q); } }
+    if (on) { a._out = false; if (a.mesh) a.mesh.layers.mask = a._lay; if (hip.isJoint) hip.visible = !(V.bareJoint && V.bareJoint(hip)); if (a._miss > 0) { const n = a.s.pose === a._was && a.s.speed > .1 === a._went ? 1 : 5, q = Math.min(.1, a._miss); a._miss = 0; for (let i = n - 1; i >= 0; i--) a.frame(q, V.t - i * q); } }
     else { a._out = true; a._miss = 0; a._was = a.s.pose; a._went = a.s.speed > .1; if (a.mesh) { a._lay = a.mesh.layers.mask; a.mesh.layers.mask = 0; } if (hip.isJoint) hip.visible = false; }
   }
 };
