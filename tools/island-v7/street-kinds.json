@@ -151,7 +151,7 @@
 {"id":"display-printer","foot":[-0.7,0.7,0,0.42],"full":[-0.7,0.7,0.003,0.408],"h":0.449,"body":"none","on":"land","face":1,"wall":1,"span":1},
 {"id":"display-gallery","foot":[-0.7,0.7,0,0.42],"full":[-0.7,0.7,0.003,0.408],"h":0.38,"body":"none","on":"land","face":1,"wall":1,"span":1},
 {"id":"display-sundries","foot":[-0.7,0.7,0,0.42],"full":[-0.7,0.7,0.003,0.408],"h":0.38,"body":"none","on":"land","face":1,"wall":1,"span":1},
-{"id":"window-box","foot":[-0.4,0.4,0,0.24],"full":[-0.443,0.4,0.006,0.249],"h":0.3,"body":"none","on":"land","face":1,"wall":1,"span":1,"v":4},
+{"id":"window-box","foot":[-0.4,0.4,0,0.24],"full":[-0.41,0.4,0.006,0.244],"h":0.3,"body":"none","on":"land","face":1,"wall":1,"span":1,"v":4},
 {"id":"shutters","foot":[-0.36,0.36,0,0.06],"full":[-0.688,0.688,-0.007,0.057],"h":0.965,"body":"none","on":"land","face":1,"wall":1,"span":1,"v":6},
 {"id":"balcony","foot":[-0.8,0.8,0,0.66],"full":[-0.8,0.8,-0.005,0.62],"h":0.684,"body":"none","on":"land","face":1,"wall":1,"span":1,"v":3},
 {"id":"door-set","foot":[-0.75,0.75,0,0.72],"full":[-0.698,0.745,-0.007,0.66],"h":2.05,"body":"box","on":"land","face":1,"wall":1,"named":1,"v":3,"lamp":1,"use":1},
