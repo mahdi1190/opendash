@@ -12,11 +12,14 @@ upgrades it.
 
 ### Added
 
+- **Garden visits connect straight to your friend's computer** when both networks allow it, with nothing to set up. Friends move smoothly, close to where they really are. The relay is still there, and takes over by itself if the direct way drops.
+- **Games at a table.** Chess, four-player chess, Go on three sizes of board, checkers, reversi, four in a row, five in a row, nine men's morris, mancala, dots and boxes, blackjack, poker, crazy eights, dominoes and liar's dice. Open Menu, Play, Games table to set one out, or sit down at a stone table. Play friends who are in your garden, or call a villager over: they walk across and sit down with you. Every villager is better at some games than others, from still learning the rules to nearly unbeatable (their chess is Stockfish). Drag the pieces or click them, and right-click to draw arrows and rings. Each game has its own sounds, with a mute button. Play for coins if everybody at the table agrees: the winner takes the pot.
 - Painted scenes are lit like film: glow around lamps, windows and a low sun, sun rays through trees and roofs, mist between near and far, slow cloud shadows, and colour that follows the hour and the weather. It needs the graphics card, turns itself down on a slow one, and has a switch in Settings (Scene lighting).
 - Scene studio for making scenes (`tools/scene-studio.mjs`): a live page to try any hour, weather and look; a sheet of a scene at many moments; and a film renderer that saves a scene as a video.
 
 ### Changed
 
+- "Connect directly" in Friends' settings now covers garden visits over the internet too. A friend's computer can then see this one's internet address. Turn it off to stay on the relay.
 - Clouds have real volume and light, and nearby trees and plants show leaves instead of flat shapes.
 - Slow extras, such as the painted mark in the sidebar and the first achievements check, wait until the page is idle.
 - The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
@@ -26,11 +29,37 @@ upgrades it.
 
 ### Fixed
 
+- Reloading your garden while a friend is in it no longer leaves them alone in it for a minute and a half.
 - The opening no longer shows its welcome on an empty page, flashes white between scenes, plays the same scene twice or stops half way on a slow start.
 - The scene prepared in advance is now the one that plays.
 - On a new browser the opening waits for your settings, so it uses your place and your choice of how often it plays.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
+
+## [3.8.0] - 2026-12-27
+
+### Added
+- **Wild creatures are really there.** Robins, foxes, deer, hens, hedgehogs, bees, the dipper on its stone under a footbridge: every one that wanders the vale has a body and moves. Your friend sees them too.
+- **Little finds are real things:** keepsakes creatures leave, parcels, star craters and the starblooms that grow in them, mushrooms, bottles, the prize vegetable at its true size. The robin that lands on your head is a bird.
+- **Plants give way as you walk.** Grass, ferns, bushes and garden plants part, rustle and drop the odd leaf.
+- **Cliffs have ledges,** and you climb over them properly.
+- **Rooms underground look like places** instead of brown boxes.
+- A marker at the edge of the screen shows where your friend is.
+
+### Changed
+- **New leaves, twigs, shrubs, heather, gorse, brambles, roses and grasses.** The Great Oak has its crown.
+- **Trees that are in the way step aside whole** and come back whole. No more loose leaves or half-dissolved trees near the camera.
+- Dusk turns gold, then blue. Ploughed soil looks like soil.
+- Lamps come on gently along the lanes instead of popping.
+- The garden opens faster, and nothing freezes when new things come into view.
+
+### Fixed
+- The glow on the thing you can use no longer spills onto you and the plants beside it.
+- Wires and branches close to the camera no longer draw black bars across the picture.
+- Ten sounds that were never heard now play.
+- A friend's garden now shows its wild creatures where they really are, not in one far corner.
+- You no longer stand on top of bushes.
+- The show's rosettes appear on the winners' doors.
 
 ## [3.7.0] - 2026-12-27
 

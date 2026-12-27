@@ -42,18 +42,32 @@ GFX.fps = () => (GFX.gap && GFX.gap.length > 30 ? Math.round(1000 / (GFX.gap.red
 /* ---------- the lamp map ---------- */
 /* For each spot of ground: A = the light that reaches it (rgb) and its weight; B = the way to that light (east, south), how high the lamp hangs, how high above its own ground. Weighted sums,
    so where two lamps meet they mix. A wall or a person asks the same picture and works out its own share from where it stands and which way it faces. */
-const LMN = 512, LM = { a: null, b: null, sig: '', A: new Float32Array(LMN * LMN * 4), B: new Float32Array(LMN * LMN * 4), box: null };
+const LMN = 512, LM = { a: null, b: null, A: new Float32Array(LMN * LMN * 4), B: new Float32Array(LMN * LMN * 4), box: null };
 U.tLampA = { value: null }; U.tLampB = { value: null }; U.uLampBox = { value: new THREE.Vector4(0, 0, 1, 1) }; U.uLampOn = { value: 0 }; U.uCarry = { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, -99, 0, 0)) };
 const _lc = new THREE.Color();
+/** The square of the picture a lamp reaches. */
+function lampBox(q) { const R = q.reach * 1.25, x = (q.x - L0) / (LS / LMN), z = (q.y * ZS + .15 - L0 * ZS) / (LS * ZS / LMN), rx = R / (LS / LMN), rz = R / (LS * ZS / LMN); return [Math.max(0, Math.floor(x - rx)), Math.max(0, Math.floor(z - rz)), Math.min(LMN - 1, Math.ceil(x + rx)), Math.min(LMN - 1, Math.ceil(z + rz))]; }
+const LFADE = 10;   // how many lamps may be coming up or going down at once: the nearest first, so dusk runs down the lanes instead of stopping the picture
 function lampMap(list, dt) {
-  // each lamp comes up and goes down over a third of a second; the picture is laid again only while one of them is changing
-  let turn = 0; for (const q of list) { const to = q.on && (q.floor === 1) === !!V.underground ? 1 : 0; if (q.lit == null) q.lit = V.t < 3 ? to : 0; if (q.lit !== to) { q.lit = to > q.lit ? Math.min(to, q.lit + dt * 3) : Math.max(to, q.lit - dt * 3); turn = 1; } }
-  const sig = list.length + '|' + LM.under + '|' + list.reduce((s, q) => s + q.x * 3 + q.y * 7 + q.h, 0).toFixed(2); if (!turn && sig === LM.sig) return; LM.sig = sig; LM.under = V.underground;
-  if (!LM.a) { const T = (n) => { const t = new THREE.DataTexture(new Uint16Array(LMN * LMN * 4), LMN, LMN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return U[n].value = t; }; LM.a = T('tLampA'); LM.b = T('tLampB'); U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); }
-  const { A, B } = LM, sx = LS / LMN, sz = LS * ZS / LMN, z0 = L0 * ZS; A.fill(0); B.fill(0);
-  for (const q of list) { if (q.lit < .004) continue; _lc.set(q.c); const R = q.reach * 1.25, qz = q.y * ZS + .15, base = q.base == null ? V.height(q.x, q.y) : q.base, i0 = Math.max(0, Math.floor((q.x - R - L0) / sx)), i1 = Math.min(LMN - 1, Math.ceil((q.x + R - L0) / sx)), j0 = Math.max(0, Math.floor((qz - R - z0) / sz)), j1 = Math.min(LMN - 1, Math.ceil((qz + R - z0) / sz));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = q.x - (L0 + (i + .5) * sx), dz = qz - (z0 + (j + .5) * sz), d2 = dx * dx + dz * dz + q.h * q.h, w0 = 1 - (d2 / (R * R)) ** 2; if (w0 <= 0) continue; const w = 7.5 * q.lit * (q.k || 1) * Math.pow(Math.max(d2, .05), -.85) * w0 * w0, k = (j * LMN + i) * 4; A[k] += _lc.r * w; A[k + 1] += _lc.g * w; A[k + 2] += _lc.b * w; A[k + 3] += w; B[k] += dx * w; B[k + 1] += dz * w; B[k + 2] += (base + q.h) * w; B[k + 3] += q.h * w; } }
-  const H = THREE.DataUtils.toHalfFloat, a = LM.a.image.data, b = LM.b.image.data; for (let i = 0; i < A.length; i++) { a[i] = A[i] ? H(A[i]) : 0; b[i] = B[i] ? H(clamp(B[i], -60000, 60000)) : 0; } LM.a.needsUpdate = LM.b.needsUpdate = true;
+  // each lamp comes up and goes down over a third of a second; only the squares round lamps that are changing are laid again
+  const f = U.uFocus.value, now = !LM.a || LM.under !== V.underground; let turning = null, busy = 0;
+  for (const q of list) { const to = q.on && (q.floor === 1) === !!V.underground ? 1 : 0; if (q.lit == null) q.lit = now ? to : 0; if (q.lit === to) continue; if (now) { q.lit = to; continue; } if (q.lit > 0 && q.lit < 1) { busy++; q.lit = to > q.lit ? Math.min(to, q.lit + dt * 3) : Math.max(to, q.lit - dt * 3); } else (turning || (turning = [])).push(q); }
+  if (turning && busy < LFADE) { const d = (q) => (q.x - f.x) ** 2 + (q.y * ZS - f.z) ** 2; if (turning.length > LFADE - busy) turning.sort((a, b) => d(a) - d(b)); for (const q of turning.slice(0, LFADE - busy)) q.lit = q.lit ? .97 : .03; }
+  if (!LM.a) { const T = (n) => { const t = new THREE.DataTexture(new Uint16Array(LMN * LMN * 4), LMN, LMN, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return U[n].value = t; }; LM.a = T('tLampA'); LM.b = T('tLampB'); U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); LM.had = new Map(); LM.A.fill(0); LM.B.fill(0); }
+  LM.under = V.underground; LM.turn = (LM.turn || 0) + 1; const had = LM.had, dirty = []; let gone = had.size;
+  for (const q of list) { const o = had.get(q); if (o) gone--; if (o && o.lit === q.lit && o.x === q.x && o.y === q.y && o.h === q.h && o.reach === q.reach && o.c === q.c && o.base === q.base) { o.turn = LM.turn; continue; } if (o && o.lit > .004) dirty.push(o.box); const box = lampBox(q); if (q.lit > .004) dirty.push(box); had.set(q, { lit: q.lit, x: q.x, y: q.y, h: q.h, reach: q.reach, c: q.c, base: q.base, box, turn: LM.turn }); }
+  if (gone > 0) for (const [q, o] of had) if (o.turn !== LM.turn) { had.delete(q); if (o.lit > .004) dirty.push(o.box); }
+  if (!dirty.length) return;
+  for (let again = true; again;) { again = false; for (let i = 0; i < dirty.length && !again; i++) for (let j = i + 1; j < dirty.length; j++) { const a = dirty[i], b = dirty[j]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { dirty[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; dirty.splice(j, 1); again = true; break; } } }
+  const { A, B } = LM, sx = LS / LMN, sz = LS * ZS / LMN, z0 = L0 * ZS, H = THREE.DataUtils.toHalfFloat, a = LM.a.image.data, b = LM.b.image.data;
+  for (const [x0, y0, x1, y1] of dirty) {
+    for (let j = y0; j <= y1; j++) { const k = (j * LMN + x0) * 4, e = (j * LMN + x1 + 1) * 4; A.fill(0, k, e); B.fill(0, k, e); }
+    for (const [q, o] of had) { const X = o.box; if (o.lit < .004 || X[0] > x1 || X[2] < x0 || X[1] > y1 || X[3] < y0) continue; _lc.set(q.c); const R = q.reach * 1.25, qz = q.y * ZS + .15, base = q.base == null ? V.height(q.x, q.y) : q.base, i0 = Math.max(x0, X[0]), i1 = Math.min(x1, X[2]), j0 = Math.max(y0, X[1]), j1 = Math.min(y1, X[3]);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dx = q.x - (L0 + (i + .5) * sx), dz = qz - (z0 + (j + .5) * sz), d2 = dx * dx + dz * dz + q.h * q.h, w0 = 1 - (d2 / (R * R)) ** 2; if (w0 <= 0) continue; const w = 7.5 * q.lit * (q.k || 1) * Math.pow(Math.max(d2, .05), -.85) * w0 * w0, k = (j * LMN + i) * 4; A[k] += _lc.r * w; A[k + 1] += _lc.g * w; A[k + 2] += _lc.b * w; A[k + 3] += w; B[k] += dx * w; B[k + 1] += dz * w; B[k + 2] += (base + q.h) * w; B[k + 3] += q.h * w; } }
+    for (let j = y0; j <= y1; j++) for (let i = (j * LMN + x0) * 4, e = (j * LMN + x1 + 1) * 4; i < e; i++) { a[i] = A[i] ? H(A[i]) : 0; b[i] = B[i] ? H(clamp(B[i], -60000, 60000)) : 0; }
+    for (const t of [LM.a, LM.b]) t.addUpdateRange(y0 * LMN * 4, (y1 - y0 + 1) * LMN * 4);
+  }
+  LM.a.needsUpdate = LM.b.needsUpdate = true;
 }
 const GLSL_LAMP = V.GLSL_LAMP = `
 uniform sampler2D tLampA, tLampB; uniform vec4 uLampBox, uCarry[4]; uniform float uLampOn;

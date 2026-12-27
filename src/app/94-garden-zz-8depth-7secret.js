@@ -80,7 +80,7 @@ gardenDepthPromptRows((out, C, px, py) => {
   }
 });
 function _gdsFriendNear(x, y) {
-  try { if (typeof _gll === 'undefined' || !_gll.actors) return null; for (const A of _gll.actors.values()) if (A && !A.me && Number.isFinite(A.x) && Math.hypot(A.x - x, A.y - y) < GDS.friendReach) return A; } catch (e) { /* alone */ }
+  try { if (typeof _gll === 'undefined' || !_gll.actors) return null; for (const A of _gll.actors.values()) if (A && !A.me && Number.isFinite(A.x) && gardenFriendHere(A) && Math.hypot(A.x - x, A.y - y) < GDS.friendReach) return A; } catch (e) { /* alone */ }
   return null;
 }
 gardenDepthActs('dpslab', {

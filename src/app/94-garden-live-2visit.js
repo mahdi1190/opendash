@@ -135,22 +135,23 @@ function _glvWalked(pt) {
   _glvGoSend(pt.x, pt.y);
 }
 function _glvGoSend(x, y) {
-  const gap = _glv.mode === 'thin' ? GL_WALK_GAP.thin : GL_WALK_GAP.normal, t = Date.now();   // clock-ok: spacing messages
+  const gap = gardenRtcFast(_glv.fid) ? GL_WALK_GAP.fast : _glv.mode === 'thin' ? GL_WALK_GAP.thin : GL_WALK_GAP.normal, t = Date.now();   // clock-ok: spacing messages
   clearTimeout(_glv.goT);
-  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glvSend('go', { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, ...tell }); };  // clock-ok: spacing messages
+  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; const n = tell.kw && gardenRtcFast(_glv.fid) ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
   if (t - _glv.goAt >= gap) go(); else _glv.goT = setTimeout(go, gap - (t - _glv.goAt));
 }
-/** Keys and holding have no destination: where you are is sent as you go, at most every 0.8 s, and once more when you stop. Nothing while you stand still. */
+/** Keys and holding have no destination: where you are is sent as you go (GL_KEY_WALK), and once more when you stop. Nothing while you stand still. */
 function _glvWatchStart() {
   if (_glv.watch || typeof gardenWorldAdd !== 'function') return;
   _glv.watch = gardenWorldAdd({
     id: 'glv-watch', svg: '', x: 0, y: 0, still: true,
     update() {
       if (!_glvLive() || (_gw.path && _gw.path.length)) return;
-      const t = Date.now(), far = Math.hypot(_gw.px - _glv.goX, _gw.py - _glv.goY);   // clock-ok: spacing messages
-      if (_gw.moving ? (t - _glv.lastGo >= 800 && far >= 0.4) : (t - _glv.lastGo >= 200 && far >= 0.15)) _glvWalked({ x: _gw.px, y: _gw.py });
+      const G = gardenRtcFast(_glv.fid) ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = Math.hypot(_gw.px - _glv.goX, _gw.py - _glv.goY);   // clock-ok: spacing messages
+      // (after steps of a walk by the keys the stop is always said, however near: until it is, their copy of you walks on)
+      if (_gw.moving ? (t - _glv.lastGo >= G.step && far >= G.far) : (t - _glv.lastGo >= G.stop && (far >= 0.15 || _glv.keyGo))) _glvWalked({ x: _gw.px, y: _gw.py });
       // (n-move) stood still, turned (pressing against a wall, a turn finishing after you stopped): they see the way you now face
-      else if (!_gw.moving && t - _glv.lastGo >= 300 && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glv.goH != null && gartMoveTell().h !== _glv.goH) _glvWalked({ x: _gw.px, y: _gw.py });
+      else if (!_gw.moving && t - _glv.lastGo >= G.turn && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glv.goH != null && gartMoveTell().h !== _glv.goH) _glvWalked({ x: _gw.px, y: _gw.py });
     },
   });
 }
@@ -494,6 +495,7 @@ function _glvEvent(ev) {
     case 'goal': if (typeof _glgGuestIn === 'function') _glgGuestIn(ev); return;
     case 'fx': {
       if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(_gll.actors.get(ev.w) || null, ev); return; }   // playing music together: the host's clock, who plays where (94-garden-zz-7act-3music.js)
+      if (ev.c === 'tg') { if (typeof gardenTablesGuest === 'function') gardenTablesGuest(ev); return; }   // table games: the host's tables (94-garden-zz-tables-1core.js)
       if (!gardenActivityFxAllowed(ev.c)) return;
       if (ev.c === 'soap') { if (typeof gardenSoapGuestState === 'function') gardenSoapGuestState(ev); return; }
       if (ev.c === 'leaf') { if (typeof gardenLeafBoatGuestState === 'function') gardenLeafBoatGuestState(ev); return; }

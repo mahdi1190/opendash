@@ -20,16 +20,17 @@ Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
   uTime: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
-  uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) },
+  uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) }, uWalk: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
   uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
-  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uMap: { value: new THREE.Vector4() },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uPickF: { value: 0 }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
 };
 
 /* ---------- GLSL every material shares ---------- */
 const GLSL_COMMON = `
-uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead;
+uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
+vec3 tread(vec3 w, float r){ vec3 b = vec3(0.); vec2 o = abs(w.xz - uWalk[0].xz); if (max(o.x, o.y) > 16.) return b; for (int i = 0; i < 8; i++) { vec4 k = uWalk[i]; if (k.w <= 0. || abs(w.y - k.y - .4) > 1.1) continue; vec2 a = w.xz - k.xz; float d = length(a), n = (1. - smoothstep(r * .2, r, d)) * k.w; b.xy += a / (d + 1e-3) * n; b.z = max(b.z, n); } return b; }   // (which way growing things lean from the feet near them, and how much: 79-tread.js)
 float n1(vec2 p){ return texture2D(tNoise, p).r; }
 float n2(vec2 p){ return texture2D(tNoise, p).g; }
 float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
@@ -76,7 +77,7 @@ function patch(mat, o) {
         ${o.vWorld || ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
@@ -86,7 +87,7 @@ function patch(mat, o) {
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
-        ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z))); if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
+        ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z)))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
         #include <opaque_fragment>`);
   };
   if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;

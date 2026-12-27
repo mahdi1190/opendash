@@ -180,6 +180,17 @@ function _gsPet(c, out, t, R, sp) {
   for (let i = 0, n = 2 + Math.floor(R() * 2); i < n; i++) _gsTone(c, out, t + i * 0.1, { f: _gsJ(R, 2300, 0.1), f2: 2900, d: 0.07, peak: 0.045 });   // a squeak: rabbits, hamsters, mice, guinea pigs...
 }
 const _gsSfx = {
+  // the body: up, over, down, a hand on something
+  hop: (c, o, t, R) => { _gsHiss(c, o, t, { f: 520, f2: 1300, q: 0.6, a: 0.03, d: 0.14, peak: 0.05 }); _gsTone(c, o, t, { type: 'triangle', f: _gsJ(R, 170, 0.08), f2: 120, a: 0.004, d: 0.07, peak: 0.07, lp: 700 }); },
+  step: (c, o, t, R) => { _gsTone(c, o, t, { type: 'triangle', f: _gsJ(R, 150, 0.1), f2: 95, a: 0.003, d: 0.07, peak: 0.1, lp: 900 }); _gsHiss(c, o, t, { f: 1100, q: 0.7, d: 0.04, peak: 0.04 }); },
+  pat: (c, o, t, R) => { for (const at of [0, 0.17]) { _gsTone(c, o, t + at, { type: 'triangle', f: _gsJ(R, 210, 0.08), f2: 140, a: 0.004, d: 0.06, peak: 0.08, lp: 900 }); _gsHiss(c, o, t + at, { type: 'lowpass', f: 1200, d: 0.04, peak: 0.05 }); } },
+  pick: (c, o, t, R) => { _gsHiss(c, o, t, { type: 'highpass', f: 2800, q: 0.6, a: 0.01, d: 0.07, peak: 0.05 }); _gsTone(c, o, t + 0.06, { f: _gsJ(R, 480, 0.08), f2: 820, a: 0.004, d: 0.06, peak: 0.06 }); },
+  prune: (c, o, t, R) => { for (const at of [0, 0.09]) { _gsHiss(c, o, t + at, { type: 'highpass', f: 3800, d: 0.025, peak: 0.08 }); _gsTone(c, o, t + at, { type: 'triangle', f: _gsJ(R, 2300, 0.05), d: 0.03, peak: 0.03 }); } _gsHiss(c, o, t + 0.16, { f: 1700, q: 0.6, d: 0.12, peak: 0.03 }); },
+  shutter: (c, o, t) => { _gsHiss(c, o, t, { type: 'highpass', f: 2600, d: 0.02, peak: 0.1 }); _gsTone(c, o, t, { type: 'triangle', f: 640, f2: 420, d: 0.03, peak: 0.05 }); _gsHiss(c, o, t + 0.11, { type: 'highpass', f: 2000, d: 0.03, peak: 0.07 }); },
+  coin: (c, o, t, R) => { const f = _gsJ(R, 2350, 0.03); _gsTone(c, o, t, { f, d: 0.3, peak: 0.04 }); _gsTone(c, o, t, { f: f * 2.76, d: 0.14, peak: 0.014 }); _gsTone(c, o, t + 0.12, { f: f * 1.12, d: 0.24, peak: 0.026 }); },
+  swish: (c, o, t) => { _gsHiss(c, o, t, { f: 620, f2: 2400, q: 0.8, a: 0.05, d: 0.2, peak: 0.08 }); },
+  twinkle: (c, o, t, R) => { [1568, 2093, 2637].forEach((f, i) => _gsPluck(c, o, t + i * 0.07, f, 0.022, 0.6, (i - 1) * 0.2)); void R; },
+  rustle: (c, o, t, R) => { for (let i = 0; i < 4; i++) _gsHiss(c, o, t + i * 0.055 + R() * 0.03, { type: 'highpass', f: 2600 + R() * 1800, q: 0.5, a: 0.012, d: 0.07 + R() * 0.08, peak: 0.05 - i * 0.008, rate: 0.9 + R() * 0.3 }); _gsHiss(c, o, t, { f: 900, f2: 1500, q: 0.6, a: 0.03, d: 0.22, peak: 0.03 }); },
   // panels
   open: (c, o, t, R) => { _gsTone(c, o, t, { f: 520, f2: 760, a: 0.008, d: 0.13, peak: 0.07 }); _gsTone(c, o, t + 0.05, { f: 780, f2: 1040, a: 0.008, d: 0.16, peak: 0.045 }); _gsHiss(c, o, t, { f: 3000, d: 0.05, peak: 0.02 }); },
   close: (c, o, t, R) => { _gsTone(c, o, t, { f: 760, f2: 540, a: 0.008, d: 0.12, peak: 0.06 }); _gsTone(c, o, t + 0.05, { f: 520, f2: 400, a: 0.008, d: 0.15, peak: 0.045 }); },

@@ -19,7 +19,7 @@ const _GLH_SEEN_KEY = 'opendash.gardenLive.seen.v1';
 function _glhSend(to, k, body) { return _gllPipe('/api/garden-live/host', { to, k, body, tab: _GLL_TAB }); }
 function _glhIsLegacyWorld() { return typeof gardenWorldIsLegacy === 'function' && gardenWorldIsLegacy(); }
 function _glhAmbientClock() { const native = window.GardenNative, light = native && native.active() && native.lighting(), clock = light && light.ambientClock ? light.ambientClock() : null; return clock || (typeof gardenTravellerAmbientClock === 'function' ? gardenTravellerAmbientClock() : null); }
-function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, hidden: typeof document !== 'undefined' && !!document.hidden }; }
+function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, ...(_GLL_WAS ? { was: _GLL_WAS } : {}), hidden: typeof document !== 'undefined' && !!document.hidden }; }
 /** What this friend may do here, as the server reads it (lib/friends/live.mjs permOf): full co-op for a friend you made yourself, unless you sent them home; a group-made friend keeps the group rule, and so does one this page does not know (the narrower rule, never the wider one). */
 function _glhPerm(fid) {
   const v = _gll.view, p = v && v.perms && v.perms[fid];
@@ -130,8 +130,8 @@ function gardenLiveHostGone() {
 }
 // A reload: the visit goes on, and whichever tab speaks next is the host.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { if (!_glh.on) return; try { fetch('/api/garden-live/here', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_TAB }) }); } catch (e) { /* the server sees the silence */ } });
-/** Your own walk: where you are going, once; keys and holding are sent as you go, at most every 0.8 s. Nothing while nobody is here. */
-function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glhSend('all', 'go', { x: Math.round(pt.x * 10) / 10, y: Math.round(pt.y * 10) / 10, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
+/** Your own walk: where you are going, once; keys and holding are sent as you go (GL_KEY_WALK). Nothing while nobody is here. */
+function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; const n = tell.kw && gardenRtcFast() ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
 /** The way round the beds, as turns on the wire: every point but the last (that is the destination). */
 function _glhTurns(path) {
   const pts = (path || []).slice(0, -1).slice(0, 12).map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
@@ -148,6 +148,8 @@ function _glhWalk(A, ev) {
   const t = Date.now();   // clock-ok: spacing the sums
   // (a hidden tab draws nothing, so the figure is not where it was: it would be routed from an old place, and everyone would see it walk back)
   if (typeof document !== 'undefined' && document.hidden) { A.x = ev.x; A.y = ev.y; A.tx = null; A.way = null; }
+  // (a step of a walk that comes ten a second: their own feet have just walked it, and it is less than a stride away)
+  else if (ev.kw === 1 && Math.hypot(ev.x - A.x, ev.y - A.y) < 1.2) { /* straight there */ }
   else if (typeof _gwRoute === 'function' && !(A.g && A.g.bt) && t - (A.routeAt || 0) >= 200) {   // (someone in a boat goes straight over the water)
     A.routeAt = t; routeTried = true;
     try {
@@ -176,11 +178,11 @@ function _glhWatchStart() {
     id: 'gll-watch', svg: '', x: 0, y: 0, still: true,
     update() {
       if (!_glh.on || !_glhAnyone() || (_gw.path && _gw.path.length)) return;
-      // as you go, at most every 0.8 s, and once more when you stop: without that last one everyone else saw you stop short, up to a few cells away, until the next check
-      const t = Date.now(), far = Math.hypot(_gw.px - (_glh.goX || 0), _gw.py - (_glh.goY || 0));   // clock-ok: spacing messages
-      if (_gw.moving ? (t - _glh.lastGo >= 800 && far >= 0.4) : (t - _glh.lastGo >= 200 && far >= 0.15)) gardenLiveWalked({ x: _gw.px, y: _gw.py });
+      // as you go, and once more when you stop: without that last one everyone else saw you stop short, up to a few cells away, until the next check
+      const G = gardenRtcFast() ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = Math.hypot(_gw.px - (_glh.goX || 0), _gw.py - (_glh.goY || 0));   // clock-ok: spacing messages
+      if (_gw.moving ? (t - _glh.lastGo >= G.step && far >= G.far) : (t - _glh.lastGo >= G.stop && (far >= 0.15 || _glh.keyGo))) gardenLiveWalked({ x: _gw.px, y: _gw.py });
       // (n-move) stood still, turned (pressing against a wall, a turn finishing after you stopped): they see the way you now face
-      else if (!_gw.moving && t - _glh.lastGo >= 300 && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glh.goH != null && gartMoveTell().h !== _glh.goH) gardenLiveWalked({ x: _gw.px, y: _gw.py });
+      else if (!_gw.moving && t - _glh.lastGo >= G.turn && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glh.goH != null && gartMoveTell().h !== _glh.goH) gardenLiveWalked({ x: _gw.px, y: _gw.py });
     },
   });
 }

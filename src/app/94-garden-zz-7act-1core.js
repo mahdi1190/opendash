@@ -191,7 +191,7 @@ function gartActTaken(r) {
   try {
     if (typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return false;
     for (const A of _gll.actors.values()) {
-      if (!A || A.me || A.rm || A.away) continue;
+      if (!A || A.me || A.rm || A.away || !gardenFriendHere(A)) continue;
       // (a ladder or a stair is taken only by someone on it, climbing: a friend waiting at the top of the lighthouse or the treehouse
       // is held a few hundredths of a cell from its foot, and nobody could climb until they walked off. Someone up on a floor stands on
       // nothing of the ground below it.)
@@ -207,7 +207,7 @@ function gartActTaken(r) {
  *  ground, the same distance from the thing) that nobody is on. Any kind, any move; a seat's own places are kept by gartActTaken. */
 function _gaStandClear(spot) {
   if (!spot || !spot.stand || spot.seated || spot.pair || typeof _gll === 'undefined' || !_gll.actors || !_gll.actors.size) return spot;
-  const who = []; for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away) continue; const at = A.actAt || A; if (Number.isFinite(at.x) && Number.isFinite(at.y)) who.push(at); }
+  const who = []; for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away || !gardenFriendHere(A)) continue; const at = A.actAt || A; if (Number.isFinite(at.x) && Number.isFinite(at.y)) who.push(at); }
   const busy = (x, y) => who.some(a => Math.hypot(a.x - x, (a.y - y) * 1.3) < 0.62);
   if (!busy(spot.stand.x, spot.stand.y)) return spot;
   for (const [dx, dy] of [[0.7, 0], [-0.7, 0], [0.6, 0.35], [-0.6, 0.35], [1.05, 0.1], [-1.05, 0.1], [0, 0.6]]) {

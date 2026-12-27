@@ -38,7 +38,7 @@ function _gprRow(id) { const R = id && GARDEN_ACTS[id]; return R && R.play && GA
 function _gapOn(t, me) {
   const on = { a: '', b: '', ai: '', bi: '' }, put = (R, x, y, name, id) => { if (R && R.play === t.kind && Math.hypot(x - t.x, y - t.y) < 3) { const k = R.two ? 'b' : 'a'; if (!on[k]) { on[k] = name || 'Somebody'; on[k + 'i'] = id || ''; } } };
   if (me && typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing) put(_ga.cur.row, _ga.cur.x, _ga.cur.y, 'you');
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away) continue; const at = A.actAt || A; put(_gprRow(A.actWant || A.actId), at.x, at.y, A.n || 'Your friend'); }
+  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away || !gardenFriendHere(A)) continue; const at = A.actAt || A; put(_gprRow(A.actWant || A.actId), at.x, at.y, A.n || 'Your friend'); }
   if (typeof _vfr !== 'undefined' && _vfr.on) { for (const V of _vfr.list || []) { if (V.inside || V.x == null || V.hold) continue; if (V.visit) { if (V.visit.pair === t.id && V.visit.arr) put(GARDEN_ACTS[V.visit.word], t.x, t.y, V.row.name, V.id); } else if (V.arrived && V.entry && V.entry.spot && V.entry.spot.src === t.id) put(_gprRow(_vfrWorkWord(V.entry)), t.x, t.y, V.row.name, V.id); } }
   else if (typeof _vfg !== 'undefined') for (const V of _vfg.V.values()) put(_gprRow(V.a), V.x, V.y, V.row && V.row.name, V.id);
   return on;
@@ -73,7 +73,7 @@ function gardenPairFolk(now) {
   if (now - _gpr.at < 700) return; _gpr.at = now;
   const users = _gprUsers(), keys = new Set(users.map(u => u.t.id + '|' + u.who)); for (const k of _gpr.since.keys()) if (!keys.has(k)) _gpr.since.delete(k);
   for (const V of _vfr.list || []) {
-    const v = V.visit; if (!v || !v.pair) continue; const u = users.find(q => q.t.id === v.pair);
+    const v = V.visit; if (!v || !v.pair || v.table) continue; const u = users.find(q => q.t.id === v.pair);
     if (u && !(v.arr && now - v.arr > GPR_STAY)) { v.gone = 0; v.until = now + 60000; if (v.arr && !v.said) { v.said = 1; if (Math.hypot(V.x - _gw.px, V.y - _gw.py) < 9) try { wdAmbient(`${V.row.name}: “${GARDEN_PAIR.get(v.kind).say}”`, 6500, 'folk'); } catch (e) { /* quiet */ } } }
     else if (!v.gone) v.gone = now; else if (now - v.gone > 1600) { v.until = 0; _gpr.cool.set(v.pair, now + 45000); }
   }

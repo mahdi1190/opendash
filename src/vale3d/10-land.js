@@ -72,14 +72,14 @@ vec4 groundCol(vec2 p, out float grass, out float rough){
   vec2 cp = p * vec2(.27, .3); float cell = texture2D(tNoise, cp).a, tone = texture2D(tNoise, floor(cp * 8. + .5) / 8. * .37).g;
   vec3 cob = mix(vec3(.41,.34,.26), mix(vec3(.66,.55,.41), vec3(.55,.5,.46), tone), smoothstep(.08, .3, cell)) * (.92 + .16 * nA);
   vec3 sandc = mix(vec3(.93,.82,.6), vec3(.98,.9,.71), nB); sandc = mix(sandc, vec3(.74,.62,.45), 1. - smoothstep(-.1, .55, sea));
-  vec3 soilc = mix(vec3(.36,.24,.17), vec3(.47,.32,.22), nA); soilc *= .85 + .3 * smoothstep(.2, .8, fract(p.y * 2.5));
+  float fur = abs(fract(p.y * 2.5 + wob * .6) - .5) * 2.; vec3 soilc = mix(vec3(.185,.115,.066), vec3(.29,.19,.115), nA); soilc *= .62 + .55 * smoothstep(.12, .85, fur); soilc = mix(soilc, vec3(.4,.29,.18), smoothstep(.72, .86, nA) * smoothstep(.5, .9, fur) * .5);
   vec3 rockc = rockCol(p * vec2(.085, .125), p, 0.);
   vec3 col = g; col = mix(col, mix(uGrassB * .7, vec3(.42,.33,.2), .5 + nB * .4), b.r * .34 * smoothstep(.45, .62, nA + .06));
-  col = mix(col, rockc, smoothstep(.35, .7, b.b + wob)); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
+  float rk = b.b + wob * .6 + (n2(p * .83 + .3) - .5) * .5, rm = smoothstep(.46, .56, rk); col *= 1. - .26 * smoothstep(.3, .46, rk) * (1. - rm); col = mix(col, rockc, rm); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
   col = mix(col, soilc, soil); col = mix(col, dirt, earth); col = mix(col, cob, stone);
   float edge = max(earth, stone); float lip = smoothstep(.2, .45, max(a.r, a.g) + wob) * (1. - edge); col *= 1. - lip * .14;
   gEarth = earth * (1. - stone); gStone = stone; gSand = sand; gSoil = soil; gJoint = max(a.r, a.g);
-  grass = (1. - max(max(edge, soil), max(sand, bank))) * (1. - smoothstep(.3, .6, b.b + wob)); rough = 1. - grass;
+  grass = (1. - max(max(edge, soil), max(sand, bank))) * (1. - smoothstep(.36, .5, rk)); rough = 1. - grass;
   return vec4(col, max(edge, sand));
 }`;
 V.GLSL_GROUND = GLSL_GROUND;
@@ -112,7 +112,7 @@ function groundMesh(group) {
   const mat = patch(new THREE.MeshLambertMaterial(), { key: 'ground', noPick: true, noRim: true, noSnow: true, vDecl: 'uniform sampler2D tHeight; uniform vec4 uMap; float landY(vec2 p){ return texture2D(tHeight, (p - uMap.xy) * uMap.zw).r; }\n',
     vNormal: 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;', fDecl: GLSL_GROUND + GLSL_FINE, fColor: `
     float gg, gr; vec4 gc = groundCol(vWp.xz, gg, gr); vec3 nn = normalize(vWn); gc.rgb = groundFine(vWp.xz, gc.rgb, texture2D(tMaskB, mapUv(vWp.xz)).r);
-    float steep = smoothstep(.66, .46, nn.y + (n2(vWp.xz * .3) - .5) * .12); float ledge = 0.; if (steep > .001) { vec2 rq = vec2(vWp.x + vWp.y * .3, vWp.z - vWp.y * 1.2) * vec2(.095, .15); vec3 rc = rockCol(rq, vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013); vec2 rl = vec2(uSunDir.x * .6, -1.) * .0075; float rh = slabH(rq) + .5 * slabH(rq * 2.3 + .31), up = rh - slabH(rq + rl) - .5 * slabH(rq * 2.3 + .31 + rl * 2.3); float band = n1(vec2(vWp.x * .02 + vWp.z * .02, vWp.y * .32)); rc *= mix(vec3(.78,.77,.80), vec3(1.12,1.07,.98), smoothstep(.34, .66, band)); rc *= 1. + clamp(up, -.8, .7) * .5; ledge = smoothstep(.12, .5, up) * steep; rc = mix(rc, rc * vec3(.80,.85,.95), uSnow * .8); gc.rgb = mix(gc.rgb, rc, steep); }
+    float sty = nn.y + (n2(vWp.xz * .3) - .5) * .12 + (n2(vWp.xz * 1.15 + .2) - .5) * .17 + (n1(vWp.xz * 3.1) - .5) * .06, steep = smoothstep(.57, .52, sty); gc.rgb *= 1. - .3 * smoothstep(.66, .57, sty) * (1. - steep) * (1. - uSnow); float ledge = 0.; if (steep > .001) { vec2 rq = vec2(vWp.x + vWp.y * .3, vWp.z - vWp.y * 1.2) * vec2(.095, .15); vec3 rc = rockCol(rq, vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013); vec2 rl = vec2(uSunDir.x * .6, -1.) * .0075; float rh = slabH(rq) + .5 * slabH(rq * 2.3 + .31), up = rh - slabH(rq + rl) - .5 * slabH(rq * 2.3 + .31 + rl * 2.3); float band = n1(vec2(vWp.x * .02 + vWp.z * .02, vWp.y * .32)); rc *= mix(vec3(.78,.77,.80), vec3(1.12,1.07,.98), smoothstep(.34, .66, band)); rc *= 1. + clamp(up, -.8, .7) * .5; ledge = smoothstep(.12, .5, up) * steep; rc = mix(rc, rc * vec3(.80,.85,.95), uSnow * .8); gc.rgb = mix(gc.rgb, rc, steep); }
     float below = smoothstep(-.05, -.5, vWp.y - texture2D(tHeight, mapUv(vWp.xz)).g); gc.rgb *= mix(vec3(1.), vec3(.62,.8,.78), below);
     float thin = smoothstep(.62, .8, n1(vWp.xz * .11 + .7) * .6 + n2(vWp.xz * .17) * .4); float sn = uSnow * (1. - below) * max(smoothstep(.40, .64, nn.y + (n2(vWp.xz * .3) - .5) * .12) * (1. - thin * .55), ledge * .92); vec3 snow = mix(vec3(.86,.91,.99), vec3(.97,.98,1.), n1(vWp.xz * .09)); snow *= .93 + .1 * n2(vWp.xz * .05); { vec2 sd = normalize(uSunDir.xz + vec2(1e-4)); float dr = n1(vWp.xz * vec2(.16, .3)) - n1((vWp.xz + sd * .09) * vec2(.16, .3)); snow *= 1. + clamp(dr * 3., -.1, .07); snow = mix(snow, snow * vec3(.86,.92,1.03), smoothstep(.0, -.03, dr) * .5); float gl = texture2D(tPave, vWp.xz * 1.7 + cameraPosition.xz * .012).b; snow += step(.985, gl) * .35 * (1. - uNight * .6) * smoothstep(26., 9., distance(cameraPosition, vWp)); } snow = mix(snow, mix(gc.rgb * .8, vec3(.72,.76,.84), .55), gc.a * .8);
     gc.rgb = mix(gc.rgb, snow, sn); gc.rgb *= 1. - uWet * .22 * (1. - sn); diffuseColor.rgb = gc.rgb;` });
@@ -146,12 +146,13 @@ function grassMesh(group) {
         vec2 o = uFocus.xz + vec2(0., -uArea.y * .14), p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
         vec4 hw = texture2D(tHeight, mapUv(p)); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.); vec2 e = abs(p - o) / (uArea * .5); float near = (1. - smoothstep(.72, 1., max(e.x, e.y))) * uShow;
         if (near < .01 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) { gl_Position = vec4(2., 2., 2., 1.); return; }   // (off the picture: nothing more is worked out)
+        float deep = step(.4 * smoothstep(.55, .75, n1(p * .06 + .3)), seed.z); if (uSnow * deep > .985) { gl_Position = vec4(2., 2., 2., 1.); return; }   // (under the snow)
         float gr, ro; vec4 gc = groundCol(p, gr, ro); vec4 mb = texture2D(tMaskB, mapUv(p));
         float tall = n1(p * .05 + .1), keep = step(.35 + seed.w * .5, gr) * near;
         for (int i = 0; i < 16; i++) { if (i >= uClearN) break; vec2 cq = abs(p - uClear[i].xy) - uClear[i].zw; keep *= step(0., max(cq.x, cq.y)); }
-        keep *= 1. - uSnow * step(.4 * smoothstep(.55, .75, n1(p * .06 + .3)), seed.z); float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
+        keep *= 1. - uSnow * deep; float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
         float w = (.013 + .008 * seed.z) * uWide, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
-        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
+        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec3 tr = tread(vec3(p.x, hw.r + .1, p.y), .6); bend += tr.xy * 1.4;
         wp.xz += vec2(dir.y, -dir.x) * position.x * w; wp.xz += bend * k * k * h * .9; wp.y += h * k * (1. - .35 * min(1., dot(bend, bend)));
         vec3 tip = mix(gc.rgb * 1.3 + vec3(.02,.03,.0), uGrassTip, .16 + .34 * seed.z); vC = mix(gc.rgb * .7, tip, k * (.75 + .25 * seed.y)); vC = mix(vC, mix(vec3(.62,.56,.42), vec3(.93,.96,1.), smoothstep(.2, .9, k)), uSnow * .85); vK = k; vWp = wp; vLamp = lampLit(wp, vec3(0., 1., 0.), .6);
         vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);
@@ -182,7 +183,9 @@ function grassMesh(group) {
         #include <fog_fragment>
       }` });
   GRASS.forEach(([w, d, n], i) => { const gg = i ? new THREE.InstancedBufferGeometry() : g; if (i) { gg.setIndex(g.index); for (const k of ['position', 'blade', 'seed']) gg.setAttribute(k, g.attributes[k]); } const mm = i ? mat.clone() : mat; mm.uniforms = Object.assign({}, mat.uniforms, { uArea: { value: new THREE.Vector2(w, d) }, uShow: { value: 1 } }); const m = new THREE.Mesh(gg, mm); m.frustumCulled = false; m.receiveShadow = true; m.userData.n = n; group.add(m); L.grass3.push(m); });
-  L.grassSet = (k) => { for (const m of L.grass3) m.geometry.instanceCount = Math.min(count, Math.round(m.userData.n * k)); L.grassK = k; }; L.grassSet(GFX.now.grass);
+  /* in deep snow only the tallest four in ten can show at all: those same blades, by themselves, are all the card is given then */
+  const few = [], upTo = new Uint32Array(count + 1); for (let i = 0; i < count; i++) { if (s[i * 4 + 2] < .4) few.push(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], s[i * 4 + 3]); upTo[i + 1] = few.length / 4; } const all = g.attributes.seed, tall = new THREE.InstancedBufferAttribute(new Float32Array(few), 4); L.grassDeep = false;
+  L.grassSet = (k) => { for (const m of L.grass3) { const n = Math.min(count, Math.round(m.userData.n * k)); m.geometry.setAttribute('seed', L.grassDeep ? tall : all); m.geometry.instanceCount = L.grassDeep ? upTo[n] : n; } L.grassK = k; }; L.grassSet(GFX.now.grass);
 }
 
 /* ---------- water ---------- */
@@ -229,4 +232,4 @@ function mereFrame(dt) {
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
 V.parts.push({ name: 'land', frame(dt) { if (!L.pieces || !S.camera) return; iceFrame(); mereFrame(Math.min(.1, dt || .016)); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(S.camera.projectionMatrix, S.camera.matrixWorldInverse)); const f = U.uFocus.value, d0 = S.cam.dist, end = S.scene.fog.far + 6;
   // from further off the blades are a little broader, so a meadow keeps its cover; the closest patch lies down when its blades are too small to see
-  L.grassWide.value = (1 + Math.max(0, d0 - 12) * .045) * (L.grassK < .5 ? 1.35 : 1); L.grass3[0].material.uniforms.uShow.value = 1 - sstep(30, 40, d0); L.grass3[0].visible = d0 < 40; for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); p.m.visible = on; if (on) p.m.geometry = L.sheets[d < 74 ? 0 : 1]; } } });
+  { const deep = U.uSnow.value > .986; if (deep !== L.grassDeep) { L.grassDeep = deep; L.grassSet(L.grassK); } } L.grassWide.value = (1 + Math.max(0, d0 - 12) * .045) * (L.grassK < .5 ? 1.35 : 1); L.grass3[0].material.uniforms.uShow.value = 1 - sstep(30, 40, d0); L.grass3[0].visible = d0 < 40; for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); p.m.visible = on; if (on) p.m.geometry = L.sheets[d < 74 ? 0 : 1]; } } });

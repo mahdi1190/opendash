@@ -365,7 +365,10 @@ Searching needs your own Spotify link ([Connections > Spotify](CONNECTIONS.md#sp
 - **Directly, when you can.** When you and a friend are both online on the
   same network (or over IPv6), messages go straight between your computers
   (*Connect directly when we're both online*). Your router is never opened for
-  this.
+  this. While you visit each other's gardens your browsers also connect
+  straight to each other over the internet when they can, so each computer
+  sees the other's internet address. Turn *Connect directly* off to stay on
+  the relay.
 - **Never shared**: your sign-ins and keys, email addresses, Claude, your
   connectors and accounts. Your private key never leaves your devices except
   inside your own encrypted device pairing.
