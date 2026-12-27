@@ -79,7 +79,7 @@ vec3 rockCol(vec2 q, vec2 p, float h){
 /* how much grass stands at p (0..1), how trodden it is, and how far the nearest edge of paving or path is */
 float grassAt(vec2 p, vec4 h, vec4 a, vec4 b, out float wear, out float edge){
   float soft = (a.r - .502) * 2.55, wob = (n2(p * .23) - .5) * .22 + (n1(p * .19) - .5) * .12, sea = (b.a - .502) * 21.2, wd = (a.b - .502) * 10.6, g; wear = a.g; edge = min(h.a, soft + wob);
-  g = smoothstep(.0, .05, edge) * (1. - smoothstep(.35, .6, a.a)) * smoothstep(1.4, 2.6, sea + wob * 4.) * smoothstep(.12, .5, wd + wob); return g * (1. - smoothstep(.30, .46, b.b + wob * .8 + (n2(p * .83 + .3) - .5) * .5));
+  g = smoothstep(.0, .05, h.a) * smoothstep(-.13, .07, soft + wob) * (1. - smoothstep(.35, .6, a.a)) * smoothstep(1.4, 2.6, sea + wob * 4.) * smoothstep(.12, .5, wd + wob); return g * (1. - smoothstep(.30, .46, b.b + wob * .8 + (n2(p * .83 + .3) - .5) * .5));
 }`;
 V.GLSL_GROUND = GLSL_GROUND;
 /* The ground itself, for its own pixels only. It fills gAlb (colour), gN (which way it faces), gH (how high in its own relief), gRough, and what the light needs to know. */
