@@ -111,7 +111,7 @@ function _g6On(s, fn) { const pl = _m6.pl, fg = _gw.frameGrid, gq = _gw.gq; if (
   if (typeof _vfpGridKey === 'function') _vfpGridKey = ground(_vfpGridKey); if (typeof _vfpBuildSlice === 'function') _vfpBuildSlice = ground(_vfpBuildSlice);
 }
 /* eslint-enable no-func-assign */
-function _g6Remote(A, s, x, y) { if (A.link6) { if (A.link6.s1 === s) return; A.link6 = null; }   // (still on their way there, as seen from here)
+function _g6Remote(A, s, x, y) { if (A.leap6) { if ((A.pl || 0) === s) return; A.leap6 = null; } if (A.link6) { if (A.link6.s1 === s) return; A.link6 = null; }   // (still on their way there, as seen from here)
   const far = A.pl !== s || Math.hypot(A.x - x, A.y - y) > 3; A.pl = s; if (far) { A.x = x; A.y = y; A.tx = null; A.way = null; A.moving = false; } }
 if (typeof _gllEmoteAt === 'function') {
   const _g6Em0 = _gllEmoteAt;

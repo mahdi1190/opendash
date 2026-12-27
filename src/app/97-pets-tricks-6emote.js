@@ -23,6 +23,26 @@ const GART_EMOTES = Object.freeze({
   // after dark (94-garden-zz-afterdark-9music.js): the reel, learned on a barn dance night (16 great steps in one dance): a skip on the beat,
   // a kick each side, arms linked with a partner who is not there, a turn under the arm, and a stamp to finish
   reel: { name: 'The reel', icon: 'music', ms: 2600, how: { craft: 'reel-step', say: 'learned at a barn dance' }, root: Array.from({ length: 13 }, (_, i) => [0.04 + i * 0.074, i < 12 ? { x: [-4, 0, 4, 0][i % 4], y: i % 2 ? 0 : -6, sy: i % 2 ? 0.95 : 1.03, sx: i >= 7 && i <= 9 ? (i === 8 ? -1 : 0.1) : 1 } : { sy: 0.9, sx: 1.06 }, 'io']), armL: [[0.1, { r: 140 }, 'o'], [0.5, { r: 140 }, 'io'], [0.62, { r: 60 }, 'io'], [0.9, { r: 30 }, 'io'], [1, {}]], armR: [[0.1, { r: -30 }, 'o'], [0.5, { r: -150 }, 'io'], [0.62, { r: -150 }, 'io'], [0.9, { r: -40 }, 'io'], [1, {}]], legL: Array.from({ length: 12 }, (_, i) => [0.04 + i * 0.08, { sy: i % 4 === 1 ? 0.74 : 1, r: i % 4 === 1 ? 18 : 0 }, 'io']), legR: Array.from({ length: 12 }, (_, i) => [0.04 + i * 0.08, { sy: i % 4 === 3 ? 0.74 : 1, r: i % 4 === 3 ? -18 : 0 }, 'io']), head: Array.from({ length: 12 }, (_, i) => [0.04 + i * 0.08, { r: [5, 0, -5, 0][i % 4] }, 'io']), fx: 'note' },
+  // moves of the body alone (src/vale3d/40-people.js draws them)
+  point: { name: 'Point', icon: 'arrow-right', ms: 1800, how: { free: 1 } },
+  beckon: { name: 'Come here', icon: 'arrow-left', ms: 1900, how: { free: 1 } },
+  salute: { name: 'Salute', icon: 'shield-check', ms: 1700, how: { free: 1 } },
+  thumbs: { name: 'Thumbs up', icon: 'award', ms: 1700, how: { free: 1 } },
+  kiss: { name: 'Blow a kiss', icon: 'heart', ms: 2000, how: { free: 1 } },
+  shh: { name: 'Shush', icon: 'circle-alert', ms: 2200, how: { free: 1 } },
+  think: { name: 'Hmm', icon: 'lightbulb', ms: 3000, how: { free: 1 } },
+  facepalm: { name: 'Facepalm', icon: 'circle-x', ms: 2300, how: { free: 1 } },
+  cry: { name: 'Cry', icon: 'droplet', ms: 3200, how: { free: 1 } },
+  stamp: { name: 'Stamp about', icon: 'flame', ms: 2200, how: { free: 1 } },
+  cold: { name: 'Shiver', icon: 'snowflake', ms: 2800, how: { free: 1 } },
+  stretch: { name: 'Stretch', icon: 'maximize', ms: 3000, how: { free: 1 } },
+  kneel: { name: 'Kneel', icon: 'arrow-down', ms: 900, how: { free: 1 }, hold: true },
+  pressups: { name: 'Press-ups', icon: 'dumbbell', ms: 4600, how: { free: 1 } },
+  starjump: { name: 'Star jumps', icon: 'star', ms: 3000, how: { free: 1 } },
+  airguitar: { name: 'Air guitar', icon: 'music', ms: 3600, how: { free: 1 } },
+  robot: { name: 'Robot', icon: 'bot', ms: 3600, how: { free: 1 } },
+  playdead: { name: 'Play dead', icon: 'bed', ms: 900, how: { free: 1 }, hold: true },
+  handstand: { name: 'Handstand', icon: 'arrow-down-up', ms: 3400, how: { free: 1 } },
   startled: { name: 'Startled', icon: 'zap', ms: 900, how: { hidden: 1 }, root: [[0.08, { y: 1, sy: 0.92 }, 'l'], [0.14, { y: -18, sy: 1.14, sx: 0.92 }, 'o'], [0.4, { y: -20 }, 'i'], [0.56, { y: 1, sy: 0.86, sx: 1.1 }, 'o'], [0.74, { sy: 1.03 }, 'io']], armL: [[0.14, { r: 120 }, 'o'], [0.5, { r: 110 }, 'o'], [0.8, {}]], armR: [[0.14, { r: -120 }, 'o'], [0.5, { r: -110 }, 'o'], [0.8, {}]] },
 });
 const _pe = { H: null, wheel: null, hold: false };
@@ -101,7 +121,7 @@ function _peSit() {
   gartEmoteRun('sit');
 }
 /* ---------- the wheel ---------- */
-const _PE_ORDER = Object.freeze(['wave', 'cheer', 'clap', 'sit', 'bow', 'shrug', 'laugh', 'lie', 'nap', 'throwstick', 'rub', 'angel', 'mitten', 'dance', 'twirl', 'backflip', 'waltz', 'jazz', 'reel']);   // (reel: after dark's barn dance)
+const _PE_TRAY = Object.freeze({ Say: ['wave', 'beckon', 'point', 'thumbs', 'salute', 'bow', 'clap', 'cheer', 'shh', 'kiss'], Mood: ['laugh', 'shrug', 'think', 'facepalm', 'cry', 'stamp', 'cold'], Rest: ['sit', 'kneel', 'lie', 'nap', 'stretch', 'playdead'], Dance: ['dance', 'twirl', 'robot', 'airguitar', 'waltz', 'jazz', 'reel'], 'Show off': ['backflip', 'handstand', 'starjump', 'pressups'], Play: ['throwstick', 'rub', 'angel', 'mitten'] });   // (reel: after dark's barn dance)
 /** A wheel row: a move, or one of the ground actions (94-garden-zz-7act-1core.js GART_ACT_WHEEL), which are free. */
 function _peWheelRow(id) { if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
 function _peWheelClose(restore) {
@@ -120,12 +140,11 @@ function gartEmoteWheel(force) {
   if (_pe.wheel) _peWheelClose(false);
   const w = _ptEl('div', 'pew'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Moves');
   w._peOrigin = origin;
-  const ids = _PE_ORDER.filter(id => _peWheelRow(id)), n = ids.length, R = 150;
-  ids.forEach((id, i) => {
-    const e = _peWheelRow(id), own = e.act || gartEmoteOwned(id), a = -Math.PI / 2 + (i / n) * Math.PI * 2;
+  let i = -1; for (const [group, all] of Object.entries(_PE_TRAY)) { const ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g'), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id) => { i++;
+    const e = _peWheelRow(id), own = e.act || gartEmoteOwned(id);
     const want = own ? '' : e.how.craft ? (e.how.say || 'made at the crafting bench') : e.how.treats ? `${e.how.treats} treats` : e.how.coins ? `${e.how.coins} coins` : '';
     const b = _ptEl('button', 'pew-b' + (own ? '' : ' is-locked')); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-tip', want ? `${e.name}: ${want}` : e.name); b.setAttribute('aria-label', want ? `${e.name}: ${want}` : e.name);
-    b.style.setProperty('--x', Math.round(Math.cos(a) * R) + 'px'); b.style.setProperty('--y', Math.round(Math.sin(a) * R) + 'px'); b.style.setProperty('--i', i);
+    b.style.setProperty('--i', i);
     // its own picture and its name, always; a locked one is dimmed, with what it wants underneath
     b.innerHTML = `${icon(e.icon)}<span class="pew-n">${esc(e.name)}</span>`;
     if (!own) { const cost = e.how.treats ? ['treats', e.how.treats] : e.how.coins ? ['coins', e.how.coins] : null; if (cost) b.appendChild(_ptCostIcon(cost[0], cost[1], 13)); else if (e.how.craft) { const k = _ptEl('span', 'ptl-cost'); k.innerHTML = icon('hammer', 'i-xs'); b.appendChild(k); } }
@@ -140,12 +159,10 @@ function gartEmoteWheel(force) {
       gartEmoteWheel();
       if (e.act && typeof gartActRun === 'function') gartActRun(id); else if (id === 'sit') _peSit(); else gartEmoteRun(id);
     };
-    w.appendChild(b);
-  });
+    G.appendChild(b);
+  }); }
   box.appendChild(w);
   _pe.wheel = w;
-  // stand it above the gardener
-  try { const m = _gw.node.getScreenCTM(), r = box.getBoundingClientRect(); w.style.left = Math.max(150, Math.min(r.width - 150, m.e - r.left)) + 'px'; w.style.top = Math.max(150, Math.min(r.height - 150, m.f - r.top - 40)) + 'px'; } catch (e) { w.style.left = '50%'; w.style.top = '50%'; }
   document.addEventListener('pointerdown', _peOutside, true);
   const first = w.querySelector('button'); if (first) first.focus({ preventScroll: true });
 }
