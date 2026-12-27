@@ -69,7 +69,7 @@ V.GLSL_GROUND = GLSL_GROUND;
 /* The ground itself, for its own pixels only. It fills gAlb (colour), gN (which way it faces), gH (how high in its own relief), gRough, and what the light needs to know. */
 const GLSL_SURF = () => GLSL_SHEETS + `
 precision highp usampler2D; uniform usampler2D tLaid; uniform float uTrod, uPud, uRain, uIce;
-vec3 gAlb, gP, gN; float gSno, gH, gRough, gCav, gWear, gHard, gRoad, gLaid, gLoose, gStreet, gPor, gSnow, gPuddle; vec2 gX, gY;
+vec3 gAlb, gP, gN; float gSno, gH, gRough, gCav, gWear, gHard, gRoad, gLaid, gLoose, gStreet, gPor, gSnow, gPuddle, gBed; vec2 gX, gY;
 /* put a stuff over what is there: w how much of it shows */
 void over(float w, vec3 c, float h, vec3 tilt, float ro){ gAlb = mix(gAlb, c, w); gH = mix(gH, h, w); gP = mix(gP, tilt, w); gRough = mix(gRough, ro, w); }
 void sheet(int k, vec2 q, vec2 u, float turn, float s, out vec4 a, out vec4 b, out vec3 t){ mat2 m = mat2(u.x, -u.y, u.y, u.x) * s; lay(k, m * q + turn, m * gX, m * gY, a, b); t = vec3(u.x * b.r - u.y * b.g, 0., u.y * b.r + u.x * b.g); }
@@ -87,7 +87,7 @@ void street(vec2 p, vec2 uv, out int hid, out int sid, out vec2 st, out vec2 u, 
 void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp) * (1. - sheltered(wp));
   vec2 p = wp.xz, uv = mapUv(p); gX = dFdx(p); gY = dFdy(p); vec4 f = texture2D(tHeight, uv), A = texture2D(tMaskA, uv), B = texture2D(tMaskB, uv); vec4 a, b, a2, b2; vec3 t, t2;
   float far = max(length(gX), length(gY)), hard = f.a, road = f.b, soft = (A.r - .502) * 2.55, wh = max(fwidth(hard), 1e-4), wr = max(fwidth(road), 1e-4), m = n1(p * .19), g = n2(p * .23), big = n1(p * .035 + .2), sea = (B.a - .502) * 21.2, wd = (A.b - .502) * 10.6; gWear = A.g; gHard = hard; gRoad = road; gPor = 1.; gCav = 1.;
-  float laid = clamp(.5 - hard / wh, 0., 1.), wob = (g - .5) * .22 + (m - .5) * .12, softE = soft + wob; gLoose = 0.; gStreet = 0.; gLaid = laid; gP = vec3(0.); gH = 0.; gRough = .95; gAlb = vec3(0.);
+  float laid = clamp(.5 - hard / wh, 0., 1.), wob = (g - .5) * .22 + (m - .5) * .12, softE = soft + wob; gLoose = 0.; gStreet = 0.; gBed = 0.; gLaid = laid; gP = vec3(0.); gH = 0.; gRough = .95; gAlb = vec3(0.);
   if (laid < .999) {
     /* short grass and its thatch; thin and bruised where people cut across it, then bare */
     loose(${GROUND.id.turf}, p, a, b, t); vec3 gc = grassCol(p, B); gAlb = gc * dot(a.rgb, vec3(.33)) * 6.1 * (.90 + .20 * big); gAlb = mix(gAlb, gAlb * vec3(1.18, 1.06, .82), smoothstep(.45, .8, b.a) * .35); gH = a.a * .9; gP = t; gRough = b.b;
@@ -103,7 +103,8 @@ void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp) * (1. - sheltered(wp));
       if (need > path) { float w2 = need * (1. - path); c = mix(c, c * vec3(.62, .60, .58), mud * (1. - path)); }
       float w = clamp(need + (h - gH) * .55 * need * (1. - need) * 4., 0., 1.); float lip = (1. - w) * smoothstep(.0, .5, need); gAlb *= 1. - .30 * lip; over(w, c, h, t, ro); gAlb *= 1. - .28 * smoothstep(-.055, .0, softE) * smoothstep(.05, .0, softE) * (1. - bare); }
     /* dug beds: ridge and furrow */
-    float bed = smoothstep(.42, .58, A.a + wob * .25); if (bed > .001) { loose(${GROUND.id.soil}, p, a, b, t); float y = p.y * 2.5 + wob * .35, fur = .5 + .5 * cos(y * 6.2832); vec3 c = a.rgb * mix(.62, 1.22, fur); t.z += -sin(y * 6.2832) * .30; over(bed, c, a.a * .6 + fur * .4, t, .95); gLoose = max(gLoose, bed); gAlb *= 1. - .3 * bed * (1. - bed) * 4. * .6; }
+    float bed = smoothstep(.42, .58, A.a + wob * .25), drk = (1. - smoothstep(.70, .97, A.a)) * bed; gBed = bed; if (bed > .001) {   /* (the mask says how wet a hoed cell is: 1 dry, .69 dark and wet: 65g-grow-soil.js) */
+      loose(${GROUND.id.soil}, p, a, b, t); float y = p.y * 2.5 + wob * .35, fur = .5 + .5 * cos(y * 6.2832); vec3 c = a.rgb * mix(.62, 1.22, fur) * mix(vec3(1.12, 1.08, 1.02), vec3(.46, .42, .40), drk); t.z += -sin(y * 6.2832) * .30; over(bed, c, a.a * .6 + fur * .4, t, mix(.95, .62, drk)); gLoose = max(gLoose, bed); gAlb *= 1. - .3 * bed * (1. - bed) * 4. * .6; }
     /* the mountain's bare shoulders: turf in the hollows, stone where it is worn away */
     float rk = B.b + wob * 1.1 + (n2(p * .83 + .3) - .5) * .5, rm = smoothstep(.44, .52, rk + (.45 - gH) * .16); if (rm > .001) { sheet(${GROUND.id.rock}, p, vec2(.9211, .3894), .2, .62, a, b, t); sheet(${GROUND.id.gravel}, p, vec2(1., 0.), 0., .8, a2, b2, t2); float s = smoothstep(.55, .72, n1(p * .09 + .5)); over(rm, mix(a.rgb * 1.08, a2.rgb * .85, s), mix(a.a, a2.a, s), mix(t * 1.1, t2, s), .9); gLoose = max(gLoose, rm * .5); }
     /* the shore: dry sand, a line of weed and pebbles where the tide turned, wet sand that shines */
@@ -137,7 +138,7 @@ void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp) * (1. - sheltered(wp));
   /* ---- snow: it fills the joints first and leaves the tops of the stones last; feet wear it off the streets and pack it on the paths; what is shovelled lies along the kerbs ---- */
   gSnow = 0.; if (gSno > .004) {
     float lies = smoothstep(.42, .66, nn.y + (g - .5) * .12), patchy = (n1(p * .045 + .7) * .6 + n1(p * .13 + .1) * .4 - .5) * 2., dep = gSno * .10 * lies * (1. - below) + patchy * .055 * (1. - gSno * .85) - (1. - gSno) * .012, feet = smoothstep(.12, .85, gWear + (m - .5) * .25), cart = smoothstep(.10, .03, abs(abs(road + .62) - .0)) * laid;
-    float clear = uTrod * max(laid * mix(.74, .985, clamp(feet + cart * .3, 0., 1.)), gLoose * step(soft, .2) * mix(.30, .74, feet)); clear = max(clear, uTrod * feet * .35 * (1. - laid)); dep *= 1. - clear; float gap = smoothstep(.30, .52, n1(p * .06 + .2)), bank = smoothstep(.20, .02, abs(road + .05 + (m - .5) * .10)) * laid * step(-.5, road) * gap * uTrod * smoothstep(.35, .8, gSno); dep += bank * .07; dep += laid * smoothstep(-.34, -.02, hard) * gap * uTrod * gSno * .035;
+    float clear = uTrod * max(laid * mix(.74, .985, clamp(feet + cart * .3, 0., 1.)), gLoose * step(soft, .2) * mix(.30, .74, feet)); clear = max(clear, max(uTrod * feet * .35 * (1. - laid), gBed * .80)); dep *= 1. - clear; float gap = smoothstep(.30, .52, n1(p * .06 + .2)), bank = smoothstep(.20, .02, abs(road + .05 + (m - .5) * .10)) * laid * step(-.5, road) * gap * uTrod * smoothstep(.35, .8, gSno); dep += bank * .07; dep += laid * smoothstep(-.34, -.02, hard) * gap * uTrod * gSno * .035;
     float rel = mix(.030, .020, laid), sn = smoothstep(.0, .015, dep - gH * rel + (n2(p * .8) - .5) * .012); gSnow = sn; vec4 tr, tb; vec3 tt; loose(${GROUND.id.snow}, p, a, b, t); vec3 sc = a.rgb; float sr = b.b, press = clamp(max(laid, gLoose) * feet * uTrod * 1.3 + smoothstep(.45, .9, feet) * uTrod * .55, 0., 1.) * (1. - bank); float sh = a.a; vec3 st2 = t * 1.3; if (press > .01) { loose(${GROUND.id.trod}, p, tr, tb, tt); sc = mix(sc, tr.rgb, press); st2 = mix(st2, tt * .55, press); sr = mix(sr, tb.b, press); sh = mix(sh, tr.a, press); }
     vec2 dq = p * vec2(.05, .11); float d0 = n1(dq); st2 += vec3((d0 - n1(dq + vec2(.006, 0.))) * 2.6, 0., (d0 - n1(dq + vec2(0., .013))) * 2.6) * 2.4 * (1. - press) * (1. - laid);
     /* half melted where it is thin on stone: grey slush and wet setts */

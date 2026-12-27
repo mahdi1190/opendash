@@ -1,0 +1,25 @@
+/* The seed pouch (src/app/94-garden-grow-f2hands.js): a small drawer above the tools, never over the middle of the picture. */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gfarm-pouch {
+  position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 32;
+  width: min(620px, calc(100% - 32px)); max-height: min(320px, 46vh); display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px 10px; box-sizing: border-box; border-radius: 18px;
+  background: var(--gu-paper, #fbf3e1); color: var(--gu-ink, #3b2a1a); border: 1.5px solid var(--gu-line, #dcc59b);
+  box-shadow: 0 10px 28px rgba(40, 26, 12, .28);
+}
+.gfarm-tabs { display: flex; flex-wrap: wrap; gap: 4px; flex: none; }
+.gd-page .gfarm-tabs button {
+  border: 0; background: none; color: var(--gu-ink-2, #6b543a); font: 600 13px/1 inherit; font-family: inherit; padding: 8px 10px; border-radius: 10px; cursor: pointer;
+}
+.gd-page .gfarm-tabs button:hover { background: var(--gu-card, #fffaf0); }
+.gd-page .gfarm-tabs button[aria-selected="true"] { background: var(--gu-leaf, #5f7f3a); color: #fffdf4; }
+.gfarm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 84px; padding: 2px; scrollbar-width: thin; }
+.gd-page .gfarm-seed {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 7px 4px 6px; min-height: 78px; box-sizing: border-box;
+  background: var(--gu-card, #fffaf0); border: 1.5px solid transparent; border-radius: 12px; color: inherit; font: 500 12px/1.15 inherit; font-family: inherit; text-align: center; cursor: pointer;
+}
+.gd-page .gfarm-seed:hover { border-color: var(--gu-line, #dcc59b); }
+.gd-page .gfarm-seed[aria-pressed="true"] { border-color: var(--gu-leaf, #5f7f3a); background: #f2f3d8; }
+.gd-page .gfarm-seed svg { width: 40px; height: 40px; flex: none; }
+.gd-page .gfarm-tabs button:focus-visible, .gd-page .gfarm-seed:focus-visible { outline: 2px solid var(--gu-ink, #3b2a1a); outline-offset: 1px; }
+.gfarm-say { margin: 0; flex: none; font-size: 13px; line-height: 1.35; color: var(--gu-ink-2, #6b543a); }
+@media (max-height: 560px) { .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gfarm-pouch { bottom: 96px; max-height: 58vh; } }
