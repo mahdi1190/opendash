@@ -1,0 +1,7 @@
+{
+const C = V.rooms3; C.TESTS = {
+  t1: () => ({ id: 'home-t1', W: 7.2, H: 2.55, up: .55, seed: 5, sunny: 1, sty: { wall: { kind: 'paper', c: '#4f5f4c', c2: '#7d8a63', map: 'willow', rep: .95, age: .55 }, dado: { h: .82, kind: 'matchboard', c: '#5a4632' }, floor: { kind: 'boards', c: '#7a5636', c2: '#5e4029', age: .7 }, ceil: { kind: 'plaster', c: '#cdbf a2'.replace(' ', '') }, trim: '#b9a988', trimD: '#4a3524', wood: C.WOODS.walnut, cloth: '#5b2f2b', cloth2: '#a37a3c', china: '#c9c2b0', china2: '#33507a', curtain: { c: '#6a3a30' }, rail: 1, rose: 1 },
+    wins: [{ x: -1.0, y: .82, w: 1.0, h: 1.25, kind: 'sash' }],
+    items: [{ t: 'ct-rug', x: .2, z: -.55, o: { rug: 'persian', w: 2.6, d: 1.5 } }, { t: 'ct-hearth-marble', x: 1.15 }, { t: 'ct-armchair', x: 2.0, z: -.75, ry: -.75, v: 3 }, { t: 'ct-armchair', x: .1, z: -.95, ry: .5, v: 1 }, { t: 'ct-table-small', x: 2.65, z: -1.35 }, { t: 'ct-lamp-table', x: 2.65, z: -1.35, y: .5 }, { t: 'ct-bookcase', x: 2.75 }, { t: 'ct-dresser', x: -2.55 }, { t: 'ct-table-round', x: -1.1, z: -.7, v: 1 }, { t: 'ct-chair-bent', x: -1.65, z: -.95, ry: 1.2 }, { t: 'ct-chair-bent', x: -.62, z: -.4, ry: -2.2 }, { t: 'ct-picture', x: .25, v: 6 }, { t: 'ct-mirror', x: 1.15, y: 1.25 }, { t: 'ct-clock-long', side: 1, z: -1.5 }, { t: 'ct-lamp-hang', x: -1.1, z: -.7, v: 1 }, { t: 'ct-candelabra', x: 1.55, z: -1.95, y: 1.02 }, { t: 'ct-plant', x: -1.75, z: -1.85, s: .9 }] }),
+};
+}
