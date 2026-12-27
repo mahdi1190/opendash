@@ -16,13 +16,20 @@ function foPolyDist(P, x, y) { let d = 1e9, into = false; for (let i = 0, j = P.
 /** How far from the nearest house of the map (units; 9: far). */
 function foLotDist(x, y) { if (!_fogBase()) return 9; let d = 9; for (const P of _fog.lots.get(Math.floor(y / 4) * 1024 + Math.floor(x / 4)) || []) d = Math.min(d, foPolyDist(P, x, y)); return d; }
 /** What a cell is for a builder: '' free, or 'sea', 'water', 'rock', 'way', 'house', 'thing'. */
-function foCellWhat(x, y) {
+/** The cells a railway or a tram runs over, 1.3 units each side of its middle. */
+let _fogRails = null, _fogRailsFor = null;
+function _fogRail(x, y) {
+  const I = typeof gardenIslandData === 'function' ? gardenIslandData() : null; if (!I || typeof gardenRideData !== 'function') return false; if (_fogRailsFor !== I) { _fogRailsFor = I; _fogRails = new Set(); const D = gardenRideData(I); for (const r of D.rails.concat(D.trams)) for (let i = 1; i < r.line.length; i++) { const a = r.line[i - 1], b = r.line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / .4)); for (let q = 0; q <= n; q++) { const px = a[0] + (b[0] - a[0]) * q / n, py = a[1] + (b[1] - a[1]) * q / n; for (const [u, v] of [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.6], [0, -1.6], [.9, 1.1], [-.9, 1.1], [.9, -1.1], [-.9, -1.1]]) _fogRails.add(Math.floor(py + v) * 4096 + Math.floor(px + u)); } } }
+  return _fogRails.has(Math.floor(y) * 4096 + Math.floor(x));
+}
+function foCellWhat(x, y) { const w = _fogCell(x, y); return !w && _fogRail(x, y) ? 'way' : w; }
+function _fogCell(x, y) {
   const c = _fogBase(); if (!c) return 'sea'; x = Math.floor(x); y = Math.floor(y); if (x < 1 || y < 1 || x >= c.C - 1 || y >= c.R - 1) return 'sea'; const i = y * c.C + x, t = c.terrain[i]; if (t === 0) return 'sea'; if (t === 2) return 'water'; if (t === 4) return 'rock'; if (c.route[i]) return 'way'; if (foLotDist(x + .5, y + .5) < .2) return 'house'; if (c.hold && c.hold[i]) return 'thing'; return '';
 }
-const FO_WHY = Object.freeze({ sea: 'That is the sea.', water: 'That is water.', rock: 'That is bare rock.', way: 'A public way runs there.', house: 'A house stands there.', thing: 'Something of the island stands there.', steep: 'Too steep to build on.', sold: 'That is somebody’s land already.', town: 'That is inside a town.', full: 'Something stands there already.', door: 'That is somebody’s way in. Leave the door free.', big: 'That is too big for a public street. Put it on land of your own.' });
+const FO_WHY = Object.freeze({ sea: 'That is the sea.', water: 'That is water.', rock: 'That is bare rock.', way: 'A public way runs there.', house: 'A house stands there.', thing: 'Something of the island stands there.', steep: 'Too steep to build on.', sold: 'That is somebody’s land already.', town: 'That is inside a town.', full: 'Something stands there already.', rail: 'The rails run there, and so does what comes along them.', door: 'That is somebody’s way in. Leave the door free.', big: 'That is too big for a public street. Put it on land of your own.' });
 /** On ground that belongs to everybody: nothing on top of something else, nothing in front of a door, nothing the size of a cart. '' is yes. */
 function _fogPublic(o, x, y, old) {
-  if (foLandAt(x, y) || o.on || o.h > 100) return ''; const V = _foV(), K = V && V.found.kindOf(o.kind), s = o.s / 100, r = K ? Math.min(.8, Math.min(K.w, K.d) * .5 * s) : .3; if (K && K.w * K.d * s * s > 4.6 && !/^tree-/.test(o.kind)) return FO_WHY.big;
+  if (!o.on && _fogRail(x, y)) return FO_WHY.rail; if (foLandAt(x, y) || o.on || o.h > 100) return ''; const V = _foV(), K = V && V.found.kindOf(o.kind), s = o.s / 100, r = K ? Math.min(.8, Math.min(K.w, K.d) * .5 * s) : .3; if (K && K.w * K.d * s * s > 4.6 && !/^tree-/.test(o.kind)) return FO_WHY.big;
   if (!old || Math.hypot(old.x - o.x, old.y - o.y) > 160) { if (!K || !K.wall) for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (!_gwFree(x + a, y + b / .8)) return FO_WHY.full; for (const k of foKeys('t.')) { const q = foGet(k).split('|', 3); if (Math.abs(q[1] - o.x) < 45 && Math.abs(q[2] - o.y) < 50) return FO_WHY.full; } }
   const C = typeof cityPlan === 'function' && cityPlan(); if (C && !(K && K.wall)) for (const l of C.lots) { const p = l.poly && l.poly[0]; if (!p || Math.abs(p[0] - x) > 22 || Math.abs(p[1] - y) > 24) continue; const d = cityDoorOf(l), u = (x - d.x) * d.nx + (y - d.y) * d.ny * .8, w = Math.abs((x - d.x) * d.ny * -1 + (y - d.y) * .8 * d.nx); if (u > -.3 && u < 1.5 && w < .55 + r) return FO_WHY.door; } return '';
 }
