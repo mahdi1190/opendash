@@ -110,7 +110,7 @@ void surfAt(inout vec3 c, int li, float k){
     float shady = jg.w * on * smoothstep(-.10, .55, -N.z + (big - .45) * 1.2) * smoothstep(.2, .5, up); c = mix(c, mix(vec3(.10, .115, .035), vec3(.17, .17, .06), s.a) * (.6 + .6 * s.b), shady * smoothstep(.50, .74, mid * .55 + big * .5 + (1. - J) * .22 + (1. - s.b) * .16) * .85);
     c *= 1. - .46 * exp(-gh * 8.) * step(-.4, vGh);
   }
-  float dry = max(v3Dry, sheltered(vWp)), sno = uSnow * (1. - dry); vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(vSrf.xy), s1 = dFdy(vSrf.xy); vec3 a1 = cross(q1, N), b1 = cross(N, q0), T = a1 * s0.x + b1 * s1.x, B = a1 * s0.y + b1 * s1.y; float m = max(dot(T, T), dot(B, B)), sc = m > 0. ? inversesqrt(m) : 0.; vec2 sl = (s.rg * 2. - 1.) * on * uDetail;
+  float dry = max(v3Dry, sheltered(vWp)), sno = snowAt(vWp) * (1. - dry); vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(vSrf.xy), s1 = dFdy(vSrf.xy); vec3 a1 = cross(q1, N), b1 = cross(N, q0), T = a1 * s0.x + b1 * s1.x, B = a1 * s0.y + b1 * s1.y; float m = max(dot(T, T), dot(B, B)), sc = m > 0. ? inversesqrt(m) : 0.; vec2 sl = (s.rg * 2. - 1.) * on * uDetail;
   v3N = normalize(N + (T * sl.x + B * sl.y) * sc);
   v3Sp = jg.x * mix(.5, 1., J) * (li == 0 ? 1. : mix(.35, 1., k)); v3Sh = jg.y; v3Mt = li == ${SURF.brass} || li == ${SURF.copper} || li == ${SURF.lead} || li == ${SURF.iron} ? 1. : 0.; v3Rf = v3Sp * .5;
   float wet = uWet * (1. - dry) * low * smoothstep(-.3, .5, up + .35); c *= 1. - .34 * wet * (.35 + .65 * J) * (li == ${SURF.glass} ? 0. : 1.); v3Sp = mix(v3Sp, max(v3Sp, .16), wet * smoothstep(.0, .6, up)); v3Sh = mix(v3Sh, 90., wet); v3Rf = max(v3Rf, wet * .55 * smoothstep(.2, .8, up));
