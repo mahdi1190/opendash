@@ -44,9 +44,9 @@ function kindOf(s) {
 function put(s, kind, v) {
   const g = V.stand(s.x, s.z / ZS, 0), y = s.k === 'over' ? s.y + (s.tier === 'main' ? 1 : .5) : g, o = V.streetAdd(kind, { x: s.x, y, z: s.z, ry: s.ry || 0, w: s.w, v, id: s.id }); if (!o) return null; const L = [], lamp = (h, c, r) => { const q = V.lamp(s.x, s.z / ZS, h, c, r); if (q) { q.feast = 1; L.push(q); } };
   if (kind === 'fairy-lights') lamp(3, v ? '#ff9f62' : '#ffc478', 5.5); if (kind === 'great-tree') lamp(2.4, '#ffc478', 9.5); if (kind === 'brazier-street') lamp(.9, '#ff8a3a', 5);
-  const still = s.k === 'over' || typeof gardenPhysStill !== 'function' ? null : Object.assign(gardenPhysStill({ x: s.x, z: s.z, h0: g - .5, h1: g + (s.k === 'tree' ? 5 : .8), round: s.k === 'tree' ? .85 : .3, mat: 'wood' }), { feast: 1 }); return { o, L, still, s, kind };
+  const still = s.k === 'over' || typeof gardenPhysStill !== 'function' ? null : Object.assign(gardenPhysStill({ x: s.x, z: s.z, h0: g - .5, h1: g + (s.k === 'tree' ? 5 : .8), round: s.k === 'tree' ? .85 : .3, mat: 'wood' }), { feast: 1 }); const fir = kind === 'great-tree' && V.forest ? V.forest.add('feast-fir', s.x, s.z / ZS, { age: 'grown', h: y, tint: 1 }) : null; return { o, L, still, s, kind, fir };
 }
-const drop = (q) => { q.o.drop(); for (const l of q.L) { const i = V.lamps.indexOf(l); if (i >= 0) V.lamps.splice(i, 1); } };
+const drop = (q) => { q.o.drop(); if (q.fir && V.forest) V.forest.drop(q.fir); for (const l of q.L) { const i = V.lamps.indexOf(l); if (i >= 0) V.lamps.splice(i, 1); } };
 function plan() {
   const f = U.uFocus.value, want = new Map(); for (const s of F.slots) { const d = hypot(s.x - f.x, s.z - f.z); if (d > (F.on.has(s.id) ? LEAVE : SEE)) continue; const k = kindOf(s); if (k) want.set(s.id + k.join(), [s, k, d]); }
   F.want = [...want.keys()]; F.jobs = []; for (const k of F.on.keys()) if (!want.has(k)) F.jobs.push([0, k]); for (const [k, w] of want) if (!F.on.has(k)) F.jobs.push([1, k, w]); F.jobs.sort((a, b) => a[0] - b[0] || (a[0] ? a[2][2] - b[2][2] : 0));
