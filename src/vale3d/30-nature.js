@@ -256,7 +256,7 @@ const LEAF_VW = (pull, dep) => `
   float grow = pow(keep, -.44), on = 1. - smoothstep(keep * .82, keep, rk);
   /* leaf, blossom or bare twig */
   float ever = k0.w, st = 0., lay = k5.x; vec2 tile = vec2(0., 0.); float leafy = max(ever, step(w2, uLeaf * 1.02 - .01)); bool brown = false;
-  if (leafy < .5) { if (w3 < k2.w * .55 && rk < .8) { brown = true; grow *= .78; } else { st = 2.; tile = vec2(0., 1.); on *= step(w1, .46); grow *= 1.4; } }
+  if (leafy < .5) { if (w3 < k2.w * .55 && rk < .8) { brown = true; grow = min(grow * .78, 1.35); } else { st = 2.; tile = vec2(0., 1.); on *= step(w1, .46); grow *= 1.4; } }
   if (st < 1. && k4.w > 1.5) { st = 1.; tile = vec2(1., 1.); } else if (st < 1. && k4.w > 0.) { float bl = k5.z > .5 ? max(uBlossom, uLeaf * (1. - uAutumn) * .85) * smoothstep(-.1, .5, nl.y + w3 * .5) : uBlossom; if (w1 < k4.w * bl) { st = 1.; tile = vec2(1., 1.); if (k5.z > .5) grow *= .72; } }
   if (st < .5 && k4.w > 0. && k4.w < 1.5 && k5.z < .5) grow *= 1. - .5 * uBlossom;   /* (the first small leaves among the blossom) */
   if (st < .5) { if (grow > 1.25 + w3 * .5) tile = vec2(1., 0.); else if (k4.w == 0. && w3 > .5) tile = vec2(1., 1.); }
@@ -291,7 +291,7 @@ function leafMaterial(pull) {
     else { bool twig = shd < .17; float t = clamp((shd - .2) * 1.25, 0., 1.); t = clamp(t * .8 + (vLt.a - .5) * .5 + (w - .5) * .3 + .02, 0., 1.);
       vec3 c = mix(vDp.rgb, vLt.rgb, t); if (st > .5) c = shd < .48 ? vDp.rgb * (.55 + 1.1 * shd) : vLt.rgb * mix(.72, 1.05, smoothstep(.5, .95, shd)); else c *= mix(.62, 1.1, shd);
       if (twig) c = vec3(.085, .062, .042); diffuseColor.rgb = c;
-      if (sw > .01) { float s2 = smoothstep(.05, .55, dot(tl, upc) * .35 + gLN.y * .75 + vLt.a * .55 - .42 + (w - .5) * .4 + (shd - .6) * .5); gSn = sw * s2; if (wilt) gSn *= .22; if (flo) { float qy = fract(vS.y * 2.); gSn = sw * smoothstep(.50, 1.02, qy * .62 + tl.y * .16 + w * .42) * (st > .5 ? .5 : .72); } } }   /* (dead stalks stand out of the snow with a little of it on their heads) */
+      if (sw > .01) { float s2 = smoothstep(.05, .55, dot(tl, upc) * .35 + gLN.y * .75 + vLt.a * .55 - .42 + (w - .5) * .4 + (shd - .6) * .5); gSn = sw * s2; if (wilt) gSn *= .1; if (flo) { float qy = fract(vS.y * 2.); gSn = sw * smoothstep(.50, 1.02, qy * .62 + tl.y * .16 + w * .42) * (st > .5 ? .5 : .72); } } }   /* (dead stalks stand out of the snow with a little of it on their heads) */
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.85,.93), gSn * .94);`, fLight: '' });
   const base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base(sh, r);
     sh.vertexShader = sh.vertexShader.replace('vec4 worldPosition = v3w;', `vec4 worldPosition = v3w; ${pull ? 'if (crown.y > .01) { vec3 cc = v3m[3].xyz + vec3(0., crown.x, 0.) * length(v3m[1].xyz), el = vec3(crown.y, crown.z, crown.y) * length(v3m[1].xyz) * 1.12, o = (v3w.xyz - cc) / el, d = uSunDir / el; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - 1., ds = b * b - a * c; worldPosition.xyz += uSunDir * (ds > 0. ? max(0., (-b + sqrt(ds)) / a) + .15 : .3); } else worldPosition.xyz += uSunDir * .12;' : 'worldPosition.xyz += uSunDir * .3;'}`);
