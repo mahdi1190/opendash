@@ -10,6 +10,26 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.6.0] - 2026-12-27
+
+### Added
+- **What's new, for the 3D vale:** a picture from the game, the new ways to get about, and a button that takes you there. Earlier releases are folded away under it.
+
+### Changed
+- **Freeflo opens much faster.** The browser keeps the app's code between openings, so Home is ready in well under a second where it took two to four.
+- **Home is drawn fewer times while it opens.** Calendar, shared spaces and money news that arrive together are drawn together.
+- **One message at a time.** News waits until you have closed the window in front of you, then comes one by one, and no longer covers the page's main button.
+- **Calmer task lists.** The Calm layout puts a task on one line, with its stream and date at the side.
+- The Money page's three sentences can be read straight away.
+- The note about your places only shows on Home or on Places.
+
+### Fixed
+- An achievements check no longer stops the app for a moment a few seconds after it opens.
+- Thirteen small icons that were missing are back.
+- Amber words are dark enough to read on white.
+- Memories no longer repeats a greyed "Polish with Claude" on every day.
+- "Follow up after" on Waiting, and the labels in Sync settings, take the room they need.
+
 ## [3.5.0] - 2026-12-27
 
 ### Added
