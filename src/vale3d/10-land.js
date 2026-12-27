@@ -75,11 +75,11 @@ vec4 groundCol(vec2 p, out float grass, out float rough){
   vec3 soilc = mix(vec3(.36,.24,.17), vec3(.47,.32,.22), nA); soilc *= .85 + .3 * smoothstep(.2, .8, fract(p.y * 2.5));
   vec3 rockc = rockCol(p * vec2(.085, .125), p, 0.);
   vec3 col = g; col = mix(col, mix(uGrassB * .7, vec3(.42,.33,.2), .5 + nB * .4), b.r * .34 * smoothstep(.45, .62, nA + .06));
-  col = mix(col, rockc, smoothstep(.35, .7, b.b + wob)); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
+  float rk = b.b + wob * .6 + (n2(p * .83 + .3) - .5) * .5, rm = smoothstep(.46, .56, rk); col *= 1. - .26 * smoothstep(.3, .46, rk) * (1. - rm); col = mix(col, rockc, rm); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
   col = mix(col, soilc, soil); col = mix(col, dirt, earth); col = mix(col, cob, stone);
   float edge = max(earth, stone); float lip = smoothstep(.2, .45, max(a.r, a.g) + wob) * (1. - edge); col *= 1. - lip * .14;
   gEarth = earth * (1. - stone); gStone = stone; gSand = sand; gSoil = soil; gJoint = max(a.r, a.g);
-  grass = (1. - max(max(edge, soil), max(sand, bank))) * (1. - smoothstep(.3, .6, b.b + wob)); rough = 1. - grass;
+  grass = (1. - max(max(edge, soil), max(sand, bank))) * (1. - smoothstep(.36, .5, rk)); rough = 1. - grass;
   return vec4(col, max(edge, sand));
 }`;
 V.GLSL_GROUND = GLSL_GROUND;
