@@ -67,7 +67,7 @@ const LEAVES = {
   oak: { L: .34, w: t => .3 * sinp(t, 1.25, .75) * (1 + .3 * Math.cos(t * TAU * 3.3 + .6)), n: 6 }, beech: { L: .29, w: t => .31 * sinp(t, .92, .8), n: 7 }, heart: { L: .3, w: t => .44 * sinp(t, .62, .62), n: 6 }, birch: { L: .22, w: t => .4 * (t < .3 ? Math.pow(t / .3, .7) : Math.pow((1 - t) / .7, .95)), n: 7, droop: 1 },
   round: { L: .26, w: t => .4 * sinp(t, 1.05, .6), n: 6 }, hazel: { L: .33, w: t => .43 * sinp(t, 1.1, .62) * (1 + .05 * Math.cos(t * 60)), n: 5 }, apple: { L: .3, w: t => .29 * sinp(t, .9, .75), n: 6 }, cherry: { L: .33, w: t => .24 * sinp(t, .95, .8), n: 6, droop: .5 }, haw: { L: .23, w: t => .36 * sinp(t, 1.25, .7) * (1 + .3 * Math.cos(t * TAU * 2.4)), n: 7 },
   willow: { L: .46, w: t => .085 * sinp(t, .85, .8), n: 8, droop: 1.6, side: .5 }, plane: { L: .4, star: 5, n: 4 }, maple: { L: .33, star: 5, soft: 1, n: 5 }, pinnate: { L: .46, pin: 6, n: 4 }, holly: { L: .29, w: t => .27 * sinp(t, 1, .55) * (1 + .34 * Math.cos(t * TAU * 4.2 + .3)), n: 6 }, bramble: { L: .34, pin: 1.5, w: t => .33 * sinp(t, .9, .7), n: 5 }, rose: { L: .34, pin: 2, w: t => .3 * sinp(t, .95, .7), n: 5 },
-  ivy: { L: .36, star: 5, soft: 1.4, n: 5 }, vine: { L: .42, star: 5, soft: .8, n: 4 }, laurel: { L: .36, w: t => .2 * sinp(t, .95, .7), n: 6 }, wisteria: { L: .5, pin: 5, n: 4, droop: 1 },
+  palm: { tiles: null }, ivy: { L: .36, star: 5, soft: 1.4, n: 5 }, vine: { L: .42, star: 5, soft: .8, n: 4 }, laurel: { L: .36, w: t => .2 * sinp(t, .95, .7), n: 6 }, wisteria: { L: .5, pin: 5, n: 4, droop: 1 },
   pine: { needle: 'tuft', L: .36 }, larch: { needle: 'rose', L: .095 }, spruce: { needle: 'comb', L: .095 }, yew: { needle: 'flat', L: .12 }, scale: { needle: 'scale', L: .085 }, gorse: { needle: 'comb', L: .16 }, needle: { needle: 'comb', L: .2 }, heather: { needle: 'scale', L: .09 },
 };
 const SP = { layers: new Map(), data: null, tex: { value: null }, fresh: false };
@@ -225,7 +225,7 @@ function* handMade(o, v, ageName) {
   const R = rng(o.id + '/' + v + '/' + ageName), q = o.make(R, v), L = q.L, W = q.W || []; let hi = .1, lo = 0, wd = .1; for (const e of L) { if (e.length < 12) { const dl = Math.hypot(e[4], e[5], e[6]) || 1, ql = Math.hypot(e[7], e[8], e[9]) || 1; for (let i = 0; i < 3; i++) { e[4 + i] /= dl; e[7 + i] /= ql; } } hi = Math.max(hi, e[1] + e[3]); wd = Math.max(wd, Math.hypot(e[0], e[2]) + e[3]); }
   if (!q.kept) { const w = L.map(e => [R(), e]).sort((a, b) => a[0] - b[0]); for (let i = 0; i < L.length; i++) L[i] = w[i][1]; } const pk = L.length ? yield* packSprigs(L, q.dens == null ? .36 : q.dens, 0) : { data: new Uint32Array(0), over: () => 0 }, segs = new Uint32Array(W.length * 8); W.sort((a, b) => b[0][3] - a[0][3]);
   W.forEach(([A, B, stem], i) => { const d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], l = Math.hypot(...d) || 1, t = d.map(e => e / l); [A, B].forEach((e, k) => { const j = i * 8 + k * 4; segs[j] = half2(e[0], e[1]); segs[j + 1] = half2(e[2], e[3]); segs[j + 2] = (oct16(...t) | hF(k * l) << 16) >>> 0; segs[j + 3] = (Math.max(1, Math.min(15, Math.round(A[3] * 7.5))) | (stem || 0) << 4 | q8(255 * Math.exp(-pk.over(e[0], e[1] + .1, e[2]) * .5)) << 8) >>> 0; }); });
-  const thin = [.5, .2, .1, .06, .035, .02, .012, .007, 0], at = thin.map(t => { let n = 0; for (const s of W) if (s[0][3] > t) n++; return n; }); return { clus: pk.data, nC: L.length, segs, nS: W.length, thin, at, crown: [(lo + hi) / 2, wd, (hi - lo) / 2, .1], H: hi, R: wd, r: 0, base: 0, low: true };
+  const thin = [.5, .2, .1, .06, .035, .02, .012, .007, 0], at = thin.map(t => { let n = 0; for (const s of W) if (s[0][3] > t) n++; return n; }); return { clus: pk.data, nC: L.length, segs, nS: W.length, thin, at, crown: q.tall ? [q.tall, wd, hi - q.tall, .8] : [(lo + hi) / 2, wd, (hi - lo) / 2, .1], H: hi, R: wd, r: 0, base: 0, low: !q.tall };
 }
 const finish1 = (g) => { let q; while (!(q = g.next()).done); return q.value; };
 
@@ -280,14 +280,14 @@ const LEAF_A = `float sprigA(vec3 uvl, out vec4 tx){ tx = texture(tSprig, uvl); 
 function leafMaterial(pull) {
   const key = 'leaf' + (pull ? 'p' : ''), m = patch(new THREE.MeshLambertMaterial({ alphaTest: .42, side: THREE.DoubleSide }), { key, noSnow: true, noRim: true, lampN: 'gLN', lampWrap: .7, uniforms: Object.assign({}, TREE_U), vDecl: LEAF_VD(pull, 0), vBegin: LEAF_VB(pull), vWorld: LEAF_VW(pull, 0),
     fDecl: 'varying float vCut, vLens; varying vec4 vS, vDp, vLt, vX; varying vec3 vN3; varying vec2 vRt; uniform highp sampler2DArray tSprig; uniform float uAutumn; vec4 gTx; vec3 gLN; float gSn;\n' + GLSL_HOLE + LEAF_A, fColor: `${CROWN_ALL}
-    float st = floor(vS.w), up2 = 0.; diffuseColor.a = sprigA(vS.xyz, gTx); gLN = normalize(vN3); gSn = 0.;
+    float st = floor(vS.w), sw = snowAt(vWp); diffuseColor.a = sprigA(vS.xyz, gTx); gLN = normalize(vN3); gSn = 0.;
     vec2 tl = gTx.rg * 2. - 1.; if (vX.x < 0.) tl.x = -tl.x; float shd = gTx.b, w = abs(vX.x);
     vec3 upV = vec3(viewMatrix[1][0], viewMatrix[1][1], viewMatrix[1][2]); vec2 upc = vec2(dot(upV.xy, vec2(vRt.y, -vRt.x)) * (vX.x < 0. ? -1. : 1.), dot(upV.xy, vRt));
-    if (st > 1.5) { diffuseColor.rgb = mix(vDp.rgb, vLt.rgb, .5 + .5 * tl.y); if (uSnow > .01) { vec2 o = upc * (5.5 / 512.); vec4 t2; float un = sprigA(vec3(vS.xy - o, vS.z), t2); float s2 = clamp(un, 0., 1.); gSn = uSnow * s2 * (1. - .8 * step(.42, diffuseColor.a) * (1. - s2)); diffuseColor.a = max(diffuseColor.a, un * uSnow * .98); gSn = uSnow * smoothstep(.25, .6, s2) * mix(.45, 1., vLt.a); } }
+    if (st > 1.5) { diffuseColor.rgb = mix(vDp.rgb, vLt.rgb, .5 + .5 * tl.y); if (sw > .01) { vec2 o = upc * (5.5 / 512.); vec4 t2; float un = sprigA(vec3(vS.xy - o, vS.z), t2); float s2 = clamp(un, 0., 1.); gSn = sw * s2 * (1. - .8 * step(.42, diffuseColor.a) * (1. - s2)); diffuseColor.a = max(diffuseColor.a, un * sw * .98); gSn = sw * smoothstep(.25, .6, s2) * mix(.45, 1., vLt.a); } }
     else { bool twig = shd < .17; float t = clamp((shd - .2) * 1.25, 0., 1.); t = clamp(t * .8 + (vLt.a - .5) * .5 + (w - .5) * .3 + .02, 0., 1.);
       vec3 c = mix(vDp.rgb, vLt.rgb, t); if (st > .5) c = shd < .48 ? vDp.rgb * (.55 + 1.1 * shd) : vLt.rgb * mix(.72, 1.05, smoothstep(.5, .95, shd)); else c *= mix(.62, 1.1, shd);
       if (twig) c = vec3(.085, .062, .042); diffuseColor.rgb = c;
-      if (uSnow > .01) { float s2 = smoothstep(.05, .55, dot(tl, upc) * .35 + gLN.y * .75 + vLt.a * .55 - .42 + (w - .5) * .4 + (shd - .6) * .5); gSn = uSnow * s2; } }
+      if (sw > .01) { float s2 = smoothstep(.05, .55, dot(tl, upc) * .35 + gLN.y * .75 + vLt.a * .55 - .42 + (w - .5) * .4 + (shd - .6) * .5); gSn = sw * s2; } }
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.85,.93), gSn * .94);`, fLight: '' });
   const base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base(sh, r);
     sh.vertexShader = sh.vertexShader.replace('vec4 worldPosition = v3w;', `vec4 worldPosition = v3w; ${pull ? 'if (crown.y > .01) { vec3 cc = v3m[3].xyz + vec3(0., crown.x, 0.) * length(v3m[1].xyz), el = vec3(crown.y, crown.z, crown.y) * length(v3m[1].xyz) * 1.12, o = (v3w.xyz - cc) / el, d = uSunDir / el; float a = dot(d, d), b = dot(o, d), c = dot(o, o) - 1., ds = b * b - a * c; worldPosition.xyz += uSunDir * (ds > 0. ? max(0., (-b + sqrt(ds)) / a) + .15 : .3); } else worldPosition.xyz += uSunDir * .12;' : 'worldPosition.xyz += uSunDir * .3;'}`);
@@ -442,31 +442,6 @@ class Forest {
 const _ffr = new THREE.Frustum(), _ffm = new THREE.Matrix4();
 
 /* ---------- rocks ---------- */
-const ROCK = ['#9a9790', '#8d8b88', '#a39c90', '#878a8c'];
-function rockGeo(v) { const k = new Kit('rock' + v); k.vary = .08; k.lump(.5, ROCK[v % 4], { det: 2, lump: .55, flat: .45, y: .16, sx: 1.1, sz: .9, facet: true, shade: .38 }); if (v % 2) k.lump(.26, ROCK[(v + 1) % 4], { det: 1, lump: .5, flat: .4, x: .42, y: .08, z: .2, facet: true, shade: .3 }); return k.build(); }
-/** A block of the living rock: worn square, broken faces. It stands on y0 and is w wide, h high, d deep. */
-function chunk(k, w, h, d, c, o) {
-  const g = new THREE.BoxGeometry(1, 1, 1, 3, 2, 2), p = g.getAttribute('position'), q = k.R() * 60; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)], m = Math.pow(Math.pow(Math.abs(v[0] * 2), 6) + Math.pow(Math.abs(v[1] * 2), 6) + Math.pow(Math.abs(v[2] * 2), 6), 1 / 6), n = 1 / m, e = (a, b) => (noise(v[0] * 2.3 + v[1] * 1.7 + q + a, v[2] * 2.3 - v[1] * 1.3 + q + b) - .5); p.setXYZ(i, v[0] * (.86 + .14 * n) * w + e(0, 3) * w * .2, (v[1] * (.9 + .1 * n) + .5) * h + e(9, 1) * h * .16, v[2] * (.86 + .14 * n) * d + e(4, 7) * d * .26); }
-  g.deleteAttribute('uv'); g.deleteAttribute('normal'); const f = THREE.mergeVertices(g).toNonIndexed(); f.computeVertexNormals(); return k.geo(f, c, o);
-}
-/** Ledges of rock standing out of a cliff: the front is +z (down the slope), the back is in the hill, the feet go well under the ground. */
-const CRAG = ['#8d857a', '#9b9284', '#7d776f', '#a69c8a'];
-/** The same rock as the face it stands in (10-land.js), lit on its own planes; grass creeps over its flat tops. */
-const cragMat = () => mats.crag || (mats.crag = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'crag', noPick: true, noRim: true, snow: .97, fDecl: V.GLSL_GROUND + V.GLSL_HOLE, fColor: V.HOLE_CUT + `
-    { vec3 nn = normalize(vWn); vec2 rq = abs(nn.y) > .7 ? vWp.xz * vec2(.11, .16) : vec2(vWp.x + vWp.z * nn.x, vWp.y * 1.5 + vWp.z * .4) * vec2(.12, .15); vec3 rc = rockCol(rq, vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013); float band = n1(vec2(vWp.x * .02 + vWp.z * .02, vWp.y * .32)); rc *= mix(vec3(.80,.79,.82), vec3(1.14,1.09,1.0), smoothstep(.34, .66, band));
-      float lum = dot(vColor.rgb, vec3(.34)) * 3.1; rc *= clamp(lum, .5, 1.3); float top = smoothstep(.72, .93, nn.y + (n2(vWp.xz * .7) - .5) * .5); rc = mix(rc, grassCol(vWp.xz, texture2D(tMaskB, mapUv(vWp.xz))) * .92, top * .85); diffuseColor.rgb = rc; }` }));
-const CRAGS = [[[-.42, -.2, .02, .95, 1.05, .8], [.46, -.42, .1, .85, .95, .8], [.1, .05, -.3, .8, .8, .6]], [[0, -.3, .06, 1.5, 1.0, .85], [-.35, .1, -.24, .8, .7, .6], [.62, -.55, .2, .55, .75, .6]], [[-.5, -.45, .14, .7, .9, .7], [.2, -.12, .0, .95, 1.1, .8], [.72, -.35, .04, .5, .9, .65]], [[0, -.05, -.05, .8, 1.3, .75], [-.55, -.45, .08, .6, .85, .65], [.5, -.5, .14, .7, .8, .7]]];
-function cragGeo(v) {
-  const k = new Kit('crag' + v), R = k.R, L3 = CRAGS[v % 4];
-  L3.forEach(([x, top, z, w, h, d], i) => { chunk(k, w, h, d, CRAG[(v + i) % 4], { x, y: top - h + .3, z, ry: (R() - .5) * .3, rz: (R() - .5) * .12, rx: -.06, shade: .42, top: '#b3a997', vary: .07 }); });
-  return k.build();
-}
-/** How high the ledges of a cliff come at x, y (map cells), or -Infinity: whoever climbs it goes over them (94-garden-zz-7leap.js). */
-V.cragTop = (x, y) => {
-  const z = y * ZS, i0 = Math.floor(x / TILE), j0 = Math.floor(y / TILE); let top = -Infinity; if (!tileGen.length) return top;
-  for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const t = tileOf(i, j); for (let v = 0; v < 4; v++) for (const s of t['crag' + v] || []) { const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 4 || V.clearings.length && V.cleared(s.x, s.z)) continue; const m = s.m, l = (dx * m[0] + dz * m[2]) / (m[0] * m[0] + m[2] * m[2]), n = (dx * m[8] + dz * m[10]) / (m[8] * m[8] + m[10] * m[10]); for (const [cx, up, cz, w, , d] of CRAGS[v]) if (Math.abs(l - cx) < w * .5 && Math.abs(n - cz) < d * .5) top = Math.max(top, m[13] + (up + .3) * m[5]); } }
-  return top;
-};
 function stoneRun(k, pts, h, w, c, seed, broken) {   // a wall of stones laid along a line, in courses
   const R = rng(seed); let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], (pts[i][1] - pts[i - 1][1]) * ZS); const walk = (d) => { for (let i = 1; i < pts.length; i++) { const dx = pts[i][0] - pts[i - 1][0], dz = (pts[i][1] - pts[i - 1][1]) * ZS, l = Math.hypot(dx, dz); if (d <= l || i === pts.length - 1) { const t = l ? d / l : 0; return [pts[i - 1][0] + dx * t, pts[i - 1][1] * ZS + dz * t, Math.atan2(-dz, dx)]; } d -= l; } };
   const ch = .2, rows = Math.max(1, Math.round(h / ch)); for (let r = 0; r < rows; r++) { let d = r % 2 ? -.12 : 0; while (d < len) { const sl = .26 + R() * .22, m = d + sl / 2; d += sl; if (m > len) break; const top = broken ? h * (.35 + .85 * noise(m * .55 + pts[0][0] * 3, pts[0][1])) : h; if ((r + .6) * ch > top) continue; const [x, z, a] = walk(clamp(m, 0, len)); const nd = Math.max(1, Math.round(w / .42)); for (let q = 0; q < nd; q++) { const o = ((q + .5) / nd - .5) * w * (1 - r / rows * .15); k.box(sl * .97, ch * .96, w / nd * (.9 + R() * .14), c[Math.floor(R() * c.length)], { x: x + Math.sin(a) * o, z: z + Math.cos(a) * o, y: V.height(x, z / ZS) - .06 + r * ch + (nd > 1 ? R() * .02 : 0), ry: a + (R() - .5) * .06, r: .045, vary: .1, shade: .15, lite: 1 }); } } }
@@ -494,15 +469,11 @@ V.parts.push({ name: 'nature', build(S) {
   V.treeSites = []; tileKinds.clear(); tiles.clear(); tileGen.length = 0; tileAt = null; const D = GardenIslandLayout.data, T = D.things, R = rng('wild'), F = V.forest = new Forest(S.things);
   // every tree is a row of the map: its trunk is what your feet meet
   for (const r of T.rows) { const k = T.kinds[r[0]]; if ((k === 'great-oak' || k === 'big-trunk') && !r[4]) { F.add(k === 'great-oak' ? k : 'old-giant', r[1], r[2], { s: 1, age: 'grown', ry: (r[3] || 0) * -Math.PI / 180 }); V.treeSites.push([r[1], r[2]]); continue; } if (!k.startsWith('tree-') || r[4]) continue; const n = k.slice(5), sp = TREE_AS[n] || n; if (SPECIES[sp]) { F.add(sp, r[1], r[2], { s: (r[7] || 1) * (.94 + .2 * hash2(r[1] * 8 | 0, r[2] * 8 | 0)) }); V.treeSites.push([r[1], r[2]]); } }
-  for (let i = 0; i < 1500; i++) { const e = R() < .5, x = e ? -19 + R() * 18 : -19 + R() * 280, y = e ? -19 + R() * 280 : -19 + R() * 18; if (L.seaDist(x, y) < 2.5 || L.freshDist(x, y) < 1 || fbm(x * .15, y * .15, 3) < .45) continue; F.add(y < 0 || R() < .4 ? 'pine' : 'beech', x, y, { s: .9 + R() * .3 }); }   // the hills beyond
-  [0, 1, 2].forEach(v => V.strew('rock' + v, [{ geo: rockGeo(v), mat: mats.solid }], { reach: 34, room: 260 }));
-  const inMap = (x, y) => x > .5 && y > .5 && x < 255.5 && y < 255.5;
+  const W0 = GARDEN_WORLD.cols, H0 = GARDEN_WORLD.rows; for (let i = 0; i < 1500 * (W0 + H0) / 512; i++) { const e = R() * (W0 + H0) < H0, x = e ? -19 + R() * 18 : -19 + R() * (W0 + 24), y = e ? -19 + R() * (H0 + 24) : -19 + R() * 18; if (L.seaDist(x, y) < 2.5 || L.freshDist(x, y) < 1 || fbm(x * .15, y * .15, 3) < .45 || V.height(x, y) > 27) continue; F.add(y < 0 || R() < .4 ? 'pine' : 'beech', x, y, { s: .9 + R() * .3 }); }   // the hills beyond
+  const inMap = (x, y) => x > .5 && y > .5 && x < W0 - .5 && y < H0 - .5;
   V.strewer((x0, y0, R, put) => { for (let i = 0; i < 74; i++) { const x = x0 + R() * TILE, y = y0 + R() * TILE; if (!inMap(x, y)) continue; const m = L.freshDist(x, y), e = L.seaDist(x, y); if (!(m > -.35 && m < .35 || e > -.4 && e < .5 && R() < .5) || V.maskAt(x, y).way > .3) continue; put('rock' + i % 3, x, y, { s: .22 + R() * .32, ry: R() * 6, sink: .03 }); } });
   // the faces of the cliffs: ledges wherever the hill is too steep to walk, never where there is a way up it, nor in a stream
-  [0, 1, 2, 3].forEach(v => V.strew('crag' + v, [{ geo: cragGeo(v), mat: cragMat() }], { reach: 46, room: 420, cast: true }));
-  const ways = gardenLinks().flatMap(l => l.a.layer === 0 || l.b.layer === 0 ? [[l.a.x, l.a.y, l.b.x, l.b.y]] : []), offWay = (x, y) => ways.every(([a, b, c, d]) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a + u * t - x, b + v * t - y) > 1.7; }), foot = (x, y) => typeof _m6Sdf === 'function' ? _m6Sdf(_m6Data().sdf[0], x, y) : 1;
-  V.strewer((x0, y0, R, put) => { const st = .7; for (let j = 0; j < TILE / st; j++) for (let i = 0; i < TILE / st; i++) { const a = R(), b = R(), c = R(), e = R(), x = x0 + (i + .2 + a * .6 + (j & 1) * .5) * st, y = y0 + (j + .2 + b * .6) * st; if (!inMap(x, y)) continue; const gx = (V.height(x + .35, y) - V.height(x - .35, y)) / .7, gz = (V.height(x, y + .35) - V.height(x, y - .35)) / (.7 * ZS), g = Math.hypot(gx, gz); if (g < 1.05 || c > .86) continue; const ux = gx / g, uz = gz / g, drop = V.height(x + ux, y + uz / ZS) - V.height(x - ux, y - uz / ZS), s = clamp(drop / 3, .32, 1.05) * (.7 + e * .5);
-      if (foot(x, y) > -.12 || foot(x - ux * s * .45, y - uz * s * .45 / ZS) > .02 || L.freshDist(x, y) < .9 + s * .5 || V.maskAt(x, y).way > .1 || V.busy(x, y, .5) || !offWay(x, y)) continue; put('crag' + ((a * 97 | 0) % 4), x, y, { s, ry: Math.atan2(-ux, -uz) + (b - .5) * .5, sink: .12 * s, tint: .92 + c * .2 }); } });
+  if (V.strewRock) V.strewRock(inMap);
   V.buildFlowers();
 }, frame() { strewn(); const F = V.forest; if (F) { F.work(V.frame < 4 ? 900 : 2.2, V.frame < 4 ? 46 : 0); F.update(); } } });
 const inPoly = V.inPoly = (x, y, p) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
