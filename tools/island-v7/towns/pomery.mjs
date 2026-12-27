@@ -25,3 +25,5 @@ export const ROWS = [
 export const MARKS = [['chapel', 'po-chapel', 229.7, 166.9, 270, 'Saint Pip’s', [4.4, 6.2]], ['maypole', 'po-maypole', 233.2, 172.3, 0, 'The Maypole', [.8, .8]], ['well', 'po-well', 237.4, 164.2, 0, 'The Square Well', [1.6, 1.6]]];
 export const TREES = [['apple', 235.2, 165.8], ['apple', 232, 174.2], ['willow', 250.8, 165.2], ['apple', 226.4, 158.6], ['apple', 246.6, 174.8]];
 export const SPOTS = [['po-stalls', 'market-row', 239.8, 166.4, 180, 2.2], ['po-tables', 'cafe', 243.4, 163.4, 90, 1.4], ['po-may', 'gathering', 233.2, 172.3, 0, 2.1], ['po-fiddle', 'busker', 234.6, 162.4, 270, 1], ['po-pomace', 'yard', 242.8, 168, 0, 1.1]];
+/** How its houses are built (src/vale3d/52-city-5looks.js). */
+export const LOOK = 'orchard';

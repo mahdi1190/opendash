@@ -20,7 +20,7 @@ export function makeLots(C = CITY) {
       const pick = TONES[style] || ALL; let k = Math.floor(hash(id + 'tone') * pick.length), tone = pick[k]; if (tone === was) tone = pick[(k + 1) % pick.length]; was = tone;
       const W = len(poly[0], poly[1]), u = o.passage ? .28 : W < 4.1 ? (hash(id + 'door') < .5 ? .3 : .7) : use === 'home' ? (hash(id + 'door') < .5 ? .27 : .73) : .5, dp = lerp(poly[0], poly[1], u), dx = poly[1][0] - poly[0][0], dz = poly[1][1] - poly[0][1], l = Math.hypot(dx, dz), out1 = [dz / l, -dx / l];
       const c = centre(poly), s = (dp[0] + out1[0] - c[0]) ** 2 + (dp[1] + out1[1] - c[1]) ** 2 > (dp[0] - out1[0] - c[0]) ** 2 + (dp[1] - out1[1] - c[1]) ** 2 ? 1 : -1, step = [dp[0] + out1[0] * s * .9, dp[1] + out1[1] * s * .9];
-      const { id: own, homes, ...opts } = o;
+      const { id: own, homes, ...opts } = { ...(C.LOOK ? { look: C.LOOK } : {}), ...o };
       out.push({ id, block: r.id, poly, fronts, backs, h: Math.round(high(...C.unbend(...step)) * 100) / 100, floors, style, tone, use, name: name || '', door: { e: 0, u }, homes: homes ?? (use === 'home' ? 1 : use === 'flats' ? 2 : 1), roof: { 'step-gable': 'gable-front', 'bell-gable': 'gable-front', timber: 'gable-front', narrow: 'gable-front', warehouse: 'gable-front', 'corner-turret': 'turret' }[style] || 'along', own: own || '', opts, doorAt: r3(dp), step: r3(step), wide: W, deep: len(lerp(poly[0], poly[1], .5), lerp(poly[3], poly[2], .5)) });
     });
   }
