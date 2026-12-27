@@ -55,7 +55,7 @@ function _gb2Stamp(v, store) {
   let s = (store ? 's' : 'p') + '|' + _gb2.tab + '|' + _gb2.page + '|' + v.size + '|';
   for (const e of v.slots) s += e ? (e.i || e.u) + '*' + (e.n || 1) + ',' : '-,';
   if (store) { for (const k in v.home) { const r = gardenB2Class(k); if (r && r.tab === _gb2.tab) s += k + '=' + v.home[k] + ';'; } s += '|' + GB2_TABS.map(t => t.id + Object.keys(v.home).filter(k => { const r = gardenB2Class(k); return r && r.tab === t.id; }).length).join(',') + '|k' + _gb2Kept0().signature; return { base: s, sel: '' }; }
-  s += '|c' + (_gb2ChestOut() ? 1 : 0) + '|k' + _gb2Kept0().rows.length + '|h' + (_gb2ChestAtHome(v) ? 1 : 0) + '|in' + _gb2HandItem();
+  s += '|n' + _gb2.gotN + '.' + _gb2.fresh.size + '|c' + (_gb2ChestOut() ? 1 : 0) + '|k' + _gb2Kept0().rows.length + '|h' + (_gb2ChestAtHome(v) ? 1 : 0) + '|in' + _gb2HandItem();
   const e = v.slots[_gb2.sel]; let sel = String(_gb2.sel);
   if (e && e.i) sel += '|h' + (v.home[e.i] || 0) + '|' + gardenB2SlotActs(e, gardenB2SlotCtx(e, false)).map(r => r.id).join(',');
   return { base: s, sel };
@@ -64,7 +64,7 @@ function gardenB2Pockets(box) {
   if (!gardenB2On()) return false;
   let el = box.querySelector(':scope > .gd-bagpop');
   if (!_gh.bag) {
-    if (el) { const focused = el.contains(document.activeElement); el.remove(); if (focused) box.focus({ preventScroll: true }); }
+    if (el) { const focused = el.contains(document.activeElement); _gb2.fresh.clear(); el.remove(); if (focused) box.focus({ preventScroll: true }); }
     _gb2.panel = 'pockets'; _gb2.popKey = ''; _gb2.at = null;
     return true;
   }
@@ -82,7 +82,7 @@ function gardenB2Pockets(box) {
     return true;
   }
   const v = gardenB2View(), store = _gb2.panel === 'store';
-  if (fresh && !store) { const hand = _gb2HandSlot(v.slots), chest = v.slots.findIndex(e => e && e.i === 'decor:storage-chest'); _gb2.sel = hand != null ? hand : !_gb2ChestOut() && chest >= 0 ? chest : v.slots.findIndex(Boolean); }
+  if (fresh && !store) { const hand = _gb2HandSlot(v.slots), chest = v.slots.findIndex(e => e && e.i === 'decor:storage-chest'); const got = _gb2Order(v).mine[0], e0 = got != null && v.slots[got]; _gb2.sel = hand != null ? hand : e0 && _gb2.fresh.has(e0.i) ? got : !_gb2ChestOut() && chest >= 0 ? chest : v.slots.findIndex(Boolean); }
   if (_gb2.sel >= v.size) _gb2.sel = -1;
   const st = _gb2Stamp(v, store);
   if (!fresh && el.firstChild && _gb2.popKey === st.base) {
@@ -96,7 +96,7 @@ function gardenB2Pockets(box) {
   _gb2.popKey = st.base; _gb2.popSel = st.sel;
   const focusKey = el.contains(document.activeElement) ? document.activeElement.dataset.gb2k || '' : '';
   el.textContent = ''; el.classList.remove('gb2-build'); el.classList.toggle('gb2-store', store); el.classList.toggle('gb2-pockets', !store);
-  const head = _gb2El('div', 'gb2-head'), pic = _gb2El('span', 'gb2-head-pic'), title = _gb2El('h2', '', store ? 'Your storage' : 'Your pockets'), cap = _gb2El('span', 'gb2-cap', `${v.used} of ${v.size} pockets used`), x = _gb2El('button', 'gb2-x');
+  const head = _gb2El('div', 'gb2-head'), pic = _gb2El('span', 'gb2-head-pic'), title = _gb2El('h2', '', store ? 'Your storage' : 'Your pockets'), cap = _gb2El('span', 'gb2-cap', _gb2Cap(v)), x = _gb2El('button', 'gb2-x');
   pic.innerHTML = store ? gardenIconSvg('storage-chest', { kind: 'decor', px: 40 }) : _GH_GLYPH.bag; pic.setAttribute('aria-hidden', 'true');
   title.id = 'gb2-title'; x.type = 'button'; x.dataset.gb2k = 'close'; x.setAttribute('aria-label', store ? 'Close your storage' : 'Close your pockets'); x.innerHTML = icon('x');
   x.onclick = () => _gb2Close(box);
@@ -121,16 +121,28 @@ function _gb2SlotBtn(v, s, store) {
     return b;
   }
   if (!e || !e.i) { b.setAttribute('aria-label', 'An empty pocket'); if (!store) b.setAttribute('aria-selected', String(_gb2.sel === s)); return b; }
-  const name = gardenB2Name(e.i), stars = _gb2Stars(e.i), hand = !store && _gb2HandItem() === e.i && _gb2HandSlot(v.slots) === s;
-  b.innerHTML = gardenB2Svg(e.i, 40) + (e.n > 1 ? `<i class="gb2-n">${e.n}</i>` : '') + (stars ? `<i class="gb2-star" aria-hidden="true">${stars}</i>` : '') + (hand ? '<i class="gb2-inhandmark" aria-hidden="true"></i>' : '');
-  b.setAttribute('aria-label', `${name}${stars ? ' (' + stars.length + ' star)' : ''}, ${e.n}${hand ? ', in your hand' : ''}${store ? '. Put it away' : ''}`);
+  const name = gardenB2Name(e.i), stars = _gb2Stars(e.i), hand = !store && _gb2HandItem() === e.i && _gb2HandSlot(v.slots) === s, fresh = !store && _gb2.fresh.has(e.i);
+  b.innerHTML = gardenB2Svg(e.i, 40) + (e.n > 1 ? `<i class="gb2-n">${e.n}</i>` : '') + (stars ? `<i class="gb2-star" aria-hidden="true">${stars}</i>` : '') + (hand ? '<i class="gb2-inhandmark" aria-hidden="true"></i>' : '') + (fresh ? '<i class="gb2-new" aria-hidden="true">new</i>' : '');
+  b.setAttribute('aria-label', `${fresh ? 'New: ' : ''}${name}${stars ? ' (' + stars.length + ' star)' : ''}, ${e.n}${hand ? ', in your hand' : ''}${store ? '. Put it away' : ''}`);
   b.setAttribute('data-tip', store ? `${name}: put it away` : name);
   b.draggable = true;
   if (!store) b.setAttribute('aria-selected', String(_gb2.sel === s));
   if (hand) b.classList.add('is-hand');
   return b;
 }
+/** The pockets in the order they are shown: yours (the newest first), the lent stacks of the test version, the empty ones. */
+function _gb2Order(v) {
+  const mine = [], lent = [], none = []; for (let s = 0; s < v.size; s++) { const e = v.slots[s]; (!e ? none : gardenB2Mine(e, v.w) ? mine : lent).push(s); }
+  const at = (s) => _gb2.got.get(v.slots[s].i) || 0; mine.sort((a, b) => at(b) - at(a) || a - b); return { mine, lent, none };
+}
+function _gb2Cap(v) { const O = _gb2Order(v), n = O.mine.length; return gardenPaceStock() ? `${n ? n + (n === 1 ? ' pocket' : ' pockets') + ' of your own things' : 'Nothing of your own yet'}, room for ${v.size - n} more` : `${v.used} of ${v.size} pockets used`; }
 function _gb2DrawPockets(el, v) {
+  if (gardenPaceStock()) {   // (the test version: your own things are not lost among the endless ones)
+    const O = _gb2Order(v), parts = _gb2El('div', 'gb2-parts'), put = (list, words) => { const g = _gb2El('div', 'gb2-grid gb2-pkgrid gb2-c10'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', words); for (const s of list) g.appendChild(_gb2SlotBtn(v, s, false)); parts.appendChild(g); };
+    put(O.mine.concat(O.none.slice(0, (Math.floor(O.mine.length / 10) + 1) * 10 - O.mine.length)), 'Your own things');
+    if (O.lent.length) { const h = _gb2El('h3', 'gb2-lent'); h.innerHTML = '<b>The storeroom</b> <span>as much as you like, in this test version</span>'; parts.appendChild(h); put(O.lent, 'The storeroom'); }
+    el.appendChild(parts); const det = _gb2El('div', 'gb2-detail'); det.setAttribute('aria-live', 'polite'); el.appendChild(det); _gb2Detail(det, v); _gb2Foot(el, v); return;
+  }
   const grid = _gb2El('div', 'gb2-grid gb2-pkgrid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Your pockets');
   grid.classList.add('gb2-c10');
   for (let s = 0; s < v.size; s++) grid.appendChild(_gb2SlotBtn(v, s, false));
@@ -282,7 +294,7 @@ function _gb2Bind(el) {
     const t = ev.target; if (!t || !t.closest) return;
     const slot = t.closest('.gb2-slot');
     if (slot && /^Arrow(Left|Right|Up|Down)$/.test(ev.key)) {
-      const grid = slot.parentElement, all = [...grid.querySelectorAll(':scope > .gb2-slot')], i = all.indexOf(slot), cols = Math.max(1, Number(getComputedStyle(grid).getPropertyValue('--cols')) || 10);
+      const grid = slot.parentElement, all = [...(_gb2.panel === 'store' ? grid.querySelectorAll(':scope > .gb2-slot') : el.querySelectorAll('.gb2-pkgrid > .gb2-slot'))], i = all.indexOf(slot), cols = Math.max(1, Number(getComputedStyle(grid).getPropertyValue('--cols')) || 10);
       const n = ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowUp' ? i - cols : i + cols;
       if (n >= 0 && n < all.length) { ev.preventDefault(); ev.stopPropagation(); all[n].focus({ preventScroll: true }); if (_gb2.panel !== 'store' && all[n].dataset.s != null) { _gb2.sel = Number(all[n].dataset.s); _ghBag(); } }
       return;

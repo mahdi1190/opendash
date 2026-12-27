@@ -60,7 +60,7 @@ function gardenGooseFrame(dt) {
   if (d > 15 && G.step !== 'go') { _gwk.g = null; _gwk.next = now + 2500; return null; } if (G.step === 'go' && (d < .4 || !go || now > G.end)) { G.fade = (G.fade || 1) - dt * 1.6; if (G.fade <= 0) { _gwk.g = null; _gwk.next = now + 60000; return null; } }
   if (now > G.honk) { G.honk = now + (G.step === 'wait' ? 6500 : 3800) + (now % 1700); G.cry = now; if (Math.hypot(dx, dy) < 14) gardenSfx('goose'); } return G;
 }
-function gardenWorkRows(px, py) { if (typeof gardenFirstStep === 'function' && gardenFirstStep()) return gardenFirstRows(px, py); const G = _gwk.g; if (!G || !G.parcel || _gwk.card || Math.hypot(G.x - px, (G.y - py) * .8) > 1.9) return []; return [{ key: 'goose', act: 'goose', words: 'Take the parcel from the goose', icon: 'package', src: 'goose', x: G.x, y: G.y, stand: { x: px, y: py }, promptY: G.y - 1.2, pri: 4, run: () => { gardenWorkOpen(); return true; } }]; }
+function gardenWorkRows(px, py) { if (typeof gardenFirstStep === 'function' && gardenFirstStep()) return gardenFirstRows(px, py); const G = _gwk.g; if (!G || !G.parcel || _gwk.card || Math.hypot(G.x - px, (G.y - py) * .8) > 1.9) return []; return [{ key: 'goose', act: 'goose', words: 'Take the parcel from the goose', icon: 'package', src: 'goose', x: G.x, y: G.y, promptY: G.y - 1.2, pri: .3, /* (she follows you all day: a door, a tram, a tool come before her; turn to her and she is first) */ run: () => { gardenWorkOpen(); return true; } }]; }
 
 /* ---------- the card ---------- */
 /** What is growing that a reminder would be of use for: the next to be ripe. */

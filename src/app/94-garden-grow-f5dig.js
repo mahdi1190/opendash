@@ -113,7 +113,7 @@ function _gdigLift(p) {
   else if (F.kind === 'fos') { i[F.item] = 1; kind = 'fos'; id = F.item.slice(4); title = typeof gardenB2Name === 'function' ? gardenB2Name(F.item) : 'A bone'; sub = 'The museum would like that.'; }
   else { const c = 18 + Math.floor(p.r() * 40), pool = _gdSeedPool(q => q.rarity !== 'common'), q = pool[Math.floor(p.r() * pool.length)]; pay.c = c; if (q) i['seed:' + q] = 1; kind = 'tin'; id = 'tin'; title = 'Somebody’s savings tin'; sub = `${c} coins${q ? ' and a packet of ' + gardenPlant(q).name.toLowerCase() + ' seeds' : ''}`; }
   _gsoLed('fs.d', { i, c: pay.c, x: 3, n: 1 }); _gdSave(); _gdig.nearT = 0; if (F.kind === 'fos') { try { _gpFossilCheck(); } catch (e) { /* no skeleton yet */ } }
-  if (D) { const h = _gdigHave(D.set).filter(Boolean).length, n = D.set.lines.length; sub = `${D.set.name}: ${h} of ${n} pieces`; say = D.set.lines[D.i]; _gdig.offer = performance.now() + 20000; _gdig.open = D.set.id; }
+  if (D) { const h = _gdigHave(D.set).filter(Boolean).length, n = D.set.lines.length; sub = `${D.set.name}: ${h} of ${n} pieces`; say = D.set.lines[D.i]; _gdig.offer = performance.now() + 20000; _gdig.offerAt = [_gw.px, _gw.py]; _gdig.open = D.set.id; }
   gardenGrowDo('diglift', 1100, { x: p.cx, y: p.cy, id: F.item || 'tin' }); gardenSfx('digfind');
   const V3 = typeof Vale3D !== 'undefined' ? Vale3D : null; if (V3 && V3.moment) setTimeout(() => { try { V3.moment(kind, id, 3600, { title, sub, svg: gardenDigSvg(F.item || 'tin', 60), rank: D ? 2 : 1 }); } catch (e) { _gdigSay(title + '. ' + sub, 'sparkles'); } }, 620); else _gdigSay(title + '. ' + sub, 'sparkles');
   if (say && say.length > title.length + 2) setTimeout(() => gardenMessage(say, { ambient: true, source: 'dig', icon: 'sparkles' }), 4300);
@@ -149,7 +149,7 @@ function gardenDigKey(ev, down) {
 function gardenDigRows() {
   if (!gardenDigOn()) return []; const A = _gdigAim(), row = (words, x, y, pri, run) => ({ key: 'dig:' + words, act: 'dig', words, name: '', x, y, src: 'dig', pri, promptY: y - 1.5, run }), out = [];
   if (A) { const p = A.pit, words = !p ? A.spot ? 'Dig here' : 'Dig a hole' : p.phase === 'dig' ? 'Keep digging' : p.phase === 'brush' ? 'Brush it clean' : 'Lift it out'; out.push(row(words, A.x + .5, A.y + .5, A.pit ? 3 : A.spot ? _gdigTool() ? 2 : 1 : -.6, () => _gdigStart(A))); }
-  if (_gdig.offer > performance.now() && !_gdig.table) out.push(row('Fit the pieces together', _gw.px, _gw.py + .02, A ? -.7 : .4, () => { _gdig.offer = 0; gardenDigTable(true, _gdig.open); }));
+  if (_gdig.offer > performance.now() && !_gdig.table && _gdig.offerAt && Math.hypot(_gdig.offerAt[0] - _gw.px, _gdig.offerAt[1] - _gw.py) < 2.5) out.push(row('Fit the pieces together', _gw.px, _gw.py + .02, A ? -.7 : .4, () => { _gdig.offer = 0; gardenDigTable(true, _gdig.open); }));
   return out;
 }
 /** Each frame while the garden is open (src/vale3d/65j-grow-dig.js calls it). */

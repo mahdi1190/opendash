@@ -121,7 +121,7 @@ const _GWILD_CRAWL = Object.freeze({ way: 'dash', go: .75, sit: [1.2, 4], far: 1
 const _gwb4Wind = () => (typeof gardenFarmWind === 'function' ? gardenFarmWind() : null);
 /** How uneasy you make it this moment, per second (0: not at all). d: units between you. */
 function _gwb4Scare(b, d) {
-  const moving = _gw.moving, creep = _gw.sneak || !!_gw.netting, dx = b.x - _gw.px, dy = (b.y - _gw.py) * .8, noise = moving ? (creep ? .3 : (_gw.keys && _gw.keys.has('shift') ? 2.1 : 1.15)) : .1; let r = (1.1 + .42 * b.def.skit) * (.45 + noise) * (typeof gardenSetOn === 'function' && gardenSetOn('step') ? .67 : 1), k = 1;
+  const moving = _gw.moving, creep = _gw.sneak || !!_gw.netting, dx = b.x - _gw.px, dy = (b.y - _gw.py) * .8, noise = moving ? (creep ? .3 : (_gw.keys && _gw.keys.has('shift') ? 2.1 : 1.15)) : .1; let r = (1.1 + .42 * b.def.skit) * (.45 + noise) * (typeof gardenSetOn === 'function' && gardenSetOn('step') ? .67 : 1) * (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug' ? .5 : 1), k = 1;
   const w = _gwb4Wind(); if (w && d > .1) { const s = Math.hypot(w[0], w[1]); if (s > .05) k *= 1 + .55 * Math.min(1, s) * (dx * w[0] + dy * w[1]) / (d * s); }   // (your scent on the wind: worse when it blows from you to it)
   const L = _gwild.sun; if (L && L.len > .2 && d < L.len + .5 && dx * L.x + dy * L.z > .82 * d) k *= 1.6;   // (your shadow falls on it)
   if (b.at !== 'lamp' && L && L.lantern && !(typeof gardenSetOn === 'function' && gardenSetOn('lamp'))) k *= 1.25; if (b.at === 'lamp') r *= .8; if (b.orbit) r *= .8;
