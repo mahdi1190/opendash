@@ -58,7 +58,7 @@ function gardenRideRows() {
   } return out;
 }
 /** What the board at a stop says: where it goes from here and when it is there. */
-function gardenRideTimes(R, i) { const L = R.stops.map((s, k) => [s, k, R.due(k, _rideT(R, 0) + R.due(i, _rideT(R, 0)))]).filter(r => r[1] !== i).sort((a, b) => a[2] - b[2]).slice(0, 4), d = R.due(i, _rideT(R, 0)); try { gardenToast(`${R.stops[i].name}. ${R.Name} ${d < 1.5 ? 'is here' : 'comes in ' + _rideClock(d)}${L.length ? ', then goes to ' + L.map(r => r[0].name).join(', ') : ''}.`, { icon: R.icon || 'map-pin' }); } catch (e) { /* quiet */ } }
+function gardenRideTimes(R, i) { const seen = new Set([R.stops[i].name, '']), L = R.stops.map((s, k) => [s, k, R.due(k, _rideT(R, 0) + R.due(i, _rideT(R, 0)))]).sort((a, b) => a[2] - b[2]).filter(r => !seen.has(r[0].name) && seen.add(r[0].name)).slice(0, 4), N = _rideNext(R, i); try { gardenToast(`${R.stops[i].name}. ${N.words}.${L.length ? ' This line stops at ' + L.map(r => r[0].name).join(', ').replace(/, ([^,]+)$/, ' and $1') : ''}.`, { icon: R.icon || 'map-pin' }); } catch (e) { /* quiet */ } }
 
 /* ---------- on and off ---------- */
 function gardenRideOn(R, car, part, seat) {
