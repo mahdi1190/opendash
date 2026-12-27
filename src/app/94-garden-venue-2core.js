@@ -7,7 +7,7 @@
        act(R, s, k, a)          the host: null = not now. { a, wait (or until()), then } = everyone plays the move (play), and after `wait` ms the host runs then(). { now: 1 } = done at once
        play(R, s, k, a, z)      every page: show the move (3D reads R.fx)      think(R, s)   the host: a villager's move { k, a } or null
        state(R) -> ints   read(R, b)        tick(R, dt) the host, 20 times a second       places(R) -> place per seat, or stars(R) -> 0..3
-       note(R, s)               the record's number for that seat              heard(R, s, k, a)   a word for one player's eyes only
+       note(R, s)               the record's number for that seat              run(R)   every page: carry the shown move on (time, not frames)      heard(R, s, k, a)   a word for one player's eyes only
      A round R: { i, g, u, ph 'open'|'play'|'end', r, q, s (whose turn), t0, seats: [{ w (friend's slot, 0 the host, -1 a villager), f, rdy, sc, x }], st, fx }
    Friends: gl:vn (see the rules file). State goes out on every change and every 4 s; a guest who hears nothing for 18 s puts the round away.
    ============================================================ */
@@ -45,14 +45,14 @@ function _vnHostHear(w, fid, v) {
 function _vnGuestHear(v) {
   let R = _vn.on.get(v.i); const now = _vnNow(); if (v.e === 'stop') { if (R) _vnDrop(R); return; }
   if (v.e === 'state') {
-    if (!R || R.r !== v.r || R.g !== v.g) { if (R) _vnDrop(R, 1); R = { i: v.i, g: v.g, u: v.u || 0, r: v.r, seats: [], ph: 'open', q: 0, s: -1, t0: now, st: null, fx: null, guest: 1, born: now }; _vn.on.set(v.i, R); }
-    R.heard = now; if (R.busy > now + 60 && v.q === R.q && v.ph !== 'open') { R.pend = v; return; } _vnTake(R, v); return;
+    if (!R || R.r !== v.r || R.g !== v.g) { if (R) _vnDrop(R, 1); R = { i: v.i, g: v.g, u: v.u || 0, r: v.r, seats: [], ph: 'open', q: 0, s: -1, t0: now, st: null, fx: null, guest: 1, born: now }; _vn.on.set(v.i, R); _vnLoop(); }
+    R.heard = now; if (R.busy > now + 60 && v.q === R.q && v.ph !== 'open') { if (!R.pend) R.pendAt = now; R.pend = v; return; } _vnTake(R, v); return;
   }
   if (!R || v.r !== R.r) return; R.heard = now; const I = _vn.impl[R.g];
   if (v.e === 'go') { if (R.pend) { const p = R.pend; R.pend = null; _vnTake(R, p); } R.q = v.q; R.busy = now + 60000; I.play(R, v.w, v.k, v.a, v.z || 0); if (R.fx && R.fx.wait) R.busy = now + R.fx.wait; vnSay(R, 'go'); } else if (v.e === 'see' && I.heard) I.heard(R, vnMe(R), v.k, v.a);
 }
 function _vnTake(R, v) {
-  const I = _vn.impl[R.g], was = R.ph, turn = R.s; R.ph = v.ph; R.q = v.q; R.s = v.s; if (was !== v.ph || Math.abs(vnAge(R) - v.t) > 400) R.t0 = _vnNow() - v.t; R.seats = v.l.map(l => ({ w: l[0], f: l[1], rdy: l[2], sc: l[3], x: l[4] })); R.busy = 0;
+  const I = _vn.impl[R.g], was = R.ph, turn = R.s; R.ph = v.ph; R.q = v.q; R.s = v.s; if (was !== v.ph || Math.abs(vnAge(R) - v.t) > 400) R.t0 = _vnNow() - v.t; R.seats = v.l.map(l => ({ w: l[0], f: l[1], rdy: l[2], sc: l[3], x: l[4] })); R.busy = 0; if (!VENUE_GAMES[R.g].live) R.fx = null;   // (the move is over: the state after it is here)
   if (v.ph !== 'open') { if (!R.st) R.st = I.blank ? I.blank(R) : {}; I.read(R, v.b); } if (was !== v.ph) _vnPhase(R, was); else if (turn !== R.s) vnSay(R, 'turn');
 }
 
@@ -104,7 +104,7 @@ function _vnTick() {
   if (!_vn.on.size) { clearInterval(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
   for (const R of [..._vn.on.values()]) {
     const I = _vn.impl[R.g], G = VENUE_GAMES[R.g];
-    if (R.guest) { if (R.pend && (now >= R.busy || R.fx && R.fx.wait && R.fx.t * 1000 >= R.fx.wait)) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
+    if (R.guest) { if (R.fx && I.run) I.run(R); if (R.pend && (now >= R.busy || R.fx && R.fx.wait && R.fx.t * 1000 >= R.fx.wait || now - R.pendAt > 2500)) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
     if (R.ph === 'open') _vnMaybeGo(R);
     else if (R.ph === 'play') {
       if (R.then && (R.then.until ? R.then.until() : now >= R.then.at)) { const f = R.then.f; R.then = null; R.idleAt = now; try { if (f) f(); } catch (e) { console.error('[venue]', R.g, e); } vnDirty(R); }
@@ -132,7 +132,7 @@ function vnPlaces(R) { const I = _vn.impl[R.g]; if (I.places) return I.places(R)
 function vnCoinsToday() { const led = _gdG().led, p = 'vn.' + _gdToday() + '.'; let n = 0; for (const k in led) if (k.startsWith(p)) n += led[k].c || 0; return n; }
 const _VN_STEPS = Object.freeze([[1, { 'mat:timber': 2 }], [5, { 'mat:stone': 3 }], [15, { 'mat:timber': 6 }], [40, { 'mat:stone': 10 }]]);
 function _vnPay(R) {
-  const s = vnMe(R); if (s < 0 || R.pays) return; R.pays = 1; const G = VENUE_GAMES[R.g], I = _vn.impl[R.g], P = vnPlaces(R), stars = I.stars ? I.stars(R) : 0, friends = R.seats.some((q, n) => n !== s && q.w >= 0), won = G.coop ? stars >= 2 : R.seats.length > 1 ? P[s] === 0 : stars >= 2;
+  const s = vnMe(R); if (s < 0 || R.pays) return; R.pays = 1; const G = VENUE_GAMES[R.g], I = _vn.impl[R.g], P = vnPlaces(R), stars = I.stars ? I.stars(R) : 0, friends = R.seats.some((q, n) => n !== s && q.w >= 0), won = G.coop ? stars >= 2 : R.seats.length > 1 ? P[s] === 0 && P.filter(p => !p).length === 1 : stars >= 2;
   const out = { won, place: P[s], stars, coins: 0, best: 0, first: 0 }; R.paid = out;
   try {
     const day = _gdToday(), key = 'vn.' + day + '.' + R.i.replace(/[^a-z0-9]/g, '') + '.' + R.r, led = _gdG().led; if (!led[key]) { const c = Math.max(0, Math.min(VN.dayCap - vnCoinsToday(), vnWorth(R.g, P[s], R.seats.length, stars, friends))); led[key] = { d: day, k: 'pl', c, x: 2, n: 1, w: 'venue ' + R.g }; out.coins = c; }

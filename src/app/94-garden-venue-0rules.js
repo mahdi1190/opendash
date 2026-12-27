@@ -12,8 +12,8 @@ const VN = Object.freeze({ dayCap: 60, seats: 8, ints: 140, args: 12, beat: 4000
 const VENUE_GAMES = Object.freeze({
   bowl: { name: 'Bowling', icon: 'circle-dot', max: 4, fill: 1, best: 'most', unit: 'points', opts: [[5, 'Five frames'], [10, 'Ten frames']], pay: [3, 9] },
   draughts: { name: 'Draughts', icon: 'grid-3x3', max: 2, fill: 1, best: 'wins', unit: 'wins', opts: [[1, 'A gentle game'], [3, 'A proper game'], [5, 'A hard game']], pay: [3, 9] },
-  dice: { name: 'Tumbledown', icon: 'dice-5', max: 4, fill: 1, best: 'most', unit: 'in one go', opts: [[2000, 'To 2,000'], [4000, 'To 4,000']], pay: [3, 8] },
-  cards: { name: 'Fox and Lantern', icon: 'spade', max: 5, fill: 2, best: 'most', unit: 'points', opts: [[1, 'One deal'], [2, 'Two deals']], pay: [3, 8] },
+  dice: { name: 'Tumbledown', icon: 'dice-5', max: 4, fill: 1, best: 'most', unit: 'in one go', opts: [[3000, 'To 3,000'], [6000, 'To 6,000']], pay: [3, 8] },
+  cards: { name: 'Fox and Lantern', icon: 'spade', max: 5, fill: 2, best: 'most', unit: 'points', opts: [[1, 'One deal'], [2, 'Two deals']], pay: [3, 8], live: 1 },
   dance: { name: 'The dance', icon: 'music', max: 2, fill: 1, best: 'most', unit: 'points', opts: [[0, 'The Lamplighters’ Waltz'], [1, 'Quayside Reel'], [2, 'Slow Boat Tango']], pay: [3, 9], coop: 1, live: 1 },
   cafe: { name: 'The lunch hour', icon: 'coffee', max: 4, fill: 0, best: 'most', unit: 'taken', opts: [[1, 'A quiet morning'], [2, 'The lunch hour'], [3, 'Market day']], pay: [3, 10], coop: 1, live: 1 },
   boules: { name: 'Petanque', icon: 'target', max: 4, fill: 1, best: 'wins', unit: 'wins', opts: [[7, 'First to 7'], [13, 'First to 13']], pay: [3, 9] },

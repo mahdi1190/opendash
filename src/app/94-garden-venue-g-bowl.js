@@ -50,7 +50,7 @@ vnAdd('bowl', {
   think(R, s) {
     const S = R.st, z = Math.random, g = () => (z() + z() + z() - 1.5) / 1.5, skill = .05 + (gardenHash('bowl' + vnFolkId(R, s)) % 5) * .035; let aim = .085; if (S.up !== 1023) { let sx = 0, sw = 0; for (let n = 0; n < 10; n++) if (S.up >> n & 1) { const p = vnPinAt(n), w = 1 / (1 + (VB.head - p.z) * 5); sx += p.x * w; sw += w; } aim = sx / sw; } const side = z() < .5 ? -1 : 1; if (S.up === 1023) aim *= side; const x = g() * .05 - aim * .4; return { k: 'throw', a: [x * 1000, (aim + g() * skill * 1.6) * 1000, 48 + g() * 22 + 8, g() * 16, 0] };
   }, pause: 1100,
-  tick() {}, frame(R, me, dt) { _vbAim(R, me, dt); },
+  run(R) { vnBowlStep(R.fx); }, frame(R, me, dt) { _vbAim(R, me, dt); },
   note: (R, s) => R.seats[s].sc, chip: (R, n) => { const S = vnBowlScore(R.st.rolls[n] || [], R.u); return S.over ? S.total : (S.total || 0) + (S.pins ? '' : ''); },
   hud(R, me) {
     const S = R.st, F = vnBowlFx(R); if (F) { if (F.big && F.end) return { say: F.big === 'strike' ? 'STRIKE!' : F.big === 'spare' ? 'Spare!' : 'In the gutter.' }; return { say: F.end && F.took != null ? (F.took === 1 ? 'One pin.' : F.took + ' pins.') : '' }; }

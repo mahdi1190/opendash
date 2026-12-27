@@ -9,6 +9,7 @@
    ============================================================ */
 {
 const SPEC = V.SPECIAL = V.SPECIAL || {}, VE = V.VENUE = {}, PI = Math.PI, mats = V.mats;
+const P0 = V.pose;   // (the maker of poses: by the time anybody plays, V.pose is somebody else's)
 const ez = (a, b, dt, k) => a + (b - a) * (1 - Math.exp(-dt * k)), app = (n, d) => { try { return n(); } catch (e) { return d; } };
 const C3 = new THREE.Color(), GLOW = {};
 /** A round soft light with no lamp in it. */
@@ -86,6 +87,13 @@ function hold(q, fn) { if (q.hold === fn || !q.a) return; q.hold = fn; let m = n
 function light(H) { const c = S.sun.shadow.camera; H.shadow = { left: c.left, right: c.right, top: c.top, bottom: c.bottom, far: c.far }; const w = Math.max(H.w / 2 + 1, H.d / 2 + 2); Object.assign(c, { left: -w, right: w, top: w * .9, bottom: -w * .9, far: 34 }); c.updateProjectionMatrix(); S.shadowed = false; }
 /** Where the pointer meets the hall's floor (or a plane y up): client pixels -> { x, z }. */
 V.venuePoint = function (cx, cy, y) { const b = S.r.domElement.getBoundingClientRect(), nd = new THREE.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), ray = new THREE.Raycaster(); ray.setFromCamera(nd, S.camera); const R = ray.ray, d = R.direction.y; if (Math.abs(d) < 1e-6) return null; const q = ((y || 0) - R.origin.y) / d; return q > 0 ? { x: R.origin.x + R.direction.x * q, z: R.origin.z + R.direction.z * q } : null; };
+/** What of my game is under the pointer: the game's own G.hit(H, R, u, ray, at) says, at(y) = the point where the ray meets that height. '' for nothing. */
+V.venueHit = function (cx, cy) { const H = VE.now, f = H && roundOf(H, app(() => vnSlot(), 0)), G = f && H.D.games[f.u.g]; if (!G || !G.hit) return ''; const b = S.r.domElement.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2), S.camera); const r = ray.ray, at = (y) => { const q = (y - r.origin.y) / r.direction.y; return { x: r.origin.x + r.direction.x * q, z: r.origin.z + r.direction.z * q }; }; return G.hit(H, f.R, f.u, r, at) || ''; };
+V.VENUEROUND = roundOf;
+P0('vnsit', { still: 1, ex: 'calm', on: 'sit', set: { R: [-.1, .15, .27], L: [.1, .15, .27], eR: -.35, eL: .35 }, f(A, t, a, s) { const k = s.k || 0; A.tx = .1 + k * .22 + Math.sin(t * 1.3) * .012; A.hx = .16 - k * .1; if (k) V.reach(A, a, 'R', [lerp(-.1, -.04, k), lerp(.15, .2, k), lerp(.27, .46, k)], -.2); } });
+P0('vnthink', { still: 1, ex: 'wary', on: 'sit', set: { R: [-.04, .4, .15], L: [.06, .14, .24], eR: -.6, eL: .4 }, f(A, t) { A.tx = .2; A.hx = .1 + Math.sin(t * .7) * .05; A.hz = Math.sin(t * .4) * .08; A.kR = -Math.max(0, Math.sin(t * .9) - .5) * Math.abs(Math.sin(t * 9)) * .6; } });
+P0('vnhooray', { still: 1, ex: 'laugh', on: 'sit', f(A, t) { const q = Math.sin(t * 9); A.aLx = -2.6 + q * .2; A.aRx = -2.6 - q * .2; A.aLz = .35; A.aRz = -.35; A.fL = A.fR = -.35; A.tx = -.12; A.hipY = Math.abs(q) * .03; } });
+P0('vnglum', { still: 1, ex: 'sad', on: 'sit', set: { R: [-.05, .38, .17], L: [.05, .38, .17], eR: -.5, eL: .5 }, f(A, t) { A.tx = .42; A.hx = .1 + Math.sin(t * .8) * .03; } });
 /* ---------- things every hall may have ---------- */
 V.VENUEKIT = {
   ez, glow, PAPER: '#e9dcbc', INK: '#2c2119',
