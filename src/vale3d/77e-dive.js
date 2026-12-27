@@ -12,7 +12,8 @@ const roofM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, s
   vertexShader: 'varying vec3 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `uniform float uTime, uNight, uK; uniform vec3 uFar, uCam; varying vec3 vP;
     float wv(vec2 p){ vec2 q = p; float s = 0., a = 1.; for (int i = 0; i < 4; i++) { q += vec2(sin(q.y * 1.7 + uTime * 1.1), cos(q.x * 1.5 - uTime * .9)) * .45; s += a * (1. - abs(sin(q.x * 1.3 + q.y))); a *= .55; q *= 1.7; } return s * .45; }
-    void main(){ vec3 d = vP - uCam; float l = length(d), up = d.y / max(l, .001), w = wv(vP.xz * 1.6), win = smoothstep(.46, .8, up + (w - .5) * .22); vec3 sky = mix(vec3(.78, .93, .95), vec3(.10, .16, .26), uNight), c = mix(uFar * 1.15, sky, win * .8); c += pow(w, 6.) * vec3(.5, .55, .5) * (1. - uNight * .85) * (.35 + win); float f = exp(-l * .13); gl_FragColor = vec4(mix(uFar, c, f), uK); #include <tonemapping_fragment>
+    void main(){ vec3 d = vP - uCam; float l = length(d), up = d.y / max(l, .001), w = wv(vP.xz * 1.6), win = smoothstep(.46, .8, up + (w - .5) * .22); vec3 sky = mix(vec3(.78, .93, .95), vec3(.10, .16, .26), uNight), c = mix(uFar * 1.15, sky, win * .8); c += pow(w, 6.) * vec3(.5, .55, .5) * (1. - uNight * .85) * (.35 + win); float f = exp(-l * .13); gl_FragColor = vec4(mix(uFar, c, f), uK);
+      #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` });
 /* shafts of light: a few long leaning cards round the lens, brighter by day */
