@@ -11,7 +11,7 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { dirname, join } from 'node:path'; import { fileURLToPath } from 'node:url'; import vm from 'node:vm';
 const root = dirname(dirname(fileURLToPath(import.meta.url))), arg = (n) => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1] || true; }, SIZES = join(root, 'assets/garden/under-sizes.json');
 const D = JSON.parse(readFileSync(join(root, 'assets/garden/under-v7.json'), 'utf8')), app = readFileSync(join(root, 'src/app/94-garden-world-1map7under.js'), 'utf8');
-const run = (sizes, links) => { const box = { window: { GardenUnder7: { ...D, sizes } }, gardenIslandData: () => ({ links: links || [] }), console, Math, Object, Map, Set }; vm.createContext(box); vm.runInContext(app + '\n;this.api={U:gardenUnder(),at:(x,z)=>gardenUnderAt(x,z),deep:_unDeep,key:gardenUnderKey,wet:_unWet,deck:_unDeck};', box); return box.api; };
+const run = (sizes, links) => { const box = { window: { GardenUnder7: { ...D, sizes } }, gardenIslandData: () => ({ links: links || [] }), console, Math, Object, Map, Set }; vm.createContext(box); vm.runInContext(app + '\n;this.api={U:gardenUnder(),at:(x,z)=>gardenRoomsAt(x,z),deep:_unDeep,key:gardenUnderKey,wet:_unWet,deck:_unDeck};', box); return box.api; };
 
 /* ---------- how big everything is ---------- */
 let sizes = existsSync(SIZES) ? JSON.parse(readFileSync(SIZES, 'utf8')) : {}; const planned = existsSync(process.env.UNDER_PLANNED || '') ? JSON.parse(readFileSync(process.env.UNDER_PLANNED, 'utf8')) : {};

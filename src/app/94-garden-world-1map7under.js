@@ -119,7 +119,7 @@ function _unNeckTop(k, t) { if (!k.steps) return k.ya + (k.yb - k.ya) * Math.max
 function gardenUnder() { let D = null; try { D = window.GardenUnder7 || null; } catch (e) { D = null; } if (!D || !D.rooms) return null; if (_un.U && _un.src === D) return _un.U; _un.src = D; let L = []; try { L = gardenIslandData().links; } catch (e) { L = []; } _un.U = gardenUnderBuild(D, L); if (_un.U.faults.length) console.warn('[under]', _un.U.faults.slice(0, 5).join('; ')); return _un.U; }
 const _unHere = { d: -9, h: 0, s: null };
 /** At (x, z), in units: how far inside, how high the floor is, and which room or passage. null: solid ground. */
-function gardenUnderAt(x, z) {
+function gardenRoomsAt(x, z) {
   const Q = _un.U || gardenUnder(); if (!Q) return null; const l = Q.at.get(Math.floor(z / UN_G) * 512 + Math.floor(x / UN_G)); if (!l) return null; let d = -9, h = 0, s = null;
   for (const q of l) {
     if (x < q.x0 - 1.2 || x > q.x1 + 1.2 || z < q.z0 - 1.2 || z > q.z1 + 1.2) continue; let e, t;
@@ -135,8 +135,8 @@ function _unDeck(R, x, z) { let b = null; for (const k of R.decks) { const dx = 
 /** The bed of a pool, i in from its edge: steps down all round, then its floor. */
 function _unBed(R, w, i, top) { if (!w.steps) return w.bed; const n = Math.floor(i / w.tread) + 1; return n > w.steps ? w.bed : top + (w.bed - top) * n / (w.steps + 1); }
 /** A room's water at (x, z), if there is any: { y, bed, swim, i (how far in from its edge), w }. */
-function gardenUnderWater(x, y) { const z = y * .8, q = gardenUnderAt(x, z), Q = _un.U; if (!Q) return null; const R = q && q.s && !q.s.p ? q.s : null; for (const r of R ? [R] : Q.at.get(Math.floor(z / UN_G) * 512 + Math.floor(x / UN_G)) || []) for (const w of r.water || []) { const i = _unWet(w, x, z); if (i > 0) return { y: w.y, bed: w.bed, swim: w.swim, i, w, room: r }; } return null; }
-function gardenUnderIn(x, y) { const q = gardenUnderAt(x, y * .8); return q ? q.d : -1; }
-function gardenUnderTop(x, y) { const q = gardenUnderAt(x, y * .8); return q && q.d > -.9 ? q.h : null; }
+function gardenUnderWater(x, y) { const z = y * .8, q = gardenRoomsAt(x, z), Q = _un.U; if (!Q) return null; const R = q && q.s && !q.s.p ? q.s : null; for (const r of R ? [R] : Q.at.get(Math.floor(z / UN_G) * 512 + Math.floor(x / UN_G)) || []) for (const w of r.water || []) { const i = _unWet(w, x, z); if (i > 0) return { y: w.y, bed: w.bed, swim: w.swim, i, w, room: r }; } return null; }
+function gardenUnderIn(x, y) { const q = gardenRoomsAt(x, y * .8); return q ? q.d : -1; }
+function gardenUnderTop(x, y) { const q = gardenRoomsAt(x, y * .8); return q && q.d > -.9 ? q.h : null; }
 /** The room (or the passage) at a cell; near: the closest one within a step when it is in a wall. */
-function gardenUnderRoomAt(x, y, near) { const q = gardenUnderAt(x, y * .8); return q && q.d > (near ? -1.2 : 0) ? q.s : null; }
+function gardenUnderRoomAt(x, y, near) { const q = gardenRoomsAt(x, y * .8); return q && q.d > (near ? -1.2 : 0) ? q.s : null; }
