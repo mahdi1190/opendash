@@ -47,10 +47,12 @@ function landNumbers(F, zone, soil, country) {
 function buildLand() {
   const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), N = F.head.n; landSize(F.head); let B = V.baked('land'); if (!B) { const zone = gardenIslandCells6().zone; B = landNumbers(F, zone, soilCells(Math.round(Math.sqrt(zone.length))), GardenVale3D.country()); } const { H, W, hf, a, c, q } = B;
   L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.hf = hf; L.lines = B.lines;
-  const tex = (d) => { const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
+  /* a piece of a picture may only be sent when the card has the whole of it: before that the piece would be all it ever gets, and the rest stays nought (a brown world) */
+  const whole = (t) => { t.addUpdateRange = (start, count) => { const p = S.r && S.r.properties.get(t); if (p && p.__webglTexture) t.updateRanges.push({ start, count }); }; return t; };
+  const tex = (d) => { const t = whole(new THREE.DataTexture(d, N, N)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t; };
   U.tMaskA.value = tex(a); U.tMaskB.value = tex(c); U.tNoise.value = noiseTexture(); L.A = a; L.B = c;
-  { const t = new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
-  const ht = L.tex = new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.FloatType); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
+  { const t = whole(new THREE.DataTexture(q, N, N, THREE.RGBAIntegerFormat, THREE.UnsignedShortType)); t.internalFormat = 'RGBA16UI'; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; U.tLaid.value = t; }
+  const ht = L.tex = whole(new THREE.DataTexture(hf, N, N, THREE.RGBAFormat, THREE.FloatType)); ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true; U.tHeight.value = ht;
   const sSalt = sampler(F.salt, N), sShore = sampler(F.shore, N); L.seaDist = (x, y) => (sSalt(x, y) - 128) / 12; L.shoreDist = (x, y) => (128 - sShore(x, y)) / 24; L.freshDist = (x, y) => { const d = L.shoreDist(x, y), s = L.seaDist(x, y); return d < s - .25 ? d : Math.max(d, s > 2 ? d : 4); };
   U.uMap.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); L.ms = performance.now() - t0;
 }
