@@ -85,7 +85,7 @@ function gartEmoteStop() {
 function _peOnSeat() { return { ...GART_EMOTES.sit, legL: [[0.6, { r: 7 }, 'o'], [1, { r: 7 }]], legR: [[0.6, { r: -7 }, 'o'], [1, { r: -7 }]] }; }
 /** Moves of the arms and head alone: done on the walk, from a bench or in a boat, they are laid over what the rest of you is doing. */
 const GART_GESTURES = new Set(['wave', 'clap', 'cheer', 'thumbs', 'point', 'beckon', 'salute', 'shrug', 'facepalm', 'think', 'laugh', 'shh', 'kiss', 'cry', 'cold']);
-function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
+function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || typeof gardenRiding === 'function' && gardenRiding() || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
 function gartEmoteRun(id, o) {
   o = o || {};
   if (!o.seat && GART_GESTURES.has(id) && window.Vale3D && Vale3D.gestureMe && gartGesturing() && Vale3D.gestureMe(id)) {
