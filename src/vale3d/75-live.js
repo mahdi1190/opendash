@@ -35,7 +35,7 @@ function emoteOf(r, H, id, seat, t) {
 const skates = (F, x, y) => { try { return F ? !!F.gm && _gwiActorSkates(F.gm, { px: x, py: y }) : _gwiSkateNow(); } catch (e) { return false; } };
 /** On a way between two floors: how the body goes, and which way it looks (null: as it was). */
 const wayPose = (w) => w.body ? w.body.climb ? w.m.lift ? 'idle' : 'ladder' : 'idle' : w.pose ? w.pose === 'sit' ? 'sit' : w.pose === 'hang' ? 'hang' : 'ladder' : '';
-const wayYaw = (w) => { if (w.body) return w.body.climb && w.m.yaw != null ? w.m.yaw : null; if (!w.straight) return null; const lo = w.up ? w.a : w.b, hi = w.up ? w.b : w.a; return Math.hypot(hi.x - lo.x, hi.y - lo.y) > .3 ? Math.atan2(hi.x - lo.x, (hi.y - lo.y) * ZS) : null; };
+const wayYaw = (w) => { if (w.body) return w.body.climb && w.m.yaw != null ? w.body.yaw != null ? w.body.yaw : w.m.yaw : null; if (!w.straight) return null; const lo = w.up ? w.a : w.b, hi = w.up ? w.b : w.a; return Math.hypot(hi.x - lo.x, hi.y - lo.y) > .3 ? Math.atan2(hi.x - lo.x, (hi.y - lo.y) * ZS) : null; };
 /** Feet leaving the ground and coming down again: a puff of what they stand on. */
 function leapDust(r, lp, x, y) { const w = lp && /^(leap|jumpup|vault|dropdown)$/.test(lp.pose) ? lp.k > .84 ? 2 : 1 : 0; if (w === r.leapt) return; const n = w === 2 ? 9 : w === 1 && r.leapt !== 2 ? 4 : 0; r.leapt = w; if (!n || !V.fx) return; V.fx('dust', { x, y: lp.g + .04, z: y * ZS, n, up: .5, out: .7, w: .16 }); }
 V.gestureMe = (id) => { const p = V.poseName(id); return !!(LV.me && p !== 'idle' && LV.me.gesture(p)); };
