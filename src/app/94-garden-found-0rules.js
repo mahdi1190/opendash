@@ -12,12 +12,13 @@
      g.<bx>.<by> {h, p}               the ground of 8 x 8 cells: h = 64 letters of height (a = -2.6 .. m = 0 .. y = +2.4, by .2), p = 64 letters of what lies on it ('.' = as it was)
      h.<id> {x, y, t, w, d, f, st, tn, ro, us, nm, dr, op, at, dy, b, s, lk}   a house (see FO_HOUSE)      r.<house>.<n> {k, w, f, l}   a room of it
      s.<id> {n, x, y, d, b, st, fl, so, fe, mo, pp}   a settlement                  v.<id> {s, h, a, c, j, t, m, d, n}   a household that lives there
+     k.<house> {p, t, c, g}   a shop its owners run themselves: price 0..2, takings, customers, goods 'item=n,...'
      q.<id> {s, v, k, a, d, st}   what somebody asks for                nw.<day>-<n> {s, k, a, b, n}   a line of news      day {d, n}
    MESSAGES (gl:fo): {ops: [{o, k, b, t}]}. A visitor asks ('set', 'del', 'many', 'do'), the host's page checks, keeps and tells ('row', 'del', 'many', 'no', 'said').
    ============================================================ */
 const FO_OPS_MAX = 12, FO_TEXT_MAX = 2700, FO_ROW_MAX = 1500;
 const FO_ASK = Object.freeze(['hi', 'set', 'del', 'many', 'do']), FO_TOLD = Object.freeze(['fresh', 'row', 'del', 'many', 'ready', 'no', 'said']);
-const FO_KEY = /^(l|e|t|w|a|h|s|v|q|nw|r|g|day)(\.[A-Za-z0-9][A-Za-z0-9_-]{0,31}){0,2}$/;
+const FO_KEY = /^(l|e|t|w|a|h|s|v|q|nw|r|g|k|day)(\.[A-Za-z0-9][A-Za-z0-9_-]{0,31}){0,2}$/;
 const _foInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, _foObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 const _foId = (v, n) => typeof v === 'string' && v.length <= (n || 32) && /^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(v), _foDay = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
 const _foName = (v) => typeof v === 'string' && v.length <= 32 && foText(v, 32) === v, _foAt = (v) => _foInt(v, 0, 99999);
@@ -81,6 +82,7 @@ const FO_ROW = Object.freeze({
   s: (v) => _foPick(v, { n: _foName, x: _foAt, y: _foAt, d: _foDay, b: (q) => _foId(q, 24), st: (n) => _foInt(n, 0, 6), fl: (q) => typeof q === 'string' && /^[a-z0-9.-]{0,40}$/.test(q), so: (n) => _foInt(n, 0, 999999), fe: (q) => typeof q === 'string' && /^\d\d-\d\d$/.test(q), mo: (n) => _foInt(n, 0, 100), pp: (n) => _foInt(n, 0, 9999), c: (n) => _foInt(n, 0, 999999), lo: (q) => typeof q === 'string' && /^[a-z-]{0,24}$/.test(q) }, ['n', 'x', 'y']),
   v: (v) => _foPick(v, { s: _foId, h: _foId, a: (n) => _foInt(n, 0, 1e9), c: (n) => _foInt(n, 1, 6), j: _foId, t: (q) => _foId(q, 40), m: (n) => _foInt(n, 0, 100), d: _foDay, n: _foName, o: (q) => q === '' || _foId(q), l: _foId, w: _foId, u: (n) => _foInt(n, 0, 99) }, ['s', 'n']),
   q: (v) => _foPick(v, { s: _foId, v: _foId, k: _foId, a: _foId, d: _foDay, st: (n) => _foInt(n, 0, 3), n: (n) => _foInt(n, 0, 999) }, ['s', 'k']),
+  k: (v) => _foPick(v, { p: (n) => _foInt(n, 0, 2), t: (n) => _foInt(n, 0, 999999), c: (n) => _foInt(n, 0, 99999), g: (q) => typeof q === 'string' && /^[a-z0-9:=,_-]{0,240}$/i.test(q) }),
   nw: (v) => _foPick(v, { s: _foId, k: _foId, a: _foName, b: _foName, n: (n) => _foInt(n, -99999, 99999) }, ['k']),
   day: (v) => _foPick(v, { d: _foDay, n: (n) => _foInt(n, 0, 99999) }),
 });
