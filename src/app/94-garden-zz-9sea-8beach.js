@@ -26,7 +26,7 @@ function gardenSeaLandSpot(B) {
   let edge = d; for (let q = 0; q <= d; q += 0.1) if (!gardenSeaWaterClass(B.x + ux * q, B.y + uy * q)) { edge = q; break; }
   try { const V3 = window.Vale3D; if (V3 && V3.height && V3.waterY) { const up = V3.stand(p.x, p.y, 0) - V3.waterY(B.x, B.y); if (up > 0.95) return null; } } catch (e) { /* flat */ }
   const go = Math.max(-hl, edge - hl + 0.3);   // (lying along the bank she backs off as she turns her nose in)
-  let px = p.x, py = p.y; for (const q of [edge + 0.95, edge + 0.75]) if (q > d && _gwFree(B.x + ux * q, B.y + uy * q)) { px = B.x + ux * q; py = B.y + uy * q; break; }   // (you stand before her bow, not in it)
+  let px = p.x, py = p.y; for (const [q, s] of [[edge + 1, 0], [edge + 0.8, 0], [edge + 0.5, 0.95], [edge + 0.5, -0.95], [edge + 0.3, 1.2], [edge + 0.3, -1.2]]) { const x = B.x + ux * q - uy * s, y = B.y + uy * q + ux * s; if (_gwFree(x, y)) { px = x; py = y; break; } }   // (you stand before her bow or beside it, not in it)
   return (_gbch.spot = { x: px, y: py, h: Math.atan2(uy, ux) * 180 / Math.PI, at: { x: B.x + ux * go, y: B.y + uy * go } });
 }
 
