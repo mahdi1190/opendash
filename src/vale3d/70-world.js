@@ -49,10 +49,10 @@ V.Card = Card;
 /* ---------- the fixed landmarks ---------- */
 const PROP_NAME = { 'ld-cottage-1': ['cottage', 0], 'ld-cottage-2': ['cottage', 1], 'ld-cottage-3': ['cottage', 2], 'ld-cottage-4': ['cottage', 3], 'ld-smoke': ['ld-smoke'] };
 function crossings(D) {
-  for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs
+  for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs (a town's own bridges are drawn with the town: 53-mark-9town.js)
     const l = c.line, a = l[0], b = l[l.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, kind = V.has(c.kind) ? c.kind : 'footbridge', w = c.w || 1.5, h0 = c.h[0], h1 = c.h[c.h.length - 1], arch = kind === 'hump-bridge' ? .62 : kind === 'footbridge' ? .2 : .03, ry = Math.atan2(-dz, dx);
-    { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
-    const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
+    if (c.kind !== 'city-bridge') { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
+    const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); if (c.kind === 'city-bridge') { const b = V.bridgeTop && V.bridgeTop(x, y * ZS); return b == null ? y0 : b; } return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
 }
 /** Ground laid on legs (data.decks: { id, poly, h }): feet stand on it, whatever lies lower beneath. */
 function boards(D) {
