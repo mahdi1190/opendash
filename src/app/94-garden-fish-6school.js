@@ -443,7 +443,10 @@ function _gfsIslandComponentAt(x, y) {
   return null;
 }
 function _gfsIslandBands(m) {
-  return _gfsIslandGeometry().bands.filter(band => band.islandOcean || band.regionZones.some(zone => !zone || m.areas.includes('zn-' + zone))).map(band => Object.assign({}, band, { islandAreas: m.areas })).concat(gardenRoomBands());
+  // (thousands of rows, asked for four times a second: kept for as long as the water and the open areas are the same; nobody writes on them)
+  const all = _gfsIslandGeometry().bands, key = m.areas.join(); let K = _gfs.bandsOf;
+  if (!K || K.all !== all || K.key !== key) K = _gfs.bandsOf = { all, key, rows: all.filter(band => band.islandOcean || band.regionZones.some(zone => !zone || m.areas.includes('zn-' + zone))).map(band => Object.assign({}, band, { islandAreas: m.areas })) };
+  return K.rows.concat(gardenRoomBands());
 }
 function _gfsBandContains(band, x, y) {
   if (band.sampleCells) { const component = _gfsIslandComponentAt(x, y); return !!component && component.id === band.bodyId && x >= band.x0 && x < band.x1 && y >= band.y0 && y < band.y1 && (!band.islandOcean || gardenIslandWaterZone(x, y) === band.zone); }

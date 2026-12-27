@@ -348,7 +348,11 @@ function gartPlayerPaint(inner, gw) {
     const yaw = !acting && (pose === 'stride' || pose === 'idle' || pose === 'walk') && Number.isFinite(_GPL.yaw) && gplYawDir(_GPL.yaw) === dir ? _GPL.yaw : gplDirYaw(dir);   // fishing is side on: the game's rod starts from the hand on the side you face; a catch held up faces you
     const gear = typeof _gplMyGear === 'function' ? _gplMyGear() : null;
     const key = pose + dir + yaw + (motion ? 'm' : '') + (stageRod ? 'r' : '') + JSON.stringify(av) + JSON.stringify(gear);   // a compare: a wardrobe change shows at once, nothing else redraws
-    if (_GPL.key !== key || !inner.firstChild || inner._gplKey !== key) {
+    // While the garden stands in 3D nobody sees this drawing, and a new way round took 40 ms of a frame at every turn: standing and walking are only written down, and drawn when the painted garden is looked at again (gartPlayerStep).
+    const unseen = !acting && !stageRod && (pose === 'stride' || pose === 'idle' || pose === 'walk') && !!inner.firstChild && _gplUnseen();
+    if (unseen) { if (inner._gplKey !== key) { _GPL.key = key; inner._gplKey = key; _GPL.owed = inner; } return true; }
+    if (_GPL.key !== key || !inner.firstChild || inner._gplKey !== key || _GPL.owed === inner) {
+      _GPL.owed = null;
       const s = gartPlayerSvg(av, { dir, pose, motion, stageRod, gear, yaw });
       if (!s) return false;
       _GPL.key = key; inner._gplKey = key;
@@ -362,8 +366,10 @@ function gartPlayerPaint(inner, gw) {
   } catch (e) { return false; }
 }
 /** Once per walker frame: which way are we going? Only a real change of direction redraws. */
+const _gplUnseen = () => { try { return !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); } catch (e) { return false; } };
 function gartPlayerStep(gw) {
   if (!gw) return;
+  if (_GPL.owed && !_gplUnseen() && typeof _gwBody === 'function') { _GPL.owed = null; _GPL.key = ''; _gwBody(); }
   if (typeof gartMoveStep === 'function') { if (gartMoveStep(gw) && typeof _gwBody === 'function') _gwBody(); return; }   // the heading swings round (94-garden-zz-6move.js)
   const x = gw.px, y = gw.py;
   if (_GPL.lastX == null) { _GPL.lastX = x; _GPL.lastY = y; return; }

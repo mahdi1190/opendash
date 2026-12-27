@@ -217,8 +217,12 @@ function gardenFairSiteReady(m) {
 function _gfaRoadSpot() {
   const pl = _gfa.plan; if (!pl || !pl.rows.length) return null;
   const key = 'road|' + _gfa.planKey + '|' + pl.rows.length; if (_gfa.moorKey === key) return _gfa.moor;
-  _gfa.moorKey = key; _gfa.moor = null;
-  const bw = 6.6, bh = 1.6, c = _gfaPlanCtx(), mid = _faMiddle(pl.rows, c.grounds, null), st = c.debug.start; if (!mid) return null;
+  // (some fourteen hundred places are tried: a few milliseconds at a time, none until it is found; asked by several in one frame, it works for one)
+  let J = _gfa.moorJob; if (!J || J.key !== key) { J = _gfa.moorJob = { key, at: 0, it: _gfaRoadSteps(pl) }; _gfa.moor = null; } const t0 = performance.now(); if (t0 - J.at < 8) return null;
+  for (;;) { const q = J.it.next(); if (q.done) { _gfa.moorJob = null; _gfa.moorKey = key; return _gfa.moor = q.value || null; } if (performance.now() - t0 > 3) { J.at = performance.now(); return null; } }
+}
+function* _gfaRoadSteps(pl) {
+  const bw = 6.6, bh = 1.6, c = _gfaPlanCtx(), mid = _faMiddle(pl.rows, c.grounds, null), st = c.debug.start; if (!mid) return null; yield;
   const cands = []; for (let dy = -16; dy <= 16; dy++) for (let dx = -20; dx <= 20; dx++) cands.push([Math.round(mid.x) + dx, Math.round(mid.y) + dy, Math.hypot(dx, dy * 1.2) + (dy > 0 ? 5 : 0)]);   // (behind the stalls sooner than before them)
   cands.sort((a, b) => a[2] - b[2]);
   const ok = (x, y) => {
@@ -227,13 +231,13 @@ function _gfaRoadSpot() {
     for (const t of c.debug.things) if (gardenKindBoxesMeet(x, y, bw, bh, t.x, t.y, t.w || 1, t.h || 1)) return false;
     return true;
   };
-  for (const [x, y] of cands) {
-    if (!ok(x, y)) continue;
+  let n = 0; for (const [x, y] of cands) {
+    if (++n % 8 === 0) yield; if (!ok(x, y)) continue;
     const way = _gfaWalkPath({ x: x - bw / 2 - 0.4, y: y - 0.6 }, st); if (!way || way.length < 2) continue;
     const path = [{ x: x + 2.3, y: y - 0.8 }, { x: x - bw / 2 - 0.2, y: y - 0.8 }]; let len = 0; for (const q of way) { const e = path[path.length - 1]; len += Math.hypot(q.x - e.x, q.y - e.y); path.push({ x: q.x, y: q.y }); if (len > 46) break; }
-    _gfa.moor = { x, y, side: 'road', path, len: len + bw, landing: { id: 'road', box: { x0: x - bw / 2, x1: x + bw / 2, y0: y - bh, y1: y } }, gang: { x, y }, out: path[path.length - 1] }; break;
+    return { x, y, side: 'road', path, len: len + bw, landing: { id: 'road', box: { x0: x - bw / 2, x1: x + bw / 2, y0: y - bh, y1: y } }, gang: { x, y }, out: path[path.length - 1] };
   }
-  return _gfa.moor;
+  return null;
 }
 /** The place u cells along the way out from the parking place. */
 function gardenFairRoadAt(M, u, out) {

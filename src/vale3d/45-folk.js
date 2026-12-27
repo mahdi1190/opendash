@@ -15,7 +15,9 @@ const dk = C.dk = (c, t) => mix(c, '#2a211c', t == null ? .3 : t), lt = C.lt = (
 const cat = (p, q, r, s, t) => .5 * (2 * q + (r - p) * t + (2 * p - 5 * q + 4 * r - s) * t * t + (3 * q - p - 3 * r + s) * t * t * t);
 const dense = (sec, sub) => { const out = [], n = sec.length, at = (i) => sec[clamp(i, 0, n - 1)]; for (let i = 0; i < n - 1; i++) for (let j = 0; j < sub; j++) { const t = j / sub, a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2); out.push(b.map((_, q) => cat(a[q], b[q], c[q], d[q], t))); } out.push(sec[n - 1].slice()); return out; };
 /** Push corners into a kit, each in its own colour (cols: one [r,g,b] per corner). */
-const put = (k, P, N, I, cols, o) => { const st = k.C.length; k.raw(P, N, I, '#ffffff', Object.assign({ vary: .015, shade: .16 }, o)); for (let i = 0; i < cols.length; i++) { const c = cols[i]; k.C[st + i * 3] *= c[0]; k.C[st + i * 3 + 1] *= c[1]; k.C[st + i * 3 + 2] *= c[2]; } };
+/* (one piece of the kit's own, colours and all: so a figure can be made a little at a time) */
+Kit.prototype.dyed = function (P, N, I, cols, o) { const st = this.C.length; this.raw(P, N, I, '#ffffff', Object.assign({ vary: .015, shade: .16 }, o)); const C = this.C; for (let i = 0; i < cols.length; i++) { const c = cols[i]; C[st + i * 3] *= c[0]; C[st + i * 3 + 1] *= c[1]; C[st + i * 3 + 2] *= c[2]; } return this; };
+const put = (k, P, N, I, cols, o) => { k.dyed(P, N, I, cols, o); };
 const smooth = (P, I) => { const N = new Array(P.length).fill(0); for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [a, b, c]) { N[q] += x; N[q + 1] += y; N[q + 2] += z; } } for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } return N; };
 /** THE CARVED FORM: soft rings threaded on an axis. sec: rows [t, w, f, c, b, sx]: t along the axis, half width w, reach f to the front (axis 'y')
  *  or up (axis 'z'), centre c, reach b behind or below (f if left out), sx a push sideways. col: a hex, or (a, t, p) => hex ('a' is 0 at the front/top, +-PI behind).
@@ -44,7 +46,7 @@ C.knit = (c, c2, n) => { const A = lin(c), B = lin(c2 || dk(c, .25)); return (a,
 /** Something that moves by itself: its own node on a joint. */
 C.bit = (a, J, name, x, y, z, fn) => { const g = new THREE.Group(), k = new Kit(name); g.position.set(x, y, z); fn(k); g.add(V.mesh(k, mats.actor)); J.add(g); (a.bits = a.bits || {})[name] = g; return g; };
 /** Runs fn(actor, dt, t) after every frame of an actor. */
-C.alive = (a, fn) => { const f = a.frame; a.frame = function (dt, t) { f.call(this, dt, t); fn(this, dt, t + this.seed); }; };
+C.alive = (a, fn) => { const f = a.frame; a.frame = function (dt, t) { f.call(this, dt, t); if (this._still) return; fn(this, dt, t + this.seed); }; };   // (_still: not posed this time, 92b-still.js)
 /** A pair of eyes with lids. e: { x, y, z (of each eye from the head joint), r, turn (outward), up, white, iris, pupil 'round|slit|bar', lid (colour), lidAt (0 wide open .. 1 shut), tilt (+ sly, - sad), bag }.
  *  The eyes blink (a.eyes) and glance about on their own (a.pup). k: the head's kit, for the lids. */
 C.eyes = (a, H, k, e) => {

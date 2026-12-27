@@ -43,12 +43,16 @@ function _gsgOne(el) {
   if (!(a <= GSG.maxOpacity) || _gsgLum(fill) < GSG.minLum || el.closest('.gart-bake')) return;
   el.setAttribute('fill', _gsgFill(fill));
 }
+/** While the 3D garden shows nobody sees the painted one: its glows wait, and all of them are softened when it comes back (looking through a whole street of them took 55 ms). */
+function _gsgUnseen() { return !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); }
 function gardenSoftGlowIn(root) {
   if (!root || root.nodeType !== 1) return;
+  if (_gsgUnseen()) { _gsg.svg = null; return; }
   if (root.localName === 'circle' || root.localName === 'ellipse') { _gsgOne(root); return; }
   for (const el of root.querySelectorAll('circle,ellipse')) _gsgOne(el);
 }
 function _gsgWatch() {
+  if (_gsgUnseen()) { if (_gsg.svg) { if (_gsg.mo) _gsg.mo.disconnect(); _gsg.svg = null; } return; }
   const svg = typeof _gw !== 'undefined' ? _gw.svg : null;
   if (svg === _gsg.svg) return;
   if (_gsg.mo) _gsg.mo.disconnect();
