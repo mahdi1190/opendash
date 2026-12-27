@@ -37,8 +37,11 @@ function dwFree(x, y, w, me) {
   for (const k of foKeys('t.')) { const p = foGet(k).split('|'), px = +p[1] / 100, py = +p[2] / 100, K = Math.abs(px - x) < 9 && Math.abs(py - y) < 10 && V.found.kindOf(p[0]); if (K && far(px, py) < w + Math.max(K.w, K.d) * .5 + .15) return false; }
   for (const k of foKeys('h.')) { const v = foGet(k); if (Math.abs(v.x / 100 - x) < 16 && Math.abs(v.y / 100 - y) < 18 && foPolyDist(foHousePoly(v), x, y) < w + 1.1) return false; }
   for (const k of foKeys('w.').concat(foKeys('a.'))) { const o = k[0] === 'w' ? foLine(foGet(k)) : foArea(foGet(k)); if (!o || Math.abs(o.pts[0][0] / 100 - x) > 40 || Math.abs(o.pts[0][1] / 100 - y) > 45) continue; const P = o.pts.map(p => [p[0] / 100, p[1] / 100]); if (k[0] === 'w') { const q = _foNearSeg(P, x, y); if (q && q.d < w + .3) return false; } else if (foPolyDist(P, x, y) < w) return false; }
-  for (const [k, q] of _dw.slots) if (k !== me && q && far(q.x, q.y) < w + q.w + .2) return false; return true;
+  for (const [k, q] of _dw.slots) if (k !== me && q && far(q.x, q.y) < w + q.w + .2) return false;
+  for (const s of _dwGrown()) if (s.on !== false && Math.hypot(s.x - x, s.z - y * .8) < w + Math.min(s.R || .5, 1.6) * .7) return false; return true;
 }
+/** The wild trees, hedges and bushes round the spot, asked for once in a while. */
+function _dwGrown() { const P = _dw.spot, V = window.Vale3D, t = performance.now(); if (_dw.grown && _dw.grownKey === (P && P.key) && t - _dw.grownAt < 14000) return _dw.grown; _dw.grownAt = t; _dw.grownKey = P && P.key; return (_dw.grown = P && V && V.forest && V.forest.sites ? V.forest.sites.filter(s => Math.abs(s.x - P.x) < 18 && Math.abs(s.z / .8 - P.y) < 22) : []); }
 /* piece: [how wide it is, the first ring it may stand on, which way it is looked for] */
 const DW_PIECE = Object.freeze({ parcel: [.34, 0, .4], band: [1.35, 2.6, 2.1], tree: [1.7, 3.4, 5.4], board: [1.9, 2.8, 3.7], pennant: [1.7, 3, .9], lamp: [.22, 2, 0], doves: [.8, 2.2, 4.6] });
 const _dwSeen = (P, x, y) => { if (P.key !== 'home' && !foLandAt(x, y)) return false; const H = foKeys('h.').map(foGet).filter(v => Math.abs(v.x / 100 - x) < 20 && Math.abs(v.y / 100 - y) < 22).map(foHousePoly); for (let i = 0; i <= 8; i++) { const a = P.x + (x - P.x) * i / 8, b = P.y + (y - P.y) * i / 8; if (P.key !== 'home' && H.some(q => foPolyDist(q, a, b) < .1) || i > 1 && foCellWhat(a, b) === 'house') return false; } return true; };
