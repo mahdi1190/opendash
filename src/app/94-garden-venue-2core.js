@@ -4,7 +4,7 @@
      vnOpen(i, g, u)   vnJoin(i)   vnReady(i, on)   vnAct(i, k, a)   vnLeave(i)   vnRound(i)   vnMe(R) -> my seat or -1   vnBusy() -> the round I am playing
      vnAdd(g, impl)    a game. impl:
        setup(R)                 the host: R.st for a new round                blank(R)      a guest: an empty R.st to read into
-       act(R, s, k, a)          the host: null = not now. { a, wait, then } = everyone plays the move (play), and after `wait` ms the host runs then(). { now: 1 } = done at once
+       act(R, s, k, a)          the host: null = not now. { a, wait (or until()), then } = everyone plays the move (play), and after `wait` ms the host runs then(). { now: 1 } = done at once
        play(R, s, k, a, z)      every page: show the move (3D reads R.fx)      think(R, s)   the host: a villager's move { k, a } or null
        state(R) -> ints   read(R, b)        tick(R, dt) the host, 20 times a second       places(R) -> place per seat, or stars(R) -> 0..3
        note(R, s)               the record's number for that seat              heard(R, s, k, a)   a word for one player's eyes only
@@ -38,7 +38,7 @@ function _vnWire() {
   /* eslint-enable no-func-assign */
 }
 function _vnHostHear(w, fid, v) {
-  if (v.e === 'open') { const had = _vn.on.get(v.i); if (had && had.ph !== 'end') _vnSeat(had, w); else _vnMake(v.i, v.g, v.u || 0, w); return; }
+  if (v.e === 'open') { const had = _vn.on.get(v.i); if (had && had.ph !== 'end') _vnSeat(had, w); else { const N = _vnMake(v.i, v.g, v.u || 0, w); if (N && v.n === 0) N.want = 1; } return; }
   const R = _vn.on.get(v.i); if (!R) { _vnTell({ e: 'stop', i: v.i }, fid); return; } const s = R.seats.findIndex(q => q.w === w);
   if (v.e === 'join') _vnSeat(R, w); else if (s < 0) return; else if (v.e === 'ready') _vnReady(R, s, v.n); else if (v.e === 'leave') _vnOut(R, s); else if (v.e === 'act' && v.r === R.r) _vnHostAct(R, s, v.k, v.a);
 }
@@ -94,7 +94,7 @@ function _vnDrop(R, quiet) { const I = _vn.impl[R.g]; _vn.on.delete(R.i); R.dead
 function _vnHostAct(R, s, k, a) {
   const I = _vn.impl[R.g], G = VENUE_GAMES[R.g]; if (R.ph !== 'play' || !G.live && (R.s !== s || R.then)) return false; let o = null; try { o = I.act(R, s, k, a || []); } catch (e) { console.error('[venue]', R.g, e); } if (!o) return false; R.idleAt = _vnNow();
   if (o.see) { const v = { e: 'see', i: R.i, r: R.r, k, a: o.see }; if (R.seats[s].w === 0) I.heard(R, s, k, o.see); else if (R.seats[s].w > 0) { const A = _gll.actors.get(R.seats[s].w); if (A && A.f) _vnTell(v, A.f); } return true; }
-  if (o.now) { if (!o.quiet) vnDirty(R); return true; } R.q++; const z = o.z || 0, arg = (o.a || a || []).map(n => Math.round(n)); _vnTell({ e: 'go', i: R.i, r: R.r, q: R.q, w: s, k, a: arg, z }); I.play(R, s, k, arg, z); const wait = o.wait || (R.fx && R.fx.wait) || 0; R.busy = _vnNow() + wait; R.then = { at: R.busy, f: o.then }; vnSay(R, 'go'); return true;
+  if (o.now) { if (!o.quiet) vnDirty(R); return true; } R.q++; const z = o.z || 0, arg = (o.a || a || []).map(n => Math.round(n)); _vnTell({ e: 'go', i: R.i, r: R.r, q: R.q, w: s, k, a: arg, z }); I.play(R, s, k, arg, z); const wait = o.wait || (R.fx && R.fx.wait) || 0; R.busy = _vnNow() + wait; R.then = { at: o.until ? 0 : R.busy, until: o.until, f: o.then }; vnSay(R, 'go'); return true;
 }
 /** Everyone has played: who won, and it stays up a little while. */
 function vnEnd(R) { if (R.ph !== 'play') return; R.ph = 'end'; R.t0 = _vnNow(); R.s = -1; vnDirty(R); _vnPhase(R, 'play'); }
@@ -104,10 +104,10 @@ function _vnTick() {
   if (!_vn.on.size) { clearInterval(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
   for (const R of [..._vn.on.values()]) {
     const I = _vn.impl[R.g], G = VENUE_GAMES[R.g];
-    if (R.guest) { if (R.pend && now >= R.busy) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
+    if (R.guest) { if (R.pend && (now >= R.busy || R.fx && R.fx.wait && R.fx.t * 1000 >= R.fx.wait)) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
     if (R.ph === 'open') _vnMaybeGo(R);
     else if (R.ph === 'play') {
-      if (R.then && now >= R.then.at) { const f = R.then.f; R.then = null; R.idleAt = now; try { if (f) f(); } catch (e) { console.error('[venue]', R.g, e); } vnDirty(R); }
+      if (R.then && (R.then.until ? R.then.until() : now >= R.then.at)) { const f = R.then.f; R.then = null; R.idleAt = now; try { if (f) f(); } catch (e) { console.error('[venue]', R.g, e); } vnDirty(R); }
       if (R.ph === 'play' && I.tick) { try { I.tick(R, dt); } catch (e) { console.error('[venue]', R.g, e); } }
       if (R.ph === 'play' && !G.live && !R.then && R.s >= 0) {
         const q = R.seats[R.s], folk = q && q.w < 0, slow = !folk && now - (R.idleAt || now) > VN.idle; if (!R.idleAt) R.idleAt = now; if (folk && !R.thinkAt) R.thinkAt = now + (I.pause || 900) + Math.random() * 900;

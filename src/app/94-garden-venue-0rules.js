@@ -3,7 +3,7 @@
      VENUE_GAMES   one row a game: name, how many play, what it is worth, how the record is read
      vnBodyBad(body, toHost)   '' or why a gl:vn message is refused. Whole numbers and ids only, never words.
    A gl:vn body is { v: { e, i, ... } }:
-     to the host   open {i,g,u}   join {i}   ready {i,n}   leave {i}   act {i,r,k,a}
+     to the host   open {i,g,u,n: 0 no villagers}   join {i}   ready {i,n}   leave {i}   act {i,r,k,a}
      from the host state {i,g,u,r,ph,q,s,t,l,b}   go {i,r,q,w,k,a,z}   see {i,r,k,a} (for one friend's eyes)   stop {i}
      i which table or lane ('bowling:1')   g the game   u the choice made at the start   r the round (its seed)   q how many moves so far   s whose turn (seat)
      t how long the phase has lasted (ms)   l the seats [[slot or -1, villager, ready, score, extra], ...]   b the game's own numbers
@@ -28,7 +28,7 @@ const VENUE_GAMES = Object.freeze({
   auction: { name: 'The auction', icon: 'gavel', max: 6, fill: 3, best: 'most', unit: 'profit', opts: [[4, 'Four lots'], [6, 'Six lots']], pay: [3, 8], live: 1 },
   regatta: { name: 'The regatta', icon: 'sailboat', max: 4, fill: 3, best: 'least', unit: 'seconds', opts: [[1, 'One lap'], [2, 'Two laps']], pay: [3, 9], live: 1 },
 });
-const VN_TO_HOST = Object.freeze({ open: ['g', 'u'], join: [], ready: ['n'], leave: [], act: ['r', 'k', 'a'] });
+const VN_TO_HOST = Object.freeze({ open: ['g', 'u', 'n'], join: [], ready: ['n'], leave: [], act: ['r', 'k', 'a'] });
 const VN_TO_ALL = Object.freeze({ state: ['g', 'u', 'r', 'ph', 'q', 's', 't', 'l', 'b'], go: ['r', 'q', 'w', 'k', 'a', 'z'], see: ['r', 'k', 'a'], stop: [] });
 function vnBodyBad(body, toHost) {
   const v = body && body.v; if (!v || typeof v !== 'object' || Array.isArray(v)) return 'shape'; const T = toHost ? VN_TO_HOST : VN_TO_ALL; if (!Object.prototype.hasOwnProperty.call(T, v.e)) return 'e'; const F = T[v.e];
