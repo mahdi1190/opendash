@@ -516,7 +516,7 @@ function _glhApply(ev, key) {
     case 'harvest': {
       const p = hit.p; if (!p.def.yield) return 'looks'; if (!p.ripe) return 'not-ripe';
       const lk = 'h.' + today + '.' + p.uid + '.' + (p.hc || 0);
-      const r = _gdHarvestOne(m, p, { visitor: true });
+      const r = _gdHarvestOne(m, p, { visitor: true, by: ev.f });
       if (g.led[lk]) g.led[lk].x = 0;   // the host earns no XP for a friend's picking
       // a harvest of their own plant has been posted: it is theirs, there is no taking it back
       return put(r.mark, { u: p.uid, n: r.n, noUndo: !!mine, ...(r.gold ? { gold: true } : {}) });

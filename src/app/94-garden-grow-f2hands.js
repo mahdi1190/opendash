@@ -26,7 +26,7 @@ const GFARM = Object.freeze({
 function _gfmOn() { return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && _gw.px < GARDEN_ROOM_X && !(typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) && !(typeof gardenWorldCovered === 'function' && gardenWorldCovered()); }
 function gardenFarmTool() {
   if (!_gfmOn() || !gardenB2On() || (typeof gardenB2Holding === 'function' && gardenB2Holding()) || (typeof _ga !== 'undefined' && _ga.carry)) return '';
-  const t = gardenB2RingTool(); return t === 'till' || t === 'seeds' || t === 'can' || t === 'shears' || t === 'hands' ? t : '';
+  const t0 = gardenB2RingTool(), t = t0 === 'basket' ? 'hands' : t0; return t === 'till' || t === 'seeds' || t === 'can' || t === 'shears' || t === 'hands' ? t : '';
 }
 /* ---------- which cell ---------- */
 function _gfmFacing() { const h = (typeof gartMoveFacingDeg === 'function' ? gartMoveFacingDeg() : 90) * Math.PI / 180; return [Math.cos(h), Math.sin(h)]; }
