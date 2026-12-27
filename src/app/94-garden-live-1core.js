@@ -253,6 +253,7 @@ function _gllEmote(A, id, instant) {
   if (String(id).startsWith('act-') && A.dg && typeof gartActDoingIn === 'function') return true;   // (2.74.1) they send what they are doing whole (gl:dg): that draws it
   if (String(id).startsWith('act-') && typeof gartActRemote === 'function') return gartActRemote(A, String(id).slice(4));   // something done with the world (94-garden-zz-7act-1core.js)
   const row = GART_EMOTES[id]; if (!row) return false;
+  if (GART_GESTURES.has(id) && window.Vale3D && Vale3D.gestureMe && (A.moving || A.hold || A.actHold || A.dg || A.actId)) { A.gest = { id }; return true; }   // (on the walk or sat down: their arms alone, as on their own screen)
   _gllEmoteStop(A);
   A.dir = 's'; A.pose = ''; A.key = ''; _gllPaint(A);
   const node = A.root.querySelector('.gpl'); if (!node) return false;
@@ -271,6 +272,7 @@ function _gllEmote(A, id, instant) {
 function _gllEmoteStop(A) { A.em3 = null; if (A.emLift) { A.emLift = false; A.actLift = 0; } if (A.actUndo) { const u = A.actUndo; A.actUndo = null; try { u(); } catch (e) { /* gone */ } } clearTimeout(A.animT); for (const a of A.anims || []) { try { a.cancel(); } catch (e) { /* gone */ } } A.anims = null; A.hold = ''; }
 /** A move with a place (a seat): walk there first if they are not there yet, rather than jump. */
 function _gllEmoteAt(A, ev) {
+  if (typeof gardenFolkAnswer === 'function' && Number.isFinite(A.x)) gardenFolkAnswer(ev.e, A.x, A.y);
   A.emAt = Number.isFinite(ev.x) && Number.isFinite(ev.y) ? { e: String(ev.e), x: ev.x, y: ev.y } : null;   // (where their own screen put them for it: a held move keeps them exactly there, 94-garden-zz-7act-3music.js)
   if (String(ev.e).startsWith('act-') && A.dg) return;   // (2.74.1) drawn from what they are doing, whole (gl:dg)
   if (Number.isFinite(ev.x) && !A.moving && A.tx == null && Math.hypot(ev.x - A.x, ev.y - A.y) <= 0.05) { A.x = ev.x; A.y = ev.y; }   // (a hair from it, as a walk sent in tenths leaves them: exactly there, no walk)

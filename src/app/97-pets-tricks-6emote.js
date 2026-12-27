@@ -83,11 +83,19 @@ function gartEmoteStop() {
 /** Strike it. The figure turns to face you first. */
 /** On a seat the legs hang down; sprawled out is for the grass. */
 function _peOnSeat() { return { ...GART_EMOTES.sit, legL: [[0.6, { r: 7 }, 'o'], [1, { r: 7 }]], legR: [[0.6, { r: -7 }, 'o'], [1, { r: -7 }]] }; }
+/** Moves of the arms and head alone: done on the walk, from a bench or in a boat, they are laid over what the rest of you is doing. */
+const GART_GESTURES = new Set(['wave', 'clap', 'cheer', 'thumbs', 'point', 'beckon', 'salute', 'shrug', 'facepalm', 'think', 'laugh', 'shh', 'kiss', 'cry', 'cold']);
+function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
 function gartEmoteRun(id, o) {
   o = o || {};
+  if (!o.seat && GART_GESTURES.has(id) && window.Vale3D && Vale3D.gestureMe && gartGesturing() && Vale3D.gestureMe(id)) {
+    if (!o.quiet) { if (typeof gardenLiveEmoted === 'function') gardenLiveEmoted(id); if (typeof petLifeEvent === 'function') petLifeEvent('emote-' + id); }
+    if (typeof gardenFolkAnswer === 'function') gardenFolkAnswer(id, _gw.px, _gw.py); return true;
+  }
   const row = o.seat ? _peOnSeat() : GART_EMOTES[id]; if (!row) return false;
   if (typeof _gw === 'undefined' || !_gw.on || !_gw.node) return false;
   if (!o.quiet && typeof gardenLiveEmoted === 'function') gardenLiveEmoted(id);   // friends here see it
+  if (typeof gardenFolkAnswer === 'function') gardenFolkAnswer(id, _gw.px, _gw.py);   // whoever is about answers it
   if (!o.quiet && typeof petLifeEvent === 'function') petLifeEvent('emote-' + id);   // round 3: your pet joins in (dances when you dance, waves back, comes to sit with you)
   if (_gw.moving && !o.quiet) { _gw.path = []; _gw.then = null; }
   gartEmoteStop();

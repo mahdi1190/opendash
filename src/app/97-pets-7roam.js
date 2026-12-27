@@ -729,6 +729,14 @@ function _ptwFreeHand() {
   const pop = _gdp.pop;
   return !(pop && pop.el && pop.el.isConnected);
 }
+/** Pat it: the hop, the hearts, and whatever its book makes of it. */
+function petGardenPatGo(P) {
+  if (typeof petGardenPlaySuspend === 'function') petGardenPlaySuspend(P);
+  if (P.me) { const r = petPat(); if (r.ok && typeof _ptCheer === 'function') { /* the pet's joy is the feedback */ } if (typeof petBookTick === 'function') { const tt = petBookTick('pat'); for (const id of tt.secret) petSecretReveal(id); } }
+  P.tx = null; P.arrive = null; P.sit({ eyes: 'happy', mouth: 'open' }); P.hearts();
+  P.clip('jump', 800, () => { P.sit(); P.busy = P.menuHold > performance.now() ? (P.menuHold - performance.now()) / 1000 : 1.5; }, { quiet: true });
+  if (P.me && typeof petLifeEvent === 'function') petLifeEvent('pat');
+}
 function _ptwClick(ev) {
   if (!_ptwFreeHand()) return;
   const visual = gardenWorldVisualPick(ev);
@@ -739,11 +747,7 @@ function _ptwClick(ev) {
   if (t.classList.contains('ptw-wild')) { _ptwEncClick(); return; }
   const P = _ptw.pets.find(q => q.node === t);
   if (!P) return;
-  if (typeof petGardenPlaySuspend === 'function') petGardenPlaySuspend(P);
-  if (P.me) { const r = petPat(); if (r.ok && typeof _ptCheer === 'function') { /* the pet's joy is the feedback */ } if (typeof petBookTick === 'function') { const tt = petBookTick('pat'); for (const id of tt.secret) petSecretReveal(id); } }
-  P.tx = null; P.arrive = null; P.sit({ eyes: 'happy', mouth: 'open' }); P.hearts();
-  P.clip('jump', 800, () => { P.sit(); P.busy = P.menuHold > performance.now() ? (P.menuHold - performance.now()) / 1000 : 1.5; }, { quiet: true });
-  if (P.me && typeof petLifeEvent === 'function') petLifeEvent('pat');
+  petGardenPatGo(P);
   if (P.me && typeof _plPatN !== 'undefined' && _plPatN > 0 && _plPatN % 3 === 0) return;   // the third pat: it spins for you, no menu over it
   if (typeof petGardenActionMenu === 'function') petGardenActionMenu(P, P.cb); else if (typeof petGardenPuddleMenu === 'function') petGardenPuddleMenu(P, P.cb);
 }

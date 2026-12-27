@@ -159,7 +159,7 @@ html[data-theme="dark"] .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-hotbar
 html[data-theme="dark"] .gd-page .gd-stagebox.gd-stagebox.gd-stagebox > .gd-walkhint b { color: var(--gu-gold); }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox > .gd-walkhint button { width: 30px; height: 30px; color: var(--gu-ink); background: var(--gu-paper-2); border: 0; border-radius: 999px; pointer-events: auto; }
 .gd-msg, .gd-msgs .gd-msg {
-  gap: 12px; padding: 9px 18px; color: var(--gu-ink); background: var(--gu-paper); border: 2px solid var(--gu-line); border-radius: 999px; box-shadow: var(--gu-shadow-sm);
+  gap: 12px; padding: 9px 18px; color: var(--gu-ink); background: var(--gu-paper); border: 2px solid var(--gu-line); border-radius: 20px; box-shadow: var(--gu-shadow-sm);
   font-size: 15px; font-weight: 650; line-height: 1.35;
 }
 .gd-msg.is-in { animation: gu-rise var(--gu-dur) var(--gu-ease) both; }
@@ -298,6 +298,12 @@ html[data-motion="reduced"] .gd-page .gd-stagebox.gd-stagebox.gd-stagebox :is(.g
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-n { font-size: 14px; font-weight: 800; letter-spacing: 0; color: var(--gu-wood); }
 html[data-theme="dark"] .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-n { color: var(--gu-gold); }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-t { font-size: 16px; line-height: 1.45; }
+html.v3-talk .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk { bottom: 34px; width: min(720px, calc(100% - 24px)); padding: 24px 22px 18px 26px; animation-name: wd-rise; }
+html.v3-talk .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-n { position: absolute; left: 22px; top: -17px; padding: 5px 16px; border-radius: 999px; background: var(--gu-wood, #6a4a2a); color: #fff4dc; font-size: 15px; box-shadow: var(--gu-shadow-sm); }
+html.v3-talk .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-t { font-size: 18px; line-height: 1.5; text-wrap: pretty; min-height: 2.9em; }
+.wd-w { display: inline-block; animation: wd-w .22s ease-out both; }
+@keyframes wd-w { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .wd-w { animation: none; } }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk .btn { min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 750; }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk .btn-ghost { color: var(--gu-ink); background: var(--gu-card); border: 1.5px solid var(--gu-line-2); }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk .btn-primary { color: var(--gu-leaf-ink); background: var(--gu-leaf); border: 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .2); }
