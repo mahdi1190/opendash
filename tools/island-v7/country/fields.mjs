@@ -12,8 +12,8 @@ export const PATHS = [
   { id: 'upper-hand-lane', tier: 'trail', w: 1.6, line: [[270.4, 178.3], [270.4, 175.4]] },
   { id: 'hop-lane', tier: 'trail', w: 1.7, line: [[315.4, 195.6], [320, 196.6], [323, 199.4], [322.8, 203], [321.2, 206.4]] },
   { id: 'station-mill-lane', tier: 'trail', w: 1.7, line: [[263, 237.6], [263, 241.4]] },
-  { id: 'wrong-way-in', tier: 'trail', w: 1.5, line: [[350, 209.6], [349.4, 211.2], [349.25, 213.2]] },
-  { id: 'wrong-way-out', tier: 'trail', w: 1.5, line: [[349.25, 222], [350.4, 223.9], [353.4, 223.4]] }];
+  { id: 'wrong-way-in', tier: 'trail', w: 1.3, line: [[350, 209.6], [349.4, 211], [349.25, 212.8]] },
+  { id: 'wrong-way-out', tier: 'trail', w: 1.3, line: [[349.25, 222], [350.4, 223.9], [353.4, 223.4]] }];
 
 export const PLACES = [
   { id: 'upper-hand-yard', name: 'The Upper Hand’s yard', poly: [[267.4, 174.2], [273.4, 174.2], [273.4, 176], [267.4, 176.2]], floor: 'gravel', border: 0 },
@@ -44,7 +44,9 @@ export const PLANTS = [
   // under the orchard cliff: bread and linen
   ...stripes([[274.6, 176], [274.6, 167.8], [280.8, 162.8], [286.6, 159.2], [286.8, 162.4], [282.4, 165.8], [279.4, 169.8], [277.2, 176]], CLIFF, [[2, 'flax'], [2.8, 'wheat'], [2, 'flax'], [2.8, 'barley']]),
   // the Upper Hand's lavender, and the long bed beside the foot path
-  { kind: 'lavender', poly: [[261.8, 177.2], [263.6, 173.8], [266.6, 171.6], [266.6, 176.6]], dir: CLIFF }, { kind: 'lavender', poly: [[262.6, 183], [276.8, 181], [276.8, 184.4], [262.6, 186.4]] },
+  { kind: 'lavender', poly: [[261.8, 177.2], [263.6, 173.8], [266.6, 171.6], [266.6, 176.6]], dir: CLIFF }, { kind: 'lavender', poly: [[269.4, 182.4], [276, 181.4], [276, 185], [269.4, 186]] },
+  // Tallow End's allotments: four thin strips between its last hedge and the lavender, which its people did not ask for
+  ...stripes([[264.9, 182.6], [268.6, 182.2], [268.6, 187.2], [264.9, 187.4]], Math.PI / 2, [[1, 'cabbages'], [.7, 'barley'], [1, 'cabbages', '#7a5a86'], [.8, 'flax']], .3),
   // the Greengrocer's Strips, under the walls of Orrinbridge
   ...stripes([[282.4, 172.6], [287.4, 172.6], [287.4, 185.8], [282, 185.8]], 0, [[2.4, 'cabbages'], [2, 'flax'], [2.4, 'cabbages', '#7a5a86'], [2, 'barley'], [2.4, 'cabbages']]),
   // pick your own
@@ -54,20 +56,20 @@ export const PLANTS = [
   ...MAZE,
   { kind: 'meadow', poly: [[348.4, 191], [350.6, 191], [351.6, 199], [350.6, 205.6], [349, 205], [347, 199.6]] },
   // hedges: round the hay barn, along the Strips and the railway
-  { kind: 'hedge', line: [[299.9, 190.4], [299.9, 200.6]] }, { kind: 'hedge', line: [[281.9, 171.4], [281.4, 178], [281.4, 186.8], [287.4, 187]] }, { kind: 'hedge', line: [[266.6, 201.4], [277, 201.4]] }, { kind: 'hedge', line: [[292, 215.2], [299.2, 215.2]] }, { kind: 'hedge', line: [[262, 187.4], [266, 187]] }];
+  { kind: 'hedge', line: [[299.9, 190.4], [299.9, 200.6]] }, { kind: 'hedge', line: [[282.9, 171.6], [281.6, 176], [281.4, 186.8], [287.4, 187]] }, { kind: 'hedge', line: [[268.2, 201.5], [276.6, 201.5]] }, { kind: 'hedge', line: [[292, 215.2], [299.2, 215.2]] }, { kind: 'hedge', line: [[264.5, 181.8], [264.5, 187.6]] }];
 
 export const TREES = [
   // the poplars: one straight stroke from the cliff to the crossroads, one across it under the walls of Orrinbridge
-  ...row('tree-poplar', [276.6, 179.8], [277.4, 187], 4), ...row('tree-poplar', [277.6, 192.6], [278.6, 199.4], 4), ...row('tree-poplar', [282.4, 190.2 + 2.6], [283, 194.4], 2),
+  ...row('tree-poplar', [276.4, 180.2], [276.9, 186.8], 4), ...row('tree-poplar', [277.3, 192.2], [277.7, 199], 4),
   ...row('tree-poplar', [294.4, 189], [315.2, 189], 9), ...row('tree-poplar', [228.9, 189.4], [229, 214.6], 11),
   // an oak for the hay barn, thorns in the hedges, willows for the river mill
-  ['tree-oak', 297.4, 205, .95], ['tree-thorn', 299.9, 190, .8], ['tree-thorn', 266.2, 201.6, .9], ['tree-willow', 329, 193.6, 1.1], ['tree-willow', 327.4, 204.4, .8], ['tree-alder', 329.4, 190.6, .9],
-  ...row('tree-cherry', [348.7, 192.6], [349.6, 203.6], 5, .8), ['tree-apple', 260.9, 239.7, .7], ['tree-oak', 357.8, 176.6, .8], ['tree-thorn', 356.2, 166.4, .9]];
+  ['tree-oak', 296.4, 204.6, .95], ['tree-thorn', 299.9, 190, .8], ['tree-willow', 329, 193.6, 1.1], ['tree-willow', 327.4, 204.4, .8], ['tree-alder', 326.6, 189.2, .9],
+  ...row('tree-cherry', [348.7, 192.6], [349.6, 203.6], 5, .8), ['tree-apple', 260.9, 239.7, .7], ['tree-oak', 356.6, 172.4, .7], ['tree-thorn', 356.2, 166.4, .9]];
 
 export const THINGS = [
   // the hop garden, dressed like a very thin orchard
-  ...[189.4, 191.2, 193].flatMap((z, j) => [322.2, 324.6, 327].slice(0, j ? 3 : 2).map(x => ['hop-poles', x, z, 0])),
-  ['iron-bench', 268, 173.4, 0], ['yard-sacks', 273.6, 173.6, 0], ['millstone', 298.4, 205.6, 30], ['yard-sacks', 304.9, 205.4, 90], ['hand-cart', 299.6, 208, 80], ['yard-barrels', 325.6, 195.6, 0], ['stone-bench', 326.4, 202.6, 0, null, 'The Second Opinion'], ['sacks', 260.9, 236, 90], ['wheelbarrow', 266.1, 238.4, 0],
+  ...[189.4, 191.2, 193].flatMap((z, j) => [321.6, 324, 326.4].slice(0, j ? 3 : 2).map(x => ['hop-poles', r2(x - .6), z, 0])),
+  ['iron-bench', 267.6, 175.2, 0], ['yard-sacks', 273.7, 172.6, 90], ['millstone', 298.2, 205.6, 90], ['yard-sacks', 304.9, 205.4, 90], ['hand-cart', 299.6, 208, 80], ['yard-barrels', 325.6, 195.6, 0], ['stone-bench', 326.4, 202.6, 0, null, 'The Second Opinion'],  ['wheelbarrow', 266.1, 238.4, 0],
   // the pickers' stall
   ['stall-flowers', 295.6, 211.8, 180, 'pickers-stall', 'Pick Your Own, Pay Your Own'], ['crates-flowers', 297.6, 211.8, 180], ['baskets', 293.4, 211.8, 180], ['menu-board', 291.8, 211.2, 180],
   // rewards of the maze: a gong at the wrong end, a bench at the other wrong end

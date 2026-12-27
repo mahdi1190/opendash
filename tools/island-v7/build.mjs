@@ -1,7 +1,7 @@
 // From the plan to the map: land, then everything on it, then the other floors, then what the feet may do. Returns one object; writes nothing.
 import * as P from './plan.mjs'; import * as T from './things.mjs'; import * as Y from './layers.mjs';
-import { buildLand } from './land.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { KINDS, kindOf } from './kinds.mjs';
-import { Place, ZS, boxOf, parted, localTo, turnTo, inBox, frontOf } from './place.mjs';
+import { buildLand } from './land.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { KINDS, kindOf } from './kinds.mjs';
+import { Place, GAP, ZS, boxOf, parted, localTo, turnTo, inBox, frontOf } from './place.mjs';
 import { Grid, clamp, lerp, sstep, rng, noise, fbm, smooth, nearLine, inPoly, lenOf, alongLine } from './raster.mjs';
 const N = P.SIZE.cols, SG = N * 2, SG2 = SG * SG;
 export const BODY = .3;   // half a body, cells
@@ -29,6 +29,8 @@ export function buildMap(V5, V6) {
   const over = overhead(D, S, links, deckBox); say('overhead');
   for (const c of COUNTRY) for (const [kind, x, z, s = 1] of c.TREES) { const inP = c.PLACES.some(p => inPoly(x, z, p.poly)), wq = inP && S.wayAt(x, z / ZS, 4), why = S.why(kind, x, z / ZS, 0, { rise: 2, inPlot: 1, ...(inP && !(wq && wq.d < .5) ? { onWay: 1 } : {}) }); if (why) { if (why !== 'plot') S.lost.push(c.id + ': ' + kind + ' at ' + x + ',' + z + ' (units): ' + why); } else S.put(kind, x, z / ZS, Math.round(noise(x * 7.1, z * 3.3) * 24) * 15, { v: Math.floor(noise(x * 3.1, z * 5.7) * 9), s }); }
   const plots = growPlots(V5, V6, D, S, zoneAt); say('plots');
+  /* the streets of every town: lamps, benches, stalls, signs, quay gear, each by the rule of its street or spot (street-things.mjs) */
+  { const T7 = emitCity(D).city, taken = S.rows.filter(r => !r.layer && D.inCity[G.idx(r.x, r.y)] && r.kind !== 'city-door').map(r => [r.x, r.y, r.turn, r.k.foot]), F = furnish(T7, { taken }); let left = 0; for (const [kind, x, y, turn, id, q = {}] of F) { const k0 = kindOf(kind), bx = boxOf(q.w ? [-q.w / 2, q.w / 2, k0.foot[2], k0.foot[3]] : k0.foot, x, y, turn), body = k0.body !== 'none'; if (S.pts(bx).some(([u, v]) => { const i = G.idx(u, v); return D.wet[i] && !D.deck[i] || body && D.block[i] > 1 || S.plots[(v | 0) * N + (u | 0)]; }) || body && (S.near(S.cells, bx, GAP).some(o => !o.layer && o.run !== 'street' && parted(bx, o.box) < GAP) || S.near(S.kcells, bx).some(o => !o.layer && parted(bx, o.box) < .02))) { left++; continue; } const r = S.put(kind, x, y, turn, { id: id && S.ids.has(id) ? undefined : id, name: q.name, v: q.v, noFront: 1, onWay: 1, street: 1, run: 'street', ...(q.w ? { len: q.w } : {}) }); if (q.w) r.w = +q.w.toFixed(2); } console.log('street things', F.length, 'no room for', (F.lost || []).length, 'in the way', left); } say('street things');
   for (const [kind, L, o] of T.LINES) S.line(kind, L, o); say('lines');
   woods(D, S); shoreReeds(D, S); say('woods');
   settle(D, S); say('settle');
