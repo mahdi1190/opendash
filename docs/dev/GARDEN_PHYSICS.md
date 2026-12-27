@@ -69,7 +69,7 @@ Anything of a kind in `GARDEN_LOOSE_MAP` that the map or a player put down is lo
 - **A new kind:** one row in `GARDEN_LOOSE` (shape, size, `m` weight, `bounce`, `mu`, `roll`, `float` under 1 floats, `mat` the sound, `carry` 1 with one arm's ease, `kick` speed), a maker in `MAKE` (79-zphys.js), and its map kind in `GARDEN_LOOSE_MAP`. `GARDEN_LOOSE_IDS` is what goes over the wire: add at the END only.
 - **Put one there:** `gardenPhysSpawn(kind, x, y, { h, vx, vh, vz, hold })` in cells; everybody in the garden sees it. `hold: 1`: straight into your hands.
 - **Hands:** `gardenPhysTake(o)`, `gardenPhysPut()` (where the pointer is, when in reach: table, wall, stool, ground), `gardenPhysThrow(k)`, `gardenPhysKick(o, pace)` (pace 0 standing, 1 walking, 2 running). The thing leaves when the foot or hand gets there, not at the key.
-- **Solids:** walls come from `gardenPhysSolids`. Something new that is solid: push `(x, z, r, s, h, out) => {}` on `window.GardenPhysSolids`, adding boxes to `out`. City lots come from `window.GardenCity7`.
+- **Solids:** walls come from `gardenPhysSolids`. Something new that is solid: `GardenPhysSolids.push((x, z, r, s, h) => stills or null)`, each still made ONCE with `gardenPhysStill` and given again every time. City lots come from `window.GardenCity7`.
 - **Friends:** `gl:ph`. Who touches a thing owns it at once and sends it; the host keeps the record and gives late joiners all of it; the others run on from the last word and ease the difference away.
 - **Cost:** asleep costs nothing. Over 14 awake the steps get longer.
 
