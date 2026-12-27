@@ -1,4 +1,4 @@
-// The garden moves onto the vale of layout 6 with everything it holds (lib/garden-move.mjs). The page does the same by itself when an
+// The garden moves onto the vale the app has now (it was layout 6, it is layout 7) with everything it holds (lib/garden-move.mjs). The page does the same when an
 // older garden turns up later (a restored backup, another device), so the two give the same result.
 import { runIfMain } from './_lib.mjs';
 import { gardenIsland } from '../../lib/garden-island.mjs';
@@ -12,7 +12,7 @@ export async function run(ctx) {
   const r = gardenMoveToVale(state.garden, gardenIsland, { plant: gardenPlant, decor: gardenDecor, feature: x => GARDEN_LAND_FEATURES.find(f => f.id === x) });
   if (!r) return { changed: false, notes: ['The garden is already on this map.'] };
   const lost = gardenMoveLost(state.garden, r.garden); if (lost.length) throw new Error(`The move would lose ${lost.length} things; nothing was changed.`);
-  const c = r.counts, notes = [`${ctx.dryRun ? 'Would move' : 'Moved'} the garden: ${c.kept} things keep their spot in their section, ${c.near} go beside it, ${c.packed} go into the bag, ${c.already} were in the bag.`];
+  const c = r.counts, notes = [`${ctx.dryRun ? 'Would move' : 'Moved'} the garden: ${c.kept} things keep their spot in their section, ${c.near} go beside it, ${c.own} go elsewhere on its land, ${c.packed} go into the bag, ${c.already} were in the bag.`];
   if (!ctx.dryRun) await ctx.state.write({ ...state, garden: r.garden });
   return { changed: !ctx.dryRun, notes };
 }
