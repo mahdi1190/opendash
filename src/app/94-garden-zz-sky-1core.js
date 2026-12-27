@@ -134,7 +134,7 @@ function _skBar() {
   if (night) bar.append(_skBtn('rotate-cw', 'Let the night turn', () => { _sk.fast = !_sk.fast; _skBar(); }, { on: _sk.fast })); if (night && _sk.mode !== 'scope' && K && K.moon.up > .5) bar.append(_skBtn('moon', 'The moon', () => K.swing(K.moon.dir, 34)));
   bar.append(_skBtn('arrow-left', _sk.mode === 'lie' ? 'Get up' : _sk.mode === 'scope' ? 'Step back' : 'Look down', () => gardenSkyClose()));
 }
-function _skCard(fill) { const c = _sk.ui && _sk.ui.querySelector('.sky-card'); if (!c) return; c.textContent = ''; c.hidden = !fill; if (fill) { fill(c); } }
+function _skCard(fill) { const c = _sk.ui && _sk.ui.querySelector('.sky-card'); if (!c) return; c.textContent = ''; c.hidden = !fill; if (fill) { if (_sk.mode === 'scope') _skSay(''); fill(c); } }
 const _skX = (c) => { const b = _skEl('button', 'sky-x'); b.type = 'button'; b.setAttribute('aria-label', 'Close'); b.appendChild(iconEl('x')); b.onclick = () => _skCard(null); c.appendChild(b); };
 function _skMid(r) { const K = _skV(), o = K.starDir(r.e[0][0]).multiplyScalar(0); for (const e of r.e) for (const i of e) o.add(K.starDir(i)); return o.normalize(); }
 function _skAbout(r) {
@@ -163,7 +163,7 @@ function _skNearest(p, r) { const K = _skV(), a = {}, b = {}; let best = null, b
 function _skFrame(now) {
   if (!_sk.ui) return; _sk.raf = requestAnimationFrame(_skFrame); const K = _skV(); if (!K || !K.gazing) { if (!K) gardenSkyClose(true); return; } const dt = Math.min(.1, (now - (_sk.last || now)) / 1000); _sk.last = now; const g = K.gazing, open = g.k > .75 && !g.out; _sk.ui.classList.toggle('is-open', open);
   for (const k of _sk.held) K.drag(k === 'ArrowLeft' ? 620 * dt : k === 'ArrowRight' ? -620 * dt : 0, k === 'ArrowUp' ? 620 * dt : k === 'ArrowDown' ? -620 * dt : 0);
-  K.turn = _sk.fast; if (_sk.fast) K.fast = Math.min(11.9, K.fast + dt * .28); else if (K.fast) K.fast = K.fast < .004 ? 0 : K.fast * Math.exp(-dt * 2.6);
+  K.turn = _sk.fast; if (_sk.fast) K.fast = Math.min(11.9, K.fast + dt * .5); else if (K.fast) K.fast = K.fast < .004 ? 0 : K.fast * Math.exp(-dt * 2.6);
   // the line in your hand, and the ring round the star it would go to
   const D = _sk.draw, M = [], P = _sk.view === 'patterns' && _wdk.el && _wdk.cur; let hot = -1; if (D && !D.naming && _sk.ptr && !_sk.dragging) hot = K.star(_sk.ptr[0], _sk.ptr[1], 26);
   if (D && !D.naming) { if (D.from >= 0) { M.push({ s: D.from, c: SKY_TINTS[D.c][1], r: 13, k: 1, pulse: 1 }); K.pen(D.from, hot >= 0 && hot !== D.from ? hot : _sk.ptr && !_sk.dragging ? K.dirAt(_sk.ptr[0], _sk.ptr[1]).applyMatrix3(Vale3D.U.uSkyT.value) : null); } if (hot >= 0) M.push({ s: hot, c: '#ffffff', r: 11, k: .8 }); if (hot !== _sk.hover) { _sk.hover = hot; _sk.ui.querySelector('.sky-pad').classList.toggle('is-hot', hot >= 0); } }
@@ -174,7 +174,7 @@ function _skFrame(now) {
 }
 /** The names, at most ten, hung under what they belong to. */
 function _skLabels(K, open) {
-  const box = _sk.ui.querySelector('.sky-names'), L = [], a = {}; if (open && _sk.mode !== 'scope' && _sk.night && Vale3D.U.uSkStar.value > .15) for (const r of _sk.list) { if (_sk.draw && r.uid === _sk.draw.uid || !r.name && !r.by) continue; let x = 0, n = 0, y = -1e9, mid = 0; for (const e of r.e) for (const i of e) { K.screen(K.starDir(i), a); if (a.mid < .15) { n = -99; break; } x += a.x; n++; if (a.y > y) y = a.y; mid = Math.max(mid, a.on ? a.mid : 0); } if (n > 0 && mid > 0) L.push({ r, x: x / n, y: y + 16, mid }); }
+  const box = _sk.ui.querySelector('.sky-names'), L = [], a = {}; if (open && _sk.mode !== 'scope' && _sk.night && Vale3D.U.uSkStar.value > .15) for (const r of _sk.list) { if (_sk.draw && r.uid === _sk.draw.uid || !r.name && !r.by) continue; let x = 0, n = 0, y = -1e9, mid = 0, low = false; for (const e of r.e) for (const i of e) { K.screen(K.starDir(i), a); if (a.mid < .15) { n = -99; break; } n++; if (a.y > y) { y = a.y; x = a.x; low = a.on; } mid = Math.max(mid, a.on ? a.mid : 0); } if (n > 0 && mid > 0 && low) L.push({ r, x, y: y + 16, mid }); }
   L.sort((p, q) => q.mid - p.mid); L.length = Math.min(10, L.length); while (box.children.length < L.length) { const s = _skEl('span', 'sky-name'); s.append(_skEl('b'), _skEl('small')); box.appendChild(s); } [...box.children].forEach((s, i) => { const q = L[i]; if (!q) { s.style.opacity = 0; return; } const by = q.r.mine || q.r.pattern ? '' : 'by ' + q.r.by; if (s.firstChild.textContent !== (q.r.name || '...')) s.firstChild.textContent = q.r.name || '...'; if (s.lastChild.textContent !== by) s.lastChild.textContent = by; s.style.color = q.r.c; s.style.opacity = Math.max(.25, Math.min(1, (q.mid - .72) / .22)).toFixed(2); s.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translateX(-50%)`; });
 }
 function _skGaze(g) { if (!_sk.night || g.k < .9) return; const n = Math.round(((g.az * 180 / Math.PI) % 360 + 360) % 360) % 360, tt = Math.max(0, Math.round(g.alt * 180 / Math.PI)), s = n + '|' + tt; if (s === _sk.sent && performance.now() - (_sk.sentAt || 0) < 9000) return; _sk.sent = s; _sk.sentAt = performance.now(); adLive('gz', { i: 'g', n, tt }); }

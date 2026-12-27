@@ -7,7 +7,7 @@
 {
 const SKY = V.sky, V3 = (x, y, z) => new THREE.Vector3(x, y, z), C3 = (h) => new THREE.Color(h), H = SKY.far = { made: false };
 const FU = { uFSun: { value: C3('#fff') }, uFSky: { value: C3('#fff') }, uFGnd: { value: C3('#fff') } };
-const fogU = () => Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), U, FU);
+SKY.farU = FU; const fogU = () => Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.fog]), U, FU);
 const NOISE_J = (x, z, o) => { let s = 0, a = .5, f = 1; for (let i = 0; i < o; i++) { s += (noise(x * f, z * f) - .5) * 2 * a; f *= 2.07; a *= .5; } return s; };
 const ridge = (x, z, o) => { let s = 0, a = .55, f = 1, w = 1; for (let i = 0; i < o; i++) { let n = 1 - Math.abs(noise(x * f + i * 17.3, z * f - i * 9.1) * 2 - 1); n *= n * w; w = clamp(n * 1.7, 0, 1); s += n * a; f *= 2.1; a *= .5; } return s; };
 /* ---------- hills: grass low down, trees in folds, bare rock where it is steep, snow on the highest and everywhere in winter ---------- */
@@ -126,7 +126,7 @@ function sails() {
   const T = SKY.clock.T, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2; H.sail.forEach((b, i) => { const a = (b.a + T * b.v / b.r) % TAU, on = SKY.seaAt(a) ? 1 : 0; b.k = b.k == null ? on : b.k + (on - b.k) * .02; _p.set(cx + Math.cos(a) * b.r, -.25 + Math.sin(T * .7 + i) * .12, cz + Math.sin(a) * b.r); _e.set(Math.sin(T * .6 + i * 2) * .05 + .07, -a + (b.v > 0 ? -Math.PI / 2 : Math.PI / 2), Math.sin(T * .8 + i) * .035); const s = b.s * 1.5 * sstep(.05, 1, b.k) + 1e-4; H.sails.setMatrixAt(i, _m.compose(_p, _q.setFromEuler(_e), _s.set(s, s, s))); }); H.sails.instanceMatrix.needsUpdate = true;
 }
 SKY.frames.push((on, top) => {
-  if (!H.group) return; const show = on || (H.made && top > -.16 && !V.underground && U.uSkFog.value.w < .5); H.group.visible = show; if (!show) return; const s = S.sun, h = S.hemi, k = 1 / Math.PI; FU.uFSun.value.copy(s.color).multiplyScalar(s.intensity * k); FU.uFSky.value.copy(h.color).multiplyScalar(h.intensity * k); FU.uFGnd.value.copy(h.groundColor).multiplyScalar(h.intensity * k); if (H.trees) H.trees.visible = GFX.at !== 'low'; sails();
+  if (!H.group) return; const show = on || (H.made && top > -.16 && !V.underground && U.uSkFog.value.w < .5); H.group.visible = show; if (!show && !(SKY.wreath && SKY.wreath.mesh)) return; const s = S.sun, h = S.hemi, k = 1 / Math.PI; FU.uFSun.value.copy(s.color).multiplyScalar(s.intensity * k); FU.uFSky.value.copy(h.color).multiplyScalar(h.intensity * k); FU.uFGnd.value.copy(h.groundColor).multiplyScalar(h.intensity * k); if (!show) return; if (H.trees) H.trees.visible = GFX.at !== 'low'; sails();
   if (H.lamp) { const t = (SKY.clock.T % 9) / 9, b = Math.max(Math.exp(-Math.pow((t - .2) * 26, 2)), Math.exp(-Math.pow((t - .32) * 26, 2))); H.lamp.visible = SKY.night > .3; H.lamp.material.uniforms.uB.value = (.12 + b) * SKY.night * (1 - .8 * SKY.wet); }
 });
 V.parts.push({ name: 'horizon', build() { H.made = false; H.group = H.lamp = H.trees = null; build(); H.group.visible = true; } });
