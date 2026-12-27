@@ -231,7 +231,7 @@ function gartActTakenWords() {
 /** Everything in reach, the nearest first (things with a place before the water's edge). */
 function gartActNearby() {
   if (typeof _gfg !== 'undefined' && _gfg.play) return [];   // (a game at the fair is on: its own strip says what to press)
-  if (typeof _gw === 'undefined' || !_gw.on) return [];
+  if (typeof _gw === 'undefined' || !_gw.on || _lp.r) return [];   // (in the air over something: 94-garden-zz-7leap.js)
   const now = performance.now();
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
   const px = _gw.px, py = _gw.py, d = (r) => Math.hypot(r.x - px, (r.y - py) * 1.3);

@@ -1492,7 +1492,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
-      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = 0; _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
+      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
