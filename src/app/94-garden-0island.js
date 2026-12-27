@@ -12,6 +12,7 @@ function gardenIslandCells6() {
   const D = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data; if (!D || D.version < 6 || !D.cells) return null;
   if (_gardenIslandCells6 && _gardenIslandCells6.D === D) return _gardenIslandCells6;
   const n = D.world.cols * D.world.rows, out = { D, C: D.world.cols, R: D.world.rows }; for (const k of Object.keys(D.cells)) out[k] = gardenIslandUnpack(D.cells[k], n);
+  for (const k of ['route', 'static']) { const hi = out[k + 'Hi']; if (!hi) continue; const lo = out[k], w = out[k] = new Uint16Array(n); for (let i = 0; i < n; i++) w[i] = lo[i] | hi[i] << 8; delete out[k + 'Hi']; }   // (layout 7 has more than 254 of them: a low and a high plane)
   out.regions = new Map((D.regions || []).map(r => [r.zone, r])); return _gardenIslandCells6 = out;
 }
 function _gi6At(c, k, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < c.C && y < c.R ? c[k][y * c.C + x] : 0; }
@@ -61,6 +62,7 @@ function gardenIslandArrivalRoad() {
 }
 function gardenIslandStaticRow(row) {
   const data = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data, p = data && data.static.find(p => p.id === row.id);
+  if (!p && data && data.version >= 7) { const q = data.static.find(p => p.id === 'pier'); if (q) return Object.assign({}, row, { x: q.x - 2, y: q.y - 1, col: 'none', ...(row.door ? { door: Object.freeze({ x: q.x, y: q.y - 1 }) } : {}) }); }   // (not on this map: by the landward end of the pier, never at a cell of the old small island)
   if (!p) return row;
   const next = Object.assign({}, row, { x: p.x, y: p.y, w: p.w, h: p.h, col: p.col, walk: p.walk ? 1 : 0 });
   if (p.door) next.door = Object.freeze({ x: p.door.x, y: p.door.y });

@@ -1,5 +1,5 @@
 /* ============================================================
-   THE LAND. The map maker bakes it (assets/garden/island-v6-fields.bin, four samples a cell): the ground's height, how far it is to a path,
+   THE LAND. The map maker bakes it (assets/garden/island-v7-fields.bin, four samples a cell): the ground's height, how far it is to a path,
    to water and to the sea, how high the water stands, and what is underfoot. Here those become one height texture and two mask textures,
    and the graphics card shapes the ground from them, so nothing is built corner by corner and the whole vale is ready in a blink.
      V.height(x, y)      ground height at a cell point      V.waterY(x, y)   the water's surface there
