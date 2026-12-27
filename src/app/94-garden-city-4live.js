@@ -203,7 +203,7 @@ function _ctyRing(M) {
 /** A few people looked up again; ms: how long it may take. Goes round everybody within reach, over and over. */
 function cityTick(ms) {
   ms = ms || .4; if (!_ctyReady(ms)) return; const T = cityClock(), t0 = performance.now(), L = _ctyRing(_ctyMid()); if (!L.length) return; const soon = T.s % 900 > 740, left = () => ms - (performance.now() - t0);
-  for (let n = 0; n < L.length; n++) { if (_ctl.i >= L.length) { _ctl.i = 0; _ctl.cold = false; } const id = L[_ctl.i], w = _ctySoft(id, T, left); if (w === undefined) return; _ctl.now.set(id, w); if (!_ctl.cold && (soon || id.charCodeAt(0) === 115) && _ctySoft(id, Object.assign({}, T, { s: T.s + 145 }), left) === undefined) return; _ctl.i++; if (left() < 0) return; }
+  for (let n = 0; n < L.length; n++) { if (_ctl.i >= L.length) { _ctl.i = 0; _ctl.cold = false; } const id = _ctl.lastId = L[_ctl.i], w = _ctySoft(id, T, left); if (w === undefined) return; _ctl.now.set(id, w); if (!_ctl.cold && (soon || id.charCodeAt(0) === 115) && _ctySoft(id, Object.assign({}, T, { s: T.s + 145 }), left) === undefined) return; _ctl.i++; if (left() < 0) return; }
 }   // (the next quarter hour is got ready, one by one, before it comes)
 /** cityAt in slices: undefined while it is not worked out yet (ask again, it goes on from there). */
 function _ctySoft(id, T, left) { for (;;) { if (_ctl.job) { while (!_ctl.job.next().done) if (left() < 0) return undefined; _ctl.job = null; if (left() < 0) return undefined; } _ctl.soft = true; let w; try { w = cityAt(id, T); } finally { _ctl.soft = false; } if (!_ctl.job) return w; } }
