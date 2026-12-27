@@ -1,0 +1,178 @@
+/* Table games (src/app/94-garden-zz-tables-2ui.js): the big game screen over the garden while you sit at a table (.gtt.is-big), the same thing
+   small at the side (.gtt.is-dock), its boards and cards. .is-narrow: one column, a sheet at the bottom (the panel's script measures the garden).
+   The garden's own tokens (--gu-*). Motion is transform and opacity only, once for each move, and stops with reduced motion. */
+.gtt { --cw: 44px; --tw: 58px; --dw: 34px; position: absolute; z-index: 32; box-sizing: border-box; display: flex; flex-direction: column; container-type: inline-size;
+  color: var(--gu-ink); background: var(--gu-paper); border: 2px solid var(--gu-line); border-radius: var(--gu-r-lg); box-shadow: var(--gu-shadow); font-size: 14px; line-height: 1.4; cursor: default; outline: none; animation: gtt-open 220ms var(--gu-ease) both; }
+.gtt.is-dock { right: 12px; top: 64px; width: 344px; max-width: calc(100% - 24px); max-height: calc(100% - 150px); }
+.gtt-dim { position: absolute; inset: 0; z-index: 31; background: rgba(30, 24, 14, .34); animation: gtt-dim 260ms ease both; } @keyframes gtt-dim { from { opacity: 0; } }
+@keyframes gtt-open { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.gtt button { font: inherit; color: inherit; cursor: pointer; }
+.gtt button:disabled { cursor: default; }
+.gtt :is(button, .gtt-hit):focus-visible { outline: 3px solid #2c5d94; outline-offset: 1px; }
+.gtt p { margin: 0; }
+.gtt-hd { display: flex; align-items: center; gap: 9px; padding: 9px 10px 8px 12px; border-bottom: 2px solid var(--gu-line); }
+.gtt-hd h3 { flex: 1; min-width: 0; margin: 0; font-size: 17px; font-weight: 700; color: var(--gu-ink); }
+.gtt-hd .gtt-art { width: 26px; height: 26px; border-radius: 6px; }
+.gtt-hd button svg { display: block; width: 18px; height: 18px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gtt-hd button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 9px; background: transparent; font-size: 20px; line-height: 1; }
+.gtt-hd button:hover, .gtt-ft button:hover { background: var(--gu-paper-2); }
+.gtt-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.gtt-body > * { flex: none; }
+.gtt-ft { display: flex; justify-content: flex-end; gap: 4px; padding: 4px 8px 6px; border-top: 1px solid var(--gu-line); }
+.gtt-ft button { border: 0; background: transparent; color: var(--gu-ink-2); border-radius: 9px; padding: 6px 10px; min-height: 32px; font-size: 13px; }
+.gtt-say, .gtt-talk { padding: 7px 14px; border-top: 1px solid var(--gu-line); font-size: 13px; color: var(--gu-ink-2); }
+.gtt-talk { color: var(--gu-ink); background: var(--gu-card); }
+.gtt-note { font-size: 12.5px; color: var(--gu-ink-2); }
+
+/* choosing */
+.gtt-games { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.gtt-game { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px 5px; border: 2px solid transparent; border-radius: var(--gu-r-sm); background: transparent; }
+.gtt-game .gtt-art { width: 40px; height: 40px; border-radius: 9px; box-shadow: var(--gu-shadow-sm); }
+.gtt-game span { font-size: 11px; line-height: 1.15; text-align: center; }
+.gtt-game:hover { background: var(--gu-paper-2); }
+.gtt .gtt-game[aria-current] { cursor: default; border-color: var(--gu-leaf); background: var(--gu-leaf-soft); }
+.gtt-about { padding: 8px 10px; border-radius: var(--gu-r-sm); background: var(--gu-card); border: 1px solid var(--gu-line); }
+.gtt-about small { color: var(--gu-ink-2); } .gtt-about p { margin-top: 2px; font-size: 13px; }
+
+/* who is on the stools */
+.gtt-seats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .gtt-seats.is-n2 { grid-template-columns: 1fr 1fr; } .gtt-seats.is-n3 { grid-template-columns: repeat(3, 1fr); } .gtt-seats.is-n1 { grid-template-columns: 1fr; }
+.gtt-seat { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px; border: 2px solid var(--gu-line); border-radius: var(--gu-r-sm); background: var(--gu-card); text-align: center; }
+.gtt-seats.is-n2 .gtt-seat, .gtt-seats.is-n1 .gtt-seat { display: grid; grid-template-columns: 34px 1fr; column-gap: 8px; text-align: left; align-items: center; } .is-n2 .gtt-seat .gtt-face-pic, .is-n1 .gtt-seat .gtt-face-pic { grid-row: span 2; } .is-n2 .gtt-seat .gtt-skill, .is-n1 .gtt-seat .gtt-skill { grid-column: 1 / -1; justify-content: center; }
+.gtt-seat small { font-size: 12px; color: var(--gu-ink-2); min-height: 16px; } .gtt-seat .gtt-who { max-width: 100%; display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; white-space: nowrap; } .gtt-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.gtt-side-dot { flex: none; width: 12px; height: 12px; } .gtt-tick { flex: none; width: 16px; height: 16px; } .gtt-tick circle { fill: var(--gu-leaf); } .gtt-tick path { fill: none; stroke: var(--gu-leaf-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gtt-seat.is-out { opacity: .62; } .gtt-seats:is(.is-n3, .is-n4) .gtt-skill { flex-direction: column; gap: 2px; } .gtt-seats:is(.is-n3, .is-n4) .gtt-pips i { width: 3px; height: 7px; }
+.gtt-seat.is-turn { border-color: var(--gu-leaf); background: var(--gu-leaf-soft); }
+.gtt-seat.is-coming .gtt-face-pic { opacity: .55; }
+.gtt-seat.is-free { border-style: dashed; background: transparent; } .is-n2 .is-free .gtt-who { grid-row: span 2; } .gtt-seat.is-free:hover, .gtt-seat.is-free.is-on { background: var(--gu-paper-2); border-color: var(--gu-line-2); }
+.gtt-wins { display: inline-block; padding: 0 5px; border-radius: 8px; background: var(--gu-gold); color: #3b2a1a !important; font-weight: 700; }
+.gtt-face-pic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; overflow: hidden; background: var(--gu-paper-2); }
+.gtt-face-pic svg { width: 34px; height: 34px; } .gtt-face-pic.is-let { font-weight: 700; color: #fffaf0; background: #4a7330; } .gtt-face-pic.is-w1 { background: #7a4c86; } .gtt-face-pic.is-w2 { background: #2f6684; } .gtt-face-pic.is-w3 { background: #a8432f; } .gtt-face-pic.is-w4 { background: #7a5534; } .gtt-face-pic.is-plus { font-size: 20px; color: var(--gu-ink-2); }
+.gtt-x-btn { position: absolute; right: 0; top: 0; width: 24px; height: 24px; border: 0; background: transparent; border-radius: 8px; line-height: 1; } .gtt-x-btn:hover { background: var(--gu-paper-2); }
+.gtt-call { display: flex; flex-direction: column; gap: 4px; }
+.gtt-person { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: 1px solid var(--gu-line); border-radius: var(--gu-r-sm); background: var(--gu-card); text-align: left; } .gtt-person:hover { border-color: var(--gu-line-2); background: var(--gu-paper-2); }
+.gtt-person b, .gtt-person small { display: block; } .gtt-person small { font-size: 12px; color: var(--gu-ink-2); }
+.gtt-lab { font-size: 12.5px; color: var(--gu-ink-2); } .gtt-lab b { color: inherit; }
+/* how good somebody is: a number and ten steps */
+.gtt-skill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; } .gtt-skill b { font-weight: 600; } .gtt-pips { display: inline-flex; gap: 2px; } .gtt-pips i { width: 4px; height: 9px; border-radius: 2px; background: var(--gu-line); } .gtt-pips i.is-on { background: var(--gu-leaf); }
+.gtt-people { display: grid; gap: 4px; } .gtt-person-t { flex: 1; min-width: 0; } .gtt-person-n { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+/* what you play for */
+.gtt-coin { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; } .gtt-coin svg { display: block; width: 100%; height: 100%; }
+.gtt-stake { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .gtt-stake-l { font-weight: 600; } .gtt-stake small { color: var(--gu-ink-2); font-size: 13px; } .gtt-stake .gtt-note { flex-basis: 100%; }
+.gtt-seg { display: flex; flex-wrap: wrap; gap: 4px; } .gtt-seg button { min-height: 34px; padding: 4px 11px; border: 2px solid var(--gu-line-2); border-radius: 11px; background: var(--gu-card); font-weight: 600; } .gtt-seg button:hover { background: var(--gu-paper-2); }
+.gtt .gtt-seg button[aria-pressed="true"] { background: var(--gu-leaf); border-color: var(--gu-leaf-2); color: var(--gu-leaf-ink); cursor: default; } .gtt .gtt-seg button[aria-disabled] { border-style: dashed; border-color: var(--gu-line); background: transparent; color: var(--gu-ink-2); cursor: default; } .gtt-seg button[aria-disabled] .gtt-coin { opacity: .45; }
+.gtt-pot { font-weight: 600; } .gtt-stake.is-in { padding: 8px 12px; border: 1px solid var(--gu-line); border-radius: var(--gu-r-sm); background: var(--gu-card); }
+.gtt-won { display: block; margin-top: 4px; font-size: 17px; color: var(--gu-leaf); } .gtt-won.is-less { color: var(--gu-ink); }
+.gtt-sure { padding: 10px 12px; border-top: 1px solid var(--gu-line); background: var(--gu-paper-2); } .gtt-sure p { margin: 0 0 8px; text-align: center; font-weight: 600; } .gtt .gtt-btn.is-lose { background: #a8432f; border-color: #83311f; color: #fffaf0; }
+
+/* buttons */
+.gtt-btn { min-height: 36px; padding: 6px 13px; border: 2px solid var(--gu-line-2); border-radius: 11px; background: var(--gu-card); font-weight: 600; } .gtt-btn:hover { background: var(--gu-paper-2); } .gtt-btn:active { transform: translateY(1px); }
+.gtt .gtt-btn.is-main { background: var(--gu-leaf); border-color: var(--gu-leaf-2); color: var(--gu-leaf-ink); } .gtt-btn.is-main:hover { background: var(--gu-leaf-2); }
+.gtt .gtt-btn.is-main:disabled { cursor: default; background: var(--gu-paper-2); border-color: var(--gu-line); color: var(--gu-ink-2); } .gtt-btn.is-wide { width: 100%; }
+.gtt-btn.is-step { padding: 6px 12px; } .gtt-btn.is-piece { padding: 2px 6px; } .gtt-btn.is-piece svg { width: 32px; height: 36px; display: block; } .gtt .gtt-btn.is-suit { font-size: 20px; padding: 2px 12px; } .gtt .gtt-btn.is-suit.is-red { color: #b23a2c; }
+.gtt-foot, .gtt-acts, .gtt-ask { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; } .gtt-acts, .gtt-ask { margin-top: 8px; }
+
+/* the game */
+.gtt-turn { text-align: center; font-size: 13.5px; color: var(--gu-ink-2); min-height: 20px; } .gtt-turn.is-you { color: var(--gu-leaf); font-weight: 700; }
+.gtt-over { text-align: center; padding: 8px 10px; border-radius: var(--gu-r-sm); background: var(--gu-leaf-soft); } .gtt-over b { display: block; font-size: 17px; } .gtt-over span { font-size: 13px; }
+.gtt-svg { display: block; width: 100%; height: auto; border-radius: 8px; } .gtt-hit { cursor: pointer; } .is-drag { touch-action: none; user-select: none; -webkit-user-select: none; } .is-drag .can-move { cursor: grab; } .gtt.is-dragging, .gtt.is-dragging * { cursor: grabbing !important; }
+.gtt-men { pointer-events: none; } .gtt-mv { transform-box: view-box; transform-origin: 20px 20px; } .gtt-pc.is-held { filter: drop-shadow(0 5px 4px rgba(30, 18, 8, .45)); } .gtt-hot { fill: #fff; opacity: 0; } .gtt-hit:hover .gtt-hot { opacity: .14; } .gtt .gtt-hit.is-over .gtt-hot { fill: #6fae3f; opacity: .72; } .gtt .gtt-hit.is-over .gtt-ghost { fill: #6fae3f; opacity: .85; }
+.gtt-hit:focus { outline: none; } .gtt-hit:focus-visible { outline: 3px solid #2c5d94; outline-offset: -2px; }
+.gtt-sq.is-light { fill: #ecdcb8; } .gtt-sq.is-dark { fill: #a97c55; } .is-draughts .gtt-sq.is-dark { fill: #8a5b40; } .is-reversi .gtt-sq { stroke: #3f5c3b; stroke-width: 1; } .is-reversi .gtt-sq.is-light, .is-reversi .gtt-sq.is-dark { fill: #64895c; } .is-chess4 .gtt-sq.is-light { fill: #f1e8d2; } .is-chess4 .gtt-sq.is-dark { fill: #c4ae88; }
+.gtt-last { fill: #f6c94a; opacity: .42; } .gtt-sel { fill: #f6c94a; fill-opacity: .55; stroke: #b57a10; stroke-width: 2.5; } .gtt-check { fill: #c8402c; opacity: .55; }
+.gtt-dot { fill: #2f4d1e; opacity: .62; } .gtt-ring { fill: none; stroke: #2f4d1e; stroke-width: 3; opacity: .75; } .gtt-ring.is-thin { stroke: #fff6dc; opacity: 1; }
+.gtt-hit:hover .gtt-ghost { opacity: .32; }
+.gtt-man { stroke-linejoin: round; stroke-linecap: round; stroke-width: 1.5; } .gtt-man.is-w { fill: #fffaf0; stroke: #3b2a1a; } .gtt-man.is-b { fill: #3a2a22; stroke: #17100b; } .gtt-man .gtt-cut { fill: none; stroke-width: 2; } .is-b .gtt-cut { stroke: #17100b; } .is-b path.gtt-cut:not(:first-child) { stroke: #e8d6b0; stroke-width: 1.4; } .is-w .gtt-eye { fill: #3b2a1a; } .is-b .gtt-eye { fill: #e8d6b0; stroke: none; }
+.gtt-disc { stroke: rgba(35, 22, 14, .55); stroke-width: 1.2; } .gtt-rim { fill: none; stroke: rgba(35, 22, 14, .28); stroke-width: 1.6; } .is-gone { fill: #a9a49b; } .gtt-man:is(.is-p0, .is-p1, .is-p2, .is-p3) { stroke: #21140c; stroke-width: 1.8; } .gtt-man.is-gone { stroke: #66605a; opacity: .8; } .gtt-man:is(.is-p0, .is-p1, .is-p2, .is-p3) .gtt-eye { fill: #21140c; stroke: none; }
+.is-ink { fill: #40302a; } .is-ink + .gtt-rim { stroke: rgba(255, 240, 210, .3); } .is-bone { fill: #f5ead0; } .is-p0 { fill: #b64a34; } .is-p1 { fill: #4f7390; } .is-p2 { fill: #e2ad38; } .is-p3 { fill: #5f8450; } .gtt-crown { fill: #e2ad38; stroke: #6b4a10; stroke-width: 1; stroke-linejoin: round; }
+.gtt-rack { fill: #4f7390; } .gtt-hole { fill: var(--gu-paper); } .gtt-col { fill: #fff; opacity: 0; } .gtt-hit:hover .gtt-col, .gtt-hit:focus-visible .gtt-col { opacity: .2; }
+.gtt-wood { fill: #c99e64; } .gtt-paper { fill: #fffaf0; } .gtt-line { stroke: #4a3322; stroke-width: 1.4; opacity: .7; } .gtt-peg { fill: #3b2a1a; } .gtt-ghost { fill: #3b2a1a; opacity: 0; } .gtt-spot { fill: #e2ad38; } .gtt-x { stroke: #c8402c; stroke-width: 3; stroke-linecap: round; }
+.gtt-cup { fill: #6b4327; } .gtt-cup.is-last { stroke: #f6c94a; stroke-width: 2.5; } .can-move:hover .gtt-cup { fill: #7f5433; } .is-mancala .can-move .gtt-cup { stroke: #fff2cf; stroke-width: 2; } .gtt-bean { stroke: rgba(30, 18, 10, .5); stroke-width: .6; } .gtt-num { font-size: 11.5px; font-weight: 700; text-anchor: middle; fill: #3b2a1a; } .gtt-num.is-big { font-size: 15px; }
+.gtt-box { opacity: .5; } .gtt-init { font-size: 20px; font-weight: 700; text-anchor: middle; fill: #3b2a1a; } .gtt-edge { stroke: #6b4a30; stroke-width: 5; stroke-linecap: round; fill: none; } .gtt-edge.is-last { stroke: #c97b12; } .gtt-edge.is-ghost { stroke: #a98c68; opacity: .22; } .gtt-hit:hover .is-ghost, .gtt-hit:focus-visible .is-ghost { opacity: .85; } .gtt-edge-hit { stroke: transparent; stroke-width: 24; pointer-events: stroke; }
+
+/* go */
+.gtt-go { fill: transparent; outline: none; touch-action: manipulation; } .gtt-go.is-on.is-ok { cursor: pointer; } .gtt-go:focus-visible { outline: 3px solid #2c5d94; outline-offset: -3px; }
+.is-slate { fill: url(#gtt-slate); } .is-shell { fill: url(#gtt-shell); stroke: #8d8371; stroke-width: .7; } .gtt-stone { filter: none; } .gtt-stone.is-dead { opacity: .4; } .gtt-stone .gtt-spot { stroke: #6b4a10; stroke-width: .6; } .gtt-own-pt { stroke: rgba(35, 22, 14, .6); stroke-width: .8; }
+.gtt-goghost { opacity: .55; } .gtt-goghost[hidden] { display: none; } .gtt-goring { fill: none; stroke: #2f4d1e; stroke-width: 1.6; } .gtt-goghost.is-no { opacity: 1; } .gtt-goghost.is-no > :first-child { display: none; } .gtt-goghost.is-no .gtt-goring { stroke: #a8432f; stroke-dasharray: 4 3; }
+.gtt-goacts { margin: 0; } .gtt-btn.is-pass { flex: 1 1 auto; min-height: 44px; } .gtt-btn.is-quiet { border-color: transparent; background: transparent; color: var(--gu-ink-2); font-weight: 500; } .gtt-btn:is(.is-pass, .is-quiet):disabled { opacity: .5; background: transparent; transform: none; }
+
+/* cards, tiles, dice */
+.gtt-middle, .gtt-own { display: flex; flex-direction: column; gap: 6px; } .is-dock .gtt-other:not(.is-shown), .is-dock .gtt-others:not(:has(.is-shown)) { display: none; } .gtt-others { display: flex; flex-wrap: wrap; gap: 8px 16px; } .gtt-other { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .gtt-other.is-out { opacity: .55; }
+.gtt-hand.is-little { --cw: 40px; } .gtt-backs { display: inline-flex; padding-left: 10px; min-height: 34px; } .gtt-backs i { box-sizing: border-box; width: 25px; height: 34px; margin-left: -10px; border: 2px solid #f3e6c8; border-radius: 4px; background: #8d3f34; box-shadow: -1px 0 0 rgba(20, 30, 16, .3); } .gtt-backs.is-tiles { gap: 3px; padding: 0; } .gtt-backs.is-tiles i { width: 15px; height: 28px; min-height: 0; margin: 0; background: #f7edd4; border: 1px solid #8a7350; } .gtt-cupped { display: inline-flex; gap: 3px; }
+.gtt-felt { padding: 10px; border-radius: 12px; background: #4c6b4a; color: #f8f1dd; display: flex; flex-direction: column; gap: 6px; } .gtt-felt .gtt-lab { color: #e6ecd6; font-size: 13px; }
+.gtt-hand { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-height: 20px; } .gtt-hand.is-empty { font-size: 13px; opacity: .85; } .gtt-hand.is-many { gap: 4px; }
+.gtt-card { position: relative; box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: var(--cw); height: calc(var(--cw) * 1.4); padding: 0; flex: none; border: 1px solid #c3a574; border-radius: 7px; background: #fffaf0; color: #2c211a; box-shadow: 0 2px 0 rgba(20, 30, 16, .28); }
+.gtt .gtt-card { color: #2c211a; } .gtt .gtt-card.is-red { color: #b23a2c; } .gtt-card b { font-size: calc(var(--cw) * .39); line-height: 1; } .gtt-card i { font-style: normal; font-size: calc(var(--cw) * .43); line-height: 1.1; } .gtt-card u { display: none; } button.gtt-card:hover { transform: translateY(-4px); } .gtt-card.is-off { opacity: .62; }
+.gtt-card.is-back { background: repeating-linear-gradient(45deg, #8d3f34 0 4px, #a5523f 4px 8px); border: 3px solid #f3e6c8; } .gtt-card.is-gap { background: transparent; border: 1px dashed rgba(255, 246, 220, .5); box-shadow: none; }
+.gtt-mid { display: flex; gap: 10px; align-items: center; justify-content: center; } .gtt-suit { font-size: 30px; line-height: 1; color: #1f2b1c; background: #f3e6c8; border-radius: 9px; padding: 4px 9px; } .gtt-suit.is-red { color: #b23a2c; }
+.gtt-acorns { display: inline-flex; align-items: center; gap: 3px; font-weight: 700; } .gtt-acorns svg { width: 14px; height: 14px; } .gtt-felt .gtt-acorns { color: #fff3cf; }
+.gtt-line-up { display: flex; flex-wrap: wrap; gap: 3px; max-height: 132px; overflow-y: auto; } .gtt-tile { display: block; width: var(--tw); height: auto; } .gtt-line-up .gtt-tile { width: calc(var(--tw) * .76); } .gtt-tile rect { fill: #f7edd4; stroke: #8a7350; } .gtt-tile path { stroke: #8a7350; } .gtt-tile circle { fill: #33241a; }
+.gtt-tilebtn { padding: 2px; border: 2px solid transparent; border-radius: 8px; background: transparent; } button.gtt-tilebtn { border-color: #f6c94a; } button.gtt-tilebtn:hover { transform: translateY(-3px); } .gtt-tilebtn.is-on { background: #f6c94a; } .gtt-tilebtn.is-off { opacity: .6; }
+.gtt-hand .gtt-die { width: var(--dw); height: var(--dw); } .gtt-die rect { fill: #f7edd4; stroke: #8a7350; stroke-width: 1.4; } .gtt-die circle { fill: #33241a; } .gtt-die.is-one circle { fill: #b23a2c; } .gtt-bid { display: flex; align-items: center; gap: 8px; font-size: 20px; } .gtt-bid b { font-size: 30px; line-height: 1; } .gtt-shown { display: flex; align-items: center; gap: 4px; font-size: 13px; } .gtt-shown > span { flex: 0 0 70px; overflow: hidden; text-overflow: ellipsis; }
+.gtt-q { min-width: 22px; text-align: center; font-size: 18px; } .gtt-faces { display: inline-flex; gap: 2px; } .gtt-face { padding: 2px; border: 2px solid transparent; border-radius: 9px; background: transparent; line-height: 0; } .gtt-face[aria-pressed="true"] { border-color: var(--gu-leaf); } .gtt-face:disabled { opacity: .3; }
+
+/* the way back, when you got up or folded the panel away */
+.gtt-pill { position: absolute; right: 12px; top: 64px; z-index: 32; padding: 9px 15px; min-height: 40px; border: 2px solid var(--gu-line); border-radius: 20px; background: var(--gu-paper); color: var(--gu-ink); box-shadow: var(--gu-shadow-sm); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; } .gtt-pill:hover { background: var(--gu-paper-2); }
+
+.gtt-in { transform-box: fill-box; transform-origin: 50% 50%; animation: gtt-in 240ms var(--gu-ease) both; } @keyframes gtt-in { from { opacity: .2; transform: scale(1.22); } to { opacity: 1; transform: none; } }
+.gtt-drop { animation: gtt-drop calc(110ms + var(--r) * 45ms) cubic-bezier(.5, 0, .9, .6) both; } @keyframes gtt-drop { from { transform: translateY(calc(var(--r) * -41px)); } to { transform: none; } }
+.gtt.is-still :is(.gtt-in, .gtt-drop, .gtt-slide) { animation: none; }
+.gtt-slide { animation: gtt-slide 200ms cubic-bezier(.3, .7, .3, 1) both; } @keyframes gtt-slide { from { transform: translate(var(--dx), var(--dy)); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gtt, .gtt *, .gtt-dim { animation: none !important; transition: none !important; } }
+.gtt-foot.is-start { padding: 8px 12px; border-top: 1px solid var(--gu-line); }
+
+/* ---------- the big screen ---------- */
+.gtt.is-big { inset: 0; margin: auto; font-size: 15px; box-shadow: 0 3px 0 rgba(94, 64, 39, .3), 0 24px 70px rgba(24, 16, 6, .45); }
+.is-big .gtt-hd { padding: 8px 10px 8px 16px; } .is-big .gtt-hd h3 { font-size: 20px; } .is-big .gtt-hd .gtt-art { width: 32px; height: 32px; border-radius: 8px; }
+.is-big :is(.gtt-lab, .gtt-note, .gtt-say, .gtt-talk, .gtt-turn, .gtt-seat small, .gtt-seat .gtt-who, .gtt-skill, .gtt-person small, .gtt-stake small, .gtt-ft button, .gtt-over span, .gtt-about p, .gtt-about small, .gtt-hand.is-empty, .gtt-shown) { font-size: 14px; } .is-big .gtt-seat .gtt-who { font-size: 15px; } .is-big .gtt-seat .gtt-wins { font-size: 13px; } .is-big .gtt-turn { font-size: 16px; }
+.is-big .gtt-btn { min-height: 42px; padding: 7px 16px; } .is-big .gtt-pips i { width: 5px; height: 11px; } .is-big .gtt-x-btn { width: 30px; height: 30px; font-size: 18px; }
+/* before a game */
+.gtt.is-big.is-lobby { width: min(860px, calc(100% - 40px)); height: min(790px, calc(100% - 40px)); }   /* the same size whatever game is picked */
+.is-big.is-lobby .gtt-body { padding: 16px 20px; gap: 16px; }
+.is-big .gtt-games { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; } .is-big .gtt-game { flex-direction: row; gap: 10px; padding: 7px 8px; border-radius: var(--gu-r); } .is-big .gtt-game .gtt-art { flex: none; width: 46px; height: 46px; border-radius: 11px; } .is-big .gtt-game span { font-size: 14px; line-height: 1.2; text-align: left; }
+.is-big:not(.is-narrow) .gtt-end { display: flex; align-items: center; border-top: 1px solid var(--gu-line); } .is-big:not(.is-narrow) .gtt-end :is(.gtt-foot, .gtt-ft) { border: 0; } .is-big:not(.is-narrow) .gtt-end > .is-start { flex: 1; }
+.is-big .gtt-about { padding: 12px 16px; } .is-big .gtt-about b { font-size: 17px; } .is-big .gtt-about p { max-width: 96ch; }
+.is-big.is-lobby .gtt-seats { gap: 10px; } .is-big.is-lobby .gtt-seat { min-height: 92px; justify-content: center; padding: 10px 8px; gap: 3px; } .is-big.is-lobby .gtt-seats .gtt-skill { flex-direction: row; gap: 7px; } .is-big .gtt-face-pic, .is-big .gtt-face-pic svg { width: 44px; height: 44px; } .is-big .gtt-seats:is(.is-n1, .is-n2) .gtt-seat { grid-template-columns: 44px 1fr; column-gap: 12px; }
+.is-big .gtt-people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px; } .is-big .gtt-person { padding: 8px 12px; } .is-big .gtt-call { gap: 8px; } .is-big .gtt-call > .gtt-btn { align-self: center; }
+.is-big .gtt-seg button { min-height: 42px; padding: 6px 16px; } .is-big .gtt-foot.is-start { padding: 12px 20px; } .is-big .gtt-foot.is-start .gtt-btn { min-height: 48px; font-size: 17px; }
+.is-big.is-lobby .gtt-seat .gtt-sub:empty { display: none; }
+/* a game: the board as big as the height lets it be, the rest beside it. The panel is only as wide as that needs, so the garden shows at the sides */
+.gtt.is-big.is-play { width: min(calc(100% - 40px), calc(var(--gtt-h, 800px) + 262px)); height: calc(100% - 40px); }
+.gtt.is-big.is-play.is-cards { width: calc(100% - 40px); max-width: 1320px; max-height: 920px; } .gtt.is-big.is-play.is-g-mancala { width: calc(100% - 40px); max-width: 1320px; max-height: 620px; } .gtt.is-big.is-play.is-g-four { width: min(calc(100% - 40px), calc(var(--gtt-h, 800px) * 1.16 + 240px)); }
+.is-big.is-play:not(.is-narrow) .gtt-body { overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) clamp(236px, 27cqw, 316px); grid-template-rows: minmax(0, 1fr); gap: 16px; padding: 14px 16px; }
+.gtt-main { container-type: size; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; }
+.gtt-side { min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; } .gtt-side > * { flex: none; } .gtt-side > .gtt-gap { flex: 1 1 0; }
+.gtt-main .gtt-board { --nh: 0px; position: relative; display: flex; flex-direction: column; align-items: center; } .gtt-main .gtt-board:has(> .gtt-note) { --nh: 30px; } .gtt-board > .gtt-note { margin-top: 6px; text-align: center; }
+.gtt-main .gtt-svg { width: min(100cqw, calc((100cqh - var(--nh)) * var(--ar))); }
+.gtt-main .gtt-ask.is-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; width: max-content; max-width: 94%; padding: 14px 16px; border: 2px solid var(--gu-line); border-radius: var(--gu-r); background: var(--gu-paper); box-shadow: var(--gu-shadow); } .is-big .gtt-btn.is-piece svg { width: 50px; height: 56px; }
+.gtt-side .gtt-seats.gtt-seats { grid-template-columns: minmax(0, 1fr); gap: 6px; } .gtt-side .gtt-seats .gtt-seat.gtt-seat { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; column-gap: 10px; align-items: center; padding: 6px 10px; text-align: left; } .gtt-side .gtt-seats .gtt-face-pic { grid-row: 1 / span 2; }
+.gtt-side .gtt-seats .gtt-who { grid-column: 2; } .gtt-side .gtt-seats .gtt-sub { grid-column: 2; min-height: 0; } .gtt-side .gtt-seats .gtt-skill.gtt-skill { grid-column: 3; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; gap: 4px; } .gtt-side .gtt-seats .gtt-pips.gtt-pips i { width: 4px; height: 9px; } .gtt-side .gtt-seat:has(.gtt-x-btn) .gtt-skill { margin-right: 20px; }
+.gtt-side .gtt-talk, .gtt-side .gtt-say { padding: 9px 12px; border: 1px solid var(--gu-line); border-radius: var(--gu-r-sm); } .gtt-side .gtt-say { border-color: transparent; padding-block: 2px; }
+.gtt-side .gtt-ft { padding: 6px 0 0; justify-content: space-between; flex-wrap: wrap; } .gtt-side .gtt-sure { border: 1px solid var(--gu-line); border-radius: var(--gu-r-sm); } .is-big .gtt-over b { font-size: 21px; } .is-big .gtt-won { font-size: 20px; } .is-big .gtt-won .gtt-coin { width: 20px; height: 20px; vertical-align: -4px; }
+/* a low window: everything beside the board drawn in, so nothing is off the bottom */
+.is-short .gtt-side { gap: 5px; } .is-short .gtt-side .gtt-ft { padding-top: 0; } .is-short .gtt-side .gtt-seats.gtt-seats { gap: 4px; } .is-short .gtt-side .gtt-seats .gtt-seat.gtt-seat { padding: 2px 8px; grid-template-columns: 32px minmax(0, 1fr) auto; } .is-short .gtt-side .gtt-face-pic, .is-short .gtt-side .gtt-face-pic svg { width: 32px; height: 32px; } .is-short .gtt-side :is(.gtt-who, .gtt-sub) { line-height: 1.25; }
+.is-short .gtt-side :is(.gtt-talk, .gtt-stake.is-in) { padding: 5px 10px; gap: 2px 10px; } .is-short .gtt-side .gtt-say { padding-block: 0; } .gtt.is-big.is-play.is-short:not(.is-narrow) { width: calc(100% - 24px); height: calc(100% - 24px); max-width: calc(var(--gtt-h) + 320px); }
+/* cards, tiles and dice as on a real table: the others along the top, the middle, your own hand nearest you */
+.gtt-main .gtt-board.is-felt { width: 100%; height: 100%; display: grid; align-items: stretch; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(54px, auto); } .gtt-main .gtt-board:is(.is-poker, .is-liar) { grid-template-rows: minmax(0, 1fr) minmax(50px, auto) minmax(50px, auto); } .gtt-main .gtt-board.is-felt > .gtt-felt { width: 100%; }
+.gtt-main .gtt-felt { --cw: clamp(50px, min(11.5cqw, 14.5cqh), 116px); --tw: clamp(74px, min(13cqw, 17cqh), 124px); --dw: clamp(40px, min(9cqw, 11cqh), 84px); box-sizing: border-box; overflow-y: auto; padding: 14px 18px; border-radius: 18px; justify-content: space-between; gap: 12px; box-shadow: inset 0 0 0 3px rgba(20, 34, 18, .3); }
+.gtt-main .gtt-felt > * { flex: none; width: 100%; } .gtt-main .gtt-others { justify-content: space-evenly; } .gtt-main .gtt-other { align-items: center; } .gtt-main .gtt-felt .gtt-lab { font-size: 15px; text-align: center; } .gtt-main :is(.gtt-middle, .gtt-own) { align-items: center; gap: 8px; } .gtt-main .gtt-hand { justify-content: center; gap: 8px; }
+.gtt-main .gtt-felt .gtt-hand.is-little { gap: 5px; --cw: clamp(34px, min(6cqw, 8cqh), 64px); } .gtt-main .gtt-backs:not(.is-tiles) i { width: clamp(28px, 6cqh, 46px); height: clamp(39px, 8.4cqh, 64px); border-radius: 5px; } .gtt-main .gtt-backs.is-tiles i { width: clamp(17px, 3.4cqh, 26px); height: clamp(32px, 6.4cqh, 50px); } .gtt-main .gtt-cupped .gtt-die { width: clamp(22px, 5cqh, 36px); height: auto; }
+.gtt-main .gtt-hand.is-many { flex-wrap: nowrap; gap: 0; width: 100%; padding-top: 14px; } .gtt-main .is-many .gtt-card + .gtt-card { margin-left: min(6px, calc((100cqw - 44px - var(--n) * var(--cw)) / (var(--n) - 1))); } .gtt-main .is-many button.gtt-card:hover, .gtt-main .is-many button.gtt-card:focus-visible { transform: translateY(-12px); }
+.gtt-main .gtt-card { border-radius: calc(var(--cw) * .11); } .gtt-main .gtt-card:not(.is-back, .is-gap) { align-items: flex-start; justify-content: flex-start; padding: calc(var(--cw) * .07) 0 0 calc(var(--cw) * .08); } .is-big .gtt-card.is-off { opacity: 1; filter: brightness(.82) saturate(.7); } .gtt-main .gtt-card b { font-size: max(15px, calc(var(--cw) * .27)); min-width: 1.05em; text-align: center; } .gtt-main .gtt-card i { font-size: calc(var(--cw) * .25); min-width: 1.15em; text-align: center; } .gtt-main .gtt-card u { display: block; position: absolute; right: 9%; bottom: 7%; font-size: calc(var(--cw) * .56); line-height: 1; text-decoration: none; }
+.gtt-main .gtt-hand.is-little .gtt-card { padding: 0; align-items: center; justify-content: center; } .gtt-main .is-little .gtt-card b { font-size: calc(var(--cw) * .4); } .gtt-main .is-little .gtt-card i { font-size: calc(var(--cw) * .42); } .gtt-main .is-little .gtt-card u { display: none; }
+.gtt-main .gtt-mid { gap: 18px; } .gtt-main .gtt-suit { font-size: calc(var(--cw) * .6); padding: 6px 14px; } .gtt-main .gtt-line-up { justify-content: center; gap: 5px; max-height: 42cqh; } .gtt-main .gtt-hand.is-tiles { gap: 6px; } .gtt-main .gtt-bid { font-size: 28px; } .gtt-main .gtt-bid b { font-size: 48px; } .gtt-main .gtt-bid .gtt-die { width: var(--dw); height: var(--dw); }
+.gtt-main .gtt-shows { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; } .gtt-main .gtt-shown > span { flex-basis: auto; } .gtt-main .gtt-shown .gtt-die { width: 28px; height: 28px; } .gtt-main .gtt-acts, .gtt-main .is-felt .gtt-ask { margin-top: 10px; } .gtt-main .gtt-acorns svg { width: 17px; height: 17px; }
+
+/* ---------- one column: a sheet at the bottom ---------- */
+.gtt.is-narrow { inset: auto 0 0; margin: 0; width: auto; max-width: none; border-radius: var(--gu-r-lg) var(--gu-r-lg) 0 0; border-width: 2px 0 0; }
+.gtt.is-narrow.is-dock { max-height: 62%; } .gtt.is-big.is-narrow.is-narrow { width: auto; max-width: none; height: auto; max-height: 92%; }
+.is-narrow .gtt-board .gtt-svg { max-width: 340px; margin: 0 auto; } .is-big.is-narrow .gtt-board .gtt-svg { max-width: none; width: min(100%, max(240px, calc((var(--gtt-h, 700px) * .92 - 250px) * var(--ar)))); }
+.is-big.is-narrow { --cw: clamp(44px, 14cqw, 76px); } .is-big.is-narrow .gtt-felt { --cw: clamp(44px, 14cqw, 76px); --tw: clamp(64px, 19cqw, 96px); --dw: clamp(36px, 11cqw, 56px); } .is-big.is-narrow .gtt-felt .is-little { --cw: 36px; } .is-big.is-narrow.is-lobby .gtt-body { padding: 12px 14px; } .is-big.is-narrow .gtt-games { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); } .is-big.is-narrow .gtt-seats:is(.is-n3, .is-n4) .gtt-seat { padding: 8px 4px; } .is-big.is-narrow .gtt-seats:is(.is-n3, .is-n4) .gtt-skill { flex-direction: column; gap: 3px; }
+.is-narrow.is-play .gtt-seats:is(.is-n3, .is-n4) .gtt-seat.gtt-seat { padding: 5px 3px; gap: 0; } .is-narrow.is-play .gtt-seats .gtt-face-pic, .is-narrow.is-play .gtt-seats .gtt-face-pic svg { width: 30px; height: 30px; } :is(.is-narrow, .is-dock).is-play .gtt-seats:is(.is-n3, .is-n4) .gtt-pips { display: none; } .is-big.is-narrow :is(.gtt-body > .gtt-talk, .gtt-body > .gtt-say) { padding: 7px 10px; border: 0; border-radius: var(--gu-r-sm); }
+@container (max-width: 520px) { .is-lobby .gtt-seats.is-n4 { grid-template-columns: 1fr 1fr; } }
+.gtt-pill.is-low { top: auto; bottom: 84px; } @media (max-width: 760px) { .gtt-pill { top: auto; bottom: 84px; } }
+/* The panel takes the focus itself now and then: the garden's focus ring (99zz-garden-ui.css) would move it under its own dimmer. */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gtt.gtt[tabindex]:focus-visible { position: absolute; z-index: 32; outline: none; box-shadow: var(--gu-shadow, none); }
+.gtt-main .gtt-ask.is-over > span { margin-right: 8px; }
+.is-big.is-lobby:not(.is-narrow) .gtt-body { gap: 10px; padding: 12px 20px; } .is-big.is-lobby:not(.is-narrow) .gtt-games { gap: 2px 6px; }
+.gtt-marks { pointer-events: none; } .gtt-hd button[data-a="mute"][aria-pressed="true"] { color: var(--gu-ink-2); }
+.gtt.is-big.is-lobby.is-narrow.is-narrow { height: 92%; }

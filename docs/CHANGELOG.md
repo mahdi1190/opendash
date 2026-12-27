@@ -12,6 +12,7 @@ upgrades it.
 
 ### Added
 - **Garden visits connect straight to your friend's computer** when both networks allow it, with nothing to set up. Friends move smoothly, close to where they really are. The relay is still there, and takes over by itself if the direct way drops.
+- **Games at a table.** Chess, four-player chess, Go on three sizes of board, checkers, reversi, four in a row, five in a row, nine men's morris, mancala, dots and boxes, blackjack, poker, crazy eights, dominoes and liar's dice. Open Menu, Play, Games table to set one out, or sit down at a stone table. Play friends who are in your garden, or call a villager over: they walk across and sit down with you. Every villager is better at some games than others, from still learning the rules to nearly unbeatable (their chess is Stockfish). Drag the pieces or click them, and right-click to draw arrows and rings. Each game has its own sounds, with a mute button. Play for coins if everybody at the table agrees: the winner takes the pot.
 
 ### Changed
 - "Connect directly" in Friends' settings now covers garden visits over the internet too. A friend's computer can then see this one's internet address. Turn it off to stay on the relay.
