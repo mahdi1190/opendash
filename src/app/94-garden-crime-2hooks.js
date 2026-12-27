@@ -3,12 +3,16 @@
    A scene here is crScene(id, meta, words): the same words as 94-garden-zz-story-2scenes-*.js, and besides:
      ?need ... ?else ... ?end            any need of crNeed (f:dav=free, c:pencil, r:amma>=2)
      [{need} words                       a thing to say that is only there when the need is met
-     @flag k word   @find id   @regard who n   @effect key   @end case ending   @hurt (the picture darkens for a breath)
+     @note k (remembered to the end of this scene: ?my:k)   @open case   @flag k word   @find id   @regard who n   @effect key   @end case ending   @hurt (the picture darkens for a breath)
      @search key   @photo key   @film key   @hear key   @compare key   @breath secs   @steady key   (94-garden-crime-3hands.js: played with hands)
    meta.light: the everyday street, for everybody; the others need the Understory switched on, ask first when heavy, and can be skipped.
    Everything is wrapped once the whole page has been read (this file is read before the files it leans on).
    ============================================================ */
-function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), words]); }
+function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), crQuote(words)]); }
+/** Straight marks as a hand types them become the printed ones; the mark that opens a page (first in its line) stays. */
+function crQuote(w) { return String(w).split('\n').map(l => { if (/^\s*@/.test(l)) return l; const m = /^(\s*"\s)?(.*)$/.exec(l); let k = 0; return (m[1] || '') + m[2].replace(/"/g, () => (k++ % 2 ? '\u201d' : '\u201c')).replace(/'/g, '\u2019'); }).join('\n'); }
+/** The same for the tables: every sentence in them (whatever has a space in it). */
+function crTable(T, o) { const go = (v) => (typeof v === 'string' ? (v.includes(' ') || v.includes("'") ? crQuote(v) : v) : Array.isArray(v) ? v.map(go) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x)])) : v); return Object.assign(T, go(o)); }
 /** The people of the scenes who have no life on the street. */
 const CR_EXTRA = Object.freeze({
   crimm: { name: 'Abel Crimm', look: { skin: 's7', hair: 'buzz', hairCol: 'h1', eyes: 'dot', brows: 'thick', mouth: 'neutral', facial: 'stubble', top: 'henley', topCol: 'charcoal', outer: 'trench', outerCol: 'olive', bottom: 'cargo', bottomCol: 'chocolate', shoes: 'boot', shoesCol: 'black', hat: 'flatcap', hatCol: 'charcoal', build: 'broad', marks: 'none' } },
@@ -24,8 +28,8 @@ const CR_EXTRA = Object.freeze({
   marcherb: { name: 'A woman with a flag', look: { skin: 's7', hair: 'pony', hairCol: 'h3', eyes: 'focused', brows: 'angled', mouth: 'open', top: 'hoodie', topCol: 'navy', outer: 'puffer', outerCol: 'cobalt', bottom: 'jeans', bottomCol: 'denim', shoes: 'trainer', shoesCol: 'white', build: 'average', marks: 'none' } },
   voice: { name: 'A voice', look: {} }, crowd: { name: 'The crowd', look: {} }, you: { name: 'You', look: {} },
 });
-function _crCast() { const out = {}; for (const id in CR_FOLK) out[id] = { name: CR_FOLK[id].name, sp: 'person', look: CR_FOLK[id].look, own: '', from: 9 }; for (const id in CR_EXTRA) out[id] = { name: CR_EXTRA[id].name, sp: 'person', look: CR_EXTRA[id].look, own: '', from: 9 }; return out; }
-function crLook(who) { const F = CR_FOLK[who] || CR_EXTRA[who] || typeof CR_CROWD !== 'undefined' && CR_CROWD.find(c => c.id === who); return F && F.look || null; }
+function _crCast() { const out = {}; for (const id in CR_FOLK) out[id] = { name: CR_FOLK[id].name, sp: 'person', look: CR_FOLK[id].look, own: '', from: 9 }; for (const c of CR_CROWD) out[c.id.slice(3)] = { name: c.name, sp: 'person', look: c.look, own: '', from: 9 }; for (const id in CR_EXTRA) out[id] = { name: CR_EXTRA[id].name, sp: 'person', look: CR_EXTRA[id].look, own: '', from: 9 }; return out; }
+function crLook(who) { const F = CR_FOLK[who] || CR_EXTRA[who] || typeof CR_CROWD !== 'undefined' && CR_CROWD.find(c => c.id === who || c.id === 'by-' + who); return F && F.look || null; }
 
 /* ---------- a person, painted: for the talk card, and for whoever plays without the third dimension ---------- */
 const _crArt = new Map();
@@ -70,6 +74,7 @@ queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] coul
 
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */
 const CR_DO = {
+  note(R, a) { (R.note = R.note || new Set()).add(a[0]); }, open(R, a) { crAsk('open', { k: a[0] }); }, take(R, a) { crFlag(a[0], null); },
   flag(R, a) { crFlag(a[0], a[1] || 'yes'); }, find(R, a) { crFind(a[0]); }, regard(R, a) { crRegardMove(a[0], Number(a[1]) || 0, 'sc-' + R.sc.id + '-' + a[0] + (a[2] ? '-' + a[2] : '')); }, effect(R, a) { crAsk('effect', { k: a[0] }); }, end(R, a) { crAsk('end', { k: a[0], e: a[1] }); },
   hurt(R, a, quick) { if (quick || !_usp.el) return 0; const s = _usp.el.querySelector('.us-shade'); if (s && !usCalm()) s.animate([{ opacity: .82 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); if (!usCalm()) { const T = R.world ? _us3() : null; if (T && T.shake) T.shake(); } _usCue(R, 'thud'); return .7; },
   search(R, a, quick) { if (quick) return; crHandSearch(R, a[0]); return true; }, photo(R, a, quick) { if (quick) return; crHandPhoto(R, a[0]); return true; }, film(R, a, quick) { if (quick) return; crHandFilm(R, a[0]); return true; }, hear(R, a, quick) { if (quick) return; crHandHear(R, a[0]); return true; }, compare(R, a, quick) { if (quick) return; crHandCompare(R, a[0]); return true; }, breath(R, a, quick) { if (quick) return; crHandBreath(R, Number(a[0]) || 40); return true; }, steady(R, a, quick) { if (quick) return; crHandSteady(R, a[0]); return true; },

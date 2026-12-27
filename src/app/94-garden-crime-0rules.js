@@ -61,7 +61,7 @@ function crNeed(w) { if (!w) return true; return String(w).split(' ').filter(Boo
 function _crNeed1(t) {
   if (t[0] === '!') return !_crNeed1(t.slice(1)); if (t === 'dark') return usDark(); if (t === 'few') return usMine('few') === 1; const i = t.indexOf(':'), k = t.slice(0, i), v = t.slice(i + 1); let m;
   switch (k) {
-    case 's': return crSeen(v); case 'c': return crHas(v); case 'f': { const [a, b] = v.split('='), q = crGet('f.' + a); return b === undefined ? q != null : q === b; } case 'e': { const [a, b] = v.split('='); return crEnded(a, b); } case 'o': return !!crCase(v) && !crEnded(v); case 't': return crTerms(v.split('=')[0]) === v.split('=')[1];
+    case 'my': return !!(_usp.R && _usp.R.note && _usp.R.note.has(v)); case 's': return crSeen(v); case 'c': return crHas(v); case 'f': { const [a, b] = v.split('='), q = crGet('f.' + a); return b === undefined ? q != null : q === b; } case 'e': { const [a, b] = v.split('='); return crEnded(a, b); } case 'o': return !!crCase(v) && !crEnded(v); case 't': return crTerms(v.split('=')[0]) === v.split('=')[1];
     case 'r': m = /^([a-z-]+)(>=|<=)(-?\d+)$/.exec(v); return !!m && (m[2] === '>=' ? crRegard(m[1]) >= Number(m[3]) : crRegard(m[1]) <= Number(m[3]));
     case 'h': { const [a, b] = v.split('-').map(Number), h = crHour(); return a < b ? h >= a && h < b : h >= a || h < b; }
     case 'q': m = /^(poor|lamps)\.(\w+)(>=|<=)(\d+)$/.exec(v); return !!m && (m[3] === '>=' ? crQuarter(m[1])[m[2]] >= Number(m[4]) : crQuarter(m[1])[m[2]] <= Number(m[4]));
