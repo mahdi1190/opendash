@@ -26,13 +26,13 @@ const FAR = {}; X3.crowd = FAR;
 /** aS: [which part of the body: 0 trunk, 1 2 arms, 3 4 legs, 5 head; which colour: 0 skin 1 hair 2 upper 3 lower 4 shoes 5 hat; worn only by: 0 all, 1 skirts, 2 hats, 3 beasts' ears, 4 people's faces] */
 function shape() {
   const k = new Kit('far-folk'), S = []; k.vary = 0; k.shade = 0; const part = (p, c, w, f) => { const n = k.P.length / 3; f(); for (let i = n; i < k.P.length / 3; i++) S.push(p, c, w); }, W = '#ffffff';
-  part(0, 2, 0, () => k.turn([[0, .56], [.09, .56], [.098, .64], [.088, .74], [.108, .87], [.1, .93], [.045, .965], [0, .97]], W, { seg: 9, sz: .74 }));
+  part(0, 2, 0, () => k.turn([[0, .56], [.09, .56], [.098, .64], [.086, .73], [.107, .865], [.103, .915], [.07, .95], [.04, .975]], W, { seg: 9, sz: .74 }));
   part(0, 3, 1, () => k.turn([[.02, .7], [.092, .7], [.125, .5], [.16, .2], [.15, .2], [.02, .5]], W, { seg: 10, sz: .85 }));
-  part(0, 0, 0, () => k.cyl(.036, .036, .06, W, { y: .95, seg: 6, r: 0 }));
+  part(0, 0, 0, () => k.cyl(.04, .043, .075, W, { y: .945, seg: 6, r: 0 }));
   for (const [p, s] of [[1, 1], [2, -1]]) { part(p, 2, 0, () => k.tube([[s * .115, .915, 0], [s * .15, .75, 0], [s * .158, .6, .015]], [.036, .032, .027], W, { seg: 6 })); part(p, 0, 0, () => k.ball(.03, W, { x: s * .158, y: .565, z: .02, seg: 5, rows: 4 })); }
   for (const [p, s] of [[3, 1], [4, -1]]) { part(p, 3, 0, () => k.tube([[s * .052, .6, 0], [s * .054, .32, .004], [s * .054, .29, .004], [s * .055, .07, -.004]], [.052, .042, .042, .036], W, { seg: 6 })); part(p, 4, 0, () => k.box(.07, .07, .17, W, { x: s * .055, y: 0, z: .035 })); }
-  part(5, 0, 0, () => k.ball(.098, W, { y: 1.105, sy: 1.12, seg: 9, rows: 7 })); part(5, 1, 0, () => k.ball(.106, W, { y: 1.125, z: -.014, sy: 1.08, seg: 9, rows: 6 }));
-  part(5, 0, 0, () => k.ball(.086, W, { y: 1.085, z: .034, sy: 1.05, sx: .95, seg: 8, rows: 6 }));
+  part(5, 0, 0, () => k.ball(.094, W, { y: 1.1, sy: 1.13, seg: 9, rows: 7 })); part(5, 1, 0, () => k.ball(.102, W, { y: 1.122, z: -.016, sy: 1.08, seg: 9, rows: 6 }));
+  part(5, 0, 0, () => k.ball(.084, W, { y: 1.075, z: .032, sy: 1.08, sx: .94, seg: 8, rows: 6 }));
   for (const s of [1, -1]) { part(5, 4, 4, () => k.ball(.0125, '#6a6a6a', { x: s * .034, y: 1.112, z: .114, sz: .5, seg: 5, rows: 4 })); part(5, 1, 4, () => k.box(.034, .008, .01, W, { x: s * .035, y: 1.138, z: .113, rz: -s * .12 })); }
   part(5, 0, 4, () => k.ball(.0145, W, { y: 1.085, z: .121, sy: 1.5, sz: 1.1, seg: 5, rows: 4 })); part(5, 4, 4, () => k.box(.032, .005, .008, '#b08080', { y: 1.047, z: .109 }));
   part(5, 5, 2, () => k.turn([[0, 1.17], [.15, 1.17], [.15, 1.182], [.1, 1.19], [.092, 1.25], [.05, 1.28], [0, 1.28]], W, { seg: 9 }));
