@@ -19,20 +19,23 @@ function _foIndex() {   // your own rows, read again now and then: another devic
   const G = _usG(), pre = _foPre(), R = new Map(); if (!_fo.moved) { _fo.moved = true; if (Object.keys(G).some(k => /^fo\.\d+\./.test(k) && +k.split('.')[1] < GARDEN_WORLD.v) && foMoveAll(G, GARDEN_WORLD.v)) _wdSave(); }
   for (const k in G) if (G[k] != null && k.startsWith(pre)) R.set(k.slice(pre.length), G[k]); else if (k.startsWith('fo.') && !k.startsWith(pre)) _fo.moved = false; return R;
 }
-function foRows() {
+/** The rows. Asked thousands of times in one stretch of work, so the answer is kept until that stretch ends. */
+function foRows() { if (_fo.hot) return _fo.hot; const R = _foRowsNow(); _fo.hot = R; queueMicrotask(_foCool); return R; }
+const _foCool = () => { _fo.hot = null; };
+function _foRowsNow() {
   if (_foRole() !== 'own') return _fo.W || (_fo.W = new Map()); const now = performance.now(), G = _usG(); if (_fo.R && _fo.G === G && now - _fo.at < 3000) return _fo.R;
   const was = _fo.G === G ? _fo.R : null, R = _foIndex(); _fo.R = R; _fo.G = G; _fo.at = now; if (!was) { _foChanged('*'); return R; }
-  const ks = []; for (const [k, v] of R) { const o = was.get(k); if (o !== v && (typeof v === 'string' || JSON.stringify(o) !== JSON.stringify(v))) ks.push(k); } for (const k of was.keys()) if (!R.has(k)) ks.push(k); if (ks.length) { _foChanged(ks); for (const k of ks) _foTell(k); } return R;
+  const ks = []; for (const [k, v] of R) { const o = was.get(k); if (o !== v && (typeof v === 'string' || JSON.stringify(o) !== JSON.stringify(v))) ks.push(k); } for (const k of was.keys()) if (!R.has(k)) ks.push(k); if (ks.length) { _foChanged(ks); for (const k of ks) _foTell(k); } else _fo.R = was; return _fo.R;
 }
 function foGet(k) { return foRows().get(k); }
-function foKeys(p) { const out = []; for (const k of foRows().keys()) if (k.startsWith(p)) out.push(k); return out; }
+function foKeys(p) { const R = foRows(); if (_fo.kxR !== R || !_fo.kx) { _fo.kxR = R; _fo.kx = new Map(); } let L = _fo.kx.get(p); if (!L) { L = []; for (const k of R.keys()) if (k.startsWith(p)) L.push(k); _fo.kx.set(p, L); } return L.slice(); }
 function foOn(fn) { _fo.on.add(fn); return () => _fo.on.delete(fn); }
-function _foChanged(ks) { if (ks === '*') _fo.ch.add('*'); else for (const k of ks) _fo.ch.add(k); if (_fo.chT) return; _fo.chT = setTimeout(_foSayChanged, 0); }
+function _foChanged(ks) { _fo.kx = null; if (ks === '*') _fo.ch.add('*'); else for (const k of ks) _fo.ch.add(k); if (_fo.chT) return; _fo.chT = setTimeout(_foSayChanged, 0); }
 function _foSayChanged() { clearTimeout(_fo.chT); _fo.chT = 0; if (!_fo.ch.size) return; const S = new Set(_fo.ch); _fo.ch.clear(); for (const f of _fo.on) { try { f(S); } catch (e) { console.error('[found]', e); } } }
 
 /* ---------- writing ---------- */
 function _foRaw(k, v) {   // one row into whichever map is ours
-  if (_foRole() === 'own') { const G = _usG(), key = _foPre() + k; foRows(); if (v == null) { delete G[key]; _fo.R.delete(k); } else { G[key] = v; _fo.R.set(k, v); } } else { if (!_fo.W) _fo.W = new Map(); if (v == null) _fo.W.delete(k); else _fo.W.set(k, v); }
+  if (_foRole() === 'own') { const G = _usG(), key = _foPre() + k; foRows(); if (v == null) { delete G[key]; _fo.R.delete(k); } else { G[key] = v; _fo.R.set(k, v); } _fo.kx = null; } else { if (!_fo.W) _fo.W = new Map(); if (v == null) _fo.W.delete(k); else _fo.W.set(k, v); _fo.kx = null; }
   if ((k[0] === 'l' || k[0] === 'e') && typeof _fog !== 'undefined') _fog.land = _fog.est = null;   // (whose land it is: asked again at once)
 }
 function _foPutAll(list) { for (const [k, v] of list) _foRaw(k, v); _foChanged(list.map(q => q[0])); if (_foRole() === 'own') { _wdSave(); for (const [k] of list) _foTell(k); } }
