@@ -788,10 +788,12 @@ function* _gldIslandUnderstorySteps(sc) {
     // A facade/apron may end part-way through a cell. Keep its whole visual
     // envelope clear rather than relying on its cell-centre classification.
     if (data.static.some(p => touches(x, y, p) || p.apron && touches(x, y, p.apron) || p.rearEnvelope && touches(x, y, p.rearEnvelope))) continue;
+    // (the coast is only measured where sand or sea is a neighbour: every other cell is far from it)
+    let shore = false; for (let j = -1; j <= 1 && !shore; j++) for (let i = -1; i <= 1; i++) { const n = gardenIslandBaseCell(x + i, y + j); if (!n || !n.land || n.beach) { shore = true; break; } }
     let clear = true;
     for (const [dx, dy] of [[.025,.025],[.975,.025],[.975,.975],[.025,.975]]) {
       const px = x + dx, py = y + dy;
-      if (gardenIslandRegionAt(px, py) !== region || gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || _gardenIslandFreshwaterTest(geometry, px, py)) { clear = false; break; }
+      if (gardenIslandRegionAt(px, py) !== region || shore && gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || _gardenIslandFreshwaterTest(geometry, px, py)) { clear = false; break; }
     }
     if (!clear) continue;
     const id = region.id + ':' + Math.floor(x / 10) + ':' + Math.floor(y / 10);
