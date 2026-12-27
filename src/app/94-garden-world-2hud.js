@@ -90,7 +90,7 @@ const _GH_MENU = Object.freeze([
   ['graphics', 'Graphics', 'monitor'],
   ['lands', 'Buy land', 'map-pin'],
   ['design', 'Build', 'paintbrush'],
-  ['shop', 'Shop', 'store'], ['basket', 'Market stall', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['almanac', 'Notice board', 'clipboard-list'], ['journal', 'Field Journal (J)', 'book-open'], ['city', 'City book (K)', 'landmark'], ['catch', 'Bag & tackle', 'fish'], ['friends', 'Friends', 'users'], ['help', 'Help', 'circle-help'],
+  ['shop', 'Shop', 'store'], ['basket', 'Market stall', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['almanac', 'Notice board', 'clipboard-list'], ['journal', 'Field Journal (J)', 'book-open'], ['city', 'City book (K)', 'landmark'], ['catch', 'Bag & tackle', 'fish'], ['friends', 'Friends', 'users'], ['help', 'Help', 'circle-help'], ['unlocks', 'Catalogue', 'award'],
 ]);
 function _ghMenu(box, m) {
   const btn = ([id, label, ic]) => `<button type="button" class="gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(label)}</span></button>`;
@@ -104,7 +104,7 @@ function _ghMenu(box, m) {
   if (typeof gardenSnapCan === 'function' && gardenSnapCan()) together.push(['snap', 'Group photo', 'camera']);
   if (m.visit) together.push(['visit', 'Guestbook', 'feather']);
   const html = `<button type="button" class="gd-mbtn gd-mleave gd-mnav" data-menu="nav" aria-label="Show sidebar" title="Show sidebar">${icon('panel-left')}</button><button type="button" class="gd-mbtn gd-mmore" data-menu="more" aria-label="Garden menu" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}<span>Menu</span></button><div class="gd-mlist" id="gd-menu-panel">`
-    + group('Garden', garden) + group('Explore', ['journal', 'city', 'lands', 'almanac', 'catch'].map(by)) + group('Play & friends', together)
+    + group('Garden', garden) + group('Explore', (m.visit ? ['journal', 'city', 'lands', 'almanac', 'catch'] : ['journal', 'unlocks', 'city', 'lands', 'almanac', 'catch']).map(by)) + group('Play & friends', together)
     + group('View & help', [['map', 'Map (M)', 'map'], ['view', 'Camera', 'sliders-horizontal'], by('graphics'), ['sound', 'Sound', 'music'], ['collide', typeof gardenCollideOn === 'function' && gardenCollideOn() ? 'Hide what blocks walking' : 'Show what blocks walking', 'footprints'], by('help')])
     + `</div><button type="button" class="gd-mbtn gd-mleave" data-menu="leave" aria-label="${m.visit ? 'Back to your garden' : 'Leave the garden'}" data-tip="${m.visit ? 'Back to your garden' : 'Leave the garden'}">${icon('x')}</button>`;
   const el = _ghHost(box, 'gd-menu', 'nav');
