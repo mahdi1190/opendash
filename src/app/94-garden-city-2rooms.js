@@ -27,7 +27,9 @@ const _ctyShopName = (h) => { const r = cityResident(h.who[0]); return h.name ||
 function cityRoomRow(id) {
   id = String(id || ''); let R = _ctr.rows.get(id); if (R) return R; const m = /^(home|stair|shop)-(.+)$/.exec(id); if (!m) return null; const h = m[1] === 'stair' ? cityLotRooms(m[2])[0] : cityHome(id); if (!h || m[1] === 'stair' && !cityLotRooms(m[2]).length) return null;
   const kind = m[1], r = kind === 'stair' ? null : cityResident(h.who[0] || h.keeper), name = kind === 'stair' ? 'The stair' : kind === 'shop' ? _ctyShopName(h) : r ? r.name + '’s' : 'A home', P = () => cityRoomPlan(id);
-  R = { id, at: 'lot:' + h.lot, city: kind, lot: h.lot, home: h, name, verb: 'Go in', play: 'city', door: 'plank', bg: '#0c0907', edge: ['#14100c', '#0c0907'], floor: { x0: 40, x1: 930, y0: 412, y1: 560 }, spawn: { x: 122, y: 540 }, say: '', how: '', sym: () => _ctySym(kind), art: () => '' };
+  R = { id, at: 'lot:' + h.lot, city: kind, lot: h.lot, home: h, name, verb: 'Go in', play: 'city', door: 'plank', bg: '#0c0907', edge: ['#14100c', '#0c0907'], spawn: { x: 122, y: 540 }, say: '', how: '', sym: () => _ctySym(kind), art: () => '' };
+  // the floor is as wide as this very room is
+  Object.defineProperty(R, 'floor', { get() { const p = P(), C3 = window.Vale3D && Vale3D.rooms3; return { x0: 40, x1: p && C3 ? Math.min(930, Math.round(C3.toPx(p, p.W / 2 - .28, 0).x)) : 930, y0: 412, y1: 584 }; }, enumerable: true });
   Object.defineProperty(R, 'blocks', { get() { const p = P(); return p ? p.blocks : []; }, enumerable: true }); if (_ctr.rows.size > 60) _ctr.rows.clear(); _ctr.rows.set(id, R); return R;
 }
 const _ctySym = (k) => '<rect x="-15" y="-46" width="30" height="46" rx="2" fill="' + (k === 'shop' ? '#5a2f28' : k === 'stair' ? '#3a4038' : '#3f3226') + '"/><path d="M-11 -42h22v17h-22zM-11 -21h22v17h-22z" fill="none" stroke="#c9b48a" stroke-width="1" opacity=".6"/><circle cx="10" cy="-23" r="1.8" fill="#d8b24a"/>';
@@ -51,7 +53,7 @@ function cityDoorRows(px, py) {
   return out;
 }
 /** Through the street door: a knock first, where somebody lives behind it. */
-function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { _fxSound && _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; gardenRoomGo(R, true); }
+function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { if (typeof _fxSound === 'function') _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; gardenRoomGo(R, true); }
 
 /* ---------- from room to room ---------- */
 function cityGoRoom(id, back) {

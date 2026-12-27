@@ -17,3 +17,4 @@
 .gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .wd-talk { display: flex !important; z-index: 46; bottom: 28px; }
 .gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .cty-veil { display: block !important; z-index: 47; }
 .gd-stagebox.gd-native-indoor:has(> .wd-talk) .gd-v3-tip { visibility: hidden; }
+.gd-stagebox .cty-talk .cty-b svg { width: 36px; height: 36px; display: block; margin: 0 auto; }
