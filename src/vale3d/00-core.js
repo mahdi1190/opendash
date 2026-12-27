@@ -63,11 +63,14 @@ function paveTexture() {
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
+/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: whatever stands in the turned box uOpenB, w its turn), y = everything over this height goes, z = how far gone */
+U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
+const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0.) { if (abs(lot - oq.x) < .5) vOpen = oq.yz; } else { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003 && vWp.y > vOpen.x) { v3Cut = min(v3Cut, 1. - vOpen.y); if (v3Cut < .02) discard; }\n';
 function patch(mat, o) {
-  o = o || {}; const id = 'v3-' + (o.key || ++_patchId);
+  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.vDecl || ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.vDecl || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
       .replace('#include <project_vertex>', `
@@ -78,10 +81,11 @@ function patch(mat, o) {
         #endif
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
+        ${cuts ? OPEN_W : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (o.fDecl || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>

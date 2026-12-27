@@ -61,7 +61,7 @@ function settle(dt) { const b = C.back; if (!b) return; b.t += dt; const k = V.e
 function stand(yaw, p, len, dt, o) {
   // under level it does not dig itself in behind you: it stays low, comes closer, and only looks up
   const e = p > LEVEL ? p : LEVEL + (p - LEVEL) * .35, u = sstep(LEVEL, -.5, p); len = lerp(len, Math.min(len, 2.4), u); const ce = Math.cos(e), sy = Math.sin(yaw), cy = Math.cos(yaw); F.set(sy * ce, Math.sin(e), cy * ce); R.set(cy, 0, -sy);
-  if (V.camArm && !(o && o.free)) len = V.camArm(T, F, len, dt, e); C.arm = len; const side = C.side * sstep(1.2, 2.4, len); P.copy(T).addScaledVector(F, len).addScaledVector(R, side); const y = P.z / ZS, g = V.underground ? T.y - 1 : Math.max(V.height(P.x, y) + .3, V.waterY(P.x, y) + .25); if (P.y < g) P.y = g;
+  const side = o && o.free ? 0 : V.camSideRoom(T, R, C.side * sstep(1.1, 2.2, C.arm), dt); T.addScaledVector(R, side); if (!(o && o.free)) len = V.camArm(T, F, len, dt, o.cut); C.arm = len; P.copy(T).addScaledVector(F, len); const y = P.z / ZS, g = V.underground ? T.y - 1 : Math.max(V.height(P.x, y) + .3, V.waterY(P.x, y) + .25); if (P.y < g) P.y = g;
   const hd = Math.max(.05, len * ce), was = Math.atan2(Math.sin(e) * len, hd), now = Math.atan2(P.y - T.y, hd); const c = S.camera; c.position.copy(P); E.set(-(p + now - was), yaw, 0); c.quaternion.setFromEuler(E);
 }
 /** Each frame: look at (x, y) in cells. at: the height to look at, when you are not on the ground under that point. */
@@ -73,7 +73,7 @@ V.aim = function (x, y, dt, snap, at) {
   const to = c.wantPitch == null ? Math.min(Math.max(1.15, auto), auto + c.rise) : clamp(c.wantPitch, lowest(), HIGH); c.pitch += (to - c.pitch) * e; c.fov = shot && !mine ? LENS : fovFor(c.pitch, c.dist); const len = c.dist * T16 / Math.tan(c.fov * D2R / 2), close = Math.max(sstep(8.5, 3.6, c.dist), .7 * sstep(.45, .12, c.pitch));
   c.side = mine && !shot ? .38 * sstep(6.5, 3.8, c.dist) * sstep(.75, .4, c.pitch) : 0; T.set(c.x, c.y + lerp(.75, 1.12, close) + .22 * sstep(1.7, .7, c.arm) * sstep(.45, .35, c.pitch), c.z);
   if (c.up && !shot) { const u = c.up, j = calm() ? 1 : 1 - Math.exp(-dt * 12); u.yaw += (u.wantYaw - u.yaw) * j; u.pitch += (u.wantPitch - u.pitch) * j; const a = u.at || [x, y, h], g = V.stand(a[0], a[1]); R.set(Math.sin(u.yaw), 0, Math.cos(u.yaw)); S.camera.position.set(a[0], Math.max(g + .22, (a[2] == null ? g : a[2]) + .3), a[1] * ZS).addScaledVector(R, u.dist); E.set(-u.pitch, u.yaw, 0); S.camera.quaternion.setFromEuler(E); c.arm = u.dist; V.lens(u.fov, .08); }
-  else { stand(c.yaw, c.pitch, len, dt, { free: shot && !mine }); V.lens(c.fov, nearFor(c.arm)); }
+  else { stand(c.yaw, c.pitch, len, dt, { free: shot && !mine, cut }); V.lens(c.fov, nearFor(c.arm)); }
   S.camera.updateMatrixWorld(); if (!shot) settle(dt); U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
 };
 V.parts.push({ name: 'camera', build() { Object.assign(C, { init: false, up: null, back: null, cined: 0, short: 0 }); }, frame() { if (V.cine) C.cined = 1; } });

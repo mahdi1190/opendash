@@ -110,6 +110,6 @@ V.parts.push({ frame(dt, t) { if (V.playing && t > (W3.thingT || 0)) { W3.thingT
 V.pick = function (sx, sy, extra) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, g = V.point(sx, sy), gd = g ? R.origin.distanceTo(v0.set(g.x, V.height(g.x, g.y), g.y * ZS)) : 1e9; let best = null, bd = 1e9;
   const test = (box, hit, pad) => { _box.copy(box); if (pad) _box.expandByScalar(pad); if (!R.intersectBox(_box, _hit)) return; const d = R.origin.distanceTo(_hit); if (d < bd) { bd = d; best = hit; } };
-  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
+  for (const it of W3.items.values()) { if (it.kind === 'fixed' || it.flat || !it.node.visible || it._cam && it._cam.k > .5) continue; const w = it.box.max.x - it.box.min.x; test(it.box, it, w < .8 ? .06 : -Math.min(.12, w * .06)); } for (const e of extra || []) test(e.box, e, .05);
   if (best && bd < gd + .8) return { kind: best.kind, id: best.id, item: best, at: g }; const flat = g && [...W3.items.values()].find(it => it.flat && g.x >= it.box.min.x && g.x <= it.box.max.x && g.y * ZS >= it.box.min.z && g.y * ZS <= it.box.max.z); if (flat) return { kind: flat.kind, id: flat.id, item: flat, at: g }; return { kind: 'ground', at: g };
 };

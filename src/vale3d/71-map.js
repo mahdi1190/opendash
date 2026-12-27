@@ -85,7 +85,7 @@ function dip() { const B = typeof gardenLayerBlend === 'function' ? gardenLayerB
 /** Under a bridge, a gallery or the road on its arches: how open it stands over you, and which way the camera looks in. */
 function openOver(f) {
   const O = U.uOver.value, c = S.camera.position, x = _gw.px, z = _gw.py * ZS; let dx = c.x - x, dz = c.z - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let on = 0;
-  if (f === 0) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
+  if (f === 0 && !S.cam.low) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
   O.x = x; O.y = z; O.z += (on - O.z) * Math.min(1, V.dt * 5); if (O.z < .01) O.z = 0; U.uOverD.value.set(dx * 7, dz * 7);
 }
 V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor = 0; MAP.under = null; MAP.dig = null; MAP.dug = false; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {
