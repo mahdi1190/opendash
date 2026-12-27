@@ -186,7 +186,7 @@ function gardenPhysWorld(O = {}) {
     if (b.shape === 'ball') one(b.x, b.h, b.z, 2 * b.r, 1);
     else if (b.shape === 'box') { const A = b.A, s = Math.max(.06, W.low(b)); for (let i = 0; i < 8; i++) { const p = b.pts[i], k = .55; one(b.x + (A[0] * p[0] + A[3] * p[1] + A[6] * p[2]) * k, b.h + (A[1] * p[0] + A[4] * p[1] + A[7] * p[2]) * k, b.z + (A[2] * p[0] + A[5] * p[1] + A[8] * p[2]) * k, s, .125); } }
     else { const A = b.A, s = b.r * 1.6; for (let i = -1; i < 2; i += 2) for (let j = -1; j < 2; j += 2) one(b.x + A[3] * b.hy * .6 * i + A[0] * b.r * .5 * j, b.h + A[4] * b.hy * .6 * i + A[1] * b.r * .5 * j, b.z + A[5] * b.hy * .6 * i + A[2] * b.r * .5 * j, s, .25); }
-    b.wet = sub; if (sub > 0) { if (!was && b.vh < -.6) tell('splash', b, { v: Math.sqrt(b.vx * b.vx + b.vh * b.vh + b.vz * b.vz), x: b.x, z: b.z, h: w.h }); const k = 1 / (1 + dt * (1.1 + 1.2 * sub)), kv = 1 / (1 + dt * 3.2 * sub); const fx = w.fx || 0, fz = w.fz || 0; b.vx = fx + (b.vx - fx) * k; b.vz = fz + (b.vz - fz) * k; b.vh *= kv; const kw = 1 / (1 + dt * 2.2 * sub); b.wx *= kw; b.wy *= kw; b.wz *= kw; }
+    b.wet = sub; if (sub > 0) { if (!was && b.vh < -.6) tell('splash', b, { v: Math.sqrt(b.vx * b.vx + b.vh * b.vh + b.vz * b.vz), x: b.x, z: b.z, h: w.h }); const k = 1 / (1 + dt * (1.1 + 1.2 * sub)), size = b.shape === 'ball' ? 2 * b.r : 2 * b.R, fl = b.float < 1 ? b.float : 1, kv = 1 / (1 + dt * (3.2 * sub + 1.1 * Math.sqrt(W.g / (fl * size)) * Math.min(1, sub / fl))); const fx = w.fx || 0, fz = w.fz || 0; b.vx = fx + (b.vx - fx) * k; b.vz = fz + (b.vz - fz) * k; b.vh *= kv; const kw = 1 / (1 + dt * 2.2 * sub); b.wx *= kw; b.wy *= kw; b.wz *= kw; }
   };
 
   const one = dt => {

@@ -13,7 +13,7 @@ const GARDEN_LOOSE = Object.freeze({
   woolball:  { name: 'the ball of wool', shape: 'ball', r: .09, m: .1, bounce: .25, mu: .8, roll: 1.3, drag: .6, float: .6, mat: 'cloth', carry: 1, kick: 4.4 },
   pumpkin:   { name: 'the pumpkin', shape: 'ball', r: .17, m: 4.5, bounce: .12, mu: .8, roll: 1.9, drag: .02, float: .7, mat: 'gourd', carry: 1, kick: 2.6 },
   snowball:  { name: 'the snowball', shape: 'ball', r: .1, m: .7, bounce: .02, mu: .9, roll: 1.6, drag: .05, float: .7, mat: 'snow', carry: 1, kick: 3.6, breaks: 3.1, made: 1 },
-  barrel:    { name: 'the barrel', shape: 'cyl', r: .22, hy: .29, m: 9, bounce: .12, mu: .55, roll: .5, drag: .02, float: .45, mat: 'barrel', kick: 1.5 },
+  barrel:    { name: 'the barrel', shape: 'cyl', r: .22, hy: .29, m: 9, bounce: .12, mu: .55, roll: .5, drag: .02, float: .45, mat: 'barrel', kick: 2.8 },
   keg:       { name: 'the keg', shape: 'cyl', r: .13, hy: .17, m: 3.2, bounce: .15, mu: .55, roll: .5, drag: .02, float: .45, mat: 'barrel', carry: 1, kick: 2.4 },
   crate:     { name: 'the crate', shape: 'box', hx: .23, hy: .16, hz: .17, m: 6, bounce: .08, mu: .55, roll: 1, drag: .02, float: .5, mat: 'wood', carry: 1, kick: 1.6 },
   sack:      { name: 'the sack', shape: 'box', hx: .2, hy: .12, hz: .15, m: 10, bounce: 0, mu: .85, roll: 2, drag: .05, float: 1.4, mat: 'cloth', carry: 1, kick: 1 },
