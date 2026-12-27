@@ -151,7 +151,7 @@ function gardenCarryHeldNear(near) {
   const px = _gw.px, py = _gw.py, nd = near ? Math.hypot(near.x - px, (near.y - py) * 1.3) : Infinity;
   let best = null, bd = Math.min(1.5, nd - 0.15);
   for (const A of _gll.actors.values()) {
-    if (!A || A.me || A.rm || !Number.isFinite(A.x) || !Number.isFinite(A.y)) continue;
+    if (!A || A.me || A.rm || !gardenFriendHere(A) || !Number.isFinite(A.x) || !Number.isFinite(A.y)) continue;
     let key = A.carryId || '';
     if (!key) for (const [k, by] of _gbd.held) if (by === 'w' + A.w || (A.f && by === A.f)) { key = k; break; }
     if (!key) continue;

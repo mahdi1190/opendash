@@ -39,7 +39,7 @@ function _grxIcon(o) { if (o.icon) return o.icon; const w = _gaWords(o); for (co
 function _grxExtras() {
   const out = [], px = _gw.px, py = _gw.py, near = (q, r) => Math.hypot(q.x - px, (q.y - py) * 1.3) <= r;
   for (const r of _ga.opts || []) if (r.folk && !r.knock) out.push({ key: 'wave:' + r.folk, act: 'wave', words: 'Wave to ' + String(r.name || 'them').replace(/^The /, 'the '), icon: 'hand', src: r.src, x: r.x, y: r.y, run: () => gartEmoteRun('wave') });
-  if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
+  if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && gardenFriendHere(A) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
   const w = _grxWall(); if (w) out.push(w); return out;
 }
 /** Anything tall enough beside you to put your back against: { a row }, or null. Read from the models themselves, so a barn, a boulder and a tree will all do. */
@@ -54,13 +54,15 @@ function _grxWall() {
     return { key: 'lean', act: 'lean', words: 'Lean back', icon: 'user-round', x: px, y: py, run: () => gartActRun('lean', { key: 'lean', act: 'lean', name: 'the wall', x, y, stand: { x, y }, deg, seated: true, noProp: true, src: 'lean' }) };
   } catch (e) { return null; }
 }
+/** On the same floor as you, and out of doors as you are: someone in the cellar under your feet is not beside you. */
+function gardenFriendHere(A) { try { return (A.pl || 0) === (GARDEN_MAP6 && typeof gardenLayer === 'function' ? gardenLayer() : 0) && (!A.rm || !!(typeof _grm !== 'undefined' && _grm.on && _grm.R && _grm.R.id === A.rm)); } catch (e) { return true; } }
 /** What you can do with a friend beside you. The first is their prompt; the rest are in the ring. */
 function gardenFriendRows(A, rest) {
   const n = A.n || 'your friend', R = (k, words, icon, run) => ({ key: 'friend:' + A.w + ':' + k, act: 'friend', words, icon, name: n, x: A.x, y: A.y, promptY: A.y - 2.2, pri: -0.35, run });
   if (!rest) return [R('five', 'High five ' + n, 'hand', () => gardenLiveHigh5(A))];
   return [R('hold', gardenHandsWith(_glHandsMe(), A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A)), R('trade', 'Trade', 'repeat', () => gardenLiveTradeOpen(A))];
 }
-function gardenFriendActRows(px, py) { if (typeof _gll === 'undefined' || !_gll.role) return []; const out = []; for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && !A.stale && Math.hypot(A.x - px, (A.y - py) * 1.3) <= 1.9) out.push(...gardenFriendRows(A)); return out; }
+function gardenFriendActRows(px, py) { if (typeof _gll === 'undefined' || !_gll.role) return []; const out = []; for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && !A.stale && gardenFriendHere(A) && Math.hypot(A.x - px, (A.y - py) * 1.3) <= 1.9) out.push(...gardenFriendRows(A)); return out; }
 /** The moves you always have, each in its own place. */
 function _grxMoves(at) {
   const row = (words, icon, run) => ({ key: 'move:' + words, act: 'move', words, icon, move: 1, run }), P = typeof gpPetMe === 'function' ? gpPetMe() : null, close = P && Math.hypot(P.x - _gw.px, P.y - _gw.py) < 3;
