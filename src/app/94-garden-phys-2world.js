@@ -155,6 +155,7 @@ function gardenPhysSoft() { return gardenPhysOn(); }
 /** Everybody whose body you can walk into, on your floor. */
 function _gpxBodies(fn) {
   const s = gardenLayer(); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A && !A.me && !A.rm && !A.away && Number.isFinite(A.x) && gardenLayerOf(A) === s && !A.swimming && !A.hLv) fn(A.x, A.y * .8);
+  if (!s && typeof _ctl !== 'undefined' && _ctl.shown) for (const q of _ctl.shown.values()) if (!q.up && Math.abs(q.x - _gw.px) < 1 && Math.abs(q.y - _gw.py) < 1) fn(q.x, q.y * .8, q.seat ? .66 : 0);   // (the city's own people, where they are drawn)
   if (!s) { const L = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? _vfg.V.values() : null; if (L) for (const V of L) if (V.S && !V.inside && V.x != null) fn(V.x, V.y * .8); }
 }
 function gardenPhysWalk(dx, dy, dt) {
@@ -172,7 +173,7 @@ function gardenPhysWalk(dx, dy, dt) {
 /** Are you leaning into something heavy? For the pose. */
 function gardenPhysPushing() { return _gpx.t - (_gpx.pushing || -9) < .12; }
 /** Standing still, somebody walks into you: they ease you aside, never through you. */
-function _gpxEased(dt) { if (!_gpxWalking() || _gw.moving || _ga.cur && _ga.cur.doing || typeof _pe !== 'undefined' && _pe.hold) return; let x = 0, z = 0; const px = _gw.px, pz = _gw.py * .8; _gpxBodies((bx, bz) => { const ex = px - bx, ez = pz - bz, d = Math.hypot(ex, ez); if (d < GPX_FAT - .06 && d > .01) { const o = Math.min(1.1 * dt, (GPX_FAT - .06 - d) * .25); x += ex / d * o; z += ez / d * o; } }); if (x || z) { const a = _gw.px, c = _gw.py; if (_gwFree(a + x, c + z / .8)) { _gw.px = a + x; _gw.py = c + z / .8; } } }
+function _gpxEased(dt) { if (!_gpxWalking() || _gw.moving || _ga.cur && _ga.cur.doing || typeof _pe !== 'undefined' && _pe.hold) return; let x = 0, z = 0; const px = _gw.px, pz = _gw.py * .8; _gpxBodies((bx, bz, far) => { const w = (far || GPX_FAT) - .06; let ex = px - bx, ez = pz - bz, d = Math.hypot(ex, ez); if (d < .01) { ex = .01; ez = 0; d = .01; } if (d < w) { const o = Math.min(1.1 * dt, (w - d) * .25); x += ex / d * o; z += ez / d * o; } }); if (x || z) { const a = _gw.px, c = _gw.py; if (_gwFree(a + x, c + z / .8)) { _gw.px = a + x; _gw.py = c + z / .8; } } }
 /* ---------- hands and feet ---------- */
 function _gpxYaw() { const a = (typeof gartMoveFacingDeg === 'function' ? gartMoveFacingDeg() : 90) * Math.PI / 180, W = GARDEN_WORLD, x = Math.cos(a) / W.cellW, z = Math.sin(a) / W.cellH * .8, l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
 function _gpxPace() { return (_gw.spd || 0) > GW_SPEED.walk * 1.25 ? 2 : (_gw.spd || 0) > 30 ? 1 : 0; }
