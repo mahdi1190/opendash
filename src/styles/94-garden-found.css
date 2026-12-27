@@ -57,3 +57,6 @@
 .fo-sw { width: 26px; height: 26px; padding: 0; border: 1px solid rgba(60, 42, 20, .5); border-radius: 50%; cursor: pointer; } .fo-sw.is-on { outline: 2px solid #6b4e2c; outline-offset: 2px; } .fo-sw:focus-visible { outline: 3px solid #b0701c; outline-offset: 2px; }
 .fo-sw.is-auto { background: linear-gradient(135deg, #f7efdb 46%, #6b4e2c 47% 53%, #f7efdb 54%); } .fo-sws { padding: 3px 2px; }
 .fo-house select { width: 100%; height: 34px; border: 1px solid #a58d63; border-radius: 4px; background: #fbf5e4; color: inherit; font: inherit; }
+.fo-town { width: min(340px, calc(100% - 28px)); } .fo-dim { opacity: .75; font-size: 12.5px; } .fo-flag { float: right; margin: 2px 30px 6px 10px; line-height: 0; box-shadow: 0 1px 4px rgba(30, 20, 8, .4); }
+.fo-ask { margin: 6px 0; padding: 8px 10px; border-left: 3px solid #a8772e; background: #e9dcbb; } .fo-ask p { margin: 0 0 5px; } .fo-fam { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px dotted #b79d70; } .fo-fam b { font-weight: 600; } .fo-fam span { text-align: right; }
+.fo-bar { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; padding: 2px 0; } .fo-bar i { height: 9px; border: 1px solid #a58d63; border-radius: 3px; background: linear-gradient(90deg, #8a6a34 var(--v), #f7eed8 var(--v)); }
