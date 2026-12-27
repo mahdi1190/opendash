@@ -99,7 +99,7 @@ function make(D, roads) {
     place(c, p, T, o) { const m = memo[p]; if (m.T !== T) { const q = spot(T), v = Math.min(1, q.v / 5); K.chord(q.s + OFFS[p], AX[p], m); m.T = T; m.y = m.h + TOP + Math.abs(Math.sin(q.s * 1.1 + p)) * .005 * v; m.roll = Math.sin(q.s * .8 + p * 1.7) * .009 * v - clamp((m.bend || 0) * q.v * .012, -.03, .03); } o = o || {}; o.x = m.x; o.y = m.y; o.z = m.z; o.yaw = m.yaw; o.pitch = m.pitch; o.roll = m.roll; return o; },
     state(c, T, o) { return Object.assign(o || {}, spot(T)); }, due: (i, T) => P.due(T, i), front(c, T, d, o) { return K.at(spot(T).s + d * HALF, o); },
     ahead(c, T, d, x, z) { const f = spot(T).s + d * HALF, m = K.near(x, z, d > 0 ? f - 1 : f - 15, d > 0 ? f + 15 : f + 1); if (m.d > .95) return null; const a = (m.s - f) * d; return a > -.4 && a < 14.5 ? Math.max(0, a) : null; },
-    ring() { const q = R.place(0, 0, _grdT(R, 0), {}); whistle(line, q, 0); } });
+    ring() { const q = R.place(0, 0, _rideT(R, 0), {}); whistle(line, q, 0); } });
   build(line); LINES.push(line); return line;
 }
 /* ---------- all that stands still: built a piece at a time, the nearest first ---------- */
@@ -137,10 +137,10 @@ function station(line, q) {
 /* ---------- heard and seen as it goes ---------- */
 function whistle(line, q, long) { gardenRideSfx('rdwhistle', q.x, q.z, 75, { long }); if (!RK.calm()) for (let i = 0; i < (long ? 5 : 2); i++) setTimeout(() => RK.puff(q.x + Math.sin(q.yaw) * -.2, q.y + 1.75, q.z + Math.cos(q.yaw) * -.2, .22, 2, .3, .2), i * 170); }
 function run(line, dt) {
-  const { K, P, R } = line, T = _grdT(R, 0), q = R.state(0, T, line.now || (line.now = {})), e = R.place(0, 0, T, line.eq || (line.eq = {})), dE = RK.far(e.x, e.z), was = line.was, hold = R.hold[0], v = q.v * (hold < 1 ? hold : 1), M = line.meshes, f = U.uFocus.value;
+  const { K, P, R } = line, T = _rideT(R, 0), q = R.state(0, T, line.now || (line.now = {})), e = R.place(0, 0, T, line.eq || (line.eq = {})), dE = RK.far(e.x, e.z), was = line.was, hold = R.hold[0], v = q.v * (hold < 1 ? hold : 1), M = line.meshes, f = U.uFocus.value;
   if ((line.see = (line.see || 0) - dt) <= 0) { line.see = .25; let near = 0; const lim = Math.max(1, S.cam.dist / 24); for (const c of line.chunks) { const on = Math.hypot(c.x - f.x, c.z - f.z) < c.reach * lim; if (c.m.visible !== on) c.m.visible = on; near += on; } line.near = near; }
   if (M) {
-    const on = dE < 230; const mine = _grd.on && _grd.on.R === R && !_grd.on.leave ? _grdPart(R, _grd.on.seat) : -1; for (let p = 0; p < 4; p++) { const m = M.cars[p]; m.visible = on; if (!on) continue; const g = R.place(0, p, T, _q); RK.put(m, g); const r = M.roofs[p]; if (r) { r.visible = p !== mine; RK.put(r, g); } }
+    const on = dE < 230; const mine = _ride.on && _ride.on.R === R && !_ride.on.leave ? _ridePart(R, _ride.on.seat) : -1; for (let p = 0; p < 4; p++) { const m = M.cars[p]; m.visible = on; if (!on) continue; const g = R.place(0, p, T, _q); RK.put(m, g); const r = M.roofs[p]; if (r) { r.visible = p !== mine; RK.put(r, g); } }
     M.wh.visible = M.rods.visible = dE < 85; if (M.wh.visible) { let i = 0; const w = (p, z, r) => { const g = R.place(0, p, T, _q), sy = Math.sin(g.yaw), cy = Math.cos(g.yaw); setAt(M.wh, i++, g.x + sy * z, g.y + r + Math.tan(g.pitch) * z, g.z + cy * z, q.s / r, g.yaw, 0, 1, r, r); }; for (const z of [-.8, 0, .8]) w(0, z, RW); for (const p of [1, 2]) for (const z of [-1.35, 1.35]) w(p, z, CW); for (const z of [-1.1, 1.1]) w(3, z, CW); M.wh.count = i; M.wh.instanceMatrix.needsUpdate = true;
       const g = R.place(0, 0, T, _q), a = q.s / RW; for (const s of [-1, 1]) { const b = a + (s > 0 ? 0 : HP), y = RW + Math.cos(b) * .13, z = Math.sin(b) * .13, x = s * .5; setAt(M.rods, s > 0 ? 1 : 0, g.x + Math.cos(g.yaw) * x + Math.sin(g.yaw) * z, g.y + y, g.z - Math.sin(g.yaw) * x + Math.cos(g.yaw) * z, -g.pitch, g.yaw, 0); } M.rods.count = 2; M.rods.instanceMatrix.needsUpdate = true; }
     if (line.lamp) { line.lamp.x = e.x + Math.sin(e.yaw) * 2.8; line.lamp.y = (e.z + Math.cos(e.yaw) * 2.8) / ZS; const g = R.place(0, 1, T, _q); line.inside.x = g.x; line.inside.y = g.z / ZS; line.lamp.on = line.inside.on = on ? 1 : 0; }

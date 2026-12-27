@@ -48,7 +48,7 @@ function doll(i) { let a = null; try { a = new Actor(V.folkSpec(LOOKS[i][0], nul
 const _M = new THREE.Matrix4(), _P = new THREE.Vector3(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _S = new THREE.Vector3(), _st = {};
 /** Seats filled for this trip: every stop some get off and some get on. Never your seat, never a friend's; and there is always room left. */
 RK.sit = (R, car, tripOf, full, d) => {
-  if (!dolls.length || d > 62 || RK.quietRiders) return; const W = gardenRideWho(R, car), mine = _grd.on && _grd.on.R === R && _grd.on.car === car ? _grd.on.seat : -1; if (mine >= 0) W.set(mine, 1);
+  if (!dolls.length || d > 62 || RK.quietRiders) return; const W = gardenRideWho(R, car), mine = _ride.on && _ride.on.R === R && _ride.on.car === car ? _ride.on.seat : -1; if (mine >= 0) W.set(mine, 1);
   for (let k = 0; k < R.seats; k++) { const P = R.parts[R.parts.length - 1 - R.parts.slice().reverse().findIndex(p => p.from <= k)]; if (P.crew) continue; const trip = tripOf(k), seed = hash2(k * 13 + car * 101 + 7, trip); if (seed > full) continue; if (W.has(k)) continue; let near = false; if (mine >= 0) near = Math.abs(mine - k) === 1 && P.from <= mine && mine < P.from + P.n && hash2(k, trip + 5) < .5; if (near) continue; const q = gardenRideSeat(R, car, k, _st); if (!q || q.pose !== 'sit') continue; const m = dolls[Math.floor(hash2(k + 31, trip + car * 7) * dolls.length)]; if (m.count >= CAP) continue; _M.compose(_P.set(q.x, q.y - .345, q.z), _Q.setFromEuler(_E.set(-q.pitch, q.yaw + (hash2(k, trip) - .5) * .3, q.roll, 'YXZ')), _S.setScalar(.94 + hash2(k, 3) * .1)); m.setMatrixAt(m.count++, _M); seated++; }
 };
 

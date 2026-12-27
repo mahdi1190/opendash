@@ -23,5 +23,5 @@ Object.assign(_gsSfx, {
   rdbump: (c, o, t, R, x) => { _gsTone(c, o, t, { f: 118, f2: 58, a: .004, d: .26, peak: .2 * x.g, pan: x.p }); _gsTone(c, o, t + .04, { f: 240, f2: 170, type: 'triangle', a: .01, d: .2, peak: .06 * x.g, pan: x.p }); _gsHiss(c, o, t + .02, { type: 'bandpass', f: 800, f2: 400, q: .5, a: .01, d: .4, peak: .13 * x.g, pan: x.p }); },
 });
 function gardenRideSfx(name, x, z, far, o) {
-  try { const V = window.Vale3D, me = _grd.me, cx = me ? me.x : _gw.px, cz = me ? me.z : _gw.py * RIDE_ZS, d = Math.hypot(x - cx, z - cz); if (d > far || V && V.underground) return false; const yaw = V && V.stage ? V.stage.cam.yaw || 0 : 0, r = (x - cx) * Math.cos(yaw) - (z - cz) * Math.sin(yaw), g = (1 - d / far) ** 1.7; if (g < .02) return false; return gardenSfx(name, Object.assign({ g, p: Math.max(-.8, Math.min(.8, r / (d * .8 + 6))) }, o)); } catch (e) { return false; }
+  try { const V = window.Vale3D, me = _ride.me, cx = me ? me.x : _gw.px, cz = me ? me.z : _gw.py * RIDE_ZS, d = Math.hypot(x - cx, z - cz); if (d > far || V && V.underground) return false; const yaw = V && V.stage ? V.stage.cam.yaw || 0 : 0, r = (x - cx) * Math.cos(yaw) - (z - cz) * Math.sin(yaw), g = (1 - d / far) ** 1.7; if (g < .02) return false; return gardenSfx(name, Object.assign({ g, p: Math.max(-.8, Math.min(.8, r / (d * .8 + 6))) }, o)); } catch (e) { return false; }
 }
