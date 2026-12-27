@@ -112,7 +112,7 @@ const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit',
   // music (20 Nov): the band's other places at a pitch
   'act-whistle', 'act-squeeze', 'act-drum',
   // (the depth lane) into a tunnel at its mouth, out at a mouth, and where someone is underground (told to whoever arrives): 94-garden-zz-8depth-3tunnel.js
-  'act-tunnelin', 'act-tunnelout', 'act-intunnel', 'act-layer0', 'act-layer1', 'act-layer2',
+  'act-tunnelin', 'act-tunnelout', 'act-intunnel', 'act-layer0', 'act-layer1', 'act-layer2', 'act-way0', 'act-way1', 'act-way2', 'act-cart', 'act-ferry',
   // the tide (94-garden-tide-*.js): scooping a find from the sand, lifting a stone on the rocks, kneeling to look into a rock pool, hauling a storm's chest
   'act-scoop', 'act-lift', 'act-peer', 'act-heave',
   // the shore's games (94-garden-tide-6castle.js to -c-pits.js): patting a sandcastle into shape, cheering a crab on, kneeling at a game of pebble pits, throwing a bottle out to sea
@@ -216,6 +216,7 @@ function _glCtBoardOk(l) {
 /** '' when an fx body fits the tables, else why. (The page checks the ids against its own catalogues, and ignores what it does not know.) */
 function glFxOk(b) {
   if (!b || typeof b !== 'object' || !GL_FX_KINDS.includes(b.c) || !GL_FX_ID_RE.test(String(b.e || ''))) return 'kind';
+  if (b.x != null && b.x > GARDEN_WORLD.cols - 1 && b.c !== 'fish') return 'cell';   // (past the map's edge is the water inside rooms: only a line goes there)
   if (b.pc != null && b.c !== 'petplay') return 'pet';
   if ((b.lb != null || b.lc != null) && b.c !== 'leaf') return 'leaf';
   // Only the new play family addresses a host pack member. A species check
@@ -280,7 +281,7 @@ function glFxOk(b) {
     const id = v => typeof v === 'string' && v.length <= 24 && GL_FX_ID_RE.test(v), int = (v, lo, hi) => v == null || (Number.isInteger(v) && v >= lo && v <= hi);
     if (!id(b.i) || (b.p != null && !GL_GM_GAMES.includes(b.p)) || (b.v != null && !GL_FX_ID_RE.test(String(b.v)))) return 'gm';
     if (!int(b.x, 0, GARDEN_WORLD.cols - 1) || !int(b.y, 0, GARDEN_WORLD.rows - 1) || !int(b.n, 0, 600) || !int(b.ql, 0, 3) || !int(b.to, 0, GL_PEOPLE) || !int(b.tt, 0, 999)) return 'gm';
-    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, 9999) || !Number.isInteger(r[2]) || !int(r[2], 0, 99)) return 'gm'; }
+    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, 65535) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (65535: a cell of the big map packed as x * 256 + y; the old cap kept every race past x 100 from ever reaching a friend)
     if ((b.e === 'start' || b.e === 'ask') && b.p == null) return 'gm';
     return '';
   }

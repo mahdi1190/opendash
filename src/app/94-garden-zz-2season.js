@@ -250,7 +250,8 @@ function _gtgSeasonDraw(m) {
 function _gtgSeasonApply(m) {
   const on = m.season === 'winter', was = _gtgs.ice;
   gardenIceSet(on);
-  if (was && !on && typeof _gw !== 'undefined' && gardenIsWater(Math.floor(_gw.px), Math.floor(_gw.py)) && typeof _wdIsleRowHome === 'function') _wdIsleRowHome();   // (the thaw came while you were out there: the little boat)
+  if (was && !on && typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { if (typeof _gw !== 'undefined' && _gw.on && !gardenLayer() && !_gwFree(_gw.px, _gw.py)) { const p = _gwNearestFreePt(_gw.px, _gw.py, 20); if (p) { _gw.px = p.x; _gw.py = p.y; _gw.path = []; } } }   // (the thaw came while you were out there: back on the bank)
+  else if (was && !on && typeof _gw !== 'undefined' && gardenIsWater(Math.floor(_gw.px), Math.floor(_gw.py)) && typeof _wdIsleRowHome === 'function') _wdIsleRowHome();   // (the thaw came while you were out there: the little boat)
   if (_gtgs.season !== m.season) {
     const first = !_gtgs.season; _gtgs.season = m.season; void first;
     _gtgSeasonDraw(m);

@@ -3,7 +3,7 @@
    the vale; the chip reads the next clue ("A bench, a little way east of here, by the lamp. Dig on its sunny side."), says warmer or
    colder as you walk, and at the right spot E says Dig. A little tin chest comes up out of the soil with something real in it.
    - SPOTS by kind (VALE_HUNT_KINDS: a bench, a stump, a well, a sign, the stones, a lamp, a tree...), in open land you can walk to,
-     within 26 cells of the start, at least 6 cells apart; the hole on open ground beside the thing (gardenTerrainTakes: grass, snow or
+     within 42 cells of the start, at least 6 cells apart; the hole on open ground beside the thing (gardenTerrainTakes: grass, snow or
      sand, never a path, water, a building's ground or on top of anything). A layout with fewer than three such places never offers it.
    - CLUES are made from the thing's own kind name, the way from the start (north, south-east...), how far, the nearest other thing
      (by kind) when two of a kind could be meant, and which side to dig: nothing named.
@@ -17,9 +17,9 @@ const VALE_HUNT_FINDS = Object.freeze([['seed', 'a packet of seeds'], ['fertilis
 function _vghDir(a, b) { const ang = Math.atan2(-(b.y - a.y) * 1.6, b.x - a.x), k = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8; return _VGH_DIRS[k]; }
 function _vghFar(d) { return d < 10 ? 'close by' : d < 18 ? 'a little way' : 'a good walk'; }
 function _vghDigAt(t, C, rng) {
-  const B = C.base(t), hw = Math.max(0.4, (B.w || 1) / 2), sides = [[0, 0.85, 'on its sunny side'], [hw + 0.7, 0.2, 'on its east side'], [-(hw + 0.7), 0.2, 'on its west side'], [0, -0.9, 'behind it']];
+  const B = C.base(t), hw = Math.max(0.4, (B.w || 1) / 2), sides = [[0, 0.85, 'on its sunny side'], [hw + 0.7, 0.2, 'on its east side'], [-(hw + 0.7), 0.2, 'on its west side'], [0, -0.9, 'behind it']], far = [[0, 1.8, 'a stride out on its sunny side'], [hw + 1.7, 0.2, 'a stride out to the east'], [-(hw + 1.7), 0.2, 'a stride out to the west'], [0, -1.9, 'a stride behind it']];   /* (paving round it: a stride further, on open ground) */
   for (let i = sides.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); const x = sides[i]; sides[i] = sides[j]; sides[j] = x; }
-  for (const [dx, dy, side] of sides) {
+  for (const [dx, dy, side] of sides.concat(far)) {
     const x = B.x + dx, y = B.y + dy;
     if (typeof _gwFree === 'function' && !_gwFree(x, y)) continue;
     if (typeof gardenTerrainTakes === 'function' && !gardenTerrainTakes('hole', x, y)) continue;
@@ -186,11 +186,11 @@ valeGameAdd('hunt', {
   words(score) { return score + ' found'; },
   podium(R) { return R.at; },
   folkWord(R) { let m = 0; R.data.spots.forEach((s, k) => { if (R.data.found[k]) m |= 1 << k; }); return 'h' + m; },
-  wire(R) { return R.data.spots.map((s, k) => [k, Math.floor(s.dig.x) * 100 + Math.floor(s.dig.y), Math.min(9, Math.round((s.dig.x % 1) * 9)) * 10 + Math.min(9, Math.round((s.dig.y % 1) * 9))]); },
+  wire(R) { return R.data.spots.map((s, k) => [k, Math.floor(s.dig.x) * 256 + Math.floor(s.dig.y), Math.min(9, Math.round((s.dig.x % 1) * 9)) * 10 + Math.min(9, Math.round((s.dig.y % 1) * 9))]); },
   /* ---------- a friend's screen ---------- */
   gStart(G) {
     const C = { things: typeof gardenAffordThings === 'function' ? gardenAffordThings() : [] };   // (the garden you are visiting: its own things)
-    G.spots = (G.l || []).map(r => ({ dig: { x: Math.floor(r[1] / 100) + Math.floor(r[2] / 10) / 9, y: (r[1] % 100) + (r[2] % 10) / 9, side: '' } }));
+    G.spots = (G.l || []).map(r => ({ dig: { x: Math.floor(r[1] / 256) + Math.floor(r[2] / 10) / 9, y: (r[1] % 256) + (r[2] % 10) / 9, side: '' } }));
     for (const s of G.spots) { let best = null, bd = 3; for (const t of C.things) { if (!VALE_HUNT_KINDS.includes(t.kind)) continue; const d = Math.hypot(t.x - s.dig.x, t.y - s.dig.y); if (d < bd) { bd = d; best = t; } } s.t = best || { x: s.dig.x, y: s.dig.y }; s.kind = best ? best.kind : 'place'; s.d = Math.hypot(s.t.x - G.at.x, s.t.y - G.at.y); s.dig.side = s.dig.y > s.t.y + 0.4 ? 'on its sunny side' : s.dig.y < s.t.y - 0.4 ? 'behind it' : s.dig.x > s.t.x ? 'on its east side' : 'on its west side'; s.clue = _vghClue(s, G.at, C); }
     G.mask = 0; G.shown = 0; G.mine = 0;
   },

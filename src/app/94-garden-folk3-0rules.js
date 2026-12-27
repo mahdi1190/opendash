@@ -40,7 +40,7 @@ const VALE_FINISH_KINDS = Object.freeze(['signpost', 'milestone', 'bell', 'well'
 /** Things big enough to hide behind (trees come from the painter's own trunk list; tall decorations by their drawn height). */
 const VALE_HIDE_KINDS = Object.freeze(['hay', 'reeds', 'log-pile', 'barn', 'stall', 'boat', 'building', 'hollow', 'treehouse', 'tower', 'wall']);
 /** Things treasure may be buried beside (the hole is dug on open ground next to it). */
-const VALE_HUNT_KINDS = Object.freeze(['tree', 'fruit-tree', 'bench', 'stump', 'log-seat', 'well', 'village-well', 'signpost', 'milestone', 'stones', 'sundial', 'log-pile', 'hay', 'lamp', 'postbox', 'bath', 'trough']);
+const VALE_HUNT_KINDS = Object.freeze(['tree', 'fruit-tree', 'bench', 'stump', 'log-seat', 'well', 'village-well', 'signpost', 'milestone', 'stones', 'sundial', 'log-pile', 'hay', 'lamp', 'postbox', 'bath', 'trough', 'bell', 'notice-board', 'pump', 'stall', 'swing', 'hammock', 'campfire', 'swap-box', 'telescope']);
 /** No game uses water this near a thing of these kinds (the mill race is out of play: FUN-ROADMAP rule 6). */
 const VALE_NO_PLAY_NEAR = Object.freeze({ kinds: ['mill'], r: 10 });
 const VALE_GAMES = Object.freeze({
@@ -48,7 +48,7 @@ const VALE_GAMES = Object.freeze({
   seek: Object.freeze({ id: 'seek', name: 'Hide and seek', word: 'Hide and seek', icon: 'eye', rule: 'They hide. You look. Walk up to someone and press E: Found you!', folk: [1, 3], gather: 6, ready: 10, cap: 210, best: 'low', unit: 'secs', r: 12, mat: 'mat:timber', matWords: 'a good stick Tam found', again: 'hide' }),
   hide: Object.freeze({ id: 'hide', name: 'Hide and seek: you hide', word: 'You hide', icon: 'eye-off', rule: 'They count, you hide. Get behind something, or get back to the start before you are found.', folk: [1, 1], gather: 6, ready: 15, cap: 100, best: 'high', unit: 'secs', r: 12, home: 1.3, mat: 'mat:timber', matWords: 'a good stick Tam found', again: 'seek' }),
   stones: Object.freeze({ id: 'stones', name: 'Skimming stones', word: 'Skimming', icon: 'waves', rule: 'Three throws each, turn about. The most skips wins. Throw when the marker is in the middle.', folk: [1, 2], gather: 8, ready: 2, cap: 150, best: 'high', unit: 'skips', throws: 3, r: 6, mat: 'mat:stone', matWords: 'a flat stone, the best kind' }),
-  hunt: Object.freeze({ id: 'hunt', name: 'Treasure hunt', word: 'Treasure', icon: 'map', rule: 'Three things are buried. Read the clue, find the place, press E to dig.', folk: [1, 2], gather: 4, ready: 2, cap: 300, best: 'low', unit: 'secs', r: 26, spots: 3, mat: 'mat:timber', matWords: 'an old plank from the chest' }),
+  hunt: Object.freeze({ id: 'hunt', name: 'Treasure hunt', word: 'Treasure', icon: 'map', rule: 'Three things are buried. Read the clue, find the place, press E to dig.', folk: [1, 2], gather: 4, ready: 2, cap: 300, best: 'low', unit: 'secs', r: 42, spots: 3, mat: 'mat:timber', matWords: 'an old plank from the chest' }),
 
   // (p3folk) jobs done together, for nobody's win (coop: no podium, "All done" words): the seasonal chores (94-garden-wonder-p3folk-8chores.js) and campfire stories
   wall: Object.freeze({ id: 'wall', name: 'Mending the wall', word: 'Lend a hand', icon: 'brick-wall', rule: 'A gap shows in the wall. Pick the stone that fits: 1, 2 or 3.', folk: [1, 1], gather: 5, ready: 2, cap: 120, coop: 1, best: 'high', unit: 'courses', mat: 'mat:stone', matWords: 'two good stones' }),

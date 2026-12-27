@@ -67,7 +67,7 @@ function _gdWeekFrom(iso) {
   const d = new Date(iso + 'T12:00:00Z'), dow = (d.getUTCDay() + 6) % 7;   // clock-ok: ISO weekday maths
   return _gdAddDays(iso, -dow);
 }
-function _gdEmit(kind, detail) { try { document.dispatchEvent(new CustomEvent('opendash:garden', { detail: Object.assign({ kind }, detail || {}) })); } catch (e) { /* old browser */ } }
+function _gdEmit(kind, detail) { try { document.dispatchEvent(new CustomEvent('opendash:garden', { detail: Object.assign({ kind }, detail || {}, { name: kind }) })); } catch (e) { /* old browser */ } }
 function gardenFun() { try { return typeof memFunLevel === 'function' ? memFunLevel() : 'subtle'; } catch (e) { return 'subtle'; } }
 function gardenMotionOn() { return !(window.Motion && Motion.prefersReduced && Motion.prefersReduced()) && gardenFun() !== 'off'; }
 function _gdSouth() { try { return gardenSouthern(typeof Clock !== 'undefined' ? Clock.zone() : ''); } catch (e) { return false; } }

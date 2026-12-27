@@ -22,7 +22,8 @@ V.climbAt = (l) => {
   let own = null, bd = 4; for (const q of W3.items.values()) { const d = Math.hypot(q.x - l.b.x, (q.y - l.b.y) * ZS); if (d < bd && V.OUTSIDE[q.model || q.id]) { bd = d; own = q; } }
   if (own) { const q = V.OUTSIDE[own.model || own.id], at = local(own, q[0], q[1]), top = local(own, q[2], q[3]); return { shaft: 1, at, top, yaw: faceTo(at, top), secs: 2.4 }; }
   let d = null; bd = 5; for (const k in V.doors) { const q = V.doors[k], e = Math.hypot(q.at[0] - l.a.x, q.at[1] - l.a.y * ZS); if (e < bd && Math.abs(q.y - V.height(l.a.x, l.a.y)) < .8) { bd = e; d = q; } }
-  if (!d) return null; const cell = V.verbs.cell, hall = W3.items.get(d.key), mid = hall && /lighthouse/.test(hall.model || '') ? [hall.x, hall.y] : [l.b.x, l.b.y]; return { door: 1, mid, at: cell(d, -.5), out: cell(d, .6), secs: 3, go: (up) => V.play([{ at: up ? .2 : 1.7, d: 0, on: () => V.openDoor(d) }, { at: up ? 1.35 : 2.9, d: 0, on: () => V.shutDoor(d, {}) }], { key: 'way-door' }) };
+  if (!d) return null; const cell = V.verbs.cell, mid = [l.b.x, l.b.y];   // (the stairs inside come out through the floor up there)
+  return { door: 1, mid, at: cell(d, -.5), out: cell(d, .6), secs: 3, go: (up) => V.play([{ at: up ? .2 : 1.7, d: 0, on: () => V.openDoor(d) }, { at: up ? 1.35 : 2.9, d: 0, on: () => V.shutDoor(d, {}) }], { key: 'way-door' }) };
 };
 /** How high and how long the thing that carries a way is built: from the ground it stands on to the floor it goes to. */
 const wayOf = V.wayOf = (q) => { if (!/^(ladder|rope-drop|stair)/.test(q.kind)) return null; const l = linkOf(q.id); if (!l || l.b.layer !== 2) return null; const h = gardenGroundTop(l.b.x, l.b.y, 2); if (h == null) return null; const o = { h: Math.max(.6, h - V.height(q.x, q.y)) }; if (/stair/.test(q.kind)) o.len = Math.max(1.2, Math.hypot(l.a.x - l.b.x, (l.a.y - l.b.y) * ZS) - 1); return o; };

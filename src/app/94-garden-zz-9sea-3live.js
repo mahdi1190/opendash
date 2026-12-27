@@ -80,7 +80,7 @@ function _gslHear(A, ev, P, S) {
   const now = _gseaNow();
   let B = _gsea.boats.get(P.key);
   if (B && B.mine) {   // (they have climbed into your boat)
-    B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now };
+    B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now }; A.seaNew = true;
     if (A.seaK == null) A.seaK = S.k;   // (their counter as it stands when they come aboard)
     else if (S.k !== A.seaK) { A.seaK = S.k; if (_gseaSeatAct(B, S.seat) === 'trim') { const good = gardenSeaTrimNow(B); if (good) _gseaSay('trimfriend', (A.n || 'Your friend') + ' trimmed her on the gust!', 2200, 1200); } }
     return;
@@ -94,7 +94,7 @@ function _gslHear(A, ev, P, S) {
   }
   if (B.moored) { B.moored = false; B.helm = S.seat === 0 ? A.w : B.helm; }   // (their own boat from the pier's end: out on the water now)
   B.look = Object.assign({}, B.look, P.look, { name: B.look.name || '' });
-  B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now };
+  B.crew.set(A.w, S.seat); A.sea = { key: B.key, seat: S.seat, t: now }; A.seaNew = true;
   if (S.seat === 0) { B.helm = A.w; B.wireT = now; if (Number.isFinite(ev.d)) B.wh = ev.d; if (Number.isFinite(ev.x) && !B.goAt) { const c = _gslCentre(B, 0, ev.x, ev.y, B.wh != null ? B.wh : B.h); B.wx = c.x; B.wy = c.y; } }
   B.trimUntil = S.trim ? now + 600 : B.trimUntil;
   B.dropAt = 0;
@@ -157,7 +157,7 @@ if (typeof _gllStep === 'function') {
   _gllStep = function (A, dt, quiet) {   // eslint-disable-line no-func-assign
     const B = A && A.sea && !A.me ? _gsea.boats.get(A.sea.key) : null;
     if (A && A.sea && !A.me && !B) _gslUnhear(A);   // (their boat has gone from this screen: they are ashore here too)
-    if (!B) { const r = _gslStep0(A, dt, quiet); if (A && !A.me && !A.sea && A.g && A.g.bt) { try { _gslLegacy(A, dt); } catch (e) { /* their walk */ } } return r; }
+    if (!B) { const r = _gslStep0(A, dt, quiet); if (A && !A.me && !A.sea && !A.seaNew && A.g && A.g.bt) { try { _gslLegacy(A, dt); } catch (e) { /* their walk */ } } return r; }
     const p = _gseaSeatPoint(B, A.sea.seat, { x: 0, y: 0 });
     A.x = p.x; A.y = p.y; A.tx = null; A.ty = null; A.way = null; A.then = null; A.drift = null; A.moving = false; A.stopAt = 0;
     A.hZ = gardenSeaSeatZ(B, A.sea.seat);
@@ -230,6 +230,7 @@ function gardenSeaClimbAboard(B, seat) {
   if (_gsea.me || _gsea.anim || !B || typeof _gw === 'undefined') return false;
   const i = seat == null ? _gslFreeSeat(B, true) : seat; if (i < 0) { gardenMessage('The boat is full.'); return false; }
   try { if (typeof gartActStop === 'function') gartActStop(true); if (typeof _ga !== 'undefined' && _ga.carry && typeof gartActSetDown === 'function') gartActSetDown(); } catch (e) { /* fine */ }
+  if (typeof gardenHeightOutOfWater === 'function') gardenHeightOutOfWater();   // (over the side from the water: you are not swimming any more)
   B.crew.set(_gseaSlot(), i);
   _gsea.me = { boat: B, seat: i, presses: 0 };
   _gw.boat = true; _gw.path = []; _gw.then = null; _gw.spd = 0; _gw.moving = false;
@@ -263,7 +264,7 @@ if (typeof gartActNearby === 'function') {
         const i = _gslFreeSeat(B, true); if (i < 0) continue;
         const p = _gseaSeatPoint(B, i, { x: 0, y: 0 }), d = Math.hypot(p.x - _gw.px, (p.y - _gw.py) * 1.3); if (d > 2.4) continue;
         const A = typeof _gll !== 'undefined' && _gll.actors.get(B.helm), who = A && A.n ? A.n + '’s' : 'the';
-        rows.unshift({ key: 'sea-aboard:' + B.key, act: 'sit', name: 'the boat', x: p.x, y: p.y, stand: null, deg: null, lift: 0, src: 'sea:' + B.key, words: 'Climb aboard ' + who + ' boat', run: () => gardenSeaClimbAboard(B, null) });
+        rows.unshift({ key: 'sea-aboard:' + B.key, act: 'sit', name: 'the boat', x: p.x, y: p.y, stand: null, deg: null, lift: 0, src: 'sea:' + B.key, wet: true, words: 'Climb aboard ' + who + ' boat', run: () => gardenSeaClimbAboard(B, null) });
       }
     } catch (e) { /* none */ }
     return rows;

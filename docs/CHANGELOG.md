@@ -32,6 +32,47 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.1.2] - 2026-12-26
+
+### Added
+- **Land for sale looks like it:** pegs and a rope round every plot you can buy, and a board at its gate with the price. Press E at the board to see it, and E again to buy.
+- **Fishing from boats:** put the oars down and cast from the rowing boat, canoe or sailing boat, on your own or with a friend aboard.
+- **In and out of the water:** climb into a friend's boat from the water, or slip over the side for a swim.
+- **More doors that open:** the museum, the inn, the bakery, the schoolhouse, the stable, the net loft and the hut. You see your friend go through them.
+- The cellar pool has its own fish, and the mill's top room has a way in.
+
+### Fixed
+- **Races and treasure hunts with a friend** never reached the friend on the bigger map. They now join, play and see the results. Both of you need this version.
+- **Tag, races and hunts start with just the two of you** when the village is asleep.
+- **Treasure hunts start from the village square.** There used to be nowhere close enough to bury anything.
+- **E works the moment you walk up to something.** It could say "Nothing in reach" while the prompt was appearing.
+- **Winter trees** have real twigs with snow on them, where grey flakes used to hang in the air. Bracken and dry plants turn brown.
+- **Fishing indoors:** you and your friend face the float with a rod, you see each other's lines, walking off winds yours in, and the water is never empty.
+- Fishing lines can be seen against snow and water.
+- A friend's new clothes, lantern and tools show at once, and their boat no longer stays behind as a ghost.
+- Boats nudge swimmers aside, and you cannot cast while swimming.
+- Every side room says how to get in, and stairs inside buildings say where they go.
+- The isles are easier to see at night, prompts indoors keep off your face, and the mark over whoever is It sits above their name.
+- "Bury a tin here" waits until you hold the trowel.
+
+## [3.1.1] - 2026-12-26
+
+### Added
+- **Fish you can see:** dark shapes swim in every river, pond and stretch of sea, and come to your float. They swim about under the ice as well.
+- **Real ice in winter:** ponds and the lake freeze and you can walk, skate and fish through the holes. Rivers and falls stay open.
+- **Carts and ferries are really there:** a pony and cart that follows the roads, a raft that steers round the piers, and somebody at the reins. Your friend sees the ride too.
+- **Your own moves in 3D:** wave, clap, bow, shrug, dance, twirl, backflip, waltz, jazz hands and the reel all move your figure, and your friend sees them.
+- The folly has a ladder to climb.
+
+### Fixed
+- **Lighthouse, towers and lofts:** the top floors are as high as the building, stairs and ladders ask before they take you, and a friend is seen going up and coming down instead of jumping to the top.
+- **Swimming:** you can swim under every bridge that has room for you, wade in from a bank, and climb out again. A swimming friend swims, where they used to stand on the bottom.
+- **Fishing:** you cast the way you are facing, never through a bridge, and the camera keeps you and the float in view. A caught fish no longer fills the screen.
+- **Walking off with a line out** winds it in. You used to be stuck on the spot.
+- A friend who is fishing holds a rod, casts, reels and faces the float.
+- The rowing boat and the swan boat are moored where you can get in.
+- Stepping into a boat ends whatever path or bed you were laying.
+
 ## [3.1.0] - 2026-12-26
 
 ### Added
