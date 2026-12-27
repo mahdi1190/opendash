@@ -54,7 +54,7 @@ function gardenPaceStock() {
   if (_gpaceStock) return _gpaceStock;
   const A = GARDEN_PACE.alpha, out = {}, all = (T, f) => { for (const r of T || []) if (r && r.id) f(r); };
   all(GARDEN_PLANTS, p => { if (p.special !== 'heart') out['seed:' + p.id] = A.each; });
-  all(GARDEN_DECOR, d => { out['decor:' + d.id] = A.decor; });
+  all(GARDEN_DECOR, d => { if (!(d.unlock && d.unlock.set)) out['decor:' + d.id] = A.decor; });   // (what the museum's sets give stays theirs to give)
   all(GARDEN_TOOLS, t => { if (t.kind === 'consumable') out[t.id] = A.each; else out['tool:' + t.id] = 1; });
   out.fertiliser = A.each;
   if (typeof GARDEN_RODS !== 'undefined') for (const T of [GARDEN_RODS, GARDEN_NETS, typeof GARDEN_REELS !== 'undefined' ? GARDEN_REELS : [], typeof GARDEN_LINES !== 'undefined' ? GARDEN_LINES : [], typeof GARDEN_HOOKS !== 'undefined' ? GARDEN_HOOKS : []]) all(T, r => { out['gear:' + r.id] = 1; });
