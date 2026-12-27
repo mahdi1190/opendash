@@ -69,6 +69,14 @@ const FO_LOOKS = Object.freeze({
   /* some are the kit's own words (opts), the others change the style (own) */
   op: [['garden', 'Climbing plants'], ['boxes', 'Window boxes'], ['shutters', 'Shutters'], ['balcony', 'Balcony'], ['bay', 'Bay windows'], ['arcade', 'Arcade'], ['passage', 'Way through'], ['quoins', 'Stone corners'], ['hoist', 'Hoist beam'], ['stilts', 'On stilts']],
 });
+/** Colours of one's own, each behind an 'x' in a house's op ('cw=xa85c44'). i: its place in a tone row of the kit; roof: the roof. */
+const FO_WEAR = Object.freeze([
+  { id: 'cw', name: 'Walls', i: 0, c: ['cfc6b2', 'c9b48a', 'b98a5a', 'a0523f', '8f4a3c', '9db4ae', '8fa07c', '7f94a8', 'c2a598', 'b9b0a0', '5f6a66', '4e4a4c'] },
+  { id: 'cd', name: 'Door', i: 5, c: ['2f5a66', '8a3a30', '2f5a4a', 'a8772e', '3a4a6a', '6a3a4a', '4a3426', 'c0b69c', '1f2426'] },
+  { id: 'cs', name: 'Shutters', i: 4, c: ['4f6a4a', '8a3a30', '3a6480', '7a5a2e', '5f7f88', 'c4beae', '6a3a5a', '33383a'] },
+  { id: 'cf', name: 'Window frames', i: 3, c: ['cfcbbf', 'b9b2a0', '4a5a50', '56302a', '3f5a6a', '2b2d2e'] },
+  { id: 'cr', name: 'Roof', roof: 1, c: ['955238', '7b4030', '5c6470', '4e4a4c', '6e665a', '8c7d5e', '5f5c4a', '3f5a52'] },
+]);
 const FO_OWN = Object.freeze({ boxes: { flow: 1 }, shutters: { shut: 1 }, balcony: { balc: 1, iron: 1 }, bay: { bay: 1 }, quoins: { quoin: 1 }, hoist: { hoist: 1 } });
 /** Ready-made houses to begin from: size in units, floors, look. */
 const FO_PLANS = Object.freeze([

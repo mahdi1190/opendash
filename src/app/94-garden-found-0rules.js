@@ -65,8 +65,10 @@ const FO_HOUSE = Object.freeze({ x: _foAt, y: _foAt, t: (v) => _foInt(v, 0, 359)
 /** A house's extras, 'bay=1,arcade' <-> {bay: 1, arcade: 1}. */
 function foOpts(s) { const o = {}; for (const q of String(s || '').split(',')) { if (!q) continue; const [k, v] = q.split('='); o[k] = v === undefined ? 1 : /^\d+$/.test(v) ? +v : v; } return o; }
 function foOptsStr(o) { return Object.keys(o).filter(k => o[k]).sort().map(k => o[k] === 1 || o[k] === true ? k : k + '=' + o[k]).join(','); }
+/** The shapes of a house's ground: how far each corner comes in, as a part of the width: [front left, front right, back right, back left]. Always four corners, never hollow. */
+const FO_SHAPES = Object.freeze([['Square', [0, 0, 0, 0]], ['Slanting left side', [0, 0, 0, .2]], ['Slanting right side', [0, 0, .2, 0]], ['Wider at the front', [0, 0, .13, .13]]]);
 /** Its four corners in cells * 1 (not hundredths): front left, front right, back right, back left, as somebody in front sees it. turn 0 = the front looks south. */
-function foHousePoly(h) { const a = -h.t * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), W = h.w / 200, D = h.d / 200, X = h.x / 100, Z = h.y / 125, P = [[-W, D], [W, D], [W, -D], [-W, -D]]; return P.map(([u, v]) => [X + u * c + v * s, (Z - u * s + v * c) / .8]); }
+function foHousePoly(h) { const a = -h.t * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), W = h.w / 200, D = h.d / 200, X = h.x / 100, Z = h.y / 125, K = (FO_SHAPES[h.sh | 0] || FO_SHAPES[0])[1], P = [[-W + K[0] * 2 * W, D], [W - K[1] * 2 * W, D], [W - K[2] * 2 * W, -D], [-W + K[3] * 2 * W, -D]]; return P.map(([u, v]) => [X + u * c + v * s, (Z - u * s + v * c) / .8]); }
 
 /* ---------- every row ---------- */
 const FO_ROW = Object.freeze({
