@@ -76,7 +76,9 @@ V.aim = function (x, y, dt, snap, at) {
   else { stand(c.yaw, c.pitch, len, dt, { free: shot && !mine, cut }); V.lens(c.fov, nearFor(c.arm)); }
   S.camera.updateMatrixWorld(); if (!shot) settle(dt); U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
 };
-V.parts.push({ name: 'camera', build() { Object.assign(C, { init: false, up: null, back: null, cined: 0, short: 0 }); }, frame() { if (V.cine) C.cined = 1; } });
+/** The picture comes up out of the dark in secs: for a cut that would otherwise be a jump. */
+let dark = 0, darkD = 1; V.dawn = (secs) => { if (!V.fade) return; dark = darkD = Math.max(.05, secs || .5); V.fade(0); };
+V.parts.push({ name: 'camera', build() { Object.assign(C, { init: false, up: null, back: null, cined: 0, short: 0 }); }, frame(dt) { if (V.cine) C.cined = 1; if (dark > 0) { dark = Math.max(0, dark - Math.min(dt, .05)); V.fade(V.ease.io(1 - dark / darkD)); } } });
 
 /* ---------- how far to look, and what is in the picture ---------- */
 /* reach: the ground the picture shows, from you to its top edge, never past what this card is asked for. keep: the same, but slow to shrink, so a turn of the head lets nothing go. */
