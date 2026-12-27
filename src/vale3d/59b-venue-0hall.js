@@ -55,9 +55,21 @@ class Hall {
     return { x: q.x, z: q.z, yaw: q.yaw, set: far ? { speed: q.sp, pose: 'idle', lift: 0, k: 0 } : { speed: P.speed || 0, pose: P.pose || 'idle', lift: P.lift || 0, k: P.k || 0, ground: P.ground || 0, look: P.look || 0 } };
   }
 }
+/* ---------- the games tables of a hall (94-garden-zz-tables-9venue.js): the folding table with its four stools, whoever sits at it, and the game lying on it ---------- */
+const tableOf = (H, n) => app(() => _gt.T.get(`vt-${H.use}-${n + 1}`), null);
+/** How somebody on a stool of table n sits: over the board, thinking when it is their go, and how it ended. */
+function atTable(H, n, seat, T) { const [x, z] = H.row.tables[n], q = GT_SEAT_AT[seat]; let pose = 'vnsit', k = 0; if (T.s && T.order) { const G = GT_GAME.get(T.game), p = T.order.indexOf(seat); if (T.ph === 'over') { const r = app(() => G.result(T.s), null); if (r && r.win && r.win.length && p >= 0) pose = r.win.includes(p) ? 'vnhooray' : 'vnglum'; } else if (app(() => G.turn(gtSeen(T)), -1) === p) pose = 'vnthink'; else if (T.mover === seat && H.t - (H['mv' + n] || -9) < .7) k = 1 - (H.t - H['mv' + n]) / .7; } return { x: x + q[0], z: z + q[1], yaw: q[2], pose, k }; }
+function tables(H, seen, dt, t) {
+  const L = H.row.tables || []; L.forEach(([x, z], n) => {
+    const v = H.tb || (H.tb = []); if (!v[n]) { v[n] = new THREE.Group(); v[n].position.set(x, 0, z); v[n].add(V.mesh(V.make('games-table', { lit: 1, seed: H.use + n }), mats.room)); H.root.add(v[n]); }
+    const T = tableOf(H, n); if (!T) return; if (T.n !== H['tn' + n]) { H['tn' + n] = T.n; H['mv' + n] = t; } if (V.tableLay) V.tableLay(T);
+    T.seats.forEach((s, i) => { if (!s || !s.n || seen.has(s.n)) return; const q = H.actor(s.n); if (!q) return; seen.add(s.n); if (q.x == null) { q.x = x * .4; q.z = -H.d + 1.6; } if (q.a.hold && !(q.bare > 4)) { q.bare = (q.bare || 0) + 1; q.a.hold('R', null); q.a.hold('L', null); q.hold = null; } act(H, q, atTable(H, n, i, T), dt, t); });
+  });
+}
+V.hallTable = (id) => { const m = /^vt-([a-z]+)-(\d)$/.exec(id), H = VE.now; return m && H && H.use === m[1] && H.tb && H.tb[m[2] - 1] || null; };
 /** Where the game wants whoever holds this seat: the round, its unit, the seat's number, or null. */
 const roundOf = (H, slot) => { for (const u of H.row.units) { const R = app(() => vnRound(H.use + ':' + u.n), null); if (!R || R.ph === 'open' && !VE[H.use].games[u.g].wait) continue; const n = R.seats.findIndex(s => s.w === slot); if (n >= 0) return { R, u, n }; } return null; };
-function stage(H, slot, q, dt) { const f = roundOf(H, slot); if (!f) return null; const G = H.D.games[f.u.g], P = G && G.seat && app(() => G.seat(H, f.R, f.n, f.u, q), null); return P || null; }
+function stage(H, slot, q, dt) { const f = roundOf(H, slot); if (!f) { const s = H.row.tables ? app(() => gardenHallSeat(H.use, slot), null) : null; return s ? atTable(H, s.n - 1, s.seat, s.T) : null; } const G = H.D.games[f.u.g], P = G && G.seat && app(() => G.seat(H, f.R, f.n, f.u, q), null); return P || null; }
 /** V.venue(use, D): the hall is ready for when the room is opened. */
 V.venue = function (use, D) {
   VE[use] = D; const id = 'venue-' + use;
@@ -68,12 +80,13 @@ V.venue = function (use, D) {
     frame(room, st, dt, t) {
       const H = room.userData.hall; H.t = t; H.dt = dt; const seen = new Set(), S0 = H.root.userData; if (!H.shadow) light(H);
       for (const u of H.row.units) { const R = app(() => vnRound(H.use + ':' + u.n), null), G = D.games[u.g]; if (!G) continue; if (R) { if (R.ph !== 'open') R.seats.forEach((s, n) => { if (s.w >= 0) return; const id2 = vnFolkId(R, n), q = H.actor(id2); if (!q) return; seen.add(id2); if (!(q.bare > 4)) { q.bare = (q.bare || 0) + 1; q.a.hold('R', null); q.a.hold('L', null); q.hold = null; } const P = app(() => G.seat(H, R, n, u, q), null) || { x: u.x, z: u.z }; act(H, q, P, dt, t); hold(q, P.hold); }); if (R.ph !== 'open' && G.frame) G.frame(H, R, u, dt, t); if (R.ph !== 'open' && G.crowd) for (const [id2, P] of G.crowd(H, R, u, dt, t)) { if (seen.has(id2)) continue; const q = H.actor(id2); if (!q) continue; seen.add(id2); if (!(q.bare > 4)) { q.bare = (q.bare || 0) + 1; q.a.hold('R', null); q.a.hold('L', null); q.hold = null; } act(H, q, P, dt, t); hold(q, P.hold); } } if (G.idle && (!R || R.ph === 'open')) G.idle(H, u, dt, t, R); }
-      for (const [id2, x, z, yaw, pose, o] of D.folk || []) { if (seen.has(id2)) continue; seen.add(id2); const q = H.actor(id2); if (q) act(H, q, Object.assign({ x, z, yaw, pose }, app(() => o && o(H, t), null)), dt, t); }
+      if (H.row.tables) tables(H, seen, dt, t);
+      for (const [id2, x, z, yaw, pose, o] of D.folk || []) { if (seen.has(id2)) continue; seen.add(id2); const q = H.actor(id2); if (q) { const P = Object.assign({ x, z, yaw, pose }, app(() => o && o(H, t), null)); act(H, q, P, dt, t); hold(q, P.hold); } }
       for (const [id2, q] of H.cast) { const on = seen.has(id2); q.a.root.visible = on; if (!on) q.x = null; } if (D.frame) D.frame(H, dt, t); void S0;
     },
     /** The hall's own eye: over your shoulder for a turn, across the room otherwise. It never jumps while you look. */
     camera(room, st, me, dt, t) {
-      const H = room.userData.hall, slot = app(() => vnSlot(), 0), f = roundOf(H, slot), G = f && D.games[f.u.g]; let C = null; if (f && G.cam) C = app(() => G.cam(H, f.R, f.n, f.u, me), null); if (!C && D.view) C = D.view(H, me, t); if (!C) { const as = S.w / S.h, x = clamp(me.x * .72, -H.w / 2 + 3.2, H.w / 2 - 3.2); C = { p: [x * .9, 3.5, me.z + (as > 1.4 ? 7.4 : 9)], l: [x, .75, me.z - 1.7] }; }
+      const H = room.userData.hall, slot = app(() => vnSlot(), 0), f = roundOf(H, slot), G = f && D.games[f.u.g]; let C = null; if (f && G.cam) C = app(() => G.cam(H, f.R, f.n, f.u, me), null); if (!C && !f && H.row.tables) { const s = app(() => gardenHallSeat(H.use, slot), null); if (s) { const [x, z] = H.row.tables[s.n - 1]; C = { p: [x * .86, 2.7, z + 4.1], l: [x * .96, .62, z - .15], k: 2.4 }; } } if (!C && D.view) C = D.view(H, me, t); if (!C) { const as = S.w / S.h, x = clamp(me.x * .72, -H.w / 2 + 3.2, H.w / 2 - 3.2); C = { p: [x * .9, 3.5, me.z + (as > 1.4 ? 7.4 : 9)], l: [x, .75, me.z - 1.7] }; }
       const E = H.eye || (H.eye = { p: C.p.slice(), l: C.l.slice(), f: 32 }), k = C.cut ? 1 : 1 - Math.exp(-dt * (C.k || 3.4)); for (let i = 0; i < 3; i++) { E.p[i] += (C.p[i] - E.p[i]) * k; E.l[i] += (C.l[i] - E.l[i]) * k; } const c = S.camera, e = 1 - Math.pow(1 - clamp((t - V.inside.opened) / 1.1, 0, 1), 3); c.position.set(E.p[0], E.p[1] + (1 - e) * .5, E.p[2] + (1 - e) * -1.2); c.lookAt(E.l[0], E.l[1], E.l[2]); c.updateMatrixWorld(); U.uFocus.value.set(me.x, 0, me.z);
       const sun = S.sun, b = H.sunAt || [0, -H.d / 2]; sun.position.set(b[0] - 3.4, 10.5, b[1] + 7.6); sun.target.position.set(b[0], 0, b[1]); return true;
     },
