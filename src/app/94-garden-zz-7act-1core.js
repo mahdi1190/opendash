@@ -97,7 +97,7 @@ function _gaStaticRows() {
       if (s.boat && GARDEN_MAP6 && typeof gardenSeaHomes === 'function') {   // (your boat is the sea engine's: the oars are where she really lies, and not there at all while she is out or put ashore)
         const H = gardenSeaHomes().rowing; if (H && H.t.id === t.id) { if (!_gsea.boats.has(H.key)) out.push({ key: t.id + ':' + s.act, act: s.act, name: s.name, x: H.ashore.x + (H.rest.x - H.ashore.x) * .5, y: H.ashore.y + (H.rest.y - H.ashore.y) * .5, top: null, stand: { x: H.ashore.x, y: H.ashore.y }, deg: s.deg, lift: 0, src: t.id, kind: t.kind, boat: true, reach: 1.9, pri: 1 }); return; }
       }
-      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, hop: !!s.hop, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
+      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, hop: !!s.hop, pri: s.pri || (K.fair ? 1.8 : s.boat ? 1.2 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
     });
   }
   return out;

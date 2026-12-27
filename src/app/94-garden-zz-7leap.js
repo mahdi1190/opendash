@@ -17,6 +17,8 @@ const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', '
 const _lp = { r: null, carry: 0 };
 /** How high the ground (or the boards, on another floor) is drawn here. */
 function _lpH(x, y, s) { try { const V = window.Vale3D; if (V && V.stand && V.height) { const h = V.stand(x, y, s || 0); if (Number.isFinite(h)) return h; } } catch (e) { /* flat */ } return 0; }
+/** How much water stands over the bed there: nobody dives head first into what comes to the knees. */
+function _lpDeep(x, y) { try { const V = window.Vale3D; if (V && V.waterY && V.height) return V.waterY(x, y) - V.height(x, y); } catch (e) { /* flat */ } return 9; }
 function _lpWater(x, y) { try { const V = window.Vale3D; if (V && V.waterY) return V.waterY(x, y); } catch (e) { /* flat */ } return -.3; }
 /** How high the top of the thing at p stands, 0 for none (94-garden-zz-7tops.js). */
 function _tpH(p) { const F = _tpFoot(p.x, p.y); return F ? F.h : 0; }
@@ -47,7 +49,7 @@ function _lpChoose(K, x0, y0, run, s) {
   if (K.wetAt >= 0) {
     if (land && wide <= gap && Math.abs(rise) <= 1.4 && K.top - Math.max(K.g0, K.g1) < .9) return to('leap');
     if (K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8) > LEAP.dive || K.wetAt - K.d0 > 1.8 || K.thing && K.top - K.g0 > LEAP.vault) return null;
-    for (let d = K.wetAt + .5; d < K.wetAt + 2.6; d += .2) { const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (_ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7)) return { kind: 'dive', x, y, d, h: 0 }; }
+    for (let d = K.wetAt + .5; d < K.wetAt + 2.6; d += .2) { const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (_lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7)) return { kind: 'dive', x, y, d, h: 0 }; }
     return null;
   }
   if (!land) return null; if (K.thing && K.top - Math.max(K.g0, K.g1) > .6 && Math.abs(rise) > LEAP.mantle) return null; const hump = K.top - Math.max(K.g0, K.g1);
