@@ -33,7 +33,8 @@ const now = new Map(), was = new Map(), fades = new Map(); let maskOf = null, se
 const box = (x, y, small) => { const per = HN / LS, i0 = Math.round((x - L0 + (small ? .22 : 0)) * per), j0 = Math.round((y - L0 + (small ? .22 : 0)) * per), n = Math.max(1, Math.round(per * (small ? .56 : 1))); return [i0, j0, n]; };
 function write(k, v) {
   const [x, y, s] = k.split(','), [i0, j0, n] = box(+x, +y, s), A = L.A, T = U.tMaskA.value; let o = was.get(k); const first = !o; if (first) was.set(k, o = new Uint8Array(n * n));
-  for (let j = 0; j < n; j++) { const jj = j0 + j; if (jj < 0 || jj >= HN) continue; for (let i = 0; i < n; i++) { const ii = i0 + i; if (ii < 0 || ii >= HN) continue; const z = (jj * HN + ii) * 4 + 3; if (first) o[j * n + i] = A[z]; A[z] = v > 0 ? v : v < 0 ? Math.round(-v * 150) : o[j * n + i]; } T.addUpdateRange((jj * HN + i0) * 4, n * 4); }
+  const card = S.r && S.r.properties.get(T), sent = !!(card && card.__webglTexture); if (!sent) T.clearUpdateRanges();   /* (a picture the card has not had yet goes to it whole: with a range it would get this one cell, and all the rest of the country would be bare path) */
+  for (let j = 0; j < n; j++) { const jj = j0 + j; if (jj < 0 || jj >= HN) continue; for (let i = 0; i < n; i++) { const ii = i0 + i; if (ii < 0 || ii >= HN) continue; const z = (jj * HN + ii) * 4 + 3; if (first) o[j * n + i] = A[z]; A[z] = v > 0 ? v : v < 0 ? Math.round(-v * 150) : o[j * n + i]; } if (sent) T.addUpdateRange((jj * HN + i0) * 4, n * 4); }
   if (v === 0) was.delete(k);
 }
 /** Ground laid bare by something else (a pit, a molehill): 'x,y' or 'x,y,s' -> how wet (255 dry). Set V.bareNew when it changes. */
