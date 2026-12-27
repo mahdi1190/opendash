@@ -94,6 +94,9 @@ function _gaStaticRows() {
       if (U && U.stand) stand = { x: t.x + U.stand[0] / W.cellW, y: t.y + U.stand[1] / W.cellH };
       if (U && U.spout) spout = { x: t.x + U.spout[0] / W.cellW, y: t.y + U.spout[1] / W.cellH, to: t.y + (U.spout[2] != null ? U.spout[2] : U.spout[1] + 16) / W.cellH };
       if (stand && !U && s.seat == null && !s.edge && !s.wade && !s.boat && typeof _gksSolidAt === 'function' && _gksSolidAt(stand.x, stand.y, t.id)) { stand = _gaClearStand(stand, t.id, foot); if (!stand) return; }
+      if (s.boat && GARDEN_MAP6 && typeof gardenSeaHomes === 'function') {   // (your boat is the sea engine's: the oars are where she really lies, and not there at all while she is out or put ashore)
+        const H = gardenSeaHomes().rowing; if (H && H.t.id === t.id) { if (!_gsea.boats.has(H.key)) out.push({ key: t.id + ':' + s.act, act: s.act, name: s.name, x: H.ashore.x + (H.rest.x - H.ashore.x) * .5, y: H.ashore.y + (H.rest.y - H.ashore.y) * .5, top: null, stand: { x: H.ashore.x, y: H.ashore.y }, deg: s.deg, lift: 0, src: t.id, kind: t.kind, boat: true, reach: 1.9, pri: 1 }); return; }
+      }
       out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, hop: !!s.hop, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
     });
   }
@@ -443,7 +446,7 @@ function gartActRun(id, spot) {
   const row = GARDEN_ACTS[id]; if (!row || typeof _gw === 'undefined' || !_gw.on || _gw.boat) return false;   // (out on the water in your boat: the oars are your only move)
   gartActStop();
   if (spot && spot.boat) {   // the boat: your own rowing boat takes you out on the water (the boat game); without one, say where to get one
-    const go = () => { if (typeof gardenBoatAsk === 'function' && gardenBoatAsk()) { _gaFirst({ id, row }); return; } try { gardenToast('You need a rowing boat of your own. The tackle shop has one.'); } catch (e) { /* fine */ } };
+    const go = () => { if (GARDEN_MAP6 && typeof gardenSeaBoard === 'function' && gardenHas('gear:rowing-boat') > 0 && gardenSeaBoard('rowing')) { _gaFirst({ id, row }); return; } /* (E is the oars themselves; a click on her still asks: the water, or a friend) */ if (typeof gardenBoatAsk === 'function' && gardenBoatAsk()) { _gaFirst({ id, row }); return; } try { gardenToast('You need a rowing boat of your own. The tackle shop has one.'); } catch (e) { /* fine */ } };
     if (!gardenWalkToPoint(spot.stand, go, { radius: 1.6 })) go();
     return true;
   }
