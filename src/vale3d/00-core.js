@@ -69,15 +69,19 @@ function patch(mat, o) {
         ${o.vWorld || ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
-      .replace('#include <opaque_fragment>', (o.fLight || '') + (o.noRim ? '' : `
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        #ifdef V3_CUT
+          if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
+        #endif`)
+      .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => id; return mat;
+  if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
 }
 V.patch = patch;
 /** Depth material for alpha-cut, waving things, so their shadows match. */

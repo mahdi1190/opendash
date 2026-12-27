@@ -21,28 +21,36 @@ const SEASON = {
 V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.value.set(s.a); U.uGrassB.value.set(s.b); U.uGrassTip.value.set(s.tip); U.uDry.value.set(s.dry); U.uLeaf.value = s.leaf; U.uAutumn.value = s.autumn; U.uBlossom.value = s.blossom; S.season = name; for (const p of V.parts) if (p.season) p.season(name); };
 
 V.start = function (host, opt) {
-  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.02;
+  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
   r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; host.appendChild(r.domElement); S.host = host;
   const sc = S.scene = new THREE.Scene(); sc.background = new THREE.Color('#bfe0f2'); sc.fog = new THREE.Fog('#bfe0f2', 34, 90);
-  S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420);
-  const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 90; sc.add(sun, sun.target);
+  S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420); { const c = S.camera, up = c.updateMatrixWorld; c.updateMatrixWorld = function (f) { up.call(this, f); this.matrixWorldInverse.elements[3] = HDR_MARK; }; }
+  const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.shadowStep = -1; sun.shadow.bias = -.0004; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 90; sc.add(sun, sun.target);
   S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi);
   S.land = new THREE.Group(); sc.add(S.land); S.things = new THREE.Group(); sc.add(S.things); S.actors = new THREE.Group(); sc.add(S.actors);
-  V.buildLand(S.land); for (const p of V.parts) if (p.build) p.build(S); V.setSeason(opt.season || 'summer'); V.resize(); return S;
+  V.buildLand(S.land); for (const p of V.parts) if (p.build) p.build(S); V.setSeason(opt.season || 'summer'); V.resize(); GFX.start(); return S;
 };
 V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
 V.setLight = function (hour, short) {
   const q = S.light = lightAt(hour, short), a = (q.h - 6) / 13 * Math.PI, day = q.h > 5.5 && q.h < 19.8, dir = day ? U.uSunDir.value.set(-Math.cos(a) * .85, .35 + Math.sin(a) * .75, .42).normalize() : U.uSunDir.value.set(.45, .8, .35).normalize();
-  S.sun.color.copy(q.sun); S.sun.intensity = q.sunI * (1 - .45 * (S.gloom || 0)) * (1 - .34 * U.uSnow.value * (1 - q.night)); if (U.uSnow.value > .01) S.sun.color.lerp(cA.set('#e9effa'), .55 * U.uSnow.value * (1 - q.night) * (q.h > 8 && q.h < 16.5 ? 1 : .3)); S.hemi.color.copy(q.sky); S.hemi.groundColor.copy(q.ground); S.hemi.intensity = q.hemiI * (1 + .2 * U.uSnow.value * (1 - q.night)); S.scene.fog.color.copy(q.fog); S.scene.background.copy(q.fog); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
+  S.sun.color.copy(q.sun); S.sun.intensity = q.sunI * (1 - .45 * (S.gloom || 0)) * (1 - .34 * U.uSnow.value * (1 - q.night)); if (U.uSnow.value > .01) S.sun.color.lerp(cA.set('#e9effa'), .55 * U.uSnow.value * (1 - q.night) * (q.h > 8 && q.h < 16.5 ? 1 : .3)); S.hemi.color.copy(q.sky); S.hemi.groundColor.copy(q.ground); S.hemi.intensity = q.hemiI * (1 + .2 * U.uSnow.value * (1 - q.night)); S.scene.fog.color.copy(q.fog); squeezed(S.scene.background.copy(q.fog)); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 V.aim = function (x, y, dt, snap) {
   const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
   const pitch = clamp(.47 + (c.dist - 7) * .017, .45, .98), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
-  U.uFocus.value.set(c.x, c.y, c.z); const e = 8 + c.dist * .85, sh = S.sun.shadow.camera, tx = 2 * e / 2048; sh.left = -e; sh.right = e; sh.top = e; sh.bottom = -e; sh.updateProjectionMatrix();
-  S.sun.target.position.set(Math.round(c.x / tx) * tx, c.y, Math.round((c.z - 2) / tx) * tx); S.sun.position.copy(S.sun.target.position).addScaledVector(U.uSunDir.value, 45);
-  S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; const n = Math.max(30, c.dist * 2.6); L.grassArea.value.set(Math.min(64, n * Math.min(1.5, S.camera.aspect * .62)), n * .9);
+  U.uFocus.value.set(c.x, c.y, c.z); sunShadow(c);
+  S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; 
 };
+/* The sun's shadow picture covers a fixed square of the vale (three sizes, changed only by a big change of zoom), laid on the sun's own grid and moved in whole steps of it: a shadow's edge stays put while you walk.
+   The sun itself moves on in small ticks, so nothing crawls while you stand. */
+const SHADOW = [[22, 17], [31, 27], [48, 45], [76, 1e9]], _shR = new THREE.Vector3(), _shU = new THREE.Vector3(), _shD = new THREE.Vector3(), _shC = new THREE.Vector3();
+function sunShadow(c) {
+  let i = S.shadowStep; if (i < 0) i = SHADOW.findIndex(q => c.dist <= q[1]); while (c.dist > SHADOW[i][1]) i++; while (i > 0 && c.dist < SHADOW[i - 1][1] * .86) i--; const e = SHADOW[i][0], n = S.sun.shadow.mapSize.x, tx = 2 * e / n, sh = S.sun.shadow.camera;
+  if (i !== S.shadowStep || S.shadowN !== n) { S.shadowStep = i; S.shadowN = n; sh.left = -e; sh.right = e; sh.top = e; sh.bottom = -e; sh.updateProjectionMatrix(); S.sun.shadow.radius = clamp(.036 / tx, 1, 1.6); S.sun.shadow.normalBias = clamp(tx * 1.7, .03, .07); S.shadowed = false; }
+  _shD.copy(U.uSunDir.value); if (!S.sunAt || S.sunAt.angleTo(_shD) > .0025) S.sunAt = (S.sunAt || new THREE.Vector3()).copy(_shD); _shD.copy(S.sunAt); _shR.set(0, 1, 0).cross(_shD).normalize(); _shU.copy(_shD).cross(_shR); _shC.set(c.x, c.y, c.z - 2);
+  const a = _shC.dot(_shR), b = _shC.dot(_shU); _shC.addScaledVector(_shR, Math.round(a / tx) * tx - a).addScaledVector(_shU, Math.round(b / tx) * tx - b); S.sun.target.position.copy(_shC); S.sun.position.copy(_shC).addScaledVector(_shD, 45);
+}
 /** Screen (canvas CSS pixels) -> the ground, in cells, by walking the ray down onto the height field. */
 V.point = function (sx, sy) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const o = ray.ray.origin, d = ray.ray.direction; let t = Math.max(0, (o.y - 9) / -d.y), last = t; if (!(d.y < 0)) return null;
@@ -52,8 +60,6 @@ V.point = function (sx, sy) {
 /** Cells (and a lift in units) -> canvas CSS pixels. */
 V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
 V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) p.frame(V.dt, t); };
-/* Smooth before sharp: when the median frame runs long the picture is drawn a little smaller (the screen stretches it, hardly seen), and back up when there is room. */
-const PACE = V.pace = { f: [], q: 1, hold: 0, steps: [1, .88, .77, .67, .58] }; let paceI = 0;
-V.keepPace = function (ms) { if (ms > 200 || V.cine === 'load') return; PACE.f.push(ms); if (PACE.f.length < 45) return; const m = PACE.f.sort((a, b) => a - b)[Math.floor(PACE.f.length * .6)]; PACE.f = []; PACE.ms = m; const now = V.t; if (now < PACE.hold) return; if (m > 9.5 && paceI < PACE.steps.length - 1) { paceI++; PACE.hold = now + 1.2; PACE.tried = now; } else if (m < 6.9 && paceI > 0 && now - (PACE.tried || 0) > 12) { paceI--; PACE.hold = now + 3; PACE.tried = now; } else return; S.quality = PACE.q = PACE.steps[paceI]; V.resize(); };
-V.draw = function () { const sm = S.r.shadowMap; sm.autoUpdate = false; if (V.frame % 2 || !S.shadowed) { sm.needsUpdate = true; S.shadowed = true; } if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); };
+V.keepPace = (ms) => GFX.pace(ms);   // (05-gfx.js: only Auto ever changes the picture, and only when it is truly slow)
+V.draw = function () { const sm = S.r.shadowMap; sm.autoUpdate = false; if (V.frame % 2 || GFX.at !== 'low' && GFX.at !== 'medium' || !S.shadowed) { sm.needsUpdate = true; S.shadowed = true; } GFX.before(); if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); GFX.after(); };
 V.stop = function () { V.ends.abort(); if (!S.r) return; S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.forceContextLoss(); S.r.domElement.remove(); S.r = null; };
