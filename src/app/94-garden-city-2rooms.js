@@ -48,7 +48,7 @@ function cityKnock(id) {
 /** The doors in reach as rows for the prompt; and the people, to talk to. */
 function cityDoorRows(px, py) {
   if (!cityOn() || gardenLayer() || _gw.boat) return []; const out = [], M = _ctyDoors(), cx = Math.floor(px / 4), cy = Math.floor(py / 4); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const d of M.get((cx + i) + ',' + (cy + j)) || []) {
-    const q = Math.hypot(d.x - px, d.y - py); if (q > 1.5) continue; const R = cityDoorRow(d.lot); if (!R) continue; const words = R.venue ? 'Go in: ' + (d.h.name || R.name) : R.city === 'shop' ? 'Go in: ' + R.name : R.city === 'stair' ? 'Go in: the stair' : 'Knock: ' + cityPlate(R.home); out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: d.lot, kind: 'room', x: d.x, y: d.y, stand: { x: d.x, y: d.y }, pri: .45, words, run: () => cityEnter(R) }); }
+    const q = Math.hypot(d.x - px, d.y - py); if (q > 1.5) continue; const R = cityDoorRow(d.lot); if (!R) continue; const words = R.venue ? 'Go in: ' + (d.h.name || R.name) : R.city === 'shop' ? 'Go in: ' + R.name : R.city === 'stair' ? 'Go in: the stair' : 'Knock: ' + cityPlate(R.home); out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: d.lot, kind: 'room', x: d.x, y: d.y, stand: { x: d.x, y: d.y }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words, run: () => cityEnter(R) }); }   // (on the doorstep the door comes before whoever walks past)
   for (const w of cityOut(px, py, 2.6)) { const sh = _ctl.shown.get(w.id); if (sh) { w.x = sh.x; w.y = sh.y; w.d = Math.hypot(w.x - px, (w.y - py) * .8); } const r = cityResident(w.id) || _ctyPassRow(w.id); if (w.d < 1.9) out.push({ act: 'city:' + w.id, key: 'city:' + w.id, id: 'city:' + w.id, src: w.id, kind: 'folk', x: w.x, y: w.y, stand: { x: px, y: py }, pri: .5, words: 'Talk to ' + (r.pass ? _ctyCalled(w.id) : _ctyMem(w.id).f ? cityFirst(r) : cityCalled(r)), run: () => cityMeet(w.id) }); }
   return out;
 }
@@ -81,7 +81,7 @@ const CITY_PLAY = {
   },
   spots(R, S) {
     const out = [], P = S.P; if (!P) return out; const C3 = window.Vale3D && Vale3D.rooms3; for (const f of S.folk) { const r = cityResident(f.id); out.push({ id: 'who:' + f.id, x: f.x, y: f.y + (f.stand === 'counter' ? 84 : 0), w: 74, h: 150, tip: f.act === 'sleep' ? cityFirst(r) + ', asleep' : 'Talk to ' + (_ctyMem(f.id).f ? cityFirst(r) : cityCalled(r)), art: '' }); }
-    for (const q of P.spots || []) { const b = P.mine[+q.key.slice(1)]; if (b) out.push({ id: q.key, x: q.x, y: q.y, w: 60, h: 90, tip: b.name, art: '' }); }
+    for (const q of P.spots || []) { const b = P.mine[+q.key.slice(1)]; if (b) out.push({ id: q.key, x: q.x, y: Math.max(q.y, 505), w: 60, h: 90, tip: b.name, art: '' }); }
     for (const w of P.ways || []) { if (!C3) break; const p = C3.toPx(P, w.wall === 'b' ? w.x : P.W / 2 - .35, w.wall === 'b' ? -2.2 : w.z), h = w.id === 'up' || w.id === 'hall' ? null : cityHome(w.id); out.push({ id: 'way:' + w.id, x: p.x, y: p.y, w: 80, h: 170, tip: h ? (h.lk ? 'Go in: ' : 'Knock: ') + cityPlate(h) : w.id === 'hall' ? 'Into the big room: ' + cityHall(R.home.use, R.lot).name.replace(/^The /, 'the ') : 'Up the back stairs', art: '' }); } return out;
   },
   act(R, S, id) {
