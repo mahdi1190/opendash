@@ -38,8 +38,8 @@ V.setLight = function (hour, short) {
   const low = Math.max(sstep(16.8, 18.8, q.h) * (1 - sstep(19.8, 21.4, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.6, 8.2, q.h))); S.r.toneMappingExposure = 1.02 * (1 + .62 * low + .42 * q.night * (1 - low));
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
-V.aim = function (x, y, dt, snap) {
-  const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
+V.aim = function (x, y, dt, snap, at) {   // (at: the height to look at, when you are not on the ground under that point)
+  const c = S.cam, h = at == null ? V.top(x, y) : at, k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
   const pitch0 = clamp(.47 + (c.dist - 7) * .017, .45, .98), up = V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, pitch0) : 0; c.rise = snap || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1))); const pitch = Math.min(1.15, pitch0 + c.rise), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
   U.uFocus.value.set(c.x, c.y, c.z); sunShadow(c);
   S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; 
