@@ -30,7 +30,7 @@ const U = V.U = {
 /* ---------- GLSL every material shares ---------- */
 const GLSL_COMMON = `
 uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
-vec3 tread(vec3 w, float r){ vec3 b = vec3(0.); for (int i = 0; i < 8; i++) { vec4 k = uWalk[i]; if (k.w <= 0. || abs(w.y - k.y - .4) > 1.1) continue; vec2 a = w.xz - k.xz; float d = length(a), n = (1. - smoothstep(r * .2, r, d)) * k.w; b.xy += a / (d + 1e-3) * n; b.z = max(b.z, n); } return b; }   // (which way growing things lean from the feet near them, and how much: 79-tread.js)
+vec3 tread(vec3 w, float r){ vec3 b = vec3(0.); vec2 o = abs(w.xz - uWalk[0].xz); if (max(o.x, o.y) > 16.) return b; for (int i = 0; i < 8; i++) { vec4 k = uWalk[i]; if (k.w <= 0. || abs(w.y - k.y - .4) > 1.1) continue; vec2 a = w.xz - k.xz; float d = length(a), n = (1. - smoothstep(r * .2, r, d)) * k.w; b.xy += a / (d + 1e-3) * n; b.z = max(b.z, n); } return b; }   // (which way growing things lean from the feet near them, and how much: 79-tread.js)
 float n1(vec2 p){ return texture2D(tNoise, p).r; }
 float n2(vec2 p){ return texture2D(tNoise, p).g; }
 float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
