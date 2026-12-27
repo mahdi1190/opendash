@@ -81,7 +81,7 @@ function cvDaily(R, ds, today, gap) {
 /** A news row as it is printed. key: its row; it chooses among the headlines, the same on every screen. */
 function civicHeadline(key, r) {
   const N = CV_NEWS[r.k]; if (!N) return ''; const day = civicGet('day') || {}, bought = day.x > 40 && !civicOffice('editor').player; let L; if (Array.isArray(N)) { const fair = N.filter(q => typeof q === 'string'), foul = N.filter(q => q && q.foul).map(q => q.foul); L = bought && foul.length ? foul.concat(fair) : fair; } else L = bought && N.foul ? N.foul : N.fair || N.foul; const me = civicMe();
-  const who = (r.b && r.b === me) ? 'the newcomer' : CV_WHO[r.b] ? CV_WHO[r.b].name : r.b && /^[A-Z]/.test(r.b) ? r.b : r.b ? civicName(r.b) : 'somebody', what = CV_PROJECT[r.b] ? CV_PROJECT[r.b].name : '';
+  const who = (r.b && r.b === me) ? 'the newcomer' : CV_WHO[r.b] ? CV_WHO[r.b].name : r.b && /^[A-Z]/.test(r.b) ? r.b.replace(/_/g, ' ') : r.b ? civicName(r.b) : 'somebody', what = CV_PROJECT[r.b] ? CV_PROJECT[r.b].name : '';
   return cvPick(L, key + r.k).replace(/\{A\}/g, civicPlaceName(r.a).toUpperCase()).replace(/\{B\}/g, who.toUpperCase()).replace(/\{P\}/g, what.toUpperCase()).replace(/\{N\}/g, String(r.n == null ? '' : r.n));
 }
 /** Other files' headlines: civicNews({id: ['...']}). */

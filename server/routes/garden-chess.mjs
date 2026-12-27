@@ -18,7 +18,8 @@ async function file(name) { return (kept[name] ||= await readFile(join(DIR, name
 
 export default function register(app) {
   for (const [path, name, type] of [['/garden-chess.js', 'vendor/stockfish/stockfish-19-lite-single.js', 'text/javascript; charset=utf-8'], ['/garden-chess.wasm', 'vendor/stockfish/stockfish-19-lite-single.wasm', 'application/wasm'],
-    ['/garden-go.js', 'src/app/94-garden-zz-tables-0rulesgo.js', 'text/javascript; charset=utf-8']]) app.route({
+    ['/garden-go.js', 'src/app/94-garden-zz-tables-0rulesgo.js', 'text/javascript; charset=utf-8'],
+    ['/garden-sound.js', 'src/app/94-garden-zz-sound-0dsp.js', 'text/javascript; charset=utf-8']]) app.route({
     path, method: 'GET', methodError: 'GET only', quiet: true,
     handler: async (c) => {
       const f = await file(name), head = { ETag: f.tag, 'Cache-Control': 'private, no-cache', 'Content-Security-Policy': CSP };
