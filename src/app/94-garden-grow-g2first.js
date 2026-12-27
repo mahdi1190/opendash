@@ -21,7 +21,7 @@ function gardenFirstStep() {
 }
 function gardenFirstStart() { _gdG().seen.gf = 0; Object.assign(_gfd, { ok: true, path: null, base: null, plot: null, end: '', none: 0 }); _gfd.met.clear(); _gdSaveQuiet(); return true; }
 function _gfdTo(id) { const g = _gdG(); g.seen.gf = id === 'over' ? 99 : GFD.indexOf(id); if (id === 'over') _gfd.ok = false; Object.assign(_gfd, { path: null, end: '', base: null, tgt: null, none: 0, t0: performance.now(), wait: 0 }); _gdSaveQuiet(); if (id !== 'over' && _gwk.g) { _gwk.g.honk = performance.now() + 200; } }
-function _gfdNext() { const i = GFD.indexOf(gardenFirstStep()); gardenSfx('chime'); _gfdTo(GFD[i + 1] || 'over'); }
+function _gfdNext() { if (typeof _gfmStop === 'function') _gfmStop();   /* (E held on does not run into the next tool: let go, read, press) */ const i = GFD.indexOf(gardenFirstStep()); gardenSfx('chime'); _gfdTo(GFD[i + 1] || 'over'); }
 
 /* ---------- where ---------- */
 /** How little a place is a first garden: walls round it, streets across it, trees over it (you would not see yourself). 0 = open ground you can dig from end to end. */
@@ -47,6 +47,7 @@ function _gfdCount(id) {
 function _gfdTarget(id) {
   if (id === 'lead' || id === 'deed') return _gfdPlot(); if (id === 'till' || id === 'sow' || id === 'water') { const P = _gfdPlot(); return P && _gfdMid(P); }
   const near = (L) => { let b = null, bd = 1e9; for (const q of L) { const d = Math.hypot(q.x - _gw.px, (q.y - _gw.py) * .8); if (d < bd) { bd = d; b = q; } } return b && { x: b.x, y: b.y, id: b.id, key: b.key }; };
+  if (id === 'dig') for (const p of gardenDigPits().values()) if (p.phase !== 'done' && Math.hypot(p.cx + .5 - _gw.px, (p.cy + .5 - _gw.py) * .8) < 3) return { x: p.cx + .5, y: p.cy + .5, key: 'pit' };   // (she waits by the hole you are digging)
   if (id === 'dig') { const L = gardenDigSpots().filter(s => !s.hidden), had = _gfd.tgt && L.find(s => s.key === _gfd.tgt.key); return had || near(L); }
   if (id === 'bug') { const L = [..._gw.bugs.values()].filter(b => !b.hidden && b.state !== 'gone' && gardenWalkable(Math.floor(b.x), Math.floor(b.y))), had = _gfd.tgt && L.find(b => b.id === _gfd.tgt.id && Math.hypot(b.x - _gfd.tgt.x, b.y - _gfd.tgt.y) < 5); return had || near(L); }
   if (id === 'folk') { const ok = (q) => !q.id.startsWith('p-') && !_ctyMem(q.id).f && !_gfd.met.has(q.id); let L = cityOut(_gw.px, _gw.py, 34).filter(ok); if (!L.length) L = cityOut(_gw.px, _gw.py, 85).filter(ok); const had = _gfd.tgt && L.find(q => q.id === _gfd.tgt.id); return had || near(L); }
@@ -57,14 +58,16 @@ const GFD_TOOL = Object.freeze({ till: 'till', sow: 'seeds', water: 'can', bug: 
 function _gfdAway(id) { const w = GFD_TOOL[id], now = performance.now(); if (!w || !_gfd.wait || gardenB2RingTool() === w) { _gfd.away = 0; return ''; } _gfd.away = _gfd.away || now; if (now - _gfd.away < 1800) return ''; const L = gardenB2Tools(), i = L.findIndex(t => t.id === w); return i < 0 ? '' : `Press <kbd>${i + 1}</kbd> for the ${esc(L[i].name.toLowerCase())}`; }
 /** The tool for it, put in your hand once. */
 function _gfdTool(id) {
-  if (id === 'till') gardenB2PickTool('till'); else if (id === 'water') gardenB2PickTool('can'); else if (id === 'dig') gardenB2PickTool('spade'); else if (id === 'bug') gardenB2PickTool('net'); else if (id === 'folk') gardenB2PickTool('hands');
+  if (id === 'till') gardenB2PickTool('till'); else if (id === 'water') gardenB2PickTool('can'); else if (id === 'dig') { gardenB2PickTool('hands'); _gfd.spade = 1; }   // (nothing yet: the spade comes at the place itself: among the new plants it would lift them)
+  else if (id === 'bug') gardenB2PickTool('net'); else if (id === 'folk') gardenB2PickTool('hands');
   else if (id === 'sow') { const P = _gfdPlot(), c = P && _gfdMid(P), m = gardenHere(), all = GARDEN_PLANTS.filter(p => _gplotCat('veg')(p) && gardenInSeason(p, m.season)), k = c && gardenSoilKind(Math.floor(c.x), Math.floor(c.y)), pick = c && all.filter(p => { const L = gardenSoilLikes(p); return !L || L === k; }).sort((a, b) => (GARDEN_GROW[a.grow || 'medium'][3] - GARDEN_GROW[b.grow || 'medium'][3]) || (gardenSoilLikes(a) ? 1 : 0) - (gardenSoilLikes(b) ? 1 : 0) || (a.lv || 0) - (b.lv || 0) || a.price - b.price)[0] || all[0]; if (pick) { if (gardenHas('seed:' + pick.id) < 6) _gsoLed('gl.f', { i: { ['seed:' + pick.id]: 8 }, n: 1 }); gardenFarmPick(pick.id); } }
 }
 
 /* ---------- the line at the top ---------- */
 function _gfdWords(id) {
   const T = _gfd.tgt, far = T && !T.me && Math.hypot(T.x - _gw.px, (T.y - _gw.py) * .8) > (id === 'bug' ? 5 : 3.2); const z = gardenCreepKey();
-  if (id === 'meet') return ''; if (far && /lead|dig|bug|folk/.test(id)) return 'Follow the goose';
+  if (id === 'meet') return _gwk.g && _gwk.g.first ? 'The goose has brought you something' : ''; if (id === 'dig') for (const p of gardenDigPits().values()) if (p.phase !== 'done' && Math.hypot(p.cx + .5 - _gw.px, (p.cy + .5 - _gw.py) * .8) < 2.4) return 'Keep holding <kbd>E</kbd>: dig, brush, lift';   // (you are at it: nobody sends you away)
+  if (far && /lead|dig|bug|folk/.test(id)) return 'Follow the goose';
   const away = _gfdAway(id); if (away) return away;
   return { lead: 'Follow the goose', deed: 'This ground has your name on it', till: '<kbd>E</kbd> Hold it and walk: the hoe turns a row', sow: '<kbd>E</kbd> Hold it and walk the same row: seeds', water: '<kbd>E</kbd> And once more, with water', dig: 'Something is down there. Stand by it and hold <kbd>E</kbd>', bug: `Creep up with <kbd>${esc(z)}</kbd>, then <kbd>E</kbd> swings the net`, folk: 'Say good day to three people', end: 'She wants a word' }[id] || '';
 }
@@ -85,6 +88,7 @@ function gardenFirstFrame(dt) {
   if (dMe > 26) { const P = _gwkFrom(_gw.px, _gw.py); if (P) { G.x = P.x; G.y = P.y; G.k = 0; _gfd.path = null; } }
   /* what has happened */
   if (now > (_gfd.look || 0)) { _gfd.look = now + 260; if (GFD_NEED[id]) { if (_gfd.base === null) { _gfd.mark = _gsoMin(); _gfd.base = id === 'folk' || id === 'water' ? 0 : _gfdCount(id); if (!_gfd.wait) { _gfd.wait = 1; try { _gfdTool(id); } catch (e) { console.error('[garden first] tool', e); } } } if (id === 'folk') for (const q of cityOut(_gw.px, _gw.py, 9)) if (_ctyMem(q.id).f && _ctyMem(q.id).d === _gdToday()) _gfd.met.add(q.id); if (id === 'folk' && typeof _wd !== 'undefined' && _wd.talk) { let b = null, bd = 2.8; for (const q of cityOut(_gw.px, _gw.py, 4)) { const d = Math.hypot(q.x - _gw.px, (q.y - _gw.py) * .8); if (d < bd) { bd = d; b = q; } } if (b) for (const q of cityOut(_gw.px, _gw.py, 5)) if (Math.hypot(q.x - b.x, (q.y - b.y) * .8) < 1.6) _gfd.met.add(q.id); }   /* (whoever you are talking with, a stranger on a bench too, and who stands with them) */ _gfd.n = Math.max(0, _gfdCount(id) - _gfd.base); }
+    if (id === 'dig' && _gfd.spade && _gfd.tgt && !_gfd.tgt.me && Math.hypot(_gfd.tgt.x - _gw.px, (_gfd.tgt.y - _gw.py) * .8) < 1.7) { _gfd.spade = 0; gardenB2PickTool('spade'); }
     _gfdPaint(id, _gfd.n || 0); if (GFD_NEED[id] && _gfd.n >= GFD_NEED[id]) { _gfd.n = 0; if (id === 'water') _gfdUp(); G.cheer = now; _gfdNext(); return G; }
     const T = id === 'meet' || id === 'end' ? { x: _gw.px, y: _gw.py, me: 1 } : _gfdTarget(id); if (!T) { _gfd.none = _gfd.none || now; if (now - _gfd.none > (id === 'folk' || id === 'bug' ? 9000 : 2500)) { _gfdNext(); return G; } } else { _gfd.none = 0; _gfd.tgt = T; }
     if (id === 'lead' && T && Math.hypot(T.x - _gw.px, (T.y - _gw.py) * .8) < 3.4) { _gfdNext(); return G; }
