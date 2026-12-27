@@ -1,21 +1,19 @@
-/* THE PEOPLE OF THE CITY: their card, and the dark between two rooms */
-.cty-talk.wd-talk, .cty-look.wd-talk { padding: 14px 18px 12px 18px; background: #1d1814; color: #efe6d2; border: 1px solid #5c4b36; border-radius: 6px; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55); width: min(660px, calc(100% - 24px)); }
-.cty-look.wd-talk { background: #e9dfc6; color: #2c2319; border-color: #a28f6c; }
-.cty-talk .wd-talk-n { display: flex; align-items: baseline; gap: 10px; color: #e6c98c; font-family: Lora, Georgia, serif; font-size: 17px; letter-spacing: 0; }
-.cty-look .wd-talk-n { font-family: Lora, Georgia, serif; font-size: 16px; color: #6a4a26; }
-.cty-trade { font: 500 13px Inter, system-ui, sans-serif; color: #b9ab90; }
-.cty-heart { display: inline-flex; gap: 4px; margin-left: auto; align-self: center; }
-.cty-heart i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid #a2845a; }
-.cty-heart i.on { background: #e0a24a; border-color: #e0a24a; }
-.cty-talk .wd-talk-t, .cty-look .wd-talk-t { font-family: Lora, Georgia, serif; font-size: 17px; line-height: 1.5; min-height: 1.5em; }
-.cty-talk .btn-ghost { color: #e2d6bd; border-color: #54452f; background: transparent; }
-.cty-talk .btn-ghost:hover, .cty-talk .btn-ghost:focus-visible { background: #35291c; }
-.cty-look .btn-ghost { color: #4a3a26; }
+/* THE PEOPLE OF THE CITY: their card (the garden's own cream strip, a little larger), and the dark between two rooms */
+.gd-stagebox .cty-talk.wd-talk, .gd-stagebox .cty-look.wd-talk { width: min(660px, calc(100% - 24px)); padding: 14px 18px 12px; }
+.gd-stagebox .cty-talk .wd-talk-n { display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 700; color: #5e3f1e; }
+.gd-stagebox .cty-look .wd-talk-n { font-size: 16px; font-weight: 700; color: #5e3f1e; }
+.cty-trade { font: 500 13px Inter, system-ui, sans-serif; color: #6f5d45; }
+.cty-heart { display: inline-flex; gap: 5px; margin-left: auto; align-self: center; }
+.cty-heart i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #8a6b42; }
+.cty-heart i.on { background: #b4551f; border-color: #b4551f; }
+.gd-stagebox .cty-talk .wd-talk-t, .gd-stagebox .cty-look .wd-talk-t { font-size: 17px; line-height: 1.5; min-height: 1.5em; color: #2c2319; }
 .cty-row { gap: 8px; }
-.cty-talk .cty-b { width: 58px; height: 58px; background: #2b231b; border-color: #54452f; color: #e2d6bd; border-radius: 6px; font: 600 12px Inter, system-ui, sans-serif; align-content: center; }
+.cty-talk .cty-b { width: 58px; height: 58px; border-radius: 6px; font: 600 12px Inter, system-ui, sans-serif; align-content: center; color: #3d2f1e; }
 .cty-talk .cty-b.has-cap { width: auto; min-width: 58px; padding: 3px 8px; height: 66px; }
-.cty-talk .cty-b:hover:not(:disabled), .cty-talk .cty-b:focus-visible { background: #3d3123; border-color: #c79a55; }
 .cty-talk .cty-b:disabled { opacity: 1; cursor: default; }
-.cty-for { font-size: 20px; color: #c79a55; }
+.cty-for { font-size: 20px; color: #7a5a38; }
 .cty-veil { position: absolute; inset: 0; z-index: 8; background: #080605; opacity: 0; transition: opacity 0.28s ease; pointer-events: none; }
 .cty-veil.is-on { opacity: 1; }
+.gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .wd-talk { display: flex !important; z-index: 46; bottom: 28px; }
+.gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .cty-veil { display: block !important; z-index: 47; }
+.gd-stagebox.gd-native-indoor:has(> .wd-talk) .gd-v3-tip { visibility: hidden; }
