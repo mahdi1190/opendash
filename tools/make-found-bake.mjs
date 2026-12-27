@@ -4,12 +4,12 @@ import { readFileSync, writeFileSync } from 'fs'; import { dirname, join } from 
 const R = join(dirname(fileURLToPath(import.meta.url)), '..'); let t = readFileSync(join(R, 'tools/island-v7/ground.mjs'), 'utf8').replace(/\r\n/g, '\n');
 const rep = (a, b, all) => { const n = t.split(a).length - 1; if (!n || n > 1 && !all) throw Error(n + ' x ' + a.slice(0, 70)); t = all ? t.split(a).join(b) : t.replace(a, () => b); };
 t = t.slice(0, t.indexOf('/* ---------- into bytes ---------- */')); rep("import { clamp, lerp, sstep } from './raster.mjs';\n", ''); rep('export const ZS = .8, GK = 100, GR = 1.27;', 'const ZS = .8;');
-rep('export function bakeGround(', 'export function* bakeGround('); rep('bond[k] = ix % 254 + 1', 'bond[k] = (w.bond || ix) % 254 + 1'); rep('put(k, d, gx, gz, s, t, a, w, h)); }', 'put(k, d, gx, gz, s, t, a, w, h)); yield; }'); rep('ang, w, 0); }); }', 'ang, w, 0); }); yield; }');
+rep('export function bakeGround(', 'export function* bakeGround('); rep('put(k, d, gx, gz, s, t, a, w, h, pi, mi)); }', 'put(k, d, gx, gz, s, t, a, w, h, pi, mi)); yield; }'); rep('ang, w, 0); }); }', 'ang, w, 0); }); yield; }');
 rep("out.kerbs = contour(G, road.d,", "yield; if (plan.noLines) return out; out.kerbs = contour(G, road.d,"); rep('export ', '', true);
 
 // finer steps
 rep('function wayField(G, way, reach, T, f) {', 'function* wayField(G, way, reach, T, f) { let since = 0;'); rep("const [tx, tz, len] = seg(i), a = L[i], b = L[i + 1], r =", "if (++since % 6 === 0) yield; const [tx, tz, len] = seg(i), a = L[i], b = L[i + 1], r =");
-rep('for (const k of seen) { const q = k * 6; f(', 'let cnt = 0; for (const k of seen) { if (++cnt % 6000 === 0) yield; const q = k * 6; f(');
+rep('for (const k of seen) { const q = k * 8; f(', 'let cnt = 0; for (const k of seen) { if (++cnt % 6000 === 0) yield; const q = k * 8; f(');
 rep('wayField(G, W, R, T, (k, d', 'yield* wayField(G, W, R, T, (k, d'); rep('wayField(G, { line: l.line', 'yield* wayField(G, { line: l.line');
 rep('const each = (a, m, f) => {', 'const each = function* (a, m, f) { let row = 0;'); rep('i <= Math.min(G.n - 1, G.px(x1) + 1); i++) { const x = G.x(i), z = G.x(j) * ZS, [d, gx, gz]', 'i <= Math.min(G.n - 1, G.px(x1) + 1); i++) { if (++row % 2500 === 0) yield; const x = G.x(i), z = G.x(j) * ZS, [d, gx, gz]');
 rep('each(a, R, (k, d', 'yield* each(a, R, (k, d'); rep('if (a.minus) each(a, 6,', 'if (a.minus) yield* each(a, 6,');
