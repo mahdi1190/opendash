@@ -39,21 +39,27 @@ function _gexploreApproach(row, x, y) {
   }
   return false;
 }
-function _gexploreSpot(row) {
+/** Where a stop lies. (until: the hour to stop at; the search is then kept, undefined comes back, and the next call goes on with it.) */
+function _gexploreSpot(row, until) {
   const data = gardenIslandData();
-  if (_gexplore.layout !== data) { _gexplore.layout = data; _gexplore.points.clear(); _gexplore.art.clear(); }
+  if (_gexplore.layout !== data) { _gexplore.layout = data; _gexplore.points.clear(); _gexplore.art.clear(); _gexplore.hunt = null; }
   if (_gexplore.points.has(row.id)) return _gexplore.points.get(row.id);
-  const choices = [];
   // (the map laid out again: each stop is looked for beside the thing its hint names, wherever that stands)
   const by = GARDEN_MAP6 && data.static.find(q => q.id === row.by[0]), near = by ? [Math.round(by.cx + row.by[1]), Math.round(by.cy + row.by[2])] : row.near, R = by ? 14 : 8;
-  for (let y = Math.max(1, near[1] - R); y <= Math.min(GARDEN_WORLD.rows - 2, near[1] + R); y++) for (let x = Math.max(1, near[0] - R); x <= Math.min(GARDEN_WORLD.cols - 2, near[0] + R); x++) {
-    const px = x + .5, py = y + .76;
-    if (![[-.48,-.74],[.48,-.74],[-.48,.2],[.48,.2],[0,0]].every(([dx,dy]) => _gexploreGround(row, px + dx, py + dy)) || !_gexploreApproach(row,px,py)) continue;
-    const coast = gardenIslandCoastDistance(px, py), score = Math.hypot(px - near[0], (py - near[1]) * 1.3) + (row.kind === 'tide' ? Math.abs(coast - 47) / 50 : 0);
-    choices.push({ x: px, y: py, score });
+  // (nearest first: once what is left lies farther off than the best is good, nothing better can come)
+  let H = _gexplore.hunt; if (!H || H.id !== row.id) {
+    H = _gexplore.hunt = { id: row.id, L: [], i: 0, best: null };
+    for (let y = Math.max(1, near[1] - R); y <= Math.min(GARDEN_WORLD.rows - 2, near[1] + R); y++) for (let x = Math.max(1, near[0] - R); x <= Math.min(GARDEN_WORLD.cols - 2, near[0] + R); x++) H.L.push({ x: x + .5, y: y + .76, d: Math.hypot(x + .5 - near[0], (y + .76 - near[1]) * 1.3) });
+    H.L.sort((a,b) => a.d - b.d || a.y - b.y || a.x - b.x);
   }
-  choices.sort((a,b) => a.score - b.score || a.y - b.y || a.x - b.x);
-  const first = choices[0], point = first ? Object.freeze({ x: first.x, y: first.y }) : null; _gexplore.points.set(row.id, point); return point;
+  for (; H.i < H.L.length; H.i++) {
+    const q = H.L[H.i], px = q.x, py = q.y; if (H.best && q.d > H.best.score) break;
+    if (until && performance.now() > until) return undefined;
+    if (![[-.48,-.74],[.48,-.74],[-.48,.2],[.48,.2],[0,0]].every(([dx,dy]) => _gexploreGround(row, px + dx, py + dy)) || !_gexploreApproach(row,px,py)) continue;
+    const score = q.d + (row.kind === 'tide' ? Math.abs(gardenIslandCoastDistance(px, py) - 47) / 50 : 0), b = H.best;
+    if (!b || score < b.score || score === b.score && (py < b.y || py === b.y && px < b.x)) H.best = { x: px, y: py, score };
+  }
+  const first = H.best, point = first ? Object.freeze({ x: first.x, y: first.y }) : null; _gexplore.hunt = null; _gexplore.points.set(row.id, point); return point;
 }
 function _gexploreClear(point, model) {
   const near = (p,w,h) => point.x + .48 > p.x && point.x - .48 < p.x + w && point.y + .2 > p.y && point.y - .8 < p.y + h;
@@ -143,7 +149,7 @@ function _gexploreReconcile(model) {
   for(const [id,S]of _gexplore.sprites)if(!keep.has(id)){S.remove();_gexplore.sprites.delete(id);if(_gexplore.talk?.o?.at?.x===S.x&&_gexplore.talk?.o?.at?.y===S.y){if(_wd.talk===_gexplore.talk)wdTalkClose(true);_gexplore.talk=null;}}
 }
 wdMod({id:'regional-exploration',fun:false,visit:true,
-  prepare(ms){const t0=performance.now(),m=gardenHere();if(GARDEN_WORLD.v<4||!gardenIslandActive())return true;for(const row of GARDEN_EXPLORATION_STOPS){if(!_gexploreOpen(row,m)||_gexplore.layout===gardenIslandData()&&_gexplore.points.has(row.id))continue;_gexploreSpot(row);if(performance.now()-t0>ms)return false;}return true;},   // (where each stop lies: one a turn)
+  prepare(ms){const t0=performance.now(),m=gardenHere();if(GARDEN_WORLD.v<4||!gardenIslandActive())return true;for(const row of GARDEN_EXPLORATION_STOPS){if(!_gexploreOpen(row,m)||_gexplore.layout===gardenIslandData()&&_gexplore.points.has(row.id))continue;if(_gexploreSpot(row,t0+Math.max(1,ms))===undefined||performance.now()-t0>ms)return false;}return true;},   // (where each stop lies: looked for a little a turn)
   begin(model){_gexplore.said.clear();_gexploreReconcile(model);},painted:_gexploreReconcile,
   tick(model){_gexploreReconcile(model);if(typeof _grm!=='undefined'&&_grm.on||typeof _ee!=='undefined'&&_ee.on||typeof _gwFishBusy==='function'&&_gwFishBusy())return;for(const [id,S]of _gexplore.sprites)if(!_gexplore.said.has(id)&&wdNear(S.x,S.y,3.2)){_gexplore.said.add(id);gardenMessage(S.row.name+'. '+S.row.intro,{ambient:true,source:'exploration:'+id,icon:'footprints'});break;}},
   end(){if(_wd.talk===_gexplore.talk)wdTalkClose(true);_gexplore.talk=null;for(const S of _gexplore.sprites.values())S.remove();_gexplore.sprites.clear();_gexplore.said.clear();}
