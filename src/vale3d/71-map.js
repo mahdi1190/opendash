@@ -17,7 +17,7 @@ function mapBuild(kind, o) {
 }
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
 function seatOf(q) {
-  if (q.floor) { const h = gardenGroundTop(q.x, q.y, q.floor); if (h != null) return { y: h, rz: 0 }; } const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (lx, lz) => V.height(q.x + lx * c + lz * s, q.y + (-lx * s + lz * c) / ZS), f = q.foot, K = q.K;
+  if (q.floor) { const h = gardenGroundTop(q.x, q.y, q.floor); if (h != null) return { y: h, rz: 0 }; } if (/trapdoor|hatch/.test(q.kind)) { const h = V.stand(q.x, q.y, 0); if (h > V.height(q.x, q.y) + .1) return { y: h, rz: 0 }; } /* (let into a porch or a platform, not into the ground under it) */ const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (lx, lz) => V.height(q.x + lx * c + lz * s, q.y + (-lx * s + lz * c) / ZS), f = q.foot, K = q.K;
   if (/^reeds|rush/.test(q.kind)) return { y: Math.max(V.height(q.x, q.y), V.waterY(q.x, q.y) - .22), rz: 0 };   // in the shallows, not on the bed of the deep
   if (K.on === 'water') return { y: Math.max(V.waterY(q.x, q.y), V.height(q.x, q.y)), rz: 0 };
   if (K.cat === 'line') { const w = (q.w || f[1] - f[0]) / 2, l = at(-w, 0), r = at(w, 0); return { y: (l + r) / 2 - .02, rz: Math.atan2(r - l, w * 2) }; }
