@@ -49,8 +49,8 @@
     },
   ];
   const piers = []; for (const i of [-2.5, -1.5, -.5, .5, 1.5, 2.5]) for (const s of [-1, 1]) piers.push([Math.abs(i) > 2 ? Math.sign(i) * (X - .31) : i * BAY, s * (Z - .31), .33, .33]); for (const j of [-.5, .5]) for (const s of [-1, 1]) piers.push([s * (X - .31), j * 2.74, .33, .33]); for (const x of [-1.5, -.5, .5, 1.5]) piers.push([x * BAY, 0, .24, .24]); piers.push([5.85, -2.85, 1.25, 1.25]);
-  V.mark('mark-guildhall', { covers: [[0, 0, 6.95, 4.1, 3.5]], foot: [-7.5, 7.5, -4.5, 4.5], h: 13.9, eaves: E, door: [5.85, -1.55], front: '+z', floorY: F0, open: 1, solids: piers, crook: .03, cell: .19, build: hall,
-    tops: [{ name: 'the open hall', h: F0, box: [0, 0, 14.6, 8.9], under: 1 }], cam: () => piers.map(([x, z, a, b]) => [x, 0, z, a, 2, b]).concat([[0, 2.6, Z - .3, X, E, .32], [0, 2.6, -Z + .3, X, E, .32], [X - .3, 2.6, 0, .32, E, Z], [-X + .3, 2.6, 0, .32, E, Z], [0, F1 - .4, 0, X, 12, Z * .6]]),
+  V.mark('mark-guildhall', { covers: [[0, 0, 7.35, 4.4, 3.5]], foot: [-7.5, 7.5, -4.5, 4.5], h: 13.9, eaves: E, door: [5.85, -1.55], front: '+z', floorY: F0, open: 1, solids: piers, crook: .03, cell: .19, build: hall,
+    tops: [{ name: 'the open hall', h: F0, box: [0, 0, 7.35, 4.5], under: 1 }], cam: () => piers.map(([x, z, a, b]) => [x, 0, z, a, 2, b]).concat([[0, 2.6, Z - .3, X, E, .32], [0, 2.6, -Z + .3, X, E, .32], [X - .3, 2.6, 0, .32, E, Z], [-X + .3, 2.6, 0, .32, E, Z], [0, F1 - .4, 0, X, 12, Z * .6]]),
     parts: () => [{ mesh: flag('#7c2f2a', C.gilt, 1.5, .8), at: [0, F1 + 2.4, Z + .5], frame: flutter }] });
 
   /* ---------- a banner on a slanting pole ---------- */
