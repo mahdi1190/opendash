@@ -6,4 +6,4 @@ export const COUNTRY = list, cell = p => [+p[0].toFixed(2), +(p[1] / ZS).toFixed
 /** Their paths as the plan's ways (cells). */
 export const PATHS = list.flatMap(c => c.PATHS.map(p => ({ id: p.id, tier: p.tier || 'trail', w: p.w || 1.6, pts: p.line.map(cell), ...(p.closed ? { closed: 1 } : {}), ...(p.steps ? { steps: 1 } : {}), ...(p.s ? { s: p.s } : {}) })));
 /** What of the planting stops the feet, and how thick it is (units). */
-export const FIRM = { hedge: .6, 'yew-hedge': .7, espalier: .3 };
+export const FIRM = { hedge: .6, 'yew-hedge': .45, espalier: .3 };

@@ -98,7 +98,7 @@ export const ROWS = [
   // Overwater: the flats, round two courts
   { id: 'o1w', q: [[160, 98], [160, 112], [165, 112], [165, 98]], open: 'lr', back: 'yard', list: [[4.6, 'brick-tall', 5, F, 0, { homes: 4 }], [4.8, 'brick-tall', 5, F, 0, { homes: 4, passage: 1 }], [4.6, 'corner-turret', 5, 'grocer', 'Odds & Greens', { homes: 3 }]] },
   { id: 'o1s', q: [[165, 112], [174.4, 112], [174.4, 107.2], [165, 107.2]], open: 'r', back: 'yard', list: [[4.8, 'brick-tall', 4, F, 0, { homes: 3 }], [4.6, 'brick-tall', 5, F, 0, { homes: 4 }]] },
-  { id: 'o1n', q: [[174.4, 98], [165, 98], [165, 102.6], [174.4, 102.6]], open: 'l', back: 'yard', list: [[4.7, 'brick-tall', 4, F, 0, { homes: 3 }], [4.7, 'narrow', 4, H, 'Lantern House', { id: 'ld-cottage-1' }]] },
+  { id: 'o1n', q: [[165, 102.6], [174.4, 102.6], [174.4, 98], [165, 98]], open: 'r', list: [[4.7, 'narrow', 4, H, 'Lantern House', { id: 'ld-cottage-1' }], [4.7, 'brick-tall', 4, F, 0, { homes: 3 }]] },
   { id: 'o2w', q: [[160, 116], [160, 130.5], [165, 130.5], [165, 116]], open: 'lr', back: 'yard', list: [[4.6, 'stone-grand', 5, F, 0, { homes: 4 }], [5, 'brick-tall', 5, F, 0, { homes: 4, passage: 1 }], [4.8, 'corner-turret', 5, 'bank', 'The Fleet Bank', { homes: 2 }]] },
   { id: 'o2n', q: [[174.4, 116], [165, 116], [165, 120.8], [174.4, 120.8]], open: 'l', back: 'yard', list: [[4.8, 'brick-tall', 4, F, 0, { homes: 3 }], [4.6, 'brick-tall', 4, F, 0, { homes: 3 }]] },
   { id: 'o2s', q: [[165, 130.5], [174.4, 130.5], [174.4, 125.7], [165, 125.7]], open: 'r', back: 'yard', list: [[4.6, 'shop-row', 4, 'florist', 'Late Bloomers', { homes: 2 }], [4.8, 'shop-row', 4, 'butcher', 'Cleaver & Kin', { homes: 2 }]] },
