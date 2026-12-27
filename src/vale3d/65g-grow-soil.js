@@ -8,7 +8,7 @@
    window.gardenFarmHeight / gardenFarmGround / gardenFarmShade tell the rules what the ground is really like.
    ============================================================ */
 {
-const { sin, cos, PI, abs } = Math, rnd = (a) => (Math.random() - .5) * 2 * a, DRY = 255, DAMP = 216, WET = 176, R2 = 24 * 24;
+const { sin, cos, PI, abs } = Math, rnd = (a) => (Math.random() - .5) * 2 * a, DRY = 255, DAMP = 232, WET = 209, R2 = 24 * 24;
 
 /* ---------- what the ground is like, for the rules ---------- */
 const steepAt = (x, y) => Math.max(abs(V.height(x + .5, y) - V.height(x - .5, y)), abs(V.height(x, y + .5) - V.height(x, y - .5)) / ZS);
