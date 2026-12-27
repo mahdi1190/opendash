@@ -3,7 +3,7 @@
    when the hour strikes: a mayor, a fisher, a bride, a goose and, some way behind and always late, a gentleman with an hourglass.
    ============================================================ */
 {
-  const MK = V.MK, C = MK.C, M = MK.M, A = { surf: 'ashlar' }, B = { surf: 'brick' }, ST = '#b2a283', PALE = '#c8ba99', RED = '#8a4e3e', COP = '#5f8a7b';
+  const MK = V.MK, C = MK.C, M = MK.M, A = { surf: 'ashlar' }, B = { surf: 'brick' }, ST = '#afa18e', PALE = '#c5b8a2', RED = '#7f574a', COP = '#5f8a7b';
   const H = 2.08, SH = 10.3, DIAL = 12.55, GAL = 14.5, TOP = 17.7, STAGE = 8.05;
   const sides = (fn) => { for (let i = 0; i < 4; i++) fn({ ry: i * Math.PI / 2 }, i); };
   const tower = [

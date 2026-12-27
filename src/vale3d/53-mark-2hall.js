@@ -5,7 +5,7 @@
 {
   const MK = V.MK, C = MK.C, M = MK.M, A = { surf: 'ashlar' };
   /* ---------- the guildhall: 15 by 9 ---------- */
-  const RED = '#7f574a', W = 14.3, D = 8.6, X = W / 2, Z = D / 2, F0 = .26, F1 = 3.6, E = 8.35, BAY = 2.82, HALL = '#b3a180', PALE = '#c6b896', SL = '#46536a';
+  const RED = '#7f574a', W = 14.3, D = 8.6, X = W / 2, Z = D / 2, F0 = .26, F1 = 3.6, E = 8.35, BAY = 2.82, HALL = '#b0a28e', PALE = '#c4b8a3', SL = '#46536a';
   const four = (fn) => { fn({ z: Z }, W, 5, 0); fn({ x: X, ry: Math.PI / 2 }, D, 3, 1); fn({ z: -Z, ry: Math.PI }, W, 5, 2); fn({ x: -X, ry: -Math.PI / 2 }, D, 3, 3); };
   const SIDES = []; four((...a) => SIDES.push(a)); const bays = (n, w) => Array.from({ length: n }, (_, i) => (i - (n - 1) / 2) * (n === 5 ? BAY : 2.74));
   /** The town's arms: a herring with a key in its mouth, and the motto nobody can read any more. */
