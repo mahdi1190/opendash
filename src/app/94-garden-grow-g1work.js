@@ -52,6 +52,7 @@ function _gwkLine(a, b) { const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1
 function _gwkFrom(x, y) { let best = null; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + .2; let r = 0; while (r < 11 && _gwkLine([x, y], [x + Math.cos(a) * (r + 1), y + Math.sin(a) * (r + 1)])) r++; if (r > 3 && (!best || r > best.r)) best = { r, x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }; } return best; }
 /** { x, y, yaw, sp, step 'come|wait|go', parcel } or null. */
 function gardenGooseFrame(dt) {
+  if (typeof gardenFirstStep === 'function' && gardenFirstStep()) return gardenFirstFrame(dt);   // (the first day: 94-garden-grow-g2first.js)
   if (!gardenGooseOn()) { _gwk.g = null; _gwk.since = 0; return null; } const now = performance.now(); _gwk.since = _gwk.since || now; _gwkMoney(); let G = _gwk.g;
   if (!G) { if (now - _gwk.since < 14000 || _gwk.card || _gw.moving || now < (_gwk.next || 0) || typeof _wd !== 'undefined' && _wd.talk) return null; if (!gardenWorkGifts().length) { _gwk.next = now + 5000; return null; } const P = _gwkFrom(_gw.px, _gw.py); if (!P) { _gwk.next = now + 3000; return null; } G = _gwk.g = { x: P.x, y: P.y, hx: P.x, hy: P.y, yaw: 0, sp: 0, step: 'come', parcel: true, k: 0, honk: now + 900 }; }
   G.k = Math.min(1, G.k + dt * 2.5); const tx = G.step === 'go' ? G.hx : _gw.px, ty = G.step === 'go' ? G.hy : _gw.py, dx = tx - G.x, dy = (ty - G.y) * .8, d = Math.hypot(dx, dy), stop = G.step === 'go' ? .2 : 1.05; let go = d > stop + (G.sp ? 0 : .5) ? Math.min(2.6, G.step === 'go' ? 1.7 : .9 + d * .3) : 0;
@@ -59,7 +60,7 @@ function gardenGooseFrame(dt) {
   if (d > 15 && G.step !== 'go') { _gwk.g = null; _gwk.next = now + 2500; return null; } if (G.step === 'go' && (d < .4 || !go || now > G.end)) { G.fade = (G.fade || 1) - dt * 1.6; if (G.fade <= 0) { _gwk.g = null; _gwk.next = now + 60000; return null; } }
   if (now > G.honk) { G.honk = now + (G.step === 'wait' ? 6500 : 3800) + (now % 1700); G.cry = now; if (Math.hypot(dx, dy) < 14) gardenSfx('goose'); } return G;
 }
-function gardenWorkRows(px, py) { const G = _gwk.g; if (!G || !G.parcel || _gwk.card || Math.hypot(G.x - px, (G.y - py) * .8) > 1.9) return []; return [{ key: 'goose', act: 'goose', words: 'Take the parcel from the goose', icon: 'package', src: 'goose', x: G.x, y: G.y, stand: { x: px, y: py }, promptY: G.y - 1.2, pri: 4, run: () => { gardenWorkOpen(); return true; } }]; }
+function gardenWorkRows(px, py) { if (typeof gardenFirstStep === 'function' && gardenFirstStep()) return gardenFirstRows(px, py); const G = _gwk.g; if (!G || !G.parcel || _gwk.card || Math.hypot(G.x - px, (G.y - py) * .8) > 1.9) return []; return [{ key: 'goose', act: 'goose', words: 'Take the parcel from the goose', icon: 'package', src: 'goose', x: G.x, y: G.y, stand: { x: px, y: py }, promptY: G.y - 1.2, pri: 4, run: () => { gardenWorkOpen(); return true; } }]; }
 
 /* ---------- the card ---------- */
 /** What is growing that a reminder would be of use for: the next to be ripe. */

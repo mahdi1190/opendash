@@ -8,6 +8,7 @@ const cap = () => { const k = new Kit('goosecap'); k.turn([[0, .03], [.036, .026
 const drops = []; let rain = 0;
 V.GROWDO = V.GROWDO || {}; Object.assign(V.GROWDO, {
   gooseparcel: (c) => { c.pose('kneel', 1); return bird ? [V.fly(parcel(), [c.x, c.g + .32, c.z], () => c.hand('R'), { at: .25, d: .35, arc: .1, s1: .9 })] : []; },
+  gooselook: (c) => { c.pose('kneel', 1); return []; },
   growrain: (c) => { rain = 5.5; drops.x = c.x; drops.z = c.z; return []; },
 });
 V.parts.push({ name: 'goose', build() { if (bird) bird.remove(); bird = load = null; },
