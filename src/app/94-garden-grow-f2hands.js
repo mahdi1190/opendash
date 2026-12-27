@@ -102,6 +102,12 @@ function _gfmStroke(P, m) {
 }
 
 function _gfmFound(list, x, y) { for (const it of list || []) { const n = it === 'fertiliser' ? 'a handful of compost' : it === 'mat:stone' ? 'a good stone' : typeof gardenB2Name === 'function' ? gardenB2Name(it).toLowerCase() : 'something'; try { document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: 'found', x, y, id: it, me: true } })); } catch (e) { /* old browser */ } gardenToast(`In the ground: ${n}`, { icon: 'sparkles' }); gardenSfx('plop'); } }
+/** You picked in a friend's garden: one line for the whole row, and who gets it (what you planted there comes to you by post, the rest is theirs). */
+const _gfmPk = { t: 0, own: {}, theirs: {} };
+function gardenPickedFor(id, n, own) {
+  const o = own ? _gfmPk.own : _gfmPk.theirs; o[id] = (o[id] || 0) + n; clearTimeout(_gfmPk.t);
+  _gfmPk.t = setTimeout(() => { const say = (q) => Object.keys(q).slice(0, 3).map(k => `${q[k]} ${gardenB2Name('crop:' + k).toLowerCase()}`).join(', '), a = say(_gfmPk.theirs), b = say(_gfmPk.own); _gfmPk.own = {}; _gfmPk.theirs = {}; if (a) gardenToast(`Picked for ${_gdvFirst()}: ${a}`, { icon: 'shopping-basket' }); if (b) gardenToast(`You planted these, so they come to you by post: ${b}`, { icon: 'package' }); }, 1100);
+}
 /** The first time a kind goes into ground it loves, or does not: one line, once a day each. */
 function _gfmSoilWord(def, x, y) { const s = gardenSoilSuits(def, x, y); if (!s) return; const k = def.id + s, d = _gdToday(); if (_gfm.said.get('w' + k) === d) return; _gfm.said.set('w' + k, d); const w = GSOIL_KINDS[gardenSoilKind(x, y)]; gardenToast(s > 0 ? `${def.name} loves ${w}: it grows faster here` : `${def.name} will be slow in ${w}`, { icon: s > 0 ? 'sprout' : 'info' }); }
 
