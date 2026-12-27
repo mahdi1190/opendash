@@ -1,0 +1,71 @@
+/* ============================================================
+   THE RIDES, what they share: things swept along a line, steam, people of the town in the seats, the seat rule.
+   The sums (where a train is now) are src/app/94-garden-ride-0rules.js; getting on and off is -1core.js. Here it is only drawn.
+     V.SEATS[kind] = { n, at(j, T, out) -> {x, y, z, ry, rx?, rz?, pose}, off }     in the vehicle's own space: +z forward, +x its left
+     V.rideClock()                everybody's seconds
+     RK.sweep(k, f, s0, s1, step, prof, c, o)     a profile [[x, y]...] drawn along f(s) -> {x, z, h, yaw}
+     RK.puff(x, y, z, size, kind, vx, vz)         a ball of steam (0), smoke (1), low steam (2): one draw for all there is
+     RK.sit(kind of ride, R, car)                 the town's own passengers, by the hash of the trip: the same people on every screen
+   ============================================================ */
+const RK = V.RK = { jobs: [], parts: [], boats: [], T: 0 };
+{
+const SEATS = V.SEATS = V.SEATS || {}; V.rideClock = () => gardenRideClock();
+RK.calm = () => typeof gardenMotionOn === 'function' && !gardenMotionOn();
+RK.ground = (x, y) => V.height(x, y); RK.wet = (x, y) => { const h = V.height(x, y), w = V.waterY(x, y); return w > h + .03 ? w : null; };
+RK.far = (x, z) => { const f = U.uFocus.value; return Math.hypot(x - f.x, z - f.z); };
+/** A thing put where the sums say. */
+RK.put = (g, q) => { g.position.set(q.x, q.y, q.z); g.rotation.set(-(q.pitch || 0), q.yaw, q.roll || 0, 'YXZ'); return g; };
+/** Work done a slice at a time, never more than a few milliseconds of one frame. */
+RK.job = (fn, x, z) => { RK.jobs.push({ fn, x, z }); };
+RK.sweep = (k, f, s0, s1, step, prof, c, o) => {
+  const n = Math.max(1, Math.ceil((s1 - s0) / step)), P = [], N = [], I = [], q = {}, m = prof.length; for (let i = 0; i <= n; i++) { const s = s0 + (s1 - s0) * i / n; f(s, q); const cx = Math.cos(q.yaw), sx = Math.sin(q.yaw), pr = typeof prof[0] === 'function' ? prof[0](s, q) : prof; for (let j = 0; j < pr.length - 1; j++) { const a = pr[j], b = pr[j + 1], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l; for (const p of [a, b]) { P.push(q.x + p[0] * cx, q.h + p[1], q.z - p[0] * sx); N.push(nx * cx, ny, -nx * sx); } } }
+  const w = P.length / 3 / (n + 1); for (let i = 0; i < n; i++) for (let j = 0; j < w; j += 2) { const a = i * w + j, b = a + 1, d = a + w, e = d + 1; I.push(a, b, d, b, e, d); } void m; return k.raw(P, N, I, c, Object.assign({ shade: 0 }, o));
+};
+/** Set down across the line: everything made in fn stands at f(s), x across, z along. */
+RK.at = (k, f, s, o, fn) => { const q = f(s, {}); return k.group(Object.assign({ x: q.x, y: q.h, z: q.z, ry: q.yaw }, o), fn); };
+
+/* ---------- steam and smoke: one cloud, its puffs flown by the card ---------- */
+const PN = 260; let puffs = null, pi = 0, pA = null, pB = null, pC = null, last = 0;
+RK.puff = (x, y, z, size, kind, vx, vz) => { if (!puffs) return; const i = pi = (pi + 1) % PN; pA.setXYZW(i, x, y, z, V.t); pB.setXYZW(i, size, kind, Math.random(), 1); pC.setXY(i, vx || 0, vz || 0); for (const a of [pA, pB, pC]) { a.addUpdateRange(i * a.itemSize, a.itemSize); a.needsUpdate = true; } last = V.t; puffs.visible = true; };
+const puffBuild = () => {
+  const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); pA = new THREE.InstancedBufferAttribute(new Float32Array(PN * 4).fill(-99), 4); pB = new THREE.InstancedBufferAttribute(new Float32Array(PN * 4), 4); pC = new THREE.InstancedBufferAttribute(new Float32Array(PN * 2), 2); g.setAttribute('aA', pA); g.setAttribute('aB', pB); g.setAttribute('aV', pC); g.instanceCount = PN;
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime, uWind: U.uWind, uNight: U.uNight, uSunCol: U.uSunCol, uSkyCol: U.uSkyCol }, vertexShader: `attribute vec4 aA, aB; attribute vec2 aV; uniform float uTime; uniform vec2 uWind; varying vec2 vU; varying float vA, vS, vK;
+    void main(){ float life = aB.y > 1.5 ? 1.3 : aB.y > .5 ? 5. : 3.4, u = (uTime - aA.w) / life, r = aB.z; vec4 e = vec4(0.); vA = 0.; vU = uv; vS = r; vK = aB.y; if (u >= 0. && u < 1. && aB.w > 0.) { float t = uTime - aA.w, up = aB.y > 1.5 ? .25 : 1.; vec3 p = aA.xyz; p.y += up * (1.5 * (1. - exp(-t * 1.6)) + .34 * t); p.xz += aV * (1. - exp(-t * 1.5)) * .66 + uWind * t * t * .11 + vec2(sin(t * 1.3 + r * 40.), cos(t * 1.1 + r * 23.)) * .13 * t; float s = aB.x * (.55 + 2.6 * (1. - exp(-t * .9))); e = viewMatrix * vec4(p, 1.); float a = r * 6.3 + t * (r - .5), c = cos(a), q = sin(a); e.xy += mat2(c, q, -q, c) * position.xy * s; vA = smoothstep(0., .05, u) * pow(1. - u, 1.6); } gl_Position = vA > 0. ? projectionMatrix * e : vec4(2., 2., 2., 1.); }`,
+    fragmentShader: `varying vec2 vU; varying float vA, vS, vK; uniform float uNight; uniform vec3 uSunCol, uSkyCol; void main(){ vec2 q = vU * 2. - 1.; float an = atan(q.y, q.x), d = length(q) + sin(an * 3. + vS * 19.) * .09 + sin(an * 5. - vS * 31.) * .05; float a = smoothstep(1., .2, d) * vA * (vK > .5 && vK < 1.5 ? .42 : .62); if (a < .012) discard; vec3 day = mix(vec3(.93, .93, .94), vec3(1., .97, .92) * (.7 + .3 * uSunCol), .5 + .5 * q.y); if (vK > .5 && vK < 1.5) day *= vec3(.62, .61, .62); gl_FragColor = vec4(mix(day, vec3(.17, .19, .28), uNight * .86), a); }` });
+  puffs = new THREE.Mesh(g, m); puffs.frustumCulled = false; puffs.renderOrder = 5; puffs.visible = false; S.scene.add(puffs);
+};
+
+/* ---------- the town's own passengers: a few sitters made once from the vale's people, drawn many at a time ---------- */
+const SIT = 7, CAP = 26, dolls = []; let seated = 0;
+/** An actor, sat down and still, as one plain model. */
+function bake(a) {
+  a.root.updateMatrixWorld(true); const P = [], C = [], G = [], I = [], v = new THREE.Vector3(), inv = new THREE.Matrix4().copy(a.root.matrixWorld).invert(); a.root.traverse(m => {
+    if (!m.isMesh || !m.visible || !m.geometry.attributes.color) return; let on = true; for (let p = m; p && p !== a.root; p = p.parent) if (!p.visible) on = false; if (!on) return; const g = m.geometry, b = P.length / 3, n = g.attributes.position.count, col = g.attributes.color, gl = g.attributes.glow; for (let i = 0; i < n; i++) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld).applyMatrix4(inv); P.push(v.x, v.y, v.z); C.push(col.getX(i), col.getY(i), col.getZ(i)); G.push(gl ? gl.getX(i) : 0); } if (g.index) for (let i = 0; i < g.index.count; i++) I.push(b + g.index.getX(i)); else for (let i = 0; i < n; i++) I.push(b + i); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(G, 1)); g.setIndex(I); g.computeVertexNormals(); return g;
+}
+const LOOKS = [['man', 1], ['man', 5], ['man', 9], ['man', 14], ['man', 22], ['badger', 3], ['hen', 4]];
+function doll(i) { let a = null; try { a = new Actor(V.folkSpec(LOOKS[i][0], null, 'rider' + LOOKS[i][1])); a.root.visible = false; for (let n = 0; n < 12; n++) { a.set({ x: 0, y: 0, yaw: 0, speed: 0, pose: 'sit', lift: 0, ground: 0 }); a.frame(.2, 3 + i); } a.root.position.set(0, 0, 0); a.root.rotation.set(0, 0, 0); a.root.visible = true; const g = bake(a), m = new THREE.InstancedMesh(g, V.mats.actor, CAP); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.actors.add(m); dolls.push(m); } catch (e) { console.warn('[ride] rider', e); } finally { if (a) a.remove(); } }
+const _M = new THREE.Matrix4(), _P = new THREE.Vector3(), _Q = new THREE.Quaternion(), _E = new THREE.Euler(), _S = new THREE.Vector3(), _st = {};
+/** Seats filled for this trip: every stop some get off and some get on. Never your seat, never a friend's; and there is always room left. */
+RK.sit = (R, car, tripOf, full, d) => {
+  if (!dolls.length || d > 62 || RK.quietRiders) return; const W = gardenRideWho(R, car), mine = _grd.on && _grd.on.R === R && _grd.on.car === car ? _grd.on.seat : -1; if (mine >= 0) W.set(mine, 1);
+  for (let k = 0; k < R.seats; k++) { const P = R.parts[R.parts.length - 1 - R.parts.slice().reverse().findIndex(p => p.from <= k)]; if (P.crew) continue; const trip = tripOf(k), seed = hash2(k * 13 + car * 101 + 7, trip); if (seed > full) continue; if (W.has(k)) continue; let near = false; if (mine >= 0) near = Math.abs(mine - k) === 1 && P.from <= mine && mine < P.from + P.n && hash2(k, trip + 5) < .5; if (near) continue; const q = gardenRideSeat(R, car, k, _st); if (!q || q.pose !== 'sit') continue; const m = dolls[Math.floor(hash2(k + 31, trip + car * 7) * dolls.length)]; if (m.count >= CAP) continue; _M.compose(_P.set(q.x, q.y - .345, q.z), _Q.setFromEuler(_E.set(-q.pitch, q.yaw + (hash2(k, trip) - .5) * .3, q.roll, 'YXZ')), _S.setScalar(.94 + hash2(k, 3) * .1)); m.setMatrixAt(m.count++, _M); seated++; }
+};
+
+/* ---------- letters, posts, lamps that several rides use ---------- */
+RK.words = (k, t, h, c, o) => { try { if (V.words) V.words(k, String(t).toUpperCase(), h, c, o); } catch (e) { /* a plain board */ } };
+/** A name on two legs, read from either side. */
+RK.board = (k, t, o) => k.group(o || {}, () => { const w = Math.max(1.1, String(t).length * .145 + .3); for (const s of [-1, 1]) { k.box(.07, 1.45, .07, '#f0e7d3', { x: s * (w / 2 - .06), r: .012 }); k.ball(.055, '#f0e7d3', { x: s * (w / 2 - .06), y: 1.5, seg: 8, rows: 6 }); } k.box(w, .36, .045, '#2f4a3c', { y: .98, r: .012 }); for (const s of [0, Math.PI]) k.group({ y: 1.09, ry: s }, () => { RK.words(k, t, .17, '#f6eed9', { z: .03 }); }); k.box(w + .06, .035, .07, '#f0e7d3', { y: 1.34, r: .008 }); k.box(w + .06, .035, .07, '#f0e7d3', { y: .95, r: .008 }); });
+RK.lamp = (k, o) => k.group(o || {}, () => { k.cyl(.085, .06, .12, '#2e3a36', { seg: 10 }); k.cyl(.034, .028, 1.75, '#2e3a36', { y: .1, seg: 8 }); k.tube([[0, 1.8, 0], [0, 1.98, .02], [0, 2.02, .16], [0, 1.95, .26]], .016, '#2e3a36', { seg: 6 }); k.turn([[0, .1], [.12, .02], [.13, 0], [.05, .08]], '#2e3a36', { y: 1.86, z: .26, seg: 10 }); k.ball(.062, '#ffe3ab', { y: 1.84, z: .26, glow: 2.2, seg: 8, rows: 6, vary: 0 }); });
+const _wl = []; RK.lampAt = (x, z, h) => { const l = V.lamp ? V.lamp(x, z / ZS, h || 1.8, '#ffc777', 6) : null; if (l) _wl.push(l); return l; };
+
+/* ---------- once a frame ---------- */
+const JOB = 4; RK.ms = 0; RK.max = 0;
+V.parts.push({ name: 'ride-kit', build() { RK.jobs.length = 0; dolls.length = 0; puffBuild(); for (let i = 0; i < SIT; i++) RK.job(() => doll(i)); for (const p of RK.parts) if (p.build) p.build(); }, frame(dt, t) {
+  if (!V.playing || typeof _gw === 'undefined') return; const t0 = performance.now(); RK.T = gardenRideClock();
+  if (RK.jobs.length) { const f = U.uFocus.value; let b = 0; if (RK.jobs.length > 1) { let bd = 1e9; for (let i = 0; i < RK.jobs.length; i++) { const j = RK.jobs[i], d = j.x == null ? 20 : Math.hypot(j.x - f.x, j.z - f.z); if (d < bd) { bd = d; b = i; } } } const j = RK.jobs.splice(b, 1)[0]; try { j.fn(); } catch (e) { console.error('[ride job]', e); } }
+  const t1 = performance.now(); for (const m of dolls) m.count = 0; seated = 0; for (const p of RK.parts) { try { p.frame(dt, t); } catch (e) { if (!p.bad) { p.bad = 1; console.error('[ride]', p.name, e); } } } for (const m of dolls) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; } }
+  if (puffs && puffs.visible) { if (V.t - last > 5.2) puffs.visible = false; } const e = performance.now() - t1; RK.ms = lerp(RK.ms, e, .04); RK.max = Math.max(RK.max * .995, e); RK.job1 = Math.max((RK.job1 || 0) * .99, t1 - t0); RK.seated = seated; void JOB;
+} });
+void SEATS;
+}
