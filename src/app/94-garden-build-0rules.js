@@ -179,7 +179,7 @@ function gardenOpApply(g, op, who, world) {
     }
     case 'plant': {
       const id = gardenOpItem(op.i).id, lk = op.lk || 'p.' + today + '.' + op.u;
-      map('plants')[op.u] = op.rec ? _gbCopy(op.rec) : Object.assign({ p: id, x: op.x, y: op.y, t: now, w: now, v: Number(op.v) || 0 }, who ? { by: who } : {}, who && op.gi ? { gi: op.gi } : {});
+      map('plants')[op.u] = op.rec ? _gbCopy(op.rec) : Object.assign({ p: id, x: op.x, y: op.y, t: now, w: now, v: Number(op.v) || 0 }, typeof gardenPlantSpeed === 'function' ? gardenPlantSpeed(id, op.x, op.y) : {}, who ? { by: who } : {}, who && op.gi ? { gi: op.gi } : {});
       touch('plants', op.u);
       let fresh = false;
       if (who) return { inverse: { o: 'dig', u: op.u }, dirty };   // (their seed, from their own bag: nothing leaves this garden's)

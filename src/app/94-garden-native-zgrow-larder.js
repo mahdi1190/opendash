@@ -65,7 +65,7 @@ window.GardenGrowLarderArt = (function () {
     if (empty) { B.s(`M${x0 + 5.2} ${y0 + 6.4}q2 -3.4 4 0q-2 2.4 -4 0z`, ch, 0.5).s(`M${x0 + 7.2} ${y0 + 3.6}l0.8 -1.2`, ch, 0.4); return; }
     const words = ['CLOUDY', 'GREEN', 'COMING', 'FINE!', '★ VINTAGE'][st] || '';
     B.text(words, x0 + w / 2, y0 + 3.4, st === 4 ? 2.3 : 2.7, ch, 'Georgia, serif', 'bold');
-    B.text(what === 'perry' ? 'perry' : 'cider', x0 + w / 2, y0 + 6.4, 2.1, 'rgba(240,238,228,.7)', 'Georgia, serif', 'italic');
+    B.text(String(what || 'cider').replace('-', ' '), x0 + w / 2, y0 + 6.4, 2.1, 'rgba(240,238,228,.7)', 'Georgia, serif', 'italic');
     for (let i = 0; i <= st; i++) B.s(`M${x0 + 2 + i * 1.4} ${y0 + 8.1}v-1.2`, ch, 0.35);
   }
   /* ---------- a bunch on the rack: stems tied at the hook, leaves hanging down, fresh then dry ---------- */
