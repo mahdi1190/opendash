@@ -93,9 +93,16 @@ function facing(B) { const p = B.rows[0].p; let L = 0, t = 0; for (let i = 0; i 
 const wallC = new THREE.Color();
 /** What a thing's walls are painted: the middle of its corners between knee and head. */
 function paintOf(B) { let r = 0, g = 0, b = 0, n = 0; const m0 = B.rows[0].y0; B.it.node.updateWorldMatrix(true, true); B.it.node.traverse(m => { const G = m.isMesh && !m.isInstancedMesh && m.geometry, P = G && G.attributes.position, K = G && G.attributes.color; if (!K) return; const step = Math.max(1, Math.floor(P.count / 160)); for (let i = 0; i < P.count; i += step) { q3.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); if (q3.y > m0 + .3 && q3.y < m0 + 1.5) { r += K.getX(i); g += K.getY(i); b += K.getZ(i); n++; } } }); return n ? '#' + wallC.setRGB(r / n, g / n, b / n).getHexString() : '#a8967a'; }
-function plan(B) {
+function rooms(B, now) {   // the mesh, null while it is being made, undefined where there are none
   const r = B.rows[0], q = B.lotId != null && V.cityHouse ? V.cityHouse(B.lotId) : null, y = base(B); let o; if (q) { const d = V.cityDoor(q.id); o = { p: r.p, y, wall: V.cityMake.surfOf(q), use: q.lot.use, seed: q.id, floors: q.lot.floors, door: { x: d.x, z: d.y * ZS } }; } else if (B.it) o = { p: r.p, y, wall: { col: paintOf(B), surf: 'plaster' }, use: 'home', seed: B.id, floors: 1, door: B.door }; else return undefined;   // (it has no rooms, and opens as it is)
-  const m = V.dollRoom(o); if (m) S.scene.add(m); return m;
+  return V.dollRoom(o, now);
+}
+function plan(B) { const m = rooms(B, true); if (m) S.scene.add(m); return m; }
+/** The rooms of the houses round the lens are made before they are wanted, one house at a time. */
+let early = null;
+function ahead() {
+  if (!early && V.frame % 12 === 5 && V.playing && !V.cine && !V.underground) { const P = S.camera.position, R = 9; let d = R * R; V.camBoxes.about(P.x - R, P.z - R, P.x + R, P.z + R, B => { if (!B.big || B.made || B.on || !roomy(B)) return; const r = B.rows[0], x = (r.x0 + r.x1) / 2 - P.x, z = (r.z0 + r.z1) / 2 - P.z, q = x * x + z * z; if (q < d) { d = q; early = B; } }); }
+  if (early && rooms(early) !== null) { early.made = true; early = null; }
 }
 const shut = (B) => { if (B.cap) { S.scene.remove(B.cap); B.cap = null; } };
 
@@ -103,7 +110,8 @@ let meHid = false; const due = new Set();
 V.parts.push({ name: 'walls', build() { for (const B of OPEN) B.cap = null; OPEN.length = 0; own.clear(); for (const k of [...BX.keys()]) if (k.startsWith('it:')) drop(k); U.uOpenN.value = 0; hold = 0; meHid = false; }, frame(dt) {
   if (V.t > scanT || V.t < scanT - 2) { scanT = V.t + .4; scan(); } const t0 = performance.now(); while (todo.length && performance.now() - t0 < 1) { const k = todo.pop(), it = W3.items.get(k); if (!it) continue; own.set(k, it); if (it._cam === undefined || it._camN !== it.node || it._camS !== it.sig) { it._camN = it.node; it._camS = it.sig; measure(it); } if (it._cam) { it._cam.gone = false; put(it._cam); } }
   if (V.frame % 40 === 1) for (const B of BX.values()) if (B.it && B.big) B.door = doorOf(B);
-  if (V.frame % 3 === 0) decide(); if (V.frame % 3 === 0 || due.size) { due.clear(); for (const B of BX.values()) if (B.until > V.t && !B.on && OPEN.length < N) { B.k = B.k || 0; B.cut = B.handCut != null ? B.handCut : base(B) + (B.big ? V.dollRoom.WALL + .012 : .06); shut(B); if (B.big) { const m = plan(B); if (m === null) { due.add(B); continue; } B.cap = m || null; } B.on = true; OPEN.push(B); } }   /* (a house opens once its rooms are made, a few frames later) */
+  if (V.frame % 3 === 0) decide(); if (V.frame % 3 === 0 || due.size) { due.clear(); for (const B of BX.values()) if (B.until > V.t && !B.on && OPEN.length < N) { B.k = B.k || 0; B.cut = B.handCut != null ? B.handCut : base(B) + (B.big ? V.dollRoom.WALL + .012 : .06); shut(B); B.wants = false; if (B.big) { const m = plan(B); if (m === null) { if (!B.dueT) B.dueT = V.t; if (V.t - B.dueT < .15 && V.t >= B.dueT) { due.add(B); continue; } B.wants = true; } B.cap = m || null; } B.dueT = 0; B.on = true; OPEN.push(B); } }   /* (a house opens once its rooms are made, or soon in any case: then they follow) */
+  for (const B of OPEN) if (B.wants) { const m = plan(B); if (m !== null) { B.cap = m || null; B.wants = false; } } if (!due.size) ahead();
   let n = 0; const quick = VB.calm(); for (let i = OPEN.length - 1; i >= 0; i--) { const B = OPEN[i], up = B.until > V.t && !B.gone; B.k = clamp(B.k + (quick ? up ? 1 : -1 : up ? dt / .25 : -dt / .3), 0, 1); if (!up && B.k <= 0) { B.on = false; shut(B); OPEN.splice(i, 1); } }
   for (const B of OPEN) { const e = V.ease.io(B.k); if (B.lot) { const f = B.face || (B.face = facing(B)); U3[n].set(B.lot, B.cut, e, f[4]); UB[n].set(f[0], f[1], f[2], f[3]); } else if (B.box) { U3[n].set(-1, B.cut, e, B.box[4]); UB[n].set(B.box[0], B.box[1], B.box[2], B.box[3]); } else { const r = B.rows[0]; U3[n].set(-1, B.cut, e, 0); UB[n].set((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2, (r.x1 - r.x0) / 2 + .3, (r.z1 - r.z0) / 2 + .3); } n++; } U.uOpenN.value = n; if (n) U.uOpenJ.value = V.frame % 64 * 5.588238;
   // the lens right at your back in a corner: you are not drawn across it

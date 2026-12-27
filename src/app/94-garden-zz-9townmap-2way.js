@@ -29,7 +29,7 @@ function* gardenMapWays(x, y) {
       let u = -1, b = end; for (let i = 0; i < N.length; i++) if (!done[i] && T[i] < b) { b = T[i]; u = i; } if (u < 0) break; done[u] = true; const n = N[u], t = T[u] + _gtmSecs(Z[n.f]); if (t < end) { end = t; last = u; }
       for (let v = 0; v < N.length; v++) {
         if (done[v] || v === u || !use(N[v].g)) continue; const m = N[v], w = T[u] + walk(n, m) + .5; if (w < T[v]) { T[v] = w; from[v] = { u, go: 'walk' }; } if (m.g !== n.g || m.s.id === n.s.id) continue; const far = Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z); let wait = 0, ride;
-        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _m6RideMid(n.g.r, false).T); ride += 4; }   // (and a moment to get on: nobody changes carts to save a second) else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
+        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _m6RideMid(n.g.r, false).T); ride += 4; } /* (and a moment to get on: nobody changes carts to save a second) */ else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
         if (T[u] + wait + ride < T[v]) { T[v] = T[u] + wait + ride; from[v] = { u, go: 'ride', wait, ride }; }
       }
     }
