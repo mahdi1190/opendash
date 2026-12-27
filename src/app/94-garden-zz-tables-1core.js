@@ -319,7 +319,7 @@ function _gtTick(now) {
   // a table you asked for is standing: sit down at it
   if (_gt.want) { if (now > _gt.want.until) _gt.want = null; else { const T = [..._gt.T.values()].find(q => q.k === 'port' && Math.hypot(q.x - _gt.want.x, q.y - _gt.want.y) < .3); if (T) { _gt.want = null; gtSit(T.id); } } }
   // the stool you are on, from what your body is doing
-  const c = _ga.cur, row = c && c.doing && c.row.play, k = row ? GT_SEAT_KINDS.indexOf(row) : -1, at = k >= 0 && c.spot ? { id: c.spot.src, seat: k } : row === 'draughts-table' && c.spot && c.spot.play ? { id: c.spot.play.id, seat: c.row.two ? 1 : 0 } : null;
+  const c = _ga.cur, row = c && c.doing && c.row.play, k = row ? GT_SEAT_KINDS.indexOf(row) : -1, hall = typeof gardenVenueStool === 'function' ? gardenVenueStool() : null, at = hall ? hall : k >= 0 && c.spot ? { id: c.spot.src, seat: k } : row === 'draughts-table' && c.spot && c.spot.play ? { id: c.spot.play.id, seat: c.row.two ? 1 : 0 } : null;
   const me = _gt.me; if ((me && me.id + me.seat) !== (at && at.id + at.seat)) {
     if (me && _gt.T.has(me.id) && !(at && at.id === me.id)) gtDo(['up', me.id]); _gt.me = at; if (at) { _gt.meAt = now; _gt.minimised = false; gtDo(['sit', at.id, at.seat]); if (_gt.wantGame) { gtDo(['game', at.id, _gt.wantGame]); _gt.wantGame = ''; } } _gtChanged(null);
   } else if (at) { const T = _gt.T.get(at.id), q = T && T.seats[at.seat]; if (T && q && (q.n || q.w !== gtMySlot())) { gartActStop(true); gardenToast('Somebody has that stool.'); } else if (guest && (!T || !q) && now - _gt.meAt > 2500) { _gt.meAt = now; gtDo(['sit', at.id, at.seat]); } }   // (a guest's word was lost on the way: said again)

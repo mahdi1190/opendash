@@ -96,7 +96,8 @@ function stakes(k, T) {
 }
 
 const ON = new Map(), ENDED = new Map(); let next = 0;
-const nodeOf = (id) => (W3.items.get('play:' + id) || W3.items.get('map:' + id) || W3.items.get('thing:' + id) || {}).node;
+const nodeOf = (id) => V.hallTable && V.hallTable(id) || (W3.items.get('play:' + id) || W3.items.get('map:' + id) || W3.items.get('thing:' + id) || {}).node;
+V.tableLay = (T) => lay(T);   // (a table inside a hall lays its game itself: 59b-venue-0hall.js)
 function off(id) { const q = ON.get(id); if (!q) return; if (q.m.parent) q.m.parent.remove(q.m); q.m.geometry.dispose(); ON.delete(id); }
 const bodyOf = (q) => !q ? null : q.n ? (LV.folk.get(q.n) || {}).a : q.w === gtMySlot() ? LV.me : (LV.friends.get(q.w) || {}).a;
 function lay(T) {
