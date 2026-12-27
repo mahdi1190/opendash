@@ -56,7 +56,7 @@ function _cvChaseFrame(dt) {
 
 /* ---------- a uniform would like a word ---------- */
 function civicArrest(k) {
-  const w = civicGet('wn.' + civicMe()), n = w ? w.n : 10; usCard({ name: 'Constable Hob Plumm', title: 'Would you mind being arrested?', lines: [`“It is for ${CV_CHARGE[k] || 'a misunderstanding'}. I have to say it in that voice, it is in the booklet.”`, `“It is ${n} coins, or a night in the cells. The night ends at nine. There is a sandwich.”`], cls: 'cv-ask', actions: [
+  const w = civicGet('wn.' + civicMe()), n = w ? w.n : 10; usCard({ name: 'Constable Wat Plumm', title: 'Would you mind being arrested?', lines: [`“It is for ${CV_CHARGE[k] || 'a misunderstanding'}. I have to say it in that voice, it is in the booklet.”`, `“It is ${n} coins, or a night in the cells. The night ends at nine. There is a sandwich.”`], cls: 'cv-ask', actions: [
     { label: `Pay the ${n} coins`, run: (c) => { c(); _cvPaid(civicPay('fine', n)); } }, { label: 'Take the sandwich', primary: 1, run: (c) => { c(); civicCell(); } }, { label: 'Say that you will think about it', quiet: 1, run: (c) => { c(); gardenToast('“Lovely,” says Constable Plumm. “It is at the watch-house, when you are ready.”', { icon: 'scale', timeout: 7000 }); } }] });
 }
 /** The cell: you are really in it, for as long as two short pages. */
