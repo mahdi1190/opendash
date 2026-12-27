@@ -76,7 +76,7 @@ vec3 weave(vec3 a, vec3 b, vec2 p, int id, vec3 bp){
   else if (id == 22) a *= .8 + .28 * abs(sin(p.x * 9.42));
   return mix(a, b, clamp(m, 0., 1.));
 }`;
-mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'body', noSnow: true, rim: .34, uniforms: {},
+mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'body', folk: true, noSnow: true, rim: .34, uniforms: {},
   vDecl: 'attribute float glow; attribute vec4 aPat; attribute vec3 aC2; varying vec4 vPat; varying vec3 vC2; varying vec3 vBp; varying float vGlow;', vBegin: 'vGlow = glow; vPat = aPat; vC2 = aC2; vBp = position;', fDecl: PAT_GLSL,
   fColor: `int pId = int(vPat.z + .5), tId = int(vPat.w + .5); if (pId > 0) diffuseColor.rgb = weave(diffuseColor.rgb, vC2, vPat.xy, pId, vBp);
     { vec2 gw = vec2(n1(vBp.xy * .37 + vBp.z * .21), n1(vBp.yz * .41 + vBp.x * .17)) - .5; float gr = soft2(vec2(vBp.x * 2.3 + vBp.z * 1.9 + gw.x * .5, vBp.y * .42 + (vBp.x - vBp.z) * .3 + gw.y * .5)); diffuseColor.rgb *= tId == 4 ? .965 + .07 * gr : .9 + .2 * gr;

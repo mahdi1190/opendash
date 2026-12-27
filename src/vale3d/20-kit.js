@@ -104,7 +104,9 @@ mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 
 /* what is built over your head opens round you and towards the camera while you walk beneath it (uOver: you, how open; uOverD: that way) */
 U.uOver = { value: new THREE.Vector3(0, 0, 0) }; U.uOverD = { value: new THREE.Vector2(0, 0) };
 mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); v3Cut = min(1., smoothstep(2.4, 4.6, od) + (1. - uOver.z)); } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
-mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', folk: true, noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+/* a wire or rope overhead: gone well before it can draw a black bar across the picture */
+mats.wire = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wire', noPick: true, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: 'if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.62, .86, 1. / gl_FragCoord.w / uNearCut)); ' + HOLE_CUT });
 /** A mesh from a kit or a geometry, casting and catching shadows. */
 /** A thin line you can see at any distance (a fishing line): a ribbon that faces you, always about px pixels wide. cord.lay(ax, ay, az, bx, by, bz, sag) hangs it between two points. */
 V.cord = (n, color, px) => {
