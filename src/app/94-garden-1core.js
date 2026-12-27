@@ -1328,6 +1328,7 @@ function _gdHarvestOne(m, p, o) {
   const lk = 'h.' + m.today + '.' + uid + '.' + (p.hc || 0);
   const mark = _gdMark([['plants', uid], ['led', lk], ['disc', 'four-leaf-clover']]); mark.push(...soilMark);
   mark.push(..._gdCropShare(g.plants[uid], uid, items, !visitor));   // a friend planted it: their share goes by post
+  if (typeof gcoPicked === 'function') mark.push(...gcoPicked(visitor ? o.by || '?' : '', items));   // (4.0) a basket on the picker's arm: 94-garden-grow-f9together.js
   if (!visitor) mark.push(..._gdLiveTouched(uid));
   g.led[lk] = { d: m.today, k: 'h', i: items, x: 3, n: 1 };
   if (items.clover && !g.disc['four-leaf-clover']) g.disc['four-leaf-clover'] = m.today;
@@ -1406,7 +1407,7 @@ function gardenPriceOf(item, mArg) {
     const now = typeof gardenPacePrice === 'function' ? gardenPacePrice('seed', id, base) : base;
     return { price: deal === p.id ? Math.max(1, Math.round(now / 2)) : now, why, deal: deal === p.id };
   }
-  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; return { price: typeof gardenPacePrice === 'function' ? gardenPacePrice('decor', id, d.price) : d.price, why: gardenLockOf(d, uc) }; }
+  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; if (d.unlock && d.unlock.set) return { price: null, why: 'Comes with a full set in the museum' }; return { price: typeof gardenPacePrice === 'function' ? gardenPacePrice('decor', id, d.price) : d.price, why: gardenLockOf(d, uc) }; }
   const t = gardenTool(id); if (!t) return { price: null, why: 'Unknown' };
   // (what the shop never shows is not sold anywhere, the assistant's shop too: compost is made in the bin, and watering is free now)
   if (t.noShop) return { price: null, why: 'Made in the compost bin, never sold' };
