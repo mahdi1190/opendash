@@ -7,11 +7,12 @@
      V.camTurn(dyaw, dpitch)   V.camSet({yaw, pitch, dist, snap})   V.camHome()   V.lookUp(on, {dist, yaw, pitch, fov})
      V.point(sx, sy) -> {x, y, far, sky}   V.sees(x, y, pad)   V.viewBox()   V.reach()   V.near(x, z)   V.pan(x, y)   V.camSide(x, y)
    Shots (V.cine) never touch yaw or pitch: when one ends the picture glides back to the way you had it.
+   Which height and which lens suit a narrow place is picked in 92-cam-pick.js (C.lift, C.lens), never against your own hand.
    What keeps the lens out of walls and opens houses in the way is in 92-cam-open.js. Notes for other parts: docs/dev/CAMERA.md
    ============================================================ */
 {
 const C = S.cam, LENS = 32, WIDE = 54, T16 = Math.tan(LENS * Math.PI / 360), LEVEL = .08, HIGH = 1.5, UP = -1.1, D2R = Math.PI / 180;
-Object.assign(C, { yaw: 0, wantYaw: 0, keyYaw: 0, pitch: .57, wantPitch: null, fov: LENS, side: 0, arm: 15, short: 0, low: false, reach: 45, keep: 45, fx: 0, fz: -1, look: .57, climb: 0, most: 42, up: null, upK: 0 });
+Object.assign(C, { yaw: 0, wantYaw: 0, keyYaw: 0, pitch: .57, wantPitch: null, fov: LENS, side: 0, arm: 15, short: 0, low: false, reach: 45, keep: 45, fx: 0, fz: -1, look: .57, climb: 0, most: 42, lift: 0, lens: 0, jump: -9, up: null, upK: 0 });
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), calm = () => VB.calm(), F = new THREE.Vector3(), R = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), q0 = new THREE.Quaternion();
 /** May the lens look level and up at the sky? Only once there is a sky and a far land to see. V.camLow = true or false settles it by hand. */
 V.lowOk = () => (V.camLow == null ? !!V.sky : !!V.camLow);
@@ -27,9 +28,9 @@ const nearFor = (l) => clamp(l * .06, .1, .5);
 
 /* ---------- turning it ---------- */
 /** By so much (radians), as a hand on the mouse does. The first real tilt makes the pitch yours; the zoom keeps it from then on. */
-V.camTurn = (dy, dp, o) => { if (C.up) { C.up.wantYaw += dy; C.up.wantPitch = clamp(C.up.wantPitch + (dp || 0), -1.52, .35); return; } C.wantYaw += dy; C.turned = V.t; if (dp) { const p = C.wantPitch == null ? C.pitch : C.wantPitch; C.wantPitch = clamp(p + dp, lowest(), HIGH); } if (o && o.snap) { C.yaw = C.wantYaw; if (C.wantPitch != null) C.pitch = C.wantPitch; } };
+V.camTurn = (dy, dp, o) => { if (C.up) { C.up.wantYaw += dy; C.up.wantPitch = clamp(C.up.wantPitch + (dp || 0), -1.52, .35); return; } C.wantYaw += dy; C.turned = V.t; if (dp) { const p = C.wantPitch == null || C.lift ? C.pitch : C.wantPitch; C.lift = 0; C.tilted = V.t; C.wantPitch = clamp(p + dp, lowest(), HIGH); } if (o && o.snap) { C.yaw = C.wantYaw; if (C.wantPitch != null) C.pitch = C.wantPitch; } };
 /** Set it outright. pitch: null gives it back to the zoom. */
-V.camSet = (o) => { if (o.yaw != null) { C.wantYaw = C.yaw + wrap(o.yaw - C.yaw); C.turned = V.t; } if (o.pitch !== undefined) C.wantPitch = o.pitch == null ? null : clamp(o.pitch, lowest(), HIGH); if (o.dist != null) C.want = o.dist; if (o.snap) { C.yaw = C.wantYaw = wrap(C.wantYaw); C.pitch = C.wantPitch == null ? V.viewPitch(C.want) : C.wantPitch; if (o.dist != null) C.dist = o.dist; C.short = 0; C.init = false; } };
+V.camSet = (o) => { if (o.yaw != null) { C.wantYaw = C.yaw + wrap(o.yaw - C.yaw); C.turned = V.t; } if (o.pitch !== undefined) C.tilted = V.t, C.lift = 0, C.wantPitch = o.pitch == null ? null : clamp(o.pitch, lowest(), HIGH); if (o.dist != null) C.want = o.dist; if (o.snap) { C.yaw = C.wantYaw = wrap(C.wantYaw); C.pitch = C.wantPitch == null ? V.viewPitch(C.want) : C.wantPitch; if (o.dist != null) C.dist = o.dist; C.short = 0; C.init = false; } };
 /** The old three-quarter view, looking north. */
 V.camHome = () => V.camSet({ yaw: 0, pitch: null });
 /** Lying down, or stargazing: the lens by your head, looking up; dragging looks about the sky. fov is yours to change (V.stage.cam.up.fov: a telescope). */
@@ -69,10 +70,10 @@ function stand(yaw, p, len, dt, o) {
 /** Each frame: look at (x, y) in cells. at: the height to look at, when you are not on the ground under that point. */
 V.aim = function (x, y, dt, snap, at) {
   const c = C, shot = !!V.cine, mine = !shot || V.cine === VB.cine, h = at == null ? V.top(x, y) : at; if (!V.cine && c.cined) { c.cined = 0; if (!snap && c.init && !calm() && Math.hypot(S.camera.position.x - x, S.camera.position.z - y * ZS) < 34) { c.back = { p: S.camera.position.clone(), q: S.camera.quaternion.clone(), f: S.camera.fov, t: 0, d: 1 }; c.init = false; } }
-  const cut = snap || !c.init; if (c.below !== !!V.underground) { c.below = !!V.underground; if (Math.abs(h - c.y) > .8) { c.y = h; c.short = 0; } } /* (through the ground in the dark, never with the lens in it) */ if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = cut ? c.want : Math.exp(lerp(Math.log(c.dist), Math.log(c.want), 1 - Math.exp(-dt * 8)));
+  const cut = snap || !c.init; if (cut) c.jump = V.t; if (c.below !== !!V.underground) { c.below = !!V.underground; if (Math.abs(h - c.y) > .8) { c.y = h; c.short = 0; } } /* (through the ground in the dark, never with the lens in it) */ if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = cut ? c.want : Math.exp(lerp(Math.log(c.dist), Math.log(c.want), 1 - Math.exp(-dt * 8)));
   const e = cut || calm() ? 1 : 1 - Math.exp(-dt * 14); c.yaw += (c.wantYaw - c.yaw) * e; if (Math.abs(c.yaw) > 7 && Math.abs(c.wantYaw - c.yaw) < 1) { const n = Math.round(c.yaw / TAU) * TAU; c.yaw -= n; c.wantYaw -= n; c.keyYaw -= n; }
   const auto = V.viewPitch(c.dist), up = c.wantPitch == null && mine && V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, auto) * (1 - vista(c.dist)) : 0; c.rise = cut || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1)));
-  const to = c.wantPitch == null ? Math.min(Math.max(1.15, auto), auto + c.rise) : clamp(c.wantPitch, lowest(), HIGH); c.pitch += (to - c.pitch) * e; c.fov = shot && !mine ? LENS : fovFor(c.pitch, c.dist); const len = c.dist * T16 / Math.tan(c.fov * D2R / 2), close = Math.max(sstep(8.5, 3.6, c.dist), .7 * sstep(.45, .12, c.pitch));
+  if (mine && V.camPick) V.camPick(c, h, dt, cut, c.wantPitch == null ? auto + c.rise : c.wantPitch); else c.lift = 0; const to = c.wantPitch == null ? Math.min(Math.max(1.15, auto), auto + c.rise + c.lift) : clamp(c.wantPitch + c.lift, lowest(), HIGH); c.pitch += (to - c.pitch) * e; c.fov = shot && !mine ? LENS : Math.max(fovFor(c.pitch, c.dist), c.lens || 0); const len = c.dist * T16 / Math.tan(c.fov * D2R / 2), close = Math.max(sstep(8.5, 3.6, c.dist), .7 * sstep(.45, .12, c.pitch));
   c.side = mine && !shot ? .38 * sstep(6.5, 3.8, c.dist) * sstep(.75, .4, c.pitch) : 0; T.set(c.x, c.y + lerp(.75, 1.12, close) + .22 * sstep(1.7, .7, c.arm) * sstep(.45, .35, c.pitch), c.z);
   if (c.up && !shot) { const u = c.up, j = calm() ? 1 : 1 - Math.exp(-dt * 12); u.yaw += (u.wantYaw - u.yaw) * j; u.pitch += (u.wantPitch - u.pitch) * j; const a = u.at || [x, y, h], g = V.stand(a[0], a[1]); R.set(Math.sin(u.yaw), 0, Math.cos(u.yaw)); S.camera.position.set(a[0], Math.max(g + .22, (a[2] == null ? g : a[2]) + .3), a[1] * ZS).addScaledVector(R, u.dist); E.set(-u.pitch, u.yaw, 0); S.camera.quaternion.setFromEuler(E); c.arm = u.dist; V.lens(u.fov, .08); }
   else { stand(c.yaw, c.pitch, len, dt, { free: shot && !mine, cut }); V.lens(c.fov, nearFor(c.arm)); }
