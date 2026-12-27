@@ -51,3 +51,9 @@
 .fo-card .fo-x { position: absolute; top: 8px; right: 8px; background: transparent; border-color: transparent; }
 @media (max-width: 700px) { .fo-search { display: none; } .fo-shelf { height: 122px; } .fo-hint { font-size: 12px; } }
 @media (prefers-reduced-motion: no-preference) { .fo-b, .fo-it { transition: background-color .12s; } }
+.fo-house { width: min(316px, calc(100% - 28px)); }
+.fo-house .fo-row { gap: 4px; } .fo-house .fo-b { min-height: 28px; padding: 3px 8px; font-size: 12.5px; } .fo-house .fo-b.fo-ic { width: 28px; padding: 0; } .fo-house .fo-b:disabled { opacity: .45; }
+.fo-step { display: grid; grid-template-columns: 1fr 28px 56px 28px; align-items: center; width: 100%; } .fo-step i { font-style: normal; } .fo-step b { text-align: center; font-variant-numeric: tabular-nums; }
+.fo-sw { width: 26px; height: 26px; padding: 0; border: 1px solid rgba(60, 42, 20, .5); border-radius: 50%; cursor: pointer; } .fo-sw.is-on { outline: 2px solid #6b4e2c; outline-offset: 2px; } .fo-sw:focus-visible { outline: 3px solid #b0701c; outline-offset: 2px; }
+.fo-sw.is-auto { background: linear-gradient(135deg, #f7efdb 46%, #6b4e2c 47% 53%, #f7efdb 54%); } .fo-sws { padding: 3px 2px; }
+.fo-house select { width: 100%; height: 34px; border: 1px solid #a58d63; border-radius: 4px; background: #fbf5e4; color: inherit; font: inherit; }
