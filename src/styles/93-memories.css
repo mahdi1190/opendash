@@ -455,3 +455,6 @@ html[data-motion="reduced"] .mwr-bars i.is-now b { width: 100%; }
 .mem-cap-d h2 { margin: 0; font-size: var(--text-lg); }
 .mem-cap-d p { margin: 0; }
 .mem-cap-a { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* (a button you cannot use, once on every day of the journal: tonight's alone shows it) */
+.mem-entry:not(.is-tonight) .mem-entry-a > .ai-only.is-gated { display: none; }

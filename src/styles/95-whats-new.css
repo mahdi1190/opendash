@@ -104,3 +104,16 @@ html:not([data-motion="reduced"]) .wn-ring::after {
 .wn-qs-dots i.on { width: 18px; background: var(--accent); }
 .wn-qs-acts { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
 @media (max-width: 640px) { .wn-qs { right: var(--space-4); left: var(--space-4); width: auto; } }
+
+/* earlier releases, folded */
+.wn-older { margin-top: var(--space-5); border-top: 1px solid var(--border-subtle); }
+.wn-older > summary { padding: var(--space-3) 0; font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--fg-muted); cursor: pointer; }
+.wn-older > summary:hover { color: var(--fg); }
+
+/* the picture runs edge to edge across the top, the words under it */
+.wn-hero:has(.wn-hero-pic) { grid-template-columns: minmax(0, 1fr) auto; padding: 0; row-gap: 0; }
+.wn-hero:has(.wn-hero-pic)::after { display: none; }
+.wn-hero-pic { grid-column: 1 / -1; }
+.wn-hero-pic ~ .wn-hero-txt { padding: var(--space-4) 0 var(--space-4) var(--space-5); }
+.wn-hero-pic ~ .wn-hero-acts { padding-right: var(--space-5); }
+@media (max-width: 640px) { .wn-hero-pic { height: 130px; } }

@@ -105,12 +105,13 @@ const VIEW_ROW_FIELDS = [['due', 'Due date'], ['stream', 'Stream'], ['streamLabe
   ['estimate', 'Estimate'], ['context', 'Context and energy'], ['planned', 'Planned day'], ['pin', 'Pin'], ['details', 'Notes, files, repeat']];
 /** The fields 2.18 added: an older explicit choice hides them too, so Calm and Bare users stay calm. */
 const _VW_ROW_NEW = ['streamLabel', 'context', 'planned', 'pin'];
-const VIEW_ROW_CALM = ['streamLabel', 'tags', 'people', 'subtasks', 'estimate', 'details', 'context', 'planned', 'pin'];
+const VIEW_ROW_CALM = ['tags', 'people', 'subtasks', 'estimate', 'details', 'context', 'planned', 'pin'];
 const _VW_ROW_PRESETS = [['all', 'Everything', []], ['calm', 'Calm', VIEW_ROW_CALM], ['bare', 'Bare', VIEW_ROW_FIELDS.map(f => f[0]).filter(k => k !== 'due')]];
 function _vwRowKeys(list) { return list.filter(k => VIEW_ROW_FIELDS.some(f => f[0] === k)); }
 function viewsRowHidden() {
   const p = taskViewPrefs('_rows');
   const h = p.hide;
+  if (p.v === 2 && Array.isArray(h) && h.length === VIEW_ROW_CALM.length + 1 && h.includes('streamLabel') && VIEW_ROW_CALM.every(k => h.includes(k))) return new Set(VIEW_ROW_CALM);   // Calm as it was before 3.6: a calm row now has room for the stream's name
   if (p.v === 2 && Array.isArray(h)) return new Set(_vwRowKeys(h));                   // a 2.18 choice, as it is
   if (Array.isArray(h) && h.length) return new Set(_vwRowKeys(h).concat(_VW_ROW_NEW));   // an older explicit choice
   return new Set(VIEW_ROW_CALM);                                                         // nothing saved: Calm
@@ -126,6 +127,7 @@ function viewsApplyListFields(el) {
   if (!el) return el;
   const s = viewsRowHidden();
   if (s.size) el.setAttribute('data-vf-hide', [...s].join(' ')); else el.removeAttribute('data-vf-hide');
+  el.toggleAttribute('data-vf-line', ['tags', 'people', 'subtasks', 'details'].every(k => s.has(k)));   // little enough on a row for one line
   _vwCalmTipSoon();
   return el;
 }
