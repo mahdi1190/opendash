@@ -16,7 +16,7 @@ window.gardenFarmHeight = (x, y) => V.height(x, y);
 window.gardenFarmShade = (x, y) => { try { return V.maskAt(x + .5, y + .5).forest > .55; } catch (e) { return false; } };
 window.gardenFarmGround = (x, y) => {
   if (!V.land || !V.land.A) return ''; let q = null; try { q = V.maskAt(x + .5, y + .5); } catch (e) { return ''; }
-  if (q.hard < .12) return 'Paving: no hoe goes through that'; if (q.sea < 1.3) return 'Too close to the sea'; if (q.fresh > -.2) return 'Too wet here'; if (q.rock > .4) return 'Bare rock: nothing to hoe';
+  if (q.hard < .12) return 'Paving: no hoe goes through that'; if (q.sea < 1.3) return 'Too close to the sea'; if (q.fresh < .5) return 'Too wet here'; if (q.rock > .4) return 'Bare rock: nothing to hoe'; if (V.cragTop && V.cragTop(x + .5, y + .5) > V.height(x + .5, y + .5) - .1) return 'Bare rock: nothing to hoe';
   return steepAt(x + .5, y + .5) > .85 ? 'Too steep to hoe' : '';
 };
 
@@ -38,7 +38,10 @@ function renew(m, quick) {
   const W = want(m), t = V.t; for (const [k, v] of W) { const o = now.get(k); if (o === v) continue; now.set(k, v); fades.set(k, { a: o || 0, b: v, t0: t + (quick || o ? 0 : .13), d: quick ? 0 : o ? .7 : .22 }); }
   for (const [k, v] of now) if (!W.has(k)) { now.delete(k); fades.set(k, { a: v, b: 0, t0: t + (quick ? 0 : .08), d: quick ? 0 : .3 }); }
 }
+let wildAt = 0;
+function hoed(m) { const H = V.hoed, S = gardenSoil(m); let n = 0; for (const c of S.cells.values()) if (H.has(c.y * 1024 + c.x)) n++; if (n === S.cells.size && n === H.size) return; H.clear(); for (const c of S.cells.values()) H.add(c.y * 1024 + c.x); wildAt = V.t + .16; }
 function fadeFrame(t) {
+  if (wildAt && t > wildAt) { wildAt = 0; V.strewAgain(); }
   if (!fades.size) return; let any = false;
   for (const [k, f] of fades) { const u = f.d ? clamp((t - f.t0) / f.d, 0, 1) : 1; if (u <= 0) continue; const v = u >= 1 ? f.b : f.a && f.b ? Math.round(lerp(f.a, f.b, u)) : -(f.b ? u : 1 - u); write(k, v === 0 && u < 1 ? -.01 : v); any = true; if (u >= 1) fades.delete(k); }
   if (any) U.tMaskA.value.needsUpdate = true;
@@ -46,7 +49,8 @@ function fadeFrame(t) {
 
 /* ---------- clods, weeds, compost ---------- */
 let group = null, G = null; const SETS = {}, _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color(), UP = new THREE.Vector3(0, 1, 0), hash = (x, y, i) => { const s = sin(x * 127.1 + y * 311.7 + i * 74.7) * 43758.5453; return s - Math.floor(s); };
-const blade = (k, a, h, out, c, w) => k.lock([[cos(a) * .012, 0, sin(a) * .012], [cos(a) * out * .4, h * .62, sin(a) * out * .4], [cos(a) * out, h, sin(a) * out]], (t) => (w || .014) * (1 - t * .85), .0025, c, { out: () => [cos(a), .35, sin(a)], seg: 4 });
+/** A leaf of a weed: flat, bent over, two sided. */
+const blade = (k, a, h, out, c, w) => { const x = cos(a), z = sin(a), q = w || .014, at = (u, r, s) => [x * r - z * s, h * u, z * r + x * s], P = [at(0, .01, -q), at(0, .01, q), at(.6, out * .4, -q * .8), at(.6, out * .4, q * .8), at(1, out, 0)].flat(), n = [x * .3, .9, z * .3]; k.raw(P, [n, n, n, n, n].flat(), [0, 1, 2, 2, 1, 3, 2, 3, 4], c, {}); };
 function shapes() {
   if (G) return G; const kit = (id, fn) => { const k = new Kit('soil' + id); fn(k); return k.build(); }; G = {};
   for (let v = 0; v < 2; v++) G['clod' + v] = kit('clod' + v, (k) => { for (let i = 0; i < 9; i++) { const h = (n) => hash(i, v + 3, n), r = .012 + h(1) ** 2 * .030; k.lump(r, ['#8a8078', '#a49a90', '#756c66'][i % 3], { x: (h(2) - .5) * .88, y: r * .35, z: (h(3) - .5) * .7, sy: .7, det: 1, lump: .4 }); } });
@@ -84,13 +88,12 @@ function ghostFrame(dt, t) {
     if (key !== ghostKey) { ghostKey = key; const P = ghost.geometry.attributes.position, uv = ghost.geometry.attributes.uv, E = ghost.geometry.attributes.edge, set = new Set(cells.map(c => c[0] + ',' + c[1])); let v = 0;
       for (const [x, y] of cells) { const e = [set.has((x - 1) + ',' + y) ? 0 : 1, set.has((x + 1) + ',' + y) ? 0 : 1, set.has(x + ',' + (y - 1)) ? 0 : 1, set.has(x + ',' + (y + 1)) ? 0 : 1]; for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++, v++) { const px = x + i / GN, py = y + j / GN; P.setXYZ(v, px, V.stand(px, py) + .022, py * ZS); uv.setXY(v, i / GN, j / GN); E.setXYZW(v, ...e); } }
       ghost.geometry.setDrawRange(0, cells.length * GN * GN * 6); P.needsUpdate = uv.needsUpdate = E.needsUpdate = true; } }
-  const busy = _gfh.down || _gfh.press; ghost.material.uniforms.uA.value = ghostA * (busy ? .95 : .72 + .12 * sin(t * 4));
+  const busy = _gfm.down || _gfm.press; ghost.material.uniforms.uA.value = ghostA * (!A || A.ok ? busy ? .95 : .72 + .12 * sin(t * 4) : busy ? .8 : .22);
 }
 
 /* ---------- the tools in the hand ---------- */
 const MY = {
   pouch: () => V.growTool('pouch'),
-  sickle: () => { const k = new Kit('sickle'); k.group({ rx: PI / 2 }, () => { k.tube([[0, -.07, 0], [0, 0, 0], [0, .06, 0]], [.0145, .0125, .0135], '#8d6843', { seg: 8, tex: 6 }); k.tube([[0, .06, 0], [0, .085, 0]], .0075, '#5b5f62', { seg: 6, tex: 7 }); const at = (t) => { const a = -.35 + t * 3.0; return [0, .235 - cos(a) * .15, sin(a) * .15 + .05]; }; k.lock(Array.from({ length: 9 }, (_, i) => at(i / 8)), (t) => .021 * (1 - t * .8) + .002, .0035, '#b9c0c4', { out: () => [1, 0, 0], tex: 7, seg: 5 }); }); return V.mesh(k, V.mats.actor); },
 };
 { const tool0 = V.tool, kept = new Map(); V.tool = (id) => MY[id] ? kept.get(id) || (kept.set(id, MY[id]()), kept.get(id)) : tool0(id); }
 /** What the ring's own tools look like in your hand (75-live.js asks). */
@@ -119,7 +122,7 @@ V.parts.push({ name: 'soil',
   build() { group = new THREE.Group(); group.name = 'soil'; S.scene.add(group); for (const k in SETS) delete SETS[k]; ghost = ghostMesh(); group.add(ghost); now.clear(); was.clear(); fades.clear(); seen = seenPlants = maskOf = null; ghostKey = ''; },
   frame(dt, t) {
     if (!group || typeof gardenSoil !== 'function' || !L.A || !U.tMaskA.value) return; if (maskOf !== L.A) { maskOf = L.A; now.clear(); was.clear(); fades.clear(); seen = null; }
-    gardenFarmFrame(); if (t > look || _gfh.down || _gfh.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants) { seen = s; seenPlants = m.plants; renew(m, first); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
+    gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants) { seen = s; seenPlants = m.plants; renew(m, first); hoed(m); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
     fadeFrame(t); ghostFrame(dt, t);
   } });
 }

@@ -14,7 +14,7 @@
 .gd-page .gfarm-tabs button[aria-selected="true"] { background: var(--gu-leaf, #5f7f3a); color: #fffdf4; }
 .gfarm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; overflow-y: auto; overscroll-behavior: contain; min-height: 84px; padding: 2px; scrollbar-width: thin; }
 .gd-page .gfarm-seed {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 7px 4px 6px; min-height: 78px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 7px 4px 6px; min-height: 88px; box-sizing: border-box;
   background: var(--gu-card, #fffaf0); border: 1.5px solid transparent; border-radius: 12px; color: inherit; font: 500 12px/1.15 inherit; font-family: inherit; text-align: center; cursor: pointer;
 }
 .gd-page .gfarm-seed:hover { border-color: var(--gu-line, #dcc59b); }
@@ -23,3 +23,4 @@
 .gd-page .gfarm-tabs button:focus-visible, .gd-page .gfarm-seed:focus-visible { outline: 2px solid var(--gu-ink, #3b2a1a); outline-offset: 1px; }
 .gfarm-say { margin: 0; flex: none; font-size: 13px; line-height: 1.35; color: var(--gu-ink-2, #6b543a); }
 @media (max-height: 560px) { .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gfarm-pouch { bottom: 96px; max-height: 58vh; } }
+.gd-page .gd-stagebox:has(.gfarm-pouch) .gb2-tag { display: none; }   /* (the pouch says it better) */

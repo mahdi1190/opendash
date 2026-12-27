@@ -104,7 +104,7 @@ void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp) * (1. - sheltered(wp));
       float w = clamp(need + (h - gH) * .55 * need * (1. - need) * 4., 0., 1.); float lip = (1. - w) * smoothstep(.0, .5, need); gAlb *= 1. - .30 * lip; over(w, c, h, t, ro); gAlb *= 1. - .28 * smoothstep(-.055, .0, softE) * smoothstep(.05, .0, softE) * (1. - bare); }
     /* dug beds: ridge and furrow */
     float bed = smoothstep(.42, .58, A.a + wob * .25), drk = (1. - smoothstep(.70, .97, A.a)) * bed; gBed = bed; if (bed > .001) {   /* (the mask says how wet a hoed cell is: 1 dry, .69 dark and wet: 65g-grow-soil.js) */
-      loose(${GROUND.id.soil}, p, a, b, t); float y = p.y * 2.5 + wob * .35, fur = .5 + .5 * cos(y * 6.2832); vec3 c = a.rgb * mix(.62, 1.22, fur) * mix(vec3(1.12, 1.08, 1.02), vec3(.46, .42, .40), drk); t.z += -sin(y * 6.2832) * .30; over(bed, c, a.a * .6 + fur * .4, t, mix(.95, .62, drk)); gLoose = max(gLoose, bed); gAlb *= 1. - .3 * bed * (1. - bed) * 4. * .6; }
+      loose(${GROUND.id.soil}, p, a, b, t); float y = p.y * 2.5 + wob * .35, fur = .5 + .5 * cos(y * 6.2832); vec3 c = a.rgb * mix(.62, 1.22, fur) * mix(vec3(1.42, 1.34, 1.24), vec3(.50, .46, .44), drk); t.z += -sin(y * 6.2832) * .30; over(bed, c, a.a * .6 + fur * .4, t, mix(.95, .62, drk)); gLoose = max(gLoose, bed); gAlb *= 1. - .3 * bed * (1. - bed) * 4. * .6; }
     /* the mountain's bare shoulders: turf in the hollows, stone where it is worn away */
     float rk = B.b + wob * 1.1 + (n2(p * .83 + .3) - .5) * .5, rm = smoothstep(.44, .52, rk + (.45 - gH) * .16); if (rm > .001) { sheet(${GROUND.id.rock}, p, vec2(.9211, .3894), .2, .62, a, b, t); sheet(${GROUND.id.gravel}, p, vec2(1., 0.), 0., .8, a2, b2, t2); float s = smoothstep(.55, .72, n1(p * .09 + .5)); over(rm, mix(a.rgb * 1.08, a2.rgb * .85, s), mix(a.a, a2.a, s), mix(t * 1.1, t2, s), .9); gLoose = max(gLoose, rm * .5); }
     /* the shore: dry sand, a line of weed and pebbles where the tide turned, wet sand that shines */
@@ -184,6 +184,8 @@ function groundMesh(group) {
 U.uClear = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }; U.uClearN = { value: 0 }; V.clearings = [];
 V.clearing = (rows) => { V.clearings = rows; U.uClearN.value = Math.min(16, rows.length); for (let i = 0; i < U.uClearN.value; i++) U.uClear.value[i].set(...rows[i]); if (V.strewAgain) V.strewAgain(); };
 V.cleared = (x, z) => { for (const c of V.clearings) if (Math.abs(x - c[0]) < c[2] + (c[4] ? .45 : .12) && z > c[1] - c[3] - .12 && z < c[1] + c[3] + .12 + (c[4] || 0)) return true; return false; };
+/** Hoed ground (65g-grow-soil.js): 'cell row * 1024 + cell' of each; nothing wild stands in it or leans over from its edge. */
+V.hoed = new Set(); V.bared = (x, z) => { if (V.clearings.length && V.cleared(x, z)) return true; const H = V.hoed; if (!H.size) return false; const y = z / ZS, e = .22; return H.has(Math.floor(y) * 1024 + Math.floor(x)) || H.has(Math.floor(y + e) * 1024 + Math.floor(x + e)) || H.has(Math.floor(y - e) * 1024 + Math.floor(x - e)) || H.has(Math.floor(y + e) * 1024 + Math.floor(x - e)) || H.has(Math.floor(y - e) * 1024 + Math.floor(x + e)); };
 const GRASS = [[20, 40000], [68, 44000], [138, 46000]];   // (across, clumps) from the feet outwards; the last one is of plain broad blades
 function grassMesh(group) {
   const count = Math.ceil(46000 * 1.7), R = rng('grass'), geo = (far) => {
