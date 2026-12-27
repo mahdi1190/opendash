@@ -96,14 +96,18 @@ mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THRE
 /* ---------- the joints and the one mesh ---------- */
 const BASE = { hipX: 0, hipY: 0, hipRx: 0, hipRy: 0, hipRz: 0, tx: 0, ty: 0, tz: 0, hx: 0, hy: 0, hz: 0, aLx: 0, aLy: 0, aLz: .2, aRx: 0, aRy: 0, aRz: -.2, fL: -.15, fR: -.15, wL: 0, wR: 0, vL: 0, vR: 0, gL: .3, gR: .3, lLx: 0, lRx: 0, lLy: 0, lRy: 0, lLz: 0, lRz: 0, sL: 0, sR: 0, kL: 0, kR: 0, flat: 1, air: 0, bob: 0, eye: 1 }, AKEYS = Object.keys(BASE);
 class Actor {
-  constructor(spec) {
+  /** later: only the joints now; the rest is made by a.building, a generator, a little at a time (67c-city-streets.js). */
+  constructor(spec, later) {
     this.spec = spec; const o = this.o = Object.assign({ skin: '#f0c4a0', leg: .4, tall: 1, head: .225, wide: 1 }, spec.body || {}); this.root = new THREE.Group(); this.root.scale.setScalar(o.tall); const J = this.J = {}; this.lags = []; const tr = o.trunk || 1, l1 = o.arm || .155, l2 = o.fore || .15, ft = o.ankle || .055;
     this.joint('hip', this.root, 0, o.leg, 0); this.joint('torso', J.hip, 0, 0, 0); this.joint('head', J.torso, 0, o.headY || .42 * tr, 0); for (const [s, n] of [[1, 'L'], [-1, 'R']]) { this.joint('arm' + n, J.torso, s * (o.shx || .15 * o.wide), o.sh || .355 * tr, 0); this.joint('fore' + n, J['arm' + n], 0, -l1, 0); this.joint('hand' + n, J['fore' + n], 0, -l2, 0); this.joint('fing' + n, J['hand' + n], 0, -(o.palm || .045), 0); this.joint('leg' + n, J.hip, s * (o.hipx || .078 * o.wide), 0, 0); this.joint('shin' + n, J['leg' + n], 0, -(o.thigh || o.leg * .5), 0); this.joint('foot' + n, J['shin' + n], 0, -(o.leg - (o.thigh || o.leg * .5) - ft), 0); }
     if (o.tail) this.joint('tail', J.hip, 0, .06, -.12 * o.wide);
-    this.kits = {}; this.face = null; this.soft = {}; const made = this.kits; spec.dress(this, (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)));
-    for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
-    this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
+    this.building = this._make(spec, later); if (!later) { while (!this.building.next().done); this.building = null; }
     this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.A = Object.assign({}, BASE); this.cur = null; this.X = {}; this.ph = 0; this.sp = 0; this.pt = 0; this.mix = 1; this.blink = 2 + Math.random() * 3; this.seed = Math.random() * 9; this.held = {}; this.gz = { x: 0, y: 0, tx: 0, ty: 0, n: 1 }; S.actors.add(this.root);
+  }
+  *_make(spec, later) {
+    const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (later && spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;
+    for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
+    yield* this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
   }
   joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
   /** An extra joint that lags behind the body on a spring. o: to (its parent), at, k (stiffness), d (damping), wind, up (how far it may lift behind), in (how far it may swing inward) */
@@ -116,10 +120,15 @@ class Actor {
     if (n === 'torso' || n === 'hip') { if (y >= .1) return [n, 1]; if (y > -.02 || !o.cloth) { const h = n === 'hip' ? 1 : sstep(.1, -.02, y); return ['torso', 1 - h, 'hip', h]; } return this._hem(x, y); } return [n, 1];
   }
   _hem(x, y, dm, on) { const m = this.m, d = sstep(0, -.13, y) * (dm || .94), k = sstep(-m.t1 + .06, -m.t1 - .1, y), l = sstep(-.075, .075, x); const q = [on || 'hip', 1 - d, 'legL', d * l * (1 - k), 'legR', d * (1 - l) * (1 - k), 'shinL', d * l * k, 'shinR', d * (1 - l) * k]; let a = 1, b = 1e9; for (let i = 1; i < q.length; i += 2) if (q[i] < b) { b = q[i]; a = i; } q.splice(a - 1, 2); return q; }
-  _sew(kits) {
-    const names = Object.keys(this.J), at = {}, id = {}, bones = names.map((n, i) => { id[n] = i; let x = 0, y = 0, z = 0; for (let j = this.J[n]; j && j !== this.root; j = j.parent) { x += j.position.x; y += j.position.y; z += j.position.z; } at[n] = [x, y, z]; return this.J[n]; }), P = [], N = [], C = [], G = [], A = [], D = [], I = [], SI = [], SW = [];
-    for (const n in kits) { const k = kits[n], host = this.J[n] ? n : (this.soft[n] && this.soft[n].on) || 'hip', q = at[host], base = P.length / 3, L = k.P.length / 3; for (let i = 0; i < L; i++) { const x = k.P[i * 3], y = k.P[i * 3 + 1], z = k.P[i * 3 + 2], w = this._w(n, x, y, z, this.m, this.o); P.push(x + q[0], y + q[1], z + q[2]); let t = 0; for (let j = 1; j < w.length; j += 2) t += w[j]; for (let j = 0; j < 4; j++) { const on = w[j * 2] != null; SI.push(on ? id[w[j * 2]] || 0 : 0); SW.push(on ? w[j * 2 + 1] / (t || 1) : 0); } } for (const v of k.N) N.push(v); for (const v of k.C) C.push(v); for (const v of k.G) G.push(v); for (const v of k.A) A.push(v); for (const v of k.D) D.push(v); for (const v of k.I) I.push(base + v); }
-    const g = new THREE.BufferGeometry(), F = (n, a, s) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); F('position', P, 3); F('normal', N, 3); F('color', C, 3); F('glow', G, 1); F('aPat', A, 4); F('aC2', D, 3); F('skinWeight', SW, 4); g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4)); g.setIndex(I);
+  *_sew(kits) {
+    const names = Object.keys(this.J), at = {}, id = {}, bones = names.map((n, i) => { id[n] = i; let x = 0, y = 0, z = 0; for (let j = this.J[n]; j && j !== this.root; j = j.parent) { x += j.position.x; y += j.position.y; z += j.position.z; } at[n] = [x, y, z]; return this.J[n]; }); let nv = 0, ni = 0, base = 0, q0 = 0; for (const n in kits) { nv += kits[n].P.length / 3; ni += kits[n].I.length; }
+    const F = (s) => new Float32Array(nv * s), P = F(3), N = F(3), C = F(3), G = F(1), A = F(4), D = F(3), SW = F(4), SI = new Uint16Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    for (const n in kits) {
+      const k = kits[n], host = this.J[n] ? n : (this.soft[n] && this.soft[n].on) || 'hip', q = at[host], L = k.P.length / 3, kp = k.P;
+      for (let i = 0; i < L; i++) { const x = kp[i * 3], y = kp[i * 3 + 1], z = kp[i * 3 + 2], w = this._w(n, x, y, z, this.m, this.o), u = (base + i) * 3, e = (base + i) * 4; P[u] = x + q[0]; P[u + 1] = y + q[1]; P[u + 2] = z + q[2]; let t = 0; for (let j = 1; j < w.length; j += 2) t += w[j]; for (let j = 0; j < 4; j++) if (w[j * 2] != null) { SI[e + j] = id[w[j * 2]] || 0; SW[e + j] = w[j * 2 + 1] / (t || 1); } if (i % 800 === 799) yield; }
+      N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
+    }
+    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
     const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
   }
   set(s) { Object.assign(this.s, s); }

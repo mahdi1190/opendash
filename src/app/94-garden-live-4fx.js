@@ -97,6 +97,7 @@ function _gllFxPlay(A, ev) {
   if (!A || !ev) return;
   const c = ev.c, e = String(ev.e || '');
   if (!gardenActivityFxAllowed(c)) return;
+  if (c === 'hall' && (e === 'chat' || e === 'bye')) { if (typeof cityChatHeard === 'function') cityChatHeard(A, ev); return; }   // (they are talking to somebody of the towns: 94-garden-city-3talk.js)
   if (c === 'tide') { if (typeof gardenTideFx === 'function') gardenTideFx(A, ev); return; }   // the shore: glints, stones, the storm's chest (94-garden-tide-*.js)
   if (c === 'mv') { gardenLeapHeard(A, ev); return; }
   if (c === 'tg') { if (typeof gardenTablesHeard === 'function') gardenTablesHeard(A, ev); return; }   // table games: what a guest asks of a table (94-garden-zz-tables-1core.js)
