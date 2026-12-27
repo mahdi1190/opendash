@@ -27,7 +27,7 @@ function make(who) {
   const c = typeof _usData === 'function' && _usData().cast[who]; if (!c) return null;
   try { if (c.folk && V.FOLK && V.FOLK[c.folk]) return V.folkNew(c.folk); return new V.Actor(V.folkSpec(STAND_IN[c.sp] || c.sp, c.c, who)); } catch (e) { console.warn('[story 3D] ' + who, e); return null; }
 }
-const gnd = (x, y) => (X.set ? 0 : V.stand(x, y)), wat = (x, y) => (X.set ? -9 : V.waterY(x, y)), hgt = (x, y) => (X.set ? 0 : V.height(x, y));   // (indoors the floor is flat and there is no water)
+const gnd = (x, y) => (X.set ? X.set.floor ? X.set.floor(x, y * ZS) : 0 : V.stand(x, y)), wat = (x, y) => (X.set ? -9 : V.waterY(x, y)), hgt = (x, y) => (X.set ? gnd(x, y) : V.height(x, y));   // (indoors the floor is flat, but for a stage or a platform: set.floor(x, z); and there is no water)
 const dry = (x, y) => wat(x, y) <= gnd(x, y) + .12;
 const trunk = (x, y, r, lo, hi) => { const g = V.height(x, y); return { min: { x: x - r, y: g + lo, z: y * ZS - r }, max: { x: x + r, y: g + hi, z: y * ZS + r } }; };
 /** What stands about here, looked up again only when the place moves. */
