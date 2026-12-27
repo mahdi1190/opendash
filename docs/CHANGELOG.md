@@ -32,6 +32,63 @@ upgrades it.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
 
+## [3.4.0] - 2026-12-27
+
+### Added
+- **Glide on your umbrella.** Jump off anything high and press Space again in the air. The arrows steer, Shift goes faster, Space shuts it and you drop. Chimney smoke lifts you, tree tops bounce you, and you land on whatever is below: grass, a roof or the sea. Running off a cliff with Space opens it at once, and you can push off a rock face you are climbing.
+- **Feathers on the wind.** A few lines of them hang in the air off high places each day. Catch a whole line in one glide for coins. Your longest glide is kept.
+- **Lean on any wall**, from the hold-E ring.
+- **Hop in under a waterfall** and stand in it.
+
+### Changed
+- **The ground up close.** Every paving stone is its own, with moss in the joints and grit on the paths. Cliffs have ledges, snow drifts, leaves gather, and the sea is deeper, with swell, white tops and glitter.
+- **Hands meet what they hold.** Pumps, wheels, handles, bells and ropes move with your hands on them, and signs are read facing them.
+- **The camera rises over a roof that comes between you**, and comes down again when the way is clear.
+
+### Fixed
+- Houses on your side of the view no longer lose their roofs.
+- The clear opening round you sits in the right place when you stand on a roof.
+- Walks no longer snag on the corners of things.
+- A friend whose figure had fallen far behind is put back where they are.
+
+## [3.3.0] - 2026-12-27
+
+### Added
+- **Stand on anything.** Face a wall, a table, a cart, a boulder or a cottage and press Space to climb up on it. Walk about on top, balance along narrow things with your arms out, leap from roof to roof, sit on the edge with your legs over, and jump or dive off. Friends see all of it.
+- **Lost things on the roofs.** A kite, a boot, a ball, a folded letter: a few lie up high every day, turning and glinting. Fetch them for coins, and the first of each kind is a keepsake with its story.
+- **Hold E for a ring of what you can do.** What is in reach and your everyday moves sit in fixed places around you. Point with the mouse or the walking keys and let go, or press its number. A tap of E still does the obvious thing.
+- **Villagers answer your moves.** Wave, bow or blow a kiss near somebody and they do something back.
+- **Gestures while you walk or sit.** Waving no longer makes you stop or stand up.
+- **Garden graphics settings.** Auto, Low, Medium, High and Ultra, with separate switches for sharpness, shadows, grass, smooth edges, soft corners and glow. Auto measures your computer and picks.
+
+### Changed
+- **Lamps no longer pop on as you walk up to them.** Every lamp in the vale now shines all the time after dark, however far away you are.
+- **Zooming in and out looks the same all the way.** Grass, shadows and small things no longer appear, vanish or shimmer as the camera moves.
+- The hours of the day have their own colours, and dawn, dusk and night look much richer.
+- Talking to people frames both of you properly, and their words appear as they are spoken.
+
+### Fixed
+- Anything standing right in front of you now melts away, so you can always see yourself.
+- "Go in" stays on offer when you walk right up to your own front door.
+- Turning on the spot no longer made you stand up on a friend's screen when you were sitting.
+- The glow round the thing you can use no longer draws a square on the floor.
+
+## [3.2.0] - 2026-12-27
+
+### Added
+- **Space gets you over what is ahead.** Vault a wall or a bench, clamber over something chest high, leap a stream, pull yourself up a bank, climb up or down a cliff, drop off a ledge, or dive in. On open ground it is a jump, and a longer one at a run. It works anywhere in the vale, and friends see you do it.
+- **Nineteen new moves, all free:** come here, point, thumbs up, salute, shush, blow a kiss, hmm, facepalm, cry, stamp about, shiver, stretch, kneel, play dead, robot, air guitar, handstand, star jumps and press-ups.
+- **A tray for your moves.** Press Q and they are laid out in groups along the bottom, so you can still see yourself.
+
+### Changed
+- **E uses things, Space moves you.** Space no longer does the same job as E when you stand still. It still strikes and reels when you fish.
+
+### Fixed
+- **Moves played at double speed and then froze.** Waving, bowing, clapping, dancing and other timed moves now play at their proper pace, for you, your friends and the villagers.
+- The shrug looks like a shrug.
+- Prompts no longer hang in the air while you jump or climb.
+- The controls help says what Space does.
+
 ## [3.1.2] - 2026-12-26
 
 ### Added

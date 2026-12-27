@@ -2221,6 +2221,7 @@ const _GW_KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arro
 function gardenWorldKey(ev, down, arrowsOnly) {
   if (!_gw.on) return false;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if (gardenReachKey(ev, !!down)) return true;   // hold E: the ring of everything you can do here (94-garden-zz-7reach.js)
   const dir = _GW_KEYMAP[ev.key] && (!arrowsOnly || ev.key.startsWith('Arrow')) ? _GW_KEYMAP[ev.key] : null;
   if (dir) {
     if (down && ev.key === 'W' && !_gw.keys.size) return false;   // Shift+W standing still is "water everything"; while walking it runs north (round 3: Shift runs)
@@ -2234,6 +2235,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (ev.key === 'Shift') { if (down) _gw.keys.add('shift'); else _gw.keys.delete('shift'); return false; }
   if (ev.key === 'z' || ev.key === 'Z') { if (down) { _gw.keys.add('creep'); _gwEnsureLoop(); } else _gw.keys.delete('creep'); ev.preventDefault(); return true; }   // hold Z to creep up on something (Shift runs)
   if (down && ev.key === ' ' && typeof gardenSkateSpace === 'function' && gardenSkateSpace(ev)) { ev.preventDefault(); return true; }   // (the winter drop: Space on the ice is a spin, gliding or standing: 94-garden-zz-8winter-1ice.js)
+  if (down && ev.key === ' ' && (!arrowsOnly || _gw.keys.size) && gardenLeapKey(ev)) { ev.preventDefault(); return true; }   // over it, across it, up it, down it, or in (94-garden-zz-7leap.js)
   if (down && ev.key === ' ' && _gw.moving && _gw.keys.size && typeof gartMoveHop === 'function' && !(typeof _gwFishBusy === 'function' && _gwFishBusy())) { if (!ev.repeat) gartMoveHop(); ev.preventDefault(); return true; }   // Space while walking: a little hop
   if (!down) { if (ev.key === ' ' || ev.key === 'e' || ev.key === 'E') { if (typeof _gwFishRelease === 'function') _gwFishRelease(); return true; } return false; }
   const k = ev.key;
@@ -2244,7 +2246,6 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (k === 'c' || k === 'C') { gardenCamSet('follow'); ev.preventDefault(); return true; }
   if (typeof gardenB2Key === 'function' && gardenB2Key(ev, k)) { ev.preventDefault(); return true; }   // (build2) T next tool, I your pockets, X put back what you hold
   if (k === 'q' || k === 'Q') { if (typeof gartEmoteWheel === 'function') gartEmoteWheel(); ev.preventDefault(); return true; }
-  if (k === 'Tab' && !ev.ctrlKey && !ev.altKey && !ev.metaKey && typeof gartActCycle === 'function' && gartActCycle(ev.shiftKey)) { ev.preventDefault(); return true; }   // several things close by: the next one is the prompt's (94-garden-zz-7act-1core.js)
   if ((k === 'j' || k === 'J') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (typeof gardenJournalOpen === 'function') gardenJournalOpen(); ev.preventDefault(); return true; }   // the Field Journal
   if (arrowsOnly) return false;
   if ((k === 'e' || k === 'E') && typeof _wd !== 'undefined' && _wd.talk && _wd.talk.next) { if (!ev.repeat && performance.now() - (_wd.talk.at || 0) > 250) _wd.talk.next(); ev.preventDefault(); return true; }   // (round 2, folk) E moves a talk on

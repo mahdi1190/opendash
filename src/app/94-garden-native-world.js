@@ -1478,6 +1478,7 @@ window.GardenNativeWorld = (function () {
     function sortObjects() { if (!sorted) return; discoverSpecialMainActors(); (objects._inner || objects.target).sort('depth'); (rootNode._inner || root).sort('depth'); sorted = false; }
     function walkTo(pt, then, opts) {
       opts = opts || {}; if (!pt || !Number.isFinite(pt.x) || !Number.isFinite(pt.y)) return false;
+      if (typeof gardenTopWalk === 'function' && gardenTopWalk(pt, then, opts)) return true;   // (up on something: along it, or down first)
       if (typeof gardenTripTo === 'function') { const trip = gardenTripTo(pt, then, opts); if (trip != null) return trip; }   // (map v6) a spot on another floor: by its ladder or its steps
       const target = _gwFree(pt.x, pt.y) ? { x: pt.x, y: pt.y } : _gwNearestFreePt(pt.x, pt.y, opts.radius || 3);
       if (!target) { _gw.path = []; _gw.then = null; _gw.goal = null; return false; }
@@ -1492,7 +1493,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
-      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = 0; _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
+      if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
@@ -1551,7 +1552,9 @@ window.GardenNativeWorld = (function () {
         } else { const ux0 = ux, uy0 = uy, x0 = _gw.px, y0 = _gw.py; let steered = false; if (direct && typeof _gwCrossingSteer === 'function') { const steer = _gwCrossingSteer(ux, uy, step) || (typeof _gwDoorSteer === 'function' ? _gwDoorSteer(ux, uy) : null); if (steer) { ux = steer[0]; uy = steer[1]; steered = true; } }   // (onto and along a crossing: 94-garden-world-0walk.js)
           _gw.moving = _gwMoveBy(ux * step / W.cellW, uy * step / W.cellH);
           // (round 2) what is left of a step steered onto a crossing's middle never goes back against the press (at the shut plank gate a south-east press crept you north)
-          if (_gw.moving && steered && ((_gw.px - x0) * W.cellW * ux0 + (_gw.py - y0) * W.cellH * uy0) < step * .15) { _gw.px = x0; _gw.py = y0; _gw.moving = false; } if (!_gw.moving) { _gw.blockT = (_gw.blockT || 0) + dt; if (!direct && _gw.blockT > .25) { _gw.blockT = 0; if (!_gwRepath()) { _gw.path = []; _gw.then = null; } } } else _gw.blockT = 0; }
+          if (_gw.moving && steered && ((_gw.px - x0) * W.cellW * ux0 + (_gw.py - y0) * W.cellH * uy0) < step * .15) { _gw.px = x0; _gw.py = y0; _gw.moving = false; } if (!_gw.moving) { _gw.blockT = (_gw.blockT || 0) + dt; if (!direct && _gw.blockT > .25) { _gw.blockT = 0; if (!_gwRepath()) { _gw.path = []; _gw.then = null; } } } else _gw.blockT = 0;
+          // (a hair short of a corner that a body does not quite fit into, sliding to and fro against it: near enough, on to the next)
+          if (!direct && target && distance < 22) { if (_gw.nearW !== target || distance < _gw.nearD - 1) { _gw.nearW = target; _gw.nearD = distance; _gw.nearT = 0; } else if ((_gw.nearT += dt) > .1) { _gw.nearW = null; _gw.path.shift(); if (!_gw.path.length) { _gw.spd = 0; const fn = _gw.then; _gw.then = null; if (typeof fn === 'function') { try { fn(true); } catch (e) { console.error('[garden]', e); } } } } } }
         if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1;
       }
       if (pushed) _gw.moving = true;

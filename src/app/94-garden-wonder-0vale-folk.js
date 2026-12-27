@@ -672,8 +672,8 @@ function gardenFolkActRows(px, py) {
     if (V.inside) {
       // at home, indoors: knock at their door
       const H = _vfr.homes.get(V.id); if (!H || H.kind === 'road' || V.entry && V.entry.offmap) continue;
-      const d = _vfr.ctx && _vfr.ctx.door(H); if (!d || Math.hypot(d.x - px, (d.y - py) * 1.3) > 1.6) continue;
-      out.push({ key: 'folk-knock:' + V.id, act: 'talk', folk: V.id, knock: 1, words: H.kind === 'postbox' ? '' : `Knock on ${V.row.name.replace(/^The /, 'the ')}’s door`, name: V.row.name, x: d.x, y: d.y, pri: 0.6 });
+      const d = _vfr.ctx && _vfr.ctx.door(H); if (!d || gardenDoorDist(d.x, d.y, px, py) > 1.6) continue;
+      out.push({ key: 'folk-knock:' + V.id, act: 'talk', folk: V.id, knock: 1, words: H.kind === 'postbox' ? '' : `Knock on ${V.row.name.replace(/^The /, 'the ')}’s door`, name: V.row.name, x: d.x, y: gardenDoorAt(d.x, d.y, py), pri: 0.6 });
       continue;
     }
     if (!V.S || (V.drive && V.drive.noTalk)) continue;   // (folk3: someone running a race or hiding is not stopped for a chat)

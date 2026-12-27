@@ -24,7 +24,7 @@ const U = V.U = {
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
   uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
-  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uMap: { value: new THREE.Vector4() },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uMap: { value: new THREE.Vector4() },
 };
 
 /* ---------- GLSL every material shares ---------- */
@@ -50,6 +50,13 @@ function noiseTexture() {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
+/** What each stone, pebble and leaf is, on the same cells as the noise above: r, g two numbers of its own for every slab; b the same for every small thing, a how far inside that small thing (0 at its edge). */
+function paveTexture() {
+  const N = 512, d = new Uint8Array(N * N * 4), cells = (P, s, off) => { const pts = []; for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i + off, j + 90) * .7) / P, (j + .15 + hash2(i + 50 + off, j) * .7) / P]); return (u, v) => { let a = 9, b = 9, id = 0; const ci = Math.floor(u * P), cj = Math.floor(v * P); for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) { const k = ((cj + j + P) % P) * P + (ci + i + P) % P, p = pts[k]; let dx = Math.abs(p[0] - u), dy = Math.abs(p[1] - v); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy) * P; if (q < a) { b = a; a = q; id = k; } else if (q < b) b = q; } return [id, b - a]; }; }, big = cells(8, 2, 0), small = cells(32, 1, 7);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + .5) / N, v = (y + .5) / N, k = (y * N + x) * 4, [i] = big(u, v), [j, e] = small(u, v); d[k] = 255 * hash2(i, 3); d[k + 1] = 255 * hash2(i, 11); d[k + 2] = 255 * hash2(j, 5); d[k + 3] = 255 * clamp(e * 1.3, 0, 1); }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
 function patch(mat, o) {
@@ -69,15 +76,20 @@ function patch(mat, o) {
         ${o.vWorld || ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
-      .replace('#include <opaque_fragment>', (o.fLight || '') + (o.noRim ? '' : `
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+        #ifdef V3_CUT
+          if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
+        #endif`)
+      .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
+        ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z))); if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => id; return mat;
+  if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
 }
 V.patch = patch;
 /** Depth material for alpha-cut, waving things, so their shadows match. */

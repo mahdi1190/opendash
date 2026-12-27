@@ -71,14 +71,16 @@
 
 /* the emote wheel */
 .gd-hush .gd-objects .gd-it *, .gd-hush .gart-live *, .gd-hush .gd-needs *, .gd-hush .gart-cloud { animation-play-state: paused !important; }
-.pew { position: absolute; z-index: 30; width: 0; height: 0; pointer-events: none; }
-.pew-b { position: absolute; left: -31px; top: -31px; width: 62px; height: 62px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 50%; border: 3px solid #fff; background: #fbf5e7; color: #6a5636; box-shadow: 0 4px 14px rgba(40, 30, 10, .3); cursor: pointer; pointer-events: auto; transform: translate(var(--x), var(--y)); animation: pew-in .26s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--i) * 18ms); transition: background .1s ease, scale .1s ease; }
-.pew-b:hover { background: #fff; scale: 1.12; }
-.pew-n { font-size: 11px; font-weight: 600; line-height: 1.05; text-align: center; max-width: 56px; }
-.pew-b.is-locked { background: #e8e0d0; color: #8f8168; }
+.pew { position: absolute; z-index: 30; left: 50%; bottom: 84px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; width: max-content; max-width: min(1060px, calc(100% - 24px)); max-height: calc(100% - 120px); overflow: auto; padding: 8px 12px 10px; border-radius: 16px; background: rgba(251, 245, 231, .96); box-shadow: 0 8px 28px rgba(30, 24, 12, .34); animation: pew-in .16s ease-out both; }
+.pew-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; }
+.pew-h { flex: 0 0 100%; padding-left: 4px; font-size: 11px; font-weight: 700; color: #7b6641; }
+.pew-b { position: relative; width: 60px; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 11px; border: 1px solid #e0d3b6; background: #fffdf6; color: #5b4929; cursor: pointer; transition: background .1s ease; }
+.pew-b:hover, .pew-b:focus-visible { background: #ffeec2; border-color: #caa24a; }
+.pew-n { font-size: 10.5px; font-weight: 600; line-height: 1.05; text-align: center; max-width: 58px; }
+.pew-b.is-locked { background: #ece4d3; color: #857553; }
 .pew-b.is-locked .i { opacity: .55; }
-.pew-b .ptl-cost { position: absolute; bottom: -9px; padding: 0 5px; border-radius: 9px; background: #fff; font-size: 10px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
-@keyframes pew-in { from { transform: translate(0, 0) scale(.3); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .pew-b { animation: none; } }
+.pew-b .ptl-cost { position: absolute; top: -5px; right: -4px; padding: 0 5px; border-radius: 9px; background: #fff; font-size: 10px; box-shadow: 0 1px 4px rgba(0, 0, 0, .2); }
+@keyframes pew-in { from { opacity: 0; transform: translate(-50%, 10px); } }
+@media (prefers-reduced-motion: reduce) { .pew { animation: none; } }
 .gpl-emote .gpl-limb, .gpl-emote .gpl-up, .gpl-emote .gpl-hd, .gpl-emote .gpl-root { animation: none !important; }
 .gd-pill.is-emote { color: #7a5a30; }

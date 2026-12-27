@@ -143,6 +143,7 @@ function _glhWalk(A, ev) {
     const m = gardenHere();
     if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || ev.x < 0 || ev.y < 0 || ev.x >= GARDEN_WORLD.cols || ev.y >= GARDEN_WORLD.rows || gardenZoneLockOf(ev.x, ev.y, m.areas)) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }
   }
+  if (A.top || A.leap6) { _gllWalkVia(A, null, ev.x, ev.y); if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}) }); return; }   // (up on something: straight along it)
   let way = null, routeTried = false;
   const t = Date.now();   // clock-ok: spacing the sums
   // (a hidden tab draws nothing, so the figure is not where it was: it would be routed from an old place, and everyone would see it walk back)
@@ -825,6 +826,11 @@ function _glhHoverBind() {
   box.addEventListener('pointerleave', (ev) => _gllTip(box, '', ev));
 }
 /* ---------- your gate: who is here, what they may do, what happened ---------- */
+/** A high five with a friend here, whoever is visiting whom. */
+function gardenLiveHigh5(A) {
+  if (_gll.role === 'visit') return _glvHigh5(A);
+  gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllEmote(A, 'clap'); if (window.Vale3D && Vale3D.high5) Vale3D.high5('me', A.w); _glhSend('all', 'em', { c: 'do', e: 'high5', to: A.w }); });
+}
 function _glhPersonMenu(A) {
   const f = A.f;
   openPopover(gardenFriendAnchor(A), (el, close) => {
@@ -833,7 +839,7 @@ function _glhPersonMenu(A) {
     { const carries = typeof gardenGearRow === 'function' ? gardenGearRow(A.g) : null; if (carries) el.appendChild(carries); }
     const r = _gsvEl('div', 'gll-menu-row');
     r.appendChild(_gsvBtn('Wave', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); if (typeof gartEmoteRun === 'function') gartEmoteRun('wave', { quiet: true }); _glhSend('all', 'em', { c: 'em', e: 'wave', to: A.w }); } }));
-    r.appendChild(_gsvBtn('High five', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); gardenWalkToPoint({ x: A.x - 0.7, y: A.y + 0.1 }, () => { if (typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllEmote(A, 'clap'); if (window.Vale3D && Vale3D.high5) Vale3D.high5('me', A.w); _glhSend('all', 'em', { c: 'do', e: 'high5', to: A.w }); }); } }));
+    r.appendChild(_gsvBtn('High five', { icon: 'hand', kind: 'btn-ghost', run: () => { close(); gardenLiveHigh5(A); } }));
     r.appendChild(_gsvBtn(gardenHandsWith(0, A.w) ? 'Let go' : 'Hold hands', { icon: 'heart', kind: 'btn-ghost', tip: 'Walk about hand in hand', run: () => { close(); gardenHandsTake(A); } }));
     r.appendChild(_gsvBtn('Trade', { icon: 'repeat', kind: 'btn-ghost', tip: 'Swap things from your bags, face to face', run: () => { close(); gardenLiveTradeOpen(A); } }));
     r.appendChild(_gsvBtn('Send home', { icon: 'log-out', kind: 'btn-ghost', tip: 'Ends their visit and turns their permission off', run: () => { close(); _gllApi('/api/garden-live/home', { id: f }).then(() => gardenLiveLoad(true)).then(_glhHud).catch(() => {}); } }));

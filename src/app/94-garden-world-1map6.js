@@ -31,7 +31,7 @@ function _m6Data() {
   for (const r of T.rows.concat(more)) {
     const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
     const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
-    const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', kind, id: r[5] || '' };
+    const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', h: K.h || 0, kind, id: r[5] || '' };
     const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
@@ -220,7 +220,7 @@ function gardenWayFriend(A, s, x, y) {
 function _m6WayAt(R, q) { if (R.m) return _m6Body(R, q); const e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); return { x: R.from.x + (R.to.x - R.from.x) * e, y: R.from.y + (R.to.y - R.from.y) * e }; }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); const R = _m6.ride;
+  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
   if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;

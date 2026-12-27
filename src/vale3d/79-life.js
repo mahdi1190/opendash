@@ -16,16 +16,21 @@ let tk = null; const whoIsBy = (x, y) => { let b = null, bd = 3.2; for (const r 
 /* Where to stand to see two people talk: over the listener's shoulder, on whichever side nothing is in the way. Two tries a frame, so it costs nothing you would notice. */
 const RC = new THREE.Raycaster(), ro = new THREE.Vector3(), rd = new THREE.Vector3();
 function* sides(q, m) {
-  q = q.clone(); m = m.clone(); const face = Math.atan2(m.x - q.x, m.z - q.z), l = Math.hypot(m.x - q.x, m.z - q.z), mid = { x: (m.x + q.x) / 2, z: (m.z + q.z) / 2, h: (m.y + q.y) / 2 + .62 }, dist = clamp(2.7 + l * .8, 3.2, 5); let best = null, bs = 1.7, n = 0;
-  for (const pitch of [.17, .5]) for (const off of [.9, -.9, .6, -.6, 1.3, -1.3, 1.6, -1.6]) {
-    const yaw = face + off, cp = Math.cos(pitch), cx = mid.x + Math.sin(yaw) * cp * dist, cy = mid.h + Math.sin(pitch) * dist, cz = mid.z + Math.cos(yaw) * cp * dist; let sc = Math.abs(Math.abs(off) - .9) * .5 + (pitch > .3 ? .45 : 0) + (Math.cos(yaw - S.cam.yaw) < 0 ? .3 : 0) + (cy < V.height(cx, cz / ZS) + .3 ? 2 : 0);
+  q = q.clone(); m = m.clone(); const face = Math.atan2(m.x - q.x, m.z - q.z), l = Math.hypot(m.x - q.x, m.z - q.z), mid = { x: (m.x + q.x) / 2, z: (m.z + q.z) / 2, h: (m.y + q.y) / 2 + .62 }, dist = clamp(2.7 + l * .8, 3.2, 5); let best = null, bs = 2.6, n = 0;
+  for (const pitch of [.17, .5, .85]) for (const off of [.9, -.9, .6, -.6, 1.3, -1.3, 1.6, -1.6]) {
+    const yaw = face + off, cp = Math.cos(pitch), cx = mid.x + Math.sin(yaw) * cp * dist, cy = mid.h + Math.sin(pitch) * dist, cz = mid.z + Math.cos(yaw) * cp * dist; let sc = Math.abs(Math.abs(off) - .9) * .5 + (pitch > .7 ? .8 : pitch > .3 ? .45 : 0) + (Math.cos(yaw - S.cam.yaw) < 0 ? .3 : 0) + (cy < V.height(cx, cz / ZS) + .3 ? 2 : 0);
     if (sc < bs) for (const [p, h, w] of [[q, 1.08, 1.2], [m, 1.08, .8], [q, .7, .5]]) { ro.set(p.x, p.y + h, p.z); rd.set(cx, cy, cz).sub(ro); RC.far = rd.length() + .4; RC.near = .3; RC.set(ro, rd.normalize()); RC.camera = S.camera; if (RC.intersectObject(S.things, true).length) { sc += w; if (sc >= bs) break; } }
+    // and nothing large close to the lens at the sides of the picture (a hut's wall filled a third of it): the near part of each side's view, looked along both ways
+    if (sc < bs) for (const u of [0, -.35, .35, -.8, .8, -1.5, 1.5]) { const tx = mid.x + Math.cos(yaw) * u, tz = mid.z - Math.sin(yaw) * u; for (const way of [0, 1]) { ro.set(cx, cy, cz); rd.set(tx, mid.h, tz).sub(ro).multiplyScalar(Math.abs(u) < .5 ? .84 : .62); if (way) { ro.add(rd); rd.negate(); } RC.far = rd.length(); RC.near = 0; RC.set(ro, rd.normalize()); RC.camera = S.camera; if (RC.intersectObject(S.things, true).length) { sc += Math.abs(u) < .5 ? .6 : .5; break; } } if (sc >= bs) break; }
     if (sc < bs) { bs = sc; best = Object.assign({ yaw, pitch, dist }, mid); if (sc < .1) return best; } if (++n % 2 === 0) yield 0;
   } return best;
 }
+VB.sides = sides;
 VB.frames.push(function talking(dt, t) {
   const T = typeof _wd !== 'undefined' && _wd.talk && _wd.talk.el.isConnected ? _wd.talk : null; if (tk && tk.T !== T) { if (tk.a) V.express(tk.a, null); V.express(LV.me, null); if (tk.cam) V.shotEnd(.8); document.documentElement.classList.remove('v3-talk'); tk = null; } if (!T || !LV.me) return;
-  if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, a = T.o.name ? whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false }; if (a && !VB.calm() && !VB.holding()) tk.look = sides(a.root.position, LV.me.root.position); }
+  if (!tk) { const at = T.o.at || { x: _gw.px, y: _gw.py }, a = T.o.name ? whoIsBy(at.x, at.y) : null; tk = { T, a, text: '', until: 0, cam: false }; }
+  // once both of them have stopped moving (they step over to you first), and again if either has shifted since the picture was chosen
+  if (tk.a && tk.a.root.parent && !tk.look && !VB.calm() && !VB.holding()) { const p = tk.a.root.position, m = LV.me.root.position, was = tk.seen || (tk.seen = { p: p.clone(), m: m.clone(), t }); if (was.p.distanceTo(p) + was.m.distanceTo(m) > .02) { was.p.copy(p); was.m.copy(m); was.t = t; } else if (t - was.t > .16 && (!tk.from || tk.from[0].distanceTo(p) + tk.from[1].distanceTo(m) > .45)) { tk.from = [p.clone(), m.clone()]; tk.look = sides(p, m); } }
   if (tk.look && !VB.holding()) { const r = tk.look.next(); if (r.done) { tk.look = null; if (r.value) { V.shot(r.value, 1.1, true); tk.cam = true; document.documentElement.classList.add('v3-talk'); } } }
   const a = tk.a; if (!a || !a.root.parent) return; const m = LV.me.root.position, q = a.root.position; a._turnTo = { yaw: Math.atan2(m.x - q.x, m.z - q.z), until: t + .3 }; if (LV.me.s.speed < .2) LV.me._turnTo = { yaw: Math.atan2(q.x - m.x, q.z - m.z), until: t + .3 };
   if (LV.me.s.speed < .2 && !LV.me._drive) V.pose('me', 'idle', .25); // no stretching or yawning while someone is telling you something

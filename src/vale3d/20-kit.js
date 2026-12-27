@@ -79,19 +79,25 @@ V.Kit = Kit;
 
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
-const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
+const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 }, uHoleIn: { value: 9 }, uHoleK: { value: 1 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
 Object.assign(U, HOLE);
-const GLSL_HOLE = 'uniform float uNearCut; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
-const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3 && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); if (ign(gl_FragCoord.xy) + .002 > smoothstep(.78, 1., hd) * 1.01) discard; } if (uNearCut > 0. && ign(gl_FragCoord.xy) + .002 > smoothstep(.548, .562, 1. / gl_FragCoord.w / uNearCut) * 1.01) discard;`;
+const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1.; uniform float uMs, uNearCut, uHoleIn, uHoleK; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
+/* (uHoleIn: how far on your side of you a thing stands before it melts; what is right up against you opens only as wide as you are. 9: by depth alone, for a thing in use or a scene.) */
+/* (uHoleK: how far the opening is open, 0 shut to 1; it opens only while something really hides you: V.hidden, 84-tops.js) */
+const HOLE_CUT = `if (uHole.w * uHoleK > .5 && vWp.y > uHead.y + .3) { float ah = uHoleIn > 5. ? (gl_FragCoord.z < uHole.z ? 9. : -9.) : dot(vWp.xz - uHead.xz, normalize(cameraPosition.xz - uHead.xz)) - uHoleIn; if (ah > 0.) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w) / max(.04, uHoleK) / mix(.5, 1., smoothstep(0., 1.1, ah)); v3Cut = min(v3Cut, smoothstep(.78, 1., hd)); } } if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.2, .3, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard;`;
 /* A crown over you opens much wider than a wall does. */
-const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.84, .96, hd)');
+const CROWN_CUT = HOLE_CUT.replace('smoothstep(.2, .3,', 'smoothstep(.36, .54,').replace('uHole.w * uHoleK > .5', 'uHole.w > 0.').replace(' / max(.04, uHoleK)', '').replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.72, 1., hd)');
+/* (Only what is right against the lens fades by nearness: cut further off, a house below you lost its roof.) */
+/* A tree's wood: the trunk opens as a wall does, and every branch over you goes with the leaves it carried. */
+const WOOD_CUT = 'if (uHole.w > 0. && vWp.y > uHead.y + .9 && gl_FragCoord.z < uHole.z) v3Cut = min(v3Cut, max(smoothstep(.72, 1., length((gl_FragCoord.xy - uHole.xy) / (uHole.w * 2.5))), 1. - smoothstep(uHead.y + .9, uHead.y + 1.7, vWp.y))); ' + HOLE_CUT;
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wood', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: WOOD_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 /* what is built over your head opens round you and towards the camera while you walk beneath it (uOver: you, how open; uOverD: that way) */
 U.uOver = { value: new THREE.Vector3(0, 0, 0) }; U.uOverD = { value: new THREE.Vector2(0, 0) };
-mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); if (ign(gl_FragCoord.xy) > smoothstep(2.4, 4.6, od) - .01 + (1. - uOver.z)) discard; } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); v3Cut = min(1., smoothstep(2.4, 4.6, od) + (1. - uOver.z)); } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 /** A mesh from a kit or a geometry, casting and catching shadows. */
 /** A thin line you can see at any distance (a fishing line): a ribbon that faces you, always about px pixels wide. cord.lay(ax, ay, az, bx, by, bz, sag) hangs it between two points. */

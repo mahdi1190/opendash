@@ -203,6 +203,14 @@ function wdSound(list) {
 /* ---------- someone speaks ---------- */
 function _wdBox() { return typeof _gw !== 'undefined' && _gw.box ? _gw.box : null; }
 /** o: {name, art (svg inside a 44 by 56 frame, feet at 0,0), lines: [text], actions: [{label, run, primary}], at: {x, y}, bye (the last button's word), onClose} */
+/** The words come as they are said; E (or a click on the card) brings the rest at once. */
+function _wdSpeak(T, p, text) {
+  p.textContent = ''; T.saidAt = 0; if (typeof _gaMotion === 'function' && !_gaMotion()) { p.textContent = text; return; }
+  let n = 0; const k = Math.min(.03, 3.6 / Math.max(1, text.length)); for (const w of text.split(/(\s+)/)) { if (!w) continue; if (/^\s/.test(w)) { p.appendChild(document.createTextNode(w)); continue; } const s = document.createElement('span'); s.className = 'wd-w'; s.textContent = w; s.style.animationDelay = (n * k).toFixed(2) + 's'; p.appendChild(s); n += w.length + (/[.!?…]”?$/.test(w) ? 9 : /[,;:]$/.test(w) ? 4 : 1); }
+  T.saidAt = performance.now() + n * k * 1000;
+}
+/** Still talking? Then all of it now, and true. */
+function _wdSpoken(T) { if (!T.saidAt || performance.now() > T.saidAt - 120) return false; T.saidAt = 0; for (const s of T.el.querySelectorAll('.wd-w')) s.style.animation = 'none'; return true; }
 function wdTalk(o) {
   wdTalkClose(true);
   const box = _wdBox(); if (!box) return;
@@ -215,7 +223,7 @@ function wdTalk(o) {
   const go = el.querySelector('.wd-talk-go');
   const btn = (label, run, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm' + (primary ? ' btn-primary' : ' btn-ghost'); b.textContent = label; b.onclick = run; go.appendChild(b); return b; };
   const show = () => {
-    el.querySelector('.wd-talk-t').textContent = lines[T.i] || '';
+    _wdSpeak(T, el.querySelector('.wd-talk-t'), lines[T.i] || '');
     go.textContent = '';
     if (T.i < lines.length - 1) { btn('Go on', () => { T.i++; show(); }, true).focus({ preventScroll: true }); return; }
     let first = null; for (const a of o.actions || []) { const b = btn(a.label, () => a.run(T), a.primary); if (!first || a.primary && !first.primary) first = Object.assign(b, { primary: !!a.primary }); }
@@ -225,7 +233,7 @@ function wdTalk(o) {
   T.say = (text, actions) => { lines.length = 0; lines.push(text); T.i = 0; o.actions = actions || []; show(); };
   // (round 2) E, the key that opened the talk, moves it on (Enter and Space press the button that has the focus): the next line, and on
   // the last line with nothing to choose, goodbye. With a choice to make, E waits for it.
-  T.next = () => { if (_wd.talk !== T) return false; if (T.i < lines.length - 1) { T.i++; show(); return true; } if (!(o.actions || []).length) { wdTalkClose(); return true; } return false; };
+  T.next = () => { if (_wd.talk !== T) return false; if (_wdSpoken(T)) return true; if (T.i < lines.length - 1) { T.i++; show(); return true; } if (!(o.actions || []).length) { wdTalkClose(); return true; } return false; };
   if (!_wd.talkKeys) { _wd.talkKeys = true; document.addEventListener('keydown', (ev) => { if (wdTalkKey(ev)) { ev.preventDefault(); ev.stopPropagation(); } }, true); }
   T.at = performance.now();
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); wdTalkClose(); } else if (wdTalkKey(ev)) ev.preventDefault(); ev.stopPropagation(); });
