@@ -72,7 +72,7 @@ vec4 groundCol(vec2 p, out float grass, out float rough){
   vec2 cp = p * vec2(.27, .3); float cell = texture2D(tNoise, cp).a, tone = texture2D(tNoise, floor(cp * 8. + .5) / 8. * .37).g;
   vec3 cob = mix(vec3(.41,.34,.26), mix(vec3(.66,.55,.41), vec3(.55,.5,.46), tone), smoothstep(.08, .3, cell)) * (.92 + .16 * nA);
   vec3 sandc = mix(vec3(.93,.82,.6), vec3(.98,.9,.71), nB); sandc = mix(sandc, vec3(.74,.62,.45), 1. - smoothstep(-.1, .55, sea));
-  vec3 soilc = mix(vec3(.36,.24,.17), vec3(.47,.32,.22), nA); soilc *= .85 + .3 * smoothstep(.2, .8, fract(p.y * 2.5));
+  float fur = abs(fract(p.y * 2.5 + wob * .6) - .5) * 2.; vec3 soilc = mix(vec3(.185,.115,.066), vec3(.29,.19,.115), nA); soilc *= .62 + .55 * smoothstep(.12, .85, fur); soilc = mix(soilc, vec3(.4,.29,.18), smoothstep(.72, .86, nA) * smoothstep(.5, .9, fur) * .5);
   vec3 rockc = rockCol(p * vec2(.085, .125), p, 0.);
   vec3 col = g; col = mix(col, mix(uGrassB * .7, vec3(.42,.33,.2), .5 + nB * .4), b.r * .34 * smoothstep(.45, .62, nA + .06));
   float rk = b.b + wob * .6 + (n2(p * .83 + .3) - .5) * .5, rm = smoothstep(.46, .56, rk); col *= 1. - .26 * smoothstep(.3, .46, rk) * (1. - rm); col = mix(col, rockc, rm); col = mix(col, sandc, sand); col = mix(col, dirt * .78, bank * (1. - sand) * .85);
