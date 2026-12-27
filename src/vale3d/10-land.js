@@ -264,8 +264,10 @@ function grassMesh(group) {
         float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 1.9 + lean * (.4 + tall); vec3 tr = tread(vec3(p.x, hw.r + .1, p.y), .6); bend += tr.xy * 1.4;
         wp.xz += vec2(dir.y, -dir.x) * position.x * w; wp.xz += bend * k * k * h * .9; wp.y += h * k * (1. - .35 * min(1., dot(bend, bend)));
         vec3 gc = grassCol(p, mb); gc *= .90 + .20 * n1(p * .035 + .2); gc = mix(gc, gc * mix(vec3(.84, .94, .92), vec3(1.16, 1.06, .82), ch.y), .7); gc = mix(gc, uDry * .80, max(worn * .55, tall * (.12 + .30 * k) * step(.45, seed.z)));
-        vC = mix(gc * .50, mix(gc * 1.16, uGrassTip, (.10 + .22 * seed.z) * k), smoothstep(-.1, .75, k)); vC *= 1. + .20 * gust * tall; vC = mix(vC, mix(mix(uDry * .78, uDry * vec3(1.05, .92, .72), seed.w), vec3(.80, .81, .83), max(smoothstep(.55, 1.05, k + (seed.x - .5) * .5) * .8, .7 * smoothstep(.4, .0, k))), gSno * .9); vK = k; vWp = wp; vLamp = lampLit(wp, vec3(0., 1., 0.), .6);
-        vN = normalize(vec3(dir.y * position.x * .62 + bend.x * k * .7, 1., -dir.x * position.x * .62 + bend.y * k * .7)); vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);
+        vC = mix(gc * .50, mix(gc * 1.16, uGrassTip, (.10 + .22 * seed.z) * k), smoothstep(-.1, .75, k)); vC *= 1. + .20 * gust * tall; vC = mix(vC, mix(mix(uDry * .78, uDry * vec3(1.05, .92, .72), seed.w), vec3(.80, .81, .83), max(smoothstep(.55, 1.05, k + (seed.x - .5) * .5) * .8, .7 * smoothstep(.4, .0, k))), gSno * .9);
+        /* far off a blade is hardly wider than a dot of the picture: there its dark root and its bright tip melt into the colour of the meadow, or it all glitters when you walk */
+        float melt = smoothstep(.05, .30, cq0.w / (projectionMatrix[1][1] * 430.) / max(h, .06)); vC = mix(vC, mix(gc * .84, vec3(.62, .58, .50), gSno * .9), melt * .8); vK = mix(k, .62, melt * .85); vWp = wp; vLamp = lampLit(wp, vec3(0., 1., 0.), .6);
+        vN = normalize(vec3((dir.y * position.x * .62 + bend.x * k * .7) * (1. - melt * .8), 1., (-dir.x * position.x * .62 + bend.y * k * .7) * (1. - melt * .8))); vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);
         #include <shadowmap_vertex>
         vec4 mvPosition = viewMatrix * worldPosition; vVp = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
