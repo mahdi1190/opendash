@@ -246,7 +246,7 @@ function clump(id, look, v) {
   }
   g = k.build(); GEO.set(key, g); return g;
 }
-const SWAY = 'float sw = max(0., position.y); v3w.xz += uWind * sw * (.16 * sin(uTime * 1.9 + v3w.x * 1.3 + v3w.z * .9) + .07 * sin(uTime * 4.3 + v3w.x * 3.) + .34 * (n1(v3w.xz * .05 + uTime * .07 * uWind) - .35)) * (.6 + uGust); { vec2 aw = instanceMatrix[3].xz - uHead.xz; float nr = 1. - smoothstep(.12, .62, length(aw)); v3w.xz += normalize(aw + 1e-4) * nr * sw * .85; v3w.y -= nr * sw * .3; }';
+const SWAY = 'float sw = max(0., position.y); v3w.xz += uWind * sw * (.16 * sin(uTime * 1.9 + v3w.x * 1.3 + v3w.z * .9) + .07 * sin(uTime * 4.3 + v3w.x * 3.) + .34 * (n1(v3w.xz * .05 + uTime * .07 * uWind) - .35)) * (.6 + uGust); { vec3 tr = tread(instanceMatrix[3].xyz + vec3(0., .1, 0.), .62); v3w.xz += tr.xy * sw * .85; v3w.y -= min(1., tr.z) * sw * .3; }';
 let mat = null, floor = null; const mats2 = () => { if (!mat) { mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'meadow', vWorld: SWAY, rim: .2 }); floor = patch(new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { key: 'meadowfloor', noRim: true }); } };
 /** Ground laid over cells: soil just sown, or the pale stripe of a mown way. Its edge wanders. */
 function drape(cells, kind) {

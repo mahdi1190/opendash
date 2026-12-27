@@ -152,7 +152,7 @@ function grassMesh(group) {
         for (int i = 0; i < 16; i++) { if (i >= uClearN) break; vec2 cq = abs(p - uClear[i].xy) - uClear[i].zw; keep *= step(0., max(cq.x, cq.y)); }
         keep *= 1. - uSnow * deep; float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
         float w = (.013 + .008 * seed.z) * uWide, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
-        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
+        float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec3 tr = tread(vec3(p.x, hw.r + .1, p.y), .6); bend += tr.xy * 1.4;
         wp.xz += vec2(dir.y, -dir.x) * position.x * w; wp.xz += bend * k * k * h * .9; wp.y += h * k * (1. - .35 * min(1., dot(bend, bend)));
         vec3 tip = mix(gc.rgb * 1.3 + vec3(.02,.03,.0), uGrassTip, .16 + .34 * seed.z); vC = mix(gc.rgb * .7, tip, k * (.75 + .25 * seed.y)); vC = mix(vC, mix(vec3(.62,.56,.42), vec3(.93,.96,1.), smoothstep(.2, .9, k)), uSnow * .85); vK = k; vWp = wp; vLamp = lampLit(wp, vec3(0., 1., 0.), .6);
         vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);

@@ -34,8 +34,8 @@ function topsBy(x, z) {
   for (const it of W3.items.values()) { const b = it.box; if (!b || b.min.x > x + 9 || b.max.x < x - 9 || b.min.z > z + 9 || b.max.z < z - 9 || topless(it)) continue; TP.list.push(it); } return TP.list;
 }
 /** How high the highest thing stands at (x, y) in cells; null where there is only ground. */
-V.topOf = (x, y) => {
-  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / TP.step), j = Math.round((z - G.z0) / TP.step); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
+V.topOf = (x, y, feet) => {
+  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / TP.step), j = Math.round((z - G.z0) / TP.step); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
   return h > TP.none ? h : null;
 };
 /** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
@@ -62,7 +62,7 @@ V.wallAt = (x, y, a, h, max) => {
 };
 /** Room for feet at (x, y)? { h: how high, thin: they stand on something narrow }, or null. */
 V.footing = (x, y) => {
-  const c = V.topOf(x, y); if (c == null) return null; let sum = c, n = 1, lost = 0, hi = 0; for (const [dx, dz] of [[.13, 0], [-.13, 0], [0, .13], [0, -.13]]) { const q = V.topOf(x + dx, y + dz / ZS); if (q == null || q < c - .3) { lost++; continue; } if (q > c + .3) { hi++; continue; } sum += q; n++; }
+  const c = V.topOf(x, y, 1); if (c == null) return null; let sum = c, n = 1, lost = 0, hi = 0; for (const [dx, dz] of [[.13, 0], [-.13, 0], [0, .13], [0, -.13]]) { const q = V.topOf(x + dx, y + dz / ZS, 1); if (q == null || q < c - .3) { lost++; continue; } if (q > c + .3) { hi++; continue; } sum += q; n++; }
   if (lost > 3 || hi > 2) return null; const h = sum / n; return h - V.height(x, y) < .3 ? null : { h, thin: lost >= 2, pole: lost >= 3 };
 };
 /** The nearest edge to (x, y) up here with room for a pair of legs over it: { x, y (where to sit), yaw }, or null. */
