@@ -11,7 +11,7 @@
    ============================================================ */
 const _PF_GLASSES_MORE = new Set(['rect', 'wire', 'browline', 'oversized', 'aviator', 'half', 'aviatorsun', 'roundsun', 'mirror', 'sport', '3d', 'starsun']);
 const _PF_HATS_MORE = new Set(['slouch', 'bearbeanie', 'backcap', 'bucket', 'beret', 'fedora', 'cowboy', 'visor', 'headband', 'bandana', 'trapper', 'turban',
-  'halo', 'chef', 'tophat', 'horns', 'antlers', 'bunny', 'anglerhat', 'pith', 'flowercrown', 'strawhat', 'leafwreath', 'wildcirclet', 'beekeeper']);
+  'halo', 'chef', 'tophat', 'horns', 'antlers', 'bunny', 'anglerhat', 'pith', 'flowercrown', 'strawhat', 'hayhat', 'leafwreath', 'wildcirclet', 'beekeeper']);
 const _PF_AVIATOR_D = 'M35.6 42.4 Q42 41 48 42.6 Q48.6 47.8 45 50.6 Q41 52.4 37.6 50 Q35 47.4 35.6 42.4 Z';
 
 /* ---------- glasses ---------- */
@@ -65,6 +65,7 @@ function _pfHatMore(kind, t, small) {
       for (let i = 0; i < 7; i++) { const u = i / 6, x = 29.500 + 41 * u, y = 35.600 - Math.sin(u * Math.PI) * 8.400; if (kind === 'leafwreath') s += _pfE(x, y, 4, 2.200, cols[i % 3], 1, -30 + 60 * u); else { s += _pfC(x, y, 4.100, '#c8bc98', 0.55); for (let q = 0; q < 5; q++) { const a = q * 1.2566 + i * 0.5; s += _pfC(x + Math.cos(a) * 2.400, y + Math.sin(a) * 2.400, 1.800, cols[i % cols.length]); } s += _pfC(x, y, 1.300, '#f2b33d'); } }
       return s; }
     case 'strawhat': return _pfE(50, 34.400, 30, 6, '#e0c068') + _pfP('M31 34 C30 20 39 13.600 50 13.600 C61 13.600 70 20 69 34 Q50 39.600 31 34 Z', '#e8cc7a') + _pfP('M31 30 Q50 35.600 69 30 L69 34 Q50 39.600 31 34 Z', '#c8483a') + det(_pfS('M24 34 Q50 40 76 34 M36 22 Q50 16.400 64 22 M34 27 Q50 22 66 27', '#b89a50', 0.600, 0.7));
+    case 'hayhat': return _pfE(50, 34.400, 32, 6.400, '#c9ad62') + _pfP('M31 34 C30 21 39 15 50 15 C61 15 70 21 69 34 Q50 39.600 31 34 Z', '#d8c07c') + _pfP('M31 30 Q50 35.600 69 30 L69 34 Q50 39.600 31 34 Z', '#6f8a45') + det(_pfS('M22 34 Q50 40 78 34 M35 23 Q50 17.400 65 23', '#a08748', 0.600, 0.7)) + _pfS('M64 31 Q70 18 76 9 M65 31 Q73 20 81 15 M63 31 Q66 18 68 6', '#93a35a', 1.100) + _pfE(76, 9, 1.300, 2.800, '#c9ad62', 1, 24) + _pfE(68, 6, 1.300, 2.800, '#c9ad62', 1, 6) + _pfE(81, 15, 1.300, 2.600, '#c9ad62', 1, 48) + _pfP('M60 30 C54 21 50 24 52.400 28 C49.400 30.600 54 33.600 60 30 Z', '#c8752e') + _pfP('M60 30 C62 20 68 22 66.400 26.600 C70 28.400 66 33 60 30 Z', '#d98a3c') + _pfC(54.600, 26.200, 0.900, '#4a2f22') + _pfC(65, 25, 0.900, '#4a2f22') + _pfS('M60 26 L60 33', '#4a2f22', 1.100);
     case 'beekeeper': return _pfE(50, 33.600, 28, 5.400, '#f0e8d0') + _pfP('M33 33 C33 20 41 15 50 15 C59 15 67 20 67 33 Q50 37.600 33 33 Z', '#f6efdc') + det(_pfS('M25 34 L27 58 M75 34 L73 58 M27 58 Q50 64 73 58 M34 36 L35 61 M43 37 L43.400 62.400 M57 37 L56.600 62.400 M66 36 L65 61 M26 43 Q50 49 74 43 M26.500 50 Q50 56 73.500 50', '#6a6458', 0.450, 0.55));
     case 'bucket': return _pfP('M33.2 34 C33.2 19.4 41 14.4 50 14.4 C59 14.4 66.8 19.4 66.8 34 Z', t[0]) + _pfP('M58 15.6 C64 18 66.8 24 66.8 34 L62.6 34 C62.8 26 61.4 20 58 15.6 Z', t[1], 0.45)
       + _pfP('M24.4 41.6 Q26.6 33.4 33.2 32.8 L66.8 32.8 Q73.4 33.4 75.6 41.6 Q50 37.6 24.4 41.6 Z', t[0]) + _pfP('M24.4 41.6 Q50 37.6 75.6 41.6 L75.2 40 Q50 36 24.8 40 Z', t[1], 0.6)
@@ -129,6 +130,7 @@ function _pfHeadphonesMore(kind, pc) {
 /* ---------- scarves ---------- */
 function _pfScarfMore(kind, sc, s2, small) {
   if (kind === 'gardenscarf') return _pfP('M35.400 73.600 Q50 81.400 64.600 73.600 L65.600 80.600 Q50 89.400 34.400 80.600 Z', '#4f8a5a') + _pfS('M35 80 Q50 88.400 65 80', '#3a6a44', 1.200, 0.7) + _pfP('M55.400 82.400 L58.600 99 L66 97.600 L62.200 80.600 Z', '#3f7a4a') + _pfE(60.800, 90, 2.600, 1.500, '#a6d870', 1, -30);
+  if (kind === 'snowmoth') return _pfP('M35.400 73.600 Q50 81.400 64.600 73.600 L65.600 80.600 Q50 89.400 34.400 80.600 Z', '#ddd8cc') + _pfS('M35 77.400 Q50 85.400 65 77.400', '#b0a898', 1.400, 0.8) + _pfP('M55.400 82.400 L58.600 99 L66 97.600 L62.200 80.600 Z', '#d2ccbe') + _pfP('M61.400 89 L56.800 86.200 L57.800 91.600 Z M61.600 89 L66 85.400 L65.600 91 Z', '#8a7f6e') + _pfC(61.500, 89.200, 0.900, '#5d5347') + _pfS('M59 96 L65.400 94.800', '#b0a898', 0.900);
   if (kind === 'daisychain') { let s = _pfS('M35.400 75 Q50 86 64.600 75', '#5a8a48', 0.900); for (let i = 0; i < 9; i++) { const u = i / 8, x = 35.400 + 29.200 * u, y = 75 + Math.sin(u * Math.PI) * 7; s += _pfC(x, y, 2.700, '#c8bc98', 0.55); for (let q = 0; q < 5; q++) { const a = q * 1.2566; s += _pfC(x + Math.cos(a) * 1.500, y + Math.sin(a) * 1.500, 1.100, '#ffffff'); } s += _pfC(x, y, 0.800, '#f2b33d'); } return s; }
   const wrap = 'M35.4 73.6 Q50 81.4 64.6 73.6 L65.6 80.6 Q50 89.4 34.4 80.6 Z', end = 'M55.4 82.4 L58.6 99 L66 97.6 L62.2 80.6 Z';
   switch (kind) {
