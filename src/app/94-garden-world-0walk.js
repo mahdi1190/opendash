@@ -1946,6 +1946,7 @@ function _gwSavedPos() {
     if (GARDEN_MAP6) { const q = tagged && current && (current.pl === 1 || current.pl === 2) ? current.pl : 0; if (q !== _m6.pl) { _m6.pl = q; _gw.gq = null; } }
     // A raw legacy foot becomes a current foot only after the real new coast,
     // solids and current owned access have accepted or relocated it.
+    if (GARDEN_MAP6 && _m6.pl === 1 && before && _m6Data().under && !_gwFree(before.x, before.y)) { let best = null, bd = 1e9; for (const l of gardenLinks()) if (l.under) { const d = Math.hypot(l.b.x - before.x, l.b.y - before.y); if (d < bd) { bd = d; best = l; } } if (best) { _m6.pl = 0; _gw.gq = null; before.x = best.a.x; before.y = best.a.y; before.pl = 0; } }   // (the rooms under the ground were built anew: you wake at the top of the nearest stair)
     const point = _gwRestorePosition(before); if (!point) return null;
     _gw.positionLayout = key;
     if (!tagged || point.x !== before.x || point.y !== before.y) {

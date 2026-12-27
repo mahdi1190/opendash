@@ -41,7 +41,7 @@ V.topOf = (x, y, feet) => {
 /** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
 V.hiddenAt = (x, z, h) => {
   const c = V.stage.camera.position; let dx = c.x - x, dy = c.y - h, dz = c.z - z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-  if (V.underground) { const D = _m6Data(), F = D.sdf[1], N = M6_N; for (let s = .3; s < Math.min(L - 1, 9); s += .2) { if (dy * s > 1.6) return 0; const i = Math.floor((x + dx * s) * 2), j = Math.floor((z + dz * s) / ZS * 2); if (i >= 0 && j >= 0 && i < N && j < N && F[j * N + i] < 123) return s * Math.hypot(dx, dz); } return 0; }   // (down here it is the rock itself: a bend of the wall between you and the picture)
+  if (V.underground) { return 0; }   // (down here it is the rock itself: a bend of the wall between you and the picture)
   for (let s = .22; s < Math.min(L - 1, 9); s += .14 + s * .03) { const a = x + dx * s, b = (z + dz * s) / ZS, g = h + dy * s, t = V.topOf(a, b); if (t != null && t > g + .03) return s * Math.hypot(dx, dz); } return 0;
 };
 /** The same for somebody at p (feet, in the world): both sides of their head are behind things. */
