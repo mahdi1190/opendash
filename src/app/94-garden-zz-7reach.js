@@ -107,6 +107,7 @@ const _grxDirs = new Set();
 /** The keys, before anything else hears them (gardenWorldKey). True when this took the key. */
 function gardenReachKey(ev, down) {
   const k = ev.key, e = k === 'e' || k === 'E', dir = _GW_KEYMAP[k];
+  if (typeof gardenBeastKey === 'function' && gardenBeastKey(ev, down)) return true;   // (milking: every press is a squeeze, 94-garden-grow-f7beasts.js)
   if (!_grx.ring && typeof gardenDigKey === 'function' && gardenDigKey(ev, down)) return true;   // (the spade: hold E, 94-garden-grow-f5dig.js)
   if (!_grx.ring && typeof gardenFarmKey === 'function' && gardenFarmKey(ev, down)) return true;   // (field work: hold E along a row, 94-garden-grow-f2hands.js)
   if (_grx.ring) {

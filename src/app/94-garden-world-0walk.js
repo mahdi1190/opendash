@@ -861,7 +861,7 @@ const GW_CLEAR = 0.07;                                // planning keeps this muc
 function _gwFree(x, y, m) {
   const fx = GW_FOOT.x + (m || 0), fy = GW_FOOT.y + (m || 0);
   return _gwFootCells(x, y, fx, fy)
-    && !_gwSolidHit(x, y, fx, fy) && gardenWonderWalkFine(x, y, fy, m) && !(_gw.folkSolid && gardenFolkBlocks(x, y));   // (one of the folk in the way, 94-garden-wonder-0vale-folk.js)   // (over the lake: the island's shape and the line of stones, not whole cells)
+    && !_gwSolidHit(x, y, fx, fy) && gardenWonderWalkFine(x, y, fy, m) && !(_gw.folkSolid && gardenFolkBlocks(x, y)) && !(typeof gardenBeastBlocks === 'function' && gardenBeastBlocks(x, y));   // (one of the folk in the way, 94-garden-wonder-0vale-folk.js)   // (over the lake: the island's shape and the line of stones, not whole cells)
 }
 /** Can the feet go in a straight line from a to b? (`m`: with that much room to spare.) Sampled finer than a corner can hide in. */
 function _gwLos(a, b, m) {
