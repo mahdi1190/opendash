@@ -165,4 +165,4 @@ const _gardenOtherWaters = (function () {
 })();
 function gardenOtherWaterShapes(model, options) { return _gardenOtherWaters.shapes(model, options); }
 function gardenOtherWaterLoops(model, options) { return _gardenOtherWaters.loops(model, options); }
-function gardenOtherWaterContains(x, y) { return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < GARDEN_WORLD.cols && y < GARDEN_WORLD.rows && gardenOtherWaterShapes().some(shape => (typeof gardenShorePrepared === 'function' ? gardenShorePrepared(shape) : shape).contains(x, y)); }
+function gardenOtherWaterContains(x, y) { return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x < GARDEN_WORLD.cols && y < GARDEN_WORLD.rows && gardenOtherWaterShapes().some(shape => (!shape.bounds || x > shape.bounds.x - 1 && y > shape.bounds.y - 1 && x < shape.bounds.x + shape.bounds.width + 1 && y < shape.bounds.y + shape.bounds.height + 1) && (typeof gardenShorePrepared === 'function' ? gardenShorePrepared(shape) : shape).contains(x, y)); }

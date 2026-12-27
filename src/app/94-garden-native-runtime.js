@@ -355,7 +355,7 @@ window.GardenNative = (function () {
         // collision snapshot here rather than rebuilding its revision per probe.
         _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs();
         try {
-          const opening = !!(s.turns && s.turns.length && window.GardenVale3D && GardenVale3D.covered());   // (what lives in the garden begins once its tables are there)
+          const opening = !!(!(s.turns && !s.turns.length) && window.GardenVale3D && GardenVale3D.covered());   // (what lives in the garden begins once its tables are there)
           for (let i = opening ? steps : 0; i < steps; i++) { _gwFishFrame(dt); _gwBugsFrame(dt); _gwPetFrame(dt); _gwSpritesFrame(dt); } if (typeof gardenLifeVisitFrame === 'function') gardenLifeVisitFrame(time); if (typeof _ptw !== 'undefined' && _ptw.on) _ptwFrame(time, true); if (s.world.flushDepth) s.world.flushDepth(); gardenHudFrame(); if (typeof gardenPoseFrame === 'function') gardenPoseFrame();
         } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
       }
@@ -405,7 +405,7 @@ window.GardenNative = (function () {
   }
   function firstTurns(s, model, rest) {
     const Q = []; if (typeof gardenReachReady === 'function') Q.push(() => (gardenReachReady(20) ? 0 : 1)); if (typeof _gldFindCells === 'function' && !model.visit) Q.push(() => (_gldFindCells(20) ? 0 : 1));
-    Q.push(() => { if (typeof gardenAffordThings === 'function') gardenAffordThings(); }, ...rest, () => { if (typeof gartActNearby === 'function') gartActNearby(); });
+    Q.push(() => (typeof gardenAffordReady !== 'function' || gardenAffordReady(20) ? 0 : 1), ...rest, () => { if (typeof gartActNearby === 'function') gartActNearby(); });
     s.turns = Q; if (s.turnT) clearTimeout(s.turnT); const go = () => { s.turnT = 0; if (s.dead || live !== s) return; const f = s.turns[0]; if (!f) return; let again = 0; try { again = f(); } catch (error) { console.error('[garden] painting the page round the garden', error); } if (again !== 1) s.turns.shift(); if (s.turns.length) s.turnT = setTimeout(go, 0); }; s.turnT = setTimeout(go, 0);
   }
   function sync(model) {
@@ -584,6 +584,7 @@ window.GardenNative = (function () {
     let i = 0;
     const step = () => {
       if (s.dead) return;
+      if (s.turns && s.turns.length) { setTimeout(step, 10); return; }   // (the tables they all read are being made: firstTurns)
       const f = parts[i++]; if (!f) { then(); return; }
       if (s.world && !inRoom()) { _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs(); try { f(); } catch (error) { /* the first frame of play does it */ } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; } }
       setTimeout(step, 0);

@@ -46,8 +46,12 @@ V.readyPass = function () {
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
   const t0 = performance.now(); for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
     if (in1 || (V.t || 0) - w.t > 25) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
-  const P = r.info.programs; if (P.length !== pinned) { for (const p of P) if (!p.kept) { p.kept = 1; p.usedTimes++; } pinned = P.length; }
+  const P = r.info.programs; if (P.length !== pinned) { for (const p of P) if (!p.kept) { p.kept = 1; p.usedTimes++; watch(p); } pinned = P.length; }
 };
+/** A program that is drawn with before anybody got to know it stops the picture: who they were, and for how long (V.readyLate). */
+V.readyLate = []; function watch(p) { if (p.met) return; const g = p.getUniforms; p.getUniforms = function () { p.getUniforms = g; if (p.met) return g.call(p); const t0 = performance.now(), u = g.call(p), d = performance.now() - t0; met.add(p); p.met = 1; if (d > 4) V.readyLate.push([p.cacheKey.split(',').pop() || p.name || p.type, Math.round(d), Math.round(t0)]); return u; }; }
+/** Ask for the programs of what hangs under o, and wait until the card has them and they are known. */
+V.readyFor = async function (o, most) { V.readySoon(o); const r0 = S.r, t0 = performance.now(); while (S.r === r0 && r0.info.programs.some(p => !p.isReady()) && performance.now() - t0 < (most || 8000)) await new Promise(f => setTimeout(f, 60)); if (S.r !== r0) return false; await V.caughtUp(); if (S.r === r0) await meet(() => S.r !== r0); return S.r === r0; };
 /** When the card has done all it has been given so far. (Any question put to it before that makes the whole page wait for the answer.) */
 V.caughtUp = (most) => new Promise(done => { const g = S.r && S.r.getContext(), t0 = performance.now(); if (!g || g.isContextLost()) return done(0); const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); const look = () => { if (!S.r || g.isContextLost() || g.getSyncParameter(s, g.SYNC_STATUS) === g.SIGNALED || performance.now() - t0 > (most || 8000)) { g.deleteSync(s); done(performance.now() - t0); } else setTimeout(look, 6); }; setTimeout(look, 0); });
 /** Get to know every program that is there: its first use asks the card a dozen things, so it is done while the card is idle, a few at a time. */
