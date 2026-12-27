@@ -356,8 +356,8 @@ MARCHER: Get on with it!
 PIERS: It's only a door.
 @wait 1.4
 ~ And then he sits down, on the wet step, all at once, like something that's been put down. Hedda sits down by him. She does up his top button. It's black.
-@pose piers sit
-@pose hedda sit
+@pose piers ground
+@pose hedda ground
 @wait 1.6
 @black on
 `);
