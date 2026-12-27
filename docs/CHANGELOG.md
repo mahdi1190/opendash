@@ -10,6 +10,25 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.4.0] - 2026-12-27
+
+### Added
+- **Glide on your umbrella.** Jump off anything high and press Space again in the air. The arrows steer, Shift goes faster, Space shuts it and you drop. Chimney smoke lifts you, tree tops bounce you, and you land on whatever is below: grass, a roof or the sea. Running off a cliff with Space opens it at once, and you can push off a rock face you are climbing.
+- **Feathers on the wind.** A few lines of them hang in the air off high places each day. Catch a whole line in one glide for coins. Your longest glide is kept.
+- **Lean on any wall**, from the hold-E ring.
+- **Hop in under a waterfall** and stand in it.
+
+### Changed
+- **The ground up close.** Every paving stone is its own, with moss in the joints and grit on the paths. Cliffs have ledges, snow drifts, leaves gather, and the sea is deeper, with swell, white tops and glitter.
+- **Hands meet what they hold.** Pumps, wheels, handles, bells and ropes move with your hands on them, and signs are read facing them.
+- **The camera rises over a roof that comes between you**, and comes down again when the way is clear.
+
+### Fixed
+- Houses on your side of the view no longer lose their roofs.
+- The clear opening round you sits in the right place when you stand on a roof.
+- Walks no longer snag on the corners of things.
+- A friend whose figure had fallen far behind is put back where they are.
+
 ## [3.3.0] - 2026-12-27
 
 ### Added
