@@ -49,12 +49,12 @@ function _gfdTarget(id) {
   const near = (L) => { let b = null, bd = 1e9; for (const q of L) { const d = Math.hypot(q.x - _gw.px, (q.y - _gw.py) * .8); if (d < bd) { bd = d; b = q; } } return b && { x: b.x, y: b.y, id: b.id, key: b.key }; };
   if (id === 'dig') { const L = gardenDigSpots().filter(s => !s.hidden), had = _gfd.tgt && L.find(s => s.key === _gfd.tgt.key); return had || near(L); }
   if (id === 'bug') { const L = [..._gw.bugs.values()].filter(b => !b.hidden && b.state !== 'gone' && gardenWalkable(Math.floor(b.x), Math.floor(b.y))), had = _gfd.tgt && L.find(b => b.id === _gfd.tgt.id && Math.hypot(b.x - _gfd.tgt.x, b.y - _gfd.tgt.y) < 5); return had || near(L); }
-  if (id === 'folk') { const ok = (q) => !q.id.startsWith('p-') && !_ctyMem(q.id).f && !_gfd.met.has(q.id); let L = cityOut(_gw.px, _gw.py, 34).filter(ok); if (!L.length) L = cityOut(_gw.px, _gw.py, 85).filter(ok), had = _gfd.tgt && L.find(q => q.id === _gfd.tgt.id); return had || near(L); }
+  if (id === 'folk') { const ok = (q) => !q.id.startsWith('p-') && !_ctyMem(q.id).f && !_gfd.met.has(q.id); let L = cityOut(_gw.px, _gw.py, 34).filter(ok); if (!L.length) L = cityOut(_gw.px, _gw.py, 85).filter(ok); const had = _gfd.tgt && L.find(q => q.id === _gfd.tgt.id); return had || near(L); }
   return { x: _gw.px, y: _gw.py };
 }
-const GFD_TOOL = Object.freeze({ till: 'till', sow: 'seeds', water: 'can', dig: 'spade', bug: 'net' });
+const GFD_TOOL = Object.freeze({ till: 'till', sow: 'seeds', water: 'can', bug: 'net' });
 /** The step's tool was put away: the key that brings it back. */
-function _gfdAway(id) { const w = GFD_TOOL[id], now = performance.now(); if (!w || !_gfd.wait || gardenB2RingTool() === w) { _gfd.away = 0; return ''; } _gfd.away = _gfd.away || now; if (now - _gfd.away < 1800) return ''; const L = gardenB2Tools(), i = L.findIndex(t => t.id === w); return i < 0 ? '' : `<kbd>${i + 1}</kbd> ${esc(L[i].name)}`; }
+function _gfdAway(id) { const w = GFD_TOOL[id], now = performance.now(); if (!w || !_gfd.wait || gardenB2RingTool() === w) { _gfd.away = 0; return ''; } _gfd.away = _gfd.away || now; if (now - _gfd.away < 1800) return ''; const L = gardenB2Tools(), i = L.findIndex(t => t.id === w); return i < 0 ? '' : `Press <kbd>${i + 1}</kbd> for the ${esc(L[i].name.toLowerCase())}`; }
 /** The tool for it, put in your hand once. */
 function _gfdTool(id) {
   if (id === 'till') gardenB2PickTool('till'); else if (id === 'water') gardenB2PickTool('can'); else if (id === 'dig') gardenB2PickTool('spade'); else if (id === 'bug') gardenB2PickTool('net'); else if (id === 'folk') gardenB2PickTool('hands');
