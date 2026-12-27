@@ -39,7 +39,7 @@ export const ROWS = [
   // the upper row, looking over the roofs of the lower one at the sea
   north('ua', 283.1, 300, UF, UE, 'lr', [[3.4, 'narrow', 2, H, 'Windy Corner', o({ garden: 1 })], [3.4, 'bell-gable', 2, H, 'The Widow Tregear', o()], [3.4, 'narrow', 3, 'weaver', 'Itch', o()], [3.4, 'bell-gable', 2, H, 'Net Curtains', o()], [3.4, 'corner-turret', 3, 'post', 'The Post, Weather Permitting', o({ side: 1 })]]),
   north('ub', 262, 275.6, UF, UE, 'lr', [[3.4, 'bell-gable', 2, 'bakery', 'Stargazy', o()], [3.4, 'narrow', 2, H, 'Three Chimneys, One Fire', o()], [3.4, 'bell-gable', 2, H, 'Gull’s Opinion', o()], [3.4, 'narrow', 2, H, 'Low Beam', o({ garden: 1 })]])];
-export const MARKS = [['chapel', 'wenna-chapel', S1, 286.95, 180, 'Saint Wenna’s Chapel', [4.4, 4.2]], ['lighthouse', 'harbour-light', 275.4, TIP + 1.7, 0, 'The Harbour Light', [3, 3]]];
+export const MARKS = [['chapel', 'wenna-chapel', S1, 286.95, 180, 'Saint Wenna’s Chapel', [4.4, 4.2]], ['lighthouse', 'harbour-light', 275.4, TIP + 1.7, 0, 'The Harbour Light', [3.8, 3.8]]];
 export const EDGES = [['quay', [[261, 277], [261, TIP], [277.6, TIP], ...RIM, [300.4, 266.2], [300.4, 277]]]];
 export const STAIRS = [{ id: 'the-penance', from: [S1, QF(S1) + .1], to: [S1, UB(S1)], w: 2.4 }, { id: 'gutting-steps', from: [S2, QF(S2) + .1], to: [S2, UB(S2)], w: 2.2 }, { id: 'boat-steps', from: [281, 272.6], to: [281, 273.9], w: 2 }];
 export const TREES = [['pine', 261, 287.8], ['pine', 301, 281], ['apple', 283.9, 290.4], ['apple', 270.6, 290.4]];

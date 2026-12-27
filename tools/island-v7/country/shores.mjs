@@ -31,7 +31,7 @@ export const PLACES = [
   { id: 'nest-lawn', name: 'The Heronry', poly: [[357, 256.6], [360, 255.6], [364.4, 256], [366, 258.4], [363.4, 260], [358.4, 259.4]], floor: 'lawn', border: 0 }];
 
 export const MARKS = [
-  ['lighthouse', 'other-light', 329.2, 284.2, 90, 'The Other Light', [3, 3]],
+  ['lighthouse', 'other-light', 329.2, 284.2, 90, 'The Other Light', [3.8, 3.8]],
   ['shipwreck', 'the-wreck', 243.7, 251.9, 290, 'The Punctual', [4, 2]]];
 
 export const PLANTS = [

@@ -5,8 +5,8 @@ const SQ = city(126, 128.2), S = 0, W = 90, N = 180, E = 270;
 /* ---------- in the city: exact places on the plan ---------- */
 export const CITY = [
   // Market Square
-  ['notice-board', 'notice-board', 125.6, 121, S], ['bellmans-step', 'bellmans-step', 122.6, 120.4, S, 'The Bellman’s Step'], ['ld-cross', 'ld-cross', 119.4, 129.4, S], ['market-stall', 'market-stall', 116.2, 124.4, S], ['craft-bench', 'craft-bench', 119.8, 124.4, S], ['ld-sign-c', 'ld-finger', 113.6, 120.8, S], ['post-box', 'post-box', 139.2, 130, W], ['field-journal', 'field-journal', 113.4, 137.8, E],
-  ['p-stocks', 'stocks', 132.6, 121.4, S], ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 122.4, 136.6, N], ['p-draughts-table', 'draughts-table', 131.2, 133.4, S], ['p-photo-board', 'photo-board', 118.4, 136.8, N], ['p-music-stand', 'music-stand', 132.8, 125.2, S], ['p-hanging-sign', 'hanging-sign', 113.4, 127.2, E], ['p-peep-box', 'peep-box', 115.4, 137.2, N],
+  ['notice-board', 'notice-board', 125.6, 121, S], ['bellmans-step', 'bellmans-step', 122.6, 120.4, S, 'The Bellman’s Step'], ['ld-cross', 'ld-cross', 119.4, 129.4, S], ['market-stall', 'market-stall', 116.2, 124.4, S], ['craft-bench', 'craft-bench', 122.9, 125.7, S], ['ld-sign-c', 'ld-finger', 113.6, 120.8, S], ['post-box', 'post-box', 139.4, 126.9, W], ['field-journal', 'field-journal', 113.4, 137.8, E],
+  ['p-stocks', 'stocks', 132.6, 121.4, S], ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 122.4, 136.6, N], ['p-draughts-table', 'draughts-table', 131.2, 133.4, S], ['p-photo-board', 'photo-board', 118.4, 136.8, N], ['p-music-stand', 'music-stand', 134, 122.4, S], ['p-hanging-sign', 'hanging-sign', 113.4, 127.2, E], ['p-peep-box', 'peep-box', 115.4, 137.2, N],
   // the makers' yards and the shipyard
   ['p-anvil', 'anvil', 92.6, 145.4, N], ['p-grindstone', 'grindstone', 90.6, 145.3, N], ['p-kiln', 'kiln', 85.6, 153.8, S], ['p-potters-wheel', 'potters-wheel', 87.6, 153.8, S], ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 92, 164.4, 200], ['p-loom', 'loom', 91, 153.8, S],
   // the quays
