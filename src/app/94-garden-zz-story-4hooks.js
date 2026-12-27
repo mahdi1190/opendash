@@ -63,12 +63,13 @@ function _usWrap() {
   if (typeof _glsShoot === 'function') _glsShoot = after(_glsShoot, () => usJob('photo'));
   if (typeof gardenPhotoOpen === 'function') gardenPhotoOpen = after(gardenPhotoOpen, () => usJob('photo'));
   if (typeof gartActRun === 'function') gartActRun = after(gartActRun, (r, a) => { if (!r) return; const id = a[0]; if (id === 'read' || id === 'look') usJob('read'); else if (id === 'sit') usJob('walk'); else if (id === 'photo') usJob('photo'); });
-  if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'us') { _usHostIn(ev); return; } const r = f.apply(this, arguments); if (ev && ev.k === 'leave') _usGuestLeft(); return r; }; }
+  if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'us') { _usHostIn(ev); return; } const r = f.apply(this, arguments); if (ev && ev.k === 'leave') _usGuestLeft(); else if (ev && ev.k === 'join' && !ev.lookOnly) for (const o of _usRoster()) _usTell(o, ev.f); return r; }; }
   if (typeof _glvEvent === 'function') { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'us') { _usGuestIn(ev); return; } return f.apply(this, arguments); }; }
   if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { rows.push(..._usActRows(px, py)); } catch (e) { console.error('[story]', e); } return rows; }; }
   if (typeof _usFolkWrap === 'function') _usFolkWrap(after);
   /* eslint-enable no-func-assign */
 }
+queueMicrotask(() => { try { _usWrap(); } catch (e) { console.error('[story] could not begin', e); } });   // (listening from the start: a module begins when the 3D world has time for it, and what a friend said until then was lost)
 /** A friend went home in the middle of something: the scene no longer waits for them. */
 function _usGuestLeft() { const here = new Set(_usGuests().map(g => g.tag)); for (const t of [..._us.on.keys()]) if (!here.has(t)) _us.on.delete(t); const L = _usp.lead; if (L) { for (const t of [...L.in]) if (t !== 'host' && !here.has(t)) L.in.delete(t); if (!L.in.size) _usp.lead = null; } for (const o of _usRoster()) _usTell(o); }
 
