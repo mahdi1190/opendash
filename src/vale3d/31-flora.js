@@ -102,7 +102,7 @@ V.plantRules = {
   shore: [['thrift', 4, 6, .4], ['moorgrass', 4, 6, .6], ['thistle', .8, 6, .25], ['daisy', .8, 7, .25]],
   alpine: [['cushion', 4, 5, .45], ['gentian', 3, 5, .35], ['edelweiss', 2, 5, .3], ['tuft', 2, 5, .5], ['moorgrass', 2, 6, .4]],
 };
-const DENSE = { wood: .5, edge: .62, meadow: .42, hedge: .8, bank: .62, shallow: .55, moor: .66, scarp: .55, shore: .4, alpine: .42 };
+const DENSE = { wood: .85, edge: .8, meadow: .6, hedge: .8, bank: .62, shallow: .55, moor: .66, scarp: .55, shore: .4, alpine: .42 };
 let hedgeAt = null;
 /** Ground as a plant sees it. */
 V.habitat = (x, y) => {
