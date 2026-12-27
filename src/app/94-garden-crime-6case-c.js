@@ -420,7 +420,7 @@ crScene('hush-7', { heavy: 1, title: 'The sum', place: 'cr-watch-house', back: '
   @cast magistrate 0 -2.9 sit
   @cast thacke -2.0 .9 folded
   @cast nessa 2.2 .6 notes
-  @cast tamsin -3.0 1.6 sit
+  @cast tamsin -3.0 2.0 benched
   @cam wide magistrate 2
   @snd gavel
   ?f:kit=turned

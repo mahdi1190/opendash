@@ -322,7 +322,7 @@ crScene('sgt-5', { heavy: 1, title: 'It opens like a door', place: 'cr-mission',
 @wait 2.8
 @off plumm
 @off clemence
-@pose dray sit
+@pose dray benched
 @cam two dray 1.6
 @face dray me
 DRAY: You came for the Magnificat. I'm touched. Most people only come to be seen.
@@ -376,7 +376,7 @@ DRAY: So. Tuesday. You've got bits of paper, and I've got a desk. I've a file on
 
 crScene('sgt-6', { heavy: 1, title: 'Within the scope', place: 'cr-court', back: 'cr-court', hour: 10, who: ['thacke', 'dray', 'nessa'], ask: 'nessa', ends: ['sergeant', () => _crSgtEnd()], skip: 'The inquiry sat for one day. It heard what there was to hear.' }, `
 @cast magistrate 0 -2.9 sit
-@cast counsel 1.3 1.0 idle
+@cast counsel 1.3 1.0 notes
 @cast dray 3.0 -.9 sit
 @cast thacke -1.6 1.2 idle
 ?f:nessa=stood
@@ -385,7 +385,7 @@ crScene('sgt-6', { heavy: 1, title: 'Within the scope', place: 'cr-court', back:
 ?f:plumm=spoke
   @cast plumm -3.6 1.0 idle
 ?end
-@cast tull 3.4 2.0 sit
+@cast tull 3.4 2.0 benched
 @me
 @cam wide magistrate 3
 ~ The inquiry's at ten. There's a jug of water. There's one glass.
@@ -477,16 +477,17 @@ COUNSEL: It was felt to be tidier.
   @wait 1.6
   ~ Nobody answers him. It's a good question, and it's come from the wrong man.
   THACKE: The badge, Colm.
+  @go counsel 1.6 -.3 1.6
   ~ He's got it off before she's finished. He gives it a rub with his sleeve, the way he did with the hat, and puts it down in front of her.
   @pose dray hatoff
-  @go dray .2 2.0 5
+  @go dray 2.2 2.2 5
   @wait 2.8
   @cam two tull 1.8
   @face tull dray
   ~ He stops by Abram Tull. For a moment it looks as though he's going to say something.
   TULL: Have you got a receipt for that?
   @wait 2.2
-  @go dray 4.6 2.2 3
+  @go dray 4.6 2.9 3
   @flag dray out
 ?else
   MAGISTRATE: The inquiry finds that there were, on occasion, shortcomings in the keeping of records. It commends the sergeant for a quiet year.

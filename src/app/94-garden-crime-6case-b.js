@@ -647,8 +647,8 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
   @cast merridew 2.9 -.9 sit
   @cast lilyc -3.0 -.9 idle
   @cast nadiac -1.3 1.1 notes
-  @cast rufus -3.6 2.0 sit
-  @cast pearl -2.8 2.0 sit
+  @cast rufus -3.6 2.0 benched
+  @cast pearl -2.8 2.0 benched
   @cast nessa 3.4 2.0 idle
   @me
   @black off

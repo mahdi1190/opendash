@@ -3,13 +3,14 @@
    stories need, and the ones who are on the street now (crStreetList: worked out from the clock, the same for every player).
      V.folkSpec('person', _, who)   a person's body, so that the story's stage hand (86-story.js) can cast them like anybody else
      V.crimeAt(back, mark)          where on the canvas a thing of a set is, for the hands of a case
-     poses: dead fallen slump onside shoveat strike cuffed holdarm sing folded rail firstaid torch bangdoor hatoff carrysack notes
+     poses: benched (sits where the room has a bench: no stool comes) dead fallen slump onside shoveat strike cuffed holdarm sing folded rail firstaid torch bangdoor hatoff carrysack notes
    Nearest bodies only, one made at a time, all of them given back when you walk away.
    ============================================================ */
 {
 const sin = Math.sin, pos = (x) => Math.max(0, x), pose = V.pose;
 pose('dead', { still: 1, ex: 'shut', set: { air: 1, flat: 0, hipRx: -1.53, hipRz: .16, R: [-.33, .3, -.05], L: [.16, .02, .13], eR: -1.1, eL: .5, lLz: .2, lRz: -.1, lRx: -.42, sR: .85, kL: .5, kR: .6, hy: .72, hz: .12 }, f(A, t, a) { A.hipY = .08 - a.o.leg; A.eye = 0; } });
 pose('fallen', { still: 1, ex: 'shut', set: { air: 1, flat: 0, hipRx: -1.5, R: [-.2, .1, .12], L: [.14, .3, .1], eR: -.5, eL: .7, lLx: -.7, sL: 1.2, lRx: -.5, sR: 1.05, lLz: .16, lRz: .12, hy: -.5 }, f(A, t, a) { A.hipY = .09 - a.o.leg; A.tx = .1 + sin(t * .9) * .012; A.eye = .12; } });
+pose('benched', { on: 'sit', still: 1, ex: 'calm', set: {} });
 pose('slump', { still: 1, ex: 'sad', set: { lLx: -1.52, lRx: -2.42, sL: .05, sR: 1.84, lLz: .2, lRz: -.06, air: 1, tx: .16, hx: .62, hz: .16, R: [-.2, .02, .06], L: [.2, .02, .08], kL: .3 }, f(A, t, a) { A.hipY = .075 - a.o.leg; A.tx += sin(t * .8) * .012; A.eye = .25; } });
 pose('onside', { still: 1, ex: 'shut', set: { air: 1, flat: 0, hipRx: -1.53, hipRy: 1.28, R: [-.02, .3, .24], L: [.1, .42, .16], eR: -.4, eL: .9, lLx: -.35, sL: .5, lRx: -1.15, sR: 1.35, kL: .5, kR: .4, hz: -.1, hx: .1 }, f(A, t, a) { A.hipY = .125 - a.o.leg; A.tx = .08 + sin(t * .8) * .014; A.eye = .1; } });
 pose('shoveat', { quick: 24, d: 1.6, ex: 'effort', k: [[0, { tx: .05, R: [-.1, .3, .14], L: [.1, .3, .14], lLx: 0, lRx: 0 }], [.2, { tx: -.1, R: [-.12, .33, .06], L: [.12, .33, .06] }], [.36, { tx: .34, R: [-.08, .36, .34], L: [.08, .36, .34], lLx: -.5, sL: .3, lRx: .38, sR: .3, wR: -.8, wL: -.8 }], [1, { tx: .05, R: [-.1, .3, .14], L: [.1, .3, .14], lLx: 0, sL: 0, lRx: 0, sR: 0 }]] });
