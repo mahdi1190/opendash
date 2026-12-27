@@ -289,7 +289,9 @@ function valeFolkWalkSecs(a, b, speed) { return !a || !b ? 0 : _vfD(a, b) * 1.35
 /** Plan everyone's day together. ctx: { day ('YYYY-MM-DD'), seed (the garden's id), season, weekday (0 Sunday), rain, snow, homes (Map id ->
  *  thing), plus the finder's ctx (things, spots, door, ground, public, open, walkable) }. Returns Map id -> entries, sorted by t0, covering
  *  the day from its night block's end (the early hours) to the next night: minutes 0 .. 1440 (night wraps). Pure and deterministic. */
-function valeFolkPlanAll(rows, ctx) {
+function valeFolkPlanAll(rows, ctx) { const G = valeFolkPlanSteps(rows, ctx); let r; do r = G.next(); while (!r.done); return r.value; }
+/** The same, one errand of the day at a time. */
+function* valeFolkPlanSteps(rows, ctx) {
   const plans = new Map(), book = ctx.book || new Map();   // key -> [[t0, t1]] (ctx.book: shared, so one villager at a time can be planned over several frames)
   const H = VALE_BLOCK_HOURS[ctx.season] || VALE_BLOCK_HOURS.spring;
   const isBooked = (key, t0, t1) => (book.get(key) || []).some(([a, b]) => a < t1 + 6 && b > t0 - 6);   // (6 min each side: the starts are jittered by up to 4 after booking)
@@ -307,7 +309,7 @@ function valeFolkPlanAll(rows, ctx) {
       // (round 2) a routine, not pacing: one thing a block, two in a long one (over three and a half hours), each held for its share of
       // the block; "the same again" stays on the same spot. The owner found 30 to 45 short trips a day aimless.
       let t = b0, guard = 0; const nIn = b1 - b0 > 210 ? 2 : 1; let used = 0, lastId = '';
-      while (t < b1 - 4 && guard++ < 8) {
+      while (t < b1 - 4 && guard++ < 8) { yield;
         const RB = (typeof valeWeekBlock === 'function' && valeWeekBlock(row, blk, fctx)) || R[blk];   // (folk3: market day, the cards, a festival: 94-garden-folk3-2week.js)
         let id = _vfPick(RB || [['home', 1]], ctx, rng) || 'home';
         if (used && blk === 'night' && lastId === 'sleep' && !row.nocturnal) id = 'sleep'; else if (used && id === lastId) { const alt = (RB || []).filter(c => c[0] !== lastId); if (alt.length) id = _vfPick(alt, ctx, rng) || id; }
@@ -320,7 +322,7 @@ function valeFolkPlanAll(rows, ctx) {
         if (ctx.away && ctx.away.has(row.id) && VALE_ACTIVITIES[id] && VALE_ACTIVITIES[id].q.home) id = offBlk || (id === 'sleep' && !row.nocturnal) ? 'sleep' : (_vfPick([['sitout', 3, 'dry'], ['look', 3], ['wander', 1], ['shelter', 3, 'rain']], ctx, rng) || 'look');   // (round 2: a seat, a view near the way home, now and then a stroll; not pacing)
         if (VALE_ACTIVITIES[id] && VALE_ACTIVITIES[id].round) {   // a round: short stops one after another, for the block's share
           const RA = VALE_ACTIVITIES[id], end = used + 1 >= nIn ? b1 : Math.min(b1, t + Math.round((b1 - b0) / nIn * (0.8 + rng() * 0.4))), skip = new Set(); let n = 0, q0 = t;
-          while (n < RA.round && q0 < end - 3) {
+          while (n < RA.round && q0 < end - 3) { yield;
             let sp = null; const len = Math.round(RA.d[0] + rng() * (RA.d[1] - RA.d[0])); sp = valeFolkFind(RA.q, fctx, { rng, from: at, near: n > 0, who: row.id, skip, booked: (key) => isBooked(key, q0, q0 + len + 4) }); if (!sp && skip.size > 3) { skip.clear(); sp = valeFolkFind(RA.q, fctx, { rng, from: at, near: true, who: row.id, skip: new Set(out.length ? [out[out.length - 1].spot.src] : []), booked: (key) => isBooked(key, q0, q0 + len + 4) }); } if (!sp) break; skip.add(sp.src);   // (all of them done: round again)
            
             const walk = valeFolkWalkSecs(at, sp, speed), q1 = Math.min(end, q0 + len + Math.ceil(walk / 60)); if (q1 - q0 < 3) break;
