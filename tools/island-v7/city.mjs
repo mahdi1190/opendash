@@ -35,7 +35,7 @@ export function cityH(x, z) {
   if (x < 98 && z > 146) return mix(3.9, 1.3, (z - 147) / 13);                                             // the makers' yards run down to the slips
   if (z >= 149.9) return mix(2, 1.3, (z - 151) / 12);                                                      // the lower town
   if (z >= 139 && x >= 112.4 && x <= 121) return mix(3.8, 2.5, (z - 139) / 7.5);                           // South Street coming down to its bridge
-  if (z >= 119.4) return x < 112 ? mix(4.4, 3.8, (x - 84) / 28) : 3.8;                                     // the square, West Street, the makers
+  if (z >= 119.2) return x < 112 ? mix(4.4, 3.8, (x - 84) / 28) : 3.8;                                     // the square, West Street, the makers
   const hx = highX(z), hh = highH(z);
   if (x > hx + 3.2) return z < 107.7 ? 4.9 : z > 113.6 ? mix(hh, 3.8, .5) : mix(hh, 4.5, (x - hx - 3.2) / 10);   // Theatre Place
   if (x > hx - 3.4) return hh;                                                                             // High Street

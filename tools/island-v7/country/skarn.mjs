@@ -103,7 +103,7 @@ export const THINGS = [
   // the Long Spruces: the burners' clearing, the great larch, the place where the wall begins
   ['campfire', 115.4, 100, 0], ['long-bench', 117.6, 99.8, 270], ['long-bench', 115, 98.4, 0], ['log-pile', 119.6, 98.6, 60], ['log-pile', 118.4, 96.8, 60], ['stump', 113.4, 98.8, 0], ['long-bench', 98.8, 100.2, 200], ['finger-post', 107.6, 79.9, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['mushroom-ring', 97, 103.4, 0],
   // the castle: somebody still weeds the ditch
-  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.8, 138.8, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
+  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.2, 138.9, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
   // the moor: the fold's trough, the hut on wheels and its fire, the stones that walk to the ring
   ['trough', 100.6, 125.2, 340], ['campfire', 108.6, 130.4, 0], ['long-bench', 110.6, 131.2, 250],
   ...all('standing-stone', 0, [[82.4, 128.4, 20], [79.4, 127.4, 60], [75.8, 123.8, 10], [76.8, 129.8, 75], [73, 125.8, 40], [73.6, 131.2, 15]]),
