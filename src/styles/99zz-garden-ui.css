@@ -311,3 +311,17 @@ html.v3-talk .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-t { font-siz
 @container (max-width: 760px) { .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk { bottom: 84px; } }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-bub-btn.has-label { position: relative; overflow: visible; min-width: 66px; max-width: none; }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-bub-btn.has-label .gd-slotn { position: absolute; top: -7px; right: -7px; bottom: auto; min-width: 20px; height: 20px; font-size: 12px; line-height: 17px; color: var(--gu-wood-ink); background: var(--gu-wood-2); border: 1.5px solid var(--gu-card); border-radius: 999px; }
+
+/* ---------- looking round (94-garden-zz-7cam.js) ---------- */
+.gd-page .gd-stagebox.gd-looking, .gd-page .gd-stagebox.gd-looking canvas { cursor: grabbing !important; }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-viewtools .gd-rose { padding: 0; width: 44px; justify-content: center; }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-viewtools .gd-rose[hidden] { display: none; }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-viewtools .gd-rose svg { width: 30px; height: 30px; flex: none; }
+.gd-look { display: grid; gap: 7px; margin-bottom: 12px; }
+.gd-look[hidden] { display: none; }
+.gd-look .gd-camera-row { margin-bottom: 0; }
+.gd-look .gd-flip { transform: scaleX(-1); }
+.gd-look .gd-view-help { width: 100%; margin: 0; }
+.gd-look-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 14px; color: var(--gu-ink); cursor: pointer; }
+.gd-look-set input[type="range"] { width: 118px; accent-color: var(--gu-wood); }
+.gd-look-set input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gu-wood); }

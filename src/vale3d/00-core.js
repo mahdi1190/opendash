@@ -65,6 +65,8 @@ function paveTexture() {
 let _patchId = 0;
 /* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: whatever stands in the turned box uOpenB, w its turn), y = everything over this height goes, z = how far gone */
 U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
+/* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
+U.uAhead = { value: new THREE.Vector2(0, -.14) };
 const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0.) { if (abs(lot - oq.x) < .5) vOpen = oq.yz; } else { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003 && vWp.y > vOpen.x) { v3Cut = min(v3Cut, 1. - vOpen.y); if (v3Cut < .02) discard; }\n';
 function patch(mat, o) {
   o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);

@@ -181,7 +181,7 @@ const lerpYaw = (a, b, dt) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.
 /** The story's people who have no house in the vale yet: bodies instead of drawings. */
 function standing(dt, t) {
   const L = typeof usStandList === 'function' ? usStandList() : []; if (!L.length && !X.stand.size) return; const f = U.uFocus.value, seen = new Set();
-  for (const s of L) { if (Math.hypot(s.x - f.x, s.y * ZS - f.z) > 22 + S.cam.dist) continue; let r = X.stand.get(s.id); if (!r) { if (X.made > t - .4) continue; X.made = t; r = { a: make(s.id) }; X.stand.set(s.id, r); } seen.add(s.id); const card = s.S && V.live.sprites.get(s.S); if (card && card.a.root) card.a.root.visible = !r.a; if (!r.a) continue;
+  for (const s of L) { if (Math.hypot(s.x - f.x, s.y * ZS - f.z) > 22 + V.span(.4)) continue; let r = X.stand.get(s.id); if (!r) { if (X.made > t - .4) continue; X.made = t; r = { a: make(s.id) }; X.stand.set(s.id, r); } seen.add(s.id); const card = s.S && V.live.sprites.get(s.S); if (card && card.a.root) card.a.root.visible = !r.a; if (!r.a) continue;
     const near = Math.hypot(s.x - _gw.px, s.y - _gw.py) < 2.4, talking = typeof _wd !== 'undefined' && _wd.talk && _wd.talk.id === s.id; r.a.root.visible = !(X.shown && X.cast.has(s.id)); r.a.set({ x: s.x, y: s.y, yaw: near ? yawTo(s.x, s.y, _gw.px, _gw.py) : .15, speed: 0, pose: talking ? 'talk' : poseOf(s.pose) }); r.a.frame(dt, t); }
   for (const [id, r] of X.stand) if (!seen.has(id)) { if (r.a) r.a.remove(); X.stand.delete(id); }
 }

@@ -51,15 +51,15 @@ function scan() { const f = U.uFocus.value, r = 26 + C.dist * 1.3; for (const [k
 const flat = (B) => B.big && !(B.hand === true);
 /** How far from o along d (unit) the lens may go before a house: L at most. */
 function cast(ox, oy, oz, dx, dy, dz, L) { let best = L; const x1 = ox + dx * L, z1 = oz + dz * L; V.camBoxes.about(Math.min(ox, x1) - R, Math.min(oz, z1) - R, Math.max(ox, x1) + R, Math.max(oz, z1) + R, B => { if (!flat(B)) return; for (const r of B.rows) { if (inPoly(r.p, ox, oz)) continue; const p = oy > r.y0 && oy < r.y1 && inPoly(r.g, ox, oz) ? r.p : r.g, t = meet(p, r.y0 - 1, r.y1 + .1, ox, oy, oz, dx, dy, dz, best); if (t >= 0 && t < best) best = t; } }); return best; }
-/** The same for the ground, water, and a deck you stand under. */
-function earth(ox, oy, oz, dx, dy, dz, L) { let last = 0; const two = C.low && typeof gardenGroundTop === 'function' && !V.underground; for (let s = .3; s < L + .25; s += .35) { const t = Math.min(s, L), x = ox + dx * t, y = oy + dy * t, c = (oz + dz * t) / ZS; if (y < V.height(x, c) + .28 && t > .5) return Math.max(.5, last); if (two && dy > 0) { const h = gardenGroundTop(x, c, 2); if (h != null && oy < h - .1 && y > h - .5) return Math.max(.5, last); } last = t; } return L; }
-let hold = 0, yaw0 = 0, sideK = 0;
+/** The same for the ground and a deck you stand under. Rising ground only lifts the lens (91-cam.js stand()); it stops where the ground would come between. */
+function earth(ox, oy, oz, dx, dy, dz, L) { let last = 0, top = -9; const two = C.low && typeof gardenGroundTop === 'function' && !V.underground; for (let s = .3; s < L + .25; s += .35) { const t = Math.min(s, L), x = ox + dx * t, y = oy + dy * t, c = (oz + dz * t) / ZS; const g = V.height(x, c) - oy, k = Math.max(dy, (g + .32) / t); if (t > .5 && (top > k + .02 || k > .85 && k > dy)) return Math.max(.5, last); top = Math.max(top, (g + .1) / t); if (two && dy > 0) { const h = gardenGroundTop(x, c, 2); if (h != null && oy < h - .1 && y > h - .5) return Math.max(.5, last); } last = t; } return L; }
+let hold = 0, yaw0 = 0, sideK = 0, lowAt = -9;
 /** T: the point looked at, F: from there to the lens (unit), len: how far it would like to be. */
 V.camArm = (T, F, len, dt, cut) => {
-  C.low = !V.underground && (C.low ? C.pitch < .46 : C.pitch < .4); let L = len; const w = dt > 0 ? (C.yaw - yaw0) / dt : 0; yaw0 = C.yaw;
+  { const was = C.low; C.low = !V.underground && (C.low ? C.pitch < .46 : C.pitch < .4); if (C.low && !was) lowAt = cut ? -9 : V.t; } let L = len; const w = dt > 0 ? (C.yaw - yaw0) / dt : 0; yaw0 = C.yaw;
   if (C.low) { L = Math.min(cast(T.x, T.y, T.z, F.x, F.y, F.z, len), earth(T.x, T.y, T.z, F.x, F.y, F.z, len)); if (Math.abs(w) > .25 && !cut) for (const [a, k] of [[.2, .7], [.4, .4]]) { const c = Math.cos(a * Math.sign(w)), s = Math.sin(a * Math.sign(w)), x = F.x * c + F.z * s, z = F.z * c - F.x * s, l = cast(T.x, T.y, T.z, x, F.y, z, len); if (l < L) L = lerp(L, l, k); } }
   else if (C.wantPitch != null && !V.underground) L = earth(T.x, T.y, T.z, F.x, F.y, F.z, len);
-  const s = Math.max(0, len - L); if (cut) C.short = s; else if (s > C.short) { C.short += (s - C.short) * (1 - Math.exp(-dt * 26)); hold = V.t + .25; } else if (V.t > hold) C.short += (s - C.short) * (1 - Math.exp(-dt * 3.4)); return Math.max(.35, len - Math.min(C.short, len));
+  const s = Math.max(0, len - L); if (cut) C.short = s; else if (s > C.short) { C.short += (s - C.short) * (1 - Math.exp(-dt * (V.t - lowAt < .8 ? 8 * sstep(0, .45, V.t - lowAt) : 26))); hold = V.t + .25; } else if (V.t > hold) C.short += (s - C.short) * (1 - Math.exp(-dt * 3.6 * sstep(0, .45, V.t - hold))); return Math.max(.35, len - Math.min(C.short, len));
 };
 /** How much of a step to the side (R, unit) there is room for: over the shoulder, unless a wall is there. */
 V.camSideRoom = (T, D, m, dt) => { const l = m > .01 && C.low ? cast(T.x, T.y, T.z, D.x, 0, D.z, m + .1) : m, to = Math.max(0, Math.min(m, l - (l < m + .1 ? .06 : 0))); sideK += (to - sideK) * (1 - Math.exp(-(dt || .016) * (to < sideK ? 22 : 4))); return sideK; };
@@ -67,7 +67,8 @@ V.camSideRoom = (T, D, m, dt) => { const l = m > .01 && C.low ? cast(T.x, T.y, T
 /* ---------- which stand in the way ---------- */
 const PT = []; for (let i = 0; i < 40; i++) PT.push(new THREE.Vector3());
 function decide() {
-  const me = U.uHead.value, P = S.camera.position, d0 = Math.max(4, Math.min(30, C.dist)), low = C.low || V.cine === VB.cine && C.look < .4, on = V.playing && !V.underground && !(V.inside && V.inside.on) && (!V.cine || V.cine === VB.cine) && C.dist < 60 && !C.up; wanted = 0; if (!on) return; const until = V.t + .35;
+  const me = U.uHead.value, P = S.camera.position, d0 = Math.max(4, Math.min(30, C.dist)), low = C.low || V.cine === VB.cine && C.look < .4, on = V.playing && !V.underground && !(V.inside && V.inside.on) && (!V.cine || V.cine === VB.cine) && C.dist < 60 && !C.up; wanted = 0; if (!on) return; const until = V.t + .35; if (low && V.t - lowAt < .75) for (const B of OPEN) if (B.big && B.until > V.t) B.until = Math.max(B.until, V.t + .12);   /* (coming down into the street: the lens is out of the house before it shuts) */
+  
   // the points that must be seen: you from head to foot, and a ring of the ground round you (a wider one to keep a house open than to open it)
   let n = 0; const rx = Math.cos(C.yaw) * .28, rz = -Math.sin(C.yaw) * .28; PT[n++].set(me.x, me.y + 1.05, me.z); PT[n++].set(me.x, me.y + .3, me.z); PT[n++].set(me.x + rx, me.y + .7, me.z + rz); PT[n++].set(me.x - rx, me.y + .7, me.z - rz); const body = n; if (!low) for (const [k, m] of [[.17, 9], [.215, 11]]) for (let i = 0; i < m; i++) { const a = i / m * TAU + C.yaw, x = me.x + Math.sin(a) * d0 * k, z = me.z + Math.cos(a) * d0 * k, h = V.height(x, z / ZS); if (Math.abs(h - me.y) < 1.2) { PT[n].set(x, h + .3, z); PT[n++].w = k > .2 ? 1 : 0; } } const near = R + 1, m = d0 * .2;
   V.camBoxes.about(Math.min(P.x, me.x) - m, Math.min(P.z, me.z) - m, Math.max(P.x, me.x) + m, Math.max(P.z, me.z) + m, B => {

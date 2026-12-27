@@ -11,7 +11,7 @@
    ============================================================ */
 {
 const C = S.cam, LENS = 32, WIDE = 54, T16 = Math.tan(LENS * Math.PI / 360), LEVEL = .08, HIGH = 1.5, UP = -1.1, D2R = Math.PI / 180;
-Object.assign(C, { yaw: 0, wantYaw: 0, keyYaw: 0, pitch: .57, wantPitch: null, fov: LENS, side: 0, arm: 15, short: 0, low: false, reach: 45, keep: 45, up: null, upK: 0 });
+Object.assign(C, { yaw: 0, wantYaw: 0, keyYaw: 0, pitch: .57, wantPitch: null, fov: LENS, side: 0, arm: 15, short: 0, low: false, reach: 45, keep: 45, fx: 0, fz: -1, look: .57, climb: 0, most: 42, up: null, upK: 0 });
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), calm = () => VB.calm(), F = new THREE.Vector3(), R = new THREE.Vector3(), T = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), q0 = new THREE.Quaternion();
 /** May the lens look level and up at the sky? Only once there is a sky and a far land to see. V.camLow = true or false settles it by hand. */
 V.lowOk = () => (V.camLow == null ? !!V.sky : !!V.camLow);
@@ -67,7 +67,7 @@ function stand(yaw, p, len, dt, o) {
 /** Each frame: look at (x, y) in cells. at: the height to look at, when you are not on the ground under that point. */
 V.aim = function (x, y, dt, snap, at) {
   const c = C, shot = !!V.cine, mine = !shot || V.cine === VB.cine, h = at == null ? V.top(x, y) : at; if (!V.cine && c.cined) { c.cined = 0; if (!snap && c.init && !calm() && Math.hypot(S.camera.position.x - x, S.camera.position.z - y * ZS) < 34) { c.back = { p: S.camera.position.clone(), q: S.camera.quaternion.clone(), f: S.camera.fov, t: 0, d: 1 }; c.init = false; } }
-  const cut = snap || !c.init; if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = lerp(c.dist, c.want, cut ? 1 : 1 - Math.exp(-dt * 8));
+  const cut = snap || !c.init; if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = cut ? c.want : Math.exp(lerp(Math.log(c.dist), Math.log(c.want), 1 - Math.exp(-dt * 8)));
   const e = cut || calm() ? 1 : 1 - Math.exp(-dt * 14); c.yaw += (c.wantYaw - c.yaw) * e; if (Math.abs(c.yaw) > 7 && Math.abs(c.wantYaw - c.yaw) < 1) { const n = Math.round(c.yaw / TAU) * TAU; c.yaw -= n; c.wantYaw -= n; c.keyYaw -= n; }
   const auto = V.viewPitch(c.dist), up = c.wantPitch == null && mine && V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, auto) : 0; c.rise = cut || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1)));
   const to = c.wantPitch == null ? Math.min(Math.max(1.15, auto), auto + c.rise) : clamp(c.wantPitch, lowest(), HIGH); c.pitch += (to - c.pitch) * e; c.fov = shot && !mine ? LENS : fovFor(c.pitch, c.dist); const len = c.dist * T16 / Math.tan(c.fov * D2R / 2), close = Math.max(sstep(8.5, 3.6, c.dist), .7 * sstep(.45, .12, c.pitch));
@@ -80,11 +80,19 @@ V.parts.push({ name: 'camera', build() { Object.assign(C, { init: false, up: nul
 
 /* ---------- how far to look, and what is in the picture ---------- */
 /* reach: the ground the picture shows, from you to its top edge, never past what this card is asked for. keep: the same, but slow to shrink, so a turn of the head lets nothing go. */
-function far(dt, cut) { const p = C.look = Math.asin(clamp(-S.camera.getWorldDirection(F).y, -1, 1)), a = p - S.camera.fov * D2R / 2, base = 30 + C.dist * 1.1, h = Math.max(.5, S.camera.position.y - C.y), most = Math.max(base, 96 * (GFX.now.far || 1)), to = a > .02 ? clamp(h / Math.tan(a) * 1.08, base, most) : most; C.reach = Math.round(to / 3) * 3; C.keep = cut ? C.reach : Math.max(C.reach, C.keep - dt * 4); C.fx = F.x; C.fz = F.z; const l = Math.hypot(F.x, F.z) || 1; C.fx /= l; C.fz /= l; if (l < .15) { C.fx = -Math.sin(C.yaw); C.fz = -Math.cos(C.yaw); } }
+function far(dt, cut) { const p = C.look = Math.asin(clamp(-S.camera.getWorldDirection(F).y, -1, 1)), a = p - S.camera.fov * D2R / 2, base = 30 + C.dist * 1.1, h = Math.max(.5, S.camera.position.y - C.y), most = Math.max(base, 96 * (GFX.now.far || 1)), to = a > .02 ? clamp(h / Math.tan(a) * 1.08, base, most) : most; C.reach = Math.round(to / 3) * 3; C.keep = cut ? C.reach : Math.max(C.reach, C.keep - dt * 4); C.fx = F.x; C.fz = F.z; const l = Math.hypot(F.x, F.z) || 1; C.fx /= l; C.fz /= l; if (l < .15) { C.fx = -Math.sin(C.yaw); C.fz = -Math.cos(C.yaw); } const k = .14 + .22 * sstep(.45, .1, p); U.uAhead.value.set(C.fx * k, C.fz * k); climbed(); }
+/* How high you stand over the country round you (units): from a tower or a mountain the picture may go further off. */
+let climbT = -9; function climbed() { if (V.t < climbT && V.t > climbT - 9) return; climbT = V.t + .7; let s = 0, n = 0; for (const r of [38, 80]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + r; s += Math.max(V.height(C.x + Math.cos(a) * r, (C.z + Math.sin(a) * r) / ZS), 0); n++; } C.climb = Math.max(0, C.y - s / n); C.most = 42 + clamp(C.climb - 5, 0, 60) * 1.1; }
 /** How far off things are worth having. V.reach(k, least): a share of it for small things, and never less than they always had. */
 V.reach = (k, least) => Math.max(least || 0, C.reach * (k || 1));
 /** What may be let go again: further off than V.reach() has been for some seconds. */
 V.reachKeep = (k, least) => Math.max(least || 0, C.keep * (k || 1));
+/** The same said as a zoom, for what goes by one: today's dist when you look down, more along the street. k: what share of the extra this thing deserves. */
+V.span = (k) => Math.max(C.dist, lerp(C.dist, (C.reach - 30) / 1.1, k == null ? 1 : k));
+/** Is something dx, dz (units) from you inside a reach of r, drawn wider across the picture than along it, and only a little behind the lens? */
+V.inReach = (dx, dz, r) => { const a = dx * C.fx + dz * C.fz, back = Math.min(r, 24 + C.dist), b2 = dx * dx + dz * dz - a * a, q = a < 0 ? a * r / back : a; return q * q + b2 * .6 < r * r; };
+/** Has the picture turned far enough since `was` that what is loaded should be looked over again? Keep what it returns. */
+V.turnedBy = (was) => { const a = Math.atan2(C.fx, C.fz); return was != null && Math.abs(wrap(a - was)) <= .35 ? was : a; };
 /** How far off (x, z in units) counts as, against V.reach(): the plain distance before the lens, more behind it, where only what is close matters. */
 V.near = (x, z) => { const dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), base = 30 + C.dist * 1.1; if (C.reach <= base + 1 || d < 8) return d; const f = sstep(-.3, .35, (dx * C.fx + dz * C.fz) / d); return d * lerp(C.reach / base, 1, f); };
 /** Distance forms: V.farForm(kind, (o) => Object3D): a light shape for a big thing far off (71-map.js asks for it past V.FAR units and swaps the real one in as you come). */

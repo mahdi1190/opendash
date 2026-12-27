@@ -24,7 +24,7 @@ const thinOf = (id) => { let q = thin.get(id); if (q == null) { let s = ''; try 
 /** How long the shape is, in cells: a minnow can still be seen, a monster is as long as a person is tall. */
 const long = (cm) => clamp(.3 + Math.pow(Math.max(4, cm || 20), .62) * .062, .4, 1.9);
 function fishes(dt, t) {
-  const seen = new Set(); let n = 0; const fx = U.uFocus.value.x, fz = U.uFocus.value.z, far = 15 + S.cam.dist * .8;
+  const seen = new Set(); let n = 0; const fx = U.uFocus.value.x, fz = U.uFocus.value.z, far = 15 + V.span(.5) * .8;
   if (typeof _gfs !== 'undefined' && !V.underground) for (const f of _gfs.list.values()) {
     const x = f.sx == null ? f.x : f.sx, y = f.sy == null ? f.y : f.sy; if (n >= MAX || !Number.isFinite(x) || x > GARDEN_WORLD.roomX - 1 || Math.abs(x - fx) > far || Math.abs(y * ZS - fz) > far) continue; const z = y * ZS, wy = V.waterY(x, y); seen.add(f.u);
     let q = SH.get(f.u); if (!q) SH.set(f.u, q = { x, z, yaw: -(f.heading || 0), a: 0, ph: (f.u * 7.3) % 6.28, sp: 0, dip: 0 }); const L = long(f.cm), hooked = f.st === 4, F = hooked ? lineOf(f.to) : null, tx = F ? F.x : x, tz = F ? F.z : z, dx = tx - q.x, dz = tz - q.z, d = Math.hypot(dx, dz), s = d / Math.max(dt, .001); q.sp += (Math.min(s, 6) - q.sp) * Math.min(1, dt * 4);

@@ -141,9 +141,9 @@ function grassMesh(group) {
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow; varying vec3 vLamp; uniform vec3 uFocus; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
       void main(){
-        vec2 o = uFocus.xz + vec2(0., -uArea.y * .14), p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
+        vec2 o = uFocus.xz + uAhead * uArea.y, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
         vec4 hw = texture2D(tHeight, mapUv(p)); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.); vec2 e = abs(p - o) / (uArea * .5); float near = (1. - smoothstep(.72, 1., max(e.x, e.y))) * uShow;
         if (near < .01 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) { gl_Position = vec4(2., 2., 2., 1.); return; }   // (off the picture: nothing more is worked out)
         float deep = step(.4 * smoothstep(.55, .75, n1(p * .06 + .3)), seed.z); if (uSnow * deep > .985) { gl_Position = vec4(2., 2., 2., 1.); return; }   // (under the snow)
