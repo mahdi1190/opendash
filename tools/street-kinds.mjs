@@ -9,7 +9,7 @@ export function loadStreet() {
   const win = { console, performance, AbortController, AbortSignal, structuredClone, TextEncoder, TextDecoder, URL, queueMicrotask, atob, btoa, setTimeout, clearTimeout, Math, Date, document: { createElement: el, createElementNS: el, addEventListener() {}, body: el(), documentElement: el(), querySelector: () => null, getElementById: () => null, hidden: false }, navigator: { userAgent: 'node', hardwareConcurrency: 8 }, addEventListener() {}, matchMedia: () => ({ matches: false, addEventListener() {} }), localStorage: { getItem: () => null, setItem() {} }, requestAnimationFrame() {}, location: { search: '', hash: '' }, devicePixelRatio: 1, innerWidth: 1600, innerHeight: 900 };
   win.window = win.self = win.globalThis = win; const c = vm.createContext(win);
   vm.runInContext(read(new URL('vendor/three/three-0.188.0.min.js', ROOT)) + ';window.THREE=THREE;', c);
-  const parts = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f < '54-street-6').sort().map(f => read(new URL(f, dir))).join('\n');
+  const parts = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f < '54-street-7').sort().map(f => read(new URL(f, dir))).join('\n');
   vm.runInContext(`(function(){'use strict';${parts}\n;V.height=()=>0;V.waterY=()=>-1;window.V=V;})();`, c, { filename: 'vale3d.js' });
   const ST = win.V.street; ST.own(); return { V: win.V, ST, win };
 }
