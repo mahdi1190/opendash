@@ -98,7 +98,7 @@ function _vnHostAct(R, s, k, a) {
   if (o.now) { if (!o.quiet) vnDirty(R); return true; } R.q++; const z = o.z || 0, arg = (o.a || a || []).map(n => Math.round(n)); _vnTell({ e: 'go', i: R.i, r: R.r, q: R.q, w: s, k, a: arg, z }); I.play(R, s, k, arg, z); const wait = o.wait || (R.fx && R.fx.wait) || 0; R.busy = _vnNow() + wait; R.then = { at: o.until ? 0 : R.busy, until: o.until, f: o.then }; vnSay(R, 'go'); return true;
 }
 /** Everyone has played: who won, and it stays up a little while. */
-function vnEnd(R) { if (R.ph !== 'play') return; R.ph = 'end'; R.t0 = _vnNow(); R.s = -1; vnDirty(R); _vnPhase(R, 'play'); }
+function vnEnd(R) { if (R.ph !== 'play') return; R.then = null; /* (a move still under way must not hold back the word that it is over) */ R.ph = 'end'; R.t0 = _vnNow(); R.s = -1; vnDirty(R); _vnPhase(R, 'play'); }
 function vnNext(R, s) { R.s = s; R.idleAt = _vnNow(); R.thinkAt = 0; vnDirty(R); vnSay(R, 'turn'); }
 function _vnTick() {
   const now = _vnNow(), dt = Math.min(.25, (now - (_vn.last || now)) / 1000); _vn.last = now; const role = vnRole(); if (_vn.role !== role) { if (_vn.role) for (const R of [..._vn.on.values()]) _vnDrop(R); _vn.role = role; }
