@@ -129,7 +129,7 @@ void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp);
     vec3 rc = r1.rgb * (.80 + .45 * n1(vec2(wp.x * .02 + wp.z * .02, wp.y * .30))) * (.85 + .3 * big); float mossy = smoothstep(.50, .66, n1(p * .15 + .2) + (r1.a - .5) * .35 + (nn.y - .3) * .5); rc = mix(rc, vec3(.080, .098, .040) * (.7 + .7 * g), mossy * .65 * (1. - gSno)); over(steep, rc, r1.a, tt * 1.25, .9); gCav = mix(gCav, mix(.45, 1., smoothstep(.08, .5, r1.a)), steep); gPor = mix(gPor, .7, steep); }
   float below = smoothstep(-.05, -.5, wp.y - f.g); gAlb *= mix(vec3(1.), vec3(.62, .80, .78), below); if (below > .5) gP *= .4;
   /* ---- wet: everything darkens, stone begins to shine; then water stands in the gutters, the ruts and the low places ---- */
-  float dryU = 1. - below, wet = uWet * (.55 + .45 * gWear) * dryU, flat1 = smoothstep(.984, .996, nn.y), rutk = smoothstep(.17, .04, abs(clamp(-soft, 0., 1.27) - .40)) * gLoose; gAlb *= mix(1., mix(.72, .50, gPor), wet); gRough = mix(gRough, mix(.24, .62, gPor * .8), wet);
+  float dryU = 1. - below, wet = uWet * (.55 + .45 * gWear) * dryU, flat1 = smoothstep(.984, .996, nn.y), rutk = smoothstep(.17, .04, abs(clamp(-soft, 0., 1.27) - .40)) * gLoose; gAlb *= mix(1., mix(.72, .50, gPor), wet); gRough = mix(gRough, mix(.24, .74, smoothstep(.6, 1., gPor)), wet);
   float gutw = smoothstep(-.17, -.05, road) * step(road, .0) * laid, lvl = uPud * .74 + gutw * .30 * uPud + rutk * .34 * uPud - gH * mix(.24, .42, laid) + (n1(p * .061 + .4) - .5) * 1.7 + (m - .5) * .5 - .30; lvl -= (1. - max(laid, gLoose)) * .16; gPuddle = smoothstep(.0, .07, lvl) * flat1 * dryU * step(.01, uPud) * (1. - gSno); float damp = smoothstep(-.22, .02, lvl) * flat1 * uPud * dryU; gAlb *= 1. - .22 * damp * (1. - gPuddle);
   if (gPuddle > .01) { vec3 rt = vec3(0.); if (uRain > .01 && far < .03) for (int i = 0; i < 2; i++) { vec2 rq = p * (2.6 + float(i) * .9) + float(i) * 7.3, ci = floor(rq), fi = fract(rq) - .5; float hh = fract(sin(dot(ci, vec2(12.9898, 78.233))) * 43758.5), tm = fract(uTime * 1.1 + hh), rd = length(fi + (vec2(hh, fract(hh * 57.)) - .5) * .4) - tm * .42; rt.xz += normalize(fi + 1e-4) * sin(rd * 62.) * smoothstep(.09, .0, abs(rd)) * (1. - tm) * .30 * uRain; } gAlb = mix(gAlb, gAlb * .55 + vec3(.004, .005, .005), gPuddle); gP = mix(gP, rt, gPuddle); gRough = mix(gRough, .05, gPuddle); gCav = mix(gCav, 1., gPuddle); }
   /* ---- snow: it fills the joints first and leaves the tops of the stones last; feet wear it off the streets and pack it on the paths; what is shovelled lies along the kerbs ---- */
@@ -147,10 +147,10 @@ void groundSurf(vec3 wp, vec3 nn){ gSno = snowAt(wp);
 }
 /* the light it throws back: the sun's glint, the sky in a puddle, the lamps on wet stone */
 vec3 groundShine(vec3 sunLit, vec3 wp){
-  vec3 v = normalize(cameraPosition - wp), n = gN, o = vec3(0.); float gl = 1. - gRough; if (gl < .1) return o; float nv = max(dot(n, v), 0.), r2 = max(gRough * gRough, .004), F = .04 + .96 * pow(1. - nv, 5.); r2 *= r2;
-  { vec3 h = normalize(v + uSunDir); float nh = max(dot(n, h), 0.), d = nh * nh * (r2 - 1.) + 1.; o += sunLit * min(r2 / (3.1416 * d * d + 1e-5), 14.) * F * 1.4; }
+  vec3 v = normalize(cameraPosition - wp), n = gN, o = vec3(0.); float gl = 1. - gRough; if (gl < .15) return o; float hard = mix(1., .30, smoothstep(.6, 1., gPor) * (1. - gPuddle)); float nv = max(dot(n, v), 0.), r2 = max(gRough * gRough, .004), F = .04 + .96 * pow(1. - nv, 5.); r2 *= r2;
+  { vec3 h = normalize(v + uSunDir); float nh = max(dot(n, h), 0.), d = nh * nh * (r2 - 1.) + 1.; o += sunLit * min(r2 / (3.1416 * d * d + 1e-5), 14.) * F * 1.4 * hard; }
   vec3 r = reflect(-v, n); float up = clamp(r.y, 0., 1.); vec3 sky = SKY_AT(r); o += sky * F * gl * gl * mix(.55, 1., gPuddle);
-  if (uLampOn > .004) { vec2 q = (wp.xz - uLampBox.xy) * uLampBox.zw; vec4 a = texture2D(tLampA, q); if (a.a > .004) { vec4 b = texture2D(tLampB, q) / a.a; vec3 l = vec3(b.x, b.z - wp.y, b.y), h; l = normalize(l); h = normalize(v + l); float nh = max(dot(n, h), 0.), d = nh * nh * (r2 - 1.) + 1.; o += lampSoft(a.rgb) * uLampOn * min(r2 / (3.1416 * d * d + 1e-5), 9.) * F * 1.6 * max(dot(n, l), 0.); } }
+  if (uLampOn > .004) { vec2 q = (wp.xz - uLampBox.xy) * uLampBox.zw; vec4 a = texture2D(tLampA, q); if (a.a > .004) { vec4 b = texture2D(tLampB, q) / a.a; vec3 l = vec3(b.x, b.z - wp.y, b.y), h; l = normalize(l); h = normalize(v + l); float nh = max(dot(n, h), 0.), d = nh * nh * (r2 - 1.) + 1.; o += lampSoft(a.rgb) * uLampOn * min(r2 / (3.1416 * d * d + 1e-5), 9.) * F * 1.6 * hard * hard * max(dot(n, l), 0.); } }
   return o;
 }`;
 
