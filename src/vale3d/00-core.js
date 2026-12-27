@@ -90,11 +90,11 @@ function noiseTexture() {
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
-/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes, z = how far gone */
-U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 }; U.uOpenJ = { value: 0 };   // (J: the grain moves on every frame while a house is going, so the eye sees it fade and not a pattern of dots)
+/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes (the cut comes down from the roof and goes up again as one level line: never a grain of dots), z = how far down it is */
+U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
 /* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
 U.uAhead = { value: new THREE.Vector2(0, -.14) };
-const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003 && vWp.y > vOpen.x) { v3Cut = min(v3Cut, 1. - vOpen.y); if (v3Cut < .02) discard; }\n';
+const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003) { float oe = vWp.y - vOpen.x; v3Cut = min(v3Cut, clamp(.5 - oe * gl_FragCoord.w * 700., 0., 1.)); if (v3Cut < .02) discard; if (vOpen.y < .995 && oe > -.05) v3Edge = 1.; }\n';
 function patch(mat, o) {
   o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);
   mat.onBeforeCompile = (sh) => {
@@ -115,18 +115,19 @@ function patch(mat, o) {
         ${cuts ? OPEN_W : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen; uniform float uOpenJ;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef V3_CUT
-          if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy + (vOpen.y > .003 && vOpen.y < .997 ? uOpenJ : 0.)); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
+          if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
         #endif`)
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
         ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z)))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
+        ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };
   if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;

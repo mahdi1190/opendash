@@ -2,8 +2,8 @@
    YOU ARE NEVER LOST FROM SIGHT. Whatever comes between the lens and you, of any kind, is noticed in the finished picture itself: six small
    dots over your body are asked of the graphics card, "is anything in front of this?" The answer comes a picture or two later and nobody
    waits for it, so it costs next to nothing and there is no list of kinds to keep: walls, towers, roofs of bridges, crowns, your own things.
-     hidden for a moment      the wall round you thins out (uHole, 20-kit.js), whatever wall it is; a thin grain of it stays, and as long as
-                              the dots still find that grain, the opening stays: so nothing flickers while you walk along behind it
+     hidden for a moment      a gap with clean sides opens in it (uHole, 20-kit.js), whatever it is; four times a second six specks of it are drawn
+                              for the length of one picture (uAsk), and as long as the dots still find them the gap stays: so nothing flickers while you walk along
      hidden all the same      (the ground itself, a thing that cannot thin) you show through as a soft light shape
      friends                  show through as a soft shape too, always
    Houses with rooms and trees go their own way first (92-cam-open.js, 79-fade.js).
@@ -30,8 +30,8 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   const t0 = performance.now(), me = V.live.me, on = V.playing && !V.cine && !(V.inside && V.inside.on) && !!me && me.root.visible && !(V.sky && V.sky.gazing) && V.frame > 6;
   if (S.r !== r) { r = S.r; gl = r && r.getContext(); if (!gl || !gl.createQuery) { gl = null; return; } Q = dots.map(() => ({ q: gl.createQuery(), on: false, did: false })); state = 0; }
   if (!gl) return;
-  if (state === 2) { if (answers()) { state = 0; wait = 2; } else if (++wait > 60) { state = 0; wait = 0; } } else if (state === 1) { state = 2; wait = 0; for (const m of dots) m.visible = false; }
-  if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; } for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
+  if (state === 2) { if (answers()) { state = 0; wait = SN.open ? 13 : 2; } else if (++wait > 60) { state = 0; wait = 0; } } else if (state === 1) { state = 2; wait = 0; U.uAsk.value = 0; for (const m of dots) m.visible = false; }
+  if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; if (i < N) { const px = S.r.getPixelRatio() * (S.quality || 1); v1.copy(m.position).project(S.camera); U.uDots.value[i].set((v1.x + 1) / 2 * S.w * px, (v1.y + 1) / 2 * S.h * px); } } U.uAsk.value = 1; for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
   /* what follows from it: hidden for a moment, and the wall opens; when nothing at all is before you any more, it shuts again */
   const lost = on && SN.hid >= 4; if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
   const turning = V.opened && V.opened.some(B => B.k < 1 && B.until > V.t); if (!on || !SN.on || V.underground) SN.open = false; else if (!SN.open) SN.open = hidT > (turning ? .34 : .12); else if (clearT > .35) SN.open = false;
