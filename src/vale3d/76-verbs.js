@@ -210,7 +210,7 @@ V.parts.push({ name: 'verbs', build(S) {
 } });
 VB.frames = [];
 /* solid things whose lights are not lit yet (dusk comes to one window at a time) */
-mats.dim = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'dim', uniforms: { uUnlit: { value: 0 } }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * .12;' });
+mats.dim = V.detail ? V.detail.mat('dim', { glow: '.12', fDecl: GLSL_HOLE, fColor: HOLE_CUT }) : patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'dim', uniforms: { uUnlit: { value: 0 } }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * .12;' });
 }
 /* The first animation frame after the world is built carries the time from before the building began, and a step back in time throws every
    easing figure to the stars (they took twenty seconds to come down). Time only ever goes forward here. (Belongs in V.tick, 90-stage.js.) */
