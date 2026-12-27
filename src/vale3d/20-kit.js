@@ -98,7 +98,7 @@ const CROWN_ALL = `if (vCut < 0.) { ${CROWN_CUT} } else { v3Cut = min(v3Cut, min
 const WOOD_CUT = 'if (uHole.w > 0. && vWp.y > uHead.y + .9 && gl_FragCoord.z < uHole.z) v3Cut = min(v3Cut, max(smoothstep(.72, 1., length((gl_FragCoord.xy - uHole.xy) / (uHole.w * 2.5))), 1. - smoothstep(uHead.y + .9, uHead.y + 1.7, vWp.y))); ' + HOLE_CUT;
 const WOOD_ALL = `if (vCut < 0.) { ${WOOD_CUT} } else { v3Cut = min(v3Cut, min(vLens, max(vCut, 1. - smoothstep(vFoot, vFoot + .9, vWp.y)))); ${HOLE_CUT} }`;
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
-const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
+const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = max(glow, 0.); if (glow < -.001) transformed.y -= glow * uSnow;';   // (below nought: a cushion of snow that rises out of the thing, 32-snowtop.js)
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wood', vDecl: GLOW_V + WHOLE_V + 'varying float vFoot, vLens;', vBegin: GLOW_B, vWorld: 'vCut = wholeCut(v3m); vLens = gLens; vFoot = v3m[3].y + crown.w * length(v3m[1].xyz); if (uHead.y > v3m[3].y + 1.6) vFoot = max(vFoot, uHead.y + .9);', fDecl: 'varying float vGlow, vCut, vFoot, vLens;' + GLSL_HOLE, fColor: WOOD_ALL + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
