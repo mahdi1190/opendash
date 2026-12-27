@@ -9,6 +9,7 @@
 {
 const { clamp, lerp } = THREE.MathUtils, ZS_ = V.ZS || .8, X3 = V.street3 = { M: new Map(), pool: new Map(), bodies: 0, ms: 0, on: false, next: 0, far: 0 }, FARMAX = 90;
 const LIM = { low: [6, 17, 30, 2], medium: [10, 22, 44, 4], high: [14, 26, 60, 6], ultra: [18, 32, 72, 8] };   // (whole bodies, how near they are, how far the crowd goes, shadows of whole bodies)
+V.POSES.oversill = V.POSES.oversill || { still: 1, ex: 'calm', f(A, t, a) { A.tx = .46 + Math.sin(t * .8) * .015; V.reach(A, a, 'R', [-.13, .13, .3], -.7); V.reach(A, a, 'L', [.12, .13, .32], .7); A.hx = -.2 + Math.sin(t * .23) * .12; A.hy = Math.sin(t * .31 + a.seed) * .75; } };
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (dt, k) => 1 - Math.exp(-dt * k);
 /* ---------- what they carry: made once, a copy for each hand ---------- */
 const PROTO = {}, made = (id, f) => { if (!PROTO[id]) { const k = new Kit('st-' + id); f(k); PROTO[id] = V.mesh(k, mats.actor); } return new THREE.Mesh(PROTO[id].geometry, PROTO[id].material); };
@@ -59,7 +60,7 @@ function coat(look, seed) {
 }
 /* ---------- where somebody is on their stretch of the day at second s ---------- */
 function place(r, s) {
-  const L = r.L; let i = r.i || 0; if (i >= L.length || s < L[i].t0) i = 0; while (i < L.length - 1 && L[i].t1 <= s) i++; if (i !== r.i) { r.i = i; r.k = 0; } const g = L[i]; if (g.room || s > g.t1 + .5) return null;
+  if (r.fix) return r; const L = r.L; let i = r.i || 0; if (i >= L.length || s < L[i].t0) i = 0; while (i < L.length - 1 && L[i].t1 <= s) i++; if (i !== r.i) { r.i = i; r.k = 0; } const g = L[i]; if (g.room || s > g.t1 + .5) return null;
   if (!g.W) { r.x = g.x; r.y = g.y; r.sp = 0; if (g.fx != null) r.want = Math.atan2(g.fx - g.x, (g.fy - g.y) * ZS_); r.pose = g.pose || 'idle'; r.seat = g.seat || 0; r.prop = g.prop || ''; r.tight = g.tight; return g; }
   const P = g.W.P, d = clamp((s - g.t0) * g.sp, 0, g.W.l); let k = r.k || 0; if (k > P.length - 2 || P[k][2] > d) k = 0; while (k < P.length - 2 && P[k + 1][2] <= d) k++; r.k = k; const p = P[k], q = P[k + 1], n = q[2] - p[2], u = n > 1e-6 ? (d - p[2]) / n : 0; r.x = lerp(p[0], q[0], u); r.y = lerp(p[1], q[1], u); r.sp = g.sp; r.seat = 0; r.tight = 0; r.prop = g.prop || ''; r.pose = r.prop === 'sack' ? 'load' : r.prop === 'crate' ? 'carry' : 'idle';
   r.want = g.back ? Math.atan2(g.fx - q[0], (g.fy - q[1]) * ZS_) : n > 1e-6 ? Math.atan2(q[0] - p[0], (q[1] - p[1]) * ZS_) : r.want; return g;
@@ -71,7 +72,12 @@ function roll(T, R) {
       // just out of a door: they come through it
       const g = r.L[r.i]; if (g.W && T.s - g.t0 < 2.2 && q.d < 34) { const d = V.doorNear && V.doorNear(g.W.P[0][0], g.W.P[0][1], 2); if (d && !d.way) { r.lag = T.s - g.t0; r.go = { k: 0, from: 1, d, a: [d.at[0] - d.n[0] * .4, d.at[1] - d.n[1] * .4], b: [g.W.P[0][0], g.W.P[0][1] * ZS_] }; try { V.openDoor(d, 1.5, { quiet: 1 }); } catch (e) { /* a door of its own kind */ } } } X3.M.set(q.id, r); }
     r.n = n; r.d = q.d; r.act = q.act; r.at.act = q.act; if (q.L !== r.L && !r.lag) { r.L = q.L; r.i = 0; } }
-  for (const [id, r] of X3.M) if (r.n !== n && !r.go && !r.held && !(r.lag > 0)) gone(id, r);
+  sills(n); for (const [id, r] of X3.M) if (r.n !== n && !r.go && !r.held && !(r.lag > 0)) gone(id, r);
+}
+/** Those who are at their window at home lean out of it, where the house has one that opens on the street. */
+function sills(n) {
+  if (!V.cityHouse) return; let m = 0; for (const [id, w] of _ctl.now) { if (!w || w.stand !== 'window' || !w.room || m > 3) continue; const h = cityHome(w.room); if (!h) continue; if (Math.hypot(h.door.x - _gw.px, (h.door.y - _gw.py) * ZS_) > 22) continue; const q = V.cityHouse(h.lot); if (!q || !q.sills || !q.sills.size) continue; let r = X3.M.get(id); if (r && !r.fix) continue;
+    if (!r) { const L = [...q.sills.values()], s = L[gardenHash(id) % L.length]; if ([...X3.M.values()].some(o => o.fix === s)) continue; const row = cityResident(id); if (!row) continue; r = { id, row, fix: s, L: null, lag: 0, ox: 0, oz: 0, h: gardenHash(id), at: { id, x: s.x, y: s.z / ZS_, act: 'window', up: 1 }, sp: 0, seat: 0, tight: 1, prop: '', pose: 'oversill', x: s.x - s.nx * .2, y: (s.z - s.nz * .2) / ZS_, want: Math.atan2(s.nx, s.nz), hg: s.y - .72 }; const C = coat(row.look, id); r.C = C.L; r.f = C.f; r.tall = row.look && row.look.tall || 1; X3.M.set(id, r); } r.n = n; r.d = Math.hypot(r.x - _gw.px, (r.y - _gw.py) * ZS_); m++; }
 }
 function gone(id, r) { if (r.a) { drop(r); r.a.root.visible = false; X3.pool.set(id, r.a); r.a = null; if (X3.pool.size > 14) { const [k, a] = X3.pool.entries().next().value; X3.pool.delete(k); a.remove(); } } X3.M.delete(id); _ctl.shown.delete(id); }
 function clear() { for (const [id, r] of X3.M) gone(id, r); if (FAR.m) FAR.m.count = 0; X3.on = false; X3.wait = 0; }
@@ -88,7 +94,7 @@ function frame(dt, t) {
     else if (!held || r.sp == null) { const lx = r.x, ly = r.y; if (!place(r, T.s - r.lag)) { const c = _soft(id, T, r.lag); if (c && c !== r.L) { r.L = c; r.i = 0; if (place(r, T.s - r.lag)) continue; } r.x = lx; r.y = ly; const d = r.d < 30 && V.doorNear && V.doorNear(lx, ly, 2); if (d && !d.way) { r.go = { k: 0, d, a: [lx, ly * ZS_], b: [d.at[0] - d.n[0] * .4, d.at[1] - d.n[1] * .4] }; try { V.openDoor(d, 1.5, { quiet: 1 }); } catch (e) { /* as above */ } } else { gone(id, r); continue; } } }
     // out of one another's way, and out of yours: a step aside, never through a wall
     if (r.a && !r.seat && !r.tight && !r.go) { let tx = 0, tz = 0; const f = r.want || 0, sx = Math.cos(f), sz = -Math.sin(f), near = (ox, oz, w) => { const dx = ox - r.x, dz = oz - r.y * ZS_, q = Math.hypot(dx, dz); if (q > w || q < 1e-3) return; const side = dx * sx + dz * sz, k = (w - q) * (side > 0 ? -1 : 1); if (r.sp) { tx += sx * k; tz += sz * k; } else { tx -= dx / q * (w - q) * .7; tz -= dz / q * (w - q) * .7; } }; near(px, pz, .82); if (r.sp && !held) for (const o of X3.near) if (o !== r && !o.seat) near(o.X, o.Z, .56); const l = Math.hypot(tx, tz); if (l > .45) { tx *= .45 / l; tz *= .45 / l; } if (l > .01 && !_ctyFoot(r.x + tx, r.y + tz / ZS_)) tx = tz = 0; const k = ease(dt, 4.5); r.ox = lerp(r.ox, tx, k); r.oz = lerp(r.oz, tz, k); } else if (r.ox || r.oz) { const k = ease(dt, 6); r.ox = lerp(r.ox, 0, k); r.oz = lerp(r.oz, 0, k); }
-    r.X = r.x + r.ox; r.Z = r.y * ZS_ + r.oz; const h = r.hg == null || (V.frame + r.h) % (r.a ? 1 : 5) === 0 || r.fresh ? (r.hg = V.stand(r.X, r.Z / ZS_, 0)) : r.hg, vis = seen(r, h); r.at.x = r.X; r.at.y = r.Z / ZS_;
+    r.X = r.x + r.ox; r.Z = r.y * ZS_ + r.oz; const h = r.fix ? r.hg : r.hg == null || (V.frame + r.h) % (r.a ? 1 : 5) === 0 || r.fresh ? (r.hg = V.stand(r.X, r.Z / ZS_, 0)) : r.hg, vis = seen(r, h); r.at.x = r.X; r.at.y = r.Z / ZS_;
     const sp = held ? 0 : r.sp, dx = px - r.X, dz = pz - r.Z, dd = Math.hypot(dx, dz), up = Math.atan2(dx, dz);
     if (r.body && !r.a) { const p = X3.pool.get(id); if (p) { X3.pool.delete(id); r.a = p; p.root.visible = true; r.first = 1; } else if (V.mayTake && !X3.made) { const ms = V.mayTake('street folk', 8); if (ms) { const a0 = performance.now(); try { r.a = V.resident(r.row.look, id); } catch (e) { r.body = false; } V.took(a0); X3.made = 1; r.first = 1; } } } else if (r.a && !r.body && !held) { drop(r); r.a.root.visible = false; X3.pool.set(id, r.a); r.a = null; }
     if (r.a) {
