@@ -166,7 +166,9 @@ function gardenIslandGeometry() {
   const data = gardenIslandData();
   return _gardenIslandDerived.geometry = Object.freeze({ revision: GardenIslandLayout.fingerprint, land: data.coast.land, oceanBounds: data.coast.oceanBounds, visualOceanBounds: data.coast.visualOceanBounds, beachWidthPx: data.coast.beachWidthPx, freshwater: data.freshwater });
 }
+const _GLD_LOOP_BOX = new WeakMap();   // (how far each shore reaches: most of what is asked about lies outside it, and is answered at once)
 function _gardenIslandInLoop(x, y, points) {
+  if (points.length > 8) { let b = _GLD_LOOP_BOX.get(points); if (!b || b[4] !== points.length) { b = [Infinity, Infinity, -Infinity, -Infinity, points.length]; for (const p of points) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; } _GLD_LOOP_BOX.set(points, b); } if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false; }
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const a = points[i], b = points[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }
   return inside;
