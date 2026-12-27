@@ -73,8 +73,9 @@ function dwGo(x, y) {
   if (typeof gardenPopupClose === 'function') try { gardenPopupClose(); } catch (e) { /* none open */ } if (gpVisiting()) return; setView('garden'); const t0 = performance.now();
   const step = () => {
     if (state.view !== 'garden' && performance.now() - t0 > 1500) return; if (typeof _gw === 'undefined' || !_gw.on || !_gw.box || !_gw.box.isConnected || performance.now() - t0 < 250) { if (performance.now() - t0 < 60000) setTimeout(step, 200); return; }
-    if (typeof _grm !== 'undefined' && _grm.on || typeof gardenRiding === 'function' && gardenRiding()) { gardenToast('Come outside first, and try again.', { icon: 'door-open' }); return; }
+    if (typeof _grm !== 'undefined' && _grm.on ) { gardenToast('Come outside first, and try again.', { icon: 'door-open' }); return; } if (typeof gardenRiding === 'function' && gardenRiding()) { gardenToast('You are on the move. Get off first, and try again.', { icon: 'train-front' }); return; }
     let at = { x, y }; try { if (!_gwFree(x, y)) { let b = null; for (let r = 1; r < 9 && !b; r += .7) for (let a = 0; a < 12 && !b; a++) { const px = x + Math.sin(a * .524) * r, py = y + Math.cos(a * .524) * r; if (_gwFree(px, py)) b = { x: px, y: py }; } if (b) at = b; } } catch (e) { /* as asked */ }
+    try { if (typeof gardenDive === 'function') gardenDive(false); if (typeof gardenHeightOutOfWater === 'function') gardenHeightOutOfWater(); } catch (e) { /* dry already */ }
     gardenLayerGo(0, at.x, at.y); const V = window.Vale3D; if (V && V.stage && V.stage.cam) V.stage.cam.init = false;
   }; step();
 }
