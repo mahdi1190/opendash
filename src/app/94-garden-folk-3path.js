@@ -27,11 +27,12 @@ function _vfpBuildSlice(ms) {
   if (_vfp.key === key && _vfp.cost) return true;
   if (!_vfp.build || _vfp.build.key !== key) {
     let areas = []; try { areas = gardenHere().areas || []; } catch (e) { areas = []; }
-    _vfp.build = { key, y: 0, cost: new Float32Array(C * R), tier: new Uint8Array(C * R), grid: _gwGridNow(true), areas };
+    _vfp.build = { key, i: 0, w: 0, cost: new Float32Array(C * R), tier: new Uint8Array(C * R), grid: _gwGridNow(true), areas };
   }
-  const B = _vfp.build, t0 = performance.now(), until = t0 + (ms || 4); let y1 = B.y;
-  for (let y = B.y; y < R && (y === B.y || performance.now() < until); y++, y1 = y) for (let x = 0; x < C; x++) {
-    const i = y * C + x;
+  const B = _vfp.build, t0 = performance.now(), until = t0 + (ms || 4), all = C * R;
+  for (let n = 0; B.i < all; B.i++) {
+    if (++n % 24 === 0 && performance.now() > until) break;   // (a row of the great map is too much for one go)
+    const i = B.i, y = Math.floor(i / C), x = i - y * C;
     // (and the feet's own test at the cell's middle: a prop's solid foot inside a grid-free cell is walked round, not through)
     if ((B.grid.hard || B.grid)[i] || B.grid[i] || !_vfpZoneOpen(x, y, B.areas) || (typeof _gwFree === 'function' && !_gwFree(x + 0.5, y + 0.5))) { B.cost[i] = Infinity; B.tier[i] = 9; continue; }
     let c = null; try { c = gardenIslandBaseCell(x, y); } catch (e) { c = null; }
@@ -44,13 +45,12 @@ function _vfpBuildSlice(ms) {
     B.cost[i] = k; B.tier[i] = t;
   }
   // a water edge costs more (folk keep off the very lip of a bank)
-  B.y = y1;
-  if (B.y < R) { _vfp.stats.ms += performance.now() - t0; return false; }
-  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) {
+  if (B.i < all) { _vfp.stats.ms += performance.now() - t0; return false; }
+  for (; B.w < R; B.w++) { if (performance.now() > until) { _vfp.stats.ms += performance.now() - t0; return false; } const y = B.w; for (let x = 0; x < C; x++) {
     const i = y * C + x; if (B.cost[i] === Infinity || B.tier[i] === 1) continue;
     let wet = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx >= 0 && ny >= 0 && nx < C && ny < R && B.cost[ny * C + nx] === Infinity && typeof gardenIsWater === 'function' && gardenIsWater(nx, ny)) wet = true; }
     if (wet) { B.cost[i] = 3; B.tier[i] = 4; }
-  }
+  } }
   _vfp.cost = B.cost; _vfp.tier = B.tier; _vfp.key = key; _vfp.build = null; _vfp.cache.clear(); _vfp.stats.ms += performance.now() - t0;
   return true;
 }
@@ -200,7 +200,7 @@ function _vfpPoints(job) {
   return sm;
 }
 function gardenFolkPathPump(ms) {
-  if (!_vfp.cost || _vfp.key !== _vfpGridKey()) { _vfpBuildSlice(); return; }
+  if (!_vfp.cost || _vfp.key !== _vfpGridKey()) { const ms = _wdMay('folk ways', 4); if (ms) { const t0 = performance.now(); _vfpBuildSlice(Math.min(4, ms)); _wdTook(t0); } return; }
   const t0 = performance.now();
   while (performance.now() - t0 < ms) {
     if (!_vfp.cur) { _vfp.cur = _vfp.jobs.sort((a, b) => b.pri - a.pri).shift() || null; if (!_vfp.cur) return; _vfpStart(_vfp.cur); }
