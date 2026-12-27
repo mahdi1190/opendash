@@ -2367,10 +2367,12 @@ const _gwSprites = new Set();
 function _gwSpritesFrame(dt) {
   if (typeof gardenTravellersFrame === 'function') gardenTravellersFrame(dt);
   if (!_gwSprites.size || !_gw.svg) return;
-  const W = GARDEN_WORLD;
+  const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); let drawing = 0;
   for (const S of _gwSprites) {
     if (S.simulationOnly) { if (typeof S.update === 'function') { try { S.update(dt, S); } catch (e) { console.error('[garden sprite]', e); S.remove(); } } continue; }
     if (!S.node || !S.node.isConnected) {
+      // (in the 3D garden nobody sees the painted ones, yet they are made: a few at a time, a whole street of them took 80 ms)
+      if (unseen && drawing > 4) continue; const began = performance.now();
       const native = window.GardenNative && GardenNative.active() && GardenNative.world();
       const retained = native && native.rootNode === _gw.svg && native.rootNode.isConnected && native.objectsNode && native.objectsNode.isConnected;
       const g = retained ? gardenSceneElement('g', Object.assign({ class: 'gd-sprite', 'data-live': '1' }, S.nodeAttrs)) : gardenSceneElement('g');
@@ -2378,6 +2380,7 @@ function _gwSpritesFrame(dt) {
       // Classic node still receives its body before the later depth placement.
       if (retained) native.objectsNode.appendChild(g); else { g.setAttribute('class', 'gd-sprite'); g.setAttribute('data-live', '1'); }
       g.innerHTML = S.svg || '';
+      drawing += performance.now() - began;
       S.node = g; S.zk = null; S.tf = null;   // (a new node has no place yet: without this, someone standing still after a redraw sat at the world's top-left corner until they next moved)
     }
     if (typeof S.update === 'function') { try { S.update(dt, S); } catch (e) { console.error('[garden sprite]', e); S.remove(); continue; } }

@@ -25,7 +25,7 @@ class Stand {
 }
 /** Somebody who has come by: a body of their own kind, in their own colours. */
 class Caller {
-  constructor(s, look) { this.svg = s.svg; const sp = V.FOLK && V.FOLK[look.id], c = {}; if (look.fur) c.fur = look.fur; if (look.coat) c.coat = look.coat; if (look.hatc) c.trim = look.hatc; if (look.hat && look.hat !== 'none') c.hat = look.hat; if (look.prop === 'bag') c.prop = 'basket'; this.a = sp ? (sp.make ? sp.make() : new Actor(sp)) : new Actor(V.folkSpec(({ stoat: 'otter', weasel: 'otter' })[look.kind] || look.kind || 'fox', c, look.id || s.id)); this.root = this.a.root; this.h = 1.1; this.r = {}; }
+  constructor(s, look) { this.svg = s.svg; const sp = V.FOLK && V.FOLK[look.id], c = {}; if (look.fur) c.fur = look.fur; if (look.coat) c.coat = look.coat; if (look.hatc) c.trim = look.hatc; if (look.hat && look.hat !== 'none') c.hat = look.hat; if (look.prop === 'bag') c.prop = 'basket'; this.a = sp ? (sp.make ? sp.make() : new Actor(sp, 'soon')) : new Actor(V.folkSpec(({ stoat: 'otter', weasel: 'otter' })[look.kind] || look.kind || 'fox', c, look.id || s.id), 'soon'); this.root = this.a.root; this.h = 1.1; this.r = {}; }
   draw(svg) { this.svg = svg; }
   at(x, y) { this.p = [x, y]; }
   frame(dt, t) { if (!this.p) return; const [x, y] = this.p, r = motion(this.r, x, y, dt); if (r.sp < .15) { const dx = _gw.px - x, dz = (_gw.py - y) * ZS; if (Math.hypot(dx, dz) < 3.5) r.yaw = Math.atan2(dx, dz); } this.a.set({ x, y, yaw: r.yaw, speed: r.sp, pose: 'idle' }); this.a.frame(dt, t); }
