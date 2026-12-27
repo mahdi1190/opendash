@@ -33,7 +33,7 @@ if (!THREE.Object3D.prototype._still) {
   };
   /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
   const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) c.matrixWorldNeedsUpdate = true; return add.apply(this, a); };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; if (V.fresh) V.fresh.push(c); } return add.apply(this, a); };
 }
 
 /* ---------- uniforms every material shares ---------- */

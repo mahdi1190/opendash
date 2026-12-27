@@ -21,11 +21,11 @@ window.GardenVale3D = (function () {
   function helpers() {
     const H = { got: new Map(), on: null, all: [], busy: (k) => H.all.some(w => !w.over && w.does(k)), end() { for (const w of H.all) over(w); } }, waits = new Set(), told = () => { for (const f of [...waits]) f(); }, over = (w) => { if (w.over) return; w.over = true; try { w.w.terminate(); } catch (e) { /* gone */ } told(); };
     H.need = (keys, ms) => new Promise(done => { let t = 0; const look = () => { if (keys.some(k => !H.got.has(k) && H.busy(k))) return; waits.delete(look); clearTimeout(t); done(); }; waits.add(look); t = setTimeout(() => { for (const w of H.all) if (keys.some(k => w.does(k))) over(w); look(); }, ms || 20000); look(); });
-    const start = (msg, does) => { const w = { does, over: false, w: new Worker('/api/garden-3d-work.js') }; H.all.push(w); w.w.onmessage = (e) => { const d = e.data; if (d.k) { H.got.set(d.k, d.v); if (H.on) H.on(d.k); told(); } else { if (d.failed) console.warn('[garden 3D] helper', d.failed, d.why); over(w); } }; w.w.onerror = (e) => { console.warn('[garden 3D] helper', e.message); over(w); }; w.w.postMessage(msg); };
+    const start = (msg, does) => { const w = { does, over: false, w: new Worker('/api/garden-3d-work.js') }; H.all.push(w); w.w.onmessage = (e) => { const d = e.data; if (d.k) { H.got.set(d.k, d.v); if (H.on) H.on(d.k); told(); } else { if (d.failed) console.warn('[garden 3D] helper', d.failed, d.why); over(w); } }; w.w.onerror = (e) => { console.warn('[garden 3D] helper', e.message); over(w); }; w.ask = (m) => w.w.postMessage(m); w.ask(msg); return w; };
     try {
       const D = GardenIslandLayout.data, W = { cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows }, sprig = (k) => k.startsWith('sprig:');
       start({ job: 'land', zone: gardenIslandCells6().zone, country: country(), world: { GARDEN_WORLD: W, GardenIslandLayout: { data: { sectionCells: D.sectionCells, retainedSectionEntitlements: D.retainedSectionEntitlements } } } }, k => k === 'all-land');
-      start({ job: 'stuffs' }, k => k === 'noise' || k === 'waves' || k === 'bark'); for (const part of [0, 1]) start({ job: 'sprigs', part, of: 2 }, sprig);
+      start({ job: 'stuffs' }, k => k === 'noise' || k === 'waves' || k === 'bark' || k.startsWith('shape:')); H.trees = start({ job: 'warm' }, k => k.startsWith('tree:')); for (const part of [0, 1]) start({ job: 'sprigs', part, of: 2 }, sprig);
     } catch (e) { console.warn('[garden 3D] no helpers', e); H.end(); }
     return H;
   }

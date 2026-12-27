@@ -70,18 +70,23 @@ const LEAVES = {
   palm: { tiles: null }, ivy: { L: .36, star: 5, soft: 1.4, n: 5 }, vine: { L: .42, star: 5, soft: .8, n: 4 }, laurel: { L: .36, w: t => .2 * sinp(t, .95, .7), n: 6 }, wisteria: { L: .5, pin: 5, n: 4, droop: 1 },
   pine: { needle: 'tuft', L: .36 }, larch: { needle: 'rose', L: .095 }, spruce: { needle: 'comb', L: .095 }, yew: { needle: 'flat', L: .12 }, scale: { needle: 'scale', L: .085 }, gorse: { needle: 'comb', L: .16 }, needle: { needle: 'comb', L: .2 }, heather: { needle: 'scale', L: .09 },
 };
-const SP = { layers: new Map(), data: null, tex: { value: null }, fresh: false, later: new Map() };
+const SP = { layers: new Map(), data: null, tex: { value: null }, later: new Map(), px: new Map(), put: [], to: new THREE.Vector3(), host: null, on: false };
 /** The layer of a leaf's pictures, painted the first time it is asked for. */
 function sprigLayer(kind) {
   if (!LEAVES[kind]) kind = 'round'; if (SP.layers.has(kind)) return SP.layers.get(kind); const l = SP.layers.size; if (l >= SPL) { console.warn('[vale3d] no room for the leaf ' + kind); return 0; } SP.layers.set(kind, l);
-  if (!SP.data) { SP.data = new Uint8Array(SPN * SPN * 4 * SPL); const t = SP.tex.value = new THREE.DataArrayTexture(SP.data, SPN, SPN, SPL); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; SP.fresh = true; t.onUpdate = () => { SP.fresh = false; }; }
-  const H = V.helpers, k = 'sprig:' + kind, px = V.baked(k); if (px) sprigIn(l, px); else if (H && H.busy(k)) { SP.later.set(kind, l); H.on = sprigsCome; SP.tex.value.needsUpdate = true; } else sprigIn(l, paintSprig(kind)); return l;
+  if (!SP.on) { SP.on = true; const t = SP.tex.value = new THREE.DataArrayTexture(null, SPN, SPN, SPL); t.source.dataReady = false; t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; }
+  const H = V.helpers, k = 'sprig:' + kind, px = V.baked(k); if (px) sprigIn(l, px); else if (H && H.busy(k)) { SP.later.set(kind, l); } else sprigIn(l, paintSprig(kind)); return l;
 }
-function sprigIn(l, px) { SP.data.set(px, l * SPN * SPN * 4); const t = SP.tex.value; if (!SP.fresh) t.addLayerUpdate(l); t.needsUpdate = true; }
+const sprigIn = (l, px) => { SP.px.set(l, px); SP.put.push([l, px]); };
+/** What has been painted goes straight to the graphics card, a few leaves at a time (no copy of the forty megabytes is kept here); the smaller sizes are made once, after the last. */
+function sprigsGo(most) {
+  if (!S.r || !SP.on || !SP.put.length && SP.host === S.r) return; const t = SP.tex.value; if (SP.host !== S.r) { SP.host = S.r; SP.put = [...SP.px]; t.generateMipmaps = true; S.r.initTexture(t); }
+  for (let n = 0; SP.put.length && n < most; n++) { const [l, px] = SP.put.shift(), one = new THREE.DataTexture(px, SPN, SPN); t.generateMipmaps = !SP.put.length || n === most - 1; S.r.copyTextureToTexture(one, t, null, SP.to.set(0, 0, l)); } t.generateMipmaps = true;
+}
 /** A helper has painted another leaf: into its place, if something is waiting for it. (One that will never come is painted here.) */
 function sprigsCome() { for (const [kind, l] of SP.later) { const k = 'sprig:' + kind, px = V.baked(k); if (px) { SP.later.delete(kind); sprigIn(l, px); } else if (!V.helpers.busy(k)) { SP.later.delete(kind); sprigIn(l, paintSprig(kind)); } } }
-/** True when no leaf in the picture is still waiting to be painted. */
-V.leavesIn = () => { if (SP.later.size) sprigsCome(); return !SP.later.size; };
+/** True when no leaf is still waiting to be painted, no tree near you to be grown and no rock to be broken. */
+V.leavesIn = () => { if (SP.later.size) sprigsCome(); sprigsGo(6); const F = V.forest, T = !F || F.work(8, 46); if (T && tileAt && tileAt.wants) strewn(); return !SP.later.size && !SP.put.length && T && !(tileAt && tileAt.wants); };
 /* red, green: which way each leaf is turned; blue: its shade (under .16 a twig); alpha: is anything there */
 function paintSprig(kind) {
   const A = LEAVES[kind], R = rng('sprig' + kind), mk = () => { const c = document.createElement('canvas'); c.width = c.height = SPN; return c.getContext('2d', { willReadFrequently: true }); }, g = mk(), m = mk(); g.fillStyle = 'rgb(128,128,120)'; g.fillRect(0, 0, SPN, SPN); m.fillStyle = '#fff'; m.strokeStyle = '#fff';
@@ -428,9 +433,15 @@ class Forest {
   drop(s) { for (const L of [this.sites, s.set.sites]) { const i = L.indexOf(s); if (i >= 0) { L[i] = L[L.length - 1]; L.pop(); } } if (s.q.wait) s.q.wait = s.q.wait.filter(q => q !== s); this.dirty = true; }
   /** What the rest of the vale knows of these trees (V.scatters: what fades, what can be shaken): one set for each shape. */
   setOf(q) { if (q.set) return q.set; const me = this, stub = q.stub = new THREE.BufferGeometry(), sp = q.o, A = AGES[q.age]; stub.userData.crown = sp.low ? null : [sp.H * A.h * .62, sp.R * A.w, sp.H * A.h * .4, sp.foot || .8]; const parts = [{ geo: stub, mat: this.lm }], set = q.set = { parts, sites: [], reach: 1, meshes: null, tree: !sp.low, refresh() {}, set dirty(v) { me.dirty = true; }, get dirty() { return false; }, whole: () => q.whole || (q.whole = wholeTree(q.o, q.v, q.age)) }; if (!sp.low) { const K = V.treeKinds[sp.id] || (V.treeKinds[sp.id] = { parts: [], o: sp }); K.parts.push(parts); } scatters.push(set); return set; }
+  /** A helper beside the page grows them, nearest first: whatever has come in is planted. (What it will never send is grown here.) */
+  come(H, ms, within) {
+    const Q = this.queue; if (Q.some(q => !q.asked)) { const f = U.uFocus.value; for (const q of Q) q.near = q.first ? 0 : 1e9; for (const s of this.sites) if (!s.q.ready) { const d = Math.abs(s.x - f.x) + Math.abs(s.z - f.z); if (d < s.q.near) s.q.near = d; } Q.sort((a, b) => a.near - b.near); H.ask({ job: 'trees', list: Q.filter(q => !q.asked).map(q => [q.o.id, q.v, q.age]) }); for (const q of Q) q.asked = 1; }
+    ms = V.mayTake('trees', ms); if (!ms) return false; const t0 = performance.now(); let all = true;
+    for (let i = 0; i < Q.length; i++) { const q = Q[i]; let T = performance.now() - t0 < ms ? V.baked('tree:' + q.o.id + '/' + q.v + '/' + q.age) : null; if (T === 'none') T = grownTree(q.o, q.v, q.age); if (!T) { if (!within || q.near <= within) all = false; continue; } this.fill(q, T); if (q.first) tileAt = null; Q.splice(i--, 1); } V.took(t0); return all;
+  }
   /** Grow what is wanted, nearest first, for ms milliseconds. */
   work(ms, within) {
-    if (!this.queue.length) return true; ms = V.mayTake('trees', ms); if (!ms) return false; const t0 = performance.now(), f = U.uFocus.value; if (!this.job) { for (const q of this.queue) q.near = q.first ? 0 : 1e9; for (const s of this.sites) if (!s.q.ready) { const d = Math.abs(s.x - f.x) + Math.abs(s.z - f.z); if (d < s.q.near) s.q.near = d; } this.queue.sort((a, b) => a.near - b.near); }
+    if (!this.queue.length) return true; const H = V.helpers && V.helpers.trees; if (H && !H.over) return this.come(H, ms, within); ms = V.mayTake('trees', ms); if (!ms) return false; const t0 = performance.now(), f = U.uFocus.value; if (!this.job) { for (const q of this.queue) q.near = q.first ? 0 : 1e9; for (const s of this.sites) if (!s.q.ready) { const d = Math.abs(s.x - f.x) + Math.abs(s.z - f.z); if (d < s.q.near) s.q.near = d; } this.queue.sort((a, b) => a.near - b.near); }
     while (this.queue.length) { if (!this.job) { const q = this.queue[0]; if (within && q.near > within) return true; this.job = { q, g: growTree(q.o, q.v, q.age) }; } const r = this.job.g.next(); if (r.done) { this.fill(this.job.q, r.value); if (this.job.q.first) tileAt = null; this.queue.splice(this.queue.indexOf(this.job.q), 1); this.job = null; } if (performance.now() - t0 > ms) { V.took(t0); return false; } } V.took(t0); return true;
   }
   /** One tree into a band's buffers. */
@@ -468,6 +479,11 @@ V.stoneRun = stoneRun;
 const TILE = 16, tileKinds = new Map(), tiles = new Map(), tileGen = []; let tileAt = null;
 /** A small thing strewn about: V.strew(id, parts, {reach, cast, room}); a maker V.strewer((x0, y0, R, put) => put(id, x, y, o)) lays them for one tile. */
 V.strew = (id, parts, o) => { tileKinds.set(id, Object.assign({ parts, reach: 30, room: 700, cast: false }, o, { meshes: null, group: S.things })); };
+/* A shape that is given as a maker is made when the first of its kind comes near, or a few seconds after you arrive, one at a time. */
+const shapeOf = (p) => typeof p.geo === 'function' ? p.geo = p.geo() : p.geo;
+/** The same, but if a helper beside the page is still at it: null, not yet. (p.key: its name there, V.shapes) */
+const shapeIn = (p) => { if (typeof p.geo !== 'function' || !p.key) return shapeOf(p); const k = 'shape:' + p.key, B = V.baked(k); if (B) { const g = new THREE.BufferGeometry(); for (const n in B.A) g.setAttribute(n, new THREE.BufferAttribute(B.A[n][0], B.A[n][1], !!B.A[n][2])); if (B.ix) g.setIndex(new THREE.BufferAttribute(B.ix, 1)); return p.geo = g; } return V.helpers && V.helpers.busy(k) ? null : shapeOf(p); };
+let ahead = 0; function rocksAhead() { if (V.covered || V.t < ahead) return; ahead = V.t + .25; for (const K of tileKinds.values()) if (!K.flora) for (const p of K.parts || []) if (typeof p.geo === 'function') { if (!V.mayTake('shapes', 8)) return; const t0 = performance.now(); shapeOf(p); V.took(t0); return; } ahead = V.t + 5; }
 V.strewer = (fn) => tileGen.push(fn);
 /** Lay the ground out afresh: after V.planting(...) at run time. */
 V.retile = () => { tiles.clear(); tileAt = null; };
@@ -479,7 +495,7 @@ function strewn() {
   const G0 = typeof GARDEN_WORLD !== 'undefined' ? GARDEN_WORLD : { cols: 256, rows: 256 }, TX = Math.ceil(G0.cols / TILE) + 1, TY = Math.ceil(G0.rows / TILE) + 1; let max = 0; for (const K of tileKinds.values()) max = Math.max(max, K.reach); max *= far; const i0 = Math.floor((f.x - max * 1.3) / TILE), i1 = Math.floor((f.x + max * 1.3) / TILE), j0 = Math.floor((f.z - max) / ZS / TILE), j1 = Math.floor((f.z + max) / ZS / TILE), near = [], t0 = performance.now(); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (i >= -2 && j >= -2 && i < TX && j < TY) near.push([Math.hypot((i + .5) * TILE - f.x, (j + .5) * TILE * ZS - f.z), i, j]); near.sort((a, b) => a[0] - b[0]);
   let more = false; const lim = V.mayTake('ground', 2.5), on = []; for (const [, i, j] of near) { if (!tiles.has(i + ',' + j) && V.frame > 3 && performance.now() - t0 > lim) { more = true; continue; } on.push(tileOf(i, j)); } V.took(t0); tileAt = { x: f.x, z: f.z, far: Math.round(far * 4), more, turn };
   const F = V.forest, W = F && F.small; if (W) { W.n = W.most = W.tk = 0; W.tl = 1e9; TREE_U.uFar.value = far; }
-  for (const [id, K] of tileKinds) { let k = 0; if (K.flora) { if (!W) continue; const r2 = K.reach * far; for (const t of on) { const l = t[id]; if (!l) continue; for (const q of l) { const dx = q.x - f.x, dz = q.z - f.z; if (!V.inReach(dx, dz, r2) || !K.flora[q.v].ready || V.clearings.length && V.cleared(q.x, q.z)) continue; q.q = K.flora[q.v]; F.put(W, q); } } continue; } const r2 = K.reach * far; for (const t of on) { const l = t[id]; if (!l) continue; for (const s of l) { const dx = s.x - f.x, dz = s.z - f.z; if (!V.inReach(dx, dz, r2)) continue; if (k >= K.room) break; if (V.clearings.length && V.cleared(s.x, s.z)) continue; if (!K.meshes) K.meshes = K.parts.map(p => { const m = new THREE.InstancedMesh(p.geo, p.mat, K.room); m.frustumCulled = false; m.castShadow = K.cast; m.receiveShadow = !p.depth; if (p.depth) m.customDepthMaterial = p.depth; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K.room * 3).fill(1), 3); K.group.add(m); return m; }); for (const m of K.meshes) { m.instanceMatrix.array.set(s.m, k * 16); const a = m.instanceColor.array; a[k * 3] = a[k * 3 + 1] = a[k * 3 + 2] = s.c; } k++; } } if (K.meshes) for (const m of K.meshes) { m.count = k; m.visible = k > 0; for (const at of [m.instanceMatrix, m.instanceColor]) { at.clearUpdateRanges(); at.addUpdateRange(0, k * at.itemSize); at.needsUpdate = true; } } }
+  for (const [id, K] of tileKinds) { let k = 0; if (K.flora) { if (!W) continue; const r2 = K.reach * far; for (const t of on) { const l = t[id]; if (!l) continue; for (const q of l) { const dx = q.x - f.x, dz = q.z - f.z; if (!V.inReach(dx, dz, r2) || !K.flora[q.v].ready || V.clearings.length && V.cleared(q.x, q.z)) continue; q.q = K.flora[q.v]; F.put(W, q); } } continue; } const r2 = K.reach * far; for (const t of on) { const l = t[id]; if (!l) continue; for (const s of l) { const dx = s.x - f.x, dz = s.z - f.z; if (!V.inReach(dx, dz, r2)) continue; if (k >= K.room) break; if (V.clearings.length && V.cleared(s.x, s.z)) continue; if (!K.meshes && !K.parts.every(shapeIn)) { tileAt.more = tileAt.wants = true; break; } if (!K.meshes) K.meshes = K.parts.map(p => { const m = new THREE.InstancedMesh(shapeOf(p), p.mat, K.room); m.frustumCulled = false; m.castShadow = K.cast; m.receiveShadow = !p.depth; if (p.depth) m.customDepthMaterial = p.depth; m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(K.room * 3).fill(1), 3); K.group.add(m); return m; }); for (const m of K.meshes) { m.instanceMatrix.array.set(s.m, k * 16); const a = m.instanceColor.array; a[k * 3] = a[k * 3 + 1] = a[k * 3 + 2] = s.c; } k++; } } if (K.meshes) for (const m of K.meshes) { m.count = k; m.visible = k > 0; for (const at of [m.instanceMatrix, m.instanceColor]) { at.clearUpdateRanges(); at.addUpdateRange(0, k * at.itemSize); at.needsUpdate = true; } } }
   if (W) { F.send(W); F.draw(W.leaf, W.n, W.most); }
 }
 V.parts.push({ name: 'nature', build(S) {
@@ -495,7 +511,7 @@ V.parts.push({ name: 'nature', build(S) {
   // the faces of the cliffs: ledges wherever the hill is too steep to walk, never where there is a way up it, nor in a stream
   if (V.strewRock) V.strewRock(inMap);
   V.buildFlowers();
-}, frame() { strewn(); const F = V.forest; if (F) { F.work(V.frame < 4 ? 900 : 2.2, V.frame < 4 ? 46 : 0); F.update(); } } });
+}, frame() { if (SP.later.size) sprigsCome(); sprigsGo(3); strewn(); rocksAhead(); const F = V.forest; if (F) { F.work(V.frame < 4 ? 900 : 2.2, V.frame < 4 ? 46 : 0); F.update(); } } });
 const inPoly = V.inPoly = (x, y, p) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
 const BW = () => (typeof GARDEN_WORLD !== 'undefined' ? GARDEN_WORLD.cols : 256) * 2, BH = () => (typeof GARDEN_WORLD !== 'undefined' ? GARDEN_WORLD.rows : 256) * 2;
 /** Is something standing within r cells, or a bed or a door's path? (half-cell squares, from the map's own list) */

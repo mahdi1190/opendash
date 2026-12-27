@@ -21,7 +21,7 @@ function runQueue(ms) {
   if (!QUEUE.size) return; ms = V.mayTake('things', ms); if (!ms) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
   for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); try { q.make(); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) break; } V.took(t0);
 }
-V.runQueue = runQueue;
+V.runQueue = runQueue; V.wantItem = wantItem;
 function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
 /** What stands outside: a street thing is drawn in its page (54-street-0pool.js), the rest as ever. */
@@ -53,7 +53,7 @@ const PROP_NAME = { 'ld-cottage-1': ['cottage', 0], 'ld-cottage-2': ['cottage', 
 function crossings(D) {
   for (const c of D.presentation.crossings) {   // each knows its own line, bank to bank, and how high its deck runs (a town's own bridges are drawn with the town: 53-mark-9town.js)
     const l = c.line, a = l[0], b = l[l.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, kind = V.has(c.kind) ? c.kind : 'footbridge', w = c.w || 1.5, h0 = c.h[0], h1 = c.h[c.h.length - 1], arch = kind === 'hump-bridge' ? .62 : kind === 'footbridge' ? .2 : .03, ry = Math.atan2(-dz, dx);
-    if (c.kind !== 'city-bridge') { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts }); }
+    if (c.kind !== 'city-bridge') wantItem('cross:' + c.id, 1, mx, my, () => { const q = build(kind, { w: len, d: w, len, seed: c.id }), g = new THREE.Group(); q.g.rotation.z = Math.atan2(h1 - h0, len); g.add(q.g); placeItem('cross:' + c.id, 'fixed', c.id, g, mx, my, { y: (h0 + h1) / 2, ry, parts: q.parts, sig: 1 }); });
     const R = len / 2 + w; V.decks.push({ x: mx - R, y: my - R / ZS, w: R * 2, h: R * 2 / ZS, id: c.id, top(x, y) { const px = x - mx, pz = (y - my) * ZS, t = (px * ux + pz * uz) / len + .5, s = Math.abs(-px * uz + pz * ux); if (t < 0 || t > 1 || s > w / 2 + .15) return -99; const y0 = lerp(h0, h1, t); if (c.kind === 'city-bridge') { const b = V.bridgeTop && V.bridgeTop(x, y * ZS); return b == null ? y0 : b; } return V.humpTop && kind === 'hump-bridge' ? y0 + V.humpTop(t) : y0 + Math.sin(t * Math.PI) * arch + .06; } }); }
 }
 /** Ground laid on legs (data.decks: { id, poly, h }): feet stand on it, whatever lies lower beneath. */
