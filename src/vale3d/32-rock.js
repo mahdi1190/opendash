@@ -15,7 +15,7 @@ const stone = V.stone = (k, w, h, d, o) => {
     tone[i] = t * lerp(.62, 1, sstep(-.95, -.35, y)); p.setXYZ(i, x * w / 2, y * h / 2 + h / 2, z * d / 2);
   }
   G.computeVertexNormals(); const N = G.getAttribute('normal'), ix = G.index.array, m = ix.length, ps = new Float32Array(m * 3), ns = new Float32Array(m * 3), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), S = (j, v) => v.fromBufferAttribute(p, ix[j]);
-  for (let j = 0; j < m; j += 3) { S(j, A); S(j + 1, B); S(j + 2, C); B.sub(A); C.sub(A); B.cross(C).normalize(); for (let e = 0; e < 3; e++) { const v = ix[j + e], u = (j + e) * 3; ps[u] = p.getX(v); ps[u + 1] = p.getY(v); ps[u + 2] = p.getZ(v); C.fromBufferAttribute(N, v).lerp(B, .22).normalize(); ns[u] = C.x; ns[u + 1] = C.y; ns[u + 2] = C.z; } }
+  for (let j = 0; j < m; j += 3) { S(j, A); S(j + 1, B); S(j + 2, C); B.sub(A); C.sub(A); B.cross(C).normalize(); for (let e = 0; e < 3; e++) { const v = ix[j + e], u = (j + e) * 3; ps[u] = p.getX(v); ps[u + 1] = p.getY(v); ps[u + 2] = p.getZ(v); C.fromBufferAttribute(N, v).lerp(B, .10).normalize(); ns[u] = C.x; ns[u + 1] = C.y; ns[u + 2] = C.z; } }
   const F = new THREE.BufferGeometry(); F.setAttribute('position', new THREE.BufferAttribute(ps, 3)); F.setAttribute('normal', new THREE.BufferAttribute(ns, 3)); const at = k.C.length; k.geo(F, o.c || TINT[Math.floor(R() * 4)], Object.assign({ vary: .05, shade: 0, surf: 'plain' }, o)); if (k.C.length - at === m * 3) for (let j = 0; j < m; j++) for (let e = 0; e < 3; e++) k.C[at + j * 3 + e] *= tone[ix[j]];
   return k;
 };
