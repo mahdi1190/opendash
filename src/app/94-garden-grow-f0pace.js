@@ -69,6 +69,13 @@ function gardenPaceStock() {
   _gpaceStock = Object.freeze(out);
   return out;
 }
+/** With the endless purse the number never moves, so what comes in is shown beside it: "+28", floating up. Looked at once a second. */
+const _gpaceIn = { had: null };
+function _gpaceCoins(w) {
+  const e = w && w.earnedOnly; if (!e) { _gpaceIn.had = null; return; } const had = _gpaceIn.had, n = Math.round(e.coins - had); _gpaceIn.had = e.coins; if (had == null || !(n > 0) || typeof _gfLayer !== 'function') return;
+  const pill = [...document.querySelectorAll('.gd-hud-summary')].find(q => q.offsetParent); if (!pill) return; const r = pill.getBoundingClientRect(), f = document.createElement('div'); f.className = 'gf-num is-coin is-purse'; f.textContent = '+' + (typeof _gdpNum === 'function' ? _gdpNum(n) : n); f.style.left = Math.round(r.right + 26) + 'px'; f.style.top = Math.round(r.top + 6) + 'px'; _gfLayer().appendChild(f); setTimeout(() => f.remove(), 2600);
+}
+Promise.resolve().then(() => { if (typeof wdMod === 'function') wdMod({ id: 'purse-plus', fun: false, visit: true, tick() { _gpaceCoins(gardenWallet()); } }); });   // (its list is made in a later file)
 /** The purse as it is read (gardenWallet, at its end): what the ledger says plus the endless stock. W { coins, xp, level, items }. */
 function gardenPaceWallet(W) {
   const S = gardenPaceStock(); if (!S) return W;
