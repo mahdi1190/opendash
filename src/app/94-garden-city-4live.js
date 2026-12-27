@@ -185,7 +185,7 @@ function cityLegs(id, T) {
 }
 /** Where somebody is at a moment. */
 function cityAt(id, T) {
-  const c0 = id.charCodeAt(1) === 45 ? cityLegs(id, T) : undefined; if (c0 !== undefined) return c0 ? _ctyFind(c0.L, T, c0.act) : null; const B = _ctyDay(id, T); if (!B) return null; let i = B.length - 1; while (i > 0 && B[i].t0 > T.s) i--; const b = B[i], g = _ctyFind(_ctyLegs(id, B, i, T.s), T, b.act); if (g) return g; const n = b.out ? B[(i + 1) % B.length] : b; return { room: n.room, stand: n.stand, act: n.act };
+  const c0 = id.startsWith('p-') || id.startsWith('s-') ? cityLegs(id, T) : undefined; if (c0 !== undefined) return c0 ? _ctyFind(c0.L, T, c0.act) : null; const B = _ctyDay(id, T); if (!B) return null; let i = B.length - 1; while (i > 0 && B[i].t0 > T.s) i--; const b = B[i], g = _ctyFind(_ctyLegs(id, B, i, T.s), T, b.act); if (g) return g; const n = b.out ? B[(i + 1) % B.length] : b; return { room: n.room, stand: n.stand, act: n.act };
 }
 
 /* ---------- now ---------- */
