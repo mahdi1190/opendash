@@ -81,7 +81,7 @@ function fillRow(j) {
   for (let i = 0; i < 9; i++) { FILL.all++; const B = H[i]; if (!B || (P.x + D[i].x * T9[i] - me.x) * tx + (P.z + D[i].z * T9[i] - me.z) * tz < .5) continue; FILL.sum++; FILL.n.set(B, (FILL.n.get(B) || 0) + 1); }
 }
 function fills(all) {
-  do fillRow(FILL.row++); while (all && FILL.row < 5); if (FILL.row < 5) return; let left = FILL.sum / FILL.all; const me = U.uHead.value; V.camFill = left;
+  do fillRow(FILL.row++); while (all && FILL.row < 5); if (FILL.row < 5) return; let left = FILL.sum / FILL.all; const me = U.uHead.value; V.camFill = left; FILL.last = [...FILL.n].map(([B, n]) => B.id + ' ' + n + (roomy(B) ? '' : ' no rooms')).join(', ');
   for (const [B, n] of [...FILL.n].sort((a, b) => b[1] - a[1])) { const k = n / FILL.all, was = B.fillT > V.t; if (left < (was ? .1 : .2) || k < (was ? .03 : .06)) continue; if (!roomy(B) || B.rows.some(r => inPoly(r.p, me.x, me.z) && me.y > r.y0 + 1.2)) continue; left -= k; B.until = Math.max(B.until, V.t + 1); B.fillT = V.t + 1; }
   FILL.row = 0; FILL.sum = FILL.all = 0; FILL.n.clear();
 }
@@ -131,5 +131,5 @@ V.parts.push({ name: 'walls', build() { for (const B of OPEN) B.cap = null; OPEN
   // the lens right at your back in a corner: you are not drawn across it
   const me = V.live.me, no = !V.cine && !C.up && C.arm < (meHid ? .8 : .66); if (me && (no || meHid)) { me.root.visible = !no; meHid = no; }
 } });
-V.opened = OPEN; V.camCast = cast; V.camMeet = meet; V.camIn = inPoly;
+V.opened = OPEN; V.camFills = FILL; V.camCast = cast; V.camMeet = meet; V.camIn = inPoly;
 }
