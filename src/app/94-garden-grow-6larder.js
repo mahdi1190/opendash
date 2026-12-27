@@ -337,32 +337,41 @@ function gardenGrowVisitShelf(d, id, m) {
 }
 
 /* ---------- the cask ---------- */
-function _gwlCask(W, uid) { const r = W['gw.ck.' + uid]; return r && typeof r === 'object' && Number(r.t) > 0 && (r.f === 'apple' || r.f === 'pear') ? r : null; }
+function _gwlCask(W, uid) { const r = W['gw.ck.' + uid]; return r && typeof r === 'object' && Number(r.t) > 0 && GROW_CASK.brews[r.f] ? r : null; }
 function gardenGrowCaskState(d, m) {
   const W = _gdG().wd, r = m.visit ? null : _gwlCask(W, d.uid);
-  if (m.visit) { const s = m.visit.snap, rows = s && s.gw && Array.isArray(s.gw.ck) ? s.gw.ck : [], q = rows.find(x => x[0] === d.x && x[1] === d.y); if (!q || !q[2]) return { empty: true, card: 'Empty' }; const st = q[2] - 1, S = GROW_CASK.stages[st]; return { empty: false, stage: st, card: S ? S.card : '', what: 'cider' }; }
+  if (m.visit) { const s = m.visit.snap, rows = s && s.gw && Array.isArray(s.gw.ck) ? s.gw.ck : [], q = rows.find(x => x[0] === d.x && x[1] === d.y); if (!q || !q[2]) return { empty: true, card: 'Empty' }; const st = q[2] - 1, S = GROW_CASK.stages[st]; return { empty: false, stage: st, card: S ? S.card : '', what: Object.values(GROW_CASK.fruits)[(q[3] || 1) - 1] || 'cider' }; }
   if (!r) return { empty: true, card: 'Empty' };
-  const days = Math.max(0, Math.floor((m.now - r.t) / _GD_DAY)), st = gardenGrowCaskStage(days), what = GROW_CASK.fruits[r.f];
+  const days = gardenPaceCaskDays(m.now - r.t), st = gardenGrowCaskStage(days), what = GROW_CASK.fruits[r.f];
   return { empty: false, stage: st, days, what, rec: r, card: st === 4 ? _gwlVintageName(r) : GROW_CASK.stages[st].card };
 }
 function _gwlSeasonWord(s) { return { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' }[s] || 'Autumn'; }
 function _gwlVintageName(r) {
   let me = ''; try { me = typeof _gllMyName === 'function' ? _gllMyName() : ''; } catch (e) { me = ''; }
-  const what = r.f === 'pear' ? 'Perry' : 'Cider';
+  const what = GROW_CASK.brews[r.f].name.replace(/^./, c => c.toUpperCase());
   return `${me ? me + '’s' : 'Your'} ${_gwlSeasonWord(r.s)} ${what}, ${r.y || String(_gdToday()).slice(0, 4)}`;
 }
-function gardenGrowCaskFill(d) {
+/** What you could start a cask with now: brew keys, the ones with most to spare first. */
+function gardenGrowCaskCan() { const left = (k) => Math.min(...Object.entries(GROW_CASK.brews[k].need).map(([c, n]) => gardenHas('crop:' + c) / n)); return Object.keys(GROW_CASK.brews).filter(k => left(k) >= 1).sort((a, b) => left(b) - left(a)); }
+/** The cask asks what it is to be, when there is a choice. */
+function gardenGrowCaskAsk(d) {
+  const can = gardenGrowCaskCan(), fill = (k) => { const r = gardenGrowCaskFill(d, k); gardenMessage(r.msg || (r.ok ? 'Filled.' : ''), { ambient: true, source: 'gw-cask', icon: 'cylinder' }); };
+  if (can.length < 2) { fill(can[0]); return true; }
+  const items = can.slice(0, 6).map((k, i) => { const B = GROW_CASK.brews[k]; return { svg: gardenIconSvg(k, { kind: 'plant', stage: 4, px: 34 }), label: `${B.name.replace(/^./, c => c.toUpperCase())}: ${B.says}`, n: i + 1, cls: i ? '' : 'is-go', run: () => fill(k) }; });
+  const el = gardenBubbleOpen({ x: d.x + (d.def.w || 1) / 2, y: d.y }, { title: 'The cask', sub: 'What shall it be? It ripens by itself.', items, cls: 'is-plot' }), b = el && el.querySelector('.gd-bub-btn'); if (b) b.focus({ preventScroll: true }); return true;
+}
+function gardenGrowCaskFill(d, brew) {
   const m = gardenModel(); if (m.visit) return _gdNo('Fill casks at home');
   const g = _gdG(), W = g.wd, key = 'gw.ck.' + d.uid;
   if (_gwlCask(W, d.uid)) return _gdNo('The cask is full already: draw a jug first');
-  const fruit = gardenHas('crop:apple') >= GROW_CASK.need ? 'apple' : gardenHas('crop:pear') >= GROW_CASK.need ? 'pear' : '';
-  if (!fruit) return _gdNo(`The cask wants ${GROW_CASK.need} apples for cider, or ${GROW_CASK.need} pears for perry`);
+  const can = gardenGrowCaskCan(), fruit = brew && can.includes(brew) ? brew : brew ? '' : can[0], B = GROW_CASK.brews[fruit];
+  if (!B) return _gdNo('Six apples make cider, six bunches of grapes wine, four barley and two hops beer');
   const today = m.today, lk = 'gw.' + today + '.ck.' + d.uid, mark = _gdMark([['wd', key], ['led', lk]]);
   W[key] = { t: m.now, f: fruit, y: String(today).slice(0, 4), s: m.season, nm: _gwlVarietyName(fruit) || undefined };
-  g.led[lk] = { d: today, k: 'gw', i: { ['crop:' + fruit]: -GROW_CASK.need }, x: _gwcXp(g, today, GROW_CASK.xp.fill), n: 1 };
+  g.led[lk] = { d: today, k: 'gw', i: Object.fromEntries(Object.entries(B.need).map(([c, n]) => ['crop:' + c, -n])), x: _gwcXp(g, today, GROW_CASK.xp.fill), n: 1 };
   gardenGrowDo('fill', 1100, { x: d.x, y: d.y, id: fruit });
   try { if (typeof wdSound === 'function') wdSound([[196, 0.5, 'triangle', 0.03], [147, 0.7, 'sine', 0.025, 0.2]]); } catch (e) { /* no sound */ }
-  return _gdDone(`Six ${fruit === 'apple' ? 'apples' : 'pears'} in the cask: cloudy juice for now. It turns over the weeks: look at the card.`, 'filling the cask', mark, { icon: 'cylinder' });
+  return _gdDone(`In go ${B.says}: ${B.first}, for now. It will be ${B.name}. The card on the cask says how it is getting on.`, 'filling the cask', mark, { icon: 'cylinder' });
 }
 function gardenGrowCaskDraw(d) {
   const m = gardenModel(); if (m.visit) return _gdNo('That cask is theirs');
@@ -421,8 +430,8 @@ function _gwlActRows(px, py) {
     if (gardenGrowShelfCap(d.def)) { if (!m.visit || m.visit.live || m.visit.snap) out.push({ key: 'gw:shelf:' + d.uid, src: 'gw:shelf:' + d.uid, act: 'gw', words: m.visit ? `${_gwfFirst(m)}’s larder shelf` : 'The larder shelf', x: fx, y: fy, pri: 0.9, run: () => { gardenGrowShelfOpen(d); return true; } }); continue; }
     if (gardenGrowIsCask(d.def)) {
       const C = gardenGrowCaskState(d, m);
-      if (m.visit) { out.push({ key: 'gw:cask:' + d.uid, src: 'gw:cask:' + d.uid, act: 'gw', words: C.empty ? 'The cask: empty' : `The cask: ${C.card}`, x: fx, y: fy, pri: 0.6, run: () => { gardenMessage(C.empty ? 'An empty cask, waiting for apples.' : `The card on the cask says: ${C.card}.`, { ambient: true, source: 'gw-cask', icon: 'cylinder' }); return true; } }); continue; }
-      if (C.empty) out.push({ key: 'gw:fill:' + d.uid, src: 'gw:fill:' + d.uid, act: 'gw', words: gardenHas('crop:apple') >= GROW_CASK.need ? 'Fill the cask with apples' : gardenHas('crop:pear') >= GROW_CASK.need ? 'Fill the cask with pears' : 'The cask (it wants six apples)', x: fx, y: fy, pri: 1, run: () => { const r = gardenGrowCaskFill(d); gardenMessage(r.msg || (r.ok ? 'Filled.' : ''), { ambient: true, source: 'gw-cask', icon: 'cylinder' }); return true; } });
+      if (m.visit) { out.push({ key: 'gw:cask:' + d.uid, src: 'gw:cask:' + d.uid, act: 'gw', words: C.empty ? 'The cask: empty' : `The cask: ${C.card}`, x: fx, y: fy, pri: 0.6, run: () => { gardenMessage(C.empty ? 'An empty cask, waiting for something to do.' : `The card on the cask says: ${C.card}.`, { ambient: true, source: 'gw-cask', icon: 'cylinder' }); return true; } }); continue; }
+      if (C.empty) out.push({ key: 'gw:fill:' + d.uid, src: 'gw:fill:' + d.uid, act: 'gw', words: ((c) => (c.length > 1 ? 'Fill the cask' : c.length ? `Fill the cask for ${GROW_CASK.brews[c[0]].name}` : 'The cask (empty)'))(gardenGrowCaskCan()), x: fx, y: fy, pri: 1, run: () => gardenGrowCaskAsk(d) });
       else {
         out.push({ key: 'gw:draw:' + d.uid, src: 'gw:draw:' + d.uid, act: 'gw', words: `Draw a jug (the card says ${C.stage === 4 ? 'a vintage' : C.card.toLowerCase()})`, x: fx, y: fy, pri: C.stage >= 3 ? 1.1 : 0.5, run: () => { const r = gardenGrowCaskDraw(d); gardenMessage(r.msg || '', { ambient: true, source: 'gw-cask', icon: 'cylinder' }); return true; } });
         out.push({ key: 'gw:card:' + d.uid, src: 'gw:card:' + d.uid, act: 'gw', words: 'Read the card on the cask', x: fx, y: fy, pri: C.stage >= 3 ? 0.4 : 0.9, run: () => { gardenMessage(_gwlCardLine(C), { ambient: true, source: 'gw-cask', icon: 'cylinder' }); return true; } });
@@ -442,9 +451,9 @@ function _gwlActRows(px, py) {
   return out;
 }
 function _gwlCardLine(C) {
-  if (C.empty) return 'An empty cask, waiting for apples.';
+  if (C.empty) return 'An empty cask, waiting for something to do.';
   const S = GROW_CASK.stages[C.stage];
-  const lines = ['Cloudy juice. Give it time.', 'Still green. It is thinking.', 'Coming round. It smells of a good October.', 'Remarkable. You could draw a jug now, or wait for a vintage.', `${C.card}. A vintage, with your name on it.`];
+  const lines = ['Cloudy. Give it time.', 'Still green. It is thinking.', 'Coming round. It smells of a good October.', 'Remarkable. You could draw a jug now, or wait for a vintage.', `${C.card}. A vintage, with your name on it.`];
   return `The card on the cask says “${C.stage === 4 ? C.card : S.card}”. ${lines[C.stage].replace(/^[^.]*\. /, '')}`;
 }
 /** A shelf's, a cask's, a rack's bubble (H21): a line, and what you can do. */
@@ -454,7 +463,7 @@ function gardenGrowLarderBubble(d, m, items) {
     items.unshift({ ic: 'archive', label: m.visit ? 'Look at their jars' : 'Look at your jars', cls: 'is-go', run: () => gardenGrowShelfOpen(d) });
     return { hint: jars.length ? `${jars.length} jar${jars.length === 1 ? '' : 's'} on show${setting ? `, ${setting} still setting` : ''}.` : 'An empty shelf. Make preserves at the cooking pot.' };
   }
-  if (gardenGrowIsCask(d.def)) { const C = gardenGrowCaskState(d, m); return { hint: C.empty ? 'Empty. Six apples make cider, six pears perry.' : `The card says: ${C.card}.` }; }
+  if (gardenGrowIsCask(d.def)) { const C = gardenGrowCaskState(d, m); return { hint: C.empty ? 'Empty. Apples, pears, grapes, rice, or barley with hops: anything that likes to wait.' : `The card says: ${C.card}.` }; }
   const cap = gardenGrowRackCap(d.def);
   if (cap && !m.visit) { const hung = _gwlRack(_gdG().wd, d.uid, cap); return { hint: hung.length ? hung.map(r => `${String(gardenPlant(r.h).name).toLowerCase()}${_gwlDryReady(r, m.now) ? ' (dry)' : ''}`).join(', ') + '.' : 'Nothing hung up. Herbs dry here in half a day, for tea.' }; }
   return null;
@@ -481,7 +490,7 @@ function gardenGrowJarValue(id) {
   const crop = (pid) => { const p = gardenPlant(pid); return p && p.yield ? Number(p.yield.sell) || 2 : 2; };
   let v = 0;
   if (J.kind === 'honey') v = GROW_ECON.sell;
-  else if (J.kind === 'cider' || J.kind === 'perry') v = crop(J.kind === 'cider' ? 'apple' : 'pear') * GROW_CASK.need / GROW_CASK.jugs * (1 + 0.15 * GROW_CASK.stages.findIndex(r => r.id === J.main));
+  else if (GROW_BREW_COL[J.kind]) v = Object.entries(GROW_CASK.brews[gardenGrowBrewKey(J.kind)].need).reduce((s, [c, n]) => s + crop(c) * n, 0) / GROW_CASK.jugs * (1 + 0.15 * GROW_CASK.stages.findIndex(r => r.id === J.main));
   else { const K = GROW_PRESERVES.kinds.find(k => k.id === J.kind); if (!K) return 0; for (const [t, n] of Object.entries(K.need)) v += (t === 'honey' ? GROW_ECON.sell : crop(J.main)) * n; v /= K.jars; }
   return Math.max(1, Math.floor(v * (typeof GARDEN_CRAFT !== 'undefined' ? GARDEN_CRAFT.sellMargin : 1.1)));
 }
@@ -503,7 +512,7 @@ function gardenGrowJarSell(item, n, o) {
   return _gdDone(o.quiet ? '' : `Sold for ${coins} coins`, 'selling', mark, { icon: 'coins', quiet: o.quiet });
 }
 /** What a jar cooks as at the pot: jam and cider as fruit, chutney and pickles as veg, cordial as a flower, honey as honey. */
-function gardenGrowJarTag(item) { const J = gardenGrowJar(String(item || '').replace(/^jar:/, '')); if (!J) return ''; return { jam: 'fruit', cider: 'fruit', perry: 'fruit', chutney: 'veg', pickle: 'veg', cordial: 'flower', honey: 'honey' }[J.kind] || ''; }
+function gardenGrowJarTag(item) { const J = gardenGrowJar(String(item || '').replace(/^jar:/, '')); if (!J) return ''; return { jam: 'fruit', cider: 'fruit', perry: 'fruit', wine: 'fruit', beer: 'veg', 'rice-wine': 'veg', gin: 'fruit', chutney: 'veg', pickle: 'veg', cordial: 'flower', honey: 'honey' }[J.kind] || ''; }
 
 /* ---------- pictures ---------- */
 /** A jar in the opening scenes' hand, a 40 by 46 box, its foot at 0: glass with the light through it, a label, a cloth cap (setting) or a
@@ -622,7 +631,7 @@ function gardenGrowLarderWire(m) {
   const sh = [], ck = [], W = _gdG().wd;
   try {
     for (const S of gardenGrowShelves(m)) { if (sh.length >= 6) break; if (S.jars.length) sh.push([S.d.x, S.d.y, gardenGrowJarOrder(S.jars).map(j => j.j).slice(0, 12)]); }   // (an empty shelf or cask: no row, and a friend's screen shows it empty)
-    for (const d of m.decor || []) { if (!gardenGrowIsCask(d.def) || ck.length >= 4) continue; const r = _gwlCask(W, d.uid); if (r) ck.push([d.x, d.y, gardenGrowCaskStage(Math.floor((m.now - r.t) / _GD_DAY)) + 1]); }
+    for (const d of m.decor || []) { if (!gardenGrowIsCask(d.def) || ck.length >= 4) continue; const r = _gwlCask(W, d.uid); if (r) ck.push([d.x, d.y, gardenGrowCaskStage(gardenPaceCaskDays(m.now - r.t)) + 1, Object.keys(GROW_CASK.fruits).indexOf(r.f) + 1]); }
   } catch (e) { /* the rows are a nicety */ }
   return { sh, ck };
 }
