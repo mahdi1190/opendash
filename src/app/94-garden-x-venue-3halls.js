@@ -73,7 +73,7 @@ function _vnKey(R, k, down, rep) {
   if (_vnh.pick) { if (!down) return false; const G = VENUE_GAMES[_vnh.pick.g]; if (/^[1-9]$/.test(k)) { vnPick(k - 1); return true; } if (k === 'e' || k === 'Enter' || k === 'Space') { if (!rep) vnPick(Math.min(G.opts.length - 1, G.opts.length > 2 ? 1 : 0)); return true; } if (k === 'v') { _vnh.solo = _vnh.solo ? 0 : 1; vnHud(); return true; } if (k === 'Escape') return _vnEsc(); return false; }
   if (k === 'Escape') return down ? _vnEsc() : false; const I = _vn.impl[R.g], me = vnMe(R);
   if (R.ph !== 'play') { if (k === 'e' || k === 'Enter' || k === 'Space') { if (down && !rep && (R.ph === 'open' || vnAge(R) > 900)) vnReady(R.i, R.ph === 'end' ? 1 : R.seats[me].rdy ? 0 : 1); return true; } return !I.walk && /^(Arrow|[wasd]$)/.test(k); }
-  if (down) _vnh.keys.add(k); if (I.key && I.key(R, me, k, down, rep)) return true; return !I.walk && (/^(Arrow|[wasdeq]$)/.test(k) || k === 'Space' || k === 'Enter');
+  if (down) _vnh.keys.add(k); if (I.key && I.key(R, me, k, down, rep)) return true; if (I.btn && I.hud && me >= 0) { const b = (I.hud(R, me).btns || []).find(q => q.key && String(q.key).toLowerCase() === String(k).toLowerCase()); if (b) { if (down && !rep && !b.off) { I.btn(R, me, b.n); vnHud(); } return true; } } return !I.walk && (/^(Arrow|[wasdeq]$)/.test(k) || k === 'Space' || k === 'Enter');
 }
 _vnBind();   /* (at once, before any room's own keys: a room that opened first would keep them all) */
 const vnHeld = (...ks) => ks.some(k => _vnh.keys.has(k));
