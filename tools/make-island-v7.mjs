@@ -7,7 +7,7 @@ const root = dirname(dirname(fileURLToPath(import.meta.url))), read = f => JSON.
 const dr = process.argv.indexOf('--draw'); if (dr > 0) { const { drawMap } = await import('./island-v7/draw.mjs'); mkdirSync(process.argv[dr + 1], { recursive: true }); drawMap(M, process.argv[dr + 1]); }
 const C = emitCity(M.D); for (const b of C.bad) console.log('city: ' + b);
 if (report(rules(M, V5)) && !force) { console.log('Nothing written.'); process.exit(1); }
-const { data, bin } = emit(M, V5, V6), json = JSON.stringify(data) + '\n', put = (f, d) => writeFileSync(join(root, 'assets/garden/' + f), d); put('island-v7.json', json); put('island-v7-fields.bin', bin); put('city-v7.json', JSON.stringify(C.city) + '\n');
+const { data, bin } = emit(M, V5, V6, C.city), json = JSON.stringify(data) + '\n', put = (f, d) => writeFileSync(join(root, 'assets/garden/' + f), d); put('island-v7.json', json); put('island-v7-fields.bin', bin); put('city-v7.json', JSON.stringify(C.city) + '\n');
 // the saved-world identity follows the file
 const sha = createHash('sha256').update(json).digest('hex'), pin = (f, re, to) => { const p = join(root, f), s = readFileSync(p, 'utf8'); if (!re.test(s)) { console.log('No identity to pin in ' + f + ' yet'); return; } writeFileSync(p, s.replace(re, to)); };
 pin('lib/garden-island.mjs', /GARDEN_VALE_SHA256='[0-9a-f]{64}'(?=;?\/\*7\*\/)/, `GARDEN_VALE_SHA256='${sha}'`); pin('lib/garden-island-identity.mjs', /GARDEN_EXPANDED_WORLD=Object\.freeze\(\[7,'[0-9a-f]{24}'\]\)/, `GARDEN_EXPANDED_WORLD=Object.freeze([7,'${sha.slice(0, 24)}'])`);

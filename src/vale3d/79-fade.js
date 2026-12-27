@@ -12,9 +12,9 @@ const gather = () => {
 };
 /** Is it in the way? 0 no, 1 it hides you or hangs over you, 2 it is against the lens. on: it is already gone, and wants a little more room to come back. */
 const inWay = (q, on) => {
-  const R = q.C[1] * q.s, k = q.C[1] / q.C[2], m = on ? 1.12 : 1, P = S.camera.position; c.set(q.x, q.y + q.C[0] * q.s, q.z);
+  const R = q.C[1] * q.s, k = q.C[1] / q.C[2], m = on ? 1.12 : 1, P = S.camera.position; if (S.cam.low) { const dx = P.x - h.x, dz = P.z - h.z, L = Math.hypot(dx, dz) || 1, u = ((q.x - h.x) * dx + (q.z - h.z) * dz) / L; if (u > .3 && u < L + .4 && Math.abs((q.x - h.x) * dz - (q.z - h.z) * dx) / L < (.3 + .13 * R) * m) return 2; }   /* (along the street it is the trunk that stands before you: the tree goes, trunk and all) */ c.set(q.x, q.y + q.C[0] * q.s, q.z);
   a.subVectors(P, c); a.y *= k; if (a.length() < (R * 1.02 + U.uNearCut.value * .47 + .1) * m) return 2;
-  a.subVectors(c, h); a.y *= k; if (a.length() < (R * 1.08 + .2) * m) return 1;
+  a.subVectors(c, h); a.y *= k; if (!S.cam.low && a.length() < (R * 1.08 + .2) * m) return 1;
   l.subVectors(P, h); l.y *= k; l.normalize(); const t = a.dot(l); if (t < -R * .05) return 0; e.copy(a).addScaledVector(l, -t); return e.length() < (R * .92 + .25) * m ? 1 : 0;
 };
 V.parts.push({ name: 'fade', frame(dt) {

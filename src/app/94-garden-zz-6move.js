@@ -63,8 +63,8 @@ function gartMoveSteer(ux, uy, dt) {
   _gmv.steerT = performance.now();
   // (n-move) two keys are never let go in the same instant: a diagonal that drops to one key for a moment before you stop keeps its way
   // (and its facing) for that moment, so you stop facing the diagonal you walked, not turned a sixteenth towards the key let go last
-  const diag = Math.abs(ux) > 0.2 && Math.abs(uy) > 0.2, tNow = performance.now();
-  if (diag) { _gmv.diagH = _gmvKeyHeading(ux, uy); _gmv.diagU = [ux, uy]; _gmv.diagAt = tNow; }
+  const diag = gardenKeyVec(), tNow = performance.now();
+  if (diag && diag[2]) { _gmv.diagH = _gmvKeyHeading(ux, uy); _gmv.diagU = [ux, uy]; _gmv.diagAt = tNow; }
   else if (_gmv.diagU && tNow - (_gmv.diagAt || 0) < 110 && Math.abs(Math.atan2(Math.sin(want - Math.atan2(_gmv.diagU[1], _gmv.diagU[0])), Math.cos(want - Math.atan2(_gmv.diagU[1], _gmv.diagU[0])))) < 1.25) { _gmv.keyH = _gmv.diagH; return [Math.cos(_gmv.steer), Math.sin(_gmv.steer)]; }
   let d = want - _gmv.steer; d = Math.atan2(Math.sin(d), Math.cos(d));
   // (round 3) a reversal (or near one) is a pivot, as in Animal Crossing or Stardew: the feet go back the way you came at once, from a
@@ -90,8 +90,8 @@ function gartMoveStep(gw) {
     // stepping round a corner (a door jamb, a post, a trunk) while you hold one way: you sidestep it still facing the way you press, as a
     // person does, not turned side on for the few frames of the step (walking up to the mill door you turned east and slid; round 2)
     if (gw.keys && gw.keys.size && !(gw.path && gw.path.length) && !gw.boat) {
-      const kx = (gw.keys.has('right') ? 1 : 0) - (gw.keys.has('left') ? 1 : 0), ky = (gw.keys.has('down') ? 1 : 0) - (gw.keys.has('up') ? 1 : 0);
-      if (kx || ky) { const kw = Math.atan2(ky * 1.6, kx) * 180 / Math.PI; if (Math.abs(_gmvWrap(_gmv.want - kw)) > 55) _gmv.want = kw; }
+      const kp = gardenKeyPx();
+      if (kp) { const kw = _gmvKeyHeading(kp[0], kp[1]); if (Math.abs(_gmvWrap(_gmv.want - kw)) > 55) _gmv.want = kw; }
     }
     // (n-move) the same steering at a held pointer: a slide round a post or a bed's corner does not turn you to face the camera for a step
     if (gw.hold && gw.hold.steer && gw.holdU && !gw.boat && !(gw.keys && ['left', 'right', 'up', 'down'].some(k => gw.keys.has(k)))) { const kw = _gmvKeyHeading(gw.holdU[0], gw.holdU[1]); if (Math.abs(_gmvWrap(_gmv.want - kw)) > 55) _gmv.want = kw; }
@@ -100,8 +100,8 @@ function gartMoveStep(gw) {
   } else if (!gw.moving && gw.keys && gw.keys.size && !(gw.path && gw.path.length) && !(gw.fishing && gw.fishing.state && gw.fishing.state !== 'idle') && !gw.boat && !(typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing)) {
     // pressing a way you cannot go (a wall, a bank, a fence): you face the way you press, not the way a last little nudge took you
     // (stopped at the brook on the way to the mill, holding right, you turned round to face the camera)
-    const kx = (gw.keys.has('right') ? 1 : 0) - (gw.keys.has('left') ? 1 : 0), ky = (gw.keys.has('down') ? 1 : 0) - (gw.keys.has('up') ? 1 : 0);
-    if (kx || ky) _gmv.want = Math.atan2(ky * 1.6, kx) * 180 / Math.PI;
+    const kp = gardenKeyPx();
+    if (kp) _gmv.want = _gmvKeyHeading(kp[0], kp[1]);
   }
   // (round 2) keys held: you face the way you press, not the way a wall or a bank pushes the feet (pressing into the stream turned you to the camera)
   if (_gmv.keyH != null && now - (_gmv.keyAt || 0) < 90) _gmv.want = _gmv.keyH;

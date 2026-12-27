@@ -1,5 +1,5 @@
 // The country itself: heights, water, ways and where the feet may go, worked out once from plan.mjs.
-import { existsSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serialize, deserialize } from 'node:v8';
+import { existsSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serialize, deserialize } from 'node:v8';
 import * as P from './plan.mjs'; import * as C from './city.mjs'; import { makeLots, boxPoly, markAt } from './lots.mjs'; import { TOWNS } from './towns/index.mjs'; import { COUNTRY } from './country/index.mjs';
 import { Grid, clamp, lerp, sstep, noise, fbm, smooth, lenOf, alongLine, nearLine, inPoly } from './raster.mjs';
 export const L0 = -20, LS = 424, HN = 1696;
@@ -7,7 +7,7 @@ export const L0 = -20, LS = 424, HN = 1696;
 export function buildLand() {
   const here = (f) => readFileSync(new URL(f, import.meta.url)), key = createHash('sha1').update(here('./plan.mjs')).update(here('./city.mjs')).update(here('./lots.mjs')).update(here('./towns/index.mjs')).update(here('./towns/kit.mjs')).update(TOWNS.map(t => t.first ? '' : here('./towns/' + t.id + '.mjs')).join('')).update(COUNTRY.map(c => JSON.stringify([c.PATHS, c.PLACES, c.MARKS])).join('')).update(here('./land.mjs')).update(here('./raster.mjs')).digest('hex').slice(0, 16), file = join(tmpdir(), 'vale7-land-' + key + '.bin');
   if (existsSync(file)) { try { const D = deserialize(readFileSync(file)); D.G = new Grid(L0, LS, HN); return D; } catch { /* made again below */ } }
-  const D = makeLand(), { G, ...rest } = D; void G; for (const f of readdirSync(tmpdir())) if (/^vale7-land-[0-9a-f]{16}\.bin$/.test(f)) try { unlinkSync(join(tmpdir(), f)); } catch { /* in use */ } writeFileSync(file, serialize(rest)); return D;
+  const D = makeLand(), { G, ...rest } = D; void G; for (const [f] of readdirSync(tmpdir()).filter(f => /^vale7-land-[0-9a-f]{16}\.bin$/.test(f)).map(f => { try { return [f, statSync(join(tmpdir(), f)).mtimeMs]; } catch { return [f, 0]; } }).sort((a, b) => b[1] - a[1]).slice(5)) try { unlinkSync(join(tmpdir(), f)); } catch { /* in use */ } writeFileSync(file, serialize(rest)); return D;
 }
 function makeLand() {
   const G = new Grid(L0, LS, HN), n = HN * HN, H = G.make(), T0 = Date.now(), t = (w) => { if (process.env.V6T) console.log(w, Date.now() - T0); };

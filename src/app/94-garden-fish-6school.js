@@ -28,17 +28,17 @@ const GF_SCHOOL = Object.freeze({
     Object.freeze({ zone: 'mid', x0: 12.6, x1: 39.4, y0: 23.1, y1: 24.9, n: 1 }),
     Object.freeze({ zone: 'deep', x0: 12.6, x1: 39.4, y0: 25.2, y1: 35.5, n: 1 }),
   ]),
-  pond: 1, max: 8, wire: 20,                    // fish in each still pool; the most in all the water of the map at once in ordinary play; contests and feeding frenzies may go up to the wire's limit. The owner, 1 Nov 2026: a fish should be a pleasant surprise, not everywhere all the time, and "there are still too many fish"
-  close: 8, nearGap: Object.freeze([6, 14]), near: 14,   // someone within this many cells of a water: the next fish comes this soon (seconds). In the big lake a fish further than `near` from everyone leaves, and the next comes where people are
+  pond: 1, max: 14, wire: 20,                    // fish in each still pool; the most in all the water of the map at once in ordinary play; contests and feeding frenzies may go up to the wire's limit. The owner, 1 Nov 2026: a fish should be a pleasant surprise, not everywhere all the time, and "there are still too many fish"
+  close: 8, nearGap: Object.freeze([2, 6]), near: 14,   // someone within this many cells of a water: the next fish comes this soon (seconds). In the big lake a fish further than `near` from everyone leaves, and the next comes where people are
   tick: 0.25, beat: 6000, beatEmpty: 20000, msgGap: 400, oldHostMs: 12000, // the clock (seconds); a list at least this often (ms: a guest carries each fish on between lists), an empty one this often, never closer than this; how long a guest waits for a host's first list
   gap: Object.freeze([45, 100]), contestGap: 0.2, contestMore: 3, // seconds until the next fish in a band that is short of one; a contest fills up faster, with this many times the fish
   life: Object.freeze([90, 240]),              // seconds a fish stays before it swims off (so the hour and the season change what is about)
   reach: 2.2, lureReach: 0.5,                   // cells at which a fish notices a float; each point of a bait's lure adds this
-  draw: 9, lineWait: 12,                        // a fish in the same water this near a float drifts over to look; a line nothing has come to for this many seconds brings one up nearby. Fewer fish must not mean a long wait
+  draw: 9, lineWait: 7,                        // a fish in the same water this near a float drifts over to look; a line nothing has come to for this many seconds brings one up nearby. Fewer fish must not mean a long wait
   keen: 0.6, rareKeen: 3,                       // chance a second that it comes, before shyness; a bait's `rare` multiplies it for all but commons
   shy: Object.freeze({ common: 1, uncommon: 0.8, rare: 0.5, epic: 0.32, legendary: 0.2 }),
   nibbles: Object.freeze([1, 3]), nibGap: Object.freeze([0.9, 2.1]), hookedMs: 90000, idle: 120, spook: 0.8,
-  noise: 1.7, noiseKeen: 0.7,                   // how near (cells) stomping feet scare a fish near the surface, and how readily a second
+  noise: 1.2, noiseKeen: 0.6,                   // how near (cells) stomping feet scare a fish near the surface, and how readily a second
   hunter: 2, feedTimes: 1.5,                    // a fish with a fin scares small ones within this; dawn and dusk they are this much keener
   frenzy: Object.freeze({ chance: 0.0006, secs: 150, more: 1, gap: 0.15 }),   // now and then a feeding frenzy: chance a second, how long, how many more in each water
   finds: 0.2,                                   // how much less often than GARDEN_FISH's odds a shadow turns out to be a find
@@ -441,6 +441,12 @@ function _gfsBandContains(band, x, y) {
   if (band.sampleCells) { const component = _gfsIslandComponentAt(x, y); return !!component && component.id === band.bodyId && x >= band.x0 && x < band.x1 && y >= band.y0 && y < band.y1 && (!band.islandOcean || gardenIslandWaterZone(x, y) === band.zone); }
   return x >= band.x0 - 1 && x <= band.x1 + 1 && y >= band.y0 - .3 && y <= band.y1 + .3;
 }
+/** A new fish is worth most where somebody will see it: in this screen's picture, or, for a friend, on the far side of them, where their lens looks. */
+function _gfsSeenWeight(x, y, origin) {
+  if (!origin || origin.def || origin.stockLine) return 1;
+  if (origin.slot == null || origin.slot === _gfsSlot()) { const seen = typeof Vale3D !== 'undefined' && Vale3D.inPicture ? Vale3D.inPicture(x, y) : null; if (seen != null) return seen ? 3 : .3; }
+  return y < origin.y + 1.5 ? 2 : .5;
+}
 /** Weighted reservoir sampling and small jitter avoid repeated cell centres and nearest-point clumps. */
 function _gfsIslandSpot(band, origin, decks) {
   const samples = band.sampleCells; if (!samples || !samples.length) return null;
@@ -450,7 +456,7 @@ function _gfsIslandSpot(band, origin, decks) {
     if (origin && (origin.def ? distance2 > 25 : distance2 > GF_SCHOOL.near ** 2) || origin?.stockLine && (distance2 < 1.05 ** 2 || Math.hypot(dx, origin.y - point[1]) > (origin.stockReach || GF_SCHOOL.reach) - .1)) continue;
     if (!_gfsWaterClear(origin, point[0], point[1]) || _gfsPierBlocks(decks, point[0], point[1], origin) || !_gfsSpaced(band, point[0], point[1], origin)) continue;
     if (origin && (origin.def || origin.stockLine) && !_gfsWaterSegment(origin, { x: point[0], y: point[1] }, origin.def ? origin : null)) continue;
-    const weight = origin ? 1 / (1 + distance2 / (origin.stockLine ? 5 : 20)) : 1; total += weight;
+    const weight = (origin ? 1 / (1 + distance2 / (origin.stockLine ? 5 : 20)) : 1) * _gfsSeenWeight(point[0], point[1], origin); total += weight;
     if (Math.random() * total < weight) selected = { x: point[0], y: point[1] };
   }
   if (!selected) return null;
@@ -478,7 +484,7 @@ function _gfsIslandPopulate(dt, m, bands, byKey, lines, folk, cap, fast, contest
     if (row.line) { const exact = row.candidates.findIndex(candidate => _gfsBandContains(candidate.band, row.line.x, row.line.y)); if (exact > 0) row.candidates.unshift(row.candidates.splice(exact, 1)[0]); }
     if (!row.candidates.length) continue;
     row.pinned = pinned.filter(fish => fish.to === row.slot).length; row.wait = row.line ? _gfs.lineWait.get(row.slot)?.t || 0 : 0;
-    const base = _gfsWant(row.candidates[0].band, m) + (row.roomBand ? 0 : 2); row.quota = contest ? Math.min(cap, base * E.contestMore) : base + (_gfsFrenzy() ? E.frenzy.more : 0); rows.push(row);
+    const base = _gfsWant(row.candidates[0].band, m) + (row.roomBand ? 0 : 3); row.quota = contest ? Math.min(cap, base * E.contestMore) : base + (_gfsFrenzy() ? E.frenzy.more : 0); rows.push(row);
   }
   rows.sort((a, b) => Number(!!b.line) - Number(!!a.line) || b.wait - a.wait || a.key.localeCompare(b.key));
   const rotateGroup = group => { const rotate = group.length ? Math.floor(H.elapsed / E.nearGap[1]) % group.length : 0; return group.slice(rotate).concat(group.slice(0, rotate)); }, ordered = rotateGroup(rows.filter(row => row.line)).concat(rotateGroup(rows.filter(row => !row.line))), targets = [];
@@ -486,7 +492,7 @@ function _gfsIslandPopulate(dt, m, bands, byKey, lines, folk, cap, fast, contest
     if (round < row.pinned || round >= row.quota) continue; const candidate = row.candidates[round % row.candidates.length];
     if (round >= row.candidates.length && !row.roomBand && row.candidates.length > 1) continue;
     const point = row.line && round === 0 ? { x: row.line.x, y: row.line.y, stockLine: true, stockReach: E.reach + (row.line.bait.st.lure || 0) * E.lureReach } : row.point;
-    targets.push({ owner: row.key, round, band: candidate.band, point, line: row.line && round === 0 ? row.line : null, wait: row.wait, timer: candidate.band.key + '@' + row.key + ':' + round });
+    targets.push({ owner: row.key, round, band: candidate.band, point, line: row.line && round === 0 ? row.line : null, wait: row.wait, timer: candidate.band.key + '@' + round });   // (not whose it is: two people at one water share its clock, and coming back to it does not start it again)
     if (targets.length + pinned.length >= cap) break;
   }
   const idle = [..._gfs.list.values()].filter(fish => fish.st === GF_ST.swim && fish.to == null), assigned = new Set();
@@ -500,14 +506,20 @@ function _gfsIslandPopulate(dt, m, bands, byKey, lines, folk, cap, fast, contest
   let added = 0;
   for (const target of targets) {
     if (target.fish) continue;
-    let timer = _gfs.band.has(target.timer) ? _gfs.band.get(target.timer) - dt : _gfs.band.size ? E.nearGap[0] : 0;
+    let timer = _gfs.band.has(target.timer) ? _gfs.band.get(target.timer) - dt : target.round < 2 ? 0 : E.nearGap[0] * (target.round - 1) * .5;   // (the first two are there when you come to a water)
     if (target.line && target.wait >= E.lineWait) timer = 0;
     _gfs.band.set(target.timer, timer); if (timer > 0 || added >= 2) continue;
     if (_gfs.list.size >= cap) { let surplus = null, distance = -1; for (const fish of idle) { if (!_gfs.list.has(fish.u) || assigned.has(fish.u) || fish.to != null) continue; const d = Math.hypot(fish.x - target.point.x, fish.y - target.point.y); if (d > distance) { surplus = fish; distance = d; } } if (!surplus) continue; _gfsDrop(surplus); _gfs.dirty = true; }
-    const before = _gfs.list.size; _gfsSpawn(target.band, m, null, { near: target.point, plain: !!target.line });
+    const before = _gfs.list.size; const school = target.line ? _gfsFromShoal(target.line, target.band) : null; _gfsSpawn(target.band, m, school, { near: target.point, plain: !!target.line });
     if (_gfs.list.size > before) { added++; if (target.line) { const waiting = _gfs.lineWait.get(Number(target.owner)); if (waiting) waiting.t = 0; } }
     _gfs.band.set(target.timer, (E.nearGap[0] + Math.random() * (E.nearGap[1] - E.nearGap[0])) * fast * (target.band.room ? GRW.gap : 1));
   }
+}
+/** The fish that comes to a waiting line leaves the shoal you were looking at (Vale3D.shoals: the small life of the water, the same for everybody). */
+function _gfsFromShoal(line, band) {
+  const S3 = typeof Vale3D !== 'undefined' && Vale3D.shoals; if (!S3 || !S3.near) return null;
+  const q = S3.near(line.x, line.y * .8, GF_SCHOOL.reach); if (!q) return null; const p = { x: q.x, y: q.z / .8 };
+  if (Math.hypot(p.x - line.x, p.y - line.y) < .8 || !_gfsBandContains(band, p.x, p.y) || !_gfsWaterSegment(p, line, null)) return null; S3.take(q, 40); return p;
 }
 function _gfsBands(m) {
   if (GARDEN_WORLD.v >= 4) return _gfsIslandBands(m);
