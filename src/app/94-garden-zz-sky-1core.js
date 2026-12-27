@@ -73,7 +73,7 @@ function gardenSkyOpen(mode, o) {
   try { if (typeof gartActLooking === 'function') gartActLooking(mode); } catch (e) { /* only a tale */ } return true;
 }
 function gardenSkyClose(now) {
-  const el = _sk.ui; if (!el) return; _skDrop(); if (typeof _wdk !== 'undefined' && _wdk.el && _wdk.el.classList.contains('is-3d')) _skClose0(); _sk.ui = null; cancelAnimationFrame(_sk.raf); document.removeEventListener('keydown', _sk.keys, true); document.removeEventListener('keyup', _sk.keysUp, true); if (el.parentNode) el.parentNode.classList.remove('has-sky'); el.remove(); _sk.fast = false; const K = window.Vale3D && Vale3D.sky; if (K) { K.fast = 0; K.turn = false; if (K.gazing) K.endGaze(!!now); } if (_sk.sent) { _sk.sent = ''; adLive('gz', { i: 'x' }); }
+  const el = _sk.ui; if (!el) return; _skDrop(); if (typeof _wdk !== 'undefined' && _wdk.el && _wdk.el.classList.contains('is-3d')) _skClose0(); _sk.ui = null; cancelAnimationFrame(_sk.raf); window.removeEventListener('keydown', _sk.keys, true); window.removeEventListener('keyup', _sk.keysUp, true); if (el.parentNode) el.parentNode.classList.remove('has-sky'); el.remove(); _sk.fast = false; const K = window.Vale3D && Vale3D.sky; if (K) { K.fast = 0; K.turn = false; if (K.gazing) K.endGaze(!!now); } if (_sk.sent) { _sk.sent = ''; adLive('gz', { i: 'x' }); }
   const c = _sk.cur; _sk.cur = null; if (c && typeof _ga !== 'undefined' && _ga.cur === c && !_sk.stopping) { try { gartActStop(); } catch (e) { /* up already */ } }
 }
 function gardenSkyOn() { return !!_sk.ui; }
@@ -85,15 +85,15 @@ function _skHands(pad) {
   pad.addEventListener('pointermove', (ev) => { const K = _skV(); if (!K) return; const q = at(ev), was = P.get(ev.pointerId); if (!was) { _sk.ptr = q; return; } _sk.ptr = q; P.set(ev.pointerId, q); if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (two) K.zoom(Math.max(.8, Math.min(1.25, two / Math.max(20, d)))); two = d; moved = 99; return; } moved += Math.hypot(q[0] - was[0], q[1] - was[1]); if (moved > 7) { if (!_sk.dragging) K.drag(q[0] - down[0], q[1] - down[1]); else K.drag(q[0] - was[0], q[1] - was[1]); _sk.dragging = true; pad.classList.add('is-drag'); } });
   const up = (ev) => { ev.stopPropagation(); if (!P.has(ev.pointerId)) return; P.delete(ev.pointerId); if (P.size) return; pad.classList.remove('is-drag'); const drag = _sk.dragging; _sk.dragging = false; if (!drag && moved <= 7 && ev.type === 'pointerup') _skPress(at(ev), ev.pointerType === 'touch' ? 34 : 24); }; pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('pointerleave', () => { _sk.ptr = null; });
   pad.addEventListener('wheel', (ev) => { ev.preventDefault(); ev.stopPropagation(); const K = _skV(); if (K) K.zoom(Math.exp(Math.max(-60, Math.min(60, ev.deltaY)) * .0022)); }, { passive: false }); for (const t of ['click', 'dblclick', 'contextmenu']) pad.addEventListener(t, (ev) => { ev.preventDefault(); ev.stopPropagation(); });
-  const held = _sk.held = new Set(), K = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
-  _sk.keys = (ev) => { if (!_sk.ui || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); if (typing) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); _skCard(null); if (_sk.draw && _sk.draw.naming) { _sk.draw.naming = false; _skBar(); } } else ev.stopPropagation(); return; }
-    if (typeof _wdk !== 'undefined' && _wdk.el && ev.key === 'Escape') return; if (K[ev.key]) { held.add(ev.key); ev.preventDefault(); ev.stopPropagation(); return; }
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (!_sk.ui.querySelector('.sky-card').hidden) _skCard(null); else if (_sk.draw) { _skDrop(); _skBar(); } else gardenSkyClose(); return; }
-    if (ev.key === '+' || ev.key === '=' || ev.key === '-') { ev.preventDefault(); ev.stopPropagation(); const S = _skV(); if (S) S.zoom(ev.key === '-' ? 1.18 : 1 / 1.18); return; }
-    if (_sk.draw && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'Backspace')) { ev.preventDefault(); ev.stopPropagation(); _skUndo(); return; }
-    if (_GW_KEYMAP[ev.key]) { ev.preventDefault(); ev.stopPropagation(); if (!_sk.draw && !(typeof _wdk !== 'undefined' && _wdk.el)) gardenSkyClose(); return; }
-    if (t && t.tagName === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Tab')) return; if (ev.key === 'e' || ev.key === 'E' || ev.key === ' ') { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && !_sk.draw) gardenSkyClose(); } };
-  _sk.keysUp = (ev) => { held.delete(ev.key); }; document.addEventListener('keydown', _sk.keys, true); document.addEventListener('keyup', _sk.keysUp, true);
+  const held = _sk.held = new Set(), stopKey = (ev) => { ev.preventDefault(); ev.stopImmediatePropagation(); }, K = { ArrowLeft: 1, ArrowRight: 1, ArrowUp: 1, ArrowDown: 1 };
+  _sk.keys = (ev) => { if (!_sk.ui || ev.ctrlKey || ev.metaKey || ev.altKey) return; const t = ev.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); if (typing) { if (ev.key === 'Escape') { stopKey(ev); _skCard(null); if (_sk.draw && _sk.draw.naming) { _sk.draw.naming = false; _skBar(); } } else ev.stopPropagation(); return; }
+    if (typeof _wdk !== 'undefined' && _wdk.el && ev.key === 'Escape') return; if (K[ev.key]) { held.add(ev.key); stopKey(ev); return; }
+    if (ev.key === 'Escape') { stopKey(ev); if (!_sk.ui.querySelector('.sky-card').hidden) _skCard(null); else if (_sk.draw) { _skDrop(); _skBar(); } else gardenSkyClose(); return; }
+    if (ev.key === '+' || ev.key === '=' || ev.key === '-') { stopKey(ev); const S = _skV(); if (S) S.zoom(ev.key === '-' ? 1.18 : 1 / 1.18); return; }
+    if (_sk.draw && (ev.key === 'z' || ev.key === 'Z' || ev.key === 'Backspace')) { stopKey(ev); _skUndo(); return; }
+    if (_GW_KEYMAP[ev.key]) { stopKey(ev); if (!_sk.draw && !(typeof _wdk !== 'undefined' && _wdk.el)) gardenSkyClose(); return; }
+    if (t && t.tagName === 'BUTTON' && (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Tab')) return; if (ev.key === 'e' || ev.key === 'E' || ev.key === ' ') { stopKey(ev); if (!ev.repeat && !_sk.draw) gardenSkyClose(); } };
+  _sk.keysUp = (ev) => { held.delete(ev.key); }; window.addEventListener('keydown', _sk.keys, true); window.addEventListener('keyup', _sk.keysUp, true);   // (on the window: before the walking keys hear them)
 }
 function _skPress(p, r) {
   const K = _skV(); if (!K) return; const P = _sk.view === 'patterns' && _wdk.el && _wdk.cur;
