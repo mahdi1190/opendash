@@ -27,6 +27,7 @@ const GARDEN_PACE = Object.freeze({
     speed: Object.freeze({ quick: 90, fast: 75, medium: 60, slow: 45, tree: 60, ancient: 90 }),   // (a radish in about ten minutes, a tree in an evening)
   }),
   stall: Object.freeze({ tier: Object.freeze([.85, 1.15, 1.6]), away: 25, most: 10 }),   // your farm stall: the three prices against what the shops pay; while you are away one caller every so many minutes, at most so many
+  work: Object.freeze({ tasks: 3, focus: 50, habits: 2, rainH: 2, trust: 2 }),   // what a day of real work brings (94-garden-grow-g1work.js): so many tasks for the rain, minutes for the cutting, habits for the animals
   rows: Object.freeze({}),
 });
 function gardenAlphaAll() { return ALPHA_ALL; }
