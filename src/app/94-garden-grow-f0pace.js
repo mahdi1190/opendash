@@ -69,14 +69,14 @@ function gardenPaceStock() {
   _gpaceStock = Object.freeze(out);
   return out;
 }
-/** With the endless purse the number never moves, so what comes in is shown beside it: "+28", floating up. Looked at once a second. */
+/** With the endless purse the number never moves, so what comes in is shown beside it: "+28", floating up. */
 const _gpaceIn = { had: null };
 function _gpaceCoins(w) {
   const e = w && w.earnedOnly && _gd.rawPurse; if (!e) { _gpaceIn.had = null; return; } const had = _gpaceIn.had, n = Math.round(e.coins - had); _gpaceIn.had = e.coins;   /* (the true sum: after buying land it may lie below nought, and what comes in still counts) */
   if (had == null || !(n > 0) || typeof _gfLayer !== 'function') return;
   const pill = [...document.querySelectorAll('.gd-hud-summary')].find(q => q.offsetParent); if (!pill) return; const r = pill.getBoundingClientRect(), f = document.createElement('div'); f.className = 'gf-num is-coin is-purse'; f.textContent = '+' + (typeof _gdpNum === 'function' ? _gdpNum(n) : n); f.style.left = Math.round(r.right + 26) + 'px'; f.style.top = Math.round(r.top + 6) + 'px'; _gfLayer().appendChild(f); setTimeout(() => f.remove(), 2600);
 }
-Promise.resolve().then(() => { if (typeof wdMod === 'function') wdMod({ id: 'purse-plus', fun: false, visit: true, tick() { _gpaceCoins(gardenWallet()); } }); });   // (its list is made in a later file)
+if (typeof document !== 'undefined') setInterval(() => { try { if (!document.hidden && typeof _gw !== 'undefined' && _gw.on && state.garden) _gpaceCoins(gardenWallet()); else _gpaceIn.had = null; } catch (e) { /* not open yet */ } }, 500);   // (a clock of its own: the garden's turns come late when frames are slow, and the coins should float up as they come in)
 /** The purse as it is read (gardenWallet, at its end): what the ledger says plus the endless stock. W { coins, xp, level, items }. */
 function gardenPaceWallet(W) {
   const S = gardenPaceStock(); if (!S) return W;
