@@ -7,9 +7,9 @@ const HEATH = ['#8a4f7d', '#b07aa2', '#6f7f42'], MARRAM = ['#b9c07a', '#d6cf94',
 
 export const PATHS = [
   // the delta
-  { id: 'hide-boards', tier: 'trail', w: 1.3, line: [[325, 239.6], [324, 236.6], [324.6, 233], [327, 230], [330.8, 227.9]], s: 'boards' },
+  { id: 'hide-boards', tier: 'trail', w: 1.3, line: [[325, 239.6], [324, 236.6], [324.6, 233], [327, 230], [330.8, 227.9]], s: 'boards', steps: 1 },
   // the beach below the coast road, and the cold one on the far side
-  { id: 'wreck-path', tier: 'trail', w: 1.4, line: [[246.8, 248.2], [247.2, 249.8]], s: 'sand' },
+  { id: 'wreck-path', tier: 'trail', w: 1.4, line: [[246.8, 248.2], [247.2, 249.8], [246.6, 250.6]], s: 'sand' },
   { id: 'hut-walk', tier: 'trail', w: 1.4, line: [[253, 247.2], [253.6, 248.8], [257, 249.2], [260.4, 248.9]], s: 'sand' },
   { id: 'cold-side', tier: 'trail', w: 1.4, line: [[354.4, 204.6], [357, 208.2], [358.2, 212.4], [358.4, 217], [357.4, 226.4], [355, 230.6]], s: 'sand' },
   // the north-east cliffs
@@ -21,8 +21,10 @@ export const PATHS = [
   { id: 'grave-path', tier: 'trail', w: 1.3, line: [[291, 295.5], [291.2, 293.6]], s: 'gravel', steps: 1 }];
 
 export const PLACES = [
+  { id: 'quiet-deck', name: 'The Quiet Slot', poly: [[329.6, 228.8], [330.5, 227.2], [331.7, 227.9], [330.8, 229.5]], floor: 'boards', border: 0 },
   { id: 'the-huts-sand', name: 'The Quiet End', poly: [[251.4, 249.6], [261.6, 249.2], [261.6, 250.9], [251.4, 251.4]], floor: 'sand', border: 0 },
   { id: 'cold-sand', name: 'The Cold Side', poly: [[357.6, 212], [360.4, 212], [360.6, 216], [359, 222.6], [357, 228.4], [356.4, 226]], floor: 'sand', border: 0 },
+  { id: 'dry-step', name: 'The Last Dry Step', poly: [[354.2, 229.8], [356, 229.4], [355.6, 231.4], [354.4, 231.4]], floor: 'sand', border: 0 },
   { id: 'circle-lawn', name: 'The Nine or Ten', poly: [[250, 289.4], [251.2, 286.8], [254, 285.8], [256.8, 286.8], [257.9, 289.4], [256.8, 292], [254, 293], [251.2, 292]], floor: 'lawn', border: 0 },
   { id: 'gale-seat', name: 'Hold Your Hat', poly: [[362.6, 59.4], [364.8, 59.6], [365.4, 62.6], [363.2, 63]], floor: 'gravel', border: 0 },
   { id: 'wenna-graves', name: 'The Good View', poly: [[288.6, 291.4], [294.6, 291.4], [294.6, 294], [288.6, 294]], floor: 'lawn', border: 0 },
@@ -76,7 +78,7 @@ export const THINGS = [
   ['beach-hut', 254.6, 250.2, 0, null, 'Nap'], ['beach-hut', 256.6, 250.1, 0, null, 'Elsewhere'], ['beach-hut', 258.6, 250, 0, null, 'Not In'], ['beach-hut', 260.6, 249.9, 0, null, 'Gin'],
   ['lifeguard-chair', 251.2, 250.9, 0, 'west-lifeguard', 'The Lifeguard Post'], ['lifebuoy-post', 252.6, 250.8, 0], ['drift-pile', 247, 251.2, 20], ['deckchair', 257.7, 251.7, 0],
   // the cold side
-  ['windbreak', 359, 213.6, 270], ['beach-things', 359.6, 215.4, 280], ['driftwood-seat', 358, 221.4, 280, null, 'Seat, Delivered by Sea'], ['drift-pile', 353.4, 229.2, 40], ['lifeguard-chair', 359.6, 218.4, 270, 'cold-lifeguard', 'The Colder Lifeguard Post'],
+  ['windbreak', 359, 213.6, 270], ['beach-things', 359.6, 215.4, 280], ['driftwood-seat', 358, 221.4, 280, null, 'Seat, Delivered by Sea'], ['drift-pile', 353.4, 229.2, 40], ['coin-viewer', 355.2, 230.8, 45, 'mouth-viewer', 'Fleetsmouth, for a Coin'], ['lifeguard-chair', 359.6, 218.4, 270, 'cold-lifeguard', 'The Colder Lifeguard Post'],
   // the gale walk
   ['stone-bench', 364, 61, 270, null, 'Hold Your Hat'], ['wind-chimes', 364.4, 62.4, 0], ['ld-cairn', 366.2, 80.6, 0], ['stone-bench', 363.6, 95.6, 270], ['stone-bench', 364.6, 117.6, 270, null, 'A Bench for Two Gulls'], ['gorse', 363.6, 98, 0], ['gorse', 364.7, 88.9, 0], ['gorse', 364, 121.9, 0],
   // Heron Isle; Glass Skerry; the Fulmar

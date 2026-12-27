@@ -5,8 +5,8 @@ const row = (k, a, b, step, s) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1
 export const PATHS = [
   // the avenue goes on where the village stops
   { id: 'vy-avenue', tier: 'lane', w: 2.4, s: 'gravel', line: [[28, 251.2], [28, 257], [28, 263.4]] },
-  { id: 'vy-cove-steps', tier: 'trail', w: 1.5, steps: 1, line: [[23.6, 266.4], [20.4, 268], [18.6, 270.6], [20.2, 273.2], [24.4, 274]] },
-  { id: 'vy-shore', tier: 'trail', w: 1.4, s: 'sand', line: [[24.4, 274], [32, 274], [39, 273], [44.4, 270.6], [47, 265.6], [46.6, 261], [47, 257.8]] },
+  { id: 'vy-cove-steps', tier: 'trail', w: 1.5, steps: 1, line: [[23.6, 266.4], [20.4, 268], [18.8, 270.8], [19.6, 274], [22.4, 276.4], [25.4, 276.3]] },
+  { id: 'vy-shore', tier: 'trail', w: 1.4, s: 'sand', steps: 1, line: [[25.4, 276.3], [29.6, 275.3], [34, 275.8], [37.6, 276.4], [40.6, 274.8], [44.4, 270.8], [47, 265.6], [46.6, 261], [47, 257.8]] },
   // the balcony: along the back of the high field, then down the slope past the watcher
   { id: 'vy-balcony', tier: 'trail', w: 1.6, line: [[34.4, 210.4], [30, 213.4], [20, 214], [12.6, 214.2], [8.6, 216.6], [8.2, 222], [8.4, 228], [9, 233], [11, 236.8], [14.2, 238.1]] },
   // the pickers' track, through the low fields and back to the avenue
@@ -17,7 +17,7 @@ export const PLACES = [
   { id: 'vy-yard', name: 'The Treaders’ Yard', floor: 'gravel', border: .3, poly: [[32.8, 249.6], [41, 249.6], [41.2, 254.4], [32.8, 254.4]] },
   { id: 'vy-orchard', name: 'The Walled Orchard', floor: 'lawn', border: 0, poly: box(35.2, 261, 44.6, 269) },
   { id: 'vy-corner', name: 'The Second Opinion', floor: 'gravel', border: .3, poly: ell(8, 216.6, 2.5, 2.3) },
-  { id: 'vy-cove', name: 'Corkscrew Cove', floor: 'sand', border: 0, poly: [[22.6, 273], [30, 272.8], [37, 272.6], [36.4, 274.8], [30, 275.2], [23.6, 275]] }];
+  { id: 'vy-cove', name: 'Corkscrew Cove', floor: 'sand', border: 0, poly: [[24.8, 275.7], [29.6, 274.6], [34, 275], [37, 275.7], [36.6, 277], [33.8, 276.6], [29.8, 276], [25.6, 277]] }];
 export const MARKS = [
   ['press-shed', 'vy-press', 36.9, 247.6, 0, 'The Big Squeeze', [3.4, 2.6]],
   ['vine-hut', 'vy-hut', 15.6, 252, 0, 'The Pickers’ Hut', [2.6, 2.4]],
@@ -57,5 +57,5 @@ export const THINGS = [
   ['coin-viewer', 6.4, 217.8, 45, 'vy-viewer'], ['long-bench', 9.6, 217.8, 90], ['scarecrow', 24, 218, 0, 'vy-critic', 'The Critic'], ['scarecrow', 6.6, 250, 0],
   ['log-seat', 17.9, 252, 0], ['bee-skep', 43.8, 266.8, 90], ['bee-skep', 43.8, 265.6, 90], ['stone-bench-long', 36.3, 265.4, 270],
   // the cove: one boat, two chairs, one hut that is never in
-  ['boat-sand', 35.2, 271.9, 10], ['driftwood-seat', 24.6, 272.4, 0], ['deckchair', 28.4, 272.9, 0], ['deckchair', 29.6, 272.9, 0], ['beach-hut', 38.2, 271.2, 10, 'vy-beach-hut', 'NOT IN'], ['campfire', 26.6, 272.6, 0, 'vy-fire'], ['rowing-boat', 30, 278.6, 80], ['cliff-rock', 20.6, 275.4, 30], ['boulder', 22.6, 275.1, 0], ['cliff-rock', 39.8, 274.4, 300], ['boulder', 41.7, 274.2, 0]];
-export const SPOTS = [['vy-table-seats', 'tables', 28, 264.6, 0, 2.2], ['vy-sea-view', 'lookout', 28, 267.8, 0, 1.2], ['vy-treading', 'yard', 37, 251.8, 0, 1.8], ['vy-watch', 'lookout', 8, 216.6, 45, 1], ['vy-tasting-field', 'gathering', 22.4, 255.2, 0, 1], ['vy-cove-spot', 'gathering', 31.4, 273.6, 0, 1.4]];
+  ['boat-sand', 35.6, 274.6, 10], ['driftwood-seat', 24.6, 274.8, 0], ['deckchair', 29.2, 273.7, 0], ['deckchair', 30.4, 273.7, 0], ['beach-hut', 38.2, 271.2, 10, 'vy-beach-hut', 'NOT IN'], ['campfire', 27, 274.7, 0, 'vy-fire'], ['rowing-boat', 30, 278.6, 80], ['cliff-rock', 18, 275.6, 30], ['boulder', 19.8, 276.6, 0], ['cliff-rock', 41.6, 276.4, 300], ['boulder', 43.3, 275.8, 0]];
+export const SPOTS = [['vy-table-seats', 'tables', 28, 264.6, 0, 2.2], ['vy-sea-view', 'lookout', 28, 267.8, 0, 1.2], ['vy-treading', 'yard', 37, 251.8, 0, 1.8], ['vy-watch', 'lookout', 8, 216.6, 45, 1], ['vy-tasting-field', 'gathering', 22.4, 255.2, 0, 1], ['vy-cove-spot', 'gathering', 32.2, 275.4, 0, 1.4]];

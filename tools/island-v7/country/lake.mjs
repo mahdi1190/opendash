@@ -57,7 +57,7 @@ export const TREES = [
   // Little Orrin: four cypresses stand to attention, one willow does not
   ['tree-cypress', 292.8, 74.4, 1], ['tree-cypress', 299.6, 74.4, 1.05], ['tree-cypress', 292.8, 78.4, .95], ['tree-cypress', 300.1, 78.6, 1], ['tree-willow', 301.4, 77.2, .75],
   // the Kettle: birches in the steam, red maples where the bathers undress
-  ['tree-acer', 328.4, 72.6, 1.1], ['tree-acer', 334.6, 73.6, .9], ['tree-birch', 338.9, 77.4, 1.1], ['tree-birch', 326.3, 83.3, .8], ['tree-pine', 331.4, 71.8, .8],
+  ['tree-acer', 328.4, 72.6, 1.1], ['tree-acer', 334.6, 73.6, .9], ['tree-birch', 338.9, 77.4, 1.1], ['tree-birch', 326.1, 83.8, .8], ['tree-pine', 331.4, 71.8, .8],
   // the long lunch, under limes
   ...row('tree-lime', [255.6, 113.6], [255.6, 117.4], 2, .95), ['tree-lime', 259.6, 117.6, .85],
   // the wide meadow over the river: one group of oaks, and room
