@@ -31,8 +31,8 @@ if (!THREE.Object3D.prototype._still) {
     if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
     if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
   };
-  /* asking one part where it is (a seat, an oar, a hand) makes its parents' places anew and calls them done: the other parts they hold must hear of it, or a boat's hull stays at the quay while her oars row off */
-  const where = O.updateWorldMatrix; O.updateWorldMatrix = function (up, down, force) { const moved = where.call(this, up, down, force); if (moved === true && down !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
+  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
+  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
   O.add = function (...a) { for (const c of a) if (c && c.isObject3D) c.matrixWorldNeedsUpdate = true; return add.apply(this, a); };
 }
 
