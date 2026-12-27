@@ -7,7 +7,7 @@
      tax   0..20 (percent)                       po.<policy>   0..2 (CV_POLICIES)
      di.<district> {h, l, m, s, t}               homes, light, health (m), safety, trust, each 0..100
      pj.<project>.<district> {st: 0 collecting, 1 works, 2 done, p: paid, c: price, n: days worked, d, b: who began it}
-     g.<id> {d, c: coins (+ in, - out), w: what for (a word of CV_LINES), a: where or whom, b: who, x: 1 the line is a lie, 2 found out}   gb {d, c} the older pages
+     g.<id> {d, c: coins (+ in, - out), w: what for (a word of CV_LINES), a: where or whom, b: who, p: coins that went straight there and never through the chest, x: 1 the line is a lie, 2 found out}   gb {d, c} the older pages
      of.<office> {w: who, d}                     who: a CV_WHO id, or a player's tag ('host', 'f...')
      el {n: the day number it falls on, st: 0 none, 1 campaign, w: the last winner, d, s: 1 early}   ca.<who> {d, p: 'pledge,pledge'}   wk.<who>.<district> 0..12 (doors, posters, speeches there)
      rp.<who> {n: standing -20..60, g: coins given}   iv.<who> {c: put into shops, a: where, d}   wn.<who> {k: why, n: the fine, d}
@@ -44,7 +44,7 @@ const CV_ROW = Object.freeze({
   'po.': (v) => (_cvInt(v, 0, 2) ? v : null),
   'di.': (v) => { const r = _cvPick(v, { h: _cvP, l: _cvP, m: _cvP, s: _cvP, t: _cvP }); return r && Object.keys(r).length === 5 ? r : null; },
   'pj.': (v) => _cvPick(v, { st: (x) => _cvInt(x, 0, 2), p: (x) => _cvInt(x, 0, 99999), c: (x) => _cvInt(x, 1, 99999), n: (x) => _cvInt(x, 0, 99), d: _cvDay, b: _cvTag }),
-  'g.': (v) => _cvPick(v, { d: _cvDay, c: _cvMoney, w: _cvId, a: _cvId, b: _cvTag, x: (x) => _cvInt(x, 1, 2) }),
+  'g.': (v) => _cvPick(v, { d: _cvDay, c: _cvMoney, w: _cvId, a: _cvId, b: _cvTag, x: (x) => _cvInt(x, 1, 2), p: (x) => _cvInt(x, 0, 9999) }),
   'of.': (v) => _cvPick(v, { w: _cvTag, d: _cvDay }),
   'ca.': (v) => _cvPick(v, { d: _cvDay, p: (x) => typeof x === 'string' && /^[a-z,-]{0,80}$/.test(x) }),
   'wk.': (v) => (_cvInt(v, 0, 12) ? v : null),
