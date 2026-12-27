@@ -33,7 +33,7 @@ function stonesFrame(t) {
 }
 /** What a friend has just caught or found, over their head: as yours is over your own (78-doings.js V.moment), without the camera. id: 'kind|id' */
 V.GROWDO.held = (c) => {
-  const [kind, id] = c.id.split('|'), g = V.thing(kind === 'fish' || kind === 'bug' || kind === 'crop' ? kind : '', id), secs = Math.min(4.5, (c.ms || 2200) / 1000), t0 = V.t, over = V.over(c.a, 1.52); if (!g) return [];
+  const [kind, id] = c.id.split('|'), g = V.thing(kind === 'fish' || kind === 'bug' || kind === 'crop' ? kind : '', id), secs = Math.min(4.5, (c.ms || 2200) / 1000), t0 = V.t, over = V.over(c.a, 1.96); if (!g) return [];   // (above their name)
   const s = kind === 'fish' ? new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3()) : null, big = s ? Math.min(1.5, Math.max(.4, V.fin ? V.fin.long(c.cm || 20) * .82 : .7)) / Math.max(.2, s.x, s.z) : 1.5; let nx = 0;
   c.pose('holdup', secs); return [{ at: 0, d: secs, ease: 'lin', on: () => S.actors.add(g), run: (k) => { const p = over(), u = Math.min(1, k * secs / .3), v = Math.min(1, (1 - k) * secs / .25); g.position.set(p.x, p.y + Math.sin(V.t * 5) * .02, p.z); g.scale.setScalar(Math.max(.01, big * u * v)); if (g.userData.card) g.children[0].rotation.set(V.cardLean() * .6, S.cam.yaw, 0, 'YXZ'); else g.rotation.y = S.cam.yaw + Math.sin(V.t * 1.7) * .55; if (V.t - t0 > nx) { nx += .2; V.fx('glint', { x: p.x, y: p.y, z: p.z, n: 1, w: .6, h: .5 }); } }, off: () => V.away(g) }];
 };
