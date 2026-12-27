@@ -24,11 +24,11 @@ function _gfdTo(id) { const g = _gdG(); g.seen.gf = id === 'over' ? 99 : GFD.ind
 function _gfdNext() { const i = GFD.indexOf(gardenFirstStep()); gardenSfx('chime'); _gfdTo(GFD[i + 1] || 'over'); }
 
 /* ---------- where ---------- */
-/** How little a place is a first garden: walls round it, streets across it. 0 = open ground you can dig from end to end. */
-function _gfdShut(l) { const c = l.cells, m = gardenHere(), mx = c.reduce((a, q) => a + q[0], 0) / c.length, my = c.reduce((a, q) => a + q[1], 0) / c.length; let n = 0, k = 0, dig = 0; for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { n++; if (gardenWalkable(Math.floor(mx + x), Math.floor(my + y))) k++; } for (const [x, y] of c) if (gardenWalkable(x, y) && /^(Buy this|$)/.test(gardenSoilWhy(m, x, y))) dig++; return (1 - k / n) * 70 + (1 - dig / c.length) * 60; }
+/** How little a place is a first garden: walls round it, streets across it, trees over it (you would not see yourself). 0 = open ground you can dig from end to end. */
+function _gfdShut(l) { const c = l.cells, m = gardenHere(), mx = c.reduce((a, q) => a + q[0], 0) / c.length, my = c.reduce((a, q) => a + q[1], 0) / c.length; let n = 0, k = 0, dig = 0, dark = 0; for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const X = Math.floor(mx + x), Y = Math.floor(my + y); n++; if (gardenWalkable(X, Y)) k++; if (typeof gardenFarmShade === 'function' && gardenFarmShade(X, Y) || /tree|oak|birch|pine|fir|willow/.test(String((gardenPropAt(X, Y) || {}).kind || ''))) dark++; } let wall = 0; for (let y = 2; y <= 10; y++) for (let x = -5; x <= 5; x++) if (!gardenWalkable(Math.floor(mx + x), Math.floor(my + y))) wall++; for (const [x, y] of c) if (gardenWalkable(x, y) && /^(Buy this|$)/.test(gardenSoilWhy(m, x, y))) dig++; return (1 - k / n) * 70 + (1 - dig / c.length) * 60 + Math.min(.5, dark / n) * 160 + wall / 99 * 70; }   // (wall: what stands between the camera and you)
 function _gfdPlot() {
   const own = gardenPlotsMine()[0]; if (own) { const a = gardenArea(own.id); return { id: own.id, x: own.x, y: own.y, a, mine: 1 }; } if (_gfd.plot && gardenArea(_gfd.plot.id)) return _gfd.plot;
-  const L = gardenLandsForSale().map(l => ({ l, d: Math.hypot(l.x - _gw.px, (l.y - _gw.py) * .8) + (gardenSoilKind(Math.floor(l.gx), Math.floor(l.gy)) === 'loam' ? 0 : 12) })).sort((a, b) => a.d - b.d).slice(0, 16).map(q => Object.assign(q, { d: q.d + _gfdShut(q.l) })).sort((a, b) => a.d - b.d).slice(0, 4);
+  const L = gardenLandsForSale().map(l => ({ l, d: Math.hypot(l.x - _gw.px, (l.y - _gw.py) * .8) + (gardenSoilKind(Math.floor(l.gx), Math.floor(l.gy)) === 'loam' ? 0 : 12) + (((gardenArea(l.id) || {}).cats || ['veg']).includes('veg') ? 0 : 15) })).sort((a, b) => a.d - b.d).slice(0, 16).map(q => Object.assign(q, { d: q.d + _gfdShut(q.l) })).sort((a, b) => a.d - b.d).slice(0, 4);
   for (const { l } of L) if (gardenPath({ x: _gw.px, y: _gw.py }, { x: Math.floor(l.x), y: Math.floor(l.y) }, true)) return _gfd.plot = { id: l.id, x: l.x, y: l.y, a: gardenArea(l.id) }; return null;
 }
 /** The middle of the free ground of your plot. */
@@ -52,6 +52,9 @@ function _gfdTarget(id) {
   if (id === 'folk') { const ok = (q) => !q.id.startsWith('p-') && !_ctyMem(q.id).f && !_gfd.met.has(q.id); let L = cityOut(_gw.px, _gw.py, 34).filter(ok); if (!L.length) L = cityOut(_gw.px, _gw.py, 85).filter(ok), had = _gfd.tgt && L.find(q => q.id === _gfd.tgt.id); return had || near(L); }
   return { x: _gw.px, y: _gw.py };
 }
+const GFD_TOOL = Object.freeze({ till: 'till', sow: 'seeds', water: 'can', dig: 'spade', bug: 'net' });
+/** The step's tool was put away: the key that brings it back. */
+function _gfdAway(id) { const w = GFD_TOOL[id], now = performance.now(); if (!w || !_gfd.wait || gardenB2RingTool() === w) { _gfd.away = 0; return ''; } _gfd.away = _gfd.away || now; if (now - _gfd.away < 1800) return ''; const L = gardenB2Tools(), i = L.findIndex(t => t.id === w); return i < 0 ? '' : `<kbd>${i + 1}</kbd> ${esc(L[i].name)}`; }
 /** The tool for it, put in your hand once. */
 function _gfdTool(id) {
   if (id === 'till') gardenB2PickTool('till'); else if (id === 'water') gardenB2PickTool('can'); else if (id === 'dig') gardenB2PickTool('spade'); else if (id === 'bug') gardenB2PickTool('net'); else if (id === 'folk') gardenB2PickTool('hands');
@@ -62,6 +65,7 @@ function _gfdTool(id) {
 function _gfdWords(id) {
   const T = _gfd.tgt, far = T && !T.me && Math.hypot(T.x - _gw.px, (T.y - _gw.py) * .8) > (id === 'bug' ? 5 : 3.2); const z = gardenCreepKey();
   if (id === 'meet') return ''; if (far && /lead|dig|bug|folk/.test(id)) return 'Follow the goose';
+  const away = _gfdAway(id); if (away) return away;
   return { lead: 'Follow the goose', deed: 'This ground has your name on it', till: '<kbd>E</kbd> Hold it and walk: the hoe turns a row', sow: '<kbd>E</kbd> Hold it and walk the same row: seeds', water: '<kbd>E</kbd> And once more, with water', dig: 'Something is down there. Stand by it and hold <kbd>E</kbd>', bug: `Creep up with <kbd>${esc(z)}</kbd>, then <kbd>E</kbd> swings the net`, folk: 'Say good day to three people', end: 'She wants a word' }[id] || '';
 }
 function _gfdPaint(id, n) {

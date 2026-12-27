@@ -11,8 +11,8 @@
 const { sin, cos, PI, abs } = Math, rnd = (a) => (Math.random() - .5) * 2 * a, DRY = 255, DAMP = 232, WET = 209, R2 = 24 * 24;
 
 /* ---------- what the ground is like, for the rules ---------- */
-const steepAt = (x, y) => Math.max(abs(V.height(x + .5, y) - V.height(x - .5, y)), abs(V.height(x, y + .5) - V.height(x, y - .5)) / ZS);
-window.gardenFarmHeight = (x, y) => V.height(x, y);
+const steepAt = (x, y) => !V.height ? 0 : Math.max(abs(V.height(x + .5, y) - V.height(x - .5, y)), abs(V.height(x, y + .5) - V.height(x, y - .5)) / ZS);
+window.gardenFarmHeight = (x, y) => V.height ? V.height(x, y) : 1;   // (the first moments: the land is not there yet)
 window.gardenFarmShade = (x, y) => { try { return V.maskAt(x + .5, y + .5).forest > .55; } catch (e) { return false; } };
 /** Is there a town house on, or within m units of, this spot? (The plan of the houses is not in the map's cells.) */
 let lotGrid = null, lotOf = null;
