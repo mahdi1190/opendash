@@ -33,3 +33,7 @@
 .wd-talk .cr-end { white-space: pre-line; }
 @media (max-width: 700px) { .cr-follow span { display: none; } .cr-pin > span { font-size: .9em; } .cr-row { flex-wrap: wrap; justify-content: center; width: 92vw; } }
 @media (prefers-reduced-motion: reduce) { .cr-pin > i, .cr-view { transition: none; } }
+.cr-shown { position: absolute; right: clamp(18px, 6vw, 120px); top: 50%; width: min(46vh, 33vw); margin: 0; transform: translateY(-46%) rotate(1.6deg); filter: drop-shadow(0 14px 26px rgb(0 0 0 / .55)); animation: cr-shown .32s cubic-bezier(.2, .8, .3, 1) both; pointer-events: none; } .cr-shown svg { display: block; width: 100%; height: auto; border-radius: 3px; }
+@keyframes cr-shown { from { opacity: 0; transform: translateY(-30%) rotate(-3deg); } }
+@media (prefers-reduced-motion: reduce) { .cr-shown { animation: none; } }
+@media (max-width: 720px) { .cr-shown { right: 50%; top: auto; bottom: 150px; width: 62vw; transform: translateX(50%) rotate(1.2deg); animation: none; } }

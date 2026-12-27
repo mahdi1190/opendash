@@ -116,7 +116,7 @@ crScene('hush-2', { title: 'Two beds', place: 'cr-clinic', back: 'cr-clinic', ho
 @cam wide tamsin 2
 ?f:teo=lived
   @cast teo -2.3 .3 sit
-  ~ The clinic, in the morning. Teo's sitting up, in a nightshirt that belonged to somebody much rounder.
+  ~ The clinic, in the morning. Teo's sitting up. Somebody's washed his jacket and dried it on the pipe, and he keeps smelling the sleeve.
   TEO: I'm sorry about the wall.
   TAMSIN: He's been apologising to things since five. He's done the bucket.
   @cam close teo 1.5
@@ -178,8 +178,7 @@ GRAILE: Oh dear. How long have you had that?
 @cam wide here 1.4
 ~ He's left the lamp lit in the back. It's what you'd do if you wanted somebody to look, or if you hadn't slept for a month.
 @search hush-back
-@go graile -.3 -.1 2
-@pose graile idle
+@cast graile -.3 .5 idle
 @cam two graile 1.6
 ?f:hush-back=caught
   @snd glass
