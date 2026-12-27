@@ -24,16 +24,27 @@ function civicDistricts() {
     const free = lots.filter(l => !inD.has(l.id)), towns = (P.towns || []).filter(t => !D.some(d => d.id === t.id)), of = new Map(towns.map(t => [t.id, []])); let rest = [];
     for (const l of free) { const m = _cvMid(l.poly), t = towns.find(q => _cvInside(q.poly, m[0], m[1])); if (t) of.get(t.id).push(l); else rest.push(l); }
     const big = towns.slice().sort((a, b) => (b.zone === 0) - (a.zone === 0) || of.get(b.id).length - of.get(a.id).length)[0];
-    for (const t of towns) { const L = of.get(t.id); if (t !== big && L.length) add(t.id, t.name, kindOf(t.kind, L.length), t.poly, t.id, L); }
+    for (const t of towns) { const L = of.get(t.id); if (t !== big && L.length) add(t.id, t.name, t.kind ? kindOf(t.kind, L.length) : L.some(l => l.use === 'soup-kitchen') && L.some(l => l.use === 'clinic') ? 'poor' : kindOf('', L.length), t.poly, t.id, L); }
+    /* the Red Lamps: the lit houses and whatever stands within a few steps of one */ const red = rest.concat(big ? of.get(big.id) : []).filter(l => l.use === 'red-house').map(l => _cvMid(l.poly)); if (red.length && !out.some(d => d.kind === 'lamps')) { const mine = (l) => { const m = _cvMid(l.poly); return red.some(q => Math.hypot(q[0] - m[0], (q[1] - m[1]) * .8) < 7) && !/^(school|library|theatre|hospital)$/.test(l.use); }, L = rest.concat(big ? of.get(big.id) : []).filter(mine); add('red-lamps', 'The Red Lamps', 'lamps', null, big ? big.id : '', L); rest = rest.filter(l => !L.includes(l)); if (big) of.set(big.id, of.get(big.id).filter(l => !L.includes(l))); }
     if (big) { rest = rest.concat(of.get(big.id)); const names = new Map(); for (const p of P.places || []) { const m = _cvMid(p.poly); if (_cvInside(big.poly, m[0], m[1]) && !names.has(p.name)) names.set(p.name, m); } const by = new Map(); for (const l of rest) { const m = _cvMid(l.poly); let b = '', bd = 1e9; for (const [n, q] of names) { const d = Math.hypot(q[0] - m[0], (q[1] - m[1]) * .8); if (d < bd) { bd = d; b = n; } } if (!b) b = big.name; if (!by.has(b)) by.set(b, []); by.get(b).push(l); }
       const cath = (P.marks || []).find(m => m.kind === 'mark-cathedral'), near = cath ? [...names].sort((a, b) => Math.hypot(a[1][0] - cath.at[0], a[1][1] - cath.at[1]) - Math.hypot(b[1][0] - cath.at[0], b[1][1] - cath.at[1]))[0] : null;
-      for (const [n, L] of by) if (L.length > 1 || by.size === 1) add(n, n, L.some(l => l.use === 'red-house') ? 'lamps' : near && near[0] === n ? 'rich' : 'quarter', null, big.id, L); }
+      for (const [n, L] of by) if (L.length > 1 || by.size === 1) add(n, n, near && near[0] === n ? 'rich' : 'quarter', null, big.id, L); }
   }
   if (!out.some(d => d.kind === 'rich') && out.some(d => d.kind === 'quarter')) out.find(d => d.kind === 'quarter').kind = 'rich';
   if (!out.some(d => d.kind === 'poor')) out.push({ id: 'tallow-end', name: 'Tallow End', kind: 'poor', poly: null, town: '', at: null, homes: 42, lots: [], off: 1 });
   if (!out.some(d => d.kind === 'lamps')) out.push({ id: 'red-lamps', name: 'The Red Lamps', kind: 'lamps', poly: null, town: '', at: null, homes: 14, lots: [], off: 1 });
   const ids = new Set(); for (const d of out) { while (ids.has(d.id) || d.id === 'city') d.id += '-b'; ids.add(d.id); } const rank = { poor: 0, lamps: 1, quarter: 2, rich: 3, town: 4, village: 5 }; out.sort((a, b) => rank[a.kind] - rank[b.kind]); _cv.plan = out; return out;
 }
+/** The nearest door of a use ('guildhall', 'watch-house', 'printer' ...): a house of the plan, or a landmark of that name. -> {x, y, ok, lot} in cells */
+function civicWhere(use, from) {
+  const P = _cv.planOf || (civicDistricts(), _cv.planOf), px = from ? from.x : typeof _gw !== 'undefined' ? _gw.px : 0, py = from ? from.y : typeof _gw !== 'undefined' ? _gw.py : 0; let b = { x: 0, y: 0, ok: false, lot: '' }, bd = 1e9; if (!P || !civicOnMap()) return b;
+  const see = (x, y, id) => { const d = Math.hypot(x - px, (y - py) * .8); if (d < bd) { bd = d; b = { x, y, ok: true, lot: id }; } }, U = CV_USE[use] || [use];
+  for (const l of P.lots || []) if (U.includes(l.use)) { const d = l.door || { e: 0, u: .5 }, p = l.poly[d.e], q = l.poly[(d.e + 1) % l.poly.length], m = _cvMid(l.poly), x = p[0] + (q[0] - p[0]) * d.u, y = p[1] + (q[1] - p[1]) * d.u, n = Math.hypot(x - m[0], y - m[1]) || 1; see(x + (x - m[0]) / n * .7, y + (y - m[1]) / n * .7, l.id); }
+  for (const m of P.marks || []) if (U.includes(String(m.kind).slice(5))) { const a = (m.turn || 0) * Math.PI / 180, o = (m.foot ? m.foot[1] / 2 : 3) + .8; see(m.at[0] + Math.sin(a) * o, m.at[1] + Math.cos(a) * o / .8, m.id); } return b;
+}
+const CV_USE = Object.freeze({ 'watch-house': ['watch-house', 'police'], court: ['court', 'guildhall'], printer: ['printer'], clinic: ['clinic'] });
+/** Is the city of the plan the one under your feet? (The old map has none of it.) */
+function civicOnMap() { return GARDEN_WORLD.cols > 256; }
 function civicDistrict(id) { return civicDistricts().find(d => d.id === id) || null; }
 function civicByKind(kind) { const d = civicDistricts().find(q => q.kind === kind); return d ? d.id : ''; }
 function civicPlaceName(id) { const d = civicDistrict(id); return d ? d.name : id === 'city' || !id ? 'the city' : String(id); }
