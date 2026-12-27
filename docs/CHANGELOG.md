@@ -10,6 +10,22 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-27
+
+### Added
+- **Space gets you over what is ahead.** Vault a wall or a bench, clamber over something chest high, leap a stream, pull yourself up a bank, climb up or down a cliff, drop off a ledge, or dive in. On open ground it is a jump, and a longer one at a run. It works anywhere in the vale, and friends see you do it.
+- **Nineteen new moves, all free:** come here, point, thumbs up, salute, shush, blow a kiss, hmm, facepalm, cry, stamp about, shiver, stretch, kneel, play dead, robot, air guitar, handstand, star jumps and press-ups.
+- **A tray for your moves.** Press Q and they are laid out in groups along the bottom, so you can still see yourself.
+
+### Changed
+- **E uses things, Space moves you.** Space no longer does the same job as E when you stand still. It still strikes and reels when you fish.
+
+### Fixed
+- **Moves played at double speed and then froze.** Waving, bowing, clapping, dancing and other timed moves now play at their proper pace, for you, your friends and the villagers.
+- The shrug looks like a shrug.
+- Prompts no longer hang in the air while you jump or climb.
+- The controls help says what Space does.
+
 ## [3.1.2] - 2026-12-26
 
 ### Added
