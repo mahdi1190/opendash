@@ -542,12 +542,12 @@ crScene('list-7', { heavy: 1, title: 'Hers', place: 'cr-red-house-1', back: 'cr-
 @cast lily .7 -1.1 idle
 @me
 @cam wide lily 2
-~ The landing at number seven. It's the first time you've seen it with the window open. There's a hat drying on the banister.
+~ The landing at number seven, at eleven in the morning. Somebody's polished the number.
 LILY: Eleven. I've had them counted.
 @face rufus lily
 RUFUS: I said I'd take one out. Then he'd get it wrong.
 @cam two lily 1.4
-~ You've brought it all in a flour bag. You give it to her. You don't put it on the table, or read it to her. You just give it to her, and she sits down on the top stair with it in her lap.
+~ You've brought it all in a flour bag. You give it to her. You don't put it on the table, or read it to her. You just give it to her, and she sits down on Rufus's chair with it in her lap.
 @pose lily sit
 ?c:l-stub
   LILY: "Four pages." Look at that. I'm a stub.
@@ -600,6 +600,7 @@ LILY: Give me a minute.
   LILY: I'm going to say it again. In a room. All of it, in order, with him sat there.
   @wait 1
   LILY: Not because of you lot. Because I was good at it. I said it properly, the first time, and somebody set light to it.
+  @cam two lily 1.4
   RUFUS: What'll you wear?
   LILY: Oh, I've known that since Tuesday.
   @flag lily court
@@ -641,10 +642,10 @@ function _crListEnd() { const w = crGet('f.lily') || _crListHers(); if (w === 'q
 crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-court', hour: 10, who: ['lily', 'nadia', 'merridew'], ask: 'nessa', ends: ['list', () => _crListEnd()], skip: 'It ended the way she had chosen. It took longer than anybody had said.' }, `
 @black on
 ?f:lily=court
-  @cast magistrate 0 -2.1 sit
+  @cast magistrate 0 -2.34 sit
   @cast counsel 1.3 1.0 notes
   @cast merridew 2.9 -.9 sit
-  @cast lily -3.0 -.9 idle
+  @cast lilyc -3.0 -.9 idle
   @cast nadia -1.3 1.1 notes
   @cast rufus -3.6 2.0 sit
   @cast pearl -2.8 2.0 sit
@@ -654,23 +655,23 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
   @cam wide magistrate 3
   ~ The court's upstairs at the Guildhall. There's a smell of polish and wet umbrellas. It's the third day. The first two were about whether there ought to be a third.
   ~ Pearl's shut the cafe. In thirty-one years she's done that for one funeral, and a flood.
-  @cam close lily 2
+  @cam close lilyc 2
   ~ Lily's in grey, with a plain hat. She made it for this. It says nothing whatever, and it says it beautifully.
   @cam two counsel 1.4
-  @face counsel lily
+  @face counsel lilyc
   COUNSEL: You say that you were frightened, Miss Vance. And you went first to a cafe. For how long?
-  LILY: Forty minutes.
+  LILYC: Forty minutes.
   COUNSEL: You had tea.
-  LILY: I held it.
+  LILYC: I held it.
   COUNSEL: Forty minutes. And at the Watch house, in the course of this dreadful account, I believe that you laughed?
   @wait 1.4
-  @cam close lily 1.6
-  LILY: The constable was kind. It took me by surprise.
+  @cam close lilyc 1.6
+  LILYC: The constable was kind. It took me by surprise.
   COUNSEL: You are, if I may put it so, in the business of being agreeable to gentlemen. How was my client to know that on this occasion you weren't?
   @wait 1.8
   ~ There isn't a sound. Then there's one. It's Nadia Thorne, turning over a page.
-  LILY: I sell hats to people, sir. In my head. If a man walks out of a shop with one he hasn't been given, nobody asks how he was to know.
-  LILY: He knew. He put his hand over my mouth. You don't do that to a yes.
+  LILYC: I sell hats to people, sir. In my head. If a man walks out of a shop with one he hasn't been given, nobody asks how he was to know.
+  LILYC: He knew. He put his hand over my mouth. You don't do that to a yes.
   @wait 2
   @cam wide magistrate 1.6
   MAGISTRATE: Mr Fairlie, have you anything that isn't a cup of tea?
@@ -723,8 +724,8 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
     @wait 2
     ~ She's got a pen. She'd brought it for this. She writes her name in the middle of the Guildhall, in a curtain, quite slowly, and she blots it.
     @regard nadia 2 signed
-    @cam two lily 1.6
-    @face lily nadia
+    @cam two lilyc 1.6
+    @face lilyc nadia
     @wait 1.2
   ?end
   @cam wide magistrate 2
@@ -737,9 +738,9 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
     @cam close merridew 1.6
     MERRIDEW: But I've a governors' meeting on the fourth.
     @wait 1.4
-    @cam two lily 2
+    @cam two lilyc 2
     ~ Lily doesn't cheer. Nobody does. She looks at the rail in front of her. She takes her hand off it, and looks at her hand.
-    LILY: Is that it? Do I just go home?
+    LILYC: Is that it? Do I just go home?
     @flag lilyshop open
     @note won
   ?else
@@ -751,8 +752,8 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
     @go merridew .2 1.9 4
     MERRIDEW: Good morning. Good morning.
     ~ He does it all the way to the door. But it's a full gallery. This time, nobody says it back.
-    @cam close lily 2
-    LILY: Well, he had to sit there. Three days. He had to sit there, and hear me say it in order.
+    @cam close lilyc 2
+    LILYC: Well, he had to sit there. Three days. He had to sit there, and hear me say it in order.
   ?end
 ?else
   ?f:lily=paper
