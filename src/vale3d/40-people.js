@@ -109,7 +109,7 @@ class Actor {
     for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
     yield* this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
   }
-  joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
+  joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.isJoint = true; g.visible = false; g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
   /** An extra joint that lags behind the body on a spring. o: to (its parent), at, k (stiffness), d (damping), wind, up (how far it may lift behind), in (how far it may swing inward) */
   lag(n, o) { const j = this.joint(n, this.J[o.to || 'torso'], o.at[0], o.at[1], o.at[2]); this.lags.push(Object.assign({ j, x: 0, z: 0, vx: 0, vz: 0, k: 70, d: 9, gain: .13, up: 1.1, in: .12, side: .5 }, o)); return j; }
   /** Which joints a corner follows: [joint, weight, ...]. Elbows, knees, waist and ankles bend softly; a skirt or coat hem follows the legs. */
