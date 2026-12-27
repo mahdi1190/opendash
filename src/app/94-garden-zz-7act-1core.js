@@ -242,7 +242,7 @@ function gartActNearby() {
   const px = _gw.px, py = _gw.py, d = (r) => Math.hypot(r.x - px, (r.y - py) * 1.3);
   const rows = _ga.list.concat(_gaTreeRows(px, py)).filter(r => d(r) <= Math.max(GA_REACH, r.reach || 0) && !gartActHidden(r.src) && !gartActTaken(r));
   if (typeof gardenHouseActRows === 'function') rows.push(...gardenHouseActRows(px, py));   // your own house's door: E  Go in (94-garden-house-2room.js)
-  if (typeof gardenLandActRows === 'function') rows.push(...gardenLandActRows(px, py));   /* a section for sale: its board (94-garden-lands-4signs.js) */
+  if (typeof gardenLandActRows === 'function') rows.push(...gardenLandActRows(px, py)); if (typeof gardenPlotRows === 'function') rows.push(...gardenPlotRows(px, py));   /* a section for sale: its board (94-garden-lands-4signs.js) */
   if (typeof gardenRoomActRows === 'function') rows.push(...gardenRoomActRows(px, py));   // a way in to a side place beside you (94-garden-world-6doors.js)
   if (typeof gardenVenueActRows === 'function') rows.push(...gardenVenueActRows(px, py));   // a venue's door: the bowling, the tavern, the dance (94-garden-venue-3halls.js)
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)

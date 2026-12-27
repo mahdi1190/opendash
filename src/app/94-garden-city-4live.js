@@ -115,7 +115,7 @@ function _ctyUse(list, id, H) {
 /** The day as blocks: [{t0, t1 (seconds), act, room, home (the place's row), stand, out}] */
 function _ctyDay(id, T) {
   const k = id + '|' + T.iso + '|' + (T.wet || T.snow ? 1 : 0); let D = _ctl.days.get(k); if (D) return D; if (_ctl.iso !== T.iso) { _ctl.iso = T.iso; _ctl.days.clear(); _ctl.legs.clear(); }
-  const r = cityResident(id), H = _ctyHomeOf(id); if (!r || !H) return null; const shop = _ctyShopOf(id), base = r.made && shop && /^(cafe|inn|tavern)$/.test(shop.use) ? 'tavern' : r.day && CITY_DAYS[r.day.base] ? r.day.base : 'house', R = _ctyRand('day|' + id + '|' + T.iso), dow = new Date(T.iso + 'T12:00:00Z').getUTCDay(), shift = Math.round((R() - .5) * 1500); let rows = CITY_DAYS[base].map(q => q.slice());
+  const r = cityResident(id), H = _ctyHomeOf(id); if (!r || !H) return null; const shop = _ctyShopOf(id), base = shop && (/^(night-cafe|casino|inn)$/.test(shop.use) || r.made && /^(cafe|tavern)$/.test(shop.use)) ? 'tavern' : r.day && CITY_DAYS[r.day.base] ? r.day.base : 'house', R = _ctyRand('day|' + id + '|' + T.iso), dow = new Date(T.iso + 'T12:00:00Z').getUTCDay(), shift = Math.round((R() - .5) * 1500); let rows = CITY_DAYS[base].map(q => q.slice());
   if (dow === 0 && !/tavern|night|child/.test(base)) rows = CITY_DAYS.house.map(q => q.slice());   // (Sunday: the shutters stay down)
   if (r.day && r.day.evening) { const L = r.day.evening, w = L.reduce((a, q) => a + q[1], 0); let z = R() * w, p = 'home'; for (const q of L) { z -= q[1]; if (z <= 0) { p = q[0]; break; } } const i = rows.findIndex(q => q[0] >= 19.4 && q[0] < 21); if (i >= 0) rows[i] = p === 'tavern' ? [rows[i][0], 'drink', 'use:tavern|inn|cafe', 'sit'] : p === 'wander' ? [rows[i][0], 'stroll', 'out:stroll'] : rows[i]; }
   // an evening is not always a book: some go out to where there is a fire and company, the rest mend, write, drink something, or sit
@@ -171,7 +171,7 @@ function* _ctyLegsMake(id, B, i, s, b, n, dt, j, k) {
 /* ---------- passers-by: people of no address, in from the country, off the tram, on their way through ---------- */
 /** How full the streets are at an hour, 0 to 1. wet: how much the weather keeps people in (rain 1, snow a little). */
 /** How full the towns are altogether: 1 crowded (some 75 within 20 units on the main square at noon), .25 about 30; residents keep their days. The same number for everybody, or friends would not see the same people. */
-const CITY_FULL = { n: .25 };
+const CITY_FULL = { n: .5 };
 const _ctyBusy = (h, wet) => { const K = [[0, .1], [2, .02], [5, .05], [7, .45], [9, .8], [12, 1], [14, .8], [17, 1], [19, .75], [21, .5], [23, .22], [24, .1]]; let i = 0; while (i < K.length - 2 && K[i + 1][0] <= h) i++; const [a, u] = K[i], [b, v] = K[i + 1]; return (u + (v - u) * (h - a) / (b - a)) * (1 - .55 * (wet || 0)); };
 const _ctyWet = (T) => T.wet ? 1 : T.snow ? .25 : 0;
 /** One of them for every home, near that home. */

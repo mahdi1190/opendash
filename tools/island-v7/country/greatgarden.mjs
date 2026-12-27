@@ -91,4 +91,4 @@ export const THINGS = [
   ['moon-dial', 42.7, 192.6, 90, 'gg-moondial', 'The Moon Dial'], ['stone-bench-long', 44.5, 192.6, 90],
   ['hand-pump', 41.6, 207.2, 90, 'gg-pump'], ['cold-frame', 43.4, 207.8, 0], ['bee-skep', 41.7, 208.4, 0], ['wheelbarrow', 42.6, 185.6, 20],
   ['quoits', 13.4, 206.4, 0, 'gg-quoits'], ['skittles', 22.6, 208, 0, 'gg-skittles'], ['long-bench', 16, 211.2, 180], ['long-bench', 20, 211.2, 180], ['hammock', 26.4, 205.4, 0, 'gg-hammock']];
-export const SPOTS = [['gg-band', 'stage', 30, 157, 0, 1.6], ['gg-tea-tables', 'cafe', 21.5, 161.8, 90, 1.6], ['gg-court-meet', 'gathering', 34.6, 176, 90, 1.4], ['gg-view', 'lookout', 23, 176, 270, 1.1], ['gg-croquet-game', 'playground', 17.6, 208, 0, 2.4], ['gg-picnic', 'tables', 35.6, 166, 0, 1.4]];
+export const SPOTS = [['gg-band', 'stage', 30, 157, 0, 1.6], ['gg-tea-tables', 'cafe', 21.5, 161.8, 90, 1.6], ['gg-court-meet', 'gathering', 34.6, 176, 90, 1.4], ['gg-view', 'lookout', 23, 176, 270, 1.1], ['gg-croquet-game', 'playground', 17.6, 208, 0, 2.4, 'boules'], ['gg-picnic', 'tables', 35.6, 166, 0, 1.4, 'boules']];

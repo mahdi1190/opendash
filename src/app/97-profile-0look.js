@@ -254,6 +254,7 @@ function profileLookLockOf(kind, id, ctx) {
   const list = kind === 'banner' ? PF_BANNERS : kind === 'font' ? PF_NP_FONTS : kind === 'col' ? PF_NP_COLS : kind === 'fx' ? PF_NP_FX : kind === 'title' ? PF_TITLES : null;
   const o = list ? list.find(x => x.id === id) : null;
   if (!o) return 'Not available';
+  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll()) return '';   // (ALPHA_ALL: 94-garden-grow-f0pace.js)
   ctx = ctx || {};
   if (o.season) {
     if (ctx.collected && ctx.collected[kind + ':' + id]) return '';

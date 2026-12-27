@@ -450,10 +450,10 @@ function _gdPlantState(pl, def, ctx) {
     return { stage: Math.min(4, 1 + lv), hours: 0, thirsty: false, dry: 0, lastWater: now, ripe: false, overgrown: false, inSeason: true, nextIn: null, variant: lv, heart: lv };
   }
   const t0 = Number(pl.t) || now;
-  const inSeason = gardenLandAlways(pl.x, pl.y) || gardenInSeason(def, ctx.season) || _gdNearEffect(ctx.decorList, pl.x, pl.y, def.fp || 1, 'cold', 1);
+  const inSeason = gardenLandAlways(pl.x, pl.y) || gardenInSeason(def, ctx.season) || (ctx.season === 'winter' && typeof gardenSetOn === 'function' && gardenSetOn('winter')) || _gdNearEffect(ctx.decorList, pl.x, pl.y, def.fp || 1, 'cold', 1);
   let sf = inSeason ? 1.3 : 0.8;
   if (ctx.events.includes('midsummer')) sf *= 1.25;
-  sf *= gardenLandGrow(pl.x, pl.y);   // the kind of land it is in, a scarecrow nearby
+  sf *= (Number(pl.sp) || 1) * gardenLandGrow(pl.x, pl.y);   // (sp: the pace it was sown at, 94-garden-grow-f0pace.js) the kind of land it is in, a scarecrow nearby
   const lastWater = Math.max(Number(pl.w) || t0, ctx.rain.last || 0, _gdSprinkled(ctx, pl, def), gardenLandRillAt(pl, def.fp || 1, now));
   const dry = def.thirst ? Math.max(0, (now - lastWater) / _GD_H - def.thirst) : 0;
   const realH = Math.max(0, (now - t0) / _GD_H);
@@ -571,10 +571,12 @@ function gardenWallet() {
   xp += 8 * Math.min(kinds, 80) + 3 * Math.max(0, kinds - 80);   // 2.22: every new kind of fish or bug. Past the first 80 (all there were before the book of 300) each counts for less, so a long book is not a ladder of levels
   // decorations placed are not in your bag (never below none: a copy synced from elsewhere may lead the ledger)
   for (const d of Object.values(g.decor)) if (d && !d.own && gardenDecor(d.d)) items['decor:' + d.d] = (items['decor:' + d.d] || 0) - 1;   // (own: a friend's, from their bag: docs/dev/GARDEN_TOGETHER.md)
+  _gd.rawPurse = { coins, items: Object.assign({}, items) };   // (before nothing is below nothing: 94-garden-grow-f0pace.js settles it once)
   for (const k of Object.keys(items)) if (items[k] < 0) items[k] = 0;
   for (const k of GARDEN_GONE_ITEMS) { const n = items[k] || 0; delete items[k]; const to = GARDEN_PURSE.into[k]; if (to && n > 0) items[to] = (items[to] || 0) + n; }   // the purse holds coins, timber and stone: reeds and pegs count as timber, tickets are no more (JOURNAL.md section 9)
   const lv = gardenLevelOf(xp);
   _gd.wallet = { coins: g.inf === 1 ? Infinity : Math.max(0, Math.round(coins)), xp: Math.max(0, xp), level: lv, items, n, earned, econToday: econToday || gardenEconDay({ sessions: [], done: [] }), econFrom: _gdEconFrom(g) };
+  if (typeof gardenPaceWallet === 'function') gardenPaceWallet(_gd.wallet);   // (ALPHA_ALL: the endless stock)
   _gd.walletKey = key;
   return _gd.wallet;
 }
@@ -875,7 +877,7 @@ function gardenTick() {
     const g = _gdG(), m = gardenModel(), today = m.today, moments = [];
     let changed = false;
     if (typeof gardenRewardTick === 'function') { try { gardenRewardTick(m); } catch (e) { console.error('[garden rewards]', e); } }   // small things for what you did today, and milestones
-    if (typeof gardenGrowTick === 'function') { try { gardenGrowTick(m); } catch (e) { console.error('[garden grow]', e); } }   // (Phase 5) the night's new buds, and new colours in bloom (94-garden-grow-1cross.js)
+    if (typeof gardenGrowTick === 'function') { try { gardenGrowTick(m); if (typeof gardenPaceSettle === 'function') gardenPaceSettle(); } catch (e) { console.error('[garden grow]', e); } }   // (Phase 5) the night's new buds, and new colours in bloom (94-garden-grow-1cross.js)
     // the season you tended in (Four seasons)
     if (!g.seen['season:' + m.season] && (Object.keys(g.wl[today] || {}).length || Object.values(g.led).some(e => e && e.d === today && e.k !== 'mig'))) { g.seen['season:' + m.season] = today; changed = true; }
     // rare seeds for achievements and events: granted once, then in the shop
@@ -1312,16 +1314,17 @@ function _gdHarvestOne(m, p, o) {
   const rnd = gardenRand('gd-harvest|' + uid + '|' + (p.hc || 0) + '|' + m.today);
   let n = y.n[0] + Math.floor(rnd() * (y.n[1] - y.n[0] + 1));
   if (_gdNearEffect(m.decor, p.x, p.y, p.fp, 'scare', 2) && rnd() < 0.5) n++;
+  const soilMark = typeof gardenSoilHarvest === 'function' ? _gdMark([['wd', _gsoKey(p.x, p.y)]]) : [], soil = typeof gardenSoilHarvest === 'function' ? gardenSoilHarvest(m, p, gardenRand('gd-soil|' + uid + '|' + (p.hc || 0) + '|' + m.today)) : null; if (soil) n += soil.more;   // (rich, clean ground gives more: 94-garden-grow-f1soil.js)
   const items = { ['crop:' + p.def.id]: n };
   const luck = m.decor.some(d => d.def.effect && d.def.effect.kind === 'luck') ? 0.02 : 0;
   let extra = '';
   if ((p.def.cat === 'wild' || p.def.cat === 'flower') && rnd() < 0.01 + luck + (m.plants.some(q => q.def.id === 'four-leaf-clover') ? 0.02 : 0)) { items['seed:four-leaf-clover'] = 1; items.clover = 1; extra = ' · and a four-leaf clover!'; }
   else if (rnd() < 0.04 + luck) { const pool = _gdSeedPool(q => q.rarity === 'uncommon' || q.rarity === 'rare'); const id = pool[Math.floor(rnd() * pool.length)]; items['seed:' + id] = 1; extra = ` · a ${gardenPlant(id).name} seed fell out`; }
   // 2.18.1: now and then a golden harvest, double (a small surprise; seeded so every device agrees)
-  const gold = gardenRand('gd-gold|' + uid + '|' + (p.hc || 0) + '|' + m.today)() < 0.06;
+  const gold = gardenRand('gd-gold|' + uid + '|' + (p.hc || 0) + '|' + m.today)() < 0.06 + (soil ? soil.gold : 0);
   if (gold) { items['crop:' + p.def.id] = n * 2; n *= 2; extra += ' · a golden harvest, double!'; }
   const lk = 'h.' + m.today + '.' + uid + '.' + (p.hc || 0);
-  const mark = _gdMark([['plants', uid], ['led', lk], ['disc', 'four-leaf-clover']]);
+  const mark = _gdMark([['plants', uid], ['led', lk], ['disc', 'four-leaf-clover']]); mark.push(...soilMark);
   mark.push(..._gdCropShare(g.plants[uid], uid, items, !visitor));   // a friend planted it: their share goes by post
   if (!visitor) mark.push(..._gdLiveTouched(uid));
   g.led[lk] = { d: m.today, k: 'h', i: items, x: 3, n: 1 };
@@ -1394,13 +1397,14 @@ function gardenPriceOf(item, mArg) {
   if (kind === 'seed') {
     const p = gardenPlant(id); if (!p) return { price: null, why: 'Unknown' };
     // rare seeds (an achievement, a ribbon or an event) are sold once unlocked; found ones never are
-    if (p.unlock && p.unlock.find) return { price: null, why: gardenLockOf(p, uc) };
+    if (p.unlock && p.unlock.find && !(typeof gardenAlphaAll === 'function' && gardenAlphaAll())) return { price: null, why: gardenLockOf(p, uc) };
     const why = gardenLockOf(p, uc);
     const base = p.price || ({ rare: 40, epic: 60, legendary: 120 }[p.rarity] || 40);
     const deal = gardenDailyDeal(m.today);
-    return { price: deal === p.id ? Math.max(1, Math.round(base / 2)) : base, why, deal: deal === p.id };
+    const now = typeof gardenPacePrice === 'function' ? gardenPacePrice('seed', id, base) : base;
+    return { price: deal === p.id ? Math.max(1, Math.round(now / 2)) : now, why, deal: deal === p.id };
   }
-  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; return { price: d.price, why: gardenLockOf(d, uc) }; }
+  if (kind === 'decor') { const d = gardenDecor(id); if (!d) return { price: null, why: 'Unknown' }; if (d.craft) return { price: null, why: 'Made at the crafting bench' }; return { price: typeof gardenPacePrice === 'function' ? gardenPacePrice('decor', id, d.price) : d.price, why: gardenLockOf(d, uc) }; }
   const t = gardenTool(id); if (!t) return { price: null, why: 'Unknown' };
   // (what the shop never shows is not sold anywhere, the assistant's shop too: compost is made in the bin, and watering is free now)
   if (t.noShop) return { price: null, why: 'Made in the compost bin, never sold' };
@@ -1418,13 +1422,13 @@ function gardenDailyDeal(iso) {
 function gardenLandInfo(id, m) {
   if (!gardenWorldReady()) return null;
   const def = gardenArea(id); if (!def || !def.buy || !def.plot || def.relayoutEmpty) return null;
-  m = m || gardenModel();
+  m = m || gardenModel(); const all = typeof gardenAlphaAll === 'function' && gardenAlphaAll();   // (ALPHA_ALL: every deed can be had from the first minute)
   if (m.visit) {   // full co-op (2.75): a friend's land as their garden has it, and YOUR coins (a visit's wallet is the visitor's): you buy it for them
     const keys = (m.visit.snap && m.visit.snap.lc) || [], key = !def.needs || (typeof GARDEN_LAND_KEY_ID !== 'undefined' && def.needs === 'key:old' && keys.includes(GARDEN_LAND_KEY_ID));
-    return { def, owned: m.areas.includes(id), cost: def.buy, lvOk: m.level.level >= def.lv, afford: m.wallet.coins >= def.buy, reach: (!def.zn || m.areas.includes('zn-' + def.zn)) && (!def.via || m.areas.includes(def.via)), keyOk: key, visit: true };
+    return { def, owned: m.areas.includes(id), cost: def.buy, lvOk: all || m.level.level >= def.lv, afford: m.wallet.coins >= def.buy, reach: all || (!def.zn || m.areas.includes('zn-' + def.zn)) && (!def.via || m.areas.includes(def.via)), keyOk: all || key, visit: true };
   }
   const owned = gardenHas('land:' + id) > 0;
-  return { def, owned, cost: def.buy, lvOk: m.level.level >= def.lv - (typeof gardenRewardEarly === 'function' ? gardenRewardEarly(def) : 0), afford: m.wallet.coins >= def.buy, reach: (!def.zn || m.areas.includes('zn-' + def.zn)) && (!def.via || m.areas.includes(def.via)), keyOk: !def.needs || gardenHas(def.needs) > 0 };
+  return { def, owned, cost: def.buy, lvOk: all || m.level.level >= def.lv - (typeof gardenRewardEarly === 'function' ? gardenRewardEarly(def) : 0), afford: m.wallet.coins >= def.buy, reach: all || (!def.zn || m.areas.includes('zn-' + def.zn)) && (!def.via || m.areas.includes(def.via)), keyOk: all || !def.needs || gardenHas(def.needs) > 0 };
 }
 /** Buy a section with coins. One Undo; what grows on it stays where it is. */
 function gardenBuyLand(id) {

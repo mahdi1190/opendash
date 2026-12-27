@@ -5,9 +5,10 @@
    It is one ledger line (plg.alpha1), written once in your own garden, so it syncs and shows on every device like any other gift,
    and a mark in `seen` (pl.gr.alpha1, gpGrant's kind), because the ledger folds lines older than 40 days into the bank: with
    the line alone the boost was given again 40 days on. A garden boosted before the mark existed gets it from its line.
+   (Fleetwater 4.0) `on` is false now: ALPHA_ALL in 94-garden-grow-f0pace.js gives everything without writing it into the garden.
    For beta: set `on` to false (no new boosts), and the garden reset clears the line with everything else.
    ============================================================ */
-const GARDEN_ALPHA_BOOST = Object.freeze({ on: true, key: 'plg.alpha1', seen: 'pl.gr.alpha1', level: 99, coins: 1000000, timber: 5000, stone: 5000, compost: 200 });
+const GARDEN_ALPHA_BOOST = Object.freeze({ on: false, key: 'plg.alpha1', seen: 'pl.gr.alpha1', level: 99, coins: 1000000, timber: 5000, stone: 5000, compost: 200 });
 function gardenAlphaBoosted() { const g = _gdG(), B = GARDEN_ALPHA_BOOST; return !!(g && (g.led && g.led[B.key] || g.seen && g.seen[B.seen])); }
 /** The mark for a garden boosted before it existed, while its line is still in the ledger (so every device has it before the fold). */
 function _gabMark() {

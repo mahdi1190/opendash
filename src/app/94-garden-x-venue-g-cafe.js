@@ -69,5 +69,5 @@ _gsSfx.vnwash = (c, o, t, R) => { for (let i = 0; i < 3; i++) _gsHiss(c, o, t + 
 _gsSfx.vntill = (c, o, t) => { _gsBell(c, o, t, 1568, .07, .7, 0); _gsHiss(c, o, t + .05, { f: 3200, q: 1, a: .001, d: .05, peak: .06 }); };
 _gsSfx.vnbell = (c, o, t) => { _gsBell(c, o, t, 2093, .035, .6, 0); _gsBell(c, o, t + .13, 1760, .03, .7, 0); };
 _gsSfx.vnhuff = (c, o, t) => { _gsHiss(c, o, t, { type: 'lowpass', f: 700, q: .8, a: .05, d: .3, peak: .1 }); _gsTone(c, o, t + .3, { type: 'triangle', f: 196, f2: 147, a: .01, d: .3, peak: .1, lp: 900 }); };
-vnHall('cafe', { name: 'The Quiet Spoon', w: 13, walk: { x0: -6.0, x1: 6.0, z0: -6.05, z1: -.35 }, units: [{ n: 1, g: 'cafe', x: -.0, z: -5.6, tip: 'Tie on an apron' }],
+vnHall('cafe', { name: 'The Quiet Spoon', w: 13, walk: { x0: -6.0, x1: 6.0, z0: -6.05, z1: -.35 }, tables: [[3.5, -1.3]], regulars: ['perpetua', 'avens', 'hollin', 'quince'], units: [{ n: 1, g: 'cafe', x: -.0, z: -5.6, tip: 'Tie on an apron' }],
   blocks: VCF.tables.map(([x, z]) => [x, z, .95, .5]), say: 'The Quiet Spoon. It has never been quiet, and the spoon is missing.', how: 'Go to the counter and press E.' });

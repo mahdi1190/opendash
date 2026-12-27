@@ -76,7 +76,7 @@ function _gwjLarder(left, right, m) {
   // the cask and the vintages
   const casks = !m.visit ? (m.decor || []).filter(d => typeof gardenGrowIsCask === 'function' && gardenGrowIsCask(d.def)) : [];
   const vn = Number(W['gw.vn']) || 0;
-  notes.appendChild(_gjEl('p', 'gj-hand', casks.length ? casks.map(d => { const C = gardenGrowCaskState(d, m); return C.empty ? 'Your cask is empty: six apples make cider, six pears perry.' : `Your cask says “${C.card}”.`; }).join(' ') + (vn ? ` Vintages drawn: ${vn}.` : '') : 'A cider cask (the shop has them) turns six apples into a named vintage over six weeks or so.'));
+  notes.appendChild(_gjEl('p', 'gj-hand', casks.length ? casks.map(d => { const C = gardenGrowCaskState(d, m); return C.empty ? 'Your cask is empty: apples, pears, grapes, rice, or barley with hops.' : `Your cask says “${C.card}”.`; }).join(' ') + (vn ? ` Vintages drawn: ${vn}.` : '') : 'A cider cask (the shop has them) turns apples, grapes or barley and hops into a vintage with your name on it.'));
   const teaLine = Object.keys(GROW_TEAS).filter(k => GROW_TEAS[k].fx).map(k => String(gardenPlant(k) ? gardenPlant(k).name : k).toLowerCase()).slice(0, 4);
   notes.appendChild(_gjEl('p', 'gj-hand', `Herbs hung on a drying rack are dry in half a day, for tea at the pot: ${teaLine.join(', ')} and the rest. Teas never matter much. They are a nice cup.`));
   // your named trees and their varieties
