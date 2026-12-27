@@ -44,6 +44,9 @@
   }
   function put(B, r) { const o = B.pos.length / 3, M = ACROSS.length; for (let k = 0; k < M - 1; k++) { const w = ACROSS[k + 1] - ACROSS[k], h = r.y[k + 1] - r.y[k], d = Math.hypot(w, h); for (const s of [k, k + 1]) { B.pos.push(r.x + r.nx * ACROSS[s], r.y[s], r.z + r.nz * ACROSS[s]); B.nor.push(-r.nx * h / d, w / d, -r.nz * h / d); B.lift.push(BANK[s] * r.e); } } return o; }
 
+  /** For streets laid while you play (57f-found-1ground.js). */
+  L.kit = { Cut, kerbs, kerbGeo: (B) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(B.nor, 3)); g.setAttribute('lift', new THREE.Float32BufferAttribute(B.lift, 1)); g.setIndex(B.ix); return g; } };
+
   /* ---------- a quay: coping stones, and the wall down into the water ---------- */
   function coping(l, cut) { const P = along(l), top = (p, d, y) => [p[0] + p[3] * d, p[2] + y, p[1] + p[4] * d]; let s = 0; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], w = Math.hypot(b[0] - a[0], b[1] - a[1]); if (w > 1) continue; const t = .92 + .16 * ((i >> 1) * .618 % 1), foot = Math.min(groundY(a[0] - a[3] * 1.1, a[1] - a[4] * 1.1), groundY(b[0] - b[3] * 1.1, b[1] - b[4] * 1.1)) - .3; cut.face(top(a, .30, .012), top(a, -.02, .035), top(b, -.02, .035), top(b, .30, .012), V.GROUND.id.flags, t * 1.05, 0, s); cut.face(top(a, -.02, .035), top(a, -.05, .012), top(b, -.05, .012), top(b, -.02, .035), V.GROUND.id.rock, t, 0, s); cut.face(top(a, -.05, .012), top(a, -.05, -.10), top(b, -.05, -.10), top(b, -.05, .012), V.GROUND.id.rock, t, 0, s); const A = [a[0] - a[3] * .01, foot, a[1] - a[4] * .01], B = [b[0] - b[3] * .01, foot, b[1] - b[4] * .01], C = [B[0], b[2] - .10, B[2]], D = [A[0], a[2] - .10, A[2]]; cut.face(B, A, D, C, V.GROUND.id.setts, .72, s, 0); s += w; } }
 
