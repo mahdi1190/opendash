@@ -579,7 +579,7 @@ function _gwBugsSync(m) {
     const node = _gwEl('g', { class: 'gd-bug', 'data-bk': s.key, 'data-live': '1', 'data-z': String(s.y) });
     node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
     _gwPlace(node, s.y);
-    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } };
+    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } }; if (s.wild) for (const k of ['wild', 'at', 'layer', 'orbit', 'bark', 'h', 'big', 'up', 'cover']) if (s[k] != null) b[k] = s[k];
     _gw.bugs.set(s.key, b);
   }
   for (const [k, b] of _gw.bugs) if (!keep.has(k)) { if (b.node && b.node.remove) b.node.remove(); _gw.bugs.delete(k); }
@@ -631,12 +631,14 @@ function _gwLeapFrame(dt) {
 }
 function _gwBugsFrame(dt) {
   _gwLeapFrame(dt);
+  if (typeof gardenWildWalk === 'function') gardenWildWalk();
   if (!_gw.bugs || !_gw.bugs.size) { _gwNetFrame(dt); return; }
   const W = GARDEN_WORLD, pxx = _gw.px, pyy = _gw.py, motion = gardenMotionOn();
   if (performance.now() - (_gw.bugsAt || 0) > 25000) _gwBugsSync(gardenHere());
   const moving = _gw.moving, sneaking = _gw.sneak || !!_gw.netting;
   let busy = false;
   for (const b of _gw.bugs.values()) {
+    if (b.wild && motion) { if (gardenBugLive(b, dt)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
     // with motion off a bug stays where it is: you can still creep up and net it
     if (!motion) { if (b.state !== 'rest') b.state = 'rest'; _gwBugDraw(b, false); continue; }
     const d = Math.hypot((b.x - pxx) * W.cellW, (b.y - pyy) * W.cellH) / 40;   // in "cell-ish" units
@@ -695,7 +697,7 @@ function _gwBugDraw(b, flying) {
 /* ---------- the net ---------- */
 function _gwBugNear(cx, cy, r) {
   let best = null, bd = r;
-  for (const b of _gw.bugs ? _gw.bugs.values() : []) { const d = Math.hypot(b.x - cx, (b.y - (b.lift || 0) / GARDEN_WORLD.cellH - cy) * 1.3); if (d < bd) { bd = d; best = b; } }
+  for (const b of _gw.bugs ? _gw.bugs.values() : []) { if (b.hidden) continue; const d = Math.hypot(b.x - cx, (b.y - (b.lift || 0) / GARDEN_WORLD.cellH - cy) * 1.3); if (d < bd) { bd = d; best = b; } }
   return best;
 }
 /** How far a bug is from you, in cells (up and down squashed: a cell is shorter than it is wide). */
@@ -739,7 +741,7 @@ function gardenNetSwing() {
   // Space / E: the nearest bug in reach
   if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) return;   // (not from mid-water)
   let best = null, bd = _gwNetReach() * 1.35;
-  for (const b of _gw.bugs ? _gw.bugs.values() : []) { const d = Math.hypot((b.x - _gw.px), (b.y - _gw.py) * 1.4); if (d < bd) { bd = d; best = b; } }
+  for (const b of _gw.bugs ? _gw.bugs.values() : []) { if (b.hidden) continue; const d = Math.hypot((b.x - _gw.px), (b.y - _gw.py) * 1.4); if (d < bd) { bd = d; best = b; } }
   if (!best) { _gdpSay({ ok: false, msg: 'No bug in reach. Click one with the net, and creep up on it.' }); _gwNetAir(); return; }
   _gw.netting = { actor: best, state: 'swing', t: 0, swing: gardenNet().st.swing, lastWalk: 0, at: { x: best.x, y: best.y } };
   _gw.face = best.x >= _gw.px ? 1 : -1; _gwBody(); _gwNetDraw(best);
@@ -774,7 +776,7 @@ function gardenNetOdds(b, d, creeping) {
   let p = 0.78 + net.st.luck - 0.065 * b.def.skit - Math.max(0, d - net.st.reach) * 0.4;
   if (b.def.needs && b.def.needs.net > net.tier) p = 0;   // (it needs a better net: the book says so)
   if (b.state !== 'rest') p *= b.state === 'flee' ? 0.18 : 0.4;
-  if (creeping) p += 0.06;
+  if (creeping) p += 0.06; if (b.wild && b.state === 'rest') p -= .22 * Math.max(0, (b.nerve || 0) - .5) * 2;
   return Math.max(0.06, Math.min(0.96, p));
 }
 function _gwNetResolve() {

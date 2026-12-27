@@ -268,6 +268,7 @@ function gardenBugsNow(mArg) {
   return out;
 }
 function _gcBugsBase(mArg) {
+  if (typeof gardenWildOn === 'function' && gardenWildOn()) return gardenWildBugs(mArg);   // (4.0) each where it lives, near you (94-garden-grow-f3bugs.js)
   const m = mArg || gardenModel(), g = _gdG(), W = GARDEN_WORLD;
   if (gardenFun() === 'off') return [];
   const win = _gcWindow(m.now), rnd = gardenRand('gd-bugs|' + win);

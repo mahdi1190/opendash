@@ -230,7 +230,7 @@ function gardenB2Interact() {
   if (t === 'net') {
     if (typeof gardenNetSwing !== 'function') return false;
     const R = gardenNet().st.reach * 1.35;
-    for (const b of _gw.bugs ? _gw.bugs.values() : []) if (Math.hypot(b.x - _gw.px, (b.y - _gw.py) * 1.4) < R) { gardenNetSwing(null); return true; }
+    for (const b of _gw.bugs ? _gw.bugs.values() : []) if (!b.hidden && Math.hypot(b.x - _gw.px, (b.y - _gw.py) * 1.4) < R) { gardenNetSwing(null); return true; }
     if (!(typeof _ga !== 'undefined' && _ga.near) && typeof _gwNetAir === 'function') { _gwNetAir(); return true; }   // (nothing here and nothing offered: a swing at the air, not the card of the plant beside you)
     return false;   // (no bug in reach: E does what the prompt says)
   }
