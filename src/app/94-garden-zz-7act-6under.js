@@ -105,9 +105,13 @@ function _undStall(v) {
 const UND_ORE_DAY = 6, UND_SMELT = 3, UND_FORGE = ['weather-vane', 'fish-weathervane', 'lantern', 'wind-chimes', 'chime-hoop'];
 const _undHave = (k) => { try { return Math.floor(gardenWallet().items[k] || 0); } catch (e) { return 0; } };
 const _undTrade = (what, i, x) => { const g = _gdG(), lk = 'cr.' + _gdToday() + '.' + _gdUid(''); g.led[lk] = { d: _gdToday(), k: 'cr', i, x: x || 0, n: 1 }; _gdSave(); return what; };
-function _undWork(kind) {
+/* A face has six strikes in it a day, whoever strikes: kept in the garden's own books (civicPut, 94-garden-civic-1state.js), so the rock is broken for everybody in it. */
+const _undFaceKey = (id) => 'x.under.ore.' + String(id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+function gardenUnderWorn(id) { const r = typeof civicGet === 'function' ? civicGet(_undFaceKey(id)) : null; return r && r.d === _gdToday() ? r.n | 0 : 0; }
+if (typeof civicOn === 'function') civicOn('under', (verb, v) => { if (verb === 'strike' && v && typeof v.id === 'string') civicPut(_undFaceKey(v.id), { d: _gdToday(), n: Math.min(UND_ORE_DAY, gardenUnderWorn(v.id) + 1) }); });
+function _undWork(kind, t) {
   const ore = _undHave('ore'), bar = _undHave('bar'), hot = _undHave('hotbar');
-  if (kind === 'ore-face') { for (let n = 1; n <= UND_ORE_DAY; n++) if (_grGive('und.ore' + n, { ore: 1, x: 1 })) return _undSay(`A good lump of ore. You have ${ore + 1}.${n === 1 ? ' The forge hall can melt three into a bar.' : ''}`, { icon: 'pickaxe' }); return _undSay('Only bare rock today. Let the seam rest.', { icon: 'pickaxe' }); }
+  if (kind === 'ore-face') { if (t && gardenUnderWorn(t.p && t.p.id) >= UND_ORE_DAY) return _undSay('Only bare rock is left here today. There may be some in another face.', { icon: 'pickaxe' }); for (let n = 1; n <= UND_ORE_DAY; n++) if (_grGive('und.ore' + n, { ore: 1, x: 1 })) return t && t.p && civicAsk('under', 'strike', { id: t.p.id }), _undSay(`A good lump of ore. You have ${ore + 1}.${n === 1 ? ' The forge hall can melt three into a bar.' : ''}`, { icon: 'pickaxe' }); return _undSay('You have had enough out of the rock for one day. Let the seam rest.', { icon: 'pickaxe' }); }
   if (kind === 'great-furnace') return ore >= UND_SMELT ? _undSay(`Three lumps go in (${ore - UND_SMELT} left). It is ready to pour at the casting floor.`, { icon: 'flame' }, _undTrade(0, { ore: -UND_SMELT, melt: 1 }, 2)) : _undSay(ore ? `The fire likes company, but a bar needs ${UND_SMELT} lumps of ore. You have ${ore}.` : 'The fire takes the coal and asks for ore. There is some in the old workings.', { icon: 'flame' });
   if (kind === 'casting-floor') return _undHave('melt') ? _undSay('The bar is poured. Cool it in the trough.', { icon: 'flame' }, _undTrade(0, { melt: -1, hotbar: 1 }, 2)) : _undSay('A little is always left in the ladle. Feed the furnace with ore to pour a bar of your own.', { icon: 'flame' });
   if (kind === 'quench-trough') return hot ? _undSay(`A copper bar of your own (${bar + 1}). The anvil can make something of it.`, { icon: 'hammer' }, _undTrade(0, { hotbar: -1, bar: 1 }, 2)) : null;
@@ -136,7 +140,7 @@ function _undStruck(t, mine) {
     if (kind === 'crystal-chime') return void _undStruck(t, true);
     if (kind === 'crystal-great') return void _undShowTune(t.under);
     if (kind === 'chart-table') return void later(2200, () => { const Q = gardenUnder(), L = (Q.ways || []).filter(w => w.name); if (L.length) { const w = L[_undDay(L.length, 'chart')]; _undSay(`Someone has inked a small cross by ${w.name}. “In by here. Out by here. Not on the same night.”`, { icon: 'map' }); } });
-    if (/^(ore-face|great-furnace|casting-floor|quench-trough|anvil)$/.test(kind)) return void later(GARDEN_PLAY.get(kind).ms * .8, () => _undWork(kind));
+    if (/^(ore-face|great-furnace|casting-floor|quench-trough|anvil)$/.test(kind)) return void later(GARDEN_PLAY.get(kind).ms * .8, () => _undWork(kind, t));
     if (kind === 'ghost-light') return void setTimeout(() => { try { gardenSfx('pat'); setTimeout(() => gardenSfx('pat'), 420); } catch (e) { /* quiet */ } }, 3600);
     const L = UND_LINES[kind]; if (L) later(GARDEN_PLAY.get(kind).ms * .45, () => _undSay(L[(t.v || _undDay(L.length, t.id)) % L.length], { icon: 'book-open' }));
   };
