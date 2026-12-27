@@ -13,12 +13,14 @@ export const ROUTES = {
   // base: the middle of a level lawn (country/rides.mjs keeps it free; half: how far it reaches, else 4.5 units). loop: what a balloon that nobody boards drifts round.
   balloons: [{ id: 'garden-balloon', name: 'the balloon', base: [59, 255] }, { id: 'tulip-balloon', name: 'the balloon', base: [285.3, 251.3], half: 3.2 },
     { id: 'drift-1', drift: 1, loop: [[150, 240], [230, 200], [290, 240], [200, 320]] }, { id: 'drift-2', drift: 1, loop: [[60, 180], [110, 130], [150, 200], [80, 260]] }],
-  // from: out on the water where the raft waits; it goes down the river's own line and stops before a bridge too low to pass
-  raft: { id: 'skarn-raft', name: 'the raft', river: 'skarn-water', from: [214.4, 74.4] } };
+  // start: the shore where people wait. from: out on the water where the raft waits; it goes down the river's own line and stops before a bridge too low to pass
+  raft: { id: 'skarn-raft', name: 'the raft', river: 'skarn-water', from: [211.3, 73.4], start: [210, 72.2] } };
 /** The railway's middle line (outside the towns it lies on its own bank). Stops: where people wait, on the side the station building is on: the platform is laid there. */
 export const RAIL = { id: 'vale-line', name: 'the Vale Line', w: 2.4, line: [[269.4, 150], [269.4, 157.4], [270.4, 164], [274, 169.6], [280, 172], [286, 173.4], [290.2, 177], [291.5, 183], [291.5, 206], [291.5, 230], [290, 235.4], [285.4, 238], [279, 237], [273, 236.4], [268, 239], [265.2, 243], [264.5, 249], [264.5, 279], [266, 285], [270, 288.13], [283, 288.13]], stops: [['bellmere', 267.3, 153], ['orrinbridge', 293.6, 206], ['eastgate', 262.4, 268], ['sandlings', 279, 290.7]] };
 /** How far a point is from the railway's middle line (units). */
 export function railAt(x, y) { return far(RAIL.line, x, y); }
+/** How far a point is from under the cable car's ropes (units). */
+export function cableAt(x, y) { return far([ROUTES.cable.from, ...ROUTES.cable.posts, ROUTES.cable.to], x, y); }
 /** How far a point is from the tram's two tracks (units, from the middle line). */
 export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }
 function far(L, x, y) { let b = 99; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }
