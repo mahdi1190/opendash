@@ -1,9 +1,24 @@
-// The lines the city's vehicles run on, in cells (y = z / .8). Heights come from the ground when the map is written. The railway itself is RAIL in plan.mjs.
+// The lines the city's vehicles run on, in cells (y = z / .8). Heights come from the ground when the map is written. All of them (and the railway) are run by src/app/94-garden-ride-*.js.
 // What reads this in the game: team RIDES (C:/tmp/v4/api-rides.md) and the tram of the landmarks. Stops: where a person stands, on the pavement beside the track.
 export const ROUTES = {
   tram: { id: 'city-tram', name: 'The Number One', line: [[119.4, 264.2], [128.8, 264.4], [138.2, 265.2], [146.5, 266.5], [152.1, 267.3], [158, 267.6], [165, 267.7], [170.5, 269.2], [175, 273], [179.6, 277.8], [184.1, 279.7], [190.2, 279.3], [196.9, 279], [202.7, 278.5], [208.5, 277.9], [214.3, 277.4], [220.2, 277.3], [226.7, 277.6], [230.2, 277.8], [236.3, 276.9], [244.3, 275.4], [253.3, 274.8], [259.4, 274.8]],
     stops: [['tram-west-gate', 122.4, 261.2, 'West Gate'], ['tram-square', 160, 264.4, 'Market Square'], ['tram-lantern', 205.6, 275, 'Overwater'], ['tram-east-gate', 219.6, 274.2, 'East Gate'], ['tram-terminus', 254, 271.8, 'Terminus']] },
   // posts: [x, y, how high the rope hangs over the ground there]
-  cable: { id: 'skarn-cable', name: 'The Skarn Cable Car', from: [185.4, 118.9, 18], to: [186.8, 72.75, 47.3], posts: [[185.7, 108, 6.5], [186.2, 89.75, 12]] } };
+  cable: { id: 'skarn-cable', name: 'the Skarn cable car', names: ['the lower station', 'the upper station'], from: [185.4, 123], to: [186.8, 69], posts: [[185.7, 108, 9.8], [186.2, 89.75, 13.5]] },
+  // boats: there and back between the ends, or round and round when the last point is the first; at least .55 deep, 1.9 units from a pier. Stops: on the pier, where people wait.
+  steamer: { id: 'orrin-steamer', name: 'the lake steamer', coat: 'lake', line: [[287, 116.5], [295.3, 116.7], [304, 119.3], [313, 121.6], [326, 122.3], [338, 120.5], [347, 113.5], [352, 106], [353.3, 98], [349.5, 88], [340, 81], [325, 78], [300, 79], [285, 85.5], [277, 94], [273.8, 102], [273.6, 108.6], [275.4, 113.6], [279.8, 116], [287, 116.5]],
+    stops: [['bellmere', 295.3, 120.2, 'Bellmere Pier'], ['kettle', 356.2, 100.25, 'The Kettle'], ['little-orrin', 270.3, 108.63, 'Little Orrin']] },
+  ferries: [{ id: 'strait-ferry', name: 'the ferry', coat: 'sea', line: [[162, 339.8], [168.4, 339.9], [176, 340], [190, 340.1], [204, 342], [216, 346.6], [228, 346], [238, 340], [247, 331], [256, 324.4], [264, 322], [272, 322], [278.6, 323.9], [282.2, 326.9], [286.5, 328.8], [292, 329], [301, 329]],
+    stops: [['city', 168.6, 337, 'The Long Pier'], ['sandlings', 283.6, 324.2, 'Sandlings Pier'], ['wennaport', 296, 333, 'Wennaport Quay']] }],
+  // base: the middle of a level lawn (country/rides.mjs keeps it free; half: how far it reaches, else 4.5 units). loop: what a balloon that nobody boards drifts round.
+  balloons: [{ id: 'garden-balloon', name: 'the balloon', base: [59, 255] }, { id: 'tulip-balloon', name: 'the balloon', base: [285.3, 251.3], half: 3.2 },
+    { id: 'drift-1', drift: 1, loop: [[150, 240], [230, 200], [290, 240], [200, 320]] }, { id: 'drift-2', drift: 1, loop: [[60, 180], [110, 130], [150, 200], [80, 260]] }],
+  // from: out on the water where the raft waits; it goes down the river's own line and stops before a bridge too low to pass
+  raft: { id: 'skarn-raft', name: 'the raft', river: 'skarn-water', from: [214.4, 74.4] } };
+/** The railway's middle line (outside the towns it lies on its own bank): stations stand beside it. */
+export const RAIL = { id: 'vale-line', name: 'the Vale Line', w: 2.4, line: [[269.4, 150], [269.4, 157.4], [270.4, 164], [274, 169.6], [280, 172], [286, 173.4], [290.2, 177], [291.5, 183], [291.5, 206], [291.5, 230], [290, 235.4], [285.4, 238], [279, 237], [273, 236.4], [268, 239], [265.2, 243], [264.5, 249], [264.5, 279], [266, 285], [270, 288.13], [283, 288.13]], stops: [['bellmere', 269.4, 153], ['orrinbridge', 291.5, 206], ['eastgate', 264.5, 268], ['sandlings', 281, 288.13]] };
+/** How far a point is from the railway's middle line (units). */
+export function railAt(x, y) { return far(RAIL.line, x, y); }
 /** How far a point is from the tram's two tracks (units, from the middle line). */
-export function tramAt(x, y) { let b = 99; const L = ROUTES.tram.line; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }
+export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }
+function far(L, x, y) { let b = 99; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }
