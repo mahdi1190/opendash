@@ -113,7 +113,7 @@ function gardenSoilWork(kind, list, o) {
   return out;
 }
 /** One ledger line a day for each kind of work: a hundred strokes are one row. */
-function _gsoLed(k, add) { const g = _gdG(), key = k + '.' + _gdToday(), e = g.led[key] || (g.led[key] = { d: _gdToday(), k: 'fs', i: {}, x: 0, n: 0 }); e.i = e.i || {}; for (const [it, n] of Object.entries(add.i || {})) e.i[it] = (e.i[it] || 0) + n; e.x = Math.min(60, (e.x || 0) + (add.x || 0)); e.n = (e.n || 0) + (add.n || 0); }
+function _gsoLed(k, add) { const g = _gdG(), key = k + '.' + _gdToday(), e = g.led[key] || (g.led[key] = { d: _gdToday(), k: 'fs', i: {}, x: 0, n: 0 }); e.i = e.i || {}; for (const [it, n] of Object.entries(add.i || {})) e.i[it] = (e.i[it] || 0) + n; e.x = Math.min(60, (e.x || 0) + (add.x || 0)); e.n = (e.n || 0) + (add.n || 0); if (add.c) e.c = (e.c || 0) + add.c; }
 /** Turning ground over turns things up, now and then: the same cell gives the same thing on any screen, once a day. */
 function _gsoTurnUp(g, m, x, y) {
   const r = gardenRand('turn|' + m.today + '|' + x + '|' + y)(), n = Number(g.seen['fs.t.' + m.today]) || 0; if (r > .11 || n >= GSOIL.findsPerDay) return '';

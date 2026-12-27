@@ -28,10 +28,13 @@ function write(k, v) {
   for (let j = 0; j < n; j++) { const jj = j0 + j; if (jj < 0 || jj >= HN) continue; for (let i = 0; i < n; i++) { const ii = i0 + i; if (ii < 0 || ii >= HN) continue; const z = (jj * HN + ii) * 4 + 3; if (first) o[j * n + i] = A[z]; A[z] = v > 0 ? v : v < 0 ? Math.round(-v * 150) : o[j * n + i]; } T.addUpdateRange((jj * HN + i0) * 4, n * 4); }
   if (v === 0) was.delete(k);
 }
+/** Ground laid bare by something else (a pit, a molehill): 'x,y' or 'x,y,s' -> how wet (255 dry). Set V.bareNew when it changes. */
+V.bare = new Map(); V.bareNew = false;
 /** Everything that should be soil now: 'x,y' (a hoed cell) or 'x,y,s' (the small patch a flower stands in). */
 function want(m) {
   const S = gardenSoil(m), W = new Map(); for (const [k, c] of S.cells) W.set(k, c.wet === 2 ? WET : c.wet === 1 ? DAMP : DRY);
   for (const p of m.plants || []) { const d = p.def; if (!d || d.cat === 'tree' || d.cat === 'water' || d.cat === 'wild' || d.special === 'heart') continue; for (let b = 0; b < (p.h || d.fp || 1); b++) for (let a = 0; a < (p.w || d.fp || 1); a++) { const k = (p.x + a) + ',' + (p.y + b); if (!W.has(k)) W.set(k + ',s', p.thirsty ? DRY : DAMP); } }
+  for (const [k, v] of V.bare) if (!W.has(k)) W.set(k, v);
   return W;
 }
 function renew(m, quick) {
@@ -127,7 +130,7 @@ V.parts.push({ name: 'soil',
   build() { group = new THREE.Group(); group.name = 'soil'; S.scene.add(group); for (const k in SETS) delete SETS[k]; ghost = ghostMesh(); group.add(ghost); now.clear(); was.clear(); fades.clear(); seen = seenPlants = maskOf = null; ghostKey = ''; },
   frame(dt, t) {
     if (!group || typeof gardenSoil !== 'function' || !L.A || !U.tMaskA.value) return; if (maskOf !== L.A) { maskOf = L.A; now.clear(); was.clear(); fades.clear(); seen = null; }
-    gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants) { seen = s; seenPlants = m.plants; renew(m, first); hoed(m); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
+    gardenFarmFrame(); if (t > look || _gfm.down || _gfm.press) { look = t + .2; let m = null; try { m = gardenHere(); } catch (e) { m = null; } if (m && !m.worldPending) { const s = gardenSoil(m), first = !seen, f = LV.me ? LV.me.root.position : U.uFocus.value; if (s !== seen || m.plants !== seenPlants || V.bareNew) { V.bareNew = false; seen = s; seenPlants = m.plants; renew(m, first); hoed(m); stuffKey = ''; } const key = Math.round(f.x / 5) + ',' + Math.round(f.z / 5); if (key !== stuffKey) { stuffKey = key; stuff(m, f); } } }
     if (t > grewT) { grewT = t + 3; grew(); }   // (plants grow while you stand there: the world is told when a stage has changed)
     fadeFrame(t); ghostFrame(dt, t);
   } });

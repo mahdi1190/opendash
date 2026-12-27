@@ -143,6 +143,7 @@ function gardenGrowActRows(px, py) {
   let out = [];
   if (typeof gardenFarmRows === 'function') { try { const f = gardenFarmRows(px, py); if (f.length && gardenFarmTool() !== 'hands') return f; out = f; } catch (e) { console.error('[garden farm] rows', e); } }   // (4.0) the hoe, the seeds, the can and the shears in your hand
   if (typeof gardenBugRows === 'function') { try { out = out.concat(gardenBugRows(px, py)); } catch (e) { console.error('[garden bugs] rows', e); } }   // (4.0) a stone to look under
+  if (typeof gardenDigRows === 'function') { try { out = out.concat(gardenDigRows()); } catch (e) { console.error('[garden dig] rows', e); } }   // (4.0) somewhere to dig
   const farm = out; try { out = farm.concat(_gwbActRows(px, py)); } catch (e) { console.error('[garden grow] rows', e); out = []; }
   // (G2) a posy from a patch in bloom, the seed swap box, a peep into a nest box (94-garden-grow-3meadow.js, -4swap.js, -5homes.js)
   for (const f of [typeof _gwmActRows === 'function' ? _gwmActRows : null, typeof _gwsActRows === 'function' ? _gwsActRows : null, typeof _gwhActRows === 'function' ? _gwhActRows : null,
@@ -169,6 +170,7 @@ function gardenGrowItemName(item) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') { const H = gardenGrowHoney(hid); return H ? 'Jar of ' + H.name.toLowerCase() : 'Jar of honey'; }
   if (s.startsWith('cut:')) { const c = gardenGrowCutParse(s.slice(4)); return c ? gardenGrowName(c.def, c.h) + ' cutting' : 'A cutting'; }
+  if (typeof gardenDigItemName === 'function') { const n = gardenDigItemName(s); if (n) return n; }   // (4.0) a piece of something old (94-garden-grow-f5dig.js)
   if (s.startsWith('myst:')) return 'Mystery seed packet';   // (G2, the swap box: no name on it until it flowers)
   if (typeof gardenGrowLarderItemName === 'function') { const n = gardenGrowLarderItemName(s); if (n) return n; }   // (G3) a jar, dried herbs, a tea
   if (typeof gardenGrowSapItemName === 'function') { const n = gardenGrowSapItemName(s); if (n) return n; }   // (G3) a sapling for the long job
@@ -177,6 +179,7 @@ function gardenGrowItemName(item) {
 function gardenGrowItemSvg(item, px) {
   const s = String(item || '');
   const hid = gardenGrowHoneyItem(s); if (hid && s !== 'honey') return gardenGrowJarSvg(hid, px);
+  if (/^re?[pl]:/.test(s) && typeof gardenDigSvg === 'function') { const v = gardenDigSvg(s, px); if (v) return v; }   // (4.0)
   if (s.startsWith('cut:')) return gardenGrowCutSvg(s, px);
   if (s.startsWith('myst:') && typeof _gwsMystSvg === 'function') return _gwsMystSvg(px);
   if (typeof gardenGrowLarderItemSvg === 'function') { const v = gardenGrowLarderItemSvg(s, px); if (v) return v; }   // (G3)
