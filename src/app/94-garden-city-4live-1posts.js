@@ -24,7 +24,7 @@ const CITY_POSTS = Object.freeze({
   work: { w: .75, len: 6, from: 6, to: 17.6, poses: ['seamend', 'ground'], act: 'mends nets', wear: ['fisher', 'docker'] },
 });
 const _ctq = { C: null, L: null, by: null };
-function _ctyPosts() { const C = cityPlan(); if (_ctq.C === C && _ctq.L) return _ctq.L; if (!_ctq.make || _ctq.of !== C) { _ctq.make = _ctyPostsMake(C); _ctq.of = C; } for (;;) { const q = _ctq.make.next(); if (q.done) return _ctq.L; } }
+function _ctyPosts() { const C = cityPlan(); if (_ctq.C === C && _ctq.L) return _ctq.L; if (!_ctq.make || _ctq.of !== C) { _ctq.make = _ctyPostsMake(C); _ctq.of = C; } for (;;) { const q = _ctq.make.next(); if (q.done) { _ctq.make = null; return _ctq.L || (_ctq.L = []); } } }
 function* _ctyPostsMake(C) {
   const K = _ctyKept(C); if (K) { const H = cityHomes(), L = [], mind = new Map(); yield; for (const [k, x, y, fx, fz, gx, gy, D, o] of K.posts) { const p = Object.assign({ i: L.length, k, x, y, fx, fz, g: [gx, gy], D: D.map(i => [..._ctyDoorPt(H[i]), H[i]]) }, o); L.push(p); if (p.own) mind.set(p.own, p); if (L.length % 40 === 0) yield; } _ctq.mind = mind; _ctq.C = C; _ctq.make = null; _ctq.L = L; return; }
   const G = _ctyGraph(), out = [], M6 = typeof _m6Data === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, homes = cityHomes(), H = new Map(), used = [], hk = (x, y) => Math.floor(x / 16) * 1024 + Math.floor(y / 16);

@@ -116,6 +116,6 @@ const _soft = (id, T, lag) => { _ctl.soft = true; const job = _ctl.job; let c = 
 /** Who gets a whole body: the nearest, those who have one keeping it a little longer; whoever is spoken to always. */
 function rank(lim) { const L = X3.near = []; for (const r of X3.M.values()) { r.rank = 99; r.body = false; r.d2 = Math.hypot(r.x - _gw.px, (r.y - _gw.py) * ZS_) - (r.a ? 2.5 : 0) - (r.held ? 99 : 0); if (r.d2 < lim[1]) L.push(r); } L.sort((a, b) => a.d2 - b.d2); L.length = Math.min(L.length, lim[0]); L.forEach((r, i) => { r.rank = i; r.body = true; }); }
 /** The day itself is worked out here too, a little every picture: quickly while nobody is known yet, then just enough. */
-function day() { if (!V.playing || typeof cityOn !== 'function' || !cityOn()) return; const ms = V.mayTake('city day', _ctl.now.size < 40 || _ctl.job ? 1.6 : .5); if (!ms) return; const t0 = performance.now(); cityTick(ms); V.took(t0); }
+function day() { if (!V.playing || typeof cityOn !== 'function' || !cityOn()) return; const ms = V.mayTake('city day', _ctl.cold !== false ? 3 : _ctl.job ? 1.2 : .5); if (!ms) return; const t0 = performance.now(); cityTick(ms); V.took(t0); }
 X3.near = []; V.parts.push({ name: 'street folk', frame(dt, t) { try { day(); frame(dt, t); } catch (e) { if (!X3.bad) { X3.bad = 1; console.error('[street folk]', e); } } } });
 }

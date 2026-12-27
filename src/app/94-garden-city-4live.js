@@ -188,16 +188,21 @@ function cityAt(id, T) {
 }
 
 /* ---------- now ---------- */
-function _ctyIds() { const C = cityPlan(); if (_ctl.ids && _ctl.plan === C) return _ctl.ids; _ctl.plan = C; const s = new Set(); for (const h of cityHomes()) for (const w of h.who) if (!(h.kind !== 'shop' && h.keeper === w)) s.add(w); for (const h of cityHomes()) for (const w of h.who) s.add(w); _ctl.about.clear(); _ctl.pmap = null; return _ctl.ids = [...s].concat(_ctyPass().map(p => p.id), _ctyPosts().map(p => 's-' + p.i)); }
+function _ctyIds() { const C = cityPlan(); if (_ctl.ids && _ctl.plan === C) return _ctl.ids; _ctl.plan = C; const s = new Set(); for (const h of cityHomes()) for (const w of h.who) if (!(h.kind !== 'shop' && h.keeper === w)) s.add(w); for (const h of cityHomes()) for (const w of h.who) s.add(w); _ctl.about.clear(); _ctl.pmap = null; _ctl.base = null; return _ctl.ids = [...s].concat(_ctyPass().map(p => p.id), _ctyPosts().map(p => 's-' + p.i)); }
 /** Where somebody's day turns, near enough: the door they live behind, or their post. */
-function _ctyBase(id) { let p = (_ctl.base || (_ctl.base = new Map())).get(id); if (p) return p; if (id.startsWith('s-')) p = _ctyPosts()[+id.split('-')[1]]; else { const h = id.startsWith('p-') ? cityHome(id.slice(2)) : _ctyHomeOf(id); p = h ? { x: h.door.x, y: h.door.y } : { x: -999, y: -999 }; } _ctl.base.set(id, p); return p; }
+function _ctyBase(id) { let p = (_ctl.base || (_ctl.base = new Map())).get(id); if (p) return p; if (id.startsWith('s-')) p = _ctyPosts()[+id.split('-')[1]]; else { const m = /^m-(.+)-\d$/.exec(id), h = id.startsWith('p-') ? cityHome(id.slice(2)) : m ? cityHome(m[1]) : _ctyHomeOf(id); p = h ? { x: h.door.x, y: h.door.y } : { x: -999, y: -999 }; } _ctl.base.set(id, p); return p; }
 const CITY_REACH = 64;   // (how far off, in cells, anybody's day is worked out)
 /** Where you are in the city, for who is about: behind a door it is that door. */
 function _ctyMid() { const R = typeof _grm !== 'undefined' && _grm.on && _grm.R, d = R && R.city && R.home && R.home.door; if (d) return d; return typeof _gw !== 'undefined' && Number.isFinite(_gw.px) ? { x: _gw.px, y: _gw.py } : { x: 0, y: 0 }; }
+/** Everybody within reach of where you are, the nearest first: made again when you have gone some way. */
+function _ctyRing(M) {
+  const L = _ctyIds(), k = Math.round(M.x / 9) + ',' + Math.round(M.y / 9); if (_ctl.ring && _ctl.ringK === k && _ctl.ringOf === L) return _ctl.ring; const out = [], near = new Set(); for (const id of L) { const b = _ctyBase(id), dx = Math.abs(b.x - M.x), dy = Math.abs(b.y - M.y); if (dx > CITY_REACH || dy > CITY_REACH) continue; out.push([dx * dx + dy * dy * .64, id]); near.add(id); }
+  out.sort((a, b) => a[0] - b[0]); for (const id of _ctl.now.keys()) if (!near.has(id)) _ctl.now.delete(id); _ctl.ringK = k; _ctl.ringOf = L; _ctl.i = 0; _ctl.cold = true; return _ctl.ring = out.map(q => q[1]);
+}
 /** A few people looked up again; ms: how long it may take. Goes round everybody within reach, over and over. */
 function cityTick(ms) {
-  ms = ms || .4; if (!_ctyReady(ms)) return; const L = _ctyIds(); if (!L.length) return; const T = cityClock(), M = _ctyMid(), t0 = performance.now(), soon = T.s % 900 > 760;
-  for (let n = 0; n < L.length; n++) { const id = L[_ctl.i = (_ctl.i + 1) % L.length], b = _ctyBase(id), left = () => ms - (performance.now() - t0); if (Math.abs(b.x - M.x) > CITY_REACH || Math.abs(b.y - M.y) > CITY_REACH) { if (_ctl.now.has(id)) _ctl.now.delete(id); continue; } const w = _ctySoft(id, T, left); if (w === undefined) { _ctl.i--; return; } _ctl.now.set(id, w); if (left() < 0) return; if (soon || b.k) { if (_ctySoft(id, Object.assign({}, T, { s: T.s + 145 }), left) === undefined) { _ctl.i--; return; } if (left() < 0) return; } }
+  ms = ms || .4; if (!_ctyReady(ms)) return; const T = cityClock(), t0 = performance.now(), L = _ctyRing(_ctyMid()); if (!L.length) return; const soon = T.s % 900 > 740, left = () => ms - (performance.now() - t0);
+  for (let n = 0; n < L.length; n++) { if (_ctl.i >= L.length) { _ctl.i = 0; _ctl.cold = false; } const id = L[_ctl.i], w = _ctySoft(id, T, left); if (w === undefined) return; _ctl.now.set(id, w); if (!_ctl.cold && (soon || id.charCodeAt(0) === 115) && _ctySoft(id, Object.assign({}, T, { s: T.s + 145 }), left) === undefined) return; _ctl.i++; if (left() < 0) return; }
 }   // (the next quarter hour is got ready, one by one, before it comes)
 /** cityAt in slices: undefined while it is not worked out yet (ask again, it goes on from there). */
 function _ctySoft(id, T, left) { for (;;) { if (_ctl.job) { while (!_ctl.job.next().done) if (left() < 0) return undefined; _ctl.job = null; if (left() < 0) return undefined; } _ctl.soft = true; let w; try { w = cityAt(id, T); } finally { _ctl.soft = false; } if (!_ctl.job) return w; } }
