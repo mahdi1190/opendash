@@ -39,6 +39,10 @@ function _rideFree(R, car, part, x, z, not) {
 }
 /** How far (x, z) is outside a coach's sides (0: in it), and on which side. */
 function _rideBox(R, car, part, x, z, T, out) { const g = R.place(car, part, T, _ride.seat), P = R.parts[part], dx = x - g.x, dz = z - g.z, c = Math.cos(g.yaw), s = Math.sin(g.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, ox = Math.abs(lx) - P.hx, oz = Math.abs(lz) - P.hz; out.lx = lx; out.lz = lz; out.ox = ox; out.oz = oz; out.y = g.y; out.c = c; out.s = s; out.d = Math.hypot(Math.max(0, ox), Math.max(0, oz)); return out; }
+/** How long that is, as you would say it at a stop. */
+const _rideSoon = (s) => s < 1.5 ? 'is here' : s < 9 ? 'any moment now' : s < 50 ? `in ${Math.ceil(s / 10) * 10} seconds` : s < 95 ? 'in a minute' : `in ${Math.round(s / 60)} minutes`;
+/** What comes next to a stop and when: a line with numbers and two ends says which (R.next), the others say their name. -> { d, words } */
+function _rideNext(R, i) { const q = R.next ? R.next(i, (c) => _rideT(R, c)) : null, d = q ? q.d : R.due(i, _rideT(R, 0)), t = _rideSoon(d); return { d, words: (q ? q.name : R.Name) + (d < 1.5 ? ' ' : ', ') + t }; }
 const _rideClock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const _rideLayer = () => (typeof gardenLayer === 'function' ? gardenLayer() || 0 : 0);   // (a ride of the ground, or of the rooms under it: R.layer)
 const _rideH = (x, z) => { try { return Vale3D.stand(x, z / RIDE_ZS, _rideLayer() === 1 ? 1 : 0); } catch (e) { return 0; } };
@@ -50,11 +54,11 @@ function gardenRideRows() {
     let best = null; if ((R.layer || 0) !== _rideLayer() || R.shut && R.shut()) continue;
     for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c), s = R.state(c, T, S); if (!R.open && (s.stop < 0 || s.left < (R.hop || 1) || R.auto && s.stop)) continue; if (R.door) { const d = Math.hypot(R.door.x - x, R.door.z - z); if (d < R.door.r && (!best || s.left > best.left)) best = { d, c, p: 0, left: s.left }; continue; } for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.d < (R.reach || 1.5) && Math.abs(B.y - h) < 2.2 && (!best || B.d < best.d)) best = { d: B.d, c, p }; } }
     if (best) { const c = best.c, p = best.p; out.push({ key: 'rd:' + R.id, src: 'rd:' + R.id, act: 'way', kind: R.kind, words: R.words ? R.words(c) : 'Get on ' + R.name, name: '', x: _gw.px, y: _gw.py - .4, pri: 2.4, run: () => gardenRideOn(R, c, p) }); continue; }
-    for (let i = 0; i < R.stops.length; i++) { const q = R.stops[i]; if (R.open || Math.hypot(q.x - x, q.z - z) > (R.wait || 2.6)) continue; const d = R.due(i, _rideT(R, 0)); out.push({ key: 'rdw:' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, words: R.Name + (d < 1.5 ? ' is here' : ' comes in ' + _rideClock(d)), name: '', x: q.x, y: q.z / RIDE_ZS, pri: 1.2, note: true, /* only a notice: a boat's oars, a swim, a seat come before it (94-garden-zz-9map6.js) */ run: () => { gardenRideTimes(R, i); return true; } }); break; }
+    for (let i = 0; i < R.stops.length; i++) { const q = R.stops[i]; if (R.open || Math.hypot(q.x - x, q.z - z) > (R.wait || 2.6)) continue; out.push({ key: 'rdw:' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, words: _rideNext(R, i).words, name: '', x: _gw.px, y: _gw.py - .4, pri: 1.2, note: true, /* only a notice: a boat's oars, a swim, a seat come before it (94-garden-zz-9map6.js) */ run: () => { gardenRideTimes(R, i); return true; } }); break; }
   } return out;
 }
 /** What the board at a stop says: where it goes from here and when it is there. */
-function gardenRideTimes(R, i) { const L = R.stops.map((s, k) => [s, k, R.due(k, _rideT(R, 0) + R.due(i, _rideT(R, 0)))]).filter(r => r[1] !== i).sort((a, b) => a[2] - b[2]).slice(0, 4), d = R.due(i, _rideT(R, 0)); try { gardenToast(`${R.stops[i].name}. ${R.Name} ${d < 1.5 ? 'is here' : 'comes in ' + _rideClock(d)}${L.length ? ', then goes to ' + L.map(r => r[0].name).join(', ') : ''}.`, { icon: R.icon || 'map-pin' }); } catch (e) { /* quiet */ } }
+function gardenRideTimes(R, i) { const seen = new Set([R.stops[i].name, '']), L = R.stops.map((s, k) => [s, k, R.due(k, _rideT(R, 0) + R.due(i, _rideT(R, 0)))]).sort((a, b) => a[2] - b[2]).filter(r => !seen.has(r[0].name) && seen.add(r[0].name)).slice(0, 4), N = _rideNext(R, i); try { gardenToast(`${R.stops[i].name}. ${N.words}.${L.length ? ' This line stops at ' + L.map(r => r[0].name).join(', ').replace(/, ([^,]+)$/, ' and $1') : ''}.`, { icon: R.icon || 'map-pin' }); } catch (e) { /* quiet */ } }
 
 /* ---------- on and off ---------- */
 function gardenRideOn(R, car, part, seat) {

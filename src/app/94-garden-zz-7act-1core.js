@@ -307,7 +307,7 @@ function gartActFrame() {
   if (!_ga.carry) _gaCarriedSweep(false);
   try { const B = typeof _gh !== 'undefined' && _gh.bubble; if (B) { if (!B._gaP) B._gaP = { x: _gw.px, y: _gw.py }; else if (Math.hypot(_gw.px - B._gaP.x, _gw.py - B._gaP.y) > 2.5) gardenBubbleClose(); } } catch (e) { /* no bubble */ }   // (round 6: a place's bubble closes when you walk off, not at the far side of the vale)
   gardenReachFrame(now);
-  if (now - _ga.t < 200) { if (_ga.near && _ga.el && !_ga.el.hidden) _gaPlace(); return; }
+  if (now - _ga.t < (_ga.near ? 200 : 100)) { if (_ga.near && _ga.el && !_ga.el.hidden) _gaPlace(); return; }
   _ga.t = now;
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;

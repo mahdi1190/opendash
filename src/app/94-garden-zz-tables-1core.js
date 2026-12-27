@@ -226,7 +226,9 @@ function _gtApply(w, op) {
   if (what === 'sit') {
     const i = op[2]; if (!int(i, 0, n - 1)) return; const q = T.seats[i]; if (q && q.w !== w) return;
     for (const O of _gt.T.values()) { const k = O.seats.findIndex(s => s && s.w === w); if (k >= 0 && (O !== T || k !== i)) _gtStandUp(O, k); }
-    T.seats[i] = { w }; delete T.away[i]; T.emptyAt = 0; _gtTell(T); return;
+    T.seats[i] = { w }; delete T.away[i]; T.emptyAt = 0; _gtTell(T);
+    if (T.k === 'stone' && T.ph === 'lobby' && !T.seats[1 - i]) { const F = gardenTableFolk(T).find(r => r.out && r.d < 2.4); if (F) _gtApply(w, ['call', T.id, 1 - i, F.id]); }   // (two stools, and somebody stands at the other one: they sit down with you)
+    return;
   }
   if (what === 'up') { if (mine < 0) return; if (T.ph === 'play' && gtPlayerOf(T, mine) >= 0 && op[2] !== 1) { T.away[mine] = now; _gtTell(T); } else _gtStandUp(T, mine); return; }
   if (mine < 0) return;   // (the rest is for whoever is sat there)

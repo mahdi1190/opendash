@@ -99,3 +99,8 @@
 .gset-p { display: flex; gap: 6px; } .gset-p span { width: 74px; display: flex; flex-direction: column; align-items: center; gap: 2px; } .gset-p svg { width: 44px; height: 44px; filter: brightness(0) opacity(.17); } .gset-p .on svg { filter: none; }
 .gset-p i { font-style: normal; font-size: 12px; line-height: 1.2; text-align: center; color: #6b543a; }
 @media (max-width: 720px) { .gset-r { grid-template-columns: 1fr; gap: 8px; } .gset-p { flex-wrap: wrap; } }
+/* pockets: yours first, what is new marked, the test version's endless stacks below */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-parts { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-lent { margin: 0; padding: 10px 14px 6px; border-top: 1.5px dashed var(--gu-line); font: 500 13.5px/1.4 Inter, system-ui, sans-serif; color: var(--gu-ink-2); }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-lent b { margin-right: 6px; font-size: 14.5px; font-weight: 800; color: var(--gu-ink); }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-new { position: absolute; right: -4px; top: -6px; padding: 3px 6px 2px; font: 800 11px/1 Inter, system-ui, sans-serif; font-style: normal; color: var(--gu-leaf-ink); background: var(--gu-leaf); border: 1.5px solid var(--gu-card); border-radius: 999px; pointer-events: none; }
