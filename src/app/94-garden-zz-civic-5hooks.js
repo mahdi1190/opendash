@@ -45,12 +45,21 @@ if (typeof vnHall === 'function') {
 /* ---------- what is in reach ---------- */
 /** The tin beside a door where the city is kept alive: clinic and soup kitchen. {x, y, use} */
 function civicTins() { if (_cvh.tins && _cvh.tinsOf === _cvs.spotOf && _cvs.doors) return _cvh.tins; const D = civicDoors(); _cvh.tinsOf = _cvs.spotOf; return _cvh.tins = D.filter(d => d.use === 'clinic' || d.use === 'soup-kitchen').map(d => ({ use: d.use, at: d.at, x: d.wx + d.nx * .45 - d.ny * 1.25, y: d.wy + d.ny * .45 + d.nx * 1.25, nx: d.nx, ny: d.ny })); }
+/** The street doors of the city's own houses: {x, y, use, hall}. The guildhall is a landmark: its door is under the open hall, in the landmark's own measure (57 MARKS: door). */
+function civicWays() {
+  const P = typeof window !== 'undefined' && window.GardenCity7 || null; if (_cvh.ways && _cvh.waysOf === P) return _cvh.ways; const L = []; if (!P) return L; for (const d of civicDoors()) if (CV_HALLUSE[d.use]) L.push({ x: d.x, y: d.y, use: d.use, hall: CV_HALLUSE[d.use] });
+  for (const m of P.marks || []) if (CV_HALLUSE[m.kind]) { const a = (m.turn || 0) * Math.PI / 180, [dx, dz] = CV_MARKDOOR[m.kind] || [0, m.foot[1] / 2 + .6]; L.push({ x: m.at[0] + dx * Math.cos(a) + dz * Math.sin(a), y: m.at[1] + (dz * Math.cos(a) - dx * Math.sin(a)) / .8, use: m.kind, hall: CV_HALLUSE[m.kind] }); }
+  _cvh.waysOf = P; return _cvh.ways = L;
+}
+const CV_MARKDOOR = Object.freeze({ 'mark-guildhall': [5.85, -.75] });
+const CV_INWORDS = Object.freeze({ guildhall: 'Go up to the council', watch: 'Go into the watch-house', echo: 'Go into the Fleet Echo' });
 const CV_BOARDS = new Set(['notice-board', 'notice-frame', 'poster-column']);
 let _cvBoardMemo = null;
 function _cvBoards() { try { const D = gardenIslandData(); if (_cvBoardMemo && _cvBoardMemo.of === D) return _cvBoardMemo.L; const L = []; for (const s of D.static || []) if (CV_BOARDS.has(s.kind)) L.push({ x: s.x, y: s.y }); for (const t of D.street || D.things || []) if (Array.isArray(t) && CV_BOARDS.has(t[0])) L.push({ x: t[1], y: t[2] }); _cvBoardMemo = { of: D, L }; return L; } catch (e) { return []; } }
 function civicActRows(px, py) {
   const out = []; if (_cvRole() === 'look' || !civicReady() || usSceneBusy()) return out; const row = (key, words, p, pri, run, r) => { if (Math.hypot(p.x - px, (p.y - py) * 1.15) <= (r || 2)) out.push({ key: 'cv:' + key, act: 'talk', words, name: '', x: p.x, y: p.y, pri, reach: 3, run: () => { run(); return true; } }); };
   if (_cvs.chase && !_cvs.chase.got) return out; for (const s of civicStreetNow()) { const X = _cv.extra && _cv.extra.get(s.k), S = X || CV_STREET[s.k]; if (S) row('street-' + s.id, S.words || 'Go over', s, 1.5, () => civicStreet(s.id), 3.4); }
+  for (const w of civicWays()) row('in-' + w.hall, CV_INWORDS[w.hall] || 'Go in', w, 1.1, () => { const H = VENUE_HALLS[w.hall]; if (H) gardenRoomGo(H.room, true); }, 1.9);
   for (const t of civicTins()) row('tin-' + t.use, t.use === 'clinic' ? 'Put something in the clinic’s tin' : 'Put something in the kitchen’s tin', t, .5, () => civicBook('purse'), 1.3); for (const b of _cvBoards()) row('board', 'Read the city’s notices', b, .42, () => civicBook('map'), 1.8);
   const run = civicGet('ca.' + civicMe()); if (run) { const s = civicSquare(); if (s.ok) row('box', 'Get up on the box and speak', s, 1.2, civicHustings, 3); } if (run || civicMine('sign') && !civicGet('fl.sign-' + civicMine('sign'))) for (const d of civicDoors()) if ((d.use === 'home' || d.use === 'flats') && Math.abs(d.x - px) < 2 && Math.abs(d.y - py) < 2 && !_cvs.knocked.has(d.lot) && d.at) row('door-' + d.lot, run ? 'Knock, and ask for their vote' : 'Knock, with your petition', d, .62, () => civicKnock(d.at, d), 1.3);
   return out;
@@ -62,7 +71,7 @@ function _cvWrap() {
   /* eslint-disable no-func-assign */
   if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'cv') { _cvHostIn(ev); return; } return f.apply(this, arguments); }; }
   if (typeof _glvEvent === 'function') { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'cv') { _cvGuestIn(ev); return; } return f.apply(this, arguments); }; }
-  if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { rows.push(...civicActRows(px, py)); } catch (e) { if (!_cvh.told) { _cvh.told = 1; console.error('[civic]', e); } } return rows; }; }
+  if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { const has = rows.some(r => /^(Go in|Step in|Enter|Open the door)/.test(r.words || '')); for (const r of civicActRows(px, py)) if (!has || r.key.slice(0, 6) !== 'cv:in-') rows.push(r); } catch (e) { if (!_cvh.told) { _cvh.told = 1; console.error('[civic]', e); } } return rows; }; }
   if (typeof gardenB2Key === 'function') { const f = gardenB2Key; gardenB2Key = function (ev, k) { if ((k === 'k' || k === 'K') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) civicBook(); return true; } return f.apply(this, arguments); }; }
   /* eslint-enable no-func-assign */
   civicOn('civic', (verb, v, tag) => {
