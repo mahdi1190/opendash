@@ -23,11 +23,11 @@ function _gpxSquare(i, j, s) {
 }
 /** The floor at (x, z) for something whose middle is at h: the deck when it is on it, the ground under it when it is below. */
 function _gpxFloor(x, z, h, s) {
-  const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 255 || j > 255) return -40; const q = _gpxSquare(i, j, s), u = (x - i * GPX_C) * 8, v = (z - j * GPX_C) * 8, a = u | 0, b = v | 0, n = b * GPX_N + a, fu = u - a, fv = v - b;
+  const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 511 || j > 511) return -40; const q = _gpxSquare(i, j, s), u = (x - i * GPX_C) * 8, v = (z - j * GPX_C) * 8, a = u | 0, b = v | 0, n = b * GPX_N + a, fu = u - a, fv = v - b;
   const lay = (H) => { const p = H[n], r = H[n + 1], o = H[n + GPX_N], w = H[n + GPX_N + 1], hi = Math.max(p, r, o, w), lo = Math.min(p, r, o, w); if (hi - lo > .11) return fu < .5 ? (fv < .5 ? p : o) : fv < .5 ? r : w; return (p * (1 - fu) + r * fu) * (1 - fv) + (o * (1 - fu) + w * fu) * fv; };   // (a step stays a step)
   const top = lay(q.H); if (h > top - .3) return top; const low = lay(q.L); return low < top - .3 ? low : top;
 }
-function _gpxWet(x, z) { const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 255 || j > 255) return 1; const q = _gpxSquare(i, j, 0); return q.any && q.wet[Math.round((z - j * GPX_C) * 8) * GPX_N + Math.round((x - i * GPX_C) * 8)]; }
+function _gpxWet(x, z) { const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 511 || j > 511) return 1; const q = _gpxSquare(i, j, 0); return q.any && q.wet[Math.round((z - j * GPX_C) * 8) * GPX_N + Math.round((x - i * GPX_C) * 8)]; }
 function _gpxGround(x, z, h, b) {
   const o = b.src, g = _gpxFloor(x, z, h, o ? o.s : 0); if (!o || !o.high) return g; const V = window.Vale3D, t = V.physTop ? V.physTop(x, z, h + .22) : null; return t != null && t > g ? t : g;
 }
@@ -101,7 +101,7 @@ function _gpxEnd(o) { if (typeof gardenPhysTell === 'function') { o.n++; o.own =
 function gardenPhysFrame(dt) {
   if (!gardenPhysOn()) { if (_gpx.me) _gpx.me.on = false; _gpx.due = null; return; } const t0 = performance.now(), W = _gpxWorld(); _gpx.t += dt; _gpxMake(); const px = _gw.px, pz = _gw.py * .8;
   if (_gpx.t - _gpx.nearAt > .4 || _gpx.lost) { _gpx.nearAt = _gpx.t; _gpx.lost = 0; _gpxSort(px, pz); }
-  if (_gpx.due && _gpx.t >= _gpx.due.t) { const f = _gpx.due.fn; _gpx.due = null; f(); } _gpxPeople(dt, px, pz); W.step(Math.min(dt, .1));
+  if (_gpx.due && _gpx.t >= _gpx.due.t) { const f = _gpx.due.fn; _gpx.due = null; f(); } _gpxPeople(dt, px, pz); W.step1 = W.awake > 14 ? 1 / 75 : GPH_STEP; W.step(Math.min(dt, .1), W.awake > 14 ? 4 : 12);   // (a whole heap tumbling: longer steps, and slow motion before a slow picture)
   for (const o of _gpx.near) { const b = o.b; if (!b) continue; if (!b.rest && !b.held) _gpxLook(o, dt); _gpxShown(o, dt); }
   if (_gpx.hold) _gpxCarry(_gpx.hold, dt); if (typeof gardenRestFriends === 'function') gardenRestFriends(dt);
   if (typeof gardenPhysLive === 'function') gardenPhysLive(dt); for (const h of _gpx.hits.splice(0)) _gpxFeel(h);
