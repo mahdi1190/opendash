@@ -138,7 +138,7 @@ C.planOf = (spec) => {
   // what you cannot walk through
   for (const b of box) if (!b[4]) { const p = C.toPx(P, b[0], b[1]); P.blocks.push([Math.round(p.x), Math.round(p.y), Math.round(b[2] / 2 * 95 + 16), Math.round(b[3] / 2 * 69 + 9)]); }
   { const cand = []; for (let i = 0; i < 40; i++) cand.push([rr(-W / 2 + 1.3, W / 2 - .7), rr(-.7, .1)]); for (const [x, z] of cand) if (free(x, z, .5, .4, .02)) { stand('idle', x, z, rr(-.6, .6), 'idle'); break; } stand('idle', 0, .1, 0, 'idle'); } stand('door', -W / 2 + .55, C.DOORZ, Math.PI / 2, 'idle');
-  for (const w of spec.ways || []) if (!T.stair) { const z = -.95; for (let i = I.length - 1; i >= 0; i--) if (I[i].side === 1) I.splice(i, 1); P.ways.push({ wall: 'r', z: C.DOORZ - .35, id: w.id, plate: w.plate }); void z; }
+  let nw = 0; for (const w of spec.ways || []) if (!T.stair) { const z = -.95; for (let i = I.length - 1; i >= 0; i--) if (I[i].side === 1) I.splice(i, 1); P.ways.push({ wall: 'r', z: C.DOORZ - .35 - 1.02 * nw++, id: w.id, plate: w.plate }); void z; }
   return P;
 };
 const J = C.J, pick = C.pick;
