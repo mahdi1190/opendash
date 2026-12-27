@@ -50,6 +50,13 @@ function noiseTexture() {
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
+/** What each stone, pebble and leaf is, on the same cells as the noise above: r, g two numbers of its own for every slab; b the same for every small thing, a how far inside that small thing (0 at its edge). */
+function paveTexture() {
+  const N = 512, d = new Uint8Array(N * N * 4), cells = (P, s, off) => { const pts = []; for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i + off, j + 90) * .7) / P, (j + .15 + hash2(i + 50 + off, j) * .7) / P]); return (u, v) => { let a = 9, b = 9, id = 0; const ci = Math.floor(u * P), cj = Math.floor(v * P); for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) { const k = ((cj + j + P) % P) * P + (ci + i + P) % P, p = pts[k]; let dx = Math.abs(p[0] - u), dy = Math.abs(p[1] - v); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy) * P; if (q < a) { b = a; a = q; id = k; } else if (q < b) b = q; } return [id, b - a]; }; }, big = cells(8, 2, 0), small = cells(32, 1, 7);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + .5) / N, v = (y + .5) / N, k = (y * N + x) * 4, [i] = big(u, v), [j, e] = small(u, v); d[k] = 255 * hash2(i, 3); d[k + 1] = 255 * hash2(i, 11); d[k + 2] = 255 * hash2(j, 5); d[k + 3] = 255 * clamp(e * 1.3, 0, 1); }
+  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
 function patch(mat, o) {
