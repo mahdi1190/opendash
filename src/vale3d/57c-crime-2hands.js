@@ -20,7 +20,8 @@ function thing(n) {
   if (!BODY[n]) return m; const g = new THREE.Group(); g.userData.worn = [{ j: 'torso', m, p: BODY[n] }]; return g;
 }
 V.crimeHold = (people, t) => {
-  for (const a of people) { if (!a || !a.hold || !a.s || a === V.live.me) continue; const n = KITS[a.s.pose] ? a.s.pose : ''; if ((a._crHold || '') === n) continue; try { a.hold('R', n ? (a._crThing = a._crThing || {})[n] || (a._crThing[n] = thing(n)) : null); } catch (e) { /* empty-handed, then */ } a._crHold = n; }
+  let grave = false; try { grave = !!(_usp.R && _usp.R.sc.heavy); } catch (e) { grave = false; }   // (nobody has a good stretch while a door burns)
+  for (const a of people) { if (grave && a && a.stood > 3.9) a.stood = 3.9; if (!a || !a.hold || !a.s || a === V.live.me) continue; const n = KITS[a.s.pose] ? a.s.pose : ''; if ((a._crHold || '') === n) continue; try { a.hold('R', n ? (a._crThing = a._crThing || {})[n] || (a._crThing[n] = thing(n)) : null); } catch (e) { /* empty-handed, then */ } a._crHold = n; }
   FL.forEach((f, i) => { const k = .86 + .16 * sin(t * (11 + i % 3) + i * 1.7) + .06 * sin(t * 23 + i); f.scale.set(1, k, 1); f.position.y = -.44 - f.userData.h * k / 2; });
 };
 }

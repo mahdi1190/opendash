@@ -190,7 +190,7 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
   @cast bruno -.2 -1.0 folded
 ?end
 ?f:at-dav=yes
-  @cast dav 1.7 -1.2 idle
+  @cast dav 1.7 -1.2 folded
 ?end
 ?f:at-magda=yes
   @cast magda -2.7 -1.0 folded
@@ -235,7 +235,7 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
     ~ Bruno Kess has come. He's found the exact middle of the step, and he's standing on it.
   ?end
   ?f:at-dav=yes
-    ~ Dav's got his hands in his pockets. He's sewn them shut.
+    ~ Dav's got his arms folded, with a fist shut up in each elbow, where he can keep an eye on them.
   ?end
   ?f:at-magda=yes
     ~ And there are eleven people from the lamps, in their good coats, in a row. Magda Rook's counting them, from habit.
@@ -396,7 +396,7 @@ crScene('first-5', { heavy: 1, title: 'Sunday, five o\u2019clock', place: 'cr-he
   @cam two jory 1.6
   JORY: I've brought you a door. It's off the old school. It's got "Boys" on it. We can plane that off.
   @cast washer 3.4 .8 carrysack
-  @go washer 2.2 .1 3
+  @go washer 1.2 .5 3
   @wait 1.2
   @cam wide hedda 1.6
   ~ By eight there are nine pots of paint on the step, and they're nine different greens. A woman from inside the wall's brought a cake. She says that her husband doesn't know. She says that he marched. She puts it down quickly, and stays for three hours.
