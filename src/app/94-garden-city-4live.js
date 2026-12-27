@@ -26,7 +26,7 @@ const CITY_DAYS = Object.freeze({
   field: [[0, 'sleep', 'home', 'bed'], [4.8, 'warm', 'home', 'fire'], [5.6, 'haul', 'out:haul'], [11.8, 'eat', 'home', 'sit'], [13, 'haul', 'out:haul'], [17.2, 'sweep', 'out:sweep'], [17.8, 'cook', 'home', 'fire'], [19, 'drink', 'use:tavern|inn', 'sit'], [20.4, 'read', 'home', 'easy'], [21.4, 'sleep', 'home', 'bed']],
   child: [[0, 'sleep', 'home', 'bed'], [7, 'eat', 'home', 'sit'], [8, 'play', 'out:play'], [9, 'work', 'use:school|library', 'sit'], [12, 'play', 'out:play'], [13, 'eat', 'home', 'sit'], [14, 'work', 'use:school|library', 'sit'], [15.6, 'play', 'out:play'], [18.4, 'eat', 'home', 'sit'], [19.2, 'window', 'home', 'window'], [20.4, 'sleep', 'home', 'bed']],
 });
-const _ctl = { iso: '', plan: null, days: new Map(), legs: new Map(), G: null, routes: new Map(), now: new Map(), about: new Map(), prow: new Map(), pass: null, ids: null, i: 0, wet: null };
+const _ctl = { iso: '', plan: null, days: new Map(), legs: new Map(), G: null, routes: new Map(), now: new Map(), about: new Map(), prow: new Map(), shown: new Map(), pass: null, ids: null, i: 0, wet: null };
 
 /* ---------- the clock ---------- */
 function cityClock() {
