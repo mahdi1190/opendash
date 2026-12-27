@@ -7,7 +7,9 @@
      GLSL_BED            bedCol(): what lies under water, for the ground itself (10-land.js calls it in one marked place)
      V.waterSky          the sky a mirror sees; if the sky has a skyAt() of its own (V.GLSL_SKY) that is used
    ============================================================ */
-Object.assign(U, { tWater: { value: null }, tFlow: { value: null }, tSee: { value: null }, tSeeD: { value: null }, uSee: { value: new THREE.Vector4(0, 0, .5, 420) }, uSeeT: { value: new THREE.Vector2(1, 1) }, uSeePV: { value: new THREE.Matrix4() }, uRain: { value: 0 }, uUnder: { value: 0 }, uMurk: { value: 1 } });
+Object.assign(U, { tWater: { value: null }, tFlow: { value: null }, tSee: { value: null }, tSeeD: { value: null }, uSee: { value: new THREE.Vector4(0, 0, .5, 420) }, uSeeT: { value: new THREE.Vector2(1, 1) }, uSeePV: { value: new THREE.Matrix4() }, uRain: { value: 0 }, uUnder: { value: 0 }, uMurk: { value: 1 }, uMapN: { value: 1 / 256 } });
+/** How many cells the map is across (its longer side): everything about water reads this, never a number. */
+V.mapN = () => Math.max(GARDEN_WORLD.cols, GARDEN_WORLD.rows);
 
 /** One tile of water: forty small waves that fit the tile, the slope they make, and where the sun's rays gather after them. */
 function waterTexture() {
@@ -22,16 +24,16 @@ function waterTexture() {
 }
 /** Which way every river runs, from the middle lines the map keeps: one small picture, a dot a cell (128 = still). */
 function flowTexture() {
-  const C = 256, fx = new Float32Array(C * C), fy = new Float32Array(C * C), best = new Float32Array(C * C).fill(9), D = GardenIslandLayout.data, rows = D.presentation && D.presentation.rivers || {};
+  const C = V.mapN(), fx = new Float32Array(C * C), fy = new Float32Array(C * C), best = new Float32Array(C * C).fill(9), D = GardenIslandLayout.data, rows = D.presentation && D.presentation.rivers || {};
   for (const id in rows) { const r = rows[id], P = r.line || [], hw = Array.isArray(r.halfWidth) ? Math.max(...r.halfWidth) : r.halfWidth || 1, lv = Array.isArray(r.level) ? r.level : null; for (let i = 0; i < P.length - 1; i++) { const [ax, ay] = P[i], [bx, by] = P[i + 1], dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy) || 1, drop = lv ? Math.max(0, lv[Math.min(i, lv.length - 1)] - lv[Math.min(i + 1, lv.length - 1)]) : 0, sp = (r.still ? 0 : .42 + .5 / hw) + Math.min(1.1, drop * .8), R = hw + 1.4;
     for (let y = Math.max(0, Math.floor(Math.min(ay, by) - R)); y <= Math.min(C - 1, Math.max(ay, by) + R); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx) - R)); x <= Math.min(C - 1, Math.max(ax, bx) + R); x++) { const px = x + .5 - ax, py = y + .5 - ay, u = clamp((px * dx + py * dy) / (l * l), 0, 1), e = Math.hypot(px - dx * u, py - dy * u) / R; if (e >= 1 || e >= best[y * C + x]) continue; best[y * C + x] = e; const k = sp * (1 - e * e * .6) * sstep(1, .72, e); fx[y * C + x] = dx / l * k; fy[y * C + x] = dy / l * k; } } }
-  L.flow = [fx, fy]; const d = new Uint8Array(C * C * 4); for (let k = 0; k < C * C; k++) { d[k * 4] = clamp(128 + fx[k] * 80, 0, 255); d[k * 4 + 1] = clamp(128 + fy[k] * ZS * 80, 0, 255); d[k * 4 + 3] = 255; } const t = new THREE.DataTexture(d, C, C); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+  L.flow = [fx, fy]; L.flowN = C; U.uMapN.value = 1 / C; const d = new Uint8Array(C * C * 4); for (let k = 0; k < C * C; k++) { d[k * 4] = clamp(128 + fx[k] * 80, 0, 255); d[k * 4 + 1] = clamp(128 + fy[k] * ZS * 80, 0, 255); d[k * 4 + 3] = 255; } const t = new THREE.DataTexture(d, C, C); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
-V.flowAt = (x, y) => { if (!L.flow || x < 0 || y < 0 || x >= 256 || y >= 256) return [0, 0]; const k = (y | 0) * 256 + (x | 0); return [L.flow[0][k], L.flow[1][k]]; };
+V.flowAt = (x, y) => { const C = L.flowN; if (!L.flow || x < 0 || y < 0 || x >= C || y >= C) return [0, 0]; const k = (y | 0) * C + (x | 0); return [L.flow[0][k], L.flow[1][k]]; };
 
 const GLSL_WTEX = `
-uniform sampler2D tWater, tFlow;
-vec2 flowDir(vec2 p){ vec2 u = vec2(p.x, p.y * 1.25) / 256.; vec2 f = (texture2D(tFlow, u).rg - .502) * 3.2; return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || dot(f, f) < .0006 ? vec2(0.) : f; }
+uniform sampler2D tWater, tFlow; uniform float uMapN;
+vec2 flowDir(vec2 p){ vec2 u = vec2(p.x, p.y * 1.25) * uMapN; vec2 f = (texture2D(tFlow, u).rg - .502) * 3.2; return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || dot(f, f) < .0006 ? vec2(0.) : f; }
 float caustic(vec2 p){ float t = uTime * .045; float a = texture2D(tWater, p * .135 + vec2(t, t * .6)).b, b = texture2D(tWater, p.yx * .118 + vec2(-t * .7, t * .85)).b; return min(a, b) * 4.9; }
 `;
 /** What lies on the bottom: sand that runs in ribs, further out green silt and dark weed; gravel where a river runs; mud and old leaves in a pool. And the net of light over it. */
@@ -98,7 +100,7 @@ const WATER_F = `
     if (uLampOn > .01) { vec2 lu = (p - uLampBox.xy) * uLampBox.zw; vec4 la = texture2D(tLampA, lu); if (la.a > .004) { vec4 lb = texture2D(tLampB, lu) / la.a; vec3 to = normalize(vec3(lb.x, lb.z - vWp.y, lb.y)), rs = normalize(reflect(-vd, normalize(vec3(-sl.x * .30, 1., -sl.y * .55)))); float s = max(dot(rs, to), 0.); wG += la.rgb * (pow(s, 34.) * 1.5 + pow(s, 7.) * .10) * uLampOn; } }
     for (int i = 0; i < 4; i++) { if (uCarry[i].w < .004) continue; vec3 l = uCarry[i].xyz - vWp; float q = dot(l, l), s = max(dot(normalize(reflect(-vd, normalize(vec3(-sl.x * .30, 1., -sl.y * .55)))), l / sqrt(q)), 0.); wG += vec3(1.,.56,.26) * uCarry[i].w * pow(q + .7, -.6) * pow(s, 40.) * .8 * step(q, 80.); }
     /* winter: clear dark ice with white cracks and drifts of snow, open where the stream runs; plates of slush along the shore */
-    float ice = 0., iceV = texture2D(tIce, vec2(p.x, p.y / .8) / 256.).r; if (uIce > .01) { iceV += ((n1(p * .23) - .5) * .5 + (n2(p * .71) - .5) * .3) * iceV * (1. - iceV) * 3.2; ice = uIce * (1. - sea) * smoothstep(.45, .5, iceV) * (1. - fall);
+    float ice = 0., iceV = texture2D(tIce, vec2(p.x, p.y / .8) * uMapN).r; if (uIce > .01) { iceV += ((n1(p * .23) - .5) * .5 + (n2(p * .71) - .5) * .3) * iceV * (1. - iceV) * 3.2; ice = uIce * (1. - sea) * smoothstep(.45, .5, iceV) * (1. - fall);
       float ed = texture2D(tNoise, p * .26 + w3 * .004).a, id = texture2D(tPave, p * .26).r, sl2 = uIce * smoothstep(.10, .26, ed) * step(.30, id) * max(sea * smoothstep(1.5, .5, line + (n1(p * .11) - .5) * 1.6), (1. - sea) * smoothstep(.10, .34, iceV) * (1. - ice));
       if (ice > .01) { float cr = smoothstep(.045, .0, texture2D(tNoise, p * .05 + n1(p * .3) * .02 + .13).a) + .5 * smoothstep(.03, .0, texture2D(tNoise, p * .13 + .4).a) * smoothstep(.4, .6, n1(p * .06)), dr = smoothstep(.50, .66, n1(p * .047 + .4) + (n2(p * .19) - .5) * .18), bub = smoothstep(.26, .42, texture2D(tPave, p * .9).a) * step(.90, texture2D(tPave, p * .9).b); float rim = smoothstep(.72, .50, iceV) * .55;
         float w = clamp(cr * .75 + dr * .94 + bub * .4 + rim, 0., .97); vec3 wh = mix(vec3(.72,.84,.93), vec3(.93,.96,1.), dr); wT = mix(wT, wT * vec3(.80,.90,.93) * (1. - w), ice); c = mix(c, mix(vec3(.07,.15,.19), wh, w), ice); foam *= 1. - ice; fr = mix(fr, fr * (1. - w) * .9, ice); wG *= 1. - ice * .6; gFlatIce = ice; gIceW = w; }
