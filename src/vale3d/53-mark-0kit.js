@@ -20,7 +20,7 @@
   /** A small thing made once per detail and seed, then stamped: MK.once(k, 'sash', q => ...) */
   const ONCE = new Map(); MK.once = (k, key, fn) => { const id = key + '/' + LOD(k); let q = ONCE.get(id); if (!q) { q = new Kit(id); q.lod = LOD(k); q.vary = .02; fn(q); ONCE.set(id, q); if (ONCE.size > 420) ONCE.delete(ONCE.keys().next().value); } return q; };
   /* the surface's own measure, where a piece knows better than its axes: uv in units, along and up */
-  const uvs = MK.uvs = (k, at, uv) => { const S = k.S4; if (!S) return; for (let i = 0; i < uv.length / 2; i++) { const l = S[(at + i) * 4 + 2]; if (!l) continue; const T = V.SURF_REP && V.SURF_REP[l] || 2.4; S[(at + i) * 4] = uv[i * 2] / T * 2048; S[(at + i) * 4 + 1] = uv[i * 2 + 1] / T * 2048; } };
+  const uvs = MK.uvs = (k, at, uv) => { const S = k.S4; if (!S) return; let a = 1e9, b = -1e9; for (let i = 0; i < uv.length; i += 2) { a = Math.min(a, uv[i]); b = Math.max(b, uv[i]); } for (let i = 0; i < uv.length / 2; i++) { const l = S[(at + i) * 4 + 2]; if (!l) continue; const T = V.SURF_REP && V.SURF_REP[l] || 2.4; S[(at + i) * 4] = (uv[i * 2] / T - (b - a > 20 ? Math.round((a + b) / 2 / T) : 0)) * 2048; S[(at + i) * 4 + 1] = uv[i * 2 + 1] / T * 2048; } };
   /** k.group for work that takes a breath in the middle: open, ..., yield, ..., close. */
   MK.open = (k, o) => { k.stack.push(k.m.clone()); k.m.multiply(k._mat(o)); return k; }; MK.close = (k) => { k.m = k.stack.pop(); return k; };
 
