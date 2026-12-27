@@ -18,8 +18,8 @@ function wantItem(key, sig, x, y, make) { const it = W3.items.get(key); if (it &
 /** While the way in is still covered: make what stands near you. True when there is nothing left close by. */
 V.buildNear = (ms, far) => { runQueue(ms); const f = U.uFocus.value; for (const q of QUEUE.values()) if (Math.hypot(q.x - f.x, q.y * ZS - f.z) < far) return false; return true; };
 function runQueue(ms) {
-  if (!QUEUE.size) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
-  for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); try { q.make(); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) return; }
+  if (!QUEUE.size) return; ms = V.mayTake('things', ms); if (!ms) return; const t0 = performance.now(), f = U.uFocus.value, L = [...QUEUE.values()]; for (const q of L) q.d = Math.hypot(q.x - f.x, q.y * ZS - f.z); L.sort((a, b) => a.d - b.d);
+  for (const q of L) { QUEUE.delete(q.key); dropItem(q.key); try { q.make(); } catch (e) { const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) break; } V.took(t0);
 }
 V.runQueue = runQueue;
 function dropItem(key) { const it = W3.items.get(key); if (!it) return; S.things.remove(it.node); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); W3.items.delete(key); }
