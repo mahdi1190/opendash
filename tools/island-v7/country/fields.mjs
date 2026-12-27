@@ -16,6 +16,7 @@ export const PATHS = [
   { id: 'wrong-way-out', tier: 'trail', w: 1.3, line: [[349.25, 222], [350.4, 223.9], [353.4, 223.4]] }];
 
 export const PLACES = [
+  { id: 'maze-floor', name: 'The Wrong Way Round', poly: [[341.2, 212.4], [352.7, 212.4], [352.7, 222.4], [341.2, 222.4]], floor: 'lawn', border: 0 },
   { id: 'upper-hand-yard', name: 'The Upper Hand’s yard', poly: [[267.4, 174.2], [273.4, 174.2], [273.4, 176], [267.4, 176.2]], floor: 'gravel', border: 0 },
   { id: 'second-wind-yard', name: 'Second Wind’s yard', poly: [[298.6, 206.3], [304.6, 206.3], [303.8, 208.9], [298.6, 208.9]], floor: 'gravel', border: 0 },
   { id: 'third-opinion-yard', name: 'Third Opinion’s yard', poly: [[323, 196.4], [325, 196.4], [325, 201.6], [323, 201.6]], floor: 'gravel', border: 0 },

@@ -11,6 +11,7 @@ const MAP = V.map6 = { rows: null, on: new Map(), shapes: new Map(), at: null, u
 const floorNow = () => (typeof gardenLayer === 'function' ? gardenLayer() : 0);
 /** One shape for every thing of the same kind and size (three hands of each); things with moving parts keep their own parts. */
 function mapBuild(kind, o) {
+  const mine = V.poolBuild && V.poolBuild(kind, o); if (mine) return mine;   // (street things are drawn in pages: 54-street-0pool.js)
   const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.make(kind, Object.assign({}, o, { seed: kind + v })), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke, leaves: k.crowns && V.leavesOf(kind + v, k, m) }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.leaves) g.userData.leaves = q.leaves.map(m => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.userData.shared = true; return c; }); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
@@ -37,7 +38,7 @@ function pierRow(q) {
   g.add(V.mesh(k, V.mats.over)); const it = placeItem(q.key, 'prop', q.id, g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, y: base }); it.model = q.kind; it.floor = q.floor; it.name = q.name; g.visible = seen(q.floor);
 }
 function putRow(q) {
-  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
+  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.name && V.streetHas && V.streetHas(q.kind)) o.name = q.name; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
 /* what you can see from the floor you are on: under the ground, only what is under it */

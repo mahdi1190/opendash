@@ -8,9 +8,6 @@ const size = (x, z, lo, hi) => r2(lo + (hi - lo) * chance(x, z));
 const group = (kind, x, z, list) => list.map(([dx, dz, s, k]) => [k || kind, r2(x + dx), r2(z + dz), s]);
 /** Trees at given spots, ages mixed. */
 const some = (kind, lo, hi, list) => list.map(([x, z, s]) => [kind, x, z, s || size(x, z, lo, hi)]);
-/** Pieces of one kind along a line, each `len` long, standing along it. */
-const along = (kind, len, line, o = {}) => { const out = []; for (let i = 1; i < line.length; i++) { const [ax, az] = line[i - 1], [bx, bz] = line[i], L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / len)), t = Math.round(Math.atan2(bz - az, bx - ax) * 180 / Math.PI); for (let q = 0; q < n; q++) { const x = ax + (bx - ax) * (q + .5) / n, z = az + (bz - az) * (q + .5) / n; if ((o.gaps || []).some(g => Math.hypot(g[0] - x, g[1] - z) < (g[2] || 1.3))) continue; out.push([kind, r2(x), r2(z), (t + 360) % 360]); } } return out; };
-const wall = (line, o) => along('dry-wall', 2, line, o);
 const all = (kind, turn, list) => list.map(([x, z, t]) => [kind, x, z, t ?? turn]);
 
 export const PATHS = [
@@ -64,102 +61,112 @@ export const MARKS = [
 /** An uneven oval: a drift of flowers, never a rectangle. */
 const drift = (x, z, rx, rz, lean = 0) => Array.from({ length: 11 }, (_, i) => { const a = i / 11 * Math.PI * 2, k = .78 + .4 * chance(x + i, z - i, 3), u = Math.cos(a) * rx * k, v = Math.sin(a) * rz * k, c = Math.cos(lean), s = Math.sin(lean); return [r2(x + u * c - v * s), r2(z + u * s + v * c)]; });
 
+/** Walls, rails and chains: [kind, line, options], as LINES in things.mjs but in units; gaps [[x, z, half]]. */
+export const LINES = [
+  // the dairy's pen; the chains of the traverse, on the side with the air
+  ['rail-fence', [[143.2, 86.2], [138.6, 85.2], [136.8, 88.4], [139.4, 92.2]], {}],
+  ['bollard-chain', [[188.6, 75.8], [185.3, 75.3], [181, 75], [175, 75], [168.7, 74.9], [163.4, 75.2]], { post: 'bollard-iron' }], ['bollard-chain', [[145, 74.3], [140.6, 73.9], [135.6, 72.9], [131, 71.7], [126.5, 70.3]], { post: 'bollard-iron' }],
+  // the cable lane between its walls, and the in-bye fields behind Overfell
+  ['dry-wall', [[196, 108.2], [201.4, 107.8], [204.6, 106.4]], {}], ['dry-wall', [[196, 111], [194.4, 114.4], [194.2, 117.6]], {}], ['dry-wall', [[226, 113.4], [228.8, 108.4], [228.2, 102.8], [221, 100.8], [214, 101.6], [211.4, 104.8], [212.2, 109.4]], { gaps: [[218, 101, 1.4], [228.6, 106, 1.4]] }],
+  // the fold: a round pen, two long arms that gather the sheep in, and a wall that goes on over the moor after the reason for it was forgotten
+  ['dry-wall', [[98.2, 124.8], [100.4, 123.9], [102.8, 124.3], [104.2, 126], [103.4, 127.8]], {}], ['dry-wall', [[101, 128.2], [98.6, 127.6], [97.4, 126.2], [98.2, 124.8]], {}], ['dry-wall', [[104.4, 125.6], [107.4, 124.2]], {}], ['dry-wall', [[97, 126], [93.2, 124.6], [89.4, 121.6]], {}], ['dry-wall', [[112, 122.4], [116, 128], [115, 133.4]], { gaps: [[113.6, 124.8, 1.3]] }],
+  // the castle: what is left of its outer wall
+  ['ruin-wall', [[127.6, 127.4], [127.4, 129.2]], { posts: false }], ['ruin-wall', [[127.3, 133.8], [128, 136.6]], { posts: false }], ['ruin-wall', [[135, 139.9], [146.4, 139.8]], { gaps: [[140.4, 139.9, 1.2]], posts: false }], ['ruin-wall', [[152.6, 130.4], [152.4, 134.8]], { posts: false }],
+  // the gorge and the scarp: rails where one would like to lean
+  ['rail-fence', [[185.2, 135.9], [188.4, 135.8]], {}], ['rail-fence', [[195.6, 133.4], [198.6, 133.2]], {}], ['rail-fence', [[240.9, 99.4], [239.6, 102.2]], {}]];
+
 export const THINGS = [
   // 1. the tree line: a post that has given up being accurate, and a first bench for people who already regret it
-  ['finger-post', 167.2, 94.2, 0, 'skarn-post-1', 'The Top@20|Cheese@270|Second Thoughts@180'], ['long-bench', 181.4, 92.2, 0], ['log-pile', 173.4, 91.4, 335],
+  ['finger-post', 167.2, 94.2, 0, 'skarn-post-1', 'The Top@20|Cheese@270|Second Thoughts@180'], ['long-bench', 180.6, 92.2, 0], ['log-pile', 171.2, 91, 335],
   // 2. the loud meadow: the dairy, its pen and the bells
-  ['long-bench', 150.2, 89.9, 0], ['churn-dasher', 144.9, 88.6, 0], ['crates-cheese', 150.8, 88.1, 0], ['handbells', 145.6, 90.2, 355], ['horse-trough', 141.6, 90.6, 330], ['bell', 153.8, 90.2, 20],
-  ...along('rail-fence', 2, [[142.8, 86.4], [137.4, 85.6], [136, 88.6], [138.2, 91.6]]),
+  ['long-bench', 150.2, 89.9, 0], ['churn-dasher', 144.7, 88.6, 0], ['crates-cheese', 150.8, 88.1, 0], ['handbells', 145.6, 90.2, 355], ['horse-trough', 141.4, 90, 330], ['bell', 153.8, 90.2, 20], ['haystack', 139.4, 87.2, 0],
   // 3. the first hut
-  ['tavern-table', 200.4, 75.6, 0], ['tavern-table', 200.6, 83.2, 90], ['log-pile', 206.6, 80, 90], ['menu-board', 200.9, 77.8, 90], ['coin-viewer', 205.4, 77.4, 90], ['finger-post', 197, 80, 0, 'skarn-post-2', 'The Top@270|The Ice Tarn@20|Soup@90'],
-  // 4. the traverse: chains on the outside, and one bench where the short cut comes up
-  ...along('bollard-chain', 2.2, [[180, 75], [170, 74.8], [159.6, 75.1]]), ...along('bollard-chain', 2.2, [[154.6, 75.1], [146, 74.6], [138, 73.4], [131, 71]]), ['long-bench', 160.4, 72.2, 0], ['cairn-small', 145, 71.9, 0], ['cairn-small', 172.6, 71.7, 0],
+  ['tavern-table', 198.2, 76.4, 0], ['tavern-table', 200.8, 76.4, 0], ['tavern-table', 201, 82.6, 0], ['log-pile', 197, 80.6, 90], ['menu-board', 201.1, 78.2, 90], ['coin-viewer', 196.6, 78.6, 270], ['finger-post', 197.6, 74.9, 0, 'skarn-post-2', 'The Top@270|The Ice Tarn@20|Soup@90'],
+  // 4. the traverse: one bench where the short cut comes up
+  ['long-bench', 165.6, 71.9, 0], ['cairn-small', 172.6, 71.7, 0], ['cairn-small', 159.6, 75.3, 0],
   // 5. the second hut
-  ['tavern-table', 121.4, 69.2, 0], ['log-pile', 117.8, 62.9, 0], ['long-bench', 124.6, 69.2, 20], ['finger-post', 124.4, 66.4, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
+  ['tavern-table', 121.8, 69.2, 0], ['tavern-table', 125, 68.9, 0], ['log-pile', 121, 63.1, 0], ['long-bench', 127.2, 63.6, 335], ['finger-post', 125, 65.8, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
   // 6. the long white bit: poles on the drop side, nothing else at all
-  ...all('snow-pole', 0, [[133.6, 62.6], [139.6, 61.7], [145.6, 61.4], [151.6, 61.2], [157.6, 60.4], [163.6, 59.6], [169.6, 58.8]]),
+  ...all('snow-pole', 0, [[130.1, 62.8], [134.7, 61.8], [139.5, 61.5], [144.3, 61.3], [149.1, 60.9], [156.3, 60.1], [161, 57.7], [166, 57], [171, 56]]),
   // 7. the shoulder: coffee, sledges and people telling each other how it went
-  ['cafe-set', 178, 51, 0], ['cafe-set', 180.6, 50.4, 90], ['cafe-parasol', 178, 52.9, 0], ['cafe-set', 181, 52.4, 0], ['menu-board', 183.2, 51.2, 180], ['coin-viewer', 176.8, 52.6, 0], ['deckchair', 188.8, 50, 270], ['deckchair', 188.9, 51.2, 270], ['deckchair', 188.8, 52.4, 270], ['street-sledge', 183.2, 55.6, 20], ['street-sledge', 183.4, 56.8, 350],
+  ['cafe-set', 178.2, 50.9, 0], ['cafe-set', 180.6, 50.2, 90], ['cafe-parasol', 178.6, 52.8, 0], ['cafe-set', 181, 52.2, 0], ['menu-board', 183.2, 52.2, 0], ['coin-viewer', 176.8, 52.4, 0], ['deckchair', 188.4, 50.4, 90], ['deckchair', 188.5, 51.6, 80], ['deckchair', 188.3, 52.6, 95], ['street-sledge', 183.2, 55.7, 20], ['street-sledge', 184.2, 50.1, 70],
   // 8. the ice tarn
-  ['brazier', 215.4, 55.6, 0], ['long-bench', 217.4, 55.6, 0], ['log-pile', 209.4, 55.9, 60], ['long-bench', 209.4, 60.6, 270], ['finger-post', 208.6, 67.6, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
-  // 9. the last ridge: cairns, and the gloves
-  ...all('cairn-small', 0, [[178.6, 45.2], [171.4, 47.8], [165.8, 45.6], [158.8, 49.4], [152.6, 45.4], [145.8, 47.4], [140.4, 42.6], [136.6, 41], [140.6, 37.4]]), ['bunting', 162.4, 47.4, 90], ['bunting', 149, 46.2, 80], ['bunting', 139, 40.8, 10],
+  ['brazier', 215.4, 55.7, 0], ['long-bench', 217.4, 55.9, 0], ['log-pile', 209.8, 57, 90], ['long-bench', 208.7, 60, 270], ['finger-post', 209.6, 66.4, 0, 'skarn-post-4', 'Cold@0|Colder@90|Hot@20'],
+  // 9. the last ridge: cairns on both sides, and the gloves
+  ...all('cairn-small', 0, [[179.8, 47.5], [173, 45.5], [167.7, 48.1], [160.9, 47], [155.2, 48.8], [149, 45.5], [143.1, 45.6], [139, 40.7], [137.4, 42.3], [141.6, 36.9]]), ['bunting', 164.4, 47.4, 85], ['bunting', 146, 45.6, 105], ['bunting', 138.4, 40.6, 25],
   // 10. the top
-  ['long-bench', 153, 37.1, 0], ['long-bench', 156.4, 33.6, 270],
+  ['long-bench', 153, 36.9, 0], ['long-bench', 156.8, 33.8, 270],
   // the cable car and the end of the run
-  ['tram-shelter', 183.2, 101, 0], ['menu-board', 188, 101.2, 0], ['street-sledge', 188.4, 102.4, 80], ['street-sledge', 188.5, 103.2, 95], ['finger-post', 181.4, 104.8, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
-  ['haystack', 200.2, 99, 0], ['haystack', 207.2, 98.8, 0], ['haystack', 200.4, 101.4, 0], ['notice-frame', 207.6, 102, 300], ['long-bench', 201.4, 103.9, 180],
-  ...wall([[189.8, 107], [193, 108.4], [199.6, 108.2], [204.2, 106.8]]),
-  // the Long Spruces: the burners' clearing and the great larch
-  ['campfire', 115.4, 100, 0], ['long-bench', 117.8, 99.4, 90], ['long-bench', 115, 98.2, 0], ['log-pile', 119.2, 98.6, 60], ['log-pile', 118.8, 97.2, 60], ['stump', 113.4, 98.8, 0], ['tree-bench', 100.4, 98, 0], ['finger-post', 107, 78.6, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['fallen-log', 94.6, 87.6, 40], ['mushroom-ring', 97, 102.6, 0],
+  ['tram-shelter', 183.2, 101, 0], ['menu-board', 188, 101.2, 0], ['street-sledge', 188.2, 102.2, 80], ['finger-post', 181.4, 104.9, 0, 'skarn-post-5', 'Skarnfoot@270|Overfell@110|Up, Sitting@0'],
+  ['haystack', 200.6, 98.6, 0], ['haystack', 206.8, 98.4, 0], ['haystack', 200.2, 101.2, 0], ['notice-frame', 207.4, 101.6, 300], ['long-bench', 200.6, 104.2, 180],
+  // the Long Spruces: the burners' clearing, the great larch, the place where the wall begins
+  ['campfire', 115.4, 100, 0], ['long-bench', 117.6, 99.8, 270], ['long-bench', 115, 98.4, 0], ['log-pile', 119.6, 98.6, 60], ['log-pile', 118.4, 96.8, 60], ['stump', 113.4, 98.8, 0], ['long-bench', 98.8, 100.2, 200], ['finger-post', 108.4, 80, 0, 'skarn-post-6', 'The Goat’s Opinion@0|Everyone Else’s@110'], ['mushroom-ring', 97, 103.4, 0],
   // the castle: somebody still weeds the ditch
-  ['mossy-bench', 137.4, 139.2, 0], ['mossy-bench', 143.6, 139.2, 0], ['urn', 134.8, 138.4, 0], ['urn', 146.2, 138.6, 0], ['statue', 117.4, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 116.6, 134, 270], ['wheelbarrow', 131.2, 129.6, 40],
-  ...along('ruin-wall', 2, [[120.4, 138], [126, 139], [130.6, 139.4]]), ...along('ruin-wall', 2, [[127.2, 134.6], [127.6, 136.6]]),
-  // the moor: the fold, its walls, the hut on wheels, the stones that walk to the ring
-  ...wall([[97.6, 124.8], [100.8, 124], [103.4, 125], [103.6, 127.2], [101, 128], [97.8, 127.2], [97, 125.8]], { gaps: [[102.4, 127.6, 1.2]] }), ['trough', 100, 125, 0], ...wall([[103.8, 125], [107.4, 124.4]]), ...wall([[96.8, 125.4], [92.2, 124.4]]),
-  ['campfire', 108.4, 130.6, 0], ['long-bench', 108.4, 132, 180],
-  ...all('standing-stone', 0, [[84.2, 121.2, 20], [82.4, 125.2, 60], [79.2, 127.4, 10], [76.8, 124.6, 75], [74.4, 129.8, 40], [73.6, 126.2, 15]]),
+  ['mossy-bench', 138.4, 138.9, 0], ['mossy-bench', 143, 138.9, 0], ['urn', 135.2, 138.8, 0], ['urn', 145.8, 138.8, 0], ['statue', 112.6, 131.4, 90, 'castle-back', 'Whoever This Was'], ['grave', 119.2, 135.2, 270], ['wheelbarrow', 131.4, 130.6, 40],
+  // the moor: the fold's trough, the hut on wheels and its fire, the stones that walk to the ring
+  ['trough', 100.6, 125.2, 340], ['campfire', 108.6, 130.4, 0], ['long-bench', 109.8, 131.4, 230],
+  ...all('standing-stone', 0, [[81.4, 121.4, 20], [80.8, 126.4, 60], [77.6, 125.4, 10], [77, 129.6, 75], [74, 127, 40], [73.6, 131.2, 15]]),
   // the falls, the breather, the rapids
-  ...along('rail-fence', 2, [[190, 135.6], [189.4, 133.4]]), ['long-bench', 186.2, 134.4, 90], ['long-bench', 238, 102.4, 90], ['long-bench', 238.2, 104.6, 90], ['coin-viewer', 240.2, 103.4, 90], ['finger-post', 236, 105, 0, 'skarn-post-7', 'Lake Orrin@100|Overfell@220|A Sit Down@0'], ['long-bench', 233.8, 74.4, 0],
-  // the in-bye walls of Overfell
-  ...wall([[193.4, 111], [193, 115.4], [194, 118]]), ...wall([[225.4, 113], [228.6, 108], [228.4, 102.6]], { gaps: [[228.6, 107.4, 1.2]] }), ...wall([[228.4, 102.6], [221, 100.6], [213.6, 101.6]], { gaps: [[218, 101, 1.2]] })];
+  ['long-bench', 186.4, 134.3, 270], ['long-bench', 197, 132.2, 90], ['long-bench', 237.2, 102.6, 270], ['long-bench', 237.4, 104.6, 270], ['coin-viewer', 239, 101.9, 270], ['finger-post', 235.4, 106, 0, 'skarn-post-7', 'Lake Orrin@100|Overfell@220|A Sit Down@0'], ['long-bench', 232.6, 74.5, 180]];
 
 export const TREES = [
-  // the tree line above Skarnfoot: larches either side of the climb, closer on the right hand, open on the left where the meadow shows
-  ...some('tree-larch', .75, 1.4, [[172.2, 97.2, 1.3], [175.4, 95.4], [178.2, 94, 1.45], [180.6, 95.2], [184.4, 91.6], [187.6, 90.2, 1.2], [190.2, 90.6], [178, 89.4], [182.8, 86.8, 1.1], [184, 84.4], [180.8, 87.6, .7], [192.6, 88.2, .9], [194.6, 87, 1.2]]),
-  ...some('tree-spruce', .7, 1.4, [[182, 94, 1.3], [174, 97.4], [188.6, 92.8, 1.4], [186.8, 93.6, .8], [189.6, 95.2], [189.8, 98.4, 1.1], [180, 98]]),
-  // the meadow: three clumps that make rooms of it, and one larch that would rather be alone
-  ...group('tree-larch', 153.6, 83.4, [[0, 0, 1.45], [2, 1, 1], [-1.8, 1.1, 1.15], [.4, -2, .8], [2.6, -1.2, .65]]), ...group('tree-larch', 174.4, 85.2, [[0, 0, 1.3], [-2, -.6, .95], [1.4, -1.8, 1.05], [-.6, 1.8, .7]]), ...group('tree-spruce', 134, 88.6, [[0, 0, 1.5], [1.6, 1.8, 1.05], [-1.9, 1.2, 1.2], [-.8, -2, 1], [1.8, -1.6, .7, 'tree-larch'], [-3, 3.2, .85, 'tree-larch']]), ['tree-larch', 160.6, 90.2, 1.55], ...group('tree-birch', 144.6, 97.6, [[0, 0, 1.2], [1.4, .9, .9], [-1.1, 1.3, .75]]), ...group('tree-rowan', 150.8, 96.8, [[0, 0, 1.1], [1.2, 1.2, .75]]),
-  // the first hut and below it: the last real trees
-  ...group('tree-larch', 195.4, 84.4, [[0, 0, .8], [1.6, 1.4, .6]]), ['tree-larch', 198.4, 74.8, .7], ['tree-spruce', 206.8, 84.8, .75], ...some('tree-juniper', .7, 1.3, [[197.6, 75.6], [203.4, 74.8], [206.4, 78], [199.4, 84.6]]),
-  // the traverse: mugo pines in mats under the chains, thick where the wall is, gone where the view is
-  ...some('tree-mugo', .6, 1.5, [[188, 77], [185.4, 76.6], [182.8, 76], [180.4, 76.6], [178.2, 75.9], [176, 76.6], [173.6, 76], [171.6, 77], [169.4, 76.2], [152.2, 76.2], [150, 76.6], [148, 76], [145.4, 75.8], [143, 76.2], [140.8, 75.2], [138.6, 75], [134.4, 73.6], [181, 72], [178.4, 72.2], [176.4, 71.8], [169, 71.9], [166.6, 72.1], [152.4, 71.8], [150, 72], [141.6, 70.6], [138.8, 70.2], [127, 71.9], [124.4, 71], [122.4, 71.4], [116.6, 70.8], [114.8, 68.4], [128.6, 65.4], [130.6, 65.8]]),
-  // the ice tarn: three bent larches and juniper, nothing taller
-  ['tree-larch', 208.8, 53.6, .6], ['tree-larch', 210, 64, .7], ['tree-larch', 218.8, 53.8, .55], ...some('tree-juniper', .7, 1.2, [[206.4, 65], [212.8, 65.2], [205.4, 68.8]]), ...some('tree-mugo', .7, 1.3, [[207, 59.4], [221, 54.2], [213.4, 66.4]]),
+  // 1. the tree line above Skarnfoot: closer on the right hand, open on the left where the meadow shows
+  ...some('tree-larch', .75, 1.4, [[173.1, 96.4, 1.3], [175.8, 95.2, .9], [178.4, 96.6, 1.1], [180.8, 93.4, 1.45], [187.4, 90.4, 1.25], [189.8, 89.2, .8], [192, 88, 1.1], [177.4, 88.8, 1.2], [180.4, 86.8, .8], [182.6, 87.8, .65], [174.6, 89.6, .7], [191.8, 82.8, .7], [194, 95.6, 1.2], [188.8, 93, 1]]),
+  ...some('tree-spruce', .7, 1.4, [[176.8, 97.6, .8], [179.4, 95.2, 1.2], [185, 91.6, 1.35], [183, 92.6, .75], [190, 96.6, 1.1], [180.6, 98.4, .9], [194.6, 92, 1.3], [196.4, 91, .9]]),
+  // 2. the meadow: three clumps that make rooms of it, and one larch that would rather be alone
+  ...group('tree-larch', 153.6, 85, [[0, 0, 1.45], [2.2, .6, 1], [-1.8, 1.1, 1.15], [.4, -1.8, .8], [3, -.8, .65]]), ...group('tree-larch', 174.4, 85.2, [[0, 0, 1.3], [-2, -.6, .95], [1.4, -1.8, 1.05], [-.6, 1.8, .7]]), ...group('tree-spruce', 133, 88.6, [[0, 0, 1.5], [1.6, 1.8, 1.05], [-1.9, 1.2, 1.2], [-.8, -2, 1], [1.8, -1.6, .7, 'tree-larch'], [-2, 3.6, .85, 'tree-larch']]), ['tree-larch', 161, 89.4, 1.55], ...group('tree-birch', 144.6, 97.6, [[0, 0, 1.2], [1.4, .9, .9], [-1.1, 1.3, .75]]), ...group('tree-rowan', 151.2, 97.4, [[0, 0, 1.1], [.6, 1.4, .75]]),
+  // 3. round the first hut: the last real trees, and small
+  ['tree-larch', 197.4, 74.6, .6], ['tree-larch', 196.6, 81.6, .7], ['tree-spruce', 196.6, 79.7, .55], ...some('tree-juniper', .7, 1.3, [[202.6, 75.7, 1.1], [199.6, 75.2, .8], [202.2, 82.9, .9]]),
+  // 4. the traverse: mugo mats against the wall, thick, gone where the view is
+  ...some('tree-mugo', .6, 1.5, [[196.8, 74.9], [195.2, 74, 1.3], [193.2, 73.5], [189.6, 72.4], [182.8, 71.6, 1.4], [180.9, 71.4, .8], [178.8, 71.5, 1.2], [174.6, 71.3], [169.4, 71.4, 1.4], [167.6, 71.6, .8], [155.6, 71.3], [195.4, 78.2, 1.2], [192, 76.9], [190.4, 76.4, 1.3], [142.4, 74.8], [146.8, 70.6], [155.2, 71.7, .9], [158.8, 66.2], [183.6, 67.2], [187, 67.1, 1.3], [126.8, 65.6, .9], [128.2, 65, .6]]),
+  // ... and on the wall itself (kinds.mjs: tree-mugo on 'cliff'; refused until then, no harm done)
+  ...some('tree-mugo', .7, 1.5, [[186.4, 77.4], [183.2, 76.9], [180.6, 77.6], [176.8, 77], [173.4, 77.8], [171.8, 76.8], [153.4, 77.4], [151, 76.6], [148.8, 78.2], [146.4, 77.2], [143.4, 76.8], [140.6, 77.8], [138, 76.2], [134.8, 76.4], [131.6, 74.8], [128.4, 74.4], [124.8, 73], [121.6, 72.8], [117.4, 71.6], [114.8, 68.8]]),
+  // 8. the ice tarn: juniper and two bent larches, nothing taller
+  ['tree-larch', 222.2, 59, .55], ['tree-larch', 219.4, 64.2, .7], ...some('tree-juniper', .7, 1.2, [[217.6, 63.9], [218.6, 64.8], [212.2, 64.6], [211.4, 65.4], [216.4, 67.4, 1.1]]), ...some('tree-mugo', .7, 1.3, [[213.4, 63.7], [216.2, 64]]),
   // the run: slalom posts that happen to be trees
-  ...some('tree-spruce', .6, 1.3, [[213.6, 74.2, 1.1], [220.2, 76.6], [214.6, 78, .8], [210.4, 82, 1.2], [217.4, 82.6], [213, 88.2, 1.3], [205.8, 87.6, 1], [209, 92.8, 1.25], [201.4, 93.8, 1.35], [200.2, 91, .9], [207.6, 95.2, .8]]), ...some('tree-larch', .7, 1.3, [[219, 80], [208.4, 85, .7], [203.2, 90.2], [211, 91], [198.8, 94.4, 1.2]]),
+  ...some('tree-spruce', .6, 1.3, [[192.4, 67.4, .8], [195.4, 67.8, 1.1], [198, 68.2, .7], [203.6, 69.6, 1], [194, 62.6, .9], [213.4, 78.6, 1.2], [210.6, 81.8, 1], [208, 85.4, 1.3], [204.8, 89.4, 1.1], [201.8, 93.6, 1.35], [217.2, 84.6, 1.2], [212.8, 88.6, .9], [210, 91.4, 1.4], [208, 94.6, 1], [200.6, 96, .8]]), ...some('tree-larch', .7, 1.3, [[200.8, 68.9, .9], [206.2, 70.6, .7], [215.4, 88, 1.2], [211.4, 94.6, 1.1], [199.4, 92, 1.3], [203, 91, .7], [198.2, 95, 1.1]]),
   // the great larch of the Long Spruces, and a ring of quiet round it
-  ['tree-larch', 100.4, 98, 1.6], ...group('tree-birch', 104.8, 94.6, [[0, 0, 1.1], [1, 1.4, .8], [-.6, 1.8, .7]]), ...group('tree-birch', 104, 114.6, [[0, 0, 1.25], [-1.6, .8, .9], [.4, 1.9, .75]]), ...group('tree-birch', 113.4, 116, [[0, 0, 1.1], [1.7, .5, .8], [.6, -1.6, .95]]),
+  ['tree-larch', 100.4, 98, 1.6], ...group('tree-birch', 104.8, 94.6, [[0, 0, 1.1], [1, 1.4, .8], [-.6, 1.8, .7]]), ...group('tree-birch', 104, 114.2, [[0, 0, 1.25], [-1.6, .8, .9], [.4, 1.9, .75]]), ...group('tree-birch', 113.4, 115.4, [[0, 0, 1.1], [1.7, .5, .8], [.6, -1.6, .95]]), ...group('tree-birch', 126.4, 112.6, [[0, 0, 1.2], [1.6, .6, .9], [-1.1, 1.2, .7]]),
   // the castle: yews that were a hedge once, an orchard nobody picked, thorns in its gaps
-  ...some('tree-yew', .8, 1.3, [[138.2, 122.8, 1.1], [144.4, 122.9, 1.2], [149.8, 125.6, .9], [131.6, 124.4, 1.3], [131, 136.2, .8]]), ...some('tree-dead', .7, 1.2, [[134, 126, 1.1], [150.6, 132.8, .8], [119, 129, 1]]),
-  ...some('tree-apple', .75, 1.4, [[125, 129.4], [121.4, 129.2], [117.6, 128.8], [125.2, 133.6, 1.4], [121.6, 133.8], [113.8, 129.4, 1.2], [122, 137], [118.4, 136.8], [113.6, 133.4]]), ...some('tree-pear', .8, 1.5, [[125.4, 137.2, 1.4], [118, 133.6, .8], [114.4, 137, 1.2], [110.8, 135.6]]), ...some('tree-thorn', .7, 1.2, [[123.2, 131.6, .7], [116, 131.2, .8], [111.6, 131.8], [128, 139.2, 1]]),
+  ...some('tree-yew', .8, 1.3, [[139.2, 126.6, .8], [144.4, 126.4, .9], [132.6, 120.4, 1.2], [128, 121.4, 1], [146.6, 124.2, 1.1], [133.4, 134.2, .9], [151, 134.6, 1]]), ...some('tree-dead', .7, 1.2, [[134.4, 128.4, 1.1], [150.8, 126.4, .8], [119.6, 129.6, 1], [127.2, 137.6, .9]]),
+  ...some('tree-apple', .75, 1.4, [[124.6, 129.2], [121, 126.8, .9], [116.4, 128.4], [124.8, 133.6, 1.4], [120.6, 133.4], [112.6, 128.2, 1.2], [122.6, 136.4], [116.2, 134.6]]), ...some('tree-pear', .8, 1.5, [[125.6, 136.2, 1.4], [116.4, 131.2, .8], [111, 133.8, 1.2]]), ...some('tree-thorn', .7, 1.2, [[122.8, 131.4, .7], [118.6, 131.6, .8], [109.6, 134, .9], [130.4, 138.6, 1]]),
   // the moor: single trees that lean, a long way from each other
-  ...some('tree-rowan', .7, 1.3, [[90.4, 121, 1.2], [94.8, 131.4], [106.6, 134.4, 1.1], [110.8, 123.8], [89, 127.6, .8], [115.6, 124.6, .9]]), ...some('tree-thorn', .7, 1.3, [[92.4, 128.8], [98.8, 132, 1.2], [84.6, 125, .9], [103.6, 120.4]]), ...group('tree-birch', 118.8, 122.4, [[0, 0, 1.2], [-1.6, -.4, .9], [.4, -1.7, .7]]),
-  // the tarn and the falls: birches in threes, set so that the water shows between them
-  ...group('tree-birch', 156.6, 117, [[0, 0, 1.25], [1.6, -.7, .9], [-1.2, .9, .75]]), ...group('tree-birch', 175.4, 129.8, [[0, 0, 1.2], [1.5, 1.2, .85], [-1.3, .9, .7]]), ...group('tree-rowan', 184.2, 118, [[0, 0, 1.2], [1.4, 1, .8]]), ...group('tree-birch', 160.8, 133.4, [[0, 0, 1.3], [1.9, .4, 1], [.6, -1.6, .8], [-1.5, .9, .7]]), ...some('tree-rowan', .7, 1.2, [[178, 136.2], [183.2, 136, 1.1], [167.6, 135.6], [196.4, 133, 1.1], [200.6, 132.4, .8], [156, 135.6, .9]]),
+  ...some('tree-rowan', .7, 1.3, [[90.8, 122.4, 1.2], [92.6, 118.2, .9], [105.8, 123.4, .8], [114, 121.6, 1.1], [84.6, 119.2, 1], [118.4, 119.6, .9]]), ...some('tree-thorn', .7, 1.3, [[92.8, 125.8, 1.2], [84.2, 124.6, .9], [104.8, 120, .8], [95.4, 121.6, .7]]), ...group('tree-birch', 118.6, 123.2, [[0, 0, 1.2], [-1.6, -.4, .9], [.4, -1.7, .7]]),
+  // the tarn, the scarp and the falls: birches in threes, set so that the water shows between them
+  ...some('tree-birch', .7, 1.3, [[150.6, 119.2, 1.25], [149, 118.4, .9], [151, 116.8, .75], [172.6, 129.2, 1.2], [168.8, 130, .85], [170.6, 131.2, .7], [153.4, 128.4, 1], [150.8, 124.2, .8], [178.4, 116.6, 1.1], [180.4, 117.2, .8]]), ...group('tree-birch', 161, 135, [[0, 0, 1.3], [1.9, .2, 1], [-1.5, .7, .7]]), ...some('tree-rowan', .7, 1.3, [[189.9, 118, 1.2], [195, 116.8, .8], [184.6, 119.2, 1], [188.6, 123.4, 1.1], [183.4, 125, .8], [173.6, 134.2, 1.1], [168.6, 140, .9], [180.6, 132, 1.2], [157.7, 140.4, .8], [193.6, 128.6, 1.1], [199.4, 132.6, 1.2], [201, 133.4, .8]]), ...some('tree-pine', .8, 1.3, [[163.4, 113.4, 1.2], [159.6, 114.2, .9], [172.4, 112.6, 1]]),
   // the pass road to the lake: rowans in pairs, the last pair frames the water
-  ...some('tree-rowan', .8, 1.3, [[238.6, 108.6, 1.1], [238.8, 99.4, 1.25], [241.8, 107.8, 1.3], [242, 100.4, .9], [246.4, 107], [246.8, 102.8], [250.6, 106], [251, 102]]), ...group('tree-birch', 233.4, 101.6, [[0, 0, 1.2], [-1.3, 1.3, .8], [.2, -1.7, .9]]),
+  ...some('tree-rowan', .8, 1.3, [[238.4, 109, 1.1], [237.2, 98.8, 1.25], [244, 108.3, 1.2], [243.2, 103, 1], [249.6, 106.8, 1.1], [249.2, 102.4, 1.3], [255.8, 105.5, 1], [255.2, 101.2, 1.15]]), ...group('tree-birch', 233, 98.6, [[0, 0, 1.2], [1.3, -1.1, .8], [2.4, .3, .9]]),
   // Overfell and the skylark ground: shelter at the back, open sky in the middle
-  ...group('tree-birch', 224.4, 104.8, [[0, 0, 1.3], [1.6, .8, .95], [-.6, 1.8, .8]]), ...group('tree-rowan', 213, 108.6, [[0, 0, 1.2], [-1.5, .6, .8]]), ...some('tree-spruce', .8, 1.4, [[202, 128.6], [205.6, 129, 1.3], [209.6, 128.8], [213.2, 128.2, 1.35], [217, 128.4], [198.4, 128.4]]), ...some('tree-birch', .8, 1.2, [[194.6, 113.4], [195, 109.8, 1.1], [230.8, 118.8], [232.2, 121]])];
+  ...group('tree-birch', 224.4, 104.8, [[0, 0, 1.3], [1.6, .8, .95], [-.6, 1.8, .8]]), ...group('tree-rowan', 214.6, 107, [[0, 0, 1.2], [-1.5, .6, .8]]), ...some('tree-spruce', .8, 1.4, [[200.4, 127.8, 1.2], [203, 127.4], [205.8, 128, 1.4], [208.8, 127.6], [212, 126.8, 1.3], [214.8, 125.8, .9]]), ...some('tree-birch', .8, 1.2, [[192.6, 113.4], [198.4, 110.2, 1.1], [237.2, 112.6], [237.4, 116, 1.1]])];
 
 export const PLANTS = [
   // the loud meadow in drifts, longest where the cows cannot be bothered to go
-  { kind: 'meadow', poly: drift(166.4, 88.6, 5, 2.6, -.3) }, { kind: 'meadow', poly: drift(157.8, 97.4, 3.4, 1.6, .2) }, { kind: 'meadow', poly: drift(139.8, 82.6, 5, 2, .1) }, { kind: 'meadow', poly: drift(145, 82.2, 3, 1.4, -.2) }, { kind: 'alpine', poly: drift(176.6, 82.2, 4.4, 1.6, -.1) }, { kind: 'alpine', poly: drift(191.4, 79.6, 2.6, 1.2, -.4) },
-  { kind: 'alpine', poly: drift(203.4, 85.6, 2.6, .9, 0) }, { kind: 'alpine', poly: drift(163.6, 71.9, 3, .8, 0) }, { kind: 'alpine', poly: drift(145.6, 70.9, 2.4, .7, .1) }, { kind: 'alpine', poly: drift(217, 64.6, 2.4, .8, .1) }, { kind: 'alpine', poly: drift(126.4, 69.4, 1.6, .8, .2) },
+  { kind: 'meadow', poly: drift(167.4, 88, 4.4, 2.6, -.3) }, { kind: 'meadow', poly: drift(157.6, 94.8, 2.6, .8, .1) }, { kind: 'meadow', poly: drift(141.6, 83.4, 5, 1.7, .1) }, { kind: 'meadow', poly: drift(138.6, 96.2, 1.6, 2.4, .6) }, { kind: 'alpine', poly: drift(177.4, 83, 3.6, 1.4, -.1) }, { kind: 'alpine', poly: drift(188.4, 81.6, 2.4, 1.2, -.4) },
+  { kind: 'alpine', poly: drift(163.2, 71.9, 3, .6, 0) }, { kind: 'alpine', poly: drift(176.6, 71.7, 1.6, .5, 0) }, { kind: 'alpine', poly: drift(214.6, 63.9, 1.8, .6, .1) }, { kind: 'alpine', poly: drift(222.4, 67.6, 2, 1.2, .1) }, { kind: 'alpine', poly: drift(205.4, 69, 2, .8, .1) },
   // the ditch garden: two pale beds in the shadow of the rock; who weeds them is not discussed
   { kind: 'bed', poly: [[139.6, 124.6], [139.4, 126.3], [136, 127], [133.6, 129.2], [133.2, 132.2], [131.4, 132.2], [131.7, 128.2], [135.2, 125]], tones: ['#e9e4ee', '#c9bfd8', '#8f86a8'] }, { kind: 'bed', poly: [[143.4, 124.8], [147.6, 125.6], [151, 128], [152, 131], [150.6, 131.2], [149.4, 129], [146.8, 127.2], [143.4, 126.6]], tones: ['#e9e4ee', '#d8c4cc', '#6f7f8f'] },
-  { kind: 'meadow', poly: drift(119.6, 131.4, 5, 1.2, 0) }, { kind: 'bed', poly: [[136.2, 136.4], [144.4, 136.5], [144.2, 137], [136.4, 137]], tones: ['#efe9dc', '#b9a9c9'] },
-  // moor flowers: by the stones, by the fold, over the skylark ground
-  { kind: 'meadow', poly: drift(77.6, 121.4, 3, 1.4, .4) }, { kind: 'meadow', poly: drift(93.4, 121, 2.6, 1, .3) }, { kind: 'meadow', poly: drift(216.4, 105.4, 4.6, 2, .2) }, { kind: 'meadow', poly: drift(224.6, 98.6, 3.6, 1.2, .1) }, { kind: 'meadow', poly: drift(229.4, 113.6, 2.2, 3, 0) }, { kind: 'meadow', poly: drift(103.6, 98.4, 2, 2.6, 0) }, { kind: 'meadow', poly: drift(96.4, 97.6, 2.2, 3, .2) },
-  { kind: 'lavender-row', line: [[210.4, 101.4], [212.4, 103.6]] }];
+  { kind: 'meadow', poly: drift(118.6, 131.4, 6, 1, 0) }, { kind: 'bed', poly: [[136.2, 136.2], [143.4, 136.6], [143, 137.1], [136.4, 137]], tones: ['#efe9dc', '#b9a9c9'] },
+  // moor flowers: by the stones, by the fold, over the skylark ground; a glade each in the wood
+  { kind: 'meadow', poly: drift(76.4, 120.6, 3.4, 1.4, .4) }, { kind: 'meadow', poly: drift(100.6, 120.4, 2.8, 1, -.2) }, { kind: 'meadow', poly: drift(217, 105, 3, 2, .2) }, { kind: 'meadow', poly: drift(224.4, 98.4, 3.6, 1.2, .1) }, { kind: 'meadow', poly: drift(231, 112, 1.8, 3, 0) }, { kind: 'meadow', poly: drift(103.8, 99.4, 1.6, 2.6, 0) }, { kind: 'meadow', poly: drift(97, 97, 1.8, 2.8, .2) }, { kind: 'meadow', poly: drift(226.6, 90.6, 2.4, 1.4, .5) }];
 
 const MOOR = ['heather', 'heather', 'heather', 'gorse', 'boulder', 'rock-small', 'bracken'], WOOD = ['fern-bank', 'fern-bank', 'fallen-log', 'boulder', 'mushroom-ring', 'bramble'];
 export const WOODS = [
-  { id: 'long-spruces', gap: 3, fill: .8, poly: [[82, 78], [94, 74], [103, 75], [107, 82], [106, 92], [110, 101], [105.6, 111], [100, 116], [92, 114], [84, 112], [82, 96]], mix: { 'tree-spruce': 7, 'tree-larch': 2, 'tree-birch': 1 }, under: WOOD },
-  { id: 'cliff-larches', gap: 3, fill: .72, poly: [[109, 77], [122, 79], [125, 88], [126, 99], [118, 97], [112, 97], [110, 91], [112, 84]], mix: { 'tree-larch': 6, 'tree-spruce': 3, 'tree-birch': 1 }, under: WOOD },
-  { id: 'burners-wood', gap: 3.2, fill: .66, poly: [[111, 104], [122, 105], [130, 104.4], [136, 111], [128, 114], [116, 114], [108.6, 112]], mix: { 'tree-spruce': 4, 'tree-larch': 3, 'tree-birch': 3 }, under: WOOD },
-  { id: 'birch-edge', gap: 3.6, fill: .5, poly: [[84, 112], [94, 115], [108, 114], [122, 114.6], [134, 112.6], [140, 116], [122, 115.6], [110, 118.6], [98, 120.6], [88, 115.6]], mix: { 'tree-birch': 6, 'tree-rowan': 2, 'tree-hazel': 1 }, under: MOOR },
-  { id: 'terrace-rim', gap: 3, fill: .66, poly: [[126.6, 81], [132, 80.6], [136, 82], [134, 92], [133.4, 97.4], [128.4, 98.4]], mix: { 'tree-larch': 5, 'tree-spruce': 4 }, under: ['bracken', 'boulder', 'rock-small'] },
-  { id: 'rim-south', gap: 3.2, fill: .5, poly: [[133, 101.6], [140, 98], [150, 100], [152, 108], [144.6, 109], [138, 107]], mix: { 'tree-larch': 3, 'tree-spruce': 3, 'tree-birch': 2, 'tree-rowan': 1 }, under: ['bracken', 'boulder', 'heather'] },
-  { id: 'under-the-hut', gap: 3, fill: .7, poly: [[193, 90], [200, 88.4], [207, 85], [211, 79], [213, 80], [207, 87], [202, 92], [200, 96], [194, 101], [191.6, 97]], mix: { 'tree-spruce': 6, 'tree-larch': 3, 'tree-rowan': 1 }, under: WOOD },
-  { id: 'cold-shelf', gap: 3, fill: .72, poly: [[212, 91], [218, 83], [223, 74], [231, 79], [238, 80], [247, 82], [244, 92], [238, 96], [229, 93.6], [221, 92.6]], mix: { 'tree-spruce': 6, 'tree-larch': 2, 'tree-birch': 2, 'tree-rowan': 1 }, under: WOOD },
-  { id: 'orrin-brink', gap: 3.6, fill: .5, poly: [[239, 95], [248, 90], [252, 96], [250, 101], [247, 110], [246, 119], [238, 119], [239, 110], [243, 101]], mix: { 'tree-birch': 4, 'tree-rowan': 3, 'tree-spruce': 1 }, under: ['bracken', 'boulder', 'gorse'] },
-  { id: 'heath-west', gap: 2.6, fill: .05, poly: [[84, 118], [98, 124], [112, 121], [120, 119], [119, 128], [110, 134], [98, 131], [87, 127]], mix: { 'tree-thorn': 1, 'tree-rowan': 1 }, under: MOOR },
-  { id: 'heath-tarn', gap: 2.6, fill: .05, poly: [[150, 127], [160, 130], [176, 132], [188, 129], [190, 133], [172, 138], [158, 139.4], [148, 126]], mix: { 'tree-rowan': 2, 'tree-birch': 2 }, under: MOOR },
-  { id: 'heath-skylark', gap: 2.8, fill: .04, poly: [[209, 98], [221, 97], [230, 99], [233, 107], [231, 115], [222, 111], [212, 109]], mix: { 'tree-rowan': 1, 'tree-thorn': 1 }, under: MOOR },
-  { id: 'scarp-foot-stones', gap: 3.6, fill: .3, poly: [[62, 106], [74, 108], [77, 113], [68, 113], [60, 118], [60, 108]], mix: { 'tree-birch': 3, 'tree-rowan': 1 }, under: MOOR }];
+  { id: 'long-spruces', gap: 2.9, fill: .85, poly: [[80, 80], [90, 74], [101, 74.6], [102, 79], [107, 82], [106, 90], [103, 93], [98.6, 92.6], [96, 96], [97, 101], [101.6, 103], [106, 101], [109, 102], [105.6, 112], [100, 114], [92, 113], [84, 111], [81, 96]], mix: { 'tree-spruce': 7, 'tree-larch': 2, 'tree-birch': 1 }, under: WOOD },
+  { id: 'cliff-larches', gap: 2.6, fill: 1, poly: [[110, 78], [122, 79], [124.4, 88], [125.6, 99], [121, 98], [118, 95.6], [112, 96.6], [110, 91], [112, 84]], mix: { 'tree-larch': 6, 'tree-spruce': 3, 'tree-birch': 1 }, under: WOOD },
+  { id: 'burners-wood', gap: 2.8, fill: .95, poly: [[111, 104], [122, 105], [130, 104.4], [135, 110], [128, 111], [116, 113], [108.6, 112]], mix: { 'tree-spruce': 4, 'tree-larch': 3, 'tree-birch': 3 }, under: WOOD },
+  { id: 'terrace-rim', gap: 2.6, fill: 1, poly: [[126.6, 81], [131, 80.6], [134, 83], [131, 86], [131, 93], [133.4, 96.4], [128.4, 98.4]], mix: { 'tree-larch': 5, 'tree-spruce': 4 }, under: ['bracken', 'boulder', 'rock-small'] },
+  { id: 'rim-south', gap: 2.7, fill: 1, poly: [[133, 101.6], [138, 99.4], [143, 102], [150, 103], [152, 107.6], [144.6, 108], [138, 106]], mix: { 'tree-larch': 3, 'tree-spruce': 3, 'tree-birch': 2, 'tree-rowan': 1 }, under: ['bracken', 'boulder', 'heather'] },
+  { id: 'under-the-hut', gap: 2.6, fill: 1, poly: [[193, 90], [200, 88.4], [207, 84.6], [206, 88], [201.6, 92], [200, 95.6], [198, 101], [192.4, 102], [191.6, 97]], mix: { 'tree-spruce': 6, 'tree-larch': 3, 'tree-rowan': 1 }, under: WOOD },
+  { id: 'cold-shelf', gap: 2.7, fill: 1, poly: [[212, 91.6], [218, 84], [223, 75], [230, 78.6], [238, 80], [246, 81], [244, 92], [238, 95], [231, 93.4], [226, 93], [221, 92.6]], mix: { 'tree-spruce': 6, 'tree-larch': 2, 'tree-birch': 2, 'tree-rowan': 1 }, under: WOOD },
+  { id: 'orrin-foot', gap: 3, fill: .8, poly: [[246, 88], [254, 86.4], [259, 88], [260, 98], [247, 100.4], [245.6, 96]], mix: { 'tree-birch': 5, 'tree-alder': 3, 'tree-rowan': 2 }, under: ['bracken', 'fern-bank', 'boulder'] },
+  { id: 'orrin-foot-south', gap: 3, fill: .8, poly: [[242, 111], [258, 108], [259, 118], [250, 124], [242, 122]], mix: { 'tree-birch': 4, 'tree-oak': 2, 'tree-rowan': 2 }, under: ['bracken', 'fern-bank', 'boulder'] },
+  { id: 'heath-west', gap: 2.4, fill: .06, poly: [[84, 118], [98, 124], [112, 121], [120, 119], [119, 128], [110, 134], [98, 131], [87, 127]], mix: { 'tree-thorn': 1, 'tree-rowan': 1 }, under: MOOR },
+  { id: 'heath-tarn', gap: 2.4, fill: .05, poly: [[150, 127], [160, 130], [176, 132], [188, 129], [190, 133], [172, 138], [158, 139.4], [148, 126]], mix: { 'tree-rowan': 2, 'tree-birch': 2 }, under: MOOR },
+  { id: 'heath-skylark', gap: 2.6, fill: .04, poly: [[209, 98], [221, 97], [230, 99], [233, 107], [231, 115], [222, 111], [212, 109]], mix: { 'tree-rowan': 1, 'tree-thorn': 1 }, under: MOOR },
+  { id: 'heath-orchard', gap: 2.4, fill: .02, poly: [[111, 127], [127, 128], [126, 137], [112, 135]], mix: { 'tree-thorn': 1 }, under: ['bramble', 'bramble', 'bracken', 'rock-small'] },
+  { id: 'old-mans-hem', gap: 3, fill: .6, poly: [[60, 104], [66, 105], [74, 108], [75.6, 112], [68, 113], [60, 117]], mix: { 'tree-birch': 3, 'tree-spruce': 2, 'tree-rowan': 1 }, under: MOOR }];
 
 export const SPOTS = [
-  ['sk-meadow-gather', 'gathering', 156, 90.6, 0, 1.6], ['sk-dairy-tables', 'tables', 147.6, 91.4, 0, 1], ['sk-low-hut', 'tables', 200.4, 81.6, 90, 1.2], ['sk-chain-view', 'lookout', 158, 74.4, 0, .8], ['sk-high-hut', 'tables', 122.4, 67.6, 270, 1.1],
-  ['sk-crust', 'cafe', 179.6, 51.6, 0, 1.6], ['sk-top-queue', 'queue', 186.8, 51.8, 180, 1], ['sk-run-start', 'gathering', 182.8, 53.6, 0, .9], ['sk-skate', 'playground', 215, 59, 0, 2], ['sk-sauna', 'gathering', 212.2, 56.6, 0, .8], ['sk-summit', 'lookout', 153, 35.6, 0, 1.2],
-  ['sk-bottom-queue', 'queue', 185.4, 101.4, 0, 1.2], ['sk-finish', 'gathering', 204.4, 101, 0, 1.6], ['sk-burners', 'gathering', 115.4, 100.4, 0, 1.4], ['sk-castle-view', 'lookout', 140.4, 138.4, 0, 1], ['sk-castle-court', 'stage', 142, 131.6, 0, 1.6], ['sk-fold', 'yard', 100.2, 126.2, 0, 1.2], ['sk-breather', 'lookout', 239.2, 103.4, 270, 1], ['sk-falls', 'lookout', 188, 134.4, 270, .8], ['sk-rapids', 'lookout', 233.8, 73.8, 180, .9]];
+  ['sk-meadow-gather', 'gathering', 156, 90.6, 0, 1.6], ['sk-dairy-tables', 'tables', 147.6, 91.4, 0, 1], ['sk-low-hut', 'tables', 199.4, 80.2, 90, 1.2], ['sk-chain-view', 'lookout', 158, 74.4, 0, .8], ['sk-high-hut', 'tables', 122.4, 67.6, 270, 1.1],
+  ['sk-crust', 'cafe', 179.6, 51.6, 0, 1.6], ['sk-top-queue', 'queue', 186.8, 51.8, 180, 1], ['sk-run-start', 'gathering', 182.6, 53.4, 0, .9], ['sk-skate', 'playground', 215.6, 59, 0, 2], ['sk-sauna', 'gathering', 212.2, 56.5, 0, .7], ['sk-summit', 'lookout', 153, 35.4, 0, 1.2],
+  ['sk-bottom-queue', 'queue', 185.4, 101.4, 0, 1.2], ['sk-finish', 'gathering', 204, 100.6, 0, 1.6], ['sk-burners', 'gathering', 115.4, 100.6, 0, 1.4], ['sk-castle-view', 'lookout', 140.4, 138.2, 0, 1], ['sk-castle-court', 'stage', 142, 131.6, 0, 1.6], ['sk-fold', 'yard', 100.8, 126.4, 0, 1.2], ['sk-breather', 'lookout', 238.6, 103.6, 270, 1], ['sk-falls', 'lookout', 187.8, 134.4, 270, .8], ['sk-rapids', 'lookout', 234.6, 74.8, 180, .9]];
