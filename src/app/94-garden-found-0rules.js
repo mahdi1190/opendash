@@ -61,8 +61,7 @@ const FO_SIZES = Object.freeze([
 const FO_SIZE = Object.freeze(Object.fromEntries(FO_SIZES.map(s => [s.id, s])));
 
 /* ---------- a house ---------- */
-const FO_STYLES = Object.freeze({ 'step-gable': 1, 'bell-gable': 1, 'timber': 1, 'render': 1, 'brick': 1, 'stone': 1, 'cottage': 1, 'warehouse': 1 });
-const FO_HOUSE = Object.freeze({ x: _foAt, y: _foAt, t: (v) => _foInt(v, 0, 359), w: (v) => _foInt(v, 300, 1400), d: (v) => _foInt(v, 300, 1200), f: (v) => _foInt(v, 1, 5), st: _foId, tn: (v) => _foInt(v, 0, 11), ro: _foId, us: _foId, nm: _foName, dr: (v) => _foInt(v, 0, 3), op: (v) => typeof v === 'string' && /^[a-z0-9=,-]{0,120}$/.test(v), at: (v) => _foInt(v, 0, 9e12), dy: _foDay, b: (v) => _foId(v, 24), s: _foId, lk: (v) => v === '' || _foId(v), sh: (v) => _foInt(v, 0, 3) });
+const FO_HOUSE = Object.freeze({ x: _foAt, y: _foAt, t: (v) => _foInt(v, 0, 359), w: (v) => _foInt(v, 300, 1400), d: (v) => _foInt(v, 300, 1200), f: (v) => _foInt(v, 1, 5), st: _foId, tn: (v) => _foInt(v, 0, 11), ro: _foId, us: _foId, lo: _foId, nm: _foName, dr: (v) => _foInt(v, 0, 3), op: (v) => typeof v === 'string' && /^[a-z0-9=,-]{0,120}$/.test(v), at: (v) => _foInt(v, 0, 9e12), dy: _foDay, b: (v) => _foId(v, 24), s: _foId, lk: (v) => v === '' || _foId(v), sh: (v) => _foInt(v, 0, 3) });
 /** A house's extras, 'bay=1,arcade' <-> {bay: 1, arcade: 1}. */
 function foOpts(s) { const o = {}; for (const q of String(s || '').split(',')) { if (!q) continue; const [k, v] = q.split('='); o[k] = v === undefined ? 1 : /^\d+$/.test(v) ? +v : v; } return o; }
 function foOptsStr(o) { return Object.keys(o).filter(k => o[k]).sort().map(k => o[k] === 1 || o[k] === true ? k : k + '=' + o[k]).join(','); }
