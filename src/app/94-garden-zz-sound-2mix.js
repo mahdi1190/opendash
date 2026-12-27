@@ -106,7 +106,7 @@ function _gcsWheels(c, w, x, z, inn, add, ones) {
         if (v > 0.3) add('tram', _gcsDb(GCS_G0 + 2) * q * _gcsClamp(0.35 + v / 7), pan, 1.8, u, 0.72 + Math.min(0.5, v / 14));
         if (v > 0.3 && !(was.v > 0.3)) { me.run = 1; ones.push({ o: { x: p.x, z: p.z, row: { s: 'tramding', g: 1, each: 8, tell: 3 } }, k: q, u }); }
         const turn = Math.abs(Math.atan2(Math.sin(p.yaw - was.yaw), Math.cos(p.yaw - was.yaw))); if (v > 1.2 && turn / Math.max(1, go) > 0.07 && (S.said.get('squeal') || 0) < now) ones.push({ o: { x: p.x, z: p.z, row: { s: 'squeal', g: -5, each: 26, tell: 2 } }, k: q, u });
-      } else if (v > 0.6) { add('tram', _gcsDb(GCS_G0) * q * _gcsClamp(v / 8), pan, 1.5, u, 0.66 + Math.min(0.4, v / 24)); let over = null; try { over = w.V && w.V.bridgeTop ? w.V.bridgeTop(p.x, p.z) : null; } catch (e) { over = null; } if (over != null) add('bridge', _gcsDb(GCS_G0 + 4) * q, pan, 2.2, u * 0.7, 0.8 + v / 30); }
+      } else if (v > 0.6) { add('tram', _gcsDb(GCS_G0) * q * _gcsClamp(v / 8), pan, 1.5, u, 0.66 + Math.min(0.4, v / 24)); let over = false; try { const cell = gardenIslandBaseCell(Math.floor(p.x), Math.floor(p.z / 0.8)); over = !!cell && (cell.freshwater || cell.ocean) || p.y - w.V.height(p.x, p.z / 0.8) > 0.7; } catch (e) { over = false; } if (over) add('bridge', _gcsDb(GCS_G0 + 4) * q, pan, 2.2, u * 0.7, 0.8 + v / 30); }
     }
   }
 }
@@ -137,7 +137,8 @@ function gcsTick(c) {
   try {
     if (!_gsPrefs().amb) { if (S.live.size || S.w) gcsSleep(); return; }
     if (typeof _gw === 'undefined' || !Number.isFinite(_gw.px)) return;
-    if (n === 4) _gcsLook(c); else if (n % 2 === 1) { if (_gcsM.job) gcsNear(_gw.px, _gw.py * 0.8, 1, S.near); else _gcsBells(c); } else if (S.wait.length) { const L = S.wait.splice(0); for (const q of L) if (performance.now() < q.till) { if (_gcs.bufs.has(q.name + '#' + q.o.seed)) _gcsOnce(c, q.name, { ...q.o, at: 0 }); else { _gcsBuf(c, q.name + '#' + q.o.seed); S.wait.push(q); } } }
+    // (the list of what sounds is put together a bite a frame, for the few seconds that takes)
+    if (n === 4) _gcsLook(c); else if (n % 2 === 1) { if (_gcsM.job) { if (!S.raf) { const step = () => { S.raf = 0; if (!_gcsM.job || !_gsn.iv) return; gcsNear(_gw.px, _gw.py * 0.8, 1, S.near); S.raf = requestAnimationFrame(step); }; S.raf = requestAnimationFrame(step); } } else _gcsBells(c); } else if (S.wait.length) { const L = S.wait.splice(0); for (const q of L) if (performance.now() < q.till) { if (_gcs.bufs.has(q.name + '#' + q.o.seed)) _gcsOnce(c, q.name, { ...q.o, at: 0 }); else { _gcsBuf(c, q.name + '#' + q.o.seed); S.wait.push(q); } } }
   } catch (e) { if (!S.cried) { S.cried = 1; console.error('[city sound]', e); } }
   const ms = performance.now() - t0; S.ms += ms; S.ticks++; if (ms > S.top) S.top = ms;
 }
