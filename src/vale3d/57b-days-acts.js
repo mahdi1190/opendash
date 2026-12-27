@@ -62,14 +62,14 @@ const WORN = {
   pot: (k) => { k.turn([[.15, 0], [.165, .01], [.165, .035], [.14, .04], [.105, .17], [0, .172]], '#b5633c', { seg: 13 }); k.cyl(.02, .02, .01, '#5a2e1c', { y: .168, seg: 7 }); for (let i = 0; i < 3; i++) k.ball(.03, '#7a9a42', { x: (i - 1) * .04, y: .18 + (i % 2) * .02, sy: .5, seg: 6, rows: 4 }); },
 };
 /** The top of a head, between the ears (measured once from the body itself). */
-const crownAt = (a) => { if (a._crown != null) return a._crown; let y = .24; try { const g = a.mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, i0 = a.mesh.skeleton.bones.indexOf(a.J.head), m = new THREE.Vector3(); a.mesh.skeleton.boneInverses[i0] && m.setFromMatrixPosition(a.mesh.skeleton.boneInverses[i0]); let hi = -9; for (let i = 0; i < p.count; i++) if (si.getX(i) === i0 && sw.getX(i) > .6) { const x = p.getX(i) + m.x, z = p.getZ(i) + m.z; if (Math.abs(x) < .06 && Math.abs(z) < .09) hi = Math.max(hi, p.getY(i) + m.y); } if (hi > .05) y = hi; } catch (e) { y = .24; } return a._crown = y - .025; };
+const crownAt = (a) => { if (a._crown != null) return a._crown; if (a.building) return .24; let y = .24; try { const g = a.mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, i0 = a.mesh.skeleton.bones.indexOf(a.J.head), m = new THREE.Vector3(); a.mesh.skeleton.boneInverses[i0] && m.setFromMatrixPosition(a.mesh.skeleton.boneInverses[i0]); let hi = -9; for (let i = 0; i < p.count; i++) if (si.getX(i) === i0 && sw.getX(i) > .6) { const x = p.getX(i) + m.x, z = p.getZ(i) + m.z; if (Math.abs(x) < .06 && Math.abs(z) < .09) hi = Math.max(hi, p.getY(i) + m.y); } if (hi > .05) y = hi; } catch (e) { y = .24; } return a._crown = y - .025; };
 const made = (a, key, fn) => { const m = a._bits || (a._bits = {}); return m[key] || (m[key] = fn()); };
 /** In the hand while it is wanted, then back to whatever was theirs. */
 function carry(a, id) {
   if ((a._car || '') === (id || '')) return; if (!a.hold) return; if (a._car == null || a._car === '') a._was = a.held && a.held.R || null; a._car = id || '';
   let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); } catch (e) { m = a._was; } } a.hold('R', m || null);
 }
-function wear(a, id) { if ((a._hat || '') === (id || '')) return; if (a._hatM) a._hatM.removeFromParent(); a._hat = id || ''; a._hatM = null; if (id && WORN[id] && a.J && a.J.head) { const m = a._hatM = made(a, 'w' + id, () => act('w-' + id, WORN[id])); m.position.set(0, crownAt(a), 0); m.rotation.set(-.05, 0, .06); a.J.head.add(m); } }
+function wear(a, id) { if ((a._hat || '') === (id || '') || a.building) return; if (a._hatM) a._hatM.removeFromParent(); a._hat = id || ''; a._hatM = null; if (id && WORN[id] && a.J && a.J.head) { const m = a._hatM = made(a, 'w' + id, () => act('w-' + id, WORN[id])); m.position.set(0, crownAt(a), 0); m.rotation.set(-.05, 0, .06); a.J.head.add(m); } }
 const HOLDS = { heave: 'stone', stack: 'log', net: 'net', toast: 'stick', toastsit: 'stick', hatup: 'hatup', reedup: 'reed', brolly: 'brolly', umbrella: 'brolly', eatsit: 'bun', drinksit: 'mug' }, SITS = { sit: 1, idle: 1, talk: 1, tell: 1, toast: 1 };
 
 /* ============================================================ WHAT A VILLAGER IS DOING */
