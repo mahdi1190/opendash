@@ -77,7 +77,7 @@ Anything of a kind in `GARDEN_LOOSE_MAP` that the map or a player put down is lo
 Nothing needs a list of seats: every top (`V.physTop`) and step with room for hips and a drop in front is a seat, facing out over the drop. Build a bench, wall or quay and people can sit all along it.
 
 - `gardenRestSit()` the nearest free place to where you stand; `gardenRestAt(x, z, yaw, h, s)` may one sit exactly there; `gardenRestFind(x, z, o)` the best place near a point (world units, not cells).
-- Seat height .22 to about .5 above the feet: feet on the ground. More, or water below: they dangle.
+- Seat height .19 to .44 above the ground in front: feet on the ground. More, or water below: they dangle.
 - Left and right shuffle along the edge; any other key gets up. Two people keep .46 apart, .33 where there is no more room.
 - `gardenRestLie()` a long seat, or level ground. `gardenRestFolk` finds the folk the nearest free place to the one their day says.
 - The wire is the old one (`gl:dg` with the place), so older copies still see somebody sitting.
