@@ -27,7 +27,7 @@ const VENUE_GAMES = Object.freeze({
   haggle: { name: 'Haggling', icon: 'scale', max: 1, fill: 0, best: 'most', unit: '% off', opts: [[0, 'A fair price']], pay: [2, 6] },
   auction: { name: 'The auction', icon: 'gavel', max: 6, fill: 3, best: 'most', unit: 'profit', opts: [[4, 'Four lots'], [6, 'Six lots']], pay: [3, 8], live: 1 },
   fitting: { name: 'Dress for it', icon: 'shirt', max: 4, fill: 0, best: 'most', unit: 'marks', opts: [[3, 'Three occasions'], [5, 'Five occasions']], pay: [3, 8], live: 1 },
-  regatta: { name: 'The regatta', icon: 'sailboat', max: 4, fill: 3, best: 'least', unit: 'seconds', opts: [[1, 'One lap'], [2, 'Two laps']], pay: [3, 9], live: 1 },
+  regatta: { name: 'The regatta', icon: 'sailboat', max: 4, fill: 3, best: 'least', unit: 'seconds a lap', opts: [[2, 'Twice round'], [3, 'Three times round']], pay: [3, 9], live: 1 },
 });
 const VN_TO_HOST = Object.freeze({ open: ['g', 'u', 'n'], join: [], ready: ['n'], leave: [], act: ['r', 'k', 'a'] });
 const VN_TO_ALL = Object.freeze({ state: ['g', 'u', 'r', 'ph', 'q', 's', 't', 'l', 'b'], go: ['r', 'q', 'w', 'k', 'a', 'z'], see: ['r', 'k', 'a'], stop: [] });
