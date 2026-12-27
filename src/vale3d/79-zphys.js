@@ -46,6 +46,11 @@ function meshOf(kind) {
 /** The two hands of whoever holds it: between them, a little ahead of them for something big. */
 function inHands(a, o) { const J = a.J; if (!J || !J.handL || !J.handR) return false; J.handL.getWorldPosition(A); J.handR.getWorldPosition(B); const r = o.K.shape === 'box' ? o.K.hz : o.K.r || o.K.r1, h = o.K.r || o.K.hy; P.copy(A).add(B).multiplyScalar(.5); P.x += Math.sin(a.yaw || 0) * r * .55; P.z += Math.cos(a.yaw || 0) * r * .55; P.y += o.K.shape === 'ball' ? 0 : h * .55; Q.setFromAxisAngle(UP, a.yaw || 0); return true; }
 V.physBody = (w) => { if (w === _gpxMine()) return LV.me; for (const [k, F] of typeof _gll !== 'undefined' && _gll.actors || []) if (F.w === w) { const r = LV.friends.get(k); return r && r.a; } return null; };
+/* A quick kick and a quick throw: the foot is there at .42 of it, the hand lets go at .48. 'kicked' is what a friend's kick looks like when the word of it comes: the leg is already on its way. */
+const KB = { lRx: .75, sR: 1.2, tx: .1, lLx: -.15, sL: .2, L: [.2, .3, .24], R: [-.25, .12, -.1] }, KF = { lRx: -1.1, sR: .1, kR: -.1, tx: -.2, L: [.26, .2, -.05], R: [-.2, .3, .2] }, K0 = { lRx: 0, sR: 0, kR: 0, tx: 0, lLx: 0, sL: 0, L: [.14, -.02, .03], R: [-.14, -.02, .03] };
+pose('punt', { quick: 40, d: .42, once: 1, ex: 'effort', k: [[0, { lRx: 0 }], [.2, KB], [.44, KF], [.62, KF], [1, K0]] });
+pose('kicked', { quick: 40, d: .4, once: 1, ex: 'effort', k: [[0, KB], [.2, KF], [.5, KF], [1, K0]] });
+pose('hurl', { quick: 34, d: .5, once: 1, ex: 'effort', k: [[0, { ty: 0, tx: 0, R: [-.12, .3, .3], L: [.12, .3, .3] }], [.26, { ty: -.45, tx: -.2, R: [-.15, .5, -.02], L: [.13, .5, .05], lLx: -.35, sL: .3 }], [.5, { ty: .25, tx: .32, R: [-.08, .34, .36], L: [.1, .32, .34], lLx: -.55, sL: .55, lRx: .3, sR: .2 }], [.7, { tx: .36, R: [-.06, .16, .34], L: [.1, .14, .3] }], [1, { ty: 0, tx: 0, R: [-.13, .02, .06], L: [.13, -.02, .04], lLx: 0, sL: 0, lRx: 0, sR: 0 }]] });
 V.physActor = (w, id) => { const a = V.physBody(w); if (a && a !== LV.me) a.gesture(V.poseName(id)); };
 V.parts.push({ name: 'phys', frame(dt, t) {
   for (const m of meshes.values()) m.count = 0; if (V.playing && gardenPhysOn() && !(V.inside && V.inside.on)) for (const o of _gpx.near) {

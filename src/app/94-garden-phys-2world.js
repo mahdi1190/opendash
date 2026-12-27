@@ -99,9 +99,9 @@ function gardenPhysSpawn(kind, x, y, o) {
 function _gpxEnd(o) { if (typeof gardenPhysTell === 'function') { o.n++; o.own = _gpxMine(); gardenPhysTell(o, GPX_ST.broke); } _gpxDrop(o); }
 /* ---------- every picture ---------- */
 function gardenPhysFrame(dt) {
-  if (!gardenPhysOn()) { if (_gpx.me) _gpx.me.on = false; return; } const t0 = performance.now(), W = _gpxWorld(); _gpx.t += dt; _gpxMake(); const px = _gw.px, pz = _gw.py * .8;
+  if (!gardenPhysOn()) { if (_gpx.me) _gpx.me.on = false; _gpx.due = null; return; } const t0 = performance.now(), W = _gpxWorld(); _gpx.t += dt; _gpxMake(); const px = _gw.px, pz = _gw.py * .8;
   if (_gpx.t - _gpx.nearAt > .4 || _gpx.lost) { _gpx.nearAt = _gpx.t; _gpx.lost = 0; _gpxSort(px, pz); }
-  _gpxPeople(dt, px, pz); W.step(Math.min(dt, .1));
+  if (_gpx.due && _gpx.t >= _gpx.due.t) { const f = _gpx.due.fn; _gpx.due = null; f(); } _gpxPeople(dt, px, pz); W.step(Math.min(dt, .1));
   for (const o of _gpx.near) { const b = o.b; if (!b) continue; if (!b.rest && !b.held) _gpxLook(o, dt); _gpxShown(o, dt); }
   if (_gpx.hold) _gpxCarry(_gpx.hold, dt); if (typeof gardenRestFriends === 'function') gardenRestFriends(dt);
   if (typeof gardenPhysLive === 'function') gardenPhysLive(dt); for (const h of _gpx.hits.splice(0)) _gpxFeel(h);
@@ -176,9 +176,14 @@ function _gpxEased(dt) { if (!_gpxWalking() || _gw.moving || _ga.cur && _ga.cur.
 function _gpxYaw() { const a = (typeof gartMoveFacingDeg === 'function' ? gartMoveFacingDeg() : 90) * Math.PI / 180, W = GARDEN_WORLD, x = Math.cos(a) / W.cellW, z = Math.sin(a) / W.cellH * .8, l = Math.hypot(x, z) || 1; return [x / l, z / l]; }
 function _gpxPace() { return (_gw.spd || 0) > GW_SPEED.walk * 1.25 ? 2 : (_gw.spd || 0) > 30 ? 1 : 0; }
 /** A kick: how hard goes by how fast you were going. o the thing. */
+/** What a hand or a foot is about to do: it happens when the body gets there, not when the key goes down. */
+function _gpxSoon(s, fn) { if (_gpx.due) _gpx.due.fn(); _gpx.due = { t: _gpx.t + s, fn }; }
 function gardenPhysKick(o, pace) {
-  const b = o.b; if (!b) return false; const p = pace == null ? _gpxPace() : pace, [fx, fz] = _gpxYaw(); let dx = b.x - _gw.px, dz = b.z - _gw.py * .8; const l = Math.hypot(dx, dz) || 1; dx = dx / l * .45 + fx; dz = dz / l * .45 + fz; const n = Math.hypot(dx, dz); if (n < .3) { dx = fx; dz = fz; } else { dx /= n; dz /= n; }
-  const v = o.K.kick * [.62, .85, 1.18][p], up = o.K.shape === 'ball' ? v * [.2, .34, .48][p] : v * .3, r = b.r || .15; _gpxClaim(o); o.high = 1; _gpx.W.throw(b, dx * v, up, dz * v, dz * v / r * .5, o.K.shape === 'ball' ? 0 : (Math.random() - .5) * 3, -dx * v / r * .5); o.kicked = 1; o.say = 1; if (o.K.shape === 'ball' && typeof gardenPlayDid === 'function') gardenPlayDid('ball'); _gpx.hits.push({ o, v: v * .8, x: b.x, h: b.h, z: b.z, kick: 1 }); try { const V = window.Vale3D; if (V.act) V.act('kick', .5); } catch (e) { /* no body yet */ } return true;
+  if (!o.b || _gpx.due) return false; const p = pace == null ? _gpxPace() : pace, d = [.42, .36, .3][p]; _gpxClaim(o); o.say = 1; try { const V = window.Vale3D; if (V.act) V.act('punt', d); } catch (e) { /* no body yet */ } _gpxSoon(d * .42, () => _gpxStrike(o, p)); return true;
+}
+function _gpxStrike(o, p) {
+  const b = o.b; if (!b || b.held || _gpxGap(b, _gw.px, _gw.py * .8).d > 1.3) return false; const [fx, fz] = _gpxYaw(); let dx = b.x - _gw.px, dz = b.z - _gw.py * .8; const l = Math.hypot(dx, dz) || 1; dx = dx / l * .45 + fx; dz = dz / l * .45 + fz; const n = Math.hypot(dx, dz); if (n < .3) { dx = fx; dz = fz; } else { dx /= n; dz /= n; }
+  const v = o.K.kick * [.62, .85, 1.18][p], up = o.K.shape === 'ball' ? v * [.2, .34, .48][p] : v * .3, r = b.r || .15; _gpxClaim(o); o.high = 1; _gpx.W.throw(b, dx * v, up, dz * v, dz * v / r * .5, o.K.shape === 'ball' ? 0 : (Math.random() - .5) * 3, -dx * v / r * .5); o.kicked = 1; o.say = 1; if (o.K.shape === 'ball' && typeof gardenPlayDid === 'function') gardenPlayDid('ball'); _gpx.hits.push({ o, v: v * .8, x: b.x, h: b.h, z: b.z, kick: 1 }); return true;
 }
 function gardenPhysHolding() { return _gpx.hold; }
 function gardenPhysTake(o) {
@@ -193,12 +198,15 @@ function gardenPhysLet(vx, vh, vz, at) {
 }
 /** Set it down: where the mouse points when that is in reach (a table, a wall, the ground), else just in front of you. */
 function gardenPhysPut() {
-  const o = _gpx.hold; if (!o) return false; const V = window.Vale3D, px = _gw.px, pz = _gw.py * .8, r = _gpxWide(o.K); let at = null; if (V.physPoint && performance.now() - _grx.mt < 2500) { const p = V.physPoint(_grx.mx, _grx.my); if (p && Math.hypot(p.x - px, p.z - pz) < 1.75 && Math.abs(p.h - _gpxFloor(px, pz, 99, o.s)) < 1.35) at = p; }
+  const o = _gpx.hold; if (!o || _gpx.due) return false; const V = window.Vale3D, px = _gw.px, pz = _gw.py * .8, r = _gpxWide(o.K); let at = null; if (V.physPoint && performance.now() - _grx.mt < 2500) { const p = V.physPoint(_grx.mx, _grx.my); if (p && Math.hypot(p.x - px, p.z - pz) < 1.75 && Math.abs(p.h - _gpxFloor(px, pz, 99, o.s)) < 1.35) at = p; }
   if (!at) { const [fx, fz] = _gpxYaw(); for (const d of [r + .3, r + .5, r + .2]) for (const a of [0, .5, -.5, 1.1, -1.1, 2, -2]) { const c = Math.cos(a), n = Math.sin(a), x = px + (fx * c - fz * n) * d, z = pz + (fx * n + fz * c) * d, g = _gpxFloor(x, z, 99, o.s), t = V.physTop ? V.physTop(x, z, g + .95) : null, h = t != null && t > g ? t : g; if (h > g + .1 ? V.physFlat && !V.physFlat(x, z, h, r) : !_gwFree(x, z / .8, r * .5) && !_gpxWet(x, z)) continue; at = { x, z, h }; break; } if (!at) for (const a of [0]) at = { x: px, z: pz + .05, h: _gpxFloor(px, pz, 99, o.s) }; }
   if (gardenPhysLet(0, 0, 0, at)) { try { V.act('pick', .5); } catch (e) { /* fine */ } return true; } return false;
 }
 function gardenPhysThrow(k) {
-  const o = _gpx.hold; if (!o) return false; const [fx, fz] = _gpxYaw(), v = (k == null ? 1 : k) * 7.4 / (1 + o.K.m * .16); const W = _gw.spd ? _gw.spd / 48 * .5 : 0; o.thrown = 1; gardenPhysLet(fx * (v + W), v * .5 + .5, fz * (v + W)); try { window.Vale3D.act('throw', .5); gardenBodySound('whoosh', .8, 0); } catch (e) { /* fine */ } return true;
+  const o = _gpx.hold; if (!o || _gpx.due) return false; try { window.Vale3D.act('hurl', .5); } catch (e) { /* no body yet */ } _gpxSoon(.24, () => { if (_gpx.hold === o) _gpxHurl(o, k); }); return true;
+}
+function _gpxHurl(o, k) {
+  const [fx, fz] = _gpxYaw(), v = (k == null ? 1 : k) * 7.4 / (1 + o.K.m * .16); const W = _gw.spd ? _gw.spd / 48 * .5 : 0; o.thrown = 1; gardenPhysLet(fx * (v + W), v * .5 + .5, fz * (v + W)); try { gardenBodySound('whoosh', .8, 0); } catch (e) { /* fine */ } return true;
 }
 /** E while your hands are full: running, you throw it; else it goes down where you point. */
 function gardenPhysHandsE() { if (!_gpx.hold) return false; if (_gpxPace() === 2 || _gw.keys && _gw.keys.has('shift')) return gardenPhysThrow(); return gardenPhysPut(); }
