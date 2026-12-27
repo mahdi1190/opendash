@@ -109,8 +109,8 @@ function gardenLeapKey(ev) {
   if (typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _gwFishBusy === 'function' && _gwFishBusy() || typeof gartActBusy === 'function' && gartActBusy()) return false;
   if (_ght.swim || _ght.lv || _ght.climb || _gw.boat || _m6.ride || _gw.px >= GARDEN_WORLD.roomX - 1 || typeof _wd !== 'undefined' && _wd.talk || typeof _dpt !== 'undefined' && _dpt && _dpt.hidden) return false;
   if (ev && ev.repeat) return true;
-  const keys = _gw.keys, W = GARDEN_WORLD, kx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), ky = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0), going = !!(kx || ky) || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
-  if (kx || ky) { ux = kx * W.cellW; uz = ky * W.cellH; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+  const keys = _gw.keys, kv = gardenKeyVec(), going = !!kv || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
+  if (kv) { ux = kv[0]; uz = kv[1]; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
   const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {

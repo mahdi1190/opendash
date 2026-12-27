@@ -7,7 +7,7 @@
 {
   const pieceOf = (x, z) => { const P = 16, s = LS / P; return clamp((z / ZS - L0) / s | 0, 0, P - 1) * P + clamp((x - L0) / s | 0, 0, P - 1); };
   /** The lines as { kind, closed, pts: [[x, z, h]] }: 1 an edging stone, 2 a raised kerb, 3 a quay's coping. Walking along one, (dz, -dx) points away from the lower side. */
-  const readLines = (F) => { const b = F.lines, I = new Int16Array(b.slice().buffer), out = []; for (let i = 0; i + 1 < I.length;) { const n = I[i++], k = I[i++], pts = []; if (!n) break; for (let q = 0; q < n; q++, i += 3) pts.push([I[i] / 100, I[i + 1] / 100, I[i + 2] / 500]); out.push({ kind: k & 15, closed: k >> 4, pts }); } return out; };
+  const readLines = (F) => { const b = F.lines, I = new Int16Array(b.slice().buffer), [ox, oz] = F.head.lineAt || [0, 0], out = []; for (let i = 0; i + 1 < I.length;) { const n = I[i++], k = I[i++], pts = []; if (!n) break; for (let q = 0; q < n; q++, i += 3) pts.push([I[i] / 100 + ox, I[i + 1] / 100 + oz, I[i + 2] / 500]); out.push({ kind: k & 15, closed: k >> 4, pts }); } return out; };
   const groundY = (x, z) => V.height(x, z / ZS);
   /* Under a kerb the broad sheet of the ground is let down a hand, so the finer piece laid there is what you see. Only the card's copy: feet keep the true height. */
   L.letDown = (hf, F) => {

@@ -108,6 +108,32 @@ gramophone|Wind it up|tick|6|Wound up the gramophone. It played the same four ba
 typewriter|Press a key|tick|2.4|Pressed a key on the typewriter. The line already on the paper is not finished.
 dolls-house|Open the front|wood|4|Opened the dolls’ house. It is the village. Every house has its people but one.
 brazier|Warm your hands|pat|4|Warmed my hands at the brazier with nobody in particular.
+brazier-street|Warm your hands|pat|5|Warmed my hands in the street. Everybody round the fire was looking at the same window.
+street-pump|Work the pump|water|4|Worked the street pump. Somebody had tied a name to the handle and somebody else had crossed it out.
+pillar-box|Post a letter|open|2|Posted a letter I do not remember writing. It had the right stamp.
+wall-letter-box|Post a letter|open|2|Posted a letter in the wall. It did not sound as if it landed.
+chess-table|Play a move|wood|7|Played one move of a game that was already going. It was, I think, my turn.
+buskers-pitch|Drop a coin in the hat|tick|3|Dropped a coin in the hat. The tune changed to one I used to know.
+puppet-theatre|Watch the show|tick|7|Watched the puppets. The small one looked at the audience and lost its place.
+quay-crane|Turn the crane|strain|5|Turned the quay crane. The crate came up lighter than it went down.
+capstan|Push the capstan|strain|5|Walked the capstan round. The rope goes into the water and does not come out.
+ice-cream-cart|Buy an ice cream|tick|3|Bought an ice cream. He asked if I wanted my usual.
+news-kiosk|Read the front page|path|4|Read the front page at the kiosk. It was tomorrow’s, and nothing had happened.
+flower-kiosk|Smell the flowers|grass|3|Smelt the flowers at the kiosk. The lilies were for somebody. The card was blank.
+stall-fruit|Choose an apple|pat|3|Chose an apple. He put back the one next to it and wiped his hand.
+stall-vegetables|Weigh a cabbage|wood|3|Weighed a cabbage in my hands. It was about the weight of a head, which nobody mentioned.
+stall-fish|Look a fish in the eye|water|3|Looked a fish in the eye. It gave a fair account of itself.
+stall-bread|Smell the bread|pat|3|Smelt the bread. For a moment it was some other kitchen.
+stall-cheese|Try a corner of cheese|pat|3|Tried the cheese. It has been in a cave longer than some people have been here.
+stall-flowers|Smell the flowers|grass|3|Smelt the flowers on the market. Two bunches had been ordered for the same funeral.
+stall-cloth|Feel the cloth|path|3|Felt the cloth between finger and thumb, like someone who knows about cloth.
+stall-pots|Tap a jug|bell|3|Tapped a jug. It rang true. The one beside it did not.
+stall-books|Open a book|path|3|Opened a book at the stall. My name was on the flyleaf, in a hand that was nearly mine.
+stall-toys|Spin a top|tick|3|Spun a top. It stopped pointing at the same person twice.
+stall-nuts|Warm your hands on a paper of nuts|pat|3|Bought hot chestnuts. Eleven good, one not.
+stall-sausages|Have a sausage in a bun|pat|3|Had a sausage in a bun, standing up, like everybody happy.
+stall-wine|Have a mug of hot wine|splash|3|Had a mug of hot wine. The mug has to go back. They were firm about the mug.
+stall-sweets|Buy a twist of sweets|path|3|Bought a twist of sweets. She counted them out and then took one back.
 `.trim().split('\n').map(l => { const [kind, verb, sound, secs, first] = l.split('|'); return Object.freeze({ kind, verb, sound, ms: Math.round(Number(secs) * 1000), first }); }));
 const GARDEN_PLAY = new Map(GARDEN_PLAY_ROWS.map(r => [r.kind, r]));
 for (const r of GARDEN_PLAY_ROWS) GARDEN_ACTS['p-' + r.kind] = Object.freeze({ verb: r.verb, dir: 'n', ms: r.ms, sound: r.sound, first: r.first, play: r.kind, wire: 'look', enter: {} });   // (wire: what friends' computers are told it is by name; which thing it is goes beside it, gl:dg u)
@@ -133,7 +159,7 @@ function _gapStand(t, px, py, two) {
 function gardenPlayActRows(px, py) {
   const out = [], L = _gapLayer();
   for (const t of gardenPlayThings()) {
-    if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3) continue;
+    if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3 || gardenLooseOnMap(t.kind)) continue;   // (a ball is loose: 94-garden-phys-2world.js)
     const pair = typeof GARDEN_PAIR !== 'undefined' && GARDEN_PAIR.has(t.kind), on = pair ? _gapOn(t) : null; if (on && on.a && on.b) continue; const two = !!(on && on.a);   // (a thing for two: whoever comes second has the other place)
     const s = _gapStand(t, px, py, two), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
     const u0 = _gapUse(t.kind), u = two && u0 && u0.pair || u0; out.push({ key: 'play:' + t.id, pair, act: (two ? 'p2-' : 'p-') + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up || u.over)), src: t.id, kind: t.kind, play: t, over: s.to });
