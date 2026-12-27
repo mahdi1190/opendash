@@ -8,13 +8,17 @@
    ============================================================ */
 {
   V.PARTS = V.PARTS || {}; const MARKS = V.MARKS = {}, STORE = new Map(), JOBS = [], STANDS = new Set(), RUNS = new Map(), FAR = new Map(), LIT = new Map(), MK = V.MK;
-  const MAT = V.markMat = () => (mats.town && U.tSurf && U.tSurf.value ? mats.town : mats.solid);
+  /* every surface of the kit, and glass that is dark by day and warm after dark, one room brighter than the next; coloured glass keeps its colours */
+  let mat = null; const MAT = V.markMat = () => mat || (mat = V.detail ? V.detail.mat('mark', { fDecl: GLSL_HOLE, fColor: HOLE_CUT, glow: 'li == ' + V.SURF.glass + ' ? 0. : .25 + 2.6 * uNight', fLight: 'if (li == ' + V.SURF.glass + ' && vGlow > .02) { vec3 g0 = diffuseColor.rgb; float gm = max(g0.r, max(g0.g, g0.b)), gs = 1. - min(g0.r, min(g0.g, g0.b)) / max(gm, .001), room = n2(floor(vWp.xz * .42 + vWp.y * .21) * .173); vec3 warm = vec3(1., .56, .22) * (.34 + .5 * room) * (1. - .35 * vSrf.y); outgoingLight += mix(warm, g0 / max(gm, .05) * .75, smoothstep(.5, .75, gs)) * vGlow * uNight; }' }) : mats.solid);
   const calm = V.markCalm = () => { try { return typeof gardenMotionOn === 'function' && !gardenMotionOn(); } catch (e) { return false; } };
   /* ---------- cutting ---------- */
+  /** The finished kit as one shape, the long lists turned over a few at a time. */
+  function* pack(k) { const g = new THREE.BufferGeometry(), n = k.P.length / 3; let t = performance.now(); const put = function* (name, from, T, size, m) { const a = new T(n * size), e = Math.min(a.length, from.length); for (let i = 0; i < e; i++) { a[i] = m ? clamp(from[i], -32767, 32767) : from[i]; if (!(i & 2047) && performance.now() - t > 2.2) { yield; t = performance.now(); } } g.setAttribute(name, new THREE.BufferAttribute(a, size)); }; yield* put('position', k.P, Float32Array, 3); yield* put('normal', k.N, Float32Array, 3); yield* put('color', k.C, Float32Array, 3); yield* put('glow', k.G, Float32Array, 1); if (k.S4) yield* put('srf', k.S4, Int16Array, 4, 1); const I = new (n > 65535 ? Uint32Array : Uint16Array)(k.I.length); for (let i = 0; i < I.length; i++) { I[i] = k.I[i]; if (!(i & 4095) && performance.now() - t > 2.2) { yield; t = performance.now(); } } g.setIndex(new THREE.BufferAttribute(I, 1)); yield; g.computeBoundingSphere(); g.computeBoundingBox(); return g; }
+  V.markPack = pack;
   /** All the stages of one landmark at one depth of detail, a breath between each. Leaves {geo, lights, smoke}. */
   function* cut(id, spec, o, l) {
     const k = new Kit(id + (o.v || 0)); k.lod = l; k.vary = .02; k.shade = .06; k.S4 = V.SURF ? [] : undefined; for (const fn of spec.build) { const g = fn(k, o); if (g && g.next) yield* g; yield; } if (spec.crook) k.crook(spec.crook, { lean: spec.lean });
-    if (l < 2) { yield; yield* MK.ao(k, spec.ao == null ? .6 : spec.ao, (spec.cell || .16) * (l ? 1.7 : 1), { floor: spec.floor }); } yield; const g = k.build(); g.userData.shared = true; yield; return { geo: g, lights: k.lights || [], smoke: k.smoke, tri: k.I.length / 3, at: V.t };
+    if (l < 2) { yield; yield* MK.ao(k, spec.ao == null ? .6 : spec.ao, (spec.cell || .16) * (l ? 1.7 : 1), { floor: spec.floor }); } yield; const g = yield* pack(k); g.userData.shared = true; yield; return { geo: g, lights: k.lights || [], smoke: k.smoke, tri: k.I.length / 3, at: V.t };
   }
   const keyOf = (id, spec, o) => id + '/' + (spec.key ? spec.key(o) : (o.w ? (+o.w).toFixed(2) : '') + '/' + (o.v || 0));
   /** The shape asked for, or null while it is being cut. now: at once, whatever it takes. */
