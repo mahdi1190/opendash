@@ -230,12 +230,14 @@ function _vfrMarksDraw() {
   }
 }
 function _vfrKey(m) { return [m.today, _vfrStoryKey(), (m.areas || []).length, m.season, m.rain && m.rain.now ? 1 : 0, typeof _vfpGridKey === 'function' ? _vfpGridKey() : ''].join('|'); }
-/** One villager's plan (a frame's work; at most a few ms). */
+/** One villager's plan, an errand at a time: a few ms a frame, on the purse everything draws on. */
 function _vfrPlanOne(m) {
-  const row = _vfr.queue.shift(); if (!row) return;
+  const row = _vfr.queue[0]; if (!row) return; const may = Math.min(4, _wdMay('folk days', 4)); if (!may) return;
   const t0 = performance.now(), ctx = _vfr.ctx;
-  const plan = valeFolkPlanAll([row], Object.assign({}, ctx, { day: m.today, weekday: _vfrWeekday(m.today), homes: _vfr.homes, book: _vfr.book, away: _vfr.away }));
-  let p = plan.get(row.id) || [];
+  let G = _vfr.step; if (!G || G.row !== row || G.book !== _vfr.book) G = _vfr.step = { row, book: _vfr.book, run: valeFolkPlanSteps([row], Object.assign({}, ctx, { day: m.today, weekday: _vfrWeekday(m.today), homes: _vfr.homes, book: _vfr.book, away: _vfr.away })) };
+  let r; try { do r = G.run.next(); while (!r.done && performance.now() - t0 < may); } catch (e) { _vfr.queue.shift(); _vfr.step = null; throw e; } finally { _wdTook(t0); }
+  if (!r.done) { const ms = performance.now() - t0; _vfr.stats.plan += ms; if (ms > _vfr.stats.planMax) _vfr.stats.planMax = ms; return; }
+  _vfr.queue.shift(); _vfr.step = null; const plan = r.value; let p = plan.get(row.id) || [];
   // travelling (home not open yet): the night's and the inside hours are off the map, by the road
   if (_vfr.away.has(row.id)) p = p.map(e => e.inside ? Object.assign({}, e, { offmap: true }) : e);
   // the angler's tell: on a deck's edge he takes the side that puts his back to the moving water (the mirror of the planned side; one

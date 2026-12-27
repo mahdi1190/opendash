@@ -40,13 +40,14 @@ function _rideFree(R, car, part, x, z, not) {
 /** How far (x, z) is outside a coach's sides (0: in it), and on which side. */
 function _rideBox(R, car, part, x, z, T, out) { const g = R.place(car, part, T, _ride.seat), P = R.parts[part], dx = x - g.x, dz = z - g.z, c = Math.cos(g.yaw), s = Math.sin(g.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, ox = Math.abs(lx) - P.hx, oz = Math.abs(lz) - P.hz; out.lx = lx; out.lz = lz; out.ox = ox; out.oz = oz; out.y = g.y; out.c = c; out.s = s; out.d = Math.hypot(Math.max(0, ox), Math.max(0, oz)); return out; }
 const _rideClock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const _rideH = (x, z) => { try { return Vale3D.stand(x, z / RIDE_ZS, 0); } catch (e) { return 0; } };
+const _rideLayer = () => (typeof gardenLayer === 'function' ? gardenLayer() || 0 : 0);   // (a ride of the ground, or of the rooms under it: R.layer)
+const _rideH = (x, z) => { try { return Vale3D.stand(x, z / RIDE_ZS, _rideLayer() === 1 ? 1 : 0); } catch (e) { return 0; } };
 
 /* ---------- the prompts: one for the thing standing there, one for the time until it comes ---------- */
 function gardenRideRows() {
-  const out = []; if (_ride.on || !_ride.rides.size || typeof gardenLayer === 'function' && gardenLayer() || !(window.GardenVale3D && GardenVale3D.on())) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, S = {}, B = {}, h = _rideH(x, z);
+  const out = []; if (_ride.on || !_ride.rides.size || !(window.GardenVale3D && GardenVale3D.on())) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, S = {}, B = {}, h = _rideH(x, z);
   for (const R of _ride.rides.values()) {
-    let best = null; if (R.shut && R.shut()) continue;
+    let best = null; if ((R.layer || 0) !== _rideLayer() || R.shut && R.shut()) continue;
     for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c), s = R.state(c, T, S); if (!R.open && (s.stop < 0 || s.left < (R.hop || 1) || R.auto && s.stop)) continue; if (R.door) { const d = Math.hypot(R.door.x - x, R.door.z - z); if (d < R.door.r && (!best || s.left > best.left)) best = { d, c, p: 0, left: s.left }; continue; } for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.d < (R.reach || 1.5) && Math.abs(B.y - h) < 2.2 && (!best || B.d < best.d)) best = { d: B.d, c, p }; } }
     if (best) { const c = best.c, p = best.p; out.push({ key: 'rd:' + R.id, src: 'rd:' + R.id, act: 'way', kind: R.kind, words: R.words ? R.words(c) : 'Get on ' + R.name, name: '', x: _gw.px, y: _gw.py - .4, pri: 2.4, run: () => gardenRideOn(R, c, p) }); continue; }
     for (let i = 0; i < R.stops.length; i++) { const q = R.stops[i]; if (R.open || Math.hypot(q.x - x, q.z - z) > (R.wait || 2.6)) continue; const d = R.due(i, _rideT(R, 0)); out.push({ key: 'rdw:' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, words: R.Name + (d < 1.5 ? ' is here' : ' comes in ' + _rideClock(d)), name: '', x: q.x, y: q.z / RIDE_ZS, pri: 1.2, note: true, /* only a notice: a boat's oars, a swim, a seat come before it (94-garden-zz-9map6.js) */ run: () => { gardenRideTimes(R, i); return true; } }); break; }
@@ -110,8 +111,8 @@ function _rideWatch(dt) {
 }
 /** What stands or rolls through where you are moves you aside; and if you stay on the rails before a waiting train, you are walked off them. */
 function _rideAside(dt) {
-  if (!_ride.rides.size || typeof gardenLayer === 'function' && gardenLayer()) return; const B = _ride.bx || (_ride.bx = {}), x = _gw.px, z = _gw.py * RIDE_ZS; let blocked = false;
-  for (const R of _ride.rides.values()) { if (!R.solid) continue; for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c); for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.ox > .16 || B.oz > .12 || Math.abs(B.y - _rideH(x, z)) > 1.4) continue; const m = Math.min(.16 - B.ox, dt * 5), sx = B.lx < 0 ? -1 : 1, nx = x + B.c * sx * m, nz = z - B.s * sx * m; if (B.ox > -.5 || B.oz > -.3) { if (_gwFree(nx, nz / RIDE_ZS)) { _gw.px = nx; _gw.py = nz / RIDE_ZS; } } else { _gw.px = nx; _gw.py = nz / RIDE_ZS; } return; } if (R.watch && R.hold[c] < .15 && R.ahead(c, T, R.state(c, T, _ride.st).dir, x, z) != null) { blocked = R; blocked.c0 = c; } } }
+  if (!_ride.rides.size) return; const B = _ride.bx || (_ride.bx = {}), x = _gw.px, z = _gw.py * RIDE_ZS; let blocked = false;
+  for (const R of _ride.rides.values()) { if (!R.solid || (R.layer || 0) !== _rideLayer()) continue; for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c); for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.ox > .16 || B.oz > .12 || Math.abs(B.y - _rideH(x, z)) > 1.4) continue; const m = Math.min(.16 - B.ox, dt * 5), sx = B.lx < 0 ? -1 : 1, nx = x + B.c * sx * m, nz = z - B.s * sx * m; if (B.ox > -.5 || B.oz > -.3) { if (_gwFree(nx, nz / RIDE_ZS)) { _gw.px = nx; _gw.py = nz / RIDE_ZS; } } else { _gw.px = nx; _gw.py = nz / RIDE_ZS; } return; } if (R.watch && R.hold[c] < .15 && R.ahead(c, T, R.state(c, T, _ride.st).dir, x, z) != null) { blocked = R; blocked.c0 = c; } } }
   if (!blocked) { _ride.aside = 0; return; } _ride.aside += dt; if (_ride.aside < 4) return; if (_ride.aside - dt < 4) { try { gardenToast(blocked.Name + ' would like to come past.', { icon: 'hand' }); } catch (e) { /* quiet */ } }
   const f = blocked.front(blocked.c0, _rideT(blocked, blocked.c0), 1, {}), c = Math.cos(f.yaw), s = Math.sin(f.yaw), side = ((x - f.x) * c - (z - f.z) * s) < 0 ? -1 : 1; for (const k of [side, -side]) { const nx = x + c * k * dt * 1.6, nz = z - s * k * dt * 1.6; if (_gwFree(nx, nz / RIDE_ZS)) { _gw.px = nx; _gw.py = nz / RIDE_ZS; break; } }
 }

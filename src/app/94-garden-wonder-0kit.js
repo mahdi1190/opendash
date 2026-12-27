@@ -121,14 +121,21 @@ function _wdReconcile(m) {
   _wd.live = wanted; _wd.due = [];
   for (const M of wanted) if (!previous.has(M) && M.begin) { try { M.begin(m); } catch (e) { console.error('[garden wonder]', M.id, e); } }
 }
+/** How much of this frame the garden's own planning may have: it draws on the same purse as what the 3D world builds (V.mayTake, 00-core.js); 0: not this frame. Then _wdTook(since). */
+function _wdMay(who, ms) { const V = window.Vale3D; return V && V.mayTake && V.stage && V.stage.r ? V.mayTake(who, ms) : ms; }
+function _wdTook(t0) { const V = window.Vale3D; if (V && V.took && V.stage && V.stage.r) V.took(t0); }
 /** The next few that wait to begin, about four milliseconds of them; not while the 3D world is still being made. One with much to work out first does that a little at a time: prepare(ms) is true when it is done. */
 function _wdDue() {
-  if (!_wd.due || !_wd.due.length || GardenVale3D.busy()) return; const m = gardenHere(), t0 = performance.now();
+  if (!_wd.due || !_wd.due.length || GardenVale3D.busy()) return; const f = window.Vale3D ? Vale3D.frame : 0; if (_wd.dueF === f) return; _wd.dueF = f;   // (once a picture, however many steps of the garden's clock one takes)
+  const ms = Math.min(4, _wdMay('wonders', 4)); if (!ms) return; const t0 = performance.now(); try { _wdBegin(ms, t0); } finally { _wdTook(t0); }
+}
+function _wdBegin(ms, t0) {
+  const m = gardenHere();
   do {
-    const M = _wd.due[0]; try { if (M.prepare && !M.prepare(4)) return; } catch (e) { console.error('[garden wonder]', M.id, e); }
+    const M = _wd.due[0]; try { if (M.prepare && !M.prepare(ms)) return; } catch (e) { console.error('[garden wonder]', M.id, e); }
     _wd.due.shift(); const on = new Set(_wd.live).add(M); _wd.live = _WD_MODS.filter(q => on.has(q));
     try { if (M.begin) M.begin(m); if (M.painted) M.painted(m); } catch (e) { console.error('[garden wonder]', M.id, e); }
-  } while (_wd.due.length && performance.now() - t0 < 4);
+  } while (_wd.due.length && performance.now() - t0 < ms / 2);
 }
 function gardenWonderSync(m) {
   if (typeof _gw === 'undefined' || !_gw.on || !m) return;
