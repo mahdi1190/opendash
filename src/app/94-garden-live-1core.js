@@ -17,6 +17,15 @@ const _gll = {
 const _GL_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const GL_ACT_SPEED = 150, GL_ACT_RUN = 260, GL_ACT_SCALE = 0.74 * GARDEN_ACTOR_SCALE, GL_PET_H = 26 * GARDEN_ACTOR_SCALE;   // the walker's own speeds (GW_SPEED); a pet comes up to the knee
 const _GLL_TAB = Math.floor(Math.random() * 2176782336).toString(36) + Math.floor(Math.random() * 2176782336).toString(36);   // this tab, to the server: one tab hosts
+/** The tab this page was before it was reloaded ('' for any other way of arriving). A goodbye sent while a page unloads can get lost, and the server
+ *  would keep the garden for the tab that has gone, a minute and a half, with nobody hosting the friends in it: the new page says who it was. */
+const _GLL_WAS = (() => {
+  try {
+    const n = performance.getEntriesByType('navigation')[0], was = sessionStorage.getItem('opendash.garden.tab') || '';
+    sessionStorage.setItem('opendash.garden.tab', _GLL_TAB);
+    return n && n.type === 'reload' ? was : '';
+  } catch (e) { return ''; }
+})();
 function _gllNewId() { return Math.floor(Date.now()).toString(36).slice(-7) + Math.floor(Math.random() * 2176782336).toString(36);  /* clock-ok: only unique */ }
 function _gllApi(path, body, opts) { return _gscApi(path, body, opts); }
 /**
@@ -192,9 +201,9 @@ function _gllWalkVia(A, turns, x, y) { const then = A.then; _gllWalkTo(A, x, y, 
 /** Keys and holding send a walk as it goes, a place at a time: the figure takes each at the pace they come in, so it neither arrives early and stands nor falls behind. A destination (a click) walks at the walker's own speed. */
 function _gllGoPace(A, ev) {
   const t = Date.now(), gap = t - (A.goAt || 0), W = GARDEN_WORLD;   // clock-ok: how fast the places come
-  A.goAt = t; A.pace = 0;
+  A.goAt = t; A.goGap = gap; A.pace = 0;
   if (gap >= 1400 || ev.r) return;
-  const v = Math.hypot((ev.x - A.x) * W.cellW, (ev.y - A.y) * W.cellH) / (Math.max(gap, 200) / 1000);
+  const v = Math.hypot((ev.x - A.x) * W.cellW, (ev.y - A.y) * W.cellH) / (Math.max(gap, gap < 180 ? 130 : 200) / 1000);   // (places that come ten a second are followed about an eighth of a second behind, which evens out late ones)
   A.pace = Math.max(70, Math.min(GL_ACT_RUN * 1.1, A.lastPace ? (A.lastPace + v) / 2 : v));
   A.lastPace = A.pace;
 }
@@ -222,7 +231,7 @@ function _gllStep(A, dt, quiet) {
           // (move360 round 3) a walk by the keys goes on (they said k: still going): the figure keeps on the way it was going at that pace until the
           // next place comes, so the first step of every walk is not half a step, a stand of 0.7 s, then the walk
           if (d > 0.5) { A.lux = dx / d; A.luy = dy / d; }   // (the last bit of the way, walked in one frame, says the way too)
-          if (A.keyWalk && A.lux != null && typeof gartMoveDrift === 'function') A.drift = { ux: A.lux, uy: A.luy, v: A.pace || (A.gait === 'r' ? GL_ACT_RUN : GL_ACT_SPEED), until: Date.now() + 950 };   // clock-ok: how long to carry on
+          if (A.keyWalk && A.lux != null && typeof gartMoveDrift === 'function') A.drift = { ux: A.lux, uy: A.luy, v: A.pace || (A.gait === 'r' ? GL_ACT_RUN : GL_ACT_SPEED), until: Date.now() + (A.goGap < 180 ? 350 : 950) };   // clock-ok: how long to carry on
           A.tx = null; A.ty = null; A.way = null; A.pace = 0; moving = false;
           A.stopAt = Date.now() + 170;   // clock-ok: the next step of a walk sent as it goes is on its way: no standing pose for a moment
           const th = A.then; A.then = null;
@@ -455,6 +464,7 @@ function gardenLiveStreamBack() {
 function gardenLiveOnEvent(d) {
   const ev = d && d.ev;
   if (!ev || typeof ev !== 'object') return;
+  if (ev.k === 'rtc') { if (typeof gardenRtcEvent === 'function') gardenRtcEvent(ev); return; }   // the channel to their page (94-garden-live-8rtc.js)
   if (ev.k === 'post') { gardenLiveLoad(true).catch(() => {}); return; }
   if (ev.k === 'theirs') {
     gardenLiveLoad(true).then(() => {
