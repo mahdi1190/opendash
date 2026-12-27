@@ -1,13 +1,12 @@
 /* ============================================================
    WHAT THERE IS TO EARN, the table. One row for each thing, from many sources: water, soil, net, bench, friends, council, roads, work.
-     ALPHA_ALL       THE SWITCH. true: everything is open from the start (while the vale is being built). Earning still counts, is written down and is celebrated, so
+     ALPHA_ALL       THE SWITCH (94-garden-grow-f0pace.js). true: everything is open from the start (while the vale is being built). Earning still counts, is written down and is celebrated, so
                      the beta turns this to false and nothing else changes. A garden keeps what it has: whatever stands in it, or is in its bag, stays open.
      UL_ROWS         [id, chapter, name, source, fact, how many, opens, gift]     facts are numbers from ulFacts() (1earn.js)
      UL_FROM         the sources, in words
    A row's id is for good: never rename or reuse one. 'opens' are kinds of the building catalogue (94-garden-found-0kinds.js), 'look:x' a manner of building.
    Rows from work use counts of your own work: they are marked `own` and are never told to anybody.
    ============================================================ */
-let ALPHA_ALL = true;   // eslint-disable-line prefer-const   (let: a test page may turn it off for itself)
 const UL_CHAPTERS = Object.freeze([['mark', 'Landmarks', 'landmark'], ['plan', 'Ways to build', 'home'], ['tree', 'Trees', 'tree-pine'], ['seed', 'Seeds', 'sprout'], ['decor', 'Garden pieces', 'flower'], ['tool', 'Tools and tackle', 'wrench'], ['wear', 'Clothes', 'shirt'], ['ride', 'Rides', 'train-front'], ['place', 'Towns and districts', 'map-pin'], ['title', 'Titles', 'award']]);
 const UL_FROM = Object.freeze({ fish: ['Fishing', 'fish'], farm: ['Growing', 'sprout'], bug: ['The net', 'bug'], craft: ['Making', 'hammer'], friend: ['Friendship', 'heart'], civic: ['The council', 'landmark'], explore: ['Walking about', 'footprints'], dive: ['Diving', 'waves'], ride: ['Rides', 'train-front'], play: ['Games', 'gamepad-2'], town: ['Your town', 'flag'], work: ['Your day', 'list-checks'], level: ['Garden level', 'star'], shop: ['The shop', 'store'] });
 /* fact: what is counted, in words with {n} */

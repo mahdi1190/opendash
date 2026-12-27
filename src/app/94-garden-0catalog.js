@@ -1202,7 +1202,7 @@ function gardenStageName(def, stage) {
  */
 function gardenLockOf(def, ctx) {
   if (!def) return 'Unknown';
-  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && def.special !== 'heart') return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: everything from the first minute)
+  if (typeof gardenAlphaAll === 'function' && gardenAlphaAll() && def.special !== 'heart' && !(ctx && ctx.real)) return '';   // (ALPHA_ALL, 94-garden-grow-f0pace.js: everything from the first minute)
   ctx = ctx || {};
   const has = (s, id) => !!s && (s instanceof Set ? s.has(id) : Array.isArray(s) ? s.includes(id) : !!s[id]);
   const u = def.unlock || null;
