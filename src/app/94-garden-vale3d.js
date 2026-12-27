@@ -11,6 +11,12 @@ window.GardenVale3D = (function () {
   const wanted = () => { try { const e = _gdpPrefs().renderEngine; return !failed && e !== 'standard' && e !== 'painted'; } catch (e) { return false; } };
   const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
   const mark = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note for whoever measures the start */ } };
+  /** What stands and grows that the ground answers to: the trees (x, y, how much of a wood each is worth) and the fields under a crop (its outline, how dug it is). */
+  function country() {
+    const T = GardenIslandLayout.data.things, trees = [], crops = []; for (const r of T.rows) { const k = T.kinds[r[0]]; if (r[4] || !/^tree-|^great-oak$|^big-trunk$/.test(k) || /grate|bench|swing|mugo|juniper/.test(k)) continue; trees.push(r[1], r[2], /apple|pear|cherry|cypress|poplar|lime|palm|magnolia/.test(k) ? .35 : 1); }
+    if (typeof GardenCity7 !== 'undefined' && GardenCity7 && GardenCity7.plants) for (const r of GardenCity7.plants) if (r.poly && /^(tulips|lavender|cabbages|sunflowers|flax|wheat|barley)$/.test(r.kind)) crops.push({ poly: r.poly, v: /wheat|barley/.test(r.kind) ? 150 : 185 });
+    return { trees, crops };
+  }
   /** The helpers beside the page (src/vale3d/09-work.js): four web workers that work out the land, the water and the painted leaves meanwhile. What they cannot do is done here as before. */
   function helpers() {
     const H = { got: new Map(), on: null, all: [], busy: (k) => H.all.some(w => !w.over && w.does(k)), end() { for (const w of H.all) over(w); } }, waits = new Set(), told = () => { for (const f of [...waits]) f(); }, over = (w) => { if (w.over) return; w.over = true; try { w.w.terminate(); } catch (e) { /* gone */ } told(); };
@@ -18,7 +24,7 @@ window.GardenVale3D = (function () {
     const start = (msg, does) => { const w = { does, over: false, w: new Worker('/api/garden-3d-work.js') }; H.all.push(w); w.w.onmessage = (e) => { const d = e.data; if (d.k) { H.got.set(d.k, d.v); if (H.on) H.on(d.k); told(); } else { if (d.failed) console.warn('[garden 3D] helper', d.failed, d.why); over(w); } }; w.w.onerror = (e) => { console.warn('[garden 3D] helper', e.message); over(w); }; w.w.postMessage(msg); };
     try {
       const D = GardenIslandLayout.data, W = { cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows }, sprig = (k) => k.startsWith('sprig:');
-      start({ job: 'land', zone: gardenIslandCells6().zone, world: { GARDEN_WORLD: W, GardenIslandLayout: { data: { sectionCells: D.sectionCells, retainedSectionEntitlements: D.retainedSectionEntitlements } } } }, k => k === 'all-land');
+      start({ job: 'land', zone: gardenIslandCells6().zone, country: country(), world: { GARDEN_WORLD: W, GardenIslandLayout: { data: { sectionCells: D.sectionCells, retainedSectionEntitlements: D.retainedSectionEntitlements } } } }, k => k === 'all-land');
       start({ job: 'stuffs' }, k => k === 'noise' || k === 'waves' || k === 'bark'); for (const part of [0, 1]) start({ job: 'sprigs', part, of: 2 }, sprig);
     } catch (e) { console.warn('[garden 3D] no helpers', e); H.end(); }
     return H;
@@ -135,5 +141,5 @@ window.GardenVale3D = (function () {
   function glow(r) { if (V && V.glow) V.glow(r); }
   /** The world is being made and everything else had better wait (not while only the graphics card is at work). */
   const busy = () => wanted() && !(st && (st.shown || V && V.waiting));
-  return { busy, cam, camZoom, camTurn: (a, b) => V.camTurn(a, b), camHome: () => V.camHome(), sees: (x, y, pad) => V.sees(x, y, pad), wanted, on, inside, under, glow, gfx: () => V && V.stage && V.stage.r ? V.gfx : null, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
+  return { busy, country, cam, camZoom, camTurn: (a, b) => V.camTurn(a, b), camHome: () => V.camHome(), sees: (x, y, pad) => V.sees(x, y, pad), wanted, on, inside, under, glow, gfx: () => V && V.stage && V.stage.r ? V.gfx : null, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
 })();

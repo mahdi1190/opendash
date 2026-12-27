@@ -30,18 +30,18 @@ export const PLANTS = [
   // the west slope, under the watcher
   vines(1.42, [4.7, 219.4], [6.8, 219.4], [6.8, 228], [7.4, 233], [9.2, 237.2], [8.2, 240], [4.7, 240]),
   // the low patchwork, left and right of the avenue: no two fields agree which way is south
-  vines(0, [13.4, 246.8], [24.6, 246.8], [24.6, 253.4], [18.6, 253.2], [18.6, 250], [13.6, 250]),
+  vines(0, [12.6, 243.4], [24.6, 243.4], [24.6, 253.4], [18.6, 253.2], [18.6, 250], [12.8, 250]),
   vines(NS, [4.7, 243], [8.4, 243], [8, 247], [9.8, 252], [8.8, 256.4], [4.7, 256.4]),
   vines(-.06, [10.6, 254.4], [17.6, 256.8], [24.6, 257], [24.6, 261.4], [21.4, 263], [10.8, 263.4]),
   vines(NS, [43, 244.8], [47.4, 243.8], [47.2, 250], [48, 255.4], [43, 255.6]),
   { kind: 'lavender', poly: box(39.6, 246.4, 41.4, 249), dir: 0 }, { kind: 'lavender-row', line: [[23.4, 269.3], [28, 270.3], [32.6, 269.3]] },
   { kind: 'espalier', line: [[38.6, 261], [35.2, 261], [35.2, 269], [43.4, 269]] }, { kind: 'espalier', line: [[40.8, 261], [44.6, 261], [44.6, 266]] },
-  { kind: 'meadow', poly: [[4, 260.4], [9.4, 260], [10, 265], [16.8, 265.6], [16.6, 269.4], [10, 271.6], [4.6, 269.6]] }];
+  { kind: 'lavender', dir: 0, poly: [[4.4, 260.4], [9.2, 260.2], [9.8, 264.8], [17.4, 265.2], [17.4, 270.4], [10, 271.6], [4.6, 270.2]] }];
 /* ---------- trees ---------- */
 for (const [x, Z] of [[25.3, [247, 249.8, 252.6, 258, 260.6]], [30.7, [247, 249.6, 259.4, 261.6]]]) Z.forEach((z, i) => T.push(['tree-poplar', x, z, [1.05, .94, 1.1, .98, 1.02][i]]));
 // cypresses stand where a decision has to be made
-T.push(['tree-cypress', 21.2, 263.6, 1.2], ['tree-cypress', 20.8, 265, .95], ['tree-cypress', 34.6, 262.4, 1.1], ['tree-cypress', 10.8, 218.9, 1.2], ['tree-cypress', 11, 212.7, 1], ['tree-cypress', 6.6, 241.4, 1.1], ['tree-cypress', 47.2, 240, 1.1], ['tree-cypress', 46.1, 241, .85], ['tree-cypress', 39.2, 256, 1.2]);
-T.push(['tree-pine', 3.4, 212.8, 1.4], ['tree-pine', 16, 267.4, 1.35], ['tree-pine', 14.6, 270.6, 1.1], ['tree-pine', 16.4, 273, .8], ['tree-pine', 40.8, 270.6, 1.2], ['tree-pine', 46, 273.4, .9], ['tree-pine', 49.6, 268, 1.3]);
+T.push(['tree-cypress', 21.2, 263.6, 1.2], ['tree-cypress', 20.8, 265, .95], ['tree-cypress', 34.6, 262.4, 1.1], ['tree-cypress', 9.7, 226.2, 1.2], ['tree-cypress', 11, 212.7, 1], ['tree-cypress', 6.6, 241.4, 1.1], ['tree-cypress', 47.2, 240, 1.1], ['tree-cypress', 46.1, 241, .85], ['tree-cypress', 39.2, 256, 1.2]);
+T.push(['tree-pine', 3.4, 212.8, 1.4], ['tree-pine', 18.6, 263.9, 1.35], ['tree-pine', 14.6, 273.2, 1.1], ['tree-pine', 17, 273.6, .8], ['tree-pine', 40.8, 270.6, 1.2], ['tree-pine', 46, 273.4, .9], ['tree-pine', 49.6, 268, 1.3]);
 // the orchard: three rows, the middle one cherries, for the birds' sake
 for (const [z, k, s] of [[263, 'tree-apple', [1, .85, 1.1]], [265.4, 'tree-cherry', [.9, 1.05]], [267.6, 'tree-pear', [1.05, .9, 1]]]) s.forEach((q, i) => T.push([k, r2((s.length === 3 ? 37 : 38.4) + i * 2.9), z, q]));
 // a rose at the head of every third row: it falls ill first, which is what it is paid for

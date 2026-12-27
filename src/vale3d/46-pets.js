@@ -72,7 +72,7 @@ const TAIL = {   // drawn from (0,0,0) at the rump, going back (-z)
 
 class Pet {
   constructor(L) {
-    L = Object.assign({ species: 'cat' }, typeof L === 'string' ? { species: L } : L); if (!COATS[L.species]) L.species = 'cat'; this.look0 = L; this.p = palette(L); this.root = new THREE.Group(); this.J = {}; this.bits = {}; this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.seed = Math.random() * 9; this.R = rng(L.species + (L.name || '')); this.cur = {}; this.ph = 0; this.air = 0; this.turn = 0; this.vy = 0; this.blink = 1 + Math.random() * 3; this.tw = { n: 1, u: 0, e: 0 }; this.gl = { n: 1, y: 0, x: 0, ty: 0, tx: 0 };
+    L = Object.assign({ species: 'cat' }, typeof L === 'string' ? { species: L } : L); if (!COATS[L.species]) L.species = 'cat'; this.look0 = L; this.p = palette(L); this.root = new THREE.Group(); this.root.userData.body = 1; this.J = {}; this.bits = {}; this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.seed = Math.random() * 9; this.R = rng(L.species + (L.name || '')); this.cur = {}; this.ph = 0; this.air = 0; this.turn = 0; this.vy = 0; this.blink = 1 + Math.random() * 3; this.tw = { n: 1, u: 0, e: 0 }; this.gl = { n: 1, y: 0, x: 0, ty: 0, tx: 0 };
     let i = (L.eyes && L.eyes !== 'auto' && (EYES[L.eyes] || hexOf(L.eyes))) || null; this.iris = i; (QUADS[L.species] ? quad : OTHER[L.species])(this, L); if (this.ec) shutEyes(this); if (this.top) wear(this, L); this.root.scale.setScalar(this.size * (L.size || 1)); S.actors.add(this.root);
   }
   /** A joint: a node on another. */

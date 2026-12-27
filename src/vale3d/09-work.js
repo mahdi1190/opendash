@@ -10,7 +10,7 @@
   V.job = async (m, post) => {
     const send = (k, v) => post({ k, v }, [...bufs(v, new Set())]);
     if (m.job === 'land') {
-      const r = await fetch('/api/garden-3d-land'); if (!r.ok) throw new Error('The land could not be loaded.'); const F = await V.unpackLand(await r.arrayBuffer()), n = landNumbers(F, m.zone, soilCells(Math.round(Math.sqrt(m.zone.length)))), water = waterTiles();
+      const r = await fetch('/api/garden-3d-land'); if (!r.ok) throw new Error('The land could not be loaded.'); const F = await V.unpackLand(await r.arrayBuffer()), n = landNumbers(F, m.zone, soilCells(Math.round(Math.sqrt(m.zone.length))), m.country), water = waterTiles();
       send('all-land', { fields: F, land: n, water });
     }
     if (m.job === 'sprigs') { const K = Object.keys(LEAVES).filter(k => LEAVES[k].tiles !== null); for (let i = m.part; i < K.length; i += m.of) send('sprig:' + K[i], paintSprig(K[i])); }
