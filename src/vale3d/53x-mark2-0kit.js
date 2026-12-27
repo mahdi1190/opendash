@@ -22,7 +22,7 @@
     for (let i = 0; i < m; i++) { const u = hash2(i, sd) * 2 - 1, v = Math.pow(hash2(i, sd + 5), 1.25), y = v * h, x = u * w / 2 * (1 - v * .7) + Math.sin(v * 7 + sd) * .1 * w, z = .03 + hash2(i, sd + 8) * .07, s = (.055 + hash2(i, sd + 7) * .05) * s0, a = (hash2(i, sd + 9) - .5) * 1.8, ca = Math.cos(a), sa = Math.sin(a), [P, N, I] = B[i % B.length], e = P.length / 3, nx = (hash2(i, sd + 2) - .5) * .9, ny = .1 + hash2(i, sd + 3) * .35, nl = Math.hypot(nx, ny, .85); for (const [p, q, d] of [[0, .5, 0], [-.62, 0, .3], [0, -1.15, .1], [.62, 0, .3]]) { P.push(x + (p * ca - q * sa) * s, y + (p * sa + q * ca) * s, z + d * s); N.push(nx / nl, ny / nl, .85 / nl); } I.push(e, e + 1, e + 2, e, e + 2, e + 3); } B.forEach(([P, N, I], i) => { if (I.length) k.raw(P, N, I, cs[i], { vary: .05, shade: 0, surf: 'none' }); }); });
   /* Dry places: spec.dry(o) = [[x, z, half x, half z, top], ...] in the landmark's own space; no snow and no wet under them. */
   { const make = V.Stand.prototype.make; let n = 0; V.Stand.prototype.make = function (...a) { if (this.spec.dry && !this.dryAt && V.shelter) { this.node.updateWorldMatrix(true, false); const e = this.node.matrixWorld.elements; this.dryAt = this.spec.dry(this.o).map(([x, z, hx, hz, top]) => { const key = 'mk' + n++; V.shelter(key, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => { const X = x + p * hx, Z = z + q * hz; return [e[0] * X + e[8] * Z + e[12], e[2] * X + e[10] * Z + e[14]]; }), e[13] + top); return key; }); } return make.apply(this, a); }; }
-  const mark = MK.mark2 = (id, spec) => V.mark(id, Object.assign({ two: 1 }, spec)); void mark;
+  const mark = MK.mark2 = (id, spec) => { if (spec.dry && !spec.dry.length && !spec.covers) { spec.covers = spec.dry(); spec.dry = null; } return V.mark(id, Object.assign({ two: 1 }, spec)); }; void mark;
 
   /* ---------- lines, bands, beams ---------- */
   /** A flat strip of metal, stone or wood bent along a line in the plane x, y: th thick to its left hand (up, for a line drawn to the right), d deep about z 0. */
@@ -58,7 +58,7 @@
   /** A shaped gable with its coping and a ball or two. */
   MK.gable = (k, kind, w, h, t, c, cap, holes, o) => { o = o || {}; k.group(o, () => { const L = MK.gableLine(kind, w, h); MK.panel(k, LOD(k) > 1 ? L.filter((_, i) => !(i % 3) || i === L.length - 1) : L, t, c, holes, { surf: o.surf || 'brick' }); MK.cope(k, LOD(k) > 1 ? L.filter((_, i) => !(i % 3) || i === L.length - 1) : L, t, cap, { th: o.th || .1 }); if (o.ball !== 0) MK.finial(k, o.ball || .11, o.bc || cap, { y: h + .08, z: -t / 2 }); }); return k; };
   /** The four walls of a block 2hx by 2hz: fn(k, i, width) with the face at z 0 (0 front, 1 right, 2 back, 3 left). */
-  MK.four = (k, hx, hz, fn, o) => { for (let i = 0; i < 4; i++) { if (o && o.skip && o.skip.includes(i)) continue; k.group({ ry: i * HP, x: (o && o.x || 0) + [0, hx, 0, -hx][i], z: (o && o.z || 0) + [hz, 0, -hz, 0][i], y: o && o.y || 0 }, () => fn(k, i, (i % 2 ? hz : hx) * 2)); } return k; };
+  MK.four = (k, hx, hz, fn, o) => { for (let i = 0; i < 4; i++) { if (o && (o.skip && o.skip.includes(i) || o.only != null && o.only !== i)) continue; k.group({ ry: i * HP, x: (o && o.x || 0) + [0, hx, 0, -hx][i], z: (o && o.z || 0) + [hz, 0, -hz, 0][i], y: o && o.y || 0 }, () => fn(k, i, (i % 2 ? hz : hx) * 2)); } return k; };
 
   /* ---------- clocks and lamps ---------- */
   /** The face of a public clock, r across half: cream glass lit from behind, plain strokes. */
