@@ -35,11 +35,14 @@ function cityDoorOf(l) {
   const P = l.poly, d = l.door || { e: 0, u: .5 }, a = P[d.e], b = P[(d.e + 1) % P.length], [x, y] = _ctyPt(a, b, d.u); let nx = (b[1] - a[1]) * .8, ny = -(b[0] - a[0]) / .8; const n = Math.hypot(nx, ny) || 1; nx /= n; ny /= n;
   let cx = 0, cy = 0; for (const p of P) { cx += p[0] / P.length; cy += p[1] / P.length; } if ((x - cx) * nx + (y - cy) * ny < 0) { nx = -nx; ny = -ny; } return { x, y, nx, ny };
 }
+/** Is (x, y) within r of the box round a line? (Its box is worked out once.) */
+const _ctyBoxes = new WeakMap();
+function _ctyNearBox(P, x, y, r) { let b = _ctyBoxes.get(P); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const p of P) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } _ctyBoxes.set(P, b); } return x > b[0] - r && y > b[1] - r && x < b[2] + r && y < b[3] + r; }
 function _ctyTags(C, l, d) {
   const t = new Set(), look = (l.opts || {}).look; if (look) t.add(look); if (/^v-/.test(l.block || '')) t.add('village'); let st = null, bd = 1e9;
-  for (const s of C.streets || []) for (let i = 0; i < s.line.length - 1; i++) { const q = _ctySegD(d.x, d.y, s.line[i], s.line[i + 1]) - (s.w || 3) / 2; if (q < bd) { bd = q; st = s; } } if (st && bd < 8) t.add(st.kind);
-  for (const p of C.places || []) { let m = 1e9; for (let i = 0; i < p.poly.length; i++) m = Math.min(m, _ctySegD(d.x, d.y, p.poly[i], p.poly[(i + 1) % p.poly.length])); if (m < 3.4) t.add(p.floor === 'lawn' ? 'close' : t.has('quay') || /quay|yard/i.test(p.name || '') ? 'quay' : p.floor === 'setts' ? 'square' : 'place'); }
-  for (const c of C.channels || []) for (let i = 0; i < c.poly.length; i++) if (_ctySegD(d.x, d.y, c.poly[i], c.poly[(i + 1) % c.poly.length]) < 5) { t.add('water'); break; }
+  for (const s of C.streets || []) if (_ctyNearBox(s.line, d.x, d.y, 10 + (s.w || 3) / 2)) for (let i = 0; i < s.line.length - 1; i++) { const q = _ctySegD(d.x, d.y, s.line[i], s.line[i + 1]) - (s.w || 3) / 2; if (q < bd) { bd = q; st = s; } } if (st && bd < 8) t.add(st.kind);
+  for (const p of C.places || []) { if (!_ctyNearBox(p.poly, d.x, d.y, 3.4)) continue; let m = 1e9; for (let i = 0; i < p.poly.length; i++) m = Math.min(m, _ctySegD(d.x, d.y, p.poly[i], p.poly[(i + 1) % p.poly.length])); if (m < 3.4) t.add(p.floor === 'lawn' ? 'close' : t.has('quay') || /quay|yard/i.test(p.name || '') ? 'quay' : p.floor === 'setts' ? 'square' : 'place'); }
+  for (const c of C.channels || []) if (_ctyNearBox(c.poly, d.x, d.y, 5)) for (let i = 0; i < c.poly.length; i++) if (_ctySegD(d.x, d.y, c.poly[i], c.poly[(i + 1) % c.poly.length]) < 5) { t.add('water'); break; }
   return { tags: t, street: st && bd < 10 ? st.name : '' };
 }
 const _CTY_STYLE_TPL = { gentry: ['salon'], scholar: ['study'] };
@@ -47,13 +50,15 @@ const _CTY_STYLE_TPL = { gentry: ['salon'], scholar: ['study'] };
 function cityHomes() {
   const C = cityPlan(); if (!C || !C.lots) return []; if (_cty.homes && _cty.src === C) return _cty.homes; _cty.src = C; _cty.byRoom.clear(); _cty.made.clear(); _cty.full.clear(); const out = [];
   const size = {}; for (const l of C.lots) size[l.town || ''] = (size[l.town || ''] || 0) + 1;
+  const kept = _ctyKept(C), hk = new Map(); if (kept) for (const q of kept.homes) hk.set(q[0], q); let kl = null;
   for (const l of C.lots) {
-    const d = cityDoorOf(l), { tags, street } = _ctyTags(C, l, d); if (l.town && size[l.town] <= 12) tags.add('village'); const home = l.use === 'home' || l.use === 'flats', n = Math.max(1, l.homes || 1), base = { lot: l.id, use: l.use, door: d, tags, street, look: (l.opts || {}).look || '', floors: l.floors || 3, own: l.own || '', name: l.name || '', town: l.town || (C.towns && C.towns[0] || {}).id || '' };
+    if (kept) kl = kept.lots[l.id] || ['', '']; const d = cityDoorOf(l), { tags, street } = kl ? { tags: new Set(kl[0] ? kl[0].split(' ') : []), street: kl[1] } : _ctyTags(C, l, d); if (l.town && size[l.town] <= 12) tags.add('village'); const home = l.use === 'home' || l.use === 'flats', n = Math.max(1, l.homes || 1), base = { lot: l.id, use: l.use, door: d, tags, street, look: (l.opts || {}).look || '', floors: l.floors || 3, own: l.own || '', name: l.name || '', town: l.town || (C.towns && C.towns[0] || {}).id || '' };
     if (_ctyHall(l.use, l) && !home) { if (n > 1) for (let i = 1; i < n; i++) out.push(Object.assign({}, base, { id: 'home-' + l.id + '-' + i, kind: 'flat', n: i, up: i / n })); continue; }
     if (!home) { out.push(Object.assign({}, base, { id: 'shop-' + l.id, kind: 'shop', n: 0, up: 0 })); for (let i = 1; i <= n; i++) out.push(Object.assign({}, base, { id: 'home-' + l.id + '-' + i, kind: 'over', n: i, up: Math.min(1, i / n * .8) })); }
     else if (n > 1) for (let i = 1; i <= n; i++) out.push(Object.assign({}, base, { id: 'home-' + l.id + '-' + i, kind: 'flat', n: i, up: (i - 1) / Math.max(1, n - 1) })); else out.push(Object.assign({}, base, { id: 'home-' + l.id, kind: 'house', n: 0, up: 0 }));
   }
   out.forEach((h, i) => { h.i = i; h.who = []; _cty.byRoom.set(h.id, h); });
+  if (kept && hk.size === out.length && out.every(h => hk.has(h.id))) { for (const h of out) { const q = hk.get(h.id); h.who = q[1].slice(); if (q[2]) h.keeper = q[2]; if (q[3]) h.folk = 1; } for (const id in kept.rows) { const r = _cty.rows.get(id); if (r) { r._home = kept.rows[id][0] || undefined; r._shop = kept.rows[id][1] || undefined; } } _cty.none = kept.none; _cty.homes = out; return out; }
   // the written people first: keepers to their trade, then the rest to what suits them; a shop's keeper lives over it
   const free = (h) => !h.who.length && !h.folk; for (const h of out) if (h.own && /^(home|flats)$/.test(h.use) && h.n < 2) h.folk = 1;   // (a cottage the vale's own folk may have: their door stays theirs)
   const rows = [..._cty.rows.values()].filter(r => !r.with), score = (r, h) => { const w = r.home || {}; let s = (gardenHash('fit|' + r.id + '|' + h.id) % 100) / 90; s += h.town === (w.town || (C.towns && C.towns[0] || {}).id || '') ? 12 : 0; if (w.kind && w.kind !== 'any') s += w.kind === h.kind ? 7 : h.kind === 'over' && w.kind === 'flat' ? 3 : 0; for (const t of w.near || []) s += h.tags.has(t) ? 3 : 0; for (const t of w.not || []) s -= h.tags.has(t) ? 4 : 0; if (w.up != null) s += 2.5 * (1 - Math.abs(w.up - h.up)); if (h.kind === 'over') s -= 2; if (h.tags.has('village') && !(w.near || []).includes('village') && !w.town) s -= 4; return s; };
@@ -61,6 +66,13 @@ function cityHomes() {
   // everybody else is made by rule, a household at a time
   for (const h of out) { if (h.who.length || h.folk) continue; if (h.kind === 'shop') { const id = 'm-' + h.id + '-0'; h.who.push(id); const over = _cty.byRoom.get('home-' + h.lot + '-1'); if (over && !over.who.length) over.keeper = id; continue; } if (h.keeper) h.who.push(h.keeper); else h.who.push('m-' + h.id + '-0'); const q = gardenHash('many|' + h.id) % 20; if (q < 9) h.who.push('m-' + h.id + '-1'); if (q < 3 && !(CITY_SHOPS[h.use] || {}).grown) h.who.push('m-' + h.id + '-2'); }
   _cty.homes = out; return out;
+}
+/** What the build has worked out already (lib/garden-city-ways.mjs): only for the plan it was made from. */
+function _ctyKept(C) { const W = typeof window !== 'undefined' && window.GardenCityWays; return W && W.homes && C && C === window.GardenCity7 ? W : null; }
+/** (for the build) All of it: the homes and who has them, the net of the streets, the ways from every door and post to it, the posts. */
+function _ctyKeepAll() {
+  const r3 = (v) => Math.round(v * 1000) / 1000, H = cityHomes(), G = _ctyGraph(), lots = {}, P = _ctyPosts(); for (const h of H) { lots[h.lot] = [[...h.tags].filter(t => t !== 'village' || /^v-/.test(((cityPlan().lots.find(l => l.id === h.lot) || {}).block) || '')).join(' '), h.street]; if (!h.folk) _ctyOn(..._ctyDoorPt(h)); } const rows = {}; for (const r of _cty.rows.values()) rows[r.id] = [r._home || '', r._shop || ''];
+  return { homes: H.map(h => [h.id, h.who, h.keeper || '', h.folk ? 1 : 0]), lots, rows, none: _cty.none || [], net: { n: G.N.flatMap(n => [r3(n.x), r3(n.y), r3(n.w), n.s]), l: G.N.flatMap((n, i) => n.to.filter(t => t[0] > i).flatMap(t => [i, t[0]])) }, on: [...G.on].map(([k, v]) => (v ? [k, v.n, v.P.map(p => [r3(p[0]), r3(p[1])])] : [k])), posts: P.map(p => { const o = {}; for (const k in p) if (!/^(i|k|x|y|fx|fz|g|D)$/.test(k)) o[k] = p[k]; return [p.k, r3(p.x), r3(p.y), r3(p.fx), r3(p.fz), r3(p.g[0]), r3(p.g[1]), p.D.map(d => d[2].i), o]; }) };
 }
 function _ctyWith(h, id) { for (const r of _cty.rows.values()) if (r.with === id) { h.who.push(r.id); r._home = h.id; } }
 function cityHome(id) { cityHomes(); return _cty.byRoom.get(id) || null; }

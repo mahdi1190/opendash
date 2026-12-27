@@ -26,6 +26,7 @@ const CITY_POSTS = Object.freeze({
 const _ctq = { C: null, L: null, by: null };
 function _ctyPosts() { const C = cityPlan(); if (_ctq.C === C && _ctq.L) return _ctq.L; if (!_ctq.make || _ctq.of !== C) { _ctq.make = _ctyPostsMake(C); _ctq.of = C; } for (;;) { const q = _ctq.make.next(); if (q.done) return _ctq.L; } }
 function* _ctyPostsMake(C) {
+  const K = _ctyKept(C); if (K) { const H = cityHomes(), L = [], mind = new Map(); yield; for (const [k, x, y, fx, fz, gx, gy, D, o] of K.posts) { const p = Object.assign({ i: L.length, k, x, y, fx, fz, g: [gx, gy], D: D.map(i => [..._ctyDoorPt(H[i]), H[i]]) }, o); L.push(p); if (p.own) mind.set(p.own, p); if (L.length % 40 === 0) yield; } _ctq.mind = mind; _ctq.C = C; _ctq.make = null; _ctq.L = L; return; }
   const G = _ctyGraph(), out = [], M6 = typeof _m6Data === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, homes = cityHomes(), H = new Map(), used = [], hk = (x, y) => Math.floor(x / 16) * 1024 + Math.floor(y / 16);
   for (const h of homes) { if (h.folk) continue; const p = _ctyDoorPt(h), k = hk(p[0], p[1]); (H.get(k) || H.set(k, []).get(k)).push([p[0], p[1], h]); }
   const doors = (x, y) => { const L = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const d of H.get(hk(x + i * 16, y + j * 16)) || []) { const q = Math.hypot(d[0] - x, d[1] - y); if (q < 32) L.push([q, d]); } L.sort((a, b) => a[0] - b[0]); const seen = new Set(), R = []; for (const [, d] of L) if (!seen.has(d[2].lot)) { seen.add(d[2].lot); R.push(d); if (R.length > 9) break; } return R; };
