@@ -20,9 +20,12 @@ const _ctyMark = (t) => (gardenHash(t) % 1296).toString(36).padStart(2, '0');
 /* ---------- which line ---------- */
 /** The words of a line for this person: a neighbour's name, their street, their trade. */
 function _ctyWords(r, t) { if (!/\{/.test(t)) return t; const H = cityHomes(), h = _ctyHomeOf(r.id), i = h ? h.i : 0, nb = (r.ties && r.ties[0] && cityResident(r.ties[0].id)) || cityResident((H[(i + 1 + gardenHash(r.id) % 5) % H.length] || {}).who[0]); return t.replace(/\{n\}/g, nb ? cityFirst(nb) : 'next door').replace(/\{s\}/g, h && h.street || 'the street').replace(/\{t\}/g, r.trade || ''); }
+/** Out of doors nobody talks about the chair you are not sitting in. */
+const _CTY_INDOORS = /\b(walls?|kettle|chairs?|come in|sit down|upstairs|downstairs|ceiling|shelf|shelves|this room|the fire|in here|close the door|the door sticks|let the warm out)\b/i;
+function _ctyOutdoors(L) { if (typeof _grm !== 'undefined' && _grm.on) return L; const F = L.filter(t => !_CTY_INDOORS.test(t)); return F.length ? F : L; }
 /** One line of a kind (a list in their table), never one of the last twelve they said to you if there is another. */
 function citySay(id, kind, list) {
-  const r = cityResident(id); let L = list || r && r.lines[kind]; if (!r || !L || !L.length) return ''; if (typeof L === 'string') L = [L]; const m = _ctyMem(id), used = (t) => { const k = _ctyMark(t); for (let i = 0; i < m.s.length; i += 2) if (m.s.slice(i, i + 2) === k) return true; return false; }, free = L.filter(t => !used(t)), P = free.length ? free : L, t = P[(gardenHash(id + _gdToday() + kind + m.n) + _ctk.n) % P.length]; _ctk.n++; m.s = (m.s + _ctyMark(t)).slice(-24); _ctyKeep(id, m); return _ctyWords(r, t);
+  const r = cityResident(id); let L = list || r && r.lines[kind]; if (!r || !L || !L.length) return ''; if (typeof L === 'string') L = [L]; L = _ctyOutdoors(L); const m = _ctyMem(id), used = (t) => { const k = _ctyMark(t); for (let i = 0; i < m.s.length; i += 2) if (m.s.slice(i, i + 2) === k) return true; return false; }, free = L.filter(t => !used(t)), P = free.length ? free : L, t = P[(gardenHash(id + _gdToday() + kind + m.n) + _ctk.n) % P.length]; _ctk.n++; m.s = (m.s + _ctyMark(t)).slice(-24); _ctyKeep(id, m); return _ctyWords(r, t);
 }
 /** What they say when you come up to them: the thing that matters most today first. */
 function _ctyHello(r, o) {
