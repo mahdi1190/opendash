@@ -20,7 +20,7 @@ crTable(CR_SEARCH, {
     ['mpencil', 'The pen tray', 'A pawn ticket, folded small. One pencil, silver. Three coins. The date is the morning after.', 'q-slip'],
     ['mcoats', 'His coat', 'A hymn sheet. A bag of pears. A child\'s drawing of a man with a very big hat, signed by a niece. You wish you had not looked.', '']] },
   'quay-office': { title: 'The Land Company, first floor', secs: 95, timer: 'Mr Crimm is on the stairs', cost: 4, leave: 'Sit down, and look like a customer', idle: 'Marta Vey has gone to fetch the coffee. She said how long it takes. She said it twice.', spots: [
-    ['mletter', 'The typewriter', 'A letter, half done. "It is with regret that the Company has found certain sums missing from the petty cash, and that Mr Pell." It stops there. She has typed "Mr Pell" four times, and crossed it out three.', 'q-letter'],
+    ['mletter', 'What she was typing', 'A letter, half done. "It is with regret that the Company has found certain sums missing from the petty cash, and that Mr Pell." It stops there. She has typed "Mr Pell" four times, and crossed it out three.', 'q-letter'],
     ['mopen', 'The near cabinet', 'Weights, in his small neat hand. A sack of bone meal should weigh forty pounds. He has weighed sixty of them. Every tenth sack is thirty-one, and light grey.', 'q-weights'],
     ['mdrawers', 'The far cabinet', 'Locked. It is a new lock, on an old drawer. There is a clean square on the carpet where his chair was.', ''],
     ['mmap', 'The map', 'The Orrin fields. Under the green somebody has drawn, a long time ago, in blue, all the places where the water was.', '']] },
