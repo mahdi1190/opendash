@@ -84,11 +84,14 @@ Object.assign(U, HOLE);
 const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1.; uniform float uMs, uNearCut; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
 const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3 && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); v3Cut = min(v3Cut, smoothstep(.78, 1., hd)); } if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.53, .57, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard;`;
 /* A crown over you opens much wider than a wall does. */
-const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.84, .96, hd)');
+const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.72, 1., hd)');
+/* A tree's wood: the trunk opens as a wall does, and every branch over you goes with the leaves it carried. */
+const WOOD_CUT = 'if (uHole.w > 0. && vWp.y > uHead.y + .9 && gl_FragCoord.z < uHole.z) v3Cut = min(v3Cut, max(smoothstep(.72, 1., length((gl_FragCoord.xy - uHole.xy) / (uHole.w * 2.5))), 1. - smoothstep(uHead.y + .9, uHead.y + 1.7, vWp.y))); ' + HOLE_CUT;
 V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = glow;';
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
+mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wood', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: WOOD_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
 /* what is built over your head opens round you and towards the camera while you walk beneath it (uOver: you, how open; uOverD: that way) */
 U.uOver = { value: new THREE.Vector3(0, 0, 0) }; U.uOverD = { value: new THREE.Vector2(0, 0) };
 mats.over = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'over', uniforms: { uOver: U.uOver, uOverD: U.uOverD }, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow; uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); v3Cut = min(1., smoothstep(2.4, 4.6, od) + (1. - uOver.z)); } ' + HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });

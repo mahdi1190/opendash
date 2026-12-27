@@ -4,9 +4,9 @@
 const S = V.stage = { cam: { yaw: 0, dist: 15, want: 15, pitch: .86, x: 48, z: 43, y: 0, init: false } };
 /* The light through the day: hour -> sun colour and strength, sky (from above), bounce (from below), fog, night. */
 const DAY = [
-  [0, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1], [4.6, '#7f9be8', .6, '#22386e', '#161f3c', .8, '#121d3c', 1], [6, '#ff9d6e', 1.7, '#7c8bc4', '#544757', 1.1, '#c79892', .5],
-  [7.6, '#ffcf94', 3.0, '#93b8e2', '#6d6a4c', 1.2, '#bccbd8', 0], [12, '#fff0d2', 3.7, '#a3cbef', '#76804e', 1.25, '#b3d0de', 0], [16, '#ffdda2', 3.5, '#9cc0e8', '#7e754a', 1.2, '#c6d2d4', 0],
-  [18.2, '#ffab61', 3.0, '#9aa3cc', '#6c5a42', 1.35, '#d9ab86', .15], [19.6, '#b98a9c', 1.0, '#53669e', '#343650', 1.15, '#56567f', .78], [21, '#86a0ee', .66, '#1f3468', '#141d3a', .85, '#121c3e', 1], [24, '#7f9be8', .62, '#1c2f60', '#121a33', .8, '#0d1630', 1]];
+  [0, '#8fa9f5', 1.0, '#2b4488', '#1c2850', 1.1, '#101c42', 1], [4.4, '#8fa9f5', .95, '#30498c', '#222d58', 1.1, '#15224a', 1], [5.4, '#e08f8c', 1.3, '#6b7fc4', '#4a4058', 1.3, '#8f7f9c', .7], [6.4, '#ffa876', 2.4, '#8b9cd2', '#635057', 1.3, '#d9a893', .25],
+  [7.8, '#ffcf94', 3.2, '#93b8e2', '#6d6a4c', 1.25, '#c3cfd8', 0], [12, '#fff0d2', 3.7, '#a3cbef', '#76804e', 1.25, '#b3d0de', 0], [16, '#ffdda2', 3.6, '#9cc0e8', '#7e754a', 1.22, '#cbd4d2', 0],
+  [18, '#ffb469', 3.5, '#a4abd6', '#76604a', 1.35, '#e4b78c', .08], [19.2, '#ff8f5e', 2.6, '#8c8fcb', '#64506a', 1.4, '#cf8f86', .4], [20.2, '#c98aa8', 1.4, '#5c6bb4', '#3e3c62', 1.35, '#655c8c', .8], [21.2, '#93a8f2', 1.05, '#30488e', '#202b56', 1.12, '#18254e', 1], [24, '#8fa9f5', 1.0, '#2b4488', '#1c2850', 1.1, '#101c42', 1]];
 const cA = new THREE.Color(), cB = new THREE.Color();
 function lightAt(h, short) {
   // a winter evening comes earlier: the hours are bent about noon by how short the day is
@@ -32,8 +32,10 @@ V.start = function (host, opt) {
 };
 V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
 V.setLight = function (hour, short) {
-  const q = S.light = lightAt(hour, short), a = (q.h - 6) / 13 * Math.PI, day = q.h > 5.5 && q.h < 19.8, dir = day ? U.uSunDir.value.set(-Math.cos(a) * .85, .35 + Math.sin(a) * .75, .42).normalize() : U.uSunDir.value.set(.45, .8, .35).normalize();
+  const q = S.light = lightAt(hour, short), a = (q.h - 6) / 13 * Math.PI, moon = q.h > 12 ? sstep(19.4, 20.8, q.h) : 1 - sstep(4.5, 5.8, q.h), dir = U.uSunDir.value.set(-Math.cos(a) * .85, .35 + Math.max(-.12, Math.sin(a)) * .75, .42).normalize(); dir.lerp(_shD.set(.45, .8, .35).normalize(), moon).normalize();   // (the sun goes over into the moon while the light is low)
   S.sun.color.copy(q.sun); S.sun.intensity = q.sunI * (1 - .45 * (S.gloom || 0)) * (1 - .34 * U.uSnow.value * (1 - q.night)); if (U.uSnow.value > .01) S.sun.color.lerp(cA.set('#e9effa'), .55 * U.uSnow.value * (1 - q.night) * (q.h > 8 && q.h < 16.5 ? 1 : .3)); S.hemi.color.copy(q.sky); S.hemi.groundColor.copy(q.ground); S.hemi.intensity = q.hemiI * (1 + .2 * U.uSnow.value * (1 - q.night)); S.scene.fog.color.copy(q.fog); squeezed(S.scene.background.copy(q.fog)); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
+  // the eye opens as the light goes: most at the two ends of the day, some at night
+  const low = Math.max(sstep(16.8, 18.8, q.h) * (1 - sstep(19.8, 21.4, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.6, 8.2, q.h))); S.r.toneMappingExposure = 1.02 * (1 + .62 * low + .42 * q.night * (1 - low));
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 V.aim = function (x, y, dt, snap) {
