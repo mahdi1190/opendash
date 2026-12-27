@@ -27,7 +27,7 @@ function make(H) {
   // the settee of judgement
   k.group({ x: 3.72, z: -1.72, ry: -.62 }, () => { k.box(2.5, .22, .58, '#7a4a3c', { y: .1, r: .06 }); k.box(2.5, .58, .15, '#86543f', { y: .24, z: -.3, rx: -.1, r: .07 }); for (const s of [-1, 1]) k.box(.17, .4, .6, '#86543f', { x: s * 1.23, y: .1, r: .07 }); for (let i = 0; i < 5; i++) k.ball(.018, G, { x: -.9 + i * .45, y: .6, z: -.2, seg: 6 }); for (const s of [-1, 1]) for (const z of [-.2, .2]) k.cyl(.03, .02, .1, DK, { x: s * 1.1, z }); });
   v.ask = H.board(3.4, .5, { x: 0, y: 3.1, z: -Z + .3, lit: 0 }, 1000); k.box(3.52, .62, .05, OAK, { y: 2.79, z: -Z + .25, r: .015 }); v.rec = H.board(.9, .68, { x: W - .1, y: 1.8, z: -2.9, ry: -PI / 2 }, 360);
-  H.light('#ffd0a0', 12, 0, 3.3, -1.0, 8); H.light('#ffe4bc', 11, -.6, 2.9, -2.3, 5); H.light('#ffb870', 6, 4.6, 2.2, -3.6, 4.5); H.light('#ffb870', 6, -4.6, 2.3, -3.4, 4.5); for (const x of [-2.4, 2.4]) H.lamp(x, 2.6, -2.7, { s: .9 });
+  H.light('#ffd0a0', 8, 0, 3.3, -1.0, 8); H.light('#ffdcb0', 5.5, -.6, 2.9, -2.1, 5); H.light('#ffb870', 6, 4.6, 2.2, -3.6, 4.5); H.light('#ffb870', 6, -4.6, 2.3, -3.4, 4.5); for (const x of [-2.4, 2.4]) H.lamp(x, 2.6, -2.7, { s: .9 });
 }
 const live = () => { const R = vnRound('tailor:1'); return R && R.ph !== 'open' ? R : null; };
 const J0 = (i) => { const c = Math.cos(-.62), s = Math.sin(-.62), x = (i - 1) * .78, z = .04; return [3.72 + x * c + z * s, -1.72 - x * s + z * c]; };
