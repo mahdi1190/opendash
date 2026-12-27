@@ -65,7 +65,7 @@ if (typeof gardenLeapKey === 'function') { const _gdivKey0 = gardenLeapKey; gard
 if (typeof gartActNearby === 'function') {
   const _gdivNear0 = gartActNearby;
   gartActNearby = function () {   // eslint-disable-line no-func-assign
-    const rows = _gdivNear0(), S = typeof _ght !== 'undefined' && _ght.swim; if (!S || !S.on || S.out || _gsea.me || rows.length && !_gdiv.down) return rows;
+    const rows = _gdivNear0(), S = typeof _ght !== 'undefined' && _ght.swim; if (!S || !S.on || S.out || _gsea.me || rows.some(r => !r.note) && !_gdiv.down) return rows;   // (a timetable's notice is no reason not to dive)
     if (!_gdiv.down && _gdivBed(_gw.px, _gw.py) < GSEA_DIVE.least) return rows;
     return [{ key: 'water:dive', act: 'swim', name: 'the water', x: _gw.px, y: _gw.py, stand: null, deg: null, lift: 0, src: 'water', wet: true, words: _gdiv.down ? 'Come up' : 'Dive', run: () => gardenDive() }].concat(_gdiv.down ? [] : rows);
   };
