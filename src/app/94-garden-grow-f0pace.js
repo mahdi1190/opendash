@@ -26,6 +26,7 @@ const GARDEN_PACE = Object.freeze({
     cask: 60, level: 99, coins: 250000, each: 99, decor: 20, mats: 999,
     speed: Object.freeze({ quick: 90, fast: 75, medium: 60, slow: 45, tree: 60, ancient: 90 }),   // (a radish in about ten minutes, a tree in an evening)
   }),
+  stall: Object.freeze({ tier: Object.freeze([.85, 1.15, 1.6]), away: 25, most: 10 }),   // your farm stall: the three prices against what the shops pay; while you are away one caller every so many minutes, at most so many
   rows: Object.freeze({}),
 });
 function gardenAlphaAll() { return ALPHA_ALL; }

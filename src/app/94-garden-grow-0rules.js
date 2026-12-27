@@ -265,6 +265,7 @@ function gardenGrowClean(raw) {
   const pc = list(raw.pc, 4, r => cell(r[0]) && cell(r[1]) && Array.isArray(r[2]) && r[2].length <= 4 && r[2].every(c => typeof c === 'string' && GROW_DISH_RE.test(c))).map(r => [r[0], r[1], r[2].slice()]); if (pc.length) out.pc = pc;
   const tr = list(raw.tr, 3, r => cell(r[0]) && cell(r[1]) && !!text(r[2])).map(r => [r[0], r[1], text(r[2])]); if (tr.length) out.tr = tr;
   const fm = list(raw.fm, 160, r => cell(r[0]) && cell(r[1]) && typeof r[2] === 'string' && /^[0-9a-z]{1,40}$/.test(r[2])).map(r => [r[0], r[1], r[2]]); if (fm.length) out.fm = fm;   // (4.0) hoed soil, runs along a row: 94-garden-grow-f1soil.js
+  const fs = list(raw.fs, 4, r => cell(r[0]) && cell(r[1]) && Array.isArray(r[2]) && r[2].length <= 6 && r[2].every(q => Array.isArray(q) && typeof q[0] === 'string' && /^[a-z]+(:[a-z0-9-]{1,40})?$/.test(q[0]) && int(q[1], 1, 99)) && int(r[3], 0, 2)).map(r => [r[0], r[1], r[2].map(q => [q[0], q[1]]), r[3]]); if (fs.length) out.fs = fs;   // (4.0) what lies on a farm stall: 94-garden-grow-f8stall.js
   return out;
 }
 /** The saved copy is near its size: Phase 5's rows give way (after the lake's and the journal's, before any decoration). */

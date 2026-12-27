@@ -24,7 +24,8 @@ function gardenGrowWire(m) {
   // (G3) the larder and the long table: shelves and their jars, casks and their cards, picnics laid out, trees named (v 3: friends may put a jar up and lay a dish)
   const lw = typeof gardenGrowLarderWire === 'function' ? gardenGrowLarderWire(m) : { sh: [], ck: [] }, pc = typeof gardenGrowPicnicWire === 'function' ? gardenGrowPicnicWire(m) : [], tr = typeof gardenGrowSapWire === 'function' ? gardenGrowSapWire(m) : [];
   const fm = typeof gardenSoilWire === 'function' ? gardenSoilWire(m) : [];   // (4.0, v 4) the soil: friends may hoe, water, weed and feed it
-  return gardenGrowClean(Object.assign({ v: 4, h, hv }, fm.length ? { fm } : {}, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}, lw.sh.length ? { sh: lw.sh } : {}, lw.ck.length ? { ck: lw.ck } : {}, pc.length ? { pc } : {}, tr.length ? { tr } : {}));
+  const fs = typeof gardenStallWire === 'function' ? gardenStallWire(m) : [];   // (4.0) what is out on your farm stall
+  return gardenGrowClean(Object.assign({ v: 4, h, hv }, fm.length ? { fm } : {}, fs.length ? { fs } : {}, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}, lw.sh.length ? { sh: lw.sh } : {}, lw.ck.length ? { ck: lw.ck } : {}, pc.length ? { pc } : {}, tr.length ? { tr } : {}));
 }
 function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
 function gardenGrowVisitAct(t, a, m) {
