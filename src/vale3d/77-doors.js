@@ -44,7 +44,7 @@ function cutOut(k) {
     out.push({ name: q.name, geo: g, pos: B.clone(), quat: new THREE.Quaternion().setFromRotationMatrix(Mx), w: q.w * sx, h: q.h * sy, pz: (q.pz - q.z) * sx, pts: q.pts && q.pts.map(p => [p[0] * sx, p[1] * sy]), ajar: q.ajar || 0, axis: q.axis || 'y', open: q.open, part: q.part, right: q.right, noRoom: q.noRoom });
   } k.I = k.I.filter((_, i) => !gone[i]); k.cuts = null; return out;
 }
-VB.cutOut = cutOut;
+VB.cutOut = cutOut; Promise.resolve().then(() => { VB.Door = Door; });
 /** A kit with parts, made and hung: {g, parts: {lid: door}}. */
 VB.hang = (key, fn, mat) => { const k = new Kit(key); fn(k); const C = cutOut(k) || [], g = new THREE.Group(), parts = {}; g.add(V.mesh(k, mat)); for (const c of C) { const d = parts[c.name] = new Door(c, null); g.add(d.node); } return { g, parts, settle() { g.updateMatrixWorld(true); for (const n in parts) parts[n].settle(); }, away() { if (g.parent) g.parent.remove(g); for (const n in parts) parts[n].gone = true; g.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); } }; };
 

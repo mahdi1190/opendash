@@ -116,7 +116,7 @@ V.cord = (n, color, px) => {
   m.lay = (ax, ay, az, bx, by, bz, sag) => { m._end = [bx, by, bz, sag]; const at = (v, u) => v.set(lerp(ax, bx, u), Math.max(Math.min(ay, by) - .05, lerp(ay, by, u) - Math.sin(clamp(u, 0, 1) * Math.PI) * sag), lerp(az, bz, u)), k = 2 * Math.tan((S.camera.fov || 32) * Math.PI / 360) / Math.max(300, S.h || 900) * (px || 1.7) / 2; for (let i = 0; i < n; i++) { const u = i / (n - 1); at(p, u); at(q, u + .04); q.sub(p); e.copy(S.camera.position).sub(p); const d = e.length(); c.crossVectors(q, e); if (c.lengthSq() < 1e-12) c.set(1, 0, 0); c.normalize().multiplyScalar(d * k); for (let o = 0; o < 2; o++) { const w = o ? 1 : 2.3, a = (o * n + i) * 2; P.setXYZ(a, p.x - c.x * w, p.y - c.y * w, p.z - c.z * w); P.setXYZ(a + 1, p.x + c.x * w, p.y + c.y * w, p.z + c.z * w); } } P.needsUpdate = true; };
   return m;
 };
-V.mesh = (g, mat, o) => { const m = new THREE.Mesh(g instanceof Kit ? g.build() : g, mat || mats.solid); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };
+V.mesh = (g, mat, o) => { const m = new THREE.Mesh(g instanceof Kit ? g.build() : g, mat || g.skin && g.skin() || mats.solid); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };
 
 /* ---------- many of the same thing: every place is kept, only those near the camera are sent to the card ---------- */
 const scatters = V.scatters = [];
