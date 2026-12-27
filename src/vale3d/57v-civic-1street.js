@@ -103,8 +103,8 @@ function people(f, dt, t) {
 }
 V.parts.push({ name: 'civic', build() { CVS.clear(); CVS.slots = null; CVS.plan = null; CVS.beats = null; roomy.clear(); trouble = ''; things.length = 0; },
   frame(dt, t) {
-    if (CVS.off || V.inside && V.inside.on || V.underground || typeof civicReady !== 'function' || !app(() => civicOnMap() && civicReady(), false)) return; const P = window.GardenCity7; if (CVS.plan !== P || !CVS.slots) { if (!V.cityAt || !V.streetAdd) return; CVS.plan = P; CVS.beats = null; roomy.clear(); CVS.clear(); CVS.slots = app(slotsOf, []); CVS.next = 0; }
-    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(nailUp); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); people(f, dt, t);
+    if (CVS.off === 1 || V.inside && V.inside.on || V.underground || typeof civicReady !== 'function' || !app(() => civicOnMap() && civicReady(), false)) return; const P = window.GardenCity7; if (CVS.plan !== P || !CVS.slots) { if (!V.cityAt || !V.streetAdd) return; CVS.plan = P; CVS.beats = null; roomy.clear(); CVS.clear(); CVS.slots = app(slotsOf, []); CVS.next = 0; }
+    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(nailUp); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); if (CVS.off !== 2) people(f, dt, t);
   } });
 if (typeof document !== 'undefined') document.addEventListener('opendash:civic', (e) => { const k = e.detail && e.detail.kind; if (k === 'looks' || k === 'rows' || k === 'begun' || k === 'day') CVS.fresh = 1; });
 }
