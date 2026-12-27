@@ -38,6 +38,12 @@ V.topOf = (x, y) => {
   const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / TP.step), j = Math.round((z - G.z0) / TP.step); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
   return h > TP.none ? h : null;
 };
+/** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
+V.hiddenAt = (x, z, h) => {
+  const c = V.stage.camera.position; let dx = c.x - x, dy = c.y - h, dz = c.z - z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L; for (let s = .22; s < Math.min(L - 1, 9); s += .14 + s * .03) { const a = x + dx * s, b = (z + dz * s) / ZS, g = h + dy * s, t = V.topOf(a, b); if (t != null && t > g + .03) return s * Math.hypot(dx, dz); } return 0;
+};
+/** The same for somebody at p (feet, in the world): both sides of their head are behind things. */
+V.hidden = (p) => { const c = V.stage.camera.position, dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1, rx = dz / l * .15, rz = -dx / l * .15, h = p.y + 1.02; const a = V.hiddenAt(p.x + rx, p.z + rz, h), b = a && V.hiddenAt(p.x - rx, p.z - rz, h); return b ? Math.min(a, b) : 0; };
 /** Room for feet at (x, y)? { h: how high, thin: they stand on something narrow }, or null. */
 V.footing = (x, y) => {
   const c = V.topOf(x, y); if (c == null) return null; let sum = c, n = 1, lost = 0, hi = 0; for (const [dx, dz] of [[.13, 0], [-.13, 0], [0, .13], [0, -.13]]) { const q = V.topOf(x + dx, y + dz / ZS); if (q == null || q < c - .3) { lost++; continue; } if (q > c + .3) { hi++; continue; } sum += q; n++; }
