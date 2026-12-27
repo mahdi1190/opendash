@@ -1,19 +1,19 @@
 /* ============================================================
    SURFACES: what the ground is made of, drawn once by the graphics card while the garden opens (nothing is downloaded).
    One sheet for each stuff, true to scale: a sett is .13 units, a flagstone about .5 by .36, a brick .16 by .08.
-     U.tSurfA  (array)  rgb = the square root of its colour, a = how high it stands
-     U.tSurfB  (array)  rg = which way it slopes, b = how rough, a = a number of its own for every stone, leaf and pebble
+     U.tSurf2  (array, two sheets a stuff)  the first GROUND.n: rgb = the square root of its colour, a = how high it stands
+                                          the next GROUND.n: rg = which way it slopes, b = how rough, a = a number of its own for every stone, leaf and pebble
      V.GROUND    { size: [units a sheet covers], id: {setts: 0, ...}, high: [units from its lowest to its highest] }   V.paintSurfaces(renderer, pixels)
      GLSL_SHEETS  the uniforms and lay(k, place, dx, dy, a, b) for any material that wants them
    ============================================================ */
 const GROUND = V.GROUND = { id: { setts: 0, course: 1, flags: 2, brick: 3, cobble: 4, gravel: 5, earth: 6, soil: 7, turf: 8, litter: 9, sand: 10, shingle: 11, rock: 12, snow: 13, trod: 14 }, n: 15,
   size: [2.56, 2.56, 2.56, 2.56, 2.56, 1.6, 3.2, 2.4, 2, 2, 2.4, 2, 4.8, 4, 2.4], high: [.017, .017, .012, .010, .030, .022, .030, .060, .035, .022, .012, .034, .22, .030, .050] };
-U.tSurfA = { value: null }; U.tSurfB = { value: null };
+U.tSurf2 = { value: null };
 const GLSL_SHEETS = V.GLSL_SHEETS = `
 precision highp sampler2DArray;
-uniform sampler2DArray tSurfA, tSurfB;
+uniform sampler2DArray tSurf2;   /* (colour and height of every stuff, then its slopes and roughness, in one stack: the ground has no room for two) */
 const float SHEET[15] = float[15](${GROUND.size.map(v => v.toFixed(2)).join(',')});
-void lay(int k, vec2 q, vec2 gx, vec2 gy, out vec4 a, out vec4 b){ float s = 1. / SHEET[k]; a = textureGrad(tSurfA, vec3(q * s, float(k)), gx * s, gy * s); a.rgb *= a.rgb; b = textureGrad(tSurfB, vec3(q * s, float(k)), gx * s, gy * s); b.rg = (b.rg - .5) * 2.; }
+void lay(int k, vec2 q, vec2 gx, vec2 gy, out vec4 a, out vec4 b){ float s = 1. / SHEET[k]; a = textureGrad(tSurf2, vec3(q * s, float(k)), gx * s, gy * s); a.rgb *= a.rgb; b = textureGrad(tSurf2, vec3(q * s, float(k + ${GROUND.n})), gx * s, gy * s); b.rg = (b.rg - .5) * 2.; }
 `;
 {
 const DRAW = `
@@ -83,23 +83,23 @@ const FULL = 'out vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy,
 let sheets = null, job = null;
 /* until the sheets are drawn (a second or so, behind the way in) every stuff is one plain colour */
 const PLAIN = [[.20, .19, .18], [.18, .17, .16], [.21, .19, .16], [.27, .12, .08], [.18, .17, .15], [.22, .19, .15], [.20, .14, .09], [.09, .06, .04], [.17, .17, .17], [.18, .10, .05], [.48, .39, .27], [.25, .23, .20], [.20, .19, .17], [.80, .82, .86], [.72, .75, .79]];
-function plain() { const t = (f) => { const d = new Uint8Array(GROUND.n * 4); for (let k = 0; k < GROUND.n; k++) for (let c = 0; c < 4; c++) d[k * 4 + c] = f(k, c) * 255; const x = new THREE.DataArrayTexture(d, 1, 1, GROUND.n); x.format = THREE.RGBAFormat; x.needsUpdate = true; return x; }; U.tSurfA.value = t((k, c) => (c < 3 ? Math.sqrt(PLAIN[k][c]) : .5)); U.tSurfB.value = t((k, c) => [.5, .5, .85, .5][c]); }
+function plain() { const t = (f) => { const d = new Uint8Array(GROUND.n * 8); for (let k = 0; k < GROUND.n * 2; k++) for (let c = 0; c < 4; c++) d[k * 4 + c] = f(k, c) * 255; const x = new THREE.DataArrayTexture(d, 1, 1, GROUND.n * 2); x.format = THREE.RGBAFormat; x.needsUpdate = true; return x; }; U.tSurf2.value = t((k, c) => (k >= GROUND.n ? [.5, .5, .85, .5][c] : c < 3 ? Math.sqrt(PLAIN[k][c]) : .5)); }
 /** Draws every sheet at R x R pixels, a sheet a frame, as soon as the card has its programs ready (one small one a stuff, made side by side: never a wait). Again only when the graphics setting asks for another size. GROUND.ready is true when they are there. */
 V.paintSurfaces = function (r, R) {
-  if (job && job.R === R || !job && sheets && sheets.R === R && sheets.r === r) return; if (!U.tSurfA.value) plain(); if (job) job.off = true;
+  if (job && job.R === R || !job && sheets && sheets.R === R && sheets.r === r) return; if (!U.tSurf2.value) plain(); if (job) job.off = true;
   const set = (t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = Math.min(R > 256 ? 8 : 4, r.capabilities.getMaxAnisotropy()); t.generateMipmaps = false; return t; }, me = job = { R, r, k: 0, t0: performance.now(), off: false, go: false };
   const M = (f, u) => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULL, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }); m.onBeforeCompile = () => { /* nothing of the garden's own light goes in here */ }; return m; };
   me.tmp = new THREE.WebGLRenderTarget(R, R, { count: 2, type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping }); me.tex = { tA: { value: me.tmp.textures[0] }, tB: { value: me.tmp.textures[1] }, uPx: { value: 1 / R }, uS: { value: 1 } };
-  me.a = new THREE.WebGLArrayRenderTarget(R, R, GROUND.n, { depthBuffer: false }); me.b = new THREE.WebGLArrayRenderTarget(R, R, GROUND.n, { depthBuffer: false }); set(me.a.texture); set(me.b.texture); me.ca = M(CPA, me.tex); me.cb = M(CPB, me.tex); me.cam = new THREE.Camera();
+  me.a = new THREE.WebGLArrayRenderTarget(R, R, GROUND.n * 2, { depthBuffer: false }); set(me.a.texture); me.ca = M(CPA, me.tex); me.cb = M(CPB, me.tex); me.cam = new THREE.Camera();
   const geo = me.geo = new THREE.PlaneGeometry(2, 2), sc = me.sc = new THREE.Scene(), add = (m) => { const q = new THREE.Mesh(geo, m); q.frustumCulled = false; q.visible = true; sc.add(q); return q; }; me.q = GROUND.size.map((size, k) => add(M(DRAW.replace('uniform int uK;', '').replace(/\buK\b/g, String(k)), { uT: { value: size }, uPx: { value: 1 / R } }))); me.qa = add(me.ca); me.qb = add(me.cb);
   const was = r.getRenderTarget(); r.setRenderTarget(me.tmp); const p = r.compileAsync ? r.compileAsync(sc, me.cam) : Promise.resolve(); r.setRenderTarget(was); GROUND.t0 = performance.now() - me.t0; p.then(() => { me.go = true; GROUND.t1 = performance.now() - me.t0; const tick = () => { V.paintStep(); if (job === me) setTimeout(tick, 0); }; tick(); });
 };
 /** One sheet at a time, between other work. */
 V.paintStep = function () {
   const J = job; if (!J) return; if (J.off) { drop(J); return; } if (!J.go) return; const r = J.r, k = J.k++, R = J.R, was = r.getRenderTarget(), sh = r.shadowMap.autoUpdate, au = r.autoClear; r.shadowMap.autoUpdate = false; r.autoClear = false; const go = (q, to, n) => { for (const c of J.sc.children) c.visible = c === q; r.setRenderTarget(to, n); r.render(J.sc, J.cam); };
-  J.tex.uS.value = GROUND.high[k] * R / (2 * GROUND.size[k]); J.a.texture.generateMipmaps = J.b.texture.generateMipmaps = k === GROUND.n - 1; go(J.q[k], J.tmp, 0); go(J.qa, J.a, k); go(J.qb, J.b, k); r.setRenderTarget(was); r.shadowMap.autoUpdate = sh; r.autoClear = au;
-  if (J.k < GROUND.n) return; const old = sheets; if (!old) { U.tSurfA.value.dispose(); U.tSurfB.value.dispose(); } U.tSurfA.value = J.a.texture; U.tSurfB.value = J.b.texture; sheets = { R, r, a: J.a, b: J.b }; if (old) { old.a.dispose(); old.b.dispose(); } J.a = J.b = null; drop(J); job = null; GROUND.ready = true; GROUND.ms = performance.now() - J.t0;
+  J.tex.uS.value = GROUND.high[k] * R / (2 * GROUND.size[k]); J.a.texture.generateMipmaps = false; go(J.q[k], J.tmp, 0); go(J.qa, J.a, k); J.a.texture.generateMipmaps = k === GROUND.n - 1; go(J.qb, J.a, k + GROUND.n); r.setRenderTarget(was); r.shadowMap.autoUpdate = sh; r.autoClear = au;
+  if (J.k < GROUND.n) return; const old = sheets; if (!old) U.tSurf2.value.dispose(); U.tSurf2.value = J.a.texture; sheets = { R, r, a: J.a }; if (old) old.a.dispose(); J.a = null; drop(J); job = null; GROUND.ready = true; GROUND.ms = performance.now() - J.t0;
 };
-function drop(J) { J.tmp.dispose(); J.geo.dispose(); for (const c of J.sc.children) c.material.dispose(); if (J.a) { J.a.dispose(); J.b.dispose(); } }
-V.dropSurfaces = () => { if (job) { drop(job); job = null; } if (sheets) { sheets.a.dispose(); sheets.b.dispose(); sheets = null; } U.tSurfA.value = U.tSurfB.value = null; GROUND.ready = false; };
+function drop(J) { J.tmp.dispose(); J.geo.dispose(); for (const c of J.sc.children) c.material.dispose(); if (J.a) J.a.dispose(); }
+V.dropSurfaces = () => { if (job) { drop(job); job = null; } if (sheets) { sheets.a.dispose(); sheets = null; } U.tSurf2.value = null; GROUND.ready = false; };
 }
