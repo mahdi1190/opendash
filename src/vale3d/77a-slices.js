@@ -5,7 +5,7 @@
      V.sliceTest(ids?)   every model made whole and made in slices, compared corner by corner: the ids that differ. Those belong in WHOLE below.
    ============================================================ */
 {
-const PAUSE = V.PAUSE = { pause: 1 }, NOT = new Set(['constructor', 'group', 'part', 'crook', '_mat', 'build', 'skin']), WHOLE = V.sliceWhole = new Set([]), HOLD = new Set(['sl', 'm', 'R', 'stack']);
+const PAUSE = V.PAUSE = { pause: 1 }, NOT = new Set(['constructor', 'group', 'part', 'crook', '_mat', 'build', 'skin']), WHOLE = V.sliceWhole = new Set([]), HOLD = new Set(['sl', 'm', 'R', 'stack', 'hands']);
 /* What one piece did to the kit: how long it made the long lists (they stay as they are between the goes, so starting again lays nothing twice), and whatever else it left changed.
    A builder that looks into the long lists itself, between two pieces, would find them too full the next time round: such a one is begun again in the plain way (RAW), where every piece lays its own part again. */
 const BIG = ['P', 'N', 'C', 'G', 'I', 'S4'], isBig = new Set(BIG), RAW = V.sliceRaw = new Map(), AGAIN = { again: 1 };
@@ -25,7 +25,7 @@ const late = (s, L) => s.ran && (L.every ? s.ran >= L.every : performance.now() 
 /** One new piece, whatever it is; its record. */
 const fresh = (k, s, L, fn, rec) => { if (late(s, L)) throw PAUSE; if (!s.ran++) s.from = performance.now(); const t0 = s.thrown; s.deep = 1; try { rec(fn); } finally { s.deep = 0; } const r = L.recs[L.recs.length - 1]; r.r = s.thrown - t0; s.i++; return r; };
 let W = null; const teach = () => { W = Object.create(Kit.prototype); for (const n of Object.getOwnPropertyNames(Kit.prototype)) { if (NOT.has(n) || typeof Kit.prototype[n] !== 'function') continue; W[n] = function (...a) {
-  const f = Kit.prototype[n], s = this.sl; if (!s || s.deep) return f.apply(this, a); for (const q of a) if (typeof q === 'function') return f.apply(this, a);
+  const s = this.sl, f = this.hands && this.hands[n] || Kit.prototype[n]; if (!s || s.deep) return f.apply(this, a); for (const q of a) if (typeof q === 'function') return f.apply(this, a);
   const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; again(this, r, L.len); return r.back; }
   return fresh(this, s, L, () => f.apply(this, a), (go) => { const was = mark(this), back = go(); L.recs.push({ r: 0, back, d: did(this, was, L.log) }); }).back;
 }; } };
@@ -34,16 +34,18 @@ V.asOne = (k, fn) => {
   const s = k.sl; if (!s || s.deep) { fn(); return; } const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; for (const [n, v] of r.all) k[n] = Array.isArray(v) ? v.slice() : v; for (const n in r.len) L.len[n] = r.len[n]; return; }
   fresh(k, s, L, fn, (go) => { go(); const rec = { r: 0, all: [], len: {} }; for (const n of Object.keys(k)) { if (HOLD.has(n)) continue; const v = k[n]; if (L.log && isBig.has(n)) { if (v) { L.log[n] = v; rec.len[n] = v.length; } } else rec.all.push([n, Array.isArray(v) ? v.slice() : v]); } L.recs.push(rec); });
 };
+/** A maker with a hand of its own (every piece a shade crooked, every colour weathered): H { raw, box, cyl } stand in for the kit's until V.hands(k, null). They call Kit.prototype's; what they keep from piece to piece must be a plain number on the kit. */
+V.hands = (k, H) => { if (k.sl) k.hands = H; else if (H) Object.assign(k, H); else for (const n of ['raw', 'box', 'cyl']) delete k[n]; };
 /** One go at the model: the finished kit, or it throws PAUSE. L: what is kept between the goes { until, every }. */
 V.sliceMake = (L, id, o) => {
   if (L.fin) { const k = L.fin; L.fin = null; L.id = null; return k; } if (!W) teach();
   const seed = id + (o && o.seed || ''); if (!L.k || L.id !== seed) { L.k = new Kit(seed); Object.setPrototypeOf(L.k, W); L.id = seed; L.kind = id; L.recs = []; L.base = mark(L.k); L.log = RAW.has(id) ? null : {}; }
   L.raw = '';
-  const k = L.k, dice = rng(seed || 'kit'), s = { L, i: 0, deep: 0, ran: 0, thrown: 0, dice, from: 0 }; delete k.sl; for (const n of BIG) { const d = Object.getOwnPropertyDescriptor(k, n); if (d && d.get) Object.defineProperty(k, n, { configurable: true, enumerable: true, writable: true, value: [] }); } for (const n of Object.keys(k)) if (!HOLD.has(n)) { if (n in L.base) k[n] = typeof L.base[n] === 'number' && Array.isArray(k[n]) ? [] : L.base[n]; else delete k[n]; }
+  const k = L.k, dice = rng(seed || 'kit'), s = { L, i: 0, deep: 0, ran: 0, thrown: 0, dice, from: 0 }; delete k.sl; delete k.hands; for (const n of BIG) { const d = Object.getOwnPropertyDescriptor(k, n); if (d && d.get) Object.defineProperty(k, n, { configurable: true, enumerable: true, writable: true, value: [] }); } for (const n of Object.keys(k)) if (!HOLD.has(n)) { if (n in L.base) k[n] = typeof L.base[n] === 'number' && Array.isArray(k[n]) ? [] : L.base[n]; else delete k[n]; }
   if (L.log) lists(k, L); else L.len = {}; k.m.identity(); k.stack = []; k.sl = s; k.R = () => { s.thrown++; return dice(); };
   const go = (q) => (MODELS[id] || MODELS.crate)(q, Object.assign({ w: 1, d: .8, id }, o));
   try { go(k); } catch (e) { if (e === AGAIN || e === PAUSE && L.raw) { RAW.set(id, L.raw); L.k = L.recs = L.log = null; throw PAUSE; } if (e === PAUSE && Object.keys(k).some(n => n !== 'R' && !isBig.has(n) && typeof k[n] === 'function')) { WHOLE.add(id); L.k = L.recs = L.log = null; const w = new Kit(seed); go(w); return w; } throw e; }   // (one that paints its pieces in its own way is small: made whole)
-  delete k.sl; plain(k); Object.setPrototypeOf(k, Kit.prototype); L.k = L.recs = L.log = null;
+  delete k.sl; delete k.hands; plain(k); Object.setPrototypeOf(k, Kit.prototype); L.k = L.recs = L.log = null;
   if (s.ran && !L.every && performance.now() > L.until) { L.fin = k; throw PAUSE; } return k;
 };
 const sum = (a) => { let h = a.length; for (let i = 0; i < a.length; i++) h = Math.imul(h ^ Math.round((a[i] || 0) * 1e4), 16777619) + i | 0; return h; };
