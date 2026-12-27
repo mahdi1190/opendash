@@ -3,7 +3,7 @@
      V.fin.put(body, o)     one fish for this picture (call it again every frame): o = { x, y, z, yaw, pitch, roll, len, look, ph (tail beat, radians), amp (how wide), bend (turning), glow }
                             nose along +x at yaw 0, the same as V.fish(). body: slim deep koi fancy long eel shark dolphin whale
      V.fin.look(a, b, c, pattern, glow)   colours (back and side, belly or second, fins or marks) made ready once; pattern: none stripe bars spots patches scales speckle belly waves glow
-     V.fin.lookOf(id)       the look and body of a fish of the catalogue: { body, look } (body null: it has no swimming body here, use V.fish(id))
+     V.fin.lookOf(id, variant)  the look and body of a fish of the catalogue: { body, look, scale } (body null: it has no swimming body here, use V.fish(id))
      V.fin.long(cm)         how long a fish of so many centimetres is drawn in the water
    Fish cast real shadows on the bed. Water laid over them (10b-water.js) does the rest.
    ============================================================ */
@@ -56,8 +56,10 @@ const _c = new THREE.Color(), rgb3 = (h) => { _c.set(h); return [_c.r, _c.g, _c.
 /* nothing in the water is paper white: the brightest colour is brought down a little */
 const calm = (q) => { const m = Math.max(q[0], q[1], q[2]), k = m > .78 ? .78 / m : 1; return q.map(v => Math.max(.012, v * k)); };
 FN.look = (a, b, c, p, glow) => ({ a: calm(rgb3(a)), b: calm(rgb3(b || a)), c: calm(rgb3(c || b || a)), p: PAT[p] || 0, glow: glow || 0 });
+/* a variant's colours over the kind's own */
+const blend2 = (a, b, k) => '#' + _c.set(a).lerp(new THREE.Color(b), k).getHexString(), tinted = (l, W) => Object.assign({}, l, W.c ? { c: blend2(l.c, W.c, Math.max(.5, W.mix || .5)) } : 0, W.c2 ? { c2: blend2(l.c2 || l.c, W.c2, W.mix2 || .6) } : 0);
 const BODY_OF = { slim: 'slim', round: 'deep', fancy: 'fancy', koi: 'koi', carp: 'koi', eel: 'eel', loach: 'eel', pike: 'long', needle: 'long', sturgeon: 'shark', paddle: 'shark', cat: 'koi', herring: 'slim', goby: 'slim', flat: 'deep', tall: 'deep', disc: 'deep', hump: 'deep', chunky: 'deep', torpedo: 'slim', shark: 'shark' }, LK = new Map();
-FN.lookOf = (id) => { let q = LK.get(id); if (!q) { let l = null; try { const d = gardenFishDef(id); l = d && d.look; } catch (e) { l = null; } q = { body: l ? BODY_OF[l.s] || null : 'slim', look: l ? FN.look(l.c, l.c2, l.c3 || l.c2, l.p, /glow|ghost|stars/.test(l.p) || /^ghost-/.test(id) ? .5 : 0) : FN.look('#8aa4b4', '#e8e4d4', '#4a5a64', 'stripe'), s: l && l.s || '' }; LK.set(id, q); } return q; };
+FN.lookOf = (id, v) => { const key = v ? id + '|' + v : id; let q = LK.get(key); if (!q) { let l = null, W = null; try { const d = gardenFishDef(id); l = d && d.look; const g = v && gardenVariantDef(v); if (g && l) { W = g.look; l = tinted(l, W); } } catch (e) { l = l || null; } q = { body: l ? BODY_OF[l.s] || null : 'slim', look: l ? FN.look(l.c, l.c2, l.c3 || l.c2, l.p, /glow|ghost|stars/.test(l.p) || /^ghost-/.test(id) ? .5 : 0) : FN.look('#8aa4b4', '#e8e4d4', '#4a5a64', 'stripe'), s: l && l.s || '' }; if (W) { q.scale = W.scale || 1; if (W.water && (W.water.aura || W.water.spark)) q.look.glow = Math.max(q.look.glow, W.water.aura ? .55 : .15); } LK.set(key, q); } return q; };
 FN.long = (cm) => clamp(.30 + Math.pow(Math.max(4, cm || 20), .62) * .066, .42, 2.3);
 let stamp = -1;
 FN.put = (body, o) => {

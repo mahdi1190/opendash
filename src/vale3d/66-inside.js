@@ -68,7 +68,7 @@ function reelIn(r) { if (!r || !r.bob) return; IN.set2.remove(r.bob.g, r.bob.lin
 /** A line out over a room's water, yours or a friend's: the float where the game says it is, and the line from the rod's tip. */
 function roomLine(F, me, t) {
   if (!F) { if (me.bob) me.bob.g.visible = me.bob.line.visible = false; return; } if (!me.bob) { const k = new Kit('rbob'), g = new THREE.Group(); k.ball(.05, '#f7f1e4', { y: -.02 }); k.ball(.051, '#d8452e', { sy: .8 }); g.add(V.mesh(k, mats.room)); const line = V.cord(12); IN.set2.add(g, line); me.bob = { g, line }; }
-  const B = me.bob, at = IN.sp.sp.at(F.x, F.y, 0), bite = /bite|hook|strike|nibble/.test(F.state); B.g.visible = B.line.visible = true; B.g.position.set(at.x, at.y - .02 + Math.sin(t * 2.4) * .012 - (bite ? .04 + Math.sin(t * 22) * .03 : 0), at.z); const tip = V.rodTip, h = me.a.held.R; if (tip && h) { v1.set(...(Array.isArray(tip) ? tip : [tip.x, tip.y, tip.z])); h.localToWorld(v1); } else { v1.copy(me.a.root.position); v1.y += 1.3; }
+  const B = me.bob, at = IN.sp.sp.at(F.x, F.y, 0), bite = /bite|hook|strike/.test(F.state) || F.nibble > 0; B.g.visible = B.line.visible = true; B.g.position.set(at.x, at.y - .02 + Math.sin(t * 2.4) * .012 - (bite ? .04 + Math.sin(t * 22) * .03 : 0), at.z); const tip = V.rodTip, h = me.a.held.R; if (tip && h) { v1.set(...(Array.isArray(tip) ? tip : [tip.x, tip.y, tip.z])); h.localToWorld(v1); } else { v1.copy(me.a.root.position); v1.y += 1.3; }
   B.line.lay(v1.x, v1.y, v1.z, at.x, B.g.position.y + .08, at.z, .18);
 }
 /** The rod in somebody's hand while their line is out, and the line itself. */
