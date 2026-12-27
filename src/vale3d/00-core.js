@@ -18,10 +18,14 @@ function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); 
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 /** Everything that builds a little each frame draws on one purse, so that five builders busy at once do not each take their fill of the same frame.
     const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same) */
-const PURSE = { frame: -1, left: 0, hungry: new Map() };
-V.mayTake = (who, ms, wait) => { // (wait: after how many frames with nothing it is let in all the same, 8 when not said)
-  PURSE.who = who; if (!V.playing || V.frame < 90) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = 4.5; } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8)) return 0; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
+const PURSE = { frame: -1, left: 0, hungry: new Map(), x: 1e9, z: 0, rush: 0 };
+/* arrived somewhere far off (a ride, a door, a jump): for some seconds what stands there matters more than an even picture */
+const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = Math.hypot(f.x - PURSE.x, f.z - PURSE.z); PURSE.x = f.x; PURSE.z = f.z; if (d > 26) PURSE.rush = now + 6500; return now < PURSE.rush ? 15 : 4.5; };
+V.rushing = () => performance.now() < PURSE.rush;
+V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.frame < 90) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8)) return 0; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
 V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
+/** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
+V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
 /* ---------- a thing that has not moved is not worked out again ---------- */
 /* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
