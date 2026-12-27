@@ -6,7 +6,7 @@
    ============================================================ */
 {
 const C = V.rooms3, IN = V.inside, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
-const POSE = { sit: 'chair', sitwrite: 'chairwrite', sitmend: 'chairmend', sitread: 'chairread', sitdrink: 'chairdrink', siteat: 'chaireat', nod: 'nod', lie: 'abed', warm: 'warm', look: 'gaze', stir: 'stir', counter: 'counter', hammer: 'hammer', lean: 'lean', idle: 'idle' }, HOLD = { sitread: 'book', sitdrink: 'mug' };
+const POSE = { sit: 'chair', sitwrite: 'chairwrite', sitmend: 'chairmend', sitread: 'chairread', sitdrink: 'chairdrink', siteat: 'chaireat', nod: 'nod', lie: 'abed', warm: 'warm', look: 'gaze', stir: 'stir', counter: 'counter', hammer: 'hammer', lean: 'lean', idle: 'idle', standdrink: 'drink' }, HOLD = { standdrink: 'mug', sitread: 'book', sitdrink: 'mug' };
 V.POSES.gaze = V.POSES.gaze || { ex: 'calm', f(A, t, a) { V.reach(A, a, 'R', [-.12, .1, -.1], -.9); V.reach(A, a, 'L', [.1, .1, -.1], .9); A.hy = Math.sin(t * .22 + a.seed) * .4; A.hx = -.03; A.lRx = -.12; A.sR = .3; A.kR = .2; } };
 const tool = (id) => { let m = null; try { m = V.tool(id); } catch (e) { m = null; } return m; };
 C.folkSync = (R, st) => { R.want = st; };
