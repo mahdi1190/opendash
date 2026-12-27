@@ -23,20 +23,20 @@ function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (windo
 const M6_N = 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
 function _m6Data() {
   if (_m6.L) return _m6.L;
-  const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
+  const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, gone = gardenWaysGone(), L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
   for (const l of D.layers) { L.sdf[l.sheet] = gardenIslandUnpack(l.sdf, n); L.h[l.sheet] = gardenIslandUnpack(l.h, n); }
   L.full = L.sdf[0];
   // everything that stands, as the round or turned box of its own model's foot
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.round ? 'round' : 'box' }]);
   for (const r of T.rows.concat(more)) {
-    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
+    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || r[5] && gone.has(r[5]) || K.body === 'none' && use !== 2) continue;
     const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
     const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', h: K.h || 0, kind, id: r[5] || '' };
     const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
   const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
-  L.links = D.links.map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
+  L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
 }
 /** A field between its samples (cells to the edge of where you may go; under 0: not there). */
 function _m6Sdf(F, x, y) {
@@ -47,6 +47,8 @@ function _m6Sdf(F, x, y) {
    from the models, in place of the map's half-cell field of them. {floors: {patch id: {parts}|"map"}, links: {id: {a?, b?, ask?}}}
    A part: {line: [[x, y, h], ...], w}, {box: [x, y, w, d, turn], h}, {ring: [x, y, r0, r1], h}, {at, rx, ry, core, h}; bare: the model draws it. ---------- */
 function _m6Floors() { try { return window.GardenFloors6 || {}; } catch (e) { return {}; } }
+/** The ways taken out of the map since it was made (links: {id: {drop: 1}}): no way, no ladder, nothing in the road. Their rows stay in the list, for unnamed things are called by their place in it. */
+function gardenWaysGone() { const X = _m6Floors().links || {}; return new Set(Object.keys(X).filter(k => X[k].drop)); }
 /** Every overhead floor's parts, the built ones in place of the map's: what is drawn, and what is walked on. */
 function gardenHighParts() { const F = _m6Floors().floors || {}; return gardenIslandData().layers.filter(l => l.sheet === 2).flatMap(l => l.patches).map(P => ({ id: P.id, look: P.look, parts: (F[P.id] && F[P.id].parts) || P.parts, built: !!F[P.id] })); }
 function _m6HighMake(L, X) {
