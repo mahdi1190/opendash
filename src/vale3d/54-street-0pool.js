@@ -145,14 +145,16 @@ function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(s
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
 /** Called by the map for a kind of ours (71-map.js mapBuild): a group with an unseen stand-in and its moving parts; the page draws the rest. */
-V.poolBuild = (kind, o) => {
+V.poolBuild = (kind, o, live) => {
   const K = ST.K[kind]; if (!K || ST.off) return null; const sh = shapeOf(K, o); shapeAt(sh, 2); const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
   if (K.parts) { parts = K.parts(o).map(p => { const n = p.mesh; n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); }
-  ST.live.push({ K, sh, m, g, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
+  ST.live.push({ K, sh, m, g, live, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
 };
 V.streetHas = (kind) => !!ST.K[kind] && !!ST.K[kind].named;
 V.streetAdd = (kind, a) => { const K = ST.K[kind]; if (!K) return null; const r = { K, sh: shapeOf(K, a), m: null, g: null, inst: -1, page: null, l: -1, on: true, mat: new THREE.Matrix4(), t: .94 + h32(a.id || kind + a.x + a.z) % 100 / 800 }, H = { rec: r, move(q) { r.mat.compose(new THREE.Vector3(q.x || 0, q.y || 0, q.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(q.rx || 0, q.ry || 0, q.rz || 0)), new THREE.Vector3(q.s || 1, q.s || 1, q.s || 1)); r.moved = ST.dirty = true; return H; }, show(on) { r.on = !!on; ST.dirty = true; return H; }, drop() { r.gone = true; ST.dirty = true; } }; ST.live.push(r); return H.move(a); };
 const off = (r) => { if (r.inst >= 0) { r.page.m.deleteInstance(r.inst); r.page.n--; r.page.at = V.t || 0; r.inst = -1; r.page = null; r.l = -1; } };
+/** Things of the garden may be carried, dropped in or shaken: they are followed. */
+const follow = () => { for (const r of ST.live) if (r.live && r.mat && r.g.parent) { const a = r.mat.elements, b = r.m.matrixWorld.elements; for (let i = 0; i < 16; i++) if (Math.abs(a[i] - b[i]) > 1e-4) { r.mat.copy(r.m.matrixWorld); r.moved = ST.dirty = true; break; } } };
 const _p = new THREE.Vector3();
 /** Who is drawn, and how finely: by how large it stands in the picture. */
 ST.refresh = () => {
@@ -170,7 +172,7 @@ ST.work = (ms) => { if (!job && !ST.jobs.length) return; const t0 = performance.
 /* the light each lamp throws on the ground: the list 80-air.js made knows lamps by their name alone */
 const lampsOwn = () => { const rows = V.map6 && V.map6.rows, L = V.lamps; if (!rows || !L || ST.lit === rows) return; ST.lit = rows; const mine = rows.filter(q => ST.K[q.kind]), soon = new Set(); for (const q of mine) { const sh = shapeOf(ST.K[q.kind], q); if (!sh.g[2] && !soon.has(sh)) { soon.add(sh); ST.jobs.push({ sh, l: 2, d: -1 }); } } const at = new Set(mine.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2))); for (let i = L.length - 1; i >= 0; i--) if (!L[i].floor && at.has(L[i].x.toFixed(2) + ',' + L[i].y.toFixed(2))) L.splice(i, 1); for (const q of mine) { const K = ST.K[q.kind]; if (!K.lamp || q.floor) continue; const a = -(q.turn || 0) * Math.PI / 180, z = K.lamp[3] || 0, n = V.lamp(q.x + Math.sin(a) * z, q.y + Math.cos(a) * z / ZS, K.lamp[0], K.lamp[1], K.lamp[2]); if (K.lamp[4]) n.k = K.lamp[4]; } };
 const _was = new THREE.Vector3(1e9, 0, 0); let next = 0;
-V.parts.push({ name: 'street', build() { ST.own(); for (const p of ST.pages) p.m.dispose(); ST.pages.length = 0; ST.shapes.clear(); ST.jobs.length = 0; job = null; ST.live = ST.live.filter(r => !r.g); for (const r of ST.live) { r.inst = -1; r.page = null; r.l = -1; r.sh = shapeOf(r.K, r.sh.o); } ST.lit = null; ST.dirty = true; }, frame(dt, t) { lampsOwn(); ST.work(V.playing ? 3 : 14); const c = V.stage.camera.position; if (ST.dirty || t > next || _was.distanceToSquared(c) > .4) { next = t + .35; _was.copy(c); ST.refresh(); } } });
+V.parts.push({ name: 'street', build() { ST.own(); for (const p of ST.pages) p.m.dispose(); ST.pages.length = 0; ST.shapes.clear(); ST.jobs.length = 0; job = null; ST.live = ST.live.filter(r => !r.g); for (const r of ST.live) { r.inst = -1; r.page = null; r.l = -1; r.sh = shapeOf(r.K, r.sh.o); } ST.lit = null; ST.dirty = true; }, frame(dt, t) { lampsOwn(); follow(); ST.work(V.playing ? 3 : 14); const c = V.stage.camera.position; if (ST.dirty || t > next || _was.distanceToSquared(c) > .4) { next = t + .35; _was.copy(c); ST.refresh(); } } });
 /** What is drawn now, for the curious. */
 ST.count = () => { let n = 0, tris = 0; for (const r of ST.live) if (r.inst >= 0) { n++; tris += r.sh.g[r.l].tris; } return { things: ST.live.length, drawn: n, tris, pages: ST.pages.length, shapes: ST.shapes.size, jobs: ST.jobs.length, verts: ST.pages.map(p => p.m._nextVertexStart) }; };
 }
