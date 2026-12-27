@@ -77,9 +77,9 @@ NESSA: I can't ask you. I'm telling you I've noticed it.
 @photo quay-roll
 @cam wide nessa 1.4
 NESSA: Now I'm going to look at the sea for a minute and a half. I'd be obliged if nobody touched anything I'd have to write down.
-@go nessa -1.9 -.55 1.2
+@go nessa -2.2 .95 1.2
 @wait 1
-@face nessa mwater
+@face nessa -2.2
 @pose nessa folded
 @search quay-look
 @cast dray -4.6 1.2 idle
@@ -201,7 +201,7 @@ PLUMM: Evening. Lost something?
 PLUMM: I'm going to stand at that front door, and have a whistle. I like a whistle. If I stop, it's because somebody I know's coming up the steps.
 @go plumm -3.6 1.7 3
 @wait .8
-@cam two dav 1.8
+@cam close dav 2.4
 @face dav me
 ~ They've taken his laces, his belt and his gloves. He's got his hands round his knees, with the tape still on them, going grey.
 DAV: Is it raining?
@@ -238,7 +238,7 @@ DAV: Sergeant's desk's behind you. I'm only saying. It's a boring room, you lear
   @find ringbook
   @regard plumm 2
 ?else
-  @cam two dav 1.4
+  @cam close dav 2
   DAV: Got it?
   ?c:ringbook
     ~ You hold up the ring book. He shuts his eyes. He's got the longest eyelashes you've ever seen on a man who's been hit that often.
@@ -256,7 +256,7 @@ DAV: Tell Mam it's fine in here. Tell her there's a window.
 ~ There isn't a window.
 `);
 
-crScene('quay-4', { title: 'One third', place: 'cr-pawn', back: 'cr-shop', hour: 11, who: ['delphine', 'jory'], skip: 'Sergeant Dray pawned a dead man\u2019s pencil the morning after. And the knife was ground by Jory Fenn, for the Land Company\u2019s own store: number 7.', flags: { quayknife: 'found' }, done: () => { if (crGet('f.pencil') == null) _crPut('f.pencil', 'shown'); } }, `
+crScene('quay-4', { title: 'One third', place: 'cr-pawn', back: 'cr-pawn', hour: 11, who: ['delphine', 'jory'], skip: 'Sergeant Dray pawned a dead man\u2019s pencil the morning after. And the knife was ground by Jory Fenn, for the Land Company\u2019s own store: number 7.', flags: { quayknife: 'found' }, done: () => { if (crGet('f.pencil') == null) _crPut('f.pencil', 'shown'); } }, `
 @cast delphine -.9 -1.9 read
 @cast jory 1.4 .4 look
 @me
@@ -334,6 +334,7 @@ LEONIE: He had it at breakfast. He did the crossword with it, and he told me one
 @cam close marta 1.4
 @face marta me
 MARTA: I'm so sorry. Are you with Mrs Pell? I'm asked to say that the Company has found some... that there was a sum. From the petty cash.
+@cam two leonie 1.4
 @face leonie marta
 LEONIE: Edgar.
 MARTA: I'm asked to say it.
@@ -365,16 +366,17 @@ LEONIE: He'd found something. He wouldn't say what. He said, "It's only arithmet
 ]
 @cam two marta 1.4
 MARTA: I'll make some coffee. It takes me four minutes. It's along the passage. It takes me four minutes, and there's nobody here until Mr Crimm comes back from the store.
-@go marta 3.3 2.0 3
 @off leonie
-@wait 1
+@go marta 3.6 1.9 4.5
+@wait 3.4
+@off marta
 @search quay-office
 @snd step
 @cast crimm 3.2 1.9 idle
 @go crimm 1.4 .2 3
 @cam two crimm 1.4
 CRIMM: Afternoon. Is somebody seeing to you?
-~ A big man in a good heavy coat, with his cap in his hand. He's got a soft voice. He stands on the carpet as if he might mark it.
+~ A big man in a good heavy coat. He's got a soft voice, and wet boots. He stands on the carpet as if he might mark it.
 CRIMM: You'll have come about Pell. Terrible thing. I liked him. He used to hold the door for me, and I'm the bailiff.
 @cam close crimm 1.4
 [ "Were you working on Tuesday night, Mr Crimm?"
@@ -411,7 +413,7 @@ MARTA: Your coffee.
 
 crScene('quay-6', { title: 'What she was putting on', place: 'cr-landing', back: 'cr-boats', hour: 22, who: ['dray'], skip: 'You heard Crimm and Dray behind the boathouse. Crimm killed him for the envelope. Dray gave them the boxer.', finds: ['q-talk'] }, `
 @cast crimm -1.2 -.9 smoke
-@me
+@alone
 @cam far crimm 2
 ~ The boathouse. There's a moon, which is no help. You get your back against the boards.
 @cast dray 3.0 1.6 idle
@@ -426,7 +428,8 @@ DRAY: Well, stand out of it.
 @pose dray sing
 ~ They've finished. The sergeant goes off along the boards, humming. It's the Magnificat. He takes the high part, very softly, and it's perfect.
 @go dray 5 1.8 4
-@wait 1.8
+@wait 3
+@off dray
 @cam close crimm 1.8
 ~ Crimm stays. He takes his cap off, and looks into it. Then he does a thing you don't expect. He gets down, with his bad knee, and he washes his hands in the harbour.
 @pose crimm firstaid
@@ -437,6 +440,7 @@ DRAY: Well, stand out of it.
   ~ You count two hundred. You've never noticed how much noise a coat makes.
 [ Step out, where he can see you
   @snd step
+  @alone off
   @pose crimm idle
   @face crimm me
   @cam two crimm 1.2
@@ -601,10 +605,13 @@ crScene('quay-8', { heavy: 1, title: 'At the water', place: 'cr-quay', back: 'cr
   ?end
 ?end
 ?f:dav=free
-  @cast dav 3.0 -.4 idle
-  @cast amma -3.2 1.9 folded
-  @go dav -1.6 1.5 4
-  @cam wide dav 2
+  @off crimm
+  @go nessa 2.4 -.2 2
+  @go thacke .3 -.1 2
+  @cast dav 2.6 1.5 idle
+  @cast amma -1.9 1.2 folded
+  @go dav -.9 1.25 4
+  @cam two dav 2
   ~ They give him back his laces. He stands there with them in his hand.
   @face dav amma
   AMMA: You're thin.
@@ -619,6 +626,7 @@ crScene('quay-8', { heavy: 1, title: 'At the water', place: 'cr-quay', back: 'cr
 @place cr-quay
 @back cr-quay
 @light 22.6
+@alone
 @snd foghorn
 ~ And this is what happened. Nobody ever quite said it all in one room. You've had to put it together.
 @cast edgar -1.6 .4 idle

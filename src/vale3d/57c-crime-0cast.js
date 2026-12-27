@@ -26,7 +26,7 @@ pose('carrysack', { ex: 'effort', set: { R: [-.12, .44, .1], eR: -.9, gR: 1, tx:
 pose('notes', { ex: 'calm', set: { L: [.05, .2, .2], eL: .5, hx: .34, R: [-.02, .24, .2], eR: -.4, gR: .8 }, f(A, t) { A.wR = sin(t * 9) * .18 * pos(sin(t * .9) + .4); A.hx += pos(-sin(t * .9)) * -.4; } });
 
 /* a person of ours, wherever a body is asked for */
-{ const base = V.folkSpec; V.folkSpec = function (sp, c, who) { if (sp !== 'person') return base.apply(this, arguments); let L = null; try { L = crLook(who); } catch (e) { L = null; } return V.personSpec(Object.assign({}, L || {})); }; }
+{ const base = V.folkSpec; V.folkSpec = function (sp, c, who) { if (sp !== 'person') return base.apply(this, arguments); let L = null; try { L = crLook(who); } catch (e) { L = null; } const sp1 = V.personSpec(Object.assign({}, L || {})), t = typeof CR_EXTRA !== 'undefined' && CR_EXTRA[who] && CR_EXTRA[who].tall || 0; if (t) sp1.body = Object.assign({}, sp1.body, { tall: (sp1.body && sp1.body.tall || 1) * t, wide: (sp1.body && sp1.body.wide || 1) * (1 + (t - 1) * .8) }); return sp1; }; }
 
 const pv = new THREE.Vector3();
 V.crimeAt = (back, mark) => { const q = V.storyRooms && V.storyRooms(back) ? V.storyRoom(back) : null, m = q && q.marks[mark]; if (!m) return null; pv.set(m.x, m.y, m.z).project(S.camera); return pv.z > 1 ? null : { x: (pv.x + 1) / 2 * S.w, y: (1 - pv.y) / 2 * S.h }; };

@@ -4,18 +4,21 @@
      ?need ... ?else ... ?end            any need of crNeed (f:dav=free, c:pencil, r:amma>=2)
      [{need} words                       a thing to say that is only there when the need is met
      @note k (remembered to the end of this scene: ?my:k)   @open case   @flag k word   @find id   @regard who n   @effect key   @end case ending   @hurt (the picture darkens for a breath)
+     @alone (nobody of yours is in the picture: what is shown happened without you)   @alone off
      @search key   @photo key   @film key   @hear key   @compare key   @breath secs   @steady key   (94-garden-crime-3hands.js: played with hands)
    meta.light: the everyday street, for everybody; the others need the Understory switched on, ask first when heavy, and can be skipped.
    Everything is wrapped once the whole page has been read (this file is read before the files it leans on).
    ============================================================ */
-function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), () => crQuote(words)]); }
+function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), () => crQuote(crWords(words, meta))]); }
+/** What a scene leaves out: the light of its hour, and the lines that go when few details are asked for. */
+function crWords(w, meta) { const s = String(w).replace(/^( *)!~ (.*)$/gm, '$1?!few\n$1~ $2\n$1?end'); return /^ *@light /m.test(s.split('\n').slice(0, 14).join('\n')) || !(meta && meta.hour != null) ? s : '@light ' + meta.hour + '\n' + s; }
 /** Straight marks as a hand types them become the printed ones; the mark that opens a page (first in its line) stays. */
 function crQuote(w) { return String(w).split('\n').map(l => { if (/^\s*@/.test(l)) return l; const m = /^(\s*"\s)?(.*)$/.exec(l); let k = 0; return (m[1] || '') + m[2].replace(/"/g, () => (k++ % 2 ? '\u201d' : '\u201c')).replace(/'/g, '\u2019'); }).join('\n'); }
 /** The same for the tables: every sentence in them (whatever has a space in it). */
 function crTable(T, o) { const go = (v) => (typeof v === 'string' ? (v.includes(' ') || v.includes("'") ? crQuote(v) : v) : Array.isArray(v) ? v.map(go) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, go(x)])) : v); return Object.assign(T, go(o)); }
 /** The people of the scenes who have no life on the street. */
 const CR_EXTRA = Object.freeze({
-  crimm: { name: 'Abel Crimm', look: { skin: 's7', hair: 'buzz', hairCol: 'h1', eyes: 'dot', brows: 'thick', mouth: 'neutral', facial: 'stubble', top: 'henley', topCol: 'charcoal', outer: 'trench', outerCol: 'olive', bottom: 'cargo', bottomCol: 'chocolate', shoes: 'boot', shoesCol: 'black', hat: 'flatcap', hatCol: 'charcoal', build: 'broad', marks: 'none' } },
+  crimm: { name: 'Abel Crimm', look: { skin: 's7', hair: 'buzz', hairCol: 'h1', eyes: 'dot', brows: 'thick', mouth: 'neutral', facial: 'stubble', top: 'henley', topCol: 'charcoal', outer: 'trench', outerCol: 'olive', bottom: 'cargo', bottomCol: 'chocolate', shoes: 'boot', shoesCol: 'black', hat: 'flatcap', hatCol: 'charcoal', build: 'broad', marks: 'none' }, tall: 1.13 },
   tull: { name: 'Abram Tull', look: { skin: 's9', hair: 'curly', hairCol: 'h0', eyes: 'almond', brows: 'thick', mouth: 'neutral', facial: 'chin', top: 'jumper', topCol: 'mustard', bottom: 'cargo', bottomCol: 'denim', shoes: 'boot', shoesCol: 'tan', build: 'average', marks: 'none' } },
   punter: { name: 'The man in the hat', look: { skin: 's6', hair: 'short', hairCol: 'h3', eyes: 'sleepy', brows: 'angled', mouth: 'open', facial: 'moustache', top: 'shirt', topCol: 'white', outer: 'blazer', outerCol: 'tweed', bottom: 'trousers', bottomCol: 'tan', shoes: 'loafers', shoesCol: 'chocolate', hat: 'fedora', hatCol: 'tweed', build: 'stout', marks: 'rosy' } },
   barber: { name: 'Mr Ames, the barber', look: { skin: 's0', hair: 'slick', hairCol: 'h2', eyes: 'round', brows: 'thin', mouth: 'smile', facial: 'pencil', top: 'shirt', topCol: 'white', outer: 'apron', outerCol: 'white', bottom: 'trousers', bottomCol: 'black', shoes: 'shoe', shoesCol: 'black', build: 'slim', marks: 'none' } },
@@ -41,7 +44,7 @@ function _crPuppet(who, o) {
   return `<g class="us-pup is-${o && o.pose || 'idle'}"><path class="us-rod" d="M0 0V90" stroke="#3a2a1c" stroke-width="2.500"/><g class="us-pupin">${lg(-7, 'a')}${lg(5, 'b')}${arm(-13, 'a')}<path d="M-13 -68Q-19 -44 -${long ? 20 : 14} -${long ? 12 : 30}Q0 -${long ? 7 : 25} ${long ? 20 : 14} -${long ? 12 : 30}Q19 -44 13 -68Q0 -73 -13 -68Z" fill="${coat}" ${O}/><path d="M-4 -70L0 -58L4 -70" fill="${skin}" ${O}/>${arm(12, 'b')}<g class="us-head" style="transform-origin:0px -68px"><g transform="translate(0 -82)">${head}</g></g></g></g>`;
 }
 /** Which of the little stage's flats stands in for one of our sets when there is no third dimension. */
-const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-ring': 'hall' });
+const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-pawn': 'bakery', 'cr-ring': 'hall' });
 function crHandsOff() { const el = _usp.el && _usp.el.querySelector('.cr-hands'); if (el) el.remove(); if (_cr.stop) { const f = _cr.stop; _cr.stop = null; try { f(); } catch (e) { /* gone */ } } const e = _usp.el; if (e) e.classList.remove('has-hands'); }
 
 function crBoot() {
@@ -57,12 +60,12 @@ function crBoot() {
   { const f = _usCommand; _usCommand = function (R, st, quick) { const g = CR_DO[st.c]; if (g) return g(R, st.a, quick); return f.apply(this, arguments); }; }
   { const f = _usChoice; _usChoice = function (R, st) { if (!R.sc.crime) return f.apply(this, arguments); const opts = st.opts.map(o => { const m = /^\{([^}]+)\}\s*(.*)$/.exec(o.s); return m ? crNeed(m[1]) ? Object.assign({}, o, { s: m[2] }) : null : o; }).filter(Boolean); if (!opts.length) { R.i = st.out; _usGo(); return; } return f.call(this, R, Object.assign({}, st, { opts })); }; }
   { const f = _usRunTo; _usRunTo = function () { crHandsOff(); return f.apply(this, arguments); }; }
-  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); return f.apply(this, arguments); }; }
+  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); return f.apply(this, arguments); }; }
   { const f = usReady; usReady = function () { const L = f.apply(this, arguments), s = _cr.asking && US_SCENES[_cr.asking]; if (s && s.crime && !L.includes(s)) L.push(s); return L; }; }
   { const f = _usPlayAsk; _usPlayAsk = function (c) { const s = US_SCENES[c.k]; if (!s || !s.crime) return f.apply(this, arguments); _cr.asking = c.k; try { return f.apply(this, arguments); } finally { _cr.asking = ''; } }; }
   { const f = _usSceneDone; _usSceneDone = function (id, skipped, tag) { const s = US_SCENES[id]; if (!s || !s.crime) return f.apply(this, arguments); if (_usRole() === 'own') _cr.verbs.seen({ k: id, s: skipped ? 1 : 0 }, tag); }; }
   { const f = _usRunEnd; _usRunEnd = function (skipped) { const R = _usp.R, s = R && R.sc; if (!s || !s.crime) return f.apply(this, arguments); const id = s.id, alone = !usDark(); f.apply(this, arguments); if (alone) crAsk('seen', { k: id, s: skipped ? 1 : 0 }); crMineSet('seen.' + id, _wdToday()); if (s.after) setTimeout(() => { try { s.after(skipped); } catch (e) { console.error('[crime]', id, e); } }, 900); }; }
-  { const f = usScenePlay; usScenePlay = function (id, o) { const s = US_SCENES[id]; if (s && s.crime && !usDark()) { if (!s.light || _usp.R || _usRole() === 'look') return false; _usRunStart(id, 0, { alone: 1 }); return true; } return f.apply(this, arguments); }; }
+  { const f = usScenePlay; usScenePlay = function (id, o) { const s = US_SCENES[id]; if (id === 'boat' && o && o.now && Object.keys(CR_CASE).some(c => crCase(c) && !crEnded(c))) return false; if (s && s.crime && !usDark()) { if (!s.light || _usp.R || _usRole() === 'look') return false; _usRunStart(id, 0, { alone: 1 }); return true; } return f.apply(this, arguments); }; }
   if (typeof usCard === 'function') { const f = _usKind; _usKind = function (id) { return f.call(this, id); }; }
   if (typeof gardenHudOwnsKey === 'function') { const f = gardenHudOwnsKey; gardenHudOwnsKey = function () { return !!(_usp.R || _usp.card) || f.apply(this, arguments); }; }   // (while a scene or its card is up the garden leaves every key to it: Space had become a jump, and no scene could be read on)
   if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { rows.push(...crActRows(px, py)); } catch (e) { console.error('[crime]', e); } return rows; }; }
@@ -74,7 +77,9 @@ function crBoot() {
 queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] could not begin', e); } });
 
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */
+function _crAlone(on) { const V = globalThis.Vale3D, r = V && V.live && V.live.me && V.live.me.root; if (on) { if (_cr.alone || !r) return; _cr.alone = { r, s: r.scale.x, l: V.lanternOn }; r.scale.setScalar(.0001); V.lanternOn = false; } else if (_cr.alone) { const q = _cr.alone; _cr.alone = null; q.r.scale.setScalar(q.s); V.lanternOn = q.l; } }
 const CR_DO = {
+  alone(R, a) { _crAlone(a[0] !== 'off'); },
   note(R, a) { (R.note = R.note || new Set()).add(a[0]); }, open(R, a) { crAsk('open', { k: a[0] }); }, take(R, a) { crFlag(a[0], null); },
   flag(R, a) { crFlag(a[0], a[1] || 'yes'); }, find(R, a) { crFind(a[0]); }, regard(R, a) { crRegardMove(a[0], Number(a[1]) || 0, 'sc-' + R.sc.id + '-' + a[0] + (a[2] ? '-' + a[2] : '')); }, effect(R, a) { crAsk('effect', { k: a[0] }); }, end(R, a) { crAsk('end', { k: a[0], e: a[1] }); },
   hurt(R, a, quick) { if (quick || !_usp.el) return 0; const s = _usp.el.querySelector('.us-shade'); if (s && !usCalm()) s.animate([{ opacity: .82 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); if (!usCalm()) { const T = R.world ? _us3() : null; if (T && T.shake) T.shake(); } _usCue(R, 'thud'); return .7; },
