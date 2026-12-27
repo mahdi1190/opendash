@@ -136,7 +136,7 @@ function gartActDoingIn(A, ev) {
     return;
   }
   const t0 = performance.now() - (Number(ev.t) || 0) * 100;
-  if (A.actWant === a && A.dgT0 != null && Math.abs(A.dgT0 - t0) < 1500) return;   // the same move, said again (their clock, not when it began here)
+  if (A.actWant === a && A.dgT0 != null && Math.abs(A.dgT0 - t0) < 1500) { if (typeof gardenRestMoved === 'function') gardenRestMoved(A, ev.x, ev.y, Number.isInteger(ev.d) ? ev.d : null); return; }   // the same move, said again (their clock, not when it began here)
   if (A.dgNext && A.dgNext.a === a && Math.abs(A.dgNext.t0 - t0) < 1500) return;   // (already waiting its turn)
   const at = { x: Number.isFinite(ev.x) ? ev.x : A.x, y: Number.isFinite(ev.y) ? ev.y : A.y, d: Number.isInteger(ev.d) ? ev.d : null };
   // a move that follows another (climb the tree, then sit on the branch: the table's then): the first is seen whole here before the next

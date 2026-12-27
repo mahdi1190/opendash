@@ -35,7 +35,7 @@ const _GH_TOOLS = Object.freeze([
 function _ghBox() { return _gdp.root ? _gdp.root.querySelector('.gd-stagebox') : null; }
 function _ghHost(box, cls, tag) { let n = box.querySelector(':scope > .' + cls.split(' ')[0]); if (!n) { n = document.createElement(tag || 'div'); n.className = cls; box.appendChild(n); } return n; }
 function _ghProject(wx, wy) {
-  if (window.GardenVale3D && GardenVale3D.on()) { const p = GardenVale3D.project(wx, wy, 0); return { x: p.x, y: p.y, k: 1.6 }; }
+  if (window.GardenVale3D && GardenVale3D.on()) { const p = GardenVale3D.project(wx, wy, 0); return { x: p.x, y: p.y, k: 1.6, behind: p.behind }; }
   const c = _gw.cam, s = _gwSize(), W = GARDEN_WORLD; if (!c.w || !s.w) return null;
   const k = Math.min(s.w / c.w, s.h / c.h);
   return { x: (wx * W.cellW - c.x) * k + (s.w - c.w * k) / 2, y: (W.sky + wy * W.cellH - c.y) * k + (s.h - c.h * k) / 2, k };
@@ -305,7 +305,7 @@ function _ghMini(box, m) {
   const open = new Set(m.areas);
   const island = typeof gardenIslandActive === 'function' && gardenIslandActive();
   const area = gardenLandMini(open, m.season, m.level.level, m) + (island ? '' : GARDEN_AREAS.filter(a => a.water && open.has(a.id)).map(a => `<rect x="${a.water.x}" y="${a.water.y}" width="${a.water.w}" height="${a.water.h}" fill="#4f93c8"/>`).join(''));
-  const html = `<div class="gd-map-head"><b>Garden map</b><button type="button" data-map="close" aria-label="Close map">${icon('x')}</button></div><svg viewBox="0 0 ${W.cols} ${W.rows}" preserveAspectRatio="none" role="img" aria-label="Garden paths, plants, your position and camera"><rect width="${W.cols}" height="${W.rows}" fill="#7ea85a"/>${area}${marks}${typeof gardenSeaMapMarks === 'function' ? gardenSeaMapMarks(m) : ''}${typeof gardenFairMapMark === 'function' ? gardenFairMapMark(m) : ''}<rect class="gd-mini-view" fill="none" stroke="#fff" stroke-width=".35"/><circle class="gd-mini-me" r="1.100" fill="#fff" stroke="#2a2a2a" stroke-width=".3"/></svg><div class="gd-map-foot"><span>Click or tap to walk.</span><button type="button" data-map="fit">Fit whole garden</button></div>`;
+  const html = `<div class="gd-map-head"><b>Garden map</b><button type="button" data-map="close" aria-label="Close map">${icon('x')}</button></div><svg viewBox="0 0 ${W.cols} ${W.rows}" preserveAspectRatio="none" role="img" aria-label="Garden paths, plants, your position and camera"><rect width="${W.cols}" height="${W.rows}" fill="#7ea85a"/>${area}${marks}${typeof gardenSeaMapMarks === 'function' ? gardenSeaMapMarks(m) : ''}${typeof gardenFairMapMark === 'function' ? gardenFairMapMark(m) : ''}<rect class="gd-mini-view" fill="none" stroke="#fff" stroke-width=".35"/><path class="gd-mini-cone" fill="#fff" fill-opacity=".3" stroke="#fff" stroke-width=".3" stroke-opacity=".8"/><circle class="gd-mini-me" r="1.100" fill="#fff" stroke="#2a2a2a" stroke-width=".3"/></svg><div class="gd-map-foot"><span>Click or tap to walk.</span><button type="button" data-map="fit">Fit whole garden</button></div>`;
   el = _ghHost(box, 'gd-mini', 'section'); el.hidden = false; el.id = 'gd-map-panel';
   if (_gh.mini !== html || !el.firstChild) {
     _gh.mini = html; el.innerHTML = html; _gh.dot = '';
@@ -357,8 +357,9 @@ function _ghCameraButtons(box) {
 }
 function _ghViewPanel(box) {
   const el = _ghHost(box, 'gd-viewpanel', 'section'); el.id = 'gd-view-panel'; el.hidden = !_gh.viewOpen; el.setAttribute('aria-label', 'View and controls');
-  if (!el.firstChild) el.innerHTML = `<div class="gd-map-head"><b>View & controls</b><button type="button" data-view-close aria-label="Close view controls">${icon('x')}</button></div><div class="gd-camera-row"><button type="button" data-viewcam="in">${icon('plus')}<span>Closer</span></button><button type="button" data-viewcam="out">${icon('minus')}<span>Further</span></button><button type="button" data-viewcam="fit">${icon('maximize')}<span>Fit</span></button><button type="button" data-viewcam="me">${icon('locate-fixed')}<span>Follow</span></button></div><dl class="gd-control-list"><dt>Walk</dt><dd>Click or tap a spot; WASD or arrows. ${typeof gardenCreepKey === 'function' && gardenCreepKey() === 'Shift' ? 'Hold <kbd>Shift</kbd> to creep.' : 'Hold <kbd>Shift</kbd> to run, <kbd>Z</kbd> to creep.'}</dd><dt>Interact</dt><dd><kbd>E</kbd></dd><dt>Jump, vault, climb, dive</dt><dd><kbd>Space</kbd></dd><dt>Tools / pockets</dt><dd><kbd>1–9</kbd>, <kbd>T</kbd> next tool, or the wheel over the ring / <kbd>B</kbd> or <kbd>I</kbd></dd><dt>Camera</dt><dd>Wheel (Shift too) or pinch; <kbd>+ −</kbd>, <kbd>F</kbd> Fit, <kbd>C</kbd> Follow.</dd><dt>Moves</dt><dd><kbd>Q</kbd>; friends and photos are in Menu.</dd></dl><button type="button" class="gd-view-help" data-view-help>More help</button>`;
-  if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { if (ev.target.closest('[data-view-close]')) { _ghClosePanels(box); _ghFocusStage(box); return; } if (ev.target.closest('[data-view-help]')) { _ghClosePanels(box); gardenGuideOpen(); return; } const b = ev.target.closest('[data-viewcam]'); if (!b) return; const k = b.dataset.viewcam; if (k === 'in') gardenCamSet(null, -1); else if (k === 'out') gardenCamSet(null, 1); else gardenCamSet(k === 'fit' && gardenCamMode() !== 'fit' ? 'fit' : 'follow'); _gh.camKey = ''; _ghCameraButtons(box); }); }
+  if (!el.firstChild) el.innerHTML = `<div class="gd-map-head"><b>View & controls</b><button type="button" data-view-close aria-label="Close view controls">${icon('x')}</button></div><div class="gd-camera-row"><button type="button" data-viewcam="in">${icon('plus')}<span>Closer</span></button><button type="button" data-viewcam="out">${icon('minus')}<span>Further</span></button><button type="button" data-viewcam="fit">${icon('maximize')}<span>Fit</span></button><button type="button" data-viewcam="me">${icon('locate-fixed')}<span>Follow</span></button></div>${gardenCamPanelHtml()}<dl class="gd-control-list"><dt>Walk</dt><dd>Click or tap a spot; WASD or arrows. ${typeof gardenCreepKey === 'function' && gardenCreepKey() === 'Shift' ? 'Hold <kbd>Shift</kbd> to creep.' : 'Hold <kbd>Shift</kbd> to run, <kbd>Z</kbd> to creep.'}</dd><dt>Interact</dt><dd><kbd>E</kbd></dd><dt>Jump, vault, climb, dive</dt><dd><kbd>Space</kbd></dd><dt>Tools / pockets</dt><dd><kbd>1–9</kbd>, <kbd>T</kbd> next tool, or the wheel over the ring / <kbd>B</kbd> or <kbd>I</kbd></dd><dt>Look round</dt><dd>Hold the right mouse button and move, or use two fingers; <kbd>,</kbd> <kbd>.</kbd> turn, <kbd>Page Up</kbd> <kbd>Page Down</kbd> tilt, <kbd>Home</kbd> faces north.</dd><dt>Closer, further</dt><dd>Wheel or pinch; <kbd>+ −</kbd>, <kbd>F</kbd> Fit, <kbd>C</kbd> Follow.</dd><dt>Moves</dt><dd><kbd>Q</kbd>; friends and photos are in Menu.</dd></dl><button type="button" class="gd-view-help" data-view-help>More help</button>`;
+  if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { if (ev.target.closest('[data-view-close]')) { _ghClosePanels(box); _ghFocusStage(box); return; } if (ev.target.closest('[data-view-help]')) { _ghClosePanels(box); gardenGuideOpen(); return; } const b = ev.target.closest('[data-viewcam]'); if (!b) return; const k = b.dataset.viewcam; if (k === 'in') gardenCamSet(null, -1); else if (k === 'out') gardenCamSet(null, 1); else gardenCamSet(k === 'fit' && gardenCamMode() !== 'fit' ? 'fit' : 'follow'); _gh.camKey = ''; _ghCameraButtons(box); }); gardenCamPanelBind(el); }
+  if (el._gcamPaint) el._gcamPaint();
   _ghCameraButtons(box);
 }
 /** Is a panel open over the world (your bag, the menu, the map, the view and status panels)? Then the world's prompt hides, and E, Space and
@@ -642,19 +643,19 @@ function gardenHudFrame(force) {
   if (_gh.needsAt && _gh.needs && Math.hypot(_gw.px - _gh.needsAt.x, _gw.py - _gh.needsAt.y) > 2.5) _ghNeeds(gardenHere());
   const B = _gh.bubble;
   const c = _gw.cam, size = _gw.size, previous = _gh.framePose;
-  if (!force && previous && previous.box === box && previous.bubble === B && previous.arrow === _gh.arrow && previous.x === _gw.px && previous.y === _gw.py && previous.cx === c.x && previous.cy === c.y && previous.cw === c.w && previous.ch === c.h && previous.sw === size.w && previous.sh === size.h) return;
+  if (!force && previous && previous.box === box && previous.bubble === B && previous.arrow === _gh.arrow && previous.x === _gw.px && previous.y === _gw.py && previous.cam === c.cam && previous.cx === c.x && previous.cy === c.y && previous.cw === c.w && previous.ch === c.h && previous.sw === size.w && previous.sh === size.h) return;
   if (!previous) _gh.framePose = {};
-  Object.assign(_gh.framePose, { box, bubble: B, arrow: _gh.arrow, x: _gw.px, y: _gw.py, cx: c.x, cy: c.y, cw: c.w, ch: c.h, sw: size.w, sh: size.h });
+  Object.assign(_gh.framePose, { box, bubble: B, arrow: _gh.arrow, x: _gw.px, y: _gw.py, cam: c.cam, cx: c.x, cy: c.y, cw: c.w, ch: c.h, sw: size.w, sh: size.h });
   // HUD elements are replaced by gardenHudPaint, never by walking. Cache the
   // handles once so camera updates do not search the page on every frame.
   let refs = _gh.frameEls;
   if (!refs || refs.box !== box) {
     const mini = box.querySelector(':scope > .gd-mini');
-    refs = _gh.frameEls = { box, arrow: box.querySelector(':scope > .gd-arrow'), me: mini && mini.querySelector('.gd-mini-me'), view: mini && mini.querySelector('.gd-mini-view'), meKey: '', viewKey: '' };
+    refs = _gh.frameEls = { box, arrow: box.querySelector(':scope > .gd-arrow'), me: mini && mini.querySelector('.gd-mini-me'), view: mini && mini.querySelector('.gd-mini-view'), cone: mini && mini.querySelector('.gd-mini-cone'), meKey: '', viewKey: '' };
   }
   if (B) {
-    const p = _ghProject(B.at.x, B.at.y);
-    if (p) {
+    const p = _ghProject(B.at.x, B.at.y); if (p) { const v = p.behind ? 'hidden' : ''; if (B.vis !== v) { B.vis = v; B.el.style.visibility = v; } }   // (behind you: it waits there)
+    if (p && !p.behind) {
       const s = _gw.size;
       // Measure the actual controls once on entry/resize, not every camera
       // frame. A long gate hint scrolls within the space that is really free.
@@ -688,7 +689,7 @@ function gardenHudFrame(force) {
   }
   if (_gh.arrow) {
     const el = refs.arrow, p = _ghProject(_gh.arrow.x, _gh.arrow.y);
-    if (el && p) { const k = Math.round(p.x) + ',' + Math.round(p.y); if (el._k !== k) { el._k = k; el.style.transform = `translate(${Math.round(p.x) - 20}px, ${Math.round(p.y) - 60}px)`; } }
+    if (el && p) { const k = Math.round(p.x) + ',' + Math.round(p.y); if (el._k !== k) { el._k = k; el.style.transform = `translate(${Math.round(p.x) - 20}px, ${Math.round(p.y) - 60}px)`; } const v = p.behind ? 'hidden' : ''; if (el._vis !== v) { el._vis = v; el.style.visibility = v; } }
   }
   const me = refs.me, view = refs.view, W = GARDEN_WORLD;
   if (me) {
@@ -697,6 +698,10 @@ function gardenHudFrame(force) {
       refs.meKey = k;
       me.setAttribute('cx', _gw.px.toFixed(1)); me.setAttribute('cy', _gw.py.toFixed(1));
     }
+  }
+  if (refs.cone) {   // (in 3D: which way you look, and how wide)
+    const V = window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.cam() : null, d = V ? gardenMiniCone(V) : '', k = d || 'off'; if (refs.coneKey !== k) { refs.coneKey = k; refs.cone.setAttribute('d', d); }
+    if (view) { const h = V ? 'none' : ''; if (view.style.display !== h) view.style.display = h; }
   }
   if (view) {
     const x = (c.x / W.cellW).toFixed(1), y = Math.max(0, (c.y - W.sky) / W.cellH).toFixed(1), width = (c.w / W.cellW).toFixed(1), height = (c.h / W.cellH).toFixed(1), k = x + ',' + y + ',' + width + ',' + height;

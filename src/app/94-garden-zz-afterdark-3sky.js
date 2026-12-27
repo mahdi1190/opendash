@@ -54,7 +54,7 @@ function adSkyTomorrow(N) {
 /* ---------- the vale lights: one layer over the top of the view ---------- */
 function _adsCurtain(on) {
   const box = typeof _gw !== 'undefined' && _gw.box;
-  if (!on || !box) { if (_ads.el) { _ads.el.remove(); _ads.el = null; } return; }
+  if (!on || !box || window.GardenVale3D && GardenVale3D.on()) { if (_ads.el) { _ads.el.remove(); _ads.el = null; } return; }
   if (_ads.el && _ads.el.isConnected && _ads.el.parentNode === box) return;
   const el = document.createElement('div'); el.className = 'ad-aurora'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<i class="ad-au a1"></i><i class="ad-au a2"></i><i class="ad-au a3"></i><i class="ad-au a4"></i>';

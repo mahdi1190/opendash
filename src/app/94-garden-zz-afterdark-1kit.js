@@ -333,6 +333,7 @@ function gardenNightWire() {
   if (Array.isArray(o.l)) { const l = o.l.filter(r => Array.isArray(r) && int(r[0], 0, 7) && int(r[1], 0, 3) && int(r[2], 0, 99999)).slice(0, 5).map(r => r.slice(0, 3)); if (l.length) out.l = l; }
   if (Array.isArray(o.s)) { const s = o.s.filter(r => Array.isArray(r) && typeof r[0] === 'string' && /^[a-z0-9-]{1,32}$/.test(r[0]) && int(r[1], 0, 15) && int(r[2], 0, 63) && int(r[3], 0, 63) && typeof r[4] === 'string' && /^[0-9a-z]{1,14}$/.test(r[4])).slice(0, 12).map(r => r.slice(0, 5)); if (s.length) out.s = s; }
   if (Array.isArray(o.g) && int(o.g[0], 0, 99999) && int(o.g[1], 0, 3)) out.g = [o.g[0], o.g[1]];
+  if (Array.isArray(o.c) && typeof gardenSkyRow === 'function') { const c = o.c.map(gardenSkyRow).filter(Boolean).slice(-12); if (c.length) out.c = c; }   // (constellations drawn by hand: 94-garden-zz-sky-1core.js)
   return Object.keys(out).length ? out : null;
 }
 /** Their `nt` on a visit (gardenSnapshotClean has checked it). */

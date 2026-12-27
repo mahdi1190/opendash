@@ -120,6 +120,7 @@ function gartEmoteRun(id, o) {
 }
 /** Sitting: on the nearest seat if there is one close by, else right here. */
 function _peSit() {
+  if (!(typeof _tops !== 'undefined' && _tops.on) && typeof gardenRestSit === 'function' && gardenRestSit()) return;   // (a wall, a step, a bench right here: 94-garden-zz-7rest.js)
   if (typeof _tops !== 'undefined' && _tops.on) { gartEmoteRun('sit'); return; }   // (up on something: right here, legs over the edge)
   try {
     const seats = gardenWorldObjects().filter(o => o.kind === 'decor' && gardenDecor(o.id) && gardenDecor(o.id).effect && gardenDecor(o.id).effect.kind === 'sit');

@@ -1,49 +1,55 @@
 // BELLMERE: the spa town on the south-west shore of Lake Orrin. People come for the water and stay for the gossip. Format: TOWNS.md.
-// The avenue from the station meets the promenade at the lake; the Grand Hotel looks over its rose garden; two stone moles carry the boathouses and the baths, with the steam ferry between them.
+// One idea: open water in front. The avenue from the station brings you to the promenade, where the Grand Hotel and the Spa House stand side by side, facing the lake; the boathouses close its east end.
+// Between them Second Helping Hill climbs from the steamer pier, crossing two lanes of chalets, each looking out over the roofs of the one below.
 import { swell, terrace } from './kit.mjs';
-export const id = 'bellmere', name = 'Bellmere', zone = 4, at = [291, 120];
-/** This swell was chosen so that the three joins stay where the country expects them. */
-export const { bend, unbend, swing, bent } = swell(.7, 9, 'bm2202');
-export const poly = [[273.2, 114], [273.6, 95], [287.6, 95], [287.6, 113.8], [288.8, 113.8], [288.8, 100], [292.2, 100], [292.2, 113.8], [294.2, 113.8], [294.2, 101.6], [308.6, 101.6], [308.6, 130.6], [273.2, 130.6]];
+export const id = 'bellmere', name = 'Bellmere', zone = 4, at = [295, 121];
+/** This swell was chosen so that the three joins and the shore stay where the country expects them. */
+export const { bend, unbend, swing, bent } = swell(.5, 9, 'bm4121');
+/** Only the land: the pier and the jetty stand in the lake, outside this line. */
+export const poly = [[272.8, 107.5], [318.6, 107.5], [318.6, 134.2], [272.8, 134.2]];
 const mix = (a, b, t) => a + (b - a) * Math.max(0, Math.min(1, t));
-/** Level along the lake, then a steady climb south. The hotel stands on level ground cut into the hill, the chapel on a small rise of its own. */
+/** Level along the lake, then a steady climb south. The hotel and the Spa House stand on level ground cut into the hill (terrace walls behind them). */
 export function height(x, z) {
-  if (z < 118) return 6;
-  if (x > 276.4 && x < 293.9 && z < 130.25) return mix(6, 7, (z - 118) / 4);
-  if (x > 302.7) return z < 120.4 ? mix(6, 6.2, (z - 118) / 2.4) : z < 128.8 ? mix(6.2, 7.2, (z - 120.4) / 2.2) : mix(7.2, 7.6, (z - 128.8) / 1.5);
-  return 6 + mix(2.9, 2.6, (x - 288) / 8) * (z - 118) / 12;
+  if (z < 111.4) return 6;
+  if (z < 118.9 && ((x > 276.8 && x < 293.3) || (x > 297.3 && x < 306.7))) return 6.1;
+  return 6 + 2.8 * (z - 111.4) / 22.6 - .35 * mix(1, 0, (Math.abs(x - 300) - 2) / 8) * mix(0, 1, (z - 119) / 14);
 }
-const A = { look: 'alpine' }, h = (o = {}) => ({ ...A, ...o });
+const h = (o = {}) => ({ look: 'alpine', ...o });
 export const STREETS = [
-  { id: 'bellmere-avenue', name: 'Avenue of Good Intentions', kind: 'main', w: 5.4, pave: 1, line: [[274, 121], [276.8, 116.9], [278.4, 116]] },
-  { id: 'bellmere-promenade', name: 'The Promenade', kind: 'quay', w: 3.6, pave: 0, line: [[277, 116], [290, 116], [303, 116], [305.6, 117.2], [308, 120]] },
-  { id: 'bellmere-hill-street', name: 'Second Helping Hill', kind: 'street', w: 4.2, pave: .7, line: [[296, 130], [296, 123], [296, 116]] },
-  { id: 'bellmere-boathouse-row', name: 'Boathouse Row', kind: 'lane', w: 4, pave: 0, line: [[280.7, 116], [280.7, 107], [280.7, 96.2]] }];
+  { id: 'bellmere-avenue', name: 'Avenue of Good Intentions', kind: 'main', w: 4.8, pave: 1, line: [[273, 117], [273.6, 112.8], [275, 109.5]] },
+  { id: 'bellmere-promenade', name: 'The Promenade', kind: 'quay', w: 3.6, pave: 0, line: [[274, 109.5], [290, 109.5], [307.2, 109.5], [309.4, 111.6], [311.4, 113.3], [318, 114]] },
+  { id: 'bellmere-hill', name: 'Second Helping Hill', kind: 'street', w: 4.2, pave: .7, line: [[300, 134], [299.8, 130.4], [296.6, 126.2], [295.3, 122], [295.3, 109.5]] },
+  { id: 'bellmere-backstairs', name: 'Backstairs Lane', kind: 'lane', w: 3.4, pave: 0, line: [[273, 117], [273.7, 119.4], [276, 120.5], [295.3, 120.5], [316.6, 120.5]] },
+  { id: 'bellmere-upper', name: 'Overlook Lane', kind: 'lane', w: 3.4, pave: 0, line: [[274, 127.7], [286, 127.7], [298, 127.7], [308, 127.7], [317, 127.7]] }];
 export const PLACES = [
-  { id: 'bellmere-west-mole', name: 'The West Mole', poly: [[274, 95.4], [287.2, 95.4], [287.2, 114.4], [274, 114.4]], floor: 'setts', border: .6 },
-  { id: 'bellmere-ferry-pier', name: 'The Ferry Pier', poly: [[289.1, 100.3], [291.9, 100.3], [291.9, 114.4], [289.1, 114.4]], floor: 'boards', border: 0 },
-  { id: 'bellmere-baths-mole', name: 'The Baths Terrace', poly: [[294.5, 102], [308.3, 102], [308.3, 118], [306.5, 115.4], [304, 114.4], [294.5, 114.4]], floor: 'flags', border: .5 },
-  { id: 'bellmere-rose-garden', name: 'The Rose Garden', poly: [[279.8, 118], [293.7, 118], [293.7, 122], [277.6, 122]], floor: 'lawn', border: 0 },
-  { id: 'bellmere-hotel-path', name: 'The Rose Garden', poly: [[283.9, 117.8], [286.7, 117.8], [286.7, 122.1], [283.9, 122.1]], floor: 'gravel', border: 0 },
-  { id: 'bellmere-chapel-green', name: 'Chapel Green', poly: [[302.7, 118.6], [304.6, 119], [306.4, 122], [308.2, 122.4], [308.2, 130], [302.7, 130]], floor: 'lawn', border: 0 }];
+  { id: 'bellmere-rose-garden', name: 'The Rose Garden', poly: [[307, 112.8], [309.6, 114.9], [313.7, 115.7], [313.7, 118.6], [307, 118.6]], floor: 'lawn', border: 0 },
+  { id: 'bellmere-chapel-yard', name: 'Chapel Yard', poly: [[313.7, 115.6], [318, 115.9], [318, 122], [313.7, 118.6]], floor: 'gravel', border: 0 },
+  { id: 'bellmere-pier-place', name: 'The Pier Gate', poly: [[292.4, 107.7], [298.2, 107.7], [298.2, 111.3], [292.4, 111.3]], floor: 'flags', border: .3 },
+  { id: 'bellmere-west-view', name: 'Regret Point', poly: [[273, 126], [274.6, 126], [274.6, 129.3], [273, 129.3]], floor: 'gravel', border: 0 },
+  { id: 'bellmere-east-view', name: 'Relief Point', poly: [[316.6, 126], [318.2, 126], [318.2, 129.3], [316.6, 129.3]], floor: 'gravel', border: 0 },
+  { id: 'bellmere-jetty', name: 'The Bathing Jetty', poly: [[301.3, 107.8], [301.3, 103.6], [300.2, 103.6], [300.2, 101.6], [303.8, 101.6], [303.8, 103.6], [302.7, 103.6], [302.7, 107.8]], floor: 'boards', border: 0 }];
 export const CHANNELS = [];
-const H = 'home';
+const H = 'home', F = 'flats';
 export const ROWS = [
-  // Boathouse Row, out on the west mole: boats go in underneath at the back
-  terrace('bm-west', [278.6, 114], [278.6, 96.4], 4.2, [[3.6, 'corner-turret', 3, 'casino', 'The Modest Flutter', h({ side: 1 })], [3.5, 'timber', 2, 'tearoom', 'Steeped', h({ terrace: 1 })], [3.5, 'timber', 2, H, 'Oar House', h()], [3.5, 'timber', 3, 'gallery', 'Watered Colours', h()], [3.5, 'warehouse', 2, 'boathouse', 'Row & Regret', h()]], { back: 'canal' }),
-  terrace('bm-east', [282.8, 96.4], [282.8, 114], 4.2, [[3.5, 'warehouse', 2, 'boathouse', 'The Swan Garage', h()], [3.5, 'timber', 2, H, 'Dry Socks', h()], [3.5, 'timber', 3, 'flats', 'The Long Convalescence', h({ homes: 2 })], [3.5, 'timber', 3, 'apothecary', 'Dr Fennimore’s Salts', h()], [3.6, 'plaster-arcade', 3, 'tearoom', 'The Second Scone', h({ side: 1, terrace: 1 })]], { back: 'canal' }),
-  // the chalets, one step up the hill after another
-  terrace('bm-hill', [298.2, 118.3], [298.2, 130], 4.3, [[3.9, 'shop-row', 3, 'sweetshop', 'Doctor’s Orders', h({ side: 1, homes: 2 })], [3.9, 'timber', 3, H, 'Chalet Encore', h({ garden: 1 })], [3.9, 'timber', 3, H, 'Chalet Doubtful', h({ garden: 1 })]])];
+  // the boathouses at the quiet end of the promenade, their slips straight into the lake
+  terrace('bm-boat', [311.1, 111.2], [318, 111.3], 3.5, [[3.7, 'warehouse', 2, 'boathouse', 'Row & Regret', h()], [3.6, 'warehouse', 2, 'boathouse', 'The Swan Garage', h()]], { back: 'front' }),
+  // Backstairs Lane: what the guests are not told about, and where they all end up
+  terrace('bm-1w', [293.2, 122.3], [273.1, 122.3], 3.8, [[3.6, 'corner-turret', 3, 'casino', 'The Modest Flutter', h({ side: 1 })], [3.3, 'timber', 3, 'tearoom', 'Steeped', h({ homes: 2 })], [3.3, 'timber', 3, H, '', h({ passage: 1 })], [3.3, 'timber', 3, F, 'The Long Convalescence', h({ homes: 3 })], [3.3, 'timber', 3, 'herbalist', 'Nettle & Hush', h({ homes: 2 })], [3.4, 'plaster-arcade', 1, 'pavilion', 'The Winter Garden', h({ homes: 0 })]], { back: 'front' }),
+  terrace('bm-1e', [317.9, 122.3], [298.9, 122.3], 3.8, [[3.8, 'timber', 3, H, 'Chalet Encore', h()], [3.8, 'timber', 3, 'gallery', 'Watered Colours', h({ homes: 2 })], [3.7, 'timber', 3, F, '', h({ homes: 2 })], [3.7, 'timber', 3, 'tearoom', 'The Second Scone', h({ homes: 2 })], [3.9, 'corner-turret', 3, 'apothecary', 'Dr Fennimore’s Salts', h({ side: 1, homes: 2 })]], { back: 'front' }),
+  // Overlook Lane: the chalets with the best view in the valley, and they will tell you so
+  terrace('bm-2w', [297.2, 129.5], [274.3, 129.5], 3.9, [[3.5, 'timber', 3, 'inn', 'The Dry Sauna', h({ side: 1 })], [3.4, 'timber', 3, H, 'Chalet Doubtful', h()], [3.4, 'timber', 3, H, 'Chalet Sans Regret', h()], [3.4, 'timber', 3, F, '', h({ homes: 2 })], [3.4, 'timber', 3, H, 'Dry Socks', h()], [3.4, 'timber', 3, H, 'Chalet Otherwise', h()], [3.4, 'timber', 2, 'beekeeper', 'Hum', h()]]),
+  terrace('bm-2e', [317.9, 129.5], [302.3, 129.5], 3.9, [[3.9, 'timber', 3, H, 'Last Chalet', h()], [3.9, 'timber', 3, H, 'Last Chalet But One', h()], [3.9, 'timber', 3, F, '', h({ homes: 2 })], [3.9, 'timber', 3, 'bakery', 'The Forbidden Bun', h({ side: 1, homes: 2 })]])];
 export const MARKS = [
-  ['grand-hotel', 'grand-hotel', 285.3, 126.2, 180, 'The Grand Hotel Bellmere', [17, 8]], ['baths', 'bellmere-baths', 301.4, 108.2, 0, 'The Spa House', [13, 11]],
-  ['winter-garden', 'winter-garden', 290.6, 120, 180, 'The Winter Garden', [5, 3.4]], ['chapel', 'bellmere-chapel', 305.6, 126, 180, 'The Chapel of Saint Orrin', [4, 5.8]]];
+  ['grand-hotel', 'grand-hotel', 285.2, 115, 180, 'The Grand Hotel Bellmere', [16, 7]], ['spa-house', 'bellmere-baths', 302, 115, 180, 'The Spa House', [9, 7]],
+  ['chapel', 'bellmere-chapel', 316, 117.15, 90, 'The Chapel of Second Opinions', [3, 3.8]],
+  ...[0, 1, 2].map(i => ['pier-deck', 'steamer-pier-' + (i + 1), 295.3, 105.5 - i * 4.06, 0, 'The Steamer Pier', [3.4, 4]])];
 export const EDGES = [
-  ['quay', [[273.2, 114.2], [274, 114.2], [274, 95.4], [287.2, 95.4], [287.2, 114.2], [289.1, 114.2]]], ['quay', [[291.9, 114.2], [294.5, 114.2], [294.5, 102], [308.3, 102], [308.3, 118]]],
-  ['terrace', [[276.4, 123.4], [276.4, 130.25], [293.9, 130.25], [293.9, 122.2]]], ['terrace', [[302.7, 122], [302.7, 130.4]]]];
-export const STAIRS = [{ id: 'bellmere-chapel-steps', from: [305.6, 122.6], to: [305.6, 120.3], w: 1.8 }];
+  ['quay', [[272.8, 107.6], [293.6, 107.6]]], ['quay', [[297, 107.6], [301.3, 107.6]]], ['quay', [[302.7, 107.6], [318.6, 107.6]]],
+  ['terrace', [[277, 113.4], [277, 118.7], [293.25, 118.7], [293.25, 113.4]]], ['terrace', [[297.35, 113.4], [297.35, 118.7], [306.65, 118.7], [306.65, 113.4]]]];
+export const STAIRS = [];
 const run = (kind, a, b, n) => Array.from({ length: n }, (_, i) => [kind, a[0] + (b[0] - a[0]) * i / (n - 1), a[1] + (b[1] - a[1]) * i / (n - 1)]);
-export const TREES = [['lime', 273.8, 118.2], ['lime', 275.4, 116], ['lime', 276.6, 121], ['lime', 278.4, 118.6], ...run('lime', [282, 118.6], [282, 121.2], 2), ['pine', 303.6, 129.2], ['birch', 303.8, 120.2], ['pine', 307.8, 129.4]];
+export const TREES = [...run('lime', [278.6, 108.4], [290.6, 108.4], 5), ['lime', 299.6, 108.4], ['lime', 305, 108.4], ['lime', 273.4, 110.2], ['birch', 308.4, 117.4]];
 export const SPOTS = [
-  ['bellmere-ferry', 'queue', 290.5, 111, 0, 1.3], ['bellmere-pier-head', 'lookout', 290.5, 101.8, 0, 1.3], ['bellmere-mole-head', 'lookout', 280.7, 96.6, 0, 1.2], ['bellmere-bandstand', 'stage', 293.2, 116.2, 0, 1],
-  ['bellmere-roses', 'gathering', 281, 120, 0, 1.6], ['bellmere-tea', 'cafe', 285, 115.2, 0, 1.2], ['bellmere-chapel-view', 'lookout', 304.4, 121.2, 0, 1.1]];
-export const JOINS = [{ id: 'south', at: [296, 130], h: 8.6 }, { id: 'west', at: [274, 121], h: 6.6 }, { id: 'east', at: [308, 120], h: 6 }];
+  ['bellmere-ferry', 'queue', 295.3, 98.4, 0, 1.1], ['bellmere-pier-gate', 'gate', 295.3, 108.4, 180, 1.2], ['bellmere-bathers', 'lookout', 302, 102.6, 0, .9], ['bellmere-bandstand', 'stage', 276.4, 108.8, 0, 1],
+  ['bellmere-hotel-terrace', 'cafe', 281, 110.5, 180, .9], ['bellmere-roses', 'gathering', 311, 116.9, 0, 1.4], ['bellmere-west-lookout', 'lookout', 273.9, 127.7, 90, .9], ['bellmere-east-lookout', 'lookout', 317.3, 127.7, 270, .9]];
+export const JOINS = [{ id: 'west', at: [273, 117], h: 6.6 }, { id: 'south', at: [300, 134], h: 8.4 }, { id: 'east', at: [318, 114], h: 6 }];

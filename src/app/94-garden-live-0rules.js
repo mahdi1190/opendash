@@ -383,6 +383,21 @@ function glPpOk(b, fromHost) {
   }
   return '';
 }
+/** LOOSE THINGS (docs/dev/GARDEN_PHYSICS.md): balls, barrels, crates... where they are and how they move (`gl:ph`, a kind of its own: an older app drops it). `l` up to 12 rows of whole numbers as text, "id,n,own,st,x,y,h,
+ *  qx,qy,qz,qw[,vx,vh,vz,wx,wy,wz]" (94-garden-phys-1rules.js says what each is), `j` 1: the whole list for somebody who has just come in. A guest speaks only for what it owns itself (`slot`). '' when it fits, else why. */
+const GL_PH = Object.freeze({ rows: 12, bytes: 1500, sec: 24, min: 900 });
+const GL_PH_ROW = /^[a-z0-9][a-z0-9.-]{0,27}(,-?\d{1,6}){10}((,-?\d{1,4}){6})?$/;
+function glPhOk(b, slot) {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.l) || b.l.length < 1 || b.l.length > GL_PH.rows) return 'ph';
+  const seen = new Set();
+  for (const r of b.l) {
+    if (typeof r !== 'string' || r.length > 120 || !GL_PH_ROW.test(r)) return 'ph'; const v = r.split(','), id = v[0], n = v.slice(1).map(Number); if (seen.has(id)) return 'ph'; seen.add(id);
+    if (n[0] < 0 || n[1] < 0 || n[1] > 9 || slot && n[1] !== slot || n[2] < 0 || n[2] > 255) return 'ph';
+    if (n[3] < 0 || n[3] > GARDEN_WORLD.cols * 100 || n[4] < 0 || n[4] > GARDEN_WORLD.rows * 100 || n[5] < -3000 || n[5] > 9000) return 'ph';
+    for (let i = 6; i < 10; i++) if (Math.abs(n[i]) > 99) return 'ph'; for (let i = 10; i < 13 && i < n.length; i++) if (Math.abs(n[i]) > 720) return 'ph'; for (let i = 13; i < n.length; i++) if (Math.abs(n[i]) > 640) return 'ph';
+  }
+  return '';
+}
 /** PLAYDATES (section 18). Two people's pets that stay close for a few seconds greet each other, and a pet remembers the friend it played with: playdates on different days make them pals. Rules, not messages:
  *  every screen sees where the pets are, so each computer works it out for itself. `near` cells apart (the up-and-down counted 1.4 times as far), `trot` the distance from which a pet that knows the other trots over,
  *  `hold` ms they must stay near, `cool` ms before the same two greet again, `keep` friends remembered, `pals` and `best` the days of playdates for each level, `bond` the friendship points the pet gets
@@ -551,6 +566,9 @@ function glNightFxOk(b) {
   if (b.e === 'sky') return n0(1) ? '' : 'nt';
   if (b.e === 'star') return n0(15) && (b.v == null || typeof b.v === 'string' && /^\d{1,2}(-\d{1,2}){0,7}$/.test(b.v)) ? '' : 'nt';   // (v: the other ends of the lines this press closed)
   if (b.e === 'name') return n0(15) && typeof b.v === 'string' && /^\d{1,2}-\d{1,2}$/.test(b.v) ? '' : 'nt';
+  if (b.e === 'csl') return n0(7) && int(b.tt, 1, 2) && typeof b.v === 'string' && /^\d{1,4}-\d{1,4}$/.test(b.v) ? '' : 'nt';   // (a line of a constellation: i its id, v the two stars, n its colour, tt 1 drawn or 2 taken out)
+  if (b.e === 'csn') return n0(7) && int(b.tt, 0, 1) ? '' : 'nt';   // (tt 1 finished, 0 given up)
+  if (b.e === 'gz') return n0(359) && (b.tt == null || int(b.tt, 0, 90)) ? '' : 'nt';   // (where they are looking: n round from north, tt up, in degrees; i 'x' stopped)
   if (b.e === 'dance') return n0(1) ? '' : 'nt';   // (i: the floor; n 1 dancing on it, 0 stopped)
   return 'nt';
 }
