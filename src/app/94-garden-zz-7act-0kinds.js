@@ -58,7 +58,8 @@
 const GARDEN_KINDS = Object.freeze({
   /* seats */
   bench: { name: 'the bench', arts: ['seat'], paint: 'seat', w: 1.75, h: 0.4, decor: [], words: ['bench', 'seat', 'settle', 'pew'], acts: [{ act: 'sit', stand: [-0.25, -0.16], deg: 90, seat: 0.36 }, { act: 'sit', stand: [0.25, -0.16], deg: 90, seat: 0.36 }], pet: 'bench', top: 28, petSeat: 15 },   // two places along it (a friend sits beside you, never on you)   // seat: the seat's height as drawn, a share of the figure's height
-  seat: { name: 'the seat', effects: ['sit'], decor: ['bench', 'stone-bench', 'driftwood-seat', 'deckchair', 'bistro-set', 'picnic-blanket', 'gazebo', 'dc-tea-table'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }], pet: 'bench' },
+  seat: { name: 'the seat', effects: ['sit'], decor: ['bench', 'stone-bench', 'driftwood-seat', 'deckchair', 'bistro-set', 'gazebo', 'dc-tea-table'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }], pet: 'bench' },
+  blanket: { name: 'the blanket', decor: ['picnic-blanket'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }, { act: 'lie', stand: [-0.3, 0.05], deg: 90 }, { act: 'lie', stand: [0.3, 0.05], deg: 90 }], pet: 'bench' },   // (two lie side by side and look up: 94-garden-zz-sky-1core.js)
   chair: { name: 'the chair', decor: ['play-chair'], words: ['chair'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }], pet: 'chair' },
   swing: { name: 'the swing', decor: ['swing-seat'], words: ['swing'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }], pet: 'swing' },
   hammock: { name: 'the hammock', decor: ['hammock'], words: ['hammock'], acts: [{ act: 'sit', stand: [0, 0.06], deg: 90, seat: 0.45 }], pet: 'swing' },
