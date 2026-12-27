@@ -800,6 +800,7 @@ function _gwReach() {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, grid = _gwGrid(gardenHere());
   const sx = Math.max(0, Math.min(C - 1, Math.floor(_gw.px))), sy = Math.max(0, Math.min(R - 1, Math.floor(_gw.py)));
   if (_gw.reach && _gw.reachGrid === grid && _gw.reach[sy * C + sx]) return _gw.reach;
+  if (gardenReachableFromArrival(sx, sy)) { _gw.reach = _gw.reachA; _gw.reachGrid = grid; return _gw.reach; }   // (you can walk where you stand from the gate: then all that can be walked from the gate can be walked from here, and it is known already)
   const seen = new Uint8Array(C * R), stack = [sy * C + sx];
   seen[stack[0]] = 1;
   while (stack.length) {

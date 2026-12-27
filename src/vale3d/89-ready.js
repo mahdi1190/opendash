@@ -7,7 +7,7 @@
    ============================================================ */
 {
 const met = new WeakSet(), know = (p) => { met.add(p); p.met = 1; p.getUniforms(); p.getAttributes(); };
-const fresh = V.fresh = [], wait = [], known = new Set(); let r = null, pinned = 0, home = null;
+const fresh = V.fresh = [], wait = [], known = new Set(); let r = null, turn = 0, pinned = 0, home = null;
 /* what makes two meshes with one material need two programs */
 const kind = (m) => (m.isInstancedMesh ? 1 : 0) | (m.isSkinnedMesh ? 2 : 0) | (m.receiveShadow ? 4 : 0) | (m.geometry && m.geometry.morphAttributes && m.geometry.morphAttributes.position ? 8 : 0) | (m.instanceColor ? 16 : 0) | (m.geometry && m.geometry.attributes.color ? 32 : 0) | (m.isPoints ? 64 : 0) | (S.scene.fog ? 128 : 0) | (m.castShadow ? 256 : 0);
 const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite, mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
@@ -20,17 +20,32 @@ function begin(L) {   // ask for the programs of these meshes, as they will be d
   r.setRenderTarget(V.air.rt || null); const fog = S.scene.fog; try { r.compile(box(L), S.camera, S.scene); S.scene.fog = null; for (const Q of D) if (Q.length) r.compile(box(Q.map(m => Object.create(m, { material: { value: depthOf(m) } }))), S.camera, S.scene); } finally { S.scene.fog = fog; r.setRenderTarget(to); }   // (a shadow has no fog; what is cut out goes by itself, for two things may share one shadow surface)
   return r.info.programs.filter(p => !p.isReady());
 }
-function look(o, L) { o.traverse(m => { if (!drawn(m) || !m.material) return; const kd = kind(m); if (m._rdM === m.material && m._rdK === kd) return; m._rdM = m.material; m._rdK = kd; for (const q of mats(m)) { if (!q || !q.isMaterial) continue; const k = q.uuid + '|' + kd + '|' + q.version; if (known.has(k)) continue; known.add(k); L.push(m); break; } }); }
+/** Every drawn thing under o, with the name of what it needs: one surface drawn in one way. */
+function each(o, f) { o.traverse(m => { if (!drawn(m) || !m.material) return; const kd = kind(m) + turn * 1024; if (m._rdM === m.material && m._rdK === kd) return; m._rdM = m.material; m._rdK = kd; let k = kd; for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid + '|' + q.version; f(m, k); }); }
 /** Is it in the garden's own picture? (Things are often put together first and hung in afterwards: then what they hang on is what was added.) */
 const rooted = (o) => { while (o.parent) { o = o.parent; } return o === home; };
 const show = (w) => { w.m.layers.mask = w.mask; };
+/** The programs this thing is drawn with that the card is still making. */
+const missing = (m) => { const P = []; for (const q of m.castShadow && !Array.isArray(m.material) ? [m.material, depthOf(m)] : mats(m)) { const X = q && r.properties.get(q).programs; if (X) for (const p of X.values()) if (!p.isReady()) P.push(p); } return P; };
+const hold = (m, P, mask) => { if (mask) { wait.push({ m, P, mask, t: V.t || 0 }); m.layers.mask = 0; } };
+/* What is too far off, or out of sight, to be waited for when the garden opens: put away, and asked for afterwards, a few surfaces at a time, nearest first, so the card makes first what you see first. */
+const later = [], laterBy = new Map(), _sp = new THREE.Vector3(), tuck = (g, m) => { if (m.layers.mask) g.ms.push([m, m.layers.mask]); m.layers.mask = 0; };
+function howFar(m) { for (let o = m; o; o = o.parent) if (!o.visible) return 1e6; if (m.isInstancedMesh || !m.frustumCulled || !m.geometry) return 0; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, f = U.uFocus.value; if (!b || !(b.radius > 0)) return 0; _sp.copy(b.center).applyMatrix4(m.matrixWorld); return Math.hypot(_sp.x - f.x, _sp.z - f.z) - b.radius * m.matrixWorld.getMaxScaleOnAxis(); }
+/** What has been hung in the garden since the last time: its programs are asked for, and it stays out of sight until they are there. */
+function takeFresh() {
+  if (!fresh.length) return; const L = [], N = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) each(o, (m, k) => { const g = laterBy.get(k); if (g) { tuck(g, m); return; } if (!known.has(k)) { known.add(k); L.push(m); } N.push(m); });
+  if (L.length) begin(L); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
+}
+/** A new picture on a new canvas: nothing is known of it yet. */
+function begun() { for (const w of wait.splice(0)) show(w); for (const g of later.splice(0)) for (const [m, mask] of g.ms) m.layers.mask = mask; laterBy.clear(); known.clear(); plain.clear(); pinned = 0; turn++; r = S.r; r.debug.checkShaderErrors = false; }
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
-  if (S.r !== r) { r = S.r; fresh.length = wait.length = 0; known.clear(); plain.clear(); pinned = 0; r.debug.checkShaderErrors = false; }
-  if (fresh.length && S.scene === home) { const L = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) look(o, L); if (L.length) { const P = begin(L); if (P.length) for (const m of L) if (m.layers.mask) { wait.push({ m, P, mask: m.layers.mask, t: V.t || 0 }); m.layers.mask = 0; } } }
+  if (S.r !== r) { begun(); fresh.length = 0; }
+  if (S.scene === home) takeFresh();
+  if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
   const t0 = performance.now(); for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
-    if (in1 || (V.t || 0) - w.t > 5) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
+    if (in1 || (V.t || 0) - w.t > 25) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
   const P = r.info.programs; if (P.length !== pinned) { for (const p of P) if (!p.kept) { p.kept = 1; p.usedTimes++; } pinned = P.length; }
 };
 /** When the card has done all it has been given so far. (Any question put to it before that makes the whole page wait for the answer.) */
@@ -39,11 +54,13 @@ V.caughtUp = (most) => new Promise(done => { const g = S.r && S.r.getContext(), 
 async function meet(gone) { let t = performance.now(); for (const p of r.info.programs.slice()) { if (met.has(p) || !p.isReady()) continue; know(p); if (performance.now() - t > 14) { await new Promise(f => setTimeout(f)); if (gone()) return; t = performance.now(); } } }
 const note = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note */ } };
 V.ready = async function () {
-  V.readyPass(); const L = []; fresh.length = 0; look(S.scene, L); begin(L); V.presentSoon(); const t0 = performance.now(), sig = V.ends && V.ends.signal;
-  const gone = () => !S.r || !!(sig && sig.aborted); await new Promise(done => { let built = false; const go = () => { if (!built && S.r && !(sig && sig.aborted)) { built = V.buildNear(18, 30) || performance.now() - t0 > 2200; const N = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) look(o, N); begin(N); } if (!S.r || sig && sig.aborted || performance.now() - t0 > 12000 || built && V.leavesIn() && V.skyIn(1) && r.info.programs.every(p => p.isReady())) { for (const w of wait.splice(0)) show(w); done(performance.now() - t0); } else setTimeout(go, built ? 12 : 0); }; go(); });
+  if (S.r !== r) begun(); fresh.length = 0; const G = new Map(); each(S.scene, (m, k) => { if (known.has(k)) return; const d = howFar(m); let g = G.get(k); if (!g) G.set(k, g = { k, d: 1e9, ms: [] }); if (d < g.d) { g.d = d; g.ms.unshift(m); } else g.ms.push(m); });
+  const O = [...G.values()].sort((a, b) => a.d - b.d), N0 = []; for (const g of O) { known.add(g.k); if (g.d < 40) N0.push(g.ms[0]); else { const M = g.ms; g.ms = []; for (const m of M) tuck(g, m); if (g.ms.length) { later.push(g); laterBy.set(g.k, g); } } } begin(N0); V.readyNear = [N0.length, later.length]; V.presentSoon(); const t0 = performance.now(), sig = V.ends && V.ends.signal;
+  V.readyMs = {}; const there = (n, ok) => { if (ok && !V.readyMs[n]) V.readyMs[n] = Math.round(performance.now() - t0); return ok ? 1 : 0; };   // (what it was that one waited for)
+  const gone = () => !S.r || !!(sig && sig.aborted); await new Promise(done => { let built = false; const go = () => { if (!built && S.r && !(sig && sig.aborted)) { built = V.buildNear(18, 30) || performance.now() - t0 > 2200; takeFresh(); } if (!S.r || sig && sig.aborted || performance.now() - t0 > 12000 || there('things', built) & there('leaves', V.leavesIn()) & there('sky', V.skyIn(1)) & there('shaders', r.info.programs.every(p => p.isReady()))) done(performance.now() - t0); else setTimeout(go, built ? 12 : 0); }; go(); });
   if (gone()) return 0; note('programs'); V.waiting = true; await V.caughtUp(); if (gone()) return 0; note('card'); await meet(gone); if (gone()) return 0; note('met'); if (V.detail) { V.detail.now = 1; V.detail.paint(V.detail.want ? V.detail.want() : 512); } V.covered = false; await V.caughtUp(); V.waiting = false; return performance.now() - t0;
 };
-V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; look(o, L); begin(L); };
-V.readyState = () => ({ waiting: wait.length, known: known.size, programs: r ? r.info.programs.length : 0 });
+V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; each(o, (m, k) => { if (!known.has(k)) { known.add(k); L.push(m); } }); begin(L); };
+V.readyState = () => ({ waiting: wait.length, later: later.length, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
 V.parts.push({ name: 'ready', build(S1) { home = S1.scene; } });
 }

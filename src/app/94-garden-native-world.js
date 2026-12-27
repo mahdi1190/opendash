@@ -1649,7 +1649,7 @@ window.GardenNativeWorld = (function () {
       { const hk = heightDepth == null ? '' : String(Math.round(heightDepth)); if (hk !== playerNode._ghtK) { playerNode._ghtK = hk; sorted = true; } }   // (up on a floor: behind its lamp room or in front, and on to or off it)
       const bob = _gw.moving && gardenMotionOn() && !playerInner.querySelector('.gpl-root') ? -Math.abs(Math.sin(time / 1000 * (_gw.sneak ? 7 : 11))) * 1.6 : 0;   // (speed pass: the figure's tree is searched only while walking)
       playerBob.setAttribute('transform', 'translate(0 ' + bob + ')');
-      if (typeof gartMoveFrame === 'function') gartMoveFrame(playerInner, playerBob, _gw, time);   // the turn, the stride, the hop
+      if (typeof gartMoveFrame === 'function' && !(window.GardenVale3D && GardenVale3D.covered())) gartMoveFrame(playerInner, playerBob, _gw, time);   // the turn, the stride, the hop
       // A thing you stand behind (the lighthouse's door is at its back, the summer house's on its far side) stays
       // nearly solid and your outline shows through it: at .38 it went to a pale ghost, and a player at its door
       // seemed to stand inside a glass house (art director, round 3)

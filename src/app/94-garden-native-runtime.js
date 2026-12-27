@@ -359,6 +359,7 @@ window.GardenNative = (function () {
         } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
       }
       const v3 = !!(window.GardenVale3D && (GardenVale3D.on() || GardenVale3D.inside())); if (window.GardenVale3D && !v3) GardenVale3D.frame(time); if (v3) { openingVisibility(s); if (typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta); s.frames++; s.time = time; GardenVale3D.frame(time); return; } if (s.openingCovered && !s.openingCover) openingVisibility(s);
+      if (window.GardenVale3D && GardenVale3D.covered()) { s.frames++; s.time = time; return; }   // (under the cover of the 3D world: nothing of this one will be seen)
       hoverProjection(s, false);
       s.lighting.update(time, delta); GardenNativeArt.updateAll(s.scene, time);
       if (!inRoom() && typeof petGardenVisualFrame === 'function') petGardenVisualFrame(time, delta);
