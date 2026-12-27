@@ -16,7 +16,7 @@ export function groundPlan(M, C) {
 /** Everything of the ground that goes into the .bin: { H: the heights to store, parts, sizes, flights, planks }. The map's JSON must not depend on it. */
 export function groundOf(M, C) {
   const { D } = M, { G } = D, plan = groundPlan(M, C), B = bakeGround(G, plan), H = Float32Array.from(D.H), at = (x, y) => G.at(D.H, x, y), F = [...plan.flights];
-  for (const w of plan.ways) if (w.of && w.of.steps) for (const f of flights(w.of, at, { skip: (x, y) => plan.skip(G.idx(x, y)) || D.inCity[G.idx(x, y)] })) F.push({ ...f, half: Math.min(...w.half) - .04, laid: w.surface !== 'earth' ? 1 : 0 });
+  for (const w of plan.ways) if (w.of && w.of.steps && w.of.s !== 'turf') for (const f of flights(w.of, at, { skip: (x, y) => plan.skip(G.idx(x, y)) || D.inCity[G.idx(x, y)] })) F.push({ ...f, half: Math.min(...w.half) - .04, laid: w.surface !== 'earth' ? 1 : 0 });
   shapeGround(G, H, B, F, k => plan.skip(k) || D.deck[k]); const P = packGround(G, B, at), r = v => +v.toFixed(2);
   return { H, B, plan, ...P, planks: plan.ways.filter(w => w.surface === 'boards' && !(w.of && /laid/.test(w.of.s || ''))).map(w => ({ w: r(Math.max(...w.half) * 2), pts: w.line.map(p => p.slice(0, 2).map(r)) })), flights: F.map(f => ({ w: r(f.half * 2), n: f.n, laid: f.laid, pts: f.pts.map(p => p.map(r)) })) };
 }
