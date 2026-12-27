@@ -15,7 +15,7 @@
      gardenDigNear()             { d, spot } the nearest hidden one, for the finder
      gardenDigTable(open, set)   the mending table
    ============================================================ */
-const GDIG = Object.freeze({ size: 14, reach: 2, chance: .62, hidden: .4, ms: 640, brushMs: 2300, good: 8, near: 1.55, finder: 11 });
+const GDIG = Object.freeze({ size: 14, reach: 2, chance: .86, hidden: .4, ms: 640, brushMs: 2300, good: 8, near: 1.55, finder: 11 });
 /* layers from the top: [name, colour, strokes] */
 const GDIG_GROUND = Object.freeze({
   loam: [['turf', '#5b4630', 1], ['dark garden soil', '#4a3524', 2], ['old rubble and ash', '#7d6a58', 2], ['yellow clay', '#a37c42', 2]],
@@ -52,10 +52,12 @@ function _gdigGround(x, y) {
   const c = gardenIslandBaseCell(x, y); if (!c || !c.land || c.route || c.reserved || c.solid || c.freshwater || gardenPropAt(x, y)) return false;
   return !(typeof gardenFarmGround === 'function' && gardenFarmGround(x, y));
 }
+/** Room round it: no wall, no water, no paving on the four sides, so that you can stand there and see it. */
+function _gdigRoom(x, y) { for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 2], [0, 3], [1, 2], [2, 0], [-2, 0], [1, 1], [-1, 1]]) { const c = gardenIslandBaseCell(x + a, y + b); if (!c || !c.land || c.solid || c.reserved || c.freshwater || gardenPropAt(x + a, y + b)) return false; } if (typeof gardenHouseNear === 'function' && (gardenHouseNear(x + .5, y + .5, 1.3) || gardenHouseNear(x + .5, y + 3, .6) || gardenHouseNear(x + .5, y + 5, .3))) return false; const H = gardenFarmHeight, h = H(x + .5, y + .5); for (const [a, b] of [[0, 3], [0, 6], [2, 0], [-2, 0], [2, 3], [-2, 3], [0, -2]]) if (Math.abs(H(x + .5 + a, y + .5 + b) - h) > 1.3) return false; /* (not under a terrace wall) */ return true; }
 function _gdigFree(x, y, m) { return !m.occ.has(x + ',' + y) && !gardenSoilTilled(x, y); }
 function _gdigSquare(cx, cy, day) {
   const id = day + '|' + cx + '|' + cy, had = _gdig.memo.get(id); if (had !== undefined) return had; const r = gardenRand('gdig|' + id), N = GDIG.size; let out = null;
-  if (r() < GDIG.chance) for (let i = 0; i < 7 && !out; i++) { const x = cx * N + Math.floor(r() * N), y = cy * N + Math.floor(r() * N); if (!_gdigGround(x, y)) continue; const kind = gardenSoilKind(x, y), L = GDIG_LOOKS[kind] || GDIG_LOOKS.loam; out = { key: cx.toString(36) + '-' + cy.toString(36), x: x + .5, y: y + .5, cx: x, cy: y, kind, look: L[Math.floor(r() * L.length)], hidden: r() < GDIG.hidden, ry: r() * 6.28 }; }
+  if (r() < GDIG.chance) for (let i = 0; i < 14 && !out; i++) { const x = cx * N + Math.floor(r() * N), y = cy * N + Math.floor(r() * N); if (!_gdigGround(x, y) || !_gdigRoom(x, y)) continue; const kind = gardenSoilKind(x, y), L = GDIG_LOOKS[kind] || GDIG_LOOKS.loam; out = { key: cx.toString(36) + '-' + cy.toString(36), x: x + .5, y: y + .5, cx: x, cy: y, kind, look: L[Math.floor(r() * L.length)], hidden: r() < GDIG.hidden, ry: r() * 6.28 }; }
   if (_gdig.memo.size > 400) _gdig.memo.clear(); _gdig.memo.set(id, out); return out;
 }
 function _gdigTaken(key) { return !!_gdG().seen['gd.' + _gdToday() + '.' + key]; }
@@ -141,12 +143,12 @@ function gardenDigKey(ev, down) {
   if (!down) { _gdig.wait = 0; if (!_gdig.held) return false; _gdig.held = 0; _gdig.down = 0; ev.preventDefault(); return true; }
   if (_gdig.held) { ev.preventDefault(); const p = _gdig.cur && _gdig.cur.pit; if (_gdig.wait && p && p.phase === 'brush' && performance.now() - _gdig.wait > 1050) { _gdig.wait = 0; _gdigStroke(p, false); } return true; }
   if (ev.repeat || !gardenDigOn() || _gdig.table || (typeof _wd !== 'undefined' && _wd.talk) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
-  const A = _gdigAim(); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (near && near.act !== 'dig' && !A.pit) return false;
+  const A = _gdigAim(); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (near && near.act !== 'dig' && !A.pit && !(A.spot && _gdigTool())) return false;
   ev.preventDefault(); if (typeof gartActBusy === 'function' && gartActBusy() && typeof gartActStop === 'function') gartActStop(); _gdig.held = 1; _gdigStart(A); return true;
 }
 function gardenDigRows() {
   if (!gardenDigOn()) return []; const A = _gdigAim(), row = (words, x, y, pri, run) => ({ key: 'dig:' + words, act: 'dig', words, name: '', x, y, src: 'dig', pri, promptY: y - 1.5, run }), out = [];
-  if (A) { const p = A.pit, words = !p ? A.spot ? 'Dig here' : 'Dig a hole' : p.phase === 'dig' ? 'Keep digging' : p.phase === 'brush' ? 'Brush it clean' : 'Lift it out'; out.push(row(words, A.x + .5, A.y + .5, A.pit || A.spot ? 1 : -.6, () => _gdigStart(A))); }
+  if (A) { const p = A.pit, words = !p ? A.spot ? 'Dig here' : 'Dig a hole' : p.phase === 'dig' ? 'Keep digging' : p.phase === 'brush' ? 'Brush it clean' : 'Lift it out'; out.push(row(words, A.x + .5, A.y + .5, A.pit ? 3 : A.spot ? _gdigTool() ? 2 : 1 : -.6, () => _gdigStart(A))); }
   if (_gdig.offer > performance.now() && !_gdig.table) out.push(row('Fit the pieces together', _gw.px, _gw.py + .02, A ? -.7 : .4, () => { _gdig.offer = 0; gardenDigTable(true, _gdig.open); }));
   return out;
 }

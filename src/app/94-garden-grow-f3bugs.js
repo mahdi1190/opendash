@@ -44,7 +44,7 @@ function _gwb4Features() {
 /** The ground's own kind at a cell, or '' where nothing can sit. */
 function gardenBugGround(x, y) {
   const c = gardenIslandBaseCell(x, y); if (!c || c.solid || c.ocean || (c.reserved && !c.route)) return '';
-  if (c.freshwater) return 'water'; if (!c.land) return ''; if (c.beach) return 'beach'; if (gardenPropAt(x, y)) return '';
+  if (c.freshwater) return 'water'; if (!c.land) return ''; if (c.beach) return 'beach'; if (gardenPropAt(x, y) || typeof gardenHouseNear === 'function' && gardenHouseNear(x + .5, y + .5, .25)) return '';
   const h = typeof gardenFarmHeight === 'function' ? gardenFarmHeight(x + .5, y + .5) : 1; if (h > 30) return 'snow'; if (c.route) return h > 14 ? 'high' : 'street'; if (h > 14) return 'high';
   return typeof gardenFarmShade === 'function' && gardenFarmShade(x, y) ? 'woods' : 'lawn';
 }

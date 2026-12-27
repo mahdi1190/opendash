@@ -37,10 +37,10 @@
 .gdig-list span { grid-row: 1 / 3; display: grid; place-items: center; }
 .gdig-dark { filter: brightness(0); opacity: .16; }
 .gdig-list b { font: 600 13px/1.2 inherit; font-family: inherit; align-self: end; }
-.gdig-list i { font: 400 12px/1.2 inherit; font-family: inherit; color: var(--gu-ink-2, #6b543a); grid-column: 2; align-self: start; }
+.gdig-list i { font-style: normal; font-size: 12px; line-height: 1.2; color: var(--gu-ink-2, #6b543a); grid-column: 2; align-self: start; }
 .gdig-list em { grid-column: 3; grid-row: 1 / 3; width: 9px; height: 9px; border-radius: 50%; background: #c9882b; }
 .gdig-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.gdig-board { width: 100%; height: auto; max-height: 54vh; border-radius: 14px; background: #6f4e31 repeating-linear-gradient(90deg, rgba(255, 235, 200, .05) 0 3px, transparent 3px 17px, rgba(30, 16, 6, .10) 17px 19px, transparent 19px 41px); box-shadow: inset 0 2px 14px rgba(30, 16, 6, .45); touch-action: none; }
+.gdig-board { width: 100%; height: 0; flex: 1 1 auto; min-height: min(330px, 46vh); display: block; border-radius: 14px; background: #6f4e31 repeating-linear-gradient(90deg, rgba(255, 235, 200, .05) 0 3px, transparent 3px 17px, rgba(30, 16, 6, .10) 17px 19px, transparent 19px 41px); box-shadow: inset 0 2px 14px rgba(30, 16, 6, .45); touch-action: none; }
 .gdig-pc { cursor: grab; }
 .gdig-lift { filter: drop-shadow(0 2px 1.500px rgba(20, 10, 4, .55)); }
 .gdig-pc:hover .gdig-lift { filter: drop-shadow(0 2px 1.500px rgba(20, 10, 4, .55)) brightness(1.1); }
@@ -49,8 +49,8 @@
 .gdig-pc.is-home { transition: transform .24s cubic-bezier(.3, .1, .2, 1); }
 .is-whole .gdig-done { animation: gdig-whole 1.1s ease-out; }
 @keyframes gdig-whole { 0% { filter: brightness(1); } 30% { filter: brightness(1.7) drop-shadow(0 0 9px #ffe2a0); } 100% { filter: brightness(1); } }
-.gdig-title { margin: 12px 4px 2px; font: 700 19px/1.2 inherit; font-family: inherit; }
-.gdig-say { margin: 0 4px; font-size: 15px; line-height: 1.4; min-height: 2.8em; color: var(--gu-ink, #3b2a1a); max-width: 62ch; }
+.gd-page .gdig-table .gdig-title { margin: 12px 4px 2px; font-size: 19px; line-height: 1.2; font-weight: 700; color: inherit; }
+.gd-page .gdig-table .gdig-say { margin: 0 4px; font-size: 15px; line-height: 1.4; min-height: 2.8em; color: var(--gu-ink, #3b2a1a); max-width: 62ch; }
 .gdig-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 6px 4px 0; font-size: 13px; color: var(--gu-ink-2, #6b543a); }
 .gd-page .gdig-close { border: 0; border-radius: 11px; padding: 9px 18px; background: var(--gu-leaf, #5f7f3a); color: #fffdf4; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
 .gd-page .gdig-table button:focus-visible { outline: 2px solid var(--gu-ink, #3b2a1a); outline-offset: 1px; }

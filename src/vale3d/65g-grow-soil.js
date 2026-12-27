@@ -14,7 +14,15 @@ const { sin, cos, PI, abs } = Math, rnd = (a) => (Math.random() - .5) * 2 * a, D
 const steepAt = (x, y) => Math.max(abs(V.height(x + .5, y) - V.height(x - .5, y)), abs(V.height(x, y + .5) - V.height(x, y - .5)) / ZS);
 window.gardenFarmHeight = (x, y) => V.height(x, y);
 window.gardenFarmShade = (x, y) => { try { return V.maskAt(x + .5, y + .5).forest > .55; } catch (e) { return false; } };
+/** Is there a town house on, or within m units of, this spot? (The plan of the houses is not in the map's cells.) */
+let lotGrid = null, lotOf = null;
+window.gardenHouseNear = (x, y, m) => {
+  const T = V.cityTown; if (!T || !T.lots.length) return false; if (lotOf !== T.lots) { lotOf = T.lots; lotGrid = new Map(); for (const q of T.lots) { if (!q.Q) continue; const X = q.Q.map(p => p[0]), Z = q.Q.map(p => p[1]); for (let j = Math.floor((Math.min(...Z) - 3) / 8); j <= Math.floor((Math.max(...Z) + 3) / 8); j++) for (let i = Math.floor((Math.min(...X) - 3) / 8); i <= Math.floor((Math.max(...X) + 3) / 8); i++) { const k = i + ',' + j; (lotGrid.get(k) || lotGrid.set(k, []).get(k)).push(q.Q); } } }
+  const z = y * ZS; for (const Q of lotGrid.get(Math.floor(x / 8) + ',' + Math.floor(z / 8)) || []) { let inside = false, d = 9; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [ax, az] = Q[i], [bx, bz] = Q[j]; if ((az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax) inside = !inside; const dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); d = Math.min(d, Math.hypot(x - ax - dx * t, z - az - dz * t)); } if (inside || d < (m || 0)) return true; }
+  return false;
+};
 window.gardenFarmGround = (x, y) => {
+  if (window.gardenHouseNear(x + .5, y + .5, .4)) return 'A house stands here';
   if (!V.land || !V.land.A) return ''; let q = null; try { q = V.maskAt(x + .5, y + .5); } catch (e) { return ''; }
   if (q.hard < .12) return 'Paving: no hoe goes through that'; if (q.sea < 1.3) return 'Too close to the sea'; if (q.fresh < .5) return 'Too wet here'; if (q.rock > .4) return 'Bare rock: nothing to hoe'; if (V.cragTop && V.cragTop(x + .5, y + .5) > V.height(x + .5, y + .5) - .1) return 'Bare rock: nothing to hoe';
   return steepAt(x + .5, y + .5) > .85 ? 'Too steep to hoe' : '';
@@ -42,7 +50,8 @@ function renew(m, quick) {
   for (const [k, v] of now) if (!W.has(k)) { now.delete(k); fades.set(k, { a: v, b: 0, t0: t + (quick ? 0 : .08), d: quick ? 0 : .3 }); }
 }
 let wildAt = 0;
-function hoed(m) { const H = V.hoed, S = gardenSoil(m); let n = 0; for (const c of S.cells.values()) if (H.has(c.y * 1024 + c.x)) n++; if (n === S.cells.size && n === H.size) return; H.clear(); for (const c of S.cells.values()) H.add(c.y * 1024 + c.x); wildAt = V.t + .16; }
+/* (round a pit or a molehill nothing stands either, on the cells beside it) */
+function hoed(m) { const H = V.hoed, S = gardenSoil(m), W = new Set(); for (const c of S.cells.values()) W.add(c.y * 1024 + c.x); for (const k of V.bare.keys()) { const [x, y] = k.split(',').map(Number); for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]]) W.add((y + b) * 1024 + x + a); } let n = 0; for (const c of W) if (H.has(c)) n++; if (n === W.size && n === H.size) return; H.clear(); for (const c of W) H.add(c); wildAt = V.t + .16; }
 function fadeFrame(t) {
   if (wildAt && t > wildAt) { wildAt = 0; V.strewAgain(); }
   if (!fades.size) return; let any = false;
