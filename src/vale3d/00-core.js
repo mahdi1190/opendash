@@ -70,6 +70,8 @@ function patch(mat, o) {
       .replace('#include <project_vertex>', `
         #ifdef USE_INSTANCING
           mat4 v3m = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+          mat4 v3m = modelMatrix * batchingMatrix;
         #else
           mat4 v3m = modelMatrix;
         #endif
@@ -102,6 +104,8 @@ function depthFor(o) {
       .replace('#include <project_vertex>', `
         #ifdef USE_INSTANCING
           mat4 v3m = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+          mat4 v3m = modelMatrix * batchingMatrix;
         #else
           mat4 v3m = modelMatrix;
         #endif
