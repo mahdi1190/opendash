@@ -1,6 +1,7 @@
 /* Building in the 3D garden (94-garden-found-5mode.js) */
 .gd-stagebox.fo-on > .gd-toolbar.gd-hotbar, .gd-stagebox.fo-on > .gd-quick, .gd-stagebox.fo-on .gvg-chip, .gd-stagebox.fo-on .gr-tip { display: none !important; }
-.gd-stagebox.fo-on > .gd-viewtools { bottom: 206px; }
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox.fo-on > .gd-viewtools { display: none !important; }
+.gd-stagebox.fo-on :is(.ga-prompt, .gr-dot) { visibility: hidden !important; }
 .fo-ui { position: absolute; inset: auto 0 0 0; z-index: 7; display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; color: var(--gh-ink); font: 500 13px/1.35 system-ui, sans-serif; }
 .fo-ui > * { pointer-events: auto; }
 .fo-hint { pointer-events: none; max-width: min(720px, calc(100% - 32px)); padding: 6px 12px; border-radius: 999px; background: var(--gh-glass); text-align: center; }
@@ -33,7 +34,7 @@
 .fo-head { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
 .fo-tabs { display: flex; flex: 1 1 auto; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .fo-tab { flex: 0 0 34px; width: 34px; padding: 0; background: transparent; } .fo-tab[aria-selected="true"] { border-color: var(--gh-gold); background: rgba(223, 189, 116, .2); }
-.fo-search { flex: 0 1 150px; min-width: 80px; height: 34px; padding: 0 10px; border: 1px solid rgba(242, 236, 223, .22); border-radius: 9px; background: rgba(0, 0, 0, .22); color: inherit; font: inherit; }
+.fo-search { flex: 0 1 150px; min-width: 80px; height: 34px; padding: 0 10px; border: 1.5px solid rgba(120, 90, 50, .4); border-radius: 9px; background: #fffaf0; color: #3a2c1c; font: inherit; }
 .fo-purse { padding: 0 4px; font-weight: 650; font-variant-numeric: tabular-nums; } .fo-purse::after { content: ' coins'; font-weight: 500; opacity: .7; }
 .fo-done { border-color: var(--gh-gold); }
 .fo-tags { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }

@@ -10,7 +10,7 @@
 const _fo = { R: null, W: null, keys: new Map(), on: new Set(), ch: new Set(), chT: 0, out: new Map(), outT: 0, un: [], re: [], seq: 0, wait: new Map(), at: 0, moved: false, sess: Math.random().toString(36).slice(2, 7), hiFor: '', verbs: {} };   // random-ok: which open page bought it, so two devices never write one ledger line
 const _foPre = () => 'fo.' + GARDEN_WORLD.v + '.', _foRole = () => _usRole(), _foAlpha = () => (typeof ALPHA_ALL === 'undefined' ? true : !!ALPHA_ALL);
 /** What a thing costs today. While everything is open from the start, a tenth of the full price. */
-function foCost(n) { return n <= 0 ? 0 : _gdCost(_foAlpha() ? Math.max(1, Math.round(n / 10)) : Math.round(n)); }
+function foCost(n) { return n <= 0 || _gdG().inf === 1 ? 0 : _foAlpha() ? Math.max(1, Math.round(n / 10)) : Math.round(n); }
 function foUid(p) { return p + Date.now().toString(36).slice(-6) + _fo.sess.slice(0, 2) + (++_fo.seq % 1296).toString(36); }   // clock-ok: a name, not a time
 function foMe() { return _foRole() === 'own' ? 'host' : typeof civicMe === 'function' ? civicMe() : 'me'; }
 
@@ -33,6 +33,7 @@ function _foSayChanged() { clearTimeout(_fo.chT); _fo.chT = 0; if (!_fo.ch.size)
 /* ---------- writing ---------- */
 function _foRaw(k, v) {   // one row into whichever map is ours
   if (_foRole() === 'own') { const G = _usG(), key = _foPre() + k; foRows(); if (v == null) { delete G[key]; _fo.R.delete(k); } else { G[key] = v; _fo.R.set(k, v); } } else { if (!_fo.W) _fo.W = new Map(); if (v == null) _fo.W.delete(k); else _fo.W.set(k, v); }
+  if ((k[0] === 'l' || k[0] === 'e') && typeof _fog !== 'undefined') _fog.land = _fog.est = null;   // (whose land it is: asked again at once)
 }
 function _foPutAll(list) { for (const [k, v] of list) _foRaw(k, v); _foChanged(list.map(q => q[0])); if (_foRole() === 'own') { _wdSave(); for (const [k] of list) _foTell(k); } }
 function _foClean(list) { const out = []; for (const [k, v] of list) { if (v == null) { if (FO_KEY.test(k)) out.push([k, null]); continue; } const c = foRowClean(k, v); if (c == null) { console.warn('[found] not a row:', k, JSON.stringify(v)); return null; } out.push([k, c]); } return out; }

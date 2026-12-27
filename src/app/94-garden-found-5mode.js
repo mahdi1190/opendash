@@ -17,7 +17,7 @@ function _foHear(m) { if (m) { _fob.say = m; _fob.sayT = performance.now() + 260
 const _foPref = () => { const p = _gdpPrefs(); if (!p.fo || typeof p.fo !== 'object') p.fo = {}; if (!Array.isArray(p.fo.fav)) p.fo.fav = []; if (!Array.isArray(p.fo.last)) p.fo.last = []; return p.fo; }, _foKeep = () => { try { saveUI(); } catch (e) { /* later */ } };
 /* ---------- the catalogue ---------- */
 let _foCat = null;
-const _foNice = (id) => { const s = id.replace(/^(fo|ld)-/, '').replace(/-/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
+const _foNice = (id) => { id = id.replace(/^(fo|ld)-/, ''); const m = /^(stall|sign|display|crates|crate|sacks|barrel|table|clock|post|statue|column)-(.+)$/.exec(id); if (m) id = /^(crates|crate|sacks|barrel|statue)$/.test(m[1]) ? m[1] + '-of-' + m[2] : m[2] + '-' + m[1]; const s = id.replace(/-/g, ' '); return s.charAt(0).toUpperCase() + s.slice(1); };
 const FO_NOT = /^(fd-|fo-(?!gate)|great-tree|scaffold$|tree-guard|snow-heap|repair-heap|tram-|cab-waiting|cab-stand|display-(sundries)|ld-vlamp|door-set|drain-pipe|chimney-pots|weathervane|gatepost$|buskers-pitch|fairy-lights$|bunting$|laundry-line$|bridge-lamp|lane-lamp-wire|promenade-rail|sack-barrow|repair)/;
 /** Everything that can be held: {id, name, ch, t, price}. Made once the 3D side is here. */
 function foCatalogue() {
@@ -35,9 +35,11 @@ const foItem = (t, id) => foCatalogue().find(q => q.t === t && q.id === id) || n
 /* ---------- open and shut ---------- */
 function foBuild(on) {
   on = on == null ? !_fob.on : !!on; if (on === _fob.on) return; if (on) { if (!_foV()) { gardenToast('Building needs the 3D garden. Turn it on in View.', { icon: 'hammer' }); return; } if (_foRole() === 'look') { gardenToast('You are only looking. Come back when your friend is in.', { icon: 'eye' }); return; } if (typeof _grm !== 'undefined' && _grm.on) return; }
-  _fob.on = on; const box = _gw.box; if (box) box.classList.toggle('fo-on', on); if (on) { if (typeof _ghClosePanels === 'function') _ghClosePanels(box); try { gardenB2PutBack(); } catch (e) { /* nothing held */ } _foUi(); _fob.raf = requestAnimationFrame(_foFrame); gardenSfx('open'); } else { foPickTool(null); _foSelect(null); cancelAnimationFrame(_fob.raf); if (_fob.el) _fob.el.remove(); _fob.el = null; _foV() && _foV().found.drapeOff(''); gardenSfx('close'); }
+  _fob.on = on; const box = _gw.box; if (box) box.classList.toggle('fo-on', on); if (on) { if (typeof _ghClosePanels === 'function') _ghClosePanels(box); try { gardenB2PutBack(); } catch (e) { /* nothing held */ } _foUi(); _foStepBack(true); _fob.raf = requestAnimationFrame(_foFrame); gardenSfx('open'); } else { foPickTool(null); _foSelect(null); cancelAnimationFrame(_fob.raf); if (_fob.el) _fob.el.remove(); _fob.el = null; _foV() && _foV().found.drapeOff(''); _foStepBack(false); gardenSfx('close'); }
   document.dispatchEvent(new CustomEvent('opendash:found-build', { detail: { on } }));
 }
+/** Building is seen from a little further off; afterwards the picture comes back to where you had it, unless you have moved it yourself. */
+function _foStepBack(on) { const p = _gdpPrefs(), W = _fob.view; if (on) { const d = p.camDist || 13; _fob.view = null; if (p.cam === 'fit' || d >= 21) return; _fob.view = { z: p.zoom, d: p.camDist, dz: p.camDistZ, to: 24 }; p.camDist = 24; p.camDistZ = p.zoom = 5; } else if (W) { _fob.view = null; if (p.camDist !== W.to) return; p.zoom = W.z; p.camDist = W.d; p.camDistZ = W.dz; for (const k of ['zoom', 'camDist', 'camDistZ']) if (p[k] === undefined) delete p[k]; } }
 function _foUi() {
   const box = _gw.box; if (!box) return; const el = _fob.el = _foE('div', 'fo-ui'); el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Build'); el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('wheel', ev => ev.stopPropagation(), { passive: true });
   _fob.hint = _foE('div', 'fo-hint'); _fob.hint.setAttribute('role', 'status'); _fob.opts = _foE('div', 'fo-opts'); const head = _foE('div', 'fo-head'), tabs = _foE('div', 'fo-tabs'); tabs.setAttribute('role', 'tablist');
