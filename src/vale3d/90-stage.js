@@ -40,7 +40,7 @@ V.setLight = function (hour, short) {
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
 V.aim = function (x, y, dt, snap) {
   const c = S.cam, h = V.top(x, y), k = snap || !c.init ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, snap ? 1 : 1 - Math.exp(-dt * 3)); c.dist = lerp(c.dist, c.want, snap ? 1 : 1 - Math.exp(-dt * 8));
-  const pitch0 = clamp(.47 + (c.dist - 7) * .017, .45, .98), up = V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, pitch0) : 0; c.rise = snap || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.5))); const pitch = Math.min(1.15, pitch0 + c.rise), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
+  const pitch0 = clamp(.47 + (c.dist - 7) * .017, .45, .98), up = V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, pitch0) : 0; c.rise = snap || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1))); const pitch = Math.min(1.15, pitch0 + c.rise), cp = Math.cos(pitch), sp = Math.sin(pitch), ty = c.y + .75; S.camera.position.set(c.x + Math.sin(c.yaw) * cp * c.dist, ty + sp * c.dist, c.z + Math.cos(c.yaw) * cp * c.dist); S.camera.lookAt(c.x, ty, c.z); S.camera.updateMatrixWorld();
   U.uFocus.value.set(c.x, c.y, c.z); sunShadow(c);
   S.scene.fog.near = c.dist + 18; S.scene.fog.far = c.dist + 95; 
 };

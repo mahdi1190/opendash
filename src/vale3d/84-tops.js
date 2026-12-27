@@ -49,7 +49,7 @@ const RISE = { at: 0, want: 0, low: 0 };
 V.riseFor = (x, y, z, c, pitch) => {
   if (V.t < RISE.at) return RISE.want; RISE.at = V.t + .14; if (c.dist > 26 || V.cine || typeof gardenLayer === 'function' && gardenLayer() || typeof gardenGliding === 'function' && gardenGliding()) return RISE.want = 0;
   let need = 0; for (let k = 0; k <= 6; k++) { const p = pitch + k * .07, u = Math.sin(c.yaw), w = Math.cos(c.yaw), tn = Math.tan(p), L = c.dist * Math.cos(p) + .8; let ok = true; for (let s = 1.9; s < L && ok; s += .3) for (const q of [-.35, .35]) { const X = x + u * s + w * q, Z = z + w * s - u * q, t = V.topOf(X, Z / ZS); if (t != null && t > y + .75 + s * tn - .3) { ok = false; break; } } if (ok) { need = k * .07; break; } if (k === 6) need = 0; }
-  if (need >= RISE.want) { RISE.want = need; RISE.low = V.t; } else if (V.t - RISE.low > .7) { RISE.want = need; RISE.low = V.t; } return RISE.want;
+  if (need >= RISE.want) { RISE.want = need; RISE.low = V.t; } else if (V.t - RISE.low > 1.3) { RISE.want = need; RISE.low = V.t; } return RISE.want;
 };
 /** Something solid beside (x, y), at height h over the ground there, looking along the ground at angle a: { d: how far, a: straight at its face }, or null. */
 const _wr = new THREE.Raycaster(), _wn = new THREE.Vector3();
