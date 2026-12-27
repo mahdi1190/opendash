@@ -43,8 +43,8 @@ function _foClean(list) { const out = []; for (const [k, v] of list) { if (v == 
 function foEdit(list, o) {
   o = o || {}; const r = _foRole(); if (r === 'look') return { ok: false, msg: 'You are only looking. Come back when your friend is in.' }; const L = _foClean(list); if (!L || !L.length) return { ok: false, msg: 'That did not work.' };
   const why = o.sure ? '' : foCan(L); if (why) return { ok: false, msg: why }; const cost = o.cost || 0; if (cost > 0 && gardenWallet().coins < cost) return { ok: false, msg: `You have ${gardenWallet().coins} coins, and this costs ${cost}.` };
-  const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); if (cost) _foPurse(-cost); _foPutAll(L); if (r === 'guest') _foAsk(L, { back, cost });
-  if (!o.noUndo) { const top = _fo.un[_fo.un.length - 1]; if (o.join && top && top.join === o.join) { for (let i = 0; i < L.length; i++) { const j = top.fwd.findIndex(q => q[0] === L[i][0]); if (j < 0) { top.fwd.push(L[i]); top.back.push(back[i]); } else top.fwd[j] = L[i]; } top.cost += cost; } else { _fo.un.push({ back, fwd: L.slice(), cost, label: o.label || 'that', join: o.join || '' }); if (_fo.un.length > 80) _fo.un.shift(); } _fo.re.length = 0; } return { ok: true, msg: '' };
+  const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); if (cost) _foPurse(-cost); _foPutAll(L); const ask = { back, cost, step: null }; if (r === 'guest') _foAsk(L, ask);
+  if (!o.noUndo) { const top = _fo.un[_fo.un.length - 1]; if (o.join && top && top.join === o.join) { for (let i = 0; i < L.length; i++) { const j = top.fwd.findIndex(q => q[0] === L[i][0]); if (j < 0) { top.fwd.push(L[i]); top.back.push(back[i]); } else top.fwd[j] = L[i]; } top.cost += cost; } else { _fo.un.push({ back, fwd: L.slice(), cost, label: o.label || 'that', join: o.join || '' }); if (_fo.un.length > 80) _fo.un.shift(); } _fo.re.length = 0; ask.step = _fo.un[_fo.un.length - 1]; } return { ok: true, msg: '' };
 }
 const _foSame = (a, b) => (a == null && b == null) || JSON.stringify(a) === JSON.stringify(b);
 function _foStep(from, to, a, b, sign) {
@@ -84,7 +84,7 @@ function _foGuestIn(ev) {
   for (const q of Array.isArray(ev.ops) ? ev.ops.slice(0, FO_OPS_MAX) : []) {
     const c = foOpClean(q, false); if (!c) continue; if (c.o === 'fresh') { _fo.W = new Map(); _fo.un.length = _fo.re.length = 0; _foChanged('*'); } else if (c.o === 'row') { _foRaw(c.k, JSON.parse(c.t)); _foChanged([c.k]); } else if (c.o === 'del') { _foRaw(c.k, null); _foChanged([c.k]); }
     else if (c.o === 'many') { const L = JSON.parse(c.t); for (const [k, v] of L) _foRaw(k, v); _foChanged(L.map(x => x[0])); } else if (c.o === 'said') gardenToast(c.t, { icon: c.k || 'message-circle', timeout: 6000 });
-    else if (c.o === 'no') { const w = _fo.wait.get(c.b); _fo.wait.delete(c.b); if (w && w.cost) _foPurse(w.cost); gardenToast(c.t || 'That did not work.', { icon: 'undo-2' }); const i = _fo.un.length - 1; if (i >= 0) _fo.un.splice(i, 1); }
+    else if (c.o === 'no') { const w = _fo.wait.get(c.b); _fo.wait.delete(c.b); if (w && w.cost) _foPurse(w.cost); gardenToast(c.t || 'That did not work.', { icon: 'undo-2' }); const i = w && w.step ? _fo.un.indexOf(w.step) : -1; if (i >= 0) _fo.un.splice(i, 1); }
   }
 }
 /** Now and then: have we just come to somebody's garden, or home again? */
