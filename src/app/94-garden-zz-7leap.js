@@ -93,7 +93,7 @@ function gardenLeapBody(R, q) {
     const a = k === 'dive' ? .14 : k === 'drop' ? .1 : .06, z = k === 'dive' ? 1 : .86, u = _lpC((q - a) / (z - a)); m = D * (k === 'hop' || k === 'leap' ? _lpC(q / z) : .12 * _lpC(q / a) * (a ? 1 : 0) + .88 * u); if (D < .05) m = 0;
     const half = (R.g0 + R.g1) / 2, arc = k === 'vault' ? Math.max(.34, R.g0 + R.h - half - .28) : k === 'leap' ? Math.max(.34 + D * .07, R.g0 + R.h - half + .16) : k === 'hop' ? .5 + D * .05 : 0;
     if (k === 'drop' || k === 'dive') { const r = R.g1 - R.g0, v = k === 'dive' ? 1.5 : .9; g = R.g0 + v * u - (v - r) * u * u; } else g = R.g0 + (R.g1 - R.g0) * u + arc * 4 * u * (1 - u);
-    pose = k === 'dive' ? 'diving' : k === 'vault' ? 'vault' : k === 'drop' ? 'dropdown' : D > .4 ? 'leap' : 'hop';
+    pose = k === 'dive' ? 'diving' : k === 'vault' ? 'vault' : k === 'drop' ? 'dropdown' : D > .4 ? 'leap' : 'jumpup';
   }
   const o = Object.assign(at(m), { pose, k: _lpC(p), yaw }); if (k !== 'dive' && !_ghtWet(o.x, o.y)) g = Math.max(g, _lpH(o.x, o.y, R.s)); o.g = g; return o;
 }

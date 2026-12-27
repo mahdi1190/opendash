@@ -67,7 +67,7 @@ V.shake = (a, d) => { if (VB.calm() || VB.quiet) return; SK.a = Math.max(SK.a * 
 
 /* ---------- bodies: driven for a moment, posed for a moment ---------- */
 const frame0 = Actor.prototype.frame;
-Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until) this.s.pose = this._pose.pose; if (this._turnTo) { if (t > this._turnTo.until || this.s.speed > .4) this._turnTo = null; else this.s.yaw = this._turnTo.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } if (this._pn !== this.s.pose) { this._pn = this.s.pose; this.pt = 0; } else this.pt += dt; frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
+Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until) this.s.pose = this._pose.pose; if (this._turnTo) { if (t > this._turnTo.until || this.s.speed > .4) this._turnTo = null; else this.s.yaw = this._turnTo.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
 /** Take a body over: {x, y, yaw, speed, pose, lift}; null gives it back. */
 V.drive = (a, s) => { a = a === 'me' ? LV.me : a; if (a) a._drive = s; };
 V.pose = (a, pose, secs) => { if (a === 'me' || a === LV.me) { V.act(pose, secs); return; } if (a) a._pose = { pose, until: V.t + (secs || 1) }; };
