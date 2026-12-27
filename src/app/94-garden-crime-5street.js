@@ -11,7 +11,7 @@ crScene('st-lentils', { light: 1, title: 'Out of stock', place: 'cr-grocer', bac
 @cast fishwife 1.9 .7 idle
 @me
 @cam wide pike 2
-~ Pike's, on the corner. There are eleven sacks of lentils behind him. You can count them from the door.
+~ Pike's, on the corner. There are eleven jars of lentils behind him. You can count them from the door.
 HEDDA: A pound of lentils, please. The brown.
 @cam two pike 1.5
 PIKE: Out of stock.
@@ -25,7 +25,7 @@ PIKE: It's a popular lentil.
 [ "She asked for lentils. I can see the lentils."
   @face pike me
   PIKE: I've a right to choose my customers.
-  FISHWIFE: Is that what you're doing, Oswin? I thought you were guarding a sack.
+  FISHWIFE: Is that what you're doing, Oswin? I thought you were guarding a jar.
   @pose fishwife laugh
   PIKE: ...A pound, was it.
   @pose pike notes
@@ -362,9 +362,9 @@ MAGDA: Item three. If a man's shut out of one door, he's shut out of all of them
 LILY: That's the one.
 @wait .8
 ~ Nobody makes a joke. You notice, because they've been making them since you sat down.
+@face magda me
 @cam two magda 1.5
 MAGDA: Doors. That's all it is. I'm not asking for the moon. I'm asking for a bolt, a doctor and a Tuesday.
-@face magda me
 MAGDA: You're not on this lane. So you've no vote. But you've a face people let into offices. What would you say to them?
 [ "That a bolt costs less than a funeral."
   RUFUS: Oh, that's good. Write that down.
