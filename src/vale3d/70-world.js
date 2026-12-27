@@ -20,6 +20,8 @@ let cellTurn = 0; const _csp = new THREE.Sphere();
 /** How far a block really reaches: landmarks grow after they are placed, lids open, so one block a frame is measured again. */
 function measure(c) { const b = c.box.makeEmpty(); c.traverse(n => { const g = n.geometry; if (!g) return; if (!g.boundingSphere) g.computeBoundingSphere(); _csp.copy(n.boundingSphere || g.boundingSphere); if (!(_csp.radius >= 0)) return; _csp.applyMatrix4(n.matrixWorld); b.expandByPoint(_cv.copy(_csp.center).addScalar(_csp.radius)); b.expandByPoint(_cv.copy(_csp.center).addScalar(-_csp.radius)); }); }
 const _cv = new THREE.Vector3();
+/** Something that stands still and belongs to no list of ours: into the block it stands in (its position is where it stands). */
+V.standIn = (n) => { const c = cellFor(n.position.x, n.position.z); c.box.makeEmpty(); c.add(n); return n; };
 V.cullCells = () => {
   const c = S.camera, h = S.sun.shadow.camera; c.updateMatrixWorld(); _cf.setFromProjectionMatrix(_cm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _cs.setFromProjectionMatrix(_cm.multiplyMatrices(h.projectionMatrix, h.matrixWorldInverse));
   { const n = CELLS.size; if (n) { cellTurn = (cellTurn + 1) % n; let i = 0; for (const q of CELLS.values()) if (i++ === cellTurn) { if (!q.visible) { q.visible = true; q.updateMatrixWorld(); } measure(q); break; } } }
