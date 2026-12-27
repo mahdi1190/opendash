@@ -43,6 +43,16 @@ function swRouteFor(req) {
   return 'pass';
 }
 
+/** The page's own scripts named in its HTML (server/app-shell.mjs sends them apart from it). */
+function swPartsOf(html) { return [...new Set([...String(html || '').matchAll(/<script src="(\/app-[0-9a-f]{20}\.js)"><\/script>/g)].map(m => m[1]))]; }
+/** Keep the page and its scripts together, so the offline copy is whole. */
+async function swKeep(res) {
+  const parts = swPartsOf(await res.clone().text()), cache = await caches.open(SW_CACHE);
+  for (const p of parts) if (!(await cache.match(p))) { const r = await fetch(p); if (r.ok) await cache.put(p, r); }
+  await cache.put(SW_SHELL_KEY, res);
+}
+let swDown = false;   // the last page came from the offline copy: its scripts do too. Otherwise the browser gets them itself, with their compiled form.
+
 /** Whether a network response may become the offline copy. */
 function swCacheable(res) {
   if (!res || !res.ok || res.status !== 200 || res.type === 'opaque' || res.redirected) return false;
@@ -63,21 +73,22 @@ function swOfflineHtml() {
     + '<p><a href="/">Retry</a></p></main></body></html>';
 }
 
-async function swShell(request) {
+async function swShell(request, event) {
   try {
     // (the server answers index.html with Cache-Control: no-store, so this is always fresh)
     const res = await fetch(request);
     if (swCacheable(res)) {
       const copy = res.clone();
-      caches.open(SW_CACHE).then(c => c.put(SW_SHELL_KEY, copy)).catch(() => {});
+      event.waitUntil(swKeep(copy).catch(() => {}));
     }
+    swDown = false;
     return res;
   } catch (e) {
     // The network failed: the server is not running. The last copy of the app
     // boots into the "server isn't running" banner.
     const cache = await caches.open(SW_CACHE).catch(() => null);
     const hit = cache ? await cache.match(SW_SHELL_KEY) : null;
-    if (hit) return hit;
+    if (hit) { swDown = true; return hit; }
     return new Response(swOfflineHtml(), { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 }
@@ -87,7 +98,7 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
     self.skipWaiting();
     // Keep a copy right away (best effort: the server is up when the page registers us).
     event.waitUntil(fetch(SW_SHELL_KEY, { cache: 'no-store' })
-      .then(res => (swCacheable(res) ? caches.open(SW_CACHE).then(c => c.put(SW_SHELL_KEY, res)) : null))
+      .then(res => (swCacheable(res) ? swKeep(res) : null))
       .catch(() => null));
   });
   self.addEventListener('activate', (event) => {
@@ -105,7 +116,8 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
   });
   self.addEventListener('fetch', (event) => {
     const r = event.request;
+    if (swDown && r.method === 'GET' && /^\/app-[0-9a-f]{20}\.js$/.test(new URL(r.url).pathname)) { event.respondWith(caches.match(new URL(r.url).pathname).then(hit => hit || fetch(r))); return; }
     if (swRouteFor({ url: r.url, method: r.method, mode: r.mode, origin: self.location.origin }) !== 'shell') return;
-    event.respondWith(swShell(r));
+    event.respondWith(swShell(r, event));
   });
 }

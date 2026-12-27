@@ -17,7 +17,7 @@
 .task.rf-blocked:hover, .task.rf-blocked.selected, .task.rf-blocked.kb-cursor { opacity: 1; }
 .task.rf-waiting .t-title { color: var(--fg-muted); }
 .t-meta .rf-chip { color: var(--fg-muted); }
-.t-meta .rf-chip-wait.due { color: var(--warning); font-weight: var(--weight-medium); }
+.t-meta .rf-chip-wait.due { color: var(--warning-ink); font-weight: var(--weight-medium); }
 .t-meta .rf-chip-block .i { color: var(--fg-subtle); }
 .t-meta .rf-capped { display: none; }   /* a third status chip: listed in the row's tooltip instead */
 .task.rf-lit { animation: rf-lit 2.2s var(--m-ease-out, ease-out) 1; }
@@ -71,7 +71,7 @@
 .rf-m { display: inline-flex; align-items: center; gap: var(--space-1-5); }
 .rf-m.late { color: var(--danger); }
 .rf-m.today { color: var(--accent); }
-.rf-m.warn { color: var(--warning); }
+.rf-m.warn { color: var(--warning-ink); }
 .rf-m.pr-p1 { color: var(--p1, var(--danger)); }
 .rf-m.pr-p2 { color: var(--p2, var(--warning)); }
 .rf-ppl .avatar + .avatar { margin-left: calc(var(--space-1-5) * -1); }
@@ -223,10 +223,10 @@
 .rf-wait-t { font-size: var(--text-md); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rf-wait-s { font-size: var(--text-xs); color: var(--fg-muted); }
 .rf-wait-s b { font-weight: var(--weight-medium); }
-.rf-wait-s b.due { color: var(--warning); }
+.rf-wait-s b.due { color: var(--warning-ink); }
 .rf-wait-acts { display: flex; gap: var(--space-0-5); opacity: 0.0; transition: opacity 120ms; }
 .rf-wait-row:hover .rf-wait-acts, .rf-wait-row.kb-cursor .rf-wait-acts, .rf-wait-acts:focus-within { opacity: 1; }
-.rf-wait-acts .is-due { color: var(--warning); }
+.rf-wait-acts .is-due { color: var(--warning-ink); }
 .rf-wait-acts .is-due .i { color: var(--warning); }
 @media (hover: none) { .rf-wait-acts, .rf-sw-acts { opacity: 1; } }
 
@@ -279,3 +279,4 @@
   .rf-card-art { display: none; }
   .rf-cap, .rf-pw-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+.rf-wait-bar > select.control { width: auto; min-width: 104px; }   /* (a control fills its line; this one holds two words) */

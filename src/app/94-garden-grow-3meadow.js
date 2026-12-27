@@ -457,6 +457,7 @@ function gardenGrowPatchWire(m) {
 }
 /** Facts for the ribbons: patches of yours in bloom now, wild corners found. */
 function gardenGrowWildFacts(m) {
+  const kept = gardenFactsKept('wild'); if (kept) return kept;
   let bloom = 0, corners = 0; try { for (const P of gardenGrowPatches(m)) { if (P.friend) continue; if (P.st === 3 && !P.self) bloom++; if (P.self && P.rec && P.rec.sn === 2) corners++; } } catch (e) { /* none */ }
-  return { gwPatches: bloom, gwCorners: corners };
+  return gardenFactsKeep('wild', { gwPatches: bloom, gwCorners: corners });
 }

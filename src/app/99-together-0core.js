@@ -212,7 +212,7 @@ function tgLoad() {
       _tg.data = j; _tg.err = ''; _tg.loadedAt = Date.now();
       if (had) { try { tgAfterLoad(prev); } catch (e) { console.error('[together]', e); } }
       _tg.prev = prev;
-      render();
+      renderArrived();
     } catch (e) {
       _tg.err = String(e && e.message || e);
       _tg.failAt = Date.now();

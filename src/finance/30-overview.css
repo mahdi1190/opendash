@@ -65,7 +65,7 @@
 .fv-mb-say .st-ent .st-w, .fv-mb-say .st-ent .st-tail { color: inherit; }
 .fv-mb-say .st-tail { color: inherit; }
 /* reading: words ahead dim, the current one wears the mood's highlighter */
-.fv-mb-say.is-reading .st-w { opacity: 0.32; }
+.fv-mb-say.is-reading .st-w { opacity: 0.62; }
 .fv-mb-say.is-reading .st-w.is-said, .fv-mb-say.is-reading .st-w.is-now { opacity: 1; }
 .fv-mb-say .st-w.is-now { border-radius: 0.12em; background: linear-gradient(transparent 70%, color-mix(in oklab, var(--mb-2) 38%, transparent) 70%, color-mix(in oklab, var(--mb-2) 38%, transparent) 94%, transparent 94%); }
 /* entity chips: merchant tile, category icon, date; amounts get a highlighter */
@@ -324,8 +324,8 @@
 .fv-mb-hero.is-entering .fv-mb-say-h { animation: fv-mb-rise 640ms var(--fv-ease) 320ms both; }
 .fv-mb-hero.is-entering .fv-mb-pips i { animation: fv-mb-grow-x 500ms var(--fv-ease) both; animation-delay: calc(500ms + var(--pi, 0) * 120ms); }
 .fv-mb-pips i:nth-child(2) { --pi: 1; } .fv-mb-pips i:nth-child(3) { --pi: 2; }
-.fv-mb-hero.is-entering .fv-mb-say .st-w { animation: fv-mb-word 260ms var(--fv-ease) both; animation-delay: calc(500ms + (var(--mb-off, 0) + var(--i, 0)) * 55ms); }
-.fv-mb-hero.is-entering .fv-mb-say .fv-mb-ent:not(.t-money) { animation: fv-mb-chip 380ms var(--m-pop) both; animation-delay: calc(500ms + (var(--mb-off, 0) + var(--i, 0)) * 55ms); }
+.fv-mb-hero.is-entering .fv-mb-say .st-w { animation: fv-mb-word 260ms var(--fv-ease) both; animation-delay: calc(120ms + (var(--mb-off, 0) + var(--i, 0)) * 12ms); }
+.fv-mb-hero.is-entering .fv-mb-say .fv-mb-ent:not(.t-money) { animation: fv-mb-chip 380ms var(--m-pop) both; animation-delay: calc(160ms + (var(--mb-off, 0) + var(--i, 0)) * 12ms); }
 .fv-mb-hero.is-entering .fv-mb-actions { animation: fv-mb-rise 640ms var(--fv-ease) 900ms both; }
 .fv-mb-hero.is-entering .fv-mb-safe { animation: fv-mb-rise 700ms var(--fv-ease) 260ms both; }
 .fv-mb-hero.is-entering .fv-mb-cyc .track i { animation: fv-mb-grow-x 900ms var(--fv-ease) 600ms both; }
