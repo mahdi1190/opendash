@@ -5,6 +5,7 @@
      [{need} words                       a thing to say that is only there when the need is met
      @note k (remembered to the end of this scene: ?my:k)   @open case   @flag k word   @find id   @regard who n   @effect key   @end case ending   @hurt (the picture darkens for a breath)
      @alone (nobody of yours is in the picture: what is shown happened without you)   @alone off
+     @fire 0..2 (torches in the lane; the door)
      @search key   @photo key   @film key   @hear key   @compare key   @breath secs   @steady key   (94-garden-crime-3hands.js: played with hands)
    meta.light: the everyday street, for everybody; the others need the Understory switched on, ask first when heavy, and can be skipped.
    Everything is wrapped once the whole page has been read (this file is read before the files it leans on).
@@ -61,7 +62,7 @@ function crBoot() {
   { const f = _usCommand; _usCommand = function (R, st, quick) { const g = CR_DO[st.c]; if (g) return g(R, st.a, quick); return f.apply(this, arguments); }; }
   { const f = _usChoice; _usChoice = function (R, st) { if (!R.sc.crime) return f.apply(this, arguments); const opts = st.opts.map(o => { const m = /^\{([^}]+)\}\s*(.*)$/.exec(o.s); return m ? crNeed(m[1]) ? Object.assign({}, o, { s: m[2] }) : null : o; }).filter(Boolean); if (!opts.length) { R.i = st.out; _usGo(); return; } return f.call(this, R, Object.assign({}, st, { opts })); }; }
   { const f = _usRunTo; _usRunTo = function () { crHandsOff(); return f.apply(this, arguments); }; }
-  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); return f.apply(this, arguments); }; }
+  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); _cr.fire = 0; return f.apply(this, arguments); }; }
   { const f = usReady; usReady = function () { const L = f.apply(this, arguments), s = _cr.asking && US_SCENES[_cr.asking]; if (s && s.crime && !L.includes(s)) L.push(s); return L; }; }
   { const f = _usPlayAsk; _usPlayAsk = function (c) { const s = US_SCENES[c.k]; if (!s || !s.crime) return f.apply(this, arguments); _cr.asking = c.k; try { return f.apply(this, arguments); } finally { _cr.asking = ''; } }; }
   { const f = _usSceneDone; _usSceneDone = function (id, skipped, tag) { const s = US_SCENES[id]; if (!s || !s.crime) return f.apply(this, arguments); if (_usRole() === 'own') _cr.verbs.seen({ k: id, s: skipped ? 1 : 0 }, tag); }; }
@@ -80,7 +81,7 @@ queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] coul
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */
 function _crAlone(on) { const V = globalThis.Vale3D, r = V && V.live && V.live.me && V.live.me.root; if (on) { if (_cr.alone || !r) return; _cr.alone = { r, s: r.scale.x, l: V.lanternOn }; r.scale.setScalar(.0001); V.lanternOn = false; } else if (_cr.alone) { const q = _cr.alone; _cr.alone = null; q.r.scale.setScalar(q.s); V.lanternOn = q.l; } }
 const CR_DO = {
-  alone(R, a) { _crAlone(a[0] !== 'off'); },
+  fire(R, a) { _cr.fire = Number(a[0]) || 0; }, alone(R, a) { _crAlone(a[0] !== 'off'); },
   note(R, a) { (R.note = R.note || new Set()).add(a[0]); }, open(R, a) { crAsk('open', { k: a[0] }); }, take(R, a) { crFlag(a[0], null); },
   flag(R, a) { crFlag(a[0], a[1] || 'yes'); }, find(R, a) { crFind(a[0]); }, regard(R, a) { crRegardMove(a[0], Number(a[1]) || 0, 'sc-' + R.sc.id + '-' + a[0] + (a[2] ? '-' + a[2] : '')); }, effect(R, a) { crAsk('effect', { k: a[0] }); }, end(R, a) { crAsk('end', { k: a[0], e: a[1] }); },
   hurt(R, a, quick) { if (quick || !_usp.el) return 0; const s = _usp.el.querySelector('.us-shade'); if (s && !usCalm()) s.animate([{ opacity: .82 }, { opacity: 0 }], { duration: 900, easing: 'ease-out' }); if (!usCalm()) { const T = R.world ? _us3() : null; if (T && T.shake) T.shake(); } _usCue(R, 'thud'); return .7; },
