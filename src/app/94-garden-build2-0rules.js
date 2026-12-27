@@ -61,7 +61,7 @@ const GB2_TOOLS = Object.freeze([
   Object.freeze({ id: 'shears', name: 'Shears', page: 'trim', says: 'E cuts what is ripe, three across, or trims what has grown wild' }),
   Object.freeze({ id: 'spade', name: 'Spade', page: 'dig', says: 'Dig a plant up' }),
   Object.freeze({ id: 'rod', name: 'Fishing rod', page: 'hand', says: 'Face the water and press E, or click the water, to cast' }),
-  Object.freeze({ id: 'net', name: 'Bug net', page: 'hand', says: 'Press E near a bug, or click it, to net it' }),
+  Object.freeze({ id: 'net', name: 'Bug net', page: 'hand', says: 'Hold Z to creep up on a bug, then press E. An amber ring: it has noticed you, so stand still' }),
   // building in the game (94-garden-zz-8build2-land.js): what the garden designer did, now done where you stand
   Object.freeze({ id: 'paths', name: 'Path kit', page: 'hand', says: 'Stand on a path, a plaza or by a door and press E, walk, then press E again. R changes the stones' }),
   Object.freeze({ id: 'hoe', name: 'Ground kit', page: 'hand', says: 'Press E, walk over the ground to make a bed or lay moss, sand or bark, then press E again. R changes what you lay' }),

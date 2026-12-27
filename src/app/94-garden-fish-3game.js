@@ -577,9 +577,9 @@ function _gwBugsSync(m) {
     if (performance.now() - t0 > 6) { owed = true; continue; }
     const def = gardenBugDef(s.id); if (!def) continue;
     const node = _gwEl('g', { class: 'gd-bug', 'data-bk': s.key, 'data-live': '1', 'data-z': String(s.y) });
-    node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
+    node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${s.wild && window.Vale3D && window.Vale3D.playing ? '' : gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
     _gwPlace(node, s.y);
-    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } }; if (s.wild) for (const k of ['wild', 'at', 'layer', 'orbit', 'bark', 'h', 'big', 'up', 'cover']) if (s[k] != null) b[k] = s[k];
+    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } }; if (s.wild) for (const k of ['wild', 'at', 'layer', 'orbit', 'bark', 'h', 'big', 'up', 'cover', 'asleep']) if (s[k] != null) b[k] = s[k];
     _gw.bugs.set(s.key, b);
   }
   for (const [k, b] of _gw.bugs) if (!keep.has(k)) { if (b.node && b.node.remove) b.node.remove(); _gw.bugs.delete(k); }
@@ -773,6 +773,8 @@ function _gwNetDraw(b) {
 /** How likely a swing is to net it: d in cells. The same in the garden and in a room. */
 function gardenNetOdds(b, d, creeping) {
   const net = gardenNet();
+  // (4.0) out on the big map it is the stalking that counts, hardly the luck: a calm bug at rest is yours, one that has noticed you is not certain
+  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; const n = b.nerve || 0; let p = b.asleep ? .99 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
   let p = 0.78 + net.st.luck - 0.065 * b.def.skit - Math.max(0, d - net.st.reach) * 0.4;
   if (b.def.needs && b.def.needs.net > net.tier) p = 0;   // (it needs a better net: the book says so)
   if (b.state !== 'rest') p *= b.state === 'flee' ? 0.18 : 0.4;

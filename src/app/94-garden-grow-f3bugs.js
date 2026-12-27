@@ -8,10 +8,11 @@
      gardenBugAt(def)         the homes of a kind: `at` in the catalogue, else from what it is
      gardenWildStones()       the stones near you: { key, x, y, look, up } (drawn by src/vale3d/65h-grow-bugs.js)
      gardenBugLive(b, dt)     how it sits, flies, hops, runs and is scared, by its family (FLIGHT)
+     In winter most kinds sleep: under stones, behind bark, down in the sewer (b.asleep). They wake slowly, so tread softly.
      b.nerve 0..1             how uneasy it is: it freezes at .5 and is off at 1. Running, being upwind of it, your shadow on it and a lantern
                               make it uneasy; creeping (Z), standing still and coming from behind the wind do not.
    ============================================================ */
-const GWILD = Object.freeze({ size: 12, reach: 2, winMs: 1200000, most: 30 });
+const GWILD = Object.freeze({ size: 12, reach: 2, winMs: 1200000, most: 34 });
 const _gwild = { memo: new Map(), feat: null, stones: [], lifted: new Map(), at: '', sun: null, n: 0 };
 function gardenWildOn() { return GARDEN_WORLD.v >= 7 && typeof gardenIslandBaseCell === 'function'; }
 
@@ -26,6 +27,11 @@ function gardenBugAt(def) {
   if (def.id === 'glowcap-beetle') { set.clear(); set.add('sewer'); } if (!def.at && def.seasons.length === 1 && def.seasons[0] === 'winter' && def.rest === 'crawl') set.add('snow');
   a = Object.freeze([...set]); _gwb4At.set(def.id, a); return a;
 }
+
+/** In winter the kinds of stones, bark and the sewer are still there, asleep, and so are the few that sleep through as grown insects behind bark. */
+const _GWILD_SLEEP = Object.freeze(['stone', 'bark', 'sewer']), _GWILD_SLEEPERS = Object.freeze(['ladybird', 'lacewing', 'brimstone', 'comma', 'red-admiral', 'peacock-butterfly', 'small-tortoiseshell']);
+function gardenBugSleeps(b, ctx) { if (ctx.season !== 'winter' || b.seasons.includes('winter') || !(b.seasons.length > 1 || !b.seasons.length) || b.rarity === 'legendary') return false; if (!(gardenBugAt(b).some(a => _GWILD_SLEEP.includes(a)) || _GWILD_SLEEPERS.includes(b.shape) || _GWILD_SLEEPERS.includes(b.id))) return false; return _gfWorldOk(b.needs, ctx) && !(b.needs && b.needs.home) && b.lv <= (ctx.level || 1); }
+function _gwb4Homes(b, at, ctx) { if (b.sleeps) return at === 'bark' && b.sleeps > 1 || _GWILD_SLEEP.includes(at) && gardenBugAt(b.def).includes(at); const a = gardenBugAt(b.def); return a.includes(at) || at === 'street' && !b.crawl && (a.includes('bloom') || a.includes('lawn')); }
 
 /* ---------- what is in a square ---------- */
 function _gwb4Key(x, y) { return Math.floor(x / GWILD.size) * 100 + Math.floor(y / GWILD.size); }
@@ -58,8 +64,8 @@ function _gwb4Square(cx, cy, m, ctx, pool, layer) {
   const key0 = 'b' + win.toString(36) + layer + cx.toString(36).padStart(2, '0') + cy.toString(36).padStart(2, '0'), used = [];
   const own = ctx.blooms.filter(p => _gwb4Key(p.x, p.y) === cx * 100 + cy), cell = (want) => { for (let i = 0; i < 9; i++) { const x = cx * N + Math.floor(rnd() * N), y = cy * N + Math.floor(rnd() * N), g = layer ? (_gwFree(x + .5, y + .5) ? 'sewer' : '') : gardenBugGround(x, y); if (!g || want && !want.includes(g) || used.some(u => Math.abs(u[0] - x) + Math.abs(u[1] - y) < 2)) continue; if (g !== 'water' && m.occ.has(x + ',' + y)) continue; if (g === 'water' && ![[2, 0], [-2, 0], [0, 2], [0, -2]].some(o => { const q = gardenBugGround(x + o[0], y + o[1]); return q && q !== 'water'; })) continue; return [x, y, g]; } return null; };
   const take = (at, x, y, more, n) => {
-    const list = pool.filter(b => gardenBugAt(b).includes(at)); if (!list.length) return false; const w = list.map(b => gardenBugWeight(b, ctx) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1)); let r = rnd() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < list.length - 1; k++) { r -= w[k]; if (r <= 0) break; }
-    const b = list[k], key = key0 + '.' + n, vb = typeof gardenSpecBugV === 'function' ? gardenSpecBugV(key, b.hab[0], m) : ''; used.push([Math.floor(x), Math.floor(y)]); out.bugs.push(Object.assign({ key, id: b.id, x, y, hab: at, at, wild: true, layer, t: rnd() }, vb ? { v: vb } : {}, more)); return true;
+    const rows = pool.filter(p => _gwb4Homes(p, at, ctx) && !out.bugs.some(q => q.id === p.id)), list = rows.map(p => p.def); if (!list.length || list.length < 3 && at !== 'stone' && rnd() > .3 * list.length) return false; const w = rows.map((p) => p.def).map(b => (.12 + (gardenHash(b.id + (cx >> 1) + '.' + (cy >> 1)) % 100) / 60) * (gardenBugAt(b).includes(at) ? 1 : .3) * gardenBugWeight(b, ctx) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1)); let r = rnd() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < list.length - 1; k++) { r -= w[k]; if (r <= 0) break; }
+    const b = list[k], asleep = rows[k].sleeps ? 1 : 0, key = key0 + '.' + n, vb = typeof gardenSpecBugV === 'function' ? gardenSpecBugV(key, b.hab[0], m) : ''; used.push([Math.floor(x), Math.floor(y)]); out.bugs.push(Object.assign({ key, id: b.id, x, y, hab: at, at, wild: true, layer, t: rnd() }, asleep ? { asleep: 1 } : {}, vb ? { v: vb } : {}, more)); return true;
   };
   const want = 1 + (rnd() < .6 ? 1 : 0) + (own.length > 3 ? 1 : 0) + (dark && F.lamp.length ? 1 : 0) - (ctx.rain ? 1 : 0); let n = 0;
   if (dark && F.lamp.length && !layer) { const L = F.lamp[Math.floor(rnd() * F.lamp.length)]; take('lamp', L[0] + (rnd() - .5) * .5, L[1] + .55 + rnd() * .3, { orbit: [L[0], L[1] + .3] }, n++); }
@@ -72,9 +78,10 @@ function _gwb4Square(cx, cy, m, ctx, pool, layer) {
 }
 function gardenWildBugs(mArg) {
   const m = mArg || gardenHere(), g = _gdG(); if (gardenFun() === 'off') return []; const px = typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && _gw.px < GARDEN_ROOM_X ? _gw.px : GARDEN_WORLD.start.x, py = Number.isFinite(_gw.py) ? _gw.py : GARDEN_WORLD.start.y, layer = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 1 : 0;
-  const ctx = _gwb4Ctx(m), pool = GARDEN_BUGS.filter(b => gardenBugFits(b, ctx)), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = new Set((fd && fd.k) || []), out = []; _gwild.stones = [];
+  const ctx = _gwb4Ctx(m), lit = Object.assign({}, ctx, { event: (id) => id === 'moth-sheet' || !!(ctx.event && ctx.event(id)) }), fits = GARDEN_BUGS.filter(b => gardenBugFits(b, b.legend ? ctx : lit)), pool = fits.map(def => ({ def, crawl: def.rest === 'crawl', sleeps: 0 })).concat(ctx.season === 'winter' ? GARDEN_BUGS.filter(b => gardenBugSleeps(b, ctx)).map(def => ({ def, crawl: true, sleeps: _GWILD_SLEEPERS.includes(def.shape) || _GWILD_SLEEPERS.includes(def.id) ? 2 : 1 })) : []), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = new Set((fd && fd.k) || []), out = []; _gwild.stones = [];
   for (let j = -GWILD.reach; j <= GWILD.reach; j++) for (let i = -GWILD.reach; i <= GWILD.reach; i++) { if (cx + i < 0 || cy + j < 0 || cx + i > 99 || cy + j > 99) continue; const S = _gwb4Square(cx + i, cy + j, m, ctx, pool, layer); for (const s of S.stones) _gwild.stones.push(s); for (const b of S.bugs) if (!caught.has(b.key)) out.push(b); }
-  for (const b of pool) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(m.now / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + pool.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
+  for (const b of fits) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(m.now / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + fits.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
+  { const d = (b) => Math.hypot(b.x - px, (b.y - py) * .8); out.sort((a, b) => d(a) - d(b)); if (out.length > GWILD.most) out.length = GWILD.most; }
   if (typeof gardenSugarBug === 'function' && out.length) { try { return gardenSugarBug(out, m); } catch (e) { return out; } } return out;
 }
 function gardenWildStones() { return _gwild.stones; }
@@ -122,11 +129,11 @@ function gardenBugLive(b, dt) {
   const F = b.fl || (b.fl = GWILD_FLIGHT[b.def.shape] || (b.def.rest === 'crawl' ? _GWILD_CRAWL : GWILD_FLIGHT[b.def.rest === 'hover' ? 'bee' : 'butterfly'])), px = 42; if (b.nerve == null) { b.nerve = 0; b.hidden = !!b.cover && !_gwild.lifted.has(b.cover); b.sitUp = b.bark ? b.h || .6 : b.up || 0; b.lift = b.sitUp * px; b.ph = b.seed * 40; }
   if (b.hidden) return false; const d = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (d > 26) return false;
   // stalking: it hears you, freezes, and is off when it has had enough
-  if (b.state !== 'flee') { const s = d < 6 ? _gwb4Scare(b, d) : 0; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt : -dt * .34))); if (b.nerve >= 1 && F.way !== 'creep') { const p = _gwb4Goal(b, true); b.state = 'flee'; b.fleeT = 2 + Math.random() * 1.5; b.x0 = b.x; b.y0 = b.y; b.tx = p.x; b.ty = p.y; b.bark = null; b.orbit = b.orbit && b.at === 'lamp' ? b.orbit : null; b.hop = 0; } }
+  if (b.state !== 'flee') { const s = d < 6 ? _gwb4Scare(b, d) : 0; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt * (b.asleep ? .45 : 1) : -dt * .34))); if (b.nerve >= 1 && F.way !== 'creep') { const p = _gwb4Goal(b, true); b.state = 'flee'; b.fleeT = 2 + Math.random() * 1.5; b.x0 = b.x; b.y0 = b.y; b.tx = p.x; b.ty = p.y; b.bark = null; b.orbit = b.orbit && b.at === 'lamp' ? b.orbit : null; b.hop = 0; b.asleep = 0; } }
   const frozen = b.nerve > .5 && b.state === 'rest', fly = !!F.up; b.ph += dt; b.frozen = frozen;
   if (b.orbit && b.state !== 'flee') { const a = b.ph * (1.5 + b.seed) + b.seed * 6, r = .42 + .28 * Math.sin(b.ph * .9 + b.seed * 9), land = Math.sin(b.ph * .23 + b.seed * 20) > .45; if (land || frozen) { b.x += (b.orbit[0] - b.x) * Math.min(1, dt * 4); b.y += (b.orbit[1] - b.y) * Math.min(1, dt * 4); b.lift += (1.02 * px - b.lift) * Math.min(1, dt * 4); b.state = 'rest'; return false; } b.x = b.orbit[0] + Math.cos(a) * r; b.y = b.orbit[1] + .15 + Math.sin(a) * r * .8; b.lift = (1.15 + .22 * Math.sin(b.ph * 2.3 + b.seed * 5)) * px; b.state = 'fly'; return true; }
   if (b.state === 'rest') {
-    b.lift += (b.sitUp * px - b.lift) * Math.min(1, dt * 7); if (frozen) return false; b.timer -= dt; if (_gw.netting && _gw.netting.actor === b) b.timer = Math.max(b.timer, .4);
+    b.lift += (b.sitUp * px - b.lift) * Math.min(1, dt * 7); if (frozen || b.asleep) return false; b.timer -= dt; if (_gw.netting && _gw.netting.actor === b) b.timer = Math.max(b.timer, .4);
     if (b.timer <= 0) { const p = _gwb4Goal(b, false); b.tx = p.x; b.ty = p.y; b.x0 = b.x; b.y0 = b.y; b.state = 'fly'; b.hop = 0; b.timer = 6; } return false;
   }
   const flee = b.state === 'flee', sp = F.go * (flee ? (fly ? 2.1 : F.way === 'creep' ? 1 : 1.9) : 1), dx = b.tx - b.x, dy = (b.ty - b.y) * .8, dist = Math.hypot(dx, dy); b.timer -= dt; if (flee) b.fleeT -= dt;

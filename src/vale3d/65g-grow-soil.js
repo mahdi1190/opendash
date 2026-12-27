@@ -97,7 +97,8 @@ const MY = {
 };
 { const tool0 = V.tool, kept = new Map(); V.tool = (id) => MY[id] ? kept.get(id) || (kept.set(id, MY[id]()), kept.get(id)) : tool0(id); }
 /** What the ring's own tools look like in your hand (75-live.js asks). */
-V.farmTool = () => { const t = typeof gardenFarmTool === 'function' ? gardenFarmTool() : ''; return t === 'till' ? 'hoe' : t === 'seeds' ? 'pouch' : ''; };
+const IN_HAND = { net: 'net', rod: 'rod', paths: 'path', hoe: 'hoe', stakes: 'stakes' };   // what else you chose from the ring is in your hand too
+V.farmTool = () => { const t = typeof gardenFarmTool === 'function' ? gardenFarmTool() : ''; if (t) return t === 'till' ? 'hoe' : t === 'seeds' ? 'pouch' : ''; let r = ''; try { r = gardenB2RingTool(); } catch (e) { r = ''; } return IN_HAND[r] || ''; };
 
 /* ---------- the body ---------- */
 const P = V.pose;
