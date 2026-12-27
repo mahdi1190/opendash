@@ -16,15 +16,15 @@
    ============================================================ */
 const GARDEN_MAP6 = GARDEN_WORLD.v >= 6;
 const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: null, said: {}, grids: [null, null, null], fine: [null, null, null], ride: null };
-/** What is laid on this map beside its own list: every row marked `map: 6` in assets/garden/vale-*.json: { map: 6, id, x, y, kind? (what it does, GARDEN_KINDS),
+/** What is laid on this map beside its own list: every row marked with this map's number (`map: 7`) in assets/garden/vale-*.json: { map, id, x, y, kind? (what it does, GARDEN_KINDS),
  *  art? (the 3D model it stands as), turn? (degrees), layer?, foot? ([x0, x1, z0, z1] what feet walk round), name?, w?, v? }. Not part of the map's identity: a row added here moves nobody's garden. */
 let _more6 = null;
-function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === 6 && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } return (_more6 = L); }
-const M6_N = 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
+function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === GARDEN_WORLD.v && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } return (_more6 = L); }
+const M6_N = GARDEN_MAP6 ? gardenIslandData().walk.n : 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
 function _m6Data() {
   if (_m6.L) return _m6.L;
   const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
-  for (const l of D.layers) { L.sdf[l.sheet] = gardenIslandUnpack(l.sdf, n); L.h[l.sheet] = gardenIslandUnpack(l.h, n); }
+  for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
   L.full = L.sdf[0];
   // everything that stands, as the round or turned box of its own model's foot
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.round ? 'round' : 'box' }]);
@@ -43,7 +43,7 @@ function _m6Sdf(F, x, y) {
   let u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1; const i = u | 0, j = v | 0, k = j * M6_N + i; u -= i; v -= j;
   return ((F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + M6_N] * (1 - u) + F[k + M6_N + 1] * u) * v - 128) / 60;
 }
-/* ---------- the high floors as they are built (assets/garden/floors-v6.json): the boards, landings and galleries themselves, measured
+/* ---------- the high floors as they are built (assets/garden/floors-v7.json): the boards, landings and galleries themselves, measured
    from the models, in place of the map's half-cell field of them. {floors: {patch id: {parts}|"map"}, links: {id: {a?, b?, ask?}}}
    A part: {line: [[x, y, h], ...], w}, {box: [x, y, w, d, turn], h}, {ring: [x, y, r0, r1], h}, {at, rx, ry, core, h}; bare: the model draws it. ---------- */
 function _m6Floors() { try { return window.GardenFloors6 || {}; } catch (e) { return {}; } }
@@ -52,7 +52,7 @@ function gardenHighParts() { const F = _m6Floors().floors || {}; return gardenIs
 function _m6HighMake(L, X) {
   if (!X.floors) return null; const at = new Map(), F = L.sdf[2], H = L.h[2]; if (!F) return null;
   const wipe = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 * 2)); j <= Math.min(M6_N - 1, Math.ceil(y1 * 2)); j++) for (let i = Math.max(0, Math.floor(x0 * 2)); i <= Math.min(M6_N - 1, Math.ceil(x1 * 2)); i++) { F[j * M6_N + i] = 0; H[j * M6_N + i] = 0; } };
-  const put = (S, x0, y0, x1, y1) => { for (let j = Math.floor((y0 - 1) / 4); j <= Math.floor((y1 + 1) / 4); j++) for (let i = Math.floor((x0 - 1) / 4); i <= Math.floor((x1 + 1) / 4); i++) { const k = j * 256 + i; (at.get(k) || at.set(k, []).get(k)).push(S); } };
+  const put = (S, x0, y0, x1, y1) => { for (let j = Math.floor((y0 - 1) / 4); j <= Math.floor((y1 + 1) / 4); j++) for (let i = Math.floor((x0 - 1) / 4); i <= Math.floor((x1 + 1) / 4); i++) { const k = j * 1024 + i; (at.get(k) || at.set(k, []).get(k)).push(S); } };
   const reach = (p) => p.line ? [Math.min(...p.line.map(q => q[0])) - p.w / 2, Math.min(...p.line.map(q => q[1])) - p.w / 1.6, Math.max(...p.line.map(q => q[0])) + p.w / 2, Math.max(...p.line.map(q => q[1])) + p.w / 1.6] : p.at ? [p.at[0] - p.rx, p.at[1] - p.ry, p.at[0] + p.rx, p.at[1] + p.ry] : p.ring ? [p.ring[0] - p.ring[3], p.ring[1] - p.ring[3] / .8, p.ring[0] + p.ring[3], p.ring[1] + p.ring[3] / .8] : (() => { const r = Math.hypot(p.box[2], p.box[3]) / 2; return [p.box[0] - r, p.box[1] - r / .8, p.box[0] + r, p.box[1] + r / .8]; })();
   const all = gardenHighParts().filter(P => P.built);
   for (const l of L.D.layers) if (l.sheet === 2) for (const P of l.patches) if (X.floors[P.id]) for (const p of P.parts) { const b = reach(p); wipe(b[0] - .8, b[1] - .8, b[2] + .8, b[3] + .8); }
@@ -68,7 +68,7 @@ function _m6HighMake(L, X) {
 const _m6Hi = { d: -9, h: 0 };
 /** On the built floors at (x, y): how far inside the edge (under 0: off it) and how high, or null where none is near. */
 function _m6HighAt(x, y) {
-  const L = _m6.L, l = L && L.high && L.high.get(Math.floor(y / 4) * 256 + Math.floor(x / 4)); if (!l) return null; const z = y * .8; let d = -9, h = 0, top = -99, near = 0;
+  const L = _m6.L, l = L && L.high && L.high.get(Math.floor(y / 4) * 1024 + Math.floor(x / 4)); if (!l) return null; const z = y * .8; let d = -9, h = 0, top = -99, near = 0;
   for (const S of l) {
     const p = S.p; let e = -9, t = 0;
     if (S.k === 0) { let bd = 1e9; for (let i = 1; i < S.q.length; i++) { const a = S.q[i - 1], b = S.q[i], dx = b[0] - a[0], dz = b[1] - a[1], n = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / n)), q = Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u); if (q < bd) { bd = q; t = a[2] + (b[2] - a[2]) * u; const v = (S.s[i - 1] + (S.s[i] - S.s[i - 1]) * u) / (S.len || 1); t -= S.sag * 4 * v * (1 - v); } } e = p.w / 2 - bd; }
