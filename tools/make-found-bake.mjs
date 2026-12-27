@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'fs'; import { dirname, join } from 
 const R = join(dirname(fileURLToPath(import.meta.url)), '..'); let t = readFileSync(join(R, 'tools/island-v7/ground.mjs'), 'utf8').replace(/\r\n/g, '\n');
 const rep = (a, b, all) => { const n = t.split(a).length - 1; if (!n || n > 1 && !all) throw Error(n + ' x ' + a.slice(0, 70)); t = all ? t.split(a).join(b) : t.replace(a, () => b); };
 t = t.slice(0, t.indexOf('/* ---------- into bytes ---------- */')); rep("import { clamp, lerp, sstep } from './raster.mjs';\n", ''); rep('export const ZS = .8, GK = 100, GR = 1.27;', 'const ZS = .8;');
-rep('export function bakeGround(', 'export function* bakeGround('); rep('bond[k] = ix % 254 + 1', 'bond[k] = (w.bond || ix) % 254 + 1'); rep('put(k, d, gx, gz, s, t, a, w, h, pi, mi)); }', 'put(k, d, gx, gz, s, t, a, w, h, pi, mi)); yield; }'); rep('ang, w, 0); }); }', 'ang, w, 0); }); yield; }');
+rep('export function bakeGround(', 'export function* bakeGround('); rep('put(k, d, gx, gz, s, t, a, w, h, pi, mi)); }', 'put(k, d, gx, gz, s, t, a, w, h, pi, mi)); yield; }'); rep('ang, w, 0); }); }', 'ang, w, 0); }); yield; }');
 rep("out.kerbs = contour(G, road.d,", "yield; if (plan.noLines) return out; out.kerbs = contour(G, road.d,"); rep('export ', '', true);
 
 // finer steps
