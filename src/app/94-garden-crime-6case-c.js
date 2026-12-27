@@ -382,7 +382,11 @@ STANE: I'm a practical woman. Your way, there's a trial, and a great deal of sho
 [ "I want Sloane, the boats and the chemist. Not you."
   STANE: Now that's how business is done.
   @pose stane folded
-  ~ She slides Mr Sloane's ledger back to you across the blotter, with one finger, as if she were moving a chess piece that wasn't hers.
+  ?c:h-ledger
+    ~ She slides Mr Sloane's ledger back to you across the blotter, with one finger, as if she were moving a chess piece that wasn't hers.
+  ?else
+    ~ She writes an address on the back of a card, and slides it across the blotter with one finger, as if she were moving a chess piece that wasn't hers.
+  ?end
   @flag hushway small
   @regard stane 1
 [ "Keep your tea."

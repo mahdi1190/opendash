@@ -28,6 +28,7 @@ const CR_EXTRA = Object.freeze({
   counsel: { name: 'Mr Fairlie, for the defence', look: { skin: 's1', hair: 'side', hairCol: 'h7', eyes: 'happy', brows: 'soft', mouth: 'smile', top: 'shirt', topCol: 'white', outer: 'blazer', outerCol: 'black', tie: 'tie', tieCol: 'grey', bottom: 'trousers', bottomCol: 'black', shoes: 'loafers', shoesCol: 'black', build: 'slim', marks: 'none' } },
   nadiac: { name: 'Nadia Thorne', look: { skin: 's8', hair: 'long', hairCol: 'h0', eyes: 'round', brows: 'soft', mouth: 'small', marks: 'none', lips: 'none', top: 'blouse', topCol: 'white', outer: 'cape', outerCol: 'burgundy', bottom: 'midi', bottomCol: 'black', shoes: 'hightops', shoesCol: 'white', glasses: 'round', build: 'slim' } },
   lilyc: { name: 'Lily Vance', look: { skin: 's0', hair: 'curly', hairCol: 'strawberry', eyes: 'sparkle', brows: 'arched', mouth: 'neutral', marks: 'freckles', lips: 'none', top: 'blouse', topCol: 'white', outer: 'coat', outerCol: 'grey', bottom: 'midi', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'black', hat: 'bucket', hatCol: 'grey', build: 'average' } },
+  nessac: { name: 'Nessa Quill', look: { skin: 's9', hair: 'bun', hairCol: 'h0', eyes: 'round', brows: 'straight', mouth: 'neutral', marks: 'none', top: 'blouse', topCol: 'cream', outer: 'coat', outerCol: 'mustard', bottom: 'midi', bottomCol: 'forest', shoes: 'boot', shoesCol: 'black', build: 'slim' } },
   watcha: { name: 'Constable Len Mott', look: { skin: 's7', hair: 'crop', hairCol: 'h2', eyes: 'dot', brows: 'thick', mouth: 'smirk', facial: 'none', top: 'shirt', topCol: 'sky', outer: 'trench', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy', build: 'average', marks: 'none' } },
   docker: { name: 'A docker', look: { skin: 's2', hair: 'short', hairCol: 'h1', eyes: 'dot', brows: 'thick', mouth: 'neutral', facial: 'stubble', top: 'jumper', topCol: 'navy', bottom: 'jeans', bottomCol: 'denim', shoes: 'boot', shoesCol: 'tan', hat: 'beanie', hatCol: 'grey', build: 'broad', marks: 'none' } },
   fishwife: { name: 'A woman from the fish stalls', look: { skin: 's2', hair: 'bun', hairCol: 'h3', eyes: 'round', brows: 'thick', mouth: 'open', top: 'shirt', topCol: 'coral', outer: 'apron', outerCol: 'khaki', bottom: 'midi', bottomCol: 'navy', shoes: 'wellies', shoesCol: 'forest', hat: 'headscarf', hatCol: 'sky', build: 'stout', marks: 'rosy' } },
@@ -48,7 +49,7 @@ function _crPuppet(who, o) {
   return `<g class="us-pup is-${o && o.pose || 'idle'}"><path class="us-rod" d="M0 0V90" stroke="#3a2a1c" stroke-width="2.500"/><g class="us-pupin">${lg(-7, 'a')}${lg(5, 'b')}${arm(-13, 'a')}<path d="M-13 -68Q-19 -44 -${long ? 20 : 14} -${long ? 12 : 30}Q0 -${long ? 7 : 25} ${long ? 20 : 14} -${long ? 12 : 30}Q19 -44 13 -68Q0 -73 -13 -68Z" fill="${coat}" ${O}/><path d="M-4 -70L0 -58L4 -70" fill="${skin}" ${O}/>${arm(12, 'b')}<g class="us-head" style="transform-origin:0px -68px"><g transform="translate(0 -82)">${head}</g></g></g></g>`;
 }
 /** Which of the little stage's flats stands in for one of our sets when there is no third dimension. */
-const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-passage': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-pawn': 'bakery', 'cr-hats': 'bakery', 'cr-ring': 'hall' });
+const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-passage': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-barber': 'bakery', 'cr-terrace': 'street', 'cr-pawn': 'bakery', 'cr-hats': 'bakery', 'cr-ring': 'hall' });
 function crHandsOff() { const el = _usp.el && _usp.el.querySelector('.cr-hands'); if (el) el.remove(); if (_cr.stop) { const f = _cr.stop; _cr.stop = null; try { f(); } catch (e) { /* gone */ } } const e = _usp.el; if (e) e.classList.remove('has-hands'); }
 
 function crBoot() {
@@ -65,7 +66,7 @@ function crBoot() {
   { const f = _usChoice; _usChoice = function (R, st) { if (!R.sc.crime) return f.apply(this, arguments); const opts = st.opts.map(o => { const m = /^\{([^}]+)\}\s*(.*)$/.exec(o.s); return m ? crNeed(m[1]) ? Object.assign({}, o, { s: m[2] }) : null : o; }).filter(Boolean); if (!opts.length) { R.i = st.out; _usGo(); return; } return f.call(this, R, Object.assign({}, st, { opts })); }; }
   { const f = _usRunTo; _usRunTo = function () { crHandsOff(); return f.apply(this, arguments); }; }
   { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); _cr.fire = 0; const r = f.apply(this, arguments); _crLamp(true); return r; }; }
-  { const f = _usRunStart; _usRunStart = function (id) { const s = US_SCENES[id]; const r = f.apply(this, arguments); _crLamp(!(s && s.crime) || CR_OUT.has(s.back)); return r; }; }
+  { const f = _usRunStart; _usRunStart = function (id) { const s = US_SCENES[id]; const r = f.apply(this, arguments); _crLamp(!(s && s.crime) || CR_OUT.has(s.back)); if (_usp.el) _usp.el.classList.toggle('cr-song', !!(s && s.song)); return r; }; }
   if (typeof _gdpTool === 'function') { const f = _gdpTool; _gdpTool = function () { return _cr.lamp !== undefined && _usp.R ? '' : f.apply(this, arguments); }; }
   { const f = usReady; usReady = function () { const L = f.apply(this, arguments), s = _cr.asking && US_SCENES[_cr.asking]; if (s && s.crime && !L.includes(s)) L.push(s); return L; }; }
   { const f = _usPlayAsk; _usPlayAsk = function (c) { const s = US_SCENES[c.k]; if (!s || !s.crime) return f.apply(this, arguments); _cr.asking = c.k; try { return f.apply(this, arguments); } finally { _cr.asking = ''; } }; }
@@ -82,7 +83,7 @@ function crBoot() {
 }
 queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] could not begin', e); } });
 
-const CR_OUT = new Set(['cr-yard', 'cr-row', 'cr-boats', 'cr-quay', 'cr-lane', 'cr-passage']);
+const CR_OUT = new Set(['cr-terrace', 'cr-yard', 'cr-row', 'cr-boats', 'cr-quay', 'cr-lane', 'cr-passage']);
 /** Nobody brings a lit lantern indoors to somebody else's bad evening: it's put down for a scene of ours, and picked up again after. */
 function _crLamp(up) { const V = globalThis.Vale3D; if (!V) return; if (!up) { if (_cr.lamp === undefined) { _cr.lamp = V.lanternOn; V.lanternOn = false; } } else if (_cr.lamp !== undefined) { V.lanternOn = _cr.lamp; _cr.lamp = undefined; } }
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */

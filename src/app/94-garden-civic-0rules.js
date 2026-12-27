@@ -135,8 +135,8 @@ const CV_WHO = Object.freeze({
   grieb: { name: 'Otto Grieb', title: 'Councillor, publican', age: 60, seat: 2, lean: { poor: -2, order: 3, money: 1, lamps: 1, land: 0, docks: 2, change: -2 }, want: 'beer' },
   marrow: { name: 'Ida Marrow-Lyle', title: 'Councillor, reformer', age: 43, seat: 3, lean: { poor: 4, order: -1, money: -1, lamps: 3, land: -4, docks: 1, change: 4 }, want: 'credit' },
   finch: { name: 'Canon Bede Finch', title: 'Councillor, the cathedral', age: 77, seat: 4, lean: { poor: 2, order: 1, money: 0, lamps: -2, land: 0, docks: 0, change: -1 }, want: 'roof', shy: 1 },
-  tarrant: { name: 'Joss Tarrant', title: 'Councillor, the docks', age: 49, seat: 5, lean: { poor: 1, order: 0, money: 1, lamps: 0, land: -1, docks: 5, change: 0 }, want: 'docks' },
-  thacke: { name: 'Rosalind Thacke', title: 'Captain of the Watch', age: 47 }, dray: { name: 'Colm Dray', title: 'Sergeant', age: 44 }, quill: { name: 'Nessa Quill', title: 'Constable', age: 28 }, plumm: { name: 'Hob Plumm', title: 'Constable', age: 52 },
+  tarrant: { name: 'Rennie Tarrant', title: 'Councillor, the docks', age: 49, seat: 5, lean: { poor: 1, order: 0, money: 1, lamps: 0, land: -1, docks: 5, change: 0 }, want: 'docks' },
+  thacke: { name: 'Rosalind Thacke', title: 'Captain of the Watch', age: 47 }, dray: { name: 'Colm Dray', title: 'Sergeant', age: 44 }, quill: { name: 'Nessa Quill', title: 'Constable', age: 28 }, plumm: { name: 'Wat Plumm', title: 'Constable', age: 52 },
   editor: { name: 'Lucan Pryor', title: 'Editor of the Echo', age: 55 }, amma: { name: 'Amma Sedge', title: 'the kitchen', age: 61 }, dav: { name: 'Dav Sedge', title: 'boxer', age: 27 }, tamsin: { name: 'Tamsin Osier', title: 'nurse', age: 39 }, reeve: { name: 'Mother Reeve', title: 'storyteller', age: 80 }, jory: { name: 'Jory Fenn', title: 'tinker', age: 46 }, magda: { name: 'Magda Rook', title: 'the Red Lamps', age: 44 },
 });
 const CV_COUNCIL = Object.freeze(['stane', 'grieb', 'marrow', 'finch', 'tarrant']);
