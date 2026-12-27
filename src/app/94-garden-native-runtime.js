@@ -212,7 +212,7 @@ window.GardenNative = (function () {
     makeFinished(); claim(); render(); attach(); return api;
   }
   function normalizeEvent(pointer) {
-    const original = pointer.event || pointer, touch = original.changedTouches && original.changedTouches[0], box = live.box.getBoundingClientRect();
+    const original = pointer.event || pointer, fingers = original.changedTouches, touch = fingers && ([...fingers].find(t => t.identifier === pointer.identifier) || fingers[0]), box = live.box.getBoundingClientRect();
     return { clientX: touch ? touch.clientX : original.clientX == null ? pointer.x + box.left : original.clientX, clientY: touch ? touch.clientY : original.clientY == null ? pointer.y + box.top : original.clientY, button: original.button || 0, buttons: original.buttons, pointerId: pointer.id == null ? original.pointerId : pointer.id, pointerType: touch ? 'touch' : 'mouse', target: live.game.canvas, shiftKey: original.shiftKey, ctrlKey: original.ctrlKey, metaKey: original.metaKey, altKey: original.altKey, preventDefault() { if (original.cancelable) original.preventDefault(); }, stopPropagation() { if (original.stopPropagation) original.stopPropagation(); }, stopImmediatePropagation() { if (original.stopImmediatePropagation) original.stopImmediatePropagation(); } };
   }
   function clearHover(s) {
@@ -248,7 +248,7 @@ window.GardenNative = (function () {
       if (typeof gardenUiSwallow === 'function' && gardenUiSwallow(ev.clientX, ev.clientY)) { _gdp.press = null; return; }   // (a card that just went from here: the press was for its button)
       if (inRoom()) { GardenNativeRooms.pointer(ev); return; } if (_gdpPopOpen()) return;
       touches.set(pointer.id, { x: ev.clientX, y: ev.clientY });
-      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); gardenCamTwo(a, b); gardenHoldEnd(); _gdpDragCancel(_gdp.press); _gdp.press = null; return; }
+      if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = Math.hypot(a.x - b.x, a.y - b.y); gardenCamTwo(a, b); if (_gw.hold) _gw.hold.steer = true; gardenHoldEnd(); _gdpDragCancel(_gdp.press); _gdp.press = null; return; }
       if (ev.button !== 0) return;
       const cell = _gdpCellOf(ev), nativeHit = pick(ev.clientX, ev.clientY), it = _gdpNativeItemOfHit(nativeHit), mode = _gdpMode(), tool = _gdpTool(), model = gardenHere();
       const petHit = typeof _ptwFreeHand === 'function' && _ptwFreeHand() ? nativeHit : null;

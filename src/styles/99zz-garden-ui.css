@@ -325,3 +325,5 @@ html.v3-talk .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .wd-talk-t { font-siz
 .gd-look-set { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 14px; color: var(--gu-ink); cursor: pointer; }
 .gd-look-set input[type="range"] { width: 118px; accent-color: var(--gu-wood); }
 .gd-look-set input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gu-wood); }
+/* the words in the View panel get the room, not their headings */
+.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-control-list { grid-template-columns: minmax(0, 88px) minmax(0, 1fr); }
