@@ -45,5 +45,6 @@ ACTS.push(dt => {
   if (!at.way || at.done) return; at.t += dt; if (S.cam.turned !== at.turned) { at.done = 1; back = null; return; }   // (you turned it yourself)
   if (_m6.ride || _gw.moving || at.t < .1) { at.still = 0; if (at.t > 6) at.done = 1; return; } at.still = (at.still || 0) + dt; if (at.still < .12) return; at.done = 1; const w = at.way, k = w.neck, c = w.room.c, d = k ? [-k.dir[0], -k.dir[1]] : [c[0] - w.b[0], c[1] - w.b[1]]; V.camSet({ yaw: Math.atan2(-d[0], -d[1]) + (k ? 0 : .35) }); at.set = S.cam.turned;
 });
-UND.leave = () => { leave0(); if (at && at.done && back != null && S.cam.turned === at.set) V.camSet({ yaw: back, snap: 1 }); at = null; back = null; };
+/* (a way's `see`: the side the lens stands on when you come up there, where a tall house would hide you) */
+UND.leave = () => { leave0(); const Q = gardenUnder(), rl = _m6.ride && _m6.ride.link, up = Q && Q.ways.find(w => w.d.see != null && w.a && (rl ? rl.id === w.id : Math.hypot(w.a.x - _gw.px, w.a.z - _gw.py * ZS) < 2)); if (up) V.camSet({ yaw: up.d.see, snap: 1 }); else if (at && at.done && back != null && S.cam.turned === at.set) V.camSet({ yaw: back, snap: 1 }); at = null; back = null; };
 }
