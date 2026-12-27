@@ -452,18 +452,7 @@ function oakStories(q, g) {
   if (v >= 5) K.group({ x: -.1 * g, z: .3 * g, rx: -.12, ry: -.12 }, () => { K.slab([[-.075, 0], [.075, 0], [.075, .13], [.05, .18], [0, .2], [-.05, .18], [-.075, .13]], .03, '#5e2f3e', { bevel: .008 }); for (const x of [-.03, .02]) K.brick(.006, .16, .036, '#3f1f2a', { x, y: .01 }); K.brick(.13, .02, .04, '#6f6a62', { y: .09, rz: .06 }); blob(.045, .085, .03, .012, '#d9b04a', { seg: 5, rows: 3 }); K.box(.2, .025, .09, '#8a8072', { y: -.012, z: .03, r: .008 }); });
 }
 for (const id in TREES) P[id] = (q) => tree(id, q);
-const LEAFT = {}, CROWN = new Map(), LMAT = new Map();
-function leafTexOf(kind) {
-  if (kind === 'leaf' || kind === 'round' || kind === 'needle') return leafTex[kind] || (leafTex[kind] = leafTexture(kind)); if (LEAFT[kind]) return LEAFT[kind];
-  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'), J = rng('pleaf' + kind), n = { star: 26, hand: 11, willow: 60, bloom: 34, holly: 26 }[kind];
-  for (let i = 0; i < n; i++) { const a = J() * TAU, d = Math.sqrt(J()) * N * .34, v = Math.round(205 * (.72 + .5 * i / n)), r = { star: 27, hand: 48, willow: 30, bloom: 21, holly: 25 }[kind] * (.8 + J() * .4); g.save(); g.translate(N / 2 + Math.cos(a) * d, N / 2 + Math.sin(a) * d); g.rotate(kind === 'willow' ? a + (J() - .5) : J() * TAU); g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath();
-    if (kind === 'willow') g.ellipse(0, 0, r, r * .17, 0, 0, TAU);
-    else if (kind === 'bloom') { for (let k = 0; k < 5; k++) { const b = k * 1.2566; g.moveTo(0, 0); g.ellipse(Math.cos(b) * r * .52, Math.sin(b) * r * .52, r * .5, r * .36, b, 0, TAU); } }
-    else if (kind === 'holly') { for (let k = 0; k <= 24; k++) { const u = k / 24 * TAU, w = k % 3 === 0 ? 1.12 : .78; g[k ? 'lineTo' : 'moveTo'](Math.cos(u) * r * w, Math.sin(u) * r * .55 * w); } }
-    else { const m = kind === 'hand' ? 5 : 7, sp = kind === 'hand' ? 4.2 : 5; g.moveTo(0, r * .35); for (let k = 0; k < m; k++) { const b = -PI / 2 + (k - (m - 1) / 2) * sp / m, L = r * (1 - Math.abs(k - (m - 1) / 2) * .13), wd = kind === 'hand' ? .3 : .16, c = b - sp / m / 2; g.lineTo(Math.cos(c) * r * .34, Math.sin(c) * r * .34 + r * .1); if (kind === 'hand') { g.quadraticCurveTo(Math.cos(b - wd) * L * 1.05, Math.sin(b - wd) * L * 1.05, Math.cos(b) * L, Math.sin(b) * L); g.quadraticCurveTo(Math.cos(b + wd) * L * 1.05, Math.sin(b + wd) * L * 1.05, Math.cos(c + sp / m) * r * .34, Math.sin(c + sp / m) * r * .34 + r * .1); } else { g.lineTo(Math.cos(b - wd) * L * .72, Math.sin(b - wd) * L * .72); g.lineTo(Math.cos(b) * L, Math.sin(b) * L); g.lineTo(Math.cos(b + wd) * L * .72, Math.sin(b + wd) * L * .72); } } }
-    g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.4)'; if (kind === 'bloom') { g.beginPath(); g.arc(0, 0, r * .16, 0, TAU); g.fill(); } g.restore(); }
-  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return (LEAFT[kind] = t);
-}
+const CROWN = new Map(), LMAT = new Map(), leafTexOf = V.leafTex;
 
 /* ---------- young plants, weeds, seed packets ---------- */
 const MONO = new Set('daffodil snowdrop crocus bluebell iris yellow-flag tulip rainbow-tulip chives onion garlic leek sweetcorn meadow-grass bulrush papyrus lily bee-orchid cow-parsley carrot aloe zebra-haworthia bird-of-paradise lavender rosemary'.split(' '));
