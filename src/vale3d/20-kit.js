@@ -7,6 +7,8 @@
    ============================================================ */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color(), _n3 = new THREE.Matrix3(), _w = new THREE.Vector3();
 const _mo = new THREE.Matrix4();   // (what _mat gives back: used at once, never kept)
+/** The lean and bend of a whole model, with a breath now and then (53-mark-1stand.js takes them; k.crook does it at once). */
+function* crookIn(k, a, o) { o = o || {}; const q = k.R() * 50, P = k.P; let hi = 0, wd = .01; for (let i = 0; i < P.length; i += 3) { hi = Math.max(hi, P[i + 1]); wd = Math.max(wd, Math.abs(P[i])); } const lean = (k.R() - .5) * 2 * a * (o.lean == null ? 1 : o.lean); for (let i = 0; i < P.length; i += 3) { if (i % 9000 === 8997) yield; const x = P[i], y = P[i + 1], z = P[i + 2], h = clamp(y / hi, 0, 1); P[i] = x + lean * h * h * hi * .6 + (noise(y * 1.1 + q, z * .7) - .5) * a * h * 1.4; P[i + 1] = y - (1 - Math.pow(x / wd, 2)) * a * h * h * 1.5 + (noise(x * .9 + q, z * .9 + 9) - .5) * a * h; P[i + 2] = z + (noise(x * .8 + q, y * 1.2 + 4) - .5) * a * h * 1.2; } }
 class Kit {
   constructor(seed) { this.P = []; this.N = []; this.C = []; this.G = []; this.I = []; this.R = rng(seed || 'kit'); this.m = new THREE.Matrix4(); this.stack = []; this.glow = 0; this.foot = 0; this.shade = .24; this.vary = .05; }
   /** Everything made inside fn is moved, turned (radians) and scaled by o {x,y,z,rx,ry,rz,s,sx,sy,sz}. */
@@ -75,7 +77,7 @@ class Kit {
   /** One sheet of cloth or paper through a grid of points rows[j][i] = [x,y,z]. Two-sided. */
   sheet(rows, c, o) { const P = [], N = [], I = [], h = rows.length, w = rows[0].length, g = new THREE.BufferGeometry(); for (const r of rows) for (const p of r) P.push(p[0], p[1], p[2]); for (let j = 0; j < h - 1; j++) for (let i = 0; i < w - 1; i++) { const a = j * w + i; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const n = g.getAttribute('normal').array; void N; this.raw(P, n, I, c, o); return this.raw(P, Array.from(n, x => -x), I.map((_, i) => I[i - i % 3 + 2 - i % 3]), c, o); }
   /** Hand-made and old: everything built so far leans, sags in the middle and swells a little. a = how much (0.05 a cottage, 0.12 a wreck). */
-  crook(a, o) { o = o || {}; const q = this.R() * 50, P = this.P; let hi = 0, wd = .01; for (let i = 0; i < P.length; i += 3) { hi = Math.max(hi, P[i + 1]); wd = Math.max(wd, Math.abs(P[i])); } const lean = (this.R() - .5) * 2 * a * (o.lean == null ? 1 : o.lean); for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], h = clamp(y / hi, 0, 1); P[i] = x + lean * h * h * hi * .6 + (noise(y * 1.1 + q, z * .7) - .5) * a * h * 1.4; P[i + 1] = y - (1 - Math.pow(x / wd, 2)) * a * h * h * 1.5 + (noise(x * .9 + q, z * .9 + 9) - .5) * a * h; P[i + 2] = z + (noise(x * .8 + q, y * 1.2 + 4) - .5) * a * h * 1.2; } return this; }
+  crook(a, o) { const g = crookIn(this, a, o); while (!g.next().done); return this; }
   build() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('glow', new THREE.Float32BufferAttribute(this.G, 1)); g.setIndex(this.I); g.computeBoundingSphere(); return g; }
 }
 V.Kit = Kit;

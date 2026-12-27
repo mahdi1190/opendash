@@ -201,7 +201,10 @@ function _vfpPoints(job) {
 }
 function gardenFolkPathPump(ms) {
   if (!_vfp.cost || _vfp.key !== _vfpGridKey()) { const ms = _wdMay('folk ways', 4); if (ms) { const t0 = performance.now(); _vfpBuildSlice(Math.min(4, ms)); _wdTook(t0); } return; }
-  const t0 = performance.now();
+  if (!_vfp.cur && !_vfp.jobs.length) return; ms = _wdMay('folk ways', ms); if (!ms) return;   // (searches draw on the same purse as everything else that is worked out a little at a time)
+  const t0 = performance.now(); try { _vfpWork(t0, ms); } finally { _wdTook(t0); }
+}
+function _vfpWork(t0, ms) {
   while (performance.now() - t0 < ms) {
     if (!_vfp.cur) { _vfp.cur = _vfp.jobs.sort((a, b) => b.pri - a.pri).shift() || null; if (!_vfp.cur) return; _vfpStart(_vfp.cur); }
     const job = _vfp.cur, s0 = performance.now();
