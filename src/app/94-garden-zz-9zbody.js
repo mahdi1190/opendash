@@ -13,6 +13,7 @@ Object.assign(_gsSteps, {
 });
 const _BODY_SFX = {
   land: (c, o, t, R, k, p, s) => { _gsStep(c, o, t, s, R, 1.25 * k, p - 0.06); _gsStep(c, o, t + 0.028, s, R, 1.05 * k, p + 0.06); if (k > 0.75) _gsTone(c, o, t, { f: 92, f2: 48, a: 0.004, d: 0.12, peak: 0.12 * (k - 0.5), pan: p }); },
+  mutter: (c, o, t, R, k, p) => _gsTone(c, o, t, { f: 118 + R() * 46, f2: 104 + R() * 30, type: 'triangle', a: 0.02, d: 0.13 + R() * 0.08, peak: 0.045 * k, pan: p }),
   foot: (c, o, t, R, k, p, s) => _gsStep(c, o, t, s, R, k, p),
   scuff: (c, o, t, R, k, p) => { _gsHiss(c, o, t, { f: _gsJ(R, 1250, 0.25), f2: 700, q: 0.9, a: 0.02, d: 0.13, peak: 0.075 * k, pan: p }); if (R() < 0.4) for (let i = 0; i < 3; i++) _gsHiss(c, o, t + 0.1 + R() * 0.2, { f: _gsJ(R, 3100, 0.3), q: 3, a: 0.002, d: 0.02, peak: 0.04 * k, pan: p }); },
   heave: (c, o, t, R, k, p) => _gsHiss(c, o, t, { type: 'lowpass', f: 900, q: 0.6, a: 0.05, d: 0.24, peak: 0.1 * k, pan: p }),
@@ -48,3 +49,5 @@ function gardenBodySurface(x, y, ground) {
   try { if (V && typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { if (V.iceAt && V.iceAt(x, y)) return 'ice'; const s = ground ? ground(Math.floor(x), Math.floor(y)) : _gsSurface(Math.floor(x), Math.floor(y)); return s !== 'wood' && V.U && V.U.uSnow.value > 0.45 && !gardenLayer() ? 'snow' : s; } } catch (e) { /* the plain answer */ }
   return ground ? ground(Math.floor(x), Math.floor(y)) : 'grass';
 }
+/** Everything living goes quiet for s seconds (the frogs stop). */
+function gardenHush(s) { const G = _gsn.g, c = _gsn.ac; if (!G || !c) return; const t = c.currentTime; G.amb.gain.setTargetAtTime(0.03, t, 0.1); G.amb.gain.setTargetAtTime(_gsPrefs().amb ? 1 : 0, t + s, 1.2); }

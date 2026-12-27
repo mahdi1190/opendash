@@ -23,6 +23,6 @@ const heardB = new WeakMap(), listen = (a, T, me, f) => {
 const underBody = (x, y, top) => { const up = top - V.height(x, y); return up > 1.7 ? 'tile' : up > .3 ? 'wood' : gardenBodySurface(x, y); };
 V.parts.push({ name: 'body-sound', frame(dt, t) {
   if (typeof gardenBodySound !== 'function' || !LV.me || !gardenSoundFxOn()) return; const f = LV.me.root.position; listen(LV.me, t + LV.me.seed, true, f);
-  for (const r of LV.friends.values()) if (r.a && r.a.root.visible) listen(r.a, t + r.a.seed, false, f); for (const r of LV.folk.values()) if (r.a && r.a.root.visible) listen(r.a, t + r.a.seed, false, f);
+  for (const r of LV.friends.values()) if (r.a && r.a.root.visible) listen(r.a, t + r.a.seed, false, f); for (const r of LV.folk.values()) if (r.a && r.a.root.visible) listen(r.a, t + r.a.seed, false, f); if (V.nights) for (const r of V.nights.P.values()) listen(r.a, t + r.a.seed, false, f);
 } });
 }

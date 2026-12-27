@@ -29,7 +29,7 @@ function make(who) {
 const dry = (x, y) => V.waterY(x, y) <= V.stand(x, y) + .12;
 const trunk = (x, y, r, lo, hi) => { const g = V.height(x, y); return { min: { x: x - r, y: g + lo, z: y * ZS - r }, max: { x: x + r, y: g + hi, z: y * ZS + r } }; };
 /** What stands about here, looked up again only when the place moves. */
-function near(x, z) { const N = X.near; if (N && Math.abs(N.x - x) < 9 && Math.abs(N.z - z) < 9 && N.n === V.world.items.size) return N.L; const L = []; for (const it of V.world.items.values()) { const b = it.box; if (!b || it.flat || b.max.y - b.min.y < .5 || b.max.x - b.min.x > 14 || b.max.x < x - 16 || b.min.x > x + 16 || b.max.z < z - 16 || b.min.z > z + 16) continue; L.push(b); } for (const [a, c] of SITES.tree) if (Math.abs(a - x) < 14 && Math.abs(c * ZS - z) < 14) L.push(trunk(a, c, .4, -1, 3)); X.near = { x, z, L, n: V.world.items.size }; return L; }
+function near(x, z) { const N = X.near; if (N && Math.abs(N.x - x) < 9 && Math.abs(N.z - z) < 9 && N.n === V.world.items.size) return N.L; const L = []; for (const it of V.world.items.values()) { const b = it.box; if (!b || it.flat || b.max.y - b.min.y < .5 || b.max.x - b.min.x > 14 || b.max.x < x - 16 || b.min.x > x + 16 || b.max.z < z - 16 || b.min.z > z + 16) continue; L.push(b); } for (const [a, c] of V.treeSites || []) if (Math.abs(a - x) < 14 && Math.abs(c * ZS - z) < 14) L.push(trunk(a, c, .4, -1, 3)); X.near = { x, z, L, n: V.world.items.size }; return L; }
 /** Room for a scene: where the asked-for point is a jetty's end or a thicket, the nearest open ground. */
 function room(p) {
   const sc = (x, y) => { let n = 0; for (const dx of [-3, -1.5, 0, 1.5, 3]) for (const dy of [-1, .4, 2]) if (open(x + dx, y + dy)) n++; return n / 15; }, s0 = sc(p.x, p.y); if (s0 >= .7) return { x: p.x, y: p.y };
@@ -56,6 +56,7 @@ T.cast = (who, x, y, pose) => { if (!X.c) return; let r = X.cast.get(who); if (!
 T.off = (who) => { const r = X.cast.get(who); if (r) { if (r.a) r.a.remove(); X.cast.delete(who); } };
 T.pose = (who, p) => { const r = X.cast.get(who); if (r) { const w = wet(r.pose); r.pose = p || 'idle'; if (w !== wet(r.pose)) put(r); } };
 T.go = (who, x, y, secs) => { const r = X.cast.get(who); if (!r || !X.c) return; r.ox = x; r.oy = y; const to = wet(r.pose) ? [X.c.x + x, X.c.y + y] : spot(X.c.x + x, X.c.y + y, r); r.at = null; if (!(secs > .05)) { r.x = to[0]; r.y = to[1]; r.go = null; return; } const P = way(r.x, r.y, to[0], to[1]), l = []; let sum = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], (P[i][1] - P[i - 1][1]) * ZS); l.push(d); sum += d; } r.go = { P, l, sum, at: 0, d: secs }; };
+T.make = make; T.way = way; T.open = open;   // (for the nights: 87-nights.js)
 T.face = (who, to) => { const r = X.cast.get(who); if (r && who !== to) r.at = to; };
 T.talk = (who) => { X.talk = who || null; };
 T.me = (p) => { if (p === 'lantern') { V.lanternOn = true; X.lit = 1; } X.meGo = p === 'lantern' ? 'show' : poseOf(p); X.meT = p === 'lantern' ? 1e9 : 3.2; };
@@ -69,7 +70,7 @@ const at = new THREE.Vector3(), eye = new THREE.Vector3(), a0 = new THREE.Vector
 T.cam = (shot, who, p, secs) => { const cut = calm() || !X.shot || !X.framed; X.shot = { shot, who: who || null, p: p || null, secs: Math.max(.5, secs || 3), t: 0, k: cut ? 1 : 0, best: null }; a0.copy(at); e0.copy(eye); };
 /** Is anything solid between the subject and a camera there? How far out it stays clear. */
 function clear(x, h, z, yaw, pitch, dist) { const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, L = []; for (const it of V.world.items.values()) { const b = it.box; if (!b || it.flat || it.kind === 'fixed' || b.max.y - b.min.y < .7 || Math.abs((b.min.x + b.max.x) / 2 - x) > dist + 6 || Math.abs((b.min.z + b.max.z) / 2 - z) > dist + 6 || b.max.y < h - .4) continue; const o = x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z; L.push([b, o ? b.min.y + (b.max.y - b.min.y) * .5 : b.min.y]); }
-  for (const [a, c] of SITES.tree) if (Math.abs(a - x) < dist + 3 && Math.abs(c * ZS - z) < dist + 3) { const b = trunk(a, c, 1.35, .9, 4.8); L.push([b, b.min.y]); }
+  for (const [a, c] of V.treeSites || []) if (Math.abs(a - x) < dist + 3 && Math.abs(c * ZS - z) < dist + 3) { const b = trunk(a, c, 1.35, .9, 4.8); L.push([b, b.min.y]); }
   for (let s = .5; s <= dist; s += .3) { const u = x + dx * s, v = h + dy * s, w = z + dz * s; if (v < V.height(u, w / ZS) + .25) return s; for (const [b, y0] of L) if (u > b.min.x - .2 && u < b.max.x + .2 && w > b.min.z - .2 && w < b.max.z + .2 && v > y0 && v < b.max.y + .15) return s; } return dist; }
 function frameShot(q) {
   const w = q.p ? { x: q.p.x, y: q.p.y, tall: 1, thing: 1 } : q.who ? where(q.who) || { x: X.c.x, y: X.c.y, tall: 1 } : { x: X.c.x, y: X.c.y, tall: 1, thing: 1 }, g = V.stand(w.x, w.y) + (w.up || 0), front = clamp(Math.atan2(Math.sin(w.yaw || 0), Math.cos(w.yaw || 0)), -1.25, 1.25);
