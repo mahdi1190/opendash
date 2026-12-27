@@ -211,7 +211,7 @@ PLUMM: Found them.
 @regard plumm 1 books
 `);
 
-crScene('sgt-4', { title: 'The right day', place: 'cr-landing', back: 'cr-boats', hour: 21, who: ['nessa', 'plumm'], skip: 'Nessa Quill and Hob Plumm talked about it on the landing, with their coats buttoned. One counts and one walks loud. They had to work out what they were going to do.', done: (sk) => { if (sk) _crSgtStand(); } }, `
+crScene('sgt-4', { title: 'The right day', place: 'cr-landing', back: 'cr-boats', hour: 21, who: ['nessa', 'plumm'], skip: 'Nessa Quill and Wat Plumm talked about it on the landing, with their coats buttoned. One counts and one walks loud. They had to work out what they were going to do.', done: (sk) => { if (sk) _crSgtStand(); } }, `
 @cast nessa -.6 -.8 sit
 @cast plumm 1.0 .2 idle
 @me
@@ -248,7 +248,7 @@ PLUMM: It's been a very foggy sort of nine years.
 ]
 @cam two plumm 1.4
 @face plumm floor
-PLUMM: I'll tell you what'll happen. They'll have a jug of water. They'll be very nice. And on the Monday, he'll be in, and he'll say "Morning, Hob," and I'll have to say something.
+PLUMM: I'll tell you what'll happen. They'll have a jug of water. They'll be very nice. And on the Monday, he'll be in, and he'll say "Morning, Wat," and I'll have to say something.
 [ "You could say what you saw. You wouldn't have to say it well."
   @wait 1.4
   PLUMM: I'm not a man who says things.
@@ -462,7 +462,7 @@ COUNSEL: It was felt to be tidier.
     PLUMM: Hitting them, sir.
     @wait 2
     @cam close dray 1.6
-    ~ That's the one that gets through. Colm Dray turns his head, and he looks at Hob Plumm with real surprise, as if a chair had spoken.
+    ~ That's the one that gets through. Colm Dray turns his head, and he looks at Wat Plumm with real surprise, as if a chair had spoken.
   ?end
 ?end
 @cam wide magistrate 2
@@ -522,7 +522,7 @@ CR_STEPS.push(
   ['sgt-4', { need: 's:sgt-3', at: ['landing', 0, .2, 1], label: 'Two constables, one sandwich. Sit down with them', h: [18, 5] }],
   ['sgt-5', { need: 's:sgt-3', at: ['mission', 0, .2, 1], label: 'Choir practice. Go and look at him when he doesn\u2019t know', h: [17, 4] }],
   ['sgt-6', { need: 's:sgt-4 s:sgt-5', at: ['court', 0, .2, 1], label: 'The inquiry\u2019s at ten. Go in' }]);
-CR_HINTS.sergeant = [['!s:sgt-2', 'Magda Rook has two books. She\u2019d like you to see the other one.'], ['!s:sgt-3 !f:sgt-walk=done', 'On a Friday the sergeant goes to eleven doors, and then he goes somewhere else. After four, from the red doors.'], ['!s:sgt-3', 'He went into the mission. Sister Clemence keeps a book as well.'], ['!s:sgt-4', 'Nessa Quill and Hob Plumm are on the landing, after dark, with one sandwich.'], ['!s:sgt-5', 'He sings on Thursdays, at the mission. Go and look at him.'], ['!s:sgt-6', 'The inquiry sits at the Guildhall. Bring what you have.']];
+CR_HINTS.sergeant = [['!s:sgt-2', 'Magda Rook has two books. She\u2019d like you to see the other one.'], ['!s:sgt-3 !f:sgt-walk=done', 'On a Friday the sergeant goes to eleven doors, and then he goes somewhere else. After four, from the red doors.'], ['!s:sgt-3', 'He went into the mission. Sister Clemence keeps a book as well.'], ['!s:sgt-4', 'Nessa Quill and Wat Plumm are on the landing, after dark, with one sandwich.'], ['!s:sgt-5', 'He sings on Thursdays, at the mission. Go and look at him.'], ['!s:sgt-6', 'The inquiry sits at the Guildhall. Bring what you have.']];
 CR_FINDS.push(
   ['s-film', 'sergeant', 'photo', 'plumm', 'A minute and four seconds. A wall, and rain, and a man brushing a hat.'], ['s-hat', 'sergeant', 'coat', 'nessa', 'Abram Tull\'s brush. He left it behind the washhouse. He has not been back for it.'], ['s-hand', 'sergeant', 'letter', 'magda', '"C., for coal." It is the landlord\'s hand. They were both paying him.', [['pearl', 'told who else was paying']]],
   ['s-dates', 'sergeant', 'book', 'plumm', 'Four Fridays, twice. He takes sixteen, and writes down four, for boots.'], ['s-box', 'sergeant', 'book', 'clemence', 'Sister Clemence\'s book, for the bishop. "Anonymous, D.V."']);

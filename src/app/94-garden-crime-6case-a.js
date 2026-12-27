@@ -263,7 +263,11 @@ crScene('quay-4', { title: 'One third', place: 'cr-pawn', back: 'cr-pawn', hour:
 @cam wide delphine 2
 ~ The pawnshop. There are forty clocks, and she keeps them all going. You have to wait for a gap to speak in.
 DELPHINE: If it's yours, a third. If it isn't, a quarter, and I haven't seen you.
-~ You ask about a pencil. Silver.
+?c:q-slip
+  ~ You ask about a pencil. Silver.
+?else
+  ~ Edgar Pell had a mark on his breast pocket, where a pencil goes, and no pencil. You ask if she's seen one.
+?end
 @pose delphine folded
 DELPHINE: I've had pencils.
 ?c:q-slip
