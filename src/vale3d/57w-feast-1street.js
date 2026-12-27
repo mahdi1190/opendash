@@ -49,7 +49,7 @@ function put(s, kind, v) {
 const drop = (q) => { q.o.drop(); for (const l of q.L) { const i = V.lamps.indexOf(l); if (i >= 0) V.lamps.splice(i, 1); } };
 function plan() {
   const f = U.uFocus.value, want = new Map(); for (const s of F.slots) { const d = hypot(s.x - f.x, s.z - f.z); if (d > (F.on.has(s.id) ? LEAVE : SEE)) continue; const k = kindOf(s); if (k) want.set(s.id + k.join(), [s, k, d]); }
-  F.want = [...want.keys()]; F.jobs = []; for (const k of F.on.keys()) if (!want.has(k)) F.jobs.push([0, k]); for (const [k, w] of want) if (!F.on.has(k)) F.jobs.push([1, k, w]); F.jobs.sort((a, b) => a[0] - b[0] || a[2][2] - b[2][2]);
+  F.want = [...want.keys()]; F.jobs = []; for (const k of F.on.keys()) if (!want.has(k)) F.jobs.push([0, k]); for (const [k, w] of want) if (!F.on.has(k)) F.jobs.push([1, k, w]); F.jobs.sort((a, b) => a[0] - b[0] || (a[0] ? a[2][2] - b[2][2] : 0));
 }
 F.trees = () => [...F.on.values()].filter(q => q.s.k === 'tree').map(q => ({ x: q.s.x, z: q.s.z, town: q.s.town })); F.stills = () => { const L = []; for (const q of F.on.values()) if (q.still) L.push(q.still); return L; };
 F.clear = () => { for (const q of F.on.values()) drop(q); F.on.clear(); F.jobs = []; };
