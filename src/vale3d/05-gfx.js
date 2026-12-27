@@ -48,6 +48,7 @@ const _lc = new THREE.Color();
 /** The square of the picture a lamp reaches. */
 function lampBox(q) { const R = q.reach * 1.25, x = (q.x - L0) / (LS / LMN), z = (q.y * ZS + .15 - L0 * ZS) / (LS * ZS / LMN), rx = R / (LS / LMN), rz = R / (LS * ZS / LMN); return [Math.max(0, Math.floor(x - rx)), Math.max(0, Math.floor(z - rz)), Math.min(LMN - 1, Math.ceil(x + rx)), Math.min(LMN - 1, Math.ceil(z + rz))]; }
 const LFADE = 10;   // how many lamps may be coming up or going down at once: the nearest first, so dusk runs down the lanes instead of stopping the picture
+const much = (b) => (b[2] - b[0] + 1) * (b[3] - b[1] + 1);
 function lampMap(list, dt) {
   // a whole country of lamps is gone through every fourth frame after dark, and hardly ever while no lamp shows (the time that went by is kept, so they come up just as fast)
   LM.dt = (LM.dt || 0) + dt; if (LM.a && LM.under === V.underground && (LM.tick = (LM.tick || 0) + 1) < (U.uLampOn.value > .004 || U.uNight.value > .02 ? 4 : 45)) return; LM.tick = 0; dt = Math.min(.12, LM.dt); LM.dt = 0;
@@ -60,7 +61,7 @@ function lampMap(list, dt) {
   for (const q of list) { const o = had.get(q); if (o) gone--; if (o && o.lit === q.lit && o.x === q.x && o.y === q.y && o.h === q.h && o.reach === q.reach && o.c === q.c && o.base === q.base) { o.turn = LM.turn; continue; } if (o && o.lit > .004) dirty.push(o.box); const box = lampBox(q); if (q.lit > .004) dirty.push(box); had.set(q, { lit: q.lit, x: q.x, y: q.y, h: q.h, reach: q.reach, c: q.c, base: q.base, box, turn: LM.turn }); }
   if (gone > 0) for (const [q, o] of had) if (o.turn !== LM.turn) { had.delete(q); if (o.lit > .004) dirty.push(o.box); }
   if (!dirty.length) return;
-  for (let again = true; again;) { again = false; for (let i = 0; i < dirty.length && !again; i++) for (let j = i + 1; j < dirty.length; j++) { const a = dirty[i], b = dirty[j]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { dirty[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; dirty.splice(j, 1); again = true; break; } } }
+  for (let again = true; again;) { again = false; for (let i = 0; i < dirty.length && !again; i++) for (let j = i + 1; j < dirty.length; j++) { const a = dirty[i], b = dirty[j]; if (a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3]) { const u = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; if (much(u) > (much(a) + much(b)) * 1.05) continue; dirty[i] = u; dirty.splice(j, 1); again = true; break; } } }   // (one square for both only where that is less to lay: a street of lamps joined by their corners was half a town)
   const { A, B } = LM, sx = LS / LMN, sz = LS * ZS / LMN, z0 = L0 * ZS, H = THREE.DataUtils.toHalfFloat, a = LM.a.image.data, b = LM.b.image.data;
   for (const [x0, y0, x1, y1] of dirty) {
     for (let j = y0; j <= y1; j++) { const k = (j * LMN + x0) * 4, e = (j * LMN + x1 + 1) * 4; A.fill(0, k, e); B.fill(0, k, e); }
