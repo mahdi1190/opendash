@@ -24,7 +24,7 @@ function _gpxSquare(i, j, s) {
 /** The floor at (x, z) for something whose middle is at h: the deck when it is on it, the ground under it when it is below. */
 function _gpxFloor(x, z, h, s) {
   const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 255 || j > 255) return -40; const q = _gpxSquare(i, j, s), u = (x - i * GPX_C) * 8, v = (z - j * GPX_C) * 8, a = u | 0, b = v | 0, n = b * GPX_N + a, fu = u - a, fv = v - b;
-  const lay = (H) => { const p = H[n], r = H[n + 1], o = H[n + GPX_N], w = H[n + GPX_N + 1], hi = Math.max(p, r, o, w), lo = Math.min(p, r, o, w); if (hi - lo > .16) return fu < .5 ? (fv < .5 ? p : o) : fv < .5 ? r : w; return (p * (1 - fu) + r * fu) * (1 - fv) + (o * (1 - fu) + w * fu) * fv; };   // (a step stays a step)
+  const lay = (H) => { const p = H[n], r = H[n + 1], o = H[n + GPX_N], w = H[n + GPX_N + 1], hi = Math.max(p, r, o, w), lo = Math.min(p, r, o, w); if (hi - lo > .11) return fu < .5 ? (fv < .5 ? p : o) : fv < .5 ? r : w; return (p * (1 - fu) + r * fu) * (1 - fv) + (o * (1 - fu) + w * fu) * fv; };   // (a step stays a step)
   const top = lay(q.H); if (h > top - .3) return top; const low = lay(q.L); return low < top - .3 ? low : top;
 }
 function _gpxWet(x, z) { const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C); if (i < 0 || j < 0 || i > 255 || j > 255) return 1; const q = _gpxSquare(i, j, 0); return q.any && q.wet[Math.round((z - j * GPX_C) * 8) * GPX_N + Math.round((x - i * GPX_C) * 8)]; }

@@ -19,8 +19,9 @@ function gardenRestTop(x, z, most, s) {
 }
 function gardenRestAt(x, z, yaw, h, s) {
   const fx = Math.sin(yaw), fz = Math.cos(yaw), T = (a, b, m) => gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + (m || 1.05), s);   // a ahead, b to the side
-  for (const [a, b] of [[0, 0], [-.07, 0], [.05, .13], [.05, -.13]]) if (Math.abs(T(a, b, .5) - h) > .075) return null; const f = T(.36, 0), g = T(.27, .1), e = T(.27, -.1), drop = h - Math.max(f, Math.min(g, e)); if (drop < REST.low) return null; if (T(.24, 0) > h + .04 || T(.05, 0) > h + .09) return null;   // (nothing over your lap)
-  if (Math.max(g, e) > h - .1) return null; return { x, z, h, yaw, drop, dangle: drop > REST.hang };
+  for (const [a, b] of [[0, 0], [-.07, 0], [.05, .13], [.05, -.13]]) if (Math.abs(T(a, b, .5) - h) > .075) return null; const f = Math.min(T(.36, 0), T(.47, 0)), g = T(.27, .1), e = T(.27, -.1), drop = h - f; if (drop < REST.low) return null;   // (on a stair your feet are two steps down)
+  if (T(.24, 0) > h + .04 || T(.05, 0) > h + .09) return null;   // (nothing over your lap)
+  if (Math.max(g, e) > h - .1) return null; return { x, z, h, yaw, drop, dangle: drop > REST.hang || !s && !!_gpxWet(x + fx * .4, z + fz * .4) };
 }
 /** Who else is sat (or stands still) near there: friends at the place they said, the folk, pets on seats, my own pet left out. */
 function _rstOthers(s) {
@@ -38,14 +39,14 @@ function _rstSlide(P, d, s) {
 }
 /** The edge of a top at h by (x, z), looking along yaw: the hips a hand's width in from it, square to it. null: no edge there. */
 function _rstSnap(x, z, yaw, h, s) {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), edge = (b) => { let last = null; for (let a = -.12; a <= .5; a += .04) { const t = gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + .3, s); if (Math.abs(t - h) < .075) last = a; else if (last != null) return t < h ? last + .02 : null; } return null; };
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), edge = (b) => { let last = null; for (let a = -.12; a <= .5; a += .04) { const t = gardenRestTop(x + fx * a + fz * b, z + fz * a - fx * b, h + .3, s); if (Math.abs(t - h) < .075) last = a; else if (last != null) { if (t > h) return null; let lo = last, hi = a; for (let i = 0; i < 4; i++) { const m = (lo + hi) / 2; if (Math.abs(gardenRestTop(x + fx * m + fz * b, z + fz * m - fx * b, h + .3, s) - h) < .075) lo = m; else hi = m; } return (lo + hi) / 2; } } return null; };
   const m = edge(0), l = edge(-.13), r = edge(.13); if (m == null || l == null && r == null) return null; let turn = l != null && r != null ? Math.atan2(l - r, .26) : 0; if (Math.abs(turn) > .6) turn = 0; const Y = yaw + turn, H = gardenRestTop(x + fx * (m - REST.inset), z + fz * (m - REST.inset), h + .1, s), X = x + fx * (m - REST.inset), Z = z + fz * (m - REST.inset); return gardenRestAt(X, Z, Y, H, s) || (turn ? gardenRestAt(X, Z, yaw, H, s) : null);
 }
 /** The best place near (x, z). Looks outward from you: an edge that rises (a seat you back on to) or one that falls away (a quay, a wall you stand on). */
 function gardenRestFind(x, z, o) {
   const V = _rstV(); if (!V) return null; o = o || {}; const s = o.s || 0, g = _gpxFloor(x, z, 99, s), R = o.r || REST.reach, feet = o.feet == null ? g : o.feet, L = _rstOthers(s); let best = null, bc = 1e9; const A = o.aim;
   const tryAt = (cx, cz, yaw, h, away) => { const P = _rstSnap(cx, cz, yaw, h, s); if (!P) return; const Q = _rstBeside(P, s, L, 1.2); if (!Q) { _rst.full = 1; return; } const d = Math.hypot(Q.x - x, Q.z - z); let c = d; if (A) c = Math.hypot(Q.x - A.x, Q.z - A.z) * 1.6 + d * .25; if (o.yaw != null) c += (1 - Math.cos((away ? Math.PI : 0) + Q.yaw - o.yaw)) * .16; if (Q.dangle && !away) c += .1; if (c < bc) { bc = c; best = Q; best.cost = c; } };
-  _rst.full = 0; for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, dx = Math.sin(a), dz = Math.cos(a); let was = g; for (let d = .1; d <= R; d += .07) { const h = gardenRestTop(x + dx * d, z + dz * d, feet + 1.02, s); if (h > was + .12 && h - feet > REST.low - .02 && h - feet < REST.high + .12) tryAt(x + dx * (d + .06), z + dz * (d + .06), a + Math.PI, h, true); else if (h < was - REST.low && Math.abs(was - feet) < .8) { tryAt(x + dx * (d - .14), z + dz * (d - .14), a, was, false); break; } if (h > feet + REST.high + .3) break; was = h; } }
+  _rst.full = 0; for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10, dx = Math.sin(a), dz = Math.cos(a); let was = g, was2 = g; for (let d = .1; d <= R; d += .07) { const h = gardenRestTop(x + dx * d, z + dz * d, feet + 1.02, s); if (h > Math.min(was, was2) + .12 && h - feet > REST.low - .02 && h - feet < REST.high + .12) tryAt(x + dx * (d + .06), z + dz * (d + .06), a + Math.PI, h, true); else if (h < was - REST.low && Math.abs(was - feet) < .8) { tryAt(x + dx * (d - .14), z + dz * (d - .14), a, was, false); break; } if (h > feet + REST.high + .3) break; was2 = was; was = h; } }
   return best && (!A || Math.hypot(best.x - A.x, best.z - A.z) < 1.1) ? best : best;
 }
 /* ---------- the picture of anybody who sits ---------- */

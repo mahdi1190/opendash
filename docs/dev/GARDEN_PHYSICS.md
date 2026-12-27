@@ -44,7 +44,7 @@ const b = W.body({ id, kind, shape: 'ball', r, m, bounce, mu, roll, drag, float,
 
 ## Two players
 - Turn games: send only the throw (start place, speed, spin, all rounded the same way BEFORE both sides use them), run the same world on both screens, and let the thrower's rested `W.save` rows be the last word.
-- Free play: give the ball an owner (last one who touched it), send place and speed at each touch and 5 to 8 times a second, others run on from there. `94-garden-phys-2live.js` does this for the open garden: `gardenPhysSpawn` there gives you a synced loose ball without any work.
+- Free play: give the ball an owner (last one who touched it), send place and speed at each touch and 5 to 8 times a second, others run on from there. The open garden does this (`94-garden-phys-2world.js`, `94-garden-phys-3live.js`): `gardenPhysSpawn(kind, x, y, { h, vx, vh, vz })`, x and y in cells, gives you a synced loose ball without any work.
 
 ## Examples
 ```js
