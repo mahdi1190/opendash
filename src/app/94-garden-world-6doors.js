@@ -143,7 +143,7 @@ function gardenRoomActRows(px, py) {
   const out = [];
   for (const R of GRM_ROOMS) {
     const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y) || gardenDoorDist(S.x, S.y, px, py) > 1.3) continue;
-    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: 'room:' + R.id, kind: 'room', x: S.x, y: S.y, stand: { x: S.x, y: S.y + .4 }, pri: .45, words: R.verb, run: () => gardenRoomGo(R) });
+    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: 'room:' + R.id, kind: 'room', x: S.x, y: gardenDoorAt(S.x, S.y, py), stand: { x: S.x, y: gardenDoorAt(S.x, S.y, py) + .4 }, pri: .45, words: R.verb, run: () => gardenRoomGo(R) });
   }
   return out;
 }

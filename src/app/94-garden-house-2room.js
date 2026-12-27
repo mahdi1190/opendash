@@ -96,7 +96,9 @@ function gardenHouseActRows(px, py) {
   try { return _hsActRows(px, py); } catch (e) { if (!_hs.warned) { _hs.warned = true; console.error('[house]', e); } return []; }   // (the house never stops the garden's prompt)
 }
 /** How far you are from a door: walked right up to it, past the step, you are at it. */
-function gardenDoorDist(x, y, px, py) { return Math.hypot(x - px, (py < y ? _gwFree(x, y - 1.35) ? y - py : Math.max(0, y - 1.3 - py) : py - y) * 1.3); }
+function gardenDoorDist(x, y, px, py) { return Math.hypot(x - px, (py < y ? [.6, .8, 1, 1.2, 1.4].every(q => _gwFree(x, y - q)) ? y - py : Math.max(0, y - 1.3 - py) : py - y) * 1.3); }
+/** Where the prompt takes a door to be: before you, even with your nose to the wood (a thing behind you is not offered). */
+function gardenDoorAt(x, y, py) { return py < y && [.6, .8, 1, 1.2, 1.4].some(q => !_gwFree(x, y - q)) ? py - .1 : y; }
 function _hsActRows(px, py) {
   if (typeof _gw === 'undefined' || !_gw.on) return [];
   _hsBoot();
@@ -106,7 +108,7 @@ function _hsActRows(px, py) {
   const post = _hsPostRow(H, px, py);
   if (d > HOUSE_DOOR_REACH) return post ? [post] : [];
   // (at the door, with the doorstep as where you stand: in the doorway or on the step it is offered whichever way you face; the prompt floats over the door)
-  return (post ? [post] : []).concat([{ key: 'house:' + H.id, act: 'house', house: H.id, src: 'house:' + H.id, words: H.visit ? 'Go in' : H.moved ? 'Go in' : 'Go in: it is yours', name: H.name, x: H.door.x, y: H.door.y, stand: { x: H.door.x, y: H.door.y + .75 }, promptY: H.door.y - 1.7, pri: 0.8 }]);
+  return (post ? [post] : []).concat([{ key: 'house:' + H.id, act: 'house', house: H.id, src: 'house:' + H.id, words: H.visit ? 'Go in' : H.moved ? 'Go in' : 'Go in: it is yours', name: H.name, x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py), stand: { x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py) + .75 }, promptY: H.door.y - 1.7, pri: 0.8 }]);
 }
 /** "E  Check the post" at your mailbox while a letter waits (the mailbox stands where 94-garden-house-4grow.js draws it). */
 function _hsPostRow(H, px, py) {
