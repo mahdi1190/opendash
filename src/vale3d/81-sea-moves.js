@@ -30,6 +30,10 @@ function onSlip(P, d) { const y = ramp(P, d) + .3; return y < -.02 ? null : [Mat
 
 /* ---------- a wake: two arms and the churned water between, laid along where she has been ---------- */
 const WN = 30, wakeM = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+/* foam is lace: it tears into cells as it thins, and between them the water shows */
+wakeM.onBeforeCompile = (s) => { s.uniforms.uTime = U.uTime; s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vWk; void main() { vWk = position;'); s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec3 vWk; uniform float uTime; vec2 wkH(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5); }
+  float wkC(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 9., b = 9.; for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 g = vec2(x, y), o = wkH(i + g); o = .5 + .42 * sin(uTime * .7 + 6.28 * o); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }
+  void main() {`).replace('#include <opaque_fragment>', 'float wk = diffuseColor.a; float ce = wkC(vWk.xz * 4.6 + sin(vWk.zx * 3.) * .2), cf = wkC(vWk.xz * 10.); diffuseColor.a = wk * (.16 + 1.5 * smoothstep(.06 + wk * .75, .0, ce) + .5 * smoothstep(.02 + wk * .4, 0., cf)); diffuseColor.a = min(diffuseColor.a, .92);\n#include <opaque_fragment>'); };
 class Wake {
   constructor(w) { this.w = w; this.L = []; this.d = 0; const g = new THREE.BufferGeometry(), I = []; for (let a = 0; a < 3; a++) for (let i = 0; i < WN - 1; i++) { const q = (a * WN + i) * 3; for (const e of [0, 1]) I.push(q + e, q + e + 1, q + e + 3, q + e + 1, q + e + 4, q + e + 3); } g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(WN * 27), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(WN * 36), 4)); g.setIndex(I); this.m = new THREE.Mesh(g, wakeM); this.m.frustumCulled = false; this.m.renderOrder = 3; S.actors.add(this.m); }
   frame(dt, x, z, dx, dz, sp, y, hl) {
