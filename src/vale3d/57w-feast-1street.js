@@ -14,14 +14,14 @@ const today = () => { if (F.day) return F.day; const d = new Date(); return Stri
 F.midwinter = () => { const d = today(); return d >= '12-01' || d <= '01-06'; };
 
 /* ---------- where: in units ---------- */
-function wall(x, z, nx, nz) { for (let k = .4; k < WIDE; k += .12) if (V.cityAt(x + nx * k, z + nz * k)) return k; return 0; }
+function wall(x, z, nx, nz) { for (let k = .8; k < WIDE; k += .4) if (V.cityAt(x + nx * k, z + nz * k)) { for (let q = k - .3; q < k; q += .1) if (V.cityAt(x + nx * q, z + nz * q)) return q; return k; } return 0; }
 function* slotsOf(P) {
   const out = [], taken = []; let n = 0;
   for (const s of P.streets || []) {
     const gap = GAP[s.kind]; if (!gap) continue; let left = 2;
     for (let i = 0; i < s.line.length - 1; i++) {
       const a = s.line[i], b = s.line[i + 1], ax = a[0], az = a[1] * ZS, dx = b[0] - ax, dz = b[1] * ZS - az, L = hypot(dx, dz); let u = left, hung = 0;
-      for (; u < L; u += hung ? gap : 1.3) { hung = 0;
+      for (; u < L; u += hung ? gap : 2) { hung = 0;
         const x = ax + dx * u / L, z = az + dz * u / L, nx = -dz / L, nz = dx / L, w1 = wall(x, z, nx, nz), w2 = w1 && wall(x, z, -nx, -nz); if (++n % 6 === 0) yield; if (!w1 || !w2 || w1 + w2 < 2.4 || w1 + w2 > WIDE) continue;
         const c = (w1 - w2) / 2, q = { k: 'over', x: x + nx * c, z: z + nz * c, y: a[2] + (b[2] - a[2]) * u / L, ry: atan2(dx, dz), w: round((w1 + w2) * 2) / 2, tier: s.kind }; if (taken.some(t => hypot(t.x - q.x, t.z - q.z) < 5)) continue; q.id = 'fe' + s.id + i + '.' + round(u * 10); q.h = H(q.id); q.d = V.districtAt ? V.districtAt(q.x, q.z / ZS) : ''; taken.push(q); out.push(q); hung = 1;
       } left = u - L;
