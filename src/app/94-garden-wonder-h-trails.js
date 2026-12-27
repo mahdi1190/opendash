@@ -143,6 +143,7 @@ function _gexploreReconcile(model) {
   for(const [id,S]of _gexplore.sprites)if(!keep.has(id)){S.remove();_gexplore.sprites.delete(id);if(_gexplore.talk?.o?.at?.x===S.x&&_gexplore.talk?.o?.at?.y===S.y){if(_wd.talk===_gexplore.talk)wdTalkClose(true);_gexplore.talk=null;}}
 }
 wdMod({id:'regional-exploration',fun:false,visit:true,
+  prepare(ms){const t0=performance.now(),m=gardenHere();if(GARDEN_WORLD.v<4||!gardenIslandActive())return true;for(const row of GARDEN_EXPLORATION_STOPS){if(!_gexploreOpen(row,m)||_gexplore.layout===gardenIslandData()&&_gexplore.points.has(row.id))continue;_gexploreSpot(row);if(performance.now()-t0>ms)return false;}return true;},   // (where each stop lies: one a turn)
   begin(model){_gexplore.said.clear();_gexploreReconcile(model);},painted:_gexploreReconcile,
   tick(model){_gexploreReconcile(model);if(typeof _grm!=='undefined'&&_grm.on||typeof _ee!=='undefined'&&_ee.on||typeof _gwFishBusy==='function'&&_gwFishBusy())return;for(const [id,S]of _gexplore.sprites)if(!_gexplore.said.has(id)&&wdNear(S.x,S.y,3.2)){_gexplore.said.add(id);gardenMessage(S.row.name+'. '+S.row.intro,{ambient:true,source:'exploration:'+id,icon:'footprints'});break;}},
   end(){if(_wd.talk===_gexplore.talk)wdTalkClose(true);_gexplore.talk=null;for(const S of _gexplore.sprites.values())S.remove();_gexplore.sprites.clear();_gexplore.said.clear();}
