@@ -71,18 +71,21 @@ const PT = []; for (let i = 0; i < 40; i++) PT.push(new THREE.Vector3());
 let soft = false;
 /** A thing of the map has rooms when there is a door in it and it is not a tower: { x, z } of the door. */
 const doorOf = (B) => { const [cx, cz, w, d] = B.box, s = Math.min(w, d) * 2; if (s < 2.4 || B.rows[0].top - B.rows[0].y0 > s * 1.7 || Math.max(w, d) > 5) return null; for (const k in V.doors) { const q = V.doors[k]; if (q.at && !q.noRoom && Math.hypot(q.at[0] - cx, q.at[1] - cz) < Math.max(w, d) + .6) return { x: q.at[0], z: q.at[1] }; } return null; };
-const roomy = (B) => !B.it || !!B.door, base = (B) => { const q = B.lotId != null && V.cityHouse ? V.cityHouse(B.lotId) : null; return q ? q.lot.h : Math.min(...B.rows.map(r => r.y0)); };
+const roomy = (B) => !B.it || !!B.door, base = (B) => { const q = B.lotId != null && V.cityHouse ? V.cityHouse(B.lotId) : null; return q ? B.floor == null ? B.floor = floorOf(B, q.lot.h) : B.floor : Math.min(...B.rows.map(r => r.y0)); };
+/** The floor of a house on a slope lies over the highest ground inside its walls, or a hillside (and the snow on it) would lie in its rooms. */
+function floorOf(B, h) { let m = -99; for (const r of B.rows) for (let i = 0; i <= 6; i++) for (let j = 0; j <= 6; j++) { const x = lerp(r.x0, r.x1, i / 6), z = lerp(r.z0, r.z1, j / 6); if (inPoly(r.g, x, z)) m = Math.max(m, V.height(x, z / ZS)); } return m > h - .06 ? Math.min(h + 1.7, m + .08) : h; }
 /* What only fills the picture: it is looked over in five rows of nine, one row at a time. Every house a look goes through on your side of the street is noted (HIT: which of the 45 looks), also the one
-   the lens stands in and those behind it: so the biggest go low until what is left covers less than an eighth. */
-const FILL = { row: 0, n: new Map() }, WALK = Array.from({ length: 9 }, () => new THREE.Vector3());
+   the lens stands in and those behind it: so the biggest go low until what is left covers less than an eleventh. Bays and oriels stand out of a house, so its outline is taken half a unit wider; and a
+   house that the clean cut right before the lens would slice (20-kit.js, uNearCut) goes low as a whole, with its windows. */
+const FW = new THREE.Vector3(), FILL = { row: 0, n: new Map() }, WALK = Array.from({ length: 9 }, () => new THREE.Vector3());
 function fillRow(j) {
-  const me = U.uHead.value, P = S.camera.position, tx = Math.sin(C.yaw), tz = Math.cos(C.yaw), L = C.arm + 6; let bx0 = P.x, bx1 = P.x, bz0 = P.z, bz1 = P.z;
+  const me = U.uHead.value, P = S.camera.position, tx = Math.sin(C.yaw), tz = Math.cos(C.yaw), L = C.arm + 6; S.camera.getWorldDirection(FW); let bx0 = P.x, bx1 = P.x, bz0 = P.z, bz1 = P.z;
   for (let i = 0; i < 9; i++) { const D = WALK[i].set(-.92 + i * .23, -.86 + j * .36, .5).unproject(S.camera).sub(P).normalize(), x = P.x + D.x * L, z = P.z + D.z * L; bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
-  V.camBoxes.about(bx0, bz0, bx1, bz1, B => { if (!B.big || B.hand != null) return; for (let i = 0; i < 9; i++) { const D = WALK[i]; for (const r of B.rows) { const t = meet(r.p, r.y0, B.lot ? r.y1 : r.top, P.x, P.y, P.z, D.x, D.y, D.z, L); if (t < 0 || (P.x + D.x * t - me.x) * tx + (P.z + D.z * t - me.z) * tz < .5) continue; let h = FILL.n.get(B); if (!h) FILL.n.set(B, h = new Set()); h.add(j * 9 + i); break; } } });
+  V.camBoxes.about(bx0, bz0, bx1, bz1, B => { if (!B.big || B.hand != null) return; for (let i = 0; i < 9; i++) { const D = WALK[i]; for (const r of B.rows) { const o = B.lot ? r.out || (r.out = grow(r.p, .55)) : r.p, t = meet(inPoly(o, P.x, P.z) ? r.p : o, r.y0, r.top, P.x, P.y, P.z, D.x, D.y, D.z, L); if (t < 0 || (P.x + D.x * t - me.x) * tx + (P.z + D.z * t - me.z) * tz < .5) continue; let h = FILL.n.get(B); if (!h) FILL.n.set(B, h = new Set()); if (t * (D.x * FW.x + D.y * FW.y + D.z * FW.z) < U.uNearCut.value * .26) h.cut = true; h.add(j * 9 + i); break; } } });
 }
 function fills(all) {
   do fillRow(FILL.row++); while (all && FILL.row < 5); if (FILL.row < 5) return; const me = U.uHead.value, L = [...FILL.n].filter(([B]) => roomy(B) && !B.rows.some(r => inPoly(r.p, me.x, me.z) && me.y > r.y0 + 1.2)).sort((a, b) => b[1].size - a[1].size), left = new Map(); for (const [, h] of FILL.n) for (const k of h) left.set(k, (left.get(k) || 0) + 1);
-  for (const [B, h] of L) { const was = B.fillT > V.t; if (left.size < 45 * (was ? .05 : .12) || h.size < (was ? 2 : 3)) continue; for (const k of h) { const n = left.get(k) - 1; if (n) left.set(k, n); else left.delete(k); } B.until = Math.max(B.until, V.t + 1); B.fillT = V.t + 1; }
+  for (const [B, h] of L) { const was = B.fillT > V.t; if (!h.cut && (left.size < 45 * (was ? .04 : .09) || h.size < (was ? 2 : 3))) continue; for (const k of h) { const n = left.get(k) - 1; if (n) left.set(k, n); else left.delete(k); } B.until = Math.max(B.until, V.t + 1); B.fillT = V.t + 1; }
   V.camFill = left.size / 45; FILL.row = 0; FILL.n.clear();
 }
 function decide() {
@@ -131,5 +134,7 @@ V.parts.push({ name: 'walls', build() { for (const B of OPEN) B.cap = null; OPEN
   // the lens right at your back in a corner: you are not drawn across it
   const me = V.live.me, no = !V.cine && !C.up && C.arm < (meHid ? .8 : .66); if (me && (no || meHid)) { me.root.visible = !no; meHid = no; }
 } });
+/** For a scene: how far the lens can stand from (x, y, z) along a direction before a house or the cloth of an awning is between. */
+V.shotRoom = (x, y, z, dx, dy, dz, L) => { let best = cast(x, y, z, dx, dy, dz, L); const x1 = x + dx * L, z1 = z + dz * L; if (V.cityHouse) V.camBoxes.about(Math.min(x, x1) - 1.2, Math.min(z, z1) - 1.2, Math.max(x, x1) + 1.2, Math.max(z, z1) + 1.2, B => { const q = B.lotId != null && V.cityHouse(B.lotId); if (q && q.awn) for (const c of q.awn) { const t = meet(c.P, c.top - .1, c.top + .62, x, y, z, dx, dy, dz, best); if (t >= 0 && t < best) best = t; } }); return best; };
 V.opened = OPEN; V.camRoom = (x, y, z, dx, dy, dz, L) => Math.min(cast(x, y, z, dx, dy, dz, L), earth(x, y, z, dx, dy, dz, L)); V.camRoomy = roomy; V.camCast = cast; V.camMeet = meet; V.camIn = inPoly;
 }
