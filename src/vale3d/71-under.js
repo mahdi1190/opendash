@@ -272,7 +272,7 @@ function backed(R, p) { const d = -p.S[2] + .55, x = p.x - Math.sin(p.a) * d, z 
 function* piecesOf(R, S, G, X, B) {
   let n = 0; for (const p of X.U.pieces) { if (p.room !== R) continue; const o = p.o, hung = p.wall && (p.inwall || o.hang || p.y - R.y > .5 && !p.on), opt = { seed: p.key + (o.v == null ? '' : o.v), id: p.id }; for (const q of ['v', 'w', 'd', 'h', 'len', 'n']) if (o[q] != null) opt[q] = o[q]; if (p.o.pier) { opt.h = R.h; opt.look = R.look; opt.bay = R.d.box && R.d.bays ? [R.d.box[0] / R.d.bays[0], R.d.box[1] / R.d.bays[1]] : [2.6, 2.6]; opt.sp = R.vault ? R.vault.sp : R.h * .52; }
     if (!V.has(p.kind)) { (UND.missing || (UND.missing = new Set())).add(p.kind); continue; } const w = hung ? [p.wall.n[0], p.wall.n[1], R.y, .3] : p.wall && !p.on && p.S[4] > 1.12 ? [p.wall.n[0], p.wall.n[1], p.y, 1.3] : p.o.pier ? [p.x, p.z, p.y, 1.4] : !p.wall && p.S[4] > 1.12 && backed(R, p) ? [Math.sin(p.a), Math.cos(p.a), p.y, 1.3] : [0, 1, p.y, 1];
-    lay(hung ? S : G, p.kind, opt, p.x, p.y, p.z, p.a, w, [0, 0, 99, 0]); const PT = V.PARTS && V.PARTS[p.kind]; if (PT) { const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.a; const parts = PT(opt).map(q => { const m = q.mesh.isObject3D ? q.mesh : V.mesh(q.mesh); m.position.set(...(q.at || [0, 0, 0])); g.add(m); return Object.assign({}, q, { node: m, r0: m.rotation.clone() }); }); B.group.add(g); B.moving.push({ p, g, parts }); }
+    lay(hung ? S : w[3] > 1.25 && w[3] < 1.35 ? X.tall : G, p.kind, opt, p.x, p.y, p.z, p.a, w, [0, 0, 99, 0]); const PT = V.PARTS && V.PARTS[p.kind]; if (PT) { const g = new THREE.Group(); g.position.set(p.x, p.y, p.z); g.rotation.y = p.a; const parts = PT(opt).map(q => { const m = q.mesh.isObject3D ? q.mesh : V.mesh(q.mesh); m.position.set(...(q.at || [0, 0, 0])); g.add(m); return Object.assign({}, q, { node: m, r0: m.rotation.clone() }); }); B.group.add(g); B.moving.push({ p, g, parts }); }
     if (++n % 3 === 0) yield; }
 }
 /** Lamps, by what holds them. Each gives its light and leaves its fitting; -> the lamp for the picture of light. */
@@ -317,10 +317,10 @@ function* buildRoom(R) {
   R.look = LOOK[R.d.look] || LOOK.cellar; R.vault = vaultOf(R); R.niche = []; const wl = (w, u) => { let L0 = 0; for (let i = 0; i < R.poly.length; i++) { if (R.wall[i] !== w) continue; const a = R.poly[i], b = R.poly[(i + 1) % R.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (u <= L0 + l) return [i, u - L0]; L0 += l; } return null; };
   for (const q of R.d.lamps || []) if (q.kind === 'niche') { const at = wl(q.wall, q.u); if (at) R.niche.push({ e: at[0], s: at[1], w: .42, h: .62, y: 1.0, d: .26 }); }
   for (const p of Q.pieces) if (p.room === R && p.inwall) { for (let i = 0; i < R.poly.length; i++) { if (R.wall[i] !== p.wall.i) continue; const a = R.poly[i], b = R.poly[(i + 1) % R.poly.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]), s = ((p.wall.p[0] - a[0]) * (b[0] - a[0]) + (p.wall.p[1] - a[1]) * (b[1] - a[1])) / l; if (s >= 0 && s <= l) { R.niche.push({ e: i, s, w: p.S[1] - p.S[0] + .04, h: p.S[4] + .05, y: Math.max(.02, p.y - R.y), d: p.inwall, c: '#5b5346' }); break; } } }
-  const S = new Shell('shell' + R.id), G = new Shell('things' + R.id), K = R.rock ? new Shell('rock' + R.id) : null; G.w = [0, 1, R.y, 1]; G.f = [0, 0, 99, 0];
+  const S = new Shell('shell' + R.id), G = new Shell('things' + R.id), H = X.tall = new Shell('tall' + R.id), K = R.rock ? new Shell('rock' + R.id) : null; G.w = [0, 1, R.y, 1]; G.f = [0, 0, 99, 0];
   if (K) yield* rockOf(R, K, X); else yield* wallsOf(R, S, X); yield; ribsOf(R, S, X); yield; floorOf(R, S, X); yield; for (const k of R.open) if (k.a === R) { neckOf(k, S, X); yield; }
   if (UND.dress) yield* UND.dress(R, S, G, X, B); yield* piecesOf(R, S, G, X, B); lampsOf(R, S, G, X, B); yield;
-  const add = (g, mat, cast) => { g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; B.group.add(m); return m; }; B.shell = add(S.geo(), shellM); yield; if (K) { B.rock = add(K.geo(), rockM); yield; } if (G.k.P.length) { B.things = add(G.geo(), shellM, true); yield; }
+  const add = (g, mat, cast) => { g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = !!cast; B.group.add(m); return m; }; B.shell = add(S.geo(), shellM); yield; if (K) { B.rock = add(K.geo(), rockM); yield; } if (G.k.P.length) { B.things = add(G.geo(), shellM, true); yield; } if (H.k.P.length) { B.tall = add(H.geo(), shellM); yield; }   // (what goes with its wall when you look through it must not leave its shadow behind)
   for (const w of R.water) B.group.add(waterMesh(R, w)); for (const q of B.lamps) if (q.shaft) B.group.add(coneMesh(q, R.h * (q.thin ? .8 : 1))); if (B.halo.length) B.group.add(B.glow = haloMesh(B.halo));
   B.group.updateMatrixWorld(true); B.group.traverse(n => { n.matrixAutoUpdate = false; }); for (const m of B.moving) m.g.traverse(n => { n.matrixAutoUpdate = true; }); B.group.visible = false; UND.root.add(B.group); B.tris = B.group.children.reduce((n, m) => n + (m.geometry && m.geometry.index ? m.geometry.index.count / 3 : 0), 0); B.done = true; UND.lit = -1; if (V.readySoon) V.readySoon(B.group); return B;
 }
@@ -365,18 +365,21 @@ UND.dig = function* (root) {
 };
 UND.gone = () => { for (const B of UND.rooms.values()) B.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); UND.rooms.clear(); UND.X = null; UND.job = null; UND.here = null; LT.job = null; LT.x = 1e9; };
 const _uc = new THREE.Color(), _ua = new THREE.Color();
+const ABOVE = new Set();   // (the street's own pages: things of the town drawn in one go)
 /** Every picture while you are down there: which room, its light, its air. */
 UND.frame = (dt) => {
-  const R = roomNow(); if (!R) return; if (R !== UND.here || !UND.seen) see(R); const f = U.uFocus.value, L = R.look || LOOK[R.d.look] || LOOK.cellar, k = UND.air ? 1 - Math.exp(-(dt || .016) * 3.4) : 1, A = UND.air || (UND.air = { sky: new THREE.Color(), gr: new THREE.Color(), key: new THREE.Color(), hi: 0, ki: 0 });
+  const R = roomNow(); if (!R) return; { const B0 = UND.rooms.get(R.id); if (!B0 || !B0.done) UND.need(); }   // (you were here before the room was: a save opened below, a jump)
+  if (R !== UND.here || !UND.seen) see(R); const f = U.uFocus.value, L = R.look || LOOK[R.d.look] || LOOK.cellar, k = UND.air ? 1 - Math.exp(-(dt || .016) * 3.4) : 1, A = UND.air || (UND.air = { sky: new THREE.Color(), gr: new THREE.Color(), key: new THREE.Color(), hi: 0, ki: 0 });
   const M = L.air; A.sky.lerp(_uc.set(M[0]), k); A.gr.lerp(_ua.set(M[1]), k); A.key.lerp(_uc.set(L.key[0]), k); A.hi = lerp(A.hi, M[2], k); A.ki = lerp(A.ki, L.key[1], k); S.sun.intensity = A.ki; S.sun.color.copy(A.key); S.hemi.intensity = A.hi * 1.5; S.hemi.color.copy(A.sky); S.hemi.groundColor.copy(A.gr); U.uSkyCol.value.copy(A.sky).multiplyScalar(.7); U.uSunCol.value.copy(A.key).multiplyScalar(.25); U.uNight.value = 1; S.r.toneMappingExposure = 1.35;
+  for (const n of S.scene.children) if (n.isBatchedMesh && n.visible) { n.visible = false; ABOVE.add(n); } if (U.uPuffN) U.uPuffN.value.set(.66, .6, .54);
   S.scene.background.set(VOID); S.scene.fog.color.set(VOID); S.scene.fog.near = S.cam.dist + 8; S.scene.fog.far = S.cam.dist + 30; S.sun.shadow.intensity = .85;
   const c = S.camera.position; U.uUcam.value.copy(c); const me = V.cine ? f : { x: _gw.px, y: 0, z: _gw.py * ZS }; U.uUme.value.set(me.x, f.y, me.z); const q = gardenRoomsAt(me.x, me.z); U.uUneck.value = q && q.s && q.s.p ? q.s.i : -1;
-  if (UND.lit !== UND.lamps.length || Math.abs(f.x - LT.x) > 15 || Math.abs(f.z - LT.z) > 15) { if (!LT.job) { UND.lit = UND.lamps.length; LT.job = relight(Math.round(f.x), Math.round(f.z)); } } if (LT.job) { const t = performance.now(); while (performance.now() - t < 1.6) if (LT.job.next().done) { LT.job = null; break; } }
+  if (UND.lit !== UND.lamps.length || Math.abs(f.x - LT.x) > 15 || Math.abs(f.z - LT.z) > 15) { if (!LT.job) { UND.lit = UND.lamps.length; LT.job = relight(Math.round(f.x), Math.round(f.z)); } } if (LT.job) { const ms = V.mayTake('under-light', 1.6); if (ms) { const t = performance.now(); while (performance.now() - t < ms) if (LT.job.next().done) { LT.job = null; break; } V.took(t); } }
   if (LT.a) { U.tLampA.value = LT.a; U.tLampB.value = LT.b; U.uLampBox.value.set(LT.box[0], LT.box[1], 1 / SL, 1 / SL); U.tUao.value = LT.o; U.uUbox.value.set(LT.box[0], LT.box[1], 1 / SL, 1); }
   for (const fn of UND.acts) fn(dt, R);
 };
 /** Back in the open: the lamps of the streets again. */
-UND.leave = () => { UND.air = null; if (LM.a) { U.tLampA.value = LM.a; U.tLampB.value = LM.b; U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); } };
+UND.leave = () => { UND.air = null; for (const n of ABOVE) n.visible = true; ABOVE.clear(); if (U.uPuffN) U.uPuffN.value.set(.2, .245, .38); if (LM.a) { U.tLampA.value = LM.a; U.tLampB.value = LM.b; U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); } };
 }
 function* underFloor(root) { yield* UND.dig(root); }
 function belowFrame() { UND.frame(V.dt); }

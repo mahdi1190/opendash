@@ -73,7 +73,7 @@ function overFloors() {
   if (V.wayLines) V.wayLines(g); g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; }); return g;
 }
 /** The floor under the ground, made a little at a time from a few seconds after you arrive, so going down is only a step. */
-function digDown(ms) { if (MAP.dug) return; if (!MAP.dig) { MAP.under = new THREE.Group(); MAP.under.visible = false; MAP.dig = underFloor(MAP.under); } const t0 = performance.now(); while (performance.now() - t0 < ms) if (MAP.dig.next().value === 'idle') return; }
+function digDown(ms) { if (MAP.dug) return; if (ms) { ms = V.mayTake('under', ms); if (!ms) return; } if (!MAP.dig) { MAP.under = new THREE.Group(); MAP.under.visible = false; MAP.dig = underFloor(MAP.under); } const t0 = performance.now(); while (performance.now() - t0 < ms) if (MAP.dig.next().value === 'idle') break; if (ms) V.took(t0); }
 /** What a floor is lit and drawn as: under the ground the sky goes, and only your light and the lamps are left. */
 function floorTo(f) { MAP.floor = f; const under = f === 1; if (under) { digDown(0); V.under.root = MAP.under; V.under.need(); } else if (MAP.under) V.under.leave(); if (MAP.under) { MAP.under.visible = under; if (under) S.scene.add(MAP.under); else MAP.under.removeFromParent(); } if (MAP.over) MAP.over.visible = !under; S.land.visible = !under; for (const it of W3.items.values()) it.node.visible = seen(it.floor || 0); for (const n of S.things.children) if (n.isInstancedMesh) n.userData.up = !under; V.underground = under; aboveOut(under); }
 /** What belongs to nobody's list (signs, beds of flowers, birds) is out of sight as well while you are under the ground, and back when you come up. */
