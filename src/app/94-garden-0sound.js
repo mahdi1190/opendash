@@ -66,8 +66,8 @@ function _gsApply() {
   const p = _gsPrefs(), t = c.currentTime;
   G.master.gain.setTargetAtTime(p.vol * p.vol, t, 0.05);
   G.fx.gain.setTargetAtTime(p.fx ? 1 : 0, t, 0.05);
-  G.amb.gain.setTargetAtTime(p.amb ? 1 : 0, t, 0.2);
-  G.music.gain.setTargetAtTime(p.amb ? 1 : 0, t, 0.2);
+  G.amb.gain.setTargetAtTime(p.amb ? _gsn.ambRest == null ? 1 : _gsn.ambRest : 0, t, 0.2);
+  G.music.gain.setTargetAtTime(p.amb ? _gsn.musRest == null ? 1 : _gsn.musRest : 0, t, 0.2);   // (a story scene asks for quiet: 94-garden-zz-story-6sound.js)
 }
 /** Where an older garden chime plugs in. */
 function gardenSoundOut(ac) { return _gsn.g && ac === _gsn.ac ? _gsn.g.fx : ac.destination; }

@@ -50,4 +50,4 @@ function gardenBodySurface(x, y, ground) {
   return ground ? ground(Math.floor(x), Math.floor(y)) : 'grass';
 }
 /** Everything living goes quiet for s seconds (the frogs stop). */
-function gardenHush(s) { const G = _gsn.g, c = _gsn.ac; if (!G || !c) return; const t = c.currentTime; G.amb.gain.setTargetAtTime(0.03, t, 0.1); G.amb.gain.setTargetAtTime(_gsPrefs().amb ? 1 : 0, t + s, 1.2); }
+function gardenHush(s) { const G = _gsn.g, c = _gsn.ac; if (!G || !c) return; const t = c.currentTime; G.amb.gain.setTargetAtTime(0.03, t, 0.1); G.amb.gain.setTargetAtTime(_gsPrefs().amb ? _gsn.ambRest || 1 : 0, t + s, 1.2); }
