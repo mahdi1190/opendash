@@ -4,7 +4,7 @@
    page hidden. All of it goes through the surroundings bus, so rooms muffle it, a story hushes it and the music stays in front.
      gardenCitySound(name, {x, z, far, g, seed})   one more single sound from a place (x, z in units), if a voice is free
      gardenCityStats()                             what is heard now, what it costs                       docs: api-sound.md */
-const GCS_MAX = 10, GCS_ON = 6, GCS_ONE = 3, GCS_G0 = -15.5, GCS_KEEP = 26e6;
+const GCS_MAX = 10, GCS_ON = 6, GCS_ONE = 3, GCS_G0 = -12.5, GCS_KEEP = 26e6;
 const _gcs = { w: null, off: 0, ask: new Map(), n: 0, bufs: new Map(), bytes: 0, V: new Map(), live: new Set(), said: new Map(), wait: [], ring: new Map(), due: [], near: [], cars: new Map(), wind: 0.4, wet: 0, town: 0, folk: 0, ms: 0, top: 0, ticks: 0, dropT: 0, high: 0, last: [] };
 const _gcsDb = (db) => Math.pow(10, db / 20), gcsTown = () => _gcs.town, _gcsClamp = (v) => Math.max(0, Math.min(1, v));
 
@@ -125,7 +125,7 @@ function _gcsBells(c) {
   for (const s of S.due) if (s.t < t + 0.4) {
     s.done = 1; if (s.t < t - 0.3) continue; const dx = s.b.x - x, dz = s.b.z - z, u = Math.hypot(dx, dz) / s.b.r; if (u >= 1) continue; const id = s.b.id + s.hz, old = S.ring.get(id);
     // (the metal is still singing from the last stroke; the new one takes over from it, so a bell is one voice, not twelve)
-    if (old && !old.end) { old.end = 1; old.g.gain.setTargetAtTime(0, s.t, 0.5); try { old.s.stop(s.t + 1.6); } catch (e) { /* over */ } } let on = 0; for (const v of S.live) if (v.bell && !v.end) on++; if (on >= 3) continue;
+    if (old && !old.end) { old.end = 1; const f = s.g ? 0.16 : 0.5; old.g.gain.setTargetAtTime(0, s.t, f); try { old.s.stop(s.t + f * 3.2); } catch (e) { /* over */ } } let on = 0; for (const v of S.live) if (v.bell && !v.end) on++; if (on >= 3) continue;
     const v = _gcsVoice(c, 'bell:' + s.hz.toFixed(1) + '#1', { at: Math.max(t, s.t), lvl: _gcsDb(GCS_G0 + 1 + s.b.g + s.g + night) * (1 - u) ** 1.6 * room, pan: _gcsPan(dx, dz) * 0.7, far: u * 0.75 }); if (v) { v.bell = 1; S.ring.set(id, v); if (typeof _gsLog === 'function') _gsLog('city:bell'); }
   }
   S.due = S.due.filter(s => !s.done);

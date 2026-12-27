@@ -22,8 +22,8 @@ const _gcsSaid = new Set(['home', 'flats', 'bank', 'school', 'library', 'gallery
 const gcsLot = (use) => GCS_LOT[use] || (_gcsSaid.has(use) ? [_gcsDoor] : [_gcsBell, _gcsTill, { s: 'shutter', r: 17, g: -5, each: 30, on: (w) => Math.max(_gcsSpan(w.h, 8.2, 8.8, 0.1), _gcsSpan(w.h, 18.2, 18.9, 0.1)) }]);
 /** What a district adds to its houses: [every how many-th house, row]. */
 const GCS_DISTRICT = {
-  poor: [[7, { s: 'quarrel', r: 17, g: -3, tell: 1.6, each: 150, on: (w) => _gcsSpan(w.h, 18, 1.5, 1) + 0.25 * GCS_DAY(w) }], [5, { s: 'dog', r: 34, g: -6, each: 90, on: (w) => 0.4 + 0.6 * w.night }], [3, { s: 'cough', r: 14, g: -6, each: 80, on: () => 1 }], [4, { s: 'gutter', r: 9, g: -3, tell: 1.4, on: (w) => (w.snow ? 0 : 0.55 + 0.45 * w.wet) }]],
-  lamps: [[3, { s: 'laughter', r: 16, g: -5, each: 40, on: (w) => _gcsSpan(w.h, 19, 3, 1) }], [5, { s: 'piano', r: 18, g: -6, on: (w) => _gcsSpan(w.h, 19, 2, 1) }], [4, { s: 'gutter', r: 8, g: -5, on: (w) => (w.snow ? 0 : 0.3 + 0.7 * w.wet) }]],
+  poor: [[7, { s: 'quarrel', r: 17, g: -3, tell: 1.6, each: 150, on: (w) => _gcsSpan(w.h, 18, 1.5, 1) + 0.25 * GCS_DAY(w) }], [5, { s: 'dog', r: 34, g: -6, each: 90, on: (w) => 0.4 + 0.6 * w.night }], [3, { s: 'cough', r: 14, g: -6, each: 80, on: () => 1 }], [4, { s: 'gutter', r: 9, g: 0, tell: 1.4, on: (w) => (w.snow ? 0 : 0.55 + 0.45 * w.wet) }]],
+  lamps: [[3, { s: 'laughter', r: 16, g: -5, each: 40, on: (w) => _gcsSpan(w.h, 19, 3, 1) }], [5, { s: 'piano', r: 18, g: -6, on: (w) => _gcsSpan(w.h, 19, 2, 1) }], [4, { s: 'gutter', r: 8, g: -2, on: (w) => (w.snow ? 0 : 0.3 + 0.7 * w.wet) }]],
   rich: [[9, { s: 'piano', r: 15, g: -7, on: (w) => _gcsSpan(w.h, 15, 18.5, 0.5) }], [11, { s: 'dogsmall', r: 20, g: -7, each: 170, on: GCS_DAY }]],
   village: [[6, { s: 'dog', r: 36, g: -7, each: 200, on: (w) => 0.5 + 0.5 * w.night }], [7, { s: 'hen', r: 14, g: -6, each: 40, on: (w) => _gcsSpan(w.h, 6, 19) }]],
   town: [[13, { s: 'dog', r: 30, g: -9, each: 260, on: () => 1 }], [12, { s: 'dogsmall', r: 22, g: -8, each: 260, on: GCS_DAY }]], quarter: [[14, { s: 'dogsmall', r: 22, g: -8, each: 260, on: GCS_DAY }]],
@@ -40,7 +40,7 @@ const GCS_KIND = [
 /** Bells that strike the hour: [kind, note, how far, dB, seconds between two strokes]. Each keeps its own time, some seconds off (the tower alone is right). */
 const GCS_BELL = [[/clock-tower/, 196, 105, 2, 2.2, 6], [/cathedral|minster/, 98, 150, 3, 3], [/church/, 174.6, 105, 0, 2.4], [/chapel-small|mountain-chapel/, 523.3, 60, -5, 1.6], [/chapel/, 349.2, 75, -3, 1.9], [/abbey-west|cloister/, 146.8, 95, -2, 2.8]];
 /** Fields. */
-const GCS_FIELD = [[/vines|lavender|wheat|barley|meadow|sunflowers|flax/, { s: 'crickets', r: 13, g: -4, on: (w) => (w.season !== 'summer' && w.season !== 'autumn' || w.rain || w.snow ? 0 : (w.season === 'summer' ? 1 : 0.4) * Math.max(_gcsSpan(w.h, 11, 23.5, 1.5), 0.2)) }], [/lavender|tulips|meadow|sunflowers/, { s: 'bees', r: 8, g: -8, on: (w) => _gcsBees(w) }], [/alpine/, { s: 'cowbell', r: 40, g: -5, each: 20, on: (w) => (w.season === 'winter' ? 0 : GCS_DAY(w)) }]];
+const GCS_FIELD = [[/vines|lavender|wheat|barley|meadow|sunflowers|flax/, { s: 'crickets', r: 13, g: -1, on: (w) => (w.season !== 'summer' && w.season !== 'autumn' || w.rain || w.snow ? 0 : (w.season === 'summer' ? 1 : 0.4) * Math.max(_gcsSpan(w.h, 11, 23.5, 1.5), 0.2)) }], [/lavender|tulips|meadow|sunflowers/, { s: 'bees', r: 8, g: -8, on: (w) => _gcsBees(w) }], [/alpine/, { s: 'cowbell', r: 40, g: -5, each: 20, on: (w) => (w.season === 'winter' ? 0 : GCS_DAY(w)) }]];
 /** Walls along water. */
 const GCS_WALL = { quay: [{ s: 'quay', r: 15, g: 0, tell: 1.2, on: (w) => (w.season === 'winter' && w.snow ? 0.5 : 0.75 + 0.25 * w.wind) }, { s: 'gull', r: 40, g: -5, each: 55, on: (w) => (w.rain || w.snow ? 0.2 : GCS_DAY(w)) }], canal: [{ s: 'quay', r: 9, g: -6, on: (w) => (w.snow ? 0.2 : 1) }] };
 const GCS_CONIFER = /spruce|pine|fir|larch|cypress|yew|cedar|juniper/;
@@ -79,7 +79,7 @@ function* _gcsPaving(P, M) {
 function gcsNear(x, z, far, out) {
   const M = _gcsM, P = typeof window !== 'undefined' ? window.GardenCity7 || null : null, L = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data || null; out.length = 0;
   if (M.of !== P || M.lay !== L) { M.of = P; M.lay = L; M.grid = new Map(); M.bells = []; M.n = 0; M.trees = null; M.job = _gcsList(P, L, M); }
-  if (M.job) { const t0 = performance.now(); try { while (performance.now() - t0 < 1) if (M.job.next().done) { M.job = null; break; } } catch (e) { M.job = null; console.error('[city sound]', e); } if (M.job) return out; }
+  if (M.job) { const V = window.Vale3D, ms = V && V.mayTake ? V.mayTake('city-sound', 1) : 1; if (!ms) return out; const t0 = performance.now(); try { while (performance.now() - t0 < ms) if (M.job.next().done) { M.job = null; break; } } catch (e) { M.job = null; console.error('[city sound]', e); } if (V && V.took) V.took(t0); if (M.job) return out; }
   const y = z / 0.8, a = Math.floor((x - far) / GCS_BOX), b = Math.floor((x + far) / GCS_BOX), c = Math.floor((y - far / 0.8) / GCS_BOX), d = Math.floor((y + far / 0.8) / GCS_BOX);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const l = M.grid.get(i + ',' + j); if (l) for (const o of l) { const q = Math.hypot(o.x - x, o.z - z); if (q < o.row.r) { o.d = q; out.push(o); } } }
   // what stands in the garden itself, looked at again now and then
