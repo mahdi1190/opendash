@@ -198,7 +198,27 @@ Historical protocol note (the current app advertises `GL_V=5` and uses exact-wor
 ## 4. How messages travel
 
 1. **A direct link** when one is open (same network or global IPv6): free of any relay.
-2. **The relay's pass-through room** otherwise. Both are sealed end to end. The relay sees sizes and times, the host's key, and a key made for each visit. It can see that a host has visitors and how many, and their addresses as any server does, but not who they are: a visitor never shows it their identity key.
+2. **Page to page** (`lib/friends/live-rtc.mjs`, `src/app/94-garden-live-8rtc.js`): a WebRTC data channel between the two browsers, which finds its way through both routers with no port opened. The section below.
+3. **The relay's pass-through room** otherwise, and underneath the channel as the road back. All are sealed end to end. The relay sees sizes and times, the host's key, and a key made for each visit. It can see that a host has visitors and how many, and their addresses as any server does, but not who they are: a visitor never shows it their identity key.
+
+### Page to page
+
+A visit always starts by the relay (or a direct link), at once; the channel comes up a second or two later and everything moves over to it. It is a road like the others, **under** the `gl:` kinds: this server seals each message for the friend, hands the envelope to its page (`/api/events`, `{k: 'rtc', e: 'env'}`), the channel carries it, their page posts it unopened to their server (`POST /api/garden-live/rtc`), and there it passes the same checks as one from the room (`receive(env, 'room', id)`). So a new kind, or a new `gl:fx` family, needs nothing for it, something sent to one friend is readable by that friend alone, and a page never sees what the server refused.
+
+- **Making it**: `gl:rtc`. Each side says `hi`; an app without this drops the kind and stays on the relay, so there is no new `GL_V`. The visitor's page offers, the page that hosts answers, each in one message with every address (no trickle). They travel sealed, so the DTLS fingerprints in them are the friend's.
+- **Two channels**: `r`, in order and nothing lost, for everything; `u`, unordered and never resent, only for `gl:go` with `kw` (a step of a walk that goes on). `gl:go` therefore has a counter of its own on the receiving side (`qGo`, `inGo`): a lost or late step can never make another message look like a replay. Where a walk **stops** has no `kw` and goes by `r`.
+- **Moving over**: the last message by the old road is `over`; what comes by the channel before it is held (4 s at most), so nothing overtakes.
+- **Going down**: a page hears nothing for 8 s (a ping every 2 s), a channel closes, a page reloads, a server hears nothing from its page for 20 s. It is a dropped connection like any other (`startResume`), except that the room is still open, so the visitor is back on it in about a third of a second, asks for everything again and repeats what was never answered. The channel is tried again 3 s later if it had been good for 30 s, else after 15 s, 1, 5 and 15 minutes.
+- **The relay going down** while the channel is up is not noticed; the room is dialled again quietly (`redial`).
+- **Walking**: with a friend reached straight (`gardenRtcFast`) a walk by the keys is sent every 100 ms (`GL_KEY_WALK`), else every 800 ms. In a garden with both, the server spaces the steps for whoever is on the relay (`tooSoon`, `SLOW_GO_MS`). The figure follows about an eighth of a second behind (`_gllGoPace`), which evens out late steps.
+- **Addresses**: each of the two sees the other's internet address, so it needs "Connect directly" (scope `direct`) on both sides; off closes it at once. To learn its own outside address a page asks a STUN server (`stun.cloudflare.com`), which sees the address and nothing else, only while a visit is on. `DASHBOARD_FRIENDS_STUN` (others, or `off`), `DASHBOARD_FRIENDS_P2P=off`. No TURN: two people whose networks allow no straight way (some mobile and office ones) stay on the relay, as before.
+- **Seeing it**: `GET /api/garden-live` has `p2p` (each friend: `st`, `on`, `rtt`) and `stats.rtcOpen`, `rtcDown`, `rtcFailed`, `rtcOut`, `rtcIn`; in the page, `gardenRtcInfo()`.
+
+**Tested** (27 Dec 2026) with two throwaway installs, a local relay and two real pages on one computer, the same 21-cell walk by the keys: the friend's figure was 140 ms behind instead of 760 to 790, at most 0.9 cells from the real place instead of 4.3, its path 0.05 cells off instead of 0.65. The relay stopped and started, both pages reloaded, the setting switched off, a guest sent home, and an app without this on either side: all as above. **Not tested:** two homes on two networks, a lossy line, three or more people.
+
+**A host's page reloaded** says which tab it was (`was`), so it hosts again at once. The goodbye a page sends as it unloads was seen to get lost, and the server then kept the garden for the tab that had gone, for a minute and a half.
+
+### The room
 
 The room is a new space, `rt:<id>`, at `/v1/rt/<id>/ws` (WebSocket only). It **writes nothing to storage, ever**: its store refuses writes, alarms are switched off, and even the socket's own record says which space it is in (`sp` in the attachment), because a space normally recovers its name from a row. It forwards and forgets.
 

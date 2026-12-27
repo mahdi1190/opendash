@@ -15,6 +15,7 @@ Reference implementation: `lib/friends/`.
 | `store.mjs` | Node: the identity in the device secret store, the data files, relay records |
 | `engine.mjs` | the friends service: handshake, message channel, handlers, presence, remove and block |
 | `relay-client.mjs` | the relay transport (per RELAY_PROTOCOL.md) |
+| `live-rtc.mjs` | the page-to-page road of a live garden visit (WebRTC; GARDEN_TOGETHER.md section 4) |
 | `direct.mjs`, `node-direct.mjs` | direct live links between friends (reuses `lib/sync/live/session.mjs`) |
 | `server/routes/friends.mjs` | `/api/friends/*`, `app.ctx.friends` |
 | `server/routes/relay-rotate.mjs` | `/api/relay/rotate`: after a key renewal, your own relay is deployed again with the new owner key (section 15) |
@@ -299,7 +300,7 @@ The server tells open tabs on `/api/events`: `event: friends`, `data: {type: 'ch
 ## 14. Gaps (version 1)
 
 - No forward secrecy for relay messages (static pair keys); direct links have it. **Not needed now** (the owner's call, 24 Oct 2026): what a relay stores is sealed end to end, mailbox items are deleted when read (30 days at most), and a stolen device is handled by renewing the keys (section 15), after which nothing new is sealed to the old ones. Someone who copies relay traffic AND later steals an identity key could open what that pair sent before the renewal. If it is wanted later: a per-pair ratchet (an X25519 step per round trip, the way direct links already do it) or short-lived signed prekeys in the friend's card, with the static pair key only as the first message's fallback; the envelope shapes would get a `v: 2`.
-- Direct links reach friends on the same network or over global IPv6 only (no router mapping for the friends port, on purpose).
+- Direct links reach friends on the same network or over global IPv6 only (no router mapping for the friends port, on purpose). Live garden visits also have a WebRTC channel between the pages, which needs no port (GARDEN_TOGETHER.md section 4).
 - A second identity made on another device before pairing keeps working for messages already addressed to it, but friends made with it are not moved to the kept identity automatically (a key renewal, section 15, moves every friend of every held identity to the new one).
 - Removal cannot be forced on the other person's device: their app is asked to delete, and a well-behaved one does.
 - Short invite links need a relay with RELAY_PROTOCOL.md 7.8 (deployed from 2.17 on); with an older one the long link (no QR code) is handed out. Settings > Your relay's "Use a friend's relay" (`lib/relay/deploy.mjs` `useInvite`) takes both forms: a short link is fetched (`GET /v1/inv/<key>`), opened and checked with `checkInvite` the way Friends > Add a friend does.
