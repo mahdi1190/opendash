@@ -62,3 +62,22 @@ F.body({ shape: 'ball', r: .16, m: .4, bounce: .62, mu: .6, roll: .6, drag: .12,
 ```
 Checked in node: rebound height, rolling way, steps up and down, thin walls at 9 u/s, stacks of three crates, barrels on a slope, floating, ten pins (straight ball down 7, 1-3 pocket down 9), 30 awake bodies about .15 (balls) to .5 ms (piled crates) a frame on a fully loaded laptop.
 Known limits: no swept test, so keep balls under 14 u/s (it caps there) and walls thicker than .04; two boxes crossing exactly edge on edge can sink in a little before they part.
+
+# Loose things in the world (94-garden-phys-1rules.js, -2world.js, -3live.js, src/vale3d/79-zphys.js)
+Anything of a kind in `GARDEN_LOOSE_MAP` that the map or a player put down is loose: walked into, kicked, carried, thrown, floating. It goes home when nobody has been near for a while.
+
+- **A new kind:** one row in `GARDEN_LOOSE` (shape, size, `m` weight, `bounce`, `mu`, `roll`, `float` under 1 floats, `mat` the sound, `carry` 1 with one arm's ease, `kick` speed), a maker in `MAKE` (79-zphys.js), and its map kind in `GARDEN_LOOSE_MAP`. `GARDEN_LOOSE_IDS` is what goes over the wire: add at the END only.
+- **Put one there:** `gardenPhysSpawn(kind, x, y, { h, vx, vh, vz, hold })` in cells; everybody in the garden sees it. `hold: 1`: straight into your hands.
+- **Hands:** `gardenPhysTake(o)`, `gardenPhysPut()` (where the pointer is, when in reach: table, wall, stool, ground), `gardenPhysThrow(k)`, `gardenPhysKick(o, pace)` (pace 0 standing, 1 walking, 2 running). The thing leaves when the foot or hand gets there, not at the key.
+- **Solids:** walls come from `gardenPhysSolids`. Something new that is solid: `GardenPhysSolids.push((x, z, r, s, h) => stills or null)`, each still made ONCE with `gardenPhysStill` and given again every time. City lots come from `window.GardenCity7`.
+- **Friends:** `gl:ph`. Who touches a thing owns it at once and sends it; the host keeps the record and gives late joiners all of it; the others run on from the last word and ease the difference away.
+- **Cost:** asleep costs nothing. Over 14 awake the steps get longer.
+
+# Sitting, leaning and lying anywhere (94-garden-zz-7rest.js)
+Nothing needs a list of seats: every top (`V.physTop`) and step with room for hips and a drop in front is a seat, facing out over the drop. Build a bench, wall or quay and people can sit all along it.
+
+- `gardenRestSit()` the nearest free place to where you stand; `gardenRestAt(x, z, yaw, h, s)` may one sit exactly there; `gardenRestFind(x, z, o)` the best place near a point (world units, not cells).
+- Seat height .19 to .44 above the ground in front: feet on the ground. More, or water below: they dangle.
+- Left and right shuffle along the edge; any other key gets up. Two people keep .46 apart, .33 where there is no more room.
+- `gardenRestLie()` a long seat, or level ground. `gardenRestFolk` finds the folk the nearest free place to the one their day says.
+- The wire is the old one (`gl:dg` with the place), so older copies still see somebody sitting.

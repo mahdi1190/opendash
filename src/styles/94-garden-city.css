@@ -1,0 +1,20 @@
+/* THE PEOPLE OF THE CITY: their card (the garden's own cream strip, a little larger), and the dark between two rooms */
+.gd-stagebox .cty-talk.wd-talk, .gd-stagebox .cty-look.wd-talk { width: min(660px, calc(100% - 24px)); padding: 14px 18px 12px; }
+.gd-stagebox .cty-talk .wd-talk-n { display: flex; align-items: baseline; gap: 10px; font-size: 16px; font-weight: 700; color: #5e3f1e; }
+.gd-stagebox .cty-look .wd-talk-n { font-size: 16px; font-weight: 700; color: #5e3f1e; }
+.cty-trade { font: 500 13px Inter, system-ui, sans-serif; color: #6f5d45; }
+.cty-heart { display: inline-flex; gap: 5px; margin-left: auto; align-self: center; }
+.cty-heart i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #8a6b42; }
+.cty-heart i.on { background: #b4551f; border-color: #b4551f; }
+.gd-stagebox .cty-talk .wd-talk-t, .gd-stagebox .cty-look .wd-talk-t { font-size: 17px; line-height: 1.5; min-height: 1.5em; color: #2c2319; }
+.cty-row { gap: 8px; }
+.cty-talk .cty-b { width: 58px; height: 58px; border-radius: 6px; font: 600 12px Inter, system-ui, sans-serif; align-content: center; color: #3d2f1e; }
+.cty-talk .cty-b.has-cap { width: auto; min-width: 58px; padding: 3px 8px; height: 66px; }
+.cty-talk .cty-b:disabled { opacity: 1; cursor: default; }
+.cty-for { font-size: 20px; color: #7a5a38; }
+.cty-veil { position: absolute; inset: 0; z-index: 8; background: #080605; opacity: 0; transition: opacity 0.28s ease; pointer-events: none; }
+.cty-veil.is-on { opacity: 1; }
+.gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .wd-talk { display: flex !important; z-index: 46; bottom: 28px; }
+.gd-page .gd-stagebox.gd-stagebox.gd-native-indoor > .cty-veil { display: block !important; z-index: 47; }
+.gd-stagebox.gd-native-indoor:has(> .wd-talk) .gd-v3-tip { visibility: hidden; }
+.gd-stagebox .cty-talk .cty-b svg { width: 36px; height: 36px; display: block; margin: 0 auto; }

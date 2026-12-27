@@ -47,4 +47,4 @@ export const MARKS = [];
 export const EDGES = [];
 export const STAIRS = [];
 export const TREES = [['willow', 327.4, 246], ['willow', 349.6, 236.4]];
-export const SPOTS = [['floating-market', 'market-row', 338.6, 240.4, 90, 1.7], ['landing', 'gathering', 334.4, 240.2, 0, 1.4], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9]];
+export const SPOTS = [['floating-market', 'market-row', 334.4, 240.2, 90, 1.5], ['moor-pool', 'moor', 341.6, 240.4, 0, 1.4], ['moor-gut', 'moor', 340.6, 247, 0, .9]];
