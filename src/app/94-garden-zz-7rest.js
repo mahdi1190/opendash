@@ -107,16 +107,16 @@ function gardenRestMoved(A, x, y, d) { if (A.actId !== 'sit' || !Number.isFinite
 function gardenRestFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const T = A.restTo; if (!T) continue; if (A.actId !== 'sit') { A.restTo = null; continue; } const dx = T.x - A.x, dy = T.y - A.y, l = Math.hypot(dx, dy * .8), st = Math.max(REST.pace, l * 2) * dt; if (l <= st) { A.x = T.x; A.y = T.y; A.restTo = null; } else { A.x += dx / l * st; A.y += dy / l * st; } } }
 /* ---------- lying down ---------- */
 /** Room to lie at (x, z), feet towards yaw: level from head to heels, dry, nothing in the way. h: on a top of that height (a long bench, a wide wall); else the ground. */
-function gardenRestLong(x, z, yaw, h, s) {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), g = h == null ? gardenRestTop(x, z, _gpxFloor(x, z, 99, s) + .1, s) : h, wide = h == null ? .16 : .08; for (const a of [-.62, -.42, -.2, 0, .2, .4, .58]) for (const b of [-wide, wide]) { const X = x + fx * a + fz * b, Z = z + fz * a - fx * b, t = gardenRestTop(X, Z, g + .9, s); if (Math.abs(t - g) > (h == null ? .075 : .08)) return false; if (h == null && (!s && _gpxWet(X, Z) || !_gwFree(X, Z / .8))) return false; } return true;
+function gardenRestLong(x, z, yaw, h, s, lax) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), g = h == null ? gardenRestTop(x, z, _gpxFloor(x, z, 99, s) + .1, s) : h, wide = h == null ? .16 : .08; for (const a of [-.62, -.42, -.2, 0, .2, .4, .58]) for (const b of [-wide, wide]) { const X = x + fx * a + fz * b, Z = z + fz * a - fx * b, t = gardenRestTop(X, Z, g + .9, s); if (Math.abs(t - g) > (h == null ? lax || .075 : .08)) return false; if (h == null && (!s && _gpxWet(X, Z) || !_gwFree(X, Z / .8))) return false; } return true;
 }
 /** For the old question "may I lie here?" (gartActGroundClear): null when only the old rules can say. */
-function gardenRestGround(x, y) { if (!_rstV()) return null; const f = _rstFacing(); for (const a of [0, .5, -.5, 1, -1, 1.6]) if (gardenRestLong(x, y * .8, f + a, null, gardenLayer())) return true; return false; }
+function gardenRestGround(x, y) { if (!_rstV()) return null; const f = _rstFacing(); for (const a of [0, .5, -.5, 1, -1, 1.6]) if (gardenRestLong(x, y * .8, f + a, null, gardenLayer(), .1)) return true; return false; }
 /** Lie down: on the long seat right here, else on the ground, the way you face or the nearest way there is room. */
 function gardenRestLie() {
   if (!_rstV() || !_gpxWalking()) return false; const s = gardenLayer(), px = _gw.px, pz = _gw.py * .8, P = gardenRestHere(true), row = (x, z, yaw, h) => ({ key: 'rest:lie', act: 'lie', name: '', x, y: z / .8, stand: { x, y: z / .8 }, deg: _rstDeg(yaw), seated: true, noProp: true, lift: 0, src: 'rest', kind: 'rest', rest: { x, z, h, yaw, drop: 0, lie: 1 } });
   if (P && P.cost < .8) { const L = _rstOthers(s); for (const d of [0, .2, -.2, .4, -.4, .6, -.6]) { const q = d ? _rstSlide(P, d, s) : P; if (!q) continue; const x = q.x - Math.sin(q.yaw) * .03, z = q.z - Math.cos(q.yaw) * .03; for (const t of [Math.PI / 2, -Math.PI / 2]) if (gardenRestLong(x, z, q.yaw + t, q.h, s) && !L.some(o => Math.hypot(o[0] - x, o[1] - z) < .75)) return gartActRun('lie', row(x, z, q.yaw + t, q.h)); } }
-  const f = _rstFacing(); for (const a of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 2.6, Math.PI]) if (gardenRestLong(px, pz, f + a, null, s)) return gartActRun('lie', row(px, pz, f + a, _gpxFloor(px, pz, 99, s))); return false;
+  const f = _rstFacing(); for (const lax of [.06, .1]) for (const [ox, oz] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4], [.6, .6], [-.6, .6], [.6, -.6], [-.6, -.6]]) for (const a of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 2.6, Math.PI]) { const x = px + ox, z = pz + oz; if (gardenRestLong(x, z, f + a, null, s, lax)) return gartActRun('lie', row(x, z, f + a, _gpxFloor(x, z, 99, s))); } return false;
 }
 /* ---------- the folk ---------- */
 /** Where one of the folk really sits (94-garden-wonder-0vale-folk.js): the free place nearest to the one planned, along whatever it is; the plan's own when the seat is not built yet or full. */

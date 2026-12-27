@@ -32,7 +32,8 @@ function _gpxGround(x, z, h, b) {
   const o = b.src, g = _gpxFloor(x, z, h, o ? o.s : 0); if (!o || !o.high) return g; const V = window.Vale3D, t = V.physTop ? V.physTop(x, z, h + .22) : null; return t != null && t > g ? t : g;
 }
 const _GPX_SF = { grass: { mu: .7, roll: 1.25, e: .85 }, wood: { mu: .55, roll: .8, e: .95 }, stone: { mu: .6, roll: .75, e: 1 }, sand: { mu: .85, roll: 2.6, e: .5 }, snow: { mu: .6, roll: 2.4, e: .5 }, ice: { mu: .06, roll: .12, e: .9 }, other: { mu: .62, roll: 1, e: .9 } };
-function _gpxSurf(x, z, h, b) { const o = b.src; if (!o) return _GPX_SF.other; if (_gpx.t - (o.sfT || -9) > .2) { o.sfT = _gpx.t; let s = ''; try { s = gardenBodySurface(x, z / .8); } catch (e) { s = ''; } o.surf = s; o.sf = _GPX_SF[s] || (/stone|tile|cobble|rock|gravel/.test(s) ? _GPX_SF.stone : _GPX_SF.other); } return o.sf; }
+const _gpxSfc = new Map(); let _gpxSfcT = 0;   // what the ground is made of, kept for half a unit square for a few seconds
+function _gpxSurf(x, z, h, b) { const o = b.src; if (!o) return _GPX_SF.other; if (_gpx.t - (o.sfT || -9) > .2) { o.sfT = _gpx.t; if (_gpx.t - _gpxSfcT > 5 || _gpx.t < _gpxSfcT) { _gpxSfcT = _gpx.t; _gpxSfc.clear(); } const k = Math.floor(x * 2) * 4096 + Math.floor(z * 2); let s = _gpxSfc.get(k); if (s == null) { try { s = gardenBodySurface(x, z / .8) || ''; } catch (e) { s = ''; } _gpxSfc.set(k, s); } o.surf = s; o.sf = _GPX_SF[s] || (/stone|tile|cobble|rock|gravel/.test(s) ? _GPX_SF.stone : _GPX_SF.other); } return o.sf; }
 const _gpxWat = { h: 0, fx: 0, fz: 0 };
 function _gpxWater(x, z, h, b) {
   const o = b.src; if (o && o.s || !_gpxWet(x, z)) return null; const y = z / .8; if (_gpxIce(x, y)) return null; const w = _gpxV().waterY(x, y); if (h - b.R > w) return null; _gpxWat.h = w; _gpxWat.fx = _gpxWat.fz = 0;
