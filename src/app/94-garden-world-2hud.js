@@ -88,9 +88,9 @@ function _ghHud(box, m) {
 const _GH_MENU = Object.freeze([
   ['play', 'Play', 'gamepad-2'],
   ['graphics', 'Graphics', 'monitor'],
-  ['lands', 'Buy land', 'map-pin'],
+  ['lands', 'Land and building', 'map-pin'],
   ['design', 'Build', 'paintbrush'],
-  ['shop', 'Shop', 'store'], ['basket', 'Market stall', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['almanac', 'Notice board', 'clipboard-list'], ['journal', 'Field Journal (J)', 'book-open'], ['city', 'City book (K)', 'landmark'], ['catch', 'Bag & tackle', 'fish'], ['friends', 'Friends', 'users'], ['help', 'Help', 'circle-help'], ['unlocks', 'Catalogue', 'award'],
+  ['shop', 'Shop', 'store'], ['basket', 'Market stall', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['almanac', 'Notice board', 'clipboard-list'], ['journal', 'Field Journal (J)', 'book-open'], ['city', 'City book (L)', 'landmark'], ['catch', 'Bag & tackle', 'fish'], ['friends', 'Friends', 'users'], ['help', 'Help', 'circle-help'], ['unlocks', 'Catalogue', 'award'],
 ]);
 function _ghMenu(box, m) {
   const btn = ([id, label, ic]) => `<button type="button" class="gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(label)}</span></button>`;

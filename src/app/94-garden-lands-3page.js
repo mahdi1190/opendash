@@ -254,23 +254,36 @@ function _gldMap(m) {
   const me = typeof _gw !== 'undefined' ? _gw : null, dot = me ? `<circle cx="${me.px.toFixed(1)}" cy="${me.py.toFixed(1)}" r="0.8" fill="#c8352a" stroke="#fff" stroke-width="0.3"/>` : '';
   return `<svg viewBox="0 0 ${W.cols} ${W.rows}" class="gld-map" role="img" aria-label="Map of the land"><rect x="12" y="21" width="28" height="17" fill="#4f93c8"/><rect x="12" y="${gardenLakeOpenToOf(open)}" width="28" height="${Math.max(0, 38 - gardenLakeOpenToOf(open))}" fill="#9db8c8"/>${s}${dot}</svg>`;
 }
+/** The land you own in this vale, by estate; what a new piece costs; the towns you began. Buying itself is done on the ground (94-garden-found-6land.js). */
+function _gldEstates(box) {
+  const E = foEstates(), T = foTowns(), go = (run) => { gardenPopupClose(); setTimeout(run, 60); };
+  const say = _gdpEl('div', 'gld-intro'); say.append(_gdpEl('h3', null, E.length ? `You own ${E.length} ${E.length === 1 ? 'piece' : 'pieces'} of land` : 'Buy ground anywhere that is nobody’s'), _gdpEl('p', null, 'Choose a size, walk to where you want it and click. Pieces that touch become one. On your land you can build a house, keep a farm or begin a town, and friends can build with you.')); box.appendChild(say);
+  const g = _gdpEl('div', 'gld-sizes'); for (const s of FO_SIZES) { const b = _gdpEl('button', 'gld-size'), k = Math.round(Math.sqrt(s.rx * s.ry) * 5); b.type = 'button'; const p = _gdpEl('span', 'gld-patch'); p.style.setProperty('--w', k * 1.25 + 'px'); p.style.setProperty('--h', k * .8 + 'px'); p.appendChild(_gdpEl('i')); b.append(p, _gdpEl('b', null, s.name), _gdpEl('small', null, s.say), _gdpEl('span', 'gld-tag', `${_gdpNum(foCost(s.price))} coins`)); b.onclick = () => go(() => { foBuild(true); if (_fob.on) foPickTool({ t: 'land', kind: s.id }); }); g.appendChild(b); } box.appendChild(g);
+  const list = (title) => { box.appendChild(_gdpEl('h4', 'gld-h', title)); const d = _gdpEl('div', 'gld-list'); box.appendChild(d); return d; };
+  if (E.length) { const d = list('Your land'); for (const e of E) _gldRow(d, { icon: 'map-pin', name: e.name, sub: `${_gdpNum(_foSteps(e.tiles.length))} square steps`, btn: 'Read the deed', run: () => go(() => foDeed(e.id)) }); }
+  if (T.length) { const d = list('Your towns'); for (const t of T) _gldRow(d, { icon: 'flag', name: t.row.n, sub: `${FO_STAGES[t.stage][0]}, ${t.people} ${t.people === 1 ? 'person' : 'people'} in ${t.houses.length} ${t.houses.length === 1 ? 'house' : 'houses'}`, btn: 'Open its book', run: () => go(() => foTownCard(t.id)) }); }
+}
 /** Fill the pop-up: where you are with the land, what you can buy and build now, and what is still to come. */
 function gardenLandsTab(el, m) {
   el.textContent = '';
-  { const here = gardenHere(); if (here.visit) { _gldFriendTab(el, here); return; } }
+  { const here = gardenHere(); if (here.visit) { if (typeof foEstates === 'function' && typeof FO_SIZES !== 'undefined' && GARDEN_WORLD.v >= 7) { const b = _gdpEl('div', 'gld'); el.appendChild(b); _gldEstates(b); } else _gldFriendTab(el, here); return; } }
   const box = _gdpEl('div', 'gld'); el.appendChild(box);
   const lv = m.level.level, owned = GARDEN_LAND_SECTIONS.filter(s => s.buy && m.areas.includes(s.id)).length, built = GARDEN_LAND_FEATURES.filter(f => gardenLandOwnsFeature(f.id)).length;
+  const own = typeof foEstates === 'function' && typeof FO_SIZES !== 'undefined' && GARDEN_WORLD.v >= 7;
+  if (own) _gldEstates(box);
+  else {
   const head = _gdpEl('div', 'gld-head');
   const mp = _gdpEl('div', 'gld-mapbox'); mp.innerHTML = _gldMap(m); head.appendChild(mp);
   const txt = _gdpEl('div', 'gld-intro');
   txt.appendChild(_gdpEl('h3', null, `You have ${owned} of ${GARDEN_LAND_SECTIONS.filter(s => s.buy).length} pieces of land`));
   txt.appendChild(_gdpEl('p', null, `Garden level ${lv} · ${_gdpNum(m.wallet.coins)} coins · ${built} of ${GARDEN_LAND_FEATURES.length} things built. The island has five large regions. Each gate opens with something you find nearby (or by itself a little later), and land you already own keeps its approach open. On the map, gold is what you can buy now and grey is for later.`));
   head.appendChild(txt); box.appendChild(head);
+  }
   const sec = (title) => { box.appendChild(_gdpEl('h4', 'gld-h', title)); const d = _gdpEl('div', 'gld-list'); box.appendChild(d); return d; };
   const buyRow = (host, s) => { const i = gardenLandInfo(s.id, m), K = GARDEN_LAND_KINDS[s.kind]; _gldRow(host, { icon: s.icon, name: s.name, sub: `${K.name}, ${s.cells.length} squares: ${gardenLandGrowsLine(s)}. ${K.says || ''}`, btn: `${_gdpNum(s.buy)} coins`, off: !i.afford, run: (b) => { const r = gardenBuyLand(s.id); if (!r.ok) gameDenyOf(r, b); else gameCheer(b, { text: '-' + s.buy, tone: 'coin', sound: true }); }, ...gardenRewardBtn2(s.buy, m, () => gardenBuyLand(s.id)) }); };
   const buildRow = (host, f, I) => _gldRow(host, { icon: f.icon, name: f.name, sub: f.blurb + (GARDEN_WORLD.v >= 3 ? ' Build it, then choose where to set it out.' : '') + (I.spot ? ` ${I.spot} is in the way.` : ''), btn: `${_gdpNum(f.cost)} coins`, off: !I.afford || !!I.spot, run: (b) => { const r = gardenBuildFeature(f.id); if (!r.ok) gameDenyOf(r, b); else gameCheer(b, { text: '-' + f.cost, tone: 'coin', sound: true }); }, ...(I.spot ? {} : gardenRewardBtn2(f.cost, m, () => gardenBuildFeature(f.id))) });
-  if (GARDEN_WORLD.v >= 4) _gldRegionRows(box, m);
-  gardenRewardLandRows(sec, m);
+  if (GARDEN_WORLD.v >= 4 && !own) _gldRegionRows(box, m);
+  if (!own) gardenRewardLandRows(sec, m);
   if (GARDEN_WORLD.v >= 3) {
     const structures = GARDEN_LAND_FEATURES.filter(f => f.x != null && gardenLandOwnsFeature(f.id));
     if (structures.length) {
@@ -310,9 +323,9 @@ function gardenLandsTab(el, m) {
   // now
   const canLand = GARDEN_LAND_SECTIONS.filter(s => { const i = s.buy && !s.relayoutEmpty ? gardenLandInfo(s.id, m) : null; return i && !i.owned && i.lvOk && i.reach && i.keyOk; }).sort((a, b) => a.buy - b.buy);
   const canBuild = GARDEN_LAND_FEATURES.map(f => [f, gardenLandFeatureInfo(f.id, m)]).filter(([, I]) => !I.built && !I.why).sort((a, b) => a[0].cost - b[0].cost);
-  if (canBuild.length) { const d = sec('You can build these now'); for (const [f, I] of canBuild) buildRow(d, f, I); }
-  if (canLand.length) { const d = sec('You can buy these now'); for (const s of canLand.slice(0, 12)) buyRow(d, s); if (canLand.length > 12) d.appendChild(_gdpEl('p', 'gld-more', `And ${canLand.length - 12} more.`)); }
-  if (!canLand.length && !canBuild.length) box.appendChild(_gdpEl('p', 'gld-more', 'Nothing new just now. Level up and more opens.'));
+  if (canBuild.length) { const d = sec(own ? 'Small works for any open spot' : 'You can build these now'); for (const [f, I] of canBuild) buildRow(d, f, I); }
+  if (canLand.length && !own) { const d = sec('You can buy these now'); for (const s of canLand.slice(0, 12)) buyRow(d, s); if (canLand.length > 12) d.appendChild(_gdpEl('p', 'gld-more', `And ${canLand.length - 12} more.`)); }
+  if (!own && !canLand.length && !canBuild.length) box.appendChild(_gdpEl('p', 'gld-more', 'Nothing new just now. Level up and more opens.'));
   // next
   // past a gate there is nothing to choose yet: only the gate, and what is behind it in a line
   const later = [], zOpen = (n) => !n || m.areas.includes('zn-' + n);
@@ -321,7 +334,7 @@ function gardenLandsTab(el, m) {
   for (const s of GARDEN_LAND_SECTIONS) { if (s.relayoutEmpty || m.areas.includes(s.id) || !zOpen(s.zn)) continue; if (!s.buy) { later.push({ lv: s.lv, icon: s.icon, name: s.name, sub: GARDEN_LAND_KINDS[s.kind].name + ', free', tag: `Level ${s.lv}` }); continue; } const i = gardenLandInfo(s.id, m); if (i && i.lvOk && i.reach && i.keyOk) continue; const key = i && i.lvOk && i.reach && !i.keyOk; later.push({ lv: s.lv, icon: s.icon, name: s.name, sub: `${GARDEN_LAND_KINDS[s.kind].name}, ${_gdpNum(s.buy)} coins${key ? '. Behind a rusty gate: keep digging, somebody lost a key' : ''}`, tag: key ? 'Key' : `Level ${s.lv}` }); }
   for (const f of GARDEN_LAND_FEATURES) { const I = gardenLandFeatureInfo(f.id, m); if (I.built || !I.why || f.prize || (f.sec && !zOpen((gardenLandRow(f.sec) || {}).zn))) continue; later.push({ lv: f.lv, icon: f.icon, name: f.name, sub: `${f.blurb} ${_gdpNum(f.cost)} coins.${lv >= f.lv ? ' ' + I.why + '.' : ''}`, tag: lv >= f.lv ? 'Land first' : `Level ${f.lv}` }); }
   later.sort((a, b) => a.lv - b.lv);
-  if (later.length) { const d = sec('Still to come'); for (const r of later.slice(0, 14)) _gldRow(d, Object.assign({ dim: true }, r)); if (later.length > 14) d.appendChild(_gdpEl('p', 'gld-more', `And ${later.length - 14} more further on.`)); }
+  if (later.length && !own) { const d = sec('Still to come'); for (const r of later.slice(0, 14)) _gldRow(d, Object.assign({ dim: true }, r)); if (later.length > 14) d.appendChild(_gdpEl('p', 'gld-more', `And ${later.length - 14} more further on.`)); }
   const recorded = GARDEN_LAND_SECTIONS.filter(s => s.relayoutEmpty && gardenHas('land:' + s.id) > 0);
   if (recorded.length) { const d = sec('Recorded land'); for (const s of recorded) _gldRow(d, { icon: s.icon, name: s.name, sub: 'Ownership preserved in your land book.', tag: 'Owned' }); }
   // finds
