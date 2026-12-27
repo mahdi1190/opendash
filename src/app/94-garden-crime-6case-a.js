@@ -58,7 +58,7 @@ FISHWIFE: I said good morning to it.
 NESSA: Constable Quill. You don't have to look. Most people think they do.
 [ Look
   !NESSA: Edgar Pell. Thirty-eight. There's a card in his hat. One wound, under the ribs. Neat, if you like that word.
-  ~ He's lying on his side with his knees drawn up a little, like somebody trying not to take all the blanket.
+  ~ He's lying on his back with one arm up beside his face, like somebody who has asked for five more minutes.
 [ Look at her instead
   NESSA: Good. Somebody should. His name's Edgar Pell, he was a clerk at the Land Company. That's what you need. The rest's mine.
 ]
@@ -511,7 +511,7 @@ LEONIE: Don't look at me. If you look at me, I'll say take the pension.
 [ Take the sergeant's offer
   @wait 1
   JUNO: You're not serious.
-  NESSA: He is. She is. Look at them.
+  NESSA: Yes. That's a serious face.
   PEARL: Leave it, Juno. It's somebody's boy.
   @flag quayway deal
   @regard juno -2
