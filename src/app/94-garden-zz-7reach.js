@@ -40,7 +40,7 @@ function _grxExtras() {
   const out = [], px = _gw.px, py = _gw.py, near = (q, r) => Math.hypot(q.x - px, (q.y - py) * 1.3) <= r;
   for (const r of _ga.opts || []) if (r.folk && !r.knock) out.push({ key: 'wave:' + r.folk, act: 'wave', words: 'Wave to ' + String(r.name || 'them').replace(/^The /, 'the '), icon: 'hand', src: r.src, x: r.x, y: r.y, run: () => gartEmoteRun('wave') });
   if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && gardenFriendHere(A) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
-  const w = _grxWall(); if (w) out.push(w); return out;
+  if (typeof gardenPhysRing === 'function') out.push(...gardenPhysRing()); const w = _grxWall(); if (w) out.push(w); return out;
 }
 /** Anything tall enough beside you to put your back against: { a row }, or null. Read from the models themselves, so a barn, a boulder and a tree will all do. */
 function _grxWall() {

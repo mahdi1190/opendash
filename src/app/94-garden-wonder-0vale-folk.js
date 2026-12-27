@@ -412,6 +412,7 @@ function _vfrTalkSpot(V, tx, ty) {
 /** The folk are solid to your feet (94-garden-world-0walk.js asks while you walk): an oval round each one's feet that you cannot walk
  *  into. A step that takes you out of one is always allowed, so nobody can pin you. A guest's copy of the host's folk counts too. */
 function gardenFolkBlocks(x, y) {
+  if (typeof gardenPhysSoft === 'function' && gardenPhysSoft()) return false;   // (you slide round people: gardenPhysWalk)
   if (typeof _gw === 'undefined') return false;
   const L = _vfr.on ? _vfr.list : (_vfg.V.size ? [..._vfg.V.values()] : null); if (!L) return false;
   for (const V of L) {
