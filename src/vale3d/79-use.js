@@ -58,7 +58,7 @@ function rest(it) { for (const p of it.parts || []) if (!p.m0 && (p.use || p.nam
 /** Someone sat on, or holding on to, a part that moves goes with it: their place on it at rest, carried by the part. */
 function ride(it, u, a) {
   const part = u.ride && (it.parts || []).find(p => p.name === u.ride) || null; it.node.updateWorldMatrix(true, false); _m.copy(it.node.matrixWorld); if (part) { part.node.updateMatrix(); _m.multiply(part.node.matrix).multiply(_i.copy(part.m0).invert()); }
-  _m.multiply(_r.makeTranslation(u.stand[0], u.up || 0, u.stand[1])); _m.decompose(_p, _q0, _s); const hip = u.pose === 'sit' ? a.J.hip.position.y - .07 : 0; a.root.quaternion.copy(_q0).multiply(_qy.setFromAxisAngle(UP, u.face || 0)); _s.set(0, -hip, 0).applyQuaternion(a.root.quaternion); a.root.position.copy(_p).add(_s); _s.set(0, 0, 1).applyQuaternion(a.root.quaternion); a.yaw = Math.atan2(_s.x, _s.z);
+  _m.multiply(_r.makeTranslation(u.stand[0], u.up || 0, u.stand[1])); _m.decompose(_p, _q0, _s); const hip = u.pose === 'sit' && a.J.hip ? a.J.hip.position.y - .07 : 0; a.root.quaternion.copy(_q0).multiply(_qy.setFromAxisAngle(UP, u.face || 0)); _s.set(0, -hip, 0).applyQuaternion(a.root.quaternion); a.root.position.copy(_p).add(_s); _s.set(0, 0, 1).applyQuaternion(a.root.quaternion); a.yaw = Math.atan2(_s.x, _s.z);
 }
 const _qy = new THREE.Quaternion();
 /** How many places at a thing are taken, and its own time while anybody is on it: a thing for two goes round without a break. */
