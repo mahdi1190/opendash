@@ -143,6 +143,7 @@ function _gpMarbleCell(M) {
 }
 const _gpMb = { timer: 0, live: new Map(), cells: new Map() };
 function _gpMarbleScan() {
+  if (window.GardenVale3D && GardenVale3D.covered()) return;   // (not while the garden opens)
   if (!gpInWorld() || document.hidden) { if (!gpInWorld()) { clearInterval(_gpMb.timer); _gpMb.timer = 0; for (const s of _gpMb.live.values()) s.remove(); _gpMb.live.clear(); } return; }
   const m = gardenModel(), found = _gpMarblesFound(), px = _gw.px, py = _gw.py, R = 3.2;
   for (const M of GP_MARBLES) {

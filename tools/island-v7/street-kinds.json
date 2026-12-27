@@ -164,6 +164,7 @@
 {"id":"ladder-leaning","foot":[-0.26,0.26,0,0.95],"full":[-0.232,0.232,0.031,0.889],"h":2.899,"body":"box","on":"land","face":1,"wall":1},
 {"id":"repair-heap","foot":[-0.8,0.8,-0.5,0.5],"full":[-0.752,0.834,-0.245,0.47],"h":0.628,"body":"box","on":"land","face":0},
 {"id":"city-statue","foot":[-0.7,0.7,-0.7,0.7],"full":[-0.7,0.7,-0.7,0.7],"h":2.992,"body":"box","on":"land","face":0,"named":1,"v":3},
+{"id":"games-table","foot":[-0.45,0.45,-0.42,0.42],"full":[-0.78,0.78,-0.78,0.78],"h":0.62,"body":"box","on":"land","face":0,"v":1,"use":1},
 {"id":"chess-table","foot":[-0.875,0.875,-0.37,0.37],"full":[-0.835,0.835,-0.31,0.31],"h":0.55,"body":"box","on":"land","face":0,"v":2,"use":1},
 {"id":"buskers-pitch","foot":[-0.85,0.85,-0.55,0.55],"full":[-0.75,0.75,-0.45,0.45],"h":0.971,"body":"box","on":"land","face":1,"v":2,"use":1},
 {"id":"puppet-theatre","foot":[-0.7,0.7,-0.525,0.525],"full":[-0.68,0.68,-0.443,0.56],"h":2.28,"body":"box","on":"land","face":1,"v":2,"lamp":1,"use":1},

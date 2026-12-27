@@ -44,13 +44,19 @@ function _gksLevel() { try { const L = gardenModel().level; return Number(L && t
 function gardenAffordThings() {
   const now = typeof performance !== 'undefined' ? performance.now() : 0;
   if (_gks.key !== null && now - _gks.t < 500) return _gks.list;
+  if (_gks.at) return _gks.list || [];   // (asked again from inside its own making)
   _gks.t = now;
-  const key = _gksKey(), dkey = _gksDecorKey();
-  if (key === _gks.key) {
-    if (dkey === _gks.dkey) return _gks.list;
-    _gks.dkey = dkey; _gks.list = _gksDecorRows(_gks.base || []); return _gks.list;
-  }
-  _gks.key = key; _gks.dkey = dkey;
+  gardenAffordReady(1e9); return _gks.list;
+}
+/** Work for ms milliseconds on that list. true: it is there. */
+function gardenAffordReady(ms) {
+  const key = _gksKey(), dkey = _gksDecorKey(); if (_gks.at) return false;
+  if (key === _gks.key) { if (dkey !== _gks.dkey) { _gks.dkey = dkey; _gks.list = _gksDecorRows(_gks.base || []); } return true; }
+  if (!_gks.job || _gks.job.key !== key || _gks.job.dkey !== dkey) _gks.job = { key, dkey, it: _gksRows(key, dkey) };
+  const t0 = performance.now(); let q; _gks.at = 1; try { do q = _gks.job.it.next(); while (!q.done && performance.now() - t0 < ms); } catch (e) { _gks.job = null; _gks.key = key; _gks.dkey = dkey; throw e; } finally { _gks.at = 0; } if (!q.done) return false;
+  _gks.job = null; return true;
+}
+function* _gksRows(key, dkey) {
   const list = [], seen = new Set(); _gks.orphans = new Set(); _gks.moved = new Map();
   const push = (t) => { if (!t || !Number.isFinite(t.x) || !Number.isFinite(t.y) || seen.has(t.src + ':' + t.id)) return; seen.add(t.src + ':' + t.id); list.push(t); };
   const sightArt = new Map(); try { for (const s of GARDEN_LAND_SIGHTS) sightArt.set(s.id, s.art); } catch (e) { /* none */ }
@@ -68,7 +74,7 @@ function gardenAffordThings() {
   }
   // 3. placed through layout data (a ball, a log seat, a campfire, a telescope ...)
   const level = _gksLevel() || 99;
-  for (const r of gardenThingsPlaced()) {
+  for (const r of gardenThingsPlaced()) { yield;
     if (!r.kind || !GARDEN_KINDS[r.kind]) { push({ id: r.id, kind: '', x: Number(r.x), y: Number(r.y), w: Number(r.w) || 1, h: Number(r.h) || 1, src: 'thing' }); continue; }
     if (r.level && level < r.level) continue;
     try { if (typeof gardenAreaOpenAt === 'function' && !gardenAreaOpenAt(Math.floor(r.x), Math.floor(r.y))) continue; } catch (e) { /* open */ }
@@ -89,7 +95,7 @@ function gardenAffordThings() {
   // 4b. the clutter a painter stands from the layout alone (a quay's bench, crates, pots): found by its own word, like any painted thing
   try { if (typeof gardenIslandHarbourThings === 'function') for (const h of gardenIslandHarbourThings()) { const k = gardenKindOf({ id: h.key, head: true }); if (!k || k === 'building' || k === 'scenery') continue; const x0 = h.foot[0], x1 = h.foot[2]; if (list.some(t => t.src === 'painted' && t.kind === k && Math.abs(t.x - (x0 + x1) / 2) < 0.6 && Math.abs(t.y - h.foot[3]) < 0.6)) continue; push({ id: 'painted:' + h.key + ':' + Math.round(x0 * 10) + ',' + Math.round(h.foot[3] * 10), kind: k, x: (x0 + x1) / 2, y: h.foot[3], w: Math.max(0.4, x1 - x0), h: Math.max(0.2, h.foot[3] - h.foot[1]), src: 'painted', name: GARDEN_KINDS[k].name }); } } catch (e) { /* no harbour */ }
   // 5. decorations placed in this garden (read again on their own when only they change: _gksDecorRows)
-  _gks.base = list.slice();
+  _gks.key = key; _gks.dkey = dkey; _gks.base = list.slice();
   _gks.list = _gksDecorRows(list);
   list.length = 0; for (const t of _gks.list) list.push(t); _gks.unknown = list.filter(t => !t.kind).map(t => t.src + ':' + t.id);
   // a placed thing moved aside once the walker knew what stops the feet: the world draws it again where it now lies
@@ -146,7 +152,7 @@ function _gksResyncSoon() {
 /** Bumped when a placed thing lies somewhere new (the stage's cache key: 94-garden-4page.js), so the world draws it there. */
 function gardenAffordRev() { return _gks.rev || 0; }
 /** Rebuild on the next look (the layout or the land changed). */
-function gardenAffordReset() { _gks.key = null; _gks.dkey = null; _gks.t = 0; }
+function gardenAffordReset() { _gks.job = null; _gks.key = null; _gks.dkey = null; _gks.t = 0; }
 /** The pets' word for a thing -> every found thing it counts as. */
 function gardenAffordOfPet(word) {
   const kinds = new Set(GARDEN_KIND_BY_PET[word] || []);

@@ -2,6 +2,8 @@
 //
 //   GET /api/garden-3d.js    -> three.js, then the garden's src/vale3d files in name order inside one function. Loaded by
 //                               src/app/94-garden-vale3d.js the first time the garden opens; nothing else on the page waits for it.
+//   GET /api/garden-3d-work.js -> three.js and the few garden files that make numbers and pictures out of nothing, for the helpers
+//                               beside the page (web workers: src/vale3d/09-work.js).
 //   GET /api/openings-3d.js  -> the day's opening scenes: a much smaller set (its own files, 85*, and the few the garden shares
 //                               with it). Everything, three.js included, stays inside Opening3DBoot, so it never meets the garden's copy.
 //   GET /api/garden-3d-land -> the baked land (assets/garden/island-v7-fields.bin).
@@ -15,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
 const OPENING = /^85/, SHARED = /^(00|05|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
+const HELPER = /^(00-core|09-work|10-land|10b-water|12-street|20-kit|30-nature|31-flora|32-rock)\.js$/;
 const kept = {};
 
 async function script(name, wants, wrap) {
@@ -27,6 +30,8 @@ async function script(name, wants, wrap) {
 }
 export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src) => `${three}\n;window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
 export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
+
+export const helpers3dScript = () => script('helpers', f => HELPER.test(f), (three, src) => `self.window=self;self.document={createElement:()=>new OffscreenCanvas(1,1)};\n${three}\n;(function(){'use strict';\n${src}\nonmessage=(e)=>{const m=e.data;Object.assign(self,m.world||{});V.job(m,(q,t)=>postMessage(q,t||[])).catch(x=>postMessage({failed:m.job,why:String(x&&x.message||x)}));};})();\n`);
 
 /** The baked land of the vale (heights, shores, paths), as the map maker wrote it: unpacked by V.unpackLand (src/vale3d/10-land.js). */
 const LAND = join(ROOT, 'assets', 'garden', 'island-v7-fields.bin'); let land = { key: '', body: null, tag: '' };
@@ -41,7 +46,7 @@ export default function register(app) {
       c.send(200, s.body, 'application/octet-stream', head); return undefined;
     },
   });
-  for (const [path, make] of [['/api/garden-3d.js', garden3dScript], ['/api/openings-3d.js', openings3dScript]]) app.route({
+  for (const [path, make] of [['/api/garden-3d.js', garden3dScript], ['/api/openings-3d.js', openings3dScript], ['/api/garden-3d-work.js', helpers3dScript]]) app.route({
     path, method: 'GET', methodError: 'GET only', quiet: true,
     handler: async (c) => {
       const s = await make(), head = { ETag: s.tag, 'Cache-Control': 'private, no-cache' };

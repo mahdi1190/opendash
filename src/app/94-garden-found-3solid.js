@@ -15,7 +15,7 @@ function _fosRun() {
   _fos.t = 0; const g = _gw.grid; if (!_fos.cells.size) return; if (!g || g.sheet || !g.shoreCells || _gw.gridJob) { _fos.t = setTimeout(_fosRun, 400); return; }
   const W = GARDEN_WORLD, C = W.cols, F = _m6Data().sdf[0], off = [.5, .25, .75, .08, .92], ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y), t0 = performance.now();
   for (const i of _fos.cells) { _fos.cells.delete(i); const x = i % C, y = (i - x) / C; g.anchors.delete(i); g[i] = 1; g.shoreCells[i] = 1; if (g.shoreEdgeClear) g.shoreEdgeClear.fill(0, i * 8, i * 8 + 8); if (!(_m6Sdf(F, x + .5, y + .5) < -.9 && !gardenPropWalk(x, y))) { if (ok(x + .5, y + .5)) g[i] = 0; else if (!g.hard[i]) s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; } } if (performance.now() - t0 > 3) break; }
-  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); _gw.reach = null; if (typeof _gpxG !== 'undefined') _gpxG.clear(); if (_fos.cells.size) _fos.t = setTimeout(_fosRun, 20);
+  g.probe = {}; g.contact = {}; if (g.fieldSteer) g.fieldSteer.clear(); _gw.reach = _gw.reachA = _gw.reachJob = null; if (typeof _gpxG !== 'undefined') _gpxG.clear(); if (_fos.cells.size) _fos.t = setTimeout(_fosRun, 20);
 }
 /* ---------- ponds ---------- */
 /** The ponds there are, into the feet's map of the ground: inside the edge it is shut, just as the map's own water is. */
