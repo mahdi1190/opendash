@@ -10,9 +10,9 @@
    meta.light: the everyday street, for everybody; the others need the Understory switched on, ask first when heavy, and can be skipped.
    Everything is wrapped once the whole page has been read (this file is read before the files it leans on).
    ============================================================ */
-function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), () => crQuote(crWords(words, meta))]); }
+function crScene(id, meta, words) { CR_SCENES.push([id, Object.assign({ crime: 1, again: 1, n: 0, who: [], title: '', place: 'cr-heart-lamps', back: 'cr-lane', hour: 21, act: 1, skip: 'It happened. You know the outline, and that is enough.' }, meta), () => crQuote(crSceneWords(words, meta))]); }
 /** What a scene leaves out: the light of its hour, and the lines that go when few details are asked for. */
-function crWords(w, meta) { const s = String(w).replace(/^( *)!~ (.*)$/gm, '$1?!few\n$1~ $2\n$1?end'); return /^ *@light /m.test(s.split('\n').slice(0, 14).join('\n')) || !(meta && meta.hour != null) ? s : '@light ' + meta.hour + '\n' + s; }
+function crSceneWords(w, meta) { const s = String(w).replace(/^( *)!~ (.*)$/gm, '$1?!few\n$1~ $2\n$1?end'); return /^ *@light /m.test(s.split('\n').slice(0, 14).join('\n')) || !(meta && meta.hour != null) ? s : '@light ' + meta.hour + '\n' + s; }
 /** Straight marks as a hand types them become the printed ones; the mark that opens a page (first in its line) stays. */
 function crQuote(w) { return String(w).split('\n').map(l => { if (/^\s*@/.test(l)) return l; const m = /^(\s*"\s)?(.*)$/.exec(l); let k = 0; return (m[1] || '') + m[2].replace(/"/g, () => (k++ % 2 ? '\u201d' : '\u201c')).replace(/'/g, '\u2019'); }).join('\n'); }
 /** The same for the tables: every sentence in them (whatever has a space in it). */
