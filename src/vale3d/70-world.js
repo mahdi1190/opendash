@@ -42,7 +42,7 @@ function dropItem(key) { const it = W3.items.get(key); if (!it) return; it.node.
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
 /** What stands outside: a street thing is drawn in its page (54-street-0pool.js), the rest as ever. */
 const built = (id, o) => V.poolBuild && V.poolBuild(id, o, 1) || build(id, o);
-function build(id, o, mat) { const g = new THREE.Group(), k = V.make(id, o); const base = V.mesh(k, mat); g.add(base); if (k.crowns) g.userData.leaves = V.leavesOf(id, k, base); if (k.smoke) g.userData.smoke = k.smoke; let parts = null; const P = V.PARTS && V.PARTS[id]; if (P) { try { parts = P(o).map(p => { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh); n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); } catch (e) { console.warn('[vale3d] parts of ' + id, e); } } return { g, parts }; }
+function build(id, o, mat) { const g = new THREE.Group(), k = V.snowTop(V.make(id, o), id); const base = V.mesh(k, mat); g.add(base); if (k.crowns) g.userData.leaves = V.leavesOf(id, k, base); if (k.smoke) g.userData.smoke = k.smoke; let parts = null; const P = V.PARTS && V.PARTS[id]; if (P) { try { parts = P(o).map(p => { const n = p.mesh.isObject3D ? p.mesh : V.mesh(p.mesh); n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); } catch (e) { console.warn('[vale3d] parts of ' + id, e); } } return { g, parts }; }
 V.PARTS = V.PARTS || {};
 
 /* ---------- cards: the old drawing, stood up, facing the camera ---------- */

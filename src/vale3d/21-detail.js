@@ -12,17 +12,17 @@
      a roof, streaks under ledges, and snow that lies with an edge to it.
    ============================================================ */
 {
-const NAMES = ['none', 'plaster', 'cracked', 'brick', 'ashlar', 'rubble', 'timber', 'plank', 'clay', 'slate', 'thatch', 'lead', 'copper', 'paint', 'iron', 'cloth', 'basket', 'leather', 'stone', 'bark', 'pantile', 'shake', 'sash', 'casement', 'smooth', 'glass', 'brass', 'terracotta', 'plain', 'pane', 'sign'];
+const NAMES = ['none', 'plaster', 'cracked', 'brick', 'ashlar', 'rubble', 'timber', 'plank', 'clay', 'slate', 'thatch', 'lead', 'copper', 'paint', 'iron', 'cloth', 'basket', 'leather', 'stone', 'bark', 'pantile', 'shake', 'sash', 'casement', 'smooth', 'glass', 'brass', 'terracotta', 'plain', 'pane', 'sign', 'snow'];
 const SURF = V.SURF = {}; NAMES.forEach((n, i) => { SURF[n] = i; }); const PAINTED = SURF.smooth + 1;   // (glass, brass and terracotta are smooth ones with their own light)
 /* units across one repeat | how deep it goes, in units | tone from piece to piece | joint starts, is over | the joint's own colour | gloss, how tight the glint | snow it holds, rain streaks, moss */
 const TAB = {
-  none: [1, 0, 0, 0, 0, [1, 1, 1], .05, 20, 1, 0, 0], plaster: [3.2, .011, .05, 0, 0, [1, 1, 1], .015, 10, 1, 1, 0], cracked: [3.6, .020, .06, .16, .34, [.30, .155, .10], .015, 10, 1, 1, .1], brick: [2.4, .013, .30, .10, .30, [.40, .345, .27], .03, 14, 1, .6, .1],
-  ashlar: [2.4, .017, .12, .10, .30, [.21, .18, .14], .04, 16, 1, 1, .2], rubble: [2.4, .050, .24, .10, .34, [.20, .17, .13], .03, 14, 1, .6, .3], timber: [1.6, .009, .10, .0, .30, [.10, .065, .04], .05, 16, 1, .3, .1], plank: [1.6, .014, .20, .06, .22, [.05, .032, .02], .05, 16, 1, .4, .1],
-  clay: [2.4, .028, .30, .10, .28, [.055, .026, .016], .06, 20, 1.2, 0, 1], slate: [2.4, .017, .22, .06, .20, [.035, .037, .045], .07, 22, 1.1, 0, .8], thatch: [2, .030, .22, .05, .55, [.13, .088, .04], .012, 8, 1.2, 0, 1], lead: [2.4, .012, .07, 0, 0, [1, 1, 1], .50, 26, 1, .8, .1],
+  none: [1, 0, 0, 0, 0, [1, 1, 1], .05, 20, 1, 0, 0], plaster: [3.2, .007, .05, 0, 0, [1, 1, 1], .015, 10, 1, 1, 0], cracked: [3.6, .020, .06, .16, .34, [.265, .15, .105], .015, 10, 1, 1, .1], brick: [1.75, .010, .30, .08, .25, [.36, .31, .245], .03, 14, 1, .6, .1],
+  ashlar: [2.0, .014, .14, .08, .26, [.21, .18, .14], .04, 16, 1, 1, .2], rubble: [2.4, .050, .24, .10, .34, [.20, .17, .13], .03, 14, 1, .6, .3], timber: [1.6, .009, .10, .0, .30, [.10, .065, .04], .05, 16, 1, .3, .1], plank: [1.6, .014, .20, .06, .22, [.05, .032, .02], .05, 16, 1, .4, .1],
+  clay: [2.1, .025, .30, .10, .28, [.055, .026, .016], .06, 20, 1.2, 0, 1], slate: [1.9, .014, .22, .06, .20, [.035, .037, .045], .07, 22, 1.1, 0, .8], thatch: [2, .030, .22, .05, .55, [.13, .088, .04], .012, 8, 1.2, 0, 1], lead: [2.4, .012, .07, 0, 0, [1, 1, 1], .50, 26, 1, .8, .1],
   copper: [2.4, .012, .10, 0, 0, [1, 1, 1], .45, 24, 1, 1, 0], paint: [1.6, .004, .05, .0, .12, [.16, .11, .07], .34, 40, 1, .3, 0], iron: [1, .008, .10, 0, 0, [1, 1, 1], .38, 26, 1, .2, 0], cloth: [.36, .0016, .06, .0, .5, [.5, .5, .5], .01, 6, 1, 0, 0],
   basket: [.8, .020, .20, .10, .45, [.10, .065, .035], .04, 14, 1, 0, 0], leather: [.8, .006, .10, .05, .4, [.12, .07, .045], .24, 20, 1, 0, 0], stone: [1.6, .009, .10, 0, 0, [1, 1, 1], .03, 14, 1, .5, .3], bark: [1.4, .050, .22, .10, .5, [.075, .055, .04], .04, 8, 1, 0, .7],
-  pantile: [2.4, .055, .26, .06, .22, [.05, .024, .015], .07, 20, 1.2, 0, .8], shake: [2.4, .026, .30, .05, .22, [.055, .042, .03], .03, 10, 1.2, 0, .9], sash: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0], casement: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0],
-  smooth: [2, .002, .04, 0, 0, [1, 1, 1], .30, 40, 1, .2, 0], glass: [1, 0, 0, 0, 0, [1, 1, 1], 1, 120, .2, 0, 0], brass: [1, .001, .05, 0, 0, [1, 1, 1], .9, 46, .8, 0, 0], terracotta: [2, .005, .14, 0, 0, [1, 1, 1], .05, 18, 1, .3, .2], plain: [1, 0, 0, 0, 0, [1, 1, 1], .10, 18, 1, 0, 0], pane: [8, 0, 0, 0, 0, [1, 1, 1], .10, 18, .2, 0, 0], sign: [8, 0, 0, 0, 0, [1, 1, 1], .16, 24, .6, 0, 0] };
+  pantile: [2.0, .046, .26, .06, .22, [.05, .024, .015], .07, 20, 1.2, 0, .8], shake: [2.4, .026, .30, .05, .22, [.055, .042, .03], .03, 10, 1.2, 0, .9], sash: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0], casement: [1, .02, 0, 0, 0, [1, 1, 1], .2, 30, .7, 0, 0],
+  smooth: [2, .002, .04, 0, 0, [1, 1, 1], .30, 40, 1, .2, 0], glass: [1, 0, 0, 0, 0, [1, 1, 1], 1, 120, .2, 0, 0], brass: [1, .001, .05, 0, 0, [1, 1, 1], .9, 46, .8, 0, 0], terracotta: [2, .005, .14, 0, 0, [1, 1, 1], .05, 18, 1, .3, .2], plain: [1, 0, 0, 0, 0, [1, 1, 1], .10, 18, 1, 0, 0], pane: [8, 0, 0, 0, 0, [1, 1, 1], .10, 18, .2, 0, 0], sign: [8, 0, 0, 0, 0, [1, 1, 1], .16, 24, .6, 0, 0], snow: [2, 0, 0, 0, 0, [1, 1, 1], .06, 20, 1, 0, 0] };
 const tab = NAMES.map(n => TAB[n]), REP = V.SURF_REP = tab.map(t => t[0]);
 /* ---------- the pictures, painted by the card: first how high and which piece, then from that which way it leans ---------- */
 const FS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -38,7 +38,7 @@ vec4 bond(vec2 u, float n, float rows, float T, float jit, float s){ float y = u
 const PAINT_A = PAINT_LIB + `
 vec2 H(vec2 u){ float g = vn(u, vec2(96.), 7.), f = fb(u, vec2(24.), 3.);
   if (uL == 1) { float a = fb(u, vec2(5.), 1.), t = fb(u, vec2(17., 9.), 4.), hair = smoothstep(.035, .0, abs(fb(u + .03 * vec2(f, g), vec2(3.), 9.) - .5)) * smoothstep(.55, .7, vn(u, vec2(4.), 2.)); return vec2(.62 + .5 * (a - .5) + .5 * (t - .5) + .14 * (g - .5) - hair * .3, fb(u, vec2(4.), 5.)); }
-  if (uL == 2) { float m = fb(u, vec2(4.), 21.) * .75 + fb(u, vec2(17.), 23.) * .25, on = smoothstep(.435, .455, m), lip = smoothstep(.455, .50, m); vec2 q = u + (vn(u, vec2(24.), 3.) - .5) * .02; float cr = smoothstep(.014, .0, abs(fb(q, vec2(5.), 31.) - .5)) + smoothstep(.010, .0, abs(fb(q, vec2(9.), 37.) - .47)) * .6; vec4 b = bond(u, 16., 48., 3.6, 0., 3.); float d = min(min(b.x, 1. - b.x) * .225, min(b.y, 1. - b.y) * .075), br = smoothstep(.003, .012, d) * (.08 + .05 * b.z); return vec2(mix(br, .66 + .2 * (1. - lip) + .3 * (fb(u, vec2(7.), 4.) - .5) + .1 * (g - .5) - cr * .30 * lip, on), mix(b.z, .35 + .3 * fb(u, vec2(4.), 5.), on)); }
+  if (uL == 2) { float m = fb(u, vec2(4.), 21.) * .75 + fb(u, vec2(17.), 23.) * .25, on = smoothstep(.435, .455, m), lip = smoothstep(.455, .50, m); vec2 q = u + (vn(u, vec2(24.), 3.) - .5) * .02; float cr = smoothstep(.014, .0, abs(fb(q, vec2(5.), 31.) - .5)) + smoothstep(.010, .0, abs(fb(q, vec2(9.), 37.) - .47)) * .6; vec4 b = bond(u, 22., 66., 3.6, 0., 3.); float d = min(min(b.x, 1. - b.x) * .164, min(b.y, 1. - b.y) * .0545), br = smoothstep(.002, .009, d) * (.08 + .05 * b.z); return vec2(mix(br, .66 + .2 * (1. - lip) + .3 * (fb(u, vec2(7.), 4.) - .5) + .1 * (g - .5) - cr * .30 * lip, on), mix(b.z, .35 + .3 * fb(u, vec2(4.), 5.), on)); }
   if (uL == 3) { vec2 q = u + (vec2(vn(u, vec2(40.), 1.), vn(u, vec2(40.), 2.)) - .5) * .004; vec4 b = bond(q, 11., 32., 2.4, 0., 3.); float d = min(min(b.x, 1. - b.x) * .218, min(b.y, 1. - b.y) * .075) + (vn(u, vec2(90.), 5.) - .5) * .005, k = smoothstep(.002, .011, d); return vec2(k * (.70 + .22 * h1(vec2(b.z, 3.))) + .12 * (g - .5) * k + .05 * (1. - k) * g + (b.x - .5) * (b.z - .5) * .16 * k, b.z); }
   if (uL == 4) { vec4 b = bond(u + (vn(u, vec2(30.), 1.) - .5) * .003, 4., 8., 2.4, .0, 5.); float d = min(min(b.x, 1. - b.x) * .6, min(b.y, 1. - b.y) * .3) + (f - .5) * .01, k = smoothstep(.004, .022, d), pit = smoothstep(.70, .84, vn(u, vec2(70.), 11.)); return vec2(k * (.74 + .14 * b.z) + (.16 * (f - .5) + .08 * (g - .5) - pit * .10) * k + .05 * (1. - k) * g, b.z); }
   if (uL == 5) { vec2 q = u + (vec2(fb(u, vec2(6.), 1.), fb(u, vec2(6.), 2.)) - .5) * .05; vec4 v = vor(q, vec2(9., 12.), 3.); float e = v.y - v.x, k = smoothstep(.03, .30, e), id = h1(v.zw + 3.); return vec2(k * (.62 + .30 * id) + .16 * (f - .5) * k + .05 * (g - .5), id); }
@@ -86,21 +86,22 @@ const f3 = (n) => n.toFixed(3), arr = (type, f) => `const ${type}[${NAMES.length
 const SURF_V = `attribute vec4 srf; varying vec4 vSrf; varying float vGh; uniform sampler2D tHeight; uniform vec4 uMap; uniform float uOut;\n`;
 const SURF_VB = ` vSrf = vec4(srf.xy / 2048., srf.z, srf.w / 255.);\n`;
 const SURF_VW = ` { vec4 th = texture2D(tHeight, (v3w.xz - uMap.xy) * uMap.zw); vGh = uOut > .5 ? v3w.y - max(th.r, th.g) : 9.; }\n`;
-const SURF_F = `varying vec4 vSrf; varying float vGh; uniform highp sampler2DArray tSurf; uniform float uDetail; vec3 v3N = vec3(0., 1., 0.); float v3Sp = 0., v3Sh = 18., v3Rf = 0., v3Mt = 0.;
+const SURF_F = `varying vec4 vSrf; varying float vGh; uniform highp sampler2DArray tSurf; uniform float uDetail; vec3 v3N = vec3(0., 1., 0.); vec2 v3Sk = vec2(1.); float v3Sp = 0., v3Sh = 18., v3Rf = 0., v3Mt = 0.;
 ${col('JA', 'vec4', t => `vec4(${f3(t[2])},${f3(t[3])},${f3(Math.max(t[3] + .001, t[4]))},${f3(t[8])})`)}${col('JC', 'vec3', t => `vec3(${t[5].map(f3)})`)}${col('JG', 'vec4', t => `vec4(${f3(t[6])},${t[7].toFixed(1)},${f3(t[9])},${f3(t[10])})`)}
 /* the colour of what is here, which way it leans, how it shines; li: its surface */
 void surfAt(inout vec3 c, int li, float k){
-  float face = gl_FrontFacing ? 1. : -1.; vec3 N = normalize(vWn) * face; vec4 s = texture(tSurf, vec3(vSrf.xy, float(min(li, ${PAINTED - 1})))); vec4 ja = JA[li], jg = JG[li]; float on = li == 0 || li >= ${SURF.plain} ? 0. : k;
-  float J = ja.z > .01 ? smoothstep(ja.y, ja.z, s.b) : 1., t = s.a - .5, big = n1(vWp.xz * .043 + vWp.y * .061), mid = n2(vWp.xz * .31 + vWp.y * .43), up = N.y;
+  float face = gl_FrontFacing ? 1. : -1.; vec3 N = normalize(vWn) * face; vec2 st9 = vSrf.xy * v3Sk; vec4 s = texture(tSurf, vec3(st9, float(min(li, ${PAINTED - 1})))); vec4 ja = JA[li], jg = JG[li]; float on = li == 0 || li >= ${SURF.plain} ? 0. : k;
+  float one9 = smoothstep(.045, .014, max(length(dFdx(st9)), length(dFdy(st9)))); float J = ja.z > .01 ? smoothstep(ja.y, ja.z, s.b) : 1., t = s.a - .5, big = n1(vWp.xz * .043 + vWp.y * .061), mid = n2(vWp.xz * .31 + vWp.y * .43), up = N.y;
   c = mix(vec3(dot(c, vec3(.3, .6, .1))), c, .88);
   vec3 b = c * (1. + t * 2. * ja.x * on);
-  if (li == ${SURF.brick} || li == ${SURF.clay} || li == ${SURF.pantile}) { b *= mix(vec3(1.), mix(vec3(.72, .60, .62), vec3(1.16, 1.06, .92), fract(s.a * 7.3)), .55 * on); }
+  if (li == ${SURF.brick} || li == ${SURF.clay} || li == ${SURF.pantile}) { b *= mix(vec3(1.), mix(vec3(.72, .60, .62), vec3(1.16, 1.06, .92), fract(s.a * 7.3)), .55 * on * one9); }
+  else if (li == ${SURF.slate}) { float h9 = fract(s.a * 7.3); b *= mix(vec3(1.), h9 < .33 ? vec3(.88, .92, 1.04) : h9 < .7 ? vec3(1.10, 1.03, .92) : vec3(1.02, .94, .98), .7 * on * one9); }
   else if (li == ${SURF.copper}) b = mix(c, vec3(.17, .36, .30) * (.8 + .5 * s.b), smoothstep(.25, .75, s.a + (big - .5) * .5 + max(0., up) * .15) * on);
   else if (li == ${SURF.plaster} || li == ${SURF.cracked}) b *= mix(1., .86 + .20 * s.b, on);
   else if (li == ${SURF.thatch} || li == ${SURF.timber} || li == ${SURF.bark}) b *= mix(1., .66 + .52 * s.b, on);
   else b *= mix(1., .90 + .14 * s.b, on);
   if (li == ${SURF.cracked}) { J = smoothstep(.20, .42, s.b); vec3 br = mix(vec3(.30, .125, .075), vec3(.42, .20, .12), s.a) * (.35 + 5.2 * s.b); b = mix(br, b, J); J = max(J, .6); }
-  else b = mix(b, mix(JC[li], b * .30, li == ${SURF.brick} || li == ${SURF.ashlar} ? .0 : .5), (1. - J) * on);
+  else b = mix(b, li == ${SURF.brick} ? mix(JC[li], b * 1.1, .5) : li == ${SURF.ashlar} ? mix(JC[li], b * .8, .5) : mix(JC[li], b * .30, .5), (1. - J) * on);
   c = b * (.90 + .20 * mid) * (.93 + .14 * big);
   float wall = 1. - smoothstep(.25, .6, abs(up)), gh = max(vGh, 0.), low = uOut0();
   if (low > .5) {
@@ -111,13 +112,14 @@ void surfAt(inout vec3 c, int li, float k){
     float shady = jg.w * on * smoothstep(-.10, .55, -N.z + (big - .45) * 1.2) * smoothstep(.2, .5, up); c = mix(c, mix(vec3(.10, .115, .035), vec3(.17, .17, .06), s.a) * (.6 + .6 * s.b), shady * smoothstep(.50, .74, mid * .55 + big * .5 + (1. - J) * .22 + (1. - s.b) * .16) * .85);
     c *= 1. - .46 * exp(-gh * 8.) * step(-.4, vGh);
   }
-  float dry = max(v3Dry, sheltered(vWp)), sno = snowAt(vWp) * (1. - dry); vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(vSrf.xy), s1 = dFdy(vSrf.xy); vec3 a1 = cross(q1, N), b1 = cross(N, q0), T = a1 * s0.x + b1 * s1.x, B = a1 * s0.y + b1 * s1.y; float m = max(dot(T, T), dot(B, B)), sc = m > 0. ? inversesqrt(m) : 0.; vec2 sl = (s.rg * 2. - 1.) * on * uDetail;
+  float dry = max(v3Dry, sheltered(vWp)), sno = snowAt(vWp) * (1. - dry); vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(st9), s1 = dFdy(st9); vec3 a1 = cross(q1, N), b1 = cross(N, q0), T = a1 * s0.x + b1 * s1.x, B = a1 * s0.y + b1 * s1.y; float m = max(dot(T, T), dot(B, B)), sc = m > 0. ? inversesqrt(m) : 0.; vec2 sl = (s.rg * 2. - 1.) * on * uDetail;
   v3N = normalize(N + (T * sl.x + B * sl.y) * sc);
   v3Sp = jg.x * mix(.5, 1., J) * (li == 0 ? 1. : mix(.35, 1., k)); v3Sh = jg.y; v3Mt = li == ${SURF.brass} || li == ${SURF.copper} || li == ${SURF.lead} || li == ${SURF.iron} ? 1. : 0.; v3Rf = v3Sp * .5;
   float wet = uWet * (1. - dry) * low * smoothstep(-.3, .5, up + .35); c *= 1. - .34 * wet * (.35 + .65 * J) * (li == ${SURF.glass} ? 0. : 1.); v3Sp = mix(v3Sp, max(v3Sp, .16), wet * smoothstep(.0, .6, up)); v3Sh = mix(v3Sh, 90., wet); v3Rf = max(v3Rf, wet * .55 * smoothstep(.2, .8, up));
+  if (li == ${SURF.glass} && uWet > .04 && dry < .6) { float gx = (abs(N.x) > .7 ? vWp.z : vWp.x), nr = 1. - smoothstep(.012, .035, fwidth(vWp.y) + fwidth(gx)); if (nr > .01) { float cl = floor(gx * 24.), kk = fract(sin(cl * 91.7) * 4375.5), ry = fract(vWp.y * .8 + uTime * (.05 + .17 * kk) + kk * 7.), rn = step(.45, kk) * smoothstep(.9, .3, abs(fract(gx * 24. + .22 * sin(vWp.y * 13. + kk * 9.)) - .5) * 4.) * smoothstep(0., .02, ry) * smoothstep(.42, .02, ry); vec2 bg = vec2(gx, vWp.y) * 32., bi = floor(bg); float bh = fract(sin(dot(bi, vec2(12.9898, 78.233))) * 43758.5), bd = smoothstep(.30, .16, length(fract(bg) - .5 - (bh - .5) * .3)) * step(.62, bh); float rw = max(rn, bd * .8) * nr * uWet; c = mix(c, c * .7 + vec3(.20, .23, .26) * (1. - .7 * uNight), rw * .75); } }   // (rain on the panes: beads that hang, and now and then one that runs)
   if (sno > .004 && low > .5) {
     float lie = up + (n1(vWp.xz * .21) - .5) * .34 + (n2(vWp.xz * .9 + vWp.y) - .5) * .16 + (s.b - .5) * .22 * on, sn = smoothstep(.24, .46, lie * ja.w - (1. - sno) * .55), dust = smoothstep(.10, .55, v3N.y - up) * .55 * wall * smoothstep(.3, .9, sno) * on; vec2 g = vec2(dFdx(sn), dFdy(sn)); vec3 gd = (a1 * g.x + b1 * g.y); float gl = length(gd), edge = 4. * sn * (1. - sn);
-    vec3 sc3 = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, up)) * (.94 + .10 * n1(vWp.xz * .09)); c = mix(c * (1. - .30 * edge * step(sn, .5)), sc3, max(sn, dust)); vec3 Ns = normalize(N + vec3(n2(vWp.xz * .22) - .5, 0., n2(vWp.xz * .22 + .37) - .5) * .32); v3N = normalize(mix(v3N, Ns, sn) - (gl > 1e-7 ? gd / gl : vec3(0.)) * edge * .55);
+    vec3 sc3 = mix(vec3(.72, .79, .90), vec3(.93, .955, .99), smoothstep(.25, .8, up)) * (.94 + .10 * n1(vWp.xz * .09)) * snowLit(); c = mix(c * (1. - .30 * edge * step(sn, .5)), sc3, max(sn, dust)); vec3 Ns = normalize(N + vec3(n2(vWp.xz * .22) - .5, 0., n2(vWp.xz * .22 + .37) - .5) * .32); v3N = normalize(mix(v3N, Ns, sn) - (gl > 1e-7 ? gd / gl : vec3(0.)) * edge * .55);
     float sp = texture2D(tNoise, vWp.xz * 2.3 + cameraPosition.xz * .013).g; c += step(.93, sp) * .30 * sn * (1. - uNight * .6) * smoothstep(20., 6., distance(cameraPosition, vWp)); v3Sp = mix(v3Sp, .10, sn); v3Rf *= 1. - sn; v3Mt *= 1. - sn;
   }
 }
@@ -127,7 +129,7 @@ const SURF_MAT = 'material.specularShininess = v3Sh; material.specularColor = mi
 /** A lit, detailed material. o: what V.patch takes; wood: brown wood is bark here. */
 DT.mat = (key, o) => { o = o || {}; const back = o.glow == null ? '.25 + 2.6 * uNight' : o.glow; return patch(new THREE.MeshPhongMaterial(Object.assign({ vertexColors: true, shininess: 18, specular: '#888888' }, o.mat)), Object.assign({}, o, { key: key + '-d', noSnow: true, lampN: 'v3N',
   vDecl: SURF_V + GLOW_V + (o.vDecl || ''), vBegin: GLOW_B + SURF_VB + (o.vBegin || ''), vWorld: (o.vWorld || '') + SURF_VW, fDecl: 'varying float vGlow; float v3Dry = 0.;\n' + V.GLSL_FOOT + (o.fDecl || '') + SURF_F + (o.fDecl2 || ''),
-  fColor: (o.fColor || '') + `\n int li = int(vSrf.z + .5); ${o.wood ? `if (li == ${SURF.timber}) li = ${SURF.bark};` : ''} surfAt(diffuseColor.rgb, li, vSrf.w); ${o.fAfter || ''}`,
+  fColor: (o.fColor || '') + `\n int li = int(vSrf.z + .5); ${o.wood ? `if (li == ${SURF.timber}) li = ${SURF.bark};` : ''} ${o.fSurf || ''} surfAt(diffuseColor.rgb, li, vSrf.w); ${o.fAfter || ''}`,
   fNormal: 'normal = normalize((viewMatrix * vec4(v3N, 0.)).xyz);', fMat: SURF_MAT, fLight: SURF_LIGHT + ` outgoingLight += diffuseColor.rgb * vGlow * (${back});` + (o.fLight || '') })); };
 Object.assign(DT, { SURF_V, SURF_VB, SURF_VW, SURF_F, SURF_MAT, SURF_LIGHT });
 
