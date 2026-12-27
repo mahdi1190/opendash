@@ -77,6 +77,7 @@ function gardenSkyClose(now) {
   const c = _sk.cur; _sk.cur = null; if (c && typeof _ga !== 'undefined' && _ga.cur === c && !_sk.stopping) { try { gartActStop(); } catch (e) { /* up already */ } }
 }
 function gardenSkyOn() { return !!_sk.ui; }
+if (typeof gardenHudOwnsKey === 'function') { const own0 = gardenHudOwnsKey; gardenHudOwnsKey = function () { return _sk.ui ? true : own0.apply(this, arguments); }; }   // eslint-disable-line no-func-assign   (the walking keys turn your head while you look up)
 
 /* ---------- hands: drag to turn, wheel or two fingers to come closer, press a star ---------- */
 function _skHands(pad) {
@@ -102,7 +103,7 @@ function _skPress(p, r) {
   if (_sk.mode === 'scope') return; const q = _skNearest(p, 34); if (q) _skAbout(q);
 }
 /* ---------- drawing ---------- */
-function _skDraw(row) { const K = _skV(); if (!K) return; if (_wdk.el) _skClose0(); if (!row && gardenSkyMine().length >= SKY_MINE) { _skSay(`That is ${SKY_MINE} of your own up there. Take one down to make room.`); return; } _sk.draw = { uid: row ? row.uid : (Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')).slice(-10), e: row ? row.e.slice() : [], c: row ? row.ci : gardenSkyMine().length % SKY_TINTS.length, from: -1, name: row ? row.name : '', day: row ? row.day : null, undo: [], born: 0 }; _sk.view = 'draw'; _skCard(null); if (_sk.mode === 'scope') { _sk.mode = 'stand'; } K.penCol = SKY_TINTS[_sk.draw.c][1]; _skSay('Press a star, then the next one. Press the same star again to lift your hand.', 9000); _skBar(); _skSync(); }
+function _skDraw(row) { const K = _skV(); if (!K || !_sk.ui) return; if (_wdk.el) _skClose0(); if (!row && gardenSkyMine().length >= SKY_MINE) { _skSay(`That is ${SKY_MINE} of your own up there. Take one down to make room.`); return; } _sk.draw = { uid: row ? row.uid : (Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')).slice(-10), e: row ? row.e.slice() : [], c: row ? row.ci : gardenSkyMine().length % SKY_TINTS.length, from: -1, name: row ? row.name : '', day: row ? row.day : null, undo: [], born: 0 }; _sk.view = 'draw'; _skCard(null); if (_sk.mode === 'scope') { _sk.mode = 'stand'; } K.penCol = SKY_TINTS[_sk.draw.c][1]; _skSay('Press a star, then the next one. Press the same star again to lift your hand.', 9000); _skBar(); _skSync(); }
 function _skDrop() { const D = _sk.draw; if (!D) return; _sk.draw = null; _sk.view = ''; const K = _skV(); if (K) K.pen(null); if (D.told) adLive('csn', { i: D.uid, tt: 0 }); _skCard(null); _skSync(); }
 function _skStar(i) {
   const D = _sk.draw, K = _skV(); if (!D || !K) return; if (D.from < 0) { D.from = i; wdSound([[660, 0.3, 'sine', 0.012]]); return; } if (D.from === i) { D.from = -1; K.pen(null); return; }
