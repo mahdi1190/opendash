@@ -343,7 +343,7 @@ city({
     { at: 'bedside', model: 'letters', name: 'Money orders', look: 'One a month, for two years, to E. Kipper, Wennaport. Each has come back marked NOT WANTED. The last is dated in March. After that he stopped putting in a name, and they stopped coming back.', heart: 1 },
     { at: 'chest', model: 'knife', name: 'A gutting knife', look: 'Small, sharpened to a sliver, L.K. on the handle. You remember how he deals: one turn of the wrist, and it lies open.', heart: 2, says: 'Four seconds, for a herring. It is the same movement. People come from the capital to watch it.' } ],
   wants: 'to smell of nothing', fears: 'a man in a Sunday coat', secret: 'He was born Luke Kipper. He sends his father the crooked notes, because the honest ones came back.',
-  ties: [{ id: 'emeka-sundby', is: 'Sundays', v: 'love' }, { id: 'elias-kipper', is: 'his father', v: 'no' }], day: { base: 'shop', evening: [['home', 1]] },
+  ties: [{ id: 'emeka-sundby', is: 'Sundays', v: 'love' }, { id: 'gideon-kipper', is: 'his father', v: 'no' }], day: { base: 'shop', evening: [['home', 1]] },
   likes: { love: ['crop:lavender', 'crop:lemon'], like: ['flower', 'fruit', 'herb'], cold: ['fish'] },
   trades: [{ give: ['crop:lemon', 3], get: ['decor:string-lights', 1], perDay: 1, heart: 1, say: 'Three lemons, for the bar. The house can offer a string of lights. They went out one night when a gentleman was winning, and he has asked that they be destroyed.' }],
   favours: [{ ask: 'flower', say: 'A flower for the buttonhole, if there were one. It gives them something to look at. One would rather they did not look at the hands.', thanks: 'Quite right. They will all bet on the red tonight, and none of them will know why.' }], keepsake: 'decor:dc-lobster-pots',
@@ -355,7 +355,7 @@ city({
     away: ['The house noticed. The house does not say so, as a rule.'],
     gift: { love: ['How clean that is. One could almost be from anywhere.'], like: ['You are very kind. One is not used to being given a thing with nothing on the other side of the table.'], cold: ['Take it away, please. Not there. Out of doors. I am sorry. Did it touch the door?'] },
     heart: ['You may say Laurent. I was not given it. I chose it, one afternoon, in a very good light.', 'When I touch my tie, get up from the table. Do not finish the hand. I should do that for two people.', 'He makes the finest kipper on this coast. At school they held their noses. I send him money. He keeps it in a jar, and he is right. I held it to my face. It smells of me.', 'I left at night with one suitcase, and those. I cannot tell you why. Put them near water. Let them smell of whatever they like.'],
-    about: { 'emeka-sundby': ['The baker? He comes to see his aunt. We nod. I have nodded, I believe, about as well as the thing can be done.'], 'elias-kipper': ['There is an old gentleman on the island who smokes fish. One hears that it is remarkable. One has never been able to say so to him.'] },
+    about: { 'emeka-sundby': ['The baker? He comes to see his aunt. We nod. I have nodded, I believe, about as well as the thing can be done.'], 'gideon-kipper': ['There is an old gentleman on the island who smokes fish. One hears that it is remarkable. One has never been able to say so to him.'] },
     asleep: ['...red... no, not him... red...'], note: ['The house is asleep. Kindly lose elsewhere.'], leaving: ['Mind the step. It is where they stop, and pat their pockets.'] } });
 city({
   id: 'fiammetta-doone', name: 'Fiammetta Doone', age: 57, trade: 'ice cream maker', base: 'keeper', temper: 'warm',
@@ -544,7 +544,7 @@ city({
     { at: 'shelf', model: 'gloves', name: 'Two pairs of gloves', look: 'On each left hand the thumb has been cut off and the place sewn up, with small, exact, furious stitches.', says: 'Contents may vary.' },
     { at: 'chest', model: 'ledger', name: 'A book of weights', look: 'What the lid says, and what is in the tin. Eight ounces, seven. Beside that, what the women are paid for: six. It goes back four years, and the last page is a list of who will stand up.', heart: 2, says: 'Best before the first of May.' } ],
   wants: 'to be asked to sit down', fears: 'that he will come and look', secret: 'She has a strike ready, to the ounce, and a mountaineer whom she has told that she lives on a cliff.',
-  ties: [{ id: 'corentin-kol', is: 'the man on the mountain', v: 'close' }, { id: 'elias-kipper', is: 'her wall is his wall', v: 'no' }], day: { base: 'shop', evening: [['tavern', 2], ['home', 2]] },
+  ties: [{ id: 'corentin-kol', is: 'the man on the mountain', v: 'close' }, { id: 'gideon-kipper', is: 'her wall is his wall', v: 'no' }], day: { base: 'shop', evening: [['tavern', 2], ['home', 2]] },
   likes: { love: ['crop:edelweiss', 'crop:tomato'], like: ['veg', 'fruit', 'flower'], cold: ['fish'] },
   trades: [{ give: ['crop:tomato', 6], get: ['decor:planter-box', 1], perDay: 1, heart: 0, say: 'Six tomatoes. One box, wooden, was full of herring, now full of character. Air it.' }],
   favours: [{ ask: 'veg', say: 'Wanted: one vegetable. Any condition. Must not have eyes.', thanks: 'Received in good order. I am going to eat it with a door shut.' }], keepsake: 'decor:planter-box',
@@ -556,10 +556,10 @@ city({
     away: ['Missing: one visitor. Returned late, some denting. Accepted.'],
     gift: { love: ['He said those only grow where you could fall. Did you... no. Do not tell me that you got it in a shop.'], like: ['Fresh. Look at it. It has never been told what it weighs.'], cold: ['You have brought me a fish. I should like that put down in writing, with the date.'] },
     heart: ['You can stay while I take the apron off. Very few people have seen me without the apron. I am much the same.', 'If you hear the whistle go at the wrong time, come down to the gate. Do not bring anything. Only stand there, and be somebody they do not know.', 'He writes that he would like to see my cliff. There is a wall there. I have been to look at it from every side. I have even stood on the sink.', 'I have planted it. Hold it up to the light and you can read PILCHARD through the paint. I wrote and told him about the wall. It took one label. I put: what can you really see?'],
-    about: { 'corentin-kol': ['There is a man at Overfell who has been to the top forty times, and never says he was cold. I think that is odd. I should have mentioned the cold.'], 'elias-kipper': ['That is his smokehouse, there, where my horizon ought to be. He bangs on it when we sing. In time, I will say that for him.'] },
+    about: { 'corentin-kol': ['There is a man at Overfell who has been to the top forty times, and never says he was cold. I think that is odd. I should have mentioned the cold.'], 'gideon-kipper': ['That is his smokehouse, there, where my horizon ought to be. He bangs on it when we sing. In time, I will say that for him.'] },
     asleep: ['...head... tail... head...'], note: ['Out. If damaged, do not return to maker.'], leaving: ['Mind the step. It is not on the plan. Nothing here is on the plan.'] } });
 city({
-  id: 'elias-kipper', name: 'Elias Kipper', age: 72, trade: 'fish smoker', base: 'keeper', temper: 'blunt',
+  id: 'gideon-kipper', name: 'Gideon Kipper', age: 72, trade: 'fish smoker', base: 'keeper', temper: 'blunt',
   look: { animal: 'badger', coat: '#3c3a36', style: 'jumper', hat: 'cap', trim: '#8c4a34', prop: 'none' }, voice: { pitch: .62, pace: 3.8, grain: 'gravel' }, home: { town: 'wennaport', use: 'smokehouse', kind: 'over', room: 'kitchen', style: 'poor', plate: 'E. Kipper. The right one.', open: 'day' },
   belongings: [
     { at: 'counter', model: 'fish-plate', name: 'Two kippers', look: 'One is his. The other is his brother’s, from Orrinbridge, bought by post. They have cards against them: RIGHT, and WRONG. You look from one to the other for some time.', says: 'A blind man could tell! We had one in. He was wrong!' },
