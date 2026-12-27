@@ -61,7 +61,7 @@ function _gdigSquare(cx, cy, day) {
   if (_gdig.memo.size > 400) _gdig.memo.clear(); _gdig.memo.set(id, out); return out;
 }
 function _gdigTaken(key) { return !!_gdG().seen['gd.' + _gdToday() + '.' + key]; }
-function gardenDigOn() { return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && _gw.px < GARDEN_ROOM_X && _gdigLayer() === 0 && typeof gardenFarmGround === 'function' && gardenB2On() && gardenFun() !== 'off'; }
+function gardenDigOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && !_gw.boat && _gw.px < GARDEN_ROOM_X && _gdigLayer() === 0 && typeof gardenFarmGround === 'function' && gardenB2On() && gardenFun() !== 'off'; }
 function gardenDigSpots() {
   if (!gardenDigOn()) return _gdig.near = []; const now = performance.now(), N = GDIG.size, cx = Math.floor(_gw.px / N), cy = Math.floor(_gw.py / N), day = _gdToday(), k = cx + ',' + cy + day; if (k === _gdig.at && now - _gdig.nearT < 2500) return _gdig.near; _gdig.at = k; _gdig.nearT = now;
   let m = null; try { m = gardenHere(); } catch (e) { return _gdig.near; } if (!m || m.worldPending) return _gdig.near; const out = [], tell = !!m.rain.now || m.tod === 'dusk' || m.tod === 'dawn' || m.season === 'winter';
