@@ -53,12 +53,14 @@ V.spray = (o) => {
 /* ---------- a sheet over an edge ---------- */
 let sheetM = null;
 V.sheetMat = () => sheetM || (sheetM = patch(new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), { key: 'spsheet', noSnow: true, noPick: true, noRim: true, lampWrap: .8,
-  vDecl: 'attribute vec2 run; varying vec3 vRn; uniform float uIce;', vBegin: 'vRn = vec3(uv.x, run); transformed += normal * sin(run.x * 14. - uTime * 9. + uv.x * 3.) * .012 * min(1., run.x * 4.) * (1. - uIce);', fDecl: 'varying vec3 vRn; uniform float uIce; float shW = 0.;',
+  vDecl: 'attribute vec2 run; varying vec4 vRn; uniform float uIce;', vBegin: 'vRn = vec4(uv.x, run, uv.y); transformed += normal * sin(run.x * 14. - uTime * 9. + uv.x * 3.) * .012 * min(1., run.x * 4.) * (1. - uIce);', fDecl: `varying vec4 vRn; uniform float uIce; float shW = 0.; float icH(float x, float t){ return n2(vec2(x * .19, t * .020)) * .9 + n1(vec2(x * .47 + .3, t * .035)) * .55 + n2(vec2(x * 1.15, t * .06)) * .25; }`,
   fColor: `{ float x = vRn.x, t = vRn.y, tau = uTime - t, fr = smoothstep(.45, .6, uIce); if (fr > .5) tau = 0.;
     /* long threads: narrow across, drawn out along the fall; they keep their place across and run with the water */
     float a = n1(vec2(x * .42 + sin(t * 2.) * .02, tau * .36)), b = n2(vec2(x * .21 + .3, tau * .20 + .1)), c = n2(vec2(x * .55, tau * .55 + x * .3)), thr = smoothstep(.40, .66, a * .45 + b * .35 + c * .28), late = smoothstep(.04, .5, t);
     float gap = smoothstep(mix(-.1, .44, late), mix(.05, .60, late), b * .55 + a * .55 + (1. - late) * .2), ed = smoothstep(0., .22, vRn.z + (c - .5) * .25); shW = mix(.10, .85, thr * (.35 + .65 * late)); diffuseColor.rgb = mix(vec3(.13, .29, .31), vec3(.80, .875, .90), shW); diffuseColor.a = ed * mix(.58, .92, thr) * mix(1., gap, .8);
-    if (fr > .01) { float rib = n2(vec2(x * .30, t * .05)), ln = smoothstep(.35, .7, rib); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.42, .62, .72), vec3(.90, .95, .98), ln), fr); diffuseColor.a = mix(diffuseColor.a, ed * .93, fr); shW = mix(shW, .4, fr); } }`,
+    if (fr > .01) { /* frozen as it fell: columns grown together, dark between them, white at heart, ragged where they end */
+      float h0 = icH(x, t), h1 = icH(x + .035, t), sd = clamp((h1 - h0) * 7., -1., 1.), deep = smoothstep(.62, .95, h0), bub = n1(vec2(x * 1.7, vWp.y * .45)), kn = smoothstep(.55, .75, n2(vec2(x * .33 + .2, vWp.y * .23))); vec3 ic = mix(vec3(.10, .22, .30), vec3(.50, .70, .80), deep); ic = mix(ic, vec3(.84, .91, .96), smoothstep(.80, 1.12, h0 + (bub - .5) * .35) * .8 + kn * .25); ic *= 1. + sd * .42; float end = .80 + .34 * smoothstep(.6, 1.05, h0) - .12 * bub;
+      diffuseColor.rgb = mix(diffuseColor.rgb, ic, fr); diffuseColor.a = mix(diffuseColor.a, ed * smoothstep(end + .02, end - .02, vRn.w) * mix(.72, .97, deep), fr); shW = mix(shW, .25 + .5 * max(sd, 0.), fr); } }`,
   fLight: '{ vec3 vd = normalize(cameraPosition - vWp); outgoingLight += diffuseColor.rgb * (uSkyCol * .06 + uSunCol * .7 * pow(max(dot(-vd, uSunDir), 0.), 4.)) * mix(1., .25, uNight) * (.4 + .6 * shW); }' }));
 
 /* ---------- churned water ---------- */
