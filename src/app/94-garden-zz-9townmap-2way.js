@@ -5,13 +5,13 @@
      gardenMapTrip()          the journey you are on: { name, way, i, say } or null         gardenMapTripEnd(why)
    Nothing is teleported: you ride what your friends see you ride.
    ============================================================ */
-const GTM_FEET = 4.15;   // units a second on foot, corners and all
+const GTM_FEET = 3.3;   // units a second on foot, corners and all
 const _gtw = { free: null, comp: null, walk: new Map(), trip: null, t: 0, chip: null };
 /** The ground a foot may stand on, a cell each. */
 function _gtmFree() {
   if (_gtw.free) return _gtw.free; const S = _m6Data().full, n = GARDEN_WORLD.cols, F = new Uint8Array(n * n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const q = y * 2 * M6_N + x * 2; let c = 0; if (S[q] > 129) c++; if (S[q + 1] > 129) c++; if (S[q + M6_N] > 129) c++; if (S[q + M6_N + 1] > 129) c++; if (c > 1) F[y * n + x] = 1; } return (_gtw.free = F);
 }
-function _gtmFoot(x, y) { const F = _gtmFree(), n = GARDEN_WORLD.cols; let b = -1, d = 1e9; for (let r = 0; r < 7 && b < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const X = Math.floor(x) + i, Y = Math.floor(y) + j; if (X < 0 || Y < 0 || X >= n || Y >= n || !F[Y * n + X]) continue; const q = i * i + j * j; if (q < d) { d = q; b = Y * n + X; } } return b; }
+function _gtmFoot(x, y) { const F = _gtmFree(), n = GARDEN_WORLD.cols; let b = -1, d = 1e9; for (let r = 0; r < 12 && b < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const X = Math.floor(x) + i, Y = Math.floor(y) + j; if (X < 0 || Y < 0 || X >= n || Y >= n || !F[Y * n + X]) continue; const q = i * i + j * j; if (q < d) { d = q; b = Y * n + X; } } return b; }
 /** How far every cell is on foot from a spot, in twentieths of a unit (0: cannot be reached; 1: here). */
 function* _gtmFlood(from) {
   const F = _gtmFree(), n = GARDEN_WORLD.cols, D = new Int32Array(n * n); if (from < 0) return D; const B = Array.from({ length: 32 }, () => []); D[from] = 1; B[1].push(from); let left = 1, at = 1, k = 0; const S = [[1, 20], [-1, 20], [n, 16], [-n, 16], [n + 1, 26], [n - 1, 26], [-n + 1, 26], [-n - 1, 26]];
@@ -29,7 +29,7 @@ function* gardenMapWays(x, y) {
       let u = -1, b = end; for (let i = 0; i < N.length; i++) if (!done[i] && T[i] < b) { b = T[i]; u = i; } if (u < 0) break; done[u] = true; const n = N[u], t = T[u] + _gtmSecs(Z[n.f]); if (t < end) { end = t; last = u; }
       for (let v = 0; v < N.length; v++) {
         if (done[v] || v === u || !use(N[v].g)) continue; const m = N[v], w = T[u] + walk(n, m) + .5; if (w < T[v]) { T[v] = w; from[v] = { u, go: 'walk' }; } if (m.g !== n.g || m.s.id === n.s.id) continue; const far = Math.hypot(m.s.x - n.s.x, (m.s.y - n.s.y) * GTM_Z); let wait = 0, ride;
-        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _m6RideMid(n.g.r, false).T); ride += 1; } else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
+        if (n.g.r) { ride = cart.get(n.g.id); if (ride == null) cart.set(n.g.id, ride = _m6RideMid(n.g.r, false).T); ride += 4; }   // (and a moment to get on: nobody changes carts to save a second) else { const R = n.g.R, t0 = clock(R) + T[u]; wait = Math.max(0, R.due(n.i, t0)); ride = Math.max(far / 9, R.due(m.i, t0 + wait + 1.5) + 1.5); wait += 1; }
         if (T[u] + wait + ride < T[v]) { T[v] = T[u] + wait + ride; from[v] = { u, go: 'ride', wait, ride }; }
       }
     }
@@ -42,13 +42,13 @@ function* gardenMapWays(x, y) {
   const out = [], put = (w) => { if (w && !out.some(o => o.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join() === w.legs.map(l => l.go + (l.g ? l.g.id + l.b.id : '')).join())) out.push(w); }; put(best(() => true)); yield; put(best(() => false)); yield; for (const k of new Set(G.map(g => g.kind))) { put(best(g => g.kind === k)); yield; }
   out.sort((a, b) => a.secs - b.secs); const cap = out.length ? out[0].secs * 3 + 60 : 0; return out.filter((w, i) => i < 4 && (w.secs < cap || !w.by.length));
 }
-const gardenMapTime = (s) => (s < 50 ? 'under a minute' : s < 90 ? 'a minute' : Math.round(s / 60) + ' minutes');
+const gardenMapTime = (s) => { if (s < 15) return 'a few steps'; if (s < 95) return Math.round(s / 10) * 10 + ' seconds'; const m = Math.round(s / 30) / 2; return Math.floor(m) + (m % 1 ? ' and a half' : '') + ' minutes'; };
 /** 'Walk to Market Square, tram to East Gate, then walk.' */
 function gardenMapWaySay(w) {
-  const L = [], verb = { train: 'train', tram: 'tram', steamer: 'steamer', ferry: 'ferry', cable: 'cable car', cart: 'carter', 'ferry-raft': 'boat' }; for (let i = 0; i < w.legs.length; i++) { const l = w.legs[i], end = i === w.legs.length - 1; if (l.go === 'walk') { if (l.secs < 6 && w.legs.length > 1) continue; L.push(end ? (w.legs.length > 1 ? 'walk the rest' : 'walk all the way') : 'walk to ' + _gtmStopAt(w.legs[i + 1])); } else L.push('the ' + verb[l.g.kind] + ' to ' + _gtmStopName(l.g, l.b).replace(/^.* to /, '')); }
+  const L = [], verb = { train: 'train', tram: 'tram', steamer: 'steamer', ferry: 'ferry', cable: 'cable car', cart: 'carter', 'ferry-raft': 'boat' }; for (let i = 0; i < w.legs.length; i++) { const l = w.legs[i], end = i === w.legs.length - 1; if (l.go === 'walk') { if (l.secs < 6 && w.legs.length > 1) continue; L.push(end ? (w.legs.length > 1 ? 'walk the rest' : 'walk all the way') : 'walk to ' + _gtmStopAt(w.legs[i + 1])); } else L.push(l.g.kind === 'ferry-raft' ? 'cross over' : 'the ' + verb[l.g.kind] + ' to ' + (l.g.r ? gardenMapNear(l.b.x, l.b.y).replace(/^near /, '') : _gtmStopName(l.g, l.b))); }
   const s = L.length > 1 ? L.slice(0, -1).join(', ') + ', then ' + L[L.length - 1] : L[0] || 'You are there'; return s[0].toUpperCase() + s.slice(1);
 }
-const _gtmStopAt = (l) => (!l || l.go !== 'ride' ? 'the next stop' : l.g.r ? 'the ' + (l.g.kind === 'cart' ? 'carter' : 'boat') : _gtmStopName(l.g, l.a));
+const _gtmStopAt = (l) => (!l || l.go !== 'ride' ? 'the next stop' : l.g.r ? (l.g.kind === 'cart' ? 'the carter' : l.g.name) : _gtmStopName(l.g, l.a));
 
 /* ---------- going ---------- */
 function gardenMapTrip() { return _gtw.trip; }

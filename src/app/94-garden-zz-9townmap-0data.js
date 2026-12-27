@@ -55,7 +55,7 @@ function gardenMapRides() {
   if (typeof gardenRides === 'function') for (const r of gardenRides()) if (GTM_RIDE[r.kind]) out.push({ id: r.id, kind: r.kind, name: r.name, r, stops: [{ id: 'a', x: r.a[0], y: r.a[1] }, { id: 'b', x: r.b[0], y: r.b[1] }] }); return out;
 }
 function _gtmStopName(g, s) {
-  if (s.name && s.name !== g.name) return s.name; const T = (q) => gardenMapNear(q.x, q.y).replace(/^near /, ''), up = (n) => n[0].toUpperCase() + n.slice(1); if (g.r) return up(g.name) + ' to ' + T(g.stops.find(q => q !== s)); return T(s) + ' ' + GTM_RIDE[g.kind][0];
+  if (s.name && s.name !== g.name) return s.name; const T = (q) => gardenMapNear(q.x, q.y).replace(/^near /, ''), up = (n) => n[0].toUpperCase() + n.slice(1); if (g.r) return g.kind === 'cart' ? up(g.name) + ' to ' + T(g.stops.find(q => q !== s)) : up(g.name); return T(s) + ' ' + GTM_RIDE[g.kind][0];
 }
 function _gtmWorld() {   // what never changes while the page is open (but for the rides, which come with the 3D world)
   const n = typeof _ride !== 'undefined' ? _ride.rides.size : 0; if (_gtm.places && _gtm.placesN === n) return _gtm.places; _gtm.placesN = n; const out = _gtm.places = [], C = _gtmCity(), D = _gtmData(), had = new Set();
