@@ -13,9 +13,11 @@ export function groundPlan(M, C) {
   const T = groundFromCity(C), near = new Uint8Array(G.n * G.n); for (const c of D.crossings) G.line(c.line, c.w / 2 + 1.2, k => { near[k] = 1; });
   return { ways: [...ways, ...T.ways], areas: [...areas, ...T.areas], feet, spots: [...spots, ...T.spots], lines: [], flights: T.flights, skip: k => near[k], water: k => Math.min(D.fd[k], D.sea[k]) };
 }
+/** Setts in fans belong on level ground: a street that climbs is laid in straight courses (10-land.js tells the two by the number of the bond). */
+function straightUphill(plan, at) { const rows = []; for (let b = 1; b < 254; b++) if ((b + 1) * .6180340 % 1 < .42) rows.push(b); let q = 0; for (const w of plan.ways) { if (w.surface !== 'setts') continue; const L = w.line, P = []; let len = 0; for (let i = 0; i < L.length; i++) { if (i) len += Math.hypot(L[i][0] - L[i - 1][0], (L[i][1] - L[i - 1][1]) * ZS); P.push([len, at(L[i][0], L[i][1])]); } let g = 0; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const d = P[j][0] - P[i][0]; if (d >= 1.5 || i === 0 && j === P.length - 1 && d > .5) { g = Math.max(g, Math.abs(P[j][1] - P[i][1]) / d); break; } } if (g > .05) w.bond = rows[q++ * 7 % rows.length]; } }
 /** Everything of the ground that goes into the .bin: { H: the heights to store, parts, sizes, flights, planks }. The map's JSON must not depend on it. */
 export function groundOf(M, C) {
-  const { D } = M, { G } = D, plan = groundPlan(M, C), B = bakeGround(G, plan), H = Float32Array.from(D.H), at = (x, y) => G.at(D.H, x, y), F = [...plan.flights];
+  const { D } = M, { G } = D, plan = groundPlan(M, C), at = (x, y) => G.at(D.H, x, y); straightUphill(plan, at); const B = bakeGround(G, plan), H = Float32Array.from(D.H), F = [...plan.flights];
   for (const w of plan.ways) if (w.of && w.of.steps && w.of.s !== 'turf') for (const f of flights(w.of, at, { skip: (x, y) => plan.skip(G.idx(x, y)) || D.inCity[G.idx(x, y)] })) F.push({ ...f, half: Math.min(...w.half) - .04, laid: w.surface !== 'earth' ? 1 : 0 });
   shapeGround(G, H, B, F, k => plan.skip(k) || D.deck[k]); const P = packGround(G, B, at), r = v => +v.toFixed(2);
   return { H, B, plan, ...P, planks: plan.ways.filter(w => w.surface === 'boards' && !(w.of && /laid/.test(w.of.s || ''))).map(w => ({ w: r(Math.max(...w.half) * 2), pts: w.line.map(p => p.slice(0, 2).map(r)) })), flights: F.map(f => ({ w: r(f.half * 2), n: f.n, laid: f.laid, pts: f.pts.map(p => p.map(r)) })) };
