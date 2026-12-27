@@ -35,7 +35,8 @@ V.crimeAt = (back, mark) => { const q = V.storyRooms && V.storyRooms(back) ? V.s
 
 /* ---------- the ones on the street ---------- */
 const B = new Map(); let madeAt = -9, lamps = null, lampKey = '';
-const cap = () => { const g = V.gfx && V.gfx.at; return g === 'low' ? 5 : g === 'medium' ? 8 : 12; };
+const LIM = { low: [4, 1], medium: [6, 2], high: [9, 3], ultra: [12, 5] }, lim = () => LIM[V.gfx && V.gfx.at] || LIM.high;   // (whole bodies, shadows of them; the city's own people have a budget beside this one: 67c-city-streets.js)
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere(new THREE.Vector3(), 1.4);
 function drop(id) { const r = B.get(id); if (r) { r.a.remove(); B.delete(id); } }
 /** The red lamps: one on an iron post by each of the doors that have one, lit from dusk. */
 function posts() {
@@ -45,9 +46,13 @@ function posts() {
 }
 V.parts.push({ name: 'crime-street', build() { for (const id of [...B.keys()]) drop(id); lamps = null; lampKey = ''; }, frame(dt, t) {
   if (typeof crStreetList !== 'function' || typeof _gw === 'undefined' || !V.playing) return; const T = V.story, R = typeof _usp !== 'undefined' ? _usp.R : null, inSet = T && T.on && T.on() && R && R.world && V.storyRooms && V.storyRooms(R.back); if (inSet) { for (const r of B.values()) r.a.root.visible = false; return; }
-  if (Math.floor(t * .5) !== Math.floor((t - dt) * .5) && V.mayTake('crime', 4)) { const t0 = performance.now(); posts(); V.took(t0); } const f = U.uFocus.value, reach = 24 + S.cam.dist, L = crStreetList().map(s => ({ s, d: Math.hypot(s.x - f.x, s.y * ZS - f.z) - (s.task ? 99 : 0) })).filter(q => q.d < reach).sort((a, b) => a.d - b.d).slice(0, cap()), on = new Set(); const talk = typeof _wd !== 'undefined' && _wd.talk ? _crTalkingTo : '';
+  if (Math.floor(t * .5) !== Math.floor((t - dt) * .5) && V.mayTake('crime', 4)) { const t0 = performance.now(); posts(); V.took(t0); } const f = U.uFocus.value, reach = 24 + S.cam.dist, L = crStreetList().map(s => ({ s, d: Math.hypot(s.x - f.x, s.y * ZS - f.z) - (s.task ? 99 : 0) })).filter(q => q.d < reach).sort((a, b) => a.d - b.d).slice(0, lim()[0]), on = new Set(), shade = lim()[1], cam = S.camera; let n = 0; _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); const talk = typeof _wd !== 'undefined' && _wd.talk ? _crTalkingTo : '';
   for (const { s } of L) { on.add(s.id); let r = B.get(s.id); if (!r) { if (t - madeAt < .5 || !V.mayTake('crime', 4)) continue; const t0 = performance.now(); madeAt = t; try { r = { a: new V.Actor(V.folkSpec('person', null, s.who)), yaw: s.yaw }; } catch (e) { console.warn('[crime 3D]', s.who, e); r = { a: null }; } V.took(t0); if (!r.a) continue; B.set(s.id, r); }
-    const near = Math.hypot(s.x - _gw.px, s.y - _gw.py) < 2.6, w = s.dir != null ? s.dir : near || talk === s.id ? Math.atan2(_gw.px - s.x, (_gw.py - s.y) * ZS) : s.yaw; let d = w - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += d * (1 - Math.exp(-dt * 6)); let p = talk === s.id ? 'talk' : s.speed ? 'idle' : s.now || s.pose || 'idle'; if (!V.POSES[p]) p = 'idle'; r.a.root.visible = !(R && R.world && (R.cast.has(s.who) || Math.hypot(s.x - _gw.px, s.y - _gw.py) < 0)); r.a.set({ x: s.x, y: s.y, yaw: r.yaw, speed: s.speed || 0, pose: p }); r.a.frame(dt, t); }
+    const near = Math.hypot(s.x - _gw.px, s.y - _gw.py) < 2.6, w = s.dir != null ? s.dir : near || talk === s.id ? Math.atan2(_gw.px - s.x, (_gw.py - s.y) * ZS) : s.yaw; let d = w - r.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); r.yaw += d * (1 - Math.exp(-dt * 6)); let p = talk === s.id ? 'talk' : s.speed ? 'idle' : s.now || s.pose || 'idle'; if (!V.POSES[p]) p = 'idle'; const a = r.a; r.i = r.i == null ? on.size : r.i; if (r.h == null || (V.frame + r.i * 5) % (s.speed ? 2 : 23) === 0 || Math.hypot(s.x - r.hx, s.y - r.hy) > .6) { r.h = V.stand(s.x, s.y); r.hx = s.x; r.hy = s.y; }
+    // nobody moves who is not in the picture; those far off move every second or third frame, as the city's own people do
+    _sp.center.set(s.x, r.h + .65, s.y * ZS); const show = _fr.intersectsSphere(_sp) && !(R && R.world && R.cast.has(s.who)); a.root.visible = show; if (!show) { r.out = 1; r.owe = 0; continue; }
+    const cd = Math.hypot(cam.position.x - s.x, cam.position.z - s.y * ZS, cam.position.y - r.h), every = cd > 17 ? 3 : cd > 10 ? 2 : 1; if (a.mesh) a.mesh.castShadow = n++ < shade; if (every > 1 && !r.out && talk !== s.id && (V.frame + r.i) % every) { r.owe = (r.owe || 0) + dt; if (s.speed) a.root.position.set(s.x, r.h, s.y * ZS); continue; }
+    const D = dt + (r.owe || 0); r.owe = 0; if (r.out) { a.yaw = r.yaw; a.gy = r.h; } a.set({ x: s.x, y: s.y, yaw: r.yaw, speed: s.speed || 0, pose: p, ground: r.h }); if (r.out) { r.out = 0; if (!s.speed) for (let i = 0; i < 3; i++) a.frame(.1, t); } a.frame(D, t); }
   for (const id of [...B.keys()]) if (!on.has(id)) drop(id);
 } });
 }
