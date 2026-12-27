@@ -12,13 +12,13 @@
 {
 const ST = V.street = { K: {}, live: [], shapes: new Map(), pages: [], jobs: [], made: 0 };
 const h32 = (t) => { let h = 2166136261; t = String(t); for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h ^ (h >>> 13)) >>> 0; };
-/* what a piece is made of: [how it shines, how strongly its surface shows, which surface: 0 wood, .33 stone, .66 cloth, 1 hammered metal] */
-const STUFF = ST.stuff = { wood: [.14, .9, 0], paint: [.42, .34, 0], enamel: [.55, .16, 1], iron: [.5, .3, 1], brass: [.8, .22, 1], stone: [.1, .9, .33], clay: [.16, .5, .33], glaze: [.6, .1, .33], cloth: [0, .8, .66], straw: [.05, 1, 0], glass: [.55, 0, 1], food: [.3, .25, .33], wet: [1, .3, .33], paper: [.05, .1, .33], snow: [.2, .5, .33] };
+/* what a piece is made of: [its surface in KIT's pictures (21-detail.js), how strongly it shows, how much more it shines than that surface] */
+const STUFF = ST.stuff = { wood: ['timber', .9, 0], paint: ['paint', .5, .08], enamel: ['smooth', .6, .34], iron: ['iron', .55, .1], brass: ['brass', .8, .2], stone: ['stone', .9, 0], clay: ['terracotta', .9, 0], glaze: ['smooth', .6, .42], cloth: ['cloth', .7, 0], straw: ['basket', .8, 0], glass: ['smooth', .3, .5], food: ['smooth', .8, .12], wet: ['smooth', .4, .75], paper: ['plain', 1, 0], snow: ['plain', 1, 0] };
 const _v = new THREE.Vector3(), _M = new THREE.Matrix4(), _C = new THREE.Color(), _D = new THREE.Color('#6d6656'), _F = new THREE.Frustum(), _B = new THREE.Sphere();
 
 /* ---------- the kit, taught what a street needs ---------- */
 class SKit extends V.Kit {
-  constructor(seed, l) { super(seed); this.l = l || 0; this.vary = .035; this.shade = .14; this.WV = []; this.FN = []; this.UV = []; this.CR = []; this.stuff = 'wood'; this.min = [0, .05, .17][this.l]; this.wv = null; }
+  constructor(seed, l) { super(seed); this.l = l || 0; this.vary = .035; this.shade = .14; this.WV = []; this.FN = []; this.CR = []; this.stuff = 'wood'; this.min = [0, .05, .17][this.l]; this.wv = null; }
   /** Everything in fn is made of this stuff. */
   as(m, fn) { const w = this.stuff; this.stuff = m; fn(this); this.stuff = w; return this; }
   /** Only at the levels of detail from a to b. */
@@ -26,9 +26,8 @@ class SKit extends V.Kit {
   near(fn) { return this.at(0, 0, fn); }
   raw(pos, nor, idx, c, o) {
     o = o || {}; if (this.min && !o.keep) { let a = 1e9, b = 1e9, d = 1e9, e = -1e9, f = -1e9, g = -1e9; for (let i = 0; i < pos.length; i += 3) { a = Math.min(a, pos[i]); e = Math.max(e, pos[i]); b = Math.min(b, pos[i + 1]); f = Math.max(f, pos[i + 1]); d = Math.min(d, pos[i + 2]); g = Math.max(g, pos[i + 2]); } if (Math.hypot(e - a, f - b, g - d) * (o.s || 1) * Math.max(o.sx || 1, o.sy || 1, o.sz || 1) < this.min) { this.R(); return this; } }
-    const st = this.P.length, n = pos.length / 3; super.raw(pos, nor, idx, c, o); const S = STUFF[o.m || this.stuff] || STUFF.wood, r0 = h32(st + ',' + n) % 997 / 997;
-    let hi = [-1e9, -1e9, -1e9], lo = [1e9, 1e9, 1e9]; for (let i = 0; i < pos.length; i++) { const q = i % 3; if (pos[i] > hi[q]) hi[q] = pos[i]; if (pos[i] < lo[q]) lo[q] = pos[i]; } const L = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], ax = o.along != null ? o.along : L[0] >= L[1] && L[0] >= L[2] ? 0 : L[1] >= L[2] ? 1 : 2, p = (ax + 1) % 3, q = (ax + 2) % 3, s = o.s || 1;
-    const w = this.wv; for (let i = 0; i < n; i++) { this.UV.push(pos[i * 3 + ax] * s + r0 * 7, (pos[i * 3 + p] + pos[i * 3 + q] * .83) * s + r0 * 3); this.FN.push(o.gloss == null ? S[0] : o.gloss, o.grain == null ? S[1] : o.grain, S[2], o.dry ? 1 : 0); if (w) { const k = clamp(w.top == null ? 1 : (w.top - this.P[st + i * 3 + 1]) / (w.len || 1), 0, 1), e = w.pow ? Math.pow(k, w.pow) : k; this.WV.push(w.d[0] * e, w.d[1] * e, w.d[2] * e, w.ph || 0); } else this.WV.push(0, 0, 0, 0); this.CR.push(w && w.keep ? 1 : 0); }
+    const S = STUFF[o.m || this.stuff] || STUFF.wood, st = this.P.length, n = pos.length / 3, ho = this._how, tube = o._tube || o._ring; if (S[0] === 'cloth' && !tube) this._how = 'cloth'; super.raw(pos, nor, idx, c, Object.assign({}, o, { surf: o.surf || S[0], rough: o.rough == null ? S[1] : o.rough })); this._how = ho;
+    const w = this.wv; for (let i = 0; i < n; i++) { this.FN.push(o.gloss == null ? S[2] : o.gloss, 0, 0, o.dry ? 1 : 0); if (w) { const k = clamp(w.top == null ? 1 : (w.top - this.P[st + i * 3 + 1]) / (w.len || 1), 0, 1), e = w.pow ? Math.pow(k, w.pow) : k; this.WV.push(w.d[0] * e, w.d[1] * e, w.d[2] * e, w.ph || 0); } else this.WV.push(0, 0, 0, 0); this.CR.push(w && w.keep ? 1 : 0); }
     return this;
   }
   /** Everything in fn hangs from height top and moves in the wind: d = how far its foot goes [x, y, z] (at most .5), len = from top to foot, ph = its own beat 0..1. */
@@ -70,7 +69,7 @@ class SKit extends V.Kit {
     yield 0; yield* this.soften(q.ao == null ? .6 : q.ao); void N; yield 0;
     const g = new THREE.BufferGeometry(), u16 = new Uint16Array(n * 4), n8 = new Int8Array(n * 4), w8 = new Int8Array(n * 4), f8 = new Uint8Array(n * 4), lim = (v) => Math.max(-127, Math.min(127, Math.round(v * 127)));
     for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) { u16[i * 4 + c] = Math.min(65535, Math.max(0, C[i * 3 + c] * 65535)); n8[i * 4 + c] = lim(N[i * 3 + c]); w8[i * 4 + c] = lim(this.WV[i * 4 + c] * 2); f8[i * 4 + c] = this.FN[i * 4 + c] * 255; } u16[i * 4 + 3] = 65535; w8[i * 4 + 3] = this.WV[i * 4 + 3] === 1 ? 127 : lim(this.WV[i * 4 + 3] * .9); f8[i * 4 + 3] = clamp(this.FN[i * 4 + 3], 0, 1) * 255; }
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(u16, 4, true)); g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(this.G), 1)); g.setAttribute('wave', new THREE.BufferAttribute(w8, 4, true)); g.setAttribute('fin', new THREE.BufferAttribute(f8, 4, true)); g.setAttribute('guv', new THREE.BufferAttribute(new Float32Array(this.UV), 2)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new THREE.BufferAttribute(n8, 4, true)); g.setAttribute('color', new THREE.BufferAttribute(u16, 4, true)); g.setAttribute('glow', new THREE.BufferAttribute(new Float32Array(this.G), 1)); g.setAttribute('wave', new THREE.BufferAttribute(w8, 4, true)); g.setAttribute('fin', new THREE.BufferAttribute(f8, 4, true)); const S4 = this.S4 || []; while (S4.length < n * 4) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(Int16Array.from(S4, v => clamp(v, -32767, 32767)), 4)); g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(this.I) : new Uint16Array(this.I), 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
   /** The soft dark where things meet, and which corners have a roof over them (no snow lies there): looked up once in a coarse grid of what is solid. */
   *soften(amt) {
@@ -83,9 +82,9 @@ class SKit extends V.Kit {
 }
 ST.Kit = SKit;
 
-/* ---------- one surface for all of it: grain, pits, weave and hammer marks from one small picture, a shine that depends on the stuff, snow that knows a roof ---------- */
-const V_DECL = 'attribute float glow; varying float vGlow; attribute vec4 wave, fin; attribute vec2 guv; varying vec4 vFin; varying vec2 vGuv; varying float vSnowy;';
-const V_BEGIN = `vGlow = glow; vFin = fin; vGuv = guv; vSnowy = step(.99, wave.w);
+/* ---------- one material for all of it: KIT's surfaces, and what a street needs besides: wind, a shine of its own, snow that swells and knows a roof, light through an awning ---------- */
+const V_DECL = 'attribute vec4 wave, fin; varying vec4 vFin; varying float vSnowy;';
+const V_BEGIN = `vFin = fin; vSnowy = step(.99, wave.w);
   #ifdef USE_BATCHING
     vec3 wo = batchingMatrix[3].xyz;
   #elif defined(USE_INSTANCING)
@@ -94,15 +93,12 @@ const V_BEGIN = `vGlow = glow; vFin = fin; vGuv = guv; vSnowy = step(.99, wave.w
     vec3 wo = modelMatrix[3].xyz;
   #endif
   if (vSnowy > .5) transformed += wave.xyz * .5 * uSnow; else if (dot(wave.xyz, wave.xyz) > 1e-6) { float wq = uTime * 1.9 + dot(wo.xz, vec2(1.7, 2.3)) + wave.w * 14.; transformed += wave.xyz * .5 * (sin(wq) * .62 + sin(wq * 2.27 + 1.) * .3) * (.3 + uGust); }`;
-const F_DECL = 'varying float vGlow; varying vec4 vFin; varying vec2 vGuv; varying float vSnowy; float sGr; float sPile;' + V.GLSL_HOLE;
-const F_COLOR = `${V.HOLE_CUT} { float ty = vFin.z; vec3 g3 = ty < .16 ? vec3(texture2D(tNoise, vGuv * vec2(.22, 2.1)).g, texture2D(tNoise, vGuv * vec2(.05, .55) + .3).r, 0.) : ty < .5 ? vec3(texture2D(tNoise, vGuv * 1.35).g, texture2D(tNoise, vGuv * .45).r, 0.) : ty < .84 ? vec3(.5 + .25 * (sin(vGuv.x * 260.) * sin(vGuv.y * 260.)) / (1. + 260. * 60. * dot(fwidth(vGuv), fwidth(vGuv))), texture2D(tNoise, vGuv * .4).r, 0.) : vec3(texture2D(tNoise, vGuv * 2.6).g, texture2D(tNoise, vGuv * .6).r, 0.);
-    sGr = (g3.x - .5) * vFin.y; diffuseColor.rgb *= 1. + sGr * (ty < .16 ? .85 : .5) + (g3.y - .5) * .28 * vFin.y; if (ty > .84) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.13, .058, .028), smoothstep(.62, .8, g3.y) * vFin.y * .55);
-    if (vSnowy > .5 && uSnow < .02) discard; sPile = max(vSnowy, smoothstep(.42, .72, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .5) * (1. - vFin.w) * .9) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86, .9, .97), sPile); }`;
+const F_AFTER = `v3Sp = max(v3Sp, vFin.x); v3Sh = mix(v3Sh, 46., step(.2, vFin.x)); v3Rf = max(v3Rf, vFin.x * .4);
+  if (vSnowy > .5) { if (uSnow < .02) discard; diffuseColor.rgb = vec3(.80, .85, .94) * (.95 + .1 * n1(vWp.xz * .3)); v3Sp = .08; v3Rf = 0.; }`;
 /* (what lies under an awning is lit through the cloth and off the street) */
-const F_LIGHT = 'outgoingLight += diffuseColor.rgb * (vGlow * (.22 + 2.7 * uNight) + min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight));';
-const F_SHINE = `{ vec3 bx = dFdx(-vViewPosition), by = dFdy(-vViewPosition), r1 = cross(by, normal), r2 = cross(normal, bx); float dt = dot(bx, r1), hh = sGr * .011 * (1. - sPile); vec3 gd = sign(dt) * (dFdx(hh) * r1 + dFdy(hh) * r2); normal = normalize(abs(dt) * normal - gd); }
-  specularStrength = max(vFin.x, uWet * .45 * (1. - vFin.w)) * (1. - .8 * sPile) * (.75 + sGr);\n`;
-const surface = (key) => { const m = V.patch(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 34, specular: '#777266' }), { key, noSnow: true, vDecl: V_DECL, vBegin: V_BEGIN, fDecl: F_DECL, fColor: F_COLOR, fLight: F_LIGHT }), b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_phong_fragment>', F_SHINE + '#include <lights_phong_fragment>'); }; return m; };
+const F_LIGHT = 'outgoingLight += diffuseColor.rgb * min(vFin.w, 1.) * step(vGlow, .01) * mix(vec3(.2, .17, .13), vec3(.012), uNight);';
+const SNOWS = 'if (uSnow > .004 && low > .5) {';
+const surface = (key) => { const m = V.detail.mat(key, { vDecl: V_DECL, vBegin: V_BEGIN, fDecl: 'varying vec4 vFin; varying float vSnowy;' + V.GLSL_HOLE, fColor: V.HOLE_CUT, fAfter: F_AFTER, fLight: F_LIGHT, glow: '.22 + 2.7 * uNight' }), b = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { b(s, r); if (!s.fragmentShader.includes(SNOWS)) console.warn('[street] the snow line in 21-detail.js has changed'); s.fragmentShader = s.fragmentShader.replace(SNOWS, 'if (uSnow > .004 && low > .5 && vFin.w < .5) {'); }; return m; };
 /** For the pages, for a mesh of its own (a clock's hand, a crane's arm), and a stand-in nobody sees: its shape is what feet, seats and rays meet. */
 V.mats.street = surface('street'); V.mats.streetOne = surface('street-one'); V.mats.ghost = new THREE.MeshBasicMaterial({ visible: false });
 
@@ -118,7 +114,7 @@ ST.own = () => { for (const K of Object.values(ST.K)) { V.MODELS[K.id] = K.model
 const wOf = (K, o) => (K.span && o.w ? Math.round(o.w * 10) / 10 : K.w), keyOf = (K, o) => K.id + '|' + (K.v ? ((o.v || 0) % K.v + K.v) % K.v : 0) + '|' + (K.n > 1 ? h32(o.id || o.seed || '') % K.n : 0) + '|' + (K.span ? wOf(K, o) : '') + '|' + (K.named ? o.name || '' : '');
 const make = (K, o, l) => { const key = keyOf(K, o), k = new SKit(key, l); k.key = key; K.fn(k, { w: wOf(K, o), d: K.d, h: K.h, v: K.v ? ((o.v || 0) % K.v + K.v) % K.v : 0, n: K.n > 1 ? h32(o.id || o.seed || '') % K.n : 0, name: o.name || '', id: K.id }); return k; };
 /** A finished street shape poured into a plain kit (rooms, hands, cards). */
-const into = (k, s) => { const base = k.P.length / 3, nm = new THREE.Matrix3().getNormalMatrix(k.m); for (let i = 0; i < s.P.length; i += 3) { _v.set(s.P[i], s.P[i + 1], s.P[i + 2]).applyMatrix4(k.m); k.P.push(_v.x, _v.y, _v.z); _v.set(s.N[i], s.N[i + 1], s.N[i + 2]).applyMatrix3(nm).normalize(); k.N.push(_v.x, _v.y, _v.z); k.C.push(s.C[i], s.C[i + 1], s.C[i + 2]); } for (const g of s.G) k.G.push(g); for (let i = 0; i < s.I.length; i += 3) if (s.WV[s.I[i] * 4 + 3] !== 1) k.I.push(base + s.I[i], base + s.I[i + 1], base + s.I[i + 2]); if (k instanceof SKit) { for (const v of s.WV) k.WV.push(v); for (const v of s.FN) k.FN.push(v); for (const v of s.UV) k.UV.push(v); for (const v of s.CR) k.CR.push(v); } else if (k.S4 && s.S4) for (const v of s.S4) k.S4.push(v); };
+const into = (k, s) => { const base = k.P.length / 3, nm = new THREE.Matrix3().getNormalMatrix(k.m); for (let i = 0; i < s.P.length; i += 3) { _v.set(s.P[i], s.P[i + 1], s.P[i + 2]).applyMatrix4(k.m); k.P.push(_v.x, _v.y, _v.z); _v.set(s.N[i], s.N[i + 1], s.N[i + 2]).applyMatrix3(nm).normalize(); k.N.push(_v.x, _v.y, _v.z); k.C.push(s.C[i], s.C[i + 1], s.C[i + 2]); } for (const g of s.G) k.G.push(g); for (let i = 0; i < s.I.length; i += 3) if (s.WV[s.I[i] * 4 + 3] !== 1) k.I.push(base + s.I[i], base + s.I[i + 1], base + s.I[i + 2]); if (k instanceof SKit) { for (const v of s.WV) k.WV.push(v); for (const v of s.FN) k.FN.push(v); for (const v of s.CR) k.CR.push(v); } else if (k.S4 && s.S4) for (const v of s.S4) k.S4.push(v); };
 const geoIn = function* (K, o, l) { const k = make(K, o, l); ST.made++; yield 0; return yield* k.slices({ key: k.key, bend: K.bend, age: K.age, ao: l > 1 ? .35 : K.ao, wall: K.wall }); }, whole = (it) => { for (;;) { const s = it.next(); if (s.done) return s.value; } };
 /** A moving part of a street kind, its origin at its hinge: part([x, y, z], { spin, sway, use, frame, name }, k => ...). */
 ST.part = (at, more, fn, q) => { const k = new SKit('part', 0); fn(k); const m = new THREE.Mesh(k.done(Object.assign({ key: 'part', bend: 0, age: .3 }, q)), V.mats.streetOne); m.castShadow = m.receiveShadow = true; return Object.assign({ mesh: m, at }, more); };
