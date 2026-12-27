@@ -83,6 +83,14 @@ GLSL_COMMON = V.GLSL = GLSL_COMMON.replace(/float cloudShade\(vec2 p\)\{[^\n]*\}
 const Q = { cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), geo: null, mesh: null, sc: null };
 function bake(rt, mat, layer) { const r = S.r, was = r.getRenderTarget(), ac = r.autoClear, tm = r.toneMapping; if (!Q.mesh) { Q.geo = new THREE.PlaneGeometry(2, 2); Q.mesh = new THREE.Mesh(Q.geo, mat); Q.mesh.frustumCulled = false; Q.sc = new THREE.Scene(); Q.sc.add(Q.mesh); } Q.mesh.material = mat; r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt, layer || 0); r.render(Q.sc, Q.cam); r.setRenderTarget(was); r.autoClear = ac; r.toneMapping = tm; }
 SKY.bake = bake;
+/* Their programs are long ones: each is asked for at once and made to one side, and the picture is painted when its program is there. */
+const JOBS = [];
+function bakeSoon(rt, m, go) {
+  JOBS.push({ m, go: go || (() => bake(rt, m)), t: performance.now() }); if (!Q.mesh) { Q.geo = new THREE.PlaneGeometry(2, 2); Q.mesh = new THREE.Mesh(Q.geo, m); Q.mesh.frustumCulled = false; Q.sc = new THREE.Scene(); Q.sc.add(Q.mesh); } Q.mesh.material = m;
+  const r = S.r, was = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.compile(Q.sc, Q.cam); r.setRenderTarget(was); r.toneMapping = tm;
+}
+/** Paint what can be painted now (one thing, or all that is ready). True when nothing is left: by day the stars and the moon may come later. */
+V.skyIn = (all) => { while (JOBS.length) { const j = JOBS[0], p = S.r.properties.get(j.m).currentProgram; if (p && !p.isReady() && performance.now() - j.t < 15000) break; JOBS.shift(); j.go(); if (!all) break; } return G.ready && (!JOBS.length || U.uNight.value < .2); };
 const paint = (f, u) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: f, uniforms: u || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 const flat = (n, o) => { const t = new THREE.WebGLRenderTarget(n, n, Object.assign({ depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o)); t.texture.colorSpace = THREE.NoColorSpace; return t; };
 const NOISE = `
@@ -114,15 +122,16 @@ const CLOUD = `precision highp sampler3D; varying vec2 vUv; ${GLSL_SKYLIB} unifo
     float hz = smoothstep(.0, .05, d.y); C *= hz; T = mix(1., T, hz); gl_FragColor = vec4(C, T); }`;
 const G = SKY.gpu = { ready: false };
 function makeOnce() {
-  if (G.ready) return; G.ready = true; const half = { type: THREE.HalfFloatType };
+  JOBS.length = 0; const half = { type: THREE.HalfFloatType };
   // where the clouds stand: r how much there, g how tall they grow, b the high streaks
   G.wx = flat(512, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: 4 });
-  bake(G.wx, paint(NOISE + `varying vec2 vUv; void main(){ vec3 p = vec3(vUv, .37); float a = fgrad(p, 3) * 1.05 + .5, w = fcell(p, 5), r = clamp(mix(a, a * .55 + w * .62, .6), 0., 1.); r = smoothstep(.16, .92, r); float g = clamp(fgrad(p + .3, 4) * 1.4 + .5, 0., 1.); vec3 q = p + .06 * vec3(grad(p, 7), grad(p + .5, 7), 0.); float b = clamp(fgrad(q, 9) * 1.5 + .5, 0., 1.); gl_FragColor = vec4(r, g, b, 1.); }`)); U.tSkWx.value = G.wx.texture;
+  bakeSoon(G.wx, paint(NOISE + `varying vec2 vUv; void main(){ vec3 p = vec3(vUv, .37); float a = fgrad(p, 3) * 1.05 + .5, w = fcell(p, 5), r = clamp(mix(a, a * .55 + w * .62, .6), 0., 1.); r = smoothstep(.16, .92, r); float g = clamp(fgrad(p + .3, 4) * 1.4 + .5, 0., 1.); vec3 q = p + .06 * vec3(grad(p, 7), grad(p + .5, 7), 0.); float b = clamp(fgrad(q, 9) * 1.5 + .5, 0., 1.); gl_FragColor = vec4(r, g, b, 1.); }`)); U.tSkWx.value = G.wx.texture;
   const N = 64; G.n3 = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat }); { const t = G.n3.texture; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; }
   const m3 = paint(NOISE + `varying vec2 vUv; uniform float z; float rm(float v, float a, float b, float c, float d){ return c + (v - a) / (b - a) * (d - c); } void main(){ vec3 p = vec3(vUv, z); float g = clamp(fgrad(p, 4) * 1.15 + .5, 0., 1.), w = fcell(p, 4); float pw = clamp(rm(g, w - 1., 1., 0., 1.), 0., 1.); gl_FragColor = vec4(smoothstep(.32, .98, pw), fcell(p, 6), fcell(p, 11), fcell(p, 16)); }`, { z: { value: 0 } });
-  for (let i = 0; i < N; i++) { m3.uniforms.z.value = (i + .5) / N; bake(G.n3, m3, i); }
+  bakeSoon(G.n3, m3, () => { for (let i = 0; i < N; i++) { m3.uniforms.z.value = (i + .5) / N; bake(G.n3, m3, i); } });
+  cloudsSoon();
   // the Milky Way, and (in 88c) bright stars and lines: the whole of the sky you can ever see from here, laid flat round the pole
-  G.milk = flat(1536, half); bake(G.milk, paint(NOISE + `varying vec2 vUv; const float RP = 3.14159265;
+  G.milk = flat(1536, half); bakeSoon(G.milk, paint(NOISE + `varying vec2 vUv; const float RP = 3.14159265;
     float nz(vec3 p, int o){ float s = 0., a = .5; p = p * .5 + .5; int f = 3; for (int i = 0; i < 7; i++) { if (i >= o) break; s += grad(p * .7, f) * a; f *= 2; a *= .56; } return s; }
     void main(){ vec2 q = (vUv - .5) * 2.; float r = length(q); if (r > 1.) { gl_FragColor = vec4(0.); return; } float th = r / .4092556 * .5 * 2.; th = r / .4092556; vec2 e = q / max(r, 1e-5); vec3 d = vec3(e * sin(th), cos(th));
       vec3 gp = normalize(vec3(-.8677, -.1981, .4560)), gc = normalize(vec3(-.0549, -.8734, -.4838)); float b = asin(clamp(dot(d, gp), -1., 1.)), l = atan(dot(d, cross(gp, gc)), dot(d, gc));
@@ -130,7 +139,7 @@ function makeOnce() {
       float b2 = b + nz(d * 1.3 + 4., 6) * .20, lane = exp(-b2 * b2 / .0007) * (core + cyg * .9 + .35), fil = pow(clamp(1. - abs(nz(d * 2.1 + 9., 7)) * 5.5, 0., 1.), 1.6), f2 = clamp(.5 + nz(d * 3.4 + 1., 6) * 2.4, 0., 1.); float dust = clamp(lane * 1.15 * (.35 + fil * .5 + f2 * .6) + fil * f2 * .7 * band, 0., 1.); float a = band * (.55 + 1.05 * core + .6 * cyg) * clamp(.85 + n1 * 5.5, .12, 2.4) + wide * .16; a = max(a, 0.) * (1. - dust * .88); float gr = smoothstep(.10, .62, n2 + .25) * band * .4;
       vec3 c = mix(vec3(.55, .68, 1.), vec3(1., .82, .62), clamp(core * .85 + band * .12 - .1, 0., 1.)) * (a + gr) * (1. - .55 * core); c += vec3(.85, .30, .38) * smoothstep(.30, .55, nz(d * 3.1 + 2., 4) + .12) * band * .16 * (1. - dust); gl_FragColor = vec4(c, dust * band); }`));
   // the moon: its dark seas, its rays and its holes, as a flat round face; alpha = how high the ground stands
-  G.moon = flat(1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); bake(G.moon, paint(NOISE + `varying vec2 vUv;
+  G.moon = flat(1024, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }); bakeSoon(G.moon, paint(NOISE + `varying vec2 vUv;
     float fb(vec3 p){ float s = 0., a = .5; for (int i = 0; i < 6; i++) { s += grad(fract(p), 4) * a; p = p * 2.03 + .13; a *= .52; } return s; }
     vec4 holes(vec3 n, float f, float dn, float sd){ vec3 g = n * f + sd; ivec3 c = ivec3(floor(g)); vec4 o = vec4(0.); for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec3 i = c + ivec3(x, y, z); vec3 h = h3(i + 512, 1024), k = h3(i + 700, 1024); if (k.x > dn) continue; vec3 q = vec3(i) + .2 + h * .6; float R = mix(.16, .46, k.y * k.y), e = length(g - q) / R; if (e > 2.4) continue; float w = smoothstep(1., .55, e), rim = exp(-pow((e - 1.) * 5., 2.)), pk = exp(-e * e * 60.) * step(.6, k.z); o.x += (rim * .55 - w * .9 + pk * .5) * R / f * 9.; o.y += rim * .5 * k.z + exp(-max(e - 1., 0.) * 2.6) * step(1., e) * k.z * .5 - w * .12; } return o; }
     void main(){ vec2 q = (vUv - .5) * 2.04; float r2 = dot(q, q); vec3 n = vec3(q, sqrt(max(0., 1. - r2))); float sea = 0.; vec4 M[9]; M[0] = vec4(-.38, .46, .36, 1.); M[1] = vec4(.16, .44, .22, 1.); M[2] = vec4(.36, .20, .22, 1.); M[3] = vec4(.60, .28, .14, 1.); M[4] = vec4(.52, -.04, .20, .9); M[5] = vec4(-.62, .10, .36, .95); M[6] = vec4(-.22, -.30, .22, .8); M[7] = vec4(-.48, -.36, .15, .9); M[8] = vec4(.36, -.22, .13, .8); float wb = fb(n * .5 + .31) * .55; for (int i = 0; i < 9; i++) sea = max(sea, smoothstep(1.18, .72, length(q - M[i].xy) / M[i].z * (1. + fb(n * .8 + float(i) * .17) * .9) + wb * 1.5) * M[i].w);
@@ -138,8 +147,10 @@ function makeOnce() {
       vec2 ty = vec2(-.10, -.70), cp = vec2(-.33, .16); for (int i = 0; i < 2; i++) { vec2 v = q - (i == 0 ? ty : cp); float rr = length(v), an = atan(v.y, v.x); float ray = pow(max(0., .5 + .5 * sin(an * 7. + sin(an * 3.) * 2.4)), 5.) + .7 * pow(max(0., .5 + .5 * sin(an * 13. + 1.)), 9.); al += ray * exp(-rr * (i == 0 ? 1.7 : 5.)) * (i == 0 ? .24 : .15) * smoothstep(.03, .09, rr) + smoothstep(.10, .03, rr) * .18; hgt += (exp(-pow((rr - .055) * 60., 2.)) * .05 - smoothstep(.05, .035, rr) * .05); }
       vec3 col = mix(vec3(1., .965, .90), vec3(.84, .88, .96), sea * .8) * clamp(al, .08, 1.2); gl_FragColor = vec4(col, hgt); }`)); U.tMoon.value = G.moon.texture;
   G.star = flat(1024, half); U.tSkStars.value = G.star.texture; G.starDirty = true;
+}
+function cloudsSoon() {
   G.cl = paint(CLOUD, Object.assign({ tN3: { value: G.n3.texture }, tWx: { value: G.wx.texture }, uOff: { value: new THREE.Vector2() }, uCov: { value: .4 }, uIce2: { value: .6 }, uWet: { value: 0 }, uSnowy: { value: 0 }, uSeed: { value: 0 }, uSteps: { value: 34 }, uL: { value: V3(0, 1, 0) }, uLit: { value: C3('#fff') }, uShade: { value: C3('#89a') }, uEdge: { value: C3('#000') } }, U));
-  cloudSize();
+  cloudSize(); bakeSoon(G.cs[0], G.cl, () => { G.ready = true; tiles(DIV * DIV, SKY.clock.T); });
 }
 function cloudSize() { const n = { low: 640, medium: 1024, high: 1536, ultra: 2048 }[GFX.at] || 1024; if (G.cn === n) return; if (G.cs) for (const c of G.cs) c.dispose(); G.cn = n; G.cs = [0, 1, 2].map(() => { const t = flat(n, { type: THREE.HalfFloatType }); t.scissorTest = true; return t; }); G.at = 0; G.full = 0; G.born = [0, 0, 0]; G.cur = 0; }
 /* One picture of the clouds is always being made, a few squares a frame, while the two before it are shown, one going over into the other, each moved along with the wind since it was made. */
@@ -243,6 +254,7 @@ function before() {
 }
 /* The clouds' share of the work, inside the frame the card's clock measures. One small square a frame; a whole new sky at once only when the last one is long out of date (you look up for the first time in a while). */
 V.skyWork = function () {
+  if (JOBS.length) V.skyIn();
   if (!SKY.seen || !G.ready) return; cloudSize(); const T = SKY.clock.T; if (!G.full) { G.at = 0; tiles(DIV * DIV, T); G.owe = 0; return; } const old = Math.abs(T - G.born[G.b]) > 9 || SKY.hurry > V.t; if (old && !G.old) { G.at = 0; } G.old = old; const f0 = G.full;
   if (old || SKY.turn) tiles(old ? 16 : 4, T); else { G.owe = Math.min(2, (G.owe || 0) + (V.dt || .016) * 60); while (G.owe >= 1) { G.owe--; tiles(1, T); } } if (old && G.full !== f0) { G.a = G.b; U.tSkA.value = U.tSkB.value; }
 };
@@ -253,7 +265,7 @@ function fallFrame(dt) { const A = D.fall.userData.A, B = D.fall.userData.B; let
 V.parts.push({ name: 'sky', build(S1) {
   G.ready = false; G.cn = 0; Q.mesh = null; HOME.sc = S1.scene; S1.camera.far = 1700; S1.camera.updateProjectionMatrix(); makeOnce(); V.setLight(V.hour == null ? 13 : V.hour, 0);
   D.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), domeMat()); D.dome.frustumCulled = false; D.dome.renderOrder = 1000; D.stars = starMesh(); D.fall = fallMesh(); for (const o of [D.dome, D.stars, D.fall]) { o.raycast = () => {}; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; S1.scene.add(o); }
-  U.tSkA.value = G.cs[0].texture; U.tSkB.value = G.cs[0].texture; G.a = G.b = 0; tiles(64, SKY.clock.T);
+  U.tSkA.value = G.cs[0].texture; U.tSkB.value = G.cs[0].texture; G.a = G.b = 0;
 }, frame(dt) { fallFrame(dt); const K = SKY.clock; if (K && K.shower && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 2 + Math.random() * 9; if (SKY.seen) SKY.meteor(); } else if (SKY.gazing && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 9 + Math.random() * 22; SKY.meteor(); } } });
 V.beforeDraw = before;
 }

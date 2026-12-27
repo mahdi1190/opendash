@@ -21,7 +21,7 @@ function _gflkClearing(x, y, r) {
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; if (!ok(x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8)) return false; }
   return true;
 }
-function _gflkHomes() {
+function* _gflkHomes() {
   const out = [];
   let things = []; try { things = gardenAffordThings(); } catch (e) { things = []; }
   for (const t of things) {
@@ -30,15 +30,15 @@ function _gflkHomes() {
     try { if (typeof gardenZoneLockAt === 'function' && gardenZoneLockAt(Math.floor(t.x), Math.floor(t.y))) continue; } catch (e) { /* open */ }
     const grass = [];
     for (let r = 2.5; r <= GFLK.range + (t.kind === 'barn' ? 3 : 0); r += 1.25) for (let i = 0; i < 12; i++) {   // (a barn's yard round it: its grass a little further out)
-      const a = i / 12 * Math.PI * 2 + r, x = t.x + Math.cos(a) * r, y = t.y + 0.8 + Math.sin(a) * r * 0.75; if (_gflkClearing(x, y, 0.8)) grass.push({ x, y }); }
+      const a = i / 12 * Math.PI * 2 + r, x = t.x + Math.cos(a) * r, y = t.y + 0.8 + Math.sin(a) * r * 0.75; yield; if (_gflkClearing(x, y, 0.8)) grass.push({ x, y }); }
     if (grass.length >= 4) out.push({ id: t.id, x: t.x, y: t.y + 0.9, grass, hut });
   }
-  if (typeof _gsea6 === 'function' && _gsea6()) return _gflkHigh(out);
+  if (typeof _gsea6 === 'function' && _gsea6()) return yield* _gflkHigh(out);
   return out;
 }
 /** Layout 6 has real hills: the wide open grass under any mountain keeps a flock too (the kind of land decides, never its name). The fells
  *  come first, then the farms' own; flocks keep well apart. */
-function _gflkHigh(farms) {
+function* _gflkHigh(farms) {
   const out = []; let M = []; try { M = (gardenIslandData().landforms || []).filter(l => l && l.kind === 'mountain' && l.polygon && l.polygon.length > 2); } catch (e) { M = []; }
   for (const l of M) {
     let cx = 0, cy = 0; for (const p of l.polygon) { cx += p[0]; cy += p[1]; } cx /= l.polygon.length; cy /= l.polygon.length; let R = 0; for (const p of l.polygon) R = Math.max(R, Math.hypot(p[0] - cx, p[1] - cy));
@@ -46,10 +46,10 @@ function _gflkHigh(farms) {
     const grassy = (x, y) => { let g = ''; try { g = gardenTerrainAt(x, y); } catch (e) { g = ''; } return g === 'open-grass' || g === 'snow' || g === 'slope'; };   // (slow: what the ground is, so only for the few that are left)
     const tries = []; for (let r = R + 3; r <= R + 15; r += 3) for (let i = 0; i < 16; i++) {
       const a = i / 16 * Math.PI * 2 + r, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; if (!room(x, y, 2.2)) continue; const pts = [];
-      for (let q = 1.5; q <= GFLK.range; q += 1.25) for (let j = 0; j < 12; j++) { const b = j / 12 * Math.PI * 2 + q, gx = x + Math.cos(b) * q, gy = y + Math.sin(b) * q * 0.85; if (room(gx, gy, 0.9)) pts.push({ x: gx, y: gy }); }
+      for (let q = 1.5; q <= GFLK.range; q += 1.25) for (let j = 0; j < 12; j++) { const b = j / 12 * Math.PI * 2 + q, gx = x + Math.cos(b) * q, gy = y + Math.sin(b) * q * 0.85; if (!(j & 3)) yield; if (room(gx, gy, 0.9)) pts.push({ x: gx, y: gy }); }
       if (pts.length >= 14) tries.push({ x, y, pts }); }
     tries.sort((p, q) => q.pts.length - p.pts.length || p.x - q.x); let best = null;   // (a wide clearing on its skirts: the one with the most room round it that is grass)
-    for (const T of tries.slice(0, 6)) { if (!grassy(T.x, T.y)) continue; try { if (typeof gardenZoneLockAt === 'function' && gardenZoneLockAt(Math.floor(T.x), Math.floor(T.y))) continue; } catch (e) { /* open */ } const grass = T.pts.filter(p => grassy(p.x, p.y)); if (grass.length >= 14) { best = { id: 'fell-' + l.id, x: T.x, y: T.y, grass, hut: false, fell: true }; break; } }
+    for (const T of tries.slice(0, 6)) { yield; if (!grassy(T.x, T.y)) continue; try { if (typeof gardenZoneLockAt === 'function' && gardenZoneLockAt(Math.floor(T.x), Math.floor(T.y))) continue; } catch (e) { /* open */ } const grass = T.pts.filter(p => grassy(p.x, p.y)); if (grass.length >= 14) { best = { id: 'fell-' + l.id, x: T.x, y: T.y, grass, hut: false, fell: true }; break; } }
     if (best && !out.some(o => Math.hypot(o.x - best.x, o.y - best.y) < 22)) out.push(best);
   }
   out.sort((a, b) => b.grass.length - a.grass.length); return out.slice(0, 4).concat(farms.filter(f => f.grass.length >= 6).slice(0, 2));
@@ -57,8 +57,10 @@ function _gflkHigh(farms) {
 function _gflkReady() {
   let key = ''; try { key = String(gardenIslandData().id) + '|' + (typeof _gks !== 'undefined' ? String(_gks.key) : '') + '|' + _gdToday(); } catch (e) { return false; }
   if (_gflk.key === key) return true;
-  _gflk.key = key; _gflkClear();
-  const six = typeof _gsea6 === 'function' && _gsea6(); _gflk.flocks = _gflkHomes().slice(0, six ? 6 : 2);
+  if (!_gflk.job || _gflk.job.key !== key) _gflk.job = { key, it: _gflkHomes() };   // (where the flocks graze is looked for a little at a time)
+  const t0 = performance.now(); let q; do q = _gflk.job.it.next(); while (!q.done && performance.now() - t0 < 3); if (!q.done) { _gflk.frameT = 0; return false; }
+  _gflk.job = null; _gflk.key = key; _gflkClear();
+  const six = typeof _gsea6 === 'function' && _gsea6(); _gflk.flocks = q.value.slice(0, six ? 6 : 2);
   return true;
 }
 function _gflkClear() { for (const S of _gflk.sheep) { try { S.spr.remove(); } catch (e) { /* gone */ } } for (const L of _gflk.lambs) { try { if (L.spr) L.spr.remove(); } catch (e) { /* gone */ } } _gflk.sheep = []; _gflk.lambs = []; if (_gflk.garden) { try { _gflk.garden.spr.remove(); } catch (e) { /* gone */ } _gflk.garden = null; } }

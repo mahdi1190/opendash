@@ -753,6 +753,7 @@ let _memTickAt = 0, _memBooted = false;
 function memTick(force) {
   if (typeof state === 'undefined' || !state || !Array.isArray(state.custom)) return;
   const now = Date.now();   // clock-ok: a throttle
+  if (state.view === 'garden' && window.GardenVale3D && GardenVale3D.busy()) { setTimeout(() => memTick(force), 6000); return; }   // (the garden is just opening: it has the page to itself)
   if (!force && now - _memTickAt < 4 * 60000) return;
   _memTickAt = now;
   let changed = false;

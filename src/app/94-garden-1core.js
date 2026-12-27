@@ -867,7 +867,7 @@ function gardenUnlockCtx(mArg) {
 }
 
 /* ---------- the tick: rewards, discoveries, tidying ---------- */
-function gardenTickSoon(ms) { clearTimeout(_gd.tickT); _gd.tickT = setTimeout(() => { try { gardenTick(); } catch (e) { console.error('[garden]', e); } }, ms == null ? 800 : ms); }
+function gardenTickSoon(ms) { clearTimeout(_gd.tickT); _gd.tickT = setTimeout(() => { if (typeof _gw !== 'undefined' && _gw.on && window.GardenVale3D && GardenVale3D.covered()) { gardenTickSoon(700); return; } /* (not while the garden opens) */ try { gardenTick(); } catch (e) { console.error('[garden]', e); } }, ms == null ? 800 : ms); }
 function gardenTick() {
   if (typeof state === 'undefined' || !state || !_gdG().since || _gd.tickBusy) return;
   _gd.tickBusy = true;
