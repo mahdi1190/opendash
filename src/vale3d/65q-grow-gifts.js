@@ -8,7 +8,7 @@
    ============================================================ */
 {
 const lock = (k, ...a) => { const B = V.BKit.prototype; if (!k.grid) k.grid = B.grid; return B.lock.apply(k, a); };   // (a carved strand: the kit of the people has it, the plain one does not)
-const { sin, cos, PI, abs } = Math, D = V.DC, { M, part, clear, hang, tufts, moss, rope } = D, PT = V.PARTS, sg = [-1, 1], OAK = ['#a07045', '#8a6042', '#b07f52'], IRON = '#424a52', BRASS = '#c79a3c', GLASS = () => clear('dcjar', .2), WET = () => clear('dcpond', .5), night = () => U.uNight.value > .5, still = () => !gardenMotionOn();
+const { sin, cos, PI, abs } = Math, D = V.DC, { M, part, clear, hang, tufts, moss, rope } = D, PT = V.PARTS, sg = [-1, 1], OAK = ['#a07045', '#8a6042', '#b07f52'], IRON = '#424a52', BRASS = '#c79a3c', GLASS = () => clear('dcjar', .3), WET = () => clear('dcpond', .5), night = () => U.uNight.value > .5, still = () => !gardenMotionOn();
 const mesh = (name, fn, mat) => { const k = new Kit(name); fn(k); return V.mesh(k, mat); };
 /** Under glass or under a roof: no snow lies there and no rain. */
 let dryM = null; const dry = () => dryM || (dryM = V.detail && V.detail.mat ? V.detail.mat('setdry', { fDecl: V.GLSL_HOLE, fColor: V.HOLE_CUT + ' v3Dry = 1.;' }) : V.mats.solid), inside = (seed, fn) => part(seed, [0, 0, 0], {}, fn, dry());
