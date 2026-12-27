@@ -112,7 +112,7 @@ wdMod({
   },
   end() { if (_usp.R) _usRunClose(); usCardClose(); if (typeof usWallClose === 'function') usWallClose(); if (typeof _usStandEnd === 'function') _usStandEnd(); },
 });
-function _usOpenElse() { try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
+function _usOpenElse() { if (typeof _gtm !== 'undefined' && _gtm.open) return true; /* (the town map is read in peace) */ try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
 /** Someone has something to say: one plain line, once a day. */
 function _usWantWord(m) {
   if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse()) usScenePlay('boat', { now: 1 }); return; }
