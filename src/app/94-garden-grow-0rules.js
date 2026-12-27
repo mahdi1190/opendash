@@ -118,7 +118,7 @@ const GROW_ECON = Object.freeze({ xpDay: 40, bud: 4, colour: 10, twoVale: 15, ho
 /* Later steps' ids, so the snapshot cleaner on this build already accepts what they will send (section 8 of the plan). */
 const GROW_GUEST_IDS = Object.freeze(['blue-tit', 'wren', 'hedgehog', 'pipistrelle', 'mason-bee', 'ladybird', 'stag-beetle', 'robin']);
 const GROW_SWAP_NOTE_IDS = Object.freeze(['well', 'bees', 'water', 'shade', 'sun', 'luck']);
-const GROW_JAR_RE = /^(jam|chutney|pickle|cordial|cider|perry|honey)-[a-z0-9-]{1,40}$/;
+const GROW_JAR_RE = /^(jam|chutney|pickle|cordial|cider|perry|wine|beer|rice-wine|gin|honey)-[a-z0-9-]{1,40}$/;
 const GROW_DISH_RE = /^[dhjt]_[a-z0-9-]{1,40}$/;
 const GROW_HONEY_RE = /^[a-z]{3,12}(-[a-z]{3,12})?$/;
 
@@ -261,7 +261,7 @@ function gardenGrowClean(raw) {
   const gh = list(raw.gh, 16, r => cell(r[0]) && cell(r[1]) && GROW_GUEST_IDS.includes(r[2]) && int(r[3], 0, 7)).map(r => [r[0], r[1], r[2], r[3]]); if (gh.length) out.gh = gh;
   const sb = list(raw.sb, 6, r => plant(r[0]) && GROW_SWAP_NOTE_IDS.includes(r[1]) && int(r[2], 0, 1)).map(r => [r[0], r[1], r[2]]); if (sb.length) out.sb = sb;
   const sh = list(raw.sh, 6, r => cell(r[0]) && cell(r[1]) && Array.isArray(r[2]) && r[2].length <= 12 && r[2].every(j => typeof j === 'string' && GROW_JAR_RE.test(j))).map(r => [r[0], r[1], r[2].slice()]); if (sh.length) out.sh = sh;
-  const ck = list(raw.ck, 4, r => cell(r[0]) && cell(r[1]) && int(r[2], 0, 5)).map(r => [r[0], r[1], r[2]]); if (ck.length) out.ck = ck;
+  const ck = list(raw.ck, 4, r => cell(r[0]) && cell(r[1]) && int(r[2], 0, 5)).map(r => (int(r[3], 1, 20) ? [r[0], r[1], r[2], r[3]] : [r[0], r[1], r[2]])); if (ck.length) out.ck = ck;
   const pc = list(raw.pc, 4, r => cell(r[0]) && cell(r[1]) && Array.isArray(r[2]) && r[2].length <= 4 && r[2].every(c => typeof c === 'string' && GROW_DISH_RE.test(c))).map(r => [r[0], r[1], r[2].slice()]); if (pc.length) out.pc = pc;
   const tr = list(raw.tr, 3, r => cell(r[0]) && cell(r[1]) && !!text(r[2])).map(r => [r[0], r[1], text(r[2])]); if (tr.length) out.tr = tr;
   const fm = list(raw.fm, 160, r => cell(r[0]) && cell(r[1]) && typeof r[2] === 'string' && /^[0-9a-z]{1,40}$/.test(r[2])).map(r => [r[0], r[1], r[2]]); if (fm.length) out.fm = fm;   // (4.0) hoed soil, runs along a row: 94-garden-grow-f1soil.js

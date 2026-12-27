@@ -21,7 +21,7 @@ const GPLOT_KINDS = Object.freeze([
   Object.freeze({ id: 'flowers', name: 'Flower garden', says: 'Drifts of colour, and the bees come', icon: 'flower', seeds: (m, x, y) => _gplotSeeds(m, x, y, _gplotCat('flower', 'herb')).slice(0, 7), rows: 3, drift: 1 }),
   Object.freeze({ id: 'field', name: 'One big field', says: 'A single crop from end to end', icon: 'sprout', seeds: (m, x, y) => _gplotSeeds(m, x, y, (d) => (d.field || GFARM_FIELD.includes(d.id)) && (d.fp || 1) === 1 && d.cat !== 'tree').concat(_gplotSeeds(m, x, y, _gplotCat('veg'))).slice(0, 1), rows: 5 }),
   Object.freeze({ id: 'orchard', name: 'Orchard', says: 'Fruit trees with grass between', icon: 'tree-deciduous', seeds: (m, x, y) => _gplotSeeds(m, x, y, (d) => d.cat === 'tree' && !!d.yield, 1).slice(0, 4), trees: 1 }),
-  Object.freeze({ id: 'vines', name: 'Vineyard', says: 'Rows of vines, for the cask', icon: 'grape', seeds: () => (gardenHas('seed:grapevine') > 0 ? ['grapevine'] : []), rows: 1 }),
+  Object.freeze({ id: 'vines', name: 'Vines and hops', says: 'Tall rows, for the cask', icon: 'grape', seeds: (m, x, y) => { const has = (id) => gardenHas('seed:' + id) > 0, slope = gardenSoilKind(x, y) !== 'loam'; return ['grapevine', 'hops'].filter(has).sort((a, b) => (slope ? 1 : -1) * (a === 'hops' ? 1 : -1)).slice(0, 1); }, rows: 1 }),
   Object.freeze({ id: 'beds', name: 'Bare beds', says: 'Hoed and ready for your own seeds', icon: 'shovel', seeds: () => [], rows: 2 }),
 ]);
 function gardenPlotPlan(id, kind, mArg) {

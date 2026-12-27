@@ -21,13 +21,16 @@ const ALPHA_ALL = true;
 const GARDEN_PACE = Object.freeze({
   price: Object.freeze({ seed: 1, decor: 1, tool: 1 }),
   speed: Object.freeze({ quick: 1, fast: 1, medium: 1, slow: 1, tree: 1, ancient: 1 }),
+  cask: 1,   // how many times faster a cask ripens (1 = green after 3 days, a vintage after 42)
   alpha: Object.freeze({
-    level: 99, coins: 250000, each: 99, decor: 20, mats: 999,
+    cask: 60, level: 99, coins: 250000, each: 99, decor: 20, mats: 999,
     speed: Object.freeze({ quick: 90, fast: 75, medium: 60, slow: 45, tree: 60, ancient: 90 }),   // (a radish in about ten minutes, a tree in an evening)
   }),
   rows: Object.freeze({}),
 });
 function gardenAlphaAll() { return ALPHA_ALL; }
+/** Days (of the cask's own time) since a moment. */
+function gardenPaceCaskDays(ms) { return Math.max(0, Math.floor(ms * (ALPHA_ALL ? GARDEN_PACE.alpha.cask : GARDEN_PACE.cask) / 864e5)); }
 function gardenPaceRow(item) { return GARDEN_PACE.rows[item] || null; }
 /** A price from the catalogue -> the price now. */
 function gardenPacePrice(kind, id, base) {

@@ -155,11 +155,11 @@ function gardenFarmRows() {
 
 /* ---------- the seed pouch ---------- */
 const GFARM_TABS = Object.freeze([['now', 'Good now'], ['veg', 'Vegetables'], ['field', 'Fields'], ['flower', 'Flowers'], ['fruit', 'Fruit, herbs'], ['tree', 'Trees'], ['other', 'Pond, glass']]);
-const GFARM_FIELD = Object.freeze(['wheat', 'barley', 'hops', 'rice', 'flax', 'grapevine', 'corn', 'sunflower', 'pumpkin', 'potato', 'lavender', 'mushroom']);
+const GFARM_FIELD = Object.freeze(['wheat', 'barley', 'hops', 'rice', 'flax', 'grapevine', 'sweetcorn', 'sunflower', 'pumpkin', 'potato', 'lavender']);
 function gardenFarmSeed() { if (!_gfm.seed) { const s = _gdG().prefs.farmSeed; _gfm.seed = s === 'fertiliser' || (s && gardenPlant(s)) ? s : 'carrot'; if (_gfm.seed !== 'fertiliser' && !gardenPlant(_gfm.seed)) _gfm.seed = GARDEN_PLANTS[0].id; } return _gfm.seed; }
 function _gfmList(tab) {
   const m = gardenModel(), have = GARDEN_PLANTS.filter(p => p.special !== 'heart' && gardenHas('seed:' + p.id) > 0), g = GARDEN_GROW, h = (p) => (g[p.grow] || g.medium)[3];
-  const f = { now: p => p.cat !== 'tree' && p.cat !== 'water' && gardenInSeason(p, m.season) && h(p) <= 64, veg: p => p.cat === 'veg', field: p => GFARM_FIELD.includes(p.id), flower: p => p.cat === 'flower' || p.cat === 'wild', fruit: p => p.cat === 'fruit' || p.cat === 'herb', tree: p => p.cat === 'tree', other: p => p.cat === 'water' || p.cat === 'exotic' || p.cat === 'succulent' }[tab];
+  const f = { now: p => p.cat !== 'tree' && p.cat !== 'water' && gardenInSeason(p, m.season) && h(p) <= 64, veg: p => p.cat === 'veg', field: p => !!p.field || GFARM_FIELD.includes(p.id), flower: p => p.cat === 'flower' || p.cat === 'wild', fruit: p => p.cat === 'fruit' || p.cat === 'herb', tree: p => p.cat === 'tree', other: p => p.cat === 'water' || p.cat === 'exotic' || p.cat === 'succulent' }[tab];
   const r = have.filter(f); if (tab === 'now') r.sort((a, b) => (b.yield ? 1 : 0) - (a.yield ? 1 : 0) || h(a) - h(b)); return r;
 }
 function gardenFarmPouch(open) {
