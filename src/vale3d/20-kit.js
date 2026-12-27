@@ -79,10 +79,11 @@ V.Kit = Kit;
 
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
-const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
+const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 }, uHoleIn: { value: 9 } };   // (uNearCut: how far off you are; what hangs right before the lens dissolves)
 Object.assign(U, HOLE);
-const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1.; uniform float uMs, uNearCut; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
-const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3 && gl_FragCoord.z < uHole.z) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w); v3Cut = min(v3Cut, smoothstep(.78, 1., hd)); } if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.53, .57, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard;`;
+const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1.; uniform float uMs, uNearCut, uHoleIn; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
+/* (uHoleIn: how far on your side of you a thing stands before it melts; what is right up against you opens only as wide as you are. 9: by depth alone, for a thing in use or a scene.) */
+const HOLE_CUT = `if (uHole.w > 0. && vWp.y > uHead.y + .3) { float ah = uHoleIn > 5. ? (gl_FragCoord.z < uHole.z ? 9. : -9.) : dot(vWp.xz - uHead.xz, normalize(cameraPosition.xz - uHead.xz)) - uHoleIn; if (ah > 0.) { float hd = length((gl_FragCoord.xy - uHole.xy) / uHole.w) / mix(.5, 1., smoothstep(0., 1.1, ah)); v3Cut = min(v3Cut, smoothstep(.78, 1., hd)); } } if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.53, .57, 1. / gl_FragCoord.w / uNearCut)); if (v3Cut < .02) discard;`;
 /* A crown over you opens much wider than a wall does. */
 const CROWN_CUT = HOLE_CUT.replace('/ uHole.w)', '/ (uHole.w * 2.5))').replace('smoothstep(.78, 1., hd)', 'smoothstep(.72, 1., hd)');
 /* A tree's wood: the trunk opens as a wall does, and every branch over you goes with the leaves it carried. */

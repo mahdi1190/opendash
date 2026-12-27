@@ -113,6 +113,7 @@ function gardenLeapKey(ev) {
   const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25), P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {
+  if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop();   // (sat down: up first)
   const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = _lpRide(P.kind, from, P, P.h, s, _tops.on); _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
   if (typeof _gaFace === 'function' && R.yaw != null) _gaFace(Math.atan2((P.y - from.y) * GARDEN_WORLD.cellH, (P.x - from.x) * GARDEN_WORLD.cellW) * 180 / Math.PI);
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.netting = null; if (typeof _ga !== 'undefined' && _ga.el) _ga.el.hidden = true; try { gardenSfx('hop'); } catch (e) { /* quiet */ } _gwEnsureLoop();
@@ -130,4 +131,4 @@ function gardenLeapNow(A) { const R = A ? A.leap6 : _lp.r; return R ? gardenLeap
 /** The pace you land with, when you are still holding the way you were going. */
 function gardenLeapCarry() { const c = _lp.carry; if (_lp.r) return 0; _lp.carry = 0; return _gw.keys && _gw.keys.size ? c : 0; }
 /** A friend jumped (their 'mv'). */
-function gardenLeapHeard(A, ev) { if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) return; A.leap6 = _lpRide(ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0, !!A.top); }
+function gardenLeapHeard(A, ev) { if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) return; if (A.sit) { A.sit = false; _gllEmoteStop(A); } A.leap6 = _lpRide(ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0, !!A.top); }

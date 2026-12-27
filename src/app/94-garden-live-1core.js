@@ -180,7 +180,7 @@ function _gllStationaryAt(A, x, y, source) {
 /** Walk there. Destinations only: the walking is worked out on each side, or the host says which way round the beds (_gllWalkVia). */
 /** A place said on the wire a hair from where someone already is, while they hold a move (sat on a bench, on a branch): the rounding
  *  of the walk's tenth-of-a-cell, not a step. It is not walked, so the move is not wiped (they were seen standing in front of the seat). */
-function _gllHeldNudge(A, ev) { return !!(A && A.actHold && ev && !(ev.r && ev.r.length) && Number.isFinite(ev.x) && Number.isFinite(ev.y) && Math.hypot(ev.x - A.x, ev.y - A.y) < 0.12); }
+function _gllHeldNudge(A, ev) { return !!(A && (A.actHold || A.sit) && ev && !(ev.r && ev.r.length) && Number.isFinite(ev.x) && Number.isFinite(ev.y) && Math.hypot(ev.x - A.x, ev.y - A.y) < 0.12); }
 function _gllWalkTo(A, x, y, then) {
   // (2.74.1) the last steps of their walk to the spot they are using (a seat's stand point is a stride from its seat): they are there,
   // doing it. Their whole state (gl:dg) says when they stop; a walk away ends it there. Within 0.35 a sit came ~15 s late on the

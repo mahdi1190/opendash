@@ -79,3 +79,5 @@ function gardenTopRows() { return [{ key: 'top:down', act: 'move', words: 'Get d
 function gardenTopHeight() { if (_lp.r && (_tops.on || _lp.r.kind === 'up')) return gardenLeapBody(_lp.r, _lp.r.t).g; return _tops.on ? _tops.g : null; }
 /** A friend's feet: the height of the thing they stand on, or null. */
 function gardenTopFriend(A) { if (!A.top || A.leap6) return null; const F = _tpFoot(A.x, A.y); return F ? F.h : null; }
+/* in the air your friends have the leap itself ('mv'): no walk on top of it */
+if (typeof gardenLiveWalked === 'function') { const _tpsWalked0 = gardenLiveWalked; gardenLiveWalked = function (pt) { if (_lp.r) return; return _tpsWalked0(pt); }; }   // eslint-disable-line no-func-assign
