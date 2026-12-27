@@ -20,7 +20,7 @@ function _gcRand() { return Math.random(); }   // clock-ok: luck at the water, n
 /* ---------- gear ---------- */
 function gardenGearOwned(id) {
   const d = gardenGearDef(id); if (!d) return false;
-  return !!d.own || gardenHas('gear:' + id) > 0;
+  return !!d.own || gardenHas('gear:' + id) > 0 || d.kind === 'lake' && /^pier-\d$/.test(id) && GARDEN_WORLD.v >= 6;   // (the big map's pier is built already)
 }
 function gardenGearBest(list) { let best = list[0]; for (const d of list) if (gardenGearOwned(d.id) && d.tier > best.tier) best = d; return best; }
 function _gcPick(kind, list, pref) { const p = pref && list.find(d => d.id === pref); return p && gardenGearOwned(p.id) ? p : gardenGearBest(list); }

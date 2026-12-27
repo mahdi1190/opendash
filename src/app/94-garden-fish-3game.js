@@ -318,9 +318,15 @@ function _gwFishStoneCovered(x, y) {
  * 2026). A narrow brook still has open water down its middle.
  */
 const GW_FLOAT_CLEAR = 10;
+/** Is this water under something you stand on: a pier you have built, a jetty, a bridge, a weir walk? */
+function gardenFishUnderDeck(x, y) {
+  try { if (typeof _gfsPierBlocks === 'function' && typeof _gardenPierDecksNow === 'function' && _gfsPierBlocks(_gardenPierDecksNow(), x, y)) return true; if (typeof _ghtDeck === 'function' && _ghtDeck(x, y)) return true; if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && typeof _ghtAbove === 'function' && gardenWaterContainsPoint(x, y) && _ghtAbove(x, y, x, y) > .12) return true; /* (whatever the drawn world stands over the water: a long pier, a quay, a landing) */ } catch (e) { return false; }
+  return false;
+}
 function gardenFishOpenAt(x, y) {
   if (typeof gardenWaterContainsPoint !== 'function') return true;
   if (!gardenWaterContainsPoint(x, y)) return false;
+  if (x < GARDEN_ROOM_X && gardenFishUnderDeck(x, y)) return false;   // (the water under a pier or a bridge: the float lay on the boards)
   if (GARDEN_WORLD.v < 5 || x >= GARDEN_ROOM_X) return true;
   // (water in mountain country is ringed with a stony rim painted over the layout's edge: the float stays further clear of
   // it there, or it sat on the drawn rocks of the tarn and the gorge; read from the region's theme, not a named place)
@@ -411,8 +417,8 @@ function _gwFishCast(pt0) {
 function gardenFishAhead() {
   if (typeof _gwFree !== 'function' || !_gwFree(_gw.px, _gw.py)) return null;
   const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
-  // the line goes over water and bank, never through a bridge between you and the float
-  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = false; for (let i = 1; i <= n; i++) { const deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(_gw.px + (t.x - _gw.px) * i / n, _gw.py + (t.y - _gw.py) * i / n); if (!deck) off = true; else if (off || i === n) return false; } return true; };
+  // the line goes over your own bank and the water, never through a bridge, nor across a quay or a spit of land, between you and the float
+  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = !!_gw.boat || typeof _gsea !== 'undefined' && !!_gsea.me, wet = off, open = false; /* (in a boat you are over the water already) */ const L6 = GARDEN_MAP6 && typeof _m6Sdf === 'function' ? _m6Data().full : null; for (let i = 1; i <= n; i++) { const qx = _gw.px + (t.x - _gw.px) * i / n, qy = _gw.py + (t.y - _gw.py) * i / n, deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(qx, qy) || gardenFishUnderDeck(qx, qy); if (!deck) off = true; else if (off || i === n) return false; if (!deck) { if (gardenWaterContainsPoint(qx, qy)) wet = true; else if (wet) return false; if (L6) { const s = _m6Sdf(L6, qx, qy); if (s < -.75) open = true; else if (open && s > -.55) return false; } } } return true; };
   const at = (x, y) => { if (!gardenIsWater(Math.floor(x), Math.floor(y)) || gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
   // a fish you are looking towards comes first: the float goes down a little short of it, near enough to be noticed and not on its head
   if (typeof _gfs !== 'undefined') {

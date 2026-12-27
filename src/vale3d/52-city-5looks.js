@@ -35,5 +35,7 @@ as('tearoom', '#6a5a4a', ['#b8ab94', '#7a8a7a'], 'cafe'); as('icecream', '#9a6a7
 for (const [n, c, o] of [['station', '#3f4a3c'], ['spa', '#4a6a6a'], ['baths', '#4a6a6a'], ['pavilion', '#5a5a6a'], ['boathouse', '#3a5060'], ['brewery', '#4a3426'], ['glassworks', '#3f5a5f'], ['cannery', '#4a5a62'], ['mill', '#5a4a34'], ['observatory', '#2c3450'], ['casino', '#6a2434', { marquee: 1 }], ['theatre', '#5a2430', { marquee: 1 }], ['museum', '#3c3a44'], ['vet', '#4a6050'], ['tram', '#7a2f2a']]) if (!T9[n]) T9[n] = big(c, o);
 /** A style as this lot builds it, and the lot's twelve-tone row. */
 const made = new Map(); CT.styled = (lot, base) => { const k = lot.opts && lot.opts.look, K = k && CT.LOOK[k]; if (!K) return base; const id = k + ':' + lot.style; let s = made.get(id); if (!s) made.set(id, s = Object.assign({}, base, K.all, K.by[lot.style], { look: k, roofs: K.roofs, bases: K.bases, bricks: K.bricks })); return s; };
-CT.toned = (lot, base) => { const K = lot.opts && CT.LOOK[lot.opts.look]; return K ? K.tones[(lot.tone || 0) % K.tones.length] : base; };
+/** What whoever built it asked for on top of its style (lot.own: words of a style), and their own colours (lot.wear: [wall, brick, trim, frames, shutters, doors], '' = as it comes). */
+{ const st = CT.styled; CT.styled = (lot, base) => { const s = st(lot, base); return lot.own && typeof lot.own === 'object' ? Object.assign({}, s, lot.own) : s; }; }
+CT.toned = (lot, base) => { const K = lot.opts && CT.LOOK[lot.opts.look], t = K ? K.tones[(lot.tone || 0) % K.tones.length] : base; return lot.wear ? t.map((c, i) => lot.wear[i] || c) : t; };
 }
