@@ -12,7 +12,7 @@ const DEEDS = Object.freeze([
   { id: 'parcels', of: 'tasks', icon: 'package', name: 'Parcels', max: 5, why: 'Each thing you finish today sends a carter to your door. Five parcels at most: he has a back.' },
   { id: 'pennants', of: 'big', icon: 'flag', name: 'Pennants', max: 7, why: 'Each big thing finished this week puts a pennant on the line.' },
   { id: 'band', of: 'clear', icon: 'music', name: 'The band', max: 1, why: 'Nothing left on today’s list. Three musicians have heard, and nobody asked them to stop.' },
-  { id: 'tree', of: 'streak', icon: 'tree-deciduous', name: 'The long tree', max: 7, why: 'It grows with the days in a row on which you finished something. At a fortnight it gets a seat, at a month a lamp.' },
+  { id: 'tree', of: 'streak', icon: 'tree-pine', name: 'The long tree', max: 7, why: 'It grows with the days in a row on which you finished something. At a fortnight it gets a seat, at a month a lamp.' },
   { id: 'lamps', of: 'focus', icon: 'lamp', name: 'Lanterns', max: 8, why: 'Every 25 minutes of focus lights one more lantern, until tomorrow.' },
   { id: 'board', of: 'plan', icon: 'clipboard-list', name: 'The week’s board', max: 1, why: 'A week you looked over in advance gets a painted board and a string of flags. It stays up all week.' },
   { id: 'doves', of: 'inbox', icon: 'bird', name: 'Doves', max: 1, why: 'An empty inbox. The doves carry nothing and look pleased about it.' },

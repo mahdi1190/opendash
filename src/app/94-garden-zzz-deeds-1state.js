@@ -25,7 +25,7 @@ function dwSpot() {
   if (towns) r = { x: towns.x, y: towns.y, name: towns.row.n, r0: 4.6, key: 's' + towns.id };
   else if (own) { const v = own[1], a = v.t * Math.PI / 180, f = v.d / 200 + 1.6; r = { x: v.x / 100 - Math.sin(a) * f, y: v.y / 100 + Math.cos(a) * f / .8, name: 'your house', r0: 1, key: own[0] }; }
   else { const l = foKeys('l.')[0]; if (l) { const T = foTiles(foGet(l)); let x = 0, y = 0; for (const q of T) { x += (q[0] + .5) * FO_TILE; y += (q[1] + .5) * FO_TILE; } if (T.length) r = { x: x / T.length, y: y / T.length, name: 'your land', r0: 1, key: l }; } }
-  if (!r) { const H = gardenHouseMine(); if (H && H.door) r = { x: H.door.x, y: H.door.y + 1.5, name: 'your door', r0: 1.6, key: 'home' }; }
+  if (!r) { const H = gardenHouseMine(); if (H && H.door) { const X = H.door.x, Y = H.door.y, q = [[0, 1.9], [0, -1.9], [1.6, 0], [-1.6, 0]].find(d => !foCellWhat(X + d[0], Y + d[1]) && !foCellWhat(X + d[0] * 1.6, Y + d[1] * 1.6)) || [0, 1.9]; r = { x: X + q[0], y: Y + q[1], name: 'your door', r0: .9, key: 'home' }; } }
   if (!r) return (_dw.spot = null); const sig = r.key + '|' + Math.round(r.x * 10) + '|' + Math.round(r.y * 10); if (sig !== _dw.spotSig) { _dw.spotSig = sig; _dw.slots.clear(); _dw.sync++; } return (_dw.spot = r);
 }
 /** Is a piece w across free to stand here? Not on streets, houses, things, beds, plants, water or a slope. */
@@ -41,9 +41,11 @@ function dwFree(x, y, w, me) {
 }
 /* piece: [how wide it is, the first ring it may stand on, which way it is looked for] */
 const DW_PIECE = Object.freeze({ parcel: [.34, 0, .4], band: [1.35, 2.6, 2.1], tree: [.9, 3.4, 5.4], board: [1.9, 2.8, 3.7], pennant: [1.7, 3, .9], lamp: [.22, 2, 0], doves: [.8, 2.2, 4.6] });
+const _dwSeen = (P, x, y) => { if (P.key !== 'home' && !foLandAt(x, y)) return false; const H = foKeys('h.').map(foGet).filter(v => Math.abs(v.x / 100 - x) < 20 && Math.abs(v.y / 100 - y) < 22).map(foHousePoly); for (let i = 0; i <= 8; i++) { const a = P.x + (x - P.x) * i / 8, b = P.y + (y - P.y) * i / 8; if (P.key !== 'home' && H.some(q => foPolyDist(q, a, b) < .1) || i > 1 && foCellWhat(a, b) === 'house') return false; } return true; };
 function dwPlace(id, i) {
   const key = id + (i || 0), have = _dw.slots.get(key); if (have !== undefined) return have; const P = dwSpot(), D = DW_PIECE[id]; if (!P || !D) return null; let out = null;
-  for (let ring = 0; ring < 9 && !out; ring++) for (let a = 0; a < 16; a++) { const d = P.r0 + D[1] + ring * .9, t = D[2] + (id === 'lamp' ? (i || 0) * .785 : (i || 0) * .5) + (a & 1 ? -1 : 1) * Math.ceil(a / 2) * .3, x = P.x + Math.sin(t) * d, y = P.y + Math.cos(t) * d / .8; if (!dwFree(x, y, D[0], key)) continue; out = { x, y, w: D[0], turn: Math.round(Math.atan2(x - P.x, (P.y - y) * .8) * 180 / Math.PI) }; break; }
+  for (let pass = 0; pass < 2 && !out; pass++) for (let ring = pass ? 0 : -3; ring < 9 && !out; ring++) for (let a = 0; a < 16; a++) {   // (first where you would look: on your own land, no house between it and the flag)
+    const d = P.r0 + D[1] + ring * .9; if (d < 1.4 + D[0]) continue; const t = D[2] + (id === 'lamp' ? (i || 0) * .785 : (i || 0) * .5) + (a & 1 ? -1 : 1) * Math.ceil(a / 2) * .3, x = P.x + Math.sin(t) * d, y = P.y + Math.cos(t) * d / .8; if (!pass && !_dwSeen(P, x, y) || !dwFree(x, y, D[0], key)) continue; out = { x, y, w: D[0], turn: Math.round(Math.atan2(x - P.x, (P.y - y) * .8) * 180 / Math.PI) }; break; }
   _dw.slots.set(key, out); return out;
 }
 /** Every so often: does each piece still stand clear of what has been built since? */
@@ -60,7 +62,7 @@ function dwRows() {
   const N = dwNow(); if (!N || typeof gardenLayer === 'function' && gardenLayer()) return []; const out = [], x = _gw.px, y = _gw.py, near = (q, r) => q && Math.hypot(q.x - x, (q.y - y) * .8) < r, row = (key, words, q, run) => out.push({ key: 'dw:' + key, src: 'dw:' + key, act: 'way', kind: 'dw-' + key, words, name: '', x: q.x, y: q.y, pri: 2.1, run: () => { run(); return true; } });
   if (N.left) for (let i = 0; i < N.left; i++) { const q = dwPlace('parcel', i); if (near(q, 1.5)) { row('parcel', N.left > 1 ? `Open a parcel (${N.left})` : 'Open the parcel', q, dwOpen); break; } }
   if (N.S.band) { const q = dwPlace('band'); if (near(q, 2.8)) row('band', 'Put a coin in the case', q, () => { if (gardenWallet().coins < 1) { gardenToast('You have no coin on you. They play on, louder.', { icon: 'music' }); return; } _foPurse(-1); gardenSfx('coin'); _dw.bow = performance.now(); gardenToast(DW_BAND[(Math.floor(performance.now() / 1000)) % DW_BAND.length], { icon: 'music' }); }); }
-  if (N.S.tree) { const q = dwPlace('tree'); if (near(q, 1.9)) row('tree', 'Read the label', q, () => { const n = N.F.streak, next = DW_TREE.find(d => d > n); gardenToast(`${n === 1 ? 'Planted today' : n + ' days in a row'}, says the label.${next ? ` It will be bigger at ${next}.` : ' It has finished growing and is thinking.'}`, { icon: 'tree-deciduous' }); }); }
+  if (N.S.tree) { const q = dwPlace('tree'); if (near(q, 1.9)) row('tree', 'Read the label', q, () => { const n = N.F.streak, next = DW_TREE.find(d => d > n); gardenToast(`${n === 1 ? 'Planted today' : n + ' days in a row'}, says the label.${next ? ` It will be bigger at ${next}.` : ' It has finished growing and is thinking.'}`, { icon: 'tree-pine' }); }); }
   if (N.S.board) { const q = dwPlace('board'); if (near(q, 2.4)) row('board', 'Read the board', q, () => gardenToast('“This week has been looked at in advance.” Underneath, smaller: “Do not let it notice.”', { icon: 'clipboard-list' })); }
   return out;
 }

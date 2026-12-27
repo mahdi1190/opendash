@@ -43,7 +43,7 @@ const TREE = [.2, .32, .46, .62, .78, .95, 1.12];
 /** key -> [signature, how it is made] for all that should stand now. */
 function wanted(N) {
   const W = new Map(), S = N.S, put = (key, id, i, sig, make) => { const q = dwPlace(id, i); if (q) W.set(key, [sig + '|' + q.x.toFixed(2) + ',' + q.y.toFixed(2), () => make(q), q]); };
-  const out = D.cart && !D.cart.put ? 1 : 0; for (let i = 0; i < N.left - out - (_dw.carts > 0 ? _dw.carts : 0); i++) put('p' + i, 'parcel', i, 'p', q => thing('dw-parcel', q, i % 3, 'dwp' + i));
+  for (let i = 0; i < N.left - (_dw.carts > 0 ? _dw.carts : 0); i++) put('p' + i, 'parcel', i, 'p', q => thing('dw-parcel', q, i % 3, 'dwp' + i));
   if (S.pennants) put('flags', 'pennant', 0, 'f' + S.pennants, q => thing('dw-pennants', q, S.pennants - 1, 'dwf'));
   for (let i = 0; i < S.lamps; i++) put('l' + i, 'lamp', i, 'l', q => thing('dw-lantern', q, i % 3, 'dwl' + i)); if (S.board) put('board', 'board', 0, 'b', q => thing('dw-board', q, 0, 'dwb'));
   if (S.band) put('case', 'band', 0, 'c', q => thing('buskers-pitch', q, 0, 'dwc'));
