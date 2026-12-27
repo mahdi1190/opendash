@@ -28,7 +28,7 @@ function _m6Data() {
   L.full = L.sdf[0];
   // everything that stands, as the round or turned box of its own model's foot
   const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.round ? 'round' : 'box' }]);
-  for (const r of T.rows.concat(more)) {
+  for (const r of T.rows.concat(more)) { if (r[4] === 1 && typeof gardenUnder === 'function' && gardenUnder()) continue;
     const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || r[5] && gone.has(r[5]) || K.body === 'none' && use !== 2) continue;
     const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
     const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', h: K.h || 0, kind, id: r[5] || '' };
@@ -36,7 +36,13 @@ function _m6Data() {
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
   const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
-  L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
+  L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); const U = typeof gardenUnder === 'function' ? gardenUnder() : null; if (U) _m6Under(L, U); return (_m6.L = L);
+}
+/** Under the ground it is the designed rooms (94-garden-world-1map7under.js), not the map's own sheet: their walls, what stands in them, and their ways up. */
+function _m6Under(L, U) {
+  const W = GARDEN_WORLD; L.under = U; L.sdf[1] = new Uint8Array(M6_N * M6_N); L.h[1] = new Uint8Array(M6_N * M6_N); L.at[1] = []; L.list[1] = [];
+  for (const p of U.pieces) { if (p.on || p.inwall || p.S[4] <= .07 || p.o.soft || p.y > gardenUnder().roomTop(p.room, p.x, p.z) + 1.2) continue; const b = p.box, X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[1].push(b); for (let y = Math.floor(b.y0 - .3); y <= Math.floor(b.y1 + .3); y++) for (let x = Math.floor(b.x0 - .3); x <= Math.floor(b.x1 + .3); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[1][i] || (L.at[1][i] = [])).push(b); } }
+  L.links = L.links.filter(l => l.a.layer !== 1 && l.b.layer !== 1).concat(U.links.map(l => Object.assign({}, l, { ends: [l.a, l.b] })));
 }
 /** A field between its samples (cells to the edge of where you may go; under 0: not there). */
 function _m6Sdf(F, x, y) {
@@ -82,7 +88,7 @@ function _m6HighAt(x, y) {
   h = top > -99 ? top : near; if (d < -1.2) return null; _m6Hi.d = d; _m6Hi.h = h; return _m6Hi;
 }
 /** How far inside the edge of floor s: the map's field, or the built floor's own shape. */
-function _m6In(L, s, x, y) { const d = _m6Sdf(L.sdf[s], x, y); if (s !== 2 || !L.high) return d; const o = _m6HighAt(x, y); return o ? Math.max(d, o.d) : d; }
+function _m6In(L, s, x, y) { if (s === 1 && L.under) return gardenUnderIn(x, y); const d = _m6Sdf(L.sdf[s], x, y); if (s !== 2 || !L.high) return d; const o = _m6HighAt(x, y); return o ? Math.max(d, o.d) : d; }
 /** Along the edge of a built floor: the step you asked for, less what would carry you off it, so a round gallery is walked round. */
 function _m6RoundEdge(dx, dy) {
   if (_m6.pl !== 2) return null; const L = _m6Data(), need = _m6Need(GW_FOOT.x, GW_FOOT.y) + .004; let x = _gw.px + dx, y = _gw.py + dy; const o0 = _m6HighAt(x, y); if (!o0) return null; if (_m6In(L, 2, x, y) >= need) return null;
@@ -168,7 +174,7 @@ function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }
 /** The same, by the name the play things ask for (94-garden-zz-7act-5play.js): 0 ground, 1 below, 2 overhead. */
 function gardenLayerNow() { return gardenLayer(); }
 function gardenLayerOf(A) { return A && A.pl === 1 || A && A.pl === 2 ? A.pl : 0; }
-function gardenGroundTop(x, y, s) { if (!GARDEN_MAP6 || !s) return null; const L = _m6Data(), H = L.h[s], F = L.sdf[s]; if (s === 2 && L.high) { const o = _m6HighAt(x, y); if (o && o.d > -.7) return o.h; } const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, fu = u - i, fv = v - j; let a = 0, w = 0; for (const [q, t] of [[k, (1 - fu) * (1 - fv)], [k + 1, fu * (1 - fv)], [k + M6_N, (1 - fu) * fv], [k + M6_N + 1, fu * fv]]) if (H[q] && F[q] > 60) { a += H[q] * t; w += t; } return w > .001 ? a / w / 10 - 6 : null; }
+function gardenGroundTop(x, y, s) { if (!GARDEN_MAP6 || !s) return null; const L = _m6Data(); if (s === 1 && L.under) return gardenUnderTop(x, y); const H = L.h[s], F = L.sdf[s]; if (s === 2 && L.high) { const o = _m6HighAt(x, y); if (o && o.d > -.7) return o.h; } const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, fu = u - i, fv = v - j; let a = 0, w = 0; for (const [q, t] of [[k, (1 - fu) * (1 - fv)], [k + 1, fu * (1 - fv)], [k + M6_N, (1 - fu) * fv], [k + M6_N + 1, fu * fv]]) if (H[q] && F[q] > 60) { a += H[q] * t; w += t; } return w > .001 ? a / w / 10 - 6 : null; }
 function clamp6(v) { return v < 0 ? 0 : v > M6_N - 2 ? M6_N - 2 : v; }
 function gardenLinks() { return GARDEN_MAP6 ? _m6Data().links : []; }
 /** Put your feet on floor s at (x, y): a click's walk ends, the game's own grid is that floor's. */
@@ -227,7 +233,7 @@ function gardenMap6Frame(dt) {
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
   // a stair, a cave mouth, a ramp: walked on to, no question asked
-  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind)) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
+  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind) || near && s === 1 && near.walk && bd < .7 && _m6.off !== near.id && _gw.moving) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
   return false;
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
@@ -286,4 +292,4 @@ function gardenMereSet(level) {
   if (!level) L.sdf[0] = L.full; else { const a = L.full.slice(), s = gardenIslandUnpack(M.sdf[level], M.box.w * M.box.h); for (let j = 0; j < M.box.h; j++) a.set(s.subarray(j * M.box.w, (j + 1) * M.box.w), (M.box.y + j) * M6_N + M.box.x); L.sdf[0] = a; }
   _gw.grid = null; _gw.gridKey = ''; _gw.gq = null; _gw.routeSnapshot = null; _gw.frameGrid = null; _m6.grids = [null, null, null]; if (typeof _gd !== 'undefined') { _gd.rev++; _gd.memoKey = ''; }
 }
-function gardenPlaceOfStory(id) { const p = GARDEN_MAP6 && gardenIslandData().storyPlaces[id]; return p || null; }
+function gardenPlaceOfStory(id) { const p = GARDEN_MAP6 && gardenIslandData().storyPlaces[id], R = GARDEN_MAP6 && typeof gardenUnder === 'function' && gardenUnder() ? gardenUnder().by.get(id) : null; if (R) return Object.assign({}, p, { id, name: p && p.name || R.name, x: R.c[0], y: R.c[1] / .8, layer: 1, r: Math.min(R.x1 - R.x0, R.z1 - R.z0) / 2 }); return p || null; }
