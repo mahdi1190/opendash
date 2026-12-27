@@ -68,7 +68,7 @@
   {"id":"wine-vault","kind":"cellar-hatch","name":"the vintner’s cellar","room":"vintners-vault","at":[7.2,-2.4],"stair":{"w":1.3,"rise":3.4},"up":[27,5.7]},
   {"id":"well-down","kind":"well-ladder","name":"the well in the court","room":"canal-tunnel","at":[-14.8,14.7],"up":[-11.1,5.1]},
   {"id":"canal-mouth","kind":"crypt-steps","name":"the boat steps","room":"canal-tunnel","at":[-11,17.2],"stair":{"w":1.1,"rise":3.6},"up":[-9.26,15.28],"door":{"kind":"crypt-steps","turn":270}},
-  {"id":"crypt-steps","kind":"crypt-steps","name":"the crypt steps","room":"crypt","at":[2.8,-4],"stair":{"w":1.3,"rise":4.4},"up":[-20,-23.2]},
+  {"id":"crypt-steps","kind":"crypt-steps","name":"the crypt steps","room":"crypt","at":[2.8,-4],"stair":{"w":1.3,"rise":4.4},"see":-1.57,"up":[-20,-23.2]},
   {"id":"bath-stair","kind":"crypt-steps","name":"the baths","room":"baths-lobby","at":[0,-3],"stair":{"w":1.4,"rise":3.15},"up":[-22.78,-1.82],"see":1.57,"door":{"kind":"crypt-steps","turn":270}},
   {"id":"quay-cellar","kind":"cellar-hatch","name":"the quay cellar","room":"smugglers-store","at":[-2.6,3.5],"stair":{"w":1.2,"rise":3.5},"see":1.57,"up":[-7,38.8]},
   {"id":"sea-cave","kind":"crypt-steps","name":"the sea cave","room":"sea-cave","at":[6.4,1.6],"stair":{"w":1.3,"rise":2.4},"when":"tide"},
