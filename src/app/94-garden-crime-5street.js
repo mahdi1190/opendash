@@ -25,7 +25,7 @@ PIKE: It's a popular lentil.
 [ "She asked for lentils. I can see the lentils."
   @face pike me
   PIKE: I've a right to choose my customers.
-  FISHWIFE: Is that what you're doing, Arthur? I thought you were guarding a sack.
+  FISHWIFE: Is that what you're doing, Oswin? I thought you were guarding a sack.
   @pose fishwife laugh
   PIKE: ...A pound, was it.
   @pose pike notes
@@ -92,7 +92,7 @@ BARBER: We're full.
 PIERS: I could wait.
 BARBER: It's full of appointments.
 STROUD: Leave it, Ames. It's a haircut.
-BARBER: It's my towels, Len.
+BARBER: It's my towels, Gideon.
 [ "I've an appointment. He can have it."
   @face barber me
   BARBER: You haven't got an appointment.
@@ -236,7 +236,7 @@ crScene('st-change', { light: 1, title: 'A job of work', place: 'cr-quay', back:
 @cast stroud -1.7 .5 idle
 @me
 @cam wide docker 2
-~ Eight in the morning. The foreman wants two for the day. There are three of you: Piers Loach, Len Stroud, and you, who only stopped to look at the boats.
+~ Eight in the morning. The foreman wants two for the day. There are three of you: Piers Loach, Gideon Stroud, and you, who only stopped to look at the boats.
 DOCKER: You. And... you.
 ~ He means Stroud. And he means you.
 PIERS: I was here at five.

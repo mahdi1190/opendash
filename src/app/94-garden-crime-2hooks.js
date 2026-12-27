@@ -64,6 +64,7 @@ function crBoot() {
   { const f = _usRunEnd; _usRunEnd = function (skipped) { const R = _usp.R, s = R && R.sc; if (!s || !s.crime) return f.apply(this, arguments); const id = s.id, alone = !usDark(); f.apply(this, arguments); if (alone) crAsk('seen', { k: id, s: skipped ? 1 : 0 }); crMineSet('seen.' + id, _wdToday()); if (s.after) setTimeout(() => { try { s.after(skipped); } catch (e) { console.error('[crime]', id, e); } }, 900); }; }
   { const f = usScenePlay; usScenePlay = function (id, o) { const s = US_SCENES[id]; if (s && s.crime && !usDark()) { if (!s.light || _usp.R || _usRole() === 'look') return false; _usRunStart(id, 0, { alone: 1 }); return true; } return f.apply(this, arguments); }; }
   if (typeof usCard === 'function') { const f = _usKind; _usKind = function (id) { return f.call(this, id); }; }
+  if (typeof gardenHudOwnsKey === 'function') { const f = gardenHudOwnsKey; gardenHudOwnsKey = function () { return !!(_usp.R || _usp.card) || f.apply(this, arguments); }; }   // (while a scene or its card is up the garden leaves every key to it: Space had become a jump, and no scene could be read on)
   if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { rows.push(...crActRows(px, py)); } catch (e) { console.error('[crime]', e); } return rows; }; }
   /* eslint-enable no-func-assign */
   if (_crCivic()) civicOn('crime', (verb, value, tag) => _crHear(verb, value, tag)); else _cr.local = true;

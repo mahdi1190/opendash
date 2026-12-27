@@ -11,7 +11,8 @@
 .cr-pin:hover > i, .cr-pin:focus-visible > i { transform: scale(1.18); } .cr-pin:focus-visible { outline: 0; } .cr-pin:focus-visible > span { outline: 2px solid #ffd77a; outline-offset: 2px; }
 .cr-pin.is-done > i { border-color: #a9c08a; background: rgb(76 107 60 / .8); } .cr-pin[hidden] { display: none; }
 .is-flat .cr-pins { inset: 18% 8% 34%; display: flex; flex-wrap: wrap; gap: 14px; align-content: center; justify-content: center; } .is-flat .cr-pin { position: static; margin: 0; }
-.cr-time { position: absolute; top: clamp(36px, 8.4vh, 104px); right: 3vw; width: min(240px, 28vw); font-size: .84em; text-shadow: 0 1px 5px #000; } .cr-time > i { display: block; height: 7px; margin-top: 5px; background: #ffd77a; border-radius: 4px; transform-origin: 0 50%; box-shadow: 0 0 0 2px rgb(20 14 10 / .6); } .cr-time.is-late > i { background: #d8563f; }
+.cr-search .cr-say { bottom: auto; top: clamp(72px, 13.500vh, 156px); max-width: min(34em, 60vw); }
+.cr-time { position: absolute; top: clamp(84px, 14.500vh, 164px); right: 3vw; width: min(240px, 28vw); font-size: .84em; text-shadow: 0 1px 5px #000; } .cr-time > i { display: block; height: 7px; margin-top: 5px; background: #ffd77a; border-radius: 4px; transform-origin: 0 50%; box-shadow: 0 0 0 2px rgb(20 14 10 / .6); } .cr-time.is-late > i { background: #d8563f; }
 .cr-photo { cursor: none; } .cr-photo button { cursor: pointer; }
 .cr-frame { position: absolute; left: 0; top: 0; width: 42vh; height: 28vh; margin: -14vh 0 0 -21vh; box-shadow: 0 0 0 200vmax rgb(8 6 5 / .46); pointer-events: none; }
 .cr-frame > i { position: absolute; width: 26px; height: 26px; border: 3px solid #fff3d2; border-right: 0; border-bottom: 0; } .cr-frame > i:nth-child(1) { left: 0; top: 0; } .cr-frame > i:nth-child(2) { right: 0; top: 0; transform: rotate(90deg); } .cr-frame > i:nth-child(3) { right: 0; bottom: 0; transform: rotate(180deg); } .cr-frame > i:nth-child(4) { left: 0; bottom: 0; transform: rotate(270deg); }

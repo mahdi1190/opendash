@@ -19,7 +19,7 @@ crTable(CR_SEARCH, {
     ['mledger', 'A report, under the blotter', 'Quill\'s. "Body cold, limbs stiff, clothing dry above the knee." Somebody has crossed out cold and written wet. They used a very nice pencil.', 'q-report'],
     ['mpencil', 'The pen tray', 'A pawn ticket, folded small. One pencil, silver. Three coins. The date is the morning after.', 'q-slip'],
     ['mcoats', 'His coat', 'A hymn sheet. A bag of pears. A child\'s drawing of a man with a very big hat, signed by a niece. You wish you had not looked.', '']] },
-  'quay-office': { title: 'The Land Company, first floor', secs: 95, timer: 'Mr Crimm is on the stairs', cost: 4, leave: 'Sit down, and look like a customer', idle: 'Marta Voss has gone to fetch the coffee. She said how long it takes. She said it twice.', spots: [
+  'quay-office': { title: 'The Land Company, first floor', secs: 95, timer: 'Mr Crimm is on the stairs', cost: 4, leave: 'Sit down, and look like a customer', idle: 'Marta Vey has gone to fetch the coffee. She said how long it takes. She said it twice.', spots: [
     ['mletter', 'The typewriter', 'A letter, half done. "It is with regret that the Company has found certain sums missing from the petty cash, and that Mr Pell." It stops there. She has typed "Mr Pell" four times, and crossed it out three.', 'q-letter'],
     ['mopen', 'The near cabinet', 'Weights, in his small neat hand. A sack of bone meal should weigh forty pounds. He has weighed sixty of them. Every tenth sack is thirty-one, and light grey.', 'q-weights'],
     ['mdrawers', 'The far cabinet', 'Locked. It is a new lock, on an old drawer. There is a clean square on the carpet where his chair was.', ''],
@@ -57,7 +57,7 @@ FISHWIFE: I said good morning to it.
 @pose nessa notes
 NESSA: Constable Quill. You don't have to look. Most people think they do.
 [ Look
-  !NESSA: Edgar Pell. Thirty-eight. There's a card in his hat. One wound, under the ribs. Neat, if you like that word.
+  !NESSA: Edgar Pell. Thirty-nine. There's a card in his hat. One wound, under the ribs. Neat, if you like that word.
   ~ He's lying on his back with one arm up beside his face, like somebody who has asked for five more minutes.
 [ Look at her instead
   NESSA: Good. Somebody should. His name's Edgar Pell, he was a clerk at the Land Company. That's what you need. The rest's mine.
@@ -66,6 +66,7 @@ NESSA: He's cold. I mean right through. That isn't an hour ago. That's most of a
 @face plumm floor
 @cam close plumm 1.4
 PLUMM: Sergeant says I'm to swill the steps down.
+@cam close nessa 1.4
 NESSA: Before anybody's drawn them?
 PLUMM: He says it looks bad. For the fish.
 @cam two nessa 1.4
@@ -76,11 +77,14 @@ NESSA: I can't ask you. I'm telling you I've noticed it.
 @photo quay-roll
 @cam wide nessa 1.4
 NESSA: Now I'm going to look at the sea for a minute and a half. I'd be obliged if nobody touched anything I'd have to write down.
-@face nessa wall
+@go nessa -1.9 -.55 1.2
+@wait 1
+@face nessa mwater
+@pose nessa folded
 @search quay-look
 @cast dray -4.6 1.2 idle
-@go dray -1.0 .5 3
-@go plumm -2.2 .3 3
+@go dray -.9 .4 3
+@go plumm -3.1 -.35 3
 @face nessa dray
 @cam wide dray 2
 DRAY: Morning, all. What've we got?
@@ -144,7 +148,7 @@ GANNET: He was in my ring. Tuesday. He was in at seven, and I threw him out at t
 ]
 ~ You think about a tram ticket, or about how cold he was. A man who's cold at six wasn't alive at five. If he died in the evening, then it matters a great deal who was where at ten.
 @cam close juno 1.4
-JUNO: Juno Vale. The Echo.
+JUNO: Juno Tarn. The Echo.
 @face amma juno
 @face orsolya juno
 AMMA: I know what you are. You're on my wall.
@@ -342,9 +346,9 @@ LEONIE: He'd found something. He wouldn't say what. He said, "It's only arithmet
   @pose leonie think
   LEONIE: You're the first. I've had three people pat my arm.
   @face marta floor
-  ~ Marta Voss puts a new sheet in the typewriter. It takes her three goes.
+  ~ Marta Vey puts a new sheet in the typewriter. It takes her three goes.
   @flag believed leonie
-[ "Miss Voss. Who asked you to say it?"
+[ "Miss Vey. Who asked you to say it?"
   @wait 1
   MARTA: It came down on a piece of paper.
   MARTA: Nobody signs those.
@@ -675,7 +679,7 @@ EDGAR: But I wasn't.
     ?end
   ?end
 ?end
-= Edgar Pell, 38, clerk
+= Edgar Pell, 39, clerk
 `);
 /** For whoever skips the last scene: the same reckoning, without the pictures. */
 function _crQuayEnd() { const w = crGet('f.quayway'); if (w === 'silent') return 'held'; crFlag('dav', 'free'); if (w === 'deal') return 'buried'; if (w === 'paper') crFlag('paper', 'printed'); return crNeed('n:q->=5 f:pencil=shown|c:q-talk') ? 'crimm' : 'free'; }

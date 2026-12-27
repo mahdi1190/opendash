@@ -20,7 +20,7 @@ crTable(CR_SEARCH, {
 crTable(CR_COMPARE, { 'hush-mark': { title: 'Whose bone', ask: 'The sack from the chemist\'s back room, and three by lantern light.', one: ['sackday', 'The chemist\'s, by day'], of: [['sacka', 'Off the coal boat', 'Hale and Son. Somebody honest, with a cart.'], ['sackb', 'Under the thwart', 'The same fields, the same forty pounds. The same wave, and a 7. It is the Land Company\'s own shed mark.', 1], ['sackc', 'On the landing', 'The right name, on the wrong thing. That one really is wheat.']], find: 'h-mark' } });
 crTable(CR_FOLLOW, { 'hush-barrow': { who: 'docker', name: 'The man who left the tin', from: ['landing', 0], to: ['sloane', 0], stops: [.25, .5, .8], words: 'He has filled a tin with money, and he is walking home with his hands in his pockets. Stay behind him.', seen: 'He has seen you. He goes into the nearest tavern, and waves at you through the window. He will fill the tin again tomorrow night.' } });
 
-crScene('hush-1', { heavy: 1, title: 'Hush', place: 'cr-washhouse', back: 'cr-yard', hour: 22.6, who: ['orsolya'], ask: 'orsolya', opens: 'hush', finds: ['h-tin'], skip: 'Teo Rask, who sells cough powder at the tram stop, had taken his own. You stayed with him until the nurse came. He lived. He had a tin in his pocket.', done: (sk) => { if (sk && crGet('f.teo') == null) _crPut('f.teo', 'lived'); } }, `
+crScene('hush-1', { heavy: 1, title: 'Hush', place: 'cr-washhouse', back: 'cr-yard', hour: 22.6, who: ['orsolya'], ask: 'orsolya', opens: 'hush', finds: ['h-tin'], skip: 'Teo Hask, who sells cough powder at the tram stop, had taken his own. You stayed with him until the nurse came. He lived. He had a tin in his pocket.', done: (sk) => { if (sk && crGet('f.teo') == null) _crPut('f.teo', 'lived'); } }, `
 @black on
 @light 22.6
 @cast teo 1.2 -2.2 slump
@@ -150,7 +150,7 @@ TAMSIN: That's the good bit about respectable people. They will be accurate.
   TAMSIN: They do. I've chosen gin. You'll have chosen something.
   TAMSIN: It's a funny sort of choice, that only ever gets offered on one side of the wall.
 ]
-TAMSIN: Cornelius Graile. Chemist. We trained together. He fainted at the sight of a finger, so he went in for bottles.
+TAMSIN: Simeon Graile. Chemist. We trained together. He fainted at the sight of a finger, so he went in for bottles.
 TAMSIN: Go gently, if you can. He's not a wicked man. He's a weak one, with a key. I'd say it does more harm, but it's easier to talk to.
 `);
 
@@ -389,7 +389,7 @@ STANE: I'm a practical woman. Your way, there's a trial, and a great deal of sho
   @flag hushway top
   @regard stane -4
   @regard marta 2
-  ~ On the stairs Miss Voss is holding the street door. "She never drinks it, either," she says.
+  ~ On the stairs Miss Vey is holding the street door. "She never drinks it, either," she says.
 ]
 `);
 
@@ -521,7 +521,7 @@ Object.assign(CR_AFTER, {
   'hush.top': [{ kind: 'poor', health: 8, trust: 7, safety: 3, crime: -7, corr: -9, rep: 8, news: 'crhushtop', flag: ['staneout', 'yes'] }, { kind: 'lamps', homes: 3, health: 4, safety: 3 }], 'hush.sloane': [{ kind: 'lamps', homes: 3, safety: 4, trust: 4, crime: -4, corr: -3, rep: 5, news: 'crhushsloane' }, { kind: 'poor', health: 4, trust: 2 }],
   'hush.small': [{ kind: 'poor', health: -2, trust: -6, crime: 1, corr: 2, news: 'crhushsmall' }], 'hush.silent': [{ kind: 'poor', health: 5, trust: -5, crime: 4, corr: 7, news: 'crhushsilent' }],
 });
-Object.assign(CR_NEWS, { crhushtop: ['Petra Stane, 58, "a postscript"', 'Forty letters read aloud. Court sits till ten past four'], crhushsloane: ['Landlord of the lamps held over powder. "The roof," he says'], crhushsmall: ['Six from the tram stop sent down in twenty minutes', 'Trade in cough powder ended, says Watch, on Thursday'], crhushsilent: ['Twelve new beds for clinic. Giver prefers to stay unnamed'] });
+Object.assign(CR_NEWS, { crhushtop: ['Petra Stane, 57, "a postscript"', 'Forty letters read aloud. Court sits till ten past four'], crhushsloane: ['Landlord of the lamps held over powder. "The roof," he says'], crhushsmall: ['Six from the tram stop sent down in twenty minutes', 'Trade in cough powder ended, says Watch, on Thursday'], crhushsilent: ['Twelve new beds for clinic. Giver prefers to stay unnamed'] });
 CR_ENDS.hush = {
   top: ['Petra Stane was given nine years. She thanked the court, and asked who would be watering the plants.', 'The boats still come on Thursdays. It is bone meal. The roses in this town are, in fact, not very good.', 'There is a lock on the clinic\'s cabinet. Tamsin pours her glass at nine, and looks at it, and some nights she waters the geranium with it.'],
   sloane: ['Viktor Sloane went quietly. He asked for the six cards from his shelf, and was told they were evidence.', 'Eleven doors have no landlord, for now. Four of them have new bolts, on the inside.', 'In June there was a dinner on the hill. The wine was not as good as last year. Everybody said so to the lady at the end of the table.'],
