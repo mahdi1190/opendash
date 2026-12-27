@@ -108,13 +108,16 @@ V.syncThings = function () {
 /* ---------- planted and placed ---------- */
 /* One shape for every plant of the same kind, age and state (three seeds of each, so a bed is not a row of twins). */
 const plantGeo = new Map();
+/** In a row only the first of a kind has its stick with the seed packet. */
+const sown0 = new Map(), beside = (p) => sown0.get((p.x - 1) + ',' + p.y) === p.def.id || sown0.get(p.x + ',' + (p.y - 1)) === p.def.id;
 function plantMesh(p) {
-  const id = p.def.id, tree = p.def.cat === 'tree', winter = tree && S.season === 'winter', o = { variant: p.variant, ripe: winter ? false : p.ripe, dry: p.dry, hue: p.hue, seed: hash2(p.x * 13 + 5, p.y * 7 + 3) * 3 | 0 }, key = [id, p.stage, o.variant || 0, o.ripe === false ? 0 : 1, o.dry ? 1 : 0, o.hue || '', o.seed].join('/'); let q = plantGeo.get(key);
+  const id = p.def.id, tree = p.def.cat === 'tree', winter = tree && S.season === 'winter', o = { variant: p.variant, ripe: winter ? false : p.ripe, dry: p.dry, hue: p.hue, seed: hash2(p.x * 13 + 5, p.y * 7 + 3) * 3 | 0, sign: p.stage === 0 ? !beside(p) : undefined }, key = [id, p.stage, o.variant || 0, o.ripe === false ? 0 : 1, o.dry ? 1 : 0, o.hue || '', o.seed, o.sign === false ? 'n' : ''].join('/'); let q = plantGeo.get(key);
   if (!q) { const m = V.mesh(V.plant(id, p.stage, o)), cr = tree && V.plantCrown ? V.plantCrown(id, p.stage, o) : null; q = { m, cr }; plantGeo.set(key, q); m.userData.shared = true; }
   const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.cr) { const c = new THREE.Mesh(q.cr.geo, q.cr.mat); if (q.cr.depth) c.customDepthMaterial = q.cr.depth; c.castShadow = c.receiveShadow = true; c.userData.shared = true; g.add(c); } return g;
 }
 V.syncWorld = function (m) {
   if (!S.r || !m) return; W3.model = m; const seen = new Set(), want = (key, sig, x, y, make) => { seen.add(key); wantItem(key, sig, x, y, make); };
+  sown0.clear(); for (const p of m.plants || []) if (p.stage === 0) sown0.set(p.x + ',' + p.y, p.def.id);
   for (const p of m.plants || []) { const key = 'plant:' + p.uid, big = p.def.cat === 'tree', fw = p.def.w || p.fp && p.fp.w || 1, fh = p.def.h || p.fp && p.fp.h || 1, x = p.x + fw / 2, y = p.y + fh / 2, sig = [p.def.id, p.x, p.y, p.stage, p.variant || 0, p.ripe ? 1 : 0, p.dry ? 1 : 0, p.hue || ''].join();
     want(key, sig + (big && S.season === 'winter' ? 'w' : ''), x, y, () => placeItem(key, 'plant', p.uid, plantMesh(p), x, y, { sig: sig + (big && S.season === 'winter' ? 'w' : ''), ry: (hash2(p.x * 7, p.y * 3) - .5) * .7 })); }
   for (const d of m.decor || []) { const def = d.def, r = (d.r || 0) & 3, w = r % 2 ? def.h : def.w, h = r % 2 ? def.w : def.h, key = 'decor:' + d.uid, sig = [def.id, d.x, d.y, r, d.v || 0].join(), id = V.has(def.id) ? def.id : null; if (!id) { V.wantCard(key, 'decor', d.uid, d, def, d.x + w / 2, d.y + h * .92); seen.add(key); continue; } want(key, sig, d.x + w / 2, d.y + h / 2, () => { const q = built(id, { w: def.w, d: def.h * ZS, v: d.v || 0, seed: d.uid, id: def.id, r }); placeItem(key, 'decor', d.uid, q.g, d.x + w / 2, d.y + h / 2, { sig, ry: -r * Math.PI / 2, parts: q.parts }); }); }

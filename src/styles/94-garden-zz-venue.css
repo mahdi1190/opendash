@@ -26,3 +26,7 @@
 .gd-stagebox.gd-native-indoor > .vn-hud.vn-hud.vn-hud { display: grid !important; }
 .gd-stagebox:has(> .vn-hud) .grm-say { opacity: 0; }
 @media (max-width: 640px) { .vn-hud { bottom: 12px; } }
+/* the table games' panel, indoors at a hall's own table (94-garden-zz-tables-9venue.js) */
+.gd-stagebox.gd-native-indoor > .gtt.gtt.gtt { display: flex !important; z-index: 45; }
+.gd-stagebox.gd-native-indoor > .gtt-dim.gtt-dim.gtt-dim { display: block !important; z-index: 44; }
+.gd-stagebox.gd-native-indoor > .gtt-pill.gtt-pill.gtt-pill { display: block !important; z-index: 45; }

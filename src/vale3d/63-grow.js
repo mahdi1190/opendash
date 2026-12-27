@@ -19,7 +19,7 @@ const plank = (k, x, y, z, w, h, d, i, o) => k.box(w, h, d, OAK[i % 4], Object.a
 /* ---------- jars and dishes ---------- */
 /** A jar of something, foot at 0, about .15 across: glass is its colour, a cloth cap (or a cork). */
 const jar = V.growJar = (k, J, o) => k.group(o || {}, () => {
-  const c = J.col || '#a8432c', cap = J.cap || '#c8403a', b = J.kind === 'cider' || J.kind === 'perry' || J.kind === 'cordial';
+  const c = J.col || '#a8432c', cap = J.cap || '#c8403a', b = !!J.cork || J.kind === 'cordial';
   if (b) { k.turn([[0, 0], [.056, 0], [.062, .02], [.06, .13], [.024, .18], [.022, .235], [.028, .24], [.026, .252], [0, .252]], c, { seg: 10, vary: 0, glow: .05 }); k.cyl(.02, .017, .035, '#c9a274', { y: .25, seg: 7 }); k.brick(.07, .05, .006, BONE, { y: .06, z: .06 }); return; }
   k.turn([[0, 0], [.064, 0], [.074, .018], [.074, .115], [.056, .14], [.056, .15], [0, .15]], c, { seg: 11, vary: 0, glow: .06 }); k.brick(.075, .048, .006, BONE, { y: .036, z: .072 }); k.brick(.05, .006, .004, '#6d5a44', { y: .058, z: .077 });
   k.turn([[.079, .128], [.063, .15], [.058, .172], [.03, .184], [0, .185]], cap, { seg: 9, vary: .04 }); k.turn([[.062, .143], [.067, .148], [.062, .153]], BONE, { seg: 9, vary: 0 });

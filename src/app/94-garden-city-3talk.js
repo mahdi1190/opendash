@@ -20,9 +20,12 @@ const _ctyMark = (t) => (gardenHash(t) % 1296).toString(36).padStart(2, '0');
 /* ---------- which line ---------- */
 /** The words of a line for this person: a neighbour's name, their street, their trade. */
 function _ctyWords(r, t) { if (!/\{/.test(t)) return t; const H = cityHomes(), h = _ctyHomeOf(r.id), i = h ? h.i : 0, nb = (r.ties && r.ties[0] && cityResident(r.ties[0].id)) || cityResident((H[(i + 1 + gardenHash(r.id) % 5) % H.length] || {}).who[0]); return t.replace(/\{n\}/g, nb ? cityFirst(nb) : 'next door').replace(/\{s\}/g, h && h.street || 'the street').replace(/\{t\}/g, r.trade || ''); }
+/** Out of doors nobody talks about the chair you are not sitting in. */
+const _CTY_INDOORS = /\b(walls?|kettle|chairs?|come in|sit down|upstairs|downstairs|ceiling|shelf|shelves|this room|the fire|in here|close the door|the door sticks|let the warm out)\b/i;
+function _ctyOutdoors(L) { if (typeof _grm !== 'undefined' && _grm.on) return L; const F = L.filter(t => !_CTY_INDOORS.test(t)); return F.length ? F : L; }
 /** One line of a kind (a list in their table), never one of the last twelve they said to you if there is another. */
 function citySay(id, kind, list) {
-  const r = cityResident(id); let L = list || r && r.lines[kind]; if (!r || !L || !L.length) return ''; if (typeof L === 'string') L = [L]; const m = _ctyMem(id), used = (t) => { const k = _ctyMark(t); for (let i = 0; i < m.s.length; i += 2) if (m.s.slice(i, i + 2) === k) return true; return false; }, free = L.filter(t => !used(t)), P = free.length ? free : L, t = P[(gardenHash(id + _gdToday() + kind + m.n) + _ctk.n) % P.length]; _ctk.n++; m.s = (m.s + _ctyMark(t)).slice(-24); _ctyKeep(id, m); return _ctyWords(r, t);
+  const r = cityResident(id); let L = list || r && r.lines[kind]; if (!r || !L || !L.length) return ''; if (typeof L === 'string') L = [L]; L = _ctyOutdoors(L); const m = _ctyMem(id), used = (t) => { const k = _ctyMark(t); for (let i = 0; i < m.s.length; i += 2) if (m.s.slice(i, i + 2) === k) return true; return false; }, free = L.filter(t => !used(t)), P = free.length ? free : L, t = P[(gardenHash(id + _gdToday() + kind + m.n) + _ctk.n) % P.length]; _ctk.n++; m.s = (m.s + _ctyMark(t)).slice(-24); _ctyKeep(id, m); return _ctyWords(r, t);
 }
 /** What they say when you come up to them: the thing that matters most today first. */
 function _ctyHello(r, o) {
@@ -51,10 +54,16 @@ function _ctySwapped(id) { const t = _gdToday(), a = gpGet('cz-day', null), m = 
 function cityTalk(id, o) {
   o = o || {}; const r = cityResident(id); if (!r) return null; const m0 = _ctyMem(id), today = _gdToday(), fresh = m0.d !== today; _ctk.id = id; _ctk.o = o; _ctk.said = 0;
   const lines = o.asleep ? [citySay(id, 'asleep')] : _ctyHello(r, o), m = _ctyMem(id); m.n++; if (!m.f) m.f = today; if (fresh && !o.asleep) { m.d = today; m.h = Math.min(99, m.h + CITY_RULES.points.talk); } _ctyKeep(id, m);
-  const T = wdTalk({ name: r.name, lines, actions: o.asleep ? [] : _ctyActs(r), at: o.at, bye: o.asleep ? 'Leave them' : 'Goodbye', closeQuiet: true, onClose: () => { if (_ctk.T !== T) return; _ctk.id = ''; _ctk.T = null; if (o.onClose) o.onClose(); } }); if (!T) return null; _ctk.T = T; T.el.classList.add('cty-talk'); const nm = T.el.querySelector('.wd-talk-n'); if (nm) { const s = gpEl('span', 'cty-trade', r.trade), k = gpEl('span', 'cty-heart'); k.title = ['A stranger', 'Known by sight', 'An acquaintance', 'A friend', 'One of the few'][cityHeart(id)]; k.innerHTML = [1, 2, 3, 4].map(i => `<i${cityHeart(id) >= i ? ' class="on"' : ''}></i>`).join(''); nm.append(s, k); }
+  const T = wdTalk({ name: r.name, lines, actions: o.asleep ? [] : _ctyActs(r), at: o.at, bye: o.asleep ? 'Leave them' : 'Goodbye', closeQuiet: true, onClose: () => { if (_ctk.T !== T) return; _ctk.id = ''; _ctk.T = null; cityChatSend(''); if (o.onClose) o.onClose(); } }); if (!T) return null; _ctk.T = T; cityChatSend(id); T.el.classList.add('cty-talk'); const nm = T.el.querySelector('.wd-talk-n'); if (nm) { const s = gpEl('span', 'cty-trade', r.trade), k = gpEl('span', 'cty-heart'); k.title = ['A stranger', 'Known by sight', 'An acquaintance', 'A friend', 'One of the few'][cityHeart(id)]; k.innerHTML = [1, 2, 3, 4].map(i => `<i${cityHeart(id) >= i ? ' class="on"' : ''}></i>`).join(''); nm.append(s, k); }
   const say0 = T.say; T.say = (t, a) => { _ctyMouth(id, t); say0(t, a); }; _ctyMouth(id, lines.join(' ')); return T;
 }
 function _ctyMouth(id, t) { cityVoice(id, t); _ctk.mouth = performance.now() + Math.min(9000, 500 + String(t).length * 55); if (_ctk.o && _ctk.o.onSay) _ctk.o.onSay(t); }
+/** A friend who is talking to somebody: that one stands still and turns to them here too. Said again every 20 seconds, so nobody is held for ever by a lost goodbye. */
+const _ctyChats = new Map();
+function cityChatSend(id) { try { clearInterval(_ctk.chatT); _ctk.chatT = 0; if (typeof gardenLiveFx !== 'function') return; const was = _ctk.chat; _ctk.chat = id; if (id) { gardenLiveFx('hall', 'chat', { i: id }); _ctk.chatT = setInterval(() => { if (_ctk.chat === id) gardenLiveFx('hall', 'chat', { i: id }); }, 20000); } else if (was) gardenLiveFx('hall', 'bye', { i: was }); } catch (e) { /* alone */ } }
+function cityChatHeard(A, ev) { if (!A || A.me) return; for (const [k, c] of _ctyChats) if (c.w === A.w) _ctyChats.delete(k); if (String(ev.e) === 'chat' && ev.i) _ctyChats.set(String(ev.i), { w: A.w, A, until: performance.now() + 26000 }); }
+/** The friend somebody is talking to, or null. */
+function cityChatting(id) { if (!_ctyChats.size) return null; const c = _ctyChats.get(id); if (!c) return null; if (performance.now() > c.until) { _ctyChats.delete(id); return null; } return c.A; }
 /** Who is speaking just now, for their face and hands. */
 function citySpeaking() { return _ctk.id && performance.now() < (_ctk.mouth || 0) ? _ctk.id : ''; }
 function _ctyActs(r) {

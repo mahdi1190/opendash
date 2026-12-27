@@ -57,7 +57,7 @@ export const LINES = [
   ];
 /** Rows of a crop or an orchard: [kind, polygon, along (units between two), across (units between rows), angle in degrees]. */
 export const FIELDS = [
-  ['tree-apple', [[212, 204], [222, 211.4], [222, 214], [215, 212], [212.6, 208]], 4.4, 4, 0], ['tree-apple', [[256, 190], [270, 190], [271, 197], [264, 203], [256, 199]], 4.4, 4.2, 6], ['tree-pear', [[216, 172], [228, 169.6], [229, 175], [220, 179]], 4.4, 4.2, 0]];
+  ['tree-apple', [[212, 204], [222, 211.4], [222, 214], [215, 212], [212.6, 208]], 3.6, 3.4, 0], ['tree-apple', [[253, 189.4], [271, 189.4], [272, 199], [264, 204], [253, 202]], 3.6, 3.4, 0], ['tree-pear', [[214, 171], [230, 168.6], [231, 177], [219, 181]], 3.6, 3.4, 0]];
 /* ---------- the woods: [polygon, cells per tree, { species: weight }, undergrowth] ---------- */
 export const WOODS = [
   { id: 'lakeside', gap: 4, fill: .5, poly: [[138, 186], [160, 179], [186, 174], [200, 174], [203.6, 192], [200, 184], [186, 178.4], [160, 183.4], [142, 186], [135, 198], [128, 196]], mix: { 'tree-lime': 3, 'tree-birch': 2, 'tree-willow': 2, 'tree-rowan': 1 }, under: ['flower-patch'] },

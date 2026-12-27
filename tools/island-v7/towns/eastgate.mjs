@@ -69,7 +69,7 @@ const run = (kind, a, b, n) => Array.from({ length: n }, (_, i) => [kind, a[0] +
 export const TREES = [['willow', 231.2, 201.9], ['plane', 272.4, 216.9], ['birch', 260.2, 199.4], ['apple', 277, 207], ['apple', 277, 212.4], ...run('plane', [246.6, 222.6], [257.6, 222.3], 4), ...run('plane', [250, 217.9], [260, 217.8], 4), ['lime', 235.9, 222], ['oak', 243.2, 202.2], ['willow', 231.2, 208], ['willow', 235.2, 201.8], ['lime', 250, 214], ['lime', 250, 210.4], ['apple', 231.4, 240.2], ['apple', 236.2, 240.2]];
 export const SPOTS = [
   ['eastgate-washing', 'yard', 260, 196.4, 0, 1.2], ['eastgate-pump-talk', 'gathering', 269.4, 204, 0, 1.1],
-  ['eastgate-tram-stop', 'queue', 239.8, 226.1, 0, .9], ['eastgate-cafe', 'cafe', 231.6, 218.1, 0, .8], ['eastgate-goose', 'tables', 241.6, 203.6, 0, 1.1], ['eastgate-green', 'gathering', 244.4, 203.9, 0, 1.4],
-  ['eastgate-stalls', 'market-row', 252, 212.4, 90, 2.4], ['eastgate-busker', 'busker', 253.6, 216.4, 0, .9], ['eastgate-football', 'playground', 255.9, 232.2, 0, 1.9], ['eastgate-bowls', 'playground', 255.9, 235.4, 0, 1.2], ['eastgate-brewery-tables', 'tables', 255.6, 228.8, 0, 1.1],
+  ['eastgate-tram-stop', 'queue', 239.8, 226.1, 0, .9], ['eastgate-cafe', 'cafe', 231.6, 218.1, 0, .8], ['eastgate-goose', 'tables', 241.6, 203.6, 0, 1.1, 'boules'], ['eastgate-green', 'gathering', 244.4, 203.9, 0, 1.4],
+  ['eastgate-stalls', 'market-row', 252, 212.4, 90, 2.4], ['eastgate-busker', 'busker', 253.6, 216.4, 0, .9], ['eastgate-football', 'playground', 255.9, 232.2, 0, 1.9, 'football'], ['eastgate-bowls', 'playground', 255.9, 235.4, 0, 1.2, 'boules'], ['eastgate-brewery-tables', 'tables', 255.6, 228.8, 0, 1.1],
   ['eastgate-crossing', 'gate', 264.5, 220.1, 270, 2.4], ['eastgate-allotments', 'yard', 233.8, 238.8, 0, 2]];
 export const JOINS = [{ id: 'west', at: [230, 222.2], h: 2.6 }, { id: 'north', at: [238, 187], h: 3.4 }, { id: 'east', at: [278, 218], h: 3.4 }, { id: 'south', at: [244, 241], h: 2 }];
