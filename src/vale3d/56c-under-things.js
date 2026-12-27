@@ -16,7 +16,7 @@ const cask = (k, R, L, o) => k.group(o, () => {   // lying: its middle at the or
 });
 const tap = (k, o) => k.group(o, () => { k.group({ rx: PI / 2 }, () => k.cyl(.014, .02, .09, BRS, { seg: 7, surf: 'brass' })); k.cyl(.012, .012, .05, BRS, { z: .075, y: -.045, seg: 6, surf: 'brass' }); wd(k, .07, .014, .014, OAKS[1], { y: .03, z: .06 }); k.cyl(.007, .007, .04, BRS, { y: -.004, z: .06, seg: 5, surf: 'brass' }); });
 const bottle = (k, x, y, z, c, s, o) => k.turn([[0, 0], [.036 * s, 0], [.038 * s, .02 * s], [.038 * s, .15 * s], [.012 * s, .2 * s], [.012 * s, .255 * s], [.016 * s, .26 * s], [.016 * s, .275 * s], [0, .275 * s]], c, Object.assign({ x, y, z, seg: 9, surf: 'smooth' }, o));
-const UNDK = V.undk = { PI, OAKS, DARKO, IRN, BRS, WAXC, CLAY, GLS, STO, pick, jit, sgn, wd, ir, st, flame, candle, cask, tap, bottle };
+const UNDK = V.undk = { LIGHTS: {}, PI, OAKS, DARKO, IRN, BRS, WAXC, CLAY, GLS, STO, pick, jit, sgn, wd, ir, st, flame, candle, cask, tap, bottle };
 
 /* ---------- lights ---------- */
 const lanternBody = (k, s) => { s = s || 1; k.cyl(.085 * s, .095 * s, .022, IRN, { y: -.13 * s, seg: 8, surf: 'iron' }); k.turn([[.03 * s, -.105 * s], [.066 * s, -.1 * s], [.07 * s, .05 * s], [.045 * s, .085 * s]], '#e8a85a', { seg: 8, glow: .62, vary: 0, shade: 0 }); flame(k, 0, -.055 * s, 0, 1.7 * s); for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + PI / 4; k.tube([[Math.cos(a) * .082 * s, -.12 * s, Math.sin(a) * .082 * s], [Math.cos(a) * .08 * s, .06 * s, Math.sin(a) * .08 * s]], .0065, IRN, { seg: 4 }); } k.turn([[.1 * s, .05 * s], [.1 * s, .062 * s], [.05 * s, .115 * s], [.022 * s, .15 * s], [0, .155 * s]], IRN, { seg: 10, surf: 'iron' }); };
