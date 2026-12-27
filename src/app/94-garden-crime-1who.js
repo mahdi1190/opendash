@@ -812,7 +812,7 @@ Ninety-one. Dray got fifty-four. I wasn't looking for it. It was pinned to a dar
 do Walk her beat with her | beat
 `);
 
-crFolk('plumm', { name: 'Constable Hob Plumm', age: 45, q: 'lamps', job: 'the Watch', look: { skin: 's6', hair: 'fringe', hairCol: 'h3', eyes: 'sleepy', brows: 'soft', mouth: 'smile', marks: 'rosy', top: 'shirt', topCol: 'sky', outer: 'coat', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy', build: 'stout' }, plan: '0 -; 9 watch-house@2.2,.4 stretch; 12 mission@-1.2,.4 eatsit; 14 bathhouse@1.8,.5 lean; 17 watch-house@2.2,.4 lean; 20 night-cafe@3,.6 eatsit; 23 -' }, `
+crFolk('plumm', { name: 'Constable Wat Plumm', age: 45, q: 'lamps', job: 'the Watch', look: { skin: 's6', hair: 'fringe', hairCol: 'h3', eyes: 'sleepy', brows: 'soft', mouth: 'smile', marks: 'rosy', top: 'shirt', topCol: 'sky', outer: 'coat', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy', build: 'stout' }, plan: '0 -; 9 watch-house@2.2,.4 stretch; 12 mission@-1.2,.4 eatsit; 14 bathhouse@1.8,.5 lean; 17 watch-house@2.2,.4 lean; 20 night-cafe@3,.6 eatsit; 23 -' }, `
 stranger
 Lovely evening. I didn't see a thing.
 If it's a cat, I'm your man. If it's worse than a cat, there's a form.

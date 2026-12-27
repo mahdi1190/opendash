@@ -76,7 +76,7 @@ function _wdgWelcome() {
     wdAmbient(`Something is glinting near ${near}.`, 8000, 'gift');
 }
 function _wdgPlace(m) {
-  if (_wdg.S || !GARDEN_EARLY_GIFT.on || !_gdG().since || gardenEarlyGiftTaken()) return;
+  if (_wdg.S || !GARDEN_EARLY_GIFT.on || typeof gardenAlphaAll === 'function' && gardenAlphaAll() || !_gdG().since || gardenEarlyGiftTaken()) return;
   const open = ([x, y]) => gardenWorldFree(x, y, 0.3) && !m.occ.has(Math.floor(x) + ',' + Math.floor(y)) && (typeof gardenAreaOpenAt !== 'function' || gardenAreaOpenAt(x, y));
   // (spots are v3 cells: moved onto this island first; the traveller lingers just right of the arrival, so a spot is kept clear of that)
   let c = GARDEN_EARLY_GIFT.spots.map(([x, y]) => { const p = gardenStarterCell(x, y, 'start'); return [p.x, p.y]; }).find(open);

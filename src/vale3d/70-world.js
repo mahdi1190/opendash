@@ -25,7 +25,7 @@ V.standIn = (n) => { const c = cellFor(n.position.x, n.position.z); c.box.makeEm
 V.cullCells = () => {
   const c = S.camera, h = S.sun.shadow.camera; c.updateMatrixWorld(); _cf.setFromProjectionMatrix(_cm.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); _cs.setFromProjectionMatrix(_cm.multiplyMatrices(h.projectionMatrix, h.matrixWorldInverse));
   { const n = CELLS.size; if (n) { cellTurn = (cellTurn + 1) % n; let i = 0; for (const q of CELLS.values()) if (i++ === cellTurn) { if (!q.visible) { q.visible = true; q.updateMatrixWorld(); } measure(q); break; } } }
-  for (const [k, q] of CELLS) { if (!q.children.length) { q.removeFromParent(); CELLS.delete(k); continue; } _cb.copy(q.box).expandByScalar(2.5); q.visible = q.box.isEmpty() || _cf.intersectsBox(_cb) || _cs.intersectsBox(_cb); }
+  for (const [k, q] of CELLS) { if (!q.children.length) { q.removeFromParent(); CELLS.delete(k); continue; } if (V.underground) { q.visible = false; continue; } /* (nothing up in the street hangs over a cellar) */ _cb.copy(q.box).expandByScalar(2.5); q.visible = q.box.isEmpty() || _cf.intersectsBox(_cb) || _cs.intersectsBox(_cb); }
 };
 /* The building queue: nearest first, a few milliseconds a frame, so nothing the world needs ever stops the picture. What it replaces stands until it is ready. */
 const seedOf = (t) => { let h = 7; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };

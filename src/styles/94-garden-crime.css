@@ -37,3 +37,7 @@
 @keyframes cr-shown { from { opacity: 0; transform: translateY(-30%) rotate(-3deg); } }
 @media (prefers-reduced-motion: reduce) { .cr-shown { animation: none; } }
 @media (max-width: 720px) { .cr-shown { right: 50%; top: auto; bottom: 150px; width: 62vw; transform: translateX(50%) rotate(1.2deg); animation: none; } }
+
+/* a song is read beside the singer, not in front of them */
+.cr-song .us-page { left: auto; right: 4%; top: 50%; transform: translateY(-50%) rotate(.5deg); width: min(23em, 40vw); font-size: clamp(16px, .4vw + 11px, 24px); }
+@media (max-width: 700px) { .cr-song .us-page { left: 4%; right: 4%; top: auto; bottom: 9%; width: auto; transform: rotate(.3deg); font-size: 16px; } }

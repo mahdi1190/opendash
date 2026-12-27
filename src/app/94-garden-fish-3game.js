@@ -780,7 +780,7 @@ function _gwNetDraw(b) {
 function gardenNetOdds(b, d, creeping) {
   const net = gardenNet();
   // (4.0) out on the big map it is the stalking that counts, hardly the luck: a calm bug at rest is yours, one that has noticed you is not certain
-  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; const n = b.nerve || 0; let p = b.asleep ? .99 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
+  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; if (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug') return .97;   /* (a newcomer's first) */ const n = b.nerve || 0; let p = b.asleep ? .99 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
   let p = 0.78 + net.st.luck - 0.065 * b.def.skit - Math.max(0, d - net.st.reach) * 0.4;
   if (b.def.needs && b.def.needs.net > net.tier) p = 0;   // (it needs a better net: the book says so)
   if (b.state !== 'rest') p *= b.state === 'flee' ? 0.18 : 0.4;

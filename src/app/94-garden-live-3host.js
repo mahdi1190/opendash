@@ -61,7 +61,8 @@ function _glhClaim() {
       return;
     }
     _glh.claimFails = 0;
-    if (d && d.lead === false) { _glhElsewhere(true); later(); return; }
+    if (d && d.lead === false) { _glh.elseN = (_glh.elseN || 0) + 1; if (_glh.elseN > 1) _glhElsewhere(true); later(_glh.elseN < 8 ? 5000 : 30000); return; }   // (a page just closed or reloaded frees its place within seconds: ask again soon, and say so only when it lasts)
+    _glh.elseN = 0;
     _glhStart();
   }).catch(() => { _glh.claiming = false; _glh.claimFails = (_glh.claimFails || 0) + 1; later(_glh.claimFails <= 10 ? 4000 : 30000); });   // (2.74.2: a garden just opened may not be saved with its world yet: ask again soon, so a friend's knock finds you home)
 }

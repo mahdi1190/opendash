@@ -44,7 +44,7 @@ CR_WEIGH.stay = () => _crDoorCount() >= 5 || _crDoorCount() >= 3 && crRegard('he
 
 crScene('first-1', { heavy: 1, title: 'Only paint', place: 'cr-heart-poor', back: 'cr-row', hour: 7.6, who: ['piers', 'hedda'], ask: 'amma', opens: 'first', flags: { loachdoor: 'paint' }, skip: 'Somebody had painted GO HOME on the Loaches\u2019 door. Piers was scrubbing it off. He was born in that house.' }, `
 @flag loachdoor paint
-@cast piers -.5 -1.9 bangdoor
+@cast piers -.5 -1.9 scrub
 @cast hedda .7 -1.2 folded
 @cast orsolya -3.4 .2 idle
 @me
@@ -190,7 +190,7 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
   @cast bruno -.2 -1.0 folded
 ?end
 ?f:at-dav=yes
-  @cast dav 1.7 -1.2 idle
+  @cast dav 1.7 -1.2 folded
 ?end
 ?f:at-magda=yes
   @cast magda -2.7 -1.0 folded
@@ -208,7 +208,7 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
   @cast nessa 1.2 -.4 idle
 ?end
 ?f:at-pearl=yes
-  @cast pearl -1.3 -.4 hold
+  @cast pearl -1.3 -.4 folded
 ?end
 ?f:at-jory=yes|f:at-rufus=yes|f:at-nadia=yes|f:at-balthazar=yes|f:at-tamsin=yes
   @cast collar 3.9 -1.2 idle
@@ -235,7 +235,7 @@ crScene('first-4', { heavy: 1, title: 'Saturday', place: 'cr-heart-poor', back: 
     ~ Bruno Kess has come. He's found the exact middle of the step, and he's standing on it.
   ?end
   ?f:at-dav=yes
-    ~ Dav's got his hands in his pockets. He's sewn them shut.
+    ~ Dav's got his arms folded, with a fist shut up in each elbow, where he can keep an eye on them.
   ?end
   ?f:at-magda=yes
     ~ And there are eleven people from the lamps, in their good coats, in a row. Magda Rook's counting them, from habit.
@@ -326,9 +326,12 @@ MARCHER: Get on with it!
 @off marcher
 @off marcherb
 @cam wide hedda 1.6
+?f:at-bruno=yes
+  @go bruno -3.4 .5 1.4
+?end
 ?w:thin
-  @go hedda 1.6 -.6 1.6
-  @go piers -2.2 -.6 1.6
+  @go hedda 2.7 .3 1.6
+  @go piers 3.4 .8 1.8
   AMMA: Pump!
   ~ Nobody makes a speech. There's a line, from the pump to the door. You're in it. You don't remember getting into it.
   @steady first-bucket
@@ -343,8 +346,8 @@ MARCHER: Get on with it!
     ~ It takes nine minutes. You can put out a door with six people. You do need all of them.
   ?end
 ?else
-  @go hedda 1.6 -.6 1.6
-  @go piers -2.2 -.6 1.6
+  @go hedda 2.7 .3 1.6
+  @go piers 3.4 .8 1.8
   ~ There are four of you, and two buckets. You can hear windows going up, all along the lane. You can hear that nobody's coming down.
   @steady first-bucket
   @cam far hedda 3
@@ -352,8 +355,10 @@ MARCHER: Get on with it!
   @fire 0
 ?end
 @flag loachdoor burnt
-@wait 1
-@cam close piers 2
+@go piers -.7 -1.5 2
+@go hedda .1 -1.5 2
+@wait 2.2
+@cam two piers 2
 PIERS: It's only a door.
 @wait 1.4
 ~ And then he sits down, on the wet step, all at once, like something that's been put down. Hedda sits down by him. She does up his top button. It's black.
@@ -381,7 +386,7 @@ crScene('first-5', { heavy: 1, title: 'Sunday, five o\u2019clock', place: 'cr-he
   @wait 1
   HEDDA: I'd twenty-four names. I'd to get another bit of paper. There were some who came that I hadn't put down, and I didn't know what they were called. I've written "man with fiddle". I've written "coat, brown, good".
   @light 7.4
-  @cast amma -2.4 .4 hold
+  @cast amma -2.4 .4 holdbox
   @snd step
   @wait 1
   @cam wide amma 1.6
@@ -391,7 +396,7 @@ crScene('first-5', { heavy: 1, title: 'Sunday, five o\u2019clock', place: 'cr-he
   @cam two jory 1.6
   JORY: I've brought you a door. It's off the old school. It's got "Boys" on it. We can plane that off.
   @cast washer 3.4 .8 carrysack
-  @go washer 2.2 .1 3
+  @go washer 1.2 .5 3
   @wait 1.2
   @cam wide hedda 1.6
   ~ By eight there are nine pots of paint on the step, and they're nine different greens. A woman from inside the wall's brought a cake. She says that her husband doesn't know. She says that he marched. She puts it down quickly, and stays for three hours.
@@ -405,7 +410,8 @@ crScene('first-5', { heavy: 1, title: 'Sunday, five o\u2019clock', place: 'cr-he
   ~ Piers Loach goes over to the cart. He says good morning to the horse. He takes down the clock, and he unwraps it, and stands there with it in his arms, listening to it.
   @go piers 2.6 1.0 3
   @wait 2.4
-  @pose piers hold
+  @pose piers holdclock
+  @cam close piers 2
   PIERS: It's still going.
   @flag loach stay
   @flag loachdoor green

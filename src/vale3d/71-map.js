@@ -106,7 +106,7 @@ V.stand = (x, y, floor) => {
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
 let lastTop = 0;
 const wetTop = (x, y) => { const h = stand0(x, y); return typeof _ghtWet === 'function' && _ghtWet(x, y) ? Math.max(h, V.waterY(x, y)) : h; };   // (over water: its face, not its bed)
-V.top = (x, y) => { const f = floorNow(); if (!f) return wetTop(x, y); const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B) return V.stand(_gw.px, _gw.py); const h = gardenGroundTop(x, y, f); if (h != null) return (lastTop = h); return f === 1 ? lastTop : wetTop(x, y); };
+V.top = (x, y) => { const f = floorNow(); if (!f) return wetTop(x, y); const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B) return B.m && B.m.cage && B.body ? B.body.u ? V.stand(B.m.mid[0], B.m.mid[1], 1) : stand0(_gw.px, _gw.py) : V.stand(_gw.px, _gw.py); /* (a lift goes down; the eye stays with the shaft) */ const h = gardenGroundTop(x, y, f); if (h != null) return (lastTop = h); return f === 1 ? lastTop : wetTop(x, y); };
 V.surf = (x, y) => { const f = floorNow(); if (f) { const h = gardenGroundTop(x, y, f); if (h != null) return h; if (f === 1) return lastTop; } return Math.max(V.height(x, y), V.waterY(x, y)); };
 /** Which floor a friend or a pet is on, for its height (null: the ground). */
 V.groundFor = (A) => { const l = typeof gardenLayerOf === 'function' ? gardenLayerOf(A) : 0; return V.stand(A.x, A.y, l); };
