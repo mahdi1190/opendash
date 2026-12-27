@@ -39,15 +39,15 @@ class Field { constructor(n) { this.d = new Float32Array(n).fill(9); this.gx = n
 /**
  * bakeGround(G, plan) -> { hard, road, soft (units), kind, bond, run, side, turn, wear, raise, kerbs, copings }.
  *   plan.ways   [{ line: [[x, y] cells], half: [units at each point] | w: units, surface, pave: units of pavement each side (kerb face to house), foot: 1 = a footpath of its own (a doorstep, an alley): never part of the carriageway, kerb: 'raised' | 'flat' | false, rank, tread: 0..1, cap: 'flat'? }]
- *   plan.areas  [{ poly: [[x, y] cells] | x, y, rx, ry, surface, border: units, kerb, rank, tread, axis?: radians, minus?: 1 (a lawn cut out of the paving) }]
+ *   plan.areas  [{ poly: [[x, y] cells] | x, y, rx, ry, surface, border: units, kerb, rank, tread, axis?: radians, foot?: 1, minus?: 1 (a lawn cut out of the paving), water?: 1 (with minus: a channel; its edge gets copings) }]
  *   plan.feet   [{ x, z, hx, hz, c, s }] footprints in units that get a gravel foot; plan.spots [{ x, y, r, a }] trodden places; plan.lines [{ line, w, a }] desire lines
  *   plan.skip(k) no kerb here (bridges); plan.water(k) distance in units to open water, for copings
  */
 export function bakeGround(G, plan) {
-  const n = G.n * G.n, hard = new Field(n), road = new Field(n), soft = new Field(n), wide = new Field(n), hk = new Uint8Array(n), sk = new Uint8Array(n), bond = new Uint8Array(n), run = new Uint16Array(n), side = new Uint16Array(n), turn = new Uint8Array(n), wear = new Float32Array(n), raise = new Uint8Array(n), top = new Float32Array(n).fill(-1e9), sTop = new Float32Array(n).fill(1e9), T = { D: new Float32Array(n).fill(1e9), Q: new Float32Array(n * 6) }, R = 1.7; let ix = 0;
+  const n = G.n * G.n, hard = new Field(n), road = new Field(n), soft = new Field(n), wide = new Field(n), hk = new Uint8Array(n), sk = new Uint8Array(n), bond = new Uint8Array(n), run = new Uint16Array(n), side = new Uint16Array(n), turn = new Uint8Array(n), wear = new Float32Array(n), raise = new Uint8Array(n), wet = new Float32Array(n).fill(99), top = new Float32Array(n).fill(-1e9), sTop = new Float32Array(n).fill(1e9), T = { D: new Float32Array(n).fill(1e9), Q: new Float32Array(n * 6) }, R = 1.7; let ix = 0;
   const put = (k, d, gx, gz, s, t, a, w, half) => {
     const sf = SURFACE[w.surface] || 0;
-    if (LAID.has(w.surface)) { const pv = w.pave || 0; hard.join(k, d, gx, gz, .45); if (!w.foot) road.join(k, d + pv, gx, gz, w.area ? .3 : .9); if (d < .45) { const rk = (d < 0 ? 100 : -d * 50) + (w.rank || 0) - (d < 0 ? 0 : 50); if (rk > top[k]) { top[k] = rk; hk[k] = sf; bond[k] = ix % 254 + 1; run[k] = Math.round((s + 64) * 128) & 65535; side[k] = Math.round(clamp(t, -200, 200) * 128) + 32768; turn[k] = Math.round(a / 6.283185 * 256) & 255; raise[k] = w.kerb === 'raised' ? 2 : w.kerb === 'flat' ? 1 : 0; } } }
+    if (LAID.has(w.surface)) { const pv = w.pave || 0; hard.join(k, d, gx, gz, .45); if (!w.foot) road.join(k, d + pv, gx, gz, w.area ? .3 : .9); if (d < .45) { const rk = (d < 0 ? 100 : -d * 50) + (w.rank || 0) - (d < 0 ? 0 : 50); if (rk > top[k]) { top[k] = rk; hk[k] = sf; bond[k] = ix % 254 + 1; run[k] = Math.round((s + 64) * 128) & 65535; side[k] = Math.round(clamp(t, -200, 200) * 128) + 32768; turn[k] = Math.round(a / 6.283185 * 256) & 255; raise[k] = (w.kerb === 'raised' ? 2 : w.kerb === 'flat' ? 1 : 0) | (w.area ? 4 : 0) | (w.foot ? 8 : 0); } } }
     else if (!GREEN.has(w.surface)) { soft.join(k, d, gx, gz, .7); if (d < sTop[k] && d < .7) { sTop[k] = d; sk[k] = sf; } }
     else if (!w.area && d < .3 && !sk[k]) sk[k] = sf;
     wide.join(k, d, gx, gz, 2.4); const e = half ? clamp(-d / half, 0, 1) : clamp(-d / 1.2, 0, 1), tr = w.tread == null ? .6 : w.tread, v = d < 0 ? tr * lerp(.42, 1, sstep(.05, .62, e)) : tr * .42 * (1 - sstep(0, GREEN.has(w.surface) ? .3 : .6, d)); if (v > wear[k]) wear[k] = v;
@@ -55,7 +55,7 @@ export function bakeGround(G, plan) {
   for (const w of plan.ways) { ix++; const W = { ...w, half: w.half || w.line.map(() => w.w / 2) }; wayField(G, W, R, T, (k, d, gx, gz, s, t, h, a) => put(k, d, gx, gz, s, t, a, w, h)); }
   const each = (a, m, f) => { const [x0, z0, x1, z1] = areaBox(a, m), sdf = areaSdf(a); for (let j = Math.max(0, Math.floor(G.px(z0 / ZS))); j <= Math.min(G.n - 1, G.px(z1 / ZS) + 1); j++) for (let i = Math.max(0, Math.floor(G.px(x0))); i <= Math.min(G.n - 1, G.px(x1) + 1); i++) { const x = G.x(i), z = G.x(j) * ZS, [d, gx, gz] = sdf(x, z); if (d < m) f(j * G.n + i, d, gx, gz, x, z); } };
   for (const a of plan.areas) { ix++; if (a.minus) continue; const P = a.poly ? U(a.poly) : null, ang = a.axis != null ? a.axis : P ? Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]) : 0, ox = P ? P[0][0] : a.x, oz = P ? P[0][1] : a.y * ZS, c = Math.cos(ang), s = Math.sin(ang), w = { ...a, pave: a.border || 0, area: 1 }; each(a, R, (k, d, gx, gz, x, z) => { const X = x - ox, Z = z - oz; put(k, d, gx, gz, X * c + Z * s, -X * s + Z * c, ang, w, 0); }); }
-  for (const a of plan.areas) if (a.minus) each(a, 6, (k, d) => { hard.cut(k, -d); road.cut(k, -d + (a.border || .08)); soft.cut(k, -d); wear[k] *= d < 0 ? .35 + .65 * sstep(-.9, 0, d) : 1; if (d < .1 && !sk[k]) sk[k] = SURFACE[a.surface]; });
+  for (const a of plan.areas) if (a.minus) each(a, 6, (k, d) => { if (a.water && d < wet[k]) wet[k] = d; hard.cut(k, -d); road.cut(k, -d + (a.border || .08)); soft.cut(k, -d); wear[k] *= d < 0 ? .35 + .65 * sstep(-.9, 0, d) : 1; if (d < .1) sk[k] = a.water ? SURFACE.shingle : SURFACE[a.surface]; if (a.water && d < 0) { soft.d[k] = Math.min(soft.d[k], d); } });
   // corners people cut, doors and benches, lines worn over the grass
   for (let k = 0; k < n; k++) { if (hard.d[k] > 0 && soft.d[k] > 0) { const c = Math.min(hard.d[k], soft.d[k]) - wide.d[k]; if (c > .02) wear[k] = Math.max(wear[k], clamp(c * 2.4, 0, .75)); } }
   const touch = (x, z, r, f) => { for (let j = Math.max(0, Math.floor(G.px((z - r) / ZS))); j <= Math.min(G.n - 1, G.px((z + r) / ZS) + 1); j++) for (let i = Math.max(0, Math.floor(G.px(x - r))); i <= Math.min(G.n - 1, G.px(x + r) + 1); i++) f(j * G.n + i, G.x(i) - x, G.x(j) * ZS - z); };
@@ -65,7 +65,7 @@ export function bakeGround(G, plan) {
   for (const b of plan.feet || []) touch(b.x, b.z, Math.hypot(b.hx, b.hz) + 1.2, (k, dx, dz) => { const u = Math.abs(dx * b.c - dz * b.s) - b.hx, v = Math.abs(dx * b.s + dz * b.c) - b.hz, d = (u > 0 && v > 0 ? Math.hypot(u, v) : Math.max(u, v)) - (b.m || .16); if (d < 1.1 && d < soft.d[k]) { soft.d[k] = d; if (d < .3) sk[k] = SURFACE[b.surface || 'gravel']; } });
   const kind = new Uint8Array(n); for (let k = 0; k < n; k++) kind[k] = hk[k] | sk[k] << 4;
   const out = { hard: hard.d, road: road.d, soft: soft.d, kind, bond, run, side, turn, wear, raise };
-  out.kerbs = contour(G, road.d, k => raise[k] && hard.d[k] < .02 && !(plan.skip && plan.skip(k)), k => raise[k]); if (plan.water) out.copings = contour(G, hard.d, k => hk[k] && plan.water(k) < .75 && !(plan.skip && plan.skip(k)), () => 3); return out;
+  out.kerbs = contour(G, road.d, k => (raise[k] & 3) && hard.d[k] < .02 && !(plan.skip && plan.skip(k)), k => raise[k] & 3); const open = (k) => Math.min(wet[k], plan.water ? plan.water(k) : 99); out.copings = contour(G, hard.d, k => hk[k] && open(k) < .75 && !(plan.skip && plan.skip(k)), () => 3); return out;
 }
 
 /** The lines where a field is nought, as chains of unit points an even step apart, the lower side on the left hand: [{ kind, pts: [[x, z]], closed }]. */
@@ -89,7 +89,7 @@ export function flights(way, at, o = {}) {
 }
 /** The heights feet and wheels use: streets a kerb lower than their pavements with a slight crown, the ground under a flight just below its treads. Changes H. */
 export function shapeGround(G, H, B, F, skip) {
-  for (let k = 0; k < H.length; k++) { if (skip && skip(k) || !B.raise[k] || B.road[k] > .14) continue; const e = sstep(.1, -.12, B.road[k]); H[k] += (B.raise[k] === 2 ? -.045 : -.014) * e + (B.raise[k] === 2 ? .024 : .012) * sstep(0, 1.1, -B.road[k]) * e; }
+  for (let k = 0; k < H.length; k++) { if (skip && skip(k) || !(B.raise[k] & 3) || B.road[k] > .14) continue; const e = sstep(.1, -.12, B.road[k]); H[k] += ((B.raise[k] & 3) === 2 ? -.045 : -.014) * e + ((B.raise[k] & 3) === 2 ? .024 : .012) * sstep(0, 1.1, -B.road[k]) * e; }
   for (const f of F) for (let i = 1; i < f.pts.length; i++) { const a = f.pts[i - 1], b = f.pts[i], half = f.half + .12; const x0 = Math.min(a[0], b[0]) - half - .6, x1 = Math.max(a[0], b[0]) + half + .6, y0 = Math.min(a[1], b[1]) - (half + .6) / ZS, y1 = Math.max(a[1], b[1]) + (half + .6) / ZS, dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, l2 = dx * dx + dz * dz || 1e-6; for (let j = Math.max(0, Math.floor(G.px(y0))); j <= Math.min(G.n - 1, G.px(y1)); j++) for (let c = Math.max(0, Math.floor(G.px(x0))); c <= Math.min(G.n - 1, G.px(x1)); c++) { const px = G.x(c) - a[0], pz = (G.x(j) - a[1]) * ZS, t = (px * dx + pz * dz) / l2; if (t < 0 && i > 1 || t > 1 && i < f.pts.length - 1 || t < -.0 || t > 1.0) continue; const d = Math.abs(-px * dz + pz * dx) / Math.sqrt(l2), k = j * G.n + c, h = lerp(a[2], b[2], t) - .11; H[k] = Math.min(H[k], lerp(h, H[k], sstep(half, half + .5, d))); } }
 }
 
