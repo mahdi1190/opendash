@@ -142,7 +142,7 @@ function gardenRoomActRows(px, py) {
   if (px >= GARDEN_ROOM_X || gardenLayer() || _gw.boat) return [];
   const out = [];
   for (const R of GRM_ROOMS) {
-    const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y) || Math.hypot(S.x - px, (S.y - py) * 1.3) > 1.3) continue;
+    const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y) || gardenDoorDist(S.x, S.y, px, py) > 1.3) continue;
     out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: 'room:' + R.id, kind: 'room', x: S.x, y: S.y, stand: { x: S.x, y: S.y + .4 }, pri: .45, words: R.verb, run: () => gardenRoomGo(R) });
   }
   return out;

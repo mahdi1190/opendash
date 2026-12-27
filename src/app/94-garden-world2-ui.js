@@ -1,7 +1,7 @@
 /* The picture's quality in the 3D vale: one simple choice, and separate switches for whoever wants them. Every change shows at once in the garden behind, and is kept on this computer
    (V.gfx in src/vale3d/05-gfx.js). */
 const _GFX_ROWS = [
-  ['res', 'Sharpness', 'How finely the picture is drawn.', [[.7, 'Soft'], [.85, 'Good'], [1, 'Sharp'], [1.25, 'Extra sharp']]],
+  ['res', 'Sharpness', 'How finely the picture is drawn.', [[.7, 'Soft'], [.85, 'Good'], [1, 'Sharp'], [1.25, 'Finest']]],
   ['shadow', 'Shadows', 'How crisp the edges of shadows are.', [[1024, 'Simple'], [2048, 'Good'], [3072, 'Fine'], [4096, 'Finest']]],
   ['grass', 'Grass', 'How thickly the meadows grow.', [[.3, 'Thin'], [.6, 'Some'], [1, 'Full'], [1.7, 'Lush']]],
   ['msaa', 'Smooth edges', 'Takes the steps out of slanting lines.', [[0, 'Off'], [2, 'Some'], [4, 'Full']]],

@@ -95,11 +95,13 @@ function _hsSym() {
 function gardenHouseActRows(px, py) {
   try { return _hsActRows(px, py); } catch (e) { if (!_hs.warned) { _hs.warned = true; console.error('[house]', e); } return []; }   // (the house never stops the garden's prompt)
 }
+/** How far you are from a door: walked right up to it, past the step, you are at it. */
+function gardenDoorDist(x, y, px, py) { return Math.hypot(x - px, (py < y ? _gwFree(x, y - 1.35) ? y - py : Math.max(0, y - 1.3 - py) : py - y) * 1.3); }
 function _hsActRows(px, py) {
   if (typeof _gw === 'undefined' || !_gw.on) return [];
   _hsBoot();
   const H = gardenHouseMine(); if (!H) return [];
-  const d = Math.hypot(H.door.x - px, (H.door.y - py) * 1.3);
+  const d = gardenDoorDist(H.door.x, H.door.y, px, py);
   if (!H.visit && !H.moved && !_hs.saidNear && d < 4) { _hs.saidNear = true; try { gardenMessage(`${H.name} stands empty, its door on the latch. A note pinned to it says: “For whoever keeps the garden now.”`, { ambient: true, source: 'house-near', icon: 'house' }); } catch (e) { /* only words */ } }
   const post = _hsPostRow(H, px, py);
   if (d > HOUSE_DOOR_REACH) return post ? [post] : [];
