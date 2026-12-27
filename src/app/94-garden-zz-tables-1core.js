@@ -73,7 +73,7 @@ const _gtSolid = (T) => ({ x0: T.x - 0.36, y0: T.y - 0.4, x1: T.x + 0.36, y1: T.
     _gt.rows = base.slice(); for (const T of gardenTables()) if (T.k !== 'stone') for (const kind of GT_SEAT_KINDS) _gt.rows.push({ id: T.id, kind, x: T.x, y: T.y, turn: T.turn || 0, layer: 0, name: '', v: 0 }); return _gt.rows;
   };
   gardenPlayActRows = function (px, py) {   // eslint-disable-line no-func-assign
-    const best = new Map(), out = []; for (const r of rows0(px, py)) { const i = GT_SEAT_KINDS.indexOf(r.kind); if (i < 0) { out.push(r); continue; } const T = _gt.T.get(r.src), q = T && T.seats[i]; if (q && q.w !== gtMySlot()) continue; r.key = 'table:' + r.src + ':' + i; const d = Math.hypot(r.stand.x - px, r.stand.y - py), b = best.get(r.src); if (!b || d < b.d) best.set(r.src, { d, r }); }
+    const best = new Map(), out = []; for (const r of rows0(px, py)) { const i = GT_SEAT_KINDS.indexOf(r.kind); if ((i >= 0 || r.kind === 'draughts-table') && r.stand && Math.hypot(r.stand.x - px, (r.stand.y - py) * .8) < .9) r.pri = Math.max(r.pri || 0, .7);   /* (you walked up to its stool: it comes before whoever happens to pass, and before the goose) */ if (i < 0) { out.push(r); continue; } const T = _gt.T.get(r.src), q = T && T.seats[i]; if (q && q.w !== gtMySlot()) continue; r.key = 'table:' + r.src + ':' + i; const d = Math.hypot(r.stand.x - px, r.stand.y - py), b = best.get(r.src); if (!b || d < b.d) best.set(r.src, { d, r }); }
     for (const b of best.values()) out.push(b.r); return out;   // (one line a table: the free stool nearest to you)
   };
   const did0 = gardenPlayDid; gardenPlayDid = function (kind) { if (!GT_SEAT_KINDS.includes(kind)) did0(kind); };   // eslint-disable-line no-func-assign

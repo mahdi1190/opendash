@@ -36,8 +36,14 @@ C.cover = (R, r, on, s, t) => {
 };
 C.folkOff = (R) => { for (const r of R.people.values()) r.a.remove(); R.people.clear(); const me = IN.people.get('me'); if (me) me.a.root.visible = true; };
 const HP = new THREE.Vector3(), SZ = new THREE.Vector3();
+/** From which side a face can be seen: the wanted side first, then a step to the left or right, until nothing as tall as the face (a press, a loom, a cupboard) stands between. */
+const freeYaw = (R, h, want, d) => {
+  const P = R.P, tall = []; for (const i of P.items) { const T = C.THINGS[i.t]; if (!T || T.wall || T.hang || T.flat || !T.size) continue; const at = C.place(P, i); if ((at.y || 0) + T.size[2] < h.y - .22 || (at.y || 0) > h.y + .3) continue; tall.push([at.x, at.z, T.size[0] / 2 + .1, T.size[1] / 2 + .08, Math.cos(at.ry || 0), Math.sin(at.ry || 0)]); }
+  const clear = (a) => { const sx = Math.sin(a), sz = Math.cos(a); if (Math.abs(h.x + sx * d) > P.W / 2 - .12) return false; for (let s = .3; s <= d + .1; s += .1) for (const [x, z, w, e, c, q] of tall) { const dx = h.x + sx * s - x, dz = h.z + sz * s - z; if (Math.abs(dx * c - dz * q) < w && Math.abs(dx * q + dz * c) < e) return false; } return true; };
+  for (const o of [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2]) { const a = want + (h.x > 0 ? -o : o); if (Math.abs(a) <= 1.25 && clear(a)) return a; } return want;
+};
 C.leanTo = (R, key, t) => {
-  if (!key) { R.lean = null; R.leanK = ''; return; } if (key.startsWith('who:')) { const r = R.people.get(key.slice(4)); if (!r) { R.lean = null; return; } r.a.J.head.getWorldPosition(HP); if (!R.lean || R.leanK !== key) { const me = IN.people.get('me'), y = me ? clamp(Math.atan2(me.x - r.x, me.z - r.z), -.75, .75) : 0; R.lean = { p: HP.clone(), d: 1.75, yaw: y * .75, pitch: .03 }; R.leanK = key; } const p = R.lean.p; p.x = lerp(p.x, HP.x, .08); p.z = lerp(p.z, HP.z, .08); p.y = lerp(p.y, HP.y - .1, .08); return; }
+  if (!key) { R.lean = null; R.leanK = ''; return; } if (key.startsWith('who:')) { const r = R.people.get(key.slice(4)); if (!r) { R.lean = null; return; } r.a.J.head.getWorldPosition(HP); if (!R.lean || R.leanK !== key) { const me = IN.people.get('me'), y = me ? clamp(Math.atan2(me.x - r.x, me.z - r.z), -.75, .75) : 0; R.lean = { p: HP.clone(), d: 1.75, yaw: freeYaw(R, HP, y * .75, 1.75), pitch: .03 }; R.leanK = key; } const p = R.lean.p; p.x = lerp(p.x, HP.x, .08); p.z = lerp(p.z, HP.z, .08); p.y = lerp(p.y, HP.y - .1, .08); return; }
   if (R.leanK === key) return; const h = R.hits[key]; if (!h) { R.lean = null; return; } (h.raw || h.box).getSize(SZ); const p = h.box.getCenter(new THREE.Vector3()), big = Math.max(SZ.x, SZ.y * 1.3, SZ.z), side = p.x > R.P.W / 2 - .5 ? -1 : p.x < -R.P.W / 2 + .4 ? 1 : 0, low = p.y < 1.05; R.lean = { p, d: clamp(big * 2.3 + .42, .72, 2.1), yaw: side * 1.05, pitch: SZ.y < .1 ? .82 : low ? .4 : .1 }; p.y -= clamp(big * .22, .03, .16); R.leanK = key;
 };
 }

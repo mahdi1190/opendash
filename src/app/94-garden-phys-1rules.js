@@ -31,7 +31,7 @@ const GARDEN_LOOSE_MAP = Object.freeze({ barrel: 'barrel', keg: 'keg', crate: 'c
 const GARDEN_LOOSE_BESIDE = Object.freeze({
   'hand-pump': [['bucket', .62, .28, 20]], 'ld-pump': [['bucket', .85, .35, 0]], 'well-ladder': [['bucket', .95, .3, 0]], trough: [['bucket', .9, .1, 40]], 'yard-trough': [['bucket', 1.05, .3, 40]],
   'market-stall': [['crate', -.62, 1.12, 8], ['pumpkin', .35, 1.1, 0], ['basket', .82, 1.05, 0]], 'crate-stack': [['crate', .92, .2, 25]], sacks: [['sack', .85, .1, 70]], 'barrel-roll': [['barrel', .8, .15, 0]], 'ld-barrels': [['keg', 1.5, .5, 0]],
-  scarecrow: [['pumpkin', .55, .3, 0], ['pumpkin', .8, .02, 100]], haystack: [['bucket', 1.15, .55, 0]], 'chopping-block': [['basket', .78, .35, 0]], 'draughts-table': [['stool', -.78, 0, 0], ['stool', .78, 0, 0]], 'feeding-table': [['stool', .65, .25, 0]],
+  scarecrow: [['pumpkin', .55, .3, 0], ['pumpkin', .8, .02, 100]], haystack: [['bucket', 1.15, .55, 0]], 'chopping-block': [['basket', .78, .35, 0]], 'feeding-table': [['stool', .65, .25, 0]],
   stable: [['bucket', 1.5, 1.6, 0], ['sack', 1.1, 1.55, 15]], 'ld-barn': [['churn', 1.9, 1.85, 0], ['churn', 1.62, 1.95, 0]], inn: [['barrel', 1.75, 1.95, 0], ['keg', 2.15, 1.9, 0]], bakery: [['sack', 1.7, 1.75, 10], ['sack', 1.3, 1.78, 100]], schoolhouse: [['football', 1.2, 2, 0]], skittles: [['woodball', .85, 1.2, 0]], 'spinning-wheel': [['woolball', .6, .35, 0], ['stool', 0, .6, 0]],
 });
 const GPX = Object.freeze({

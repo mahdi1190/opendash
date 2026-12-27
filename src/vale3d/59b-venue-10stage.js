@@ -49,7 +49,7 @@ function make(H) {
   // rows to sit in: velvet, four and four, and a runner down the middle
   for (const [z, y] of [[-1.85, 0], [-2.75, 0]]) for (const s of [-1, 1]) for (let i = 0; i < 4; i++) k.group({ x: s * (.98 + i * .8), z, y, ry: PI }, () => { k.box(.62, .09, .42, '#8a3230', { y: .26, r: .035 }); k.box(.62, .5, .09, '#7a2a2a', { y: .3, z: -.23, rx: -.08, r: .04 }); for (const q of [-1, 1]) k.box(.06, .46, .44, '#4a2c20', { x: q * .37, r: .02 }); k.box(.68, .05, .1, G, { y: .8, z: -.27, r: .02 }); });
   k.box(1.1, .012, 4.1, '#7a2c2c', { z: -1.7, r: .003 }); for (const s of [-1, 1]) k.box(.06, .014, 4.1, G, { x: s * .5, z: -1.7, r: .003 });
-  H.light('#ffc988', 9, 0, 3.0, -2.2, 8); v.wash = H.light('#ffd9a6', 15, 0, SY + 2.7, FZ - .5, 7.5); v.spot = H.light('#fff0d0', 0, 0, SY + 1.9, -6, 4.5);
+  H.light('#ffc988', 9, 0, 3.0, -2.2, 8); v.wash = H.light('#ffd9a6', 15, 0, SY + 2.7, FZ - .5, 7.5); v.spot = H.light('#ffeccc', 0, 0, SY + 3, -4, 6.5);
   // the moon, on its wire
   v.moon = H.put(q => { q.turn([[0, 0], [.34, 0], [.36, .03], [.34, .06], [0, .06]], '#efe0b0', { rx: PI / 2, seg: 34, plain: 1 }); q.ball(.035, '#8a7a50', { x: -.1, y: .06, z: .06, sz: .3 }); q.ball(.035, '#8a7a50', { x: .1, y: .06, z: .06, sz: .3 }); q.tube([[-.12, -.1, .065], [-.02, -.15, .07], [.11, -.09, .065]], .012, '#8a7a50', { seg: 5 }); q.slab([[-.05, .13], [.09, .1], [.1, .16], [-.04, .19]], .008, '#d8c48c', { x: .1, y: .08, z: .062, bevel: 0 }); }, { y: AH + SY + .32, z: FZ + .12 }); H.glow(1.5, '#ffe0a0', .32, 0, AH + SY + .32, FZ + .2);
   // surtitles, for those who come for the words
@@ -105,7 +105,8 @@ const G = {
   },
   idle(H, u, dt, t) { const v = H.v, q = Math.floor(t / 26) % 3; stageLook(H, null, { set: q, mood: ['dusk', 'day', 'day'][q] }, .82 * sstep(0, 3, t % 26) * (1 - sstep(23, 26, t % 26)), dt, t); for (const g of v.chalk) for (const m of g.children) m.material.opacity = .16; v.ring.material.opacity = 0; v.si = ez(v.si || 0, .3, dt, 3); v.sx = Math.sin(t * .4) * 2; v.sz = -5.9; spot(H); sur(H, 'Rehearsal. Do not clap, it encourages them.', 1, 1, ''); for (const f of v.fl) f.m.visible = false; },
 };
-function spot(H) { const v = H.v; v.spot.position.set(v.sx, SY + 1.7, v.sz + .7); v.spot.intensity = v.si * 9; v.disc.position.set(v.sx, SY + .02, v.sz); v.disc.material.opacity = v.si * .26; v.pool.position.set(v.sx, SY + .35, v.sz + .1); v.pool.material.opacity = v.si * .12; v.beam.position.set(v.sx * .75, SY + 3.1, v.sz + .5); const dx = v.sx * .25, dz = -.5; v.beam.rotation.set(Math.atan2(-dz, 3.0) * -1, 0, Math.atan2(dx, 3.0)); v.beam.material.uniforms.a.value = v.si * .3; }
+/** The spot stands three steps off, up by the balcony: near enough to light a face, too far to bleach it. */
+function spot(H) { const v = H.v; v.spot.position.set(v.sx * .85, SY + 2.9, v.sz + 1.9); v.spot.intensity = v.si * 6.5; v.disc.position.set(v.sx, SY + .02, v.sz); v.disc.material.opacity = v.si * .3; v.pool.position.set(v.sx, SY + .35, v.sz + .1); v.pool.material.opacity = v.si * .05; v.beam.position.set(v.sx * .75, SY + 3.1, v.sz + .5); const dx = v.sx * .25, dz = -.5; v.beam.rotation.set(Math.atan2(-dz, 3.0) * -1, 0, Math.atan2(dx, 3.0)); v.beam.material.uniforms.a.value = v.si * .13; }
 /** The cloth, the light and the curtain for a scene. */
 const LIGHT = { day: ['#ffe2b4', 15], dusk: ['#ffb27c', 12], night: ['#9fb4e8', 11], dawn: ['#ffc6a0', 14], storm: ['#8fa8c8', 8] }, LC = new THREE.Color();
 function stageLook(H, R, sc, open, dt, t) {

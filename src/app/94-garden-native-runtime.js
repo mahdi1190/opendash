@@ -301,7 +301,7 @@ window.GardenNative = (function () {
       if (target && target.closest) {
         if (target.closest('input,textarea,select,[contenteditable="true"]') && ev.key !== 'Escape') return;
         // (a line out or a fish on: Space strikes and reels even with a tool button still focused from the click that picked the rod)
-        if (target.closest('button,a') && (ev.key === ' ' || ev.key === 'Enter') && !(ev.key === ' ' && (_gw.fishing || _gw.reel) && !target.closest('[role="dialog"],.modal,.wd-talk'))) return;
+        if (target.closest('button,a,[role="button"]') && (ev.key === ' ' || ev.key === 'Enter') && !(ev.key === ' ' && (_gw.fishing || _gw.reel) && !target.closest('[role="dialog"],.modal,.wd-talk'))) return;
         const dialog = target.closest('[role="dialog"],[role="menu"]');
         if (dialog && !dialog.classList.contains('grm-native-room')) return;
       }

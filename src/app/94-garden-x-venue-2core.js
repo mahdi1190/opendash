@@ -144,5 +144,11 @@ function _vnPay(R) {
 }
 /** The record board of a venue: rows [what, number, unit]. */
 function vnRecords(games) { const W = _wdG(), out = []; for (const g of games) { const G = VENUE_GAMES[g], b = Number(W['vb.' + g]) || 0; out.push([G.name, b, G.unit, Number(W['vr.' + g]) || 0, Number(W['vn.' + g]) || 0]); } return out; }
-/** For the achievements: games finished, games won, how many kinds won. */
-function gardenVenueFacts() { try { const W = _wdG(); let n = 0, w = 0, k = 0; for (const g in VENUE_GAMES) { n += Number(W['vn.' + g]) || 0; const v = Number(W['vr.' + g]) || 0; w += v; if (v) k++; } return { 'garden.venuePlays': n, 'garden.venueWins': w, 'garden.venueKinds': k }; } catch (e) { return {}; } }
+/** For the achievements (71-ach-pack-b6-town.js): games finished, games won, how many kinds won, each game's wins, and the same for the games tables. */
+function gardenVenueFacts() {
+  try {
+    const W = _wdG(), out = {}; let n = 0, w = 0, k = 0, tw = 0, tk = 0; for (const g in VENUE_GAMES) { n += Number(W['vn.' + g]) || 0; const v = Number(W['vr.' + g]) || 0; w += v; if (v) { k++; out['garden.win.' + g] = v; } }
+    if (typeof GT_GAMES !== 'undefined') for (const g of GT_GAMES) { const v = Number(gpGet('tg.' + g.id + '.w', 0)) || 0; tw += v; if (v) tk++; }
+    return Object.assign(out, { 'garden.venuePlays': n, 'garden.venueWins': w, 'garden.venueKinds': k, 'garden.tableWins': tw, 'garden.tableKinds': tk });
+  } catch (e) { return {}; }
+}
