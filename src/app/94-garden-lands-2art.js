@@ -716,7 +716,7 @@ function _gldIslandRegionStands() {
     // and freshwater boundaries stay authoritative at the actual crown edge.
     for (let i = 0; i < 20; i++) {
       const a = i * Math.PI / 10, x = (crown.x + Math.cos(a) * crown.rx) / W.cellW, y = (crown.y + Math.sin(a) * crown.ry) / W.cellH;
-      if (!gardenIslandLandContains(x, y) || gardenIslandRegionAt(x, y) !== region || data.freshwater.some(water => water.boundary ? _gardenIslandInLoop(x, y, water.boundary) : _gardenIslandRect(x, y, water.wet))) return false;
+      if (!gardenIslandLandContains(x, y) || gardenIslandRegionAt(x, y) !== region || _gardenIslandFreshwaterTest(gardenIslandGeometry(), x, y)) return false;
     }
     return true;
   };
@@ -778,8 +778,7 @@ function* _gldIslandUnderstorySteps(sc) {
   _gldIslandRegionGeometry();
   const cache = _GLD_ISLAND_REGIONS, key = sc.season;
   if (cache.understoryKey === key && cache.understory) return cache.understory;
-  const A = GART, W = GARDEN_WORLD, data = gardenIslandData(), chunks = new Map(), winter = key === 'winter', autumn = key === 'autumn';
-  const rect = (x, y, r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+  const A = GART, W = GARDEN_WORLD, data = gardenIslandData(), geometry = gardenIslandGeometry(), chunks = new Map(), winter = key === 'winter', autumn = key === 'autumn';
   const touches = (x, y, r) => x + 1 > r.x && y + 1 > r.y && x < r.x + r.w && y < r.y + r.h;
   for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
     if (!x && y) yield;
@@ -789,10 +788,12 @@ function* _gldIslandUnderstorySteps(sc) {
     // A facade/apron may end part-way through a cell. Keep its whole visual
     // envelope clear rather than relying on its cell-centre classification.
     if (data.static.some(p => touches(x, y, p) || p.apron && touches(x, y, p.apron) || p.rearEnvelope && touches(x, y, p.rearEnvelope))) continue;
+    // (the coast is only measured where sand or sea is a neighbour: every other cell is far from it)
+    let shore = false; for (let j = -1; j <= 1 && !shore; j++) for (let i = -1; i <= 1; i++) { const n = gardenIslandBaseCell(x + i, y + j); if (!n || !n.land || n.beach) { shore = true; break; } }
     let clear = true;
     for (const [dx, dy] of [[.025,.025],[.975,.025],[.975,.975],[.025,.975]]) {
       const px = x + dx, py = y + dy;
-      if (gardenIslandRegionAt(px, py) !== region || gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || data.freshwater.some(water => water.boundary ? _gardenIslandInLoop(px, py, water.boundary) : rect(px, py, water.wet))) { clear = false; break; }
+      if (gardenIslandRegionAt(px, py) !== region || shore && gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || _gardenIslandFreshwaterTest(geometry, px, py)) { clear = false; break; }
     }
     if (!clear) continue;
     const id = region.id + ':' + Math.floor(x / 10) + ':' + Math.floor(y / 10);
