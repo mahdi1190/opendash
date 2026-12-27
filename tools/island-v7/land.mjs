@@ -1,6 +1,6 @@
 // The country itself: heights, water, ways and where the feet may go, worked out once from plan.mjs.
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { serialize, deserialize } from 'node:v8';
-import * as P from './plan.mjs'; import * as C from './city.mjs'; import { makeLots, boxPoly, markAt } from './lots.mjs'; import { TOWNS } from './towns/index.mjs'; import { COUNTRY } from './country/index.mjs';
+import * as P from './plan.mjs'; import * as C from './city.mjs'; import { makeLots, boxPoly, markAt } from './lots.mjs'; import { TOWNS } from './towns/index.mjs'; import { COUNTRY } from './country/index.mjs'; import { deckList } from './decks.mjs';
 import { Grid, clamp, lerp, sstep, noise, fbm, smooth, lenOf, alongLine, nearLine, inPoly } from './raster.mjs';
 export const L0 = -20, LS = 424, HN = 1696;
 /** The land, kept in the temp folder until the plan or this code changes (it is most of the generator's time). */
@@ -88,6 +88,8 @@ function makeLand() {
       const L = makeLots(T), fill = (poly, v) => G.near(U(poly), 0, (k, d) => { if (d > 0) solid[k] = v; });
       for (const l of L) { fill(l.poly, 7); const c = l.poly.reduce((a, p) => [a[0] + p[0] / 4, a[1] + p[1] / 4], [0, 0]), k = G.idx(c[0], c[1] / C.ZS); if (!mine(k)) clash.push(l.id + ' stands outside ' + T.id); } for (const m of T.MARKS) if (m[6] && !/guildhall|market-hall|bridge|pier|canopy|arch/.test(m[0])) { const [x, z, a] = markAt(m, T); fill(boxPoly(x, z, a, ...m[6]), 7); }
       all[T.id] = L; });
+    // boards over the water beyond a town's own ground
+    for (const q of deckList()) G.near(q.poly.map(([x, z]) => [x, z / C.ZS]), 0, (k, d) => { if (d > -.05 && !inCity[k]) { platform[k] = 1; wd[k] = Math.min(wd[k], -1); } });
     // the country's own places: lawns, courts, landmarks
     for (const c of COUNTRY) { for (const p of c.PLACES) G.near(U(p.poly), 0, (k, d) => { if (d <= 0 || inCity[k] || wet[k]) return; if (p.floor === 'lawn') { wd[k] = Math.max(wd[k], .1); return; } onWay[k] = 1; wd[k] = Math.min(wd[k], -d); }); for (const m of c.MARKS) if (m[6] && !/bandstand|temple|arch|castle/.test(m[0])) { const poly = U(boxPoly(m[2], m[3], m[4], ...m[6])), k0 = G.idx(m[2], m[3] / C.ZS), h = H[k0]; G.near(poly, 2.4, (k, d) => { if (wet[k] || inCity[k]) return; if (d > 0) solid[k] = 7; if (wd[k] >= 0) H[k] = lerp(H[k], h, sstep(-2.4, -.4, d)); }); } }
     t('city'); return all;

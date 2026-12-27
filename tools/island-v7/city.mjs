@@ -35,7 +35,7 @@ export function cityH(x, z) {
   if (x < 98 && z > 146) return mix(3.9, 1.3, (z - 147) / 13);                                             // the makers' yards run down to the slips
   if (z >= 149.9) return mix(2, 1.3, (z - 151) / 12);                                                      // the lower town
   if (z >= 139 && x >= 112.4 && x <= 121) return mix(3.8, 2.5, (z - 139) / 7.5);                           // South Street coming down to its bridge
-  if (z >= 119.4) return x < 112 ? mix(4.4, 3.8, (x - 84) / 28) : 3.8;                                     // the square, West Street, the makers
+  if (z >= 119.2) return x < 112 ? mix(4.4, 3.8, (x - 84) / 28) : 3.8;                                     // the square, West Street, the makers
   const hx = highX(z), hh = highH(z);
   if (x > hx + 3.2) return z < 107.7 ? 4.9 : z > 113.6 ? mix(hh, 3.8, .5) : mix(hh, 4.5, (x - hx - 3.2) / 10);   // Theatre Place
   if (x > hx - 3.4) return hh;                                                                             // High Street
@@ -113,7 +113,7 @@ export const MARKS = [
   ];
 /* ---------- edges of stone: [kind, line, closed] ; the terrace walls stand where the hill is cut ---------- */
 export const EDGES = [
-  ['terrace', [[84, 119.3], [96, 119.3], [108.5, 119.3]]], ['terrace', [[112.9, 119], [112.9, 108.5], [120, 108.5], [128, 108.5]]], ['terrace', [[135.6, 107.7], [135.2, 104], [134.6, 98.6]]],
+  ['terrace', [[84, 119.3], [96, 119.3], [108.6, 119.3], [108.6, 113.4]]], ['terrace', [[112.9, 119], [112.9, 108.5], [120, 108.5], [128, 108.5]]], ['terrace', [[135.6, 107.7], [135.2, 104], [134.6, 98.6]]],
   ['river', [[149.9, 97.4], [149.9, 120], [149.9, 145.3]]], ['river', [[149.9, 150.2], [149.9, 163], [149.9, 178]]], ['river', [[156.1, 170], [156.1, 143], [156.1, 97.4]]],
   ['canal', [[106.4, 150.1], [128, 150.1], [149.9, 150.1]]], ['canal', [[121.2, 145.4], [113, 145.4], [104.6, 145.4], [101.1, 146.9], [98.8, 149.8], [97.8, 153.3], [97.8, 170]]], ['canal', [[102.5, 179.4], [102.5, 154], [103.1, 152.1], [104.5, 150.7], [106.4, 150.1]]],
   ['quay', [[149.9, 178], [139, 178], [139, 170], [128, 170], [117, 170], [117, 179.4], [102.5, 179.4]]], ['quay', [[176.6, 170], [166, 170], [156.1, 170]]]];
@@ -122,8 +122,8 @@ export const STAIRS = [
   { id: 'water-steps-1', from: [125, 171.4], to: [125, 170], w: 2.2 }, { id: 'water-steps-2', from: [132, 171.4], to: [132, 170], w: 2.2 }];
 /* ---------- street trees, by the pair along their street: [kind, x, z] ---------- */
 const run = (kind, a, b, n) => Array.from({ length: n }, (_, i) => [kind, a[0] + (b[0] - a[0]) * (n > 1 ? i / (n - 1) : 0), a[1] + (b[1] - a[1]) * (n > 1 ? i / (n - 1) : 0)]);
-export const TREES = [...run('lime', [115, 122.4], [122, 122.4], 2), ...run('lime', [115, 135.8], [115, 129], 2), ...run('lime', [137, 135.8], [130, 135.8], 2), ...run('plane', [146.9, 113.5], [146.9, 130], 5), ...run('plane', [159.2, 100], [159.2, 130], 7), ...run('plane', [159.2, 139], [159.2, 160], 5), ...run('plane', [146.9, 153.6], [146.9, 161.6], 2), ...run('yew', [84.9, 108.6], [84.9, 118.4], 3), ['oak', 170, 104.9], ['lime', 170, 123.2], ['apple', 105, 133.8], ['lime', 137.6, 109], ...run('lime', [95.4, 126.6], [95.4, 141], 0)];
+export const TREES = [...run('lime', [115, 122.4], [122, 122.4], 2), ...run('lime', [115, 135.8], [115, 129], 2), ...run('lime', [137, 135.8], [130, 135.8], 2), ...run('plane', [146.9, 113.5], [146.9, 130], 5), ...run('plane', [159.2, 100], [159.2, 130], 7), ...run('plane', [159.2, 139], [159.2, 160], 5), ...run('plane', [146.9, 153.6], [146.9, 161.6], 2), ...run('yew', [84.9, 108.6], [84.9, 118.4], 3), ['oak', 170, 104.9], ['lime', 120.4, 126.4, .8], ['lime', 130.4, 125.6, .8], ['lime', 120.6, 132.6, .8], ['lime', 131, 131, .8], ['lime', 170, 123.2], ['apple', 105, 133.8], ['lime', 137.6, 109], ...run('lime', [95.4, 126.6], [95.4, 141], 0)];
 /* ---------- named spots for stalls, cafés, players, buskers: [id, kind, x, z, turn, radius] ---------- */
 export const SPOTS = [
-  ['stalls-n', 'market-row', 118.6, 124.2, 0, 5], ['stalls-w', 'market-row', 116.6, 131.6, 90, 4], ['stalls-s', 'market-row', 127.5, 134.6, 180, 5], ['cafe-square', 'cafe', 137.2, 123.6, 90, 2.4], ['tea-square', 'cafe', 137.6, 127.8, 90, 2], ['cafe-river', 'cafe', 147.4, 121, 270, 2.4],
+  ['stalls-n', 'market-row', 118.6, 124.2, 0, 5], ['stalls-w', 'market-row', 116.6, 131.6, 90, 4], ['stalls-s', 'market-row', 127.5, 134.6, 180, 5], ['stalls-e', 'market-row', 132.7, 127.8, 270, 3.4], ['cafe-square', 'cafe', 137.2, 123.6, 90, 2.4], ['tea-square', 'cafe', 137.6, 127.8, 90, 2], ['cafe-river', 'cafe', 147.4, 121, 270, 2.4],
   ['busker', 'busker', 132.4, 125, 0, 1.4], ['chess', 'tables', 131.8, 132.6, 0, 1.8], ['story-green', 'gathering', 126, 122.6, 0, 3], ['well-yard', 'yard', 105.1, 133.6, 0, 1.2], ['court-1', 'yard', 169.8, 104.9, 0, 2], ['court-2', 'yard', 169.8, 123.2, 0, 2], ['fish-market', 'market-row', 109.6, 174, 0, 5], ['quay-inn', 'cafe', 112, 165, 0, 2.6], ['quay-nets', 'nets', 143, 165, 0, 2.4], ['quay-crane', 'crane', 136.6, 167.4, 0, 1.6], ['east-crane', 'crane', 168, 167.4, 0, 1.6], ['slip', 'slip', 90.6, 166, 0, 5], ['steps-singer', 'busker', 107.4, 121.4, 0, 1.2], ['stage-door', 'queue', 141, 109.4, 0, 2.4], ['pier-root', 'gate', 128, 169.4, 0, 2]];

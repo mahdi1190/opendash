@@ -1,6 +1,6 @@
 // The gardens, fields, woods and wild places between the towns, each planned by hand in its own file of this folder (see COUNTRY.md). Units of the map: x east, z south (z = cells * 0.8).
 import { existsSync } from 'node:fs'; import { ZS } from '../city.mjs';
-export const IDS = ['greatgarden', 'vineyard', 'fields', 'lake', 'skarn', 'woods', 'shores'];
+export const IDS = ['greatgarden', 'vineyard', 'fields', 'lake', 'skarn', 'woods', 'shores', 'rides'];
 const only = process.env.V7_COUNTRY ? process.env.V7_COUNTRY.split(',') : null, list = []; for (const id of IDS) { if (only && !only.includes(id)) continue; const f = new URL('./' + id + '.mjs', import.meta.url); if (!existsSync(f)) continue; try { const m = await import(f.href); list.push({ id, PATHS: [], PLACES: [], MARKS: [], THINGS: [], TREES: [], PLANTS: [], WOODS: [], SPOTS: [], ...m }); } catch (e) { console.warn('country ' + id + ' cannot be read yet: ' + e.message); } }
 export const COUNTRY = list, cell = p => [+p[0].toFixed(2), +(p[1] / ZS).toFixed(2)];
 /** Their paths as the plan's ways (cells). */

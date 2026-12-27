@@ -59,7 +59,7 @@ export const LEDGES = [   // each lifts everything inside it by h, sharply (a cl
   { id: 'orchard-top', h: 2.2, poly: [[212, 190], [226, 191], [244, 190], [260, 188], [276, 186], [277, 176], [270, 168], [262, 158], [254, 153], [246, 157], [230, 160], [214, 172], [210, 182]] },
   { id: 'wenna-hills', h: 5.4, soft: 7, poly: [[258, 366], [268, 363], [284, 364.4], [300, 363.4], [314, 361], [320, 366], [312, 370], [300, 373], [286, 371], [272, 374], [260, 372]] },
   { id: 'wenna-down', h: 3.2, soft: 6, poly: ell(318, 357, 8, 8, 16, .06) },
-  { id: 'castle-rock', h: 2.2, soft: 1.2, poly: ell(142, 164.6, 8, 5.6, 18, .06, .4) },
+  { id: 'castle-rock', h: 2.2, soft: .9, poly: [[134.4, 157.8], [149.6, 157.8], [150.8, 159], [150.8, 170], [149.6, 171.1], [134.4, 171.1], [133.2, 170], [133, 159]] },
   { id: 'chapel-knoll', h: 1.8, poly: ell(73, 288, 12, 9, 18, .06, 1) },
   { id: 'oak-rise', h: .7, soft: 3, poly: ell(102, 221, 7, 5.6, 16, .05) },
   { id: 'barrow', h: 1.8, soft: 2.6, poly: ell(108, 322, 6.4, 4.6, 14, .05) },
@@ -158,5 +158,5 @@ WAYS.push(...PATHS);
 export const PLAZAS = [['terrace-square', 171, 218, 5, 2.4, 'stone'], ['mill-yard-square', 207, 225, 3, 1.8, 'stone'], ['woodpile-yard', 65, 233, 3.2, 2.2, 'earth'], ['hatch-bank', 193.4, 182.2, 3, 1.6, 'grass'], ['chapel-yard', 73.6, 293, 3.4, 1.9, 'stone'], ['folly-lawn', 269, 175, 3.6, 2.6, 'grass'], ['cloudbreak-col', 224, 154, 3, 2, 'turf'], ['falls-top-rock', 187, 166.8, 2.4, 1.6, 'rock'], ['edge-seat', 152, 173, 2.4, 1.6, 'turf'], ['moor-stones', 70, 158, 4.6, 3.4, 'turf'], ['lighthouse-yard', 222.8, 334.8, 2.2, 1.5, 'stone'], ['mount-hard', 183, 345.6, 2.6, 1.6, 'stone'],
   ['castle-court', 142, 164.6, 5, 3.4, 'stone'], ['spa-station', 266, 153, 3, 4.4, 'stone'], ['summit-cairn', 152, 43, 3.6, 2.8, 'rock'], ['low-hut-yard', 201, 99, 3.6, 2.6, 'rock'], ['high-hut-yard', 121, 83, 3.8, 2.8, 'rock'], ['shoulder-yard', 183, 65.6, 5.6, 4, 'rock'], ['ice-shore', 215, 80, 2.8, 1.6, 'rock'], ['tulip-green', 281, 252, 3, 2.4, 'grass'], ['wenna-beacon', 280, 369.4, 3.4, 2.4, 'turf'], ['east-head', 356, 253, 3, 2.4, 'turf'], ['lake-landing', 280, 73.6, 3, 2, 'shingle']];
 /** The railway's middle line (outside the towns it lies on its own bank): stations stand beside it. */
-export const RAIL = { id: 'vale-line', w: 2.4, line: [[269.4, 150], [269.4, 157.4], [270.4, 164], [274, 169.6], [280, 172], [286, 173.4], [290.2, 177], [291.5, 183], [291.5, 206], [291.5, 230], [290, 235.4], [285.4, 238], [279, 237], [273, 236.4], [268, 239], [265.2, 243], [264.5, 249], [264.5, 279], [266, 285], [270, 288.13], [283, 288.13]], stops: [['bellmere', 269.4, 153], ['orrinbridge', 291.5, 206], ['eastgate', 264.5, 268], ['sandlings', 281, 288.13]] };
+export { RAIL } from './routes.mjs';
 export { ell, JOINED };

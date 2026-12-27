@@ -1,0 +1,13 @@
+// WHAT THE RIDES NEED OF THE GROUND: ballast under the railway from end to end (so that nothing grows, stands or is sold on it, and it is drawn as gravel), wider where a station is,
+// and a level lawn for each balloon that takes people up. The lines themselves are in ../routes.mjs. Units: x east, z south.
+import { ROUTES, RAIL } from '../routes.mjs'; import { ZS } from '../city.mjs';
+const r2 = v => Math.round(v * 100) / 100, L = RAIL.line.map(p => [p[0], p[1] * ZS]);
+/** The line rounded as the train takes it (centripetal, through every point). */
+const get = i => i < 0 ? [2 * L[0][0] - L[1][0], 2 * L[0][1] - L[1][1]] : i >= L.length ? [2 * L[L.length - 1][0] - L[L.length - 2][0], 2 * L[L.length - 1][1] - L[L.length - 2][1]] : L[i];
+const track = []; for (let i = 0; i < L.length - 1; i++) { const [a, b, c, d] = [-1, 0, 1, 2].map(k => get(i + k)), k = (p, q) => Math.max(.05, Math.sqrt(Math.hypot(p[0] - q[0], p[1] - q[1]))), t1 = k(a, b), t2 = t1 + k(b, c), t3 = t2 + k(c, d), n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 1.6));
+  for (let j = 0; j < n; j++) { const t = t1 + (t2 - t1) * j / n; track.push([0, 1].map(m => { const A1 = (t1 - t) / t1 * a[m] + t / t1 * b[m], A2 = (t2 - t) / (t2 - t1) * b[m] + (t - t1) / (t2 - t1) * c[m], A3 = (t3 - t) / (t3 - t2) * c[m] + (t - t2) / (t3 - t2) * d[m], B1 = (t2 - t) / t2 * A1 + t / t2 * A2, B2 = (t3 - t) / (t3 - t1) * A2 + (t - t1) / (t3 - t1) * A3; return (t2 - t) / (t2 - t1) * B1 + (t - t1) / (t2 - t1) * B2; })); } } track.push(L[L.length - 1]);
+const stops = RAIL.stops.map(s => [s[1], s[2] * ZS]), wide = p => Math.min(...stops.map(s => Math.hypot(s[0] - p[0], s[1] - p[1]))) < 8.5 ? 3.3 : 1.75;
+const side = s => track.map((p, i) => { const a = track[Math.max(0, i - 1)], b = track[Math.min(track.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = wide(p) * s; return [r2(p[0] - (b[1] - a[1]) / l * w), r2(p[1] + (b[0] - a[0]) / l * w)]; });
+const pieces = []; { const A = side(1), B = side(-1); for (let i = 0; i < track.length - 1; i += 9) { const e = Math.min(track.length, i + 10); pieces.push({ id: 'line-bed-' + (pieces.length + 1), name: 'The Line', poly: [...A.slice(i, e), ...B.slice(i, e).reverse()], floor: 'gravel', border: 0, bare: 1 }); } }
+const lawn = b => { const [x, z] = [b.base[0], b.base[1] * ZS], h = b.half || 4.5; return { id: b.id + '-lawn', name: 'The Balloon Lawn', poly: [[x - h, z - h], [x + h, z - h], [x + h, z + h], [x - h, z + h]].map(p => p.map(r2)), floor: 'lawn', border: 0, bare: 1 }; };
+export const PLACES = [...pieces, ...ROUTES.balloons.filter(b => b.base).map(lawn)];
