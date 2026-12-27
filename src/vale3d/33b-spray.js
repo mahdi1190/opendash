@@ -65,7 +65,7 @@ V.sheetMat = () => sheetM || (sheetM = patch(new THREE.MeshLambertMaterial({ tra
     if (fr > .01) { /* frozen as it fell: columns grown together, dark between them, white at heart, ragged where they end */
       float h0 = icH(x, t), h1 = icH(x + .035, t), sd = clamp((h1 - h0) * 7., -1., 1.), deep = smoothstep(.62, .95, h0), bub = n1(vec2(x * 1.7, vWp.y * .45)), kn = smoothstep(.55, .75, n2(vec2(x * .33 + .2, vWp.y * .23))); vec3 ic = mix(vec3(.10, .22, .30), vec3(.50, .70, .80), deep); ic = mix(ic, vec3(.84, .91, .96), smoothstep(.80, 1.12, h0 + (bub - .5) * .35) * .8 + kn * .25); ic *= 1. + sd * .42; float end = .80 + .34 * smoothstep(.6, 1.05, h0) - .12 * bub;
       diffuseColor.rgb = mix(diffuseColor.rgb, ic, fr); diffuseColor.a = mix(diffuseColor.a, ed * smoothstep(end + .02, end - .02, vRn.w) * mix(.72, .97, deep), fr); shW = mix(shW, .25 + .5 * max(sd, 0.), fr); } }`,
-  fLight: '{ vec3 vd = normalize(cameraPosition - vWp); outgoingLight += diffuseColor.rgb * (uSkyCol * .06 + uSunCol * .7 * pow(max(dot(-vd, uSunDir), 0.), 4.)) * mix(1., .25, uNight) * (.4 + .6 * shW); }' }));
+  fLight: '{ vec3 vd = normalize(cameraPosition - vWp); outgoingLight += diffuseColor.rgb * (uSkyCol * .06 + uSunCol * .7 * pow(max(dot(-vd, uSunDir), 0.), 4.)) * mix(1., .25, uNight) * (.4 + .6 * shW); float hi = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= 1. / (1. + .62 * max(0., hi - .42)); /* (in full sun its threads must still be seen: it never burns out) */ }' }));
 
 /* ---------- churned water ---------- */
 let frothM = null;
