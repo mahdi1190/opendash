@@ -17,6 +17,18 @@ function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v 
 function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); i++) { s += noise(x, y) * a; k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s / k; }
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 
+/* ---------- a thing that has not moved is not worked out again ---------- */
+/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
+if (!THREE.Object3D.prototype._still) {
+  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
+  O.updateMatrix = function () {
+    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
+    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
+    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
+  };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) c.matrixWorldNeedsUpdate = true; return add.apply(this, a); };
+}
+
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
   uTime: { value: 0 }, uSnow: { value: 0 }, uSnowLine: { value: new THREE.Vector2(26, 34) }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
