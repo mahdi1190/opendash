@@ -300,6 +300,7 @@ function _ghQuick(box, m) {
 
 /* ---------- the minimap ---------- */
 function _ghMini(box, m) {
+  if (gardenTownMapPaint(box, m)) return;   // (the town map: 94-garden-zz-9townmap-3panel.js; what follows is the older vales' small picture)
   let el = box.querySelector(':scope > .gd-mini');
   if (!_gh.miniOpen) { if (el) el.hidden = true; return; }
   const W = GARDEN_WORLD, marks = m.plants.filter(p => p.ripe || (p.thirsty && p.def.thirst)).slice(0, 60).map(p => `<circle cx="${p.x + 0.5}" cy="${p.y + 0.5}" r="0.8" fill="${p.ripe ? '#ffc93c' : '#62c2ff'}"/>`).join('');
@@ -332,7 +333,7 @@ function _ghFocusStage(box) { if (box) box.focus({ preventScroll: true }); }
 function _ghClosePanels(box, focus) {
   _gh.menuOpen = _gh.statusOpen = _gh.miniOpen = _gh.viewOpen = false; if (!box) return;
   const menu = box.querySelector(':scope > .gd-menu'); if (menu) { menu.classList.remove('is-open'); const b = menu.querySelector('[data-menu="more"]'); if (b) b.setAttribute('aria-expanded', 'false'); const p = menu.querySelector('.gd-mlist'); if (p) p.hidden = true; }
-  for (const s of ['.gd-mini', '.gd-viewpanel', '.gd-status-details']) { const el = box.querySelector(s); if (el) el.hidden = true; }
+  for (const s of ['.gd-mini', '.gtm', '.gd-viewpanel', '.gd-status-details']) { const el = box.querySelector(s); if (el) el.hidden = true; }
   for (const b of box.querySelectorAll('[data-hud-view],[data-hud-details]')) b.setAttribute('aria-expanded', 'false');
   if (focus) { const b = menu && menu.querySelector('[data-menu="more"]'); if (b) b.focus({ preventScroll: true }); else _ghFocusStage(box); }
 }
@@ -340,7 +341,7 @@ function _ghToggleView(kind, box, force) {
   const on = force || !(kind === 'map' ? _gh.miniOpen : _gh.viewOpen); _ghClosePanels(box);
   if (_gh.bag) { _gh.bag = false; _ghBag(); _gh.bar = ''; _ghBar(box, gardenHere()); }
   if (kind === 'map') _gh.miniOpen = on; else _gh.viewOpen = on;
-  _ghViewTools(box); if (_gh.miniOpen) _ghMini(box, gardenHere()); if (_gh.viewOpen) _ghViewPanel(box); _gh.frameEls = null;
+  _ghViewTools(box); _ghMini(box, gardenHere()); if (_gh.viewOpen) _ghViewPanel(box); _gh.frameEls = null;
 }
 function _ghViewTools(box) {
   const el = _ghHost(box, 'gd-viewtools', 'nav'); el.setAttribute('aria-label', 'Garden view');
@@ -370,11 +371,12 @@ function gardenHudOwnsKey(ev) {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable="true"]') || _gdpPopOpen()) return false;
   if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q')) return true;
   if (_gh.bag && (ev.key === 'Escape' || /^[1-9]$/.test(ev.key) || ev.key.toLowerCase() === 'b' || ev.key.toLowerCase() === 'q')) return true;
+  if (_gtm.open) return true;   // (the town map has the keys while it is open)
   return _gh.menuOpen && /^Arrow(Left|Right|Up|Down)$/.test(ev.key) || ev.key === 'Escape' && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen) && !_gwFishBusy() && !_gw.netting;
 }
 function _ghUiBind(box) {
   box.classList.add('gd-ui-clean'); box.dataset.gardenUi = 'simple'; if (box._ghUiBound) return; box._ghUiBound = true;
-  box.addEventListener('pointerdown', ev => { if (!ev.target.closest('.gd-menu,.gd-hud,.gd-mini,.gd-viewtools,.gd-viewpanel')) _ghClosePanels(box); }, true);
+  box.addEventListener('pointerdown', ev => { if (!ev.target.closest('.gd-menu,.gd-hud,.gd-mini,.gtm,.gtm-mini,.gtm-trip,.gd-viewtools,.gd-viewpanel')) _ghClosePanels(box); }, true);
   box.addEventListener('keydown', ev => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea,select,[contenteditable="true"]') || _gdpPopOpen()) return;
     if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q')) {
