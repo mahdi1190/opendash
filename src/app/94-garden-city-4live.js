@@ -127,21 +127,26 @@ function _ctyBy(s, k) {
 /** What a stretch of the day is made of: [{t0, t1, W: walk} | {t0, t1, x, y, fx, fy: looking at, pose, room, stand, prop}]. Out of doors it is cut in
  *  quarter hours that do not need each other: each begins where the last one ends, at a place its own number gives. */
 function _ctyLegs(id, B, i, s) {
-  const b = B[i], n = b.out ? Math.max(1, Math.round((b.t1 - b.t0) / 900)) : 1, dt = (b.t1 - b.t0) / n, j = Math.max(0, Math.min(n - 1, Math.floor((s - b.t0) / dt))), k = b.k + '|' + j, had = _ctl.legs.get(k); if (had) return had; if (_ctl.legs.size > 1500) _ctl.legs.clear();
+  const b = B[i], n = b.out ? Math.max(1, Math.round((b.t1 - b.t0) / 900)) : 1, dt = (b.t1 - b.t0) / n, j = Math.max(0, Math.min(n - 1, Math.floor((s - b.t0) / dt))), k = b.k + '|' + j, had = _ctl.legs.get(k); if (had) return had; if (_ctl.legs.size > 3000) _ctl.legs.clear();
+  const make = _ctyLegsMake(id, B, i, s, b, n, dt, j, k); if (_ctl.soft) { _ctl.job = make; return _CTY_WAIT; } for (;;) { const q = make.next(); if (q.done) return q.value; }
+}
+/** (cityTick's own rounds never work one out in one go: they get this instead, and the making of it goes on a little every picture.) */
+const _CTY_WAIT = Object.freeze([]);
+function* _ctyLegsMake(id, B, i, s, b, n, dt, j, k) {
   const L = [], prev = B[i ? i - 1 : B.length - 1], next = B[(i + 1) % B.length], r = b.who || cityResident(id), pass = !!b.who, R0 = _ctyRand('pace|' + id), pace = (r.age < 14 ? 1.9 : r.age > 66 ? .82 : 1.12) * (.9 + R0() * .22) * (b.out === 'round' ? .85 : b.out === 'haul' ? .92 : 1), side = R0() < .82 ? 1 : -1, lane = side * (.35 + R0() * .6), R = _ctyRand('legs|' + k), pick = (A) => A[Math.floor(R() * A.length)];
   const go = (t, p, q, prop, pose) => { if (Math.hypot(p[0] - q[0], p[1] - q[1]) < .1) return t; const W = _ctyWalk(p[0], p[1], q[0], q[1], lane); if (!W) { L.push({ t0: t, t1: t + 40, room: 'street', stand: '' }); return t + 40; } const d = W.l / pace; L.push({ t0: t, t1: t + d, W, sp: pace, prop, pose }); return t + d; }, stay = (t, d, p, o) => { L.push(Object.assign({ t0: t, t1: t + d, x: p[0], y: p[1] }, o)); return t + d; }, done = () => { _ctl.legs.set(k, L); return L; };
   if (!b.out) { if (prev.h.lot !== b.h.lot && b.t0 > 1) go(b.t0, _ctyDoorPt(prev.h), _ctyDoorPt(b.h)); return done(); }
   const G = _ctyGraph(), out = b.out, home = b.at || _ctyDoorPt(_ctyHomeOf(id)), A = _ctyAbout(id, home), work = _ctyShopOf(id) || (pass ? null : _ctyHomeOf(id)), stall = out === 'sell' && _ctq.mind && _ctq.mind.get(id) || null, corner = (x) => { const m = G.N[A.nodes[gardenHash(id + '|' + b.k + '|' + x) % A.nodes.length]]; return m ? [m.x, m.y] : home; };
   const mind = stall ? [stall.g[0], stall.g[1], stall.fx, stall.fz / .8] : null;
   const anchor = (x) => pass ? _ctyDoorPt(A.shops[gardenHash(b.k + x) % A.shops.length]) : x <= 0 ? _ctyDoorPt(prev.h) : x >= n ? _ctyDoorPt(next.h) : out === 'sweep' ? _ctyDoorPt(work) : mind && out === 'sell' ? mind.slice(0, 2) : corner(x);
-  let t = b.t0 + j * dt, at = anchor(j); const t1 = t + dt, end = anchor(j + 1), homeAt = [null, 0], home1 = () => { if (homeAt[0] !== at) { const W = _ctyWalk(at[0], at[1], end[0], end[1], lane); homeAt[0] = at; homeAt[1] = W ? W.l / pace : 40; } return t1 - homeAt[1] - 1; }; if (pass) t = stay(t, R() * 60, at, { room: 'street', stand: '' });
+  yield; let t = b.t0 + j * dt, at = anchor(j); const t1 = t + dt, end = anchor(j + 1), homeAt = [null, 0], home1 = () => { if (homeAt[0] !== at) { const W = _ctyWalk(at[0], at[1], end[0], end[1], lane); homeAt[0] = at; homeAt[1] = W ? W.l / pace : 40; } return t1 - homeAt[1] - 1; }; if (pass) t = stay(t, R() * 60, at, { room: 'street', stand: '' });
   if (out === 'sweep') { const d = work.door, D = _ctyDoorPt(work); t = go(t, at, D, 'broom'); at = D; while (t < t1 - 40) { const u = (R() - .5) * 2.2, q = [D[0] - d.ny * u + d.nx * .3, D[1] + (d.nx * u + d.ny * .3) / .8]; if (G.clear(at[0], at[1], q[0], q[1]) && G.open(q[0], q[1])) { L.push({ t0: t, t1: t + 2, W: _ctyLine(at, q), sp: .6, prop: 'broom' }); at = q; t += 2; } t = stay(t, 9 + R() * 16, at, { pose: R() < .8 ? 'sweep' : 'idle', prop: 'broom', fx: at[0] + d.nx, fy: at[1] + d.ny }); } }
   else if (mind) { const q = mind.slice(0, 2), S = [stall.x, stall.y], hop = Math.max(.05, _ctyLine(q, S).l); t = go(t, at, q); at = q; L.push({ t0: t, t1: t + hop / .7, W: _ctyLine(q, S), sp: .7 }); t += hop / .7; const off = home1() - hop / .7; while (t < off - 10) t = stay(t, 14 + R() * 30, S, { tight: 1, pose: pick(['counter', 'idle', 'talk', 'beckon', 'idle']), fx: S[0] + mind[2], fy: S[1] + mind[3] }); L.push({ t0: t, t1: t + hop / .7, W: _ctyLine(S, q), sp: .7 }); t += hop / .7; }
   else {
     const bag = out === 'errand' ? R() < .6 ? 'basket' : '' : out === 'round' && !pass ? 'lantern' : ''; let load = 0;
     const far = (p) => !p || t + (Math.hypot(p[0] - at[0], (p[1] - at[1]) * .8) + Math.hypot(p[0] - end[0], (p[1] - end[1]) * .8)) * 1.15 / pace > t1 - 12;   // (no use setting out for it)
     for (let q = 0; q < 14; q++) {
-      const till = home1(); if (t > till - 20) break; const z = R(), l0 = L.length, t00 = t, at0 = at;
+      yield; const till = home1(); if (t > till - 20) break; const z = R(), l0 = L.length, t00 = t, at0 = at;
       if (out === 'haul') { load = !load; const w = load && A.haul.length ? _ctyBy(pick(A.haul), Math.floor(R() * 8)) : A.depot.length ? { p: _ctyDoorPt(pick(A.depot)) } : { p: corner(q + 'h' + j) }; if (!w || far(w.p)) { load = !load; continue; } const prop = load ? '' : id.length % 3 ? 'sack' : 'crate'; t = go(t, at, w.p, prop, prop ? 'load' : ''); at = w.p; t = stay(t, 8 + R() * 14, at, { pose: load ? 'lift' : pick(['idle', 'stretch', 'look']), fx: w.fx, fy: w.fy }); }
       else if (out === 'errand' && z < .5 && A.shops.length) { const h = pick(A.shops), p = _ctyDoorPt(h); if (far(p)) continue; t = go(t, at, p, bag); at = p; t = stay(t, 30 + R() * 60, p, { room: h.id, stand: 'door', act: 'shop' }); }
       else if (out === 'errand' && z < .86 && A.stalls.length) { const w = _ctyBy(pick(A.stalls), Math.floor(R() * 8)); if (!w || far(w.p)) continue; t = go(t, at, w.p, bag); at = w.p; t = stay(t, 14 + R() * 26, at, { pose: pick(['look', 'talk', 'idle', 'point']), fx: w.fx, fy: w.fy, prop: bag }); }
@@ -150,7 +155,7 @@ function _ctyLegs(id, B, i, s) {
       else { const w = corner(q + 'c' + j); if (far(w)) continue; t = go(t, at, w, bag); at = w; if (R() < .55) t = stay(t, 5 + R() * (out === 'round' ? 22 : 14), at, { pose: pick(['look', 'idle', 'stretch', 'look']), prop: bag, fx: at[0] + R() - .5, fy: at[1] + R() - .5 }); }
       if (t > home1()) { L.length = l0; t = t00; at = at0; if (home1() - t > 90) continue; break; }   // (too far to be back in time: not that one)
     }
-    const w = home1(); if (w > t + 1) t = stay(t, w - t, at, { pose: pick(['idle', 'look', 'think']), prop: bag, fx: at[0] + R() - .5, fy: at[1] + .6 });
+    yield; const w = home1(); if (w > t + 1) t = stay(t, w - t, at, { pose: pick(['idle', 'look', 'think']), prop: bag, fx: at[0] + R() - .5, fy: at[1] + .6 });
   }
   t = go(t, at, end, L.length && L[L.length - 1].prop === 'basket' ? 'basket' : ''); if (pass) stay(t, 200, end, { room: 'street', stand: '' }); return done();
 }
@@ -172,7 +177,7 @@ function _ctyFind(L, T, act) {
 }
 /** The stretch of time somebody is in, for whoever draws them picture by picture: {who, L, act, k}, or null when they are indoors or nowhere. For a post (s-12) `who` is the one who has it now. */
 function cityLegs(id, T) {
-  if (id.startsWith('p-')) { let P = (_ctl.pmap || (_ctl.pmap = new Map())).get(id); if (!P) { const h = cityHome(id.slice(2)); if (!h) return null; P = _ctyPass().find(p => p.id === id) || { id, h, u: 0 }; _ctl.pmap.set(id, P); } const L = _ctyPassLegs(P, T); return L ? { who: id, L, act: 'pass' } : null; }
+  if (id.startsWith('p-')) { let P = (_ctl.pmap || (_ctl.pmap = new Map())).get(id); if (!P) { const h = cityHome(id.slice(2)); if (!h) return null; P = _ctyPass().find(p => p.id === id) || { id, h, u: 0 }; _ctl.pmap.set(id, P); } const L = _ctyPassLegs(P, T); return L === _CTY_WAIT ? null : L ? { who: id, L, act: 'pass' } : null; }
   if (id.startsWith('s-')) { const m = id.split('-'), P = _ctyPosts()[+m[1]]; if (!P) return null; const q = _ctySlot(P, T); return q && (m.length < 3 || q.who === id) ? q : null; }
   const B = _ctyDay(id, T); if (!B) return null; let i = B.length - 1; while (i > 0 && B[i].t0 > T.s) i--; const L = _ctyLegs(id, B, i, T.s); return L.length ? { who: id, L, act: B[i].act } : null;
 }
@@ -191,10 +196,12 @@ function _ctyMid() { const R = typeof _grm !== 'undefined' && _grm.on && _grm.R,
 /** A few people looked up again; ms: how long it may take. Goes round everybody within reach, over and over. */
 function cityTick(ms) {
   ms = ms || .4; if (!_ctyReady(ms)) return; const L = _ctyIds(); if (!L.length) return; const T = cityClock(), M = _ctyMid(), t0 = performance.now(), soon = T.s % 900 > 760;
-  for (let n = 0; n < L.length; n++) { const id = L[_ctl.i = (_ctl.i + 1) % L.length], b = _ctyBase(id); if (Math.abs(b.x - M.x) > CITY_REACH || Math.abs(b.y - M.y) > CITY_REACH) { if (_ctl.now.has(id)) _ctl.now.delete(id); continue; } _ctl.now.set(id, cityAt(id, T)); if (performance.now() - t0 > ms) return; if (soon || b.k) { cityAt(id, Object.assign({}, T, { s: T.s + 145 })); if (performance.now() - t0 > ms) return; } }
+  for (let n = 0; n < L.length; n++) { const id = L[_ctl.i = (_ctl.i + 1) % L.length], b = _ctyBase(id), left = () => ms - (performance.now() - t0); if (Math.abs(b.x - M.x) > CITY_REACH || Math.abs(b.y - M.y) > CITY_REACH) { if (_ctl.now.has(id)) _ctl.now.delete(id); continue; } const w = _ctySoft(id, T, left); if (w === undefined) { _ctl.i--; return; } _ctl.now.set(id, w); if (left() < 0) return; if (soon || b.k) { if (_ctySoft(id, Object.assign({}, T, { s: T.s + 145 }), left) === undefined) { _ctl.i--; return; } if (left() < 0) return; } }
 }   // (the next quarter hour is got ready, one by one, before it comes)
+/** cityAt in slices: undefined while it is not worked out yet (ask again, it goes on from there). */
+function _ctySoft(id, T, left) { for (;;) { if (_ctl.job) { while (!_ctl.job.next().done) if (left() < 0) return undefined; _ctl.job = null; if (left() < 0) return undefined; } _ctl.soft = true; let w; try { w = cityAt(id, T); } finally { _ctl.soft = false; } if (!_ctl.job) return w; } }
 function cityWhere(id) { const T = cityClock(), w = cityAt(id, T); _ctl.now.set(id.startsWith('s-') ? id.split('-').slice(0, 2).join('-') : id, w); return w; }
 function cityIn(room) { const h = cityHome(room), sure = h ? new Set(h.who.concat(h.keeper || [])) : new Set(), out = []; for (const id of sure) cityWhere(id); for (const [id, w] of _ctl.now) if (w && w.room === room) out.push({ id, stand: w.stand, act: w.act }); return out.sort((a, b) => (sure.has(b.id) ? 1 : 0) - (sure.has(a.id) ? 1 : 0) || (a.id < b.id ? -1 : 1)).slice(0, 7); }
-function cityOut(x, y, r) { const T = cityClock(), out = []; for (const [id, w] of _ctl.now) { if (!w || w.room) continue; const d = Math.hypot(w.x - x, (w.y - y) * .8); if (d > r + 6) continue; const c = cityLegs(id, T), q = c && _ctyFind(c.L, T, c.act); if (!q || q.room) { _ctl.now.set(id, q || null); continue; } q.id = c.who; q.d = Math.hypot(q.x - x, (q.y - y) * .8); if (q.d < r) out.push(q); } return out.sort((a, b) => a.d - b.d); }
+function cityOut(x, y, r) { const T = cityClock(), out = []; for (const [id, w] of _ctl.now) { if (!w || w.room) continue; const d = Math.hypot(w.x - x, (w.y - y) * .8); if (d > r + 6) continue; _ctl.soft = true; let c; const job = _ctl.job; try { c = cityLegs(id, T); } finally { _ctl.soft = false; _ctl.job = job; } const q = c && _ctyFind(c.L, T, c.act); if (!q || q.room) { _ctl.now.set(id, q || null); continue; } q.id = c.who; q.d = Math.hypot(q.x - x, (q.y - y) * .8); if (q.d < r) out.push(q); } return out.sort((a, b) => a.d - b.d); }
 /** Is the shop open: somebody is behind the counter. */
 function cityOpen(h) { return !!h && h.who.some(id => { const w = cityWhere(id); return w && w.room === h.id; }); }
