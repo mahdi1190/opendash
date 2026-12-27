@@ -60,7 +60,7 @@ function _unSize(D, kind, o) { if (o && o.key && kind.startsWith('pier-')) { con
 function gardenUnderKey(kind, o) { const q = []; for (const k of ['v', 'w', 'd', 'h', 'len', 'n']) if (o && o[k] != null) q.push(k + o[k]); return kind + (q.length ? '/' + q.join(',') : ''); }
 
 function gardenUnderBuild(D, links) {
-  const out = { D, rooms: [], by: new Map(), necks: [], ways: [], links: [], pieces: [], at: new Map(), faults: [] }, fault = (s) => out.faults.push(s), anchor = (id) => { const a = D.anchors[id]; if (!a) { fault('no anchor ' + id); return { x: 0, z: 0, y: 0, turn: 0 }; } const m = D.shift || [0, 0]; return { x: a.x + m[0], z: a.z + m[1], y: a.y, turn: a.turn }; };
+  const out = { D, rooms: [], by: new Map(), necks: [], ways: [], links: [], pieces: [], at: new Map(), faults: [] }, fault = (s) => out.faults.push(s), anchor = (id) => { const a = D.anchors[id]; if (!a) { fault('no anchor ' + id); return { x: 0, z: 0, y: 0, turn: 0 }; } const m = (typeof GARDEN_WORLD !== 'undefined' && GARDEN_WORLD.v >= 7 && D.shift7) || D.shift || [0, 0]; return { x: a.x + m[0], z: a.z + m[1], y: a.y, turn: a.turn }; };
   /* rooms */
   for (const d of D.rooms) {
     const A = anchor(d.at), ta = -(A.turn || 0) * Math.PI / 180, tr = -(d.turn || 0) * Math.PI / 180, o = d.o || [0, 0], W = (p) => { const q = _unRot(p, tr), w = _unRot([q[0] + o[0], q[1] + o[1]], ta); return [w[0] + A.x, w[1] + A.z]; };

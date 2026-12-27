@@ -75,7 +75,7 @@ export const RIDGES = [
 /** THE SKARN: the one mountain that is climbed on foot. spine: [x, y, height]; reach: how far its flanks run (cells); the path (way 'skarn-climb') bends the slope to itself. */
 export const SKARN = { id: 'skarn', name: 'The Skarn', spine: [[92, 62, 27], [122, 50, 44], [152, 42, 65], [178, 54, 47], [202, 64, 31]], reach: 64, base: 13, box: [60, -20, 262, 124],
   climb: [[166, 122.5, 18.2], [176, 116, 20], [189, 109, 23], [200, 100, 26], [190, 93, 27.6], [174, 91.5, 30], [156, 92, 32.6], [138, 90, 35], [122, 83, 38], [132, 76.6, 40.4], [150, 75, 43], [168, 72, 45.4], [180, 68, 47], [186, 60, 49], [174, 58, 51.4], [160, 60, 53.6], [147, 57.6, 56], [138, 51.4, 58.2], [144, 46, 60.4], [152, 43.6, 62]],
-  shelves: [['summit', 152, 43, 4.6, 62], ['low-hut', 201, 99, 5, 26], ['high-hut', 121, 83, 5.4, 38], ['shoulder', 183, 66, 7, 47.4], ['ice-tarn', 215, 74, 6.4, 24]] };
+  shelves: [['summit', 152, 43, 6, 62], ['low-hut', 201, 99, 5, 26], ['high-hut', 121, 83, 5.4, 38], ['shoulder', 183, 66, 7, 47.4], ['ice-tarn', 215, 74, 6.4, 24]] };
 
 /* ---------- water: one river from the tarn to the sea, never broken ---------- */
 export const POOLS = [
@@ -84,6 +84,7 @@ export const POOLS = [
   { id: 'tarn', name: 'Cloudbreak tarn', level: 18, poly: ell(166, 154, 10, 6, 18, .09, .7) },
   { id: 'lake-orrin', name: 'Lake Orrin', level: 14, at: 5.2, deep: 8.6, poly: [[272, 98], [274, 87], [283, 78], [298, 72.4], [314, 70], [332, 71.6], [346, 78], [355, 90], [357.4, 104], [354.6, 118], [347, 128.6], [336, 134.2], [324, 134.8], [310, 133.4], [296, 133.4], [284, 132.8], [274, 130], [268.6, 121], [269, 108]] },
   { id: 'ice-tarn', name: 'The ice tarn', level: 18, poly: ell(215, 74, 4.6, 3.4, 16, .08, .3) },
+  { id: 'glass-pool', name: 'The Glass Pool', level: 3, poly: [[17.2, 196.6], [19.6, 197.6], [20.6, 200], [20.2, 203], [18.6, 205.2], [16, 205.4], [13.8, 204], [13.1, 201.2], [13.6, 198.4], [15.2, 196.8]] },
   { id: 'spring', name: 'The spring', level: 3, poly: ell(63, 195, 3.4, 2.4, 14, .08) },
   { id: 'allotment-pool', name: 'The monks’ pond', level: 10, poly: ell(102, 305, 7, 4.6, 16, .1, 1) },
   { id: 'orchard-pool', name: 'The cider pool', level: 14, poly: ell(255, 202, 5, 3.4, 16, .1, .4) },
@@ -94,6 +95,7 @@ export const RIVERS = [   // line: the middle; w: half width; the level only eve
   { id: 'hatch-race', w: .9, from: 'high-water', to: 'pond', line: [[193, 178.4], [192.2, 182], [192.6, 186.4]], fall: 1 },
   { id: 'river', w: 2.7, from: 'pond', to: 1.4, line: [[194.6, 207], [196.2, 213], [196.4, 219], [195.2, 225], city(153, 95.6)], weir: 217 },
   { id: 'brook', w: 1.05, from: 'spring', to: 'sea', line: [[64.6, 195], [72, 198], [78.6, 205], [81, 213], [82, 222], [85, 232], [94, 242.4], [105, 250], [109, 259], [108, 269], [108.6, 278], [111, 290], [116, 298], [115, 306], [110, 311.4], [98, 314], [90, 322], [82, 329], [77, 334]] },
+  { id: 'glass-rill', w: .6, from: 6.4, to: 'glass-pool', line: [[23.8, 171], [23.4, 176.2], [21.4, 182.5], [20.2, 188.7], [19, 193.7], [18, 197.4]] },
   { id: 'skarn-water', name: 'The Skarn Water', w: 1.7, from: 'ice-tarn', to: 'lake-orrin', line: [[218, 75.4], [225, 80], [233, 86], [242, 89.6], [250, 95], [258, 98.6], [265, 100.4], [273, 101]], rapids: 1 },
   { id: 'orrin', name: 'The Orrin', w: 4.4, from: 'lake-orrin', to: 2, line: [[332, 131], [332, 139], [331, 147], [329.6, 156], [327.4, 163], [326, 171]], rapids: 1 },
   { id: 'orrin-lower', name: 'The Orrin', w: 5.4, from: 1, to: .1, line: [[333, 232.6], [337, 245], [337, 258], [333, 269], [328, 277]] },
@@ -148,7 +150,7 @@ export const WAYS = [
   // the big island: the ring road over the down and the cliffs
   R('wenna-west', 'lane', 1.9, [join('wennaport', 'west'), [252, 355], [246, 359], [249, 366], [259, 370.6], [270, 371.6], [280, 369.4]], { steps: 1 }), R('wenna-spine', 'lane', 1.8, [join('wennaport', 'south'), [281, 365], [280, 369.4]], { steps: 1 }), R('wenna-east', 'lane', 1.9, [join('wennaport', 'east'), [309, 354], [318, 352], [326, 357], [320, 365], [308, 370], [294, 369.4], [280, 369.4]], { steps: 1 }),
   // THE SKARN: the long way up
-  R('skarn-climb', 'lane', 1.7, [join('skarnfoot', 'north'), ...SKARN.climb.slice(1, -1).map(p => [p[0], p[1]]), [152, 43.6]], { s: 'stony' }), R('ice-path', 'trail', 1.5, [[200, 100], [208, 92], [212, 84], [215, 81]], { s: 'stony', steps: 1 }), R('shoulder-path', 'trail', 1.5, [[186, 60], [186.4, 66], [180, 68]], { s: 'stony' }),
+  R('skarn-climb', 'lane', 1.7, [join('skarnfoot', 'north'), ...SKARN.climb.slice(1, -1).map(p => [p[0], p[1]]), [152, 43.6]], { s: 'stony' }), R('ice-path', 'trail', 1.5, [[200, 100], [208, 92], [212, 84], [215, 81]], { s: 'stony', steps: 1 }),
   // the west moor
   R('castle-way', 'trail', 1.6, [[152, 173.4], [147, 171.6], [142, 168], [141, 160], [142, 152]], { steps: 1 }), R('moor-trail', 'lane', 1.7, [[152.6, 153], [142, 152], [134, 147], [122, 146], [110, 150], [98, 153], [87, 146], [78, 142]], { s: 'peat' }), R('falls-path', 'trail', 1.4, [[185.6, 180.2], [186.6, 177.4], [188, 174.8]]), R('falls-top', 'trail', 1.5, [[171, 164], [179, 167], [187.4, 167]]), R('edge-link', 'trail', 1.5, [[152, 173.4], [152.4, 168], [156, 159.6]]), R('edge-walk', 'trail', 1.5, [[152, 173.4], [161, 173.4], [171, 171.6], [180, 168.4], [187.4, 167], [193, 163.6], [198, 163], [207, 162.4], [215, 160.4], [221, 157.4], join('overfell', 'east')], { s: 'turf' }), R('wick-yard', 'trail', 1.5, [[192, 150], [190.4, 155], [190.8, 160], [193, 163.6]]), R('skylark-path', 'trail', 1.5, [join('overfell', 'north'), [206, 130], [211, 122], [221, 119], [231, 122], [236, 134], [234, 145], join('overfell', 'east')], { s: 'turf' }), R('cold-cove', 'trail', 1.4, [[236, 134], [244, 132], [252, 130], [263, 127]], { steps: 1 }), R('moor-end', 'trail', 1.5, [[78, 142], [68, 144], [58, 150], [50, 159], [57, 166], [70, 162], [80, 155], [87, 146]], { s: 'peat' }), R('drovers', 'trail', 1.4, [[57, 166], [58, 178], [60, 189]], { steps: 1 }), ];
 WAYS.push(...PATHS);

@@ -73,7 +73,7 @@ function gardenPairFolk(now) {
   if (now - _gpr.at < 700) return; _gpr.at = now;
   const users = _gprUsers(), keys = new Set(users.map(u => u.t.id + '|' + u.who)); for (const k of _gpr.since.keys()) if (!keys.has(k)) _gpr.since.delete(k);
   for (const V of _vfr.list || []) {
-    const v = V.visit; if (!v || !v.pair) continue; const u = users.find(q => q.t.id === v.pair);
+    const v = V.visit; if (!v || !v.pair || v.table) continue; const u = users.find(q => q.t.id === v.pair);
     if (u && !(v.arr && now - v.arr > GPR_STAY)) { v.gone = 0; v.until = now + 60000; if (v.arr && !v.said) { v.said = 1; if (Math.hypot(V.x - _gw.px, V.y - _gw.py) < 9) try { wdAmbient(`${V.row.name}: “${GARDEN_PAIR.get(v.kind).say}”`, 6500, 'folk'); } catch (e) { /* quiet */ } } }
     else if (!v.gone) v.gone = now; else if (now - v.gone > 1600) { v.until = 0; _gpr.cool.set(v.pair, now + 45000); }
   }

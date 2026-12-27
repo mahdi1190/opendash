@@ -459,7 +459,7 @@ window.GardenNativeRooms = (function () {
     return true;
   }
   function leave(keepGarden) {
-    const s = current(); if (!s || s.leaving) return false; s.leaving = true;
+    const s = current(); if (!s || s.leaving) return false; if (!keepGarden && s.R.back1 && _grm.me && Math.hypot(_grm.me.x - GRM.door.x, _grm.me.y - GRM.door.y) < 90 && s.R.back1()) return true; s.leaving = true;   // (a city home's left door may lead to the stair: 94-garden-city-2rooms.js)
     suspendInput(s, true);
     document.removeEventListener('focusin', s.controlFocus, true); window.removeEventListener('blur', s.inputBlur, true); document.removeEventListener('visibilitychange', s.inputVisibility);
     if (!s.music) { if (_gwFishBusy()) _gwFishCancel(); gardenMomentEnd(); _gwReelClose(); _grwFishForget(); }

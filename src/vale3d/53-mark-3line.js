@@ -76,7 +76,7 @@
   };
 
   /* ---------- stairs up to the walk: rises along +x here, the wall on its -z or +z side ---------- */
-  V.mark('mark-wall-stairs', { foot: [-4.1, 4.1, -.65, .65], h: 5.5, far: false, cell: .2, opts: (o) => Object.assign({ rise: WALK, side: 1 }, o), key: (o) => o.rise.toFixed(2) + o.side, build: [function flight(k, o) {
+  V.mark('mark-wall-stairs', { feet: 0, foot: [-4.1, 4.1, -.65, .65], h: 5.5, far: false, cell: .2, opts: (o) => Object.assign({ rise: WALK, side: 1 }, o), key: (o) => o.rise.toFixed(2) + o.side, build: [function flight(k, o) {
     const l = k.lod, H = o.rise, n = Math.max(4, Math.round(H / .17)), S = o.side; k.group({ sx: -1, ry: 0 }, () => { void 0; }); const X = (i) => -4.1 + 7.1 * i / n; if (l > 1) { k.slab([[-4.1, -.5], [4.1, -.5], [4.1, H], [3, H], [-4.1, 0]], 1.2, ST, { bevel: 0, ...A }); return; }
     // mirrored so that x runs up; built in plain x with the outer cheek away from the wall
     const out = -S; for (let i = 0; i < n; i++) k.box(7.1 / n + .03, .3, 1.12, PALE, { x: X(i) + 7.1 / n / 2, y: H * (i + 1) / n - .3, lite: 1, r: l ? .001 : .018, ...A }); k.box(1.12, .3, 1.16, PALE, { x: 3.55, y: H - .3, lite: 1, r: .02, ...A }); k.slab([[-4.1, -.6], [4.12, -.6], [4.12, H - .28], [3, H - .28], [-4.1 + 7.1 / n, -.05]], .2, ST, { z: out * .5, bevel: 0, ...A });
@@ -108,7 +108,7 @@
   };
 
   /* ---------- broad public stairs: rises along -z, its foot at z = run / 2 ---------- */
-  V.mark('mark-stairs', { foot: [-2, 2, -3, 3], h: 3, far: false, cell: .2, opts: (o) => Object.assign({ w: 3, run: 4, rise: 2 }, o), key: (o) => [o.w, o.run, o.rise, o.wet || 0].map(v => (+v).toFixed(2)).join('/'), build: [function* flight(k, o) {
+  V.mark('mark-stairs', { feet: 0, foot: [-2, 2, -3, 3], h: 3, far: false, cell: .2, opts: (o) => Object.assign({ w: 3, run: 4, rise: 2 }, o), key: (o) => [o.w, o.run, o.rise, o.wet || 0].map(v => (+v).toFixed(2)).join('/'), build: [function* flight(k, o) {
     const l = k.lod, H = o.rise, n = Math.max(2, Math.round(H / .16)), Z = o.run / 2, W = o.w / 2, ST2 = '#a2988a'; if (l > 1) { k.slab([[-Z, -.6], [Z, -.6], [Z, 0], [-Z, H]], o.w + .5, ST2, { ry: -Math.PI / 2, bevel: 0, ...A }); return; }
     for (let i = 0; i < n; i++) { k.box(o.w, .34, o.run / n + .05, o.wet && i < 3 ? '#66654f' : ST2, { y: H * (i + 1) / n - .355, z: Z - (i + .5) * o.run / n, lite: 1, r: l ? .001 : .016, ...A }); if (i % 12 === 11) yield; }
     for (const s of [-1, 1]) { k.slab([[Z + .2, -.8], [-Z - .1, -.8], [-Z - .1, H + .1], [Z + .2, .1]].map(p => [-p[0], p[1]]), .3, '#958b7c', { x: s * (W + .13), ry: Math.PI / 2, bevel: 0, surf: 'ashlar' }); if (o.wet) continue; const P = [[s * (W + .13), .1, Z + .2], [s * (W + .13), H + .1, -Z]]; MK.balus(k, s > 0 ? P : P.slice().reverse(), ST2, { h: .66, bay: 1.7 }); for (const [y, z] of [[0, Z + .3], [H, -Z - .1]]) k.group({ x: s * (W + .13), y, z }, () => { k.box(.44, 1.0, .44, ST2, { lite: 1, r: .025, ...A }); k.box(.56, .1, .56, ST2, { y: 1.0, lite: 1, r: .025, ...A }); if (y || W < 1.4) k.ball(.2, ST2, { y: 1.3, seg: 14, rows: 10, ...A }); else MK.post(k, { y: 1.1, h: 1.35 }); }); yield; }
