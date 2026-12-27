@@ -137,6 +137,7 @@ DAV: Gloves.
 DRAY: In this weather.
 DAV: It's boxing.
 @face plumm floor
+@cam wide dray 1.6
 ~ Constable Plumm has found something to look at on the roof.
 [ Stop, and stand where they can see you
   @face dray me
