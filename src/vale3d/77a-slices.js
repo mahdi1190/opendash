@@ -34,6 +34,8 @@ V.asOne = (k, fn) => {
   const s = k.sl; if (!s || s.deep) { fn(); return; } const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; for (const [n, v] of r.all) k[n] = Array.isArray(v) ? v.slice() : v; for (const n in r.len) L.len[n] = r.len[n]; return; }
   fresh(k, s, L, fn, (go) => { go(); const rec = { r: 0, all: [], len: {} }; for (const n of Object.keys(k)) { if (HOLD.has(n)) continue; const v = k[n]; if (L.log && isBig.has(n)) { if (v) { L.log[n] = v; rec.len[n] = v.length; } } else rec.all.push([n, Array.isArray(v) ? v.slice() : v]); } L.recs.push(rec); });
 };
+/** The same for work done corner by corner over everything laid from number a (of k.P) on: fn(from, to), in runs of 1200 corners, so that ageing a whole mill is not one long breath. */
+V.overAll = (k, a, fn) => { const s = k.sl, n = k.P.length; if (!s || s.deep) { fn(a, n); return; } for (let i = a; i < n; i += 3600) V.asOne(k, () => fn(i, Math.min(n, i + 3600))); };
 /** A maker with a hand of its own (every piece a shade crooked, every colour weathered): H { raw, box, cyl } stand in for the kit's until V.hands(k, null). They call Kit.prototype's; what they keep from piece to piece must be a plain number on the kit. */
 V.hands = (k, H) => { if (k.sl) k.hands = H; else if (H) Object.assign(k, H); else for (const n of ['raw', 'box', 'cyl']) delete k[n]; };
 /** One go at the model: the finished kit, or it throws PAUSE. L: what is kept between the goes { until, every }. */
