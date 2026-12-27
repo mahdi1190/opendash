@@ -150,7 +150,7 @@ function _gtMaxBet(T) { if (gtGuest()) return T.max || 0; const F = T.seats.filt
 /** Everything the panel needs to know about the stake. agreed: by seat; ready: nobody else is still to agree. */
 function gtStakes(T) {
   const can = _gtCanBet(T), coins = _gtCoins(), me = gtMySeat(T), who = _gtWho(T, me), max = can ? _gtMaxBet(T) : 0, F = T.seats.filter(q => q && q.n), agreed = T.seats.map((q, i) => !!q && (q.n ? true : !!T.ok[i])), wait = T.bet ? who.filter(i => i !== me && T.seats[i].w != null && !T.ok[i]) : [];
-  const no = (n) => (n > coins ? `You have ${coins} coins` : n > max ? !gtGuest() && _gtVillageLost() >= GT_VILLAGE_DAY ? 'The village has lost enough coins to you for one day' : F.length === 1 ? `${gtName(F[0])} will not play for that much today` : 'Somebody here will not play for that much today' : '');
+  const no = (n) => (n > coins ? `You have ${_gdpNum(coins)} coins` : n > max ? !gtGuest() && _gtVillageLost() >= GT_VILLAGE_DAY ? 'The village has lost enough coins to you for one day' : F.length === 1 ? `${gtName(F[0])} will not play for that much today` : 'Somebody here will not play for that much today' : '');
   return { can, bet: T.bet, coins, pot: T.hold && T.ph !== 'lobby' ? T.hold.reduce((a, b) => a + b, 0) : T.bet * who.length, options: can ? GT_BETS.map(n => ({ n, ok: !no(n), why: no(n) })) : [], agreed, mine: !!T.ok[me], ready: !wait.length, why: wait.length ? `Waiting for ${gtName(T.seats[wait[0]])} to agree` : '' };
 }
 /** The host: who gets what, by player. */
@@ -246,7 +246,7 @@ function _gtApply(w, op) {
 function _gtPack(T) { T.seats.forEach(q => { if (q && q.n) _gtFree(q.n); }); _gt.T.delete(T.id); _gtMoved(); if (gtHosting() && _glhAnyone()) for (const A of _gll.actors.values()) if (A && !A.me && A.f) _gtSend(A.f, 'gone', T.id, []); _gtChanged(T); }
 /** What anybody here does goes through this: at home it is done now; on a visit the host is asked. */
 function gtDo(op) {
-  if (op[0] === 'bet' || op[0] === 'ok' || op[0] === 'go') { const T = _gt.T.get(op[1]), on = T && op[0] === 'go' && T.ph === 'over' && T.s && T.s.chips && T.s.chips.filter(c => c > 0).length > 1, n = T && (op[0] === 'bet' ? op[2] : on ? 0 : T.bet), have = _gtCoins(); if (n && have < n) { gardenToast(`You have ${have} coins. That needs ${n}.`); return; } }
+  if (op[0] === 'bet' || op[0] === 'ok' || op[0] === 'go') { const T = _gt.T.get(op[1]), on = T && op[0] === 'go' && T.ph === 'over' && T.s && T.s.chips && T.s.chips.filter(c => c > 0).length > 1, n = T && (op[0] === 'bet' ? op[2] : on ? 0 : T.bet), have = _gtCoins(); if (n && have < n) { gardenToast(`You have ${_gdpNum(have)} coins. That needs ${n}.`); return; } }
   if (gtGuest()) { try { gardenLiveFx('tg', 'do', { gs: _gtText(op) }); } catch (e) { /* alone */ } } else _gtApply(0, op);
 }
 

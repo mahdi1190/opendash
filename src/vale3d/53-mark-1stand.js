@@ -23,7 +23,7 @@
   V.markPack = pack;
   /** All the stages of one landmark at one depth of detail, a breath between each. Leaves {geo, lights, smoke}. */
   function* cut(id, spec, o, l) {
-    const k = new Kit(id + (o.v || 0)); k.lod = l; k.vary = .02; k.shade = .06; k.S4 = V.SURF ? [] : undefined; for (const fn of spec.build) { part = fn.name; const g = fn(k, o); if (g && g.next) yield* g; yield; } part = 'crook'; if (spec.crook) k.crook(spec.crook, { lean: spec.lean });
+    const k = new Kit(id + (o.v || 0)); k.lod = l; k.vary = .02; k.shade = .06; k.S4 = V.SURF ? [] : undefined; for (const fn of spec.build) { part = fn.name; const g = fn(k, o); if (g && g.next) yield* g; yield; } part = 'crook'; if (spec.crook) yield* crookIn(k, spec.crook, { lean: spec.lean });
     if (l < 2 && spec.ao !== 0) { yield; part = 'shade'; yield* MK.ao(k, spec.ao == null ? .6 : spec.ao, (spec.cell || .16) * (l ? 1.7 : 1), { floor: spec.floor }); } yield; if (spec.covers) { let t = performance.now(); const P = k.P, G = k.G, C2 = spec.covers; for (let i = 0; i < G.length; i++) { if (!G[i]) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (const c of C2) if (c.r ? x * x + z * z < c.r * c.r && y < c.top : Math.abs(x - c[0]) < c[2] && Math.abs(z - c[1]) < c[3] && y < c[4]) { G[i] = -1; break; } } if (!(i & 4095) && performance.now() - t > 2.2) { yield; t = performance.now(); } } } part = 'pack'; const g = yield* pack(k); g.userData.shared = true; yield; return { geo: g, lights: k.lights || [], smoke: k.smoke, tri: k.I.length / 3, at: V.t };
   }
   const keyOf = (id, spec, o) => id + '/' + (spec.key ? spec.key(o) : (o.w ? (+o.w).toFixed(2) : '') + '/' + (o.v || 0));

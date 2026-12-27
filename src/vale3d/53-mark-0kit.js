@@ -11,8 +11,9 @@
   const C = MK.C = { stone: '#aea18f', pale: '#c5b9a4', trim: '#bcaf9a', dark: '#857a6b', grey: '#8f8c84', cool: '#9da09b', brick: '#8c4b37', rose: '#a0604a', slate: '#475360', blue: '#526273', clay: '#8d4a30', copper: '#6b9784', verd: '#4f7f70', lead: '#69727b', oak: '#5b4231', plank: '#7b5d43', iron: '#2b3135', gilt: '#d6a03c', cream: '#d8cba9', ochre: '#c0934f', plaster: '#cdb98f', glass: '#33424e', lit: '#e9b566', bronze: '#5d5038', green: '#2f5145', red: '#7c2f2a', navy: '#2c3f58', moss: '#5f6b3a', white: '#d9d4c6' };
   const arr = (v) => Array.isArray(v) ? v : [v];
   /** Put a finished small kit into k as a copy: far cheaper than cutting it again. */
-  MK.stamp = (k, q, o) => {
-    const m = new THREE.Matrix4().copy(k.m).multiply(k._mat(o || {})), n = new THREE.Matrix3().getNormalMatrix(m), a = m.elements, b = n.elements, base = k.P.length / 3, P = q.P, N = q.N, t = o && o.tint || 1, det = m.determinant() < 0;
+  MK.stamp = (k, q, o) => k.stamped(q, o);
+  Kit.prototype.stamped = function (q, o) {
+    const k = this, m = new THREE.Matrix4().copy(k.m).multiply(k._mat(o || {})), n = new THREE.Matrix3().getNormalMatrix(m), a = m.elements, b = n.elements, base = k.P.length / 3, P = q.P, N = q.N, t = o && o.tint || 1, det = m.determinant() < 0;
     for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], u = N[i], v = N[i + 1], w = N[i + 2]; k.P.push(a[0] * x + a[4] * y + a[8] * z + a[12], a[1] * x + a[5] * y + a[9] * z + a[13], a[2] * x + a[6] * y + a[10] * z + a[14]); const p = b[0] * u + b[3] * v + b[6] * w, r = b[1] * u + b[4] * v + b[7] * w, s = b[2] * u + b[5] * v + b[8] * w, l = Math.hypot(p, r, s) || 1; k.N.push(p / l, r / l, s / l); k.C.push(q.C[i] * t, q.C[i + 1] * t, q.C[i + 2] * t); }
     for (const g of q.G) k.G.push(g); if (det) for (let i = 0; i < q.I.length; i += 3) k.I.push(base + q.I[i], base + q.I[i + 2], base + q.I[i + 1]); else for (const i of q.I) k.I.push(base + i);
     if (k.S4 || q.S4) { const S = k.S4 || (k.S4 = []); while (S.length < base * 4) S.push(0, 0, 0, 0); for (let i = 0; i < P.length / 3 * 4; i++) S.push(q.S4 ? q.S4[i] || 0 : 0); } return k;

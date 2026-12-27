@@ -32,7 +32,8 @@ function civicFaceSvg(w) {
 /* ---------- open, close, keys ---------- */
 function civicBookOpen() { return !!_cvb.el; }
 function civicBook(page, o) {
-  if (_cvRole() === 'look') { gardenToast('The city’s books are open when your friend is in.', { icon: 'book-open' }); return; } if (!civicReady()) { gardenToast('The clerk is still looking for his glasses. A moment.', { icon: 'book-open' }); civicDo({ o: 'hi' }); return; }
+  if (_cvRole() === 'look') { gardenToast('The city’s books are open when your friend is in.', { icon: 'book-open' }); return; } if (!civicReady() && _cvRole() === 'own') { try { _cvTick(); } catch (e) { console.error('[civic]', e); } }   // (opened before the city's first tick: the book is written now)
+  if (!civicReady()) { gardenToast('The clerk is still looking for his glasses. A moment.', { icon: 'book-open' }); civicDo({ o: 'hi' }); return; }
   if (page) _cvb.page = page; if (o) { if (o.at) _cvb.at = o.at; if (o.project) _cvb.proj = o.project; } if (!_cvb.at || !civicDistrict(_cvb.at)) _cvb.at = civicByKind('poor'); if (_cvb.el) { _cvPaint(1); return; }
   if (typeof _gw !== 'undefined') { _gw.keys.clear(); _gw.path = []; } wdTalkClose(true); _cvb.was = document.activeElement; const box = _usBox(), wrap = _e('div', 'us-cardwrap cv-wrap'), el = _e('div', 'cv-book'); el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'The city’s book'); el.tabIndex = -1;
   const top = _e('div', 'cv-tabs'); top.setAttribute('role', 'tablist'); CV_PAGES.forEach(([id, t], i) => { const b = _usBtn(t, () => civicBook(id), 'cv-tab'); b.dataset.p = id; b.setAttribute('role', 'tab'); b.title = `${i + 1}`; top.appendChild(b); }); const x = _usBtn('Close', civicBookClose, 'is-quiet cv-x'); x.title = 'Esc'; top.appendChild(x);

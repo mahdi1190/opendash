@@ -74,7 +74,7 @@ function _cvWrap() {
   if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'cv') { _cvHostIn(ev); return; } return f.apply(this, arguments); }; }
   if (typeof _glvEvent === 'function') { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'cv') { _cvGuestIn(ev); return; } return f.apply(this, arguments); }; }
   if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { const has = rows.some(r => /^(Go in|Step in|Enter|Open the door)/.test(r.words || '')); for (const r of civicActRows(px, py)) if (!has || r.key.slice(0, 6) !== 'cv:in-') rows.push(r); } catch (e) { if (!_cvh.told) { _cvh.told = 1; console.error('[civic]', e); } } return rows; }; }
-  if (typeof gardenB2Key === 'function') { const f = gardenB2Key; gardenB2Key = function (ev, k) { if ((k === 'k' || k === 'K') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) civicBook(); return true; } return f.apply(this, arguments); }; }
+  if (typeof gardenB2Key === 'function') { const f = gardenB2Key; gardenB2Key = function (ev, k) { if ((k === 'l' || k === 'L') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (!ev.repeat) civicBook(); return true; } return f.apply(this, arguments); }; }
   /* eslint-enable no-func-assign */
   civicOn('civic', (verb, v, tag) => {
     const host = _cvRole() === 'own'; if (verb === 'chase' && v) { if (host) { const r = civicGet('in.' + v.id); if (!r || r.st || _cvs.chase) return; civicTell('civic', 'chase', v); } _cvChaseOn(v); }

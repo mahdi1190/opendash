@@ -11,7 +11,8 @@ V.doors = {}; V.movers = new Map();
 {
 const D0 = Kit.prototype.door, G0 = Kit.prototype.group, B0 = Kit.prototype.box, S0 = Kit.prototype.slab, pcs = k => k.pc ? k.pc.length : 0;
 /* a cut: the pieces p0..p1, where they were before the model was bent, and the frame they hang in */
-function note(k, q) { const v0 = k.pc[q.p0], v1 = q.p1 < k.pc.length ? k.pc[q.p1] : k.P.length / 3; if (!(v1 > v0)) return; q.v0 = v0; q.v1 = v1; q.old = Float32Array.from(k.P.slice(v0 * 3, v1 * 3)); (k.cuts || (k.cuts = [])).push(q); }
+const note = (k, q) => V.asOne(k, () => noteIn(k, q));
+function noteIn(k, q) { const v0 = k.pc[q.p0], v1 = q.p1 < k.pc.length ? k.pc[q.p1] : k.P.length / 3; if (!(v1 > v0)) return; q.v0 = v0; q.v1 = v1; q.old = Float32Array.from(k.P.slice(v0 * 3, v1 * 3)); (k.cuts || (k.cuts = [])).push(q); }
 Kit.prototype.door = function (w, h, c, o) { const p0 = pcs(this), M = this.m.clone().multiply(this._mat(o || {})); D0.call(this, w, h, c, o); const p1 = pcs(this); if (p1 - p0 > 5) note(this, { name: 'leaf', p0: p0 + 3, p1: p1 - 1, M, w, h, z: .02, pz: .035, ajar: 0 }); return this; };
 const shutVillage = (k) => { const q = k._vd; k._vd = null; q.p1 = pcs(k); note(k, q); };
 Kit.prototype.slab = function (pts, d, c, o) { if (d === .05 && o && o.bevel === .008 && o.z === .06) { let w = 0, h = 0, lo = 1e9; for (const p of pts) { w = Math.max(w, Math.abs(p[0]) * 2); h = Math.max(h, p[1]); if (Math.abs(p[0]) > w * .49) lo = p[1] > .1 ? p[1] : lo; } this._vd = { name: 'leaf', p0: pcs(this), M: this.m.clone(), w, h, z: .06, pz: .078, ajar: 0, pts, depth: this.stack.length }; } return S0.call(this, pts, d, c, o); };
