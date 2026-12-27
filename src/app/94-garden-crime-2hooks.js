@@ -80,7 +80,7 @@ function crBoot() {
   /* eslint-enable no-func-assign */
   if (_crCivic()) civicOn('crime', (verb, value, tag) => _crHear(verb, value, tag)); else _cr.local = true;
   if (typeof civicNews === 'function' && typeof CR_NEWS !== 'undefined') { try { civicNews(CR_NEWS); } catch (e) { /* no paper today */ } }
-  wdMod({ id: 'crime', begin() { _cr.spots = new Map(); }, tick(m) { try { crStreetTick(m); } catch (e) { if (!_cr.bad) { _cr.bad = 1; console.error('[crime] street', e); } } }, frame() { if (typeof crTaskFrame === 'function') crTaskFrame(); }, end() { try { crStreetEnd(); } catch (e) { /* gone */ } } });
+  wdMod({ id: 'crime', visit: true, fun: false, begin() { _cr.spots = new Map(); }, tick(m) { try { crStreetTick(m); } catch (e) { if (!_cr.bad) { _cr.bad = 1; console.error('[crime] street', e); } } }, frame() { if (typeof crTaskFrame === 'function') crTaskFrame(); }, end() { try { crStreetEnd(); } catch (e) { /* gone */ } } });
 }
 queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] could not begin', e); } });
 
