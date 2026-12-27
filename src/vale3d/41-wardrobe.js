@@ -9,7 +9,7 @@ const { sin, cos, abs, PI } = Math, pos = (x) => Math.max(0, x), P = PATS, G2 = 
 /* ---------- colour ---------- */
 const hsl = {}, tint = (c, l, s) => { _c.set(c).getHSL(hsl); return '#' + _c.setHSL(hsl.h, clamp(hsl.s * (s == null ? 1 : s), 0, 1), clamp(hsl.l * l, .03, .95)).getHexString(); }, blend = (a, b, t) => { const x = new THREE.Color(a).convertLinearToSRGB(), y = new THREE.Color(b).convertLinearToSRGB(); return '#' + x.lerp(y, t).convertSRGBToLinear().getHexString(); };
 /** Cloth as dyed at home: a little earthier than the swatch, and never so dark that its shape is lost. */
-const cloth = (c) => { _c.set(c).getHSL(hsl); const l = hsl.l; return '#' + _c.setHSL(hsl.h, hsl.s * (l > .8 ? .8 : .9), l < .3 ? .16 + l * .5 : l > .85 ? .8 + (l - .85) * .35 : l * .97).getHexString(); };
+const cloth = (c) => { const S = THREE.SRGBColorSpace; _c.set(c).getHSL(hsl, S); const l = hsl.l; return '#' + _c.setHSL(hsl.h, hsl.s * .94, l < .34 ? .11 + l * .68 : l > .85 ? .85 + (l - .85) * .45 : l, S).getHexString(); };   /* (the colour that was picked, as the eye sees it: black stays black, only never a hole) */
 Object.assign(WD, { tint, blend, cloth });
 
 /* ============================================================ THE HEAD ============================================================ */
