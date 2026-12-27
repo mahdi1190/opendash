@@ -17,7 +17,7 @@ const CITY_POSTS = Object.freeze({
   busk: { w: .9, len: 6, from: 10, to: 22, poses: ['fiddle'], act: 'plays', word: 'the fiddler', wear: ['student', 'artist', 'docker'] },
   hear: { w: .6, len: 1, from: 10, to: 22, poses: ['listen', 'clap', 'idle', 'listen'], act: 'listens', wear: ['clerk', 'widow', 'student', 'gentry'] },
   wait: { w: .72, len: 1, from: 5.4, to: 23.8, poses: ['idle', 'look', 'readup', 'idle', 'warm'], act: 'waits for the tram', wear: ['clerk', 'docker', 'widow', 'student'] },
-  chat: { w: .7, len: 1, from: 6.5, to: 23.5, poses: ['talk', 'idle', 'talk', 'nod', 'shrug', 'talk', 'point'], act: 'talks', wear: ['keeper', 'widow', 'docker', 'clerk', 'cook'] },
+  chat: { w: .7, len: 1, from: 6.5, to: 23.5, poses: ['talk', 'idle', 'talk', 'listen', 'shrug', 'talk', 'think', 'talk'], act: 'talks', wear: ['keeper', 'widow', 'docker', 'clerk', 'cook'] },
   read: { w: .42, len: 1, from: 7, to: 21, poses: ['look', 'think', 'readup'], act: 'reads the notices', wear: ['clerk', 'student', 'widow'] },
   pump: { w: .4, len: 1, from: 5.5, to: 20, poses: ['pump', 'pump', 'stretch'], prop: 'bucket', wet: 1, act: 'fetches water', wear: ['cook', 'laundress', 'docker'] },
   lean: { w: .5, len: 2, from: 7, to: 23.5, poses: ['lean', 'lean', 'look'], act: 'minds the door', wear: ['keeper', 'cook', 'docker', 'publican'] },

@@ -113,5 +113,5 @@ Promise.resolve().then(function cityHooks() {
   { const rows0 = gardenRoomActRows; gardenRoomActRows = function (px, py) { const L = rows0(px, py); try { L.push(...cityDoorRows(px, py)); } catch (e) { if (!_ctr.bad) { _ctr.bad = 1; console.error('[city doors]', e); } } return L; }; }
   { const pt0 = _grmDoorPt; _grmDoorPt = function (R) { if (!R || !R.city) return pt0(R); const p = _ctyDoorPt(R.home); return { x: p[0], y: p[1] }; }; }
   { const found0 = _grmMarkFound; _grmMarkFound = function (R) { return R && R.city ? false : found0(R); }; }
-  wdMod({ id: 'city-day', fun: false, visit: true, begin() {}, tick() { if (cityOn()) cityTick(document.hidden ? .1 : .5); }, end() {} });
+  wdMod({ id: 'city-day', fun: false, visit: true, begin() {}, tick() { if (!cityOn()) return; const V3 = window.Vale3D, ms = V3 && V3.mayTake ? V3.mayTake('city day', 1.2) : .5; if (!ms) return; const t0 = performance.now(); cityTick(document.hidden ? .1 : ms); if (V3 && V3.took) V3.took(t0); }, end() {} });
 });
