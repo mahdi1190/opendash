@@ -125,7 +125,7 @@ function _undShowTune(room) { const T = gardenUnderTune(room); T.forEach((v, i) 
 function _undStruck(t, mine) {
   _undNote(t.v % 5, .28, !mine); const T = gardenUnderTune(t.under), H = _und7.heard, now = performance.now(); if (H.length && now - H[H.length - 1].at > 14000) H.length = 0; H.push({ v: t.v % 5, at: now, mine }); while (H.length > 5) H.shift();
   if (H.length < 5 || !T.every((v, i) => H[i].v === v)) return; const both = H.some(h => h.mine) && H.some(h => !h.mine); _und7.heard = [];
-  setTimeout(() => { const U = _undV(); if (U && U.ring) U.ring(t.under, -1, 6); [0, 2, 4].forEach((v, i) => _undNote(v, i * .12)); _undNote(4, .5); const first = _grGive('und.tune', { x: both ? 25 : 15, 'mat:stone': both ? 4 : 2 }); _undSay(both ? `The whole gallery sings: you played it between you.${first ? ' It lets go of some good stone.' : ''}` : `The whole gallery sings back.${first ? ' It lets go of some good stone.' : ''}`, { icon: 'sparkles' }); }, 900);
+  setTimeout(() => { const U = _undV(); if (U && U.ring) U.ring(t.under, -1, 6); [0, 2, 4].forEach((v, i) => _undNote(v, i * .12)); _undNote(4, .5); const first = _grGive('und.tune', { x: both ? 25 : 15, ore: both ? 2 : 1, 'mat:stone': both ? 4 : 2 }); _undSay(both ? `The whole gallery sings: you played it between you.${first ? ' Two lumps of ore come loose.' : ''}` : `The whole gallery sings back.${first ? ' A lump of ore comes loose.' : ''}`, { icon: 'sparkles' }); }, 900);
 }
 
 /* ---------- when somebody uses one ---------- */
