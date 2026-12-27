@@ -10,6 +10,15 @@ upgrades it.
 
 ## [Unreleased]
 
+### Added
+- **Garden visits connect straight to your friend's computer** when both networks allow it, with nothing to set up. Friends move smoothly, close to where they really are. The relay is still there, and takes over by itself if the direct way drops.
+
+### Changed
+- "Connect directly" in Friends' settings now covers garden visits over the internet too. A friend's computer can then see this one's internet address. Turn it off to stay on the relay.
+
+### Fixed
+- Reloading your garden while a friend is in it no longer leaves them alone in it for a minute and a half.
+
 ## [3.8.0] - 2026-12-27
 
 ### Added
