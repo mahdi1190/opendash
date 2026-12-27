@@ -15,7 +15,7 @@ V.BASINS = {
   'mini-pond': { water: [{ r: .75, sz: .77, at: [0, .047, 0], floor: .012 }], fish: { n: 4, len: .2, who: 'koi', swim: .4 } },
   'wishing-well': { water: [{ r: .43, at: [0, .3, 0], floor: .14 }], fish: { n: 2, len: .16, who: 'gold', swim: .24 } },
   'mark-fountain': { water: [{ r: 2.08, at: [0, .4, 0], floor: .03, bed: '#3f5650', spout: true }], fish: { n: 11, len: .46, who: 'koi', swim: 1.5 } },
-  'mark-koi-basin': { water: [{ w: 3, d: 1.6, at: [0, .34, 0], floor: .03, bed: '#3f5650' }], fish: { n: 12, len: .44, who: 'koi', swim: 1.05 } },
+  'mark-koi-basin': { water: [{ w: 3, d: 1.6, at: [0, .34, 0], floor: .15, bed: '#3f5650' }], fish: { n: 12, len: .44, who: 'koi', swim: 1.05 } },
 };
 let mat = null; const beds = {};
 /* the same small waves as the open water, seen from close by: clear over the floor, a mirror towards the far rim, rings where it is stirred */
