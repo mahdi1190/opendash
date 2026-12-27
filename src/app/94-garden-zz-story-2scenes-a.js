@@ -215,7 +215,7 @@ CUSHAT (off): Hear it, hear it! A quiet night!
 ALL (off, from kitchens, over toast): A quiet night!
 `);
 
-usScene('stroke', { n: 1, title: 'One Stroke', act: 1, place: 'chapel', back: 'chapel', hour: 18.6, who: ['noll', 'tam'], give: ['tomas', 'thirdoct', 'onestroke'], act2: 2,
+usScene('stroke', { n: 1, title: 'One Stroke', act: 1, place: 'stone', back: 'chapel', hour: 18.6, who: ['noll', 'tam'], give: ['tomas', 'thirdoct', 'onestroke'], act2: 2,
   skip: 'Noll went to carve the drowned boy\u2019s name on the stone. He cut one straight stroke, and stopped, and went home.' }, () => `
 @light 18.4
 @cast tam 1.3 0 half
@@ -301,13 +301,13 @@ CUSHAT: Well! Somebody's pulled the plug!
 @wait 3
 `);
 
-usScene('nothim', { n: 3, title: 'Not Him', act: 2, place: 'chapel', back: 'chapel', hour: 21.8, rain: 1, who: ['tam'], give: ['nothim'], act2: 3,
+usScene('nothim', { n: 3, title: 'Not Him', act: 2, place: 'stone', back: 'chapel', hour: 21.8, rain: 1, who: ['tam'], give: ['nothim'], act2: 3,
   skip: 'There was never a drowned boy. Tam buried a woman under that stone, at night, forty years ago, and will not say who.' }, () => `
 @light 21.8
 @snd rain
 @cast tam 0.6 -0.2 sit
 @cam two tam 3
-~ Tam is indoors, and Tam is never indoors. A row of worms in a tin, "for company".
+~ Tam is out in the rain with nothing to dig. A row of worms in a tin, "for company".
 TAM: You've been counting on your fingers. Seen you. In the post office.
 [ Put the jumper on the step
 ]
@@ -327,7 +327,7 @@ TAM: Not him.
 TAM: Never was a him.
 @snd rainhard
 @wait 5
-~ Tam puts a claw flat on the floor, the way you would quieten a horse.
+~ Tam puts a claw flat on the ground, the way you would quieten a horse.
 TAM: It was a little stone. That's all. Only one we could lift.
 TAM: She's six foot down. I do it proper. People think I skimped.
 @cam close me 4
@@ -339,6 +339,6 @@ TAM: You'd be about the only one ever asked, though.
 @off tam
 @cam hands stone 5
 @light 22.4
-~ On the way out, one low sweep of light over the stone: one upright stroke.
+~ As you go, one low sweep of light over the stone: one upright stroke.
 @wait 3
 `);

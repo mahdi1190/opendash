@@ -37,7 +37,7 @@ function _usJobRoll(job, tag, fid) {
   const first = !usKeys('cd.').some(k => { const f = D.finds[k.slice(3)]; return f && f.job === job; }), every = US_JOB_EASY[job] || 6;
   if (!(first && n >= 2) && gardenHash('us|' + job + '|' + n + '|' + today) % every) return;
   can.sort((a, b) => a.act - b.act || (gardenHash('us' + a.id) >>> 0) - (gardenHash('us' + b.id) >>> 0)); const f = can.find(x => x.pk && x.pk.some(p => !usHas(p)) && x.act <= act) || can[0];
-  _usPut('cd.' + f.id, { d: today, b: tag }); for (const p of f.pk || []) _usLearn(p, '', tag); _usReply(fid, { o: 'say', k: 'find', a: f.id });
+  _usPut('cd.' + f.id, { d: today, b: tag }); for (const p of f.pk || []) _usLearn(p, '', tag); _usReply(fid, { o: 'say', k: 'find', a: f.id }); if (f.card) setTimeout(usTinCheck, 5000);
 }
 const US_JOBS = Object.freeze(['dig', 'plant', 'harvest', 'fish', 'mend', 'build', 'cook', 'post', 'letter', 'photo', 'read', 'walk', 'lamp']);
 /** You did an ordinary thing. (Never more than one report in a second and a half: a whole bed watered is one job.) */

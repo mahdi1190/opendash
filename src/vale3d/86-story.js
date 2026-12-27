@@ -72,10 +72,13 @@ T.cam = (shot, who, p, secs) => { const cut = calm() || !X.shot || !X.framed; X.
 function clear(x, h, z, yaw, pitch, dist) { const cp = Math.cos(pitch), dx = Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = Math.cos(yaw) * cp, L = []; for (const it of V.world.items.values()) { const b = it.box; if (!b || it.flat || it.kind === 'fixed' || b.max.y - b.min.y < .7 || Math.abs((b.min.x + b.max.x) / 2 - x) > dist + 6 || Math.abs((b.min.z + b.max.z) / 2 - z) > dist + 6 || b.max.y < h - .4) continue; const o = x > b.min.x && x < b.max.x && z > b.min.z && z < b.max.z; L.push([b, o ? b.min.y + (b.max.y - b.min.y) * .5 : b.min.y]); }
   for (const [a, c] of V.treeSites || []) if (Math.abs(a - x) < dist + 3 && Math.abs(c * ZS - z) < dist + 3) { const b = trunk(a, c, 1.35, .9, 4.8); L.push([b, b.min.y]); }
   for (let s = .5; s <= dist; s += .3) { const u = x + dx * s, v = h + dy * s, w = z + dz * s; if (v < V.height(u, w / ZS) + .25) return s; for (const [b, y0] of L) if (u > b.min.x - .2 && u < b.max.x + .2 && w > b.min.z - .2 && w < b.max.z + .2 && v > y0 && v < b.max.y + .15) return s; } return dist; }
+/** What a place is about: the nearest thing of a size to be looked at. */
+function thingAt(x, y) { let b = null, bd = 2.4; for (const it of V.world.items.values()) { const q = it.box; if (!q || it.flat || it.kind === 'fixed') continue; const h = q.max.y - q.min.y, w = q.max.x - q.min.x; if (h < .3 || h > 3.2 || w > 4) continue; const d = Math.hypot((q.min.x + q.max.x) / 2 - x, (q.min.z + q.max.z) / 2 - y * ZS); if (d < bd) { bd = d; b = it; } } return b; }
 function frameShot(q) {
   const w = q.p ? { x: q.p.x, y: q.p.y, tall: 1, thing: 1 } : q.who ? where(q.who) || { x: X.c.x, y: X.c.y, tall: 1 } : { x: X.c.x, y: X.c.y, tall: 1, thing: 1 }, g = V.stand(w.x, w.y) + (w.up || 0), front = clamp(Math.atan2(Math.sin(w.yaw || 0), Math.cos(w.yaw || 0)), -1.25, 1.25);
   let x = w.x, z = w.y * ZS, h = g + .8, yaw = 0, pitch = .3, dist = 8.5;
-  if (w.head && /close|low/.test(q.shot)) { x = w.head[0]; z = w.head[2]; }
+  if (w.head && /close|low/.test(q.shot)) { x = w.head[0]; z = w.head[2]; } const it = w.thing && /close|hands/.test(q.shot) ? thingAt(w.x, w.y) : null;   // (a shot of a thing looks at the thing itself)
+  if (it) { const b = it.box; x = (b.min.x + b.max.x) / 2; z = b.max.z; h = lerp(b.min.y, b.max.y, .55); yaw = .3; pitch = .22; dist = clamp(Math.max(b.max.x - b.min.x, b.max.y - b.min.y) * 1.9, 1.7, 5); if (q.shot === 'close') { pitch = .12; dist *= 1.25; } } else
   if (q.shot === 'close') { h = w.head ? w.head[1] : g + w.tall * (w.thing ? .6 : .92); yaw = front + .38; pitch = .1; dist = w.thing ? 3.4 : 2.7; }
   else if (q.shot === 'low') { h = g + w.tall * .7; yaw = front - .5; pitch = .03; dist = 3.6; }
   else if (q.shot === 'hands') { h = g + w.tall * .55; yaw = front + .25; pitch = .42; dist = 1.9; }
