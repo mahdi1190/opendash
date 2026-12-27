@@ -20,7 +20,7 @@
      gardenB2SlotAct(row)         add (or replace, same id) a thing you can do with what is in a pocket; gardenB2SlotActs(slot, ctx) lists them
      gardenB2SeedList()           the seeds in your pockets, for the page's seed tool and the bed's bubble (94-garden-4page.js _gdpSeedList)
    ============================================================ */
-const _gb2 = { live: false, base: null, obj: null, wallet: null, rev: 0, view: null, t: 0, said: new Map(), panel: 'pockets', sel: -1, tab: 'seeds', page: 0, at: null, tool: 'hands', tagT: 0, flying: 0, ringKey: '', popKey: '' };
+const _gb2 = { live: false, base: null, obj: null, wallet: null, rev: 0, view: null, t: 0, said: new Map(), panel: 'pockets', sel: -1, tab: 'seeds', page: 0, at: null, tool: 'hands', got: new Map(), gotN: 0, fresh: new Set(), tagT: 0, flying: 0, ringKey: '', popKey: '' };
 
 function gardenB2On() { try { return !!_gdG().since; } catch (e) { return false; } }
 function _gb2Kept() { try { return typeof gardenB2Kept === 'function' ? gardenB2Kept() : null; } catch (e) { return null; } }   // (what is on show elsewhere, a later step's museum)
@@ -108,7 +108,7 @@ function _gb2Watch() {
   const size = gardenB2Size(w.items);
   let slots = gardenB2Slots(g.pk, before, size, _gb2RecOk), home = [];
   if (down.length) slots = gardenB2Spend(slots, down, _gb2.useSlot != null ? _gb2.useSlot : _gb2HandSlot(slots));   // (a pocket's own button: that pocket first)
-  if (up.length) { const a = gardenB2Arrive(slots, up); slots = a.slots; home = a.home; }
+  if (up.length) { gardenB2MakeRoom(slots, up, w); const a = gardenB2Arrive(slots, up); slots = a.slots; home = a.home; }
   slots = gardenB2Slots(_gb2AsPk(slots), avail, size, _gb2RecOk);
   _gb2Write(slots);
   if (up.length) _gb2Arrived(up, home);
@@ -121,7 +121,16 @@ function _gb2Say(key, text, icon, ms, gap) {
   _gb2.said.set(key, now); if (_gb2.said.size > 40) _gb2.said.delete(_gb2.said.keys().next().value);
   try { gardenMessage(text, { icon: icon || 'package', ms: ms || 6000 }); } catch (e) { /* quiet */ }
 }
+/** Which pockets hold something that is really yours: all of them, except the stacks lent by the test version (94-garden-grow-f0pace.js). */
+function gardenB2Mine(e, w) { if (!e) return false; if (e.u) return true; const S = typeof gardenPaceStock === 'function' ? gardenPaceStock() : null; return !S || !S[e.i] || !!(w && w.earnedOnly && w.earnedOnly.items[e.i] > 0); }
+/** Full pockets: a lent stack goes back home before anything you found has to. */
+function gardenB2MakeRoom(slots, up, w) {
+  const hand = _gb2HandItem(); let need = 0, free = 0; for (const e of slots) if (!e) free++;
+  for (const [it] of up) { const row = gardenB2Class(it); if (row && !slots.some(e => e && e.i === it && e.n < row.stack)) need++; }
+  for (let s = slots.length - 1; s >= 0 && free < need; s--) { const e = slots[s]; if (e && e.i !== hand && !gardenB2Mine(e, w)) { slots[s] = null; free++; } }
+}
 function _gb2Arrived(up, home) {
+  for (const [it] of up) { _gb2.got.set(it, ++_gb2.gotN); _gb2.fresh.add(it); }   // (the newest first, and marked until you have looked)
   const went = new Map(home.map(h => [h[0], h])), full = home.filter(h => h[2] === 'full'), more = home.filter(h => h[2] === 'more' && h[1] >= 5);
   let flown = 0;
   for (const [it, n] of up) { const h = went.get(it); if (h && h[1] >= n) continue; if (flown < 2) { requestAnimationFrame(() => _gb2Fly(it)); flown++; } }   // (next frame: where things are is read once the ring has been laid out anyway)
