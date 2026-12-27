@@ -39,7 +39,7 @@ const cragGeo = (v, det) => { const k = new Kit('crag' + v), R = k.R; CRAGS[v].f
 const rockGeo = (v) => { const k = new Kit('rock' + v), R = k.R; stone(k, 1.05, .62, .88, { y: -.1, ry: R() * 6, rz: (R() - .5) * .3, round: .35 + .15 * (v % 3), beds: v % 2 ? .6 : 0, det: 5, c: TINT[v % 4] }); if (v % 2) { stone(k, .5, .36, .44, { x: .56, y: -.06, z: .2, round: .4, det: 3 }); stone(k, .3, .2, .26, { x: -.5, y: -.04, z: .34, round: .5, det: 2 }); } return k.build(); };
 const screeGeo = (v) => V.scree(new Kit('scree' + v), 9, 1.5, 1.1, .3).build();
 /* what the helpers beside the page may make ahead (09-work.js) */
-V.shapes = [...CRAGS.map((_, v) => ['crag' + v, () => cragGeo(v)]), ...CRAGS.map((_, v) => ['cragfar' + v, () => cragGeo(v, 2)]), ...[0, 1, 2, 3].map(v => ['rock' + v, () => rockGeo(v)]), ...[0, 1].map(v => ['scree' + v, () => screeGeo(v)])];
+V.shapes = [...CRAGS.map((_, v) => ['crag' + v, () => cragGeo(v)]), ...CRAGS.map((_, v) => ['cragfar' + v, () => cragGeo(v, 4)]), ...[0, 1, 2, 3].map(v => ['rock' + v, () => rockGeo(v)]), ...[0, 1].map(v => ['scree' + v, () => screeGeo(v)])];
 const isRock = 'crag';
 /** How high the ledges of a cliff come at x, y (map cells), or -Infinity: whoever climbs it goes over them (94-garden-zz-7leap.js). */
 V.cragTop = (x, y) => {
@@ -49,7 +49,7 @@ V.cragTop = (x, y) => {
 };
 /** Everything of stone that lies about by itself: ledges in the steep sides, scree at their feet, boulders on the mountain. */
 V.strewRock = (inMap) => {
-  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true })); CRAGS.forEach((_, v) => V.strew('crag' + v, [{ key: 'crag' + v, geo: () => cragGeo(v), mat: V.rockMat() }], { reach: 60, room: 360, cast: true, far: 20, low: [{ key: 'cragfar' + v, geo: () => cragGeo(v, 2), mat: V.rockMat() }] }));
+  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true })); CRAGS.forEach((_, v) => V.strew('crag' + v, [{ key: 'crag' + v, geo: () => cragGeo(v), mat: V.rockMat() }], { reach: 60, room: 360, cast: true, far: 30, low: [{ key: 'cragfar' + v, geo: () => cragGeo(v, 4), mat: V.rockMat() }] }));
   [0, 1].forEach(v => V.strew('scree' + v, [{ key: 'scree' + v, geo: () => screeGeo(v), mat: V.rockMat() }], { reach: 26, room: 260 }));
   const ways = gardenLinks().flatMap(l => l.a.layer === 0 || l.b.layer === 0 ? [[l.a.x, l.a.y, l.b.x, l.b.y]] : []), offWay = (x, y) => ways.every(([a, b, c, d]) => { const u = c - a, v = d - b, t = clamp(((x - a) * u + (y - b) * v) / (u * u + v * v || 1), 0, 1); return Math.hypot(a + u * t - x, b + v * t - y) > 1.7; }), foot = (x, y) => typeof _m6Sdf === 'function' ? _m6Sdf(_m6Data().sdf[0], x, y) : 1;
   const slope = (x, y) => { const gx = (V.height(x + .35, y) - V.height(x - .35, y)) / .7, gz = (V.height(x, y + .35) - V.height(x, y - .35)) / (.7 * ZS); return [gx, gz, Math.hypot(gx, gz)]; };
