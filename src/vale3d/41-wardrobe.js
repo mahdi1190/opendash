@@ -20,13 +20,15 @@ const skull = (x, y, z, F) => {
   let py = y * HY, pz = z * HZ, px = x * HX * F.wide * (1 - F.jaw * .36 * Math.pow(lo, 1.8) + .04 * G2(y - .5, 0, .4) - .03 * G2(y - .2, 0, .16) * sstep(0, .5, fr) + (.045 + (F.sq || .06)) * G2(y + .7, 0, .21) * sstep(.2, .65, ax));
   if (z < 0) { pz *= 1 - .42 * Math.pow(lo, .9); pz -= .004 * pos(y); } else pz *= 1 - .07 * pos(y - .35) - .03 * lo;
   const f = sstep(.2, .72, fr); if (f > 0) pz += f * (.0085 * (F.ridge || 1) * G2(x * .62, y - .22, .17) - .0025 * G2(x, y - .1, .09) - .0135 * G4(.42, .02, .2) + .0068 * (F.bone || 1) * G4(.57, -.2, .19) - .0062 * (F.hollow || .7) * G4(.58, -.52, .18) + .0072 * G2(x * .9, y + .5, .24) - .0032 * G2(x * .8, y + .72, .07));
-  pz += sstep(.04, .42, fr) * (.0175 + F.chin * .8) * G2(x * .75, y + .87, .24); px += Math.sign(x) * .004 * G2(ax - .8, y + .2, .26); py -= F.long * lo * lo * .9; return [px, py + CY, pz];
+  if (fr > .04 && lo > 0) pz += sstep(.04, .42, fr) * (.0175 + F.chin * .8) * G2(x * .75, y + .87, .24); px += Math.sign(x) * .004 * G2(ax - .8, y + .2, .26); py -= F.long * lo * lo * .9; return [px, py + CY, pz];
 };
 const ang = (az, el) => { const c = cos(el); return [sin(az) * c, sin(el), cos(az) * c]; };
 /** A point over the skull: az 0 at the nose, + to their left; el up; lift off the skin. */
 const over = (F, az, el, lift) => { const d = ang(az, el), p = skull(d[0], d[1], d[2], F), l = lift || 0; return [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l]; };
 /** The face at (x, y from the middle of the head): its depth. */
-const faceZ = (F, x, y) => { const M = F._z || (F._z = new Map()), u = x / .003 + 64, v = y / .003 + 64, i = Math.floor(u), j = Math.floor(v), at = (i, j) => { const k = i * 256 + j; let z = M.get(k); if (z === undefined) { z = faceZ0(F, (i - 64) * .003, (j - 64) * .003); M.set(k, z); } return z; }, p = u - i, q = v - j; return (at(i, j) * (1 - p) + at(i + 1, j) * p) * (1 - q) + (at(i, j + 1) * (1 - p) + at(i + 1, j + 1) * p) * q; };
+/* (worked out once for each corner of a net of 4.5 mm, and kept) */
+const ZN = .0045, zAt = (F, M, i, j) => { const k = i * 96 + j; let z = M[k]; if (z !== z) z = M[k] = faceZ0(F, (i - 48) * ZN, (j - 48) * ZN); return z; };
+const faceZ = (F, x, y) => { const M = F._z || (F._z = new Float64Array(96 * 96).fill(NaN)), u = clamp(x / ZN + 48, 0, 94), v = clamp(y / ZN + 48, 0, 94), i = Math.floor(u), j = Math.floor(v), p = u - i, q = v - j; return (zAt(F, M, i, j) * (1 - p) + zAt(F, M, i + 1, j) * p) * (1 - q) + (zAt(F, M, i, j + 1) * (1 - p) + zAt(F, M, i + 1, j + 1) * p) * q; };
 const faceZ0 = (F, x, y) => { let a = clamp(x / HX, -.97, .97), b = clamp(y / HY, -.97, .97); for (let i = 0; i < 4; i++) { const z = Math.sqrt(Math.max(.002, 1 - a * a - b * b)), l = Math.hypot(a, b, z), p = skull(a / l, b / l, z / l, F); a = clamp(a + (x - p[0]) / HX * .8, -.97, .97); b = clamp(b + (y + CY - p[1]) / HY * .8, -.97, .97); } const z = Math.sqrt(Math.max(.002, 1 - a * a - b * b)), l = Math.hypot(a, b, z); return skull(a / l, b / l, z / l, F)[2]; };
 /** Paint on the face: an outline [[x, y], ...] laid on the skin (or from a joint at (ox, oy)). dome: how much its middle stands proud. */
 const paint = (k, F, pts, c, o) => {
