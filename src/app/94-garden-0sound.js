@@ -739,7 +739,7 @@ function _gsOnVisible() {
 /* ---------- the Sound panel (Garden menu > View & help > Sound) ---------- */
 function gardenSoundOpen() {
   openDialog({
-    title: 'Sound', width: 460, className: 'gs-panel',
+    title: 'Sound', width: 460, className: 'gs-panel gd-popup',
     body(el) {
       const row = (label, hint, control) => (typeof _settingsRow === 'function' ? _settingsRow(label, hint, control) : Object.assign(document.createElement('div'), {}));
       const sw = (on, label, set) => { const s = _settingsSwitch(on, label, (v) => { s.setAttribute('aria-checked', v ? 'true' : 'false'); set(v); paint(); }); return s; };

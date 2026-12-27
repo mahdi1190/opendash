@@ -10,3 +10,34 @@
   width: 44px; height: 44px; border-radius: 12px; display: block; pointer-events: none; user-select: none;
   box-shadow: inset 0 0 0 1px rgba(58, 42, 24, .18), 0 1px 2px rgba(40, 30, 18, .22); background: #93ad5f;
 }
+
+/* Land and building: the four sizes as patches of ground drawn to scale (94-garden-lands-3page.js) */
+.gld-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 6px; }
+.gld-size { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px 12px; border: 2px solid #eadfc6; border-radius: 14px; background: #fffdf6; color: #4a3a20; font: inherit; text-align: center; cursor: pointer; transition: border-color .12s ease, transform .12s ease; }
+.gld-size:hover, .gld-size:focus-visible { border-color: #6a8a4a; transform: translateY(-2px); }
+.gld-size b { font-size: 14px; font-weight: 700; }
+.gld-size small { flex: 1; font-size: 12px; line-height: 1.35; color: #6a5636; }
+.gld-size .gld-tag { margin-top: 4px; }
+.gld-patch { display: grid; place-items: center; width: 100%; height: 62px; }
+.gld-patch i { width: var(--w); height: var(--h); max-width: 100%; border-radius: 9px 12px 8px 13px; background: repeating-linear-gradient(90deg, #9db56a 0 7px, #a8c076 7px 14px); border: 2px dashed #c9a868; }
+@media (prefers-reduced-motion: reduce) { .gld-size, .gld-size:hover { transition: none; transform: none; } }
+
+/* Moves: the same cream card and wooden edge as the garden's other windows, and it covers what is under it */
+.pew { padding: 10px 16px 14px; gap: 6px 18px; border: 3px solid #7d5d3b; border-radius: 18px; background: #fbf5e3; box-shadow: 0 14px 40px rgba(20, 28, 12, .42); }
+.pew-g { align-content: flex-start; }
+.pew-h { padding: 2px 2px 1px; font-size: 12px; color: #6a5636; }
+.pew-b { width: 66px; height: 54px; border-width: 1.5px; border-color: #e4d6b4; border-radius: 12px; }
+.pew-b:hover, .pew-b:focus-visible { background: #fff0c0; border-color: #c99a3c; }
+.pew-n { font-size: 11px; max-width: 64px; }
+
+/* Sound, in the garden's own dress */
+.modal.gs-panel.gd-popup .set-row { border-color: #ecdfc2; }
+.modal.gs-panel.gd-popup .switch[aria-checked="true"] { background: #4d7a35; }
+.modal.gs-panel.gd-popup .gs-vol { accent-color: #4d7a35; }
+
+/* Nothing here yet: an icon on moss, not on the dashboard's violet; and no hall of empty paper round it */
+.modal.gd-popup .empty-state { padding: 28px 16px 32px; }
+.modal.gd-popup .empty-state .es-icon:not(.es-art) { color: #4d7a35; background: #e6eed2; box-shadow: none; }
+
+/* A window is open: what E would do waits behind it */
+.gd-stagebox:has(> .gd-guide, > .gd-guide-curated) .ga-prompt, body:has(.gd-guide) .ga-prompt, body:has(.modal.gd-popup) .ga-prompt { visibility: hidden; }
