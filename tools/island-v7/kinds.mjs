@@ -24,6 +24,8 @@ const FREE = new Set('sundial-x crate-x stepping-stones clapper boardwalk gravel
 const DOOR = new Set('garden-shop tackle-shop land-office lake-hall ld-boathouse ld-lighthouse ld-mill ld-barn ld-tower ld-chapel ld-oldhouse ld-quince-house ld-house ld-woodhut ld-smoke ld-icehouse ld-hut ld-bothy ld-folly cottage ld-woodshed ld-hide'.split(' ')), FACE = /bench|seat|board|stall|box$|craft|journal|statue|hollow|treehouse|sign|finger|press|pump|boles|toposcope|barrow|chair|angler|falls|grotto|burrow|holt|warren|bandstand|soup|stump/;
 for (const [id, m] of Object.entries(M)) { const f = m.foot || m, building = DOOR.has(id); K[id] = { id, cat: building ? 'building' : 'site', foot: [f.x0, f.x1, f.z0, f.z1], full: [m.x0, m.x1, m.z0, m.z1], h: m.h, body: FREE.has(id) ? 'none' : 'box', on: WATER.has(id) ? 'water' : SHORE.has(id) ? 'shore' : /^gate-|bridge$|stepping|clapper/.test(id) ? 'way' : 'land', measured: 1 }; if (building) { K[id].door = 1; K[id].face = 1; } else if (FACE.test(id)) K[id].face = 1; }
 if (K['ld-ring']) K['ld-ring'].body = 'box';
+/* street furniture (team PROPS): sizes from the models themselves (tools/street-kinds.mjs) */
+for (const q of JSON.parse(readFileSync(new URL('./street-kinds.json', import.meta.url), 'utf8'))) K[q.id] = { cat: 'street', ...q, foot: q.foot.slice(), full: q.full.slice() };
 for (const a of Object.values(K)) { a.foot = a.foot.map(v => +v.toFixed(3)); a.full = a.full.map(v => +v.toFixed(3)); }
 export const KINDS = K;
 export const kindOf = (id) => K[id] || (() => { throw new Error('no such kind: ' + id); })();
