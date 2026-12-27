@@ -132,13 +132,16 @@ ST.part = (at, more, fn, q) => { const k = new SKit('part', 0); fn(k); const m =
 
 /* ---------- pages ---------- */
 const VERTS = 150000, INDEX = 420000;
-function pageFor(nv, ni) {
-  for (const p of ST.pages) if (p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
-  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
+/** Close shapes have pages of their own: when NEAR of them are full, the one nobody has stood near for longest is given back, so a walk through every town never fills the card. */
+const NEAR = 7;
+function pageFor(nv, ni, near) {
+  for (const p of ST.pages) if (p.near === near && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
+  if (near && ST.pages.filter(p => p.near).length >= NEAR) { let o = null; for (const p of ST.pages) if (p.near && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[0] && sh.g[0].p === o) { sh.g[0] = undefined; if (sh.want) sh.want[0] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
+  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, near, at: V.t || 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
-function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l); if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l); if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
 /** Called by the map for a kind of ours (71-map.js mapBuild): a group with an unseen stand-in and its moving parts; the page draws the rest. */
@@ -149,7 +152,7 @@ V.poolBuild = (kind, o) => {
 };
 V.streetHas = (kind) => !!ST.K[kind] && !!ST.K[kind].named;
 V.streetAdd = (kind, a) => { const K = ST.K[kind]; if (!K) return null; const r = { K, sh: shapeOf(K, a), m: null, g: null, inst: -1, page: null, l: -1, on: true, mat: new THREE.Matrix4(), t: .94 + h32(a.id || kind + a.x + a.z) % 100 / 800 }, H = { rec: r, move(q) { r.mat.compose(new THREE.Vector3(q.x || 0, q.y || 0, q.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(q.rx || 0, q.ry || 0, q.rz || 0)), new THREE.Vector3(q.s || 1, q.s || 1, q.s || 1)); r.moved = ST.dirty = true; return H; }, show(on) { r.on = !!on; ST.dirty = true; return H; }, drop() { r.gone = true; ST.dirty = true; } }; ST.live.push(r); return H.move(a); };
-const off = (r) => { if (r.inst >= 0) { r.page.m.deleteInstance(r.inst); r.page.n--; r.inst = -1; r.page = null; r.l = -1; } };
+const off = (r) => { if (r.inst >= 0) { r.page.m.deleteInstance(r.inst); r.page.n--; r.page.at = V.t || 0; r.inst = -1; r.page = null; r.l = -1; } };
 const _p = new THREE.Vector3();
 /** Who is drawn, and how finely: by how large it stands in the picture. */
 ST.refresh = () => {
