@@ -16,8 +16,8 @@ function lightAt(h, short) {
 }
 V.lightAt = lightAt;
 const SEASON = {
-  spring: { a: '#7fae47', b: '#4c8239', tip: '#c6d468', dry: '#a9b45e', leaf: 1, autumn: 0, blossom: 1 }, summer: { a: '#7f9f3f', b: '#486f38', tip: '#c3c25c', dry: '#b99c52', leaf: 1, autumn: 0, blossom: 0 },
-  autumn: { a: '#959540', b: '#6b7634', tip: '#cfae50', dry: '#b9803a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
+  spring: { a: '#74984a', b: '#456f3a', tip: '#aebb62', dry: '#a0a25e', leaf: 1, autumn: 0, blossom: 1 }, summer: { a: '#74904a', b: '#456539', tip: '#aaae62', dry: '#a8965e', leaf: 1, autumn: 0, blossom: 0 },
+  autumn: { a: '#888746', b: '#616b38', tip: '#b99b54', dry: '#a5794a', leaf: 1, autumn: 1, blossom: 0 }, winter: { a: '#7f9058', b: '#5b7048', tip: '#aeb27c', dry: '#a08d60', leaf: .0, autumn: 0, blossom: 0 } };
 V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.value.set(s.a); U.uGrassB.value.set(s.b); U.uGrassTip.value.set(s.tip); U.uDry.value.set(s.dry); U.uLeaf.value = s.leaf; U.uAutumn.value = s.autumn; U.uBlossom.value = s.blossom; S.season = name; for (const p of V.parts) if (p.season) p.season(name); };
 
 V.start = function (host, opt) {
@@ -64,4 +64,4 @@ V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS)
 V.tick = function (now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; for (const p of V.parts) if (p.frame) { try { p.frame(V.dt, t); } catch (e) { if (p.err !== e.message) { p.err = e.message; console.error('[garden 3D] ' + (p.name || 'part'), e); } } } };   // (one part in trouble never stops the picture)
 V.keepPace = (ms) => GFX.pace(ms);   // (05-gfx.js: only Auto ever changes the picture, and only when it is truly slow)
 V.draw = function () { if (V.hold) return; if (V.readyPass) V.readyPass(); const sm = S.r.shadowMap; sm.autoUpdate = false; S.pace = lerp(S.pace || 16, Math.min(50, (V.dt || .016) * 1000), .05); if (V.frame % 2 || !S.shadowed || S.pace > 11 && GFX.at !== 'low' && GFX.at !== 'medium') { sm.needsUpdate = true; S.shadowed = true; } GFX.before(); if (V.present && !S.plain) V.present(); else S.r.render(S.scene, S.camera); GFX.after(); };
-V.stop = function () { V.ends.abort(); if (!S.r) return; S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.forceContextLoss(); S.r.domElement.remove(); S.r = null; };
+V.stop = function () { V.ends.abort(); if (!S.r) return; if (V.dropSurfaces) V.dropSurfaces(); for (const k of ['tLaid', 'tHeight', 'tMaskA', 'tMaskB', 'tNoise', 'tIce', 'tLampA', 'tLampB']) if (U[k] && U[k].value) U[k].value.dispose(); S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.dispose()); }); S.r.dispose(); S.r.forceContextLoss(); S.r.domElement.remove(); S.r = null; };
