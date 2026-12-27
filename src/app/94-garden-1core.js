@@ -963,6 +963,18 @@ function _gdTidy(g, today) {
   return changed;
 }
 
+/* ---------- facts that need the whole vale ----------
+   Some facts for the ribbons and achievements can only be worked out by building every place in the vale (a fifth of a second).
+   Away from the garden nothing about them changes, so the last answer stands: opening the app no longer stops for them. */
+function gardenFactsKept(key) {
+  if (String(state.view || '').startsWith('garden')) return null;
+  try { return (JSON.parse(localStorage.getItem('freeflo-vale-facts') || '{}') || {})[key] || null; } catch (e) { return null; }
+}
+function gardenFactsKeep(key, f) {
+  try { const all = JSON.parse(localStorage.getItem('freeflo-vale-facts') || '{}') || {}; const s = JSON.stringify(f); if (JSON.stringify(all[key]) !== s) { all[key] = f; localStorage.setItem('freeflo-vale-facts', JSON.stringify(all)); } } catch (e) { /* worked out again next time */ }
+  return f;
+}
+
 /* ---------- moments (the Fun level gates them) ---------- */
 /** The first sentence of a note; somebody's words keep their full stop and closing mark. */
 function _gdFirstSaid(text) { const t = String(text).split('. ')[0]; return t.includes('“') && !t.includes('”') ? t + '.”' : t; }

@@ -212,7 +212,7 @@ function tgLoad() {
       _tg.data = j; _tg.err = ''; _tg.loadedAt = Date.now();
       if (had) { try { tgAfterLoad(prev); } catch (e) { console.error('[together]', e); } }
       _tg.prev = prev;
-      renderSoon();
+      renderArrived();
     } catch (e) {
       _tg.err = String(e && e.message || e);
       _tg.failAt = Date.now();
@@ -623,5 +623,5 @@ function _tgBoot() {
   try { const hv = typeof _viewFromHash === 'function' ? _viewFromHash(typeof _BOOT_HASH !== 'undefined' ? _BOOT_HASH : location.hash) : null; if (hv && hv.startsWith('together') && state.view !== hv) state.view = hv; } catch (e) { /* stay */ }
   document.addEventListener('opendash:game', (e) => { try { if (typeof tgOnGameEvent === 'function') tgOnGameEvent(e.detail || {}); } catch (x) { /* the game is a bonus */ } });
   setTimeout(() => { tgLoad(); }, 600);
-  renderSoon();
+  renderArrived();
 }

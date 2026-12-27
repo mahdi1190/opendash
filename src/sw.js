@@ -13,10 +13,6 @@
      X-Dashboard-App: dashboard is kept (not another program on the port).
    - A closing tab can hand off its pending save when a beacon is too large.
      The worker posts it once to the state API. Only the app shell is cached.
-   - The copy is the self-contained page (header X-Freeflo-Page: whole): the page
-     a load gets has its big scripts as files of their own (server/app-shell.mjs).
-     It is taken when the worker installs and again, a while after a page load,
-     when it is over a day old: never while a page is starting.
    - One cache per version ('dashboard-shell-<version>'); a new build is a new
      worker that takes over at once (skipWaiting + clients.claim) and deletes
      the older caches, so a stale page after an update cannot happen.
@@ -47,6 +43,16 @@ function swRouteFor(req) {
   return 'pass';
 }
 
+/** The page's own scripts named in its HTML (server/app-shell.mjs sends them apart from it). */
+function swPartsOf(html) { return [...new Set([...String(html || '').matchAll(/<script src="(\/app-[0-9a-f]{20}\.js)"><\/script>/g)].map(m => m[1]))]; }
+/** Keep the page and its scripts together, so the offline copy is whole. */
+async function swKeep(res) {
+  const parts = swPartsOf(await res.clone().text()), cache = await caches.open(SW_CACHE);
+  for (const p of parts) if (!(await cache.match(p))) { const r = await fetch(p); if (r.ok) await cache.put(p, r); }
+  await cache.put(SW_SHELL_KEY, res);
+}
+let swDown = false;   // the last page came from the offline copy: its scripts do too. Otherwise the browser gets them itself, with their compiled form.
+
 /** Whether a network response may become the offline copy. */
 function swCacheable(res) {
   if (!res || !res.ok || res.status !== 200 || res.type === 'opaque' || res.redirected) return false;
@@ -67,33 +73,22 @@ function swOfflineHtml() {
     + '<p><a href="/">Retry</a></p></main></body></html>';
 }
 
-/** Keep the self-contained page as the offline copy (best effort). */
-async function swKeep() {
-  const res = await fetch(SW_SHELL_KEY, { cache: 'no-store', headers: { 'X-Freeflo-Page': 'whole' } });
-  if (swCacheable(res)) await (await caches.open(SW_CACHE)).put(SW_SHELL_KEY, res);
-}
-const SW_COPY_MAX_MS = 24 * 3600e3, SW_COPY_DELAY_MS = 15000;
-/** A copy that is missing or over a day old is taken again, once the page that just loaded has settled. */
-async function swRefresh() {
-  const hit = await (await caches.open(SW_CACHE)).match(SW_SHELL_KEY);
-  const at = hit ? Date.parse(hit.headers.get('date') || '') : NaN;
-  if (Date.now() - at < SW_COPY_MAX_MS) return;
-  await new Promise(r => setTimeout(r, SW_COPY_DELAY_MS));
-  await swKeep();
-}
-
-async function swShell(request, later) {
+async function swShell(request, event) {
   try {
     // (the server answers index.html with Cache-Control: no-store, so this is always fresh)
     const res = await fetch(request);
-    if (later) later(swRefresh().catch(() => {}));
+    if (swCacheable(res)) {
+      const copy = res.clone();
+      event.waitUntil(swKeep(copy).catch(() => {}));
+    }
+    swDown = false;
     return res;
   } catch (e) {
     // The network failed: the server is not running. The last copy of the app
     // boots into the "server isn't running" banner.
     const cache = await caches.open(SW_CACHE).catch(() => null);
     const hit = cache ? await cache.match(SW_SHELL_KEY) : null;
-    if (hit) return hit;
+    if (hit) { swDown = true; return hit; }
     return new Response(swOfflineHtml(), { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
   }
 }
@@ -102,7 +97,9 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
   self.addEventListener('install', (event) => {
     self.skipWaiting();
     // Keep a copy right away (best effort: the server is up when the page registers us).
-    event.waitUntil(swKeep().catch(() => null));
+    event.waitUntil(fetch(SW_SHELL_KEY, { cache: 'no-store' })
+      .then(res => (swCacheable(res) ? swKeep(res) : null))
+      .catch(() => null));
   });
   self.addEventListener('activate', (event) => {
     event.waitUntil(caches.keys()
@@ -119,7 +116,8 @@ if (typeof self !== 'undefined' && typeof self.addEventListener === 'function' &
   });
   self.addEventListener('fetch', (event) => {
     const r = event.request;
+    if (swDown && r.method === 'GET' && /^\/app-[0-9a-f]{20}\.js$/.test(new URL(r.url).pathname)) { event.respondWith(caches.match(new URL(r.url).pathname).then(hit => hit || fetch(r))); return; }
     if (swRouteFor({ url: r.url, method: r.method, mode: r.mode, origin: self.location.origin }) !== 'shell') return;
-    event.respondWith(swShell(r, (p) => event.waitUntil(p)));
+    event.respondWith(swShell(r, event));
   });
 }

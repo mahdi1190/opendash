@@ -409,6 +409,16 @@ function _toastIsPlainUndo(a) {
   return /^(?:\(\)|_)\s*=>\s*\{?\s*undo\(\)\s*;?\s*\}?$/.test(String(a.run).trim());
 }
 const _toastHeld = [];
+/* News nobody pressed for waits behind an open window, then comes one at a time (at most 3 wait; all of it is in Recent messages). */
+const _toastLater = [];
+let _toastLaterT = 0;
+function _toastNewsBusy() { return !!document.querySelector('.modal, .wn-ring, .ob-card, .story') || [..._toastLive].some(c => !c.leaving && c.news); }
+function _toastLaterTick() {
+  _toastLaterT = 0;
+  if (!_toastLater.length) return;
+  if (!document.hidden && !_toastNewsBusy()) { const [m, o] = _toastLater.shift(); toast(m, Object.assign({}, o, { heldAgain: true })); }
+  if (_toastLater.length) _toastLaterT = setTimeout(_toastLaterTick, 1200);
+}
 /* WHERE A MESSAGE APPEARS (2.37). The owner, 1 Nov 2026: "the message we get right at the bottom is weird ... so many messages is tiring and unclear". A message now speaks from what you pressed:
    a small bubble beside it, and a press that failed shakes with a cross. Something nobody asked for right now (a result long after, a passing note) says nothing and waits in Recent messages (More menu);
    only a problem, a warning, a wait or an Undo still shows by itself, in the corner under the top bar. */
@@ -525,6 +535,12 @@ function toast(msg, o) {
     return Object.assign(() => {}, { update: () => {} });
   }
   const near = !busy && _toastPressedLately();
+  const news = !busy && !near && !o.now && kind !== 'err' && kind !== 'warn' && !(action && /^undo$/i.test(String(action.label)));
+  if (news && _toastNewsBusy()) {
+    if (_toastLater.length < 3 && !_toastLater.some(h => h[0] === msg)) _toastLater.push([msg, o]);
+    if (!_toastLaterT) _toastLaterT = setTimeout(_toastLaterTick, 1200);
+    return shy;
+  }
   const ms = _toastMs(text, Object.assign({}, o, { action }), kind, busy);
 
   // The same message is already showing: count it instead of stacking another (never two waits in one).
@@ -549,7 +565,7 @@ function toast(msg, o) {
   t.innerHTML = icon(ic) + `<span class="msg">${esc(text)}</span><span class="toast-n" hidden></span>`
     + (busy ? '<span class="toast-t" aria-hidden="true"></span><span class="toast-bar" hidden><span></span></span>' : '');
   let timer = null, left = ms, startedAt = 0, hover = false, focus = false, btn = null, tick = null, shownProgress = null;
-  const c = { key, count: 1, leaving: false, busy, close: null, setAction: null, restart: null, act: 0, weight: () => Math.max(c.act, kind === 'err' ? 2 : 0) };
+  const c = { key, count: 1, leaving: false, busy, news, close: null, setAction: null, restart: null, act: 0, weight: () => Math.max(c.act, kind === 'err' ? 2 : 0) };
   const stop = () => { if (timer) { clearTimeout(timer); timer = null; left = Math.max(1200, left - (Date.now() - startedAt)); } };
   const start = () => {
     if (timer || c.leaving || !left) return;                  // !left: a wait, closed by its job

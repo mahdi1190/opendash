@@ -61,6 +61,8 @@ export const ICONS = [
   'square-code', 'folder-x',
   // Travel & time, People card, suggestions (69-travel-*.js, 54-people-card.js, 68-suggest-*.js)
   'user-round-pen', 'map-pin-off', 'list-plus', 'calendar-off', 'square-check', 'user-round',
+  // named by the app and found missing (Dec 2026)
+  'axe', 'bone', 'brick-wall', 'calculator', 'cylinder', 'door-open', 'grip-horizontal', 'hand-helping', 'key', 'unlink', 'id-card', 'share-2', 'wind',
   // Garden, gardens with friends (2.18: 94-garden-*.js; added from lucide 1.8.0's icon data by the 2.18 integration)
   'armchair', 'binoculars', 'bird', 'carrot', 'cherry', 'clover', 'droplet', 'droplets', 'feather', 'fence', 'flower',
   'footprints', 'hand', 'lamp', 'library', 'paintbrush', 'pause', 'play', 'rotate-cw', 'scissors', 'shopping-bag',

@@ -36,12 +36,14 @@
      openQuickStart()          the first-run card
    Styles: src/styles/95-whats-new.css. Reduced motion: no glides, no pulse.
    ============================================================ */
-const WHATS_NEW_VERSION = '2.21';
-const _WN_SEEN = 'whatsNew:2.21';
+const WHATS_NEW_VERSION = '3.6';
+const _WN_SEEN = 'whatsNew:3.6';
 const _WN_QS_KEY = 'dashboard-quickstart';
 
 // The current release's groups come first (the tour walks only those); older releases' groups follow, labelled.
 const WHATS_NEW_GROUPS = Object.freeze([
+  ['n3', 'Fleetwater Vale in 3D', 'mountain'],
+  ['n36', 'The dashboard', 'layout-grid'],
   ['n261', 'A livelier garden (2.63)', 'sprout'],
   ['n227', 'Music with friends (2.27)', 'music'],
   ['n224', 'The garden, overhauled (2.24)', 'sprout'],
@@ -66,15 +68,27 @@ const WHATS_NEW_GROUPS = Object.freeze([
   ['fun', 'Fun and motivation (2.16)', 'party-popper'],
   ['money', 'Money (2.16)', 'wallet'],
 ]);
-const _WN_CURRENT_GROUPS = ['n261'];
+const _WN_CURRENT_GROUPS = ['n3', 'n36'];
 function _wnHasPage(id) { try { const p = typeof pageById === 'function' ? pageById(id) : null; return !!(p && pageAvailable(p)); } catch (e) { return false; } }
 const _wnGarden = () => _wnHasPage('garden'), _wnPets = () => _wnHasPage('pets');
 
 const WHATS_NEW = [
-  { id: 'garden-graphics-preview', group: 'n261', icon: 'monitor', title: 'Try the new garden graphics',
-    text: 'Play outdoors and indoors through Phaser, with camera zoom, lighting and weather. Classic graphics remain available in Garden → Graphics.', cmd: ['garden-graphics'] },
-  { id: 'garden-plaza-preview', group: 'n261', icon: 'sprout', title: 'Grander scenery and living shores',
-    text: 'Taller village buildings and woodland, moving windmill sails and waterfalls, curved lake shores and drifting mist over locked land.', view: ['garden'] },
+  { id: 'vale-3d', group: 'n3', icon: 'mountain', title: 'The whole vale, in 3D',
+    text: 'A much bigger map with cliffs, caves, cellars and an upstairs. Walk behind the waterfall, under the bridges and in through the doors.', view: ['garden'], present: _wnGarden },
+  { id: 'vale-space', group: 'n3', icon: 'footprints', title: 'Space gets you over it',
+    text: 'Vault a wall, climb a cliff, pull yourself up on a roof and leap to the next one. Nearly anything you can see, you can stand on.', present: _wnGarden },
+  { id: 'vale-glide', group: 'n3', icon: 'umbrella', title: 'Glide on your umbrella',
+    text: 'Jump off something high and press Space again in the air. Chimney smoke lifts you. Look for lines of feathers on the wind.', present: _wnGarden },
+  { id: 'vale-sled', group: 'n3', icon: 'snowflake', title: 'Sledges and flag runs',
+    text: 'Press E at the top of a slope. A few hills have flags down them every day, the same ones for you and your friends.', present: _wnGarden },
+  { id: 'vale-ring', group: 'n3', icon: 'circle-dot', title: 'Hold E for everything you can do',
+    text: 'A tap does the obvious thing. Hold it and a ring opens with the rest. Q lays out your moves: wave, bow, handstand, play dead and more.', present: _wnGarden },
+  { id: 'vale-gfx', group: 'n3', icon: 'monitor', title: 'Graphics to suit your computer',
+    text: 'Low to Ultra, or let Auto measure and choose. Sharpness, shadows, grass and glow have their own switches.', cmd: ['garden-graphics'], present: _wnGarden },
+  { id: 'calm-rows', group: 'n36', icon: 'list-checks', title: 'Calmer task lists',
+    text: 'The Calm layout puts each task on one line, with its stream and date at the side.', view: ['all'], sel: ['#main-body'] },
+  { id: 'calm-notes', group: 'n36', icon: 'bell', title: 'One message at a time',
+    text: 'News waits until you have closed the window in front of you, then comes one at a time. Everything said is kept in Recent messages.' },
   { id: 'garden-species-motion', group: 'n261', icon: 'paw-print', title: 'Every pet moves its own way',
     text: 'Distinct strides, hops, wingbeats and swimming strokes, seasonal habits, puddle splashes and little tracks in the snow.', view: ['garden'] },
   // ---- 2.21 ----
@@ -591,7 +605,7 @@ async function whatsNewShowMe(id) {
 
 /* ---------- the tour: entries with a view or an element, one at a time ---------- */
 function whatsNewTour() {
-  const steps = _wnVisible().filter(e => _WN_CURRENT_GROUPS.includes(e.group) && (_wnView(e) || (e.sel || []).length));
+  const steps = _wnVisible().filter(e => _WN_CURRENT_GROUPS.includes(e.group) && (e.sel || []).length);   // (a page with nothing to point at is no step)
   let i = 0, shown = 0;
   const finish = () => toast(shown ? 'That’s the tour. Find it again in the More menu › What’s new.' : 'Nothing to point at on this page yet. The list in What’s new has everything.', { kind: 'info', icon: 'sparkles' });
   const next = async () => {
@@ -625,21 +639,24 @@ function openWhatsNew(o) {
     body: (b, close) => {
       b.classList.add('wn-body');
       const hero = document.createElement('div'); hero.className = 'wn-hero';
-      hero.innerHTML = `<div class="wn-hero-art" aria-hidden="true">${icon('sprout')}</div>`
-        + `<div class="wn-hero-txt"><div class="wn-hero-k">Freeflo ${esc(WHATS_NEW_VERSION)}</div><h3 class="wn-hero-t">Do more at once, and with less typing</h3>`
-        + `<p class="wn-hero-s">Select many things at once with one Undo, an assistant that can do much more, simple 4-letter codes for your computers and friends, and 497 hard achievements. ${esc(String(list.filter(e => _WN_CURRENT_GROUPS.includes(e.group)).length))} new things, and everything from earlier releases below.</p></div>`
+      hero.innerHTML = '<div class="wn-hero-pic" role="img" aria-label="The village green in Fleetwater Vale"></div>'
+        + `<div class="wn-hero-txt"><div class="wn-hero-k">Freeflo ${esc(WHATS_NEW_VERSION)}</div><h3 class="wn-hero-t">Fleetwater Vale, in 3D</h3>`
+        + `<p class="wn-hero-s">The garden is a place you can climb, glide and sledge across, on your own or with a friend. The dashboard round it is quicker and calmer.</p></div>`
         + '<div class="wn-hero-acts"></div>';
       const ha = hero.querySelector('.wn-hero-acts');
-      ha.appendChild(uiButton({ label: 'Take the tour', icon: 'compass', kind: 'primary', run: () => { close(); setTimeout(whatsNewTour, 60); } }));
+      if (_wnGarden() && state.view !== 'garden') ha.appendChild(uiButton({ label: 'Go to the vale', icon: 'mountain', kind: 'primary', run: () => { close(); setView('garden'); } }));
       b.appendChild(hero);
       // Jump chips: the first three groups, then +N with the rest (UX_BLUEPRINT.md 3: at most 3 chips in a row).
       const chips = document.createElement('div'); chips.className = 'wn-jump'; chips.setAttribute('role', 'navigation'); chips.setAttribute('aria-label', 'Groups');
       b.appendChild(chips);
       const jumps = [];   // [{label, icon, sec}] in order
       const jumpTo = (sec) => { try { sec.scrollIntoView({ block: 'start', behavior: _wnReduced() ? 'auto' : 'smooth' }); } catch (x) { /* old browser */ } };
-      for (const [g, label, ic] of WHATS_NEW_GROUPS) {
+      // Earlier releases are folded away and built when they are opened.
+      const older = document.createElement('details'); older.className = 'wn-older';
+      older.innerHTML = '<summary>Earlier releases</summary>';
+      const addGroup = ([g, label, ic], into) => {
         const items = list.filter(e => e.group === g);
-        if (!items.length) continue;
+        if (!items.length) return;
         const sec = document.createElement('section'); sec.className = 'wn-sec'; sec.id = 'wn-sec-' + g;
         sec.innerHTML = `<h3 class="wn-sec-h">${icon(ic)}<span>${esc(label)}</span><span class="wn-sec-n">${esc(String(items.length))}</span></h3>`;
         const grid = document.createElement('div'); grid.className = 'wn-grid';
@@ -655,9 +672,12 @@ function openWhatsNew(o) {
           grid.appendChild(card);
         }
         sec.appendChild(grid);
-        b.appendChild(sec);
-        jumps.push({ label, icon: ic, sec });
-      }
+        into.appendChild(sec);
+        if (into === b) jumps.push({ label, icon: ic, sec });
+      };
+      for (const g of WHATS_NEW_GROUPS) if (_WN_CURRENT_GROUPS.includes(g[0])) addGroup(g, b);
+      older.addEventListener('toggle', () => { if (older.open && older.children.length === 1) for (const g of WHATS_NEW_GROUPS) if (!_WN_CURRENT_GROUPS.includes(g[0])) addGroup(g, older); });
+      b.appendChild(older);
       const chip = (label, ic, run) => {
         const c = document.createElement('button'); c.type = 'button'; c.className = 'chip wn-chip';
         c.innerHTML = (ic ? icon(ic, 'i-xs') : '') + `<span>${esc(label)}</span>`;
@@ -665,6 +685,7 @@ function openWhatsNew(o) {
         chips.appendChild(c);
         return c;
       };
+      if (jumps.length < 3) chips.remove();
       const room = jumps.length > 4 ? 3 : jumps.length;
       for (const j of jumps.slice(0, room)) chip(j.label, j.icon, () => jumpTo(j.sec));
       if (jumps.length > room) {

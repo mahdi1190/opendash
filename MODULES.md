@@ -10,7 +10,7 @@ server/                   the HTTP server
   index.mjs               args, data dir, boot, static (index.html only), listen 127.0.0.1
   lifecycle.mjs           exit-code contract, restart hand-over, rate limit, rebuild steps, last stop from the log (section 9)
   http.mjs                send/json, readBody (413), hostAllowed (421), sameOrigin (403), esc, injectConfig
-  app-shell.mjs           one built app page and public-config variant in memory, gzipped once; the page's big inline scripts go out as /app/<sha256>.js (kept by the browser with their compiled code: a repeat start skips the download and the compile); header X-Freeflo-Page: whole gives the self-contained page (the offline copy)
+  app-shell.mjs           one built app page and public-config variant in memory, gzipped once; the page's big inline scripts go out as /app-<hash>.js, named by their content (the browser keeps them compiled)
   router.mjs              route table + the checks every request goes through
   state-store.mjs         the state file: optimistic concurrency, backups policy
   log.mjs                 <data>/logs/server.log, rotated
@@ -710,7 +710,7 @@ export default function register(app) {
   timing and counts only.
 - Static files: only `/` (`index.html`, with the public config injected, incl.
   `build` = a hash of index.html) and `/favicon.ico`, plus `/sw.js` (the one
-  fixed file `src/sw.js`, from `server/routes/server-control.mjs`), `/app/<sha256>.js`
+  fixed file `src/sw.js`, from `server/routes/server-control.mjs`), `/app-<hash>.js`
   (the big script blocks of that same index.html, looked up by content hash in memory,
   never a file path: `server/app-shell.mjs`; no user data in them) and the fixed worker
   texts `/scene-encode.js` and `/garden-clock.js`. Nothing else
@@ -2034,6 +2034,5 @@ Files: `serve.mjs`, `server/lifecycle.mjs`, `server/routes/server-control.mjs` (
   `/api/*` and everything else untouched; cache `dashboard-shell-<version>` (version = hash of the worker +
   the build), `skipWaiting` + `clients.claim`, older caches deleted. Off with `?nosw` or Settings > Server.
   Only a page marked `X-Dashboard-App: dashboard` (server/index.mjs) is kept, so another program later on the
-  same port never becomes the offline copy. The copy is the self-contained page (`X-Freeflo-Page: whole`), taken at install and
-  again once it is over a day old, 15 s after a page load (never on every load: it is over 40 MB). The copy includes the public config (name, emails, locale), no
+  same port never becomes the offline copy. The copy includes the public config (name, emails, locale), no
   paths or tokens. The banner's Start server link is only ever `dashboard-start://`.

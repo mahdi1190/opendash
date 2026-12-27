@@ -28,11 +28,11 @@
 
 .xp-t { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .xp-m { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; color: var(--fg-muted); font-size: var(--text-xs); margin-top: 2px; }
-.xp-warn { color: var(--warning); }
+.xp-warn { color: var(--warning-ink); }
 
 .xp-tag { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: 999px; background: var(--bg-muted); color: var(--fg-muted); font-size: var(--text-xs); }
 .xp-tag.ok, .xp-tag.st-paid { background: color-mix(in srgb, var(--success) 14%, transparent); color: var(--success); }
-.xp-tag.warn, .xp-tag.st-to-claim { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning); }
+.xp-tag.warn, .xp-tag.st-to-claim { background: color-mix(in srgb, var(--warning) 16%, transparent); color: var(--warning-ink); }
 .xp-tag.st-submitted { background: var(--accent-soft); color: var(--accent-ink, var(--accent)); }
 .xp-empty { padding: 20px 0; }
 /* dialogs */

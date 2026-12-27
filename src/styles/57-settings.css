@@ -89,7 +89,7 @@
 .set-table th { background: var(--surface); }
 .set-table .btn { margin-right: calc(-1 * var(--space-2)); }
 .set-msg { white-space: normal !important; max-width: 280px; font-size: var(--text-xs); }
-.set-kv { grid-template-columns: 136px 1fr; }
+.set-kv { grid-template-columns: fit-content(220px) 1fr; }
 .set-kv dd { overflow-wrap: anywhere; }
 .set-log-h { margin-top: var(--space-2); }
 .set-log { margin: 0; padding: var(--space-3); max-height: 280px; overflow: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md);

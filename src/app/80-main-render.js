@@ -98,15 +98,18 @@ function _renderMainBody(main) {
  * Inside render() they run once at its end, in the order first asked; anywhere else, at once. */
 var _renderLater = null;
 function renderMeasureLater(key, fn) { if (_renderLater) _renderLater.set(key, fn); else fn(); }
-/** A repaint for news that arrived by itself (start-up's answers, a background scan): several close together are one render, and any
- * render() in between already is it. While the opening covers the page there is no hurry. */
-let _renderSoonT = 0;
-function renderSoon() {
-  if (_renderSoonT) return;
-  _renderSoonT = setTimeout(render, document.querySelector('#od-splash.is-hold:not(.is-out, .is-skip)') ? 600 : 120);
+/* News that arrived by itself (the calendar, shared spaces, who owes what, whether Claude is there) draws the page once for all of
+ * it: a short quiet moment after the last piece, never longer than the cap. Opening Home used to draw the whole page six times in
+ * four seconds. Anything the person did still calls render(), which also settles whatever was waiting. */
+let _rnaT = 0, _rnaFirst = 0;
+function renderArrived() {
+  const now = performance.now(), opening = now < 6000;
+  if (!_rnaT) _rnaFirst = now; else clearTimeout(_rnaT);
+  const wait = Math.max(0, Math.min(opening ? 700 : 120, _rnaFirst + (opening ? 2000 : 500) - now));
+  _rnaT = setTimeout(() => { _rnaT = 0; render(); }, wait);
 }
 function render() {
-  if (_renderSoonT) { clearTimeout(_renderSoonT); _renderSoonT = 0; }
+  if (_rnaT) { clearTimeout(_rnaT); _rnaT = 0; }
   const outer = !_renderLater;
   if (outer) _renderLater = new Map();
   try { return _render(); }

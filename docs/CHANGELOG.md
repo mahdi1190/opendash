@@ -18,7 +18,7 @@ upgrades it.
 ### Changed
 
 - Clouds have real volume and light, and nearby trees and plants show leaves instead of flat shapes.
-- Freeflo starts faster: the browser keeps the app's code ready between starts instead of reading all of it again each time, start-up repaints are grouped, and slow extras wait until the page is idle.
+- Slow extras, such as the painted mark in the sidebar and the first achievements check, wait until the page is idle.
 - The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
 - The welcome is white lettering over the scene in both themes, instead of a white or dark wash.
 - On a holiday, small holiday art sits in the corner of the scene instead of following it as a page of its own, so the opening is shorter.
@@ -31,6 +31,26 @@ upgrades it.
 - On a new browser the opening waits for your settings, so it uses your place and your choice of how often it plays.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
+
+## [3.6.0] - 2026-12-27
+
+### Added
+- **What's new, for the 3D vale:** a picture from the game, the new ways to get about, and a button that takes you there. Earlier releases are folded away under it.
+
+### Changed
+- **Freeflo opens much faster.** The browser keeps the app's code between openings, so Home is ready in well under a second where it took two to four.
+- **Home is drawn fewer times while it opens.** Calendar, shared spaces and money news that arrive together are drawn together.
+- **One message at a time.** News waits until you have closed the window in front of you, then comes one by one, and no longer covers the page's main button.
+- **Calmer task lists.** The Calm layout puts a task on one line, with its stream and date at the side.
+- The Money page's three sentences can be read straight away.
+- The note about your places only shows on Home or on Places.
+
+### Fixed
+- An achievements check no longer stops the app for a moment a few seconds after it opens.
+- Thirteen small icons that were missing are back.
+- Amber words are dark enough to read on white.
+- Memories no longer repeats a greyed "Polish with Claude" on every day.
+- "Follow up after" on Waiting, and the labels in Sync settings, take the room they need.
 
 ## [3.5.0] - 2026-12-27
 

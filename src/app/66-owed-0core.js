@@ -59,7 +59,7 @@ async function owdLoad(force) {
 function owdRepaint(background) {
   if (background && document.querySelector('.modal')) { clearTimeout(OWD.repaintT); OWD.repaintT = setTimeout(() => owdRepaint(true), 1000); return; }
   try {
-    if (state.view === 'owed' || state.view === 'home') { if (background) renderSoon(); else if (typeof render === 'function') render(); }
+    if (state.view === 'owed' || state.view === 'home') { if (background) renderArrived(); else render(); }
     else if (state.view === 'finance' && window.FinanceView && window.FinanceView.repaintTabs) window.FinanceView.repaintTabs();
   } catch (e) { console.error('[owed] repaint', e); }
 }
@@ -85,6 +85,7 @@ async function owdUndo(token, extra) {
 async function owdScan(force) {
   if (!force && Date.now() - OWD.scanAt < 60000) return;
   OWD.scanAt = Date.now();
+  const kept = () => { try { return JSON.stringify(Object.entries(OWD).filter(([k]) => !['scanAt', 'repaintT', 'loading', 'at'].includes(k))); } catch (e) { return String(Math.random()); } }, was = kept();
   let j; try { j = await owdApi('/scan', {}); } catch (e) { return; }
   owdSet(j);
   owdRepeatsMade(j);
@@ -94,7 +95,7 @@ async function owdScan(force) {
     const a = j.auto[0];
     toast(j.auto.length === 1 ? `${owdMoney(a.amount)} from ${a.name} arrived: marked as paid` : `${j.auto.length} payments arrived and were marked as paid`, { icon: 'circle-check', timeout: 12000, action: j.undo ? { label: 'Undo', run: () => owdUndo(j.undo) } : undefined });
   }
-  owdRepaint(true);
+  if (kept() !== was) owdRepaint(true);   // the bank had nothing new to say: the page stands
 }
 function owdFinanceUpdated() { if (Date.now() - OWD.scanAt > 1500) owdScan(true); }
 
