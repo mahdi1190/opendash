@@ -11,7 +11,7 @@ crTable(CR_SEARCH, {
     ['mtray', 'The tray', '117, theft, one goose. 118, noise. 120, theft, same goose. 121, goose found. Somebody has squared the edges off very neatly, so that you would not notice.', 'l-gap'],
     ['mledger', 'The blotter', 'Quill leans hard when she is angry. In the blotter, backwards, as far as the first line: "119. Statement of Lillian Vance, who says". There it stops. She will have changed the sheet.', 'l-blot'],
     ['mdrawer', 'The receipt book', 'Section four: whoever gives a statement gets a receipt. The slips are all there but one. The stub says 119, four pages, 2.40 in the morning, N.Q. They took the pages. Nobody ever thinks of the stub.', 'l-stub'],
-    ['mboard', 'The board', 'A new notice. "The Hospital Fund thanks the Watch for its generous support." It is the first time you have seen it the other way round.', '']] },
+    ['mboard', 'The board', '"LOST: one goose." Under it, in the same clean handwriting: "FOUND: one goose." Nobody\u2019s taken either of them down. You\u2019d think the Watch never lost a thing.', '']] },
 });
 crTable(CR_COMPARE, {
   'list-slips': { title: 'The thicker book', ask: 'What Lily said, and three slips from the last two years.', one: ['slipcoat', 'Lily, last night, in Magda\'s hand'], of: [['slipa', 'March', 'Magda says his name is Norman, and that he is mostly lonely. He is in the front of the book. This is the back.'], ['slipb', 'The autumn before last', 'The coat, and the manners. "Held the door shut." There is no name on the slip. Whoever wrote it pressed so hard that it has come through.', 1], ['slipc', 'June', 'Bruno remembers that one. He was out on the setts before he had finished his sentence.']], find: 'l-book' },
@@ -242,7 +242,7 @@ crScene('list-3', { heavy: 1, title: 'Not received', place: 'cr-watch-house', ba
 @cast lily -1.0 1.3 idle
 @me
 @cam wide dray 2
-~ A week later. Lily's put on her good hat. It's got a very small feather, for confidence.
+~ A week later. Lily's put on her good hat. She steamed it over the kettle this morning, for confidence.
 LILY: I came about my statement.
 DRAY: What statement's that, my love?
 @wait 1.4
@@ -324,7 +324,6 @@ MAGDA: I wrote down what Lily said. She stood just there. She did it like a shop
 @compare list-slips
 @cam two magda 1.4
 MAGDA: That's two years ago. Nobody signed it.
-@face magda nadia
 @wait 1.8
 @cam close nadia 1.8
 ~ Nadia Thorne's reading a book about drains. She hasn't turned the page since you came in.
@@ -345,15 +344,13 @@ NADIA: I'm telling you what it's worth.
   @regard nadia 3 book
 [ "It was you."
   @wait 1.6
-  @pose nadia hatoff
   NADIA: You might have let me walk to it.
   @regard nadia -1 book
 ]
-@cam two nadia 1.4
+@cam close nadia 1.4
 NADIA: It was my first week. I pressed too hard. It went through to the next page, and I thought, that's evidence, that is. I actually thought that.
 ?c:l-stub
   ~ You put the stub down in front of her. She picks it up by the edges. All at once she's somebody else, somebody rather frightening.
-  @pose nadia think
   NADIA: Where did you get this? No. Don't tell me. Section four. "The absence of the record shall not be held against the person to whom the receipt was given."
   NADIA: They took the pages, and left the proof there'd been pages. Oh, you stupid, stupid man.
   @regard nadia 2 stub
@@ -468,7 +465,7 @@ TAMSIN: That's the lock, that is. That's the beds. If he goes, the fund goes. I'
 ?end
 `);
 
-crScene('list-6', { heavy: 1, title: 'One, two and four', place: 'cr-watch-house', back: 'cr-lane', hour: 22, who: ['dray'], ask: 'nessa', skip: 'In a passage by the Watch house the sergeant sold Aldous Merridew her statement. He sold him three pages of the four.', done: (sk) => { if (sk) { crFind('l-three'); if (crGet('f.lilythree') == null) _crPut('f.lilythree', 'there'); } } }, `
+crScene('list-6', { heavy: 1, title: 'One, two and four', place: 'cr-watch-house', back: 'cr-passage', hour: 22, who: ['dray'], ask: 'nessa', skip: 'In a passage by the Watch house the sergeant sold Aldous Merridew her statement. He sold him three pages of the four.', done: (sk) => { if (sk) { crFind('l-three'); if (crGet('f.lilythree') == null) _crPut('f.lilythree', 'there'); } } }, `
 @cast dray .9 -.9 lean
 @alone
 @cam far dray 2

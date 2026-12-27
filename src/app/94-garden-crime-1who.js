@@ -464,7 +464,7 @@ He says "my girls". I'm forty-four. I've got a bad knee and a pension plan.
 do Read the rent book with her | rentbook
 `);
 
-crFolk('lily', { name: 'Lily Vance', age: 31, q: 'lamps', job: 'saving for a hat shop', gone: 'o:list|e:list=quiet', look: { skin: 's0', hair: 'curly', hairCol: 'strawberry', eyes: 'sparkle', brows: 'arched', mouth: 'smile', marks: 'freckles', lips: 'coral', dress: 'wrap', dressCol: 'teal', outer: 'coat', outerCol: 'camel', shoes: 'boot', shoesCol: 'burgundy', hat: 'beret', hatCol: 'coral', build: 'average' }, plan: '0 red-house#1@.6,.1 cold; 2.5 -; 14 night-cafe@1.6,.5 drinksit; 17 pawn@-1,.4 look; 19 red-house#1@.6,.1 lean' }, `
+crFolk('lily', { name: 'Lily Vance', age: 31, q: 'lamps', job: 'saving for a hat shop', gone: 'o:list|e:list=quiet', look: { skin: 's0', hair: 'curly', hairCol: 'strawberry', eyes: 'sparkle', brows: 'arched', mouth: 'smile', marks: 'freckles', lips: 'coral', top: 'blouse', topCol: 'cream', outer: 'coat', outerCol: 'teal', bottom: 'trousers', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'burgundy', hat: 'beret', hatCol: 'coral', build: 'average' }, plan: '0 red-house#1@.6,.1 cold; 2.5 -; 14 night-cafe@1.6,.5 drinksit; 17 pawn@-1,.4 look; 19 red-house#1@.6,.1 lean' }, `
 stranger
 That hat's wearing you. Sorry. Occupational. It's not my occupation yet, but it will be.
 It's freezing, my feet have resigned, and you're about to ask me something original. Go on.

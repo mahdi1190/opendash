@@ -68,7 +68,7 @@ function _crStepAt(s) { if (s.who) { const p = _crs.L.find(q => q.id === s.who);
 function _crStepGo(id, s) { wdTalkClose(true); if (s.follow) return crFollow(s.follow); return usScenePlay(id); }
 function crActRows(px, py) {
   const out = []; if (usSceneBusy() || _usp.card || _usRole() === 'look' || _cr.task) return out; const at = (p, r) => p.ok && Math.hypot(p.x - px, (p.y - py) * 1.3) <= r;
-  for (const [id, s, light] of _crOpenNow()) { const p = _crStepAt(s); if (!at(p, s.r || (light ? 3.4 : 4.2))) continue; out.push({ key: 'cr:go-' + id, act: 'talk', words: s.label, name: '', x: p.x, y: p.y, promptY: p.y - 1.7, pri: light ? .95 : at(p, 2.6) ? 3.2 : 1.5, reach: 6, run: () => { _crStepGo(id, s); return true; } }); if (out.length > 1) break; }
+  for (const [id, s, light] of _crOpenNow()) { const p = _crStepAt(s); if (!at(p, s.r || (light ? 3.4 : 4.2))) continue; out.push({ key: 'cr:go-' + id, act: 'talk', words: s.label, name: '', x: p.x, y: p.y, promptY: p.y - 1.7, pri: light ? .95 : at(p, 2.8) ? 6 : 1.5, reach: 6, run: () => { _crStepGo(id, s); return true; } }); if (out.length > 1) break; }
   for (const s of _crs.L) if (Math.hypot(s.x - px, (s.y - py) * 1.3) <= 2.1) out.push({ key: 'cr:who-' + s.id, act: 'talk', words: 'Talk to ' + _crShort(s.id), name: _crNameOf(s.id), x: s.x, y: s.y, promptY: s.y - 1.7, pri: .8, run: () => crTalk(s.id) }); return out;
 }
 function _crShort(id) { const b = _crBy(id); if (b) return b.name[0].toLowerCase() + b.name.slice(1); return _crNameOf(id).replace(/^(Constable|Sergeant|Captain) \w+ /, '$1 '); }

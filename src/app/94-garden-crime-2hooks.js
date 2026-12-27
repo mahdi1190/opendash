@@ -46,7 +46,7 @@ function _crPuppet(who, o) {
   return `<g class="us-pup is-${o && o.pose || 'idle'}"><path class="us-rod" d="M0 0V90" stroke="#3a2a1c" stroke-width="2.500"/><g class="us-pupin">${lg(-7, 'a')}${lg(5, 'b')}${arm(-13, 'a')}<path d="M-13 -68Q-19 -44 -${long ? 20 : 14} -${long ? 12 : 30}Q0 -${long ? 7 : 25} ${long ? 20 : 14} -${long ? 12 : 30}Q19 -44 13 -68Q0 -73 -13 -68Z" fill="${coat}" ${O}/><path d="M-4 -70L0 -58L4 -70" fill="${skin}" ${O}/>${arm(12, 'b')}<g class="us-head" style="transform-origin:0px -68px"><g transform="translate(0 -82)">${head}</g></g></g></g>`;
 }
 /** Which of the little stage's flats stands in for one of our sets when there is no third dimension. */
-const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-pawn': 'bakery', 'cr-hats': 'bakery', 'cr-ring': 'hall' });
+const CR_FLAT = Object.freeze({ 'cr-quay': 'harbour', 'cr-watch': 'office', 'cr-kitchen': 'bakery', 'cr-landco': 'office', 'cr-heron': 'hall', 'cr-lane': 'street', 'cr-passage': 'street', 'cr-landing-seven': 'street', 'cr-cafe': 'bakery', 'cr-clinic': 'office', 'cr-chemist': 'postoffice', 'cr-yard': 'street', 'cr-boats': 'harbour', 'cr-study': 'office', 'cr-court': 'hall', 'cr-row': 'street', 'cr-shop': 'bakery', 'cr-pawn': 'bakery', 'cr-hats': 'bakery', 'cr-ring': 'hall' });
 function crHandsOff() { const el = _usp.el && _usp.el.querySelector('.cr-hands'); if (el) el.remove(); if (_cr.stop) { const f = _cr.stop; _cr.stop = null; try { f(); } catch (e) { /* gone */ } } const e = _usp.el; if (e) e.classList.remove('has-hands'); }
 
 function crBoot() {
@@ -62,7 +62,8 @@ function crBoot() {
   { const f = _usCommand; _usCommand = function (R, st, quick) { const g = CR_DO[st.c]; if (g) return g(R, st.a, quick); return f.apply(this, arguments); }; }
   { const f = _usChoice; _usChoice = function (R, st) { if (!R.sc.crime) return f.apply(this, arguments); const opts = st.opts.map(o => { const m = /^\{([^}]+)\}\s*(.*)$/.exec(o.s); return m ? crNeed(m[1]) ? Object.assign({}, o, { s: m[2] }) : null : o; }).filter(Boolean); if (!opts.length) { R.i = st.out; _usGo(); return; } return f.call(this, R, Object.assign({}, st, { opts })); }; }
   { const f = _usRunTo; _usRunTo = function () { crHandsOff(); return f.apply(this, arguments); }; }
-  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); _cr.fire = 0; return f.apply(this, arguments); }; }
+  { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); _cr.fire = 0; const r = f.apply(this, arguments); _crLamp(true); return r; }; }
+  { const f = _usRunStart; _usRunStart = function (id) { const s = US_SCENES[id]; const r = f.apply(this, arguments); _crLamp(!(s && s.crime)); return r; }; }
   { const f = usReady; usReady = function () { const L = f.apply(this, arguments), s = _cr.asking && US_SCENES[_cr.asking]; if (s && s.crime && !L.includes(s)) L.push(s); return L; }; }
   { const f = _usPlayAsk; _usPlayAsk = function (c) { const s = US_SCENES[c.k]; if (!s || !s.crime) return f.apply(this, arguments); _cr.asking = c.k; try { return f.apply(this, arguments); } finally { _cr.asking = ''; } }; }
   { const f = _usSceneDone; _usSceneDone = function (id, skipped, tag) { const s = US_SCENES[id]; if (!s || !s.crime) return f.apply(this, arguments); if (_usRole() === 'own') _cr.verbs.seen({ k: id, s: skipped ? 1 : 0 }, tag); }; }
@@ -78,6 +79,8 @@ function crBoot() {
 }
 queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] could not begin', e); } });
 
+/** Nobody brings a lit lantern to somebody else's bad evening: it's put down for a scene of ours, and picked up again after. */
+function _crLamp(up) { const V = globalThis.Vale3D; if (!V) return; if (!up) { if (_cr.lamp === undefined) { _cr.lamp = V.lanternOn; V.lanternOn = false; } } else if (_cr.lamp !== undefined) { V.lanternOn = _cr.lamp; _cr.lamp = undefined; } }
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */
 function _crAlone(on) { const V = globalThis.Vale3D, r = V && V.live && V.live.me && V.live.me.root; if (on) { if (_cr.alone || !r) return; _cr.alone = { r, s: r.scale.x, l: V.lanternOn }; r.scale.setScalar(.0001); V.lanternOn = false; } else if (_cr.alone) { const q = _cr.alone; _cr.alone = null; q.r.scale.setScalar(q.s); V.lanternOn = q.l; } }
 const CR_DO = {
