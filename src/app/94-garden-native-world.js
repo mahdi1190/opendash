@@ -1494,6 +1494,7 @@ window.GardenNativeWorld = (function () {
     }
     function move(dt) {
       if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
+      if (typeof gardenRestKeys === 'function' && gardenRestKeys(dt)) { _gw.spd = 0; _gw.glide = null; _gw.moving = false; _gw.path = []; return; }   // (sat on something: along it, or up: 94-garden-zz-7rest.js)
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
@@ -1550,7 +1551,7 @@ window.GardenNativeWorld = (function () {
           _gw.px = target.x; _gw.py = target.y; _gw.path.shift(); _gw.moving = !!_gw.path.length;
           if (!_gw.path.length) { _gw.spd = 0; const fn = _gw.then; _gw.then = null; if (typeof fn === 'function') { try { fn(true); } catch (e) { console.error('[garden]', e); } } }   // (an arrival action that throws must not take the frame with it: as the Classic loop does)
         } else { const ux0 = ux, uy0 = uy, x0 = _gw.px, y0 = _gw.py; let steered = false; if (direct && typeof _gwCrossingSteer === 'function') { const steer = _gwCrossingSteer(ux, uy, step) || (typeof _gwDoorSteer === 'function' ? _gwDoorSteer(ux, uy) : null); if (steer) { ux = steer[0]; uy = steer[1]; steered = true; } }   // (onto and along a crossing: 94-garden-world-0walk.js)
-          _gw.moving = _gwMoveBy(ux * step / W.cellW, uy * step / W.cellH);
+          _gw.moving = (typeof gardenPhysWalk === 'function' ? gardenPhysWalk : _gwMoveBy)(ux * step / W.cellW, uy * step / W.cellH, dt);
           // (round 2) what is left of a step steered onto a crossing's middle never goes back against the press (at the shut plank gate a south-east press crept you north)
           if (_gw.moving && steered && ((_gw.px - x0) * W.cellW * ux0 + (_gw.py - y0) * W.cellH * uy0) < step * .15) { _gw.px = x0; _gw.py = y0; _gw.moving = false; } if (!_gw.moving) { _gw.blockT = (_gw.blockT || 0) + dt; if (!direct && _gw.blockT > .25) { _gw.blockT = 0; if (!_gwRepath()) { _gw.path = []; _gw.then = null; } } } else _gw.blockT = 0;
           // (a hair short of a corner that a body does not quite fit into, sliding to and fro against it: near enough, on to the next)
@@ -2089,6 +2090,7 @@ window.GardenNativeWorld = (function () {
       try {
         if (editorPaint) { const paint = editorPaint; editorPaint = null; paint(); }
         for (let i = 0; i < steps; i++) { _gw.t = (_gw.t || 0) + dt; move(dt); }
+        if (typeof gardenPhysFrame === 'function') { try { gardenPhysFrame(frameDt); _gpxEased(frameDt); } catch (e) { if (!_gpx.said) { _gpx.said = 1; console.error('[phys]', e); } } }   // (loose things: 94-garden-phys-2world.js)
         drawPlayer(time); updateCamera(frameDt, !_gw.cam.init); drawRoute(); for (const row of dynamic.values()) if (typeof row.update === 'function') row.update(frameDt, row);
         cullAndCache(); natureTick(time); updatePlayerCanopySilhouette();
         const lighting = window.GardenNative && GardenNative.lighting(), environment = lighting && lighting.environment ? lighting.environment() : {};

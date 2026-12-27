@@ -159,7 +159,7 @@ function _gapStand(t, px, py, two) {
 function gardenPlayActRows(px, py) {
   const out = [], L = _gapLayer();
   for (const t of gardenPlayThings()) {
-    if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3) continue;
+    if (t.layer !== L || Math.abs(t.x - px) > 3 || Math.abs(t.y - py) > 3 || gardenLooseOnMap(t.kind)) continue;   // (a ball is loose: 94-garden-phys-2world.js)
     const pair = typeof GARDEN_PAIR !== 'undefined' && GARDEN_PAIR.has(t.kind), on = pair ? _gapOn(t) : null; if (on && on.a && on.b) continue; const two = !!(on && on.a);   // (a thing for two: whoever comes second has the other place)
     const s = _gapStand(t, px, py, two), d = Math.min(Math.hypot(t.x - px, t.y - py), Math.hypot(s.x - px, s.y - py)); if (d > GA_REACH) continue;
     const u0 = _gapUse(t.kind), u = two && u0 && u0.pair || u0; out.push({ key: 'play:' + t.id, pair, act: (two ? 'p2-' : 'p-') + t.kind, name: t.name, x: t.x, y: t.y, stand: { x: s.x, y: s.y }, deg: s.deg, lift: 0, seated: !!(u && (u.ride || u.up || u.over)), src: t.id, kind: t.kind, play: t, over: s.to });

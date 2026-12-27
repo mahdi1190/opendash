@@ -40,7 +40,7 @@ function _grxExtras() {
   const out = [], px = _gw.px, py = _gw.py, near = (q, r) => Math.hypot(q.x - px, (q.y - py) * 1.3) <= r;
   for (const r of _ga.opts || []) if (r.folk && !r.knock) out.push({ key: 'wave:' + r.folk, act: 'wave', words: 'Wave to ' + String(r.name || 'them').replace(/^The /, 'the '), icon: 'hand', src: r.src, x: r.x, y: r.y, run: () => gartEmoteRun('wave') });
   if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && gardenFriendHere(A) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
-  const w = _grxWall(); if (w) out.push(w); return out;
+  if (typeof gardenPhysRing === 'function') out.push(...gardenPhysRing()); const w = _grxWall(); if (w) out.push(w); return out;
 }
 /** Anything tall enough beside you to put your back against: { a row }, or null. Read from the models themselves, so a barn, a boulder and a tree will all do. */
 function _grxWall() {
@@ -69,7 +69,7 @@ function _grxMoves(at) {
   if (at === 's') return row('Sit down', 'armchair', () => _peSit());
   if (at === 'sw') return row('Wave', 'hand', () => gartEmoteRun('wave'));
   if (at === 'se') return P ? close ? row('Stroke ' + _glpName(), 'paw-print', () => petGardenPatGo(P)) : row('Call ' + _glpName(), 'paw-print', () => { gartEmoteRun('beckon'); const f = _gwNearestFreePt(_gw.px + .9, _gw.py + .2, 2); if (f) { P.tx = f.x; P.ty = f.y; } }) : row('Bow', 'user-round', () => gartEmoteRun('bow'));
-  if (at === 'w') return row('Lie down', 'cloud', () => gartActRun('lie'));
+  if (at === 'w') return row('Lie down', 'cloud', () => typeof gardenRestLie === 'function' && gardenRestLie() || gartActRun('lie'));
   if (at === 'e') return row('Dance', 'party-popper', () => gartEmoteRun('dance'));
   if (at === 'ne') return row('Cheer', 'sparkles', () => gartEmoteRun('cheer'));
   if (at === 'nw') return P && close ? row('Throw a stick', 'paw-print', () => gartActRun('throwstick')) : row('Laugh', 'smile', () => gartActRun('laugh'));
