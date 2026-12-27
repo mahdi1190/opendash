@@ -36,6 +36,9 @@ float n2(vec2 p){ return texture2D(tNoise, p).g; }
 float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
 `;
 V.GLSL = GLSL_COMMON;
+/* the shade where things stand on the ground: footShade(vWp.xz) is 1 in the open and falls to about .5 against a wall or a post (the picture behind it: 21-detail.js) */
+U.tFoot = { value: null }; U.uFoot = { value: new THREE.Vector4() };
+V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y; }\n';
 
 /** A tiling noise texture: r coarse value noise, g fine, b soft clouds, a cells (voronoi edge). */
 function noiseTexture() {
@@ -82,6 +85,7 @@ function patch(mat, o) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef V3_CUT
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }

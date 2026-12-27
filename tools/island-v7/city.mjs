@@ -10,9 +10,9 @@ export const swing = (x, z) => { const a = bend(x - 2, z), b = bend(x + 2, z), c
 /** A line or an outline, bent, with enough points to curve. */
 export const bent = (p, closed = false, step = 3) => { const o = []; for (let i = 0; i < p.length - (closed ? 0 : 1); i++) { const a = p[i], b = p[(i + 1) % p.length], n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[1] - b[1]) / step)); for (let k = 0; k < n; k++) o.push(bend(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n)); } if (!closed) o.push(bend(...p[p.length - 1])); return o; };
 /** The old wall, north-west corner first, clockwise; it is open to the harbour. */
-export const WALL = { w: 1.6, h: 5.5, line: [[82, 169], [82, 96], [178, 96], [178, 169]], gates: [
+export const WALL = { w: 1.6, h: 5.5, line: [[82, 169], [82, 96], [178, 96], [178, 162.6]], gates: [
   { id: 'lake-gate', at: [130.5, 96], w: 4.6, dir: 'n' }, { id: 'west-gate', at: [82, 122.8], w: 4.6, dir: 'w' }, { id: 'east-gate', at: [178, 134], w: 4.6, dir: 'e' }, { id: 'postern', at: [82, 156], w: 2.6, dir: 'w' }],
-  water: { id: 'water-gate', at: [153, 96], w: 6 }, towers: [[82, 96], [178, 96], [82, 109], [106, 96], [166, 96], [178, 115], [178, 152], [82, 140], [82, 169], [178, 169]], stairs: [[108.9, 98.6, 'e'], [176.2, 141, 's'], [84, 145.6, 's']] };
+  water: { id: 'water-gate', at: [153, 96], w: 6 }, towers: [[82, 96], [178, 96], [82, 109], [106, 96], [166, 96], [178, 115], [178, 152], [82, 140], [82, 169], [178, 162.6]], stairs: [[108.9, 98.6, 'e'], [176.2, 141, 's'], [84, 145.6, 's']] };
 export const CITY = [[82, 96], [178, 96], [178, 170], [82, 170]];
 export const SQUARE = [[112, 119], [140, 119], [140, 139], [112, 139]];
 /** Water with straight stone sides: [id, polygon, level, bed depth]. */
