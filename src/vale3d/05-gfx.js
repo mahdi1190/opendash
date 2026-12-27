@@ -6,10 +6,10 @@
    Nothing here changes by itself with how near the camera is: a thing that looks one way close to looks that way further off.
    ============================================================ */
 const GFX_SETS = {
-  low: { res: .7, shadow: 1024, grass: .3, bloom: 1, msaa: 0, ao: 0, far: .8 },
-  medium: { res: .85, shadow: 2048, grass: .6, bloom: 1, msaa: 2, ao: 0, far: 1 },
-  high: { res: 1, shadow: 3072, grass: 1, bloom: 1, msaa: 4, ao: 1, far: 1 },
-  ultra: { res: 1.25, shadow: 4096, grass: 1.7, bloom: 1, msaa: 4, ao: 1, far: 1.25 },
+  low: { res: .7, shadow: 1024, grass: .3, bloom: 1, msaa: 0, ao: 0, far: .8, ground: 0 },
+  medium: { res: .85, shadow: 2048, grass: .6, bloom: 1, msaa: 2, ao: 0, far: 1, ground: 1 },
+  high: { res: 1, shadow: 3072, grass: 1, bloom: 1, msaa: 4, ao: 1, far: 1, ground: 2 },
+  ultra: { res: 1.25, shadow: 4096, grass: 1.7, bloom: 1, msaa: 4, ao: 1, far: 1.25, ground: 3 },
 };
 const GFX_ORDER = ['low', 'medium', 'high', 'ultra'], GFX_KEY = 'vale3d-graphics';
 const GFX = V.gfx = { sets: GFX_SETS, order: GFX_ORDER, want: 'auto', at: 'high', own: {}, now: Object.assign({}, GFX_SETS.high), chip: '', slow: false };
@@ -19,7 +19,7 @@ GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ want: GF
 GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.save(); GFX.apply(); };
 GFX.guess = () => (/swiftshader|basic render|llvmpipe/i.test(GFX.chip) ? 'low' : /rtx|radeon (rx|pro)|geforce gtx 1[06]|arc\(?t?m?\)? a|apple m\d/i.test(GFX.chip) ? 'high' : 'medium');
 GFX.apply = () => {
-  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res; const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; if (L.grassSet) L.grassSet(n.grass); V.resize(); if (GFX.told) GFX.told();
+  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res; const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
 };
 GFX.start = () => {
   GFX.load(); const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); GFX.chip = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); GFX.slow = /intel\(r\) (u?hd|iris)|intel.*uhd/i.test(GFX.chip); GFX.timer = g.getExtension('EXT_disjoint_timer_query_webgl2'); GFX.q = null; GFX.gpu = []; GFX.gap = []; GFX.calm = 0; GFX.t0 = 0; GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.apply();
