@@ -283,7 +283,7 @@ function glFxOk(b) {
     const id = v => typeof v === 'string' && v.length <= 24 && GL_FX_ID_RE.test(v), int = (v, lo, hi) => v == null || (Number.isInteger(v) && v >= lo && v <= hi);
     if (!id(b.i) || (b.p != null && !GL_GM_GAMES.includes(b.p)) || (b.v != null && !GL_FX_ID_RE.test(String(b.v)))) return 'gm';
     if (!int(b.x, 0, GARDEN_WORLD.cols - 1) || !int(b.y, 0, GARDEN_WORLD.rows - 1) || !int(b.n, 0, 600) || !int(b.ql, 0, 3) || !int(b.to, 0, GL_PEOPLE) || !int(b.tt, 0, 999)) return 'gm';
-    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, 65535) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (65535: a cell of the big map packed as x * 256 + y; the old cap kept every race past x 100 from ever reaching a friend)
+    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, GARDEN_WORLD.cols * GARDEN_WORLD.rows - 1) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (a cell of the map packed as x * rows + y; the old cap kept every race past x 100 from ever reaching a friend)
     if ((b.e === 'start' || b.e === 'ask') && b.p == null) return 'gm';
     return '';
   }
@@ -380,6 +380,21 @@ function glPpOk(b, fromHost) {
     if (!Number.isInteger(r.x) || r.x < 0 || r.x > GARDEN_WORLD.cols * 10 || !Number.isInteger(r.y) || r.y < 0 || r.y > GARDEN_WORLD.rows * 10) return 'pp';
     if ((r.gx == null) !== (r.gy == null)) return 'pp';
     if (r.gx != null && !(Number.isInteger(r.gx) && r.gx >= 0 && r.gx <= GARDEN_WORLD.cols * 10 && Number.isInteger(r.gy) && r.gy >= 0 && r.gy <= GARDEN_WORLD.rows * 10)) return 'pp';
+  }
+  return '';
+}
+/** LOOSE THINGS (docs/dev/GARDEN_PHYSICS.md): balls, barrels, crates... where they are and how they move (`gl:ph`, a kind of its own: an older app drops it). `l` up to 12 rows of whole numbers as text, "id,n,own,st,x,y,h,
+ *  qx,qy,qz,qw[,vx,vh,vz,wx,wy,wz]" (94-garden-phys-1rules.js says what each is), `j` 1: the whole list for somebody who has just come in. A guest speaks only for what it owns itself (`slot`). '' when it fits, else why. */
+const GL_PH = Object.freeze({ rows: 12, bytes: 1500, sec: 24, min: 900 });
+const GL_PH_ROW = /^[a-z0-9][a-z0-9.-]{0,27}(,-?\d{1,6}){10}((,-?\d{1,4}){6})?$/;
+function glPhOk(b, slot) {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.l) || b.l.length < 1 || b.l.length > GL_PH.rows) return 'ph';
+  const seen = new Set();
+  for (const r of b.l) {
+    if (typeof r !== 'string' || r.length > 120 || !GL_PH_ROW.test(r)) return 'ph'; const v = r.split(','), id = v[0], n = v.slice(1).map(Number); if (seen.has(id)) return 'ph'; seen.add(id);
+    if (n[0] < 0 || n[1] < 0 || n[1] > 9 || slot && n[1] !== slot || n[2] < 0 || n[2] > 255) return 'ph';
+    if (n[3] < 0 || n[3] > GARDEN_WORLD.cols * 100 || n[4] < 0 || n[4] > GARDEN_WORLD.rows * 100 || n[5] < -3000 || n[5] > 9000) return 'ph';
+    for (let i = 6; i < 10; i++) if (Math.abs(n[i]) > 99) return 'ph'; for (let i = 10; i < 13 && i < n.length; i++) if (Math.abs(n[i]) > 720) return 'ph'; for (let i = 13; i < n.length; i++) if (Math.abs(n[i]) > 640) return 'ph';
   }
   return '';
 }
@@ -551,6 +566,9 @@ function glNightFxOk(b) {
   if (b.e === 'sky') return n0(1) ? '' : 'nt';
   if (b.e === 'star') return n0(15) && (b.v == null || typeof b.v === 'string' && /^\d{1,2}(-\d{1,2}){0,7}$/.test(b.v)) ? '' : 'nt';   // (v: the other ends of the lines this press closed)
   if (b.e === 'name') return n0(15) && typeof b.v === 'string' && /^\d{1,2}-\d{1,2}$/.test(b.v) ? '' : 'nt';
+  if (b.e === 'csl') return n0(7) && int(b.tt, 1, 2) && typeof b.v === 'string' && /^\d{1,4}-\d{1,4}$/.test(b.v) ? '' : 'nt';   // (a line of a constellation: i its id, v the two stars, n its colour, tt 1 drawn or 2 taken out)
+  if (b.e === 'csn') return n0(7) && int(b.tt, 0, 1) ? '' : 'nt';   // (tt 1 finished, 0 given up)
+  if (b.e === 'gz') return n0(359) && (b.tt == null || int(b.tt, 0, 90)) ? '' : 'nt';   // (where they are looking: n round from north, tt up, in degrees; i 'x' stopped)
   if (b.e === 'dance') return n0(1) ? '' : 'nt';   // (i: the floor; n 1 dancing on it, 0 stopped)
   return 'nt';
 }

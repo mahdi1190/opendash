@@ -30,7 +30,7 @@ function build(L) {
 }
 function drop(q) { S.things.remove(q.g); q.g.traverse(n => { if (n.geometry) n.geometry.dispose(); }); }
 V.landSigns = LS;
-V.parts.push({ name: 'land-signs', build() {}, frame(dt) {
+V.parts.push({ name: 'land-signs', build() {}, frame(dt) { if (LS.under !== !!V.underground) { LS.under = !!V.underground; for (const q of LS.by.values()) q.g.visible = !LS.under; } if (LS.under) return;
   if (typeof gardenLandsForSale !== 'function' || typeof _gw === 'undefined') return;
   LS.at += dt; if (LS.at > .8) { LS.at = 0; let list = []; try { list = gardenLandsForSale(); } catch (e) { list = []; } LS.want = list.filter(L => Math.hypot(L.x - _gw.px, (L.y - _gw.py) * ZS) < NEAR); const ids = new Map(LS.want.map(L => [L.id, L])), all = new Set(list.map(L => L.id)); for (const [id, q] of LS.by) { const L = ids.get(id); if (!all.has(id)) { if (!q.out) q.out = .001; } else if (!L || L.lv !== q.lv) { drop(q); LS.by.delete(id); } } }
   for (const L of LS.want) if (!LS.by.has(L.id)) { LS.by.set(L.id, { g: build(L), lv: L.lv, out: 0 }); break; }   // (one a frame)

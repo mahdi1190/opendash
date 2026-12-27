@@ -242,14 +242,14 @@ valeGameAdd('race', {
   podium(R) { const C = R.data.course; return C ? C.stand : R.at; },
   wire(R) {
     const C = R.data.course; if (!C) return [];
-    const enc = (p, k) => [k, Math.floor(p.x) * 256 + Math.floor(p.y), Math.min(9, Math.round((p.x % 1) * 9)) * 10 + Math.min(9, Math.round((p.y % 1) * 9))];
+    const enc = (p, k) => [k, Math.floor(p.x) * GARDEN_WORLD.rows + Math.floor(p.y), Math.min(9, Math.round((p.x % 1) * 9)) * 10 + Math.min(9, Math.round((p.y % 1) * 9))];
     const out = C.flags.map((f, k) => enc(f.on, k)); out.push(enc(C.stand, out.length));
     if (C.finishFlag) out.push(enc(C.finishFlag, 7)); C.flags.forEach((f, k) => { if (out.length < 8) out.push(enc(f, 4 + k)); });   // (the flags' own places last: 4, 5, 6; the chequered flag 7)
     return out.slice(0, 8);
   },
   /* ---------- a friend's screen ---------- */
   gStart(G) {
-    const dec = (r) => ({ x: Math.floor(r[1] / 256) + Math.floor(r[2] / 10) / 9, y: (r[1] % 256) + (r[2] % 10) / 9 });
+    const dec = (r) => ({ x: Math.floor(r[1] / GARDEN_WORLD.rows) + Math.floor(r[2] / 10) / 9, y: (r[1] % GARDEN_WORLD.rows) + (r[2] % 10) / 9 });
     const rows = G.l || [], on = rows.filter(r => r[0] < 4).map(dec), drawn = rows.filter(r => r[0] >= 4 && r[0] <= 6).map(dec), ff = rows.find(r => r[0] === 7);
     G.stand = on.length ? on[on.length - 1] : G.at; G.flags = on.slice(0, -1); G.myN = 0; G.sent = -1;
     _vgrFlagsDraw(G.sprites, drawn.length ? drawn : G.flags, ff ? dec(ff) : null);
