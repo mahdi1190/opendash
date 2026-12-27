@@ -1,0 +1,19 @@
+/* ============================================================
+   LOST UP HIGH: what lies on the roofs today, turning slowly with a
+   glint on it so you see it from the ground (which, where and what
+   it pays: src/app/94-garden-zz-8tops-finds.js).
+   ============================================================ */
+const ALOFT = {
+  'lost-shuttlecock': k => { k.ball(.055, '#c89a62', { y: .05, seg: 10, rows: 7 }); k.cyl(.05, .13, .2, '#f4efe4', { y: .07, seg: 12, r: .004 }); for (let i = 0; i < 9; i++) { const a = i * TAU / 9; k.tube([[Math.cos(a) * .05, .08, Math.sin(a) * .05], [Math.cos(a) * .135, .28, Math.sin(a) * .135]], .008, '#cfc6b2', { seg: 4 }); } },
+  'lost-ball': k => { k.ball(.12, '#a03428', { y: .12, seg: 18, rows: 12 }); for (const s of [-.014, .014]) k.geo(new THREE.TorusGeometry(.119, .006, 5, 26), '#f0e4cc', { y: .12, x: s, ry: Math.PI / 2 }); },
+  'paper-kite': k => { k.slab([[0, .5], [.2, .3], [0, 0], [-.2, .3]], .012, '#c8783a', { bevel: 0 }); k.slab([[0, .5], [.2, .3], [0, .3]], .014, '#efe0bc', { z: .002, bevel: 0 }); k.tube([[0, 0, .01], [0, .5, .01]], .008, '#6a4a2c', { seg: 4 }); k.tube([[-.2, .3, .01], [.2, .3, .01]], .008, '#6a4a2c', { seg: 4 }); k.tube([[0, 0, 0], [.1, -.03, .04], [.2, .03, .06], [.32, .0, .02]], .007, '#d8ccb0', { seg: 4 }); for (const [x, y, z] of [[.1, -.03, .04], [.2, .03, .06], [.32, 0, .02]]) for (const s of [-1, 1]) k.ball(.026, '#3f6a80', { x: x + s * .024, y, z, sy: .6, sz: .5, seg: 7, rows: 5 }); },
+  'one-boot': k => { k.box(.1, .03, .3, '#2e221a', { z: .03, r: .01 }); k.turn([[0, 0], [.066, 0], [.06, .14], [.07, .26], [.055, .26], [.05, .1], [0, .1]], '#6a4630', { y: .03, z: -.05, seg: 14 }); k.ball(.062, '#6a4630', { y: .065, z: .09, sz: 1.5, sy: .8, seg: 12, rows: 9 }); for (let i = 0; i < 4; i++) k.tube([[-.03, .11 + i * .035, .012 - i * .002], [.03, .12 + i * .035, .012 - i * .002]], .006, '#d8c49a', { seg: 4 }); },
+  'jackdaw-spoon': k => { k.tube([[0, .02, 0], [.02, .2, .015], [0, .34, 0]], .011, '#c4ccd2', { seg: 6 }); k.ball(.058, '#d6dde2', { y: .4, sy: 1.35, sz: .32, seg: 12, rows: 8 }); k.ball(.02, '#c4ccd2', { y: .02, sz: .5, seg: 8, rows: 6 }); },
+  'paper-dart': k => { for (const s of [-1, 1]) k.slab([[0, 0], [s * .15, -.02], [0, .42]], .006, '#f1e8d0', { rx: Math.PI / 2 - .12, ry: s * .16, y: .16, z: -.2, bevel: 0 }); k.slab([[-.2, .16], [.22, .16], [-.2, .08]], .008, '#dccfae', { ry: Math.PI / 2, bevel: 0 }); },
+  'gilt-feather': k => { k.slab([[0, 0], [.09, .12], [.11, .3], [.02, .46], [-.06, .3], [-.05, .12]], .012, '#d8a83a', { bevel: .004 }); k.tube([[0, -.06, .006], [.01, .2, .012], [.02, .44, .006]], .009, '#8a6420', { seg: 5 }); },
+};
+V.parts.push({ name: 'aloft', on: new Map(), frame(dt, t) {
+  if (typeof gardenAloft !== 'function') return; let L = []; try { L = gardenAloft(t); } catch (e) { L = []; } const seen = new Set();
+  for (const P of L) { seen.add(P.key); let m = this.on.get(P.key); if (!m) { m = V.kitMesh('aloft' + P.id, ALOFT[P.id] || ALOFT['lost-ball']); m.position.set(P.x, P.h, P.y * ZS); m.scale.setScalar(.01); m.userData.ph = P.x * 3 + P.y; S.actors.add(m); this.on.set(P.key, m); } const s = m.scale.x + (1.15 - m.scale.x) * Math.min(1, dt * 5), q = t * 1.1 + m.userData.ph; m.scale.setScalar(s); m.position.y = P.h + .16 + Math.sin(q * 1.6) * .05; m.rotation.y = q; if (Math.random() < dt * 1.5) V.fx('glint', { x: P.x + (Math.random() - .5) * .3, y: m.position.y + .1 + Math.random() * .25, z: P.y * ZS + .1, n: 1 }); let got = false; try { got = gardenAloftTry(P); } catch (e) { got = false; } if (got) { this.on.delete(P.key); seen.delete(P.key); S.actors.remove(m); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); V.fx('glint', { x: P.x, y: P.h + .3, z: P.y * ZS, n: 10 }); V.play([V.fly(m, [P.x, P.h + .16, P.y * ZS], V.pocket(), { d: .55, arc: .5, spin: 9, s0: 1.15, s1: .4 })]); } }
+  for (const [k, m] of this.on) if (!seen.has(k)) { S.actors.remove(m); this.on.delete(k); }
+} });

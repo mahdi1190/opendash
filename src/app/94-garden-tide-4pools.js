@@ -117,7 +117,7 @@ function _gtqQuick(st, id) {
   const el = document.createElement('button'); el.type = 'button'; el.className = 'ga-prompt gt-quick'; el.innerHTML = '<kbd>E</kbd><span>Quick, scoop it up!</span>'; el.setAttribute('aria-label', 'Quick, scoop it up! (E)');
   box.appendChild(el);
   // (while it shows, it is the only prompt: the usual one and its chooser stand aside)
-  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick-on .ga-prompt:not(.gt-quick),.gt-quick-on .ga-choose{visibility:hidden}.gt-quick{z-index:7}'; document.head.appendChild(css); }
+  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick-on .ga-prompt:not(.gt-quick){visibility:hidden}.gt-quick{z-index:7}'; document.head.appendChild(css); }
   box.classList.add('gt-quick-on');
   const place = () => { const s = typeof _ghProject === 'function' ? _ghProject(_gw.px, _gw.py - 2.3) : null; if (s) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`; };
   place();

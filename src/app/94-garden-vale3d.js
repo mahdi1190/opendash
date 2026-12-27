@@ -46,7 +46,7 @@ window.GardenVale3D = (function () {
   function tags(at) { if (typeof gardenTagsFrame === 'function') gardenTagsFrame(st.host, at, V.stage.w, V.stage.h); }
   const roomHead = (k) => { const Q = k === 'me' ? _grm.me : _grm.m.get(k) || [..._grm.m.values()].find(q => q.w === k); return Q ? V.inside.overHead ? V.inside.overHead(Q.x, Q.y) : null : null; };
   /** Whatever stands between the camera and you melts away round you. */
-  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), q = V.project(_gw.px, _gw.py, .75), at = V.U.uHead.value, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - (typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing ? 1.9 : .9); H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
+  function hole() { const S = V.stage, H = V.U.uHole.value, px = S.r.getPixelRatio() * (S.quality || 1), at = V.U.uHead.value, up = typeof _tops !== 'undefined' && (_tops.on || _lp.r) ? at.y - V.height(_gw.px, _gw.py) : 0, q = V.project(_gw.px, _gw.py, .75 + up), use = typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing, d = S.camera.position.distanceTo(at), n = S.camera.near, f = S.camera.far, zz = d - (use ? 1.9 : .9); V.U.uHoleIn.value = use ? 9 : .1; H.set(q.x * px, (S.h - q.y) * px, (1 / n - 1 / zz) / (1 / n - 1 / f), 118 * px * 13 / Math.max(9, S.cam.dist)); }
   const boxOf = () => (st.s.box || st.host).getBoundingClientRect();
   function point(cx, cy) { const b = boxOf(); return V.point(cx - b.left, cy - b.top) || { x: _gw.px, y: _gw.py }; }
   function project(x, y, lift) { return V.project(x, y, (lift || 0) / 42); }
@@ -97,5 +97,9 @@ window.GardenVale3D = (function () {
     const row = w.drawingOf(h.kind === 'prop' ? 'prop:' + h.id : h.kind + ':' + h.id); if (row) { const r = { ...row.metadata, depth: row.depth, record: row }; return { ...r, uid: r.uid || (r.model && r.model.uid), prop: r.kind === 'prop' ? r.id : null, land: null, ground: !!(r.model && r.model.def && r.model.def.layer === 'ground'), node: row.node || null }; }
     return h.kind === 'prop' ? { kind: 'prop', id: h.id, prop: h.id, land: null, depth: 1e6, node: null } : { kind: h.kind, uid: h.id, id: h.id, prop: null, land: null, depth: 1e6, node: null };
   }
-  return { wanted, on, inside, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
+  /** The thing under a point on the page (a prop, a person, a pet), or null. */
+  function under(cx, cy) { const b = boxOf(), h = V.pick(cx - b.left, cy - b.top, V.actorBoxes()); return h && h.kind !== 'ground' ? h : null; }
+  /** Light up what a prompt is about (a row of gartActNearby), or nothing (src/vale3d/83-glow.js). */
+  function glow(r) { if (V && V.glow) V.glow(r); }
+  return { wanted, on, inside, under, glow, gfx: () => V && V.stage && V.stage.r ? V.gfx : null, roomPoint, roomHit, load, attach, detach, frame, sync, point, project, over, pick, act: (p, s) => { if (on()) V.act(p, s); }, status: () => ({ wanted: wanted(), on: on(), failed }) };
 })();

@@ -220,7 +220,7 @@ function gardenWayFriend(A, s, x, y) {
 function _m6WayAt(R, q) { if (R.m) return _m6Body(R, q); const e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); return { x: R.from.x + (R.to.x - R.from.x) * e, y: R.from.y + (R.to.y - R.from.y) * e }; }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (gardenLeapFrame(dt)) return true; const R = _m6.ride;
+  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
   if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;

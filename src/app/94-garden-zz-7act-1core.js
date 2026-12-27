@@ -232,6 +232,7 @@ function gartActTakenWords() {
 function gartActNearby() {
   if (typeof _gfg !== 'undefined' && _gfg.play) return [];   // (a game at the fair is on: its own strip says what to press)
   if (typeof _gw === 'undefined' || !_gw.on || _lp.r) return [];   // (in the air over something: 94-garden-zz-7leap.js)
+  if (typeof _tops !== 'undefined' && _tops.on) return gardenTopRows();   // (up on something: 94-garden-zz-7tops.js)
   const now = performance.now();
   if (!_ga.list || now - _ga.listT > 2500) { _ga.list = _gaStaticRows(); _ga.listT = now; }
   const px = _gw.px, py = _gw.py, d = (r) => Math.hypot(r.x - px, (r.y - py) * 1.3);
@@ -240,6 +241,7 @@ function gartActNearby() {
   if (typeof gardenLandActRows === 'function') rows.push(...gardenLandActRows(px, py));   /* a section for sale: its board (94-garden-lands-4signs.js) */
   if (typeof gardenRoomActRows === 'function') rows.push(...gardenRoomActRows(px, py));   // a way in to a side place beside you (94-garden-world-6doors.js)
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
+  if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
   if (typeof gardenPlayActRows === 'function') rows.push(...gardenPlayActRows(px, py).filter(r => !gartActTaken(r)));   // the things to play with (94-garden-zz-7act-5play.js)
   if (typeof gardenP3ActRows === 'function') rows.push(...gardenP3ActRows(px, py));   // (p3folk: sit with them at the supper, a parcel on your step, walk with someone, lend a hand: 94-garden-wonder-p3folk-0base.js)
@@ -262,11 +264,11 @@ function gartActNearby() {
   // the way you face counts too: what you walked up to comes before what is at your back (walking up to a log seat by a fire offered
   // "Warm your hands" for the fire behind you; in front of a bench, a nap under the tree beside it). Up to a cell for a thing right behind.
   const h = typeof _gmv !== 'undefined' && Number.isFinite(_gmv.h) ? _gmv.h * Math.PI / 180 : null;
-  const back = (r) => { if (h == null) return 0; const p = r.stand && r.src === 'tree' ? r.stand : r, vx = p.x - px, vy = p.y - py, n = Math.hypot(vx, vy); if (n < 0.35) return 0; return (1 - (Math.cos(h) * vx + Math.sin(h) * vy) / n) * 0.5; };
+  const back = (r) => { if (h == null) return 0; const p = r.stand && r.src === 'tree' ? r.stand : r, vx = p.x - px, vy = p.y - py, n = Math.hypot(vx, vy); if (n < 0.35) return 0; return (1 - (Math.cos(h) * vx + Math.sin(h) * vy) / n) * 0.75; };
   // and what is plainly behind you is not offered at all once you have turned your back on it (north of a log, facing north, it said
   // 'Sit on the log' for the log behind you): turn round and it is offered again. Right on top of it, or carrying, it still counts.
-  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (!r.down && back(r) > 0.82 && ds(r) > 0.55) rows.splice(i, 1); }
-  const score = new Map(); for (const r of rows) score.set(r, dsr(r) + (r.src === 'tree' ? 0.7 : 0) - (r.pri || 0) + back(r));
+  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (!r.down && back(r) > 1.23 && ds(r) > 0.55) rows.splice(i, 1); }
+  const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
   if (!rows.length) return _gaWaterRows(px, py);
   return rows;
@@ -276,8 +278,9 @@ function _gaPromptEl() {
   const box = _gw && _gw.box; if (!box) return null;
   if (_ga.el && _ga.el.isConnected && _ga.el.parentNode === box) return _ga.el;
   const el = document.createElement('button'); el.type = 'button'; el.className = 'ga-prompt'; el.hidden = true;
-  el.addEventListener('click', (ev) => { ev.stopPropagation(); if (_ga.near) gartActRun(_ga.near.act, _ga.near); });
-  el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+  // a click does it; a long press, or a press on the three dots, opens the ring of everything else here (94-garden-zz-7reach.js)
+  let t = null, held = false; el.addEventListener('click', (ev) => { ev.stopPropagation(); if (held) { held = false; return; } if (ev.target.closest('.gr-more') && gardenReachRing(true)) return; if (_ga.near) gartActRun(_ga.near.act, _ga.near); });
+  el.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); held = false; clearTimeout(t); t = setTimeout(() => { held = gardenReachRing(true); }, 380); }); for (const k of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(k, () => clearTimeout(t));
   box.appendChild(el); _ga.el = el; return el;
 }
 function _gaWords(r) { if (r.folk || r.b2 || r.house || r.run || r.tide) return r.words || ''; const row = GARDEN_ACTS[r.act]; if (!row) return ''; if (r.down) return 'Set it down'; if (r.boat && typeof gardenHas === 'function' && gardenHas('gear:rowing-boat') < 1) return 'Needs a rowing boat (the tackle shop)'; const v = row.verb; return /the |it$|a |under/.test(v) || !r.name ? v : r.act === 'sit' ? 'Sit on ' + r.name : v; }
@@ -295,52 +298,32 @@ function gartActFrame() {
   }
   if (!_ga.carry) _gaCarriedSweep(false);
   try { const B = typeof _gh !== 'undefined' && _gh.bubble; if (B) { if (!B._gaP) B._gaP = { x: _gw.px, y: _gw.py }; else if (Math.hypot(_gw.px - B._gaP.x, _gw.py - B._gaP.y) > 2.5) gardenBubbleClose(); } } catch (e) { /* no bubble */ }   // (round 6: a place's bubble closes when you walk off, not at the far side of the vale)
+  gardenReachFrame(now);
   if (now - _ga.t < 200) { if (_ga.near && _ga.el && !_ga.el.hidden) _gaPlace(); return; }
   _ga.t = now;
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;
   const busy = (_ga.cur && _ga.cur.doing) || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
   const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gartActNearby());
-  // one clear prompt: the best thing here (or the one you picked with Tab, while it is still in reach); the others in a small chooser below it
-  const near = opts.find(o => o.key === _ga.pickKey) || opts[0] || null;
+  // one clear prompt: what you point at or face; everything else here is in the ring (94-garden-zz-7reach.js)
+  if (_grx.ring) return;
+  const near = gardenReachPick(opts);
   _ga.opts = opts;
-  if (!near) { _ga.near = null; _ga.pickKey = null; el.hidden = true; _gaChooser(null); return; }
+  if (!near) { _ga.near = null; el.hidden = true; return; }
   // (the same thing can be somewhere else now: a basket a friend set down while this page was loading keeps its key, so the newest row is
   // always the prompt's, or it stayed over the old spot: critic, 21 Nov)
-  const same = !!_ga.near && _ga.near.key === near.key; _ga.near = near;
-  if (!same) { el.innerHTML = `<kbd>E</kbd><span>${esc(_gaWords(near))}</span>`; el.setAttribute('aria-label', _gaWords(near) + ' (E)'); }
-  el.hidden = false; _gaChooser(opts.length > 1 ? opts : null); _gaPlace();
+  const html = gardenReachHtml(near, opts), same = !!_ga.near && _ga.near.key === near.key && _ga.html === html, anew = !_ga.near || _ga.near.key !== near.key || el.hidden; _ga.near = near;
+  if (!same) { _ga.html = html; el.innerHTML = html; el.setAttribute('aria-label', _gaWords(near) + ' (E' + (opts.length > 1 ? '; hold E for ' + (opts.length - 1) + ' more' : '') + ')'); }
+  el.hidden = false; if (anew) { el.classList.remove('is-new'); void el.offsetWidth; el.classList.add('is-new'); } _gaPlace();
 }
-/** What is in reach, as choices: one per thing and move (the nearest of a bench's two places), the best first, at most four. */
-const GA_CHOICES = 4;
+/** What is in reach, as choices: one per thing and move (the nearest of a bench's two places), the best first. */
+const GA_CHOICES = 10;
 function _gaOptions(rows) {
   const out = [], seen = new Set();
   // (one choice per thing you would read: two stretches of the same wall both said "Lean on the wall and look out", in the prompt and
   // again under it; the nearest of the same words is the one)
   for (const r of rows) { const k = (r.src || '') + '|' + r.act, w = _gaWords(r); if (seen.has(k) || seen.has('w:' + w)) continue; seen.add(k); seen.add('w:' + w); out.push(r); if (out.length >= GA_CHOICES) break; }
   return out;
-}
-/** The small chooser under the prompt when several things are close: the others, each a button (a click does it); Tab makes the next one
- *  the prompt's. Nothing when there is only one. */
-function _gaChooser(opts) {
-  const box = _gw && _gw.box; if (!box) return;
-  let el = _ga.ch;
-  if (!opts) { if (el) el.hidden = true; _ga.chSig = ''; return; }
-  if (!el || !el.isConnected || el.parentNode !== box) {
-    el = document.createElement('div'); el.className = 'ga-choose'; el.hidden = true; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Other things to do here');
-    el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
-    el.addEventListener('click', (ev) => { ev.stopPropagation(); const b = ev.target.closest('button[data-k]'); const o = b && (_ga.opts || []).find(q => q.key === b.dataset.k); if (o) { _ga.pickKey = null; gartActRun(o.act, o); } });
-    box.appendChild(el); _ga.ch = el;
-  }
-  const others = opts.filter(o => !_ga.near || o.key !== _ga.near.key), sig = (_ga.near ? _ga.near.key : '') + '|' + others.map(o => o.key).join(',');
-  if (sig !== _ga.chSig) { _ga.chSig = sig; el.innerHTML = `<span class="ga-ch-tip"><kbd>Tab</kbd> or pick:</span>` + others.map(o => `<button type="button" data-k="${esc(o.key)}">${esc(_gaWords(o))}</button>`).join(''); }
-  el.hidden = false;
-}
-/** Tab: the next thing in reach becomes the prompt's. Returns true when there was a choice to make. */
-function gartActCycle(back) {
-  const opts = _ga.opts || []; if (opts.length < 2 || !_ga.near || (_ga.cur && _ga.cur.doing)) return false;
-  const i = Math.max(0, opts.findIndex(o => o.key === _ga.near.key)), n = opts[(i + (back ? opts.length - 1 : 1)) % opts.length];
-  _ga.pickKey = n.key; _ga.t = 0; gartActFrame(); return true;
 }
 /** How far over its foot a small thing's picture reaches, in cells, and a little gap: the 'Pick it up' prompt sits just over the thing as drawn
  *  (fix loop 1, 21 Nov 2026: a cell over its foot put it at the chest of whoever stood behind the basket, and it read as theirs). Measured
@@ -366,22 +349,12 @@ function _gaPlace() {
   // never under the garden's own messages strip at the top (a welcome, a find): below it, and above the thing's foot at most
   // (n-move) the page's sizes are read at most every 600 ms (and when the prompt's words change), not every frame: reading them right after
   // the last frame moved the prompt forced the page to lay itself out again, 7-20 ms of every walking frame with a prompt showing
-  const now = performance.now(), G = _ga.geo && now - _ga.geo.t < 600 && _ga.geo.key === r.key + '|' + (_ga.opts ? _ga.opts.length : 0) && _ga.geo.ch === !!(_ga.ch && !_ga.ch.hidden) ? _ga.geo : null;
-  const geo = G || (_ga.geo = { t: now, key: r.key + '|' + (_ga.opts ? _ga.opts.length : 0), ch: !!(_ga.ch && !_ga.ch.hidden), floor: null, ph: 0, chh: 0 });
+  const now = performance.now(), G = _ga.geo && now - _ga.geo.t < 600 && _ga.geo.key === r.key + '|' + (_ga.opts ? _ga.opts.length : 0) ? _ga.geo : null;
+  const geo = G || (_ga.geo = { t: now, key: r.key + '|' + (_ga.opts ? _ga.opts.length : 0), floor: null });
   let y = s.y; try { if (geo.floor == null) { const m = _gw.box.querySelector('.gd-msgs'), mb = m && m.childElementCount ? m.getBoundingClientRect() : null, bb = mb ? _gw.box.getBoundingClientRect() : null; geo.floor = mb && mb.height ? mb.bottom - bb.top + 34 : 40; }  /* (no messages showing: nothing to read) */ const floor = geo.floor; if (y < floor) { const foot = _ghProject(r.x, r.y); y = Math.min(Math.max(y, floor), foot ? foot.y - 6 : y); } } catch (e) { /* as it was */ }
   // (polish: clear of the HUD and of a catch held up for a moment; the one placer for everything floating, 94-garden-polish-0float.js)
   if (typeof gardenFloatPrompt === 'function') { try { const P = gardenFloatPrompt(el, s.x, y, r, geo); if (P) { s.x = P.x; y = P.y; } } catch (e) { /* its own spot */ } }
   el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
-  // the chooser stacked on top of the prompt, up in the air with it: under the prompt it lay over the thing and a friend sat on it, under
-  // your feet over your own legs and the seat (round 2 of the seats). Kept inside the garden's box; if there is no room above, under it.
-  if (_ga.ch && !_ga.ch.hidden) {
-    // (the two heights come from a ResizeObserver, which is told them after the page lays itself out: no layout forced here)
-    if (!_ga.ro && typeof ResizeObserver === 'function') { _ga.hts = new WeakMap(); _ga.ro = new ResizeObserver(es => { for (const e of es) _ga.hts.set(e.target, e.target.offsetHeight || e.contentRect.height); }); }
-    if (_ga.ro && !el._gaRo) { el._gaRo = 1; _ga.ro.observe(el); } if (_ga.ro && !_ga.ch._gaRo) { _ga.ch._gaRo = 1; _ga.ro.observe(_ga.ch); }
-    const ph = (_ga.hts && _ga.hts.get(el)) || (_ga.ro ? 30 : el.offsetHeight || 30), ch = (_ga.hts && _ga.hts.get(_ga.ch)) || (_ga.ro ? 26 : _ga.ch.offsetHeight || 26), top = Math.round(y) - ph - 5 - ch;
-    const yy = top >= 4 ? top : Math.round(y) + 6;
-    _ga.ch.style.transform = `translate(${Math.round(s.x)}px, ${yy}px) translate(-50%, 0)`;
-  }
 }
 /** E or Space: the prompt's action, if one is showing. Returns true when it did something. */
 function gartActInteract() {
@@ -521,7 +494,7 @@ function _gaStart(cur) {
   if (!row.hold) cur.endT = setTimeout(over, (_gaMotion() ? row.ms : 1200) + 60);
   if (row.nap) cur.endT = setTimeout(() => { if (_ga.cur === cur) { gartActStop(true); try { gardenToast('You wake up with a stretch.'); } catch (e) { /* fine */ } } }, row.nap);
   if (_ga.el) _ga.el.hidden = true;
-  _ga.pickKey = null; _gaChooser(null);
+  _grx.held = null;
 }
 /** One action straight into the next, in the same place (up the trunk, then turn and sit on the branch). */
 function _gaThen(id, prev) {

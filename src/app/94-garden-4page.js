@@ -447,7 +447,7 @@ function _gdpHover(ev) {
   }
   // a pet under the pointer: a click pats it (97-pets-7roam.js takes the click)
   const petVisual = gardenWorldVisualPick(ev);
-  if (ev.target.closest && ev.target.closest('.ptw') || petVisual && petVisual.node.closest('.ptw')) { gameCursor(box, 'hand'); box.dataset.hover = ''; _gdpHighlight(null); gardenHoverCardHide(); if (status) status.hidden = true; return; }
+  if (ev.target.closest && ev.target.closest('.ptw') || petVisual && petVisual.node && petVisual.node.closest('.ptw')) { gameCursor(box, 'hand'); box.dataset.hover = ''; _gdpHighlight(null); gardenHoverCardHide(); if (status) status.hidden = true; return; }
   const I = _gdpIntent(ev, m, it, cell);
   _gdp.hoverSprite = I.sprite || null;
   gameCursor(box, I.cur);

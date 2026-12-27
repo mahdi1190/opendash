@@ -131,8 +131,8 @@ function gardenFloatPrompt(el, x, y, r, geo) {
   const box = typeof _gw !== 'undefined' ? _gw.box : null; if (!box || !el) return null;
   if (geo && geo.gfl !== geo.t) { geo.gfl = geo.t; gardenFloatHud(box, true); }
   const A = gardenFloatAvoid(box), S = typeof _gwSize === 'function' ? _gwSize() : null; if (!S || !S.w) return null;
-  const ch = typeof _ga !== 'undefined' && _ga.ch && !_ga.ch.hidden ? _ga.ch : null, ps = _gflSize(el), cs = ch ? _gflSize(ch) : null;
-  const w = Math.max(ps.w, cs ? cs.w : 0), h = ps.h + (cs ? cs.h + 5 : 0);
+  const ps = _gflSize(el);
+  const w = ps.w, h = ps.h;
   const foot = r && typeof _ghProject === 'function' ? _ghProject(r.x, r.y) : null, M = _gflP.more;
   M[0] = x - w / 2; M[1] = foot ? foot.y + 8 : y + 8;
   const B = _gflP.bound; B.x1 = S.w - 2; B.y1 = S.h - 2;

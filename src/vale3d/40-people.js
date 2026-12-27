@@ -46,6 +46,8 @@ V.BKit = BKit; V.PATS = PATS;
 
 /* ---------- the body's own surface: carved planes, warm skin, woven patterns, brushed hair ---------- */
 const PAT_GLSL = `
+/* (the grain up close: eased between the picture's dots, or their square grid shows as a tartan on a face) */
+float soft2(vec2 p){ vec2 q = p * vec2(textureSize(tNoise, 0)) - .5, i = floor(q), f = q - i; f = f * f * f * (f * (f * 6. - 15.) + 10.); return n2((i + f + .5) / vec2(textureSize(tNoise, 0))); }
 varying vec4 vPat; varying vec3 vC2; varying vec3 vBp; varying float vGlow;
 float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float aa(float d, float w){ return smoothstep(-w, w, d); }
@@ -77,7 +79,7 @@ vec3 weave(vec3 a, vec3 b, vec2 p, int id, vec3 bp){
 mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'body', noSnow: true, rim: .34, uniforms: {},
   vDecl: 'attribute float glow; attribute vec4 aPat; attribute vec3 aC2; varying vec4 vPat; varying vec3 vC2; varying vec3 vBp; varying float vGlow;', vBegin: 'vGlow = glow; vPat = aPat; vC2 = aC2; vBp = position;', fDecl: PAT_GLSL,
   fColor: `int pId = int(vPat.z + .5), tId = int(vPat.w + .5); if (pId > 0) diffuseColor.rgb = weave(diffuseColor.rgb, vC2, vPat.xy, pId, vBp);
-    { float gr = n2(vec2(vBp.x * 2.3 + vBp.z * 1.9, vBp.y * .33)); diffuseColor.rgb *= tId == 4 ? .965 + .07 * gr : .9 + .2 * gr;
+    { vec2 gw = vec2(n1(vBp.xy * .37 + vBp.z * .21), n1(vBp.yz * .41 + vBp.x * .17)) - .5; float gr = soft2(vec2(vBp.x * 2.3 + vBp.z * 1.9 + gw.x * .5, vBp.y * .42 + (vBp.x - vBp.z) * .3 + gw.y * .5)); diffuseColor.rgb *= tId == 4 ? .965 + .07 * gr : .9 + .2 * gr;
       if (tId == 1) { float fw = fwidth(vPat.y) * 3.; float k = abs(fract(vPat.y * 3. + abs(fract(vPat.x * 2.) - .5)) - .5) * 2.; diffuseColor.rgb *= 1. - .3 * smoothstep(.45, 1., k) * clamp(1.4 - fw * 2., 0., 1.); }
       if (tId == 2) diffuseColor.rgb *= .93 + .12 * step(.5, fract((vPat.x + vPat.y) * 3.)) * clamp(1.2 - fwidth(vPat.y) * 6., 0., 1.);
       if (tId == 3) { float s = n2(vec2(vPat.x * .043, vPat.y * .06 + vPat.x * .001)); float k = abs(fract(vPat.x * .9) - .5) * 2.; diffuseColor.rgb *= .62 + .68 * s - .16 * smoothstep(.6, 1., k); }
@@ -138,7 +140,7 @@ class Actor {
     }
     this.stood = sp > .12 || P !== POSES.idle || Math.abs(this.tr || 0) > .8 ? 0 : (this.stood || 0) + dt;
     if (mv < .99) { const k = 1 - mv; A.tx += breath * .012 * k; A.aLz += breath * .012 * k; A.aRz -= breath * .012 * k; if (P === POSES.idle) this._idle(A, T, k); if (Math.abs(this.tr) > .8 && !P.still) { const q = Math.sin(this.ph), n = clamp(Math.abs(this.tr) / 4, 0, 1) * k; A.lLx -= Math.max(0, q) * .4 * n; A.sL += Math.max(0, q) * .75 * n; A.lRx -= Math.max(0, -q) * .4 * n; A.sR += Math.max(0, -q) * .75 * n; } }
-    if (P.f) P.f(A, T, this, s); if (s.look) A.hy += clamp(s.look, -1.1, 1.1); A.hy += clamp(d * .5, -.6, .6); A.tx += this.push * (P.still ? 0 : 1); A.hx -= this.push * .6;
+    if (P.f) P.f(A, T, this, s); if (this.gs) this._gesture(A, dt, T, s, P); if (s.look) A.hy += clamp(s.look, -1.1, 1.1); A.hy += clamp(d * .5, -.6, .6); A.tx += this.push * (P.still ? 0 : 1); A.hx -= this.push * .6;
     const C = this.cur || (this.cur = Object.assign({}, A)), k = 1 - Math.exp(-dt * lerp(P.quick ? 14 : 5, P.quick || 42, this.mix * this.mix)); for (const n of AKEYS) C[n] += (A[n] - C[n]) * k;
     // the lowest heel, toe or knee stands on the ground; the hips follow from that
     const own = C.flat, leg = (l, sh, kk, lz) => { const a = C.lLx * 0 + l + C.hipRx, b = a + sh, w = lerp(b + kk, kk, own), cw = Math.cos(w) * m.ft, sw = Math.sin(w); return Math.max(m.t1 * Math.cos(a) * Math.cos(lz) + .035, (m.t1 * Math.cos(a) + m.t2 * Math.cos(b)) * Math.cos(lz) + Math.max(cw + (o.toe || .1) * sw, cw - .045 * sw)); }, up = Math.max(leg(C.lLx, C.sL, C.kL, C.lLz + C.hipRz), leg(C.lRx, C.sR, C.kR, C.lRz + C.hipRz));
@@ -151,6 +153,14 @@ class Actor {
     // cloth, hair and bags arrive a little late
     const vy = (J.hip.position.y - (this.hy0 == null ? J.hip.position.y : this.hy0)) / Math.max(dt, .004); this.hy0 = J.hip.position.y; for (const l of this.lags) { const lean = C.hipRx + C.tx + (l.to === 'head' ? C.hx : 0), side = C.hipRz + C.tz + (l.to === 'head' ? C.hz : 0), gx = clamp(sp * l.gain * (1 + .25 * Math.sin(this.ph * 2 + 1) * mv) - vy * .16 - lean * .75 + Math.sin(t * 2.3 + this.seed) * .03 * (1 + (l.wind || 0) * 4), -l.in, l.up), gz = clamp(-this.tr * .07 * l.side * 2 - side * .75 + Math.sin(this.ph) * .07 * mv * l.side * 2, -.7, .7); const h = Math.min(dt, .033); l.vx += ((gx - l.x) * l.k - l.vx * l.d) * h; l.vz += ((gz - l.z) * l.k - l.vz * l.d) * h; l.x += l.vx * h; l.z += l.vz * h; l.j.rotation.set(clamp(l.x, -l.in * 1.3, l.up * 1.2), 0, l.z); }
     for (const n of 'LR') { const h = this.held[n]; if (h && h.userData.tick) h.userData.tick(this, t); if (h && h.userData.hang) { _q.copy(J.hip.quaternion).multiply(J.torso.quaternion).multiply(J['arm' + n].quaternion).multiply(J['fore' + n].quaternion).multiply(J['hand' + n].quaternion).invert(); h.userData.hang === 2 ? _e.set(this.wrist && n === 'R' ? this.wrist : 0, 0, 0) : _e.set(-sp * .05 + Math.sin(this.ph * 2) * .12 * mv + Math.sin(T * 1.6) * .03, 0, Math.sin(this.ph) * .1 * mv); h.quaternion.copy(_q).multiply(_hq.setFromEuler(_e)); } }
+  }
+  /** A move of the arms and head alone, laid over whatever the rest of them is doing (a wave from a bench, a cheer on the run). */
+  gesture(id, d) { const P = POSES[id]; if (!P) return false; this.gs = { P, t: 0, d: d || (P.once ? P.d : 2.2) }; if (P.ex) { this.ex = P.ex; this.exT = this.gs.d; } return true; }
+  _gesture(A, dt, T, s, P0) {
+    const G = this.gs; G.t += dt; if (G.t > G.d || G.P === P0) { this.gs = null; return; } const k = sstep(0, .22, G.t) * sstep(G.d, G.d - .3, G.t), pt = this.pt, O = Object.assign(_O, BASE); this.pt = G.t; G.P.f(O, T, this, s); this.pt = pt; const low = P0.still && A.tx > .5 ? .2 : 1;
+    const one = Math.abs(O.aLx - BASE.aLx) < .06 && Math.abs(O.fL - BASE.fL) < .06, swap = one && this.held.R && !this.held.L;   // (a full right hand: the left one does it)
+    if (swap) for (const [n, q] of [['aLx', O.aRx], ['aLy', -O.aRy], ['aLz', -O.aRz], ['fL', O.fR], ['wL', O.wR], ['vL', -O.vR], ['gL', O.gR]]) A[n] += (q - A[n]) * k; else for (const n of one ? ['aRx', 'aRy', 'aRz', 'fR', 'wR', 'vR', 'gR'] : ['aLx', 'aLy', 'aLz', 'fL', 'wL', 'vL', 'gL', 'aRx', 'aRy', 'aRz', 'fR', 'wR', 'vR', 'gR']) A[n] += (O[n] - A[n]) * k;
+    for (const n of ['hx', 'hy', 'hz']) A[n] += (O[n] - A[n]) * k * .8; for (const n of ['tx', 'ty', 'tz']) A[n] += O[n] * k * .6 * low;
   }
   /** Standing about, with a mind elsewhere: every few seconds one small habit. */
   _idle(A, T, k) {
@@ -180,7 +190,7 @@ V.decks = []; V.stand = (x, y) => { let h = V.height(x, y); for (const d of V.de
 function reach(A, a, n, p, e) {
   const m = a.m, s = n === 'L' ? 1 : -1, al = m.al, x = (p[0] - s * .122) * al + (p[0] === 0 ? 0 : 0), y = (p[1] - .325) * al, z = p[2] * al; e = e == null ? s * .16 : e; const D = clamp(Math.hypot(x, y, z), Math.abs(m.l1 - m.l2) + .02, m.l1 + m.l2 - .002), q = D / (Math.hypot(x, y, z) || 1), X = x * q, Y = y * q, Zz = z * q, cf = clamp((D * D - m.l1 * m.l1 - m.l2 * m.l2) / (2 * m.l1 * m.l2), -1, 1), f = Math.acos(cf), g = m.l1 + m.l2 * cf, b = m.l2 * Math.sin(f), w = g * Math.cos(e), r = Math.hypot(w, b), pch = Math.atan2(b, w) - Math.acos(clamp(-Y / r, -1, 1)), zz = -w * Math.sin(pch) + b * Math.cos(pch), xx = g * Math.sin(e); let yw = Math.atan2(X, Zz) - Math.atan2(xx, zz); yw = Math.atan2(Math.sin(yw), Math.cos(yw)); A['a' + n + 'x'] = pch; A['a' + n + 'y'] = yw; A['a' + n + 'z'] = e; A['f' + n] = -f;
 }
-V.reach = reach; const _T = Object.assign({}, BASE);
+V.reach = reach; const _T = Object.assign({}, BASE), _O = Object.assign({}, BASE);
 /** Lay part of a pose over another, k of the way. */
 function mixIn(A, a, k, q) { if (k <= 0) return; Object.assign(_T, A); for (const n in q) if (n !== 'L' && n !== 'R' && n !== 'eL' && n !== 'eR') _T[n] = (n in BASE ? A[n] : 0) + q[n]; if (q.L) reach(_T, a, 'L', q.L, q.eL); if (q.R) reach(_T, a, 'R', q.R, q.eR); for (const n of AKEYS) A[n] += (_T[n] - A[n]) * k; }
 /** One moment of a pose: its numbers set outright, hands sent to their places. */
@@ -306,6 +316,8 @@ pose('shrug', { ex: 'sad', set: {}, f(A, t, a) { const k = sstep(0, .28, a.pt) *
 pose('think', { ex: 'wary', set: { R: [-.035, .375, .135], eR: -.55, L: [-.04, .19, .12], eL: .4, gR: .75, hx: .12, hz: -.09 }, f(A, t) { A.hy = sin(t * .5) * .25; A.fR += sin(t * 5) * .025; A.kL = -pos(sin(t * .7)) * pos(sin(t * 10)) * .3; } });
 pose('cold', { ex: 'fear', set: { R: [.075, .22, .11], L: [-.075, .24, .125], eR: -.4, eL: .4, tx: .16, hx: .14, lLx: -.12, lRx: -.12, sL: .24, sR: .24, lLz: -.05, lRz: .05 }, f(A, t) { const q = sin(t * 38) * .012; A.tz = q; A.hz = -q * 1.4; A.aLx += sin(t * 7) * .05; A.aRx -= sin(t * 7) * .05; } });
 pose('hot', { ex: 'effort', set: { tx: .1, hx: -.12, L: [.09, .02, .12] }, f(A, t, a) { if (sin(t * .8) > .1) { reach(A, a, 'R', [-.07, .4 + sin(t * 12) * .02, .19], -.55); A.vR = sin(t * 12) * .6; A.gR = 0; } else reach(A, a, 'R', [-.03 + sin(t * 3) * .04, .53, .13], -1); A.tx += sin(t * 3.4) * .03; } });
+pose('balance', { ex: 'open', gait(A, f, k) { A.hipRz *= .4; const q = Math.sin(f); A.lLz = -.05 * k; A.lRz = .05 * k; A.tz = q * .1 * k; }, f(A, t, a) { const w = sin(t * 1.9) * .16 + sin(t * 3.3) * .07, m = clamp(a.sp, 0, 1); A.aLx = A.aRx = -.08; A.aLy = A.aRy = 0; A.aLz = 1.32 + w; A.aRz = -1.32 + w; A.fL = A.fR = -.18; A.wL = A.wR = 0; A.tz += w * .45; A.hz -= w * .5; A.hipX += w * .05; A.hx += .16 * (1 - m * .4); if (m < .3) { A.lLx = -.1; A.lRx = .1; A.sL = A.sR = .16; } } });
+pose('oneleg', { still: 1, ex: 'effort', set: {}, f(A, t) { const w = sin(t * 1.7) * .18 + sin(t * 3.9) * .08; A.aLz = 1.45 + w; A.aRz = -1.45 + w; A.aLx = A.aRx = -.1; A.fL = -.25 + w; A.fR = -.25 - w; A.lRx = -1.05 + w * .3; A.sR = 1.75; A.lRz = -.12; A.sL = .14 + pos(w) * .3; A.tz = w * .6; A.hipRz = -w * .25; A.hz = -w * .7; A.hipX = -.03 + w * .06; } });
 pose('skate', { ex: 'open', gait(A, f, k) { A.kL = A.kR = 0; }, f(A, t, a) { const q = sin(a.ph * .42); A.tx = .24; A.hx = -.2; A.lLx = q > 0 ? -.35 : .6 * -q; A.lRx = q > 0 ? .6 * q : -.35; A.lLz = q < 0 ? .34 * -q : 0; A.lRz = q > 0 ? -.34 * q : 0; A.sL = q > 0 ? .6 : .25; A.sR = q > 0 ? .25 : .6; A.aLx = q * .8; A.aRx = -q * .8; A.aLz = .5; A.aRz = -.5; A.fL = A.fR = -.45; A.tz = q * .12; A.hipRz = -q * .05; } });
 pose('sledge', { still: 1, ex: 'laugh', set: { air: 1, lLx: -1.5, lRx: -1.5, sL: .2, sR: .2, lLz: .12, lRz: -.12, R: [-.07, .1, .32], L: [.07, .1, .32] }, f(A, t, a) { A.hipY = .185 - a.o.leg; A.tx = -.2 + sin(t * 2) * .06; A.tz = sin(t * 2.7) * .1; A.bob = abs(sin(t * 9)) * .012; } });
 /* a village with something wrong in it */

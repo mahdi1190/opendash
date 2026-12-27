@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
-const OPENING = /^85/, SHARED = /^(00|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
+const OPENING = /^85/, SHARED = /^(00|05|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
 const kept = {};
 
 async function script(name, wants, wrap) {

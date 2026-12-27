@@ -83,7 +83,7 @@ vec4 groundCol(vec2 p, out float grass, out float rough){
 V.GLSL_GROUND = GLSL_GROUND;
 
 function groundMesh(group) {
-  const mat = patch(new THREE.MeshLambertMaterial(), { key: 'ground', noRim: true, noSnow: true, vDecl: 'uniform sampler2D tHeight; uniform vec4 uMap; float landY(vec2 p){ return texture2D(tHeight, (p - uMap.xy) * uMap.zw).r; }\n',
+  const mat = patch(new THREE.MeshLambertMaterial(), { key: 'ground', noPick: true, noRim: true, noSnow: true, vDecl: 'uniform sampler2D tHeight; uniform vec4 uMap; float landY(vec2 p){ return texture2D(tHeight, (p - uMap.xy) * uMap.zw).r; }\n',
     vNormal: 'vec2 gw = position.xz + modelMatrix[3].xz; objectNormal = normalize(vec3((landY(gw - vec2(.25, 0.)) - landY(gw + vec2(.25, 0.))) * 2., 1., (landY(gw - vec2(0., .2)) - landY(gw + vec2(0., .2))) * 2.5));', vBegin: 'transformed.y = landY(position.xz + modelMatrix[3].xz) + position.y * 1.4;', fDecl: GLSL_GROUND, fColor: `
     float gg, gr; vec4 gc = groundCol(vWp.xz, gg, gr); vec3 nn = normalize(vWn);
     float steep = smoothstep(.66, .46, nn.y + (n2(vWp.xz * .3) - .5) * .12); if (steep > .001) gc.rgb = mix(gc.rgb, rockCol(vec2(vWp.x + vWp.y * .3, vWp.z - vWp.y * 1.2) * vec2(.095, .15), vWp.xz + vWp.y * .5, vWp.y * 1.1 + .013), steep);
@@ -92,38 +92,42 @@ function groundMesh(group) {
     gc.rgb = mix(gc.rgb, snow, sn); gc.rgb *= 1. - uWet * .22 * (1. - sn); diffuseColor.rgb = gc.rgb;` });
   // 16 by 16 pieces of one flat sheet, each lifted into its own hills by the card; the far ones coarser, with a hem hanging down so no crack shows
   const P = 16, side = LS / P, sheet = (n) => { const st = side / n, m = n + 3, pos = new Float32Array(m * m * 3), ix = new Uint32Array((m - 1) * (m - 1) * 6); let k = 0; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const q = (j * m + i) * 3, a = clamp(i - 1, 0, n), b = clamp(j - 1, 0, n); pos[q] = (a - n / 2) * st; pos[q + 1] = a !== i - 1 || b !== j - 1 ? -1 : 0; pos[q + 2] = (b - n / 2) * st * ZS; } for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const p = j * m + i, q = p + m; ix[k++] = p; ix[k++] = q; ix[k++] = p + 1; ix[k++] = p + 1; ix[k++] = q; ix[k++] = q + 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).fill(1), 3)); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g; };
-  const near = sheet(HN / P), mid = sheet(HN / P / 2), far = sheet(12); L.pieces = []; const step = HN / P;
+  const near = sheet(HN / P), mid = sheet(HN / P / 2); L.pieces = []; const step = HN / P;
   for (let b = 0; b < P; b++) for (let a = 0; a < P; a++) { let lo = 1e9, hi = -1e9; for (let j = b * step; j < (b + 1) * step; j += 5) for (let i = a * step; i < (a + 1) * step; i += 5) { const h = L.height[j * HN + i]; if (h < lo) lo = h; if (h > hi) hi = h; } const m = new THREE.Mesh(mid, mat), x = L0 + (a + .5) * side, z = (L0 + (b + .5) * side) * ZS; m.position.set(x, 0, z); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.receiveShadow = true; m.frustumCulled = false; group.add(m); L.pieces.push({ m, x, z, box: new THREE.Box3(new THREE.Vector3(x - side / 2 - .1, lo - 1.6, z - side * ZS / 2 - .1), new THREE.Vector3(x + side / 2 + .1, hi + .6, z + side * ZS / 2 + .1)) }); }
-  L.sheets = [near, mid, far];
+  L.sheets = [near, mid];
   L.mat = mat;
 }
 
-/* ---------- grass: blades in a patch that travels with you; each one looks up its own ground ---------- */
+/* ---------- grass: three patches, one inside the other, that travel with you; each blade has one place in the world and keeps it, however near or far the camera is ---------- */
 /** Ground something stands on for a while (the fair): no blade grows through it. [middle x, z, half width, half depth, how far in front no bush or flower stands either], V.clearing(rows) sets them all. */
 U.uClear = { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }; U.uClearN = { value: 0 }; V.clearings = [];
 V.clearing = (rows) => { V.clearings = rows; U.uClearN.value = Math.min(16, rows.length); for (let i = 0; i < U.uClearN.value; i++) U.uClear.value[i].set(...rows[i]); if (V.strewAgain) V.strewAgain(); };
 V.cleared = (x, z) => { for (const c of V.clearings) if (Math.abs(x - c[0]) < c[2] + (c[4] ? .45 : .12) && z > c[1] - c[3] - .12 && z < c[1] + c[3] + .12 + (c[4] || 0)) return true; return false; };
-function grassMesh(group, count) {
+const GRASS = [[36, 30, 38000], [66, 58, 44000], [132, 120, 48000]];   // (east, south, blades) from the feet outwards
+function grassMesh(group) {
+  const count = Math.ceil(48000 * 1.7);
   const g = new THREE.InstancedBufferGeometry(), R = rng('grass'), P = [], B = [], I = [];
   for (let b = 0; b < 5; b++) { const an = b / 5 * 6.283 + R() * .9, r = .03 + R() * .05, q = P.length / 3, h = .62 + R() * .5, ln = .16 + R() * .34; for (const [u, v] of [[-1, 0], [1, 0], [-.78, .45], [.78, .45], [0, 1]]) { P.push(u, v, 0); B.push(an, r, h, ln); } I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3, q + 2, q + 3, q + 4); }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('blade', new THREE.BufferAttribute(new Float32Array(B), 4)); g.setIndex(I);
   const s = new Float32Array(count * 4); for (let i = 0; i < count; i++) { const cl = R(); s[i * 4] = R(); s[i * 4 + 1] = R(); s[i * 4 + 2] = R(); s[i * 4 + 3] = cl; } g.setAttribute('seed', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = count;
-  const uArea = { value: new THREE.Vector2(46, 34) };
-  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, fog: true, uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), U, { uArea }),
+  const uWide = L.grassWide = { value: 1 }; L.grass3 = [];
+  const mat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, fog: true, uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), U, { uWide }),
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform vec3 uFocus; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow; varying vec3 vLamp; uniform vec3 uFocus; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
       void main(){
         vec2 o = uFocus.xz + vec2(0., -uArea.y * .14), p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;
-        float gr, ro; vec4 gc = groundCol(p, gr, ro); vec4 hw = texture2D(tHeight, mapUv(p)); vec4 mb = texture2D(tMaskB, mapUv(p));
-        float tall = n1(p * .05 + .1), keep = step(.35 + seed.w * .5, gr) * step(hw.g - .02, hw.r); vec2 e = abs(p - o) / (uArea * .5); keep *= 1. - smoothstep(.86, 1., max(e.x, e.y));
+        vec4 hw = texture2D(tHeight, mapUv(p)); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.); vec2 e = abs(p - o) / (uArea * .5); float near = (1. - smoothstep(.72, 1., max(e.x, e.y))) * uShow;
+        if (near < .01 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) { gl_Position = vec4(2., 2., 2., 1.); return; }   // (off the picture: nothing more is worked out)
+        float gr, ro; vec4 gc = groundCol(p, gr, ro); vec4 mb = texture2D(tMaskB, mapUv(p));
+        float tall = n1(p * .05 + .1), keep = step(.35 + seed.w * .5, gr) * near;
         for (int i = 0; i < 16; i++) { if (i >= uClearN) break; vec2 cq = abs(p - uClear[i].xy) - uClear[i].zw; keep *= step(0., max(cq.x, cq.y)); }
-        keep *= 1. - uSnow * step(.2, seed.z); float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
-        float w = .013 + .008 * seed.z, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
+        keep *= 1. - uSnow * step(.4 * smoothstep(.55, .75, n1(p * .06 + .3)), seed.z); float h = (.13 + .13 * seed.z + .3 * smoothstep(.5, .82, tall)) * blade.z * keep; float a = seed.w * 6.283 + blade.x; vec2 dir = vec2(cos(a), sin(a));
+        float w = (.013 + .008 * seed.z) * uWide, k = position.y; vec3 wp = vec3(p.x + dir.x * blade.y, hw.r - .02, p.y + dir.y * blade.y);
         float gust = n1(p * .03 + uTime * .06 * uWind) - .35; vec2 bend = uWind * (gust * 1.5 * uGust + .1 * sin(uTime * 2.3 + seed.x * 40.)) + dir * blade.w * 2.2; vec2 away = p - uHead.xz; float nr = 1. - smoothstep(.1, .55, length(away)); bend += normalize(away + 1e-4) * nr * 1.4;
         wp.xz += vec2(dir.y, -dir.x) * position.x * w; wp.xz += bend * k * k * h * .9; wp.y += h * k * (1. - .35 * min(1., dot(bend, bend)));
-        vec3 tip = mix(gc.rgb * 1.3 + vec3(.02,.03,.0), uGrassTip, .16 + .34 * seed.z); vC = mix(gc.rgb * .7, tip, k * (.75 + .25 * seed.y)); vC = mix(vC, vec3(.93,.96,1.), uSnow * smoothstep(.35, 1., k) * .8); vK = k; vWp = wp;
+        vec3 tip = mix(gc.rgb * 1.3 + vec3(.02,.03,.0), uGrassTip, .16 + .34 * seed.z); vC = mix(gc.rgb * .7, tip, k * (.75 + .25 * seed.y)); vC = mix(vC, mix(vec3(.62,.56,.42), vec3(.93,.96,1.), smoothstep(.2, .9, k)), uSnow * .85); vK = k; vWp = wp; vLamp = lampLit(wp, vec3(0., 1., 0.), .6);
         vec3 transformedNormal = normalize(normalMatrix * vec3(0., 1., 0.)); vec4 worldPosition = vec4(wp, 1.);
         #include <shadowmap_vertex>
         vec4 mvPosition = viewMatrix * worldPosition; vVp = mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
@@ -135,8 +139,8 @@ function grassMesh(group, count) {
       #include <lights_pars_begin>
       #include <shadowmap_pars_fragment>
       #include <shadowmask_pars_fragment>
-      ${GLSL_COMMON} varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp;
-      void main(){ float sh = getShadowMask(); vec3 li = ambientLightColor;
+      ${GLSL_COMMON} varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vLamp;
+      void main(){ float sh = getShadowMask(); vec3 li = ambientLightColor + vLamp;
         #if NUM_HEMI_LIGHTS > 0
           li += mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 1.);
         #endif
@@ -151,7 +155,8 @@ function grassMesh(group, count) {
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
-  const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.receiveShadow = true; group.add(m); L.grass = m; L.grassArea = uArea; return m;
+  GRASS.forEach(([w, d, n], i) => { const gg = i ? new THREE.InstancedBufferGeometry() : g; if (i) { gg.setIndex(g.index); for (const k of ['position', 'blade', 'seed']) gg.setAttribute(k, g.attributes[k]); } const mm = i ? mat.clone() : mat; mm.uniforms = Object.assign({}, mat.uniforms, { uArea: { value: new THREE.Vector2(w, d) }, uShow: { value: 1 } }); const m = new THREE.Mesh(gg, mm); m.frustumCulled = false; m.receiveShadow = true; m.userData.n = n; group.add(m); L.grass3.push(m); });
+  L.grassSet = (k) => { for (const m of L.grass3) m.geometry.instanceCount = Math.min(count, Math.round(m.userData.n * k)); L.grassK = k; }; L.grassSet(GFX.now.grass);
 }
 
 /* ---------- water ---------- */
@@ -164,7 +169,7 @@ function waterMesh(group) {
       if (s === 1) { const c = [0, 1, 2, 3].map(q => V.waterY(L0 + (i + (q & 1)) / 2, L0 + (j + (q >> 1)) / 2)); if (Math.max(...c) - Math.min(...c) > .28 && !deep(i, j)) { const K = 5, o = t.pos.length / 3; for (let v = 0; v <= K; v++) for (let u = 0; u <= K; u++) { const x = L0 + (i + u / K) / 2, y = L0 + (j + v / K) / 2; t.pos.push(x, V.waterY(x, y), y * ZS); } for (let v = 0; v < K; v++) for (let u = 0; u < K; u++) { const a = o + v * (K + 1) + u, b = a + K + 1; t.ix.push(a, b, a + 1, a + 1, b, b + 1); } return; } }   // a fall: finer, so its edge follows the rock
       const a = vert(t, i, j), b = vert(t, i, j + s), c = vert(t, i + s, j), d = vert(t, i + s, j + s); t.ix.push(a, b, c, c, b, d); }; if (all) { put(i0, j0, T); continue; } for (let j = j0; j < j0 + T; j++) for (let i = i0; i < i0 + T; i++) if (wet(i, j) || wet(i + 1, j) || wet(i, j + 1) || wet(i + 1, j + 1)) put(i, j, 1); }
   { const t = tiles[0].far = { pos: [], ix: [] }, a = L0, e = L0 + LS, f = 420, y = -.2, sq = (x0, y0, x1, y1) => { const o = t.pos.length / 3; t.pos.push(x0, y, y0 * ZS, x0, y, y1 * ZS, x1, y, y0 * ZS, x1, y, y1 * ZS); t.ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }; sq(e, -f, e + f, e + f); sq(-f, e, e, e + f); }
-  const mat = patch(new THREE.MeshLambertMaterial({ transparent: true }), { key: 'water', noRim: true, noSnow: true, uniforms: { uIce: U.uIce, tIce: U.tIce, uMere: U.uMere, uMereBox: U.uMereBox }, vDecl: 'varying float vSea; uniform sampler2D tMaskB; uniform vec4 uMap, uMereBox; uniform vec2 uMere;', vWorld: `vSea = 0.; { vec2 mp = vec2(v3w.x, v3w.z / .8), me = min(mp - uMereBox.xy, uMereBox.zw - mp); v3w.y -= uMere.y * smoothstep(0., 3., min(me.x, me.y)) * step(abs(v3w.y - uMere.x), .1); } v3w.y += (n1(v3w.xz * .02 + uTime * .02) - .5) * .06;`,
+  const mat = patch(new THREE.MeshLambertMaterial({ transparent: true }), { key: 'water', noPick: true, noRim: true, noSnow: true, uniforms: { uIce: U.uIce, tIce: U.tIce, uMere: U.uMere, uMereBox: U.uMereBox }, vDecl: 'varying float vSea; uniform sampler2D tMaskB; uniform vec4 uMap, uMereBox; uniform vec2 uMere;', vWorld: `vSea = 0.; { vec2 mp = vec2(v3w.x, v3w.z / .8), me = min(mp - uMereBox.xy, uMereBox.zw - mp); v3w.y -= uMere.y * smoothstep(0., 3., min(me.x, me.y)) * step(abs(v3w.y - uMere.x), .1); } v3w.y += (n1(v3w.xz * .02 + uTime * .02) - .5) * .06;`,
     fDecl: GLSL_GROUND + 'uniform float uIce; uniform sampler2D tIce; varying float vSea;', fColor: `
     vec2 p = vWp.xz, uv = mapUv(p); bool inMap = all(greaterThan(uv, vec2(.002))) && all(lessThan(uv, vec2(.998)));
     vec4 a = texture2D(tMaskA, uv), b = texture2D(tMaskB, uv); float d = inMap ? vWp.y - texture2D(tHeight, uv).r : 1.6, wd = inMap ? (a.b - .502) * 10.6 : -5., sea = inMap ? step(b.a, .5) : 1.;
@@ -179,7 +184,7 @@ function waterMesh(group) {
     diffuseColor = vec4(mix(c, vec3(1.), foam), max(al, foam) * smoothstep(-.004, .012, d));`, fLight: 'outgoingLight += uSunCol * sp * .8;' });
   L.water3 = []; for (const t of [...tiles, tiles[0].far]) { if (!t.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(t.pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(t.ix); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; group.add(m); L.water3.push(m); }
 }
-V.buildLand = function (group) { const t = performance.now(); buildLand(); groundMesh(group); const t1 = performance.now(); grassMesh(group, 78000); waterMesh(group); L.ms = { fields: L.ms, all: performance.now() - t, water: performance.now() - t1 }; };
+V.buildLand = function (group) { const t = performance.now(); buildLand(); groundMesh(group); const t1 = performance.now(); grassMesh(group); waterMesh(group); L.ms = { fields: L.ms, all: performance.now() - t, water: performance.now() - t1 }; };
 /* ---------- the lake the story lowers: its surface sinks (or fills) over a few seconds, and everything that asks how high the water stands is told ---------- */
 U.uMere = { value: new THREE.Vector2(0, 0) }; U.uMereBox = { value: new THREE.Vector4(0, 0, 1, 1) };
 /** The ice, drawn from the very field the feet go by (gardenIceField): asked each frame, sent to the card only when it changes. */
@@ -195,4 +200,6 @@ function mereFrame(dt) {
   for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const p = j * N + i, w = L.mereW[p]; if (Math.abs(w - M.x) > .1) continue; const x = (i + .5) / k + L0, y = (j + .5) / k + L0, e = clamp(Math.min(x - q.x, q.z - x, y - q.y, q.w - y) / 3, 0, 1); W[p] = w - drop * e * e * (3 - 2 * e); L.hf[p * 4 + 1] = THREE.DataUtils.toHalfFloat(W[p]); } L.tex.needsUpdate = true;
 }
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
-V.parts.push({ name: 'land', frame(dt) { if (!L.pieces || !S.camera) return; iceFrame(); mereFrame(Math.min(.1, dt || .016)); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(S.camera.projectionMatrix, S.camera.matrixWorldInverse)); const q = V.pace ? V.pace.q : 1; L.grass.geometry.instanceCount = q > .95 ? 78000 : q > .8 ? 62000 : 48000; const f = U.uFocus.value, d0 = S.cam.dist, end = S.scene.fog.far + 6; for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); p.m.visible = on; if (on) p.m.geometry = L.sheets[d < 24 + d0 * .4 ? 0 : d < 60 + d0 ? 1 : 2]; } } });
+V.parts.push({ name: 'land', frame(dt) { if (!L.pieces || !S.camera) return; iceFrame(); mereFrame(Math.min(.1, dt || .016)); _fr.setFromProjectionMatrix(_pm.multiplyMatrices(S.camera.projectionMatrix, S.camera.matrixWorldInverse)); const f = U.uFocus.value, d0 = S.cam.dist, end = S.scene.fog.far + 6;
+  // from further off the blades are a little broader, so a meadow keeps its cover; the closest patch lies down when its blades are too small to see
+  L.grassWide.value = (1 + Math.max(0, d0 - 12) * .045) * (L.grassK < .5 ? 1.35 : 1); L.grass3[0].material.uniforms.uShow.value = 1 - sstep(30, 40, d0); L.grass3[0].visible = d0 < 40; for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); p.m.visible = on; if (on) p.m.geometry = L.sheets[d < 74 ? 0 : 1]; } } });

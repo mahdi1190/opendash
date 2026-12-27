@@ -10,6 +10,28 @@ upgrades it.
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-12-27
+
+### Added
+- **Stand on anything.** Face a wall, a table, a cart, a boulder or a cottage and press Space to climb up on it. Walk about on top, balance along narrow things with your arms out, leap from roof to roof, sit on the edge with your legs over, and jump or dive off. Friends see all of it.
+- **Lost things on the roofs.** A kite, a boot, a ball, a folded letter: a few lie up high every day, turning and glinting. Fetch them for coins, and the first of each kind is a keepsake with its story.
+- **Hold E for a ring of what you can do.** What is in reach and your everyday moves sit in fixed places around you. Point with the mouse or the walking keys and let go, or press its number. A tap of E still does the obvious thing.
+- **Villagers answer your moves.** Wave, bow or blow a kiss near somebody and they do something back.
+- **Gestures while you walk or sit.** Waving no longer makes you stop or stand up.
+- **Garden graphics settings.** Auto, Low, Medium, High and Ultra, with separate switches for sharpness, shadows, grass, smooth edges, soft corners and glow. Auto measures your computer and picks.
+
+### Changed
+- **Lamps no longer pop on as you walk up to them.** Every lamp in the vale now shines all the time after dark, however far away you are.
+- **Zooming in and out looks the same all the way.** Grass, shadows and small things no longer appear, vanish or shimmer as the camera moves.
+- The hours of the day have their own colours, and dawn, dusk and night look much richer.
+- Talking to people frames both of you properly, and their words appear as they are spoken.
+
+### Fixed
+- Anything standing right in front of you now melts away, so you can always see yourself.
+- "Go in" stays on offer when you walk right up to your own front door.
+- Turning on the spot no longer made you stand up on a friend's screen when you were sitting.
+- The glow round the thing you can use no longer draws a square on the floor.
+
 ## [3.2.0] - 2026-12-27
 
 ### Added
