@@ -14,6 +14,8 @@ const KIND = {
   'cabbage-white': { b: 'cabbage-white', s: .62 }, 'peacock-butterfly': { b: 'peacock-butterfly', s: .66 }, 'red-admiral': { b: 'red-admiral', s: .66 }, brimstone: { b: 'brimstone', s: .62 }, honeybee: { b: 'honeybee', s: .3 }, bumblebee: { b: 'bumblebee', s: .4 }, ladybird: { b: 'ladybird', s: .26 }, dragonfly: { b: 'emperor-dragonfly', s: .66 }, moth: { b: 'kettle-moth', s: .55 }, firefly: { b: 'glow-worm', s: .3 }, snail: { b: 'banded-snail', s: .42 }, 'moon-moth': { b: 'moon-moth', s: 1.1 }
 };
 const ABOUT = { sleep: 'sleep', hide: 'sleep', peck: 'eat', dig: 'eat', sniff: 'eat', react: 'play', preen: 'sit' };
+/** A friend's garden sends its creatures as numbers: what they are is kept with them. */
+const ghosts = () => (typeof _glc !== 'undefined' && _glc.ghosts) || null, kindOf = (id) => { const m = /^life-(.+)-\d+$/.exec(id); if (m) return m[1]; const g = /^gl-cr-(\d+)$/.exec(id); if (!g) return ''; const q = _glc.ghosts && (_glc.ghosts.get(+g[1]) || _glc.ghosts.get(g[1])); return q ? q.c.def.id : ''; };
 class Wanderer {
   constructor(s, id, K) {
     this.svg = s.svg; this.s = s; this.id = id; this.r = {}; this.h = K.b ? .25 : .5; this.bug = !!K.b;
@@ -23,7 +25,7 @@ class Wanderer {
   draw(svg) { this.svg = svg; }
   at(x, y, lift) { this.p = [x, y, lift || 0]; }
   frame(dt, t) {
-    if (!this.p) return; if (!this.c || this.c.S !== this.s) { this.c = null; if (typeof _gl !== 'undefined' && _gl.list) for (const c of _gl.list) if (c.S === this.s) { this.c = c; break; } }
+    if (!this.p) return; if (!this.c || this.c.S !== this.s) { this.c = null; if (typeof _gl !== 'undefined' && _gl.list) for (const c of _gl.list) if (c.S === this.s) { this.c = c; break; } if (!this.c && ghosts()) for (const g of ghosts().values()) if (g.c && g.c.S === this.s) { this.c = g.c; break; } }
     const c = this.c, [x, y, l] = this.p, r = motion(this.r, x, y, dt), air = c ? c.medium === 'air' && c.clip !== 'rest' && c.clip !== 'preen' && c.clip !== 'sleep' : l * LIFT > .1, wet = c && c.medium === 'water', g = V.stand(x, y, 0);
     // what is under it: a rail, a roof, a branch it has come down on; over it when it flies
     let top = null; if (l > 1 || air) { try { top = V.topOf(x, y); } catch (e) { top = null; } } let to = g + (air ? Math.max(l * LIFT, this.bug ? .35 : .5) : 0); if (top != null && top > g + .15) to = Math.max(to, top + (air ? .25 : 0)); if (this.y == null || Math.abs(this.y - to) > 6) this.y = to; this.y = lerp(this.y, to, 1 - Math.exp(-dt * (air ? 3 : 7)));
@@ -48,6 +50,6 @@ class Lodger {
   }
   remove() { if (this.b.remove) this.b.remove(); S.actors.remove(this.root); }
 }
-const f0 = V.standFor; V.standFor = (s) => { const m = /^life-(.+)-\d+$/.exec(String(s.id || '')), K = m && KIND[m[1]]; const u = /^dpl-([^|]+)\|/.exec(String(s.id || '')); if (u && UNDER[u[1]]) try { return new Lodger(s, u[1], UNDER[u[1]]); } catch (e) { console.warn('[vale3d] lodger ' + u[1], e); } if (K) try { return new Wanderer(s, m[1], K); } catch (e) { console.warn('[vale3d] wanderer ' + m[1], e); } return f0(s); };
+const f0 = V.standFor; V.standFor = (s) => { const kd = kindOf(String(s.id || '')), K = KIND[kd]; const u = /^dpl-([^|]+)\|/.exec(String(s.id || '')); if (u && UNDER[u[1]]) try { return new Lodger(s, u[1], UNDER[u[1]]); } catch (e) { console.warn('[vale3d] lodger ' + u[1], e); } if (K) try { return new Wanderer(s, kd, K); } catch (e) { console.warn('[vale3d] wanderer ' + kd, e); } return f0(s); };
 V.WANDER = KIND;
 }
