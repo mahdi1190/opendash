@@ -15,6 +15,11 @@ let W = null; const teach = () => { W = Object.create(Kit.prototype); for (const
   const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; again(this, r); return r.back; }
   if (s.ran && (L.every ? s.ran >= L.every : performance.now() > L.until)) throw PAUSE; s.ran++; const t0 = s.thrown, was = mark(this); s.deep = 1; let back; try { back = f.apply(this, a); } finally { s.deep = 0; } L.recs[s.i++] = { r: s.thrown - t0, back, d: did(this, was) }; return back;
 }; } };
+/** Something done to the whole model at once (bent, weathered): one piece of its own among the others. What it left is kept entire, so it is done once however often the builder starts again. */
+V.asOne = (k, fn) => {
+  const s = k.sl; if (!s || s.deep) { fn(); return; } const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; for (const [n, v] of r.all) k[n] = Array.isArray(v) ? v.slice() : v; return; }
+  if (s.ran && (L.every ? s.ran >= L.every : performance.now() > L.until)) throw PAUSE; s.ran++; const t0 = s.thrown; s.deep = 1; try { fn(); } finally { s.deep = 0; } L.recs[s.i++] = { r: s.thrown - t0, all: Object.keys(k).filter(n => !HOLD.has(n)).map(n => [n, Array.isArray(k[n]) ? k[n].slice() : k[n]]) };
+};
 /** One go at the model: the finished kit, or it throws PAUSE. L: what is kept between the goes { until, every }. */
 V.sliceMake = (L, id, o) => {
   if (L.fin) { const k = L.fin; L.fin = null; L.id = null; return k; } if (!W) teach();
