@@ -1503,7 +1503,7 @@ window.GardenNativeWorld = (function () {
       const pushed = _gwPushOut(dt);
       if (!pushed && !casting && (dx || dy)) {
         _gw.path = []; _gw.then = null; _gw.netting = null; _gw.hold = null;
-        const length = Math.hypot(dx * W.cellW, dy * W.cellH); ux = dx * W.cellW / length; uy = dy * W.cellH / length;
+        { const g = gardenKeyPx(); ux = g[0]; uy = g[1]; }   // (as the picture lies: 94-garden-zz-7cam.js)
         if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt);   // a turning circle, not a snap (94-garden-zz-6move.js)
         _gw.sneak = keys.has('creep'); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
         _gw.glide = { ux, uy };   // (move360) let go and you carry on a hair's step as you slow, the way you were going
@@ -1546,7 +1546,7 @@ window.GardenNativeWorld = (function () {
       _gw.spd = want ? (_gw.spd || 0) + clamp(want - (_gw.spd || 0), -acc * dt * 1.4, acc * dt * (running ? 1.5 : 1)) : gliding ? Math.max(0, _gw.spd - GW_ACC * 1.8 * (feel ? feel.brake : 1) * dt) : 0;
       _gw.moving = false;
       if ((want || gliding) && _gw.spd > 3) {
-        const step = _gw.spd * dt;
+        const step = _gw.spd * dt * gardenPace(ux, uy);   // (4.0: as fast to the north as to the east)
         if (target && distance <= step) {
           _gw.px = target.x; _gw.py = target.y; _gw.path.shift(); _gw.moving = !!_gw.path.length;
           if (!_gw.path.length) { _gw.spd = 0; const fn = _gw.then; _gw.then = null; if (typeof fn === 'function') { try { fn(true); } catch (e) { console.error('[garden]', e); } } }   // (an arrival action that throws must not take the frame with it: as the Classic loop does)
@@ -1994,6 +1994,7 @@ window.GardenNativeWorld = (function () {
       result = result || {};
       result.mode = fit ? 'fit' : 'follow'; result.zoom = zoom; result.temporary = temporary;
       result.activity = fishing ? 'fishing' : activityCamera ? activityCamera.id : null;
+      const three = !temporary && window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.cam() : null; if (three) { result.canZoomIn = fit || three.want > three.near + .05; result.canZoomOut = fit || three.want < three.far - .3; return result; }
       result.canZoomIn = fit || zoom > (temporary ? .35 : 0); result.canZoomOut = fit || zoom < (temporary ? 5 : GW_ZOOMS.length - 1);
       return result;
     }
@@ -2007,8 +2008,9 @@ window.GardenNativeWorld = (function () {
       } else if (activitySubject()) {
         if (step) { activityCamera.mode = 'focus'; activityCamera.zoom = clamp(activityCamera.zoom * Math.pow(1.22, step), .35, 5); }
         else if (mode) { activityCamera.mode = mode === 'fit' ? 'fit' : 'focus'; if (mode === 'follow') activityCamera.zoom = 1; }
-      } else if (step) { const initial = prefs.zoom == null ? typeof _gwCamDefaultIdx === 'function' ? _gwCamDefaultIdx() : 2 : Number(prefs.zoom); prefs.zoom = clamp(initial + step, 0, GW_ZOOMS.length - 1); prefs.cam = 'follow'; }
-      else if (mode) prefs.cam = mode;
+      } else if (step && window.GardenVale3D && GardenVale3D.on()) { GardenVale3D.camZoom(step); prefs.cam = 'follow'; }
+      else if (step) { const initial = prefs.zoom == null ? typeof _gwCamDefaultIdx === 'function' ? _gwCamDefaultIdx() : 2 : Number(prefs.zoom); prefs.zoom = clamp(initial + step, 0, GW_ZOOMS.length - 1); prefs.cam = 'follow'; }
+      else if (mode) { if (mode === 'follow' && prefs.cam !== 'fit' && window.GardenVale3D && GardenVale3D.on()) gardenCamNorth(); prefs.cam = mode; }
       _gw.cam.dirty = true; if (!fishing && !activityCamera && typeof saveUI === 'function') saveUI(); updateCamera(.016, false);
       return cameraControls();
     }

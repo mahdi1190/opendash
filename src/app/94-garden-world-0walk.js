@@ -1744,6 +1744,7 @@ function _gwInCamGoal(x, y) {
 /** Is this point (cells) on screen, give or take `m` cells? */
 function _gwInView(x, y, m) {
   if (x >= GARDEN_ROOM_X) return true;   // a room's water: the room looks after itself
+  if (window.GardenVale3D && GardenVale3D.on()) return GardenVale3D.sees(x, y, m || 0);   // (whichever way the picture is turned)
   const c = _gw.cam, W = GARDEN_WORLD, mg = (m || 0) * W.cellW, px = x * W.cellW, py = W.sky + y * W.cellH;
   return px > c.x - mg && px < c.x + c.w + mg && py > c.y - mg && py < c.y + c.h + mg;
 }
@@ -1945,6 +1946,7 @@ function _gwSavedPos() {
     if (GARDEN_MAP6) { const q = tagged && current && (current.pl === 1 || current.pl === 2) ? current.pl : 0; if (q !== _m6.pl) { _m6.pl = q; _gw.gq = null; } }
     // A raw legacy foot becomes a current foot only after the real new coast,
     // solids and current owned access have accepted or relocated it.
+    if (GARDEN_MAP6 && _m6.pl === 1 && before && _m6Data().under && !_gwFree(before.x, before.y)) { let best = null, bd = 1e9; for (const l of gardenLinks()) if (l.under) { const d = Math.hypot(l.b.x - before.x, l.b.y - before.y); if (d < bd) { bd = d; best = l; } } if (best) { _m6.pl = 0; _gw.gq = null; before.x = best.a.x; before.y = best.a.y; before.pl = 0; } }   // (the rooms under the ground were built anew: you wake at the top of the nearest stair)
     const point = _gwRestorePosition(before); if (!point) return null;
     _gw.positionLayout = key;
     if (!tagged || point.x !== before.x || point.y !== before.y) {
@@ -2232,6 +2234,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
     ev.preventDefault(); return true;
   }
+  if (gardenCamKey(ev, down)) { ev.preventDefault(); return true; }   // , . Page Up, Page Down, Home: looking round (94-garden-zz-7cam.js)
   if (ev.key === 'Shift') { if (down) _gw.keys.add('shift'); else _gw.keys.delete('shift'); return false; }
   if (ev.key === 'z' || ev.key === 'Z') { if (down) { _gw.keys.add('creep'); _gwEnsureLoop(); } else _gw.keys.delete('creep'); ev.preventDefault(); return true; }   // hold Z to creep up on something (Shift runs)
   if (down && ev.key === ' ' && typeof gardenSkateSpace === 'function' && gardenSkateSpace(ev)) { ev.preventDefault(); return true; }   // (the winter drop: Space on the ice is a spin, gliding or standing: 94-garden-zz-8winter-1ice.js)
