@@ -3,11 +3,11 @@
      It looks at the picture already drawn behind it (the bed, fish, legs, hulls, piles) and takes red out first, then green, by how much water the light came
      through; it bends that picture with its ripples; it mirrors the sky, and close to it the house fronts too. On "low" it is a plain tinted glass.
      V.flowAt(x, y)      which way a river runs there: [dx, dy] in cells a second (nought in still water)
-     U.tWater            one tile of ripples made here: r, g the slope, b the net of light it throws on a bed, a its height
+     U.tWaPa             two leaves. WAVES(uv): one tile of ripples made here: r, g the slope, b the net of light it throws on a bed, a its height. STONES(uv): what each stone and pebble is
      GLSL_BED            bedCol(): what lies under water, for the ground itself (10-land.js calls it in one marked place)
      V.waterSky          the sky a mirror sees; if the sky has a skyAt() of its own (V.GLSL_SKY) that is used
    ============================================================ */
-Object.assign(U, { tPave: { value: null }, tWater: { value: null }, tFlow: { value: null }, tSee: { value: null }, tSeeD: { value: null }, uSee: { value: new THREE.Vector4(0, 0, .5, 420) }, uSeeT: { value: new THREE.Vector2(1, 1) }, uSeePV: { value: new THREE.Matrix4() }, uRain: { value: 0 }, uUnder: { value: 0 }, uMurk: { value: 1 }, uMapN: { value: 1 / 256 } });
+Object.assign(U, { tWaPa: { value: null }, tFlow: { value: null }, tSee: { value: null }, tSeeD: { value: null }, uSee: { value: new THREE.Vector4(0, 0, .5, 420) }, uSeeT: { value: new THREE.Vector2(1, 1) }, uSeePV: { value: new THREE.Matrix4() }, uRain: { value: 0 }, uUnder: { value: 0 }, uMurk: { value: 1 }, uMapN: { value: 1 / 256 } });
 /** How many cells the map is across (its longer side): everything about water reads this, never a number. */
 V.mapN = () => Math.max(GARDEN_WORLD.cols, GARDEN_WORLD.rows);
 
@@ -28,6 +28,11 @@ function waterTexture() {
   for (let k = 0; k < N * N; k++) { d[k * 4] = clamp(128 + sx[k] * 21, 0, 255); d[k * 4 + 1] = clamp(128 + sy[k] * 21, 0, 255); d[k * 4 + 2] = clamp(L2[k] / 4 * 52, 0, 255); d[k * 4 + 3] = clamp(128 + h[k] * 44, 0, 255); }
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+/** The two above as the two leaves of one array: a shader may read sixteen pictures and the ground and the water need every one of them. Leaf 0 the waves, leaf 1 the stones, leaf 2 how the rivers run (over the whole map). */
+function wavesAndStones() {
+  const N = 512, w = waterTexture(), p = paveTexture(), a = w.image.data, d = new Uint8Array(N * N * 12); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x - .5) / 2, v = (y - .5) / 2, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j, A = ((j & 255) * 256 + (i & 255)) * 4, B = ((j & 255) * 256 + (i + 1 & 255)) * 4, C = ((j + 1 & 255) * 256 + (i & 255)) * 4, D = ((j + 1 & 255) * 256 + (i + 1 & 255)) * 4, o = (y * N + x) * 4; for (let c = 0; c < 4; c++) d[o + c] = (a[A + c] * (1 - fu) + a[B + c] * fu) * (1 - fv) + (a[C + c] * (1 - fu) + a[D + c] * fu) * fv + .5; }
+  d.set(p.image.data, N * N * 4); w.dispose(); p.dispose(); const t = new THREE.DataArrayTexture(d, N, N, 3); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
 /** Which way every river runs, from the middle lines the map keeps: one small picture, a dot a cell (128 = still). */
 function flowTexture() {
   const C = V.mapN(), fx = new Float32Array(C * C), fy = new Float32Array(C * C), best = new Float32Array(C * C).fill(9), D = GardenIslandLayout.data, rows = D.presentation && D.presentation.rivers || {};
@@ -38,15 +43,17 @@ function flowTexture() {
 V.flowAt = (x, y) => { const C = L.flowN; if (!L.flow || x < 0 || y < 0 || x >= C || y >= C) return [0, 0]; const k = (y | 0) * C + (x | 0); return [L.flow[0][k], L.flow[1][k]]; };
 
 const GLSL_WTEX = `
-uniform sampler2D tWater, tFlow, tPave; uniform float uMapN;
-vec2 flowDir(vec2 p){ vec2 u = vec2(p.x, p.y * 1.25) * uMapN; vec2 f = (texture2D(tFlow, u).rg - .502) * 3.2; return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || dot(f, f) < .0006 ? vec2(0.) : f; }
-float caustic(vec2 p){ float t = uTime * .045; float a = texture2D(tWater, p * .135 + vec2(t, t * .6)).b, b = texture2D(tWater, p.yx * .118 + vec2(-t * .7, t * .85)).b; return min(a, b) * 4.9; }
+uniform mediump sampler2DArray tWaPa; uniform float uMapN;
+#define WAVES(u) texture(tWaPa, vec3(u, 0.))
+#define STONES(u) texture(tWaPa, vec3(u, 1.))
+vec2 flowDir(vec2 p){ vec2 u = vec2(p.x, p.y * 1.25) * uMapN; vec2 f = (texture(tWaPa, vec3(u, 2.)).rg - .502) * 3.2; return u.x < 0. || u.y < 0. || u.x > 1. || u.y > 1. || dot(f, f) < .0006 ? vec2(0.) : f; }
+float caustic(vec2 p){ float t = uTime * .045; float a = WAVES(p * .135 + vec2(t, t * .6)).b, b = WAVES(p.yx * .118 + vec2(-t * .7, t * .85)).b; return min(a, b) * 4.9; }
 `;
 /** What lies on the bottom: sand that runs in ribs, further out green silt and dark weed; gravel where a river runs; mud and old leaves in a pool. And the net of light over it. */
 const GLSL_BED = GLSL_WTEX + `
 vec3 bedCol(vec2 p, vec3 land, float dep, float sea, float wd, float steep){
   float n = n2(p * .23), big = n1(p * .045 + .2), mid = n1(p * .13 + .6); vec2 sd = normalize(uSunDir.xz + vec2(1e-4)); vec2 fl = flowDir(p); float riv = smoothstep(.06, .3, length(fl)), salt = step(sea, .0);
-  vec4 id = texture2D(tPave, p * .3), ic = texture2D(tPave, p * .40 + .3); float st = smoothstep(.16, .42, id.a), lit = st - smoothstep(.16, .42, texture2D(tPave, (p + sd * .06) * .3).a), pr = .06 + .42 * fract(ic.b * 53.), sc = smoothstep(pr, pr + .22, ic.a), lc = sc - smoothstep(pr, pr + .22, texture2D(tPave, (p + sd * .045) * .40 + .3).a);
+  vec4 id = STONES(p * .3), ic = STONES(p * .40 + .3); float st = smoothstep(.16, .42, id.a), lit = st - smoothstep(.16, .42, STONES((p + sd * .06) * .3).a), pr = .06 + .42 * fract(ic.b * 53.), sc = smoothstep(pr, pr + .22, ic.a), lc = sc - smoothstep(pr, pr + .22, STONES((p + sd * .045) * .40 + .3).a);
   vec3 stone = mix(vec3(.27,.25,.22), vec3(.44,.41,.35), fract(id.b * 7.)); stone = mix(stone, vec3(.36,.27,.20), step(.72, fract(id.b * 31.)));
   float rib = n1(p * vec2(.10, .34) + mid * .22); rib = sin(rib * 46.) * .5 + .5; vec3 sand = mix(vec3(.50,.42,.28), vec3(.62,.53,.36), n * .6 + big * .4) * (.86 + .22 * rib * smoothstep(.1, .5, dep));
   vec3 silt = mix(vec3(.21,.23,.16), vec3(.30,.30,.20), n); vec3 c;
@@ -66,12 +73,12 @@ vec3 waterSky(vec3 r){ float up = clamp(r.y, 0., 1.); vec3 lo = mix(uSkyCol, vec
   vec2 q = r.xz / (r.y + .35); float c = smoothstep(.42, .66, texture2D(tNoise, q * .075 + uTime * .0012 * uWind).b * .75 + texture2D(tNoise, q * .23).r * .25); return mix(s, mix(vec3(.95,.97,1.), uSkyCol, .25) * mix(1.05, .16, uNight), c * (.35 + .4 * uCloud)); }`;
 
 const GLSL_WATER = () => GLSL_OPEN + GLSL_WTEX + `
-uniform sampler2D tSee, tSeeD, tIce; uniform vec4 uSee; uniform vec2 uSeeT, uRes; uniform mat4 uSeePV; uniform float uIce, uRain, uMurk; varying float vSea;
+uniform sampler2D tSee, tSeeD, tFlow; uniform vec4 uSee; uniform vec2 uSeeT, uRes; uniform mat4 uSeePV; uniform float uIce, uRain, uMurk; varying float vSea;
 vec3 wT = vec3(1.), wS = vec3(0.), wR = vec3(0.), wG = vec3(0.); float wF = 0.;
 ${V.waterSky()}
 float seeZ(vec2 u){ float d = texture2D(tSeeD, u).x; return uSee.z * uSee.w / (uSee.w - d * (uSee.w - uSee.z)); }
 /* two pictures of the same ripples taking turns, each carried off by the stream and then let go */
-vec4 ripples(vec2 p, vec2 fl){ float t = uTime, a = fract(t * .4), b = fract(t * .4 + .5); vec2 d = vec2(t * .021, t * .013); return mix(texture2D(tWater, (p - fl * (a - .5) * 2.5) * .19 + d), texture2D(tWater, (p - fl * (b - .5) * 2.5) * .19 + d + .37), abs(a - .5) * 2.); }
+vec4 ripples(vec2 p, vec2 fl){ float t = uTime, a = fract(t * .4), b = fract(t * .4 + .5); vec2 d = vec2(t * .021, t * .013); return mix(WAVES((p - fl * (a - .5) * 2.5) * .19 + d), WAVES((p - fl * (b - .5) * 2.5) * .19 + d + .37), abs(a - .5) * 2.); }
 /* rings where drops fall */
 vec3 drops(vec2 p){ vec3 o = vec3(0.); for (int i = 0; i < 2; i++) { vec2 q = p * (i == 0 ? 1.7 : 2.6) + float(i) * 3.3, c = floor(q), f = fract(q) - .5; vec2 h = texture2D(tNoise, (c + .5) * .0371).rg * 7.3; float tt = uTime * 1.1 + h.x * 5., k = fract(tt); vec2 o2 = (fract(h + floor(tt) * vec2(.37, .71)) - .5) * .5; float l = length(f - o2), w = smoothstep(.09, .0, abs(l - k * .42)) * (1. - k) * step(l, .46); o += vec3((f - o2) / (l + .02) * w * sin((l - k * .42) * 34. + 1.57), w * smoothstep(.5, .0, k)); } return o; }
 /* a ray over the water, stepped across the picture itself until it passes behind something: a front, a tree, a boat, lit windows */
@@ -85,7 +92,7 @@ const WATER_F = `
     vec3 gn = normalize(cross(dFdx(vWp), dFdy(vWp))); float fall = smoothstep(.22, .6, 1. - abs(gn.y)) * (1. - sea); vec2 fl = flowDir(p); float run = min(1.6, length(fl)); vec3 vv = cameraPosition - vWp; float far = length(vv); vec3 vd = vv / far;
     /* how rough it lies: a pool is a mirror, a river is combed by its stream, the open sea moves */
     float open = sea * smoothstep(1.2, 6., line), amp = mix(.09, .20, sea) + open * .34 + run * .13; amp *= .75 + .5 * uGust; amp += uRain * .06; amp *= mix(1., .55, smoothstep(14., 60., far));
-    vec4 r1 = ripples(p, fl); vec2 w1 = (r1.rg - .502) * 6.1; vec2 w2 = (texture2D(tWater, p.yx * .47 + vec2(uTime * .031, -uTime * .023) - fl.yx * uTime * .05).gr - .502) * 6.1; vec2 w3 = (texture2D(tWater, p * vec2(.032, .045) + vec2(uTime * .006, uTime * .011)).rg - .502) * 6.1; vec2 sl = (w1 * .60 + w2 * .20) * amp + w3 * open * .30;
+    vec4 r1 = ripples(p, fl); vec2 w1 = (r1.rg - .502) * 6.1; vec2 w2 = (WAVES(p.yx * .47 + vec2(uTime * .031, -uTime * .023) - fl.yx * uTime * .05).gr - .502) * 6.1; vec2 w3 = (WAVES(p * vec2(.032, .045) + vec2(uTime * .006, uTime * .011)).rg - .502) * 6.1; vec2 sl = (w1 * .60 + w2 * .20) * amp + w3 * open * .30;
     vec3 ring = vec3(0.); if (uRain > .01) { ring = drops(p) * uRain * smoothstep(40., 12., far); sl += ring.xy * .5; } vec3 wn = normalize(vec3(-sl.x * .42, 1., -sl.y * .42));
     /* what is behind the water, bent by the ripples */
     vec2 su = gl_FragCoord.xy / uRes; float zf = 1. / gl_FragCoord.w, zs = zf, dv = d, path = d * 1.5; if (uSee.x > .5) { float z0 = seeZ(su), dv0 = max(0., -vv.y * -1. * (z0 / zf - 1.)); vec2 u2 = su + wn.xz * uSeeT / zf * .26 * min(1., dv0 * 1.6); u2 = clamp(u2, vec2(.002), vec2(.998)); float z2 = seeZ(u2); if (z2 < zf + .01) { u2 = su; z2 = z0; } wS = hdr(texture2D(tSee, u2).rgb); zs = z2; path = far * (z2 / zf - 1.); dv = vv.y * (z0 / zf - 1.); path = min(path, 30.); path = path + min(vv.y * (z2 / zf - 1.), 6.) * .7; dv = max(dv, 0.); }
@@ -101,18 +108,18 @@ const WATER_F = `
     /* the mirror */
     float nv = max(dot(vd, normalize(mix(vec3(0., 1., 0.), wn, .6))), 0.), fr = .035 + .90 * pow(1. - nv, 4.2); fr *= 1. - fall; vec3 rn = normalize(vec3(wn.x * .8, 1., wn.z * .8)), rd = reflect(-vd, rn); rd.y = abs(rd.y) + .01; wR = waterSky(normalize(rd)); if (uSee.y > .5 && fr > .05 && far < 46.) { vec4 m = mirror(vWp + vec3(0., .02, 0.), normalize(reflect(-vd, normalize(vec3(wn.x * .42, 1., wn.z * .42))))); wR = mix(wR, m.rgb, m.a); }
     float gl = max(dot(rd, uSunDir), 0.); wG = uSunCol * (pow(gl, 260.) * 5. + pow(gl, 40.) * .10) * (1. - uNight * .5) * (1. - fall);
-    { float tw = smoothstep(.62, .80, texture2D(tWater, p * .55 + uTime * .05).a * texture2D(tWater, p * .43 - uTime * .043 + .3).a * 1.75) * pow(max(dot(reflect(-uSunDir, vec3(0., 1., 0.)), vd), 0.), 5.); wG += uSunCol * tw * mix(.9, 1.3, uNight) * mix(.4, 1., sea) * smoothstep(.1, .5, d) * smoothstep(50., 20., far); }
+    { float tw = smoothstep(.62, .80, WAVES(p * .55 + uTime * .05).a * WAVES(p * .43 - uTime * .043 + .3).a * 1.75) * pow(max(dot(reflect(-uSunDir, vec3(0., 1., 0.)), vd), 0.), 5.); wG += uSunCol * tw * mix(.9, 1.3, uNight) * mix(.4, 1., sea) * smoothstep(.1, .5, d) * smoothstep(50., 20., far); }
     /* lamps lie on it in long broken streaks */
     if (uLampOn > .01) { vec2 lu = (p - uLampBox.xy) * uLampBox.zw; vec4 la = texture2D(tLampA, lu); if (la.a > .004) { vec4 lb = texture2D(tLampB, lu) / la.a; vec3 to = normalize(vec3(lb.x, lb.z - vWp.y, lb.y)), rs = normalize(reflect(-vd, normalize(vec3(-sl.x * .30, 1., -sl.y * .55)))); float s = max(dot(rs, to), 0.); wG += la.rgb * (pow(s, 60.) * 1.5 + pow(s, 14.) * .55 + pow(s, 4.) * .07) * uLampOn; } }
     for (int i = 0; i < 4; i++) { if (uCarry[i].w < .004) continue; vec3 l = uCarry[i].xyz - vWp; float q = dot(l, l), s = max(dot(normalize(reflect(-vd, normalize(vec3(-sl.x * .30, 1., -sl.y * .55)))), l / sqrt(q)), 0.); wG += vec3(1.,.56,.26) * uCarry[i].w * pow(q + .7, -.6) * pow(s, 40.) * .8 * step(q, 80.); }
     /* winter: clear dark ice with white cracks and drifts of snow, open where the stream runs; plates of slush along the shore */
-    float ice = 0., iceV = texture2D(tIce, vec2(p.x, p.y / .8) * uMapN).r; if (uIce > .01) { iceV += ((n1(p * .23) - .5) * .5 + (n2(p * .71) - .5) * .3) * iceV * (1. - iceV) * 3.2; ice = uIce * (1. - sea) * smoothstep(.45, .5, iceV) * (1. - fall);
-      float ed = texture2D(tNoise, p * .26 + w3 * .004).a, id = texture2D(tPave, p * .26).r, sl2 = uIce * smoothstep(.10, .26, ed) * step(.30, id) * max(sea * smoothstep(1.5, .5, line + (n1(p * .11) - .5) * 1.6), (1. - sea) * smoothstep(.10, .34, iceV) * (1. - ice));
-      if (ice > .01) { float cr = smoothstep(.045, .0, texture2D(tNoise, p * .05 + n1(p * .3) * .02 + .13).a) + .5 * smoothstep(.03, .0, texture2D(tNoise, p * .13 + .4).a) * smoothstep(.4, .6, n1(p * .06)), dr = smoothstep(.50, .66, n1(p * .047 + .4) + (n2(p * .19) - .5) * .18), bub = smoothstep(.26, .42, texture2D(tPave, p * .9).a) * step(.90, texture2D(tPave, p * .9).b); float rim = smoothstep(.72, .50, iceV) * .55;
+    float ice = 0., iceV = texture2D(tFlow, vec2(p.x, p.y / .8) * uMapN).b; if (uIce > .01) { iceV += ((n1(p * .23) - .5) * .5 + (n2(p * .71) - .5) * .3) * iceV * (1. - iceV) * 3.2; ice = uIce * (1. - sea) * smoothstep(.45, .5, iceV) * (1. - fall);
+      float ed = texture2D(tNoise, p * .26 + w3 * .004).a, id = STONES(p * .26).r, sl2 = uIce * smoothstep(.10, .26, ed) * step(.30, id) * max(sea * smoothstep(1.5, .5, line + (n1(p * .11) - .5) * 1.6), (1. - sea) * smoothstep(.10, .34, iceV) * (1. - ice));
+      if (ice > .01) { float cr = smoothstep(.045, .0, texture2D(tNoise, p * .05 + n1(p * .3) * .02 + .13).a) + .5 * smoothstep(.03, .0, texture2D(tNoise, p * .13 + .4).a) * smoothstep(.4, .6, n1(p * .06)), dr = smoothstep(.50, .66, n1(p * .047 + .4) + (n2(p * .19) - .5) * .18), bub = smoothstep(.26, .42, STONES(p * .9).a) * step(.90, STONES(p * .9).b); float rim = smoothstep(.72, .50, iceV) * .55;
         float w = clamp(cr * .75 + dr * .94 + bub * .4 + rim, 0., .97); vec3 wh = mix(vec3(.72,.84,.93), vec3(.93,.96,1.), dr); wT = mix(wT, wT * vec3(.80,.90,.93) * (1. - w), ice); c = mix(c, mix(vec3(.07,.15,.19), wh, w), ice); foam *= 1. - ice; fr = mix(fr, fr * (1. - w) * .9, ice); wG *= 1. - ice * .6; gFlatIce = ice; gIceW = w; }
       if (sl2 > .01) { float w = sl2 * .86; c = mix(c, vec3(.80,.87,.92) * (.86 + .2 * n2(p * .6)), w); wT *= 1. - w; fr *= 1. - w; } }
     foam *= 1. - ice; float cover = foam; c = mix(c, vec3(.88,.93,.95), cover); wT *= 1. - cover; wF = fr * (1. - cover);
-    float edge = smoothstep(-.004, .012, d); float seen = uSee.x > .5 ? 1. : clamp(1. - dot(wT, vec3(.3,.4,.3)) * (1. - wF), .12, 1.); diffuseColor = vec4(c, edge * seen); if (uSee.x < .5) wT *= 0.;`;
+    float edge = smoothstep(-.004, .012, d); diffuseColor = vec4(c, edge);`;
 function waterMesh(group) {
   // still, deep sea in big squares; near any shore two corners a cell, at the height the water stands there
   const N = LS * 2, T = 8, B = N / T, step = HN / N, PT = 8, tiles = Array.from({ length: PT * PT }, () => ({ pos: [], ix: [], id: new Map() })), wet = (i, j) => L.fieldShore[Math.min(HN - 1, j * step) * HN + Math.min(HN - 1, i * step)] > 101, deep = (i, j) => { const k = Math.min(HN - 1, j * step) * HN + Math.min(HN - 1, i * step); return V.fields.salt[k] < 80; }; L.fieldShore = V.fields.shore;
@@ -124,15 +131,18 @@ function waterMesh(group) {
       const a = vert(t, i, j), b = vert(t, i, j + s), c = vert(t, i + s, j), d = vert(t, i + s, j + s); t.ix.push(a, b, c, c, b, d); }; if (all) { if (flat(bi - 1, bj) && flat(bi + 1, bj) && flat(bi, bj - 1) && flat(bi, bj + 1)) { put(i0, j0, T); continue; } const m = vert(t, i0 + T / 2, j0 + T / 2), rim = [], big = (a, b) => flat(a, b) && flat(a - 1, b) && flat(a + 1, b) && flat(a, b - 1) && flat(a, b + 1), st = (a, b) => (big(a, b) ? T : 1); for (let q = 0, s = st(bi, bj - 1); q < T; q += s) rim.push([q, 0]); for (let q = 0, s = st(bi + 1, bj); q < T; q += s) rim.push([T, q]); for (let q = T, s = st(bi, bj + 1); q > 0; q -= s) rim.push([q, T]); for (let q = T, s = st(bi - 1, bj); q > 0; q -= s) rim.push([0, q]); rim.forEach((q, k) => { const n = rim[(k + 1) % rim.length]; t.ix.push(m, vert(t, i0 + n[0], j0 + n[1]), vert(t, i0 + q[0], j0 + q[1])); }); continue; }   // (beside finer water it is a fan, corner to corner with it: no crack)
      for (let j = j0; j < j0 + T; j++) for (let i = i0; i < i0 + T; i++) if (wet(i, j) || wet(i + 1, j) || wet(i, j + 1) || wet(i + 1, j + 1)) put(i, j, 1); }
   { const t = tiles[0].far = { pos: [], ix: [] }, a = L0, e = L0 + LS, f = 420, y = -.2, sq = (x0, y0, x1, y1) => { const o = t.pos.length / 3; t.pos.push(x0, y, y0 * ZS, x0, y, y1 * ZS, x1, y, y0 * ZS, x1, y, y1 * ZS); t.ix.push(o, o + 1, o + 2, o + 2, o + 1, o + 3); }; sq(e, -f, e + f, e + f); sq(-f, e, e, e + f); }
-  if (!U.tWater.value) U.tWater.value = waterTexture(); if (!U.tPave.value) U.tPave.value = paveTexture(); U.tFlow.value = flowTexture();
+  if (!U.tWaPa.value) U.tWaPa.value = wavesAndStones(); if (U.tFlow.value) U.tFlow.value.dispose(); U.tFlow.value = flowTexture(); L.iceIn = null; flowLeaf();
   const mat = patch(new THREE.MeshLambertMaterial({ transparent: true }), { key: 'water', noPick: true, noRim: true, noSnow: true, vDecl: 'varying float vSea; uniform sampler2D tMaskB; uniform vec4 uMap, uMereBox; uniform vec2 uMere;', vWorld: `vSea = 0.; { vec2 mp = vec2(v3w.x, v3w.z / .8), me = min(mp - uMereBox.xy, uMereBox.zw - mp); v3w.y -= uMere.y * smoothstep(0., 3., min(me.x, me.y)) * step(abs(v3w.y - uMere.x), .1); } v3w.y += (n1(v3w.xz * .02 + uTime * .02) - .5) * .06;`,
-    fDecl: GLSL_GROUND + 'float gFlatIce = 0., gIceW = 0.;' + GLSL_WATER(), fColor: WATER_F, fLight: 'outgoingLight = outgoingLight * (vec3(1.) - wT) * (1. - wF) + wR * wF + wG;' });
+    fDecl: GLSL_GROUND + 'float gFlatIce = 0., gIceW = 0.;' + GLSL_WATER(), fColor: WATER_F, fLight: `if (uSee.x < .5) wT = pow(wT, vec3(1.45)) * .93; outgoingLight = outgoingLight * (vec3(1.) - wT) * (1. - wF) + wR * wF + wG;
+      if (uSee.x < .5) { float lo = clamp(1. - dot(wT, vec3(.3,.4,.3)) * (1. - wF) + dot(wG, vec3(.3)), .06, 1.); outgoingLight /= lo; diffuseColor.a *= lo; wT *= 0.; }   /* low: no picture behind to look into, so what it adds (mirror, glints, tint) is laid over by its own weight */` });
   // the picture behind goes in after the haze: it already has its own
-  const first = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { first(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `#include <fog_fragment>
+  const first = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { first(sh, r); sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', `vec3 hz0 = vec3(0.);
+    if (uSee.x > .5) { vec4 keep0 = gl_FragColor; gl_FragColor = vec4(0., 0., 0., 1.);
+      #include <fog_fragment>
+      hz0 = hdr(gl_FragColor.rgb); gl_FragColor = keep0; }   /* what the haze alone adds here: the picture behind has that in it already */
+    #include <fog_fragment>
     if (uSee.x > .5) { vec3 q = hdr(gl_FragColor.rgb), s = wS;
-      #ifdef USE_FOG
-        s = max(vec3(0.), s - fogColor * fogFactor);
-      #endif
+      s = max(vec3(0.), s - hz0);
       q += s * wT * (1. - wF); gl_FragColor.rgb = q / (1. + .6 * max(q.r, max(q.g, q.b))); }`); };
   L.waterMat = mat; L.water3 = []; for (const t of [...tiles, tiles[0].far]) { if (!t.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(t.pos.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(t.ix); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = 2; m.onBeforeRender = seeThrough; group.add(m); L.water3.push(m); }
 }
@@ -145,4 +155,8 @@ function seeThrough(r) {
   g.bindFramebuffer(g.READ_FRAMEBUFFER, ms); g.bindFramebuffer(g.DRAW_FRAMEBUFFER, one); g.blitFramebuffer(0, 0, rt.width, rt.height, 0, 0, rt.width, rt.height, g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT, g.NEAREST); g.bindFramebuffer(g.FRAMEBUFFER, ms);
   const C = S.camera, ty = Math.tan(C.fov * Math.PI / 360); q.set(1, GFX.now.ao > 0 ? 1 : 0, C.near, C.far); U.tSee.value = rt.texture; U.tSeeD.value = rt.depthTexture; U.uSeeT.value.set(.5 / (ty * C.aspect), .5 / ty); U.uSeePV.value.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse);
 }
-V.parts.push({ name: 'water', frame(dt) { U.uRain.value += ((V.weather === 'rain' && !V.underground ? 1 : 0) - U.uRain.value) * Math.min(1, dt * .8); } });
+/** The flow picture laid over the array's third leaf. */
+function flowLeaf() { const t = U.tWaPa.value, N = t.image.width, d = t.image.data, C = L.flowN, f = U.tFlow.value.image.data, at = N * N * 8, m = (v) => clamp(v, 0, C - 1); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + .5) / N * C - .5, v = (y + .5) / N * C - .5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, o = at + (y * N + x) * 4; for (let c = 0; c < 2; c++) { const q = (I, J) => f[(m(J) * C + m(I)) * 4 + c]; d[o + c] = (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b + .5; } d[o + 3] = 255; } t.needsUpdate = true; }
+/** Where the ice bears (10-land.js keeps it) rides in the flow picture's spare colour. */
+function iceIntoFlow() { const f = L.iceF || null, t = U.tFlow.value; if (!t || L.iceIn === f) return; L.iceIn = f; const C = L.flowN, n = f ? Math.sqrt(f.length) | 0 : 0, d = t.image.data; for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) d[(y * C + x) * 4 + 2] = n ? f[Math.min(n - 1, y * n / C | 0) * n + Math.min(n - 1, x * n / C | 0)] : 0; t.needsUpdate = true; }
+V.parts.push({ name: 'water', frame(dt) { iceIntoFlow(); U.uRain.value += ((V.weather === 'rain' && !V.underground ? 1 : 0) - U.uRain.value) * Math.min(1, dt * .8); } });
