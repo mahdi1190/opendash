@@ -21,7 +21,7 @@ window.GardenVale3D = (function () {
   /** Called by the native runtime once its own game is ready, before it shows. Never throws: on any trouble the painted garden shows. */
   async function attach(s) {
     detach(); if (!wanted()) return false; const me = st = { s, dead: false, shown: false, key: '' };
-    try { await load(); if (me.dead || s.dead) return false; me.host = hostOf(s); V.start(me.host, { season: s.model.season }); V.playing = true; V.syncWorld(s.model); frame(performance.now(), true); me.shown = true; me.lost = (e) => { e.preventDefault(); fail('the graphics card let go'); }; V.stage.r.domElement.addEventListener('webglcontextlost', me.lost); me.ro = new ResizeObserver(() => { if (!me.dead && V.stage.r) V.resize(); }); me.ro.observe(me.host); return true; }
+    try { await load(); if (me.dead || s.dead) return false; me.host = hostOf(s); V.start(me.host, { season: s.model.season }); V.playing = true; V.syncWorld(s.model); if (V.ready) { V.hold = true; try { frame(performance.now(), true); } finally { V.hold = false; } await V.ready(); if (me.dead || s.dead || !V) return false; } frame(performance.now(), true); me.shown = true; me.lost = (e) => { e.preventDefault(); fail('the graphics card let go'); }; V.stage.r.domElement.addEventListener('webglcontextlost', me.lost); me.ro = new ResizeObserver(() => { if (!me.dead && V.stage.r) V.resize(); }); me.ro.observe(me.host); return true; }
     catch (e) { fail(e); return false; }
   }
   function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); detach(); if (window.GardenNative && GardenNative.active()) { try { GardenNative.sync(); } catch (x) { /* painted garden */ } } }

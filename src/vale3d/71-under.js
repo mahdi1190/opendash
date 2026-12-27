@@ -8,8 +8,8 @@
 const BELOW = { props: [], lamps: 0, cullT: 0 };
 /* look: [floor, wall, wall high up, style (0 rough, 1 flags, 2 boards), masonry wall] */
 const LOOKS = { cave: ['#8b8274', '#857a6c', '#4f4a47', 0, 0], mine: ['#8f7a5e', '#86694c', '#4a3b2f', 0, 0], vault: ['#a59b8a', '#9a8f80', '#5a5249', 1, 1], crypt: ['#8f9686', '#868c7e', '#474c46', 1, 1], street: ['#6f7f7c', '#66756f', '#36423f', 1, 1], brick: ['#a08a74', '#a5644c', '#54342a', 1, 1], roots: ['#7d6749', '#6f573c', '#3d3022', 0, 0], boards: ['#a98459', '#9b7a55', '#54412f', 2, 0] };
-function underFloor() {
-  const M = _m6Data(), F = M.sdf[1], H = M.h[1], N = M6_N, D = M.D.layers[0], root = new THREE.Group(), T = 32, LV0 = 121, look = [];   // LV0: the wall stands a hand's breadth past the edge
+function* underFloor(root) {   // (a block at a time: 71-map.js takes a few whenever there is a moment, or all of them when you go down before it is done)
+  const M = _m6Data(), F = M.sdf[1], H = M.h[1], N = M6_N, D = M.D.layers[0], T = 32, LV0 = 121, look = [];   // LV0: the wall stands a hand's breadth past the edge
   for (const p of D.patches) { const L = LOOKS[p.look] || LOOKS.cave, c = [L[0], L[1], L[2]].map(v => new THREE.Color(v)); for (const q of p.parts) for (const a of q.line || [q.at || [q.box[0], q.box[1]]]) look.push({ x: a[0], y: a[1], r: q.w ? q.w / 2 : q.rx || 2, c, st: L[3], brick: L[4], wet: p.look === 'street' ? 1 : p.river ? .8 : 0 }); }
   const mat = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'below', noSnow: true, noRim: true, vDecl: 'attribute vec4 aS; varying vec4 vS;', vBegin: 'vS = aS;', fDecl: 'varying vec4 vS; float h21b(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }', fColor: `
     { float up = vS.w; vec3 c0 = diffuseColor.rgb; vec2 q; float j = 0., tint = 1.;
@@ -37,12 +37,12 @@ function underFloor() {
       for (let k = 1; k < ring.length - 1; k++) I.push(ring[0], ring[k], ring[k + 1]);
       for (let k = 0; k + 1 < cut.length + 0; k += 2) { let [a, b] = [cut[k][0], cut[k + 1][0]]; const dx = b.x - a.x, dz = b.z - a.z; if (-dz * (a.n[0] + b.n[0]) + dx * (a.n[1] + b.n[1]) < 0) [a, b] = [b, a]; const ca = column(a), cb = column(b); for (let r = 0; r < ca.length - 1; r++) I.push(ca[r], cb[r], cb[r + 1], ca[r], cb[r + 1], ca[r + 1]); const la = lip(a), lb = lip(b); for (let r = 0; r < 2; r++) I.push(la[r], lb[r + 1], lb[r], la[r], la[r + 1], lb[r + 1]); }
     }
-    if (!I.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = false; root.add(m);
+    yield; if (!I.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(A, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.receiveShadow = false; root.add(m);
   }
-  try { belowThings(D, root, F, N); } catch (e) { console.warn('[vale3d] below', e); } return root;
+  try { yield* belowThings(D, root, F, N); } catch (e) { console.warn('[vale3d] below', e); } return root;
 }
 /** What stands along the walls. */
-function belowThings(D, root, F, N) {
+function* belowThings(D, root, F, N) {
   const sdf = (x, y) => { const u = clamp(x * 2 - .5, 0, N - 2), v = clamp(y * 2 - .5, 0, N - 2), i = u | 0, j = v | 0, k = j * N + i; return (lerp(lerp(F[k], F[k + 1], u - i), lerp(F[k + N], F[k + N + 1], u - i), v - j) - 128) / 60; };
   const top = (x, y) => { const h = gardenGroundTop(x, y, 1); return h == null ? 0 : h; }, links = gardenLinks().map(l => l.a.layer === 1 ? l.a : l.b.layer === 1 ? l.b : null).filter(Boolean), clear = (x, y, r) => links.every(l => Math.hypot(l.x - x, l.y - y) > r) && !(MAP.rows || mapRows()).some(q => q.floor === 1 && Math.hypot(q.x - x, q.y - y) < r * .8);
   /** The wall you come to from (x, y) going (dx, dy): where it stands and which way it faces. */
@@ -51,7 +51,7 @@ function belowThings(D, root, F, N) {
   const lampAt = (x, z, base, h, c, reach) => { const q = V.lamp(x, z / ZS, h, c, reach); q.floor = 1; q.base = base; BELOW.lamps++; };
   const lantern = (w, c) => { const g = lanternShape().clone(); g.position.set(w.x + w.n[0] * .06, w.h + 1.32, w.y * ZS + w.n[1] * .06); g.rotation.y = Math.atan2(w.n[0], w.n[1]); g.updateMatrixWorld(true); root.add(g); BELOW.props.push({ g, x: g.position.x, z: g.position.z }); lampAt(w.x + w.n[0] * .5, w.y * ZS + w.n[1] * .5, w.h, 1.35, c || '#ffb262', 7.5); };
   const R = rng('below'), pick = (a) => a[Math.floor(R() * a.length) % a.length];
-  for (const P of D.patches) { const L = P.look; for (const p of P.parts) {
+  for (const P of D.patches) { const L = P.look; for (const p of P.parts) { yield;
     if (p.line) { const l = p.line, run = lineOf(l.map(a => [a[0], a[1], a[2]])), w = p.w || 1.8; let side = 1;
       if (L === 'mine' && V.has('rail-track') && w >= 2) for (let d = .5; d < run.len - .2; d += 1) { const [x, z, y, a] = run.at(d), b = build('rail-track', { len: 1.02, d: 1.02, w: .7, seed: 'rail' + ((d | 0) % 3), id: 'r' }), g = b.g, s0 = run.at(Math.max(0, d - .5)), s1 = run.at(Math.min(run.len, d + .5)), h0 = Math.max(s0[2], top(s0[0], s0[1] / ZS)), h1 = Math.max(s1[2], top(s1[0], s1[1] / ZS)); if (BELOW.props.some(q => q.rail && q.rail !== p && Math.hypot(q.x - x, q.z - z) < .9)) continue; g.position.set(x, (h0 + h1) / 2 + .02, z); g.rotation.order = 'YXZ'; g.rotation.y = a + Math.PI / 2; g.rotation.x = -Math.atan2(h1 - h0, 1); void y; g.updateMatrixWorld(true); root.add(g); BELOW.props.push({ g, x, z, rail: p }); }
       const step = L === 'mine' ? 3.4 : L === 'street' ? 2.9 : 2.6; let n = 0; for (let d = step * .6; d < run.len - .8; d += step, n++) { const [x, z, y, a] = run.at(d), cy = z / ZS; if (!clear(x, cy, 1.6)) continue;
