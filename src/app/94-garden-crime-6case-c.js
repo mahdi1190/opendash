@@ -103,6 +103,7 @@ TAMSIN: Hold the lamp. Higher. Don't tell me about it, hold it.
   @regard orsolya 1
 ?end
 @cam hands teo 1.4
+@find h-tin
 ~ There's a tin in his pocket. HUSH, it says. IT SOOTHES. It's a pretty thing. Somebody chose that lettering.
 @cam two tamsin 1.4
 TAMSIN: That's the fifth this month. It used to put them to sleep. Now it forgets to wake them up.

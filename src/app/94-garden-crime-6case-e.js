@@ -150,6 +150,7 @@ crScene('first-3', { title: 'With ticks', place: 'cr-heart-poor', back: 'cr-row'
 @me
 @cam wide hedda 2
 ~ There's a board where the left-hand window was. Piers has cut it very straight.
+@find e-stone
 PIERS: It's only a stone. It was the pane that always rattled.
 HEDDA: What's it only next, Piers?
 @wait 1.4
