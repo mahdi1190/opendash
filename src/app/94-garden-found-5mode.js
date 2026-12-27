@@ -12,7 +12,7 @@ const _fob = { on: false, el: null, ch: 'land', q: '', tool: null, turn: 0, v: 0
 const _foV = () => (window.Vale3D && window.Vale3D.found && window.GardenVale3D && GardenVale3D.on() ? window.Vale3D : null), foBuildOn = () => _fob.on;
 const _foE = (t, c, x, kids) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; if (kids) n.append(...kids.filter(Boolean)); return n; };
 const _foBtn = (label, ic, f, c, tip) => { const b = _foE('button', 'fo-b' + (c ? ' ' + c : '')); b.type = 'button'; if (ic) b.innerHTML = icon(ic); if (label) b.appendChild(_foE('span', '', label)); if (tip || !label) { b.title = tip || ''; b.setAttribute('aria-label', tip || label); } b.addEventListener('click', ev => { ev.stopPropagation(); f(ev); b.blur(); }); return b; };
-function _foHear(m) { if (m) { _fob.say = m; _fob.sayT = performance.now() + 2600; } }
+function _foHear(m, bad) { if (m) { _fob.say = m; _fob.sayBad = !!bad; _fob.sayT = performance.now() + 2600; } }
 /* ---------- favourites and what you used last: on this device ---------- */
 const _foPref = () => { const p = _gdpPrefs(); if (!p.fo || typeof p.fo !== 'object') p.fo = {}; if (!Array.isArray(p.fo.fav)) p.fo.fav = []; if (!Array.isArray(p.fo.last)) p.fo.last = []; return p.fo; }, _foKeep = () => { try { saveUI(); } catch (e) { /* later */ } };
 /* ---------- the catalogue ---------- */
@@ -74,7 +74,7 @@ function foPickTool(T, o) {
   if (_fob.shelf) for (const b of _fob.shelf.querySelectorAll('.fo-it')) b.classList.toggle('is-on', !!T && b.dataset.key === T.key); _foOpts();
 }
 function _foSelect(key) { _fob.sel = key; const V = _foV(); if (V) V.found.drape('sel', null); _foHandles(); _foOpts(); }
-function _foDid(r) { if (!r) return; if (!r.ok) { _foHear(r.msg); gardenSfx('cant'); } else if (r.msg) { _foHear(r.msg); gardenSfx('tab'); } }
+function _foDid(r) { if (!r) return; if (!r.ok) { _foHear(r.msg, true); gardenSfx('cant'); } else if (r.msg) { _foHear(r.msg); gardenSfx('tab'); } }
 /** The small row of choices for what you hold or have chosen. */
 function _foOpts() {
   const O = _fob.opts; if (!O) return; O.textContent = ''; const T = _fob.tool, V = _foV(), add = (...b) => O.append(...b.filter(Boolean)); if (_fob.sel && _fob.sel[0] !== 'h' && !T || !T && !_fob.sel) { if (typeof foHouseCardOff === 'function') foHouseCardOff(); } if (!T && _fob.sel) { const k = _fob.sel, v = foGet(k); if (v == null) return; if (k[0] === 'h') { FO_TOOLS.house.opts(O, k); return; } const o = k[0] === 'w' ? foLine(v) : foArea(v), F = o && (k[0] === 'w' ? FO_LINE : FO_AREA)[o.kind]; if (!F) return; O.appendChild(_foE('b', 'fo-t', F.name));
@@ -120,7 +120,7 @@ function _foFrame() {
     if (T && FO_TOOLS[T.t]) say = FO_TOOLS[T.t].point(V, sx, sy) || ''; else if (T && T.t === 'thing') say = _foPointThing(V, sx, sy); else if (T && (T.t === 'line' || T.t === 'area')) say = _foPointLine(V, sx, sy); else if (T && T.t === 'brush') say = _foPointBrush(V, sx, sy);
     else { if (_fob.n % 3 === 0 && !_fob.down) { const h = _fob.inside ? V.found.thingAt(sx, sy) : null, k = h ? h.key : ''; if (k !== (_fob.over ? _fob.over.key : '')) { _fob.over = h; _foOutline(V, k); } } say = _fob.over ? _foNameOf(_fob.over.key) + ': click to ' + (_fob.over.key[0] === 't' ? 'pick it up' : 'change it') + ' · C another · X take it away' : _fob.sel ? (_fob.sel[0] === 'h' ? 'Change it on the card; you see it at once.' : 'Drag a dot to reshape it. Drag the round handle to move it all.') : 'Choose something below, or click anything that has been built. Click the ground to walk.'; }
   } catch (e) { if (!_fob.err) { _fob.err = 1; console.error('[found build]', e); } }
-  if (_fob.sayT > performance.now()) say = _fob.say; else if (_fob.why) say = _fob.why; if (_fob.hint.textContent !== say) _fob.hint.textContent = say; _fob.hint.classList.toggle('is-bad', !!_fob.why || _fob.sayT > performance.now()); if (_fob.n % 12 === 0) { const c = gardenWallet().coins + ''; if (_fob.purse.textContent !== c) _fob.purse.textContent = c; _fob.undoB.disabled = !_fo.un.length; _fob.redoB.disabled = !_fo.re.length; } if (_fob.sel && _fob.n % 1 === 0) _foHandlesAt(V); for (const f of _foTagsF) f(V);
+  if (_fob.sayT > performance.now()) say = _fob.say; else if (_fob.why) say = _fob.why; if (_fob.hint.textContent !== say) _fob.hint.textContent = say; _fob.hint.classList.toggle('is-bad', _fob.sayT > performance.now() ? _fob.sayBad : !!_fob.why); if (_fob.n % 12 === 0) { const c = gardenWallet().coins + ''; if (_fob.purse.textContent !== c) _fob.purse.textContent = c; _fob.undoB.disabled = !_fo.un.length; _fob.redoB.disabled = !_fo.re.length; } if (_fob.sel && _fob.n % 1 === 0) _foHandlesAt(V); for (const f of _foTagsF) f(V);
 }
 const _foTagsF = new Set();
 const _foNameOf = (k) => { const v = foGet(k); if (v == null) return ''; if (k[0] === 't') { const o = foThing(v), i = foItem('thing', o.kind); return i ? i.name : _foNice(o.kind); } if (k[0] === 'w') return FO_LINE[foLine(v).kind] ? FO_LINE[foLine(v).kind].name : ''; if (k[0] === 'a') return FO_AREA[foArea(v).kind] ? FO_AREA[foArea(v).kind].name : ''; return k[0] === 'h' ? v.nm || 'This house' : ''; };

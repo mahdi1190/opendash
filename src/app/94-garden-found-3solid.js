@@ -36,5 +36,6 @@ const _fosFell = new Map();   // the body of a tree that stands aside -> where i
 function foFelled(list) {
   if (!GARDEN_MAP6) return; const L = _m6Data(), want = new Set(); for (const [x, z] of list) for (const b of L.at[0][Math.floor(z / .8) * GARDEN_WORLD.cols + Math.floor(x)] || []) if (/^(tree|bush|shrub|hedge|gorse|bramble)/.test(b.kind || '') && Math.hypot(b.x - x, b.z - z) < .4) want.add(b);
   for (const b of want) if (!_fosFell.has(b)) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); _fosFell.set(b, 1); _fosCells(b); }
-  const key = new Set(list.map(p => Math.round(p[0] * 20) + ',' + Math.round(p[1] * 20))); for (const b of [..._fosFell.keys()]) if (!want.has(b) && ![...key].some(k => { const [x, z] = k.split(','); return Math.hypot(b.x - x / 20, b.z - z / 20) < .45; })) { _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); _fosFell.delete(b); _fosCells(b); }
+  const by = new Map(); for (const p of list) { const k = Math.floor(p[0]) + ',' + Math.floor(p[1]); (by.get(k) || by.set(k, []).get(k)).push(p); } const still = (b) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const p of by.get((Math.floor(b.x) + i) + ',' + (Math.floor(b.z) + j)) || []) if (Math.hypot(b.x - p[0], b.z - p[1]) < .45) return true; return false; };
+  for (const b of [..._fosFell.keys()]) if (!want.has(b) && !still(b)) { _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); _fosFell.delete(b); _fosCells(b); }
 }
