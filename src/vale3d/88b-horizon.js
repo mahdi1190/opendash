@@ -45,7 +45,7 @@ function seaMat() {
     }` });
 }
 /* ---------- the rim, walked once round: x, z, which way out, how high, land or sea ---------- */
-const X0 = -20, X1 = 276, Z0 = -20 * ZS, Z1 = 276 * ZS;
+let X0 = -20, X1 = 276, Z0 = -20 * ZS, Z1 = 276 * ZS;   // (the edges of the mapped land, read when the world is built)
 function rim(step) {
   const P = [], add = (x, z) => { const ix = clamp(x, X0 + 110, X1 - 110), iz = clamp(z, Z0 + 95, Z1 - 95), dx = x - ix, dz = z - iz, l = Math.hypot(dx, dz) || 1, e = .06; P.push({ x, z, dx: dx / l, dz: dz / l, h: V.height(clamp(x, X0 + e, X1 - e), clamp(z, Z0 + e, Z1 - e) / ZS), m: 0 }); }, run = (a, b, f) => { const n = Math.round(Math.abs(b - a) / step); for (let i = 0; i < n; i++) f(lerp(a, b, i / n)); };
   run(X0, X1, x => add(x, Z0)); run(Z0, Z1, z => add(X1, z)); run(X1, X0, x => add(x, Z1)); run(Z1, Z0, z => add(X0, z)); P.push(Object.assign({}, P[0]));
@@ -94,7 +94,7 @@ function sailGeo() {
   sheet([-.12, 1.3, 0], [-3.4, 1.6, 0], [-.10, 7.4, 0], can, .9); sheet([.16, 1.5, 0], [3.5, 1.5, 0], [.12, 6.7, 0], red, .7); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
 }
 function build() {
-  if (H.made) return; H.made = true; const t0 = performance.now(), g0 = H.group = new THREE.Group(); S.scene.add(g0); g0.visible = false; const P = H.rim = rim(2.6), mat = hillMat(), n = P.length - 1, parts = 14, raw = (o) => { o.raycast = () => {}; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; g0.add(o); return o; };
+  if (H.made) return; H.made = true; X0 = L0; X1 = L0 + LS; Z0 = L0 * ZS; Z1 = (L0 + LS) * ZS; const t0 = performance.now(), g0 = H.group = new THREE.Group(); S.scene.add(g0); g0.visible = false; const P = H.rim = rim(2.6), mat = hillMat(), n = P.length - 1, parts = 14, raw = (o) => { o.raycast = () => {}; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; g0.add(o); return o; };
   for (let k = 0; k < parts; k++) { const g = hillGeo(P, Math.round(k * n / parts), Math.round((k + 1) * n / parts)); if (g) raw(new THREE.Mesh(g, mat)).renderOrder = 6; }
   { const T = treesMesh(P, mat); if (T) { H.trees = raw(T); T.renderOrder = 5; } }
   // the sea: out from the edge of the map on all sides, coarser and coarser
