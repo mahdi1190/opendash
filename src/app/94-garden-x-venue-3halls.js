@@ -45,7 +45,7 @@ GRM_PLAY.venue = {
 function _vnEsc() { if (_vnh.pick) { _vnh.pick = null; vnHud(); return true; } const m = vnBusy(); if (m) { vnLeave(m.i); return true; } return false; }
 /** Is some friend in this hall with me? Then a round waits for them to join. */
 const _vnCompany = () => { try { return _grm.on && _grm.m.size > 0; } catch (e) { return false; } };
-function vnPick(n) { const P = _vnh.pick; if (!P) return; const G = VENUE_GAMES[P.g], o = G.opts[n]; if (!o) return; _vnh.pick = null; const alone = !_vnCompany(); gardenSfx('open'); if (vnRole() === 'visit') _vnAsk({ e: 'open', i: P.i, g: P.g, u: o[0], n: _vnh.solo ? 0 : 1 }); else { vnOpen(P.i, P.g, o[0]); const R = vnRound(P.i); if (R && _vnh.solo) R.want = 1; } _vnLoop(); _vnh.go = alone ? P.i : ''; vnHud(); }
+function vnPick(n) { const P = _vnh.pick; if (!P) return; const G = VENUE_GAMES[P.g], o = G.opts[n]; if (!o) return; _vnh.pick = null; const alone = !_vnCompany(); gardenSfx('open'); if (vnRole() === 'visit') _vnAsk({ e: 'open', i: P.i, g: P.g, u: o[0], n: _vnh.solo ? 0 : 1 }); else { vnOpen(P.i, P.g, o[0]); const R = vnRound(P.i); if (R && _vnh.solo) R.want = 1; if (R && alone) vnReady(P.i, 1); } _vnLoop(); _vnh.go = alone && vnRole() === 'visit' ? P.i : ''; vnHud(); }
 vnOn((R, what, s) => { if (what === 'seat' || what === 'open') { if (_vnh.go === R.i && vnMe(R) >= 0 && R.ph === 'open') { _vnh.go = ''; vnReady(R.i, 1); } } });
 
 /* ---------- keys and the mouse ---------- */
@@ -66,6 +66,7 @@ function _vnKey(R, k, down, rep) {
   if (R.ph !== 'play') { if (k === 'e' || k === 'Enter' || k === 'Space') { if (down && !rep && (R.ph === 'open' || vnAge(R) > 900)) vnReady(R.i, R.ph === 'end' ? 1 : R.seats[me].rdy ? 0 : 1); return true; } return !I.walk && /^(Arrow|[wasd]$)/.test(k); }
   if (down) _vnh.keys.add(k); if (I.key && I.key(R, me, k, down, rep)) return true; return !I.walk && (/^(Arrow|[wasdeq]$)/.test(k) || k === 'Space' || k === 'Enter');
 }
+_vnBind();   /* (at once, before any room's own keys: a room that opened first would keep them all) */
 const vnHeld = (...ks) => ks.some(k => _vnh.keys.has(k));
 
 /* ---------- the strip along the bottom: who is in, how it stands, what to press. The game itself is in the hall ---------- */

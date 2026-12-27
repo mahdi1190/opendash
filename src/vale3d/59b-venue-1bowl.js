@@ -1,5 +1,5 @@
 /* ============================================================
-   THE NINTH PIN (bowling), in 3D: four waxed lanes, a counter of odd shoes, the boards over the pins. The numbers are the game's (src/app/94-garden-venue-g-bowl.js).
+   THE NINTH PIN (bowling), in 3D: four waxed lanes, a counter of odd shoes, the boards over the pins. The numbers are the game's (src/app/94-garden-x-venue-g-bowl.js).
    ============================================================ */
 {
 const VK = V.VENUEKIT, { ez, ink, paper } = VK, PI = Math.PI, mats = V.mats, LX = [-4.2, -2.1, 0, 2.1], P = V.pose;
@@ -13,21 +13,21 @@ P('vnhope', { f(A, t) { const q = Math.sin(t * 2.2); A.tx = .14; A.tz = q * .1; 
 const ball = (n) => { const f = BALLS[n % 4]; return f.fn || (f.fn = () => { const g = new THREE.Group(), k = new Kit('vb' + n); k.group({ x: 0, y: -.03, z: .03 }, () => ballOf(k, n)); g.add(V.mesh(k, sheen())); return g; }); };
 const ballOf = (k, n) => { const [c, c2] = BALLS[n % 4]; k.ball(.1, c, { seg: 22, rows: 16, shade: 0, vary: 0 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, b = Math.acos(1 - 2 * (i + .5) / 9), d = [Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a)]; k.ball(.034, c2, { x: d[0] * .07, y: d[1] * .07, z: d[2] * .07, seg: 8, rows: 6, shade: 0 }); } for (const [x, z] of [[-.018, 0], [.018, 0], [0, .034]]) k.cyl(.011, .011, .012, '#171210', { x, y: .09, z, seg: 8, plain: 1 }); };
 let SH = null; const sheen = () => SH || (SH = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 70, specular: '#4a4034' }));
-const pinGeo = () => { const k = new Kit('vnpin'), h = VB.pinH, r = (i) => _VB_PROF[i][1]; k.turn([[0, 0], [r(0), 0], [r(1), h * .12], [r(2), h * .3], [r(3), h * .5], [r(4), h * .7], [r(5), h * .85], [r(6) * 1.1, h * .95], [0, h]], '#ece3cd', { seg: 16, shade: .1, vary: 0 }); for (const y of [.655, .735]) k.turn([[r(4) * 1.12, h * (y - .016)], [r(4) * 1.22, h * y], [r(4) * 1.12, h * (y + .016)]], '#a03a30', { seg: 16, shade: 0 }); const g = k.build(); g.translate(0, -h / 2, 0); return g; };
+const pinGeo = () => { const k = new Kit('vnpin'), h = VBOWL.pinH, r = (i) => _VB_PROF[i][1]; k.turn([[0, 0], [r(0), 0], [r(1), h * .12], [r(2), h * .3], [r(3), h * .5], [r(4), h * .7], [r(5), h * .85], [r(6) * 1.1, h * .95], [0, h]], '#ece3cd', { seg: 16, shade: .1, vary: 0 }); for (const y of [.655, .735]) k.turn([[r(4) * 1.12, h * (y - .016)], [r(4) * 1.22, h * y], [r(4) * 1.12, h * (y + .016)]], '#a03a30', { seg: 16, shade: 0 }); const g = k.build(); g.translate(0, -h / 2, 0); return g; };
 const shoe = (k, c1, c2, o) => k.group(o, () => { k.box(.075, .018, .17, '#8a5a34', { r: .008, z: .012 }); k.box(.07, .045, .085, c1, { y: .016, z: -.03, r: .018 }); k.box(.07, .036, .085, c2, { y: .016, z: .048, r: .018 }); k.box(.03, .012, .05, '#e8dcc0', { y: .056, z: .012, r: .004 }); });
 const SHOES = [() => { const g = new THREE.Group(), k = new Kit('vshoe'); shoe(k, '#8f3a34', '#d9c592', { s: 1.16 }); g.add(V.mesh(k, mats.room)); return g; }];
 
 function make(H) {
   const k = H.k, W = H.w / 2, tan = ['#b98d58', '#c79c66', '#ad804c', '#bd9460', '#a97b48'];
-  H.floor('hff-chequer', -W, W, -3.05, .6, 0, '#d8cfc0');
+  H.floor('hff-chequer', -W, W, -3.05, .6, 0, '#d8cfc0'); H.floor('hff-chequer', 3.13, W, -5.02, -3.05, 0, '#d8cfc0'); H.floor('hff-chequer', -W, -5.23, -5.02, -3.05, 0, '#d8cfc0');
   // the lanes and their run-up: long boards, waxed
-  const L = new Kit('lanes'); for (const x of LX) { for (let i = 0; i < 18; i++) L.brick(.115, .03, 2.02, tan[(i * 7 + 3) % 5], { x: x - 1.0 + (i + .5) * .1167, y: -.03, z: -4.05, shade: 0, vary: .06 }); for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) L.brick(.0995, .1, 3.1, tan[(i * 3 + j * 2) % 5], { x: x - .5 + (i + .5) * .1, y: -.1, z: -6.6 - j * 3.1, shade: 0, vary: .07 }); L.brick(1.0, .004, .035, '#3a2618', { x, y: .0, z: VB.foul, shade: 0 });
+  const L = new Kit('lanes'); for (const x of LX) { for (let i = 0; i < 18; i++) L.brick(.115, .03, 2.02, tan[(i * 7 + 3) % 5], { x: x - 1.0 + (i + .5) * .1167, y: -.03, z: -4.05, shade: 0, vary: .06 }); for (let i = 0; i < 10; i++) for (let j = 0; j < 3; j++) L.brick(.0995, .1, 3.1, tan[(i * 3 + j * 2) % 5], { x: x - .5 + (i + .5) * .1, y: -.1, z: -6.6 - j * 3.1, shade: 0, vary: .07 }); L.brick(1.0, .004, .035, '#3a2618', { x, y: .0, z: VBOWL.foul, shade: 0 });
     for (let i = -3; i <= 3; i++) { L.slab([[-.024, 0], [.024, 0], [0, .15]], .003, '#5c3820', { x: x + i * .13, y: .003, z: -8 - (3 - Math.abs(i)) * .3, rx: -PI / 2, bevel: 0, shade: 0 }); L.cyl(.012, .012, .003, '#5c3820', { x: x + i * .13, y: .001, z: -5.7, seg: 8, plain: 1 }); } for (let n = 0; n < 10; n++) { const q = vnPinAt(n); L.cyl(.05, .05, .002, '#7a5836', { x: x + q.x, y: .001, z: q.z, seg: 10, plain: 1 }); } }
   const lm = V.mesh(L, sheen()); lm.castShadow = false; H.root.add(lm);
   // gutters, the boards between, the ball's way home
   for (const x of LX) for (const s of [-1, 1]) { k.brick(.18, .05, 9.3, '#3a2c22', { x: x + s * .59, y: -.18, z: -9.7, shade: 0 }); k.brick(.012, .13, 9.3, '#54402e', { x: x + s * .505, y: -.13, z: -9.7, shade: 0 }); }
   for (const x of [-5.25, -3.15, -1.05, 1.05, 3.15]) { k.box(.72, .17, 9.4, '#6b4a30', { x, y: -.13, z: -9.75, r: .02 }); k.box(.6, .012, 9.3, '#7d5a3a', { x, y: .04, z: -9.75, r: .004 }); } k.brick(1.1, .2, 9.6, '#4d3626', { x: -5.95, y: -.16, z: -9.8, shade: 0 }); k.brick(3.1, .2, 9.6, '#4d3626', { x: 5.05, y: -.16, z: -9.8, shade: 0 });
-  for (const x of [-3.15, 1.05]) { k.box(.42, .32, 1.2, '#4c3424', { x, z: -3.35, r: .04 }); k.box(.46, .05, 1.26, '#8a6240', { x, y: .32, z: -3.35, r: .02 }); for (const s of [-1, 1]) k.tube([[x + s * .16, .42, -3.95], [x + s * .17, .43, -3.3], [x + s * .15, .42, -2.78], [x, .42, -2.72]], .018, '#b8923e', { seg: 6 }); k.turn([[.2, 0], [.24, .1], [.22, .3], [.1, .38], [0, .4]], '#7a2f2c', { x, y: .34, z: -3.98, seg: 14 }); }
+  for (const x of [-3.15, 1.05]) { k.box(.42, .32, 1.2, '#4c3424', { x, z: -3.35, r: .04 }); k.box(.46, .05, 1.26, '#8a6240', { x, y: .32, z: -3.35, r: .02 }); for (const s of [-1, 1]) k.tube([[x + s * .16, .42, -3.95], [x + s * .17, .43, -3.3], [x + s * .15, .42, -2.78], [x, .42, -2.72]], .018, '#b8923e', { seg: 6 }); k.turn([[.13, 0], [.15, .05], [.135, .15], [.07, .2], [0, .21]], '#7a2f2c', { x, y: .35, z: -3.86, seg: 16 }); k.ball(.055, '#1a1210', { x, y: .44, z: -3.745, sz: .4, seg: 12 }); }
   // the pit: dark, with a curtain
   k.brick(H.w, .5, .1, '#171210', { z: -15.1, y: -.5, shade: 0 }); k.brick(H.w, 1.6, .06, '#1d1613', { z: -14.95, y: -.4, shade: 0 }); for (let i = 0; i < 52; i++) k.box(.13, 1.5, .05, i % 3 ? '#3a1f1f' : '#4a2826', { x: -W + .1 + i * .25, y: -.3, z: -14.86 + (i % 2) * .03, r: .02 }); for (const x of [-5.25, -3.15, -1.05, 1.05, 3.15]) k.box(.68, 1.34, 2.4, '#4a3426', { x, y: -.1, z: -13.6, r: .02 });
   // the front over the pins: a painted river and nine pins walking home along it
@@ -52,13 +52,13 @@ function make(H) {
 const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), V31 = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), CC = new THREE.Color(), Q0 = new THREE.Quaternion();
 /** One lane, this moment: its pins, its ball, the sweep. */
 function lane(H, n, R, t) {
-  const L = H.v.lane[n], F = R && vnBowlFx(R), I = H.v.pins; if (F) vnBowlStep(F); const up = R && R.st ? R.st.up : 1023, E = F && F.end != null ? clamp((F.t - F.end) / VB.sweep, 0, 1) : 0, S = R && R.st, over = F && F.down != null ? (F.up & ~F.down) : 0;
+  const L = H.v.lane[n], F = R && vnBowlFx(R), I = H.v.pins; if (F) vnBowlStep(F); const up = R && R.st ? R.st.up : 1023, E = F && F.end != null ? clamp((F.t - F.end) / VBOWL.sweep, 0, 1) : 0, S = R && R.st, over = F && F.down != null ? (F.up & ~F.down) : 0;
   const again = F && E > 0 && (() => { const L1 = R.st.rolls[F.s].concat([F.took]), sc = vnBowlScore(L1, R.u), was = sc.f.findIndex((q, i) => !vnBowlScore(R.st.rolls[F.s], R.u).f[i].done); return sc.f[was] ? sc.f[was].done : true; })(), fresh = again || !over;
   const lift = sstep(.02, .3, E) * (1 - sstep(.68, .96, E)), sweep = sstep(.34, .62, E);
   for (let i = 0; i < 10; i++) {
-    const h = vnPinAt(i); let x = h.x, y = VB.pinH / 2, z = h.z, q = Q0, s = 1; const alive = (F ? F.up : up) >> i & 1, B = F && F.q && F.q.pins[i];
+    const h = vnPinAt(i); let x = h.x, y = VBOWL.pinH / 2, z = h.z, q = Q0, s = 1; const alive = (F ? F.up : up) >> i & 1, B = F && F.q && F.q.pins[i];
     if (!alive && !(F && E > .5 && fresh)) s = 0; if (B) { x = B.x; y = B.h; z = B.z; q = Q4.fromArray(B.q); }
-    if (F && E > 0) { const keep = !fresh && B && !_vbDown(B); if (E < .64) { if (keep) y += lift * 1.0; else if (sweep > 0 && B) { const bz = lerp(-12.55, -14.6, sweep); if (z > bz) z = bz; if (z < -14.2) y -= sstep(-14.2, -14.6, z) * .6; } } else if (fresh) { s = 1; x = h.x; z = h.z; q = Q0; y = VB.pinH / 2 + lift * 1.0; } else if (keep) y += lift * 1.0; else s = 0; }
+    if (F && E > 0) { const keep = !fresh && B && !_vbDown(B); if (E < .64) { if (keep) y += lift * 1.0; else if (sweep > 0 && B) { const bz = lerp(-12.55, -14.6, sweep); if (z > bz) z = bz; if (z < -14.2) y -= sstep(-14.2, -14.6, z) * .6; } } else if (fresh) { s = 1; x = h.x; z = h.z; q = Q0; y = VBOWL.pinH / 2 + lift * 1.0; } else if (keep) y += lift * 1.0; else s = 0; }
     M4.compose(V31.set(L.x + x, y, z), q, ONE); if (!s) M4.makeScale(0, 0, 0); I.setMatrixAt(n * 10 + i, M4);
   }
   L.bar.position.y = 1.05 - sstep(.1, .3, E) * 1.03 * (1 - sstep(.72, .9, E)); L.bar.position.z = lerp(-12.55, -14.3, sweep * (1 - sstep(.68, .8, E))); L.bar.visible = E > .05 && E < .98;
@@ -79,17 +79,17 @@ const G = {
     const F = vnBowlFx(R), lx = u.x, mine = F ? F.s === n : R.s === n && R.ph === 'play', bx = lx + (n - (R.seats.length - 1) / 2) * .4; if (q.a && !q.shod) { q.shod = 1; for (const s of ['L', 'R']) { const m = SHOES[0](); m.position.set(0, -.062, .012); m.name = 'vnshoe'; q.a.J['foot' + s].add(m); } }
     if (!mine || R.ph === 'end') { if (F && F.big && F.end && F.t < F.end + 1.5 && F.big !== 'gutter') return { x: bx, z: -1.36, yaw: PI, pose: 'cheer' }; return { x: bx, z: -1.47, yaw: PI, pose: 'sit', lift: 0 }; }
     if (!F) { const A = n === vnMe(R) ? R.aim : null, b = A && A.hold ? A.pw / 100 : 0; return { x: lx + (A ? A.x : 0) - .15, z: -3.62, yaw: PI, pose: 'vnball', k: b, hold: ball(u.n - 1) }; }
-    const t = F.t, x = lx + F.a[0] / 1000 - .15; if (t < VB.run + .75) { const m = sstep(.02, 1.0, t / VB.run); return { x, z: lerp(-3.62, -4.72, m), yaw: PI, pose: 'vnbowl', k: t / VB.run * .98, speed: t < VB.run * .72 ? 1.5 : 0, hold: t < VB.run ? ball(u.n - 1) : null, snap: 1 }; }
+    const t = F.t, x = lx + F.a[0] / 1000 - .15; if (t < VBOWL.run + .75) { const m = sstep(.02, 1.0, t / VBOWL.run); return { x, z: lerp(-3.62, -4.72, m), yaw: PI, pose: 'vnbowl', k: t / VBOWL.run * .98, speed: t < VBOWL.run * .72 ? 1.5 : 0, hold: t < VBOWL.run ? ball(u.n - 1) : null, snap: 1 }; }
     if (F.end == null) return { x, z: -4.62, yaw: PI, pose: 'vnhope' }; if (F.t < F.end + 1.3) return { x, z: -4.6, yaw: F.big && F.big !== 'gutter' ? PI + sstep(0, .4, F.t - F.end) * 2.6 : PI, pose: F.big === 'gutter' ? 'facepalm' : F.big ? 'cheer' : F.took > 6 ? 'clap' : 'idle' }; return { x: lx - .15, z: -3.62, yaw: PI, pose: 'idle' };
   },
   cam(H, R, n, u) {
     const F = vnBowlFx(R), x = u.x, as = S.w / S.h, wide = as < 1.3 ? 1.2 : 0; if (R.ph === 'end') return { p: [x + 1.7, 1.75, -5.6 - wide * -1], l: [x + .1, .75, -1.4], k: 2 };
-    if (F && F.t > VB.run) { const b = F.q ? F.q.ball.z : VB.foul, E = F.end != null ? clamp((F.t - F.end) / VB.sweep, 0, 1) : 0, z = Math.max(b + 2.4, -9.7); return { p: [x + (E ? .5 : .34), 1.12 + E * .1, z], l: [x, .42 + sstep(.0, .3, E) * .42, Math.min(b - 3.2, -12.9)], k: 5 }; }
+    if (F && F.t > VBOWL.run) { const b = F.q ? F.q.ball.z : VBOWL.foul, E = F.end != null ? clamp((F.t - F.end) / VBOWL.sweep, 0, 1) : 0, z = Math.max(b + 2.4, -9.7); return { p: [x + (E ? .5 : .34), 1.12 + E * .1, z], l: [x, .42 + sstep(.0, .3, E) * .42, Math.min(b - 3.2, -12.9)], k: 5 }; }
     if (R.s === n || F && F.s === n) return { p: [x + .74, 1.62, -1.55 + wide], l: [x + .04, .5, -10.5], k: 3.2 }; return { p: [x + 1.05, 1.95, -.95 + wide], l: [x, .55, -9], k: 2.4 };
   },
   frame(H, R, u, dt, t) { const L = H.v.lane[u.n - 1]; L.R = R; const A = R.aim, g = H.v.guide; if (A && R.s === vnMe(R)) { const q = vnBowlGuide(A), c = q.length; g.count = c; q.forEach((p, i) => { const s = 1 + (A.hold ? Math.max(0, A.pw / 100 * c - i) > 0 ? .5 : -.25 : 0); M4.makeScale(s, 1, s * 1.5); M4.setPosition(u.x + p[0], .008, p[1]); g.setMatrixAt(i, M4); g.setColorAt(i, CC.set(A.hold && i < A.pw / 100 * c ? A.pw > 88 ? '#d8543a' : '#e8b84a' : '#f2e6c8')); }); g.instanceMatrix.needsUpdate = true; if (g.instanceColor) g.instanceColor.needsUpdate = true; H.v.gAt = t; } },
 };
-V.venue('bowling', { w: 13, d: 15.1, h: 3.5, floor: null, wall: 'hfw-sage-stripe', mood: { sun: .35, hemi: .62, bg: '#130e0a', dim: .75 }, make, games: { bowl: G }, folk: [['cushat', 5.72, -1.6, -PI / 2, 'counter']],
+V.venue('bowling', { w: 13, d: 15.1, h: 3.5, floor: null, wall: 'hfw-sage-stripe', mood: { sun: .42, hemi: .78, bg: '#130e0a', dim: .82 }, make, games: { bowl: G }, folk: [['cushat', 5.72, -1.6, -PI / 2, 'counter']],
   frame(H, dt, t) { for (let n = 0; n < 4; n++) { const R = vnRound('bowling:' + (n + 1)); lane(H, n, R && R.ph !== 'open' ? R : null, t); } H.v.pins.instanceMatrix.needsUpdate = true; if (t - (H.v.gAt || 0) > .1) H.v.guide.count = 0; H.sunAt = [-.5, -3]; },
 });
 }
