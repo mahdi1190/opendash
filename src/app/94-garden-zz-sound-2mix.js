@@ -51,7 +51,7 @@ function _gcsWorld() {
   const W = _gsn.wx || {}, V = window.Vale3D, U = V && V.U, S = _gcs, h = V && V.clock != null ? V.clock : _gsHour(), now = performance.now() / 1000;
   // the wind comes and goes over minutes; rain leaves the gutters running a while
   const blow = 0.38 + 0.3 * Math.sin(now / 47) + 0.2 * Math.sin(now / 19 + 1) + (W.rain ? 0.2 : 0) + (W.near ? 0.25 * W.near.high : 0); S.wind += (_gcsClamp(blow) - S.wind) * 0.3; S.wet = W.rain && !W.snow ? Math.min(1, S.wet + 0.04) : Math.max(0, S.wet - 0.003);
-  return { h, night: W.tod === 'night' ? 1 : W.tod === 'dusk' || W.tod === 'dawn' ? 0.5 : 0, season: W.season || 'summer', rain: !!W.rain && !W.snow, snow: !!W.snow || !!(U && U.uSnow.value > 0.45), wind: S.wind, wet: S.wet, room: !!W.room, near: W.near || {}, V };
+  return { h, night: 1 - _gcsSpan(h, 5.5, 20.5, 1.5), season: W.season || 'summer', rain: !!W.rain && !W.snow, snow: !!W.snow || !!(U && U.uSnow.value > 0.45), wind: S.wind, wet: S.wet, room: !!W.room, near: W.near || {}, V };
 }
 /** Everybody who really stands or walks about here. -> [how many (the near ones count more), left or right] */
 function _gcsPeople(x, z, w) {

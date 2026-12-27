@@ -58,20 +58,20 @@ function* _gcsList(P, L, M) {
     for (const l of P.lots || []) {
       const a = l.poly[l.door ? l.door.e : 0], b = l.poly[((l.door ? l.door.e : 0) + 1) % l.poly.length], u = l.door ? l.door.u : 0.5, x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u;
       for (const r of gcsLot(l.use)) _gcsPut(M, x, y, r, l.id); if (l.opts && l.opts.forge && l.use !== 'smithy') for (const r of GCS_LOT.smithy) _gcsPut(M, x, y, r, l.id);
-      const d = dk.get(l.id) || ['town', gcsHash(l.id)]; for (const [k, r] of GCS_DISTRICT[d[0]] || []) if (d[1] % k === (k >> 1)) _gcsPut(M, x, y, r, l.id); if ((++n & 31) === 0) yield;
+      const d = dk.get(l.id) || ['town', gcsHash(l.id)]; for (const [k, r] of GCS_DISTRICT[d[0]] || []) if (d[1] % k === (k >> 1)) _gcsPut(M, x, y, r, l.id); if ((++n & 7) === 0) yield;
     }
     for (const m of P.marks || []) if (m.at) _gcsKind(M, m.kind, m.at[0], m.at[1], m.id);
     for (const t of P.trees || []) tree(String(t[0]), t[1], t[2]); yield; yield* _gcsPaving(P, M); yield;
-    for (const f of P.plants || []) { let x = 0, y = 0; for (const p of f.poly) { x += p[0]; y += p[1]; } x /= f.poly.length; y /= f.poly.length; let r = 0; for (const p of f.poly) r = Math.max(r, Math.hypot(p[0] - x, (p[1] - y) * 0.8)); for (const [re, row] of GCS_FIELD) if (re.test(f.kind)) _gcsPut(M, x, y, { ...row, r: Math.min(34, row.r + r * 0.7) }, f.id); }
+    for (const f of P.plants || []) { if (!f.poly || !f.poly.length) continue; let x = 0, y = 0; for (const p of f.poly) { x += p[0]; y += p[1]; } x /= f.poly.length; y /= f.poly.length; let r = 0; for (const p of f.poly) r = Math.max(r, Math.hypot(p[0] - x, (p[1] - y) * 0.8)); for (const [re, row] of GCS_FIELD) if (re.test(f.kind)) _gcsPut(M, x, y, { ...row, r: Math.min(34, row.r + r * 0.7) }, f.id); }
     for (const w of P.walls || []) { const rows = GCS_WALL[w.kind]; if (!rows) continue; let run = 6; for (let i = 0; i < w.line.length - 1; i++) { const a = w.line[i], b = w.line[i + 1], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; run < L2; run += 12) _gcsPut(M, a[0] + (b[0] - a[0]) * run / L2, a[1] + (b[1] - a[1]) * run / L2, rows[0], w.id + i); run -= L2; if (rows[1] && i % 6 === 3) _gcsPut(M, a[0], a[1], rows[1], w.id + i); } } yield;
   }
-  const T = L && L.things; if (T && T.rows) { const K = T.kinds.map(k => (/^tree-(?!bench|grate|swing|dead)|great-oak/.test(k) ? 2 : GCS_KIND.some(q => q[0].test(k)) || GCS_BELL.some(q => q[0].test(k)) ? 1 : 0)); for (const r of T.rows) { const c = K[r[0]]; if (c === 2) tree(T.kinds[r[0]], r[1], r[2]); else if (c === 1) _gcsKind(M, T.kinds[r[0]], r[1], r[2], r[5] || T.kinds[r[0]] + r[1]); if ((++n & 255) === 0) yield; } }
+  const T = L && L.things; if (T && T.rows) { const K = T.kinds.map(k => (/^tree-(?!bench|grate|swing|dead)|great-oak/.test(k) ? 2 : GCS_KIND.some(q => q[0].test(k)) || GCS_BELL.some(q => q[0].test(k)) ? 1 : 0)); for (const r of T.rows) { const c = K[r[0]]; if (c === 2) tree(T.kinds[r[0]], r[1], r[2]); else if (c === 1) _gcsKind(M, T.kinds[r[0]], r[1], r[2], r[5] || T.kinds[r[0]] + r[1]); if ((++n & 127) === 0) yield; } }
 }
 /** What the plan paved, a number a cell: 1 stone, 2 boards, 3 gravel. Places over streets, as they are laid. */
 const GCS_PAVE = { setts: 1, cobble: 1, flags: 1, boards: 2, gravel: 3, sand: 4 };
 function* _gcsPaving(P, M) {
   const W = GARDEN_WORLD, C = W.cols, A = new Uint8Array(C * W.rows); let n = 0;
-  for (const s of P.streets || []) { const v = GCS_PAVE[s.floor || s.pave] || 1, h = s.w / 2 + (Number(s.pave) || 0); for (let i = 0; i < s.line.length - 1; i++) { const a = s.line[i], b = s.line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let u = 0; u <= L; u += 0.8) { const x = a[0] + (b[0] - a[0]) * u / L, y = a[1] + (b[1] - a[1]) * u / L; for (let Y = Math.ceil(y - h / 0.8 - 0.5); Y <= y + h / 0.8 - 0.5; Y++) for (let X = Math.ceil(x - h - 0.5); X <= x + h - 0.5; X++) if (X >= 0 && Y >= 0 && X < C && Y < W.rows && Math.hypot(X + 0.5 - x, (Y + 0.5 - y) * 0.8) <= h) A[Y * C + X] = v; } if ((++n & 15) === 0) yield; } }
+  for (const s of P.streets || []) { const v = GCS_PAVE[s.floor || s.pave] || 1, h = s.w / 2 + (Number(s.pave) || 0); for (let i = 0; i < s.line.length - 1; i++) { const a = s.line[i], b = s.line[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let u = 0; u <= L; u += 0.8) { const x = a[0] + (b[0] - a[0]) * u / L, y = a[1] + (b[1] - a[1]) * u / L; for (let Y = Math.ceil(y - h / 0.8 - 0.5); Y <= y + h / 0.8 - 0.5; Y++) for (let X = Math.ceil(x - h - 0.5); X <= x + h - 0.5; X++) if (X >= 0 && Y >= 0 && X < C && Y < W.rows && Math.hypot(X + 0.5 - x, (Y + 0.5 - y) * 0.8) <= h) A[Y * C + X] = v; } if ((++n & 3) === 0) yield; } }
   for (const p of P.places || []) { const v = GCS_PAVE[p.floor] || 0, Q = p.poly; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const q of Q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); } for (let Y = Math.max(0, Math.floor(y0)); Y <= Math.min(W.rows - 1, y1); Y++) { const c = Y + 0.5, cut = []; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) if ((Q[i][1] > c) !== (Q[j][1] > c)) cut.push(Q[i][0] + (c - Q[i][1]) / (Q[j][1] - Q[i][1]) * (Q[j][0] - Q[i][0])); cut.sort((a, b) => a - b); for (let k = 0; k + 1 < cut.length; k += 2) for (let X = Math.max(0, Math.ceil(cut[k] - 0.5)); X + 0.5 <= cut[k + 1] && X < C; X++) A[Y * C + X] = v; } yield; }
   M.pave = A;
 }
@@ -79,7 +79,7 @@ function* _gcsPaving(P, M) {
 function gcsNear(x, z, far, out) {
   const M = _gcsM, P = typeof window !== 'undefined' ? window.GardenCity7 || null : null, L = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data || null; out.length = 0;
   if (M.of !== P || M.lay !== L) { M.of = P; M.lay = L; M.grid = new Map(); M.bells = []; M.n = 0; M.trees = null; M.job = _gcsList(P, L, M); }
-  if (M.job) { const t0 = performance.now(); try { while (performance.now() - t0 < 1.5) if (M.job.next().done) { M.job = null; break; } } catch (e) { M.job = null; console.error('[city sound]', e); } if (M.job) return out; }
+  if (M.job) { const t0 = performance.now(); try { while (performance.now() - t0 < 1) if (M.job.next().done) { M.job = null; break; } } catch (e) { M.job = null; console.error('[city sound]', e); } if (M.job) return out; }
   const y = z / 0.8, a = Math.floor((x - far) / GCS_BOX), b = Math.floor((x + far) / GCS_BOX), c = Math.floor((y - far / 0.8) / GCS_BOX), d = Math.floor((y + far / 0.8) / GCS_BOX);
   for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) { const l = M.grid.get(i + ',' + j); if (l) for (const o of l) { const q = Math.hypot(o.x - x, o.z - z); if (q < o.row.r) { o.d = q; out.push(o); } } }
   // what stands in the garden itself, looked at again now and then
