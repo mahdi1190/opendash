@@ -14,10 +14,9 @@ V.district = (id) => { const D = civicDistrict(id); if (!D) return null; const S
 V.districtAt = (x, y) => app(() => civicDistrictAt(x, y), '');
 const gh = (x, z) => V.stand(x, z / ZS, 0), free = (x, z, r) => { for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (V.cityAt && V.cityAt(x + a, z + b)) return false; return true; };
 
-/* ---------- three things of our own: a window nailed up, a red lamp over a door, a bill pasted to a wall. Backs at z = 0 ---------- */
+/* ---------- two things of our own: a red lamp over a door, a bill pasted to a wall. Backs at z = 0 ---------- */
 if (V.street && V.street.kind) {
-  const K = V.street.kind, W = ['#6e5a44', '#7c6850', '#5d4c3a', '#85745e'];
-  K('cv-boards', '1.05 .1 1.35 wall free', { v: 3, n: 3, bend: .006 }, (k, o) => { k.as('wood', () => { k.box(.92, 1.2, .012, '#1d1a18', { y: .05, z: .02 }); for (let i = 0; i < 5; i++) { const lose = o.v === 1 && i === 3, w = .98 + k.R() * .16; k.box(w, .2, .028, W[(i + o.n) % 4], { x: (k.R() - .5) * .08, y: .04 + i * .25, z: .045 + (i % 2) * .012, rz: lose ? -.32 : (k.R() - .5) * .09, age: .9 }); } if (o.v === 2) k.box(1.5, .17, .028, W[1], { x: 0, y: .52, z: .085, rz: .72 }); }); k.near(() => k.as('iron', () => { for (let i = 0; i < 5; i++) for (const s of [-1, 1]) k.ball(.013, '#2c2a28', { x: s * .42, y: .14 + i * .25, z: .068 + (i % 2) * .012, seg: 5 }); })); });
+  const K = V.street.kind;
   K('cv-redlamp', '.3 .5 2.4 wall free', { bend: 0 }, (k) => { k.as('iron', () => { k.box(.09, .2, .02, '#26282a', { y: 2.12, z: .01 }); k.rod([0, 2.2, 0], [0, 2.26, .34], .012, '#26282a'); k.rod([0, 2.26, .34], [0, 2.18, .34], .008, '#26282a'); k.turn([[.02, .13], [.13, .02], [.125, 0], [.09, 0]], '#26282a', { y: 2.06, z: .34, seg: 12 }); k.cyl(.06, .05, .02, '#26282a', { y: 1.8, z: .34, seg: 10 }); }); k.as('glass', () => k.turn([[0, 0], [.055, .005], [.095, .09], [.1, .17], [.085, .24], [0, .25]], '#d32a1e', { y: 1.82, z: .34, seg: 14, glow: 1.15, keep: 1 })); });
   K('cv-bill', '.46 .03 .66 wall free', { v: 3, n: 3, bend: .01 }, (k, o) => k.as('paper', () => { const c = ['#d9cba4', '#cdbb8e', '#c98f6a'][o.v]; k.box(.44, .62, .008, c, { y: .02, z: .006, rz: (o.n - 1) * .03 }); k.near(() => { k.brick(.34, .1, .004, '#38261c', { y: .48, z: .012 }); for (let i = 0; i < 5; i++) k.brick(.32 - (i % 2) * .08, .022, .004, '#5a4636', { y: .1 + i * .065, z: .012 }); }); }));
 }
@@ -28,11 +27,9 @@ function slotsOf() {
   for (const D of civicDistricts()) {
     const mine = civicDoors().filter(d => d.at === D.id), rough = D.kind === 'poor' || D.kind === 'lamps';
     for (const d of mine) {
-      const l = hypot(d.nx, d.ny * ZS) || 1, nx = d.nx / l, nz = d.ny * ZS / l, X = d.wx, Z = d.wy * ZS, ry = atan2(nx, nz), tx = nz, tz = -nx, q = d.lot, side = H(q + 'side') % 2 ? 1 : -1, at = (s, o) => ({ x: X + tx * s + nx * o, z: Z + tz * s + nz * o, ry });
+      const l = hypot(d.nx, d.ny * ZS) || 1, nx = d.nx / l, nz = d.ny * ZS / l, X = d.wx, Z = d.wy * ZS, ry = atan2(nx, nz), tx = nz, tz = -nx, q = d.lot, side = H(q + 'side') % 2 ? 1 : -1, at = (s, o) => ({ lot: o < .1 ? q : '', x: X + tx * s + nx * o, z: Z + tz * s + nz * o, ry });
       if (rough || roll(q + 'pl') < .45) { add(Object.assign(at(side * .95, .34), { d: D.id, look: 'plants', step: 1 + H(q + 'a') % 4, kind: 'planter-tub', v: H(q) % 4, r: .3 })); }
       if (rough) { const b = at(-side * 1.15, .42), K = ['sacks', 'crate-stack', 'sacks', 'repair-heap', 'barrel', 'crates-empty'][H(q + 'k') % 6]; add(Object.assign(b, { ry: ry + (roll(q + 'r') - .5) * .8, d: D.id, look: 'rubbish', step: 1 + H(q + 'b') % 4, kind: K, v: H(q + 'v') % 3, r: .4 })); add(Object.assign(at(-side * 1.75, .5), { ry: ry + roll(q) * 3, d: D.id, look: 'rubbish', step: 2 + H(q + 'c') % 3, kind: H(q) % 2 ? 'baskets' : 'yard-sacks', v: 0, r: .35 })); }
-      const shop = !/^(home|flats|clinic|mission|red-house|soup-kitchen|washhouse|watch-house|boxing)$/.test(d.use);
-      if (rough && !shop && d.use !== 'red-house') { add(Object.assign(at(-side * 1.35, .02), { d: D.id, look: 'boards', step: 1 + H(q + 'w') % 5, kind: 'cv-boards', v: H(q + 'wv') % 3, up: .78, r: 0 })); add(Object.assign(at(side * 1.0, .02), { d: D.id, look: 'boards', step: 2 + H(q + 'x') % 4, kind: 'cv-boards', v: H(q + 'xv') % 3, up: 3.05, r: 0 })); }
       if (rough) add(Object.assign(at(side * .82, .02), { d: D.id, look: 'rubbish', step: 1 + H(q + 'y') % 4, kind: 'cv-bill', v: H(q + 'yv') % 3, up: 1.05, r: 0 }));
       if (d.use === 'red-house') add(Object.assign(at(-side * .78, .02), { d: D.id, look: 'always', step: 0, kind: 'cv-redlamp', lamp: [.34, 1.95, '#ff2f1c', 4.6], r: 0 }));
       if (rough && H(q + 'l') % 3 === 0) add(Object.assign(at(side * 1.3, .02), { d: D.id, look: 'lamps', step: 1 + H(q + 'lp') % 4, kind: 'wall-lamp', v: 1, lamp: [.45, 2.2], r: 0 }));
@@ -43,14 +40,19 @@ function slotsOf() {
 }
 /* what a finished or half-finished project adds: kind of place -> things at the first free doors of the quarter */
 const DONE = { pump: [['street-pump', 1.6]], school: [['sign-school', 0]], library: [['sign-library', 0]], clinic: [['iron-bench', .5], ['planter-tub', .4]], refuge: [['iron-bench', .5]], playground: [['bench', 1.4], ['chess-table', 2]], trees: [['tree-bench', 1.9], ['planter-long', .6], ['planter-long', .6], ['planter-long', .6], ['planter-long', .6]], bridge: [['bridge-lamp', .5]], rule: [['planter-tub', .4]], roofs: [], lamps: [], sewers: [['drinking-fountain', .5]] };
-const roomy = new Map(); function spotFor(id, key, r) { const k = id + '|' + key; if (roomy.has(k)) return roomy.get(k); const L = civicDoors().filter(d => d.at === id), n = L.length; let out = null; for (let i = 0; i < n && !out; i++) { const d = L[(H(k) + i * 7) % n], l = hypot(d.nx, d.ny * ZS) || 1, nx = d.nx / l, nz = d.ny * ZS / l; const x = d.wx + nx * (r + .25) + nz * 1.5, z = d.wy * ZS + nz * (r + .25) - nx * 1.5; if (free(x, z, max(.2, r * .8))) out = { x, z, ry: atan2(nx, nz), wx: d.wx + nz * 1.5, wz: d.wy * ZS - nx * 1.5, nx, nz }; } roomy.set(k, out); return out; }
+const roomy = new Map(); function spotFor(id, key, r) { const k = id + '|' + key; if (roomy.has(k)) return roomy.get(k); const L = civicDoors().filter(d => d.at === id), n = L.length; let out = null; for (let i = 0; i < n && !out; i++) { const d = L[(H(k) + i * 7) % n], l = hypot(d.nx, d.ny * ZS) || 1, nx = d.nx / l, nz = d.ny * ZS / l; const x = d.wx + nx * (r + .25) + nz * 1.5, z = d.wy * ZS + nz * (r + .25) - nx * 1.5; if (free(x, z, max(.2, r * .8))) out = { x, z, ry: atan2(nx, nz), wx: d.wx + nz * 1.5, wz: d.wy * ZS - nx * 1.5, nx, nz, lot: d.lot }; } roomy.set(k, out); return out; }
 function projectSlots() {
-  const out = []; for (const k of civicKeys('pj.')) { const [, p, at] = k.split('.'), r = civicGet(k); if (!r.st) continue; const id = at === 'city' ? '' : at; if (!id) continue; if (r.st === 1) { const s = spotFor(id, 'work' + p, .55); if (s) { out.push({ id: k + 'sc', kind: 'scaffold', x: s.wx + s.nx * .06, z: s.wz + s.nz * .06, ry: s.ry }, { id: k + 'ct', kind: 'hand-cart', v: H(k) % 3, x: s.x + s.nx * .9 + s.nz * 1.6, z: s.z + s.nz * .9 - s.nx * 1.6, ry: s.ry + 1.2 }, { id: k + 'hp', kind: 'repair-heap', x: s.x + s.nx * .5 - s.nz * 1.5, z: s.z + s.nz * .5 + s.nx * 1.5, ry: s.ry }); } } else (DONE[p] || []).forEach(([kind, r2], i) => { const s = spotFor(id, p + i, r2); if (s) out.push({ id: k + i, kind, x: r2 ? s.x : s.wx, z: r2 ? s.z : s.wz, ry: s.ry, v: i, name: '' }); }); } return out;
+  const out = []; for (const k of civicKeys('pj.')) { const [, p, at] = k.split('.'), r = civicGet(k); if (!r.st) continue; const id = at === 'city' ? '' : at; if (!id) continue; if (r.st === 1) { const s = spotFor(id, 'work' + p, .55); if (s) { out.push({ id: k + 'sc', kind: 'scaffold', lot: s.lot, x: s.wx + s.nx * .06, z: s.wz + s.nz * .06, ry: s.ry }, { id: k + 'ct', kind: 'hand-cart', v: H(k) % 3, x: s.x + s.nx * .9 + s.nz * 1.6, z: s.z + s.nz * .9 - s.nx * 1.6, ry: s.ry + 1.2 }, { id: k + 'hp', kind: 'repair-heap', x: s.x + s.nx * .5 - s.nz * 1.5, z: s.z + s.nz * .5 + s.nx * 1.5, ry: s.ry }); } } else (DONE[p] || []).forEach(([kind, r2], i) => { const s = spotFor(id, p + i, r2); if (s) out.push({ id: k + i, kind, x: r2 ? s.x : s.wx, z: r2 ? s.z : s.wz, ry: s.ry, v: i, name: '' }); }); } return out;
 }
 
 /* ---------- setting out and taking in, a few a frame ---------- */
 const nameOf = (s) => s.id || (s.id = s.look + '|' + s.kind + '|' + s.x.toFixed(1) + '|' + s.z.toFixed(1));
 function put(s) { const y = gh(s.x, s.z) + (s.up || 0), h = V.streetAdd(s.kind, { x: s.x, y, z: s.z, ry: s.ry, w: s.w, v: s.v, name: s.name, id: 'cv' + H(nameOf(s)) }); if (!h) return null; let lamp = null; if (s.lamp && V.lamp) { lamp = V.lamp(s.x + sin(s.ry) * s.lamp[0], (s.z + cos(s.ry) * s.lamp[0]) / ZS, s.lamp[1], s.lamp[2] || '#ffb65c', s.lamp[3] || 5.5); if (lamp) lamp.civic = 1; } return { h, lamp, s }; }
+/** What hangs on a house goes with it when the camera opens that house. */
+function withHouse() { const X = V.camBoxes && V.camBoxes.map; if (!X) return; for (const q of CVS.on.values()) if (q.s.lot && q.h.show) { const B = X.get('lot:' + q.s.lot), hid = !!(B && B.k > .12); if (hid !== !!q.hid) { q.hid = hid; q.h.show(!hid); } } }
+/** The share of a house's windows that are nailed up: by the quarter's step, never a shop's front, and some houses more than others. */
+const BOARDS = [0, .1, .24, .42, .62], wearing = new Map(); V.lotWear = (id) => wearing.get(id) || 0;
+function wear() { for (const D of civicDistricts()) { if (D.kind !== 'poor' && D.kind !== 'lamps') continue; const n = BOARDS[V.district(D.id).looks.boards] || 0; for (const id of D.lots) { const w = n * (roll(id + 'wear') < .3 ? 0 : .6 + roll(id + 'wr') * .9); if (Math.abs(w - (wearing.get(id) || 0)) > .004) { wearing.set(id, w); if (V.cityRedo) V.cityRedo(id); } } } }
 function drop(q) { q.h.drop(); if (q.lamp && V.lamps) { const i = V.lamps.indexOf(q.lamp); if (i >= 0) V.lamps.splice(i, 1); } }
 function plan() {
   const f = U.uFocus.value, want = new Map(), L = new Map(), looks = (id) => { if (!L.has(id)) L.set(id, app(() => V.district(id).looks, null)); return L.get(id); };
@@ -104,7 +106,7 @@ function people(f, dt, t) {
 V.parts.push({ name: 'civic', build() { CVS.clear(); CVS.slots = null; CVS.plan = null; CVS.beats = null; roomy.clear(); trouble = ''; things.length = 0; },
   frame(dt, t) {
     if (V.inside && V.inside.on || V.underground || typeof civicReady !== 'function' || !app(() => civicOnMap() && civicReady(), false)) return; const P = window.GardenCity7; if (CVS.plan !== P || !CVS.slots) { if (!V.cityAt || !V.streetAdd) return; CVS.plan = P; CVS.beats = null; roomy.clear(); CVS.clear(); CVS.slots = app(slotsOf, []); CVS.next = 0; }
-    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); troubleThings(); } work(2); people(f, dt, t);
+    const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(wear); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); people(f, dt, t);
   } });
 if (typeof document !== 'undefined') document.addEventListener('opendash:civic', (e) => { const k = e.detail && e.detail.kind; if (k === 'looks' || k === 'rows' || k === 'begun' || k === 'day') CVS.fresh = 1; });
 }
