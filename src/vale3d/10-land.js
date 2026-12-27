@@ -220,13 +220,14 @@ function grassMesh(group) {
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} uniform sampler2D tFoot; uniform vec4 uFoot; attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
       #define GONE { gl_Position = vec4(2., 2., 2., 1.); return; }
       void main(){
         vec2 fw = -vec2(viewMatrix[0][2], viewMatrix[2][2]); vec2 o = uFocus.xz + uAhead * uArea.y, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;   /* (the patch lies mostly ahead of the lens, whichever way that is) */
         float rd = length(p - o) / (uArea.x * .5), near = (1. - smoothstep(.70 + .22 * seed.w, .78 + .22 * seed.w, rd)) * uShow; if (near < .01) GONE
         vec2 uv = mapUv(p); vec4 hw = texture2D(tHeight, uv); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.);
         if (hw.a < .02 || hw.r < hw.g - .02 || cq0.w < .2 || abs(cq0.x) > cq0.w * 1.04 + .7 || abs(cq0.y) > cq0.w * 1.04 + 1.2) GONE   /* (paved, under water, or off the picture) */
+        { vec2 fu = (p - uFoot.xy) * uFoot.z; if (uFoot.w > .5 && fu.x > 0. && fu.y > 0. && fu.x < 1. && fu.y < 1. && textureLod(tFoot, fu, 0.).r > .97) GONE }   /* (under a house, or whatever else stands there) */
         float gSno = snowAt(vec3(p.x, hw.r, p.y)); float deep = step(.4 * smoothstep(.44, .64, n1(p * .06 + .3)), seed.z); if (gSno * deep > .985) GONE   /* (under the snow) */
         vec4 ma = texture2D(tMaskA, uv), mb = texture2D(tMaskB, uv); float wear, edge, gr = grassAt(p, hw, ma, mb, wear, edge); vec2 cc = p * .82 + (vec2(n1(p * .11), n1(p * .11 + .5)) - .5) * 2.2, ci = floor(cc); vec3 ch = fract(sin(vec3(dot(ci, vec2(12.9898, 78.233)), dot(ci, vec2(39.346, 11.135)), dot(ci, vec2(73.156, 52.235)))) * 43758.5453);
         float worn = smoothstep(.22, .72, wear), keep = step(.12 + seed.w * .7, gr * (1. - worn * .92) * (1. - mb.r * .62)) * near; if (keep < .01) GONE
