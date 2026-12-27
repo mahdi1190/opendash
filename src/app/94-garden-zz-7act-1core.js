@@ -887,6 +887,7 @@ function _gaSky(cur, on) {
 }
 /** Lying down needs clear ground: grass, sand or snow, not a path, a plaza, a building's apron or a thing. */
 function gartActGroundClear(x, y) {
+  if (typeof gardenRestGround === 'function') { const q = gardenRestGround(x, y); if (q != null) return q; }   // (any level, open ground: 94-garden-zz-7rest.js)
   try {
     for (const [dx, dy] of [[0, 0], [-0.6, 0], [0.6, 0], [-1.1, 0], [1.1, 0]]) {
       const c = gardenIslandBaseCell(x + dx, y + dy); if (!c || !c.land || c.ocean || c.freshwater || c.solid || c.route || c.reservation || c.staticId || c.district === 'garden-core') return false;   /* (your own beds: soil, not somewhere to lie) */

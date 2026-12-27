@@ -132,6 +132,7 @@ function _gpxPeople(dt, px, pz) {
   const seen = _gpx.crowd; for (const c of seen.values()) c.keep = 0;
   const walker = (key, x, z, r, tall, force, fl) => { let near = false; for (const o of _gpx.near) if (o.b && !o.b.held && o.s === fl && Math.abs(o.b.x - x) < 1.4 && Math.abs(o.b.z - z) < 1.4) { near = true; break; } if (!near) return; let c = seen.get(key); if (!c) { c = { m: W.mover({ id: key, r, tall, force, bounce: .2 }), x, z }; seen.set(key, c); } c.keep = 1; const a = x - c.x, b = z - c.z, k = Math.hypot(a, b) < 1 && dt > .001 ? 1 / dt : 0; c.x = x; c.z = z; W.moveTo(c.m, x, z, _gpxFloor(x, z, 99, fl), a * k, b * k); };
   if (typeof _ptw !== 'undefined' && _ptw.on && !s) for (const P of _ptw.pets) if (Number.isFinite(P.x) && !P.perch) walker('p' + (P.id || ''), P.x, P.y * .8, .13, .45, 9, 0);
+  if (_gw.boat && !s) walker('boat', px, pz, .55, .7, 80, 0);
   if (typeof _vfr !== 'undefined' && _vfr.on && _vfr.list) for (const V of _vfr.list) if (V.S && !V.inside && Math.abs(V.x - px) < 26 && Math.abs(V.y * .8 - pz) < 26) walker('v' + V.id, V.x, V.y * .8, .17, 1, 45, 0);
   for (const [k, c] of seen) if (!c.keep) { W.remove(c.m); seen.delete(k); }
   // whoever's legs move it speaks for it: yours, your pet's, the folk's in your own garden; and so does what you set rolling

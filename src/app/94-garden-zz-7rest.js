@@ -26,7 +26,7 @@ function gardenRestAt(x, z, yaw, h, s) {
 /** Who else is sat (or stands still) near there: friends at the place they said, the folk, pets on seats, my own pet left out. */
 function _rstOthers(s) {
   const L = []; if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { if (!A || A.me || A.rm || A.away || gardenLayerOf(A) !== s) continue; const p = A.actAt || A; if (Number.isFinite(p.x)) L.push([p.x, p.y * .8, .5, A.w, A.actAt ? 1 : 0]); }
-  if (!s) { const W = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? [..._vfg.V.values()] : []; for (const V of W || []) if ((V.S || V.drawn) && !V.inside && V.x != null) L.push([V.x, V.y * .8, .5, -1, 1]); if (typeof _ptw !== 'undefined' && _ptw.on) for (const P of _ptw.pets) if (P.perch && Number.isFinite(P.x)) L.push([P.x, P.y * .8, .4, -2, 1]); } return L;
+  if (!s) { const W = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? [..._vfg.V.values()] : []; for (const V of W || []) if (V !== _rst.skip && (V.S || V.drawn) && !V.inside && V.x != null) L.push([V.x, V.y * .8, .5, -1, 1]); if (typeof _ptw !== 'undefined' && _ptw.on) for (const P of _ptw.pets) if (P.perch && Number.isFinite(P.x)) L.push([P.x, P.y * .8, .4, -2, 1]); } return L;
 }
 function gardenRestTaken(x, z, s, L) { for (const p of L || _rstOthers(s || 0)) if (Math.hypot(p[0] - x, p[1] - z) < p[2] - .04) return p; return null; }
 /** From a good place the nearest one along the same edge that nobody has, up to `far` either way; null: full. */
@@ -78,7 +78,7 @@ function gardenRestOff(c) {
 }
 /** Every picture before you walk (94-garden-native-world.js move): true when the keys were for the seat. */
 function gardenRestKeys(dt) {
-  if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
+  if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; if (c.spot.rest.lie) { if (_gw.keys.size && performance.now() - c.t0 > 350) { gardenRestOff(c); return true; } return false; } const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
   if (_rst.need && now - _rst.slid > 180) { _rst.need = 0; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); }
   if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L); if (q && q[4] && (q[3] < 0 || q[3] < _gpxMine())) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) > .12) { gardenRestOff(c); return true; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get)
   if (_rst.to) { const n = _rst.to, d = Math.hypot(n.x - P.x, n.z - P.z), st = REST.pace * dt; if (d < st + .01 || d > 3) { _rstPut(c, n); _rst.to = null; } else { const k = ((n.x - P.x) * Math.cos(P.yaw) - (n.z - P.z) * Math.sin(P.yaw)) > 0 ? 1 : -1, q = _rstSlide(P, st * k, s); if (q) _rstPut(c, q); else { _rstPut(c, n); _rst.to = null; } } _rst.need = 1; return true; }
@@ -91,3 +91,23 @@ function gardenRestYaw(deg) { const W = GARDEN_WORLD, a = deg * Math.PI / 180; r
 /** A friend sat there has shuffled along: the same move said again from another place (94-garden-zz-7act-3sync.js). True: they slide there, sat as they are. */
 function gardenRestMoved(A, x, y, d) { if (A.actId !== 'sit' || !Number.isFinite(x) || !Number.isFinite(y)) return false; const l = Math.hypot(x - A.x, y - A.y); if (l < .015 || l > 2.6 || A.moving) return false; A.restTo = { x, y }; A.actAt = { x, y }; A.actX = x; A.actY = y; if (d != null) A.actDeg = d; return true; }
 function gardenRestFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const T = A.restTo; if (!T) continue; if (A.actId !== 'sit') { A.restTo = null; continue; } const dx = T.x - A.x, dy = T.y - A.y, l = Math.hypot(dx, dy * .8), st = Math.max(REST.pace, l * 2) * dt; if (l <= st) { A.x = T.x; A.y = T.y; A.restTo = null; } else { A.x += dx / l * st; A.y += dy / l * st; } } }
+/* ---------- lying down ---------- */
+/** Room to lie at (x, z), feet towards yaw: level from head to heels, dry, nothing in the way. h: on a top of that height (a long bench, a wide wall); else the ground. */
+function gardenRestLong(x, z, yaw, h, s) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), g = h == null ? gardenRestTop(x, z, _gpxFloor(x, z, 99, s) + .1, s) : h, wide = h == null ? .16 : .08; for (const a of [-.62, -.42, -.2, 0, .2, .4, .58]) for (const b of [-wide, wide]) { const X = x + fx * a + fz * b, Z = z + fz * a - fx * b, t = gardenRestTop(X, Z, g + .9, s); if (Math.abs(t - g) > (h == null ? .13 : .08)) return false; if (h == null && (!s && _gpxWet(X, Z) || !_gwFree(X, Z / .8))) return false; } return true;
+}
+/** For the old question "may I lie here?" (gartActGroundClear): null when only the old rules can say. */
+function gardenRestGround(x, y) { if (!_rstV()) return null; const f = _rstFacing(); for (const a of [0, .5, -.5, 1, -1, 1.6]) if (gardenRestLong(x, y * .8, f + a, null, gardenLayer())) return true; return false; }
+/** Lie down: on the long seat right here, else on the ground, the way you face or the nearest way there is room. */
+function gardenRestLie() {
+  if (!_rstV() || !_gpxWalking()) return false; const s = gardenLayer(), px = _gw.px, pz = _gw.py * .8, P = gardenRestHere(true), row = (x, z, yaw, h) => ({ key: 'rest:lie', act: 'lie', name: '', x, y: z / .8, stand: { x, y: z / .8 }, deg: _rstDeg(yaw), seated: true, noProp: true, lift: 0, src: 'rest', kind: 'rest', rest: { x, z, h, yaw, drop: 0, lie: 1 } });
+  if (P && P.cost < .8) { const L = _rstOthers(s); for (const d of [0, .2, -.2, .4, -.4, .6, -.6]) { const q = d ? _rstSlide(P, d, s) : P; if (!q) continue; const x = q.x - Math.sin(q.yaw) * .03, z = q.z - Math.cos(q.yaw) * .03; for (const t of [Math.PI / 2, -Math.PI / 2]) if (gardenRestLong(x, z, q.yaw + t, q.h, s) && !L.some(o => Math.hypot(o[0] - x, o[1] - z) < .75)) return gartActRun('lie', row(x, z, q.yaw + t, q.h)); } }
+  const f = _rstFacing(); for (const a of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 2.6, Math.PI]) if (gardenRestLong(px, pz, f + a, null, s)) return gartActRun('lie', row(px, pz, f + a, _gpxFloor(px, pz, 99, s))); return false;
+}
+/* ---------- the folk ---------- */
+/** Where one of the folk really sits (94-garden-wonder-0vale-folk.js): the free place nearest to the one planned, along whatever it is; the plan's own when the seat is not built yet or full. */
+function gardenRestFolk(V, d) {
+  if (!d || !_rstV() || Math.abs(d.x - _gw.px) > 24 || Math.abs(d.y - _gw.py) > 24) return d; const now = performance.now(), c = V.restAt, k = d.x.toFixed(2) + ',' + d.y.toFixed(2); if (c && c.k === k && now - c.t < 900) return c.d; _rst.skip = V; try {
+    let P = c && c.k === k && c.P; if (P && !gardenRestTaken(P.x, P.z, 0)) { c.t = now; return c.d; } P = P ? _rstBeside(P, 0, null, 1.6) : gardenRestFind(d.x, d.y * .8, { r: .9, aim: { x: d.x, z: d.y * .8 } }); if (P && Math.hypot(P.x - d.x, P.z - d.y * .8) > 1.7) P = null; V.restAt = { k, t: now, P, d: P ? Object.assign({}, d, { x: P.x, y: P.z / .8 }) : d }; return V.restAt.d;
+  } finally { _rst.skip = null; }
+}

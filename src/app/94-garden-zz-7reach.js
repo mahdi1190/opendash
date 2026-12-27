@@ -69,7 +69,7 @@ function _grxMoves(at) {
   if (at === 's') return row('Sit down', 'armchair', () => _peSit());
   if (at === 'sw') return row('Wave', 'hand', () => gartEmoteRun('wave'));
   if (at === 'se') return P ? close ? row('Stroke ' + _glpName(), 'paw-print', () => petGardenPatGo(P)) : row('Call ' + _glpName(), 'paw-print', () => { gartEmoteRun('beckon'); const f = _gwNearestFreePt(_gw.px + .9, _gw.py + .2, 2); if (f) { P.tx = f.x; P.ty = f.y; } }) : row('Bow', 'user-round', () => gartEmoteRun('bow'));
-  if (at === 'w') return row('Lie down', 'cloud', () => gartActRun('lie'));
+  if (at === 'w') return row('Lie down', 'cloud', () => typeof gardenRestLie === 'function' && gardenRestLie() || gartActRun('lie'));
   if (at === 'e') return row('Dance', 'party-popper', () => gartEmoteRun('dance'));
   if (at === 'ne') return row('Cheer', 'sparkles', () => gartEmoteRun('cheer'));
   if (at === 'nw') return P && close ? row('Throw a stick', 'paw-print', () => gartActRun('throwstick')) : row('Laugh', 'smile', () => gartActRun('laugh'));

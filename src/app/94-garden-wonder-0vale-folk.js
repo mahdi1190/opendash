@@ -584,7 +584,7 @@ function _vfrFrame(dt) {
     const vgone = V.visit && V.visit.arr && !V.visit.pair && (now - V.visit.arr > 75000 || Math.hypot(_gw.px - V.x, _gw.py - V.y) > 14);
     const goal = V.visit && now < V.visit.until && !vgone ? V.visit : null; if (V.visit && !goal) { V.visit = null; V.mark = false; V.drawn = ''; V.arrived = false; V.path = null; V.pathFor = ''; }
     let dest = goal ? goal.at : to;
-    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now);   // (someone else already stood there: the gnome by the bed, a traveller)
+    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now); else if (!goal && to && to.seat && !e.inside && !e.offmap && typeof gardenRestFolk === 'function') dest = gardenRestFolk(V, dest);   // (someone else already stood there: the gnome by the bed, a traveller)
     if (V.hold && !V.S && !V.inside && near) _vfrShow(V);   // (held while off the page: drawn as soon as you look)
     if (V.hold) { if (now > V.hold.until || (V.hold.by == null && typeof _wd !== 'undefined' && !_wd.talk && now - V.hold.t0 > 1500) || (V.hold.A && !_gll.actors.has(V.hold.by))) { V.hold = null; V.drawn = ''; } else { const tx = V.hold.A ? V.hold.A.x : _gw.px, ty = V.hold.A ? V.hold.A.y : _gw.py;
       // (stopped too close, on your feet: a step back first, to talking distance, then turn to you)
