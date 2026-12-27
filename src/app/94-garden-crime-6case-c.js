@@ -49,6 +49,7 @@ ORSOLYA: He's having a rest, isn't he?
   @go orsolya -4.6 1.8 2.4
 ]
 @off orsolya
+@pose teo onside
 @cam hands teo 1.6
 @me firstaid
 ~ You get him on to his side, out of the wet. He weighs nothing. His mouth's a bad colour, and there's a long, long gap after each breath, as if he were thinking about whether to have another.
@@ -73,6 +74,7 @@ TAMSIN: Hold the lamp. Higher. Don't tell me about it, hold it.
   @snd heart
   @wait 2
   ~ He coughs. It's the ugliest noise you've ever been glad of.
+  @pose teo slump
   @cam close teo 1.6
   TEO: ...'m waiting for the tram.
   TAMSIN: It's late, love. It's always late.
@@ -416,7 +418,7 @@ crScene('hush-7', { heavy: 1, title: 'The sum', place: 'cr-watch-house', back: '
   ~ That night there are nine people at the tram stop. It isn't raining. None of them's waiting for a tram.
   @end hush silent
 ?else
-  @cast magistrate 0 -2.7 sit
+  @cast magistrate 0 -2.9 sit
   @cast thacke -2.0 .9 folded
   @cast nessa 2.2 .6 notes
   @cast tamsin -3.0 1.6 sit

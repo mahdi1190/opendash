@@ -26,6 +26,7 @@ const CR_EXTRA = Object.freeze({
   landlady: { name: 'Mrs Garland', look: { skin: 's6', hair: 'bun', hairCol: 'h5', eyes: 'round', brows: 'thin', mouth: 'small', dress: 'tea', dressCol: 'lilac', pattern: 'floral', shoes: 'slippers', shoesCol: 'pink', glasses: 'half', build: 'stout', marks: 'rosy' } },
   magistrate: { name: 'The magistrate', look: { skin: 's7', hair: 'norwood7', hairCol: 'h6', eyes: 'sleepy', brows: 'bushy', mouth: 'neutral', facial: 'chops', top: 'shirt', topCol: 'white', outer: 'robe', outerCol: 'black', bottom: 'trousers', bottomCol: 'black', shoes: 'shoe', shoesCol: 'black', build: 'average', marks: 'none' } },
   counsel: { name: 'Mr Fairlie, for the defence', look: { skin: 's1', hair: 'side', hairCol: 'h7', eyes: 'happy', brows: 'soft', mouth: 'smile', top: 'shirt', topCol: 'white', outer: 'blazer', outerCol: 'black', tie: 'tie', tieCol: 'grey', bottom: 'trousers', bottomCol: 'black', shoes: 'loafers', shoesCol: 'black', build: 'slim', marks: 'none' } },
+  nadiac: { name: 'Nadia Thorne', look: { skin: 's8', hair: 'long', hairCol: 'h0', eyes: 'round', brows: 'soft', mouth: 'small', marks: 'none', lips: 'none', top: 'blouse', topCol: 'white', outer: 'cape', outerCol: 'burgundy', bottom: 'midi', bottomCol: 'black', shoes: 'hightops', shoesCol: 'white', glasses: 'round', build: 'slim' } },
   lilyc: { name: 'Lily Vance', look: { skin: 's0', hair: 'curly', hairCol: 'strawberry', eyes: 'sparkle', brows: 'arched', mouth: 'neutral', marks: 'freckles', lips: 'none', top: 'blouse', topCol: 'white', outer: 'coat', outerCol: 'grey', bottom: 'midi', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'black', hat: 'bucket', hatCol: 'grey', build: 'average' } },
   watcha: { name: 'Constable Len Mott', look: { skin: 's7', hair: 'crop', hairCol: 'h2', eyes: 'dot', brows: 'thick', mouth: 'smirk', facial: 'none', top: 'shirt', topCol: 'sky', outer: 'trench', outerCol: 'navy', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', hat: 'cap', hatCol: 'navy', build: 'average', marks: 'none' } },
   docker: { name: 'A docker', look: { skin: 's2', hair: 'short', hairCol: 'h1', eyes: 'dot', brows: 'thick', mouth: 'neutral', facial: 'stubble', top: 'jumper', topCol: 'navy', bottom: 'jeans', bottomCol: 'denim', shoes: 'boot', shoesCol: 'tan', hat: 'beanie', hatCol: 'grey', build: 'broad', marks: 'none' } },
@@ -64,7 +65,8 @@ function crBoot() {
   { const f = _usChoice; _usChoice = function (R, st) { if (!R.sc.crime) return f.apply(this, arguments); const opts = st.opts.map(o => { const m = /^\{([^}]+)\}\s*(.*)$/.exec(o.s); return m ? crNeed(m[1]) ? Object.assign({}, o, { s: m[2] }) : null : o; }).filter(Boolean); if (!opts.length) { R.i = st.out; _usGo(); return; } return f.call(this, R, Object.assign({}, st, { opts })); }; }
   { const f = _usRunTo; _usRunTo = function () { crHandsOff(); return f.apply(this, arguments); }; }
   { const f = _usRunClose; _usRunClose = function () { crHandsOff(); _crAlone(false); _cr.fire = 0; const r = f.apply(this, arguments); _crLamp(true); return r; }; }
-  { const f = _usRunStart; _usRunStart = function (id) { const s = US_SCENES[id]; const r = f.apply(this, arguments); _crLamp(!(s && s.crime)); return r; }; }
+  { const f = _usRunStart; _usRunStart = function (id) { const s = US_SCENES[id]; const r = f.apply(this, arguments); _crLamp(!(s && s.crime) || CR_OUT.has(s.back)); return r; }; }
+  if (typeof _gdpTool === 'function') { const f = _gdpTool; _gdpTool = function () { return _cr.lamp !== undefined && _usp.R ? '' : f.apply(this, arguments); }; }
   { const f = usReady; usReady = function () { const L = f.apply(this, arguments), s = _cr.asking && US_SCENES[_cr.asking]; if (s && s.crime && !L.includes(s)) L.push(s); return L; }; }
   { const f = _usPlayAsk; _usPlayAsk = function (c) { const s = US_SCENES[c.k]; if (!s || !s.crime) return f.apply(this, arguments); _cr.asking = c.k; try { return f.apply(this, arguments); } finally { _cr.asking = ''; } }; }
   { const f = _usSceneDone; _usSceneDone = function (id, skipped, tag) { const s = US_SCENES[id]; if (!s || !s.crime) return f.apply(this, arguments); if (_usRole() === 'own') _cr.verbs.seen({ k: id, s: skipped ? 1 : 0 }, tag); }; }
@@ -80,7 +82,8 @@ function crBoot() {
 }
 queueMicrotask(() => { try { crBoot(); } catch (e) { console.error('[crime] could not begin', e); } });
 
-/** Nobody brings a lit lantern to somebody else's bad evening: it's put down for a scene of ours, and picked up again after. */
+const CR_OUT = new Set(['cr-yard', 'cr-row', 'cr-boats', 'cr-quay', 'cr-lane', 'cr-passage']);
+/** Nobody brings a lit lantern indoors to somebody else's bad evening: it's put down for a scene of ours, and picked up again after. */
 function _crLamp(up) { const V = globalThis.Vale3D; if (!V) return; if (!up) { if (_cr.lamp === undefined) { _cr.lamp = V.lanternOn; V.lanternOn = false; } } else if (_cr.lamp !== undefined) { V.lanternOn = _cr.lamp; _cr.lamp = undefined; } }
 /** What the @ lines of the city can do. quick: caught up with, so nothing waits. */
 function _crAlone(on) { const V = globalThis.Vale3D, r = V && V.live && V.live.me && V.live.me.root; if (on) { if (_cr.alone || !r) return; _cr.alone = { r, s: r.scale.x, l: V.lanternOn }; r.scale.setScalar(.0001); V.lanternOn = false; } else if (_cr.alone) { const q = _cr.alone; _cr.alone = null; q.r.scale.setScalar(q.s); V.lanternOn = q.l; } }

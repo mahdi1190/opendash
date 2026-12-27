@@ -642,11 +642,11 @@ function _crListEnd() { const w = crGet('f.lily') || _crListHers(); if (w === 'q
 crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-court', hour: 10, who: ['lily', 'nadia', 'merridew'], ask: 'nessa', ends: ['list', () => _crListEnd()], skip: 'It ended the way she had chosen. It took longer than anybody had said.' }, `
 @black on
 ?f:lily=court
-  @cast magistrate 0 -2.34 sit
+  @cast magistrate 0 -2.9 sit
   @cast counsel 1.3 1.0 notes
   @cast merridew 2.9 -.9 sit
   @cast lilyc -3.0 -.9 idle
-  @cast nadia -1.3 1.1 notes
+  @cast nadiac -1.3 1.1 notes
   @cast rufus -3.6 2.0 sit
   @cast pearl -2.8 2.0 sit
   @cast nessa 3.4 2.0 idle
@@ -657,7 +657,7 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
   ~ Pearl's shut the cafe. In thirty-one years she's done that for one funeral, and a flood.
   @cam close lilyc 2
   ~ Lily's in grey, with a plain hat. She made it for this. It says nothing whatever, and it says it beautifully.
-  @cam two counsel 1.4
+  @cam close counsel 1.4
   @face counsel lilyc
   COUNSEL: You say that you were frightened, Miss Vance. And you went first to a cafe. For how long?
   LILYC: Forty minutes.
@@ -679,7 +679,7 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
   COUNSEL: I've this person, who seems to have been everywhere. You saw her that night. You'll tell us she was laughing.
   @steady list-oath
   ?f:list-oath=good
-    @cam two counsel 1.2
+    @cam close counsel 1.2
     ~ He looks at you as you'd look at a stair that ought to have been there. He sits down sooner than he'd meant to.
     @regard lily 2 oath
   ?else
@@ -687,17 +687,17 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
     COUNSEL: Thank you. "I think." Most helpful.
     ~ You said it all, and you meant it all, and somehow he's got hold of it by the wrong end. Lily doesn't look round. She lifts one hand from the rail, about an inch. It means, never mind.
   ?end
-  @cam two nadia 1.4
-  @go nadia -.8 .9 1
-  NADIA: May it please the court. I'm not a lawyer.
+  @cam two nadiac 1.4
+  @go nadiac -.8 .9 1
+  NADIAC: May it please the court. I'm not a lawyer.
   MAGISTRATE: What are you wearing, Miss Thorne?
-  NADIA: A curtain, sir.
+  NADIAC: A curtain, sir.
   @wait .8
   MAGISTRATE: Go on.
   ?c:l-stub
-    NADIA: Section four. A statement gives rise to a receipt. This is the stub. A hundred and nineteen, four pages, twenty to three in the morning. The Watch says there was no statement. I'd like to ask what they gave her a receipt for.
+    NADIAC: Section four. A statement gives rise to a receipt. This is the stub. A hundred and nineteen, four pages, twenty to three in the morning. The Watch says there was no statement. I'd like to ask what they gave her a receipt for.
   ?else
-    NADIA: The Watch's own numbers go from a hundred and eighteen to a hundred and twenty. I'd like to ask what happened to the one in the middle.
+    NADIAC: The Watch's own numbers go from a hundred and eighteen to a hundred and twenty. I'd like to ask what happened to the one in the middle.
   ?end
   @cam close merridew 1.4
   ~ Aldous Merridew's sitting with his hands folded. He's got a patient, interested look. He used to wear it at prizegivings.
@@ -717,15 +717,15 @@ crScene('list-8', { heavy: 1, title: 'In order', place: 'cr-court', back: 'cr-co
     ?end
   ?end
   ?r:nadia>=2 c:l-book
-    @cam close nadia 1.8
-    NADIA: There's a second matter. There's another woman. He'd been up her stairs, two years before.
+    @cam close nadiac 1.8
+    NADIAC: There's a second matter. There's another woman. He'd been up her stairs, two years before.
     COUNSEL: An unsigned slip! In an album!
-    NADIA: Yes. I'd like to sign it.
+    NADIAC: Yes. I'd like to sign it.
     @wait 2
     ~ She's got a pen. She'd brought it for this. She writes her name in the middle of the Guildhall, in a curtain, quite slowly, and she blots it.
     @regard nadia 2 signed
     @cam two lilyc 1.6
-    @face lilyc nadia
+    @face lilyc nadiac
     @wait 1.2
   ?end
   @cam wide magistrate 2

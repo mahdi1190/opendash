@@ -375,7 +375,7 @@ DRAY: So. Tuesday. You've got bits of paper, and I've got a desk. I've a file on
 `);
 
 crScene('sgt-6', { heavy: 1, title: 'Within the scope', place: 'cr-court', back: 'cr-court', hour: 10, who: ['thacke', 'dray', 'nessa'], ask: 'nessa', ends: ['sergeant', () => _crSgtEnd()], skip: 'The inquiry sat for one day. It heard what there was to hear.' }, `
-@cast magistrate 0 -2.34 sit
+@cast magistrate 0 -2.9 sit
 @cast counsel 1.3 1.0 idle
 @cast dray 3.0 -.9 sit
 @cast thacke -1.6 1.2 idle
