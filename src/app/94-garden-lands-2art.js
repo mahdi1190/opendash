@@ -778,8 +778,7 @@ function* _gldIslandUnderstorySteps(sc) {
   _gldIslandRegionGeometry();
   const cache = _GLD_ISLAND_REGIONS, key = sc.season;
   if (cache.understoryKey === key && cache.understory) return cache.understory;
-  const A = GART, W = GARDEN_WORLD, data = gardenIslandData(), chunks = new Map(), winter = key === 'winter', autumn = key === 'autumn';
-  const rect = (x, y, r) => x >= r.x && y >= r.y && x < r.x + r.w && y < r.y + r.h;
+  const A = GART, W = GARDEN_WORLD, data = gardenIslandData(), geometry = gardenIslandGeometry(), chunks = new Map(), winter = key === 'winter', autumn = key === 'autumn';
   const touches = (x, y, r) => x + 1 > r.x && y + 1 > r.y && x < r.x + r.w && y < r.y + r.h;
   for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
     if (!x && y) yield;
@@ -792,7 +791,7 @@ function* _gldIslandUnderstorySteps(sc) {
     let clear = true;
     for (const [dx, dy] of [[.025,.025],[.975,.025],[.975,.975],[.025,.975]]) {
       const px = x + dx, py = y + dy;
-      if (gardenIslandRegionAt(px, py) !== region || gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || data.freshwater.some(water => water.boundary ? _gardenIslandInLoop(px, py, water.boundary) : rect(px, py, water.wet))) { clear = false; break; }
+      if (gardenIslandRegionAt(px, py) !== region || gardenIslandCoastDistance(px, py) <= data.coast.beachWidthPx || _gardenIslandFreshwaterTest(geometry, px, py)) { clear = false; break; }
     }
     if (!clear) continue;
     const id = region.id + ':' + Math.floor(x / 10) + ':' + Math.floor(y / 10);
