@@ -5,7 +5,7 @@
      vnQuizOf(R, n) -> { film: null | { ducks, drop, clock, ... }, q, a: [4 answers], ok: which }      the same on every page, from the round's own number
      R.st           { n (which question), ph (0 the film, 1 asking, 2 the floor opens), at (since when), p: per seat { x, z, v, on (which square, -1), since (ms into the asking they settled), run (right in a row) }, was: [the seats that fell] as bits }
    ============================================================ */
-const VQZ = Object.freeze({ x: 6.1, z0: -4.75, z1: -.5, v: 3.0, pads: [[-4.05, -3.35], [-1.35, -3.35], [1.35, -3.35], [4.05, -3.35]], pw: 1.05, pd: .78, film: 10500, ask: 13500, show: 5200, lead: 2400 });
+const VQZ = Object.freeze({ x: 5.5, z0: -4.75, z1: -.5, v: 3.0, pads: [[-3.45, -3.35], [-1.15, -3.35], [1.15, -3.35], [3.45, -3.35]], pw: 1.02, pd: .78, film: 10500, ask: 13500, show: 5200, lead: 2400 });
 const VQZ_ASK = [
   ['How many hearts does an octopus have?', 'Three', 'One', 'Two', 'Eight'], ['Which is the only mammal that can truly fly?', 'The bat', 'The flying squirrel', 'The lemur', 'The aunt'],
   ['Which planet is closest to the sun?', 'Mercury', 'Venus', 'Mars', 'Earth'], ['What is a group of crows called?', 'A murder', 'A gossip', 'A council', 'A shame'],
@@ -42,7 +42,7 @@ const VQZ_ASK = [
 ];
 const VQZ_DROP = ['a sausage', 'an umbrella', 'a letter', 'a fish'], VQZ_NUM = ['None', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
 /** A film of ten seconds: how many ducks cross, which wear hats, what the constable drops, what the church clock says. */
-function vnFilm(seed) { const R = gardenRand('film' + seed), n = 3 + Math.floor(R() * 5), ducks = Array.from({ length: n }, (_, i) => ({ t: 1.2 + i * (5.6 / n) + R() * .3, v: .19 + R() * .05, hat: R() < .45 ? 1 : 0, y: R() })); if (!ducks.some(d => d.hat)) ducks[Math.floor(R() * n)].hat = 1; return { ducks, drop: Math.floor(R() * 4), clock: 1 + Math.floor(R() * 12), cat: R() < .5 ? 1 : -1, what: Math.floor(R() * 4) }; }
+function vnFilm(seed) { const R = gardenRand('film' + seed), n = 3 + Math.floor(R() * 5), ducks = Array.from({ length: n }, (_, i) => ({ t: 1.4 + i * (4.4 / n) + R() * .3, v: .3 + R() * .04, hat: R() < .45 ? 1 : 0, y: R() })); if (!ducks.some(d => d.hat)) ducks[Math.floor(R() * n)].hat = 1; return { ducks, drop: Math.floor(R() * 4), clock: 1 + Math.floor(R() * 12), cat: R() < .5 ? 1 : -1, what: Math.floor(R() * 4) }; }
 const _vqzMemo = new Map();
 function vnQuizOf(R, n) {
   const key = R.r + '.' + n; if (_vqzMemo.has(key)) return _vqzMemo.get(key); if (_vqzMemo.size > 60) _vqzMemo.clear(); const r = gardenRand('quiz' + key); let film = null, q, all;
@@ -65,7 +65,7 @@ vnAdd('quiz', {
     const S = R.st, now = _vnNow(), t = now - S.at, Q = vnQuizOf(R, S.n), me = vnMe(R); let moved = false; S.p.forEach((p, n) => {
       const q = R.seats[n]; if (q.w < 0) { const T = R.th[n] || (R.th[n] = {}), id = vnFolkId(R, n), wit = .42 + (gardenHash('wit' + id) % 40) / 100; if (S.ph === 1 && t > 0 && T.n !== S.n) { T.n = S.n; T.go = 1200 + Math.random() * 4200; T.to = Math.random() < wit ? Q.ok : Math.floor(Math.random() * 4); T.doubt = Math.random() < .28 ? T.go + 2600 + Math.random() * 3000 : 0; T.dx = (Math.random() - .5) * 1.2; T.dz = (Math.random() - .5) * .8; }
         if (S.ph === 1 && T.doubt && t > T.doubt) { T.doubt = 0; const c = [0, 0, 0, 0]; S.p.forEach(o => { if (o.on >= 0) c[o.on]++; }); T.to = Math.random() < .6 ? c.indexOf(Math.max(...c)) : Math.floor(Math.random() * 4); }
-        const H = _vqzHome(R.seats.length, n), go = S.ph === 1 && T.n === S.n && t > T.go || S.ph === 2 && t < 2400, X = go ? VQZ.pads[T.to][0] + T.dx : H.x, Z = go ? VQZ.pads[T.to][1] + T.dz : H.z, dx = X - p.x, dz = Z - p.z, d = Math.hypot(dx, dz); if (d > .06 && !(S.ph === 2 && t < 2600)) { const v = Math.min(d, 2.3 * dt); p.x += dx / d * v; p.z += dz / d * v; moved = true; } }
+        const H = _vqzHome(R.seats.length, n); if (S.ph === 2 && S.was >> n & 1 && t > 2600 && T.up !== S.n) { T.up = S.n; p.x = H.x; p.z = H.z; } const go = S.ph === 1 && T.n === S.n && t > T.go || S.ph === 2 && t < 2400, X = go ? VQZ.pads[T.to][0] + T.dx : H.x, Z = go ? VQZ.pads[T.to][1] + T.dz : H.z, dx = X - p.x, dz = Z - p.z, d = Math.hypot(dx, dz); if (d > .06 && !(S.ph === 2 && t < 2600)) { const v = Math.min(d, 2.3 * dt); p.x += dx / d * v; p.z += dz / d * v; moved = true; } }
       else if (n !== me && p.tx != null) { const k = 1 - Math.exp(-dt * 10); p.x += (p.tx - p.x) * k; p.z += (p.tz - p.z) * k; }
       if (S.ph === 1) { const on = vnPadAt(p.x, p.z); if (on !== p.on) { p.on = on; p.since = Math.max(0, t); moved = true; } }
     });
@@ -88,4 +88,4 @@ vnAdd('quiz', {
 function _vqzHeard(R) { const S = R.st; if (!vnHere(R)) return; if (S.ph === 0) gardenSfx('vnreel'); else if (S.ph === 1) gardenSfx('vncue'); else { gardenSfx('vnwhistle'); const me = vnMe(R), p = S.p[me], ok = p && p.on === vnQuizOf(R, S.n).ok; setTimeout(() => { if (!R.dead) gardenSfx(ok ? 'vnclaps' : 'vntrap', { k: .5 }); }, 900); } }
 _gsSfx.vnreel = (c, o, t) => { for (let i = 0; i < 70; i++) _gsHiss(c, o, t + i * .085, { type: 'bandpass', f: 1900, q: 3, a: .001, d: .014, peak: .02 }); };
 _gsSfx.vntrap = (c, o, t) => { _gsTone(c, o, t, { type: 'triangle', f: 190, f2: 70, a: .002, d: .16, peak: .22, lp: 700 }); _gsTone(c, o, t + .06, { type: 'sine', f: 900, f2: 180, a: .02, d: .55, peak: .05 }); _gsHiss(c, o, t + .62, { type: 'lowpass', f: 420, q: .6, a: .004, d: .22, peak: .2 }); };
-vnHall('cinema', { name: 'The Silver Eel', w: 14, bg: '#0e0c12', walk: { x0: -6.3, x1: 6.3, z0: -4.6, z1: -.35 }, units: [{ n: 1, g: 'quiz', x: 0, z: -2.0, tip: 'Join quiz night' }], say: 'The Silver Eel. Films on weekdays, questions the rest of the time.', how: 'Go into the middle and press E for quiz night.' });
+vnHall('cinema', { name: 'The Silver Eel', w: 14, bg: '#0e0c12', walk: { x0: -5.6, x1: 5.6, z0: -5.0, z1: -.35 }, blocks: [[5.9, -.55, .55, .35]], units: [{ n: 1, g: 'quiz', x: 0, z: -2.0, tip: 'Join quiz night' }], say: 'The Silver Eel. Films on weekdays, questions the rest of the time.', how: 'Go into the middle and press E for quiz night.' });
