@@ -62,15 +62,20 @@ function archesUnder(k, p, L1) { const T = GardenIslandLayout.data.things, at = 
 /** A bridge or a run of boards from one end to the other. */
 function board(add, p, id) { const kind = p.kind, a = p.line[0], b = p.line[p.line.length - 1], dx = b[0] - a[0], dz = (b[1] - a[1]) * ZS, len = Math.hypot(dx, dz), q = build(kind, { w: len, len, d: p.w || 1.2, seed: id + a[0], id }), pg = new THREE.Group(); q.g.rotation.z = Math.atan2(b[2] - a[2], len); pg.add(q.g); add(pg, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 * ZS, (a[2] + b[2]) / 2, Math.atan2(-dz, dx)); }
 function overFloors() {
+  const all = new THREE.Group(); let n0 = 0;
+  for (const P of gardenHighParts()) for (const p of P.parts) { const kind = p.kind || P.look, at = p.at || p.box || p.line && p.line[p.line.length >> 1]; if (!at || p.bare) continue; V.wantItem('over:' + n0++, 1, at[0], at[1], () => { const g = overPart(P, p, kind); settle(g); all.add(g); }); }
+  if (V.wayLines) V.wayLines(all); settle(all); return all;
+}
+const settle = (g) => g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; });
+/** One of them, made when it is its turn (nearest first, like everything that stands on the map). */
+function overPart(P, p, kind) {
   const g = new THREE.Group(), add = (node, x, z, y, ry) => { node.position.set(x, y, z); node.rotation.y = ry || 0; node.updateMatrixWorld(true); g.add(node); };
-  for (const P of gardenHighParts()) for (const p of P.parts) { const kind = p.kind || P.look; try {
-    if (p.bare) continue;
+  for (let once = 1; once; once = 0) {
     if (p.on && (kind === 'roof' || /lighthouse|tower|watch-house/.test(p.on))) continue;   // the roof is the house's own
     if (kind === 'platform') { const h = p.h - V.height(p.at[0], p.at[1]); add(build('platform', { w: p.rx * 2, d: p.ry * 2 * ZS, seed: P.id + p.at[0], id: P.id }).g, p.at[0], p.at[1] * ZS, p.h, 0); const k = new Kit('trunk' + p.at[0]); k.tube([[0, -h - .2, 0], [.08, -h * .5, .05], [0, 0, 0], [-.05, 1.9, .06]], [.62, .46, .42, .34], '#6b5640', { seg: 10, shade: .3 }); add(V.mesh(k), p.at[0], p.at[1] * ZS, p.h, 0); continue; }
     if (kind === 'rope-bridge') { board(add, p, P.id); continue; }
     const k = new Kit(P.id + kind); if (p.line) { const L1 = deckRun(k, p, kind === 'viaduct' || kind === 'ledge'); if (kind === 'viaduct') archesUnder(k, p, L1); } else if (p.box) { const [x, y, w, d, t] = p.box; k.group({ x, z: y * ZS, y: p.h, ry: -(t || 0) * Math.PI / 180 }, () => { const n = Math.max(2, Math.round(w / .24)); for (let i = 0; i < n; i++) k.box(w / n * .97, .06, d, ['#8f7452', '#7d6446', '#9d8160'][i % 3], { x: -w / 2 + (i + .5) * w / n, y: -.06, lite: 1, r: .015, vary: .08 }); }); } if (k.P.length) { const m = V.mesh(k); m.updateMatrixWorld(true); g.add(m); }
-  } catch (e) { console.warn('[vale3d] ' + P.id, e); } }
-  if (V.wayLines) V.wayLines(g); g.traverse(n => { n.matrixAutoUpdate = false; if (n.isMesh && n.material === V.mats.solid) n.material = V.mats.over; }); return g;
+  } return g;
 }
 /** The floor under the ground, made a little at a time from a few seconds after you arrive, so going down is only a step. */
 function digDown(ms) { if (MAP.dug) return; if (!MAP.dig) { MAP.under = new THREE.Group(); MAP.under.visible = false; MAP.dig = underFloor(MAP.under); } const t0 = performance.now(); while (performance.now() - t0 < ms) if (MAP.dig.next().value === 'idle') return; }

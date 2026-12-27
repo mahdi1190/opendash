@@ -142,7 +142,9 @@ function gardenIceField() {
 /** Is (x, y) on the ice? */
 function gardenIceOn6(x, y) { const F = gardenIceField(); if (!F) return false; const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, a = u - i, b = v - j; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + M6_N] * (1 - a) + F[k + M6_N + 1] * a) * b > 127; }
 /** Feet on the ice, or half on it and half on the bank. */
-function _m6OnIce(L, x, y, fx, fy) { if (!gardenIceField()) return false; const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, -fy], [fx, -fy], [-fx, fy], [fx, fy]]) { const X = x + u, Y = y + v, d = _m6In(L, 0, X, Y); if (d > 0) continue; if (!gardenIceOn6(X, Y) || d < -.6 && _gi6At(c, 'terrain', X, Y) !== 2) return false; } return true; }
+/** Any ice at all in the four dots round a point: most of the water has none, and that is quickly said. */
+function _m6IceNear(F, x, y) { const i = clamp6(x * 2 - .5) | 0, j = clamp6(y * 2 - .5) | 0, k = j * M6_N + i; return F[k] || F[k + 1] || F[k + M6_N] || F[k + M6_N + 1]; }
+function _m6OnIce(L, x, y, fx, fy) { const F = gardenIceField(); if (!F) return false; if (!F[clamp6(y * 2 | 0) * M6_N + clamp6(x * 2 | 0)] && !_m6IceNear(F, x, y) && _m6In(L, 0, x, y) <= 0) return false; const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, -fy], [fx, -fy], [-fx, fy], [fx, fy]]) { const X = x + u, Y = y + v, d = _m6In(L, 0, X, Y); if (d > 0) continue; if (!gardenIceOn6(X, Y) || d < -.6 && _gi6At(c, 'terrain', X, Y) !== 2) return false; } return true; }
 /** May the feet stand here on this map's floor? The one test for walking, routes, folk and pets. */
 function _m6GridFeet(g, x, y, fx, fy) {
   const W = GARDEN_WORLD, L = _m6Data(); if (g.liquid) return _m6Afloat(x, y, fx, fy);
@@ -154,12 +156,18 @@ function _m6GridFeet(g, x, y, fx, fy) {
 function _m6OnPier(x, y, fx, fy) { for (const p of _gardenPierDecksNow()) if (x - fx >= p.x && x + fx <= p.x + p.w && y - fy >= p.y - .4 && y + fy <= p.y + p.h) return true; return false; }
 function _m6Afloat(x, y, fx, fy) { const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, 0], [fx, 0], [0, -fy], [0, fy]]) { const t = _gi6At(c, 'terrain', x + u, y + v); if (t !== 0 && t !== 2 || x + u < 0 || y + v < 0 || x + u >= c.C || y + v >= c.R || gardenPropWalk(Math.floor(x + u), Math.floor(y + v)) || _gi6At(c, 'route', x + u, y + v)) return false; } return true; }
 /** Every cell of a floor: open, and where in it the feet can stand when its middle is not free. */
+/** Where a thing you can walk on might lie over the water (a pier, a bridge, ice): 1 for every cell that is worth asking about. */
+function _m6PropCells() {
+  const C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows, a = new Uint8Array(C * R), put = (k) => { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < R) a[y * C + x] = 1; };
+  const box = (p) => { for (let y = Math.max(0, Math.floor(p.y)); y < Math.min(R, p.y + p.h); y++) for (let x = Math.max(0, Math.floor(p.x)); x < Math.min(C, p.x + p.w); x++) a[y * C + x] = 1; };
+  for (const k of _GD_WALK_EXTRA.keys()) put(k); for (const k of _GD_ICE.keys()) put(k); gardenLandPropAt(0, 0); for (const k of _GLD_PROPS.at.keys()) put(k); for (const p of GARDEN_PROPS) box(p); if (_GD_WORKS_SIDE_READY) for (const p of _gardenPierDecksNow()) box(p); return a;
+}
 function* _m6Prepare(g) {
   const W = GARDEN_WORLD, C = W.cols, L = _m6Data(), off = g.sheet === 2 ? [.5, .25, .75, .08, .92, .37, .63] : [.5, .25, .75, .08, .92], edge = g.shoreCells = new Uint8Array(g.length); g.shoreEdgeClear = new Uint8Array(g.length * 8);
-  const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
+  const may = g.sheet || g.liquid ? null : _m6PropCells(), ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
   if (!g.sheet && !g.liquid && _gw.solids) for (const k of _gw.solids.at.keys()) { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < W.rows) edge[y * C + x] = 1; }
   for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
-    const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1;
+    const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || may && !may[i] || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1; else if (!edge[i]) { if (!g.hard[i]) g[i] = 0; continue; }   // (well inside, nothing standing on it: the long question below has only one answer)
     if (ok(x + .5, y + .5)) { g[i] = 0; continue; } if (g.hard[i] || g.liquid) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
   } }

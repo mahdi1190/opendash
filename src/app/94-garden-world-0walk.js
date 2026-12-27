@@ -800,6 +800,7 @@ function _gwReach() {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows, grid = _gwGrid(gardenHere());
   const sx = Math.max(0, Math.min(C - 1, Math.floor(_gw.px))), sy = Math.max(0, Math.min(R - 1, Math.floor(_gw.py)));
   if (_gw.reach && _gw.reachGrid === grid && _gw.reach[sy * C + sx]) return _gw.reach;
+  if (gardenReachableFromArrival(sx, sy)) { if (_gw.reachAGrid !== grid) return _gw.reachA; _gw.reach = _gw.reachA; _gw.reachGrid = grid; return _gw.reach; }   // (you can walk where you stand from the gate: then all that can be walked from the gate can be walked from here, and it is known already)
   const seen = new Uint8Array(C * R), stack = [sy * C + sx];
   seen[stack[0]] = 1;
   while (stack.length) {
@@ -824,14 +825,27 @@ function gardenReachableFromArrival(x, y) {
   const W = GARDEN_WORLD, C = W.cols, R = W.rows; if (x < 0 || y < 0 || x >= C || y >= R) return false;
   const grid = _gwGrid(gardenHere());
   if (!_gw.reachA || _gw.reachAGrid !== grid) {
+    // (the walking grid was made again: what could be reached a moment ago answers until the new answer is there, worked out a little at a time)
+    const o = _gw.reachA && _gw.reachAGrid; if (o && o.length === grid.length && !!o.liquid === !!grid.liquid && (o.sheet || 0) === (grid.sheet || 0) && (o.model && o.model.visit ? o.model.visit.fid : '') === (grid.model && grid.model.visit ? grid.model.visit.fid : '')) { if (!_gw.reachT) _gw.reachT = setTimeout(_gwReachStep, 0); return !!_gw.reachA[y * C + x]; }
+    gardenReachReady(1e9);
+  }
+  return !!_gw.reachA[y * C + x];
+}
+function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(4)) _gw.reachT = setTimeout(_gwReachStep, 0); }
+/** Work for ms milliseconds on what can be reached from the gate. true: it is known. */
+function gardenReachReady(ms) {
+  const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid) return true;
+  if (!_gw.reachJob || _gw.reachJob.grid !== grid) _gw.reachJob = { grid, it: _gwReachRows(grid) }; const J = _gw.reachJob, t0 = performance.now(); let q; do q = J.it.next(); while (!q.done && performance.now() - t0 < ms); if (!q.done) return false;
+  _gw.reachA = q.value; _gw.reachAGrid = grid; _gw.reachJob = null; return true;
+}
+function* _gwReachRows(grid) {
+  const W = GARDEN_WORLD, C = W.cols, R = W.rows; let turns = 0;
     let D = null; try { D = gardenIslandData(); } catch (e) { D = null; }
     const st = (D && D.anchors && D.anchors.start) || W.start || { x: C / 2, y: R / 2 };
     let s0 = -1; for (let r = 0; r <= 6 && s0 < 0; r++) for (let dy = -r; dy <= r && s0 < 0; dy++) for (let dx = -r; dx <= r; dx++) { const cx = Math.floor(st.x) + dx, cy = Math.floor(st.y) + dy; if (cx >= 0 && cy >= 0 && cx < C && cy < R && !grid[cy * C + cx]) { s0 = cy * C + cx; break; } }
-    const seen = new Uint8Array(C * R);
-    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; seen[j] = 1; stack.push(j); } } }
-    _gw.reachA = seen; _gw.reachAGrid = grid;
-  }
-  return !!_gw.reachA[y * C + x];
+    const seen = new Uint8Array(C * R), edge = grid.shoreCells, anch = grid.anchors, plain = (i) => !(edge && edge[i]) && !(anch && anch.has(i));   // (between two plain cells the way is always clear: the same answer _gwRouteEdgeClear gives, without asking it half a million times)
+    if (s0 >= 0) { const stack = [s0]; seen[s0] = 1; while (stack.length) { if (!(++turns & 63)) yield; const i = stack.pop(), qx = i % C, qy = (i - qx) / C; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = qx + dx, ny = qy + dy; if (nx < 0 || ny < 0 || nx >= C || ny >= R) continue; const j = ny * C + nx; if (seen[j] || grid[j]) continue; if (!(plain(i) && plain(j)) && !_gwRouteEdgeClear({ x: qx, y: qy }, { x: nx, y: ny }, grid)) continue; seen[j] = 1; stack.push(j); } } }
+    return seen;
 }
 function _gwNearestFree(x, y, maxR) {
   // the nearest walkable cell to (x, y), by rings (the click was on a plant, a bench, the water...)
@@ -2392,7 +2406,7 @@ function _gwSpriteAt(pt) {
 }
 /* ---------- start, stop, paint ---------- */
 function gardenWorldStart(root, m) {
-  gardenWorldStop(true);
+  gardenWorldStop(true); { const mm = m || gardenHere(); if (typeof gardenIceSet === 'function' && mm && mm.season) gardenIceSet(mm.season === 'winter'); }   // (the ice first: the walking grid is made once, with it)
   _gw.on = true; _gw.root = root; _gw.box = root.querySelector('.gd-stagebox'); _gw.cam.init = false; _gw.cam.dirty = true; _gw.t = 0; _gw.sizeOk = false;
   // where you stood: this page's own position if the garden is drawn again (another tab wrote, the state was replaced), else the last one on this device
   const again = !!_gw.placed && (GARDEN_WORLD.v < 3 || _gw.positionLayout === _gwPositionKey());

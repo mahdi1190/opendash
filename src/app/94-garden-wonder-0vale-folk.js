@@ -778,6 +778,7 @@ function gardenFolkFeet() { return (_vfr.on ? (_vfr.list || []) : [..._vfg.V.val
 function gardenFolkStats() { return Object.assign({ villagers: (_vfr.rows || []).length, planned: _vfr.plans.size, drawn: (_vfr.list || []).filter(V => V.S).length, path: typeof gardenFolkPathStats === 'function' ? gardenFolkPathStats() : null }, _vfr.stats); }
 wdMod({
   id: 'vale-folk', pref: 'folk',
+  prepare(ms) { return !gardenFolkLive() || gardenHere().visit || _vfpBuildSlice(ms); },
   begin(m) { _vfr.on = gardenFolkLive() && !m.visit; _vfr.m = m; if (_vfr.on) _vfrBegin(m); },
   frame(dt) { if (_vfr.on) { try { _vfrFrame(dt); } catch (e) { console.error('[folk]', e); } } },
   tick(m) {

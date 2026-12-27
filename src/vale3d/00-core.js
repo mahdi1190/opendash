@@ -38,7 +38,7 @@ if (!THREE.Object3D.prototype._still) {
   };
   /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
   const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) c.matrixWorldNeedsUpdate = true; return add.apply(this, a); };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; if (V.fresh) V.fresh.push(c); } return add.apply(this, a); };
 }
 
 /* ---------- uniforms every material shares ---------- */
@@ -65,8 +65,10 @@ V.GLSL = GLSL_COMMON;
 U.tFoot = { value: null }; U.uFoot = { value: new THREE.Vector4() };
 V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
 
+/** What the helpers beside the page have made already (09-work.js), handed over once; null when they have not, and then it is made here. */
+V.baked = (k) => { const W = V.helpers && V.helpers.got, v = W && W.get(k); if (v) W.delete(k); return v || null; };
 /** A tiling noise texture: r coarse value noise, g fine, b soft clouds, a cells (voronoi edge). */
-function noiseTexture() {
+function noisePixels() {
   const N = 256, d = new Uint8Array(N * N * 4), P = 8, pts = [];
   const tn = (x, y, f) => { const w = (i) => ((i % f) + f) % f, i = Math.floor(x * f), j = Math.floor(y * f), u = x * f - i, v = y * f - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (p, q) => hash2(w(p) + f * 31, w(q) + f * 17); return lerp(lerp(h(i, j), h(i + 1, j), a), lerp(h(i, j + 1), h(i + 1, j + 1), a), b); };
   for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i, j + 90) * .7) / P, (j + .15 + hash2(i + 50, j) * .7) / P]);
@@ -76,16 +78,19 @@ function noiseTexture() {
     d[k] = 255 * (tn(u, v, 4) * .5 + tn(u, v, 8) * .3 + tn(u, v, 16) * .2); d[k + 1] = 255 * (tn(u, v, 32) * .55 + tn(u, v, 64) * .45);
     d[k + 2] = 255 * (tn(u, v, 3) * .6 + tn(u, v, 6) * .28 + tn(u, v, 12) * .12); d[k + 3] = 255 * clamp((b - a) * 1.6, 0, 1);
   }
-  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  return d;
+}
+function noiseTexture() {
+  const N = 256, d = V.baked('noise') || noisePixels(), t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
-/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: whatever stands in the turned box uOpenB, w its turn), y = everything over this height goes, z = how far gone */
+/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes, z = how far gone */
 U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 }; U.uOpenJ = { value: 0 };   // (J: the grain moves on every frame while a house is going, so the eye sees it fade and not a pattern of dots)
 /* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
 U.uAhead = { value: new THREE.Vector2(0, -.14) };
-const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0.) { if (abs(lot - oq.x) < .5) vOpen = oq.yz; } else { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003 && vWp.y > vOpen.x) { v3Cut = min(v3Cut, 1. - vOpen.y); if (v3Cut < .02) discard; }\n';
+const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } }\n', OPEN_F = 'if (vOpen.y > .003 && vWp.y > vOpen.x) { v3Cut = min(v3Cut, 1. - vOpen.y); if (v3Cut < .02) discard; }\n';
 function patch(mat, o) {
   o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);
   mat.onBeforeCompile = (sh) => {
