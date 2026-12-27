@@ -716,7 +716,7 @@ function _gldIslandRegionStands() {
     // and freshwater boundaries stay authoritative at the actual crown edge.
     for (let i = 0; i < 20; i++) {
       const a = i * Math.PI / 10, x = (crown.x + Math.cos(a) * crown.rx) / W.cellW, y = (crown.y + Math.sin(a) * crown.ry) / W.cellH;
-      if (!gardenIslandLandContains(x, y) || gardenIslandRegionAt(x, y) !== region || data.freshwater.some(water => water.boundary ? _gardenIslandInLoop(x, y, water.boundary) : _gardenIslandRect(x, y, water.wet))) return false;
+      if (!gardenIslandLandContains(x, y) || gardenIslandRegionAt(x, y) !== region || _gardenIslandFreshwaterTest(gardenIslandGeometry(), x, y)) return false;
     }
     return true;
   };
