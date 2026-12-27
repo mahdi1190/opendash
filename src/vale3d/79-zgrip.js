@@ -22,6 +22,7 @@ const GRIP = V.GRIP = {
   // turned
   'hand-pump': [R('handle', [.205, -.4, .01]), L('handle', [.19, -.3, .01])], windlass: [R('drum', [.51, .105, -.193])], 'crank-box': [R('handle', [.17, 0, .1])], 'barrel-organ': [R('handle', [.09, .058, -.138])], grindstone: [R('wheel', [.13, 0, .27]), L(null, [-.12, .86, .08])],
   'dock-crane': [R('winch', [0, -.13, .1])], 'moon-dial': [rimR('dial', { r: .27, a: .5, w: .5, z: .02, ax: 'y' })], 'cider-press': [R('bar', [.6, -.42, .1]), L('bar', [.6, -.42, -.08])],
+  'ld-pump': [R('handle', [.4, -.5, -.06]), L('handle', [.43, -.38, -.06])], 'water-pump': [R('handle', [.36, -.41, .11]), L('handle', [.35, -.31, .1])],
   mangle: [R('top', [.49, .107, -.157])], 'valve-wheel': [rimR('wheel', { r: .21, a: .3, w: .55 }), rimL('wheel', { r: .21, a: PI - .3, w: .55 })], 'ferry-raft': [rimR('wheel', { r: .3, a: .3, w: .6 }), rimL('wheel', { r: .3, a: PI - .3, w: .6 })],
   'spinning-wheel': [rimR('wheel', { r: .3, a: .35, w: .7 }), L(null, [-.3, .53, .04])], 'potters-wheel': [R(null, [.135, .62, .04]), L(null, [-.135, .62, .04])], 'churn-dasher': both('dasher', [.07, .27, 0], [-.07, .27, 0]),
   'wish-well': [R('handle', [.55, -.17, 0])], 'net-winch': [R('drum', [.52, -.2, 0])], 'lock-paddle': [R('handle', [-.05, -.2, .13])], gramophone: [R('handle', [.12, -.1, 0], { k: [0, .5] })],
@@ -38,7 +39,7 @@ const GRIP = V.GRIP = {
 };
 /* (Faced from the front, face PI, the right hand is at +x; from the back, face 0, at -x.) */
 const _t = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), SPOT = [new THREE.Vector3(), new THREE.Vector3()];
-const nodeOf = (it, on) => { if (!on) return it.node; for (const p of it.parts || []) if (p.name === on) return p.node; return null; };
+const nodeOf = (it, on) => { if (!on) return it.node; for (const p of it.parts || []) if (p.name === on) return p.node; const m = V.mover && V.mover(it.key, on); return m ? m.node : null; };
 /** Where a hand holds on, in the world. k: how far through the use it is. */
 function spot(it, g, k, t, out, a) {
   const n = nodeOf(it, g.on); if (!n) return null; const yaw = a.root.rotation.y, fx = Math.sin(yaw), fz = Math.cos(yaw), sd = g.s === 'L' ? 1 : -1;

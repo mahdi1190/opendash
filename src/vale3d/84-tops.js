@@ -44,6 +44,13 @@ V.hiddenAt = (x, z, h) => {
 };
 /** The same for somebody at p (feet, in the world): both sides of their head are behind things. */
 V.hidden = (p) => { const c = V.stage.camera.position, dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1, rx = dz / l * .15, rz = -dx / l * .15, h = p.y + 1.02; const a = V.hiddenAt(p.x + rx, p.z + rz, h), b = a && V.hiddenAt(p.x - rx, p.z - rz, h); return b ? Math.min(a, b) : 0; };
+/** Something solid beside (x, y), at height h over the ground there, looking along the ground at angle a: { d: how far, a: straight at its face }, or null. */
+const _wr = new THREE.Raycaster(), _wn = new THREE.Vector3();
+V.wallAt = (x, y, a, h, max) => {
+  const z = y * ZS, g = V.height(x, y); _wr.near = 0; _wr.far = max; _wr.ray.origin.set(x, g + h, z); _wr.ray.direction.set(Math.cos(a), 0, Math.sin(a)); let best = null;
+  for (const it of topsBy(x, z)) { const b = it.box; if (x < b.min.x - max || x > b.max.x + max || z < b.min.z - max || z > b.max.z + max || g + h < b.min.y || g + h > b.max.y) continue; for (const q of _wr.intersectObject(it.node, true)) { const m = Array.isArray(q.object.material) ? q.object.material[0] : q.object.material; if (!q.face || !q.object.visible || m.isShaderMaterial || m.transparent && m.opacity < .9) continue; if (!best || q.distance < best.d) { _wn.copy(q.face.normal).transformDirection(q.object.matrixWorld); best = { d: q.distance, n: [_wn.x, _wn.y, _wn.z] }; } break; } }
+  if (!best) return null; let [nx, , nz] = best.n; if (nx * Math.cos(a) + nz * Math.sin(a) > 0) { nx = -nx; nz = -nz; } return { d: best.d, a: Math.hypot(nx, nz) > .8 ? Math.atan2(-nz, -nx) : null };
+};
 /** Room for feet at (x, y)? { h: how high, thin: they stand on something narrow }, or null. */
 V.footing = (x, y) => {
   const c = V.topOf(x, y); if (c == null) return null; let sum = c, n = 1, lost = 0, hi = 0; for (const [dx, dz] of [[.13, 0], [-.13, 0], [0, .13], [0, -.13]]) { const q = V.topOf(x + dx, y + dz / ZS); if (q == null || q < c - .3) { lost++; continue; } if (q > c + .3) { hi++; continue; } sum += q; n++; }

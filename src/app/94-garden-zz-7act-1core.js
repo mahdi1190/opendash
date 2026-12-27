@@ -43,6 +43,7 @@ function _gaCtx() {
 /** What a fixed thing's painter says about a move on its picture: GardenPaintedMarks.ART[id].use[act] = { stand: [x, y], spout: [x, y, landY] }
  *  in px from the picture's foot middle (the layout's x, y). Any painter, any kind; null when it says nothing. */
 function _gaPainterUse(t, act) {
+  if (GARDEN_MAP6) return null;   // (the new map's things are models, not those paintings)
   try { const A = t && t.static && typeof GardenPaintedMarks !== 'undefined' && GardenPaintedMarks && GardenPaintedMarks.ART ? GardenPaintedMarks.ART[t.id] : null, u = A && A.use && A.use[act]; return u && (Array.isArray(u.stand) || Array.isArray(u.spout)) ? u : null; } catch (e) { return null; }
 }
 function _gaStaticRows() {
@@ -93,7 +94,7 @@ function _gaStaticRows() {
       if (U && U.stand) stand = { x: t.x + U.stand[0] / W.cellW, y: t.y + U.stand[1] / W.cellH };
       if (U && U.spout) spout = { x: t.x + U.spout[0] / W.cellW, y: t.y + U.spout[1] / W.cellH, to: t.y + (U.spout[2] != null ? U.spout[2] : U.spout[1] + 16) / W.cellH };
       if (stand && !U && s.seat == null && !s.edge && !s.wade && !s.boat && typeof _gksSolidAt === 'function' && _gksSolidAt(stand.x, stand.y, t.id)) { stand = _gaClearStand(stand, t.id, foot); if (!stand) return; }
-      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
+      out.push({ key: t.id + ':' + s.act + (s.i ? ':' + s.i : ''), act: s.act, name: (t.src === 'decor' && t.name) || s.name, x: s.x, y: s.y, top: s.at ? null : top, stand, deg: s.deg, lift: _gaSeatLift(s), seated: s.seat != null || !!s.edge, src: t.id, kind: t.kind, boat: !!s.boat, reach: s.reach || 0, noProp: !!s.noProp, hop: !!s.hop, pri: s.pri || (K.fair ? 1.8 : 0), kick: s.kick || '', carry: s.carry || '', art: K.art || '', spout });
     });
   }
   return out;
@@ -449,14 +450,14 @@ function gartActRun(id, spot) {
   if (row.lying && !(spot && spot.stand) && !gartActGroundClear(_gw.px, _gw.py)) { try { gardenToast('Not here. Find some grass, or the beach, to lie down on.'); } catch (e) { /* fine */ } return false; }
   if (typeof gartEmoteStop === 'function') gartEmoteStop();
   const cur = _ga.cur = { id, row, spot: spot || null, doing: false, lift: row.seat != null ? _gaSeatLift(row) : spot && spot.lift ? spot.lift : 0, t0: 0, fxT: 0, fxI: 0 };
-  const start = () => { if (_ga.cur === cur) _gaStart(cur); };
+  const start = () => { if (_ga.cur !== cur) return; if (spot && spot.hop && !cur.back && typeof gardenLeapGo === 'function' && !_lp.r) { cur.back = { x: _gw.px, y: _gw.py }; gardenLeapGo({ kind: 'leap', x: spot.stand.x, y: spot.stand.y, h: 0 }); const wait = () => { if (_lp.r) { requestAnimationFrame(wait); return; } if (_ga.cur === cur) _gaStart(cur); }; wait(); return; } _gaStart(cur); };   // (hop: somewhere you cannot walk to, and back the same way)
   if (spot && spot.stand && !spot.seated && typeof _gwFree === 'function' && !_gwFree(spot.stand.x, spot.stand.y) && typeof _gwNearestFreePt === 'function') {   // a place you cannot stand on: the nearest place you can
     const f = _gwNearestFreePt(spot.stand.x, spot.stand.y, 2.6); if (f) { spot = Object.assign({}, spot, { stand: { x: f.x, y: f.y } }); cur.spot = spot; }
   }
   if (spot && spot.stand) {
     const W = GARDEN_WORLD, far = Math.hypot((spot.stand.x - _gw.px) * W.cellW, (spot.stand.y - _gw.py) * W.cellH);
-    if (far < 14 || Math.hypot(spot.stand.x - _gw.px, spot.stand.y - _gw.py) < (spot.seated ? 1.2 : 0.8)) start();   /* (a seat's front edge is inside the bench's own footing: you step back on to it from just in front) */
-    else if (!gardenWalkToPoint(spot.seated && typeof _gwFree === 'function' && !_gwFree(spot.stand.x, spot.stand.y) && typeof _gwNearestFreePt === 'function' ? (_gwNearestFreePt(spot.stand.x, spot.stand.y + 0.3, 2.6) || spot.stand) : spot.stand, (ok) => { if (ok !== false) start(); }, { radius: 1.6 })) { _ga.cur = null; try { gameDeny(null, { say: 'You cannot get there.' }); } catch (e) { /* fine */ } return false; }
+    if (far < 14 || Math.hypot(spot.stand.x - _gw.px, spot.stand.y - _gw.py) < (spot.hop ? 3.4 : spot.seated ? 1.2 : 0.8)) start();   /* (a seat's front edge is inside the bench's own footing: you step back on to it from just in front) */
+    else if (!gardenWalkToPoint(spot.seated && typeof _gwFree === 'function' && !_gwFree(spot.stand.x, spot.stand.y) && typeof _gwNearestFreePt === 'function' ? (_gwNearestFreePt(spot.stand.x, spot.stand.y + 0.3, 2.6) || spot.stand) : spot.stand, (ok) => { if (ok !== false) start(); }, { radius: spot.hop ? 2.8 : 1.6 })) { _ga.cur = null; try { gameDeny(null, { say: 'You cannot get there.' }); } catch (e) { /* fine */ } return false; }
   } else start();
   return true;
 }
@@ -524,7 +525,7 @@ function _gaTick(now) {
 }
 function gartActStop(done) {
   const cur = _ga.cur; if (!cur) return;
-  _ga.cur = null; clearTimeout(cur.endT);
+  _ga.cur = null; clearTimeout(cur.endT); if (cur.back) { const b = cur.back; setTimeout(() => { if (!_ga.cur && typeof _lp !== 'undefined' && !_lp.r && _gw.on && Math.hypot(b.x - _gw.px, b.y - _gw.py) < 6) gardenLeapGo({ kind: 'leap', x: b.x, y: b.y, h: 0 }); }, 0); }
   if (cur.row.clouds) _gaSky(cur, false);
   if (cur.row.fetch) _ga.fetch = null;
   if (cur.row.music || cur.row.prop === 'fiddle') { setTimeout(_gaResync, 0); if (typeof gardenMusicStop === 'function') gardenMusicStop(cur); }
