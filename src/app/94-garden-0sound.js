@@ -28,7 +28,8 @@ const GS_TICK_MS = 160;
 function _gsPrefs() {
   const p = typeof _gmG === 'function' ? _gmG().prefs : {};
   const vol = Number(p.gsVol);
-  return { on: !!p.sounds, vol: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.7, amb: p.gsAmb !== false, fx: p.gsFx !== false };
+  const sur = p.gsSur == null ? 0.8 : Number(p.gsSur);
+  return { on: !!p.sounds, vol: Number.isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.7, sur: Number.isFinite(sur) ? Math.max(0, Math.min(1, sur)) : 0.8, amb: p.gsAmb !== false, fx: p.gsFx !== false };
 }
 function gardenSoundFxOn() { try { return _gsPrefs().fx; } catch (e) { return true; } }
 function _gsAllowed() { try { return _gsn.armed && _gsPrefs().on && !document.hidden && (typeof gameOn !== 'function' || gameOn()); } catch (e) { return false; } }
@@ -47,12 +48,12 @@ function _gsnCtx() {
   return ac;
 }
 function _gsGraph(c) {
-  const G = { master: c.createGain(), lim: c.createDynamicsCompressor(), fx: c.createGain(), amb: c.createGain(), ambLP: c.createBiquadFilter(), music: c.createGain(), mTr: c.createGain(), mLP: c.createBiquadFilter(), dly: c.createDelay(1), fb: c.createGain(), wet: c.createGain(), dlyLP: c.createBiquadFilter() };
+  const G = { master: c.createGain(), lim: c.createDynamicsCompressor(), fx: c.createGain(), amb: c.createGain(), ambLP: c.createBiquadFilter(), sur: c.createGain(), music: c.createGain(), mTr: c.createGain(), mLP: c.createBiquadFilter(), dly: c.createDelay(1), fb: c.createGain(), wet: c.createGain(), dlyLP: c.createBiquadFilter() };
   // a soft safety limiter: nothing in here is loud, but a pile-up never clips
   G.lim.threshold.value = -10; G.lim.knee.value = 10; G.lim.ratio.value = 6; G.lim.attack.value = 0.004; G.lim.release.value = 0.3;
   G.master.connect(G.lim); G.lim.connect(c.destination);
   G.fx.connect(G.master);
-  G.ambLP.type = 'lowpass'; G.ambLP.frequency.value = 16000; G.ambLP.Q.value = 0.5; G.amb.connect(G.ambLP); G.ambLP.connect(G.master);
+  G.ambLP.type = 'lowpass'; G.ambLP.frequency.value = 16000; G.ambLP.Q.value = 0.5; G.amb.connect(G.ambLP); G.ambLP.connect(G.sur); G.sur.connect(G.master);   // (sur: the Surroundings volume, and a step back while a song plays)
   // the band's echo (the band in 94-garden-zz-7act-3music.js sends into dly), darkened, for space
   G.dly.delayTime.value = 0.36; G.fb.gain.value = 0.3; G.wet.gain.value = 0.26; G.dlyLP.type = 'lowpass'; G.dlyLP.frequency.value = 2600;
   G.wet.connect(G.music); G.dly.connect(G.dlyLP); G.dlyLP.connect(G.fb); G.fb.connect(G.dly); G.dlyLP.connect(G.wet);
@@ -66,6 +67,7 @@ function _gsApply() {
   const p = _gsPrefs(), t = c.currentTime;
   G.master.gain.setTargetAtTime(p.vol * p.vol, t, 0.05);
   G.fx.gain.setTargetAtTime(p.fx ? 1 : 0, t, 0.05);
+  G.sur.gain.setTargetAtTime(p.sur * p.sur * 1.5625 * (_gsn.duck || 1), t, 0.6);   // (1 at the usual 80; duck: 94-garden-zz-sound-2mix.js)
   G.amb.gain.setTargetAtTime(p.amb ? _gsn.ambRest == null ? 1 : _gsn.ambRest : 0, t, 0.2);
   G.music.gain.setTargetAtTime(p.amb ? _gsn.musRest == null ? 1 : _gsn.musRest : 0, t, 0.2);   // (a story scene asks for quiet: 94-garden-zz-story-6sound.js)
 }
@@ -342,6 +344,7 @@ function _gsNear(px, py) {
     const known = reg && GS_REGION[reg.id];
     if (known) Object.assign(out, known);
     else { if (/wood|forest|grove|ruin/.test(words)) out.woods = 1; if (/mountain|peak|cloud|fell/.test(words)) out.high = 1; }   // (a region added later)
+    if (typeof gcsWoods === 'function') { const w = gcsWoods(px, py * 0.8); out.woods = Math.max(out.woods, Math.min(1, w.leaf + w.pine)); }   // (real trees count, wherever they stand)
   } catch (e) { /* no regions here */ }
   return out;
 }
@@ -383,12 +386,12 @@ function _gsAmbience(c) {
   let m = null; try { m = gardenHere(); } catch (e) { m = null; }
   const tod = (m && m.tod) || 'day', season = (m && m.season) || 'summer', rain = !!(m && m.rain && m.rain.now), snow = !!(m && m.rain && m.rain.snow);
   const room = _gsRoom(), px = typeof _gw !== 'undefined' ? _gw.px : NaN, py = typeof _gw !== 'undefined' ? _gw.py : NaN;
-  const near = _gsNear(px, py), out = room ? 0.3 : 1, night = tod === 'night', dusk = tod === 'dusk', dawn = tod === 'dawn';
+  const near = _gsNear(px, py), out = room ? 0.3 : 1, town = typeof gcsTown === 'function' ? gcsTown() : 0, night = tod === 'night', dusk = tod === 'dusk', dawn = tod === 'dawn';
   const set = (k, v, tc) => A[k].gain.setTargetAtTime(Math.max(0, v) * GS_AMB_GAIN[k], t, tc || 0.8);
-  const frozen = season === 'winter' && snow;
+  const frozen = season === 'winter' && snow; _gsn.wx = { tod, season, rain, snow, near, room };   // (for the city: 94-garden-zz-sound-2mix.js)
   set('wind', ((0.3 + 0.55 * near.high + 0.3 * near.sea + (season === 'winter' ? 0.2 : 0) + (rain ? 0.2 : 0)) * (near.woods ? 0.65 : 1) * (snow ? 0.7 : 1)) * out);
   set('sea', near.sea * out); set('lap', near.lap * (frozen ? 0.15 : 1) * out); set('brook', near.brook * (frozen ? 0.3 : 1) * out); set('falls', near.falls * (frozen ? 0.4 : 1) * out);
-  set('rain', rain && !snow ? (room ? 0.5 : 1) : 0, 1.5);
+  set('rain', rain && !snow ? (room ? 0.15 : 1 - 0.55 * town) : 0, 1.5);   // (roofs and paving have a rain of their own)
   const crickets = (night || dusk) && !rain && !snow && season !== 'winter' ? (season === 'spring' ? 0.5 : season === 'autumn' ? 0.35 : 1) * (dusk ? 0.55 : 1) * (1 - 0.6 * near.sea) : 0;
   set('crick', crickets * out, 1.5); set('room', room && !room.music ? 1 : 0, 0.5);
   if (A.seaPan.pan) A.seaPan.pan.setTargetAtTime(near.seaPan * 0.7, t, 1); if (A.lapPan.pan) A.lapPan.pan.setTargetAtTime(near.lapPan * 0.7, t, 1); if (A.fallsPan.pan) A.fallsPan.pan.setTargetAtTime(near.fallsPan * 0.8, t, 1); if (A.brookPan.pan) A.brookPan.pan.setTargetAtTime(near.brookPan * 0.7, t, 1);
@@ -403,7 +406,7 @@ function _gsAmbience(c) {
   if (crickets > 0.02) { for (A.chirpAt = from('chirpAt'); A.chirpAt < until;) { const s = A.chirpAt; for (let i = 0; i < 3; i++) { A.chirp.gain.setTargetAtTime(1, s + i * 0.16, 0.012); A.chirp.gain.setTargetAtTime(0, s + i * 0.16 + 0.09, 0.015); } A.chirpAt += 0.7 + R() * 0.5; } }
   if (room && !room.music) { for (A.clockAt = from('clockAt'); A.clockAt < until; A.clockAt += 1) _gsHiss(c, G.amb, A.clockAt, { type: 'highpass', f: 3000, d: 0.008, peak: 0.014 }); }
   // birds by day, an owl at night, gulls by the sea, frogs by fresh water
-  const busy = (dawn ? 0.5 : tod === 'day' ? 0.24 : dusk ? 0.12 : 0) * (near.woods ? 1 + 0.6 * near.woods : near.orchard ? 1.3 : 1) * (season === 'winter' ? 0.4 : 1) * (rain || snow ? 0.2 : 1) * (1 - 0.5 * near.high) * (room ? 0.4 : 1);
+  const busy = (dawn ? 0.5 : tod === 'day' ? 0.24 : dusk ? 0.12 : 0) * (near.woods ? 1 + 0.6 * near.woods : near.orchard ? 1.3 : 1) * (season === 'winter' ? 0.4 : 1) * (snow ? 0.04 : rain ? 0.2 : 1) * (1 - 0.35 * town) * (1 - 0.5 * near.high) * (room ? 0.4 : 1);
   if (R() < busy) { const kinds = near.woods ? ['robin', 'wren', 'tit', 'dove', 'robin'] : ['robin', 'tit', 'tweet', 'dove', 'robin', 'wren']; _gsBird(c, G.amb, t + R() * 0.9, R, kinds[Math.floor(R() * kinds.length)], 0.035 * out * (0.45 + R() * 0.55), (R() - 0.5) * 1.4); }
   if (night && !rain && R() < 0.025) _gsBird(c, G.amb, t + R(), R, 'owl', 0.03 * out, (R() - 0.5));
   if (near.sea > 0.3 && !night && !room && R() < 0.02) _gsBird(c, G.amb, t + R(), R, 'gull', 0.012 * near.sea, near.seaPan);
@@ -639,6 +642,7 @@ function _gsSleep() {
   if (_gsn.iv) { clearInterval(_gsn.iv); _gsn.iv = 0; }
   const c = _gsn.ac, A = _gsn.amb;
   if (A && c) { const t = c.currentTime; for (const k of Object.keys(GS_AMB_GAIN)) A[k].gain.setTargetAtTime(0, t, 0.15); _gsAmbStop(A, t + 0.8); _gsn.amb = null; }
+  if (typeof gcsSleep === 'function') gcsSleep();
   _gsn.step.moving = false; _gsn.music = 0;
   _gsMusicHold(!!document.hidden || !_gsPrefs().on);   // (the song waits where it was; back in the garden it carries on, if its slot still holds)
   // and let the sound card rest once the last sounds have gone (it used to keep running on every other page)
@@ -652,6 +656,7 @@ function _gsTick() {
   try { _gsFeet(c); } catch (e) { /* a step missed */ }
   try { _gsReel(c); } catch (e) { /* the reel */ }
   try { const room = _gsRoom(), key = room ? (room.music ? 'music' : 'room') : ''; if (key !== _gsn.room) { if (_gsn.n > 1) gardenSfx('door'); _gsn.room = key; } } catch (e) { /* doors */ }
+  if (typeof gcsTick === 'function') gcsTick(c);
   if (_gsn.n % 6 === 1) { try { _gsAmbience(c); } catch (e) { console.error('[garden sound]', e); } }
 }
 /** Footsteps: from how far you went since the last tick, so the native world, the old one and the rooms all count. */
@@ -743,14 +748,16 @@ function gardenSoundOpen() {
       const vol = document.createElement('input'); vol.type = 'range'; vol.min = '0'; vol.max = '100'; vol.step = '5'; vol.value = String(Math.round(P.vol * 100)); vol.className = 'gs-vol'; vol.setAttribute('aria-label', 'Volume');
       vol.oninput = () => { _gmG().prefs.gsVol = Number(vol.value) / 100; _gsApply(); };
       vol.onchange = () => { _gsSet({ gsVol: Number(vol.value) / 100 }); gardenSfx('tab'); };
+      const sur = Object.assign(vol.cloneNode(), { value: String(Math.round(P.sur * 100)) }); sur.setAttribute('aria-label', 'Surroundings'); sur.oninput = () => { _gmG().prefs.gsSur = Number(sur.value) / 100; _gsApply(); }; sur.onchange = () => _gsSet({ gsSur: Number(sur.value) / 100 });
       const amb = sw(P.amb, 'Music and nature sounds', (v) => _gsSet({ gsAmb: v }));
       const fx = sw(P.fx, 'Sound effects', (v) => { _gsSet({ gsFx: v }); if (v) setTimeout(() => gardenSfx('tab'), 60); });
       el.appendChild(row('Sound', 'Everything you hear in the garden. Off by default.', master));
       el.appendChild(row('Volume', 'How loud the garden is.', vol));
       el.appendChild(row('Music and nature sounds', 'Soft music, birds, wind, water and rain.', amb));
+      el.appendChild(row('Surroundings', 'How loud the birds, the water and the town are beside the music.', sur));
       el.appendChild(row('Sound effects', 'Footsteps, tools, fishing and the menus.', fx));
       const note = document.createElement('p'); note.className = 'muted gs-note'; el.appendChild(note);
-      function paint() { const q = _gsPrefs(); for (const n of [vol, amb, fx]) n.disabled = !q.on; note.textContent = q.on ? 'Your computer’s own volume and mute still apply.' : 'Sound is off. Turn it on to hear the garden.'; }
+      function paint() { const q = _gsPrefs(); for (const n of [vol, amb, fx]) n.disabled = !q.on; sur.disabled = !q.on || !q.amb; note.textContent = q.on ? 'Your computer’s own volume and mute still apply.' : 'Sound is off. Turn it on to hear the garden.'; }
       paint();
     },
   });
