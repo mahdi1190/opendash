@@ -10,6 +10,22 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.1] - 2026-12-28
+
+Works on top of 4.2.0: its clicking, climbing, sliding, building and walls are as they were.
+
+### Changed
+- **The tram is a floor that moves.** Walk on, walk about, jump, sit, get up and step off whenever you like, also while it goes. It is more than twice as quick round its line, stops briefly, and townspeople keep out of its way.
+
+### Fixed
+- **The tram runs smoothly.** It no longer jumps, runs backwards or snaps round corners, it follows the road and the bridges, and it is in the same place for both of you.
+- **A jump you steer.** Space takes you up at once, and you can turn in the air and come down on whatever is under you. You dive only when you run at open water; otherwise you jump in.
+- **Escape or walking off ends what you are doing,** a talk, or something you are still on your way to. Your body moves on to seats and swings instead of jumping there.
+- When two of you take the same thing, one gets it and the other is told who has it.
+- **Softer swaps:** houses, street things and ground melt from their far form into their near one.
+- **Lighter to run:** the painted garden no longer works underneath the 3D one, the map is looked over a little at a time, and Auto quality only steps down when the graphics card is the slow part.
+- A closed garden is let go of. Each visit used to keep 150 to 200 MB, and could leave invisible obstacles behind.
+
 ## [4.2.0] - 2026-12-28
 
 ### Added
