@@ -90,8 +90,8 @@ function _inrPlan(id) {
 function inrDoorRows(px, py) {
   if (!cityOn() || gardenLayer() || _gw.boat || _grm.on) return []; const all = inrAll(), out = []; if (!all.size) return out; if (!_inr.near) { _inr.near = new Map(); for (const r of all.values()) { const k = Math.floor(r.x / 16) + ',' + Math.floor(r.y / 16); (_inr.near.get(k) || _inr.near.set(k, []).get(k)).push(r); } }
   const cx = Math.floor(px / 16), cy = Math.floor(py / 16); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const r of _inr.near.get((cx + i) + ',' + (cy + j)) || []) {
-    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; const p = _ctyDoorPt(h), q = Math.min(Math.hypot(p[0] - px, p[1] - py), Math.hypot(h.door.x - px, h.door.y - py) + .3); if (q > 1.7) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
-    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: r.id, kind: 'room', x: p[0], y: p[1], stand: { x: p[0], y: p[1] }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words: r.K.words || (lives ? 'Knock: ' + cityPlate(h) : 'Go in: ' + (r.name || R.name)), run: () => cityEnter(R) }); }
+    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; const p = _ctyDoorPt(h), q = Math.min(Math.hypot(p[0] - px, p[1] - py), Math.hypot(h.door.x - px, h.door.y - py) + .3); if (q > 2.6) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
+    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: r.ref, kind: 'room', x: p[0], y: p[1], stand: { x: p[0], y: p[1] }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words: r.K.words || (lives ? 'Knock: ' + cityPlate(h) : 'Go in: ' + (r.name || R.name)), run: () => cityEnter(R) }); }
   return out;
 }
 /* ---------- the city's own questions, answered here when they are about one of ours ---------- */
