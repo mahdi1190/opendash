@@ -28,6 +28,7 @@ const VENUE_GAMES = Object.freeze({
   auction: { name: 'The auction', icon: 'gavel', max: 6, fill: 3, best: 'most', unit: 'profit', opts: [[4, 'Four lots'], [6, 'Six lots']], pay: [3, 8], live: 1 },
   fitting: { name: 'Dress for it', icon: 'shirt', max: 4, fill: 0, best: 'most', unit: 'marks', opts: [[3, 'Three occasions'], [5, 'Five occasions']], pay: [3, 8], live: 1 },
   crowd: { name: 'Hide in the crowd', icon: 'users', max: 4, fill: 1, best: 'wins', unit: 'wins', opts: [[3, 'Best of three'], [1, 'One turn']], pay: [4, 10], live: 1, out: 1 },
+  courier: { name: 'The courier’s round', icon: 'bike', max: 4, fill: 1, best: 'most', unit: 'in tips', opts: [[4, 'Race: four parcels'], [6, 'Race: six parcels'], [16, 'Share six between us']], pay: [4, 12], live: 1, out: 1, bike: 1 },
   regatta: { name: 'The regatta', icon: 'sailboat', max: 4, fill: 3, best: 'least', unit: 'seconds a lap', opts: [[2, 'Twice round'], [3, 'Three times round']], pay: [3, 9], live: 1 },
 });
 /* pl: something done out of doors that is no round (a bicycle under way, a snowball in the air, an evening called up): i 'play:0', k what, a its numbers; from the host w is whose. 94-garden-zz-9play-0core.js */
