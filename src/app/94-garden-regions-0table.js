@@ -101,7 +101,9 @@ function gardenIslandBasinPatchHomes(pool, centre) {
     if (pool.id === 'high-water' || pool.river === 'gorge' || pool.river === 'hatch-race') return ['falls', 'pond'];   // (under the falls, and what runs to and from there)
     if (pool.river === 'river' || pool.river === 'cut') return ['pond'];   // (what leaves the Mere keeps the Mere's fish)
     if (pool.id === 'allotment-pool') return centre.x < mx ? ['folly'] : ['folly', 'light'];
-    return gardenIslandBasinHomeIds(pool.id).slice();
+    const own = gardenIslandBasinHomeIds(pool.id).slice(); if (own.length) return own;
+    // a water that is nobody's first home is stocked by what it is: running, still and high up, or still and low
+    return pool.river ? ['brook', 'race', 'pond'] : pool.level >= 14 ? ['tarn', 'pond'] : ['pond', 'spring'];
   }
   // v5: the plunge pool under Fleet Falls is the Mere's north-west corner; the rest is the Mere.
   if (GARDEN_WORLD.v >= 5 && pool.id === 'pond') return centre.x < mx - 2 && centre.y < my ? ['falls', 'pond'] : ['pond'];

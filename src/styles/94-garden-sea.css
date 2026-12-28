@@ -1,6 +1,7 @@
 /* Out on the water (FUN-ROADMAP Phase 4, 94-garden-zz-9sea-*.js): the boat's corner (the wind, what you can do aboard) and the paint card.
    The corner sits where the old "Row back to shore" pill sat, clear of the tool ring and the hotbar, and grows upwards only. */
 .gsea-hud { position: absolute; z-index: 5; right: 12px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: min(320px, calc(100% - 24px)); pointer-events: none; }
+.gd-stagebox:has(.gtm-mini:not([hidden])) .gsea-hud { bottom: 220px; }   /* above the little map */
 .gsea-hud > * { pointer-events: auto; }
 .gsea-wind { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border: 1px solid var(--border-subtle); border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow-md); font-size: var(--text-sm); color: var(--fg); }
 .gsea-wind svg { flex: none; color: color-mix(in srgb, var(--fg) 82%, #2f6aa8); }

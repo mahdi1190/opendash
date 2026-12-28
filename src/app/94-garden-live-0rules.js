@@ -80,6 +80,7 @@ const GL_ACTS = Object.freeze({
   // the packet's plant you take, u: your note, r 1: a packet with no name): 94-garden-grow-9friends.js
   sow: Object.freeze({ lv: 'play', grow: 'sow' }),
   mow: Object.freeze({ lv: 'play', grow: 'mow' }),
+  farm: Object.freeze({ lv: 'play', grow: 'farm' }),   // (4.0) hoe, water, weed or feed up to 25 cells: p the work, x and y the first cell, item 'c' and the cells as bits of a 5 x 5 block (94-garden-grow-f1soil.js)
   swap: Object.freeze({ lv: 'play', grow: 'swap' }),
   // (Phase 5, the larder and the long table) put a jar of yours on this garden's larder shelf (p: the shelf's decoration id, x, y; item: the
   // jar's id), lay a dish on its picnic cloth (p: the place's decoration id, x, y; item: the dish's code, 'd_soup'): the host's page decides
@@ -88,7 +89,7 @@ const GL_ACTS = Object.freeze({
 });
 const GL_ACT_IDS = Object.freeze(Object.keys(GL_ACTS));
 // Friends are trusted (full co-op, the owner, 20 Nov 2026): these are only there so a runaway loop cannot fill the diary, never to hold a friend back
-const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, honey: 200, sow: 500, mow: 2000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120,
+const GL_CAPS = Object.freeze({ plant: 2000, place: 1000, water: 2000, weed: 2000, harvest: 2000, dig: 2000, move: 2000, take: 1000, give: 500, drop: 200, pick: 200, catch: 200, feed: 1000, turn: 2000, land: 200, build: 200, gate: 50, solve: 50, tunnel: 50, grab: 5000, set: 5000, donate: 500, house: 5000, p1: 2000, snow: 500, log: 100, honey: 200, sow: 500, mow: 2000, farm: 4000, swap: 50, shelf: 200, spread: 200, postsPerFriend: 120,
 
   p3: 200 });   // (p3folk)
 /** What can wait for an owner who is out: which acts (each still needs its level in GL_ACTS), how many from one friend at once and in a day, and how many days it keeps. */
@@ -144,7 +145,7 @@ const GL_TOGETHER = Object.freeze(['high5', 'follow', 'unfollow', 'sit', 'greet'
 const GL_FX_KINDS = Object.freeze(['pet', 'petplay', 'wow', 'nap', 'roam', 'fish', 'bug', 'got', 'make', 'cr', 'egg', 'pick', 'cheer', 'ct', 'snap', 'hall', 'fs', 'sync', 'use', 'pose', 'kite', 'soap', 'leaf', 'marble', 'tune', 'folk', 'gm', 'mo', 'tide', 'nt', 'snow',
 
   'p3', 'grow', 'fair', 'mv', 'tg']);   // (p3folk: a villager's cheer at a dish, birthday bunting going up, tea in your house, a walk together and its words)
-const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask']), hall: Object.freeze(['in', 'at', 'out', 'hold']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), fair: Object.freeze(['ride', 'off', 'throw', 'bell', 'hook', 'state', 'c4', 'f4']), grow: Object.freeze(['pollen', 'brush', 'jar', 'snip', 'sow', 'peep', 'feast', 'do']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']),
+const GL_FX_STEPS = Object.freeze({ mo: Object.freeze(['play', 'skip']), gm: Object.freeze(['ask', 'start', 'state', 'end', 'stop', 'act', 'join', 'leave']), folk: Object.freeze(['talk', 'bye']), sync: Object.freeze(['ask', 'at', 'away', 'back']), fs: Object.freeze(['hook', 'land', 'free']), fish: Object.freeze(['cast', 'bite', 'reel', 'land', 'lost', 'in', 'big', 'help']), bug: Object.freeze(['sneak', 'swing', 'miss', 'gone', 'claim', 'lost']), cr: Object.freeze(['poke', 'react', 'look', 'greet']), egg: Object.freeze(['fire']), pick: Object.freeze(['spawn', 'claim', 'take', 'gone']), ct: Object.freeze(['start', 'board', 'end', 'stop']), nap: Object.freeze(['on', 'off']), got: Object.freeze(['fish', 'bug', 'keep', 'craft', 'crop', 'gear', 'shore']), cheer: Object.freeze(['level', 'ach', 'photo']), snap: Object.freeze(['ask']), hall: Object.freeze(['in', 'at', 'out', 'hold', 'chat', 'bye']), use: Object.freeze(['bell', 'wish', 'collect', 'machine']), kite: Object.freeze(['take', 'letgo', 'state']), soap: Object.freeze(['take', 'letgo', 'release', 'state']), leaf: Object.freeze(['launch', 'control', 'retrieve', 'state']), marble: Object.freeze(['set', 'roll', 'reset', 'state']), tune: Object.freeze(['on', 'off', 'ping', 'pong']), tide: Object.freeze(['got', 'lift', 'haul', 'heave', 'open', 'castle', 'cset', 'race', 'rstate', 'rend', 'rpick', 'cheer', 'lback']), nt: Object.freeze(['bow', 'bowin', 'bowgot', 'lan', 'sky', 'star', 'name', 'dance']), fair: Object.freeze(['ride', 'off', 'throw', 'bell', 'hook', 'state', 'c4', 'f4']), grow: Object.freeze(['pollen', 'brush', 'jar', 'snip', 'sow', 'peep', 'feast', 'do']), snow: Object.freeze(['throw', 'hit', 'flake', 'twin', 'flag', 'round', 'state']),
 
   mv: Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off', 'glide', 'sled']),   // (94-garden-zz-7leap.js)
   tg: Object.freeze(['do', 'st', 'gone', 'call']),   // (table games, 94-garden-zz-tables-1core.js: a guest asks, the host says)
@@ -288,7 +289,7 @@ function glFxOk(b) {
     const id = v => typeof v === 'string' && v.length <= 24 && GL_FX_ID_RE.test(v), int = (v, lo, hi) => v == null || (Number.isInteger(v) && v >= lo && v <= hi);
     if (!id(b.i) || (b.p != null && !GL_GM_GAMES.includes(b.p)) || (b.v != null && !GL_FX_ID_RE.test(String(b.v)))) return 'gm';
     if (!int(b.x, 0, GARDEN_WORLD.cols - 1) || !int(b.y, 0, GARDEN_WORLD.rows - 1) || !int(b.n, 0, 600) || !int(b.ql, 0, 3) || !int(b.to, 0, GL_PEOPLE) || !int(b.tt, 0, 999)) return 'gm';
-    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, 65535) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (65535: a cell of the big map packed as x * 256 + y; the old cap kept every race past x 100 from ever reaching a friend)
+    if (b.l != null) { if (!Array.isArray(b.l) || b.l.length > 8) return 'gm'; for (const r of b.l) if (!Array.isArray(r) || r.length !== 3 || !Number.isInteger(r[0]) || !int(r[0], 0, GL_PEOPLE) || !Number.isInteger(r[1]) || !int(r[1], 0, GARDEN_WORLD.cols * GARDEN_WORLD.rows - 1) || !Number.isInteger(r[2]) || !int(r[2], 0, 255)) return 'gm'; }   // (a cell of the map packed as x * rows + y; the old cap kept every race past x 100 from ever reaching a friend)
     if ((b.e === 'start' || b.e === 'ask') && b.p == null) return 'gm';
     return '';
   }
@@ -357,6 +358,7 @@ function glFxOk(b) {
   if (b.c === 'cheer' && b.e === 'ach' && !GL_FX_ID_RE.test(String(b.i || ''))) return 'id';
   if ((b.c === 'fish' && b.e === 'cast') || b.c === 'use') { if (!(Number.isInteger(b.x) && Number.isInteger(b.y))) return 'cell'; }
   if (b.c === 'snap' && !(GL_ID_RE.test(String(b.i || '')) && Number.isInteger(b.x) && Number.isInteger(b.y) && b.x >= 0 && b.y >= 0)) return 'snap';
+  if (b.c === 'hall' && (b.e === 'chat' || b.e === 'bye')) return typeof b.i === 'string' && b.i.length <= 40 && GL_FX_ID_RE.test(b.i) && b.x == null && b.y == null && b.p == null ? '' : 'hall';   // (whom of the towns they are talking to, and nothing of what is said)
   if (b.c === 'hall' && b.e !== 'out' && !(Number.isInteger(b.x) && Number.isInteger(b.y) && b.x >= 0 && b.x <= 59 && b.y >= 0 && b.y <= 37)) return 'hall';
   if (b.c === 'hall' && b.i != null && !GL_FX_ID_RE.test(String(b.i))) return 'id';   // (`i`: which hidden room; none is the stage)
   // playing music together (94-garden-zz-7act-3music.js): on / off: `i` the instrument's thing, `n` its place there (0 to 3, none is 0);
@@ -385,6 +387,21 @@ function glPpOk(b, fromHost) {
     if (!Number.isInteger(r.x) || r.x < 0 || r.x > GARDEN_WORLD.cols * 10 || !Number.isInteger(r.y) || r.y < 0 || r.y > GARDEN_WORLD.rows * 10) return 'pp';
     if ((r.gx == null) !== (r.gy == null)) return 'pp';
     if (r.gx != null && !(Number.isInteger(r.gx) && r.gx >= 0 && r.gx <= GARDEN_WORLD.cols * 10 && Number.isInteger(r.gy) && r.gy >= 0 && r.gy <= GARDEN_WORLD.rows * 10)) return 'pp';
+  }
+  return '';
+}
+/** LOOSE THINGS (docs/dev/GARDEN_PHYSICS.md): balls, barrels, crates... where they are and how they move (`gl:ph`, a kind of its own: an older app drops it). `l` up to 12 rows of whole numbers as text, "id,n,own,st,x,y,h,
+ *  qx,qy,qz,qw[,vx,vh,vz,wx,wy,wz]" (94-garden-phys-1rules.js says what each is), `j` 1: the whole list for somebody who has just come in. A guest speaks only for what it owns itself (`slot`). '' when it fits, else why. */
+const GL_PH = Object.freeze({ rows: 12, bytes: 1500, sec: 24, min: 900 });
+const GL_PH_ROW = /^[a-z0-9][a-z0-9.-]{0,27}(,-?\d{1,6}){10}((,-?\d{1,4}){6})?$/;
+function glPhOk(b, slot) {
+  if (!b || typeof b !== 'object' || !Array.isArray(b.l) || b.l.length < 1 || b.l.length > GL_PH.rows) return 'ph';
+  const seen = new Set();
+  for (const r of b.l) {
+    if (typeof r !== 'string' || r.length > 120 || !GL_PH_ROW.test(r)) return 'ph'; const v = r.split(','), id = v[0], n = v.slice(1).map(Number); if (seen.has(id)) return 'ph'; seen.add(id);
+    if (n[0] < 0 || n[1] < 0 || n[1] > 9 || slot && n[1] !== slot || n[2] < 0 || n[2] > 255) return 'ph';
+    if (n[3] < 0 || n[3] > GARDEN_WORLD.cols * 100 || n[4] < 0 || n[4] > GARDEN_WORLD.rows * 100 || n[5] < -3000 || n[5] > 9000) return 'ph';
+    for (let i = 6; i < 10; i++) if (Math.abs(n[i]) > 99) return 'ph'; for (let i = 10; i < 13 && i < n.length; i++) if (Math.abs(n[i]) > 720) return 'ph'; for (let i = 13; i < n.length; i++) if (Math.abs(n[i]) > 640) return 'ph';
   }
   return '';
 }
@@ -448,6 +465,7 @@ function glIntentOk(b) {
   if (a.log) { if (!GL_FX_ID_RE.test(String(b.p || '')) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows) return 'log'; }
   if (a.grow === 'sow' && (!gardenPlant(b.p) || !Number.isInteger(b.fx) || !Number.isInteger(b.fy) || b.fx < 0 || b.fy < 0 || b.fx > GARDEN_WORLD.cols * 10 || b.fy > GARDEN_WORLD.rows * 10)) return 'grow';   // (Phase 5) a throw of wildflower seed
   if (a.grow === 'mow' && (!GL_FX_ID_RE.test(String(b.u || '')) || !/^c[0-9a-z]{1,4}$/.test(String(b.item || '')))) return 'grow';
+  if (a.grow === 'farm' && (!['till', 'smooth', 'water', 'weed', 'feed'].includes(b.p) || !_glCell(b.x) || !Number.isInteger(b.y) || b.y < 0 || b.y >= GARDEN_WORLD.rows || !/^c[0-9a-z]{1,5}$/.test(String(b.item || '')))) return 'grow';
   if (a.grow === 'swap' && (!gardenPlant(b.p) || !gardenPlant(b.item) || !GL_FX_ID_RE.test(String(b.u || '')))) return 'grow';
   if (a.grow === 'shelf' && !(typeof gsocGiftOk === 'function' && gsocGiftOk('jar', b.item))) return 'grow';   // (Phase 5) a jar, by its pattern
   if (a.grow === 'spread' && !/^[dhjt]_[a-z0-9-]{1,40}$/.test(String(b.item || ''))) return 'grow';   // (Phase 5) a dish, jar, tea or honey for the cloth
@@ -556,6 +574,9 @@ function glNightFxOk(b) {
   if (b.e === 'sky') return n0(1) ? '' : 'nt';
   if (b.e === 'star') return n0(15) && (b.v == null || typeof b.v === 'string' && /^\d{1,2}(-\d{1,2}){0,7}$/.test(b.v)) ? '' : 'nt';   // (v: the other ends of the lines this press closed)
   if (b.e === 'name') return n0(15) && typeof b.v === 'string' && /^\d{1,2}-\d{1,2}$/.test(b.v) ? '' : 'nt';
+  if (b.e === 'csl') return n0(7) && int(b.tt, 1, 2) && typeof b.v === 'string' && /^\d{1,4}-\d{1,4}$/.test(b.v) ? '' : 'nt';   // (a line of a constellation: i its id, v the two stars, n its colour, tt 1 drawn or 2 taken out)
+  if (b.e === 'csn') return n0(7) && int(b.tt, 0, 1) ? '' : 'nt';   // (tt 1 finished, 0 given up)
+  if (b.e === 'gz') return n0(359) && (b.tt == null || int(b.tt, 0, 90)) ? '' : 'nt';   // (where they are looking: n round from north, tt up, in degrees; i 'x' stopped)
   if (b.e === 'dance') return n0(1) ? '' : 'nt';   // (i: the floor; n 1 dancing on it, 0 stopped)
   return 'nt';
 }

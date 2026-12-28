@@ -21,7 +21,7 @@ function usStoryPlace(id) {
   let key = ''; try { const D = gardenIslandData(); key = (D.storyPlaces ? 'm' : 'o') + '|' + (D.id || D.v || '') + '|' + (gardenHere().areas || []).length + '|' + (gardenVisitOn && gardenVisitOn() ? 'v' : 'h'); } catch (e) { /* no map yet */ }
   if (_ush.at !== key) { _ush.at = key; _ush.memo.clear(); } const had = _ush.memo.get(id); if (had) return had;
   let r = { x: 0, y: 0, ok: false, exact: false }; const ids = [id, ...((_usData().places[id]) || [])];
-  try { const S = gardenIslandData().storyPlaces; if (S) for (const k of ids) { const p = S[k]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { r = { x: p.x, y: p.y, layer: p.layer, ok: true, exact: true, id: k }; break; } } } catch (e) { /* not on this map */ }
+  try { const S = gardenIslandData().storyPlaces; if (S) for (const k of ids) { const p = typeof gardenPlaceOfStory === 'function' && gardenPlaceOfStory(k) || S[k]; if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) { r = { x: p.x, y: p.y, layer: p.layer, ok: true, exact: true, id: k }; break; } } } catch (e) { /* not on this map */ }
   if (!r.ok && typeof _gw !== 'undefined' && _gw.on) { const mine = ['gate', 'garden', 'shed'].includes(id), h0 = mine ? _usHomeSpot() : null; let t = _usKindAt(ids); if (t && mine && Math.hypot(t.x - h0.x, t.y - h0.y) > 16) t = null; if (t) r = { x: t.x, y: t.y + .9, ok: true, exact: t.id === id, id: t.id }; else if (mine) { r = { x: h0.x, y: h0.y, ok: true, exact: false, id: '' }; } }
   if (r.ok || typeof _gw !== 'undefined' && _gw.on) _ush.memo.set(id, r); return r;
 }
@@ -63,12 +63,13 @@ function _usWrap() {
   if (typeof _glsShoot === 'function') _glsShoot = after(_glsShoot, () => usJob('photo'));
   if (typeof gardenPhotoOpen === 'function') gardenPhotoOpen = after(gardenPhotoOpen, () => usJob('photo'));
   if (typeof gartActRun === 'function') gartActRun = after(gartActRun, (r, a) => { if (!r) return; const id = a[0]; if (id === 'read' || id === 'look') usJob('read'); else if (id === 'sit') usJob('walk'); else if (id === 'photo') usJob('photo'); });
-  if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'us') { _usHostIn(ev); return; } const r = f.apply(this, arguments); if (ev && ev.k === 'leave') _usGuestLeft(); return r; }; }
+  if (typeof _glhEvent === 'function') { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'us') { _usHostIn(ev); return; } const r = f.apply(this, arguments); if (ev && ev.k === 'leave') _usGuestLeft(); else if (ev && ev.k === 'join' && !ev.lookOnly) for (const o of _usRoster()) _usTell(o, ev.f); return r; }; }
   if (typeof _glvEvent === 'function') { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'us') { _usGuestIn(ev); return; } return f.apply(this, arguments); }; }
   if (typeof gardenFolkActRows === 'function') { const f = gardenFolkActRows; gardenFolkActRows = function (px, py) { const rows = f.apply(this, arguments); try { rows.push(..._usActRows(px, py)); } catch (e) { console.error('[story]', e); } return rows; }; }
   if (typeof _usFolkWrap === 'function') _usFolkWrap(after);
   /* eslint-enable no-func-assign */
 }
+queueMicrotask(() => { try { _usWrap(); } catch (e) { console.error('[story] could not begin', e); } });   // (listening from the start: a module begins when the 3D world has time for it, and what a friend said until then was lost)
 /** A friend went home in the middle of something: the scene no longer waits for them. */
 function _usGuestLeft() { const here = new Set(_usGuests().map(g => g.tag)); for (const t of [..._us.on.keys()]) if (!here.has(t)) _us.on.delete(t); const L = _usp.lead; if (L) { for (const t of [...L.in]) if (t !== 'host' && !here.has(t)) L.in.delete(t); if (!L.in.size) _usp.lead = null; } for (const o of _usRoster()) _usTell(o); }
 
@@ -105,14 +106,14 @@ wdMod({
     _usTickState(); const r = _usRole(); if (r === 'look') return;
     // the water moved: everyone hears it, and why, in ordinary words
     const wl = usGet('wl') || 0; if (_ush.wl !== null && wl !== _ush.wl && !usSceneBusy()) { if (US_WATER_WHY[wl] && wl > _ush.wl) gardenToast(US_WATER_WHY[wl], { icon: 'waves', timeout: 9000 }); _ush.wl = wl; try { document.dispatchEvent(new CustomEvent('opendash:story-water', { detail: { level: wl } })); } catch (e) { /* none */ } } else if (_ush.wl === null) _ush.wl = wl;
-    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !_wd.talk && !_usOpenElse()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
+    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !(typeof gardenFirstStep === 'function' && gardenFirstStep()) && !_wd.talk && !_usOpenElse()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
     if (typeof _usStandTick === 'function') _usStandTick(m); if (!usDark()) return;
     if (_us.find && !usSceneBusy() && !_usp.card && !_wd.talk && !_gwFishBusy()) _usFindCard(_us.find);
     _usWantWord(m); _usNightTick(m); _usLeaves();
   },
   end() { if (_usp.R) _usRunClose(); usCardClose(); if (typeof usWallClose === 'function') usWallClose(); if (typeof _usStandEnd === 'function') _usStandEnd(); },
 });
-function _usOpenElse() { try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
+function _usOpenElse() { if (typeof _gtm !== 'undefined' && _gtm.open) return true; /* (the town map is read in peace) */ try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
 /** Someone has something to say: one plain line, once a day. */
 function _usWantWord(m) {
   if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse()) usScenePlay('boat', { now: 1 }); return; }

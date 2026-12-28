@@ -226,11 +226,13 @@ window.GardenNativeWorld = (function () {
       if (changed) { rootNode._gartAux = null; rootNode._gartViewKey = null; }
     }
     function designLayer(draft) {
+      if (window.GardenVale3D && GardenVale3D.wanted()) return design;   // (the 3D world lays it: nothing of this scene is seen)
       if (typeof gardenLaidPaint === 'function' && gardenLaidPaint(scene, rootNode._inner, { dz: draft, season: model && model.season })) { const old = drawings.get('ground:design'); if (old) { old.handle.destroy(); drawings.delete('ground:design'); } editorLayerPaints++; return design; }   // (polish: 94-garden-polish-1laid.js)
       const row = nodeDrawing('ground:design', gardenDesignLayer({ dz: draft }), { kind: 'ground' }, -9350, design);
       editorLayerPaints++; sortObjects(); return row.node;
     }
     function designPreview(spec) {
+      if (spec && window.GardenVale3D && GardenVale3D.wanted()) return true;   // (what you hold is shown by the 3D world)
       if (!spec || editorState && editorState.key !== spec.key) {
         if (editorState && editorState.record) {
           const { record, saved } = editorState, target = record.root;
@@ -1274,14 +1276,21 @@ window.GardenNativeWorld = (function () {
         if (passRan && !syncOwed && !openJob) opening = false;
       }
     }
+    // What stands under a key ('plant:' or 'decor:' and its number, 'prop:' and its name) while the 3D world shows the garden: the same facts a drawing of this scene carries, and no drawing.
+    let threeRows = null;
+    function threeRow(key) {
+      if (!model) return null; if (!threeRows) { threeRows = new Map(); for (const p of model.plants) threeRows.set('plant:' + p.uid, { kind: 'plant', uid: p.uid, id: p.id, model: p }); for (const p of model.decor) threeRows.set('decor:' + p.uid, { kind: 'decor', uid: p.uid, id: p.id, model: p }); }
+      let meta = threeRows.get(key); if (!meta && key.startsWith('prop:')) { const id = key.slice(5), prop = gardenPropsNow().find(p => p.id === id) || (typeof gardenLandSiteProp === 'function' ? gardenLandSiteProp(id) : null) || (typeof gardenActThingProp === 'function' ? gardenActThingProp(id) : null); if (prop) meta = { kind: prop.act ? 'prop' : 'scenery', id, prop, model: prop }; else if (/^dzc\d+-/.test(id)) meta = { kind: 'scenery', id }; if (meta) threeRows.set(key, meta); }
+      return meta ? { id: key, metadata: meta, depth: 1e6, node: null } : null;
+    }
     function syncInner(next, owedPass) {
       passRan = false;
       if (dead) return;
       const m = next || gardenHere(), designRev = typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0;
-      const lake = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
+      const three = !!(window.GardenVale3D && GardenVale3D.wanted()), lake = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
       const surfaceKey = (typeof _GD_ICE === 'undefined' ? 0 : _GD_ICE.size) + ':' + (typeof _GD_WALK_EXTRA === 'undefined' ? 0 : _GD_WALK_EXTRA.size);
       const decks = gardenPierDecks(m.works || [], m), deckKey = decks.map(p => [p.id, p.x, p.y, p.w, p.h].join(',')).join(';');
-      const key = (m.visit ? m.visit.key : _gd.memoKey || _gd.rev) + '|' + designRev + '|' + m.tod + '|' + m.season + '|' + surfaceKey + '|' + (lake && lake.revision || 0) + '|' + deckKey + '|' + (typeof gardenAffordRev === 'function' ? gardenAffordRev() : 0) + '|' + (typeof gardenActDrawRev === 'function' ? gardenActDrawRev() : 0);   // (a placed thing moved aside: 94-garden-zz-7act-0scan.js)
+      const key = (m.visit ? m.visit.key : _gd.memoKey || _gd.rev) + '|' + designRev + '|' + m.tod + '|' + m.season + '|' + surfaceKey + '|' + (lake && lake.revision || 0) + '|' + deckKey + '|' + (typeof gardenAffordRev === 'function' ? gardenAffordRev() : 0) + '|' + (typeof gardenActDrawRev === 'function' ? gardenActDrawRev() : 0) + (three ? '|3' : '');   // (a placed thing moved aside: 94-garden-zz-7act-0scan.js)
       if (model === m && modelKey === key) return;
       model = m; modelKey = key; passRan = true; syncOwed = false;
       const sc = gardenSceneFromModel(m), opts = { uid: 'gnative', size: 'l', crop: 'world', interactive: true, still: false, native: true, readOnly: !!m.visit, friend: m.visit && m.visit.drawFriend };
@@ -1309,6 +1318,11 @@ window.GardenNativeWorld = (function () {
       else if (terrainKey !== tk) { const first = !terrainKey; terrainKey = tk; terrainLand = tkLand; terrainBase = tkBase; terrainRest = tkRest; terrainVisit = visitKey; terrainLater = false; drawTerrain(m, sc, lake, cultivated, decks, first); }
       shorelineRevision = lake && lake.revision || 0;
       if (openJob) { syncOwed = true; return; }   // (speed3: opening: the things on the land are made once the painters have painted it)
+      if (three) {   // the 3D world shows everything itself: not one thing is drawn here (it took seconds of every start), only what the walk needs is looked at. What a thing is: drawingOf
+        opening = false; for (const [id, record] of drawings) { record.handle.destroy(); drawings.delete(id); sorted = true; } threeRows = null;
+        solidObjects.length = 0; pointLights.length = 0; fadingProps.length = 0; reflectedScenery.length = 0; landmarkRows.length = 0; canopyOccluders.length = 0; effectFrame = -1;
+        if (!terrainFlush) { _gw.gq = null; _gw.gridKey = ''; _gw.frameGrid = null; } _gw.cam.dirty = true; if (typeof _gwGrid === 'function') _gwGrid(m); sortObjects(); return;
+      }
       syncDue = Infinity; syncRoom = opening ? SYNC_ROOM_OPEN : SYNC_ROOM;   // (speed3: what is made again from here on, a slice a pass: see syncOwe)
       const keep = new Set(), modelPlants = new Map(m.plants.map(p => [p.uid, p])), modelDecor = new Map(m.decor.map(p => [p.uid, p]));
       const add = (id, html, metadata, depth, parent) => { if (!html) return; keep.add(id); if (!drawings.has(id) && syncOwe()) return; return nodeDrawing(id, html, metadata, depth, parent); };   // (speed3: past the pass's room a new drawing comes on the next pass)
@@ -1494,6 +1508,7 @@ window.GardenNativeWorld = (function () {
     }
     function move(dt) {
       if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
+      if (typeof gardenRestKeys === 'function' && gardenRestKeys(dt)) { _gw.spd = 0; _gw.glide = null; _gw.moving = false; _gw.path = []; return; }   // (sat on something: along it, or up: 94-garden-zz-7rest.js)
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
       if (_gw.hold && casting) _gw.hold = null;
       if (_gw.hold && !_gw.hold.steer && _gw.t - _gw.hold.t0 > .28) _gw.hold.steer = true;
@@ -1502,7 +1517,7 @@ window.GardenNativeWorld = (function () {
       const pushed = _gwPushOut(dt);
       if (!pushed && !casting && (dx || dy)) {
         _gw.path = []; _gw.then = null; _gw.netting = null; _gw.hold = null;
-        const length = Math.hypot(dx * W.cellW, dy * W.cellH); ux = dx * W.cellW / length; uy = dy * W.cellH / length;
+        { const g = gardenKeyPx(); ux = g[0]; uy = g[1]; }   // (as the picture lies: 94-garden-zz-7cam.js)
         if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt);   // a turning circle, not a snap (94-garden-zz-6move.js)
         _gw.sneak = keys.has('creep'); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
         _gw.glide = { ux, uy };   // (move360) let go and you carry on a hair's step as you slow, the way you were going
@@ -1545,12 +1560,12 @@ window.GardenNativeWorld = (function () {
       _gw.spd = want ? (_gw.spd || 0) + clamp(want - (_gw.spd || 0), -acc * dt * 1.4, acc * dt * (running ? 1.5 : 1)) : gliding ? Math.max(0, _gw.spd - GW_ACC * 1.8 * (feel ? feel.brake : 1) * dt) : 0;
       _gw.moving = false;
       if ((want || gliding) && _gw.spd > 3) {
-        const step = _gw.spd * dt;
+        const step = _gw.spd * dt * gardenPace(ux, uy);   // (4.0: as fast to the north as to the east)
         if (target && distance <= step) {
           _gw.px = target.x; _gw.py = target.y; _gw.path.shift(); _gw.moving = !!_gw.path.length;
           if (!_gw.path.length) { _gw.spd = 0; const fn = _gw.then; _gw.then = null; if (typeof fn === 'function') { try { fn(true); } catch (e) { console.error('[garden]', e); } } }   // (an arrival action that throws must not take the frame with it: as the Classic loop does)
         } else { const ux0 = ux, uy0 = uy, x0 = _gw.px, y0 = _gw.py; let steered = false; if (direct && typeof _gwCrossingSteer === 'function') { const steer = _gwCrossingSteer(ux, uy, step) || (typeof _gwDoorSteer === 'function' ? _gwDoorSteer(ux, uy) : null); if (steer) { ux = steer[0]; uy = steer[1]; steered = true; } }   // (onto and along a crossing: 94-garden-world-0walk.js)
-          _gw.moving = _gwMoveBy(ux * step / W.cellW, uy * step / W.cellH);
+          _gw.moving = (typeof gardenPhysWalk === 'function' ? gardenPhysWalk : _gwMoveBy)(ux * step / W.cellW, uy * step / W.cellH, dt);
           // (round 2) what is left of a step steered onto a crossing's middle never goes back against the press (at the shut plank gate a south-east press crept you north)
           if (_gw.moving && steered && ((_gw.px - x0) * W.cellW * ux0 + (_gw.py - y0) * W.cellH * uy0) < step * .15) { _gw.px = x0; _gw.py = y0; _gw.moving = false; } if (!_gw.moving) { _gw.blockT = (_gw.blockT || 0) + dt; if (!direct && _gw.blockT > .25) { _gw.blockT = 0; if (!_gwRepath()) { _gw.path = []; _gw.then = null; } } } else _gw.blockT = 0;
           // (a hair short of a corner that a body does not quite fit into, sliding to and fro against it: near enough, on to the next)
@@ -1634,7 +1649,7 @@ window.GardenNativeWorld = (function () {
       { const hk = heightDepth == null ? '' : String(Math.round(heightDepth)); if (hk !== playerNode._ghtK) { playerNode._ghtK = hk; sorted = true; } }   // (up on a floor: behind its lamp room or in front, and on to or off it)
       const bob = _gw.moving && gardenMotionOn() && !playerInner.querySelector('.gpl-root') ? -Math.abs(Math.sin(time / 1000 * (_gw.sneak ? 7 : 11))) * 1.6 : 0;   // (speed pass: the figure's tree is searched only while walking)
       playerBob.setAttribute('transform', 'translate(0 ' + bob + ')');
-      if (typeof gartMoveFrame === 'function') gartMoveFrame(playerInner, playerBob, _gw, time);   // the turn, the stride, the hop
+      if (typeof gartMoveFrame === 'function' && !(window.GardenVale3D && GardenVale3D.covered())) gartMoveFrame(playerInner, playerBob, _gw, time);   // the turn, the stride, the hop
       // A thing you stand behind (the lighthouse's door is at its back, the summer house's on its far side) stays
       // nearly solid and your outline shows through it: at .38 it went to a pale ghost, and a player at its door
       // seemed to stand inside a glass house (art director, round 3)
@@ -1993,6 +2008,7 @@ window.GardenNativeWorld = (function () {
       result = result || {};
       result.mode = fit ? 'fit' : 'follow'; result.zoom = zoom; result.temporary = temporary;
       result.activity = fishing ? 'fishing' : activityCamera ? activityCamera.id : null;
+      const three = !temporary && window.GardenVale3D && GardenVale3D.on() ? GardenVale3D.cam() : null; if (three) { result.canZoomIn = fit || three.want > three.near + .05; result.canZoomOut = fit || three.want < three.far - .3; return result; }
       result.canZoomIn = fit || zoom > (temporary ? .35 : 0); result.canZoomOut = fit || zoom < (temporary ? 5 : GW_ZOOMS.length - 1);
       return result;
     }
@@ -2006,8 +2022,9 @@ window.GardenNativeWorld = (function () {
       } else if (activitySubject()) {
         if (step) { activityCamera.mode = 'focus'; activityCamera.zoom = clamp(activityCamera.zoom * Math.pow(1.22, step), .35, 5); }
         else if (mode) { activityCamera.mode = mode === 'fit' ? 'fit' : 'focus'; if (mode === 'follow') activityCamera.zoom = 1; }
-      } else if (step) { const initial = prefs.zoom == null ? typeof _gwCamDefaultIdx === 'function' ? _gwCamDefaultIdx() : 2 : Number(prefs.zoom); prefs.zoom = clamp(initial + step, 0, GW_ZOOMS.length - 1); prefs.cam = 'follow'; }
-      else if (mode) prefs.cam = mode;
+      } else if (step && window.GardenVale3D && GardenVale3D.on()) { GardenVale3D.camZoom(step); prefs.cam = 'follow'; }
+      else if (step) { const initial = prefs.zoom == null ? typeof _gwCamDefaultIdx === 'function' ? _gwCamDefaultIdx() : 2 : Number(prefs.zoom); prefs.zoom = clamp(initial + step, 0, GW_ZOOMS.length - 1); prefs.cam = 'follow'; }
+      else if (mode) { if (mode === 'follow' && prefs.cam !== 'fit' && window.GardenVale3D && GardenVale3D.on()) gardenCamNorth(); prefs.cam = mode; }
       _gw.cam.dirty = true; if (!fishing && !activityCamera && typeof saveUI === 'function') saveUI(); updateCamera(.016, false);
       return cameraControls();
     }
@@ -2087,6 +2104,7 @@ window.GardenNativeWorld = (function () {
       try {
         if (editorPaint) { const paint = editorPaint; editorPaint = null; paint(); }
         for (let i = 0; i < steps; i++) { _gw.t = (_gw.t || 0) + dt; move(dt); }
+        if (typeof gardenPhysFrame === 'function') { try { gardenPhysFrame(frameDt); _gpxEased(frameDt); } catch (e) { if (!_gpx.said) { _gpx.said = 1; console.error('[phys]', e); } } }   // (loose things: 94-garden-phys-2world.js)
         drawPlayer(time); updateCamera(frameDt, !_gw.cam.init); drawRoute(); for (const row of dynamic.values()) if (typeof row.update === 'function') row.update(frameDt, row);
         cullAndCache(); natureTick(time); updatePlayerCanopySilhouette();
         const lighting = window.GardenNative && GardenNative.lighting(), environment = lighting && lighting.environment ? lighting.environment() : {};
@@ -2287,7 +2305,7 @@ window.GardenNativeWorld = (function () {
     const api = { root, rootNode, objectsNode: objects, actorsNode: actors, petsNode: pets, uiNode: ui, effectsNode: effects, playerNode, sync, update, prepareRender, prepareCaches, walkTo, actor, spawn: spec => actor(spec.id, spec.svg || '', spec.x, spec.y, spec), remove, point, project, pick, bounds, resize, cameraSet, cameraControls, zoom: step => cameraSet(null, step), camera: () => ({ ...camera }), model: () => model, playerState: () => ({ x: _gw.px, y: _gw.py, face: _gw.face, moving: _gw.moving }), entities: drawings, dynamic, occluders, forestTrunks: () => forestRows.filter(spec => drawings.has(spec.id)).map(spec => [+(spec.x / W.cellW).toFixed(2), +((spec.y - W.sky) / W.cellH).toFixed(2), gardenTrunkBoxWidth(17)]) /* (their drawn trunk is 17 px wide at the foot: 94-garden-native-scenery.js) */, lightSources: () => pointLights, renderStats: () => ({ staticObjects: drawings.size, visibleStatic, terrainChunks: terrainChunks.size, visibleTerrain, cacheQuality, terrainBaseQuality, terrainBaseReady, queuedTerrainBase: terrainBaseQueue.size, queuedCaches: cacheQueue.size, needGroundRings: needRings.size, mainCameraCull: { cameraId: mainExclusionCameraId, guardWorldPx: mainDrawingGuard, excludedDrawings: mainExcludedDrawings, specialActors: specialMainStatus() }, playerOcclusion: playerOcclusionState() }), setVisible: value => root.setVisible(value), depthChanged: () => { sorted = true; }, flushDepth: sortObjects, stopMoving: () => { _gw.path = []; _gw.then = null; _gw.hold = null; _gw.keys.clear(); _gw.spd = 0; }, destroy };
     api.effectsState = effectsState;
     /** (the 3D world) the drawing kept under a key, and what the ground itself offers at a cell point (land for sale, signs). */
-    api.drawingOf = key => drawings.get(key) || null;
+    api.drawingOf = key => drawings.get(key) || (window.GardenVale3D && GardenVale3D.wanted() ? threeRow(key) : null);
     api.pickFlat = (x, y) => { const wx = x * W.cellW, wy = W.sky + y * W.cellH; for (const row of markers) if (wx >= row.x && wx <= row.x + row.width && wy >= row.y && wy <= row.y + row.height) return row; return null; };
     api.waterAt = (x, y) => waterRegions.length ? containsWater(x * GARDEN_WORLD.cellW, GARDEN_WORLD.sky + y * GARDEN_WORLD.cellH) : null;   // the water AS PAINTED (cells), null before it is drawn
     api.pierPiles = () => pierPiles; api.pierDecks = () => pierDeckRecords;   // (the depth lane: the piles a swimmer passes between, the deck drawn again over them)

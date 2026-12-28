@@ -126,6 +126,7 @@ window.GardenNativeSurface = (function () {
       fill(1.035, .8, 0x506d70, .24); fill(1, 0, 0x91b6b5, .47); fill(.53, -.8, 0xd3e3dd, .12); pools.add(g); return g;
     }
     function buildPuddles() {
+      if (window.GardenVale3D && GardenVale3D.busy()) return;
       const dirty = placementDirty, wetness = Math.max(Number(env.rain) || 0, Number.isFinite(env.wetness) ? env.wetness : model.rain && model.rain.now ? 1 : 0), wet = wetness > .02, frozen = model.season === 'winter' || env.snow > .1;
       const fade = Math.max(0, Math.min(1, (wetness - .015) / .535)); puddleOpacity = frozen ? 0 : fade * fade * (3 - 2 * fade); pools.setAlpha(puddleOpacity);
       syncShore(options.world.effectsState()); syncPlacement();

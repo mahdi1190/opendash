@@ -73,7 +73,7 @@ const _gtSolid = (T) => ({ x0: T.x - 0.36, y0: T.y - 0.4, x1: T.x + 0.36, y1: T.
     _gt.rows = base.slice(); for (const T of gardenTables()) if (T.k !== 'stone') for (const kind of GT_SEAT_KINDS) _gt.rows.push({ id: T.id, kind, x: T.x, y: T.y, turn: T.turn || 0, layer: 0, name: '', v: 0 }); return _gt.rows;
   };
   gardenPlayActRows = function (px, py) {   // eslint-disable-line no-func-assign
-    const best = new Map(), out = []; for (const r of rows0(px, py)) { const i = GT_SEAT_KINDS.indexOf(r.kind); if (i < 0) { out.push(r); continue; } const T = _gt.T.get(r.src), q = T && T.seats[i]; if (q && q.w !== gtMySlot()) continue; r.key = 'table:' + r.src + ':' + i; const d = Math.hypot(r.stand.x - px, r.stand.y - py), b = best.get(r.src); if (!b || d < b.d) best.set(r.src, { d, r }); }
+    const best = new Map(), out = []; for (const r of rows0(px, py)) { const i = GT_SEAT_KINDS.indexOf(r.kind); if ((i >= 0 || r.kind === 'draughts-table') && r.stand && Math.hypot(r.stand.x - px, (r.stand.y - py) * .8) < .9) r.pri = Math.max(r.pri || 0, .7);   /* (you walked up to its stool: it comes before whoever happens to pass, and before the goose) */ if (i < 0) { out.push(r); continue; } const T = _gt.T.get(r.src), q = T && T.seats[i]; if (q && q.w !== gtMySlot()) continue; r.key = 'table:' + r.src + ':' + i; const d = Math.hypot(r.stand.x - px, r.stand.y - py), b = best.get(r.src); if (!b || d < b.d) best.set(r.src, { d, r }); }
     for (const b of best.values()) out.push(b.r); return out;   // (one line a table: the free stool nearest to you)
   };
   const did0 = gardenPlayDid; gardenPlayDid = function (kind) { if (!GT_SEAT_KINDS.includes(kind)) did0(kind); };   // eslint-disable-line no-func-assign
@@ -150,7 +150,7 @@ function _gtMaxBet(T) { if (gtGuest()) return T.max || 0; const F = T.seats.filt
 /** Everything the panel needs to know about the stake. agreed: by seat; ready: nobody else is still to agree. */
 function gtStakes(T) {
   const can = _gtCanBet(T), coins = _gtCoins(), me = gtMySeat(T), who = _gtWho(T, me), max = can ? _gtMaxBet(T) : 0, F = T.seats.filter(q => q && q.n), agreed = T.seats.map((q, i) => !!q && (q.n ? true : !!T.ok[i])), wait = T.bet ? who.filter(i => i !== me && T.seats[i].w != null && !T.ok[i]) : [];
-  const no = (n) => (n > coins ? `You have ${coins} coins` : n > max ? !gtGuest() && _gtVillageLost() >= GT_VILLAGE_DAY ? 'The village has lost enough coins to you for one day' : F.length === 1 ? `${gtName(F[0])} will not play for that much today` : 'Somebody here will not play for that much today' : '');
+  const no = (n) => (n > coins ? `You have ${_gdpNum(coins)} coins` : n > max ? !gtGuest() && _gtVillageLost() >= GT_VILLAGE_DAY ? 'The village has lost enough coins to you for one day' : F.length === 1 ? `${gtName(F[0])} will not play for that much today` : 'Somebody here will not play for that much today' : '');
   return { can, bet: T.bet, coins, pot: T.hold && T.ph !== 'lobby' ? T.hold.reduce((a, b) => a + b, 0) : T.bet * who.length, options: can ? GT_BETS.map(n => ({ n, ok: !no(n), why: no(n) })) : [], agreed, mine: !!T.ok[me], ready: !wait.length, why: wait.length ? `Waiting for ${gtName(T.seats[wait[0]])} to agree` : '' };
 }
 /** The host: who gets what, by player. */
@@ -226,7 +226,9 @@ function _gtApply(w, op) {
   if (what === 'sit') {
     const i = op[2]; if (!int(i, 0, n - 1)) return; const q = T.seats[i]; if (q && q.w !== w) return;
     for (const O of _gt.T.values()) { const k = O.seats.findIndex(s => s && s.w === w); if (k >= 0 && (O !== T || k !== i)) _gtStandUp(O, k); }
-    T.seats[i] = { w }; delete T.away[i]; T.emptyAt = 0; _gtTell(T); return;
+    T.seats[i] = { w }; delete T.away[i]; T.emptyAt = 0; _gtTell(T);
+    if (T.k === 'stone' && T.ph === 'lobby' && !T.seats[1 - i]) { const F = gardenTableFolk(T).find(r => r.out && r.d < 2.4); if (F) _gtApply(w, ['call', T.id, 1 - i, F.id]); }   // (two stools, and somebody stands at the other one: they sit down with you)
+    return;
   }
   if (what === 'up') { if (mine < 0) return; if (T.ph === 'play' && gtPlayerOf(T, mine) >= 0 && op[2] !== 1) { T.away[mine] = now; _gtTell(T); } else _gtStandUp(T, mine); return; }
   if (mine < 0) return;   // (the rest is for whoever is sat there)
@@ -244,7 +246,7 @@ function _gtApply(w, op) {
 function _gtPack(T) { T.seats.forEach(q => { if (q && q.n) _gtFree(q.n); }); _gt.T.delete(T.id); _gtMoved(); if (gtHosting() && _glhAnyone()) for (const A of _gll.actors.values()) if (A && !A.me && A.f) _gtSend(A.f, 'gone', T.id, []); _gtChanged(T); }
 /** What anybody here does goes through this: at home it is done now; on a visit the host is asked. */
 function gtDo(op) {
-  if (op[0] === 'bet' || op[0] === 'ok' || op[0] === 'go') { const T = _gt.T.get(op[1]), on = T && op[0] === 'go' && T.ph === 'over' && T.s && T.s.chips && T.s.chips.filter(c => c > 0).length > 1, n = T && (op[0] === 'bet' ? op[2] : on ? 0 : T.bet), have = _gtCoins(); if (n && have < n) { gardenToast(`You have ${have} coins. That needs ${n}.`); return; } }
+  if (op[0] === 'bet' || op[0] === 'ok' || op[0] === 'go') { const T = _gt.T.get(op[1]), on = T && op[0] === 'go' && T.ph === 'over' && T.s && T.s.chips && T.s.chips.filter(c => c > 0).length > 1, n = T && (op[0] === 'bet' ? op[2] : on ? 0 : T.bet), have = _gtCoins(); if (n && have < n) { gardenToast(`You have ${_gdpNum(have)} coins. That needs ${n}.`); return; } }
   if (gtGuest()) { try { gardenLiveFx('tg', 'do', { gs: _gtText(op) }); } catch (e) { /* alone */ } } else _gtApply(0, op);
 }
 
@@ -319,7 +321,7 @@ function _gtTick(now) {
   // a table you asked for is standing: sit down at it
   if (_gt.want) { if (now > _gt.want.until) _gt.want = null; else { const T = [..._gt.T.values()].find(q => q.k === 'port' && Math.hypot(q.x - _gt.want.x, q.y - _gt.want.y) < .3); if (T) { _gt.want = null; gtSit(T.id); } } }
   // the stool you are on, from what your body is doing
-  const c = _ga.cur, row = c && c.doing && c.row.play, k = row ? GT_SEAT_KINDS.indexOf(row) : -1, at = k >= 0 && c.spot ? { id: c.spot.src, seat: k } : row === 'draughts-table' && c.spot && c.spot.play ? { id: c.spot.play.id, seat: c.row.two ? 1 : 0 } : null;
+  const c = _ga.cur, row = c && c.doing && c.row.play, k = row ? GT_SEAT_KINDS.indexOf(row) : -1, hall = typeof gardenVenueStool === 'function' ? gardenVenueStool() : null, at = hall ? hall : k >= 0 && c.spot ? { id: c.spot.src, seat: k } : row === 'draughts-table' && c.spot && c.spot.play ? { id: c.spot.play.id, seat: c.row.two ? 1 : 0 } : null;
   const me = _gt.me; if ((me && me.id + me.seat) !== (at && at.id + at.seat)) {
     if (me && _gt.T.has(me.id) && !(at && at.id === me.id)) gtDo(['up', me.id]); _gt.me = at; if (at) { _gt.meAt = now; _gt.minimised = false; gtDo(['sit', at.id, at.seat]); if (_gt.wantGame) { gtDo(['game', at.id, _gt.wantGame]); _gt.wantGame = ''; } } _gtChanged(null);
   } else if (at) { const T = _gt.T.get(at.id), q = T && T.seats[at.seat]; if (T && q && (q.n || q.w !== gtMySlot())) { gartActStop(true); gardenToast('Somebody has that stool.'); } else if (guest && (!T || !q) && now - _gt.meAt > 2500) { _gt.meAt = now; gtDo(['sit', at.id, at.seat]); } }   // (a guest's word was lost on the way: said again)

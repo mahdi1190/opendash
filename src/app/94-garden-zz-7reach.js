@@ -40,7 +40,7 @@ function _grxExtras() {
   const out = [], px = _gw.px, py = _gw.py, near = (q, r) => Math.hypot(q.x - px, (q.y - py) * 1.3) <= r;
   for (const r of _ga.opts || []) if (r.folk && !r.knock) out.push({ key: 'wave:' + r.folk, act: 'wave', words: 'Wave to ' + String(r.name || 'them').replace(/^The /, 'the '), icon: 'hand', src: r.src, x: r.x, y: r.y, run: () => gartEmoteRun('wave') });
   if (typeof _gll !== 'undefined' && _gll.role) for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && gardenFriendHere(A) && near(A, 2.6)) out.push(...gardenFriendRows(A, true));
-  const w = _grxWall(); if (w) out.push(w); return out;
+  if (typeof gardenPhysRing === 'function') out.push(...gardenPhysRing()); const w = _grxWall(); if (w) out.push(w); return out;
 }
 /** Anything tall enough beside you to put your back against: { a row }, or null. Read from the models themselves, so a barn, a boulder and a tree will all do. */
 function _grxWall() {
@@ -69,7 +69,7 @@ function _grxMoves(at) {
   if (at === 's') return row('Sit down', 'armchair', () => _peSit());
   if (at === 'sw') return row('Wave', 'hand', () => gartEmoteRun('wave'));
   if (at === 'se') return P ? close ? row('Stroke ' + _glpName(), 'paw-print', () => petGardenPatGo(P)) : row('Call ' + _glpName(), 'paw-print', () => { gartEmoteRun('beckon'); const f = _gwNearestFreePt(_gw.px + .9, _gw.py + .2, 2); if (f) { P.tx = f.x; P.ty = f.y; } }) : row('Bow', 'user-round', () => gartEmoteRun('bow'));
-  if (at === 'w') return row('Lie down', 'cloud', () => gartActRun('lie'));
+  if (at === 'w') return row('Lie down', 'cloud', () => typeof gardenRestLie === 'function' && gardenRestLie() || gartActRun('lie'));
   if (at === 'e') return row('Dance', 'party-popper', () => gartEmoteRun('dance'));
   if (at === 'ne') return row('Cheer', 'sparkles', () => gartEmoteRun('cheer'));
   if (at === 'nw') return P && close ? row('Throw a stick', 'paw-print', () => gartActRun('throwstick')) : row('Laugh', 'smile', () => gartActRun('laugh'));
@@ -107,6 +107,9 @@ const _grxDirs = new Set();
 /** The keys, before anything else hears them (gardenWorldKey). True when this took the key. */
 function gardenReachKey(ev, down) {
   const k = ev.key, e = k === 'e' || k === 'E', dir = _GW_KEYMAP[k];
+  if (typeof gardenBeastKey === 'function' && gardenBeastKey(ev, down)) return true;   // (milking: every press is a squeeze, 94-garden-grow-f7beasts.js)
+  if (!_grx.ring && typeof gardenDigKey === 'function' && gardenDigKey(ev, down)) return true;   // (the spade: hold E, 94-garden-grow-f5dig.js)
+  if (!_grx.ring && typeof gardenFarmKey === 'function' && gardenFarmKey(ev, down)) return true;   // (field work: hold E along a row, 94-garden-grow-f2hands.js)
   if (_grx.ring) {
     if (dir) { if (down) _grxDirs.add(dir); else _grxDirs.delete(dir); const x = (_grxDirs.has('right') ? 1 : 0) - (_grxDirs.has('left') ? 1 : 0), y = (_grxDirs.has('down') ? 1 : 0) - (_grxDirs.has('up') ? 1 : 0); if (down && (x || y)) _grxAim(x, y); ev.preventDefault(); return true; }
     if (down && k >= '1' && k <= '9') { if (_grx.ring.items[+k - 1]) { _grxOn(+k - 1); gardenReachDone(true); } ev.preventDefault(); return true; }
@@ -137,7 +140,7 @@ function gardenReachFrame(now) {
   // the dots
   if (now - _grx.lately > 200) { _grx.lately = now; _grx.dotRows = three && _ga.el && !(_ga.cur && _ga.cur.doing) && !_ga.carry && !_lp.r && !(typeof gardenWorldCovered === 'function' && gardenWorldCovered()) && !(typeof _gwFishBusy === 'function' && _gwFishBusy()) ? _grxDotRows() : []; }
   const rows = three && !R ? _grx.dotRows : [];
-  for (let i = 0; i < Math.max(rows.length, _grx.dots.length); i++) { let d = _grx.dots[i]; const r = rows[i]; if (!r) { if (d && !d.off) { d.off = 1; d.el.style.opacity = 0; } continue; } if (!d || d.el.parentNode !== box) { if (d) d.el.remove(); d = _grx.dots[i] = { el: document.createElement('i') }; d.el.className = 'gr-dot'; box.appendChild(d.el); } const s = GardenVale3D.over(r), dd = Math.hypot(r.x - _gw.px, (r.y - _gw.py) * 1.3), o = Math.max(0, Math.min(1, (4.6 - dd) / 1.6)); d.off = 0; d.el.style.opacity = o.toFixed(2); d.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; }
+  for (let i = 0; i < Math.max(rows.length, _grx.dots.length); i++) { let d = _grx.dots[i]; const r = rows[i]; if (!r) { if (d && !d.off) { d.off = 1; d.el.style.opacity = 0; } continue; } if (!d || d.el.parentNode !== box) { if (d) d.el.remove(); d = _grx.dots[i] = { el: document.createElement('i') }; d.el.className = 'gr-dot'; box.appendChild(d.el); } const s = GardenVale3D.over(r), dd = Math.hypot(r.x - _gw.px, (r.y - _gw.py) * 1.3), o = s.behind ? 0 : Math.max(0, Math.min(1, (4.6 - dd) / 1.6)); d.off = 0; d.el.style.opacity = o.toFixed(2); d.el.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`; }
 }
 function _grxDotRows() {
   const out = [], seen = new Set([_ga.near && _ga.near.src]), px = _gw.px, py = _gw.py; for (const r of _ga.list || []) { const d = Math.hypot(r.x - px, (r.y - py) * 1.3); if (d > 4.6 || seen.has(r.src) || gartActHidden(r.src)) continue; seen.add(r.src); r._d = d; out.push(r); }

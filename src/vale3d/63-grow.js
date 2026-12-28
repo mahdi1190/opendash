@@ -19,7 +19,7 @@ const plank = (k, x, y, z, w, h, d, i, o) => k.box(w, h, d, OAK[i % 4], Object.a
 /* ---------- jars and dishes ---------- */
 /** A jar of something, foot at 0, about .15 across: glass is its colour, a cloth cap (or a cork). */
 const jar = V.growJar = (k, J, o) => k.group(o || {}, () => {
-  const c = J.col || '#a8432c', cap = J.cap || '#c8403a', b = J.kind === 'cider' || J.kind === 'perry' || J.kind === 'cordial';
+  const c = J.col || '#a8432c', cap = J.cap || '#c8403a', b = !!J.cork || J.kind === 'cordial';
   if (b) { k.turn([[0, 0], [.056, 0], [.062, .02], [.06, .13], [.024, .18], [.022, .235], [.028, .24], [.026, .252], [0, .252]], c, { seg: 10, vary: 0, glow: .05 }); k.cyl(.02, .017, .035, '#c9a274', { y: .25, seg: 7 }); k.brick(.07, .05, .006, BONE, { y: .06, z: .06 }); return; }
   k.turn([[0, 0], [.064, 0], [.074, .018], [.074, .115], [.056, .14], [.056, .15], [0, .15]], c, { seg: 11, vary: 0, glow: .06 }); k.brick(.075, .048, .006, BONE, { y: .036, z: .072 }); k.brick(.05, .006, .004, '#6d5a44', { y: .058, z: .077 });
   k.turn([[.079, .128], [.063, .15], [.058, .172], [.03, .184], [0, .185]], cap, { seg: 9, vary: .04 }); k.turn([[.062, .143], [.067, .148], [.062, .153]], BONE, { seg: 9, vary: 0 });
@@ -265,7 +265,7 @@ V.meadowMesh = (P, mown) => {
 let next = 0; const drop = (M) => { if (M.g.parent) M.g.parent.remove(M.g); M.g.traverse(n => { if (n.isInstancedMesh) n.dispose(); else if (n.geometry) n.geometry.dispose(); }); };
 V.parts.push({ name: 'meadows', build() { V.meadows.clear(); next = 0; }, frame(dt, t) {
   if (!V.playing || t < next || typeof gardenGrowPatches !== 'function') return; next = t + .25; let m = null, L = []; try { m = gardenHere(); L = gardenGrowPatches(m); } catch (e) { return; } const seen = new Set(), f = U.uFocus.value, live = typeof _gwm !== 'undefined' && _gwm.mow; let made = 0;
-  for (const P of L) { if (Math.abs(P.cx - f.x) + Math.abs(P.cy * ZS - f.z) > 46 + S.cam.dist) continue; seen.add(P.u); let mown = P.mown; if (live && live.u === P.u && live.cells.size) mown = new Set([...P.mown, ...live.cells]); { const h = V.mownHeard && V.mownHeard.get(P.u); if (h) mown = new Set([...mown, ...h]); } const sig = [P.look, P.k.join('+'), P.cells.length, P.R, P.cx, P.cy, mown.size].join('|'), M = V.meadows.get(P.u); if (M && M.sig === sig) { M.P = P; continue; } if (made && M == null) continue;   // (one new patch a look: never a hitch)
+  for (const P of L) { if (Math.abs(P.cx - f.x) + Math.abs(P.cy * ZS - f.z) > 46 + V.span()) continue; seen.add(P.u); let mown = P.mown; if (live && live.u === P.u && live.cells.size) mown = new Set([...P.mown, ...live.cells]); { const h = V.mownHeard && V.mownHeard.get(P.u); if (h) mown = new Set([...mown, ...h]); } const sig = [P.look, P.k.join('+'), P.cells.length, P.R, P.cx, P.cy, mown.size].join('|'), M = V.meadows.get(P.u); if (M && M.sig === sig) { M.P = P; continue; } if (made && M == null) continue;   // (one new patch a look: never a hitch)
     made++; const g = V.meadowMesh(P, mown); g.traverse(n => { n.matrixAutoUpdate = false; }); S.things.add(g); g.updateMatrixWorld(true); if (M) { drop(M); if (M.look !== P.look && !VB.calm()) V.fx('leaf', { x: P.cx, y: V.height(P.cx, P.cy) + .3, z: P.cy * ZS, n: 14, w: P.R * 1.6, d: P.R * 1.2, up: .8, size: .04 }); } V.meadows.set(P.u, { P, g, sig, look: P.look, spots: g.userData.spots }); }
   for (const [u, M] of V.meadows) if (!seen.has(u)) { drop(M); V.meadows.delete(u); }
 } });

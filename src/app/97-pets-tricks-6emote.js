@@ -48,7 +48,7 @@ const GART_EMOTES = Object.freeze({
 const _pe = { H: null, wheel: null, hold: false };
 function gartEmoteOwned(id) {
   const e = GART_EMOTES[id]; if (!e || e.how.hidden) return false;
-  if (e.how.free) return true;
+  if (e.how.free || typeof gardenAlphaAll === 'function' && gardenAlphaAll()) return true;   // (while everything is open from the start, so are the moves)
   if (e.how.craft) { try { return gardenCraftOwned(e.how.craft) > 0; } catch (x) { return false; } }
   const p = _ptS(); return !!(p.buy && p.buy['emote:' + id]);
 }
@@ -85,7 +85,7 @@ function gartEmoteStop() {
 function _peOnSeat() { return { ...GART_EMOTES.sit, legL: [[0.6, { r: 7 }, 'o'], [1, { r: 7 }]], legR: [[0.6, { r: -7 }, 'o'], [1, { r: -7 }]] }; }
 /** Moves of the arms and head alone: done on the walk, from a bench or in a boat, they are laid over what the rest of you is doing. */
 const GART_GESTURES = new Set(['wave', 'clap', 'cheer', 'thumbs', 'point', 'beckon', 'salute', 'shrug', 'facepalm', 'think', 'laugh', 'shh', 'kiss', 'cry', 'cold']);
-function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
+function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || typeof gardenRiding === 'function' && gardenRiding() || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
 function gartEmoteRun(id, o) {
   o = o || {};
   if (!o.seat && GART_GESTURES.has(id) && window.Vale3D && Vale3D.gestureMe && gartGesturing() && Vale3D.gestureMe(id)) {
@@ -120,6 +120,7 @@ function gartEmoteRun(id, o) {
 }
 /** Sitting: on the nearest seat if there is one close by, else right here. */
 function _peSit() {
+  if (!(typeof _tops !== 'undefined' && _tops.on) && typeof gardenRestSit === 'function' && gardenRestSit()) return;   // (a wall, a step, a bench right here: 94-garden-zz-7rest.js)
   if (typeof _tops !== 'undefined' && _tops.on) { gartEmoteRun('sit'); return; }   // (up on something: right here, legs over the edge)
   try {
     const seats = gardenWorldObjects().filter(o => o.kind === 'decor' && gardenDecor(o.id) && gardenDecor(o.id).effect && gardenDecor(o.id).effect.kind === 'sit');

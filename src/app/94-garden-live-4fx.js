@@ -97,6 +97,7 @@ function _gllFxPlay(A, ev) {
   if (!A || !ev) return;
   const c = ev.c, e = String(ev.e || '');
   if (!gardenActivityFxAllowed(c)) return;
+  if (c === 'hall' && (e === 'chat' || e === 'bye')) { if (typeof cityChatHeard === 'function') cityChatHeard(A, ev); return; }   // (they are talking to somebody of the towns: 94-garden-city-3talk.js)
   if (c === 'tide') { if (typeof gardenTideFx === 'function') gardenTideFx(A, ev); return; }   // the shore: glints, stones, the storm's chest (94-garden-tide-*.js)
   if (c === 'mv') { gardenLeapHeard(A, ev); return; }
   if (c === 'tg') { if (typeof gardenTablesHeard === 'function') gardenTablesHeard(A, ev); return; }   // table games: what a guest asks of a table (94-garden-zz-tables-1core.js)
@@ -145,6 +146,7 @@ function _gllFxPlay(A, ev) {
     if (!spec) return;   // an id this version does not know
     const who = String(A.n).split(/\s+/)[0];
     if (gardenRoomGot(A, spec, who)) return;   // (they are inside somewhere)
+    try { document.dispatchEvent(new CustomEvent('opendash:grow', { detail: { do: 'held', who: A.w, id: kind + '|' + ev.i, ms: gardenMomentMs(spec), cm: ev.n } })); } catch (err) { /* only to look at */ }   // (the 3D world: over their head for everybody, 65h-grow-bugs.js)
     if (_gllOffscreen(A) || gardenFun() === 'off') { _gllFeed(`${who} ${spec.verb} ${_gscA(spec.name)}`); return; }
     A.fish = null; _gllFxClear(A);
     const holdMs = gardenMomentMs(spec);
@@ -184,6 +186,7 @@ function _gllCheerFx(A, e, ev) {
   if (typeof _fxSound === 'function') _fxSound('sparkle');
 }
 function _gllSwing(A) {
+  A.net3 = performance.now() + 520;   // (75-live.js: their figure swings the net)
   if (gardenRoomSwing(A)) return;
   if (!A.root || _gllReduced()) return;
   const g = _gllSvgEl('g'); g.setAttribute('transform', `translate(0 -30) scale(${A.face < 0 ? -1 : 1} 1)`);

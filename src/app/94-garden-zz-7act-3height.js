@@ -282,10 +282,12 @@ function _ghtSwimTarget6(x, y) {
 function _ghtSwimRow6(T, px, py) { return { key: 'water:swim', act: 'swim', name: 'the water', x: px + T.dx * .6, y: py + T.dy * .6, stand: null, deg: Math.atan2(T.dy, T.dx) * 180 / Math.PI, lift: 0, src: 'water', words: T.jump ? 'Jump in' : 'Go for a swim', run: () => gardenSwimStart() }; }
 /** Are the feet held here by something over the water: a pier, a quay, a bridge? */
 function _ghtDeck6(x, y) { return _ghtDeck(x, y) || _ghtWet(x, y) && _m6Sdf(_m6Data().full, x, y) > .05; }
+/** Is this the foot of a quay, standing out of the water where the map still says wet? A swimmer stops at it (one who is already there may leave). */
+function _ghtWall6(x, y) { if (typeof GARDEN_MAP6 === 'undefined' || !GARDEN_MAP6) return false; const a = _ghtAbove(x, y, x, y); return a > .12 && a >= _ghtAbove(_gw.px, _gw.py, _gw.px, _gw.py); }
 /** The nearest dry ground a swimmer can climb out on to, the way (ux, uy) within about a quarter turn: {x, y} or null. */
 function _ghtBank6(x, y, ux, uy, reach) {
   const L = _m6Data(); let best = null, bd = 9;
-  for (const t of [0, .3, -.3, .6, -.6, .9, -.9]) { const c = Math.cos(t), n = Math.sin(t), dx = ux * c - uy * n, dy = ux * n + uy * c; for (let d = .2; d <= (reach || 2.1); d += .1) { const qx = x + dx * d, qy = y + dy * d; if (_m6Hit(L, 0, qx, qy, .1, .08)) break; if (!_ght.free0(qx, qy) || _ghtDeck6(qx, qy) && _ghtAbove(qx, qy, x, y) >= .42) continue; if (_ghtAbove(qx, qy, x, y) > 1.5) break; const cost = d + Math.abs(t) * .5; if (cost < bd) { bd = cost; best = { x: qx + dx * .06, y: qy + dy * .06 }; if (!_ght.free0(best.x, best.y)) best = { x: qx, y: qy }; } break; } }
+  for (const t of [0, .3, -.3, .6, -.6, .9, -.9]) { const c = Math.cos(t), n = Math.sin(t), dx = ux * c - uy * n, dy = ux * n + uy * c; for (let d = .2; d <= (reach || 2.1); d += .1) { const qx = x + dx * d, qy = y + dy * d; if (_m6Hit(L, 0, qx, qy, .1, .08)) break; if (!_ght.free0(qx, qy) || _ghtDeck6(qx, qy) && _ghtAbove(qx, qy, x, y) >= .42) continue; if (_ghtAbove(qx, qy, x, y) > 2.6) break; const cost = d + Math.abs(t) * .5; if (cost < bd) { bd = cost; best = { x: qx + dx * .06, y: qy + dy * .06 }; if (!_ght.free0(best.x, best.y)) best = { x: qx, y: qy }; } break; } }
   return best;
 }
 /** Wade in from the bank to where the water holds you, then swim under your own control. */
@@ -353,7 +355,7 @@ function _ghtBoatsPush() {
 /** Out on to the bank at (x, y): a pull up and a step. */
 function _ghtSwimOut(x, y) {
   const S = _ght.swim; if (!S || S.out) return;
-  S.out = { t0: performance.now(), ms: _gaMotion() ? Math.max(520, Math.hypot(x - _gw.px, y - _gw.py) * 620) : 1, from: { x: _gw.px, y: _gw.py }, to: { x, y } };
+  S.out = { t0: performance.now(), ms: _gaMotion() ? Math.max(520, Math.hypot(x - _gw.px, y - _gw.py) * 620) + (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 ? Math.max(0, _ghtAbove(x, y, _gw.px, _gw.py) - .5) * 1100 : 0) : 1,   /* (up a quay's wall takes longer than up a beach) */ from: { x: _gw.px, y: _gw.py }, to: { x, y } };
   try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   try { if (typeof gartMoveHop === 'function') gartMoveHop(); } catch (e) { /* no hop */ }
   _gaTell('swimout', x, y);
@@ -414,7 +416,7 @@ if (typeof _gwFree === 'function') {
   _gwFree = function (x, y, m) {   // eslint-disable-line no-func-assign
     if (_ght.climb) return true;   // (on a ladder: nothing to push you off)
     if (_ght.lv) return gardenLevelHas(_ght.lv, x, y);
-    if (_ght.swim) return _ght.swim.on ? _ghtSwimFree(x, y) : true;
+    if (_ght.swim) return _ght.swim.on ? _ghtSwimFree(x, y) && !_ghtWall6(x, y) : true;
     return _ghtFree0(x, y, m);
   };
   _ght.free0 = _ghtFree0;

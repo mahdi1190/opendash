@@ -22,7 +22,7 @@ const _GDPOP = Object.freeze({
   journal: { title: 'Field Journal', icon: 'book-open', fill: (el, m) => gardenJournalTab(el, m) },   // the one book for everything found (94-garden-journal-1core.js)
   sail: { title: 'Where to?', icon: 'ship', fill: (el) => gardenSailTab(el) },
   visit: { title: 'Guestbook', icon: 'feather', fill: (el) => gardenVisitNotes(el) },
-  lands: { title: 'Buy land', icon: 'map-pin', fill: (el, m) => gardenLandsTab(el, m) },
+  lands: { title: 'Land and building', icon: 'map-pin', fill: (el, m) => gardenLandsTab(el, m) },
   craft: { title: 'Crafting bench', icon: 'hammer', fill: (el, m) => gardenCraftTab(el, m) },
   play: { title: 'Play', icon: 'gamepad-2', fill: (el, m) => gardenPlayTab(el, m) },
   tricks: { title: 'Pet tricks', icon: 'wand-sparkles', fill: (el) => { el.textContent = ''; petBookPage(el, { panel: true }); } },
@@ -45,6 +45,7 @@ function gardenSailTab(el) {
   }
 }
 function _gdpopInGarden() { return typeof _gdp !== 'undefined' && !!_gdp.root && _gdp.root.isConnected && _gdpWorldView(); }
+const _GDPOP_SMALL = new Set(['goals', 'basket', 'friends', 'tricks']);   // (as tall as what is in them)
 function gardenPopupOpen(tab, o) {
   o = o || {};
   // the old books are pages of the Field Journal now: their ways in open it
@@ -62,7 +63,7 @@ function gardenPopupOpen(tab, o) {
   if (typeof gardenSfx === 'function') gardenSfx('open');
   openDialog({
     // a panel is as big as what is in it; the long lists keep a steady height so paging through them does not jump
-    title: o.title || def.title, size: tab === 'goals' ? 'md' : 'xl', fixed: !['goals', 'basket'].includes(tab), height: ['goals', 'basket'].includes(tab) ? '' : '82vh', className: 'gd-popup gd-popup-' + tab, keepOnOutside: false,
+    title: o.title || def.title, size: tab === 'goals' ? 'md' : 'xl', fixed: !_GDPOP_SMALL.has(tab), height: _GDPOP_SMALL.has(tab) ? '' : '82vh', className: 'gd-popup gd-popup-' + tab, keepOnOutside: false,
     body(el) {
       el.classList.add('gd-body', 'gd-popup-body');
       _gdp.pop = { tab, el };

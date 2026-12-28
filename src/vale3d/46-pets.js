@@ -72,7 +72,7 @@ const TAIL = {   // drawn from (0,0,0) at the rump, going back (-z)
 
 class Pet {
   constructor(L) {
-    L = Object.assign({ species: 'cat' }, typeof L === 'string' ? { species: L } : L); if (!COATS[L.species]) L.species = 'cat'; this.look0 = L; this.p = palette(L); this.root = new THREE.Group(); this.J = {}; this.bits = {}; this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.seed = Math.random() * 9; this.R = rng(L.species + (L.name || '')); this.cur = {}; this.ph = 0; this.air = 0; this.turn = 0; this.vy = 0; this.blink = 1 + Math.random() * 3; this.tw = { n: 1, u: 0, e: 0 }; this.gl = { n: 1, y: 0, x: 0, ty: 0, tx: 0 };
+    L = Object.assign({ species: 'cat' }, typeof L === 'string' ? { species: L } : L); if (!COATS[L.species]) L.species = 'cat'; this.look0 = L; this.p = palette(L); this.root = new THREE.Group(); this.root.userData.body = 1; this.J = {}; this.bits = {}; this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.seed = Math.random() * 9; this.R = rng(L.species + (L.name || '')); this.cur = {}; this.ph = 0; this.air = 0; this.turn = 0; this.vy = 0; this.blink = 1 + Math.random() * 3; this.tw = { n: 1, u: 0, e: 0 }; this.gl = { n: 1, y: 0, x: 0, ty: 0, tx: 0 };
     let i = (L.eyes && L.eyes !== 'auto' && (EYES[L.eyes] || hexOf(L.eyes))) || null; this.iris = i; (QUADS[L.species] ? quad : OTHER[L.species])(this, L); if (this.ec) shutEyes(this); if (this.top) wear(this, L); this.root.scale.setScalar(this.size * (L.size || 1)); S.actors.add(this.root);
   }
   /** A joint: a node on another. */
@@ -80,7 +80,7 @@ class Pet {
   /** A piece of the body on a joint. */
   put(n, fn, o) { const k = new Kit(this.look0.species + n); k.vary = .03; fn(k); if (k.I.length) { const m = V.mesh(k, mats.actor, o); this.J[n].add(m); return m; } }
   set(s) { Object.assign(this.s, s); }
-  remove() { S.actors.remove(this.root); this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+  remove() { this.root.removeFromParent(); if (this.key && REST.length < 24 && REST.filter(p => p.key === this.key).length < 3) { REST.push(this); return; } this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
   ease(A, dt, r) { const k = 1 - Math.exp(-dt * (r || 10)), C = this.cur; for (const n in A) C[n] = C[n] == null ? A[n] : lerp(C[n], A[n], k); return C; }
   frame(dt, t) {
     dt = Math.min(dt, .1); const s = this.s, q = t + this.seed; this.t = q; this.mv = Math.min(1, s.speed / (1.1 * this.size)); this.flying = (s.lift || 0) > .16 || this.fly && s.speed > this.fly; this.rig(dt, q, s);
@@ -93,6 +93,9 @@ class Pet {
   gaze(dt) { const G = this.gl; G.n -= dt; if (G.n < 0) { G.n = 1.2 + Math.random() * 3; G.ty = Math.random() < .35 ? 0 : (Math.random() - .5) * 1.3; G.tx = (Math.random() - .6) * .35; G.tz = Math.random() < .3 ? (Math.random() - .5) * .7 : 0; } const k = 1 - Math.exp(-dt * 6); G.y = lerp(G.y, G.ty + (this.s.look || 0), k); G.x = lerp(G.x, G.tx, k); G.z = lerp(G.z || 0, G.tz || 0, k); return G; }
 }
 V.Pet = Pet;
+/** An animal that comes and goes (a hedgehog, a crow): whoever left a while ago comes back in the same body, instead of a new one being made each time. remove() lays it by. */
+const REST = []; V.parts.push({ name: 'rested', build() { REST.length = 0; } });
+V.petFor = (L) => { const key = JSON.stringify(L), i = REST.findIndex(p => p.key === key); if (i < 0) { const p = new Pet(L); p.key = key; return p; } const p = REST.splice(i, 1)[0]; p.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; p.yaw = p.gy = null; p.cur = {}; p.root.visible = true; p.root.position.set(0, 0, 0); p.root.scale.setScalar(p.size * (p.look0.size || 1)); S.actors.add(p.root); return p; };
 
 /* ---------- building a four-legged one ---------- */
 function quad(P, L) {

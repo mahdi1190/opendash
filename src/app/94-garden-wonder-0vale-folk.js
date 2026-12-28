@@ -230,12 +230,14 @@ function _vfrMarksDraw() {
   }
 }
 function _vfrKey(m) { return [m.today, _vfrStoryKey(), (m.areas || []).length, m.season, m.rain && m.rain.now ? 1 : 0, typeof _vfpGridKey === 'function' ? _vfpGridKey() : ''].join('|'); }
-/** One villager's plan (a frame's work; at most a few ms). */
+/** One villager's plan, an errand at a time: a few ms a frame, on the purse everything draws on. */
 function _vfrPlanOne(m) {
-  const row = _vfr.queue.shift(); if (!row) return;
+  const row = _vfr.queue[0]; if (!row) return; const may = Math.min(4, _wdMay('folk days', 4)); if (!may) return;
   const t0 = performance.now(), ctx = _vfr.ctx;
-  const plan = valeFolkPlanAll([row], Object.assign({}, ctx, { day: m.today, weekday: _vfrWeekday(m.today), homes: _vfr.homes, book: _vfr.book, away: _vfr.away }));
-  let p = plan.get(row.id) || [];
+  let G = _vfr.step; if (!G || G.row !== row || G.book !== _vfr.book) G = _vfr.step = { row, book: _vfr.book, run: valeFolkPlanSteps([row], Object.assign({}, ctx, { day: m.today, weekday: _vfrWeekday(m.today), homes: _vfr.homes, book: _vfr.book, away: _vfr.away })) };
+  let r; try { do r = G.run.next(); while (!r.done && performance.now() - t0 < may); } catch (e) { _vfr.queue.shift(); _vfr.step = null; throw e; } finally { _wdTook(t0); }
+  if (!r.done) { const ms = performance.now() - t0; _vfr.stats.plan += ms; if (ms > _vfr.stats.planMax) _vfr.stats.planMax = ms; return; }
+  _vfr.queue.shift(); _vfr.step = null; const plan = r.value; let p = plan.get(row.id) || [];
   // travelling (home not open yet): the night's and the inside hours are off the map, by the road
   if (_vfr.away.has(row.id)) p = p.map(e => e.inside ? Object.assign({}, e, { offmap: true }) : e);
   // the angler's tell: on a deck's edge he takes the side that puts his back to the moving water (the mirror of the planned side; one
@@ -412,6 +414,7 @@ function _vfrTalkSpot(V, tx, ty) {
 /** The folk are solid to your feet (94-garden-world-0walk.js asks while you walk): an oval round each one's feet that you cannot walk
  *  into. A step that takes you out of one is always allowed, so nobody can pin you. A guest's copy of the host's folk counts too. */
 function gardenFolkBlocks(x, y) {
+  if (typeof gardenPhysSoft === 'function' && gardenPhysSoft()) return false;   // (you slide round people: gardenPhysWalk)
   if (typeof _gw === 'undefined') return false;
   const L = _vfr.on ? _vfr.list : (_vfg.V.size ? [..._vfg.V.values()] : null); if (!L) return false;
   for (const V of L) {
@@ -583,7 +586,7 @@ function _vfrFrame(dt) {
     const vgone = V.visit && V.visit.arr && !V.visit.pair && (now - V.visit.arr > 75000 || Math.hypot(_gw.px - V.x, _gw.py - V.y) > 14);
     const goal = V.visit && now < V.visit.until && !vgone ? V.visit : null; if (V.visit && !goal) { V.visit = null; V.mark = false; V.drawn = ''; V.arrived = false; V.path = null; V.pathFor = ''; }
     let dest = goal ? goal.at : to;
-    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now);   // (someone else already stood there: the gnome by the bed, a traveller)
+    if (!goal && to && !e.inside && !e.offmap && !(to.seat || to.edge || to.edgeSide || to.work)) dest = _vfrClearDest(V, e, to, now); else if (!goal && to && to.seat && !e.inside && !e.offmap && typeof gardenRestFolk === 'function') dest = gardenRestFolk(V, dest);   // (someone else already stood there: the gnome by the bed, a traveller)
     if (V.hold && !V.S && !V.inside && near) _vfrShow(V);   // (held while off the page: drawn as soon as you look)
     if (V.hold) { if (now > V.hold.until || (V.hold.by == null && typeof _wd !== 'undefined' && !_wd.talk && now - V.hold.t0 > 1500) || (V.hold.A && !_gll.actors.has(V.hold.by))) { V.hold = null; V.drawn = ''; } else { const tx = V.hold.A ? V.hold.A.x : _gw.px, ty = V.hold.A ? V.hold.A.y : _gw.py;
       // (stopped too close, on your feet: a step back first, to talking distance, then turn to you)
@@ -777,6 +780,7 @@ function gardenFolkFeet() { return (_vfr.on ? (_vfr.list || []) : [..._vfg.V.val
 function gardenFolkStats() { return Object.assign({ villagers: (_vfr.rows || []).length, planned: _vfr.plans.size, drawn: (_vfr.list || []).filter(V => V.S).length, path: typeof gardenFolkPathStats === 'function' ? gardenFolkPathStats() : null }, _vfr.stats); }
 wdMod({
   id: 'vale-folk', pref: 'folk',
+  prepare(ms) { return !gardenFolkLive() || gardenHere().visit || _vfpBuildSlice(ms); },
   begin(m) { _vfr.on = gardenFolkLive() && !m.visit; _vfr.m = m; if (_vfr.on) _vfrBegin(m); },
   frame(dt) { if (_vfr.on) { try { _vfrFrame(dt); } catch (e) { console.error('[folk]', e); } } },
   tick(m) {

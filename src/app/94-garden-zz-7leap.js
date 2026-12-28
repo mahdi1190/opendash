@@ -17,6 +17,8 @@ const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', '
 const _lp = { r: null, carry: 0 };
 /** How high the ground (or the boards, on another floor) is drawn here. */
 function _lpH(x, y, s) { try { const V = window.Vale3D; if (V && V.stand && V.height) { const h = V.stand(x, y, s || 0); if (Number.isFinite(h)) return h; } } catch (e) { /* flat */ } return 0; }
+/** How much water stands over the bed there: nobody dives head first into what comes to the knees. */
+function _lpDeep(x, y) { try { const V = window.Vale3D; if (V && V.waterY && V.height) return V.waterY(x, y) - V.height(x, y); } catch (e) { /* flat */ } return 9; }
 function _lpWater(x, y) { try { const V = window.Vale3D; if (V && V.waterY) return V.waterY(x, y); } catch (e) { /* flat */ } return -.3; }
 /** How high the top of the thing at p stands, 0 for none (94-garden-zz-7tops.js). */
 function _tpH(p) { const F = _tpFoot(p.x, p.y); return F ? F.h : 0; }
@@ -47,7 +49,7 @@ function _lpChoose(K, x0, y0, run, s) {
   if (K.wetAt >= 0) {
     if (land && wide <= gap && Math.abs(rise) <= 1.4 && K.top - Math.max(K.g0, K.g1) < .9) return to('leap');
     if (K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8) > LEAP.dive || K.wetAt - K.d0 > 1.8 || K.thing && K.top - K.g0 > LEAP.vault) return null;
-    for (let d = K.wetAt + .5; d < K.wetAt + 2.6; d += .2) { const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (_ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7)) return { kind: 'dive', x, y, d, h: 0 }; }
+    for (let d = K.wetAt + .5; d < K.wetAt + 2.6; d += .2) { const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (_lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7)) return { kind: 'dive', x, y, d, h: 0 }; }
     return null;
   }
   if (!land) return null; if (K.thing && K.top - Math.max(K.g0, K.g1) > .6 && Math.abs(rise) > LEAP.mantle) return null; const hump = K.top - Math.max(K.g0, K.g1);
@@ -109,8 +111,8 @@ function gardenLeapKey(ev) {
   if (typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _gwFishBusy === 'function' && _gwFishBusy() || typeof gartActBusy === 'function' && gartActBusy()) return false;
   if (_ght.swim || _ght.lv || _ght.climb || _gw.boat || _m6.ride || _gw.px >= GARDEN_WORLD.roomX - 1 || typeof _wd !== 'undefined' && _wd.talk || typeof _dpt !== 'undefined' && _dpt && _dpt.hidden) return false;
   if (ev && ev.repeat) return true;
-  const keys = _gw.keys, W = GARDEN_WORLD, kx = (keys.has('right') ? 1 : 0) - (keys.has('left') ? 1 : 0), ky = (keys.has('down') ? 1 : 0) - (keys.has('up') ? 1 : 0), going = !!(kx || ky) || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
-  if (kx || ky) { ux = kx * W.cellW; uz = ky * W.cellH; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
+  const keys = _gw.keys, kv = gardenKeyVec(), going = !!kv || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
+  if (kv) { ux = kv[0]; uz = kv[1]; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
   const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {

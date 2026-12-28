@@ -318,9 +318,15 @@ function _gwFishStoneCovered(x, y) {
  * 2026). A narrow brook still has open water down its middle.
  */
 const GW_FLOAT_CLEAR = 10;
+/** Is this water under something you stand on: a pier you have built, a jetty, a bridge, a weir walk? */
+function gardenFishUnderDeck(x, y) {
+  try { if (typeof _gfsPierBlocks === 'function' && typeof _gardenPierDecksNow === 'function' && _gfsPierBlocks(_gardenPierDecksNow(), x, y)) return true; if (typeof _ghtDeck === 'function' && _ghtDeck(x, y)) return true; if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && typeof _ghtAbove === 'function' && gardenWaterContainsPoint(x, y) && _ghtAbove(x, y, x, y) > .12) return true; /* (whatever the drawn world stands over the water: a long pier, a quay, a landing) */ } catch (e) { return false; }
+  return false;
+}
 function gardenFishOpenAt(x, y) {
   if (typeof gardenWaterContainsPoint !== 'function') return true;
   if (!gardenWaterContainsPoint(x, y)) return false;
+  if (x < GARDEN_ROOM_X && gardenFishUnderDeck(x, y)) return false;   // (the water under a pier or a bridge: the float lay on the boards)
   if (GARDEN_WORLD.v < 5 || x >= GARDEN_ROOM_X) return true;
   // (water in mountain country is ringed with a stony rim painted over the layout's edge: the float stays further clear of
   // it there, or it sat on the drawn rocks of the tarn and the gorge; read from the region's theme, not a named place)
@@ -411,8 +417,8 @@ function _gwFishCast(pt0) {
 function gardenFishAhead() {
   if (typeof _gwFree !== 'function' || !_gwFree(_gw.px, _gw.py)) return null;
   const m = gardenHere(), reach = gardenRod().st.range, q = typeof _GPL !== 'undefined' ? (_GPL.yaw == null ? gplDirYaw(_GPL.dir) : _GPL.yaw) : 0, a0 = q / 180 * Math.PI * (_gw.face < 0 ? -1 : 1);
-  // the line goes over water and bank, never through a bridge between you and the float
-  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = false; for (let i = 1; i <= n; i++) { const deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(_gw.px + (t.x - _gw.px) * i / n, _gw.py + (t.y - _gw.py) * i / n); if (!deck) off = true; else if (off || i === n) return false; } return true; };
+  // the line goes over your own bank and the water, never through a bridge, nor across a quay or a spit of land, between you and the float
+  const clear = (t) => { const n = Math.ceil(Math.hypot(t.x - _gw.px, t.y - _gw.py) * 3); let off = !!_gw.boat || typeof _gsea !== 'undefined' && !!_gsea.me, wet = off, open = false; /* (in a boat you are over the water already) */ const L6 = GARDEN_MAP6 && typeof _m6Sdf === 'function' ? _m6Data().full : null; for (let i = 1; i <= n; i++) { const qx = _gw.px + (t.x - _gw.px) * i / n, qy = _gw.py + (t.y - _gw.py) * i / n, deck = typeof _ghtDeck6 === 'function' && _ghtDeck6(qx, qy) || gardenFishUnderDeck(qx, qy); if (!deck) off = true; else if (off || i === n) return false; if (!deck) { if (gardenWaterContainsPoint(qx, qy)) wet = true; else if (wet) return false; if (L6) { const s = _m6Sdf(L6, qx, qy); if (s < -.75) open = true; else if (open && s > -.55) return false; } } } return true; };
   const at = (x, y) => { if (!gardenIsWater(Math.floor(x), Math.floor(y)) || gardenWaterNo(Math.floor(x), Math.floor(y), m) || !gardenWaterContainsPoint(x, y)) return null; const t = _gwFishTarget({ x, y }, m), far = t && Math.hypot(t.x - _gw.px, t.y - _gw.py); return t && far <= reach && far >= .9 && clear(t) ? { x: t.x, y: t.y } : null; };
   // a fish you are looking towards comes first: the float goes down a little short of it, near enough to be noticed and not on its head
   if (typeof _gfs !== 'undefined') {
@@ -577,9 +583,9 @@ function _gwBugsSync(m) {
     if (performance.now() - t0 > 6) { owed = true; continue; }
     const def = gardenBugDef(s.id); if (!def) continue;
     const node = _gwEl('g', { class: 'gd-bug', 'data-bk': s.key, 'data-live': '1', 'data-z': String(s.y) });
-    node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
+    node.innerHTML = `<g class="gb-sh"><ellipse cx="0" cy="0" rx="${(GW_BUG_SCALE * 9 * def.size).toFixed(1)}" ry="${(GW_BUG_SCALE * 3 * def.size).toFixed(1)}" fill="#1a2a14" fill-opacity="0.18"/></g><g class="gb-lift"><g class="gb-in" transform="scale(${(GW_BUG_SCALE * def.size).toFixed(2)})">${s.wild && window.Vale3D && window.Vale3D.playing ? '' : gardenBugArt(s.id, { uid: 'bg' + (gardenHash(s.key) % 9999).toString(36), v: s.v })}</g></g>`;
     _gwPlace(node, s.y);
-    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } };
+    const b = { key: s.key, id: s.id, v: s.v || '', def, x: s.x, y: s.y, tx: s.x, ty: s.y, state: 'rest', timer: 0.6 + (s.t || 0) * 4, lift: s.perch ? s.perch.l0 : def.rest === 'crawl' ? 0 : 5, perch: s.perch || null, restLift: s.perch ? s.perch.l0 + (s.t || 0) * (s.perch.l1 - s.perch.l0) : 0, face: 1, node, liftEl: node.querySelector('.gb-lift'), inEl: node.querySelector('.gb-in'), fleeT: 0, hab: s.hab, beach: !!s.beach && gardenBugBeachCell(s.x, s.y), seed: s.t || Math.random(), anchor: { x: s.x, y: s.y } }; if (s.wild) for (const k of ['wild', 'at', 'layer', 'orbit', 'bark', 'h', 'big', 'up', 'cover', 'asleep']) if (s[k] != null) b[k] = s[k];
     _gw.bugs.set(s.key, b);
   }
   for (const [k, b] of _gw.bugs) if (!keep.has(k)) { if (b.node && b.node.remove) b.node.remove(); _gw.bugs.delete(k); }
@@ -631,12 +637,14 @@ function _gwLeapFrame(dt) {
 }
 function _gwBugsFrame(dt) {
   _gwLeapFrame(dt);
+  if (typeof gardenWildWalk === 'function') gardenWildWalk();
   if (!_gw.bugs || !_gw.bugs.size) { _gwNetFrame(dt); return; }
   const W = GARDEN_WORLD, pxx = _gw.px, pyy = _gw.py, motion = gardenMotionOn();
   if (performance.now() - (_gw.bugsAt || 0) > 25000) _gwBugsSync(gardenHere());
   const moving = _gw.moving, sneaking = _gw.sneak || !!_gw.netting;
   let busy = false;
   for (const b of _gw.bugs.values()) {
+    if (b.wild && motion) { if (gardenBugLive(b, dt)) busy = true; _gwBugDraw(b, b.state !== 'rest'); continue; }   // (4.0) 94-garden-grow-f3bugs.js
     // with motion off a bug stays where it is: you can still creep up and net it
     if (!motion) { if (b.state !== 'rest') b.state = 'rest'; _gwBugDraw(b, false); continue; }
     const d = Math.hypot((b.x - pxx) * W.cellW, (b.y - pyy) * W.cellH) / 40;   // in "cell-ish" units
@@ -695,7 +703,7 @@ function _gwBugDraw(b, flying) {
 /* ---------- the net ---------- */
 function _gwBugNear(cx, cy, r) {
   let best = null, bd = r;
-  for (const b of _gw.bugs ? _gw.bugs.values() : []) { const d = Math.hypot(b.x - cx, (b.y - (b.lift || 0) / GARDEN_WORLD.cellH - cy) * 1.3); if (d < bd) { bd = d; best = b; } }
+  for (const b of _gw.bugs ? _gw.bugs.values() : []) { if (b.hidden) continue; const d = Math.hypot(b.x - cx, (b.y - (b.lift || 0) / GARDEN_WORLD.cellH - cy) * 1.3); if (d < bd) { bd = d; best = b; } }
   return best;
 }
 /** How far a bug is from you, in cells (up and down squashed: a cell is shorter than it is wide). */
@@ -739,7 +747,7 @@ function gardenNetSwing() {
   // Space / E: the nearest bug in reach
   if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) return;   // (not from mid-water)
   let best = null, bd = _gwNetReach() * 1.35;
-  for (const b of _gw.bugs ? _gw.bugs.values() : []) { const d = Math.hypot((b.x - _gw.px), (b.y - _gw.py) * 1.4); if (d < bd) { bd = d; best = b; } }
+  for (const b of _gw.bugs ? _gw.bugs.values() : []) { if (b.hidden) continue; const d = Math.hypot((b.x - _gw.px), (b.y - _gw.py) * 1.4); if (d < bd) { bd = d; best = b; } }
   if (!best) { _gdpSay({ ok: false, msg: 'No bug in reach. Click one with the net, and creep up on it.' }); _gwNetAir(); return; }
   _gw.netting = { actor: best, state: 'swing', t: 0, swing: gardenNet().st.swing, lastWalk: 0, at: { x: best.x, y: best.y } };
   _gw.face = best.x >= _gw.px ? 1 : -1; _gwBody(); _gwNetDraw(best);
@@ -771,10 +779,12 @@ function _gwNetDraw(b) {
 /** How likely a swing is to net it: d in cells. The same in the garden and in a room. */
 function gardenNetOdds(b, d, creeping) {
   const net = gardenNet();
+  // (4.0) out on the big map it is the stalking that counts, hardly the luck: a calm bug at rest is yours, one that has noticed you is not certain
+  if (b.wild) { if (b.def.needs && b.def.needs.net > net.tier) return 0; if (typeof gardenFirstStep === 'function' && gardenFirstStep() === 'bug') return .97;   /* (a newcomer's first) */ const n = b.nerve || 0; let p = b.asleep ? .99 : b.state === 'flee' ? .16 : b.state !== 'rest' ? .52 : n > .5 ? .92 - (n - .5) * .8 : .98; p += net.st.luck * .5 - .012 * b.def.skit - Math.max(0, Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8) - net.st.reach * 1.1) * .3; if (creeping) p += .04; return Math.max(.08, Math.min(.99, p)); }
   let p = 0.78 + net.st.luck - 0.065 * b.def.skit - Math.max(0, d - net.st.reach) * 0.4;
   if (b.def.needs && b.def.needs.net > net.tier) p = 0;   // (it needs a better net: the book says so)
   if (b.state !== 'rest') p *= b.state === 'flee' ? 0.18 : 0.4;
-  if (creeping) p += 0.06;
+  if (creeping) p += 0.06; if (b.wild && b.state === 'rest') p -= .22 * Math.max(0, (b.nerve || 0) - .5) * 2;
   return Math.max(0.06, Math.min(0.96, p));
 }
 function _gwNetResolve() {

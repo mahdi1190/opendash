@@ -5,7 +5,7 @@
    ============================================================ */
 const _glTags = { m: new Map(), host: null };
 const _GLT_CSS = {
-  box: 'position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;will-change:transform',
+  box: 'position:absolute;left:0;top:0;z-index:2;display:flex;flex-direction:column;align-items:center;gap:5px;pointer-events:none;will-change:transform;transition:opacity .2s',
   name: 'pointer-events:auto;cursor:pointer;border:0;margin:0;padding:2px 9px;border-radius:9px;background:rgba(38,28,20,.72);color:#fbf3e2;font:600 12.5px/1.35 Inter,system-ui,sans-serif;white-space:nowrap',
   say: 'position:relative;max-width:230px;padding:6px 12px;border-radius:13px;background:#fbf5e6;border:2px solid #3b2a1b;color:#33241a;font:600 14px/1.3 Inter,system-ui,sans-serif;text-align:center;box-shadow:0 3px 9px rgba(20,12,6,.3)',
   tail: 'position:absolute;left:50%;bottom:-7px;width:10px;height:10px;margin-left:-5px;background:#fbf5e6;border:solid #3b2a1b;border-width:0 2px 2px 0;transform:rotate(45deg)',
@@ -29,7 +29,7 @@ function gardenTagsFrame(host, at, w, h) {
   const seen = new Set(), now = Date.now();   // clock-ok: how long a bubble stays
   const one = (key, A) => {
     const say = A.say && now < A.say.until ? GL_PHRASES.find(p => p.id === A.say.id) : null; if (A === _gllMe && !say) return; const q = at(key); if (!q || q.behind || q.x < -20 || q.y < 0 || q.x > w + 20 || q.y > h + 30) return;
-    seen.add(key); const T = _glTags.m.get(key) || _glTagsMake(key, A); T.A = A; if (!T.box.isConnected) host.appendChild(T.box); if (T.box.style.display === 'none') T.box.style.display = 'flex';
+    seen.add(key); const T = _glTags.m.get(key) || _glTagsMake(key, A); T.A = A; if (!T.box.isConnected) host.appendChild(T.box); if (T.box.style.display === 'none') T.box.style.display = 'flex'; { const o = q.fade == null ? '1' : String(q.fade); if (T.op !== o) { T.op = o; T.box.style.opacity = o; T.name.style.pointerEvents = q.fade < .3 ? 'none' : 'auto'; } }
     if (T.shown !== A.n && A !== _gllMe) { T.shown = A.n; T.name.textContent = A.n; T.name.setAttribute('aria-label', A.n); } const words = say ? say.t : ''; if (T.said !== words) { T.said = words; T.words.textContent = words; T.say.style.display = words ? 'block' : 'none'; T.say.hidden = !words; }
     T.box.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(Math.max(words ? 64 : 26, q.y))}px) translate(-50%, -100%)`;
   };
@@ -51,8 +51,8 @@ function _glFindGo(k) {
 function _glFindFrame(host, seen, w, h) {
   const V = window.Vale3D, out = typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom(), now = performance.now(); const show = new Set();
   if (V && V.project && !out && !(V.story && V.story.on && V.story.on())) for (const [k, A] of _gll.actors) {
-    if (A.me || A.away || seen.has(k) || !Number.isFinite(A.x) || A.x >= GARDEN_ROOM_X) continue; const dx = A.x - _gw.px, dy = (A.y - _gw.py) * .8, d = Math.hypot(dx, dy), pl = A.pl || 0, mine = typeof gardenLayer === 'function' ? gardenLayer() : 0; if (d < .8 && pl === mine) continue;
-    const m = V.project(_gw.px, _gw.py, .8), q = d < .5 ? { x: m.x, y: m.y + (pl === 1 ? 1 : -1) } : V.project(_gw.px + dx / d * 2, _gw.py + dy / d * 2 / .8, .8); let ux = q.x - m.x, uy = q.y - m.y; const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
+    if (A.me || A.away || seen.has(k) || !Number.isFinite(A.x) || A.x >= GARDEN_ROOM_X) continue; const dx = A.x - _gw.px, dy = (A.y - _gw.py) * .8, d = Math.hypot(dx, dy), pl = A.pl || 0, mine = typeof gardenLayer === 'function' ? gardenLayer() : 0; if (d < .8 && pl === mine) continue; const b = V.bearing ? V.bearing(A.x, A.y) : 0;
+    let ux = d < .5 ? 0 : Math.sin(b), uy = d < .5 ? pl === 1 ? 1 : -1 : -Math.cos(b); const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
     show.add(k); const T = _glFind.get(k) || _glFindMake(k); if (!T.el.isConnected) host.appendChild(T.el); if (T.el.style.display === 'none') { T.el.style.display = 'flex'; T.x = null; }
     const steps = Math.round(d), note = pl !== mine ? pl === 1 ? 'underground' : pl === 2 ? 'up above' : mine === 1 ? 'up top' : 'on the ground' : steps + (steps === 1 ? ' step' : ' steps'), words = (A.n || 'Your friend') + '|' + note; if (T.words !== words && (!T.words || now - (T.at || 0) > 250)) { T.words = words; T.at = now; T.nm.textContent = A.n || 'Your friend'; T.far.textContent = note; T.el.setAttribute('aria-label', 'Walk to ' + (A.n || 'your friend') + ', ' + note); T.w = T.el.offsetWidth; }
     // from the middle of the picture out to a frame that keeps clear of the buttons round it

@@ -23,7 +23,9 @@ function gardenGrowWire(m) {
   const md = typeof gardenGrowPatchWire === 'function' ? gardenGrowPatchWire(m) : [], sb = typeof gardenGrowSwapWire === 'function' ? gardenGrowSwapWire() : [], gh = typeof gardenGrowHomesWire === 'function' ? gardenGrowHomesWire(m) : [];
   // (G3) the larder and the long table: shelves and their jars, casks and their cards, picnics laid out, trees named (v 3: friends may put a jar up and lay a dish)
   const lw = typeof gardenGrowLarderWire === 'function' ? gardenGrowLarderWire(m) : { sh: [], ck: [] }, pc = typeof gardenGrowPicnicWire === 'function' ? gardenGrowPicnicWire(m) : [], tr = typeof gardenGrowSapWire === 'function' ? gardenGrowSapWire(m) : [];
-  return gardenGrowClean(Object.assign({ v: 3, h, hv }, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}, lw.sh.length ? { sh: lw.sh } : {}, lw.ck.length ? { ck: lw.ck } : {}, pc.length ? { pc } : {}, tr.length ? { tr } : {}));
+  const fm = typeof gardenSoilWire === 'function' ? gardenSoilWire(m) : [];   // (4.0, v 4) the soil: friends may hoe, water, weed and feed it
+  const fs = typeof gardenStallWire === 'function' ? gardenStallWire(m) : [];   // (4.0) what is out on your farm stall
+  return gardenGrowClean(Object.assign({ v: 4, h, hv }, fm.length ? { fm } : {}, fs.length ? { fs } : {}, md.length ? { md } : {}, sb.length ? { sb } : {}, gh.length ? { gh } : {}, lw.sh.length ? { sh: lw.sh } : {}, lw.ck.length ? { ck: lw.ck } : {}, pc.length ? { pc } : {}, tr.length ? { tr } : {}));
 }
 function _gwfFirst(m) { return m && m.visit && m.visit.name ? String(m.visit.name).split(/\s+/)[0] : 'your friend'; }
 function gardenGrowVisitAct(t, a, m) {
@@ -39,6 +41,7 @@ function gardenGrowVisitAct(t, a, m) {
 function gardenGrowHostIntent(ev, put, m, W) {
   void W;
   if (ev && (ev.t === 'sow' || ev.t === 'mow' || ev.t === 'swap')) return _gwfWildIntent(ev, put, m);   // (G2) wild ground
+  if (ev && ev.t === 'farm') return gardenSoilHostIntent(ev, put, m);   // (4.0) your soil, a friend's hands
   if (ev && ev.t === 'shelf') return _gwfShelfIntent(ev, put, m);   // (G3) a friend's jar onto your shelf
   if (ev && ev.t === 'spread' && typeof gardenGrowSpreadIntent === 'function') return gardenGrowSpreadIntent(ev, put, m);   // (G3) a friend's dish on your cloth (94-garden-grow-7picnic.js)
   if (!ev || ev.t !== 'honey') return 'kind';
@@ -113,6 +116,7 @@ function gardenGrowVisitDone(b, P) {
 }
 function gardenGrowDiaryWhat(e, n, who) {
   if (e && e.t === 'sow') { const d = gardenPlant(e.item || e.p); return n > 1 ? `${who} threw wildflower seed on your grass ${n} times` : `${who} threw ${d ? String(d.name).toLowerCase() : 'wildflower'} seed on your grass`; }   // (G2)
+  if (e && e.t === 'farm') { const w = { till: 'hoed some of your ground', smooth: 'smoothed some of your ground over', water: 'watered your rows', weed: 'pulled weeds in your rows', feed: 'spread compost on your rows' }[e.item] || 'worked in your rows'; return `${who} ${w}`; }
   if (e && e.t === 'mow') return `${who} mowed a path through your wildflowers`;
   if (e && e.t === 'shelf') { const J = typeof gardenGrowJar === 'function' ? gardenGrowJar(e.item) : null; return n > 1 ? `${who} put ${n} jars on your shelf` : `${who} put a jar of ${J ? J.name.toLowerCase() : 'something good'} on your shelf`; }   // (G3)
   if (e && e.t === 'spread') return n > 1 ? `${who} laid ${n} dishes at your picnic` : `${who} laid ${typeof _gwpName === 'function' ? _gwpLower(_gwpName(e.item)) : 'a dish'} at your picnic`;

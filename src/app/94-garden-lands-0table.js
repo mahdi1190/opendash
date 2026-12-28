@@ -136,9 +136,10 @@ const _GLD_ZP = (function () {
   const at = (x, y) => y * C + x, inside = (x, y) => x >= 0 && y >= 0 && x < C && y < R;
   for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) ring[at(x, y)] = _gldZoneOfFar(gardenZoneFar(x + 0.5, y + 0.5));
   for (const [id, M] of Object.entries(GARDEN_LAND_MAPS)) M.rows.forEach((row, dy) => { for (let dx = 0; dx < row.length; dx++) { const i = at(M.x + dx, M.y + dy), t = byCh.get(row[dx]); if (t) trailOf[i] = t; if (id === 'core') { ring[i] = 0; core.add(i); } } });
+  const cellsOf = new Map(); for (let i = 0; i < C * R; i++) { const t = trailOf[i]; if (t) { const L = cellsOf.get(t); if (L) L.push(i); else cellsOf.set(t, [i]); } }   // (the map is gone over once, not once for each trail: this runs while the page loads)
   const isLane = (x, y) => y === 19 || y === 20, base = new Map(), adj = [[1, 0], [-1, 0], [0, 1], [0, -1]];
   for (const t of _GLD_TRAIL_ROWS) {
-    const cells = []; for (let i = 0; i < C * R; i++) if (trailOf[i] === t) cells.push(i);
+    const cells = cellsOf.get(t) || [];
     if (cells.every(i => core.has(i))) { base.set(t.id, 0); continue; }
     const parent = t.from ? _GLD_TRAIL_ROWS.find(q => q.id === t.from) : null, seen = new Set(), queue = [];
     let b = 1e9;
@@ -625,7 +626,7 @@ function gardenLandPropsReset() { _GLD_PROPS.key = null; }
 /** The land's prop on a cell, or null (gardenPropAt asks this first). */
 function gardenLandPropAt(x, y) { if (_GLD_PROPS.key === null) _gldPropsRebuild(); return _GLD_PROPS.at.get(x + ',' + y) || null; }
 /** Every prop there is now, for the code that goes through them all (the feet, the clicks, the fading): GARDEN_PROPS and the land's. */
-function gardenPropsNow() { return GARDEN_PROPS.concat(_gardenPierDecksNow().slice(1), gardenLandProps()); }
+function gardenPropsNow() { return GARDEN_PROPS.concat(_gardenPierDecksNow().slice(1).filter(d => !GARDEN_PROPS.some(p => p.id === d.id)), gardenLandProps()); }
 
 /* ---------- water, paths, and how things grow ---------- */
 /** A cell of the land: is it water? null: the lake and the pond, which gardenIsWater knows from their own rectangles. */
