@@ -320,9 +320,15 @@ function _glhEvent(ev) {
     case 'do': _glhIntent(Object.assign({}, ev, { k: ev.ik })); return;
     case 'queue': clearTimeout(_glh.queueT); _glh.queueT = setTimeout(() => { gardenLiveLoad(true).then(_glhQueueRun).catch(() => {}); }, 300); return;
     case 'list': _glhListIn(ev.l); return;
+    case 'gap': _glhTellAgain(ev.f); return;
     case 'knock': case 'host': case 'road': case 'budget': if (ev.note && _gll.view) _gll.view.host = Object.assign(_gll.view.host || {}, { note: ev.note }); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
     default:
   }
+}
+/** Something between us never came, though it was asked for again and again: they are told all of it as it is, as if they had just come in, without a greeting. */
+function _glhTellAgain(f) {
+  const A = [..._gll.actors.values()].find(q => q.f === f); if (!A || Date.now() - (A.toldAt || 0) < 5000) return; A.toldAt = Date.now();   // clock-ok: spacing
+  for (const fn of [() => _glhSendSnap(f), () => _owTellAll(f), () => { _gfs.dirty = true; _gfs.forceTell = true; }, () => _gllRoamTell(f), () => eeTell(f), () => gardenRoomTell(f), () => gardenGameJoinTell(f, A.w), () => gardenPhysJoin(f), () => gardenDropTell(f, true), () => _glhCatchUp(f, A), () => { _gly.atAt = 0; }]) try { fn(); } catch (e) { console.error('[garden-live] told again', e); }
 }
 /* ---------- the garden as it is, for who just came in ---------- */
 function _glhByTable() {

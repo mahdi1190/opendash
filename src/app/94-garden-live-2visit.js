@@ -526,6 +526,7 @@ function _glvEvent(ev) {
     case 'fs': if (typeof _gfsIn === 'function') _gfsIn(ev.l); return;
     case 'sum': if (typeof _glySumIn === 'function') _glySumIn(ev); return;
     case 'snap-missed': if (typeof _glyAsk === 'function') _glyAsk(false); return;
+    case 'gap': _glvBack(0); if (typeof _glyAsk === 'function') _glyAsk(false); return;   // (something of theirs never came, though it was asked for again and again: everything as it is, both ways)
     case 'pp': _gllPlacesIn(ev); return;
     case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
     case 'dg': { const A = _gll.actors.get(ev.w); if (!A) _gllDgLate(ev); else if (typeof gartActDoingIn === 'function') { A.dgSaid = { ev, at: performance.now() }; gartActDoingIn(A, ev); } return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
