@@ -162,35 +162,19 @@ function _glRustle(pl, P) {
   _glFx(pl.x + pl.fp / 2, pl.y + pl.fp - 0.3, 'petals', { lift: h, c: pl.stage >= 4 && lk.c ? [lk.c, lk.c2 || lk.c] : [lk.leaf || '#6a9a4a'], n: pl.stage >= 4 ? 5 : 3 });
 }
 /* ---------- puddles: one flat node under everything, the same ones all day ---------- */
-const _glPud = { key: '', node: null, list: [] };
+/** Where the rain leaves puddles today: the same places on every screen (the day is the seed). Who asks: the pets, and the children's game in them. */
+const _glPud = { key: '', list: [] };
 function _glPuddles(W) {
   if (!W.own) return;
-  const native = window.GardenNative;
-  if (native && native.active() && native.surface && native.surface()) {
-    // NativeSurface owns pools and their contact splashes. Hiding this legacy
-    // layer after compilation still paid for all its paths on every wet change.
-    if (_glPud.node) { _glPud.node.remove(); _glPud.node = null; }
-    _glPud.list.length = 0; _glPud.key = ''; return;
-  }
-  const svg = typeof _gw !== 'undefined' ? _gw.svg : null, layer = svg && svg.querySelector('.gd-objects');
-  const on = (W.wet || W.rain) && !W.snow && W.season !== 'winter-freeze';
-  if (!on || !layer) { if (_glPud.node) { _glPud.node.remove(); _glPud.node = null; } _glPud.list = []; _glPud.key = ''; return; }
-  const key = W.day + (W.rain ? '|r' : '|w') + '|' + W.objects.length;
-  if (_glPud.key === key && _glPud.node && _glPud.node.isConnected) return;
-  _glPud.key = key; if (_glPud.node) _glPud.node.remove();
-  const rnd = gardenRand('gl-puddles|' + W.day), G = GARDEN_WORLD, A = GART, list = []; let s = '';
+  if (!(W.wet || W.rain) || W.snow || W.season === 'winter-freeze') { if (_glPud.list.length) _glPud.list = []; _glPud.key = ''; return; }
+  const key = W.day + (W.rain ? '|r' : '|w') + '|' + W.objects.length; if (_glPud.key === key) return; _glPud.key = key;
+  const rnd = gardenRand('gl-puddles|' + W.day), G = GARDEN_WORLD, list = _glPud.list = [];
   for (let i = 0; i < 420 && list.length < 16; i++) {
     const x = rnd() * G.cols, y = rnd() * G.rows; if (!W.free(x, y, 0.6) || W.water(x, y)) continue;
-    const w = 0.5 + rnd() * 0.8; if (list.some(q => Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 1.4)) continue;
-    list.push({ x, y, w });
-    const p = _glStage(x, y), rx = w * G.cellW * 0.62, ry = rx * 0.36, r2 = A.rng(Math.floor(rnd() * 1e6));
-    s += `<g transform="translate(${_glF(p.x)} ${_glF(p.y)})"><path fill="#5a7a88" fill-opacity="0.34" d="${A.blob(r2, 0, 0, rx + 1.4, ry + 1, 8, 0.2)}"/><path fill="#a9cede" fill-opacity="0.62" d="${A.blob(r2, 0, 0, rx, ry, 8, 0.2)}"/><path fill="#ffffff" fill-opacity="0.42" d="${A.ell(-rx * 0.28, -ry * 0.28, rx * 0.34, ry * 0.2)}"/>`
-      + (W.rain ? `<ellipse class="gl-ripple" rx="${_glF(rx * 0.5)}" ry="${_glF(ry * 0.5)}" style="animation-delay:-${_glF(rnd() * 2)}s"/>` : '') + '</g>';
+    const w = 0.5 + rnd() * 0.8; if (!list.some(q => Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < 1.4)) list.push({ x, y, w });
   }
-  const g = _glSvgEl('gl-puddles'); g.setAttribute('data-live', '1'); g.setAttribute('data-z', '-1'); g.innerHTML = s;
-  layer.insertBefore(g, layer.firstChild);
-  _glPud.node = g; _glPud.list = list;
 }
+function gardenPetPuddles() { return _glPud.list; }
 /* ---------- your pet notices things ---------- */
 const _glPet = { mode: '', t: 0, cool: 6, c: null };
 /** Called by the walk loop for the pet that follows you. Null: go on following. {x, y, near, fast}: go there instead. */
@@ -246,7 +230,7 @@ function gardenLifePainted(W) { _glPuddles(W); }
 function gardenLifeBegin(W) { _gl.gifted = new Set(); if (typeof _glEggsBegin === 'function') _glEggsBegin(W); if (typeof gardenLifeSettle === 'function') gardenLifeSettle(); }
 function gardenLifeEnd() {
   for (const S of [..._glGifts]) { try { S.remove(); } catch (e) { /* gone */ } } _glGifts.clear();
-  if (_glPud.node) { _glPud.node.remove(); _glPud.node = null; } _glPud.list = []; _glPud.key = '';
+  _glPud.list = []; _glPud.key = '';
   Object.assign(_glPet, { mode: '', t: 0, cool: 6, c: null });
   if (typeof _glEggsEnd === 'function') _glEggsEnd();
 }

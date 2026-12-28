@@ -339,19 +339,6 @@ function _grmFrame(ts) {
   }
   const P = P0; if (P.frame) P.frame(_grm.R, _grm.S, dt);
   _grmExtraFrame(ts);
-  // The outdoor renderer sleeps indoors and owns the suppressed garden RAF.
-  // Keep the shared cast/reel state advancing here; the standard view already
-  // advances it from its own garden loop.
-  if (window.GardenPhaser && GardenPhaser.active(_gw.svg)) {
-    if (typeof _gwFishFrame === 'function') _gwFishFrame(dt);
-    // Host routing also uses these outdoor positions. Advance their existing
-    // walk state at 10 Hz without touching the hidden figures or GPU loop.
-    _grm.peerDt = (_grm.peerDt || 0) + dt;
-    if (_grm.peerDt >= 0.1) { const elapsed = _grm.peerDt; _grm.peerDt = 0; for (const A of _gll.actors.values()) _gllStep(A, elapsed, true); }
-    // Friends' indoor rods normally advance through the suppressed world
-    // sprites loop too. Only this room's visible lines need that drawing tick.
-    if (typeof _gllFxStep === 'function') for (const A of _gll.actors.values()) if (A.fish && A.rm === _grm.R.id) _gllFxStep(A, dt);
-  }
   if (_grwa.w) _grwFishFrame(dt);
   const all = [..._grm.m.values(), M].sort((a, b) => a.y - b.y), kids = _grm.actors.children;
   if (all.some((r, i) => kids[i] !== r.g)) for (const r of all) _grm.actors.appendChild(r.g);
