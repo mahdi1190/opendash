@@ -194,10 +194,10 @@ function _usHold(R) { _usp.el.classList.add('is-held'); const L = _usRole() === 
 function _usAfter(R, secs, fn) { const T = setTimeout(() => { R.timers.delete(T); if (_usp.R !== R) return; if (R.paused) { R.held = fn; return; } fn(); }, Math.max(0, secs) * 1000); R.timers.add(T); }
 function _usQuiet(R) { for (const T of R.timers) clearTimeout(T); R.timers.clear(); R.held = null; R.wait = null; }
 /** Go to a step (everyone lands on the same one). What stood between is done without its waiting. */
-function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) for (let i = R.i; i < x && i < R.S.length; i++) {
+function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) { let shot = null; for (let i = R.i; i < x && i < R.S.length; i++) {
     const st = R.S[i]; if (st.t === 'jump' && st.to > i) i = st.to - 1; else if (st.t === 'if') { if (!_usCond(st.w, R)) i = st.to - 1; } else if (st.t === 'choice' || st.t === 'laugh' && st.out) i = Math.min(x, st.out) - 1;
-    else if (st.t === 'do' && !['wait', 'snd', 'cam', 'credits', 'pairs', 'sit', 'fourminutes'].includes(st.c)) { try { _usCommand(R, st, true); } catch (e) { /* the next one */ } }
-  }
+    else if (st.t === 'do' && st.c === 'cam') shot = st; else if (st.t === 'do' && !['wait', 'snd', 'cam', 'credits', 'pairs', 'sit', 'fourminutes'].includes(st.c)) { try { _usCommand(R, st, true); } catch (e) { /* the next one */ } }
+  } if (shot) { try { _usCommand(R, shot); } catch (e) { /* the next one */ } } }   // (the camera of the line you land on: whoever comes in late looks where the others look)
   R.i = x; _usGo(); }
 function _usGo() {
   const R = _usp.R; if (!R) return;

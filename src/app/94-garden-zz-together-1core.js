@@ -38,7 +38,8 @@ function _tahFlush() {
 function _tahHostIn(ev) {
   _tah.role = 'own'; for (const raw of Array.isArray(ev.ops) ? ev.ops.slice(0, TAH_OPS_MAX) : []) {
     const c = tahOpClean(raw, true); if (!c) continue; if (c.o === 'hi') { _tah.peers.add(ev.f); _tahTellAll(ev.f); continue; }
-    if (c.o === 'press') { const f = _tah.F.get(c.b), G = f && _usGuests().find(g => g.w === f.w); if (G && G.f !== ev.f) { _tahSay(Object.assign({}, raw, { w: ev.w }), { to: G.f }); continue; } }
+    if (c.o === 'press') { const f = _tah.F.get(c.b), G = f && _usGuests().find(g => g.w === f.w); if (G) f.pw = ev.w; if (G && G.f !== ev.f) { _tahSay(Object.assign({}, raw, { w: ev.w }), { to: G.f }); continue; } }
+    if (c.o === 'took' && c.d === 1) { const f = _tah.F.get(c.b), w = f && f.pw || 0, q = Object.assign({}, raw, { w }); delete q.d; _tahSay(q, { skip: ev.f }); _tahIn(c, w, ev.f); continue; }   // (d: not the one who leads the talk; who, this page knows: 0 is you)
     else if (c.o !== 'keep' && c.o !== 'bird') _tahSay(Object.assign({}, raw, { w: ev.w }), { skip: ev.f, dark: c.o === 'talk' && c.d === 1 });
     _tahIn(c, ev.w, ev.f);
   }
@@ -55,7 +56,7 @@ function _tahTellAll(fid) {
 }
 function _tahIn(c, w, fid) {
   if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
-  else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay({ o: 'took', b: X.id, n: c.n, x: c.x, w: _tah.role === 'own' ? w : undefined }); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
+  else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay(Object.assign({ o: 'took', b: X.id, n: c.n, x: c.x }, _tah.role === 'own' ? { w } : { d: 1 })); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
   else if (c.o === 'took') { const f = _tah.F.get(c.b); if (f && f.v.c.length > 1) f.by = [c.n, (w === _tahMyW() ? 'You' : _tahName(w)) + ': ' + (f.v.c[c.x] || '')]; } else if (c.o === 'keep') _tahKeepIn(c.v, w, fid);
 }
 
@@ -149,7 +150,7 @@ function _tahMeet(o) { if (!tahLinked() || o.own || o.mir) return null; const q 
 function _tahJoin(f, o) {
   if (_tah.J) _tahLeave(); f.off = 0; _tahSay({ o: 'in', b: f.b }); const J = _tah.J = { b: f.b, w: f.w, put() {}, close() {} };
   const T = wdTalk(Object.assign({}, o, { name: f.v.a, art: o && o.art || '', lines: [f.v.l], actions: [], at: f.v.m ? null : { x: f.x, y: f.y }, mir: 1, closeQuiet: true, onClose: () => { if (_tah.J === J) { _tah.J = null; const q = _tah.F.get(J.b); if (q) q.off = 1; } if (o && o.onClose) o.onClose(); } })); if (!T) { _tah.J = null; return null; }
-  T.say = () => {}; J.put = (q) => { T.put(q.v.l, q.v.c, (i) => _tahSay({ o: 'press', b: q.b, n: q.n, x: i })); _tahBy(T.el, q.by && q.by[0] === q.n - 1 ? q.by[1] : 'With ' + _tahName(q.w)); }; J.close = () => { if (_wd.talk === T) wdTalkClose(true); }; J.put(f); return T;
+  T.say = () => {}; J.put = (q) => { T.put(q.v.l, q.v.c, (i) => { f.pw = 0; _tahSay({ o: 'press', b: q.b, n: q.n, x: i }); }); _tahBy(T.el, q.by && q.by[0] === q.n - 1 ? q.by[1] : 'With ' + _tahName(q.w)); }; J.close = () => { if (_wd.talk === T) wdTalkClose(true); }; J.put(f); return T;
 }
 function _tahLeave() { const J = _tah.J; if (!J) return; const f = _tah.F.get(J.b); if (f) f.off = 1; J.close(); if (_tah.J === J) _tah.J = null; }
 function _tahShutIn(b, w) { const f = _tah.F.get(b); if (!f || f.w !== w) return; _tah.F.delete(b); if (f.el) f.el.remove(); if (f.asked) _usWatchOff(); if (_tah.J && _tah.J.b === b) { const J = _tah.J; _tah.stay = { w, until: performance.now() + 4000 }; J.close(); if (_tah.J === J) _tah.J = null; } }
