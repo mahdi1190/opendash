@@ -13,6 +13,11 @@ upgrades it.
 ### Added
 - **A play log.** While you play, the garden writes down by itself where the picture stuttered, where you got stuck or ended up inside something, where somebody jumped and when a connection broke. Press **F8** to add a place yourself, with a picture and a few words. It stays on your computer, in `data/logs/play`, for seven days, and is never sent anywhere.
 
+## [4.2.7] - 2026-12-28
+
+### Fixed
+- **Friends and townsfolk no longer turn invisible.** Somebody who left your view while their body was still loading stayed unseen, with only their name showing, until you opened the garden again.
+
 ## [4.2.6] - 2026-12-28
 
 ### Fixed
