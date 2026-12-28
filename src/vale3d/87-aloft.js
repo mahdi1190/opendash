@@ -13,7 +13,7 @@ const ALOFT = {
   'gilt-feather': k => { k.slab([[0, 0], [.09, .12], [.11, .3], [.02, .46], [-.06, .3], [-.05, .12]], .012, '#d8a83a', { bevel: .004 }); k.tube([[0, -.06, .006], [.01, .2, .012], [.02, .44, .006]], .009, '#8a6420', { seg: 5 }); },
 };
 V.parts.push({ name: 'aloft', on: new Map(), frame(dt, t) {
-  if (typeof gardenAloft !== 'function') return; let L = []; try { L = gardenAloft(t); } catch (e) { L = []; } const seen = new Set();
+  if (typeof gardenRoofRunFrame === 'function') gardenRoofRunFrame(); if (typeof gardenAloft !== 'function') return; let L = []; try { L = gardenAloft(t); } catch (e) { L = []; } const seen = new Set();
   for (const P of L) { seen.add(P.key); let m = this.on.get(P.key); if (!m) { m = V.kitMesh('aloft' + P.id, ALOFT[P.id] || ALOFT['lost-ball']); m.position.set(P.x, P.h, P.y * ZS); m.scale.setScalar(.01); m.userData.ph = P.x * 3 + P.y; S.actors.add(m); this.on.set(P.key, m); } const s = m.scale.x + (.74 - m.scale.x) * Math.min(1, dt * 5), q = t * .7 + m.userData.ph; m.scale.setScalar(s); m.position.y = P.h + .02 + Math.max(0, Math.sin(q * 1.6)) * .03; m.rotation.y = q; if (Math.random() < dt * 1.5) V.fx('glint', { x: P.x + (Math.random() - .5) * .3, y: m.position.y + .1 + Math.random() * .25, z: P.y * ZS + .1, n: 1 }); let got = false; try { got = gardenAloftTry(P); } catch (e) { got = false; } if (got) { this.on.delete(P.key); seen.delete(P.key); S.actors.remove(m); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); V.fx('glint', { x: P.x, y: P.h + .3, z: P.y * ZS, n: 10 }); V.play([V.fly(m, [P.x, P.h + .16, P.y * ZS], V.pocket(), { d: .55, arc: .5, spin: 9, s0: .74, s1: .3 })]); } }
   for (const [k, m] of this.on) if (!seen.has(k)) { S.actors.remove(m); this.on.delete(k); }
 } });

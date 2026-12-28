@@ -46,6 +46,7 @@ function gardenTideGlints() {
 }
 /** The glints you have taken at low water w (yours, or on this friend's strand), as a set of their numbers. */
 function _gtcTakenSet(w) {
+  if (_owAway() && _ow.ready) { const at = 'td.' + w + '.', out = new Set(); for (const [k] of coAll('fd')) if (k.startsWith(at)) out.add(Number(k.slice(at.length))); return out; }   // (on a friend's strand: what is gone from it, whoever took it)
   const g = _gdG(), pre = _gtcVisit() ? 'tdv.' + _gtcFriendTag() + '.' + w + '.' : 'td.' + w + '.', key = pre + '|' + Object.keys(g.led).length + '|' + (typeof _gd !== 'undefined' ? _gd.rev : 0);
   if (_gtc.taken && _gtc.takenKey === key) return _gtc.taken;
   const set = new Set(); for (const k of Object.keys(g.led)) if (k.startsWith(pre)) set.add(Number(k.slice(pre.length)));
@@ -61,6 +62,8 @@ function gardenTideGlintsShown() {
   return out;
 }
 
+coFindOn('td.', { k: 'td', ttl: () => 43200, own: (k) => 'tdv.' + _gtcFriendTag() + '.' + k.slice(3), today: (k) => { const m = /^td\.(\d+)\.\d+$/.exec(k); return !!m && Number(m[1]) >= gardenTideNow().w - 1; }, give(k, own, E) { const g = _gdG(); if (g.led[own]) return false; g.led[own] = { d: _gdToday(), k: 'td', x: E.x, n: 1, i: E.i }; for (const it of Object.keys(E.i)) if (it.startsWith('sh:') && !g.disc['td.' + it.slice(3)]) g.disc['td.' + it.slice(3)] = _gdToday(); _gtc.taken = null; } });
+
 /* ---------- taking one ---------- */
 function _gtcRowDone(row, g) { const ids = GARDEN_SHORE_FINDS.filter(f => f.what === row.what && !f.chest).map(f => f.id); return ids.every(id => g.disc['td.' + id]); }
 /** A glint is yours: into the bag, the journal, a full row's reward; held up for you and everyone in the garden. keyAs: the ledger key
@@ -68,7 +71,7 @@ function _gtcRowDone(row, g) { const ids = GARDEN_SHORE_FINDS.filter(f => f.what
 function gardenTideTake(gl, w, keyAs) {
   if (!gl || !gl.find) return _gdNo('The tide has taken it back');
   const g = _gdG(), m = gardenModel(), visit = _gtcVisit(), key = keyAs || (visit ? 'tdv.' + _gtcFriendTag() + '.' : 'td.') + w + '.' + gl.i;
-  if (g.led[key]) return _gdNo('You have that one already');
+  const world = keyAs ? '' : 'td.' + w + '.' + gl.i; if (g.led[key] || world && coFound(world, false)) return _gdNo('You have that one already');
   const id = gl.find.id, first = !g.disc['td.' + id], rare = gl.find.rar === 'r';
   g.led[key] = { d: m.today, k: 'td', i: { ['sh:' + id]: 1 }, x: (first ? 2 : 0) + (rare ? 1 : 0), n: 1 };
   if (id === 'rope-tangle') g.led[key].i['mat:timber'] = 1;   // (good rope counts as timber)
@@ -79,6 +82,7 @@ function gardenTideTake(gl, w, keyAs) {
   for (const R of GT_ROWS) if (R.what === gl.find.what && !g.led['tdrow.' + R.id] && _gtcRowDone(R, g)) { row = R; g.led['tdrow.' + R.id] = { d: m.today, k: 'td', c: R.coins, i: { ['decor:' + R.decor]: 1 }, x: 5, n: 1 }; }
   // the first driftwood teaches the driftwood seat; the first whelk, the shell chimes (94-garden-craft-0rules.js)
   if (first && (id === 'driftwood' || id === 'whelk') && typeof gardenRecipe === 'function') { const rid = id === 'driftwood' ? 'drift-seat' : 'shell-chimes'; if (gardenRecipe(rid) && !g.led['tdrc.' + rid]) g.led['tdrc.' + rid] = { d: m.today, k: 'rc', i: { ['recipe:' + rid]: 1 }, n: 1 }; }
+  if (world) coFind(world, key, { x: g.led[key].x, i: g.led[key].i });
   _gdSave();
   _gtc.taken = null;
   _gdEmit('tide', { find: id, first, row: row ? row.id : '' });

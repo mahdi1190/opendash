@@ -18,7 +18,7 @@ const GTG_PLACE = Object.freeze({ fish: 2, bug: 2, ticket: 3 });
 const _GTG_HOME_FISH = GARDEN_FISH_ONLY.filter(f => f.needs && f.needs.home), _GTG_HOME_BUGS = GARDEN_BUGS.filter(b => b.needs && b.needs.home);
 const _gtgk = { kinds: new Map(), wire: [], sprites: new Map(), said: new Set(), loadAt: 0 };
 function _gtgW() { return _gdG().wd; }
-function gtgToday() { return _gdToday(); }
+function gtgToday() { return gardenDay(); }
 /** A day as a number, for the wire: days since 2026. */
 function gtgDayNum(iso) { return Math.max(0, _wdDaysBetween('2026-01-01', iso || gtgToday())); }
 function gtgMeId() { try { const me = window.Friends && Friends.me && Friends.me(); return (me && me.id) || ''; } catch (e) { return ''; } }

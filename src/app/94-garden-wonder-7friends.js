@@ -28,7 +28,7 @@ function _wdLampsSync(m) {
 function _wdLampTalk(id) {
   const r = _wdFriendRows().find(x => x.id === id); if (!r) return;
   const lit = !!r.at && _gdDayOf(r.at) === _wdToday();
-  wdTalk({ lines: [lit ? `${r.name}’s lamp. It is lit: they have been about today.` : `${r.name}’s lamp is out for now. It will be lit again the next time they are about.`], actions: [{ label: 'Row over', primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + id); } }], bye: 'Leave it' });
+  wdTalk({ own: 1, lines: [lit ? `${r.name}’s lamp. It is lit: they have been about today.` : `${r.name}’s lamp is out for now. It will be lit again the next time they are about.`], actions: [{ label: 'Row over', primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + id); } }], bye: 'Leave it' });
 }
 /* ---------- the cairn ---------- */
 function _wdCairnSvg(n) {
@@ -56,7 +56,7 @@ function _wdCairnTalk() {
   if (m.visit) {
     const fid = _wdFriendId(), W = _wdG(), done = W['sg.' + fid] === _wdToday(), n = (Number(_wdTheir(m).st) || 0) + _wdl.added;
     const who = fid && typeof _gscFirst === 'function' ? _gscFirst(fid) : 'your friend';
-    wdTalk({ at, lines: [n ? `${_wdPlural(n, 'stone')} left here by people passing through. It only ever gets taller.` : 'A flat place, where a cairn could start.'], actions: done ? [] : [{ label: `Add a stone for ${who}`, primary: true, run: async (T) => {
+    wdTalk({ own: 1, at, lines: [n ? `${_wdPlural(n, 'stone')} left here by people passing through. It only ever gets taller.` : 'A flat place, where a cairn could start.'], actions: done ? [] : [{ label: `Add a stone for ${who}`, primary: true, run: async (T) => {
       if (!fid || typeof gardenSocialAct !== 'function') return;
       const r = await gardenSocialAct(fid, 'react', { e: 'stone' }, { quiet: true });
       if (!r) { T.say('It would not stay. They may not be taking visits just now. Try again later.', []); return; }
@@ -69,7 +69,7 @@ function _wdCairnTalk() {
   const list = _wdStoneList(), by = new Map();
   for (const s of list) by.set(s.f, (by.get(s.f) || 0) + 1);
   const names = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f, c]) => `${typeof _gscFirst === 'function' ? _gscFirst(f) : 'A friend'} (${c})`);
-  wdTalk({ at, lines: [`${_wdPlural(list.length, 'stone')}, left by ${names.join(', ')}. You didn’t build this. People just stopped here.`], bye: 'Leave it' });
+  wdTalk({ own: 1, at, lines: [`${_wdPlural(list.length, 'stone')}, left by ${names.join(', ')}. You didn’t build this. People just stopped here.`], bye: 'Leave it' });
 }
 /* ---------- a parcel, hidden ---------- */
 /** The tick box in the gift menu, on a visit only. */

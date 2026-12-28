@@ -11,6 +11,8 @@
 const _ush = { at: '', memo: new Map(), wrapped: false, asked: false, wl: null, spots: new Set(), near: '', mode: '', nightAt: 0, said: '' };
 
 /* ---------- places ---------- */
+/** An evening is about to strike, or its sky is still lit: no card comes between you and it. */
+function _ushEve() { try { const E = typeof eveNow === 'function' && eveNow(); return !!E && E.u > -90 && !_evOver(E); } catch (e) { return false; } }
 function _usKindAt(ids) {
   let L = []; try { L = gardenAffordThings(); } catch (e) { return null; } const g = _usHomeSpot();
   for (const k of ids) { let b = null, bd = 1e9; for (const t of L) { if (t.id !== k && t.kind !== k && !(k.length > 3 && String(t.id).endsWith('-' + k))) continue; const d = (t.id === k ? -1e6 : 0) + Math.hypot(t.x - g.x, t.y - g.y); if (d < bd) { bd = d; b = t; } } if (b) return b; } return null;
@@ -106,7 +108,7 @@ wdMod({
     _usTickState(); const r = _usRole(); if (r === 'look') return;
     // the water moved: everyone hears it, and why, in ordinary words
     const wl = usGet('wl') || 0; if (_ush.wl !== null && wl !== _ush.wl && !usSceneBusy()) { if (US_WATER_WHY[wl] && wl > _ush.wl) gardenToast(US_WATER_WHY[wl], { icon: 'waves', timeout: 9000 }); _ush.wl = wl; try { document.dispatchEvent(new CustomEvent('opendash:story-water', { detail: { level: wl } })); } catch (e) { /* none */ } } else if (_ush.wl === null) _ush.wl = wl;
-    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !(typeof gardenFirstStep === 'function' && gardenFirstStep()) && !_wd.talk && !_usOpenElse()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
+    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !(typeof gardenFirstStep === 'function' && gardenFirstStep()) && !_wd.talk && !_usOpenElse() && !(typeof _bo !== 'undefined' && _bo.on) && !(typeof vnBusy === 'function' && vnBusy()) && !_ushEve()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
     if (typeof _usStandTick === 'function') _usStandTick(m); if (!usDark()) return;
     if (_us.find && !usSceneBusy() && !_usp.card && !_wd.talk && !_gwFishBusy()) _usFindCard(_us.find);
     _usWantWord(m); _usNightTick(m); _usLeaves();
@@ -114,9 +116,17 @@ wdMod({
   end() { if (_usp.R) _usRunClose(); usCardClose(); if (typeof usWallClose === 'function') usWallClose(); if (typeof _usStandEnd === 'function') _usStandEnd(); },
 });
 function _usOpenElse() { if (typeof _gtm !== 'undefined' && _gtm.open) return true; /* (the town map is read in peace) */ try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
+/** Is anybody here in the middle of something a scene must not break: up on a roof, in the air, on a ride, in the water, in photo mode, or running the roofs? Then it waits. */
+function _usAfoot() {
+  try {
+    if (_tops.on || _lp.r || _rrn.run || gardenRiding() || gardenLensOn() || _gsea.me || _ght.swim) return true;
+    for (const A of _gll.actors.values()) if (A.top || A.leap6 || A.bk || A.bkOn != null) return true;
+  } catch (e) { /* a part that is not loaded has nobody on it */ }
+  return false;
+}
 /** Someone has something to say: one plain line, once a day. */
 function _usWantWord(m) {
-  if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse()) usScenePlay('boat', { now: 1 }); return; }
+  if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse() && !_usAfoot()) usScenePlay('boat', { now: 1 }); return; }
   const k = s.id + m.today; if (usMine('want') === k) return; usMineSet('want', k); const w = s.ask || s.who[0]; gardenToast(w ? `${_usName(w)} would like a word, when you have a minute.` : 'There is something to see, now that the water has gone down.', { icon: 'message-circle', timeout: 9000 });
 }
 /* ---------- the nights: about one in three, never two running. Everything has a maker and a reason. ---------- */

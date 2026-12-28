@@ -46,6 +46,7 @@ function _m6Under(L, U) {
 }
 /** A field between its samples (cells to the edge of where you may go; under 0: not there). */
 function _m6Sdf(F, x, y) {
+  if (!F) return -1;   /* (a floor not laid out yet, the first moment after a reload: nobody walks there) */
   let u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1; const i = u | 0, j = v | 0, k = j * M6_N + i; u -= i; v -= j;
   return ((F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + M6_N] * (1 - u) + F[k + M6_N + 1] * u) * v - 128) / 60;
 }

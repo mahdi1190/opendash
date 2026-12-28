@@ -60,6 +60,7 @@ V.setLight = function (hour, short, room) {
   S.scene.fog.color.copy(q.fog); squeezed(S.scene.background.copy(q.fog)); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
   // the eye opens as the light goes: most at the two ends of the day, some at night
   const low = Math.max(sstep(16.8, 18.8, q.h) * (1 - sstep(19.8, 21.4, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.6, 8.2, q.h))); S.r.toneMappingExposure = 1.02 * (1 + .62 * low + .42 * q.night * (1 - low) + .12 * (S.dayFill || 0)); if (V.skyLight) V.skyLight(q, hour, short); { const k = (.4 + .6 * U.uSnow.value) * (1 - q.night) * (q.h > 7 && q.h < 18 ? 1 : 0), u = U.uSunDir.value; if (k > .01) { u.y *= 1 - .36 * k; u.z *= 1 + .5 * k; u.normalize(); if (u.y < .28) { u.y = .28; u.normalize(); } } }   // (a winter sun stands lower, and looks the houses in the face)
+  if (V.finishLight) V.finishLight(q, room);   // (the look of the hour: 89b-grade.js)
     // (the garden's sun, moon and air: 88-sky.js)
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
@@ -78,7 +79,10 @@ function sunShadow(c) {
 }
 /** Cells (and a lift in units) -> canvas CSS pixels. */
 V.project = function (x, y, lift) { v1.set(x, V.top(x, y) + (lift || 0), y * ZS).project(S.camera); return { x: (v1.x + 1) / 2 * S.w, y: (1 - v1.y) / 2 * S.h, behind: v1.z > 1 }; };
-const beat = (now) => { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = t; if (V.last && V.frame > 90) V.keepPace((t - (V.t || t)) * 1000); V.t = t; U.uTime.value = t % 4000; V.frame++; }, part = (p) => { try { p.frame(V.dt, V.t); } catch (e) { if (p.err !== e.message) { p.err = e.message; console.error('[garden 3D] ' + (p.name || 'part'), e); } } };
+/* One clock for two (94-garden-live-8co.js): V.t runs on the seconds friends share, so a flag, a wave and an idle breath are at the same point on both screens. It never goes back by more than a moment (things wait on it); uTime always tells the shared time. */
+let zero = null; const shared = () => { try { return typeof gardenSeconds === 'function' ? gardenSeconds() % 1e6 : performance.now() / 1000; } catch (e) { return performance.now() / 1000; } };
+V.beat = (now) => { const t = now / 1000, was = V.last, w = shared(), z = w - performance.now() / 1000; V.dt = Math.max(0, Math.min(.1, was ? t - was : .016)); if (was && V.frame > 90) V.keepPace((t - was) * 1000); V.last = t; if (zero == null || z - zero > .5) zero = z; else if (z < zero && zero - z < 3) zero -= Math.min(zero - z, V.dt * .3); else if (z > zero) zero += Math.min(z - zero, V.dt * .3); V.t = t + zero; U.uTime.value = w % 4000; V.frame++; return V.t; };
+const beat = V.beat, part = (p) => { try { p.frame(V.dt, V.t); } catch (e) { if (p.err !== e.message) { p.err = e.message; console.error('[garden 3D] ' + (p.name || 'part'), e); } } };
 V.tick = function (now) { beat(now); for (const p of V.parts) if (p.frame) part(p); };
 /** The same, but the page may breathe between the parts: the first ones, under the cover, have much to make. */
 V.tickSoon = async function (now, breathe) { beat(now); V.tickMs = {}; let t0 = performance.now(); for (const p of V.parts) if (p.frame) { const a = performance.now(); part(p); const b = performance.now(); if (b - a > 20) V.tickMs[p.name || V.parts.indexOf(p)] = Math.round(b - a); if (b - t0 < 14) continue; await breathe(); if (!S.r || V.ends.signal.aborted) return; t0 = performance.now(); } };   // (one part in trouble never stops the picture)

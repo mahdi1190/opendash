@@ -71,7 +71,7 @@ function _usBedMake(name, c, out, live) {   // (live: keep adding to it; otherwi
     sway: (param, hz, k) => osc(hz, param, k),
     swell: (s) => { g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(1, c.currentTime, s / 2); },
     hum: (f, pan, k) => { const v = c.createGain(), b = c.createBiquadFilter(), o = c.createOscillator(); b.type = 'bandpass'; b.frequency.value = f * 3; b.Q.value = 1.2; o.type = 'sawtooth'; o.frequency.value = f; o.connect(b); b.connect(v); v.gain.value = k; v.connect(_gsPan(c, g, pan)); o.start(); nodes.push(o); osc(0.31 + pan * 0.1, o.frequency, f * 0.07); osc(5.3, o.frequency, f * 0.015); osc(0.17, v.gain, k * 0.6); },
-    now: (every, fn) => { let at = c.currentTime + 0.1; const run = (to) => { if (at < c.currentTime) at = c.currentTime + 0.05; for (; at < to; at += every * (0.5 + Math.random())) fn(c, g, at, Math.random); }; if (live) { run(c.currentTime + 0.7); ticks.push(setInterval(() => { if (c.state === 'running') run(c.currentTime + 0.7); }, 300)); } else run(6); },
+    now: (every, fn) => { const B = {}, run = (span) => _gsBeats(B, 'us' + every, every, c.currentTime, (at, R) => fn(c, g, at, R), span);   /* (by the garden's clock, 94-garden-0sound.js: the same creak for everybody in the scene) */ if (live) { run(0.9); ticks.push(setInterval(() => { if (c.state === 'running') run(0.9); }, 300)); } else run(6); },
   };
   US_BED[name](B);
   return (s) => { for (const k of ticks) clearInterval(k); const t = c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, s / 3); for (const n of nodes) try { n.stop(t + s + 0.2); } catch (e) { /* stopped */ } setTimeout(() => { try { g.disconnect(); } catch (e) { /* gone */ } }, (s + 0.5) * 1000); };
@@ -83,7 +83,7 @@ function usSound(name) {
   const c = _gsnCtx(); if (!c || !_gsn.g) return true; const o = _usBus(c), t = c.currentTime;
   if (name === 'laughstop') { o.gain.setTargetAtTime(0, t, 0.012); _uss.out = null; setTimeout(() => { try { o.disconnect(); } catch (e) { /* gone */ } }, 900); _usBeds(0.1); gardenHush(3.2); _gsLog('story:laughstop'); return true; }
   if (US_BED[name]) { if (name === 'rainhard' && _uss.beds.has('rain')) { _uss.beds.get('rain')(2); _uss.beds.delete('rain'); } if (!_uss.beds.has(name)) _uss.beds.set(name, _usBedMake(name, c, o, true)); _gsLog('story:' + name); return true; }
-  if (!US_SND[name]) return false; US_SND[name](c, o, t + 0.02, Math.random); _gsLog('story:' + name); return true;
+  if (!US_SND[name]) return false; US_SND[name](c, o, t + 0.02, gardenRand('us|' + name + '|' + (_usp.R ? _usp.R.sc.id + _usp.R.at : 0))); _gsLog('story:' + name); return true;
 }
 /** No music under a scene: the score is what is in the room. */
 function _usMusic(on) { const G = _gsn.g, c = _gsn.ac; _gsn.musRest = on ? 1 : 0; if (G && c && G.music) { G.music.gain.cancelScheduledValues(c.currentTime); G.music.gain.setTargetAtTime(on && _gsPrefs().amb ? 1 : 0, c.currentTime, on ? 1.6 : 0.5); } }

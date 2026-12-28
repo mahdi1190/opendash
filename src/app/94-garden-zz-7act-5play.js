@@ -170,5 +170,5 @@ function gardenPlayActRows(px, py) {
 function gardenPlayNear(kind, x, y) { let b = null, bd = 3.2; for (const t of gardenPlayThings()) { if (t.kind !== kind) continue; const d = Math.hypot(t.x - x, t.y - y); if (d < bd) { bd = d; b = t; } } return b; }
 /** A first go is worth something; then each kind once a day, inside the day's usual limits. */
 function gardenPlayDid(kind) {
-  try { if (gpVisiting()) return; const g = _gdG(), new1 = !g.disc['act.p-' + kind]; _grGive('play.' + kind, new1 ? { x: 6, [gardenHash(kind) % 2 ? 'mat:timber' : 'mat:stone']: 1 } : { x: 2 }); } catch (e) { /* not ready */ }
+  try { if (!coHere()) return; const g = _gdG(), new1 = !g.disc['act.p-' + kind]; _grGive('play.' + kind, new1 ? { x: 6, [gardenHash(kind) % 2 ? 'mat:timber' : 'mat:stone']: 1 } : { x: 2 }); } catch (e) { /* not ready */ }
 }

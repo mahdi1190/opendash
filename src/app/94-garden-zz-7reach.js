@@ -60,7 +60,7 @@ function gardenFriendHere(A) { try { return (A.pl || 0) === (GARDEN_MAP6 && type
 function gardenFriendRows(A, rest) {
   const n = A.n || 'your friend', R = (k, words, icon, run) => ({ key: 'friend:' + A.w + ':' + k, act: 'friend', words, icon, name: n, x: A.x, y: A.y, promptY: A.y - 2.2, pri: -0.35, run });
   if (!rest) return [R('five', 'High five ' + n, 'hand', () => gardenLiveHigh5(A))];
-  return [R('hold', gardenHandsWith(_glHandsMe(), A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A)), R('trade', 'Trade', 'repeat', () => gardenLiveTradeOpen(A))];
+  return [R('hug', 'Give ' + n + ' a hug', 'heart', () => gardenBothDo('hug', A)), R('more', 'More with ' + n, 'users', () => gartEmoteWheel()), R('hold', gardenHandsWith(_glHandsMe(), A.w) ? 'Let go' : 'Hold hands', 'heart', () => gardenHandsTake(A)), R('trade', 'Trade', 'repeat', () => gardenLiveTradeOpen(A))];
 }
 function gardenFriendActRows(px, py) { if (typeof _gll === 'undefined' || !_gll.role) return []; const out = []; for (const A of _gll.actors.values()) if (A.w !== _glHandsMe() && Number.isFinite(A.x) && !A.stale && gardenFriendHere(A) && Math.hypot(A.x - px, (A.y - py) * 1.3) <= 1.9) out.push(...gardenFriendRows(A)); return out; }
 /** The moves you always have, each in its own place. */

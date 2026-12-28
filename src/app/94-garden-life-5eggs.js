@@ -68,11 +68,11 @@ function _glEggOk(e, W) {
 const GL_SEEN_KEY = 'opendash.garden.life.seen';
 function _glSeenMap() { try { const o = JSON.parse(localStorage.getItem(GL_SEEN_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function _glSeenMark(id) { try { const o = _glSeenMap(); o[id] = Date.now(); localStorage.setItem(GL_SEEN_KEY, JSON.stringify(o)); } catch (e) { /* a private window forgets */ } }   // clock-ok: a local note, not a date anyone reads
-const _glE = { nextT: 0, session: new Set(), things: new Set(), spotCool: 0, whirlT: 0, fwT: 0, fwN: 0, active: new Set() };
-function _glEggsBegin(W) { void W; const T = GL_TUNE.eggs; _glE.nextT = _glR(T.firstAfter[0], T.firstAfter[1]); _glE.lucky = Math.random() < T.chance; _glE.fired = 0; _glE.session = new Set(); _glE.things = new Set(); _glE.active = new Set(); _glE.whirl = 0; _glE.fwN = 0; }
+const _glE = { nextT: 0, session: new Set(), things: new Set(), spotCool: 0, whirlT: 0, fwT: 0, fwN: 0, active: new Set(), at: new Map(), fx: new Map(), W: null, syT: 0 };
+function _glEggsBegin(W) { void W; const T = GL_TUNE.eggs; _glE.nextT = _glR(T.firstAfter[0], T.firstAfter[1]); _glE.lucky = Math.random() < T.chance; _glE.fired = 0; _glE.session = new Set(); _glE.things = new Set(); _glE.active = new Set(); _glE.at.clear(); _glE.fx.clear(); }
 /** The surprise you saw last on this device: it never comes twice running. */
 function _glEggLast() { const seen = _glSeenMap(); let id = '', at = 0; for (const k of Object.keys(seen)) if (seen[k] > at && GL_EGG.has(k)) { at = seen[k]; id = k; } return id; }
-function _glEggsEnd() { for (const S of [..._glE.things]) { try { S.remove(); } catch (e) { /* gone */ } } _glE.things = new Set(); _glE.active = new Set(); _glE.fwN = 0; _glE.whirl = 0; const n = _glE.note; if (n && n.remove) n.remove(); _glE.note = null; }
+function _glEggsEnd() { for (const S of [..._glE.things]) { try { S.remove(); } catch (e) { /* gone */ } } _glE.things = new Set(); _glE.active = new Set(); _glE.at.clear(); _glE.fx.clear(); const n = _glE.note; if (n && n.remove) n.remove(); _glE.note = null; }
 /** Once a second: is it time for something? Date events first, then a draw favouring what has not been seen lately. */
 function _glEggTick(W) {
   if (W.still || gardenFun() === 'off') return;
@@ -98,18 +98,15 @@ function _glEggTick(W) {
   for (const [e, w] of pool) { r -= w; if (r <= 0) { pick = e; break; } }
   if (pick) _glEggFire(pick, W);
 }
-/** Every frame: did you walk onto a secret, and how the running effects are doing. */
+/** Every frame: did somebody walk onto a secret, and is everything there that the garden says is there. */
 function _glEggFrame(dt, W) {
-  if (W.still) return;
-  _glE.spotCool -= dt;
-  if (_glE.spotCool <= 0) {
-    _glE.spotCool = 0.4;
-    const P = W.player();
-    if (P && (_glE.fired || 0) < GL_TUNE.eggs.perVisit) for (const e of GARDEN_LIFE_EGGS) { const sp = e.when && e.when.spot; if (!sp || _glE.session.has(e.id)) continue; if (_glDist(P.x, P.y, sp.x, sp.y) < (sp.r || 1.5)) _glEggFire(e, W); }
-  }
-  if (_glE.fwN > 0) { _glE.fwT -= dt; if (_glE.fwT <= 0) { _glE.fwN--; _glE.fwT = _glR(0.4, 1.3); _glFirework(W); } }
-  if (_glE.whirl > 0) { _glE.whirl -= dt; _glE.whirlT -= dt; if (_glE.whirlT <= 0) { _glE.whirlT = 0.22; _glWhirlLeaf(W); } }
+  if ((_glE.syT -= dt) <= 0 || _glE.W !== W) _glEggSync(W);
+  if (W.still || !W.own) return;
+  _glE.spotCool -= dt; if (_glE.spotCool > 0) return; _glE.spotCool = 0.4;
+  if ((_glE.fired || 0) < GL_TUNE.eggs.perVisit) for (const e of GARDEN_LIFE_EGGS) { const sp = e.when && e.when.spot; if (!sp || _glE.session.has(e.id)) continue; if (_glPeople(W).some(P => _glDist(P.x, P.y, sp.x, sp.y) < (sp.r || 1.5))) _glEggFire(e, W); }
 }
+/** You, and the friends who walk here with you. */
+function _glPeople(W) { const L = [], P = W.player(); if (P) L.push(P); if (coLinked()) for (const A of _gll.actors.values()) if (!A.away && !A.rm && Number.isFinite(A.x)) L.push(A); return L; }
 function _glEggFire(e, W) {
   _glE.session.add(e.id);
   const fn = GARDEN_LIFE_EFFECTS[e.effect && e.effect.kind];
@@ -119,7 +116,7 @@ function _glEggFire(e, W) {
   if (!ok) return;
   _glE.fired = (_glE.fired || 0) + 1;
   _glSeenMark(e.id);
-  if (typeof gardenLiveEgg === 'function') gardenLiveEgg(e.id);   // everyone in the garden sees it
+  if (!coAll('eg').some(([k]) => k.startsWith(e.id + '-'))) _glEggSay(e.id + '-on', _glPeople(W)[0] || { x: 0, y: 0 }, 120);   // (a visitor or the like: a friend has seen it too)
   if (typeof gardenLifeFound === 'function' && !e.effect.foundOnClick) gardenLifeFound('e', e.id);
 }
 /* ---------- a thing put in the world ---------- */
@@ -143,43 +140,63 @@ function _glThingSpot(cfg, W, i) {
   }
   return _glFreeAround(W, P.x + 2, P.y + 1, 0.4, 5);
 }
-function _glPlaceThing(e, cfg, W, i) {
-  const at = _glThingSpot(cfg, W, i); if (!at) return null;
-  const draw = GL_THINGS[cfg.art]; if (!draw) return null;
-  const C = cfg.click;
+/* ---------- one surprise for everybody ----------
+   A surprise is the garden's: 'eg.<id>-<which>' in the shared world (94-garden-live-8co.js) says where it is and when it began, and every page
+   makes it from that: friends beside you, a friend who comes later, and you when you come back into the garden while it lasts. The page whose garden
+   it is picks and places; whoever clicks it clicks it for both. Which: a number (a thing that stands there), fx (something that passes), on (it was seen). */
+const _GL_FX_S = Object.freeze({ streak: 11, fireworks: 45, whirl: 16, balloon: 115 }), _GL_EG = /^([a-z-]{2,40})-(\d|fx|on)$/, _glEgNow = () => Math.floor(gardenSeconds() * 10) % 1e9;
+function _glEggSay(k, at, ttl, n) { coSet('eg.' + k, n == null ? _glEgNow() : n, { v: Math.max(0, at.x).toFixed(2) + ',' + Math.max(0, at.y).toFixed(2), ttl }); }
+const _glEgAge = (r) => { let d = _glEgNow() - r.n; if (d < -5e8) d += 1e9; return d / 10; };
+const _glEgAt = (r) => { const a = /^(\d{1,3}\.\d\d),(\d{1,3}\.\d\d)$/.exec(r.v || ''); return a ? { x: Math.min(GARDEN_WORLD.cols - 1, +a[1]), y: Math.min(GARDEN_WORLD.rows - 1, +a[2]) } : null; };
+/** Make here what the garden says there is, and take away what it says is gone. */
+function _glEggSync(W) {
+  _glE.syT = 0.3; if (_glE.W !== W) { _glE.W = W; _glE.at.clear(); _glE.fx.clear(); } if (gardenFun() === 'off' || coLinked() && _owAway() && !_ow.ready) return;
+  const want = new Set();
+  for (const [k, r] of coAll('eg')) {
+    const m = _GL_EG.exec(k), e = m && GL_EGG.get(m[1]), at = e && _glEgAt(r); if (!at || !e.effect) continue; const cfg = e.effect;
+    if (_glE.fx.get(k + '|') !== r.n && !W.own) { _glE.fx.set(k + '|', r.n); _glSeenMark(e.id); if (!cfg.foundOnClick) gardenLifeFound('e', e.id); }   // (what comes to the garden you are both in is seen by both)
+    if (m[2] === 'on') continue;
+    if (m[2] === 'fx') { if (_glE.fx.get(k) === r.n) continue; const age = _glEgAge(r), run = _GL_RUN[cfg.kind]; if (age < 0) continue; _glE.fx.set(k, r.n); if (run && !W.still && age < (_GL_FX_S[cfg.kind] || 60)) try { run(W, { k, e, cfg, at, age, n: r.n, seed: k + r.n }); } catch (err) { console.error('[garden life] egg', e.id, err); } continue; }
+    want.add(k); const S = _glE.at.get(k); if (S) { if (S.sayAt !== r.v) { S.sayAt = r.v; S.x = S.x0 = at.x; S.y = at.y; } } else _glThingMake(k, e, cfg, W, at, r);
+  }
+  for (const [k, S] of _glE.at) if (!want.has(k)) { _glE.at.delete(k); _glE.things.delete(S); S.remove(); }
+}
+coOn('eg', { ok: () => false, on: (k, r, mine) => { if (!mine) _glE.syT = 0; } });   // (a friend may take one away, never put one there)
+coBothOn('egc', (k) => { const S = _glE.at.get(k), m = _GL_EG.exec(k), e = m && GL_EGG.get(m[1]); if (e && m[2] === 'fx') _glWished(e, S || _glE.wish); else if (e && S) _glThingDid(e, e.effect, S); });
+/** Put it there for everybody. */
+function _glPlaceThing(e, cfg, W, i) { const at = GL_THINGS[cfg.art] && _glThingSpot(cfg, W, i); if (!at) return null; _glEggSay(e.id + '-' + i, at, cfg.life || 14400); return at; }
+function _glThingMake(k, e, cfg, W, at, r) {
+  const draw = GL_THINGS[cfg.art]; if (!draw) return null; const C = cfg.click;
   const spec = {
-    id: 'egg-' + e.id + '-' + i, svg: `<g class="gl-thing">${draw()}</g>`, x: at.x, y: at.y, lift: 0, ground: false, label: C ? e.name : '', cursor: 'hand', hit: C ? (cfg.hit || 0.7) : 0, t0: 0, offT: 0, seenHere: false, life: cfg.life || 0,
+    id: 'egg-' + k, svg: `<g class="gl-thing">${draw()}</g>`, x: at.x, x0: at.x, y: at.y, sayAt: r.v, lift: 0, ground: false, label: C ? e.name : '', cursor: 'hand', hit: C ? (cfg.hit || 0.7) : 0, offT: 0,
     update(dt, S) {
       if (S.node && S.boundThing !== S.node) { S.boundThing = S.node; S.node.setAttribute('class', 'gd-sprite gl-c gl-thing-s'); }
-      S.t0 += dt;
-      if (cfg.drift) { S.x += Math.sin(S.t0 * 0.17) * dt * 0.03; if (!W.water(S.x, S.y + 0.1)) S.x -= Math.sin(S.t0 * 0.17) * dt * 0.05; }
-      if (cfg.moves === 'unseen') {
-        // he moves when nobody is looking: while a panel is open, when you were away from the tab, or as soon as he is out of view (he goes to somewhere just past the edge of it)
-        const now = performance.now(), v = W.view(), away = now - (S.lastT || now) > 3000, panel = typeof _gdp !== 'undefined' && !!_gdp.pop;
-        S.lastT = now;
-        if (panel) S.wasAway = true;
-        if (away || (!panel && S.wasAway)) { S.wasAway = false; const q = _glThingSpot({ where: 'near' }, W, 0); if (q) { S.x = q.x; S.y = q.y; } }
-        if (_glInView({ x: S.x, y: S.y }, v, 0.2)) S.offT = 0;
-        else if ((S.offT += dt) > 0.8) {
-          S.offT = 0;
-          for (let k = 0; k < 24; k++) { const x = _glR(v.x0 - 5, v.x1 + 5), y = _glR(v.y0 - 3, v.y1 + 3); if (!_glInView({ x, y }, v, 0.5) && x > 0.5 && y > 0.5 && W.free(x, y, 0.45) && !W.water(x, y)) { S.x = x; S.y = y; break; } }
-        }
+      if (cfg.drift) S.x = S.x0 + 0.17 * (1 - Math.cos(gardenSeconds() * 0.17 % 6.28318));
+      if (cfg.moves !== 'unseen' || !W.own) return;   // (the garden's own page says where he has got to)
+      // he moves when nobody is looking, not you and not a friend: while a panel is open, when you were away from the tab, or as soon as he is out of view (he goes to somewhere just past the edge of it)
+      const now = performance.now(), v = W.view(), away = now - (S.lastT || now) > 3000, panel = typeof _gdp !== 'undefined' && !!_gdp.pop, seen = (x, y) => coLinked() && [..._gll.actors.values()].some(A => !A.away && !A.rm && _glDist(A.x, A.y, x, y) < 13);
+      S.lastT = now; if (panel) S.wasAway = true; if (seen(S.x, S.y)) { S.offT = 0; S.wasAway = false; return; }
+      if (away || (!panel && S.wasAway)) { S.wasAway = false; const q = _glThingSpot({ where: 'near' }, W, 0); if (q) _glEggSay(k, q, 14400, r.n); return; }
+      if (_glInView({ x: S.x, y: S.y }, v, 0.2)) S.offT = 0;
+      else if ((S.offT += dt) > 0.8) {
+        S.offT = 0;
+        for (let j = 0; j < 24; j++) { const x = _glR(v.x0 - 5, v.x1 + 5), y = _glR(v.y0 - 3, v.y1 + 3); if (!_glInView({ x, y }, v, 0.5) && !seen(x, y) && x > 0.5 && y > 0.5 && W.free(x, y, 0.45) && !W.water(x, y)) { _glEggSay(k, { x, y }, 14400, r.n); break; } }
       }
-      if (S.life && S.t0 > S.life) { _glE.things.delete(S); S.remove(); }
     },
   };
-  if (C) spec.onClick = () => _glThingClick(e, cfg, spec);
-  const S = W.add(spec);
-  _glE.things.add(S);
+  if (C) spec.onClick = () => { coBoth('egc', k); _glThingDid(e, cfg, S); if (C.gone) { _glE.at.delete(k); _glE.things.delete(S); S.remove(); coDel('eg.' + k); } };
+  const S = W.add(spec); _glE.things.add(S); _glE.at.set(k, S);
+  if (cfg.cheer && _glEgAge(r) < 4) { const P = _glPeople(W)[0] || at; _glFx(P.x, P.y, 'sparkle', { lift: 20 }); _glSound('twinkle'); }
   return S;
 }
-function _glThingClick(e, cfg, S) {
+/** It was clicked, by you or by a friend: the same for both. */
+function _glThingDid(e, cfg, S) {
   const C = cfg.click || {};
   if (C.mark) _glMark({ S, def: { markY: cfg.markY || 34 } }, C.mark);
   if (C.sound) _glSound(C.sound);
   if (C.keep && typeof gardenLifeFound === 'function') gardenLifeFound('k', C.keep, { userAction: true });
-  if (C.read) _glNote(C.read[Math.floor(Math.random() * C.read.length)]);
-  if (C.gone) { _glFx(S.x, S.y, 'sparkle', { lift: 6 }); _glE.things.delete(S); S.remove(); }
+  if (C.read) _glNote(C.read[gardenHash(e.id + '|' + (S.sayAt || '')) % C.read.length]);
+  if (C.gone) _glFx(S.x, S.y, 'sparkle', { lift: 6 });
 }
 /** A little paper note over the garden: click anywhere to put it down. */
 function _glNote(text) {
@@ -196,57 +213,72 @@ const GARDEN_LIFE_EFFECTS = {
     const c2 = cfg.where === 'spot' ? Object.assign({}, cfg, { at: e.when.spot }) : cfg;
     let any = false;
     for (let i = 0; i < (cfg.n || 1); i++) if (_glPlaceThing(e, c2, W, i)) any = true;
-    if (any && cfg.cheer) { const P = W.player(); if (P) _glFx(P.x, P.y, 'sparkle', { lift: 20 }); _glSound('twinkle'); }
     if (cfg.guests && (!cfg.guests.tod || cfg.guests.tod.includes(W.tod))) for (let i = 0; i < cfg.guests.n; i++) gardenLifeSpawn(cfg.guests.id);
     return any;
   },
-  /* a star falls across your view, and leaves a glint you can click to wish on */
-  streak(e, cfg, W) {
-    const v = W.view(), G = GARDEN_WORLD, x0 = _glR(v.x0 + 2, v.x1 - 6), y0 = v.y0 + _glR(0.3, 2), s = _glStage(x0, y0);
-    const g = _glSvgEl('gl-fx gl-streak'); g.setAttribute('transform', `translate(${_glF(s.x)} ${_glF(s.y)})`);
-    g.innerHTML = '<path class="gl-streak-in" fill="none" stroke="#fff6c8" stroke-width="2.2" stroke-linecap="round" d="M0 0L170 58"/>';
-    _glFxAdd(g, 1200);
-    const dest = { x: x0 + 170 / G.cellW, y: y0 + 58 / G.cellH };
-    setTimeout(() => {
-      if (!_gl.W || _gl.W !== W) return;
-      const glow = _glSvgEl('gl-fx'), st = _glStage(dest.x, dest.y); glow.setAttribute('transform', `translate(${_glF(st.x)} ${_glF(st.y)})`); glow.innerHTML = GL_THINGS['wish-star'](); _glFxAdd(glow, 9000);
-      const Sp = W.add({ id: 'egg-wish', svg: '', x: dest.x, y: dest.y, lift: 0, z: 999, hit: 0.9, label: 'Make a wish', cursor: 'hand', ground: false, t0: 0,
-        update(dt, S) { S.t0 += dt; if (S.t0 > 9) { _glE.things.delete(S); S.remove(); } },
-        onAim() { if (cfg.keep && typeof gardenLifeFound === 'function') gardenLifeFound('k', cfg.keep); glow.remove(); _glFx(Sp.x, Sp.y, 'sparkle'); _glSound('twinkle'); _glE.things.delete(Sp); Sp.remove(); },
-      });
-      _glE.things.add(Sp);
-    }, 720);
-    return true;
-  },
-  fireworks(e, cfg) { _glE.fwN = cfg.shots || 8; _glE.fwT = 0.6; return true; },
-  whirl() { _glE.whirl = 7; _glE.whirlT = 0; return true; },
+  /* a star falls, and leaves a glint you can click to wish on */
+  streak(e, cfg, W) { const P = W.own && (_glPeople(W)[0] || _glMid(W)); if (!P) return false; const x = P.x + _glR(-4.5, 4.5), y = P.y + _glR(-3.5, 1.5), at = _glFreeAround(W, x, y, 0.3, 3) || { x, y }; return _glPass(e, at); },
+  fireworks(e, cfg, W) { const P = _glPeople(W)[0] || _glMid(W); return _glPass(e, { x: P.x, y: P.y - 9 }); },
+  whirl(e, cfg, W) { const P = _glPeople(W)[0]; return P ? _glPass(e, P) : false; },
   rainbow(e, cfg, W) {
+    if (_gl3()) return !!W.own;   // (the arc over the land: 88c-rainbow.js, on the foot that 94-garden-zz-afterdark-6rain.js puts down for everybody)
     const G = GARDEN_WORLD, v = W.view(), cx = (v.x0 + v.x1) / 2 * G.cellW, top = _glStage(0, v.y0).y, span = (v.x1 - v.x0) * G.cellW * 0.44, cols = ['#e8504e', '#f09a3e', '#f2d44a', '#62b85a', '#4a8ae0', '#7a5ac0'];
     const g = _glSvgEl('gl-fx gl-rainbow'); g.setAttribute('transform', `translate(${_glF(cx)} ${_glF(top + span * 0.72)})`);
     g.innerHTML = cols.map((c, i) => `<path fill="none" stroke="${c}" stroke-width="5" d="M${-span + i * 5} 0A${span - i * 5} ${span * 0.68 - i * 5} 0 0 1 ${span - i * 5} 0"/>`).join('');
     _glFxAdd(g, 21500);
     return true;
   },
-  balloon(e, cfg, W) {
-    const v = W.view(), y = v.y0 + _glR(0.6, 2.2);
-    const S = W.add({ id: 'egg-balloon', svg: `<g class="gl-thing" transform="scale(1.1)">${GL_THINGS['balloon-far']()}</g>`, x: v.x0 - 1, y, lift: 0, z: 999, ground: false, t0: 0,
-      update(dt, Sp) { Sp.t0 += dt; Sp.x += dt * 0.38; const vv = W.view(); if (Sp.x > vv.x1 + 2) { _glE.things.delete(Sp); Sp.remove(); } } });
+  balloon(e, cfg, W) { const P = _glPeople(W)[0] || _glMid(W); return _glPass(e, { x: Math.max(1, P.x - 14), y: Math.max(1, P.y - _glR(4, 8)) }); },
+};
+const _gl3 = () => typeof window !== 'undefined' && !!window.Vale3D, _glMid = (W) => { const v = W.view(); return { x: (v.x0 + v.x1) / 2, y: (v.y0 + v.y1) / 2 }; };
+/** Something that passes: said once, begins on every screen at the same moment. */
+function _glPass(e, at) { const k = e.id + '-fx'; _glEggSay(k, at, _GL_FX_S[e.effect.kind] || 60, (_glEgNow() + 6) % 1e9); _glE.syT = 0.65; return true; }
+function _glWished(e, S) { if (e.effect.keep) gardenLifeFound('k', e.effect.keep); if (S && !S.wished) { S.wished = true; _glFx(S.x, S.y, 'sparkle'); _glSound('twinkle'); _glE.things.delete(S); S.remove(); } _glE.wish = null; }
+/** What a passing thing does here, from the word about it: q = { k, e, cfg, at, age (seconds since it began), n, seed }. */
+const _GL_RUN = {
+  streak(W, q) {
+    const V = _gl3() ? window.Vale3D : null; if (q.age < 1) { if (V && V.sky && V.sky.meteor) V.sky.meteor({ seed: q.seed, big: 1, az: (coRand(q.seed, 'a') - 0.5) * 2.4, alt: 0.45 + coRand(q.seed, 'b') * 0.5 }); else { const s = _glStage(q.at.x, q.at.y), g = _glSvgEl('gl-fx gl-streak'); g.setAttribute('transform', `translate(${_glF(s.x - 170)} ${_glF(s.y - 58)})`); g.innerHTML = '<path class="gl-streak-in" fill="none" stroke="#fff6c8" stroke-width="2.2" stroke-linecap="round" d="M0 0L170 58"/>'; _glFxAdd(g, 1200); } }
+    const t0 = performance.now() - q.age * 1000, up = () => {
+      if (_gl.W !== W || _glE.fx.get(q.k) !== q.n) return;
+      const Sp = W.add({ id: 'egg-wish', svg: `<g class="gl-thing">${GL_THINGS['wish-star']()}</g>`, x: q.at.x, y: q.at.y, lift: 0, z: 999, hit: 0.9, label: 'Make a wish', cursor: 'hand', ground: false,
+        update(dt, S) { if (performance.now() - t0 > 10000) { _glE.things.delete(S); if (_glE.wish === S) _glE.wish = null; S.remove(); } },
+        onClick() { if (Sp.wished) return; coBoth('egc', q.k); _glWished(q.e, Sp); },
+      });
+      _glE.things.add(Sp); _glE.wish = Sp;
+    };
+    if (q.age < 9) setTimeout(up, Math.max(0, 1000 - q.age * 1000));
+  },
+  fireworks(W, q) {
+    const t0 = performance.now() - q.age * 1000, n = q.cfg.shots || 8, R = (i, c) => coRand(q.seed + i, c), three = _gl3() && typeof _eve !== 'undefined';
+    for (let i = 0; i < n; i++) {
+      const at = t0 + 1500 + i * 1500 + R(i, 't') * 900, left = at - performance.now(), x = q.at.x + (R(i, 'x') - 0.5) * 26, y = Math.max(1, q.at.y + (R(i, 'y') - 0.5) * 10); if (left < -200) continue;
+      if (three) _eve.more.push({ x, y, h: 13 + R(i, 'h') * 8, k: [0, 2, 4, 3, 5][Math.floor(R(i, 'k') * 5)], r: 6 + R(i, 'r') * 5, c: EVE_FIRE[Math.floor(R(i, 'c') * 8)], c2: EVE_FIRE[Math.floor(R(i, 'd') * 8)], s: q.seed + i, at, near: 1, up: 1, bang: 1 });
+      setTimeout(() => { if (_gl.W !== W) return; if (three) gardenSfx('evboom', { k: 0.5 }); else { _glFirework(x, y, (c) => R(i, c)); _glSound('pop'); } }, Math.max(0, left));
+    }
+  },
+  whirl(W, q) {
+    const t0 = performance.now() - q.age * 1000, a0 = coRand(q.seed, 'a') * 6.283; let leafT = 0;
+    const S = W.add({ id: 'egg-whirl', svg: '', x: q.at.x, y: q.at.y, lift: 0, hit: 0, ground: false,
+      update(dt, Sp) { const t = (performance.now() - t0) / 1000; if (t > 15) { _glE.things.delete(Sp); Sp.remove(); return; } const r = 0.7 + t * 0.32, a = a0 + t * 0.55; Sp.x = q.at.x + Math.cos(a) * r; Sp.y = q.at.y + Math.sin(a) * r * 0.7; if (!_gl3() && (leafT -= dt) <= 0) { leafT = 0.22; _glWhirlLeaf(Sp.x, Sp.y); } } });
     _glE.things.add(S);
-    return true;
+  },
+  balloon(W, q) {
+    const t0 = performance.now() - q.age * 1000;
+    const S = W.add({ id: 'egg-balloon', svg: `<g class="gl-thing" transform="scale(1.1)">${GL_THINGS['balloon-far']()}</g>`, x: q.at.x + q.age * 0.38, y: q.at.y, lift: 0, z: 999, ground: false,
+      update(dt, Sp) { const t = (performance.now() - t0) / 1000; Sp.x = q.at.x + t * 0.38; if (t > 112 || Sp.x > GARDEN_WORLD.cols) { _glE.things.delete(Sp); Sp.remove(); } } });
+    _glE.things.add(S);
   },
 };
-function _glFirework(W) {
-  const v = W.view(), wd = v.x1 - v.x0, x = v.x0 + wd * _glR(0.18, 0.82), y = v.y0 + (v.y1 - v.y0) * _glR(0.16, 0.42), s = _glStage(x, y), cols = ['#ff6a6a', '#ffd94a', '#6ad0ff', '#c88aff', '#7aff9a'], c = cols[Math.floor(Math.random() * cols.length)];
+function _glFirework(x, y, R) {
+  const s = _glStage(x, y), cols = ['#ff6a6a', '#ffd94a', '#6ad0ff', '#c88aff', '#7aff9a'], c = cols[Math.floor(R('c') * cols.length)];
   const g = _glSvgEl('gl-fx gl-firework'); g.setAttribute('transform', `translate(${_glF(s.x)} ${_glF(s.y)})`);
   let h = ''; const n = 22;
-  for (let i = 0; i < n; i++) { const a = i / n * 6.283, R = _glR(38, 66); h += `<circle class="gl-spark-fw" r="1.7" fill="${c}" style="--dx:${_glF(Math.cos(a) * R)}px;--dy:${_glF(Math.sin(a) * R)}px"/>`; }
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283, r = 38 + R('r' + i) * 28; h += `<circle class="gl-spark-fw" r="1.7" fill="${c}" style="--dx:${_glF(Math.cos(a) * r)}px;--dy:${_glF(Math.sin(a) * r)}px"/>`; }
   g.innerHTML = h;
   _glFxAdd(g, 1250);
-  _glSound('pop');
 }
-function _glWhirlLeaf(W) {
-  const P = W.player(); if (!P) return;
-  const a = Math.random() * 6.283, s = _glStage(P.x + Math.cos(a) * _glR(0.6, 1.5), P.y + Math.sin(a) * 0.7, _glR(4, 36)), c = ['#c8782a', '#b84a2a', '#d8a83a', '#8a5a2a'][Math.floor(Math.random() * 4)];
+function _glWhirlLeaf(x, y) {
+  const a = Math.random() * 6.283, s = _glStage(x + Math.cos(a) * _glR(0.6, 1.5), y + Math.sin(a) * 0.7, _glR(4, 36)), c = ['#c8782a', '#b84a2a', '#d8a83a', '#8a5a2a'][Math.floor(Math.random() * 4)];
   const g = _glSvgEl('gl-fx gl-leaf'); g.setAttribute('transform', `translate(${_glF(s.x)} ${_glF(s.y)})`);
   g.innerHTML = `<path class="gl-leaf-in" fill="${c}" d="M-3.4 0Q0 -3.4 3.4 0Q0 3.4 -3.4 0z" style="--dx:${_glF(_glR(-46, 46))}px;--dy:${_glF(_glR(-30, -6))}px;--dr:${Math.round(_glR(-500, 500))}deg"/>`;
   _glFxAdd(g, 1500);

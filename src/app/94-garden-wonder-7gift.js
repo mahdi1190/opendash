@@ -62,7 +62,7 @@ function _wdgOpen() {
   const G = GARDEN_EARLY_GIFT;
   _wdgDrop();
   _glFx(a.x, a.y, 'sparkle', { lift: 14 }); _glSound('twinkle');
-  wdTalk({ name: 'A note on the ribbon', at: a, art: _wdgArt(), bye: 'Thank you', lines: [
+  wdTalk({ own: 1, name: 'A note on the ribbon', at: a, art: _wdgArt(), bye: 'Thank you', lines: [
     'Welcome to the garden. A few things to start you off.',
     _wdgKitWords() + ' It is all in your bag.',
     'The rest is out there. Every gate opens with something you find. Start with the Forest arch, just west of here: it needs garden shears, and Mother Thistle left hers by the reed bank, where you can hear the falls.',

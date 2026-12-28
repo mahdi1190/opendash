@@ -803,7 +803,7 @@ function _gwNetResolve() {
 function _gwBugMissed(b, tell) {
   if (tell && typeof gardenLiveFx === 'function') gardenLiveFx('bug', 'miss');
   if (tell && typeof gardenSfx === 'function') gardenSfx('missed');
-  b.state = 'flee'; b.fleeT = 2; const pk = _gwBugPick(b, true); b.tx = pk.x; b.ty = pk.y;
+  if (b.wild && b.fl) _gwb4Off(b); else { b.state = 'flee'; b.fleeT = 2; const pk = _gwBugPick(b, true); b.tx = pk.x; b.ty = pk.y; }
   gardenMessage('It got away.');
 }
 /** It is yours (and, in a live garden, the host said so): into your bag, held up. */

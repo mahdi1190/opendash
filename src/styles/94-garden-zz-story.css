@@ -2,7 +2,7 @@
    THE UNDERSTORY: scenes, paper cards, the little stage, the Seed Wall, the lamp held low. Wood, paper, twine, lamplight.
    One paper and one ink for all of it, in light and dark themes alike: it is a thing in the world, not a window of the app.
    ============================================================ */
-.us-scene, .us-cardwrap, .us-wall { --us-paper: #f3e8cb; --us-paper2: #e8d8af; --us-ink: #33261b; --us-ink2: #6b5643; --us-wood: #7a4d2c; --us-wood2: #57341d; --us-lamp: #ffd77a; --us-red: #a5413a; --us-green: #4c6b3c; color: var(--us-ink); font-family: inherit; }
+.us-scene, .us-cardwrap, .us-wall, .us-watch { --us-paper: #f3e8cb; --us-paper2: #e8d8af; --us-ink: #33261b; --us-ink2: #6b5643; --us-wood: #7a4d2c; --us-wood2: #57341d; --us-lamp: #ffd77a; --us-red: #a5413a; --us-green: #4c6b3c; color: var(--us-ink); font-family: inherit; }
 .us-btn { font: inherit; font-weight: 600; font-size: clamp(14px, .3vw + 12px, 19px); line-height: 1.25; color: var(--us-ink); background: linear-gradient(#fbf2d9, #ecdcb3); border: 1.5px solid #6b4a2c; border-radius: 11px 9px 12px 8px; padding: .6em 1em; min-height: 42px; cursor: pointer; box-shadow: 0 2px 0 #6b4a2c, 0 5px 12px rgb(20 10 4 / .22); transition: transform .12s, box-shadow .12s, filter .15s; }
 .us-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
 .us-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #6b4a2c, 0 2px 5px rgb(20 10 4 / .25); }
@@ -164,3 +164,14 @@ body > .us-cardwrap, body > .us-wall, body > .us-scene { position: fixed; z-inde
   .us-card { padding: 1.3em 1.2em; } .us-theatre { width: 96vw; } .us-support dl { grid-template-columns: 1fr; gap: .1em; } .us-support dd { margin-bottom: .5em; }
 }
 @media (prefers-reduced-motion: reduce) { .us-scene *, .us-cardwrap *, .us-wall * { animation: none !important; transition-duration: .01s !important; } }
+
+/* ---------- a scene for everybody here: the wait for a friend, who chose, a choice made together, asking to skip, "Watch with ..." ---------- */
+.us-scene.is-held > .us-shade { opacity: .9; }
+.us-by { display: block; margin-top: .3em; font-size: .78em; font-weight: 700; opacity: .85; } .us-by:empty { display: none; }
+.us-btn.is-picked { outline: 3px solid #f0c04a; outline-offset: 2px; }
+.us-due { position: absolute; z-index: 6; left: 50%; bottom: clamp(8px, 2.4vh, 34px); transform: translateX(-50%); margin: 0; padding: .4em 1em .6em; color: #fff3d8; background: rgb(30 22 14 / .78); border-radius: 10px; font-size: clamp(14px, .3vw + 12px, 19px); text-align: center; }
+.us-due i { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: #f0c04a; transform-origin: 0 0; animation: us-run var(--due, 10s) linear forwards; }
+.us-chip { position: absolute; z-index: 8; left: 50%; top: clamp(34px, 7.6vh, 100px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; max-width: min(44em, 78vw); padding: .5em 1em; color: #fff3d8; background: rgb(30 22 14 / .82); border-radius: 12px; font-size: clamp(14px, .3vw + 12px, 19px); }
+.us-watch { position: absolute; z-index: 60; left: 50%; bottom: clamp(96px, 17vh, 210px); transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; max-width: min(46em, 90vw); padding: .8em 1.1em; color: var(--us-ink, #33261a); background: var(--us-paper, #fbf2d9); border: 2px solid #4a3423; border-radius: 16px 13px 17px 12px; box-shadow: 0 8px 26px rgb(20 10 4 / .34); font-size: clamp(15px, .35vw + 12px, 20px); }
+.us-watch kbd { display: inline-block; min-width: 1.5em; margin-right: .55em; padding: .05em .35em; text-align: center; font: inherit; font-weight: 800; color: #2c421d; background: #fffaf0; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { .us-due i { animation: none; } }

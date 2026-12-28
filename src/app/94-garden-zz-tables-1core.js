@@ -208,7 +208,7 @@ function _gtOver(T) {
   for (const p of r.win) { const q = T.seats[T.order[p]], k = q && (q.n || 'w' + q.w); if (k) T.wins[k] = (T.wins[k] || 0) + 1; }
   const f = T.order.map((s, p) => [T.seats[s], p]).filter(([q]) => q && q.n); if (f.length) { const [q, p] = f[Math.floor(Math.random() * f.length)]; _gtTalk(T, q.n, !r.win.length ? 'draw' : r.win.includes(p) ? 'win' : 'lose'); }
   // the folk you played like you a little more, once a day each (your own garden's folk)
-  if (T.seats.some(q => q && q.w === 0) && f.length && !gpVisiting()) { try { const W = _wdG(), day = _wdToday(); for (const [q] of f) if (W['gt.' + q.n] !== day) { W['gt.' + q.n] = day; _wkAdd(q.n, 1); } _wdSave(); } catch (e) { /* friendship is a nicety here */ } }
+  if (T.seats.some(q => q && q.w === (typeof _glv !== 'undefined' && gpVisiting() ? _glv.w : 0)) && f.length && coHere()) { try { const W = _wdG(), day = _wdToday(); for (const [q] of f) if (W['gt.' + q.n] !== day) { W['gt.' + q.n] = day; _wkAdd(q.n, 1); } _wdSave(); } catch (e) { /* friendship is a nicety here */ } }
   return true;
 }
 /** One move, whoever's: false when it is not their go or not a move. */

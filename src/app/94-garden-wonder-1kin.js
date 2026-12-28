@@ -273,7 +273,7 @@ const WK_HEART_LINES = Object.freeze({
 function _wkFacts(F, m) {
   F.heart = wdKinHeart(F.id);
   if (typeof valeYearFacts === 'function') { try { valeYearFacts(F, m); } catch (e) { /* a plain day */ } }   // (folk3: F.weekday, F.fest)
-  try { F.fog = typeof wdTaleFog === 'function' && wdTaleFog(m); } catch (e) { F.fog = false; }
+  try { F.fog = typeof wdTaleFog === 'function' && (typeof gardenFog === 'function' ? gardenFog(m) > .3 : wdTaleFog(m)); } catch (e) { F.fog = false; }
   try {
     const g = _gdG(), today = m.today, recent = (d) => d && _wdDaysBetween(d, today) <= 1;
     let fish = null, bug = null;

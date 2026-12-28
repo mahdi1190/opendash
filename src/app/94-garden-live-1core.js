@@ -26,6 +26,8 @@ const _GLL_WAS = (() => {
     return n && n.type === 'reload' ? was : '';
   } catch (e) { return ''; }
 })();
+/* That goodbye does get lost now and then, and a friend was told "live" for the seven seconds this page took to load. So the new page says it for the old one, first of all. */
+if (_GLL_WAS) { try { fetch('/api/garden-live/here', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_WAS }) }).catch(() => {}); } catch (e) { /* it is said again when it hosts */ } }
 function _gllNewId() { return Math.floor(Date.now()).toString(36).slice(-7) + Math.floor(Math.random() * 2176782336).toString(36);  /* clock-ok: only unique */ }
 function _gllApi(path, body, opts) { return _gscApi(path, body, opts); }
 /**
@@ -201,7 +203,7 @@ function _gllWalkVia(A, turns, x, y) { const then = A.then; _gllWalkTo(A, x, y, 
 /** Keys and holding send a walk as it goes, a place at a time: the figure takes each at the pace they come in, so it neither arrives early and stands nor falls behind. A destination (a click) walks at the walker's own speed. */
 function _gllGoPace(A, ev) {
   const t = Date.now(), gap = t - (A.goAt || 0), W = GARDEN_WORLD;   // clock-ok: how fast the places come
-  A.goAt = t; A.goGap = gap; A.pace = 0;
+  A.goAt = t; A.goGap = gap; A.pace = 0; A.near = gap < 400 && !ev.r;   // (places that come as they go: this one is followed closely)
   if (gap >= 1400 || ev.r) return;
   const v = Math.hypot((ev.x - A.x) * W.cellW, (ev.y - A.y) * W.cellH) / (Math.max(gap, gap < 180 ? 130 : 200) / 1000);   // (places that come ten a second are followed about an eighth of a second behind, which evens out late ones)
   A.pace = Math.max(70, Math.min(GL_ACT_RUN * 1.1, A.lastPace ? (A.lastPace + v) / 2 : v));
@@ -218,6 +220,7 @@ function _gllStep(A, dt, quiet) {
     let rem = d;
     if (A.way && A.way.length) { let ax = A.tx, ay = A.ty; for (const p of A.way) { rem += Math.hypot((p[0] - ax) * W.cellW, (p[1] - ay) * W.cellH); ax = p[0]; ay = p[1]; } }
     let step = (A.pace || ((A.gait === 'r' || A.gait === 'w' ? A.gait === 'r' && rem > 90 : rem > 170) ? GL_ACT_RUN : GL_ACT_SPEED)) * dt * (A.sneakUntil > Date.now() ? 0.45 : 1);   // clock-ok: a creep   (move360: the gait they said, as their own feet chose it)
+    if (A.near && rem > 60) step = Math.max(step, rem * Math.min(.5, dt * 3));   // (faster than feet, a sledge or a glide: never left further behind than a third of a second)
     // A route turn uses only its distance, leaving the rest of this frame
     // for the next segment. Keep the existing small arrival tolerance.
     while (A.tx != null) {
@@ -364,7 +367,8 @@ function _gllTip(box, text, ev) {
 function _gllByLine(kind, name) { return name ? (kind === 'p' ? `Planted by ${name}` : `Placed by ${name}`) : ''; }
 /* ---------- what the server knows ---------- */
 function gardenLiveLoad(force) {
-  if (_gll.loading) return _gll.loading;
+  // (asked for anew while an older answer is on its way: that one was put together before whatever you are asking about, so one more follows it)
+  if (_gll.loading) { if (!force) return _gll.loading; const next = () => { _gll.again = null; return gardenLiveLoad(true); }; return _gll.again || (_gll.again = _gll.loading.then(next, next)); }
   if (!force && _gll.view && Date.now() - _gll.viewAt < 15000) return Promise.resolve(_gll.view);   // clock-ok: a cache age
   _gll.loading = _gllApi('/api/garden-live').then((d) => { _gll.view = d; _gll.viewAt = Date.now(); _gllApplyPosts(); if (_gll.role === 'visit' && typeof _gdvTouch === 'function') _gdvTouch(); return d; }).finally(() => { _gll.loading = null; });   // clock-ok: a cache age
   return _gll.loading;
@@ -455,9 +459,9 @@ function gardenLiveStreamBack() {
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
     gardenLiveLoad(true).then((d) => {
-      const L = (d && d.host && d.host.people) || [], keep = new Set(L.map(p => p.w));
-      for (const p of L) _glhEvent({ k: 'join', again: true, ...p });
-      for (const w of [..._gll.actors.keys()]) if (!keep.has(w)) _glhEvent({ k: 'leave', w, why: 'left' });
+      const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f);
+      _glhPeople(L);
+      for (const p of L) if (had.includes(p.w + p.f)) _glhEvent({ k: 'join', again: true, ...p });   // (those who were here all along: the whole garden again)
     }).catch(() => {});
   }
 }

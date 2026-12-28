@@ -65,13 +65,14 @@ function gardenTideChest(w) {
   return _gts.chest;
 }
 function _gtsChestKey(day) { return (_gtcVisit() ? 'tdh.' + _gtcFriendTag() + '.' : 'tdh.') + day; }
+coFindOn('tdb.', { k: 'rc', ttl: () => 86400, own: (k) => 'tdbv.' + _gtcFriendTag() + '.' + k.slice(4) });
 function _gtsBottleKey(day) { return (_gtcVisit() ? 'tdbv.' + _gtcFriendTag() + '.' : 'tdb.') + day; }
 /** Rows for the prompt: the chest to haul, the bottle to open (at low water, after a storm). */
 function gardenTideStormRows(px, py, T) {
   const out = [], C = gardenTideChest(T.w); if (!C) return out;
   const g = _gdG(), c = C.chest, b = C.bottle;
   if (c && !g.led[_gtsChestKey(c.day)] && c.h > T.line + 2 && Math.hypot(c.x - px, (c.y - py) * 1.3) <= 2) out.push({ key: 'tide:c:' + c.day, act: 'heave', tide: { kind: 'chest', day: c.day }, words: 'Haul the chest up the beach', name: 'the sea chest', x: c.x, y: c.y, stand: gardenTideStandFree([{ x: c.x, y: c.y + .95 }, { x: c.x - .7, y: c.y + .82 }, { x: c.x + .7, y: c.y + .82 }, { x: c.x - 1.2, y: c.y + .5 }, { x: c.x + 1.2, y: c.y + .5 }], px, py), pri: .7 });
-  if (b && !g.led[_gtsBottleKey(b.day)] && b.h > T.line + 2 && Math.hypot(b.x - px, (b.y - py) * 1.3) <= 1.7) out.push({ key: 'tide:b:' + b.day, act: 'scoop', tide: { kind: 'bottle', day: b.day }, words: 'Pick up the bottle', name: 'a bottle', x: b.x, y: b.y, stand: { x: b.x, y: b.y + .12 }, pri: .65 });
+  if (b && !coFound('tdb.' + b.day, () => !!g.led[_gtsBottleKey(b.day)]) && b.h > T.line + 2 && Math.hypot(b.x - px, (b.y - py) * 1.3) <= 1.7) out.push({ key: 'tide:b:' + b.day, act: 'scoop', tide: { kind: 'bottle', day: b.day }, words: 'Pick up the bottle', name: 'a bottle', x: b.x, y: b.y, stand: { x: b.x, y: b.y + .12 }, pri: .65 });
   return out;
 }
 function gardenTideStormRun(spot) {
@@ -92,6 +93,7 @@ function _gtsBottle(day) {
   let rec = null; try { const left = (typeof GARDEN_RECIPES !== 'undefined' ? GARDEN_RECIPES : []).filter(q => q.learn && q.learn.bottle && !(m.wallet.items['recipe:' + q.id] > 0)); if (left.length) rec = left[Math.floor(r() * left.length)]; } catch (e) { rec = null; }
   g.led[key] = { d: m.today, k: 'rc', i: rec ? { ['recipe:' + rec.id]: 1 } : {}, c: rec ? 0 : 10, x: 2, n: 1 };
   _gdSave();
+  coFind('tdb.' + day, key, { i: g.led[key].i, c: g.led[key].c, x: 2 });
   if (rec) _gdEmit('recipe', { ids: [rec.id], bottle: 1 });
   try { gardenMessage('A message in a bottle. ' + line + (rec ? ' Inside: a recipe for ' + rec.name.toLowerCase() + '.' : ' Inside: ten coins, a bit damp.'), { icon: 'mail', ms: 9000 }); } catch (e) { /* fine */ }
 }

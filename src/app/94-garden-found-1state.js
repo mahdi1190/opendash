@@ -64,17 +64,19 @@ function _foSend(send, ops) {   // a few at a time: 4 messages a second at most
 /** Rows as few 'many' ops. */
 function _foPack(L) { const out = []; let cur = [], n = 0; for (const q of L) { const l = JSON.stringify(q).length + 1; if (cur.length && (n + l > 2100 || cur.length >= 110)) { out.push({ o: 'many', t: JSON.stringify(cur) }); cur = []; n = 0; } cur.push(q); n += l; } if (cur.length) out.push({ o: 'many', t: JSON.stringify(cur) }); return out; }
 function _foHosting() { return typeof _gll !== 'undefined' && _gll.role === 'host' && _gll.actors.size > 0; }
-function _foTell(k) { if (!_foHosting()) return; _fo.out.set(k, 1); if (!_fo.outT) _fo.outT = setTimeout(_foFlush, 280); }
-function _foFlush() { _fo.outT = 0; const L = [..._fo.out.keys()].map(k => { const v = foGet(k); return [k, v === undefined ? null : v]; }); _fo.out.clear(); if (typeof _glhSend !== 'function' || !L.length) return; const ops = _foPack(L); for (const g of _usGuests()) _foSend((b) => _glhSend(g.f, 'fo', b), ops); }
+function _foTell(k) { if (!_foHosting()) return; _fo.out.set(k, 1); if (!_fo.outT) _fo.outT = setTimeout(_foFlush, Math.max(12, 280 - (performance.now() - (_fo.outAt || -999)))); }   // the first change goes at once, a run of them together
+function _foFlush() { _fo.outT = 0; _fo.outAt = performance.now(); const L = [..._fo.out.keys()].map(k => { const v = foGet(k); return [k, v === undefined ? null : v]; }); _fo.out.clear(); if (typeof _glhSend !== 'function' || !L.length) return; const ops = _foPack(L); for (const g of _usGuests()) _foSend((b) => _glhSend(g.f, 'fo', b), ops); }
 /** Everything, to somebody who has just come in: what is near them first. */
-function _foTellAll(f) { const at = typeof _gw !== 'undefined' ? [_gw.px * 100, _gw.py * 100] : [0, 0], far = ([k, v]) => { const o = k[0] === 't' ? foThing(v) : k[0] === 'h' ? v : null; return o ? 10 + Math.hypot(o.x - at[0], o.y - at[1]) / 1e4 : 't'.includes(k[0]) ? 99 : 0; }; const L = [...foRows()].map(q => [far(q), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); _foSend((b) => _glhSend(f, 'fo', b), [{ o: 'fresh' }, ..._foPack(L), { o: 'ready' }]); }
+function _foTellAll(f) { const at = typeof _gw !== 'undefined' ? [_gw.px * 100, _gw.py * 100] : [0, 0], far = ([k, v]) => { const o = k[0] === 't' ? foThing(v) : k[0] === 'h' ? v : null; return o ? 10 + Math.hypot(o.x - at[0], o.y - at[1]) / 1e4 : 't'.includes(k[0]) ? 99 : 0; }; const L = [...foRows()].map(q => [far(q), q]).sort((a, b) => a[0] - b[0]).map(q => q[1]); _foSend((b) => _glhSend(f, 'fo', b), [{ o: 'fresh' }, ..._foPack(L), { o: 'ready', t: 'sum' }]); }
+/** What there is, in a few letters: the same for both when both have the same. */
+function _foSum() { let h = 0, n = 0; for (const [k, v] of foRows()) { const s = k + JSON.stringify(v); let a = 7; for (let i = 0; i < s.length; i++) a = Math.imul(a, 31) + s.charCodeAt(i) | 0; h = h + a | 0; n++; } return n + '.' + (h >>> 0).toString(36); }
 function _foAsk(L, w) { if (typeof _glvSend !== 'function') return; const id = foUid('a'); _fo.wait.set(id, w); if (_fo.wait.size > 200) _fo.wait.delete(_fo.wait.keys().next().value); const ops = _foPack(L); ops.forEach(o => { o.b = id; }); _foSend((b) => _glvSend('fo', b), ops); }
 function foDo(verb, o) { const op = foOpClean({ o: 'do', k: verb, t: JSON.stringify(o || {}) }, true); if (!op) { console.warn('[found] not an ask:', verb, o); return false; } const r = _foRole(); if (r === 'own') { _foVerb(op, 'host', ''); return true; } if (r === 'guest' && typeof _glvSend === 'function') { _foSend((b) => _glvSend('fo', b), [op]); return true; } return false; }
 function _foVerb(op, tag, fid) { const f = _fo.verbs[op.k]; if (f) { try { f(JSON.parse(op.t || '{}'), tag, fid); } catch (e) { console.error('[found]', e); } } }
 function foSay(fid, text, icon) { if (!text) return; if (fid) { try { const r = _glhSend(fid, 'fo', { ops: [{ o: 'said', t: foText(text, 200), k: icon || 'message-circle' }] }); if (r && r.catch) r.catch(() => {}); } catch (e) { /* gone home */ } } else gardenToast(text, { icon: icon || 'message-circle', timeout: Math.max(4500, text.length * 70) }); }
 function _foHostIn(ev) {
   const tag = usTag(ev.f); for (const q of Array.isArray(ev.ops) ? ev.ops.slice(0, FO_OPS_MAX) : []) {
-    const c = foOpClean(q, true); if (!c) continue; if (c.o === 'hi') { _foTellAll(ev.f); continue; } if (c.o === 'do') { _foVerb(c, tag, ev.f); continue; }
+    const c = foOpClean(q, true); if (!c) continue; if (c.o === 'hi') { if (!c.t || (!_fo.out.size && performance.now() - (_fo.outAt || 0) > 3000 && c.t !== _foSum())) _foTellAll(ev.f); continue; } if (c.o === 'do') { _foVerb(c, tag, ev.f); continue; }
     const L = c.o === 'many' ? JSON.parse(c.t) : [[c.k, c.o === 'del' ? null : JSON.parse(c.t)]], why = foCan(L); if (why) { const ops = [{ o: 'no', b: c.b || '', t: why }].map(x => { if (!x.b) delete x.b; return x; }).concat(_foPack(L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]))); _foSend((b) => _glhSend(ev.f, 'fo', b), ops); continue; }
     _foPutAll(L);
   }
@@ -82,15 +84,17 @@ function _foHostIn(ev) {
 function _foGuestIn(ev) {
   if (_foRole() !== 'guest') return; if (!_fo.W) _fo.W = new Map();
   for (const q of Array.isArray(ev.ops) ? ev.ops.slice(0, FO_OPS_MAX) : []) {
-    const c = foOpClean(q, false); if (!c) continue; if (c.o === 'fresh') { _fo.W = new Map(); _fo.un.length = _fo.re.length = 0; _foChanged('*'); } else if (c.o === 'row') { _foRaw(c.k, JSON.parse(c.t)); _foChanged([c.k]); } else if (c.o === 'del') { _foRaw(c.k, null); _foChanged([c.k]); }
+    const c = foOpClean(q, false); if (!c) continue; if (c.o === 'ready') { _fo.got = performance.now(); _fo.sums = c.t === 'sum'; continue; } _fo.inAt = performance.now(); if (c.o === 'fresh') { if (_fo.got) _fo.fix++; _fo.W = new Map(); _fo.un.length = _fo.re.length = 0; _foChanged('*'); } else if (c.o === 'row') { _foRaw(c.k, JSON.parse(c.t)); _foChanged([c.k]); } else if (c.o === 'del') { _foRaw(c.k, null); _foChanged([c.k]); }
     else if (c.o === 'many') { const L = JSON.parse(c.t); for (const [k, v] of L) _foRaw(k, v); _foChanged(L.map(x => x[0])); } else if (c.o === 'said') gardenToast(c.t, { icon: c.k || 'message-circle', timeout: 6000 });
     else if (c.o === 'no') { const w = _fo.wait.get(c.b); _fo.wait.delete(c.b); if (w && w.cost) _foPurse(w.cost); gardenToast(c.t || 'That did not work.', { icon: 'undo-2' }); const i = w && w.step ? _fo.un.indexOf(w.step) : -1; if (i >= 0) _fo.un.splice(i, 1); }
   }
 }
 /** Now and then: have we just come to somebody's garden, or home again? */
 function _foTick() {
-  const r = _foRole(), f = r === 'guest' ? String(_glv.fid || 'x') + '|' + (_glv.gen || 0) : r; if (f !== _fo.hiFor) { _fo.hiFor = f; _fo.W = new Map(); _fo.R = null; _fo.un.length = _fo.re.length = 0; _foChanged('*'); if (r === 'guest') _fo.hiAt = 0; }
-  if (r === 'guest' && !_fo.hiAt) { _fo.hiAt = 1; _foSend((b) => _glvSend('fo', b), [{ o: 'hi' }]); } else if (r === 'own') foRows();
+  const r = _foRole(), f = r === 'guest' ? String(_glv.fid || 'x') + '|' + (_glv.gen || 0) : r; if (f !== _fo.hiFor) { _fo.hiFor = f; _fo.W = new Map(); _fo.R = null; _fo.un.length = _fo.re.length = 0; _foChanged('*'); if (r === 'guest') { _fo.hiAt = _fo.got = _fo.fix = 0; } }
+  if (r === 'own') { foRows(); return; } if (r !== 'guest' || _glv.state !== 'live') return; const now = performance.now(), ask = (o) => { _fo.hiAt = now; _foSend((b) => _glvSend('fo', b), [o]); };
+  if (!_fo.got) { if (!_fo.hiAt || now - Math.max(_fo.hiAt, _fo.inAt || 0) > 2500) ask({ o: 'hi' }); return; }   // asked again until all of it has come: a word said while the door is still opening may be lost
+  if (_fo.sums && _fo.fix < 3 && now - _fo.hiAt > 20000 && now - (_fo.inAt || 0) > 5000) { if ((_fo.inAt || 0) < _fo.hiAt) _fo.fix = 0; ask({ o: 'hi', t: _foSum() }); }   // and now and then: is it still the same for both? (the host answers only if not)
 }
 {
   let on = false; const start = () => {

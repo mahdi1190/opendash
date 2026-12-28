@@ -19,7 +19,35 @@ const _GLH_SEEN_KEY = 'opendash.gardenLive.seen.v1';
 function _glhSend(to, k, body) { return _gllPipe('/api/garden-live/host', { to, k, body, tab: _GLL_TAB }); }
 function _glhIsLegacyWorld() { return typeof gardenWorldIsLegacy === 'function' && gardenWorldIsLegacy(); }
 function _glhAmbientClock() { const native = window.GardenNative, light = native && native.active() && native.lighting(), clock = light && light.ambientClock ? light.ambientClock() : null; return clock || (typeof gardenTravellerAmbientClock === 'function' ? gardenTravellerAmbientClock() : null); }
-function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, ...(_GLL_WAS ? { was: _GLL_WAS } : {}), hidden: typeof document !== 'undefined' && !!document.hidden }; }
+function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, ...(_GLL_WAS ? { was: _GLL_WAS } : {}), hidden: typeof document !== 'undefined' && !!document.hidden, sees: _glhSeen() }; }
+/** The visitors this page has in it: the server tells each of them whether they are seen (gl:ping p). */
+function _glhSeen() { const l = []; for (const A of _gll.actors.values()) if (A.f && A.w > 0) l.push(A.w); return l; }
+function _glhSeenSay() { clearTimeout(_glh.seenT); _glh.seenT = setTimeout(() => { if (_glh.on) _gllApi('/api/garden-live/here', _glhHereBody(true)).catch(() => {}); }, 60); }
+/**
+ * Who is here, as the server has it. The page used to hear of each person once, when they came; a page that was loading again at that moment (or whose stream was down) never had them,
+ * while their own screen said live. Now the list is compared again and again (event 'list', every beat, the first word of a new stream) and put right.
+ */
+function _glhPeople(list) {
+  if (!_glh.on || !Array.isArray(list)) return;
+  const t = Date.now(), has = new Set(); let put = false;   // clock-ok: spacing
+  for (const p of list) {
+    has.add(p.w);
+    const A = _gll.actors.get(p.w);
+    if (A && A.f === p.f) continue;
+    if (A) _glhEvent({ k: 'leave', w: p.w, why: 'left' });
+    try { _glhEvent({ k: 'join', again: true, ...p }); put = true; } catch (e) { console.error('[garden-live]', e); }
+  }
+  for (const [w, A] of [..._gll.actors]) if (A.f && !has.has(w) && t - (A.inAt || 0) > 4000) { _glhEvent({ k: 'leave', w, why: 'left' }); put = true; }
+  if (put) _glhSeenSay();
+}
+/** The short list ([slot, friend, really there]), every few seconds: the whole one is asked for only when it differs from what is on screen. */
+function _glhListIn(l) {
+  if (!_glh.on || !Array.isArray(l)) return;
+  let same = true; const has = new Set();
+  for (const [w, f, on] of l) { has.add(w); const A = _gll.actors.get(w); if (!A || A.f !== f) { same = false; continue; } const off = on ? 0 : A.offAt || Date.now(); if (!!off !== !!A.offAt) { A.offAt = off; if (typeof _glyPaint === 'function') _glyPaint(true); } }   // clock-ok: how long they have been away
+  for (const [w, A] of _gll.actors) if (A.f && !has.has(w)) same = false;
+  if (!same) gardenLiveLoad(true).then((d) => _glhPeople(d && d.host && d.host.people)).then(_glhHud).catch(() => {});
+}
 /** What this friend may do here, as the server reads it (lib/friends/live.mjs permOf): full co-op for a friend you made yourself, unless you sent them home; a group-made friend keeps the group rule, and so does one this page does not know (the narrower rule, never the wider one). */
 function _glhPerm(fid) {
   const v = _gll.view, p = v && v.perms && v.perms[fid];
@@ -77,7 +105,7 @@ function _glhStart() {
   _glhOldDrops();
   if (typeof _gltHostStart === 'function') _gltHostStart();
   try { _glh.seenAt = Number(localStorage.getItem(_GLH_SEEN_KEY)) || 0; } catch (e) { _glh.seenAt = 0; }
-  gardenLiveLoad(true).then((d) => { for (const p of (d && d.host && d.host.people) || []) _glhEvent({ k: 'join', again: true, ...p }); _glhHud(); _glhFlushPosts(); _glhQueueRun(d); }).catch(() => {});
+  gardenLiveLoad(true).then((d) => { _glhPeople(d && d.host && d.host.people); _glhHud(); _glhFlushPosts(); _glhQueueRun(d); }).catch(() => {});
   clearInterval(_glh.beatT);
   _glh.beatAt = Date.now();   // clock-ok: spacing
   _glh.beatT = setInterval(_glhBeat, 30000);
@@ -94,7 +122,7 @@ function _glhBeat() {
   if (!_glh.on) return;
   _glh.beatAt = Date.now();   // clock-ok: spacing
   if (typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') { gardenLiveHostGone(); return; }
-  _gllApi('/api/garden-live/here', _glhHereBody(true)).then((d) => { if (d && d.lead === false && _glh.on) { gardenLiveHostGone(); _glhClaim(); } }).catch(() => {});
+  _gllApi('/api/garden-live/here', _glhHereBody(true)).then((d) => { if (d && d.lead === false && _glh.on) { gardenLiveHostGone(); _glhClaim(); } else if (d && d.lead && d.host) _glhPeople(d.host.people); }).catch(() => {});
   _glhDiffSoon(0);
 }
 /** This tab is on your garden, and another one is hosting it. */
@@ -214,7 +242,8 @@ function _glhAdd(ev) {
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); A.f = ev.f; _gll.actors.set(ev.w, A); }
   else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
-  A.f = ev.f;
+  A.f = ev.f; A.offAt = 0;
+  if (!A.inAt) { A.inAt = Date.now(); _glhSeenSay(); }   // clock-ok: spacing. (and they hear that this page has them)
   if (typeof _gfs !== 'undefined') { _gfs.dirty = true; _gfs.forceTell = true; _gfs.sentAt = 0; }   // (whoever has just come in is told about the fish now, not at the next quiet beat)
   if (!_glh.sprites.has(ev.w) && typeof gardenWorldAdd === 'function') _glh.sprites.set(ev.w, _gllSprite(A, () => _glhPersonMenu(A)));
   _glhQuickSoon();   // (the Say button shows while somebody is here)
@@ -271,6 +300,7 @@ function _glhEvent(ev) {
       const A = _gll.actors.get(ev.w); if (!A) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
+      else if (ev.c === 'do' && typeof gardenBothHeard === 'function' && gardenBothHeard(A, ev)) return;   // a hug, a dance, two mugs (94-garden-zzz-now-3both.js)
       else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === 0 ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === 0 && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_gw.svg, A.x + 0.35, A.y - 1.4, '✋', ''); }
       else if (ev.c === 'do' && (ev.e === 'hand' || ev.e === 'unfollow')) gardenHandsHeard(A, ev);
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === 0) _gllFloat(_gw.svg, A.x, A.y - 1.4, '🚶', A.n);
@@ -282,6 +312,7 @@ function _glhEvent(ev) {
     case 'dg': { const A = _gll.actors.get(ev.w); if (A && typeof gartActDoingIn === 'function') gartActDoingIn(A, ev); return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'do': _glhIntent(Object.assign({}, ev, { k: ev.ik })); return;
     case 'queue': clearTimeout(_glh.queueT); _glh.queueT = setTimeout(() => { gardenLiveLoad(true).then(_glhQueueRun).catch(() => {}); }, 300); return;
+    case 'list': _glhListIn(ev.l); return;
     case 'knock': case 'host': case 'road': case 'budget': if (ev.note && _gll.view) _gll.view.host = Object.assign(_gll.view.host || {}, { note: ev.note }); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
     default:
   }
@@ -917,7 +948,7 @@ function _glhHud() {
   if (unseen || knocks.length || asks.length) b.appendChild(_gsvEl('i', 'gll-dot'));
   hud.appendChild(b);
   if (typeof gardenContestHostBtn === 'function') gardenContestHostBtn(hud);
-  for (const A of people.slice(0, 7)) { const p = _gsvEl('span', 'gll-person', A.n.slice(0, 1).toUpperCase()); p.title = A.n; hud.appendChild(p); }
+  for (const A of people.slice(0, 7)) { const p = _gsvEl('span', 'gll-person', A.n.slice(0, 1).toUpperCase()); p.title = A.n; if (A.offAt) p.style.opacity = '.45'; hud.appendChild(p); }
   // someone at the gate (only a friend you sent home, or one a group made): one tap lets them in to play together
   for (const id of knocks.slice(0, 3)) {
     const k = _gsvEl('div', 'gll-knock');

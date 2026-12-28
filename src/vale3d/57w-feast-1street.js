@@ -10,7 +10,7 @@ const { sin, cos, hypot, atan2, max, min, round } = Math, F = V.feast = { on: ne
 const app = (f, d) => { try { return f(); } catch (e) { return d; } }, H = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 13) >>> 0; };
 const GAP = { main: 7.5, street: 10, lane: 15 }, WIDE = 11;
 /** The month and day by the player's own clock; F.day ('12-24') overrides it. */
-const today = () => { if (F.day) return F.day; const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = () => { if (F.day) return F.day; return gardenDay().slice(5, 10); };
 F.midwinter = () => { const d = today(); return d >= '12-01' || d <= '01-06'; };
 
 /* ---------- where: in units ---------- */
@@ -29,9 +29,11 @@ function* slotsOf(P) {
   }
   /* one gathering place for each town: the widest, and free of houses and of everything that is in the way of feet */
   const best = new Map(); for (const s of P.spots || []) { if (s.kind !== 'gathering' && s.kind !== 'stage' || !(s.r >= 1.3)) continue; const at = s.at || [s.x, s.y], x = at[0], z = at[1] * ZS, t = s.town || ((P.lots || []).some(l => !l.town && hypot(l.poly[0][0] - x, l.poly[0][1] * ZS - z) < 15) ? 'city' : ''); if (!t) continue; const o = best.get(t); if (!o || s.r > o.r) best.set(t, { r: s.r, x, z, t }); }
-  for (const q of best.values()) { yield; let p = null; for (let r = 0; r < 3.4 && !p; r += .4) for (let a = 0; a < 6.28 && !p; a += r ? .5 : 9) { const x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (clear(x, z, 1.15)) p = [x, z]; } if (!p) continue; const id = 'fetree' + q.t; out.push({ k: 'tree', x: p[0], z: p[1], id, h: H(id), town: q.t, d: V.districtAt ? V.districtAt(p[0], p[1] / ZS) : '' }); for (const a of [.9, 4.1]) { const x = p[0] + sin(a) * 2.7, z = p[1] + cos(a) * 2.7; if (clear(x, z, .45)) { out.push({ k: 'fire', x, z, id: id + a, h: H(id + a), town: q.t, d: '' }); break; } } }
+  for (const q of best.values()) { yield; let p = null; for (let r = 0; r < 11 && !p; r += r < 3.4 ? .4 : .8) { if (r > 3) yield; for (let a = 0; a < 6.28 && !p; a += r ? r > 3.4 ? 1.6 / r : .5 : 9) { const x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (rails(x, z) > 4 && clear(x, z, 1.15)) p = [x, z]; } } if (!p) continue; const id = 'fetree' + q.t; out.push({ k: 'tree', x: p[0], z: p[1], id, h: H(id), town: q.t, d: V.districtAt ? V.districtAt(p[0], p[1] / ZS) : '' }); for (const a of [.9, 4.1]) { const x = p[0] + sin(a) * 2.7, z = p[1] + cos(a) * 2.7; if (rails(x, z) > 2.1 && clear(x, z, .45)) { out.push({ k: 'fire', x, z, id: id + a, h: H(id + a), town: q.t, d: '' }); break; } } }
   return out;
 }
+/** How far the nearest rails are, tram or train: a great tree's branches keep out of the way of what runs on them. */
+const rails = (x, z) => { const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = 99; for (const L of [M.tram && M.tram.line, M.rail && M.rail.line]) for (let i = 1; L && i < L.length; i++) { const ax = L[i - 1][0], az = L[i - 1][1] * ZS, bx = L[i][0] - ax, bz = L[i][1] * ZS - az, u = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1))); d = Math.min(d, hypot(ax + bx * u - x, az + bz * u - z)); } return d; };
 const clear = (x, z, r) => { for (let i = 0; i < 9; i++) { const a = i * .785, q = i === 8 ? 0 : r; if (V.cityAt(x + sin(a) * q, z + cos(a) * q)) return false; } return app(() => gardenPhysSolids(x, z, r, 0, V.stand(x, z / ZS, 0) + .3, []).filter(b => !b.feast).every(b => hypot(b.x - x, b.z - z) > r + (b.round || hypot(b.hx || 0, b.hz || 0) * .8)), true); };
 
 /* ---------- what: by season, day and how the quarter is doing ---------- */

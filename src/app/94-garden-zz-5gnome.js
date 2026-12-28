@@ -70,23 +70,23 @@ function _gtgnDraw(m) {
     for (let i = 0; i < 5; i++) {
       const v = drawn[i]; if (v == null) { gtgSprite('gn-g' + i, null); continue; }
       const P = _gtgnSpot(i), mine = v === seed % 9999 && here;
-      gtgSprite('gn-g' + i, { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: mine ? 'Your gnome' : 'A gnome', svg: gtgGnomeSvg(v, mine ? n : 0), onClick: () => wdTalk({ lines: [mine ? `Your gnome. It is staying for ${GTG_GN.days} days, and seems to be enjoying the view.` : 'Someone’s gnome. It has come to stay for a few days, and it is not telling you whose.'], bye: 'Leave it' }) });
+      gtgSprite('gn-g' + i, { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: mine ? 'Your gnome' : 'A gnome', svg: gtgGnomeSvg(v, mine ? n : 0), onClick: () => wdTalk({ own: 1, lines: [mine ? `Your gnome. It is staying for ${GTG_GN.days} days, and seems to be enjoying the view.` : 'Someone’s gnome. It has come to stay for a few days, and it is not telling you whose.'], bye: 'Leave it' }) });
     }
     if (!a && gtgFriendList().some(f => f.id === fid)) {   // it came along
       const x = _gtgnSpot(0).x + 1, y = _gtgnSpot(0).y;
-      gtgSprite('gn-me', { x, y, z: y, hit: 0.6, hitUp: 12, label: 'Your gnome came with you', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ lines: ['Your gnome came along. It would like to stay here a few days, if nobody minds.'], actions: [{ label: 'Leave it here', primary: true, run: () => { wdTalkClose(true); _gtgnLeave(fid, m); } }], bye: 'Not this time' }) });
+      gtgSprite('gn-me', { x, y, z: y, hit: 0.6, hitUp: 12, label: 'Your gnome came with you', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ own: 1, lines: ['Your gnome came along. It would like to stay here a few days, if nobody minds.'], actions: [{ label: 'Leave it here', primary: true, run: () => { wdTalkClose(true); _gtgnLeave(fid, m); } }], bye: 'Not this time' }) });
     } else gtgSprite('gn-me', null);
     return;
   }
   const away = a && a.at;
   const P = GTG_GN_AT;
-  gtgSprite('gn-me', away ? { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 8, label: 'An empty plinth', svg: GART.P('#000000', GART.ell(0, 1, 9, 2.6), 0.2) + GART.P('#a8a498', GART.rrect(-7, -5, 14, 5, 1)), onClick: () => wdTalk({ lines: [`A clean patch and a note: gone to ${_gscFirst(a.at)}’s. Back in ${Math.max(1, GTG_GN.days - _wdDaysBetween(a.d, m.today))} day${GTG_GN.days - _wdDaysBetween(a.d, m.today) === 1 ? '' : 's'}.`], bye: 'Fair enough' }) }
-    : { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: 'Your gnome', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ lines: [n ? `Your gnome. It has been to ${n} garden${n === 1 ? '' : 's'}, and has the pennants to prove it.` : 'Your gnome. It has never been anywhere. Next time you visit a friend, it will come along, and you can leave it there.'], bye: 'Goodbye' }) });
+  gtgSprite('gn-me', away ? { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 8, label: 'An empty plinth', svg: GART.P('#000000', GART.ell(0, 1, 9, 2.6), 0.2) + GART.P('#a8a498', GART.rrect(-7, -5, 14, 5, 1)), onClick: () => wdTalk({ own: 1, lines: [`A clean patch and a note: gone to ${_gscFirst(a.at)}’s. Back in ${Math.max(1, GTG_GN.days - _wdDaysBetween(a.d, m.today))} day${GTG_GN.days - _wdDaysBetween(a.d, m.today) === 1 ? '' : 's'}.`], bye: 'Fair enough' }) }
+    : { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: 'Your gnome', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ own: 1, lines: [n ? `Your gnome. It has been to ${n} garden${n === 1 ? '' : 's'}, and has the pennants to prove it.` : 'Your gnome. It has never been anywhere. Next time you visit a friend, it will come along, and you can leave it there.'], bye: 'Goodbye' }) });
   const g = _gtgnGuests();
   for (let i = 0; i < 5; i++) {
     const f = g[i]; if (!f) { gtgSprite('gn-g' + i, null); continue; }
     const Q = _gtgnSpot(i), key = `tg-gh-${f.id}-${m.today.slice(0, 7)}`;
-    gtgSprite('gn-g' + i, { x: Q.x, y: Q.y, z: Q.y, hit: 0.6, hitUp: 12, label: `${f.name}’s gnome`, svg: gtgGnomeSvg(gardenHash('gn|' + f.id) >>> 0, Number(f.tg.gb) || 0), onClick: () => { const paid = gpGrant(key, { ticket: GTG_GN.hostTicket }); wdTalk({ lines: [`${f.name}’s gnome has come to stay. It says nothing, and looks at your garden as if it might buy it.${paid ? ` It had ${GTG_GN.hostTicket} tickets in its hat, which you may keep.` : ''}`], bye: 'Make yourself at home' }); } });
+    gtgSprite('gn-g' + i, { x: Q.x, y: Q.y, z: Q.y, hit: 0.6, hitUp: 12, label: `${f.name}’s gnome`, svg: gtgGnomeSvg(gardenHash('gn|' + f.id) >>> 0, Number(f.tg.gb) || 0), onClick: () => { const paid = gpGrant(key, { ticket: GTG_GN.hostTicket }); wdTalk({ own: 1, lines: [`${f.name}’s gnome has come to stay. It says nothing, and looks at your garden as if it might buy it.${paid ? ` It had ${GTG_GN.hostTicket} tickets in its hat, which you may keep.` : ''}`], bye: 'Make yourself at home' }); } });
   }
 }
 wdMod({ id: 'tg-gnome', visit: true, begin(m) { _gtgnDraw(m); }, painted(m) { _gtgnDraw(m); }, tick(m) { if (Math.floor(_wd.t) % 15 === 0) { _gtgnHomeTick(m); _gtgnDraw(m); } } });
@@ -116,12 +116,12 @@ function _gtgbDraw(m) {
     const B = rows[i];
     if (i >= rows.length) { gtgSprite('bt-' + i, null); return; }
     gtgSprite('bt-' + i, { x, y, z: y, hit: 0.9, hitUp: 2, label: 'A bottle in the water', svg: _gtgbSvg(), onClick: () => {
-      if (!B) { wdTalk({ lines: ['A bottle. It is not for you, and you leave it where it is.'], bye: 'Leave it' }); return; }
+      if (!B) { wdTalk({ own: 1, lines: ['A bottle. It is not for you, and you leave it where it is.'], bye: 'Leave it' }); return; }
       const W = _gtgW(); W[`tg.br.${B.fid}.${B.dn}`] = m.today; _gdSave();
       const paid = gpGrant(`tg-bt-${B.fid}-${B.dn}`, { 'mat:stone': 1 });
       gtgPublishSoon();
       const rd = typeof gardenTideBottleRead === 'function' ? gardenTideBottleRead(B, paid) : null;   // the whole note, what was tucked in, the bottle shelf (94-garden-tide-9bottle.js)
-      wdTalk({ lines: rd && rd.lines || [`A bottle from ${B.name}. It has been in the water ${GTG_BOTTLE.days} days.`, `"${GTG_BOTTLE_LINES[B.l]}"${paid ? `  A smooth stone was in the bottle with the note.` : ''}`], actions: [{ label: 'Send one back', primary: true, run: () => { wdTalkClose(true); gardenBottlePostOpen(B.fid); } }], bye: 'Keep it', onClose: () => _gtgbDraw(gardenHere()), closeQuiet: true });
+      wdTalk({ own: 1, lines: rd && rd.lines || [`A bottle from ${B.name}. It has been in the water ${GTG_BOTTLE.days} days.`, `"${GTG_BOTTLE_LINES[B.l]}"${paid ? `  A smooth stone was in the bottle with the note.` : ''}`], actions: [{ label: 'Send one back', primary: true, run: () => { wdTalkClose(true); gardenBottlePostOpen(B.fid); } }], bye: 'Keep it', onClose: () => _gtgbDraw(gardenHere()), closeQuiet: true });
       _gtgbDraw(gardenHere());
     } });
   });

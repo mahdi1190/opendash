@@ -9,15 +9,17 @@
    picked up and goes in your bag with the shore's own finds (shells, sea glass). Friends see you go under: one word in the message that says what you are doing (dg: h 'dv').
    By the depth of the water only: any lake, river or sea deep enough will do. The picture: src/vale3d/77e-dive.js.
    ============================================================ */
-const GSEA_DIVE = Object.freeze({ air: 18, least: 1.0, clear: 0.42, down: 1.05, up: 1.7, reach: 0.75, day: 8, cell: 5 });
+const GSEA_DIVE = Object.freeze({ air: 18, least: 0.78, clear: 0.42, down: 1.05, up: 1.7, reach: 0.75, day: 8, cell: 5 });
 const _gdiv = { down: false, d: 0, air: 1, t: 0, el: null, near: [], nearT: 0, dayKey: '', got: null };
 
 function _gdivBed(x, y) { try { const V = window.Vale3D; return V && V.height && V.waterY ? V.waterY(x, y) - V.height(x, y) : 0; } catch (e) { return 0; } }
+/** The nearest water deep enough to go under in, a few strokes off at most. */
+function _gdivDeeper(x, y) { for (let d = .5; d <= 4.5; d += .4) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d / .8; if (_gdivBed(X, Y) >= GSEA_DIVE.least + .06 && _ghtSwimFree(X, Y) && _ghtSwimFree((x + X) / 2, (y + Y) / 2)) return { x: X, y: Y }; } return null; }
 function gardenDiveDepth(F) { return F && !F.me ? F.diveD || 0 : _gdiv.d; }
 function gardenDive(down) {
   const S = typeof _ght !== 'undefined' && _ght.swim; if (!S || !S.on || S.out) return false;
   const on = down == null ? !_gdiv.down : !!down; if (on === _gdiv.down) return true;
-  if (on && _gdivBed(_gw.px, _gw.py) < GSEA_DIVE.least) { gardenToast('Too shallow to dive here. Swim out a little.'); return false; }
+  if (on && _gdivBed(_gw.px, _gw.py) < GSEA_DIVE.least) { const p = _gdivDeeper(_gw.px, _gw.py); if (p && gardenWalkToPoint(p, () => gardenDive(true), { radius: .3 })) return true; gardenToast('Too shallow to dive here.'); return false; }   // (by a bank or a quay: a stroke or two out to where it is deep enough, then down)
   if (on && _gdiv.air < 0.25) return false;
   _gdiv.down = on; try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
@@ -28,7 +30,7 @@ function gardenDive(down) {
 /* ---------- what lies on the bed ---------- */
 function _gdivGot() { const d = _gdToday(); if (_gdiv.dayKey !== d || !_gdiv.got) { const [k, l] = String(gpGet('dive.got', '') || '').split(':'); _gdiv.dayKey = d; _gdiv.got = new Set(k === d && l ? l.split(',') : []); } return _gdiv.got; }
 function gardenDiveFinds(x, y, r) {
-  const out = [], C = GSEA_DIVE.cell, day = _gdToday(), got = _gdivGot(); if (got.size >= GSEA_DIVE.day || typeof GARDEN_SHORE_FINDS === 'undefined') return out;
+  const out = [], C = GSEA_DIVE.cell, day = gardenDay(), got = _owAway() && _ow.ready ? new Set(coAll('fd').filter(q => q[0].startsWith('dv.' + day + '.')).map(q => q[0].slice(14))) : _gdivGot(); if (got.size >= GSEA_DIVE.day || typeof GARDEN_SHORE_FINDS === 'undefined') return out;
   const small = _gdivBed.L || (_gdivBed.L = GARDEN_SHORE_FINDS.filter(f => f.rar !== 'l' && /shell|glass/.test(f.what)));
   for (let j = Math.floor((y - r) / C); j <= Math.floor((y + r) / C); j++) for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) {
     const h = gardenHash('dive|' + day + '|' + i + '|' + j) >>> 0; if (h % 5 > 1) continue; const key = i.toString(36) + '.' + j.toString(36); if (got.has(key)) continue;
@@ -37,9 +39,10 @@ function gardenDiveFinds(x, y, r) {
   }
   return out;
 }
+coFindOn('dv.', { list: () => [..._gdivGot()].map(k => 'dv.' + _gdToday() + '.' + k), had: (k) => _gdivGot().has(k.slice(14)), give(k, own, E) { const q = k.slice(14), got = _gdivGot(); if (got.has(q)) return false; got.add(q); _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); if (Object.keys(E.i).length) _gdLed('tf', { i: E.i, n: 1 }); } });
 function _gdivPick(f) {
   const def = GARDEN_SHORE_FINDS.find(q => q.id === f.id), got = _gdivGot(); got.add(f.key); if (!def) return;
-  _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); _gdLed('tf', { i: { ['sh:' + f.id]: 1 }, n: 1 }); _gseaSaveQuiet();
+  _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); _gdLed('tf', { i: { ['sh:' + f.id]: 1 }, n: 1 }); coFind('dv.' + gardenDay() + '.' + f.key, null, { i: { ['sh:' + f.id]: 1 } }); _gseaSaveQuiet();
   try { gardenSfx('pick'); } catch (e) { /* quiet */ } gardenToast(def.name + ', from the bottom. ' + (def.line || '')); try { if (window.Vale3D && Vale3D.diveFound) Vale3D.diveFound(f); } catch (e) { /* no picture */ }
 }
 

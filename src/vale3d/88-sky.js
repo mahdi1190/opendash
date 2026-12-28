@@ -244,7 +244,7 @@ function before() {
   const F = S.scene.fog, plain = S.scene !== HOME.sc || V.underground || !SKY.mark || !F || Math.abs(F.color.r - SKY.mark.r) + Math.abs(F.color.g - SKY.mark.g) + Math.abs(F.color.b - SKY.mark.b) > 1e-4; U.uSkFog.value.w = plain ? 1 : 0; if (S.scene !== HOME.sc || !G.ready) return;
   const top = SKY.top(), on = !V.underground && !plain && top > -.055; SKY.seen = on; const c = S.camera, W = SKY.wet, hz = SKY.haze || 0;
   // how thick the air is: a clear day shows the far hills, rain and snow close in, dawn is milky
-  U.uSkFog.value.x = lerp(.0036, lerp(.0088, .0125, SKY.snow), W) * (1 + hz) * (1 + .25 * (SKY.night || 0)); U.uSkFog.value.y = lerp(.017, .007, W); U.uSkFog.value.z = 14;
+  U.uSkFog.value.x = lerp(.0036, lerp(.0088, .0125, SKY.snow), W) * (1 + hz) * (1 + .25 * (SKY.night || 0)); U.uSkFog.value.y = lerp(.017, .007, W) * (1 + (SKY.low || 0));   /* (a morning fog lies in the valleys, and a peak looks out over it) */ U.uSkFog.value.z = 14 - (SKY.near || 0);
   if (!plain) { const down = -(top - .02), hgt = Math.max(1, c.position.y + 4), reach = down > .02 ? hgt / Math.tan(down) * 1.25 : 1e4; F.far = clamp(reach, F.far, W > .7 ? 260 : 460); }
   for (const f of SKY.frames) f(on, top);
   D.dome.visible = on; D.stars.visible = on && U.uSkStar.value > .01; D.fall.visible = D.stars.visible && D.live; if (!on) return;
@@ -266,6 +266,6 @@ V.parts.push({ name: 'sky', build(S1) {
   G.ready = false; G.cn = 0; Q.mesh = null; HOME.sc = S1.scene; S1.camera.far = 1700; S1.camera.updateProjectionMatrix(); makeOnce(); V.setLight(V.hour == null ? 13 : V.hour, 0);
   D.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), domeMat()); D.dome.frustumCulled = false; D.dome.renderOrder = 1000; D.stars = starMesh(); D.fall = fallMesh(); for (const o of [D.dome, D.stars, D.fall]) { o.raycast = () => {}; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; S1.scene.add(o); }
   U.tSkA.value = G.cs[0].texture; U.tSkB.value = G.cs[0].texture; G.a = G.b = 0;
-}, frame(dt) { fallFrame(dt); const K = SKY.clock; if (K && K.shower && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 2 + Math.random() * 9; if (SKY.seen) SKY.meteor(); } else if (SKY.gazing && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 9 + Math.random() * 22; SKY.meteor(); } } });
+}, frame(dt) { fallFrame(dt); const K = SKY.clock; if (SKY.night > .6) { const n = Math.floor(gardenSeconds() / 3); if (n !== SKY.nextFall) { SKY.nextFall = n; if (coRand('meteor', n) < (K && K.shower ? .5 : .16)) { if (K && K.shower ? SKY.seen : SKY.gazing || SKY.seen) SKY.meteor({ seed: n, az: (coRand('maz', n) - .5) * 3.4, alt: .35 + coRand('malt', n) * .8 }); } } }   /* (one sky: the same star falls for both of you) */ } });
 V.beforeDraw = before;
 }
