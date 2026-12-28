@@ -60,12 +60,14 @@ function _gdigSquare(cx, cy, day) {
   if (r() < GDIG.chance) for (let i = 0; i < 14 && !out; i++) { const x = cx * N + Math.floor(r() * N), y = cy * N + Math.floor(r() * N); if (!_gdigGround(x, y) || !_gdigRoom(x, y)) continue; const kind = gardenSoilKind(x, y), L = GDIG_LOOKS[kind] || GDIG_LOOKS.loam; out = { key: cx.toString(36) + '-' + cy.toString(36), x: x + .5, y: y + .5, cx: x, cy: y, kind, look: L[Math.floor(r() * L.length)], hidden: r() < GDIG.hidden, ry: r() * 6.28 }; }
   if (_gdig.memo.size > 400) _gdig.memo.clear(); _gdig.memo.set(id, out); return out;
 }
-function _gdigTaken(key) { return !!_gdG().seen['gd.' + _gdToday() + '.' + key]; }
+function _gdigTaken(key) { const k = 'gd.' + gardenDay() + '.' + key; return coFound(k, () => !!_gdG().seen[k]); }
+coFindOn('gd.2', { today: (k) => k.startsWith('gd.' + gardenDay() + '.'), give(k, own, E) { const g = _gdG(); if (g.seen[own]) return false; g.seen[own] = 1; _gsoLed('fs.d', { i: E.i, c: E.c, x: E.x, n: 1 }); _gdig.nearT = 0; } });   // (a find is for both of you, whoever had the spade)
+coOn('dgf', {});
 function gardenDigOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && !_gw.boat && _gw.px < GARDEN_ROOM_X && _gdigLayer() === 0 && typeof gardenFarmGround === 'function' && gardenB2On() && gardenFun() !== 'off'; }
 /** Room for your feet on two sides of it at least: not one that lies against a tower, where you are pushed off before you can dig. */
 function _gdigStand(s) { let n = 0; for (const [a, b] of [[0, .9], [0, -1], [1.2, 0], [-1.2, 0]]) if (_gwFree(s.x + a, s.y + b) && ++n > 1) return true; return false; }
 function gardenDigSpots() {
-  if (!gardenDigOn()) return _gdig.near = []; const now = performance.now(), N = GDIG.size, cx = Math.floor(_gw.px / N), cy = Math.floor(_gw.py / N), day = _gdToday(), k = cx + ',' + cy + day; if (k === _gdig.at && now - _gdig.nearT < 2500) return _gdig.near; _gdig.at = k; _gdig.nearT = now;
+  if (!gardenDigOn()) return _gdig.near = []; const now = performance.now(), N = GDIG.size, cx = Math.floor(_gw.px / N), cy = Math.floor(_gw.py / N), day = gardenDay(), k = cx + ',' + cy + day; if (k === _gdig.at && now - _gdig.nearT < 2500) return _gdig.near; _gdig.at = k; _gdig.nearT = now;
   let m = null; try { m = gardenHere(); } catch (e) { return _gdig.near; } if (!m || m.worldPending) return _gdig.near; const out = [], tell = !!m.rain.now || m.tod === 'dusk' || m.tod === 'dawn' || m.season === 'winter' || (typeof gardenSetOn === 'function' && gardenSetOn('shine'));
   for (let j = -GDIG.reach; j <= GDIG.reach; j++) for (let i = -GDIG.reach; i <= GDIG.reach; i++) { if (cx + i < 0 || cy + j < 0) continue; const s = _gdigSquare(cx + i, cy + j, day); if (!s || _gdigTaken(s.key) || !_gdigFree(s.cx, s.cy, m) || _gdig.pits.has(s.cx + ',' + s.cy) || !_gdigStand(s)) continue; out.push(Object.assign({ shine: s.hidden && tell }, s, typeof gardenNoseFound === 'function' && gardenNoseFound(s.key) ? { hidden: false } : null)); }
   return _gdig.near = out;
@@ -79,14 +81,16 @@ function gardenDigPits() { return _gdig.pits; }
 /* ---------- a pit ---------- */
 /** What is down there for you: { kind: 'piece' | 'fos' | 'tin' | 'none', item } */
 function _gdigFind(spot, r) {
-  if (!spot) return { kind: 'none', item: '' }; const g = _gdG(), n = Number(g.seen['gd.n.' + _gdToday()]) || 0, u = r();
+  if (!spot) return { kind: 'none', item: '' }; const g = _gdG(), n = Number(g.seen['gd.n.' + gardenDay()]) || 0, u = r();
   const miss = []; for (const s of GDIG_SETS) { if (!s.soil.includes(spot.kind) || gardenHas('rel:' + s.id) > 0) continue; const glued = Number(g.seen['gd.m.' + s.id]) || 0; let have = 0; const L = []; s.lines.forEach((_, i) => { if (glued >> i & 1 || gardenHas(`rp:${s.id}-${i}`) > 0) have++; else L.push(`rp:${s.id}-${i}`); }); for (const it of L) miss.push([it, 1 + have * 1.6]); }
   if (miss.length && u < (n < GDIG.good ? .74 : .25)) { let t = 0; for (const q of miss) t += q[1]; let k = r() * t; for (const q of miss) if ((k -= q[1]) <= 0) return { kind: 'piece', item: q[0] }; return { kind: 'piece', item: miss[0][0] }; }
   if (u < .86 && typeof _gpPiecesLeft === 'function') { const L = _gpPiecesLeft(); if (L.length) { const q = L[Math.floor(r() * L.length)]; return { kind: 'fos', item: `fos:${q.F.id}-${q.P[0]}` }; } }
   return { kind: 'tin', item: '' };
 }
+/** What this pit holds: the first to come down on it says so, and it is that for everybody. */
+function _gdigSame(p) { const k = 'dgf.' + p.key.replace(',', '.'), r = coGet(k), m = r && /^(piece|fos|tin|none)\|(.*)$/.exec(r.v); if (m) return { kind: m[1], item: m[2] }; const F = _gdigFind({ kind: p.kind }, p.r); coSet(k, 1, { v: F.kind + '|' + F.item, ttl: 3600 }); return F; }
 function _gdigOpen(x, y, spot) {
-  const k = x + ',' + y; let p = _gdig.pits.get(k); if (p) return p; const kind = gardenSoilKind(x, y), L = GDIG_GROUND[kind] || GDIG_GROUND.loam, r = gardenRand('gpit|' + _gdToday() + '|' + k), rows = spot ? L : L.slice(0, 2); let need = 0; for (const q of rows) need += q[2];
+  const k = x + ',' + y; let p = _gdig.pits.get(k); if (p) return p; const kind = gardenSoilKind(x, y), L = GDIG_GROUND[kind] || GDIG_GROUND.loam, r = gardenRand('gpit|' + gardenDay() + '|' + k), rows = spot ? L : L.slice(0, 2); let need = 0; for (const q of rows) need += q[2];
   p = { key: k, x: x + .5, y: y + .5, cx: x, cy: y, spot: spot ? spot.key : '', kind, layers: rows, need, n: 0, on: 0, phase: 'dig', brush: 0, chip: 0, find: null, r, small: spot ? 1 + Math.floor(r() * (need - 2)) : 1 + Math.floor(r() * (need - 1)), born: performance.now(), hit: 0 };
   if (_gdig.pits.size > 24) _gdig.pits.delete(_gdig.pits.keys().next().value); _gdig.pits.set(k, p); _gdig.nearT = 0; return p;
 }
@@ -98,23 +102,23 @@ function _gdigStroke(p, by) {
   const was = gardenDigLayer(p); p.n++; p.hit = performance.now(); if (!by) { gardenGrowDo('digspade', 640, { x: p.cx, y: p.cy }); gardenSfx(p.kind === 'alpine' || p.kind === 'slope' ? 'digstone' : p.kind === 'sand' ? 'digsand' : 'dig'); }
   const at = gardenDigLayer(p); if (!by && at !== was && p.n < p.need) p.word = p.layers[at][0];
   if (!by && p.n === p.small) _gdigSmall(p);
-  if (p.n >= p.need) { p.n = p.need; if (p.spot) { p.phase = 'brush'; if (!p.find) p.find = _gdigFind({ kind: p.kind }, p.r); if (!by) { gardenSfx('digclink'); _gdig.down = 0; _gdig.wait = performance.now() + 1; } } else { p.phase = 'done'; if (!by && p.small < 0) _gdigSay('Only earth. Read the ground: a molehill, a dip, a shine.'); } }
+  if (p.n >= p.need) { p.n = p.need; if (p.spot) { p.phase = 'brush'; if (!p.find) p.find = _gdigSame(p); if (!by) { gardenSfx('digclink'); _gdig.down = 0; _gdig.wait = performance.now() + 1; } } else { p.phase = 'done'; if (!by && p.small < 0) _gdigSay('Only earth. Read the ground: a molehill, a dip, a shine.'); } }
 }
 /** On the way down, now and then: a worm for bait, a stone, a coin. */
 function _gdigSmall(p) {
-  const g = _gdG(), day = _gdToday(), n = Number(g.seen['gd.s.' + day]) || 0, u = p.r(); if (n >= 14 || u < .3) return; g.seen['gd.s.' + day] = n + 1; const sea = p.kind === 'sand', it = u < .62 ? 'mat:stone' : u < .84 ? (sea ? 'mat:stone' : 'fertiliser') : '', coins = it ? 0 : 3 + Math.floor(p.r() * 6);
+  const g = _gdG(), day = gardenDay(), n = Number(g.seen['gd.s.' + day]) || 0, u = p.r(); if (n >= 14 || u < .3) return; g.seen['gd.s.' + day] = n + 1; const sea = p.kind === 'sand', it = u < .62 ? 'mat:stone' : u < .84 ? (sea ? 'mat:stone' : 'fertiliser') : '', coins = it ? 0 : 3 + Math.floor(p.r() * 6);
   _gsoLed('fs.d', { i: it ? { [it]: 1 } : {}, c: coins, x: 0, n: 1 }); _gdSaveQuiet(); p.small = -1;
   _gdigSay(it === 'mat:stone' ? 'A good square stone' : it ? 'Rich black earth: a handful of compost' : `An old coin: worth ${coins} today`, 'sparkles');
 }
 /** Take it out of the ground. */
 function _gdigLift(p) {
-  const g = _gdG(), day = _gdToday(), F = p.find || { kind: 'tin', item: '' }, i = {}, pay = { c: 0 }, D = F.kind === 'piece' ? gardenDigItem(F.item) : null; let title = '', sub = '', kind = 'rp', id = '', say = '';
+  const g = _gdG(), day = gardenDay(), F = p.find || { kind: 'tin', item: '' }, i = {}, pay = { c: 0 }, D = F.kind === 'piece' ? gardenDigItem(F.item) : null; let title = '', sub = '', kind = 'rp', id = '', say = '';
   p.phase = 'done'; p.lifted = performance.now(); for (const k of Object.keys(g.seen)) if (/^gd\.(\d{4}-|[ns]\.\d)/.test(k) && !k.includes(day)) delete g.seen[k];
   g.seen['gd.' + day + '.' + p.spot] = 1; g.seen['gd.n.' + day] = (Number(g.seen['gd.n.' + day]) || 0) + 1;
   if (D) { i[F.item] = 1; if (p.chip) g.seen['gd.c.' + D.set.id] = (Number(g.seen['gd.c.' + D.set.id]) || 0) | 1 << D.i; id = F.item.slice(3); title = D.set.lines[D.i].split('. ')[0].replace(/\.$/, ''); }
   else if (F.kind === 'fos') { i[F.item] = 1; kind = 'fos'; id = F.item.slice(4); title = typeof gardenB2Name === 'function' ? gardenB2Name(F.item) : 'A bone'; sub = 'The museum would like that.'; }
   else { const c = 18 + Math.floor(p.r() * 40), pool = _gdSeedPool(q => q.rarity !== 'common'), q = pool[Math.floor(p.r() * pool.length)]; pay.c = c; if (q) i['seed:' + q] = 1; kind = 'tin'; id = 'tin'; title = 'Somebody’s savings tin'; sub = `${c} coins${q ? ' and a packet of ' + gardenPlant(q).name.toLowerCase() + ' seeds' : ''}`; }
-  _gsoLed('fs.d', { i, c: pay.c, x: 3, n: 1 }); _gdSave(); _gdig.nearT = 0; if (F.kind === 'fos') { try { _gpFossilCheck(); } catch (e) { /* no skeleton yet */ } }
+  _gsoLed('fs.d', { i, c: pay.c, x: 3, n: 1 }); coFind('gd.' + day + '.' + p.spot, null, { i, c: pay.c, x: 3 }); _gdSave(); _gdig.nearT = 0; if (F.kind === 'fos') { try { _gpFossilCheck(); } catch (e) { /* no skeleton yet */ } }
   if (D) { const h = _gdigHave(D.set).filter(Boolean).length, n = D.set.lines.length; sub = `${D.set.name}: ${h} of ${n} pieces`; say = D.set.lines[D.i]; _gdig.offer = performance.now() + 20000; _gdig.offerAt = [_gw.px, _gw.py]; _gdig.open = D.set.id; }
   gardenGrowDo('diglift', 1100, { x: p.cx, y: p.cy, id: F.item || 'tin' }); gardenSfx('digfind');
   const V3 = typeof Vale3D !== 'undefined' ? Vale3D : null; if (V3 && V3.moment) setTimeout(() => { try { V3.moment(kind, id, 3600, { title, sub, svg: gardenDigSvg(F.item || 'tin', 60), rank: D ? 2 : 1 }); } catch (e) { _gdigSay(title + '. ' + sub, 'sparkles'); } }, 620); else _gdigSay(title + '. ' + sub, 'sparkles');

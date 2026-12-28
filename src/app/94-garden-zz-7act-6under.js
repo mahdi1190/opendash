@@ -89,7 +89,7 @@ const UND_CURIO = ['sundial', 'stone-urn', 'hare-statue', 'weather-vane', 'wind-
 function gardenUnderCurio() { const L = UND_CURIO.filter(id => gardenDecor(id)); if (!L.length) return null; const d = gardenDecor(L[_undDay(L.length, 'curio')]); return { id: d.id, item: 'decor:' + d.id, name: d.name, price: Math.max(1, Math.round(d.price * 2 / 3)) }; }
 function _undBuy(q) {
   const g = _gdG(), w = gardenWallet(); if (_gdfTookToday('und.curio')) return _undSay('Sold. It was the only one.', { icon: 'store' }); if (w.coins < q.price) return _undSay(`It costs ${q.price} coins, and you have ${w.coins}.`, { icon: 'coins' });
-  const lk = 'b.' + _gdToday() + '.' + _gdUid(''), k2 = 'dpf.' + _gdToday() + '.und.curio', mark = _gdMark([['led', lk], ['led', k2], ['disc', q.id]]); g.led[lk] = { d: _gdToday(), k: 'b', c: _gdCost(q.price), i: { [q.item]: 1 }, n: 1 }; g.led[k2] = { d: _gdToday(), k: 'dp', c: 0, x: 0, n: 1 }; if (!g.disc[q.id]) g.disc[q.id] = _gdToday(); _gdDone(`${q.name}, for ${q.price} coins. It is in your bag.`, 'buying', mark, { icon: 'shopping-bag' }); try { gardenSfx('buy'); } catch (e) { /* quiet */ }
+  const lk = 'b.' + _gdToday() + '.' + _gdUid(''), k2 = 'dpf.' + _gdfToday() + '.und.curio', mark = _gdMark([['led', lk], ['led', k2], ['disc', q.id]]); g.led[lk] = { d: _gdToday(), k: 'b', c: _gdCost(q.price), i: { [q.item]: 1 }, n: 1 }; g.led[k2] = { d: _gdToday(), k: 'dp', c: 0, x: 0, n: 1 }; coFind(k2, null, {}); if (!g.disc[q.id]) g.disc[q.id] = _gdToday(); _gdDone(`${q.name}, for ${q.price} coins. It is in your bag.`, 'buying', mark, { icon: 'shopping-bag' }); try { gardenSfx('buy'); } catch (e) { /* quiet */ }
 }
 function _undStall(v) {
   const S = UND_STALL[v % 5], say = S.say[_undDay(S.say.length, 'stall' + v)], icon = 'store';

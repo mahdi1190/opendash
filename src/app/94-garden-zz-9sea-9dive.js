@@ -28,7 +28,7 @@ function gardenDive(down) {
 /* ---------- what lies on the bed ---------- */
 function _gdivGot() { const d = _gdToday(); if (_gdiv.dayKey !== d || !_gdiv.got) { const [k, l] = String(gpGet('dive.got', '') || '').split(':'); _gdiv.dayKey = d; _gdiv.got = new Set(k === d && l ? l.split(',') : []); } return _gdiv.got; }
 function gardenDiveFinds(x, y, r) {
-  const out = [], C = GSEA_DIVE.cell, day = _gdToday(), got = _gdivGot(); if (got.size >= GSEA_DIVE.day || typeof GARDEN_SHORE_FINDS === 'undefined') return out;
+  const out = [], C = GSEA_DIVE.cell, day = gardenDay(), got = _owAway() && _ow.ready ? new Set(coAll('fd').filter(q => q[0].startsWith('dv.' + day + '.')).map(q => q[0].slice(14))) : _gdivGot(); if (got.size >= GSEA_DIVE.day || typeof GARDEN_SHORE_FINDS === 'undefined') return out;
   const small = _gdivBed.L || (_gdivBed.L = GARDEN_SHORE_FINDS.filter(f => f.rar !== 'l' && /shell|glass/.test(f.what)));
   for (let j = Math.floor((y - r) / C); j <= Math.floor((y + r) / C); j++) for (let i = Math.floor((x - r) / C); i <= Math.floor((x + r) / C); i++) {
     const h = gardenHash('dive|' + day + '|' + i + '|' + j) >>> 0; if (h % 5 > 1) continue; const key = i.toString(36) + '.' + j.toString(36); if (got.has(key)) continue;
@@ -37,9 +37,10 @@ function gardenDiveFinds(x, y, r) {
   }
   return out;
 }
+coFindOn('dv.', { list: () => [..._gdivGot()].map(k => 'dv.' + _gdToday() + '.' + k), had: (k) => _gdivGot().has(k.slice(14)), give(k, own, E) { const q = k.slice(14), got = _gdivGot(); if (got.has(q)) return false; got.add(q); _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); if (Object.keys(E.i).length) _gdLed('tf', { i: E.i, n: 1 }); } });
 function _gdivPick(f) {
   const def = GARDEN_SHORE_FINDS.find(q => q.id === f.id), got = _gdivGot(); got.add(f.key); if (!def) return;
-  _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); _gdLed('tf', { i: { ['sh:' + f.id]: 1 }, n: 1 }); _gseaSaveQuiet();
+  _gdG().seen['pl.dive.got'] = _gdToday() + ':' + [...got].join(','); _gdLed('tf', { i: { ['sh:' + f.id]: 1 }, n: 1 }); coFind('dv.' + gardenDay() + '.' + f.key, null, { i: { ['sh:' + f.id]: 1 } }); _gseaSaveQuiet();
   try { gardenSfx('pick'); } catch (e) { /* quiet */ } gardenToast(def.name + ', from the bottom. ' + (def.line || '')); try { if (window.Vale3D && Vale3D.diveFound) Vale3D.diveFound(f); } catch (e) { /* no picture */ }
 }
 

@@ -88,7 +88,7 @@ function gardenWildByKey(key) {
 function gardenWildBugs(mArg) {
   const m = mArg || gardenHere(), g = _gdG(); if (gardenFun() === 'off') return []; const px = typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && _gw.px < GARDEN_ROOM_X ? _gw.px : GARDEN_WORLD.start.x, py = Number.isFinite(_gw.py) ? _gw.py : GARDEN_WORLD.start.y, layer = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 1 : 0;
   const up = !!(window.Vale3D && Vale3D.height); if (up !== _gwild.up) { _gwild.up = up; _gwild.memo.clear(); }   // (who was placed before the land was there is placed again)
-  const { ctx, fits, pool } = _gwb4Pool(m), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = new Set((fd && fd.k) || []), out = []; _gwild.stones = [];
+  const { ctx, fits, pool } = _gwb4Pool(m), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = { has: (k) => coFound('bk.' + k, () => !!(fd && Array.isArray(fd.k) && fd.k.includes(k))) }, out = []; _gwild.stones = [];
   for (let j = -GWILD.reach; j <= GWILD.reach; j++) for (let i = -GWILD.reach; i <= GWILD.reach; i++) { if (cx + i < 0 || cy + j < 0 || cx + i > 99 || cy + j > 99) continue; const S = _gwb4Square(cx + i, cy + j, m, ctx, pool, layer); for (const s of S.stones) _gwild.stones.push(s); for (const b of S.bugs) if (!caught.has(b.key)) out.push(b); }
   for (const b of fits) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(m.now / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + fits.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
   { const d = (b) => Math.hypot(b.x - px, (b.y - py) * .8); out.sort((a, b) => d(a) - d(b)); if (out.length > GWILD.most) out.length = GWILD.most; }
@@ -99,9 +99,11 @@ function gardenWildStones() { return _gwild.stones; }
 function gardenWildWalk() { if (!gardenWildOn() || !_gw.bugs) return; const k = Math.floor(_gw.px / GWILD.size) + ',' + Math.floor(_gw.py / GWILD.size) + ',' + (typeof gardenLayer === 'function' ? gardenLayer() : 0); if (k === _gwild.at) return; _gwild.at = k; try { _gwBugsSync(gardenHere()); } catch (e) { /* the next one */ } }
 
 /* ---------- lifting a stone ---------- */
-function gardenStoneNear(px, py) { let b = null, bd = 1.35; for (const s of _gwild.stones) { if (_gwild.lifted.has(s.key) || s.layer !== (typeof gardenLayer === 'function' && gardenLayer() === 1 ? 1 : 0)) continue; const d = Math.hypot(s.x - px, (s.y - py) * .8); if (d < bd) { bd = d; b = s; } } return b; }
+coWorld('st', { list: () => [] });
+const _gwb4Lifted = (k) => _gwild.lifted.has(k) || !!coGet('st.' + k);
+function gardenStoneNear(px, py) { let b = null, bd = 1.35; for (const s of _gwild.stones) { if (_gwb4Lifted(s.key) || s.layer !== (typeof gardenLayer === 'function' && gardenLayer() === 1 ? 1 : 0)) continue; const d = Math.hypot(s.x - px, (s.y - py) * .8); if (d < bd) { bd = d; b = s; } } return b; }
 function gardenStoneLift(s, byFriend) {
-  if (!s || _gwild.lifted.has(s.key)) return false; if (_gwild.lifted.size > 200) _gwild.lifted.clear(); _gwild.lifted.set(s.key, performance.now()); const b = _gw.bugs && _gw.bugs.get(s.key);
+  if (!s || _gwild.lifted.has(s.key)) return false; if (!byFriend) coSet('st.' + s.key, 1, { ttl: 1200 }); if (_gwild.lifted.size > 200) _gwild.lifted.clear(); _gwild.lifted.set(s.key, performance.now()); const b = _gw.bugs && _gw.bugs.get(s.key);
   if (b) { b.hidden = false; b.nerve = .3; b.state = 'rest'; b.timer = byFriend ? 1.6 : 2.4; b.shown = performance.now(); }
   if (!byFriend) { gardenGrowDo('lift', 900, { x: Math.floor(s.x), y: Math.floor(s.y), id: s.look }); gardenSfx('plop'); if (!b) gardenMessage(s.full ? 'Somebody was here before you. Only a damp hollow.' : ['Only damp earth, and a smell of rain.', 'Nobody in. A few white roots.', 'Empty, but somebody sleeps here: there is a small round hollow.'][Math.floor(Math.random() * 3)]); }
   return true;
@@ -129,31 +131,50 @@ function _gwb4Scare(b, d) {
 }
 function _gwb4Ok(b, x, y) { if (b.bark) return true; if (b.layer) return _gwFree(x, y); const g = gardenBugGround(Math.floor(x), Math.floor(y)); if (b.at === 'water') return b.fl.way === 'dart' || b.fl.way === 'dance' ? !!g : g === 'water'; return !!g && g !== 'water'; }
 function _gwb4Goal(b, away) {
-  if (b.bark) return away ? { x: b.x + (Math.random() - .5) * 5, y: b.y + 2 + Math.random() * 2 } : { x: b.bark[0] + (Math.random() - .5) * .16, y: b.y };
+  if (b.bark && away) return { x: b.x + (coRand(b.key, 'fx') - .5) * 5, y: b.y + 2 + coRand(b.key, 'fy') * 2 };
   const base = away ? b : b.anchor, a0 = Math.atan2((b.y - _gw.py) * .8, b.x - _gw.px), F = b.fl;
   for (let i = 0; i < 9; i++) { const a = away ? a0 + (Math.random() - .5) * (1 + i * .35) : Math.random() * 6.283, r = away ? (F.up || F.way === 'dash' ? 3.5 + Math.random() * 3 : 1.6 + Math.random()) : F.far * (.3 + Math.random() * .7), x = base.x + Math.cos(a) * r, y = base.y + Math.sin(a) * r / .8; if (x > 1 && y > 1 && x < GARDEN_WORLD.cols - 1 && y < GARDEN_WORLD.rows - 1 && _gwb4Ok(b, x, y)) return { x, y }; }
   return { x: b.x, y: b.y };
 }
+/* ONE WORLD (4.1): where a bug is, is worked out from the shared clock, so two people looking at the same bug see it sit on the same leaf.
+   Its day is a row of trips round its place: the n-th trip goes to the n-th spot, always. What somebody does to it is said once ('bu.<key>'):
+   startled (n > 0: tenths of a second it flees; from x,y to x,y; it lives round there afterwards) or held still (n = 0: it has frozen, or a net is over it). */
+function _gwb4Spot(b, A, i) {
+  const F = b.fl, k = b.key + '|' + i; if (A.bark) return { x: A.bark[0] + (coRand(k, 'x') - .5) * .16, y: A.bark[1] + .06 };
+  for (let q = 0; q < 7; q++) { const a = coRand(k, 'a' + q) * 6.2832, r = F.far * (.3 + coRand(k, 'r' + q) * .7), x = A.x + Math.cos(a) * r, y = A.y + Math.sin(a) * r / .8; if (x > 1 && y > 1 && x < GARDEN_WORLD.cols - 1 && y < GARDEN_WORLD.rows - 1 && _gwb4Ok(b, x, y) && (F.up || _gwb4Ok(b, (x + A.x) / 2, (y + A.y) / 2))) return { x, y }; } return { x: A.x, y: A.y };
+}
+function _gwb4Trip(b, A, T) {
+  const F = b.fl, len = F.sit[0] + (F.sit[1] - F.sit[0]) * .6 + F.far * 1.1 / F.go + .4, S = coSlot(b.key, len, T); let q = b.trip; if (!q || q.i !== S.i || q.A !== A.id) { const p = _gwb4Spot(b, A, S.i - 1), n = _gwb4Spot(b, A, S.i), d = Math.hypot(n.x - p.x, (n.y - p.y) * .8), go = Math.max(.25, d / F.go); q = b.trip = { i: S.i, A: A.id, p, n, d, go, at: coRand(b.key + S.i, 'w') * Math.max(0, len - go - .3) }; }
+  return { q, u: Math.max(0, Math.min(1, (S.t - q.at) / q.go)) };
+}
+const _GWB4_HOP = { dash: 5, skate: 3, creep: 4 };
+/** Where it is at the shared second T: { x, y, up (units), mv, face }. */
+function _gwb5At(b, T) {
+  const F = b.fl, fly = !!F.up, r = coGet('bu.' + b.key), E = r ? r.bu || (r.bu = _gwb4Row(r)) : null, home = b.home || (b.home = { id: 0, x: b.x, y: b.y, bark: b.bark, orbit: b.orbit });
+  if (E && E.hold) return { x: E.x, y: E.y, up: E.up, mv: 0, face: 0, still: 1 };
+  const A = E ? E.A || (E.A = { id: E.t0, x: E.tx, y: E.ty, bark: null, orbit: null }) : home, sit = E ? 0 : b.sitUp0, ph = T % 3600 + b.seed * 40;
+  if (E && T < E.t0 + E.go) { const u = Math.max(0, (T - E.t0) / E.go), z = Math.sin(u * Math.PI), dx = E.tx - E.x, s = fly ? Math.sin(ph * 5.1) * .35 * z : 0; return { x: E.x + dx * u + s * .4, y: E.y + (E.ty - E.y) * u + s, up: fly ? F.up * 1.7 * Math.min(1, u * 4, (1 - u) * 4) : F.way === 'hop' ? Math.abs(Math.sin(u * Math.PI * 3)) * F.up * 1.5 : 0, mv: 1, face: dx > 0 ? 1 : -1, flee: 1 }; }
+  if (b.asleep && !E) return { x: A.x, y: A.y, up: sit, mv: 0, face: 0 };
+  if (A.orbit) { const a = ph * (1.5 + b.seed) + b.seed * 6, land = Math.sin(ph * .23 + b.seed * 20) > .45, q = .42 + .28 * Math.sin(ph * .9 + b.seed * 9); return land ? { x: A.orbit[0], y: A.orbit[1], up: 1.02, mv: 0, face: 0 } : { x: A.orbit[0] + Math.cos(a) * q, y: A.orbit[1] + .15 + Math.sin(a) * q * .8, up: 1.15 + .22 * Math.sin(ph * 2.3 + b.seed * 5), mv: 1, face: Math.sin(a) < 0 ? 1 : -1 }; }
+  const { q, u } = _gwb4Trip(b, A, T), dx = q.n.x - q.p.x, dy = q.n.y - q.p.y; if (u <= 0 || u >= 1) { const p = u <= 0 ? q.p : q.n; return { x: p.x, y: p.y, up: sit, mv: 0, face: u <= 0 ? 0 : dx > 0 ? 1 : -1 }; }
+  const n = _GWB4_HOP[F.way], m = n ? Math.max(1, Math.round(q.d * n / 2)) : 0, w = m ? (Math.floor(u * m) + (v => v * v * (3 - 2 * v))(u * m % 1)) / m : u, z = Math.sin(u * Math.PI); let side = 0, up = sit;
+  if (fly) { const near = Math.min(1, u * 5, (1 - u) * 5); up = sit * (1 - near) + near * (F.up + (F.way === 'flutter' ? Math.sin(ph * 7.3) * .16 + Math.sin(ph * 2.1) * .14 : F.way === 'dance' ? Math.sin(ph * 4) * .3 : 0)); side = (F.way === 'flutter' ? Math.sin(ph * 5.1 + b.seed * 9) * .16 : F.way === 'hum' ? Math.sin(ph * 9 + b.seed * 9) * .06 : 0) * z; } else if (F.way === 'hop') up = z * F.up * Math.min(1, .35 + q.d * .4);
+  const L = q.d || 1; return { x: q.p.x + dx * w - dy * .8 / L * side, y: q.p.y + dy * w + dx / L * side / .8, up, mv: 1, face: Math.abs(dx) > .05 ? dx > 0 ? 1 : -1 : 0 };
+}
+function _gwb4Row(r) { const a = r.v.split(',').map(Number), T = gardenSeconds(), day = Math.floor(T / 86400) * 86400; if (r.n < 1) return { hold: 1, x: a[0] || 0, y: a[1] || 0, up: Math.max(0, Math.min(3, a[2] || 0)) }; let t0 = day + (a[4] || 0); if (t0 > T + 40000) t0 -= 86400; return { x: a[0] || 0, y: a[1] || 0, tx: a[2] || 0, ty: a[3] || 0, t0, go: Math.min(6, r.n / 10) }; }
+/** Startled: off it goes, on every screen. */
+function _gwb4Off(b) { const F = b.fl, p = _gwb4Goal(b, true), T = gardenSeconds(), d = Math.hypot(p.x - b.x, (p.y - b.y) * .8), go = Math.max(.6, d / (F.go * (F.up ? 2.1 : 1.9))), f = (v) => v.toFixed(2); coSet('bu.' + b.key, Math.max(1, Math.min(60, Math.round(go * 10))), { v: [f(b.x), f(b.y), f(p.x), f(p.y), (T % 86400).toFixed(1)].join(','), ttl: 900 }); b.held = 0; b.nerve = .3; b.asleep = 0; }
 /** One bug, one frame. True while it moves. */
 function gardenBugLive(b, dt) {
-  const F = b.fl || (b.fl = GWILD_FLIGHT[b.def.shape] || (b.def.rest === 'crawl' ? _GWILD_CRAWL : GWILD_FLIGHT[b.def.rest === 'hover' ? 'bee' : 'butterfly'])), px = 42; if (b.nerve == null) { b.nerve = 0; b.hidden = !!b.cover && !_gwild.lifted.has(b.cover); b.sitUp = b.bark ? b.h || .6 : b.up || 0; b.lift = b.sitUp * px; b.ph = b.seed * 40; }
-  if (b.hidden) return false; const d = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (d > 26) return false;
+  const F = b.fl || (b.fl = GWILD_FLIGHT[b.def.shape] || (b.def.rest === 'crawl' ? _GWILD_CRAWL : GWILD_FLIGHT[b.def.rest === 'hover' ? 'bee' : 'butterfly'])), px = 42; if (b.nerve == null) { b.nerve = 0; b.hidden = !!b.cover && !_gwb4Lifted(b.cover); b.sitUp = b.sitUp0 = b.bark ? b.h || .6 : b.up || 0; b.lift = b.sitUp * px; b.fresh = 1; }
+  if (b.hidden) { if (!_gwb4Lifted(b.cover)) return false; b.hidden = false; b.nerve = .3; b.shown = performance.now(); } const d = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (d > 26) { b.fresh = 1; return false; }
+  const T = gardenSeconds(); let P = _gwb5At(b, T); b.ph = T % 3600 + b.seed * 40;
   // stalking: it hears you, freezes, and is off when it has had enough
-  if (b.state !== 'flee') { const s = d < 6 ? _gwb4Scare(b, d) : 0; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt * (b.asleep ? .45 : 1) : -dt * .34))); if (b.nerve >= 1 && F.way !== 'creep') { const p = _gwb4Goal(b, true); b.state = 'flee'; b.fleeT = 2 + Math.random() * 1.5; b.x0 = b.x; b.y0 = b.y; b.tx = p.x; b.ty = p.y; b.bark = null; b.orbit = b.orbit && b.at === 'lamp' ? b.orbit : null; b.hop = 0; b.asleep = 0; } }
-  const frozen = b.nerve > .5 && b.state === 'rest', fly = !!F.up; b.ph += dt; b.frozen = frozen;
-  if (b.orbit && b.state !== 'flee') { const a = b.ph * (1.5 + b.seed) + b.seed * 6, r = .42 + .28 * Math.sin(b.ph * .9 + b.seed * 9), land = Math.sin(b.ph * .23 + b.seed * 20) > .45; if (land || frozen) { b.x += (b.orbit[0] - b.x) * Math.min(1, dt * 4); b.y += (b.orbit[1] - b.y) * Math.min(1, dt * 4); b.lift += (1.02 * px - b.lift) * Math.min(1, dt * 4); b.state = 'rest'; return false; } b.x = b.orbit[0] + Math.cos(a) * r; b.y = b.orbit[1] + .15 + Math.sin(a) * r * .8; b.lift = (1.15 + .22 * Math.sin(b.ph * 2.3 + b.seed * 5)) * px; b.state = 'fly'; return true; }
-  if (b.state === 'rest') {
-    b.lift += (b.sitUp * px - b.lift) * Math.min(1, dt * 7); if (frozen || b.asleep) return false; b.timer -= dt; if (_gw.netting && _gw.netting.actor === b) b.timer = Math.max(b.timer, .4);
-    if (b.timer <= 0) { const p = _gwb4Goal(b, false); b.tx = p.x; b.ty = p.y; b.x0 = b.x; b.y0 = b.y; b.state = 'fly'; b.hop = 0; b.timer = 6; } return false;
-  }
-  const flee = b.state === 'flee', sp = F.go * (flee ? (fly ? 2.1 : F.way === 'creep' ? 1 : 1.9) : 1), dx = b.tx - b.x, dy = (b.ty - b.y) * .8, dist = Math.hypot(dx, dy); b.timer -= dt; if (flee) b.fleeT -= dt;
-  if (dist < .07 || b.timer < -4) {
-    if (flee && b.fleeT > 0) { const p = _gwb4Goal(b, true); b.tx = p.x; b.ty = p.y; b.x0 = b.x; b.y0 = b.y; b.hop = 0; b.timer = 4; if (dist < .07 && Math.hypot(p.x - b.x, p.y - b.y) < .1) b.fleeT = 0; return true; }
-    if (flee) { b.anchor = { x: b.x, y: b.y }; b.sitUp = 0; b.nerve = .3; } b.state = 'rest'; b.timer = F.sit[0] + Math.random() * (F.sit[1] - F.sit[0]); return true;
-  }
-  const ux = dx / dist, uy = dy / dist; let side = 0, up = (F.up || 0) * (flee ? 1.7 : 1), v = sp;
-  if (F.way === 'flutter') { side = Math.sin(b.ph * 5.1 + b.seed * 9) * (flee ? 1.6 : .75); up += Math.sin(b.ph * 7.3) * .16 + Math.sin(b.ph * 2.1) * .14; v *= .75 + .35 * Math.sin(b.ph * 3.7); } else if (F.way === 'hum') { side = Math.sin(b.ph * 9 + b.seed * 9) * .5; up += Math.sin(b.ph * 11) * .04; } else if (F.way === 'dart') { v *= Math.min(1, .25 + dist); } else if (F.way === 'dance') { up += Math.sin(b.ph * 4) * .3; }
-  else if (F.way === 'hop') { const L = Math.max(.2, Math.hypot(b.tx - b.x0, (b.ty - b.y0) * .8)), u = Math.min(1, 1 - dist / L); b.lift = Math.sin(u * Math.PI) * F.up * Math.min(1, .35 + L * .4) * (flee ? 1.5 : 1) * px; } else if (F.way === 'dash') { v *= flee ? 1 : Math.sin(b.ph * 6 + b.seed * 6) > -.35 ? 1.2 : .05; side = Math.sin(b.ph * 4) * .2; } else if (F.way === 'skate') { v *= Math.max(.06, Math.sin(b.ph * 5)) * 1.7; } else if (F.way === 'creep') v *= .6 + .4 * Math.sin(b.ph * 3);
-  const st = Math.min(dist, v * dt), nx = b.x + (ux * st - uy * side * dt), ny = b.y + (uy * st + ux * side * dt) / .8; if (!fly && F.way !== 'hop' && !_gwb4Ok(b, nx, ny)) { b.state = 'rest'; b.timer = .5 + Math.random(); return true; }
-  b.x = nx; b.y = ny; if (F.way !== 'hop') { const near = !flee && dist < .7 ? dist / .7 : 1, w = fly ? up * near + b.sitUp * (1 - near) : b.bark ? b.sitUp : 0; b.lift += (w * px - b.lift) * Math.min(1, dt * (flee ? 6 : 4)); } if (Math.abs(dx) > .05) b.face = dx > 0 ? 1 : -1; return true;
+  if (!P.flee) { const s = d < 6 ? _gwb4Scare(b, d) : 0, net = _gw.netting && _gw.netting.actor === b; b.nerve = Math.max(0, Math.min(1.05, b.nerve + (s > .02 ? s * dt * (b.asleep ? .45 : 1) : -dt * .34)));
+    if (b.nerve >= 1 && F.way !== 'creep') { _gwb4Off(b); P = _gwb5At(b, T); }
+    else if ((b.nerve > .5 && (!P.mv || b.held) || net) && !b.asleep) { if (!(b.held > T)) { b.held = T + 2.5; const r = coGet('bu.' + b.key); if (r && r.n > 0) b.was = { n: r.n, v: r.v }; coSet('bu.' + b.key, 0, { v: [b.x.toFixed(2), b.y.toFixed(2), Math.max(0, b.lift / px).toFixed(2)].join(','), ttl: 4 }); P = _gwb5At(b, T); } }
+    else if (b.held && !net) { b.held = 0; if (b.was) { coSet('bu.' + b.key, b.was.n, { v: b.was.v, ttl: 900 }); b.was = null; } else coDel('bu.' + b.key); P = _gwb5At(b, T); } }
+  b.frozen = !!P.still || b.nerve > .5; b.state = P.flee ? 'flee' : P.mv ? 'fly' : 'rest'; const gx = P.x - b.x, gy = (P.y - b.y) * .8, g = Math.hypot(gx, gy), most = Math.max(F.go * 3, 2) * dt;   // (it catches up with where it should be: nothing jumps)
+  if (b.fresh || g > 9 || g <= most) { b.x = P.x; b.y = P.y; } else { b.x += gx / g * most; b.y += gy / g * most / .8; } b.lift = b.fresh ? P.up * px : b.lift + (P.up * px - b.lift) * Math.min(1, dt * 9); b.fresh = 0; if (P.face) b.face = P.face; return !!P.mv || g > .02;
 }
+coOn('bu', {});

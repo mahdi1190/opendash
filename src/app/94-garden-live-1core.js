@@ -201,7 +201,7 @@ function _gllWalkVia(A, turns, x, y) { const then = A.then; _gllWalkTo(A, x, y, 
 /** Keys and holding send a walk as it goes, a place at a time: the figure takes each at the pace they come in, so it neither arrives early and stands nor falls behind. A destination (a click) walks at the walker's own speed. */
 function _gllGoPace(A, ev) {
   const t = Date.now(), gap = t - (A.goAt || 0), W = GARDEN_WORLD;   // clock-ok: how fast the places come
-  A.goAt = t; A.goGap = gap; A.pace = 0;
+  A.goAt = t; A.goGap = gap; A.pace = 0; A.near = gap < 400 && !ev.r;   // (places that come as they go: this one is followed closely)
   if (gap >= 1400 || ev.r) return;
   const v = Math.hypot((ev.x - A.x) * W.cellW, (ev.y - A.y) * W.cellH) / (Math.max(gap, gap < 180 ? 130 : 200) / 1000);   // (places that come ten a second are followed about an eighth of a second behind, which evens out late ones)
   A.pace = Math.max(70, Math.min(GL_ACT_RUN * 1.1, A.lastPace ? (A.lastPace + v) / 2 : v));
@@ -218,6 +218,7 @@ function _gllStep(A, dt, quiet) {
     let rem = d;
     if (A.way && A.way.length) { let ax = A.tx, ay = A.ty; for (const p of A.way) { rem += Math.hypot((p[0] - ax) * W.cellW, (p[1] - ay) * W.cellH); ax = p[0]; ay = p[1]; } }
     let step = (A.pace || ((A.gait === 'r' || A.gait === 'w' ? A.gait === 'r' && rem > 90 : rem > 170) ? GL_ACT_RUN : GL_ACT_SPEED)) * dt * (A.sneakUntil > Date.now() ? 0.45 : 1);   // clock-ok: a creep   (move360: the gait they said, as their own feet chose it)
+    if (A.near && rem > 60) step = Math.max(step, rem * Math.min(.5, dt * 3));   // (faster than feet, a sledge or a glide: never left further behind than a third of a second)
     // A route turn uses only its distance, leaving the rest of this frame
     // for the next segment. Keep the existing small arrival tolerance.
     while (A.tx != null) {

@@ -11,7 +11,8 @@
       coWorld(system, { list, give }) is the same for what is kept in a save (dug, lifted, taken): `list` reads the host's own save for a visitor
       who comes in; `give(key, row)` writes it in the save of the OTHER one too, so both keep it. Nobody ever loses anything by a visit.
    ============================================================ */
-const _ow = { skew: 0, aim: 0, known: false, S: [], ckAt: 0, ckN: 0, own: new Map(), v: new Map(), sys: new Map(), out: [], outT: 0, said: new Set(), role: '', gen: '', hiAt: 0, hiN: 0, ready: false, wait: new Map(), sky: '', skyAt: 0 };
+var _owSysM, _owfOn;   /* (var, with no value: the systems and finds are named by files that run before this one) */
+const _ow = { skew: 0, aim: 0, known: false, S: [], ckAt: 0, ckN: 0, own: new Map(), v: new Map(), sys: _owSysM || (_owSysM = new Map()), out: [], outT: 0, said: new Set(), role: '', gen: '', hiAt: 0, hiN: 0, ready: false, wait: new Map(), sky: '', skyAt: 0 };
 const CO_SKEW_MAX = 15 * 60000, CO_ROWS = 2400;
 const _owRole = () => typeof _gll === 'undefined' ? '' : _gll.role === 'visit' && typeof _glvLive === 'function' && _glvLive() ? 'guest' : _gll.role === 'host' && typeof _glh !== 'undefined' && _glh.on && _glhAnyone() ? 'host' : '';
 /** Are two of you in one world just now? */
@@ -55,7 +56,7 @@ function coNum(k, or) { const r = coGet(k); return r ? r.n : or === undefined ? 
 /** Every row of a system that holds: [[thing, row], ...]. */
 function coAll(sys) { const L = [], p = sys + '.'; for (const [k, r] of _owMap()) if (k.startsWith(p) && _owLive(r)) L.push([k.slice(p.length), r]); return L; }
 /** What a system does with its rows: ok(thing, row, slot) may refuse a friend's; on(thing, row or null, mine) runs when one changes. */
-function coOn(sys, o) { _ow.sys.set(sys, Object.assign(_ow.sys.get(sys) || {}, o || {})); }
+function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
 function coWorld(sys, o) { coOn(sys, Object.assign({ world: true }, o)); }
 function _owTellOn(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.on) try { S.on(k.slice(k.indexOf('.') + 1), r, mine); } catch (e) { console.error('[one world] ' + k, e); } }
 function _owGive(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.world && S.give && !mine) try { S.give(k.slice(k.indexOf('.') + 1), r); } catch (e) { console.error('[one world] ' + k, e); } }
@@ -71,6 +72,40 @@ function coSet(k, n, o) {
 function coDel(k) { const M = _owMap(); if (!M.delete(k)) return; if (_ow.role) _owSend({ o: 'del', k }); _owTellOn(k, null, true); }
 /** Has this been taken, dug, lifted...? In your own garden `mine` (your save) answers; on a visit the host's word does. */
 function coTaken(sys, thing, mine) { if (_owAway() && _ow.ready) return !!coGet(sys + '.' + thing); return typeof mine === 'function' ? !!mine() : !!mine; }
+
+/* ---------- what is found is found for both ----------
+   A find's own key in the save (led, seen or wd) is its name in the shared world too: 'fd.<key>'. In the garden you stand in it is there or it is
+   gone, for everybody at once; and what was in it goes into BOTH saves, under the same key, so never twice.
+     coFound(k, had)          has it been taken here? had: what your own save says (at home, or before the host has answered)
+     coFind(k, own, { c, x, i, how })   you took it: tell the others what was in it (own: the key it has in your save, when that is not k)
+   A module whose places differ from garden to garden says so once: coFindOn('td.', { own: (k) => my key for it on a visit, give, today }). */
+const _owf = { on: _owfOn || (_owfOn = []), said: [], sayT: 0 };
+const OWF_GIFT = /^(?:(?:sh|rp|fos|mat|seed|decor|cur|recipe|bug|keep):[a-z0-9-]{1,32}|fertiliser|bait)$/;
+function coFindOn(pre, o) { (_owfOn || (_owfOn = [])).push(Object.assign({ pre }, o)); }
+const _owfRule = (k) => { for (const r of _owf.on) if (k.startsWith(r.pre)) return r; return null; };
+/** A find's name as it can travel. */
+function coFindKey(k) { k = String(k); if (/^[A-Za-z0-9_.,:|-]{1,54}$/.test(k)) return k; return k.replace(/[^A-Za-z0-9_.,:|-]+/g, '-').slice(0, 40) + '-' + (gardenHash(k) >>> 0).toString(36); }
+function coFound(k, had) { return coTaken('fd', coFindKey(k), had); }
+function _owfPack(o) { const i = Object.entries(o && o.i || {}).filter(([k, n]) => OWF_GIFT.test(k) && n > 0).slice(0, 3).map(([k, n]) => k + ',' + Math.min(5, n | 0)), c = Math.max(0, Math.min(150, Math.round(o && o.c || 0))), x = Math.max(0, Math.min(20, Math.round(o && o.x || 0))); let v = c + ',' + x; for (const q of i) if (v.length + q.length < 78) v += ';' + q; return v; }
+function _owfRead(v) { const L = String(v || '').split(';'), a = /^(\d{1,3}),(\d{1,2})$/.exec(L[0]); if (!a) return { c: 0, x: 0, i: {} }; const i = {}; for (const q of L.slice(1, 4)) { const m = /^(.+),([1-5])$/.exec(q); if (m && OWF_GIFT.test(m[1])) i[m[1]] = Number(m[2]); } return { c: Math.min(150, Number(a[1])), x: Math.min(20, Number(a[2])), i }; }
+const _owfNight = () => { const p = gardenParts(); return Math.max(60, 86400 - p.s); };
+function coFind(k, own, o) { if (!_ow.role) return; const R = _owfRule(k = coFindKey(k)); coSet('fd.' + k, 1, { v: _owfPack(o), ttl: R && R.ttl ? R.ttl(k) : _owfNight() }); }
+coWorld('fd', {
+  ok: (k, q) => q.o === 'set' && q.n === 1 && !coFoundOwn(k),   // (two at once: the first one has it, the other sees it gone)
+  list: () => { const g = _gdG(), out = []; for (const [M, f] of [[g.led, 0], [g.seen, 0], [g.wd, 0]]) for (const k of Object.keys(M || {})) { const R = _owfRule(k); if (R && !R.not && (!R.today || R.today(k, M[k]))) out.push([coFindKey(k), 1, '']); } for (const R of _owf.on) if (R.list) for (const k of R.list()) out.push([k, 1, '']); return out.slice(-600); },
+  give: (k, r) => {
+    if (!r.n) return; const R = _owfRule(k), away = _owAway(), own = away && R && R.own ? R.own(k) : k, E = _owfRead(r.v), g = _gdG(); if (!own) return;
+    if (R && R.give) { if (R.give(k, own, E, r) === false) return; } else { if (g.led[own]) return; const e = { d: _gdToday(), k: R && R.k || 'dp', c: E.c, x: E.x, n: 1 }; if (Object.keys(E.i).length) e.i = E.i; g.led[own] = e; }
+    _gdSave(); if (!(R && R.quiet) && (E.c || Object.keys(E.i).length)) _owfSay(r.w, E);
+  },
+});
+/** Is it gone from this garden, says this garden's own save? (the host's page asks, for a friend) */
+function coFoundOwn(k) { const g = _gdG(), R = _owfRule(k); return R && R.had ? !!R.had(k) : !!(g.led && g.led[k] || g.seen && g.seen[k] || g.wd && g.wd[k]); }
+/** One quiet line for a handful of finds, not one each. */
+function _owfSay(w, E) {
+  const S = _owf.said[0] || (_owf.said[0] = { c: 0, i: {}, w }); S.c += E.c; for (const [k, n] of Object.entries(E.i)) S.i[k] = (S.i[k] || 0) + n; clearTimeout(_owf.sayT);
+  _owf.sayT = setTimeout(() => { _owf.said.length = 0; const A = _gll.actors.get(S.w), who = A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend', words = typeof gardenShoreGiftWords === 'function' ? gardenShoreGiftWords(S) : S.c + ' coins'; if (words) gardenToast(`${who} found ${words}. The same for you.`, { icon: 'users' }); }, 1800);
+}
 
 /* ---------- to and fro ---------- */
 function _owSend(op) { _ow.out.push(op); if (!_ow.outT) _ow.outT = setTimeout(_owFlush, 45); }
@@ -118,6 +153,14 @@ function _owSkySay(now) {
 function coSky() { const r = _owAway() ? coGet('sky.w') : null; if (!r) return null; if (r.sk) return r.sk; const a = r.v.split(',').map(Number); if (a.length < 6 || a.some(x => !Number.isFinite(x))) return null; return (r.sk = { wx: a[0], pud: a[1] / 100, wet: a[2] / 100, falling: a[3] / 100, lying: a[4] / 100, trod: a[5] / 100, at: r.at }); }
 coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function') _gdvTouch(); } });
 
+/* ---------- somewhere else at once ----------
+   Off a train, through a map, out of a cellar: whoever is suddenly far away is there on every screen, and is not seen sliding across the country. */
+coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), a = r.v.split(',').map(Number); if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; A.x = a[0]; A.y = a[1]; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.key = ''; } });
+function _owHere(now) {
+  if (typeof _gw === 'undefined' || !_gw.on || !Number.isFinite(_gw.px) || _gw.px >= GARDEN_ROOM_X) { _ow.px = null; return; } const dt = (now - (_ow.pt || 0)) / 1000, far = _ow.px == null ? 0 : Math.hypot(_gw.px - _ow.px, _gw.py - _ow.py);
+  if (far > 6 + 14 * dt) coSet('at.' + (_ow.role === 'guest' ? _glv.w : 0), Math.round(now) % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 }); _ow.px = _gw.px; _ow.py = _gw.py; _ow.pt = now;
+}
+
 /* ---------- its beat ---------- */
 function _owTick() {
   const role = _owRole(), gen = role === 'guest' ? [_glv.fid, _glv.boot, _glv.gen].join('|') : role, now = performance.now();
@@ -132,7 +175,7 @@ function _owTick() {
     for (const [k, w] of _ow.wait) if (now - w.at > 4000) { w.at = now; if (++w.tries > 3) _ow.wait.delete(k); else _owSend(w.q); }
     const d = _ow.aim - _ow.skew; if (d) _ow.skew += Math.max(-8, Math.min(8, d));
   }
-  if (role === 'host') _owSkySay(false);
+  if (role) _owHere(now); else _ow.px = null; if (role === 'host') _owSkySay(false);
   if ((_ow.sweep = (_ow.sweep || 0) + 1) % 80 === 0) for (const M of [_ow.own, _ow.v]) for (const [k, r] of M) if (!_owLive(r)) { M.delete(k); if (M === _owMap()) _owTellOn(k, null, false); }
 }
 {
