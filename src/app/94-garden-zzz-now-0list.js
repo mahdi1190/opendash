@@ -74,3 +74,8 @@ function nowIdeas(n) {
   if (_now.L && performance.now() - _now.at < 5000) return _now.L.slice(0, n || 6); const C = _nowCtx(), by = new Map(); for (const [id, fn] of _now.src) { let L = null; try { L = fn(C); } catch (e) { if (!fn.bad) { fn.bad = 1; console.error('[what now]', id, e); } } for (const q of L || []) { if (q.x != null && !Number.isFinite(q.x)) continue; q.far = q.x == null ? 0 : _nowFar(q.x, q.y); q.w = (q.top || 0) * 200 - q.far * .35 + gardenHash(C.seed + q.k) % 50 + (q.kind === 'yours' ? 40 : 0) + (C.friends.length && q.two ? 35 : 0); if (!by.has(q.kind)) by.set(q.kind, []); by.get(q.kind).push(q); } }
   for (const L of by.values()) L.sort((a, b) => b.w - a.w); const out = []; for (let r = 0; r < 3; r++) out.push(...[...by.values()].filter(L => L[r]).map(L => L[r]).sort((a, b) => b.w - a.w)); _now.L = out; _now.at = performance.now(); return out.slice(0, n || 6);
 }
+/* ---------- and the world with the desk in it. How many, never which: a friend may be looking over your shoulder. It cannot be made the shared flag (it has no place). ---------- */
+nowAdd('desk', (C) => {
+  if (C.m.visit) return []; const n = getAllItems().filter(i => isOpenTask(i) && matchesView(i, 'today')).length; if (!n) return [];
+  return [{ k: 'd:today', kind: 'job', icon: 'square-check', title: n === 1 ? 'One thing is due today' : `${n} things are due today`, why: 'On your own list, not the vale’s. Each one you finish pays coins here.', run: () => setView('today') }];
+});
