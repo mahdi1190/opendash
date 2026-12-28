@@ -8,7 +8,7 @@
      gardenFeetOut(dt)            standing inside something: a little of the way out. True while you are being taken
      gardenPushing()              { x, y (where you touch it, cells), nx, nz (the way out of it, units), it (what it is, or null for the ground), t (how long, seconds) } or null
    ============================================================ */
-const WF = Object.freeze({ r: .15, land: .144, sub: .07, core: .28 });
+const WF = Object.freeze({ r: .15, land: .144, sub: .07, step: .34, core: .28 });
 const _wf = { D: null, L: null, full: null, push: null, now: 0, cores: { of: null, n: -1, last: null, at: new Map() }, by: { n: -1, t: -9, at: new Map() }, out: null, decks: { x: 1e9, y: 0, t: 0, L: [] }, round: null, rounded: null, went: { gx: 0, gz: 0, ux: 0, uz: 0, at: -9, shut: false }, got: { d: 9, nx: 0, nz: 0, x: 0, z: 0, it: null } };
 function gardenFeetOn() {
   if (!GARDEN_MAP6 || _m6.pl || _gw.px >= GARDEN_WORLD.roomX - 1 || !window.GardenVale3D || !GardenVale3D.on()) return false; const V = window.Vale3D, S = V && V.solid; return !!(S && S.touch && V.playing && V.world.items.size && _gw.grid && !_gw.grid.liquid);
@@ -32,16 +32,16 @@ function _wfCores() {
   return C.at;
 }
 /** The nearest thing within r of a closed outline: distance (under 0 inside it) and the way out. */
-function _wfPoly(P, x, z, r, G, it) {
+function _wfPoly(P, x, z, r, G, it, more) {
   let on = false, bd = 1e9, bx = 0, bz = 0; for (let i = 0, n = P.length, j = n - 1; i < n; j = i++) { const a = P[j], b = P[i], ex = b[0] - a[0], ez = b[1] - a[1], l = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l)), px = a[0] + ex * t, pz = a[1] + ez * t, d = (x - px) ** 2 + (z - pz) ** 2; if (d < bd) { bd = d; bx = px; bz = pz; } if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) on = !on; }
-  const d = Math.sqrt(bd), D = on ? -d : d; if (D >= r || D >= G.d) return; G.d = D; G.x = bx; G.z = bz; G.nx = d > 1e-6 ? (x - bx) / D : 1; G.nz = d > 1e-6 ? (z - bz) / D : 0; G.it = it;
+  const d = Math.sqrt(bd), S = on ? -d : d, D = S - (more || 0); if (D >= r || D >= G.d) return; G.d = D; G.x = bx; G.z = bz; G.nx = d > 1e-6 ? (x - bx) / S : 1; G.nz = d > 1e-6 ? (z - bz) / S : 0; G.it = it;
 }
 function _wfBox(b, x, z, r, G, it) {
   const dx = x - b.x, dz = z - b.z; if (b.round) { const l = Math.hypot(dx, dz) || 1e-6, R = Math.max(b.hx, b.hz), d = l - R; if (d < r && d < G.d) { G.d = d; G.nx = dx / l; G.nz = dz / l; G.x = b.x + G.nx * R; G.z = b.z + G.nz * R; G.it = it; } return; }
   const u = dx * b.c - dz * b.s, v = dx * b.s + dz * b.c, ou = Math.abs(u) - b.hx, ov = Math.abs(v) - b.hz; let nu, nv, d; if (ou > 0 && ov > 0) { d = Math.hypot(ou, ov); nu = ou / d * Math.sign(u); nv = ov / d * Math.sign(v); } else if (ou > ov) { d = ou; nu = Math.sign(u) || 1; nv = 0; } else { d = ov; nu = 0; nv = Math.sign(v) || 1; }
   if (d >= r || d >= G.d) return; G.d = d; G.nx = nu * b.c + nv * b.s; G.nz = -nu * b.s + nv * b.c; G.x = x - G.nx * d; G.z = z - G.nz * d; G.it = it;
 }
-/* ---------- the map's own list, for what has no hard shape of its own (a hedge, a bush) or is not standing yet (never the walls measured for the folk, walls-v7.json: here the models themselves are asked) ---------- */
+/* ---------- the map's own list, for what has no hard shape of its own (a hedge, a bush) or is not standing yet (never the walls measured for the folk, walls-v7.json, nor a box marked shape, put there for the folk: here the models themselves are asked) ---------- */
 /** What stands in the 3D world by the spot it stands on: which rows of the list have a model there. */
 function _wfStands() { const V = window.Vale3D, B = _wf.by, n = V.world.items.size; if (B.n === n && V.t - B.t < 1 && V.t >= B.t) return B.at; B.n = n; B.t = V.t; B.at.clear(); for (const it of V.world.items.values()) if (it.node && it.sig !== 'far') { const k = Math.floor(it.x) * 4096 + Math.floor(it.y * .8); (B.at.get(k) || B.at.set(k, []).get(k)).push(it); } return B.at; }
 function _wfSeen(b) {
@@ -49,9 +49,9 @@ function _wfSeen(b) {
   const R = Math.ceil(Math.max(b.hx, b.hz)) + 1; for (let j = Math.floor(b.z) - R; j <= Math.floor(b.z) + R; j++) for (let i = Math.floor(b.x) - R; i <= Math.floor(b.x) + R; i++) for (const it of at.get(i * 4096 + j) || []) if ((b.id ? it.id === b.id : it.model === b.kind && Math.hypot(it.x - b.x, it.y * .8 - b.z) < Math.max(b.hx, b.hz) + .4) && !V.soft(it)) return (b.saw = true); return false;
 }
 function _wfNear(x, z, h, r) {
-  const G = _wf.got, W = GARDEN_WORLD, y = z / .8; G.d = 9; G.it = null; const S = window.Vale3D.solid, t = S.touch(x, z, h, r); if (!S.sure) return null; if (t) { G.d = t.d; G.nx = t.nx; G.nz = t.nz; G.x = t.x; G.z = t.z; G.it = t.it; }
-  for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) _wfPoly(o.p, x, z, r, G, o.it);
-  const l = _m6Data().at[0][Math.floor(y) * W.cols + Math.floor(x)]; if (l) for (const b of l) if (b.kind !== 'wall-drawn' && !_wfSeen(b)) _wfBox(b, x, z, r, G, b.it9 || (b.it9 = { key: 'body:' + (b.id || b.kind), kind: b.kind, model: b.kind, body: b }));
+  const G = _wf.got, W = GARDEN_WORLD, y = z / .8; G.d = 9; G.it = null; const S = window.Vale3D.solid, t = S.touch(x, z, h, r); const all = !S.sure; /* (something here is not sorted yet: what is known, and every box of the list with it, so nothing is ever open for a moment) */ if (t) { G.d = t.d; G.nx = t.nx; G.nz = t.nz; G.x = t.x; G.z = t.z; G.it = t.it; }
+  for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) _wfPoly(o.p, x, z, r, G, o.it, all ? WF.core : 0);   /* (a front that is not sorted yet: the whole outline of the house) */
+  const l = _m6Data().at[0][Math.floor(y) * W.cols + Math.floor(x)]; if (l) for (const b of l) if (all || b.kind !== 'wall-drawn' && !b.shape && !_wfSeen(b)) _wfBox(b, x, z, r, G, b.it9 || (b.it9 = { key: 'body:' + (b.id || b.kind), kind: b.kind, model: b.kind, body: b }));
   const O = _gw.solids; if (O && O.list.length) { const ix = O.ixN === O.at.size ? O.ix : _gwSolidIx(O), cx = Math.floor(x), cy = Math.floor(y); for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const q of ix[j * W.cols + i] || []) { if (!q.trunk9) { const tree = /^tree trunk/.test(q.src || ''); q.trunk9 = { on: tree, b: { x: (q.x0 + q.x1) / 2, z: (q.y0 + q.y1) * .4, hx: Math.min(q.x1 - q.x0, .5) / 2, hz: 0, round: true }, it: { key: 'own:' + (q.src || ''), kind: 'tree' } }; } if (q.trunk9.on) _wfBox(q.trunk9.b, x, z, r, G, q.trunk9.it); } }   /* (what you have placed stops you by its own model; a tree you planted by its trunk) */
   return G;
 }
@@ -59,6 +59,8 @@ function _wfNear(x, z, h, r) {
 const _wfRing = [[.2, 0], [.14, .14], [0, .2], [-.14, .14], [-.2, 0], [-.14, -.14], [0, -.2], [.14, -.14]];
 function _wfDecks(x, y) { const V = window.Vale3D, D = _wf.decks; if (Math.abs(x - D.x) > 2 || Math.abs(y - D.y) > 2 || V.t - D.t > .5 || V.t < D.t) { D.x = x; D.y = y; D.t = V.t; D.L = V.decks.filter(d => x > d.x - 2.4 && x < d.x + d.w + 2.4 && y > d.y - 2.4 && y < d.y + d.h + 2.4); } return D.L; }
 function _wfFloor(x, y) { const h = window.Vale3D.stand(x, y, 0); let m = h; for (const d of _wfDecks(x, y)) if (x > d.x - .2 && x < d.x + d.w + .2 && y > d.y - .25 && y < d.y + d.h + .25) for (const [a, b] of _wfRing) { const X = x + a, Y = y + b / .8; if (X < d.x || Y < d.y || X > d.x + d.w || Y > d.y + d.h) continue; const q = d.top(X, Y); if (q > m && q < h + .8) m = q; } return m === m && m != null ? m : 0; }
+/** From h up to k in one step: is that the side of a bridge, a ramp or a flight of steps? You get on to those at their ends (or you jump); what lies lower than the knee is a step like any other. */
+function _wfSide(x, y, h, k, ux, uz) { if (!(k - h > WF.step)) return false; for (const d of _wfDecks(x, y)) { if (!d.street && !d.along || d.along && Math.abs(d.along[0] * ux + d.along[1] * uz) > .7) continue; for (const [a, b] of _wfRing) { const X = x + a, Y = y + b / .8; if (X < d.x || Y < d.y || X > d.x + d.w || Y > d.y + d.h) continue; if (Math.abs(d.top(X, Y) - k) < .01) return true; } } return false; }
 function gardenFeetFree(x, y, m) { if (!gardenFeetOn()) return _gwFree0(x, y, m); const G = _wfNear(x, y * .8, _wfFloor(x, y), WF.r + (m || 0)); if (!G) return _gwFree0(x, y, m); return G.d > 8 && _wfLand(x, y, m) && !(typeof gardenBeastBlocks === 'function' && gardenBeastBlocks(x, y)); }
 /** Just over the edge of a pier: the way back on to it. */
 const _wfpv = { x: 0, z: 0 };
@@ -90,7 +92,7 @@ function gardenFeetMove(dx, dy) {
   const O = _wf.round; if (O) { if (now - O.at > 250 || O.ux * ux + O.uz * uz < .95) _wf.round = _wf.rounded = null; else if (O.out < -.1 || O.on < 0) _wf.round = null; else { O.at = now; for (const [a, b, w] of [[O.gx, O.gz, 'on'], [O.ax, O.az, 'out']]) { const X = x + a * L, Z = z + b * L; if (!gardenFeetFree(X, Z / .8, -.01)) continue; O[w] -= L; _gw.px = X; _gw.py = Z / .8; _gw.lastStep = null; return true; } _wf.round = null; } }
   for (let i = 0; i < n; i++) {
     const h = _wfFloor(x, z / .8), was = _wfNear(x, z, h, WF.r) ? _wf.got.d : 9, sx = dx / n, sz = dz / n, ok = (X, Z) => _wfLand(X, Z / .8, -.004) && !(typeof gardenBeastBlocks === 'function' && gardenBeastBlocks(X, Z / .8)) && !(typeof gardenFolkBlocks === 'function' && gardenFolkBlocks(X, Z / .8)); let to = null;
-    for (const [a, b] of [[sx, sz], [sx, 0], [0, sz]]) { if (!a && !b) continue; const p = _wfClear(x + a, z + b, h, ux, uz, WF.r); if (p && p.k > (hit ? hit.k : 0)) hit = { k: p.k, cx: p.cx, cz: p.cz, nx: p.nx, nz: p.nz, it: p.it }; if (p && ok(p.x, p.z)) { const X = p.x, Z = p.z, k = _wfFloor(X, Z / .8); if (Math.abs(k - h) < .02 || _wfNear(X, Z, k, WF.r) && (_wf.got.d > WF.r - .012 || _wf.got.d > was)) { to = [X, Z]; break; } } if (!hit) hit = { k: .9, cx: x + ux * WF.r, cz: z + uz * WF.r, nx: -ux, nz: -uz, it: null }; }
+    for (const [a, b] of [[sx, sz], [sx, 0], [0, sz]]) { if (!a && !b) continue; const p = _wfClear(x + a, z + b, h, ux, uz, WF.r); if (p && p.k > (hit ? hit.k : 0)) hit = { k: p.k, cx: p.cx, cz: p.cz, nx: p.nx, nz: p.nz, it: p.it }; if (p && ok(p.x, p.z)) { const X = p.x, Z = p.z, k = _wfFloor(X, Z / .8); if (_wfSide(X, Z / .8, h, k, ux, uz)) { if (!hit) hit = { k: .9, cx: x + ux * WF.r, cz: z + uz * WF.r, nx: -ux, nz: -uz, it: null }; continue; } if (Math.abs(k - h) < .02 || _wfNear(X, Z, k, WF.r) && (_wf.got.d > WF.r - .012 || _wf.got.d > was)) { to = [X, Z]; break; } } if (!hit) hit = { k: .9, cx: x + ux * WF.r, cz: z + uz * WF.r, nx: -ux, nz: -uz, it: null }; }
     if (!to) break; const gx = to[0] - x, gz = to[1] - z, s = L / n; if (gx * ux + gz * uz < -s * .02 && Math.hypot(gx, gz) < s * 1.5) break;   /* (never back the way you came, unless something is moving you out) */ x = to[0]; z = to[1];
   }
   _wfSay(hit, dt); const gx = x - x0, gz = z - z0, m = Math.hypot(gx, gz), w = _wf.went, same = now - w.at < 250 && w.ux * ux + w.uz * uz > .97; w.at = now; w.ux = ux; w.uz = uz;
