@@ -31,20 +31,39 @@ const hold = (m, P, mask) => { if (mask) { wait.push({ m, P, mask, t: V.t || 0 }
 /* What is too far off, or out of sight, to be waited for when the garden opens: put away, and asked for afterwards, a few surfaces at a time, nearest first, so the card makes first what you see first. */
 const later = [], laterBy = new Map(), _sp = new THREE.Vector3(), tuck = (g, m) => { if (m.layers.mask) g.ms.push([m, m.layers.mask]); m.layers.mask = 0; };
 function howFar(m) { for (let o = m; o; o = o.parent) if (!o.visible) return 1e6; if (m.isInstancedMesh || !m.frustumCulled || !m.geometry) return 0; const g = m.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere, f = U.uFocus.value; if (!b || !(b.radius > 0)) return 0; _sp.copy(b.center).applyMatrix4(m.matrixWorld); return Math.hypot(_sp.x - f.x, _sp.z - f.z) - b.radius * m.matrixWorld.getMaxScaleOnAxis(); }
+/* A shape's corners go to the card when it is first drawn. Coming into a town that was a hundred and fifty of them in one picture, 36 MB, a lost frame or two. So they are sent beforehand, whether they
+   are in view yet or not, a few MB a picture, nearest first (each drawn once, with nothing of it, on a scrap of paper); what is next in the row stays out of sight for those few pictures. */
+const sent = new WeakSet(), row = []; let scrap = null, rowNew = false;
+const weigh = (g) => { let n = g.index ? g.index.array.byteLength : 0; const seen = new Set(); for (const k in g.attributes) { const a = g.attributes[k], q = a.isInterleavedBufferAttribute ? a.data : a; if (q.array && !seen.has(q)) { seen.add(q); n += q.array.byteLength; } } return n; };
+const queueUp = (o) => o.traverse(m => { const g = m.geometry; if (!g || !drawn(m) || m.isSprite || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); row.push({ m, g, n: weigh(g), d: 0, mask: 0 }); rowNew = true; });
+function sendSome() {
+  if (!row.length) return; if (V.covered || !V.playing) { for (const q of row.splice(0)) if (q.mask) q.m.layers.mask = q.mask; return; }
+  if (rowNew) { rowNew = false; for (const q of row) q.d = howFar(q.m); row.sort((a, b) => b.d - a.d); }
+  if (!scrap) { scrap = { s: new THREE.Scene(), c: new THREE.Camera(), rt: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), mat: new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }), P: [] }; scrap.s.matrixWorldAutoUpdate = false; }
+  let left = V.rushing() ? 5e6 : 2.5e6, k = 0, was = null; const range = []; while (row.length && left > 0 && k < 40) { const q = row.pop(); if (q.mask) q.m.layers.mask = q.mask; if (q.m.geometry !== q.g || !q.m.parent || !q.g.attributes.position) continue; left -= q.n; let p = scrap.P[k]; if (!p) { p = scrap.P[k] = new THREE.Mesh(q.g, scrap.mat); p.frustumCulled = false; scrap.s.add(p); } p.geometry = q.g; p.visible = true; range.push([q.g, q.g.drawRange.start, q.g.drawRange.count]); q.g.setDrawRange(0, 0); k++; }
+  for (let i = k; i < scrap.P.length; i++) { scrap.P[i].visible = false; scrap.P[i].geometry = EMPTY; }
+  if (k) { was = r.getRenderTarget(); const sm = r.shadowMap, au = sm.autoUpdate, need = sm.needsUpdate; sm.autoUpdate = false; sm.needsUpdate = false; try { r.setRenderTarget(scrap.rt); r.render(scrap.s, scrap.c); } finally { r.setRenderTarget(was); sm.autoUpdate = au; sm.needsUpdate = need; for (const [g, a, n] of range) g.setDrawRange(a, n); } }
+  for (const q of row) if (!q.mask && q.m.layers.mask) { q.mask = q.m.layers.mask; q.m.layers.mask = 0; }
+}
+const EMPTY = new THREE.BufferGeometry();
 /** What has been hung in the garden since the last time: its programs are asked for, and it stays out of sight until they are there. */
 function takeFresh() {
   if (!fresh.length) return; const L = [], N = []; for (const o of fresh.splice(0)) if (o.parent && rooted(o)) each(o, (m, k) => { const g = laterBy.get(k); if (g) { tuck(g, m); return; } if (!known.has(k)) { known.add(k); L.push(m); } N.push(m); });
   if (L.length) begin(L); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
 }
 /** A new picture on a new canvas: nothing is known of it yet. */
-function begun() { for (const w of wait.splice(0)) show(w); for (const g of later.splice(0)) for (const [m, mask] of g.ms) m.layers.mask = mask; laterBy.clear(); known.clear(); plain.clear(); pinned = 0; turn++; r = S.r; r.debug.checkShaderErrors = false; }
+function begun() { row.length = 0; scrap = null; for (const w of wait.splice(0)) show(w); for (const g of later.splice(0)) for (const [m, mask] of g.ms) m.layers.mask = mask; laterBy.clear(); flag = null; known.clear(); plain.clear(); pinned = 0; turn++; r = S.r; r.debug.checkShaderErrors = false; }
+/* A question to the card is answered when it has done all it was given before: asked in the middle of its work that is a lost frame. So a mark is laid behind the last picture, and only when
+   the card has come to it is anything asked (or after a dozen pictures, on a card that never rests). */
+let flag = null, flagAt = 0; const idle = () => { if (!flag) return !!V.covered; const g = r.getContext(); if (g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED && V.frame - flagAt < 12) return false; g.deleteSync(flag); flag = null; return true; };
+V.readyAfter = () => { if (flag || !wait.length || !r || S.r !== r) return; const g = r.getContext(); flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); flagAt = V.frame; g.flush(); };
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; }
-  if (S.scene === home) takeFresh();
+  if (S.scene === home) { if (!V.covered && V.playing) for (const o of fresh) if (o.parent && rooted(o)) queueUp(o); takeFresh(); sendSome(); }
   if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
-  const t0 = performance.now(); for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
+  const t0 = performance.now(); let free = null; for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (free == null) free = idle(); if (!free || performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
     if (in1 || (V.t || 0) - w.t > 25) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
   const P = r.info.programs; if (P.length !== pinned) { for (const p of P) if (!p.kept) { p.kept = 1; p.usedTimes++; watch(p); } pinned = P.length; }
 };
@@ -67,6 +86,6 @@ V.ready = async function () {
   if (gone()) return 0; note('programs'); V.waiting = true; await V.caughtUp(); if (gone()) return 0; note('card'); await meet(gone); if (gone()) return 0; note('met'); if (V.detail) { V.detail.now = 1; V.detail.paint(V.detail.want ? V.detail.want() : 512); } V.covered = false; await V.caughtUp(); V.waiting = false; return performance.now() - t0;
 };
 V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; each(o, (m, k) => { if (!known.has(k)) { known.add(k); L.push(m); } }); begin(L); };
-V.readyState = () => ({ waiting: wait.length, later: later.length, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
+V.readyState = () => ({ waiting: wait.length, later: later.length, row: row.length, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
 V.parts.push({ name: 'ready', build(S1) { home = S1.scene; } });
 }
