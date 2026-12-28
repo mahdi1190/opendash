@@ -38,3 +38,16 @@ function gardenRoomEmote(id, quiet) {
 function gardenRoomEmoteIn(A, ev) {
   if (!A || !A.rm && !_ee.on) return false; const P = _grmKeeper(), Q = P && P.m.get(A.w); if (Q) { _grmMove(Q, String(ev.e)); return true; } return !!A.rm;
 }
+
+/* ---------- your hands at a thing in the room: a lever pulled, a page turned, a plant watered ----------
+   What it does to the thing goes its own way (one room for both: 94-garden-world-4rooms5both.js). This is that you are seen doing it. */
+const GRM_HANDS = Object.freeze(new Set(['reach', 'pick', 'dig', 'water', 'hold']));
+const _grmHands = (M, pose, ms) => { const at = performance.now(); if (!(M.em && M.em.hold)) M.em = { id: pose, at, till: at + ms, arms: true }; };
+/** own: your own figure shows it from here (elsewhere it does already). */
+function gardenRoomDo(pose, ms, own) {
+  if (!_grm.on || !_grm.R || !_grm.me || !GRM_HANDS.has(pose)) return; const M = _grm.me; ms = Math.max(300, Math.min(6000, ms || 900)); if (own || _hsInside()) _grmHands(M, pose, ms);
+  const q = _grmClamp(M.x, M.y); gardenLiveFx('hall', 'do', { i: _grm.R.id, v: pose, tt: Math.round(ms / 100), x: Math.round(q.x / GRM.U), y: Math.round(q.y / GRM.U) });
+}
+function gardenRoomDoIn(A, ev) { const Q = _grm.on && _grm.R && _grm.R.id === ev.i ? _grm.m.get(A.w) : null; if (Q && GRM_HANDS.has(ev.v)) _grmHands(Q, ev.v, Math.max(300, Math.min(6000, (ev.tt | 0) * 100))); }
+/** Something in the room was pressed: a hand goes out to it, unless that is a person, a door, a seat (they have ways of their own) or a hall of games. */
+function _grmReached(id) { const R = _grm.R; if (!R || R.play === 'venue' || /^(?:who|way|use|door|up|hall|home)(?:\b|:|-)/.test(String(id))) return; gardenRoomDo('reach', 900, true); }

@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.13] - 2026-12-28
+
+### Fixed
+- **The water wheel and everything else that turns by itself stand the same on both screens**: the mill, the lighthouse beam, the fair's windmills.
+- **You see each other do things indoors.** Pull a lever, turn a page or pick something in a room, and your friend sees your hand go to it.
+
 ## [4.2.12] - 2026-12-28
 
 ### Added
