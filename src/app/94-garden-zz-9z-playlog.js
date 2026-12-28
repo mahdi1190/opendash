@@ -7,7 +7,7 @@
      gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam }
    Rows: { k, t (shared seconds, so that two players' logs can be laid side by side), at (time of day), x, y, h, ... }
    ============================================================ */
-const PLOG = Object.freeze({ every: 2, slow: 90, send: 10, stuck: 1.3, jump: 1.7, cam: 2.2, back: 30, most: 400 });
+const PLOG = Object.freeze({ every: 2, slow: 90, send: 10, net: 20, stuck: 1.3, jump: 1.7, cam: 2.2, back: 30, most: 400 });
 const _plog = { out: [], ring: [], n: 0, sum: 0, worst: 0, over: 0, at: 0, sent: 0, px: null, py: 0, push: 0, in: 0, said: new Map(), fr: new Map(), link: '', sid: Math.random().toString(36).slice(2, 7), pic: null, el: null, err: '' };
 const _plogR = (v, n = 2) => (Number.isFinite(v) ? +v.toFixed(n) : 0);
 function _plogRow(k, o) {
@@ -36,7 +36,7 @@ function gardenPlayLogFrame(f) {
     if (f.cam > PLOG.cam && d < .4 && !room && !G.room && !(window.Vale3D && Vale3D.cine)) gardenPlayNote('cam', { d: _plogR(f.cam) }, 5);
     if ((G.tick = (G.tick || 0) + dt) > .5) { G.tick = 0; let free = true; try { free = busy || _tops.on || _ght.swim || gardenFeetFree(x, y, -.12); } catch (e) { /* not yet */ } if (free) G.in = 0; else if ((G.in += .5) === 1.5) gardenPlayNote('inside', {}, 20); }
   }
-  G.px = x; G.py = y; G.room = room; _plogFriends();
+  G.px = x; G.py = y; G.room = room; _plogFriends(); _plogNet(now);
   if (now - G.at > PLOG.every * 1000 && G.n > 3) {
     const A = [..._gll.actors.values()].filter(a => !a.me && Number.isFinite(a.x))[0], S = window.Vale3D && Vale3D.gfx, row = _plogRow('s', { fps: Math.round(1000 * G.n / G.sum), max: Math.round(G.worst), over: Math.round(100 * G.over / G.n), calls: f.calls, tris: Math.round((f.tris || 0) / 1000), ...(S && S.at ? { gfx: String(S.at).slice(0, 8) } : {}), ...(A ? { fx: _plogR(A.x), fy: _plogR(A.y) } : {}) });
     G.at = now; G.n = G.sum = G.worst = G.over = 0; G.out.push(row); G.ring.push(row); if (G.ring.length > PLOG.back / PLOG.every) G.ring.shift(); if (now - G.sent > PLOG.send * 1000) _plogSend();
@@ -47,6 +47,15 @@ function _plogFriends() {
   const G = _plog, seen = new Set(); for (const [w, A] of _gll.actors) { if (A.me || !Number.isFinite(A.x)) continue; seen.add(w); const q = G.fr.get(w); if (!q) gardenPlayNote('friend', { w, is: 'here', ax: _plogR(A.x), ay: _plogR(A.y) }); else { const d = Math.hypot(A.x - q.x, (A.y - q.y) * .8); if (d > 2.5 && d < 40 && !A.rm && !q.rm) gardenPlayNote('friendjump', { w, d: _plogR(d), ax: _plogR(A.x), ay: _plogR(A.y) }); } G.fr.set(w, { x: A.x, y: A.y, rm: A.rm }); }
   for (const w of [...G.fr.keys()]) if (!seen.has(w)) { G.fr.delete(w); gardenPlayNote('friend', { w, is: 'gone' }); }
   let l = '', ms = 0; try { const R = gardenRoad(); l = [_gll.role || 'alone', _gll.actors.size, R ? R.on ? 'direct' : 'relay' : ''].join(' ').trim(); ms = R && R.ms || 0; } catch (e) { /* alone */ } if (l !== G.link) { G.link = l; gardenPlayNote('link', { is: l.slice(0, 40), ms }); }
+}
+/** How the messages fared, while somebody is here: what waited, what was asked for again, what never came. Written when a number that says trouble went up. */
+function _plogNet(now) {
+  const G = _plog; if (!_gll.role || _gll.actors.size < 2 || now - (G.netAt || 0) < PLOG.net * 1000) return; G.netAt = now;
+  fetch('/api/garden-live/net').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) return; const o = { again2: _gllQ.again || 0, failed: _gllQ.failed || 0, high: _gllQ.highWater || 0 }; for (const k of ['out', 'in', 'waited', 'lost', 'late', 'ask', 'again', 'gone', 'err', 'twice']) o[k] = d[k] || 0;
+    const was = G.net; G.net = o; if (!was || o.out < was.out) return; const up = {}; let bad = 0; for (const k of Object.keys(o)) { const n = k === 'high' ? o[k] : o[k] - was[k]; if (n) { up[k] = n; if (k !== 'out' && k !== 'in' && k !== 'high') bad += n; } }
+    if (bad) gardenPlayNote('net', { ...up, ...(up.lost ? { by: Object.entries(d.lostBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(q => q[0] + ' ' + q[1]).join(', ').slice(0, 80) } : {}) });
+  }).catch(() => { /* only a log */ });
 }
 /* ---------- F8: this here ---------- */
 function _plogMark() {
