@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.6] - 2026-12-28
+
+### Fixed
+- **The garden opens again after an update.** Updating to 4.2.5 left one file of the older version behind, and it kept the 3D garden from starting. It is passed over now, and updates clear away what a new version no longer has.
+
 ## [4.2.5] - 2026-12-28
 
 ### Fixed
