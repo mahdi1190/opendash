@@ -88,7 +88,7 @@ function fillRow(j) {
 }
 function fills(all) {
   do fillRow(FILL.row++); while (all && FILL.row < 5); if (FILL.row < 5) return; const me = U.uHead.value, L = [...FILL.n].filter(([B]) => !B.rows.some(r => inPoly(r.p, me.x, me.z) && me.y > r.y0 + 1.2)).sort((a, b) => b[1].size - a[1].size), left = new Map(); for (const [, h] of FILL.n) for (const k of h) left.set(k, (left.get(k) || 0) + 1);
-  for (const [B, h] of L) { const was = B.fillT > V.t; if (!h.cut && (left.size < 45 * (was ? .05 : .12) || h.size < (was ? 2 : roomy(B) ? 4 : 8))) continue; for (const k of h) { const n = left.get(k) - 1; if (n) left.set(k, n); else left.delete(k); } B.until = Math.max(B.until, V.t + 1); B.fillT = V.t + 1; }
+  for (const [B, h] of L) { const was = B.fillT > V.t; if (!h.cut && (B.st || left.size < 45 * (was ? .05 : .12) || h.size < (was ? 2 : roomy(B) ? 4 : 8))) continue; for (const k of h) { const n = left.get(k) - 1; if (n) left.set(k, n); else left.delete(k); } B.until = Math.max(B.until, V.t + 1); B.fillT = V.t + 1; }
   V.camFill = left.size / 45; FILL.row = 0; FILL.n.clear();
 }
 const GOAL = new THREE.Vector3();

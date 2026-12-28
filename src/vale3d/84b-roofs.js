@@ -6,7 +6,7 @@
      V.roofsAbout(x, z, r)    the houses there (the city's own rows)       V.roofSpot(q, k)   a place on the ridge of q, k 0 to 1: { x, z, h }
    ============================================================ */
 {
-const near2 = (a, b, x, z) => (x - a) * (x - a) + (z - b) * (z - b);
+const CT = V.cityMake, near2 = (a, b, x, z) => (x - a) * (x - a) + (z - b) * (z - b);
 /** What stands on q's roof, worked out once from the same numbers the builder uses (52-city-3house.js roofs()). */
 function plan(q) {
   if (q.rf9) return q.rf9; const n = q.n, R = q.up, r = q.r, out = (e) => q.kind[e] !== 'party', G = R.map((a, e) => { const b = R[(e + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L; return { x: a[0], z: a[1], ux, uz, nx: -uz, nz: ux, L }; }), at = (g, u, w) => [g.x + g.ux * u + g.nx * w, g.z + g.uz * u + g.nz * w], P = q.rf9 = { G, pipes: [], stacks: [], dorm: [], rim: [], tur: null }, corner = q.turret >= 0 ? q.turret === 1 ? 1 : 0 : -1;

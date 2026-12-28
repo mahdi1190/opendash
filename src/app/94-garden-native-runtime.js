@@ -311,6 +311,7 @@ window.GardenNative = (function () {
     const handledKeys = new WeakSet();
     s.captureKey = ev => {
       if (!active()) return; const down = ev.type === 'keydown';
+      if (down && typeof gardenLensOn === 'function' && gardenLensOn()) { handledKeys.add(ev); return; }   // (photo mode has the keys: 94-garden-zz-7lens.js)
       if (down && (ev.ctrlKey || ev.metaKey || ev.altKey)) return;
       handledKeys.add(ev);
       // The on-demand HUD handles its own menu arrows and panel Escape before

@@ -24,7 +24,7 @@ function lost(c, h, pitch, fov, x, z) {
 const cost = (c, h, base, i, x, z) => { const [l, f] = WAYS[i]; return lost(c, h, Math.min(1.2, base + l), f, x, z) + l * .2 + (f - 32) * .0022; };
 /** Every frame, from V.aim: base is the pitch it would have by itself. Leaves C.lift and C.lens. */
 V.camPick = (c, h, dt, cut, base) => {
-  const own = c.wantPitch != null, off = V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && (V.t - (c.tilted == null ? -99 : c.tilted) < 5) || V.cine && V.cine !== VB.cine;
+  const own = c.wantPitch != null, off = V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && (V.t - (c.tilted == null ? -99 : c.tilted) < (c.arm < 2.2 ? 1.1 : 5)) || V.cine && V.cine !== VB.cine;
   if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 5); vx += (clamp((c.x - lx) / dt, -6, 6) - vx) * q; vz += (clamp((c.z - lz) / dt, -6, 6) - vz) * q; lx = c.x; lz = c.z; }
   if (off) { now = 0; at = 0; } else if (cut) { for (let i = 0; i < WAYS.length; i++) COST[i] = cost(c, h, base, i, c.x, c.z); at = 0; now = best(own && base > .44 ? 6 : 12); since = V.t; }
   else { if (at === 0) { ox = c.x + vx * .6; oz = c.z + vz * .6; } COST[at] = cost(c, h, base, at, ox, oz); if (++at >= WAYS.length) { at = 0; const b = best(own && base > .44 ? 6 : 12); if (b !== now && V.t - since > .8 && V.t - (c.turned == null ? -9 : c.turned) > .5 && COST[b] < COST[now] - .045) { now = b; since = V.t; } } }
