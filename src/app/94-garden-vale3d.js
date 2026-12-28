@@ -36,7 +36,7 @@ window.GardenVale3D = (function () {
   }
   function load() {
     if (loading) return loading; mark('load'); const H = helpers();   // (its script may be there before its land is: only this promise knows when both are)
-    loading = (window.Vale3DBoot ? Promise.resolve((delete window.__THREE__, V = window.Vale3DBoot())) : new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); })).then(v => { mark('script'); return land(v, H); }).then(v => { mark('land'); return v; }).catch(e => { H.end(); V = null; loading = null; throw e; });   // (every visit starts from nothing: no part remembers the last world)
+    loading = (window.Vale3DBoot ? Promise.resolve((delete window.__THREE__, V = window.Vale3DBoot())) : new Promise((done, bad) => { const el = document.createElement('script'); el.src = '/api/garden-3d.js'; el.onload = () => { el.remove(); try { V = window.Vale3DBoot(); done(V); } catch (e) { bad(e); } }; el.onerror = () => { el.remove(); bad(new Error('The 3D garden could not be loaded.')); }; document.head.appendChild(el); })).then(v => { mark('script'); const L = land(v, H); try { if (v.card) v.card(); } catch (e) { console.warn('[garden 3D] the card', e); } return L; }).then(v => { mark('land'); return v; }).catch(e => { H.end(); V = null; loading = null; throw e; });   // (every visit starts from nothing: no part remembers the last world)
     return loading;
   }
   /** Let the page do what it has waiting, then go on. */
