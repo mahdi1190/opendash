@@ -294,7 +294,7 @@ const LEAF_VW = (pull, dep) => `
   float grow = pow(keep, -.44), gz = grow * pow(k5.w, -.44), on = 1. - smoothstep(keep * .82, keep, rk);
   /* leaf, blossom or bare twig */
   float ever = k0.w, st = 0., lay = k5.x; vec2 tile = vec2(0., 0.); float leafy = max(ever, step(w2, uLeaf * 1.02 - .01)); bool brown = false;
-  if (leafy < .5) { if (w3 < k2.w * .55 && rk < .8) { brown = true; grow = min(grow * .78, 1.35); } else { st = 2.; tile = vec2(0., 1.); float bf = smoothstep(5., 18., td); on *= step(w1, mix(.46, .24, bf)); grow *= mix(1.4, 1.85, bf); } }
+  if (leafy < .5) { if (w3 < k2.w * .55 && rk < .8) { brown = true; grow = min(grow * .78, 1.35); } else { st = 2.; tile = vec2(0., 1.); float bf = smoothstep(5., 18., td); on *= step(w1, mix(.46, .24, bf) * (k2.w < 0. ? .3 : 1.)); grow *= mix(1.4, 1.85, bf); } }
   if (st < 1. && k4.w > 1.5) { st = 1.; tile = vec2(1., 1.); } else if (st < 1. && k4.w > 0.) { float bl = k5.z > .5 ? max(uBlossom, uLeaf * (1. - uAutumn) * .85) * smoothstep(-.1, .5, nl.y + w3 * .5) : uBlossom * mix(.22, 1.12, smoothstep(.36, .60, texture2D(tNoise, v3w.xz * .27 + v3w.y * .19).r));   /* (it comes out in boughs, with green between) */
     if (w1 < k4.w * bl) { st = 1.; tile = vec2(1., 1.); if (k5.z > .5) grow *= .72; } }
   if (st < .5 && k4.w > 0. && k4.w < 1.5 && k5.z < .5) grow *= 1. - .5 * uBlossom;   /* (the first small leaves among the blossom) */
