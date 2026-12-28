@@ -17,10 +17,6 @@
                                          water and places (-9346), under the tide's finds (-9345), the ground decorations and the cast
                                          shadows (-9342, -9340) and everything that stands. false while the painted world is off (the
                                          old drawing stays then: the plain stage, an older layout).
-     gardenLaidPreview(L)                the path or the patch being laid, marked out on the ground (a band in the stones' colour, a
-                                         string line on pegs; a dashed outline over a pale fill): it stays until the layer has painted
-                                         what was laid, then fades, so there is never a moment with nothing shown.
-     gardenLaidSwatch(kind, i)           a painted sample of a style (the same ops on a small canvas), made on idle, for the ring's slot
      gardenLaidDetach(scene)             the world is going: the layer lets go
      GardenLaidPaint.status()            on, chunks, live, MB, worst slice, ops, last error
 
@@ -492,7 +488,7 @@ window.GardenLaidPaint = (function () {
     if (dsig === S.dsig && S.landOf === S.dsigLand && (!S.L ? !(d && ((d.p && d.p.length) || (d.g && d.g.length))) : S.attached && S.parent === parent)) return;
     S.dsig = dsig; S.dsigLand = S.landOf; void land0;
     const routes = routesOf(d), patches = patchesOf(d);
-    if (!routes.length && !patches.length) { dropLayer(true); settleNow([]); return; }
+    if (!routes.length && !patches.length) { dropLayer(true); return; }
     let model = null; try { model = typeof gardenHere === 'function' ? gardenHere() : null; } catch (e) { model = null; }
     const land = landPath(model), roads = roadsNow(), B = BOX();
     if (!S.L) newLayer(scene, parent); else if (S.parent !== parent || !S.attached) { S.L.attach(parent); S.parent = parent; }
@@ -512,7 +508,6 @@ window.GardenLaidPaint = (function () {
       for (const o of ops) { const kind = o.name ? String(o.name).split(' ')[0] : 'planks', list = kit.get(kind) || []; list.push(o); kit.set(kind, list); }
       return kit;
     };
-    const changed = [];
     for (const [id, w] of want) {
       const sig = sigOf(w), old = S.chunks.get(id); if (old && old.sig === sig) continue;
       const bb = coreBB(B, w.i, w.j), ops = [];
@@ -531,127 +526,20 @@ window.GardenLaidPaint = (function () {
       if (old) for (const t of old.tags) S.L.set(t, null);
       const tags = ops.map((o, k) => 'c' + id + '#' + k + ':' + o.name);
       ops.forEach((o, k) => { o.bb = bb; S.L.set(tags[k], o, sig); });
-      S.chunks.set(id, { sig, tags }); changed.push(id);
+      S.chunks.set(id, { sig, tags });
     }
     for (const [id, old] of S.chunks) if (!want.has(id)) { for (const t of old.tags) S.L.set(t, null); S.chunks.delete(id); S.empty++; }   // (a chunk with nothing left has no mark to wait for)
     S.ops = 0; for (const c of S.chunks.values()) S.ops += c.tags.length;
     // chunks that were laid and are bare now still hold a picture: past a few, a new layer (the old one's pictures stay until it is whole)
     if (S.empty > 6) { dropLayer(); newLayer(scene, parent); S.attached = true; S.dsig = ''; return sync(scene, parent, sc); }
-    settleNow(changed);
   }
-  function detach(scene) { if (S.L && (!scene || S.scene === scene)) { ok(() => S.L.detach()); S.attached = false; } previewGone(true); }
+  function detach(scene) { if (S.L && (!scene || S.scene === scene)) { ok(() => S.L.detach()); S.attached = false; } }
   function status() { const L = S.L; return { on: !!L, chunks: S.chunks.size, live: L ? L.live : 0, pending: L ? L.pending : 0, inView: L ? L.pendingInView() : 0, softInView: L ? L.softInView() : 0, MB: L ? L.MB : 0, level: L ? L.level : 0, worstSliceMs: L ? L.sliceWorstMs : 0, worstChunkMs: L ? L.worstMs : 0, baked: L ? L.baked : 0, ops: S.ops, paints: S.paints, syncMs: S.ms, layers: S.rebuilt, slow: G() ? G().status().slow : null, lastError: S.lastError }; }
 
-  /* ---------- marking out what is being laid (the old drawing's flat strokes are gone from here too) ---------- */
-  function previewHost() { const svg = typeof _gdp !== 'undefined' && _gdp.svg ? _gdp.svg : null; return svg ? svg.querySelector('.gd-dz') || svg.querySelector('.gd-ui') : null; }
-  function previewNode() {
-    let P = S.prev; if (P && P.node && P.node.isConnected) return P.node;
-    const host = previewHost(); if (!host || typeof gardenSceneElement !== 'function') return null;
-    const g = gardenSceneElement('g'); g.setAttribute('class', 'gpl-laying'); g.setAttribute('pointer-events', 'none'); host.appendChild(g);
-    S.prev = P = { node: g, html: '', at: 0, settle: null, timer: 0 }; return g;
-  }
-  const f1 = v => (Math.round(v * 10) / 10).toString();
-  function preview(L) {
-    if (!L || !paintedOn() || typeof GARDEN_WORLD === 'undefined' || typeof _gw === 'undefined') return false;
-    const W = GARDEN_WORLD; let html = '';
-    if (L.kind === 'path') {
-      const sty = pathStyle(L.st) || PATH_ANY, pts = L.pts.concat([[_gw.px, _gw.py]]).map(([x, y]) => ({ x: x * W.cellW, y: W.sky + y * W.cellH }));
-      if (pts.length > 1 && Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y) > 2) {
-        const line = G().centreLine(pts, sty.w, false), hw = sty.w / 2, le = [], re = [], pegs = [];
-        let next = 0;   // (the way across from eight points of the line: a tight bend does not fold the string back on itself)
-        for (let i = 0; i < line.length; i++) { const a = line[Math.max(0, i - 4)], b = line[Math.min(line.length - 1, i + 4)], n = norm(-(b.y - a.y), b.x - a.x), p = line[i]; le.push([p.x + n[0] * hw, p.y + n[1] * hw]); re.push([p.x - n[0] * hw, p.y - n[1] * hw]); if (p.d >= next) { pegs.push(le[le.length - 1], re[re.length - 1]); next = p.d + 46; } }
-        const e = line[line.length - 1], pl = l => 'M' + l.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L'), mid = 'M' + line.map(q => f1(q.x) + ' ' + f1(q.y)).join('L');
-        pegs.push(le[le.length - 1], re[re.length - 1]);
-        const bed = sty.op === 'step' ? '#bdb6a6' : sty.op === 'moon' ? '#8a9ab8' : sty.op === 'brick' ? '#b5603f' : sty.op === 'sleepers' ? '#6a5038' : sty.op === 'bark' ? '#8a6642' : sty.op === 'shell' ? '#efe6d4' : sty.kit === 'cobble' ? '#aaa496' : sty.kit === 'boardwalk' ? '#a8865c' : '#cdbb92';
-        html = `<path d="${mid}" fill="none" stroke="#3a3322" stroke-opacity="0.16" stroke-width="${sty.w + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${mid}" fill="none" stroke="${bed}" stroke-opacity="0.42" stroke-width="${sty.w}" stroke-linecap="round" stroke-linejoin="round"/>`
-          + `<path d="${pl(le)}M${pl(re).slice(1)}" fill="none" stroke="#fffaf0" stroke-opacity="0.9" stroke-width="1.2" stroke-dasharray="5 3"/>`
-          // (the pegs in three paths, not three shapes a peg: the preview is drawn again up to seven times a second while you walk)
-          + `<path d="${pegs.map(([x, y]) => `M${f1(x + 3.4)} ${f1(y + .6)}a2.4 1 0 1 0 -4.8 0a2.4 1 0 1 0 4.8 0`).join('')}" fill="#2a2418" fill-opacity="0.3"/>`
-          + `<path d="${pegs.map(([x, y]) => `M${f1(x)} ${f1(y)}v-8`).join('')}" stroke="#7a5a34" stroke-width="2.2" stroke-linecap="round"/><path d="${pegs.map(([x, y]) => `M${f1(x - .5)} ${f1(y - 1)}v-6`).join('')}" stroke="#b08a5a" stroke-width=".7" stroke-linecap="round"/>`
-          + `<circle cx="${f1(e.x)}" cy="${f1(e.y)}" r="3" fill="#fffaf0" fill-opacity="0.9"/>`;
-      }
-    } else {
-      const rub = L.st < 0, cells = new Set();
-      if (rub) { const was = typeof _gb2lDec === 'function' ? _gb2lDec(L.d && L.d.g) : new Map(); for (const c of was.keys()) if (!L.cells.has(c)) cells.add(c); } else for (const c of L.added) cells.add(c);
-      if (cells.size) {
-        const sty = rub ? null : groundStyle(L.st), enough = rub || L.added.size >= (typeof GDZ_STRICT !== 'undefined' ? GDZ_STRICT.ground.patchMin : 5);
-        const loops = cellLoops(cells, W.cols).map(l => softLoop(inset(l.map(([x, y]) => ({ x: x * W.cellW, y: W.sky + y * W.cellH })), 2), 16, 1.2));
-        const d = loops.map(l => 'M' + l.map(q => f1(q.x) + ' ' + f1(q.y)).join('L') + 'Z').join('');
-        const fill = rub ? '#f2ece0' : sty && sty.c ? sty.c : '#c8b48a', line = enough ? '#fffaf0' : '#f8d0c4';
-        html = `<path d="${d}" fill="${fill}" fill-opacity="${rub ? 0.3 : 0.4}" fill-rule="evenodd" stroke="#3a3322" stroke-opacity="0.3" stroke-width="3"/><path d="${d}" fill="none" stroke="${line}" stroke-opacity="0.95" stroke-width="1.5" stroke-dasharray="6 4"/>` + (enough ? '' : `<path d="${d}" fill="#d0402c" fill-opacity="0.14" fill-rule="evenodd"/>`);
-      }
-    }
-    const g = previewNode(); if (!g) return false;
-    const P = S.prev; P.settle = null; P.at = performance.now(); if (g.target && g.target.setAlpha) g.target.setAlpha(1);
-    if (P.html !== html) { g.innerHTML = html; P.html = html; }
-    watch();
-    return true;
-  }
-  // while a preview is up: when the laying stops it goes (Esc: at once; a path or patch laid: once the layer has painted it, softly)
-  function watch() {
-    const P = S.prev; if (!P || P.timer) return;
-    const step = () => {
-      P.timer = 0; if (S.prev !== P || !P.node || !P.node.isConnected) return;
-      const now = performance.now(), laying = typeof _gb2l !== 'undefined' && !!_gb2l.lay;
-      if (laying) { P.timer = setTimeout(step, 150); return; }
-      if (!P.settle) { if (now - P.at > 400) { previewGone(true); return; } P.timer = setTimeout(step, 100); return; }
-      const ready = P.settle.ids.every(id => (S.done.get(id) || 0) > P.settle.at) || now - P.settle.at > 6000;
-      if (!ready) { P.timer = setTimeout(step, 100); return; }
-      previewGone(false);
-    };
-    P.timer = setTimeout(step, 100);
-  }
-  function settleNow(ids) { const P = S.prev; if (!P || !P.node || (typeof _gb2l !== 'undefined' && _gb2l.lay)) return; P.settle = { ids: ids.slice(), at: performance.now() }; P.at = performance.now(); watch(); }
-  function previewGone(now) {
-    const P = S.prev; if (!P) return; S.prev = null; clearTimeout(P.timer);
-    const g = P.node; if (!g) return;
-    const scene = typeof GardenNative !== 'undefined' && GardenNative.scene ? GardenNative.scene() : null;
-    if (!now && scene && scene.tweens && g.target && g.isConnected) { ok(() => scene.tweens.add({ targets: g.target, alpha: 0, duration: 320, delay: 120, onComplete: () => ok(() => g.remove()) })); return; }
-    ok(() => g.remove());
-  }
-
-  /* ---------- a painted sample of each style, for the ring ---------- */
-  const SW = new Map(); let swQueue = [], swBusy = false;
-  function swatch(kind, i) {
-    if (!paintedOn() || typeof document === 'undefined') return null;
-    let season = 'summer'; try { season = gardenHere().season || 'summer'; } catch (e) { season = 'summer'; }
-    const key = kind + '|' + i + '|' + season, got = SW.get(key);
-    if (got) return got.url ? `<img class="gpl-swatch" src="${got.url}" alt="" draggable="false">` : null;
-    SW.set(key, { url: '' }); swQueue.push({ key, kind, i, season }); if (!swBusy) { swBusy = true; (window.requestIdleCallback || (f => setTimeout(f, 60)))(swRun, { timeout: 900 }); }
-    return null;
-  }
-  function swRun() {
-    swBusy = false; const job = swQueue.shift(); if (!job) return;
-    const url = ok(() => swBake(job.kind, job.i, job.season)); if (url) { SW.get(job.key).url = url; if (SW.size > 60) SW.delete(SW.keys().next().value); try { if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* no ring */ } }
-    if (swQueue.length) { swBusy = true; (window.requestIdleCallback || (f => setTimeout(f, 60)))(swRun, { timeout: 900 }); }
-  }
-  function swBake(kind, i, season) {
-    const K = G(), c = document.createElement('canvas'), N = 96, ox = 2400, oy = 1500, span = 66, k = N / span; c.width = c.height = N;
-    const cx = c.getContext('2d'); cx.setTransform(k, 0, 0, k, -ox * k, -oy * k);
-    const brush = window.GardenPaintTerrainKit ? GardenPaintTerrainKit.brush(cx) : { cx }, cb = [ox - 2, oy - 2, ox + span + 2, oy + span + 2];
-    K.paintKind(cx, 'lawn', [ox - 10, oy - 10, ox + span + 10, oy + span + 10], season);
-    if (kind === 'path') {
-      const sty = pathStyle(i) || PATH_ANY, pts = [{ x: ox - 6, y: oy + 54 }, { x: ox + 20, y: oy + 40 }, { x: ox + 42, y: oy + 30 }, { x: ox + span + 8, y: oy + 14 }];
-      const r = { key: 'swatch' + i, st: i, sty, width: sty.w, points: pts, salt: K.hashStr('swatch' + i) }; r.line = K.centreLine(pts, sty.w, false); r.len = r.line[r.line.length - 1].d; r.bb = [ox - 40, oy - 40, ox + span + 40, oy + span + 40];
-      if (sty.kit) for (const o of K.paths({ routes: [{ id: r.key, kind: sty.kit, width: sty.w, points: pts, closed: false }], areas: [], season, kindAt: () => 'lawn', box: { x: ox - 64, y: oy - 64, w: span + 128, h: span + 128 } })) { cx.save(); o.draw(brush, K.rng(o.seed || 1), cb); cx.restore(); }
-      if (sty.op) { cx.save(); polishOp(sty.op, [r], season, null).draw(brush, K.rng(1), cb); cx.restore(); }
-    } else if (i >= 0) {
-      const sty = groundStyle(i); if (!sty) return '';
-      const loop = softLoop([{ x: ox + 6, y: oy + 12 }, { x: ox + span - 6, y: oy + 12 }, { x: ox + span - 6, y: oy + span - 10 }, { x: ox + 6, y: oy + span - 10 }], sty.edge === 'boards' ? 7 : 16, sty.edge === 'soft' ? 1.6 : 1.2), path = new Path2D(); path.moveTo(loop[0].x, loop[0].y); for (const q of loop) path.lineTo(q.x, q.y); path.closePath();
-      const p = { st: i, sty, path, loops: [loop], bb: [ox, oy + 6, ox + span, oy + span - 4], salt: K.hashStr('swatchg' + i) };
-      cx.save(); patchOp(p, [-1e9, -1e9, 1e9, 1e9], season, null).draw(brush, K.rng(1), cb); cx.restore();
-    } else return '';
-    return c.toDataURL('image/png');
-  }
-
-  return { paint, detach, preview, swatch, status, previewGone, styles: () => ({ PATHS, GROUND }) };
+  return { paint, detach, status, styles: () => ({ PATHS, GROUND }) };
 })();
 
 /** The design on screen painted by the vale's own kit (94-garden-native-world.js asks first; false: the old drawing). */
 function gardenLaidPaint(scene, parent, sc) { return GardenLaidPaint.paint(scene, parent, sc); }
-/** The path or patch being laid, marked out on the ground (94-garden-zz-8build2-land.js _gb2lLiveDraw asks first). */
-function gardenLaidPreview(L) { try { return GardenLaidPaint.preview(L); } catch (e) { return false; } }
-/** A painted sample of a path or ground style for the ring, or null until it is made (on idle). */
-function gardenLaidSwatch(kind, i) { try { return GardenLaidPaint.swatch(kind, i); } catch (e) { return null; } }
 /** The world is going (94-garden-native-world.js destroy): the laid layer lets go of the stage. */
 function gardenLaidDetach(scene) { try { GardenLaidPaint.detach(scene); } catch (e) { /* gone with the scene */ } }

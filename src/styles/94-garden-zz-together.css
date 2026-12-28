@@ -3,9 +3,8 @@
 .tah-say[hidden], .tah-say span[hidden] { display: none; }
 .tah-say p { margin: 0; }
 .tah-say::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border: solid #d9c39a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.tah-say span { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 13px; font-weight: 650; color: #6a4a2a; }
-.tah-say kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 6px; background: #6a4a2a; color: #fff4dc; font: 700 12px/1 Inter, system-ui, sans-serif; }
-.tah-near > .ga-prompt { display: none !important; }   /* one E at a time: coming into the talk comes first */
+.tah-say span { display: inline-block; margin-top: 8px; padding: 5px 12px; border-radius: 10px; background: #6a4a2a; color: #fff4dc; font-size: 13px; font-weight: 650; cursor: pointer; pointer-events: auto; }
+.tah-say span[hidden] { display: none; }
 .cr-hands > .cr-by { text-align: center; color: #f3e8cb; }
 .tah-by { display: block; font-size: 13px; font-weight: 600; color: #7a5a38; }
 html[data-theme="dark"] .wd-talk .tah-by { color: var(--gu-gold, #e6c481); }

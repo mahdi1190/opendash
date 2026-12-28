@@ -84,4 +84,4 @@ function _vdnBand(R) {
 _gsSfx.vnstep = (c, o, t, R, x) => { _gsTone(c, o, t, { type: 'triangle', f: 150, f2: 84, a: .002, d: .07, peak: .12, lp: 700 }); if (x.k === 2) _gsPluck(c, o, t, 1318, .018, .3, 0); };
 _gsSfx.vnscuff = (c, o, t) => { _gsHiss(c, o, t, { f: 900, f2: 420, q: .8, a: .01, d: .13, peak: .05 }); };
 vnHall('dance', { name: 'The Anchor Rooms', w: 13, walk: { x0: -5.9, x1: 5.9, z0: -5.6, z1: -.4 }, blocks: [], units: [{ n: 1, g: 'dance', x: 0, z: -2.4, tip: 'Take the floor' }],
-  say: 'The Anchor Rooms. The band has never once agreed on how it ends.', how: 'Walk out onto the floor and press E. If nobody comes with you, somebody will.', frame(S) { const R = vnRound('dance:1'); _vdnBand(R); void S; }, left() { _vdnBand(null); } });
+  say: 'The Anchor Rooms. The band has never once agreed on how it ends.', how: 'Walk out onto the floor and click it. If nobody comes with you, somebody will.', frame(S) { const R = vnRound('dance:1'); _vdnBand(R); void S; }, left() { _vdnBand(null); } });

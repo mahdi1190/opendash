@@ -1,0 +1,9 @@
+/* Breath, while you climb: a small ring beside you (94-garden-zz-7climb.js). */
+.gd-breath { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; opacity: 0; transition: opacity .35s var(--gx-ease); }
+.gd-breath.is-on { opacity: 1; }
+.gd-breath svg { position: absolute; left: -13px; top: -13px; width: 26px; height: 26px; transform: rotate(-90deg); overflow: visible; }
+.gd-breath circle { fill: none; stroke: rgba(33, 26, 21, .55); stroke-width: 5; }
+.gd-breath circle + circle { stroke: var(--gx-good); stroke-width: 3.4; stroke-linecap: round; transition: stroke .2s; }
+.gd-breath.is-low circle + circle { stroke: var(--gx-bad); animation: gd-breath .5s ease-in-out infinite alternate; }
+@keyframes gd-breath { to { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .gd-breath.is-low circle + circle { animation: none; } }
