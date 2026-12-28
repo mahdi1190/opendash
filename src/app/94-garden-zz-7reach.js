@@ -23,7 +23,7 @@ const GRX_HOLD = 300, GRX_MOST = 8;
      r.stranger, r.loose, a stone to look under: whoever walks past and what lies about come after what stands here to be used
      r.note         only a notice (when the tram comes): last
    Standing still, the prompt does not change to something else by itself (gardenReachPick). */
-const GRX_RANK = Object.freeze({ face: 1.3, pri: .45, tree: .5, note: 1.6, rest: 1.2, friend: 1.5, pass: .9, loose: .3, find: .45, ride: .9, place: 1.3, keep: .22, still: 320, back: .82, close: .55 });
+const GRX_RANK = Object.freeze({ face: 1.3, pri: .45, tree: .5, note: 1.6, rest: 1.2, friend: 1.5, pass: .9, folk: .4, loose: .3, find: .45, ride: .9, place: 1.3, keep: .22, still: 320, back: .82, close: .55 });
 function gardenReachRank(rows) {
   if (!rows.length || typeof _gw === 'undefined') return rows; const K = GRX_RANK, px = _gw.px, py = _gw.py, wet = typeof _ght !== 'undefined' && !!_ght.swim; let f = null; try { f = _gpxYaw(); } catch (e) { f = null; }
   const many = new Map(); for (const r of rows) if (r.stand && r.src) many.set(r.src, (many.get(r.src) || 0) + 1);
@@ -34,7 +34,7 @@ function gardenReachRank(rows) {
     const must = r.must || r.act === 'game' && r.pri >= 3 && r.key !== 'vg-join' || r.act === 'beast' && r.pri >= 9 || wet && r.wet; let away = 0;
     if (here) t = r.act === 'way' ? K.ride : r.act === 'swim' ? .6 : K.place; else if (f) { const p = r.src === 'tree' && r.stand ? r.stand : r, vx = p.x - px, vz = (p.y - py) * .8, n = Math.hypot(vx, vz); if (n > .3) away = (1 - (f[0] * vx + f[1] * vz) / n) / 2; }
     if (!must && away > K.back && t > K.close) continue;
-    r.sc = must ? -10 : t + away * K.face - K.pri * Math.tanh((r.pri || 0) * .55) + (r.src === 'tree' ? K.tree : 0) + (r.note ? K.note : 0) + (r.src === 'rest' ? K.rest : 0) + (r.act === 'friend' ? K.friend : 0) + (r.stranger ? K.pass : 0) + (r.loose && t > .3 ? K.loose : 0) + (r.act === 'lift' ? K.find : 0); out.push(r);
+    r.sc = must ? -10 : t + away * K.face - K.pri * Math.tanh((r.pri || 0) * .55) + (r.src === 'tree' ? K.tree : 0) + (r.note ? K.note : 0) + (r.src === 'rest' ? K.rest : 0) + (r.act === 'friend' ? K.friend : 0) + (r.stranger ? K.pass : r.kind === 'folk' ? K.folk : 0) + (r.loose && t > .3 ? K.loose : 0) + (r.act === 'lift' ? K.find : 0); out.push(r);
   }
   return out.map((r, i) => [r.sc, i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]);
 }
