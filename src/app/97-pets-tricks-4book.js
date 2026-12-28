@@ -22,7 +22,7 @@ function petBookPage(root, o) {
   const g = petGet();
   const wrap = _ptbEl('div', 'ptb' + (o.panel ? ' is-panel' : ''));
   root.appendChild(wrap);
-  if (!g.has) { mountEmptyState(wrap, { icon: 'paw-print', compact: true, title: 'Adopt a companion first', text: '' }); return; }
+  if (!g.has) { mountEmptyState(wrap, { icon: 'paw-print', compact: true, title: 'No pet yet', text: 'Choose one, and it walks with you in the vale and learns tricks.', actions: [{ label: 'Choose a pet', icon: 'heart', primary: true, run: () => setView('pet') }] }); return; }
   const stageHost = _ptbEl('div', 'ptb-stage');
   wrap.appendChild(stageHost);
   if (_ptb.stage) { try { _ptb.stage.stop(); } catch (e) { /* gone */ } }

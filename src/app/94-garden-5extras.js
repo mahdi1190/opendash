@@ -190,7 +190,7 @@ function gardenMarket(el, m) {
   const items = Object.entries(m.wallet.items).filter(([k, n]) => n > 0 && gardenSellPrice(k, m) > 0 && !k.startsWith('decor:') && _gdxMatch(_gdxItemName(k)));
   const decor = Object.entries(m.wallet.items).filter(([k, n]) => n > 0 && k.startsWith('decor:') && _gdxMatch(_gdxItemName(k)));
   if (m.events.includes('harvest-home')) el.appendChild(_gdpEl('p', 'gd-note', 'Harvest home: the market pays a fifth more this week.'));
-  if (!items.length && !decor.length) { if (_gdxTerms().length) el.appendChild(_gdpEl('p', 'muted gd-shop-none', `Nothing in your basket matches “${String(_gdx.q).trim().slice(0, 40)}”.`)); else mountEmptyState(el, { icon: 'shopping-basket', title: 'Nothing to sell yet', text: '' }); return; }
+  if (!items.length && !decor.length) { if (_gdxTerms().length) el.appendChild(_gdpEl('p', 'muted gd-shop-none', `Nothing in your basket matches “${String(_gdx.q).trim().slice(0, 40)}”.`)); else mountEmptyState(el, { icon: 'shopping-basket', title: 'Nothing to sell yet', text: 'Flowers you pick, fish you catch and things you dig up are bought here.' }); return; }
   let total = 0;
   for (const [k, n] of items) total += gardenSellPrice(k, m) * Math.floor(n);
   if (items.length > 1) el.appendChild(_gdpBtn(`${_gdxTerms().length ? "Sell these" : "Sell everything"} for ${total}`, { kind: 'btn-secondary', icon: 'coins', sm: false, run: () => { let sum = 0, mark = []; const u0 = _gd.undo.length; for (const [k, n] of items) { const r = gardenSell(k, Math.floor(n), { quiet: true }); if (r.ok) sum++; } const steps = _gd.undo.splice(u0); for (const s of steps) mark.push(...s.mark); if (mark.length) { _gdPushUndo('selling everything', mark); const u = _gd.undo[_gd.undo.length - 1]; gardenToast(`Sold everything for ${total} coins`, { icon: 'coins', action: { label: 'Undo', run: () => { if (_gd.undo[_gd.undo.length - 1] === u) gardenUndo(); } } }); } void sum; } }));
@@ -249,7 +249,7 @@ function gardenBasketTab(el, m) {
   const bqs = Object.entries(items).filter(([k, n]) => k.startsWith('bq:') && n > 0);
   const flowers = crops.filter(([k]) => { const p = gardenPlant(k.slice(5)); return p && ['flower', 'wild', 'water', 'exotic'].includes(p.cat); }).concat(crops.filter(([k]) => k === 'crop:holly'));
   if (!crops.length && !bqs.length && !(items.honey > 0)) {
-    mountEmptyState(el, { icon: 'shopping-basket', title: 'Your basket is empty', text: '' });
+    mountEmptyState(el, { icon: 'shopping-basket', title: 'Your basket is empty', text: 'What you pick, catch or dig up lands in it.' });
     return;
   }
   // bouquets
