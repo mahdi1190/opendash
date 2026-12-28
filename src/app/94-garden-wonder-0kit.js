@@ -256,8 +256,8 @@ function wdTalk(o) {
   // a click anywhere on the world (or on the card), Space and Enter move it on: the next line, and on
   // the last line with nothing to choose, goodbye. With a choice to make, a click waits for it.
   T.next = () => { if (_wd.talk !== T) return false; if (_wdSpoken(T)) return true; if (T.i < lines.length - 1) { T.i++; show(); return true; } if (!(o.actions || []).length) { wdTalkClose(); return true; } return false; };
-  if (!_wd.talkKeys) { _wd.talkKeys = true; document.addEventListener('keydown', (ev) => { if (wdTalkKey(ev)) { ev.preventDefault(); ev.stopPropagation(); } }, true); }
-  T.at = performance.now(); el.addEventListener('click', (ev) => { if (!ev.target.closest('button,a,input,textarea,select') && T.next && performance.now() - (T.at || 0) > 250) T.next(); });
+  if (!_wd.talkKeys) { _wd.talkKeys = true; document.addEventListener('keydown', (ev) => { if (wdTalkKey(ev) || wdTalkOff(ev)) { ev.preventDefault(); ev.stopPropagation(); } }, true); }
+  T.at = T.t0 = performance.now(); el.addEventListener('click', (ev) => { if (!ev.target.closest('button,a,input,textarea,select') && T.next && performance.now() - (T.at || 0) > 250) T.next(); });
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); wdTalkClose(); } else if (wdTalkKey(ev)) ev.preventDefault(); ev.stopPropagation(); });
   box.appendChild(el); show();
   // the portrait frames the whole figure: tall folk (Hollin's antlers, Quince's ears, the angler's hat) were cut off by the fixed frame (17 Nov 2026)
@@ -278,6 +278,14 @@ function wdTalkKey(ev) {
   if (T.next && T.next()) return true;
   const b = [...T.el.querySelectorAll('.wd-talk-go button, .wd-give button')].find(x => !x.disabled); if (b) b.click();
   return true;
+}
+/** Out of a talk, wherever the keys are (in the card or in the garden): Escape, or a fresh press of a walking key, which walks you off too. True: the key is used up.
+ *  A told scene (X.m) is left with Escape only; the arrows belong to the answers while one of them has the focus. */
+function wdTalkOff(ev) {
+  const T = _wd.talk; if (!T || !T.el || !T.el.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return false; const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return false;
+  if (typeof gardenCardOpen === 'function' && gardenCardOpen()) return false; if (ev.key === 'Escape') { wdTalkClose(); return true; }
+  const arrow = /^Arrow/.test(ev.key); if (!arrow && !/^[wasd]$/i.test(ev.key) || arrow && T.el.contains(document.activeElement) || ev.repeat || T.X && T.X.m || performance.now() - (T.t0 || 0) < 500 || typeof _gw === 'undefined' || !_gw.on) return false;
+  wdTalkClose(); return false;   // (the key goes on to be the step it is, out of doors or in a room)
 }
 function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M and walking work at once)
   if (T.o.onClose && !quiet) { try { T.o.onClose(); } catch (e) { console.error('[garden wonder]', e); } } else if (T.o.onClose && quiet === true && T.o.closeQuiet) T.o.onClose(); }

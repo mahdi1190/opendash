@@ -7,6 +7,9 @@
    A change of light, hour, weather or season is a change of uniforms: nothing is ever repainted.
    ============================================================ */
 const V = window.Vale3D = { THREE, parts: [], frame: 0, t: 0, dt: 0, ends: new AbortController() };
+/** Whatever this vale hangs on the page itself (a wrapped function of the game, a wall in its list, somebody it listens to) it takes down again when the garden closes: V.leave(() => ...).
+    Else the page holds on to the closed garden with everything in it, and goes on calling it. (Listeners: { signal: V.ends.signal }.) */
+V.leave = (f) => V.ends.signal.addEventListener('abort', () => { try { f(); } catch (e) { console.warn('[vale3d] leaving', e); } }, { once: true });
 const ZS = V.ZS = 0.8;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
@@ -30,25 +33,8 @@ V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
 V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
-/* ---------- a thing that has not moved is not worked out again ---------- */
-/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
-/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things is always the vale of now, not the first one) */
-THREE.Object3D.prototype._vale = V;
-if (!THREE.Object3D.prototype._still) {
-  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
-  O.updateMatrix = function () {
-    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
-    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
-    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
-  };
-  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
-  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; const F = O._vale.fresh; if (F) F.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-  /* A person is one skin over some forty joints. The joints are only for moving it: where nothing hangs on them (a hat, a tool), the picture and the sun's pass them by. */
-  const remove = O.remove, bare = (j) => { for (const c of j.children) if (c.isJoint !== true || c.visible) return false; return true; }, jointed = (j) => { while (j && j.isJoint === true) { const v = !bare(j); if (j.visible === v) return; j.visible = v; j = j.parent; } };
-  O._bareJoint = bare;
-  O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-}
+/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things, 00-a-three.js, is always the vale of now, not the first one; a closed one is let go) */
+THREE.Object3D.prototype._vale = V; V.leave(() => { if (THREE.Object3D.prototype._vale === V) THREE.Object3D.prototype._vale = null; });
 V.bareJoint = THREE.Object3D.prototype._bareJoint;
 
 /* ---------- uniforms every material shares ---------- */
@@ -108,15 +94,17 @@ V.GLSL_SINK = 'uniform vec4 uSink[4], uSinkB[4]; uniform int uSinkN; float sunk(
 /* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
 U.uAhead = { value: new THREE.Vector2(0, -.14) };
 /* what is strewn about grows out of the ground at the rim of its reach (V.strew sets aReach; o.edge: the material knows it): it never stands there all at once */
+U.uGo = { value: 0 };
 U.uFace = { value: new THREE.Vector2(0, -1) };
 const EDGE_V = 'attribute float aReach; uniform vec2 uFace; uniform vec3 uFocus;\n', EDGE_W = 'if (aReach > 0.) { vec2 ed = v3m[3].xz - uFocus.xz; float ea = dot(ed, uFace), eb = dot(ed, ed) - ea * ea; if (ea > 0.) v3w.xyz = mix(v3m[3].xyz, v3w.xyz, 1. - smoothstep(aReach * .72 - 1., aReach - 2., sqrt(ea * ea + max(eb, 0.) * .6))); }\n';
 const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } } if (lot > .5 && vOpen.y == 0.) vOpen.x = -99.;\n', OPEN_F = 'if (vOpen.y > .003) { float oe = vWp.y - vOpen.x; v3Cut = min(v3Cut, clamp(.5 - oe * gl_FragCoord.w * 700., 0., 1.)); if (v3Cut < .02) discard; if (vOpen.y < .995 && oe > -.05) v3Edge = 1.; }\n';
 function patch(mat, o) {
-  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, id = 'v3-' + (o.key || ++_patchId);
+  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, melts = !!(folk || o.melt), id = 'v3-' + (o.key || ++_patchId);
   if (o.edge) mat.userData.edge = true;
+  if (o.melt === 'mesh') mat.userData.melt = () => { const go = { value: 0 }, m = patch(mat.clone(), Object.assign({}, o, { uniforms: Object.assign({}, o.uniforms, { uGo: go }) })); m.userData.go = go; return m; };   /* (22-melt.js) */
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.edge ? EDGE_V : '') + (folk ? 'attribute float aGo; varying float vGo;\n' : '') + (o.vDecl || ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.edge ? EDGE_V : '') + (melts ? 'varying float vGo;' + (o.melt === 'mesh' ? 'uniform float uGo;\n' : folk ? 'attribute float aGo;\n' : '\n') : '') + (o.vDecl || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
       .replace('#include <project_vertex>', `
@@ -129,11 +117,11 @@ function patch(mat, o) {
         #endif
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
-        ${o.edge ? EDGE_W : ''}${folk ? `vGo = ${o.go || 'aGo'};` : ''}
+        ${o.edge ? EDGE_W : ''}${o.melt === 'batch' ? '\n#ifdef USE_BATCHING_COLOR\nvGo = vColor.a - 1.; vColor.a = 1.;\n#else\nvGo = 0.;\n#endif\n' : melts ? `vGo = ${o.go || (o.melt ? 'uGo' : 'aGo')};` : ''}
         ${cuts ? (o.mark ? 'vOpen = vec2(0.);' : OPEN_W) : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (folk ? 'uniform float uNearCut, uMs; varying float vGo;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (melts ? 'varying float vGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
@@ -143,7 +131,7 @@ function patch(mat, o) {
           if (v3Near < .995) { if (uMs > .5) { diffuseColor.a *= v3Near; if (diffuseColor.a < .06) discard; } else if (v3Near < .5) discard; }
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
         #endif
-        ${folk ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; } if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (uMs > .5) { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
+        ${melts ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; }' : ''} ${folk ? 'if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (uMs > .5) { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);

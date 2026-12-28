@@ -14,7 +14,7 @@ const climb0 = V.climbAt; V.climbAt = (l) => {
   return { lift: 1, cage: 1, at: c, mid: b, deep: 2.3, high: 1.05, yaw: yawOf(r[3]), yaw2: f.a, secs: 5.4, go: () => { const q = _m6.pl === 1 ? b : c; V.sfx && V.sfx('gate', q[0], q[1] * ZS); } };
 };
 /** Every ride on this way there is, yours and your friends': k of each. */
-function* going(l) { const R = _m6.ride; if (R && R.link.id === l.id && R.m && R.m.cage) yield R.s0 === 0 ? Math.min(1, R.t) : 1 - Math.min(1, R.t); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const W = A.link6; if (W && W.link.id === l.id && W.m && W.m.cage) yield W.s0 === 0 ? Math.min(1, W.t) : 1 - Math.min(1, W.t); } }
+function* going(l) { const R = _m6.ride; if (R && R.link && R.link.id === l.id && R.m && R.m.cage) yield R.s0 === 0 ? Math.min(1, R.t) : 1 - Math.min(1, R.t); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const W = A.link6; if (W && W.link && W.link.id === l.id && W.m && W.m.cage) yield W.s0 === 0 ? Math.min(1, W.t) : 1 - Math.min(1, W.t); } }
 const state = (l) => { let top = 0, bot = 0, on = false; for (const k of going(l)) { const q = gardenLiftAt(k); on = true; if (q.top > top) top = q.top; if (q.bot > bot) bot = q.bot; } return { top, bot, on }; };
 V.PARTS['lift-shaft'] = () => { const g = V.mesh(V.make('lift-cage', {}, 1)), gate = V.PARTS['lift-cage']({}).find(p => p.name === 'gate'), box = new THREE.Group(); box.add(g); gate.mesh.position.set(...gate.at); box.add(gate.mesh); box.userData.gate = gate;
   const k = new Kit('liftrope'); k.cyl(.016, .016, 1, '#4b4640', { seg: 6, r: 0 }); return [{ mesh: box, at: [0, 0, 0], name: 'cage' }, { mesh: V.mesh(k), at: [0, 2.2, 0], name: 'rope' }]; };

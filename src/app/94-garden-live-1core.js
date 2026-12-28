@@ -213,7 +213,7 @@ function _gllGoPace(A, ev) {
  * current while an indoor room covers the outdoor figures. */
 function _gllStep(A, dt, quiet) {
   const W = GARDEN_WORLD;
-  let moving = false;
+  let moving = false; if (A.flo) moving = A.moving;   // (carried and walked by the floor they are on: gardenFloorCarry)
   if (A.tx != null) {
     const dx = (A.tx - A.x) * W.cellW, dy = (A.ty - A.y) * W.cellH, d = Math.hypot(dx, dy);
     // their own feet run while the whole way is long, turns or no turns, and so does this: a figure that fell behind would not be there when they cast or sat down
@@ -252,7 +252,7 @@ function _gllStep(A, dt, quiet) {
     }
   }
   if (!moving && A.tx == null && A.drift && typeof gartMoveDrift === 'function') moving = gartMoveDrift(A, dt);
-  if (!moving && A.moving && A.tx == null && Date.now() < (A.stopAt || 0)) moving = true;   // clock-ok: as above
+  if (!moving && A.moving && !A.flo && A.tx == null && Date.now() < (A.stopAt || 0)) moving = true;   // clock-ok: as above
   if (moving !== A.moving) { A.moving = moving; A.key = ''; }
   if (!quiet && A.bob) { const bt = moving && !_gllReduced() && typeof gartMoveActor !== 'function' ? `translate(0 ${(-Math.abs(Math.sin(Date.now() / 90)) * 1.6).toFixed(2)})` : A.actLift ? `translate(0 ${-A.actLift})` : '';   /* (on a seat or a branch: lifted to its height, 94-garden-zz-7act-1core.js) */ if (A.bobT !== bt) { A.bobT = bt; A.bob.setAttribute('transform', bt); } }  // clock-ok: a little bob
   if (!quiet && !A.key) _gllPaint(A);

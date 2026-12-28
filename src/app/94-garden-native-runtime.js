@@ -270,7 +270,7 @@ window.GardenNative = (function () {
       if (typeof gardenDesignOn === 'function' && gardenDesignOn()) return;
       if ((ev.ctrlKey || ev.metaKey || ev.altKey) && !gardenCtrlPass(ev)) return;
       // (someone is talking to you: Space and Enter move their card on, before they can mean anything else)
-      if (typeof wdTalkKey === 'function' && wdTalkKey(ev)) { ev.preventDefault(); return; }
+      if (typeof wdTalkKey === 'function' && (wdTalkKey(ev) || wdTalkOff(ev))) { ev.preventDefault(); return; }
       const target = ev.target;
       if (target && target.closest) {
         if (target.closest('input,textarea,select,[contenteditable="true"]') && ev.key !== 'Escape') return;

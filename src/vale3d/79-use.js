@@ -64,6 +64,14 @@ const _qy = new THREE.Quaternion();
 /** How many places at a thing are taken, and its own time while anybody is on it: a thing for two goes round without a break. */
 const other = (r) => { for (const q of USING.values()) if (q !== r && q.it === r.it && !q.two !== !r.two) return q; return null; };
 function clock(it, ms, t) { const dt = it.duoT == null || t - it.duoT > .5 ? 0 : t - it.duoT; if (dt || it.duoK == null) { it.duoK = ((it.duoK == null ? it.duo0 || 0 : it.duoK) + dt * 1000 / ms) % 1; } it.duoT = t; it.duoMs = ms; return it.duoK; }
+/** On to a swing or a seat and off it again: the body gets there in a fifth of a second, never in one picture. Yours and your friends' alike. */
+const SOFT = new Map();
+function soft(who, a, t) {
+  if (!a || !a.root) return; const p = a.root.position, on = USING.get(who) || null; let s = SOFT.get(who); if (!s || s.a !== a || t - s.t > .5) { SOFT.set(who, { a, t, on, x: p.x, y: p.y, z: p.z, dx: 0, dy: 0, dz: 0 }); return; }
+  if (s.on !== on) { const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (d > .15 && d < 1.9) { s.dx = dx; s.dy = clamp(s.y - p.y, -1.2, 1.2); s.dz = dz; } s.on = on; }
+  if (s.dx || s.dz) { const k = Math.exp(-(t - s.t) * 11); s.dx *= k; s.dy *= k; s.dz *= k; if (Math.abs(s.dx) + Math.abs(s.dz) < .01) s.dx = s.dy = s.dz = 0; p.x += s.dx; p.y += s.dy; p.z += s.dz; }
+  s.t = t; s.x = p.x; s.y = p.y; s.z = p.z;
+}
 const LEFT = new Set();   // (left by the last of them: it swings on to the end of its go by itself)
 function one(who, kind, x, y, t0, ms, a, t, two) {
   const now = performance.now(), duo = V.USE && V.USE[kind] && V.USE[kind].pair; let k = clamp((now - t0) / ms, 0, 1), r = USING.get(who); if (!r || r.kind !== kind || r.two !== !!two || !duo && r.t0 !== t0) { const th = typeof gardenPlayNear === 'function' ? gardenPlayNear(kind, x, y) : null, it = itemOf(th); if (r) done(who, r); if (!it) return; r = { kind, t0, it, a, two: !!two }; USING.set(who, r); rest(it); }
@@ -103,6 +111,7 @@ V.parts.push({ name: 'use', build() { HELD.clear(); USING.clear(); }, frame(dt, 
   if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, F] of _gll.actors) { const id = F.actId || '', R = id && GARDEN_ACTS[id]; if (!R || !R.play) continue; const f = LV.friends.get(k); one(k, R.play, F.x, F.y, F.actT0 || 0, R.ms, f && f.a, t, R.two); }
   for (const [id, r] of LV.folk) if (r.turnT0) one('npc:' + id, r.turnKind, r.at[0], r.at[1], r.turnT0, r.turnMs, r.a, t, r.turnTwo);
   for (const [who, r] of USING) if (r.on !== t) done(who, r);
+  soft('me', LV.me, t); for (const [k, f] of LV.friends) soft(k, f && f.a, t);
   // (a villager gives you room: whoever you would be standing inside of steps half a pace aside, on your screen only)
   if (LV.me) for (const r of LV.folk.values()) { if (!r.a || !r.a.root) continue; const p = r.a.root.position, q = LV.me.root.position; let dx = p.x - q.x, dz = p.z - q.z; const d = Math.hypot(dx, dz), S0 = r.shy || (r.shy = [0, 0]), in1 = d < .56 && Math.abs(p.y - q.y) < .6 && !r.turnT0; if (in1) { if (d < .05) { dx = Math.cos(LV.me.yaw || 0); dz = -Math.sin(LV.me.yaw || 0); } const l = Math.hypot(dx, dz) || 1, w = .56 - d; r.shyTo = [dx / l * w, dz / l * w]; } const to = in1 ? r.shyTo : [0, 0], e = 1 - Math.exp(-dt * 5); S0[0] += (to[0] - S0[0]) * e; S0[1] += (to[1] - S0[1]) * e; p.x += S0[0]; p.z += S0[1]; }
   for (const it of LEFT) { const was = it.duoK || 0, k = it.under || W3.items.get(it.key) === it ? clock(it, it.duoMs || 3000, t) : -1, end = k < was; for (const p of it.parts || []) if (p.use && p.node) p.use(end ? 1 : k, p.node, t); if (end) { LEFT.delete(it); it.duoK = it.duoT = null; } }

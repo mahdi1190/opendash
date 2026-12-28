@@ -160,7 +160,7 @@ function gardenLiveHostGone() {
 // A reload: the visit goes on, and whichever tab speaks next is the host.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { if (!_glh.on) return; try { fetch('/api/garden-live/here', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_TAB }) }); } catch (e) { /* the server sees the silence */ } });
 /** Your own walk: where you are going, once; keys and holding are sent as you go (GL_KEY_WALK). Nothing while nobody is here. */
-function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; const n = tell.kw ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
+function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; gardenFloorSaid(); const n = tell.kw ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
 /** The way round the beds, as turns on the wire: every point but the last (that is the destination). */
 function _glhTurns(path) {
   const pts = (path || []).slice(0, -1).slice(0, 12).map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
@@ -168,11 +168,12 @@ function _glhTurns(path) {
 }
 /** Someone here walks: this page knows the garden, so it works out the way (the same routes your own feet take) and tells everyone, the walker too. */
 function _glhWalk(A, ev) {
+  if (gardenFloorHear(A, ev)) { if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, fl: ev.fl, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) }); return; }
   if (GARDEN_WORLD.v >= 4) {
     const m = gardenHere();
     if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || ev.x < 0 || ev.y < 0 || ev.x >= GARDEN_WORLD.cols || ev.y >= GARDEN_WORLD.rows || gardenZoneLockOf(ev.x, ev.y, m.areas)) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }
   }
-  if (A.top || A.leap6) { _gllWalkVia(A, null, ev.x, ev.y); if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}) }); return; }   // (up on something: straight along it)
+  if (A.top || A.leap6 || A.hop6) { _gllWalkVia(A, null, ev.x, ev.y); if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}) }); return; }   // (up on something: straight along it)
   let way = null, routeTried = false;
   const t = Date.now();   // clock-ok: spacing the sums
   // (a hidden tab draws nothing, so the figure is not where it was: it would be routed from an old place, and everyone would see it walk back)
@@ -206,9 +207,9 @@ function _glhWatchStart() {
   _glh.watch = gardenWorldAdd({
     id: 'gll-watch', svg: '', x: 0, y: 0, still: true,
     update() {
-      if (!_glh.on || !_glhAnyone() || (_gw.path && _gw.path.length)) return;
+      if (!_glh.on || !_glhAnyone() || (_gw.path && _gw.path.length && !gardenFloorOn())) return;
       // as you go, and once more when you stop: without that last one everyone else saw you stop short, up to a few cells away, until the next check
-      const G = gardenRtcFast() ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = Math.hypot(_gw.px - (_glh.goX || 0), _gw.py - (_glh.goY || 0));   // clock-ok: spacing messages
+      const G = gardenRtcFast() ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = gardenFloorFar(Math.hypot(_gw.px - (_glh.goX || 0), _gw.py - (_glh.goY || 0)));   // clock-ok: spacing messages
       if (_gw.moving ? (t - _glh.lastGo >= G.step && far >= G.far) : (t - _glh.lastGo >= G.stop && (far >= 0.15 || _glh.keyGo))) gardenLiveWalked({ x: _gw.px, y: _gw.py });
       // (n-move) stood still, turned (pressing against a wall, a turn finishing after you stopped): they see the way you now face
       else if (!_gw.moving && t - _glh.lastGo >= G.turn && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glh.goH != null && gartMoveTell().h !== _glh.goH) gardenLiveWalked({ x: _gw.px, y: _gw.py });

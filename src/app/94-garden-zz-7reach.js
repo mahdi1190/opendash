@@ -33,3 +33,14 @@ function gardenFolkAnswer(id, x, y) {
   for (const [key, V] of M) { if (n >= 4 || !(V.S || V.drawn) || V.inside || V.drive || !Number.isFinite(V.x) || Math.hypot(V.x - x, (V.y - y) * 1.2) > 5.5 || V.path && V.path.length) continue; let h = 7; for (const c of key + id) h = (h * 31 + c.charCodeAt(0)) >>> 0; V.em = { word: set[h % set.length], t0: now + 420 + n * 260 + h % 240, until: now + 2900 + n * 260 + h % 240, x, y }; n++; }
   return n;
 }
+/** The card, panel or window that lies over the world and has the keys, or null. Any that calls itself a dialog, whoever made it. A room you are in is not one. */
+function gardenCardOpen() {
+  const now = performance.now(); if (now - (_grx.cardT || -99) < 60) return _grx.card && _grx.card.isConnected ? _grx.card : null; _grx.cardT = now; _grx.card = null; const box = _gw && _gw.box; if (!box) return null;
+  for (const el of box.querySelectorAll('[role="dialog"],.us-cardwrap')) { if (el.hidden || el.matches('.ee-room,.grm-native-room,.gvb-event,.gll-trade,.gtsk-gauge,.sky-ui') || el.style.display === 'none' || el.closest('[hidden],.is-out')) continue; return (_grx.card = el); }
+  return (_grx.card = document.querySelector('.modal-backdrop.is-open,.gd-guide,.cmdk.is-open'));
+}
+/** One way out of whatever you are doing, for a press and for Escape: up from a seat with your feet on the ground, down from a bicycle, off at the next stop. */
+function gardenActLeave() {
+  const c = _ga.cur; if (c && !c.doing) { gartActStop(); _gw.path = []; _gw.then = null; return true; } if (c) { if (typeof gardenRestOn === 'function' && gardenRestOn() === c) gardenRestOff(c); else gartActStop(); return true; }
+  if (_lp.r && _lp.r.kind === 'bike') { if (_lp.r.bike) _bkOff(); else _bkDown(); return true; } if (typeof gardenRiding === 'function' && gardenRiding()) return gardenRideKey(); if (typeof _gpx !== 'undefined' && _gpx.hold) return gardenPhysPut() !== false; if (_ga.carry) { gartActSetDown(); return true; } return false;
+}

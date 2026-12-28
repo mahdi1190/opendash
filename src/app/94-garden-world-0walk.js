@@ -831,7 +831,7 @@ function gardenReachableFromArrival(x, y) {
   }
   return !!_gw.reachA[y * C + x];
 }
-function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(4)) _gw.reachT = setTimeout(_gwReachStep, 0); }
+function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(1.5)) _gw.reachT = setTimeout(_gwReachStep, 14); }   // (the answer of a moment ago serves meanwhile, so it takes its time: 4 ms at every turn of the page was a sixth of each picture)
 /** Work for ms milliseconds on what can be reached from the gate. true: it is known. */
 function gardenReachReady(ms) {
   const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid) return true;
@@ -889,6 +889,7 @@ function _gwLos(a, b, m) {
  * (slide along the wall), else step sideways a few pixels round the corner that caught the feet. Returns whether they moved.
  */
 function _gwMoveBy(dx, dy) {
+  if (typeof gardenFloorMove === 'function') { const f = gardenFloorMove(dx, dy); if (f != null) return f; }   // (on a tram, a deck, a basket: its own floor and sides, 94-garden-ride-4floor.js)
   if (typeof gardenFeetMove === 'function') { const r = gardenFeetMove(dx, dy); if (r != null) return r; }   // (out of doors: along the models themselves, 94-garden-world-6feet.js)
   // a slow frame's long step: a few short ones when something stands on the way, so nobody is ever on the far side of a wall because the computer was busy
   const far = Math.hypot(dx, dy * .8); if (far > .15 && !_gwLos({ x: _gw.px, y: _gw.py }, { x: _gw.px + dx, y: _gw.py + dy })) { const n = Math.ceil(far / .12); let on = false; for (let i = 0; i < n && _gwStepBy(dx / n, dy / n); i++) on = true; return on; }
@@ -1187,6 +1188,7 @@ function gardenWorldSlide(x, y, dx, dy, r, out) {
 }
 /** The feet are inside something (a plant grew where you stood, a decoration was put down): glide out to the nearest open ground. */
 function _gwPushOut(dt) {
+  if (typeof gardenFloorOn === 'function' && (gardenFloorOn() || _ride.on)) return false;   // (on board: the ground underneath is not yours)
   if (typeof gartActSeatHeld === 'function' && gartActSeatHeld()) return false;   // sat on a bench: the hips are over its footing on purpose (getting up glides you out)
   const real = typeof gardenFeetOn === 'function' && gardenFeetOn() ? gardenFeetOut(dt) : null; if (real) return true;
   if (real === false || _gwFree(_gw.px, _gw.py)) {
@@ -1926,6 +1928,7 @@ function _gwPositionKey() {
 }
 function _gwOutdoorPosition(p) { return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.y >= 0 && p.x < GARDEN_WORLD.cols && p.y < GARDEN_WORLD.rows; }
 function _gwSaveSoon() {
+  if (typeof gardenFloorOn === 'function' && (gardenFloorOn() || _ride.on)) return;   // (on board: you come back to where you got on, not to the middle of the line)
   if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return;
   const key = _gwPositionKey(); if (!key || !_gwOutdoorPosition({ x: _gw.px, y: _gw.py })) return;
   if (GARDEN_WORLD.v >= 3 && typeof gardenWorldReady === 'function' && !gardenWorldReady()) return;
@@ -2210,6 +2213,8 @@ function gardenWorldKey(ev, down, arrowsOnly) {
     if (down && ev.key === 'W' && !_gw.keys.size) return false;   // Shift+W standing still is "water everything"; while walking it runs north (round 3: Shift runs)
     // up lifts the bar while you reel; otherwise it walks
     if (dir === 'up' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
+    if (down && !ev.repeat && _ga.cur && !_ga.cur.doing) gartActStop();   // (walking off on the way to it: you have changed your mind)
+    if (down && !ev.repeat && typeof _vnh !== 'undefined' && _vnh.pick && _vnh.pick.out && performance.now() - (_vnh.pick.at || 0) > 500) { _vnh.pick = null; vnHud(); }   // (and a list on a board closes)
     if (down && typeof gartActStop === 'function' && typeof gartActBusy === 'function' && gartActBusy() && !(typeof gardenRestOn === 'function' && gardenRestOn())) gartActStop();   // any movement key ends what you are doing (sat down, it may only shuffle you along: gardenRestKeys)
     if (down && !ev.repeat && !_gw.boat && typeof _gwFishBusy === 'function' && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in: you used to stand there stuck)
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
