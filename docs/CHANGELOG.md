@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.10] - 2026-12-28
+
+### Fixed
+- **Friends no longer walk through the walls indoors.** Walking along the edge of a room, you were shown a step inside the wall on the other screen.
+- **Friends see you crouch indoors**, and creep at the slower pace.
+
 ## [4.2.9] - 2026-12-28
 
 ### Fixed

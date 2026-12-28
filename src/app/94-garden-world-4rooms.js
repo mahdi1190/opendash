@@ -309,8 +309,8 @@ function gardenRoomSpawnAt(sp) {
 if (typeof document !== 'undefined') setInterval(() => { const M = _grm.me; if (_grm.on && M && !_grm.closing && !M.keyed) _grmSend(M.tx == null ? M.x : M.tx, M.ty == null ? M.y : M.ty); }, 2000);
 function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || typeof gardenLiveFx !== 'function') return; try { gardenLiveFx('hall', 'out', { i: id }); } catch (err) { /* only a message */ } }, 1500); }
 function _grmSend(x, y, e) {
-  if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id);
-  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))) }); } catch (err) { /* only a message */ }
+  if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id); else if (_grm.R) { const q = _grmClamp(x, y); x = q.x; y = q.y; }   // (while you walk, what is told lies a step ahead: never through the wall)
+  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' && gardenCrouched() ? 1 : 0 }); } catch (err) { /* only a message */ }
 }
 
 /* ---------- the loop ---------- */
@@ -561,10 +561,10 @@ function gardenRoomHear(A, ev) {
   _grmShow(A, true); A.rm = R.id; _grmChipCheck();
   if (typeof _gll !== 'undefined' && _gll.role === 'host') _grwStock(R);   // (a fish for them, from whoever runs the water)
   if (!_grm.on || _grm.R !== R) { if (e === 'in') _grmChip(A, R); return; }
-  const x = ev.x * GRM.U, y = ev.y * GRM.U;
+  const { x, y } = _grmClamp(ev.x * GRM.U, ev.y * GRM.U);   // (told in steps of sixteen: that alone can lie in the wall)
   let Q = _grm.m.get(A.w);
   if (!Q) Q = _grmAdd(A, x, y);
-  Q.a = A.a || Q.a; Q.n = String(A.n || Q.n).slice(0, 40);
+  Q.low = ev.n === 1; Q.a = A.a || Q.a; Q.n = String(A.n || Q.n).slice(0, 40);
   if (e === 'in') { Q.x = x; Q.y = y; Q.tx = Q.ty = null; if (_grm.me) _grmSend(_grm.me.x, _grm.me.y); }   // (somebody new: they see where you are)
   else { Q.tx = x; Q.ty = y; }
 }

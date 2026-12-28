@@ -17,6 +17,7 @@ function gardenCtrlPass(ev) { return ev.ctrlKey && !ev.metaKey && !ev.altKey && 
 function gardenCrouch(on) {
   on = !!on; if (on === _crch.on) return; _crch.on = on; _gw.sneak = on || _gw.keys.has('creep'); if (typeof _gmv !== 'undefined') _gmv.tellGait = on ? 'c' : 'w'; _gwEnsureLoop();
   // (standing still, nothing else would tell a friend)
+  if (_grm.on || _ee.on) { const M = _ee.on ? _ee.me : _grm.me; if (M) (_ee.on ? _eeSendAt : _grmSend)(M.tx == null ? M.x : M.tx, M.ty == null ? M.y : M.ty); return; }
   if (!_gw.moving && !_lp.r && _gw.px < GARDEN_WORLD.roomX - 1) try { gardenLiveWalked({ x: _gw.px, y: _gw.py }); } catch (e) { /* alone */ }
 }
 const gardenStand = () => gardenCrouch(false);
