@@ -77,5 +77,5 @@ function nowIdeas(n) {
 /* ---------- and the world with the desk in it. How many, never which: a friend may be looking over your shoulder. It cannot be made the shared flag (it has no place). ---------- */
 nowAdd('desk', (C) => {
   if (C.m.visit) return []; const n = getAllItems().filter(i => isOpenTask(i) && matchesView(i, 'today')).length; if (!n) return [];
-  return [{ k: 'd:today', kind: 'job', icon: 'square-check', title: n === 1 ? 'One thing is due today' : `${n} things are due today`, why: 'On your own list, not the vale’s. Each one you finish pays coins here.', run: () => setView('today') }];
+  return [{ k: 'd:today', kind: 'job', icon: 'square-check', title: n === 1 ? 'One thing is due today' : `${n} things are due today`, why: 'On your own list, not the vale’s. Each one you finish pays coins here.', act: 'Open the list', run: () => setView('today') }];
 });
