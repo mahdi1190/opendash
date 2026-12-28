@@ -39,7 +39,7 @@ function _tahHostIn(ev) {
   _tah.role = 'own'; for (const raw of Array.isArray(ev.ops) ? ev.ops.slice(0, TAH_OPS_MAX) : []) {
     const c = tahOpClean(raw, true); if (!c) continue; if (c.o === 'hi') { _tah.peers.add(ev.f); _tahTellAll(ev.f); continue; }
     if (c.o === 'press') { const f = _tah.F.get(c.b), G = f && _usGuests().find(g => g.w === f.w); if (G && G.f !== ev.f) { _tahSay(Object.assign({}, raw, { w: ev.w }), { to: G.f }); continue; } }
-    else if (c.o !== 'keep') _tahSay(Object.assign({}, raw, { w: ev.w }), { skip: ev.f, dark: c.o === 'talk' && c.d === 1 });
+    else if (c.o !== 'keep' && c.o !== 'bird') _tahSay(Object.assign({}, raw, { w: ev.w }), { skip: ev.f, dark: c.o === 'talk' && c.d === 1 });
     _tahIn(c, ev.w, ev.f);
   }
 }
@@ -54,7 +54,7 @@ function _tahTellAll(fid) {
   for (const q of rows) { const l = JSON.stringify(q).length + 1; if (n + l > 2900 || L.length >= 90) cut(); L.push(q); n += l; } cut(); ops.push({ o: 'ready' }); _tahBody(ops, send); setTimeout(() => { if (_tah.X) _tahAgain(fid); for (const f of _tah.F.values()) if (f.raw) _tahSay(Object.assign({}, f.raw, { w: f.w }), { to: fid, dark: f.d }); }, 300);
 }
 function _tahIn(c, w, fid) {
-  if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
+  if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
   else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay({ o: 'took', b: X.id, n: c.n, x: c.x, w: _tah.role === 'own' ? w : undefined }); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
   else if (c.o === 'took') { const f = _tah.F.get(c.b); if (f && f.v.c.length > 1) f.by = [c.n, (w === _tahMyW() ? 'You' : _tahName(w)) + ': ' + (f.v.c[c.x] || '')]; } else if (c.o === 'keep') _tahKeepIn(c.v, w, fid);
 }
@@ -135,7 +135,7 @@ function _tahBy(el, t) { if (!el) return; let b = el.querySelector('.tah-by'); i
 /* ---------- talk: the one who sees and hears it ---------- */
 function _tahTalkIn(c, w) {
   let f = _tah.F.get(c.b); if (f && f.n > c.n) return; const fresh = !f || f.n !== c.n; if (!f) { f = { b: c.b, w }; _tah.F.set(c.b, f); for (const [k, q] of _tah.F) if (q.w === w && k !== c.b) _tahShutIn(k, w); }
-  const hush = c.d === 1 && !(typeof usDark === 'function' && usDark()); Object.assign(f, { n: c.n, d: c.d === 1, x: c.x / 10, y: c.y / 10, at: performance.now(), hush, v: hush ? { a: '', l: '…', c: [] } : c.v, raw: { o: 'talk', b: c.b, n: c.n, x: c.x, y: c.y, d: c.d, t: JSON.stringify(c.v) } }); if (!fresh) return; _tahLog('line', c.b + ' ' + c.n);
+  const hush = c.d === 1 && !(typeof usDark === 'function' && usDark()); Object.assign(f, { n: c.n, d: c.d === 1, x: c.x / 10, y: c.y / 10, at: performance.now(), hush, v: hush ? { a: '', l: '…', c: [] } : c.v, raw: { o: 'talk', b: c.b, n: c.n, x: c.x, y: c.y, d: c.d, t: JSON.stringify(c.v) } }); if (!fresh) return; if (_tah.role === 'own' && c.v.w && typeof gardenFirstStep === 'function' && gardenFirstStep() === 'folk') _gfd.met.add(c.v.w); _tahLog('line', c.b + ' ' + c.n);
   const X = _tah.X; if (X && !hush && _tahSamePerson(f, X) && w < _tahMyW()) { const T = X.T, o = T && T.o; X.own = 1; _tahOver(X); if (T && o) { o.onClose = null; wdTalkClose(true); _tahJoin(f, o); return; } }   // (both of you spoke to the same person at once: the garden's own talk goes on, and you are in it)
   if (_tah.stay && _tah.stay.w === w && performance.now() < _tah.stay.until && !hush && !_tah.J && !(typeof _wd !== 'undefined' && _wd.talk)) { _tah.stay = null; _tahJoin(f); _tahVoice(f); return; }   // (one thing leads to the next: you stay in it)
   if (_tah.J && _tah.J.b === f.b) { _tah.J.put(f); _tahVoice(f); return; } const near = _tahNear(f); if (near) _tahVoice(f); if (f.off) return; if (f.v.m && !hush && !(typeof _wd !== 'undefined' && _wd.talk) && !(typeof _usp !== 'undefined' && (_usp.R || _usp.card))) { if (near || typeof _vsc !== 'undefined' && _vsc.G) { _tahJoin(f); return; } if (!f.asked) { f.asked = 1; _usWatch('', '', () => { _usWatchOff(); _tahJoin(f); }, _tahName(w), f.v.a || 'a moment'); } }
@@ -158,16 +158,17 @@ function _tahShutIn(b, w) { const f = _tah.F.get(b); if (!f || f.w !== w) return
 function _tahFirst() { let b = null, d = TAH.reach; if (_tah.J || typeof _wd !== 'undefined' && _wd.talk || typeof _usp !== 'undefined' && (_usp.R || _usp.card) || typeof gardenWorldCovered === 'function' && gardenWorldCovered()) return null; for (const f of _tah.F.values()) { if (f.hush || !_tahNear(f)) continue; const q = _tahDist(f.x, f.y); if (q < d) { d = q; b = f; } } return b; }
 function _tahLoop() { if (!_tah.raf && _tah.F.size) _tah.raf = requestAnimationFrame(_tahFrame); }
 function _tahFrame() {
-  _tah.raf = 0; if (!_tah.F.size) return; const box = typeof _wdBox === 'function' ? _wdBox() : null, V = window.Vale3D, first = _tahFirst(), now = performance.now(); const calm = typeof _usp !== 'undefined' && _usp.R;
+  _tah.raf = 0; const box = typeof _wdBox === 'function' ? _wdBox() : null; if (!_tah.F.size) { if (box) box.classList.remove('tah-near'); return; } const V = window.Vale3D, first = _tahFirst(), now = performance.now(); const calm = typeof _usp !== 'undefined' && _usp.R;
+  if (box) box.classList.toggle('tah-near', !!first); const room = typeof _grm !== 'undefined' && _grm.on;
   for (const f of _tah.F.values()) {
     if (now - f.at > TAH.stale || !_tahActor(f.w)) { _tahShutIn(f.b, f.w); continue; } const show = !!box && !calm && !(_tah.J && _tah.J.b === f.b) && _tahNear(f) && now - f.at < 60000; if (!show) { if (f.el) f.el.hidden = true; continue; }
     if (!f.el) { f.el = document.createElement('div'); f.el.className = 'tah-say'; f.el.append(document.createElement('p'), document.createElement('span')); f.el.lastChild.append(document.createElement('kbd'), 'Come into it'); f.el.lastChild.firstChild.textContent = 'E'; } if (f.el.parentNode !== box) box.appendChild(f.el);
-    if (f.shown !== f.n) { f.shown = f.n; const t = f.v.l; f.el.firstChild.textContent = t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, '') + ' …' : t; } f.el.lastChild.hidden = f !== first; let p = null; try { p = V && V.project ? V.project(f.x, f.y, 2.1) : null; } catch (e) { p = null; } const w = box.clientWidth, h = box.clientHeight; if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) p = { x: w / 2, y: 130 }; f.el.hidden = !!p.behind; f.el.style.transform = `translate(${Math.round(Math.max(150, Math.min(w - 150, p.x)))}px, ${Math.round(Math.max(110, Math.min(h - 160, p.y)))}px) translate(-50%, -100%)`;
+    if (f.shown !== f.n) { f.shown = f.n; const t = f.v.l; f.el.firstChild.textContent = t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, '') + ' …' : t; } f.el.lastChild.hidden = f !== first; let p = null; try { p = V && V.project && !room ? V.project(f.x, f.y, 2.1) : null; } catch (e) { p = null; } const w = box.clientWidth, h = box.clientHeight; if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) p = { x: w / 2, y: 130 }; f.el.hidden = !!p.behind; f.el.style.transform = `translate(${Math.round(Math.max(150, Math.min(w - 150, p.x)))}px, ${Math.round(Math.max(110, Math.min(h - 160, p.y)))}px) translate(-50%, -100%)`;
   }
   _tahLoop();
 }
 function _tahKey(ev) {
-  if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !/^e$/i.test(ev.key) || !_tah.F.size) return; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; const f = _tahFirst(); if (!f) return; ev.preventDefault(); ev.stopImmediatePropagation(); _tahJoin(f);
+  if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !/^e$/i.test(ev.key)) return; if (typeof _usWatchKey === 'function' && _usWatchKey(ev)) return; if (!_tah.F.size) return; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; const f = _tahFirst(); if (!f) return; ev.preventDefault(); ev.stopImmediatePropagation(); _tahJoin(f);
 }
 
 /* ---------- its beat ---------- */
@@ -176,7 +177,7 @@ function _tahTick() {
   if (gen !== _tah.gen) { _tahLeave(); for (const f of [..._tah.F.values()]) _tahShutIn(f.b, f.w); if (_tah.X) _tah.X.out = false; _tah.gen = gen; _tah.role = role; _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; _tah.out = []; _tah.priv = null; if (role !== 'own') _tah.peers.clear(); _tahKeepOff(); }
   if (role === 'guest' && !_tah.on && now - _tah.hiAt > (_tah.hiN < 4 ? 3000 : 20000)) { _tah.hiAt = now; _tah.hiN++; _glvSend('tg', { ops: [{ o: 'hi' }] }); }
   if (role === 'own' && _tah.peers.size) { const G = _usGuests(); for (const f of [..._tah.peers]) if (!G.some(g => g.f === f)) _tah.peers.delete(f); }
-  _tahKeepTick(role); if (_tah.F.size) _tahLoop();
+  _tahKeepTick(role); if (typeof _tahBirdTell === 'function') _tahBirdTell(); if (_tah.F.size) _tahLoop();
 }
 {
   let on = false; const start = () => {
