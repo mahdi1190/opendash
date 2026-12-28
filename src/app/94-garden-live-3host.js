@@ -160,7 +160,7 @@ function gardenLiveHostGone() {
 // A reload: the visit goes on, and whichever tab speaks next is the host.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { if (!_glh.on) return; try { fetch('/api/garden-live/here', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_TAB }) }); } catch (e) { /* the server sees the silence */ } });
 /** Your own walk: where you are going, once; keys and holding are sent as you go (GL_KEY_WALK). Nothing while nobody is here. */
-function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; const n = tell.kw && gardenRtcFast() ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
+function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; const n = tell.kw ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
 /** The way round the beds, as turns on the wire: every point but the last (that is the destination). */
 function _glhTurns(path) {
   const pts = (path || []).slice(0, -1).slice(0, 12).map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
@@ -268,6 +268,7 @@ function _glhEvent(ev) {
   switch (ev.k) {
     case 'join': {
       const A = _glhAdd(ev);
+      if (!ev.again && !ev.lookOnly) _glhSeenSay();   // (a new visit of somebody whose figure still stands here: they are told that this page has them, not half a minute later)
       if (ev.lookOnly) return;   // (new clothes, nothing else)
       if (typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
       A.away = false;

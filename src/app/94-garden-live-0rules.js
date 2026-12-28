@@ -98,7 +98,7 @@ const GL_QUEUE = Object.freeze({ acts: Object.freeze(['plant', 'place', 'water',
 const GL_BUDGET = Object.freeze({ day: 1e9, thin: 1e9, guestDay: 1e9, restMs: 15 * 60000 });   // no daily limits on people you have let in (the owner's choice); the relay stops rooms before Cloudflare's free day
 const GL_WALK_GAP = Object.freeze({ normal: 250, thin: 1500, fast: 80 });     // the least time between two destinations, ms (fast: straight to their page)
 // a walk by the keys, sent as you go: step ms and cells between two, stop and turn ms after the last. fast: somebody here is reached straight (gardenRtcFast); the server spaces them again for anybody on the relay
-const GL_KEY_WALK = Object.freeze({ slow: { step: 800, far: 0.4, stop: 200, turn: 300 }, fast: { step: 100, far: 0.08, stop: 60, turn: 120 } });
+const GL_KEY_WALK = Object.freeze({ slow: { step: 250, far: 0.15, stop: 90, turn: 160 }, fast: { step: 100, far: 0.08, stop: 60, turn: 120 } });
 const GL_EMOTES = Object.freeze(['wave', 'cheer', 'clap', 'bow', 'shrug', 'sit', 'dance', 'twirl', 'backflip', 'waltz', 'jazz', 'point', 'beckon', 'salute', 'thumbs', 'kiss', 'shh', 'think', 'facepalm', 'cry', 'stamp', 'cold', 'stretch', 'kneel', 'pressups', 'starjump', 'airguitar', 'robot', 'playdead', 'handstand',
   // round 3: things done with the world (GARDEN_ACTS, 94-garden-zz-7act-0table.js), one message when each starts; an older app ignores them
   'act-sit', 'act-dangle', 'act-lie', 'act-nap', 'act-ladder', 'act-shake', 'act-bell', 'act-pump', 'act-wish', 'act-warm', 'act-lean', 'act-read', 'act-look', 'act-feed', 'act-skim', 'act-shower', 'act-hide', 'act-climbtree', 'act-row', 'act-photo', 'act-laugh', 'act-angel',
