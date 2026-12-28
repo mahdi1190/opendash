@@ -71,7 +71,17 @@ function playFrame(dt) {
   const R = playRound(); if (R) { const I = _vn.impl[R.g], T = _plTownOf(R); if (T && I.stay !== false) { const d = _plD(_gw.px, _gw.py, T.x, T.y); if (d > PLAY.far && d < PLAY.far + 6) { const k = PLAY.far / d; _gw.px = T.x + (_gw.px - T.x) * k; _gw.py = T.y + (_gw.py - T.y) * k; _gw.gq = null; } } if (I.out) I.out(R, vnMe(R), dt); }
   for (const f of _play.each || []) f(dt);
 }
+/* Set-out work (where the stalls, the lamps and the crane stand) is written as generators, so it can be done a little every frame while somebody walks towards a town. Asked for early, it is finished on the spot: the answer is the same. */
+const _plw = { on: new Map(), t: 0 };
+function playSolve(key, make) { let g = _plw.on.get(key); if (!g) g = make(); _plw.on.delete(key); let q = g.next(); while (!q.done) q = g.next(); return q.value; }
+/** Work for a town somebody is near: f(T) gives null (done, or nothing to do) or [key, make, keep]. */
+const playWarm = (f) => { (_play.warm || (_play.warm = [])).push(f); };
+function playWarmStep(ms) {
+  if (!_play.warm) return; const end = performance.now() + ms; if (!_plw.job) { if (performance.now() - _plw.t < 400) return; _plw.t = performance.now(); const L = playTowns().map(T => ({ T, d: _plD(_gw.px, _gw.py, T.x, T.y) })).filter(q => q.d < 55).sort((a, b) => a.d - b.d); for (const { T } of L) for (const f of _play.warm) { const j = f(T); if (j) { _plw.job = j; if (!_plw.on.has(j[0])) _plw.on.set(j[0], j[1]()); break; } } if (!_plw.job) return; }
+  const [key, , keep] = _plw.job, g = _plw.on.get(key); if (!g) { _plw.job = null; return; } while (performance.now() < end) { const q = g.next(); if (q.done) { _plw.on.delete(key); _plw.job = null; keep(q.value); _plw.t = 0; return; } }
+}
 const playEach = (f) => { (_play.each || (_play.each = [])).push(f); };
+playEach(() => { if (typeof _gw !== 'undefined' && _gw.on) playWarmStep(1.2); });
 /** Walking no faster than v units a second, however the keys are held: call it every frame with something to remember by. */
 function playPace(M, v, dt) { if (M.x != null) { const dx = _gw.px - M.x, dy = _gw.py - M.y, d = Math.hypot(dx, dy * .8), m = v * Math.max(dt, .004); if (d > m && d < 1.5) { _gw.px = M.x + dx * m / d; _gw.py = M.y + dy * m / d; } } M.vx = M.x == null ? 0 : (_gw.px - M.x) / Math.max(dt, .004); M.vy = M.x == null ? 0 : (_gw.py - M.y) * .8 / Math.max(dt, .004); M.x = _gw.px; M.y = _gw.py; const s = Math.hypot(M.vx, M.vy); M.sp = (M.sp || 0) + (s - (M.sp || 0)) * Math.min(1, dt * 12); if (s > .25) M.yaw = Math.atan2(M.vx, M.vy); return M; }
 Object.assign(_gsSfx, {
