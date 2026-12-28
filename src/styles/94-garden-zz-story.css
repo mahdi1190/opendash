@@ -2,7 +2,7 @@
    THE UNDERSTORY: scenes, paper cards, the little stage, the Seed Wall, the lamp held low. Wood, paper, twine, lamplight.
    One paper and one ink for all of it, in light and dark themes alike: it is a thing in the world, not a window of the app.
    ============================================================ */
-.us-scene, .us-cardwrap, .us-wall { --us-paper: #f3e8cb; --us-paper2: #e8d8af; --us-ink: #33261b; --us-ink2: #6b5643; --us-wood: #7a4d2c; --us-wood2: #57341d; --us-lamp: #ffd77a; --us-red: #a5413a; --us-green: #4c6b3c; color: var(--us-ink); font-family: inherit; }
+.us-scene, .us-cardwrap, .us-wall, .us-watch { --us-paper: #f3e8cb; --us-paper2: #e8d8af; --us-ink: #33261b; --us-ink2: #6b5643; --us-wood: #7a4d2c; --us-wood2: #57341d; --us-lamp: #ffd77a; --us-red: #a5413a; --us-green: #4c6b3c; color: var(--us-ink); font-family: inherit; }
 .us-btn { font: inherit; font-weight: 600; font-size: clamp(14px, .3vw + 12px, 19px); line-height: 1.25; color: var(--us-ink); background: linear-gradient(#fbf2d9, #ecdcb3); border: 1.5px solid #6b4a2c; border-radius: 11px 9px 12px 8px; padding: .6em 1em; min-height: 42px; cursor: pointer; box-shadow: 0 2px 0 #6b4a2c, 0 5px 12px rgb(20 10 4 / .22); transition: transform .12s, box-shadow .12s, filter .15s; }
 .us-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
 .us-btn:active { transform: translateY(2px); box-shadow: 0 0 0 #6b4a2c, 0 2px 5px rgb(20 10 4 / .25); }

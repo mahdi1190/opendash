@@ -80,9 +80,9 @@ function _crDayWord() { if (!usDark() || usSceneBusy() || _usp.card || _wd.talk 
 /* ---------- the card ---------- */
 function crTalk(id) {
   const s = _crs.L.find(q => q.id === id), at = s ? { x: s.x, y: s.y } : { x: _gw.px, y: _gw.py }, b = _crBy(id); _crTalkingTo = id;
-  if (b) { const n = (Number(crMine('b.' + id)) || 0) + 1; crMineSet('b.' + id, n); wdTalk({ name: b.name, art: crPortrait(id), lines: [b.say[(n - 1) % b.say.length]], actions: [], at }); return true; }
+  if (b) { const n = (Number(crMine('b.' + id)) || 0) + 1; crMineSet('b.' + id, n); wdTalk({ dark: 1, name: b.name, art: crPortrait(id), lines: [b.say[(n - 1) % b.say.length]], actions: [], at }); return true; }
   const F = CR_FOLK[id]; if (!F) return false; if (crRegard(id) < 3 && crRegard(id) > -3) crRegardMove(id, 1, 'talk-' + id);
-  wdTalk({ name: F.name, art: crPortrait(id), lines: [crLine(id)], actions: _crActs(id), at, bye: crTerms(id) === 'cold' ? 'Go' : 'Goodnight' }); return true;
+  wdTalk({ dark: 1, name: F.name, art: crPortrait(id), lines: [crLine(id)], actions: _crActs(id), at, bye: crTerms(id) === 'cold' ? 'Go' : 'Goodnight' }); return true;
 }
 function _crActs(id) {
   const out = [], cold = crTerms(id) === 'cold'; for (const [sid, s] of _crOpenNow()) if (s.who === id) out.push({ label: s.label, primary: !out.length, run: () => _crStepGo(sid, s) });
@@ -123,7 +123,7 @@ const CR_KIND = Object.freeze({
 });
 function _crCoins() { try { return Number(gardenWallet().coins) || 0; } catch (e) { return 0; } }
 function _crKindGo(who, id, T) {
-  const K = CR_KIND[id], fin = (n) => { if (n < 0) return; crMineSet('k.' + id, _wdToday()); crRegardMove(who, n >= 3 || K.t == null ? 2 : 1, 'job-' + id); crAsk('effect', { k: 'job-' + id }); const e = K.end[(gardenHash(id + _wdToday()) >>> 0) % K.end.length]; if (K.t) wdTalk({ name: _crNameOf(who), art: crPortrait(who), lines: [e], actions: [], at: { x: _gw.px, y: _gw.py }, bye: 'Goodnight' }); else T.say(e, []); };
+  const K = CR_KIND[id], fin = (n) => { if (n < 0) return; crMineSet('k.' + id, _wdToday()); crRegardMove(who, n >= 3 || K.t == null ? 2 : 1, 'job-' + id); crAsk('effect', { k: 'job-' + id }); const e = K.end[(gardenHash(id + _wdToday()) >>> 0) % K.end.length]; if (K.t) wdTalk({ dark: 1, name: _crNameOf(who), art: crPortrait(who), lines: [e], actions: [], at: { x: _gw.px, y: _gw.py }, bye: 'Goodnight' }); else T.say(e, []); };
   if (K.pay) { if (_crCoins() < K.pay) { T.say('You turn out your pockets. It is the thought, and they both know it.', []); return; } _gdLed('pl', { c: -K.pay, n: 1, w: 'cr-' + id }); _gdSave(); }
   if (K.t) { wdTalkClose(true); crSteadyCard({ title: K.t, ask: K.ask, good: K.good, bad: K.bad }, fin); } else fin(4);
 }

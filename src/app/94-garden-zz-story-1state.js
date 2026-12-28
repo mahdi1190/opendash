@@ -63,11 +63,13 @@ function usDo(op) {
   return false;
 }
 function _usHostIn(ev) { const tag = usTag(ev.f); for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) { const c = usOpClean(o, true); if (!c) continue; if (c.o !== 'opt' && _us.on.get(tag) !== 1 && c.o !== 'job' && !(_US_PLAY.has(c.o) && usForAll(c.k))) continue; try { _usApply(c, tag, ev.f); } catch (e) { console.error('[story]', e); } } }
+/** Moved on while you were there: it counts in your own garden's story too, and whoever did it is still called the right name there. */
+function _usHome(k, was, v) { const me = usMyTag(), at = (t) => t === me ? 'host' : t === 'host' ? usTag(_glv.fid) : t, mine = (r) => r && typeof r === 'object' && r.b ? Object.assign({}, r, { b: at(r.b) }) : r; let q = mine(v), o = mine(was); if (k.startsWith('tr.') && q.f) { const f = (r) => r && r.f ? Object.assign({}, r, { f: Object.fromEntries(Object.entries(r.f).map(([t, n]) => [at(t), n])) }) : r; q = f(q); o = f(o); } tahHome('us.w.' + k, o, q, 0); }
 function _usGuestIn(ev) {
   if (_usRole() !== 'guest') return; if (!_us.W) _us.W = {};
   for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) {
     const c = usOpClean(o, false); if (!c) continue; const dark = usDark();
-    if (c.o === 'fresh') { _us.W = {}; _us.W0 = _glv.fid; } else if (c.o === 'row') { if (dark || usRowPublic(c.k)) _us.W[c.k] = JSON.parse(c.t); } else if (c.o === 'del') delete _us.W[c.k];
+    if (c.o === 'fresh') { _us.W = {}; _us.W0 = _glv.fid; _us.freshAt = performance.now(); } else if (c.o === 'row') { if (dark || usRowPublic(c.k)) { const v = JSON.parse(c.t), was = _us.W[c.k]; _us.W[c.k] = v; if (dark && performance.now() - (_us.freshAt || 0) > 6000) _usHome(c.k, was, v); } } else if (c.o === 'del') delete _us.W[c.k];
     else if (c.o === 'opt') { if (c.a) _us.on.set(c.a, { w: c.n, on: c.x === 1 }); }
     else if (c.o === 'veil') { if (!dark && typeof _usVeil === 'function') _usVeil(c.k); } else if (dark || _US_PLAY.has(c.o) && usForAll(c.k)) { if (c.o === 'say') _usSaid(c); else if (typeof _usPlayIn === 'function') _usPlayIn(c); }
   }

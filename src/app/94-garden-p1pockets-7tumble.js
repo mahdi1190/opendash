@@ -172,7 +172,7 @@ function _p1tbUse(t) {
     acts.push({ label: 'Put one in', primary: true, run: (T) => { _p1tbPut(t, 1); T.say(_p1tbWords(_p1tbView(t), true), []); } });
     if (Math.min(have, room) > 1) acts.push({ label: `Put ${Math.min(have, room)} in`, run: (T) => { _p1tbPut(t, Math.min(have, room)); T.say(_p1tbWords(_p1tbView(t), true), []); } });
   }
-  try { wdTalk({ name: 'Your tumbler', art: _p1tbArt(), lines: [_p1tbWords(V, true) + (have > 0 && room > 0 ? ` You have ${have === 1 ? 'one river pebble' : have + ' river pebbles'}.` : '')], actions: acts, at: { x: t.x, y: t.y }, bye: acts.length ? 'Not now' : 'Goodbye' }); } catch (e) { p1Say(_p1tbWords(V, true)); }
+  try { wdTalk({ own: 1, name: 'Your tumbler', art: _p1tbArt(), lines: [_p1tbWords(V, true) + (have > 0 && room > 0 ? ` You have ${have === 1 ? 'one river pebble' : have + ' river pebbles'}.` : '')], actions: acts, at: { x: t.x, y: t.y }, bye: acts.length ? 'Not now' : 'Goodbye' }); } catch (e) { p1Say(_p1tbWords(V, true)); }
 }
 function _p1tbArt() { return '<g transform="translate(0 -2) scale(1.3)"><ellipse cx="0" cy="1" rx="16" ry="3" fill="#2a2018" opacity=".25"/><path d="M-12 0L-6 -18M-2 0L-6 -18M2 0L7 -18M12 0L7 -18" stroke="#6a5034" stroke-width="2.4"/><path d="M-11 -28Q0 -30 11 -28V-10Q0 -8 -11 -10Z" fill="#8a6a46"/><path d="M-11 -28Q0 -30 11 -28V-24Q0 -26 -11 -24Z" fill="#b08c5e"/><path d="M-6 -29V-9M6 -29V-9" stroke="#3a3e40" stroke-width="1.6"/><ellipse cx="-11" cy="-19" rx="2.6" ry="9" fill="#6a5034"/><path d="M11 -19L16 -12" stroke="#3a3e40" stroke-width="1.8"/></g>'; }
 /** Open your tumbler: the stones of your slots into your pockets, the reveal on the tray; a friend's slots are theirs (their page gives them). */
@@ -201,7 +201,7 @@ function _p1tbOpenIt(t) {
     if (first) lines.push(`Your first tumble. +${P1TB.firstXp} XP.`);
     if (fresh.length) lines.push(fresh.length === 1 ? 'A new card for your Field Journal.' : `${fresh.length} new cards for your Field Journal.`);
     if (_p1tbKinds() >= P1_TUMBLE.length && !p1Had('tb.all')) { p1Once('tb.all', {}); lines.push('Every kind of polished stone there is! (The ribbon Polished is yours.)'); }
-    try { wdTalk({ name: 'Your tumbler', art: _p1tbArt(), lines, actions: [], at: { x: t.x, y: t.y }, bye: 'Lovely' }); } catch (e) { p1Say(lines.join(' ')); }
+    try { wdTalk({ own: 1, name: 'Your tumbler', art: _p1tbArt(), lines, actions: [], at: { x: t.x, y: t.y }, bye: 'Lovely' }); } catch (e) { p1Say(lines.join(' ')); }
   }, Math.min(3200, 600 + R.n * 360));
 }
 /** A count of polished stones in plain words (a tumbler holds six at most): three banded agates. */
@@ -241,7 +241,7 @@ function _p1tbVisitUse(t) {
   const can = live && have > 0 && V.st !== 2 && (V.st === 0 || V.n < P1TB.max), acts = [];
   if (can) acts.push({ label: 'Put a pebble in', primary: true, run: (T) => { _p1tbSend(t); T.say(`Your pebble rattles in with ${V.st === 1 ? 'the others' : 'nobody else yet'}. Whatever it turns into is yours, once ${who} opens it.`, []); } });
   const line = _p1tbWords(V, false) + (live ? '' : ' (Play together to put a pebble of yours in.)');
-  try { wdTalk({ name: `${who}’s tumbler`, art: _p1tbArt(), lines: [line], actions: acts, at: { x: t.x, y: t.y }, bye: acts.length ? 'Not now' : 'Goodbye' }); } catch (e) { p1Say(line); }
+  try { wdTalk({ own: 1, name: `${who}’s tumbler`, art: _p1tbArt(), lines: [line], actions: acts, at: { x: t.x, y: t.y }, bye: acts.length ? 'Not now' : 'Goodbye' }); } catch (e) { p1Say(line); }
 }
 function _p1tbSend(t) {
   try { if (typeof _gdvDo === 'function') _gdvDo('p1', { item: 'tumble', x: t.cx, y: t.cy, p: 'river' }, 'pb:river'); } catch (e) { _p1Err('tumble send', e); }

@@ -127,7 +127,7 @@ function _p3tnBury(spot) {
     for (const b of bag) { const x = document.createElement('button'); x.type = 'button'; x.className = 'wd-give-b'; x.title = b.name; x.setAttribute('aria-label', 'Put ' + b.name + ' in the tin'); x.innerHTML = b.art || esc(b.name); x.onclick = () => { box.remove(); _p3tnPickClues(spot, b, T); }; box.appendChild(x); }
     go.parentNode.insertBefore(box, go);
   };
-  try { const T = wdTalk({ name: 'A tin for your friends', art: '', lines: [spot.how === 'tuck' ? P3_TIN_SAY.tuck(spot.name) + '.' : 'A little tin box, to bury for a friend to find.'], actions: [], at: { x: spot.x, y: spot.y }, bye: 'Not now' }); if (T) pickThing(T); } catch (e) { return false; }
+  try { const T = wdTalk({ own: 1, name: 'A tin for your friends', art: '', lines: [spot.how === 'tuck' ? P3_TIN_SAY.tuck(spot.name) + '.' : 'A little tin box, to bury for a friend to find.'], actions: [], at: { x: spot.x, y: spot.y }, bye: 'Not now' }); if (T) pickThing(T); } catch (e) { return false; }
   return true;
 }
 function _p3tnPickClues(spot, thing, T) {
@@ -176,7 +176,7 @@ function _p3tnOpenMine(T0) {
     C.say((R.k ? `You take out ${_p3tnWhat(R.k, R.item)}, too. ` : '') + (got ? P3_TIN_SAY.forGood : 'You dig it up for good. The hole fills itself in, as holes do.'), []);
     _p3tnMarks(_p3.m);
   } });
-  try { wdTalk({ name: 'Your tin', art: '', lines, actions: acts, at: { x: T.x, y: T.y }, bye: 'Close' }); } catch (e) { /* fine */ }
+  try { wdTalk({ own: 1, name: 'Your tin', art: '', lines, actions: acts, at: { x: T.x, y: T.y }, bye: 'Close' }); } catch (e) { /* fine */ }
 }
 /** A little patch of turned earth with a pebble on it where your own tin is (only you see it: friends have the clues). */
 function _p3tnMarkSvg(how) {
@@ -250,7 +250,7 @@ function _p3tnDig(T, m) {
   const send = (b) => _p3tnSendFind(T, m, b);
   setTimeout(() => {
     try {
-      wdTalk({ name: P3_TIN_SAY.chip(host), art: '', lines, at: { x: T.x, y: T.y }, bye: P3_TIN_SAY.leaveNothing, onClose: () => send(null),
+      wdTalk({ own: 1, name: P3_TIN_SAY.chip(host), art: '', lines, at: { x: T.x, y: T.y }, bye: P3_TIN_SAY.leaveNothing, onClose: () => send(null),
         actions: [{ label: P3_TIN_SAY.leave, primary: true, run: (C) => {
           const bag = _p3tnBag(); if (!bag.length) { C.o.onClose = null; C.say(P3_TIN_SAY.yours, []); send(null); return; }
           C.say(P3_TIN_SAY.leaveWhat, []);

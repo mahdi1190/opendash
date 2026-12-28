@@ -1,0 +1,12 @@
+/* Told together (94-garden-zz-together-1core.js): the words over the head of somebody your friend is talking to, and the small line in a shared card. */
+.tah-say { position: absolute; left: 0; top: 0; z-index: 8; width: max-content; max-width: min(300px, 62vw); padding: 9px 13px; border-radius: 14px; background: #fbf4e2; color: #2c2319; border: 2px solid #d9c39a; box-shadow: 0 4px 14px rgba(20, 12, 6, .32); font: 500 14.5px/1.4 Inter, system-ui, sans-serif; pointer-events: none; text-wrap: pretty; animation: tah-in .18s ease-out; }
+.tah-say[hidden], .tah-say span[hidden] { display: none; }
+.tah-say p { margin: 0; }
+.tah-say::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border: solid #d9c39a; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.tah-say span { display: flex; align-items: center; gap: 7px; margin-top: 7px; font-size: 13px; font-weight: 650; color: #6a4a2a; }
+.tah-say kbd { display: inline-grid; place-items: center; min-width: 21px; height: 21px; border-radius: 6px; background: #6a4a2a; color: #fff4dc; font: 700 12px/1 Inter, system-ui, sans-serif; }
+.tah-by { display: block; font-size: 13px; font-weight: 600; color: #7a5a38; }
+html[data-theme="dark"] .wd-talk .tah-by { color: var(--gu-gold, #e6c481); }
+.wd-talk .is-picked { outline: 2px solid var(--gu-wood, #6a4a2a); outline-offset: 2px; }
+@keyframes tah-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tah-say { animation: none; } }
