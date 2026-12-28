@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.9] - 2026-12-28
+
+### Fixed
+- **Friends are seen again after leaving a building.** When word of their going out was lost, they stayed unseen outside. Now whoever walks about outside is shown there.
+
 ## [4.2.8] - 2026-12-28
 
 ### Fixed
