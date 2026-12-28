@@ -11,6 +11,8 @@
 const _ush = { at: '', memo: new Map(), wrapped: false, asked: false, wl: null, spots: new Set(), near: '', mode: '', nightAt: 0, said: '' };
 
 /* ---------- places ---------- */
+/** Your hands are full: a line in the water, or something held up over your head. The card about the two stories waits for a quiet moment. */
+function _ushHands() { return !!(_gw.fishing || (typeof _gmo !== 'undefined' && _gmo.g) || (window.Vale3D && Vale3D.cine)); }
 /** An evening is about to strike, or its sky is still lit: no card comes between you and it. */
 function _ushEve() { try { const E = typeof eveNow === 'function' && eveNow(); return !!E && E.u > -90 && !_evOver(E); } catch (e) { return false; } }
 function _usKindAt(ids) {
@@ -108,7 +110,7 @@ wdMod({
     _usTickState(); const r = _usRole(); if (r === 'look') return;
     // the water moved: everyone hears it, and why, in ordinary words
     const wl = usGet('wl') || 0; if (_ush.wl !== null && wl !== _ush.wl && !usSceneBusy()) { if (US_WATER_WHY[wl] && wl > _ush.wl) gardenToast(US_WATER_WHY[wl], { icon: 'waves', timeout: 9000 }); _ush.wl = wl; try { document.dispatchEvent(new CustomEvent('opendash:story-water', { detail: { level: wl } })); } catch (e) { /* none */ } } else if (_ush.wl === null) _ush.wl = wl;
-    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !(typeof gardenFirstStep === 'function' && gardenFirstStep()) && !_wd.talk && !_usOpenElse() && !(typeof _bo !== 'undefined' && _bo.on) && !(typeof vnBusy === 'function' && vnBusy()) && !_ushEve()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
+    if (r === 'own' && usMine('on') === undefined && !_ush.asked && _wd.t > 4 && !(typeof gardenFirstStep === 'function' && gardenFirstStep()) && !_wd.talk && !_usOpenElse() && !(typeof _bo !== 'undefined' && _bo.on) && !(typeof vnBusy === 'function' && vnBusy()) && !_ushEve() && !_ushHands()) { _ush.asked = true; usAskCard((v) => { if (typeof _usFolkQuiet === 'function') _usFolkQuiet(); if (v === 1 && !_usDone('boat')) setTimeout(() => usScenePlay('boat', { now: 1 }), 500); }); return; }
     if (typeof _usStandTick === 'function') _usStandTick(m); if (!usDark()) return;
     if (_us.find && !usSceneBusy() && !_usp.card && !_wd.talk && !_gwFishBusy()) _usFindCard(_us.find);
     _usWantWord(m); _usNightTick(m); _usLeaves();
