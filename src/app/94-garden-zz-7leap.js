@@ -30,9 +30,9 @@ function _tpH(p) { const F = _tpFoot(p.x, p.y); return F ? F.h : 0; }
 function _lpShut(x, y) { const z = _gi6At(gardenIslandCells6(), 'zone', x, y); return !!z && !_GD_LAND.has('zn-' + z); }
 /** Room enough to stand and to walk off again. */
 function _lpRoom(x, y) { let n = 0; for (let a = 0; a < 12; a++) { const r = a % 2 ? .55 : 1.1; if (_gwFree(x + Math.cos(a * Math.PI / 6) * r, y + Math.sin(a * Math.PI / 6) * r / .8)) n++; } return n >= 4; }
-/** What lies ahead of (x0, y0) along (ux, uz): the near edge of what is in the way, how high it stands, and the first ground beyond. */
 /** Do you face it squarely? look(a): how far off it is, a radians to the side (-1: nothing there). */
 function _lpSquare(look) { const a = look(.35), b = look(-.35); return a >= 0 && b >= 0 && Math.abs(a - b) < .16; }
+/** What lies ahead of (x0, y0) along (ux, uz): the near edge of what is in the way, how high it stands, and the first ground beyond. */
 function _lpLook(x0, y0, ux, uz, run, s) {
   const L = _m6Data(), W = GARDEN_WORLD, g0 = _lpH(x0, y0, s), reach = run ? LEAP.reachRun : LEAP.reach, K = { g0, ux, uz, d0: -1, d1: -1, top: g0, wet: 0, wetAt: -1, thing: false, tall: false, g1: g0 };
   for (let d = .1; d <= LEAP.far; d += .1) {
@@ -79,7 +79,7 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 /** What is under (x, y): the ground, the top of the thing that stands there, or the face of the water. */
 function _lpFloor(x, y, s) { if (_gwFree(x, y)) return _lpH(x, y, s); const F = s ? null : _tpFoot(x, y); return F ? F.h : !s && _ghtWet(x, y) && !_ghtDeck6(x, y) ? _lpWater(x, y) - .1 : _lpH(x, y, s); }
 /** Where the body of a jump is: q.z high, over a floor at f. The legs come down for the ground as it comes near. */
-function _lpHopBody(q, x, y, f, fast) { q.top = Math.max(q.top, q.z); const k = q.vz > 0 ? .38 * (1 - q.vz / HOP.v) : .38 + .4 * Math.max(0, Math.min(1, 1 - (q.z - f) / Math.max(.05, Math.min(.6, q.top - f)))); return { x, y, g: q.z, pose: fast ? 'leap' : 'jumpup', k: Math.max(0, k), yaw: null, hop: true }; }
+function _lpHopBody(q, x, y, f, fast) { q.top = Math.max(q.top, q.z); const k = q.vz > 0 ? .38 * (1 - q.vz / HOP.v) : .38 + .42 * Math.max(0, Math.min(1, 1 - (q.z - f) / Math.max(.05, Math.min(.6, q.top - f)))); return { x, y, g: q.z, pose: fast ? 'leap' : 'jumpup', k: Math.max(0, k), yaw: null, hop: true }; }
 /** You leave the ground now, as fast as you were going. */
 function _lpHop(s) {
   const top = _tops.on, spd = (top ? _tops.spd : _gw.spd) || 0, kp = gardenKeyPx(), h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180, W = GARDEN_WORLD; let ux = Math.cos(h) * W.cellW, uy = Math.sin(h) * W.cellH / .8; if (kp) { ux = kp[0]; uy = kp[1]; } const l = Math.hypot(ux, uy) || 1, g = top ? _tops.g : _lpH(_gw.px, _gw.py, s);
