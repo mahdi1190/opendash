@@ -569,6 +569,8 @@ V.parts.push({ name: 'nature', build(S) {
   // the faces of the cliffs: ledges wherever the hill is too steep to walk, never where there is a way up it, nor in a stream
   if (V.strewRock) V.strewRock(inMap); if (V.strewWood) V.strewWood(inMap); if (V.strewBank) V.strewBank(inMap);
   V.buildFlowers();
+  // (feet go round what stands here as thick as it is drawn, not as the map's list has it: 94-garden-found-3solid.js)
+  if (typeof gardenGrown === 'function') gardenGrown(F.sites.map(s => ({ x: s.x, z: s.z, ry: s.ry, size: s.size, stretch: s.stretch, kind: s.kind, age: s.q.age })));
 }, frame() { if (SP.later.size) sprigsCome(); sprigsGo(3); strewn(); rocksAhead(); const F = V.forest; if (F) { F.work(V.frame < 4 ? 900 : 2.2, V.frame < 4 ? 46 : 0); F.update(); } } });
 const inPoly = V.inPoly = (x, y, p) => { let on = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) on = !on; return on; };
 const BW = () => (typeof GARDEN_WORLD !== 'undefined' ? GARDEN_WORLD.cols : 256) * 2, BH = () => (typeof GARDEN_WORLD !== 'undefined' ? GARDEN_WORLD.rows : 256) * 2;
