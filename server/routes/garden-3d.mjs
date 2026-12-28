@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { asciiJs } from '../../lib/ascii-js.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
@@ -25,7 +26,7 @@ async function script(name, wants, wrap) {
   const key = (await Promise.all(files.map(async f => { const s = await stat(f); return s.size + ':' + s.mtimeMs; }))).join('|');
   if (kept[name] && kept[name].key === key) return kept[name];
   const [three, ...parts] = await Promise.all(files.map(f => readFile(f, 'utf8')));
-  const body = wrap(three, parts.join('\n'));
+  const body = asciiJs(wrap(three, parts.join('\n')));
   return (kept[name] = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` });
 }
 export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src) => `${three}\n;window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
