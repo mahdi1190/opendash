@@ -34,7 +34,7 @@ function gardenReachRank(rows) {
     const must = r.must || r.act === 'game' && r.pri >= 3 && r.key !== 'vg-join' || r.act === 'beast' && r.pri >= 9 || wet && r.wet; let away = 0;
     if (here) t = r.act === 'way' ? K.ride : r.act === 'swim' ? .6 : K.place; else if (f) { const p = r.src === 'tree' && r.stand ? r.stand : r, vx = p.x - px, vz = (p.y - py) * .8, n = Math.hypot(vx, vz); if (n > .3) away = (1 - (f[0] * vx + f[1] * vz) / n) / 2; }
     if (!must && away > K.back && t > K.close) continue;
-    r.sc = must ? -10 : t + away * K.face - K.pri * Math.tanh((r.pri || 0) * .55) + (r.src === 'tree' ? K.tree : 0) + (r.note ? K.note : 0) + (r.src === 'rest' ? K.rest : 0) + (r.act === 'friend' ? K.friend : 0) + (r.stranger ? K.pass : r.kind === 'folk' ? K.folk : 0) + (r.loose && t > .3 ? K.loose : 0) + (r.act === 'lift' ? K.find : 0); out.push(r);
+    r.sc = must ? -10 : t + away * K.face - K.pri * Math.tanh((r.pri || 0) * .55) + (r.src === 'tree' ? K.tree : 0) + (r.note ? K.note : 0) + (r.src === 'rest' ? K.rest : 0) + (r.act === 'friend' ? K.friend : 0) + (r.stranger ? K.pass : r.folk && !r.knock || r.kind === 'folk' ? K.folk : 0) + (r.loose && t > .3 ? K.loose : 0) + (r.act === 'lift' ? K.find : 0); out.push(r);
   }
   return out.map((r, i) => [r.sc, i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]);
 }
