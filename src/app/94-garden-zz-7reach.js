@@ -39,8 +39,9 @@ function gardenCardOpen() {
   for (const el of box.querySelectorAll('[role="dialog"],.us-cardwrap')) { if (el.hidden || el.matches('.ee-room,.grm-native-room,.gvb-event,.gll-trade,.gtsk-gauge,.sky-ui') || el.style.display === 'none' || el.closest('[hidden],.is-out')) continue; return (_grx.card = el); }
   return (_grx.card = document.querySelector('.modal-backdrop.is-open,.gd-guide,.cmdk.is-open'));
 }
-/** One way out of whatever you are doing, for a press and for Escape: up from a seat with your feet on the ground, down from a bicycle, off at the next stop. */
+/** One way out of whatever you are doing, for a press and for Escape: up from a seat with your feet on the ground, down from a bicycle, off at the next stop, off the wall you hang on. */
 function gardenActLeave() {
+  if (typeof gardenClimbLetGo === 'function' && gardenClimbLetGo()) return true;
   const c = _ga.cur; if (c && !c.doing) { gartActStop(); _gw.path = []; _gw.then = null; return true; } if (c) { if (typeof gardenRestOn === 'function' && gardenRestOn() === c) gardenRestOff(c); else gartActStop(); return true; }
   if (_lp.r && _lp.r.kind === 'bike') { if (_lp.r.bike) _bkOff(); else _bkDown(); return true; } if (typeof gardenRiding === 'function' && gardenRiding()) return gardenRideKey(); if (typeof _gpx !== 'undefined' && _gpx.hold) return gardenPhysPut() !== false; if (_ga.carry) { gartActSetDown(); return true; } return false;
 }
