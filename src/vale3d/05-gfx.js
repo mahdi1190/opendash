@@ -51,7 +51,8 @@ GFX.pace = (ms) => {
   if (GFX.want !== 'auto' || V.cine || (V.frame % 45)) return; GFX.t0 = GFX.t0 || V.t; if (V.t < (GFX.calm || GFX.t0 + 2) || GFX.gap.length < 60) return;
   const beat = Math.max(6, Math.min(17, med(GFX.gap, .08))), room = Math.min(16.7, Math.max(beat, 9)), card = GFX.gpu.length > 9 ? med(GFX.gpu, .6) : 0, gap = med(GFX.gap, .6), i = GFX_ORDER.indexOf(GFX.at), k = GFX.step, fixed = GFX.own.res != null, last = fixed ? 0 : GFX_STEPS.length - 1;
   /* without the card's own clock only a picture that is late while the game itself was quick says that the card is slow */
-  const slow = card ? card > room * .92 : gap > room * 1.5 && (GFX.work || 0) * 2.2 < gap, need = card ? card / (room * .8) : gap / room, now = GFX_STEPS[k];
+  /* (and it has to be the card that holds the picture up: where the game's own work or a busy computer takes longer, fewer dots win nothing and the picture was only made poorer) */
+  const slow = card ? card > room * .92 && card > gap * .7 : gap > room * 1.5 && (GFX.work || 0) * 2.2 < gap, need = card ? card / (room * .8) : gap / room, now = GFX_STEPS[k];
   GFX.ms = card; GFX.late = slow ? (GFX.late || 0) + 1 : 0; let to = i, st = k;
   if (GFX.late >= 2) { GFX.bad = { at: i, k, t: V.t }; if (k < last) { st = k + 1; while (st < Math.min(last, k + 3) && (now / GFX_STEPS[st]) ** 2 < need) st++; } else if (i > 0) { to = i - 1; st = fixed ? 0 : 1; GFX.fell = true; } }
   else if (card && k > 0) { const up = card * (GFX_STEPS[k - 1] / now) ** 2, b = GFX.bad; if (up < room * .74 && !(b && b.at === i && k - 1 <= b.k && V.t - b.t < 60)) { GFX.good = (GFX.good || 0) + 1; if (GFX.good >= 6) st = k - 1; } else GFX.good = 0; }

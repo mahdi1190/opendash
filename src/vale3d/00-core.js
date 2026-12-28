@@ -7,6 +7,9 @@
    A change of light, hour, weather or season is a change of uniforms: nothing is ever repainted.
    ============================================================ */
 const V = window.Vale3D = { THREE, parts: [], frame: 0, t: 0, dt: 0, ends: new AbortController() };
+/** Whatever this vale hangs on the page itself (a wrapped function of the game, a wall in its list, somebody it listens to) it takes down again when the garden closes: V.leave(() => ...).
+    Else the page holds on to the closed garden with everything in it, and goes on calling it. (Listeners: { signal: V.ends.signal }.) */
+V.leave = (f) => V.ends.signal.addEventListener('abort', () => { try { f(); } catch (e) { console.warn('[vale3d] leaving', e); } }, { once: true });
 const ZS = V.ZS = 0.8;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
@@ -30,25 +33,8 @@ V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
 V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
-/* ---------- a thing that has not moved is not worked out again ---------- */
-/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
-/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things is always the vale of now, not the first one) */
-THREE.Object3D.prototype._vale = V;
-if (!THREE.Object3D.prototype._still) {
-  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
-  O.updateMatrix = function () {
-    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
-    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
-    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
-  };
-  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
-  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; const F = O._vale.fresh; if (F) F.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-  /* A person is one skin over some forty joints. The joints are only for moving it: where nothing hangs on them (a hat, a tool), the picture and the sun's pass them by. */
-  const remove = O.remove, bare = (j) => { for (const c of j.children) if (c.isJoint !== true || c.visible) return false; return true; }, jointed = (j) => { while (j && j.isJoint === true) { const v = !bare(j); if (j.visible === v) return; j.visible = v; j = j.parent; } };
-  O._bareJoint = bare;
-  O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-}
+/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things, 00-a-three.js, is always the vale of now, not the first one; a closed one is let go) */
+THREE.Object3D.prototype._vale = V; V.leave(() => { if (THREE.Object3D.prototype._vale === V) THREE.Object3D.prototype._vale = null; });
 V.bareJoint = THREE.Object3D.prototype._bareJoint;
 
 /* ---------- uniforms every material shares ---------- */
