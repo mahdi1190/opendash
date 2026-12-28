@@ -96,9 +96,11 @@ function _lpHop(s) {
   const top = _tops.on, spd = (top ? _tops.spd : _gw.spd) || 0, kp = gardenKeyPx(), h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180, W = GARDEN_WORLD; let ux = Math.cos(h) * W.cellW, uy = Math.sin(h) * W.cellH / .8; if (kp) { ux = kp[0]; uy = kp[1]; } const l = Math.hypot(ux, uy) || 1, g = top ? _tops.g : gardenFloorOn() ? gardenFloorY() : _lpH(_gw.px, _gw.py, s);
   const R = { kind: 'hop', free: true, from: { x: _gw.px, y: _gw.py }, to: { x: _gw.px, y: _gw.py }, s, t: 0, T: HOP.T, d: 0, h: 0, g0: g, g1: g, yaw: null, z: g, vz: HOP.v, top: g, vx: ux / l * spd, vy: uy / l * spd, up: top, dry: { x: _gw.px, y: _gw.py } }; R.b = _lpHopBody(R, _gw.px, _gw.py, g, false); return R;
 }
+/** Would the chest or the head of somebody at (x, y), feet at height z, be in something there? */
+function _lpHits(x, y, z, s) { const V = window.Vale3D, S = V && V.solid; return !s && !!(S && S.blocks) && !!S.blocks(x, y * .8, z + .34, z + 1, .1); }
 /** One small step through the air: along the ground's own rules where there is ground, over a thing you are higher than, out over deep water if you press that way. */
 function _lpAirStep(R, dx, dy, press) {
-  const x0 = _gw.px, y0 = _gw.py, x = x0 + dx, y = y0 + dy, L = dx * dx + dy * dy * .64; if (gardenFloorOn()) return _gwMoveBy(dx, dy); if (_lpShut(x, y)) return false;
+  const x0 = _gw.px, y0 = _gw.py, x = x0 + dx, y = y0 + dy, L = dx * dx + dy * dy * .64; if (gardenFloorOn()) return _gwMoveBy(dx, dy); if (_lpShut(x, y) || _lpHits(x, y, R.z, R.s) && !_lpHits(x0, y0, R.z, R.s)) return false;
   if (_gwFree(x0, y0)) { if (_gwMoveBy(dx, dy)) { const got = ((_gw.px - x0) * dx + (_gw.py - y0) * dy * .64) / L; if (got > .35 && _lpH(_gw.px, _gw.py, R.s) <= R.z + .3) return true; } }
   else if (_gwFree(x, y) && _lpH(x, y, R.s) <= R.z + .3 && R.z - _lpH(x, y, R.s) < TOPS.fall) { _gw.px = x; _gw.py = y; return true; }
   const X = _gw.px, Y = _gw.py; _gw.px = x0; _gw.py = y0; if (R.s) return false; const F = _tpFoot(x, y); if (F ? F.h <= R.z + .06 : press && _lpOver(x, y, R.z) && _lpWetEnd(R, x, y)) { _gw.px = x; _gw.py = y; return true; }
@@ -176,7 +178,7 @@ function _lpEase(g, S) {
 }
 /** Is there room for the body (its chest and head: the legs are drawn up) all the way of plan P, from (x, y)? And does it end where you can walk on, not in a house, a hollow tower or a nook? What gives way, and what has no shape yet, is not in the way. */
 function _lpClear(P, x, y) {
-  const V = window.Vale3D, S = V && V.solid, s = gardenLayer(); if (!P || s || !S || !S.blocks || P.kind === 'hop' && !(P.h > .1)) return !!P; if (/^(hop|leap|drop|off)$/.test(P.kind) && (_lpHouse(P.x, P.y) != null && _lpHouse(x, y) == null || !_lpAway(P.x, P.y))) return false; if (P.kind !== 'dive' && _clW() && _clHollow(P.x, P.y, P.g1 != null ? P.g1 : /^(up|across)$/.test(P.kind) && _tpH(P) || _lpH(P.x, P.y, 0))) return false; const R = _lpRideOf(P, { x, y }, s), n = Math.max(5, Math.ceil((R.d || 0) / .16)); let was = null;
+  const V = window.Vale3D, S = V && V.solid, s = gardenLayer(); if (!P || s || !S || !S.blocks || gardenFloorOn() || P.kind === 'hop' && !(P.h > .1)) return !!P; if (/^(hop|leap|drop|off)$/.test(P.kind) && (_lpHouse(P.x, P.y) != null && _lpHouse(x, y) == null || !_lpAway(P.x, P.y))) return false; if (P.kind !== 'dive' && _clW() && _clHollow(P.x, P.y, P.g1 != null ? P.g1 : /^(up|across)$/.test(P.kind) && _tpH(P) || _lpH(P.x, P.y, 0))) return false; const R = _lpRideOf(P, { x, y }, s), n = Math.max(5, Math.ceil((R.d || 0) / .16)); let was = null;
   for (let i = 1; i < n; i++) { const b = gardenLeapBody(R, i / n), z = b.y * .8, hit = S.blocks(b.x, z, b.g + .5, b.g + 1.02, .1); if (hit) return false; if (was && V.wall) { const dx = b.x - was[0], dy = b.g + .7 - was[1], dz = z - was[2], l = Math.hypot(dx, dy, dz); if (l > .01 && V.wall.ray(was[0], was[1], was[2], dx / l, dy / l, dz / l, l)) return false; } was = [b.x, b.g + .7, z]; } return true;
 }
 /** Go: Space was pressed. False when Space has something else to do. */
