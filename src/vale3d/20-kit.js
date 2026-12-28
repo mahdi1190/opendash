@@ -85,18 +85,22 @@ V.Kit = Kit;
 /* ---------- the shared materials ---------- */
 /* Things between you and the camera melt away round you: a soft, dithered hole that follows your head on the screen. */
 const HOLE = { uHole: { value: new THREE.Vector4(0, 0, 0, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uNearCut: { value: 0 }, uHoleK: { value: 1 }, uAsk: { value: 0 }, uDots: { value: Array.from({ length: 6 }, () => new THREE.Vector2(-99, -99)) } };   // (uNearCut: how far off you are; what hangs right before the lens thins away)
-Object.assign(U, HOLE);
-const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1., v3Near = 1., v3Thin = 0.; uniform float uMs, uNearCut, uHoleK, uAsk; uniform vec2 uDots[6]; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
+Object.assign(U, HOLE); U.uOver = { value: 0 };
+const GLSL_HOLE = '\n#define V3_CUT\nfloat v3Cut = 1., v3Near = 1., v3Thin = 0.; uniform float uMs, uNearCut, uHoleK, uAsk, uOver; uniform vec2 uDots[6]; uniform vec4 uHole; uniform vec2 uRes; float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }\n';
 /* ONE RULE FOR WHAT STANDS BETWEEN YOU AND THE LENS (92-cam-seen.js says when): it stays, all of it, with its shadow, and a round window is open in it over you, soft at its rim, that goes with you.
      uHole   x y its middle and w its half width, in picture points; z how far from the lens you are      uHoleK  how far it is open, 0 to 1
    What is right up against you opens only as wide as you are, what is further off the whole width: a cone from you to the lens, so nobody ever looks into a hollow wall at its rim. Under your knees nothing opens.
    Leaves open wider and thin out over a broad rim (HOLE_TREE). While the picture is asked whether the thing is still there (uAsk, one frame now and then), six specks of it are drawn over you: uDots. */
+/* LOOKING UP AT THE SKY (88c-gaze.js; uOver, 0 to 1): what stands over the lens melts away by how steeply it stands over it, more of it the closer it is: beside you nearly all, seven steps off what is over a third of the way up, thirty off nothing.
+   What is left is the rim of the world round the sky. The ground and its rocks stay. V.upGone says the same in numbers: how far off a thing may be, that high up (the sine of it), and still be gone. */
+const UP_CUT = ` if (uOver > 0.) { vec3 up = vWp - cameraPosition; float ul = length(up), ue = .1 + .26 * smoothstep(2., 7., ul) + .75 * smoothstep(10., 28., ul); v3Near = min(v3Near, 1. - uOver * smoothstep(ue, ue + .16, up.y / ul)); if (v3Near < .02) discard; }`;
+V.upGone = (s) => { const w = (l) => .1 + .26 * sstep(2, 7, l) + .75 * sstep(10, 28, l) + .08; let l = 0; while (l < 28 && w(l) < s) l += .5; return l; };
 const HOLE_CUT = `if (uHole.w * uHoleK > .5 && vWp.y > uHead.y + .3) { float hd = uHole.z - 1. / gl_FragCoord.w; if (hd > .45) { float hr = length(gl_FragCoord.xy - uHole.xy) / (uHole.w * uHoleK * mix(.34, 1., smoothstep(.4, 3., hd)) * HOLE_R), hc = smoothstep(HOLE_S, 1., hr); if (uAsk > .5 && hc < .5) for (int i = 0; i < 6; i++) { vec2 dq = gl_FragCoord.xy - uDots[i]; if (dot(dq, dq) < 3.) hc = 1.; } v3Cut = min(v3Cut, hc); } }
-  if (uNearCut > 0.) { float nd = 1. / gl_FragCoord.w, nn = clamp(uNearCut * .25, .5, 2.); v3Near = smoothstep(nn * .55, nn, nd); if (v3Near < .02) discard; } if (v3Cut < .02) discard;`.replace('HOLE_R', '1.').replace('HOLE_S', '.80');   // (what hangs or stands right before the lens thins away over its own depth, v3Near: no line across it and no grain)
+  if (uNearCut > 0.) { float nd = 1. / gl_FragCoord.w, nn = clamp(uNearCut * .25, .5, 2.); v3Near = smoothstep(nn * .55, nn, nd); if (v3Near < .02) discard; } if (v3Cut < .02) discard;`.replace('HOLE_R', '1.').replace('HOLE_S', '.80') + UP_CUT;   // (what hangs or stands right before the lens thins away over its own depth, v3Near: no line across it and no grain)
 const HOLE_TREE = HOLE_CUT.replace('* 1.)', '* 1.7)').replace('smoothstep(.80,', 'smoothstep(.45,').replace('clamp(uNearCut * .25, .5, 2.)', 'clamp(uNearCut * .5, .5, 6.5)');   // (a crown you look down on from close above thins out over half the way to you, or a wood would be nothing but twigs)
 /* Every corner of a tree knows its crown: how high its middle is, how wide, how tall from there, how much of the foot always stays. */
 const WHOLE_V = 'attribute vec4 crown;\n';
-V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE;
+V.HOLE_CUT = HOLE_CUT; V.GLSL_HOLE = GLSL_HOLE; V.UP_CUT = UP_CUT;
 const GLOW_V = 'attribute float glow; varying float vGlow;', GLOW_B = 'vGlow = max(glow, 0.); if (glow < -.001) transformed.y -= glow * uSnow;';   // (below nought: a cushion of snow that rises out of the thing, 32-snowtop.js)
 const mats = V.mats = {};
 mats.solid = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'solid', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: HOLE_CUT + ' diffuseColor.rgb *= .93 + .14 * n2(vWp.xz * .31 + vWp.y * .43);', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight);' });
