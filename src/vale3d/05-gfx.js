@@ -16,6 +16,8 @@ const GFX = V.gfx = { sets: GFX_SETS, order: GFX_ORDER, want: 'auto', at: 'high'
 /* Within a level, Auto draws a few pixels fewer in a heavy place and gives them back in a light one: small steps nobody sees, never two close together. */
 const GFX_STEPS = [1, .92, .84, .77, .7, .64];
 GFX.share = () => (GFX.want === 'auto' && GFX.own.res == null ? GFX_STEPS[GFX.step] : 1);
+/** On Low a weak card is short of corners, not of dots: how near the finer forms begin and how far small things are strewn there (1 on every other level), a little less with each step Auto takes. */
+GFX.lean = () => (GFX.at === 'low' ? Math.pow(GFX.share(), 1.4) : 1);
 GFX.load = () => { try { const q = JSON.parse(localStorage.getItem(GFX_KEY) || '{}'); if (q.want === 'auto' || GFX_SETS[q.want]) GFX.want = q.want; if (GFX_SETS[q.at] && q.v === 2) { GFX.found = q.at; if (q.step > 0) GFX.step = Math.min(GFX_STEPS.length - 1, q.step | 0); } if (q.own && typeof q.own === 'object') for (const k in q.own) if (k in GFX_SETS.high && typeof q.own[k] === 'number') GFX.own[k] = q.own[k]; } catch (e) { /* the usual ones */ } };
 GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ v: 2, want: GFX.want, at: GFX.found, step: GFX.step, own: GFX.own })); } catch (e) { /* kept for this visit only */ } };
 /** V.gfx.set({want: 'auto' | a name, own: {res, shadow, grass, bloom, msaa, ao}}): takes effect at once, and is remembered. */
@@ -31,7 +33,7 @@ GFX.trial = () => {
   GFX.power = Math.max(.05, (best - rest * .5) / n / (W * H / 1e6)); GFX.trialMs = Math.round(performance.now() - T0); rt.dispose(); t.dispose(); m.geometry.dispose(); m.material.dispose(); return GFX.power;
 };
 GFX.apply = () => {
-  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
+  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; U.uTaps4.value = GFX.at === 'low' ? 1 : 0; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
 };
 /** Before anything is built: which level it will be, so that nothing is made twice. */
 GFX.first = () => {
@@ -101,11 +103,12 @@ vec3 lampLit(vec3 p, vec3 n, float wrap){ vec3 mine = carryLit(p, n, max(wrap, .
 `;
 
 /* ---------- shadows: nine soft taps in a fixed square, the same for every picture, so an edge neither speckles nor crawls; it fades out before the shadow picture ends ---------- */
-U.uMs = { value: 1 };
+U.uMs = { value: 1 }; U.uTaps4 = { value: 0 };   /* (on Low four taps, set between the nine: a little harder an edge, half the work) */
 (function () {
   const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, i = s.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), a = s.lastIndexOf('vec2 texelSize', i), e = s.indexOf('* 0.2;', i); if (i < 0 || a < 0 || e < 0) return;
-  C.shadowmap_pars_fragment = s.slice(0, a) + `
-    vec2 v3p = shadowRadius / shadowMapSize; float v3s = 0.; for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) v3s += float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) ) * texture( shadowMap, vec3( shadowCoord.xy + vec2( i, j ) * v3p, shadowCoord.z ) );
+  C.shadowmap_pars_fragment = 'uniform float uTaps4;\n' + s.slice(0, a) + `
+    vec2 v3p = shadowRadius / shadowMapSize; float v3s = 0.; if ( uTaps4 > .5 ) v3s = 4. * ( texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, .6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, .6 ) * v3p, shadowCoord.z ) ) );
+    else for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) v3s += float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) ) * texture( shadowMap, vec3( shadowCoord.xy + vec2( i, j ) * v3p, shadowCoord.z ) );
     vec2 v3e = min( shadowCoord.xy, 1. - shadowCoord.xy ); shadow = mix( 1., v3s / 16., smoothstep( 0., .05, min( v3e.x, v3e.y ) ) );` + s.slice(e + 6);
 })();
 
