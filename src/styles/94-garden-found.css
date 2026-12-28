@@ -82,3 +82,4 @@
 .gd-stagebox.gd-native-indoor > .fr-ui.fr-ui.fr-ui.fr-ui.fr-ui.fr-ui.fr-ui.fr-ui { display: flex !important; z-index: 45; }
 .gd-stagebox.fo-on .gtm-mini { visibility: hidden; } .fo-ui:has(~ .fo-card) .fo-next { display: none; }
 .fo-opts select { max-width: 210px; padding: 5px 8px; border: 1px solid rgba(80, 55, 25, .35); border-radius: 8px; background: #fffaf0; color: #33261a; font: inherit; }
+@media (min-width: 1250px) { .fo-ui .fo-opts { max-width: calc(min(1180px, 100% - 20px) - 650px); } .fo-ui .fo-hint { max-width: 520px; } }
