@@ -27,10 +27,12 @@ const VENUE_GAMES = Object.freeze({
   haggle: { name: 'Haggling', icon: 'scale', max: 1, fill: 0, best: 'most', unit: '% off', opts: [[0, 'A fair price']], pay: [2, 6] },
   auction: { name: 'The auction', icon: 'gavel', max: 6, fill: 3, best: 'most', unit: 'profit', opts: [[4, 'Four lots'], [6, 'Six lots']], pay: [3, 8], live: 1 },
   fitting: { name: 'Dress for it', icon: 'shirt', max: 4, fill: 0, best: 'most', unit: 'marks', opts: [[3, 'Three occasions'], [5, 'Five occasions']], pay: [3, 8], live: 1 },
+  crowd: { name: 'Hide in the crowd', icon: 'users', max: 4, fill: 1, best: 'wins', unit: 'wins', opts: [[3, 'Best of three'], [1, 'One turn']], pay: [4, 10], live: 1, out: 1 },
   regatta: { name: 'The regatta', icon: 'sailboat', max: 4, fill: 3, best: 'least', unit: 'seconds a lap', opts: [[2, 'Twice round'], [3, 'Three times round']], pay: [3, 9], live: 1 },
 });
-const VN_TO_HOST = Object.freeze({ open: ['g', 'u', 'n'], join: [], ready: ['n'], leave: [], act: ['r', 'k', 'a'] });
-const VN_TO_ALL = Object.freeze({ state: ['g', 'u', 'r', 'ph', 'q', 's', 't', 'l', 'b'], go: ['r', 'q', 'w', 'k', 'a', 'z'], see: ['r', 'k', 'a'], stop: [] });
+/* pl: something done out of doors that is no round (a bicycle under way, a snowball in the air, an evening called up): i 'play:0', k what, a its numbers; from the host w is whose. 94-garden-zz-9play-0core.js */
+const VN_TO_HOST = Object.freeze({ pl: ['k', 'a'], open: ['g', 'u', 'n'], join: [], ready: ['n'], leave: [], act: ['r', 'k', 'a'] });
+const VN_TO_ALL = Object.freeze({ pl: ['w', 'k', 'a'], state: ['g', 'u', 'r', 'ph', 'q', 's', 't', 'l', 'b'], go: ['r', 'q', 'w', 'k', 'a', 'z'], see: ['r', 'k', 'a'], stop: [] });
 function vnBodyBad(body, toHost) {
   const v = body && body.v; if (!v || typeof v !== 'object' || Array.isArray(v)) return 'shape'; const T = toHost ? VN_TO_HOST : VN_TO_ALL; if (!Object.prototype.hasOwnProperty.call(T, v.e)) return 'e'; const F = T[v.e];
   if (typeof v.i !== 'string' || !/^[a-z][a-z0-9-]{0,23}:[0-9]{1,5}$/.test(v.i)) return 'i'; for (const k of Object.keys(v)) if (k !== 'e' && k !== 'i' && !F.includes(k)) return 'key';
@@ -38,7 +40,7 @@ function vnBodyBad(body, toHost) {
   if ('g' in v && !Object.prototype.hasOwnProperty.call(VENUE_GAMES, v.g)) return 'g'; if ('u' in v && !int(v.u, 0, 32767)) return 'u'; if ('r' in v && !int(v.r, 0, 999999)) return 'r'; if ('z' in v && !int(v.z, 0, 999999)) return 'z'; if ('q' in v && !int(v.q, 0, 99999)) return 'q'; if ('n' in v && !int(v.n, 0, 1)) return 'n';
   if ('w' in v && !int(v.w, 0, VN.seats - 1)) return 'w'; if ('s' in v && !int(v.s, -1, VN.seats - 1)) return 's'; if ('t' in v && !int(v.t, 0, 3600000)) return 't'; if ('ph' in v && !['open', 'play', 'end'].includes(v.ph)) return 'ph'; if ('k' in v && !(typeof v.k === 'string' && /^[a-z]{1,8}$/.test(v.k))) return 'k';
   if ('a' in v && !ints(v.a, VN.args)) return 'a'; if ('b' in v && !ints(v.b, VN.ints)) return 'b'; if ('l' in v && !(Array.isArray(v.l) && v.l.length <= VN.seats && v.l.every(r => ints(r, 5) && r.length === 5))) return 'l';
-  if (v.e === 'state' && !(v.g && v.ph && v.l && v.b)) return 'state'; if (v.e === 'go' && !(v.k && v.a && 'q' in v)) return 'go'; if (v.e === 'act' && !(v.k && v.a)) return 'act'; if (v.e === 'open' && !v.g) return 'open'; return '';
+  if (v.e === 'state' && !(v.g && v.ph && v.l && v.b)) return 'state'; if (v.e === 'go' && !(v.k && v.a && 'q' in v)) return 'go'; if ((v.e === 'act' || v.e === 'pl') && !(v.k && v.a)) return 'act'; if (v.e === 'open' && !v.g) return 'open'; return '';
 }
 /** What a round is worth to one player: place 0..n-1 (lower is better), n how many played, stars 0..3 for a game played together, friends true when another person played. */
 function vnWorth(g, place, n, stars, friends) { const G = VENUE_GAMES[g]; if (!G) return 0; const [lo, hi] = G.pay, f = G.coop ? Math.max(0, Math.min(3, stars || 0)) / 3 : n > 1 ? 1 - place / (n - 1) : Math.max(0, Math.min(3, stars || 0)) / 3; return Math.round((lo + (hi - lo) * f) * (friends ? 1.5 : 1)); }
