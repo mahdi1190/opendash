@@ -26,6 +26,8 @@ const _GLL_WAS = (() => {
     return n && n.type === 'reload' ? was : '';
   } catch (e) { return ''; }
 })();
+/* That goodbye does get lost now and then, and a friend was told "live" for the seven seconds this page took to load. So the new page says it for the old one, first of all. */
+if (_GLL_WAS) { try { fetch('/api/garden-live/here', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_WAS }) }).catch(() => {}); } catch (e) { /* it is said again when it hosts */ } }
 function _gllNewId() { return Math.floor(Date.now()).toString(36).slice(-7) + Math.floor(Math.random() * 2176782336).toString(36);  /* clock-ok: only unique */ }
 function _gllApi(path, body, opts) { return _gscApi(path, body, opts); }
 /**
