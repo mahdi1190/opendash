@@ -59,8 +59,8 @@ function _bkRack(T) { if (_bk.rack.has(T.id) && _bk.of === _play.C) return _bk.r
 /** Is there a bicycle to get on here? (the rows below) */
 function _bkHere(px, py) { return _bkRows(px, py).length > 0; }
 const _bkRows = (px, py) => {
-  const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: { x, y }, pri: pri || 7, words, run });
-  for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57)); }
+  const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri, at) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: at || { x, y }, pri: pri || 7, words, run });
+  for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57), 7, { x: px, y: py }); }
   for (const [k, b] of _bk.left) if (_plD(px, py, b.x, b.y) < 1.3) row('bike-left:' + k, b.x, b.y, 'Take the bicycle', () => gardenBikeGo(b.x, b.y, b.h, k), 1.4);
   if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) { const F = A.bk; if (!F || F.pal >= 0 || F.v > 1.2 || _plD(px, py, F.x, F.y) > 1.6) continue; row('bike-on:' + w, F.x, F.y, `Sit behind ${A.n || 'your friend'}`, () => _bkBehind(w), 12);   /* a friend who waits for you comes before the rack, the talk and the fireworks */
     } return out;

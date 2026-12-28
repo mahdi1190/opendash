@@ -28,7 +28,7 @@ function _glBelow(x, y) {
   if (t != null && t > h + .3) { h = t; k = 'top'; } return { h, k };
 }
 /** Does a wall or anything else on the map's own list stand in the way at height g? */
-function _glWall(x, y, g) { const b = _m6Hit(_m6Data(), 0, x, y, .06, .06); return !!b && !!b.h && g < _lpH(x, y, 0) + b.h - .1; }
+function _glWall(x, y, g) { const b = _m6Hit(_m6Data(), 0, x, y, .06, .06); if (b && b.h && g < _lpH(x, y, 0) + b.h - .1) return true; const e = _lpHouse(x, y); return e != null && g < e - .4 && !_gwFree(x, y); }
 const _glOut = (x, y) => x < 1.5 || y < 1.5 || x > GARDEN_WORLD.cols - 1.5 || y > GARDEN_WORLD.rows - 1.5 || _lpShut(x, y);
 function gardenGliding() { return _lp.r && _lp.r.fly || null; }
 /** Is there air enough under a body at height g, here or a step or two on the way (ux, uz)? 0: no. 1: here. 2: only ahead, and it wants a lift to reach it. */

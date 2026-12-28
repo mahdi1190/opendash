@@ -20,6 +20,8 @@ function _lpH(x, y, s) { try { const V = window.Vale3D; if (V && V.stand && V.he
 /** How much water stands over the bed there: nobody dives head first into what comes to the knees. */
 function _lpDeep(x, y) { try { const V = window.Vale3D; if (V && V.waterY && V.height) return V.waterY(x, y) - V.height(x, y); } catch (e) { /* flat */ } return 9; }
 function _lpWater(x, y) { try { const V = window.Vale3D; if (V && V.waterY) return V.waterY(x, y); } catch (e) { /* flat */ } return -.3; }
+/** The railing between you and the water, .95 or 0: a post of it within a step of where you would cross (its posts are in walls-v7.json, the bars between are not). */
+function _lpRail(x0, y0, K) { const L = _m6Data(), W = GARDEN_WORLD; for (const d of [K.d0, (K.d0 + K.wetAt) / 2, K.wetAt]) { const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; for (let j = Math.floor(y - 1.2); j <= y + 1.2; j++) for (let i = Math.floor(x - 1); i <= x + 1; i++) for (const b of L.at[0][j * W.cols + i] || []) if (b.kind === 'wall-drawn' && b.h && Math.hypot(b.x - x, b.z - y * .8) < .95 + (b.round ? 0 : b.hx) && _ghtDeck6(b.x, b.z / .8)) return .95; } return 0; }
 /** Open water, seen from above: no boards over it here or a hand's breadth round it, by the rules and as they are drawn. */
 function _lpOpen(x, y) { const w = _lpWater(x, y) + .05; for (const [a, b] of [[0, 0], [.25, 0], [-.25, 0], [0, .3], [0, -.3]]) if (_ghtDeck6(x + a, y + b) || _lpH(x + a, y + b, 0) > w) return false; return true; }
 /** How high the top of the thing at p stands, 0 for none (94-garden-zz-7tops.js). */
@@ -28,6 +30,14 @@ function _tpH(p) { const F = _tpFoot(p.x, p.y); return F ? F.h : 0; }
 function _lpShut(x, y) { const z = _gi6At(gardenIslandCells6(), 'zone', x, y); return !!z && !_GD_LAND.has('zn-' + z); }
 /** Room enough to stand and to walk off again. */
 function _lpRoom(x, y) { let n = 0; for (let a = 0; a < 12; a++) { const r = a % 2 ? .55 : 1.1; if (_gwFree(x + Math.cos(a * Math.PI / 6) * r, y + Math.sin(a * Math.PI / 6) * r / .8)) n++; } return n >= 4; }
+/** How high the eaves of the town house over (x, y) are, null where there is none: the walking map only knows that nobody walks there, not that a house stands on it. */
+const _lpH_ = { C: null, at: null };
+function _lpHouse(x, y) {
+  let C = null; try { C = cityPlan(); } catch (e) { C = null; } if (!C || !C.lots) return null;
+  if (_lpH_.C !== C) { _lpH_.C = C; const M = _lpH_.at = new Map(); for (const l of C.lots) { const P = l.poly; if (!P || P.length < 3) continue; const X = P.map(p => p[0]), Y = P.map(p => p[1]), q = { P, h: (l.h || 0) + (l.floors || 1) * 1.9 }; for (let j = Math.floor(Math.min(...Y) / 4); j <= Math.max(...Y) / 4; j++) for (let i = Math.floor(Math.min(...X) / 4); i <= Math.max(...X) / 4; i++) { const k = j * 256 + i; (M.get(k) || M.set(k, []).get(k)).push(q); } } }
+  for (const q of _lpH_.at.get(Math.floor(y / 4) * 256 + Math.floor(x / 4)) || []) { const P = q.P; let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; if (on) return q.h; }
+  return null;
+}
 /** What lies ahead of (x0, y0) along (ux, uz): the near edge of what is in the way, how high it stands, and the first ground beyond. */
 function _lpLook(x0, y0, ux, uz, run, s) {
   const L = _m6Data(), W = GARDEN_WORLD, g0 = _lpH(x0, y0, s), reach = run ? LEAP.reachRun : LEAP.reach, K = { g0, ux, uz, d0: -1, d1: -1, top: g0, wet: 0, wetAt: -1, thing: false, rim: 0 /* how high what stands at the water's edge is */, tall: 0, g1: g0 };
@@ -38,7 +48,8 @@ function _lpLook(x0, y0, ux, uz, run, s) {
       const x2 = x + ux * .2, y2 = y + uz * .2 / .8, ok = _gwFree(x2, y2) && !_lpShut(x2, y2); if (!_lpRoom(ok ? x2 : x, ok ? y2 : y)) continue;
       K.d1 = ok ? d + .2 : d; K.x = ok ? x2 : x; K.y = ok ? y2 : y; K.g1 = _lpH(K.x, K.y, s); return K;
     }
-    if (K.d0 < 0) K.d0 = d; const wet = !s && _ghtWet(x, y) && !_ghtDeck6(x, y), hit = _m6Hit(L, s, x, y, .1, .08), h = wet ? _lpWater(x, y) : _lpH(x, y, s);
+    if (K.d0 < 0) K.d0 = d; if (!s) { if (_lpHouse(x, y) != null || _lpHouse(x - uz * .2, y + ux * .25) != null || _lpHouse(x + uz * .2, y - ux * .25) != null) { K.thing = true; K.tall = d; return K; } }   /* (a house, or its corner at your elbow) */
+    const wet = !s && _ghtWet(x, y) && !_ghtDeck6(x, y), hit = _m6Hit(L, s, x, y, .1, .08), h = wet ? _lpWater(x, y) : _lpH(x, y, s);
     if (wet) { K.wet += .1; if (K.wetAt < 0) K.wetAt = d; }
     if (hit) { K.thing = true; const thin = Math.max(hit.hx, hit.hz) < .3, t = hit.h || (Math.min(hit.hx, hit.hz) < .5 ? 1 : 3); if (t > (thin ? LEAP.vault : LEAP.clamber)) { K.tall = d; return K; } K.top = Math.max(K.top, h + t); if (K.wetAt < 0) K.rim = Math.max(K.rim, h + t - g0); }
     else { if (!wet && _m6In(L, s, x, y) >= _m6Need(GW_FOOT.x, GW_FOOT.y)) { K.thing = true; K.top = Math.max(K.top, h + .9); } K.top = Math.max(K.top, h); }
@@ -55,7 +66,7 @@ function _lpChoose(K, x0, y0, run, s) {
     const L = _m6Data(), out = .5 + Math.min(1.2, Math.max(0, K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8)) * .32);   /* (the higher, the further out: clear of the edge on the way down) */
     let open = false; for (let d = K.wetAt + .1; d < K.wetAt + 2.9; d += .1) {
       const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (!_lpOpen(x, y) || _m6Hit(L, 0, x, y, .1, .08)) { if (open || d > K.wetAt + .9) return null; continue; } open = true;
-      if (d >= K.wetAt + out && _lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7) && _lpOpen(x + K.ux * .4, y + K.uz * .4 / .8)) return { kind: 'dive', x, y, d, h: K.rim };
+      if (d >= K.wetAt + out && _lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7) && _lpOpen(x + K.ux * .4, y + K.uz * .4 / .8)) return { kind: 'dive', x, y, d, h: Math.max(K.rim, _lpRail(x0, y0, K)) };
     }
     return null;
   }
