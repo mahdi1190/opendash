@@ -112,6 +112,12 @@ function _gllActorLook(A, ev) {
   if (changed) { A.key = ''; if (A.root) _gllDress(A, A.root); }
 }
 /** A copy no message has placed yet (standing at the arrival point as a guess) goes where a whole-state message (a join, a roster line) says they are. */
+/* What somebody does can be told before they themselves are (they came in this very moment): it waits for them. */
+const _gllDgWait = new Map();
+function _gllDgLate(ev) { if (_gllDgWait.size > 12) _gllDgWait.clear(); _gllDgWait.set(ev.w, { ev, at: performance.now() }); }
+/** The state of a while ago as it would be said now. */
+const _gllDgAged = (S) => S.ev.a ? Object.assign({}, S.ev, { t: Math.min(6000, (Number(S.ev.t) || 0) + Math.round((performance.now() - S.at) / 100)) }) : S.ev;
+function _gllDgNow(A) { const S = _gllDgWait.get(A.w); if (!S) return; _gllDgWait.delete(A.w); if (performance.now() - S.at < 20000 && typeof gartActDoingIn === 'function') { A.dgSaid = S; gartActDoingIn(A, _gllDgAged(S)); } }
 function _gllPlaceTold(A, ev) {
   if (!A || !A.unplaced || !ev || !Number.isFinite(ev.x) || !Number.isFinite(ev.y) || A.tx != null) return;
   A.unplaced = false; A.x = ev.x; A.y = ev.y; A.petX = A.x - 1.1; A.petY = A.y + 0.2; A.stationaryPosition = null; A.key = '';
@@ -165,12 +171,10 @@ function _gllPaint(A) {
     if (typeof gartActRedraw === 'function') { if (A.actId && !A.moving) gartActRedraw(A); }   // (2.74.1) any move, held or not, goes back on the new drawing from where it had got to
     else if (A.actHold && typeof gartActRemote === 'function') { const id = A.actHold; setTimeout(() => { if (A.actHold === id) gartActRemote(A, id); }, 0); }   // a new drawing (they stopped walking, a look changed): the held move from the things-to-do table goes back on it
   }
-  // (n-move) the other fifteen ways round made ahead, while nobody walks: a turn then swaps in a ready drawing (94-garden-zz-6move.js)
-  if (typeof gartMoveWarm === 'function' && A.inner._native && typeof gartPlayerSvg === 'function') { const av = A.a, gear = A.g; gartMoveWarm(A.inner, JSON.stringify(av || null) + JSON.stringify(gear || null) + motion, (p, d, y) => gartPlayerSvg(av, { dir: d, pose: p, motion, stageRod: false, gear, yaw: y })); }
   const crouch = A.sneakUntil > Date.now() && A.moving ? 0.93 : 1;   // clock-ok: a creep (the net's creep up on a bug)
   A.inner.setAttribute('transform', `scale(${(yaw % 180) && A.face < 0 ? -GL_ACT_SCALE : GL_ACT_SCALE} ${GL_ACT_SCALE * crouch})`);
 }
-function _gllPose(A, pose, ms) { A.pose = pose; A.poseUntil = Date.now() + (ms || 900); A.key = ''; setTimeout(() => { if (_gll.actors.get(A.w) === A) _gllPaint(A); }, 0); setTimeout(() => { if (_gll.actors.get(A.w) === A && A.inner && A.inner.isConnected) _gllPaint(A); }, (ms || 900) + 30); }  // clock-ok: how long a pose lasts
+function _gllPose(A, pose, ms) { const now = Date.now(); if (A.pose === pose && A.poseUntil > now && Math.abs(A.poseUntil - now - (ms || 900)) < 500) return; /* (told twice, by the deed and by the hand: one stroke) */ A.pose = pose; A.poseUntil = Date.now() + (ms || 900); A.key = ''; setTimeout(() => { if (_gll.actors.get(A.w) === A) _gllPaint(A); }, 0); setTimeout(() => { if (_gll.actors.get(A.w) === A && A.inner && A.inner.isConnected) _gllPaint(A); }, (ms || 900) + 30); }  // clock-ok: how long a pose lasts
 /** Current stationary positions come from existing ordered cast/current-cell messages.
  * They are gameplay facts; a visible figure may still be finishing its interpolation. */
 function gardenLiveActorPosition(A) {
@@ -461,7 +465,7 @@ function gardenLiveStreamBack() {
     gardenLiveLoad(true).then((d) => {
       const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f);
       _glhPeople(L);
-      for (const p of L) if (had.includes(p.w + p.f)) _glhEvent({ k: 'join', again: true, ...p });   // (those who were here all along: the whole garden again)
+      for (const p of L) if (had.includes(p.w + p.f)) { _glhEvent({ k: 'join', again: true, ...p }); if (_ow.role === 'host') _owTellAll(p.f); }   // (those who were here all along: the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
     }).catch(() => {});
   }
 }

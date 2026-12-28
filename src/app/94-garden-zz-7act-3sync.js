@@ -17,15 +17,23 @@ const GA_DG = Object.freeze({ againMs: 15000, gapMs: 200 });
 const _gad = { sig: '', at: 0, n: 0, sentAt: 0 };
 // (puzzles solved on a visit go to the host as a 'solve' intent, 94-garden-wonder-h-trails.js and _glhSolve: one system for it)
 const _gadR2 = (v) => Math.round(v * 100) / 100;
+/** The way your body is turned on your own screen, in the degrees of gl:dg d (on a moving floor: from the way the floor points). The seat you
+ *  chose says it; else, once the turn is over, what is drawn; null: the 3D garden is not showing. Nobody works it out again on the other side. */
+function _gadFace(cur) {
+  if (_gw.px >= GARDEN_ROOM_X) return null; const P = cur && cur.spot && cur.spot.rest, V = window.GardenVale3D && GardenVale3D.on() && window.Vale3D; let yaw = P && Number.isFinite(P.yaw) ? P.yaw : null;
+  if (yaw == null && V && V.meYaw && !(cur && performance.now() - (cur.playT || cur.t0 || 0) < 600)) yaw = V.meYaw(); if (!Number.isFinite(yaw)) return null;
+  if (gardenFloorOn()) yaw -= _fl.on.yaw || 0; let d = Math.round(_gmvWrap(_rstDeg(yaw))); if (d === -180) d = 180;
+  if (_gad.d != null && Math.abs(_gmvWrap(d - _gad.d)) < 4) d = _gad.d; return (_gad.d = d);   // (a hair's turn is not news)
+}
 function _gadBody() {
   const b = {}, cur = _ga.cur;
   if (cur && cur.doing && typeof GL_EMOTES !== 'undefined' && (GL_EMOTES.includes(GA_WIRE + cur.id) || cur.row.play)) {
     b.a = cur.id; if (cur.row.play) b.u = cur.id;   // (one of the hundred things to play with: a is a word every version knows, u is which)
     b.x = _gadR2(Number.isFinite(cur.x) ? cur.x : _gw.px); b.y = _gadR2(Number.isFinite(cur.y) ? cur.y : _gw.py);
-    { const deg = cur.spot && cur.spot.deg != null ? Math.round(_gmvWrap(cur.spot.deg)) : typeof gartMoveFacingDeg === 'function' ? Math.round(_gmvWrap(gartMoveFacingDeg())) : null; if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (2.74.2: the way the thing they use wants them to face, as _gaStart turns them, not the turn still under way)   // (the way they face for it: the same on every screen)
+    { const own = _gadFace(cur), deg = own != null ? own : cur.spot && cur.spot.deg != null ? Math.round(_gmvWrap(cur.spot.deg)) : typeof gartMoveFacingDeg === 'function' ? Math.round(_gmvWrap(gartMoveFacingDeg())) : null; if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (2.74.2: the way the thing they use wants them to face, as _gaStart turns them, not the turn still under way)   // (the way they face for it: the same on every screen)
     b.t = Math.max(0, Math.min(6000, Math.round((performance.now() - (cur.playT || cur.t0 || performance.now())) / 100)));   // (2.74.2: from when your figure really began it, after the turn: their copy and the stick keep time with yours)
   }
-  else if (!_gw.moving && typeof gartMoveFacingDeg === 'function') { const deg = Math.round(_gmvWrap(gartMoveFacingDeg())); if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (standing: the way you face, to the degree, so their figure is drawn as yours is: to the nearest eighth, -64 became -45, a side view for a back view)
+  else if (!_gw.moving && typeof gartMoveFacingDeg === 'function') { const own = _gadFace(null), deg = own != null ? own : Math.round(_gmvWrap(gartMoveFacingDeg())); if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (standing: the way you face, to the degree, so their figure is drawn as yours is: to the nearest eighth, -64 became -45, a side view for a back view)
   { const w = typeof gardenRideWire === 'function' && gardenRideWire(); if (w) { b.a = 'ride'; b.u = w; delete b.d; } }   // (on a train, a boat, a balloon: which seat. 94-garden-ride-1core.js)
   if (_ga.carry && _ga.carry.id) { b.i = String(_ga.carry.id).slice(0, 64); if (_ga.carry.art) b.h = String(_ga.carry.art).slice(0, 64); }
   const f = _ga.fetch;
@@ -124,8 +132,8 @@ function gartActDoingIn(A, ev) {
   A.stick = ev.p != null && Number.isFinite(ev.fx) ? { p: ev.p, x: ev.fx, y: ev.fy, t0: performance.now() - (ev.t || 0) * 100 } : null;
   if (A.stick) { _gadStickSprite(A); if (A.stickDown) { try { A.stickDown.remove(); } catch (e) { /* gone */ } A.stickDown = null; } }
   else if (wasStick && wasStick.p >= 2) _gadStickDropped(A);   // (2.74.2) their pet dropped it at their feet: it lies there a while, as on their screen
-  // the move
-  const a = ev.a ? String(ev.a) : '';
+  // the move, and the way they are turned (src/vale3d/75-live.js draws them so)
+  const a = ev.a ? String(ev.a) : ''; A.faceDeg = Number.isInteger(ev.d) && a !== 'ride' ? ev.d : null;
   if (!a) {
     A.dgNext = null; A.dgT0 = null; A.actAt = null;
     if (A.actId || A.actWant) {
@@ -136,7 +144,7 @@ function gartActDoingIn(A, ev) {
     return;
   }
   const t0 = performance.now() - (Number(ev.t) || 0) * 100;
-  if (A.actWant === a && A.dgT0 != null && Math.abs(A.dgT0 - t0) < 1500) { if (typeof gardenRestMoved === 'function') gardenRestMoved(A, ev.x, ev.y, Number.isInteger(ev.d) ? ev.d : null); return; }   // the same move, said again (their clock, not when it began here)
+  if (A.actWant === a && A.dgT0 != null && Math.abs(A.dgT0 - t0) < 1500) { if (Number.isInteger(ev.d)) A.actDeg = ev.d; const row = GARDEN_ACTS[a]; if (row && row.hold && A.actId !== a && !A.moving && A.tx == null) { gartActRemote(A, a, performance.now() - t0); return; } /* (their figure was not drawn yet when it was first said: now) */ if (typeof gardenRestMoved === 'function') gardenRestMoved(A, ev.x, ev.y, Number.isInteger(ev.d) ? ev.d : null); return; }   // the same move, said again (their clock, not when it began here)
   if (A.dgNext && A.dgNext.a === a && Math.abs(A.dgNext.t0 - t0) < 1500) return;   // (already waiting its turn)
   const at = { x: Number.isFinite(ev.x) ? ev.x : A.x, y: Number.isFinite(ev.y) ? ev.y : A.y, d: Number.isInteger(ev.d) ? ev.d : null };
   // a move that follows another (climb the tree, then sit on the branch: the table's then): the first is seen whole here before the next

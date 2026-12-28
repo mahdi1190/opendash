@@ -114,8 +114,10 @@ const LEGS = ['lLx', 'lRx', 'sL', 'sR', 'kL', 'kR', 'bob', 'hipRx', 'hipRy', 'hi
 const MOODS = [{ cur: .35, sq: .15 }, { by: .5, wide: .12 }, { bl: .7, cur: .2 }, { cur: -.3, br: .15 }, { mw: -.18, cur: .1, by: -.2 }, { lid: .14, cur: .25 }, { br: -.25, sq: .25 }, { cur: .5, sq: .3, by: .2 }, { cur: -.12, mw: .1, by: .35, br: .2 }];
 /** Bones that only stand somewhere at rest, never turned: the same numbers as three.js finds, without sixteen products each. */
 function skinned() { const B = this.bones, D = this.boneMatrices, f = this.off; for (let i = 0, k = 0, j = 0; i < B.length; i++, k += 16, j += 3) { const e = B[i].matrixWorld.elements, x = f[j], y = f[j + 1], z = f[j + 2]; for (let q = 0; q < 12; q++) D[k + q] = e[q]; for (let q = 0; q < 4; q++) D[k + 12 + q] = e[q] * x + e[4 + q] * y + e[8 + q] * z + e[12 + q]; } if (this.boneTexture !== null) this.boneTexture.needsUpdate = true; }
-const SOON = [];
-V.parts.push({ name: 'bodies', build() { SOON.length = 0; }, frame() { if (!SOON.length) return; const ms = V.mayTake('bodies', 3); if (!ms) return; const t0 = performance.now(); while (SOON.length && performance.now() - t0 < ms) { const a = SOON[0]; let r; try { r = a.building.next(); } catch (e) { console.warn('[vale3d] body', e); SOON.shift(); a.building = null; continue; } if (r.done) { SOON.shift(); a.building = null; a.root.add(a.J.hip); } } V.took(t0); } });
+/** How much of a body is there: 0 all of it, k over 0: that share of its dots is gone, under 0: only the share -k is there. */
+V.bodyGo = (a, k) => { const g = a.mesh && a.mesh.geometry; if (!g) return; let q = g.attributes.aGo; if (!q) { if (!k) return; g.setAttribute('aGo', q = new THREE.InstancedBufferAttribute(new Float32Array(1), 1, false, 1e6)); } if (q.array[0] !== k) { q.array[0] = k; q.needsUpdate = true; } };
+const SOON = [], BORN = [];   // (BORN: a body made while you are about does not stand there all at once, it melts in, in a third of a second)
+V.parts.push({ name: 'bodies', build() { SOON.length = BORN.length = 0; }, frame(dt) { for (let i = BORN.length - 1; i >= 0; i--) { const b = BORN[i]; b.k += dt / .34; V.bodyGo(b.a, b.k < 1 ? -b.k : 0); if (b.k >= 1) BORN.splice(i, 1); } if (!SOON.length) return; const ms = V.mayTake('bodies', 3); if (!ms) return; const t0 = performance.now(); while (SOON.length && performance.now() - t0 < ms) { const a = SOON[0]; let r; try { r = a.building.next(); } catch (e) { console.warn('[vale3d] body', e); SOON.shift(); a.building = null; continue; } if (r.done) { SOON.shift(); a.building = null; a.root.add(a.J.hip); V.bodyGo(a, -.03); BORN.push({ a, k: .03 }); } } V.took(t0); } });
 const _hm = [0, 0, 0];
 class Actor {
   /** later: only the joints now; the rest is made by a.building, a generator, a little at a time (67c-city-streets.js).
@@ -212,6 +214,8 @@ class Actor {
   }
   /** A move of the arms and head alone, laid over whatever the rest of them is doing (a wave from a bench, a cheer on the run). */
   gesture(id, d) { const P = POSES[id]; if (!P) return false; this.gs = { P, t: 0, d: d || (P.once ? P.d : 2.2) }; if (P.ex) { this.ex = P.ex; this.exT = this.gs.d; } return true; }
+  /** Is this pose one of the legs or the hips too? Then nobody does it as they walk (V.aside, 75-live.js). Found out once for each pose. */
+  legs(id) { const P = POSES[id]; if (!P) return false; if (P.low == null) { const O = {}, pt = this.pt; let n = P.still ? 9 : 0; if (!n && P.f) for (const q of [.2, .6, 1.1]) { Object.assign(O, BASE); this.pt = q; P.f(O, q, this, this.s); n = Math.max(n, Math.abs(O.lLx) + Math.abs(O.lRx) + Math.abs(O.sL) + Math.abs(O.sR) + Math.abs(O.hipY) * 6 + O.air); } this.pt = pt; P.low = n > .12; } return P.low; }
   _gesture(A, dt, T, s, P0) {
     const G = this.gs; G.t += dt; if (G.t > G.d || G.P === P0) { this.gs = null; return; } const k = sstep(0, .22, G.t) * sstep(G.d, G.d - .3, G.t), pt = this.pt, O = Object.assign(_O, BASE); this.pt = G.t; G.P.f(O, T, this, s); this.pt = pt; const low = P0.still && A.tx > .5 ? .2 : 1;
     const one = Math.abs(O.aLx - BASE.aLx) < .06 && Math.abs(O.fL - BASE.fL) < .06, swap = one && this.held.R && !this.held.L;   // (a full right hand: the left one does it)

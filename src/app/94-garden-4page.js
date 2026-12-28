@@ -286,7 +286,6 @@ function _gdpGardenTab(body, m) {
   game.appendChild(stage);
   _gdp.svg = null;
   _gdpPaintStage(m);
-  if (!(window.GardenNative && GardenNative.wanted())) _gdpBindStage(stage);
 }
 function _gdpPickTool(k) {
   if (typeof _gwFishCancel === 'function' && typeof _gwFishBusy === 'function' && _gwFishBusy()) _gwFishCancel();
@@ -311,30 +310,12 @@ function _gdpRefreshChrome() {
 }
 
 /* ---------- the stage ---------- */
-function _gdpPaintStage(m, force) {
-  if (!_gdp.root) return;
-  const inner = _gdp.root.querySelector('.gd-stage'); if (!inner) return;
-  if (window.GardenNative && GardenNative.wanted()) { const box = _gdp.root.querySelector('.gd-stagebox'); box.dataset.mode = _gdpMode(); box.dataset.tool = _gdpTool(); _gdp.lightKey = _gdpLightKey(m); GardenNative.mount(inner, box, m); return; }
-  const mode = _gdpMode(), still = !gardenMotionOn();
-  const sc = gardenSceneFromModel(m);
-  _gdp.lightKey = _gdpLightKey(m);
-  const parts = gardenSceneParts(sc, { size: 'l', crop: 'all', interactive: true, fit: 'xMidYMid meet', still, uid: 'gdp', label: `${m.visit ? m.visit.name + "'s" : 'Your'} garden: ${m.plants.length} plants, level ${m.level.level}`, cacheKey: (m.visit ? m.visit.key : _gd.memoKey) + '|' + mode + '|' + (still ? 1 : 0) + '|' + (typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0) + '|' + (typeof gardenAffordRev === 'function' ? gardenAffordRev() : 0), friend: m.visit ? m.visit.drawFriend : undefined, readOnly: !!m.visit });
-  if (!_gdp.svg || !_gdp.svg.isConnected || force && mode !== (_gdp.svg.dataset.mode || '')) _gdp.svg = gardenSvgMount(inner, parts);
-  else _gdp.svg = gardenSvgPatch(_gdp.svg, parts);
-  if (_gdp.svg) _gdp.svg.dataset.mode = mode;
-  const box = _gdp.root.querySelector('.gd-stagebox');
-  if (box) { box.dataset.mode = mode; box.dataset.tool = _gdpTool(); }
-  _gdpPaintSel(m);
-  try { if (typeof gardenWorldPainted === 'function') gardenWorldPainted(m); } catch (e) { console.error('[garden world]', e); }
-  try { gardenGamePainted(m); } catch (e) { console.error('[garden]', e); }
-  if (typeof gardenDesignPainted === 'function') gardenDesignPainted(_gdp.svg, sc.dz);   // the words on signs: textContent, after the markup
-  if (window.GardenPhaser) { GardenPhaser.ensure(_gdp.svg, box); GardenPhaser.patch(_gdp.svg); }
-  // visitors you can see go in the almanac (only while the page is on screen)
-  if (!m.visit && document.visibilityState === 'visible' && m.visitors.length) setTimeout(() => gardenNoteVisitors(typeof gardenLifeOwns === 'function' ? m.visitors.filter(v => !gardenLifeOwns(v.id)) : m.visitors), 1200);   // (the live creatures note themselves when you really see them)
+function _gdpPaintStage(m) {
+  const inner = _gdp.root && _gdp.root.querySelector('.gd-stage'), box = _gdp.root && _gdp.root.querySelector('.gd-stagebox'); if (!inner || !box) return;
+  box.dataset.mode = _gdpMode(); box.dataset.tool = _gdpTool(); _gdp.lightKey = _gdpLightKey(m); GardenNative.mount(inner, box, m);
 }
 function _gdpCellOf(ev) {
   if (window.GardenNative && GardenNative.active()) { const p = GardenNative.point(ev.clientX, ev.clientY); if (!p || p.x < 0 || p.y < 0 || p.x >= GARDEN_WORLD.cols || p.y >= GARDEN_WORLD.rows) return null; return { x: Math.floor(p.x), y: Math.floor(p.y) }; }
-  if (window.GardenPhaser && GardenPhaser.active(_gdp.svg)) { const p = GardenPhaser.point(ev.clientX, ev.clientY); if (!p || p.x < 0 || p.y < 0 || p.x >= GARDEN_WORLD.cols || p.y >= GARDEN_WORLD.rows) return null; return { x: Math.floor(p.x), y: Math.floor(p.y) }; }
   const svg = _gdp.svg; if (!svg || !svg.getScreenCTM) return null;
   const ctm = svg.getScreenCTM(); if (!ctm) return null;
   const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -347,7 +328,7 @@ function _gdpItemOf(ev) {
   const g = ev.target && ev.target.closest ? ev.target.closest('.gd-it[data-uid]') : null;
   return g ? { uid: g.getAttribute('data-uid'), kind: g.classList.contains('gd-plant') ? 'plant' : 'decor', ground: !!g.closest('.gd-paths') } : null;
 }
-function _gdpStageContains(target) { if (window.GardenNative && GardenNative.active()) return !!(GardenNative.scene() && GardenNative.scene().game.canvas === target); return !!(_gdp.svg && (_gdp.svg.contains(target) || window.GardenPhaser && GardenPhaser.isTarget(target))); }
+function _gdpStageContains(target) { if (window.GardenNative && GardenNative.active()) return !!(GardenNative.scene() && GardenNative.scene().game.canvas === target); return !!(_gdp.svg && (_gdp.svg.contains(target))); }
 function _gdpNativeItemOfHit(p) { return p && p.uid ? { uid: p.uid, kind: p.kind, ground: !!p.ground || !!(p.node && p.node.closest('.gd-paths')) } : null; }
 /**
  * The plant or decoration under the pointer, the same answer for the hover, the press and the right-click: whatever is painted under the
@@ -356,7 +337,6 @@ function _gdpNativeItemOfHit(p) { return p && p.uid ? { uid: p.uid, kind: p.kind
  */
 function _gdpPickItem(ev, cell) {
   if (window.GardenNative && GardenNative.active()) return _gdpNativeItemOfHit(GardenNative.pick(ev.clientX, ev.clientY));
-  if (window.GardenPhaser && GardenPhaser.active(_gdp.svg)) { const p = gardenWorldVisualPick(ev); return p && p.uid ? { uid: p.uid, kind: p.kind, ground: !!p.node.closest('.gd-paths') } : null; }
   const exact = _gdpItemOf(ev);
   if (exact && !exact.ground) return exact;
   const svg = _gdp.svg, pt = typeof _gwPointAt === 'function' ? _gwPointAt(ev) : null;
@@ -466,72 +446,6 @@ function _gdpDecorationPainted(m) {
 }
 
 /* ---------- pointer: click, sweep, drag ---------- */
-function _gdpBindStage(box) {
-  box.addEventListener('pointermove', (ev) => {
-    if (gardenTouchMove(ev)) return; let pr = _gdp.press;
-    // the button came up where we could not see it (outside the window, another window): the press is over, whatever it was doing
-    if (pr && ev.pointerType === 'mouse' && ev.buttons === 0) { _gdpDragCancel(pr); _gdp.press = null; pr = null; if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); if (_gdp.sweep) _gdpSweepEnd(); }
-    // a click may wobble a little (a mouse, a trackpad): only more than a few pixels is a drag. A press that wobbled 5 pixels used to be thrown away.
-    if (pr && (Math.abs(ev.clientX - pr.x0) > 9 || Math.abs(ev.clientY - pr.y0) > 9)) pr.moved = true;
-    if (pr && pr.hold) { if (typeof gardenHoldMove === 'function') gardenHoldMove(ev); return; }   // holding the button on the ground: you keep walking to the pointer
-    if (pr && pr.moved) { _gdpDragMove(ev); return; }
-    if (gardenTouchOff()) _gdpHover(ev);
-  });
-  box.addEventListener('pointerleave', () => { if (_gdp.press) return; _gw.hoverBug = ''; gameCursor(box, ''); gardenHoverCardHide(); _gdpGhostClear(); });
-  // right click: the list of everything a thing offers
-  box.addEventListener('contextmenu', (ev) => {
-    if (!_gdp.svg || !_gdpStageContains(ev.target) || _gdpPopOpen() || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return;
-    ev.preventDefault();
-    if (_gdpMode() === 'decorate' || _gdp.moving || _gdpTool() === 'seed') { _gdpEsc(); return; }   // in games a right click puts down what you carry
-    gardenTouchMenu(ev.clientX, ev.clientY);
-  });
-  // two fingers zoom (a pinch), one finger is a click
-  const touches = new Map();
-  const pinchEnd = (ev) => { touches.delete(ev.pointerId); if (touches.size < 2) _gdp.pinch = null; };
-  box.addEventListener('pointerdown', (ev) => {
-    if (ev.pointerType === 'touch' && _gdp.svg && _gdpStageContains(ev.target)) {
-      touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (touches.size === 2) { const [a, b] = [...touches.values()]; _gdp.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; gardenTouchDrop(); _gdpDragCancel(_gdp.press); _gdp.press = null; _gdp.sweep = null; return; }
-    }
-    if (_gdp.pinch || ev.button !== 0 || !_gdp.svg || !_gdpStageContains(ev.target)) return;
-    if (gardenUiSwallow(ev.clientX, ev.clientY)) { _gdp.press = null; return; }   // (a card that just went from here: the press was for its button)
-    if (gardenTouchDown(ev)) { _gdp.press = null; try { box.setPointerCapture(ev.pointerId); } catch (e) { /* fine */ } return; }
-    const cell = _gdpCellOf(ev), it = _gdpPickItem(ev, cell);
-    _gdp.press = { x0: ev.clientX, y0: ev.clientY, it, cell, moved: false, id: ev.pointerId };
-    const mode = _gdpMode(), tool = _gdpTool();
-    if (_gh.bubble) gardenBubbleClose();
-    gardenSpotMark(null);
-    // a press only arms a sweep: dragging across a row plants them all with one Undo; a plain click walks up and does the one
-    if (mode === 'tend' && !_gdp.moving && tool === 'seed') _gdp.sweep = { done: new Set(), n: 0, undo0: _gd.undo.length, tool, last: '' };
-    // a finger on bare ground: you start walking there at once, and keep walking to it for as long as it is down
-    if (ev.pointerType === 'touch' && !_gdp.sweep && !_gdp.moving && mode !== 'decorate' && tool !== 'seed' && !_gdpPopOpen() && typeof gardenHoldStart === 'function' && typeof gardenWorldPick === 'function' && !(typeof gardenB2Holding === 'function' && gardenB2Holding())) {
-      const k = gardenWorldPick(it, cell, ev, gardenHere());
-      if (k.kind === 'ground' && gardenHoldStart(ev)) _gdp.press.hold = true;
-    }
-    try { box.setPointerCapture(ev.pointerId); } catch (e) { /* fine */ }
-  });
-  box.addEventListener('pointermove', (ev) => {
-    if (!_gdp.pinch || !touches.has(ev.pointerId)) return;
-    touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    const [a, b] = [...touches.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (d > _gdp.pinch.d * 1.18) { _gdp.pinch.d = d; gardenCamSet(null, -1); } else if (d < _gdp.pinch.d / 1.18) { _gdp.pinch.d = d; gardenCamSet(null, 1); }
-  });
-  box.addEventListener('pointerup', pinchEnd);
-  box.addEventListener('pointercancel', pinchEnd);
-  box.addEventListener('pointerup', (ev) => {
-    if (gardenTouchUp(ev)) return; const pr = _gdp.press; _gdp.press = null;
-    try { box.releasePointerCapture(ev.pointerId); } catch (e) { /* fine */ }
-    if (!pr) return;
-    if (pr.hold) { if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); return; }   // the press already walked you there
-    if (_gdp.sweep) { if (pr.moved) { _gdpSweepEnd(); return; } _gdp.sweep = null; }
-    if (pr.moved && pr.drag) { _gdpDragDrop(ev, pr); return; }
-    if (!pr.moved) _gdpClick(pr.it, pr.cell, ev);
-  });
-  box.addEventListener('pointercancel', () => { gardenTouchDrop(); _gdpDragCancel(_gdp.press); _gdp.press = null; if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); if (_gdp.sweep) _gdpSweepEnd(); _gdpGhostClear(); });
-  box.addEventListener('lostpointercapture', () => { if (_gdp.press) { _gdpDragCancel(_gdp.press); _gdp.press = null; if (_gdp.sweep) _gdpSweepEnd(); } if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); });
-  box.addEventListener('keydown', (ev) => { if (ev.target !== box && ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea') && (ev.key === ' ' || ev.key === 'Enter')) return; _gdpKey(ev); });
-  box.addEventListener('focus', () => { if (!_gdp.cur) _gdp.cur = { x: GARDEN_WORLD.start.x, y: GARDEN_WORLD.start.y, kb: false }; });
-}
 function _gdpAct(r) { if (r && !r.ok) _gdpSay(r); return r; }
 function _gdpRefreshChromeSoon() { if (_gdp.root) gardenHudPaint(gardenHere()); }
 function _gdpClick(it, cell, ev) {
@@ -734,7 +648,6 @@ function _gdpKey(ev) {
   if (/^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey) { if (gardenSlotKey(Number(ev.key))) ev.preventDefault(); return; }
   const k = ev.key.toLowerCase();
   if (k === 'b' && !ev.ctrlKey && !ev.metaKey) { if (!ev.repeat) gardenBuildGo(); ev.preventDefault(); return; }
-  if (k === 'w' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey) { _gdpAct(gardenWaterAll()); ev.preventDefault(); return; }   // W alone walks, Shift+W waters it all
   if (k === 'h' && !ev.ctrlKey && !ev.metaKey) { _gdpAct(gardenHarvestAll()); ev.preventDefault(); return; }
   if (ev.key === 'Delete' && mode !== 'decorate' && _gdp.sel) { const sp = gardenPlantById(m, _gdp.sel); if (sp && sp.def.special !== 'heart') { _gdpAct(gardenDig(sp.uid)); _gdp.sel = ''; ev.preventDefault(); return; } }
   if (mode === 'decorate' && _gdp.sel) {

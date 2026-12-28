@@ -9,7 +9,7 @@
      THE STAR ATLAS          what a telescope has shown you: 'sa.<id>' = the day. Planets, five places on the moon, fourteen far things. Each pays once; a full page pays a keepsake.
      TOGETHER                'gz': where a friend beside you is looking, a ring in the sky
    ============================================================ */
-const _sk = { ui: null, mode: '', view: '', draw: null, live: new Map(), rings: new Map(), show: true, raf: 0, sig: '', at: 0, list: [], labels: [], cur: null, hover: -1, dwell: null, night: false, fast: false, sent: '' };
+const _sk = { ui: null, mode: '', view: '', draw: null, live: new Map(), told: new Map(), said: new Set(), rings: new Map(), show: true, raf: 0, sig: '', at: 0, list: [], labels: [], cur: null, hover: -1, dwell: null, night: false, fast: false, sent: '' };
 const SKY_ALL_FINDS = Object.freeze([...SKY_WANDER.map(r => ({ id: r[0], name: r[1], page: 'The wanderers', c: r[6] })), ...[['sea-rain', 'The Sea of Kettles', 'A round dark plain'], ['sea-calm', 'The Sea of Naps', 'A small smooth plain'], ['sea-storms', 'The Ocean of Lost Gloves', 'The widest dark plain'], ['ray', 'The Bright Splash', 'Bright streaks, thrown a long way'], ['well', 'The Wishing Well', 'A deep crater']].map(r => ({ id: 'moon:' + r[0], name: r[1], hint: r[2], page: 'The moon', c: '#e8e4d4' })), ...SKY_DEEP.map(r => ({ id: r[0], name: r[1], page: 'Far, far away', c: r[6] }))]);
 const SKY_WORDS = Object.freeze({ mercury: 'The smallest planet, and the quickest: its year is eighty-eight days long. It never strays far from the sun.', venus: 'Under that bright white cloud it is hot enough to melt lead. Look closely: it has phases, like the moon.', mars: 'Red because it is rusty. There is a mountain on it nearly three times as high as any of ours.', jupiter: 'The largest planet. The dots beside it are four of its moons, and they will have moved by tomorrow.', saturn: 'The rings are ice, most of it no bigger than a house, and in places hardly thicker than one.', 'moon:sea-rain': 'Not a sea: a plain of old lava, wider than most countries. It has been dry for three thousand million years.', 'moon:sea-calm': 'The smoothest place on the moon, and the easiest to nap on, if anyone could get the kettle to boil.', 'moon:sea-storms': 'The largest dark plain of all. Everything you ever lost has to be somewhere.', 'moon:ray': 'Something hit the moon here, not so long ago, and threw bright dust half way round it.', 'moon:well': 'A crater ninety kilometres across, with mountains in the middle. It throws its light a long way for a well.' });
 for (const k of [{ id: 'sk-thread', name: 'A thread of starlight', c: '#ffd98a', kind: 'spine', hint: 'From the first constellation you drew yourself.' }, { id: 'sk-atlas', name: 'A star atlas, filled in', c: '#8fb4ff', kind: 'note', hint: 'For finding everything there is to find by telescope.' }]) if (!GL_KEEPSAKE.has(k.id)) GL_KEEPSAKE.set(k.id, Object.freeze(k));
@@ -26,12 +26,13 @@ function gardenSkyMine() { const W = _wdG(), out = []; for (const k of Object.ke
 adWire(o => { const c = gardenSkyMine().slice(-SKY_SHARE); if (c.length) o.c = c; });
 /** Everybody's. On a visit the host's come first; your own and your other friends' hang there too: it is one sky. */
 function gardenSkyAll(m) {
-  m = m || gardenHere(); const out = [], seen = new Set(), put = (r, by, fid) => { r = gardenSkyRow(r); if (!r || seen.has(fid + '|' + r[0])) return; seen.add(fid + '|' + r[0]); const e = gardenSkyUnpack(r[4]); if (e.length) out.push({ key: 'c|' + fid + '|' + r[0], uid: r[0], by, mine: !by, name: r[1], c: SKY_TINTS[r[2]][1], ci: r[2], e, day: r[3] }); };
+  m = m || gardenHere(); const out = [], seen = new Set(), put = (r, by, fid) => { r = gardenSkyRow(r); if (!r || seen.has(r[0])) return; seen.add(r[0]); const e = gardenSkyUnpack(r[4]); if (e.length) out.push({ key: 'c|' + fid + '|' + r[0], uid: r[0], by, mine: !by, name: r[1], c: SKY_TINTS[r[2]][1], ci: r[2], e, day: r[3] }); };
   for (const r of gardenSkyMine()) put(r, '', 'me');
   if (_skShow()) {
+    for (const [uid, T] of _sk.told) if (T.row) put(T.row, T.by, T.fid); else seen.add(uid);   // (what they told this page themselves is newer than any copy of their garden)
     try { const d = typeof gardenSocialView === 'function' ? gardenSocialView() : null; if (d && d.gardens) for (const f of _gscFriendList()) { const g = d.gardens[f.id], c = g && g.snap && g.snap.nt && g.snap.nt.c; if (Array.isArray(c)) for (const r of c.slice(0, SKY_SHARE)) put(r, _gscFirst(f.id), f.id); } } catch (e) { /* none yet */ }
     try { const c = m.visit && m.visit.snap && m.visit.snap.nt && m.visit.snap.nt.c; if (Array.isArray(c)) { const by = m.visit.name ? String(m.visit.name).split(/\s+/)[0] : m.visit.id ? _gscFirst(m.visit.id) : 'Your friend'; for (const r of c.slice(0, SKY_SHARE)) put(r, by, m.visit.id || 'host'); } } catch (e) { /* at home */ }
-    for (const [k, q] of _sk.live) { if (seen.has(q.fid + '|' + q.uid) || [...seen].some(s => s.endsWith('|' + q.uid)) || !q.e.length) continue; out.push({ key: 'l|' + k, uid: q.uid, by: q.by, mine: false, name: '', c: SKY_TINTS[q.c][1], ci: q.c, e: q.e, day: 0, drawing: true }); }
+    for (const [k, q] of _sk.live) { if (seen.has(q.uid) || !q.e.length) continue; out.push({ key: 'l|' + k, uid: q.uid, by: q.by, mine: false, name: '', c: SKY_TINTS[q.c][1], ci: q.c, e: q.e, day: 0, drawing: true }); }
   }
   for (const r of WD_STARS) { const known = _wdSkyKnown(r.id); if (known) { const s = gardenSkyPattern(r.id); out.push({ key: 'p|' + r.id, uid: r.id, by: '', mine: false, pattern: true, name: r.name, c: '#b4c8f4', e: r.e.map(([a, b]) => [s[a], s[b]]), day: 0 }); } }
   return out;
@@ -47,6 +48,32 @@ function _skSync() {
   if (window.Vale3D && _sk.set !== Vale3D) { _sk.set = Vale3D; K.setLines([]); } K.setLines(rows);
 }
 wdMod({ id: 'sky-own', visit: true, begin() { _sk.sig = ''; _skSync(); }, tick() { _skSync(); _skButton(); if (_sk.ui && !_skV()) gardenSkyClose(true); }, end() { gardenSkyClose(true); if (_sk.btn) { _sk.btn.remove(); _sk.btn = null; } _sk.live.clear(); } });
+
+/* ---------- theirs, whole ----------
+   Every constellation of whoever is here goes into the world both share (coSet, 94-garden-live-8co.js), so who comes in, comes back or draws a new one is seen by the
+   other, in either garden: 'cs.<uid>.<piece>' = how many pieces, and in each a mark that is the same for all of them, then a part of colour;day;name;stars. A saved copy of
+   a garden is made at most every quarter of an hour, and a visitor's never reached the host at all: the players each saw only their own. */
+const _skB64 = (s) => btoa(Array.from(new TextEncoder().encode(s), c => String.fromCharCode(c)).join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const _skUn64 = (s) => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+function _skPieces(r) { const s = [r[2], r[3], _skB64(r[1]), r[4]].join(';'), h = (gardenHash(s) >>> 0).toString(36).slice(-6).padStart(6, '0'), out = []; for (let i = 0; i < s.length; i += 72) out.push(h + ':' + s.slice(i, i + 72)); return out; }
+function _skJoin(uid, L) { const h = L[0].slice(0, 7); if (L.some(p => p.slice(0, 7) !== h)) return null; const m = /^([0-7]);(\d{1,5});([A-Za-z0-9_-]{1,120});([0-9a-z]{4,96})$/.exec(L.map(p => p.slice(7)).join('')); if (!m) return null; try { return gardenSkyRow([uid, _skUn64(m[3]), +m[1], +m[2], m[4]]); } catch (e) { return null; } }
+/** Yours, told to whoever is here: all that differs from what they know. */
+function _skTell() {
+  if (!coLinked() || _owAway() && !_ow.ready) return; const M = gardenSkyMine(), has = new Set(M.map(r => r[0]));
+  for (const r of M) { const L = _skPieces(r); _sk.said.add(r[0]); L.forEach((v, i) => coSet('cs.' + r[0] + '.' + i, L.length, { v })); for (let i = L.length; i < 4; i++) if (coGet('cs.' + r[0] + '.' + i)) coDel('cs.' + r[0] + '.' + i); }
+  for (const u of [..._sk.said]) if (!has.has(u)) { _sk.said.delete(u); for (let i = 0; i < 4; i++) if (coGet('cs.' + u + '.' + i)) coDel('cs.' + u + '.' + i); }
+}
+/** What they told, put together: a piece on its way leaves the one before it standing. Kept for as long as this page is open, also when they have gone. */
+function _skHear() {
+  const P = new Map(), mine = _wdG(), from = _owAway() ? _glv.fid : ''; for (const [k, r] of coAll('cs')) { const m = /^([a-z0-9]{1,14})\.([0-3])$/.exec(k); if (!m || Array.isArray(mine['cs.' + m[1]])) continue; let q = P.get(m[1]); if (!q) P.set(m[1], q = { n: 9, w: 0, p: [] }); q.p[+m[2]] = r.v; if (m[2] === '0') { q.n = r.n; q.w = r.w; } }
+  for (const [uid, q] of P) { const L = q.p.slice(0, q.n), T = _sk.told.get(uid); if (L.length < q.n || L.includes(undefined)) continue; const row = _skJoin(uid, L); if (!row) continue; const A = _gll.actors.get(q.w), me = _owAway() ? _glv.w : 0; if (q.w === me) continue; _sk.told.set(uid, { row, by: A ? _skBy(A) : T && T.by || 'Your friend', fid: A && A.f || (q.w ? 'w' + q.w : _glv.fid) || 'friend', from }); for (const k of [..._sk.live.keys()]) if (k.endsWith('|' + uid)) _sk.live.delete(k); }
+  for (const [uid, T] of _sk.told) if (T.from === from && T.row && !P.has(uid)) T.row = null;   // (taken down: an older copy of their garden does not put it back)
+  _skSync();
+}
+coOn('cs', {
+  ok: (k, q) => { const m = /^([a-z0-9]{1,14})\.[0-3]$/.exec(k); return !!m && !Array.isArray(_wdG()['cs.' + m[1]]) && (q.o === 'del' || q.n > 0 && q.n < 5 && /^[a-z0-9]{6}:[A-Za-z0-9_;-]{1,72}$/.test(q.v || '')); },
+  on(k, r, mine) { if (mine) return; clearTimeout(_sk.hearT); _sk.hearT = setTimeout(_skHear, 30); }, link(role) { if (role === 'host') setTimeout(_skTell, 0); }, ready() { _skTell(); _skHear(); },
+});
 
 /* ---------- friends, live ---------- */
 const _skWho = (A, ev) => (Number.isInteger(ev.w) ? ev.w : A && A.w), _skBy = (A) => String(A && A.n || 'A friend').split(/\s+/)[0];
@@ -67,7 +94,7 @@ function gardenSkyOpen(mode, o) {
   o = o || {}; const K = _skV(), box = _wdBox(); if (!K || !K.gaze || !box) return false; if (_sk.ui) { if (_sk.mode !== mode) { _sk.mode = mode; K.gaze({ mode, at: o.at, az: o.az, alt: o.alt }); _skBar(); } return true; }
   let az = o.az, alt = o.alt; const night = _skNight(); _sk.night = night; if (az == null) { az = 0; if (mode === 'scope') { const F = _skNext(K); if (F) { const p = K.dirOf && F; az = Math.atan2(p.x, -p.z) * 180 / Math.PI + 4; alt = Math.max(12, Math.asin(p.y) * 180 / Math.PI - 3); } } else if (!night) { az = K.sun.dir.x > 0 ? 215 : 145; alt = mode === 'lie' ? 58 : 24; } }
   const g = K.gaze({ mode, az, alt, fov: o.fov, at: o.at || null, then: () => { if (_sk.ui) gardenSkyClose(true); } }); if (!g) return false; try { gardenBubbleClose(); wdTalkClose(true); } catch (e) { /* none open */ }
-  const el = _sk.ui = _skEl('div', 'sky-ui is-' + mode + (night ? ' is-night' : '')); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', night ? 'The night sky' : 'The sky'); _sk.mode = mode; _sk.view = ''; _sk.cur = o.cur || null; _sk.dwell = null;
+  _skSeen.clear(); const el = _sk.ui = _skEl('div', 'sky-ui is-' + mode + (night ? ' is-night' : '')); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', night ? 'The night sky' : 'The sky'); _sk.mode = mode; _sk.view = ''; _sk.cur = o.cur || null; _sk.dwell = null;
   const pad = _skEl('div', 'sky-pad'); el.append(pad, _skEl('div', 'sky-glass'), _skEl('div', 'sky-names'), _skEl('p', 'sky-say'), _skEl('div', 'sky-card'), _skEl('div', 'sky-bar')); el.querySelector('.sky-say').setAttribute('aria-live', 'polite'); el.querySelector('.sky-card').hidden = true; box.appendChild(el); box.classList.add('has-sky'); _skHands(pad); _skBar(); _skSync(); _sk.raf = requestAnimationFrame(_skFrame);
   if (night) { if (!_gdG().seen['sky.hint'] && mode !== 'scope') { _gdG().seen['sky.hint'] = _gdToday(); _gdSave(); _skSay('Drag to look around. Press “Draw”, then one star after another, and it will stay up there.', 11000); } else if (mode === 'scope') _skSay('Drag to turn it, scroll to look closer. The list says what is up tonight.', 8000); } else _skSay(mode === 'lie' ? 'The clouds go over. Come back at night for the stars.' : mode === 'scope' ? 'Too light for stars. The far hills are very clear, though.' : '', 5000);
   try { if (typeof gartActLooking === 'function') gartActLooking(mode); } catch (e) { /* only a tale */ } return true;
@@ -121,7 +148,7 @@ function _skNameIt() {
   }); _skBar();
 }
 function _skKeep(name) {
-  const D = _sk.draw; if (!D) return; const fresh = D.day == null, day = fresh ? gtgDayNum(_gdToday()) : D.day; _wdSet('cs.' + D.uid, [name, D.c, day, gardenSkyPack(D.e)]); adLive('csn', { i: D.uid, n: D.c, tt: 1 }); D.told = false; _sk.draw = null; _sk.view = ''; _skCard(null); _skSync(); _skBar(); gtgPublishSoon(); wdSound([[523, 1.1, 'sine', 0.016], [659, 1.1, 'sine', 0.014, 0.12], [784, 1.2, 'sine', 0.012, 0.24], [1047, 1.6, 'sine', 0.012, 0.38]]);
+  const D = _sk.draw; if (!D) return; const fresh = D.day == null, day = fresh ? gtgDayNum(_gdToday()) : D.day; _wdSet('cs.' + D.uid, [name, D.c, day, gardenSkyPack(D.e)]); adLive('csn', { i: D.uid, n: D.c, tt: 1 }); D.told = false; _sk.draw = null; _sk.view = ''; _skCard(null); _skSync(); _skBar(); _skTell(); gtgPublishSoon(); wdSound([[523, 1.1, 'sine', 0.016], [659, 1.1, 'sine', 0.014, 0.12], [784, 1.2, 'sine', 0.012, 0.24], [1047, 1.6, 'sine', 0.012, 0.38]]);
   const first = fresh && !adHas('sk-thread'); const paid = fresh && gardenShoreGive('sk.draw.' + day, { c: first ? 40 : 12, x: first ? 10 : 4 }); if (first) adKeep('sk-thread'); if (fresh && typeof _gdEmit === 'function') _gdEmit('wonder', { what: 'star' });
   _skSay(`${name} is up there now, every night, for good.${paid ? ` ${first ? 40 : 12} coins${first ? ', and a thread of starlight for your Field Journal' : ''}.` : ''}${_skFriendsN() ? ' Your friends will see it too.' : ''}`, 8000);
 }
@@ -140,7 +167,7 @@ const _skX = (c) => { const b = _skEl('button', 'sky-x'); b.type = 'button'; b.s
 function _skMid(r) { const K = _skV(), o = K.starDir(r.e[0][0]).multiplyScalar(0); for (const e of r.e) for (const i of e) o.add(K.starDir(i)); return o.normalize(); }
 function _skAbout(r) {
   _skCard((c) => { _skX(c); const h = _skEl('h3', '', r.name || 'A new one'); h.style.color = r.c; c.appendChild(h); if (r.pattern) { const w = WD_STARS.find(q => q.id === r.uid); c.appendChild(_skEl('p', '', w ? w.tale : '')); return; } c.appendChild(_skEl('p', '', r.mine ? 'You drew this one.' : r.drawing ? `${r.by} is drawing it now.` : `${r.by} drew this one.`));
-    if (r.mine) { const g = _skEl('div', 'sky-go'); g.append(_skBtn('trash-2', 'Take it down', () => { const was = _wdG()['cs.' + r.uid]; _wdSet('cs.' + r.uid, 0); gtgPublishSoon(); _skCard(null); _skSync(); try { gardenToast(`${r.name} is taken down.`, { icon: 'star', timeout: 9000, action: { label: 'Put it back', run: () => { _wdSet('cs.' + r.uid, was); gtgPublishSoon(); _skSync(); } } }); } catch (e) { /* gone */ } }), _skBtn('pencil', 'Change it', () => { _skDraw(r); }, { main: true })); c.appendChild(g); } });
+    if (r.mine) { const g = _skEl('div', 'sky-go'); g.append(_skBtn('trash-2', 'Take it down', () => { const was = _wdG()['cs.' + r.uid]; _wdSet('cs.' + r.uid, 0); _skTell(); gtgPublishSoon(); _skCard(null); _skSync(); try { gardenToast(`${r.name} is taken down.`, { icon: 'star', timeout: 9000, action: { label: 'Put it back', run: () => { _wdSet('cs.' + r.uid, was); _skTell(); gtgPublishSoon(); _skSync(); } } }); } catch (e) { /* gone */ } }), _skBtn('pencil', 'Change it', () => { _skDraw(r); }, { main: true })); c.appendChild(g); } });
 }
 function _skListCard() {
   _skCard((c) => { _skX(c); c.appendChild(_skEl('h3', '', 'Up there now')); const L = _sk.list.filter(r => r.name), ul = _skEl('div', 'sky-list'), K = _skV(); if (!L.length) c.appendChild(_skEl('p', '', 'No constellations yet. Press “Draw” and make the first.')); for (const r of L.slice().sort((a, b) => (b.mine - a.mine) || (a.pattern ? 1 : 0) - (b.pattern ? 1 : 0))) { const m = _skMid(r), up = m.y > .05, b = _skEl('button', 'sky-row'); b.type = 'button'; const d = _skEl('i'); d.style.background = r.c; b.append(d, _skEl('b', '', r.name), _skEl('span', '', (r.mine ? 'yours' : r.pattern ? 'a pattern you know' : r.by) + (up ? '' : ', below the hills just now'))); b.disabled = !up; b.onclick = () => { if (K) K.swing(m); _skAbout(r); }; ul.appendChild(b); } c.appendChild(ul); });
@@ -174,9 +201,21 @@ function _skFrame(now) {
   if (_sk.mode === 'scope' && open) { const id = K.centred(); if (id && id === (_sk.dwell && _sk.dwell.id) && !_sk.dragging) { if (now - _sk.dwell.t > 1100 && !_sk.dwell.done) { _sk.dwell.done = true; if (!_skFound(id)) _skFind(id); else { _skCard(null); _skSay((SKY_ALL_FINDS.find(f => f.id === id) || {}).name + '. ' + _skText(id), 6000); } } } else if (!id || !_sk.dwell || id !== _sk.dwell.id) _sk.dwell = id ? { id, t: now } : null; }
 }
 /** The names, at most ten, hung under what they belong to. */
+/* Which stars of a drawing are really to be seen is asked one star at a time, a few in every picture; a name goes when most of its stars are behind a house, a tree or a hill, or when it would itself be written on one. */
+const _skSeen = new Map();
+function _skAsk(K, r) { let o = _skSeen.get(r.uid); const st = [...new Set(r.e.flat())], sig = st.join(); if (!o || o.sig !== sig) _skSeen.set(r.uid, o = { sig, st, hid: new Array(st.length).fill(null), i: 0, k: 0, at: -1, own: false }); return o; }
 function _skLabels(K, open) {
-  const box = _sk.ui.querySelector('.sky-names'), L = [], a = {}; if (open && _sk.mode !== 'scope' && _sk.night && Vale3D.U.uSkStar.value > .15) for (const r of _sk.list) { if (_sk.draw && r.uid === _sk.draw.uid || !r.name && !r.by) continue; let x = 0, n = 0, y = -1e9, mid = 0, low = false; for (const e of r.e) for (const i of e) { K.screen(K.starDir(i), a); if (a.mid < .15) { n = -99; break; } n++; if (a.y > y) { y = a.y; x = a.x; low = a.on; } mid = Math.max(mid, a.on ? a.mid : 0); } if (n > 0 && mid > 0 && low) L.push({ r, x, y: y + 16, mid }); }
-  L.sort((p, q) => q.mid - p.mid); L.length = Math.min(10, L.length); while (box.children.length < L.length) { const s = _skEl('span', 'sky-name'); s.append(_skEl('b'), _skEl('small')); box.appendChild(s); } [...box.children].forEach((s, i) => { const q = L[i]; if (!q) { s.style.opacity = 0; return; } const by = q.r.mine || q.r.pattern ? '' : 'by ' + q.r.by; if (s.firstChild.textContent !== (q.r.name || '...')) s.firstChild.textContent = q.r.name || '...'; if (s.lastChild.textContent !== by) s.lastChild.textContent = by; s.style.color = q.r.c; s.style.opacity = Math.max(.25, Math.min(1, (q.mid - .72) / .22)).toFixed(2); s.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translateX(-50%)`; });
+  const box = _sk.ui.querySelector('.sky-names'), L = [], a = {}, now = performance.now(), dt = Math.min(.1, (now - (_sk.lbT || now)) / 1000); _sk.lbT = now;
+  if (open && _sk.mode !== 'scope' && _sk.night && Vale3D.U.uSkStar.value > .15) for (const r of _sk.list) {
+    if (_sk.draw && r.uid === _sk.draw.uid || !r.name && !r.by) continue; const o = _skAsk(K, r); let mid = 0, seen = 0, ask = 0, low = -1, ly = -1e9, back = false;
+    for (let j = 0; j < o.st.length; j++) { K.screen(K.starDir(o.st[j]), a); if (a.mid < .15) { back = true; break; } mid = Math.max(mid, a.on ? a.mid : 0); if (o.hid[j] == null) ask++; else if (!o.hid[j]) { seen++; if (a.on && a.y > ly) { ly = a.y; low = j; } } }
+    if (back || !(mid > 0)) { o.k = 0; o.at = -1; continue; } L.push({ r, o, mid, ask, good: !ask && seen * 2 >= o.st.length, low });
+  }
+  L.sort((p, q) => q.mid - p.mid); L.length = Math.min(10, L.length);
+  if (K.hidden && L.length) for (let n = 0; n < 3; n++) { const q = L[_sk.lbN = ((_sk.lbN || 0) + 1) % L.length], o = q.o; if (o.i >= o.st.length) { o.i = 0; if (o.at >= 0) { K.screen(K.starDir(o.st[o.at]), a); o.own = K.hidden(K.dirAt(a.x, a.y + 34)); continue; } } o.hid[o.i] = K.hidden(K.starDir(o.st[o.i])); o.i++; } else if (!K.hidden) for (const q of L) q.o.hid.fill(false);
+  while (box.children.length < L.length) { const s = _skEl('span', 'sky-name'); s.append(_skEl('b'), _skEl('small')); box.appendChild(s); }
+  [...box.children].forEach((s, i) => { const q = L[i]; if (!q) { s.style.opacity = 0; return; } const o = q.o; if (o.k <= 0 && o.at !== q.low) { o.at = q.low; o.own = false; } const show = q.good && !o.own && o.at === q.low && o.at >= 0; o.k = Math.max(0, Math.min(1, o.k + (show ? dt : -dt) * 3)); if (o.at < 0) { s.style.opacity = 0; return; } K.screen(K.starDir(o.st[o.at]), a);
+    const by = q.r.mine || q.r.pattern ? '' : 'by ' + q.r.by; if (s.firstChild.textContent !== (q.r.name || '...')) s.firstChild.textContent = q.r.name || '...'; if (s.lastChild.textContent !== by) s.lastChild.textContent = by; s.style.color = q.r.c; s.style.opacity = (Math.max(.25, Math.min(1, (q.mid - .72) / .22)) * o.k).toFixed(2); s.style.transform = `translate(${a.x.toFixed(1)}px, ${(a.y + 16).toFixed(1)}px) translateX(-50%)`; });
 }
 function _skGaze(g) { if (!_sk.night || g.k < .9) return; const n = Math.round(((g.az * 180 / Math.PI) % 360 + 360) % 360) % 360, tt = Math.max(0, Math.round(g.alt * 180 / Math.PI)), s = n + '|' + tt; if (s === _sk.sent && performance.now() - (_sk.sentAt || 0) < 9000) return; _sk.sent = s; _sk.sentAt = performance.now(); adLive('gz', { i: 'g', n, tt }); }
 

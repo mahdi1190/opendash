@@ -134,3 +134,8 @@ html[data-motion="reduced"] .grm-native-room > .gd-reel { animation: none; }
   .grm-native-room .ee-sound { gap: 4px; padding-right: 8px; }
   .grm-native-room .ee-vol { width: 80px; }
 }
+
+/* The card in the middle while the garden opens, or when it cannot: a few plain words, and what to do. */
+.gd-renderer-preparing { position: absolute; inset: 45% 20% auto; z-index: 30; padding: var(--space-4, 16px); border-radius: var(--radius-lg, 16px); background: var(--surface); color: var(--fg); line-height: 1.5; text-align: center; text-wrap: pretty; box-shadow: 0 8px 30px rgb(0 0 0 / .18); }
+.gd-renderer-preparing:has(.gd-renderer-do) { inset: 32% auto auto 50%; width: min(30rem, calc(100% - 32px)); box-sizing: border-box; transform: translateX(-50%); }
+.gd-renderer-do { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2, 8px); margin-top: var(--space-3, 12px); }

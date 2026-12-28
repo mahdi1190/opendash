@@ -158,10 +158,21 @@ function _gpxBodies(fn) {
   if (!s && typeof _ctl !== 'undefined' && _ctl.shown) for (const [id, q] of _ctl.shown) if (id !== _ctl.mine && !q.up && Math.abs(q.x - _gw.px) < 1 && Math.abs(q.y - _gw.py) < 1) fn(q.x, q.y * .8, q.seat ? .66 : 0);   // (the city's own people, where they are drawn)
   if (!s) { const L = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? _vfg.V.values() : null; if (L) for (const V of L) if (V.S && !V.inside && V.x != null) fn(V.x, V.y * .8); }
 }
+/** The same and everybody else who is drawn near your feet (V.bodiesNear), within r. */
+function _gpxCrowd(px, pz, r) {
+  const L = []; _gpxBodies((x, z) => { if (Math.hypot(x - px, z - pz) < r) L.push([x, z]); }); const V = window.Vale3D; if (V && V.bodiesNear) V.bodiesNear(px, pz, V.stand(_gw.px, _gw.py), r, (x, z) => { if (!L.some(q => Math.hypot(q[0] - x, q[1] - z) < .12)) L.push([x, z]); }); return L;
+}
+/** A step among people: each of them is a round body you slide along, however fast you come, and head on you go round. Nobody can pin you: out is always open, and between people who leave no gap you squeeze through after a moment. */
+const _gpxWay = [0, 0];
+function _gpxRound(L, px, pz, x, z, dt) {
+  const o = _gpxWay, want = Math.hypot(x, z); o[0] = x; o[1] = z; if (_gpx.slip > 0) { _gpx.slip -= dt; o[0] *= .6; o[1] *= .6; return o; } if (!(want > 1e-6)) return o;
+  const n = Math.max(1, Math.ceil(want / .05)), sx = x / n, sz = z / n, sl = want / n; let X = px, Z = pz, met = false; for (let i = 0; i < n; i++) { const X0 = X, Z0 = Z; X += sx; Z += sz; for (let k = 0; k < 2; k++) for (const [bx, bz] of L) { let ex = X - bx, ez = Z - bz, d = Math.hypot(ex, ez); const R = Math.min(GPX_FAT, Math.hypot(X0 - bx, Z0 - bz)); if (d >= R - 1e-5 || R < .02) continue; if (d < .01) { ex = X0 - bx; ez = Z0 - bz; d = Math.hypot(ex, ez) || 1; } met = true; const nx = ex / d, nz = ez / d, side = -sx * nz + sz * nx >= 0 ? 1 : -1, go = k ? 0 : sl * .55 * Math.max(0, -(sx * nx + sz * nz) / sl); X = bx + nx * R - nz * side * go; Z = bz + nz * R + nx * side * go; } }
+  const on = ((X - px) * x + (Z - pz) * z) / (want * want); if (met && on < .12) { _gpx.wedge = (_gpx.wedge || 0) + dt; if (_gpx.wedge > .8) { _gpx.wedge = 0; _gpx.slip = .5; } } else _gpx.wedge = Math.max(0, (_gpx.wedge || 0) - dt); o[0] = X - px; o[1] = Z - pz; return o;
+}
 function gardenPhysWalk(dx, dy, dt) {
   if (!gardenPhysOn() || !_gpx.W || gardenFloorOn()) return _gwMoveBy(dx, dy); let x = dx, z = dy * .8; const px = _gw.px, pz = _gw.py * .8, want = Math.hypot(x, z), hasty = _ga.cur && !_ga.cur.doing; let px2 = 0, pz2 = 0, held = false;
   // people: the part of the step that goes into them turns into a step round them, and standing in one eases you out
-  if (!(typeof _pe !== 'undefined' && _pe.hold)) _gpxBodies((bx, bz) => { let ex = px - bx, ez = pz - bz, d = Math.hypot(ex, ez); if (d > GPX_FAT + .12) return; if (d < .02) { ex = z || .01; ez = -x; d = Math.hypot(ex, ez); } const nx = ex / d, nz = ez / d, into = -(x * nx + z * nz); if (into > 0 && d < GPX_FAT + .05) { const k = Math.max(0, Math.min(1, (GPX_FAT + .05 - d) / .12)), tx = -nz, tz = nx, sd = x * tx + z * tz >= -.001 * want ? 1 : -1; x += nx * into * k + tx * sd * into * k * .75; z += nz * into * k + tz * sd * into * k * .75; } if (d < GPX_FAT - .04 && !hasty) { const o = Math.min(1.5 * dt, (GPX_FAT - .04 - d) * .3); px2 += nx * o; pz2 += nz * o; } });
+  if (!(typeof _pe !== 'undefined' && _pe.hold)) { const L = _gpxCrowd(px, pz, want + GPX_FAT + .1); if (L.length) { const o = _gpxRound(L, px, pz, x, z, dt); x = o[0]; z = o[1]; if (!hasty && !(_gpx.slip > 0)) for (const [bx, bz] of L) { let ex = px - bx, ez = pz - bz, d = Math.hypot(ex, ez); if (d < .02) { ex = z || .01; ez = -x; d = Math.hypot(ex, ez); } if (d < GPX_FAT - .04) { const u = Math.min(1.5 * dt, (GPX_FAT - .04 - d) * .3); px2 += ex / d * u; pz2 += ez / d * u; } } } }
   const m = _gpx.me, feet = m.h - m.hy, s = gardenLayer(); let shut = 0;
   if (m.on) for (const o of _gpx.near) {
     const b = o.b; if (!b || b.held || o.s !== s || Math.abs(b.x - px) > 1.2 || Math.abs(b.z - pz) > 1.2) continue; const low = _gpx.W.low(b); if (b.h - low > feet + .95 || b.h + low < feet + .05) continue; const G = _gpxGap(b, px, pz), into = -(x * G.nx + z * G.nz); if (into <= 0 || G.d - m.r > into + .02) continue;

@@ -9,7 +9,7 @@
      usOnChange(fn)                              usReady()  the scenes that could happen now, the next one first
    ============================================================ */
 const _us = { W: null, W0: '', out: new Map(), outT: 0, on: new Map(), subs: new Set(), chT: 0, day: '', tick: 0, bound: false, optT: 0, sentOpt: '', run: null, more: 0, find: null };
-function _usRole() { if (typeof _gll !== 'undefined' && _gll.role === 'visit') return typeof _glvLive === 'function' && _glvLive() ? 'guest' : 'look'; if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return 'look'; return 'own'; }
+function _usRole() { if (typeof _gll !== 'undefined' && _gll.role === 'visit') return typeof _glvHere === 'function' && _glvHere() ? 'guest' : 'look'; if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return 'look'; return 'own'; }
 function _usG() { try { return _wdG(); } catch (e) { return {}; } }
 function usGet(k) { return _usRole() === 'own' ? _usG()['us.w.' + k] : _us.W ? _us.W[k] : undefined; }
 function usKeys(p) { const own = _usRole() === 'own', o = own ? _usG() : _us.W || {}, q = own ? 'us.w.' + p : p, cut = own ? 5 : 0, out = []; for (const k in o) if (k.startsWith(q) && o[k] != null) out.push(k.slice(cut)); return out; }
