@@ -119,12 +119,15 @@ function _clEnd(S) {
 }
 /** Off it: let go, slipped (both: straight down) or jumped (away from it). */
 function _clDrop(C, jump) {
-  const W = _clW(), h = C.h, g = h[1] - .5, l = Math.hypot(C.N[0], C.N[2]) || 1, nx = C.N[0] / l, nz = C.N[2] / l, y = h[2] / .8; let to = null; _cl.no = .8;
-  for (const d of jump ? [1.5, 1.15, .8, .45] : [.25, .45, .1, .8, 1.2]) {
-    if (W.ray(h[0], h[1], h[2], nx, 0, nz, d + .15)) continue; const X = h[0] + nx * d, Z = h[2] + nz * d, Y = Z / .8; if (_lpShut(X, Y)) continue; const G = _lpH(X, Y, 0), s = Vale3D.solid.top(X, Z, g + .2, Math.min(G, g) - .1); if (s && s.h > G + .3) { const S = _clStand(X, Y, s.h); if (S && S.kind !== 'deck') { to = [S.kind === 'top' ? 'across' : 'off', X, Y, S.h]; break; } continue; }
-    if (_ghtWet(X, Y) && !_ghtDeck6(X, Y) && !_gwFree(X, Y)) { if (_ghtSwimFree(X, Y)) { to = ['dive', X, Y]; break; } continue; } if (G <= g + .1 && _gwFree(X, Y) && _lpRoom(X, Y)) { to = ['off', X, Y, G]; break; }
+  const W = _clW(), h = C.h, g = h[1] - .5, l = Math.hypot(C.N[0], C.N[2]) || 1, nx = C.N[0] / l, nz = C.N[2] / l, y = h[2] / .8; let to = null, any = null; _cl.no = .8;
+  const ride = ([kind, X, Y, hh]) => { const R = _lpRide(kind, { x: h[0], y }, { x: X, y: Y }, 0, 0, false); R.g0 = g; if (hh != null) R.g1 = hh; R.T = (jump ? .42 : .3) + Math.sqrt(Math.max(0, g - R.g1)) * .27; if (R.lip != null) _lpAir(R); return R; };
+  /* nothing in the way of chest and head all the way down: else a little further out, over the awning and not through it */
+  const good = q => { const R = ride(q); any = any || q; if (!_lpHits(h[0], y, g, 0)) for (let i = 1; i < 12; i++) { const b = gardenLeapBody(R, i / 12); if (_lpHits(b.x, b.y, b.g, 0)) return false; } to = q; return true; };
+  for (const d of jump ? [1.5, 1.15, .8, .45] : [.25, .45, .1, .65, .8, 1, 1.2, 1.5]) {
+    if (W.ray(h[0], h[1], h[2], nx, 0, nz, d + .15)) continue; const X = h[0] + nx * d, Z = h[2] + nz * d, Y = Z / .8; if (_lpShut(X, Y)) continue; const G = _lpH(X, Y, 0), s = Vale3D.solid.top(X, Z, g + .2, Math.min(G, g) - .1); if (s && s.h > G + .3) { const S = _clStand(X, Y, s.h); if (S && S.kind !== 'deck') { if (good([S.kind === 'top' ? 'across' : 'off', X, Y, S.h])) break; } continue; }
+    if (_ghtWet(X, Y) && !_ghtDeck6(X, Y) && !_gwFree(X, Y)) { if (_ghtSwimFree(X, Y) && good(['dive', X, Y])) break; continue; } if (G <= g + .1 && _gwFree(X, Y) && _lpRoom(X, Y) && good(['off', X, Y, G])) break;
   }
-  if (!to) { const f = gardenNearestAway(h[0] + nx * .4, y + nz * .5, 3) || _gwNearestFreePt(h[0] + nx * .4, y + nz * .5, 6) || C.from; to = ['off', f.x, f.y, _lpH(f.x, f.y, 0)]; } const [kind, X, Y, hh] = to, R = _lp.r = _lpRide(kind, { x: h[0], y }, { x: X, y: Y }, 0, 0, false); R.g0 = g; if (R.lip != null) _lpAir(R); if (hh != null) R.g1 = hh; const fall = Math.max(0, g - R.g1); R.T = (jump ? .42 : .3) + Math.sqrt(fall) * .27; R.after = { from: C.from }; R.slip = !jump && fall > 2.4; R.yaw = jump ? Math.atan2(nx, nz) : Math.atan2(-nx, -nz); if (jump) { if (typeof _gaFace === 'function') _gaFace(Math.atan2(nz / .8 * GARDEN_WORLD.cellH, nx * GARDEN_WORLD.cellW) * 180 / Math.PI); }
+  to = to || any; if (!to) { const f = gardenNearestAway(h[0] + nx * .4, y + nz * .5, 3) || _gwNearestFreePt(h[0] + nx * .4, y + nz * .5, 6) || C.from; to = ['off', f.x, f.y, _lpH(f.x, f.y, 0)]; } const [kind, X, Y] = to, R = _lp.r = ride(to), fall = Math.max(0, g - R.g1); R.after = { from: C.from }; R.slip = !jump && fall > 2.4; R.yaw = jump ? Math.atan2(nx, nz) : Math.atan2(-nx, -nz); if (jump) { if (typeof _gaFace === 'function') _gaFace(Math.atan2(nz / .8 * GARDEN_WORLD.cellH, nx * GARDEN_WORLD.cellW) * 180 / Math.PI); }
   try { gardenSfx('hop'); gardenLiveFx('mv', kind, { x: Math.floor(h[0]), y: Math.floor(y), pc: [Math.round(X * 10), Math.round(Y * 10), 0], ...(kind === 'dive' ? {} : _lpTell(R.g1)) }); } catch (e) { /* alone */ }
 }
 /** Space on the wall. */
