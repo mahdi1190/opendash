@@ -58,6 +58,7 @@ function lay(a, b, c, k, born, n) {
 }
 const col = new THREE.Color();
 function relay() { if (!SKY.D.stars) return; if (!G0.lines) lineMesh(); let n = 0; for (const r of rows) { col.set(r.c); for (const [p, q] of r.e) n = lay(starDir(p, _a), starDir(q, _b), col, r.k == null ? 1 : r.k, r.born && r.newest && r.newest !== p + '-' + q ? -99 : r.born, n); } G0.n = n; const at = G0.lines.geometry.attributes; at.iA.needsUpdate = at.iB.needsUpdate = at.iC.needsUpdate = true; G0.lines.geometry.instanceCount = n; }
+V.leave(() => { if (typeof _sk !== 'undefined' && _sk.set === V) _sk.set = null; });
 SKY.setLines = (L1) => { const s = JSON.stringify(L1); if (s === G0.sig) return; G0.sig = s; rows = L1; if (!SKY.D.stars) return; relay(); mirrorDirty = true; };
 SKY.pen = (from, to) => { penAt = from == null || from < 0 ? null : [from, to]; };
 SKY.setMarks = (M) => { marks = M || []; };

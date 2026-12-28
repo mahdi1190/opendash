@@ -229,6 +229,17 @@ function seated(t) {
 }
 /** The game's own moments, with a body to them: each does what it did, and then it is seen. */
 function wires() {
+  if (typeof _p3cMove === 'function') { const f = _p3cMove; V.leave(() => { _p3cMove = f; }); }
+  if (typeof _p3cGuestMove === 'function') { const f = _p3cGuestMove; V.leave(() => { _p3cGuestMove = f; }); }
+  if (typeof _p3aShow === 'function') { const f = _p3aShow; V.leave(() => { _p3aShow = f; }); }
+  if (typeof _p3aLight === 'function') { const f = _p3aLight; V.leave(() => { _p3aLight = f; }); }
+  if (typeof _p3dTry === 'function') { const f = _p3dTry; V.leave(() => { _p3dTry = f; }); }
+  if (typeof p3ParcelOpen === 'function') { const f = p3ParcelOpen; V.leave(() => { p3ParcelOpen = f; }); }
+  if (typeof _p3tnDoBury === 'function') { const f = _p3tnDoBury; V.leave(() => { _p3tnDoBury = f; }); }
+  if (typeof _p3tnDig === 'function') { const f = _p3tnDig; V.leave(() => { _p3tnDig = f; }); }
+  if (typeof _p3tnOpenMine === 'function') { const f = _p3tnOpenMine; V.leave(() => { _p3tnOpenMine = f; }); }
+  if (typeof _p3bBunting === 'function') { const f = _p3bBunting; V.leave(() => { _p3bBunting = f; }); }
+  if (typeof gartActRun === 'function') { const f = gartActRun; V.leave(() => { gartActRun = f; }); }
   const wrap = (f, g) => function () { const r = f.apply(this, arguments); try { g.apply(this, arguments); } catch (e) { console.warn('[vale3d] days', e); } return r; };
   if (typeof _p3cMove === 'function') _p3cMove = wrap(_p3cMove, (R, w) => chore(R.C.id, w)); if (typeof _p3cGuestMove === 'function') _p3cGuestMove = wrap(_p3cGuestMove, (G) => { if (G.game !== 'wall') chore(G.game, null); });
   if (typeof _p3aShow === 'function') { const f = _p3aShow; _p3aShow = function (F, pics) { days.pics = (Array.isArray(pics) ? pics : [pics]).filter(Boolean); return f.apply(this, arguments); }; }
