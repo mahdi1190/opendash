@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.11] - 2026-12-28
+
+### Fixed
+- **Far less gets lost between two gardens.** When a lot happened at once, some of it was never sent, and a message that got no answer was given up. Now it waits its turn, or is sent again, and still only happens once.
+
 ## [4.2.10] - 2026-12-28
 
 ### Fixed
