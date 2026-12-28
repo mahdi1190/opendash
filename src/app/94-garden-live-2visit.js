@@ -76,13 +76,23 @@ function _glvClear() {
   _glv.pending.clear(); _glv.doQ.length = 0;
   _gllTip(null, '');
 }
+/** The page of the garden you are in is a new one (it was loaded again): it knows you by sight and nothing else. So every part that began with a word of greeting says it again;
+ *  nothing here is cleared, the answer replaces what is old (what is built in the towns looks after itself: 94-garden-found-1state.js compares sums). (Without it the host told this friend no talk, no sound, no moment and no goose until the friend's own page was loaded again.) */
+function _glvGreetAgain() {
+  const on = (f) => { try { f(); } catch (e) { console.error('[garden-live] greeting', e); } };
+  on(() => { if (typeof _tah !== 'undefined' && _tah.role === 'guest') { _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; } });
+  on(() => { if (typeof _ow !== 'undefined' && _ow.role === 'guest') { _ow.ready = false; _ow.hiAt = -1e9; _ow.hiN = 0; } });
+  on(() => { if (typeof _gco !== 'undefined') { _gco.on = false; _gco.hiAt = 0; _gco.tries = 0; } });
+  on(() => { if (typeof _cv !== 'undefined') _cv.hiFor = ''; });
+  on(() => { if (typeof _us !== 'undefined') _us.sentOpt = ''; });
+}
 function _glvTake(d) {
   const v = d && d.visit;
   if (v && v.f !== _glv.fid) return;
   if (v && v.boot !== _glv.boot) { _glvAmbientClear(); _glv.boot = v.boot; _glv.ver = 0; }   // (this server restarted: its count started again)
   if (!v || v.f !== _glv.fid || (v.ver || 0) < (_glv.ver || 0)) return;   // (an answer that left before the latest event)
   _glv.ver = v.ver || 0;
-  const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen;
+  const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen, unseen = _glv.state === 'live' && _glv.seen === false;
   _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
   if (wasGen != null && wasGen !== _glv.gen) _glvAmbientClear();
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
@@ -94,6 +104,7 @@ function _glvTake(d) {
   if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) _glvSend('me', _glvLook()); if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
+  if (unseen && _glv.state === 'live' && _glv.seen) _glvGreetAgain();
   _glvSayWhy(was, wasWhy);
   if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
