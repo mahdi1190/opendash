@@ -123,7 +123,8 @@ const _snoKeys = () => (_sno.n ? [['E', 'hold and let go: throw'], ['C', _sno.du
 playAdd('snow', { words: 'Snow forts', on: (T) => _snoLies(T.x, T.y) && !!fortPlan(T), run: (T) => playPick(T, 'snow') });
 /* ---------- the keys, and every frame ---------- */
 const _snoFort = () => { const R = playRound(); return R && R.g === 'snow' && R.ph === 'play' ? R : null; };
-const _snoAt = () => (_sno.n > 0 || _sno.ready || _snoFort()) && _snoFree();
+/* (at a bicycle E is the bicycle's, whatever is in your hands) */
+const _snoAt = () => { const F = _snoFort(); return (_sno.n > 0 || _sno.ready || F) && _snoFree() && (!!F || !!_sno.down || !_bkHere(_gw.px, _gw.py)); };
 function gardenSnowStart() { if (!_snoFree() || !_snoLies(_gw.px, _gw.py)) return false; _snoScoop(); _sno.idle = _vnNow() + 25000; return true; }
 { const key = (ev) => {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || _vnTyping(ev.target) || typeof _gw === 'undefined' || !_gw.on || _vnh.pick || !_snoAt()) return; const k = ev.key.toLowerCase(), down = ev.type === 'keydown', R = _snoFort(); if (vnBusy() && !R) return; if (k === 'escape' && down && !R) { _sno.n = 0; _sno.down = 0; _snoDuck(false); ev.preventDefault(); ev.stopImmediatePropagation(); return; }

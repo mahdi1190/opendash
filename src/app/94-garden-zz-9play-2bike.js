@@ -56,12 +56,15 @@ function _bkOff(how) {
 }
 /** The rack: open ground a few steps from the board. */
 function _bkRack(T) { if (_bk.rack.has(T.id) && _bk.of === _play.C) return _bk.rack.get(T.id); if (_bk.of !== _play.C) { _bk.rack.clear(); _bk.of = _play.C; } const G = _ctyGraph(); let b = null, bd = 1e9; for (let n = 0; n < 200; n++) { const u = n * 2.4, r = 3.2 + n * .035, x = T.bx + Math.cos(u) * r, y = T.by + Math.sin(u) * r / .8; if (bd <= r) break; if (![0, 1, 2, 3, 4, 5].every(i => G.open(x + Math.cos(i * 1.05) * .85, y + Math.sin(i * 1.05) * .85 / .8, .2)) || T.posts.some(p => _plD(p.x, p.y, x, y) < 1.2)) continue; const q = r + (playRoom(x, y) < 1 ? 9 : 0) + ([[-.8, 1.3], [.8, 1.3], [0, 2.1]].every(([i, j]) => G.open(x + i, y + j / .8, .35) && playRoom(x + i, y + j / .8) > -.4) ? 0 : 7); if (q < bd) { bd = q; b = { x, y }; } } _bk.rack.set(T.id, b); return b; }
-playRows((px, py) => {
+/** Is there a bicycle to get on here? (the rows below) */
+function _bkHere(px, py) { return _bkRows(px, py).length > 0; }
+const _bkRows = (px, py) => {
   const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: { x, y }, pri: pri || 7, words, run });
   for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57)); }
   for (const [k, b] of _bk.left) if (_plD(px, py, b.x, b.y) < 1.3) row('bike-left:' + k, b.x, b.y, 'Take the bicycle', () => gardenBikeGo(b.x, b.y, b.h, k), 1.4);
   if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) { const F = A.bk; if (!F || F.pal >= 0 || F.v > 1.2 || _plD(px, py, F.x, F.y) > 1.6) continue; row('bike-on:' + w, F.x, F.y, `Sit behind ${A.n || 'your friend'}`, () => _bkBehind(w), 2.4); } return out;
-});
+};
+playRows(_bkRows);
 function _bkBehind(w) { const A = _gll.actors.get(w); if (!A || !A.bk || _lp.r) return; _gw.path = []; _gw.then = null; _lp.r = { kind: 'bike', on: w, after: 1, from: { x: _gw.px, y: _gw.py }, to: { x: _gw.px, y: _gw.py }, s: 0, t: 0, T: 1, d: 0, h: 0, g0: 0, g1: 0, yaw: 0 }; A.bk.pal = vnSlot(); playTell('hop', [w + 1]); gardenSfx('hop'); _gwEnsureLoop(); }
 function _bkDown(silent) { const R = _lp.r; if (!R || R.on == null) return; const A = _gll.actors.get(R.on); if (A && A.bk && A.bk.pal === vnSlot()) A.bk.pal = -1; _lp.r = null; if (!silent) playTell('hop', [0]); const f = _gwFree(_gw.px, _gw.py) ? { x: _gw.px, y: _gw.py } : _gwNearestFreePt(_gw.px, _gw.py, 6); if (f) { _gw.px = f.x; _gw.py = f.y; } _gw.gq = null; _gw.reach = null; _gwSaveSoon(); gardenSfx('hop'); }
 /* ---------- the body on it ---------- */
