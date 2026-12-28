@@ -4,7 +4,7 @@
      GPLOT_KINDS                what a piece of land can become: { id, name, says, kinds(m, cells) -> plants to use, plan(cells, ...) }
      gardenPlotPlan(id, k, m)   -> { till: [[x, y]..], sow: [{ id, x, y }..] } for section id: only free ground, a way in from the gate, paths between
      gardenPlotLay(id, k)       does it, a few cells at a time (yours, or a friend's together with them)
-     gardenPlotAsk(id)          the card; opens by itself after buying, and at your own gate with E ("Lay out ...")
+     gardenPlotAsk(id)          the card; opens by itself after buying, and at your own gate ("Lay out ...")
      gardenPlotsMine()          your sections with a gate: { id, name, x, y } (the name board: src/vale3d/65i-grow-plots.js)
    Sections come from the map: no place is named here. Rows follow the ground's own kind (GSOIL_LIKES) and the season.
    ============================================================ */

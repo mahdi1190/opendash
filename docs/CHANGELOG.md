@@ -10,6 +10,22 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-28
+
+### Added
+- **Climb anything.** Walk into a wall, a tree, a cliff or a tower and keep going: you take hold and climb, round corners too. A small ring beside you is your stamina. Space leaps, Ctrl lets go.
+- **Slide and crouch.** Ctrl (or C) while you sprint is a slide, and downhill it keeps going. A tap of it standing or walking is a crouch.
+- **One build mode (B).** A grid on the ground, the thing you hold seen through, and an outline of exactly where it will go: green where it fits, red with the reason where it does not. The same indoors.
+
+### Changed
+- **Click things to use them.** What you can use from where you stand has a faint outline, and the one under the pointer a clear one with a word or two. Right click lists the rest. E and click-to-walk are gone; WASD is as it was.
+- **A new, quieter interface:** a small tool bar, one tidy menu, a new bag and help sheet, and it fades while you walk.
+- **Sledging is sliding now.** The daily flag runs are still there: just slide through.
+
+### Fixed
+- **Walls are where you see them.** Your feet go by the real shapes of houses, stalls, steps and trees, not by boxes round them.
+- **Far less freezing when you go up on something high.**
+
 ## [4.1.1] - 2026-12-28
 
 ### Fixed

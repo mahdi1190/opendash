@@ -41,7 +41,7 @@ function _flLeave(x, z, still) {
   const O = _fl.on; if (!O) return; _fl.on = null; _gw.px = x; _gw.py = z / RIDE_ZS; const v = Math.hypot(O.vx || 0, O.vz || 0); _fl.slip = !still && v > .5 ? { x: O.vx, z: O.vz } : null; _gw.gq = null; _gw.reach = null; _gw.frameGrid = null; _ridePay(O); _gwSaveSoon(); _rideHud();
 }
 /** May you stand where you step to? The place itself, else the nearest within a stride. In the air: wherever the jump goes, it comes down by its own rules. */
-function _flGround(x, z) { if (_flHop()) return { x, y: z / RIDE_ZS }; if (_gwFree(x, z / RIDE_ZS)) return { x, y: z / RIDE_ZS }; const f = _gwNearestFreePt(x, z / RIDE_ZS, 2); return f && Math.hypot(f.x - x, f.y * RIDE_ZS - z) < 1.3 ? f : null; }
+function _flGround(x, z) { if (_flHop()) return { x, y: z / RIDE_ZS }; const real = typeof gardenFeetOn === 'function' && gardenFeetOn(); if (real ? gardenFeetFree(x, z / RIDE_ZS, -.02) : _gwFree(x, z / RIDE_ZS)) return { x, y: z / RIDE_ZS }; const f = _gwNearestFreePt(x, z / RIDE_ZS, 2); return f && Math.hypot(f.x - x, f.y * RIDE_ZS - z) < 1.3 ? f : null; }
 
 /* ---------- a step ---------- */
 function gardenFloorMove(dx, dy) {

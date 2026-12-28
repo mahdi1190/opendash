@@ -37,7 +37,7 @@
 .vsc-skip:hover, .vsc-skip:focus-visible { background: rgba(20, 17, 12, .85); outline: none; box-shadow: 0 0 0 2px #e8c878; }
 .vsc-skip kbd { font: 600 10.5px/1 inherit; padding: 2px 5px; border-radius: 4px; background: rgba(244, 234, 210, .16); color: #e8dcc0; }
 .gd-stagebox.vsc-on .gd-hud, .gd-stagebox.vsc-on .gd-menu, .gd-stagebox.vsc-on .gd-mini, .gd-stagebox.vsc-on .gd-quick, .gd-stagebox.vsc-on .gd-hotbar,
-.gd-stagebox.vsc-on .gd-camui, .gd-stagebox.vsc-on .gvg-chip, .gd-stagebox.vsc-on .ga-prompt { opacity: 0 !important; pointer-events: none !important; transition: opacity .7s; }
+.gd-stagebox.vsc-on .gd-camui, .gd-stagebox.vsc-on .gvg-chip { opacity: 0 !important; pointer-events: none !important; transition: opacity .7s; }
 .gd-stagebox.vsc-on .wd-talk { bottom: calc(7% + 14px); box-shadow: 0 10px 32px rgba(10, 8, 4, .42); }
 @media (max-width: 640px) { .vsc-skip { right: 8px; } .vsc-title { display: none; } }
 @media (prefers-reduced-motion: reduce) { .vsc-bar, .vsc-title, .vsc-skip, .vsc-veil { transition: none; } }

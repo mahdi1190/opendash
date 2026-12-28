@@ -212,11 +212,17 @@ function _gpxHurl(o, k) {
 }
 /** E while your hands are full: running, you throw it; else it goes down where you point. */
 function gardenPhysHandsE() { if (!_gpx.hold) return false; if (_gpxPace() === 2 || _gw.keys && _gw.keys.has('shift')) return gardenPhysThrow(); return gardenPhysPut(); }
+function _gpxTurn(b) { const W = GARDEN_WORLD, dx = (b.x - _gw.px) * W.cellW, dy = (b.z / .8 - _gw.py) * W.cellH; if (Math.hypot(dx, dy) > 2) _gaFace(Math.atan2(dy, dx) * 180 / Math.PI); }
+/** Up to a loose thing you clicked from a step away, then the move. */
+function _gpxStep(o, fn) {
+  const b = o.b; if (!b) return false; const dx = _gw.px - b.x, dz = _gw.py * .8 - b.z, l = Math.hypot(dx, dz) || 1, q = l - _gpxGap(b, _gw.px, _gw.py * .8).d + .3; if (l <= q + .15) { _gpxTurn(b); fn(); return true; }
+  return gardenWalkToPoint({ x: b.x + dx / l * q, y: (b.z + dz / l * q) / .8 }, () => { if (o.b) { _gpxTurn(o.b); fn(); } }, { radius: 1 }) !== false;
+}
 function gardenPhysActRows(px, py) {
   if (!gardenPhysOn() || _gpx.hold || !_gpxWalking()) return []; const out = [], s = gardenLayer(), pz = py * .8, [fx, fz] = _gpxYaw();
-  for (const o of _gpx.near) { const b = o.b; if (!b || b.held || o.s !== s || Math.abs(b.x - px) > 1.5 || Math.abs(b.z - pz) > 1.5) continue; const d = _gpxGap(b, px, pz).d, g = _m6.pl === s ? _gpxFloor(px, pz, 99, s) : 0; if (d > .75 || b.h > g + 1.2) continue; const ahead = ((b.x - px) * fx + (b.z - pz) * fz) / (Math.hypot(b.x - px, b.z - pz) || 1), ball = o.K.shape === 'ball' && o.K.m < 2, base = { src: 'ph:' + o.id, kind: 'loose', x: b.x, y: b.z / .8, own: true, loose: o, pri: ahead > .5 && d < .5 ? .9 : .2 };
-    const kick = { ...base, key: 'phk:' + o.id, act: 'loose', words: 'Kick ' + o.K.name, icon: 'arrow-right', run: () => { gardenPhysKick(o); return true; } }, take = { ...base, key: 'pht:' + o.id, act: 'loose', words: 'Pick up ' + o.K.name, icon: 'hand', run: () => { gardenPhysTake(o); return true; } }, up = { ...base, key: 'phu:' + o.id, act: 'loose', words: 'Stand it up', icon: 'arrow-up', run: () => gardenPhysRight(o) };
-    if (ahead < -.35 && d > .3) continue; if (ball) out.push(kick, take); else if (b.down && !o.K.carry) out.push(up, kick); else if (o.K.carry) out.push(take, ...(b.down ? [up] : []), kick); else out.push(kick); }
+  for (const o of _gpx.near) { const b = o.b; if (!b || b.held || o.s !== s || Math.abs(b.x - px) > 2.6 || Math.abs(b.z - pz) > 2.6) continue; const d = _gpxGap(b, px, pz).d, g = _m6.pl === s ? _gpxFloor(px, pz, 99, s) : 0; if (d > 2 || b.h > g + 1.2) continue; const ahead = ((b.x - px) * fx + (b.z - pz) * fz) / (Math.hypot(b.x - px, b.z - pz) || 1), ball = o.K.shape === 'ball' && o.K.m < 2, base = { src: 'ph:' + o.id, kind: 'loose', x: b.x, y: b.z / .8, own: true, loose: o, pri: ahead > .5 && d < .5 ? .9 : .2 };
+    const kick = { ...base, key: 'phk:' + o.id, act: 'loose', words: 'Kick ' + o.K.name, icon: 'arrow-right', run: () => _gpxStep(o, () => gardenPhysKick(o)) }, take = { ...base, key: 'pht:' + o.id, act: 'loose', words: 'Pick up ' + o.K.name, icon: 'hand', run: () => _gpxStep(o, () => gardenPhysTake(o)) }, up = { ...base, key: 'phu:' + o.id, act: 'loose', words: 'Stand it up', icon: 'arrow-up', run: () => _gpxStep(o, () => gardenPhysRight(o)) };
+    if (ball) out.push(kick, take); else if (b.down && !o.K.carry) out.push(up, kick); else if (o.K.carry) out.push(take, ...(b.down ? [up] : []), kick); else out.push(kick); }
   return out;
 }
 /** On its feet again. */

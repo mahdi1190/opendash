@@ -1,34 +1,14 @@
-/* Polish lane (28 Nov 2026), nothing floating overlaps. The cards that rise at the foot of the stage sat on the tool ring's arch (it
-   stands 10 px up and is about 87 px tall, the same at every width): the folk's talk strip at 94 px (84 px on a narrow stage; the UI
-   pass's lift for the old hotbar) and the snowflake on your mitten at 74 px. Both are lifted just clear of it, at the UI pass's own
-   weight and later, so it holds on a narrow stage too. The placer keeps prompts and notes clear of both (94-garden-polish-0float.js GFL_HUD). */
-.gd-page .gd-stagebox.gd-stagebox.gd-stagebox :is(.wd-talk, .gws-flake) { bottom: 104px; }
-
-/* Polish lane (28 Nov 2026). The path kit's and the hoe's style slot shows the style painted as it will lie
-   (94-garden-polish-1laid.js gardenLaidSwatch): a small square of the vale's own ground, rounded to the slot. */
-.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gd-hotbar.gb2-on .gd-slot.gb2-style > .gpl-swatch {
-  width: 44px; height: 44px; border-radius: 12px; display: block; pointer-events: none; user-select: none;
-  box-shadow: inset 0 0 0 1px rgba(58, 42, 24, .18), 0 1px 2px rgba(40, 30, 18, .22); background: #93ad5f;
-}
 
 /* Land and building: the four sizes as patches of ground drawn to scale (94-garden-lands-3page.js) */
 .gld-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0 6px; }
-.gld-size { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px 12px; border: 2px solid #eadfc6; border-radius: 14px; background: #fffdf6; color: #4a3a20; font: inherit; text-align: center; cursor: pointer; transition: border-color .12s ease, transform .12s ease; }
-.gld-size:hover, .gld-size:focus-visible { border-color: #6a8a4a; transform: translateY(-2px); }
+.gld-size { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 12px 12px; border: 1px solid transparent; border-radius: var(--gx-r-s); background: var(--gu-card); color: var(--gu-ink); font: inherit; text-align: center; cursor: pointer; transition: border-color .12s ease, transform .12s ease; }
+.gld-size:hover { background: var(--gu-wood); }
 .gld-size b { font-size: 14px; font-weight: 700; }
-.gld-size small { flex: 1; font-size: 12px; line-height: 1.35; color: #6a5636; }
+.gld-size small { flex: 1; font-size: 12px; line-height: 1.35; color: var(--gu-ink-2); }
 .gld-size .gld-tag { margin-top: 4px; }
 .gld-patch { display: grid; place-items: center; width: 100%; height: 62px; }
 .gld-patch i { width: var(--w); height: var(--h); max-width: 100%; border-radius: 9px 12px 8px 13px; background: repeating-linear-gradient(90deg, #9db56a 0 7px, #a8c076 7px 14px); border: 2px dashed #c9a868; }
 @media (prefers-reduced-motion: reduce) { .gld-size, .gld-size:hover { transition: none; transform: none; } }
-
-/* Moves: the same cream card and wooden edge as the garden's other windows, and it covers what is under it */
-.pew { padding: 10px 16px 14px; gap: 6px 18px; border: 3px solid #7d5d3b; border-radius: 18px; background: #fbf5e3; box-shadow: 0 14px 40px rgba(20, 28, 12, .42); }
-.pew-g { align-content: flex-start; }
-.pew-h { padding: 2px 2px 1px; font-size: 12px; color: #6a5636; }
-.pew-b { width: 66px; height: 54px; border-width: 1.5px; border-color: #e4d6b4; border-radius: 12px; }
-.pew-b:hover, .pew-b:focus-visible { background: #fff0c0; border-color: #c99a3c; }
-.pew-n { font-size: 11px; max-width: 64px; }
 
 /* Sound, in the garden's own dress */
 .modal.gs-panel.gd-popup .set-row { border-color: #ecdfc2; }
@@ -40,5 +20,4 @@
 .modal.gd-popup .empty-state .es-icon:not(.es-art) { color: #4d7a35; background: #e6eed2; box-shadow: none; }
 
 /* A window is open: what E would do waits behind it */
-.gd-stagebox:has(> .gd-guide, > .gd-guide-curated) .ga-prompt, body:has(.gd-guide) .ga-prompt, body:has(> .modal, .modal.gd-popup, .modal-overlay.open) .ga-prompt { visibility: hidden; }
-.pew { justify-content: flex-start; }
+body:has(.gd-guide) .gt-tip, body:has(> .modal, .modal.gd-popup, .modal-overlay.open) .gt-tip { visibility: hidden; }

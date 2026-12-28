@@ -75,7 +75,7 @@ function _p1tbGlintsWork() {
   }
   return _p1tb.glints;
 }
-/** The layout's own things (steps, benches, piers, posts...), by kind: a pebble is not laid where E is theirs. Placed decorations are left
+/** The layout's own things (steps, benches, piers, posts...), by kind: a pebble is not laid where a click is theirs. Placed decorations are left
  *  out, so the day's pebbles are the same whatever anyone has put down. */
 function _p1tbAvoid() { try { return (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => t && t.src !== 'decor' && Number.isFinite(t.x) && Number.isFinite(t.y)).map(t => ({ x: t.x, y: t.y, hw: (t.w || 1) / 2 })); } catch (e) { return []; } }
 function _p1tbPickedKey() { const fid = p1Visiting() ? p1TheirFid() : ''; return fid ? 'pbv.' + fid + '.' + _gdToday() : 'pb.' + _gdToday(); }

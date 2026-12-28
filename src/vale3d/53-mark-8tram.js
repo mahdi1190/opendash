@@ -10,6 +10,8 @@
    ============================================================ */
 {
   const MK = V.MK, C = MK.C, HP = Math.PI / 2, OFF = .85, WIRE = 3.5, FL = .5, SEATS = V.SEATS = V.SEATS || {}, LINES = V.TRAMS = new Map();
+  /* (a row about the next tram: the car itself while one stands by you) */
+  (V.litOf = V.litOf || []).push((r) => { if (!/^rdw:/.test(r.key)) return null; let b = null, bd = 4.5; for (const T of LINES.values()) for (const c of T.cars) { if (!c.g.visible) continue; const d = Math.hypot(c.g.position.x - r.x, c.g.position.z - r.y * .8); if (d < bd) { bd = d; b = c; } } return b ? V.nodeThing('tram:' + b.i, b.g, { small: false, big: true }) : null; });
   const now = V.rideTime = () => { try { if (V.rideClock) return V.rideClock(); if (typeof _gdNow === 'function') return _gdNow() / 1000; } catch (e) { /* its own */ } return Date.now() / 1000; };
   /* ---------- the way: two tracks beside one line, eased round the corners, a crossover at either end ---------- */
   /* twice as fast as you run, as fast round a bend as people can stand it, a short stop, a longer one at the ends */

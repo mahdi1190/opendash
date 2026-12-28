@@ -115,7 +115,7 @@ function _gbeaMilk(b) {
   const p = _gbea.pos.get(b.id), now = performance.now(), s = Math.sin(p.yaw), c = Math.cos(p.yaw), side = (_gw.px - p.x) * c - (_gw.py - p.y) * .8 * s > 0 ? 1 : -1, back = -b.K.half * .32, off = b.K.r + .3;
   const x = p.x + s * back + c * side * off, y = p.y + (c * back - s * side * off) / .8, px = p.x + s * back + c * side * b.K.r * .75, py = p.y + (c * back - s * side * b.K.r * .75) / .8;
   _gbea.milk = { b, t0: now + GBEA.lead, last: 0, n: 0, good: 0, fill: 0, x, y, px, py, side, bad: 0, hit: 0, q: 0 }; try { if (_gwFree(x, y)) { _gw.px = x; _gw.py = y; } Vale3D.face('me', px, py, 60); } catch (e) { /* from here then */ }
-  { const a = Math.atan2(x - px, (y - py) * .8) - side * 1.05; try { Vale3D.camSet({ yaw: a, pitch: .34 }); } catch (e) { /* the view as it is */ } } _gbeaPin(b, 60000, 'milk'); gardenGrowDo('beastmilk', 900, { x: p.x, y: p.y, id: b.id }); gardenSfx('pail'); if (!_gdG().seen['fa.how']) { _gdG().seen['fa.how'] = 1; _gbeaSay('Press E each time the ring meets the pail.', 'droplet'); } return true;
+  { const a = Math.atan2(x - px, (y - py) * .8) - side * 1.05; try { Vale3D.camSet({ yaw: a, pitch: .34 }); } catch (e) { /* the view as it is */ } } _gbeaPin(b, 60000, 'milk'); gardenGrowDo('beastmilk', 900, { x: p.x, y: p.y, id: b.id }); gardenSfx('pail'); if (!_gdG().seen['fa.how']) { _gdG().seen['fa.how'] = 1; _gbeaSay('Click each time the ring meets the pail.', 'droplet'); } return true;
 }
 /** How far the ring is from closing: 1 open .. 0 shut, and past it. */
 function gardenBeastBeat(now) { const M = _gbea.milk; if (!M) return null; const u = ((now || performance.now()) - M.t0) / GBEA.beat; return u < -1 ? 1 : 1 - (u - Math.floor(u)); }

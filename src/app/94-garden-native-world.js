@@ -1507,6 +1507,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
+      gardenCrouchFrame();
       if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       if (typeof gardenRestKeys === 'function' && gardenRestKeys(dt)) { _gw.spd = 0; _gw.glide = null; _gw.moving = false; _gw.path = []; return; }   // (sat on something: along it, or up: 94-garden-zz-7rest.js)
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
@@ -1519,7 +1520,7 @@ window.GardenNativeWorld = (function () {
         _gw.path = []; _gw.then = null; _gw.netting = null; _gw.hold = null;
         { const g = gardenKeyPx(); ux = g[0]; uy = g[1]; }   // (as the picture lies: 94-garden-zz-7cam.js)
         if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt);   // a turning circle, not a snap (94-garden-zz-6move.js)
-        _gw.sneak = keys.has('creep'); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
+        _gw.sneak = keys.has('creep') || gardenCrouched(); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
         _gw.glide = { ux, uy };   // (move360) let go and you carry on a hair's step as you slow, the way you were going
       } else if (!pushed && !casting && _gw.hold && _gw.hold.steer) {
         _gw.glide = null;
@@ -1547,6 +1548,7 @@ window.GardenNativeWorld = (function () {
       }
       // (round 2) the gait chosen, for the legs and for friends: slow ground no longer turns a run into a walk. (n-move) A run is a run from its
       // first step: the legs broke into it only once the pace passed a walk, a tenth of a second of walking legs every time Shift went down
+      if (want && gardenCrouched()) { want = Math.min(want, GW_SPEED.sneak); running = false; _gw.sneak = true; }
       if (want) _gw.gait = _gw.sneak ? 'c' : running ? 'r' : 'w';
       if (want && typeof gardenPlayWalk === 'function') want *= gardenPlayWalk();
       // (the winter drop) the ground's own feel (94-garden-zz-8winter-1ice.js gardenGroundFeel): on ice in skates the keys and a held pointer push off

@@ -3,7 +3,7 @@
    thing, the doorstep, the tumbler, chimes, letters, the work bed) registers itself here with p1Feature({...}), from its own file, and
    the shared files call only these dispatchers (each one small, guarded hook: see the plan's section 3):
 
-     gardenP1ActRows(px, py)         E prompts (94-garden-zz-7act-1core.js): each feature's rows(px, py, out); rows bring their own `run`
+     gardenP1ActRows(px, py)         what a click does (94-garden-zz-7act-1core.js): each feature's rows(px, py, out); rows bring their own `run`
      gardenP1Wire()                  the snapshot's `p1` (94-garden-1core.js): each feature's wire(o), then gardenP1Clean
      gardenP1HostIntent(ev, put, g, m) / gardenP1VisitDone(b, P) / gardenP1DiaryWhat(e, n, who)   live play: intent `p1`, by its `item`
      gardenP1Facts()                 ribbons' facts         gardenP1Shelf(left, right, m)   the Field Journal's keepsakes

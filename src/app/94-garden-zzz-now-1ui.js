@@ -6,7 +6,7 @@
    The goal is a marker in the picture where it is, or at the picture's edge on the side it lies. It goes when you are there; with friends about, when all of you are.
    "Walk me there" finds the quickest way with everything that runs, and sets off (94-garden-zz-9townmap-2way.js). Your own keys take over at any time.
    ============================================================ */
-const _nowU = { on: false, el: null, btn: null, bar: null, busy: '', key: '', had: null, mk: null, x: null, y: null, wait: '' };
+const _nowU = { on: false, el: null, btn: null, busy: '', key: '', had: null, mk: null, x: null, y: null, wait: '' };
 const NOW_GOAL = 'pn.goal';
 function nowGoal() { try { const v = typeof foGet === 'function' && foGet(NOW_GOAL); return v ? { x: v.x / 100, y: v.y / 100, n: v.n || 'Here', b: v.b || '' } : null; } catch (e) { return null; } }
 function nowGoalSet(x, y, words) { const r = foEdit([[NOW_GOAL, { x: Math.round(x * 100), y: Math.round(y * 100), n: foText(String(words || ''), 24), i: 'users', d: _gdToday(), b: foMe() }]], { label: 'the goal', sure: true, noUndo: true }); if (!r.ok) gardenToast(r.msg, { icon: 'flag' }); else { try { gardenSfx('place'); } catch (e) { /* quiet */ } _nowPaint(true); } return r.ok; }
@@ -20,7 +20,7 @@ function nowOpen(on) {
   if (_nowU.btn) _nowU.btn.setAttribute('aria-expanded', String(_nowU.on)); return true;
 }
 function _nowPaint(force) {
-  const box = _ghBox(); if (!box) return; _nowBtn(box); if (!_nowU.on) return; let el = _nowU.el; if (!el || el.parentNode !== box) { if (el) el.remove(); el = _nowU.el = document.createElement('section'); el.className = 'nw'; el.tabIndex = -1; el.setAttribute('aria-label', 'What now?'); el.addEventListener('click', _nowClick); el.addEventListener('keydown', _nowKey); for (const t of ['pointerdown', 'wheel', 'dblclick']) el.addEventListener(t, ev => ev.stopPropagation(), { passive: true }); box.appendChild(el); }
+  const box = _ghBox(); if (!box) return; gardenHudLine(box); if (!_nowU.on) return; let el = _nowU.el; if (!el || el.parentNode !== box) { if (el) el.remove(); el = _nowU.el = document.createElement('section'); el.className = 'nw'; el.tabIndex = -1; el.setAttribute('aria-label', 'What now?'); el.addEventListener('click', _nowClick); el.addEventListener('keydown', _nowKey); for (const t of ['pointerdown', 'wheel', 'dblclick']) el.addEventListener(t, ev => ev.stopPropagation(), { passive: true }); box.appendChild(el); }
   const L = nowIdeas(6), G = nowGoal(), F = gardenMapFriends(), key = L.map(q => q.k + (q.far / 12 | 0)).join() + '|' + (G ? G.n + G.b : '') + '|' + F.length + '|' + _nowU.busy; el.hidden = false; if (!force && key === _nowU.key) return; _nowU.key = key; _nowU.L = L; const at = el.contains(document.activeElement) && document.activeElement.dataset ? document.activeElement.dataset.f : '';
   const far = (q) => q.x == null ? '' : q.far < 6 ? 'right here' : gardenMapTime(q.far * 1.3 / GTM_FEET);
   el.innerHTML = `<header><h2>What now?</h2><button type="button" data-f="x" data-do="close" aria-label="Close">${icon('x')}</button></header>`
@@ -43,17 +43,7 @@ function _nowClick(ev) {
 function _nowKey(ev) {
   const k = ev.key; ev.stopPropagation(); if (ev.ctrlKey || ev.metaKey || ev.altKey) return; if (k === 'Escape' || k === 'n' || k === 'N') { ev.preventDefault(); nowOpen(false); return; } const B = [..._nowU.el.querySelectorAll('.nw-go, .nw-more')], i = B.indexOf(document.activeElement); if (k === 'ArrowDown' || k === 'ArrowUp') { ev.preventDefault(); const t = B[Math.max(0, Math.min(B.length - 1, (i < 0 ? 0 : i + (k === 'ArrowDown' ? 1 : -1))))]; if (t) t.focus(); }
 }
-/** Two small buttons beside your coins: What now? and the sound, which is off until you want it. */
-function _nowBtn(box) {
-  const hud = box.querySelector(':scope > .gd-hud'); let el = _nowU.bar; if (!hud) { if (el) el.hidden = true; return; }
-  if (!el || el.parentNode !== box) {
-    if (el) el.remove(); el = _nowU.bar = document.createElement('div'); el.className = 'nw-bar'; el.innerHTML = `<button type="button" class="nw-open" aria-expanded="false" aria-label="What now? (N)">${icon('compass')}<span>What now?</span></button><button type="button" class="nw-snd"></button>`; for (const t of ['pointerdown', 'dblclick']) el.addEventListener(t, ev => ev.stopPropagation());
-    _nowU.btn = el.firstChild; _nowU.btn.addEventListener('click', ev => { ev.stopPropagation(); nowOpen(); }); el.lastChild.addEventListener('click', ev => { ev.stopPropagation(); _nowSound(!_gsPrefs().on); }); box.appendChild(el); _nowU.snd = null;
-  }
-  const on = _gsPrefs().on; if (_nowU.snd !== on) { _nowU.snd = on; const b = el.lastChild; b.innerHTML = icon(on ? 'volume-2' : 'volume-x'); b.setAttribute('aria-label', on ? 'Turn the sound off' : 'Turn the sound on'); b.title = on ? 'Sound is on' : 'Sound is off'; b.classList.toggle('is-off', !on); }
-  const x = hud.offsetLeft + (hud.querySelector('.gd-hud-summary') || hud).offsetWidth + 12; el.hidden = hud.hidden || !hud.offsetWidth; if (_nowU.bx !== x) { _nowU.bx = x; el.style.left = x + 'px'; }
-}
-function _nowSound(on) { _gsSet({ sounds: on }); if (on) { _gsArm(); setTimeout(() => gardenSfx('cheer'), 60); } else _gsSleep(); const box = _ghBox(); if (box) _nowBtn(box); }
+function _nowSound(on) { _gsSet({ sounds: on }); if (on) { _gsArm(); setTimeout(() => gardenSfx('cheer'), 60); } else _gsSleep(); _gh.menu = ''; const box = _ghBox(); if (box) _ghMenu(box, gardenHere()); }
 
 /* ---------- the marker ---------- */
 function _nowMark(host, w, h) {
@@ -72,7 +62,7 @@ function _nowTick() {
   if (was && !G && _nowFar(was.x, was.y) < 16) { try { gardenSfx('chime'); } catch (e) { /* quiet */ } gardenToast(`Here ${gardenMapFriends().length ? 'we' : 'you'} are: ${was.n}.`, { icon: 'flag' }); }
   if (G && (!was || was.x !== G.x || was.y !== G.y) && G.b !== foMe()) { try { gardenSfx('chime'); } catch (e) { /* quiet */ } gardenToast(`Your friend says: ${G.n}. Follow the flag.`, { icon: 'flag', timeout: 7000 }); }
   if (G && _gw.px < GARDEN_WORLD.cols && _nowFar(G.x, G.y) < 4) { const late = gardenMapFriends().filter(f => Math.hypot(f.x - G.x, (f.y - G.y) * .8) > 16); if (!late.length) nowGoalEnd(); else _nowU.wait = `waiting for ${late[0].name}`; }
-  if (_gmG().prefs.sounds === undefined && !_nowU.asked && gardenFirstStep() !== 'meet' && (_nowU.t = (_nowU.t || 0) + 1) > 30) { _nowU.asked = true; gardenMessage('The vale has music and a voice of its own. Sound is off.', { icon: 'volume-x', ms: 12000, action: { label: 'Turn it on', run: () => _nowSound(true) } }); }
+  if (_gmG().prefs.sounds === undefined && !_nowU.asked && gardenFirstStep() !== 'meet' && (_nowU.t = (_nowU.t || 0) + 1) > 30) { _nowU.asked = true; gardenMessage('The vale has its own music. Sound is off.', { icon: 'volume-x', ms: 12000, action: { label: 'Turn it on', run: () => _nowSound(true) } }); }
   const box = _ghBox(); if (box) { if (_nowU.on && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.bag)) nowOpen(false); _nowPaint(); }
 }
 setInterval(() => { try { _nowTick(); } catch (e) { if (!_nowU.bad) { _nowU.bad = 1; console.error('[what now]', e); } } }, 500);
