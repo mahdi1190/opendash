@@ -32,9 +32,9 @@ function _wfCores() {
   return C.at;
 }
 /** The nearest thing within r of a closed outline: distance (under 0 inside it) and the way out. */
-function _wfPoly(P, x, z, r, G, it) {
+function _wfPoly(P, x, z, r, G, it, more) {
   let on = false, bd = 1e9, bx = 0, bz = 0; for (let i = 0, n = P.length, j = n - 1; i < n; j = i++) { const a = P[j], b = P[i], ex = b[0] - a[0], ez = b[1] - a[1], l = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / l)), px = a[0] + ex * t, pz = a[1] + ez * t, d = (x - px) ** 2 + (z - pz) ** 2; if (d < bd) { bd = d; bx = px; bz = pz; } if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) on = !on; }
-  const d = Math.sqrt(bd), D = on ? -d : d; if (D >= r || D >= G.d) return; G.d = D; G.x = bx; G.z = bz; G.nx = d > 1e-6 ? (x - bx) / D : 1; G.nz = d > 1e-6 ? (z - bz) / D : 0; G.it = it;
+  const d = Math.sqrt(bd), S = on ? -d : d, D = S - (more || 0); if (D >= r || D >= G.d) return; G.d = D; G.x = bx; G.z = bz; G.nx = d > 1e-6 ? (x - bx) / S : 1; G.nz = d > 1e-6 ? (z - bz) / S : 0; G.it = it;
 }
 function _wfBox(b, x, z, r, G, it) {
   const dx = x - b.x, dz = z - b.z; if (b.round) { const l = Math.hypot(dx, dz) || 1e-6, R = Math.max(b.hx, b.hz), d = l - R; if (d < r && d < G.d) { G.d = d; G.nx = dx / l; G.nz = dz / l; G.x = b.x + G.nx * R; G.z = b.z + G.nz * R; G.it = it; } return; }
@@ -50,7 +50,7 @@ function _wfSeen(b) {
 }
 function _wfNear(x, z, h, r) {
   const G = _wf.got, W = GARDEN_WORLD, y = z / .8; G.d = 9; G.it = null; const S = window.Vale3D.solid, t = S.touch(x, z, h, r); const all = !S.sure; /* (something here is not sorted yet: what is known, and every box of the list with it, so nothing is ever open for a moment) */ if (t) { G.d = t.d; G.nx = t.nx; G.nz = t.nz; G.x = t.x; G.z = t.z; G.it = t.it; }
-  for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) _wfPoly(o.p, x, z, r, G, o.it);
+  for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) _wfPoly(o.p, x, z, r, G, o.it, all ? WF.core : 0);   /* (a front that is not sorted yet: the whole outline of the house) */
   const l = _m6Data().at[0][Math.floor(y) * W.cols + Math.floor(x)]; if (l) for (const b of l) if (all || b.kind !== 'wall-drawn' && !b.shape && !_wfSeen(b)) _wfBox(b, x, z, r, G, b.it9 || (b.it9 = { key: 'body:' + (b.id || b.kind), kind: b.kind, model: b.kind, body: b }));
   const O = _gw.solids; if (O && O.list.length) { const ix = O.ixN === O.at.size ? O.ix : _gwSolidIx(O), cx = Math.floor(x), cy = Math.floor(y); for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const q of ix[j * W.cols + i] || []) { if (!q.trunk9) { const tree = /^tree trunk/.test(q.src || ''); q.trunk9 = { on: tree, b: { x: (q.x0 + q.x1) / 2, z: (q.y0 + q.y1) * .4, hx: Math.min(q.x1 - q.x0, .5) / 2, hz: 0, round: true }, it: { key: 'own:' + (q.src || ''), kind: 'tree' } }; } if (q.trunk9.on) _wfBox(q.trunk9.b, x, z, r, G, q.trunk9.it); } }   /* (what you have placed stops you by its own model; a tree you planted by its trunk) */
   return G;
