@@ -6,7 +6,7 @@
      gardenRtcEvent(ev)     ev.e: start, offer, answer, more, env, close, fast, road (from 94-garden-live-1core.js gardenLiveOnEvent)
      gardenRtcFast(f)       may walks go often? With no f: to anybody here
      gardenRtcInfo()        [{f, open, rtt}], for checks
-     gardenRoad(f)          {on, ms, st, why, text}: the road to them and how long a word takes, for the little sign (gardenRoadSign)
+     gardenRoad(f)          {on, st, ms, text, note}: the road to them and how long a word takes, for the sign (94-garden-live-8sync.js _glyPaint)
    Two channels: r keeps order and loses nothing; u is for the steps of a walk, where only the newest matters.
    The offer goes at once and the addresses follow as they are found ("more", to a friend whose app takes them: ev.v 2); an older one gets one
    message with all of them. A channel that goes quiet, or a network that changed, gets a new way there (ICE restart) without being closed.
@@ -15,12 +15,40 @@ const _GLPTP = Object.freeze({ gatherMs: 2500, afterMs: 600, moreMs: 60, moreMax
 const _glptp = { by: new Map(), fast: new Set(), road: new Map() };   // friend id -> the channel to them; road: what the server last said of it
 function gardenRtcFast(f) { return f === undefined ? _glptp.fast.size > 0 : _glptp.fast.has(f); }
 function gardenRtcInfo() { return [..._glptp.by.values()].map(C => ({ f: C.f, open: C.open, rtt: C.rtt })); }
+/** The road to a friend (with no f: the slowest of everybody's here): {f, on, st, ms, text, note}, or null when nobody is here. ms is there and back. */
+function gardenRoad(f) {
+  const who = f ? [f] : _gll.role === 'visit' ? [_glv.fid] : [...new Set([..._gll.actors.values()].map(A => A.f).filter(Boolean))];
+  let out = null;
+  for (const id of who) {
+    const R = _glptp.road.get(id) || {}, C = _glptp.by.get(id), on = !!(R.on || R.direct), first = String((typeof _gscFirst === 'function' && _gscFirst(id)) || 'your friend');
+    const ms = R.on ? (C && C.rtt) || 0 : R.direct ? 0 : R.relay || (_gll.role === 'visit' && typeof _ow !== 'undefined' && _ow.known && _ow.rtt) || 0;
+    const q = { f: id, on, st: R.st || 'idle', ms: ms < 100 ? Math.round(ms) : Math.round(ms / 10) * 10, note: on ? 'Your two computers talk straight to each other.' : gardenRoadWhy(R, first) };
+    q.text = (on ? 'Direct' : 'Through the relay') + (q.ms ? ', ' + q.ms + ' ms' : '');
+    if (!out || (out.on && !q.on) || (out.on === q.on && q.ms > out.ms)) out = q;
+  }
+  return out;
+}
+/** Why it is not direct, for a person: from the kinds of addresses each side had. */
+function gardenRoadWhy(R, first) {
+  const w = String(R.why || ''), m = /me ([a-z0-9+ ]+), they ([a-z0-9+ ]+), came to ([a-z]+)/.exec(w), net = (s) => /net[46]/.test(s);
+  if (!R.able) return `Everything goes through the relay. A direct connection needs “Connect directly” switched on for both of you (Settings, Friends) and an up-to-date Freeflo at ${first}’s.`;
+  if (R.st === 'try' && !w) return 'Looking for a direct way…';
+  if (/this browser cannot/.test(w)) return 'This browser cannot make direct connections. Everything goes through the relay.';
+  if (!m) return w ? 'The direct connection did not answer in time. Everything goes through the relay, and it is tried again by itself.' : 'Everything goes through the relay for now.';
+  if (!net(m[1])) return 'This computer could not find its way out for a direct connection: a VPN, a firewall or a work network may be in the way.';
+  if (m[2] === 'no answer') return `${first}’s computer did not answer in time. It is tried again by itself.`;
+  if (!net(m[2])) return `${first}’s computer could not find its way out for a direct connection: a VPN, a firewall or a work or phone network there may be in the way.`;
+  if (/^was open/.test(w)) return 'The direct connection was lost. It is tried again by itself.';
+  return `The two routers did not let each other in. A phone’s hotspot, a VPN or a strict router on either side does that. It is tried again by itself.`;
+}
+/** "Try again": now, whatever went before. */
+function gardenRoadAgain() { const f = _gll.role === 'visit' ? [_glv.fid] : [...new Set([..._gll.actors.values()].map(A => A.f).filter(Boolean))]; for (const id of f) if (id && !_glptp.by.has(id)) _glptpSay({ f: id, i: '' }, 'again').catch(() => {}); }
 function _glptpSay(C, e, more) { return _gllApi('/api/garden-live/rtc', { tab: _GLL_TAB, e, f: C.f, i: C.i, ...(more || {}) }); }
 
 function gardenRtcEvent(ev) {
   if (ev.tab && ev.tab !== _GLL_TAB) return;   // (another tab's)
   if (ev.e === 'fast') { if (ev.on) _glptp.fast.add(ev.f); else _glptp.fast.delete(ev.f); return; }
-  if (ev.e === 'road') { _glptp.road.set(ev.f, ev); if (typeof gardenRoadSign === 'function') gardenRoadSign(); return; }
+  if (ev.e === 'road') { _glptp.road.set(ev.f, ev); if (typeof _glyPaint === 'function') _glyPaint(true); return; }
   const C = _glptp.by.get(ev.f);
   if (ev.e === 'env') { if (C && C.i === ev.i) _glptpOut(C, ev); return; }
   if (ev.e === 'close') { if (C && (!ev.i || C.i === ev.i)) { if (!C.open) _glptpSay(C, 'down', { why: _glptpWhy(C) }).catch(() => {}); _glptpClose(C); } return; }   // (their side gave up first: what this one saw is worth keeping)

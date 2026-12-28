@@ -153,7 +153,7 @@ function _glvWalked(pt) {
 function _glvGoSend(x, y) {
   const gap = gardenRtcFast(_glv.fid) ? GL_WALK_GAP.fast : _glv.mode === 'thin' ? GL_WALK_GAP.thin : GL_WALK_GAP.normal, t = Date.now();   // clock-ok: spacing messages
   clearTimeout(_glv.goT);
-  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; const n = tell.kw && gardenRtcFast(_glv.fid) ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
+  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; const n = tell.kw ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
   if (t - _glv.goAt >= gap) go(); else _glv.goT = setTimeout(go, gap - (t - _glv.goAt));
 }
 /** Keys and holding have no destination: where you are is sent as you go (GL_KEY_WALK), and once more when you stop. Nothing while you stand still. */
