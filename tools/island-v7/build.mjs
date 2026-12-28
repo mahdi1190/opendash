@@ -1,6 +1,7 @@
 // From the plan to the map: land, then everything on it, then the other floors, then what the feet may do. Returns one object; writes nothing.
 import * as P from './plan.mjs'; import * as T from './things.mjs'; import * as Y from './layers.mjs';
 import { buildLand } from './land.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { ROUTES, tramAt, railAt, cableAt, tramStopAt } from './routes.mjs'; import { KINDS, kindOf } from './kinds.mjs';
+import { Tidy } from './tidy.mjs'; import { ACTS, SOLIDS, WALLS } from './acts.mjs';
 import { Place, GAP, ZS, boxOf, parted, localTo, turnTo, inBox, frontOf } from './place.mjs';
 import { Grid, clamp, lerp, sstep, rng, noise, fbm, smooth, nearLine, inPoly, lenOf, alongLine } from './raster.mjs';
 const N = P.SIZE.cols, SG = N * 2, SG2 = SG * SG;
@@ -34,6 +35,8 @@ export function buildMap(V5, V6) {
   S.src = 'line'; for (const [kind, L, o] of T.LINES) S.line(kind, L, o); for (const c of COUNTRY) for (const [kind, L, o = {}] of c.LINES || []) S.line(kind, L.map(([x, z]) => [x, z / ZS]), { ...o, ...(o.gaps ? { gaps: o.gaps.map(([x, z, r]) => [x, z / ZS, r]) } : {}) }); say('lines');
   S.src = 'wood'; woods(D, S); shoreReeds(D, S); say('woods');
   settle(D, S); say('settle');
+  /* every thing against the rule of its kind (where.mjs): mended or taken away; the gardens keep their ground */
+  const tidied = process.env.V7_UNTIDY ? null : new Tidy({ D, S }, emitCity(D).city, { acts: ACTS, solids: SOLIDS, walls: WALLS, fixed: new Set([...V5.static.map(p => p.id), ...T.STORY.map(s => s[2]).filter(a => typeof a === 'string'), ...links.map(l => l.row && l.row.id).filter(Boolean), ...Array.from({ length: 19 }, (_, i) => 'lane-lamp-' + (i + 1)), ...T.CITY.filter(r => !/^p-/.test(r[0])).map(r => r[0]), ...T.NAMED.map(r => r[0])]) }).run(); if (tidied) console.log('tidied: ' + Object.entries(tidied.n).map(([k, v]) => k + ' ' + v).join(', ')); say('tidy');
   unseal(D, S, links, over, plots); say('unseal');
   const under = [];
   let feet = walking(D, S, links, under, over, plots); say('feet');
@@ -43,7 +46,7 @@ export function buildMap(V5, V6) {
   const levels = P.MERE.levels.map((v, i) => { const blk = i ? mereBlock(D, i) : D.block, w = walking(D, S, links, under, over, plots, blk); if (!i) feet = w; return w; }); say('levels');
   // a small thing set where nobody can stand before it goes: it would only be a bench behind a cliff
   { const m = sheetGrid; for (const q of S.keeps) if (!q.layer) { const row = S.rows.find(r => r.box && (r.id || r.kind) === q.of && Math.hypot(r.box.x - q.box.x, r.box.z - q.box.z) < 4); if (row && row.k.cat !== 'prop' && row.k.cat !== 'site' || !row || row.id) continue; let ok = 0; for (const [x, y] of S.pts(q.box, .4)) if (feet.seen[0][m.idx(x, y)]) ok = 1; if (!ok) S.rows.splice(S.rows.indexOf(row), 1), q.gone = 1; } S.keeps = S.keeps.filter(q => !q.gone); }
-  return { D, S, links, under, over, plots, feet, levels, zoneAt };
+  return { D, S, links, under, over, plots, feet, levels, zoneAt, tidied };
 }
 /** Street things are set by rule, so one may shut a gap (a bin in a maze, a chain across a ridge): whatever closes off ground that is open without it goes again. */
 function unseal(D, S, links, over, plots) { const all = S.rows, g = sheetGrid, walk = rows => { const n = S.lost.length; S.rows = rows; const w = walking(D, S, links, [], over, plots); S.rows = all; S.lost.length = n; return w; }, A = walk(all.filter(r => r.run !== 'street')).seen[0], gone = new Set();
