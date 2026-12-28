@@ -374,18 +374,22 @@ function _vscSend(step, S) {
     const st = S.R.stage; gardenLiveFx('mo', step === 'play' ? 'play' : 'skip', { i: S.id, x: Math.max(0, Math.min(GARDEN_WORLD.cols - 1, Math.floor(st.x))), y: Math.max(0, Math.min(GARDEN_WORLD.rows - 1, Math.floor(st.y))), tt: Math.min(999, Math.round((performance.now() - S.t0) / 1000)) });
   } catch (e) { /* only a message */ }
 }
-function gardenSceneGuestEvent(ev) {
+function gardenSceneGuestEvent(ev, came) {
   if (!ev || ev.c !== 'mo') return;
-  if (ev.e === 'skip') { if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
+  if (ev.e === 'skip') { _vsc.far = null; if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
   if (ev.e !== 'play' || _vsc.G || _vsc.S) return;
   const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public && !tahLinked() || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk; 4.1: every moment is for whoever is there, its words come with the talk: 94-garden-zz-together-1core.js)
   const stage = { x: ev.x + 0.5, y: ev.y + 0.5 };
-  if (Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > (tahLinked() && window.Vale3D && Vale3D.momentSet && Vale3D.playing ? 60 : 24)) return;   // (too far off to see it: nothing to play. In 3D the picture goes there)
+  const deep = tahLinked() && window.Vale3D && Vale3D.momentSet && Vale3D.playing;
+  if (!came && Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > (deep ? 60 : 24)) {   // (too far off to see it. In 3D the picture goes there: farther than a street or two it asks first, so nobody is taken from what they are doing)
+    if (deep && !(_vsc.far && _vsc.far.i === ev.i)) { const at = performance.now(); _vsc.far = ev; gardenToast(`${sc.name}: your friend is watching it`, { icon: 'eye', timeout: 9000, action: { label: 'Watch it too', run: () => { const late = (performance.now() - at) / 1000; if (_vsc.far === ev && late < 150) gardenSceneGuestEvent(Object.assign({}, ev, { tt: (Number(ev.tt) || 0) + late }), true); else gardenToast('It is over. It is in the journal, under Moments', { icon: 'eye' }); } } }); }
+    return;
+  }
   const R = { sc, names: new Map([['stage', { x: stage.x, y: stage.y, w: 6, h: 2.6 }], ['you', { x: _gw.px, y: _gw.py, fig: 1 }]]), marks: new Map(), actors: new Map(), crowd: [], stage, baseH: (_gw.cam && _gw.cam.h) || 420, ar: 1.6 };
   const G = _vsc.G = { id: ev.i, sc, R, t0: performance.now() - (Number(ev.tt) || 0) * 1000, k: -1, lines: (sc.lines || []).slice(), nextT: 0 };
   _vscKeys(); _vscUi(true, sc.name); _vscCamTo(['stage', 'you'], 1.4);
   G.nextT = performance.now() + 2600;
-  if (_vsc.told && performance.now() - _vsc.told.at < 1500) gardenSceneShotIn(_vsc.told.c);   // (its picture came a moment before it did)
+  if (_vsc.told && (came || performance.now() - _vsc.told.at < 1500)) gardenSceneShotIn(_vsc.told.c);   // (its picture came a moment before it did)
 }
 function _vscGuestFrame() {
   const G = _vsc.G; if (!G) return;
