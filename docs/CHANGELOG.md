@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.3] - 2026-12-28
+
+### Fixed
+- **Things are solid.** Shops, stalls, walls, railings, trees, boards, small stones and ropes stop you where you see them, also in the first moments after you arrive somewhere, when you could still run through them.
+- **People are solid too.** You slide past townspeople and friends instead of walking through them, and nobody can shut you in: you are let out after a moment.
+- **Bridges and flights of steps** stop you at the side and let you on at the ends.
+- **Things in the way.** Snowmen, snow walls and what is found or set out in the street stop you, and townspeople and pets walk round what stands there.
+
 ## [4.2.2] - 2026-12-28
 
 ### Fixed

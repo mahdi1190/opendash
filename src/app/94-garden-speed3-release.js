@@ -1,21 +1,13 @@
 /* ============================================================
-   SPEED3: LEAVING THE GARDEN LETS GO OF IT.
-   GardenNative.destroy (94-garden-native-runtime.js) destroys the garden's Phaser game as you leave, but module state kept
-   references into the dead scene: the painters' kept layers, the pool of capture textures, the tunnels' stage, the soft-light
-   definitions, the walker's figure, the fish school's layer. Any one of them held the whole dead scene, its pictures and
-   canvases (about 90 MB) until the garden was opened again (the heap was 33 MB before the first visit and 118 MB after it).
-   gardenNativeRelease(scene) runs as the game goes: each holder lets go of what belongs to that scene. Each painter still checks
-   for a new scene when it paints, as before, so the garden is drawn just as it was.
+   LEAVING THE GARDEN LETS GO OF IT.
+   GardenNative.destroy (94-garden-game-2loop.js) ends the garden's stage as you leave, but lists that live on between visits kept
+   things of the dead stage: the walker's figure, the fish school's layer, the tunnels' stage, the sprites. Any one of them held all of
+   it until the garden was opened again. gardenNativeRelease(scene) runs as the stage goes: each holder lets go of what belongs to it.
    ============================================================ */
 function gardenNativeRelease(scene) {
   if (!scene) return;
   const step = (what, fn) => { try { fn(); } catch (e) { console.error('[garden] letting go of ' + what, e); } };
   const ofScene = n => !!n && typeof n === 'object' && n.scene === scene;
-  // the painters: each lets go of its own (the kept ground, the vale's held ground, the fells, the shadow layer, the capture pool)
-  if (window.GardenNativeArt && GardenNativeArt.releaseScene) step('the capture pool', () => GardenNativeArt.releaseScene(scene));
-  for (const [what, m] of [['the painted ground', window.GardenNativePainted], ['the vale', window.GardenPaintVale], ['the fells', window.GardenPaintedTerrain], ['the woods', window.GardenPaintWood], ['the shadows', window.GardenPaintGround && GardenPaintGround.cast]]) {
-    if (m && typeof m.release === 'function') step(what, () => m.release(scene));
-  }
   // the tunnels' stage and the pictures baked into it (94-garden-zz-8depth-4inside.js lets them go the same way when it next opens)
   if (typeof _gdi !== 'undefined' && _gdi) step('the tunnels', () => {
     if (_gdi.st && _gdi.st.scene === scene) { _gdiDrop(_gdi.st); _gdi.st = null; }
@@ -23,7 +15,7 @@ function gardenNativeRelease(scene) {
   });
   // the soft-light definitions (94-garden-wonder-1soft.js makes them again for a new root)
   if (typeof _gsg !== 'undefined' && _gsg) step('the soft light', () => { if (ofScene(_gsg.nativeRoot) || ofScene(_gsg.nativeDefs)) { _gsg.nativeRoot = null; _gsg.nativeDefs = null; _gsg.nativeMade = new Set(); _gsg.nativeMarkup = ''; } });
-  // the walker's figure (94-garden-native-world.js sets them again for the next world; everything that reads them checks first)
+  // the walker's figure (94-garden-game-1world.js sets them again for the next world; everything that reads them checks first)
   if (typeof _gw !== 'undefined' && _gw) step('the walker', () => { for (const k of ['node', 'bobEl', 'xr']) if (ofScene(_gw[k])) _gw[k] = null; });
   // the fish school's layer and each fish's drawing (94-garden-fish-6school.js makes new ones when the garden opens: a fish with no node is
   // drawn again, its joints are found again for a new node; its sparkle stays as it was, not found again)
