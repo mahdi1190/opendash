@@ -83,7 +83,7 @@ function _lensDevelop(src, look, frame) {
   return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('No picture')), 'image/jpeg', 0.94));
 }
 /** The place's own name (as the map gives it) and the garden's date. */
-function gardenLensCaption() { let place = ''; try { place = typeof gardenPlaceName === 'function' ? gardenPlaceName(_gw.px, _gw.py) : ''; } catch (e) { place = ''; } const d = Clock.fmtDate ? Clock.fmtDate(typeof _gdNow === 'function' ? _gdNow() : Clock.now(), { day: 'numeric', month: 'long' }) : _gdToday(); return (place || 'Fleetwater Vale') + ', ' + d; }
+function gardenLensCaption() { let place = ''; try { const r = gardenIslandRegionAt(_gw.px, _gw.py); place = r && r.name || ''; } catch (e) { place = ''; } const d = Clock.fmtDate ? Clock.fmtDate(typeof _gdNow === 'function' ? _gdNow() : Clock.now(), { day: 'numeric', month: 'long' }) : _gdToday(); return (place || 'Fleetwater Vale') + ', ' + d; }
 async function gardenLensShoot() {
   if (!_lens.on || _lens.busy) return; const go = _lens.el && _lens.el.querySelector('.gd-lens-go'); _lens.busy = true; if (go) { go.disabled = true; go.lastChild.textContent = 'Developing…'; } _glsFlash();
   try {
