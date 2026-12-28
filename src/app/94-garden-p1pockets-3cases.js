@@ -613,7 +613,7 @@ function _p1muArrive(S, sl, im) {
 function _p1muSparks(s, x, y, n, tint) {
   if (!gardenMotionOn()) return;
   const scene = s.context.scene, key = _p1muPieceKey(scene, 'glow'); if (!key) return;
-  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, d = 18 + Math.random() * 30, im = scene.add.image(x, y, key).setTint(tint).setBlendMode(Phaser.BlendModes.ADD).setScale(.12 + Math.random() * .1).setDepth(9700).setAlpha(.9); s.root.add(im); scene.tweens.add({ targets: im, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * .8, alpha: 0, duration: 520 + Math.random() * 300, onComplete: () => im.destroy() }); }
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, d = 18 + Math.random() * 30, im = scene.add.image(x, y, key).setTint(tint).setBlendMode(1).setScale(.12 + Math.random() * .1).setDepth(9700).setAlpha(.9); s.root.add(im); scene.tweens.add({ targets: im, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * .8, alpha: 0, duration: 520 + Math.random() * 300, onComplete: () => im.destroy() }); }
 }
 /** The Stone Gallery: a skeleton with all its pieces stands up whole on its plinth (its pieces go into it). */
 function _p1muSkelSync(R, S, scene, here) {

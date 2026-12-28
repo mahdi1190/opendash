@@ -65,11 +65,13 @@ V.shot = (o, d, sure) => { // sure: already known to be clear
   if (!now) { CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.to = to; CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) CM.q = Object.assign({}, to); } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
 };
 V.shotEnd = (d) => { CM.want = 0; CM.rate = 1 / Math.max(.05, d || .7); };
+/** You turn or zoom the lens yourself: it is yours at once, whatever picture was being shown. Only a told scene keeps its own. */
+V.lensMine = () => { if (!CM.want || V.cine !== cine || VB.holding() || typeof gardenSceneBusy === 'function' && gardenSceneBusy() || typeof _usp !== 'undefined' && _usp.R) return; VB.lensT = V.t; V.shotEnd(.35); };
 V.shake = (a, d) => { if (VB.calm() || VB.quiet) return; SK.a = Math.max(SK.a * (SK.t > 0 ? SK.t / SK.d : 0), a); SK.t = SK.d = d || .28; };
 
 /* ---------- bodies: driven for a moment, posed for a moment ---------- */
 const frame0 = Actor.prototype.frame;
-Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until) this.s.pose = this._pose.pose; if (this._turnTo) { if (t > this._turnTo.until || this.s.speed > .4) this._turnTo = null; else this.s.yaw = this._turnTo.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
+Actor.prototype.frame = function (dt, t) { const d = this._drive; if (d) Object.assign(this.s, d); if (this._pose && t < this._pose.until && !(this.s.speed > .5 && !d && !this._sea && V.aside(Object.assign(this._as || (this._as = {}), { sp: this.s.speed }), this, this._pose.pose, this.s.pose, this._pose, this._pose.until - t))) this.s.pose = this._pose.pose; if (this._turnTo) { if (t > this._turnTo.until || this.s.speed > .4) this._turnTo = null; else this.s.yaw = this._turnTo.yaw; } const lf = this.s.lift || 0; if (this._lf == null || d || Math.abs(lf - this._lf) > 1.4) this._lf = lf; else if (Math.abs(lf - this._lf) > .002) { this._lf = lerp(this._lf, lf, 1 - Math.exp(-dt * 9)); this.s.lift = this._lf; } frame0.call(this, dt, t); if (this.held.R) holdLevel(this); };
 /** Take a body over: {x, y, yaw, speed, pose, lift}; null gives it back. */
 V.drive = (a, s) => { a = a === 'me' ? LV.me : a; if (a) a._drive = s; };
 V.pose = (a, pose, secs) => { if (a === 'me' || a === LV.me) { V.act(pose, secs); return; } if (a) a._pose = { pose, until: V.t + (secs || 1) }; };

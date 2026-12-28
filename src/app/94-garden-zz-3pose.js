@@ -15,8 +15,6 @@ function _gtgoFilter(filter, svg) {
   if (window.GardenNative && GardenNative.active()) { GardenNative.setPhotoFilter(filter); return; }
   svg = svg || _gw.svg; if (!svg) return;
   if (svg.style.filter !== filter) svg.style.filter = filter;
-  const engine = window.GardenPhaser;
-  if (engine && typeof engine.setPhotoFilter === 'function') engine.setPhotoFilter(svg, filter);
 }
 function _gtgoFrame() {
   const W = GARDEN_WORLD, wpx = W.cols * W.cellW, hpx = W.sky + W.rows * W.cellH, k = GTG_POSE.zooms[_gtgo.z][0], fw = Math.min(GL_SNAP.w * k, wpx), fh = Math.min(GL_SNAP.h * k, hpx), [px, py] = _gwFeet();
