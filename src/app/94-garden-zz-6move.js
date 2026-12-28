@@ -423,14 +423,14 @@ function gartMoveTell() {
   if (typeof _gw !== 'undefined' && _gw.moving) _gmv.tellGait = _gw.sneak ? 'c' : _gw.gait || 'w';
   // (round 3) a click's walk, told as it starts: the gait it will have (chosen once for the way: _gw.clickRun) and the way to its first turn,
   // not the gait and facing of whatever you did before (a click walk told friends 'run', then 'walk')
-  const way = typeof _gw !== 'undefined' && _gw.path && _gw.path.length ? _gw.path[0] : null;
+  const way = typeof _gw !== 'undefined' && _gw.path && _gw.path.length && !gardenFloorOn() ? _gw.path[0] : null;
   if (way) {
     const ddx = way.x - _gw.px, ddy = (way.y - _gw.py) * 1.6;
     const hw = Math.abs(ddx) + Math.abs(ddy) > 0.05 ? _gmvTold(Math.atan2(ddy, ddx) * 180 / Math.PI) : h;
     return { h: hw, g: _gw.sneak ? 'c' : _gw.clickRun ? 'r' : 'w' };
   }
-  const g = _gmv.tellGait || 'w';
-  return { h, g, ...(typeof _gw !== 'undefined' && _gw.moving ? { kw: 1 } : {}) };
+  const g = _gmv.tellGait || 'w', fl = typeof gardenFloorWire === 'function' ? gardenFloorWire() : '';
+  return { h, g, ...(typeof _gw !== 'undefined' && _gw.moving ? { kw: 1 } : {}), ...(fl ? { fl } : {}) };
 }
 /** (move360) A friend's walk message heard: keep the way they face and their gait on their figure (gartMoveActor uses both).
  *  whole: a whole-state message (gl:who, a join, the host's list, the garden snapshot): someone you have only just seen, or seen again after a

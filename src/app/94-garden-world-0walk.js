@@ -889,6 +889,7 @@ function _gwLos(a, b, m) {
  * (slide along the wall), else step sideways a few pixels round the corner that caught the feet. Returns whether they moved.
  */
 function _gwMoveBy(dx, dy) {
+  if (typeof gardenFloorMove === 'function') { const f = gardenFloorMove(dx, dy); if (f != null) return f; }   // (on a tram, a deck, a basket: its own floor and sides, 94-garden-ride-4floor.js)
   if (typeof gardenFeetMove === 'function') { const r = gardenFeetMove(dx, dy); if (r != null) return r; }   // (out of doors: along the models themselves, 94-garden-world-6feet.js)
   // a slow frame's long step: a few short ones when something stands on the way, so nobody is ever on the far side of a wall because the computer was busy
   const far = Math.hypot(dx, dy * .8); if (far > .15 && !_gwLos({ x: _gw.px, y: _gw.py }, { x: _gw.px + dx, y: _gw.py + dy })) { const n = Math.ceil(far / .12); let on = false; for (let i = 0; i < n && _gwStepBy(dx / n, dy / n); i++) on = true; return on; }
@@ -1187,6 +1188,7 @@ function gardenWorldSlide(x, y, dx, dy, r, out) {
 }
 /** The feet are inside something (a plant grew where you stood, a decoration was put down): glide out to the nearest open ground. */
 function _gwPushOut(dt) {
+  if (typeof gardenFloorOn === 'function' && (gardenFloorOn() || _ride.on)) return false;   // (on board: the ground underneath is not yours)
   if (typeof gartActSeatHeld === 'function' && gartActSeatHeld()) return false;   // sat on a bench: the hips are over its footing on purpose (getting up glides you out)
   const real = typeof gardenFeetOn === 'function' && gardenFeetOn() ? gardenFeetOut(dt) : null; if (real) return true;
   if (real === false || _gwFree(_gw.px, _gw.py)) {
@@ -1926,6 +1928,7 @@ function _gwPositionKey() {
 }
 function _gwOutdoorPosition(p) { return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= 0 && p.y >= 0 && p.x < GARDEN_WORLD.cols && p.y < GARDEN_WORLD.rows; }
 function _gwSaveSoon() {
+  if (typeof gardenFloorOn === 'function' && (gardenFloorOn() || _ride.on)) return;   // (on board: you come back to where you got on, not to the middle of the line)
   if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return;
   const key = _gwPositionKey(); if (!key || !_gwOutdoorPosition({ x: _gw.px, y: _gw.py })) return;
   if (GARDEN_WORLD.v >= 3 && typeof gardenWorldReady === 'function' && !gardenWorldReady()) return;

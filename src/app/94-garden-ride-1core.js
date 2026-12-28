@@ -12,10 +12,23 @@
    the game already has for what somebody is doing (gl:dg): a = 'ride', u = 'rd_<ride>_<car>_<seat>_<more>'.
    ============================================================ */
 const _ride = { rides: new Map(), on: null, ct: 0, cv: null, wire: '', near: null, hud: null, hudT: 0, seat: {}, st: {}, t: 0, aside: 0, first: false };
-/** Everybody's seconds: the garden's shared clock, made even (a late word never makes a train jump). */
+/** Everybody's seconds: the garden's shared clock, made even. One time for the whole picture (gardenPicture). It is put right by running a little faster or slower,
+ *  never by a leap and never backwards; and after a picture that took long (the page was busy) it makes up the time in the next second, so nothing on rails jumps ahead. */
 function gardenRideClock() {
-  const now = performance.now(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; const raw = gardenSeconds();   // (the garden's own clock: the host's on a visit, 94-garden-live-8co.js)
-  const dt = Math.max(0, (now - _ride.ct) / 1000); _ride.ct = now; if (_ride.cv == null || dt > 5) return (_ride.cv = raw); _ride.cv += dt; const e = raw - _ride.cv; if (Math.abs(e) > 3) _ride.cv = raw; else _ride.cv += Math.max(-dt * .04, Math.min(dt * .04, e)); return _ride.cv;
+  const now = gardenPicture(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; const raw = gardenSeconds(), dt = Math.max(0, now - _ride.ct); _ride.ct = now; _ride.adv = 0;
+  if (_ride.cv == null || dt > 5) return (_ride.cv = raw); _ride.cd = (_ride.cd || .016) + (Math.min(dt, .5) - (_ride.cd || .016)) * .15; const go = Math.min(dt, Math.max(.1, _ride.cd * 1.4)), e = raw - _ride.cv - go; if (Math.abs(e) > 3) return (_ride.cv = raw);
+  return (_ride.cv += (_ride.adv = go + Math.max(-go * .35, Math.min(go * .35, e * Math.min(1, go * 3)))));
+}
+/** How far that clock went on in this picture: whatever waits (a car behind somebody) waits by this, not by the page's own frame time, or it creeps to and fro where it stands. */
+function gardenRideStep() { gardenRideClock(); return _ride.adv || 0; }
+const _rideW = new Set();
+/** fn(dt): the waiting of things on a line that somebody else runs (the trams), stepped with ours. */
+function gardenRideWaits(fn, on) { if (on) _rideW.add(fn); else _rideW.delete(fn); }
+/** Once in every picture, by whoever comes first (the walk or the 3D world): the clock goes on, whatever waits has waited, whoever stands on a moving floor has been
+ *  carried. Only after this does anybody ask where a thing is. Asked again in the same picture it does nothing. */
+function gardenRidePicture() {
+  gardenRideClock(); if (_ride.pic === _ride.ct) return; _ride.pic = _ride.ct; const dt = _ride.adv || 0; if (typeof _gw === 'undefined') return;
+  if (_ride.rides.size) _rideWatch(dt); for (const f of _rideW) try { f(dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error('[ride]', e); } } if (typeof gardenFloorCarry === 'function') gardenFloorCarry(dt);
 }
 function gardenRideAdd(R) { R.lag = R.lag || Array(R.cars).fill(0); R.hold = Array(R.cars).fill(1); R.seats = R.parts.reduce((a, p) => { p.from = a; return a + p.n; }, 0); _ride.rides.set(R.id, R); return R; }
 function gardenRideDrop(id) { if (_ride.on && _ride.on.R.id === id) _ride.on = null; _ride.rides.delete(id); }
@@ -35,13 +48,15 @@ function coDecides(x, z, r) {
 /** One step of a car's waiting. st: { lag, k (1 rolling, 0 stands) }; want: what k goes to; how: (st, want, dt), the car's own way of braking. */
 function coLag(key, st, mine, want, how, dt) {
   if (!coLinked()) { how(st, want, dt); return want; } const k = 'rl.' + key, r = coGet(k), now = performance.now(); let S = _rlS.get(key);
-  if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
-  if (r && r !== S.r && (!mine || S.fresh)) {
+  const first = !S; if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
+  const heard = !!(r && r !== S.r && (!mine || S.fresh)), lag0 = S.lag; if (heard) {
     const v = /^(\d{1,3}),(\d{1,3}),(\d{1,8})$/.exec(r.v || ''); S.lag = Math.max(0, r.n / 100); S.k = v ? Math.min(1, v[1] / 100) : 1; S.want = v ? Math.min(1, v[2] / 100) : 1; let age = v ? (_rlNow() - v[3]) / 100 : 0; if (age < -5e5) age += 1e6; age = Math.max(0, Math.min(9, age)); for (; age > .001; age -= .05) how(S, S.want, Math.min(.05, age));
   } S.r = r; S.fresh = false;
   if (mine) S.want = want; else if (!r && S.want < 1) S.want = 1; how(S, S.want, dt);   // (whoever held it has gone: it rolls on)
   if (mine) { const busy = S.k < 1 || S.want < 1 || S.lag > .02, step = Math.abs(S.want - S.said) > .07 || (S.want === 1) !== (S.said === 1); if (step && now - S.at > 60 || busy && now - S.at > (S.k < 1 ? 900 : 2500) || !busy && S.busy) { S.at = now; S.said = S.want; coSet(k, Math.round(S.lag * 100), { v: Math.round(S.k * 100) + ',' + Math.round(S.want * 100) + ',' + _rlNow(), ttl: busy ? 7 : 3 }); } S.busy = busy; }
-  const d = S.lag - st.lag; st.lag = Math.abs(d) > 2.5 || Math.abs(d) < .004 ? S.lag : st.lag + d * Math.min(1, dt * 7); st.k = S.k; return S.want;
+  // what is seen runs after what is known: it stands still at most, or goes half as fast again, and changes from one to the other softly. Never back, never a leap
+  const d = S.lag - st.lag, own = Math.max(-1, Math.min(1, S.lag - lag0)) / Math.max(dt, .001); st.k = S.k; if (first || Math.abs(d) > 9 || !(dt > 0)) { st.lag = S.lag; st.r = 0; return S.want; }
+  const go = Math.max(-.5, Math.min(1, (heard ? st.r || 0 : own) + Math.max(-.5, Math.min(.8, d * 1.8)))), was = st.r || 0; st.r = was + Math.max(-dt * 2.6, Math.min(dt * 2.6, go - was)); st.lag = Math.max(0, st.lag + st.r * dt); return S.want;
 }
 coOn('rl', { ok: (t, q) => q.o === 'set' && q.n >= 0 && q.n <= 200000 && /^\d{1,3},\d{1,3},\d{1,8}$/.test(q.v || ''), ready() { _rlS.clear(); }, link() { _rlS.clear(); } });
 /** For somebody who has just come: every car that is late now. */
@@ -60,7 +75,7 @@ function gardenRideWho(R, car) { const M = new Map(); if (typeof _gll !== 'undef
 /** The best free seat: beside a friend who is on already, else the nearest to you in that coach. */
 function _rideFree(R, car, part, x, z, not) {
   const W = gardenRideWho(R, car), S = {}; let b = -1, bd = 1e9; const F = [...W.keys()].map(k => { const q = gardenRideSeat(R, car, k, {}); return q && [q.x, q.z]; }).filter(Boolean);
-  for (let k = 0; k < R.seats; k++) { if (W.has(k) || k === not) continue; const q = gardenRideSeat(R, car, k, S); if (!q) continue; let d = Math.hypot(q.x - x, q.z - z) + (part != null && _ridePart(R, k) !== part ? 5 : 0) + (q.pose === 'hang' ? 1.2 : q.pose === 'stand' ? .6 : 0); for (const f of F) d -= Math.max(0, 3 - Math.hypot(q.x - f[0], q.z - f[1])); if (d < bd) { bd = d; b = k; } } return b;
+  for (let k = 0; k < R.seats; k++) { if (W.has(k) || k === not) continue; const q = gardenRideSeat(R, car, k, S); if (!q || R.floor && q.pose !== 'sit') continue; let d = Math.hypot(q.x - x, q.z - z) + (part != null && _ridePart(R, k) !== part ? 5 : 0) + (q.pose === 'hang' ? 1.2 : q.pose === 'stand' ? .6 : 0); for (const f of F) d -= Math.max(0, 3 - Math.hypot(q.x - f[0], q.z - f[1])); if (d < bd) { bd = d; b = k; } } return b;
 }
 /** How far (x, z) is outside a coach's sides (0: in it), and on which side. */
 function _rideBox(R, car, part, x, z, T, out) { const g = R.place(car, part, T, _ride.seat), P = R.parts[part], dx = x - g.x, dz = z - g.z, c = Math.cos(g.yaw), s = Math.sin(g.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c, ox = Math.abs(lx) - P.hx, oz = Math.abs(lz) - P.hz; out.lx = lx; out.lz = lz; out.ox = ox; out.oz = oz; out.y = g.y; out.c = c; out.s = s; out.d = Math.hypot(Math.max(0, ox), Math.max(0, oz)); return out; }
@@ -74,10 +89,10 @@ const _rideH = (x, z) => { try { return Vale3D.stand(x, z / RIDE_ZS, _rideLayer(
 
 /* ---------- the prompts: one for the thing standing there, one for the time until it comes ---------- */
 function gardenRideRows() {
-  const out = []; if (_ride.on || !_ride.rides.size || !(window.GardenVale3D && GardenVale3D.on())) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, S = {}, B = {}, h = _rideH(x, z);
+  const out = []; if (_ride.on || !_ride.rides.size || !(window.GardenVale3D && GardenVale3D.on())) return out; if (gardenFloorOn()) { const O = gardenFloorOn(), q = gardenFloorSeat(); if (q) out.push({ key: 'rds:' + O.R.id, src: 'rds:' + O.R.id, act: 'way', kind: O.R.kind, words: 'Sit down', name: '', x: _gw.px, y: _gw.py - .4, pri: 2, run: () => gardenRideOn(O.R, O.car, O.part, q.seat) }); return out; } const x = _gw.px, z = _gw.py * RIDE_ZS, S = {}, B = {}, h = _rideH(x, z);
   for (const R of _ride.rides.values()) {
     let best = null; if ((R.layer || 0) !== _rideLayer() || R.shut && R.shut()) continue;
-    for (let c = 0; c < R.cars; c++) { const T = _rideT(R, c), s = R.state(c, T, S); if (!R.open && (s.stop < 0 || s.left < (R.hop || 1) || R.auto && s.stop)) continue; if (R.door) { const d = Math.hypot(R.door.x - x, R.door.z - z); if (d < R.door.r && (!best || s.left > best.left)) best = { d, c, p: 0, left: s.left }; continue; } for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.d < (R.reach || 1.5) && Math.abs(B.y - h) < 2.2 && (!best || B.d < best.d)) best = { d: B.d, c, p }; } }
+    for (let c = 0; c < R.cars && !R.floor; c++) { const T = _rideT(R, c), s = R.state(c, T, S); if (!R.open && (s.stop < 0 || s.left < (R.hop || 1) || R.auto && s.stop)) continue; if (R.door) { const d = Math.hypot(R.door.x - x, R.door.z - z); if (d < R.door.r && (!best || s.left > best.left)) best = { d, c, p: 0, left: s.left }; continue; } for (let p = 0; p < R.parts.length; p++) { _rideBox(R, c, p, x, z, T, B); if (B.d < (R.reach || 1.5) && Math.abs(B.y - h) < 2.2 && (!best || B.d < best.d)) best = { d: B.d, c, p }; } }
     if (best) { const c = best.c, p = best.p; out.push({ key: 'rd:' + R.id, src: 'rd:' + R.id, act: 'way', kind: R.kind, words: R.words ? R.words(c) : 'Get on ' + R.name, name: '', x: _gw.px, y: _gw.py - .4, pri: 2.4, run: () => gardenRideOn(R, c, p) }); continue; }
     for (let i = 0; i < R.stops.length; i++) { const q = R.stops[i]; if (R.open || Math.hypot(q.x - x, q.z - z) > (R.wait || 2.6)) continue; out.push({ key: 'rdw:' + R.id, src: 'rdw:' + R.id, act: 'way', kind: R.kind, words: _rideNext(R, i).words, name: '', x: _gw.px, y: _gw.py - .4, pri: 1.2, note: true, /* only a notice: a boat's oars, a swim, a seat come before it (94-garden-zz-9map6.js) */ run: () => { gardenRideTimes(R, i); return true; } }); break; }
   } return out;
@@ -87,10 +102,10 @@ function gardenRideTimes(R, i) { const seen = new Set([R.stops[i].name, '']), L 
 
 /* ---------- on and off ---------- */
 function gardenRideOn(R, car, part, seat) {
-  if (_ride.on || typeof _lp !== 'undefined' && _lp.r || typeof _m6 !== 'undefined' && _m6.ride || typeof _tops !== 'undefined' && _tops.on) return false; const x = _gw.px, z = _gw.py * RIDE_ZS, k = seat != null ? seat : _rideFree(R, car, part, x, z); if (k < 0) { gardenToast('Every seat is taken.', { icon: 'hand' }); return true; }
+  const FO = R.floor ? gardenFloorOn() : null; if (_ride.on || typeof _lp !== 'undefined' && _lp.r || typeof _m6 !== 'undefined' && _m6.ride || typeof _tops !== 'undefined' && _tops.on) return false; const x = _gw.px, z = _gw.py * RIDE_ZS, k = seat != null ? seat : _rideFree(R, car, part, x, z); if (k < 0) { gardenToast('Every seat is taken.', { icon: 'hand' }); return true; }
   try { if (typeof gartEmoteStop === 'function') gartEmoteStop(); if (_ga.cur && _ga.cur.doing) gartActStop(); } catch (e) { /* stood up */ } _gw.path = []; _gw.then = null; _gw.hold = null; _ga.near = null;
-  const s = R.state(car, _rideT(R, car), {}); _ride.on = { R, car, seat: k, t: 0, from: { x, y: _rideH(x, z), z }, at: s.stop, hop: R.hop || .55, clash: 0, want: !!R.auto, base: { x: _gw.px, y: _gw.py } }; if (R.own && R.own.on) R.own.on(_ride.on); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _gwEnsureLoop(); _rideSay(); gardenRideFrame(0);
-  const G = _gdfG(); if (G && G.seen && !G.seen['rd.first'] && !R.own) { G.seen['rd.first'] = _gdfToday(); try { gardenToast('Look round as you like. E gets you off at the next stop.', { icon: 'smile' }); } catch (e) { /* quiet */ } } return true;
+  const s = R.state(car, _rideT(R, car), {}); _ride.on = { R, car, seat: k, t: 0, from: { x, y: _rideH(x, z), z }, at: s.stop, hop: R.hop || .55, clash: 0, want: !!R.auto, base: { x: _gw.px, y: _gw.py } }; if (FO) { _ride.on.at = FO.at; _ride.on.sat = 1; _ride.on.from.y = gardenFloorY(); _fl.on = null; } if (R.own && R.own.on) R.own.on(_ride.on); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _gwEnsureLoop(); _rideSay(); gardenRideFrame(0);
+  const G = _gdfG(); if (G && G.seen && !G.seen['rd.first'] && !R.own && !R.floor) { G.seen['rd.first'] = _gdfToday(); try { gardenToast('Look round as you like. The button below gets you off at the next stop.', { icon: 'smile' }); } catch (e) { /* quiet */ } } return true;
 }
 /** Where you would step down: beside your own seat, on the side the stop is. */
 function _rideStep(O) {
@@ -98,7 +113,7 @@ function _rideStep(O) {
   const ok = (a, b) => _gwFree(a, b / RIDE_ZS); if (ok(x, z)) return { x, y: z / RIDE_ZS }; const f = _gwNearestFreePt(x, z / RIDE_ZS, 3); if (f && (!q || Math.hypot(f.x - q.x, f.y * RIDE_ZS - q.z) < Math.max(6, P.hz + 4))) return f; return q ? _gwNearestFreePt(q.x, q.z / RIDE_ZS, 6) || O.base : _gwNearestFreePt(x, z / RIDE_ZS, 8) || O.base;
 }
 function gardenRideOff(o) {
-  const O = _ride.on; if (!O || O.leave) return false; const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; O.leave = { t: 0, T: Math.max(.45, Math.min(.9, Math.abs(me.y - _rideH(to.x, to.y * RIDE_ZS)) * .35 + .35)), from: { x: me.x, y: me.y, z: me.z }, to }; if (O.R.own && O.R.own.off) O.R.own.off(O); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _ridePay(O); _rideSay(); _rideHud(); return true;
+  const O = _ride.on; if (!O || O.leave) return false; if (O.R.floor && !(o && o.to)) return gardenFloorRise(O); const to = o && o.to || _rideStep(O), me = _ride.me || { x: _gw.px, y: 0, z: _gw.py * RIDE_ZS }; O.leave = { t: 0, T: Math.max(.45, Math.min(.9, Math.abs(me.y - _rideH(to.x, to.y * RIDE_ZS)) * .35 + .35)), from: { x: me.x, y: me.y, z: me.z }, to }; if (O.R.own && O.R.own.off) O.R.own.off(O); try { gardenSfx('rdstep'); } catch (e) { /* quiet */ } _ridePay(O); _rideSay(); _rideHud(); return true;
 }
 /** A ticket in the album: the first ride on each thing, and a coin or two a day for going somewhere. */
 function _ridePay(O) {
@@ -107,30 +122,31 @@ function _ridePay(O) {
 }
 /** A click, or the button: off here, or off at the next stop (again: stay on after all). */
 function gardenRideKey() {
-  const O = _ride.on; if (!O) return false; if (O.leave) return true; const R = O.R; if (R.own && R.own.key) { R.own.key(O); return true; } const s = R.state(O.car, _rideT(R, O.car), _ride.st2 || (_ride.st2 = {})); if (R.open || s.stop >= 0 && s.left > .3) { gardenRideOff(); return true; } if (R.auto) return true; O.want = !O.want; try { gardenSfx(O.want ? 'rdping' : 'rdstep'); } catch (e) { /* quiet */ } _rideHud(); return true;
+  const O = _ride.on; if (!O) return false; if (O.leave) return true; const R = O.R; if (R.floor) { gardenRideOff(); return true; } if (R.own && R.own.key) { R.own.key(O); return true; } const s = R.state(O.car, _rideT(R, O.car), _ride.st2 || (_ride.st2 = {})); if (R.open || s.stop >= 0 && s.left > .3) { gardenRideOff(); return true; } if (R.auto) return true; O.want = !O.want; try { gardenSfx(O.want ? 'rdping' : 'rdstep'); } catch (e) { /* quiet */ } _rideHud(); return true;
 }
 
 /* ---------- every frame, before the walker moves you ---------- */
 function gardenRideFrame(dt) {
-  if (!_ride.rides.size || typeof _gw === 'undefined' || !_gw.on) { _ride.on = null; return false; } dt = Math.min(dt, .1); _rideWatch(dt); const O = _ride.on; if (!O) { _rideAside(dt); return false; } const R = O.R; if (!_ride.rides.has(R.id)) { _ride.on = null; return false; }
+  if (!_ride.rides.size || typeof _gw === 'undefined' || !_gw.on) { _ride.on = null; return false; } dt = Math.min(dt, .1); gardenRidePicture(); const O = _ride.on; if (!O) { if (!gardenFloorOn()) { _rideAside(dt); gardenFloorSlip(dt); } return false; } const R = O.R; if (!_ride.rides.has(R.id)) { _ride.on = null; return false; }
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.moving = false; _gw.spd = 0; O.t += dt; const M = _ride.me || (_ride.me = {});
   if (O.leave) {
     const L = O.leave; L.t += dt; const u = Math.min(1, L.t / L.T), e = u * u * (3 - 2 * u), z1 = L.to.y * RIDE_ZS, y1 = _rideH(L.to.x, z1); M.x = L.from.x + (L.to.x - L.from.x) * e; M.z = L.from.z + (z1 - L.from.z) * e; M.y = L.from.y + (y1 - L.from.y) * u * u + Math.sin(u * Math.PI) * .22; M.yaw = Math.atan2(L.to.x - L.from.x, z1 - L.from.z); M.pose = 'jump'; M.pitch = M.roll = 0; _gw.px = M.x; _gw.py = M.z / RIDE_ZS;
     if (u >= 1) { _gw.px = L.to.x; _gw.py = L.to.y; _ride.on = null; _ride.me = null; _gw.gq = null; _gw.reach = null; _gw.frameGrid = null; if (typeof _gaFace === 'function') _gaFace(90 - M.yaw * 180 / Math.PI); _gwSaveSoon(); _rideHud(); } return true;
   }
+  if (R.floor && O.t > .3 && !O.trip && typeof gardenKeyVec === 'function' && gardenKeyVec()) { gardenRideOff(); return false; }   // (you walk: up you get)
   if (R.own && R.own.frame) R.own.frame(O, dt); if (!_ride.on || O.leave) return true;
   // two friends in one seat: one of you moves over
-  if (O.t > .6) { const W = gardenRideWho(R, O.car); if (W.has(O.seat)) { if (!O.clash) O.clash = O.t + .3 + Math.random() * .9; else if (O.t > O.clash) { const k = _rideFree(R, O.car, _ridePart(R, O.seat), M.x, M.z, O.seat); O.clash = 0; if (k >= 0) { O.seat = k; O.from = { x: M.x, y: M.y, z: M.z }; O.hopT = O.t; _rideSay(); } } } else O.clash = 0; }
+  if (O.t > .6 && !O.leave) { const W = gardenRideWho(R, O.car); if (W.has(O.seat)) { if (!O.clash) O.clash = O.t + .3 + Math.random() * .9; else if (O.t > O.clash) { const k = _rideFree(R, O.car, _ridePart(R, O.seat), M.x, M.z, O.seat); O.clash = 0; if (k >= 0) { O.seat = k; O.from = { x: M.x, y: M.y, z: M.z }; O.hopT = O.t; _rideSay(); } } } else O.clash = 0; }
   const q = gardenRideSeat(R, O.car, O.seat, M); if (!q) { _ride.on = null; return false; } const hop = O.t - (O.hopT || 0); if (hop < O.hop) { const u = hop / O.hop, e = u * u * (3 - 2 * u); M.x = O.from.x + (q.x - O.from.x) * e; M.z = O.from.z + (q.z - O.from.z) * e; M.y = O.from.y + (q.y - O.from.y) * e + Math.sin(u * Math.PI) * .24; if (u < .8) { M.pose = 'jump'; } if (R.inside && !O.hopT) { const a = Math.min(1, u / .35), b = Math.max(0, (u - .7) / .3), I = R.inside; M.x = u < .7 ? O.from.x + (I.x - O.from.x) * a : I.x + (q.x - I.x) * b; M.z = u < .7 ? O.from.z + (I.z - O.from.z) * a : I.z + (q.z - I.z) * b; M.y = O.from.y + (q.y - O.from.y) * Math.max(0, Math.min(1, (u - .35) / .35)); M.pose = 'walk'; M.pitch = M.roll = 0; } M.moving = 1; } else M.moving = 0;
   _gw.px = M.x; _gw.py = M.z / RIDE_ZS; if (typeof _gaFace === 'function' && (O.faceT = (O.faceT || 0) - dt) < 0) { O.faceT = .25; _gaFace(90 - M.yaw * 180 / Math.PI); }
-  const s = R.state(O.car, _rideT(R, O.car), _ride.st1 || (_ride.st1 = {})); if (R.auto) { if (s.stop < 0) O.went = 1; else if (O.went && !s.stop) { gardenRideOff(); return true; } } if (O.want && s.stop >= 0 && (!R.auto || s.stop) && s.stood > .9 && s.left > .3) { gardenRideOff(); return true; } if ((_ride.hudT -= dt) <= 0) { _ride.hudT = .2; _rideHud(s); }
+  const s = R.state(O.car, _rideT(R, O.car), _ride.st1 || (_ride.st1 = {})); if (R.auto) { if (s.stop < 0) O.went = 1; else if (O.went && !s.stop) { gardenRideOff(); return true; } } if (O.want && !R.floor && s.stop >= 0 && (!R.auto || s.stop) && s.stood > .9 && s.left > .3) { gardenRideOff(); return true; } if ((_ride.hudT -= dt) <= 0) { _ride.hudT = .2; _rideHud(s); }
   return true;
 }
 
 /* ---------- nobody is run over: a thing on rails sees who stands before it, slows, rings, waits, and makes the time up ---------- */
 const _rideSt = { lag: 0, k: 1 }, _rideHow = (s, want, dt) => { s.k += Math.max(-dt * 1.5, Math.min(dt * .5, want - s.k)); if (s.k < .02 && want === 0) s.k = 0; if (s.k > .998) s.k = 1; if (s.k < 1) s.lag += dt * (1 - s.k); else if (s.lag > 0) s.lag = Math.max(0, s.lag - dt * .2); };
 function _rideWatch(dt) {
-  if ((_ride.wt = (_ride.wt || 0) - dt) <= 0) { _ride.wt = .1; _ride.people = []; if (!_ride.on) _ride.people.push([_gw.px, _gw.py * RIDE_ZS, 0]); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && !A.rm && !A.rd && Number.isFinite(A.x)) _ride.people.push([A.x, A.y * RIDE_ZS, 1]); }
+  if ((_ride.wt = (_ride.wt || 0) - dt) <= 0) { _ride.wt = .1; _ride.people = []; if (!_ride.on && !gardenFloorOn()) _ride.people.push([_gw.px, _gw.py * RIDE_ZS, 0]); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && !A.rm && !A.rd && !A.flo && Number.isFinite(A.x)) _ride.people.push([A.x, A.y * RIDE_ZS, 1]); }
   const S = {}, B = {}; for (const R of _ride.rides.values()) {
     if (R.own && R.own.tick) { try { R.own.tick(dt); } catch (e) { if (!R.bad) { R.bad = 1; console.error('[ride]', e); } } } if (!R.watch) continue; for (let c = 0; c < R.cars; c++) {
       const T = _rideT(R, c), s = R.state(c, T, S); let stopAt = 1e9; if (s.stop < 0) { const f = R.front(c, T, s.dir, _ride.fr || (_ride.fr = {})); for (const p of _ride.people) { const dx = p[0] - f.x, dz = p[1] - f.z; if (dx * dx + dz * dz > 900) continue; const a = R.ahead(c, T, s.dir, p[0], p[1]); if (a != null && a < stopAt) stopAt = a; } }
@@ -153,16 +169,16 @@ function _rideSay() { const O = _ride.on; _ride.wire = O && !O.leave ? ('rd_' + 
 function gardenRideWire() { return _ride.on ? _ride.wire : ''; }
 /** (94-garden-zz-7act-3sync.js gartActDoingIn asks) Their seat, taken out of what they say they are doing. */
 function gardenRideHear(A, ev) {
-  const m = ev && ev.a === 'ride' && typeof ev.u === 'string' && /^rd_([A-Za-z0-9-]{1,24})_(\d{1,2})_(\d{1,3})_([A-Za-z0-9-]*)$/.exec(ev.u); if (!m) { if (A.rd) { A.rdOff = performance.now(); A.rd = null; } return ev; }
+  const m = ev && ev.a === 'ride' && typeof ev.u === 'string' && /^rd_([A-Za-z0-9-]{1,24})_(\d{1,2})_(\d{1,3})_([A-Za-z0-9-]*)$/.exec(ev.u); if (!m) { if (A.rd) { const d = A.rd; A.rdOff = performance.now(); A.rd = null; gardenFloorUp(A, d); } return ev; }
   const d = { id: m[1], car: +m[2], seat: +m[3], more: m[4] }; if (!A.rd || A.rd.id !== d.id || A.rd.car !== d.car || A.rd.seat !== d.seat) d.t0 = performance.now(); else d.t0 = A.rd.t0; const R = _ride.rides.get(d.id); if (R && (d.car >= R.cars || d.seat >= R.seats)) return Object.assign({}, ev, { a: undefined, u: undefined }); A.rd = d; if (R && R.own && R.own.hear) R.own.hear(d, A); return Object.assign({}, ev, { a: undefined, u: undefined });
 }
 
 /* ---------- the strip at the foot of the picture while you ride ---------- */
 function _rideHud(s) {
-  const O = _ride.on, box = _gw && _gw.box; let el = _ride.hud; if (!O || O.leave || !box) { if (el) el.hidden = true; return; }
+  const O = _ride.on || gardenFloorOn(), box = _gw && _gw.box; let el = _ride.hud; if (!O || O.leave || !box) { if (el) el.hidden = true; return; }
   if (!el || el.parentNode !== box) { el = _ride.hud = document.createElement('div'); el.className = 'grd-bar'; el.setAttribute('role', 'group'); el.innerHTML = '<div class="grd-t"><b></b><span></span></div><div class="grd-own"></div><button type="button" class="grd-off"><span></span></button>'; el.addEventListener('pointerdown', (ev) => ev.stopPropagation()); el.addEventListener('click', (ev) => { ev.stopPropagation(); if (ev.target.closest('.grd-off')) gardenRideKey(); }); box.appendChild(el); }
   el.hidden = false; const R = O.R, set = (q, w) => { const n = el.querySelector(q); if (n.textContent !== w) n.textContent = w; }; const H = R.own && R.own.hud ? R.own.hud(O) : null; if (H) { set('.grd-t b', H.a); set('.grd-t span', H.b); set('.grd-off span', H.off); const own = el.querySelector('.grd-own'), k = R.kind; if (own.dataset.k !== k) { own.dataset.k = k; own.innerHTML = H.keys ? H.keys.map(r => `<button type="button" data-k="${r[0]}" aria-label="${r[2]}">${r[1]}</button>`).join('') : ''; for (const b of own.children) { const n = b.dataset.k, on = (v) => (ev) => { ev.preventDefault(); ev.stopPropagation(); v ? _ride.keys.add(n) : _ride.keys.delete(n); b.classList.toggle('is-on', v); }; b.addEventListener('pointerdown', on(true)); for (const e of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(e, on(false)); } } el.querySelector('.grd-off').hidden = !H.off; return; }
-  { const own = el.querySelector('.grd-own'); if (own.dataset.k) { own.dataset.k = ''; own.innerHTML = ''; } } el.querySelector('.grd-off').hidden = false; s = s || R.state(O.car, _rideT(R, O.car), {}); set('.grd-t b', R.Name);
+  { const own = el.querySelector('.grd-own'); if (own.dataset.k) { own.dataset.k = ''; own.innerHTML = ''; } } el.querySelector('.grd-off').hidden = !!R.floor; if (R.floor) el.classList.remove('is-want'); s = s || R.state(O.car, _rideT(R, O.car), {}); set('.grd-t b', R.Name);
   if (R.open) { set('.grd-t span', R.about || ''); set('.grd-off span', 'Get off'); return; } const at = s.stop >= 0 ? R.stops[s.stop] : null, nx = R.stops[s.next]; const up = (n) => n[0].toUpperCase() + n.slice(1); if (R.fair) { set('.grd-t span', R.auto ? (s.stop === 0 ? 'Hold on to the mat' : s.stop ? 'Down!' : 'Round and round') : at ? `Off we go in ${_rideClock(s.left)}` : `Back on the ground in ${_rideClock(s.togo)}`); set('.grd-off span', at ? 'Get off' : O.want ? 'Getting off when it stops' : 'Get off when it stops'); el.querySelector('.grd-off').hidden = !!R.auto && s.stop !== 0; el.classList.toggle('is-want', !!O.want && !at); return; } set('.grd-t span', at ? `${up(at.name)}. Off again in ${_rideClock(s.left)}` : nx ? `${up(nx.name)} in ${_rideClock(s.togo)}` : ''); set('.grd-off span', at ? 'Get off here' : O.want ? `Getting off at ${nx ? nx.name : 'the next stop'}` : `Get off at ${nx ? nx.name : 'the next stop'}`); el.classList.toggle('is-want', !!O.want && !at);
 }
 _ride.keys = new Set();

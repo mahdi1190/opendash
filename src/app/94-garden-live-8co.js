@@ -30,10 +30,14 @@ function gardenParts(ms) {
 }
 const gardenHour = () => gardenParts().h, gardenDay = () => gardenParts().iso;
 /** The garden's clock in seconds, running evenly from picture to picture: every sway, wave and cloud goes by it. */
-let _owOff = null, _owOffAt = 0;
+let _owOff = null, _owOffAt = 0, _owLast = 0;
+/** The time of the picture being made, in seconds: ONE for everything in it. What moves by the clock and is asked twice in a picture (a tram, then whoever
+ *  sits in it, ten milliseconds of work later) is in one place, and it goes on by the time between two pictures, not by how long the script took this time.
+ *  Out of a picture (a hidden page, a message, Node): the time it is. */
+function gardenPicture() { const p = performance.now(), L = typeof document !== 'undefined' && !document.hidden && document.timeline, t = L ? L.currentTime : null; return (t != null && t <= p && p - t < 1500 ? +t : p) / 1000; }
 function gardenSeconds() {
-  const p = performance.now() / 1000, w = _gdNow() / 1000; if (_owOff == null) { _owOff = w - p; _owOffAt = p; return w; }
-  const dt = Math.min(1, Math.max(0, p - _owOffAt)), e = w - p - _owOff; _owOffAt = p; if (Math.abs(e) > .6) _owOff += e; else _owOff += Math.max(-dt * .05, Math.min(dt * .05, e)); return p + _owOff;
+  const p = performance.now() / 1000, w = _gdNow() / 1000, q = gardenPicture(); if (_owOff == null) { _owOff = w - p; _owOffAt = p; return (_owLast = q + _owOff); }
+  const dt = Math.min(1, Math.max(0, p - _owOffAt)), e = w - p - _owOff; _owOffAt = p; if (Math.abs(e) > .6) { _owOff += e; return (_owLast = q + _owOff); } _owOff += Math.max(-dt * .05, Math.min(dt * .05, e)); const t = q + _owOff; return t < _owLast && _owLast - t < .7 ? _owLast : (_owLast = t);   // (never a step back)
 }
 function _owClockIn(n, host) {
   const t1 = Date.now(), t0 = _ow.ckN && _ow.ckT && n === _ow.ckN ? _ow.ckT : 0; if (!t0) return; _ow.ckT = 0;   // clock-ok: measuring the two clocks
