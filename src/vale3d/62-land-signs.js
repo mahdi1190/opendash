@@ -30,7 +30,7 @@ function build(L) {
     if (L.lv) { V.words(s, 'LEVEL', .12, '#5a4630', { y: .34, z: .04 }); V.words(s, String(L.lv), .2, '#5a4630', { y: .1, z: .04 }); }
     else { V.words(s, 'FOR SALE', .118, '#8a2f24', { y: .37, z: .04 }); const n = String(L.cost); V.words(s, n, .19, '#3f3325', { x: .09, y: .11, z: .04 }); s.group({ x: .09 - n.length * .075 - .13, y: .205, z: .036, rx: Math.PI / 2 }, () => { s.cyl(.085, .085, .016, '#d99c1e', { seg: 16 }); s.cyl(.06, .06, .022, '#f4c445', { seg: 16 }); }); }
   });
-  const sm = V.mesh(s); sm.castShadow = true; sm.receiveShadow = true; g.add(sm); g.position.set(ox, oy, oz); g.userData.sign = sm; g.userData.pegs = m; S.things.add(g); fence(L.id, ropes); return g;
+  ropes.push({ x: ox, z: oz, hx: .46, hz: .06, c: 1, s: 0, round: false, h: 1.45 }); const sm = V.mesh(s); sm.castShadow = true; sm.receiveShadow = true; g.add(sm); g.position.set(ox, oy, oz); g.userData.sign = sm; g.userData.pegs = m; S.things.add(g); fence(L.id, ropes); return g;
 }
 function drop(q) { fence(q.id, null); S.things.remove(q.g); q.g.traverse(n => { if (n.geometry) n.geometry.dispose(); }); }
 V.landSigns = LS; V.leave(() => { for (const id of LS.by.keys()) fence(id, null); });
