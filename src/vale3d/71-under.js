@@ -39,6 +39,7 @@ const LOOK = {
   stage: { wall: ['plank', '#6a5140'], low: ['paint', '#4d2a2e'], dado: .9, up: ['plank', '#4c3a30'], stone: '#75604c', floor: [4, '#7a5e45', '#5d4735'], pil: 0, air: ['#4a5270', '#2f2219', .42], key: ['#f1e2c4', .28], dark: .75 },
   drowned: { wall: ['ashlar', '#6f7a6c'], low: ['ashlar', '#4c5a4c'], dado: .55, up: ['plaster', '#67705f'], stone: '#7f8a7a', floor: [1, '#4d584d', '#3a443b'], pil: 2, wet: 1, air: ['#4f7f78', '#1d2b26', .55], key: ['#bfe3d2', .4], dark: .65 },
 };
+V.leave(() => { const Q = UND.X && UND.X.U || (typeof gardenUnder === 'function' ? gardenUnder() : null); for (const R of Q && Q.rooms || []) { R.vault = null; R.niche = []; } });   // (the rooms are the game's own: what this vale noted on them goes with it)
 UND.LOOK = LOOK; UND.kit = () => ({ Shell, lay, unit, cutsOf });
 
 /* ---------- the one material of walls, floors and what hangs on walls ----------
