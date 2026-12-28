@@ -11,6 +11,8 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 - **The lens moves first.** Low (pitch under about .43): it comes in along its arm in front of walls. High (over .46): `V.camPick` weighs fifteen ways (0 to .56 more tilt, lens 32, 41 or 50 degrees), one a frame, for where you will be in .6 s; standing inside a house or right over its roof costs most, so it goes over the roofs. What is too tall for that (church, tower) stops the arm. Hands off for 5 s after the player tilts, .5 s after a turn, beyond 30 away, in scenes and underground. `S.cam.lift` and `S.cam.lens` are what it adds.
 - **Then one soft window** (`92-cam-seen.js` when, `HOLE_CUT` in `20-kit.js` how): the graphics card itself is asked whether anything hides you. If so a round window opens over you, a cone from you to the lens, so no hollow wall ever shows; leaves open wider and thin out. It stays open as long as the thing is there and a second longer. Wide under a roof.
 - Any new material that can stand between: `patch()` with `GLSL_HOLE` and `HOLE_CUT` (trees: `HOLE_TREE`). Nothing else to do.
+- Beside a church or a tower the arm glides in (a spring, felt .6 s ahead); a way in which the lens would stand in a house is left after .15 s.
+- Plants on carts, sills and landmarks stay until 34 units on every quality (`V.hang` users: `54-street-0pool.js`, `53-mark-1stand.js`).
 - How high the lens looks comes from your own feet, slowly for a kerb, quickly for a cliff.
 - `V.near(x, z)` is the plain distance within 30 units, whichever way you look: you may turn round.
 
