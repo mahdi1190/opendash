@@ -10,7 +10,7 @@ function _wdMiceDoorAt(m) {
   if (t) return { x: t.x + t.fp / 2 + 0.28, y: t.y + t.fp - 0.04, tree: t };
   // No grown tree of yours yet: the foot of the village tree nearest the usual spot (the old fallback stood the door
   // on the open village green, with nothing round it to be the foot of)
-  const back = WD_AT.miceBack, trunks = !m.visit && window.GardenNativePainted && GardenNativePainted.trunks ? GardenNativePainted.trunks().list : [];
+  const back = WD_AT.miceBack, trunks = !p3FestFar(m) && window.GardenNativePainted && GardenNativePainted.trunks ? GardenNativePainted.trunks().list : [];
   let best = null, bd = 12; for (const k of trunks) { const d = Math.hypot(k.x - back.x, k.y - back.y); if (d < bd) { bd = d; best = k; } }
   if (best) return { tree: null, x: Math.round((best.x + 0.3) * 100) / 100, y: Math.round((best.y - 0.04) * 100) / 100 };
   return Object.assign({ tree: null }, back);
@@ -70,7 +70,7 @@ function _wdMiceOpen() {
   const line = W.mg && W.mg.d && !W.mg.seen && _wdDaysBetween(W.mg.d, m.today) >= 0 ? `Your ${W.mg.name.toLowerCase()} has been put on the table, and everyone is looking at it.` : _WD_MICE_LINES[n < _WD_MICE_LINES.length ? n : gardenHash(m.today) % _WD_MICE_LINES.length];
   if (W.mg && !W.mg.seen) { W.mg = Object.assign({}, W.mg, { seen: 1 }); }
   wdPage({
-    title: 'Through the little door', width: 680, art: _wdMiceSvg(m), text: [line],
+    title: 'Through the little door', width: 680, art: _wdMiceSvg(gardenHere()), text: [line],
     after(el) {
       const ph = el.querySelector('[data-photo]');
       if (ph) ph.addEventListener('click', () => { const r = WD_FIND_ROW.get('photo'); if (r && W['fa.photo'] && !W['ff.photo']) _wdFindCard(r); else if (r && W['ff.photo']) wdWhisper('It looks right there.'); else wdWhisper('A very old photograph. You can’t quite see who it is from here.'); });
@@ -86,10 +86,10 @@ function _wdMiceOpen() {
   });
 }
 wdMod({
-  id: 'mice',
+  id: 'mice', visit: true,   // (with its owner there: the same door at the same tree)
   begin() { _wdm.door = null; },
   tick(m) {
-    if (m.visit) return;
+    if (p3FestFar(m)) { if (_wdm.door) { _wdm.door.remove(); _wdm.door = null; wdGlowOff('mice'); } return; }
     const on = m.tod === 'dusk' || m.tod === 'night';
     if (!on) { if (_wdm.door) { _wdm.door.remove(); _wdm.door = null; wdGlowOff('mice'); } return; }
     const at = _wdMiceDoorAt(m);

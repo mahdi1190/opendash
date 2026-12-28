@@ -392,7 +392,7 @@ function gardenVisitTagPaint(box, m) {
   let el = box.querySelector(':scope > .gd-visittag');
   if (!m.visit) { if (el) el.remove(); return; }
   box.classList.add('is-visit');
-  const name = m.visit.name, live = m.visit.live, knock = _glv.state === 'knocking', note = live || knock ? '' : _GLV_NOTES[_glv.why] || '', hint = live ? (_GDV_STATE[_glv.lv] || '') : knock ? 'Knocking…' : 'As they last shared it';
+  const name = m.visit.name, live = m.visit.live && !(typeof _glvUnseen === 'function' && _glvUnseen()), knock = _glv.state === 'knocking', note = live || knock ? '' : _GLV_NOTES[_glv.why] || '', hint = live ? (_GDV_STATE[_glv.lv] || '') : m.visit.live ? 'Reconnecting…' : knock ? 'Knocking…' : 'As they last shared it';
   const key = [name, live, hint, note, _glv.road, _glv.state, _glv.why, typeof spotifyLinked === 'function' && spotifyLinked() ? 'sp' : ''].join('|');
   if (el && _gdv.tagKey === key) return;
   _gdv.tagKey = key;
