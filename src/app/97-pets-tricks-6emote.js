@@ -133,7 +133,7 @@ function _peSit() {
 /* ---------- the wheel ---------- */
 const _PE_TRAY = Object.freeze({ Say: ['wave', 'beckon', 'point', 'thumbs', 'salute', 'bow', 'clap', 'cheer', 'shh', 'kiss'], Mood: ['laugh', 'shrug', 'think', 'facepalm', 'cry', 'stamp', 'cold'], Rest: ['sit', 'kneel', 'lie', 'nap', 'stretch', 'playdead'], Dance: ['dance', 'twirl', 'robot', 'airguitar', 'waltz', 'jazz', 'reel'], 'Show off': ['backflip', 'handstand', 'starjump', 'pressups'], Play: ['throwstick', 'rub', 'angel', 'mitten'] });   // (reel: after dark's barn dance)
 /** A wheel row: a move, or one of the ground actions (94-garden-zz-7act-1core.js GART_ACT_WHEEL), which are free. */
-function _peWheelRow(id) { if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
+function _peWheelRow(id) { if (id.startsWith('two:')) { const q = GARDEN_BOTH[id.slice(4)]; return q ? { name: q.name, icon: q.icon, act: 1, two: id.slice(4) } : null; } if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
 function _peWheelClose(restore) {
   const wheel = _pe.wheel; _pe.wheel = null;
   if (wheel) wheel.remove(); document.removeEventListener('pointerdown', _peOutside, true);
@@ -175,7 +175,7 @@ function gartEmoteWheel(force) {
   if (_pe.wheel) _peWheelClose(false);
   const w = _ptEl('div', 'pew'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Moves');
   w._peOrigin = origin;
-  let i = -1; const usual = _peUsual(); for (const [group, all] of [['Your usual', usual], ...Object.entries(_PE_TRAY)]) { const top = all === usual, ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g' + (top ? ' pew-usual' : '')), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id, k) => { i++;
+  let i = -1; const usual = _peUsual(), pal = typeof gardenBothNear === 'function' ? gardenBothNear()[0] : null; for (const [group, all] of [['Your usual', usual], ...(pal ? [['With ' + (pal.n || 'your friend'), Object.keys(GARDEN_BOTH).map(k => 'two:' + k)]] : []), ...Object.entries(_PE_TRAY)]) { const top = all === usual, ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g' + (top ? ' pew-usual' : '')), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id, k) => { i++;
     const e = _peWheelRow(id), own = e.act || gartEmoteOwned(id);
     const want = own ? '' : e.how.craft ? (e.how.say || 'made at the crafting bench') : e.how.treats ? `${e.how.treats} treats` : e.how.coins ? `${e.how.coins} coins` : '';
     const b = _ptEl('button', 'pew-b' + (own ? '' : ' is-locked')); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-tip', want ? `${e.name}: ${want}` : e.name); b.setAttribute('aria-label', want ? `${e.name}: ${want}` : e.name);
@@ -191,6 +191,7 @@ function gartEmoteWheel(force) {
         if (!r.ok) { gameDeny(b, { kind: r.why === 'coins' ? 'coins' : '', badge: r.need, say: 'Not enough ' + r.why }); return; }
         gameCheer(b, { text: 'New!', tone: 'gold', sound: true });
       }
+      if (e.two) { gartEmoteWheel(); gardenBothDo(e.two, pal); return; }
       _peUsed(id); gartEmoteWheel();
       if (e.act && typeof gartActRun === 'function') gartActRun(id); else if (id === 'sit') _peSit(); else gartEmoteRun(id);
     };

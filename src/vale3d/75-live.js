@@ -62,7 +62,7 @@ function meFrame(dt, t) {
   a.set({ x: inW && inW.x != null ? inW.x : tb.x, y: inW && inW.z != null ? inW.z : tb.y, yaw, speed: r.sp, pose: p, lift: rk ? rk.lift : p === 'sit' && (act || em) && !way && slow ? seatLift(r, a, g.px, g.py) : Math.max(0, lift) * LIFT - (p === 'swim' ? .12 : 0), ground: lp ? lp.g : tb.h != null ? tb.h : inW ? inW.y : typeof gardenTopHeight === 'function' ? gardenTopHeight() : null, k: lp ? lp.k : 0 }); if (lp) a.gy = lp.g; leapDust(r, lp, g.px, g.py); a.root.visible = !(way && way.body && way.body.hide) && !(typeof _dpt !== 'undefined' && _dpt && _dpt.hidden); a.frame(dt, t); U.uHead.value.copy(a.root.position);
 }
 /** The body does something for a moment (the tools, a greeting): V.act('water', .9) */
-V.act = (pose, secs) => { LV.busy = { pose, until: V.t + (secs || 1) }; };
+V.act = (pose, secs) => { LV.busy = { pose, until: V.t + (secs || 1) }; }; V.actEnd = (pose) => { if (LV.busy && (!pose || LV.busy.pose === pose)) LV.busy.until = V.t; };
 function sweep(map, seen) { for (const [k, r] of map) if (!seen.has(k)) { r.a && (r.a.remove ? r.a.remove() : S.actors.remove(r.a.root)); map.delete(k); } }
 /** What a friend has in their hand: the tool for what they are doing, or their lantern after dark, as you carry yours. */
 const FRIEND_TOOL = [[/^(fish|reel|cast|rod)/, 'rod'], [/^net/, 'net'], [/^water/, 'can'], [/^dig/, 'spade'], [/^(trim|snip)/, 'shears'], [/^(hoe|rak)/, 'hoe'], [/^sledge/, 'sledge'], [/^teatray/, 'teatray']];
