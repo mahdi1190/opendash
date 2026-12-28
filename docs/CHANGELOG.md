@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.2] - 2026-12-28
+
+### Fixed
+- **Staying in step with a friend.** After a short hitch, everything your friend had done meanwhile arrived at once and part of it was thrown away, so your two gardens drifted apart. All of it is taken now.
+- **Getting back to a friend.** One stuck job could hold up a knock at a gate for two minutes. Knocks, their answers and goodbyes no longer wait behind anything else.
+- **Trying again.** When the way to a friend fails, it is tried again after a few seconds instead of a minute, and a gate nobody answered at is knocked on again within three minutes instead of twelve.
+- Every question to your connection to friends now ends in time, and the log says which job got stuck.
+
 ## [4.2.1] - 2026-12-28
 
 Works on top of 4.2.0: its clicking, climbing, sliding, building and walls are as they were.

@@ -1,14 +1,14 @@
 /* ============================================================
    LAND, BUILDING AND TOWNS OF YOUR OWN, 3: FEET. What is built joins the map's own list of what stands (94-garden-world-1map6.js), so walking, routes, folk, pets and loose things all go round it.
-     foSolids(key, bodies | null)      the 3D side says what a row puts there: [{x, z, hx, hz, c, s, round, h}] in units
+     foSolids(key, bodies | null)      the 3D side says what a row puts there: [{x, z, hx, hz, c, s, round, h}] in units; shape: 1 when its own model stops you already (the box is for the folk, pets and routes); quiet: a small thing in the street that comes and goes, the walking grid is left as it is
    Ponds shut the feet's map of the ground while they are there; a stream can be waded. The cells touched are worked out again a few at a time.
    ============================================================ */
 const _fos = { by: new Map(), cells: new Set(), t: 0, ponds: new Map(), pd: 0, full: null, seen: null };
 function _fosCells(b) { const W = GARDEN_WORLD; for (let y = Math.max(0, Math.floor(b.y0 - .8)); y <= Math.min(W.rows - 1, Math.floor(b.y1 + .8)); y++) for (let x = Math.max(0, Math.floor(b.x0 - .8)); x <= Math.min(W.cols - 1, Math.floor(b.x1 + .8)); x++) _fos.cells.add(y * W.cols + x); if (!_fos.t) _fos.t = setTimeout(_fosRun, 60); }
 function _fosEach(b, f) { const W = GARDEN_WORLD; for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) f(y * W.cols + x); }
-function foSolids(key, bodies) {
-  if (!GARDEN_MAP6) return; const L = _m6Data(), old = _fos.by.get(key); if (old) { for (const b of old) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); const n = L.list[0].indexOf(b); if (n >= 0) L.list[0].splice(n, 1); _fosCells(b); } _fos.by.delete(key); }
-  if (!bodies || !bodies.length) return; const out = []; for (const q of bodies) { const b = Object.assign({ kind: 'built', id: 'fo.' + key }, q), X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[0].push(b); _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); _fosCells(b); out.push(b); } _fos.by.set(key, out);
+function foSolids(key, bodies, quiet) {
+  if (!GARDEN_MAP6) return; const L = _m6Data(), old = _fos.by.get(key); if (old) { for (const b of old) { _fosEach(b, i => { const l = L.at[0][i], n = l ? l.indexOf(b) : -1; if (n >= 0) { l.splice(n, 1); if (!l.length) delete L.at[0][i]; } }); const n = L.list[0].indexOf(b); if (n >= 0) L.list[0].splice(n, 1); if (!b.quiet) _fosCells(b); } _fos.by.delete(key); }
+  if (!bodies || !bodies.length) return; const out = []; for (const q of bodies) { const b = Object.assign({ kind: 'built', id: 'fo.' + key }, q), X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[0].push(b); _fosEach(b, i => (L.at[0][i] || (L.at[0][i] = [])).push(b)); if (quiet) b.quiet = 1; else _fosCells(b); out.push(b); } _fos.by.set(key, out);
 }
 /** The walking grid's own answer for a few cells, again (what _m6Prepare does for all of them). */
 function _fosRun() {
@@ -30,6 +30,19 @@ foOn(ks => {
   const V = window.Vale3D; if (V && V.found && V.found.touch) { try { V.found.touch(ks.has('*') ? '*' : ks); } catch (e) { console.error('[found]', e); } }
   if (!_fos.pd && (ks.has('*') || [...ks].some(k => k[0] === 'a'))) _fos.pd = setTimeout(_fosPonds, 0);
 });
+/* ---------- trunks and bushes ---------- */
+/** Every tree and bush the 3D side has set out, with its own thickness: sites [{x, z, ry, size, stretch, kind, age}]. The map's list knows only where a tree stands, not how old it is drawn,
+ *  and of the scrub at the wood's edge, the hedges and the vines it knows nothing. What gives way (fern, heather, reeds) has no body. The same for everybody: it is counted out of the map alone. */
+function gardenGrown(sites) {
+  const T = GARDEN_MAP6 && GARDEN_WORLD.v === 7 && window.GardenBodies7 && window.GardenBodies7.grown; if (!T) return 0; const L = _m6Data(), AGE = ['sapling', 'young', 'grown', 'old', 'giant'], C = GARDEN_WORLD.cols, was = new Map(), out = []; _fosFell.clear();
+  const near = (b) => (was.get(Math.round(b.x) + ',' + Math.round(b.z)) || []).some(o => Math.abs(o.x - b.x) < .02 && Math.abs(o.z - b.z) < .02 && Math.abs(o.hx - b.hx) < .05 && Math.abs(o.hz - b.hz) < .05);
+  const old = L.list[0].filter(b => b.grow); if (old.length) { const cells = new Set(); for (const b of old) { _fosEach(b, i => cells.add(i)); const k = Math.round(b.x) + ',' + Math.round(b.z); (was.get(k) || was.set(k, []).get(k)).push(b); } for (const i of cells) { const l = L.at[0][i] && L.at[0][i].filter(b => !b.grow); if (l && l.length) L.at[0][i] = l; else delete L.at[0][i]; } L.list[0] = L.list[0].filter(b => !b.grow); }
+  for (const s of sites) { const t = T[s.kind]; if (!t || s.x < 0 || s.z < 0 || s.x >= C || s.z >= GARDEN_WORLD.rows * .8) continue; const c = Math.cos(s.ry || 0), n = Math.sin(s.ry || 0), k = s.size || 1, q = s.stretch || [1, 1, 1], b = { c, s: n, id: '', grow: 1 };
+    if (typeof t[0] === 'number' && t.length === 5 && !t.low) { const r = t[Math.max(0, AGE.indexOf(s.age))] * k; Object.assign(b, { x: s.x, z: s.z, hx: r, hz: r, round: true, h: 3, kind: 'tree-' + s.kind }); }
+    else { const lx = t[0] * q[0] * k, lz = t[1] * q[2] * k; Object.assign(b, { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c, hx: t[2] * q[0] * k, hz: t[3] * q[2] * k, h: t[4] * q[1] * k, round: !!t[5], kind: 'bush-' + s.kind }); if (b.h < .3) continue; }
+    _m6Put(L, 0, b); out.push(b); if (!near(b)) _fosCells(b); }
+  const now = new Set(out.map(b => Math.round(b.x) + ',' + Math.round(b.z))); for (const [k, l] of was) if (!now.has(k)) for (const b of l) _fosCells(b); return out.length;
+}
 /* ---------- wild trees that made room ---------- */
 const _fosFell = new Map();   // the body of a tree that stands aside -> where it was
 /** The trees (their feet, [x, z] in units) that stand aside now: their trunks stop nobody. Those that are back stop you again. */
