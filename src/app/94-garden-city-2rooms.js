@@ -76,7 +76,7 @@ const CITY_PLAY = {
   },
   /** Who is here, each at a place of their own; if two want the same chair the second takes the next. */
   who(R, S) {
-    const P = S.P, L = cityIn(R.id), used = new Set(), next = { sit: ['sit2', 'sit3', 'easy', 'idle'], easy: ['easy2', 'sit', 'window', 'idle'], bed: ['bed2', 'easy'], fire: ['idle', 'window', 'sit'], work: ['sit', 'idle', 'window'], counter: ['idle'], window: ['easy', 'idle'], door: ['idle', 'fire', 'window'], idle: ['window', 'fire', 'sit', 'easy'] }, all = Object.keys(P.stands);
+    const P = S.P, L = cityIn(R.id), used = S.busy ? S.busy() : new Set(), next = { sit: ['sit2', 'sit3', 'easy', 'idle'], easy: ['easy2', 'sit', 'window', 'idle'], bed: ['bed2', 'easy'], fire: ['idle', 'window', 'sit'], work: ['sit', 'idle', 'window'], counter: ['idle'], window: ['easy', 'idle'], door: ['idle', 'fire', 'window'], idle: ['window', 'fire', 'sit', 'easy'] }, all = Object.keys(P.stands);
     const out = []; for (const w of L) { const s = [w.stand, ...(next[w.stand] || []), ...all.filter(k => k !== 'counter' && k !== 'bed')].find(k => P.stands[k] && !used.has(k)); if (!s) continue; used.add(s); const p = P.stands[s]; out.push({ id: w.id, stand: s, act: w.act, pose: _ctyPose(w.act, p.pose, w.id), x: p.x, y: p.y }); } const key = out.map(o => o.id + o.stand + o.pose).join(); if (key !== S.key) { S.key = key; S.folk = out; return true; } return false;
   },
   spots(R, S) {
