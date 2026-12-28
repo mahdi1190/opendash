@@ -284,7 +284,7 @@ function gartActNearby() {
     if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
   }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
-  if (!rows.length) return _gaWaterRows(px, py);
+  if (!rows.length) return _gaWaterRows(px, py); if (rows.every(r => r.stranger || r.act === 'friend')) rows.push(..._gaWaterRows(px, py));   // (somebody walking past does not take the water away from you)
   return rows;
 }
 /* ---------- the prompt ---------- */
@@ -383,7 +383,7 @@ function gartActInteract() {
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryHeldNear === 'function') { const why = gardenCarryHeldNear(_ga.near && _ga.el && !_ga.el.hidden ? _ga.near : null); if (why) { try { gardenToast(why, { icon: 'hand' }); } catch (e) { /* fine */ } return true; } }
   if (!_ga.near || !_ga.el || _ga.el.hidden) { _ga.t = 0; try { gartActFrame(); } catch (e) { /* the next frame */ } }   // (E pressed as you walk up, in the moment before the prompt is drawn: look now, never "Nothing in reach")
   if (!_ga.near || !_ga.el || _ga.el.hidden) return false;
-  const near = _ga.near, done = gartActRun(near.act, near);
+  const near = _ga.near, t0 = performance.now(), done = gartActRun(near.act, near); if (done !== false) setTimeout(() => { if (_grx.heard < t0) gardenSfx('tick', { k: .2 }); }, 90);   // (E is always heard: what has no sound of its own gets a small click)
   return done || !!near.carry;   // (a pick-up refused, someone has it: said in a line, and E does nothing else, never the stall beside it)
 }
 /* ---------- doing it ---------- */

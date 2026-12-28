@@ -8,7 +8,13 @@
    A long press on the prompt opens the ring too (touch), and so does Tab; then it stays until you choose.
    The rows themselves come from gartActNearby (94-garden-zz-7act-1core.js): anything that adds a row there is in the prompt, the dots and the ring with nothing more to do.
    ============================================================ */
-const _grx = { ring: null, wait: 0, tmr: null, dots: [], dotRows: [], mx: 0, my: 0, mt: -1e9, glow: null, lately: 0 };
+const _grx = { ring: null, wait: 0, tmr: null, dots: [], dotRows: [], mx: 0, my: 0, mt: -1e9, glow: null, lately: 0, heard: -1e9 };
+/* when anything of the garden's was last heard: an E that nothing answered gets a click (gartActInteract) */
+Promise.resolve().then(() => { /* eslint-disable no-func-assign */
+  const on = () => { _grx.heard = performance.now(); };
+  { const f = gardenSfx; gardenSfx = function () { on(); return f.apply(this, arguments); }; } { const f = gardenBodySound; gardenBodySound = function () { on(); return f.apply(this, arguments); }; }
+  { const f = _fxSound; _fxSound = function () { on(); return f.apply(this, arguments); }; } { const f = wdSound; wdSound = function () { on(); return f.apply(this, arguments); }; } { const f = cityVoice; cityVoice = function () { on(); return f.apply(this, arguments); }; }
+  /* eslint-enable no-func-assign */ });
 const GRX_HOLD = 300, GRX_MOST = 8;
 /* WHICH ONE E IS FOR, in one place, whoever added the row and in whatever order the files were read.
    What you face and could touch comes first; then what is near; a thing behind your back is not offered. pri only settles what is about as near.
