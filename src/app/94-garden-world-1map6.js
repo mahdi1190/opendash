@@ -21,19 +21,27 @@ const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: n
 let _more6 = null;
 function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === GARDEN_WORLD.v && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } if (typeof gardenUnderDoors === 'function') L = L.concat(gardenUnderDoors()); return (_more6 = L); }
 const M6_N = GARDEN_MAP6 ? gardenIslandData().walk.n : 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
+/** What the forest draws, not a model: 3D says how thick each one is (gardenGrown, 94-garden-found-3solid.js). */
+const M6_GROWN = /^(great-oak|big-trunk|hedge|yew-hedge|gorse|bramble|rose-bed|yew-topiary|shrub|box-ball|box-cone|elder-bush|rose-bush|rhododendron|hydrangea|lilac|juniper-bush|topiary-ball)$/;
+/** One body into the list of floor s, and into the cells it touches. */
+function _m6Put(L, s, b) {
+  const W = GARDEN_WORLD, X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
+  for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
+}
 function _m6Data() {
   if (_m6.L) return _m6.L;
   const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, gone = gardenWaysGone(), L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
   for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
   L.full = L.sdf[0];
-  // everything that stands, as the round or turned box of its own model's foot
-  const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box') }]);
+  // everything that stands, as the round or turned box of its own model's foot; where that box does not fit what is drawn, the boxes measured from the model (GardenBodies7: tools/measure-bodies-v7.mjs)
+  const own7 = W.v === 7 && window.GardenBodies7 ? window.GardenBodies7.kinds : {}, fitted = (kind, r, q) => own7['#' + r[5]] || own7[kind + '|' + ((q ? q.w : r[7]) || 0) + '|' + ((q ? q.v : r[8]) ?? '')] || own7[kind];
+  const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box'), w: r.w, v: r.v }]);
   for (const r of T.rows.concat(more)) { if (r[4] === 1 && typeof gardenUnder === 'function' && gardenUnder()) continue;
-    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (gardenLooseOnMap(kind)) continue; /* (loose: 94-garden-phys-1rules.js) */ if (!K || r[5] && gone.has(r[5]) || K.body === 'none' && use !== 2) continue;
-    const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
-    const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', h: K.h || 0, kind, id: r[5] || '' };
-    const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
-    for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
+    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (gardenLooseOnMap(kind)) continue; /* (loose: 94-garden-phys-1rules.js) */ if (!K || r[5] && gone.has(r[5])) continue; const fit = fitted(kind, r, r[10]); if (!fit && K.body === 'none' && use !== 2) continue;
+    const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), grow = !fit && (K.cat === 'tree' && /^tree-/.test(kind) || M6_GROWN.test(kind));
+    for (const q of fit || [[(f[0] + f[1]) / 2, (f[2] + f[3]) / 2, (f[1] - f[0]) / 2, (f[3] - f[2]) / 2, K.h || 0, K.body === 'round' ? 1 : 0]]) {
+      const b = { x: r[1] + q[0] * c + q[1] * sn, z: r[2] * .8 - q[0] * sn + q[1] * c, hx: q[2], hz: q[3], c, s: sn, round: !!q[5], h: q[4], kind, id: r[5] || '' }; if (grow) b.grow = 1; _m6Put(L, s, b);
+    }
   }
   _m6Walls(L); const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
   L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); const U = typeof gardenUnder === 'function' ? gardenUnder() : null; if (U) _m6Under(L, U); return (_m6.L = L);
