@@ -831,7 +831,7 @@ function gardenReachableFromArrival(x, y) {
   }
   return !!_gw.reachA[y * C + x];
 }
-function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(4)) _gw.reachT = setTimeout(_gwReachStep, 0); }
+function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(1.5)) _gw.reachT = setTimeout(_gwReachStep, 14); }   // (the answer of a moment ago serves meanwhile, so it takes its time: 4 ms at every turn of the page was a sixth of each picture)
 /** Work for ms milliseconds on what can be reached from the gate. true: it is known. */
 function gardenReachReady(ms) {
   const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid) return true;
