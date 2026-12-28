@@ -284,7 +284,7 @@ function gartActNearby() {
     if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
   }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
-  if (!rows.length) return _gaWaterRows(px, py); if (rows.every(r => r.stranger || r.act === 'friend')) rows.push(..._gaWaterRows(px, py));   // (somebody walking past does not take the water away from you)
+  if (!rows.length) return _gaWaterRows(px, py); if (rows.every(r => r.stranger || r.act === 'friend' || r.src === 'rest')) rows.push(..._gaWaterRows(px, py));   // (neither somebody walking past nor a stone to sit on takes the water away from you)
   return rows;
 }
 /* ---------- the prompt ---------- */
