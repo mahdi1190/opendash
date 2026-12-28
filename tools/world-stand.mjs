@@ -31,7 +31,7 @@ export async function loadWorld() {
   g.__B = v8.deserialize(fs.readFileSync(at)); IN("V.helpers.got.set('land',__B);buildLand()"); g.__B = null; g.__BAD = []; g.__REC = [];
   IN(`V.playing=false;V.poolBuild=null;placeItem=(key,kind,id,node,x,y,o)=>{o=o||{};node.position.set(x,o.y==null?V.height(x,y):o.y,y*ZS);if(o.ry)node.rotation.y=o.ry;if(o.s)node.scale.multiplyScalar(o.s);let leafy=0;node.traverse(n=>{if(n.userData.leaves)leafy=1});const it={key,kind,id,node,x,y,floor:o.floor||0,parts:o.parts,leafy};W3.items.set(key,it);__REC.push(it);return it};
     wantItem=V.wantItem=(k,s,x,y,make)=>{try{make()}catch(e){__BAD.push(k+' '+String(e.stack).slice(0,200))}};
-    V.decks.length=0;V.cityGround=V.height;V.setLots(GardenCity7.lots);boards(GardenIslandLayout.data);MAP.rows=mapRows().filter(q=>q.floor!==1)`);
+    V.decks.length=0;V.cityGround=V.height;V.setLots(GardenCity7.lots,GardenCity7);boards(GardenIslandLayout.data);MAP.rows=mapRows().filter(q=>q.floor!==1)`);
   return { g, IN };
 }
 
