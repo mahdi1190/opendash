@@ -227,12 +227,11 @@ function _glhCatchUp(fid, who) {
   if (typeof _gw !== 'undefined' && _gw.on && !_gw.moving && !(typeof _gsea !== 'undefined' && _gsea.me)) gardenLiveWalked({ x: _gw.px, y: _gw.py });
   for (const A of _gll.actors.values()) if (A !== who && A.dgSaid) { const { k: _k, ...b } = _gllDgAged(A.dgSaid); void _k; _glhSend(fid, 'dg', Object.assign(b, { w: A.w })); }
   if (typeof _gllPhotoTell === 'function') _gllPhotoTell(fid);
-  const F = typeof _gw !== 'undefined' ? _gw.fishing : null;
-  if (F && F.state && F.state !== 'idle' && F.state !== 'land') _glhSend(fid, 'fx', { c: 'fish', e: 'cast', x: Math.floor(F.bx), y: Math.floor(F.by), ...(F.plan && F.plan.baitDef ? { i: F.plan.baitDef.id } : {}) });
+  _gllLastSay(_gll.last, (b) => _glhSend(fid, 'fx', b));   // (a line out, a tune, a pose, a toy in your hands: whatever lasts)
   if (typeof _pe !== 'undefined' && _pe.hold) _glhSend(fid, 'em', { c: 'em', e: 'sit' });
   for (const A of _gll.actors.values()) {
     if (A === who) continue;
-    if (A.fish && A.fish.state !== 'land') _glhSend(fid, 'fx', { w: A.w, c: 'fish', e: 'cast', x: Math.floor(A.fish.bx), y: Math.floor(A.fish.by), ...(A.fish.bait ? { i: A.fish.bait } : {}) });
+    _gllLastSay(A.last, (b) => { if (!glFxToHost(b)) _glhSend(fid, 'fx', { w: A.w, ...b }); });
     if (A.hold) _glhSend(fid, 'em', { w: A.w, c: 'em', e: A.hold, x: Math.round(A.x * 10) / 10, y: Math.round(A.y * 10) / 10 });
   }
   for (const B of _glh.bugs.values()) if (B.x != null) _glhSend(fid, 'res', { w: 0, t: 'bug', ok: true, u: B.u, p: B.p, x: B.x, y: B.y });
@@ -313,7 +312,7 @@ function _glhEvent(ev) {
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === 0) _gllFloat(_gw.svg, A.x, A.y - 1.4, '🚶', A.n);
       return;
     }
-    case 'fx': { const A = _gll.actors.get(ev.w); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
+    case 'fx': { const A = _gll.actors.get(ev.w); if (A) _gllLastKeep(A.last || (A.last = new Map()), ev); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
     case 'pp': _gllPlacesIn(ev); return;
     case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
     case 'dg': { const A = _gll.actors.get(ev.w); if (!A) _gllDgLate(ev); else if (typeof gartActDoingIn === 'function') { A.dgSaid = { ev, at: performance.now() }; gartActDoingIn(A, ev); } return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)

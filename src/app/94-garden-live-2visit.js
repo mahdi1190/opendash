@@ -96,6 +96,7 @@ function _glvGreetAgain() {
 function _glvTellMe(gone) {
   try { if (typeof _gad !== 'undefined') _gad.sig = ''; if (typeof _gly !== 'undefined') _gly.atAt = 0; if (typeof _ptw !== 'undefined' && _ptw.pets) for (const P of _ptw.pets) if (P.lf) P.lf.force = true;
     if (typeof _gw === 'undefined' || !_gw.on || typeof _gsea !== 'undefined' && _gsea.me) return; if (gone > 5000 && !gardenFloorOn() && _gw.px < GARDEN_ROOM_X) coSet('at.' + _glv.w, Date.now() % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 });   /* clock-ok: only unique. (far from where they last saw me: I am there, I do not slide there) */ _glvGoSend(_gw.px, _gw.py);
+    _gllLastSay(_gll.last, (b) => _glvSend('fx', b));
   } catch (e) { console.error('[garden-live] again', e); }
 }
 /** The connection is back: what was said meanwhile is lost for both, so everything is asked for and told again. Nothing on the screen is cleared for it. */
