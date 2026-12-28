@@ -21,7 +21,7 @@ const _dwKey = (day, n) => 'dw.' + n + '.' + day, _dwOpened = (day, n) => { cons
 /* ---------- where ---------- */
 function dwSpot() {
   const t = performance.now(); if (_dw.spot && t - _dw.spotAt < 8000) return _dw.spot; _dw.spotAt = t; let r = null;
-  const towns = foTowns().slice().sort((a, b) => b.people - a.people || b.houses.length - a.houses.length || (a.id < b.id ? -1 : 1))[0], hs = foKeys('h.').map(k => [k, foGet(k)]).filter(q => foHouseDone(q[1]) >= 1), own = hs.find(q => q[1].lk === 'u') || hs[0];
+  const towns = foTowns().slice().sort((a, b) => b.people - a.people || b.houses.length - a.houses.length || (a.id < b.id ? -1 : 1))[0], hs = foKeys('h.').map(k => [k, foGet(k)]).filter(q => foHouseDone(q[1]) >= 1), own = hs.find(q => q[1].lk) || hs[0];
   if (towns) r = { x: towns.x, y: towns.y, name: towns.row.n, r0: 4.6, key: 's' + towns.id };
   else if (own) { const v = own[1], a = v.t * Math.PI / 180, f = v.d / 200 + 1.6; r = { x: v.x / 100 - Math.sin(a) * f, y: v.y / 100 + Math.cos(a) * f / .8, name: 'your house', r0: 1, key: own[0] }; }
   else { const l = foKeys('l.')[0]; if (l) { const T = foTiles(foGet(l)); let x = 0, y = 0; for (const q of T) { x += (q[0] + .5) * FO_TILE; y += (q[1] + .5) * FO_TILE; } if (T.length) r = { x: x / T.length, y: y / T.length, name: 'your land', r0: 1, key: l }; } }
