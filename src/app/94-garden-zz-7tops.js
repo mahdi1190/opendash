@@ -41,7 +41,7 @@ function _tpAhead(ux, uz, run, far) {
     if (!edge) { if (F && Math.abs(F.h - last) <= .3) { last = F.h; continue; } edge = d; }
     if (d - edge > gap) break;
     if (F && !far) { const r = F.h - _tops.g; if (r <= (_tops.awn ? TOPS.awn : TOPS.rise) && r >= -TOPS.fall && (r <= .7 || d < 1.4) && d > .3) { const I = _tpFoot(x + ux * .2, y + uz * .2 / .8), on = I && Math.abs(I.h - F.h) < .3; if (!(r < -1.6 && land)) return { kind: r > .9 ? 'up' : 'across', x: on ? x + ux * .2 : x, y: on ? y + uz * .2 / .8 : y, d: on ? d + .2 : d, h: r, ux, uz }; } }
-    if (!land && !F && d > .25 && _tops.g - _lpH(x, y, 0) <= TOPS.fall) { if (_gwFree(x, y) && _lpRoom(x, y)) land = { kind: 'off', x, y, d, h: 0, ux, uz }; else if (_ghtWet(x, y) && !_ghtDeck6(x, y) && _ghtSwimFree(x, y) && _ghtSwimFree(x + ux * .6, y + uz * .6)) land = { kind: 'dive', x: x + ux * .3, y: y + uz * .3, d: d + .3, h: 0, ux, uz }; }
+    if (!land && !F && d > .25 && _tops.g - _lpH(x, y, 0) <= TOPS.fall) { if (_gwFree(x, y) && _lpRoom(x, y)) land = { kind: 'off', x, y, d, h: 0, ux, uz }; else if (_ghtWet(x, y) && !_ghtDeck6(x, y) && _ghtSwimFree(x, y) && _ghtSwimFree(x + ux * .6, y + uz * .6) && _lpOpen(x, y) && _lpOpen(x + ux * .3, y + uz * .3)) land = { kind: 'dive', x: x + ux * .3, y: y + uz * .3, d: d + .3, h: 0, ux, uz }; }
     if (land && (far || d - land.d > 1.3)) break;
   }
   return land || (edge ? null : { kind: 'across', x: x0 + ux * (run ? 1.9 : 1.1), y: y0 + uz * (run ? 1.9 : 1.1) / .8, d: run ? 1.9 : 1.1, h: 0, ux, uz });

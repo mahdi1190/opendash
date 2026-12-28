@@ -24,7 +24,7 @@ function swimBody(S, x, y) {
   const wade = () => { const h = V.stand(x, y, 0); S.deep = w - h > (S.deep ? .56 : .66); return S.deep ? { p: 'swim', y: w - .1 } : { p: 'idle', y: h }; };
   if (leg) {
     const k = clamp((now - leg.t0) / leg.ms, 0, 1), a = leg.from, b = leg.to, top = V.stand(b.x, b.y, 0), wa = V.waterY(a.x, a.y);
-    if (S.jump && !S.out) { const y0 = V.stand(a.x, a.y, 0), bed = V.stand(b.x, b.y, 0), wb = V.waterY(b.x, b.y), yb = (S.deep = wb - bed > .66) ? wb - .1 : bed; S.y = null; return k > .9 ? { p: S.deep ? 'swim' : 'idle', y: yb } : { p: k < .12 ? 'crouch' : 'jump', y: lerp(y0, yb, k * k) + Math.sin(k * Math.PI) * .55 }; }
+    if (S.jump && !S.out) { const y0 = V.stand(a.x, a.y, 0), bed = V.stand(b.x, b.y, 0), wb = V.waterY(b.x, b.y), yb = (S.deep = wb - bed > .66) ? wb - .1 : bed; S.y = null; return k > .9 ? { p: S.deep ? 'swim' : 'idle', y: yb } : { p: k < .12 ? 'crouch' : 'jump', y: Math.max(lerp(y0, yb, k * k) + Math.sin(k * Math.PI) * .55, (y1 = V.stand(x, y, 0)) > w ? y1 : -99) }; }
     if (S.out && top > wa + .5) { /* up a quay: to the wall, hand over hand, and a step on to it */
       if (leg.wall == null) { leg.wall = .5; for (let q = .05; q <= 1; q += .05) if (V.stand(lerp(a.x, b.x, q), lerp(a.y, b.y, q), 0) > wa + .3) { leg.wall = Math.max(0, q - .22 / Math.max(.3, Math.hypot(b.x - a.x, (b.y - a.y) * ZS))); break; } leg.y0 = S.y == null ? wa - .1 : S.y; }
       const go = sstep(0, .22, k), rise = sstep(.18, .82, k), on = sstep(.78, 1, k), q = lerp(leg.wall * go, 1, on); S.y = lerp(leg.y0, top, rise); return { p: k < .16 ? (S.deep ? 'swim' : 'idle') : k < .84 ? 'ladder' : 'idle', y: S.y, x: lerp(a.x, b.x, q), z: lerp(a.y, b.y, q), yaw: Math.atan2(b.x - a.x, (b.y - a.y) * ZS) };

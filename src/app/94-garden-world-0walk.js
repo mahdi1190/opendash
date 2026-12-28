@@ -888,6 +888,11 @@ function _gwLos(a, b, m) {
  * (slide along the wall), else step sideways a few pixels round the corner that caught the feet. Returns whether they moved.
  */
 function _gwMoveBy(dx, dy) {
+  // a slow frame's long step: a few short ones when something stands on the way, so nobody is ever on the far side of a wall because the computer was busy
+  const far = Math.hypot(dx, dy * .8); if (far > .15 && !_gwLos({ x: _gw.px, y: _gw.py }, { x: _gw.px + dx, y: _gw.py + dy })) { const n = Math.ceil(far / .12); let on = false; for (let i = 0; i < n && _gwStepBy(dx / n, dy / n); i++) on = true; return on; }
+  return _gwStepBy(dx, dy);
+}
+function _gwStepBy(dx, dy) {
   // (vf-perf) the step each frame takes, kept for the next frame's give (_gwMoveByEdge): which way the feet really went
   const x0 = _gw.px, y0 = _gw.py, W = GARDEN_WORLD, sx = Math.sign(Math.abs(dx * W.cellW) > 1e-3 ? dx : 0), sy = Math.sign(Math.abs(dy * W.cellH) > 1e-3 ? dy : 0);
   // (n-move) wedged: the feet went round in a little loop under this press (below), so they stay put until you press another way or something moves them
