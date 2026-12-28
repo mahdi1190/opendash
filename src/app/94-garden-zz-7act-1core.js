@@ -318,7 +318,7 @@ function gartActFrame() {
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;
   const busy = (_ga.cur && _ga.cur.doing) || !!_bo.on || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
-  const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gartActNearby());
+  const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gardenReachRank(gartActNearby()));
   // one clear prompt: what you point at or face; everything else here is in the ring (94-garden-zz-7reach.js)
   if (_grx.ring) return;
   const near = gardenReachPick(opts);
@@ -375,7 +375,7 @@ function gartActInteract() {
   if (typeof gardenRideKey === 'function' && gardenRideKey()) return true;   // (on a train: off at the next stop)
   if (typeof gardenPhysHandsE === 'function' && gardenPhysHandsE()) return true;
   if (_ga.carry && !(_ga.cur && _ga.cur.doing)) { gartActSetDown(); return true; }
-  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; gartActStop(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
+  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; if (performance.now() - _ga.cur.t0 > 350) gardenActLeave(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryLost === 'function' && gardenCarryLost()) return true;   // (build phase 1: a friend got it first)
   // (a thing a friend is carrying right beside you, with nothing nearer to do: who has it, in a line, and E does nothing else; the stall
   // or seat a step further on does not open in its place: critic, 21 Nov)

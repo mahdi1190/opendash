@@ -68,7 +68,7 @@ function gardenRoomGo(R, here) {
   gardenBubbleClose();
   if (why) { wdWhisper(why, 7000); return; }
   const go = () => {
-    if (!_grmMayEnter()) return;
+    if (!_grmMayEnter() || performance.now() - (_grd.going || -9e9) < 1500) return; _grd.going = performance.now();   // (E twice at a door is one going in)
     if (!gardenMotionOn()) { gardenRoomEnter(R); return; }
     const el = document.createElement('div'); el.className = 'grm-through'; el.style.setProperty('--grm-c', R.bg || '#000');
     el.innerHTML = `<i></i><b>${gardenRoomSym(R, 96)}</b><span>${esc(R.name)}</span>`;

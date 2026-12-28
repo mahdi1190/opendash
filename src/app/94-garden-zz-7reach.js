@@ -9,17 +9,37 @@
    The rows themselves come from gartActNearby (94-garden-zz-7act-1core.js): anything that adds a row there is in the prompt, the dots and the ring with nothing more to do.
    ============================================================ */
 const _grx = { ring: null, wait: 0, tmr: null, dots: [], dotRows: [], mx: 0, my: 0, mt: -1e9, glow: null, lately: 0 };
-const GRX_HOLD = 240, GRX_MOST = 8;
-/** The one the prompt is about: what the mouse rests on, else what you face; it keeps its place until something is clearly better, so it never flickers between two. */
+const GRX_HOLD = 300, GRX_MOST = 8;
+/* WHICH ONE E IS FOR, in one place, whoever added the row and in whatever order the files were read.
+   What you face and could touch comes first; then what is near; a thing behind your back is not offered. pri only settles what is about as near.
+     r.must         a move in the game you are in, or from the water: before everything
+     r.x, r.y = you a thing of the whole place (a tram standing here, the fireworks): after whatever you stand in front of
+     r.note         only a notice (when the tram comes): last
+   Standing still, the prompt does not change to something else by itself (gardenReachPick). */
+const GRX_RANK = Object.freeze({ face: 1.3, pri: .45, tree: .5, note: 1.6, rest: 1.2, friend: 1.5, pass: .35, ride: .9, place: 1.3, keep: .22, still: 320, back: .82, close: .55 });
+function gardenReachRank(rows) {
+  if (!rows.length || typeof _gw === 'undefined') return rows; const K = GRX_RANK, px = _gw.px, py = _gw.py, wet = typeof _ght !== 'undefined' && !!_ght.swim; let f = null; try { f = _gpxYaw(); } catch (e) { f = null; }
+  const many = new Map(); for (const r of rows) if (r.stand && r.src) many.set(r.src, (many.get(r.src) || 0) + 1);
+  const out = []; for (const r of rows) {
+    if (!Number.isFinite(r.x) || r.down) { r.sc = r.down ? -20 : K.place; out.push(r); continue; }
+    const here = Math.abs(r.x - px) < .02 && Math.abs(r.y - py) < .42, d = Math.hypot(r.x - px, (r.y - py) * .8), s = r.stand && Number.isFinite(r.stand.x) && !(Math.abs(r.stand.x - px) < .001 && Math.abs(r.stand.y - py) < .001 && d > .3) ? Math.hypot(r.stand.x - px, (r.stand.y - py) * .8) : null;   /* (a stand that is wherever you are says nothing) */ let t = s == null ? d : r.src === 'tree' || many.get(r.src) > 1 ? s : Math.min(d, s); if (r.reach > GA_REACH) t *= GA_REACH / r.reach;
+    const must = r.must || r.act === 'game' && r.pri >= 3 && r.key !== 'vg-join' || r.act === 'beast' && r.pri >= 9 || wet && r.wet; let away = 0;
+    if (here) t = r.act === 'way' ? K.ride : r.act === 'swim' ? .6 : K.place; else if (f) { const p = r.src === 'tree' && r.stand ? r.stand : r, vx = p.x - px, vz = (p.y - py) * .8, n = Math.hypot(vx, vz); if (n > .3) away = (1 - (f[0] * vx + f[1] * vz) / n) / 2; }
+    if (!must && away > K.back && t > K.close) continue;
+    r.sc = must ? -10 : t + away * K.face - K.pri * Math.tanh((r.pri || 0) * .55) + (r.src === 'tree' ? K.tree : 0) + (r.note ? K.note : 0) + (r.src === 'rest' ? K.rest : 0) + (r.act === 'friend' ? K.friend : 0) + (r.stranger ? K.pass : 0); out.push(r);
+  }
+  return out.map((r, i) => [r.sc, i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(q => q[2]);
+}
+/** The one the prompt is about: what the mouse rests on, else the first by gardenReachRank. Walking, it changes when something is clearly better; standing still, not at all. */
 function gardenReachPick(opts) {
-  if (!opts.length) return null; const now = performance.now();
+  const now = performance.now(), pose = _gw.moving || _gw.keys && _gw.keys.size ? now : _gw.px.toFixed(1) + '|' + _gw.py.toFixed(1) + '|' + Math.round((typeof _gmv !== 'undefined' && _gmv.h || 0) / 15); if (_grx.pose !== pose) { _grx.pose = pose; _grx.poseT = now; } if (!opts.length) return null;
   if (now - _grx.mt < 1400 && window.GardenVale3D && GardenVale3D.on()) {
     let id = null; try { const h = GardenVale3D.under(_grx.mx, _grx.my); id = h && h.id; } catch (e) { id = null; }
     const hit = id != null && (opts.find(o => o.src === id || o.id === id || String(o.src) === 'b2:' + id) || null); if (hit) { _grx.held = hit.key; _grx.heldT = now; return hit; }
   }
   const best = opts[0], was = _ga.near && opts.find(o => o.key === _ga.near.key); if (!was || was === best) return best;
-  if (_grx.held === was.key && now - (_grx.heldT || 0) < 2600) return was;
-  return (was.sc == null || best.sc == null || was.sc - best.sc < 0.3) ? was : best;
+  if (best.sc <= -10) return best; if (_grx.held === was.key && now - (_grx.heldT || 0) < 2600 || now - _grx.poseT > GRX_RANK.still) return was;
+  return was.sc - best.sc < GRX_RANK.keep ? was : best;
 }
 /** The prompt's words, with a sign that there is more when there is. */
 function gardenReachHtml(near, opts) {
@@ -86,7 +106,7 @@ function _grxItems() {
 }
 function gardenReachRing(stay) {
   if (_grx.ring) return true; const box = _gw && _gw.box; if (!box) return false; const pairs = _grxItems(), items = pairs.map(q => q[1]); if (!items.length) return false;
-  const el = document.createElement('div'); el.className = 'gr-ring'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'What to do here'); const R = { el, items, on: -1, stay: !!stay, btn: [], cx: 0, cy: 0, ang: [], lit: _ga.near };
+  const el = document.createElement('div'); el.className = 'gr-ring'; el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'What to do here'); const R = { el, items, t0: performance.now(), on: -1, stay: !!stay, btn: [], cx: 0, cy: 0, ang: [], lit: _ga.near };
   const mid = document.createElement('div'); mid.className = 'gr-mid'; el.appendChild(mid); R.mid = mid;
   pairs.forEach(([at, o], i) => { const [x, y] = GRX_AT[at], b = document.createElement('button'); b.type = 'button'; b.className = 'gr-it' + (o.move ? ' is-move' : '') + (i === 0 && !o.move ? ' is-first' : ''); b.setAttribute('role', 'menuitem'); b.innerHTML = `${icon(_grxIcon(o))}<span>${esc(_gaWords(o))}</span>`; b.style.setProperty('--x', x + 'px'); b.style.setProperty('--y', y + 'px'); b.style.transitionDelay = i * 12 + 'ms'; b.dataset.i = i; el.appendChild(b); R.btn.push(b); R.ang.push(Math.atan2(y * 1.35, x)); });
   el.addEventListener('pointerdown', ev => ev.stopPropagation()); el.addEventListener('click', ev => { ev.stopPropagation(); const b = ev.target.closest('.gr-it'); if (b) { _grxOn(+b.dataset.i); gardenReachDone(true); } else gardenReachDone(false); });
@@ -113,19 +133,32 @@ function gardenReachKey(ev, down) {
   if (_grx.ring) {
     if (dir) { if (down) _grxDirs.add(dir); else _grxDirs.delete(dir); const x = (_grxDirs.has('right') ? 1 : 0) - (_grxDirs.has('left') ? 1 : 0), y = (_grxDirs.has('down') ? 1 : 0) - (_grxDirs.has('up') ? 1 : 0); if (down && (x || y)) _grxAim(x, y); ev.preventDefault(); return true; }
     if (down && k >= '1' && k <= '9') { if (_grx.ring.items[+k - 1]) { _grxOn(+k - 1); gardenReachDone(true); } ev.preventDefault(); return true; }
-    if (e && !down && !_grx.ring.stay) { _grxDirs.clear(); gardenReachDone(true); return true; }
+    if (e && !down && !_grx.ring.stay) { const slow = _grx.ring.on < 0 && performance.now() - _grx.ring.t0 < 400; _grxDirs.clear(); gardenReachDone(true); if (slow) _grxTap(); return true; }   // (a slow press with nothing pointed at is still a press)
     if (down && !ev.repeat && (k === 'Escape' || k === 'Tab')) { gardenReachDone(false); ev.preventDefault(); return true; }
     if (down && !ev.repeat && _grx.ring.stay && (e || k === 'Enter' || k === ' ')) { gardenReachDone(true); ev.preventDefault(); return true; }
     if (down) ev.preventDefault(); return true;
   }
   if (down && k === 'Tab' && !ev.repeat && _grxCan()) { gardenReachRing(true); ev.preventDefault(); return true; }
-  if (!e) return false;
+  if (!e || down && gardenCardOpen()) return false;
   if (down) {
-    if (ev.repeat) return _grx.wait > 0; if (!_grxCan()) return false;
+    if (ev.repeat) return _grx.wait > 0; if (!_grxCan()) return false; _grx.want = _ga.near && _ga.el && !_ga.el.hidden ? _ga.near : null;
     _grx.wait = performance.now(); clearTimeout(_grx.tmr); _grx.tmr = setTimeout(() => { _grx.tmr = null; if (_grx.wait) gardenReachRing(false); }, GRX_HOLD); ev.preventDefault(); if (_ga.el) _ga.el.classList.add('is-held'); return true;
   }
-  if (_grx.wait) { clearTimeout(_grx.tmr); _grx.tmr = null; _grx.wait = 0; if (_ga.el) _ga.el.classList.remove('is-held'); gardenWorldInteract(); return true; }
+  if (_grx.wait) { clearTimeout(_grx.tmr); _grx.tmr = null; _grx.wait = 0; if (_ga.el) _ga.el.classList.remove('is-held'); _grxTap(); return true; }
   return false;
+}
+/** E let go: what the prompt said when it was pressed, even if you walked on a step or somebody came between. */
+function _grxTap() { const w = _grx.want; _grx.want = null; if (w && _ga.near !== w && _ga.el && !gardenCardOpen() && Math.hypot(w.x - _gw.px, (w.y - _gw.py) * .8) < 3) { _ga.near = w; _ga.el.hidden = false; } gardenWorldInteract(); }
+/** The card, panel or window that lies over the world and has the keys, or null. Any that calls itself a dialog, whoever made it. A room you are in is not one. */
+function gardenCardOpen() {
+  const now = performance.now(); if (now - (_grx.cardT || -99) < 60) return _grx.card && _grx.card.isConnected ? _grx.card : null; _grx.cardT = now; _grx.card = null; const box = _gw && _gw.box; if (!box) return null;
+  for (const el of box.querySelectorAll('[role="dialog"],.us-cardwrap')) { if (el.hidden || el.matches('.ee-room,.grm-native-room,.gvb-event,.gll-trade,.gtsk-gauge,.sky-ui') || el.style.display === 'none' || el.closest('[hidden],.is-out')) continue; return (_grx.card = el); }
+  return (_grx.card = document.querySelector('.modal-backdrop.is-open,.gd-guide,.cmdk.is-open'));
+}
+/** One way out of whatever you are doing, for E and for Escape: up from a seat with your feet on the ground, down from a bicycle, off at the next stop. */
+function gardenActLeave() {
+  const c = _ga.cur; if (c && c.doing) { if (typeof gardenRestOn === 'function' && gardenRestOn() === c) gardenRestOff(c); else gartActStop(); return true; }
+  if (_lp.r && _lp.r.kind === 'bike') { if (_lp.r.bike) _bkOff(); else _bkDown(); return true; } if (typeof gardenRiding === 'function' && gardenRiding()) return gardenRideKey(); if (typeof _gpx !== 'undefined' && _gpx.hold) return gardenPhysPut() !== false; if (_ga.carry) { gartActSetDown(); return true; } return false;
 }
 /** On your feet with nothing else going on: the ring can open. */
 function _grxCan() { return !!(_gw && _gw.on && !_ga.carry && !(_ga.cur && _ga.cur.doing && !(_ga.cur.row.hold && _ga.cur.row.verb)) && !_gw.boat && !(typeof _lp !== 'undefined' && _lp.r) && !(typeof _gfg !== 'undefined' && _gfg.play) && !(typeof _wd !== 'undefined' && _wd.talk) && !(typeof _gwFishBusy === 'function' && _gwFishBusy()) && !(typeof gardenDesignOn === 'function' && gardenDesignOn()) && !(typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) && !(typeof gardenWorldCovered === 'function' && gardenWorldCovered())); }

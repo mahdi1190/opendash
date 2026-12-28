@@ -548,7 +548,7 @@ if (typeof gartActInteract === 'function') {
   gartActInteract = function () {   // eslint-disable-line no-func-assign
     if (_ght.climb) return true;
     if (_ght.swim) {   // (in the water E does only what can be done from the water: a row marked `wet`, such as climbing aboard a boat)
-      if (_ght.swim.on && !_ght.swim.out) try { const r = gartActNearby(_gw.px, _gw.py).find(q => q.wet); if (r) r.run(); } catch (e) { console.error('[garden height] from the water', e); }
+      if (_ght.swim.on && !_ght.swim.out) try { const r = _ga.near && _ga.near.wet ? _ga.near : gardenReachRank(gartActNearby(_gw.px, _gw.py)).find(q => q.wet); if (r) r.run(); } catch (e) { console.error('[garden height] from the water', e); }
       return true;
     }
     if (_ght.lv) { if (!_ghtE0() && typeof _gh !== 'undefined' && _gh.bubble) { const b = _gh.bubble.el.querySelector('.gd-bub-btn'); if (b) b.click(); } return true; }   // (an open bubble still takes E)

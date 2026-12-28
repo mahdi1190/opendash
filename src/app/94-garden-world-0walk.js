@@ -2268,7 +2268,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (arrowsOnly) return false;
   if ((k === 'e' || k === 'E') && typeof _wd !== 'undefined' && _wd.talk && _wd.talk.next) { if (!ev.repeat && performance.now() - (_wd.talk.at || 0) > 250) _wd.talk.next(); ev.preventDefault(); return true; }   // (round 2, folk) E moves a talk on
   // (a panel open over the world: E does nothing behind it; Space and Enter are the focused button's own)
-  if ((k === ' ' || k === 'e' || k === 'E') && typeof gardenWorldCovered === 'function' && gardenWorldCovered()) { if (k !== ' ') ev.preventDefault(); return true; }
+  if ((k === ' ' || k === 'e' || k === 'E') && typeof gardenWorldCovered === 'function' && gardenWorldCovered()) { if (gardenCardOpen()) return false; if (k !== ' ') ev.preventDefault(); return true; }
   if (k === ' ' || k === 'e' || k === 'E') { if (ev.repeat) { ev.preventDefault(); return true; } gardenWorldInteract(); ev.preventDefault(); return true; }
   return false;
 }

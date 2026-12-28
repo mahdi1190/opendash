@@ -837,6 +837,7 @@ function _gdpKey(ev) {
 }
 /** Esc or a right click: put down whatever you are holding. True when there was something. */
 function _gdpEsc() {
+  if (typeof gardenCardOpen === 'function' && gardenCardOpen()) return false; if (typeof gardenActLeave === 'function' && gardenActLeave()) return true;   // (a card over the world has its own Escape; else up from the seat, off the bicycle)
   if (_gdp.carry) { _gdpCarryEnd(); return true; }
   if (_gdp.moving) { gardenMoveEnd(); return true; }
   if (_gh.bubble) { gardenBubbleClose(); gardenSpotMark(null); return true; }
