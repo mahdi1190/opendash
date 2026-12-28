@@ -106,7 +106,7 @@ function _gardenFeatureClearWhy(f, x, y, m) {
   // under the wood's canopy), and no tall building in front hides it (the bandstand behind the land office's roof)
   // (a trunk is a box {x0, y0, x1, y1}: this read t.x and t.y, which a box has not, so an orchard tree's crown stood in
   // front of the bandstand: art director, round 3. A crown is about three cells across, so its trunk keeps 1.5 cells off.)
-  if (typeof _gwPaintedTrunks === 'function') { let feet = []; try { feet = _gwPaintedTrunks(true) || []; } catch (e) { /* no painted trees yet */ } for (const t of feet) { const tx = (t.x0 + t.x1) / 2, ty = t.y1; if (tx > x - reach - 1.5 && tx < x + w + reach + 1.5 && ty > y - up && ty < y + h + 3.5) return 'Too close to a tree'; } }
+  { const feet = _gwPaintedTrunks(); for (const t of feet) { const tx = (t.x0 + t.x1) / 2, ty = t.y1; if (tx > x - reach - 1.5 && tx < x + w + reach + 1.5 && ty > y - up && ty < y + h + 3.5) return 'Too close to a tree'; } }
   if (typeof GardenPaintWood !== 'undefined' && GardenPaintWood && GardenPaintWood.standing) { const trees = GardenPaintWood.standing() || []; for (const t of trees) if (!t.thicket && t.cx > x - reach - 1.2 && t.cx < x + w + reach + 1.2 && t.cy > y - up - 1 && t.cy < y + h + 3) return 'Too close to a tree'; }
   // nor on a village square's setts (the hill flag and the observatory went up on the green)
   { const plazas = (typeof gardenIslandData === 'function' && gardenIslandData().presentation && gardenIslandData().presentation.plazas) || []; for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) for (const p of plazas) if (p.rx && p.ry && Math.pow((cx + .5 - p.x) / (p.rx + .6), 2) + Math.pow((cy + .5 - p.y) / (p.ry + .6), 2) <= 1) return 'Keep the square clear'; }
