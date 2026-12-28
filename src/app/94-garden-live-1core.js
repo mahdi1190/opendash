@@ -467,7 +467,7 @@ function gardenLiveStreamBack() {
     gardenLiveLoad(true).then((d) => {
       const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f);
       _glhPeople(L);
-      for (const p of L) if (had.includes(p.w + p.f)) _glhEvent({ k: 'join', again: true, ...p });   // (those who were here all along: the whole garden again)
+      for (const p of L) if (had.includes(p.w + p.f)) { _glhEvent({ k: 'join', again: true, ...p }); if (_ow.role === 'host') _owTellAll(p.f); }   // (those who were here all along: the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
     }).catch(() => {});
   }
 }

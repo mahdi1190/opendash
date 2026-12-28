@@ -142,11 +142,13 @@ function _owAllFor() {
   const M = new Map(); for (const [s, S] of _ow.sys) if (S.world && S.list) try { for (const [k, n, v] of S.list() || []) { const q = coOpClean({ o: 'row', k: s + '.' + k, n: Math.round(n) || 0, v: v || undefined, w: 0 }, false); if (q) M.set(q.k, q); } } catch (e) { console.error('[one world] ' + s, e); }
   for (const [k, r] of _ow.own) if (_owLive(r)) M.set(k, _owRow(k, r)); return [...M.values()].slice(-CO_ROWS);
 }
+/** (the garden's page) Everything, unasked: this page did not hear or was not heard for a while. */
+function _owTellAll(f) { const L = _owAllFor(); _owBody([{ o: 'fresh' }].concat(L, [_owSumRow(L), { o: 'ready' }]), (b) => _glhSend(f, 'co', b)); }
 function _owHostIn(ev) {
   for (const raw of ev.ops || []) {
     const q = coOpClean(raw, true); if (!q) continue;
     if (q.o === 'ck') { const now = performance.now(), S = _ow.sumTo || (_ow.sumTo = new Map()), sum = !(now - S.get(ev.f) < 15000); if (sum) S.set(ev.f, now); _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }].concat(sum ? [_owSumRow(_owAllFor())] : []) }); continue; }
-    if (q.o === 'hi') { _owSkySay(true); const L = _owAllFor(); _owBody([{ o: 'fresh' }].concat(L, [_owSumRow(L), { o: 'ready' }]), (b) => _glhSend(ev.f, 'co', b)); continue; }
+    if (q.o === 'hi') { _owSkySay(true); _owTellAll(ev.f); continue; }
     const S = _ow.sys.get(_owSys(q.k)), had = _ow.own.get(q.k); let ok = !!S && !S.mine; if (ok && q.o === 'set' && S.ok) try { ok = S.ok(q.k.slice(q.k.indexOf('.') + 1), q, ev.w) !== false; } catch (e) { ok = false; }
     if (!ok) { _glhSend(ev.f, 'co', { ops: [_owLive(had) ? _owRow(q.k, had) : { o: 'del', k: q.k }] }); continue; }
     if (q.o === 'del') { _ow.own.delete(q.k); _owSend({ o: 'del', k: q.k }); _owTellOn(q.k, null, false); continue; }
@@ -205,8 +207,9 @@ function _owTick() {
     }
   }
   if (!_owAway() && !role && _ow.skew) _ow.skew = _ow.aim = 0;
-  if (role === 'guest' && !_glvOff()) {
-    for (const [k, w] of _ow.wait) if (now - w.at > 4000) { w.at = now; if (++w.tries > 3) _ow.wait.delete(k); else _owSend(w.q); }   // (before the hello: so their list has it. While nothing gets through it all waits)
+  if (role === 'guest' && _glvOff()) { if (!_glv.offAt) _glv.offAt = Date.now(); }   // clock-ok: since when nothing gets through (_glvTake tells it all again when it does)
+  else if (role === 'guest') {
+    for (const [k, w] of _ow.wait) if (now - w.at > (w.tries < 3 ? 4000 : 10000)) { w.at = now; if (++w.tries > 10 || w.q.t <= 5 && now - (w.born || (w.born = now)) > 8000) _ow.wait.delete(k); else _owSend(w.q); }   // (before the hello: so their list has it. A page always answers: no answer means it did not hear, so it is said again for a minute and a half, only where somebody stood is soon old. While nothing gets through it all waits)
     if ((!_ow.ready || _ow.ask) && now - _ow.hiAt > (_ow.hiN < 4 ? 3000 : 15000)) { _ow.hiAt = now; _ow.hiN++; _owSend({ o: 'hi' }); }
     if (now - _ow.ckAt > (_ow.S.length < 6 ? 900 : 20000)) { _ow.ckAt = now; _ow.ckN = (_ow.ckN + 1) % 1e9; _ow.ckT = Date.now(); _glvSend('co', { ops: [{ o: 'ck', n: _ow.ckN }] }); }   // clock-ok: measuring the two clocks
     const d = _ow.aim - _ow.skew; if (d) _ow.skew += Math.max(-8, Math.min(8, d));

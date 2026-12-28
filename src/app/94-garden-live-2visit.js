@@ -13,7 +13,9 @@ function _glvLive() { return _glv.state === 'live'; }
 /** Still in their garden: live, or the connection has dropped and is being mended. The world stays theirs meanwhile (what is taken, built, said): it never turns into your own for a moment. */
 function _glvHere() { return _glv.state === 'live' || _glv.held === true; }
 /** Nothing said now gets there: it waits. */
-function _glvOff() { return _glv.state !== 'live' || _glv.why === 'resume'; }
+function _glvOff() { return _glv.state !== 'live' || _glv.why === 'resume' || _glvStreamDown(); }
+/** This page and its own server do not hear each other just now (it was started again, the computer slept). */
+function _glvStreamDown() { return typeof _liveES !== 'undefined' && !!_liveES && _liveES.readyState !== 1; }
 /** Their page has not got you in it just now (it is loading again, or the net is slow), for longer than a moment: nothing on your screen says live. */
 let _glvDeafAt = 0;
 /** This page's own stream of news is down: nothing they do reaches this screen. */
