@@ -35,7 +35,6 @@ function _gartGrain() {
   return c;
 }
 function _gartBakeCap() { const dpr = window.devicePixelRatio || 1; return Math.min(2, Math.max(1.5, dpr)); }
-function _gartEngineBaking(svg) { const engine = window.GardenPhaser; return !!(engine && (engine.active(svg) || typeof engine.preparing === 'function' && engine.preparing(svg))); }
 function gardenArtRestoreClone(svg, clone) {
   const restore = (source, copy) => {
     if (typeof source._gartVectorMarkup === 'string') { copy.innerHTML = source._gartVectorMarkup; copy.classList.remove('is-baked'); return; }
@@ -80,7 +79,6 @@ async function _gartBakeOne(markup, box, scale, alpha, pieces, wanted) {
   return url;
 }
 async function _gartBakeNext(svg) {
-  if (_gartEngineBaking(svg)) return false;
   const el = svg.querySelector('.gart-bake:not(.is-baked):not(.no-bake)');
   if (!el) return false;
   _gartLife.busy = true;
@@ -93,7 +91,7 @@ async function _gartBakeNext(svg) {
     const markup = el.innerHTML;
     el._gartVectorMarkup = markup;
     const pieces = el.dataset.split ? [...el.children].map(k => k.outerHTML) : null;
-    const stillWanted = () => el.isConnected && !_gartEngineBaking(svg);
+    const stillWanted = () => el.isConnected;
     const url = await _gartBakeOne(markup, box, cap, el.dataset.alpha === '1', pieces, stillWanted);
     if (!url) { if (stillWanted() && el.innerHTML === markup) el.classList.add('no-bake'); return true; }
     const pre = new Image(); pre.src = url; await pre.decode();
@@ -125,7 +123,6 @@ function _gartOffSet(el, far) {
   } else if (el._gartKids) { el.appendChild(el._gartKids); el._gartKids = null; }
 }
 function _gartRestItems(svg) {
-  if (window.GardenPhaser && GardenPhaser.active(svg)) return;
   const layer = svg.querySelector('.gd-objects'); if (!layer) return;
   const vb0 = svg.viewBox && svg.viewBox.baseVal; if (!vb0) return;
   // what is on the page covers the view and the view the camera is going to: zooming out never shows a thing being put back
@@ -267,11 +264,10 @@ function _gartTick() {
   _gartLife.idle = 0;
   const list = Array.from(stages);
   for (const svg of list) {
-    if (window.GardenPhaser && GardenPhaser.active(svg)) continue;
     if (!(svg === _gw.svg && _gw.sizeOk) && svg.getBoundingClientRect().width < 240) continue;   // a thumbnail stays as it is (the stage's size is known: asking forces a layout)
     _gartWatch(svg);
     _gartRestItems(svg);
-    if (!_gartLife.busy && !_gartEngineBaking(svg)) _gartBakeNext(svg);
+    if (!_gartLife.busy) _gartBakeNext(svg);
   }
   if ((_gartLife.beat = (_gartLife.beat || 0) + 1) % 8 === 1 && typeof gardenLightCheck === 'function') { try { gardenLightCheck(); } catch (e) { console.error('[garden]', e); } }   // about every 2.5 s: is the light still the right one?
 }

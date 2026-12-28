@@ -35,7 +35,7 @@ function _p3moCtx(row, m, V, relax) {
     case 'map-gust': { if (!ok(s !== 'winter' && tod === 'day' && !rain && p3Seed('gust', m.today) % 3 === 0 && ['read', 'sit', 'sitout'].includes(act))) return null; let B = null; try { for (const t of gardenAffordThings()) { if (!['lamp', 'signpost', 'milestone', 'notice-board', 'postbox'].includes(t.kind) || Math.hypot(t.x - x, t.y - y) > 7) continue; let q = { x: t.x, y: t.y, w: t.w || 1 }; try { q = gardenAffordDrawnBase(t) || q; } catch (e) { /* the plan's */ } const dir = q.x >= x ? 1 : -1; if (_p3moWater(q.x, q.y, 0.8) || !p3StandOk(q.x - dir * 0.9, q.y + 0.25)) continue; if (!B || Math.hypot(q.x - x, q.y - y) < Math.hypot(B.x - x, B.y - y)) B = q; } } catch (e) { B = null; } return { post: B }; }
     case 'bee-count': { if (!ok((s === 'spring' || s === 'summer') && (tod === 'dawn' || (tod === 'day' && (typeof _vfrMinute === 'function' ? _vfrMinute() : 720) < 690)))) return null; const fruit = typeof _p3cFruitTrees === 'function' && _p3cFruitTrees().some(f => Math.hypot(f.x - x, f.y - y) < 5); const skep = _p3moKindNear(['p3-bee-bole', 'beehive', 'skep'], x, y, 5); return fruit || skep || relax ? {} : null; }
     case 'snail-race': { if (!ok(!rain && tod === 'day' && (act === 'post' || act === 'wander'))) return null; for (const dir of [1, -1]) if ([0.7, 1.3, 1.9].every(d => p3StandOk(x + dir * d, y))) return { dir }; return null; }
-    case 'puddles': { if (!ok(rain || _p3moAfterRain(m, 3))) return null; let P = []; try { P = (typeof gardenPetPuddles === 'function' ? gardenPetPuddles() : []) || []; } catch (e) { P = []; } const near = P.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Math.hypot(p.x - x, p.y - y) < 6 && !_p3moWater(p.x, p.y, 1.2)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3); return near.length >= 2 ? { puddles: near.map(p => ({ x: p.x, y: p.y })) } : null; }
+    case 'puddles': { if (!ok(rain || _p3moAfterRain(m, 3))) return null; let P = []; P = gardenPetPuddles(); const near = P.filter(p => Number.isFinite(p.x) && Number.isFinite(p.y) && Math.hypot(p.x - x, p.y - y) < 6 && !_p3moWater(p.x, p.y, 1.2)).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y)).slice(0, 3); return near.length >= 2 ? { puddles: near.map(p => ({ x: p.x, y: p.y })) } : null; }
     case 'umbrella': return ok(rain) ? {} : null;
     case 'snow-mole': return ok(s === 'winter' && ['tend', 'wander', 'look'].includes(act)) && /^(snow|open-grass)$/.test(_p3moGround(x, y)) && (relax || _p3moGround(x, y) === 'snow' || (m.rain && m.rain.snow)) && p3StandOk(x + 1, y) ? {} : null;
   }
@@ -188,7 +188,7 @@ p3On('fx', (S, C) => {
     if (!gardenSceneBusy() || k >= P.length) return;
     const q = P[k], last = k === P.length - 1;
     gardenFolkDrive(V.id, { by: 'scene', to: { x: q.x, y: q.y }, gait: 'r', noTalk: true, pose: 'jump', then: () => {
-      try { _glFx(q.x, q.y, 'splash', { n: last ? 16 : 8 }); if (typeof gardenPetStepEffect === 'function') gardenPetStepEffect({ x: q.x * W.cellW, y: W.sky + q.y * W.cellH, size: last ? 2.3 : 1.6, track: 'none' }); _glSound('pop'); } catch (e) { /* quiet */ }
+      try { _glFx(q.x, q.y, 'splash', { n: last ? 16 : 8 }); _glSound('pop'); } catch (e) { /* quiet */ }
       const D = gardenFolkDriven(V.id); if (D) { D.pose = last ? 'shrug' : 'jump'; if (last) D.lift = -5; }
       setTimeout(() => hop(k + 1), last ? 0 : 1300);
     } });

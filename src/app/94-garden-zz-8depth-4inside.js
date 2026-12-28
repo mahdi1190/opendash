@@ -192,7 +192,7 @@ function _gdiDark(st, C, a, now) {
   // the colour each light casts, added over the dark
   let gi = 0;
   for (let i = 0; i < L.n; i++) {
-    const l = L[i]; let g = st.glowPool[gi]; if (!g) { g = sc.add.image(0, 0, _gdi.glowTex).setBlendMode(Phaser.BlendModes.ADD); st.glows.add(g); st.glowPool[gi] = g; }
+    const l = L[i]; let g = st.glowPool[gi]; if (!g) { g = sc.add.image(0, 0, _gdi.glowTex).setBlendMode(1); st.glows.add(g); st.glowPool[gi] = g; }
     gi++; g.setVisible(true).setPosition(l.x, l.y).setTint(l.col).setAlpha(l.a * a).setDisplaySize(l.rx * (l.day ? 1.6 : 1.25), l.ry * (l.day ? 1.6 : 1.25));
   }
   for (; gi < st.glowPool.length; gi++) if (st.glowPool[gi].visible) st.glowPool[gi].setVisible(false);
@@ -202,7 +202,7 @@ function _gdiDrips(st, C, a, now, dt) {
   const S = GARDEN_TUNNEL_STYLES[C.T.style] || GARDEN_TUNNEL_STYLES.drift, sc = st.scene, W = GARDEN_WORLD, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
   if (C.phase === 'inside' && motion && now > _gdi.dripT) {
     _gdi.dripT = now + 600 + (1 - S.drip) * 2600 * Math.random() + 300 * Math.random();
-    let d = st.dripPool.find(q => !q.on); if (!d && st.dripPool.length < 6) { d = { im: sc.add.image(0, 0, _gdi.dropTex).setVisible(false), ring: sc.add.image(0, 0, _gdi.glowTex).setVisible(false).setTint(0xcfe4ff).setBlendMode(Phaser.BlendModes.ADD), on: false }; st.drips.add([d.im, d.ring]); st.dripPool.push(d); }
+    let d = st.dripPool.find(q => !q.on); if (!d && st.dripPool.length < 6) { d = { im: sc.add.image(0, 0, _gdi.dropTex).setVisible(false), ring: sc.add.image(0, 0, _gdi.glowTex).setVisible(false).setTint(0xcfe4ff).setBlendMode(1), on: false }; st.drips.add([d.im, d.ring]); st.dripPool.push(d); }
     if (d) for (let tries = 0; tries < 6; tries++) {
       const x = _gw.px + (Math.random() - 0.5) * 4.2, y = _gw.py + (Math.random() - 0.5) * 2.6;
       if (!gardenTunnelFree(C.T, x * W.cellW, W.sky + y * W.cellH, 4, null)) continue;
@@ -225,7 +225,7 @@ function gardenTunnelGlow(A, on) {
   let g = _gdiFriendGlow.get(A.w);
   if (!on) { if (g && g.active && g.visible) g.setVisible(false); return; }
   const sc = _gdiScene(); if (!sc) return;
-  if (!g || !g.active || g.scene !== sc) { _gdiTextures(sc); g = sc.add.image(0, 0, _gdi.glowTex).setBlendMode(Phaser.BlendModes.ADD).setTint(0xffc070).setDepth(80004); _gdiFriendGlow.set(A.w, g); }
+  if (!g || !g.active || g.scene !== sc) { _gdiTextures(sc); g = sc.add.image(0, 0, _gdi.glowTex).setBlendMode(1).setTint(0xffc070).setDepth(80004); _gdiFriendGlow.set(A.w, g); }
   const W = GARDEN_WORLD, t = performance.now() / 1000;
   g.setVisible(true).setPosition(A.x * W.cellW, W.sky + A.y * W.cellH - 6).setDisplaySize(W.cellW * 2.2, W.cellH * 2.2).setAlpha(0.26 + 0.05 * Math.sin(t * 3.1 + A.w));
 }

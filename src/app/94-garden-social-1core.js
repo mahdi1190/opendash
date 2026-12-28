@@ -176,7 +176,7 @@ function _gscSnapBody() {
   if (body.wi && JSON.stringify(body).length > _GSC_BYTES) { const wi = body.wi = Object.assign({}, body.wi); delete wi.sk; if (JSON.stringify(body).length > _GSC_BYTES) delete wi.fw; }   // (the winter drop: the blade lines on the ice go first, then the snow walls, before anything of the garden's own)
   if (v && Number(v['in.like']) > 0) body.hearts = Math.min(1e7, Number(v['in.like']));
   for (const k of ['cv', 'sp']) if (s[k] != null) body[k] = s[k];   // the saved copy too: can they take a catch, and their best specimens
-  if (body.nt && body.nt.c && JSON.stringify(body).length > _GSC_BYTES) { body.nt = Object.assign({}, body.nt); delete body.nt.c; }   // (constellations are the first to stay at home)
+  // (the constellations, twelve at most, always go: they used to be the first left out, so from a big garden no friend ever saw one)
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.ca;
   if (JSON.stringify(body).length > _GSC_BYTES) delete body.jn;
   if (JSON.stringify(body).length > _GSC_BYTES && body.p1) delete body.p1.lt;   // (p1pockets: letters first, then who gave what by name)

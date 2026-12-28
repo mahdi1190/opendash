@@ -126,7 +126,7 @@ function gardenHoverRow() { const h = _gto.hot; return h ? h.rows[0] : null; }
 
 /* ---------- every frame: the line round it and the label ---------- */
 function _gtoSee(force) {
-  const now = performance.now(), busy = _gtoShut() || gardenTouchOff() || typeof gardenCamBusy === 'function' && gardenCamBusy() || typeof _gwFishBusy === 'function' && _gwFishBusy() || typeof _wd !== 'undefined' && _wd.talk || _gto.menu || _gtoMode();
+  const now = performance.now(), busy = _gtoShut() || gardenTouchOff() || typeof gardenCamBusy === 'function' && gardenCamBusy() || typeof _gwFishBusy === 'function' && _gwFishBusy() || _gtoTold() || _gto.menu || _gtoMode();
   if (busy || !_gto.on && !force) { _gto.hot = null; return; } if (!force && _gto.press) return;
   const C = _gw.cam || {}, cam = (C.cam || '') + Math.round((C.x || 0) / 4) + ',' + Math.round((C.y || 0) / 4); if (!force && (now - _gto.looked < 60 || now - _gto.looked < 220 && _gto.seen === _gto.moved && cam === _gto.cam)) return;
   _gto.looked = now; _gto.seen = _gto.moved; _gto.cam = cam; let h = null; try { h = _gtoLook(_gto.x, _gto.y); } catch (e) { if (!_gto.bad2) { _gto.bad2 = 1; console.error('[garden touch]', e); } } if (h && !h.rows.length) h = null; _gto.hot = h;
@@ -147,13 +147,17 @@ function _gtoLabel(w, over) {
 }
 
 /* ---------- the button ---------- */
+/** A told scene talks: the pointer is the scene's. */
+function _gtoTold() { const T = typeof _wd !== 'undefined' && _wd.talk; return !!(T && T.X && T.X.m); }
+/** While somebody talks to you: is the pointer on something else that can be used? (Then a click does that. On the one who talks, or on nothing, it is the next line.) */
+function _gtoElse(T) { if (_gtoTold()) return false; _gto.press = null; _gtoSee(true); const r = gardenHoverRow(); if (!r) return false; const a = T.o && T.o.at; return !(a && Number.isFinite(r.x) && Math.hypot(r.x - a.x, (r.y - a.y) * .8) < .9); }
 /** Do the first of a thing's rows, or this one. */
 function _gtoDo(row) { if (!row) return; if (_gh.bubble) gardenBubbleClose(); _gto.tab = null; try { if (row.now) row.run(); else gartActRun(row.act, row); } catch (e) { console.error('[garden touch]', row.key, e); } }
 const _gtoKey = { key: 'e', click: true, repeat: false, preventDefault() { } };
 /** The left button or a finger goes down on the world. True: it is taken. */
 function gardenTouchDown(ev) {
   const touch = ev.pointerType === 'touch'; if (ev.button !== 0 || gardenTouchOff() || typeof gardenLensOn === 'function' && gardenLensOn()) return false; _gto.x = ev.clientX; _gto.y = ev.clientY; _gto.on = !touch; _gto.moved++;
-  if (_gto.menu) { gardenTouchMenuShut(); return true; } const T = typeof _wd !== 'undefined' && _wd.talk; if (T) { if (T.next && performance.now() - (T.at || 0) > 250) T.next(); return true; }
+  if (_gto.menu) { gardenTouchMenuShut(); return true; } const T = typeof _wd !== 'undefined' && _wd.talk; if (T && !_gtoElse(T)) { if (T.next && performance.now() - (T.at || 0) > 250) T.next(); return true; }
   const P = _gto.press = { x: ev.clientX, y: ev.clientY, touch, id: ev.pointerId, kind: '', h: null, t: 0 };
   if (_gwFishBusy()) { P.kind = 'fish'; _gwFishPress(true); if (_gw.reel) _gw.reel.hold = true; return true; }
   if (typeof _gbea !== 'undefined' && _gbea.milk) { _gbeaSqueeze(); return true; }

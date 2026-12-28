@@ -196,8 +196,6 @@ function petGardenPlayContact(P, dt) {
   C.age += dt;
   while (C.next < C.marks.length && C.age * 1000 >= C.marks[C.next] * C.ms) {
     C.next++;
-    const pool = _ptwPuddles().find(p => Math.hypot((p.x - P.x) * GARDEN_WORLD.cellW, (p.y - P.y) * GARDEN_WORLD.cellH) < Math.max(24, (p.w || 1) * GARDEN_WORLD.cellW));
-    if (pool && typeof gardenPetStepEffect === 'function') { const point = _ptwCell(pool.x + (P.x - pool.x) * .35, pool.y + (P.y - pool.y) * .35); gardenPetStepEffect({ x: point.x, y: point.y, size: P.look.species === 'dog' ? 1.6 : .65, track: 'none', pet: P }); }
   }
   if (C.next >= C.marks.length || C.age * 1000 > C.ms + 250) P.puddlePlayContact = null;
 }

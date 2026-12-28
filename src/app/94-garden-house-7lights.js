@@ -27,7 +27,7 @@ function _hsStringPaint(G, x0, x1, y, lit, bad) {
   _hsStringPts(a, b, y, sag, n).forEach(([x, yy], i) => {
     const on = i / n < lit, c = HOUSE_BULBS[i % HOUSE_BULBS.length];
     G.fillStyle(0x2e3a2a, 1).fillRect(x - 1.2, yy - 1, 2.4, 3);
-    G.fillStyle(on ? c : Phaser.Display.Color.ValueToColor(c).darken(45).color, on ? 1 : .9).fillEllipse(x, yy + 5, 5.2, 7);
+    G.fillStyle(on ? c : c, on ? 1 : .9).fillEllipse(x, yy + 5, 5.2, 7);
     G.fillStyle(0xffffff, on ? .8 : .35).fillCircle(x - 1, yy + 3.6, 1.1);
   });
   return { sag, n };
@@ -46,7 +46,7 @@ function _hsStringsSync(R, S) {
       if (E) _hsStringGone(E);
       const g = scene.add.graphics().setDepth(125 + p.y / 1000); s.root.add(g);
       const geo = _hsStringPaint(g, p.x, p.x + span, p.y, 0, false), glows = [];
-      _hsStringPts(p.x, p.x + span, p.y, geo.sag, geo.n).forEach(([x, yy], i) => { const im = scene.add.image(x, yy + 5, _hsGlowKey(scene)).setBlendMode(Phaser.BlendModes.ADD).setTint(HOUSE_BULBS[i % HOUSE_BULBS.length]).setScale(.36).setAlpha(0).setDepth(126 + p.y / 1000); s.root.add(im); glows.push(im); });
+      _hsStringPts(p.x, p.x + span, p.y, geo.sag, geo.n).forEach(([x, yy], i) => { const im = scene.add.image(x, yy + 5, _hsGlowKey(scene)).setBlendMode(1).setTint(HOUSE_BULBS[i % HOUSE_BULBS.length]).setScale(.36).setAlpha(0).setDepth(126 + p.y / 1000); s.root.add(im); glows.push(im); });
       E = { g, glows, sig, x0: p.x, x1: p.x + span, y: p.y, on: false, lit: 0 }; S.strings.set(p.u, E);
     }
     if (E.on !== dark) { E.on = dark; _hsStringLight(scene, E, dark); }

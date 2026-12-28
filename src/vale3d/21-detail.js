@@ -145,8 +145,8 @@ Object.assign(DT, { SURF_V, SURF_VB, SURF_VW, SURF_F, SURF_MAT, SURF_LIGHT });
 
 /* ---------- the materials everything already uses, with their surfaces ---------- */
 mats.solid = DT.mat('solid', { fDecl: GLSL_HOLE, fColor: HOLE_CUT });
-mats.over = DT.mat('over', { uniforms: { uOver: U.uOver, uOverD: U.uOverD }, fDecl: 'uniform vec3 uOver; uniform vec2 uOverD;' + GLSL_HOLE, fColor: 'if (uOver.z > 0.) { vec2 oa = vWp.xz - uOver.xy; float ot = clamp(dot(oa, uOverD) / max(.01, dot(uOverD, uOverD)), 0., 1.), od = length(oa - uOverD * ot); v3Cut = min(1., smoothstep(2.4, 4.6, od) + (1. - uOver.z)); } ' + HOLE_CUT });
-mats.wood = DT.mat('wood', { wood: 1, vDecl: WHOLE_V, vWorld: 'vCut = wholeCut(v3m);', fDecl: 'varying float vCut;' + GLSL_HOLE, fColor: WOOD_ALL });
+mats.over = mats.solid;
+mats.wood = DT.mat('wood', { wood: 1, fDecl: GLSL_HOLE, fColor: HOLE_TREE });
 
 /* ---------- what a piece is made of, when nobody said ---------- */
 const seenCol = new Map(), hsl = { h: 0, s: 0, l: 0 }, cc = new THREE.Color();
