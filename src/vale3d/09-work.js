@@ -16,9 +16,11 @@
   V.greenOut = (L) => L && L.map(([id, m, v, t]) => [id, Float64Array.from(m.elements), v, t]);
   /* (a plant of a colour of its own is named by its recipe, 31-flora.js: this side has to learn it too) */
   const greenBack = (L) => L && L.map(([id, m, v, t]) => { const i = id.indexOf('~'); if (i > 0) V.flora(id.slice(0, i), JSON.parse(id.slice(i + 1))); return [id, new THREE.Matrix4().fromArray(m), v, t]; });
-  V.cutters = {}; const plainly = (o, deep) => o == null || typeof o !== 'object' ? typeof o !== 'function' && typeof o !== 'symbol' : deep > 3 ? false : Array.isArray(o) ? o.length < 200 && o.every(q => plainly(q, deep + 1)) : Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).length < 60 && Object.values(o).every(q => plainly(q, deep + 1));
+  V.cutters = {}; const plainly = (o, deep) => o == null || typeof o !== 'object' ? typeof o !== 'function' && typeof o !== 'symbol' : deep > 6 ? false : Array.isArray(o) ? o.length < 200 && o.every(q => plainly(q, deep + 1)) : Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).length < 60 && Object.values(o).every(q => plainly(q, deep + 1));
   V.cutAsk = (what, key, m, more) => { const H = V.helpers && V.helpers.cut; if (!H || H.over || !H.room(more || 0)) return null; if (!plainly(m, 0)) return false; return H.ask({ ...m, job: 'cut', what, k: what + ':' + key }); };
-  V.cutCame = (key, by) => { const r = V.baked('cut:' + key); if (!r) return by.over ? null : undefined; if (r.dead) return null; r.g = V.geoBack(r.g); r.green = greenBack(r.green); return r; };
+  V.cutCame = (key, by) => { const r = V.baked('cut:' + key); if (!r) return by.over ? null : undefined; if (r.dead) return null; { const dry = r.g.dry; r.g = V.geoBack(r.g); if (dry != null) r.g.userData.dry = dry; } r.green = greenBack(r.green); return r; };
+  /** Something all of them have to know from now on: V.told[what](m). */
+  V.told = {}; V.cutTell = (what, m) => { const H = V.helpers && V.helpers.cut; if (H && !H.over) H.tell({ job: 'told', what, m }); };
   /** Is there anybody to cut for us at all? */
   V.cutBeside = () => { const H = V.helpers && V.helpers.cut; return !!H && !H.over; };
   const KEEP = {}, trees = [], sent = new Set(); let growing = false;
@@ -33,6 +35,7 @@
     if (m.job === 'stuffs') { send('noise', noisePixels()); send('waves', wavesPixels()); send('bark', barkPixels()); for (const [k, make] of V.shapes || []) { const g = make(), A = {}; for (const n in g.attributes) { const a = g.attributes[n]; A[n] = [a.array, a.itemSize, a.normalized ? 1 : 0]; } send('shape:' + k, { A, ix: g.index ? g.index.array : null }); } }
     if (m.job === 'cliff') { if (!KEEP.H) return; const g = CLIFF.make(m.i, m.j, m.l, m.room); let r; while (!(r = g.next()).done); send('cliff:' + m.k, r.value || { n: 0 }); return; }
     if (m.job === 'cut') { let r; try { r = V.cutters[m.what](m); } catch (e) { r = { dead: String(e && e.message || e) }; } send('cut:' + m.k, r); return; }
+    if (m.job === 'told') { V.told[m.what](m.m); return; }
     if (m.job === 'warm') return;   // (it only gets ready: the list of trees comes when the garden knows them)
     if (m.job === 'trees') {   // (a later wish goes before what is left of the earlier ones: it is for what stands near now)
       trees.unshift(...m.list.filter(q => !sent.has(q.join('/')))); if (growing) return; growing = true;
