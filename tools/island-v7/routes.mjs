@@ -1,8 +1,8 @@
 // The lines the city's vehicles run on, in cells (y = z / .8). Heights come from the ground when the map is written. All of them (and the railway) are run by src/app/94-garden-ride-*.js.
 // What reads this in the game: team RIDES (C:/tmp/v4/api-rides.md) and the tram of the landmarks. Stops: where a person stands, on the pavement beside the track.
 export const ROUTES = {
-  tram: { id: 'city-tram', name: 'The Number One', line: [[119.4, 264.2], [128.8, 264.4], [138.2, 265.2], [146.5, 266.5], [152.1, 267.3], [158, 267.6], [165, 267.7], [170.5, 269.2], [175, 273], [179.6, 277.8], [184.1, 279.7], [190.2, 279.3], [196.9, 279], [202.7, 278.5], [208.5, 277.9], [214.3, 277.4], [220.2, 277.3], [226.7, 277.6], [230.2, 277.8], [236.3, 276.9], [244.3, 275.4], [253.3, 274.8], [259.4, 274.8]],
-    stops: [['tram-west-gate', 122.4, 261.2, 'West Gate'], ['tram-square', 160, 264.4, 'Market Square'], ['tram-lantern', 205.6, 275, 'Overwater'], ['tram-east-gate', 219.6, 274.2, 'East Gate'], ['tram-terminus', 254, 271.8, 'Terminus']] },
+  tram: { id: 'city-tram', name: 'The Number One', line: [[119.4, 264.2], [128.8, 264.4], [138.2, 265.2], [146.5, 266.5], [152.1, 267.3], [158, 267.6], [165, 267.7], [170.5, 269.4], [174.2, 273.4], [178.2, 278.3], [183.6, 280.3], [190.2, 279.5], [196.9, 279], [202.7, 278.5], [208.5, 277.9], [214.3, 277.4], [220.2, 277.3], [226.7, 277.6], [230.2, 277.8], [236.3, 276.9], [244.3, 275.4], [253.3, 274.8], [259.4, 274.8]],
+    stops: [['tram-west-gate', 122.4, 261.2, 'West Gate'], ['tram-square', 160, 264.4, 'Market Square'], ['tram-lantern', 205.6, 275, 'Overwater'], ['tram-terminus', 254, 271.8, 'Terminus']] },
   // posts: [x, y, how high the rope hangs over the ground there]
   cable: { id: 'skarn-cable', name: 'the Skarn cable car', names: ['the lower station', 'the upper station'], from: [185.4, 123], to: [186.8, 69], posts: [[185.7, 108, 10.8], [186.2, 89.75, 13.5]] },
   // boats: there and back between the ends, or round and round when the last point is the first; at least .55 deep, 1.9 units from a pier. Stops: on the pier, where people wait.
@@ -26,5 +26,7 @@ const SHELTERS = (() => { const L = ROUTES.tram.line.map(([x, y]) => [x, y * .8]
   put(1, 0); put(L.length - 1, 1); for (const [, x, y] of ROUTES.tram.stops) { let b = [1e9, 1, 0]; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], dx = c[0] - a[0], dz = c[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y * .8 - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - a[0] - dx * t, y * .8 - a[1] - dz * t); if (d < b[0]) b = [d, i, t]; } put(b[1], b[2]); } return O; })();
 export function tramStopAt(x, y) { return Math.min(...SHELTERS.map(p => Math.hypot(p[0] - x, p[1] - y * .8))); }
 /** How far a point is from the tram's two tracks (units, from the middle line). */
+/** Nothing but paving nearer than this to the middle line (units): two tracks .85 either side, a car .78 wide each way, and a hand's breadth. */
+export const TRAM_FREE = 1.85;
 export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }
 function far(L, x, y) { let b = 99; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }

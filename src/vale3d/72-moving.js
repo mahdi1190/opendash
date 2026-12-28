@@ -21,6 +21,6 @@ V.parts.push({ name: 'smoke', build() {
 }, frame(dt, t) {
   if (!mesh || t < next) return; next = t + .5; mesh.visible = !V.underground; if (V.underground) return; const f = U.uFocus.value, L = [];
   for (const it of V.world.items.values()) { const s = it.node.userData.smoke; if (!s) continue; const d = Math.hypot(it.x - f.x, it.y * ZS - f.z); if (d < 34) L.push([d, it, s]); } if (V.citySmoke) for (const s of V.citySmoke(f.x, f.z, 40)) L.push([Math.hypot(s[0] - f.x, s[2] - f.z), null, s]); L.sort((a, b) => a[0] - b[0]);
-  const v = new THREE.Vector3(), open = V.opened && V.opened.length; used = 0; for (const [, it, s] of L) { if (used >= MAX) break; const i = used; v.set(...s); if (it) v.applyMatrix4(it.node.matrixWorld); if (open && V.openAt(v.x, v.y, v.z)) continue; used++;   /* (a house that is open has no chimney) */ for (let j = 0; j < N; j++) at.setXYZ(i * N + j, v.x, v.y, v.z); } at.needsUpdate = true; mesh.geometry.instanceCount = used * N;
+  const v = new THREE.Vector3(); used = 0; for (const [, it, s] of L) { if (used >= MAX) break; const i = used; v.set(...s); if (it) v.applyMatrix4(it.node.matrixWorld); used++; for (let j = 0; j < N; j++) at.setXYZ(i * N + j, v.x, v.y, v.z); } at.needsUpdate = true; mesh.geometry.instanceCount = used * N;
 } });
 }
