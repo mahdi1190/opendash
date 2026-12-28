@@ -10,6 +10,38 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-28
+
+### Added
+- **One world for two.** When a friend is with you, you both live the same evening: the same people on the same errands, the same birds, sheep, bees and shooting stars, the same trams, doors, music, bells and sounds. A find is found for both. A shaken tree is shaken for both.
+- **Scenes together.** A story scene starts for everybody who is there, with the same lines, the same camera and the same choice. Come late and you join at the right moment; watch from afar if you prefer.
+- **New Year's Eve.** On 31 December the towns come out: hot wine, lanterns, the last ten seconds counted aloud, a song, and fireworks over the river that every town can see. Eleven more evenings follow, one in every month.
+- **Things to do with a friend:** hug, dance, put an arm round, raise a mug, whirl, a secret handshake, a fist bump, rock paper scissors. Snowball fights and snow forts. Bicycles, with a seat behind for your friend. Hide in the crowd. The courier's round. A shift at the bar, on the tram or at the crane.
+- **What now? (N)** lists things worth doing near you and walks you there. Plant one flag for you and your friend. It also tells you how many things are due today on your dashboard.
+- **Moves (Q)** has your usual eight on the keys 1 to 8.
+- **Walk the roofs** of the old city: up a drainpipe, off an awning, down the slates, against the clock.
+- **Photo mode (P)** in the 3D vale: walk the camera about, blur what is behind, change the hour, add a frame or a pose.
+- **Weather worth stopping for.** Fog that lies in the valleys and leaves the peak in the sun, thunderstorms, frost at dawn, and low sun coming through the woods in bars. Your friend stands in the same weather.
+
+### Changed
+- **People look grown up,** with faces, builds and walks of their own. They walk in pairs, stand in queues, put up umbrellas when it rains and notice you.
+- **Cliffs, moors, meadows and snow made anew.** Mountains are real rock now. Lakes and rivers have muddy, wandering banks, lamps lie on the water in broken light, and you can see the fish.
+- **A new light** for every hour, season and weather: warm evenings, clear blue nights, snow that no longer glares.
+- **Rooms are fuller,** and you can sit, lie, cook, play, read and wash in them, together.
+- **The camera** cuts buildings open cleanly and only when they hide you, looks ahead when you run, and goes up and over when your back is to a wall.
+- **The sea has a shore.** Waves run up the sand and draw back, ice lies at the edge of still water in a hard frost, and puddles stay after rain.
+- **It runs smoother and uses a good deal less memory,** and Auto quality gives way in small steps.
+- The garden's windows are moss green, and prompts wait while a window is open.
+
+### Fixed
+- **Visiting a friend is as smooth as being at home.** Whoever visited, or opened the garden a second time, got a rougher and heavier game: things were made ready only when they came into view, and the picture could stop for seconds, once right at midnight on New Year's Eve.
+- After a page is loaded again, or a link is lost, both of you find each other by yourselves.
+- Two friends in one full street see the same people. Townspeople go in and out of their doors by the same clock.
+- E sits you behind a friend on a bicycle, also beside a rack or during the fireworks.
+- Changes on your own land and in your rooms reach your friend at once.
+- The screen no longer turns grey after a catch.
+- Feet no longer slide. Shutters open the right way. A page left open follows a friend's change.
+
 ## [4.0.0] - 2026-12-28
 
 ### Added

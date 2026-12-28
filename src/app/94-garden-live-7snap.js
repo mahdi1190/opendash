@@ -56,10 +56,11 @@ function _glsStart(o) {
   el.append(msg, num);
   if (typeof gardenLensPose === 'function') for (const id of ['wave', 'cheer', 'sit']) if (GART_EMOTES[id]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'gls-skip gls-pose'; b.innerHTML = icon(GART_EMOTES[id].icon); b.setAttribute('aria-label', GART_EMOTES[id].name); b.setAttribute('data-tip', GART_EMOTES[id].name); b.onclick = () => gardenLensPose(id); el.appendChild(b); }
   el.dataset.lens = '1'; el.append(skip); box.appendChild(el); job.el = el;
+  const turn = () => { if (job.cam && typeof gardenLensTurn === 'function') gardenLensTurn(job.cam); }; turn();   // (everybody looks into the lens, in both copies)
   job.t = setInterval(() => {
     if (_gls.job !== job) return;
     job.n -= 1;
-    if (job.n > 0) { num.textContent = String(job.n); return; }
+    if (job.n > 0) { num.textContent = String(job.n); if (job.n === 2) turn(); return; }   // (once more, for who walked up in the meantime)
     _glsEnd(job, true);
   }, 1000);
 }

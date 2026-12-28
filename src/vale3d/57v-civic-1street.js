@@ -107,5 +107,5 @@ V.parts.push({ name: 'civic', build() { CVS.clear(); CVS.slots = null; CVS.plan 
     if (find) { const ms = V.mayTake('civic', 2); if (ms) { const t0 = performance.now(); let q = null; try { do q = find.next(); while (!q.done && performance.now() - t0 < ms); } catch (e) { q = { done: true, value: [] }; } V.took(t0); if (q.done) { CVS.slots = q.value || []; find = null; CVS.next = 0; } } }
     const f = U.uFocus.value; if (t > (CVS.next || 0) || CVS.fresh) { CVS.next = t + 1.1; CVS.fresh = 0; plan(); app(nailUp); troubleThings(); } work(2); if (V.frame % 4 === 0) withHouse(); if (CVS.off !== 2) people(f, dt, t);
   } });
-if (typeof document !== 'undefined') document.addEventListener('opendash:civic', (e) => { const k = e.detail && e.detail.kind; if (k === 'looks' || k === 'rows' || k === 'begun' || k === 'day') CVS.fresh = 1; });
+if (typeof document !== 'undefined') document.addEventListener('opendash:civic', (e) => { const k = e.detail && e.detail.kind; if (k === 'looks' || k === 'rows' || k === 'begun' || k === 'day') CVS.fresh = 1; }, { signal: V.ends.signal });
 }
