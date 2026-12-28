@@ -79,13 +79,17 @@ function gardenSlideTry() {
   if (performance.now() < _sdl.cool && _sdH(_gw.px + Math.cos(h) * .6, _gw.py + Math.sin(h) * .6 / .8) - _sdH(_gw.px, _gw.py) > -.06) return false;
   return gardenSledGo(h, _gw.spd / SLIDE.px * SLIDE.kick);
 }
-function _sdTell(F, end) { F.say = SLED.say; const q = end ? 0 : SLED.say * .9, c = Math.cos(F.h) * F.v, s = Math.sin(F.h) * F.v, x = F.x + c * q, y = F.y + s * q / .8; try { gardenLiveFx('mv', 'sled', { x: Math.floor(F.x), y: Math.floor(F.y), pc: [Math.round(x * 10), Math.round(y * 10), end ? 1 : 0], n: Math.max(0, Math.min(999, Math.round((F.air ? F.g + F.vs * q : _lpH(x, y, 0)) * 20))) }); } catch (e) { /* alone */ } }
+function _sdTell(F, end) {   /* (where you will be in half a second: the very slide run on ahead, with its bumps, its bends and its flight, so a friend's picture of you goes round what you go round) */
+  F.say = SLED.say; F.told = [F.h, F.air, F.v]; F.since = 0; const P = Object.assign({}, F, { got: new Set(F.got) }), kv = end ? null : gardenKeyVec(), want = kv ? Math.atan2(kv[1], kv[0]) : null; if (!end) for (let q = 0; q < SLED.say * .9 && P.v > .3; q += .05) if (_sdStep(P, .05, want)) break;
+  try { gardenLiveFx('mv', 'sled', { x: Math.floor(F.x), y: Math.floor(F.y), pc: [Math.round(P.x * 10), Math.round(P.y * 10), end ? 1 : 0], ..._lpHigh(P.g) }); } catch (e) { /* alone */ } }
+/** Off the ground, on it again, round a corner or against something: that is told at once, not at the next half second. */
+const _sdNews = (F) => !!F.told && F.since > .14 && (F.told[1] !== F.air || Math.abs(Math.atan2(Math.sin(F.h - F.told[0]), Math.cos(F.h - F.told[0]))) > .3 || F.v < F.told[2] * .55);
 /** Space: a hop, or with air enough under you, the umbrella. */
 function gardenSledHop(ev) { const F = gardenSledding(); if (!F) return false; if (ev && ev.repeat) return true; if (F.air) { if (F.at > .12 && _glRoom(F.x, F.y, F.g, Math.cos(F.h), Math.sin(F.h)) === 1) { _sdScore(F); gardenGlideOpen(F.x, F.y, F.g, Math.cos(F.h), Math.sin(F.h), F.v); _lp.r.fly.vs = 1.6; } } else { F.air = 1; F.at = 0; F.vs = Math.max(0, F.vs) + SLED.hop; F.g += .03; try { gardenSfx('hop'); } catch (e) { /* quiet */ } } return true; }
 /** It is over: back on your feet (running on, if you still hold the way), crouched, or in the water. */
 function _sdEnd(F, how) {
   const V = window.Vale3D; _sdTell(F, 1); _sdScore(F); if (how === 'wet') { try { gardenSfx('hop'); V.fx('splash', { x: F.x, y: F.g + .1, z: F.y * .8, n: 20 }); } catch (e) { /* quiet */ } _glOff({ x: F.x, y: F.y, g: F.g, h: F.h, from: { x: F.x, y: F.y } }, 'dive', F.wx, F.wy); return; }
-  _lp.r = null; const room = _gwFree(F.x, F.y), f = room ? F : _gwNearestFreePt(F.x, F.y, 6) || F; _gw.px = f.x; _gw.py = f.y; _gw.gq = null; _gw.reach = null; _gwSaveSoon(); if ((F.sl || 0) > -.1) _sdl.cool = performance.now() + SLIDE.rest;
+  _lp.r = null; const room = _gwFree(F.x, F.y), f = room ? F : gardenNearestAway(F.x, F.y, 3) || _gwNearestFreePt(F.x, F.y, 6) || F; _gw.px = F.x; _gw.py = F.y; if (room || !_lpEase(F.g, { x: f.x, y: f.y, h: _sdH(f.x, f.y) })) { _gw.px = f.x; _gw.py = f.y; } _gw.gq = null; _gw.reach = null; _gwSaveSoon(); if ((F.sl || 0) > -.1) _sdl.cool = performance.now() + SLIDE.rest;
   const hard = how === 'bonk' && F.v > 7; gardenCrouch(!hard && (gardenCrouchHeld() || !room)); _lp.carry = how === 'bonk' || how === 'stop' && F.v < 1 || gardenCrouched() ? 0 : F.v * SLIDE.px; if (typeof _gmv !== 'undefined') _gmv.steer = null;
   if (how === 'bonk') { try { gardenSfx(hard ? 'slidebonk' : 'slideland'); V.fx(F.snow ? 'snow' : 'dust', { x: F.x, y: F.g + .3, z: F.y * .8, n: hard ? 26 : 8, up: hard ? 1.6 : .7, out: hard ? 1.4 : .7 }); if (hard) { V.shake(.03, .3); V.pose('me', 'playdead', 1.3); } } catch (e) { /* unhurt */ } }
 }
@@ -97,7 +101,7 @@ function gardenSledFrame(dt) {
   if (!how && !F.air && F.t > .3 && F.v < SLIDE.end && -(F.sl || 0) < .1 && !_sdOnRun(F)) how = 'done';
   R.yaw = Math.PI / 2 - F.h; _gw.px = F.x; _gw.py = F.y; _gw.moving = false; if (Math.abs(Math.cos(F.h)) > .3) _gw.face = Math.cos(F.h) > 0 ? 1 : -1; if (typeof _gaFace === 'function') _gaFace(Math.atan2(Math.sin(F.h) / .8 * W.cellH, Math.cos(F.h) * W.cellW) * 180 / Math.PI);
   if (was && !F.air) { try { if (F.land > .22) { gardenSfx('slideland'); V.fx(F.snow ? 'snow' : 'dust', { x: F.x, y: F.g + .05, z: F.y * .8, n: Math.min(24, 6 + Math.round(F.land * 22)), up: .9, out: 1.1 }); if (F.land > .5) V.shake(.012, .18); } } catch (e) { /* soft */ } }
-  if (!F.air && (F.sfx = (F.sfx || 0) - dt) <= 0 && F.v > .8) { F.sfx = .2; try { gardenSfx('slide', { v: F.v, on: _sdSurface(F) }); } catch (e) { /* quiet */ } } _sdGates(F); if ((F.say -= dt) <= 0) _sdTell(F, 0); if (how) _sdEnd(F, how);
+  if (!F.air && (F.sfx = (F.sfx || 0) - dt) <= 0 && F.v > .8) { F.sfx = .2; try { gardenSfx('slide', { v: F.v, on: _sdSurface(F) }); } catch (e) { /* quiet */ } } _sdGates(F); F.since = (F.since || 0) + dt; if ((F.say -= dt) <= 0 || _sdNews(F)) _sdTell(F, 0); if (how) _sdEnd(F, how);
 }
 /** How far, how long in the air. Your longest is kept, and the first few good ones pay. */
 function _sdScore(F) {

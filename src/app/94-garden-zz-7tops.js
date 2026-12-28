@@ -21,7 +21,7 @@ function gardenTopPlan(x, y, ux, uz, thick) {
     const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uz * n, vz = ux * n + uz * c, at = d => _tpFoot(x + vx * d, y + vz * d / .8);
     for (let d = .15; d <= TOPS.reach; d += .1) {
       const F = at(d); if (!F) continue; const rise = F.h - g0; if (rise < TOPS.low) continue; if (rise > TOPS.high) break; let q = d, G = F; for (const e of [.3, .22, .14, .07]) { const I = at(d + e); if (I && Math.abs(I.h - F.h) < .3) { q = d + e; G = I; break; } }
-      if (thick && !(at(d + .22) && at(d + .34))) break; const k = d + Math.abs(a) * 1.6; if (k < cost) { cost = k; best = { kind: 'up', x: x + vx * q, y: y + vz * q / .8, d: q, h: G.h - g0, ux: vx, uz: vz }; } break;
+      if (thick && !(at(d + .22) && at(d + .34))) break; const k = d + Math.abs(a) * 1.6; if (k < cost && _lpClear({ kind: 'up', x: x + vx * q, y: y + vz * q / .8, d: q, h: G.h - g0 }, x, y)) { cost = k; best = { kind: 'up', x: x + vx * q, y: y + vz * q / .8, d: q, h: G.h - g0, ux: vx, uz: vz }; } break;
     } if (best && !a) break;
   } return best;
 }
@@ -43,7 +43,7 @@ function _tpDown(ux, uz) { let best = null, cost = 99; const a0 = Math.atan2(uz,
 /** Space, when the tops have something to say: a plan, or null to leave it to the leaps. */
 function gardenTopKey(ux, uz, run, going) {
   if (_tops.on) { const hop = { kind: 'hop', x: _gw.px, y: _gw.py, d: 0, h: 0, ux, uz }; if (!going) return hop; { let e = 0, h = _tops.g; const n = run ? 1.1 : .7; for (let d = .1; d <= n && !e; d += .1) { const F = _tpAt(_gw.px + ux * d, _gw.py + uz * d / .8, h); if (!F || Math.abs(F.h - h) > .3) e = d; else h = F.h; } if (!e) return hop; }   /* (the edge is not near: a plain jump up here too) */
-    for (const a of [0, .3, -.3]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, run); if (P) return P; } const D = _tpDown(ux, uz); return D && D.d < 1.6 && D.ux * ux + D.uz * uz > .7 ? D : hop; }
+    for (const a of [0, .3, -.3]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, run); if (P && _lpClear(P, _gw.px, _gw.py)) return P; } const D = _tpDown(ux, uz); return D && D.d < 1.6 && D.ux * ux + D.uz * uz > .7 ? D : hop; }
   if (!going) return null; const U = gardenTopPlan(_gw.px, _gw.py, ux, uz, going); if (!U) return null; const P = gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); return P.kind === 'hop' ? P.h ? P : U : run && P.kind === 'leap' || P.d < U.d ? null : U;
 }
 /** The leap is over: are you up on something now? */
@@ -68,7 +68,7 @@ function gardenTopFrame(dt) {
       const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uy * n, vy = ux * n + uy * c, k = st * (a ? c : 1), x = _gw.px + vx * k / W.cellW, y = _gw.py + vy * k / W.cellH, F = _tpAt(x, y, _tops.g), q = here.thin ? .05 : .13, l = Math.hypot(vx / W.cellW, vy / W.cellH * .8) || 1, A = F && _tpAt(x + vx / W.cellW / l * q, y + vy / W.cellH / l * q, F.h); if (!F || !A || F.h - _tops.g > tall || F.h - _tops.g < -tall * 1.3) continue;
       _gw.px = x; _gw.py = y; _tops.g = F.h; _tops.thin = F.thin; done = true; break;
     }
-    _gw.moving = done; if (done) { _tops.edge = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && _tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift'))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
+    _gw.moving = done; if (done) { _tops.edge = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && _lpClear(P, _gw.px, _gw.py) && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && _tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift'))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
   } else _tops.edge = 0;
   _tops.x = _gw.px; _tops.y = _gw.py; _lp.carry = _tops.spd; return true;
 }
@@ -78,7 +78,7 @@ function _tpStep(ux, uz) {
 }
 /** Pushing on where there is no more to walk on: hold of a wall, a leap off at a run, or round and over the edge. */
 function _tpEdge(ux, uz, run) {
-  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g; if (_clTry(x, y, g, ux, uz)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && P.kind !== 'across' || P && P.d > .6) { gardenLeapGo(P); return true; } return false; } if (_clBrink(x, y, g, ux, uz)) return true; _tops.edge = .1; return false;
+  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g; if (_clTry(x, y, g, ux, uz)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && (P.kind !== 'across' || P.d > .6) && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } return false; } if (_clBrink(x, y, g, ux, uz)) return true; _tops.edge = .1; return false;
 }
 /** Told to walk somewhere while up here: along the top if it leads there, else down and then on. True when it is being seen to. */
 function gardenTopWalk(pt, then, opts) {
@@ -91,6 +91,8 @@ function gardenTopRows() { return (typeof gardenRoofRunRows === 'function' ? gar
 /** The height your feet are at while a thing, or the way to or from one, has them; else null. */
 function gardenTopHeight() { const R = _lp.r; if (R && (_tops.on || R.kind === 'up' || R.fly || R.sled || R.cl || R.after)) { if (R.free) return R.b.g; if (R.fly || R.sled) return (R.fly || R.sled).g; if (R.cl) return R.cl.h[1] - .5; if (R.gAt !== R.t) { R.gAt = R.t; if (R.gH == null) R.gH = R.g0; R.gH = gardenLeapBody(R, R.t).g; } return R.gH; } return _tops.on ? _tops.g : null; }   // (once for each moment of a leap: the body asks the floor, and the floors of the landmarks ask for the body's height. Asked afresh every time, that went round until the stack was full, many times a frame)
 /** A friend's feet: the height of the thing they stand on, or null. */
-function gardenTopFriend(A) { if (!A.top || A.leap6) return null; const F = _tpFoot(A.x, A.y); return F ? F.h : null; }
+function gardenTopFriend(A) {
+  if (!A.top || A.leap6) return null; if (A.top9 && A.top9.x === A.x && A.top9.y === A.y && A.top9.h0 === A.topH) return A.top9.h; const F = A.topH != null ? _tpAt(A.x, A.y, A.topH) : _tpFoot(A.x, A.y); if (F && A.topH != null) A.topH = F.h; const h = F ? F.h : null; A.top9 = { x: A.x, y: A.y, h, h0: A.topH }; return h;   /* (the floor they came down on, though a roof hangs over it) */
+}
 /* in the air your friends have the leap itself ('mv'): no walk on top of it */
 if (typeof gardenLiveWalked === 'function') { const _tpsWalked0 = gardenLiveWalked; gardenLiveWalked = function (pt) { if (_lp.r && !_lp.r.free) return; return _tpsWalked0(pt); }; }   // eslint-disable-line no-func-assign
