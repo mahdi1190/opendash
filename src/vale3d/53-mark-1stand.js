@@ -42,7 +42,7 @@
   /* ---------- standing ---------- */
   const _v = new THREE.Vector3(), _b = new THREE.Box3(), _f = new THREE.Frustum(), _fm = new THREE.Matrix4();
   /** How near each depth of detail begins; less on small machines. */
-  const reach = () => { const g = typeof GFX === 'undefined' ? 'high' : GFX.at; return g === 'low' ? [0, 34] : g === 'medium' ? [14, 48] : g === 'ultra' ? [40, 120] : [27, 80]; };
+  const reach = () => { const g = typeof GFX === 'undefined' ? 'high' : GFX.at; return g === 'low' ? [0, 24 * GFX.lean()] : g === 'medium' ? [14, 48] : g === 'ultra' ? [40, 120] : [27, 80]; };
   class Stand {
     /** node: the group it lives in (already placed). base: a coarse mesh somebody else made, hidden once ours is there. */
     constructor(node, id, spec, o, base) { this.node = node; this.id = id; this.spec = spec; this.o = o; this.base = base; this.m = [null, null, null]; this.l = -1; this.next = 0; this.live = null; this.box = null; STANDS.add(this); }

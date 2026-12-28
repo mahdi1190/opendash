@@ -11,7 +11,7 @@
    ============================================================ */
 {
 const CT = V.cityMake, CI = V.cityTown = { lots: [], by: new Map(), blocks: [], on: true, stats: {} }, LT = V.cityLots, NEAR = [21, 52, 135], KEEP = [25, 60, 155], hypot = Math.hypot; let mats9 = null, root = null, glassM = null, job = null, clock = 0, lampN = 0; const box9 = new THREE.Box3(), fv = new THREE.Vector3();
-const reachK = () => ({ low: .55, medium: .8, high: 1, ultra: 1.25 })[GFX.at] || 1;
+const reachK = () => ({ low: .45 * GFX.lean(), medium: .8, high: 1, ultra: 1.25 })[GFX.at] || 1;
 const under = (x, y, lot) => { if (!V.height || !V.playing && !V.cityGround) return lot.h; const h = (V.cityGround || V.height)(x, y); return h == null || h !== h ? lot.h : h; };
 /** A planned house takes its place: its feet on the ground, its shelter, its box for the camera. */
 const settle = (q, lot) => { const Q = q.Q, n = Q.length; q.c = Q.reduce((a, p) => [a[0] + p[0] / n, a[1] + p[1] / n], [0, 0]); q.rad = Math.max(...Q.map(p => hypot(p[0] - q.c[0], p[1] - q.c[1])));

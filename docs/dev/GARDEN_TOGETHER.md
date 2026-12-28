@@ -961,5 +961,16 @@ pages play out of one event is heard once. A sound that nobody makes (a wave, a 
 once, step, sum, max, row. The host's rows are the truth while linked; `_wdG()` and `gpGet()` read them on a visit. What changes while you are together is
 laid on the visitor's own save at the same moment by that rule, and never undoes anything there. A new shared row is one word in that list.
 
+**Small days** (`-4days.js`, op `days`). Where the harvest supper, the midsummer fire, the wassail and the lanterns are, and who sits there, is worked out by the
+garden's own page and told; the friend's page draws it from that. A town's square has no room for a table where one would like it, so level open ground near a town's middle is taken.
+
+**Moments of the village** (op `shot`). Whoever leads works the camera's picture out and tells it, so both see the same. A friend more than 60 cells away is asked
+first ("Watch it too").
+
+**Is it really live?** An app's server can be in a visit while its page is loading. Each page says whom it has in its garden (`gl:ping {p}`), and the friend reads
+"Reconnecting…" until the other page has them again. A page that was loaded again says the goodbye of the one before it. When the host's page is a new one the
+visitor's page greets every part again: `_glvGreetAgain` in `94-garden-live-2visit.js`. A part that begins with a greeting of its own (`hi`) must be added there,
+or it is silent after the host has reloaded.
+
 **Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
 names one of them, and `tahVal` has no room for a sentence.
