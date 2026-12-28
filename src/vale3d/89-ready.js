@@ -9,7 +9,7 @@
 const met = new WeakSet(), know = (p) => { met.add(p); p.met = 1; p.getUniforms(); p.getAttributes(); };
 const fresh = V.fresh = [], wait = [], known = new Set(); let r = null, turn = 0, pinned = 0, home = null;
 /* what makes two meshes with one material need two programs */
-const kind = (m) => (m.isInstancedMesh ? 1 : 0) | (m.isSkinnedMesh ? 2 : 0) | (m.receiveShadow ? 4 : 0) | (m.geometry && m.geometry.morphAttributes && m.geometry.morphAttributes.position ? 8 : 0) | (m.instanceColor ? 16 : 0) | (m.geometry && m.geometry.attributes.color ? 32 : 0) | (m.isPoints ? 64 : 0) | (S.scene.fog ? 128 : 0) | (m.castShadow ? 256 : 0) | (m.isBatchedMesh ? 512 : 0) | (m._colorsTexture ? 1024 : 0);
+const kind = (m) => (m.isInstancedMesh ? 1 : 0) | (m.isSkinnedMesh ? 2 : 0) | (m.receiveShadow ? 4 : 0) | (m.geometry && m.geometry.morphAttributes && m.geometry.morphAttributes.position ? 8 : 0) | (m.instanceColor ? 16 : 0) | (m.geometry && m.geometry.attributes.color ? 32 : 0) | (m.isPoints ? 64 : 0) | (S.scene.fog ? 128 : 0) | (m.castShadow ? 256 : 0) | (m.isBatchedMesh ? 512 : 0) | (m._colorsTexture ? 1024 : 0) | (m.geometry && !m.geometry.attributes.normal ? 2048 : 0);
 const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite, mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
 const box = (L) => ({ traverse: f => { for (const m of L) f(m); }, traverseVisible: () => {} });
 const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, plain = new Map();
@@ -21,7 +21,7 @@ function begin(L) {   // ask for the programs of these meshes, as they will be d
   return r.info.programs.filter(p => !p.isReady());
 }
 /** Every drawn thing under o, with the name of what it needs: one surface drawn in one way. */
-function each(o, f) { o.traverse(m => { if (!drawn(m) || !m.material) return; const kd = kind(m) + turn * 2048; if (m._rdM === m.material && m._rdK === kd) return; m._rdM = m.material; m._rdK = kd; let k = kd; for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid + '|' + q.version; f(m, k); }); }
+function each(o, f) { o.traverse(m => { if (!drawn(m) || !m.material) return; const kd = kind(m) + turn * 4096; if (m._rdM === m.material && m._rdK === kd) return; m._rdM = m.material; m._rdK = kd; let k = kd; for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid + '|' + q.version; f(m, k); }); }
 /** Is it in the garden's own picture? (Things are often put together first and hung in afterwards: then what they hang on is what was added.) */
 const rooted = (o) => { while (o.parent) { o = o.parent; } return o === home; };
 const show = (w) => { w.m.layers.mask = w.mask; };
