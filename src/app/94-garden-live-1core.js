@@ -112,6 +112,12 @@ function _gllActorLook(A, ev) {
   if (changed) { A.key = ''; if (A.root) _gllDress(A, A.root); }
 }
 /** A copy no message has placed yet (standing at the arrival point as a guess) goes where a whole-state message (a join, a roster line) says they are. */
+/* What somebody does can be told before they themselves are (they came in this very moment): it waits for them. */
+const _gllDgWait = new Map();
+function _gllDgLate(ev) { if (_gllDgWait.size > 12) _gllDgWait.clear(); _gllDgWait.set(ev.w, { ev, at: performance.now() }); }
+/** The state of a while ago as it would be said now. */
+const _gllDgAged = (S) => S.ev.a ? Object.assign({}, S.ev, { t: Math.min(6000, (Number(S.ev.t) || 0) + Math.round((performance.now() - S.at) / 100)) }) : S.ev;
+function _gllDgNow(A) { const S = _gllDgWait.get(A.w); if (!S) return; _gllDgWait.delete(A.w); if (performance.now() - S.at < 20000 && typeof gartActDoingIn === 'function') { A.dgSaid = S; gartActDoingIn(A, _gllDgAged(S)); } }
 function _gllPlaceTold(A, ev) {
   if (!A || !A.unplaced || !ev || !Number.isFinite(ev.x) || !Number.isFinite(ev.y) || A.tx != null) return;
   A.unplaced = false; A.x = ev.x; A.y = ev.y; A.petX = A.x - 1.1; A.petY = A.y + 0.2; A.stationaryPosition = null; A.key = '';

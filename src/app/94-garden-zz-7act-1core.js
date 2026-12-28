@@ -886,7 +886,7 @@ function _gaTell(id, x, y) {
   } catch (e) { /* alone */ }
 }
 function gartActRemote(A, id, off) {
-  const row = GARDEN_ACTS[id]; if (!row || !A || !A.root) return false;
+  const row = GARDEN_ACTS[id]; if (!row || !A) return false; if (!A.root) { if (row.hold) { A.actId = id; A.actT0 = performance.now() - Math.max(0, Number(off) || 0); } return false; }   // (just come in, not drawn yet: they sit from the first picture)
   off = Math.max(0, Number(off) || 0);   // (2.74.1) how far into it they are: a late arrival, a redrawn figure, joins it there (a held pose at its end)
   A.actId = id; A.actT0 = performance.now() - off;
   if (typeof _gllEmoteStop === 'function') _gllEmoteStop(A);
