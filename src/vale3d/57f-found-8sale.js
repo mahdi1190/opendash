@@ -11,7 +11,7 @@ V.street.kind('fo-sale', '1.3 .3 1.7', { bend: .01, solid: 1 }, (k) => {
 const UP = new Map(); let due = 0; V.found.saleBoards = () => [...UP.values()].map(h => h.s9).filter(Boolean);
 V.parts.push({ name: 'found sale', build() { UP.clear(); }, frame() {
   if (V.t < due || !V.street.ready && V.street.ready !== undefined) return; due = V.t + 1; const f = U.uFocus.value, L = foSales(), want = new Set();
-  for (const s of L) { if (Math.hypot(f.x - s.x, f.z - s.y * ZS) > (UP.has(s.id) ? 84 : 74)) continue; want.add(s.id); if (UP.has(s.id)) continue; const h = V.streetAdd('fo-sale', { x: s.x, y: V.height(s.x, s.y), z: s.y * ZS, ry: -s.turn * Math.PI / 180, id: s.id }); if (h) { h.s9 = s; UP.set(s.id, h); V.found.clear(); foSolids(s.id, [{ x: s.x, z: s.y * ZS, hx: .62, hz: .1, c: Math.cos(-s.turn * Math.PI / 180), s: Math.sin(-s.turn * Math.PI / 180), round: false, h: 1.7 }]); } }
+  for (const s of L) { if (Math.hypot(f.x - s.x, f.z - s.y * ZS) > (UP.has(s.id) ? 84 : 74)) continue; want.add(s.id); if (UP.has(s.id)) continue; const h = V.streetAdd('fo-sale', { x: s.x, y: V.height(s.x, s.y), z: s.y * ZS, ry: -s.turn * Math.PI / 180, id: s.id }); if (h) { h.s9 = s; UP.set(s.id, h); V.found.clear(); foSolids(s.id, [{ x: s.x, z: s.y * ZS, hx: .62, hz: .1, c: Math.cos(-s.turn * Math.PI / 180), s: Math.sin(-s.turn * Math.PI / 180), round: false, h: 1.7, shape: 1 }]); } }
   for (const [id, h] of UP) if (!want.has(id)) { h.drop(); UP.delete(id); foSolids(id, null); }
 } });
 }
