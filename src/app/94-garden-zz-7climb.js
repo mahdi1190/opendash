@@ -49,9 +49,9 @@ function _clTry(x, y, g, ux, uz, reach) {
   const W = _clW(), z = y * .8, q = _clAhead(x, y, g, ux, uz, reach || CLIMB.reach); if (!q || _clDoor(q, g) || _lpShut(q.x, q.z / .8)) return false; const l0 = _m6.near; if (l0 && /ladder|rope/.test(l0.kind) && _m6.off !== l0.id && typeof gardenLinkGo === 'function') { const e = l0.a.layer ? l0.b : l0.a; if (e.layer === 0 && Math.hypot(e.x - x, (e.y - y) * .8) < 1) return gardenLinkGo(l0); }
   const l = Math.hypot(q.nx, q.nz) || 1, nx = -q.nx / l, nz = -q.nz / l, near = Math.max(.05, (q.x - x) * nx + (q.z - z) * nz); let top = null;
   if (!W.ray(x, g + CLIMB.hop + .2, z, nx, 0, nz, near + .3)) for (const d of [.1, .22, .36, .5]) {   /* (low: is there a place on it, or beyond it?) */
-    const X = x + nx * (near + d), Z = z + nz * (near + d), T = W.ray(X, g + CLIMB.hop + .2, Z, 0, -1, 0, CLIMB.hop + .1); if (!T || T.ny < .5 || T.y - g > CLIMB.hop) continue; top = Math.max(top == null ? -9 : top, T.y - g); if (T.y - g < .16) continue; const S = _clStand(X, Z / .8, T.y); if (S && S.kind !== 'deck') { gardenLeapGo({ kind: S.kind === 'top' ? 'up' : 'hop', x: S.x, y: S.y, d: near + d, h: S.h - g, g1: S.h }); return true; }
+    const X = x + nx * (near + d), Z = z + nz * (near + d), T = W.ray(X, g + CLIMB.hop + .2, Z, 0, -1, 0, CLIMB.hop + .1); if (!T || T.ny < .5 || T.y - g > CLIMB.hop) continue; top = Math.max(top == null ? -9 : top, T.y - g); if (T.y - g < .16) continue; const S = _clStand(X, Z / .8, T.y); const P = S && S.kind !== 'deck' && { kind: S.kind === 'top' ? 'up' : 'hop', x: S.x, y: S.y, d: near + d, h: S.h - g, g1: S.h }; if (P && _lpClear(P, x, y)) { gardenLeapGo(P); return true; }
   }
-  if (top != null && top > .16) for (let d = near + .3; d < near + 1.7; d += .15) { const X = x + nx * d, Y = y + nz * d / .8; if (_gwFree(X, Y) && _lpRoom(X, Y) && !_lpShut(X, Y) && Math.abs(_lpH(X, Y, 0) - g) < 1) { gardenLeapGo({ kind: 'leap', x: X, y: Y, d, h: top }); return true; } }
+  if (top != null && top > .16) for (let d = near + .3; d < near + 1.7; d += .15) { const X = x + nx * d, Y = y + nz * d / .8; if (_gwFree(X, Y) && _lpRoom(X, Y) && !_lpShut(X, Y) && Math.abs(_lpH(X, Y, 0) - g) < 1 && _lpClear({ kind: 'leap', x: X, y: Y, d, h: top }, x, y)) { gardenLeapGo({ kind: 'leap', x: X, y: Y, d, h: top }); return true; } }
   if (_cl.out) return false; _clStart(q, x, y, g); return true;
 }
 /** Out over the brink that you walk toward, slowly: round to face it, and hang there. */
@@ -109,7 +109,7 @@ function _clOver(C, S, k, nx, nz) {
 /** The feet are at the ground, or at something to stand on. */
 function _clFoot(C) {
   const h = C.h, y = h[2] / .8, g = h[1] - .5, W = _clW(), U = W.ray(h[0], g + .4, h[2], 0, -1, 0, .52); let S = U && U.ny > .5 && !(U.it && U.it.kind === 'tree') && !(C.g0 != null && U.y > C.g0 - .5) ? _clStand(h[0], y, U.y, C.from && g - _lpH(h[0], y, 0) > .6 ? _clSill(C.N[0], C.N[2]) : null) : null; if (!S && _ghtWet(h[0], y) && !_ghtDeck6(h[0], y) && g < _lpWater(h[0], y) + .05 && _ghtSwimFree(h[0], y)) { _lp.r = null; _gw.px = h[0]; _gw.py = y; gardenHeightSwimHere(C.from); return true; }
-  if (!S && U) { const f = _gwNearestFreePt(h[0], y, 1.3); if (f && !_lpShut(f.x, f.y) && Math.abs(_lpH(f.x, f.y, 0) - g) < .55) S = { kind: 'land', x: f.x, y: f.y, h: _lpH(f.x, f.y, 0) }; } if (!S) return false; _clEnd(S); return true;
+  if (!S && U) { const f = _gwNearestFreePt(h[0], y, 1.3); if (f && !_lpShut(f.x, f.y) && Math.abs(_lpH(f.x, f.y, 0) - g) < .55) S = { kind: 'land', x: f.x, y: f.y, h: _lpH(f.x, f.y, 0) }; } if (!S) return false; _clTell(C, S, true); _clEnd(S); return true;
 }
 function _clEnd(S) {
   if (S.kind === 'deck') { _lp.r = null; _cl.no = .3; _cl.push = 0; _tops.after = null; gardenLayerGo(2, S.x, S.y); return; } _lp.r = null; _lp.carry = 0; _gw.px = S.x; _gw.py = S.y; _gw.spd = 0; _gw.gq = null; _gw.reach = null; _cl.no = .3; _cl.push = 0; _cl.px = S.x; _cl.py = S.y; if (S.kind === 'top') gardenTopLand({ kind: 'up', to: { x: S.x, y: S.y }, g1: S.h }); else { const go = _tops.after; _tops.after = null; if (go) setTimeout(go, 30); } _gwSaveSoon();
@@ -165,9 +165,9 @@ function _clCam(C, V) { const c = V.stage.cam; if (!V.camTurn || C.t < .15 || V.
 function _clBody(C, yaw) { const o = C.over && C.over.k != null, d = C.down && C.down.k != null; return { x: C.h[0], y: C.h[2] / .8, g: C.h[1] - .5, pose: o || d ? 'mantle' : 'climbwall', k: o ? _lpC(C.over.k) : d ? _lpC(C.down.k) : 0, yaw, grip: { p: C.H.p, n: C.H.n, lean: C.lean || 0, go: C.go, side: C.side } }; }
 /* ---------- friends ---------- */
 /** Told in short straight pieces (the last number 1 says so); S: where it ends. An older app shows somebody at the foot of it, and then the whole way up. */
-function _clTell(C, S) {
+function _clTell(C, S, foot) {
   const h = C.h, q = CLIMB.say * .9, x = S ? S.x : h[0], y = S ? S.y : h[2] / .8; C.say = C.go || C.side || C.leap ? CLIMB.say : 1.2; if (!S && C.told && !(C.go || C.side || C.leap || C.over) && C.still && C.t - C.told < 5) return; C.still = !(C.go || C.side || C.leap); C.told = C.t; void q;
-  try { gardenLiveFx('mv', S ? S.kind === 'top' ? 'up' : 'mantle' : 'climb', { x: Math.floor(h[0]), y: Math.floor(h[2] / .8), pc: [Math.round(x * 10), Math.round(y * 10), S ? 0 : 1], n: Math.max(0, Math.min(999, Math.round(S ? 80 : (h[1] - .5) * 20))) }); } catch (e) { /* alone */ }
+  try { gardenLiveFx('mv', S ? S.kind === 'top' ? 'up' : foot ? 'off' : 'mantle' : 'climb', { x: Math.floor(h[0]), y: Math.floor(h[2] / .8), pc: [Math.round(x * 10), Math.round(y * 10), S ? 0 : 1], n: Math.max(0, Math.min(999, Math.round(S ? 80 : (h[1] - .5) * 20))) }); } catch (e) { /* alone */ }
 }
 /** A friend on a wall: the holds are found on this screen's own wall. */
 function gardenClimbSeen(F, dt) {
@@ -182,7 +182,7 @@ function gardenClimbTick(dt) {
   let x = _gw.px, y = _gw.py; const R = _lp.r, kv = gardenKeyVec(), px = C.px, py = C.py; let along = kv ? (x - px) * kv[0] + (y - py) * .8 * kv[1] : 0; C.px = x; C.py = y; if (!kv) C.held = false; if (!kv || C.no || C.held || !_clFree()) { C.push = 0; return false; }   /* (held: the key that took you over the brink and down is still pressed) */
   if (R) { if (!/^(hop|leap|across|off)$/.test(R.kind) || R.t < .15 || R.t > .92 || R.cl || C.out) { C.push = 0; return false; } const b = gardenLeapBody(R, R.t), q = _clAhead(b.x, b.y, b.g, kv[0], kv[1], .42); if (!q || !_clHolds(q) || _clDoor(q, b.g) || _lpShut(q.x, q.z / .8)) { C.push = 0; return false; } if ((C.push += dt) < .09) return false; if (_clW().ray(q.x - q.nx * .15, b.g + 1.1, q.z - q.nz * .15, 0, -1, 0, .9)) return false; _clStart(q, b.x, b.y, b.g); return true; }   /* (in the air: straight on to it, unless the top of it is what you are coming down on) */
   if (_tops.on) return false; const g = _lpH(x, y, 0); if (along > dt * .3) { const off = Math.abs((x - px) * kv[1] - (y - py) * .8 * kv[0]), q = _clW().ray(px, g + .7, py * .8, kv[0], 0, kv[1], off > along * .25 ? CLIMB.reach : .42); if (q && _clHolds(q) && q.nx * kv[0] + q.nz * kv[1] < -.78 && !_clDoor(q, g)) { x = C.px = _gw.px = px; y = C.py = _gw.py = py; along = 0; } }   /* (straight at a post or a trunk: you stay before it, and do not slip round) */
-  if (along > dt * 1.15) { C.push = 0; return false; } if ((C.push += dt) < CLIMB.hold) return false; C.push = CLIMB.hold * .5; if (_clTry(x, y, g, kv[0], kv[1])) return true; if (_gw.keys.has('shift')) { const P = gardenLeapPlan(x, y, kv[0], kv[1], true, true); if (P.kind === 'drop' || P.kind === 'leap') { gardenLeapGo(P); return true; } return false; } return _clBrink(x, y, g, kv[0], kv[1]);
+  if (along > dt * 1.15) { C.push = 0; return false; } if ((C.push += dt) < CLIMB.hold) return false; C.push = CLIMB.hold * .5; if (_clTry(x, y, g, kv[0], kv[1])) return true; if (_gw.keys.has('shift')) { const P = gardenLeapPlan(x, y, kv[0], kv[1], true, true); if (P.kind === 'drop' || P.kind === 'leap') { /* (its way is clear: gardenLeapPlan) */ gardenLeapGo(P); return true; } return false; } return _clBrink(x, y, g, kv[0], kv[1]);
 }
 /** The ring beside you: only while there is something to say. */
 function _clRing(dt) {

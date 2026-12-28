@@ -82,7 +82,7 @@ function _lpChoose(K, x0, y0, run, s) {
 function gardenLeapPlan(x, y, ux, uz, run, going) {
   const s = gardenLayer(); let best = null, cost = 1e9; if (going) for (const a of [0, .22, -.22]) {
     const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uz * n, vz = ux * n + uz * c, K = _lpLook(x, y, vx, vz, run, s); if (K.d0 < 0) { if (!a) break; continue; }
-    const P = _lpChoose(K, x, y, run, s); if (!P) continue; P.ux = vx; P.uz = vz; const k = P.d + Math.abs(a) * 4; if (k < cost) { cost = k; best = P; } if (!a) break;
+    const P = _lpChoose(K, x, y, run, s); if (!P || !_lpClear(P, x, y)) continue; P.ux = vx; P.uz = vz; const k = P.d + Math.abs(a) * 4; if (k < cost) { cost = k; best = P; } if (!a) break;
   }
   return best || { kind: 'hop', x, y, d: 0, h: 0, ux, uz };
 }
@@ -158,6 +158,13 @@ function gardenLeapBody(R, q) {
   }
   const o = Object.assign(at(m), { pose, k: _lpC(p), yaw }); if (k !== 'across') g = Math.max(g, _lpH(o.x, o.y, R.s));   /* (never through the ground, nor the boards over the water) */ o.g = g; return o;
 }
+/** The way of a plan P from `from`: where you stand and where it ends count as they are. */
+function _lpRideOf(P, from, s) { const R = _lpRide(P.kind, from, P, P.h, s, _tops.on); if (_tops.on) R.g0 = _tops.g; if (P.g1 != null) { R.g1 = P.g1; if (P.kind === 'up') { R.low = true; R.T = .4 + Math.max(0, R.g1 - R.g0) * .2; R.a = .14 / R.T; R.b = 1 - .58 / R.T; } else if (P.kind === 'across') R.T = .4 + P.d * .1 + Math.max(0, R.g0 - R.g1) * .1; } return R; }
+/** Is there room for the body (its chest and head: the legs are drawn up) all the way of plan P, from (x, y)? What gives way, and what has no shape yet, is not in the way. */
+function _lpClear(P, x, y) {
+  const V = window.Vale3D, S = V && V.solid, s = gardenLayer(); if (!P || s || !S || !S.blocks || P.kind === 'hop' && !(P.h > .1)) return !!P; const R = _lpRideOf(P, { x, y }, s), n = Math.max(5, Math.ceil((R.d || 0) / .16)); let was = null;
+  for (let i = 1; i < n; i++) { const b = gardenLeapBody(R, i / n), z = b.y * .8, hit = S.blocks(b.x, z, b.g + .5, b.g + 1.02, .1); if (hit) return false; if (was && V.wall) { const dx = b.x - was[0], dy = b.g + .7 - was[1], dz = z - was[2], l = Math.hypot(dx, dy, dz); if (l > .01 && V.wall.ray(was[0], was[1], was[2], dx / l, dy / l, dz / l, l)) return false; } was = [b.x, b.g + .7, z]; } return true;
+}
 /** Go: Space was pressed. False when Space has something else to do. */
 function gardenLeapKey(ev) {
   if (!GARDEN_MAP6 || !_gw.on) return false; if (_lp.r && _lp.r.free && !(ev && ev.repeat)) _lp.r.again = _lp.r.t; if (gardenGlideKey(ev)) return true;
@@ -170,7 +177,7 @@ function gardenLeapKey(ev) {
 }
 function gardenLeapGo(P) {
   if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop();   // (sat down: up first)
-  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = P.kind === 'hop' && !(P.h > .1) ? _lpHop(s) : _lpRide(P.kind, from, P, P.h, s, _tops.on); if (R.free) { const v = Math.hypot(R.vx, R.vy), q = v ? HOP.T * gardenPace(R.vx / v, R.vy / v) : 0; P.x = from.x + R.vx * q / GARDEN_WORLD.cellW; P.y = from.y + R.vy * q / GARDEN_WORLD.cellH; } else { if (_tops.on) R.g0 = _tops.g; if (P.g1 != null) { R.g1 = P.g1; if (P.kind === 'up') { R.low = true; R.T = .4 + Math.max(0, R.g1 - R.g0) * .2; R.a = .14 / R.T; R.b = 1 - .58 / R.T; } else if (P.kind === 'across') R.T = .4 + P.d * .1 + Math.max(0, R.g0 - R.g1) * .1; } } _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
+  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = P.kind === 'hop' && !(P.h > .1) ? _lpHop(s) : _lpRideOf(P, from, s); if (R.free) { const v = Math.hypot(R.vx, R.vy), q = v ? HOP.T * gardenPace(R.vx / v, R.vy / v) : 0; P.x = from.x + R.vx * q / GARDEN_WORLD.cellW; P.y = from.y + R.vy * q / GARDEN_WORLD.cellH; } _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
   if (typeof _gaFace === 'function' && R.yaw != null) _gaFace(Math.atan2((P.y - from.y) * GARDEN_WORLD.cellH, (P.x - from.x) * GARDEN_WORLD.cellW) * 180 / Math.PI);
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.netting = null; if (typeof _ga !== 'undefined' && _ga.el) _ga.el.hidden = true; try { gardenSfx('hop'); } catch (e) { /* quiet */ } _gwEnsureLoop();
   try { gardenLiveFx('mv', P.kind, { x: Math.floor(from.x), y: Math.floor(from.y), pc: [Math.round(P.x * 10), Math.round(P.y * 10), 0], n: Math.max(0, Math.min(999, Math.round(P.h * 100))) }); } catch (e) { /* alone */ }
