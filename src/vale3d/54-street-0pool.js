@@ -145,12 +145,21 @@ function pageFor(nv, ni, near) {
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
-function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l, sh); if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l, sh); return laid(sh, l, g); }
+/** A finished shape goes into its page. */
+function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+/* The helpers beside the page make them (09-work.js): 2 it has come and lies in its page, 1 wait for it, 0 it has to be made here. */
+V.cutters.street = (m) => { const sh = {}, g = whole(geoIn(ST.K[m.id], m.o, m.l, sh)); return { g: V.geoOut(g), green: V.greenOut(sh.green) }; };
+function beside(sh, l) {
+  const K = sh.K, by = sh.by || (sh.by = []); if (sh.g[l]) return 2; if (K.mine || !by[l] && !V.cutBeside()) return 0; const key = 'street:' + sh.key + '#' + l;
+  if (!by[l]) { const w = V.cutAsk('street', sh.key + '#' + l, { id: K.id, o: sh.o, l }, 2); if (w === false) { K.mine = 1; return 0; } by[l] = w; return 1; }
+  const r = V.cutCame(key, by[l]); if (r === undefined) return 1; by[l] = null; if (!r) { K.mine = 1; return 0; } if (l < 2 ? sh.greenBy !== 1 : !sh.green) { sh.green = r.green || null; sh.greenBy = l < 2 ? 1 : 2; } laid(sh, l, r.g); return 2;
+}
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
 /** Called by the map for a kind of ours (71-map.js mapBuild): a group with an unseen stand-in and its moving parts; the page draws the rest. */
 V.poolBuild = (kind, o, live) => {
-  const K = ST.K[kind]; if (!K || ST.off) return null; const sh = shapeOf(K, o), Z = V.slicing && V.slicing.first ? V.slicing : null; if (Z && !sh.g[2]) { const it = sh.mk || (sh.mk = shapeIn(sh, 2)); for (;;) { if (it.next().done) break; if (performance.now() > Z.until) throw V.PAUSE; } sh.mk = null; } shapeAt(sh, 2); if (Z && K.parts) { Z.pm = Z.pm || []; Z.pi = 0; partsOf = Z; } const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
+  const K = ST.K[kind]; if (!K || ST.off) return null; const sh = shapeOf(K, o), Z = V.slicing && V.slicing.first ? V.slicing : null; if (Z && !sh.g[2] && beside(sh, 2) === 1) throw V.WAIT; if (Z && !sh.g[2]) { const it = sh.mk || (sh.mk = shapeIn(sh, 2)); for (;;) { if (it.next().done) break; if (performance.now() > Z.until) throw V.PAUSE; } sh.mk = null; } shapeAt(sh, 2); if (Z && K.parts) { Z.pm = Z.pm || []; Z.pi = 0; partsOf = Z; } const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
   if (K.parts) { try { parts = K.parts(o); } finally { partsOf = null; } if (Z) Z.pm = null; parts = parts.map(p => { const n = p.mesh; n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); }
   ST.live.push({ K, sh, m, g, live, id: o.id, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
 };
@@ -184,7 +193,9 @@ ST.refresh = () => {
 };
 /** A few milliseconds a frame of shapes still to be made, the nearest first. */
 let job = null;
-ST.work = (ms) => { if (!job && !ST.jobs.length) return; ms = V.mayTake('street', ms); if (!ms) return; const t0 = performance.now(); while (performance.now() - t0 < ms) { if (!job) { if (!ST.jobs.length) break; if (ST.jobs.length > 1) ST.jobs.sort((a, b) => a.d - b.d); const j = ST.jobs.shift(); job = { j, it: shapeIn(j.sh, j.l) }; } try { if (job.it.next().done) { job = null; ST.dirty = true; } } catch (e) { console.warn('[street] ' + job.j.sh.key, e); job = null; } } V.took(t0); };
+ST.work = (ms) => { if (!job && !ST.jobs.length) return; ms = V.mayTake('street', ms); if (!ms) return; const t0 = performance.now(); if (ST.jobs.length > 1) ST.jobs.sort((a, b) => a.d - b.d);
+  if (V.playing && !V.covered) for (let i = 0; i < ST.jobs.length && i < 40 && performance.now() - t0 < ms;) { const j = ST.jobs[i], b = beside(j.sh, j.l); if (b === 2) { ST.jobs.splice(i, 1); ST.dirty = true; } else { j.here = !b; i++; } } else for (const j of ST.jobs) j.here = true;
+  while (performance.now() - t0 < ms) { if (!job) { const i = ST.jobs.findIndex(j => j.here && !(j.sh.by && j.sh.by[j.l])); if (i < 0) break; const j = ST.jobs.splice(i, 1)[0]; job = { j, it: shapeIn(j.sh, j.l) }; } try { if (job.it.next().done) { job = null; ST.dirty = true; } } catch (e) { console.warn('[street] ' + job.j.sh.key, e); job = null; } } V.took(t0); };
 /* the light each lamp throws on the ground: the list 80-air.js made knows lamps by their name alone */
 const lampsOwn = () => { const rows = V.map6 && V.map6.rows, L = V.lamps; if (!rows || !L || ST.lit === rows) return; ST.lit = rows; const mine = rows.filter(q => ST.K[q.kind]), soon = new Set(); for (const q of mine) { const sh = shapeOf(ST.K[q.kind], q); if (!sh.g[2] && !soon.has(sh)) { soon.add(sh); ST.jobs.push({ sh, l: 2, d: 30 }); } } const at = new Set(mine.map(q => q.x.toFixed(2) + ',' + q.y.toFixed(2))); for (let i = L.length - 1; i >= 0; i--) if (!L[i].floor && at.has(L[i].x.toFixed(2) + ',' + L[i].y.toFixed(2))) L.splice(i, 1); for (const q of mine) { const K = ST.K[q.kind]; if (!K.lamp || q.floor) continue; const a = -(q.turn || 0) * Math.PI / 180, z = K.lamp[3] || 0, n = V.lamp(q.x + Math.sin(a) * z, q.y + Math.cos(a) * z / ZS, K.lamp[0], K.lamp[1], K.lamp[2]); if (K.lamp[4]) n.k = K.lamp[4]; } };
 const _was = new THREE.Vector3(1e9, 0, 0); let next = 0;
