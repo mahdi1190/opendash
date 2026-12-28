@@ -1,0 +1,43 @@
+/* ============================================================
+   PHOTO MODE: the lens leaves your shoulder and is yours to fly. The hands on it and the bar are in 94-garden-zz-7lens.js.
+     V.photo.open() -> true when it could; .close()
+     V.photo.move(x, y, z)   how it is pushed just now: right, up, forward (-1 to 1 each);  .fast
+     V.photo.turn(dyaw, dpitch)   .zoom(steps)   .roll(radians)   .set({ fov, blur, hour })
+     V.photo.shoot({ w, aspect, blur, cam }) -> a promise of a 2D canvas: the picture as it is, or from `cam` (V.photo.where() of somebody else's)
+     V.photo.where()   the view as small whole numbers, for a friend's own copy of the same picture
+   It never goes far from you, under the ground or into a house. The hour is only the picture's: nobody else's garden changes.
+   What is out of focus is made only as the picture is taken: the same view from many places on a lens as wide as that, laid over each other. So it costs nothing while you look, on any computer.
+   ============================================================ */
+{
+const C = S.cam, D2R = Math.PI / 180, P = V.photo = { on: false, fast: false, blur: 0, hour: null, focus: null }, at = new THREE.Vector3(), to = new THREE.Vector3(), push = new THREE.Vector3(), vel = new THREE.Vector3(), F = new THREE.Vector3(), R = new THREE.Vector3(), Up = new THREE.Vector3(), E9 = new THREE.Euler(0, 0, 0, 'YXZ'), ray = new THREE.Raycaster(); let yaw = 0, pitch = 0, roll = 0, fov = 40, wy = 0, wp = 0, wr = 0, wf = 40, was = null, busy = false; const FAR = 22;
+const face = (y, p, r) => { E9.set(-p, y, r); S.camera.quaternion.setFromEuler(E9); };
+/** May the lens be there? Above the ground and the water, near you, not in a house or a tower. */
+function free(x, y, z) { const me = U.uHead.value; if (Math.hypot(x - me.x, y - me.y, z - me.z) > FAR) return false; if (V.underground) { let ok = true; ray.set(at, F.set(x, y, z).sub(at).normalize()); ray.far = at.distanceTo(to) + .3; if (S.under9) ok = !ray.intersectObject(S.under9, true).length; return ok && y > me.y - .4 && y < me.y + 3.2; } let inside = false; V.camBoxes.about(x - .1, z - .1, x + .1, z + .1, B => { if (inside || !B.big) return; for (const r of B.rows) if (y > r.y0 - .2 && y < r.y1 && V.camIn(r.p, x, z)) { inside = true; return; } }); return !inside; }
+const floor = (x, z) => Math.max(V.height(x, z / ZS), V.waterY(x, z / ZS)) + .14;
+P.open = () => { if (P.on || V.cine || C.up || V.inside && V.inside.on || !V.playing) return false; const c = S.camera; at.copy(c.position); c.getWorldDirection(F); yaw = wy = Math.atan2(-F.x, -F.z); pitch = wp = Math.asin(clamp(-F.y, -1, 1)); roll = wr = 0; fov = wf = c.fov; was = V.hour == null ? null : V.hour; P.hour = null; P.blur = 0; push.set(0, 0, 0); vel.set(0, 0, 0); P.on = true; V.cine = frame; return true; };
+P.close = () => { if (!P.on) return; P.on = false; V.hour = was; if (V.cine === frame) V.cine = null; };
+P.move = (x, y, z) => push.set(x, y, z); P.turn = (a, b) => { const k = wf / 45; wy += a * k; wp = clamp(wp + b * k, -1.45, 1.5); }; P.zoom = (n) => { wf = clamp(wf * Math.pow(1.08, n), 12, 85); }; P.roll = (a) => { wr = clamp(wr + a, -.6, .6); if (Math.abs(wr) < .02) wr = 0; };
+P.set = (o) => { if (o.fov != null) wf = clamp(o.fov, 12, 85); if (o.blur != null) P.blur = clamp(o.blur, 0, 1); if (o.hour !== undefined) { P.hour = o.hour; V.hour = o.hour == null ? was : o.hour; } if (o.roll != null) wr = o.roll; };
+P.get = () => ({ fov: wf, blur: P.blur, hour: P.hour, roll: wr, at: [at.x, at.y, at.z], yaw, pitch });
+/** Which way your own figure would look to face the lens, radians as on the map (0 east, towards the south). */
+P.facing = () => { const me = U.uHead.value; return Math.atan2(at.z - me.z, at.x - me.x); };
+function frame(dt) {
+  if (busy) return; const q = V.followAt(false); V.aim(q.x, q.y, dt, false, q.at); const c = S.camera, k = 1 - Math.exp(-dt * 9), t = 1 - Math.exp(-dt * 14);
+  yaw += (wy - yaw) * t; pitch += (wp - pitch) * t; roll += (wr - roll) * t; fov += (wf - fov) * t; const sp = P.fast ? 9 : 3.2, s = Math.sin(yaw), w = Math.cos(yaw), cp = Math.cos(pitch); to.set((w * push.x - s * cp * push.z) * sp, (push.y - Math.sin(pitch) * push.z) * sp, (-s * push.x - w * cp * push.z) * sp); vel.lerp(to, k);
+  for (const a of ['x', 'y', 'z']) { const d = vel[a] * dt; if (!d) continue; to.copy(at); to[a] += d; if (free(to.x, to.y, to.z)) at[a] = to[a]; else { const me = U.uHead.value; if (Math.abs(to[a] - me[a]) < Math.abs(at[a] - me[a]) && Math.hypot(to.x - me.x, to.y - me.y, to.z - me.z) > FAR) at[a] = to[a]; else vel[a] = 0; } }   // (out too far, you may still come nearer)
+  if (!V.underground) { const g = floor(at.x, at.z); if (at.y < g) at.y = g; } c.position.copy(at); face(yaw, pitch, roll); V.lens(fov, .08); c.updateMatrixWorld();
+}
+P.where = () => [Math.round(at.x * 100), Math.round(at.y * 100), Math.round(at.z * 100), Math.round(Math.atan2(Math.sin(yaw), Math.cos(yaw)) * 1000), Math.round(pitch * 1000), Math.round(roll * 1000), Math.round(fov * 10)];
+/** How far off the picture is sharp: you, when you are in it; else whatever is in its middle. */
+function sharp(o, y, p, f) { const me = U.uHead.value; F.set(me.x, me.y + .85, me.z).sub(o); const d = F.length(); F.normalize(); R.set(-Math.sin(y) * Math.cos(p), -Math.sin(p), -Math.cos(y) * Math.cos(p)); if (F.dot(R) > Math.cos(f * D2R * .62)) return d; const g = V.point(S.w / 2, S.h / 2); return clamp(Math.hypot(g.x - o.x, g.y * ZS - o.z), 1, 40); }
+P.shoot = async (o) => {
+  o = o || {}; if (busy || !S.r) return null; const cam = o.cam, a = cam ? { p: new THREE.Vector3(cam[0] / 100, cam[1] / 100, cam[2] / 100), y: cam[3] / 1000, t: cam[4] / 1000, r: cam[5] / 1000, f: cam[6] / 10 } : P.on ? { p: at.clone(), y: yaw, t: pitch, r: roll, f: fov } : (() => { const c = S.camera; c.getWorldDirection(F); return { p: c.position.clone(), y: Math.atan2(-F.x, -F.z), t: Math.asin(clamp(-F.y, -1, 1)), r: 0, f: c.fov }; })();
+  const blur = o.blur == null ? P.blur : o.blur, low = GFX.at === 'low', n = blur > .02 ? low ? 14 : 26 : low ? 1 : 4, w = Math.round((o.w || (low ? 1280 : 1920)) / 2) * 2, asp = o.aspect || S.w / S.h, h = Math.round(w / asp / 2) * 2, out = document.createElement('canvas'); out.width = w; out.height = h; const g = out.getContext('2d', { willReadFrequently: true }), sum = n > 1 ? new Float32Array(w * h * 3) : null, f = sharp(a.p, a.y, a.t, a.f), wide = blur * .16, seeing = V.seen && V.seen.on, uN = U.uNearCut.value, hk = U.uHoleK.value;
+  const c = S.camera, keep = { p: c.position.clone(), q: c.quaternion.clone(), f: c.fov, n: c.near, a: c.aspect }; busy = true; const mine = () => { S.r.setPixelRatio(1); S.r.setSize(w, h, false); if (V.presentSize) V.presentSize(w, h); c.aspect = asp; };
+  const give = () => { V.resize(); c.position.copy(keep.p); c.quaternion.copy(keep.q); c.fov = keep.f; c.near = keep.n; c.updateProjectionMatrix(); c.updateMatrixWorld(); };
+  try { for (let i = 0; i < n;) { mine(); const t0 = performance.now(); do { const q = n > 1 ? (i + .5) / n : 0, r = Math.sqrt(q) * wide, th = i * 2.39996, x = Math.cos(th) * r, y = Math.sin(th) * r; R.set(Math.cos(a.y), 0, -Math.sin(a.y)); Up.set(-Math.sin(a.y) * Math.sin(a.t), Math.cos(a.t), -Math.cos(a.y) * Math.sin(a.t)); c.position.copy(a.p).addScaledVector(R, x).addScaledVector(Up, y); face(a.y + Math.atan2(x, f), a.t + Math.atan2(y, f), a.r); c.fov = a.f; c.near = .08; c.updateProjectionMatrix(); if (n > 1) { c.projectionMatrix.elements[8] += (hash2(i, 1) - .5) * 1.6 / w; c.projectionMatrix.elements[9] += (hash2(i, 2) - .5) * 1.6 / h; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } c.updateMatrixWorld(); U.uNearCut.value = 2; U.uHoleK.value = 0; const b = V.beforeDraw; V.draw(); void b; g.drawImage(S.r.domElement, 0, 0, w, h); if (sum) { const D = g.getImageData(0, 0, w, h).data; for (let j = 0, k = 0; j < D.length; j += 4) { sum[k++] += D[j] * D[j]; sum[k++] += D[j + 1] * D[j + 1]; sum[k++] += D[j + 2] * D[j + 2]; } } i++; } while (i < n && performance.now() - t0 < 90); give(); if (o.step) o.step(i / n); await new Promise(q => setTimeout(q)); if (!S.r) return null; } }
+  finally { busy = false; U.uNearCut.value = uN; U.uHoleK.value = hk; if (S.r) give(); if (V.seen) V.seen.on = seeing; }
+  if (sum) { const I = g.createImageData(w, h), D = I.data; for (let j = 0, k = 0; j < D.length; j += 4) { D[j] = Math.sqrt(sum[k++] / n); D[j + 1] = Math.sqrt(sum[k++] / n); D[j + 2] = Math.sqrt(sum[k++] / n); D[j + 3] = 255; } g.putImageData(I, 0, 0); } return out;   // (light is added up as light: a lamp out of focus is a bright round spot)
+};
+V.parts.push({ name: 'photo', build() { P.on = false; busy = false; } });
+}

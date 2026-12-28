@@ -92,7 +92,7 @@ function noiseTexture() {
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
-/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes (the cut comes down from the roof and goes up again as one level line: never a grain of dots), z = how far down it is */
+/* houses that open for the camera (92-cam-open.js; a landmark is cut by itself instead, o.mark, 92-cam-cap.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes (the cut comes down from the roof and goes up again as one level line: never a grain of dots), z = how far down it is */
 U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
 /* an opened house on a hillside: the ground inside its walls lies down under its floor while you look in (92-cam-open.js, 10-land.js): x z of the middle, half sizes | y of the floor, turn */
 U.uSink = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkB = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkN = { value: 0 };
@@ -101,7 +101,7 @@ V.GLSL_SINK = 'uniform vec4 uSink[4], uSinkB[4]; uniform int uSinkN; float sunk(
 U.uAhead = { value: new THREE.Vector2(0, -.14) };
 const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } } if (lot > .5 && vOpen.y == 0.) vOpen.x = -99.;\n', OPEN_F = 'if (vOpen.y > .003) { float oe = vWp.y - vOpen.x; v3Cut = min(v3Cut, clamp(.5 - oe * gl_FragCoord.w * 700., 0., 1.)); if (v3Cut < .02) discard; if (vOpen.y < .995 && oe > -.05) v3Edge = 1.; }\n';
 function patch(mat, o) {
-  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);
+  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, id = 'v3-' + (o.key || ++_patchId);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.vDecl || ''))
@@ -117,18 +117,20 @@ function patch(mat, o) {
         #endif
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
-        ${cuts ? OPEN_W : ''}
+        ${cuts ? (o.mark ? 'vOpen = vec2(0.);' : OPEN_W) : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef V3_CUT
+          if (v3Near < .995) { if (uMs > .5) { diffuseColor.a *= v3Near; if (diffuseColor.a < .06) discard; } else if (v3Near < .5) discard; }
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
-        #endif`)
+        #endif
+        ${folk ? 'if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (uMs > .5) { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
@@ -136,7 +138,7 @@ function patch(mat, o) {
         ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };
-  if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
+  if (!mat.transparent && cuts || folk) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
 }
 V.patch = patch;
 /** Depth material for alpha-cut, waving things, so their shadows match. */

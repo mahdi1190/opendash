@@ -21,16 +21,18 @@ function lost(c, h, pitch, fov, x, z) {
     sum += w * got;
   } return sum / all + bank;
 }
-const cost = (c, h, base, i, x, z) => { const [l, f] = WAYS[i]; return lost(c, h, Math.min(1.2, base + l), f, x, z) + l * .3 + (f - 32) * .0028; };
+const cost = (c, h, base, i, x, z) => { const [l, f] = WAYS[i]; return lost(c, h, Math.min(1.2, base + l), f, x, z) + l * .2 + (f - 32) * .0022; };
 /** Every frame, from V.aim: base is the pitch it would have by itself. Leaves C.lift and C.lens. */
 V.camPick = (c, h, dt, cut, base) => {
   const own = c.wantPitch != null, off = V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && (V.t - (c.tilted == null ? -99 : c.tilted) < 5) || V.cine && V.cine !== VB.cine;
   if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 5); vx += (clamp((c.x - lx) / dt, -6, 6) - vx) * q; vz += (clamp((c.z - lz) / dt, -6, 6) - vz) * q; lx = c.x; lz = c.z; }
   if (off) { now = 0; at = 0; } else if (cut) { for (let i = 0; i < WAYS.length; i++) COST[i] = cost(c, h, base, i, c.x, c.z); at = 0; now = best(own && base > .44 ? 6 : 12); since = V.t; }
-  else { if (at === 0) { ox = c.x + vx * .6; oz = c.z + vz * .6; } COST[at] = cost(c, h, base, at, ox, oz); if (++at >= WAYS.length) { at = 0; const b = best(own && base > .44 ? 6 : 12); if (b !== now && V.t - since > .8 && V.t - (c.turned == null ? -9 : c.turned) > .5 && COST[b] < COST[now] - .05) { now = b; since = V.t; } } }
-  const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; vl = vf = 0; return; }
+  else { if (at === 0) { ox = c.x + vx * .6; oz = c.z + vz * .6; } COST[at] = cost(c, h, base, at, ox, oz); if (++at >= WAYS.length) { at = 0; const b = best(own && base > .44 ? 6 : 12); if (b !== now && V.t - since > .8 && V.t - (c.turned == null ? -9 : c.turned) > .5 && COST[b] < COST[now] - .045) { now = b; since = V.t; } } }
+  const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1]; { const g = C.goal || (C.goal = {}); g.l = tl; g.f = tf; g.p = Math.min(1.2, base + tl); g.t = V.t; } if (cut || VB.calm()) { c.lift = tl; c.lens = tf; vl = vf = 0; return; }
   const w = 3.4, d = Math.min(.05, dt); vl += (w * w * (tl - c.lift) - 2 * w * vl) * d; c.lift += vl * d; vf += (w * w * (tf - (c.lens || 32)) - 2 * w * vf) * d; c.lens = (c.lens || 32) + vf * d; if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
 };
 const best = (most) => { let b = 0; for (let i = 1; i < most; i++) if (COST[i] < COST[b]) b = i; return b; };
+/** Where the lens will stand once it has gone to its new height and glass; null when it is there already. */
+V.camGoal = (v) => { const g = C.goal; if (!g || V.t - g.t > .1) return null; if (Math.abs(g.l - C.lift) < .02 && Math.abs(g.f - (C.lens || 32)) < .6) return null; const len = C.dist * T16 / Math.tan(g.f * D2), p = g.p, ce = Math.cos(p); return v.set(C.x + Math.sin(C.wantYaw) * ce * len, C.y + .75 + Math.sin(p) * len, C.z + Math.cos(C.wantYaw) * ce * len); };
 V.camWays = { WAYS, COST, get now() { return now; } };
 }
