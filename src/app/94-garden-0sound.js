@@ -751,7 +751,7 @@ function gardenSoundOpen() {
       const sur = Object.assign(vol.cloneNode(), { value: String(Math.round(P.sur * 100)) }); sur.setAttribute('aria-label', 'Surroundings'); sur.oninput = () => { _gmG().prefs.gsSur = Number(sur.value) / 100; _gsApply(); }; sur.onchange = () => _gsSet({ gsSur: Number(sur.value) / 100 });
       const amb = sw(P.amb, 'Music and nature sounds', (v) => _gsSet({ gsAmb: v }));
       const fx = sw(P.fx, 'Sound effects', (v) => { _gsSet({ gsFx: v }); if (v) setTimeout(() => gardenSfx('tab'), 60); });
-      el.appendChild(row('Sound', 'Everything you hear in the garden. Off by default.', master));
+      el.appendChild(row('Sound', 'Everything you hear in the garden.', master));
       el.appendChild(row('Volume', 'How loud the garden is.', vol));
       el.appendChild(row('Music and nature sounds', 'Soft music, birds, wind, water and rain.', amb));
       el.appendChild(row('Surroundings', 'How loud the birds, the water and the town are beside the music.', sur));

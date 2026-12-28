@@ -40,5 +40,5 @@
 .modal.gd-popup .empty-state .es-icon:not(.es-art) { color: #4d7a35; background: #e6eed2; box-shadow: none; }
 
 /* A window is open: what E would do waits behind it */
-.gd-stagebox:has(> .gd-guide, > .gd-guide-curated) .ga-prompt, body:has(.gd-guide) .ga-prompt, body:has(.modal.gd-popup) .ga-prompt { visibility: hidden; }
+.gd-stagebox:has(> .gd-guide, > .gd-guide-curated) .ga-prompt, body:has(.gd-guide) .ga-prompt, body:has(> .modal, .modal.gd-popup, .modal-overlay.open) .ga-prompt { visibility: hidden; }
 .pew { justify-content: flex-start; }
