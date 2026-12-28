@@ -1,33 +1,20 @@
 /* ============================================================
-   BUILD 2: BUILDING IN THE GAME. The owner, 20 Nov 2026: "plant things, dig holes, move terrain, but in a game way not a designer
-   way, so remove the design feature and use features within the game again, similar to Animal Crossing".
+   BUILD 2: THE DESIGN OF THE GARDEN (g.dz): things of the vale you moved, signs and flags you made, up to four plans of it, and paths and ground laid in earlier versions.
+   Building itself is one mode now (94-garden-found-5mode.js); this file keeps what that design holds and how it is saved, so every saved garden, every friend's snapshot and every older app reads it as before.
 
-   Everything the garden designer did is done where you stand, with a tool from the ring, saved at once with Undo (Ctrl+Z), and kept
-   in the very same design the designer kept (g.dz: paths, ground, moved things, things you made, up to four plans). So nothing has to
-   move house: every saved garden, every friend's snapshot and every older app reads it as before, and it is drawn by the same painters.
+     _gb2lLift(row)            a bench, a lamp, a stall or a shop of the vale into your hands (its door must face a path, nobody may be cut off)
+     gardenB2MakeHold(c)       a sign, a flag or a statue you made        _gb2lMadePick(i, row)   one that stands
+     Spade                     facing a path or ground laid earlier: lift it
+     Plans, Make               gardenB2BuildOpen('plans' | 'make'): keep a copy of your garden, switch, take away; bring back an earlier layout and put its things out one by one
+     In a friend's garden, playing together: each change goes to their garden at once (gl:dz).
 
-     Path kit   stand on a path, a plaza or by a door, press E, walk where the path should go, press E again (Esc stops). R changes the
-                stones (flagstones, cobbles, planks ... the ones you have earned). It joins up by itself at both ends.
-     Hoe        press E and walk over the ground: a flower bed, a veg bed, moss, sand, bark, clover ... (R), press E again. "As it was"
-                takes laid ground up again. A patch needs at least five squares, so nothing looks scribbled.
-     Spade      facing a path you laid: lift it. Facing ground you laid: lift that patch. (Plants: 94-garden-zz-8build2-hands.js.)
-     Stakes     facing a bench, a lamp, a stall or a shop of the vale: move it (its door must face a path, nobody may be cut off).
-                A moved thing can go back where it started.
-     Hands      a sign, a flag or a statue you made (Build, in the menu): put it down, pick it up again, X puts it away.
-     Plans      Build, in the menu: keep a copy of your garden as a plan, switch to another (at once, with Undo), take one away; and an
-                earlier layout from before the island can be brought back and its things put out one by one.
-     In a friend's garden, playing together: the same tools; each change goes to their garden at once (gl:dz), as the designer's did.
-
-   The rules are the designer's own, unchanged (94-garden-design-1strict.js: where a path may start and end, curls, overlaps, what
-   suits each kind of land, room round landmarks, the reach check), read from the layout's data, never a named place (rule 17).
-   Speed: one small hook runs each frame only while you lay a path or a bed (it samples your feet); the line you lay is drawn at most
-   seven times a second; the reach check runs once, when you put a moved thing down.
+   The rules are the designer's own, unchanged (94-garden-design-1strict.js), read from the layout's data, never a named place (rule 17). The reach check runs once, when you put a moved thing down.
    ============================================================ */
-const _gb2l = { lay: null, sim: null, live: null, liveT: 0, pathSt: 0, groundSt: 2, visitD: null, buildTab: 'tools', make: { kind: 0, pair: 0, pat: 0, text: '' } };
+const _gb2l = { visitD: null, buildTab: 'plans', make: { kind: 0, pair: 0, pat: 0, text: '' } };
 const _GB2L_BRUSH = Object.freeze([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]);
 function _gb2lThe(name) { return typeof _gdPutName === 'function' ? _gdPutName({ name }) : 'the ' + String(name || 'that').toLowerCase(); }
 function _gb2lCap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
-function _gb2lSay(text, icon, ms) { try { gardenMessage(text, { icon: icon || 'footprints', ms: ms || 6000 }); } catch (e) { /* quiet */ } }
+function _gb2lSay(text, icon, ms) { if (_fob.on) { _foHear(text.replace(/ Undo \(Ctrl\+Z\)[^.]*\./, '')); return; } try { gardenMessage(text, { icon: icon || 'footprints', ms: ms || 6000 }); } catch (e) { /* quiet */ } }
 function _gb2lNo(text) { try { gameDeny(null, { say: String(text || '').replace(/\.?$/, '.') }); } catch (e) { /* quiet */ } return false; }
 function _gb2lNative() { return typeof GardenNative !== 'undefined' && GardenNative.active() ? GardenNative.world() : null; }
 
@@ -169,14 +156,6 @@ function _gb2lMadeWhy(x, y, i, c, m, design) {
   const why = _gb2lCellsWhy(m, x, y, 1, 1, self); if (why) return why;
   return gardenDesignStandWhy({ cls: 'stand', x, y, w: 1, h: 1, key: 'made-' + def.id, name: 'Your ' + def.id, made: def.id, self: { id: self ? self.id : '', madeI: i } }, m, design) || '';
 }
-/** The fewest points that keep a path's shape, so a long curve costs friends little. */
-function _gb2lSimplify(pts, tol) {
-  if (pts.length < 3) return pts;
-  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
-  const walk = (a, b) => { let best = -1, bd = tol; const [ax, ay] = pts[a], [bx, by] = pts[b], L = Math.hypot(bx - ax, by - ay) || 1e-6; for (let i = a + 1; i < b; i++) { const d = Math.abs((bx - ax) * (ay - pts[i][1]) - (ax - pts[i][0]) * (by - ay)) / L; if (d > bd) { bd = d; best = i; } } if (best >= 0) { keep[best] = 1; walk(a, best); walk(best, b); } };
-  walk(0, pts.length - 1);
-  return pts.filter((_, i) => keep[i]);
-}
 function _gb2lEnc(cells) {
   const by = new Map(); for (const [c, st] of cells) { if (!by.has(st)) by.set(st, []); by.get(st).push(c); }
   const out = [];
@@ -185,194 +164,16 @@ function _gb2lEnc(cells) {
 }
 function _gb2lDec(g) { const m = new Map(); for (const row of g || []) for (let i = 1; i + 1 < row.length; i += 2) for (let c = row[i]; c < row[i] + row[i + 1]; c++) m.set(c, row[0]); return m; }
 
-/* ---------- the stones and the ground you have earned ---------- */
-function _gb2lStyles(kind) {
-  let m = null; try { m = gardenHere(); } catch (e) { return [0]; }
-  let c = null, rw = null; try { c = gardenDesignCtx(m); } catch (e) { c = null; } try { rw = typeof gardenDesignRows === 'function' ? gardenDesignRows(m) : null; } catch (e) { rw = null; }
-  const out = []; (kind === 'path' ? GDZ_PATHS : GDZ_GROUND).forEach((st, i) => { if (kind === 'ground' && st.id === 'grass') return; try { if (!c || gardenDesignOpen(st, c, rw)) out.push(i); } catch (e) { /* not this one */ } });   // (grass laid on grass only drew flat blobs: As it was takes laid ground back to the lawn; grass in a saved design still draws)
-  if (kind === 'ground') out.unshift(-1);   // (as it was: laid ground taken up again)
-  return out.length ? out : [0];
-}
-function _gb2lStyleName(kind, i) { if (kind === 'path') return (GDZ_PATHS[i] || GDZ_PATHS[0]).name; return i < 0 ? 'Ground as it was' : (GDZ_GROUND[i] || GDZ_GROUND[0]).name; }
-function _gb2lSwatch(kind, i) {
-  { const pic = typeof gardenLaidSwatch === 'function' ? gardenLaidSwatch(kind, i) : null; if (pic) return pic; }   // (polish) the style painted as it will lie (94-garden-polish-1laid.js), once it is made
-  if (kind === 'path') return `<svg viewBox="0 0 92 92" aria-hidden="true">${gardenDesignPathMarkup(GDZ_PATHS[i] || GDZ_PATHS[0], 'M10 80Q26 14 50 44T84 12')}</svg>`;
-  if (i < 0) return '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 22q5-9 11-6t11-5" fill="none" stroke="#7fb257" stroke-width="7" stroke-linecap="round"/><path d="M8 12l16 12M24 12L8 24" stroke="#c0453a" stroke-width="2.400" stroke-linecap="round" opacity=".8"/></svg>';
-  const st = GDZ_GROUND[i] || GDZ_GROUND[0], dots = (st.dots || []).map((c, k) => `<circle cx="${9 + k * 5}" cy="${14 + (k % 2) * 6}" r="1.700" fill="${c}"/>`).join(''), rows = st.rows ? `<path d="M7 13h18M6 18h20M7 23h18" stroke="${st.rows}" stroke-width="1.600"/>` : '';
-  return `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 18q1-10 12-11t12 10q-1 9-12 9t-12-8z" fill="${st.c}" stroke="#3a2a18" stroke-opacity=".35" stroke-width="1"/>${rows}${dots}</svg>`;
-}
-/** What the ring shows beside the path kit or the hoe: the stones or the ground chosen (R for the next). */
-function gardenB2LandSlot() {
-  let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; }
-  if (t !== 'paths' && t !== 'hoe') return null;
-  const kind = t === 'paths' ? 'path' : 'ground', sts = _gb2lStyles(kind), cur = kind === 'path' ? _gb2l.pathSt : _gb2l.groundSt, i = sts.includes(cur) ? cur : sts[kind === 'path' ? 0 : Math.min(1, sts.length - 1)];
-  if (kind === 'path') _gb2l.pathSt = i; else _gb2l.groundSt = i;
-  return { key: kind + i + (_gb2l.lay ? 'L' : ''), name: _gb2lStyleName(kind, i), svg: _gb2lSwatch(kind, i) };
-}
-/** R with the path kit or the hoe: the next you have earned. True when handled. */
-function gardenB2LandStyle(step) {
-  let t = ''; try { t = gardenB2RingTool(); } catch (e) { return false; }
-  if (t !== 'paths' && t !== 'hoe') return false;
-  if (_gb2l.lay) { _gb2lSay('Finish this one first (E), or Esc to stop.', 'footprints', 3000); return true; }
-  const kind = t === 'paths' ? 'path' : 'ground', sts = _gb2lStyles(kind), cur = kind === 'path' ? _gb2l.pathSt : _gb2l.groundSt, i = sts[(Math.max(0, sts.indexOf(cur)) + (step < 0 ? sts.length - 1 : 1)) % sts.length];
-  if (kind === 'path') _gb2l.pathSt = i; else _gb2l.groundSt = i;
-  _gb2lSay(`${_gb2lStyleName(kind, i)}${kind === 'path' ? '' : i < 0 ? ': walk over ground you laid to take it up' : ''}. R for the next.`, kind === 'path' ? 'footprints' : 'sprout', 2600);
-  try { gardenSfx('tab'); if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* quiet */ }
-  return true;
-}
-
-/* ---------- laying a path or a patch of ground, as you walk ---------- */
-/** E with the path kit or the hoe: start, or finish. True when handled. */
-function gardenB2LandInteract() {
-  let t = ''; try { t = gardenB2RingTool(); } catch (e) { return false; }
-  if (t !== 'paths' && t !== 'hoe') return false;
-  if (_gb2l.lay) { _gb2lFinish(); return true; }
-  _gb2lStart(t === 'paths' ? 'path' : 'ground');
-  return true;
-}
-function _gb2lStart(kind) {
-  const no = _gb2lCan(); if (no) return _gb2lNo(no);
-  if (typeof _gw === 'undefined' || !_gw.on) return false;
-  const m = gardenHere(), d = _gb2lDesign();
-  if (kind === 'path') {
-    if (d.p.length >= GDZ_LIMITS.paths) return _gb2lNo(`Your garden has ${GDZ_LIMITS.paths} paths, all there is room for. Lift one with the spade first`);
-    const a = gardenDesignAnchor({ x: _gw.px, y: _gw.py }, d, m);
-    if (!a) return _gb2lNo('A path starts on another path, a plaza or by a door. Walk onto one and press E');
-    _gb2lStyles('path').includes(_gb2l.pathSt) || (_gb2l.pathSt = _gb2lStyles('path')[0]);
-    _gb2l.lay = { kind, st: _gb2l.pathSt, pts: [[a.x, a.y]], d, a, dirty: true };
-    _gb2lSay(`Laying ${GDZ_PATHS[_gb2l.pathSt].name.toLowerCase()} from ${a.what}. Walk where it should go, and press E at another path, a plaza or a door. Esc stops.`, 'footprints', 9000);
-  } else {
-    const sts = _gb2lStyles('ground'); if (!sts.includes(_gb2l.groundSt)) _gb2l.groundSt = sts[Math.min(1, sts.length - 1)];
-    _gb2l.lay = { kind, st: _gb2l.groundSt, cells: _gb2lDec(d.g), added: new Set(), done: new Set(), n: 0, why: '', full: false, mask: gardenDesignPathMask(d, m), lv: m.level.level, d, pd: '', cx: -1, cy: -1, dirty: true };
-    _gb2lSay(_gb2l.groundSt < 0 ? 'Walk over ground you laid to take it up, then press E. Esc stops.' : `Laying ${_gb2lStyleName('ground', _gb2l.groundSt).toLowerCase()}. Walk over the ground it should cover (five squares or more), then press E. Esc stops.`, 'sprout', 9000);
-  }
-  if (!_gb2l.sim) _gb2l.sim = gardenWorldAdd({ id: 'gb2-land', simulationOnly: true, x: 0, y: 0, update: () => { try { _gb2lTick(); } catch (e) { if (!_gb2l.said) { _gb2l.said = true; console.error('[garden build]', e); } } } });
-  _gb2lTick();
-  try { gardenSfx('tab'); if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* quiet */ }
-  if (typeof _ga !== 'undefined') { _ga.t = 0; _ga.list = null; }
-  return true;
-}
-/** Once a frame while you lay: your feet, sampled; the line drawn again at most seven times a second. */
-function _gb2lTick() {
-  const L = _gb2l.lay; if (!L || typeof _gw === 'undefined' || !_gw.on) return;
-  if (_gw.boat) { _gb2lStop(); return; }   // (nobody lays a path from a boat)
-  if (L.kind === 'path') {
-    const last = L.pts[L.pts.length - 1], dx = _gw.px - last[0], dy = _gw.py - last[1];
-    if (dx * dx + dy * dy >= 0.16 && L.pts.length < 240) { L.pts.push([_gw.px, _gw.py]); L.dirty = true; }
-  } else {
-    const cx = Math.floor(_gw.px), cy = Math.floor(_gw.py);
-    if (cx !== L.cx || cy !== L.cy) { L.cx = cx; L.cy = cy; _gb2lPaintAt(cx, cy); }
-  }
-  const now = performance.now();
-  if (L.dirty && now - _gb2l.liveT > 140) { _gb2l.liveT = now; L.dirty = false; _gb2lLiveDraw(); }
-}
-function _gb2lPaintAt(cx, cy) {
-  const L = _gb2l.lay, W = GARDEN_WORLD, rub = L.st < 0, st = rub ? null : GDZ_GROUND[L.st];
-  for (const [dx, dy] of _GB2L_BRUSH) {
-    const x = cx + dx, y = cy + dy; if (x < 0 || y < 0 || x >= W.cols || y >= W.rows) continue;
-    const i = y * W.cols + x; if (L.done.has(i)) continue; L.done.add(i);
-    const dot = `M${Math.round((x + 0.5) * W.cellW)} ${Math.round(W.sky + (y + 0.5) * W.cellH)}h.1`;
-    if (rub) { if (L.cells.has(i)) { L.cells.delete(i); L.n++; L.pd += dot; L.dirty = true; } continue; }
-    const why = gardenDesignPaintWhy(x, y, st, L.mask, L.lv);
-    if (why) { if (!L.why || (dx === 0 && dy === 0)) L.why = why; continue; }
-    if (!L.cells.has(i) && L.cells.size >= GDZ_LIMITS.paint) { L.full = true; continue; }
-    L.cells.set(i, L.st); L.added.add(i); L.n++; L.pd += dot; L.dirty = true;
-  }
-}
-/** The line or the patch so far, on the ground where it will lie (one small group, drawn again only when it grew). */
-function _gb2lLive(html) {
-  let g = _gb2l.live;
-  if (!g || !g.isConnected) {
-    if (!html) return;
-    const host = typeof _gdp !== 'undefined' && _gdp.svg ? _gdp.svg.querySelector('.gd-dz') || _gdp.svg.querySelector('.gd-ui') : null; if (!host || typeof gardenSceneElement !== 'function') return;
-    g = gardenSceneElement('g'); g.setAttribute('class', 'gb2-laying'); g.setAttribute('pointer-events', 'none'); host.appendChild(g); _gb2l.live = g;
-  }
-  g.innerHTML = html || '';
-}
-function _gb2lLiveDraw() {
-  const L = _gb2l.lay, W = GARDEN_WORLD; if (!L) { _gb2lLive(''); return; }
-  if (typeof gardenLaidPreview === 'function' && gardenLaidPreview(L)) return;   // (polish) marked out on the ground, staying until it is painted (94-garden-polish-1laid.js)
-  if (L.kind === 'path') {
-    const pts = L.pts.concat([[_gw.px, _gw.py]]).map(([x, y]) => [x * W.cellW, W.sky + y * W.cellH]);
-    const d = pts.length > 1 ? gardenDesignCurve(pts) : '';
-    _gb2lLive(d ? `<g opacity="0.92">${gardenDesignPathMarkup(GDZ_PATHS[L.st] || GDZ_PATHS[0], d)}</g>` : '');
-    return;
-  }
-  const st = L.st < 0 ? null : GDZ_GROUND[L.st], enough = L.st < 0 || L.added.size >= GDZ_STRICT.ground.patchMin;
-  _gb2lLive(L.pd ? `<path d="${L.pd}" fill="none" stroke="${st ? st.c : '#ffffff'}" stroke-opacity="${st ? 0.85 : 0.45}" stroke-width="50" stroke-linecap="round"/>` + (enough ? '' : `<path d="${L.pd}" fill="none" stroke="#d0402c" stroke-opacity="0.22" stroke-width="50" stroke-linecap="round"/>`) : '');
-}
-function _gb2lFinish() {
-  const L = _gb2l.lay; if (!L) return;
-  const m = gardenHere(), W = GARDEN_WORLD;
-  if (L.kind === 'path') {
-    const c = gardenDesignPathCheck(L.pts.concat([[_gw.px, _gw.py]]), L.d, m);
-    if (c.why) {
-      if (/^Keep going/.test(c.why)) { _gb2lNo(c.why + ' Esc stops'); return; }
-      _gb2lNo(c.why.replace(/^Keep going: /, 'That path was not laid: ')); _gb2lStop(); return;
-    }
-    let tol = 0.14, r = _gb2lSimplify(c.pts, tol); while (r.length > GDZ_LIMITS.pts) { tol *= 1.5; r = _gb2lSimplify(c.pts, tol); }
-    const row = [L.st]; let x = 0, y = 0; for (const [px, py] of r) { const qx = Math.round(px * 10), qy = Math.round(py * 10); row.push(qx - x, qy - y); x = qx; y = qy; }
-    const d = L.d; d.p.push(row);
-    _gb2lStop();
-    const res = _gb2lCommit(d, { label: 'laying a path', icon: 'footprints', say: `A new ${GDZ_PATHS[L.st].name.toLowerCase()} path, joined to ${c.b.what}. Undo (Ctrl+Z) takes it up again.` });
-    if (!res.ok) _gb2lNo(res.msg); else { try { gardenSfx('place'); } catch (e) { /* quiet */ } }
-    return;
-  }
-  if (!L.n) { _gb2lNo(L.why || (L.st < 0 ? 'Walk over ground you laid to take it up' : 'Walk over open ground of your own')); return; }
-  const d = L.d;
-  if (L.st < 0) { d.g = _gb2lEnc(L.cells); _gb2lStop(); const res = _gb2lCommit(d, { label: 'taking up ground', icon: 'sprout', say: 'The ground is as it was. Undo (Ctrl+Z) brings it back.' }); if (!res.ok) _gb2lNo(res.msg); return; }
-  const st = GDZ_GROUND[L.st], ok = (i) => { const x = i % W.cols; return !gardenDesignPaintWhy(x, (i - x) / W.cols, st, L.mask, L.lv); };
-  const cells = new Map(L.cells), added = new Set(L.added), tidy = gardenDesignPatchTidy(cells, added, L.st, ok);
-  if (!tidy.kept) { if (/too small/.test(tidy.why)) _gb2lNo(`Keep going: a patch needs at least ${GDZ_STRICT.ground.patchMin} squares. Esc stops`); else { _gb2lNo(tidy.why); _gb2lStop(); } return; }
-  d.g = _gb2lEnc(cells); _gb2lStop();
-  const res = _gb2lCommit(d, { label: 'laying ground', icon: 'sprout', say: `${st.area ? `A new ${st.name.toLowerCase()}: plants grow in it now.` : `${st.name} laid.`}${L.full ? ' That is as much ground as a garden can hold.' : ''} Undo (Ctrl+Z) takes it up.` });
-  if (!res.ok) _gb2lNo(res.msg); else { try { gardenSfx('place'); } catch (e) { /* quiet */ } }
-}
-function _gb2lStop() {
-  _gb2l.lay = null;
-  if (_gb2l.sim) { try { _gb2l.sim.remove(); } catch (e) { /* gone */ } _gb2l.sim = null; }
-  _gb2lLive('');
-  if (typeof _ga !== 'undefined') { _ga.t = 0; _ga.list = null; }
-  try { if (typeof _gb2RingPaint === 'function') _gb2RingPaint(); } catch (e) { /* no stage */ }
-}
-function gardenB2LandStop() { if (_gb2l.lay) _gb2lStop(); }
-function gardenB2LandEsc() { if (!_gb2l.lay) return false; _gb2lStop(); _gb2lSay('Stopped: nothing was laid.', 'footprints', 2500); return true; }
-
-/* ---------- the one prompt, for the building tools ---------- */
-/** Laying: the prompt is only about that (returned). Otherwise rows for what the tool in your hand can do here go in `rows`. */
+/* ---------- the spade ---------- */
+/** Rows for what the spade can lift here: a path or a patch of ground laid earlier. */
 function gardenB2LandRows(px, py, rows) {
-  const L = _gb2l.lay;
-  if (L) {
-    let words = '';
-    if (L.kind === 'path') { let a = null; try { a = gardenDesignAnchor({ x: px, y: py }, L.d, gardenHere()); } catch (e) { a = null; } words = L.pts.length > 2 && a ? `Finish the path at ${a.what}` : 'Walk on to a path, a plaza or a door, then press E'; }
-    else words = L.st < 0 ? (L.n ? 'Finish taking it up' : 'Walk over ground you laid') : L.added.size >= GDZ_STRICT.ground.patchMin ? `Finish the ${_gb2lStyleName('ground', L.st).toLowerCase()} here` : `Keep going: ${GDZ_STRICT.ground.patchMin - L.added.size} more square${GDZ_STRICT.ground.patchMin - L.added.size === 1 ? '' : 's'}`;
-    return [{ key: 'b2lay:' + words, act: 'b2-lay', b2: () => { _gb2lFinish(); return true; }, words, name: '', x: px, y: py, src: 'b2lay', promptY: py - 2.1 }];
-  }
   let t = ''; try { t = gardenB2RingTool(); } catch (e) { return null; }
-  if (!['paths', 'hoe', 'spade', 'stakes', 'hands'].includes(t) || _gb2lCan()) return null;
-  let m = null, d = null; try { m = gardenHere(); d = _gb2lShownDesign(); } catch (e) { return null; }
-  if (t === 'paths') { const a = gardenDesignAnchor({ x: px, y: py }, d, m); if (a) rows.push({ key: 'b2path', act: 'b2-path', b2: () => { _gb2lStart('path'); return true; }, words: `Start a ${GDZ_PATHS[_gb2l.pathSt] ? GDZ_PATHS[_gb2l.pathSt].name.toLowerCase() : ''} path here`, name: '', x: px, y: py, src: 'b2path', promptY: py - 2.1 }); }
-  if (t === 'hoe') rows.push({ key: 'b2hoe' + _gb2l.groundSt, act: 'b2-hoe', b2: () => { _gb2lStart('ground'); return true; }, words: _gb2l.groundSt < 0 ? 'Take up laid ground from here' : `Lay ${_gb2lStyleName('ground', _gb2l.groundSt).toLowerCase()} from here`, name: '', x: px, y: py, src: 'b2hoe', promptY: py - 2.1 });
+  if (t !== 'spade' || _gb2lCan()) return null;
+  let d = null; try { d = _gb2lShownDesign(); } catch (e) { return null; }
   const deg = typeof gartMoveFacingDeg === 'function' ? gartMoveFacingDeg() * Math.PI / 180 : Math.PI / 2, fx = px + Math.cos(deg) * 0.8, fy = py + Math.sin(deg) * 0.6;
-  if (t === 'spade') {
-    const hit = _gb2lPathAt(d, fx, fy, 0.75); if (hit >= 0) rows.push({ key: 'b2lift-p' + hit, act: 'b2-liftpath', b2: () => _gb2lLiftPath(hit), words: `Lift this ${(GDZ_PATHS[d.p[hit][0]] || GDZ_PATHS[0]).name.toLowerCase()} path`, name: '', x: fx, y: fy, src: 'b2liftp', promptY: fy - 1.6 });
-    const W = GARDEN_WORLD, cx = Math.floor(fx), cy = Math.floor(fy), cells = _gb2lDec(d.g), st = cells.get(cy * W.cols + cx);
-    if (st != null && GDZ_GROUND[st]) rows.push({ key: 'b2lift-g' + cx + ',' + cy, act: 'b2-liftground', b2: () => _gb2lLiftGround(cx, cy), words: `Lift this ${GDZ_GROUND[st].name.toLowerCase()}`, name: '', x: cx + 0.5, y: cy + 0.6, src: 'b2liftg', promptY: cy - 1 });
-  }
-  if (t === 'stakes') for (const p of gardenPropsNow()) {
-    if (!p || p.x == null || /^dzc/.test(p.id || '')) continue;
-    const row = gardenDesignRow(p.id); if (!row || !gardenDesignMovable(row.id) || gardenDesignLandmark(row.id) || _gb2lSightWhy(row)) continue;
-    const w = row.w || 1, h = row.h || 1, ex = Math.max(row.x - px, 0, px - (row.x + w)), ey = Math.max(row.y - py, 0, py - (row.y + h));
-    if (Math.hypot(ex, ey * 1.3) > 1.15) continue;
-    const at = { x: Math.max(row.x + 0.3, Math.min(row.x + w - 0.3, px)), y: row.y + h - 0.1 }, b = gardenDesignBase(row.id), moved = b && (b.x !== row.x || b.y !== row.y);
-    rows.push({ key: 'b2stake:' + row.id, act: 'b2-stake', b2: () => _gb2lLift(row), words: `Move ${_gb2lThe(row.name)}`, name: row.name, x: at.x, y: at.y, src: 'b2stake:' + row.id, promptY: row.y - 0.3 });
-    if (moved) rows.push({ key: 'b2stakeback:' + row.id, act: 'b2-stakeback', b2: () => _gb2lPropBack(row), words: `Put ${_gb2lThe(row.name)} back where it started`, name: row.name, x: at.x, y: at.y + 0.05, src: 'b2stakeback:' + row.id, promptY: row.y - 0.3 });
-  }
-  if (t === 'hands') gardenDesignLandProps().forEach((r, i) => {
-    if (Math.hypot(r.x + 0.5 - px, (r.y + 0.9 - py) * 1.3) > 1.6 || !d.c[i]) return;
-    const def = GDZ_MADE[d.c[i][0]] || GDZ_MADE[0];
-    rows.push({ key: 'b2made:' + r.id, act: 'b2-made', b2: () => _gb2lMadePick(i, r), words: `Pick up your ${def.id}`, name: r.name, x: r.x + 0.5, y: r.y + 0.9, src: 'b2made:' + r.id, promptY: r.y - 1.2 });
-  });
+  const hit = _gb2lPathAt(d, fx, fy, 0.75); if (hit >= 0) rows.push({ key: 'b2lift-p' + hit, act: 'b2-liftpath', b2: () => _gb2lLiftPath(hit), words: `Lift this ${(GDZ_PATHS[d.p[hit][0]] || GDZ_PATHS[0]).name.toLowerCase()} path`, name: '', x: fx, y: fy, src: 'b2liftp', promptY: fy - 1.6 });
+  const W = GARDEN_WORLD, cx = Math.floor(fx), cy = Math.floor(fy), cells = _gb2lDec(d.g), st = cells.get(cy * W.cols + cx);
+  if (st != null && GDZ_GROUND[st]) rows.push({ key: 'b2lift-g' + cx + ',' + cy, act: 'b2-liftground', b2: () => _gb2lLiftGround(cx, cy), words: `Lift this ${GDZ_GROUND[st].name.toLowerCase()}`, name: '', x: cx + 0.5, y: cy + 0.6, src: 'b2liftg', promptY: cy - 1 });
   return null;
 }
 /** The design shown now (no copy: for looking only). */
@@ -419,7 +220,6 @@ function _gb2lLift(row, rec) {
     },
     back: () => ({ msg: `${_gb2lCap(_gb2lThe(name))} stays where it is.` }) };
   if (!gardenB2HoldThing(H)) return false;
-  _gb2lFirst('stakes', `The stakes are round ${_gb2lThe(name)}. Walk to where it should stand and press E: it goes up there${gardenDesignClass(row) === 'building' ? ', its door facing a path' : ''}. X or Esc leaves it where it is.`);
   return true;
 }
 function _gb2lPropBack(row) {
@@ -431,8 +231,6 @@ function _gb2lPropBack(row) {
   const res = _gb2lCommit(d, { stage: true, label: 'putting back ' + _gb2lThe(row.name), icon: 'undo-2', say: `${_gb2lCap(_gb2lThe(row.name))} is back where it started.` });
   return res.ok ? true : _gb2lNo(res.msg);
 }
-function _gb2lFirst(key, text) { try { const g = _gdG(); if (g.seen['b2.ld.' + key]) return; g.seen['b2.ld.' + key] = _gdToday(); if (typeof _gb2Save === 'function') _gb2Save(); _gb2lSay(text, 'hand', 9000); } catch (e) { /* said next time */ } }
-
 /* ---------- things you make: signs, flags and statues ---------- */
 /** Hold a new thing you made (c: [kind, 0, 0, colour a, colour b, pattern or pose, words]). rec: an earlier layout's, put out again. */
 function gardenB2MakeHold(c, rec) {
@@ -445,7 +243,6 @@ function gardenB2MakeHold(c, rec) {
     put: (x, y) => { const d = _gb2lDesign(); if (d.c.length >= GDZ_LIMITS.made) return _gdNo('There is no room for more made things. Put one away first.'); d.c.push([row[0], x, y, row[3], row[4], row[5], row[6]]); return _gb2lCommit(d, { stage: true, label: 'putting up your ' + def.id, icon: 'hammer', say: `Your ${def.id} is up. Pick it up again with your hands, or Undo (Ctrl+Z).`, edit: rec ? _gb2lRecovered(rec) : null, no: 'That earlier layout is not in use any more.' }); },
     back: () => ({ msg: rec ? 'It stays with the earlier layout: put it out whenever you like.' : 'Put away. You can make another any time (Build, in the menu).' }) };
   if (!gardenB2HoldThing(H)) return false;
-  _gb2lFirst('made', `Your ${def.id} is in your hands. Face where it should stand and press E (or click a spot). X puts it away.`);
   return true;
 }
 /** Pick up a thing you made: it moves where you put it down; X puts it away (Undo brings it back). */
@@ -528,7 +325,8 @@ function gardenB2ArchivePut(kind, index) {
 function gardenB2BuildOpen(tab) {
   const box = typeof _ghBox === 'function' ? _ghBox() : null; if (!box || !gardenB2On()) return false;
   try { _ghClosePanels(box); gardenBubbleClose(); } catch (e) { /* fine */ }
-  if (tab) _gb2l.buildTab = tab;
+  if (!tab) { gardenBuildToggle(); return true; }
+  _gb2l.buildTab = tab;
   _gb2.panel = 'build'; _gb2.popKey = ''; _gh.bag = true; _ghBag(); _gh.bar = ''; _ghBar(box, gardenHere());
   try { gardenSfx('open'); } catch (e) { /* quiet */ }
   return true;
@@ -541,28 +339,12 @@ function gardenB2BuildDraw(el, box) {
   const head = _gb2lE('div', 'gb2-head'), pic = _gb2lE('span', 'gb2-head-pic'), title = _gb2lE('h2', '', 'Build'), x = _gb2lE('button', 'gb2-x');
   pic.innerHTML = _GB2_GLYPH.stakes; pic.setAttribute('aria-hidden', 'true'); title.id = 'gb2-title';
   x.type = 'button'; x.dataset.gb2k = 'close'; x.setAttribute('aria-label', 'Close Build'); x.innerHTML = icon('x'); x.onclick = () => { _gb2.panel = 'pockets'; _gb2Close(box); };
-  head.append(pic, title, _gb2lE('span', 'gb2-cap', 'Everything is built where you stand'), x); el.appendChild(head);
+  head.append(pic, title, _gb2lE('span', 'gb2-cap', 'Press B to build'), x); el.appendChild(head);
   const tabs = _gb2lE('div', 'gb2-tabs'); tabs.setAttribute('role', 'tablist');
-  for (const [id, name, ic] of [['tools', 'Your tools', 'hammer'], ['make', 'Make something', 'sparkles'], ['plans', 'Your plans', 'layers']]) { const b = _gb2lE('button', 'gb2-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(_gb2l.buildTab === id)); b.innerHTML = icon(ic) + '<span></span>'; b.lastChild.textContent = name; b.onclick = (ev) => { ev.stopPropagation(); _gb2l.buildTab = id; _gb2.popKey = ''; _ghBag(); }; tabs.appendChild(b); }
+  for (const [id, name, ic] of [['plans', 'Your plans', 'layers'], ['make', 'Make something', 'sparkles']]) { const b = _gb2lE('button', 'gb2-tab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(_gb2l.buildTab === id)); b.innerHTML = icon(ic) + '<span></span>'; b.lastChild.textContent = name; b.onclick = (ev) => { ev.stopPropagation(); _gb2l.buildTab = id; _gb2.popKey = ''; _ghBag(); }; tabs.appendChild(b); }
   el.appendChild(tabs);
   const body = _gb2lE('div', 'gb2-buildbody'); el.appendChild(body);
-  if (_gb2l.buildTab === 'make') _gb2lDrawMake(body, box); else if (_gb2l.buildTab === 'plans') _gb2lDrawPlans(body); else _gb2lDrawTools(body, box);
-}
-function _gb2lDrawTools(body, box) {
-  const list = _gb2lE('div', 'gb2-toollist');
-  const rows = [['hands', 'Hands', 'Pick up anything you put down and carry it: E puts it down where the square shows, R turns it, X puts it in your pockets.'],
-    ['paths', 'Path kit', 'Stand on a path, a plaza or by a door, press E, walk where the path should go, and press E again. R changes the stones.'],
-    ['hoe', 'Hoe', 'Press E and walk over open ground to make a flower bed or a veg bed, or lay moss, sand or bark. R changes what you lay.'],
-    ['spade', 'Spade', 'Lift a plant whole into your pockets, still growing; lift a path or ground you laid.'],
-    ['stakes', 'Moving stakes', 'Face a bench, a lamp, a stall or a shop of the vale and press E to move it. Its door has to face a path.']];
-  for (const [id, name, says] of rows) {
-    const r = _gb2lE('div', 'gb2-toolrow'), p = _gb2lE('span', 'gb2-toolpic'), t = _gb2lE('div', 'gb2-detail-t'); p.innerHTML = _gb2ToolSvg(id); p.setAttribute('aria-hidden', 'true');
-    t.append(_gb2lE('b', '', name), _gb2lE('small', '', says));
-    r.append(p, t, _gb2lBtn('is-go', 'Take it out', 'hand', () => { _gb2.panel = 'pockets'; _gb2Close(box); gardenB2PickTool(id); }));
-    list.appendChild(r);
-  }
-  body.appendChild(list);
-  body.appendChild(_gb2lE('p', 'gb2-foot', 'Every change is kept at once, for friends too. Ctrl+Z (or Undo) takes the last one back. Your seeds and decorations are in your pockets (B).'));
+  if (_gb2l.buildTab === 'make') _gb2lDrawMake(body, box); else _gb2lDrawPlans(body);
 }
 function _gb2lDrawMake(body, box) {
   let m = null; try { m = gardenHere(); } catch (e) { return; }

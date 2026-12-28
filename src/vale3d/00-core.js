@@ -58,7 +58,7 @@ const U = V.U = {
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
   uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
-  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uPickF: { value: 0 }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
 };
 
 /* ---------- GLSL every material shares ---------- */
@@ -128,7 +128,7 @@ function patch(mat, o) {
         ${cuts ? (o.mark ? 'vOpen = vec2(0.);' : OPEN_W) : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
@@ -142,7 +142,6 @@ function patch(mat, o) {
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
-        ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; vec2 pe = (vWp.xz - uPick.xz) / max(uPickB.xz, vec2(.01)); pe *= pe; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z))) * smoothstep(1.14, .98, sqrt(sqrt(dot(pe, pe)))) * (uPickB.y < .12 ? 1. : 1. - smoothstep(.70, .94, normalize(vWn).y) * smoothstep(.30, .14, vWp.y - uPick.y + uPickB.y))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
         ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };

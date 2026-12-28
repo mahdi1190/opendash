@@ -1,6 +1,6 @@
 /* ============================================================
    THE SKIMMING LEAGUE (FUN-ROADMAP phase 2, theme G; it grows skipping stones, 94-garden-zz-7act-1core.js). At any still water where
-   you can skim a stone, three league throws a day: "A league throw". A marker runs along a little bar; press E, Space or click as
+   you can skim a stone, three league throws a day: "A league throw". A marker runs along a little bar; click or press Space as
    it crosses the middle. Nearer the middle, more skips; dead on, the stone curves as it goes (style). A thin slate from a rocky shore
    (94-garden-tide-0rules.js, sh:slate) skips two further, and is used up. Skips and style make the score.
    The league is a chalk board of the month: the villagers each have their best, with Pip at the top. You start at the bottom and
@@ -50,7 +50,7 @@ function _gtskGauge(spot) {
   const box = typeof _gw !== 'undefined' && _gw.box; if (!box) return;
   const slate = (() => { try { return (gardenWallet().items || {})['sh:slate'] > 0; } catch (e) { return false; } })();
   const el = document.createElement('div'); el.className = 'gtsk-gauge'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'League throw');
-  el.innerHTML = `<p class="gtsk-t">League throw${slate ? ' <small>with a thin slate</small>' : ''}</p><div class="gtsk-bar" aria-hidden="true"><i class="gtsk-zone"></i><i class="gtsk-gold"></i><i class="gtsk-mark"></i></div><p class="gtsk-h"><kbd>E</kbd> or <kbd>Space</kbd> as it crosses the middle. <kbd>Esc</kbd> to stop.</p>`;
+  el.innerHTML = `<p class="gtsk-t">League throw${slate ? ' <small>with a thin slate</small>' : ''}</p><div class="gtsk-bar" aria-hidden="true"><i class="gtsk-zone"></i><i class="gtsk-gold"></i><i class="gtsk-mark"></i></div><p class="gtsk-h">Click or <kbd>Space</kbd> as it crosses the middle. <kbd>Esc</kbd> to stop.</p>`;
   const b = document.createElement('button'); b.type = 'button'; b.className = 'gtsk-go'; b.textContent = 'Throw!'; el.appendChild(b);
   box.appendChild(el); box.classList.add('gt-quick-on'); _gtsk.el = el;
   const mark = el.querySelector('.gtsk-mark'), t0 = performance.now(), motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), sweep = GT_SKIM.sweepMs * (motion ? 1 : 1.8);

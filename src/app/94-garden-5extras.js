@@ -57,8 +57,8 @@ function gardenShopTab(el, m) {
     const choices = _gdpEl('div', 'gd-shop-discovery');
     const reveal = _gdpBtn('Show future items', { kind: 'btn-ghost', run: () => { _gdx.shopFuture = !_gdx.shopFuture; reveal.setAttribute('aria-pressed', String(_gdx.shopFuture)); resetPage(); fill(); } });
     reveal.setAttribute('data-shop-reveal', 'future'); reveal.setAttribute('aria-pressed', String(_gdx.shopFuture));
-    disclosure = _gdpEl('p', 'muted gd-shop-discovery-note'); disclosure.setAttribute('data-shop-disclosure', ''); disclosure.setAttribute('aria-live', 'polite');
-    choices.append(reveal, disclosure); el.appendChild(choices);
+    disclosure = _gdpEl('p', 'sr-only gd-shop-discovery-note'); disclosure.setAttribute('data-shop-disclosure', ''); disclosure.setAttribute('aria-live', 'polite');
+    choices.append(reveal, disclosure); top.insertBefore(choices, wallet);
   }
   const cats = kind === 'seeds' ? [['', 'All'], ['season', 'In season'], ...GARDEN_CAT_ORDER.map(c => [c, GARDEN_CATS[c].label])]
     : kind === 'decor' ? [['', 'All'], ...GARDEN_DECOR_CAT_ORDER.map(c => [c, GARDEN_DECOR_CATS[c].label])] : null;

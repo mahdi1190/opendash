@@ -3,15 +3,15 @@
      the signs      each square of 14 cells may hold one spot a day, the same on every screen: a molehill, a dip with straight sides, a badger's scrape,
                     two small holes in wet sand, a ring of stones, a corner sticking out of black mud. Four in ten show nothing: after rain, in frost and
                     at dawn and dusk those shine a little; with the spade in your hand the finder on your belt ticks faster the nearer you are.
-     the pit        hold E: the spade goes down through the layers of that kind of ground. A clink: let go and press again, and you have the brush.
+     the pit        hold the button: the spade goes down through the layers of that kind of ground. A clink: let go and press again, and you have the brush.
                     Digging on after the clink chips the piece. Nothing is lost by it: a chipped piece is mended with gold.
      the pieces     twelve broken things (GDIG_SETS), each piece with its line of the story. R with the spade in your hand opens the mending table:
-                    drag the pieces home (or press E for the next one). A whole thing is yours: the museum takes it, and a cast stands in the garden.
+                    drag the pieces home (or press Enter for the next one). A whole thing is yours: the museum takes it, and a cast stands in the garden.
      with friends   their strokes go into the same pit; each of you lifts your own find.
    Items: rp:<set>-<n> a piece, rel:<set> the whole thing. Kept in g.seen: gd.<day>.<spot> dug today, gd.m.<set> pieces glued, gd.c.<set> pieces chipped.
      gardenDigSpots()            the ones near you: { key, x, y, look, kind, hidden, shine }
      gardenDigPits()             the open pits, drawn by src/vale3d/65j-grow-dig.js
-     gardenDigKey(ev, down)      E, before the prompt hears it          gardenDigRows() the prompt
+     gardenDigKey(ev, down)      the button, or Enter          gardenDigRows() what a click would do
      gardenDigNear()             { d, spot } the nearest hidden one, for the finder
      gardenDigTable(open, set)   the mending table
    ============================================================ */
@@ -127,11 +127,11 @@ function _gdigLift(p) {
 }
 
 /* ---------- the hands ---------- */
-/** The pit or the spot E would work on: { pit } or { spot } or { x, y } (plain ground in front of you, spade in hand). */
+/** The pit or the spot the spade would work on: { pit } or { spot } or { x, y } (plain ground under the pointer, or in front of you, spade in hand). */
 function _gdigAim() {
   let b = null, bd = GDIG.near; for (const p of _gdig.pits.values()) { if (p.phase === 'done') continue; const d = _gdigD(p); if (d < bd) { bd = d; b = { pit: p, x: p.cx, y: p.cy }; } } if (b) return b;
   const tool = _gdigTool(); for (const s of gardenDigSpots()) { const d = _gdigD(s) + (s.hidden ? .35 : 0); if (d < bd && (!s.hidden || tool)) { bd = d; b = { spot: s, x: s.cx, y: s.cy }; } } if (b || !tool) return b;
-  const [x, y] = _gfmCellAhead(); let m = null; try { m = gardenHere(); } catch (e) { return null; } return !_gdig.pits.has(x + ',' + y) && _gdigGround(x, y) && _gdigFree(x, y, m) ? { x, y } : null;
+  const q = _gfmPointer(); if (q && Math.hypot(q[0] + .5 - _gw.px, (q[1] + .5 - _gw.py) * .8) > GDIG.near + .4) return null; const [x, y] = q || _gfmCellAhead(); let m = null; try { m = gardenHere(); } catch (e) { return null; } return !_gdig.pits.has(x + ',' + y) && _gdigGround(x, y) && _gdigFree(x, y, m) ? { x, y } : null;
 }
 function _gdigWork() {
   const now = performance.now(), A = _gdig.cur; if (!A || now < _gdig.busy) return; const p = A.pit || (A.pit = _gdigOpen(A.x, A.y, A.spot || null));
@@ -140,18 +140,18 @@ function _gdigWork() {
   if (p.phase === 'brush') { const step = typeof gardenSetOn === 'function' && gardenSetOn('brush') ? .22 : .11; p.brush = Math.min(1, p.brush + step); gardenGrowDo('digbrush', 300, { x: p.cx, y: p.cy, quiet: Math.round(p.brush * 9) % 4 !== 1 }); gardenSfx('digbrush'); _gdig.busy = now + GDIG.brushMs * step; if (p.brush >= 1) { p.phase = 'lift'; _gdig.down = 0; gardenSfx('digclean'); } return; }
   if (p.phase === 'lift') { _gdig.down = 0; _gdigLift(p); _gdig.busy = now + 1400; }
 }
-/** With the net, the rod or a basket in your hands you are not here to dig: E is theirs, the spot waits. */
+/** With the net, the rod or a basket in your hands you are not here to dig: the click is theirs, the spot waits. */
 function _gdigElse() { try { return /^(net|rod|basket)$/.test(gardenB2RingTool()); } catch (e) { return false; } }
 function _gdigStart(A) {
   if (!_gdigTool()) { try { gardenB2PickTool('spade'); } catch (e) { return false; } } _gdig.cur = A; _gdig.down = performance.now(); _gdig.busy = Math.max(_gdig.busy, performance.now()); try { _gw.path = []; } catch (e) { /* standing */ } _gdigWork(); return true;
 }
-/** E. True: taken. After the clink you have to let go once: the spade is one press, the brush the next. */
+/** The button, or Enter. True: taken. After the clink you have to let go once: the spade is one press, the brush the next. */
 function gardenDigKey(ev, down) {
   const k = ev.key; if (k !== 'e' && k !== 'E') return false;
   if (!down) { _gdig.wait = 0; if (!_gdig.held) return false; _gdig.held = 0; _gdig.down = 0; ev.preventDefault(); return true; }
   if (_gdig.held) { ev.preventDefault(); const p = _gdig.cur && _gdig.cur.pit; if (_gdig.wait && p && p.phase === 'brush' && performance.now() - _gdig.wait > 1050) { _gdig.wait = 0; _gdigStroke(p, false); } return true; }
   if (ev.repeat || !gardenDigOn() || _gdig.table || (typeof _wd !== 'undefined' && _wd.talk) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
-  const A = _gdigAim(); if (!A || _gdigElse()) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (near && near.act !== 'dig' && !A.pit && !(A.spot && _gdigTool())) return false;
+  const A = _gdigAim(); if (!A || _gdigElse()) return false; const near = typeof _ga !== 'undefined' && _ga.near; if (!ev.click && near && near.act !== 'dig' && !A.pit && !(A.spot && _gdigTool())) return false;
   ev.preventDefault(); if (typeof gartActBusy === 'function' && gartActBusy() && typeof gartActStop === 'function') gartActStop(); _gdig.held = 1; _gdigStart(A); return true;
 }
 function gardenDigRows() {

@@ -13,7 +13,7 @@
      adSpots(kind, n, salt)   up to n places of a KIND near what you can see, the same on every screen: 'grass', 'tree', 'fruit', 'tall',
                            'bank', 'still', 'home', 'lived', 'edge'. Read from the layout's cells and the things found standing
                            (gardenAffordThings, the painters' trunks): never a named place or a fixed cell.
-     adSprite(id, spec|null)  a thing in the world kept up to date      adPick(id, spec|null)   one you can click, or press E beside
+     adSprite(id, spec|null)  a thing in the world kept up to date      adPick(id, spec|null)   one you can click
      adWire(fn)            add to what the snapshot's `nt` says (gardenNightWire)
      adLive(e, o) / adHear(e, fn) / adJoin(fn)   the live family 'nt' (94-garden-live-0rules.js glNightFxOk)
      gardenNightDev(o)     DEVELOPER ONLY, from the console: force a sky for a sandbox ({ aurora, comet, moon, fall, wet, trail }). Never saved.
@@ -295,17 +295,17 @@ function adSprite(id, spec) {
 }
 /** Take away every thing whose id starts so (a part that has ended), but those in `keep`. */
 function adSpritesOff(prefix, keep) { for (const id of [..._ad.sprites.keys()]) if (id.startsWith(prefix) && !(keep && keep.has(id))) { adSprite(id, null); _ad.picks.delete(id); wdGlowOff('ad-' + id); } }
-/** Something you can pick up or use: a click walks you to it, and E beside it does it too.
+/** Something you can pick up or use: a click beside it does it.
  *  spec: { x, y, svg, words ('Pick up the star stone'), label, run(), hitUp, promptY } */
 function adPick(id, spec) {
   if (!spec) { _ad.picks.delete(id); return adSprite(id, null); }
   const run = () => { try { spec.run(); } catch (e) { console.error('[after dark]', id, e); } };
-  // (the E prompt just over the thing as drawn: these are small things on the ground, and the act prompt's own default, 1.9 cells up for a
+  // (the row's place just over the thing as drawn: these are small things on the ground, and the act prompt's own default, 1.9 cells up for a
   // thing you stand at, left it hanging in the air far above them: over the lantern basket it lay on a lantern out on the water)
   _ad.picks.set(id, { x: spec.x, y: spec.y, words: spec.words, run, promptY: spec.promptY != null ? spec.promptY : spec.y - (spec.up != null ? spec.up : 1), pri: spec.pri });
   return adSprite(id, { x: spec.x, y: spec.y, z: spec.z, svg: spec.svg, hit: spec.hit || 0.8, hitUp: spec.hitUp == null ? 8 : spec.hitUp, label: spec.label || spec.words, cursor: 'hand', onClick: run });
 }
-/** The E prompt's rows (94-garden-zz-7act-1core.js gartActNearby): each thing here you can pick up or use, within a step and a half. */
+/** The rows (94-garden-zz-7act-1core.js gartActNearby): each thing here you can pick up or use, within a step and a half. */
 function gardenNightActRows(px, py) {
   if (!_ad.picks.size) return [];
   const out = [];

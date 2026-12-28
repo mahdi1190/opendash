@@ -2,7 +2,7 @@
    THE CITY AS SOMETHING YOU CAN RUN, 3: THE BOOK. One big paper book over the garden, with eight pages:
      map (the quarters) · works · ledger · echo (the paper) · council · watch · vote · purse (what you give, lend and hold)
      civicBook(page, o)   open it    civicBookClose()    civicMeeting()   the council table (it is the same page, and the room in 3D shows the same people)
-   Keys: 1 to 8 or [ and ] turn pages; arrows move between things; Enter or E does one; Esc closes. The mouse does all of it too. Words are set as text, never as markup.
+   Keys: 1 to 8 or [ and ] turn pages; arrows move between things; Enter does one; Esc closes. The mouse does all of it too. Words are set as text, never as markup.
    It never opens by itself, and nothing in it waits for you.
    ============================================================ */
 const _cvb = { el: null, body: null, page: 'map', at: '', need: 'homes', sum: 25, was: null, off: null, motion: null, key: '', proj: '', pledge: null, shut: null };

@@ -133,7 +133,6 @@ function gardenClimb(w, up) {
       _gaFace(up ? -90 : 90); try { if (typeof _gwBody === 'function') _gwBody(); } catch (e) { /* fine */ }
       try { gardenSfx('step'); } catch (e) { /* quiet */ }
       _gaTell(up ? 'climbup' : 'climbdown', up ? w.foot.x : w.top.x, up ? w.foot.y : w.top.y);
-      if (_ga.el) _ga.el.hidden = true;
       return;
     }
     const hEnd = _ghtLadderTop(w);
@@ -146,7 +145,6 @@ function gardenClimb(w, up) {
     cur.doing = true; cur.t0 = performance.now(); cur.x = _gw.px; cur.y = _gw.py; cur.wantDir = 'n';
     try { gardenSfx('step'); } catch (e) { /* quiet */ }
     _gaTell(up ? 'climbup' : 'climbdown', up ? w.foot.x : w.top.x, up ? w.foot.y : w.top.y);
-    if (_ga.el) _ga.el.hidden = true;
   };
   if (up) {
     const far = Math.hypot((w.foot.x - _gw.px) * GARDEN_WORLD.cellW, (w.foot.y - _gw.py) * GARDEN_WORLD.cellH);
@@ -303,7 +301,6 @@ function gardenSwimStart() {
   if (!to.jump) try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   _gaTell('swim', _gw.px, _gw.py);
   try { _gaFirst({ id: 'swim', row: GARDEN_ACTS.swim }); } catch (e) { /* fine */ }
-  if (_ga.el) _ga.el.hidden = true;
   return true;
 }
 function _ghtSwimTick(now) {
@@ -314,7 +311,7 @@ function _ghtSwimTick(now) {
     if (typeof _GPL !== 'undefined') { _GPL.lastX = _gw.px; _GPL.lastY = _gw.py; }
     if (k >= 1) {
       S.on = true; if (S.jump) try { gardenSfx('splash'); } catch (e) { /* quiet */ }
-      if (!_ght.hintSwim) { _ght.hintSwim = true; try { gardenToast('Swim with the arrow keys, or click the water. Swim to the bank to climb out.'); } catch (e) { /* fine */ } }
+      if (!_ght.hintSwim) { _ght.hintSwim = true; try { gardenToast('Swim with WASD or the arrows. Swim to the bank to climb out.'); } catch (e) { /* fine */ } }
     }
   }
   if (S.out) {
@@ -543,11 +540,11 @@ if (typeof gartActFrame === 'function') {
 }
 if (typeof gartActInteract === 'function') {
   const _ghtE0 = gartActInteract;
-  // (E on a ladder: you finish the climb. Swimming, E is nothing: the ground's fallbacks after this, a door, a room, a net or a cast,
+  // (A click on a ladder: you finish the climb. Swimming, it is nothing: the ground's fallbacks after this, a door, a room, a net or a cast,
   // were done from mid-water. On a floor only the floor's own moves: beyond their reach E went on to ground doors and casts.)
   gartActInteract = function () {   // eslint-disable-line no-func-assign
     if (_ght.climb) return true;
-    if (_ght.swim) {   // (in the water E does only what can be done from the water: a row marked `wet`, such as climbing aboard a boat)
+    if (_ght.swim) {   // (in the water a click does only what can be done from the water: a row marked `wet`, such as climbing aboard a boat)
       if (_ght.swim.on && !_ght.swim.out) try { const r = gartActNearby(_gw.px, _gw.py).find(q => q.wet); if (r) r.run(); } catch (e) { console.error('[garden height] from the water', e); }
       return true;
     }

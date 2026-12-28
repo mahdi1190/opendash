@@ -39,7 +39,7 @@ By terrain: wherever the land passes 30 units there are puffs along that height,
 
 ## Nights (app side: src/app/94-garden-zz-sky-0data.js, -1core.js)
 - `gardenSkyOpen('lie' | 'stand' | 'scope', { at: [x, y, height?], az, alt, cur })` tips the picture up with its bar; `gardenSkyClose()`; `gardenSkyOn()`; `gardenSkyScope({ x, y })` a telescope there (night only, false by day).
-- Ways in that work by themselves: the act `lie` (open ground, kind `blanket`: two places side by side), "Look up" on the moves wheel (also while sitting on any bench or chair), E at anything of kind `telescope` at night, E beside a friend who lies down, and a small button when the free camera already looks up at night (needs nothing from CAM).
+- Ways in that work by themselves: the act `lie` (open ground, kind `blanket`: two places side by side), "Look up" on the moves wheel (also while sitting on any bench or chair), a click on anything of kind `telescope` at night, a click on the spot beside a friend who lies down, and a small button when the free camera already looks up at night (needs nothing from CAM).
 - `gardenSkyAll(m)` every constellation up there: yours, your friends', the learned patterns. `gardenSkyStars()` 1200 fixed stars: an index is the same star for everybody for ever.
 - Saves (state.garden.wd): `cs.<uid>` = [name, colour, day, stars]; `sa.<find>` = the day a telescope found it. Snapshot: `nt.c`. Live, family 'nt': `csl` a line, `csn` finished, `gz` where they look.
 - While somebody looks up `V.sky.gazing` is set: view(), hole() and the name tags of 94-garden-vale3d.js stand still.

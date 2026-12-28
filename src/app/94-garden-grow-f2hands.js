@@ -1,23 +1,23 @@
 /* ============================================================
    FARMING WITH YOUR HANDS. Four tools on the ring do the field work, and they all feel the same: (Team GROW, Fleetwater 4.0)
-     - the cell they will touch is marked on the ground: under the mouse when it is near you, else in front of your feet;
-     - E (or Space) does it once; hold it and walk, and it goes on along the row; no cell on the way is missed;
-     - press the mouse on the ground and pull along a row: you walk along it and do every cell.
+     - the cell they will touch is marked on the ground: under the mouse when that is near you (without a mouse, in front of your feet);
+     - a click does it once; hold the button and pull it along a row, or walk, and it goes on; no cell on the way is missed;
+     - Enter does the same for the cell in front of you.
    till    the hoe: turns grass into soil; on soil with nothing in it, it smooths it back over when you start on soil.
    seeds   the seed pouch: R opens it; one seed a cell, ground that is not hoed yet is hoed first. Compost is in the pouch too.
    can     three cells wide; plants drink, soil goes dark.
    shears  a sickle for what is ripe (three cells wide), a trim for what has grown wild.
-   hands   where there is a weed or a ripe crop right in front of you: pull it, pick it, hold and walk for the whole row.
+   hands   on a weed or a ripe crop: pull it, pick it, hold for the whole row.
 
      gardenFarmTool()           'till' | 'seeds' | 'can' | 'shears' | 'hands' | '' (what the hands would do now)
      gardenFarmAim()            { x, y, cells, ok, words } the marked cell(s), drawn by src/vale3d/65g-grow-soil.js
-     gardenFarmKey(ev, down)    E and Space, before the prompt hears them (94-garden-zz-7reach.js)
-     gardenFarmPress / Drag / Release   the mouse on the ground (94-garden-native-runtime.js)
+     gardenFarmKey(ev, down)    Enter and Space, before anything else hears them (94-garden-zz-7reach.js)
+     gardenFarmPress / Drag / Release   the button on the ground (94-garden-zz-7touch.js)
      gardenFarmPouch(open)      the seeds: what is good to sow now, by kind; gardenFarmSeed() the one chosen
-     gardenFarmRows()           the prompt for the tool in your hand
+     gardenFarmRows()           what a click would do with the tool in your hand
    A stroke is seen by friends (gardenGrowDo) and in a friend's garden it is asked of their page (94-garden-grow-f1soil.js).
    ============================================================ */
-const _gfm = { sim: null, aim: null, aimT: 0, key: '', down: 0, press: null, q: [], qSet: new Set(), busy: 0, last: null, ptr: null, seed: '', fxT: 0, said: new Map(), pouch: null, tab: 'now', mode: '', walk: 0, n: 0, stuck: 0 };
+const _gfm = { sim: null, aim: null, aimT: 0, key: '', down: 0, press: null, q: [], qSet: new Set(), busy: 0, last: null, ptr: null, seed: '', fxT: 0, said: new Map(), pouch: null, tab: 'now', mode: '', n: 0 };
 const GFARM = Object.freeze({
   reach: 2.7,
   till: Object.freeze({ ms: 330, words: 'Hoe', act: 'till' }), smooth: Object.freeze({ ms: 260, words: 'Smooth over', act: 'smooth' }), seeds: Object.freeze({ ms: 270, words: 'Sow', act: 'sowrow' }), feed: Object.freeze({ ms: 300, words: 'Spread compost', act: 'compost' }),
@@ -35,9 +35,9 @@ function _gfmCellAhead() {
   if (x === Math.floor(px) && y === Math.floor(py)) { if (Math.abs(c) > Math.abs(s)) x += c > 0 ? 1 : -1; else y += s > 0 ? 1 : -1; }
   return [x, y];
 }
-/** The mouse's cell when it was moved lately and points at ground within reach (walking with the keys, your feet lead). */
+/** The cell under the pointer, when it is within reach. */
 function _gfmPointer() {
-  const P = _gfm.ptr; if (!P || performance.now() - P.t > 6000 && !_gfm.press || _gw.keys && _gw.keys.size && !_gfm.press) return null;
+  const P = _gfm.press ? _gfm.ptr : _gto.on ? _gto : null; if (!P) return null;
   const c = _gdpCellOf({ clientX: P.x, clientY: P.y }); if (!c) return null;
   return Math.hypot(c.x + .5 - _gw.px, (c.y + .5 - _gw.py) * .8) <= GFARM.reach ? [c.x, c.y] : null;
 }
@@ -70,12 +70,12 @@ function _gfmPlan(t, x, y, m) {
 }
 function gardenFarmAim() { return _gfm.aim; }
 /** Once in a while (and at once when the cell changes): where the tool points, and whether it can work there. */
-function _gfmAimNow(force) {
+function _gfmAimNow(force, key) {
   const now = performance.now(); if (!force && now - _gfm.aimT < 70) return _gfm.aim; _gfm.aimT = now;
   const t = gardenFarmTool(); if (!t) { _gfm.aim = null; return null; }
   let m = null; try { m = gardenHere(); } catch (e) { return null; } if (!m || m.worldPending) return _gfm.aim = null;
-  let at = _gfmPointer() || _gfmCellAhead(), P = _gfmPlan(t, at[0], at[1], m);
-  if (!P && t === 'hands') { const px = Math.floor(_gw.px), py = Math.floor(_gw.py); let bd = 1.7; for (let y = py - 1; y <= py + 1; y++) for (let x = px - 1; x <= px + 1; x++) { const d = Math.hypot(x + .5 - _gw.px, (y + .5 - _gw.py) * .8); if (d >= bd) continue; const q = _gfmPlan(t, x, y, m); if (q && q.ok) { bd = d; P = q; at = [x, y]; } } }   // (empty hands find the weed or the ripe thing beside you too)
+  let at = _gfmPointer() || (key || _gfm.down || !_gto.on ? _gfmCellAhead() : null), P = at && _gfmPlan(t, at[0], at[1], m); if (!at) return _gfm.aim = null;
+  if (!P && t === 'hands' && (key || !_gto.on)) { const px = Math.floor(_gw.px), py = Math.floor(_gw.py); let bd = 1.7; for (let y = py - 1; y <= py + 1; y++) for (let x = px - 1; x <= px + 1; x++) { const d = Math.hypot(x + .5 - _gw.px, (y + .5 - _gw.py) * .8); if (d >= bd) continue; const q = _gfmPlan(t, x, y, m); if (q && q.ok) { bd = d; P = q; at = [x, y]; } } }   // (empty hands find the weed or the ripe thing beside you too)
   _gfm.aim = P ? Object.assign({ x: at[0], y: at[1], tool: t }, P) : null; return _gfm.aim;
 }
 
@@ -114,12 +114,12 @@ function _gfmSoilWord(def, x, y) { const s = gardenSoilSuits(def, x, y); if (!s)
 /* ---------- holding on, along a row ---------- */
 function _gfmLine(a, b) { const out = [], n = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])); for (let i = 1; i <= n; i++) out.push([Math.round(a[0] + (b[0] - a[0]) * i / n), Math.round(a[1] + (b[1] - a[1]) * i / n)]); return out; }
 function _gfmPush(x, y) { const k = x + ',' + y; if (_gfm.qSet.has(k)) return; _gfm.qSet.add(k); _gfm.q.push([x, y]); }
-function _gfmStop() { _gfm.down = 0; _gfm.press = null; _gfm.q.length = 0; _gfm.qSet.clear(); _gfm.mode = ''; _gfm.last = null; _gfm.stuck = 0; }
+function _gfmStop() { _gfm.down = 0; _gfm.press = null; _gfm.q.length = 0; _gfm.qSet.clear(); _gfm.mode = ''; _gfm.last = null; }
 /** The first cell decides what a pull with the hoe does: grass is hoed, soil is smoothed over. */
-function _gfmBegin(x, y, t) { _gfm.q.length = 0; _gfm.qSet.clear(); _gfm.mode = ''; _gfm.last = [x, y]; _gfm.n = 0; _gfm.stuck = 0; if (t === 'till') { const P = _gfmPlan(t, x, y, gardenHere()); _gfm.mode = P && P.do; } _gfmPush(x, y); }
+function _gfmBegin(x, y, t) { _gfm.q.length = 0; _gfm.qSet.clear(); _gfm.mode = ''; _gfm.last = [x, y]; _gfm.n = 0; if (t === 'till') { const P = _gfmPlan(t, x, y, gardenHere()); _gfm.mode = P && P.do; } _gfmPush(x, y); }
 function _gfmTick() {
   const now = performance.now(), t = gardenFarmTool(); if (!t) { if (_gfm.down || _gfm.press) _gfmStop(); _gfm.aim = null; return; }
-  const A = _gfmAimNow(); const on = _gfm.down || _gfm.press; if (!on && !_gfm.q.length) return;
+  if (_gfm.press) gardenFarmDrag(null); const A = _gfmAimNow(); const on = _gfm.down || _gfm.press; if (!on && !_gfm.q.length) return;
   if (_gfm.down && A) { const at = [A.x, A.y]; if (!_gfm.last) _gfmBegin(at[0], at[1], t); else if (at[0] !== _gfm.last[0] || at[1] !== _gfm.last[1]) { for (const c of _gfmLine(_gfm.last, at)) _gfmPush(c[0], c[1]); _gfm.last = at; } }
   if (now < _gfm.busy) return; if (!_gfm.q.length) { if (!on) _gfmStop(); return; }
   let m = null; try { m = gardenHere(); } catch (e) { return; }
@@ -127,30 +127,30 @@ function _gfmTick() {
     const [x, y] = _gfm.q[0], P = _gfmPlan(t, x, y, m);
     if (!P || (!P.ok && _gfm.n > 0) || (P.do === 'can' && !P.fresh && _gfm.n > 0)) { _gfm.q.shift(); continue; }   // (nothing to do on this one: on to the next, with no word about it)
     const d = Math.hypot(x + .5 - _gw.px, (y + .5 - _gw.py) * .8);
-    if (d > GFARM.reach) { if (!_gfm.press && !_gfm.walk) { _gfm.q.shift(); continue; } if (now - _gfm.walk > 420) { _gfm.walk = now; if (++_gfm.stuck > 12 || !gardenWalkToPoint({ x: x + .5, y: y + .5 }, null, { radius: 3 })) { _gfm.q.shift(); _gfm.stuck = 0; } } return; }
-    _gfm.stuck = 0; _gfm.q.shift(); const quick = _gfm.q.length > 2; if (_gfmStroke(P, m) && quick) _gfm.busy = now + GFARM[P.do].ms * .55; _gfm.aimT = 0; return;
+    _gfm.q.shift(); if (d > GFARM.reach) continue; const quick = _gfm.q.length > 2; if (_gfmStroke(P, m) && quick) _gfm.busy = now + GFARM[P.do].ms * .55; _gfm.aimT = 0; return;
   }
 }
-/** E and Space. True: taken (the prompt and the ring of choices do not hear it). */
+/** Enter and Space. True: taken. */
 function gardenFarmKey(ev, down) {
   const k = ev.key; if (k !== 'e' && k !== 'E' && k !== ' ') return false;
   if (!down) { if (!_gfm.down) return false; _gfm.down = 0; _gfm.last = null; ev.preventDefault(); return true; }
   if (_gfm.down) { ev.preventDefault(); return true; } if (ev.repeat || k === ' ' && _gw.moving) return false;
   const t = gardenFarmTool(); if (!t || (typeof _wd !== 'undefined' && _wd.talk) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
-  const A = _gfmAimNow(true); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near;
+  const A = _gfmAimNow(true, true); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near;
   if (near && near.act !== 'farm' && (t === 'hands' || !A.ok)) return false;   // (a person, a door, a bench comes first when the tool has nothing to do here)
   ev.preventDefault(); if (typeof gartActBusy === 'function' && gartActBusy() && typeof gartActStop === 'function') gartActStop();
   _gfm.down = performance.now(); _gfmBegin(A.x, A.y, t); _gfm.busy = 0; _gfmTick(); return true;
 }
-/** The mouse goes down on the ground at `cell`. True: this is field work, not walking. */
+/** The button goes down on the ground at `cell`. True: this is field work. */
 function gardenFarmPress(ev, cell, it) {
-  const t = gardenFarmTool(); if (!t || t === 'hands' || !cell) return false; if (it && it.kind && it.kind !== 'plant' && it.kind !== 'ground') return false;
+  const t = gardenFarmTool(); if (!t || !cell) return false; if (it && it.kind && it.kind !== 'plant' && it.kind !== 'ground') return false;
   let m = null; try { m = gardenHere(); } catch (e) { return false; } const P = _gfmPlan(t, cell.x, cell.y, m), d = Math.hypot(cell.x + .5 - _gw.px, (cell.y + .5 - _gw.py) * .8);
-  if (!P || !P.ok) { if (d <= GFARM.reach && P && P.why) { _gfmSay(P.do + P.why, P.why); return true; } return false; }   // (somewhere the tool can do nothing: you walk there, as always)
-  _gfm.press = { x: ev.clientX, y: ev.clientY }; _gfm.ptr = { x: ev.clientX, y: ev.clientY, t: performance.now() }; _gfmBegin(cell.x, cell.y, t); _gfm.walk = 0; _gfm.busy = 0; _gfmTick(); return true;
+  if (!P || d > GFARM.reach) return false; if (!P.ok) { if (P.why) _gfmSay(P.do + P.why, P.why); return true; }
+  _gfm.press = { x: ev.clientX, y: ev.clientY }; _gfm.ptr = { x: ev.clientX, y: ev.clientY, t: performance.now() }; _gfmBegin(cell.x, cell.y, t); _gfm.busy = 0; _gfmTick(); return true;
 }
-function gardenFarmDrag(ev) { if (!_gfm.press) return false; const c = _gdpCellOf(ev); if (c && _gfm.last && (c.x !== _gfm.last[0] || c.y !== _gfm.last[1])) { for (const q of _gfmLine(_gfm.last, [c.x, c.y])) if (_gfm.q.length < 60) _gfmPush(q[0], q[1]); _gfm.last = [c.x, c.y]; } return true; }
-function gardenFarmRelease() { if (!_gfm.press) return false; _gfm.press = null; _gfm.last = null; if (!_gfm.walk) _gfm.walk = 1; return true; }   // (what is still in the row is finished: you walk along it)
+/** Pulled along, or walked with the button down (no ev): every cell the pointer passes that you can reach. */
+function gardenFarmDrag(ev) { if (!_gfm.press) return false; if (ev) { _gfm.ptr.x = ev.clientX; _gfm.ptr.y = ev.clientY; } const p = _gfmPointer(), c = p && { x: p[0], y: p[1] }; if (c && _gfm.last && (c.x !== _gfm.last[0] || c.y !== _gfm.last[1])) { for (const q of _gfmLine(_gfm.last, [c.x, c.y])) if (_gfm.q.length < 60) _gfmPush(q[0], q[1]); _gfm.last = [c.x, c.y]; } return true; }
+function gardenFarmRelease() { if (!_gfm.press) return false; _gfm.press = null; _gfm.last = null; return true; }   // (what is still in the row, and near, is finished)
 
 /* ---------- the prompt ---------- */
 function gardenFarmRows() {
@@ -189,7 +189,7 @@ function gardenFarmSlot() { let t = ''; try { t = gardenB2RingTool(); } catch (e
 
 /* ---------- while the garden is open (called once a second by gardenTick, and by the 3D frame) ---------- */
 function gardenFarmFrame() { if (typeof _gw === 'undefined' || !_gw.on) return; try { _gfmTick(); if (_gfm.pouch && gardenFarmTool() !== 'seeds') gardenFarmPouch(false); } catch (e) { if (!_gfm.err) { _gfm.err = true; console.error('[garden farm]', e); } } }
-if (typeof document !== 'undefined') { document.addEventListener('pointermove', (ev) => { if (ev.target && ev.target.tagName === 'CANVAS') _gfm.ptr = { x: ev.clientX, y: ev.clientY, t: performance.now() }; else if (!_gfm.press) _gfm.ptr = null; }, { passive: true }); window.addEventListener('blur', _gfmStop); }
+if (typeof window !== 'undefined') window.addEventListener('blur', _gfmStop);
 /* the sounds of the work (94-garden-0sound.js draws them; these are ours) */
 if (typeof _gsSfx !== 'undefined') Object.assign(_gsSfx, {
   hoe: (c, o, t, R) => { _gsHiss(c, o, t, { type: 'lowpass', f: _gsJ(R, 900, .2), f2: 300, q: .8, a: .004, d: .13, peak: .24 }); _gsTone(c, o, t, { type: 'triangle', f: _gsJ(R, 120, .12), f2: 62, d: .1, a: .003, peak: .16 }); for (let i = 0; i < 4; i++) _gsHiss(c, o, t + .09 + i * .028 + R() * .02, { f: _gsJ(R, 2400, .3), q: 2, d: .02, peak: .035 }); },

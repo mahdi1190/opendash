@@ -7,7 +7,7 @@
    ============================================================ */
 V.onStep = [];
 {
-/* while a moment has you (a door, a gift, something held up) the "press E" prompts wait */
+/* while a moment has you (a door, a gift, something held up) the outlines and labels wait */
 let held = false; VB.frames.push(function hush() { const h = VB.holding(); if (h !== held) { held = h; document.documentElement.classList.toggle('v3-moment', h); } });
 const cell = VB.cell, rnd = (a) => (Math.random() - .5) * 2 * a, hs = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return hash2(h, 3); };
 /* ---------- talking: they turn to each other, the camera comes in close, mouths move while a line is said, and faces follow the words ---------- */

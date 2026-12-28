@@ -122,13 +122,13 @@ function _usAskIn(id, x, seq, tag) {
   const s = US_SCENES[id]; if (!s || _usp.R || !usDark() && !usForAll(id)) return; const go = () => { _usWatchOff(); usDo({ o: 'scene', k: id, a: 'join' }); }; if (s.heavy) { _usOffer(s, go, true); return; }
   const A = _usActorOf(tag || 'host'), here = A && Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8) < US_TOGETHER.near && !A.rm === !(typeof _grm !== 'undefined' && _grm.on), busy = _usp.card || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _vn !== 'undefined' && _vn.me; if (here && !busy) go(); else _usWatch(id, tag || 'host', go);
 }
-/** "Watch with Kit": E, and the picture comes to you wherever you are. It stays as long as the scene does. */
+/** "Watch with Kit": a click, and the picture comes to you wherever you are. It stays as long as the scene does. */
 function _usWatch(id, tag, go, who, what) {
-  _usWatchOff(); const s = US_SCENES[id] || { title: what }, el = _usE('div', 'us-watch'); el.setAttribute('role', 'status'); const n = who || usFirst(tag); el.append(_usE('b', '', n + (n === 'Your friend' ? '' : ' ') + (n === 'Your friend' ? ' is' : 'is') + ' in a scene: ' + s.title)); const b = _usBtn('Watch with ' + (n === 'Your friend' ? 'them' : n), go, 'is-main'), k = _usE('kbd', '', 'E'); b.prepend(k); el.append(b, _usBtn('Not now', _usWatchOff, 'is-quiet')); _usBox().appendChild(el);
+  _usWatchOff(); const s = US_SCENES[id] || { title: what }, el = _usE('div', 'us-watch'); el.setAttribute('role', 'status'); const n = who || usFirst(tag); el.append(_usE('b', '', n + (n === 'Your friend' ? '' : ' ') + (n === 'Your friend' ? ' is' : 'is') + ' in a scene: ' + s.title)); const b = _usBtn('Watch with ' + (n === 'Your friend' ? 'them' : n), go, 'is-main'); el.append(b, _usBtn('Not now', _usWatchOff, 'is-quiet')); _usBox().appendChild(el);
   _usp.watch = { id, el, go }; try { gardenSfx('friend'); } catch (e) { /* quiet */ }
 }
 function _usWatchOff() { const W = _usp.watch; if (!W) return; _usp.watch = null; W.el.remove(); }
-/** E for that card, asked before anything else that E means here (a room, a tree, a talk): 94-garden-zz-together-1core.js. True when it was used. */
+/** A click (gardenUse) for that card, asked before anything else a click means here (a room, a tree, a talk): 94-garden-zz-together-1core.js. True when it was used. */
 function _usWatchKey(ev) { const W = _usp.watch; if (!W || _usp.R || _usp.card || !W.el.isConnected) return false; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false; ev.preventDefault(); ev.stopImmediatePropagation(); W.go(); return true; }
 /** A friend sits down to something from the Understory, and you have it switched off: that it happens, what sort of thing it is, and a way to change your mind. Never the scene itself. */
 function _usVeil(id) {

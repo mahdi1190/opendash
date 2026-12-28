@@ -4,8 +4,8 @@
    Shift noses down and goes faster, Space shuts it and you drop.
    Warm air over a chimney carries you up; a tree top bounces you.
    You come down on whatever is below: grass, a roof, the sea.
-   Running off a cliff with Space opens it at once, and it opens
-   off the face of a cliff you are climbing.
+   Running off a cliff with Space opens it at once; off a wall you
+   are climbing, jump away from it first.
    Nothing here knows a place. While it lasts it is one of the
    leaps (_lp.r, kind 'glide', 94-garden-zz-7leap.js), so whatever
    waits for a leap to end waits for this too; friends see it as a
@@ -40,10 +40,9 @@ function gardenGlideOpen(x, y, g, ux, uz, v) {
 }
 /** Space, with something already going on: open it, or shut it. True when it has been seen to. */
 function gardenGlideKey(ev) {
-  const R = _lp.r; if (!R) return false; if (R.sled) return gardenSledHop(ev); if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > .3) _glShut(R.fly); return true; }
-  if (gardenLayer() || !window.Vale3D || !Vale3D.topOf || R.kind === 'clamber' || R.kind === 'mantle' || R.kind === 'vault') return true; const b = gardenLeapBody(R, R.t); let a = b.yaw == null ? R.yaw == null ? Math.PI / 2 - (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180 : R.yaw : b.yaw; const wall = R.kind === 'climb' || R.kind === 'descend' || b.pose === 'climbup'; if (wall) { if (R.kind !== 'up' && !b.on || ev && ev.repeat) return true; a += Math.PI; } const room = _glRoom(b.x, b.y, b.g, Math.sin(a), Math.cos(a)); if (R.t < (wall ? .04 : .12) || !room || _glOut(b.x, b.y)) return true;
-     // (off a rock face: pushed away from it)
-  gardenGlideOpen(b.x + (wall ? Math.sin(a) * .35 : 0), b.y + (wall ? Math.cos(a) * .35 / .8 : 0), b.g, Math.sin(a), Math.cos(a), wall ? 2.4 : 3.4); if (room > 1) _lp.r.fly.vs = 2.4; return true;
+  const R = _lp.r; if (!R) return false; if (R.sled) return gardenSledHop(ev); if (R.cl) return gardenClimbSpace(ev); if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > .3) _glShut(R.fly); return true; }
+  if (gardenLayer() || !window.Vale3D || !Vale3D.topOf) return true; const b = gardenLeapBody(R, R.t), a = b.yaw == null ? R.yaw == null ? Math.PI / 2 - (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180 : R.yaw : b.yaw, room = _glRoom(b.x, b.y, b.g, Math.sin(a), Math.cos(a)); if (R.t < .12 || !room || _glOut(b.x, b.y)) return true;
+  gardenGlideOpen(b.x, b.y, b.g, Math.sin(a), Math.cos(a), 3.4); if (room > 1) _lp.r.fly.vs = 2.4; return true;
 }
 /** From up here: the way to glide off, the way you face first, or null when there is no height in it. */
 function gardenGlideWay() {
@@ -74,6 +73,14 @@ function _glLand(F, B) {
   if (B.k === 'wet') { if (!_ghtSwimFree(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(F, 1); try { V.fx('splash', { x: F.x, y: B.h + .05, z: F.y * .8, n: 22 }); } catch (e) { /* dry */ } gardenHeightSwimHere(F.from); done(); return true; }
   if (!_gwFree(F.x, F.y) || !_lpRoom(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _lp.carry = _gw.keys.size ? F.v * 24 : 0; _glTell(Object.assign(F, { g: B.h, vs: 0 }), 1); try { V.fx('dust', { x: F.x, y: B.h + .04, z: F.y * .8, n: 10, up: .5, out: .9, w: .2 }); gardenSfx('hop'); } catch (e) { /* clean */ } done(); return true;
 }
+/** A wall, a trunk or a cliff close before the glider on heading h, or null. */
+function _glHit(F, h, far) { const W = _clW(); if (!W) return null; for (const u of [.6, .15]) { const q = W.ray(F.x, F.g + u, F.y * .8, Math.cos(h), 0, Math.sin(h), far); if (q && !q.back && Math.abs(q.ny) < CLIMB.flat) return q; } return null; }
+/** Steered into one you can hold: the umbrella shuts and you have hold of it. */
+function _glHold(F, kv) {
+  if (!kv || F.t < .4 || _cl.out || _cl.no) return false; const q = _glHit(F, Math.atan2(kv[1], kv[0]), .5); if (!q || -(q.nx * kv[0] + q.nz * kv[1]) < .55 || !_clHolds(q) || _clDoor(q, F.g) || _lpShut(q.x, q.z / .8)) return false;
+  if (_clW().ray(q.x - q.nx * .15, F.g + 1.1, q.z - q.nz * .15, 0, -1, 0, .9)) return false;   /* (its top is right there: over it) */
+  _glScore(F); _glTell(F, 1); try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } _gw.gq = null; _gw.reach = null; _gw.px = F.x; _gw.py = F.y; _clStart(q, F.x, F.y, F.g).from = { x: F.from.x, y: F.from.y }; return true;
+}
 /** Each frame of it. */
 function gardenGlideFrame(dt) {
   const R = _lp.r, F = R.fly, V = window.Vale3D, W = GARDEN_WORLD, keys = _gw.keys; if (!V || !V.topOf || gardenLayer()) { _lp.r = null; const f = _gwNearestFreePt(F.x, F.y, 20); if (f) { _gw.px = f.x; _gw.py = f.y; } return; } dt = Math.min(dt, .05); F.t += dt;
@@ -82,9 +89,10 @@ function gardenGlideFrame(dt) {
   let turn = 0; if (on) { const a = Math.atan2(uz, ux) - F.h; turn = Math.atan2(Math.sin(a), Math.cos(a)); F.h += Math.max(-GLIDE.turn * dt, Math.min(GLIDE.turn * dt, turn)); } const fast = on && keys.has('shift'), tight = 1 - Math.min(.45, Math.abs(turn) * .22); F.v += ((fast ? GLIDE.fast : on ? GLIDE.v : GLIDE.idle) * tight - F.v) * (1 - Math.exp(-dt * 2.2));
   // up and down
   let warm = null; try { warm = V.warmAt(F.x, F.y * .8, F.g); } catch (e) { warm = null; } if (warm && !F.warm) { try { gardenSfx('updraft'); } catch (e) { /* quiet */ } } F.warm = warm || 0; const want = warm ? GLIDE.up * warm : fast ? -GLIDE.dive : -GLIDE.sink + Math.sin(F.t * 1.7) * .12; F.vs += (want - F.vs) * (1 - Math.exp(-dt * (warm ? 2.6 : 2))); F.g += F.vs * dt; F.top = Math.max(F.top, F.g);
+  if (_glHold(F, kv)) return;
   // along: past whatever stands higher than you, or beside it
   const w = V.U.uWind.value, st = F.v * dt, wx = w.x * .16 * dt, wz = w.y * .16 * dt; let moved = false; for (const a of [0, .35, -.35, .8, -.8, 1.25, -1.25, 1.57, -1.57]) {
-    const h = F.h + a, k = Math.max(.2, Math.cos(a)), x = F.x + Math.cos(h) * st * k + wx, y = F.y + (Math.sin(h) * st * k + wz) / .8, x2 = x + Math.cos(h) * .28, y2 = y + Math.sin(h) * .28 / .8; if (_glOut(x2, y2) || _glBelow(x2, y2).h > F.g + .3 || _glBelow(x, y).h > F.g + .3) continue;
+    const h = F.h + a, k = Math.max(.2, Math.cos(a)), x = F.x + Math.cos(h) * st * k + wx, y = F.y + (Math.sin(h) * st * k + wz) / .8, x2 = x + Math.cos(h) * .28, y2 = y + Math.sin(h) * .28 / .8; if (_glOut(x2, y2) || _glBelow(x2, y2).h > F.g + .3 || _glBelow(x, y).h > F.g + .3 || _glHit(F, h, .3 + st)) continue;
     F.d += Math.hypot(x - F.x, (y - F.y) * .8); F.x = x; F.y = y; if (a) { F.h += a * Math.min(1, dt * 5); F.v *= 1 - dt * 1.2; } moved = true; break;
   } if (!moved) { F.v *= 1 - Math.min(.9, dt * 6); F.h += dt * 2.6; }
   const B = _glBelow(F.x, F.y); F.near = F.g - B.h; R.yaw = Math.PI / 2 - F.h; _gw.px = F.x; _gw.py = F.y; _gw.moving = false; if (Math.abs(Math.cos(F.h)) > .3) _gw.face = Math.cos(F.h) > 0 ? 1 : -1; if (typeof _gaFace === 'function') _gaFace(Math.atan2(Math.sin(F.h) / .8 * W.cellH, Math.cos(F.h) * W.cellW) * 180 / Math.PI);

@@ -223,7 +223,7 @@ function gardenGrowSapBubble(p, m, items) {
 function gardenGrowSapVisitPlants(plants, s) { const rows = s && s.gw && Array.isArray(s.gw.tr) ? s.gw.tr : null; if (!rows || !rows.length) return; for (const p of plants) { const r = rows.find(q => q[0] === p.x && q[1] === p.y); if (r) p.sn = String(r[2]).slice(0, GROW_SAPLING.nameMax); } }
 /** The snapshot's gw.tr: named trees [x, y, the name you chose]. */
 function gardenGrowSapWire(m) { const out = []; try { for (const p of m.plants || []) { if (out.length >= 3) break; const rec = _gdG().plants[p.uid]; if (rec && rec.sap && rec.sn) out.push([p.x, p.y, _gwtClean(rec.sn)]); } } catch (e) { /* a nicety */ } return out.filter(r => r[2]); }
-/** E at a name plate: read it (the named tree it stands by). */
+/** A name plate: read it (the named tree it stands by). */
 function _gwtActRows(px, py) {
   let m = null; try { m = gardenHere(); } catch (e) { return []; }
   if (!m) return [];

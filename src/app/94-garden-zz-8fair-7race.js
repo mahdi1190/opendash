@@ -12,7 +12,7 @@
      every screen hears it at once; a guest says only whether its pull was on the beat, and friends are trusted.
    Prizes: the race's ribbon and the tug's knot, once a fair each, on each person's own computer (the engine's `best` hook runs there);
    everything else is the engine's own (XP, friendship with the folk you played with, a material for the day's first win).
-   Controls: the arrow keys or A and D for your feet, Space or E to pull; or the strip's buttons. Escape leaves.
+   Controls: the arrow keys or A and D for your feet, a click or Space to pull; or the strip's buttons. Escape leaves.
    ============================================================ */
 const _gfr = { strip: null, keys: false, mode: '', sent: 0 };
 /** The fair's middle: what step 1 stood on its grounds (the yard and the Show are not part of it). */
@@ -275,7 +275,7 @@ valeGameAdd('tug', {
     cb(true);
   },
   gather(R) { const L = R.data.L; return R.folk.map((id, k) => ({ x: L.mid + 1.2 + k * 0.8, y: L.y + 0.05 })); },
-  ready(R) { const L = R.data.L; _gfrWalkMe({ x: L.mid - 1.2, y: L.y + 0.05 }); for (const id of R.folk) { try { gardenFolkPose(id, 'ready', { x: L.mid, y: L.y }); } catch (e) { /* fine */ } } _gfrStrip('tug', 'Pull on the drum’s beat: Space, E, or the button.'); },
+  ready(R) { const L = R.data.L; _gfrWalkMe({ x: L.mid - 1.2, y: L.y + 0.05 }); for (const id of R.folk) { try { gardenFolkPose(id, 'ready', { x: L.mid, y: L.y }); } catch (e) { /* fine */ } } _gfrStrip('tug', 'Pull on the drum’s beat: click, Space, or the button.'); },
   readyLine(R, secs) { return { line: 'Take up the rope. Pull on the beat.', big: VF3_SAY.ready[Math.min(2, Math.floor(secs))] }; },
   go(R) { const D = R.data; D.knot = 0; D.round = 1; D.wins = [0, 0]; D.t0 = performance.now(); D.roundT = D.t0; D.restTo = 0; D.roundEnd = 0; D.last = new Map(); D.good = 0; D.bad = 0; D.beatK = -1; for (const p of R.people.values()) { p.done = false; p.score = 0; } },
   tick(R, dt, now) {
@@ -330,7 +330,7 @@ valeGameAdd('tug', {
   },
   gState(G) {
     if (!G.L) return; const m = /_k(\d+)_w(\d)(\d)/.exec(G.fw || ''); if (m) { G.knot = (Number(m[1]) - 500) / 100; G.wins = [Number(m[2]), Number(m[3])]; }
-    if (G.phase === 1 && !_gfr.strip && G.joined) { _gfrStrip('tug', 'Pull on the drum’s beat: Space, E, or the button.'); _gfrWalkMe({ x: G.L.mid - 2, y: G.L.y + 0.05 }); }
+    if (G.phase === 1 && !_gfr.strip && G.joined) { _gfrStrip('tug', 'Pull on the drum’s beat: click, Space, or the button.'); _gfrWalkMe({ x: G.L.mid - 2, y: G.L.y + 0.05 }); }
   },
   gFrame(G) { const beat = _gfr.strip && _gfr.strip.querySelector('.gfr-beat i'); if (beat) { const on = _gfrOnBeat() ? '1' : '0'; if (beat.dataset.on !== on) beat.dataset.on = on; } },
   gLine(G) { return G.wins ? `You ${G.wins[0]}, them ${G.wins[1]}. Pull on the beat!` : 'Pull on the beat!'; },

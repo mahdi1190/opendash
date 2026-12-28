@@ -1,7 +1,7 @@
 /* ============================================================
    THE UNDERSTORY, what a scene looks like on the screen: the bubble by whoever speaks, captions, written pages, choices, the LAUGH button,
    Pause (with the leaf card in a heavy scene) and Skip, always in the corner; and the small paper card everything else here uses (usCard).
-   Keys: Space, Enter or E go on; 1 to 4 choose; Esc pauses; Tab and Enter reach everything. A click anywhere goes on.
+   Keys: Space or Enter go on; 1 to 4 choose; Esc pauses; Tab and Enter reach everything. A click anywhere goes on.
    Words are always set as text, never as markup.
    ============================================================ */
 function _usE(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
