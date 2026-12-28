@@ -71,6 +71,7 @@ V.section = (B, y) => {
 const letGo = V.sectionEnd = (B) => { const q = B.sec; if (!q) return; B.sec = null; q.mesh.removeFromParent(); q.mesh.material.dispose(); q.tex.dispose(); };
 /* ---------- one landmark by itself ---------- */
 V.markOpen = (st, y, k) => {
+  if (V.melt.runs.length && (y == null || !st.mine)) for (const m of st.m) if (m) V.melt.end(m);
   if (y == null) { if (st.mine) { const M = st.mine; st.mine = null; const back = (m) => { if (m.material === M.m) m.material = V.markMat(); }; for (const m of st.m) if (m) back(m); if (st.live) st.live.traverse(back); M.u.value.set(0, 0); POOL.push(M); } return; }
   const M = st.mine || (st.mine = POOL.pop() || (() => { const u = { value: new THREE.Vector2() }; return { u, m: V.markMatOf(u) }; })()), all = V.markMat(); M.u.value.set(y, k); for (const m of st.m) if (m && m.material === all) m.material = M.m; if (st.live && (V.frame % 8 === 0 || !st.liveMine)) { st.liveMine = true; st.live.traverse(m => { if (m.material === all) m.material = M.m; }); }
 };

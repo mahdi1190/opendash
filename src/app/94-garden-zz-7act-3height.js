@@ -275,7 +275,7 @@ function _ghtSwimTarget6(x, y) {
   for (let a = 0; a < 16; a++) {
     const dx = Math.cos(a / 8 * Math.PI), dy = Math.sin(a / 8 * Math.PI); let d0 = -1; for (let d = .05; d <= 1.4; d += .15) { const qx = x + dx * d, qy = y + dy * d; if (_ghtWet(qx, qy) && !(onDeck && _ghtDeck6(qx, qy))) { d0 = d; break; } if (_m6Hit(L, 0, qx, qy, .1, .08)) break; }
     if (d0 < 0) continue; const cost = d0 - (dx * fx + dy * fy) * .45; if (cost >= bd) continue;
-    for (let d = d0 + .3; d <= d0 + 1.8; d += .2) { const qx = x + dx * d, qy = y + dy * d; if (!_ghtSwimFree(qx, qy)) continue; if (!_ghtSwimFree(qx + dx * .7, qy + dy * .7) || !_ghtSwimFree(qx + dx * 1.4, qy + dy * 1.4)) break; const up = _ghtAbove(x, y, qx, qy); if (up > 2.6) break; bd = cost; best = { x: qx + dx * .25, y: qy + dy * .25, dx, dy, jump: onDeck || up > .95 ? 1 : 0 }; break; }
+    for (let d = d0 + .3; d <= d0 + 1.8; d += .2) { const qx = x + dx * d, qy = y + dy * d; if (!_ghtSwimFree(qx, qy)) continue; if (!_ghtSwimFree(qx + dx * .7, qy + dy * .7) || !_ghtSwimFree(qx + dx * 1.4, qy + dy * 1.4)) break; const up = _ghtAbove(x, y, qx, qy); if (up > 2.6) break; if ((onDeck || up > .95) && !(_lpOpen(qx, qy) && _lpOpen(qx + dx * .25, qy + dy * .25))) { if (d > d0 + .8) break; continue; } bd = cost; best = { x: qx + dx * .25, y: qy + dy * .25, dx, dy, jump: onDeck || up > .95 ? 1 : 0 }; break; }
   }
   return best;
 }

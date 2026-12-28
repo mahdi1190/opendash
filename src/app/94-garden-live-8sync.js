@@ -144,29 +144,34 @@ function _glyPaint(force) {
   _gly.paintAt = now;
   let say = '', tone = '', btn = '';
   if (guest && _glvLive()) {
-    const way = _glv.road ? 'through the relay' : 'direct';
     if (_glv.why === 'resume') { if (_glv.resumeAt && now - _glv.resumeAt > GL_SYNC.resumeSayMs) { say = 'Reconnecting…'; tone = 'is-wait'; } }   // (a brief drop is not worth a word)
     else if (typeof _glvUnseen === 'function' && _glvUnseen()) { say = 'Reconnecting…'; tone = 'is-wait'; }   // (their page is loading again, or has not got you yet)
     else if (_gly.catching) { say = 'Catching up…'; tone = 'is-wait'; }
     else if (_gly.heard && now - _gly.heard > GL_SYNC.slowMs) { say = 'Slow connection…'; tone = 'is-wait'; btn = 'refresh'; }
-    void way;   // (all is well: nothing to say. The line is only for when something is wrong)
   } else if (guest && _glv.fid && _glv.why === 'lost') { say = 'Reconnecting…'; tone = 'is-wait'; }
   else if (host) { const off = [..._gll.actors.values()].filter(A => A.offAt && now - A.offAt > 2500); if (off.length) { say = off.length === 1 ? `Reconnecting with ${String(off[0].n || 'your friend').split(/\s+/)[0]}…` : 'Reconnecting with your friends…'; tone = 'is-wait'; } }
 
   if (_gll.role !== 'visit' && _gly.stale) { btn = 'relay'; if (!say) say = 'Your connection to friends needs a quick update'; else say += '. Your connection to friends needs a quick update'; tone = tone || 'is-wait'; }
-  const sig = say + '|' + tone + '|' + btn;
+  // all is well: which road the two of you are on, small and quiet, and a button when it is the slow one
+  let note = '';
+  if (!say && (guest ? _glvLive() : host && _glhAnyone()) && typeof gardenRoad === 'function') {
+    const R = gardenRoad();
+    if (R) { say = R.text; tone = 'is-road' + (R.on ? ' is-direct' : ''); note = R.note; if (!R.on) btn = R.st === 'try' || now - (_gly.againAt || 0) < 4000 ? 'trying' : 'again'; }
+  }
+  const sig = say + '|' + tone + '|' + btn + '|' + note;
   const top = gardenMessageHost();
   let el = top ? top.querySelector(':scope > .gll-link') : null;
   if (!say) { if (el) el.remove(); _gly.sig = ''; return; }
   if (el && sig === _gly.sig) return;
   _gly.sig = sig;
   if (!el) { el = document.createElement('div'); el.className = 'gll-link'; el.setAttribute('role', 'status'); if (!top) return; top.prepend(el); }
-  el.className = 'gll-link ' + tone; el.textContent = '';
+  el.className = 'gll-link ' + tone; el.textContent = ''; el.title = note;
   const t = document.createElement('span'); t.textContent = say; el.appendChild(t);
   if (btn) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'gll-link-b';
-    b.textContent = btn === 'relay' ? 'Update' : 'Refresh garden';
-    b.onclick = (e) => { e.stopPropagation(); if (btn === 'relay') { if (typeof _frOpenRelaySettings === 'function') _frOpenRelaySettings(false); } else gardenLiveRefresh(); };
+    b.textContent = btn === 'relay' ? 'Update' : btn === 'again' ? 'Try again' : btn === 'trying' ? 'Trying…' : 'Refresh garden';
+    if (btn === 'trying') b.disabled = true;
+    b.onclick = (e) => { e.stopPropagation(); if (btn === 'relay') { if (typeof _frOpenRelaySettings === 'function') _frOpenRelaySettings(false); } else if (btn === 'again') { _gly.againAt = Date.now(); gardenRoadAgain(); if (note) gardenToast(note, { icon: 'link' }); _glyPaint(true); } else gardenLiveRefresh(); };   // clock-ok: spacing
     el.appendChild(b);
   }
 }
