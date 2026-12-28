@@ -212,6 +212,8 @@ class Actor {
   }
   /** A move of the arms and head alone, laid over whatever the rest of them is doing (a wave from a bench, a cheer on the run). */
   gesture(id, d) { const P = POSES[id]; if (!P) return false; this.gs = { P, t: 0, d: d || (P.once ? P.d : 2.2) }; if (P.ex) { this.ex = P.ex; this.exT = this.gs.d; } return true; }
+  /** Is this pose one of the legs or the hips too? Then nobody does it as they walk (V.aside, 75-live.js). Found out once for each pose. */
+  legs(id) { const P = POSES[id]; if (!P) return false; if (P.low == null) { const O = {}, pt = this.pt; let n = P.still ? 9 : 0; if (!n && P.f) for (const q of [.2, .6, 1.1]) { Object.assign(O, BASE); this.pt = q; P.f(O, q, this, this.s); n = Math.max(n, Math.abs(O.lLx) + Math.abs(O.lRx) + Math.abs(O.sL) + Math.abs(O.sR) + Math.abs(O.hipY) * 6 + O.air); } this.pt = pt; P.low = n > .12; } return P.low; }
   _gesture(A, dt, T, s, P0) {
     const G = this.gs; G.t += dt; if (G.t > G.d || G.P === P0) { this.gs = null; return; } const k = sstep(0, .22, G.t) * sstep(G.d, G.d - .3, G.t), pt = this.pt, O = Object.assign(_O, BASE); this.pt = G.t; G.P.f(O, T, this, s); this.pt = pt; const low = P0.still && A.tx > .5 ? .2 : 1;
     const one = Math.abs(O.aLx - BASE.aLx) < .06 && Math.abs(O.fL - BASE.fL) < .06, swap = one && this.held.R && !this.held.L;   // (a full right hand: the left one does it)

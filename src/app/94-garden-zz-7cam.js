@@ -29,7 +29,7 @@ function gardenCamKeep() {
 }
 function _gcamSpeed() { const v = Number(_gdpPrefs().camSpeed); return v >= 0.4 && v <= 2.5 ? v : 1; }
 /** Turn (radians; + looks left) and tilt (+ looks down). */
-function gardenCamTurn(dy, dp) { const C = _gcamV(); if (!C) return false; GardenVale3D.camTurn(dy, dp || 0); gardenCamKeep(); return true; }
+function gardenCamTurn(dy, dp) { const C = _gcamV(); if (!C) return false; if (Vale3D.lensMine) Vale3D.lensMine(); GardenVale3D.camTurn(dy, dp || 0); gardenCamKeep(); return true; }
 /** The view as it always was: from the south, at the zoom you have. */
 function gardenCamNorth() { if (!_gcamOn()) return false; GardenVale3D.camHome(); gardenCamKeep(); return true; }
 
@@ -75,7 +75,7 @@ function gardenCamTwoEnd() { _gcam.two = null; }
 function gardenCamWheel(dx, dy, ev, zoom) {
   if (!_gcamOn()) return false; const u = ev && ev.deltaMode === 1 ? 33 : ev && ev.deltaMode === 2 ? 300 : 1; dx *= u; dy *= u;
   if (Math.abs(dx) > Math.abs(dy) * 1.5 && !(ev && ev.shiftKey)) { gardenCamTurn(-dx * 0.0028 * _gcamSpeed(), 0); return true; }
-  const small = ev && ev.ctrlKey && Math.abs(dy) < 40; zoom(Math.max(-1.6, Math.min(1.6, dy * (small ? 0.05 : 0.0105)))); return true;
+  if (Vale3D.lensMine) Vale3D.lensMine(); const small = ev && ev.ctrlKey && Math.abs(dy) < 40; zoom(Math.max(-1.6, Math.min(1.6, dy * (small ? 0.05 : 0.0105)))); return true;
 }
 const _GCAM_KEYS = { Comma: 'l', Period: 'r', PageUp: 'u', PageDown: 'd' };
 /** , and . look round, Page Up and Page Down tilt, Home is the old view. True when it was one of these. */
