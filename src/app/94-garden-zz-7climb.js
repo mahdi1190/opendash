@@ -48,6 +48,8 @@ function _clAhead(x, y, g, ux, uz, reach) {
 function _clEdge(x, y, g, ux, uz) {
   for (const d of [.3, .42, .56]) { const X = x + ux * d, Y = y + uz * d / .8, k = _wfFloor(X, Y); if (!(k - g > WF.step && k - g <= CLIMB.hop) || _lpShut(X, Y) || !_gwFree(X, Y)) continue; gardenLeapGo({ kind: 'hop', x: X, y: Y, d, h: k - g }); return true; } return false;
 }
+/** On your way somewhere you clicked, the same edge: up on to it, and the walk goes on from there. */
+function gardenPathHop(ux, uz) { if (!_clFree() || _lp.r || _tops.on) return false; const w = _gw.path, t = _gw.then, x = _gw.px, y = _gw.py; if (!_clEdge(x, y, _lpH(x, y, 0), ux, uz)) return false; _gw.path = w; _gw.then = t; _gw.replan = true; return true; }
 /** You push along (ux, uz) and do not get on: up on to it, over it, or hold of it. True when something came of it. */
 function _clTry(x, y, g, ux, uz, reach) {
   const W = _clW(), z = y * .8, q = _clAhead(x, y, g, ux, uz, reach || CLIMB.reach); if (!q) return _clEdge(x, y, g, ux, uz); if (_clDoor(q, g) || _lpShut(q.x, q.z / .8)) return false; const l0 = _m6.near; if (l0 && /ladder|rope/.test(l0.kind) && _m6.off !== l0.id && typeof gardenLinkGo === 'function') { const e = l0.a.layer ? l0.b : l0.a; if (e.layer === 0 && Math.hypot(e.x - x, (e.y - y) * .8) < 1) return gardenLinkGo(l0); }
