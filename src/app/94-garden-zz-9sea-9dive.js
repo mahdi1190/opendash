@@ -9,15 +9,17 @@
    picked up and goes in your bag with the shore's own finds (shells, sea glass). Friends see you go under: one word in the message that says what you are doing (dg: h 'dv').
    By the depth of the water only: any lake, river or sea deep enough will do. The picture: src/vale3d/77e-dive.js.
    ============================================================ */
-const GSEA_DIVE = Object.freeze({ air: 18, least: 1.0, clear: 0.42, down: 1.05, up: 1.7, reach: 0.75, day: 8, cell: 5 });
+const GSEA_DIVE = Object.freeze({ air: 18, least: 0.78, clear: 0.42, down: 1.05, up: 1.7, reach: 0.75, day: 8, cell: 5 });
 const _gdiv = { down: false, d: 0, air: 1, t: 0, el: null, near: [], nearT: 0, dayKey: '', got: null };
 
 function _gdivBed(x, y) { try { const V = window.Vale3D; return V && V.height && V.waterY ? V.waterY(x, y) - V.height(x, y) : 0; } catch (e) { return 0; } }
+/** The nearest water deep enough to go under in, a few strokes off at most. */
+function _gdivDeeper(x, y) { for (let d = .5; d <= 4.5; d += .4) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d / .8; if (_gdivBed(X, Y) >= GSEA_DIVE.least + .06 && _ghtSwimFree(X, Y) && _ghtSwimFree((x + X) / 2, (y + Y) / 2)) return { x: X, y: Y }; } return null; }
 function gardenDiveDepth(F) { return F && !F.me ? F.diveD || 0 : _gdiv.d; }
 function gardenDive(down) {
   const S = typeof _ght !== 'undefined' && _ght.swim; if (!S || !S.on || S.out) return false;
   const on = down == null ? !_gdiv.down : !!down; if (on === _gdiv.down) return true;
-  if (on && _gdivBed(_gw.px, _gw.py) < GSEA_DIVE.least) { gardenToast('Too shallow to dive here. Swim out a little.'); return false; }
+  if (on && _gdivBed(_gw.px, _gw.py) < GSEA_DIVE.least) { const p = _gdivDeeper(_gw.px, _gw.py); if (p && gardenWalkToPoint(p, () => gardenDive(true), { radius: .3 })) return true; gardenToast('Too shallow to dive here.'); return false; }   // (by a bank or a quay: a stroke or two out to where it is deep enough, then down)
   if (on && _gdiv.air < 0.25) return false;
   _gdiv.down = on; try { gardenSfx('splash'); } catch (e) { /* quiet */ }
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }

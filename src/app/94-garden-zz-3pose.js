@@ -117,6 +117,7 @@ function _gtgoPaint() {
   el.append(gpEl('b', 'tg-pose-t', 'Hold up'), row, gpEl('b', 'tg-pose-t', 'Frame'), seg('How close', GTG_POSE.zooms, _gtgo.z, (i) => { _gtgo.z = i; }), nudge, seg('The frame around it', GTG_POSE.frames, GTG_POSE.frames.findIndex(r => r[0] === _gtgo.frame), (i) => { _gtgo.frame = GTG_POSE.frames[i][0]; }), gpEl('b', 'tg-pose-t', 'Filter'), seg('Filter', GTG_POSE.filters, _gtgo.f, (i) => { _gtgo.f = i; }), go);
 }
 function gardenPoseOpen() {
+  if (typeof gardenLensOpen === 'function' && gardenLensOpen()) return;   // (the 3D garden has a camera of its own)
   if (typeof _gw === 'undefined' || !_gw.on || !_gw.box) { setView('garden'); gardenToast('Open your garden first, then Pose with a catch.', { icon: 'camera', timeout: 4000 }); return; }
   if (_grm.on || _ee.on || _gwFishBusy()) return; // its capture is the outdoor stage, with no line out
   if (_gtgo.on) return;
