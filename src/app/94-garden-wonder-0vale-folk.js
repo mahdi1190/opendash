@@ -28,7 +28,7 @@ function gardenFolkLive() {
   return true;
 }
 function _vfrMinute() { const sh = Number(_vfr.shift) || 0; return (((_vfrClockMinute() + sh) % 1440) + 1440) % 1440; }   // (_vfr.shift: minutes on, for the dev tools and the audit's sandbox day only)
-function _vfrClockMinute() { try { const p = Clock.parts(_gdNow()); return p.h * 60 + p.mi + (Number(p.s) || 0) / 60; } catch (e) { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; } }
+function _vfrClockMinute() { return gardenHour() * 60; }
 function _vfrWeekday(iso) { return new Date(iso + 'T12:00:00').getDay(); }
 /* ---------- the finder's view of this layout ---------- */
 function _vfrDoorOf(t) {

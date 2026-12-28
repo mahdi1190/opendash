@@ -119,7 +119,7 @@ _gsSfx.vndie = (c, o, t, R, x) => { const k = x.k || .5, f = 900 + R() * 700; _g
 _gsSfx.vnfall = (c, o, t, R) => { for (let i = 0; i < 7; i++) _gsSfx.vndie(c, o, t + i * .06 + R() * .04, R, { k: .9 - i * .08 }); };
 _gsSfx.vncard = (c, o, t, R) => { _gsHiss(c, o, t, { type: 'highpass', f: 2400 + R() * 600, q: .6, a: .004, d: .05, peak: .06 }); _gsHiss(c, o, t + .05, { f: 700, q: .8, a: .002, d: .03, peak: .07 }); };
 /* The regulars: [who, where you stand to talk to them, the words, what they say by day, and what they say after the fifth]. */
-const VTV_SAID = new Map(), _vnHour = () => { try { const p = Clock.parts(_gdNow()); return p.h + p.mi / 60; } catch (e) { return 12; } };
+const VTV_SAID = new Map(), _vnHour = () => gardenHour();
 const VTV_TALK = [
   ['len', -4.5, -5.35, 'Talk to Len', ['Len lifts the mug an inch. “This is medicinal.” He does not say for what.', '“I gave it up for a month once. Longest afternoon of my life.”', '“My wife says it is me or the drink. I said, can I think about it here?”'],
     ['Len is asleep, or being very careful. “Not my round,” he says, to nobody.', '“I had a boat,” says Len. “Did I say? I had a boat.” He has said.', '“Do not write that down,” says Len. You were not writing.']],

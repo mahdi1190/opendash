@@ -70,7 +70,7 @@ if (typeof gardenKeepsakeSvg === 'function') {
 }
 /* ---------- paying ---------- */
 function _gdfG() { try { return _gdG(); } catch (e) { return null; } }
-function _gdfToday() { try { return _gdToday(); } catch (e) { return ''; } }
+function _gdfToday() { try { return gardenDay(); } catch (e) { return ''; } }
 /** A daily find at a place: once a day by its key, in any garden (the same key at home and at a friend's). Coins and xp. */
 function _gdfPayDay(key, c, x) {
   const g = _gdfG(); if (!g || !g.led) return false;

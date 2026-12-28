@@ -14,7 +14,7 @@
 const _ride = { rides: new Map(), on: null, ct: 0, cv: null, wire: '', near: null, hud: null, hudT: 0, seat: {}, st: {}, t: 0, aside: 0, first: false };
 /** Everybody's seconds: the garden's shared clock, made even (a late word never makes a train jump). */
 function gardenRideClock() {
-  const now = performance.now(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; let raw = Date.now() / 1000; if (now - (_ride.askT || -1e4) > 200) { _ride.askT = now; let r = 0; try { const a = _gfgClock(); r = _gfgCk.rate; if (r) _ride.off = a / 1000 - now / 1000; } catch (e) { r = 0; } _ride.rate = r; } if (_ride.rate) raw = now / 1000 + _ride.off;   // (a clock that stands still, for less movement, is no clock for a train: then the time of day)
+  const now = performance.now(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; const raw = gardenSeconds();   // (the garden's own clock: the host's on a visit, 94-garden-live-8co.js)
   const dt = Math.max(0, (now - _ride.ct) / 1000); _ride.ct = now; if (_ride.cv == null || dt > 5) return (_ride.cv = raw); _ride.cv += dt; const e = raw - _ride.cv; if (Math.abs(e) > 3) _ride.cv = raw; else _ride.cv += Math.max(-dt * .04, Math.min(dt * .04, e)); return _ride.cv;
 }
 function gardenRideAdd(R) { R.lag = R.lag || Array(R.cars).fill(0); R.hold = Array(R.cars).fill(1); R.seats = R.parts.reduce((a, p) => { p.from = a; return a + p.n; }, 0); _ride.rides.set(R.id, R); return R; }

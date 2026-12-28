@@ -128,7 +128,8 @@ function gardenVisitModel() {
   const s = _gdvSnap(); if (!s) return null;
   const now = _gdNow(), key = [_gdv.fid, _gdv.rev, _gd.rev, Math.floor(now / 60000), gardenFun()].join('|');
   if (_gdv.memo && _gdv.memoKey === key) return _gdv.memo;
-  const today = _gdToday(), season = s.season, tod = _gdTod(now, season, s), rain = { now: s.wx === 1, snow: s.wx === 2, last: s.wx === 1 ? now : 0, label: s.wx === 2 ? 'Snow' : s.wx === 1 ? 'Rain' : '' };   // snow shares their sky without becoming a rain watering bonus
+  const today = gardenDay(), season = s.season, tod = _gdTod(now, season, s), sk = coSky(), wx = sk ? sk.wx : s.wx || 0, rain = { now: wx === 1, snow: wx === 2, last: wx === 1 ? now : 0, label: wx === 2 ? 'Snow' : wx === 1 ? 'Rain' : '' };   // (coSky: the sky over their garden this minute; the snapshot's is as old as your visit)
+     // snow shares their sky without becoming a rain watering bonus
   // (a friend on an older version has no lake or woods in their areas: the lake is always there, the woods from level 4)
   const landOf = gardenLandsOfSnap(s), areas = landOf.areas; if (!areas.includes('lake')) areas.push('lake'); if (s.lv >= 4 && !areas.includes('woods')) areas.push('woods');
   gardenLandSet(landOf.land);
@@ -166,7 +167,7 @@ function gardenVisitModel() {
       no: { plant: _gdvHow('plant') ? '' : _gdvWhyNot('plant'), decor: _gdvHow('place') ? '' : _gdvWhyNot('place') } } };
   m.visitors = _gdVisitorsNow(m);
   // their vale's snow: their calendar in their hours, their real spell (94-garden-1core.js gardenSnowVisit); it falls on your screen as on theirs
-  try { const sn = typeof gardenSnowVisit === 'function' ? gardenSnowVisit(s, now) : null; if (sn) { Object.defineProperty(m, 'snow', { value: sn, enumerable: false, configurable: true, writable: true }); if (sn.falling > 0) { rain.snow = true; rain.label = 'Snow'; } } } catch (e) { /* their sky as they sent it */ }
+  try { const sn = typeof gardenSnowVisit === 'function' ? gardenSnowVisit(s, now) : null; if (sn) { if (sk) { sn.falling = sk.falling; sn.lying = sk.lying; } Object.defineProperty(m, 'snow', { value: sn, enumerable: false, configurable: true, writable: true }); if (sn.falling > 0) { rain.snow = true; rain.label = 'Snow'; } } } catch (e) { /* their sky as they sent it */ }
   _gdv.memo = m; _gdv.memoKey = key;
   return m;
 }

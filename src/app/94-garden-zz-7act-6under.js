@@ -66,7 +66,7 @@ function gardenUnderPlay() {
 }
 
 /* ---------- what one is told, and gets ---------- */
-const _undDay = (n, salt) => gardenHash(_gdToday() + '|' + (salt || '')) % n;
+const _undDay = (n, salt) => gardenHash(gardenDay() + '|' + (salt || '')) % n;
 const _undSay = (t, o) => { try { gardenToast(t, o); } catch (e) { /* quiet */ } };
 const UND_LINES = Object.freeze({
   'tomb-effigy': ['“Here lies the first Warden, who shut the lower gate and was thanked for it.”', '“A bridge builder. She asked to be put where she could hear the water.”', '“Two names, one figure. The town never explained it.”'],

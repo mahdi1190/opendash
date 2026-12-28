@@ -1,0 +1,147 @@
+/* ============================================================
+   ONE WORLD FOR TWO (team SYNC-WORLD, Fleetwater 4.1; docs/dev/GARDEN_TOGETHER.md section 30). While two friends are linked the host's
+   garden IS the world for both. Three things everybody can use:
+
+   1. THE CLOCK. A visitor's _gdNow() is the host's (measured there and back, _ow.skew). gardenParts(), gardenHour(), gardenDay() are the
+      time in the garden you stand in: the host's zone on a visit. Use them for anything both can see; _gdToday() stays your own day.
+   2. CHANCE. coRand(key, slot) is a number from 0 to 1, the same on every screen; coSlot(key, seconds) says which slot of the clock a thing
+      is in and how far along. A thing nobody decides (a crow, a flicker) is worked out from these, so nobody needs telling.
+   3. THE STATE OF A THING. coOn(system, { ok, on }) once, then coSet('door.12', 1, { v, ttl }) and coGet('door.12'). The one who does it sees it
+      at once; the host's page checks it (ok) and tells everyone; whoever comes later is told all of it. Alone it works the same, on your own.
+      coWorld(system, { list, give }) is the same for what is kept in a save (dug, lifted, taken): `list` reads the host's own save for a visitor
+      who comes in; `give(key, row)` writes it in the save of the OTHER one too, so both keep it. Nobody ever loses anything by a visit.
+   ============================================================ */
+const _ow = { skew: 0, aim: 0, known: false, S: [], ckAt: 0, ckN: 0, own: new Map(), v: new Map(), sys: new Map(), out: [], outT: 0, said: new Set(), role: '', gen: '', hiAt: 0, hiN: 0, ready: false, wait: new Map(), sky: '', skyAt: 0 };
+const CO_SKEW_MAX = 15 * 60000, CO_ROWS = 2400;
+const _owRole = () => typeof _gll === 'undefined' ? '' : _gll.role === 'visit' && typeof _glvLive === 'function' && _glvLive() ? 'guest' : _gll.role === 'host' && typeof _glh !== 'undefined' && _glh.on && _glhAnyone() ? 'host' : '';
+/** Are two of you in one world just now? */
+function coLinked() { return !!_ow.role; }
+const _owAway = () => typeof _gdv !== 'undefined' && _gdv.on;
+const _owMap = () => _owAway() ? _ow.v : _ow.own;
+
+/* ---------- the clock ---------- */
+/** The time in the garden you stand in: { iso, h (with its part), hh, mi, s, day (Sunday 0), at }. */
+function gardenParts(ms) {
+  const now = ms == null ? _gdNow() : ms, s = _owAway() ? _gdvSnap() : null;
+  if (s && Number.isFinite(s.tz)) { const d = new Date(now + s.tz * 60000), hh = d.getUTCHours(), mi = d.getUTCMinutes(), sc = d.getUTCSeconds(); return { iso: d.toISOString().slice(0, 10), h: hh + mi / 60 + sc / 3600, hh, mi, s: sc, day: d.getUTCDay(), at: now }; }   // clock-ok: their local hour, by their offset
+  try { const p = Clock.parts(now); return { iso: p.iso, h: p.h + p.mi / 60 + (Number(p.s) || 0) / 3600, hh: p.h, mi: p.mi, s: Number(p.s) || 0, day: new Date(p.iso + 'T12:00:00Z').getUTCDay(), at: now }; }   // clock-ok: weekday maths
+  catch (e) { const d = new Date(now); return { iso: d.toISOString().slice(0, 10), h: d.getHours() + d.getMinutes() / 60, hh: d.getHours(), mi: d.getMinutes(), s: d.getSeconds(), day: d.getDay(), at: now }; }   // clock-ok: Node fallback
+}
+const gardenHour = () => gardenParts().h, gardenDay = () => gardenParts().iso;
+/** The garden's clock in seconds, running evenly from picture to picture: every sway, wave and cloud goes by it. */
+let _owOff = null, _owOffAt = 0;
+function gardenSeconds() {
+  const p = performance.now() / 1000, w = _gdNow() / 1000; if (_owOff == null) { _owOff = w - p; _owOffAt = p; return w; }
+  const dt = Math.min(1, Math.max(0, p - _owOffAt)), e = w - p - _owOff; _owOffAt = p; if (Math.abs(e) > .6) _owOff += e; else _owOff += Math.max(-dt * .05, Math.min(dt * .05, e)); return p + _owOff;
+}
+function _owClockIn(n, host) {
+  const t1 = Date.now(), t0 = _ow.ckN && _ow.ckT && n === _ow.ckN ? _ow.ckT : 0; if (!t0) return; _ow.ckT = 0;   // clock-ok: measuring the two clocks
+  const rtt = t1 - t0; if (rtt < 0 || rtt > 6000) return; _ow.S.push({ rtt, off: host - (t0 + t1) / 2 }); if (_ow.S.length > 9) _ow.S.shift();
+  const b = _ow.S.reduce((a, q) => q.rtt < a.rtt ? q : a); _ow.aim = Math.max(-CO_SKEW_MAX, Math.min(CO_SKEW_MAX, b.off)); _ow.rtt = b.rtt;
+  if (!_ow.known || Math.abs(_ow.aim - _ow.skew) > 1500) { const d = _ow.aim - _ow.skew; _ow.skew = _ow.aim; _ow.known = true; for (const r of _ow.v.values()) { if (r.till) r.till += d; r.at += d; } }
+}
+
+/* ---------- chance, the same for both ---------- */
+function coRand(key, slot) { let h = gardenHash(key + '|' + (slot == null ? '' : slot)); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; }
+/** Which slot of `len` seconds a thing is in: { i, k (0 to 1 through it), t (seconds into it) }. Each key has its own beginning, so they never all turn at once. */
+function coSlot(key, len, at) { const t = (at == null ? gardenSeconds() : at) / len + coRand(key, 'slot'), i = Math.floor(t); return { i, k: t - i, t: (t - i) * len }; }
+
+/* ---------- the state of a thing ---------- */
+const _owSys = (k) => k.slice(0, k.indexOf('.')), _owNowMs = () => _gdNow();
+function _owLive(r) { return !!r && !(r.till && r.till < _owNowMs()); }
+/** { n, v, w } or null. */
+function coGet(k) { const r = _owMap().get(k); return _owLive(r) ? r : null; }
+function coNum(k, or) { const r = coGet(k); return r ? r.n : or === undefined ? 0 : or; }
+/** Every row of a system that holds: [[thing, row], ...]. */
+function coAll(sys) { const L = [], p = sys + '.'; for (const [k, r] of _owMap()) if (k.startsWith(p) && _owLive(r)) L.push([k.slice(p.length), r]); return L; }
+/** What a system does with its rows: ok(thing, row, slot) may refuse a friend's; on(thing, row or null, mine) runs when one changes. */
+function coOn(sys, o) { _ow.sys.set(sys, Object.assign(_ow.sys.get(sys) || {}, o || {})); }
+function coWorld(sys, o) { coOn(sys, Object.assign({ world: true }, o)); }
+function _owTellOn(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.on) try { S.on(k.slice(k.indexOf('.') + 1), r, mine); } catch (e) { console.error('[one world] ' + k, e); } }
+function _owGive(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.world && S.give && !mine) try { S.give(k.slice(k.indexOf('.') + 1), r); } catch (e) { console.error('[one world] ' + k, e); } }
+function _owPut(M, k, n, v, ttl, w) { if (!M.has(k) && M.size >= CO_ROWS) { let old = null; for (const [q, r] of M) { if (!_owLive(r)) { old = q; break; } if (old == null && r.till) old = q; } M.delete(old == null ? M.keys().next().value : old); } const r = { n, v: v || '', till: ttl ? _owNowMs() + ttl * 1000 : 0, w: w || 0, at: _owNowMs() }; M.set(k, r); return r; }
+const _owRow = (k, r) => { const q = { o: 'row', k, n: r.n, w: r.w || 0 }; if (r.v) q.v = r.v; if (r.till) q.t = Math.max(1, Math.min(864000, Math.ceil((r.till - _owNowMs()) / 1000))); return q; };
+/** Say how a thing is. o: { v, ttl (seconds) }. It is so at once here; friends see it a moment later. */
+function coSet(k, n, o) {
+  if (!_OW_KEY.test(k)) return null; const v = o && o.v != null ? String(o.v) : '', ttl = o && o.ttl ? Math.max(1, Math.min(864000, Math.round(o.ttl))) : 0; n = Math.round(Number(n) || 0); if (!_OW_V.test(v)) return null;
+  const M = _owMap(), was = M.get(k); if (_owLive(was) && was.n === n && was.v === v && !ttl && !was.till) return was; const r = _owPut(M, k, n, v, ttl, _owAway() && typeof _glv !== 'undefined' ? _glv.w || 0 : 0);
+  if (_ow.role === 'guest') { const q = { o: 'set', k, n }; if (v) q.v = v; if (ttl) q.t = ttl; _ow.wait.set(k, { at: performance.now(), q, tries: 0 }); _owSend(q); } else if (_ow.role === 'host') _owSend(_owRow(k, r));
+  _owTellOn(k, r, true); return r;
+}
+function coDel(k) { const M = _owMap(); if (!M.delete(k)) return; if (_ow.role) _owSend({ o: 'del', k }); _owTellOn(k, null, true); }
+/** Has this been taken, dug, lifted...? In your own garden `mine` (your save) answers; on a visit the host's word does. */
+function coTaken(sys, thing, mine) { if (_owAway() && _ow.ready) return !!coGet(sys + '.' + thing); return typeof mine === 'function' ? !!mine() : !!mine; }
+
+/* ---------- to and fro ---------- */
+function _owSend(op) { _ow.out.push(op); if (!_ow.outT) _ow.outT = setTimeout(_owFlush, 45); }
+function _owBody(L, send) { for (let i = 0; i < L.length;) { const ops = []; let n = 60; while (i < L.length && ops.length < GCO2_OPS_MAX) { const l = JSON.stringify(L[i]).length + 1; if (ops.length && n + l > 3500) break; n += l; ops.push(L[i++]); } send({ ops }); } }
+function _owFlush() {
+  _ow.outT = 0; const M = new Map(); for (const q of _ow.out) M.set(q.k ? q.o === 'del' || q.o === 'row' || q.o === 'set' ? 'r' + q.k : q.k : q.o + (q.n || ''), q); _ow.out = []; const L = [...M.values()].filter(q => coOpClean(q, _ow.role === 'guest')); if (!L.length) return;   // (only the last word about a thing)
+  if (_ow.role === 'guest') _owBody(L, (b) => _glvSend('co', b)); else if (_ow.role === 'host') _owBody(L, (b) => _glhSend('all', 'co', b));
+}
+/** Everything as it is, for somebody who has just come in. */
+function _owAllFor() {
+  const M = new Map(); for (const [s, S] of _ow.sys) if (S.world && S.list) try { for (const [k, n, v] of S.list() || []) { const q = coOpClean({ o: 'row', k: s + '.' + k, n: Math.round(n) || 0, v: v || undefined, w: 0 }, false); if (q) M.set(q.k, q); } } catch (e) { console.error('[one world] ' + s, e); }
+  for (const [k, r] of _ow.own) if (_owLive(r)) M.set(k, _owRow(k, r)); return [...M.values()].slice(-CO_ROWS);
+}
+function _owHostIn(ev) {
+  for (const raw of ev.ops || []) {
+    const q = coOpClean(raw, true); if (!q) continue;
+    if (q.o === 'ck') { _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }] }); continue; }
+    if (q.o === 'hi') { _owSkySay(true); _owBody([{ o: 'fresh' }].concat(_owAllFor(), [{ o: 'ready' }]), (b) => _glhSend(ev.f, 'co', b)); continue; }
+    const S = _ow.sys.get(_owSys(q.k)), had = _ow.own.get(q.k); let ok = !!S && !S.mine; if (ok && q.o === 'set' && S.ok) try { ok = S.ok(q.k.slice(q.k.indexOf('.') + 1), q, ev.w) !== false; } catch (e) { ok = false; }
+    if (!ok) { _glhSend(ev.f, 'co', { ops: [_owLive(had) ? _owRow(q.k, had) : { o: 'del', k: q.k }] }); continue; }
+    if (q.o === 'del') { _ow.own.delete(q.k); _owSend({ o: 'del', k: q.k }); _owTellOn(q.k, null, false); continue; }
+    const r = _owPut(_ow.own, q.k, q.n, q.v, q.t, ev.w); _owSend(_owRow(q.k, r)); _owGive(q.k, r, false); _owTellOn(q.k, r, false);
+  }
+}
+function _owGuestIn(ev) {
+  for (const raw of ev.ops || []) {
+    const q = coOpClean(raw, false); if (!q) continue;
+    if (q.o === 'ck') { _owClockIn(q.n, Number(q.v)); continue; }
+    if (q.o === 'fresh') { _ow.v.clear(); _ow.ready = false; continue; }
+    if (q.o === 'ready') { _ow.ready = true; for (const [s, S] of _ow.sys) if (S.ready) try { S.ready(); } catch (e) { console.error('[one world] ' + s, e); } continue; }
+    const mine = _ow.wait.has(q.k); _ow.wait.delete(q.k);
+    if (q.o === 'del') { if (_ow.v.delete(q.k)) _owTellOn(q.k, null, false); continue; }
+    const was = _ow.v.get(q.k), same = _owLive(was) && was.n === q.n && was.v === (q.v || ''), r = _owPut(_ow.v, q.k, q.n, q.v, q.t, q.w); if (same && mine) continue; if (_ow.ready && q.w !== _glv.w) _owGive(q.k, r, false); if (!same) _owTellOn(q.k, r, false);
+  }
+}
+
+/* ---------- the sky both stand under ---------- */
+const _owV = () => typeof window !== 'undefined' && window.Vale3D && window.Vale3D.U ? window.Vale3D : null;
+/** The host's sky, whole: rain or snow now, how deep the puddles and the snow are, how long since it changed. */
+function _owSkySay(now) {
+  if (_owAway()) return; let v = ''; try { const m = gardenModel(), r = m && m.rain || {}, sn = typeof gardenSnowNow === 'function' ? gardenSnowNow() : null, V = _owV(), U = V && V.U, c = (x) => Math.round(Math.max(0, Math.min(1, Number(x) || 0)) * 100); v = [r.snow ? 2 : r.now ? 1 : 0, c(U && U.uPud && U.uPud.value), c(U && U.uWet && U.uWet.value), c(sn && sn.falling), c(sn && sn.lying), U && U.uTrod ? c(U.uTrod.value) : 100].join(','); } catch (e) { return; }
+  const kind = v.split(',')[0] + '|' + v.split(',')[3] + '|' + v.split(',')[4], t = performance.now(); if (!now && kind === _ow.sky && t - _ow.skyAt < 20000) return; _ow.sky = kind; _ow.skyAt = t; coSet('sky.w', 0, { v });
+}
+/** { wx, pud, wet, falling, lying, trod } of the friend's garden you stand in, or null. */
+function coSky() { const r = _owAway() ? coGet('sky.w') : null; if (!r) return null; if (r.sk) return r.sk; const a = r.v.split(',').map(Number); if (a.length < 6 || a.some(x => !Number.isFinite(x))) return null; return (r.sk = { wx: a[0], pud: a[1] / 100, wet: a[2] / 100, falling: a[3] / 100, lying: a[4] / 100, trod: a[5] / 100, at: r.at }); }
+coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function') _gdvTouch(); } });
+
+/* ---------- its beat ---------- */
+function _owTick() {
+  const role = _owRole(), gen = role === 'guest' ? [_glv.fid, _glv.boot, _glv.gen].join('|') : role, now = performance.now();
+  if (gen !== _ow.gen) {
+    const was = _ow.role; _ow.gen = gen; _ow.role = role; _ow.out = []; _ow.wait.clear(); _ow.ready = false; _ow.hiAt = -1e9; _ow.hiN = 0; _ow.S = []; _ow.ckAt = -1e9; _ow.ckT = 0; if (role === 'guest' || was === 'guest') _ow.v.clear(); if (role !== 'guest') { _ow.known = false; _ow.skew = _ow.aim = 0; }
+    for (const [s, S] of _ow.sys) if (S.link) try { S.link(role); } catch (e) { console.error('[one world] ' + s, e); }
+  }
+  if (!_owAway() && !role && _ow.skew) _ow.skew = _ow.aim = 0;
+  if (role === 'guest') {
+    if (!_ow.ready && now - _ow.hiAt > (_ow.hiN < 4 ? 3000 : 15000)) { _ow.hiAt = now; _ow.hiN++; _owSend({ o: 'hi' }); }
+    if (now - _ow.ckAt > (_ow.S.length < 6 ? 900 : 20000)) { _ow.ckAt = now; _ow.ckN = (_ow.ckN + 1) % 1e9; _ow.ckT = Date.now(); _glvSend('co', { ops: [{ o: 'ck', n: _ow.ckN }] }); }   // clock-ok: measuring the two clocks
+    for (const [k, w] of _ow.wait) if (now - w.at > 4000) { w.at = now; if (++w.tries > 3) _ow.wait.delete(k); else _owSend(w.q); }
+    const d = _ow.aim - _ow.skew; if (d) _ow.skew += Math.max(-8, Math.min(8, d));
+  }
+  if (role === 'host') _owSkySay(false);
+  if ((_ow.sweep = (_ow.sweep || 0) + 1) % 80 === 0) for (const M of [_ow.own, _ow.v]) for (const [k, r] of M) if (!_owLive(r)) { M.delete(k); if (M === _owMap()) _owTellOn(k, null, false); }
+}
+{
+  let on = false; const start = () => {
+    if (on || typeof _glhEvent !== 'function' || typeof _glvEvent !== 'function') return; on = true;
+    /* eslint-disable no-func-assign */
+    { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'co') { _owHostIn(ev); return; } return f.apply(this, arguments); }; }
+    { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'co') { _owGuestIn(ev); return; } return f.apply(this, arguments); }; }
+    /* eslint-enable no-func-assign */
+    setInterval(() => { if (typeof _gw !== 'undefined' && _gw.on) { try { _owTick(); } catch (e) { if (!_ow.err) { _ow.err = 1; console.error('[one world]', e); } } } }, 250);
+  }; if (typeof document !== 'undefined') setTimeout(start, 0);
+}
