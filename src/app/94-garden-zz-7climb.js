@@ -102,7 +102,7 @@ function _clLip(C, s) {
   } return 0;
 }
 /** Nothing between a and b: the hips can go that way. */
-function _clSee(a, b) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z); return l < .02 || !_clW().ray(a[0], a[1], a[2], x / l, y / l, z / l, l); }
+function _clSee(a, b) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z); return !(l >= .02 && l < 99) || !_clW().ray(a[0], a[1], a[2], x / l, y / l, z / l, l); }
 /** The way up over the edge to where S says: out past the eaves (k of them) first. False when something is in the way of it. */
 function _clOver(C, S, k, nx, nz) {
   const p = C.p, W = _clW(), m = [p[0] + nx * (k + .2), 0, p[2] + nz * (k + .2)], hi = S.h + .55; if (!_clSee(C.h, [m[0], Math.max(C.h[1], S.h - .95), m[2]]) || !_clSee([m[0], Math.max(C.h[1], S.h - .95), m[2]], [m[0], hi, m[2]]) || !_clSee([m[0], hi, m[2]], [S.x, hi, S.y * .8])) return false;
