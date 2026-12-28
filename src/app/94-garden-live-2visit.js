@@ -94,9 +94,8 @@ function _glvGreetAgain() {
 }
 /** Where I stand and what I am doing, said whole: to a page that is new, or one that missed some of it. gone: how long (ms) nothing got through. */
 function _glvTellMe(gone) {
-  try { if (typeof _gad !== 'undefined') _gad.sig = ''; if (typeof _gly !== 'undefined') _gly.atAt = 0; if (typeof _ptw !== 'undefined' && _ptw.pets) for (const P of _ptw.pets) if (P.lf) P.lf.force = true;
+  try { if (typeof _gad !== 'undefined') _gad.sig = ''; if (typeof _gly !== 'undefined') _gly.atAt = 0; if (typeof _ptw !== 'undefined' && _ptw.pets) for (const P of _ptw.pets) if (P.lf) P.lf.force = true; _gllLastSay(_gll.last, (b) => _glvSend('fx', b));
     if (typeof _gw === 'undefined' || !_gw.on || typeof _gsea !== 'undefined' && _gsea.me) return; if (gone > 5000 && !gardenFloorOn() && _gw.px < GARDEN_ROOM_X) coSet('at.' + _glv.w, Date.now() % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 });   /* clock-ok: only unique. (far from where they last saw me: I am there, I do not slide there) */ _glvGoSend(_gw.px, _gw.py);
-    _gllLastSay(_gll.last, (b) => _glvSend('fx', b));
   } catch (e) { console.error('[garden-live] again', e); }
 }
 /** The connection is back: what was said meanwhile is lost for both, so everything is asked for and told again. Nothing on the screen is cleared for it. */
@@ -118,7 +117,7 @@ function _glvTake(d) {
   const back = _glv.offAt && !_glvOff() ? Date.now() - _glv.offAt : 0; if (!_glvOff()) _glv.offAt = 0;   // clock-ok: as above
   if (_glv.here && _glv.state !== 'live' && !hold) { _glv.here = false; if (typeof _gltLost === 'function') _gltLost(); _glvPeopleOut(); _glv.snap = null; _gll.by.clear(); _glv.pending.clear(); _glv.doQ.length = 0; if (typeof _gsvPaint === 'function') _gsvPaint(); }
   if (_glv.state === 'live') _glv.here = true;
-  if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) _glvSend('me', _glvLook()); if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
+  if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) { _glvSend('me', _glvLook()); _glvTellMe(0); } if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
   if (back) _glvBack(back); else if (unseen && _glv.state === 'live' && _glv.seen) { _glvGreetAgain(); _glvTellMe(0); }
