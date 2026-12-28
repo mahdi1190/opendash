@@ -659,6 +659,8 @@ function _gardenModel(nowArg) {
   return m;
 }
 /** The garden you are standing in: your own, or on a visit your friend's (94-garden-visit-0world.js). Your wallet, the shop and your own rewards always go by gardenModel(): they are yours wherever you stand. */
+/** The season here and now: the garden's own (a friend's garden has theirs). */
+function gardenSeasonNow() { const m = gardenHere(); return m && m.season || gardenSeasonOf(_gdToday(), false); }
 function gardenHere(nowArg) { const v = typeof gardenVisitModel === 'function' ? gardenVisitModel() : null; return v || gardenModel(nowArg); }
 function gardenPlantById(m, uid) { return m.plants.find(p => p.uid === uid) || null; }
 function gardenDecorById(m, uid) { return m.decor.find(d => d.uid === uid) || null; }
