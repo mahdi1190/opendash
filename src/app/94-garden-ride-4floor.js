@@ -49,7 +49,7 @@ function gardenFloorMove(dx, dy) {
   const F = O.R.floor[O.part], g = _fl.g, c = Math.cos(g.yaw), s = Math.sin(g.yaw), wz = dy * RIDE_ZS, lx = dx * c - wz * s, lz = dx * s + wz * c, n = Math.max(1, Math.ceil(Math.hypot(lx, lz) / .06)), H = _flHop(), open = !F.ok || F.ok(O.R, O.car, _rideT(O.R, O.car)); let moved = false;
   for (let i = 0; i < n; i++) {
     const x0 = O.lx, z0 = O.lz, x = x0 + lx / n, z = z0 + lz / n, r0 = _flRect(F, x0, z0, .02), high = H ? H.z - _fl.y : 0; const r = _flRect(F, x, z); if (r) { O.lx = x; O.lz = z; O.ry = r[4]; O.over = false; moved = true; continue; }
-    const q = r0 && r0[5] || {}; let off = open && q.gate && (q.gate[0] ? (x - (q.gate[0] > 0 ? r0[1] : r0[0])) * q.gate[0] > 0 && z >= r0[2] && z <= r0[3] : (z - (q.gate[1] > 0 ? r0[3] : r0[2])) * q.gate[1] > 0 && x >= r0[0] && x <= r0[1]);
+    const q = r0 && r0[5] || {}; let off = open && q.gate && (q.gate[0] ? (x - (q.gate[0] > 0 ? r0[1] : r0[0])) * q.gate[0] > 0 : (z - (q.gate[1] > 0 ? r0[3] : r0[2])) * q.gate[1] > 0);
     if (!off && H && (O.over || q.open && high > .28)) { O.over = true; if (Math.abs(x) < F.hull[0] + .16 && Math.abs(z) < F.hull[1] + .16) { O.lx = x; O.lz = z; moved = true; continue; } off = true; }
     if (off) { const w = _flWorld(g, x, 0, z, _flQ), to = _flGround(w.x, w.z); if (to) { _flLeave(to.x, to.y * RIDE_ZS); return true; } }
     const rx = _flRect(F, x, z0), rz = _flRect(F, x0, z); if (rx && Math.abs(lx) > 1e-6) { O.lx = x; O.ry = rx[4]; moved = moved || Math.abs(lx / n) > .002; } else if (rz && Math.abs(lz) > 1e-6) { O.lz = z; O.ry = rz[4]; moved = moved || Math.abs(lz / n) > .002; }
@@ -59,8 +59,16 @@ function gardenFloorMove(dx, dy) {
 }
 /** Where you are on it, in the world, with the floor as it is in this picture. */
 function _flStand() { const O = _fl.on, w = _flWorld(_fl.g, O.lx, O.ry, O.lz, _flP); O.x = _gw.px = w.x; O.z = w.z; _gw.py = w.z / RIDE_ZS; _fl.y = w.y; }
+/** Past its side altogether: off it. */
+function _flOut(O) { const h = O.R.floor[O.part].hull; if (Math.abs(O.lx) < h[0] + .15 && Math.abs(O.lz) < h[1] + .15) return false; const w = _flWorld(_fl.g, O.lx, 0, O.lz, _flQ), to = _flGround(w.x, w.z); if (!to) { _flLand(O, true); return false; } _flLeave(to.x, to.y * RIDE_ZS); return true; }
 /** Come down on its rim out of a jump: back on the boards (whoever goes past the rim is off it before this). */
-function _flLand(O) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz); O.over = false; if (Math.hypot(f[0] - O.lx, f[1] - O.lz) > .01) { O.lx += (f[0] - O.lx) * .999; O.lz += (f[1] - O.lz) * .999; O.ry = f[2][4]; } }
+function _flLand(O, again) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz); O.over = false; const ex = O.lx - f[0], ez = O.lz - f[1], l = Math.hypot(ex, ez), h = O.R.floor[O.part].hull; if (l > .17 && !again) { if (Math.abs(ex) > Math.abs(ez)) O.lx = Math.sign(ex) * (h[0] + .16); else O.lz = Math.sign(ez) * (h[1] + .16); O.over = true; return; } if (l > .01) { O.lx += (f[0] - O.lx) * .999; O.lz += (f[1] - O.lz) * .999; O.ry = f[2][4]; } }
+/** Pressing against its side while it stands: along it to the nearest steps, as you would go yourself. */
+function _flTo(N, F, f, t, st) {
+  if (F.ok && !F.ok(N.R, N.car, _rideT(N.R, N.car)) || Math.abs(N.R.state(N.car, _rideT(N.R, N.car), _fl.sq || (_fl.sq = {})).v || 0) > 1.5) return; const side = Math.abs(t.x) > Math.abs(f.x) - .05 && Math.abs(f.x) >= F.hull[0]; let b = null, bd = 2.6;
+  for (const r of F.rects) { const g = r[5] && r[5].gate; if (!g || (side ? g[0] * f.x <= 0 : g[1] * f.z <= 0)) continue; const m = side ? (r[2] + r[3]) / 2 - f.z : (r[0] + r[1]) / 2 - f.x; if (Math.abs(m) < bd) { bd = Math.abs(m); b = m; } }
+  if (b != null) { const go = Math.sign(b) * Math.min(Math.abs(b), st); if (side) t.z = f.z + go; else t.x = f.x + go; }
+}
 /** From the ground: on to it by a gate or out of the air, never into its side. */
 function _flFrom(dx, dy) {
   if (_fl.busy || _ride.on) return null; const x0 = _gw.px, z0 = _gw.py * RIDE_ZS; let x = x0 + dx, z = z0 + dy * RIDE_ZS, bent = false, feet = null; const H = _flHop();
@@ -68,7 +76,7 @@ function _flFrom(dx, dy) {
     const F = N.R.floor[N.part], t = _flLocal(N.g, x, z, {}); if (Math.abs(t.x) > F.hull[0] + .5 || Math.abs(t.z) > F.hull[1] + .5) continue; if (feet == null) feet = _flFeet(); const r = _flRect(F, t.x, t.z);
     if (r) { const y = _flWorld(N.g, t.x, r[4], t.z, _flQ).y; if (r[5] && r[5].gate && (!F.ok || F.ok(N.R, N.car, _rideT(N.R, N.car))) && y - feet < .66 && y - feet > -1.3 || H && (r[5] && (r[5].open || r[5].gate)) && feet > y - .15) { gardenFloorGet(N.R, N.car, N.part, t.x, t.z); return true; } }
     const mx = F.hull[0] + .13, mz = F.hull[1] + .13; if (Math.abs(t.x) >= mx || Math.abs(t.z) >= mz || feet > N.g.y + F.top || feet < N.g.y - 1.1) continue; const f = _flLocal(N.g, x0, z0, _flQ); if (Math.abs(f.x) < mx - .02 && Math.abs(f.z) < mz - .02) continue;   // (it has come over where you stood: you are put aside, _rideAside)
-    if (Math.abs(f.x) >= mx - .02 && !(Math.abs(f.z) >= mz - .02 && Math.abs(f.z) - mz > Math.abs(f.x) - mx)) t.x = Math.sign(f.x) * (mx + .002); else t.z = Math.sign(f.z) * (mz + .002); const w = _flWorld(Object.assign({}, N.g, { pitch: 0 }), t.x, 0, t.z, _flP); x = w.x; z = w.z; bent = true;
+    if (Math.abs(f.x) >= mx - .02 && !(Math.abs(f.z) >= mz - .02 && Math.abs(f.z) - mz > Math.abs(f.x) - mx)) t.x = Math.sign(f.x) * (mx + .002); else t.z = Math.sign(f.z) * (mz + .002); _flTo(N, F, f, t, Math.hypot(dx, dy * RIDE_ZS)); const w = _flWorld(Object.assign({}, N.g, { pitch: 0 }), t.x, 0, t.z, _flP); x = w.x; z = w.z; bent = true;
   }
   if (!bent) return null; _fl.busy = true; try { return Math.hypot(x - x0, z - z0) > 1e-4 && _gwMoveBy(x - x0, (z - z0) / RIDE_ZS); } finally { _fl.busy = false; }
 }
@@ -79,7 +87,7 @@ function gardenFloorCarry(dt) {
   if (O) {
     if (_ride.rides.get(O.R.id) !== O.R || (O.R.layer || 0) !== L || Math.hypot(_gw.px - O.x, _gw.py * RIDE_ZS - O.z) > .4) { _fl.on = null; _rideHud(); }   // (it is gone, or something put you elsewhere: a door, a story, a map)
     else {
-      const x = O.x, z = O.z, y = _fl.y; _fl.g = _flPose(O.R, O.car, O.part, _flG); if (O.over) { const H = _flHop(); if (!H) _flLand(O); else if (H.vz < 0) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz), ex = f[0] - O.lx, ez = f[1] - O.lz, l = Math.hypot(ex, ez), k = l > .001 ? Math.min(1, dt * 2.6 / l) : 0; O.lx += ex * k; O.lz += ez * k; } } _flStand(); dx = O.x - x; dz = O.z - z; dh = _fl.y - y; turn = Math.atan2(Math.sin(_fl.g.yaw - O.yaw), Math.cos(_fl.g.yaw - O.yaw)); O.yaw = _fl.g.yaw; O.t += dt; any = true;
+      const x = O.x, z = O.z, y = _fl.y; _fl.g = _flPose(O.R, O.car, O.part, _flG); if (O.over) { const H = _flHop(); if (!H) _flLand(O); else if (H.vz < 0) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz), ex = f[0] - O.lx, ez = f[1] - O.lz, l = Math.hypot(ex, ez), k = l > .001 ? Math.min(1, dt * 2.6 / l) * (l > .17 ? -1 : 1) /* (more than half over it: over and down, never back through its side) */ : 0; O.lx += ex * k; O.lz += ez * k; } } if (O.over && _flOut(O)) return gardenFloorCarry(dt); _flStand(); dx = O.x - x; dz = O.z - z; dh = _fl.y - y; turn = Math.atan2(Math.sin(_fl.g.yaw - O.yaw), Math.cos(_fl.g.yaw - O.yaw)); O.yaw = _fl.g.yaw; O.t += dt; any = true;
       const k = Math.min(1, wdt * 12); O.vx = (O.vx || 0) + (dx / wdt - (O.vx || 0)) * k; O.vz = (O.vz || 0) + (dz / wdt - (O.vz || 0)) * k; const H = _flHop(); if (H) { H.z += dh; H.top += dh; H.g0 += dh; H.b = Object.assign({}, H.b, { x: _gw.px, y: _gw.py, g: H.z }); }
       if (turn && typeof _gmv !== 'undefined') { const d = turn * 180 / Math.PI; if (_gmv.h != null) _gmv.h -= d; if (_gmv.want != null) _gmv.want -= d; }
       const P = _gw.path; if (P && P.length) { if (_fl.path !== P) _flWay(P); for (const q of _fl.pts || []) if (q.l) { const w = _flWorld(_fl.g, q.l[0], 0, q.l[1], _flQ); q.x = w.x; q.y = w.z / RIDE_ZS; } } else _fl.path = null;
@@ -120,9 +128,13 @@ function gardenFloorRise(O) { const R = O.R, p = _ridePart(R, O.seat), K = _ride
 
 /* ---------- the word to friends ---------- */
 /** What goes with a step (gartMoveTell): the floor you are on and where on it. */
-function gardenFloorWire() { const O = _fl.on; if (!O || _ride.on) return ''; O.sx = O.lx; O.sz = O.lz; _fl.told = true; return O.R.id + '_' + O.car + '_' + O.part + '_' + Math.round(O.lx * 100) + '_' + Math.round(O.lz * 100); }
+function gardenFloorWire() { const O = _fl.on; if (!O || _ride.on) return ''; return O.R.id + '_' + O.car + '_' + O.part + '_' + Math.round(O.lx * 100) + '_' + Math.round(O.lz * 100); }
+/** (it has gone out) */
+function gardenFloorSaid() { const O = _fl.on; if (O && !_ride.on) { O.sx = O.lx; O.sz = O.lz; _fl.told = true; } }
 /** How far you have gone since that was last said, in cells: on a floor by its own measures, and far when you have just come or gone. */
 function gardenFloorFar(world) { const O = _fl.on; if (!O || _ride.on) { if (_fl.told) { if (_ride.on) return 0; _fl.told = false; return 9; } return world; } return O.sx == null ? 9 : Math.hypot(O.lx - O.sx, O.lz - O.sz); }
+/** A friend has stood up on it: on their feet beside the seat, before their first step is heard. */
+function gardenFloorUp(A, d) { const R = _ride.rides.get(d.id); if (!R || !R.floor || A.flo) return; const p = _ridePart(R, d.seat), F = R.floor[p], K = F && _rideSeats(R.parts[p].seats); if (!K || d.car >= R.cars) return; const s = K.at(d.seat - R.parts[p].from, _rideT(R, d.car), {}), t = _flFit(F, s.x, s.z); A.flo = { R, car: d.car, part: p, lx: t[0], lz: t[1], tx: t[0], tz: t[1], v: 1, at: performance.now(), g: _flPose(R, d.car, p, {}) }; A.tx = A.ty = null; A.way = null; }
 /** A friend's step. True: it was on a floor, and is dealt with. */
 function gardenFloorHear(A, ev) {
   const m = typeof ev.fl === 'string' && /^([A-Za-z0-9-]{1,24})_(\d{1,2})_(\d)_(-?\d{1,4})_(-?\d{1,4})$/.exec(ev.fl), R = m && _ride.rides.get(m[1]); if (!R || !R.floor || +m[2] >= R.cars || !R.floor[+m[3]]) { if (A.flo) { A.flo = null; A.moving = false; } return false; }
@@ -132,6 +144,6 @@ function gardenFloorHear(A, ev) {
   A.tx = A.ty = null; A.way = null; A.drift = null; A.stationaryPosition = null; A.goLater = null; if (A.then) A.then = null; return true;
 }
 function _flFriend(A, dt) {
-  const o = A.flo; if (_ride.rides.get(o.R.id) !== o.R || A.away || A.rm) { A.flo = null; return; } if (A.rd) { A.flo = null; return; } const g = _flPose(o.R, o.car, o.part, o.g), dx = o.tx - o.lx, dz = o.tz - o.lz, d = Math.hypot(dx, dz), st = Math.min(d, Math.max(o.v, d * 4) * dt); if (d > 1e-4) { o.lx += dx / d * st; o.lz += dz / d * st; }
+  const o = A.flo; if (_ride.rides.get(o.R.id) !== o.R || A.away || A.rm) { A.flo = null; return; } if (A.rd) { A.flo = null; return; } const yaw = o.g.yaw, g = _flPose(o.R, o.car, o.part, o.g), turn = Math.atan2(Math.sin(g.yaw - yaw), Math.cos(g.yaw - yaw)); if (turn) { o.turn = (o.turn || 0) + turn; if (A.hd != null) A.hd -= turn * 180 / Math.PI; } const dx = o.tx - o.lx, dz = o.tz - o.lz, d = Math.hypot(dx, dz), st = Math.min(d, Math.max(o.v, d * 4) * dt); if (d > 1e-4) { o.lx += dx / d * st; o.lz += dz / d * st; }
   const F = o.R.floor[o.part], r = _flRect(F, o.lx, o.lz, .06), f = r || _flFit(F, o.lx, o.lz)[2]; o.ry = o.ry == null ? f[4] : o.ry + (f[4] - o.ry) * Math.min(1, dt * 14); const w = _flWorld(g, o.lx, o.ry, o.lz, _flQ); o.dx = o.wx == null ? 0 : w.x - A.x; o.dz = o.wx == null ? 0 : w.z - A.y * RIDE_ZS; const own = st / Math.max(dt, .004); o.ux = d > 1e-4 ? dx / d * st : 0; o.uz = d > 1e-4 ? dz / d * st : 0; { const c = Math.cos(g.yaw), s = Math.sin(g.yaw), sx = o.ux * c + o.uz * s, sz = -o.ux * s + o.uz * c; o.dx -= sx; o.dz -= sz; } o.wx = w.x; A.x = w.x; A.y = w.z / RIDE_ZS; o.y = w.y; const on = own > .35; if (on !== A.moving) { A.moving = on; A.key = ''; }
 }

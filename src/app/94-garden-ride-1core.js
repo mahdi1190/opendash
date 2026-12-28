@@ -169,7 +169,7 @@ function _rideSay() { const O = _ride.on; _ride.wire = O && !O.leave ? ('rd_' + 
 function gardenRideWire() { return _ride.on ? _ride.wire : ''; }
 /** (94-garden-zz-7act-3sync.js gartActDoingIn asks) Their seat, taken out of what they say they are doing. */
 function gardenRideHear(A, ev) {
-  const m = ev && ev.a === 'ride' && typeof ev.u === 'string' && /^rd_([A-Za-z0-9-]{1,24})_(\d{1,2})_(\d{1,3})_([A-Za-z0-9-]*)$/.exec(ev.u); if (!m) { if (A.rd) { A.rdOff = performance.now(); A.rd = null; } return ev; }
+  const m = ev && ev.a === 'ride' && typeof ev.u === 'string' && /^rd_([A-Za-z0-9-]{1,24})_(\d{1,2})_(\d{1,3})_([A-Za-z0-9-]*)$/.exec(ev.u); if (!m) { if (A.rd) { const d = A.rd; A.rdOff = performance.now(); A.rd = null; gardenFloorUp(A, d); } return ev; }
   const d = { id: m[1], car: +m[2], seat: +m[3], more: m[4] }; if (!A.rd || A.rd.id !== d.id || A.rd.car !== d.car || A.rd.seat !== d.seat) d.t0 = performance.now(); else d.t0 = A.rd.t0; const R = _ride.rides.get(d.id); if (R && (d.car >= R.cars || d.seat >= R.seats)) return Object.assign({}, ev, { a: undefined, u: undefined }); A.rd = d; if (R && R.own && R.own.hear) R.own.hear(d, A); return Object.assign({}, ev, { a: undefined, u: undefined });
 }
 

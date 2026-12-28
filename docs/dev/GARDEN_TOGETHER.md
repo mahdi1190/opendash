@@ -980,3 +980,13 @@ or it is silent after the host has reloaded.
 
 **Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
 names one of them, and `tahVal` has no room for a sentence.
+
+## 32. A floor that moves
+
+What carries somebody is ground that goes somewhere (`94-garden-ride-4floor.js`; the tram so far). You walk on, walk about, jump, sit and step off whenever you
+like. Your place is kept in the floor's own measures and told that way: `gl:go {fl: 'ride_car_part_x_z'}`, hundredths of a unit. The friend's page works out the
+floor's place from the same clock and puts you on it, so nobody slides or trembles on the other's screen. A page that does not know `fl` uses `x, y`.
+Sitting is still the seat in `gl:dg` (`rd_…`); when it ends the friend stands beside that seat at once, before the first step is heard.
+
+**One time for a whole picture**: `gardenPicture()`. When each part took the clock for itself, a passenger slid along the car by as much as the script took.
+A correction of the clock is made up at no more than a third more than the usual pace, never in a leap.
