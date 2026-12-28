@@ -146,10 +146,12 @@ function _glyPaint(force) {
   if (guest && _glvLive()) {
     const way = _glv.road ? 'through the relay' : 'direct';
     if (_glv.why === 'resume') { if (_glv.resumeAt && now - _glv.resumeAt > GL_SYNC.resumeSayMs) { say = 'Reconnecting…'; tone = 'is-wait'; } }   // (a brief drop is not worth a word)
+    else if (typeof _glvUnseen === 'function' && _glvUnseen()) { say = 'Reconnecting…'; tone = 'is-wait'; }   // (their page is loading again, or has not got you yet)
     else if (_gly.catching) { say = 'Catching up…'; tone = 'is-wait'; }
     else if (_gly.heard && now - _gly.heard > GL_SYNC.slowMs) { say = 'Slow connection…'; tone = 'is-wait'; btn = 'refresh'; }
     void way;   // (all is well: nothing to say. The line is only for when something is wrong)
   } else if (guest && _glv.fid && _glv.why === 'lost') { say = 'Reconnecting…'; tone = 'is-wait'; }
+  else if (host) { const off = [..._gll.actors.values()].filter(A => A.offAt && now - A.offAt > 2500); if (off.length) { say = off.length === 1 ? `Reconnecting with ${String(off[0].n || 'your friend').split(/\s+/)[0]}…` : 'Reconnecting with your friends…'; tone = 'is-wait'; } }
 
   if (_gll.role !== 'visit' && _gly.stale) { btn = 'relay'; if (!say) say = 'Your connection to friends needs a quick update'; else say += '. Your connection to friends needs a quick update'; tone = tone || 'is-wait'; }
   const sig = say + '|' + tone + '|' + btn;
@@ -200,4 +202,6 @@ function _glyTick() {
   }
   if ((hostLive || guestLive) && typeof gartActDoingTick === 'function') gartActDoingTick();   // what you are doing, when it changes (94-garden-zz-7act-3sync.js)
   _glyPaint();
+  const un = guestLive && typeof _glvUnseen === 'function' && _glvUnseen();
+  if (un !== !!_gly.unseen) { _gly.unseen = un; if (typeof _glvHud === 'function') _glvHud(); }
 }

@@ -155,11 +155,16 @@ function _owGuestIn(ev) {
 const _owV = () => typeof window !== 'undefined' && window.Vale3D && window.Vale3D.U ? window.Vale3D : null;
 /** The host's sky, whole: rain or snow now, how deep the puddles and the snow are, how long since it changed. */
 function _owSkySay(now) {
-  if (_owAway()) return; let v = ''; try { const m = gardenModel(), r = m && m.rain || {}, sn = typeof gardenSnowNow === 'function' ? gardenSnowNow() : null, V = _owV(), U = V && V.U, c = (x) => Math.round(Math.max(0, Math.min(1, Number(x) || 0)) * 100); v = [r.snow ? 2 : r.now ? 1 : 0, c(U && U.uPud && U.uPud.value), c(U && U.uWet && U.uWet.value), c(sn && sn.falling), c(sn && sn.lying), U && U.uTrod ? c(U.uTrod.value) : 100].join(','); } catch (e) { return; }
-  const kind = v.split(',')[0] + '|' + v.split(',')[3] + '|' + v.split(',')[4], t = performance.now(); if (!now && kind === _ow.sky && t - _ow.skyAt < 20000) return; _ow.sky = kind; _ow.skyAt = t; coSet('sky.w', 0, { v });
+  if (_owAway()) return; let v = ''; try { const m = gardenModel(), r = m && m.rain || {}, sn = typeof gardenSnowNow === 'function' ? gardenSnowNow() : null, V = _owV(), U = V && V.U, c = (x) => Math.round(Math.max(0, Math.min(1, Number(x) || 0)) * 100); v = [r.snow ? 2 : r.now ? 1 : 0, c(U && U.uPud && U.uPud.value), c(U && U.uWet && U.uWet.value), c(sn && sn.falling), c(sn && sn.lying), U && U.uTrod ? c(U.uTrod.value) : 100, c(gardenFog(m))].join(','); } catch (e) { return; }
+  const kind = v.split(',')[0] + '|' + v.split(',')[3] + '|' + v.split(',')[4] + '|' + v.split(',')[6], t = performance.now(); if (!now && kind === _ow.sky && t - _ow.skyAt < 20000) return; _ow.sky = kind; _ow.skyAt = t; coSet('sky.w', 0, { v });
 }
-/** { wx, pud, wet, falling, lying, trod } of the friend's garden you stand in, or null. */
-function coSky() { const r = _owAway() ? coGet('sky.w') : null; if (!r) return null; if (r.sk) return r.sk; const a = r.v.split(',').map(Number); if (a.length < 6 || a.some(x => !Number.isFinite(x))) return null; return (r.sk = { wx: a[0], pud: a[1] / 100, wet: a[2] / 100, falling: a[3] / 100, lying: a[4] / 100, trod: a[5] / 100, at: r.at }); }
+/** How thick the fog is, 0 to 1: the live weather's fog or mist, or a damp or cold dawn (the same rule the stories go by). In a friend's garden: theirs. */
+function gardenFog(m) {
+  const sk = coSky(); if (sk) return sk.fog; let c = ''; try { const w = typeof _gdWeather === 'function' ? _gdWeather() : null; c = w && w.current && w.current.cond || ''; } catch (e) { /* no weather */ }
+  return c === 'fog' ? 1 : c === 'mist' ? .65 : typeof wdTaleFog === 'function' && wdTaleFog(m) ? .5 : typeof gardenEventOn === 'function' && gardenEventOn('fog') && !(m && m.rain && m.rain.snow) ? .8 : 0;
+}
+/** { wx, pud, wet, falling, lying, trod, fog } of the friend's garden you stand in, or null. */
+function coSky() { const r = _owAway() ? coGet('sky.w') : null; if (!r) return null; if (r.sk) return r.sk; const a = r.v.split(',').map(Number); if (a.length < 6 || a.some(x => !Number.isFinite(x))) return null; return (r.sk = { wx: a[0], pud: a[1] / 100, wet: a[2] / 100, falling: a[3] / 100, lying: a[4] / 100, trod: a[5] / 100, fog: Math.max(0, Math.min(1, (a[6] || 0) / 100)), at: r.at }); }
 coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function') _gdvTouch(); } });
 
 /* ---------- somewhere else at once ----------

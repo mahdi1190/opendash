@@ -50,7 +50,7 @@ if (!THREE.Object3D.prototype._still) {
 
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
-  uTime: { value: 0 }, uSnow: { value: 0 }, uSnowLine: { value: new THREE.Vector2(26, 34) }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
+  uTime: { value: 0 }, uSnow: { value: 0 }, uSnowLine: { value: new THREE.Vector2(26, 34) }, uWet: { value: 0 }, uFrost: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
   uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) }, uWalk: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
@@ -60,19 +60,21 @@ const U = V.U = {
 
 /* ---------- GLSL every material shares ---------- */
 let GLSL_COMMON = `
-uniform vec2 uSnowLine; uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
+uniform vec2 uSnowLine; uniform float uFrost, uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
 vec3 tread(vec3 w, float r){ vec3 b = vec3(0.); vec2 o = abs(w.xz - uWalk[0].xz); if (max(o.x, o.y) > 16.) return b; for (int i = 0; i < 8; i++) { vec4 k = uWalk[i]; if (k.w <= 0. || abs(w.y - k.y - .4) > 1.1) continue; vec2 a = w.xz - k.xz; float d = length(a), n = (1. - smoothstep(r * .2, r, d)) * k.w; b.xy += a / (d + 1e-3) * n; b.z = max(b.z, n); } return b; }   // (which way growing things lean from the feet near them, and how much: 79-tread.js)
 float n1(vec2 p){ return texture2D(tNoise, p).r; }
 float n2(vec2 p){ return texture2D(tNoise, p).g; }
 /* how bright snow is: little snow lies in strong sun (a thaw, a summit in July), and white stone would burn out there; in full winter the light itself is softer */
 float snowLit(){ return mix(mix(.55, 1., smoothstep(0., .9, uSnow)), 1., uNight); }
+/* rime: a white breath on everything that looks up, thickest on edges and grass, none under a roof of leaves worth speaking of */
+float rimeAt(vec3 p){ return uFrost * (.45 + .55 * smoothstep(.30, .66, n1(p.xz * .043 + .2) * .6 + n2(p.xz * .37) * .4)); }
 float snowAt(vec3 p){ return p.y < uSnowLine.x - 5. ? uSnow : max(uSnow, smoothstep(uSnowLine.x, uSnowLine.y, p.y + (texture2D(tNoise, p.xz * .012).r - .5) * 9.)); }   /* (high up it always lies) */
 float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
 `;
 V.GLSL = GLSL_COMMON;
-/* the shade where things stand on the ground: footShade(vWp.xz) is 1 in the open and falls to about .5 against a wall or a post (the picture behind it: 21-detail.js) */
+/* the shade where things stand on the ground: footShade(vWp.xz) is 1 in the open and falls to about .5 against a wall or a post (deeper at the levels that have no soft corners: uFoot.w, 89b-grade.js; the picture behind it: 21-detail.js) */
 U.tFoot = { value: null }; U.uFoot = { value: new THREE.Vector4() };
-V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
+V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y * uFoot.w; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
 
 /** What the helpers beside the page have made already (09-work.js), handed over once; null when they have not, and then it is made here. */
 V.baked = (k) => { const W = V.helpers && V.helpers.got, v = W && W.get(k); if (v) W.delete(k); return v || null; };
@@ -125,7 +127,7 @@ function patch(mat, o) {
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
-        { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
+        { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>

@@ -42,7 +42,23 @@ function _gwb4Features() {
   return _gwild.feat = { T, by };
 }
 /** The ground's own kind at a cell, or '' where nothing can sit. */
+/** The squares the houses of the towns stand on: no stone to lift, no beetle on the lawn that is somebody's kitchen. */
+let _gwLots = null;
+function _gwInLot(x, y) {
+  const P = typeof window !== 'undefined' && window.GardenCity7, C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows; if (!P || !P.lots) return false;
+  if (!_gwLots || _gwLots.of !== P) {
+    const g = new Uint8Array(C * R); g.of = P; _gwLots = g;
+    for (const l of P.lots) {
+      const Q = l.poly, xs = Q.map(p => p[0]), ys = Q.map(p => p[1]);
+      for (let j = Math.max(0, Math.floor(Math.min(...ys))); j <= Math.min(R - 1, Math.max(...ys)); j++) for (let i = Math.max(0, Math.floor(Math.min(...xs))); i <= Math.min(C - 1, Math.max(...xs)); i++) {
+        for (const [a, b] of [[.5, .5], [.1, .1], [.9, .1], [.1, .9], [.9, .9]]) { const px = i + a, py = j + b; let on = false; for (let n = 0, m = Q.length - 1; n < Q.length; m = n++) if ((Q[n][1] > py) !== (Q[m][1] > py) && px < (Q[m][0] - Q[n][0]) * (py - Q[n][1]) / (Q[m][1] - Q[n][1]) + Q[n][0]) on = !on; if (on) { g[j * C + i] = 1; break; } }
+      }
+    }
+  }
+  return _gwLots[Math.floor(y) * C + Math.floor(x)] === 1;
+}
 function gardenBugGround(x, y) {
+  if (_gwInLot(x, y)) return '';
   const c = gardenIslandBaseCell(x, y); if (!c || c.solid || c.ocean || (c.reserved && !c.route)) return '';
   if (c.freshwater) return 'water'; if (!c.land) return ''; if (c.beach) return 'beach'; if (gardenPropAt(x, y) || typeof gardenHouseNear === 'function' && gardenHouseNear(x + .5, y + .5, .25)) return '';
   const h = typeof gardenFarmHeight === 'function' ? gardenFarmHeight(x + .5, y + .5) : 1; if (h > 30) return 'snow'; if (c.route) return h > 14 ? 'high' : 'street'; if (h > 14) return 'high';
@@ -64,7 +80,7 @@ function _gwb4Square(cx, cy, m, ctx, pool, layer) {
   const key0 = 'b' + win.toString(36) + layer + cx.toString(36).padStart(2, '0') + cy.toString(36).padStart(2, '0'), used = [];
   const own = ctx.blooms.filter(p => _gwb4Key(p.x, p.y) === cx * 100 + cy), cell = (want) => { for (let i = 0; i < 9; i++) { const x = cx * N + Math.floor(rnd() * N), y = cy * N + Math.floor(rnd() * N), g = layer ? (_gwFree(x + .5, y + .5) ? 'sewer' : '') : gardenBugGround(x, y); if (!g || want && !want.includes(g) || used.some(u => Math.abs(u[0] - x) + Math.abs(u[1] - y) < 2)) continue; if (g !== 'water' && m.occ.has(x + ',' + y)) continue; if (g === 'water' && ![[2, 0], [-2, 0], [0, 2], [0, -2]].some(o => { const q = gardenBugGround(x + o[0], y + o[1]); return q && q !== 'water'; })) continue; return [x, y, g]; } return null; };
   const take = (at, x, y, more, n) => {
-    const rows = pool.filter(p => _gwb4Homes(p, at, ctx) && !out.bugs.some(q => q.id === p.id)), list = rows.map(p => p.def); if (!list.length || list.length < 3 && at !== 'stone' && rnd() > .3 * list.length) return false; const w = rows.map((p) => p.def).map(b => (.12 + (gardenHash(b.id + (cx >> 1) + '.' + (cy >> 1)) % 100) / 60) * (gardenBugAt(b).includes(at) ? 1 : .3) * gardenBugWeight(b, ctx) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1)); let r = rnd() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < list.length - 1; k++) { r -= w[k]; if (r <= 0) break; }
+    const rows = pool.filter(p => _gwb4Homes(p, at, ctx) && !out.bugs.some(q => q.id === p.id)), list = rows.map(p => p.def); if (!list.length || list.length < 3 && at !== 'stone' && rnd() > .3 * list.length) return false; const w = rows.map((p) => p.def).map(b => (.12 + (gardenHash(b.id + (cx >> 1) + '.' + (cy >> 1)) % 100) / 60) * (gardenBugAt(b).includes(at) ? 1 : .3) * gardenBugWeight(b, ctx) * (b.shape === 'centipede' && at !== 'stone' ? .3 : 1) * (typeof gardenBugHabitat === 'function' ? gardenBugHabitat(b, m) : 1) * (typeof gardenB2BugWeight === 'function' ? gardenB2BugWeight(b.id) : 1)); let r = rnd() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < list.length - 1; k++) { r -= w[k]; if (r <= 0) break; }
     const b = list[k], asleep = rows[k].sleeps ? 1 : 0, key = key0 + '.' + n, vb = typeof gardenSpecBugV === 'function' ? gardenSpecBugV(key, b.hab[0], m) : ''; used.push([Math.floor(x), Math.floor(y)]); out.bugs.push(Object.assign({ key, id: b.id, x, y, hab: at, at, wild: true, layer, t: rnd() }, asleep ? { asleep: 1 } : {}, vb ? { v: vb } : {}, more)); return true;
   };
   const want = 1 + (rnd() < .6 ? 1 : 0) + (own.length > 3 ? 1 : 0) + (dark && F.lamp.length ? 1 : 0) - (ctx.rain ? 1 : 0); let n = 0;

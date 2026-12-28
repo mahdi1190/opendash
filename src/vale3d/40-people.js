@@ -77,7 +77,7 @@ vec3 weave(vec3 a, vec3 b, vec2 p, int id, vec3 bp){
   return mix(a, b, clamp(m, 0., 1.));
 }`;
 mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), { key: 'body', folk: true, noSnow: true, rim: .34, uniforms: {},
-  vDecl: 'attribute float glow; attribute vec4 aPat; attribute vec3 aC2; varying vec4 vPat; varying vec3 vC2; varying vec3 vBp; varying float vGlow;', vBegin: 'vGlow = glow; vPat = aPat; vC2 = aC2; vBp = position;', fDecl: PAT_GLSL,
+  vDecl: 'attribute float glow; attribute vec4 aPat; attribute vec3 aC2; varying vec4 vPat; varying vec3 vC2; varying vec3 vBp; varying float vGlow;', vBegin: 'vGlow = glow; vPat = aPat; vC2 = aC2; vBp = position;', fDecl: PAT_GLSL + '\nuniform vec3 uFolk;   /* a little light on people from where you stand (89b-grade.js) */\n',
   fColor: `int pId = int(vPat.z + .5), tId = int(vPat.w + .5); if (pId > 0) diffuseColor.rgb = weave(diffuseColor.rgb, vC2, vPat.xy, pId, vBp);
     { vec2 gw = vec2(n1(vBp.xy * .37 + vBp.z * .21), n1(vBp.yz * .41 + vBp.x * .17)) - .5; float gr = soft2(vec2(vBp.x * 2.3 + vBp.z * 1.9 + gw.x * .5, vBp.y * .42 + (vBp.x - vBp.z) * .3 + gw.y * .5)); diffuseColor.rgb *= tId == 4 ? .97 + .06 * gr : .93 + .14 * gr;
       /* what it is made of, by its grain: knit is rows of small stitches, denim slants, cloth is a fine cross weave, felt is fuzz, leather creases. Each fades before it can shimmer. */
@@ -95,7 +95,7 @@ mats.body = patch(new THREE.MeshLambertMaterial({ vertexColors: true, side: THRE
       if (tId == 1 || tId == 6) outgoingLight += (diffuseColor.rgb * .5 + .012) * fz * smoothstep(.05, .5, lit);
       if (tId == 3) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), tg = normalize(up - normal * dot(up, normal) + vec3(1e-4)); float th = dot(tg, hv) + (n2(vec2(vPat.x * .043, .3)) - .5) * .34, an = sqrt(max(0., 1. - th * th)), bk = smoothstep(-.1, .5, dot(normal, sd)); outgoingLight += ((diffuseColor.rgb + .02) * .5 * pow(an, 22.) + (diffuseColor.rgb * .4 + .05) * .34 * pow(an, 90.)) * bk * day * smoothstep(.2, .8, lit); }
       if (tId == 5) outgoingLight += (vec3(.16) * pow(nh, 40.) + (diffuseColor.rgb * .5 + .008) * pow(nh, 7.) + .02 * fz) * day * smoothstep(.15, .7, lit); if (tId == 7) outgoingLight += (diffuseColor.rgb * .8 + .1) * pow(nh, 14.) * day; if (tId == 8) outgoingLight += (diffuseColor.rgb * .6 + .04) * pow(nh, 7.) * day;
-      outgoingLight += diffuseColor.rgb * vec3(.13, .15, .2) * uNight;
+      outgoingLight += diffuseColor.rgb * uFolk * (.6 + .4 * max(dot(normal, vv), 0.));
       outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight); }` });
 /* Carved wood (0) and beasts keep a little of the knife's flat planes; skin, hair and cloth are round, and cloth has its small creases (a slope read from the noise picture, only near) */
 { const f = mats.body.onBeforeCompile; mats.body.onBeforeCompile = (sh) => { f(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

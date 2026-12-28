@@ -143,7 +143,7 @@ function _adrFootNear(x, y, m) {
 function gardenNightRainbowFoot(e, cfg, W) {
   if (!adOn() || !W || !W.own || gardenFun() === 'off') return false;
   const m = gardenHere(); if (m.visit) return false;
-  const G = GARDEN_WORLD, v = W.view(), cx = (v.x0 + v.x1) / 2, span = (v.x1 - v.x0) * 0.44, side = Math.random() < 0.5 ? -1 : 1, base = (_glStage(0, v.y0).y + (v.x1 - v.x0) * G.cellW * 0.44 * 0.72 - G.sky) / G.cellH;
+  const G = GARDEN_WORLD, v = W.view(), cx = (v.x0 + v.x1) / 2, span = (v.x1 - v.x0) * 0.44, side = coRand('bow', gtgDayNum(m.today)) < 0.5 ? -1 : 1, base = (_glStage(0, v.y0).y + (v.x1 - v.x0) * G.cellW * 0.44 * 0.72 - G.sky) / G.cellH;
   const foot = _adrFootNear(cx + side * span, base, m); if (!foot) return false;
   const i = 'rb' + Math.floor(Date.now() / 1000).toString(36);   // clock-ok: a round's id
   _adrBowStart({ i, x: foot.x, y: foot.y, tt: 240, host: true });
@@ -200,7 +200,7 @@ function _adrRainbowTrigger(m) {
   const k = 'rb.' + gtgDayNum(m.today), n = Number(adGet(k)) || 0; if (n >= 2) return;
   adSet(k, n + 1); _adr.rbT = _wd.t;
   const e = GL_EGG.get('rainbow'); if (!e) return;
-  try { GARDEN_LIFE_EFFECTS.rainbow(e, e.effect, _gl.W); if (typeof gardenLiveEgg === 'function') gardenLiveEgg('rainbow'); } catch (err) { /* no sky layer */ }
+  try { GARDEN_LIFE_EFFECTS.rainbow(e, e.effect, _gl.W); } catch (err) { /* no sky layer */ }
 }
 adHear('bow', (A, ev) => { if (adRole() !== 'visit') return; _adrBowStart({ i: String(ev.i), x: ev.x + 0.5, y: ev.y + 0.5, tt: Number(ev.tt) || 120 }); });
 adHear('bowin', (A, ev) => { const B = _adr.bow, w = Number.isInteger(ev.w) ? ev.w : A && A.w; if (adRole() !== 'host' || !B || B.i !== ev.i || !Number.isInteger(w)) return; if (!B.order.includes(w)) { B.order.push(w); _adrBowTell(B); } });   // (ev.w: the slot of whoever sent it)

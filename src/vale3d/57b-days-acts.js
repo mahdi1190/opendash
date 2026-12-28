@@ -64,10 +64,12 @@ const WORN = {
 /** The top of a head, between the ears (measured once from the body itself). */
 const crownAt = (a) => { if (a._crown != null) return a._crown; if (a.building) return .24; let y = .24; try { const g = a.mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, i0 = a.mesh.skeleton.bones.indexOf(a.J.head), m = new THREE.Vector3(); a.mesh.skeleton.boneInverses[i0] && m.setFromMatrixPosition(a.mesh.skeleton.boneInverses[i0]); let hi = -9; for (let i = 0; i < p.count; i++) if (si.getX(i) === i0 && sw.getX(i) > .6) { const x = p.getX(i) + m.x, z = p.getZ(i) + m.z; if (Math.abs(x) < .06 && Math.abs(z) < .09) hi = Math.max(hi, p.getY(i) + m.y); } if (hi > .05) y = hi; } catch (e) { y = .24; } return a._crown = y - .025; };
 const made = (a, key, fn) => { const m = a._bits || (a._bits = {}); return m[key] || (m[key] = fn()); };
+/** A tool as a thing one can hold: some makers give a bare shape (75-live.js friendHold does the same). */
+const held3 = (m) => m && !m.isObject3D ? V.mesh(m, V.mats.actor) : m;
 /** In the hand while it is wanted, then back to whatever was theirs. */
 function carry(a, id) {
   if ((a._car || '') === (id || '')) return; if (!a.hold) return; if (a._car == null || a._car === '') a._was = a.held && a.held.R || null; a._car = id || '';
-  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); } catch (e) { m = a._was; } } a.hold('R', m && m.isObject3D ? m : null);
+  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : held3(V.tool(TOOL[id] || id))); } catch (e) { m = a._was; } } a.hold('R', m || null);
 }
 function wear(a, id) { if ((a._hat || '') === (id || '') || a.building) return; if (a._hatM) a._hatM.removeFromParent(); a._hat = id || ''; a._hatM = null; if (id && WORN[id] && a.J && a.J.head) { const m = a._hatM = made(a, 'w' + id, () => act('w-' + id, WORN[id])); m.position.set(0, crownAt(a), 0); m.rotation.set(-.05, 0, .06); a.J.head.add(m); } }
 const HOLDS = { heave: 'stone', stack: 'log', net: 'net', toast: 'stick', toastsit: 'stick', hatup: 'hatup', reedup: 'reed', brolly: 'brolly', umbrella: 'brolly', eatsit: 'bun', drinksit: 'mug' }, SITS = { sit: 1, idle: 1, talk: 1, tell: 1, toast: 1 };
@@ -201,7 +203,7 @@ class Guest {
 const who = (w) => w === app(() => _vgMeSlot(), 0) || w == null ? 'me' : (LV.friends.get(w) || {}).a || null, body = (a) => a === 'me' ? LV.me : a, folk = (id) => (LV.folk.get(id) || {}).a || null;
 const handOf = (a) => () => { const q = body(a); if (!q || !q.J || !q.J.handR) return [0, 0, 0]; q.J.handR.getWorldPosition(_v); return _v; }, _v = new THREE.Vector3(), chestOf = (a) => () => { const q = body(a); return q ? [q.root.position.x, q.root.position.y + .62, q.root.position.z] : [0, 0, 0]; };
 const loan = new Map();   // whose hands hold what until when: a -> { id, until }
-const lend = (a, id, secs) => { if (a === 'me') { try { const me = LV.me, m = made(me, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); LV.lent = { m, until: V.t + secs, a: me }; me.hold('R', m); } catch (e) { /* bare hands */ } } else if (a) { carry(a, id); loan.set(a, V.t + secs); } };
+const lend = (a, id, secs) => { if (a === 'me') { try { const me = LV.me, m = made(me, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : held3(V.tool(TOOL[id] || id))); LV.lent = { m, until: V.t + secs, a: me }; me.hold('R', m); } catch (e) { /* bare hands */ } } else if (a) { carry(a, id); loan.set(a, V.t + secs); } };
 const doing = (a, p, secs) => { if (a) V.pose(a, p, secs); };
 const toss = (id, a, to, o) => { const m = act(id, HELD[id]); return V.fly(m, handOf(a), to, Object.assign({ d: .45, arc: .35 }, o)); };
 /** One move at a chore, by whoever made it. */
