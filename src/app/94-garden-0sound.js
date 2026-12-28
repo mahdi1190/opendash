@@ -379,9 +379,9 @@ function _gsRoom() {
   return null;
 }
 /** Small happenings on the garden's own clock: one in every `len` seconds, each at a moment and with dice worked out from its number (so a friend
- *  beside you hears the very same one, and nobody tells anybody). f(when on the sound's clock, its dice) for those due in the next second. */
-function _gsBeats(A, k, len, t, f) {
-  const B = A.beats || (A.beats = Object.create(null)), now = _gsNowS(); let a = B[k]; if (!(a > now - 0.5 && a < now + 3)) a = now; const b = now + 1.15; if (b <= a) return;
+ *  beside you hears the very same one, and nobody tells anybody). f(when on the sound's clock, its dice) for those due in the next second (or `span`). */
+function _gsBeats(A, k, len, t, f, span) {
+  const B = A.beats || (A.beats = Object.create(null)), now = _gsNowS(); let a = B[k]; if (!(a > now - 0.5 && a < now + 3)) a = now; const b = now + (span || 1.15); if (b <= a) return;
   for (let i = Math.floor(a / len) - 1; i * len <= b; i++) { const R = gardenRand('amb|' + k + '|' + i), at = (i + R() * 0.7) * len; if (at > a && at <= b) f(t + at - now, R); } B[k] = b;
 }
 function _gsAmbience(c) {
