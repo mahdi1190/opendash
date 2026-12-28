@@ -109,7 +109,7 @@ window.GardenVale3D = (function () {
     const H = _grm.S, me = _grm.me; if (!me) return; const t = V.beat(now);
     const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
     let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry && H.carry.seen ? Object.assign(pieceRow(H.carry), { ok: H.carry.ok }) : H.stringing && H.stringing.row || null;
-    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '', em: gardenRoomMove(me) }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, low: Q.low, pose: Date.now() < Q.until ? Q.pose || '' : '', em: gardenRoomMove(Q) })), carry: c, build: !!H.move, over: H.over || '', ptr: H.ptr, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); tags(roomHead); V.draw();
+    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '', em: gardenRoomMove(me) }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, low: Q.low, pose: Date.now() < Q.until ? Q.pose || '' : '', em: gardenRoomMove(Q), held: Q.hold ? pieceRow({ u: 'h' + Q.w, d: Q.hold, x: Q.x, y: Q.y }) : null })), carry: c, build: !!H.move, over: H.over || '', ptr: H.ptr, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); tags(roomHead); V.draw();
   }
   function tick(now) { return V.beat(now); }
   function avatarNow() { try { const w = profileWire(profileGet(), {}); return w && w.avatar; } catch (e) { return state.profile && state.profile.avatar; } }
