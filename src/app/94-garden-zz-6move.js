@@ -462,39 +462,3 @@ function gartMoveDrift(A, dt) {
 /** (move360) The same for the whole-state messages you send (your look: gl:me, the host's "here"): h and gt. */
 function gartMoveWhole() { const t = gartMoveTell(); return { h: t.h, gt: t.g }; }
 
-/* (n-move) DRAWINGS MADE AHEAD. Each of the sixteen ways round is one of nine drawings (the west half mirrored), walking and standing: 18 for a
-   figure. The first turn to one not made yet built it there and then, 20-42 ms in one frame on a friend's screen as your figure went round a
-   corner (long tasks of 55-92 ms with the frame's own work). They are now made one at a time while nobody is walking, hidden beside the one
-   shown (GardenNativeArt.warmBody), so a turn only swaps in a ready drawing. */
-const _gmvWarm = { q: [], busy: false, n: 0, ms: 0 };   // (n, ms: how many made, the longest one took: for checks)
-const GMV_WARM_POSES = ['stride', 'idle'];
-/** Queue the drawings for one figure. inner: its native inner group; sig: what it looks like (a new look queues them again);
- *  svgOf(pose, dir, yaw): the drawing's source, exactly as the figure's own painter asks for it. */
-function gartMoveWarm(inner, sig, svgOf) {
-  if (!inner || !inner._native || inner._gmvWarmSig === sig) return;
-  if (!(window.GardenNativeArt && typeof GardenNativeArt.warmBody === 'function')) return;
-  inner._gmvWarmSig = sig;
-  _gmvWarm.q = _gmvWarm.q.filter(j => j.inner !== inner);
-  if (window.GardenVale3D && GardenVale3D.wanted()) return;   // (nobody sees these drawings there)
-  for (const pose of GMV_WARM_POSES) for (let i = 0; i <= 8; i++) _gmvWarm.q.push({ inner, sig, svgOf, pose, yaw: i * 22.5 });
-  if (!_gmvWarm.busy) { _gmvWarm.busy = true; _gmvWarmLater(); }
-}
-function _gmvWarmWalking() {
-  // (a pause between two walks is not a standstill: only after 1.5 s with nobody moving)
-  let walking = false;
-  if (typeof _gw !== 'undefined' && (_gw.moving || (_gw.keys && _gw.keys.size) || (_gw.path && _gw.path.length))) walking = true;
-  try { if (!walking && typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.me && (A.moving || A.tx != null)) { walking = true; break; } } catch (e) { /* no friends here */ }
-  const now = performance.now(); if (walking) _gmvWarm.walkAt = now;
-  return walking || now - (_gmvWarm.walkAt || 0) < 1500;
-}
-function _gmvWarmGo(dl) {
-  // while anyone walks the frame has no room for a drawing: wait for a standstill (one not made by then is made when it is needed, as before)
-  if (_gmvWarmWalking() || (dl && !dl.didTimeout && dl.timeRemaining() < 6)) { _gmvWarmLater(); return; }
-  const t0 = performance.now();
-  let j; while ((j = _gmvWarm.q.shift()) && (j.inner._dead || j.inner._gmvWarmSig !== j.sig)) { /* gone or out of date */ }
-  // a figure out of view (gart-off) is drawn hidden, and drawn again when it is back: its drawings wait for it to come into view
-  if (j && typeof j.inner.closest === 'function' && j.inner.closest('.gart-off')) { _gmvWarm.q.push(j); if (_gmvWarm.q.every(q => q.inner.closest('.gart-off'))) { setTimeout(_gmvWarmLater, 700); return; } _gmvWarmLater(); return; }
-  if (j) { try { const s = j.svgOf(j.pose, gplYawDir(j.yaw), j.yaw); if (s) GardenNativeArt.warmBody(j.inner, s); } catch (e) { /* made when it is needed instead */ } _gmvWarm.n = (_gmvWarm.n || 0) + 1; _gmvWarm.ms = Math.max(_gmvWarm.ms || 0, performance.now() - t0); }
-  if (_gmvWarm.q.length) _gmvWarmLater(); else _gmvWarm.busy = false;
-}
-function _gmvWarmLater() { if (typeof requestIdleCallback === 'function') requestIdleCallback(_gmvWarmGo, { timeout: 500 }); else setTimeout(_gmvWarmGo, 60); }

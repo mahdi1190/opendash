@@ -990,3 +990,11 @@ Sitting is still the seat in `gl:dg` (`rd_…`); when it ends the friend stands 
 
 **One time for a whole picture**: `gardenPicture()`. When each part took the clock for itself, a passenger slid along the car by as much as the script took.
 A correction of the clock is made up at no more than a third more than the usual pace, never in a leap.
+
+## 33. Told whole again (4.2.2)
+
+- **A break is not the end of a visit.** While the connection is being mended (`_glv.why` 'resume' or 'lost', and the knock that follows by itself) `_glvHere()` stays true: what is taken, built and said in the garden stays the host's. Ask `_glvLive()` only before you send something, `_glvHere()` for whose world it is. `_glvOff()`: nothing said now gets there.
+- **When it is back** (`_glvBack`, and `_glhCatchUp` on the host's page) every system says its greeting again and each person says where they stand and what they do. A list told again (co, the towns) replaces the old one only when it is whole, so nothing blinks. What you set during the break waits and goes first.
+- **A message lost with nobody noticing**: with the clock's answer (every 20 s) goes one number for the whole shared store (`sm.0`). Another number twice running: the visitor asks for all of it again, rarer and rarer if that does not help.
+- **Constellations** are rows of the shared store, `cs.<uid>.<piece>`, set by whoever drew them. The saved copy of a garden (every 15 minutes at most) is only for when you are apart, and always carries them.
+- **The way somebody is turned** is sent as it is drawn on their own screen (`gl:dg` d, `_gadFace`; on a moving floor from the way the floor points) and drawn as sent (`F.faceDeg`, 75-live.js). Never work out a friend's seat or direction again on this side.

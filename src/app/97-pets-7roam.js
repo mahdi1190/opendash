@@ -260,10 +260,7 @@ function _ptwNearby(P, list, xy) {
 const _ptwPick1 = (list) => list[Math.floor(Math.random() * list.length)];
 function _ptwTaken(row, P) { return _ptw.pets.concat(typeof _gllRoams !== 'undefined' ? _gllRoams.map(R => R.P) : []).some(q => q !== P && ((q.tx === row.x && q.ty === row.y) || (q.x === row.x && q.y === row.y))); }
 function _ptwSoon(P, id, secs) { const t = performance.now(), k = 'at_' + id; if (P[k] && t - P[k] < secs * 1000) return false; return true; }
-function _ptwPuddles() {
-  if (typeof gardenPetPuddles === 'function') return gardenPetPuddles() || [];
-  return typeof _glPud !== 'undefined' ? _glPud.list : [];
-}
+function _ptwPuddles() { return gardenPetPuddles(); }
 function _ptwBeside(target) {
   return [[0, .8], [-.9, .5], [.9, .5], [0, 1.3], [-1.3, .8], [1.3, .8]].map(([x, y]) => ({ x: target.x + x, y: target.y + y })).find(q => _ptwFree(q.x, q.y));
 }
@@ -699,7 +696,7 @@ function _ptwOutToday() {
 }
 function _ptwFrame(now, rendererTick) {
   _ptw.raf = 0;
-  if (!rendererTick && (window.GardenNative && GardenNative.active() || window.GardenPhaser && GardenPhaser.active(_ptw.svg))) return;
+  if (!rendererTick && window.GardenNative && GardenNative.active()) return;
   if (!_ptw.on) return;
   if (!_ptw.svg || !_ptw.svg.isConnected || document.hidden) return;   // the check below starts it again
   // calm (94-garden-world-0walk.js _gwCalm): nobody is looking, so the pets stand where they are and this looks in four times a second
@@ -762,7 +759,7 @@ function _ptwCheck() {
   for (const P of _ptw.pets) if (!P.node.isConnected) { P.z = -1; P.tf = null; _ptwPlace(P.node, P.y); }
   if (_ptw.enc && !_ptw.enc.node.isConnected) _ptwPlace(_ptw.enc.node, _ptw.enc.cell.y);
   if (!_ptw.pets.length) { try { const W = _ptwWorld(); if (W) _ptwEncounter(W); } catch (e) { /* later */ } return; }   // nobody out: no frames at all, but a rare visitor may still come
-  if (!_ptw.raf && !_ptw.idleT && !document.hidden && !(window.GardenNative && GardenNative.active()) && !(window.GardenPhaser && GardenPhaser.active(_ptw.svg))) { _ptw.last = 0; _ptw.raf = requestAnimationFrame(_ptwFrame); }
+  if (!_ptw.raf && !_ptw.idleT && !document.hidden && !(window.GardenNative && GardenNative.active())) { _ptw.last = 0; _ptw.raf = requestAnimationFrame(_ptwFrame); }
 }
 /** Room entry suspends outdoor thinking: drop its plans before that clock stops. */
 function petGardenSuspend() {

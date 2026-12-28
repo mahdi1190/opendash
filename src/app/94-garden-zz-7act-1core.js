@@ -273,7 +273,7 @@ function gartActNearby() {
   // "Warm your hands" for the fire behind you; in front of a bench, a nap under the tree beside it). Up to a cell for a thing right behind.
   const h = typeof _gmv !== 'undefined' && Number.isFinite(_gmv.h) ? _gmv.h * Math.PI / 180 : null;
   const back = (r) => { if (h == null) return 0; const p = r.stand && r.src === 'tree' ? r.stand : r, vx = p.x - px, vy = p.y - py, n = Math.hypot(vx, vy); if (n < 0.35) return 0; return (1 - (Math.cos(h) * vx + Math.sin(h) * vy) / n) * 0.75; };
-  const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
+  const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) + (r.stranger ? 0.9 : r.loose && d(r) > 0.3 ? 0.3 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
   // a friend's greeting waits: with a tool out, or with a bed, a stall, a door in front of you, Enter is for that, however close the friend stands
   if (rows.some(r => r.act === 'friend')) {
     const tool = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands', other = (r) => r.act !== 'friend' && r.act !== 'goose' && r.kind !== 'folk' && !r.folk;
@@ -886,7 +886,7 @@ function _gaTell(id, x, y) {
   } catch (e) { /* alone */ }
 }
 function gartActRemote(A, id, off) {
-  const row = GARDEN_ACTS[id]; if (!row || !A || !A.root) return false;
+  const row = GARDEN_ACTS[id]; if (!row || !A) return false; if (!A.root) { if (row.hold) { A.actId = id; A.actT0 = performance.now() - Math.max(0, Number(off) || 0); } return false; }   // (just come in, not drawn yet: they sit from the first picture)
   off = Math.max(0, Number(off) || 0);   // (2.74.1) how far into it they are: a late arrival, a redrawn figure, joins it there (a held pose at its end)
   A.actId = id; A.actT0 = performance.now() - off;
   if (typeof _gllEmoteStop === 'function') _gllEmoteStop(A);

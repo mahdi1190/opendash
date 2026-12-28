@@ -364,7 +364,7 @@ function _hsSync(R, S) {
     const dark = tod === 'night' ? 1 : tod === 'dusk' || tod === 'dawn' ? .7 : .4;   // (a lamp in daylight only warms what is near it)
     lit.add(p.u); base.push({ id: 'hs-lamp-' + p.u, x, y, radius: f[2], height: 60, color: '#ffcf80', intensity: .42 * dark + .08, flicker: p.d !== 'hf-standard-lamp' });
     let L = S.lamps.get(p.u);
-    if (!L || !L.glow.active) { const glow = scene.add.image(x, y, _hsGlowKey(scene)).setBlendMode(Phaser.BlendModes.ADD); s.root.add(glow); L = { glow, a: .4, ph: Math.random() * 6 }; S.lamps.set(p.u, L); }
+    if (!L || !L.glow.active) { const glow = scene.add.image(x, y, _hsGlowKey(scene)).setBlendMode(1); s.root.add(glow); L = { glow, a: .4, ph: Math.random() * 6 }; S.lamps.set(p.u, L); }
     L.a = .14 + .3 * dark; L.glow.setPosition(x, y).setScale(f[2] / 220).setAlpha(L.a).setDepth(_hsDepth(p, S) + .05);
   }
   for (const [u, L] of S.lamps) if (!lit.has(u)) { if (L.glow.active) L.glow.destroy(); S.lamps.delete(u); }

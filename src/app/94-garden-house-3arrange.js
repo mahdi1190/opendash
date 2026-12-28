@@ -246,7 +246,7 @@ function _hsFinish(R, S, id) {
 function _hsSweep(S, which) {
   const s = _hsNative(); if (!s || !gardenMotionOn()) return;
   const scene = s.context.scene, wall = which === 'wall', y0 = wall ? 150 : 400, h = wall ? 250 : 200;
-  const band = scene.add.rectangle(-120, y0, 120, h, 0xfff4dc, .35).setOrigin(0, 0).setDepth(wall ? 99 : 105).setBlendMode(Phaser.BlendModes.ADD); s.root.add(band);
+  const band = scene.add.rectangle(-120, y0, 120, h, 0xfff4dc, .35).setOrigin(0, 0).setDepth(wall ? 99 : 105).setBlendMode(1); s.root.add(band);
   scene.tweens.add({ targets: band, x: 980, duration: 900, ease: 'Sine.easeInOut', onComplete: () => band.destroy() });
 }
 
