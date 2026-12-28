@@ -62,7 +62,7 @@ function roomFor(q) { if (q.dist < 2) return q; const p0 = q.pitch, y0 = q.yaw; 
 /** Look at (x, h, z) from yaw (0 = from the south), pitch and dist, getting there in d seconds. */
 V.shot = (o, d, sure) => { // sure: already known to be clear
   if (V.cine && V.cine !== cine) return; const c = S.cam, now = CM.q && V.cine === cine ? CM.q : null, base = { x: c.x, z: c.z, h: c.y + .75, yaw: c.yaw, pitch: Math.max(.2, c.wantPitch == null ? V.viewPitch(c.dist) : c.pitch), dist: c.dist }, to = Object.assign({}, now || base, o); if (!sure) roomFor(to); { const w = Math.round((to.yaw - (now || base).yaw) / (Math.PI * 2)); to.yaw -= w * Math.PI * 2; }
-  if (!now) { CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) CM.q = Object.assign({}, to); } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
+  if (!now) { CM.k = d ? 0 : 1; CM.q = Object.assign({}, to); CM.to = to; CM.u = 1; } else { CM.from = Object.assign({}, now); CM.to = to; CM.u = d ? 0 : 1; CM.d = d || .01; if (!d) CM.q = Object.assign({}, to); } CM.want = 1; CM.rate = 1 / Math.max(.05, d || .05); V.cine = cine;
 };
 V.shotEnd = (d) => { CM.want = 0; CM.rate = 1 / Math.max(.05, d || .7); };
 V.shake = (a, d) => { if (VB.calm() || VB.quiet) return; SK.a = Math.max(SK.a * (SK.t > 0 ? SK.t / SK.d : 0), a); SK.t = SK.d = d || .28; };

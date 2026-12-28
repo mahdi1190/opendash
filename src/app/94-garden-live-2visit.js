@@ -11,7 +11,10 @@
 const _glv = { fid: '', state: '', why: '', lv: 'none', w: null, road: null, touch: false, mode: 'normal', snap: null, beatT: 0, goAt: 0, goT: 0, lastGo: 0, goX: 0, goY: 0, watch: null, pending: new Map(), follow: null, followGo: false, parcels: new Map(), bugs: new Map(), sprites: new Map(), doQ: [], doT: 0, doAt: 0, selfName: '', ver: 0 };
 function _glvLive() { return _glv.state === 'live'; }
 /** Their page has not got you in it just now (it is loading again, or the net is slow), for longer than a moment: nothing on your screen says live. */
-function _glvUnseen() { return _glv.state === 'live' && (_glv.why === 'resume' || !!_glv.unseenAt && Date.now() - _glv.unseenAt > 2500); }   // clock-ok: how long
+let _glvDeafAt = 0;
+/** This page's own stream of news is down: nothing they do reaches this screen. */
+function _glvDeaf() { if (typeof _liveES === 'undefined' || typeof EventSource === 'undefined') return false; if (_liveES && _liveES.readyState === 1) { _glvDeafAt = 0; return false; } if (!_glvDeafAt) _glvDeafAt = Date.now(); return Date.now() - _glvDeafAt > 2500; }   // clock-ok: how long
+function _glvUnseen() { return _glv.state === 'live' && (_glv.why === 'resume' || _glvDeaf() || !!_glv.unseenAt && Date.now() - _glv.unseenAt > 2500); }   // clock-ok: how long
 function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session), native = window.GardenNativeLight && GardenNativeLight.receiveClock(ac, _glv.fid, session); return !!(native || traveller); }
 function _glvAmbientClear() { if (window.GardenNativeLight) GardenNativeLight.clearClock(); if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
 function _glvSend(k, body) { return _gllPipe('/api/garden-live/send', { k, body, f: _glv.fid, gen: _glv.gen, boot: _glv.boot }); }
