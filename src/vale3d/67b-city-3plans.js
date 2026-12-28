@@ -61,7 +61,7 @@ C.planOf = (spec) => {
   const top = (n, t, x, z, ry, h) => { const [w, d] = sz(t), y = h == null ? TH[t].top : h, m = Math.max(1, Math.floor(w / .3)), c = Math.cos(ry || 0), s = Math.sin(ry || 0); for (let i = 0; i < m; i++) { const a = m > 1 ? (i / (m - 1) - .5) * (w - .26) : 0, b = d > .4 ? (i % 2 ? .06 : -.03) : 0; slot(n, x + a * c + b * s, y, z - a * s + b * c, ry); } };
   const stand = (n, X, Z, yaw, pose, h) => { if (P.stands[n]) return; const p = C.toPx(P, X, Z); P.stands[n] = { x: p.x, y: p.y, X, Z, yaw, pose, h: h || 0 }; };
   const hangs = []; const lampY = H;
-  if (T.stair) stairPlan(); else if (T.shop) shopPlan(); else homePlan();
+  if (T.lay) T.lay({ P, W, H, I, spec, box, hangs, free, put, top, slot, stand, rr, pk, sz }); else if (T.stair) stairPlan(); else if (T.shop) shopPlan(); else homePlan();
 
   /* ---- a home ---- */
   function homePlan() {
