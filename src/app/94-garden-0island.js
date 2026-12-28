@@ -12,6 +12,7 @@ function gardenIslandCells6() {
   const D = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data; if (!D || D.version < 6 || !D.cells) return null;
   if (_gardenIslandCells6 && _gardenIslandCells6.D === D) return _gardenIslandCells6;
   const n = D.world.cols * D.world.rows, out = { D, C: D.world.cols, R: D.world.rows }; for (const k of Object.keys(D.cells)) out[k] = gardenIslandUnpack(D.cells[k], n);
+  for (const k of ['route', 'static']) { const hi = out[k + 'Hi']; if (!hi) continue; const lo = out[k], w = out[k] = new Uint16Array(n); for (let i = 0; i < n; i++) w[i] = lo[i] | hi[i] << 8; delete out[k + 'Hi']; }   // (layout 7 has more than 254 of them: a low and a high plane)
   out.regions = new Map((D.regions || []).map(r => [r.zone, r])); return _gardenIslandCells6 = out;
 }
 function _gi6At(c, k, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < c.C && y < c.R ? c[k][y * c.C + x] : 0; }
@@ -61,6 +62,7 @@ function gardenIslandArrivalRoad() {
 }
 function gardenIslandStaticRow(row) {
   const data = typeof GardenIslandLayout !== 'undefined' && GardenIslandLayout.data, p = data && data.static.find(p => p.id === row.id);
+  if (!p && data && data.version >= 7) { const q = data.static.find(p => p.id === 'pier'); if (q) return Object.assign({}, row, { x: q.x - 2, y: q.y - 1, col: 'none', ...(row.door ? { door: Object.freeze({ x: q.x, y: q.y - 1 }) } : {}) }); }   // (not on this map: by the landward end of the pier, never at a cell of the old small island)
   if (!p) return row;
   const next = Object.assign({}, row, { x: p.x, y: p.y, w: p.w, h: p.h, col: p.col, walk: p.walk ? 1 : 0 });
   if (p.door) next.door = Object.freeze({ x: p.door.x, y: p.door.y });
@@ -137,7 +139,8 @@ function gardenSidePierLevel(side, extension) {
 /** Fresh main + owned side rectangles (at most three). Explicit works require an explicit source tag for side decks. */
 function gardenPierDecks(works, source) {
   const resident = works === undefined, owned = resident ? _GD_WORKS : works, p = GARDEN_PROPS.find(p => p.id === 'pier');
-  const decks = p ? [Object.assign({}, p, { h: p.h + gardenPierMore(owned), side: 'south', col: 'none', walk: 1 })] : [];
+  const decks = p ? [Object.assign({}, p, { h: p.h + (GARDEN_WORLD.v >= 6 ? 0 : gardenPierMore(owned)), side: 'south', col: 'none', walk: 1 })] : [];
+  if (GARDEN_WORLD.v >= 6) for (const q of GARDEN_PROPS) if (/^pier-\d$/.test(q.id) && q.w > 0 && q.h > 0) decks.push(Object.assign({}, q, { side: 'south', col: 'none', walk: 1 }));   // (the big map's pier stands at its full length from the first day: each stretch as wide as it is drawn)
   const ready = resident ? _GD_WORKS_SIDE_READY : source !== undefined && gardenSidePierMechanicsReady(source);
   if (!ready || !gardenIslandActive()) return decks;
   for (const side of ['west', 'east']) {
@@ -163,7 +166,9 @@ function gardenIslandGeometry() {
   const data = gardenIslandData();
   return _gardenIslandDerived.geometry = Object.freeze({ revision: GardenIslandLayout.fingerprint, land: data.coast.land, oceanBounds: data.coast.oceanBounds, visualOceanBounds: data.coast.visualOceanBounds, beachWidthPx: data.coast.beachWidthPx, freshwater: data.freshwater });
 }
+const _GLD_LOOP_BOX = new WeakMap();   // (how far each shore reaches: most of what is asked about lies outside it, and is answered at once)
 function _gardenIslandInLoop(x, y, points) {
+  if (points.length > 8) { let b = _GLD_LOOP_BOX.get(points); if (!b || b[4] !== points.length) { b = [Infinity, Infinity, -Infinity, -Infinity, points.length]; for (const p of points) { if (p[0] < b[0]) b[0] = p[0]; if (p[1] < b[1]) b[1] = p[1]; if (p[0] > b[2]) b[2] = p[0]; if (p[1] > b[3]) b[3] = p[1]; } _GLD_LOOP_BOX.set(points, b); } if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false; }
   let inside = false;
   for (let i = 0, j = points.length - 1; i < points.length; j = i++) { const a = points[i], b = points[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside; }
   return inside;

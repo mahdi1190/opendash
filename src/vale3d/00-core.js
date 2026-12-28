@@ -16,10 +16,38 @@ function hash2(x, y) { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 66
 function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return lerp(lerp(hash2(i, j), hash2(i + 1, j), a), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), a), b); }
 function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); i++) { s += noise(x, y) * a; k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s / k; }
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
+/** Everything that builds a little each frame draws on one purse, so that five builders busy at once do not each take their fill of the same frame.
+    const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same) */
+const PURSE = { frame: -1, left: 0, hungry: new Map(), x: 1e9, z: 0, rush: 0 };
+/* arrived somewhere far off (a ride, a door, a jump): for some seconds what stands there matters more than an even picture */
+const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = Math.hypot(f.x - PURSE.x, f.z - PURSE.z); PURSE.x = f.x; PURSE.z = f.z; if (d > 26) PURSE.rush = now + 6500; return now < PURSE.rush ? 15 : 4.5; };
+V.rushing = () => performance.now() < PURSE.rush;
+V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8)) return 0; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
+V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
+/** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
+V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
+
+/* ---------- a thing that has not moved is not worked out again ---------- */
+/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
+if (!THREE.Object3D.prototype._still) {
+  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
+  O.updateMatrix = function () {
+    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
+    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
+    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
+  };
+  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
+  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; if (V.fresh) V.fresh.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
+  /* A person is one skin over some forty joints. The joints are only for moving it: where nothing hangs on them (a hat, a tool), the picture and the sun's pass them by. */
+  const remove = O.remove, bare = (j) => { for (const c of j.children) if (c.isJoint !== true || c.visible) return false; return true; }, jointed = (j) => { while (j && j.isJoint === true) { const v = !bare(j); if (j.visible === v) return; j.visible = v; j = j.parent; } };
+  V.bareJoint = bare;
+  O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
+}
 
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {
-  uTime: { value: 0 }, uSnow: { value: 0 }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
+  uTime: { value: 0 }, uSnow: { value: 0 }, uSnowLine: { value: new THREE.Vector2(26, 34) }, uWet: { value: 0 }, uIce: { value: 0 }, tIce: { value: null }, uNight: { value: 0 }, uWind: { value: new THREE.Vector2(.8, .35) }, uGust: { value: .5 },
   uFocus: { value: new THREE.Vector3() }, uHead: { value: new THREE.Vector3(0, -99, 0) }, uWalk: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, -99, 0, 0)) },
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
@@ -28,17 +56,25 @@ const U = V.U = {
 };
 
 /* ---------- GLSL every material shares ---------- */
-const GLSL_COMMON = `
-uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
+let GLSL_COMMON = `
+uniform vec2 uSnowLine; uniform float uTime, uSnow, uWet, uNight, uGust, uCloud; uniform vec2 uWind; uniform sampler2D tNoise; uniform vec3 uSunCol, uSkyCol, uSunDir, uHead; uniform vec4 uWalk[8];
 vec3 tread(vec3 w, float r){ vec3 b = vec3(0.); vec2 o = abs(w.xz - uWalk[0].xz); if (max(o.x, o.y) > 16.) return b; for (int i = 0; i < 8; i++) { vec4 k = uWalk[i]; if (k.w <= 0. || abs(w.y - k.y - .4) > 1.1) continue; vec2 a = w.xz - k.xz; float d = length(a), n = (1. - smoothstep(r * .2, r, d)) * k.w; b.xy += a / (d + 1e-3) * n; b.z = max(b.z, n); } return b; }   // (which way growing things lean from the feet near them, and how much: 79-tread.js)
 float n1(vec2 p){ return texture2D(tNoise, p).r; }
 float n2(vec2 p){ return texture2D(tNoise, p).g; }
+/* how bright snow is: little snow lies in strong sun (a thaw, a summit in July), and white stone would burn out there; in full winter the light itself is softer */
+float snowLit(){ return mix(mix(.55, 1., smoothstep(0., .9, uSnow)), 1., uNight); }
+float snowAt(vec3 p){ return p.y < uSnowLine.x - 5. ? uSnow : max(uSnow, smoothstep(uSnowLine.x, uSnowLine.y, p.y + (texture2D(tNoise, p.xz * .012).r - .5) * 9.)); }   /* (high up it always lies) */
 float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 * uWind).b; return mix(1., smoothstep(.36, .6, c), uCloud); }
 `;
 V.GLSL = GLSL_COMMON;
+/* the shade where things stand on the ground: footShade(vWp.xz) is 1 in the open and falls to about .5 against a wall or a post (the picture behind it: 21-detail.js) */
+U.tFoot = { value: null }; U.uFoot = { value: new THREE.Vector4() };
+V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
 
+/** What the helpers beside the page have made already (09-work.js), handed over once; null when they have not, and then it is made here. */
+V.baked = (k) => { const W = V.helpers && V.helpers.got, v = W && W.get(k); if (v) W.delete(k); return v || null; };
 /** A tiling noise texture: r coarse value noise, g fine, b soft clouds, a cells (voronoi edge). */
-function noiseTexture() {
+function noisePixels() {
   const N = 256, d = new Uint8Array(N * N * 4), P = 8, pts = [];
   const tn = (x, y, f) => { const w = (i) => ((i % f) + f) % f, i = Math.floor(x * f), j = Math.floor(y * f), u = x * f - i, v = y * f - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v), h = (p, q) => hash2(w(p) + f * 31, w(q) + f * 17); return lerp(lerp(h(i, j), h(i + 1, j), a), lerp(h(i, j + 1), h(i + 1, j + 1), a), b); };
   for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i, j + 90) * .7) / P, (j + .15 + hash2(i + 50, j) * .7) / P]);
@@ -48,38 +84,47 @@ function noiseTexture() {
     d[k] = 255 * (tn(u, v, 4) * .5 + tn(u, v, 8) * .3 + tn(u, v, 16) * .2); d[k + 1] = 255 * (tn(u, v, 32) * .55 + tn(u, v, 64) * .45);
     d[k + 2] = 255 * (tn(u, v, 3) * .6 + tn(u, v, 6) * .28 + tn(u, v, 12) * .12); d[k + 3] = 255 * clamp((b - a) * 1.6, 0, 1);
   }
-  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+  return d;
 }
-
-/** What each stone, pebble and leaf is, on the same cells as the noise above: r, g two numbers of its own for every slab; b the same for every small thing, a how far inside that small thing (0 at its edge). */
-function paveTexture() {
-  const N = 512, d = new Uint8Array(N * N * 4), cells = (P, s, off) => { const pts = []; for (let j = 0; j < P; j++) for (let i = 0; i < P; i++) pts.push([(i + .15 + hash2(i + off, j + 90) * .7) / P, (j + .15 + hash2(i + 50 + off, j) * .7) / P]); return (u, v) => { let a = 9, b = 9, id = 0; const ci = Math.floor(u * P), cj = Math.floor(v * P); for (let j = -s; j <= s; j++) for (let i = -s; i <= s; i++) { const k = ((cj + j + P) % P) * P + (ci + i + P) % P, p = pts[k]; let dx = Math.abs(p[0] - u), dy = Math.abs(p[1] - v); dx = Math.min(dx, 1 - dx); dy = Math.min(dy, 1 - dy); const q = Math.hypot(dx, dy) * P; if (q < a) { b = a; a = q; id = k; } else if (q < b) b = q; } return [id, b - a]; }; }, big = cells(8, 2, 0), small = cells(32, 1, 7);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = (x + .5) / N, v = (y + .5) / N, k = (y * N + x) * 4, [i] = big(u, v), [j, e] = small(u, v); d[k] = 255 * hash2(i, 3); d[k + 1] = 255 * hash2(i, 11); d[k + 2] = 255 * hash2(j, 5); d[k + 3] = 255 * clamp(e * 1.3, 0, 1); }
-  const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+function noiseTexture() {
+  const N = 256, d = V.baked('noise') || noisePixels(), t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
+/* houses that open for the camera (92-cam-open.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes (the cut comes down from the roof and goes up again as one level line: never a grain of dots), z = how far down it is */
+U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
+/* an opened house on a hillside: the ground inside its walls lies down under its floor while you look in (92-cam-open.js, 10-land.js): x z of the middle, half sizes | y of the floor, turn */
+U.uSink = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkB = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkN = { value: 0 };
+V.GLSL_SINK = 'uniform vec4 uSink[4], uSinkB[4]; uniform int uSinkN; float sunk(float y, vec2 p){ for (int i = 0; i < 4; i++) { if (i >= uSinkN) break; vec2 d = p - uSink[i].xy; float c = cos(uSinkB[i].y), s = sin(uSinkB[i].y); if (abs(d.x * c - d.y * s) < uSink[i].z && abs(d.x * s + d.y * c) < uSink[i].w) y = min(y, uSinkB[i].x); } return y; }\n';
+/* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
+U.uAhead = { value: new THREE.Vector2(0, -.14) };
+const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } } if (lot > .5 && vOpen.y == 0.) vOpen.x = -99.;\n', OPEN_F = 'if (vOpen.y > .003) { float oe = vWp.y - vOpen.x; v3Cut = min(v3Cut, clamp(.5 - oe * gl_FragCoord.w * 700., 0., 1.)); if (v3Cut < .02) discard; if (vOpen.y < .995 && oe > -.05) v3Edge = 1.; }\n';
 function patch(mat, o) {
-  o = o || {}; const id = 'v3-' + (o.key || ++_patchId);
+  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), id = 'v3-' + (o.key || ++_patchId);
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.vDecl || ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.vDecl || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
       .replace('#include <project_vertex>', `
         #ifdef USE_INSTANCING
           mat4 v3m = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+          mat4 v3m = modelMatrix * batchingMatrix;
         #else
           mat4 v3m = modelMatrix;
         #endif
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
+        ${cuts ? OPEN_W : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.fDecl || ''))
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
-        { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * uSnow; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (o.fDecl || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
+        { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); }`))
+      .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
       .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
         #ifdef V3_CUT
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
@@ -88,6 +133,7 @@ function patch(mat, o) {
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
         ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z)))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
+        ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };
   if (!mat.transparent && /V3_CUT/.test(o.fDecl || '')) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
@@ -102,6 +148,8 @@ function depthFor(o) {
       .replace('#include <project_vertex>', `
         #ifdef USE_INSTANCING
           mat4 v3m = modelMatrix * instanceMatrix;
+        #elif defined(USE_BATCHING)
+          mat4 v3m = modelMatrix * batchingMatrix;
         #else
           mat4 v3m = modelMatrix;
         #endif

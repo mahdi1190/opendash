@@ -46,7 +46,10 @@ window.GardenPaintedTerrain = (function () {
     const regionLoops = regions.flatMap(r => r.polygons || []).map(l => l.map(pt));
     const coast = ((D.coast && D.coast.land) || []).map(l => l.map(pt));
     const forms = D.landforms || [], ids = new Set(regions.map(r => r.id));
-    const peaks = forms.filter(f => f.kind === 'mountain' && f.polygon).map(f => ({ id: f.id, pts: f.polygon.map(pt) }));
+    // (a peak is a picture that stands on its foot and hides what lies behind it. A massif, wider or deeper than PEAK_MAX cells,
+    // is country with roads and villages on it: it stays ground, or its picture would cover them and take minutes to paint)
+    const PEAK_MAX = 48, span = (f, k) => { const v = f.polygon.map(p => +(p[k] ?? p[k === 'x' ? 0 : 1])); return Math.max(...v) - Math.min(...v); };
+    const peaks = forms.filter(f => f.kind === 'mountain' && f.polygon && span(f, 'x') <= PEAK_MAX && span(f, 'y') <= PEAK_MAX).map(f => ({ id: f.id, pts: f.polygon.map(pt) }));
     // the scarp: each rock-wall ribbon is its lip (first half) and its foot (second half, reversed); joined end to end into runs
     const segs = forms.filter(f => f.kind === 'rock-wall' && ids.has(f.region) && f.polygon && f.polygon.length >= 4).map(f => {
       const n = f.polygon.length >> 1, a = f.polygon.slice(0, n), b = f.polygon.slice(n).reverse();

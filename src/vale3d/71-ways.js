@@ -7,7 +7,7 @@
    Read off the thing that carries the link's id; a building with stairs of its own by its nearest door on the ground. Nothing by name.
    ============================================================ */
 {
-const PI = Math.PI, _v = new THREE.Vector3(), HOLE = /hatch|trapdoor|well|steps|mouth|adit|icehouse|lift/;
+const PI = Math.PI, _v = new THREE.Vector3(), HOLE = /hatch|trapdoor|well|steps|grand|mouth|adit|icehouse|lift/;
 const linkOf = (id) => typeof gardenLinks === 'function' ? gardenLinks().find(l => l.id === id) : null;
 const local = (it, x, z) => { it.node.updateWorldMatrix(true, false); _v.set(x, 0, z).applyMatrix4(it.node.matrixWorld); return [_v.x, _v.z / ZS]; };
 const faceTo = (a, b) => Math.atan2(b[0] - a[0], (b[1] - a[1]) * ZS);
@@ -16,7 +16,7 @@ V.OUTSIDE = { 'watch-house': [1.42, .3, 1.2, .3], 'ld-treehouse': [.42, 1.36, .4
 const lidGo = (it) => { const L = (it.parts || []).filter(p => p.use); if (!L.length || !V.play) return; for (const p of L) p.node.traverse(n => { n.matrixAutoUpdate = true; }); const set = e => { for (const p of L) p.use(e, p.node, V.t); }; V.sfx && V.sfx('door', it.x, it.y * ZS); V.play([{ at: 0, d: .4, run: e => set(e) }, { at: 2.2, d: .5, run: e => set(1 - e) }], { key: 'lid:' + it.key }); };
 V.climbAt = (l) => {
   const it = W3.items.get('map:' + l.id), K = it ? it.model : l.kind;
-  if (it && HOLE.test(K)) { const drop = /hatch|trapdoor|well/.test(K), at = local(it, 0, /steps/.test(K) ? -.3 : /mouth|adit|icehouse/.test(K) ? -.25 : 0); return { hole: 1, at, deep: drop ? 1.5 : /steps/.test(K) ? .75 : 0, yaw: it.node.rotation.y + PI, secs: drop ? 2.3 : 1.7, go: () => lidGo(it) }; }
+  if (it && HOLE.test(K)) { const drop = /hatch|trapdoor|well/.test(K), at = local(it, 0, /steps|grand/.test(K) ? -.3 : /mouth|adit|icehouse/.test(K) ? -.25 : 0); return { hole: 1, at, deep: drop ? 1.5 : /steps|grand/.test(K) ? .75 : 0, yaw: it.node.rotation.y + PI, secs: drop ? 2.3 : 1.7, go: () => lidGo(it) }; }
   if (it) { const o = wayOf({ id: l.id, kind: K, x: it.x, y: it.y }) || {}, H = o.h || 2; if (/stair/.test(K)) { const L = o.len || 2; return { shaft: 1, stair: 1, at: local(it, 0, L / 2), top: local(it, 0, -L / 2), secs: 1.1 + L * .4 }; } return { shaft: 1, at: local(it, 0, /rope/.test(K) ? .16 : .34), top: local(it, 0, /rope/.test(K) ? .08 : .06), yaw: it.node.rotation.y + PI, secs: 1.3 + H * .3 }; }
   if (/zip|ramp|rock/.test(l.kind)) return null;
   let own = null, bd = 4; for (const q of W3.items.values()) { const d = Math.hypot(q.x - l.b.x, (q.y - l.b.y) * ZS); if (d < bd && V.OUTSIDE[q.model || q.id]) { bd = d; own = q; } }

@@ -16,43 +16,51 @@
    ============================================================ */
 const GARDEN_MAP6 = GARDEN_WORLD.v >= 6;
 const _m6 = { L: null, pl: 0, mere: 0, cur: null, near: null, off: null, push: null, said: {}, grids: [null, null, null], fine: [null, null, null], ride: null };
-/** What is laid on this map beside its own list: every row marked `map: 6` in assets/garden/vale-*.json: { map: 6, id, x, y, kind? (what it does, GARDEN_KINDS),
+/** What is laid on this map beside its own list: every row marked with this map's number (`map: 7`) in assets/garden/vale-*.json: { map, id, x, y, kind? (what it does, GARDEN_KINDS),
  *  art? (the 3D model it stands as), turn? (degrees), layer?, foot? ([x0, x1, z0, z1] what feet walk round), name?, w?, v? }. Not part of the map's identity: a row added here moves nobody's garden. */
 let _more6 = null;
-function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === 6 && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } return (_more6 = L); }
-const M6_N = 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
+function gardenMore6() { if (_more6) return _more6; let L = []; try { L = (window.GardenValeThings.things || []).filter(r => r && r.map === GARDEN_WORLD.v && r.id && Number.isFinite(r.x) && Number.isFinite(r.y)); } catch (e) { return []; } if (typeof gardenUnderDoors === 'function') L = L.concat(gardenUnderDoors()); return (_more6 = L); }
+const M6_N = GARDEN_MAP6 ? gardenIslandData().walk.n : 512, M6_BODY = Object.freeze({ x: .16, y: .1 });
 function _m6Data() {
   if (_m6.L) return _m6.L;
-  const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
-  for (const l of D.layers) { L.sdf[l.sheet] = gardenIslandUnpack(l.sdf, n); L.h[l.sheet] = gardenIslandUnpack(l.h, n); }
+  const D = gardenIslandData(), n = M6_N * M6_N, T = D.things, W = GARDEN_WORLD, gone = gardenWaysGone(), L = { D, sdf: [gardenIslandUnpack(D.walk.sdf, n)], h: [null], at: [[], [], []], list: [[], [], []], rows: T.rows };
+  for (const l of D.layers) { L.sdf[l.sheet] = l.sdf ? gardenIslandUnpack(l.sdf, n) : new Uint8Array(n); L.h[l.sheet] = l.h ? gardenIslandUnpack(l.h, n) : new Uint8Array(n); }   // (an empty floor here is one with a file of its own)
   L.full = L.sdf[0];
   // everything that stands, as the round or turned box of its own model's foot
-  const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.round ? 'round' : 'box' }]);
-  for (const r of T.rows.concat(more)) {
-    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (!K || K.body === 'none' && use !== 2) continue;
+  const more = gardenMore6().filter(r => r.foot).map(r => [r.art || r.kind, r.x, r.y, r.turn || 0, r.layer || 0, r.id, '', 0, 0, 0, { foot: r.foot, body: r.body || (r.round ? 'round' : 'box') }]);
+  for (const r of T.rows.concat(more)) { if (r[4] === 1 && typeof gardenUnder === 'function' && gardenUnder()) continue;
+    const kind = r[10] ? r[0] : T.kinds[r[0]], K = r[10] || T.kind[kind], use = r[9] || 0, s = r[4] || 0; if (gardenLooseOnMap(kind)) continue; /* (loose: 94-garden-phys-1rules.js) */ if (!K || r[5] && gone.has(r[5]) || K.body === 'none' && use !== 2) continue;
     const len = r[7] && K.cat !== 'tree' ? r[7] : 0, f = len ? [-len / 2, len / 2, K.foot[2], K.foot[3]] : K.foot, a = -(r[3] || 0) * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), lx = (f[0] + f[1]) / 2, lz = (f[2] + f[3]) / 2;
     const b = { x: r[1] + lx * c + lz * sn, z: r[2] * .8 - lx * sn + lz * c, hx: (f[1] - f[0]) / 2, hz: (f[3] - f[2]) / 2, c, s: sn, round: K.body === 'round', h: K.h || 0, kind, id: r[5] || '' };
     const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
   const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
-  L.links = D.links.map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); return (_m6.L = L);
+  L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); const U = typeof gardenUnder === 'function' ? gardenUnder() : null; if (U) _m6Under(L, U); return (_m6.L = L);
+}
+/** Under the ground it is the designed rooms (94-garden-world-1map7under.js), not the map's own sheet: their walls, what stands in them, and their ways up. */
+function _m6Under(L, U) {
+  const W = GARDEN_WORLD; L.under = U; L.sdf[1] = new Uint8Array(M6_N * M6_N); L.h[1] = new Uint8Array(M6_N * M6_N); L.at[1] = []; L.list[1] = [];
+  for (const p of U.pieces) { if (p.on || p.inwall || p.S[4] <= .07 || p.o.soft || p.y > gardenUnder().roomTop(p.room, p.x, p.z) + 1.2) continue; const b = p.box, X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * b.c) + Math.abs(b.hz * b.s), Z = b.round ? X : Math.abs(b.hx * b.s) + Math.abs(b.hz * b.c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[1].push(b); for (let y = Math.floor(b.y0 - .3); y <= Math.floor(b.y1 + .3); y++) for (let x = Math.floor(b.x0 - .3); x <= Math.floor(b.x1 + .3); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[1][i] || (L.at[1][i] = [])).push(b); } }
+  L.links = L.links.filter(l => l.a.layer !== 1 && l.b.layer !== 1).concat(U.links.map(l => Object.assign({}, l, { ends: [l.a, l.b] })));
 }
 /** A field between its samples (cells to the edge of where you may go; under 0: not there). */
 function _m6Sdf(F, x, y) {
   let u = x * 2 - .5, v = y * 2 - .5; if (u < 0 || v < 0 || u >= M6_N - 1 || v >= M6_N - 1) return -1; const i = u | 0, j = v | 0, k = j * M6_N + i; u -= i; v -= j;
   return ((F[k] * (1 - u) + F[k + 1] * u) * (1 - v) + (F[k + M6_N] * (1 - u) + F[k + M6_N + 1] * u) * v - 128) / 60;
 }
-/* ---------- the high floors as they are built (assets/garden/floors-v6.json): the boards, landings and galleries themselves, measured
+/* ---------- the high floors as they are built (assets/garden/floors-v7.json): the boards, landings and galleries themselves, measured
    from the models, in place of the map's half-cell field of them. {floors: {patch id: {parts}|"map"}, links: {id: {a?, b?, ask?}}}
    A part: {line: [[x, y, h], ...], w}, {box: [x, y, w, d, turn], h}, {ring: [x, y, r0, r1], h}, {at, rx, ry, core, h}; bare: the model draws it. ---------- */
 function _m6Floors() { try { return window.GardenFloors6 || {}; } catch (e) { return {}; } }
+/** The ways taken out of the map since it was made (links: {id: {drop: 1}}): no way, no ladder, nothing in the road. Their rows stay in the list, for unnamed things are called by their place in it. */
+function gardenWaysGone() { const X = _m6Floors().links || {}; return new Set(Object.keys(X).filter(k => X[k].drop)); }
 /** Every overhead floor's parts, the built ones in place of the map's: what is drawn, and what is walked on. */
 function gardenHighParts() { const F = _m6Floors().floors || {}; return gardenIslandData().layers.filter(l => l.sheet === 2).flatMap(l => l.patches).map(P => ({ id: P.id, look: P.look, parts: (F[P.id] && F[P.id].parts) || P.parts, built: !!F[P.id] })); }
 function _m6HighMake(L, X) {
   if (!X.floors) return null; const at = new Map(), F = L.sdf[2], H = L.h[2]; if (!F) return null;
   const wipe = (x0, y0, x1, y1) => { for (let j = Math.max(0, Math.floor(y0 * 2)); j <= Math.min(M6_N - 1, Math.ceil(y1 * 2)); j++) for (let i = Math.max(0, Math.floor(x0 * 2)); i <= Math.min(M6_N - 1, Math.ceil(x1 * 2)); i++) { F[j * M6_N + i] = 0; H[j * M6_N + i] = 0; } };
-  const put = (S, x0, y0, x1, y1) => { for (let j = Math.floor((y0 - 1) / 4); j <= Math.floor((y1 + 1) / 4); j++) for (let i = Math.floor((x0 - 1) / 4); i <= Math.floor((x1 + 1) / 4); i++) { const k = j * 256 + i; (at.get(k) || at.set(k, []).get(k)).push(S); } };
+  const put = (S, x0, y0, x1, y1) => { for (let j = Math.floor((y0 - 1) / 4); j <= Math.floor((y1 + 1) / 4); j++) for (let i = Math.floor((x0 - 1) / 4); i <= Math.floor((x1 + 1) / 4); i++) { const k = j * 1024 + i; (at.get(k) || at.set(k, []).get(k)).push(S); } };
   const reach = (p) => p.line ? [Math.min(...p.line.map(q => q[0])) - p.w / 2, Math.min(...p.line.map(q => q[1])) - p.w / 1.6, Math.max(...p.line.map(q => q[0])) + p.w / 2, Math.max(...p.line.map(q => q[1])) + p.w / 1.6] : p.at ? [p.at[0] - p.rx, p.at[1] - p.ry, p.at[0] + p.rx, p.at[1] + p.ry] : p.ring ? [p.ring[0] - p.ring[3], p.ring[1] - p.ring[3] / .8, p.ring[0] + p.ring[3], p.ring[1] + p.ring[3] / .8] : (() => { const r = Math.hypot(p.box[2], p.box[3]) / 2; return [p.box[0] - r, p.box[1] - r / .8, p.box[0] + r, p.box[1] + r / .8]; })();
   const all = gardenHighParts().filter(P => P.built);
   for (const l of L.D.layers) if (l.sheet === 2) for (const P of l.patches) if (X.floors[P.id]) for (const p of P.parts) { const b = reach(p); wipe(b[0] - .8, b[1] - .8, b[2] + .8, b[3] + .8); }
@@ -68,7 +76,7 @@ function _m6HighMake(L, X) {
 const _m6Hi = { d: -9, h: 0 };
 /** On the built floors at (x, y): how far inside the edge (under 0: off it) and how high, or null where none is near. */
 function _m6HighAt(x, y) {
-  const L = _m6.L, l = L && L.high && L.high.get(Math.floor(y / 4) * 256 + Math.floor(x / 4)); if (!l) return null; const z = y * .8; let d = -9, h = 0, top = -99, near = 0;
+  const L = _m6.L, l = L && L.high && L.high.get(Math.floor(y / 4) * 1024 + Math.floor(x / 4)); if (!l) return null; const z = y * .8; let d = -9, h = 0, top = -99, near = 0;
   for (const S of l) {
     const p = S.p; let e = -9, t = 0;
     if (S.k === 0) { let bd = 1e9; for (let i = 1; i < S.q.length; i++) { const a = S.q[i - 1], b = S.q[i], dx = b[0] - a[0], dz = b[1] - a[1], n = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / n)), q = Math.hypot(x - a[0] - dx * u, z - a[1] - dz * u); if (q < bd) { bd = q; t = a[2] + (b[2] - a[2]) * u; const v = (S.s[i - 1] + (S.s[i] - S.s[i - 1]) * u) / (S.len || 1); t -= S.sag * 4 * v * (1 - v); } } e = p.w / 2 - bd; }
@@ -80,7 +88,7 @@ function _m6HighAt(x, y) {
   h = top > -99 ? top : near; if (d < -1.2) return null; _m6Hi.d = d; _m6Hi.h = h; return _m6Hi;
 }
 /** How far inside the edge of floor s: the map's field, or the built floor's own shape. */
-function _m6In(L, s, x, y) { const d = _m6Sdf(L.sdf[s], x, y); if (s !== 2 || !L.high) return d; const o = _m6HighAt(x, y); return o ? Math.max(d, o.d) : d; }
+function _m6In(L, s, x, y) { if (s === 1 && L.under) return gardenUnderIn(x, y); const d = _m6Sdf(L.sdf[s], x, y); if (s !== 2 || !L.high) return d; const o = _m6HighAt(x, y); return o ? Math.max(d, o.d) : d; }
 /** Along the edge of a built floor: the step you asked for, less what would carry you off it, so a round gallery is walked round. */
 function _m6RoundEdge(dx, dy) {
   if (_m6.pl !== 2) return null; const L = _m6Data(), need = _m6Need(GW_FOOT.x, GW_FOOT.y) + .004; let x = _gw.px + dx, y = _gw.py + dy; const o0 = _m6HighAt(x, y); if (!o0) return null; if (_m6In(L, 2, x, y) >= need) return null;
@@ -134,7 +142,9 @@ function gardenIceField() {
 /** Is (x, y) on the ice? */
 function gardenIceOn6(x, y) { const F = gardenIceField(); if (!F) return false; const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, a = u - i, b = v - j; return (F[k] * (1 - a) + F[k + 1] * a) * (1 - b) + (F[k + M6_N] * (1 - a) + F[k + M6_N + 1] * a) * b > 127; }
 /** Feet on the ice, or half on it and half on the bank. */
-function _m6OnIce(L, x, y, fx, fy) { if (!gardenIceField()) return false; const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, -fy], [fx, -fy], [-fx, fy], [fx, fy]]) { const X = x + u, Y = y + v, d = _m6In(L, 0, X, Y); if (d > 0) continue; if (!gardenIceOn6(X, Y) || d < -.6 && _gi6At(c, 'terrain', X, Y) !== 2) return false; } return true; }
+/** Any ice at all in the four dots round a point: most of the water has none, and that is quickly said. */
+function _m6IceNear(F, x, y) { const i = clamp6(x * 2 - .5) | 0, j = clamp6(y * 2 - .5) | 0, k = j * M6_N + i; return F[k] || F[k + 1] || F[k + M6_N] || F[k + M6_N + 1]; }
+function _m6OnIce(L, x, y, fx, fy) { const F = gardenIceField(); if (!F) return false; if (!F[clamp6(y * 2 | 0) * M6_N + clamp6(x * 2 | 0)] && !_m6IceNear(F, x, y) && _m6In(L, 0, x, y) <= 0) return false; const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, -fy], [fx, -fy], [-fx, fy], [fx, fy]]) { const X = x + u, Y = y + v, d = _m6In(L, 0, X, Y); if (d > 0) continue; if (!gardenIceOn6(X, Y) || d < -.6 && _gi6At(c, 'terrain', X, Y) !== 2) return false; } return true; }
 /** May the feet stand here on this map's floor? The one test for walking, routes, folk and pets. */
 function _m6GridFeet(g, x, y, fx, fy) {
   const W = GARDEN_WORLD, L = _m6Data(); if (g.liquid) return _m6Afloat(x, y, fx, fy);
@@ -146,12 +156,18 @@ function _m6GridFeet(g, x, y, fx, fy) {
 function _m6OnPier(x, y, fx, fy) { for (const p of _gardenPierDecksNow()) if (x - fx >= p.x && x + fx <= p.x + p.w && y - fy >= p.y - .4 && y + fy <= p.y + p.h) return true; return false; }
 function _m6Afloat(x, y, fx, fy) { const c = gardenIslandCells6(); for (const [u, v] of [[0, 0], [-fx, 0], [fx, 0], [0, -fy], [0, fy]]) { const t = _gi6At(c, 'terrain', x + u, y + v); if (t !== 0 && t !== 2 || x + u < 0 || y + v < 0 || x + u >= c.C || y + v >= c.R || gardenPropWalk(Math.floor(x + u), Math.floor(y + v)) || _gi6At(c, 'route', x + u, y + v)) return false; } return true; }
 /** Every cell of a floor: open, and where in it the feet can stand when its middle is not free. */
+/** Where a thing you can walk on might lie over the water (a pier, a bridge, ice): 1 for every cell that is worth asking about. */
+function _m6PropCells() {
+  const C = GARDEN_WORLD.cols, R = GARDEN_WORLD.rows, a = new Uint8Array(C * R), put = (k) => { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < R) a[y * C + x] = 1; };
+  const box = (p) => { for (let y = Math.max(0, Math.floor(p.y)); y < Math.min(R, p.y + p.h); y++) for (let x = Math.max(0, Math.floor(p.x)); x < Math.min(C, p.x + p.w); x++) a[y * C + x] = 1; };
+  for (const k of _GD_WALK_EXTRA.keys()) put(k); for (const k of _GD_ICE.keys()) put(k); gardenLandPropAt(0, 0); for (const k of _GLD_PROPS.at.keys()) put(k); for (const p of GARDEN_PROPS) box(p); if (_GD_WORKS_SIDE_READY) for (const p of _gardenPierDecksNow()) box(p); return a;
+}
 function* _m6Prepare(g) {
   const W = GARDEN_WORLD, C = W.cols, L = _m6Data(), off = g.sheet === 2 ? [.5, .25, .75, .08, .92, .37, .63] : [.5, .25, .75, .08, .92], edge = g.shoreCells = new Uint8Array(g.length); g.shoreEdgeClear = new Uint8Array(g.length * 8);
-  const ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
+  const may = g.sheet || g.liquid ? null : _m6PropCells(), ok = (x, y) => _m6GridFeet(g, x, y, M6_BODY.x, M6_BODY.y) && (g.sheet || g.liquid || !_gwSolidHit(x, y, M6_BODY.x, M6_BODY.y));
   if (!g.sheet && !g.liquid && _gw.solids) for (const k of _gw.solids.at.keys()) { const q = k.indexOf(','), x = +k.slice(0, q), y = +k.slice(q + 1); if (x >= 0 && y >= 0 && x < C && y < W.rows) edge[y * C + x] = 1; }
   for (let y = 0; y < W.rows; y++) { if (y) yield; for (let x = 0; x < C; x++) {
-    const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1;
+    const i = y * C + x, d = g.liquid ? 0 : _m6In(L, g.sheet, x + .5, y + .5); g[i] = 1; if (d < -.9 && (g.sheet || may && !may[i] || !gardenPropWalk(x, y))) continue; if (d < 1 || L.at[g.sheet][i]) edge[i] = 1; else if (!edge[i]) { if (!g.hard[i]) g[i] = 0; continue; }   // (well inside, nothing standing on it: the long question below has only one answer)
     if (ok(x + .5, y + .5)) { g[i] = 0; continue; } if (g.hard[i] || g.liquid) continue;
     s: for (const v of off) for (const u of off) if (ok(x + u, y + v)) { g[i] = 0; g.anchors.set(i, { x: x + u, y: y + v }); break s; }
   } }
@@ -166,7 +182,7 @@ function gardenLayer() { return GARDEN_MAP6 ? _m6.pl : 0; }
 /** The same, by the name the play things ask for (94-garden-zz-7act-5play.js): 0 ground, 1 below, 2 overhead. */
 function gardenLayerNow() { return gardenLayer(); }
 function gardenLayerOf(A) { return A && A.pl === 1 || A && A.pl === 2 ? A.pl : 0; }
-function gardenGroundTop(x, y, s) { if (!GARDEN_MAP6 || !s) return null; const L = _m6Data(), H = L.h[s], F = L.sdf[s]; if (s === 2 && L.high) { const o = _m6HighAt(x, y); if (o && o.d > -.7) return o.h; } const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, fu = u - i, fv = v - j; let a = 0, w = 0; for (const [q, t] of [[k, (1 - fu) * (1 - fv)], [k + 1, fu * (1 - fv)], [k + M6_N, (1 - fu) * fv], [k + M6_N + 1, fu * fv]]) if (H[q] && F[q] > 60) { a += H[q] * t; w += t; } return w > .001 ? a / w / 10 - 6 : null; }
+function gardenGroundTop(x, y, s) { if (!GARDEN_MAP6 || !s) return null; const L = _m6Data(); if (s === 1 && L.under) return gardenUnderTop(x, y); const H = L.h[s], F = L.sdf[s]; if (s === 2 && L.high) { const o = _m6HighAt(x, y); if (o && o.d > -.7) return o.h; } const u = clamp6(x * 2 - .5), v = clamp6(y * 2 - .5), i = u | 0, j = v | 0, k = j * M6_N + i, fu = u - i, fv = v - j; let a = 0, w = 0; for (const [q, t] of [[k, (1 - fu) * (1 - fv)], [k + 1, fu * (1 - fv)], [k + M6_N, (1 - fu) * fv], [k + M6_N + 1, fu * fv]]) if (H[q] && F[q] > 60) { a += H[q] * t; w += t; } return w > .001 ? a / w / 10 - 6 : null; }
 function clamp6(v) { return v < 0 ? 0 : v > M6_N - 2 ? M6_N - 2 : v; }
 function gardenLinks() { return GARDEN_MAP6 ? _m6Data().links : []; }
 /** Put your feet on floor s at (x, y): a click's walk ends, the game's own grid is that floor's. */
@@ -194,9 +210,12 @@ function _m6Side(R, q) { return R.up ? _m6Ease((q - .78) / .22) : _m6Ease(q / .2
 function _m6Rise(R, q) { return Math.max(0, Math.min(1, R.up ? (q - .04) / .78 : (q - .18) / .78)); }
 /** Where the way itself stands, when the 3D world knows: {hole|shaft|door, at, top, out, deep, yaw} (see V.climbAt). */
 function _m6At(l) { try { return window.GardenVale3D && GardenVale3D.on && GardenVale3D.on() && window.Vale3D && Vale3D.climbAt ? Vale3D.climbAt(l) : null; } catch (e) { return null; } }
+/** A lift, k of the way from the open ground (0) to the landing (1): how far the cage above has sunk (top) and the one below is up (bot), 0 to 1. */
+function gardenLiftAt(k) { const e = (a, b) => _m6Ease((k - a) / (b - a)); return { top: e(.15, .48) * (1 - e(.6, .85)), bot: e(.15, .4) * (1 - e(.52, .85)) }; }
 /** Your body on the way, q done: where, how far up from the ground's end to the other (u), how much below that (s), climbing or walking, seen or not. */
 function _m6Body(R, q) {
   const m = R.m, P = (p, r, k) => ({ x: p[0] + (r[0] - p[0]) * k, y: p[1] + (r[1] - p[1]) * k }), G = R.s0 === 0 ? [R.from.x, R.from.y] : [R.to.x, R.to.y], O = R.s0 === 0 ? [R.to.x, R.to.y] : [R.from.x, R.from.y], k = R.s0 === 0 ? q : 1 - q, E = _m6Ease, c = v => Math.max(0, Math.min(1, v));   // k: 0 on the open ground, 1 at the other end
+  if (m.cage) { const L = gardenLiftAt(k); if (k < .13) return Object.assign(P(G, m.at, E(k / .13)), { u: 0, s: .09 * E(k / .13), walk: true }); if (k < .5) return { x: m.at[0], y: m.at[1], u: 0, s: .09 - m.deep * L.top, climb: true, yaw: m.yaw }; if (k < .87) return { x: m.mid[0], y: m.mid[1], u: 1, s: .09 + m.high * L.bot, climb: true, yaw: m.yaw2 }; return Object.assign(P(m.mid, O, E((k - .87) / .13)), { u: 1, s: .09 * (1 - E((k - .87) / .13)), walk: true }); }
   if (m.hole) { if (k >= .5) return { x: O[0], y: O[1], u: 1, s: 0, walk: false }; const w = m.deep > 1 ? .2 : .42, a = P(G, m.at, E(k / w)), d = c((k - w) / (.5 - w)); return Object.assign(a, { u: 0, s: -m.deep * (m.deep > 1 ? d : c((k - .16) / .3)), walk: k < w, climb: m.deep > 1 && k >= w }); }
   if (m.shaft) { if (k < .2) return Object.assign(P(G, m.at, E(k / .2)), { u: 0, s: 0, walk: true }); if (k > .84) return Object.assign(P(m.top, O, E((k - .84) / .16)), { u: 1, s: 0, walk: true }); const u = (k - .2) / .64; return Object.assign(P(m.at, m.top, u), { u, s: 0, climb: !m.stair, walk: !!m.stair }); }
   if (k < .16) return Object.assign(P(G, m.out, E(k / .16)), { u: 0, s: 0, walk: true }); if (k < .36) return Object.assign(P(m.out, m.at, (k - .16) / .2), { u: 0, s: 0, walk: true }); if (k < .64) return { x: m.at[0] + (m.mid[0] - m.at[0]) * E((k - .36) / .28), y: m.at[1] + (m.mid[1] - m.at[1]) * E((k - .36) / .28), u: E((k - .36) / .28), s: 0, hide: true }; return Object.assign(P(m.mid, O, E((k - .82) / .18)), { u: 1, s: -1.1 * (1 - E((k - .64) / .18)), walk: k > .82 });
@@ -220,12 +239,12 @@ function gardenWayFriend(A, s, x, y) {
 function _m6WayAt(R, q) { if (R.m) return _m6Body(R, q); const e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); return { x: R.from.x + (R.to.x - R.from.x) * e, y: R.from.y + (R.to.y - R.from.y) * e }; }
 /** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
 function gardenMap6Frame(dt) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
+  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (typeof gardenRideFrame === 'function' && gardenRideFrame(dt)) return true; if (gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
   if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
   _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
   // a stair, a cave mouth, a ramp: walked on to, no question asked
-  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind)) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
+  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind) || near && s === 1 && near.walk && bd < .7 && _m6.off !== near.id && _gw.moving) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
   return false;
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
@@ -284,4 +303,4 @@ function gardenMereSet(level) {
   if (!level) L.sdf[0] = L.full; else { const a = L.full.slice(), s = gardenIslandUnpack(M.sdf[level], M.box.w * M.box.h); for (let j = 0; j < M.box.h; j++) a.set(s.subarray(j * M.box.w, (j + 1) * M.box.w), (M.box.y + j) * M6_N + M.box.x); L.sdf[0] = a; }
   _gw.grid = null; _gw.gridKey = ''; _gw.gq = null; _gw.routeSnapshot = null; _gw.frameGrid = null; _m6.grids = [null, null, null]; if (typeof _gd !== 'undefined') { _gd.rev++; _gd.memoKey = ''; }
 }
-function gardenPlaceOfStory(id) { const p = GARDEN_MAP6 && gardenIslandData().storyPlaces[id]; return p || null; }
+function gardenPlaceOfStory(id) { const p = GARDEN_MAP6 && gardenIslandData().storyPlaces[id], R = GARDEN_MAP6 && typeof gardenUnder === 'function' && gardenUnder() ? gardenUnder().by.get(id) : null; if (R) return Object.assign({}, p, { id, name: p && p.name || R.name, x: R.c[0], y: R.c[1] / .8, layer: 1, r: Math.min(R.x1 - R.x0, R.z1 - R.z0) / 2 }); return p || null; }

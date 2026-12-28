@@ -61,7 +61,8 @@ function _glhClaim() {
       return;
     }
     _glh.claimFails = 0;
-    if (d && d.lead === false) { _glhElsewhere(true); later(); return; }
+    if (d && d.lead === false) { _glh.elseN = (_glh.elseN || 0) + 1; if (_glh.elseN > 1) _glhElsewhere(true); later(_glh.elseN < 8 ? 5000 : 30000); return; }   // (a page just closed or reloaded frees its place within seconds: ask again soon, and say so only when it lasts)
+    _glh.elseN = 0;
     _glhStart();
   }).catch(() => { _glh.claiming = false; _glh.claimFails = (_glh.claimFails || 0) + 1; later(_glh.claimFails <= 10 ? 4000 : 30000); });   // (2.74.2: a garden just opened may not be saved with its world yet: ask again soon, so a friend's knock finds you home)
 }
@@ -254,6 +255,7 @@ function _glhEvent(ev) {
       if (typeof gardenGameJoinTell === 'function') gardenGameJoinTell(ev.f, ev.w);   // (coop2) a game with the folk going on: told to them, as if they had been here when it began
       if (typeof _glgJoin === 'function') _glgJoin(ev.f);
       _glhResendDrops(ev.f);
+      if (typeof gardenPhysJoin === 'function') gardenPhysJoin(ev.f);
       if (typeof gardenDropTell === 'function') gardenDropTell(ev.f, true);   // (build phase 1: where things lie, and who carries what)
       _glhCatchUp(ev.f, A);
       if (typeof _gly !== 'undefined') _gly.atAt = 0;   // (where everyone stands, at the next tick)
@@ -263,7 +265,7 @@ function _glhEvent(ev) {
     }
     case 'tr': if (typeof _gltHostOn === 'function') _gltHostOn(ev); return;
     case 'dz': _glhDesignIn(ev); return;
-    case 'leave': if (typeof gardenDropLeft === 'function') gardenDropLeft(_gll.actors.get(ev.w)); if (typeof _gltHostLeft === 'function') _gltHostLeft(ev.w); _glhRemove(ev.w); if (typeof gardenContestLeave === 'function') gardenContestLeave(ev.w); _glhReturnDrops(ev.w); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
+    case 'leave': if (typeof gardenPhysLeft === 'function') gardenPhysLeft(ev.w); if (typeof gardenDropLeft === 'function') gardenDropLeft(_gll.actors.get(ev.w)); if (typeof _gltHostLeft === 'function') _gltHostLeft(ev.w); _glhRemove(ev.w); if (typeof gardenContestLeave === 'function') gardenContestLeave(ev.w); _glhReturnDrops(ev.w); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
     case 'go': { const A = _gll.actors.get(ev.w); if (A && _gllHeldNudge(A, ev)) return; if (A) { _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _glhWalk(A, ev); if (typeof _gwEnsureLoop === 'function') _gwEnsureLoop(); } return; }
     case 'em': {
       const A = _gll.actors.get(ev.w); if (!A) return;
@@ -276,6 +278,7 @@ function _glhEvent(ev) {
     }
     case 'fx': { const A = _gll.actors.get(ev.w); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
     case 'pp': _gllPlacesIn(ev); return;
+    case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
     case 'dg': { const A = _gll.actors.get(ev.w); if (A && typeof gartActDoingIn === 'function') gartActDoingIn(A, ev); return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'do': _glhIntent(Object.assign({}, ev, { k: ev.ik })); return;
     case 'queue': clearTimeout(_glh.queueT); _glh.queueT = setTimeout(() => { gardenLiveLoad(true).then(_glhQueueRun).catch(() => {}); }, 300); return;
@@ -513,7 +516,7 @@ function _glhApply(ev, key) {
     case 'harvest': {
       const p = hit.p; if (!p.def.yield) return 'looks'; if (!p.ripe) return 'not-ripe';
       const lk = 'h.' + today + '.' + p.uid + '.' + (p.hc || 0);
-      const r = _gdHarvestOne(m, p, { visitor: true });
+      const r = _gdHarvestOne(m, p, { visitor: true, by: ev.f });
       if (g.led[lk]) g.led[lk].x = 0;   // the host earns no XP for a friend's picking
       // a harvest of their own plant has been posted: it is theirs, there is no taking it back
       return put(r.mark, { u: p.uid, n: r.n, noUndo: !!mine, ...(r.gold ? { gold: true } : {}) });

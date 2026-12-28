@@ -343,7 +343,7 @@ function _p1muDo(R, S, t) {
     case 'way': _p1muGoRoom(R.G.next, 'left'); return;
     case 'arch': return _p1muArch(R, S, t, here);
     case 'desk': _grmSay('A little bell, a guest ledger, and a stack of the keepers’ booklets. You take one.', 4000); setTimeout(() => { try { gardenMuseumOpen({ list: true }); } catch (e) { /* the booklet stays shut */ } }, 300); return;
-    case 'board': _grmSay(_p1muBoardWords(here), 9000); return;
+    case 'board': if (!here.visit && typeof gardenSetsOpen === 'function' && gardenSetsOpen(_p1muBoardWords(here))) return; _grmSay(_p1muBoardWords(here), 9000); return;
     case 'bench': _grmSay(['You sit a while on the long bench. Somebody’s footsteps echo in another room.', 'You sit and look at nothing much. The museum is very good at quiet.', 'You rest your feet. A dust mote turns in the light from the skylight.'][p1Hash(_gdToday() + R.id) % 3], 6000); return;
     case 'keeper': return _p1muKeeperTalk(R, S, here);
     case 'slot': return _p1muSlotDo(R, S, t, here);

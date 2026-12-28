@@ -623,5 +623,5 @@ function _tgBoot() {
   try { const hv = typeof _viewFromHash === 'function' ? _viewFromHash(typeof _BOOT_HASH !== 'undefined' ? _BOOT_HASH : location.hash) : null; if (hv && hv.startsWith('together') && state.view !== hv) state.view = hv; } catch (e) { /* stay */ }
   document.addEventListener('opendash:game', (e) => { try { if (typeof tgOnGameEvent === 'function') tgOnGameEvent(e.detail || {}); } catch (x) { /* the game is a bonus */ } });
   setTimeout(() => { tgLoad(); }, 600);
-  renderArrived();
+  setTimeout(render, 0);   // (in a turn of its own: the page has only just been drawn, and answers in between)
 }

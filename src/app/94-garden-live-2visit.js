@@ -269,6 +269,7 @@ function _glvResult(b) {
     const g = _gdG(), led = g.led['gl.o.' + b.i];
     if (led && !led.ok) { _glvSettled(b.i, led, b.t); _gscSaveGarden(); }
     if (b.t === 'water') _gscXp('water', _glv.fid, _gllToday());
+    if (b.t === 'harvest' && P && P.f && b.n && typeof gardenPickedFor === 'function') gardenPickedFor(P.f.p, b.n, _glv.selfName && _gll.by.get('p|' + P.f.x + '|' + P.f.y) === _glv.selfName);   // (who gets it: 94-garden-grow-f2hands.js)
     if (b.t === 'gate' && P && P.f && typeof gardenToast === 'function') { const gt = gardenGateOf(P.f.p), z = gt && gardenZone(gt.n); gardenToast(`You opened the way into ${z ? String(z.name).replace(/^The /, 'the ') : 'a new part'} of ${_gdvFirst()}’s garden!`, { icon: 'key' }); }
     if ((b.t === 'land' || b.t === 'build') && P && P.f && typeof gardenToast === 'function') {
       const r = b.t === 'land' ? gardenLandRow(P.f.p) : gardenLandFeature(P.f.p), name = r ? r.name : 'It';
@@ -490,6 +491,7 @@ function _glvEvent(ev) {
     case 'sum': if (typeof _glySumIn === 'function') _glySumIn(ev); return;
     case 'snap-missed': if (typeof _glyAsk === 'function') _glyAsk(false); return;
     case 'pp': _gllPlacesIn(ev); return;
+    case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
     case 'dg': { const A = _gll.actors.get(ev.w); if (A && typeof gartActDoingIn === 'function') gartActDoingIn(A, ev); return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'tr': if (typeof _gltFromHost === 'function') _gltFromHost(ev); return;
     case 'goal': if (typeof _glgGuestIn === 'function') _glgGuestIn(ev); return;

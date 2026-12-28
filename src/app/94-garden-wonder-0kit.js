@@ -115,8 +115,27 @@ function _wdReconcile(m) {
   for (const M of _wd.live) if (!keep.has(M)) {
     try { if (M.end) M.end(); gardenActivityRetire(M.id, m); } catch (e) { console.error('[garden wonder]', M.id, e); }
   }
-  const previous = new Set(_wd.live); _wd.live = wanted;
+  const previous = new Set(_wd.live);
+  // in the 3D world they do not all begin inside one step of the way in: they wait in a row, and _wdDue lets them begin a few at a time
+  if (window.GardenVale3D && GardenVale3D.wanted()) { _wd.live = wanted.filter(M => previous.has(M)); _wd.due = wanted.filter(M => !previous.has(M)); return; }
+  _wd.live = wanted; _wd.due = [];
   for (const M of wanted) if (!previous.has(M) && M.begin) { try { M.begin(m); } catch (e) { console.error('[garden wonder]', M.id, e); } }
+}
+/** How much of this frame the garden's own planning may have: it draws on the same purse as what the 3D world builds (V.mayTake, 00-core.js); 0: not this frame. Then _wdTook(since). */
+function _wdMay(who, ms) { const V = window.Vale3D; return V && V.mayTake && V.stage && V.stage.r ? V.mayTake(who, ms) : ms; }
+function _wdTook(t0) { const V = window.Vale3D; if (V && V.took && V.stage && V.stage.r) V.took(t0); }
+/** The next few that wait to begin, about four milliseconds of them; not while the 3D world is still being made. One with much to work out first does that a little at a time: prepare(ms) is true when it is done. */
+function _wdDue() {
+  if (!_wd.due || !_wd.due.length || GardenVale3D.busy()) return; const f = window.Vale3D ? Vale3D.frame : 0; if (_wd.dueF === f) return; _wd.dueF = f;   // (once a picture, however many steps of the garden's clock one takes)
+  const ms = Math.min(4, _wdMay('wonders', 4)); if (!ms) return; const t0 = performance.now(); try { _wdBegin(ms, t0); } finally { _wdTook(t0); }
+}
+function _wdBegin(ms, t0) {
+  const m = gardenHere();
+  do {
+    const M = _wd.due[0]; try { if (M.prepare && !M.prepare(ms)) return; } catch (e) { console.error('[garden wonder]', M.id, e); }
+    _wd.due.shift(); const on = new Set(_wd.live).add(M); _wd.live = _WD_MODS.filter(q => on.has(q));
+    try { if (M.begin) M.begin(m); if (M.painted) M.painted(m); } catch (e) { console.error('[garden wonder]', M.id, e); }
+  } while (_wd.due.length && performance.now() - t0 < ms / 2);
 }
 function gardenWonderSync(m) {
   if (typeof _gw === 'undefined' || !_gw.on || !m) return;
@@ -139,20 +158,18 @@ function _wdFail(M, op, e) {
 }
 function _wdFrame(dt) {
   // real time, not the loop's dt: that is capped per frame, and the loop looks in rarely when nothing is moving
-  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real;
+  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real; _wdDue();
   for (const M of _wd.live) if (M.frame && !(M._wdFailframe >= 3)) { try { M.frame(dt); M._wdFailframe = 0; } catch (e) { _wdFail(M, 'frame', e); } }
-  if (now - _wd.tickAt < 1000) return;
-  _wd.tickAt = now;
-  const m = gardenHere();
-  _wdReconcile(m);
-  if (_wd.talk) _wdTalkCheck();
-  for (const M of _wd.live) if (M.tick && !(M._wdFailtick >= 3)) { try { M.tick(m); M._wdFailtick = 0; } catch (e) { _wdFail(M, 'tick', e); } }
+  // once a second everybody has a turn: the turns are spread over as many frames as they need, so that they never all land in one
+  if (!(_wd.tickQ && _wd.tickQ.length)) { if (now - _wd.tickAt < 1000) return; _wd.tickAt = now; _wdReconcile(gardenHere()); if (_wd.talk) _wdTalkCheck(); _wd.tickQ = _wd.live.filter(M => M.tick); if (performance.now() - now > 6) return; }
+  const m = gardenHere(), t0 = performance.now();
+  while (_wd.tickQ.length && performance.now() - t0 < 3) { const M = _wd.tickQ.shift(); if (!_wd.live.includes(M) || M._wdFailtick >= 3) continue; try { M.tick(m); M._wdFailtick = 0; } catch (e) { _wdFail(M, 'tick', e); } }
 }
 function gardenWonderStop() {
   if (!_wd.on) return;
   for (const M of _wd.live) if (M.end) { try { M.end(); } catch (e) { console.error('[garden wonder]', M.id, e); } }
   for (const M of _wd.live) M._wdFailframe = M._wdFailtick = 0;   // (a module switched off after failing gets its next chance with the next visit)
-  _wd.on = false; _wd.live = []; wdTalkClose(true);
+  _wd.on = false; _wd.live = []; _wd.due = []; wdTalkClose(true);
   for (const S of [..._wd.sprites]) { try { S.remove(); } catch (e) { /* gone */ } }
   if (_wd.dir) { try { _wd.dir.remove(); } catch (e) { /* gone */ } _wd.dir = null; }
   for (const g of _wd.glows.values()) g.remove();

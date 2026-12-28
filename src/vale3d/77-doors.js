@@ -11,7 +11,8 @@ V.doors = {}; V.movers = new Map();
 {
 const D0 = Kit.prototype.door, G0 = Kit.prototype.group, B0 = Kit.prototype.box, S0 = Kit.prototype.slab, pcs = k => k.pc ? k.pc.length : 0;
 /* a cut: the pieces p0..p1, where they were before the model was bent, and the frame they hang in */
-function note(k, q) { const v0 = k.pc[q.p0], v1 = q.p1 < k.pc.length ? k.pc[q.p1] : k.P.length / 3; if (!(v1 > v0)) return; q.v0 = v0; q.v1 = v1; q.old = Float32Array.from(k.P.slice(v0 * 3, v1 * 3)); (k.cuts || (k.cuts = [])).push(q); }
+const note = (k, q) => V.asOne(k, () => noteIn(k, q));
+function noteIn(k, q) { const v0 = k.pc[q.p0], v1 = q.p1 < k.pc.length ? k.pc[q.p1] : k.P.length / 3; if (!(v1 > v0)) return; q.v0 = v0; q.v1 = v1; q.old = Float32Array.from(k.P.slice(v0 * 3, v1 * 3)); (k.cuts || (k.cuts = [])).push(q); }
 Kit.prototype.door = function (w, h, c, o) { const p0 = pcs(this), M = this.m.clone().multiply(this._mat(o || {})); D0.call(this, w, h, c, o); const p1 = pcs(this); if (p1 - p0 > 5) note(this, { name: 'leaf', p0: p0 + 3, p1: p1 - 1, M, w, h, z: .02, pz: .035, ajar: 0 }); return this; };
 const shutVillage = (k) => { const q = k._vd; k._vd = null; q.p1 = pcs(k); note(k, q); };
 Kit.prototype.slab = function (pts, d, c, o) { if (d === .05 && o && o.bevel === .008 && o.z === .06) { let w = 0, h = 0, lo = 1e9; for (const p of pts) { w = Math.max(w, Math.abs(p[0]) * 2); h = Math.max(h, p[1]); if (Math.abs(p[0]) > w * .49) lo = p[1] > .1 ? p[1] : lo; } this._vd = { name: 'leaf', p0: pcs(this), M: this.m.clone(), w, h, z: .06, pz: .078, ajar: 0, pts, depth: this.stack.length }; } return S0.call(this, pts, d, c, o); };
@@ -34,17 +35,17 @@ const X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(),
 /** Take the noted parts out of kit k: [{name, geo, pos, quat, w, h, ...}]. What is left builds as before. */
 function cutOut(k) {
   if (!k.cuts) return null; const gone = new Uint8Array(k.I.length), out = []; for (const q of k.cuts) {
-    const ids = Array.from({ length: q.p1 - q.p0 }, (_, i) => q.p0 + i), P = [], N = [], C = [], G = [], I = [], hx = (q.right ? .5 : -.5) * q.w; let sx = 1, sy = 1;
+    const ids = Array.from({ length: q.p1 - q.p0 }, (_, i) => q.p0 + i), P = [], N = [], C = [], G = [], I = [], F = [], hx = (q.right ? .5 : -.5) * q.w; let sx = 1, sy = 1;
     { X.setFromMatrixColumn(q.M, 0); Y.setFromMatrixColumn(q.M, 1); sx = X.length(); sy = Y.length(); X.normalize(); Y.normalize(); // where the hinge went when the house was bent: the corners nearest to its foot and its head tell
       const at = (x, y, out) => { A.set(x, y, q.part ? 0 : q.z).applyMatrix4(q.M); let bd = 1e9, bi = 0; for (let i = 0; i < q.old.length; i += 3) { const d = (q.old[i] - A.x) ** 2 + (q.old[i + 1] - A.y) ** 2 + (q.old[i + 2] - A.z) ** 2; if (d < bd) { bd = d; bi = i; } } const v = q.v0 * 3 + bi; return out.set(A.x + k.P[v] - q.old[bi], A.y + k.P[v + 1] - q.old[bi + 1], A.z + k.P[v + 2] - q.old[bi + 2]); };
       if (q.part) at(0, 0, B); else { const top = at(hx, q.h * .75, new THREE.Vector3()); at(hx, 0, B); Y.copy(top).sub(B).normalize(); } }
     Z.crossVectors(X, Y).normalize(); X.crossVectors(Y, Z).normalize(); Mx.makeBasis(X, Y, Z).setPosition(B); Mi.copy(Mx); if (q.ajar) Mi.multiply(Mg.makeRotationY(q.right ? q.ajar : -q.ajar)); Mi.invert(); const e = Mi.elements;
-    for (const i of ids) { const v0 = k.pc[i], v1 = i + 1 < k.pc.length ? k.pc[i + 1] : k.P.length / 3, i0 = k.pi[i], i1 = i + 1 < k.pi.length ? k.pi[i + 1] : k.I.length, b = P.length / 3 - v0; for (let j = v0; j < v1; j++) { const x = k.P[j * 3], y = k.P[j * 3 + 1], z = k.P[j * 3 + 2], a = k.N[j * 3], c = k.N[j * 3 + 1], d = k.N[j * 3 + 2]; P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); N.push(e[0] * a + e[4] * c + e[8] * d, e[1] * a + e[5] * c + e[9] * d, e[2] * a + e[6] * c + e[10] * d); C.push(k.C[j * 3], k.C[j * 3 + 1], k.C[j * 3 + 2]); G.push(k.G[j]); } for (let j = i0; j < i1; j++) if (!gone[j]) { I.push(k.I[j] + b); gone[j] = 1; } }
-    if (!I.length) continue; const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['glow', G, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(I); g.computeBoundingSphere();
+    for (const i of ids) { const v0 = k.pc[i], v1 = i + 1 < k.pc.length ? k.pc[i + 1] : k.P.length / 3, i0 = k.pi[i], i1 = i + 1 < k.pi.length ? k.pi[i + 1] : k.I.length, b = P.length / 3 - v0; for (let j = v0; j < v1; j++) { const x = k.P[j * 3], y = k.P[j * 3 + 1], z = k.P[j * 3 + 2], a = k.N[j * 3], c = k.N[j * 3 + 1], d = k.N[j * 3 + 2]; P.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); N.push(e[0] * a + e[4] * c + e[8] * d, e[1] * a + e[5] * c + e[9] * d, e[2] * a + e[6] * c + e[10] * d); C.push(k.C[j * 3], k.C[j * 3 + 1], k.C[j * 3 + 2]); G.push(k.G[j]); if (k.S4) F.push(k.S4[j * 4] || 0, k.S4[j * 4 + 1] || 0, k.S4[j * 4 + 2] || 0, k.S4[j * 4 + 3] || 0); } for (let j = i0; j < i1; j++) if (!gone[j]) { I.push(k.I[j] + b); gone[j] = 1; } }
+    if (!I.length) continue; const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', P, 3], ['normal', N, 3], ['color', C, 3], ['glow', G, 1]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); if (F.length) g.setAttribute('srf', new THREE.BufferAttribute(Int16Array.from(F, v => clamp(v, -32767, 32767)), 4)); g.setIndex(I); g.computeBoundingSphere();
     out.push({ name: q.name, geo: g, pos: B.clone(), quat: new THREE.Quaternion().setFromRotationMatrix(Mx), w: q.w * sx, h: q.h * sy, pz: (q.pz - q.z) * sx, pts: q.pts && q.pts.map(p => [p[0] * sx, p[1] * sy]), ajar: q.ajar || 0, axis: q.axis || 'y', open: q.open, part: q.part, right: q.right, noRoom: q.noRoom });
   } k.I = k.I.filter((_, i) => !gone[i]); k.cuts = null; return out;
 }
-VB.cutOut = cutOut;
+VB.cutOut = cutOut; Promise.resolve().then(() => { VB.Door = Door; });
 /** A kit with parts, made and hung: {g, parts: {lid: door}}. */
 VB.hang = (key, fn, mat) => { const k = new Kit(key); fn(k); const C = cutOut(k) || [], g = new THREE.Group(), parts = {}; g.add(V.mesh(k, mat)); for (const c of C) { const d = parts[c.name] = new Door(c, null); g.add(d.node); } return { g, parts, settle() { g.updateMatrixWorld(true); for (const n in parts) parts[n].settle(); }, away() { if (g.parent) g.parent.remove(g); for (const n in parts) parts[n].gone = true; g.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); } }; };
 
@@ -88,7 +89,8 @@ VB.frames.push(function doors(dt, t) { for (const d of active) if (d.gone || !d.
 
 /* ---------- into the world: the leaves leave the mesh as each building is made ---------- */
 const make0 = V.make; let taking = null, build0 = build, place0 = placeItem, drop0 = dropItem;
-V.make = function (id, o) { const was = making; making = id; let k; try { k = make0(id, o); } finally { making = was; } if (taking) { const cuts = cutOut(k); if (cuts) taking.push(...cuts); } return k; };
+V.slicing9 = (L, id, o) => { const was = making; making = id; try { return V.sliceMake(L, id, o); } finally { making = was; } };
+V.make = function (id, o, whole) { const was = making, L = V.slicing; making = id; let k; try { if (L && L.first && !whole && !V.sliceWhole.has(id)) { L.first = 0; k = V.sliceMake(L, id, o); } else k = make0(id, o); if (whole) return k; } finally { making = was; } if (taking) { const cuts = cutOut(k); if (cuts) taking.push(...cuts); } return k; };
 build = function (id, o, mat) { const was = taking; taking = []; let q, C; try { q = build0(id, o, mat); } finally { C = taking; taking = was; } if (C.length) { q.g.userData.parts = C.map(c => { const d = new Door(c, null); q.g.add(d.node); d.model = id; d.room = /hall|museum|chapel/.test(id) ? 'hall' : /ice|sunk|tower/.test(id) ? 'cold' : /smoke|bothy/.test(id) ? 'red' : 'cosy'; return d; }); if (!(o && o.roof)) q.g.scale.y = grown(C); } return q; };
 /** How much taller a building is made so that a grown person fits under its door. (One built to a set roof height is left alone.) */
 function grown(C) { let h = 9; for (const c of C) if (c.name === 'leaf' && c.pos.y < .5) h = Math.min(h, c.h); return h < 1.18 ? clamp(1.18 / h, 1, 1.32) : 1; }

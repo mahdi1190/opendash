@@ -17,7 +17,7 @@ function _g6RideWords(r, from) { const to = from ? r.b : r.a, c = gardenIslandCe
 function gardenMap6ActRows(px, py) {
   const out = []; if (!GARDEN_MAP6 || _m6.ride) return out; const s = _m6.pl;
   for (const l of gardenLinks()) {
-    if (!l.ask && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(l.kind)) continue;
+    if (s === 1 && l.walk || !l.ask && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(l.kind)) continue;
     const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e || Math.hypot(e.x - px, (e.y - py) * .8) > 1.35 || l.kind === 'zip-line' && !s) continue;   // (a line runs one way: nothing to press at its foot)
     const to = e === l.a ? l.b : l.a, up = to.layer > s || s === 1, W = M6_ASK[l.as || l.kind] || ['Go down', 'Go up'], down1 = l.a.layer === 0 && l.b.layer === 1, first = e === l.a;
     out.push({ key: 'way:' + l.id, src: 'way:' + l.id, act: 'way', kind: l.kind, words: up && /^stair/.test(l.kind) && l.name && !/stair/.test(l.name) ? 'Go up to ' + l.name : W[(down1 ? first : up) ? 0 : 1], name: l.name || '', x: e.x, y: e.y, pri: 2, run: () => { gardenLinkGo(l); return true; } });
@@ -28,11 +28,13 @@ function gardenMap6ActRows(px, py) {
 if (typeof gartActNearby === 'function') {
   const _g6Near0 = gartActNearby;
   gartActNearby = function () {   // eslint-disable-line no-func-assign
-    if (!GARDEN_MAP6) return _g6Near0(); if (typeof _gw === 'undefined' || !_gw.on || _m6.ride) return [];
-    const mine = gardenMap6ActRows(_gw.px, _gw.py), used = new Set(mine.map(r => r.kind));
+    if (!GARDEN_MAP6) return _g6Near0(); if (typeof _gw === 'undefined' || !_gw.on || _m6.ride || gardenRiding()) return [];
+    const mine = gardenMap6ActRows(_gw.px, _gw.py).concat(gardenRideRows()), used = new Set(mine.map(r => r.kind));
     // off the ground only what stands on your own floor is in reach: the play things there and the ways
     const rest = _m6.pl ? (typeof gardenPlayActRows === 'function' ? gardenPlayActRows(_gw.px, _gw.py) : []) : _g6Near0();
-    return mine.concat(rest.filter(r => !(r.play && used.has(r.kind) && r.act === 'p-' + r.kind)));
+    const say = mine.filter(r => r.note), first = say.length && rest[0] && rest[0].stranger;   // (at a stop: when it comes matters more than a stranger who waits for it too; they are the next thing you can choose)
+    if (first) return mine.filter(r => !r.note).concat(say, rest);
+    return mine.filter(r => !r.note).concat(rest.filter(r => !(r.play && used.has(r.kind) && r.act === 'p-' + r.kind)), mine.filter(r => r.note));
   };
 }
 /* ---------- what the map stands, in the words the game's moves know ---------- */
@@ -44,7 +46,7 @@ function _g6Things() {
     out.push({ id: r[5] || 'pt-' + n, kind: k, x: r[1], y: r[2] + h / 2, w: Math.max(.6, w), h: Math.max(.4, h), front: G6_FRONT[q], name: r[6] || '', src: 'thing', drawn: false, art: kind, m6: { x: r[1], y: r[2], turn: r[3] || 0, w: f[1] - f[0], d: f[3] - f[2] } }); });
   return (_g6.rows = out);
 }
-if (typeof gardenThingsPlaced === 'function') { const _g6Placed0 = gardenThingsPlaced; gardenThingsPlaced = function () { return GARDEN_MAP6 ? gardenMore6().filter(r => r.kind) : _g6Placed0().filter(r => r.map !== 6); }; }   // eslint-disable-line no-func-assign
+if (typeof gardenThingsPlaced === 'function') { const _g6Placed0 = gardenThingsPlaced; gardenThingsPlaced = function () { return GARDEN_MAP6 ? gardenMore6().filter(r => r.kind) : _g6Placed0().filter(r => !r.map); }; }   // eslint-disable-line no-func-assign
 if (typeof gardenAffordThings === 'function') {
   const _g6Aff0 = gardenAffordThings; let was = null, now = null;
   gardenAffordThings = function () { const L = _g6Aff0(); if (!GARDEN_MAP6) return L; if (was === L && now) return now; was = L; const T = gardenIslandData(), by = new Map((T.static || []).map(s => [s.id, s])); for (const t of L) { const s = t.static && !t.m6 && by.get(t.id); if (s && s.cx != null) { const f = ((T.things.kind[s.kind] || {}).foot) || [-.5, .5, -.4, .4]; t.m6 = { x: s.cx, y: s.cy, turn: s.turn || 0, w: f[1] - f[0], d: f[3] - f[2], fixed: 1 }; } } return (now = L.filter(t => t.src !== 'painted').concat(_g6Things())); };   // eslint-disable-line no-func-assign

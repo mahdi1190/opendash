@@ -12,14 +12,11 @@ upgrades it.
 
 ### Added
 
-- **Garden visits connect straight to your friend's computer** when both networks allow it, with nothing to set up. Friends move smoothly, close to where they really are. The relay is still there, and takes over by itself if the direct way drops.
-- **Games at a table.** Chess, four-player chess, Go on three sizes of board, checkers, reversi, four in a row, five in a row, nine men's morris, mancala, dots and boxes, blackjack, poker, crazy eights, dominoes and liar's dice. Open Menu, Play, Games table to set one out, or sit down at a stone table. Play friends who are in your garden, or call a villager over: they walk across and sit down with you. Every villager is better at some games than others, from still learning the rules to nearly unbeatable (their chess is Stockfish). Drag the pieces or click them, and right-click to draw arrows and rings. Each game has its own sounds, with a mute button. Play for coins if everybody at the table agrees: the winner takes the pot.
 - Painted scenes are lit like film: glow around lamps, windows and a low sun, sun rays through trees and roofs, mist between near and far, slow cloud shadows, and colour that follows the hour and the weather. It needs the graphics card, turns itself down on a slow one, and has a switch in Settings (Scene lighting).
 - Scene studio for making scenes (`tools/scene-studio.mjs`): a live page to try any hour, weather and look; a sheet of a scene at many moments; and a film renderer that saves a scene as a video.
 
 ### Changed
 
-- "Connect directly" in Friends' settings now covers garden visits over the internet too. A friend's computer can then see this one's internet address. Turn it off to stay on the relay.
 - Clouds have real volume and light, and nearby trees and plants show leaves instead of flat shapes.
 - Slow extras, such as the painted mark in the sidebar and the first achievements check, wait until the page is idle.
 - The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
@@ -29,12 +26,50 @@ upgrades it.
 
 ### Fixed
 
-- Reloading your garden while a friend is in it no longer leaves them alone in it for a minute and a half.
 - The opening no longer shows its welcome on an empty page, flashes white between scenes, plays the same scene twice or stops half way on a slow start.
 - The scene prepared in advance is now the one that plays.
 - On a new browser the opening waits for your settings, so it uses your place and your choice of how often it plays.
 - The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
 - Finished scene pictures are saved in the background again instead of holding up the page.
+
+## [4.0.0] - 2026-12-28
+
+### Added
+- **A new Fleetwater Vale, planned from nothing.** 346 houses in fourteen towns: an old walled city with a market square, trams and a canal; a second city on the river Orrin; villages all round, a beach town with a pier, a spa, a wide lake with islands, two rivers, forests, tulip fields and a mountain you can climb to the top and look down on all of it.
+- **Every house can be entered.** Whoever lives there has a name, a temper, a day of their own and things to look at, and will trade.
+- **Land of your own.** Buy it anywhere that is nobody's. Build a house from a plan or room by room, lay streets, fences and ponds, and found a town: people move in, ask for things, and the town grows. Friends build with you.
+- **A city that can be run.** Town hall, council, the Watch, a newspaper, elections. Put money into a quarter and see it change; become mayor.
+- **Cases.** A grown-up city has grown-up crimes. Off until you turn them on; each scene can be skipped, and helplines are listed.
+- **Real things to push about.** Kick a ball by walking into it, sit anywhere on a bench or a wall, throw, carry, stack. A friend sees the same.
+- **The night sky.** The constellations you drew hang over the vale. Lie down and look up, or use the telescope.
+- **Fish you can see** in every water, koi, shoals, diving and rowing.
+- **Rides:** trains, trams, a cable car, balloons, ferries and a steamer.
+- **Somewhere to go with friends:** bowling, dancing, petanque, football, skating, a theatre you act in, a cinema quiz, an auction in the Cloth Hall, haggling at the stalls, a regatta, a tailor, an arcade, and seventeen table games in the inns and cafes.
+- **Farming made anew:** hoe, sow in rows, water and pick with your own hands; cross flowers for new colours; keep animals; sell at your own farm stall, where a friend can put things out too and is paid for them; hand each other a basket. New bugs to creep up on, broken things to dig up and mend, and museum sets that teach you something and end in a gift.
+- **A first day** that shows you round, led by a goose.
+- An underground of real rooms: a night market, baths, a mine with an ore cart, a great lake.
+- **The city has a sound of its own:** trades behind doors, trams, ten bells that nearly agree about the hour.
+- Lights and great trees in midwinter, bunting in summer.
+- The garden and your day belong together: what you finish shows in the vale; a page of everything there is to earn. In this test version everything is open from the start.
+- **Garden visits connect straight to your friend's computer** when both networks allow it, with nothing to set up. Friends move smoothly, close to where they really are. The relay is still there, and takes over by itself if the direct way drops.
+- **Games at a table.** Chess, four-player chess, Go on three sizes of board, checkers, reversi, four in a row, five in a row, nine men's morris, mancala, dots and boxes, blackjack, poker, crazy eights, dominoes and liar's dice. Open Menu, Play, Games table to set one out, or sit down at a stone table. Play friends who are in your garden, or call a villager over: they walk across and sit down with you. Every villager is better at some games than others, from still learning the rules to nearly unbeatable (their chess is Stockfish). Drag the pieces or click them, and right-click to draw arrows and rings. Each game has its own sounds, with a mute button. Play for coins if everybody at the table agrees: the winner takes the pot.
+
+### Changed
+- **Your garden moves to the new vale by itself.** Every plant and thing goes along; what finds no room waits in your bag.
+- **Daylight you can see by.** Shade is bright and warm at noon, long and golden in the evening, and the night mist keeps to the water.
+- **People look like people.** Real hair, faces that move and look at you, clothes with folds, and everybody stands in a way of their own.
+- **Green country again.** Fuller trees, flowers in drifts, ferns, mossy logs and mushrooms in the woods, and rocks with layers.
+- **Streets and paths by district.** Warm worn stone in the city, brick and flagstones elsewhere, ragged earth paths in the country, beaten tracks in the snow.
+- **Water you can see into.** Fountains, weirs and waterfalls that splash and freeze, clear rivers over pebbles, wet sand on the beach.
+- **The camera finds a clear view by itself.** Houses in the way open like a doll's house, from the roof down, with their rooms in view.
+- Snow, bare trees and ice in winter; every season has its own dress.
+- **You and your friends need the same version** to visit each other.
+- "Connect directly" in Friends' settings now covers garden visits over the internet too. A friend's computer can then see this one's internet address. Turn it off to stay on the relay.
+
+### Fixed
+- Nobody stands inside anybody else any more.
+- Friends wear their own face and clothes, and hold the tool they use. In 3D every friend used to look the same.
+- Reloading your garden while a friend is in it no longer leaves them alone in it for a minute and a half.
 
 ## [3.8.0] - 2026-12-27
 

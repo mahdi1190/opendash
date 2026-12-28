@@ -1,0 +1,32 @@
+/* The venue games' strip: who is in, how it stands, what to press (src/app/94-garden-x-venue-3halls.js). The game itself is in the hall. */
+.vn-hud { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 44; box-sizing: border-box; max-width: min(680px, calc(100% - 24px)); padding: 9px 14px 10px; border-radius: 6px; pointer-events: auto;
+  background: rgba(28, 21, 15, .86); color: #eadfc6; font-size: 13px; line-height: 1.35; box-shadow: 0 0 0 1px rgba(216, 190, 140, .22), 0 8px 24px rgba(0, 0, 0, .35); display: grid; gap: 7px; justify-items: center; }
+.vn-hud[data-ph='pick'], .vn-hud[data-ph='open'], .vn-hud[data-ph='end'] { padding: 13px 20px 14px; gap: 10px; }
+.vn-top { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.vn-top b { font-family: var(--font-serif, Georgia, serif); font-size: 18px; font-weight: 600; color: #f4e8cc; }
+.vn-top span { color: #bfae8c; }
+.vn-who { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 6px; }
+.vn-p { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 7px; border-radius: 4px; color: #d2c4a4; }
+.vn-p i { width: 9px; height: 9px; border-radius: 2px; background: var(--vn); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); }
+.vn-p em { font-style: normal; font-weight: 700; color: #f6ecd2; font-variant-numeric: tabular-nums; }
+.vn-p.is-turn { background: rgba(232, 200, 130, .17); color: #fff4d8; }
+.vn-p.is-me { font-weight: 600; }
+.vn-p.is-wait { opacity: .62; }
+.vn-say { margin: 0; text-align: center; color: #f0e4c6; text-wrap: balance; }
+.vn-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.vn-b, .vn-t { font: inherit; display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 4px; border: 1px solid rgba(226, 200, 150, .34); background: rgba(120, 88, 52, .32); color: #f4e8cc; cursor: pointer; }
+.vn-b:hover, .vn-t:hover { background: rgba(160, 116, 66, .5); }
+.vn-b:focus-visible, .vn-t:focus-visible { outline: 2px solid #e9c46a; outline-offset: 2px; }
+.vn-b.is-on { background: #a8763a; border-color: #e6c078; }
+.vn-b:disabled { opacity: .45; cursor: default; }
+.vn-t { border-color: transparent; background: none; color: #bfae8c; padding: 2px 8px; }
+.vn-keys { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; color: #bfae8c; }
+.vn-k { display: inline-flex; align-items: center; gap: 6px; }
+.vn-hud kbd { font: 600 11px/1 var(--font-ui, system-ui, sans-serif); padding: 3px 6px; border-radius: 3px; background: rgba(240, 224, 184, .16); color: #f4e8cc; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .35); }
+.gd-stagebox.gd-native-indoor > .vn-hud.vn-hud.vn-hud { display: grid !important; }
+.gd-stagebox:has(> .vn-hud) .grm-say { opacity: 0; }
+@media (max-width: 640px) { .vn-hud { bottom: 12px; } }
+/* the table games' panel, indoors at a hall's own table (94-garden-zz-tables-9venue.js) */
+.gd-stagebox.gd-native-indoor > .gtt.gtt.gtt { display: flex !important; z-index: 45; }
+.gd-stagebox.gd-native-indoor > .gtt-dim.gtt-dim.gtt-dim { display: block !important; z-index: 44; }
+.gd-stagebox.gd-native-indoor > .gtt-pill.gtt-pill.gtt-pill { display: block !important; z-index: 45; }
