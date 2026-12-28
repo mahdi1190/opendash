@@ -100,7 +100,7 @@ function _glyAtIn(A, ev) {
     if (!A.moving && !A.dg) { if ((Number(ev.nw) & 2) && !A.sit) _gllEmote(A, 'sit', true); else if (!(Number(ev.nw) & 2) && A.sit) { A.sit = false; _gllEmoteStop(A); A.key = ''; } }
   }
   if (A.fish || A.sit || !A.moving && A.tx == null) _gllStationaryAt(A, ev.x + .5, ev.y + .5, 'cell');
-  if (A.moving) return;
+  if (A.moving || A.flo) return;
   const x = ev.x + 0.5, y = ev.y + 0.5;
   if (Math.hypot(A.x - x, A.y - y) <= GL_SYNC.near) return;
   if (A.fish || A.sit) { A.tx = x; A.ty = y; A.way = null; return; }   // (they stay as they are while the figure is put right)

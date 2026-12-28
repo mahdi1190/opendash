@@ -153,7 +153,7 @@ function _glvWalked(pt) {
 function _glvGoSend(x, y) {
   const gap = gardenRtcFast(_glv.fid) ? GL_WALK_GAP.fast : _glv.mode === 'thin' ? GL_WALK_GAP.thin : GL_WALK_GAP.normal, t = Date.now();   // clock-ok: spacing messages
   clearTimeout(_glv.goT);
-  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; const n = tell.kw ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
+  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; gardenFloorSaid(); const n = tell.kw ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
   if (t - _glv.goAt >= gap) go(); else _glv.goT = setTimeout(go, gap - (t - _glv.goAt));
 }
 /** Keys and holding have no destination: where you are is sent as you go (GL_KEY_WALK), and once more when you stop. Nothing while you stand still. */
@@ -162,8 +162,8 @@ function _glvWatchStart() {
   _glv.watch = gardenWorldAdd({
     id: 'glv-watch', svg: '', x: 0, y: 0, still: true,
     update() {
-      if (!_glvLive() || (_gw.path && _gw.path.length)) return;
-      const G = gardenRtcFast(_glv.fid) ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = Math.hypot(_gw.px - _glv.goX, _gw.py - _glv.goY);   // clock-ok: spacing messages
+      if (!_glvLive() || (_gw.path && _gw.path.length && !gardenFloorOn())) return;
+      const G = gardenRtcFast(_glv.fid) ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = gardenFloorFar(Math.hypot(_gw.px - _glv.goX, _gw.py - _glv.goY));   // clock-ok: spacing messages
       // (after steps of a walk by the keys the stop is always said, however near: until it is, their copy of you walks on)
       if (_gw.moving ? (t - _glv.lastGo >= G.step && far >= G.far) : (t - _glv.lastGo >= G.stop && (far >= 0.15 || _glv.keyGo))) _glvWalked({ x: _gw.px, y: _gw.py });
       // (n-move) stood still, turned (pressing against a wall, a turn finishing after you stopped): they see the way you now face
@@ -474,6 +474,7 @@ function _glvEvent(ev) {
     }
     case 'go': {
       const A = _gll.actors.get(ev.w); if (!A) return;   // (you are not one of them: your own feet are the world's)
+      if (gardenFloorHear(A, ev)) return;   // (a step on a tram, a deck, a basket: in its own measures)
       if (_gllHeldNudge(A, ev)) return;
       _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
       return;
