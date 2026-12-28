@@ -107,7 +107,7 @@ function _clSee(a, b) { const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2],
 function _clOver(C, S, k, nx, nz) {
   const p = C.p, W = _clW(), m = [p[0] + nx * (k + .2), 0, p[2] + nz * (k + .2)], hi = S.h + .55; if (!_clSee(C.h, [m[0], Math.max(C.h[1], S.h - .95), m[2]]) || !_clSee([m[0], Math.max(C.h[1], S.h - .95), m[2]], [m[0], hi, m[2]]) || !_clSee([m[0], hi, m[2]], [S.x, hi, S.y * .8])) return false;
   const E = W.ray(p[0] + nx * (k - .1), S.h + .7, p[2] + nz * (k - .1), 0, -1, 0, 1.5), y = E ? Math.min(E.y, S.h + .2) : S.h, x1 = p[0] + nx * (k + .2), z1 = p[2] + nz * (k + .2), y1 = Math.max(C.h[1], y - .95); C.leap = null; C.n = [nx, 0, nz];
-  C.over = { S, t: 0, P: [C.h.slice(), [x1, y1, z1], [x1, S.h - .02, z1]], a: k ? .14 + k * .42 : .02, b: .16 + Math.max(0, S.h - y1) * .4, c: .5, e: [p[0] + nx * (k - .04), y + .02, p[2] + nz * (k - .04)] }; return true;
+  C.over = { S, t: 0, P: [C.h.slice(), [x1, y1, z1], [x1, S.h - .02, z1]], a: Math.max(k ? .14 + k * .42 : .02, Math.hypot(x1 - C.h[0], y1 - C.h[1], z1 - C.h[2]) / 3.2), b: .16 + Math.max(0, S.h - y1) * .4, c: .5, e: [p[0] + nx * (k - .04), y + .02, p[2] + nz * (k - .04)] }; return true;
 }
 /** The feet are at the ground, or at something to stand on. */
 function _clFoot(C) {
@@ -140,6 +140,8 @@ function _clKeys(C) {
   /* (a key held keeps its way, though the picture comes round) */
   const r = _clAxes(C.n, C.r)[0], a = Vale3D.stage.cam.yaw, c = Math.cos(a) * r[0] - Math.sin(a) * r[2]; if (!C.sg || !(s && C.was) && Math.abs(c) > .3) C.sg = c < 0 ? -1 : 1; C.was = s; return [up, s * C.sg];
 }
+/** Where the body looks for what stands out of the wall (a sill, a ledge), [up, along]: from the hips to the head, and ahead of them the way they go. */
+const _CL_LOOK = Object.freeze({ up: [[.06, 0], [.3, 0], [.62, 0]], down: [[.3, 0], [-.1, 0], [-.35, 0]], side: [[.3, 0], [.06, .1], [.06, .32], [.4, .3]] });
 /** Each frame on the wall. */
 function gardenClimbFrame(dt) {
   const R = _lp.r, C = R.cl, W = _clW(), V = window.Vale3D; _cl.held = !!C.brink; dt = Math.min(dt, .05); C.t += dt; _gw.moving = false; if (!W || gardenLayer()) { _clEnd({ kind: 'land', x: C.from.x, y: C.from.y }); return; }
@@ -156,7 +158,7 @@ function gardenClimbFrame(dt) {
     v = [(C.p[0] - was[0]) / dt, (C.p[1] - was[1]) / dt, (C.p[2] - was[2]) / dt]; const moved = got === 1 && len > 0, sp = Math.hypot(v[0], v[1], v[2]); if (sp > 4) v = v.map(q => q / sp * 1.5); C.go = moved ? Math.sign(vu) : 0; C.side = moved && !vu ? Math.sign(vs) : 0; if (len && !moved) C.leap = null;
     if (moved && !J) { _cl.st -= dt * (up > 0 ? CLIMB.drainUp : up < 0 ? CLIMB.drainDown : CLIMB.drainSide); _cl.rest = 0; } if (_cl.st <= 0) { _cl.st = 0; _cl.out = true; if (!C.leap) { _clDrop(C, false); return; } }
     // the hips keep their place before it; chest and head keep clear of what stands out
-    const kn = 1 - Math.exp(-dt * 12), NN = C.N; for (let i = 0; i < 3; i++) NN[i] += (C.n[i] - NN[i]) * kn; const nl = Math.hypot(NN[0], NN[1], NN[2]) || 1; for (let i = 0; i < 3; i++) NN[i] /= nl; const U = _clAxes(NN, C.r)[1]; let more = 0; for (const h of [.3, .62]) { const q = W.ray(C.p[0] + NN[0] * .6 + U[0] * h, C.p[1] + NN[1] * .6 + U[1] * h, C.p[2] + NN[2] * .6 + U[2] * h, -NN[0], -NN[1], -NN[2], .6); if (q) more = Math.max(more, .6 - q.d); } C.more = (C.more || 0) + (Math.min(.34, more) - (C.more || 0)) * kn;
+    const kn = 1 - Math.exp(-dt * 12), NN = C.N; for (let i = 0; i < 3; i++) NN[i] += (C.n[i] - NN[i]) * kn; const nl = Math.hypot(NN[0], NN[1], NN[2]) || 1; for (let i = 0; i < 3; i++) NN[i] /= nl; const [rr, U] = _clAxes(NN, C.r); let more = 0; for (const [h, e] of up < 0 ? _CL_LOOK.down : side ? _CL_LOOK.side : _CL_LOOK.up) { const s = e * Math.sign(vs), q = W.ray(C.p[0] + NN[0] * .6 + U[0] * h + rr[0] * s, C.p[1] + NN[1] * .6 + U[1] * h + rr[1] * s, C.p[2] + NN[2] * .6 + U[2] * h + rr[2] * s, -NN[0], -NN[1], -NN[2], .6); if (q) more = Math.max(more, .6 - q.d); } C.more = (C.more || 0) + (Math.min(.34, more) - (C.more || 0)) * kn;
     const o = CLIMB.off + C.more, kh = 1 - Math.exp(-dt * (C.t < .3 ? 12 : 22)); for (let i = 0; i < 3; i++) C.h[i] += (C.p[i] + NN[i] * o - C.h[i]) * kh; if (C.go < 0 && C.t > .25 && _clFoot(C)) return; C.stuck = up && !moved ? (C.stuck || 0) + dt : 0; if (C.stuck > .25) { C.stuck = 0; if (_clSeek(C, up) || up > 0) return; if (_clFoot(C)) return; if (C.h[1] - .5 - _lpH(C.h[0], C.h[2] / .8, 0) < .5) { _clDrop(C, false); return; } }
   }
   { const n = C.over || C.down ? C.n : C.N, [r, u] = _clAxes(n, C.r); W.holds(C.H, { h: C.h, n, l: [-r[0], -r[1], -r[2]], u, v, off: CLIMB.off + (C.more || 0), edge }, dt); C.lean = Math.max(-.45, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, n[1]))))); R.yaw = Math.atan2(-n[0], -n[2]); }
