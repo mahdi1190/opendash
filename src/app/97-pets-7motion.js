@@ -54,7 +54,6 @@ function petGardenMotionStep(P, dt, t, dx, dy, stand) {
   const beat = Math.floor(state.cycles * (profile.family === 'hop' ? 1 : 2));
   if (moving && !airborne && (P.wet || profile.track !== 'none') && _ptwMotion() && !_ptw.frozen && beat !== P.motionBeat && t - (P.motionFootAt || -100) > .14) {
     P.motionBeat = beat; P.motionFootAt = t;
-    if (typeof gardenPetStepEffect === 'function') gardenPetStepEffect({ pet: P, kind: P.wet ? 'wake' : 'step', family: profile.family, x: state.groundX, y: state.groundY, side: beat % 2 ? -1 : 1, size: profile.footprint, track: profile.track, angle: state.heading || 0, snow: !!(_ptw.W && _ptw.W.snow), wet: !!P.wet });
   }
 }
 function _ptMotionRig(P) {
