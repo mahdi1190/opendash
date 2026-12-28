@@ -369,7 +369,7 @@ function _ghViewPanel(box) {
 function gardenWorldCovered() { return !!(_gh.bag || _gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen); }
 function gardenHudOwnsKey(ev) {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable="true"]') || _gdpPopOpen()) return false;
-  if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q')) return true;
+  if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q' || /^[1-8]$/.test(ev.key) || /^Arrow/.test(ev.key) && _pe.wheel.contains(document.activeElement))) return true;
   if (_gh.bag && (ev.key === 'Escape' || /^[1-9]$/.test(ev.key) || ev.key.toLowerCase() === 'b' || ev.key.toLowerCase() === 'q')) return true;
   if (_gtm.open) return true;   // (the town map has the keys while it is open)
   return _gh.menuOpen && /^Arrow(Left|Right|Up|Down)$/.test(ev.key) || ev.key === 'Escape' && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen) && !_gwFishBusy() && !_gw.netting;
@@ -379,6 +379,7 @@ function _ghUiBind(box) {
   box.addEventListener('pointerdown', ev => { if (!ev.target.closest('.gd-menu,.gd-hud,.gd-mini,.gtm,.gtm-mini,.gtm-trip,.gd-viewtools,.gd-viewpanel')) _ghClosePanels(box); }, true);
   box.addEventListener('keydown', ev => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest('input,textarea,select,[contenteditable="true"]') || _gdpPopOpen()) return;
+    if (typeof _peKey === 'function' && _peKey(ev)) { ev.preventDefault(); ev.stopPropagation(); return; }
     if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q')) {
       if (ev.key === 'Escape' && (_gwFishBusy() || _gw.netting)) { _gdpKey(ev); return; }
       ev.preventDefault(); ev.stopPropagation(); gartEmoteWheel(); return;

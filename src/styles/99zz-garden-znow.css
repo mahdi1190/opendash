@@ -22,3 +22,16 @@
 .nw-bar { position: absolute; top: 12px; z-index: 6; display: flex; gap: 8px; } .nw-bar[hidden], .is-fishing .nw-bar, .gtm-on > .nw-bar { display: none; }
 .nw-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 48px; min-height: 48px; padding: 4px 16px 4px 13px; border: 2px solid var(--gu-line); border-radius: 999px; background: var(--gu-paper); color: var(--gu-ink); box-shadow: var(--gu-shadow-sm); font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; cursor: pointer; }
 .nw-bar .nw-snd { padding: 0; } .nw-bar .nw-snd.is-off { color: var(--gu-rose); } .nw-bar button:hover { background: var(--gu-card); } .nw-bar button:focus-visible { outline: none; box-shadow: var(--gu-ring); } .nw-bar .nw-open[aria-expanded="true"] { background: var(--gu-wood); border-color: var(--gu-wood-2); color: var(--gu-wood-ink); } .nw-bar .i { width: 20px; height: 20px; }
+
+/* ---------- the moves (Q): your usual ones first with their keys, then a row for each kind, its name in front ---------- */
+.pew { display: grid; grid-template-columns: minmax(0, 1fr); justify-content: stretch; gap: 5px; width: max-content; max-width: min(860px, calc(100% - 24px)); padding: 12px 14px; }
+.pew-g { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding-left: 82px; position: relative; min-height: 48px; }
+.pew-h { position: absolute; left: 2px; top: 50%; transform: translateY(-50%); width: 76px; padding: 0; font-size: 12.5px; line-height: 1.2; color: #5a4630; }
+.pew-b { width: 68px; height: 48px; }
+.pew-usual { padding-bottom: 9px; margin-bottom: 3px; border-bottom: 1.5px solid #e4d6b4; }
+.pew-usual .pew-h { font-weight: 800; top: calc(50% - 5px); }
+.pew-usual .pew-b { background: #fff6da; border-color: #dcc48b; }
+.pew-usual .pew-b:hover, .pew-usual .pew-b:focus-visible { background: #ffeab0; }
+.pew-b kbd { position: absolute; left: 4px; top: 3px; font: 700 10px/1 system-ui, sans-serif; color: #7a5f35; background: none; border: 0; padding: 0; box-shadow: none; }
+.pew-b:focus-visible { outline: 2.5px solid #3f6f2c; outline-offset: 1px; }
+@container (max-width: 620px) { .pew-g { padding-left: 0; } .pew-h { position: static; transform: none; flex: 0 0 100%; width: auto; } .pew { bottom: 76px; } }
