@@ -1405,7 +1405,6 @@ function _gwFacePt(pt) { const dx = pt.x - (pt.x >= GARDEN_ROOM_X && _grm.me ? g
 function _gwPointAt(ev) {
   if (!ev || ev.clientX == null || ev.clientY == null || !_gw.svg) return null;
   if (window.GardenNative && GardenNative.active()) return GardenNative.point(ev.clientX, ev.clientY);
-  if (window.GardenPhaser && GardenPhaser.active(_gw.svg)) return GardenPhaser.point(ev.clientX, ev.clientY);
   try {
     const ctm = _gw.svg.getScreenCTM(); if (!ctm) return null;
     const pt = _gw.svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
@@ -1413,16 +1412,10 @@ function _gwPointAt(ev) {
     return { x: p.x / W.cellW, y: (p.y - W.sky) / W.cellH };
   } catch (e) { return null; }
 }
-const _gwVisualPicks = new WeakMap();
 /** Hover, tools, doors and pet capture share one hit lookup per pointer event. */
 function gardenWorldVisualPick(ev) {
   if (ev && window.GardenNative && GardenNative.active()) return GardenNative.pick(ev.clientX, ev.clientY);
-  if (!ev || typeof ev !== 'object' || ev.clientX == null || ev.clientY == null || !window.GardenPhaser || !GardenPhaser.active(_gw.svg)) return null;
-  const cached = _gwVisualPicks.get(ev);
-  if (cached && cached.svg === _gw.svg && cached.x === ev.clientX && cached.y === ev.clientY) return cached.hit;
-  const hit = GardenPhaser.pick(ev.clientX, ev.clientY);
-  _gwVisualPicks.set(ev, { svg: _gw.svg, x: ev.clientX, y: ev.clientY, hit });
-  return hit;
+  return null;
 }
 
 /* ---------- where you are going: a dotted trail and a marker at the end of it (2.23) ---------- */
@@ -1542,10 +1535,6 @@ function _gwRowsBuild(layer) {
 /** Put a node in the row it stands in. Nothing happens when it is already there: only a real change of what is in front of it touches the page. */
 function gardenRowPlace(layer, node, z) {
   if (node && node._native) { node.target.setDepth(GARDEN_WORLD.sky + z * GARDEN_WORLD.cellH); if (node.parentNode !== layer) layer.appendChild(node); const world = window.GardenNative && GardenNative.world(); if (world) world.depthChanged(); return; }
-  // Native depth is independent of SVG document order. Keep the logical actor
-  // attached where it was first inserted rather than moving its animated
-  // subtree through the DOM whenever its feet cross a row.
-  if (node.parentNode && layer.contains(node) && window.GardenPhaser && GardenPhaser.active(layer.ownerSVGElement)) return;
   const R = layer._gwRows || _gwRowsBuild(layer), zs = R.zs;
   let a = 0, b = zs.length - 1;
   while (a < b) { const m = (a + b) >> 1; if (zs[m] > z) b = m; else a = m + 1; }
@@ -1700,7 +1689,6 @@ function _gwCalmSet(on) { if (_gwCalm.on === on) return; _gwCalm.on = on; if (_g
  * Only the drawing goes: the loop still looks in twice a second, and the fish clock, the host's answers and friends' messages run on as they were.
  */
 function _gwIndoors(on) {
-  if (window.GardenPhaser && GardenPhaser.wanted()) GardenPhaser.indoor(on);
   if (!on && _gdp.owed) { _gdp.owed = false; gardenRepaintSoon(); }
   if (_gwCalm.hid === on) return;
   _gwCalm.hid = on; document.body.classList.toggle('gd-room-in', on);   // (on the body: the stage can be rebuilt while you are in a room, and the new one must stay hidden too)
@@ -1721,7 +1709,7 @@ if (typeof window !== 'undefined') {
   for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, wake, { passive: true, capture: true });
   window.addEventListener('focus', wake);   // (the pets' roaming loop, 97-pets-7roam.js, rests while it is calm too)
 }
-function _gwEnsureLoop() { if (window.GardenNative && GardenNative.active()) return; if (!_gw.on || _gw.raf || document.hidden || window.GardenPhaser && GardenPhaser.active(_gw.svg)) return; if (_gw.idleT) { clearTimeout(_gw.idleT); _gw.idleT = 0; } _gw.last = 0; _gw.raf = requestAnimationFrame(_gwFrame); }
+function _gwEnsureLoop() { if (window.GardenNative && GardenNative.active()) return; if (!_gw.on || _gw.raf || document.hidden) return; if (_gw.idleT) { clearTimeout(_gw.idleT); _gw.idleT = 0; } _gw.last = 0; _gw.raf = requestAnimationFrame(_gwFrame); }
 /** Is anything in the view moving, or about to? Every frame asked for is a frame the whole stage paints, so an idle garden looks up only a few times a second. */
 function _gwPace() {
   if (_grm.on || _ee.on) return _gw.reel || (_gw.fishing && _gw.fishing.state !== 'idle') ? 60 : 2;   // indoors: a line in a room's water still runs here, nothing else needs to
@@ -1775,7 +1763,6 @@ function _gwInView(x, y, m) {
 function _gwFrame(ts, rendererTick) {
   _gw.raf = 0;
   if (window.GardenNative && GardenNative.active()) return;
-  if (!rendererTick && window.GardenPhaser && GardenPhaser.active(_gw.svg)) return;
   if (!_gw.on || !_gw.root || !_gw.root.isConnected || !_gw.svg || !_gw.svg.isConnected) { _gw.on = _gw.on && !!_gw.root && _gw.root.isConnected; if (_gw.on) { _gw.raf = requestAnimationFrame(_gwFrame); } return; }
   if (document.hidden) return;
   _gw.frameActive = true; _gw.frameGrid = null;
@@ -1887,7 +1874,7 @@ function _gwFrame(ts, rendererTick) {
   if (_gw.cam.dirty && !_gwCalm.hid && typeof _gartRestItems === 'function' && _gw.t - (_gw.restAt || 0) > 0.12) { _gw.restAt = _gw.t; _gartRestItems(_gw.svg); }   // what is drawn follows the view
   gardenHudFrame();
   // (something in this frame may have asked for the loop already: a walk begun on arrival, a sprite added. Two chains of frames, the second with dt 0, stop you dead: a step of nothing looks like a wall)
-  if (_gw.raf || window.GardenPhaser && GardenPhaser.active(_gw.svg)) return;
+  if (_gw.raf) return;
   let pace = _gwPace();
   if (_gwCalm.on && pace < 60) pace = 2;   // calm: nobody is looking: look in twice a second (anything you do wakes it, and the next look is then at once)
   if (pace >= 60) _gw.raf = requestAnimationFrame(_gwFrame);
@@ -2036,7 +2023,7 @@ function _gwPetFrame(dt) {
  * a rectangle `tall` rows high, and the lawn in front of the shop opened the shop). Without a pointer: its footprint.
  */
 function _gwPropAtPt(wx, wy, ev) {
-  if (ev && (window.GardenNative && GardenNative.active() || window.GardenPhaser && GardenPhaser.active(_gw.svg))) { const hit = gardenWorldVisualPick(ev); if (!hit || !hit.prop) return null; const p = gardenPropsNow().find(x => x.id === hit.prop) || gardenLandSiteProp(hit.prop) || (typeof gardenB2PropAt === 'function' ? gardenB2PropAt(hit.prop) : null); return p && p.act ? p : null; }
+  if (ev && window.GardenNative && GardenNative.active()) { const hit = gardenWorldVisualPick(ev); if (!hit || !hit.prop) return null; const p = gardenPropsNow().find(x => x.id === hit.prop) || gardenLandSiteProp(hit.prop) || (typeof gardenB2PropAt === 'function' ? gardenB2PropAt(hit.prop) : null); return p && p.act ? p : null; }
   if (ev && ev.clientX != null && typeof document.elementFromPoint === 'function') {
     const el = document.elementFromPoint(ev.clientX, ev.clientY), g = el && el.closest ? el.closest('.gd-prop[data-prop]') : null;
     if (g) { const id = g.getAttribute('data-prop'), p = gardenPropsNow().find(x => x.id === id) || gardenLandSiteProp(id); if (p && p.act) return p; }
@@ -2131,7 +2118,7 @@ function gardenWorldPick(it, cell, ev, m) {
   const WD = GARDEN_WORLD, pt = { x: Math.max(0.2, Math.min(WD.cols - 0.2, raw.x)), y: Math.max(0.2, Math.min(WD.rows - 0.2, raw.y)) };
   const sprite = _gdpTool() === 'hand' ? _gwSpriteAt(raw) : null;   // first, even on a roof: a robin on the shop is the robin, not the shop (a tool in your hand means the plant)
   if (sprite) return { kind: 'sprite', sprite, pt };
-  if (ev && (window.GardenNative && GardenNative.active() || window.GardenPhaser && GardenPhaser.active(_gw.svg)) && _gdpTool() === 'hand') { const hit = gardenWorldVisualPick(ev); if (hit && hit.land) return { kind: 'land', land: hit.land, pt, cell }; }
+  if (ev && window.GardenNative && GardenNative.active() && _gdpTool() === 'hand') { const hit = gardenWorldVisualPick(ev); if (hit && hit.land) return { kind: 'land', land: hit.land, pt, cell }; }
   const prop = _gwPropAtPt(pt.x, pt.y, ev);
   if (prop) { const bug = _gwExposedNativeBug(prop, pt); return bug ? { kind: 'bug', bug, pt } : { kind: 'prop', prop, pt }; }
   if (_gdpTool() === 'seed') return { kind: 'seed', pt };   // planting is its own click (the sweep)
@@ -2409,7 +2396,6 @@ function _gwBlur() { _gw.keys.clear(); _gw.hold = null; if (typeof _gwFishReleas
 function gardenWorldStop(keepOn) {
   if (typeof gardenTravellersStop === 'function') gardenTravellersStop(!!keepOn);
   if (!keepOn && window.GardenNative && GardenNative.active()) GardenNative.destroy();
-  if (!keepOn && window.GardenPhaser) GardenPhaser.destroy();
   if (_gw.raf) cancelAnimationFrame(_gw.raf);
   if (_gw.idleT) { clearTimeout(_gw.idleT); _gw.idleT = 0; }
   _gw.raf = 0; _gw.hold = null;   // the button's events went with the old stage: nothing would ever let go
