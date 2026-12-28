@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.12] - 2026-12-28
+
+### Added
+- **Moves work indoors.** Press Q (or the Moves button) in any room to wave, dance, sit down and more. You see it on your own figure, and so do friends in the room.
+
+### Fixed
+- **Crouching shows in every room**, also while standing still.
+
 ## [4.2.11] - 2026-12-28
 
 ### Fixed

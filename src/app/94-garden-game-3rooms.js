@@ -61,11 +61,11 @@ window.GardenNativeRooms = (function () {
   function roomUi(s, music) {
     const root = document.createElement('div'); root.className = 'grm-native-room'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', music ? 'A room behind the garden' : s.R.name);
     root.style.cssText = 'position:absolute;inset:0;z-index:40;pointer-events:none';
-    root.innerHTML = '<div class="ee-ui"><button type="button" class="btn btn-secondary btn-sm ee-leave">Leave</button>'
+    root.innerHTML = '<div class="ee-ui"><button type="button" class="btn btn-secondary btn-sm ee-leave">Leave</button><button type="button" class="btn btn-secondary btn-sm grm-moves" data-quick="emote">Moves (Q)</button>'
       + (music ? '<div class="ee-sound"><button type="button" class="btn btn-secondary btn-sm ee-snd"><span>Sound on</span></button><input type="range" class="ee-vol" min="0" max="100" step="1" value="50" aria-label="Volume"></div>' : s.R.furnish && !gpVisiting() ? '<button type="button" class="btn btn-secondary btn-sm grm-furn">Furnish</button>' : '')
       + '</div><div class="grm-bag"></div><div class="grm-ask"></div><p class="grm-say" role="status"></p>';
     for (const node of root.querySelectorAll('.ee-ui,.grm-bag,.grm-ask')) node.style.pointerEvents = 'auto';
-    root.querySelector('.ee-leave').onclick = () => leave();
+    root.querySelector('.ee-leave').onclick = () => leave(); root.querySelector('.grm-moves').onclick = () => gartEmoteWheel();
     const furnish = root.querySelector('.grm-furn'); if (furnish) furnish.onclick = gardenRoomFurnish;
     s.context.box.appendChild(root);
     root.addEventListener('pointermove', ev => { if (!s.music && _grm.S && _grm.S.on && s.R.play === 'beam') { const p = point(ev.clientX, ev.clientY); _grm.S.bx = Math.max(60, Math.min(900, p.x)); } });

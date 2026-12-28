@@ -498,6 +498,7 @@ function _glvEvent(ev) {
     }
     case 'em': {
       const A = _gll.actors.get(ev.w); if (!A) return;
+      if (ev.c === 'em' && gardenRoomEmoteIn(A, ev)) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
       else if (ev.c === 'do' && typeof gardenBothHeard === 'function' && gardenBothHeard(A, ev)) return;   // a hug, a dance, two mugs (94-garden-zzz-now-3both.js)

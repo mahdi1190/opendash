@@ -88,6 +88,7 @@ const GART_GESTURES = new Set(['wave', 'clap', 'cheer', 'thumbs', 'point', 'beck
 function gartGesturing() { return !!(typeof _gw !== 'undefined' && _gw.on && (_gw.moving || _gw.boat || typeof gardenRiding === 'function' && gardenRiding() || _pe.hold || typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && _ga.cur.row.hold)); }
 function gartEmoteRun(id, o) {
   o = o || {};
+  if (_grmKeeper()) return gardenRoomEmote(id, o.quiet);   // (indoors your figure is the room's: 94-garden-world-4rooms9moves.js)
   if (!o.seat && GART_GESTURES.has(id) && window.Vale3D && Vale3D.gestureMe && gartGesturing() && Vale3D.gestureMe(id)) {
     if (!o.quiet) { if (typeof gardenLiveEmoted === 'function') gardenLiveEmoted(id); if (typeof petLifeEvent === 'function') petLifeEvent('emote-' + id); }
     if (typeof gardenFolkAnswer === 'function') gardenFolkAnswer(id, _gw.px, _gw.py); return true;
@@ -120,6 +121,7 @@ function gartEmoteRun(id, o) {
 }
 /** Sitting: on the nearest seat if there is one close by, else right here. */
 function _peSit() {
+  if (_grmKeeper()) { gartEmoteRun('sit'); return; }
   if (!(typeof _tops !== 'undefined' && _tops.on) && typeof gardenRestSit === 'function' && gardenRestSit()) return;   // (a wall, a step, a bench right here: 94-garden-zz-7rest.js)
   if (typeof _tops !== 'undefined' && _tops.on) { gartEmoteRun('sit'); return; }   // (up on something: right here, legs over the edge)
   try {
@@ -133,7 +135,7 @@ function _peSit() {
 /* ---------- the wheel ---------- */
 const _PE_TRAY = Object.freeze({ Say: ['wave', 'beckon', 'point', 'thumbs', 'salute', 'bow', 'clap', 'cheer', 'shh', 'kiss'], Mood: ['laugh', 'shrug', 'think', 'facepalm', 'cry', 'stamp', 'cold'], Rest: ['sit', 'kneel', 'lie', 'nap', 'stretch', 'playdead'], Dance: ['dance', 'twirl', 'robot', 'airguitar', 'waltz', 'jazz', 'reel'], 'Show off': ['backflip', 'handstand', 'starjump', 'pressups'], Play: ['throwstick', 'rub', 'angel', 'mitten'] });   // (reel: after dark's barn dance)
 /** A wheel row: a move, or one of the ground actions (94-garden-zz-7act-1core.js GART_ACT_WHEEL), which are free. */
-function _peWheelRow(id) { if (id.startsWith('two:')) { const q = GARDEN_BOTH[id.slice(4)]; return q ? { name: q.name, icon: q.icon, act: 1, two: id.slice(4) } : null; } if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
+function _peWheelRow(id) { if (_grmKeeper() && !GART_EMOTES[id]) return null; if (id.startsWith('two:')) { const q = GARDEN_BOTH[id.slice(4)]; return q ? { name: q.name, icon: q.icon, act: 1, two: id.slice(4) } : null; } if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
 function _peWheelClose(restore) {
   const wheel = _pe.wheel; _pe.wheel = null;
   if (wheel) wheel.remove(); document.removeEventListener('pointerdown', _peOutside, true);
