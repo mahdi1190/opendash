@@ -75,10 +75,13 @@ const _bkOf = (w) => { if (w === vnSlot()) return gardenBike(); const A = _gll.a
 const _bkFree = (x, y) => !_glOut(x, y) && _gwFree(x, y), _bkH = (x, y) => _lpH(x, y, 0), _bkWet = (x, y) => _ghtWet(x, y) && !_ghtDeck6(x, y);
 function _bkFrame(R, dt) {
   const F = R.bike; dt = Math.min(dt, .05); if (!window.Vale3D || !Vale3D.stand || gardenLayer()) { _bkOff(); return; } const kv = gardenKeyVec(), want = kv ? Math.atan2(kv[1], kv[0]) : null, how = _bkStep(F, dt, want, _gw.keys.has('shift'), _bkH, _bkFree, _bkWet); R.yaw = Math.PI / 2 - F.h; _gw.px = F.x; _gw.py = F.y; _gw.moving = false; if (Math.abs(Math.cos(F.h)) > .3) _gw.face = Math.cos(F.h) > 0 ? 1 : -1; if (typeof _gaFace === 'function') { const W = GARDEN_WORLD; _gaFace(Math.atan2(Math.sin(F.h) / .8 * W.cellH, Math.cos(F.h) * W.cellW) * 180 / Math.PI); }
+  _bkMiles(F.v * dt, F.pal >= 0);
   if ((F.sfx = (F.sfx || 0) - dt) <= 0 && F.v > .7) { F.sfx = F.ped ? Math.max(.17, .5 / (1 + F.v * .3)) : Math.max(.055, .34 / F.v); if (F.air) F.sfx = .2; else { gardenSfx(F.ped ? 'bkchain' : 'bktick', { k: Math.min(1, F.v / 6) }); if (F.rough > .5) gardenSfx('bkrattle', { k: Math.min(1, F.v / 6) * F.rough }); } } if (F.land) { if (F.land > 1.5) gardenSfx('bkland', { k: Math.min(1, F.land / 6) }); F.land = 0; }
   if (F.v > 3 && !F.air) _bkFolk(F); if ((_bk.say -= dt) <= 0) _bkTell(F); if (how === 'tip') _bkOff('tip'); else if (how === 'wet') { const f = _bkOff('wet'); try { _glOff({ x: f.x, y: f.y, g: f.g, h: f.h, from: { x: f.x, y: f.y } }, 'dive', f.wx, f.wy); } catch (e) { /* dry */ } }
 }
-function _bkBehindFrame(R) { const A = _gll.actors.get(R.on); if (!A || !A.bk) { _bkDown(); return; } const b = _bkBody(A.bk, 1); R.yaw = b.yaw; _gw.px = b.x; _gw.py = b.y; _gw.moving = false; }
+/** How far by bicycle, in metres (1.4 to a unit), written down every fifty. */
+function _bkMiles(u, two) { _bk.m = (_bk.m || 0) + u * 1.4; if (two) _bk.m2 = (_bk.m2 || 0) + u * 1.4; if (_bk.m < 50) return; playCount('bk.m', _bk.m); _bk.m = 0; if (_bk.m2) playCount('bk.two', _bk.m2); _bk.m2 = 0; }
+function _bkBehindFrame(R) { const A = _gll.actors.get(R.on); if (!A || !A.bk) { _bkDown(); return; } const b = _bkBody(A.bk, 1), way = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * .8); if (way < 2) _bkMiles(way, true); R.yaw = b.yaw; _gw.px = b.x; _gw.py = b.y; _gw.moving = false; }
 /* ---------- the people in the way ---------- */
 /** Those in front of a bicycle at F, near side first: f(id, r, along, aside). */
 function _bkAhead(F, far, wide, f) { const V = window.Vale3D, M = V && V.street3 && V.street3.M; if (!M) return; const c = Math.cos(F.h), s = Math.sin(F.h); for (const [id, r] of M) { if (r.fix || r.X == null) continue; const dx = r.X - F.x, dz = r.Z - F.y * .8, on = dx * c + dz * s, off = -dx * s + dz * c; if (on > -.2 && on < far && Math.abs(off) < wide) f(id, r, on, off); } }
