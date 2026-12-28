@@ -482,7 +482,7 @@ if (typeof gardenRoomHear === 'function') {
   gardenRoomHear = function (A, ev) {   // eslint-disable-line no-func-assign
     const r = _gsiHear0(A, ev);
     try {
-      const R = gardenRoomRowExtra(ev && ev.i); if (!R || !A) return r;
+      const R = gardenRoomRowExtra(ev && ev.i); if (!R || !A || !R.isle) return r;   // (a house of the city is a room as well: nobody sailed there)
       const M = typeof _gsea !== 'undefined' && _gsea.me, crew = M && !M.boat.mine && M.boat.helm === A.w;
       if (ev.e === 'in' && crew && !(_grm.on && _grm.R)) { _gseaSay('follow', (A.n || 'The helm') + ' is sailing out. You go too.', 3000, 0); _gsiGo(R, R.name, ''); }
       else if (ev.e === 'out' && crew && _grm.on && _grm.R && _grm.R.isle === R.isle && !R.down) {   // (out of the isle's first scene: home, unless it was only up the stair or in at the hut's door)
