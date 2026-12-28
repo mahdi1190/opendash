@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.7] - 2026-12-28
+
+### Fixed
+- **Friends and townsfolk no longer turn invisible.** Somebody who left your view while their body was still loading stayed unseen, with only their name showing, until you opened the garden again.
+
 ## [4.2.6] - 2026-12-28
 
 ### Fixed
