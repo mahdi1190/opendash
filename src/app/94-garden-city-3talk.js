@@ -62,7 +62,7 @@ function _ctyMouth(id, t) { cityVoice(id, t); _ctk.mouth = performance.now() + M
 const _ctyChats = new Map();
 function cityChatSend(id) { try { clearInterval(_ctk.chatT); _ctk.chatT = 0; if (typeof gardenLiveFx !== 'function') return; const was = _ctk.chat; _ctk.chat = id; if (id) { gardenLiveFx('hall', 'chat', { i: id }); _ctk.chatT = setInterval(() => { if (_ctk.chat === id) gardenLiveFx('hall', 'chat', { i: id }); }, 20000); } else if (was) gardenLiveFx('hall', 'bye', { i: was }); } catch (e) { /* alone */ } }
 /** Somebody was given something: they show it, on both screens. */
-function _ctyGlad(id) { try { Vale3D.moodOf(String(id), 'gift'); } catch (e) { /* no bodies here */ } }
+function _ctyGlad(id) { try { Vale3D.reactTo(String(id), 'gift'); } catch (e) { /* no bodies here */ } }
 function cityChatHeard(A, ev) { if (!A || A.me) return; if (String(ev.e) === 'gift') { if (ev.i) _ctyGlad(ev.i); return; } for (const [k, c] of _ctyChats) if (c.w === A.w) _ctyChats.delete(k); if (String(ev.e) === 'chat' && ev.i) _ctyChats.set(String(ev.i), { w: A.w, A, until: performance.now() + 26000 }); }
 /** The friend somebody is talking to, or null. */
 function cityChatting(id) { if (!_ctyChats.size) return null; const c = _ctyChats.get(id); if (!c) return null; if (performance.now() > c.until) { _ctyChats.delete(id); return null; } return c.A; }
