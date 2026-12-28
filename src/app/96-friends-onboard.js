@@ -44,8 +44,8 @@ function _froAvatarDone(p) {
   if (typeof profileGet !== 'function' || typeof profileAvatarDefault !== 'function') return true;   // no profile in this build: nothing to do
   try {
     const now = profileGet().avatar;
-    const start = typeof profileAvatarNormalize === 'function' ? profileAvatarNormalize(profileAvatarDefault()) : profileAvatarDefault();
-    return JSON.stringify(now) !== JSON.stringify(start);
+    const same = (o) => JSON.stringify(now) === JSON.stringify(typeof profileAvatarNormalize === 'function' ? profileAvatarNormalize(o) : o);
+    return !same(profileAvatarDefault()) && !PF_FRESH.some((q, i) => same(profileAvatarFresh(i)));   // (any of the looks somebody may start out with)
   } catch (e) { return false; }
 }
 /** The three steps' state from the friends data: {avatar, relay, invite, n, all}. Pure apart from the profile. */

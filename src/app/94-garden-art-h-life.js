@@ -258,6 +258,7 @@ function _gartWatch(svg) {
 
 /* ---------- the one slow heartbeat ---------- */
 function _gartTick() {
+  if (document.readyState === 'loading') return;   // (the page is still coming in: the rooms are named further on)
   if (document.hidden || _grm.on || _ee.on) return;   // (a room covers the stage)
   // (speed pass) a live list, so a page with no garden drawing on it costs nothing to ask; ten seconds of none and the heartbeat
   // sleeps until a garden is drawn again (gardenRender, a shared bed, a garden moment: _gartLifeKick)

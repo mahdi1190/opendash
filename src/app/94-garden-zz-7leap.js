@@ -13,7 +13,7 @@
    draws it for you and for your friends ('mv' in the live rules).
    ============================================================ */
 const LEAP = Object.freeze({ reach: .95, reachRun: 1.7, vault: 1.25, clamber: 2.15, step: .45, mantle: 1.75, cliff: 11, gap: 3.1, gapRun: 4.4, drop: 3.2, dive: 6, far: 9 });
-const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off', 'glide', 'sled']);
+const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off', 'glide', 'sled', 'shin']);
 const _lp = { r: null, carry: 0 };
 /** How high the ground (or the boards, on another floor) is drawn here. */
 function _lpH(x, y, s) { try { const V = window.Vale3D; if (V && V.stand && V.height) { const h = V.stand(x, y, s || 0); if (Number.isFinite(h)) return h; } } catch (e) { /* flat */ } return 0; }
@@ -73,6 +73,7 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 const _lpC = v => Math.max(0, Math.min(1, v)), _lpE = v => { v = _lpC(v); return v * v * (3 - 2 * v); };
 /** The way itself, for whoever takes it: from `from` to `to` on floor s, over something `h` high. A friend's screen works out the same one. */
 function _lpRide(kind, from, to, h, s, top) {
+  if (kind === 'shin') { const U = _lpRide('up', to, from, h, s), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d: U.d, h, g0: U.g1, g1: U.g0, yaw: U.yaw, d0: U.d0, U, T: U.T * .72 }; return R; }   // (down a drainpipe: the way up, backwards)
   const dx = to.x - from.x, dz = (to.y - from.y) * .8, d = Math.hypot(dx, dz), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d, h, g0: top && _tpH(from) || _lpH(from.x, from.y, s), g1: kind === 'dive' ? _lpWater(to.x, to.y) - .1 : (kind === 'up' || kind === 'across') && _tpH(to) || _lpH(to.x, to.y, s), yaw: d > .05 ? Math.atan2(dx, dz) : null, d0: d * .3 };
   for (let q = .1; q < d; q += .1) if (!_gwFree(from.x + dx * q / d, from.y + (to.y - from.y) * q / d)) { R.d0 = q; break; } R.d0 = Math.max(.1, Math.min(R.d0, d - .3));
   if (kind === 'climb' || kind === 'descend') { let l = 0, a = R.g0; R.P = [[0, 0, a]]; const n = Math.max(2, Math.ceil(d / .15)); for (let i = 1; i <= n; i++) { const q = i / n, X = from.x + dx * q, Y = from.y + (to.y - from.y) * q, b = Math.max(_lpH(X, Y, s), !s && i < n && window.Vale3D && Vale3D.cragTop ? Vale3D.cragTop(X, Y) : -99); l += Math.hypot(d / n, (b - a) * 1.25); R.P.push([l, q, b]); a = b; } R.len = l; }
@@ -82,6 +83,7 @@ function _lpRide(kind, from, to, h, s, top) {
 }
 /** The body, q done: where, how high (g, the ground's own height), the pose and how far through it (k), and which way it looks. */
 function gardenLeapBody(R, q) {
+  if (R.U) { const b = gardenLeapBody(R.U, 1 - _lpC(q)); if (b.pose === 'climbup') b.pose = 'climbdown'; return b; }
   if (R.fly) return { x: R.fly.x, y: R.fly.y, g: R.fly.g, pose: 'glide', k: _lpC(1 - R.fly.near / 1.6), yaw: R.yaw }; if (R.sled) return { x: R.sled.x, y: R.sled.y, g: R.sled.g, pose: 'sledge', k: 0, yaw: R.yaw }; if (R.kind === 'glide' || R.kind === 'sled') { const u = Math.min(1.35, q); return { x: R.from.x + (R.to.x - R.from.x) * u, y: R.from.y + (R.to.y - R.from.y) * u, g: R.g0 + (R.g1 - R.g0) * Math.min(1.15, u), pose: R.kind === 'sled' ? 'sledge' : 'glide', k: 0, yaw: R.yaw }; }   // (the umbrella: 94-garden-zz-7glide.js)
   q = _lpC(q); const D = R.d, at = m => ({ x: R.from.x + (R.to.x - R.from.x) * (D ? m / D : 0), y: R.from.y + (R.to.y - R.from.y) * (D ? m / D : 0) }), k = R.kind; let m, g, pose, p = q, yaw = R.yaw;
   if (k === 'up' && !R.low) {
@@ -113,7 +115,7 @@ function gardenLeapKey(ev) {
   if (ev && ev.repeat) return true;
   const keys = _gw.keys, kv = gardenKeyVec(), going = !!kv || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
   if (kv) { ux = kv[0]; uz = kv[1]; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
-  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
+  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.base) { _tpClimb(P); return true; } if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {
   if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop();   // (sat down: up first)

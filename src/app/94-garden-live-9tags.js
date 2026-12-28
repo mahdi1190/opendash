@@ -33,7 +33,7 @@ function gardenTagsFrame(host, at, w, h) {
     if (T.shown !== A.n && A !== _gllMe) { T.shown = A.n; T.name.textContent = A.n; T.name.setAttribute('aria-label', A.n); } const words = say ? say.t : ''; if (T.said !== words) { T.said = words; T.words.textContent = words; T.say.style.display = words ? 'block' : 'none'; T.say.hidden = !words; }
     T.box.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(Math.max(words ? 64 : 26, q.y))}px) translate(-50%, -100%)`;
   };
-  for (const [k, A] of _gll.actors) if (!A.me) one(k, A); one('me', _gllMe); _glFindFrame(host, seen, w, h);
+  for (const [k, A] of _gll.actors) if (!A.me && !playHidden(k)) one(k, A); one('me', _gllMe); _glFindFrame(host, seen, w, h);
   for (const [k, T] of _glTags.m) if (!seen.has(k)) { if (typeof _gll !== 'undefined' && !_gll.actors.has(k) && k !== 'me') { T.box.remove(); _glTags.m.delete(k); } else if (T.box.style.display !== 'none') T.box.style.display = 'none'; }
 }
 /* ---------- a friend out of the picture: a small marker at its edge says which way they are; press it and you walk to them ---------- */
@@ -51,7 +51,7 @@ function _glFindGo(k) {
 function _glFindFrame(host, seen, w, h) {
   const V = window.Vale3D, out = typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom(), now = performance.now(); const show = new Set();
   if (V && V.project && !out && !(V.story && V.story.on && V.story.on())) for (const [k, A] of _gll.actors) {
-    if (A.me || A.away || seen.has(k) || !Number.isFinite(A.x) || A.x >= GARDEN_ROOM_X) continue; const dx = A.x - _gw.px, dy = (A.y - _gw.py) * .8, d = Math.hypot(dx, dy), pl = A.pl || 0, mine = typeof gardenLayer === 'function' ? gardenLayer() : 0; if (d < .8 && pl === mine) continue; const b = V.bearing ? V.bearing(A.x, A.y) : 0;
+    if (A.me || A.away || playHidden(k) || seen.has(k) || !Number.isFinite(A.x) || A.x >= GARDEN_ROOM_X) continue; const dx = A.x - _gw.px, dy = (A.y - _gw.py) * .8, d = Math.hypot(dx, dy), pl = A.pl || 0, mine = typeof gardenLayer === 'function' ? gardenLayer() : 0; if (d < .8 && pl === mine) continue; const b = V.bearing ? V.bearing(A.x, A.y) : 0;
     let ux = d < .5 ? 0 : Math.sin(b), uy = d < .5 ? pl === 1 ? 1 : -1 : -Math.cos(b); const l = Math.hypot(ux, uy) || 1; ux /= l; uy /= l;
     show.add(k); const T = _glFind.get(k) || _glFindMake(k); if (!T.el.isConnected) host.appendChild(T.el); if (T.el.style.display === 'none') { T.el.style.display = 'flex'; T.x = null; }
     const steps = Math.round(d), note = pl !== mine ? pl === 1 ? 'underground' : pl === 2 ? 'up above' : mine === 1 ? 'up top' : 'on the ground' : steps + (steps === 1 ? ' step' : ' steps'), words = (A.n || 'Your friend') + '|' + note; if (T.words !== words && (!T.words || now - (T.at || 0) > 250)) { T.words = words; T.at = now; T.nm.textContent = A.n || 'Your friend'; T.far.textContent = note; T.el.setAttribute('aria-label', 'Walk to ' + (A.n || 'your friend') + ', ' + note); T.w = T.el.offsetWidth; }

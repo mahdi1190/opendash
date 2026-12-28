@@ -64,10 +64,12 @@ const WORN = {
 /** The top of a head, between the ears (measured once from the body itself). */
 const crownAt = (a) => { if (a._crown != null) return a._crown; if (a.building) return .24; let y = .24; try { const g = a.mesh.geometry, p = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, i0 = a.mesh.skeleton.bones.indexOf(a.J.head), m = new THREE.Vector3(); a.mesh.skeleton.boneInverses[i0] && m.setFromMatrixPosition(a.mesh.skeleton.boneInverses[i0]); let hi = -9; for (let i = 0; i < p.count; i++) if (si.getX(i) === i0 && sw.getX(i) > .6) { const x = p.getX(i) + m.x, z = p.getZ(i) + m.z; if (Math.abs(x) < .06 && Math.abs(z) < .09) hi = Math.max(hi, p.getY(i) + m.y); } if (hi > .05) y = hi; } catch (e) { y = .24; } return a._crown = y - .025; };
 const made = (a, key, fn) => { const m = a._bits || (a._bits = {}); return m[key] || (m[key] = fn()); };
+/** A tool as a thing one can hold: some makers give a bare shape (75-live.js friendHold does the same). */
+const held3 = (m) => m && !m.isObject3D ? V.mesh(m, V.mats.actor) : m;
 /** In the hand while it is wanted, then back to whatever was theirs. */
 function carry(a, id) {
   if ((a._car || '') === (id || '')) return; if (!a.hold) return; if (a._car == null || a._car === '') a._was = a.held && a.held.R || null; a._car = id || '';
-  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); } catch (e) { m = a._was; } } a.hold('R', m || null);
+  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : held3(V.tool(TOOL[id] || id))); } catch (e) { m = a._was; } } a.hold('R', m || null);
 }
 function wear(a, id) { if ((a._hat || '') === (id || '') || a.building) return; if (a._hatM) a._hatM.removeFromParent(); a._hat = id || ''; a._hatM = null; if (id && WORN[id] && a.J && a.J.head) { const m = a._hatM = made(a, 'w' + id, () => act('w-' + id, WORN[id])); m.position.set(0, crownAt(a), 0); m.rotation.set(-.05, 0, .06); a.J.head.add(m); } }
 const HOLDS = { heave: 'stone', stack: 'log', net: 'net', toast: 'stick', toastsit: 'stick', hatup: 'hatup', reedup: 'reed', brolly: 'brolly', umbrella: 'brolly', eatsit: 'bun', drinksit: 'mug' }, SITS = { sit: 1, idle: 1, talk: 1, tell: 1, toast: 1 };
@@ -192,7 +194,7 @@ const stand = days.stand = (s) => { const id = String(s.id || ''); for (const [r
 days.carry = carry; days.wear = wear;
 /** Somebody of a friend's vale, seen by you: the same body, going by what the friend's page says. */
 class Guest {
-  constructor(s, id) { this.svg = s.svg; this.id = id; const v = app(() => _vfg.V.get(id), null) || {}, sp = V.FOLK && V.FOLK[id]; this.a = sp ? (sp.make ? sp.make() : new Actor(sp)) : new Actor(V.folkSpec(v.row && v.row.species || 'fox', null, id)); this.root = this.a.root; this.h = 1.1; this.r = {}; this.fake = { id, drive: null }; }
+  constructor(s, id) { this.svg = s.svg; this.id = id; const v = app(() => _vfg.V.get(id), null) || {}, sp = V.FOLK && V.FOLK[id]; this.a = sp ? (sp.make ? sp.make() : new Actor(sp, 'soon')) : new Actor(V.folkSpec(v.row && v.row.species || 'fox', null, id), 'soon'); this.root = this.a.root; this.h = 1.1; this.r = {}; this.fake = { id, drive: null }; }
   draw(svg) { this.svg = svg; } at(x, y, lift) { this.p = [x, y, lift]; } remove() { this.a.remove(); }
   frame(dt, t) { if (!this.p) return; const [x, y, l] = this.p, r = motion(this.r, x, y, dt), v = app(() => _vfg.V.get(this.id), null) || {}; let w = v.a === 'walk' || v.a === 'run' ? 'idle' : v.a || 'idle'; if (r.sp > .3) w = 'idle'; if (r.sp < .15 && Math.hypot(_gw.px - x, _gw.py - y) < 2.4) r.yaw = Math.atan2(_gw.px - x, (_gw.py - y) * ZS); dress(this.a, v.id ? v : this.fake, w); this.a.set({ x, y, yaw: r.yaw, speed: r.sp, pose: V.poseName(w), lift: (l || 0) * LIFT }); this.a.frame(dt, t); }
 }
@@ -201,7 +203,7 @@ class Guest {
 const who = (w) => w === app(() => _vgMeSlot(), 0) || w == null ? 'me' : (LV.friends.get(w) || {}).a || null, body = (a) => a === 'me' ? LV.me : a, folk = (id) => (LV.folk.get(id) || {}).a || null;
 const handOf = (a) => () => { const q = body(a); if (!q || !q.J || !q.J.handR) return [0, 0, 0]; q.J.handR.getWorldPosition(_v); return _v; }, _v = new THREE.Vector3(), chestOf = (a) => () => { const q = body(a); return q ? [q.root.position.x, q.root.position.y + .62, q.root.position.z] : [0, 0, 0]; };
 const loan = new Map();   // whose hands hold what until when: a -> { id, until }
-const lend = (a, id, secs) => { if (a === 'me') { try { const me = LV.me, m = made(me, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); LV.lent = { m, until: V.t + secs, a: me }; me.hold('R', m); } catch (e) { /* bare hands */ } } else if (a) { carry(a, id); loan.set(a, V.t + secs); } };
+const lend = (a, id, secs) => { if (a === 'me') { try { const me = LV.me, m = made(me, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : held3(V.tool(TOOL[id] || id))); LV.lent = { m, until: V.t + secs, a: me }; me.hold('R', m); } catch (e) { /* bare hands */ } } else if (a) { carry(a, id); loan.set(a, V.t + secs); } };
 const doing = (a, p, secs) => { if (a) V.pose(a, p, secs); };
 const toss = (id, a, to, o) => { const m = act(id, HELD[id]); return V.fly(m, handOf(a), to, Object.assign({ d: .45, arc: .35 }, o)); };
 /** One move at a chore, by whoever made it. */
@@ -248,7 +250,7 @@ function wires() {
 const guests = new Map(), FX = (x) => (x - 480) / 95, FZ = (y) => lerp(-1.9, 1.78, clamp((y - 400) / 156, 0, 1));
 function company(dt, t) {
   const G = app(() => _grm.S, null), L = []; if (G && G.p3 && G.p3.V) L.push([G.p3.id, G.p3.V, G.p3]); if (G && G.warm && G.warm.who) for (const w of G.warm.who) if (!w.gone && w.c) L.push([w.c.id, w, null]); const seen = new Set();
-  for (const [id, M, T] of L) { if (!Number.isFinite(M.x) || seen.has(id)) continue; seen.add(id); let r = guests.get(id); if (!r) { const sp = V.FOLK && V.FOLK[id], look = M.c || app(() => WD_FOLK.find(q => q.id === id), {}) || {}; let a; try { a = sp ? (sp.make ? sp.make() : new Actor(sp)) : new Actor(V.folkSpec(look.kind || 'fox', null, id)); } catch (e) { continue; } guests.set(id, r = { a, x: FX(M.x), z: FZ(M.y), yaw: 0, sp: 0 }); }
+  for (const [id, M, T] of L) { if (!Number.isFinite(M.x) || seen.has(id)) continue; seen.add(id); let r = guests.get(id); if (!r) { const sp = V.FOLK && V.FOLK[id], look = M.c || app(() => WD_FOLK.find(q => q.id === id), {}) || {}; let a; try { a = sp ? (sp.make ? sp.make() : new Actor(sp, 'soon')) : new Actor(V.folkSpec(look.kind || 'fox', null, id), 'soon'); } catch (e) { continue; } guests.set(id, r = { a, x: FX(M.x), z: FZ(M.y), yaw: 0, sp: 0 }); }
     let x = FX(M.x), z = FZ(M.y), h = 0, pose = 'idle', yaw = null; const sit = T && T.step === 'sit', it = sit && T.seat && T.seat.p && V.inside.items.get(T.seat.p.u); if (sit) { pose = T.cup && t % 9 < 4.2 ? 'drinksit' : 'sittalk'; if (it && it.box) { x = (it.box.min.x + it.box.max.x) / 2; z = lerp(it.box.min.z, it.box.max.z, .6); h = Math.max(0, Math.min(.5, seatTop(it)) - .37); yaw = 0; } } else if (T && T.step === 'in' && !M.walking) pose = 'greet'; const off = sit ? 0 : around(x, z, it || (T && T.seat && T.seat.p && V.inside.items.get(T.seat.p.u))) - z; r.off = lerp(r.off || 0, off, 1 - Math.exp(-dt * 7)); z += r.off;
     const me = V.inside.people.get('me'), dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz); r.sp = lerp(r.sp, Math.min(2.4, d / Math.max(dt, .001)), 1 - Math.exp(-dt * 12)); const k = d > .6 && !M.walking ? 1 - Math.exp(-dt * 5) : 1; if (d > .004) r.yaw = Math.atan2(dx, dz); else if (yaw != null) r.yaw = me ? clamp(Math.atan2(me.x - x, me.z - z), -.45, .45) : yaw; else if (me) r.yaw = Math.atan2(me.x - x, me.z - z); r.x += dx * k; r.z += dz * k; carry(r.a, pose === 'drinksit' ? 'mug' : ''); r.a.set({ x: r.x, y: r.z / ZS, yaw: r.yaw, speed: sit ? 0 : r.sp, pose, lift: h, ground: 0 }); r.a.frame(dt, t); }
   for (const [id, r] of guests) if (!seen.has(id)) { r.a.remove(); guests.delete(id); }

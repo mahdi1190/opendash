@@ -21,7 +21,6 @@ const _GLC_PICK_MS = 100000;   // a pick-up lies about this long
 function gardenLiveActorAt(slot) { return gardenLiveActorPosition(_gll.actors.get(slot)); }
 /** The host says something about a creature to everyone (nothing when nobody is there). */
 function gardenLiveCr(e, id, o) { if (_gll.role === 'host' && _glh.on && _glhAnyone() && _GLC_ID.test(String(id))) _glhSend('all', 'fx', Object.assign({ c: 'cr', e, i: String(id) }, o || {})); }
-function gardenLiveEgg(id) { if (_gll.role === 'host' && _glh.on && _glhAnyone() && _GLC_ID.test(String(id))) _glhSend('all', 'fx', { c: 'egg', e: 'fire', i: String(id) }); }
 const _glcNum = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 function _glcMedium(value) { return value === 'ground' || value === 'air' || value === 'water' ? value : ''; }
 function _glcPoseOut(c) {
@@ -192,15 +191,8 @@ function _glcGuestClear() {
 }
 /** Once a frame in a live visit's own loop (94-garden-life-3engine.js): a surprise the host fired runs its fireworks and its whirl of leaves here too. */
 function _glcVisitFrame(dt) { if (typeof _glvLive === 'function' && _glvLive() && typeof _glEggFrame === 'function' && _gl.W) { try { _glEggFrame(dt, _gl.W); } catch (e) { /* a surprise only */ } } }
-/** A surprise the host fired: this screen runs it from its own tables. Nothing is earned here, and no creature is made here (the host's are drawn). */
-function _glcEggIn(id) {
-  const e = typeof GL_EGG !== 'undefined' ? GL_EGG.get(id) : null, W = typeof _gl !== 'undefined' ? _gl.W : null;
-  if (!e || !W || !W.visit || gardenFun() === 'off' || !e.effect || e.effect.kind === 'visitor') return;
-  const fn = typeof GARDEN_LIFE_EFFECTS !== 'undefined' ? GARDEN_LIFE_EFFECTS[e.effect.kind] : null; if (!fn) return;
-  const cfg = Object.assign({}, e.effect); delete cfg.guests;
-  if (cfg.click) cfg.click = Object.assign({}, cfg.click, { keep: undefined });
-  try { fn(Object.assign({}, e, { effect: cfg }), cfg, W); } catch (err) { console.error('[garden live] egg', err); }
-}
+/** A surprise an older version's garden tells of: nothing to do; surprises are rows of the shared world now ('eg', 94-garden-life-5eggs.js). */
+function _glcEggIn() { }
 /* ---------- what lies about: the first claim wins ---------- */
 function _glcPickArt(kind, id) {
   if (kind === 'keep') { const k = GL_KEEPSAKE.get(id); return k ? `<g class="gl-gift"><g class="gl-glint">${GL_MARKS.spark()}</g>${gardenKeepsakeSvg(k)}</g>` : ''; }

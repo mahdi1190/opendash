@@ -25,6 +25,8 @@ function make(scene) {
 }
 /** The soft shape of somebody, for where they are out of sight: their own body again, drawn only where something is before it. */
 function veil(id, a, mat) { const o = who.get(id), b = a && a.mesh; if (o && o.b === b) return o.m; if (o) { o.m.removeFromParent(); who.delete(id); } if (!b || !b.skeleton) return null; const m = new THREE.SkinnedMesh(b.geometry, mat); m.bind(b.skeleton, b.bindMatrix); m.boundingSphere = b.boundingSphere; m.boundingBox = b.boundingBox; m.castShadow = m.receiveShadow = false; m.renderOrder = 59; m.raycast = () => {}; m.userData.shared = true; b.parent.add(m); who.set(id, { b, m }); return m; }
+/** Up on a house the lens goes over the ridge (V.riseFor): no hole in the slates you stand on. */
+const onRoof = () => typeof _tops !== 'undefined' && _tops.on && !!V.cityAt && !!V.cityAt(U.uHead.value.x, U.uHead.value.z);
 /** The last answers, when they are there. */
 function answers() { for (const q of Q) if (q.did && !gl.getQueryParameter(q.q, gl.QUERY_RESULT_AVAILABLE)) return false; let hid = 0, cov = 0; for (let i = 0; i < N; i++) { const seen = Q[i].did && gl.getQueryParameter(Q[i].q, gl.QUERY_RESULT), over = Q[i + N].did && gl.getQueryParameter(Q[i + N].q, gl.QUERY_RESULT); if (over) { cov++; if (!seen) hid++; } } SN.hid = hid; SN.cov = cov; SN.asked++; return true; }
 V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0; who.clear(); SN.open = false; SN.k = 0; hidT = clearT = 0; make(S1.scene); }, frame(dt) {
@@ -35,11 +37,11 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; if (i < N) { const px = S.r.getPixelRatio() * (S.quality || 1); v1.copy(m.position).project(S.camera); U.uDots.value[i].set((v1.x + 1) / 2 * S.w * px, (v1.y + 1) / 2 * S.h * px); } } U.uAsk.value = 1; for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
   /* what follows from it: hidden for a moment, and the wall opens; when nothing at all is before you any more, it shuts again */
   const lost = on && SN.hid >= 4; if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
-  const turning = V.opened && V.opened.some(B => B.k < 1 && B.until > V.t); if (!on || !SN.on || V.underground) SN.open = false; else if (!SN.open) SN.open = hidT > (turning ? .34 : .12); else if (clearT > .35) SN.open = false;
+  const turning = V.opened && V.opened.some(B => B.k < 1 && B.until > V.t); if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) { SN.open = hidT > (turning ? .34 : .12); if (SN.open && V.camForce && V.camForce()) { SN.open = false; hidT = 0; } } else if (clearT > .35) SN.open = false;
   const to = on && SN.on && hidT > .3 ? 1 : 0; SN.k = clamp(SN.k + (to ? dt / .22 : lost ? 0 : -dt / .25), 0, 1); shape.me.uniforms.uK.value = SN.k * .85; const v = on ? veil('me', me, shape.me) : null, o = who.get('me'); if (v) v.visible = SN.k > .01; else if (o) o.m.visible = false;
   if (V.frame % 10 === 3 && V.live.friends) { const F = V.live.friends; for (const k of [...who.keys()]) if (k !== 'me' && !F.has(k)) { who.get(k).m.removeFromParent(); who.delete(k); } for (const [k, f] of F) { const m = veil(k, f.a, shape.all); if (m) { const p = f.a.root.position; m.visible = SN.on && on && Math.hypot(p.x - feet.x, p.z - feet.z) < 30; } } }
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;
 } });
 /** How far off, along the ground, the thing is that hides p: what the picture says goes before what the boxes say. */
-{ const h0 = V.hidden; V.hidden = (p) => { const o = h0(p); return SN.open ? Math.min(o || 9, .45) : o; }; }
+{ const h0 = V.hidden; V.hidden = (p) => { if (onRoof()) return 0; const o = h0(p); return SN.open ? Math.min(o || 9, .45) : o; }; }
 }

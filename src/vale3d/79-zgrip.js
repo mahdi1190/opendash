@@ -56,7 +56,7 @@ function spot(it, g, k, t, out, a) {
 const _A = {};
 function arm(a, s, T, w, e, wr) {
   const J = a.J, m = a.m, sh = J['arm' + s], al = m.al, sd = s === 'L' ? 1 : -1; J.torso.updateWorldMatrix(true, false); _u.copy(T); J.torso.worldToLocal(_u); _u.sub(sh.position); const D = _u.length() || 1, pal = (a.o.palm || .045) * .9; _u.multiplyScalar(Math.max(.05, D - pal) / D);
-  V.reach(_A, a, s, [_u.x / al + sd * .122, _u.y / al + .325, _u.z / al], e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
+  V.reachAt(_A, a, s, _u.x, _u.y, _u.z, e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
   _q.setFromEuler(_e.set(_A[n + 'x'], _A[n + 'y'], _A[n + 'z'], 'YXZ')); sh.quaternion.slerp(_q, w); f.rotation.x = lerp(f.rotation.x, _A['f' + s], w); h.rotation.x = lerp(h.rotation.x, wr || 0, w); h.rotation.z = lerp(h.rotation.z, 0, w); J['fing' + s].rotation.z = lerp(J['fing' + s].rotation.z, sd * -1.45, w);
 }
 /** How far a point is out of an arm's reach (0: within it). */
@@ -72,7 +72,8 @@ V.parts.push({ name: 'grip', build() {}, frame() { for (const a of LENT) if (V.t
 const live = (a, g) => !(a.held && a.held[g.s]);
 /** Send both hands to what they hold. held: the body is sat on it or carried by it, so its feet stay where they are. */
 V.grasp = (a, it, list, k, t, on, held) => {
-  if (!list || !a || !it || !it.node) return; const n = list.length; let need = 0, top = 0; const W = [0, 0];
+  if (!list || !a || !a.m || !it || !it.node) return;   // (a figure with no arms of its own holds nothing)
+  const n = list.length; let need = 0, top = 0; const W = [0, 0];
   for (let i = 0; i < n && i < 2; i++) { const g = list[i], K = g.k || [0, 1], w = live(a, g) ? on * sstep(K[0] - .001, K[0] + .06, k + (K[0] ? 0 : .06)) * (1 - sstep(K[1] - .07, K[1], k) * (K[1] < 1 ? 1 : 0)) : 0; W[i] = w > .01 && spot(it, g, k, t, SPOT[i], a) ? w : 0; if (W[i]) top = Math.max(top, W[i]); }
   for (const g of list) if (g.tap && g.tap.tool && !(a.held && a.held.R)) lend(a, g.tap.tool);
   if (!top) return; const root = a.root, J = a.J; root.updateMatrixWorld(true);

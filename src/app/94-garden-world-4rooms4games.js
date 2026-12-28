@@ -2,7 +2,7 @@
    HIDDEN ROOMS, the small games (the owner: "this is the same across everything"). Nothing in a room is a click that hands out a result: it is the same game as outside (fishing, the net) or one of these.
    A kind of play as in GRM_PLAY: begin, spots, act, and if it needs them frame, up (a button let go), key (true: used), tap (a click on nothing; true: used), lock (true: you stand still).
    _grmGated(game, after): a small game in front of something that pays (a book, a rock, a shelf): when it is done, `after` takes over, and stays open for the day.
-   Nothing here is saved or sent: friends in the room each play their own, and a guest gets the words and leaves the thing where it is (_grmPay).
+   Two friends in the room play ONE game, and what comes of it is for both (94-garden-world-4rooms5both.js).
    ============================================================ */
 function _grmGated(game, after, opened) {
   return {
@@ -30,7 +30,7 @@ const _GRM_JARS = Object.freeze([
 ]);
 GRM_PLAY.pairs = {
   begin(R, S) {
-    const h = gardenRand('rm-pairs|' + _gdToday()), d = [];
+    const h = gardenRand('rm-pairs|' + gardenDay()), d = [];
     for (let i = 0; i < 8; i++) d.push(i % 4);
     for (let i = 7; i > 0; i--) { const j = Math.floor(h() * (i + 1)); [d[i], d[j]] = [d[j], d[i]]; }
     S.deck = d; S.up = []; S.got = new Set(); S.wait = false; S.won = _grmDone(R); if (S.won) d.forEach((_, i) => S.got.add(i));
@@ -66,11 +66,11 @@ GRM_PLAY.pairs = {
 /* ---------- the torn map: swap the pieces until the river joins ---------- */
 const _grmMapfit = {
   begin(R, S) {
-    const h = gardenRand('rm-map|' + R.id + '|' + _gdToday()), o = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+    const h = gardenRand('rm-map|' + R.id + '|' + gardenDay()), o = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     for (let n = 0; n < 40 || o.every((v, i) => v === i); n++) { const a = Math.floor(h() * 9), b = Math.floor(h() * 9); [o[a], o[b]] = [o[b], o[a]]; }
-    S.ord = o; S.sel = null; S.mapS = R.mapArt(gardenRand('rm-mapart|' + R.id + '|' + _gdToday()));
+    S.ord = o; S.sel = null; S.mapS = R.mapArt(gardenRand('rm-mapart|' + R.id + '|' + gardenDay()));
   },
-  doneArt(R, S) { const B = R.board; S.mapS = S.mapS || R.mapArt(gardenRand('rm-mapart|' + R.id + '|' + _gdToday())); return `<svg x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" viewBox="0 0 ${B.w} ${B.h}">${S.mapS}</svg>`; },
+  doneArt(R, S) { const B = R.board; S.mapS = S.mapS || R.mapArt(gardenRand('rm-mapart|' + R.id + '|' + gardenDay())); return `<svg x="${B.x}" y="${B.y}" width="${B.w}" height="${B.h}" viewBox="0 0 ${B.w} ${B.h}">${S.mapS}</svg>`; },
   spots(R, S) {
     const B = R.board, tw = B.w / 3, th = B.h / 3;
     return S.ord.map((t, i) => {
@@ -163,7 +163,7 @@ const _grmPour = {
     return cups.concat([{ id: 'pot', x: x + 54, y: P.y - 70, w: 150, h: 110, now: true, tip: 'Hold to pour', art: `<g class="grm-pot">${A.e(0, -40, 34, 28, '#b8843a')}${A.c(-12, -66, 6, '#7a5a2a')}${A.p('M-30 -40Q-52 -48 -56 -66L-46 -66Q-42 -54 -24 -52Z', '#a8743a')}${A.s('M32 -54Q52 -40 32 -24', '#7a5a2a', 5)}</g><path class="grm-stream" d="M-56 -64Q-58 -30 -54 ${70 - 8}" fill="none" stroke="#c87a3a" stroke-width="4" opacity="0"/>` }]);
   },
   doneArt(R) { const A = _grmA, P = R.pour; return P.cups.filter((_, i) => i !== 1).map(x => `<g transform="translate(${x} ${P.y})">${A.e(0, 2, 26, 5, '#000', 0.25)}${A.p('M-22 -56L-18 0H18L22 -56Z', '#c8ccd0')}${A.p('M-17 -50L-14 -6H14L17 -50Z', '#c87a3a')}${A.e(0, -56, 22, 4, '#e8ecf0')}${A.e(0, -50, 16, 3, '#a85a2a')}</g>`).join(''); },
-  act(R, S) { if (_grmCrop() || gpVisiting()) { S.pouring = true; } else _grmSay(R.emptyLine); },
+  act(R, S) { if (_grmCrop() || !_grmOurs()) { S.pouring = true; } else _grmSay(R.emptyLine); },
   up(R, S) {
     if (!S.pouring) return; S.pouring = false;
     _grmAttr(_grmQ('.grm-stream'), 'opacity', '0');
@@ -227,7 +227,7 @@ GRM_PLAY.beam = {
 GRM_PLAY.fork = {
   begin(R, S) { const H = R.hay, n = H.cols * H.rows; S.key = _grmHash(R, 'fork') % n; S.dug = new Map(); S.left = R.forks; S.won = _grmDone(R); if (S.won) S.dug.set(S.key, 9); },
   spots(R, S) {
-    const A = _grmA, H = R.hay, out = [], r = gardenRand('rm-hay|' + _gdToday());
+    const A = _grmA, H = R.hay, out = [], r = gardenRand('rm-hay|' + gardenDay());
     for (let j = 0; j < H.rows; j++) for (let i = 0; i < H.cols; i++) {
       const id = j * H.cols + i, x = H.x0 + (i + 0.5) * H.cw + (j % 2) * 16, y = H.y0 + (j + 1) * H.ch, c = ['#c8a44a', '#d8b65a', '#b8923e'][Math.floor(r() * 3)], d = S.dug.get(id);
       if (d == null) out.push({ id, x, y, w: H.cw + 8, h: H.ch + 40, now: true, tip: 'Fork this heap', art: A.p(`M${-H.cw * 0.62} 0Q${-H.cw * 0.5} ${-H.ch * 0.9} 0 ${-H.ch * 1.15}Q${H.cw * 0.5} ${-H.ch * 0.9} ${H.cw * 0.62} 0Z`, c) + [0, 1, 2, 3, 4].map(k => A.s(`M${-26 + k * 13} -4q${(k - 2) * 2} ${-14 - k % 2 * 8} ${(k - 2) * 5} ${-24}`, '#8a6a2a', 1.4, 0.5)).join('') });
@@ -327,7 +327,7 @@ const _grmPatch = {
   frame(R, S, dt) {
     if (!S.on) return;
     if (S.cur >= 0) { S.until -= dt; if (S.until <= 0) { S.cur = -1; S.wait = 0.4; _grmPaint(); } return; }
-    S.wait -= dt; if (S.wait <= 0) { S.cur = Math.floor(Math.random() * R.tufts.length); S.until = 1.7; _grmPaint(); }
+    S.wait -= dt; if (S.wait <= 0) { S.cur = Math.floor(coRand('moss|' + R.id, S.hits + '|' + (S.up = (S.up || 0) + 1)) * R.tufts.length); S.until = 1.7; _grmPaint(); }
   },
 };
 
@@ -343,7 +343,7 @@ GRM_PLAY.mistway = {
       const d = S.tx >= x ? 1 : -1;
       out.push({ id: 'p' + x, still: true, x, y, w: 0, h: 0, art: A.e(0, 2, 16, 4, '#6a6a80', 0.22) + A.r(-3, -96, 6, 96, '#7a6a58') + `<g transform="translate(0 -84) scale(${d} 1)">${A.p('M0 -9H44L56 0L44 9H0Z', '#efe6cc')}${A.s('M6 0H34', '#7a6a58', 2)}</g>` });
     }
-    out.push({ id: 'grown', still: true, x: 0, y: 0, w: 0, h: 0, art: R.grown(gpVisiting() ? Math.max(3, S.n) : S.n) });
+    out.push({ id: 'grown', still: true, x: 0, y: 0, w: 0, h: 0, art: R.grown(_grmOurs() ? S.n : Math.max(3, S.n)) });
     if (S.found) out.push({ id: 'book', x: S.tx, y: S.ty, w: 120, h: 100, tip: R.tip, art: A.glow(0, -40, 90, 0.8) + R.tend.art() });
     return out;
   },
@@ -359,4 +359,4 @@ GRM_PLAY.mapBook = _grmGated(_grmMapfit, GRM_PLAY.serial);
 GRM_PLAY.knockBook = _grmGated(_grmKnock, GRM_PLAY.serial);
 GRM_PLAY.mossGrow = _grmGated(_grmPatch, GRM_PLAY.grow);
 GRM_PLAY.pourGive = _grmGated(_grmPour, GRM_PLAY.give);
-GRM_PLAY.iceKeep = _grmGated(_grmSlide, GRM_PLAY.keep, (R, S) => !!S.k && S.d === _gdToday());
+GRM_PLAY.iceKeep = _grmGated(_grmSlide, GRM_PLAY.keep, (R, S) => !!S.k && S.d === gardenDay());

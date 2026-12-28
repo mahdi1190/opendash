@@ -82,7 +82,7 @@ function gardenMapPins() { if (typeof foKeys !== 'function') return []; return f
 function gardenMapPin(x, y, name, icon) { const n = foText(name || '', 24); return foEdit([[foUid('pn.'), { x: Math.round(x * 100), y: Math.round(y * 100), n, i: icon || 'pin', d: _gdToday(), b: foMe() }]], { label: 'the pin', sure: true }); }
 function gardenMapUnpin(id) { return foEdit([[id, null]], { label: 'taking the pin away', sure: true }); }
 /** Friends who are here. */
-function gardenMapFriends() { const L = []; if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, A] of _gll.actors) if (!A.away && !A.unplaced && Number.isFinite(A.x) && A.x < GARDEN_WORLD.cols) L.push({ id: 'f' + k, friend: A, kind: 'Friend', name: A.n, x: A.x, y: A.y, cat: 'people', icon: 'user', rank: 0, town: gardenMapNear(A.x, A.y) }); return L; }
+function gardenMapFriends() { const L = []; if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, A] of _gll.actors) if (!A.away && !playHidden(k) && !A.unplaced && Number.isFinite(A.x) && A.x < GARDEN_WORLD.cols) L.push({ id: 'f' + k, friend: A, kind: 'Friend', name: A.n, x: A.x, y: A.y, cat: 'people', icon: 'user', rank: 0, town: gardenMapNear(A.x, A.y) }); return L; }
 
 /* ---------- pictures of the app's own icon set, for a canvas ---------- */
 function _gtmHas(n) { return !!document.getElementById('i-' + n); }

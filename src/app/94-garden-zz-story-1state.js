@@ -39,7 +39,10 @@ function usLeafSlots() { const out = new Set(); if (!usDark()) return out; if (_
 /* ---------- the wire (gl:us) ---------- */
 function _usTell(op, fid) { if (typeof _gll === 'undefined' || _gll.role !== 'host' || !_gll.actors.size) return; const q = (fid || '*') + '|' + op.o + '|' + (op.k || '') + '|' + (op.o === 'row' || op.o === 'del' ? '' : _us.seq = (_us.seq || 0) + 1); _us.out.set(q.replace('|del|', '|row|'), { op, fid }); if (!_us.outT) _us.outT = setTimeout(_usFlush, 120); }
 /** What moves a scene goes before the rows, and is said once more when it did not get away: a scene, a step or its end that is lost leaves two friends in two places. */
-const _usUrgent = (o) => o.o === 'scene' || o.o === 'step' || o.o === 'over' || o.o === 'next' || o.o === 'leave';
+const _usUrgent = (o) => o.o === 'scene' || o.o === 'step' || o.o === 'over' || o.o === 'next' || o.o === 'leave' || o.o === 'pick' || o.o === 'skip' || o.o === 'act';
+/** A scene anybody may be in, whatever they chose about the Understory: the everyday street, and the boat you came on. */
+function usForAll(id) { const s = US_SCENES[id]; return !!s && (!!s.light || id === 'boat'); }
+const _US_PLAY = new Set(['scene', 'step', 'next', 'pick', 'skip', 'act', 'leave', 'over']);
 /** still true half a second later? (a step that has been passed, or a scene that is over, is not said again) */
 const _usStill = (o) => { const L = _usp.lead; return o.o === 'step' ? !!L && L.id === o.k && L.seq === o.n && !L.done : o.o === 'scene' ? !!L && L.id === o.k && !L.done : true; };
 function _usFlush() {
@@ -47,7 +50,7 @@ function _usFlush() {
   const guests = _usGuests(); for (const g of guests) { const ops = all.filter(r => (!r.fid || r.fid === g.f) && _usMayHear(r.op, g.dark)).map(r => r.op); ops.sort((a, b) => _usUrgent(b) - _usUrgent(a)); _usSendTo((b) => _glhSend(g.f, 'us', b), ops); }
 }
 /** What a friend without the Understory is sent: the water, the lamps, the act. Nothing else, ever. */
-function _usMayHear(op, dark) { return dark || op.o === 'opt' || op.o === 'fresh' || (op.o === 'row' || op.o === 'del') && usRowPublic(op.k); }
+function _usMayHear(op, dark) { return op.o === 'veil' ? !dark : dark || _US_PLAY.has(op.o) && usForAll(op.k) || op.o === 'opt' || op.o === 'fresh' || (op.o === 'row' || op.o === 'del') && usRowPublic(op.k); }
 function _usSendTo(send, ops) { let i = 0; const go = () => { if (i >= ops.length) return; const part = []; let n = 0; while (i < ops.length && part.length < US_OPS_MAX) { const l = JSON.stringify(ops[i]).length; if (part.length && n + l > 2600) break; n += l; part.push(ops[i++]); } try { const r = send({ ops: part }), hot = part.filter(_usUrgent); if (r && r.then) r.then((v) => { if (v == null && hot.length) setTimeout(() => { const now = hot.filter(_usStill); if (now.length) try { const q = send({ ops: now }); if (q && q.catch) q.catch(() => {}); } catch (e) { /* gone home */ } }, 500); }).catch(() => {}); } catch (e) { /* gone home */ } if (i < ops.length) setTimeout(go, 220); }; go(); }
 /** Everything, for someone who has just come in or just chosen. */
 function _usTellAll(g) { const ops = [{ o: 'fresh' }]; for (const k of usKeys('')) ops.push({ o: 'row', k, t: JSON.stringify(usGet(k)) }); ops.push(..._usRoster()); _usSendTo((b) => _glhSend(g.f, 'us', b), ops.filter(o => _usMayHear(o, g.dark))); }
@@ -59,14 +62,16 @@ function usDo(op) {
   if (r === 'guest' && typeof _glvSend === 'function') { const to = _glv.fid; try { const p = _glvSend('us', { ops: [c] }); if (p && p.then) p.then((v) => { if (v == null && _usUrgent(c)) setTimeout(() => { if (_usRole() === 'guest' && _glv.fid === to) _glvSend('us', { ops: [c] }).catch(() => {}); }, 500); }).catch(() => {}); } catch (e) { /* away */ } return true; }
   return false;
 }
-function _usHostIn(ev) { const tag = usTag(ev.f); for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) { const c = usOpClean(o, true); if (!c) continue; if (c.o !== 'opt' && _us.on.get(tag) !== 1 && c.o !== 'job') continue; try { _usApply(c, tag, ev.f); } catch (e) { console.error('[story]', e); } } }
+function _usHostIn(ev) { const tag = usTag(ev.f); for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) { const c = usOpClean(o, true); if (!c) continue; if (c.o !== 'opt' && _us.on.get(tag) !== 1 && c.o !== 'job' && !(_US_PLAY.has(c.o) && usForAll(c.k))) continue; try { _usApply(c, tag, ev.f); } catch (e) { console.error('[story]', e); } } }
+/** Moved on while you were there: it counts in your own garden's story too, and whoever did it is still called the right name there. */
+function _usHome(k, was, v) { const me = usMyTag(), at = (t) => t === me ? 'host' : t === 'host' ? usTag(_glv.fid) : t, mine = (r) => r && typeof r === 'object' && r.b ? Object.assign({}, r, { b: at(r.b) }) : r; let q = mine(v), o = mine(was); if (k.startsWith('tr.') && q.f) { const f = (r) => r && r.f ? Object.assign({}, r, { f: Object.fromEntries(Object.entries(r.f).map(([t, n]) => [at(t), n])) }) : r; q = f(q); o = f(o); } tahHome('us.w.' + k, o, q, 0); }
 function _usGuestIn(ev) {
   if (_usRole() !== 'guest') return; if (!_us.W) _us.W = {};
   for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, US_OPS_MAX) : []) {
     const c = usOpClean(o, false); if (!c) continue; const dark = usDark();
-    if (c.o === 'fresh') { _us.W = {}; _us.W0 = _glv.fid; } else if (c.o === 'row') { if (dark || usRowPublic(c.k)) _us.W[c.k] = JSON.parse(c.t); } else if (c.o === 'del') delete _us.W[c.k];
+    if (c.o === 'fresh') { _us.W = {}; _us.W0 = _glv.fid; _us.freshAt = performance.now(); } else if (c.o === 'row') { if (dark || usRowPublic(c.k)) { const v = JSON.parse(c.t), was = _us.W[c.k]; _us.W[c.k] = v; if (dark && performance.now() - (_us.freshAt || 0) > 6000) _usHome(c.k, was, v); } } else if (c.o === 'del') delete _us.W[c.k];
     else if (c.o === 'opt') { if (c.a) _us.on.set(c.a, { w: c.n, on: c.x === 1 }); }
-    else if (dark) { if (c.o === 'say') _usSaid(c); else if (typeof _usPlayIn === 'function') _usPlayIn(c); }
+    else if (c.o === 'veil') { if (!dark && typeof _usVeil === 'function') _usVeil(c.k); } else if (dark || _US_PLAY.has(c.o) && usForAll(c.k)) { if (c.o === 'say') _usSaid(c); else if (typeof _usPlayIn === 'function') _usPlayIn(c); }
   }
   _usChanged();
 }
@@ -85,7 +90,7 @@ function _usLearn(id, teller, tag, o) {
 function _usApply(c, tag, fid) {
   const D = _usData(), today = _usToday(), k = c.k || '';
   switch (c.o) {
-    case 'opt': { if (!fid) return; const was = _us.on.get(tag); _us.on.set(tag, c.n === 1 ? 1 : 0); if (was !== _us.on.get(tag) || c.x === 1) { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); for (const o of _usRoster()) _usTell(o); } if (c.n === 1 && was !== 1) { const L = _usp.lead; if (L && L.in.size && !L.done && Date.now() - L.at < 600000) _usTell({ o: 'scene', k: L.id, n: L.seq, a: L.tag === tag ? 'host' : L.tag, x: L.x }, fid); } _usChanged(); return; }   // clock-ok: how long a scene has stood still (said yes, or came in, while one is going on: asked in)
+    case 'opt': { if (!fid) return; const was = _us.on.get(tag); _us.on.set(tag, c.n === 1 ? 1 : 0); if (was !== _us.on.get(tag) || c.x === 1) { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); for (const o of _usRoster()) _usTell(o); } if (c.n === 1 && was !== 1) { const L = _usp.lead; if (L && L.in.size && !L.done && Date.now() - L.at < 600000) { if (!usForAll(L.id) || c.x === 1 && was === undefined) _usTell({ o: 'scene', k: L.id, n: L.seq, a: L.tag === tag ? 'host' : L.tag, x: L.x }, fid); } } else if (c.n !== 1 && was === undefined) { const L = _usp.lead; if (L && L.in.size && !L.done && Date.now() - L.at < 600000) _usTell(usForAll(L.id) ? { o: 'scene', k: L.id, n: L.seq, a: L.tag, x: L.x } : { o: 'veil', k: L.id }, fid); } _usChanged(); return; }   // clock-ok: how long a scene has stood still (said yes, or came in, while one is going on: asked in)
     case 'all': { const g = _usGuests().find(x => x.f === fid); if (g) _usTellAll(g); return; }
     case 'job': _usJobRoll(k, tag, fid); return;
     case 'learn': { const p = D.packets[k]; if (!p) return; if (_usLearn(k, c.a || '', tag, { dn: c.n === 1 && _usGuests().length > 0 })) { if (c.a) _usTrust(c.a, 'visit', tag); } return; }
@@ -107,7 +112,7 @@ function _usApply(c, tag, fid) {
     case 'letter': { const L = US_DOORS5.find(x => x.id === k); if (!L || !usGet('sc.bag') || usGet('fl.bag') === 'cushat' || usGet('lt.' + k)) return; _usPut('lt.' + k, usLetterWish(k, usGet)); _usTrust(L.who, 'post', tag); return; }
     case 'light': if (/^\d{1,2}$/.test(k) && Number(k) >= 1 && Number(k) <= 19) _usPut('lm.' + Number(k), c.n === 0 ? null : 1); return;
     case 'stage': { const cur = usGet('st.us') || {}, d = D.details.find(x => x[0] === k); if (d && d[2][c.a]) _usPut('st.us', Object.assign({}, cur, { [k]: c.a, b: tag })); else if (k.startsWith('low-')) { _usTell({ o: 'stage', k, x: c.x, y: c.y }); if (tag !== 'host') _usLowMoved(c); } return; }
-    case 'scene': case 'next': case 'pick': case 'leave': if (typeof _usPlayAsk === 'function') _usPlayAsk(c, tag, fid); return;
+    case 'scene': case 'next': case 'pick': case 'skip': case 'act': case 'leave': if (typeof _usPlayAsk === 'function') _usPlayAsk(c, tag, fid); return;
     default:
   }
 }

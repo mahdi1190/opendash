@@ -1,5 +1,5 @@
 /* The native canvas stays mounted while room controls replace the outdoor HUD. */
-.gd-stagebox.gd-native-indoor > :not(.gd-stage):not(.grm-native-room) { display: none !important; }
+.gd-stagebox.gd-native-indoor > :not(.gd-stage):not(.grm-native-room):not(.us-scene):not(.us-cardwrap):not(.us-watch):not(.tah-say):not(.wd-talk) { display: none !important; }
 .gd-stagebox.gd-native-indoor { cursor: default !important; }
 .gd-stagebox.gd-native-indoor > .gd-stage { display: block; }
 .gd-native-stage canvas { display: block; width: 100%; height: 100%; }

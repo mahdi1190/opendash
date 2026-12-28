@@ -81,7 +81,7 @@ function _gdqDay01(key) { let d = ''; try { d = _gdToday(); } catch (e) { d = ''
 /** The garden you stand in: its season, its time of day, its rain (looked at once a second: asked every frame, it is the same). */
 const _gdqHereC = { t: -1e9, v: null };
 function _gdqHere() { const now = performance.now(); if (now - _gdqHereC.t < 1000 && _gdqHereC.v) return _gdqHereC.v; _gdqHereC.t = now; try { _gdqHereC.v = gardenHere(); } catch (e) { _gdqHereC.v = null; } return _gdqHereC.v; }
-function _gdqHour() { try { const p = Clock.parts(_gdNow()); return p.h + p.mi / 60; } catch (e) { return 12; } }
+function _gdqHour() { return gardenHour(); }
 function _gdqVisiting() { return typeof gardenVisitOn === 'function' && !!gardenVisitOn(); }
 function _gdqSay(text, icon) { try { gardenToast(text, icon ? { icon } : undefined); } catch (e) { /* quiet */ } }
 function _gdqSwimming() { return typeof _ght !== 'undefined' && !!(_ght.swim && _ght.swim.on && !_ght.swim.out); }

@@ -16,7 +16,9 @@ const CR_SCENES = [];
 /* ---------- the books ---------- */
 function _crCivic() { return typeof civicPut === 'function' && typeof civicGet === 'function' && typeof civicAsk === 'function' && typeof civicOn === 'function'; }
 function _crG() { return _usG(); }
-function crGet(k) { return _crCivic() ? civicGet('x.crime.' + k) : _crG()['cq.w.' + k]; }
+/** A row. While a scene runs, what has just been said or found in it counts already (usOv: everybody in the scene stands on the same facts, whatever the wire does). */
+function crGet(k) { const v = _usp.R && _usp.R.ov ? usOvGet(k) : undefined; return v !== undefined ? v === null ? undefined : v : _crRow(k); }
+function _crRow(k) { return _crCivic() ? civicGet('x.crime.' + k) : _crG()['cq.w.' + k]; }
 function crKeys(p) { p = p || ''; if (_crCivic()) return civicKeys('x.crime.' + p).map(k => k.slice(8)); return Object.keys(_crG()).filter(k => k.startsWith('cq.w.' + p)).map(k => k.slice(5)); }
 function _crPut(k, v) { if (_crCivic()) { civicPut('x.crime.' + k, v == null ? null : v); } else { const G = _crG(); if (v == null) delete G['cq.w.' + k]; else G['cq.w.' + k] = v; _wdSave(); } _cr.need = null; try { document.dispatchEvent(new CustomEvent('opendash:crime', { detail: { k } })); } catch (e) { /* nobody listens */ } }
 /** Ask the page that keeps the books. In your own garden: at once. */
@@ -29,12 +31,12 @@ function crMine(k) { return _crG()['cq.p.' + k]; }
 function crMineSet(k, v) { const G = _crG(); if (v == null) delete G['cq.p.' + k]; else G['cq.p.' + k] = v; _wdSave(); }
 
 Object.assign(_cr.verbs, {
-  flag(o) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (o.once && crGet('f.' + k) != null) return; if (crGet('f.' + k) !== o.v) _crPut('f.' + k, o.v == null ? null : _crWord(o.v, 24)); },
-  find(o, tag) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (crGet('n.' + k)) return; _crPut('n.' + k, _wdToday()); if (typeof _usLearn === 'function' && usDark() && _usData().packets[k]) _usLearn(k, '', tag || 'host'); crTell('found', { k }); _crFoundWord(k); },
+  flag(o) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (o.once && _crRow('f.' + k) != null) return; if (_crRow('f.' + k) !== o.v) _crPut('f.' + k, o.v == null ? null : _crWord(o.v, 24)); },
+  find(o, tag) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (_crRow('n.' + k)) return; _crPut('n.' + k, _wdToday()); if (typeof _usLearn === 'function' && usDark() && _usData().packets[k]) _usLearn(k, '', tag || 'host'); crTell('found', { k }); _crFoundWord(k); },
   found(o, tag) { if (tag === 'host' && _usRole() !== 'own') _crFoundWord(_crWord(o.k)); },
-  reg(o) { if (_usRole() !== 'own' || !o.w || !Number.isFinite(o.n)) return; const w = _crWord(o.w), y = o.y ? _crWord(o.y) : ''; if (y) { if (crGet('y.' + y) === _wdToday()) return; _crPut('y.' + y, _wdToday()); } const was = crRegard(w); _crPut('r.' + w, Math.max(-9, Math.min(12, was + Math.round(o.n)))); },
-  open(o) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (!crGet('c.' + k)) _crPut('c.' + k, { d: _wdToday() }); },
-  end(o) { if (_usRole() !== 'own' || !o.k || !o.e) return; const k = _crWord(o.k), c = crGet('c.' + k) || { d: _wdToday() }; if (c.e) return; _crPut('c.' + k, { d: c.d, e: _crWord(o.e, 20), x: _wdToday() }); const f = typeof CR_AFTER !== 'undefined' && CR_AFTER[k + '.' + _crWord(o.e, 20)]; if (f) _crEffects(f, 'crime-' + k); crTell('ended', { k, e: _crWord(o.e, 20) }); if (typeof _crEndCard === 'function') setTimeout(() => _crEndCard(k), 1800); },
+  reg(o) { if (_usRole() !== 'own' || !o.w || !Number.isFinite(o.n)) return; const w = _crWord(o.w), y = o.y ? _crWord(o.y) : ''; if (y) { if (crGet('y.' + y) === _wdToday()) return; _crPut('y.' + y, _wdToday()); } const was = Number(_crRow('r.' + w)) || 0; _crPut('r.' + w, Math.max(-9, Math.min(12, was + Math.round(o.n)))); },
+  open(o) { if (_usRole() !== 'own' || !o.k) return; const k = _crWord(o.k); if (!_crRow('c.' + k)) _crPut('c.' + k, { d: _wdToday() }); },
+  end(o) { if (_usRole() !== 'own' || !o.k || !o.e) return; const k = _crWord(o.k), c = _crRow('c.' + k) || { d: _wdToday() }; if (c.e) return; _crPut('c.' + k, { d: c.d, e: _crWord(o.e, 20), x: _wdToday() }); const f = typeof CR_AFTER !== 'undefined' && CR_AFTER[k + '.' + _crWord(o.e, 20)]; if (f) _crEffects(f, 'crime-' + k); crTell('ended', { k, e: _crWord(o.e, 20) }); if (typeof _crEndCard === 'function') setTimeout(() => _crEndCard(k), 1800); },
   ended(o, tag) { if (tag === 'host' && _usRole() !== 'own' && typeof _crEndCard === 'function') setTimeout(() => _crEndCard(_crWord(o.k)), 1800); },
   seen(o) { if (_usRole() !== 'own' || !o.k) return; _crSceneSeen(_crWord(o.k), !!o.s); },
   effect(o) { if (_usRole() !== 'own') return; const e = typeof CR_EFFECTS !== 'undefined' && CR_EFFECTS[o.k]; if (!e) return; const y = 'e-' + _crWord(o.k, 30); if (!e.once) { if (crGet('y.' + y) === _wdToday()) return; _crPut('y.' + y, _wdToday()); } _crEffects([e]); },
@@ -45,8 +47,8 @@ function crDistrict(kind) { try { return typeof civicByKind === 'function' && ci
 /** How a quarter does, 0..100 each; the middle when nobody keeps count yet. */
 function crQuarter(kind) { try { const id = crDistrict(kind), s = id && typeof civicState === 'function' && civicState().di[id]; if (s) return { homes: s.h, light: s.l, health: s.m, safety: s.s, trust: s.t }; } catch (e) { /* not yet */ } return { homes: 34, light: 20, health: 36, safety: 34, trust: 30 }; }
 
-function crFlag(k, w) { if (w === undefined) return crGet('f.' + _crWord(k)); return crAsk('flag', { k, v: w }); }
-function crFind(id) { return crAsk('find', { k: id }); }
+function crFlag(k, w) { if (w === undefined) return crGet('f.' + _crWord(k)); if (typeof usOv === 'function') usOv('f.' + _crWord(k), w == null ? null : _crWord(w, 24), true); return crAsk('flag', { k, v: w }); }
+function crFind(id) { if (typeof usOv === 'function' && !crHas(id)) usOv('n.' + _crWord(id), 'yes', true); return crAsk('find', { k: id }); }
 function crHas(id) { return !!crGet('n.' + id); }
 function crRegard(who) { const n = crGet('r.' + who); return Number.isFinite(n) ? n : 0; }
 function crRegardMove(who, n, why) { return crAsk('reg', { w: who, n, y: why || '' }); }

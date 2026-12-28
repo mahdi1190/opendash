@@ -88,7 +88,7 @@ function _gtgvDraw(m) {
   else { const P = _gtgvGet(); if (P) { on = true; I = Math.max(0, GTG_VEG.kinds.findIndex(k => k.id === P.k)); u = _gtgvUnits(); } }
   if (!on) { gtgSprite('veg', null); return; }
   const K = GTG_VEG.kinds[I] || GTG_VEG.kinds[0], kg = u / 10, svg = gtgVegSvg(I, u) + (kg >= 1 ? gtgSaySvg(`${_gtgKg(u)} kg`, 12) : '');
-  gtgSprite('veg', { x: T.x, y: T.y, z: T.y, hit: Math.min(2.2, 0.8 + Math.sqrt(kg) * 0.08), hitUp: 18, label: m.visit ? `Their ${K.name.toLowerCase()}` : `Your ${K.name.toLowerCase()}`, svg, onClick: () => (m.visit ? wdTalk({ lines: [`${_gscFirst(m.visit.fid)}’s ${K.name.toLowerCase()}. ${_gtgKg(u)} kg, and it is not done yet.`], bye: 'Blimey' }) : gardenVegOpen()) });
+  gtgSprite('veg', { x: T.x, y: T.y, z: T.y, hit: Math.min(2.2, 0.8 + Math.sqrt(kg) * 0.08), hitUp: 18, label: m.visit ? `Their ${K.name.toLowerCase()}` : `Your ${K.name.toLowerCase()}`, svg, onClick: () => (m.visit ? wdTalk({ own: 1, lines: [`${_gscFirst(m.visit.fid)}’s ${K.name.toLowerCase()}. ${_gtgKg(u)} kg, and it is not done yet.`], bye: 'Blimey' }) : gardenVegOpen()) });
 }
 gardenPlayAdd({ id: 'tg-veg', name: 'The prize vegetable', icon: 'carrot', group: 'pet', blurb: 'Tend one vegetable a day, and your real work feeds it. It stands in your garden at its real size, and friends can see it.', status: () => { try { const P = _gtgvGet(); return P ? `${_gtgKg(_gtgvUnits())} kg` : ''; } catch (e) { return ''; } }, open: gardenVegOpen });
 wdMod({ id: 'tg-veg', visit: true, begin(m) { _gtgvDraw(m); }, painted(m) { _gtgvDraw(m); } });

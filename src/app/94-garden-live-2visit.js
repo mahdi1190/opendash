@@ -10,6 +10,11 @@
    ============================================================ */
 const _glv = { fid: '', state: '', why: '', lv: 'none', w: null, road: null, touch: false, mode: 'normal', snap: null, beatT: 0, goAt: 0, goT: 0, lastGo: 0, goX: 0, goY: 0, watch: null, pending: new Map(), follow: null, followGo: false, parcels: new Map(), bugs: new Map(), sprites: new Map(), doQ: [], doT: 0, doAt: 0, selfName: '', ver: 0 };
 function _glvLive() { return _glv.state === 'live'; }
+/** Their page has not got you in it just now (it is loading again, or the net is slow), for longer than a moment: nothing on your screen says live. */
+let _glvDeafAt = 0;
+/** This page's own stream of news is down: nothing they do reaches this screen. */
+function _glvDeaf() { if (typeof _liveES === 'undefined' || typeof EventSource === 'undefined') return false; if (_liveES && _liveES.readyState === 1) { _glvDeafAt = 0; return false; } if (!_glvDeafAt) _glvDeafAt = Date.now(); return Date.now() - _glvDeafAt > 2500; }   // clock-ok: how long
+function _glvUnseen() { return _glv.state === 'live' && (_glv.why === 'resume' || _glvDeaf() || !!_glv.unseenAt && Date.now() - _glv.unseenAt > 2500); }   // clock-ok: how long
 function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session), native = window.GardenNativeLight && GardenNativeLight.receiveClock(ac, _glv.fid, session); return !!(native || traveller); }
 function _glvAmbientClear() { if (window.GardenNativeLight) GardenNativeLight.clearClock(); if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
 function _glvSend(k, body) { return _gllPipe('/api/garden-live/send', { k, body, f: _glv.fid, gen: _glv.gen, boot: _glv.boot }); }
@@ -67,9 +72,19 @@ function _glvClear() {
   clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT); clearTimeout(_glv.kwT);
   _glvPeopleOut();
   _gll.by.clear();
-  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
+  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, hadSeen: false, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
   _glv.pending.clear(); _glv.doQ.length = 0;
   _gllTip(null, '');
+}
+/** The page of the garden you are in is a new one (it was loaded again): it knows you by sight and nothing else. So every part that began with a word of greeting says it again;
+ *  nothing here is cleared, the answer replaces what is old (what is built in the towns looks after itself: 94-garden-found-1state.js compares sums). (Without it the host told this friend no talk, no sound, no moment and no goose until the friend's own page was loaded again.) */
+function _glvGreetAgain() {
+  const on = (f) => { try { f(); } catch (e) { console.error('[garden-live] greeting', e); } };
+  on(() => { if (typeof _tah !== 'undefined' && _tah.role === 'guest') { _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; } });
+  on(() => { if (typeof _ow !== 'undefined' && _ow.role === 'guest') { _ow.ready = false; _ow.hiAt = -1e9; _ow.hiN = 0; } });
+  on(() => { if (typeof _gco !== 'undefined') { _gco.on = false; _gco.hiAt = 0; _gco.tries = 0; } });
+  on(() => { if (typeof _cv !== 'undefined') _cv.hiFor = ''; });
+  on(() => { if (typeof _us !== 'undefined') _us.sentOpt = ''; });
 }
 function _glvTake(d) {
   const v = d && d.visit;
@@ -77,8 +92,8 @@ function _glvTake(d) {
   if (v && v.boot !== _glv.boot) { _glvAmbientClear(); _glv.boot = v.boot; _glv.ver = 0; }   // (this server restarted: its count started again)
   if (!v || v.f !== _glv.fid || (v.ver || 0) < (_glv.ver || 0)) return;   // (an answer that left before the latest event)
   _glv.ver = v.ver || 0;
-  const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen;
-  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
+  const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen, unseen = _glv.state === 'live' && _glv.seen === false;
+  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
   if (wasGen != null && wasGen !== _glv.gen) _glvAmbientClear();
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
   if (_glv.state === 'live' && _glv.why === 'resume') { if (wasWhy !== 'resume') _glv.resumeAt = Date.now(); } else _glv.resumeAt = 0;   // clock-ok: a brief drop is not worth a word
@@ -89,6 +104,7 @@ function _glvTake(d) {
   if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) _glvSend('me', _glvLook()); if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
+  if (unseen && _glv.state === 'live' && _glv.seen) _glvGreetAgain();
   _glvSayWhy(was, wasWhy);
   if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
@@ -466,6 +482,7 @@ function _glvEvent(ev) {
       const A = _gll.actors.get(ev.w); if (!A) return;
       if (ev.c === 'em') _gllEmoteAt(A, ev);
       else if (ev.c === 'say') _gllSay(A, ev.e);
+      else if (ev.c === 'do' && typeof gardenBothHeard === 'function' && gardenBothHeard(A, ev)) return;   // a hug, a dance, two mugs (94-garden-zzz-now-3both.js)
       else if (ev.c === 'do' && ev.e === 'high5') { if (window.Vale3D && Vale3D.high5) Vale3D.high5(ev.w, ev.to === _glv.w ? 'me' : ev.to); _gllEmote(A, 'clap'); if (ev.to === _glv.w && typeof gartEmoteRun === 'function') gartEmoteRun('clap', { quiet: true }); _gllFloat(_glvSvg(), A.x + 0.35, A.y - 1.4, '✋', ''); }
       else if (ev.c === 'do' && (ev.e === 'hand' || ev.e === 'unfollow')) gardenHandsHeard(A, ev);
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === _glv.w) _gllFloat(_glvSvg(), A.x, A.y - 1.4, '🚶', A.n);

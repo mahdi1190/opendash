@@ -198,21 +198,22 @@ function gardenTideVillagerBottle(w) {
   }
   _gtb.v = out; _gtb.vKey = key; return out;
 }
+coFindOn('tdbv.', { k: 'tf', ttl: () => 43200, today: (k) => /^tdbv\.\d+$/.test(k) && Number(k.slice(5)) >= gardenTideNow().w - 1 });
 function gardenTideVillagerBottleRows(px, py, T) {
-  const b = gardenTideVillagerBottle(T.w); if (!b || _gdG().led['tdbv.' + T.w] || !(b.h > T.line + 2)) return [];
+  const b = gardenTideVillagerBottle(T.w); if (!b || coFound('tdbv.' + T.w, () => !!_gdG().led['tdbv.' + T.w]) || !(b.h > T.line + 2)) return [];
   if (Math.hypot(b.x - px, (b.y - py) * 1.3) > 1.7) return [];
   return [{ key: 'tide:vb:' + T.w, act: 'scoop', tide: { kind: 'vbottle', w: T.w }, words: 'Pick up the bottle', name: 'a bottle', x: b.x, y: b.y, stand: { x: b.x, y: b.y + .12 }, pri: .66 }];
 }
 function _gtbVillagerOpen(w) {
   const b = gardenTideVillagerBottle(w), g = _gdG(); if (!b || g.led['tdbv.' + w]) return;
   const r = gardenRand(gardenHash('tide-vgift|' + w)), gift = r() < .5 ? { c: 6 + Math.floor(r() * 6) } : { i: { ['sh:' + gardenTideFindPick(1, r, 1, false).id]: 1 } };
-  gardenShoreGive('tdbv.' + w, gift);
+  gardenShoreGive('tdbv.' + w, gift); coFind('tdbv.' + w, null, gift);
   const tale = b.tale, name = gardenShoreFolkName(tale.v);
   _gtbShelfAdd('v.' + w, { f: name, v: tale.v, s: tale.id });
   try { gardenCatchMoment('shore', 'bottle-note', { isNew: !g.disc['td.vbottle'] }); } catch (e) { /* only a picture */ }
   if (!g.disc['td.vbottle']) g.disc['td.vbottle'] = _gdToday();
   setTimeout(() => {
-    try { wdTalk({ name: 'A bottle from ' + name, art: typeof gardenCastSvg === 'function' ? gardenCastSvg(tale.v) || '' : '', lines: tale.t.concat([`(${gardenShoreGiftWords(gift).replace(/^./, c => c.toUpperCase())} ${gift.c ? 'were' : 'was'} in the bottle too. The note is on your bottle shelf, in the journal.)`]), actions: [], at: { x: b.x, y: b.y }, bye: 'Keep it' }); } catch (e) { /* fine */ }
+    try { wdTalk({ own: 1, name: 'A bottle from ' + name, art: typeof gardenCastSvg === 'function' ? gardenCastSvg(tale.v) || '' : '', lines: tale.t.concat([`(${gardenShoreGiftWords(gift).replace(/^./, c => c.toUpperCase())} ${gift.c ? 'were' : 'was'} in the bottle too. The note is on your bottle shelf, in the journal.)`]), actions: [], at: { x: b.x, y: b.y }, bye: 'Keep it' }); } catch (e) { /* fine */ }
   }, 2700);
 }
 const GardenTideBottleSprite = {
@@ -222,7 +223,7 @@ const GardenTideBottleSprite = {
   tick(time, view, T, vis) {
     const scene = this.scene; if (!scene || time - this.t < 450) return; this.t = time;
     if (typeof _gtc === 'undefined' || !_gtc.atlas || !scene.textures.exists(GT_ATLAS)) return;
-    const b = vis ? gardenTideVillagerBottle(T.w) : null, show = !!(b && !_gdG().led['tdbv.' + T.w] && b.h > T.line + 2), W = GARDEN_WORLD;
+    const b = vis ? gardenTideVillagerBottle(T.w) : null, show = !!(b && !coFound('tdbv.' + T.w, () => !!_gdG().led['tdbv.' + T.w]) && b.h > T.line + 2), W = GARDEN_WORLD;
     if (show && !this.im) { this.im = scene.add.image(0, 0, GT_ATLAS, 'f-bottle-note').setDepth(-9345.17).setOrigin(.5, .7); this.root.add(this.im); if (this.root.sort) this.root.sort('depth'); }
     if (this.im) { this.im.setVisible(show); if (show) this.im.setPosition(b.x * W.cellW, W.sky + b.y * W.cellH).setScale(16 / 44).setRotation(-.4); }
   },

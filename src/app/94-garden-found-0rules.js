@@ -78,7 +78,7 @@ const FO_ROW = Object.freeze({
   t: (v) => (foThing(v) ? v : null), w: (v) => (foLine(v) ? v : null), a: (v) => (foArea(v) ? v : null),
   g: (v) => { const r = _foPick(v, { h: (s) => /^[a-y]{64}$/.test(s), p: (s) => /^[.a-z]{64}$/.test(s) }); return r && (r.h || r.p) ? r : null; },
   h: (v) => _foPick(v, FO_HOUSE, ['x', 'y', 't', 'w', 'd', 'f', 'st']),
-  r: (v) => _foPick(v, { k: _foId, w: _foId, f: _foId, n: _foName, x: (n) => _foInt(n, 0, 12) }),
+  r: (v) => _foPick(v, { k: _foId, w: _foId, f: _foId, n: _foName, x: (n) => _foInt(n, 0, 12), wp: _foId, c: _foId, i: (q) => typeof q === 'string' && /^[a-z0-9:;-]{0,1200}$/.test(q) }),   // wp: paper, f: floor, c: cloth, i: what was moved, taken away and brought in (67b-city-5mine.js)
   s: (v) => _foPick(v, { n: _foName, x: _foAt, y: _foAt, d: _foDay, b: (q) => _foId(q, 24), st: (n) => _foInt(n, 0, 6), fl: (q) => typeof q === 'string' && /^[a-z0-9.-]{0,40}$/.test(q), so: (n) => _foInt(n, 0, 999999), fe: (q) => typeof q === 'string' && /^\d\d-\d\d$/.test(q), mo: (n) => _foInt(n, 0, 100), pp: (n) => _foInt(n, 0, 9999), c: (n) => _foInt(n, 0, 999999), lo: (q) => typeof q === 'string' && /^[a-z-]{0,24}$/.test(q) }, ['n', 'x', 'y']),
   v: (v) => _foPick(v, { s: _foId, h: _foId, a: (n) => _foInt(n, 0, 1e9), c: (n) => _foInt(n, 1, 6), j: _foId, t: (q) => _foId(q, 40), m: (n) => _foInt(n, 0, 100), d: _foDay, n: _foName, o: (q) => q === '' || _foId(q), l: _foId, w: _foId, u: (n) => _foInt(n, 0, 99) }, ['s', 'n']),
   q: (v) => _foPick(v, { s: _foId, v: _foId, k: _foId, a: _foId, d: _foDay, st: (n) => _foInt(n, 0, 3), n: (n) => _foInt(n, 0, 999) }, ['s', 'k']),

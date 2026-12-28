@@ -33,7 +33,7 @@ const _hsw = { pending: 0 };
 function _hsAwake() {
   const out = new Set();
   try {
-    const m = gardenHere(), p = Clock.parts(_gdNow()), h = p.h + p.mi / 60, H = VALE_BLOCK_HOURS[m.season] || VALE_BLOCK_HOURS.spring;
+    const m = gardenHere(), h = gardenHour(), H = VALE_BLOCK_HOURS[m.season] || VALE_BLOCK_HOURS.spring;
     let block = 'night'; for (const b of VALE_BLOCKS) { const [a, z] = H[b]; if ((h >= a && h < z) || (h + 24 >= a && h + 24 < z)) { block = b; break; } }
     for (const c of HOUSE_CALLERS) { const row = VALE_FOLK_ROW.get(c.id), R = row && VALE_ROUTINES[row.routine], ch = R && R[block]; if (!ch || ch.every(x => x[0] === 'sleep')) continue; out.add(c.id); }
   } catch (e) { for (const c of HOUSE_CALLERS) if (!c.night) out.add(c.id); }

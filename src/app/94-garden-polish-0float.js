@@ -33,6 +33,8 @@ function gardenFloatHud(box, fresh) {
   if (!box) return _gfl.hud;
   const now = performance.now();
   if (!fresh && _gfl.box === box && now - _gfl.t < GFL_HUD_MS) return _gfl.hud;
+  // (speed) old, but there: read again after this picture is out, when the page is laid out anyway. In the middle of a frame the same read made the page lay itself out once more, 7 to 20 ms
+  if (!fresh && _gfl.box === box && now - _gfl.t < 5000) { if (!_gfl.soon) _gfl.soon = setTimeout(() => { _gfl.soon = 0; if (box.isConnected) gardenFloatHud(box, true); }, 0); return _gfl.hud; }
   _gfl.box = box; _gfl.t = now;
   const H = _gfl.hud; let n = 0;
   try {

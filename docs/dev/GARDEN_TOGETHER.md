@@ -508,6 +508,8 @@ The user, 31 October 2026: "syncing pet location accurately as well"; "tiny pets
 
 ## 19. The group photo (2.32)
 
+4.1: in the 3D garden the asker's view goes along as `gl:fx snap cam` (12 whole numbers: place, direction, lens, shape, hour, look, frame, softness; `glSnapCamOk`), sent just before the ask, so both albums hold the same picture. A roof run is told with `gl:fx roof go|end` (its first house and the time in tenths of a second); a friend standing at the same pennant starts on the same count.
+
 The user, 31 October 2026: the leftover "guestbook moments: photo saved to both Memories on visit".
 
 **Not one picture sent to both: the same picture drawn twice.** Sending a picture to a friend would be a new kind of thing to carry and to trust, and the user's own garden already draws itself, so it goes the other way. Anyone in a live garden taps the camera in the quick buttons (`gardenSnapAsk`, `94-garden-live-7snap.js`): `gl:fx {c: 'snap', e: 'ask', i, x, y}` (an id and the cell the frame is centred on) goes to everyone. Every screen that is showing the garden counts three seconds (a bar over the stage with Skip; Cancel for the person who asked), then draws the part of the live stage in the frame (`GL_SNAP`: 720 by 450 of the garden's own units, the same for everyone because it comes from the cell) with the people and pets in it, and keeps it in its own Memories. Left out of the drawing: the grid, pointer guides, thirst bubbles, lock signs, name tags and speech. A friend whose app is older does not hear the ask. Asks are limited (one at a time, 30 s between one person's, `_gls.seen` for ids).
@@ -909,3 +911,66 @@ The owner, 20 Nov 2026, after playing 2.74.0 with a friend: "Buy land in other p
 **Trading, clearer** (`94-garden-live-7trade.js`, section 16 still holds). The panel reads as a swap: three plain steps (Choose, Both agree, Swap), "You give" and "You get" side by side, under each thing what you have now and what you will have after (or "New for you!"), and one sentence of the whole deal. Under each side: "Worth about N coins" (the shop's price for seeds and decorations, the market's for fish and bugs), and the deal line ends with "A fair swap.", "A good deal for you!" or "You give more than you get: kind of you!". **Coins** can go in a trade ("Add coins", ten at a time, at most `GL_TRADE.coins`; the row is `coin:c`): they are held off your coins when you agree and swapped like anything else, so a friend can buy a fish or a seed from another. You cannot agree to swap the very same thing both ways. **Undo before it is final**: when both have agreed, the referee waits `GL_TRADE.sealMs` (5 s); both panels count down ("Swapping in 3… You can still undo") and either can press "Wait, undo". When it goes, both cheer and the panel shows the two sides crossing. Nobody ever sees what is in the other's bag, only what they offer. An older app does not know a coin row and refuses that trade with "One of those things is not known to both Freeflos".
 
 Checked with two sandboxed instances and a local relay (C:/tmp/r3/bugs/economy): a friend with no level set by hand arrives live with Play; buys a section and builds two things with real clicks, paid from their coins and not the owner's; the owner's ledger, diary, toast and map follow; a built thing stands next to the builder on both screens; a visitor moves the owner's sign and picks the owner's ripe daisy (the crop goes to the owner, who planted it); a visitor lays their own plank on the owner's mill bridge and the way opens on both screens; a visitor knocks on the owner's lucky stone and gets 10 coins; two trades of seeds and one of seeds for coins finish with the right bags on both sides.
+
+## 30. One world for two (4.1)
+
+The owner, Dec 2026: "make sure 100% of the game is synced online... what I experience should be what my friend experiences". While two friends are linked **the host's garden is the world for both**. Three tools do nearly all of it (`94-garden-live-8co.js`; types in `94-garden-live-0co.js`, checked by `coOpClean` on every page and in `lib/friends/live.mjs`):
+
+**1. One clock.** The guest measures the host's clock there and back (`ck`, the best of nine tries) and `_gdNow()` is then the host's; `gardenParts()`, `gardenHour()`, `gardenDay()` and `gardenSeconds()` are the time in the garden you stand in, in the host's zone. Use them for anything both can see. `_gdToday()` stays your own day, for your own ledger.
+
+**2. One chance.** `coRand(key, slot)` is the same number on every screen; `coSlot(key, seconds)` says which turn of the clock a thing is in and how far along. Whatever nobody decides (a crow landing, a butterfly's next flower, a blink, snow off a branch, a falling star) is worked out from these and needs no message. **Never `Math.random` or `Date.now` for something two people can see or hear.** A startled bird or bug is one row that lasts a few seconds.
+
+**3. The state of a thing.** `coOn('door', { ok, on })` once, then `coSet('door.12', 1, { v, ttl })` and `coGet('door.12')`. Whoever does it sees it at once; the host's page checks it with `ok` and tells everybody; whoever arrives later is given all of it (`hi` ... `ready`). `coWorld` is the same for what a save keeps: `list` reads the host's save for a guest who comes in, `give` writes it into the other one's save.
+
+**Found is found for both.** `coFindOn(prefix, ...)`, `coFound(key, mine)`, `coFind(key, own, { c, x, i })`: a dig, a shell, a bug, a lost thing, a pebble is there or gone for both, and what was in it goes into BOTH saves, under a key, so never twice. `coBothOn(kind, fn)` and `coBoth(kind, what)` do the same for a mark (an isle found, a view seen, a keepsake). `coHere()` asks "may I change things and be paid here?": at home yes, and with a friend beside you.
+
+**Rooms.** A hidden room is one room (`94-garden-world-4rooms5both.js`): its marks (`rm.`), the game in it as it stands after each move (`ra.`), its bugs and furniture. A new game adds a line to `GRM_BOTH`: how to write its state in at most 80 letters and digits, and how to read it, bounded.
+
+**Which save wins.** (1) Linked, the host's garden is the world: what is dug, opened, lit or taken there is so for both. (2) A visit never takes anything from the guest's own garden. (3) What is found, earned or finished while linked goes into both saves, each on its own computer, once. (4) What is spent is spent by the one who pays; what a guest sets out in a friend's room goes back to whoever owned it.
+
+**Private on purpose**: the camera, open menus, and each player's own choice about the heavy scenes. **Never in a message**: tasks, calendar, mail, money or names from the dashboard; `co` rows are a key, a whole number and at most 80 plain characters.
+
+## 31. Told and heard together (4.1)
+
+Two friends in one garden have one story. Code: `94-garden-zz-together-0rules.js` (messages `gl:tg`, the list of shared rows, the merge; also run by
+`lib/friends/live.mjs`), `-1core.js` (sounds and talk), `-2keep.js` (what is remembered), `94-garden-zz-story-3player.js` (scenes). The clock is
+section 30's: `_gdNow()` is the host's on a visit. Only three things stay your own: the camera while you walk, the menus you have open, and whether you
+want the heavy scenes.
+
+**Scenes.** The host's page keeps where everybody is (`_usp.lead`): the scene, a count, the step, who is in it. A press carries the count it was made at,
+so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (E) and the scene waits 8 seconds (14 for a heavy one).
+Somebody who comes late lands on the line being read. A small choice is the first press's; a big one (it sets a flag or ends the scene) wants both, or
+ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
+everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
+
+A friend in a room of their own (a hall, a house) steps out for the scene and is back in the room when it is over (`_usRoomOut`). In the games of
+hands, searching, the camera and comparing are one thing done together: what one looks at, takes or picks happens on every page (`_crShared`, `act`).
+Filming, listening, breathing and steadying are in everybody's own hands; whoever is done first takes everyone on, with what they found.
+
+**The first day** (`-3first.js`). The host's goose is told four times a second (`bird`): the friend sees her, the same line at the top and the same dots,
+E at her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
+
+**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
+by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
+yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.
+
+**Sounds.** Make them with `gardenSfx`, `wdSound`, `gpTone`, `_fxSound`, `gardenCitySound` and the friend hears them from where they happen. Something both
+pages play out of one event is heard once. A sound that nobody makes (a wave, a bird) takes its moment from the garden's clock: `_gsBeats`, `_gcsDue`.
+
+**What is remembered.** `TAH_KEEP` lists the rows of `garden.wd` (and `@` rows of the play shelf) that two linked players share, each with a rule: late,
+once, step, sum, max, row. The host's rows are the truth while linked; `_wdG()` and `gpGet()` read them on a visit. What changes while you are together is
+laid on the visitor's own save at the same moment by that rule, and never undoes anything there. A new shared row is one word in that list.
+
+**Small days** (`-4days.js`, op `days`). Where the harvest supper, the midsummer fire, the wassail and the lanterns are, and who sits there, is worked out by the
+garden's own page and told; the friend's page draws it from that. A town's square has no room for a table where one would like it, so level open ground near a town's middle is taken.
+
+**Moments of the village** (op `shot`). Whoever leads works the camera's picture out and tells it, so both see the same. A friend more than 60 cells away is asked
+first ("Watch it too").
+
+**Is it really live?** An app's server can be in a visit while its page is loading. Each page says whom it has in its garden (`gl:ping {p}`), and the friend reads
+"Reconnecting…" until the other page has them again. A page that was loaded again says the goodbye of the one before it. When the host's page is a new one the
+visitor's page greets every part again: `_glvGreetAgain` in `94-garden-live-2visit.js`. A part that begins with a greeting of its own (`hi`) must be added there,
+or it is silent after the host has reloaded.
+
+**Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
+names one of them, and `tahVal` has no room for a sentence.

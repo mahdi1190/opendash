@@ -196,7 +196,7 @@ function _p1ltPost(S, visitName) {
   }
   p1Tone([523, 659, 784], { len: .16, gap: .1, vol: .04 });
   const art = typeof gardenCastSvg === 'function' ? gardenCastSvg('perpetua') : '';
-  setTimeout(() => { try { wdTalk({ name: 'Perpetua', art, lines: [S.to.fid ? `“For ${S.to.name}? I’ll take it. It goes by the friends’ post, which is faster than me. Not that I mind.”` : '“I’ll take it. Don’t expect miracles.”', S.to.fid ? `${S.to.name} will find it in their mailbox tomorrow.` : `${S.to.name} will write back in a day or two. Watch your post.`], actions: [], at: { x: _gw.px, y: _gw.py }, bye: 'Thank you' }); } catch (e) { p1Say('Perpetua takes your letter: “I’ll take it. Don’t expect miracles.”', { icon: 'mail' }); } }, 120);
+  setTimeout(() => { try { wdTalk({ own: 1, name: 'Perpetua', art, lines: [S.to.fid ? `“For ${S.to.name}? I’ll take it. It goes by the friends’ post, which is faster than me. Not that I mind.”` : '“I’ll take it. Don’t expect miracles.”', S.to.fid ? `${S.to.name} will find it in their mailbox tomorrow.` : `${S.to.name} will write back in a day or two. Watch your post.`], actions: [], at: { x: _gw.px, y: _gw.py }, bye: 'Thank you' }); } catch (e) { p1Say('Perpetua takes your letter: “I’ll take it. Don’t expect miracles.”', { icon: 'mail' }); } }, 120);
   return true;
 }
 function _p1ltTidy() {

@@ -19,14 +19,14 @@ function gardenShorePrepared(shape) {
   else for (const points of [shape.points, ...(shape.holes || [])]) for (let i = 0; i < points.length; i++) {
     const a = points[i], b = points[(i + 1) % points.length]; addEdge({ ax: a.x, ay: a.y, bx: b.x, by: b.y });
   }
-  const W = GARDEN_WORLD, reference = new Uint8Array(W.cols * W.rows), bounds = shape.bounds;
-  // (speed3) the same edge lists by cell number, for the cells on the map: a foot no longer makes a key string for every cell it tests
-  const ix = new Array(W.cols * W.rows); for (const [key, list] of cells) { const c = key.indexOf(','), x = Number(key.slice(0, c)), y = Number(key.slice(c + 1)); if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) ix[y * W.cols + x] = list; }
-  for (let y = Math.max(0, Math.floor(bounds.y)); y <= Math.min(W.rows - 1, Math.floor(bounds.y + bounds.height)); y++) for (let x = Math.max(0, Math.floor(bounds.x)); x <= Math.min(W.cols - 1, Math.floor(bounds.x + bounds.width)); x++) reference[y * W.cols + x] = shape.contains(x + .500000123, y + .500000321) ? 1 : 0;
+  const W = GARDEN_WORLD, bounds = shape.bounds, X0 = Math.max(0, Math.floor(bounds.x)), Y0 = Math.max(0, Math.floor(bounds.y)), X1 = Math.min(W.cols - 1, Math.floor(bounds.x + bounds.width)), Y1 = Math.min(W.rows - 1, Math.floor(bounds.y + bounds.height)), BW = Math.max(1, X1 - X0 + 1), reference = new Uint8Array(BW * Math.max(1, Y1 - Y0 + 1));   // (only as big as the shape: a pond does not need a table of the whole country)
+  // (speed3) the same edge lists by cell number, for the cells inside its box: a foot no longer makes a key string for every cell it tests
+  const ix = new Array(reference.length); for (const [key, list] of cells) { const c = key.indexOf(','), x = Number(key.slice(0, c)), y = Number(key.slice(c + 1)); if (x >= X0 && y >= Y0 && x <= X1 && y <= Y1) ix[(y - Y0) * BW + x - X0] = list; }
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) reference[(y - Y0) * BW + x - X0] = shape.contains(x + .500000123, y + .500000321) ? 1 : 0;
   const contains = (x, y) => {
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < bounds.x || y < bounds.y || x > bounds.x + bounds.width || y > bounds.y + bounds.height) return false;
     const cx = Math.floor(x), cy = Math.floor(y); if (cx < 0 || cy < 0 || cx >= W.cols || cy >= W.rows) return shape.contains(x, y);
-    let inside = !!reference[cy * W.cols + cx]; const list = ix[cy * W.cols + cx]; if (!list) return inside;
+    const at = (cy - Y0) * BW + cx - X0; let inside = !!reference[at]; const list = ix[at]; if (!list) return inside;
     const sx = cx + .500000123, sy = cy + .500000321, dx = x - sx, dy = y - sy, length = dx * dx + dy * dy; if (length < 1e-20) return inside;
     // Only crossings between this cell's cached reference point and the query
     // can change parity. Vertex crossings use the same half-open rule as a ray.

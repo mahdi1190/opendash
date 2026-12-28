@@ -311,6 +311,14 @@ const PF_DEFAULT = Object.freeze({
 const _PF_WIRE_DROP = Object.freeze(['pin', 'beauty', 'piercing', 'nose', 'watch', 'tie', 'tieCol', 'liner', 'lips', 'paint', 'metal', 'dyeCol', 'dye',
   'patCol', 'pattern', 'necklace', 'earrings', 'dressCol', 'dress', 'outerCol', 'outer']);
 function profileAvatarDefault() { return Object.assign({}, PF_DEFAULT); }
+/** What somebody starts out as who has not chosen yet: a grown-up in grown-up clothes, one of a few. (PF_DEFAULT stays as it is: it fills in what an older saved look leaves out.) i: which one, else any. */
+const PF_FRESH = Object.freeze([
+  { skin: 's1', eyes: 'almond', eyeCol: 'hazel', brows: 'straight', hair: 'side', hairCol: 'h2', facial: 'stubble', top: 'henley', topCol: 'sage', bottom: 'trousers', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'chocolate' },
+  { skin: 's2', eyes: 'almond', eyeCol: 'dark', brows: 'soft', hair: 'bun', hairCol: 'h1', top: 'blouse', topCol: 'cream', bottom: 'wide', bottomCol: 'forest', shoes: 'boot', shoesCol: 'tan', scarf: 'silk', scarfCol: 'burgundy' },
+  { skin: 's4', eyes: 'round', eyeCol: 'brown', brows: 'thick', hair: 'crop', hairCol: 'h0', facial: 'full', top: 'shirt', topCol: 'cream', bottom: 'trousers', bottomCol: 'navy', shoes: 'boot', shoesCol: 'black', build: 'broad' },
+  { skin: 's3', eyes: 'almond', eyeCol: 'dark', brows: 'straight', hair: 'wavy', hairCol: 'h0', top: 'turtle', topCol: 'mustard', bottom: 'trousers', bottomCol: 'chocolate', shoes: 'chelsea', shoesCol: 'black', build: 'slim' },
+  { skin: 's0', eyes: 'sleepy', eyeCol: 'grey', brows: 'bushy', hair: 'curly', hairCol: 'h5', top: 'shirt', topCol: 'sage', bottom: 'trousers', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'tan', glasses: 'round', build: 'stout' }]);
+function profileAvatarFresh(i) { const n = PF_FRESH.length; return Object.assign({}, PF_DEFAULT, { mouth: 'neutral', marks: 'none' }, PF_FRESH[i == null ? Math.floor(Math.random() * n) : ((i % n) + n) % n]); }
 /** Every field an allow-listed value; anything else (unknown ids, markup, URLs, other types) becomes the default. */
 function profileAvatarNormalize(a) {
   const src = a && typeof a === 'object' && !Array.isArray(a) ? a : {};

@@ -22,7 +22,7 @@
    ============================================================ */
 const _vyr = { noticeT: 0, openT: 0, stillT: 0 };
 function _vyM() { try { return gardenHere(); } catch (e) { return null; } }
-function _vyHour() { try { const p = Clock.parts(_gdNow()); return p.h + p.mi / 60; } catch (e) { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }
+function _vyHour() { return gardenHour(); }
 function _vyWho(id) { const r = VALE_FOLK_ROW.get(id); return r ? r.name : id; }
 function _vyArt(id) { try { return typeof gardenCastSvg === 'function' ? gardenCastSvg((VALE_FOLK_ROW.get(id) || {}).cast || id) : ''; } catch (e) { return ''; } }
 function _vyOnRow(m) { try { return m && typeof valeYearToday === 'function' ? valeYearToday(m.today, !!m.south) : null; } catch (e) { return null; } }

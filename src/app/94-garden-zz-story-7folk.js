@@ -80,7 +80,7 @@ function _usTalkActs(who) {
   return out;
 }
 /** Talk to someone who has nothing else to say today, or who only lives here in the story. */
-function _usTalkOpen(who, at, more) { const r = usHail(who); if (!r && !usDark()) return false; wdTalk({ name: _usName(who), art: usPortrait(who), lines: [r ? r.words : 'They nod to you.'], actions: _usTalkActs(who).concat(more || []), at, bye: usDark() ? 'Another time' : 'Goodbye' }); return true; }
+function _usTalkOpen(who, at, more) { const r = usHail(who); if (!r && !usDark()) return false; wdTalk({ dark: 1, name: _usName(who), art: usPortrait(who), lines: [r ? r.words : 'They nod to you.'], actions: _usTalkActs(who).concat(more || []), at, bye: usDark() ? 'Another time' : 'Goodbye' }); return true; }
 function _usFolkWrap() {
   _usRetire();
   /* eslint-disable no-func-assign */
