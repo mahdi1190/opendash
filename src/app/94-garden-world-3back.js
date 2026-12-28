@@ -147,7 +147,7 @@ function _eePaint(M, t) {
 }
 function _eeSendAt(x, y, e) {
   if (e !== 'out') { const q = _eeClamp(x, y); x = q.x; y = q.y; }
-  try { if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', e || 'at', { x: Math.max(0, Math.min(59, Math.round(x / EE.U))), y: Math.max(0, Math.min(37, Math.round(y / EE.U))), n: e !== 'out' && gardenCrouched() ? 1 : 0 }); } catch (err) { /* only a message */ }
+  try { if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', e || 'at', { x: Math.max(0, Math.min(59, Math.round(x / EE.U))), y: Math.max(0, Math.min(37, Math.round(y / EE.U))), n: e !== 'out' ? gardenRoomHow() : 0 }); } catch (err) { /* only a message */ }
 }
 
 /* ---------- the song ---------- */
@@ -307,6 +307,7 @@ function _eeKey(ev) {
   if (_ee.ac && _ee.ac.ctx.state === 'suspended') { try { _ee.ac.ctx.resume(); } catch (e) { /* later */ } }
   if (k === 'Escape') { _eeLeave(); return; }
   if (k === 'm') { _eeMute(); return; }
+  if (k === 'q') { ev.preventDefault(); gartEmoteWheel(); return; }
   if ((k === 'e' || k === 'Enter' || k === ' ') && Math.hypot(_ee.me.x - EE.door.x, _ee.me.y - EE.door.y) < 70) { _eeLeave(); return; }
   _ee.keys.add(k);
 }
@@ -385,7 +386,7 @@ function _eeHear(A, ev) {
   if (!_ee.on) { if (e !== 'in' || !eeEnter({ from: A })) return; pulled = true; }
   let R = _ee.m.get(A.w);
   if (!R) R = _eeAdd(A, x, y);
-  R.low = ev.n === 1; R.a = A.a || R.a; R.n = String(A.n || R.n).slice(0, 40);
+  gardenRoomHowIn(R, ev.n | 0); R.a = A.a || R.a; R.n = String(A.n || R.n).slice(0, 40);
   if (e === 'in') { R.x = x; R.y = y; R.tx = R.ty = null; if (!pulled && _ee.me) _eeSendAt(_ee.me.x, _ee.me.y); }   // (somebody new: they see where you are)
   else { R.tx = x; R.ty = y; }
 }
