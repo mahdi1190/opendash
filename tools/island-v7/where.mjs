@@ -1,7 +1,7 @@
 // WHERE THINGS BELONG. One written rule for every kind that stands on the map: beside what it may stand, and which way it looks. The generator mends by these rules (tidy.mjs)
 // and tools/place-check.mjs counts what breaks them. A rule speaks of kinds and terrain, never of a named place.
 // Units: x = cells, z = cells * .8; turn = degrees clockwise from above, 0 = front south.
-import { KINDS } from './kinds.mjs'; import { inPoly } from './raster.mjs'; import { ZS, boxOf, parted, localTo, frontOf } from './place.mjs'; import { tramAt, tramStopAt, railAt } from './routes.mjs';
+import { KINDS } from './kinds.mjs'; import { inPoly } from './raster.mjs'; import { ZS, boxOf, parted, localTo, frontOf } from './place.mjs'; import { TRAM_FREE, tramAt, tramStopAt, railAt } from './routes.mjs';
 /* kinds : where (any one of these will do) : how it looks : what else.
    wall    its back against a house or a landmark          door    a few steps from a door, never before it       kerb    on the kerb of a street, out of the carts' way
    square  in a square, a yard, a court or on a lawn        quay    on a stone edge over water                     shore   within a few steps of water
@@ -136,7 +136,7 @@ export class World {
     /* 2 in the way */
     if (r.solid && !hung && !over && !k.door) { for (const q of this.near(r.p, R)) if (/^(door|stair|gate)$/.test(q.t) && q.own !== r && gap(P, q.P) < -.05 && !(q.t === 'gate' && /^gate/.test(r.kind))) no('blocks a ' + q.t, q.id, 1);
       if (k.on !== 'way' && !/^(gate|lane-gate|hatch|pier|ld-bridge|bollard|tram-)/.test(r.kind)) { let deep = 0; for (const c of [...P, r.p]) { const i = G.idx(c[0], c[1] / ZS); if (D.inCity[i]) continue; for (const q of this.ways) { if (c[0] < q.b[0] - 3 || c[0] > q.b[2] + 3 || c[1] < q.b[1] - 3 || c[1] > q.b[3] + 3) continue; const e = q.w.w / 2 - onLine(q.L, c).d; if (e > deep) deep = e; } } if (deep > (this.place(r.p) ? .75 : .3)) no('on a path', '', deep); for (const { s, L } of this.streets) { if (s.w < 3 || s.kind === 'quay' || s.kind === 'lane' || !s.pave && s.kind !== 'main') continue; let e = 0; for (const c of P) e = Math.max(e, s.w / 2 - Math.max(s.pave || 0, .7) - onLine(L, c).d); if (e > .25 && !this.place(r.p)) { no('in the carts’ way', s.id, e); break; } } }
-      if (!/^tram-/.test(r.kind)) { const t = tramAt(r.x, r.y); if (t < 1.35 + Math.min(r.b.hx, r.b.hz)) no('on the tram line', '', 2 - t); else if (tramStopAt(r.x, r.y) < 1.1 && !LAMPS.test(r.kind)) no('in a tram stop', '', 1); } if (railAt(r.x, r.y) < 1.7 + Math.min(r.b.hx, r.b.hz) && !/crossing/.test(r.id || '')) no('on the railway', '', 1);
+      if (!/^tram-/.test(r.kind)) { const t = Math.min(...P.concat([r.p]).map(c => tramAt(c[0], c[1] / ZS))); if (t < TRAM_FREE) no('on the tram line', '', 2 - t); else if (tramStopAt(r.x, r.y) < 1.1 && !LAMPS.test(r.kind)) no('in a tram stop', '', 1); } if (railAt(r.x, r.y) < 1.7 + Math.min(r.b.hx, r.b.hz) && !/crossing/.test(r.id || '')) no('on the railway', '', 1);
       if (made) for (const q of this.near(r.p, 3)) if (q.r && q.r !== r && q.r.k.face && /bench|seat/.test(q.r.kind) && !/^(litter|menu)/.test(r.kind)) { const b = boxOf([q.r.f[0] + .2, q.r.f[1] - .2, q.r.f[3] + .02, q.r.f[3] + .62], q.r.x, q.r.y, q.r.turn); if (gap(P, corners(b)) < -.02) no('blocks a seat', q.r.id || q.r.kind, 1); } }
     if (this.shut(r)) no('a seat with something right before it', '', 1);
     /* 3 on the ground */
@@ -149,6 +149,7 @@ export class World {
     /* 6 again and again */
     if (!CROWD.test(r.kind) && !(/^swing/.test(r.kind) && this.is('play', r)) && !/^city-door|^ld-|^gate|^p?ier/.test(r.kind) && !hung) { const m = this.mates(r, r.play || ART.has(r.kind) ? 34 : 9, new RegExp('^' + r.kind + '$')).filter(q => rank(q.r) < rank(r) || rank(q.r) === rank(r) && q.r.x < r.x); if (m.length) no('the same again close by', (m[0].r.id || m[0].r.kind) + ' ' + m[0].d.toFixed(0), 1 / m[0].d); }
     if (/^(campfire|brazier)/.test(r.kind) && !this.is('seats', r)) no('fire: no seat by it', '', 1);
+    if (ART.has(r.kind)) { const m = this.mates(r, 9, /./).filter(q => ART.has(q.r.kind) && (rank(q.r) < rank(r) || rank(q.r) === rank(r) && q.r.x < r.x)); if (m.length > 2) no('too many curios in one place', String(m.length + 1), m.length); else if (m.length && m[0].d < 2) no('two curios on one spot', m[0].r.id || m[0].r.kind, 1); }
     /* 7 art */
     if (ART.has(r.kind) && r.id !== 'bell') { const w = this.way(r.p, 6), paved = !!this.place(r.p) || w && w.d < 1.3 + Math.max(r.b.hx, r.b.hz); if (!paved) no('art: no path and no paving', w ? w.d.toFixed(1) : '', 1); if (!this.mates(r, 7.5, SEAT).some(({ r: s }) => { if (!s.k.face && !/bench/.test(s.kind)) return true; const f = this.front(s), d = [r.p[0] - s.p[0], r.p[1] - s.p[1]], l = Math.hypot(...d); return (f[0] * d[0] + f[1] * d[1]) / l > .5 || /double/.test(s.kind); })) no('art: no seat that looks at it', '', 1); if (!this.acts.has(r.kind) && !this.acts.has(r.id)) no('art: nothing to do there', '', 1); }
     return out; }
