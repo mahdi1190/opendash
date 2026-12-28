@@ -211,7 +211,7 @@ export function syntaxCheck(root = HERE) {
   try {
     blocks.forEach(([name, code], i) => {
       const f = join(dir, `block-${i}.js`);
-      writeFileSync(f, code);
+      writeFileSync(f, plainJs(code));   // (as it is sent)
       const r = spawnSync(process.execPath, ['--check', f], { encoding: 'utf8' });
       if (r.status !== 0) failures.push({ name, error: (r.stderr || '').replace(new RegExp(f.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'), 'g'), name) });
     });

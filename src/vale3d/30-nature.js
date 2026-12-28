@@ -80,10 +80,10 @@ function sprigLayer(kind) {
   if (!SP.on) { SP.on = true; const t = SP.tex.value = new THREE.DataArrayTexture(null, SPN, SPN, SPL); t.source.dataReady = false; t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; }
   const H = V.helpers, k = 'sprig:' + kind, px = V.baked(k); if (px) sprigIn(l, px); else if (H && H.busy(k)) { SP.later.set(kind, l); } else sprigIn(l, paintSprig(kind)); return l;
 }
-const sprigIn = (l, px) => { SP.px.set(l, px); SP.put.push([l, px]); };
+const sprigIn = (l, px) => { SP.put.push([l, px]); };
 /** What has been painted goes straight to the graphics card, a few leaves at a time (no copy of the forty megabytes is kept here); the smaller sizes are made once, after the last. */
 function sprigsGo(most) {
-  if (!S.r || !SP.on || !SP.put.length && SP.host === S.r) return; const t = SP.tex.value; if (SP.host !== S.r) { SP.host = S.r; SP.put = [...SP.px]; t.generateMipmaps = true; S.r.initTexture(t); }
+  if (!S.r || !SP.on || !SP.put.length && SP.host === S.r) return; const t = SP.tex.value; if (SP.host !== S.r) { if (SP.host) { SP.put = []; for (const [k, l] of SP.layers) if (!SP.later.has(k)) SP.put.push([l, paintSprig(k)]); } SP.host = S.r;   /* (a new card: painted again, the page keeps none) */ t.generateMipmaps = true; S.r.initTexture(t); }
   for (let n = 0; SP.put.length && n < most; n++) { const [l, px] = SP.put.shift(), one = new THREE.DataTexture(px, SPN, SPN); t.generateMipmaps = !SP.put.length || n === most - 1; S.r.copyTextureToTexture(one, t, null, SP.to.set(0, 0, l)); } t.generateMipmaps = true;
 }
 /** A helper has painted another leaf: into its place, if something is waiting for it. (One that will never come is painted here.) */

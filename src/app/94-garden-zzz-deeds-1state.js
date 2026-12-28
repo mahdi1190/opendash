@@ -12,7 +12,7 @@ const _dwMine = () => typeof _foRole === 'function' && _foRole() === 'own' && !g
 function dwNow(fresh) {
   const t = performance.now(); if (!fresh && _dw.at && t - _dw.at < 3000) return _dw.now; _dw.at = t; _dw.now = null;
   try {
-    if (!_dwMine() || !state.garden || !state.garden.since || gardenFun() === 'off') return null; const F = dwFacts(); if (!F) return null; const spot = dwSpot(); if (!spot) return null;
+    if (!_dwMine() || !state.garden || !state.garden.since || gardenFun() === 'off') return null; if (typeof gardenAffordReady === 'function' && !gardenAffordReady(6)) { _dw.at = 0; return null; }   /* (what stands in the garden is being read a little at a time: all at once it stopped the page for most of a second) */ const F = dwFacts(); if (!F) return null; const spot = dwSpot(); if (!spot) return null;
     const S = dwStands(F), today = _gdToday(); let open = 0; for (let n = 1; n <= 5; n++) if (_dwOpened(today, n)) open++;
     _dw.now = { F, S, left: Math.max(0, S.parcels - open), spot, day: today };
   } catch (e) { if (!_dw.bad) { _dw.bad = 1; console.error('[deeds]', e); } } return _dw.now;

@@ -23,16 +23,25 @@ V.setSeason = (name) => { const s = SEASON[name] || SEASON.summer; U.uGrassA.val
 /** The whole world made at once (V.start), or a little at a time, so that the page stays awake meanwhile (V.startSoon: null when it was given up on the way). A part's build may be a generator that stops now and then. */
 V.start = function (host, opt) { for (const _ of startSteps(host, opt)); return S; };
 V.startSoon = async function (host, opt, breathe) { V.covered = true; let t = performance.now(); for (const _ of startSteps(host, opt)) { if (performance.now() - t < 14) continue; await breathe(); if (V.ends.signal.aborted || !S.r) return null; t = performance.now(); } return S; };
-function* startSteps(host, opt) {
-  opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: false, depth: false, /* (only the finished picture is laid on the page: its edges were smoothed before) */ powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.debug.checkShaderErrors = false; for (const x of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_texture_filter_anisotropic', 'OES_texture_float_linear']) r.extensions.has(x); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
-  r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block'; host.appendChild(r.domElement); S.host = host;
+/** The renderer, the empty scene and its light, and the level the picture will have. The page makes these as soon as this script is there, while the helpers still work out the land: so the card can
+    begin with the two longest programs, the ground's, some seconds sooner (they are the last to be ready on a computer that opens the garden for the first time). */
+V.card = function (opt) {
+  if (S.r) return; opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: false, depth: false, /* (only the finished picture is laid on the page: its edges were smoothed before) */ powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.debug.checkShaderErrors = false; for (const x of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_texture_filter_anisotropic', 'OES_texture_float_linear']) r.extensions.has(x); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
+  r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
   const sc = S.scene = new THREE.Scene(); sc.background = new THREE.Color('#bfe0f2'); sc.fog = new THREE.Fog('#bfe0f2', 34, 90);
   S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420); { const c = S.camera, up = c.updateMatrixWorld; c.updateMatrixWorld = function (f) { up.call(this, f); this.matrixWorldInverse.elements[3] = HDR_MARK; }; }
   const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.shadowStep = -1; sun.shadow.bias = -.00021; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 170; sc.add(sun, sun.target);
-  S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi);
+  S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi); GFX.first();
+  try {
+    const q = GFX.now.ground == null ? 2 : GFX.now.ground, g = new THREE.PlaneGeometry(1, 1), two = [groundMat(q), groundMat(q, true)].map(m => { const w = new THREE.Mesh(g, m); w.receiveShadow = true; return w; }), rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    r.setRenderTarget(rt); try { r.compile({ traverse: f => { for (const w of two) f(w); }, traverseVisible: () => {} }, S.camera, sc); } finally { r.setRenderTarget(null); rt.dispose(); }
+  } catch (e) { console.warn('[vale3d] the ground ahead', e); }
+};
+function* startSteps(host, opt) {
+  opt = opt || {}; V.card(opt); const sc = S.scene; host.appendChild(S.r.domElement); S.host = host;
   S.land = new THREE.Group(); sc.add(S.land); S.things = new THREE.Group(); sc.add(S.things); S.actors = new THREE.Group(); sc.add(S.actors);
   V.buildMs = {}; let t = performance.now(); const did = (n) => { const u = performance.now(); V.buildMs[n] = Math.round(u - t); t = u; };
-  GFX.first(); yield; V.buildLand(S.land); did('land'); yield; for (const p of V.parts) if (p.build) { t = performance.now(); const g = p.build(S); if (g && g[Symbol.iterator] && g.next) yield* g; did(p.name || 'part'); yield; } V.setSeason(opt.season || 'summer'); V.resize(); GFX.start();
+  yield; V.buildLand(S.land); did('land'); yield; for (const p of V.parts) if (p.build) { t = performance.now(); const g = p.build(S); if (g && g[Symbol.iterator] && g.next) yield* g; did(p.name || 'part'); yield; } V.setSeason(opt.season || 'summer'); V.resize(); GFX.start();
 };
 V.resize = function () { const w = S.host.clientWidth || 1280, h = S.host.clientHeight || 720, full = Math.min(window.devicePixelRatio || 1, 2), px = full * (S.quality || 1); if (S.r.getPixelRatio() !== full || S.w !== w || S.h !== h) { S.r.setPixelRatio(full); S.r.setSize(w, h, false); } S.camera.aspect = w / h; S.camera.updateProjectionMatrix(); S.w = w; S.h = h; if (V.presentSize) V.presentSize(w * px, h * px); };
 /** `room`: true indoors, where a room has a light of its own. */
