@@ -51,5 +51,5 @@ M.pass = () => {
 };
 /** Is any of its meshes still held back? */
 M.waiting = (node) => { if (!node.parent) return false; let w = false; each(node, m => { if (m.layers.mask === 0) w = true; }); return w; };
-V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
+V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; if (q.b.layers.mask === 0) continue;   /* (the old one stands until the card has the new one) */ q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
 }
