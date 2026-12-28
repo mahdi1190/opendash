@@ -35,7 +35,7 @@ function _bkStep(F, dt, want, hard, H, free, wet) {
   } else F.lean *= 1 - Math.min(1, dt * 2);
   const st = F.v * dt; if (st > 1e-5) {
     let ok = false; for (const a of [0, .25, -.25, .6, -.6, 1.05, -1.05]) {
-      const h = F.h + a, k = Math.cos(a), x = F.x + Math.cos(h) * st * k, y = F.y + Math.sin(h) * st * k / .8, nx = x + Math.cos(h) * .34, ny = y + Math.sin(h) * .34 / .8; if (!free(nx, ny)) { if (!a && wet(nx, ny) && F.v > 3) { F.wx = x + Math.cos(h) * 1.1; F.wy = y + Math.sin(h) * 1.1 / .8; return 'wet'; } continue; } if (H(nx, ny) - F.g > .34) continue;
+      const h = F.h + a, k = Math.cos(a), x = F.x + Math.cos(h) * st * k, y = F.y + Math.sin(h) * st * k / .8, nx = x + Math.cos(h) * .34, ny = y + Math.sin(h) * .34 / .8; if (st > .1 && !(free(F.x + (nx - F.x) * .35, F.y + (ny - F.y) * .35) && free(F.x + (nx - F.x) * .68, F.y + (ny - F.y) * .68)) && free(F.x, F.y)) continue; /* (a wall between here and there) */ if (!free(nx, ny)) { if (!a && F.v > 3 && wet(nx, ny) && wet(F.wx = x + Math.cos(h) * 1.1, F.wy = y + Math.sin(h) * 1.1 / .8, 1)) return 'wet'; continue; } if (H(nx, ny) - F.g > .34) continue;
       F.d += Math.hypot(x - F.x, (y - F.y) * .8); F.x = x; F.y = y; if (a) { F.hit = F.v * Math.abs(Math.sin(a)); F.h += a * .6; F.v *= 1 - Math.min(.6, Math.abs(a) * .35); if (F.hit > 1.2) _bkKnock(F, F.hit * .22); } ok = true; break;
     } if (!ok) { const v = F.v; F.v = 0; if (v > 3.6) { _bkKnock(F, 2.4); return 'tip'; } if (v > 1) _bkKnock(F, v * .3); }
   }
@@ -59,8 +59,8 @@ function _bkRack(T) { if (_bk.rack.has(T.id) && _bk.of === _play.C) return _bk.r
 /** Is there a bicycle to get on here? (the rows below) */
 function _bkHere(px, py) { return _bkRows(px, py).length > 0; }
 const _bkRows = (px, py) => {
-  const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: { x, y }, pri: pri || 7, words, run });
-  for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57)); }
+  const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri, at) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: at || { x, y }, pri: pri || 7, words, run });
+  for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57), 7, { x: px, y: py }); }
   for (const [k, b] of _bk.left) if (_plD(px, py, b.x, b.y) < 1.3) row('bike-left:' + k, b.x, b.y, 'Take the bicycle', () => gardenBikeGo(b.x, b.y, b.h, k), 1.4);
   if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) { const F = A.bk; if (!F || F.pal >= 0 || F.v > 1.2 || _plD(px, py, F.x, F.y) > 1.6) continue; row('bike-on:' + w, F.x, F.y, `Sit behind ${A.n || 'your friend'}`, () => _bkBehind(w), 12);   /* a friend who waits for you comes before the rack, the talk and the fireworks */
     } return out;
@@ -76,7 +76,7 @@ const _bkBody = (F, back) => { const b = back ? .47 : 0; return { x: F.x - Math.
   const f0 = gardenLeapFrame; gardenLeapFrame = function (dt) { const R = _lp.r; if (R && R.kind === 'bike') { _lp.r = null; try { f0(dt); } finally { _lp.r = R; } if (R.bike) _bkFrame(R, dt); else _bkBehindFrame(R); return true; } return f0(dt); };
   /* eslint-enable no-func-assign */ }
 const _bkOf = (w) => { if (w === vnSlot()) return gardenBike(); const A = _gll.actors.get(w); return A && A.bk || null; };
-const _bkFree = (x, y) => !_glOut(x, y) && _gwFree(x, y), _bkH = (x, y) => _lpH(x, y, 0), _bkWet = (x, y) => _ghtWet(x, y) && !_ghtDeck6(x, y);
+const _bkFree = (x, y) => !_glOut(x, y) && _gwFree(x, y), _bkH = (x, y) => _lpH(x, y, 0), _bkWet = (x, y, in_) => _ghtWet(x, y) && !_ghtDeck6(x, y) && (!in_ || _ghtSwimFree(x, y) && _lpOpen(x, y));
 function _bkFrame(R, dt) {
   const F = R.bike; dt = Math.min(dt, .05); if (!window.Vale3D || !Vale3D.stand || gardenLayer()) { _bkOff(); return; } const kv = gardenKeyVec(), want = kv ? Math.atan2(kv[1], kv[0]) : null, how = _bkStep(F, dt, want, _gw.keys.has('shift'), _bkH, _bkFree, _bkWet); R.yaw = Math.PI / 2 - F.h; _gw.px = F.x; _gw.py = F.y; _gw.moving = false; if (Math.abs(Math.cos(F.h)) > .3) _gw.face = Math.cos(F.h) > 0 ? 1 : -1; if (typeof _gaFace === 'function') { const W = GARDEN_WORLD; _gaFace(Math.atan2(Math.sin(F.h) / .8 * W.cellH, Math.cos(F.h) * W.cellW) * 180 / Math.PI); }
   _bkMiles(F.v * dt, F.pal >= 0);

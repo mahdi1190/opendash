@@ -36,8 +36,16 @@ function _m6Data() {
     const X = b.round ? Math.max(b.hx, b.hz) : Math.abs(b.hx * c) + Math.abs(b.hz * sn), Z = b.round ? X : Math.abs(b.hx * sn) + Math.abs(b.hz * c); b.x0 = b.x - X; b.x1 = b.x + X; b.y0 = (b.z - Z) / .8; b.y1 = (b.z + Z) / .8; L.list[s].push(b);
     for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let x = Math.floor(b.x0 - .2); x <= Math.floor(b.x1 + .2); x++) if (x >= 0 && y >= 0 && x < W.cols && y < W.rows) { const i = y * W.cols + x; (L.at[s][i] || (L.at[s][i] = [])).push(b); }
   }
-  const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
+  _m6Walls(L); const X = _m6Floors(), move = X.links || {}; L.high = _m6HighMake(L, X);
   L.links = D.links.filter(l => !gone.has(l.id)).map(l => { const o = Object.assign({}, l), m = move[l.id]; if (m) { if (m.ask) o.ask = 1; if (m.as) o.as = m.as; for (const e of ['a', 'b']) if (m[e]) o[e] = Object.assign({}, l[e], { x: m[e][0], y: m[e][1] }); } o.ends = [o.a, o.b]; return o; }); const U = typeof gardenUnder === 'function' ? gardenUnder() : null; if (U) _m6Under(L, U); return (_m6.L = L);
+}
+/** What stands as drawn and is on no list: the walls of shops and landmarks, bridge walls, terraces, pillars, measured from the drawn world itself (assets/garden/walls-v7.json, map 7 only).
+ *  lines: [x, z, half its length, which way it runs (radians), how high], dots: [x, z, how high]; how high: 0 to the hip, 1 to the chin, 2 over your head. fill: [x, z, half wide, half deep], the dead corners behind them, where a leap would land you with no way out. */
+const M6_WALL = Object.freeze({ h: [.95, 1.75, 3], th: .03, dot: .07 });
+function _m6Walls(L) {
+  const F = GARDEN_WORLD.v === 7 && window.GardenWalls7, W = GARDEN_WORLD; if (!F) return;
+  const put = (x, z, hx, hz, c, s, h, round) => { const X = round ? hx : Math.abs(hx * c) + Math.abs(hz * s), Z = round ? hx : Math.abs(hx * s) + Math.abs(hz * c), b = { x, z, hx, hz, c, s, round: !!round, h: M6_WALL.h[h] || .95, kind: 'wall-drawn', id: '', x0: x - X, x1: x + X, y0: (z - Z) / .8, y1: (z + Z) / .8 }; L.list[0].push(b); for (let y = Math.floor(b.y0 - .2); y <= Math.floor(b.y1 + .2); y++) for (let i = Math.floor(b.x0 - .2); i <= Math.floor(b.x1 + .2); i++) if (i >= 0 && y >= 0 && i < W.cols && y < W.rows) { const k = y * W.cols + i; (L.at[0][k] || (L.at[0][k] = [])).push(b); } };
+  for (const l of F.lines) put(l[0], l[1], l[2], M6_WALL.th, Math.cos(l[3]), -Math.sin(l[3]), l[4]); for (const d of F.dots) put(d[0], d[1], M6_WALL.dot, M6_WALL.dot, 1, 0, d[2], 1); for (const f of F.fill || []) put(f[0], f[1], f[2], f[3], 1, 0, 0);
 }
 /** Under the ground it is the designed rooms (94-garden-world-1map7under.js), not the map's own sheet: their walls, what stands in them, and their ways up. */
 function _m6Under(L, U) {

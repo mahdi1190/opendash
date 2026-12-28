@@ -41,7 +41,7 @@ function _wfBox(b, x, z, r, G, it) {
   const u = dx * b.c - dz * b.s, v = dx * b.s + dz * b.c, ou = Math.abs(u) - b.hx, ov = Math.abs(v) - b.hz; let nu, nv, d; if (ou > 0 && ov > 0) { d = Math.hypot(ou, ov); nu = ou / d * Math.sign(u); nv = ov / d * Math.sign(v); } else if (ou > ov) { d = ou; nu = Math.sign(u) || 1; nv = 0; } else { d = ov; nu = 0; nv = Math.sign(v) || 1; }
   if (d >= r || d >= G.d) return; G.d = d; G.nx = nu * b.c + nv * b.s; G.nz = -nu * b.s + nv * b.c; G.x = x - G.nx * d; G.z = z - G.nz * d; G.it = it;
 }
-/* ---------- the map's own list, for what has no hard shape of its own (a hedge, a bush) or is not standing yet ---------- */
+/* ---------- the map's own list, for what has no hard shape of its own (a hedge, a bush) or is not standing yet (never the walls measured for the folk, walls-v7.json: here the models themselves are asked) ---------- */
 /** What stands in the 3D world by the spot it stands on: which rows of the list have a model there. */
 function _wfStands() { const V = window.Vale3D, B = _wf.by, n = V.world.items.size; if (B.n === n && V.t - B.t < 1 && V.t >= B.t) return B.at; B.n = n; B.t = V.t; B.at.clear(); for (const it of V.world.items.values()) if (it.node && it.sig !== 'far') { const k = Math.floor(it.x) * 4096 + Math.floor(it.y * .8); (B.at.get(k) || B.at.set(k, []).get(k)).push(it); } return B.at; }
 function _wfSeen(b) {
@@ -51,7 +51,7 @@ function _wfSeen(b) {
 function _wfNear(x, z, h, r) {
   const G = _wf.got, W = GARDEN_WORLD, y = z / .8; G.d = 9; G.it = null; const S = window.Vale3D.solid, t = S.touch(x, z, h, r); if (!S.sure) return null; if (t) { G.d = t.d; G.nx = t.nx; G.nz = t.nz; G.x = t.x; G.z = t.z; G.it = t.it; }
   for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) _wfPoly(o.p, x, z, r, G, o.it);
-  const l = _m6Data().at[0][Math.floor(y) * W.cols + Math.floor(x)]; if (l) for (const b of l) if (!_wfSeen(b)) _wfBox(b, x, z, r, G, b.it9 || (b.it9 = { key: 'body:' + (b.id || b.kind), kind: b.kind, model: b.kind, body: b }));
+  const l = _m6Data().at[0][Math.floor(y) * W.cols + Math.floor(x)]; if (l) for (const b of l) if (b.kind !== 'wall-drawn' && !_wfSeen(b)) _wfBox(b, x, z, r, G, b.it9 || (b.it9 = { key: 'body:' + (b.id || b.kind), kind: b.kind, model: b.kind, body: b }));
   const O = _gw.solids; if (O && O.list.length) { const ix = O.ixN === O.at.size ? O.ix : _gwSolidIx(O), cx = Math.floor(x), cy = Math.floor(y); for (let j = cy - 1; j <= cy + 1; j++) for (let i = cx - 1; i <= cx + 1; i++) for (const q of ix[j * W.cols + i] || []) { if (!q.trunk9) { const tree = /^tree trunk/.test(q.src || ''); q.trunk9 = { on: tree, b: { x: (q.x0 + q.x1) / 2, z: (q.y0 + q.y1) * .4, hx: Math.min(q.x1 - q.x0, .5) / 2, hz: 0, round: true }, it: { key: 'own:' + (q.src || ''), kind: 'tree' } }; } if (q.trunk9.on) _wfBox(q.trunk9.b, x, z, r, G, q.trunk9.it); } }   /* (what you have placed stops you by its own model; a tree you planted by its trunk) */
   return G;
 }
