@@ -9,7 +9,7 @@
      crowdCast(R) { P: places, E: the three errands (kinds), L: legs per person, me: which of them is the hider }     made from the round's number and the turn
    Alone: a villager hides (they give themselves away: they never dawdle, and they watch you), then you hide from a villager who goes by what looks odd.
    ============================================================ */
-const CROWD = Object.freeze({ people: 15, ready: 6, turn: 150, show: 5, blame: 3, need: 3, hold: 3.2, reach: 1.05, near: 2.7, walk: 1.16, hurry: 2.05, clue: 7, watch: 8.5, rest: 14 });
+const CROWD = Object.freeze({ people: 15, ready: 6, turn: 150, show: 5, blame: 3, need: 3, hold: 3.2, reach: 1.05, near: 2.7, walk: 1.16, hurry: 2.05, clue: 7, watch: 8.5, rest: 22 });
 /** Seconds before another errand can be done: straight from one to the next is how strangers walk. */
 const _crRest = (R) => { const S = R.st; return S.did ? Math.max(0, Math.max(...S.when) + CROWD.rest - _crClock(R)) : 0; };
 const CROWD_DOES = Object.freeze({
