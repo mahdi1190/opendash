@@ -66,10 +66,13 @@ function _gllPump() {
   _gllQ.busy = true;
   let done = false, t = 0, timedOut = false;
   const controller = new AbortController();
+  // no answer (a busy moment, a hitch): said again, in its place in the order. It has a number of its own (mid), so the server does it once.
+  const again = () => { if (done || it.body.k === 'go' || (it.tries = (it.tries || 0) + 1) > 3) return false; done = true; clearTimeout(t); _gllQ.busy = false; _gllQ.again = (_gllQ.again || 0) + 1; _gllQ.list.unshift(it); setTimeout(_gllPump, 200 * it.tries); return true; };
+  if (!it.body.mid && /\/(?:send|host)$/.test(it.path)) it.body = Object.assign({}, it.body, { mid: _gllNewId().slice(0, 24) });
   const next = (v) => { if (done) return; done = true; clearTimeout(t); _gllQ.busy = false; if (v == null) _gllQ.failed++; for (const resolve of it.waiters) resolve(v); _gllPump(); };
   // Abort the local request before advancing; the server also keeps a host's complete updates in one ordered lane.
   t = setTimeout(() => { timedOut = true; controller.abort(); }, 6000);
-  _gllApi(it.path, it.body, { signal: controller.signal }).then((v) => next(timedOut || v && v.accepted === false ? null : v), () => next(null));
+  _gllApi(it.path, it.body, { signal: controller.signal }).then((v) => next(timedOut || v && v.accepted === false ? null : v), (e) => { if ((timedOut || !(e && e.status)) && again()) return; next(null); });
 }
 function _gllSvgEl(tag, cls) { const e = gardenSceneElement(tag); if (cls) e.setAttribute('class', cls); return e; }
 function _gllToday() { return typeof _gdToday === 'function' ? _gdToday() : new Date().toISOString().slice(0, 10); }  // clock-ok: fallback
