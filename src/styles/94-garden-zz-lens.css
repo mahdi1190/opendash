@@ -40,3 +40,5 @@
 @keyframes gd-lens-got { from { transform: translateX(120%) rotate(9deg); } }
 @media (prefers-reduced-motion: reduce) { .gd-lens-got { animation: none; } }
 @media (max-width: 640px) { .gd-lens-tip { display: none; } .gd-lens-end { justify-content: space-between; } }
+/* the roof run's clock */
+.gd-roofrun { position: absolute; left: 50%; top: 16%; z-index: 7; transform: translateX(-50%); padding: 7px 18px; border-radius: 999px; background: rgba(255, 253, 245, .94); color: #3a3424; font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 6px 18px rgba(20, 24, 16, .25); pointer-events: none; }
