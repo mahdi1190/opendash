@@ -49,7 +49,7 @@ const INR_KINDS = Object.freeze({
   'hop-kiln': { room: 'in-hops', use: 'brewery', style: 'timber', who: ['hop dryer'], h: [6, 19], name: 'The hop kiln', empty: 'The whole floor is asleep under hops. You yawn.' },
 });
 /** What a kind the map has under another word is built as: its door is that one's. */
-const INR_AS = Object.freeze({ 'low-row': 'drowned-front', 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed', 'hop-kiln': 'kiln' });
+const INR_AS = Object.freeze({ 'low-row': 'cottage-low', 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed' });
 const _inr = { all: null, C: null, D: null, near: null, homes: new Map(), ours: 0 };
 const inrIs = (id) => typeof id === 'string' && /^(?:(?:m-)?(?:home|shop)-)?in-/.test(id), _inrKey = (id) => { const m = /^(?:m-)?(?:(?:home|shop)-)?(in-.+?)$/.exec(id); return m ? /^m-/.test(id) ? m[1].replace(/-\d$/, '') : m[1] : ''; };
 const _inrKind = (k) => { const q = INR_KINDS[k]; return typeof q === 'string' ? INR_KINDS[q] : q || null; };
