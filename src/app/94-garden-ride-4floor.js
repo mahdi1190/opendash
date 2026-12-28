@@ -59,6 +59,8 @@ function gardenFloorMove(dx, dy) {
 }
 /** Where you are on it, in the world, with the floor as it is in this picture. */
 function _flStand() { const O = _fl.on, w = _flWorld(_fl.g, O.lx, O.ry, O.lz, _flP); O.x = _gw.px = w.x; O.z = w.z; _gw.py = w.z / RIDE_ZS; _fl.y = w.y; }
+/** Come down on its rim out of a jump: back on the boards (whoever goes past the rim is off it before this). */
+function _flLand(O) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz); O.over = false; if (Math.hypot(f[0] - O.lx, f[1] - O.lz) > .01) { O.lx += (f[0] - O.lx) * .999; O.lz += (f[1] - O.lz) * .999; O.ry = f[2][4]; } }
 /** From the ground: on to it by a gate or out of the air, never into its side. */
 function _flFrom(dx, dy) {
   if (_fl.busy || _ride.on) return null; const x0 = _gw.px, z0 = _gw.py * RIDE_ZS; let x = x0 + dx, z = z0 + dy * RIDE_ZS, bent = false, feet = null; const H = _flHop();
@@ -77,7 +79,7 @@ function gardenFloorCarry(dt) {
   if (O) {
     if (_ride.rides.get(O.R.id) !== O.R || (O.R.layer || 0) !== L || Math.hypot(_gw.px - O.x, _gw.py * RIDE_ZS - O.z) > .4) { _fl.on = null; _rideHud(); }   // (it is gone, or something put you elsewhere: a door, a story, a map)
     else {
-      const x = O.x, z = O.z, y = _fl.y; _fl.g = _flPose(O.R, O.car, O.part, _flG); _flStand(); dx = O.x - x; dz = O.z - z; dh = _fl.y - y; turn = Math.atan2(Math.sin(_fl.g.yaw - O.yaw), Math.cos(_fl.g.yaw - O.yaw)); O.yaw = _fl.g.yaw; O.t += dt; any = true;
+      const x = O.x, z = O.z, y = _fl.y; _fl.g = _flPose(O.R, O.car, O.part, _flG); if (O.over) { const H = _flHop(); if (!H) _flLand(O); else if (H.vz < 0) { const f = _flFit(O.R.floor[O.part], O.lx, O.lz), ex = f[0] - O.lx, ez = f[1] - O.lz, l = Math.hypot(ex, ez), k = l > .001 ? Math.min(1, dt * 2.6 / l) : 0; O.lx += ex * k; O.lz += ez * k; } } _flStand(); dx = O.x - x; dz = O.z - z; dh = _fl.y - y; turn = Math.atan2(Math.sin(_fl.g.yaw - O.yaw), Math.cos(_fl.g.yaw - O.yaw)); O.yaw = _fl.g.yaw; O.t += dt; any = true;
       const k = Math.min(1, wdt * 12); O.vx = (O.vx || 0) + (dx / wdt - (O.vx || 0)) * k; O.vz = (O.vz || 0) + (dz / wdt - (O.vz || 0)) * k; const H = _flHop(); if (H) { H.z += dh; H.top += dh; H.g0 += dh; H.b = Object.assign({}, H.b, { x: _gw.px, y: _gw.py, g: H.z }); }
       if (turn && typeof _gmv !== 'undefined') { const d = turn * 180 / Math.PI; if (_gmv.h != null) _gmv.h -= d; if (_gmv.want != null) _gmv.want -= d; }
       const P = _gw.path; if (P && P.length) { if (_fl.path !== P) _flWay(P); for (const q of _fl.pts || []) if (q.l) { const w = _flWorld(_fl.g, q.l[0], 0, q.l[1], _flQ); q.x = w.x; q.y = w.z / RIDE_ZS; } } else _fl.path = null;
