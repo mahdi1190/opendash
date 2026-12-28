@@ -54,7 +54,7 @@ function _wtWhen(w, m, who) {
   if (w.heart != null) { const H = typeof w.heart === 'object' ? w.heart : { [who]: w.heart }; for (const [k, n] of Object.entries(H)) if (_wtHeart(k) < n) return false; }
   if (w.season && !list(w.season).includes(m.season)) return false;
   if (w.weekday != null && !list(w.weekday).includes(new Date(m.today + 'T12:00:00').getDay())) return false;   // 0 Sunday … 6 Saturday
-  if (w.fog && !wdTaleFog(m)) return false;
+  if (w.fog && !(typeof gardenFog === 'function' ? gardenFog(m) > .3 : wdTaleFog(m))) return false;
   if (w.tod && !list(w.tod).includes(m.tod)) return false;
   if (w.dry && m.rain && m.rain.now) return false;
   if (w.rain && !(m.rain && m.rain.now)) return false;
