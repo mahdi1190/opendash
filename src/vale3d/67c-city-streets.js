@@ -69,8 +69,10 @@ function coat(look, seed) {
   else { const P = (V.FOLK_PAL || {})[look && look.animal] || { fur: '#8a7058', dark: '#4a3a2e' }, dress = /dress|apron/.test(look && look.style || ''); put(P.fur); put(P.fur, .92); put(look && look.main || '#5a5a50', .85); put(dress ? look.main || '#5a5a50' : look && look.legs || '#4c443a', .85); put(P.dark); put('#5a4a38'); f = (dress ? 1 : 0) + (look && look.hat && look.hat !== 'none' ? 2 : 0) + 4; } void seed; return { L, f };
 }
 /* ---------- where somebody is on their stretch of the day at second s ---------- */
+/** Is this the day of one of a game's own people? (Every list has an at() of its own in JavaScript, so only one put there counts.) */
+const playOwn = (L) => Object.prototype.hasOwnProperty.call(L, 'at');
 function place(r, s) {
-  if (r.fix) return r; const L = r.L; if (L.at) { if (L.body) { L.body(r); return r; } s = L.at(); }   /* (a game's own people keep the game's time: 94-garden-zz-9play-1crowd.js) */
+  if (r.fix) return r; const L = r.L; if (playOwn(L)) { if (L.body) { L.body(r); return r; } s = L.at(); }   /* (a game's own people keep the game's time: 94-garden-zz-9play-1crowd.js) */
   let i = r.i || 0; if (i >= L.length || s < L[i].t0) i = 0; while (i < L.length - 1 && L[i].t1 <= s) i++; if (i !== r.i) { r.i = i; r.k = 0; } const g = L[i]; if (g.room || s > g.t1 + .5) return null;
   if (!g.W) { r.x = g.x; r.y = g.y; r.sp = 0; if (g.fx != null) r.want = Math.atan2(g.fx - g.x, (g.fy - g.y) * ZS_); r.pose = g.pose || 'idle'; r.seat = g.seat || 0; r.prop = g.prop || ''; r.tight = g.tight; return g; }
   const P = g.W.P, d = clamp((s - g.t0) * g.sp, 0, g.W.l); let k = r.k || 0; if (k > P.length - 2 || P[k][2] > d) k = 0; while (k < P.length - 2 && P[k + 1][2] <= d) k++; r.k = k; const p = P[k], q = P[k + 1], n = q[2] - p[2], u = n > 1e-6 ? (d - p[2]) / n : 0; r.x = lerp(p[0], q[0], u); r.y = lerp(p[1], q[1], u); r.sp = g.sp; r.seat = 0; r.tight = 0; r.prop = g.prop || ''; r.pose = r.prop === 'sack' ? 'load' : r.prop === 'crate' ? 'carry' : 'idle';
@@ -78,7 +80,7 @@ function place(r, s) {
 }
 /** The place that is theirs where they stop (45c-apart.js): asked for a little before they get there, so that they walk to it. */
 function berth(r, id, s) {
-  if (r.L && r.L.at) { if (r.L.body) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } s = r.L.at(); }
+  if (r.L && playOwn(r.L)) { if (r.L.body) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } s = r.L.at(); }
   if (r.go) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } let x, z, yaw = r.want || 0, since, seat = 0, tight = 0; if (r.fix) { if (r.ap) return; x = r.x; z = r.y * ZS_; since = 0; tight = 1; }
   else if (r.held && r.sp) { if (r.apG === r) return; r.apG = r; x = r.x; z = r.y * ZS_; since = Math.floor(s); }
   else { const L = r.L; let i = r.i || 0, g = L[i]; if (g && g.W && g.t1 - s < 2.5 && L[i + 1] && !L[i + 1].W && !L[i + 1].room) g = L[++i]; if (g === r.apG) return; r.apG = g; if (!g || g.W || g.room) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } x = g.x; z = g.y * ZS_; seat = g.seat ? 1 : 0; tight = g.tight; if (g.fx != null) yaw = Math.atan2(g.fx - g.x, (g.fy - g.y) * ZS_); while (i > 0 && !L[i - 1].W && L[i - 1].x === g.x && L[i - 1].y === g.y) i--; since = L[i].t0; }
@@ -112,6 +114,8 @@ function frame(dt, t) {
   const c0 = performance.now(), lim = LIM[V.gfx.at] || LIM.high, T = cityClock(), cam = S.camera, hold = _ctr.hold && performance.now() < _ctr.hold.until ? _ctr.hold.id : '', px = _gw.px, pz = _gw.py * ZS_, wet = V.weather === 'rain' && U.uRain.value > .3; X3.on = true; const TG = V.together, ts = TG.now(); if (X3.rain !== wet) { X3.rainAt = X3.rain == null ? -99 : ts; X3.rain = wet; } const late = T.s > 82000 || T.s < 18000 ? .22 : 0;
   X3.wait = (X3.wait || 0) - dt; if (X3.wait <= 0) { X3.wait = .35; roll(T, lim[2]); const c1 = performance.now(); rank(lim); X3.rollMs = c1 - c0; } _pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm); let n = 0, bodies = 0, sh = 0; const calm = typeof gardenMotionOn === 'function' && !gardenMotionOn();
   for (const [id, r] of X3.M) {
+    /* (nobody sees them and they have no body: they walk on every sixth picture; the moment they come into view, at once) */
+    if (r.out && !r.a && !r.body && !r.go && !r.held && !r.lag && !r.fix && r.fresh !== 1 && r.hg != null && (V.frame + r.h) % 6 && id !== hold && !seen(r, r.hg)) continue;
     const kin = r.tg && r.tg.mate || '', pal0 = id === hold ? null : cityChatting(id), mine = id === hold || !!pal0 || !!kin && (kin === hold || !!cityChatting(kin)), far = mine ? null : keptBy(id, r), pal = pal0 || far, held = r.held = mine || !!far; keepSay(id, r, mine); if (held && !r.go) r.lag += dt; else if (r.lag > 0 && !r.go) r.lag = Math.max(0, r.lag - dt * (r.sp ? .3 : 2));
     if (r.go) { const G = r.go, w = Math.hypot(G.b[0] - G.a[0], G.b[1] - G.a[1]); G.k += dt * 1.15 / Math.max(.3, w); if (G.from) r.lag += dt; const k = Math.min(1, G.k); r.x = lerp(G.a[0], G.b[0], k); r.y = lerp(G.a[1], G.b[1], k) / ZS_; r.sp = 1.15; r.pose = 'idle'; r.want = Math.atan2(G.b[0] - G.a[0], G.b[1] - G.a[1]); if (G.k >= 1) { r.go = null; if (!G.from) { gone(id, r); continue; } } }
     else if (!held || r.sp == null) { const lx = r.x, ly = r.y; if (!place(r, T.s - r.lag - r.late)) { const c = _soft(id, T, r.lag); if (c && c !== r.L) { r.L = c; r.i = 0; if (place(r, T.s - r.lag - r.late)) continue; } r.x = lx; r.y = ly; const d = r.d < 30 && V.doorNear && V.doorNear(lx, ly, 2); if (d && !d.way) { r.go = { k: 0, d, a: [lx, ly * ZS_], b: [d.at[0] - d.n[0] * .4, d.at[1] - d.n[1] * .4] }; try { V.openDoor(d, 1.5, { quiet: 1 }); } catch (e) { /* as above */ } } else { gone(id, r); continue; } } }
