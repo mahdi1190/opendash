@@ -17,7 +17,7 @@ function emitTown(C) {
     channels: C.CHANNELS.map(c => ({ id: id(c.id), of: c.of, level: c.level, deep: c.deep, poly: C.bent(c.poly, true).map(q => cell(...q)), ...t })),
     lots: lots.map(l => ({ id: id(l.id), block: id(l.block), poly: l.poly.map(p => cell(...p)), fronts: l.fronts, ...(l.backs.length ? { backs: l.backs } : {}), h: l.h, floors: l.floors, style: l.style, tone: l.tone, use: l.use, ...(l.name ? { name: l.name } : {}), ...(l.own ? { own: l.own } : {}), door: l.door, homes: l.homes, roof: l.roof, ...(Object.keys(l.opts).length ? { opts: l.opts } : {}), ...t })),
     marks: [...C.MARKS, ...(C.BRIDGES || [])].filter(m => !/^(great-oak|maypole)$/.test(m[0])).map(mark), walls,
-    stairs: C.STAIRS.map(s => ({ id: id(s.id), from: [...at(...s.from), r2(s.id.startsWith('water') ? -.1 : H(...s.from))], to: [...at(...s.to), r2(H(...s.to))], w: s.w, ...t })),
+    stairs: C.STAIRS.map(s => ({ id: id(s.id), from: [...at(...s.from), r2(s.id.startsWith('water') || Math.abs(H(...s.from) - H(...s.to)) < .3 ? -.1 : H(...s.from))], to: [...at(...s.to), r2(H(...s.to))], w: s.w, ...t })),
     trees: C.TREES.map(([k, x, z]) => [k, ...at(x, z), r2(.85 + hash(k + x + z) * .35)]), spots: C.SPOTS.map(([i, kind, x, z, a, r, play]) => ({ id: id(i), kind, at: at(x, z), turn: r2(((a || 0) + C.swing(x, z) + 360) % 360), r, ...(play ? { play } : {}), ...t })) } };
 }
 export function emitCity(D = null) {
