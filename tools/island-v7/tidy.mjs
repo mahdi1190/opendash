@@ -27,7 +27,7 @@ export class Tidy {
   home(x, z) { return this.near(x, z, 12, this.main) || this.near(x, z, 6); }
   hard(r) { return this.W.faults(r).filter(f => !(SLOPE.test(f[0]) && +f[1] <= this.most(r)) && (this.strict || f[0] !== SEATLESS && f[0] !== COLD) && !(/^alone/.test(f[0]) && this.fixed.has(r.id)) && !(f[0] === PATHLESS && !this.strict && this.round(r))); }
   /** How much of a slope may be levelled under it. */
-  most(r) { return this.D.inCity[this.G.idx(r.x, r.y)] ? this.W.slack(r) : Math.max(r.b.hx, r.b.hz) > .65 ? .85 : .6; }
+  most(r) { return this.strict || this.D.inCity[this.G.idx(r.x, r.y)] ? this.W.slack(r) : Math.max(r.b.hx, r.b.hz) > .65 ? .85 : .6; }
   why(r) { return this.S.why(r.kind, r.x, r.y, r.turn, { ...r.o, id: r.id, onWay: 1, noFront: 1, rise: 1.6, layer: 0, wayGap: undefined, steepOk: 0, ...(r.w ? { len: r.w } : {}) }); }
   lift(r) { r.gone = 1; const { S } = this, drop = (map, t) => { for (const L of map.values()) { const i = L.indexOf(t); if (i >= 0) L.splice(i, 1); } }; if (S.rows.indexOf(r) >= 0) S.rows.splice(S.rows.indexOf(r), 1); drop(S.cells, r); for (const q of S.keeps.filter(q => q.row === r)) { drop(S.kcells, q); S.keeps.splice(S.keeps.indexOf(q), 1); } }
   /** The nearest spot round (x, z) where nothing is wrong; null when there is none. */
