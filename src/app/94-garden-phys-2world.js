@@ -159,7 +159,7 @@ function _gpxBodies(fn) {
   if (!s) { const L = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? _vfg.V.values() : null; if (L) for (const V of L) if (V.S && !V.inside && V.x != null) fn(V.x, V.y * .8); }
 }
 function gardenPhysWalk(dx, dy, dt) {
-  if (!gardenPhysOn() || !_gpx.W) return _gwMoveBy(dx, dy); let x = dx, z = dy * .8; const px = _gw.px, pz = _gw.py * .8, want = Math.hypot(x, z), hasty = _ga.cur && !_ga.cur.doing; let px2 = 0, pz2 = 0, held = false;
+  if (!gardenPhysOn() || !_gpx.W || gardenFloorOn()) return _gwMoveBy(dx, dy); let x = dx, z = dy * .8; const px = _gw.px, pz = _gw.py * .8, want = Math.hypot(x, z), hasty = _ga.cur && !_ga.cur.doing; let px2 = 0, pz2 = 0, held = false;
   // people: the part of the step that goes into them turns into a step round them, and standing in one eases you out
   if (!(typeof _pe !== 'undefined' && _pe.hold)) _gpxBodies((bx, bz) => { let ex = px - bx, ez = pz - bz, d = Math.hypot(ex, ez); if (d > GPX_FAT + .12) return; if (d < .02) { ex = z || .01; ez = -x; d = Math.hypot(ex, ez); } const nx = ex / d, nz = ez / d, into = -(x * nx + z * nz); if (into > 0 && d < GPX_FAT + .05) { const k = Math.max(0, Math.min(1, (GPX_FAT + .05 - d) / .12)), tx = -nz, tz = nx, sd = x * tx + z * tz >= -.001 * want ? 1 : -1; x += nx * into * k + tx * sd * into * k * .75; z += nz * into * k + tz * sd * into * k * .75; } if (d < GPX_FAT - .04 && !hasty) { const o = Math.min(1.5 * dt, (GPX_FAT - .04 - d) * .3); px2 += nx * o; pz2 += nz * o; } });
   const m = _gpx.me, feet = m.h - m.hy, s = gardenLayer(); let shut = 0;
