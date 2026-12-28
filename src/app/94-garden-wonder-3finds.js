@@ -20,7 +20,7 @@ const WD_FINDS = Object.freeze([   // world cells: from the props and the island
   { id: 'tin', by: 'w', name: 'A seed tin', ..._wdPt('notice-board', -0.1, 0), r: 1.2, art: 'tin', clue: 'Under the step by the notice board. “Nobody looks down.”', story: ['Inside, labels in careful pencil. RUNNER BEANS, DAD’S. SWEET PEAS, DO NOT LET T. PICK THEM.', 'One says only: NOT THIS YEAR.'] },
   { id: 'glasses', by: 'w', name: 'Reading glasses', x: WD_AT.seat.x, y: WD_AT.seat.y - 0.2, r: 1.1, art: 'glasses', clue: _WD_SEAT6 ? 'By the stone seat on the island in the Mere. A punt goes over from the shore.' : 'On the stone seat on the island. The stones come up at dawn and at dusk.', story: ['Round glasses, with one arm mended with garden wire.', 'You look through them at the far shore. It looks exactly the same.'] },
   { id: 'boat', by: 'w', name: 'A little boat', ..._wdPt('reed-bank', -0.3, 0.2), r: 1.3, art: 'boat', when: m => !!(m.rain.now || (m.rain.last && m.now - m.rain.last < 12 * 3600000)), clue: 'In the reeds, after rain. Things come ashore there.', story: ['A wooden boat the length of your hand. It has been at sea for a very long time, for a boat this size.', 'There is a name on it, in a seven-year-old’s letters: THE BIG BOAT.'] },
-  { id: 'page', by: 'w', name: 'A page of a diary', ..._wdPt('sundial', 0, 0), r: 1.2, art: 'page', when: () => { const p = Clock.parts(_gdNow()); return p.h === 11 && p.mi >= 30 || p.h === 12 && p.mi <= 30; }, clue: 'Under the sundial, read at noon. Half an hour either side will do.', story: ['“T. leaves on Thursday. He says he will write.', 'I have planted the pear anyway.”'] },
+  { id: 'page', by: 'w', name: 'A page of a diary', ..._wdPt('sundial', 0, 0), r: 1.2, art: 'page', when: () => { const p = gardenParts(); return p.hh === 11 && p.mi >= 30 || p.hh === 12 && p.mi <= 30; }, clue: 'Under the sundial, read at noon. Half an hour either side will do.', story: ['“T. leaves on Thursday. He says he will write.', 'I have planted the pear anyway.”'] },
   { id: 'photo', by: 'w', name: 'The photograph', mice: 1, art: 'photo', clue: 'Ask the mice. There is a door at the foot of your oldest tree, and you will see it at dusk.', story: ['A woman and a small boy on a lawn, both squinting. You know the oak behind them.', 'You leave it where it is. It looks right there.'] },
   { id: 'whistle', by: 'w', name: 'An elder whistle', ..._wdPt('sundial', 1, -0.1), r: 1.2, art: 'whistle', clue: 'On the last post of the shore, past the sundial, where the trees start.', story: ['Grey and dry, and light as nothing.', 'You blow it. It still works. Somewhere in the woods, something stops what it is doing.'] },
   { id: 'map-acorn', by: 'map', name: 'A stone acorn', ..._wdPt('camera-tripod', 0, 0.1), r: 1.1, art: 'acorn', clue: 'Bramble’s map says: “Stand where the camera is looking from, and look down. Whoever drew this was short.”', story: ['A small acorn, carved from stone by somebody with a lot of time.'], pay: { c: 6, x: 3 } },
@@ -32,9 +32,11 @@ const WD_FINDS = Object.freeze([   // world cells: from the props and the island
 const WD_FIND_ROW = new Map(WD_FINDS.map(r => [r.id, r]));
 const _wdq = { glint: null, row: null };
 function wdFindSvg(r, px) { const d = WD_THINGS[r.art]; return `<svg viewBox="-24 -30 48 36" width="${px || 96}" height="${(px || 96) * 0.75}" aria-hidden="true">${d ? d() : ''}</svg>`; }
-function wdFindNow(r) {
+coBothOn('wdf', (id) => { const r = WD_FIND_ROW.get(id); if (r && wdFindNow(r, true)) gpNote('Your friend dug up ' + r.name.replace(/^(An?|The) /, (q) => q.toLowerCase()) + '. It is in your keepsakes too.'); });   // (one digs, both have it)
+function wdFindNow(r, told) {
   const W = _wdG(), today = _wdToday();
   if (W['ff.' + r.id]) return false;
+  if (!told) coBoth('wdf', r.id);
   W['ff.' + r.id] = today;
   if (!W['fa.' + r.id]) W['fa.' + r.id] = today;
   const g = _gdG();
@@ -81,7 +83,7 @@ wdMod({
   id: 'finds', visit: true,
   begin() { _wdq.glint = null; _wdq.row = null; _wdq.trunk = null; _wdTrunkSync(); },
   tick(m) {
-    if (m.visit) return;
+    if (m.visit && !coHere()) return;
     const W = _wdG();
     if (_wdq.row && (!wdNear(_wdq.row.x, _wdq.row.y, _wdq.row.r + 0.6) || W['ff.' + _wdq.row.id])) _wdFindGlintOff();
     if (_wdq.glint) return;

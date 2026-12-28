@@ -35,6 +35,8 @@ export const ICONS = [
   'chart-column', 'receipt', 'piggy-bank', 'circle-alert', 'move', 'type', 'monitor', 'house', 'circle-user', 'log-out',
   // garden 2.22: fishing, bug catching and the camera
   'fish', 'zoom-in', 'zoom-out', 'maximize', 'locate-fixed',
+  // garden 4.1: the games in the halls
+  'grid-3x3', 'dice-5', 'spade', 'drama', 'scale', 'gavel', 'sailboat', 'volume-2', 'volume-x', 'hand-coins', 'route', 'tree-deciduous', 'grape', 'pickaxe', 'door-closed', 'stamp', 'contrast', 'square-dot', 'bean', 'square-dashed', 'club', 'diamond', 'rectangle-ellipsis', 'dices',
   // app shell additions
   'plug', 'plug-zap', 'unplug', 'bot', 'message-circle', 'send', 'lock', 'lock-open', 'sun-moon', 'maximize-2',
   'minimize-2', 'scan', 'menu', 'chevron-up', 'filter', 'arrow-left', 'shield-check', 'key-round', 'square-check-big',

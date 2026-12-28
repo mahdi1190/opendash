@@ -42,7 +42,7 @@ function _ctyDoors() { const C = cityPlan(); if (_ctr.doors && _ctr.doorsOf === 
 function cityDoorRow(lot) { const g = cityPlan().lots.find(l => l.id === lot), Q = g && _ctyHall(g.use, g); if (Q) return Q.room; const L = cityLotRooms(lot), s = L.find(h => h.kind === 'shop'), H = L.filter(h => h.kind !== 'shop'); if (s && (!H.length || cityHall(s.use, lot) || cityOpen(s))) return cityRoomRow(s.id); return H.length > 1 ? cityRoomRow('stair-' + lot) : H.length ? cityRoomRow(H[0].id) : null; }
 /** May you go in? Somebody at home always answers; an empty home is open to a friend, and so is a sleeping one. */
 function cityKnock(id) {
-  const h = cityHome(id); if (!h || h.kind === 'shop') return { ok: true }; const who = h.who.concat(h.keeper && !h.who.includes(h.keeper) ? [h.keeper] : []), r = cityResident(who[0]); if (!r) return { ok: true }; const at = who.map(w => [w, cityWhere(w)]).filter(([, w]) => w && w.room === id), best = Math.max(...who.map(cityHeart)), open = r.home.open;
+  const h = cityHome(id); if (!h || h.kind === 'shop' || coLinked() && coGet('kn.' + id)) return { ok: true }; const who = h.who.concat(h.keeper && !h.who.includes(h.keeper) ? [h.keeper] : []), r = cityResident(who[0]); if (!r) return { ok: true }; const at = who.map(w => [w, cityWhere(w)]).filter(([, w]) => w && w.room === id), best = Math.max(...who.map(cityHeart)), open = r.home.open;
   if (at.some(([, w]) => w.act !== 'sleep')) return { ok: true }; if (at.length) return best >= 1 || open === 'always' ? { ok: true, soft: true } : { ok: false, note: 'Nothing. Then, through the door: “' + citySay(at[0][0], 'asleep') + '”' }; if (open === 'always' || best >= 1) return { ok: true, empty: true }; return { ok: false, note: 'A note on the door: “' + citySay(who[0], 'note') + '”' };
 }
 /** The doors in reach as rows for the prompt; and the people, to talk to. */
@@ -52,12 +52,15 @@ function cityDoorRows(px, py) {
   for (const w of cityOut(px, py, 2.6)) { const sh = _ctl.shown.get(w.id); if (sh) { w.x = sh.x; w.y = sh.y; w.d = Math.hypot(w.x - px, (w.y - py) * .8); } const r = cityResident(w.id) || _ctyPassRow(w.id); if (w.d < 1.9) out.push({ act: 'city:' + w.id, key: 'city:' + w.id, id: 'city:' + w.id, src: w.id, kind: 'folk', x: w.x, y: w.y, stand: { x: px, y: py }, stranger: !!r.pass, pri: .5 - Math.max(0, w.d - .7) * .75, words: 'Talk to ' + (r.pass ? _ctyCalled(w.id) : _ctyMem(w.id).f ? cityFirst(r) : cityCalled(r)), run: () => cityMeet(w.id) }); }
   return out;
 }
+/** A door somebody opened to one of you is open to the other as well, for a while. */
+function _ctyLetIn(R) { if (R.city === 'home' && coLinked()) coSet('kn.' + R.id, 1, { ttl: 900 }); }
+coOn('kn', { ok: (k, q) => q.o === 'set' && q.n === 1 && !!cityHome(k) });
 /** Through the street door: a knock first, where somebody lives behind it. */
-function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { if (typeof _fxSound === 'function') _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; gardenRoomGo(R, true); }
+function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { if (typeof _fxSound === 'function') _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; _ctyLetIn(R); gardenRoomGo(R, true); }
 
 /* ---------- from room to room ---------- */
 function cityGoRoom(id, back) {
-  if (_ctr.going || !_grm.on || !_grm.R || !_grm.R.city) return; const R = cityRoomRow(id); if (!R) return; const k = R.city === 'home' && !back ? cityKnock(id) : { ok: true }; if (!k.ok) { _grmSay(k.note); if (typeof _fxSound === 'function') _fxSound('pop'); return; } _ctr.going = true; wdTalkClose(true); const was = _grm.R.id, veil = gpEl('div', 'cty-veil'); (_gw.box || document.body).appendChild(veil); const calm = !gardenMotionOn(); requestAnimationFrame(() => veil.classList.add('is-on'));
+  if (_ctr.going || !_grm.on || !_grm.R || !_grm.R.city) return; const R = cityRoomRow(id); if (!R) return; const k = R.city === 'home' && !back ? cityKnock(id) : { ok: true }; if (!k.ok) { _grmSay(k.note); if (typeof _fxSound === 'function') _fxSound('pop'); return; } _ctyLetIn(R); _ctr.going = true; wdTalkClose(true); const was = _grm.R.id, veil = gpEl('div', 'cty-veil'); (_gw.box || document.body).appendChild(veil); const calm = !gardenMotionOn(); requestAnimationFrame(() => veil.classList.add('is-on'));
   setTimeout(() => { _ctr.from = was; try { GardenNative.swapRoom(R); } catch (e) { console.error('[city room]', e); } _ctr.going = false; setTimeout(() => { veil.classList.remove('is-on'); setTimeout(() => veil.remove(), 420); }, 60); }, calm ? 30 : 300);
 }
 /** Where the left door of a room leads, when it is not the street. */
@@ -76,7 +79,7 @@ const CITY_PLAY = {
   },
   /** Who is here, each at a place of their own; if two want the same chair the second takes the next. */
   who(R, S) {
-    const P = S.P, L = cityIn(R.id), used = new Set(), next = { sit: ['sit2', 'sit3', 'easy', 'idle'], easy: ['easy2', 'sit', 'window', 'idle'], bed: ['bed2', 'easy'], fire: ['idle', 'window', 'sit'], work: ['sit', 'idle', 'window'], counter: ['idle'], window: ['easy', 'idle'], door: ['idle', 'fire', 'window'], idle: ['window', 'fire', 'sit', 'easy'] }, all = Object.keys(P.stands);
+    const P = S.P, L = cityIn(R.id), used = S.busy ? S.busy() : new Set(), next = { sit: ['sit2', 'sit3', 'easy', 'idle'], easy: ['easy2', 'sit', 'window', 'idle'], bed: ['bed2', 'easy'], fire: ['idle', 'window', 'sit'], work: ['sit', 'idle', 'window'], counter: ['idle'], window: ['easy', 'idle'], door: ['idle', 'fire', 'window'], idle: ['window', 'fire', 'sit', 'easy'] }, all = Object.keys(P.stands);
     const out = []; for (const w of L) { const s = [w.stand, ...(next[w.stand] || []), ...all.filter(k => k !== 'counter' && k !== 'bed')].find(k => P.stands[k] && !used.has(k)); if (!s) continue; used.add(s); const p = P.stands[s]; out.push({ id: w.id, stand: s, act: w.act, pose: _ctyPose(w.act, p.pose, w.id), x: p.x, y: p.y }); } const key = out.map(o => o.id + o.stand + o.pose).join(); if (key !== S.key) { S.key = key; S.folk = out; return true; } return false;
   },
   spots(R, S) {
@@ -102,7 +105,7 @@ const CITY_PLAY = {
 /** What somebody does with themselves at a place: the act of the hour, in the way that place allows. */
 function _ctyPose(act, at, id) { if (act === 'sleep') return at === 'lie' ? 'lie' : 'nod'; if (at === 'lie') return 'sit'; if (at === 'sit') return act === 'drink' ? 'sitdrink' : act === 'write' ? 'sitwrite' : act === 'mend' ? 'sitmend' : act === 'rest' && gardenHash(id) % 3 === 0 ? 'nod' : act === 'read' || act === 'work' ? 'sitread' : act === 'eat' ? 'siteat' : 'sit'; if (act === 'cook' && at === 'warm') return 'stir'; if (act === 'drink' && at === 'idle') return 'standdrink'; return at; }
 const _CTY_STAIR = ['Cabbage, candle wax, somebody’s wet coat. Above you a door closes that you did not hear open.', 'The light on the stair works by a button. It gives you as long as it thinks you need.', 'Someone has polished the brass on one of the doors. Only on one.', 'Somebody on the next floor is counting under their breath. They stop when you stop.', 'There are more letters in the boxes than there are names on them.', 'You can hear a piano through a wall. The same eight bars, and a pause where the ninth would be.'];
-function _ctyStairWord(R) { return _CTY_STAIR[gardenHash(R.id + _gdToday()) % _CTY_STAIR.length]; }
+function _ctyStairWord(R) { return _CTY_STAIR[gardenHash(R.id + gardenDay()) % _CTY_STAIR.length]; }
 /** Somebody met in the street: a word or two; a passer-by has only the one. */
 function cityMeet(id) { const w = _ctl.shown.get(id) || cityWhere(id), r = cityResident(id); if (!w) return; const at = { x: w.x, y: w.y }; _ctr.hold = { id, until: performance.now() + 60000 }; if (!r) { const p = _ctyPassRow(id), T = CITY_TEMPER[p.temper], L = _ctyOutdoors(T.street.concat(T.hail)), called = _ctyCalled(id), t = _ctyWords(p, L[gardenHash(id + _gdToday()) % L.length]); cityVoice(id, t); const c = wdTalk({ name: called === 'them' || /^whoever|^them|^somebody/.test(called) ? 'A stranger' : called[0].toUpperCase() + called.slice(1), lines: [t], at, closeQuiet: true, onClose: () => { _ctr.hold = null; cityChatSend(''); } }); if (c) { c.el.classList.add('cty-talk'); cityChatSend(id); } return; } cityTalk(id, { at, act: w.act, onClose: () => { _ctr.hold = null; } }); }
 /* ---------- into the game, once the whole of it has been read ---------- */

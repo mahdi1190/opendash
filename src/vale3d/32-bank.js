@@ -1,0 +1,22 @@
+/* ---------- the banks of rivers, lakes and ponds: never the same for long ----------
+   Every stretch of ten paces or so is of one kind, by where it lies in the world, so it is the same for everyone:
+     V.bankKind(x, y)   { kind: 'reeds' | 'stones' | 'roots' | 'mud' | 'open', heart: 0..1 how far into the stretch }
+   Reeds stand in clumps with open water's edge between them (somewhere to fish from); the rest is flat grass, stones, roots, mud, a fallen trunk. */
+{
+  const TAU = Math.PI * 2, jt = (k, a) => (k.R() - .5) * 2 * a, BK = ['#5f4e3d', '#6d5a47', '#54453a'], MO = ['#5d7434', '#6f8640', '#4b622c'];
+  V.bankKind = (x, y) => { const z = y * ZS, n = noise(x / 6.5 + 31, z / 6.5 + 5) * .72 + noise(x / 2.3 + 7, z / 2.3 + 60) * .28, m = noise(x / 9 + 80, z / 9 + 17); if (n > .60) return { kind: 'reeds', heart: clamp((n - .60) / .16, 0, 1) }; if (n > .54) return { kind: 'open', heart: 0 }; const kind = m < .34 ? 'stones' : m < .47 ? 'roots' : m < .60 ? 'mud' : 'open'; return { kind, heart: clamp((.54 - n) / .14, 0, 1) }; };
+  /* roots of a tree that is gone or stands behind, feeling their way down into the water (+z) */
+  const roots = (v) => { const k = new Kit('bank-roots' + v); for (let i = 0; i < 7; i++) { const x = (i - 3) * .17 + jt(k, .07), l = .55 + k.R() * .5, w = .035 + k.R() * .035, b = jt(k, .22); k.tube([[x * .45, .10 + k.R() * .05, -.34], [x * .8, .13 + k.R() * .06, -.08], [x + b * .4, .02 + k.R() * .05, l * .35], [x + b, -.16, l * .65], [x + b * 1.5, -.42, l]], [w * 1.25, w * 1.1, w, w * .7, w * .3], BK[i % 3], { seg: 7, surf: 'bark', vary: .08, shade: .45 }); if (i % 2) k.tube([[x + b * .4, .02, l * .35], [x + b * .4 + .14, .0, l * .5], [x + b * .4 + .2, -.2, l * .7]], [w * .55, w * .4, w * .15], BK[(i + 1) % 3], { seg: 5, surf: 'bark', vary: .08 }); } for (let i = 0; i < 7; i++) k.lump(.06 + k.R() * .05, MO[i % 3], { det: 2, x: jt(k, .4), y: .12, z: -.2 + jt(k, .14), sy: .4, sx: 1.4, lump: .5, vary: .1, shade: .45, surf: 'plain' }); V.snowTop(k, 'bank-roots'); return k.build(); };
+  V.strewBank = (inMap) => {
+    const mat = V.detail ? V.detail.mat('woodfloor', {}) : mats.solid; [0, 1].forEach(v => V.strew('bank-roots' + v, [{ geo: () => roots(v), mat }], { reach: 34, room: 80, cast: true }));
+    const D = (x, y) => L.freshDist(x, y), clear = (x, y, r) => { const q = V.maskAt(x, y); return q.way < .05 && q.hard > .45 && q.soil < .08 && !V.busy(x, y, r) && !V.floored(x, y); };
+    V.strewer((x0, y0, R, put) => {
+      /* stones: whole families in a stony stretch, a big one with its small ones round it; one or two alone elsewhere */
+      for (let i = 0; i < 60; i++) { const x = x0 + R() * TILE, y = y0 + R() * TILE, a = R(), b = R(), c = R(); if (!inMap(x, y)) continue; const m = D(x, y), e = L.seaDist(x, y), sea = e > -.4 && e < .5; if (!(m > -.4 && m < .45 || sea && a < .45) || !clear(x, y, .25)) continue; const K = V.bankKind(x, y), stony = K.kind === 'stones'; if (!sea && !stony && b > (K.kind === 'reeds' ? .12 : .30)) continue; const s = (stony ? .3 + c * c * .55 : .2 + c * .24); put('rock' + (i & 3), x, y, { s, sy: .7 + a * .2, ry: b * 40, sink: s * .22 });
+        if (stony || sea && c > .5) for (let q = 0; q < 4; q++) { const w = R() * TAU, d = s * (.75 + R() * .9), px = x + Math.cos(w) * d, py = y + Math.sin(w) * d / ZS, t = R(); if (clear(px, py, .2) && D(px, py) > -.6) put(t < .6 ? 'rock' + (q & 3) : 'scree' + (q & 1), px, py, { s: t < .6 ? s * (.25 + R() * .3) : .5 + t * .4, ry: t * 40, sink: .02 }); } }
+      /* roots and a fallen trunk, square to the water */
+      for (let i = 0; i < 46; i++) { const x = x0 + R() * TILE, y = y0 + R() * TILE, a = R(), b = R(); if (!inMap(x, y)) continue; const m = D(x, y); if (m < .04 || m > .34) continue; const K = V.bankKind(x, y), log = i < 9; if (log ? K.kind === 'reeds' || a > .5 : K.kind !== 'roots') continue; if (!clear(x, y, log ? .9 : .45)) continue; const gx = D(x + .3, y) - D(x - .3, y), gz = (D(x, y + .3) - D(x, y - .3)) / ZS, l = Math.hypot(gx, gz); if (l < .3) continue; const ox = -gx / l, oz = -gz / l, w = V.waterY(x, y); if (!(V.height(x, y) - w < .55)) continue;
+        if (log) put('wf-fallen-' + (b < .6 ? 'a' : 'b'), x + ox * .35, y + oz * .35 / ZS, { s: 1.15 + b * .7, ry: Math.atan2(-oz, ox) + (a - .25) * 1.5, sink: V.height(x + ox * .35, y + oz * .35 / ZS) - w + .02 }); else put('bank-roots' + (b < .5 ? 0 : 1), x, y, { s: .8 + b * .5, ry: Math.atan2(ox, oz) + (a - .5) * .5, sink: .04 }); }
+    });
+  };
+}

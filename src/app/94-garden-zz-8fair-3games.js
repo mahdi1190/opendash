@@ -25,6 +25,7 @@ function _gfgClock() {
     if (m && m.visit) { const r = typeof _gtr !== 'undefined' ? _gtr.received : null; if (r && r.fid === String(m.visit.fid)) { v = r.phase + (r.rate ? now - r.at : 0); rate = r.rate ? 1 : 0; } }
     else { const L = window.GardenNative && GardenNative.active() && GardenNative.lighting(), c = L && L.ambientClock ? L.ambientClock() : null; if (c) { v = c[0]; rate = c[1] ? 1 : 0; } }
   } catch (e) { /* the page's own */ }
+  if (rate) v = gardenSeconds() * 1000;   // (running: the clock both friends share; standing still, for less movement: where it stood)
   _gfgCk.at = now; _gfgCk.v = v; _gfgCk.rate = rate; return v;
 }
 const GFA_TURN_MS = 15000;

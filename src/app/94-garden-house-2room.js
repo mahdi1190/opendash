@@ -381,7 +381,7 @@ function _hsSync(R, S) {
   if (typeof gardenP1HouseSync === 'function') gardenP1HouseSync(R, S, s);   // (p1pockets) what is on show in the displays
 }
 function _hsClocks(S) {
-  let h = 12, mi = 0; try { const p = Clock.parts(_gdNow()); h = p.h; mi = p.mi; } catch (e) { const d = new Date(); h = d.getHours(); mi = d.getMinutes(); }
+  const _hp = gardenParts(), h = _hp.hh, mi = _hp.mi;
   for (const C of S.clocks.values()) {
     if (!C.g.active || C.min === h * 60 + mi) continue; C.min = h * 60 + mi;
     const am = (mi / 60) * Math.PI * 2 - Math.PI / 2, ah = ((h % 12) / 12 + mi / 720) * Math.PI * 2 - Math.PI / 2;
@@ -535,7 +535,7 @@ function _hsUse(R, S, p) {
 }
 function _hsLine(kind, p, lines) { return lines[gardenHash(kind + '|' + p.u + '|' + _gdToday()) % lines.length]; }
 function _hsTimeWords() {
-  let h = 12, mi = 0; try { const p = Clock.parts(_gdNow()); h = p.h; mi = p.mi; } catch (e) { const d = new Date(); h = d.getHours(); mi = d.getMinutes(); }
+  const _hp = gardenParts(), h = _hp.hh, mi = _hp.mi;
   const words = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'], r = Math.round(mi / 5) * 5, hh = r > 30 ? h + 1 : h, w = words[hh % 12];
   if (r === 0 || r === 60) return w + ' o’clock'; if (r === 15) return 'quarter past ' + words[h % 12]; if (r === 30) return 'half past ' + words[h % 12]; if (r === 45) return 'quarter to ' + w;
   return r < 30 ? `${r} past ${words[h % 12]}` : `${60 - r} to ${w}`;

@@ -57,8 +57,12 @@ function _gtqLooseStones() {
 /** Is stone k lifted in mask v (up to 52 stones: plain arithmetic, not 32-bit bit tricks)? */
 function _gtqBit(v, k) { return Math.floor((Number(v) || 0) / Math.pow(2, k)) % 2 === 1; }
 function _gtqMaskKey(w) { return _gtqVisit() && typeof _gtcFriendTag === 'function' ? 'tdlv.' + _gtcFriendTag() + '.' + w : 'tdl.' + w; }
-function _gtqLifted(w, k) { return _gtqBit(_gdG().wd[_gtqMaskKey(w)], k); }
+coWorld('tp', { list: () => { const w = gardenTideNow().w, v = _gdG().wd['tdl.' + w], out = []; if (v) for (let k = 0; k < 52; k++) if (_gtqBit(v, k)) out.push([w + '.' + k, 1, '']); return out; }, give: (k) => { const a = k.split('.').map(Number); if (!_owAway() && Number.isInteger(a[0]) && a[1] >= 0 && a[1] < 52) _gtqMark(a[0], a[1]); } });
+function _gtqLifted(w, k) { if (_owAway() && _ow.ready || coGet('tp.' + w + '.' + k)) return !!coGet('tp.' + w + '.' + k); return _gtqBit(_gdG().wd[_gtqMaskKey(w)], k); }
 function _gtqSetLifted(w, k) {
+  coSet('tp.' + w + '.' + k, 1, { ttl: 43200 }); _gtqMark(w, k);
+}
+function _gtqMark(w, k) {
   const g = _gdG(), key = _gtqMaskKey(w), v = Number(g.wd[key]) || 0; if (!_gtqBit(v, k)) g.wd[key] = v + Math.pow(2, k);
   // keep the last few low waters only
   const pre = key.slice(0, key.lastIndexOf('.') + 1), olds = Object.keys(g.wd).filter(q => q.startsWith(pre)).map(q => Number(q.slice(pre.length))).filter(Number.isFinite).sort((a, b) => b - a);

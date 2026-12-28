@@ -10,7 +10,7 @@ const { sin, cos, hypot, atan2, max, min, round } = Math, F = V.feast = { on: ne
 const app = (f, d) => { try { return f(); } catch (e) { return d; } }, H = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return (h ^ h >>> 13) >>> 0; };
 const GAP = { main: 7.5, street: 10, lane: 15 }, WIDE = 11;
 /** The month and day by the player's own clock; F.day ('12-24') overrides it. */
-const today = () => { if (F.day) return F.day; const d = new Date(); return String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const today = () => { if (F.day) return F.day; return gardenDay().slice(5, 10); };
 F.midwinter = () => { const d = today(); return d >= '12-01' || d <= '01-06'; };
 
 /* ---------- where: in units ---------- */

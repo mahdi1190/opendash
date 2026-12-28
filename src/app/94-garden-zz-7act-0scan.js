@@ -45,7 +45,10 @@ function gardenAffordThings() {
   const now = typeof performance !== 'undefined' ? performance.now() : 0;
   if (_gks.key !== null && now - _gks.t < 500) return _gks.list;
   if (_gks.at) return _gks.list || [];   // (asked again from inside its own making)
-  _gks.t = now;
+  // the same garden, something in it changed: read again a few ms at a time while the list as it was still serves (all at once it is a stopped picture)
+  let who = 'me'; try { const v = gardenHere().visit; if (v) who = 'v:' + v.fid; } catch (e) { who = ''; }
+  if (_gks.list && _gks.key !== null && who && _gks.who === who) { if (now - (_gks.step || 0) < 12) return _gks.list; _gks.step = now; if (gardenAffordReady(5)) _gks.t = now; return _gks.list; }
+  _gks.t = now; _gks.who = who;
   gardenAffordReady(1e9); return _gks.list;
 }
 /** Work for ms milliseconds on that list. true: it is there. */

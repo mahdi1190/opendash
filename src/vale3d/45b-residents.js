@@ -24,10 +24,11 @@ pose('sweep', { ex: 'calm', set: { tx: .22, hx: .22 }, f(A, t, a) { const q = si
 pose('load', { ex: 'effort', set: { L: [.1, .3, .2], eL: .3 }, gait(A, f) { A.tz += sin(f) * .035; A.tx += .12; }, f(A, t, a) { reach(A, a, 'R', [-.17, .5, .06], -.75); A.tx += .1; A.hz = -.16; A.hx -= .08; } });
 pose('letter', { ex: 'calm', set: { R: [-.06, .3, .2], L: [.06, .28, .2], eR: -.4, eL: .4, hx: .36 }, f(A, t) { A.hy = sin(t * 1.1) * .12; } });
 /** A body for a look. Animals made by V.folkSpec, people from their avatar; height and a bent back on top. */
-V.resident = (look, seed) => { const g = V.residentSteps(look, seed, true); for (;;) { const q = g.next(); if (q.done) return q.value; } };
+V.resident = (look, seed, row) => { const g = V.residentSteps(look, seed, true, row); for (;;) { const q = g.next(); if (q.done) return q.value; } };
 /** The same a little at a time: a generator, the body is what it returns. */
-V.residentSteps = function* (look, seed, now) {
-  look = look || {}; let sp; try { if (look.person) sp = V.personSpec(look.person); else { const q = Object.assign({}, look); delete q.animal; delete q.tall; sp = V.folkSpec(look.animal || 'fox', q, seed || 'r'); } } catch (e) { console.warn('[vale3d] resident', e); sp = V.folkSpec('fox', {}, 'r'); }
+V.residentSteps = function* (look, seed, now, row) {
+  if (!row && seed && typeof cityResident === 'function') try { row = cityResident(seed); } catch (e) { row = null; } const who = { id: String(seed || 'r'), age: row && row.age, sex: row && row.sex || (look && look.person && V.together ? V.together.she(look.person) ? 'f' : 'm' : '') };
+  look = look || {}; let sp; try { if (look.person) sp = V.personSpec(look.person, who); else { const q = Object.assign({}, look); delete q.animal; delete q.tall; sp = Object.assign(V.folkSpec(look.animal || 'fox', q, seed || 'r'), { id: who.id }); } } catch (e) { console.warn('[vale3d] resident', e); sp = V.folkSpec('fox', {}, 'r'); }
   const a = new V.Actor(sp, !now); a.root.visible = !!now; while (a.building && !a.building.next().done) yield; a.building = null; a.root.visible = true; if (look.tall) a.root.scale.multiplyScalar(look.person ? 1.06 * look.tall : look.tall); a.bent = look.stoop || 0; return a;
 };
 }

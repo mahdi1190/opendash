@@ -33,8 +33,7 @@ function cityClock() {
   const V = typeof window !== 'undefined' && window.Vale3D, now = typeof _gdNow === 'function' ? _gdNow() : 0; let c = _ctl.ck; const abroad = typeof _gdv !== 'undefined' && !!_gdv.on;
   // the garden's hour goes by whole minutes: the seconds are put on here, or everybody would stand still for a minute and then jump. On a visit it is the day and hour of the friend's town.
   if (!c || now < c.n || now - c.n > 2000 || Math.floor(now / 6e4) !== Math.floor(c.n / 6e4) || c.abroad !== abroad) {
-    let iso = '2026-01-01', h = 12; try { iso = _gdToday(); } catch (e) { /* as it is */ } try { h = _gsHour(); } catch (e) { h = 12; }
-    if (abroad) try { const q = _gdvSnap(); if (q && Number.isFinite(q.tz)) iso = new Date(now + q.tz * 60000).toISOString().slice(0, 10); } catch (e) { /* our own day */ }
+    let iso = '2026-01-01', h = 12; try { const p = gardenParts(now); iso = p.iso; h = p.hh + p.mi / 60; } catch (e) { h = 12; }
     c = _ctl.ck = { n: now, iso, abroad, m: Math.round(h * 60) * 60 };
   }
   let s = c.m + now % 6e4 / 1000; if (V && V.hour != null && !V.cine) s = ((V.hour % 24) + 24) % 24 * 3600; const w = V && V.weather; return { iso: c.iso, s, wet: w === 'rain' ? 1 : 0, snow: w === 'snow' ? 1 : 0 };
@@ -189,6 +188,7 @@ function _ctyFind(L, T, act) {
 }
 /** The stretch of time somebody is in, for whoever draws them picture by picture: {who, L, act, k}, or null when they are indoors or nowhere. For a post (s-12) `who` is the one who has it now. */
 function cityLegs(id, T) {
+  { const i = id.indexOf('~'); if (i > 0) { const c = cityLegs(id.slice(0, i), T); return c && Object.assign({}, c, { who: id }); } }   // (somebody who is out with them: 45e-together.js)
   if (id.startsWith('p-')) { let P = (_ctl.pmap || (_ctl.pmap = new Map())).get(id); if (!P) { const h = cityHome(id.slice(2)); if (!h) return null; P = _ctyPass().find(p => p.id === id) || { id, h, u: 0 }; _ctl.pmap.set(id, P); } const L = _ctyPassLegs(P, T); return L === _CTY_WAIT ? null : L ? { who: id, L, act: 'pass' } : null; }
   if (id.startsWith('s-')) { const m = id.split('-'), P = _ctyPosts()[+m[1]]; if (!P) return null; const q = _ctySlot(P, T); return q && (m.length < 3 || q.who === id) ? q : null; }
   const B = _ctyDay(id, T); if (!B) return null; let i = B.length - 1; while (i > 0 && B[i].t0 > T.s) i--; const L = _ctyLegs(id, B, i, T.s); return L.length ? { who: id, L, act: B[i].act } : null;

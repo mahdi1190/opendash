@@ -337,13 +337,13 @@ window.GardenNativeRooms = (function () {
       keep.add(b.key); let item = s.bugArts.get(b.key);
       if (!item) { item = art(s.context.scene, gardenBugArt(b.id, { uid: 'native-room-' + b.key, v: b.v }), s.root); s.bugArts.set(b.key, item); }
       const floor = s.R.floor || GRM.floor;
-      if (b.state === 'flee' && (b.tx < 0 || b.tx > GRM.W || b.ty < 0 || b.ty > floor.y1 + 40 || b.needPick)) { const q = _grbPick(b, true); b.tx = q.x; b.ty = q.y; b.needPick = false; }
+      if (b.state === 'flee' && (b.tx < 0 || b.tx > GRM.W || b.ty < 0 || b.ty > floor.y1 + 40 || b.needPick)) { const q = _grbPick(b, true); b.needPick = false; _grbFlee(b, q); }
       if (moving) {
         const distance = Math.hypot(b.x - M.x, (b.y - M.y) * 1.2), skit = GRW.cw * (.9 + .38 * b.def.skit), danger = M.moving && !sneak ? skit : M.moving ? skit * .42 : skit * .28;
-        if (b.state !== 'flee' && distance < danger && Math.random() < dt * (M.moving && !sneak ? 9 : 1.1 * b.def.skit / 3)) { b.state = 'flee'; b.fleeT = 1.6 + Math.random(); const q = _grbPick(b, true); b.tx = q.x; b.ty = q.y; }
-        b.timer -= dt; const crawl = b.def.rest === 'crawl';
-        if (b.state === 'rest') { if (b.timer <= 0 && M.net !== b) { const q = _grbPick(b, false); b.tx = q.x; b.ty = q.y; b.state = 'fly'; b.timer = 3; } b.lift += ((crawl ? 0 : 8 + (b.def.rest === 'hover' ? 10 : 0)) - b.lift) * Math.min(1, dt * 5); }
-        else { const speed = b.state === 'flee' ? 260 : crawl ? 26 : 90, dx = b.tx - b.x, dy = b.ty - b.y, distance = Math.hypot(dx, dy); if (distance < 6 || b.timer < -6) { b.state = 'rest'; b.timer = crawl ? 1 + Math.random() * 3 : 2.5 + Math.random() * 5; } else { b.x += dx / distance * speed * dt; b.y += dy / distance * speed * dt * .7; if (Math.abs(dx) > 1) b.face = dx > 0 ? 1 : -1; b.lift += ((crawl ? 0 : 26 + Math.sin(s.time * 5 + b.seed) * 5) - b.lift) * Math.min(1, dt * 4); } if (b.state === 'flee') { b.fleeT -= dt; if (b.fleeT <= 0) { b.state = 'fly'; b.timer = 3; } } }
+        if (b.state !== 'flee' && distance < danger && Math.random() < dt * (M.moving && !sneak ? 9 : 1.1 * b.def.skit / 3)) _grbFlee(b, _grbPick(b, true));
+        _grbWander(b); b.timer -= dt; const crawl = b.def.rest === 'crawl';
+        if (b.state === 'rest') { b.lift += ((crawl ? 0 : 8 + (b.def.rest === 'hover' ? 10 : 0)) - b.lift) * Math.min(1, dt * 5); }
+        else { const speed = b.state === 'flee' ? 260 : crawl ? 26 : 90, dx = b.tx - b.x, dy = b.ty - b.y, distance = Math.hypot(dx, dy); if (distance < 6 || b.timer < -6) { b.state = 'rest'; b.timer = 99; } else { b.x += dx / distance * speed * dt; b.y += dy / distance * speed * dt * .7; if (Math.abs(dx) > 1) b.face = dx > 0 ? 1 : -1; b.lift += ((crawl ? 0 : 26 + Math.sin(s.time * 5 + b.seed) * 5) - b.lift) * Math.min(1, dt * 4); } if (b.state === 'flee') { b.fleeT -= dt; if (b.fleeT <= 0) { b.state = 'fly'; b.timer = 3; } } }
       }
       item.root.setPosition(b.x, b.y - b.lift).setScale(b.face * GRB.scale * b.def.size, GRB.scale * b.def.size).setDepth(1000 + b.y);
     }
@@ -451,7 +451,7 @@ window.GardenNativeRooms = (function () {
     } else {
       _grm.root = s.ui; _grm.svg = null; _grm.props = { native: true }; _grm.actors = null; _grm.game = s.gameNode || null; _grm.school = null; _grm.bugL = null; _grwa.w = s.water;
       _grm.R = room; _grm.S = {}; _grm.fu = false; _grm.carry = ''; _grm.icons = null; _grm.fuKey = ''; _grm.fuAt = 0; _grm.m.clear(); _grm.keys.clear(); _grm.t = 0; _grm.last = 0; _grm.closing = false;
-      GRM_PLAY[room.play].begin(room, _grm.S); const spawn = room.spawn || GRM.spawn, p = typeof gardenRoomSpawnAt === 'function' ? gardenRoomSpawnAt(spawn) : _grmClamp(spawn.x, spawn.y); _grm.me = { w: -1, n: 'You', a: typeof profileGet === 'function' ? profileGet().avatar : null, x: p.x, y: p.y, tx: null, ty: null, face: 1, dir: 'e', moving: false, me: true, ph: 0 }; _grm.on = true; nativeActor(s, _grm.me); poseActor(s, _grm.me); paint(); _grwStock(room);
+      GRM_PLAY[room.play].begin(room, _grm.S); _grmBothIn(); const spawn = room.spawn || GRM.spawn, p = typeof gardenRoomSpawnAt === 'function' ? gardenRoomSpawnAt(spawn) : _grmClamp(spawn.x, spawn.y); _grm.me = { w: -1, n: 'You', a: typeof profileGet === 'function' ? profileGet().avatar : null, x: p.x, y: p.y, tx: null, ty: null, face: 1, dir: 'e', moving: false, me: true, ph: 0 }; _grm.on = true; nativeActor(s, _grm.me); poseActor(s, _grm.me); paint(); _grwStock(room);
       const first = _grmMarkFound(room); _grmSay(room.say, 9000); if (room.how) s.howTimer = setTimeout(() => { if (current() === s) _grmSay(room.how, 9000); }, 9200); _grmSend(_grm.me.x, _grm.me.y, 'in');
     }
     if (context.onEnter) context.onEnter(room);

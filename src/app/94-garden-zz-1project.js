@@ -158,16 +158,16 @@ function _gtgpDraw(m) {
   if (m.visit) {
     for (const r of _gtgTheirs(m).pj || []) {
       const row = _GTG_PJ_ROW.get(r[1]); if (!row || seen.has(row.id)) continue; seen.add(row.id);
-      _gtgpStand(row, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), { x: row.x, y: row.y, z: row.y, hit: 1.2, hitUp: 22, label: row.name, svg: gtgProjectSvg(row.id, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), m), onClick: () => wdTalk({ lines: [r[0] === gtgPair(m.visit.fid) ? `Yours and ${_gscFirst(m.visit.fid)}’s. ${Math.floor(r[5] / 10)}% of the way there.` : `${_gscFirst(m.visit.fid)} is building this with someone. ${Math.floor(r[5] / 10)}% of the way there.`], bye: 'Lovely' }) });
+      _gtgpStand(row, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), { x: row.x, y: row.y, z: row.y, hit: 1.2, hitUp: 22, label: row.name, svg: gtgProjectSvg(row.id, Math.min(GTG_PJ.stages, Math.floor(r[5] / 200)), m), onClick: () => wdTalk({ own: 1, lines: [r[0] === gtgPair(m.visit.fid) ? `Yours and ${_gscFirst(m.visit.fid)}’s. ${Math.floor(r[5] / 10)}% of the way there.` : `${_gscFirst(m.visit.fid)} is building this with someone. ${Math.floor(r[5] / 10)}% of the way there.`], bye: 'Lovely' }) });
     }
   } else {
     for (const P of _gtgpList()) {
       seen.add(P.row.id); const S = _gtgpState(P);
-      _gtgpStand(P.row, S.stage, { x: P.row.x, y: P.row.y, z: P.row.y, hit: 1.2, hitUp: 22, label: `${P.row.name}, with ${_gscFirst(P.fid)}`, svg: gtgProjectSvg(P.row.id, S.stage, m), onClick: () => (S.done ? wdTalk({ lines: [`Yours and ${_gscFirst(P.fid)}’s, and finished.`], actions: [{ label: P.row.go, primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + P.fid); } }], bye: 'Leave it' }) : gardenProjectOpen()) });
+      _gtgpStand(P.row, S.stage, { x: P.row.x, y: P.row.y, z: P.row.y, hit: 1.2, hitUp: 22, label: `${P.row.name}, with ${_gscFirst(P.fid)}`, svg: gtgProjectSvg(P.row.id, S.stage, m), onClick: () => (S.done ? wdTalk({ own: 1, lines: [`Yours and ${_gscFirst(P.fid)}’s, and finished.`], actions: [{ label: P.row.go, primary: true, run: () => { wdTalkClose(true); setView('garden:visit:' + P.fid); } }], bye: 'Leave it' }) : gardenProjectOpen()) });
     }
     for (const I of _gtgpInvites()) {
       if (seen.has(I.row.id)) continue; seen.add(I.row.id);
-      _gtgpStand(I.row, 0, { x: I.row.x, y: I.row.y, z: I.row.y, hit: 1.2, hitUp: 22, label: `${I.name} has staked something out`, svg: gtgProjectSvg(I.row.id, 0, m) + gtgSaySvg(`${I.name}?`, -28), onClick: () => wdTalk({ lines: [`A stake and a string, and ${I.name}’s handwriting on a label: ${I.row.name.toLowerCase()}, with you. ${I.row.blurb}`], actions: [{ label: 'Build it together', primary: true, run: () => { wdTalkClose(true); _gtgpStart(I.fid, I.row.id); gardenProjectOpen(); } }], bye: 'Not now' }) });
+      _gtgpStand(I.row, 0, { x: I.row.x, y: I.row.y, z: I.row.y, hit: 1.2, hitUp: 22, label: `${I.name} has staked something out`, svg: gtgProjectSvg(I.row.id, 0, m) + gtgSaySvg(`${I.name}?`, -28), onClick: () => wdTalk({ own: 1, lines: [`A stake and a string, and ${I.name}’s handwriting on a label: ${I.row.name.toLowerCase()}, with you. ${I.row.blurb}`], actions: [{ label: 'Build it together', primary: true, run: () => { wdTalkClose(true); _gtgpStart(I.fid, I.row.id); gardenProjectOpen(); } }], bye: 'Not now' }) });
     }
   }
   for (const row of GTG_PROJECTS) if (!seen.has(row.id)) gtgSprite('pj-' + row.id, null);

@@ -187,7 +187,7 @@ function _p1dsNeedOk(r, m) {
   const n = r.need; if (!n) return true;
   if (n.s && !n.s.includes(m.season)) return false;
   if (n.pet && !(typeof gpPet === 'function' && gpPet())) return false;
-  if (n.t) { let h = 12; try { h = Clock.parts(_gdNow()).h; } catch (e) { h = new Date().getHours(); } if (n.t === 'morning' ? h >= 12 : h < 16) return false; }
+  if (n.t) { const h = gardenParts().hh; if (n.t === 'morning' ? h >= 12 : h < 16) return false; }
   if (n.w) {
     let wx = null; try { wx = _gdWeather(); } catch (e) { wx = null; }
     const c = wx && wx.current ? wx.current : {}, code = Number(c.code);

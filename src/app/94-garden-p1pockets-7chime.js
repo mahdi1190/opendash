@@ -231,7 +231,7 @@ function _p1chVisit(t) {
   const who = typeof _gscFirst === 'function' ? _gscFirst(p1TheirFid()) : 'your friend', C = _p1chList().find(c => c.t.id === t.id), band = _p1chBand();
   const line = (C && C.notes.length ? `${who}’s chime, ${C.notes.length === 1 ? 'one thing' : C.notes.length + ' things'} on it. ` : `${who}’s chime, waiting for something to ring. `) + _P1CH_WIND_WORDS[band];
   const can = p1Live() && C && C.hoop && C.notes.length < P1CH.max, list = can ? p1PocketList(_p1chRings, 12) : [];
-  if (!list.length) { try { wdTalk({ name: `${who}’s chime`, art: _p1chArt(), lines: [line + (p1Live() || !C || !C.hoop ? '' : ' (Play together to thread one of your finds on.)')], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { p1Say(line); } return; }
+  if (!list.length) { try { wdTalk({ own: 1, name: `${who}’s chime`, art: _p1chArt(), lines: [line + (p1Live() || !C || !C.hoop ? '' : ' (Play together to thread one of your finds on.)')], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { p1Say(line); } return; }
   p1Choose({ name: `${who}’s chime`, art: _p1chArt(), line: line + ' Thread one of yours on, as a present?', verb: 'Thread', list,
     pick(c, T) { const enc = c.item.replace(':', '_'); try { _gdvDo('p1', { item: 'thread', x: t.cx, y: t.cy, p: enc }, c.item); } catch (e) { _p1Err('thread send', e); } T.p1row.remove(); T.say(`You thread ${p1ItemA(c.item)} on ${who}’s chime. ${_p1chNoteWords(c.item)}`, []); } });
 }
@@ -263,7 +263,7 @@ p1Feature({
     const E = p1NearestEdge(p1KindThings('chime'), px, py, P1CH.reach); if (!E) return; const t = E.t;   // (measured as Pick up is: its own use comes first)
     const visit = p1Visiting(), hoop = t.decor === 'chime-hoop';
     const words = !hoop ? 'Listen to the chimes' : visit ? (p1Live() ? 'Thread one of yours on' : 'Listen to their chime') : _p1chItems(t.id).length ? 'Thread something on' : 'Thread something on';
-    out.push({ key: 'p1:ch:' + t.id, src: 'p1:ch:' + t.id, act: 'p1-chime', words, x: E.x, y: E.y, promptY: t.y - 2.6, pri: .55, run: () => { if (hoop) _p1chThread(t); else { try { wdTalk({ name: 'The chimes', art: _p1chArt(), lines: [_P1CH_WIND_WORDS[_p1chBand()]], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { /* only words */ } } return true; } });
+    out.push({ key: 'p1:ch:' + t.id, src: 'p1:ch:' + t.id, act: 'p1-chime', words, x: E.x, y: E.y, promptY: t.y - 2.6, pri: .55, run: () => { if (hoop) _p1chThread(t); else { try { wdTalk({ own: 1, name: 'The chimes', art: _p1chArt(), lines: [_P1CH_WIND_WORDS[_p1chBand()]], actions: [], at: { x: t.x, y: t.y } }); } catch (e) { /* only words */ } } return true; } });
   },
   wire(o) {   // what hangs on each hoop (as notes), and the wind, so friends hear the same tune
     if (p1Visiting()) return;

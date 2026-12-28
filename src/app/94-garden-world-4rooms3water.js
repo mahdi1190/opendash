@@ -191,7 +191,7 @@ function _grbMake(R, S) {
   void S; void layer;
   return out.map(q => {
     const def = gardenBugDef(q.id);
-    return { key: q.key, id: q.id, v: q.v, hab: 'flower', def, x: q.x, y: q.y, ax: q.x, ay: q.y, tx: q.x, ty: q.y, state: 'rest', timer: 1 + Math.random() * 3, lift: def.rest === 'crawl' ? 0 : 8, face: 1, seed: Math.random() * 9, node: null };
+    return { key: q.key, id: q.id, v: q.v, hab: 'flower', def, x: q.x, y: q.y, ax: q.x, ay: q.y, tx: q.x, ty: q.y, state: 'rest', timer: 99, slot: null, lift: def.rest === 'crawl' ? 0 : 8, face: 1, seed: coRand('rbs|' + q.key) * 9, node: null };
   });
 }
 function _grbNode(b) {
@@ -200,30 +200,37 @@ function _grbNode(b) {
   b.node = g; b.liftEl = g.querySelector('.grb-lift'); b.inEl = g.querySelector('.grb-in');
   return g;
 }
+/** Where it goes next: by the clock both friends share (its own place and its turn), or, startled, away from here. */
 function _grbPick(b, far) {
-  const F = _grm.R.floor || GRM.floor;
+  const F = _grm.R.floor || GRM.floor, z = far ? 'f' + Math.floor(gardenSeconds()) : b.slot || 0;
   for (let i = 0; i < 8; i++) {
-    const a = Math.random() * 6.283, r = far ? 160 + Math.random() * 180 : 24 + Math.random() * 70, x = (far ? b.x : b.ax) + Math.cos(a) * r, y = (far ? b.y : b.ay) + Math.sin(a) * r * 0.6;
+    const a = coRand('rba|' + b.key, z + '.' + i) * 6.283, q = coRand('rbr|' + b.key, z + '.' + i), r = far ? 160 + q * 180 : 24 + q * 70, x = (far ? b.x : b.ax) + Math.cos(a) * r, y = (far ? b.y : b.ay) + Math.sin(a) * r * 0.6;
     if (x > F.x0 + 70 && x < F.x1 && y > 180 && y < F.y1) return { x, y };
   }
   return { x: b.ax, y: b.ay };
 }
+/** A new turn of the clock: off it goes to its next place (the same one, at the same moment, for a friend in the room). */
+function _grbWander(b) {
+  if (b.state === 'flee' || _grm.me && _grm.me.net === b) return; const c = coSlot('rb|' + b.key, b.def.rest === 'crawl' ? 6 : 9); if (b.slot === c.i) return; const first = b.slot == null; b.slot = c.i;
+  const q = _grbPick(b, false); b.tx = q.x; b.ty = q.y; if (first) { b.x = q.x; b.y = q.y; b.state = 'rest'; b.timer = 99; } else { b.state = 'fly'; b.timer = 6; }
+}
+function _grbFlee(b, q, told) { b.state = 'flee'; b.fleeT = 1.8; b.tx = q.x; b.ty = q.y; if (!told && coLinked()) coSet('rb.' + coFindKey(b.key), 1, { v: Math.round(q.x) + ',' + Math.round(q.y), ttl: 2 }); }
 function _grbFrame(dt) {
   if (window.GardenNativeRooms && GardenNativeRooms.current()) { GardenNativeRooms.bugs(dt); return; }
   const S = _grm.S, M = _grm.me; if (!S || !S.bugs) return;
   const motion = gardenMotionOn(), sneak = _grm.keys.has('shift') || !!M.net;
   for (const b of S.bugs) {
     if (!b.node) { _grm.bugL.appendChild(_grbNode(b)); }
-    const F = _grm.R.floor || GRM.floor; if (b.state === 'flee' && (b.tx < 0 || b.tx > 960 || b.ty > F.y1 + 40 || b.ty < 0 || b.needPick)) { const q = _grbPick(b, true); b.tx = q.x; b.ty = q.y; }   // (a miss sent it off in world cells)
+    const F = _grm.R.floor || GRM.floor; if (b.state === 'flee' && (b.tx < 0 || b.tx > 960 || b.ty > F.y1 + 40 || b.ty < 0 || b.needPick)) { const q = _grbPick(b, true); b.tx = q.x; b.ty = q.y; b.needPick = false; _grbFlee(b, q); }   // (a miss sent it off in world cells)
     if (motion) {
       const d = Math.hypot(b.x - M.x, (b.y - M.y) * 1.2), skit = GRW.cw * (0.9 + 0.38 * b.def.skit), r = M.moving && !sneak ? skit : sneak && M.moving ? skit * 0.42 : skit * 0.28;
-      if (b.state !== 'flee' && d < r && Math.random() < dt * (M.moving && !sneak ? 9 : 1.1 * b.def.skit / 3)) { b.state = 'flee'; b.fleeT = 1.6 + Math.random(); const q = _grbPick(b, true); b.tx = q.x; b.ty = q.y; }
-      b.timer -= dt;
+      if (b.state !== 'flee' && d < r && Math.random() < dt * (M.moving && !sneak ? 9 : 1.1 * b.def.skit / 3)) _grbFlee(b, _grbPick(b, true));
+      _grbWander(b); b.timer -= dt;
       const crawl = b.def.rest === 'crawl';
-      if (b.state === 'rest') { if (b.timer <= 0 && !(M.net === b)) { const q = _grbPick(b, false); b.tx = q.x; b.ty = q.y; b.state = 'fly'; b.timer = 3; } b.lift += ((crawl ? 0 : 8 + (b.def.rest === 'hover' ? 10 : 0)) - b.lift) * Math.min(1, dt * 5); }
+      if (b.state === 'rest') { b.lift += ((crawl ? 0 : 8 + (b.def.rest === 'hover' ? 10 : 0)) - b.lift) * Math.min(1, dt * 5); }
       else {
         const sp = b.state === 'flee' ? 260 : crawl ? 26 : 90, dx = b.tx - b.x, dy = b.ty - b.y, dist = Math.hypot(dx, dy);
-        if (dist < 6 || b.timer < -6) { b.state = 'rest'; b.timer = crawl ? 1 + Math.random() * 3 : 2.5 + Math.random() * 5; }
+        if (dist < 6 || b.timer < -6) { b.state = 'rest'; b.timer = 99; }
         else { b.x += dx / dist * sp * dt; b.y += dy / dist * sp * dt * 0.7; if (Math.abs(dx) > 1) b.face = dx > 0 ? 1 : -1; b.lift += ((crawl ? 0 : 26 + Math.sin(_grm.t * 5 + b.seed) * 5) - b.lift) * Math.min(1, dt * 4); }
         if (b.state === 'flee') { b.fleeT -= dt; if (b.fleeT <= 0) { b.state = 'fly'; b.timer = 3; } }
       }
@@ -264,7 +271,7 @@ function _grbTake(b) {
   const S = _grm.S, R = _grm.R; if (!S || !S.bugs) { _gwBugTaken(b); return; }
   S.bugs = S.bugs.filter(x => x !== b);
   _gwBugTaken(b);   // the bag, the book, the moment, the card, friends told
-  if (!S.won && !gpVisiting()) { S.won = true; _grmPay(R, R.gotLine || 'That is a good one.'); }
+  if (!S.won && _grmOurs()) { S.won = true; _grmPay(R, R.gotLine || 'That is a good one.'); }
   if (!S.bugs.length) _grmLater(R, S, () => _grmSay(R.goneLine, 7000), 6000);
 }
 /** Somebody here netted it. True: it was one of a room's. */

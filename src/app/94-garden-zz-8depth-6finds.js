@@ -70,14 +70,16 @@ if (typeof gardenKeepsakeSvg === 'function') {
 }
 /* ---------- paying ---------- */
 function _gdfG() { try { return _gdG(); } catch (e) { return null; } }
-function _gdfToday() { try { return _gdToday(); } catch (e) { return ''; } }
+function _gdfToday() { try { return gardenDay(); } catch (e) { return ''; } }
 /** A daily find at a place: once a day by its key, in any garden (the same key at home and at a friend's). Coins and xp. */
 function _gdfPayDay(key, c, x) {
   const g = _gdfG(); if (!g || !g.led) return false;
-  const k = 'dpf.' + _gdfToday() + '.' + key; if (g.led[k]) return false;
-  g.led[k] = { d: _gdfToday(), k: 'dp', c, x, n: 1 }; return true;
+  const k = coFindKey('dpf.' + _gdfToday() + '.' + key); if (_gdfTookToday(key)) return false; const own = g.led[k] ? k + '.v' : k; if (g.led[own]) return false;   // (.v: at a friend's, the same place once more)
+  g.led[own] = { d: _gdfToday(), k: 'dp', c, x, n: 1 }; coFind(k, null, { c, x }); return true;
 }
-function _gdfTookToday(key) { const g = _gdfG(); return !!(g && g.led && g.led['dpf.' + _gdfToday() + '.' + key]); }
+function _gdfTookToday(key) { const g = _gdfG(), k = coFindKey('dpf.' + _gdfToday() + '.' + key); return coFound(k, () => !!(g && g.led && g.led[k])); }
+coFindOn('dpf.', { today: (k) => k.startsWith('dpf.' + _gdfToday() + '.') && !k.endsWith('.v') });
+coFindOn('kp.', { not: 1, give(k, own, E) { let n = 0; for (const it of Object.keys(E.i)) { const id = it.startsWith('keep:') ? it.slice(5) : '', row = GDF_KEEP_ROW.get(id); if (!row || _gdfHas(id) || typeof gardenLifeFound !== 'function') continue; gardenLifeFound('k', id, { userAction: false }); n++; } return n > 0; }, quiet: 1 });   // (a keepsake found together is on both shelves)
 /** A keepsake's own payment the first time ever (kept by a seen mark: the ledger folds old lines away). */
 function _gdfPayOnce(id, c, x) {
   const g = _gdfG(); if (!g || !g.led || !g.seen) return false;
@@ -90,7 +92,7 @@ function _gdfKeep(id, o) {
   o = o || {};
   const row = GDF_KEEP_ROW.get(id); if (!row) return;
   const isNew = !_gdfHas(id), swim = _gdqSwimming();
-  if (isNew && typeof gardenLifeFound === 'function') gardenLifeFound('k', id, { userAction: !swim });
+  if (isNew && typeof gardenLifeFound === 'function') gardenLifeFound('k', id, { userAction: !swim }); coFind('kp.' + id + '.' + _gdfToday(), null, { i: { ['keep:' + id]: 1 } });
   if (swim || !isNew) try { if (typeof gardenCatchMoment === 'function') gardenCatchMoment('keep', id, { isNew, own: !swim }); } catch (e) { /* only a moment */ }
   if (isNew && o.pay) _gdfPayOnce(id, o.pay.c, o.pay.x);
   try { _gdSave(); } catch (e) { /* with the next change */ }

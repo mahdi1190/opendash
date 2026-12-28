@@ -16,7 +16,7 @@ const body = (k) => {
 };
 const harness = (k) => { k.tube([[-.2, .02, 0], [-.17, .2, .02], [0, .28, .03], [.17, .2, .02], [.2, .02, 0]], .03, '#5b3a28', { seg: 6 }); for (const s of [-1, 1]) k.ball(.035, '#c99a3f', { x: s * .2, y: .02 }); };
 const deck = (k) => { V.MODELS['ferry-raft'](k, {}); k.box(.42, .3, .34, '#85603f', { x: 0, y: .22, r: .015 }); k.box(.46, .035, .38, '#a27850', { x: 0, y: .52, r: .01 }); k.tube([[-.2, .56, .1], [0, .57, 0], [.18, .56, -.1]], .012, '#c4a872', { seg: 5 }); };
-const who = (seed, sp) => { try { return new Actor(V.folkSpec(sp, null, seed)); } catch (e) { return null; } };
+const who = (seed, sp) => { try { return new Actor(V.folkSpec(sp, null, seed), 'soon'); } catch (e) { return null; } };
 function make(kind) {
   const q = { kind, g: new THREE.Group(), yaw: null, roll: 0, gone: 0 }; if (/^ferry/.test(kind)) { const k = new Kit('ferry'); deck(k); const m = V.mesh(k); m.scale.setScalar(1.15); m.rotation.y = Math.PI / 2; q.g.add(m); q.man = who('ferryman', 'heron'); }
   else { const k = new Kit('carrier'), w = new Kit('carrierw'); body(k); wheels(w); const m = V.mesh(k); m.scale.setScalar(CS); q.g.add(m); q.w = V.mesh(w); q.w.scale.setScalar(CS); q.w.position.set(0, .4 * CS, -.25 * CS); q.g.add(q.w); q.pony = new V.Pet({ species: 'pony', name: 'carrier', size: 1.75 }); const h = new Kit('collar'); harness(h); q.h = V.mesh(h); q.h.scale.setScalar(1.15); q.g.add(q.h); q.man = who('carter', 'badger'); }
