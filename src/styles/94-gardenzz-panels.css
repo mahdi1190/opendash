@@ -1,18 +1,16 @@
-/* The pager (94-garden-0pager.js): arrows to the side, in the panels' wood. The rows are the height the pager works out, so a card fills its row and never pushes the arrows. */
+/* The pager (94-garden-0pager.js): arrows to the side. The rows are the height the pager works out, so a card fills its row and never pushes the arrows. */
 .gpg { display: flex; flex-direction: column; min-width: 0; }
 .gpg-page { display: grid; grid-auto-rows: var(--gpg-row, 150px); align-content: start; margin: 0 !important; }
 .gpg-page > * { min-width: 0; min-height: 0; height: 100%; box-sizing: border-box; overflow: hidden; }
 .gpg-bar { display: flex; align-items: center; justify-content: center; gap: 14px; height: 38px; margin-top: 8px; flex: none; }
 .gpg-bar[hidden] { display: none; }
-.gpg-mid { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 130px; color: #3a2f1c; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gpg-num { font-weight: 800; }
-.gpg-what { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: #5a4c34; }
-.gpg-arrow { display: grid; place-items: center; width: 64px; height: 38px; padding: 0; color: #fff8e1; background: linear-gradient(#7d5d3b, #6a4e30); border: 0; border-bottom: 3px solid #4d3720; border-radius: 10px; cursor: pointer; box-shadow: 0 1px 2px rgba(58, 42, 20, .3); transition: transform .08s, filter .1s; }
-.gpg-arrow svg { width: 22px; height: 22px; stroke-width: 3; }
-.gpg-arrow:hover { filter: brightness(1.12); }
-.gpg-arrow:active { transform: translateY(1px); border-bottom-width: 2px; }
-.gpg-arrow:focus-visible { outline: 3px solid #e6b13c; outline-offset: 2px; }
-.gpg-arrow.is-off { color: #8d8064; background: #e7dcc0; border-bottom-color: #d3c5a2; box-shadow: none; cursor: default; filter: none; transform: none; }
+.gpg-mid { display: flex; align-items: baseline; justify-content: center; gap: 8px; min-width: 130px; color: var(--gu-ink-2); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gpg-num { font-weight: 600; }
+.gpg-what { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; font-size: 13px; color: var(--gu-ink-2); }
+.gpg-arrow { display: grid; place-items: center; width: 44px; height: 34px; padding: 0; color: var(--gu-ink); background: var(--gu-wood); border: 0; border-radius: var(--gx-r-s); cursor: pointer; transition: background .12s; }
+.gpg-arrow:hover { background: var(--gu-wood-2); }
+.gpg-arrow svg { width: 18px; height: 18px; stroke-width: 2.2; }
+.gpg-arrow.is-off { color: var(--gu-ink-2); background: var(--gu-card); opacity: .5; cursor: default; }
 .gpg-none { margin: var(--space-3) 0; }
 .gpg-in-r > * { animation: gpg-r .16s ease-out both; }
 .gpg-in-l > * { animation: gpg-l .16s ease-out both; }
@@ -80,57 +78,8 @@
   .gcr-left .gpg-page.gcr-grid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); }
 }
 
-/* ---------- the colours. The owner: "the colours at the top of the UI are off so the text is hard to read."
-   A panel's parchment is the same in light and in dark, so the words on it have to be too: in dark, its tabs were dark ink on dark tabs (1.15:1).
-   Every value here was measured against what is behind it (4.5:1 or better). ---------- */
-.modal.gd-popup {
-  --bg: #fbf5e3; --bg-subtle: #f3e9d0; --bg-muted: #eadfc2; --bg-emphasis: #e0d2ad; --surface: #fffbef; --surface-raised: #fffbef;
-  --fg: #3a2f1c; --fg-muted: #5f5138; --fg-subtle: #665840; --fg-disabled: #766850; --fg-on-accent: #fff;
-  --border-subtle: #ecdfc2; --border: #e4d6b4; --border-strong: #cdbb90;
-  --accent: #3f6f2c; --accent-hover: #345d24; --accent-soft: #e6eed2; --accent-soft-2: #d6e3bb; --accent-ink: #2f541f;
-  --sw-green: #2f7f40; --sw-amber: #a06c0c; --sw-red: #c23338; --sw-blue: #0b6fc4; --sw-teal: #0e8476; --sw-violet: #7c3fb3; --sw-orange: #c9520d; --sw-pink: #b5327f; --sw-indigo: #4e4ec8; --sw-slate: #686c76;
-  --shadow-xs: 0 1px 2px rgba(58, 42, 20, .08); --shadow-sm: 0 1px 2px rgba(58, 42, 20, .14);
-  color-scheme: light;
-}
-.modal.gd-popup .modal-h { color: #fff8e1; background: linear-gradient(#7d5d3b, #6a4e30); }
-.modal.gd-popup .seg { background: #eadfc2; }
-.modal.gd-popup .seg button { color: #4f4230; }
-.modal.gd-popup .seg button:hover { color: #2a2112; background: rgba(255, 251, 239, .55); }
-.modal.gd-popup .seg button[aria-pressed="true"] { color: #2a2112; font-weight: 700; background: #fffbef; box-shadow: 0 1px 2px rgba(58, 42, 20, .3), inset 0 -2px 0 #6a4e30; }
-.modal.gd-popup .gd-chips .chip { color: #4a3d27; background: #fffbef; border-color: #d3c29a; }
-.modal.gd-popup .gd-chips .chip:hover { background: #f3e9d0; }
-.modal.gd-popup .gd-chips .chip-accent { color: #fff8e1; font-weight: 700; background: #6a4e30; border-color: #6a4e30; }
-.modal.gd-popup .gd-chips .chip-accent:hover { background: #6a4e30; }
-.modal.gd-popup .gd-almcard.is-unknown b { color: #5f5138; }
-.modal.gd-popup .btn:disabled, .modal.gd-popup .btn[aria-disabled="true"] { opacity: 1; color: #766850; background: #efe6d0; border-color: #dfd2b2; box-shadow: none; }
-.modal.gd-popup .btn:disabled svg, .modal.gd-popup .btn[aria-disabled="true"] svg { opacity: .7; }
-.modal.gd-popup .gd-rar-uncommon { color: #2c6a40; }
-.gd-deal-tag { background: #bf4a20; }
-.gd-tile-f { color: #6a5b40; }
-.gp-t em { color: #80550a; }
-.gld-buy { background: #55753a; border-color: #47632f; }
-.gld-buy:hover { background: #4b6a32; }
-.gld-buy.is-off { color: #665840; }
-.gld-chip { color: #665840; }
-.gcr-pill.is-on { background: #55753a; border-color: #47632f; }
-.gcr-blurb { color: #665840; }
-.gcr-card.is-miss .gcr-card-n, .gcr-need.is-no .gcr-need-n, .gcr-card.is-unknown { color: #665840; }
-.gcr-need.is-no .gcr-need-c { color: #a02f24; }
-html[data-theme="dark"] .gcr-card.is-miss .gcr-card-n, html[data-theme="dark"] .gcr-need.is-no .gcr-need-n, html[data-theme="dark"] .gcr-card.is-unknown { color: #c8bca2; }
-html[data-theme="dark"] .gcr-need.is-no .gcr-need-c { color: #ff9c8c; }
-html[data-theme="dark"] .gcr-need.is-no { background: #3a3226; border-color: #52462f; }
-html[data-theme="dark"] .gcr-pill.is-on { color: #fff; background: #55753a; border-color: #47632f; }
-html[data-theme="dark"] .gcr-blurb { color: #c8bca2; }
-html[data-theme="dark"] .gpg-mid, html[data-theme="dark"] .gpg-what { color: inherit; }
-/* the top bars over the world: nearly solid, so a bright wall or a floating sign behind them cannot get in the way of the words */
-.gd-hud, .gd-mlist, .gd-mleave, .gd-mmore { background: rgba(28, 37, 22, .93); }
-.gd-hud-sky { color: rgba(255, 248, 225, .9); }
-.gd-mbtn { font-size: 11px; }
-.gd-slot kbd { color: #fff8e1; text-shadow: 0 1px 1px rgba(0, 0, 0, .7); }
-
 /* ---------- a second pass, from looking at it ---------- */
 :is(.gd-popup-shop, .gd-popup-almanac, .gd-popup-catch, .gd-popup-nature, .gd-popup-play) .gd-popup-body.gd-body { gap: 0; }
-.modal.gd-popup .gd-body { --fg-muted: #5f5138; }
 .gd-tile-art { height: 52px; }
 .gd-tile-art svg { max-width: 52px; max-height: 52px; }
 .gd-tile .gd-price { margin-top: 1px; height: 28px; }
@@ -186,10 +135,7 @@ html[data-theme="dark"] .gpg-mid, html[data-theme="dark"] .gpg-what { color: inh
 .gpg-page.pf-l-pagegrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .gpg-page.pf-l-pagegrid > .chip { width: 100%; max-width: none; justify-content: flex-start; }
 /* (this file is named to come after 94-garden.css: "-" sorts before ".") */
-html[data-theme="dark"] .gcr .gpg-mid, html[data-theme="dark"] .gcr .gpg-what { color: #f0e6d0; }
-html[data-theme="dark"] .gcr .gpg-arrow.is-off { color: #a89c84; background: #3a3226; border-bottom-color: #2f2a20; }
 .modal.gd-popup .gcr-body.modal-b { scrollbar-gutter: auto; }
 .gd-alm-top { margin-bottom: 8px; }
 
-.modal.gd-popup .gd-rar-legendary, .modal.gd-popup .gd-rar.gvb-t-legendary { color: #75500a; }
 .gd-rar.gvb-t-lifetime { background: linear-gradient(90deg, #b8342a, #96590a, #2a7a44, #2a5fa8, #6a3aa8); }

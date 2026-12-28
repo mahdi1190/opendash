@@ -944,7 +944,7 @@ section 30's: `_gdNow()` is the host's on a visit. Only three things stay your o
 want the heavy scenes.
 
 **Scenes.** The host's page keeps where everybody is (`_usp.lead`): the scene, a count, the step, who is in it. A press carries the count it was made at,
-so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (E) and the scene waits 8 seconds (14 for a heavy one).
+so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (a click) and the scene waits 8 seconds (14 for a heavy one).
 Somebody who comes late lands on the line being read. A small choice is the first press's; a big one (it sets a flag or ends the scene) wants both, or
 ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
 everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
@@ -954,9 +954,9 @@ hands, searching, the camera and comparing are one thing done together: what one
 Filming, listening, breathing and steadying are in everybody's own hands; whoever is done first takes everyone on, with what they found.
 
 **The first day** (`-3first.js`). The host's goose is told four times a second (`bird`): the friend sees her, the same line at the top and the same dots,
-E at her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
+a click on her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
 
-**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
+**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with a click on them or
 by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
 yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.
 

@@ -10,7 +10,7 @@
  *   steps   a stone-lined stair down through the turf, a kerb of flat stones, a marker stone with a mark cut in it; shut: fallen rock
  * Each lies on its own ground: worn earth, a few stones, growth round its foot (rule 13). The hole itself stops the feet (its painted
  * foot, like any painted thing: the collision view and the audit see it); the threshold where you stand stays open. Walk into a mouth, or
- * press E at its prompt, and you go in. Nothing here runs at load. */
+ * click it, and you go in. Nothing here runs at load. */
 (function () {
   'use strict';
   const V = window.GardenPaintVale; if (!V) return;

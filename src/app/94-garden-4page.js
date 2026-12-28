@@ -26,7 +26,7 @@ const GARDEN_TABS = Object.freeze([['garden', 'Garden', 'sprout'], ['catch', 'Ba
 /* 2.23: what can be in your hand. The hand needs nothing else: it does what the thing in front of it needs. The rest are for when you want to choose (the hotbar, 94-garden-world-2hud.js). */
 const GARDEN_TOOLS_UI = Object.freeze(['hand', 'water', 'feed', 'trim', 'dig', 'seed', 'decorate']);
 let _gdpUpdateWrites = 0;
-const _gdp = { entry: '', root: null, svg: null, mode: '', tool: '', seed: '', decor: '', sel: '', hoverUid: '', hoverSprite: null, cur: null,
+const _gdp = { entry: '', root: null, svg: null, mode: '', tool: '', seed: '', decor: '', sel: '', cur: null,
   press: null, sweep: null, carry: null, keyBound: false, burstT: 0, wasVisible: false };
 
 function _gdpTab(v) { const m = /^garden:([a-z]+)$/.exec(String(v || '')); const t = m ? m[1] : 'garden'; return GARDEN_TABS.some(x => x[0] === t) ? t : 'garden'; }
@@ -280,10 +280,9 @@ function _gdpGardenTab(body, m) {
   const game = _gdpEl('div', 'gd-game'); body.appendChild(game);
   const stage = _gdpEl('div', 'gd-stagebox');
   stage.tabIndex = 0;
-  stage.setAttribute('aria-label', (m.visit ? m.visit.name + "'s garden" : 'Your garden') + '. Click a spot or use W A S D to walk. Numbers pick a tool, Space does what is in front of you.');
+  stage.setAttribute('aria-label', (m.visit ? m.visit.name + "'s garden" : 'Your garden') + '. Walk with W A S D. Click things to use them, or press Enter for the nearest; Tab goes from one to the next. Numbers pick a tool.');
   stage.setAttribute('role', 'application');
   stage.appendChild(_gdpEl('div', 'gd-stage'));
-  stage.appendChild(_gdpEl('div', 'gd-status'));
   game.appendChild(stage);
   _gdp.svg = null;
   _gdpPaintStage(m);
@@ -391,91 +390,18 @@ function _gdpPaintSel(m) {
   void m;
 }
 /** One thing under the pointer lights up (a plant, a decoration, a building); null clears it. */
-function _gdpHighlight(node) {
-  if (_gdp.hl === node) return;
-  if (_gdp.hl && _gdp.hl.classList) _gdp.hl.classList.remove('gd-hl');
-  _gdp.hl = node || null;
-  if (node && node.classList) node.classList.add('gd-hl');
-}
-/**
- * What a click here would do, worked out once and used by the cursor, the highlight and the label:
- * {cur (the cursor), node (lights up), uid (for the hover card), label, spot (a cell to ring)}. cur 'no' is the X: it won't work, and you can tell before you click.
- */
-function _gdpIntent(ev, m, it, cell) {
-  const tool = _gdpTool(), k = gardenWorldPick(it, cell, ev, m);
-  const nodeOf = (u) => (u ? _gdp.svg.querySelector(`.gd-it[data-uid="${CSS.escape(u)}"]`) : null);
-  _gw.hoverBug = k.kind === 'bug' ? k.bug.key : '';
-  switch (k.kind) {
-    case 'prop': return { cur: 'door', node: _gdp.svg.querySelector(`.gd-prop[data-prop="${k.prop.id}"]`), label: k.prop.name };
-    case 'bug': return { cur: 'net', label: k.bug.def.name };
-    case 'sprite': return { cur: k.sprite.cursor || 'hand', label: k.sprite.label || '', sprite: k.sprite };
-    case 'water': return { cur: 'rod' };
-    case 'land': { const a = gardenArea(k.land); if (a.solid) return { cur: 'no', label: '' }; if (m.visit && !m.visit.live) return { cur: 'no', label: a.name }; const li = a.buy ? gardenLandInfo(a.id, m) : null; if (li && li.lvOk && li.reach && li.keyOk) return { cur: 'buy', label: `${a.name} · ${_gdpNum(a.buy)}` }; return { cur: 'no', label: li && li.lvOk && !li.keyOk ? `${a.name} · needs a key` : `${a.name} · Lv ${a.lv}` }; }
-    case 'spot': return { cur: 'trowel', spot: k.cell };
-    case 'decor': return { cur: m.visit && tool === 'dig' && !gardenVisitMay('take', k.decor) ? 'no' : tool === 'hand' ? 'hand' : tool === 'dig' ? 'spade' : 'no', node: nodeOf(k.decor.uid), label: m.visit && k.decor.by ? k.decor.def.name + ' · ' + _gllByLine('d', k.decor.by) : k.decor.def.name };
-    case 'plant': {
-      const p = k.plant, uid = p.uid, dry = p.def.thirst && !m.rain.now;
-      if (p.def.special === 'heart') return { cur: 'hand', node: nodeOf(uid), uid };
-      if (m.visit) return { cur: gardenVisitCursor(p, tool), node: nodeOf(uid), uid };   // the same pictures, for what your level reaches
-      const cur = tool === 'water' ? (dry ? 'can' : 'no') : tool === 'feed' ? (gardenHas('fertiliser') > 0 ? 'feed' : 'no') : tool === 'trim' ? (p.stage >= 3 ? 'shears' : 'no') : tool === 'dig' ? 'spade'
-        : p.ripe ? 'hand' : p.thirsty && dry ? 'can' : p.overgrown && p.stage >= 3 ? 'shears' : 'hand';
-      return { cur, node: nodeOf(uid), uid };
-    }
-    case 'ground': { const c = k.cell; return { cur: gardenWalkable(c.x, c.y) && !gardenReachable(c.x, c.y) ? 'no' : 'walk' }; }
-    default: return { cur: '' };
-  }
-}
+/** The square and the shadow of what you are placing (the old ways of planting and decorating). Everything else under the pointer: 94-garden-zz-7touch.js. */
 function _gdpHover(ev) {
-  _gdp.hoverSprite = null;
-  if (!_gdp.svg) return;
-  const box = _gdp.root && _gdp.root.querySelector('.gd-stagebox'), status = _gdp.root && _gdp.root.querySelector('.gd-status');
-  if (!box) return;
-  const onWorld = _gdpStageContains(ev.target);
-  // fishing locks you in and a pop-up is on top of the garden: nothing under the pointer lights up. Nor does the world under the hotbar or the HUD
-  if (_gdpPopOpen() || !onWorld || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) { _gdpHighlight(null); _gdpGhostClear(); gardenHoverCardHide(); gameCursor(box, ''); box.dataset.hover = ''; if (status) status.hidden = true; return; }
-  const m = gardenHere(), cell = _gdpCellOf(ev), it = _gdpPickItem(ev, cell), tool = _gdpTool(), mode = _gdpMode();
-  if (_gdp.carry) return;
+  const box = _gdp.root && _gdp.root.querySelector('.gd-stagebox'); if (!_gdp.svg || !box || _gdp.carry) return;
+  if (_gdpPopOpen() || !_gdpStageContains(ev.target) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) { _gdpGhostClear(); gameCursor(box, ''); return; }
+  const m = gardenHere(), cell = _gdpCellOf(ev), tool = _gdpTool(), mode = _gdpMode();
   const placing = _gdp.moving ? (gardenPlacementItem(m, _gdp.moving.kind, _gdp.moving.uid) || {}).def
     : mode === 'decorate' && _gdp.decor ? gardenDecor(_gdp.decor) : tool === 'seed' && _gdp.seed ? gardenPlant(_gdp.seed) : null;
-  if (placing) {
-    // placing: the ghost shows where it will go, green or red, and the cursor says the same
-    const kind = _gdp.moving ? _gdp.moving.kind : mode === 'decorate' ? 'decor' : 'plant';
-    if (cell) _gdpGhost(m, placing, kind, cell.x, cell.y, _gdp.moving && _gdp.moving.uid); else _gdpGhostClear();
-    const why = cell ? _gdPlaceOk(m, placing, cell.x, cell.y, kind, _gdp.moving && _gdp.moving.uid) : 'x';
-    gameCursor(box, why ? 'no' : kind === 'decor' ? 'grab' : 'trowel');
-    _gdpHighlight(null); gardenHoverCardHide(); if (status) status.hidden = true;
-    return;
-  }
-  // a pet under the pointer: a click pats it (97-pets-7roam.js takes the click)
-  const petVisual = gardenWorldVisualPick(ev);
-  if (ev.target.closest && ev.target.closest('.ptw') || petVisual && petVisual.node && petVisual.node.closest('.ptw')) { gameCursor(box, 'hand'); box.dataset.hover = ''; _gdpHighlight(null); gardenHoverCardHide(); if (status) status.hidden = true; return; }
-  const I = _gdpIntent(ev, m, it, cell);
-  _gdp.hoverSprite = I.sprite || null;
-  gameCursor(box, I.cur);
-  box.dataset.hover = I.cur === 'door' ? 'prop' : '';
-  _gdpHighlight(I.node || null);
-  _gdp.hoverUid = I.uid || '';
-  if (I.spot) gardenSpotMark(I.spot); else if (_gh.bubble == null) gardenSpotMark(null);
-  { const pu = I.uid && gardenPlantById(m, I.uid) && !_gh.bubble ? I.uid : ''; gardenHoverCard(ev, m, pu); }   // (the bubble already says what it is)
-  if (status) {
-    if (I.label && ev.pointerType !== 'touch') {
-      status.textContent = I.label; status.hidden = false;
-      const r = box.getBoundingClientRect();
-      status.style.transform = `translate(${Math.round(Math.min(r.width - 170, ev.clientX - r.left + 16))}px, ${Math.round(Math.max(4, ev.clientY - r.top - 34))}px)`;
-    } else status.hidden = true;
-  }
-}
-/** A retained handle can change or disappear without another pointer move. */
-function _gdpSpriteHintChanged(S, removed) {
-  if (!S || _gdp.hoverSprite !== S) return;
-  const box = _gdp.root && _gdp.root.querySelector('.gd-stagebox'), status = box && box.querySelector('.gd-status');
-  if (removed || !S.node || !S.node.isConnected || S._off || _gdpPopOpen()) {
-    _gdp.hoverSprite = null;
-    if (status) status.hidden = true;
-    if (box) { box.dataset.hover = ''; gameCursor(box, ''); }
-    return;
-  }
-  if (status && !status.hidden && status.textContent !== (S.label || '')) { status.textContent = S.label || ''; if (!S.label) status.hidden = true; }
+  if (!placing) return;
+  const kind = _gdp.moving ? _gdp.moving.kind : mode === 'decorate' ? 'decor' : 'plant';
+  if (cell) _gdpGhost(m, placing, kind, cell.x, cell.y, _gdp.moving && _gdp.moving.uid); else _gdpGhostClear();
+  const why = cell ? _gdPlaceOk(m, placing, cell.x, cell.y, kind, _gdp.moving && _gdp.moving.uid) : 'x';
+  gameCursor(box, why ? 'no' : kind === 'decor' ? 'grab' : 'trowel');
 }
 function _gdpGhost(m, def, kind, x, y, ignore) {
   const gh = _gdp.svg && _gdp.svg.querySelector('.gd-ghost'); if (!gh) return;
@@ -542,27 +468,22 @@ function _gdpDecorationPainted(m) {
 /* ---------- pointer: click, sweep, drag ---------- */
 function _gdpBindStage(box) {
   box.addEventListener('pointermove', (ev) => {
-    let pr = _gdp.press;
+    if (gardenTouchMove(ev)) return; let pr = _gdp.press;
     // the button came up where we could not see it (outside the window, another window): the press is over, whatever it was doing
     if (pr && ev.pointerType === 'mouse' && ev.buttons === 0) { _gdpDragCancel(pr); _gdp.press = null; pr = null; if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); if (_gdp.sweep) _gdpSweepEnd(); }
     // a click may wobble a little (a mouse, a trackpad): only more than a few pixels is a drag. A press that wobbled 5 pixels used to be thrown away.
     if (pr && (Math.abs(ev.clientX - pr.x0) > 9 || Math.abs(ev.clientY - pr.y0) > 9)) pr.moved = true;
     if (pr && pr.hold) { if (typeof gardenHoldMove === 'function') gardenHoldMove(ev); return; }   // holding the button on the ground: you keep walking to the pointer
     if (pr && pr.moved) { _gdpDragMove(ev); return; }
-    _gdpHover(ev);
+    if (gardenTouchOff()) _gdpHover(ev);
   });
-  box.addEventListener('pointerleave', () => { if (_gdp.press) return; if (typeof _gw !== 'undefined') _gw.hoverBug = ''; box.dataset.hover = ''; gameCursor(box, ''); gardenHoverCardHide(); _gdpGhostClear(); const st = _gdp.root && _gdp.root.querySelector('.gd-status'); if (st) st.hidden = true; });
-  box.addEventListener('pointerleave', () => { _gdpSpriteHintChanged(_gdp.hoverSprite, true); _gdp.hoverSprite = null; _gdpHighlight(null); });
-  // right-click a plant or a decoration: its bubble, right there
+  box.addEventListener('pointerleave', () => { if (_gdp.press) return; _gw.hoverBug = ''; gameCursor(box, ''); gardenHoverCardHide(); _gdpGhostClear(); });
+  // right click: the list of everything a thing offers
   box.addEventListener('contextmenu', (ev) => {
     if (!_gdp.svg || !_gdpStageContains(ev.target) || _gdpPopOpen() || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return;
-    const m = gardenHere(), cell = _gdpCellOf(ev), it = _gdpPickItem(ev, cell);
     ev.preventDefault();
     if (_gdpMode() === 'decorate' || _gdp.moving || _gdpTool() === 'seed') { _gdpEsc(); return; }   // in games a right click puts down what you carry
-    const p = it && it.kind === 'plant' ? gardenPlantById(m, it.uid) : cell ? _gdpPlantAtCell(m, cell) : null;
-    if (p) { _gdp.sel = p.uid; _gdpPaintSel(m); gardenPlantBubble(p, m); return; }
-    const d = it && it.kind === 'decor' ? gardenDecorById(m, it.uid) : null;   // paths too: this is how you lift one with your hand free
-    if (d) { _gdp.sel = d.uid; _gdpPaintSel(m); gardenDecorBubble(d, m); }
+    gardenTouchMenu(ev.clientX, ev.clientY);
   });
   // two fingers zoom (a pinch), one finger is a click
   const touches = new Map();
@@ -570,23 +491,20 @@ function _gdpBindStage(box) {
   box.addEventListener('pointerdown', (ev) => {
     if (ev.pointerType === 'touch' && _gdp.svg && _gdpStageContains(ev.target)) {
       touches.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-      if (touches.size === 2) { const [a, b] = [...touches.values()]; _gdp.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; _gdpDragCancel(_gdp.press); _gdp.press = null; _gdp.sweep = null; return; }
+      if (touches.size === 2) { const [a, b] = [...touches.values()]; _gdp.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) }; gardenTouchDrop(); _gdpDragCancel(_gdp.press); _gdp.press = null; _gdp.sweep = null; return; }
     }
     if (_gdp.pinch || ev.button !== 0 || !_gdp.svg || !_gdpStageContains(ev.target)) return;
     if (gardenUiSwallow(ev.clientX, ev.clientY)) { _gdp.press = null; return; }   // (a card that just went from here: the press was for its button)
+    if (gardenTouchDown(ev)) { _gdp.press = null; try { box.setPointerCapture(ev.pointerId); } catch (e) { /* fine */ } return; }
     const cell = _gdpCellOf(ev), it = _gdpPickItem(ev, cell);
     _gdp.press = { x0: ev.clientX, y0: ev.clientY, it, cell, moved: false, id: ev.pointerId };
     const mode = _gdpMode(), tool = _gdpTool();
     if (_gh.bubble) gardenBubbleClose();
     gardenSpotMark(null);
-    // a press only arms a sweep: dragging across a row waters (or plants) them all with one Undo; a plain click walks up and does the one
-    if (mode === 'tend' && !_gdp.moving && (tool === 'water' || tool === 'seed')) _gdp.sweep = { done: new Set(), n: 0, undo0: _gd.undo.length, tool, last: '' };
-    else if (mode === 'tend' && !_gdp.moving && tool === 'hand' && !(typeof _gwFishBusy === 'function' && _gwFishBusy())) {
-      const m0 = gardenHere(), pp = it && it.kind === 'plant' ? gardenPlantById(m0, it.uid) : (cell ? _gdpPlantAtCell(m0, cell) : null);
-      if (pp && pp.thirsty && !pp.ripe && pp.def.thirst && !m0.rain.now) _gdp.sweep = { done: new Set(), n: 0, undo0: _gd.undo.length, tool: 'water', last: '' };
-    }
-    // pressing bare ground: you start walking there at once, and keep walking to the pointer for as long as the button is down
-    if (!_gdp.sweep && !_gdp.moving && mode !== 'decorate' && tool !== 'seed' && !_gdpPopOpen() && typeof gardenHoldStart === 'function' && typeof gardenWorldPick === 'function' && !(typeof gardenB2Holding === 'function' && gardenB2Holding())) {
+    // a press only arms a sweep: dragging across a row plants them all with one Undo; a plain click walks up and does the one
+    if (mode === 'tend' && !_gdp.moving && tool === 'seed') _gdp.sweep = { done: new Set(), n: 0, undo0: _gd.undo.length, tool, last: '' };
+    // a finger on bare ground: you start walking there at once, and keep walking to it for as long as it is down
+    if (ev.pointerType === 'touch' && !_gdp.sweep && !_gdp.moving && mode !== 'decorate' && tool !== 'seed' && !_gdpPopOpen() && typeof gardenHoldStart === 'function' && typeof gardenWorldPick === 'function' && !(typeof gardenB2Holding === 'function' && gardenB2Holding())) {
       const k = gardenWorldPick(it, cell, ev, gardenHere());
       if (k.kind === 'ground' && gardenHoldStart(ev)) _gdp.press.hold = true;
     }
@@ -601,7 +519,7 @@ function _gdpBindStage(box) {
   box.addEventListener('pointerup', pinchEnd);
   box.addEventListener('pointercancel', pinchEnd);
   box.addEventListener('pointerup', (ev) => {
-    const pr = _gdp.press; _gdp.press = null;
+    if (gardenTouchUp(ev)) return; const pr = _gdp.press; _gdp.press = null;
     try { box.releasePointerCapture(ev.pointerId); } catch (e) { /* fine */ }
     if (!pr) return;
     if (pr.hold) { if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); return; }   // the press already walked you there
@@ -609,7 +527,7 @@ function _gdpBindStage(box) {
     if (pr.moved && pr.drag) { _gdpDragDrop(ev, pr); return; }
     if (!pr.moved) _gdpClick(pr.it, pr.cell, ev);
   });
-  box.addEventListener('pointercancel', () => { _gdpDragCancel(_gdp.press); _gdp.press = null; if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); if (_gdp.sweep) _gdpSweepEnd(); _gdpGhostClear(); });
+  box.addEventListener('pointercancel', () => { gardenTouchDrop(); _gdpDragCancel(_gdp.press); _gdp.press = null; if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); if (_gdp.sweep) _gdpSweepEnd(); _gdpGhostClear(); });
   box.addEventListener('lostpointercapture', () => { if (_gdp.press) { _gdpDragCancel(_gdp.press); _gdp.press = null; if (_gdp.sweep) _gdpSweepEnd(); } if (typeof gardenHoldEnd === 'function') gardenHoldEnd(); });
   box.addEventListener('keydown', (ev) => { if (ev.target !== box && ev.target && ev.target.closest && ev.target.closest('button, a, input, select, textarea') && (ev.key === ' ' || ev.key === 'Enter')) return; _gdpKey(ev); });
   box.addEventListener('focus', () => { if (!_gdp.cur) _gdp.cur = { x: GARDEN_WORLD.start.x, y: GARDEN_WORLD.start.y, kb: false }; });
@@ -700,22 +618,14 @@ function _gdpSmartPlant(p, m) {
   gardenPlantBubble(p, m);
 }
 function _gdpPlantAtCell(m, cell) { const c = m.occ.get(cell.x + ',' + cell.y); return c && c.plant ? gardenPlantById(m, c.plant) : null; }
-/** The watering can or a seed dragged across the beds: each plant (or cell) once, one Undo for the whole sweep. */
+/** A seed dragged across the beds: each cell once, one Undo for the whole sweep. */
 function _gdpSweepAt(ev) {
   const sw = _gdp.sweep; if (!sw) return;
-  const m = gardenHere(), cell = _gdpCellOf(ev); if (!cell) return;
-  if (sw.tool === 'water') {
-    const it = _gdpItemOf(ev), p = it && it.kind === 'plant' ? gardenPlantById(m, it.uid) : _gdpPlantAtCell(m, cell);
-    if (!p || sw.done.has(p.uid)) return;
-    sw.done.add(p.uid);
-    const r = gardenWater(p.uid, { quiet: true });
-    if (r.ok) { sw.n++; _gdpSplash(p); } else gameDenyOf(r, _ghNodeOf(p.uid), { silent: true, at: { x: ev.clientX, y: ev.clientY }, kind: /can is empty/i.test(r.msg) ? 'water' : 'tool' });
-  } else {
-    const k = cell.x + ',' + cell.y; if (sw.done.has(k) || !_gdp.seed) return;
-    sw.done.add(k);
-    const r = gardenPlantAt(_gdp.seed, cell.x, cell.y, { quiet: true });
-    if (r.ok) sw.n++; else gameDenyOf(r, null, { silent: true, at: { x: ev.clientX, y: ev.clientY } });
-  }
+  const cell = _gdpCellOf(ev); if (!cell) return;
+  const k = cell.x + ',' + cell.y; if (sw.done.has(k) || !_gdp.seed) return;
+  sw.done.add(k);
+  const r = gardenPlantAt(_gdp.seed, cell.x, cell.y, { quiet: true });
+  if (r.ok) sw.n++; else gameDenyOf(r, null, { silent: true, at: { x: ev.clientX, y: ev.clientY } });
 }
 function _gdpSweepEnd() {
   const sw = _gdp.sweep; _gdp.sweep = null;
@@ -724,7 +634,7 @@ function _gdpSweepEnd() {
   // fold the sweep's steps into one Undo (the pill by the hotbar)
   const steps = _gd.undo.splice(sw.undo0);
   const mark = []; for (const u of steps) mark.push(...u.mark);
-  _gdPushUndo(sw.tool === 'water' ? `watering ${sw.n} plant${sw.n === 1 ? '' : 's'}` : `planting ${sw.n} seed${sw.n === 1 ? '' : 's'}`, mark);
+  _gdPushUndo(`planting ${sw.n} seed${sw.n === 1 ? '' : 's'}`, mark);
   if (sw.tool === 'seed' && gardenHas('seed:' + _gdp.seed) < 1) { _gdp.seed = ''; _gdpPickTool('hand'); }
   _gdpRefreshChromeSoon();
 }
@@ -823,7 +733,7 @@ function _gdpKey(ev) {
   if (ev.key === 'Enter') { if (typeof gardenWorldCovered === 'function' && gardenWorldCovered()) return; ev.preventDefault(); gardenWorldInteract(); return; }   // (a panel over the world: Enter is its focused button's)
   if (/^[1-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey) { if (gardenSlotKey(Number(ev.key))) ev.preventDefault(); return; }
   const k = ev.key.toLowerCase();
-  if (k === 'b' && !ev.ctrlKey && !ev.metaKey) { gardenSlotPick('bag'); ev.preventDefault(); return; }
+  if (k === 'b' && !ev.ctrlKey && !ev.metaKey) { if (!ev.repeat) gardenBuildGo(); ev.preventDefault(); return; }
   if (k === 'w' && ev.shiftKey && !ev.ctrlKey && !ev.metaKey) { _gdpAct(gardenWaterAll()); ev.preventDefault(); return; }   // W alone walks, Shift+W waters it all
   if (k === 'h' && !ev.ctrlKey && !ev.metaKey) { _gdpAct(gardenHarvestAll()); ev.preventDefault(); return; }
   if (ev.key === 'Delete' && mode !== 'decorate' && _gdp.sel) { const sp = gardenPlantById(m, _gdp.sel); if (sp && sp.def.special !== 'heart') { _gdpAct(gardenDig(sp.uid)); _gdp.sel = ''; ev.preventDefault(); return; } }
@@ -833,7 +743,7 @@ function _gdpKey(ev) {
     if (k === 's' && d) { _gdpAct(gardenStyleDecor(d.uid), true); ev.preventDefault(); return; }
     if ((ev.key === 'Delete' || ev.key === 'Backspace') && d) { _gdpAct(gardenRemoveDecor(d.uid)); _gdp.sel = ''; ev.preventDefault(); return; }
   }
-  if (ev.key === 'Escape' && _gdpEsc()) { ev.preventDefault(); ev.stopPropagation(); }
+  if (ev.key === 'Escape') { if (!_gdpEsc() && !ev.repeat) gardenMenuEsc(); ev.preventDefault(); ev.stopPropagation(); }   // (nothing to put down or close: the menu)
 }
 /** Esc or a right click: put down whatever you are holding. True when there was something. */
 function _gdpEsc() {

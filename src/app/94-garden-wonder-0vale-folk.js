@@ -668,19 +668,19 @@ function _vfrSendOver(V, row, at, m, what) {
 }
 /* ---------- the prompt and talking ---------- */
 function gardenFolkActRows(px, py) {
-  if (!_vfr.on && typeof _gll !== 'undefined' && _gll.role === 'visit') { const out = []; for (const V of _vfg.V.values()) if (V.S && Math.hypot(V.x - px, (V.y - py) * 1.3) <= 2 && !(typeof gardenGameFolkBusy === 'function' && gardenGameFolkBusy(V.id))) out.push({ key: 'folk:' + V.id, act: 'talk', folk: V.id, words: 'Talk to ' + V.row.name.replace(/^The /, 'the '), name: V.row.name, x: V.x, y: V.y, promptY: V.y - 2.2, pri: 0.9 }); return out; }
+  if (!_vfr.on && typeof _gll !== 'undefined' && _gll.role === 'visit') { const out = []; for (const V of _vfg.V.values()) if (V.S && Math.hypot(V.x - px, (V.y - py) * .8) <= 2.6 && !(typeof gardenGameFolkBusy === 'function' && gardenGameFolkBusy(V.id))) out.push({ key: 'folk:' + V.id, act: 'talk', folk: V.id, words: 'Talk to ' + V.row.name.replace(/^The /, 'the '), name: V.row.name, x: V.x, y: V.y, promptY: V.y - 2.2, pri: 0.9 }); return out; }
   if (!_vfr.on || !_vfr.list) return [];
   const out = [];
   for (const V of _vfr.list) {
     if (V.inside) {
       // at home, indoors: knock at their door
       const H = _vfr.homes.get(V.id); if (!H || H.kind === 'road' || V.entry && V.entry.offmap) continue;
-      const d = _vfr.ctx && _vfr.ctx.door(H); if (!d || gardenDoorDist(d.x, d.y, px, py) > 1.6) continue;
+      const d = _vfr.ctx && _vfr.ctx.door(H); if (!d || gardenDoorDist(d.x, d.y, px, py) > 2.4) continue;
       out.push({ key: 'folk-knock:' + V.id, act: 'talk', folk: V.id, knock: 1, words: H.kind === 'postbox' ? '' : `Knock on ${V.row.name.replace(/^The /, 'the ')}’s door`, name: V.row.name, x: d.x, y: gardenDoorAt(d.x, d.y, py), pri: 0.6 });
       continue;
     }
     if (!V.S || (V.drive && V.drive.noTalk)) continue;   // (folk3: someone running a race or hiding is not stopped for a chat)
-    if (Math.hypot(V.x - px, (V.y - py) * 1.3) > 2.2) continue;
+    if (Math.hypot(V.x - px, (V.y - py) * .8) > 2.6) continue;
     out.push({ key: 'folk:' + V.id, act: 'talk', folk: V.id, words: 'Talk to ' + V.row.name.replace(/^The /, 'the '), name: V.row.name, x: V.x, y: V.y, promptY: V.y - ((typeof gardenCastTop === 'function' ? gardenCastTop(V.row.cast) : 50) * (typeof GARDEN_ACTOR_SCALE === 'number' ? GARDEN_ACTOR_SCALE : 0.6) + (V.S ? V.S.lift || 0 : 0) + 10) / GARDEN_WORLD.cellH, pri: 0.9 });   // (the prompt over their head, not on it)
   }
   return out.filter(r => r.words);

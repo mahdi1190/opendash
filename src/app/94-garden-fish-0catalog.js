@@ -1277,7 +1277,7 @@ function gardenCatchNeedsRows(def) {
   if (lv > 1) add('level', 'Level', 'From garden level ' + lv + '.');
   if (bug) {
     if (n.net) add('net', 'Net', 'You need ' + _gfNetWords(n.net) + '.');
-    add('fight', 'How', def.skit >= 4 ? `Very jumpy. Hold ${gardenCreepKey()} to creep up, and swing from as far as you can.` : def.skit === 3 ? `A bit jumpy. Hold ${gardenCreepKey()} to creep up on it.` : 'Easy. Walk up slowly and swing.');
+    add('fight', 'How', def.skit >= 4 ? `Very jumpy. Crouch with Ctrl or C to creep up, and swing from as far as you can.` : def.skit === 3 ? `A bit jumpy. Crouch with Ctrl or C to creep up on it.` : 'Easy. Walk up slowly and swing.');
     return rows;
   }
   if (n.rod) add('rod', 'Rod', 'You need ' + _gfRodWords(n.rod) + '.');

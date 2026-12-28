@@ -3,7 +3,7 @@
    winter's bonfire when it comes: by kind), E "Sit by the fire"; or on open grass or sand with room, E "Light a campfire": a ring of
    stones, crossed logs, flames, an ash circle on trodden grass, log seats round the back and sides (the front stays open to you) and a
    little log pile. A few of the folk who are up wander over and sit too.
-   First the marshmallows: E holds yours over the fire, E again takes it out (pale, golden, toasty, burnt: Pip always burns his). Then
+   First the marshmallows: a click holds yours over the fire, a click again takes it out (pale, golden, toasty, burnt: Pip always burns his). Then
    stories, a turn each (you, friends, then the folk): a light tale you have heard told again (P3_FIRESIDE), or "Make one up" from three
    picture cards of things you really did (a fish you caught, a fox you saw, the rain the other day: P3_MAKE), or one of the folk's own
    (P3_TALES; a few point the way to a kind of place). The smoke throws shadow pictures that act it out while the lines come in the talk
@@ -229,7 +229,7 @@ p3On('rows', (px, py) => {
   if (!_p3aGround(px, py)) return [];
   if (gardenPlayThings().some(t => !t.layer && Math.hypot(t.x - px, t.y - py) < 6)) return [];   // (3.1: a fairground, a green, a playground is not open country)
   const site = _p3aSiteNear(px, py); if (!site) return [];
-  if (typeof _gdigElse === 'function' && _gdigElse()) return [];   // (net, rod or basket in hand: E is theirs)
+  if (typeof _gdigElse === 'function' && _gdigElse()) return [];   // (net, rod or basket in hand: a click is theirs)
   return [{ key: 'p3a-light', act: 'p3', src: 'p3a:light', run: () => _p3aLight(site), words: P3_FIRE_SAY.light, x: px, y: py, promptY: py - 2.4, pri: -0.4 }];   // (it can be lit anywhere: whatever stands here comes first)
 });
 /** Light a campfire on open ground (one at a time: a new one is lit where you are and the old goes out), and sit by it. */
@@ -497,8 +497,8 @@ function _p3aMakeUp(T, done) {
   }
   go.parentNode.insertBefore(box, go);
 }
-/* ---------- your move at the fire, whichever way you press it: the prompt's E when you stand, or, sat on your log (where E would stand
-   you up and the prompt rests), the little button above the toolbar and E for it ---------- */
+/* ---------- your move at the fire, whichever way you press it: a click on it when you stand, or, sat on your log (where that would stand
+   you up), the little button above the toolbar ---------- */
 function _p3aMmPress(R, p, px, py) {
   const F = R.F; if (!F || !p || p.mm) return;
   if (_p3a.mm && _p3a.mm.t0) { const out = _p3aMmOut(); if (out) { p.mm = out; p.n = _p3aN(p); R.dirty = true; } }
@@ -528,14 +528,14 @@ function _p3aActNow() {
   return null;
 }
 function _p3aActSync() { const A = _p3aActNow(); _p3aBar(A); }
-/** The button above the toolbar (redrawn only when its words change), and E for it while it shows and no talk card is open. */
+/** The button above the toolbar (redrawn only when its words change), and a click anywhere while it shows and no talk card is open. */
 function _p3aBar(A) {
   _p3a.act = A || null;
   const box = typeof _ghBox === 'function' ? _ghBox() : null;
   if (!A || !box) { if (_p3a.bar) { _p3a.bar.remove(); _p3a.bar = null; } return; }
   let b = _p3a.bar;
   if (!b || !b.isConnected) { b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-primary p3a-actbar'; b.addEventListener('pointerdown', (ev) => ev.stopPropagation()); b.onclick = (ev) => { ev.stopPropagation(); if (_p3a.act) _p3a.act.run(); }; box.appendChild(b); _p3a.bar = b; b._t = ''; }
-  if (b._t !== A.label) { b._t = A.label; b.innerHTML = esc(A.label) + ' <kbd>E</kbd>'; }
+  if (b._t !== A.label) { b._t = A.label; b.innerHTML = esc(A.label) + ''; }
   if (!_p3a.keys) {
     _p3a.keys = true;
     window.addEventListener('keydown', (ev) => {

@@ -5,7 +5,7 @@
 
    IN A BOAT. _gw.boat stays true while you are aboard (every older guard keeps working: no prompts, pets wait, the fishing code's boat
    paths); _gw.px/py are your seat's point on the water. The walker is wrapped (the height file's pattern): the keys steer and pull, a
-   click on the water rows or sails there (the rowing boat casts as it always did), the feet never move by themselves.
+   finger on the water rows or sails there (the rowing boat casts as it always did), the feet never move by themselves.
      the oars      left and right turn, up pulls, down backs water (the rowing boat 1.7 cells a second, the little boat 1.2)
      the sail      the wind (gardenSeaWind, the same for everyone) and the angle off it (gardenSeaPolar); into the wind she tacks by
                    herself, slowly; a gust (gardenSeaGust) fills the sail and she leaps; a friend on the sheet who trims as a gust comes
@@ -200,7 +200,7 @@ function gardenSeaBoard(type) {
   if (typeof gartActDoingPush === 'function') try { gartActDoingPush(true); } catch (e) { /* alone */ }
   _gseaHud(true);
   if (type === 'dinghy' && look.stage >= 2 && !B.sail) _gseaSay('fog', gardenSeaWindWords(), 5200, 4000);   // (becalmed in the fog: she is rowed)
-  if (!gpGet('sea.hint.' + type, 0)) { try { _gdG().seen['pl.sea.hint.' + type] = 1; _gseaSaveQuiet(); } catch (e) { /* fine */ } _gseaSay('hint', type === 'dinghy' && look.stage >= 2 ? 'Steer with the arrows or A and D. Click the water to sail there. Watch the pennant: it shows the wind.' : 'Row with the arrows: left and right turn, up pulls, down backs water. Or click the water to row there.', 7000, 0); }
+  if (!gpGet('sea.hint.' + type, 0)) { try { _gdG().seen['pl.sea.hint.' + type] = 1; _gseaSaveQuiet(); } catch (e) { /* fine */ } _gseaSay('hint', type === 'dinghy' && look.stage >= 2 ? 'Steer with the arrows or A and D. Watch the pennant: it shows the wind.' : 'Row with the arrows: left and right turn, up pulls, down backs water.', 7000, 0); }
   return true;
 }
 /** Saved without drawing the garden again (nothing on the stage changes: a journal line, a hint seen; a full repaint at the push-off
@@ -888,7 +888,7 @@ if (typeof gartActInteract === 'function') {
     if (_gsea.anim) return true;
     if (typeof _gwFishBusy === 'function' && _gwFishBusy()) return _gseaE0();
     const B = M.boat;
-    if (!B.mine) { if (_gseaSeatAct(B, M.seat) === 'trim') _gseaCrewTrim(); else gardenSeaLeave(); return true; }   // (E on the sheet: a trim)
+    if (!B.mine) { if (_gseaSeatAct(B, M.seat) === 'trim') _gseaCrewTrim(); else gardenSeaLeave(); return true; }   // (the sheet: a trim)
     if (Math.hypot(B.x - B.home.dock.x, B.y - B.home.dock.y) < 2.2) { gardenSeaLeave(); return true; }
     if (B.type === 'dinghy' && B.look.stage >= 2) { _gseaHudDo('sail'); return true; }
     gardenSeaLeave(); return true;

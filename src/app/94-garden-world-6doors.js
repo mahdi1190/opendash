@@ -137,12 +137,12 @@ wdMod({
   end() { _grmChipClear(); for (const S of _grd.list.values()) S.remove(); _grd.list.clear(); },
 });
 
-/** The ways in within reach, for the prompt: E had only offered them when nothing else at all was near, and never said so. */
+/** The ways in within reach, for the prompt: a click had only offered them when nothing else at all was near, and never said so. */
 function gardenRoomActRows(px, py) {
   if (px >= GARDEN_ROOM_X || gardenLayer() || _gw.boat) return [];
   const out = [];
   for (const R of GRM_ROOMS) {
-    const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y) || gardenDoorDist(S.x, S.y, px, py) > 1.3) continue;
+    const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y) || gardenDoorDist(S.x, S.y, px, py) > 2.4) continue;
     out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: 'room:' + R.id, kind: 'room', x: S.x, y: gardenDoorAt(S.x, S.y, py), stand: { x: S.x, y: gardenDoorAt(S.x, S.y, py) + .4 }, pri: .45, words: R.verb, run: () => gardenRoomGo(R) });
   }
   return out;
@@ -226,7 +226,7 @@ function _gwtShow(T, ev) {
 wdMod({
   id: 'world-tip', fun: false, visit: true,
   begin() {
-    const on = (ev) => { if (!_gw.on || !_gw.svg || _grm.on || _ee.on || _gwFishBusy() || !_gdpStageContains(ev.target)) { _gwtHide(); return; } const t = performance.now(); if (t - _gwt.at < 90) return; _gwt.at = t; const p = _gwPointAt(ev); _gwtShow(p ? _gwtAt(p.x, p.y) : null, ev); };
+    const on = (ev) => { if (!_gw.on || !_gw.svg || _grm.on || _ee.on || _gwFishBusy() || !_gdpStageContains(ev.target) || gardenHoverRow()) { _gwtHide(); return; } const t = performance.now(); if (t - _gwt.at < 90) return; _gwt.at = t; const p = _gwPointAt(ev); _gwtShow(p ? _gwtAt(p.x, p.y) : null, ev); };
     this.on = on; this.leave = _gwtHide;
     if (_gw.box) { _gw.box.addEventListener('pointermove', on, { passive: true }); _gw.box.addEventListener('pointerleave', this.leave); }
   },

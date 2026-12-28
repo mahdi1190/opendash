@@ -2,7 +2,7 @@
    CRAB RACES (FUN-ROADMAP phase 2, theme A). At any rock pool at low water (94-garden-tide-2rocks.js), "Race the crabs": four crabs
    at the start of a track scratched in the clear sand beside the pool, a lane each. Pick yours: each has its way (quick off the mark
    and then puffed; sleepy, with naps and a burst; one that goes its own way, sometimes backwards; a show-off who stops to wave its claws
-   when it is ahead). About eight seconds. Cheer on the beat (E, Space or a click on "Cheer!"): on the beat it puts on a spurt; cheer
+   when it is ahead). About eight seconds. Cheer on the beat (Space or a click): on the beat it puts on a spurt; cheer
    too much and it stops to wave its claws at you. Alone, the other lanes are the villagers' crabs. Stake a shell for fun: the winner
    keeps the shells.
    With friends, live: the host runs the race (tide|race, tide|rstate a few times a second, tide|rend); a guest near the pool picks a
@@ -183,8 +183,8 @@ function _gtrCheerButton(on) {
   const box = typeof _gw !== 'undefined' && _gw.box;
   if (!on || !box) { if (_gtcr.el) { if (_gtcr.el.parentNode) _gtcr.el.parentNode.classList.remove('gt-quick-on'); _gtcr.el.remove(); _gtcr.el = null; } if (_gtcr.off) { _gtcr.off(); _gtcr.off = null; } return; }
   _gtrCheerButton(false);
-  const el = document.createElement('button'); el.type = 'button'; el.className = 'ga-prompt gt-quick gt-cheer'; el.innerHTML = '<kbd>E</kbd><span>Cheer!</span><i class="gt-beat" aria-hidden="true"></i>'; el.setAttribute('aria-label', 'Cheer your crab on (E or Space), on the beat');
-  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick-on .ga-prompt:not(.gt-quick){visibility:hidden}.gt-quick{z-index:7}'; document.head.appendChild(css); }
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'gt-quick gt-cheer'; el.innerHTML = '<span>Cheer!</span><i class="gt-beat" aria-hidden="true"></i>'; el.setAttribute('aria-label', 'Cheer your crab on (a click or Space), on the beat');
+  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick{z-index:7}'; document.head.appendChild(css); }
   if (!document.getElementById('gt-cheer-css')) { const css = document.createElement('style'); css.id = 'gt-cheer-css'; css.textContent = '.gt-cheer{position:absolute}.gt-cheer .gt-beat{position:absolute;inset:-5px;border-radius:999px;border:2px solid rgba(255,224,138,.95);opacity:0;pointer-events:none}.gt-cheer.is-beat .gt-beat{animation:gtbeat .34s ease-out}@keyframes gtbeat{0%{opacity:.95;transform:scale(.92)}100%{opacity:0;transform:scale(1.18)}}@media (prefers-reduced-motion:reduce){.gt-cheer.is-beat .gt-beat{animation:none;opacity:.8}}'; document.head.appendChild(css); }
   box.appendChild(el); box.classList.add('gt-quick-on'); _gtcr.el = el;
   const go = (ev) => { if (ev && ev.type === 'keydown' && !(ev.key === 'e' || ev.key === 'E' || ev.key === ' ')) return; const R = _gtcr.R; if (!R) return; if (ev) { ev.preventDefault(); ev.stopPropagation(); } if (R.remote) { try { gardenLiveFx('tide', 'cheer', { n: R.me + 1 }); } catch (e) { /* alone */ } _gtrCheerLocal(R); } else _gtrCheer(R.me); };

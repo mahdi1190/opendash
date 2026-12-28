@@ -34,7 +34,7 @@ const pv = new THREE.Vector3();
 V.crimeAt = (back, mark) => { const q = V.storyRooms && V.storyRooms(back) ? V.storyRoom(back) : null, m = q && q.marks[mark]; if (!m) return null; pv.set(m.x, m.y, m.z).project(S.camera); return pv.z > 1 ? null : { x: (pv.x + 1) / 2 * S.w, y: (1 - pv.y) / 2 * S.h }; };
 
 /* ---------- the ones on the street ---------- */
-const B = new Map(); let madeAt = -9, lamps = null, lampKey = '';
+const B = new Map(); (V.litOf = V.litOf || []).push((r) => { const q = /^cr:/.test(r.key) && [...B].find(([id, q]) => q.a && q.a.root && (r.key === 'cr:' + id || Math.hypot(q.a.root.position.x - r.x, q.a.root.position.z - r.y * ZS) < .5)); return q ? V.bodyThing(r.key, q[1].a, .26, 1.42) : null; }); let madeAt = -9, lamps = null, lampKey = '';
 const LIM = { low: [4, 1], medium: [6, 2], high: [9, 3], ultra: [12, 5] }, lim = () => LIM[V.gfx && V.gfx.at] || LIM.high;   // (whole bodies, shadows of them; the city's own people have a budget beside this one: 67c-city-streets.js)
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere(new THREE.Vector3(), 1.4);
 function drop(id) { const r = B.get(id); if (r) { V.apartGo('c' + id); r.a.remove(); B.delete(id); } }

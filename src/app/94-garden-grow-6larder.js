@@ -419,7 +419,7 @@ function gardenGrowRackTake(d, n) {
   return _gdDone(`Dried ${def ? String(def.name).toLowerCase() : 'herbs'}, into your bag. The cooking pot’s Tea side makes tea of it.`, 'taking dried herbs', mark, { icon: 'leaf' });
 }
 
-/* ---------- E at a shelf, a cask, a rack ---------- */
+/* ---------- a shelf, a cask, a rack ---------- */
 function _gwlActRows(px, py) {
   let m = null; try { m = gardenHere(); } catch (e) { return []; }
   if (!m) return [];

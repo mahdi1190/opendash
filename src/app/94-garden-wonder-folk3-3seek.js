@@ -1,6 +1,6 @@
 /* ============================================================
    HIDE AND SEEK (the folk3 plan, step 3). "Eyes shut! Count to ten." The world dims softly and a chip counts while the folk run off to
-   hide. Then you look. Walk up to someone and press E: Found you! (or click them).
+   hide. Then you look. Walk up to someone and click them: Found you!
    - SPOTS (found once at the start, a couple of ms): within 12 cells of the start, in open land, never in water, inside what blocks the
      feet, or near a mill (the mill race is out of play):
        trees, from the painter's own trunk list: beside the trunk, a step behind it, so the trunk covers half of whoever crouches there
@@ -108,7 +108,7 @@ valeGameAdd('seek', {
       gardenFolkPose(id, 'crouch', s.tx < s.x ? -1 : 1);
     }
     for (const p of R.people.values()) { p.n = 0; p.score = 0; p.last = 0; }
-    R.data.lastFind = now; R.data.line = 'Go and look! Walk up to someone and press E.'; R.data.lineT = now;
+    R.data.lastFind = now; R.data.line = 'Go and look! Walk up to someone and click them.'; R.data.lineT = now;
     try { gardenToast('Ready or not, here you come!', { icon: 'eye' }); } catch (e) { /* fine */ }
   },
   tick(R, dt, now) {
@@ -218,7 +218,7 @@ valeGameAdd('seek', {
     return out;
   },
   gTap(G, id) { const V = typeof _vfg !== 'undefined' ? _vfg.V.get(id) : null; if (!V || !(G.left || new Set()).has(id)) return; if (Math.hypot(V.x - _gw.px, V.y - _gw.py) > 3.2) { try { gardenToast('Closer! Walk up to them.'); } catch (e) { /* fine */ } return; } try { gardenLiveFx('gm', 'act', { i: G.i, v: id, x: Math.floor(_gw.px), y: Math.floor(_gw.py) }); gardenSfx('sparkle'); } catch (e) { /* alone */ } },
-  gLine(G) { if (G.phase === 1) return 'Eyes shut! Counting...'; const n = G.folk.length - (G.left ? G.left.size : 0); return `Found ${n} of ${G.folk.length}. Walk up to someone and press E.`; },
+  gLine(G) { if (G.phase === 1) return 'Eyes shut! Counting...'; const n = G.folk.length - (G.left ? G.left.size : 0); return `Found ${n} of ${G.folk.length}. Walk up to someone and click them.`; },
   gClear() { _vgDim(false); },
 });
 /* ---------- the other way round: you hide, they look (Play again after a round of looking swaps who seeks) ----------

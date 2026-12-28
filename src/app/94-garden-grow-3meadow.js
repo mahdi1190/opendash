@@ -222,13 +222,13 @@ function gardenGrowHandRow(H, A) {
     if (it && String(it).startsWith('sap:') && typeof gardenGrowSapHandRow === 'function') return gardenGrowSapHandRow(it);   /* (G3) a sapling in your hands: plant it here (94-garden-grow-8sapling.js) */
     if (!it || !String(it).startsWith('seed:') || typeof _gw === 'undefined' || !_gw.on) return null;
     const id = it.slice(5), def = gardenPlant(id); if (!def || !gardenGrowSowable(def)) return null;
-    { const g = _gdG(); if (!g.seen['gw.tip.sow'] && !(typeof gardenVisitOn === 'function' && gardenVisitOn())) { g.seen['gw.tip.sow'] = _gdToday(); _gdSaveQuiet(); gardenMessage(`${def.name} likes rough grass too: stand on open grass off the paths and press E to scatter it. In about a week, a wildflower patch.`, { ambient: true, source: 'gw-tip', icon: 'sprout', ms: 9000 }); } }   // (the first time a wildflower packet is in your hands)
+    { const g = _gdG(); if (!g.seen['gw.tip.sow'] && !(typeof gardenVisitOn === 'function' && gardenVisitOn())) { g.seen['gw.tip.sow'] = _gdToday(); _gdSaveQuiet(); gardenMessage(`${def.name} likes rough grass too: click open grass off the paths to scatter it. In about a week, a wildflower patch.`, { ambient: true, source: 'gw-tip', icon: 'sprout', ms: 9000 }); } }   // (the first time a wildflower packet is in your hands)
     if (A && !A.why && !A.none) return null;   // (a bed it fits: it goes in the bed, as any seed)
     const m = gardenHere(), at = _gwmLanding(m); if (gardenGrowWildAt(at.x, at.y, m)) return null;
     return { key: 'gw:sow:' + id, src: 'gw:sow', act: 'gw', words: `Scatter ${def.name.toLowerCase()} seed here`, name: '', x: at.x, y: at.y, run: () => { const r = gardenGrowSow(id); if (r && !r.ok && r.msg) gardenMessage(r.msg.replace(/\.?$/, '.'), { ambient: true, source: 'gw-sow', icon: 'sprout' }); return true; } };
   } catch (e) { return null; }
 }
-/** (build2 hands, gardenB2Put) E with such a seed in your hands over rough grass: it is scattered, not planted. */
+/** (build2 hands, gardenB2Put) a click with such a seed in your hands over rough grass: it is scattered, not planted. */
 function gardenGrowHandsPut() { try { const H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, A = typeof _gb2h !== 'undefined' ? _gb2h : null; const row = gardenGrowHandRow(H, A); if (!row) return false; row.run(); return true; } catch (e) { return false; } }
 /** A click on rough grass: the wildflower seed in your bag can be scattered there (the spot's bubble, gardenGrowSpotItems). */
 function _gwmSpotItems(cell, m) {

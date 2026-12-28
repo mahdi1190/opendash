@@ -8,8 +8,8 @@
    names a place or a cell. Its geometry is gardenTunnelGeom (94-garden-zz-8depth-0rules.js): mouths (a hatch, an arch, an adit, steps), the
    passages between them, chambers. A mouth whose land is not open yet is shut (drawn shut: a rockfall, a locked gate) until it opens.
      gardenTunnels()            every tunnel found standing on this layout, placed as its row says
-     gardenTunnelGo(T, m)       walk to mouth m's threshold and go in (E at the prompt, a click on it)
-     gardenTunnelLeave(m)       out by mouth m (its stair: E, a click, or walk up it into the daylight)
+     gardenTunnelGo(T, m)       walk to mouth m's threshold and go in (a click on it)
+     gardenTunnelLeave(m)       out by mouth m (its stair: a click, or walk up it into the daylight)
      gardenDepthTunnelWhere()   where you are underground: { id, n (the chamber) } or null (the snapshot's pw, 94-garden-zz-8depth-1under.js)
 
    INSIDE. The world above is veiled and the inside is drawn over it at its own place under the ground (94-garden-zz-8depth-4inside.js: the
@@ -138,7 +138,6 @@ function _gdtStart(T, m) {
   _gaFace(_gdtFaceDeg(m)); try { _gwBody(); } catch (e) { /* fine */ }
   try { gardenSfx(m.by === 'hatch' || m.by === 'arch' ? 'door' : 'step'); } catch (e) { /* quiet */ }
   _gaTell('tunnelin', m.x, m.y);
-  if (_ga.el) _ga.el.hidden = true;
   try { if (typeof gardenTunnelStageOpen === 'function') gardenTunnelStageOpen(T); } catch (e) { console.error('[garden depth] stage', e); }
 }
 /** Out by mouth m: to its stair foot (along the passages), then up into the daylight. */
@@ -152,7 +151,6 @@ function gardenTunnelLeave(m) {
     _gaFace(_gdtFaceDeg(m, true)); try { _gwBody(); } catch (e) { /* fine */ }
     try { gardenSfx(m.by === 'hatch' || m.by === 'arch' ? 'door' : 'step'); } catch (e) { /* quiet */ }
     _gaTell('tunnelout', m.x, m.y);
-    if (_ga.el) _ga.el.hidden = true;
   };
   const far = Math.hypot(m.ix - _gw.px, (m.iy - _gw.py) * 1.3);
   if (far < 0.55) go();
@@ -409,7 +407,7 @@ if (typeof gardenHeightDepth === 'function') {   // (drawn at your feet's own de
 if (typeof gardenHeightReflects === 'function') { const _gdtRef0 = gardenHeightReflects; gardenHeightReflects = function () { return _gdt.cur ? false : _gdtRef0(); }; }   // eslint-disable-line no-func-assign
 if (typeof gardenSwimStart === 'function') { const _gdtSwim0 = gardenSwimStart; gardenSwimStart = function () { return _gdt.cur ? false : _gdtSwim0(); }; }   // eslint-disable-line no-func-assign
 if (typeof gardenClimb === 'function') { const _gdtClimb0 = gardenClimb; gardenClimb = function (w, up) { return _gdt.cur ? false : _gdtClimb0(w, up); }; }   // eslint-disable-line no-func-assign
-/* ---------- the prompts and E ---------- */
+/* ---------- the rows ---------- */
 if (typeof _gaStaticRows === 'function') {
   const _gdtRows0 = _gaStaticRows;
   _gaStaticRows = function () { const rows = _gdtRows0(); if (_gdt.cur) return rows; try { for (const r of _gdtRows()) rows.push(r); } catch (e) { /* no tunnels */ } return rows; };   // eslint-disable-line no-func-assign

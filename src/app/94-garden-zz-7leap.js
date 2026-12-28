@@ -1,18 +1,18 @@
 /* ============================================================
-   SPACE: over it, across it, up it, down it, or in. One key that
-   does the sensible thing with whatever ground lies ahead: a low
-   thing is vaulted, a chest-high one clambered over, a gap or a
-   stream leapt, a bank or a cliff climbed up or down, deep water
-   dived into; on open ground it is a jump, longer at a run.
+   SPACE: a jump. On open ground a hop, longer at a run; over a low
+   thing, a gap or a stream to the ground beyond; off a bank; head
+   first into deep water. A wall is taken hold of instead (94-garden-
+   zz-7climb.js), on a wall it leaps up or away, and in the air it
+   opens the umbrella (94-garden-zz-7glide.js).
    Nothing here knows a place: it is all worked out from how high
-   the ground and the things on it stand. Tall things (a tree, a
-   house) are never crossed, land that is not open yet is never
-   entered, and wherever you land there is room to stand and the
-   same way back.
+   the ground and the things on it stand. Land that is not open yet
+   is never entered, and wherever you land there is room to stand
+   and the same way back.
    The body on the way is gardenLeapBody(); src/vale3d/75-live.js
    draws it for you and for your friends ('mv' in the live rules).
    ============================================================ */
-const LEAP = Object.freeze({ reach: .95, reachRun: 1.7, vault: 1.25, clamber: 2.15, step: .45, mantle: 1.75, cliff: 11, gap: 3.1, gapRun: 4.4, drop: 3.2, dive: 6, far: 9 });
+const LEAP = Object.freeze({ reach: .95, reachRun: 1.7, over: 1.05, rail: 1.25, step: .45, gap: 3.1, gapRun: 4.4, drop: 3.2, dive: 6, far: 9 });
+/** What is heard from friends: also what older apps still say. */
 const LEAP_KINDS = Object.freeze(['hop', 'leap', 'vault', 'clamber', 'mantle', 'climb', 'descend', 'drop', 'dive', 'up', 'across', 'off', 'glide', 'sled', 'shin']);
 const _lp = { r: null, carry: 0 };
 /** How high the ground (or the boards, on another floor) is drawn here. */
@@ -51,7 +51,7 @@ function _lpLook(x0, y0, ux, uz, run, s) {
     if (K.d0 < 0) K.d0 = d; if (!s) { if (_lpHouse(x, y) != null || _lpHouse(x - uz * .2, y + ux * .25) != null || _lpHouse(x + uz * .2, y - ux * .25) != null) { K.thing = true; K.tall = d; return K; } }   /* (a house, or its corner at your elbow) */
     const wet = !s && _ghtWet(x, y) && !_ghtDeck6(x, y), hit = _m6Hit(L, s, x, y, .1, .08), h = wet ? _lpWater(x, y) : _lpH(x, y, s);
     if (wet) { K.wet += .1; if (K.wetAt < 0) K.wetAt = d; }
-    if (hit) { K.thing = true; const thin = Math.max(hit.hx, hit.hz) < .3, t = hit.h || (Math.min(hit.hx, hit.hz) < .5 ? 1 : 3); if (t > (thin ? LEAP.vault : LEAP.clamber)) { K.tall = d; return K; } K.top = Math.max(K.top, h + t); if (K.wetAt < 0) K.rim = Math.max(K.rim, h + t - g0); }
+    if (hit) { K.thing = true; const thin = Math.max(hit.hx, hit.hz) < .3, t = hit.h || (Math.min(hit.hx, hit.hz) < .5 ? 1 : 3); if (t > (thin ? LEAP.rail : LEAP.over)) { K.tall = d; return K; } K.top = Math.max(K.top, h + t); if (K.wetAt < 0) K.rim = Math.max(K.rim, h + t - g0); }
     else { if (!wet && _m6In(L, s, x, y) >= _m6Need(GW_FOOT.x, GW_FOOT.y)) { K.thing = true; K.top = Math.max(K.top, h + .9); } K.top = Math.max(K.top, h); }
   }
   return K;
@@ -61,7 +61,7 @@ function _lpChoose(K, x0, y0, run, s) {
   const to = kind => ({ kind, x: K.x, y: K.y, d: K.d1, h: K.top - K.g0 }), wide = K.d1 - K.d0, rise = K.g1 - K.g0, gap = run ? LEAP.gapRun : LEAP.gap, land = K.d1 > 0; if (K.tall && !(K.wetAt >= 0 && K.tall > K.wetAt + 1.4)) return null;
   if (K.wetAt >= 0) {
     if (land && wide <= gap && Math.abs(rise) <= 1.4 && K.top - Math.max(K.g0, K.g1) < .9) return to('leap');
-    if (K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8) > LEAP.dive || K.wetAt - K.d0 > 1.8 || K.rim > LEAP.vault) return null;
+    if (K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8) > LEAP.dive || K.wetAt - K.d0 > 1.8 || K.rim > LEAP.rail) return null;
     // (all the way from the edge under an open sky: never through boards, nor under the next ones)
     const L = _m6Data(), out = .5 + Math.min(1.2, Math.max(0, K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8)) * .32);   /* (the higher, the further out: clear of the edge on the way down) */
     let open = false; for (let d = K.wetAt + .1; d < K.wetAt + 2.9; d += .1) {
@@ -70,18 +70,16 @@ function _lpChoose(K, x0, y0, run, s) {
     }
     return null;
   }
-  if (!land) return null; if (K.thing && K.top - Math.max(K.g0, K.g1) > .6 && Math.abs(rise) > LEAP.mantle) return null; const hump = K.top - Math.max(K.g0, K.g1);
-  if (rise >= LEAP.step && !(K.thing && hump > .6)) return rise <= LEAP.mantle && wide <= 2.8 ? to('mantle') : rise <= LEAP.cliff && !s ? to('climb') : null;
-  if (rise <= -LEAP.step && !(K.thing && hump > .6)) return rise >= -LEAP.drop && wide <= 3 ? to('drop') : rise >= -LEAP.cliff && !s ? to('descend') : null;
-  if (Math.abs(rise) > 1.6) return null;
-  if (hump <= .5 && wide <= gap) return to('leap'); if (hump <= LEAP.vault && wide <= 2.4) return to('vault'); if (hump <= LEAP.clamber && wide <= 3.4) return to('clamber'); return null;
+  if (!land) return null; const hump = K.top - Math.max(K.g0, K.g1); if (rise >= LEAP.step) return rise <= LEAP.over && hump < .4 && wide <= 2.8 ? to('hop') : null;
+  if (rise <= -LEAP.step && !(K.thing && hump > .6)) return rise >= -LEAP.drop && wide <= 3 ? to('drop') : null; if (rise < -1.6) return null;
+  return hump <= .5 && wide <= gap || hump <= LEAP.over && wide <= 2.4 ? to('leap') : null;
 }
 /** The way over what is ahead of (x, y), looking along (ux, uz): straight on first, then a little to either side; else a jump where you are. */
 function gardenLeapPlan(x, y, ux, uz, run, going) {
   const s = gardenLayer(); let open = false, best = null, cost = 1e9;
   for (const a of [0, .22, -.22, .44, -.44, .66, -.66]) {
     const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uz * n, vz = ux * n + uz * c, K = _lpLook(x, y, vx, vz, run, s); if (K.d0 < 0) { if (!a) { open = true; break; } continue; }
-    const P = _lpChoose(K, x, y, run, s); if (!P) continue; P.ux = vx; P.uz = vz; const k = P.d + Math.abs(a) * 4 + (P.kind === 'climb' || P.kind === 'descend' ? 2 : 0); if (k < cost) { cost = k; best = P; } if (!a) break;
+    const P = _lpChoose(K, x, y, run, s); if (!P) continue; P.ux = vx; P.uz = vz; const k = P.d + Math.abs(a) * 4; if (k < cost) { cost = k; best = P; } if (!a) break;
   }
   if (best) return best;
   // open ground: a jump the way you are going, as far as there is ground for it
@@ -93,44 +91,33 @@ function _lpAir(R) { R.lip = 0; R.a = 0; R.rail = 0; R.gl = R.g0; }
 const _lpC = v => Math.max(0, Math.min(1, v)), _lpE = v => { v = _lpC(v); return v * v * (3 - 2 * v); };
 /** The way itself, for whoever takes it: from `from` to `to` on floor s, over something `h` high. A friend's screen works out the same one. */
 function _lpRide(kind, from, to, h, s, top) {
-  if (kind === 'shin') { const U = _lpRide('up', to, from, h, s), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d: U.d, h, g0: U.g1, g1: U.g0, yaw: U.yaw, d0: U.d0, U, T: U.T * .72 }; return R; }   // (down a drainpipe: the way up, backwards)
+  if (kind === 'shin') { const U = _lpRide('up', to, from, h, s), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d: U.d, h, g0: U.g1, g1: U.g0, yaw: U.yaw, d0: U.d0, U, T: U.T * .72 }; return R; }   // (an older app's way down a wall: the way up, backwards)
   const dx = to.x - from.x, dz = (to.y - from.y) * .8, d = Math.hypot(dx, dz), R = { kind, from: { x: from.x, y: from.y }, to: { x: to.x, y: to.y }, s, t: 0, d, h, g0: top && _tpH(from) || _lpH(from.x, from.y, s), g1: kind === 'dive' ? _lpWater(to.x, to.y) - .1 : (kind === 'up' || kind === 'across') && _tpH(to) || _lpH(to.x, to.y, s), yaw: d > .05 ? Math.atan2(dx, dz) : null, d0: d * .3 };
   for (let q = .1; q < d; q += .1) if (!_gwFree(from.x + dx * q / d, from.y + (to.y - from.y) * q / d)) { R.d0 = q; break; } R.d0 = Math.max(.1, Math.min(R.d0, d - .3));
-  if (kind === 'climb' || kind === 'descend') { let l = 0, a = R.g0; R.P = [[0, 0, a]]; const n = Math.max(2, Math.ceil(d / .15)); for (let i = 1; i <= n; i++) { const q = i / n, X = from.x + dx * q, Y = from.y + (to.y - from.y) * q, b = Math.max(_lpH(X, Y, s), !s && i < n && window.Vale3D && Vale3D.cragTop ? Vale3D.cragTop(X, Y) : -99); l += Math.hypot(d / n, (b - a) * 1.25); R.P.push([l, q, b]); a = b; } R.len = l; }
-  if (kind === 'up') { for (let q = .1; q < R.d0; q += .1) { const F = _tpFoot(from.x + dx * q / d, from.y + (to.y - from.y) * q / d); if (F && F.h > R.g0 + .3) { R.d0 = Math.max(.08, q); break; } } const r = R.g1 - R.g0; R.low = r < .8; R.T = R.low ? .46 + r * .2 : .14 + Math.max(0, r - .55) / 1.9 + .58; R.a = .14 / R.T; R.b = 1 - .58 / R.T; return R; }
+  if (kind === 'up') { for (let q = .1; q < R.d0; q += .1) { const F = _tpFoot(from.x + dx * q / d, from.y + (to.y - from.y) * q / d); if (F && F.h > R.g0 + .3) { R.d0 = Math.max(.08, q); break; } } const r = R.g1 - R.g0; R.low = r < 1.3; R.T = R.low ? .46 + r * .2 : .14 + Math.max(0, r - .55) / 1.9 + .58; R.a = .14 / R.T; R.b = 1 - .58 / R.T; return R; }
   const fall = Math.max(0, R.g0 - R.g1);
   if (kind === 'dive') {   // (to the edge first, with your feet on it, and over the rail if there is one: only from there down)
     const at = q => [from.x + dx * q / d, from.y + (to.y - from.y) * q / d]; let l = 0; for (let q = .05; q < d - .45; q += .05) { const [x, y] = at(q), h = top ? _tpH({ x, y }) : _lpH(x, y, s); if (h > Math.max(R.g0 - .6, _lpWater(x, y) + .05) || !top && _m6Hit(_m6Data(), s, x, y, .02, .02)) l = q + .05; }
     R.lip = l; R.gl = Math.max(R.g0, l && !top ? _lpH(...at(Math.max(0, l - .1)), s) : R.g0) + (h > .3 ? h : 0); R.rail = h > .3 ? h : 0; R.T = .5 + Math.sqrt(Math.max(0, R.gl - R.g1)) * .2 + (d - l) * .06 + l / 4.6; R.a = (l / 4.6 + .06) / R.T; return R;
   }
-  R.T = kind === 'across' ? .5 + d * .08 + fall * .06 : kind === 'off' ? .42 + Math.sqrt(fall) * .24 + d * .05 : kind === 'hop' ? d > .2 ? .5 + d * .06 : .55 : kind === 'leap' ? .5 + d * .09 : kind === 'vault' ? .6 + d * .07 : kind === 'clamber' ? 1.35 + d * .1 : kind === 'mantle' ? 1.0 : kind === 'drop' ? .5 + Math.sqrt(fall) * .2 + d * .04 : .4 + R.len / 2.4; return R;
+  R.T = kind === 'across' ? .5 + d * .08 + fall * .06 : kind === 'off' ? .42 + Math.sqrt(fall) * .24 + d * .05 : kind === 'hop' ? d > .2 ? .5 + d * .06 : .55 : kind === 'leap' ? .5 + d * .09 : kind === 'drop' ? .5 + Math.sqrt(fall) * .2 + d * .04 : .6 + Math.sqrt(fall) * .2 + d * .03; return R;
 }
-/** The body, q done: where, how high (g, the ground's own height), the pose and how far through it (k), and which way it looks. */
+/** The body, q done (R.cl: on a wall, 94-garden-zz-7climb.js): where, how high (g, the ground's own height), the pose and how far through it (k), and which way it looks. */
 function gardenLeapBody(R, q) {
+  if (R.cl) return _clBody(R.cl, R.yaw); if (R.wall) return R.b9 || gardenClimbSeen(R, 0);
   if (R.U) { const b = gardenLeapBody(R.U, 1 - _lpC(q)); if (b.pose === 'climbup') b.pose = 'climbdown'; return b; }
   if (R.fly) return { x: R.fly.x, y: R.fly.y, g: R.fly.g, pose: 'glide', k: _lpC(1 - R.fly.near / 1.6), yaw: R.yaw }; if (R.sled) return { x: R.sled.x, y: R.sled.y, g: R.sled.g, pose: 'sledge', k: 0, yaw: R.yaw }; if (R.kind === 'glide' || R.kind === 'sled') { const u = Math.min(1.35, q); return { x: R.from.x + (R.to.x - R.from.x) * u, y: R.from.y + (R.to.y - R.from.y) * u, g: R.g0 + (R.g1 - R.g0) * Math.min(1.15, u), pose: R.kind === 'sled' ? 'sledge' : 'glide', k: 0, yaw: R.yaw }; }   // (the umbrella: 94-garden-zz-7glide.js)
   q = _lpC(q); const D = R.d, at = m => ({ x: R.from.x + (R.to.x - R.from.x) * (D ? m / D : 0), y: R.from.y + (R.to.y - R.from.y) * (D ? m / D : 0) }), k = R.kind; let m, g, pose, p = q, yaw = R.yaw;
   if (k === 'up' && !R.low) {
     const near = Math.max(0, R.d0 - .14), r = R.g1 - R.g0; if (q < R.a) { m = near * _lpE(q / R.a); g = R.g0; pose = 'idle'; } else if (q < R.b) { const u = _lpC((q - R.a) / (R.b - R.a)); m = near; g = R.g0 + Math.max(.1, r - .55) * u; pose = 'climbup'; } else { const u = _lpC((q - R.b) / (1 - R.b)); m = near + (D - near) * _lpE(u * 1.15); g = R.g1 - Math.min(.55, r - .1) * (1 - _lpE(u * 1.7)); pose = 'mantle'; p = u; }
-  } else if (k === 'climb' || k === 'descend') {
-    const w = q * R.len; let i = 1; while (i < R.P.length - 1 && R.P[i][0] < w) i++; const a = R.P[i - 1], b = R.P[i], f = _lpC((w - a[0]) / Math.max(.001, b[0] - a[0])), a2 = R.P[Math.max(0, i - 2)], b2 = R.P[Math.min(R.P.length - 1, i + 1)], steep = Math.max(Math.abs(b2[2] - a2[2]) / Math.max(.01, (b2[1] - a2[1]) * D), Math.abs(b[2] - a[2]) / Math.max(.01, (b[1] - a[1]) * D)), up = R.kind === 'climb';
-    m = (a[1] + (b[1] - a[1]) * f) * D; g = a[2] + (b[2] - a[2]) * f; const on = steep > .9; if (on && yaw != null) { if (!up) yaw += Math.PI; m += up ? -.12 : .12; }
-    pose = on ? up ? 'climbup' : 'climbdown' : 'idle'; return Object.assign(at(Math.max(0, Math.min(D, m))), { g, pose, k: p, yaw, on });
-  }
-  if (k === 'clamber') {
-    const near = Math.max(0, R.d0 - .12), top = R.g0 + R.h, mid = (R.d0 + D) / 2;
-    if (q < .14) { m = near * _lpE(q / .14); g = R.g0; pose = 'idle'; } else if (q < .5) { const u = (q - .14) / .36; m = near; g = R.g0 + (R.h - .5) * _lpE(u); pose = 'climbup'; } else if (q < .72) { const u = _lpE((q - .5) / .22); m = near + (mid - near) * u; g = top - .5 * (1 - u); pose = 'mantle'; p = u * .8; }
-    else { const u = _lpC((q - .72) / .2); m = mid + (D - mid) * u; g = top + (R.g1 - top) * u * u + .12 * 4 * u * (1 - u); pose = 'dropdown'; p = .3 + (q - .72) / .28 * .7; }
-  } else if (k === 'mantle') {
-    const near = Math.max(0, R.d0 - .1), r = R.g1 - R.g0; if (q < .16) { m = near * _lpE(q / .16); g = R.g0; pose = 'idle'; } else if (q < .5) { const u = _lpE((q - .16) / .34); m = near; g = R.g0 + Math.max(.1, r - .55) * u; pose = 'climbup'; } else { const u = _lpE((q - .5) / .4); m = near + (D - near) * u; g = R.g1 - Math.min(.55, r - .1) * (1 - _lpE(u * 1.5)); pose = 'mantle'; p = (q - .5) / .5; }
   } else if (k === 'dive') {
-    const l = R.lip || 0, a = R.a || .01; if (q < a) { const u = q / a, e = R.rail ? _lpE((u - .45) / .5) : 0; m = l * u; g = _lpC((R.gl - R.g0 - R.rail) * u) + R.g0 + R.rail * e; pose = e > 0 ? 'vault' : l > .3 && u < .7 ? 'idle' : 'diving'; p = pose === 'vault' ? e * .5 : .14 * u; }
+    const l = R.lip || 0, a = R.a || .01; if (q < a) { const u = q / a, e = R.rail ? _lpE((u - .45) / .5) : 0; m = l * u; g = _lpC((R.gl - R.g0 - R.rail) * u) + R.g0 + R.rail * e; pose = e > 0 ? 'leap' : l > .3 && u < .7 ? 'idle' : 'diving'; p = e > 0 ? e * .5 : .14 * u; }
     else { const u = _lpC((q - a) / (1 - a)), r = R.g1 - (R.gl == null ? R.g0 : R.gl); m = l + (D - l) * u; g = R.g1 - r + 1.5 * u - (1.5 - r) * u * u; pose = 'diving'; p = .14 + .86 * u; }
   } else {
     const a = k === 'drop' ? .1 : .06, z = .86, u = _lpC((q - a) / (z - a)); m = D * (k === 'hop' || k === 'leap' || k === 'up' || k === 'across' ? _lpC(q / z) : .12 * _lpC(q / a) * (a ? 1 : 0) + .88 * u); if (D < .05) m = 0;
-    const half = (R.g0 + R.g1) / 2, arc = k === 'up' ? .22 + (R.g1 - R.g0) * .3 : k === 'across' ? .3 + D * .1 + Math.max(0, R.g1 - R.g0) * .35 : k === 'vault' ? Math.max(.34, R.g0 + R.h - half - .28) : k === 'leap' ? Math.max(.34 + D * .07, R.g0 + R.h - half + .16) : k === 'hop' ? .5 + D * .05 : 0;
+    const half = (R.g0 + R.g1) / 2, arc = k === 'up' ? .22 + (R.g1 - R.g0) * .3 : k === 'across' ? .3 + D * .1 + Math.max(0, R.g1 - R.g0) * .35 : k === 'leap' ? Math.max(.34 + D * .07, R.g0 + R.h - half + .16) : k === 'hop' ? .5 + D * .05 : 0;
     if (k === 'drop' || k === 'off') { const r = R.g1 - R.g0, v = .9; g = R.g0 + v * u - (v - r) * u * u; } else g = R.g0 + (R.g1 - R.g0) * u + arc * 4 * u * (1 - u);
-    pose = k === 'vault' ? 'vault' : k === 'drop' || k === 'off' && R.g0 - R.g1 > .5 ? 'dropdown' : D > .4 ? 'leap' : 'jumpup';
+    pose = k === 'drop' || k === 'off' && R.g0 - R.g1 > .5 ? 'dropdown' : D > .4 ? 'leap' : 'jumpup';
   }
   const o = Object.assign(at(m), { pose, k: _lpC(p), yaw }); if (k !== 'across') g = Math.max(g, _lpH(o.x, o.y, R.s));   /* (never through the ground, nor the boards over the water) */ o.g = g; return o;
 }
@@ -142,26 +129,28 @@ function gardenLeapKey(ev) {
   if (ev && ev.repeat) return true;
   const keys = _gw.keys, kv = gardenKeyVec(), going = !!kv || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
   if (kv) { ux = kv[0]; uz = kv[1]; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
-  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.base) { _tpClimb(P); return true; } if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
+  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.kind === 'hop' && P.d < .8 && going && _clFree() && _clTry(_gw.px, _gw.py, _tops.on ? _tops.g : _lpH(_gw.px, _gw.py, 0), ux, uz, run ? 1 : .75)) return true; if (P.kind === 'hop' && !run && gardenGlideEdge(ux, uz)) return true; gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {
   if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop();   // (sat down: up first)
-  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = _lpRide(P.kind, from, P, P.h, s, _tops.on); _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
+  const s = gardenLayer(), from = { x: _gw.px, y: _gw.py }, R = _lp.r = _lpRide(P.kind, from, P, P.h, s, _tops.on); if (_tops.on) R.g0 = _tops.g; if (P.g1 != null) { R.g1 = P.g1; if (P.kind === 'up') { R.low = true; R.T = .4 + Math.max(0, R.g1 - R.g0) * .2; R.a = .14 / R.T; R.b = 1 - .58 / R.T; } else if (P.kind === 'across') R.T = .4 + P.d * .1 + Math.max(0, R.g0 - R.g1) * .1; } _lp.carry = _gw.spd || 0; if (R.yaw == null) R.yaw = null;
   if (typeof _gaFace === 'function' && R.yaw != null) _gaFace(Math.atan2((P.y - from.y) * GARDEN_WORLD.cellH, (P.x - from.x) * GARDEN_WORLD.cellW) * 180 / Math.PI);
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.netting = null; if (typeof _ga !== 'undefined' && _ga.el) _ga.el.hidden = true; try { gardenSfx('hop'); } catch (e) { /* quiet */ } _gwEnsureLoop();
   try { gardenLiveFx('mv', P.kind, { x: Math.floor(from.x), y: Math.floor(from.y), pc: [Math.round(P.x * 10), Math.round(P.y * 10), 0], n: Math.max(0, Math.min(999, Math.round(P.h * 100))) }); } catch (e) { /* alone */ }
 }
 /** Each frame: true while the leap has you. */
 function gardenLeapFrame(dt) {
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const F = A.leap6; if (!F) continue; F.t += dt / F.T; if (F.kind === 'glide' || F.kind === 'sled') { const b = gardenLeapBody(F, F.t); if (F.kind === 'sled') b.g = Math.max(b.g, _lpH(b.x, b.y, 0)); A.x = b.x; A.y = b.y; A.g6 = b.g; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= (F.last ? 1 : 5)) { A.leap6 = null; A.g6 = null; const h = _tpFoot(A.x, A.y); A.top = !!h && Math.abs(h.h - F.g1) < .8; } continue; } const b = gardenLeapBody(F, F.t); A.x = b.x; A.y = b.y; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= 1) { A.leap6 = null; A.top = F.kind === 'up' || F.kind === 'across'; A.x = F.to.x; A.y = F.to.y; } }
-  const R = _lp.r; if (!R) return false; if (R.fly) { gardenGlideFrame(dt); return true; } if (R.sled) { gardenSledFrame(dt); return true; } R.t += dt / R.T; const b = gardenLeapBody(R, R.t); _gw.px = b.x; _gw.py = b.y; _gw.moving = false;
-  if (R.t >= 1) { _lp.r = null; _gw.px = R.to.x; _gw.py = R.to.y; _gw.gq = null; _gw.reach = null; _gwSaveSoon(); gardenTopLand(R); if (R.kind === 'dive') gardenHeightSwimHere(R.after ? R.after.from : R.from); }
+  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) { const F = A.leap6; if (!F) continue; F.t += dt / F.T; if (F.wall) { const b = gardenClimbSeen(F, dt); A.x = b.x; A.y = b.y; A.g6 = b.g; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= 16) { A.leap6 = null; A.g6 = null; } continue; } if (F.kind === 'glide' || F.kind === 'sled') { const b = gardenLeapBody(F, F.t); if (F.kind === 'sled') b.g = Math.max(b.g, _lpH(b.x, b.y, 0)); A.x = b.x; A.y = b.y; A.g6 = b.g; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= (F.last ? 1 : 5)) { A.leap6 = null; A.g6 = null; const h = _tpFoot(A.x, A.y); A.top = !!h && Math.abs(h.h - F.g1) < .8; } continue; } const b = gardenLeapBody(F, F.t); A.x = b.x; A.y = b.y; A.tx = null; A.way = null; A.gx = A.gy = undefined; A.moving = false; if (F.t >= 1) { A.leap6 = null; A.top = F.kind === 'up' || F.kind === 'across'; A.x = F.to.x; A.y = F.to.y; } }
+  const R = _lp.r; if (!R) return false; if (R.fly) { gardenGlideFrame(dt); return true; } if (R.cl) { gardenClimbFrame(dt); return true; } if (R.sled) { gardenSledFrame(dt); return true; } R.t += dt / R.T; const b = gardenLeapBody(R, R.t); _gw.px = b.x; _gw.py = b.y; _gw.moving = false;
+  if (R.t >= 1) { _lp.r = null; _gw.px = R.to.x; _gw.py = R.to.y; _gw.gq = null; _gw.reach = null; _gwSaveSoon(); gardenTopLand(R); if (R.slip && window.Vale3D && Vale3D.act) Vale3D.act('crouch', .55); if (R.kind === 'dive') gardenHeightSwimHere(R.after ? R.after.from : R.from); }
   return true;
 }
 /** How a body on its way over something is drawn: yours, or friend A's. Null when it is not. */
 function gardenLeapNow(A) { const R = A ? A.leap6 : _lp.r; return R ? gardenLeapBody(R, R.t) : null; }
 /** The pace you land with, when you are still holding the way you were going. */
 function gardenLeapCarry() { const c = _lp.carry; if (_lp.r) return 0; _lp.carry = 0; return _gw.keys && _gw.keys.size ? c : 0; }
-/** A friend jumped (their 'mv'). */
+/** A friend jumped (their 'mv'). What older apps call vault, clamber, climb and so on is drawn as the nearest thing there still is. */
+const LEAP_OLD = Object.freeze({ vault: 'leap', clamber: 'leap', climb: 'up', mantle: 'up', descend: 'shin' });
 function gardenLeapHeard(A, ev) { if (!A || !LEAP_KINDS.includes(ev.e) || !Array.isArray(ev.pc) || !Number.isFinite(A.x)) return; const to = { x: ev.pc[0] / 10, y: ev.pc[1] / 10 }; if (Math.hypot(to.x - A.x, to.y - A.y) > 14) { if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || Math.hypot(to.x - ev.x, to.y - ev.y) > 14) return; A.x = ev.x + .5; A.y = ev.y + .5; A.way = null; A.tx = null; A.leap6 = null; A.g6 = ev.e === 'glide' || ev.e === 'sled' ? (ev.n || 0) / 20 : null; }   // (their figure here had fallen far behind: it is put where they are)
-  if (A.sit) { A.sit = false; _gllEmoteStop(A); } const up = A.top ? _tpFoot(A.x, A.y) : null, R = _lpRide(ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0, !!A.top); if (ev.e === 'glide' || ev.e === 'sled') { const was = A.leap6 ? gardenLeapBody(A.leap6, A.leap6.t).g : A.g6 != null ? A.g6 : up ? up.h : _lpH(A.x, A.y, 0); R.g0 = was; R.g1 = (ev.n || 0) / 20; R.T = ev.pc[2] ? .22 : .5; R.last = !!ev.pc[2]; A.top = false; if (R.yaw == null) R.yaw = A.leap6 && A.leap6.yaw != null ? A.leap6.yaw : null; } else if (A.g6 != null) { R.g0 = A.g6; const fall = Math.max(0, R.g0 - R.g1); R.T = .3 + Math.sqrt(fall) * .26; A.g6 = null; if (R.lip != null) _lpAir(R); } A.leap6 = R; }
+  if (A.sit) { A.sit = false; _gllEmoteStop(A); } const wall = ev.e === 'climb' && ev.pc[2] === 1, up = A.top ? _tpFoot(A.x, A.y) : null, R = _lpRide(wall ? 'glide' : LEAP_OLD[ev.e] || ev.e, { x: A.x, y: A.y }, to, (ev.n || 0) / 100, A.pl || 0, !!A.top); if (wall) { const L6 = A.leap6, b = L6 ? gardenLeapBody(L6, L6.t) : null; R.kind = 'climb'; R.wall = true; if (b) { R.from = { x: b.x, y: b.y }; R.H = L6.H; } R.g0 = b ? b.g : A.g6 != null ? A.g6 : up ? up.h : _lpH(A.x, A.y, 0); R.g1 = (ev.n || 0) / 20; R.T = .5; A.top = false; if (R.yaw == null && L6) R.yaw = L6.yaw; } else if (ev.e === 'glide' || ev.e === 'sled') { const was = A.leap6 ? gardenLeapBody(A.leap6, A.leap6.t).g : A.g6 != null ? A.g6 : up ? up.h : _lpH(A.x, A.y, 0); R.g0 = was; R.g1 = (ev.n || 0) / 20; R.T = ev.pc[2] ? .22 : .5; R.last = !!ev.pc[2]; A.top = false; if (R.yaw == null) R.yaw = A.leap6 && A.leap6.yaw != null ? A.leap6.yaw : null; } else if (A.g6 != null) { R.g0 = A.g6; const fall = Math.max(0, R.g0 - R.g1); R.T = .3 + Math.sqrt(fall) * .26; if (R.kind === 'up') { R.low = true; R.T = .7; if (R.g1 < R.g0 - .6) R.g1 = R.g0 + .5; } A.g6 = null; if (R.lip != null) _lpAir(R); } else if (A.leap6 && !A.top) { const b = gardenLeapBody(A.leap6, A.leap6.t); if (b.g > R.g0 + .3) R.g0 = b.g; }   /* (in the middle of the last one still: on from there) */
+  A.leap6 = R; }

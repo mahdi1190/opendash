@@ -217,20 +217,26 @@ const P1MU_PLAY = {
   spots() { return []; },
   act() {},
   tap(R, S, p) {
-    const hit = _p1muHit(R, S, p.x, p.y); if (!hit) return _p1muDoorTap(R, S, p);
-    _grmWalk(hit.sx, hit.sy, () => _p1muDo(R, S, hit)); return true;
+    const t = this.thingAt(R, S, p); if (!t) return false; _grmWalk(t.stand.x, t.stand.y, t.run); return true;
+  },
+  /** What is at a place in the room, for a click and for the label beside the pointer. */
+  thingAt(R, S, p) {
+    const hit = _p1muHit(R, S, p.x, p.y), D = P1MU.door, Y = P1MU.way, G = R.G;
+    if (hit) return { key: hit.kind + ':' + (hit.slot ? hit.slot.key : hit.id || ''), spot: hit.kind === 'slot' ? 'slot-' + hit.slot.key : hit.id || hit.kind, door: hit.kind === 'door' || hit.kind === 'way', words: hit.words || hit.tip || hit.label || 'Look closer', stand: { x: hit.sx, y: hit.sy }, run: () => _p1muDo(R, S, hit) };
+    const at = p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 574 ? 'door' : G.next && p.x >= Y.x0 - 8 && p.x <= Y.x1 + 8 && p.y >= Y.y0 - 10 && p.y <= 470 ? 'way' : '';   // (down to the floor's front: the engine's own door there would leave the museum from any room)
+    if (at) { const t = _p1muThings(R, S).find(q => q.kind === at); return { key: at, door: 1, words: t.words, stand: { x: t.sx, y: t.sy }, run: () => _p1muDo(R, S, t) }; }
+    return null;
   },
   key(R, S, k) {
     if (k !== 'e' && k !== 'Enter' && k !== ' ') return false;
     const n = _p1muNearest(R, S); if (n) _p1muDo(R, S, n);
-    return true;   // (E never falls through to the engine's own door: in an inner room the door is the way back, not out)
+    return true;   // (Enter never falls through to the engine's own door: in an inner room the door is the way back, not out)
   },
   esc() { return false; },
   frame(R, S, dt) {
     S.t += dt;
     const fresh = gpVisiting() ? (typeof _gdv !== 'undefined' ? _gdv.rev : 0) !== S.vrev : _gd.rev !== S.rev;   // (a number compared)
     if (fresh && S.native && S.synced) { S.rev = _gd.rev; S.vrev = typeof _gdv !== 'undefined' ? _gdv.rev : 0; _p1muSync(R, S, false); }
-    if (S.t - S.nearAt > .16) { S.nearAt = S.t; _p1muPrompt(R, S); }
     if (S.native && S.synced) p1muFrame(R, S, dt);   // what swims, flies and glows (94-garden-p1pockets-3cases.js)
   },
 };
@@ -239,7 +245,7 @@ function _p1muEnd(R, S) {
   // the garden outside is drawn again once, as you come out of the museum (not between its rooms, and not behind a room as you give)
   if (_p1mu.dirty && !_p1mu.arrive) { _p1mu.dirty = false; setTimeout(() => { try { gardenRepaintSoon(); gardenTickSoon(); } catch (e) { /* drawn at the next change */ } }, 0); }
   if (typeof p1muClear === 'function') p1muClear(R, S);
-  S.items = new Map(); S.extras = new Map(); S.prompt = null; S.keeperArt = null;
+  S.items = new Map(); S.extras = new Map(); S.keeperArt = null;
 }
 /** The room's own controls: the Leave button says Go out; a booklet. */
 function _p1muUi(R, S) {
@@ -326,14 +332,6 @@ function _p1muHit(R, S, x, y) {
   for (const t of _p1muThings(R, S)) { const b = t.box; if (!b || x < b.x0 || x > b.x1 || y < b.y0 || y > b.y1) continue; const a = (b.x1 - b.x0) * (b.y1 - b.y0); if (a < ba) { ba = a; best = t; } }
   return best;
 }
-/** A click by the doors: walk there and through (in an inner room the left door is the way back, never out of the museum). */
-function _p1muDoorTap(R, S, p) {
-  const D = P1MU.door, Y = P1MU.way, G = R.G;
-  if (p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 574) { _grmWalk(P1MU.doorStand.x, P1MU.doorStand.y, () => _p1muBack(R)); return true; }   // (down to the floor's front: the engine's own door there would leave the museum from any room)
-  if (G.next && p.x >= Y.x0 - 8 && p.x <= Y.x1 + 8 && p.y >= Y.y0 - 10 && p.y <= 470) { _grmWalk(P1MU.wayStand.x, P1MU.wayStand.y, () => _p1muGoRoom(G.next, 'left')); return true; }
-  return false;
-}
-
 /* ---------- doing it ---------- */
 function _p1muDo(R, S, t) {
   const M = _grm.me; if (M && t.x != null) M.face = t.x >= M.x ? 1 : -1;
@@ -442,35 +440,6 @@ function _p1muGoRoom(id, via) {
   el.innerHTML = `<i></i><b><svg viewBox="-30 -60 60 66" width="96" height="96" aria-hidden="true">${_p1muSym(R.G)}</svg></b><span>${esc(R.G.name)}</span>`;
   document.body.appendChild(el);
   setTimeout(go, 660); setTimeout(() => el.remove(), 1500);
-}
-
-/* ---------- the prompt over the thing nearest you (a Phaser text, moved only when it changes) ---------- */
-function _p1muPrompt(R, S) {
-  const s = _p1muNative(); if (!s) return;
-  const n = _p1muNearest(R, S);
-  if (!S.prompt || !S.prompt.c.active) {
-    const scene = s.context.scene, c = scene.add.container(0, 0).setDepth(9600), bg = scene.add.graphics(), kb = scene.add.graphics();
-    const t = scene.add.text(0, 0, '', { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#fff2d8', resolution: 2 }).setOrigin(0, .5), e = scene.add.text(0, 0, 'E', { fontFamily: 'Inter, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#2a1a10', resolution: 2 }).setOrigin(.5, .5);
-    c.add([bg, kb, e, t]); s.root.add(c); S.prompt = { c, bg, kb, t, e, words: null, w: 0 }; S.promptKey = null;
-  }
-  const P = S.prompt;
-  if (!n) { if (S.promptKey !== '') { S.promptKey = ''; P.c.setVisible(false); } return; }
-  const h = 28;
-  if (P.words !== n.words) {
-    P.words = n.words; P.t.setText(n.words); const w = P.w = P.t.width + 46;
-    P.bg.clear().fillStyle(0x18120c, .9).fillRoundedRect(-w / 2, -h / 2, w, h, 9).lineStyle(1, 0xffdca0, .45).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
-    P.kb.clear().fillStyle(0xffe6b0, 1).fillRoundedRect(-w / 2 + 7, -9, 20, 18, 4); P.e.setPosition(-w / 2 + 17, 0); P.t.setPosition(-w / 2 + 34, 0);
-  }
-  const w = P.w, x = Math.max(w / 2 + 8, Math.min(960 - w / 2 - 8, n.x));
-  let y = Math.max(22, n.y - 14);
-  // (never over your own name, nor over the way-out badge: it goes up above whichever it would cover)
-  const M = _grm.me, nameTop = M ? M.y - 112 * GARDEN_ACTOR_SCALE - 23 : -1, nameBot = M ? M.y - 112 * GARDEN_ACTOR_SCALE + 2 : -1;
-  if (M && x - w / 2 < M.x + 24 && x + w / 2 > M.x - 24 && y + h / 2 > nameTop && y - h / 2 < nameBot) y = Math.max(h / 2 + 4, nameTop - 4 - h / 2);
-  const bx = (GRM.door.x0 + GRM.door.x1) / 2, by = GRM.door.y0 - 56 + P1MU.badgeDy;
-  if (x - w / 2 < bx + 23 && x + w / 2 > bx - 23 && y + h / 2 > by - 23 && y - h / 2 < by + 23) y = Math.max(h / 2 + 4, by - 27 - h / 2);
-  const key = n.words + '|' + Math.round(x) + '|' + Math.round(y);
-  if (key === S.promptKey) return; S.promptKey = key;
-  P.c.setVisible(true).setPosition(x, y);
 }
 
 /* ---------- going in ---------- */

@@ -273,7 +273,7 @@ function _gwpFeastCheck(m, d, rec, villager) {
   const by = villager ? ` ${_gwpFolkName(villager)} brought the other half.` : String([...cooks].find(c => c.startsWith('f:')) || '') ? ' Two cooks, one cloth.' : '';
   _gdMoment({ kind: 'grow', icon: 'utensils', text: `A feast: ${F.name}!${by} ${F.line}${first ? ' It is in Thistle’s kitchen now, on the Larder page of your Field Journal.' : ''}` });
 }
-/** E at a picnic place. */
+/** At a picnic place. */
 function _gwpActRows(px, py) {
   let m = null; try { m = gardenHere(); } catch (e) { return []; }
   if (!m || (m.visit && !m.visit.live && !m.visit.snap)) return [];

@@ -3,10 +3,9 @@
    page: only overlays on top of the world". There is no page round the garden any more: the app's top bar steps aside and the sidebar stays (html.gd-immersive)
    and everything below floats on the stage (.gd-stagebox).
 
-     HUD (top left)       level bar, coins, treats, water, casts, the season and the hour
-     menu (top right)     Shop, Basket, Almanac, Catch, Friends, Goals, Help, Leave: each opens a panel over the world (94-garden-world-1popup.js)
-     hotbar (bottom)      hand, can, feed, shears, spade, your first seeds, the bag; number keys; one clear selected slot
-     bag                  everything you can plant or place: pick one and drop it in the world (a ghost shows where; red if it can't go there)
+     purse (top left)     your coins; press it for treats, timber, stone, today's earnings and the weather
+     menu, line, camera   94-garden-world-2menu.js: the menu, the one quiet line of what to do now, the strip under the small map, help
+     tool bar (bottom)    94-garden-zz-8build2-ring.js, and the bag it opens (94-garden-zz-8build2-store.js); what is here is for a vale without them
      bubble               a little bubble by the thing itself: seeds beside an empty bed, what you can do to a plant or a decoration, the price of land
      needs                the day's "what needs me": a drop over a thirsty plant, a sparkle over a ripe one, and a soft ring under it
      arrow                the first-time guide: a bouncing arrow on the next thing to touch, never a paragraph
@@ -72,71 +71,18 @@ function _ghHud(box, m) {
   const w = m.wallet, lv = w.level, wi = m.water, sky = _gdpSkyChip(m), treats = _ghTreats();
   const pct = Math.round(lv.pct * 100);
   const stat = (cls, ic, val, tip) => `<span class="gd-stat ${cls}" data-tip="${escAttr(tip)}">${ic}<b>${esc(String(val))}</b></span>`;
-  const html = `<button type="button" class="gd-hud-summary" data-hud-details aria-label="Garden status: ${escAttr(_ghTitle())}, ${escAttr(_gdpNum(w.coins))} coins. Show details" aria-expanded="false" aria-controls="gd-status-details">${stat('is-coins', _GH_GLYPH.coin, _gdpNum(w.coins), 'Coins')}${icon('chevron-down')}</button><div class="gd-status-details" id="gd-status-details" hidden><div class="gd-hud-lv"><b>${esc(_ghTitle())}</b></div><small>Your title grows as the Field Journal’s pages fill.</small>`
+  const html = `<button type="button" class="gd-hud-summary" data-hud-details aria-label="${escAttr(_gdpNum(w.coins))} coins. Open your purse" aria-expanded="false" aria-controls="gd-status-details">${stat('is-coins', _GH_GLYPH.coin, _gdpNum(w.coins), 'Coins')}</button><div class="gx-panel gd-status-details" id="gd-status-details" hidden><div class="gd-hud-lv"><b>${esc(_ghTitle())}</b></div><small>Your title grows as the Field Journal’s pages fill.</small>`
     + '<div class="gd-hud-stats">'
-    + stat('is-coins', _GH_GLYPH.coin, _gdpNum(w.coins), 'Coins: earned by focusing on tasks and finishing them')
-    + (treats != null ? stat('is-treats', icon('cookie'), treats, 'Treats for your pet') : '')
-    + stat('is-timber', icon('trees'), _gdpNum(gardenHas('mat:timber')), 'Timber: for land, building, fences and paths') + stat('is-stone', icon('mountain'), _gdpNum(gardenHas('mat:stone')), 'Stone: for land, building, paths and ornaments')
+    + (treats != null ? stat('is-treats', icon('cookie'), treats + (treats === 1 ? ' treat' : ' treats'), 'For your pet') : '')
+    + stat('is-timber', icon('trees'), _gdpNum(gardenHas('mat:timber')) + ' timber', 'For land, building, fences and paths') + stat('is-stone', icon('mountain'), _gdpNum(gardenHas('mat:stone')) + ' stone', 'For land, building, paths and ornaments')
     + '</div>'
     + (m.visit ? '' : `<small class="gd-hud-earned">${esc(_ghEarnedLine(w))}</small>`)
-    + `<div class="gd-hud-sky" data-tip="${escAttr(_gdpWeatherNote(m) || sky.text)}">${icon(sky.ic)}<span>${esc(sky.text)}</span></div></div>`;
+    + `<div class="gd-hud-sky" data-tip="${escAttr(_gdpWeatherNote(m) || sky.text)}">${icon(sky.ic)}<span>${esc(sky.text.replace(/ · /g, ', '))}</span></div></div>`;
   const el = _ghHost(box, 'gd-hud'); el.setAttribute('aria-label', 'Garden status');
   if (_gh.hud !== html || !el.firstChild) { const focused = el.contains(document.activeElement); _gh.hud = html; el.innerHTML = html; if (focused) el.querySelector('[data-hud-details]').focus({ preventScroll: true }); }
   el.querySelector('[data-hud-details]').setAttribute('aria-expanded', String(_gh.statusOpen)); el.querySelector('.gd-status-details').hidden = !_gh.statusOpen;
   if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { if (ev.target.closest('[data-hud-details]')) { const on = !_gh.statusOpen; _ghClosePanels(box); _gh.statusOpen = on; _ghHud(box, gardenHere()); } }); }
 }
-const _GH_MENU = Object.freeze([
-  ['play', 'Play', 'gamepad-2'],
-  ['graphics', 'Graphics', 'monitor'],
-  ['lands', 'Land and building', 'map-pin'],
-  ['design', 'Build', 'paintbrush'],
-  ['shop', 'Shop', 'store'], ['basket', 'Market stall', 'shopping-basket'], ['craft', 'Crafting', 'hammer'], ['tricks', 'Pet tricks', 'wand-sparkles'], ['almanac', 'Notice board', 'clipboard-list'], ['journal', 'Field Journal (J)', 'book-open'], ['city', 'City book (L)', 'landmark'], ['catch', 'Bag & tackle', 'fish'], ['friends', 'Friends', 'users'], ['help', 'Help', 'circle-help'], ['unlocks', 'Catalogue', 'award'],
-]);
-function _ghMenu(box, m) {
-  const btn = ([id, label, ic]) => `<button type="button" class="gd-mbtn" data-menu="${id}">${icon(ic)}<span>${esc(label)}</span></button>`;
-  const by = id => _GH_MENU.find(row => row[0] === id), group = (name, rows) => `<section class="gd-mgroup"><h3>${esc(name)}</h3><div>${rows.filter(Boolean).map(btn).join('')}</div></section>`;
-  const garden = ['shop', 'basket', 'craft', 'design'].map(by);
-  if (!m.visit && typeof gardenGrowMenuRows === 'function') garden.push(...gardenGrowMenuRows());   // (Phase 5) Saplings for long jobs: on or off (94-garden-grow-8sapling.js)
-  const own = !m.visit && _gdG(), predecessor = '94f5b2dbe4dce765cafb2b40';
-  if (own && own.since && (gardenWorldIsLegacy() || GARDEN_WORLD.v === 3 && Number(own.seen.world) === 3 && own.seen.worldLayout === predecessor && GARDEN_WORLD.lh !== predecessor) && gardenWorldReady()) garden.push(['update', 'Update my garden', 'sprout']);
-  const together = ['play', 'tricks', 'friends'].map(by).concat([['emote', 'Moves (Q)', 'smile']]);
-  if (typeof gardenLiveCanSay === 'function' && gardenLiveCanSay(m)) together.push(['say', 'Say something', 'message-circle']);
-  if (typeof gardenSnapCan === 'function' && gardenSnapCan()) together.push(['snap', 'Group photo', 'camera']);
-  if (m.visit) together.push(['visit', 'Guestbook', 'feather']);
-  const html = `<button type="button" class="gd-mbtn gd-mleave gd-mnav" data-menu="nav" aria-label="Show sidebar" title="Show sidebar">${icon('panel-left')}</button><button type="button" class="gd-mbtn gd-mmore" data-menu="more" aria-label="Garden menu" aria-expanded="false" aria-controls="gd-menu-panel">${icon('menu')}<span>Menu</span></button><div class="gd-mlist" id="gd-menu-panel">`
-    + group('Garden', garden) + group('Explore', (m.visit ? ['journal', 'city', 'lands', 'almanac', 'catch'] : ['journal', 'unlocks', 'city', 'lands', 'almanac', 'catch']).map(by)) + group('Play & friends', together)
-    + group('View & help', [['map', 'Map (M)', 'map'], ['view', 'Camera', 'sliders-horizontal'], by('graphics'), ['sound', 'Sound', 'music'], ['collide', typeof gardenCollideOn === 'function' && gardenCollideOn() ? 'Hide what blocks walking' : 'Show what blocks walking', 'footprints'], by('help')])
-    + `</div><button type="button" class="gd-mbtn gd-mleave" data-menu="leave" aria-label="${m.visit ? 'Back to your garden' : 'Leave the garden'}" data-tip="${m.visit ? 'Back to your garden' : 'Leave the garden'}">${icon('x')}</button>`;
-  const el = _ghHost(box, 'gd-menu', 'nav');
-  el.classList.toggle('is-open', !!_gh.menuOpen);
-  if (_gh.menu !== html || !el.firstChild) { _gh.menu = html; el.setAttribute('aria-label', 'Garden menu'); el.innerHTML = html; }
-  el.querySelector('[data-menu="more"]').setAttribute('aria-expanded', String(_gh.menuOpen)); el.querySelector('.gd-mlist').hidden = !_gh.menuOpen;
-  if (!el._gdBound) {
-    el._gdBound = true;
-    el.addEventListener('click', (ev) => {
-      const b = ev.target.closest('[data-menu]'); if (!b) return;
-      const id = b.dataset.menu;
-      if (id === 'nav') { const t = document.getElementById('drawer-btn'); if (t) t.click(); return; }   // on a phone, or with the sidebar folded away
-      if (id === 'more') { const on = !_gh.menuOpen; _ghClosePanels(box); _gh.menuOpen = on; _ghMenu(box, gardenHere()); return; }
-      _ghClosePanels(box);
-      if (id === 'map' || id === 'view') { _ghToggleView(id, box, true); return; }
-      if (id === 'emote') { if (typeof gartEmoteWheel === 'function') gartEmoteWheel(); return; }
-      if (id === 'say') { if (typeof gardenLivePhrases === 'function') gardenLivePhrases(box.querySelector('.gd-mmore')); return; }
-      if (id === 'snap') { if (typeof gardenSnapAsk === 'function') gardenSnapAsk(); return; }
-      if (id === 'leave') { setView(typeof gardenVisitOn === 'function' && gardenVisitOn() ? 'garden' : 'home'); return; }
-      if (id === 'update') { setView('garden:update'); return; }
-      if (id === 'help') { gardenGuideOpen(); return; }
-      if (id === 'graphics') { gardenGraphicsOpen(); return; }
-      if (id === 'city') { civicBook(); return; }   // (Fleetwater 4) the city's books: 94-garden-civic-3ui.js
-      if (id === 'sound') { gardenSoundOpen(); return; }
-      if (id === 'collide') { if (typeof gardenCollideToggle === 'function') gardenCollideToggle(); return; }
-      if (typeof gardenGrowMenuRun === 'function' && gardenGrowMenuRun(id)) { _ghMenu(box, gardenHere()); return; }   // (Phase 5) the sapling setting
-      if (id === 'design') { if (typeof gardenB2BuildOpen === 'function' && gardenB2BuildOpen()) return; gardenDesignEnter(); return; }   // (build2: building is done in the game, with the tools on the ring)
-      gardenPopupOpen(id);
-    });
-  }
-}
-
 /* ---------- the hotbar ---------- */
 function _gdpSlots(m) {
   const out = _GH_TOOLS.map(([k, tip]) => ({ k, tip, tool: k }));
@@ -330,12 +276,12 @@ function _ghMini(box, m) {
 
 /* The map and view controls are explicit, temporary panels. */
 function _ghFocusStage(box) { if (box) box.focus({ preventScroll: true }); }
-function _ghClosePanels(box, focus) {
-  _gh.menuOpen = _gh.statusOpen = _gh.miniOpen = _gh.viewOpen = false; if (!box) return;
+function _ghClosePanels(box) {
+  _gh.menuOpen = _gh.statusOpen = _gh.miniOpen = _gh.viewOpen = false; _gh.menuPage = ''; if (!box) return;
   const menu = box.querySelector(':scope > .gd-menu'); if (menu) { menu.classList.remove('is-open'); const b = menu.querySelector('[data-menu="more"]'); if (b) b.setAttribute('aria-expanded', 'false'); const p = menu.querySelector('.gd-mlist'); if (p) p.hidden = true; }
   for (const s of ['.gd-mini', '.gtm', '.gd-viewpanel', '.gd-status-details']) { const el = box.querySelector(s); if (el) el.hidden = true; }
   for (const b of box.querySelectorAll('[data-hud-view],[data-hud-details]')) b.setAttribute('aria-expanded', 'false');
-  if (focus) { const b = menu && menu.querySelector('[data-menu="more"]'); if (b) b.focus({ preventScroll: true }); else _ghFocusStage(box); }
+  if (typeof _gtmMiniPaint === 'function' && typeof _gtmOk === 'function' && _gtmOk()) _gtmMiniPaint(box);   // (the small map comes back)
 }
 function _ghToggleView(kind, box, force) {
   const on = force || !(kind === 'map' ? _gh.miniOpen : _gh.viewOpen); _ghClosePanels(box);
@@ -343,34 +289,13 @@ function _ghToggleView(kind, box, force) {
   if (kind === 'map') _gh.miniOpen = on; else _gh.viewOpen = on;
   _ghViewTools(box); _ghMini(box, gardenHere()); if (_gh.viewOpen) _ghViewPanel(box); _gh.frameEls = null;
 }
-function _ghViewTools(box) {
-  const el = _ghHost(box, 'gd-viewtools', 'nav'); el.setAttribute('aria-label', 'Garden view');
-  if (!el.firstChild) el.innerHTML = `<button type="button" data-hud-view="map" aria-label="Map (M)" aria-controls="gd-map-panel">${icon('map')}<span>Map</span></button><button type="button" data-hud-view="view" aria-label="View and controls (?)" aria-controls="gd-view-panel">${icon('sliders-horizontal')}<span>View</span></button>`;
-  for (const b of el.querySelectorAll('[data-hud-view]')) b.setAttribute('aria-expanded', String(b.dataset.hudView === 'map' ? _gh.miniOpen : _gh.viewOpen));
-  if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { const b = ev.target.closest('[data-hud-view]'); if (b) _ghToggleView(b.dataset.hudView, box); }); }
-}
-function _ghCameraButtons(box) {
-  const panel = box.querySelector(':scope > .gd-viewpanel'); if (!panel || panel.hidden) return;
-  const native = window.GardenNative && GardenNative.world(), c = native && native.cameraControls ? native.cameraControls() : null, fit = gardenCamMode() === 'fit';
-  const i = c ? 0 : _gwCamZoomIdx(), canIn = c ? c.canZoomIn : fit || i > 0, canOut = c ? c.canZoomOut : fit || i < GW_ZOOMS.length - 1;
-  const key = fit + '|' + canIn + '|' + canOut; if (_gh.camKey === key && panel._cameraReady) return; _gh.camKey = key; panel._cameraReady = true;
-  panel.querySelector('[data-viewcam="fit"]').setAttribute('aria-pressed', String(fit));
-  panel.querySelector('[data-viewcam="in"]').disabled = !canIn; panel.querySelector('[data-viewcam="out"]').disabled = !canOut;
-}
-function _ghViewPanel(box) {
-  const el = _ghHost(box, 'gd-viewpanel', 'section'); el.id = 'gd-view-panel'; el.hidden = !_gh.viewOpen; el.setAttribute('aria-label', 'View and controls');
-  if (!el.firstChild) el.innerHTML = `<div class="gd-map-head"><b>View & controls</b><button type="button" data-view-close aria-label="Close view controls">${icon('x')}</button></div><div class="gd-camera-row"><button type="button" data-viewcam="in">${icon('plus')}<span>Closer</span></button><button type="button" data-viewcam="out">${icon('minus')}<span>Further</span></button><button type="button" data-viewcam="fit">${icon('maximize')}<span>Fit</span></button><button type="button" data-viewcam="me">${icon('locate-fixed')}<span>Follow</span></button></div>${gardenCamPanelHtml()}<button type="button" class="gd-view-help" data-view-lens>Photo mode</button><dl class="gd-control-list"><dt>Walk</dt><dd>Click or tap a spot; WASD or arrows. ${typeof gardenCreepKey === 'function' && gardenCreepKey() === 'Shift' ? 'Hold <kbd>Shift</kbd> to creep.' : 'Hold <kbd>Shift</kbd> to run, <kbd>Z</kbd> to creep.'}</dd><dt>Interact</dt><dd><kbd>E</kbd></dd><dt>What now?</dt><dd><kbd>N</kbd> ideas near you, and a flag you and your friend share</dd><dt>Jump, vault, climb, dive</dt><dd><kbd>Space</kbd></dd><dt>Tools / pockets</dt><dd><kbd>1–9</kbd>, <kbd>T</kbd> next tool, or the wheel over the ring / <kbd>B</kbd> or <kbd>I</kbd></dd><dt>Look round</dt><dd>Hold the right mouse button and move, or use two fingers; <kbd>,</kbd> <kbd>.</kbd> turn, <kbd>Page Up</kbd> <kbd>Page Down</kbd> tilt, <kbd>Home</kbd> faces north.</dd><dt>Closer, further</dt><dd>Wheel or pinch; <kbd>+ −</kbd>, <kbd>F</kbd> Fit, <kbd>C</kbd> Follow.</dd><dt>Moves</dt><dd><kbd>Q</kbd>; friends are in Menu.</dd><dt>Photo mode</dt><dd><kbd>P</kbd></dd></dl><button type="button" class="gd-view-help" data-view-help>More help</button>`;
-  if (!el._gdBound) { el._gdBound = true; el.addEventListener('click', ev => { if (ev.target.closest('[data-view-close]')) { _ghClosePanels(box); _ghFocusStage(box); return; } if (ev.target.closest('[data-view-lens]')) { _ghClosePanels(box); gardenPhotoOpen(); return; } if (ev.target.closest('[data-view-help]')) { _ghClosePanels(box); gardenGuideOpen(); return; } const b = ev.target.closest('[data-viewcam]'); if (!b) return; const k = b.dataset.viewcam; if (k === 'in') gardenCamSet(null, -1); else if (k === 'out') gardenCamSet(null, 1); else gardenCamSet(k === 'fit' && gardenCamMode() !== 'fit' ? 'fit' : 'follow'); _gh.camKey = ''; _ghCameraButtons(box); }); gardenCamPanelBind(el); }
-  if (el._gcamPaint) el._gcamPaint();
-  _ghCameraButtons(box);
-}
 /** Is a panel open over the world (your bag, the menu, the map, the view and status panels)? Then the world's prompt hides, and E, Space and
  *  Enter do nothing to the world behind it (fix loop 1, 21 Nov 2026: 'E Sit on the bench' floated over the bag's cards, and E sat you down). */
 function gardenWorldCovered() { return !!(_gh.bag || _gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen); }
 function gardenHudOwnsKey(ev) {
   if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target && ev.target.closest && ev.target.closest('input,textarea,select,[contenteditable="true"]') || _gdpPopOpen()) return false;
   if (typeof _pe !== 'undefined' && _pe.wheel && _pe.wheel.isConnected && (ev.key === 'Escape' || ev.key.toLowerCase() === 'q' || /^[1-8]$/.test(ev.key) || /^Arrow/.test(ev.key) && _pe.wheel.contains(document.activeElement))) return true;
-  if (_gh.bag && (ev.key === 'Escape' || /^[1-9]$/.test(ev.key) || ev.key.toLowerCase() === 'b' || ev.key.toLowerCase() === 'q')) return true;
+  if (_gh.bag && (ev.key === 'Escape' || /^[1-9]$/.test(ev.key) || ev.key.toLowerCase() === 'i' || ev.key.toLowerCase() === 'q')) return true;
   if (_gtm.open) return true;   // (the town map has the keys while it is open)
   return _gh.menuOpen && /^Arrow(Left|Right|Up|Down)$/.test(ev.key) || ev.key === 'Escape' && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen) && !_gwFishBusy() && !_gw.netting;
 }
@@ -384,7 +309,7 @@ function _ghUiBind(box) {
       if (ev.key === 'Escape' && (_gwFishBusy() || _gw.netting)) { _gdpKey(ev); return; }
       ev.preventDefault(); ev.stopPropagation(); gartEmoteWheel(); return;
     }
-    if (_gh.bag && (ev.key === 'Escape' || ev.key.toLowerCase() === 'b')) {
+    if (_gh.bag && (ev.key === 'Escape' || ev.key.toLowerCase() === 'i')) {
       if (ev.key === 'Escape' && (_gwFishBusy() || _gw.netting)) { _gdpKey(ev); return; }
       ev.preventDefault(); ev.stopPropagation(); _ghCloseBag(box); return;
     }
@@ -393,9 +318,9 @@ function _ghUiBind(box) {
       if (/^[1-9]$/.test(ev.key)) gardenSlotKey(Number(ev.key)); else if (typeof gartEmoteWheel === 'function') gartEmoteWheel();
       return;
     }
-    if (ev.key === 'Escape' && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen) && !_gwFishBusy() && !_gw.netting) { ev.preventDefault(); ev.stopPropagation(); _ghClosePanels(box, true); return; }
-    if (ev.key.toLowerCase() === 'm' || ev.key === '?') { ev.preventDefault(); ev.stopPropagation(); _ghToggleView(ev.key === '?' ? 'view' : 'map', box); return; }
-    if (_gh.menuOpen && ev.key.startsWith('Arrow')) { const buttons = [...box.querySelectorAll('.gd-mlist button')], i = buttons.indexOf(document.activeElement), delta = ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowUp' ? -2 : ev.key === 'ArrowDown' ? 2 : 1; if (buttons.length) { ev.preventDefault(); ev.stopPropagation(); buttons[Math.max(0, Math.min(buttons.length - 1, i < 0 ? 0 : i + delta))].focus(); } }
+    if (ev.key === 'Escape' && (_gh.menuOpen || _gh.miniOpen || _gh.viewOpen || _gh.statusOpen) && !_gwFishBusy() && !_gw.netting) { ev.preventDefault(); ev.stopPropagation(); if (_gh.menuOpen && _gh.menuPage === 'set') { _ghMenuGo(box, 'back'); return; } _ghClosePanels(box); _ghFocusStage(box); return; }
+    if (ev.key.toLowerCase() === 'm' || ev.key === '?') { ev.preventDefault(); ev.stopPropagation(); if (ev.key === '?') gardenGuideOpen(); else _ghToggleView('map', box); return; }
+    if (_gh.menuOpen && ev.key.startsWith('Arrow')) { ev.preventDefault(); ev.stopPropagation(); _ghMenuArrow(box, ev.key); }
   }, true);
 }
 
@@ -596,30 +521,8 @@ function _ghPlacementReconcile(m) {
     else { const node = _ghNodeOf(moving.uid); if (node) node.classList.add('is-lifted'); }
   }
   if (_gdp.sel && !gardenPlantById(m, _gdp.sel) && !gardenDecorById(m, _gdp.sel)) {
-    _gdp.sel = ''; if (typeof _gdpHighlight === 'function') _gdpHighlight(null); if (typeof gardenHoverCardHide === 'function') gardenHoverCardHide(); gardenBubbleClose();
+    _gdp.sel = ''; if (typeof gardenHoverCardHide === 'function') gardenHoverCardHide(); gardenBubbleClose();
   }
-}
-
-/* ---------- a small first-use walking tip; full controls stay on demand ---------- */
-function _ghWalkHint() {
-  const box = _ghBox(); if (!box) return;
-  const seen = !!_gdG().seen.walked;
-  let el = box.querySelector(':scope > .gd-walkhint');
-  if (seen) { if (el) el.remove(); _gh.hint = false; _gh.walkOrigin = null; return; }
-  if (el) { _gh.hint = true; if (!_gh.walkOrigin) _gh.walkOrigin = { x: _gw.px, y: _gw.py }; return; }
-  el = document.createElement('div'); el.className = 'gd-walkhint'; el.setAttribute('role', 'note');
-  el.innerHTML = '<span>Click or tap a spot to walk. Controls are in <b>View</b>.</span><button type="button" aria-label="Dismiss walking tip">×</button>';
-  el.querySelector('button').onclick = gardenWalkedOnce;
-  box.appendChild(el);
-  _gh.hint = true; _gh.walkOrigin = { x: _gw.px, y: _gw.py };
-}
-/** You have walked: the hint has done its job. */
-function gardenWalkedOnce() {
-  if (!_gh.hint) return;
-  _gh.hint = false; _gh.walkOrigin = null;
-  const g = _gdG(); if (!g.seen.walked) { g.seen.walked = _gdToday(); if (typeof state !== 'undefined') state._localDirty = true; if (typeof saveUI === 'function') saveUI(); if (typeof schedulePersist === 'function') schedulePersist(); }
-  const box = _ghBox(), el = box && box.querySelector(':scope > .gd-walkhint');
-  if (el) el.remove();
 }
 
 /* ---------- paint and frame ---------- */
@@ -636,7 +539,7 @@ function gardenHudPaint(m) {
   if (typeof _gdpDecorationPainted === 'function') _gdpDecorationPainted(m);
   _gh.frameEls = null; _gh.framePose = null;
 }
-function gardenHudReset() { Object.assign(_gh, { hud: '', menu: '', bar: '', quick: '', mini: '', needs: '', bubble: null, bag: false, menuOpen: false, statusOpen: false, miniOpen: false, viewOpen: false, arrow: null, hint: false, walkOrigin: null, dot: '', camKey: '', frameEls: null, framePose: null }); }
+function gardenHudReset() { Object.assign(_gh, { hud: '', menu: '', bar: '', quick: '', mini: '', needs: '', bubble: null, bag: false, menuOpen: false, menuPage: '', statusOpen: false, miniOpen: false, viewOpen: false, arrow: null, hint: false, walkOrigin: null, dot: '', camKey: '', frameEls: null, framePose: null }); }
 function gardenHudFrame(force) {
   const box = _gw.box; if (!box) return;
   // Native routes return before the Classic walked-once callback. Actual
