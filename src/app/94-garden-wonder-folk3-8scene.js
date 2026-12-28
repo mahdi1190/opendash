@@ -173,7 +173,7 @@ function _vscSolid(S, names, secs) {
 }
 function _vscTellShot(S, to) { if (S.shot && typeof _tahSay === 'function' && typeof _tah !== 'undefined' && _tah.role === 'own') _tahSay(S.shot, to ? { to } : {}); }
 /** (a friend's page) The picture the one who leads it has. */
-function gardenSceneShotIn(c) { const V3 = window.Vale3D; _vsc.told = { c, at: performance.now() }; if (_vsc.G && V3 && V3.momentSet) { _vsc.G.shot = c; V3.momentSet([c.x / 10, c.y / 10].concat(c.v.map(q => q / 100))); } }
+function gardenSceneShotIn(c) { const V3 = window.Vale3D; if (_vsc.G && _vsc.G.shot && _vsc.G.shot.n === c.n) return; /* (the same picture said again) */ _vsc.told = { c, at: performance.now() }; if (_vsc.G && V3 && V3.momentSet) { _vsc.G.shot = c; V3.momentSet([c.x / 10, c.y / 10].concat(c.v.map(q => q / 100))); } }
 /** Somebody has just come in: the moment that is on, for them too. */
 function gardenSceneTell(fid) { const S = _vsc.S; if (!S) return; _vscSend('play', S); setTimeout(() => { if (_vsc.S === S) _vscTellShot(S, fid); }, 400); }
 function _vscSolidEnd() { const V3 = window.Vale3D; if (V3 && V3.momentEnd) V3.momentEnd(); }
@@ -333,6 +333,7 @@ function _vscFx(S, fx) {
 function _vscFrame() {
   const S = _vsc.S; if (!S) { if (_vsc.G) _vscGuestFrame(); return; }
   const st = S.step, secs = (performance.now() - S.st) / 1000;
+  if (performance.now() - (S.toldT || S.t0) > VSC_AGAIN) { S.toldT = performance.now(); _vscSend('play', S); _vscTellShot(S); }   // (said again while it plays, with the picture as it is: whoever missed the first word comes into it)
   if (performance.now() - S.t0 > 150000) { _vscEnd(S, true); return; }
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
   if (!st) return;
@@ -366,7 +367,7 @@ function _vscEnd(S, skipped) {
   if (after.length || (S.acts || []).length) setTimeout(() => { try { const id = S.teller; wdTalk({ name: _vscWho(id), art: _vscArt(id), lines: after.length ? after : ['…'], actions: S.acts || [], at: null, bye: 'Goodbye' }); } catch (e) { /* fine */ } }, skipped ? 380 : 120);
   else if (!S.replay && !_vsc.hint && !W.vxh) { _vsc.hint = true; W.vxh = 1; _wdSave(); setTimeout(() => { try { wdAmbient('You can watch that again from your Field Journal, under Letters.', 6500, 'story'); } catch (e) { /* quiet */ } }, 900); }
 }
-function gardenSceneSkip() { if (_vsc.S) { _vscEnd(_vsc.S, true); return true; } if (_vsc.G) { _vscGuestEnd(true); return true; } return false; }
+function gardenSceneSkip() { if (_vsc.S) { _vscEnd(_vsc.S, true); return true; } if (_vsc.G) { _vsc.done = { i: _vsc.G.id, t0: _vsc.G.t0 }; _vscGuestEnd(true); return true; } return false; }
 /* ---------- public moments with friends: the host sends, every screen plays ---------- */
 function _vscSend(step, S) {
   try {
@@ -374,19 +375,26 @@ function _vscSend(step, S) {
     const st = S.R.stage; gardenLiveFx('mo', step === 'play' ? 'play' : 'skip', { i: S.id, x: Math.max(0, Math.min(GARDEN_WORLD.cols - 1, Math.floor(st.x))), y: Math.max(0, Math.min(GARDEN_WORLD.rows - 1, Math.floor(st.y))), tt: Math.min(999, Math.round((performance.now() - S.t0) / 1000)) });
   } catch (e) { /* only a message */ }
 }
+/* A moment is told whole every few seconds while it plays. A guest who is in it hears that it goes on; one who left it by themselves, or was
+   asked and is elsewhere, is not taken into the same one again; and one with no word for a while lets it end, so a lost 'skip' holds nobody. */
+const VSC_AGAIN = 4000, VSC_LET = 13000;
+const _vscBegan = (ev) => performance.now() - (Number(ev.tt) || 0) * 1000;
+const _vscSame = (r, ev) => !!r && r.i === ev.i && Math.abs(r.t0 - _vscBegan(ev)) < 9000;
 function gardenSceneGuestEvent(ev, came) {
   if (!ev || ev.c !== 'mo') return;
-  if (ev.e === 'skip') { _vsc.far = null; if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
-  if (ev.e !== 'play' || _vsc.G || _vsc.S) return;
+  if (ev.e === 'skip') { _vsc.far = null; _vsc.done = { i: ev.i, t0: _vscBegan(ev) }; if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
+  if (ev.e !== 'play' || _vsc.S) return;
+  if (_vsc.G) { if (_vsc.G.id === ev.i) { _vsc.G.heard = performance.now(); return; } _vscGuestEnd(false); }
+  if (_vscSame(_vsc.done, ev) || !came && _vscSame(_vsc.asked, ev)) return;
   const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public && !tahLinked() || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk; 4.1: every moment is for whoever is there, its words come with the talk: 94-garden-zz-together-1core.js)
   const stage = { x: ev.x + 0.5, y: ev.y + 0.5 };
   const deep = tahLinked() && window.Vale3D && Vale3D.momentSet && Vale3D.playing;
   if (!came && Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > (deep ? 60 : 24)) {   // (too far off to see it. In 3D the picture goes there: farther than a street or two it asks first, so nobody is taken from what they are doing)
-    if (deep && !(_vsc.far && _vsc.far.i === ev.i)) { const at = performance.now(); _vsc.far = ev; gardenToast(`${sc.name}: your friend is watching it`, { icon: 'eye', timeout: 9000, action: { label: 'Watch it too', run: () => { const late = (performance.now() - at) / 1000; if (_vsc.far === ev && late < 150) gardenSceneGuestEvent(Object.assign({}, ev, { tt: (Number(ev.tt) || 0) + late }), true); else gardenToast('It is over. It is in the journal, under Moments', { icon: 'eye' }); } } }); }
+    if (deep) { const at = performance.now(); _vsc.far = ev; _vsc.asked = { i: ev.i, t0: _vscBegan(ev) }; gardenToast(`${sc.name}: your friend is watching it`, { icon: 'eye', timeout: 9000, action: { label: 'Watch it too', run: () => { const late = (performance.now() - at) / 1000; if (_vsc.far === ev && late < 150) gardenSceneGuestEvent(Object.assign({}, ev, { tt: (Number(ev.tt) || 0) + late }), true); else gardenToast('It is over. It is in the journal, under Moments', { icon: 'eye' }); } } }); }
     return;
   }
   const R = { sc, names: new Map([['stage', { x: stage.x, y: stage.y, w: 6, h: 2.6 }], ['you', { x: _gw.px, y: _gw.py, fig: 1 }]]), marks: new Map(), actors: new Map(), crowd: [], stage, baseH: (_gw.cam && _gw.cam.h) || 420, ar: 1.6 };
-  const G = _vsc.G = { id: ev.i, sc, R, t0: performance.now() - (Number(ev.tt) || 0) * 1000, k: -1, lines: (sc.lines || []).slice(), nextT: 0 };
+  const G = _vsc.G = { id: ev.i, sc, R, t0: performance.now() - (Number(ev.tt) || 0) * 1000, k: -1, lines: (sc.lines || []).slice(), nextT: 0, heard: performance.now() };
   _vscKeys(); _vscUi(true, sc.name); _vscCamTo(['stage', 'you'], 1.4);
   G.nextT = performance.now() + 2600;
   if (_vsc.told && (came || performance.now() - _vsc.told.at < 1500)) gardenSceneShotIn(_vsc.told.c);   // (its picture came a moment before it did)
@@ -394,7 +402,7 @@ function gardenSceneGuestEvent(ev, came) {
 function _vscGuestFrame() {
   const G = _vsc.G; if (!G) return;
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
-  if (performance.now() - G.t0 > (tahLinked() ? 155000 : 60000)) { _vscGuestEnd(false); return; }
+  if (performance.now() - G.t0 > (tahLinked() ? 155000 : 60000) || performance.now() - G.heard > VSC_LET) { _vscGuestEnd(false); return; }
   if (typeof gardenP3SceneGuestFx === 'function') gardenP3SceneGuestFx(G);   // (p3folk: a moment's pictures, played from the time since it began)
   if (performance.now() < G.nextT || (typeof _wd !== 'undefined' && _wd.talk) || tahLinked()) return;   // (the one who leads it turns the lines, for both)
   G.k++;
