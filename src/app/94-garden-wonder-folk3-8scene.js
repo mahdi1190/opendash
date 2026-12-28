@@ -9,9 +9,8 @@
      stage at all the beat is told in the talk card exactly as before. The story never breaks.
    - WATCH AGAIN from the Field Journal (Letters and stories, "Moments"): today's world, no flags, no gifts. When the cast cannot gather,
      the lines are shown instead.
-   - PRIVATE AND PUBLIC: a story's moment plays only on your screen (bible tone rule 6); a friend in your garden sees the folk walk to
-     their marks and stand there, as ordinary folk. A public one (a festival's opening) is a host-only fx `mo|play` that every screen plays
-     from the same data: bars, the shot and the words, with the folk coming from the host.
+   - FOR EVERYBODY HERE (4.1): a moment, a story's or a festival's, is told to friends in the garden (the host's fx `mo|play`), and every
+     screen plays it from the same data: bars, the shot and the words, with the folk coming from the host and the lines led by whoever began it.
    - THE CAMERA: this file's shot is asked first by the native camera (hook in 94-garden-native-world.js cameraTarget), eased over the
      step's seconds (cuts with motion off), at about the player's own zoom. Movement keys and clicks on the world do nothing while a moment
      plays (they never reach the walker); the talk card and Skip stay live.
