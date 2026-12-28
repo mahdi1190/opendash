@@ -224,7 +224,7 @@ function _ghQuick(box, m) {
   const ripeN = m.visit ? gardenVisitCount(m, 'harvest') : m.ripe;
   const undo = gardenCanUndo() ? (typeof gardenVisitUndoTop === 'function' && gardenVisitUndoTop()) || _gd.undo[_gd.undo.length - 1] : null;
   const html = (ripeN > 1 ? `<button type="button" class="gd-pill is-pick" data-quick="pick" data-tip="Pick everything that is ready (H)" aria-label="Pick all ${ripeN}">${icon('shopping-basket')}<b>${ripeN}</b></button>` : '')
-    + (thirsty > 1 ? `<button type="button" class="gd-pill is-water" data-quick="water" data-tip="Water every thirsty plant (Shift+W)" aria-label="Water all ${thirsty}">${icon('droplets')}<b>${thirsty}</b></button>` : '')
+    + (thirsty > 1 ? `<button type="button" class="gd-pill is-water" data-quick="water" data-tip="Water every thirsty plant" aria-label="Water all ${thirsty}">${icon('droplets')}<b>${thirsty}</b></button>` : '')
     + (undo ? `<button type="button" class="gd-pill is-undo" data-quick="undo" data-tip="${escAttr('Undo ' + undo.label)}" aria-label="${escAttr('Undo ' + undo.label)}">${icon('undo-2')}</button>` : '');
   const el = _ghHost(box, 'gd-quick');
   if (_gh.quick === html && (el.firstChild || !html)) return;
