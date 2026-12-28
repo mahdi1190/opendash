@@ -508,6 +508,8 @@ The user, 31 October 2026: "syncing pet location accurately as well"; "tiny pets
 
 ## 19. The group photo (2.32)
 
+4.1: in the 3D garden the asker's view goes along as `gl:fx snap cam` (12 whole numbers: place, direction, lens, shape, hour, look, frame, softness; `glSnapCamOk`), sent just before the ask, so both albums hold the same picture. A roof run is told with `gl:fx roof go|end` (its first house and the time in tenths of a second); a friend standing at the same pennant starts on the same count.
+
 The user, 31 October 2026: the leftover "guestbook moments: photo saved to both Memories on visit".
 
 **Not one picture sent to both: the same picture drawn twice.** Sending a picture to a friend would be a new kind of thing to carry and to trust, and the user's own garden already draws itself, so it goes the other way. Anyone in a live garden taps the camera in the quick buttons (`gardenSnapAsk`, `94-garden-live-7snap.js`): `gl:fx {c: 'snap', e: 'ask', i, x, y}` (an id and the cell the frame is centred on) goes to everyone. Every screen that is showing the garden counts three seconds (a bar over the stage with Skip; Cancel for the person who asked), then draws the part of the live stage in the frame (`GL_SNAP`: 720 by 450 of the garden's own units, the same for everyone because it comes from the cell) with the people and pets in it, and keeps it in its own Memories. Left out of the drawing: the grid, pointer guides, thirst bubbles, lock signs, name tags and speech. A friend whose app is older does not hear the ask. Asks are limited (one at a time, 30 s between one person's, `_gls.seen` for ids).
