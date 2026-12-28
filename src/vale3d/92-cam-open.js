@@ -98,7 +98,7 @@ V.camWhole = (id, sec) => { whole = id || null; wholeT = V.t + sec; };
 function underfoot() {
   if (typeof _tops === 'undefined' || !(_tops.on || _lp.r) || V.cine) return; const me = U.uHead.value, to = _lp.r && _lp.r.to;
   const at = (x, z) => V.camBoxes.about(x - .4, z - .4, x + .4, z + .4, B => { if (B.big && B.hand == null && B.rows.some(r => inPoly(r.g, x, z) && me.y > r.y0 + 1.2 && r.y1 < me.y + 2.2)) B.until = -9; });
-  for (let i = 0; i < 4; i++) at(me.x + LEAD.x * i * .3, me.z + LEAD.z * i * .3); if (to) at(to.x, to.y * ZS);
+  for (let i = 0; i < 4; i++) at(me.x + LEAD.x * i * .3, me.z + LEAD.z * i * .3); if (to) at(to.x, to.y * ZS); if (_tops.on && _tops.awn) V.camBoxes.about(me.x - 1, me.z - 1, me.x + 1, me.z + 1, B => { if (B.lot && B.hand == null && B.rows.some(r => inPoly(r.awn || (r.awn = grow(r.p, 1)), me.x, me.z))) B.until = -9; });   /* (on a shop's awning: the shop) */
 }
 function decide() {
   const me = U.uHead.value, P0 = S.camera.position, P = !C.low && V.camGoal && V.camGoal(GOAL) || P0, d0 = Math.max(4, Math.min(30, C.dist)), low = C.low || V.cine === VB.cine && C.look < .4, on = V.playing && !V.underground && !(V.inside && V.inside.on) && (!V.cine || V.cine === VB.cine) && C.dist < 60 && !C.up; wanted = 0; soft = false; let faced = false; if (!on) return; { const t = V.coverAt && V.coverAt(me.x, me.z, me.y + 1); soft = t != null && t < P.y; } const until = V.t + 1.8; if (!low && P === P0) fills(); if (low && V.t - lowAt < .75) for (const B of OPEN) if (B.big && B.until > V.t) B.until = Math.max(B.until, V.t + .12);   /* (coming down into the street: the lens is out of the house before it shuts) */
