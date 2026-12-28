@@ -56,7 +56,7 @@ C.eyes = (a, H, k, e) => {
     if (e.lid) k.group({ x: s * e.x, y: e.y, z: e.z, ry: s * (e.turn || 0), rx: -(e.up || 0) }, () => { const cap = (th, c, rx, rz, q) => k.geo(new THREE.SphereGeometry(r * q, 12, 5, 0, TAU, 0, th), c, { rx, rz, sz: zz + .1, sy: e.tall || 1, shade: 0, vary: 0 }); cap(lerp(.75, 1.62, e.lidAt == null ? .35 : e.lidAt), e.lid, .16, s * (e.tilt || 0), 1.13); if (e.bag) cap(.92, e.bag, PI + .1, s * .1, 1.09); }); }
   g.add(V.mesh(E, mats.actor, { noCast: true })); p.add(V.mesh(Q, mats.actor, { noCast: true })); g.add(p); H.add(g); a.look = { x: 0, y: 0, tx: 0, ty: 0, n: 1 }; a.lookR = r * (e.roam == null ? .24 : e.roam);
 };
-C.glance = (a, dt) => { const L = a.look; if (!L) return; L.n -= dt; if (L.n < 0) { L.n = .8 + Math.random() * 3.4; const q = Math.random(); L.tx = q < .45 ? 0 : q < .72 ? 1 : -1; L.ty = Math.random() < .25 ? -.6 : 0; } const u = 1 - Math.exp(-dt * 16); L.x = lerp(L.x, L.tx, u); L.y = lerp(L.y, L.ty, u); a.pup.position.set(L.x * a.lookR, L.y * a.lookR, 0); };
+C.glance = (a, dt) => { const L = a.look; if (!L) return; L.n -= dt; if (L.n < 0) { const k = a.sk ? a.sk() : 'f', c = coSlot('gl' + k, 2.5), q = coRand(k, c.i); L.n = 2.5 - c.t + .02; L.tx = q < .45 ? 0 : q < .72 ? 1 : -1; L.ty = coRand(k + 'y', c.i) < .25 ? -.6 : 0; } const u = 1 - Math.exp(-dt * 16); L.x = lerp(L.x, L.tx, u); L.y = lerp(L.y, L.ty, u); a.pup.position.set(L.x * a.lookR, L.y * a.lookR, 0); };
 
 /* ============================================================
    A BODY IN CLOTHES. body(a, K, B): B is one person's measurements and wardrobe.

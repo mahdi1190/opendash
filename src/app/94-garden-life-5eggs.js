@@ -143,8 +143,10 @@ function _glThingSpot(cfg, W, i) {
   }
   return _glFreeAround(W, P.x + 2, P.y + 1, 0.4, 5);
 }
+function _glThingSay(co, at) { coSet(co, 0, { v: at.x.toFixed(2) + ',' + at.y.toFixed(2), ttl: 900 }); }
+coOn('eg', { ok: (k, q) => q.o === 'set' && /^\d{1,3}\.\d\d,\d{1,3}\.\d\d$/.test(q.v || ''), on: (k, r, mine) => { if (mine || !r) return; for (const S of _glE.things) if (S.id === 'egg-' + k || S.spec && S.spec.id === 'egg-' + k) { const a = r.v.split(',').map(Number); S.x = a[0]; S.y = a[1]; } } });
 function _glPlaceThing(e, cfg, W, i) {
-  const at = _glThingSpot(cfg, W, i); if (!at) return null;
+  const co = 'eg.' + e.id + '-' + i, told = coLinked() ? coGet(co) : null, tp = told && told.v ? told.v.split(',').map(Number) : null, at = tp ? { x: tp[0], y: tp[1] } : _glThingSpot(cfg, W, i); if (!at) return null; if (!tp && coLinked()) _glThingSay(co, at);   // (it stands in one place for both of you)
   const draw = GL_THINGS[cfg.art]; if (!draw) return null;
   const C = cfg.click;
   const spec = {
@@ -153,16 +155,16 @@ function _glPlaceThing(e, cfg, W, i) {
       if (S.node && S.boundThing !== S.node) { S.boundThing = S.node; S.node.setAttribute('class', 'gd-sprite gl-c gl-thing-s'); }
       S.t0 += dt;
       if (cfg.drift) { S.x += Math.sin(S.t0 * 0.17) * dt * 0.03; if (!W.water(S.x, S.y + 0.1)) S.x -= Math.sin(S.t0 * 0.17) * dt * 0.05; }
-      if (cfg.moves === 'unseen') {
+      if (cfg.moves === 'unseen' && _ow.role !== 'guest') {   // (with a friend, the host's page says where he has got to)
         // he moves when nobody is looking: while a panel is open, when you were away from the tab, or as soon as he is out of view (he goes to somewhere just past the edge of it)
         const now = performance.now(), v = W.view(), away = now - (S.lastT || now) > 3000, panel = typeof _gdp !== 'undefined' && !!_gdp.pop;
         S.lastT = now;
         if (panel) S.wasAway = true;
-        if (away || (!panel && S.wasAway)) { S.wasAway = false; const q = _glThingSpot({ where: 'near' }, W, 0); if (q) { S.x = q.x; S.y = q.y; } }
+        if (away || (!panel && S.wasAway)) { S.wasAway = false; const q = _glThingSpot({ where: 'near' }, W, 0); if (q) { S.x = q.x; S.y = q.y; if (coLinked()) _glThingSay(co, q); } }
         if (_glInView({ x: S.x, y: S.y }, v, 0.2)) S.offT = 0;
         else if ((S.offT += dt) > 0.8) {
           S.offT = 0;
-          for (let k = 0; k < 24; k++) { const x = _glR(v.x0 - 5, v.x1 + 5), y = _glR(v.y0 - 3, v.y1 + 3); if (!_glInView({ x, y }, v, 0.5) && x > 0.5 && y > 0.5 && W.free(x, y, 0.45) && !W.water(x, y)) { S.x = x; S.y = y; break; } }
+          for (let k = 0; k < 24; k++) { const x = _glR(v.x0 - 5, v.x1 + 5), y = _glR(v.y0 - 3, v.y1 + 3); if (!_glInView({ x, y }, v, 0.5) && x > 0.5 && y > 0.5 && W.free(x, y, 0.45) && !W.water(x, y)) { S.x = x; S.y = y; if (coLinked()) _glThingSay(co, { x, y }); break; } }
         }
       }
       if (S.life && S.t0 > S.life) { _glE.things.delete(S); S.remove(); }

@@ -99,7 +99,8 @@ function _gflkSheepMake() {
 function _gflkSheepStep(S, sp, dt) {
   const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(), p = _gflkSheepAt(S.F, S.i, now, S.at);   // clock-ok: the shared wander
   // shy of you: a step or two away while you are close, back when you go
-  const dx = p.x + S.off.x - _gw.px, dy = p.y + S.off.y - _gw.py, d = Math.hypot(dx, dy);
+  let nx = _gw.px, ny = _gw.py; if (typeof _gll !== 'undefined' && _gll.actors.size) for (const A of _gll.actors.values()) if (!A.me && Number.isFinite(A.x) && Math.hypot(p.x + S.off.x - A.x, p.y + S.off.y - A.y) < Math.hypot(p.x + S.off.x - nx, p.y + S.off.y - ny)) { nx = A.x; ny = A.y; }   // (whoever is nearest: a friend sees it step back from you)
+  const dx = p.x + S.off.x - nx, dy = p.y + S.off.y - ny, d = Math.hypot(dx, dy);
   const shy = d < 1.6 && d > 0.01, wx = shy ? S.off.x + dx / d * (1.6 - d) : S.off.x * 0.98, wy = shy ? S.off.y + dy / d * (1.6 - d) * 0.7 : S.off.y * 0.98, k = Math.min(1, dt * 3);   // (numbers, no object a frame)
   if (_gflk.carry && S.i === 0 && _gflk.carry.L.F === S.F && Math.hypot(p.x - _gw.px, p.y - _gw.py) < 13 && d > 1.15) { const s = Math.min(d - 1.1, dt * 2.6); S.off.x -= dx / d * s; S.off.y -= dy / d * s; }   // (its mother has heard it: she comes after you, close behind, all the way home)
   else { S.off.x += (wx - S.off.x) * k; S.off.y += (wy - S.off.y) * k; }
@@ -119,7 +120,7 @@ function _gflkSheepStep(S, sp, dt) {
 /** Today's fog hunt at a flock: how many lambs (one each for the people here when the fog began, four at most), where each hides. */
 function _gflkHuntFor(F) {
   let n = 1; try { if (typeof _gll !== 'undefined' && _gll.actors) n = Math.min(GFLK.lambMax, 1 + [..._gll.actors.values()].filter(A => A && !A.me).length); } catch (e) { n = 1; }
-  const day = _gdToday(), band = (gardenHere().tod || 'dawn'), lambs = [];
+  const day = gardenDay(), band = (gardenHere().tod || 'dawn'), lambs = [];
   const far = [];
   for (let r = 5; r <= 12; r += 1.5) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + r * 0.3, x = F.x + Math.cos(a) * r, y = F.y + Math.sin(a) * r * 0.8; if (_gflkClearing(x, y, 1.8) && _gflkClearing(x + 0.6, y, 1)) far.push({ x, y }); }   // (out in the open, where it can be seen when you find it: never under a crown)
   if (!far.length) return null;

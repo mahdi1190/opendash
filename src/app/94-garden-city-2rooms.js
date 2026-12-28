@@ -42,7 +42,7 @@ function _ctyDoors() { const C = cityPlan(); if (_ctr.doors && _ctr.doorsOf === 
 function cityDoorRow(lot) { const g = cityPlan().lots.find(l => l.id === lot), Q = g && _ctyHall(g.use, g); if (Q) return Q.room; const L = cityLotRooms(lot), s = L.find(h => h.kind === 'shop'), H = L.filter(h => h.kind !== 'shop'); if (s && (!H.length || cityHall(s.use, lot) || cityOpen(s))) return cityRoomRow(s.id); return H.length > 1 ? cityRoomRow('stair-' + lot) : H.length ? cityRoomRow(H[0].id) : null; }
 /** May you go in? Somebody at home always answers; an empty home is open to a friend, and so is a sleeping one. */
 function cityKnock(id) {
-  const h = cityHome(id); if (!h || h.kind === 'shop') return { ok: true }; const who = h.who.concat(h.keeper && !h.who.includes(h.keeper) ? [h.keeper] : []), r = cityResident(who[0]); if (!r) return { ok: true }; const at = who.map(w => [w, cityWhere(w)]).filter(([, w]) => w && w.room === id), best = Math.max(...who.map(cityHeart)), open = r.home.open;
+  const h = cityHome(id); if (!h || h.kind === 'shop' || coLinked() && coGet('kn.' + id)) return { ok: true }; const who = h.who.concat(h.keeper && !h.who.includes(h.keeper) ? [h.keeper] : []), r = cityResident(who[0]); if (!r) return { ok: true }; const at = who.map(w => [w, cityWhere(w)]).filter(([, w]) => w && w.room === id), best = Math.max(...who.map(cityHeart)), open = r.home.open;
   if (at.some(([, w]) => w.act !== 'sleep')) return { ok: true }; if (at.length) return best >= 1 || open === 'always' ? { ok: true, soft: true } : { ok: false, note: 'Nothing. Then, through the door: “' + citySay(at[0][0], 'asleep') + '”' }; if (open === 'always' || best >= 1) return { ok: true, empty: true }; return { ok: false, note: 'A note on the door: “' + citySay(who[0], 'note') + '”' };
 }
 /** The doors in reach as rows for the prompt; and the people, to talk to. */
@@ -52,12 +52,15 @@ function cityDoorRows(px, py) {
   for (const w of cityOut(px, py, 2.6)) { const sh = _ctl.shown.get(w.id); if (sh) { w.x = sh.x; w.y = sh.y; w.d = Math.hypot(w.x - px, (w.y - py) * .8); } const r = cityResident(w.id) || _ctyPassRow(w.id); if (w.d < 1.9) out.push({ act: 'city:' + w.id, key: 'city:' + w.id, id: 'city:' + w.id, src: w.id, kind: 'folk', x: w.x, y: w.y, stand: { x: px, y: py }, stranger: !!r.pass, pri: .5 - Math.max(0, w.d - .7) * .75, words: 'Talk to ' + (r.pass ? _ctyCalled(w.id) : _ctyMem(w.id).f ? cityFirst(r) : cityCalled(r)), run: () => cityMeet(w.id) }); }
   return out;
 }
+/** A door somebody opened to one of you is open to the other as well, for a while. */
+function _ctyLetIn(R) { if (R.city === 'home' && coLinked()) coSet('kn.' + R.id, 1, { ttl: 900 }); }
+coOn('kn', { ok: (k, q) => q.o === 'set' && q.n === 1 && !!cityHome(k) });
 /** Through the street door: a knock first, where somebody lives behind it. */
-function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { if (typeof _fxSound === 'function') _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; gardenRoomGo(R, true); }
+function cityEnter(R) { const k = R.city === 'home' ? cityKnock(R.id) : { ok: true }; if (!k.ok) { if (typeof _fxSound === 'function') _fxSound('pop'); wdWhisper(k.note, 7000); return; } _ctr.from = ''; _ctyLetIn(R); gardenRoomGo(R, true); }
 
 /* ---------- from room to room ---------- */
 function cityGoRoom(id, back) {
-  if (_ctr.going || !_grm.on || !_grm.R || !_grm.R.city) return; const R = cityRoomRow(id); if (!R) return; const k = R.city === 'home' && !back ? cityKnock(id) : { ok: true }; if (!k.ok) { _grmSay(k.note); if (typeof _fxSound === 'function') _fxSound('pop'); return; } _ctr.going = true; wdTalkClose(true); const was = _grm.R.id, veil = gpEl('div', 'cty-veil'); (_gw.box || document.body).appendChild(veil); const calm = !gardenMotionOn(); requestAnimationFrame(() => veil.classList.add('is-on'));
+  if (_ctr.going || !_grm.on || !_grm.R || !_grm.R.city) return; const R = cityRoomRow(id); if (!R) return; const k = R.city === 'home' && !back ? cityKnock(id) : { ok: true }; if (!k.ok) { _grmSay(k.note); if (typeof _fxSound === 'function') _fxSound('pop'); return; } _ctyLetIn(R); _ctr.going = true; wdTalkClose(true); const was = _grm.R.id, veil = gpEl('div', 'cty-veil'); (_gw.box || document.body).appendChild(veil); const calm = !gardenMotionOn(); requestAnimationFrame(() => veil.classList.add('is-on'));
   setTimeout(() => { _ctr.from = was; try { GardenNative.swapRoom(R); } catch (e) { console.error('[city room]', e); } _ctr.going = false; setTimeout(() => { veil.classList.remove('is-on'); setTimeout(() => veil.remove(), 420); }, 60); }, calm ? 30 : 300);
 }
 /** Where the left door of a room leads, when it is not the street. */
