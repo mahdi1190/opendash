@@ -8,10 +8,10 @@ const PL = V.play, TAU = Math.PI * 2, H = (n) => { const x = Math.sin(n * 127.1 
 pose('evup', { still: 0, ex: 'smile', set: { hx: -.52, tx: -.07, R: [-.1, .02, .05], L: [.1, .02, .05] }, f(A, t, a) { A.hy = Math.sin(t * .5) * .3; } });
 pose('evsing', { ex: 'smile', talk: 1, set: { hx: -.2, tx: -.03, R: [.02, .27, .15], L: [.12, .03, .07] }, f(A, t, a) { A.tz = Math.sin(t * 1.7) * .07; A.hz = Math.sin(t * 1.7) * .1; } });
 /* ---------- the light ---------- */
-let ease = 0, lit = null, flash = 0; const FC = new THREE.Color(), FT = new THREE.Color();
+let ease = 0, lit = null, want = null, flash = 0; const FC = new THREE.Color(), FT = new THREE.Color();
 V.parts.push({ name: 'playlight', build() { if (V.setLight.eve) return; const L = V.setLight; V.setLight = function (h, s, room) {
-  const E = lit; if (!E || room || ease < .002) return L.call(this, h, s, room); const want = (E.row.at >= 24 ? 23.99 : Math.max(20.9, E.row.at)) + Math.max(-.02, Math.min(.2, E.u / 3600)), d = ((want - h) % 24 + 36) % 24 - 12, k = ease * ease * (3 - 2 * ease), r = L.call(this, ((h + d * k) % 24 + 24) % 24, s, room);
-  if (flash > .003) { S.hemi.intensity *= 1 + flash * .9; S.hemi.color.lerp(FC, Math.min(.5, flash * .6)); } if (E.row.dark && E.u > 0) S.hemi.intensity *= .8; return r;
+  const E = lit; if (want == null || room || ease < .002) return L.call(this, h, s, room); const d = ((want - h) % 24 + 36) % 24 - 12, k = ease * ease * (3 - 2 * ease), r = L.call(this, ((h + d * k) % 24 + 24) % 24, s, room);
+  if (flash > .003) { S.hemi.intensity *= 1 + flash * .9; S.hemi.color.lerp(FC, Math.min(.5, flash * .6)); } if (E && E.row.dark && E.u > 0) S.hemi.intensity *= .8; return r;
 }; V.setLight.eve = 1; for (const k of ['marks']) if (L[k]) V.setLight[k] = L[k]; }, frame() {} });
 /* ---------- shells ---------- */
 const DIR = 110, LAG = 5; let geo = null, mat0 = null; const pool = [], at = new Map();
@@ -75,5 +75,5 @@ function wear(E) {
     if (mask && _evIn(E)) { give('me', LV.me, 'head', 'evmask3', MASK(3), [0, .134, .112]); for (const [w, r] of LV.friends) give('f' + w, r.a, 'head', 'evmask' + (w % 5), MASK(w), [0, .134, .112]); } }
   for (const [k, m] of HAND) if (!seen.has(k)) { m.removeFromParent(); HAND.delete(k); }
 }
-PL.each((dt, t) => { if (typeof eveNow !== 'function' || typeof LV === 'undefined') return; const E = eveNow(), end = E && E.u > E.row.after + 22; lit = E || lit; ease = Math.max(0, Math.min(1, ease + (E && E.called && !end && !V.underground ? dt / 9 : -dt / 9))); if (!E && ease <= 0) lit = null; sky(E); lanterns(E, t); boats(E, t); sets(E, dt, t); wear(E); });
+PL.each((dt, t) => { if (typeof eveNow !== 'function' || typeof LV === 'undefined') return; const E = eveNow(), end = E && E.u > E.row.after + 22; lit = E; const hr = V.underground ? null : E && E.called && !end ? (E.row.at >= 24 ? 23.99 : Math.max(20.9, E.row.at)) + Math.max(-.02, Math.min(.2, E.u / 3600)) : shiftHour(); /* (called up, or the hour a shift is worked at) */ if (hr != null) want = want == null || ease <= 0 ? hr : want + (hr - want) * Math.min(1, dt * .5); ease = Math.max(0, Math.min(1, ease + (hr != null ? dt / 9 : -dt / 9))); sky(E); lanterns(E, t); boats(E, t); sets(E, dt, t); wear(E); });
 }
