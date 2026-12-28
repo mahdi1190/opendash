@@ -38,7 +38,7 @@ function outAt(y) {
   d = Math.max(.07, d); /* (what would stand out less keeps back from the edge by as much, or the whole foot of the wall would be cut off along one line) */ const back = clamp((.80 - d) * .62, 0, .42), room = clamp((Q.room - back) * 5, 0, 1) * CLIFF.most + (over > 2 ? .34 * sstep(2, 2.7, over) : 0); return Math.max(.08, Math.min(d, room));   /* (never behind the skin of the ground itself) */
 }
 /* below nought inside the stone: the ground's own surface, moved out by so much */
-const solid = (y) => { const d = outAt(y); return y - hNow(Q.x - Q.nx * d, Q.z - Q.nz * d) + .035 + (1 - Q.r) * .9; };
+const solid = (y) => { const d = outAt(y) * Math.min(1, .15 + Q.r * 1.25);   /* (where the stone gives out it lies down into the ground, not torn off) */ return y - hNow(Q.x - Q.nx * d, Q.z - Q.nz * d) + .035 + (1 - Q.r) * .9; };
 
 /** The stone of one tile, made of small faces: a maker that may be left at any yield. -> { pos, nor, cl, n } | null (none there). cl: how far under the grass, how hollow, how far over the ground, the block's own tone. */
 CLIFF.make = function* (ti, tj, lod, rm) {
