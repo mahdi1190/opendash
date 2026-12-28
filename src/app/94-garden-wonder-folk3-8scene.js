@@ -195,9 +195,9 @@ function _vscKeys() {
     if (!gardenSceneBusy() || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return;
     const dlg = document.querySelector('[role="dialog"][aria-modal="true"]'); if (dlg && dlg.getClientRects().length && getComputedStyle(dlg).visibility !== 'hidden') return;   // (a dialog really open over the garden has the keys; a hidden one left in the page does not)
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); gardenSceneSkip(); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopImmediatePropagation(); gardenSceneSkip(); return; }
     const talk = typeof _wd !== 'undefined' && _wd.talk;
-    if (/^(Arrow(Up|Down|Left|Right)|[wasdWASDzZ ]|Shift)$/.test(ev.key) || (!talk && /^[eE]$|^Enter$/.test(ev.key))) { ev.preventDefault(); ev.stopPropagation(); }   // (you stand and watch: walking, running and the act keys rest)
+    if (/^(Arrow(Up|Down|Left|Right)|[wasdWASDzZ ]|Shift)$/.test(ev.key) || (!talk && /^[eE]$|^Enter$/.test(ev.key))) { ev.preventDefault(); ev.stopImmediatePropagation(); }   // (you stand and watch: walking, running and the act keys rest)
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden && _vsc.S) gardenSceneSkip(); });
 }

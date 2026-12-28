@@ -187,6 +187,6 @@ function _tahTick() {
     { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'tg') { _tahHostIn(ev); return; } return f.apply(this, arguments); }; }
     { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'tg') { _tahGuestIn(ev); return; } return f.apply(this, arguments); }; }
     /* eslint-enable no-func-assign */
-    _tahWrapSounds(); window.addEventListener('keydown', _tahKey, true); setInterval(() => { try { _tahTick(); } catch (e) { if (!_tah.err) { _tah.err = 1; console.error('[together]', e); } } }, 250);
+    _tahWrapSounds(); window.addEventListener('keydown', _tahKey, true); if (typeof _vscKeys === 'function') _vscKeys();   /* (a village moment's keys listen from the start, before the garden's own: E walked you through a door in the middle of a birthday) */ setInterval(() => { try { _tahTick(); } catch (e) { if (!_tah.err) { _tah.err = 1; console.error('[together]', e); } } }, 250);
   }; if (typeof document !== 'undefined') setTimeout(start, 0);
 }
