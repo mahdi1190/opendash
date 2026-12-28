@@ -32,7 +32,7 @@ const near = (p, x, z) => { let d = 1e9, X = x, Z = z; for (let i = 0, j = p.len
 /** Do you walk beneath it? */
 const under = V.camUnder = (B) => { const me = U.uHead.value, b = B.box; if (!b) return false; const dx = me.x - b[0], dz = me.z - b[1], c = Math.cos(b[4]), s = Math.sin(b[4]); if (Math.abs(dx * c - dz * s) > b[2] || Math.abs(dx * s + dz * c) > b[3]) return false; const t = V.coverAt && V.coverAt(me.x, me.z, me.y + 1.2); return t != null && t < B.high + .5 || B.rows.some(r => r.y0 > me.y + 1.2 && V.camIn(r.p, me.x, me.z)); };
 V.camCut = (B) => {
-  const me = U.uHead.value; if (under(B)) { const s = Math.sin(C.wantYaw), k = Math.cos(C.wantYaw), tn = Math.tan(clamp(C.pitch, .3, 1.2)); let low = false; for (const r of B.rows) if (r.y0 < me.y + HEADS - .3 && !V.camIn(r.p, me.x, me.z)) { const t = V.camMeet(r.p, -1e4, 1e4, me.x, me.y, me.z, s, 0, k, 12); if (t >= 0 && .45 + t * tn < HEADS) { low = true; break; } } if (B.force > V.t) low = true; return me.y + (low ? WAIST : HEADS); }
+  const me = U.uHead.value; if (under(B)) { const s = Math.sin(C.wantYaw), k = Math.cos(C.wantYaw), tn = Math.tan(clamp(C.pitch, .3, 1.2)); let low = false; for (const r of B.rows) if (r.y0 < me.y + HEADS - .3) { if (V.camIn(r.p, me.x, me.z)) { low = true; break; } const t = V.camMeet(r.p, -1e4, 1e4, me.x, me.y, me.z, s, 0, k, 12); if (t >= 0 && .45 + t * tn < HEADS) { low = true; break; } } if (B.force > V.t) low = true; return me.y + (low ? WAIST : HEADS); }
   let d = 1e9, X = me.x, Z = me.z; for (const r of B.rows) if (!r.up) { const q = near(r.p, me.x, me.z); if (q[0] < d) [d, X, Z] = q; } const g = V.height(X, Z / ZS); return clamp(g, me.y - .1, me.y + .8) + (d < .9 ? .2 : KNEE);
 };
 /* ---------- the face of the cut ---------- */

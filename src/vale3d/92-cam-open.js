@@ -109,7 +109,7 @@ function decide() {
     if (B.hand != null || low && B.big) return; const shy = B.big && !roomy(B); let got = 0; for (const r of B.rows) { const y1 = B.big ? r.top : r.y1; if (inPoly(shy ? r.g : r.p, me.x, me.z) && me.y > r.y0 + 1.2) { if (shy) { if (me.y > r.y1 - .9) continue; } else if (me.y < y1 + .4) return; }   // (you are up on it)
       if (!low && B.big && !(shy && P.y > r.y1 + .1) && P.y < y1 + .6 && P.x > r.x0 - near && P.x < r.x1 + near && P.z > r.z0 - near && P.z < r.z1 + near && inPoly(B.k > 0 ? r.far || (r.far = grow(r.p, shy ? .9 : 2)) : shy ? r.g : r.by || (r.by = grow(r.p, 1.5)), P.x, P.z)) { if (shy) faced = true; B.until = until; wanted++; return; }
       for (let i = 0; i < (B.big && !shy ? n : body); i++) { const q = PT[i]; if (i >= body && inPoly(r.p, q.x, q.z)) continue; const dx = P.x - q.x, dy = P.y - q.y, dz = P.z - q.z, l = Math.hypot(dx, dy, dz); if (meet(r.p, r.y0, y1, q.x, q.y, q.z, dx / l, dy / l, dz / l, l) < 0) continue; got += i < body ? 2 : 1; if (got >= (B.k > 0 ? 2 : 4)) { if (shy) faced = true; B.until = until; wanted++; return; } } }
-  }); if (faced) soft = false;
+  }); if (faced || OPEN.some(B => B.big && !roomy(B) && B.k > .5 && V.camUnder(B))) soft = false;   /* (one cut at a time: a soft hole in the wall under a lid would leave the lid in the air) */
 }
 /* The boxes are only about right, the picture is quite right: where you are out of sight all the same (92-cam-seen.js), the thing that a look from the lens to you really meets opens, and one that is open already goes lower. */
 const ray9 = new THREE.Raycaster(), dir9 = new THREE.Vector3();
