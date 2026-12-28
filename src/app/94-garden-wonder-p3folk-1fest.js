@@ -19,8 +19,12 @@
 const _p3f = { key: '', job: null, done: false, at: {}, why: {}, ms: 0, S: new Map(), queue: [], jumpDay: '', wassail: '' };
 /** The supper's guests, in the order they are asked (the far end goes to the last one asked); Hollin only where nobody minds. */
 const P3_FEST_ORDER = Object.freeze(['thistle', 'pip', 'quince', 'bramble', 'tam', 'wick', 'angler', 'perpetua', 'hollin']);
+/** A garden you only look at has no small days. One you are in with its owner has theirs, where their page put them (94-garden-zz-together-4days.js). */
+function p3FestFar(m) { return !!(m && m.visit) && !(typeof tahDays === 'function' && tahDays()); }
+const P3_FEST_JUMP = 'Pip takes a run at the fire and jumps it. His tail is fine. Mostly.';
 /** Which of the small days is on today by its date (south of the equator six months on, as WD_DAYS has it). */
 function _p3fDayOn(id, m) {
+  if (m && m.visit && !p3FestFar(m)) return !!tahDayAt(TAH_DAY_OF[id]);   // (linked: the garden's own page says what is on)
   if (typeof WD_DAYS === 'undefined') return false;
   const r = WD_DAYS.find(x => x.id === id); if (!r) return false;
   const md = String(m.today).slice(5), south = !!m.south && !r.sky, from = typeof _wdMd === 'function' ? _wdMd(r.from, south) : r.from, to = typeof _wdMd === 'function' ? _wdMd(r.to, south) : r.to;
@@ -30,7 +34,7 @@ function _p3fKinds(m) { const out = []; if (_p3fDayOn('supper', m)) out.push('fe
 function _p3fKey(m) { let lid = ''; try { lid = gardenIslandData().id; } catch (e) { lid = ''; } return [m.today, lid, (m.areas || []).length, typeof _vk !== 'undefined' ? _vk.key : '', _p3f.force || ''].join('|'); }
 /** A small day's place today: an object, null (none on this layout), or undefined (being worked out; ask again next second). */
 function gardenFestAt(kind, m) {
-  m = m || _p3M(); if (!m || m.visit) return null;
+  m = m || _p3M(); if (!m || p3FestFar(m)) return null; if (m.visit) return tahDayAt(kind);
   if (typeof _gw === 'undefined' || !_gw.solids || !_gw.grid) return undefined;   // (walking is not known yet)
   const key = _p3fKey(m);
   if (_p3f.key !== key) {
@@ -241,7 +245,7 @@ function gardenFestFireSvg() {
 }
 /* ---------- the sprites: built one a frame when you are near, freed when the day's hours are over ---------- */
 function _p3fWant(m) {
-  const want = new Map(); if (!m || m.visit) return want;
+  const want = new Map(); if (!m || p3FestFar(m)) return want;
   const lit = m.tod === 'dusk' || m.tod === 'night' || m.tod === 'evening';
   if (_p3fDayOn('supper', m)) { const a = gardenFestAt('feast', m); if (a) { want.set('bench', { x: a.x, y: a.y - 0.74, svg: () => gardenFestBenchSvg() }); for (const s of [-1, 1]) want.set('stool' + s, { x: a.x + s * 2.15, y: a.y - 0.22, svg: () => _p3fStoolSvg() }); } }
   // (the table's candles lit at dusk: its sprite is the small day's own, 94-garden-wonder-9days.js)
@@ -260,7 +264,7 @@ function _p3fBuildOne() {
 }
 /* ---------- joining them, and their words for the day ---------- */
 /** Who of the folk is at their place by a festival's anchor now (arrived, out, within r). */
-function _p3fFolkAt(x, y, r) { const out = []; try { for (const V of _vfr.list || []) { if (!V.S || V.inside || V.drive || !V.arrived || !V.entry || !/^p3:f/.test(String(V.entry.act || ''))) continue; if (Math.hypot(V.x - x, V.y - y) <= r) out.push(V.id); } } catch (e) { /* none */ } return out; }
+function _p3fFolkAt(x, y, r) { const out = []; if (_p3.m && _p3.m.visit) { for (const V of _vfg.V.values()) if (V.S && V.a !== 'walk' && V.a !== 'run' && Math.hypot(V.x - x, V.y - y) <= r) out.push(V.id); return out; } try { for (const V of _vfr.list || []) { if (!V.S || V.inside || V.drive || !V.arrived || !V.entry || !/^p3:f/.test(String(V.entry.act || ''))) continue; if (Math.hypot(V.x - x, V.y - y) <= r) out.push(V.id); } } catch (e) { /* none */ } return out; }
 function _p3fJoin(what, a, m) {
   const near = _p3fFolkAt(a.x, a.y, 5), W = _p3W(), k = 'p3fj.' + what;
   const L = P3_FEST_JOIN[what] || [], line = L[p3Seed(what, m.today + (W[k + '.n'] || 0)) % Math.max(1, L.length)] || '';
@@ -272,7 +276,7 @@ function _p3fJoin(what, a, m) {
   if (ups.length) setTimeout(() => p3Ambient(ups[0], 7000), 2600);
 }
 p3On('rows', (px, py) => {
-  const m = _p3.m; if (!m || m.visit || typeof _vfr === 'undefined' || !_vfr.on) return [];
+  const m = _p3.m; if (!m || p3FestFar(m) || !m.visit && (typeof _vfr === 'undefined' || !_vfr.on)) return [];
   const out = [], eve = m.tod === 'dusk' || m.tod === 'evening' || m.tod === 'night';
   if (eve && _p3fDayOn('supper', m)) { const a = gardenFestAt('feast', m); if (a && Math.hypot(a.x - 2.15 - px, (a.y - 0.2 - py) * 1.3) < 2) out.push({ key: 'p3f-sit', act: 'p3', src: 'p3f:feast', run: () => { try { gartActRun('sit', { act: 'sit', kind: 'seat', name: 'the stool', x: a.x - 2.15, y: a.y - 0.2, stand: { x: a.x - 2.15, y: a.y - 0.2 }, deg: 0, seated: true }); } catch (e) { /* standing is enough */ } setTimeout(() => _p3fJoin('supper', a, m), 1200); }, words: 'Sit with them', x: a.x - 2.15, y: a.y, promptY: a.y - 2, pri: 0.85 }); }
   if (eve && _p3fDayOn('midfire', m)) { const a = gardenFestAt('fire', m); if (a && Math.hypot(a.x - px, (a.y - py) * 1.3) < 2.4) out.push({ key: 'p3f-warm', act: 'p3', src: 'p3f:fire', run: () => { const stand = [[0, 1.15], [-1.4, 0.7], [1.4, 0.7]].map(([dx, dy]) => ({ x: a.x + dx, y: a.y + dy })).find(p => p3StandOk(p.x, p.y)) || { x: px, y: py }; try { gartActRun('warm', { act: 'warm', kind: 'fire', name: 'the fire', x: a.x, y: a.y, stand, deg: -90 }); } catch (e) { /* standing */ } setTimeout(() => _p3fJoin('midfire', a, m), 1200); }, words: 'Warm your hands with them', x: a.x, y: a.y, promptY: a.y - 2.6, pri: 0.8 }); }
@@ -300,10 +304,10 @@ function _p3fJumpTick(m) {
   const to = { x: a.x + (a.x - V.x), y: V.y }; if (!p3StandOk(to.x, to.y)) return;
   _p3f.jumpDay = m.today;
   gardenFolkDrive('pip', { path: [{ x: a.x, y: V.y }, to], gait: 'r', by: 'fest', noTalk: true, pass: true, then: () => { gardenFolkPose('pip', 'jump', { x: a.x, y: a.y }); try { _glFx(a.x, a.y - 1, 'sparkle', { lift: 30 }); } catch (e) { /* quiet */ } setTimeout(() => { try { gardenFolkPose('pip', 'cheer', 1); } catch (e) { /* fine */ } setTimeout(() => gardenFolkRelease('pip', 'fest'), 1800); }, 1100); } });
-  p3Ambient('Pip takes a run at the fire and jumps it. His tail is fine. Mostly.', 6000);
+  p3Ambient(P3_FEST_JUMP, 6000);
 }
 p3On('tick', (m) => {
-  if (m.visit) { if (_p3f.S.size) _p3fUp(m); return; }
+  if (m.visit) { if (_p3f.S.size || !p3FestFar(m)) _p3fUp(m); return; }
   if (!(typeof gardenFolkLive === 'function' && gardenFolkLive())) { if (_p3f.S.size) { for (const S of _p3f.S.values()) { try { S.remove(); } catch (e) { /* gone */ } } _p3f.S.clear(); } return; }
   gardenFestAt('feast', m);   // (starts the day's look, if it is not done)
   _p3fUp(m);
@@ -312,9 +316,9 @@ p3On('tick', (m) => {
 p3On('frame', () => { if (_p3f.job) { _p3fStep(p3Walking() ? 2 : 4); return; } if (_p3f.queue.length && !p3Walking()) { try { _p3fBuildOne(); } catch (e) { _p3f.queue.shift(); } } });
 p3On('end', () => { for (const S of _p3f.S.values()) { try { S.remove(); } catch (e) { /* gone */ } } _p3f.S.clear(); _p3f.queue = []; _p3f.job = null; _p3f.key = ''; });
 p3On('solids', () => {
-  const m = _p3.m, out = []; if (!m || m.visit) return out;
-  if (_p3fDayOn('supper', m) && _p3f.done && _p3f.at.feast) { const a = _p3f.at.feast; out.push({ x0: a.x - 1.7, y0: a.y - 0.4, x1: a.x + 1.7, y1: a.y + 0.04, src: 'the harvest table' }); }
-  if (_p3fDayOn('midfire', m) && _p3f.done && _p3f.at.fire && _p3f.at.fire.own) { const a = _p3f.at.fire; out.push({ x0: a.x - 0.5, y0: a.y - 0.3, x1: a.x + 0.5, y1: a.y + 0.08, src: 'the midsummer fire' }); }
+  const m = _p3.m, out = []; if (!m || p3FestFar(m)) return out; const at = m.visit ? { feast: tahDayAt('feast'), fire: tahDayAt('fire') } : _p3f.done ? _p3f.at : {};
+  if (_p3fDayOn('supper', m) && at.feast) { const a = at.feast; out.push({ x0: a.x - 1.7, y0: a.y - 0.4, x1: a.x + 1.7, y1: a.y + 0.04, src: 'the harvest table' }); }
+  if (_p3fDayOn('midfire', m) && at.fire && at.fire.own) { const a = at.fire; out.push({ x0: a.x - 0.5, y0: a.y - 0.3, x1: a.x + 0.5, y1: a.y + 0.08, src: 'the midsummer fire' }); }
   return out;
 });
 p3On('events', () => [{ id: 'supper', name: 'The harvest supper', from: '09-22', to: '09-28', kind: 'small' }, { id: 'midfire', name: 'The midsummer fire', from: '06-20', to: '06-24', kind: 'small' }, { id: 'lanterns', name: 'Lantern night', from: '11-01', to: '11-07', kind: 'small' }, { id: 'wassail', name: 'Wassail', from: '01-05', to: '01-06', kind: 'small' }]);

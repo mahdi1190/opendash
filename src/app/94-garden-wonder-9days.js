@@ -7,6 +7,7 @@ const _wdy = { up: new Map(), L: [], lastStar: 0 };
 const _WD_MONTHS = Object.freeze(['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']);
 function _wdMd(md, south) { if (!south) return md; const mo = Number(md.slice(0, 2)), n = ((mo + 5) % 12) + 1; return String(n).padStart(2, '0') + md.slice(2); }
 function _wdDayOn(r, m) {
+  if (m.visit && typeof TAH_DAY_OF === 'object' && TAH_DAY_OF[r.id] && tahDays()) return !!tahDayAt(TAH_DAY_OF[r.id]) && (!r.tod || r.tod.includes(m.tod));
   const md = String(m.today).slice(5), south = !!m.south && !r.sky, from = _wdMd(r.from, south), to = _wdMd(r.to, south);
   if (!(from <= to ? md >= from && md <= to : md >= from || md <= to)) return false;
   return !r.tod || r.tod.includes(m.tod);
@@ -18,7 +19,7 @@ function _wdLanternFloat(m, i, fresh) {
   // (p3folk) out along the bank's own normal (nx, ny: towards the water), as far as the water goes; never south as if water were always there
   const a = _wdy.lanAt || Object.assign({ nx: 0, ny: 1, reach: 7 }, WD_AT.lanterns), nx = a.nx, ny = a.ny, tx = -ny, ty = nx, far = Math.max(0.8, Math.min(7, (a.reach || 7) - 0.6));
   const ang = (gardenHash('lan' + i + m.today) % 100) / 100 * 1.3 - 0.65, d0 = fresh ? 0.4 : Math.min(far, 2 + i * 0.7), side = fresh ? 0 : ang * Math.min(4, far * 0.6), S0 = { x: a.x + nx * d0 + tx * side, y: a.y + ny * d0 + ty * side };
-  const id = 'lan' + i, S = wdSprite({ id: 'wd-' + id, x: S0.x, y: S0.y, t: Math.random() * 10, d: d0, svg: _wdLanternSvg(i),
+  const id = 'lan' + i, S = wdSprite({ id: 'wd-' + id, x: S0.x, y: S0.y, t: gardenHash('lant' + i) % 100 / 10, d: d0, svg: _wdLanternSvg(i),
     update(dt, Sp) { Sp.t += dt; const go = 0.06 * dt * (Sp.d > far ? 0 : Sp.d > far - 1 ? 0.25 : 1), sw = (Math.sin(ang) * 0.06 + Math.sin(Sp.t * 0.2) * 0.04) * dt * (Sp.d > far ? 0.15 : 1); Sp.d += go; Sp.x += nx * go + tx * sw; Sp.y += ny * go + ty * sw; Sp.lift = Math.sin(Sp.t * 1.2) * 0.8; wdGlow(id, '<circle cy="-6" r="20" fill="#ffc768" opacity="0.2"/><circle cy="-6" r="8" fill="#ffd98a" opacity="0.42"/>', Sp.x, Sp.y); } });
   _wdy.L.push(S);
 }
@@ -36,11 +37,13 @@ const _wdLantern = {
         const mm = gardenHere(), n = Number(_wdGet(k)) || 0, cap = 5;
         if (n >= cap) { wdWhisper('They are all out on the water now. They will drift for as long as you stay.', 5000); return; }
         gardenRewardDid('lantern');
-        if (!mm.visit) _wdSet(k, n + 1);
+        if (!p3FestFar(mm)) _wdSet(k, n + 1);
         _wdLanternFloat(mm, n, true); wdSound([[523, 0.9, 'sine', 0.016]]);
         wdWhisper(n === 0 ? 'One for someone, or for nothing. Nobody asks.' : ['There it goes.', 'It catches up with the others in the end.', 'The water doesn’t mind.', 'That’s the last of them, nearly.'][Math.min(3, n - 1)], 4000);
       } });
   },
+  /** One your friend has set on the water. */
+  tick(m) { if (!_wdy.up.get('lanterns') || !_wdy.up.get('lanterns').remove) return; const n = Math.min(5, Number(_wdGet('dl.' + _wdYear(m))) || 0); while (_wdy.L.length < n) _wdLanternFloat(m, _wdy.L.length, true); },
   down() { for (const S of _wdy.L) { const i = S.id.slice(3); S.remove(); wdGlowOff(i); } _wdy.L = []; },
 };
 /* ---------- the midsummer fire ---------- */
@@ -59,7 +62,7 @@ const _wdFire = {
         gardenWalkToPoint({ x: a.x + side * 1.3, y: a.y + 0.2 }, () => {
           _glFx(a.x, a.y, 'sparkle', { lift: 26 }); wdSound([[392, 0.2, 'triangle', 0.03], [587, 0.25, 'triangle', 0.03, 0.12]]);
           if (typeof gartEmoteRun === 'function') { try { gartEmoteRun('cheer', { quiet: false }); } catch (e) { /* fine */ } }
-          const m = gardenHere(), k = 'df.' + _wdYear(m), n = (Number(_wdGet(k)) || 0) + 1; if (!m.visit) _wdSet(k, n);
+          const m = gardenHere(), k = 'df.' + _wdYear(m), n = (Number(_wdGet(k)) || 0) + 1; if (!p3FestFar(m)) _wdSet(k, n);
           wdWhisper(n === 1 ? 'You jumped it. They say that is lucky. They also say not to.' : n === 7 ? 'Seven times. That is enough luck for anybody.' : 'Over you go.', 4000);
         }, { radius: 1 });
       } });
@@ -78,7 +81,7 @@ const _wdWassail = {
         const notes = [392, 440, 494, 392, 523, 494, 440, 392]; wdSound(notes.map((f, i) => [f, 0.34, 'triangle', 0.024, i * 0.3]));
         _glFx(x, y - 1, 'sparkle', { lift: 40 });
         const mm = gardenModel();
-        if (mm.visit || _wdGet(k)) { wdWhisper('You sing it again. It’s a good song. The tree has heard it.', 4000); return; }
+        if (p3FestFar(mm) || _wdGet(k)) { wdWhisper('You sing it again. It’s a good song. The tree has heard it.', 4000); return; }
         _wdSet(k, mm.today);
         const g = _gdG(); g.led['wdw.' + mm.today.slice(0, 4)] = { d: mm.today, k: 'wd', x: 4, i: { fertiliser: 1 }, n: 1 }; _gdSave();
         wdPage({ title: 'Wassail', text: ['People used to go out to the oldest tree in January, and pour it a drink, and sing to it, so that it would remember what it was for. Some still do.', `You have sung to your ${t.def.name.toLowerCase()}. It seems to be thinking about it. Somebody has left a bag of fertiliser at its foot, in case that helps.`] });
@@ -88,6 +91,7 @@ const _wdWassail = {
 };
 /* ---------- the harvest supper: what you really grew, and everyone who has called ---------- */
 function _wdHarvestTop(m) {
+  if (m && m.visit && typeof tahDays === 'function' && tahDays()) return _tahd.crop.map(([id, n]) => ({ id, n, def: gardenPlant(id) })).filter(x => x.def);   // (their table: what their garden grew)
   const g = _gdG(), year = _wdYear(m), sum = new Map();
   const add = (i) => { for (const [k, v] of Object.entries(i || {})) if (k.startsWith('crop:') && v > 0) sum.set(k.slice(5), (sum.get(k.slice(5)) || 0) + v); };
   for (const e of Object.values(g.led)) if (e && String(e.d).startsWith(year)) add(e.i);
@@ -143,9 +147,11 @@ const WD_DAYS = Object.freeze([
 wdMod({
   id: 'days', pref: 'days',
   begin() { _wdy.up = new Map(); _wdy.lastStar = 0; },
+  visit: true,   // (with its owner there: 94-garden-zz-together-4days.js)
   tick(m) {
-    if (m.visit) return;
+    if (p3FestFar(m)) return;
     for (const r of WD_DAYS) {
+      if (m.visit && !TAH_DAY_OF[r.id]) continue;
       const on = _wdDayOn(r, m), S = _wdy.up.get(r.id);
       if (on && !_wdy.up.has(r.id)) { let got = null; if (r.run.up) { try { got = r.run.up(m); } catch (e) { console.error('[garden wonder]', r.id, e); } } if (got !== 'wait') _wdy.up.set(r.id, got || true); }   // (p3folk: 'wait', its place is still being found: asked again next second)
       else if (!on && _wdy.up.has(r.id)) { if (r.run.down) r.run.down(); if (S && S.remove) S.remove(); _wdy.up.delete(r.id); }

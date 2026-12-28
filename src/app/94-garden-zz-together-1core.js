@@ -53,12 +53,12 @@ function _tahGuestIn(ev) {
 }
 /** Everything as it stands, for somebody who has just come in: what is remembered, and who is being talked to. */
 function _tahTellAll(fid) {
-  if (typeof gardenSceneTell === 'function') gardenSceneTell(fid);
+  if (typeof gardenSceneTell === 'function') gardenSceneTell(fid); if (typeof _tahDaysTell === 'function') setTimeout(() => _tahDaysTell(1), 400);
   const rows = _tahKeepAll(), send = (b) => _glhSend(fid, 'tg', b), ops = [{ o: 'fresh' }]; let L = [], n = 0; const cut = () => { if (L.length) ops.push({ o: 'rows', t: JSON.stringify(L) }); L = []; n = 0; };
   for (const q of rows) { const l = JSON.stringify(q).length + 1; if (n + l > 2900 || L.length >= 90) cut(); L.push(q); n += l; } cut(); ops.push({ o: 'ready' }); _tahBody(ops, send); setTimeout(() => { if (_tah.X) _tahAgain(fid); for (const f of _tah.F.values()) if (f.raw) _tahSay(Object.assign({}, f.raw, { w: f.w }), { to: fid, dark: f.d }); }, 300);
 }
 function _tahIn(c, w, fid) {
-  if (c.o === 'shot') { if (_tah.role === 'guest' && typeof gardenSceneShotIn === 'function') gardenSceneShotIn(c); } else if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
+  if (c.o === 'days') { if (typeof _tahDaysIn === 'function') _tahDaysIn(c.v); } else if (c.o === 'shot') { if (_tah.role === 'guest' && typeof gardenSceneShotIn === 'function') gardenSceneShotIn(c); } else if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
   else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay(Object.assign({ o: 'took', b: X.id, n: c.n, x: c.x }, _tah.role === 'own' ? { w } : { d: 1 })); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
   else if (c.o === 'took') { const f = _tah.F.get(c.b); if (f && f.v.c.length > 1) f.by = [c.n, (w === _tahMyW() ? 'You' : _tahName(w)) + ': ' + (f.v.c[c.x] || '')]; } else if (c.o === 'keep') _tahKeepIn(c.v, w, fid);
 }
@@ -181,7 +181,7 @@ function _tahTick() {
   if (gen !== _tah.gen) { _tahLeave(); for (const f of [..._tah.F.values()]) _tahShutIn(f.b, f.w); if (_tah.X) _tah.X.out = false; _tah.gen = gen; _tah.role = role; _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; _tah.out = []; _tah.priv = null; if (role !== 'own') _tah.peers.clear(); _tahKeepOff(); }
   if (role === 'guest' && !_tah.on && now - _tah.hiAt > (_tah.hiN < 4 ? 3000 : 20000)) { _tah.hiAt = now; _tah.hiN++; _glvSend('tg', { ops: [{ o: 'hi' }] }); }
   if (role === 'own' && _tah.peers.size) { const G = _usGuests(); for (const f of [..._tah.peers]) if (!G.some(g => g.f === f)) _tah.peers.delete(f); }
-  _tahKeepTick(role); if (typeof _tahBirdTell === 'function') _tahBirdTell(); if (_tah.F.size) _tahLoop();
+  _tahKeepTick(role); if (typeof _tahBirdTell === 'function') _tahBirdTell(); if (typeof _tahDaysTick === 'function') _tahDaysTick(); if (_tah.F.size) _tahLoop();
 }
 {
   let on = false; const start = () => {

@@ -24,7 +24,7 @@ const TAH_KEEP = Object.freeze({
   once: ['sx', 'sg', 'sc', 'kp', 'rp', 'l', 'lr', 'ch', 'che', 'vx', 'tga', 'sp', 'p3fn', 'p3bn', 'p3mo', 'p3wish', 'p3tea', 'p3drop', 'p3ch', 'p3sw', 'us.w.sc', 'us.w.cd', 'us.w.pk', 'us.w.ti', 'us.w.go', 'us.w.lm', 'us.w.st', 'cv.w.x.crime.s', 'cv.w.x.crime.n'],
   step: ['sf', 'us.w.act', 'us.w.wl', 'us.w.end', 'us.w.fl', 'us.w.lt', 'cv.w.x.crime.f'],
   sum: ['fn', 'fh', 'vgp', 'vr', 'p3cr', 'p3st', 'us.w.jb', 'cv.w.x.crime.r'],
-  max: ['p3fh', 'p3k'],
+  max: ['p3fh', 'p3k', 'dl', 'df'],
   row: ['@cz', 'us.w.tr', 'cv.w.x.crime.c'],
 });
 const _TAH_RULE = (() => { const M = new Map(); for (const r in TAH_KEEP) for (const p of TAH_KEEP[r]) M.set(p, r); return M; })();
@@ -66,13 +66,14 @@ function _tahBodyOf(o, t) {
   if (o === 'talk') { if (!_tahObj(t) || !Array.isArray(t.c) || t.c.length > 9) return null; const r = { a: tahText(t.a, 60), l: tahText(t.l, 900), c: t.c.map(q => tahText(q, 90)) }; if (t.w !== undefined) { if (typeof t.w !== 'string' || !/^[A-Za-z0-9_.:-]{1,40}$/.test(t.w)) return null; r.w = t.w; } if (t.m) r.m = 1; return r.l && r.c.every(Boolean) ? r : null; }
   if (o === 'rows' || o === 'keep') return Array.isArray(t) && t.length && t.length <= 90 && t.every(q => Array.isArray(q) && q.length >= 2 && q.length <= 3 && tahTravels(q[0]) && (q[1] === null || tahVal(q[1], 0)) && (q[2] === undefined || q[2] === null || tahVal(q[2], 0))) ? t : null;
   if (o === 'bird') return Array.isArray(t) && t.length === 4 && _tahInt(t[0], 0, 99) && _tahInt(t[1], 0, 10000) && _tahInt(t[2], 0, 10000) && _tahInt(t[3], -320, 320) ? t : null;
+  if (o === 'days') { if (!_tahObj(t) || !Array.isArray(t.p) || t.p.length > 4 || !Array.isArray(t.c) || t.c.length > 5 || !_tahInt(t.j, 0, 1)) return null; const R = [[0, 3], [0, 100000], [0, 100000], [-100, 100], [-100, 100], [0, 200], [0, 2], [0, 100000], [0, 100000]]; return t.p.every(q => Array.isArray(q) && q.length === 9 && q.every((v, i) => _tahInt(v, R[i][0], R[i][1]))) && t.c.every(q => Array.isArray(q) && q.length === 2 && typeof q[0] === 'string' && /^[a-z0-9-]{1,40}$/.test(q[0]) && _tahInt(q[1], 1, 99999)) ? { p: t.p, c: t.c, j: t.j } : null; }
   if (o === 'shot') return Array.isArray(t) && t.length === 5 && _tahInt(t[0], -500, 6000) && _tahInt(t[1], -700, 700) && _tahInt(t[2], 0, 150) && _tahInt(t[3], 200, 4000) && _tahInt(t[4], 0, 1000) ? t : null;
   return null;
 }
-const _TAH_BOTH = ['snd', 'ton', 'talk', 'shut', 'in', 'press', 'took', 'keep', 'bird'], _TAH_BODY = ['snd', 'ton', 'talk', 'rows', 'keep', 'shot'];
+const _TAH_BOTH = ['snd', 'ton', 'talk', 'shut', 'in', 'press', 'took', 'keep', 'bird'], _TAH_BODY = ['snd', 'ton', 'talk', 'rows', 'keep', 'shot', 'days'];
 /** One op as the other page may read it (its text already opened as .v), or null. */
 function tahOpClean(op, toHost) {
-  if (!_tahObj(op) || !(_TAH_BOTH.includes(op.o) || (toHost ? op.o === 'hi' : ['fresh', 'rows', 'ready', 'shot'].includes(op.o)))) return null; const o = op.o, r = { o };
+  if (!_tahObj(op) || !(_TAH_BOTH.includes(op.o) || (toHost ? op.o === 'hi' : ['fresh', 'rows', 'ready', 'shot', 'days'].includes(op.o)))) return null; const o = op.o, r = { o };
   if (op.k !== undefined) { if (o !== 'snd' || typeof op.k !== 'string' || !TAH_SND.test(op.k)) return null; r.k = op.k; } else if (o === 'snd') return null;
   if (op.b !== undefined) { if (typeof op.b !== 'string' || !/^[a-z0-9]{4,24}$/.test(op.b)) return null; r.b = op.b; } else if (['talk', 'shut', 'in', 'press', 'took'].includes(o)) return null;
   if (op.n !== undefined) { if (!_tahInt(op.n, 0, 1e9)) return null; r.n = op.n; } if (op.x !== undefined) { if (!_tahInt(op.x, 0, 10000)) return null; r.x = op.x; } if (op.y !== undefined) { if (!_tahInt(op.y, 0, 10000)) return null; r.y = op.y; }
