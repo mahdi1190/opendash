@@ -248,7 +248,7 @@ function gardenScenePlay(id, o) {
   try { if (typeof wdTalkClose === 'function') wdTalkClose(true); } catch (e) { /* none open */ }
   _vscKeys(); _vscUi(true, sc.name, S.cut);
   try { wdSound([[392, 0.5, 'sine', 0.018], [523, 0.7, 'sine', 0.014, 0.18]]); } catch (e) { /* quiet */ }
-  if (S.public) _vscSend('play', S);
+  _vscSend('play', S);
   _vscNext(S);
   return true;
 }
@@ -341,7 +341,7 @@ function _vscEnd(S, skipped) {
   gardenFolkRelease('*', 'scene');
   const box = typeof _ghBox === 'function' ? _ghBox() : null;
   if (skipped && box && _vsc.ui) { _vsc.ui.classList.add('is-skip'); setTimeout(() => _vscUi(false), 320); } else _vscUi(false);
-  if (S.public) _vscSend(skipped ? 'skip' : 'end', S);
+  _vscSend(skipped ? 'skip' : 'end', S);
   const m = _vscM(), W = _wdG();
   if (!S.replay && m) { W['vx.' + S.id] = m.today; _wdSave(); }
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
@@ -361,7 +361,7 @@ function gardenSceneGuestEvent(ev) {
   if (!ev || ev.c !== 'mo') return;
   if (ev.e === 'skip') { if (_vsc.G && _vsc.G.id === ev.i) _vscGuestEnd(false); return; }
   if (ev.e !== 'play' || _vsc.G || _vsc.S) return;
-  const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk)
+  const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public && !tahLinked() || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk; 4.1: every moment is for whoever is there, its words come with the talk: 94-garden-zz-together-1core.js)
   const stage = { x: ev.x + 0.5, y: ev.y + 0.5 };
   if (Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > 24) return;   // (too far off to see it: nothing to play)
   const R = { sc, names: new Map([['stage', { x: stage.x, y: stage.y, w: 6, h: 2.6 }], ['you', { x: _gw.px, y: _gw.py, fig: 1 }]]), marks: new Map(), actors: new Map(), crowd: [], stage, baseH: (_gw.cam && _gw.cam.h) || 420, ar: 1.6 };
@@ -372,9 +372,9 @@ function gardenSceneGuestEvent(ev) {
 function _vscGuestFrame() {
   const G = _vsc.G; if (!G) return;
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
-  if (performance.now() - G.t0 > 60000) { _vscGuestEnd(false); return; }
+  if (performance.now() - G.t0 > (tahLinked() ? 155000 : 60000)) { _vscGuestEnd(false); return; }
   if (typeof gardenP3SceneGuestFx === 'function') gardenP3SceneGuestFx(G);   // (p3folk: a moment's pictures, played from the time since it began)
-  if (performance.now() < G.nextT || (typeof _wd !== 'undefined' && _wd.talk)) return;
+  if (performance.now() < G.nextT || (typeof _wd !== 'undefined' && _wd.talk) || tahLinked()) return;   // (the one who leads it turns the lines, for both)
   G.k++;
   if (G.k >= G.lines.length) { if (performance.now() - G.nextT > 1800 && performance.now() - G.t0 > (Number(G.sc.len) || 0) * 1000) _vscGuestEnd(false); else G.k--; return; }   // (p3folk: a moment with no words is held for its length)
   G.nextT = performance.now() + 5200;

@@ -102,7 +102,7 @@ function _cvGuestIn(ev) {
   if (_cvRole() !== 'guest') return; if (!_cv.W) _cv.W = {};
   for (const o of Array.isArray(ev.ops) ? ev.ops.slice(0, CV_OPS_MAX) : []) {
     const c = cvOpClean(o, false); if (!c) continue;
-    if (c.o === 'fresh') { _cv.W = {}; _cv.W0 = _glv.fid; _cv.who.clear(); } else if (c.o === 'row') { _cv.W[c.k] = JSON.parse(c.t); _cvChanged(c.k); } else if (c.o === 'del') { delete _cv.W[c.k]; _cvChanged(c.k); }
+    if (c.o === 'fresh') { _cv.freshAt = performance.now(); _cv.W = {}; _cv.W0 = _glv.fid; _cv.who.clear(); } else if (c.o === 'row') { const v = JSON.parse(c.t), was = _cv.W[c.k]; _cv.W[c.k] = v; if (performance.now() - (_cv.freshAt || 0) > 6000) tahHome('cv.w.' + c.k, was, v, 0); _cvChanged(c.k); } else if (c.o === 'del') { delete _cv.W[c.k]; _cvChanged(c.k); }
     else if (c.o === 'who') { if (c.a) _cv.who.set(c.a, c.n); } else if (c.o === 'ready') _cvChanged('*'); else if (c.o === 'x') _cvExt(c, 'host'); else _cvAnswer(c);
   }
 }

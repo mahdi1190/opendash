@@ -526,7 +526,8 @@ function _gsiFrame() {
   else if (!_gsi.lamb) gardenSeaVeil(0);
   // the foghorn, every half minute, and the answer from the holm a moment after
   if (fog && !document.hidden) {
-    if (now - _gsi.hornT > GSI.hornEvery) { _gsi.hornT = now; _gsiHorn(false); _gsi.answerT = now + GSI.answerLag; }
+    const beat = Math.floor(_gdNow() / GSI.hornEvery); if (_gsi.beat !== beat) { _gsi.beat = beat; _gsi.hornT = now; _gsiHorn(false);   // (by the garden's clock: it sounds for both at once)
+      _gsi.answerT = now + GSI.answerLag; }
     if (_gsi.answerT && now > _gsi.answerT) { _gsi.answerT = 0; if (_gsi.holm) _gsiHorn(true); }
   }
   _gsiRingFrame(now);

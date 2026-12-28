@@ -249,13 +249,13 @@ function gardenSfx(name, o) {
   try {
     if (!_gsAllowed() || !_gsPrefs().fx) return false;
     const fn = _gsSfx[name]; if (!fn) return false;
-    const now = performance.now(), gap = name === 'tick' || name === 'drag' ? 30 : name === 'level' ? 1500 : 70;
-    if (now - (_gsn.last[name] || 0) < gap) return true;   // (the same sound twice at once is one sound)
+    const now = performance.now(), key = o.out ? '~' + name : name, gap = name === 'tick' || name === 'drag' ? 30 : name === 'level' ? 1500 : 70;
+    if (now - (_gsn.last[key] || 0) < gap) return true;   // (the same sound twice at once is one sound)
     if ((name === 'open' || name === 'close') && now < _gsn.uiQuiet) return true;
-    _gsn.last[name] = now;
+    _gsn.last[key] = now;
     if (name === 'door' || name === 'gate') _gsn.uiQuiet = now + 450;
     const c = _gsnCtx(); if (!c || !_gsn.g) return false;
-    fn(c, _gsn.g.fx, c.currentTime + 0.01 + (o.at || 0), Math.random, o);
+    fn(c, o.out || _gsn.g.fx, c.currentTime + 0.01 + (o.at || 0), o.R || Math.random, o);   // (out, R: a friend's sound, from where they are and with their own dice: 94-garden-zz-together-1core.js)
     _gsLog(name);
     gardenSoundWake();
     return true;
@@ -272,7 +272,7 @@ function _gsAmbBuild(c, out) {
   const gain = (v) => { const g = c.createGain(); g.gain.value = v; return g; };
   const pan = () => c.createStereoPanner ? c.createStereoPanner() : gain(1);
   const chain = (...n) => { for (let i = 0; i < n.length - 1; i++) n[i].connect(n[i + 1]); return n[n.length - 1]; };
-  const lfo = (hz, depth, param) => { const o = c.createOscillator(), g = gain(depth); o.frequency.value = hz; o.connect(g); g.connect(param); o.start(); A.nodes.push(o); };
+  const lfo = (hz, depth, param) => { const o = c.createOscillator(), g = gain(depth), ph = 2 * Math.PI * ((hz * _gsNowS()) % 1); o.setPeriodicWave(c.createPeriodicWave(new Float32Array([0, Math.sin(ph)]), new Float32Array([0, Math.cos(ph)]), { disableNormalization: true })); o.frequency.value = hz; o.connect(g); g.connect(param); o.start(); A.nodes.push(o); };
   // wind: two slow gusts
   { const lp = filt('lowpass', 420, 0.9), lvl = gain(0), body = gain(0.5); chain(src(0.6), lp, body, lvl, out); lfo(0.07, 180, lp.frequency); lfo(0.043, 0.3, body.gain); A.wind = lvl; }
   // the sea: waves are scheduled swells
@@ -378,11 +378,17 @@ function _gsRoom() {
   } catch (e) { /* outside */ }
   return null;
 }
+/** Small happenings on the garden's own clock: one in every `len` seconds, each at a moment and with dice worked out from its number (so a friend
+ *  beside you hears the very same one, and nobody tells anybody). f(when on the sound's clock, its dice) for those due in the next second (or `span`). */
+function _gsBeats(A, k, len, t, f, span) {
+  const B = A.beats || (A.beats = Object.create(null)), now = _gsNowS(); let a = B[k]; if (!(a > now - 0.5 && a < now + 3)) a = now; const b = now + (span || 1.15); if (b <= a) return;
+  for (let i = Math.floor(a / len) - 1; i * len <= b; i++) { const R = gardenRand('amb|' + k + '|' + i), at = (i + R() * 0.7) * len; if (at > a && at <= b) f(t + at - now, R); } B[k] = b;
+}
 function _gsAmbience(c) {
   const p = _gsPrefs(), G = _gsn.g, t = c.currentTime;
   if (!p.amb) { if (_gsn.amb) { for (const k of Object.keys(GS_AMB_GAIN)) _gsn.amb[k].gain.setTargetAtTime(0, t, 0.3); } _gsMusicHold(false); return; }
   if (!_gsn.amb || _gsn.amb.c !== c) _gsn.amb = _gsAmbBuild(c, G.amb);
-  const A = _gsn.amb, R = Math.random;
+  const A = _gsn.amb;
   let m = null; try { m = gardenHere(); } catch (e) { m = null; }
   const tod = (m && m.tod) || 'day', season = (m && m.season) || 'summer', rain = !!(m && m.rain && m.rain.now), snow = !!(m && m.rain && m.rain.snow);
   const room = _gsRoom(), px = typeof _gw !== 'undefined' ? _gw.px : NaN, py = typeof _gw !== 'undefined' ? _gw.py : NaN;
@@ -397,20 +403,20 @@ function _gsAmbience(c) {
   if (A.seaPan.pan) A.seaPan.pan.setTargetAtTime(near.seaPan * 0.7, t, 1); if (A.lapPan.pan) A.lapPan.pan.setTargetAtTime(near.lapPan * 0.7, t, 1); if (A.fallsPan.pan) A.fallsPan.pan.setTargetAtTime(near.fallsPan * 0.8, t, 1); if (A.brookPan.pan) A.brookPan.pan.setTargetAtTime(near.brookPan * 0.7, t, 1);
   A.rainLP.frequency.setTargetAtTime(room ? 900 : 7000, t, 0.5);
   G.ambLP.frequency.setTargetAtTime(room ? 750 : snow ? 3200 : 16000, t, 0.4);
-  // what happens in the next second
-  const until = t + 1.15, from = (k) => (A[k] < t ? t + R() * 0.4 : A[k]);
-  if (near.sea > 0.02) { for (A.waveAt = from('waveAt'); A.waveAt < until;) { const up = 1.4 + R() * 1.2, down = 2.4 + R() * 1.8, top = 0.65 + R() * 0.35; A.seaSw.gain.setTargetAtTime(top, A.waveAt, up / 3); A.seaSw.gain.setTargetAtTime(0.18, A.waveAt + up, down / 3); A.seaLP.frequency.setTargetAtTime(1300, A.waveAt, up / 3); A.seaLP.frequency.setTargetAtTime(600, A.waveAt + up, down / 3); A.waveAt += up + down + R() * 2; } }
-  if (near.lap > 0.02) { for (A.lapAt = from('lapAt'); A.lapAt < until;) { const k = 0.4 + R() * 0.6, d = 0.18 + R() * 0.3; A.lapSw.gain.setTargetAtTime(k, A.lapAt, 0.05); A.lapSw.gain.setTargetAtTime(0.12, A.lapAt + d, 0.12); A.lapAt += d + 0.35 + R() * 0.9; } }
-  if (near.brook > 0.02) { for (A.babAt = from('babAt'); A.babAt < until;) { _gsBabble(A, A.babAt, R); A.babAt += 0.07 + R() * 0.09; } }
-  if (rain && !snow) { for (A.dripAt = from('dripAt'); A.dripAt < until;) { _gsTone(c, G.amb, A.dripAt, { f: _gsJ(R, 2600, 0.35), f2: 3600, d: 0.025, peak: 0.011 * out, pan: (R() - 0.5) * 1.4 }); A.dripAt += 0.08 + R() * 0.35; } }
-  if (crickets > 0.02) { for (A.chirpAt = from('chirpAt'); A.chirpAt < until;) { const s = A.chirpAt; for (let i = 0; i < 3; i++) { A.chirp.gain.setTargetAtTime(1, s + i * 0.16, 0.012); A.chirp.gain.setTargetAtTime(0, s + i * 0.16 + 0.09, 0.015); } A.chirpAt += 0.7 + R() * 0.5; } }
-  if (room && !room.music) { for (A.clockAt = from('clockAt'); A.clockAt < until; A.clockAt += 1) _gsHiss(c, G.amb, A.clockAt, { type: 'highpass', f: 3000, d: 0.008, peak: 0.014 }); }
+  // what happens in the next second: every wave, drip and bird has its moment on the garden's clock and its own dice, so two people in one place hear the same ones
+  const until = t + 1.15, beats = (k, len, f) => _gsBeats(A, k, len, t, f);
+  if (near.sea > 0.02) beats('wave', 6.3, (at, R) => { const up = 1.4 + R() * 1.2, down = 2.4 + R() * 1.8, top = 0.65 + R() * 0.35; A.seaSw.gain.setTargetAtTime(top, at, up / 3); A.seaSw.gain.setTargetAtTime(0.18, at + up, down / 3); A.seaLP.frequency.setTargetAtTime(1300, at, up / 3); A.seaLP.frequency.setTargetAtTime(600, at + up, down / 3); });
+  if (near.lap > 0.02) beats('lap', 1.04, (at, R) => { const k = 0.4 + R() * 0.6, d = 0.18 + R() * 0.3; A.lapSw.gain.setTargetAtTime(k, at, 0.05); A.lapSw.gain.setTargetAtTime(0.12, at + d, 0.12); });
+  if (near.brook > 0.02) beats('bab', 0.115, (at, R) => _gsBabble(A, at, R));
+  if (rain && !snow) beats('drip', 0.255, (at, R) => _gsTone(c, G.amb, at, { f: _gsJ(R, 2600, 0.35), f2: 3600, d: 0.025, peak: 0.011 * out, pan: (R() - 0.5) * 1.4 }));
+  if (crickets > 0.02) beats('chirp', 0.95, (s) => { for (let i = 0; i < 3; i++) { A.chirp.gain.setTargetAtTime(1, s + i * 0.16, 0.012); A.chirp.gain.setTargetAtTime(0, s + i * 0.16 + 0.09, 0.015); } });
+  if (room && !room.music) { for (A.clockAt = A.clockAt < t ? t + 1 - _gsNowS() % 1 : A.clockAt; A.clockAt < until; A.clockAt += 1) _gsHiss(c, G.amb, A.clockAt, { type: 'highpass', f: 3000, d: 0.008, peak: 0.014 }); }
   // birds by day, an owl at night, gulls by the sea, frogs by fresh water
   const busy = (dawn ? 0.5 : tod === 'day' ? 0.24 : dusk ? 0.12 : 0) * (near.woods ? 1 + 0.6 * near.woods : near.orchard ? 1.3 : 1) * (season === 'winter' ? 0.4 : 1) * (snow ? 0.04 : rain ? 0.2 : 1) * (1 - 0.35 * town) * (1 - 0.5 * near.high) * (room ? 0.4 : 1);
-  if (R() < busy) { const kinds = near.woods ? ['robin', 'wren', 'tit', 'dove', 'robin'] : ['robin', 'tit', 'tweet', 'dove', 'robin', 'wren']; _gsBird(c, G.amb, t + R() * 0.9, R, kinds[Math.floor(R() * kinds.length)], 0.035 * out * (0.45 + R() * 0.55), (R() - 0.5) * 1.4); }
-  if (night && !rain && R() < 0.025) _gsBird(c, G.amb, t + R(), R, 'owl', 0.03 * out, (R() - 0.5));
-  if (near.sea > 0.3 && !night && !room && R() < 0.02) _gsBird(c, G.amb, t + R(), R, 'gull', 0.012 * near.sea, near.seaPan);
-  if (near.lap > 0.25 && (night || dusk) && (season === 'spring' || season === 'summer') && !room && R() < 0.1) _gsFrog(c, G.amb, t + R(), R, 0.04 * near.lap, near.lapPan);
+  beats('bird', 1, (at, R) => { const z = R(); if (z < busy) { const kinds = near.woods ? ['robin', 'wren', 'tit', 'dove', 'robin'] : ['robin', 'tit', 'tweet', 'dove', 'robin', 'wren']; _gsBird(c, G.amb, at, R, kinds[Math.floor(R() * kinds.length)], 0.035 * out * (0.45 + R() * 0.55), (R() - 0.5) * 1.4); } });
+  if (night && !rain) beats('owl', 1, (at, R) => { if (R() < 0.025) _gsBird(c, G.amb, at, R, 'owl', 0.03 * out, (R() - 0.5)); });
+  if (near.sea > 0.3 && !night && !room) beats('gull', 1, (at, R) => { if (R() < 0.02) _gsBird(c, G.amb, at, R, 'gull', 0.012 * near.sea, near.seaPan); });
+  if (near.lap > 0.25 && (night || dusk) && (season === 'spring' || season === 'summer') && !room) beats('frog', 1, (at, R) => { if (R() < 0.1) _gsFrog(c, G.amb, at, R, 0.04 * near.lap, near.lapPan); });
   // your pet now and then
   if (!room && p.fx && performance.now() > _gsn.petAt) { if (_gsn.petAt) { const pet = typeof gpPet === 'function' ? gpPet() : null; if (pet && typeof _gw !== 'undefined' && _gw.pet) gardenSfx('pet', { sp: pet.sp }); } _gsn.petAt = performance.now() + 30000 + Math.random() * 50000; }
   _gsMusic(c, t, { tod, season, rain, snow, room });
@@ -488,9 +494,15 @@ function _gsSchedule(pool, nowS) {
   return { x: null, gapLeft: 1 };
 }
 function _gsNowS() { return (typeof _gdNow === 'function' ? _gdNow() : Date.now()) / 1000; }   // clock-ok: the shared timeline runs on real time
-/** Put a playing song on the timeline: a seek when it has drifted more than a second and a half (a slow load, a stall, a resumed tab). */
+/** Put a playing song on the timeline. Far off (a slow load, a stall, a resumed tab, somebody who has just come in): a seek, not more than one in three
+ *  seconds. A little off: it is played half a hundredth faster or slower until it is right, which nobody hears. So two people are on the same word. */
 function _gsTrackAt(T, at) {
-  try { if (!T.ending && T.el.readyState >= 1 && !T.el.seeking && Math.abs(T.el.currentTime - at) > 1.5) T.el.currentTime = at; } catch (e) { /* not seekable yet */ }
+  try {
+    const el = T.el; if (T.ending || el.readyState < 1 || el.seeking) return; const d = at - el.currentTime, now = performance.now(), far = Math.abs(d) > 0.3;
+    if (far && now - (T.seekAt || 0) > 3000) { T.seekAt = now; el.currentTime = Math.max(0, at + (T.lag || 0)); T.want = 1; return; }
+    if (T.want && now - T.seekAt > 700 && !el.paused) { T.want = 0; T.lag = Math.max(0, Math.min(0.6, (T.lag || 0) + d * 0.7)); }   // (how long this computer takes to start again after a seek)
+    const r = Math.abs(d) > 0.04 && Math.abs(d) < 2 ? 1 + Math.max(-0.006, Math.min(0.006, d * 0.05)) : 1; if (Math.abs(el.playbackRate - r) > 0.0004) el.playbackRate = r;
+  } catch (e) { /* not seekable yet */ }
 }
 function _gsMusicSync(c, t, pool, sch) {
   const M = _gsMu(), T = M.cur, want = sch.x ? sch.x.file : '';
@@ -695,8 +707,8 @@ function _gsReel(c) {
   const R = typeof _gw !== 'undefined' ? _gw.reel : null; if (!R || !_gsPrefs().fx) return;
   const t = c.currentTime, end = t + GS_TICK_MS / 1000 + 0.02, tn = Math.max(0, Math.min(1, Number(R.tn) || 0));
   if (!_gsn.reel || _gsn.reel < t) _gsn.reel = t + 0.01;
-  if (R.hold) { const gap = 1 / (11 + tn * 9 + (Number(R.p) || 0) * 4); for (; _gsn.reel < end; _gsn.reel += gap) _gsSfx.tick(c, _gsn.g.fx, _gsn.reel, Math.random, { k: tn }); _gsLog('reel'); }
-  else if (R.mv === 'run') { for (; _gsn.reel < end; _gsn.reel += 0.035) _gsSfx.drag(c, _gsn.g.fx, _gsn.reel, Math.random); _gsLog('drag'); }
+  if (R.hold) { const gap = 1 / (11 + tn * 9 + (Number(R.p) || 0) * 4); for (; _gsn.reel < end; _gsn.reel += gap) _gsSfx.tick(c, _gsn.g.fx, _gsn.reel, Math.random, { k: tn }); _gsLog('reel'); _tahReel('tick', tn); }
+  else if (R.mv === 'run') { for (; _gsn.reel < end; _gsn.reel += 0.035) _gsSfx.drag(c, _gsn.g.fx, _gsn.reel, Math.random); _gsLog('drag'); _tahReel('drag', tn); }
   else _gsn.reel = 0;
   if (R.heavy && tn > 0.7 && t > _gsn.strain) { _gsSfx.strain(c, _gsn.g.fx, t, Math.random, { k: tn }); _gsn.strain = t + 0.28; _gsLog('strain'); }
 }

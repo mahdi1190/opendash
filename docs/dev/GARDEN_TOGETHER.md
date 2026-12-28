@@ -927,3 +927,30 @@ The owner, Dec 2026: "make sure 100% of the game is synced online... what I expe
 **Which save wins.** (1) Linked, the host's garden is the world: what is dug, opened, lit or taken there is so for both. (2) A visit never takes anything from the guest's own garden. (3) What is found, earned or finished while linked goes into both saves, each on its own computer, once. (4) What is spent is spent by the one who pays; what a guest sets out in a friend's room goes back to whoever owned it.
 
 **Private on purpose**: the camera, open menus, and each player's own choice about the heavy scenes. **Never in a message**: tasks, calendar, mail, money or names from the dashboard; `co` rows are a key, a whole number and at most 80 plain characters.
+
+## 31. Told and heard together (4.1)
+
+Two friends in one garden have one story. Code: `94-garden-zz-together-0rules.js` (messages `gl:tg`, the list of shared rows, the merge; also run by
+`lib/friends/live.mjs`), `-1core.js` (sounds and talk), `-2keep.js` (what is remembered), `94-garden-zz-story-3player.js` (scenes). The clock is
+section 30's: `_gdNow()` is the host's on a visit. Only three things stay your own: the camera while you walk, the menus you have open, and whether you
+want the heavy scenes.
+
+**Scenes.** The host's page keeps where everybody is (`_usp.lead`): the scene, a count, the step, who is in it. A press carries the count it was made at,
+so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (E) and the scene waits 8 seconds (14 for a heavy one).
+Somebody who comes late lands on the line being read. A small choice is the first press's; a big one (it sets a flag or ends the scene) wants both, or
+ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
+everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
+
+**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
+by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
+yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.
+
+**Sounds.** Make them with `gardenSfx`, `wdSound`, `gpTone`, `_fxSound`, `gardenCitySound` and the friend hears them from where they happen. Something both
+pages play out of one event is heard once. A sound that nobody makes (a wave, a bird) takes its moment from the garden's clock: `_gsBeats`, `_gcsDue`.
+
+**What is remembered.** `TAH_KEEP` lists the rows of `garden.wd` (and `@` rows of the play shelf) that two linked players share, each with a rule: late,
+once, step, sum, max, row. The host's rows are the truth while linked; `_wdG()` and `gpGet()` read them on a visit. What changes while you are together is
+laid on the visitor's own save at the same moment by that rule, and never undoes anything there. A new shared row is one word in that list.
+
+**Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
+names one of them, and `tahVal` has no room for a sentence.

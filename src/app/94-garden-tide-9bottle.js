@@ -213,7 +213,7 @@ function _gtbVillagerOpen(w) {
   try { gardenCatchMoment('shore', 'bottle-note', { isNew: !g.disc['td.vbottle'] }); } catch (e) { /* only a picture */ }
   if (!g.disc['td.vbottle']) g.disc['td.vbottle'] = _gdToday();
   setTimeout(() => {
-    try { wdTalk({ name: 'A bottle from ' + name, art: typeof gardenCastSvg === 'function' ? gardenCastSvg(tale.v) || '' : '', lines: tale.t.concat([`(${gardenShoreGiftWords(gift).replace(/^./, c => c.toUpperCase())} ${gift.c ? 'were' : 'was'} in the bottle too. The note is on your bottle shelf, in the journal.)`]), actions: [], at: { x: b.x, y: b.y }, bye: 'Keep it' }); } catch (e) { /* fine */ }
+    try { wdTalk({ own: 1, name: 'A bottle from ' + name, art: typeof gardenCastSvg === 'function' ? gardenCastSvg(tale.v) || '' : '', lines: tale.t.concat([`(${gardenShoreGiftWords(gift).replace(/^./, c => c.toUpperCase())} ${gift.c ? 'were' : 'was'} in the bottle too. The note is on your bottle shelf, in the journal.)`]), actions: [], at: { x: b.x, y: b.y }, bye: 'Keep it' }); } catch (e) { /* fine */ }
   }, 2700);
 }
 const GardenTideBottleSprite = {
