@@ -38,16 +38,9 @@ V.topOf = (x, y, feet) => {
   const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / G.q), j = Math.round((z - G.z0) / G.q); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
   return h > TP.none ? h : null;
 };
-/** How far off, along the ground, the thing is that a point is out of sight behind; 0: nothing. Followed from there toward the camera over the same grids. h: how high above sea level. */
-V.hiddenAt = (x, z, h) => {
-  const c = V.stage.camera.position; let dx = c.x - x, dy = c.y - h, dz = c.z - z; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-  if (V.underground) { return 0; }   // (down here it is the rock itself: a bend of the wall between you and the picture)
-  for (let s = .22; s < Math.min(L - 1, 9); s += .14 + s * .03) { const a = x + dx * s, b = (z + dz * s) / ZS, g = h + dy * s, t = V.topOf(a, b); if (t != null && t > g + .03) return s * Math.hypot(dx, dz); } return 0;
-};
-/** The same for somebody at p (feet, in the world): both sides of their head are behind things. */
-V.hidden = (p) => { V.roofed = false; const c = V.stage.camera.position, dx = c.x - p.x, dz = c.z - p.z, l = Math.hypot(dx, dz) || 1; if (!V.underground && V.coverAt) { const y0 = p.y + 1, t = V.coverAt(p.x, p.z, y0), rise = (c.y - y0) / l; if (t != null && t < c.y && rise > .1) { const s = (t - y0) / rise, u = V.coverAt(p.x + dx / l * s, p.z + dz / l * s, y0); if (u != null && u < c.y) { V.roofed = true; return Math.max(.3, s); } } }   /* (under a roof of the map: a covered bridge, an arcade, a market hall) */
-  const rx = dz / l * .15, rz = -dx / l * .15, h = p.y + 1.02; const a = V.hiddenAt(p.x + rx, p.z + rz, h), b = a && V.hiddenAt(p.x - rx, p.z - rz, h); if (b) return Math.min(a, b); const e = V.hiddenAt(p.x + rx, p.z + rz, p.y + .6), f = e > 2 && V.hiddenAt(p.x - rx, p.z - rz, p.y + .6); return f > 2 ? Math.min(e, f) : 0; };   // (a roof further off that takes all of you but the hair counts too)
-/** The camera goes up over a cliff's edge or a bank that comes between (houses open instead: 92-cam-open.js): how much steeper than `pitch` it wants to look, 0 to .42, for somebody at (x, z), feet at y. Things right beside you are left to the opening. */
+/** Over 0: something hides you and the window over you is wanted (92-cam-seen.js finds out). */
+V.hidden = () => (V.seen && V.seen.open ? 1 : 0);
+/** The camera goes up over a cliff's edge or a bank that comes between (over houses: 92-cam-pick.js): how much steeper than `pitch` it wants to look, 0 to .42, for somebody at (x, z), feet at y. Things right beside you are left to the opening. */
 const RISE = { at: 0, want: 0, low: 0 };
 V.riseFor = (x, y, z, c, pitch) => {
   if (V.t < RISE.at) return RISE.want; RISE.at = V.t + .14; if (c.dist > 26 || V.cine || typeof gardenLayer === 'function' && gardenLayer() || typeof gardenGliding === 'function' && gardenGliding()) return RISE.want = 0;

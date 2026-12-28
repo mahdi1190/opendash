@@ -1,14 +1,10 @@
 /* ============================================================
-   A CUT IS MADE, NOT TORN. A tower, a gate, a church, a length of city wall, a big thing of yours without rooms: when one stands between you
-   and the lens it opens as a house does, the whole of it at one level (92-cam-open.js says when), and here is how it looks:
+   THE LANDMARKS' BOXES. A tower, a gate, a church, a length of city wall is for the lens what a house is (92-cam-open.js):
      V.camStands()        lays the boxes of every landmark that stands near (V.stands, spec.cam) with those of the houses, so all are treated alike
-     V.camCut(B)          at what height: over your knees; or, where you walk beneath it, over your head, or at your waist if its near wall would hide you
-     V.section(B, y)      the cut face: its real outline at that height, worked out from its own triangles, laid as one dark plate with a pale rim
-     V.markOpen(st, y, k) that landmark and nothing beside it is cut at y; null: whole again
    Nothing is named here: whatever is built as a landmark is found by itself.
    ============================================================ */
 {
-const C = S.cam, own = new Map(), v = new THREE.Vector3(), HEADS = 2.15, WAIST = .95, KNEE = .64, POOL = []; let at = 0;
+const C = S.cam, own = new Map(), v = new THREE.Vector3();
 /* ---------- the boxes ---------- */
 const boxesOf = (st) => { const s = st.spec, o = st.o || {}, c = typeof s.cam === 'function' ? s.cam(o) : s.cam; if (c) return c; if (s.id === 'city-wall' || !s.foot || s.feet === 0 || (s.h || 0) <= 2.2) return []; const f = s.foot; return [[(f[0] + f[1]) / 2, 0, (f[2] + f[3]) / 2, (f[1] - f[0]) / 2, s.h * .8, (f[3] - f[2]) / 2]]; };
 function rowsOf(st) {
@@ -20,62 +16,10 @@ V.camStands = () => {
   if (!V.stands) return; const f = U.uFocus.value, r = 34 + C.dist * 1.3, seen = new Set(); for (const st of V.stands) {
     if (!st.box || st.o && st.o.many || !st.node.parent || st.node.userData.noTop && !st.base || st.node.visible === false) continue; const e = st.node.matrixWorld.elements, b = st.box, big = Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2; if (Math.abs(e[12] + (st.spec.id === 'city-wall' ? (b.min.x + b.max.x) / 2 : 0) - f.x) > r + big || Math.abs(e[14] + (st.spec.id === 'city-wall' ? (b.min.z + b.max.z) / 2 : 0) - f.z) > r + big) continue;
     const id = 'st:' + (st.key || st.node.uuid); seen.add(id); const q = own.get(id), sig = e[12].toFixed(2) + e[13].toFixed(2) + e[14].toFixed(2) + e[0].toFixed(3); if (q && q.st === st && q.sig === sig) continue; const rows = rowsOf(st); own.set(id, { st, sig }); V.camBoxes.remove(id); if (!rows.length) continue;
-    v.set((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2).applyMatrix4(st.node.matrixWorld); const s1 = Math.hypot(e[0], e[2]) || 1, line = st.spec.id === 'city-wall';
-    V.camBoxes.add(id, rows, { st, line, high: e[13] + b.max.y * s1, box: [v.x, v.z, (b.max.x - b.min.x) / 2 * s1 + .06, (b.max.z - b.min.z) / 2 * s1 + .06, Math.atan2(-e[2], e[0])] });
+    v.set((b.min.x + b.max.x) / 2, 0, (b.min.z + b.max.z) / 2).applyMatrix4(st.node.matrixWorld);
+    V.camBoxes.add(id, rows, { st, box: [v.x, v.z] });
   }
   for (const id of [...own.keys()]) if (!seen.has(id)) { own.delete(id); V.camBoxes.remove(id); }
 };
-V.camStandsClear = () => { for (const id of own.keys()) V.camBoxes.remove(id); own.clear(); at = 0; };
-void at;
-/* ---------- how high ---------- */
-const near = (p, x, z) => { let d = 1e9, X = x, Z = z; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j], b = p[i], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1), q = Math.hypot(a[0] + ex * t - x, a[1] + ez * t - z); if (q < d) { d = q; X = a[0] + ex * t; Z = a[1] + ez * t; } } return [d, X, Z]; };
-/** Do you walk beneath it? */
-const under = V.camUnder = (B) => { const me = U.uHead.value, b = B.box; if (!b) return false; const dx = me.x - b[0], dz = me.z - b[1], c = Math.cos(b[4]), s = Math.sin(b[4]); if (Math.abs(dx * c - dz * s) > b[2] || Math.abs(dx * s + dz * c) > b[3]) return false; const t = V.coverAt && V.coverAt(me.x, me.z, me.y + 1.2); return t != null && t < B.high + .5 || B.rows.some(r => r.y0 > me.y + 1.2 && V.camIn(r.p, me.x, me.z)); };
-V.camCut = (B) => {
-  const me = U.uHead.value; if (under(B)) { const s = Math.sin(C.wantYaw), k = Math.cos(C.wantYaw), tn = Math.tan(clamp(C.pitch, .3, 1.2)); let low = false; for (const r of B.rows) if (r.y0 < me.y + HEADS - .3) { if (V.camIn(r.p, me.x, me.z)) { low = true; break; } const t = V.camMeet(r.p, -1e4, 1e4, me.x, me.y, me.z, s, 0, k, 12); if (t >= 0 && .45 + t * tn < HEADS) { low = true; break; } } if (B.force > V.t) low = true; return me.y + (low ? WAIST : HEADS); }
-  let d = 1e9, X = me.x, Z = me.z; for (const r of B.rows) if (!r.up) { const q = near(r.p, me.x, me.z); if (q[0] < d) [d, X, Z] = q; } const g = V.height(X, Z / ZS); return clamp(g, me.y - .1, me.y + .8) + (d < .9 ? .2 : KNEE);
-};
-/* ---------- the face of the cut ---------- */
-const FACE = (u) => { const m = patch(new THREE.MeshLambertMaterial({ color: '#ffffff' }), { key: 'section', noSnow: true, noPick: true, noRim: true, uniforms: u, fDecl: 'uniform sampler2D tSec; uniform vec4 uSecC; uniform vec2 uSecS;\n', fColor: 'vec2 sq = vWp.xz - uSecC.xy; sq = vec2(sq.x * uSecC.z - sq.y * uSecC.w, sq.x * uSecC.w + sq.y * uSecC.z) / uSecS * .5 + .5; vec4 sv = texture2D(tSec, sq); float se = max(.004, fwidth(sv.r) * .7), sd = sv.r - .5; diffuseColor.a = smoothstep(.5 - se, .5 + se, sv.r); if (diffuseColor.a < .05) discard; float sn = n2(vWp.xz * 5.) * .5 + n2(vWp.xz * 17.) * .5; vec3 sc = mix(vec3(.300, .245, .190), vec3(.225, .185, .148), smoothstep(.16, .34, sd)) * (.84 + .32 * sn); diffuseColor.rgb = mix(vec3(.56, .49, .38), sc, smoothstep(.030, .055, sd));' }); m.alphaToCoverage = true; return m; };
-const plate = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-/** Every mesh a thing is made of, as [geometry, matrix]. */
-function shapes(B) { const L = []; if (B.st) { const m = B.st.m[1] || B.st.m[B.st.l] || B.st.m[2] || B.st.m[0]; if (m) L.push([m.geometry, B.st.node.matrixWorld]); } else if (B.it && B.it.node) { B.it.node.updateWorldMatrix(true, true); B.it.node.traverse(m => { if (!m.isMesh || m.isInstancedMesh || !m.geometry || !m.visible || m.userData.noTop) return; const q = Array.isArray(m.material) ? m.material[0] : m.material; if (q.transparent || q.isShaderMaterial) return; L.push([m.geometry, m.matrixWorld]); }); } return L; }
-/** The outline of what is solid as straight lines: walked round cell by cell, then every run that bends less than a hand's breadth is made one line. [[x0, z0, x1, z1], ...] in cells */
-function edges(F, w, h, g) {
-  const solid = (x, z) => x >= 0 && z >= 0 && x < w && z < h && !F[z * w + x], from = new Map(), put = (a, b) => { const l = from.get(a); if (l) l.push(b); else from.set(a, [b]); }, W1 = w + 1, OUT = []; for (let z = 0; z < h; z++) for (let x = 0; x < w; x++) if (solid(x, z)) { const p = z * W1 + x; if (!solid(x, z - 1)) put(p, p + 1); if (!solid(x + 1, z)) put(p + 1, p + 1 + W1); if (!solid(x, z + 1)) put(p + 1 + W1, p + W1); if (!solid(x - 1, z)) put(p + W1, p); }
-  const tol = Math.max(1.15, .1 / g); for (const [a0] of from) { while (from.has(a0)) { const R = []; let p = a0; do { const l = from.get(p); if (!l) break; const q = l.pop(); if (!l.length) from.delete(p); R.push([p % W1, (p / W1) | 0]); p = q; } while (p !== a0); if (R.length < 8) continue; let area = 0; for (let i = 0, j = R.length - 1; i < R.length; j = i++) area += R[j][0] * R[i][1] - R[i][0] * R[j][1]; if (Math.abs(area) / 2 * g * g < .05 || Math.abs(area) * g < R.length * .13) continue;   /* (a rail or a thin frame has no face worth showing) */
-   
-    let far = 0, fd = 0; R.forEach((r, i) => { const d = Math.hypot(r[0] - R[0][0], r[1] - R[0][1]); if (d > fd) { fd = d; far = i; } }); const keep = new Uint8Array(R.length + 1); keep[0] = keep[far] = keep[R.length] = 1; const at = (i) => R[i % R.length], S9 = [[0, far], [far, R.length]]; while (S9.length) { const [i, j] = S9.pop(), P = at(i), Q = at(j), dx = Q[0] - P[0], dz = Q[1] - P[1], L = Math.hypot(dx, dz) || 1; let m = -1, md = tol; for (let k = i + 1; k < j; k++) { const o = at(k), d = Math.abs((o[0] - P[0]) * dz - (o[1] - P[1]) * dx) / L; if (d > md) { md = d; m = k; } } if (m > 0) { keep[m] = 1; S9.push([i, m], [m, j]); } }
-    const K = []; for (let i = 0; i < R.length; i++) if (keep[i]) K.push(R[i]); if (K.length < 3) continue; for (let i = 0; i < K.length; i++) { const a = K[i], b = K[(i + 1) % K.length]; OUT.push([a[0], a[1], b[0], b[1]]); } } } return OUT;
-}
-/** How far each cell lies in or out of that outline: .5 on the line itself, 1 half a unit within. The lines are pushed out a little, over the stones they follow. */
-function inked(A, E, w, h, g) {
-  const D = new Float32Array(w * h).fill(9), reach = Math.ceil(.36 / g) + 2; for (const [x0, z0, x1, z1] of E) { const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz || 1, u0 = Math.max(0, Math.floor(Math.min(x0, x1)) - reach), u1 = Math.min(w - 1, Math.ceil(Math.max(x0, x1)) + reach), v0 = Math.max(0, Math.floor(Math.min(z0, z1)) - reach), v1 = Math.min(h - 1, Math.ceil(Math.max(z0, z1)) + reach); for (let z = v0; z <= v1; z++) for (let x = u0; x <= u1; x++) { const px = x + .5 - x0, pz = z + .5 - z0, t = clamp((px * dx + pz * dz) / L2, 0, 1), d = Math.hypot(px - dx * t, pz - dz * t) * g, i = z * w + x; if (d < D[i]) D[i] = d; } }
-  for (let z = 0; z < h; z++) { const C9 = [], y = z + .5; for (const [x0, z0, x1, z1] of E) if (z0 > y !== z1 > y) C9.push(x0 + (y - z0) / (z1 - z0) * (x1 - x0)); C9.sort((a, b) => a - b); let k = 0, on = false; for (let x = 0; x < w; x++) { while (k < C9.length && C9[k] < x + .5) { k++; on = !on; } const i = z * w + x, d = (on ? D[i] : -D[i]) + .025; A[i * 4] = clamp(.5 + d, 0, 1) * 255; A[i * 4 + 3] = 255; } }
-}
-V.section = (B, y) => {
-  const old = B.sec; if (old && Math.abs(old.y - y) < .04) return old.mesh; const b = B.box; if (!b) return null; const L = shapes(B); if (!L.length) return null; if (old) letGo(B);
-  const g = clamp(Math.max(b[2], b[3]) * 2 / 240, .04, .12), w = Math.ceil(b[2] * 2 / g) + 6, h = Math.ceil(b[3] * 2 / g) + 6, W = new Uint8Array(w * h), c = Math.cos(b[4]), s = Math.sin(b[4]), pt = [0, 0, 0, 0]; let n = 0;
-  for (const [G, M] of L) { const P = G.attributes.position.array, I = G.index && G.index.array, e = M.elements, N = I ? I.length : P.length / 3, Y = (i) => e[1] * P[i] + e[5] * P[i + 1] + e[9] * P[i + 2] + e[13]; if (G.attributes.position.isInterleavedBufferAttribute) continue;
-    for (let k = 0; k + 2 < N; k += 3) { const i = (I ? I[k] : k) * 3, j = (I ? I[k + 1] : k + 1) * 3, l = (I ? I[k + 2] : k + 2) * 3, a = Y(i) - y, d = Y(j) - y, f = Y(l) - y; if (a > 0 === d > 0 && d > 0 === f > 0) continue; let m = 0; const cross = (p, q, u, o) => { if (u > 0 === o > 0) return; const t = u / (u - o), X = P[p] + (P[q] - P[p]) * t, V9 = P[p + 1] + (P[q + 1] - P[p + 1]) * t, Z = P[p + 2] + (P[q + 2] - P[p + 2]) * t, x = e[0] * X + e[4] * V9 + e[8] * Z + e[12] - b[0], z = e[2] * X + e[6] * V9 + e[10] * Z + e[14] - b[1]; if (m > 2) return; pt[m++] = (x * c - z * s + b[2]) / g + 3; pt[m++] = (x * s + z * c + b[3]) / g + 3; }; cross(i, j, a, d); cross(j, l, d, f); cross(l, i, f, a); if (m < 4) continue;
-      const q = Math.max(1, Math.ceil(Math.max(Math.abs(pt[2] - pt[0]), Math.abs(pt[3] - pt[1])) * 1.3)); for (let t = 0; t <= q; t++) { const x = Math.floor(pt[0] + (pt[2] - pt[0]) * t / q), z = Math.floor(pt[1] + (pt[3] - pt[1]) * t / q); if (x > 1 && z > 1 && x < w - 2 && z < h - 2) W[z * w + x] = 1; } n++; } }
-  if (!n) return null;
-  /* what the air outside cannot get at is solid; a crack one cell wide lets no air in, and where you stand there is air */
-  const F = new Uint8Array(w * h), Q = [0], shut = (i) => W[i] || W[i - 1] || W[i + 1] || W[i - w] || W[i + w]; F[0] = 1; const me = U.uHead.value, mx = me.x - b[0], mz = me.z - b[1], mu = Math.floor((mx * c - mz * s + b[2]) / g + 3), mv = Math.floor((mx * s + mz * c + b[3]) / g + 3); if (mu > 1 && mv > 1 && mu < w - 2 && mv < h - 2 && !F[mv * w + mu]) { F[mv * w + mu] = 1; Q.push(mv * w + mu); }
-  while (Q.length) { const i = Q.pop(), x = i % w, z = (i / w) | 0; if (x && !F[i - 1] && !shut(i - 1)) { F[i - 1] = 1; Q.push(i - 1); } if (x < w - 1 && !F[i + 1] && !shut(i + 1)) { F[i + 1] = 1; Q.push(i + 1); } if (z && !F[i - w] && !shut(i - w)) { F[i - w] = 1; Q.push(i - w); } if (z < h - 1 && !F[i + w] && !shut(i + w)) { F[i + w] = 1; Q.push(i + w); } }
-  for (let i = w; i < w * h - w; i++) if (!F[i] && !W[i] && (F[i - 1] === 1 || F[i + 1] === 1 || F[i - w] === 1 || F[i + w] === 1)) F[i] = 2;
-  const A = new Uint8Array(w * h * 4), E = edges(F, w, h, g); if (!E.length) return null; inked(A, E, w, h, g);
-  const T = new THREE.DataTexture(A, w, h); T.minFilter = T.magFilter = THREE.LinearFilter; T.needsUpdate = true; const hx = w * g / 2, hz = h * g / 2, ox = hx - 3 * g - b[2], oz = hz - 3 * g - b[3], X = b[0] + ox * c + oz * s, Z = b[1] - ox * s + oz * c;
-  const m = new THREE.Mesh(plate, FACE({ tSec: { value: T }, uSecC: { value: new THREE.Vector4(X, Z, c, s) }, uSecS: { value: new THREE.Vector2(hx, hz) } })); m.scale.set(hx, 1, hz); m.rotation.y = b[4]; m.position.set(X, y - .003, Z); m.castShadow = false; m.receiveShadow = true; m.userData.noTop = m.userData.shared = true; m.raycast = () => {}; m.name = 'section'; B.sec = { y, mesh: m, tex: T }; return m;
-};
-const letGo = V.sectionEnd = (B) => { const q = B.sec; if (!q) return; B.sec = null; q.mesh.removeFromParent(); q.mesh.material.dispose(); q.tex.dispose(); };
-/* ---------- one landmark by itself ---------- */
-V.markOpen = (st, y, k) => {
-  if (V.melt.runs.length && (y == null || !st.mine)) for (const m of st.m) if (m) V.melt.end(m);
-  if (y == null) { if (st.mine) { const M = st.mine; st.mine = null; const back = (m) => { if (m.material === M.m) m.material = V.markMat(); }; for (const m of st.m) if (m) back(m); if (st.live) st.live.traverse(back); M.u.value.set(0, 0); POOL.push(M); } return; }
-  const M = st.mine || (st.mine = POOL.pop() || (() => { const u = { value: new THREE.Vector2() }; return { u, m: V.markMatOf(u) }; })()), all = V.markMat(); M.u.value.set(y, k); for (const m of st.m) if (m && m.material === all) m.material = M.m; if (st.live && (V.frame % 8 === 0 || !st.liveMine)) { st.liveMine = true; st.live.traverse(m => { if (m.material === all) m.material = M.m; }); }
-};
-/* ---------- a length of wall is hollow at its ends, where a tower or a gate stood before them: a flat dark end, there while something near is open ---------- */
-let endM = null; V.wallEnds = (on) => { if (!V.stands) return; const f = U.uFocus.value; for (const st of V.stands) { if (st.spec.id !== 'city-wall' || !st.o.P) continue; const e = st.node.position, P = st.o.P, nearby = on && !st.mine && (Math.hypot(e.x + P[0][0] - f.x, e.z + P[0][2] - f.z) < 40 || Math.hypot(e.x + P[P.length - 1][0] - f.x, e.z + P[P.length - 1][2] - f.z) < 40); if (nearby && !st.ends) { const k = new Kit('wallend'); for (const [a, b] of [[P[0], P[1]], [P[P.length - 1], P[P.length - 2]]]) { const l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / l * 1.12, nz = (b[0] - a[0]) / l * 1.12, lo = Math.min(a[3], a[4]) - .6, hi = a[1] + .02, dx = (b[0] - a[0]) / l * .01, dz = (b[2] - a[2]) / l * .01, q = [a[0] + nx + dx, lo, a[2] + nz + dz, a[0] - nx + dx, lo, a[2] - nz + dz, a[0] - nx + dx, hi, a[2] - nz + dz, a[0] + nx + dx, hi, a[2] + nz + dz], N = []; for (let i = 0; i < 4; i++) N.push(-dx * 100, 0, -dz * 100); k.raw(q, N, [0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2], '#63564a', { vary: 0, shade: 0 }); }
-  st.ends = V.mesh(k, endM || (endM = V.mats.solid), { noCast: true }); st.ends.userData.noTop = true; st.node.add(st.ends); st.ends.updateMatrixWorld(true); } if (st.ends) st.ends.visible = nearby; } };
+V.camStandsClear = () => { for (const id of own.keys()) V.camBoxes.remove(id); own.clear(); };
 }

@@ -58,7 +58,7 @@ const U = V.U = {
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
   uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
-  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uPickF: { value: 0 }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uPickF: { value: 0 }, uMap: { value: new THREE.Vector4() },
 };
 
 /* ---------- GLSL every material shares ---------- */
@@ -100,25 +100,19 @@ function noiseTexture() {
 
 /** Patch a built-in material: shared uniforms, world position, and the vale's finishing touches (rim light, snow on top, cloud shadows). */
 let _patchId = 0;
-/* houses that open for the camera (92-cam-open.js; a landmark is cut by itself instead, o.mark, 92-cam-cap.js): x = the lot's number (-1: none), and with it goes whatever has no number of its own and stands in the turned box uOpenB, w its turn: signs, lamps, awnings, tubs on the wall, y = everything over this height goes (the cut comes down from the roof and goes up again as one level line: never a grain of dots), z = how far down it is */
-U.uOpen = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenB = { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }; U.uOpenN = { value: 0 };
-/* an opened house on a hillside: the ground inside its walls lies down under its floor while you look in (92-cam-open.js, 10-land.js): x z of the middle, half sizes | y of the floor, turn */
-U.uSink = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkB = { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }; U.uSinkN = { value: 0 };
-V.GLSL_SINK = 'uniform vec4 uSink[4], uSinkB[4]; uniform int uSinkN; float sunk(float y, vec2 p){ for (int i = 0; i < 4; i++) { if (i >= uSinkN) break; vec2 d = p - uSink[i].xy; float c = cos(uSinkB[i].y), s = sin(uSinkB[i].y); if (abs(d.x * c - d.y * s) < uSink[i].z && abs(d.x * s + d.y * c) < uSink[i].w) y = min(y, uSinkB[i].x); } return y; }\n';
 /* which way the picture looks along the ground, and by what share of its own depth a patch that travels with you (grass, snow, fireflies) is laid ahead of you */
 U.uAhead = { value: new THREE.Vector2(0, -.14) };
 /* what is strewn about grows out of the ground at the rim of its reach (V.strew sets aReach; o.edge: the material knows it): it never stands there all at once */
 U.uGo = { value: 0 };
 U.uFace = { value: new THREE.Vector2(0, -1) };
 const EDGE_V = 'attribute float aReach; uniform vec2 uFace; uniform vec3 uFocus;\n', EDGE_W = 'if (aReach > 0.) { vec2 ed = v3m[3].xz - uFocus.xz; float ea = dot(ed, uFace), eb = dot(ed, ed) - ea * ea; if (ea > 0.) v3w.xyz = mix(v3m[3].xyz, v3w.xyz, 1. - smoothstep(aReach * .72 - 1., aReach - 2., sqrt(ea * ea + max(eb, 0.) * .6))); }\n';
-const OPEN_V = 'attribute float lot; varying vec2 vOpen; uniform vec4 uOpen[12], uOpenB[12]; uniform int uOpenN;\n', OPEN_W = 'vOpen = vec2(0.); for (int oi = 0; oi < 12; oi++) { if (oi >= uOpenN) break; vec4 oq = uOpen[oi]; if (oq.x > 0. && abs(lot - oq.x) < .5) vOpen = oq.yz; else if (oq.x < 0. || lot < .5) { vec2 od = v3w.xz - uOpenB[oi].xy; float oc = cos(oq.w), os = sin(oq.w); if (abs(od.x * oc - od.y * os) < uOpenB[oi].z && abs(od.x * os + od.y * oc) < uOpenB[oi].w && oq.z > vOpen.y) vOpen = oq.yz; } } if (lot > .5 && vOpen.y == 0.) vOpen.x = -99.;\n', OPEN_F = 'if (vOpen.y > .003) { float oe = vWp.y - vOpen.x; v3Cut = min(v3Cut, clamp(.5 - oe * gl_FragCoord.w * 700., 0., 1.)); if (v3Cut < .02) discard; if (vOpen.y < .995 && oe > -.05) v3Edge = 1.; }\n';
 function patch(mat, o) {
   o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, melts = !!(folk || o.melt), id = 'v3-' + (o.key || ++_patchId);
   if (o.edge) mat.userData.edge = true;
   if (o.melt === 'mesh') mat.userData.melt = () => { const go = { value: 0 }, m = patch(mat.clone(), Object.assign({}, o, { uniforms: Object.assign({}, o.uniforms, { uGo: go }) })); m.userData.go = go; return m; };   /* (22-melt.js) */
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? OPEN_V : '') + (o.edge ? EDGE_V : '') + (melts ? 'varying float vGo;' + (o.melt === 'mesh' ? 'uniform float uGo;\n' : folk ? 'attribute float aGo;\n' : '\n') : '') + (o.vDecl || ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.edge ? EDGE_V : '') + (melts ? 'varying float vGo;' + (o.melt === 'mesh' ? 'uniform float uGo;\n' : folk ? 'attribute float aGo;\n' : '\n') : '') + (o.vDecl || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
       .replace('#include <project_vertex>', `
@@ -132,11 +126,10 @@ function patch(mat, o) {
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
         ${o.edge ? EDGE_W : ''}${o.melt === 'batch' ? '\n#ifdef USE_BATCHING_COLOR\nvGo = vColor.a - 1.; vColor.a = 1.;\n#else\nvGo = 0.;\n#endif\n' : melts ? `vGo = ${o.go || (o.melt ? 'uGo' : 'aGo')};` : ''}
-        ${cuts ? (o.mark ? 'vOpen = vec2(0.);' : OPEN_W) : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (melts ? 'varying float vGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
-      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (melts ? 'varying float vGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + (o.fNormal || '')).replace('#include <lights_phong_fragment>', '#include <lights_phong_fragment>\n' + (o.fMat || ''))
@@ -150,7 +143,6 @@ function patch(mat, o) {
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
         ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; vec2 pe = (vWp.xz - uPick.xz) / max(uPickB.xz, vec2(.01)); pe *= pe; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z))) * smoothstep(1.14, .98, sqrt(sqrt(dot(pe, pe)))) * (uPickB.y < .12 ? 1. : 1. - smoothstep(.70, .94, normalize(vWn).y) * smoothstep(.30, .14, vWp.y - uPick.y + uPickB.y))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
-        ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };
   if (!mat.transparent && cuts || folk) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
