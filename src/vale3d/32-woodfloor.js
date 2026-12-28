@@ -19,7 +19,7 @@
   };
   const ROOM = { 'fallen-a': 70, 'fallen-b': 90, 'bough-a': 120, 'old-stump': 70, 'caps-a': 140, 'caps-b': 60, cones: 160 }, BIG = { 'fallen-a': 1, 'fallen-b': 1, 'old-stump': 1 };
   V.strewWood = (inMap) => {
-    let mat = null; for (const id in MAKE) V.strew('wf-' + id, [{ geo: () => { const k = new Kit('wf-' + id); MAKE[id](k); V.snowTop(k, id); return k.build(); }, mat: mat || (mat = V.detail ? V.detail.mat('woodfloor', {}) : mats.solid) }], { reach: BIG[id] ? 34 : id === 'bough-a' ? 26 : 17, room: ROOM[id], cast: !!BIG[id] });
+    let mat = null; for (const id in MAKE) V.strew('wf-' + id, [{ geo: () => { const k = new Kit('wf-' + id); MAKE[id](k); V.snowTop(k, id); return k.build(); }, mat: mat || (mat = V.detail ? V.detail.mat('woodfloor', {}) : mats.solid) }], { reach: BIG[id] ? 34 : id === 'bough-a' ? 26 : 17, room: ROOM[id], cast: !!BIG[id], low: .75 });
     V.strewer((x0, y0, R, put) => {
       for (let i = 0; i < 36; i++) { const x = x0 + R() * TILE, y = y0 + R() * TILE, a = R(), b = R(), c = R(); if (!inMap(x, y)) continue; const h = V.habitat(x, y); if (h !== 'wood' && !(h === 'edge' && a < .4)) continue; const big = i < 6, r = big ? 1.1 : .35; if (V.maskAt(x, y).way > .04 || V.busy(x, y, r) || V.floored(x, y) || big && (V.maskAt(x + 1, y).way > .1 || V.maskAt(x - 1, y).way > .1)) continue;
         const gx = V.height(x + .5, y) - V.height(x - .5, y), gz = V.height(x, y + .5) - V.height(x, y - .5); if (Math.hypot(gx, gz) > (big ? .22 : .5)) continue; const id = big ? (b < .34 ? 'fallen-a' : b < .62 ? 'fallen-b' : 'old-stump') : i < 15 ? 'bough-a' : b < .36 ? 'caps-a' : b < .46 ? 'caps-b' : 'cones'; if (big && c > .62) continue;
