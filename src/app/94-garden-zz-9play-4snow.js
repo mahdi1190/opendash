@@ -1,5 +1,5 @@
 /* ============================================================
-   SNOWBALLS, wherever snow lies (in winter everywhere, on the high ground always). E scoops some up; hold E and the way it will fly is drawn, further the
+   SNOWBALLS, wherever snow lies (in winter everywhere, on the high ground always). A click on the snow scoops some up; hold the button and the way it will fly is drawn, further the
    longer you hold; let go and it goes. C ducks behind whatever is there. The people of the towns throw back. Hats come off. A snowman takes three goes
    at the snow, stays while there is snow, and is there for everybody. On the board: the forts, two sides and two walls.
      _sno.n            balls in hand (0: not at it)      gardenSnowAim() -> { p 0..1, P: the points of the arc } or null, for the picture
@@ -27,7 +27,10 @@ function _snoMarks() {
   if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) if (!A.me && !A.away && Number.isFinite(A.x) && _plD(A.x, A.y, _gw.px, _gw.py) < 20 && !playHidden(w)) out.push({ x: A.x, y: A.y, h: V.stand(A.x, A.y), tall: A.duck ? .45 : .8, k: 'friend', id: w }); const M = V.street3 && V.street3.M; if (M) for (const [id, r] of M) if (r.X != null && !r.fix && r.d < 20) out.push({ x: r.X, y: r.Z / .8, h: r.hg || 0, tall: r.seat ? .75 : .95, k: 'folk', id }); for (const [k, m] of _sno.men) if (_plD(m.x, m.y, _gw.px, _gw.py) < 20) out.push({ x: m.x, y: m.y, h: V.stand(m.x, m.y), tall: .95, k: 'man', id: k }); return out;
 }
 function gardenSnowAim() { if (!_sno.n || !_sno.down) return null; const p = Math.min(1, (_vnNow() - _sno.down) / 1000 / SNOW.full), B = _snoThrow(p), P = []; for (let i = 0, t = .06; i < 22; i++, t += .075) { const x = B.x + B.vx * t, y = B.y + B.vy * t / .8, h = B.h + B.vh * t - SNOW.g * t * t / 2; P.push([x, h, y * .8]); if (h < Vale3D.stand(x, y) + .03 || _snoWall(x, y, h)) break; } return { p, P }; }
-function _snoGo() { const p = Math.min(1, (_vnNow() - _sno.down) / 1000 / SNOW.full); _sno.down = 0; if (!_sno.n) return; const B = _snoThrow(p); _sno.n--; _snoSend(B, vnSlot(), -1); try { Vale3D.act('hurl', .5); } catch (e) { /* flat */ } gardenSfx('snthrow'); if (!_sno.n && !(playRound() || {}).g) _sno.idle = _vnNow() + 9000; }
+/** The throw goes where the pointer is: you turn to it while the button is down. */
+function _snoAim() { if (typeof _gto === 'undefined' || !_gto.on || !_gw.box || !window.Vale3D || !Vale3D.point) return; const b = _gw.box.getBoundingClientRect(), W = GARDEN_WORLD; let q = null; try { q = Vale3D.point(_gto.x - b.left, _gto.y - b.top); } catch (e) { return; } if (!q || !Number.isFinite(q.x)) return; const dx = (q.x - _gw.px) * W.cellW, dy = (q.y - _gw.py) * W.cellH; if (Math.hypot(dx, dy) > 20) _gaFace(Math.atan2(dy, dx) * 180 / Math.PI); }
+playEach(() => { if (_sno.down) _snoAim(); });
+function _snoGo() { _snoAim(); const p = Math.min(1, (_vnNow() - _sno.down) / 1000 / SNOW.full); _sno.down = 0; if (!_sno.n) return; const B = _snoThrow(p); _sno.n--; _snoSend(B, vnSlot(), -1); try { Vale3D.act('hurl', .5); } catch (e) { /* flat */ } gardenSfx('snthrow'); if (!_sno.n && !(playRound() || {}).g) _sno.idle = _vnNow() + 9000; }
 function _snoSend(B, w, seat) { _snoAir(B, w, seat, 1); playTell('ball', [B.x * 80, B.y * 80, B.h * 100, B.vx * 100, B.vy * 100, B.vh * 100, w + 1, seat + 1]); }
 function _snoAir(B, w, seat, mine) { if (_sno.balls.length > 40) _sno.balls.shift(); _sno.balls.push(Object.assign({}, B, { t: 0, w, seat: seat == null ? -1 : seat, mine: !!mine, x0: B.x, y0: B.y, h0: B.h })); }
 /* ---------- what stops one ---------- */
@@ -119,11 +122,11 @@ vnAdd('snow', {
   close() { _sno.n = 0; _sno.down = 0; },
   robot(R, s, now) { if (now < (R.bt || 0) || !R.st || R.st.f !== 1) return; R.bt = now + 1400; const f = R.seats.findIndex((q) => q.x !== R.seats[s].x), q = _fortAt(R, f), h = _fortAt(R, s); if (q && h) _snoSend(_snoLob(h.x, h.y, .85, q.x, q.y, .7, 0), vnSlot(), -1); },
 });
-const _snoKeys = () => (_sno.n ? [['E', 'hold and let go: throw'], ['C', _sno.duck ? 'stand up' : 'duck'], [String(_sno.n), _sno.n === 1 ? 'snowball' : 'snowballs']] : [['E', 'scoop up snow'], ['C', _sno.duck ? 'stand up' : 'duck']]);
+const _snoKeys = () => (_sno.n ? [['Hold', 'and let go: throw'], ['C', _sno.duck ? 'stand up' : 'duck'], [String(_sno.n), _sno.n === 1 ? 'snowball' : 'snowballs']] : [['Click', 'scoop up snow'], ['C', _sno.duck ? 'stand up' : 'duck']]);
 playAdd('snow', { words: 'Snow forts', on: (T) => _snoLies(T.x, T.y) && !!fortPlan(T), run: (T) => playPick(T, 'snow') });
 /* ---------- the keys, and every frame ---------- */
 const _snoFort = () => { const R = playRound(); return R && R.g === 'snow' && R.ph === 'play' ? R : null; };
-/* (at a bicycle E is the bicycle's, whatever is in your hands) */
+/* (at a bicycle a click is the bicycle's, whatever is in your hands) */
 const _snoAt = () => { const F = _snoFort(); return (_sno.n > 0 || _sno.ready || F) && _snoFree() && (!!F || !!_sno.down || !_bkHere(_gw.px, _gw.py)); };
 function gardenSnowStart() { if (!_snoFree() || !_snoLies(_gw.px, _gw.py)) return false; _snoScoop(); _sno.idle = _vnNow() + 25000; return true; }
 { const key = (ev) => {

@@ -3,7 +3,7 @@
      _GREL_ART[set](S)            one whole thing as SVG in a box of 100 by 100, its middle at 0, 0
      _grelCut(set)                its pieces: polygons cut through that picture (jagged, always the same)
      gardenDigSvg(item, px)       a piece, a whole thing, or the savings tin
-     gardenDigTable(open, set)    the table: drag a piece near its place and it goes home; E or Enter places the next one; Esc shuts it
+     gardenDigTable(open, set)    the table: drag a piece near its place and it goes home; Enter places the next one; Esc shuts it
      decor:relic-<set>            a cast for the garden, yours when the thing is whole
    ============================================================ */
 const _GREL_ART = Object.freeze({
@@ -65,7 +65,7 @@ function gardenDigTable(open, set) {
     el.innerHTML = `<div class="gdig-list" role="tablist" aria-label="Broken things">${GDIG_SETS.map(q => { const h = _gdigHave(q), k = h.filter(Boolean).length, w = gardenHas('rel:' + q.id) > 0; return `<button type="button" role="tab" data-set="${q.id}" aria-selected="${q.id === s.id}" class="${k ? '' : 'is-none'}"><span class="${k ? '' : 'gdig-dark'}">${gardenDigSvg('rel:' + q.id, 34)}</span><b>${k ? esc(q.name) : 'Not found yet'}</b><i>${w ? 'whole' : k + ' of ' + q.lines.length}</i>${h.includes(1) && !w ? '<em aria-label="A piece to fit"></em>' : ''}</button>`; }).join('')}</div>`
       + `<div class="gdig-main"><svg class="gdig-board" viewBox="-138 -72 276 144" role="img" aria-label="${esc(s.name)}: ${n} of ${s.lines.length} pieces"><defs>${cut.map(c => `<clipPath id="${u}-${c.i}"><path d="${c.d}"/></clipPath>`).join('')}<filter id="${u}-g"><feColorMatrix type="matrix" values="0 0 0 0 .35  0 0 0 0 .26  0 0 0 0 .17  0 0 0 .22 0"/></filter><mask id="${u}-m" style="mask-type:alpha">${art}</mask></defs><g filter="url(#${u}-g)">${art}</g>`
       + (whole ? `<g class="gdig-done">${art}</g>` : cut.filter(c => H[c.i] === 2).map(c => `<g clip-path="url(#${u}-${c.i})">${art}</g>`).join('')) + `<g mask="url(#${u}-m)">${seams}</g>` + cut.filter(c => H[c.i] === 1).map(c => `<g data-pc="${c.i}" class="gdig-pc"><g class="gdig-lift"><g clip-path="url(#${u}-${c.i})">${art}</g></g></g>`).join('') + `</svg>`
-      + `<p class="gdig-title">${n ? esc(s.name) : 'Somebody broke this, long ago'}</p><p class="gdig-say">${esc(whole ? s.whole : T.say || (n ? H.includes(1) ? 'Drag the piece to its place, or press E.' : 'The rest of it is still in the ground.' : 'Lies in ' + s.soil.map(k => GSOIL_KINDS[k]).join(' or ') + '.'))}</p>`
+      + `<p class="gdig-title">${n ? esc(s.name) : 'Somebody broke this, long ago'}</p><p class="gdig-say">${esc(whole ? s.whole : T.say || (n ? H.includes(1) ? 'Drag the piece to its place, or press Enter.' : 'The rest of it is still in the ground.' : 'Lies in ' + s.soil.map(k => GSOIL_KINDS[k]).join(' or ') + '.'))}</p>`
       + `<div class="gdig-foot">${whole ? '<span>It is in your pockets for the museum, and a cast for your garden.</span>' : `<span>${n ? 'Look in ' + s.soil.map(k => GSOIL_KINDS[k]).join(' or ') : ''}</span>`}<button type="button" class="gdig-close">Close</button></div></div>`;
     for (const i in T.pos) move(i);
   };

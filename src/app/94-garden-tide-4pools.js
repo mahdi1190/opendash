@@ -2,7 +2,7 @@
    ROCK POOLS, PLAYED (the tide, phase 2). At low water, by every rock pool (94-garden-tide-2rocks.js), a stone or two wobbles.
      "Lift the stone"          you crouch and tip it back: under it a shore crab, a shanny, a goby, a shrimp (the Field Journal's
                                own creatures, 94-garden-fish-0catalog.js), or nothing but a funny line. A creature makes a run for it:
-                               "Quick, scoop it up!" (E, Space or a click, about a second) and it is yours, as a catch: the journal's
+                               "Quick, scoop it up!" (Space or a click, about a second) and it is yours, as a catch: the journal's
                                page, the bag, the tank, a friend or the market, like any catch.
      "Look into the rock pool" you kneel and watch: an anemone, a starfish, a hermit crab... and now and then a shell to keep.
    What is under each stone is worked out from the strand's number and the low water, so friends find the same; each person lifts
@@ -114,21 +114,21 @@ function _gtqReveal(st, w) {
   if (!id) { const r = gardenRand(gardenHash('tide-none|' + w + '|' + st.k)); try { gardenMessage(GT_POOL_NONE[Math.floor(r() * GT_POOL_NONE.length)], { icon: 'waves', ms: 4200 }); } catch (e) { /* fine */ } return; }
   _gtqQuick(st, id);
 }
-/** "Quick, scoop it up!": E, Space or a click within a moment. */
+/** "Quick, scoop it up!": Space or a click within a moment. */
 function _gtqQuick(st, id) {
   _gtqQuickEnd();
   const box = typeof _gw !== 'undefined' && _gw.box; if (!box) return;
-  const el = document.createElement('button'); el.type = 'button'; el.className = 'ga-prompt gt-quick'; el.innerHTML = '<kbd>E</kbd><span>Quick, scoop it up!</span>'; el.setAttribute('aria-label', 'Quick, scoop it up! (E)');
+  const el = document.createElement('button'); el.type = 'button'; el.className = 'gt-quick'; el.innerHTML = '<span>Quick, scoop it up!</span>'; el.setAttribute('aria-label', 'Quick, scoop it up! (Space)');
   box.appendChild(el);
-  // (while it shows, it is the only prompt: the usual one and its chooser stand aside)
-  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick-on .ga-prompt:not(.gt-quick){visibility:hidden}.gt-quick{z-index:7}'; document.head.appendChild(css); }
+  // (while it shows, it is the only prompt: the label beside the pointer stands aside)
+  if (!document.getElementById('gt-quick-css')) { const css = document.createElement('style'); css.id = 'gt-quick-css'; css.textContent = '.gt-quick{z-index:7}'; document.head.appendChild(css); }
   box.classList.add('gt-quick-on');
   const place = () => { const s = typeof _ghProject === 'function' ? _ghProject(_gw.px, _gw.py - 2.3) : null; if (s) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`; };
   place();
   const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), ms = motion ? 1500 : 2600, Q = _gtq.quick = { el, st, id, done: false };
   Q.critter = _gtqCritter(st, id, ms, motion);
   const win = (ev) => { if (Q.done) return; if (ev && ev.type === 'keydown' && !(ev.key === 'e' || ev.key === 'E' || ev.key === ' ')) return; if (ev) { ev.preventDefault(); ev.stopPropagation(); } Q.done = true; Q.caught = true; _gtqQuickEnd(); _gtqCatch(st, id); };
-  Q.win = win;   // (E and Space reach it through the garden's own keys: gartActInteract, below)
+  Q.win = win;   // (a click and Space reach it through the garden's own keys: gartActInteract, below)
   el.addEventListener('click', win); el.addEventListener('pointerdown', (ev) => ev.stopPropagation());
   document.addEventListener('keydown', win, true);
   Q.off = () => document.removeEventListener('keydown', win, true);
@@ -220,7 +220,7 @@ const GardenTideStoneSprites = {
 if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideStoneSprites);
 GT_ROW_SOURCES.push((px, py, T) => gardenTidePoolRows(px, py, T));
 GT_RUN.pool = GT_RUN.stone = (spot) => gardenTidePoolRun(spot);
-// E or Space while "Quick, scoop it up!" shows: the garden takes those keys first and stops them (94-garden-world-0walk.js, through
+// A click or Space while "Quick, scoop it up!" shows: the garden takes those keys first and stops them (94-garden-world-0walk.js, through
 // gardenWorldInteract), so a listener of the scoop's own never heard them and only a click caught anything. The scoop is taken here.
 if (typeof gartActInteract === 'function') {
   const _gtqE0 = gartActInteract;

@@ -2,7 +2,7 @@
    THE WEEK AND THE YEAR, in the world (the folk3 plan, steps 6 and 7; the rules: 94-garden-folk3-2week.js; the kit:
    94-garden-wonder-folk3-6kit.js). The folk's days already go to the market, the cards and the fair (the planner books them on the kit's
    places); this is what YOU can do there, what they say about it, and what it gives.
-   - A stall (E or a click): its keeper's line, and once a day each a little something from it (Quince's honey, a seed Bramble found in his
+   - A stall (a click): its keeper's line, and once a day each a little something from it (Quince's honey, a seed Bramble found in his
      pocket, one of Pip's river stones, Perpetua's stamp), and a little more friendship with the keeper.
    - The card table: join the game once a week; everyone at the table is a little fonder of you, and it goes in the vale's story.
    - The brazier: warm your hands with everyone (the warm act you know). Taking part in a festival (a stall, the brazier with folk round it,

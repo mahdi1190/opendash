@@ -407,7 +407,7 @@ if (typeof gardenLifePetGoal === 'function') {
     return _gduPet0(P, dt);
   };
 }
-/* ---------- the collision view (Shift+C): what holds a swimmer, and where you can swim under ---------- */
+/* ---------- the collision view: what holds a swimmer, and where you can swim under ---------- */
 /** The depth lane's part of the collision view: the zones (purple), the posts and piles, the booms and the floats (red). */
 function gardenDepthCollide() {
   const W = _gduW(), out = { zones: [], posts: [], lines: [] };

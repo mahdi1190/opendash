@@ -6,7 +6,7 @@
             of wall on open ground near his home), a heap of field stones and a new piece of wall growing course by course: a gap
             shows, pick the stone that fits; five courses
      brook  Pip, summer, Mon and Thu mornings: on the bank of flowing water (a river line of the layout's own, never within ten cells of a
-            mill), nearest his holt: leaves, twigs and odd things float past; E when one is in front of your net; eight things
+            mill), nearest his holt: leaves, twigs and odd things float past; click when one is in front of your net; eight things
      press  Quince, autumn, Mon and Thu afternoons: on open ground by fruit trees nearest her home: a cider press; turn it when the marker is
             in the middle; eight good turns fill the jug
      logs   Hollin (Tam, then Bramble, when he is not about), winter, Tue and Sat mornings: by a log pile near his home, else beside it:
@@ -209,7 +209,7 @@ function _p3cImpl(C) {
     done(R) { return R.data.n >= R.data.need || !!R.giveUp; },
     result(R) { const out = []; for (const p of R.people.values()) if (!p.left) out.push({ w: p.w, score: p.score || 0, place: 1, tie: true, words: (p.score || 0) + ' ' + VALE_GAMES[C.id].unit }); for (const id of R.folk) out.push({ v: id, place: 1, tie: true, score: 0 }); const W = _p3W(), d = W['p3cn.' + C.id]; W['p3cn.' + C.id] = { d: _p3Today(), n: Math.max(R.data.n, d && d.d === _p3Today() ? d.n : 0) }; _p3Save(); _p3cRedraw(C); return out; },
     clear(R) { for (const it of R.data.items || []) { try { it.S.remove(); } catch (e) { /* gone */ } } R.data.items = []; try { if (C.id === 'wall' && typeof _wd !== 'undefined' && _wd.talk && _wd.talk.o && _wd.talk.o.p3wall) wdTalkClose(true); } catch (e) { /* closed */ } },
-    line(R) { const left = Math.max(0, R.data.need - R.data.n); return C.id === 'wall' ? `${P3_STONES[R.data.gap].gap} ${left} to go.` : C.id === 'brook' ? `Press E when something floats in front of your net. ${left} to go.` : C.id === 'press' ? `Turn when the marker is in the middle. ${left} to go.` : `Drop the log when it is over the stack. ${left} to go.`; },
+    line(R) { const left = Math.max(0, R.data.need - R.data.n); return C.id === 'wall' ? `${P3_STONES[R.data.gap].gap} ${left} to go.` : C.id === 'brook' ? `Click when something floats in front of your net. ${left} to go.` : C.id === 'press' ? `Turn when the marker is in the middle. ${left} to go.` : `Drop the log when it is over the stack. ${left} to go.`; },
     big(R) { return R.data.n ? String(R.data.n) : ''; },
     meter(R) { return C.id === 'press' || C.id === 'logs' ? R.data.meterT0 : 0; },
     rows(R, px, py, me) {
@@ -269,7 +269,7 @@ function _p3cMove(R, w, ev) {
   }
   return false;
 }
-/** The wall: a card with the gap and the three stones (E or Enter takes the one in focus; Tab moves along). */
+/** The wall: a card with the gap and the three stones (a click or Enter takes the one in focus; Tab moves along). */
 function _p3cWallCard(R) {
   if (_vgm.R !== R || R.phase !== 'play') return;
   const me = _vgMeSlot();

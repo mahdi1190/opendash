@@ -293,7 +293,7 @@ function _eeClick(ev) {
   if (_ee.ac && _ee.ac.ctx.state === 'suspended') { try { _ee.ac.ctx.resume(); } catch (e) { /* later */ } }
   const p = _eePt(ev), D = EE.door;
   if (p.x >= D.x0 - 6 && p.x <= D.x1 + 6 && p.y >= D.y0 - 34 && p.y <= D.y1 + 6) _eeWalkTo(D.x, D.y, true);
-  else _eeWalkTo(p.x, p.y, false);
+  else if (ev.pointerType === 'touch') _eeWalkTo(p.x, p.y, false);
 }
 function _eeKey(ev) {
   if (!_ee.on) return;
@@ -325,7 +325,7 @@ function eeEnter(o) {
     + `${_eeStand(436, 366)}<g class="ee-beams"><path class="ee-beam ee-b1" d="M150 36L330 380L90 380Z" fill="url(#eebeam)"/><path class="ee-beam ee-b2" d="M810 36L870 380L630 380Z" fill="url(#eebeam)"/></g>`
     + `<g class="ee-actors">${_eeBand()}</g><g class="ee-notes"></g></svg>`
     + `<div class="ee-ui"><button type="button" class="btn btn-secondary btn-sm ee-leave">${icon('log-out')}<span>Leave</span></button><div class="ee-sound"><button type="button" class="btn btn-secondary btn-sm ee-snd">${icon('music')}<span>Sound on</span></button><input type="range" class="ee-vol" min="0" max="100" step="1" value="50" aria-label="Volume"></div></div>`
-    + '<p class="ee-hint">Click to walk. The door is on the left.</p><div class="ee-flash"></div>';
+    + '<p class="ee-hint">Walk with WASD or the arrows. The door is on the left: click it to go out.</p><div class="ee-flash"></div>';
   document.body.appendChild(root);
   _ee.root = root; _ee.svg = root.querySelector('.ee-svg'); _ee.actors = root.querySelector('.ee-actors'); _ee.notes = root.querySelector('.ee-notes');
   // the band lives among the people (so they are put in front of and behind each other by where they stand)

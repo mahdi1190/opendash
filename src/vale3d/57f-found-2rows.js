@@ -22,6 +22,7 @@ FOUND.kindOf = (id) => {
 };
 /* ---------- one thing ---------- */
 const seat = (K, x, y, ry) => { if (K.as === 'tree' || Math.max(K.w, K.d) < 1.3) return V.stand(x, y); const c = Math.cos(ry), s = Math.sin(ry), a = K.w * .42, b = K.d * .42; let lo = 1e9; for (const [u, v] of [[-a, -b], [a, -b], [-a, b], [a, b], [0, 0]]) lo = Math.min(lo, V.stand(x + u * c + v * s, y + (-u * s + v * c) / ZS)); return lo; };
+FOUND.seat = seat;
 /** Puts a kind down: at = {x, y (cells), h (over what it stands on), turn, v, s, w, base?}. -> {drop, move, y, node} */
 FOUND.put = (kind, at, key) => {
   const K = FOUND.kindOf(kind); if (!K) return null; const ry = -(at.turn || 0) * rad, s = at.s || 1, y = (at.base == null ? seat(K, at.x, at.y, ry) : at.base) + (at.h || 0); let H = null; const id = key || 'fo';

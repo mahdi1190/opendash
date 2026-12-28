@@ -1,11 +1,10 @@
 /* ============================================================
-   DOWN THE HILL: the body and what it sits on lie the way the
-   ground lies, snow (or grass) flies up behind, and the day's
-   flags stand down their hills (the rules:
-   src/app/94-garden-zz-7sled.js).
+   THE SLIDE, drawn: the body lies the way the ground lies, snow,
+   dust or leaves fly up behind, and the day's flags stand down
+   their hills (the rules: src/app/94-garden-zz-7sled.js).
    ============================================================ */
-const _sw = new THREE.Vector3(), TILT = new Map();
-/** Lay a sledging body along the slope: pitch by the ground ahead and behind, roll by the ground at each side and the lean of a turn. */
+const TILT = new Map();
+/** Lay a sliding body along the slope: pitch by the ground ahead and behind, roll by the ground at each side and the lean of a turn. */
 function layDown(a, F, dt) {
   const on = a.s.pose === 'sledge'; let q = TILT.get(a); if (!q) { if (!on) return; TILT.set(a, q = { p: 0, r: 0 }); } const o = a.root, x = o.position.x, y = o.position.z / ZS, w = a.yaw || 0, fx = Math.sin(w), fz = Math.cos(w), e = .42, H = (u, v) => V.stand(x + u, y + v / ZS, 0);
   let p = 0, r = 0; if (on) { if (F && F.air) p = clamp(-F.vs * .07, -.45, .55); else { p = -Math.atan2(H(fx * e, fz * e) - H(-fx * e, -fz * e), e * 2); r = -Math.atan2(H(fz * .22, -fx * .22) - H(-fz * .22, fx * .22), .44) * -.8; } r += F ? F.lean * .2 : 0; } const k = 1 - Math.exp(-dt * (F && F.air ? 4 : 11)); q.p += (clamp(p, -.9, .9) - q.p) * k; q.r += (clamp(r, -.6, .6) - q.r) * k;
@@ -13,7 +12,7 @@ function layDown(a, F, dt) {
 }
 V.parts.push({ name: 'sled', spray: 0, frame(dt, t) {
   if (typeof LV === 'undefined' || typeof gardenSledding !== 'function') return; const F = gardenSledding(), snow = U.uSnow.value > .3; if (LV.me) layDown(LV.me, F, dt); for (const r of LV.friends.values()) layDown(r.a, null, dt); for (const a of TILT.keys()) if (!a.root.parent) TILT.delete(a);
-  if ((this.spray -= dt) > 0) return; this.spray = .045; const puff = (a, v, brake, lean) => { const o = a.root.position, w = a.yaw || 0, s = Math.sin(w), c = Math.cos(w), side = (Math.random() < .5 ? -1 : 1) * .1; V.fx(snow ? 'snow' : Math.random() < .3 ? 'leaf' : 'dust', { x: o.x - s * .3 + c * side, y: o.y + .05, z: o.z - c * .3 - s * side, n: brake ? 4 : Math.abs(lean) > .45 ? 3 : 1, up: .3 + v * .09, out: .25, dir: [-s * .5 + c * lean * -1.6, -c * .5 + s * lean * 1.6] }); };
+  if ((this.spray -= dt) > 0) return; this.spray = .045; const puff = (a, v, brake, lean) => { const o = a.root.position, w = a.yaw || 0, s = Math.sin(w), c = Math.cos(w), side = (Math.random() < .5 ? -1 : 1) * .1; V.fx(snow ? 'snow' : Math.random() < .35 && _gsSurface(Math.floor(o.x), Math.floor(o.z / ZS)) === 'grass' ? 'leaf' : 'dust', { x: o.x - s * .3 + c * side, y: o.y + .05, z: o.z - c * .3 - s * side, n: brake ? 5 : Math.abs(lean) > .45 ? 4 : 2, up: .3 + v * .09, out: .25, dir: [-s * .5 + c * lean * -1.6, -c * .5 + s * lean * 1.6] }); };
   if (F && !F.air && F.v > 1.6 && LV.me) puff(LV.me, F.v, F.brake, F.lean); for (const r of LV.friends.values()) if (r.a.s.pose === 'sledge' && r.sp > 1.6 && r.a.root.visible) puff(r.a, r.sp, 0, 0);
 } });
 /* the flags: two hazel sticks, one red, one blue, each cloth blowing its own way; and where to start, a board with an arrow */

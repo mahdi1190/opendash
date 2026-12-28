@@ -20,7 +20,7 @@
      gardenB2SlotAct(row)         add (or replace, same id) a thing you can do with what is in a pocket; gardenB2SlotActs(slot, ctx) lists them
      gardenB2SeedList()           the seeds in your pockets, for the page's seed tool and the bed's bubble (94-garden-4page.js _gdpSeedList)
    ============================================================ */
-const _gb2 = { live: false, base: null, obj: null, wallet: null, rev: 0, view: null, t: 0, said: new Map(), panel: 'pockets', sel: -1, tab: 'seeds', page: 0, at: null, tool: 'hands', got: new Map(), gotN: 0, fresh: new Set(), tagT: 0, flying: 0, ringKey: '', popKey: '' };
+const _gb2 = { live: false, base: null, obj: null, wallet: null, rev: 0, view: null, t: 0, said: new Map(), panel: 'pockets', sel: -1, tab: 'seeds', page: 0, at: null, tool: 'hands', got: new Map(), gotN: 0, fresh: new Set(), flying: 0, ringKey: '', popKey: '' };
 
 function gardenB2On() { try { return !!_gdG().since; } catch (e) { return false; } }
 function _gb2Kept() { try { return typeof gardenB2Kept === 'function' ? gardenB2Kept() : null; } catch (e) { return null; } }   // (what is on show elsewhere, a later step's museum)

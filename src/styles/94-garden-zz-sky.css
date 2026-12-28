@@ -4,7 +4,7 @@
 .sky-pad.is-drag { cursor: grabbing; }
 .is-draw .sky-pad { cursor: crosshair; }
 .is-draw .sky-pad.is-hot { cursor: pointer; }
-.has-sky > :is(.ga-prompt, .gd-hud, .gd-menu, .gd-toolbar, .gd-quick, .gd-viewtools, .gd-camui, .gd-bubble, .gf-finds) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
+.has-sky > :is(.gd-hud, .gd-menu, .gd-toolbar, .gd-quick, .gd-viewtools, .gd-camui, .gd-bubble, .gf-finds) { visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
 .sky-names { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .7s; }
 .sky-ui.is-open .sky-names { opacity: 1; }
 .sky-name { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; text-shadow: 0 1px 8px #050a1c, 0 0 2px #050a1c; will-change: transform; }

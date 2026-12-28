@@ -249,7 +249,7 @@ seats every one of them, and every painted prop, in the ground it stands on.
   stand only a worn threshold there, not a second door picture on the grass. Every sight with a room has one.
 - **Gate signs** are fixed to what bars the way (`gateMount` in `94-garden-native-painted-props.js`): chains from the
   arch, nailed to the bridge's post or the stair gate, on a stake in the ruin's heap, nailed to the pass's tie post.
-  Their words are on the board, dark on cream. E opens a way in within about a cell of where its sight paints its door
+  Their words are on the board, dark on cream. A click opens a way in within about a cell of where its sight paints its door
   (`gardenWorldInteract`), before plants and fishing.
 - **Gates tell their own story** (`gateArt`): a crossing seen side on (its span runs down the screen) is never a face-on
   arch sheared to recede; the forest arch is a gap in a woodland edge (hedge banks north and south, an oak whose bough
@@ -283,7 +283,7 @@ seats every one of them, and every painted prop, in the ground it stands on.
 6. One light. Stand things with `sprite(..., shade)` or hand them to `cast.blobs`; never a shadow that falls another
    way, and never a round blob under a thing in place of its shadow.
 7. If a thing a player can bump into moves, its collision moves with it: read the same placement data the walking
-   code reads, and check with Shift+C.
+   code reads, and check with the backquote key.
 8. Sizes come from `gardenSizePx`, never a number of your own; actors only from `GARDEN_ACTOR_SCALE`.
 
 ## Numbers (1500 x 900 window, headless Edge with the GPU on, 19 Nov 2026, the final build of this round)

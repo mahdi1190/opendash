@@ -1,13 +1,13 @@
 /* The strip at the foot of the picture while you ride (94-garden-ride-1core.js _grdHud): where it goes, when it is there, and how to get off. */
-.grd-bar { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 31; display: flex; align-items: center; gap: 12px; max-width: min(620px, calc(100% - 24px)); padding: 8px 10px 8px 16px; border: 2px solid #d9c49a; border-radius: 16px; background: #fdf4e3; color: #3a2c1c; font: 500 14px/1.3 system-ui, sans-serif; box-shadow: 0 3px 12px rgba(40, 28, 10, .25); }
+.grd-bar { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); z-index: 31; display: flex; align-items: center; gap: 12px; max-width: min(620px, calc(100% - 24px)); padding: 8px 10px 8px 16px; border: 1px solid var(--gx-line); border-radius: 16px; background: var(--gx-deep); color: var(--gx-ink); font: 500 14px/1.3 system-ui, sans-serif; box-shadow: 0 3px 12px rgba(40, 28, 10, .25); }
 .grd-bar[hidden], .grd-bar [hidden] { display: none; }
 .grd-t { display: grid; min-width: 150px; }
 .grd-t b { font-weight: 700; }
 .grd-t span { font-variant-numeric: tabular-nums; }
-.grd-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 2px solid #d9c49a; border-radius: 12px; background: #fff; color: #3a2c1c; font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; touch-action: none; user-select: none; }
-.grd-bar button:hover, .grd-bar button:focus-visible { border-color: #b3812f; outline: none; }
-.grd-bar button.is-on, .grd-bar.is-want .grd-off { background: #f3d58f; border-color: #b3812f; }
-.grd-bar kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: #5a4630; color: #fff7e6; font: 700 11px/1 system-ui, sans-serif; }
+.grd-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--gx-line); border-radius: 12px; background: var(--gx-panel-2); color: var(--gx-ink); font: 600 14px/1.2 system-ui, sans-serif; cursor: pointer; touch-action: none; user-select: none; }
+.grd-bar button:hover, .grd-bar button:focus-visible { border-color: var(--gx-accent); outline: none; }
+.grd-bar button.is-on, .grd-bar.is-want .grd-off { background: var(--gx-gold-soft); border-color: var(--gx-accent); }
+.grd-bar kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 6px; background: var(--gx-panel-3); color: var(--gx-ink); font: 700 11px/1 system-ui, sans-serif; }
 .grd-own { display: flex; gap: 8px; }
 .grd-own:empty { display: none; }
 @media (max-width: 640px) { .grd-bar { flex-wrap: wrap; justify-content: center; text-align: center; padding: 8px 10px; } .grd-bar button { min-height: 46px; min-width: 96px; } }
