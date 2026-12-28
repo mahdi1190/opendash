@@ -6,7 +6,7 @@
      gardenGrowHiveInfo(d, m)        (H7) a hive decoration's collect row: the same two-day slot as ever, the honey it makes now
      gardenGrowHiveCollect(uid, m, info)  (H7) a jar of it: 'honey:<id>' (the honey library wd 'gw.hk.<id>', the hive's count wd 'gw.hv.<uid>')
      gardenGrowDecorBubble(d, m, items, ci)  (H21) a hive's bubble: what it is making and from what, and Look in on the bees
-     gardenGrowActRows(px, py)       (H18) E at a hive: Collect the honey, Look in on the bees (a faint ring shows how far they fly)
+     gardenGrowActRows(px, py)       (H18) a hive's rows: Collect the honey, Look in on the bees (a faint ring shows how far they fly)
      gardenGrowItemName / ItemSvg    names and pictures for 'honey:<id>' and 'cut:<plant>-<hue>' (pockets, the market, parcels)
      gardenGrowSellPrice, HoneyHave, HoneyTake   (H6, H31) every honey sells, cooks and crafts as honey
      gardenGrowFolkTalk(row, F, S)   (H26) the beekeeper's word on each new honey you bottled; honey in the gift basket
@@ -114,7 +114,7 @@ function gardenGrowFeatureHoney(f, body, bits, m) {
   const i = bits.indexOf('a jar of honey'); if (i >= 0) bits[i] = 'a jar of ' + H.name.toLowerCase();
 }
 
-/* ---------- the hive's bubble and the E prompt ---------- */
+/* ---------- the hive's bubble and its rows ---------- */
 function gardenGrowDecorBubble(d, m, items, ci) { try { return _gwbDecorBubble(d, m, items, ci); } catch (e) { console.error('[garden grow] hive bubble', e); return null; } }
 function _gwbDecorBubble(d, m, items, ci) {
   if (d && typeof gardenGrowLarderBubble === 'function' && !(d.def.effect && d.def.effect.kind === 'hive')) { const lb = gardenGrowLarderBubble(d, m, items); if (lb) return lb; }   // (G3) a shelf, a cask, a rack (94-garden-grow-6larder.js)
@@ -138,13 +138,13 @@ function gardenGrowLookIn(d) {
   if (typeof gardenGrowReachRing === 'function') gardenGrowReachRing(d.x + (d.def.w || 1) / 2, d.y + (d.def.h || 1) / 2);
   return true;
 }
-/** Hives near you: E to collect, or to look in. */
+/** Hives near you: collect, or look in. */
 function gardenGrowActRows(px, py) {
   let out = [];
   if (typeof gardenFarmRows === 'function') { try { const f = gardenFarmRows(px, py); if (f.length && gardenFarmTool() !== 'hands') return f; out = f; } catch (e) { console.error('[garden farm] rows', e); } }   // (4.0) the hoe, the seeds, the can and the shears in your hand
   if (typeof gardenCrossRows === 'function') { try { const pick = out.some(r => /^farm:Pick/.test(r.key)); out = out.concat(gardenCrossRows(px, py).filter(r => r.brush || !pick)); } catch (e) { console.error('[garden cross] rows', e); } }   // (4.0) the pollen brush
   if (typeof gardenBugRows === 'function') { try { out = out.concat(gardenBugRows(px, py)); } catch (e) { console.error('[garden bugs] rows', e); } }   // (4.0) a stone to look under
-  if (typeof gardenDigRows === 'function' && !/^(till|seeds|can|shears)$/.test(typeof gardenFarmTool === 'function' ? gardenFarmTool() : '')) {   /* (a molehill in the bed: with the can in your hand E never digs) */ try { out = out.concat(gardenDigRows()); } catch (e) { console.error('[garden dig] rows', e); } }   // (4.0) somewhere to dig
+  if (typeof gardenDigRows === 'function' && !/^(till|seeds|can|shears)$/.test(typeof gardenFarmTool === 'function' ? gardenFarmTool() : '')) {   /* (a molehill in the bed: with the can in your hand a click never digs) */ try { out = out.concat(gardenDigRows()); } catch (e) { console.error('[garden dig] rows', e); } }   // (4.0) somewhere to dig
   if (typeof gardenBeastRows === 'function') { try { const b = gardenBeastRows(px, py); if (b.length && b[0].key === 'beast:milk') return b; out = out.concat(b); } catch (e) { console.error('[garden beasts] rows', e); } }   // (4.0) hens, goats and cows
   if (typeof gardenWorkRows === 'function') { try { const G = gardenWorkRows(px, py); if (G.length && out.length && gardenFarmTool() !== 'hands' || out.some(r => /^dig/.test(r.src || r.key))) for (const r of G) r.pri = -2; /* (she waits while you work: what is in front of your tool comes first) */ out = out.concat(G); } catch (e) { console.error('[garden work] rows', e); } }   // (4.0) the goose with a parcel
   if (typeof gardenStallRows === 'function') { try { out = out.concat(gardenStallRows(px, py)); } catch (e) { console.error('[garden stall] rows', e); } }   // (4.0) your farm stall

@@ -3,6 +3,7 @@
    your devices key by key, and shared with whoever is in the garden: the host's page keeps the rows, a visitor's page asks, shows its own change at once and is put right if it was wrong.
      foGet(k) foKeys('t.') foRows()           reading, the same at home and on a visit
      foEdit([[key, row | null], ...], {label, cost, quiet, noUndo}) -> {ok, msg}      the ONE way to change anything; undo and redo come by themselves
+     o.stock = {item: n}: what comes out of your bag (n under 0) or goes into it with the change, undone and done again with it
      foUndo() foRedo() foOn(fn(keys)) foUid(p)      foDo(verb, {...})  an ask only the host can answer (FO_DO)
      foCost(full price) -> what it costs today          foCan(rows) -> '' | why not   (the world's own rules: 94-garden-found-2ground.js)
    Friends are trusted: anybody here may build, move and take away anything. Nothing here reads tasks, calendar, mail, money or anybody's real name.
@@ -43,19 +44,20 @@ function _foClean(list) { const out = []; for (const [k, v] of list) { if (v == 
 function foEdit(list, o) {
   o = o || {}; const r = _foRole(); if (r === 'look') return { ok: false, msg: 'You are only looking. Come back when your friend is in.' }; const L = _foClean(list); if (!L || !L.length) return { ok: false, msg: 'That did not work.' };
   const why = o.sure ? '' : foCan(L); if (why) return { ok: false, msg: why }; const cost = o.cost || 0; if (cost > 0 && gardenWallet().coins < cost) return { ok: false, msg: `You have ${gardenWallet().coins} coins, and this costs ${cost}.` };
-  const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); if (cost) _foPurse(-cost); _foPutAll(L); const ask = { back, cost, step: null }; if (r === 'guest') _foAsk(L, ask);
-  if (!o.noUndo) { const top = _fo.un[_fo.un.length - 1]; if (o.join && top && top.join === o.join) { for (let i = 0; i < L.length; i++) { const j = top.fwd.findIndex(q => q[0] === L[i][0]); if (j < 0) { top.fwd.push(L[i]); top.back.push(back[i]); } else top.fwd[j] = L[i]; } top.cost += cost; } else { _fo.un.push({ back, fwd: L.slice(), cost, label: o.label || 'that', join: o.join || '' }); if (_fo.un.length > 80) _fo.un.shift(); } _fo.re.length = 0; ask.step = _fo.un[_fo.un.length - 1]; } return { ok: true, msg: '' };
+  const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); if (cost || o.stock) _foPurse(-cost, o.stock); _foPutAll(L); const ask = { back, cost, stock: o.stock || null, step: null }; if (r === 'guest') _foAsk(L, ask);
+  if (!o.noUndo) { const top = _fo.un[_fo.un.length - 1]; if (o.join && top && top.join === o.join) { for (let i = 0; i < L.length; i++) { const j = top.fwd.findIndex(q => q[0] === L[i][0]); if (j < 0) { top.fwd.push(L[i]); top.back.push(back[i]); } else top.fwd[j] = L[i]; } top.cost += cost; top.at = _gdNow(); } else { _fo.un.push({ back, fwd: L.slice(), cost, stock: o.stock || null, at: _gdNow(), label: o.label || 'that', join: o.join || '' }); if (_fo.un.length > 80) _fo.un.shift(); } _fo.re.length = 0; if (typeof _foNewStep === 'function') _foNewStep(); ask.step = _fo.un[_fo.un.length - 1]; } return { ok: true, msg: '' };
 }
 const _foSame = (a, b) => (a == null && b == null) || JSON.stringify(a) === JSON.stringify(b);
 function _foStep(from, to, a, b, sign) {
   const E = from.pop(); if (!E) return { ok: false, msg: sign > 0 ? 'Nothing to undo.' : 'Nothing to do again.' }; const now = E[a].filter(([k], i) => _foSame(foGet(k), E[b][i][1])); if (!now.length) return { ok: false, msg: 'A friend has changed that since.' };
-  const cost = -sign * E.cost; if (cost > 0 && gardenWallet().coins < cost) { from.push(E); return { ok: false, msg: 'Not enough coins to do it again.' }; } const L = _foClean(now); if (E.cost) _foPurse(sign * E.cost); const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); _foPutAll(L); if (_foRole() === 'guest') _foAsk(L, { back, cost: 0 }); to.push(E); return { ok: true, msg: (sign > 0 ? 'Undone: ' : 'Done again: ') + E.label + '.' };
+  const cost = -sign * E.cost; if (cost > 0 && gardenWallet().coins < cost) { from.push(E); return { ok: false, msg: 'Not enough coins to do it again.' }; } const L = _foClean(now); if (E.cost || E.stock) _foPurse(sign * E.cost, E.stock, -sign); const back = L.map(([k]) => [k, foGet(k) === undefined ? null : foGet(k)]); _foPutAll(L); if (_foRole() === 'guest') _foAsk(L, { back, cost: 0 }); to.push(E); return { ok: true, msg: (sign > 0 ? 'Undone: ' : 'Done again: ') + E.label + '.' };
 }
 function foUndo() { return _foStep(_fo.un, _fo.re, 'back', 'fwd', 1); }
 function foRedo() { return _foStep(_fo.re, _fo.un, 'fwd', 'back', -1); }
 
 /* ---------- your purse: one line a day and open page, so three thousand planks are not three thousand lines ---------- */
-function _foPurse(c) { const G = _gdG(), d = _gdToday(), key = 'fo.' + d + '.' + _fo.sess, r = G.led[key]; if (!c) return; G.led[key] = { d, k: 'fo', c: (r ? r.c : 0) + c, n: (r ? r.n : 0) + 1 }; _gd.rev = (_gd.rev || 0) + 1; _wdSave(); try { gardenTickSoon(); } catch (e) { /* later */ } }
+/* i: what leaves your bag (-1) or comes back into it (+1), {item: n}; k: -1 turns it about */
+function _foPurse(c, i, k) { const G = _gdG(), d = _gdToday(), key = 'fo.' + d + '.' + _fo.sess, r = G.led[key]; if (!c && !i) return; const row = G.led[key] = { d, k: 'fo', c: (r ? r.c : 0) + (c || 0), n: (r ? r.n : 0) + 1 }; if (i || r && r.i) { row.i = Object.assign({}, r && r.i); for (const q in i || {}) { row.i[q] = (row.i[q] || 0) + i[q] * (k || 1); if (!row.i[q]) delete row.i[q]; } if (!Object.keys(row.i).length) delete row.i; } _gd.rev = (_gd.rev || 0) + 1; _wdSave(); try { gardenTickSoon(); } catch (e) { /* later */ } }
 
 /* ---------- between two pages ---------- */
 function _foSend(send, ops) {   // a few at a time: 4 messages a second at most
@@ -86,7 +88,7 @@ function _foGuestIn(ev) {
   for (const q of Array.isArray(ev.ops) ? ev.ops.slice(0, FO_OPS_MAX) : []) {
     const c = foOpClean(q, false); if (!c) continue; if (c.o === 'ready') { _fo.got = performance.now(); _fo.sums = c.t === 'sum'; continue; } _fo.inAt = performance.now(); if (c.o === 'fresh') { if (_fo.got) _fo.fix++; _fo.W = new Map(); _fo.un.length = _fo.re.length = 0; _foChanged('*'); } else if (c.o === 'row') { _foRaw(c.k, JSON.parse(c.t)); _foChanged([c.k]); } else if (c.o === 'del') { _foRaw(c.k, null); _foChanged([c.k]); }
     else if (c.o === 'many') { const L = JSON.parse(c.t); for (const [k, v] of L) _foRaw(k, v); _foChanged(L.map(x => x[0])); } else if (c.o === 'said') gardenToast(c.t, { icon: c.k || 'message-circle', timeout: 6000 });
-    else if (c.o === 'no') { const w = _fo.wait.get(c.b); _fo.wait.delete(c.b); if (w && w.cost) _foPurse(w.cost); gardenToast(c.t || 'That did not work.', { icon: 'undo-2' }); const i = w && w.step ? _fo.un.indexOf(w.step) : -1; if (i >= 0) _fo.un.splice(i, 1); }
+    else if (c.o === 'no') { const w = _fo.wait.get(c.b); _fo.wait.delete(c.b); if (w && (w.cost || w.stock)) _foPurse(w.cost, w.stock, -1); gardenToast(c.t || 'That did not work.', { icon: 'undo-2' }); const i = w && w.step ? _fo.un.indexOf(w.step) : -1; if (i >= 0) _fo.un.splice(i, 1); }
   }
 }
 /** Now and then: have we just come to somebody's garden, or home again? */

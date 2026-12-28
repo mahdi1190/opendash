@@ -7,6 +7,7 @@ if (typeof _gsea !== 'undefined') {
 const PI = Math.PI, SEA = V.SEA, BO = SEA.boats = new Map(), PL = SEA.places = new Map(), GR = { t: 0, hop: 0 }, _p = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _s0 = new THREE.Vector3(), _u = new THREE.Vector3(), _mm = new THREE.Matrix4();
 const calm = () => VB.calm(), wY = (x, y) => V.waterY(x, y) - (U.uMere && U.uMere.value.y > 0 && gardenMereBed(x, y) > 0 ? U.uMere.value.y : 0),   // (the lake may stand lower)
   far = (x, y, r) => Math.hypot(x - U.uFocus.value.x, y * ZS - U.uFocus.value.z) > r + V.span();
+(V.litOf = V.litOf || []).push((r) => { const h = Object.values(_gsea.homes || {}).find(h => h && h.t && (h.t.id === r.src || h.t.id === r.id)); if (!h) return null; let b = null, bd = 3.2; for (const q of BO.values()) { const d = Math.hypot(q.px - h.t.x, (q.py - h.t.y) * ZS); if (d < bd && q.b.root) { bd = d; b = q; } } return b ? V.nodeThing('boat:' + b.key, b.b.root) : null; });   // (a boat at its place: the boat herself, wherever she rides)
 { const f0 = V.standFor; V.standFor = (s) => { if (/^gsea-|^sea-(swell|boom)-/.test(String(s.id || ''))) { const root = new THREE.Group(); return { root, svg: s.svg, h: 0, draw(v) { this.svg = v; }, at() {}, remove() {} }; } return f0(s); }; }
 { const n0 = V.poseName, M = { helm: 'seasit', trim: 'seasit', paddle: 'seasit', mend: 'seamend', launch: 'sealaunch', lookout: 'lookout' }; V.poseName = (p) => (M[p] && POSES[M[p]] ? M[p] : n0(p)); }
 
@@ -48,6 +49,7 @@ class Wake {   // (w: how broad she is; k: a great ship's is longer drawn and la
 
 V.Wake = Wake;
 /* ---------- the boats ---------- */
+let madeAt = -1;
 function take(key, type, look, x, y, h) {
   let r = BO.get(key); const sig = V.SeaBoat.sig(type, look); if (r && r.b.sig !== sig) { const o = r; o.b.dispose(); r = Object.assign(o, { b: new V.SeaBoat(type, look) }); S.actors.add(r.b.root); }
   if (!r) { r = { key, type, b: new V.SeaBoat(type, look), px: x, py: y, ph: h, v: 0, w: 0, wake: null }; S.actors.add(r.b.root); BO.set(key, r); }
@@ -114,7 +116,7 @@ V.parts.push({ name: 'sea', build() { for (const r of BO.values()) { r.b.dispose
   const wind = gardenSeaWind(), gust = gardenSeaGust(), seen = new Set(); let H = {}; try { H = gardenSeaHomes(); } catch (e) { H = {}; }
   for (const B of _gsea.boats.values()) { if (far(B.x, B.y, 40)) continue; seen.add(B.key); boat(take(B.key, B.type, B.look, B.x, B.y, B.h), B, B.home, B.x, B.y, B.h, dt, t, wind, gust); }
   // at home, when nobody has her out
-  const rest = (type, h, look) => { if (!h || _gsea.boats.has(h.key) || far(h.rest.x, h.rest.y, 40)) return; seen.add(h.key); boat(take(h.key, type, look, h.rest.x, h.rest.y, h.rest.h), null, h, h.rest.x, h.rest.y, h.rest.h, dt, t, wind, 0); };
+  const rest = (type, h, look) => { if (!h || _gsea.boats.has(h.key) || far(h.rest.x, h.rest.y, 40)) return; seen.add(h.key); if (!BO.has(h.key) && !V.covered) { if (madeAt === V.frame || !V.mayTake('boats', 8)) return; madeAt = V.frame; } /* (one boat a picture) */ boat(take(h.key, type, look, h.rest.x, h.rest.y, h.rest.h), null, h, h.rest.x, h.rest.y, h.rest.h, dt, t, wind, 0); };
   if (H.rowing) rest('rowing', H.rowing, GR.rl || (GR.rl = _gseaLookFor('rowing'))); if (H.dinghy) { if (!GR.dl || t > GR.dt) { GR.dt = t + .7; const q = _gseaSlipState(), hold = typeof _gsy !== 'undefined' && _gsy.hold && performance.now() < _gsy.hold.until ? _gsy.hold.n : q.stage; GR.dl = Object.assign({}, q.look, { stage: hold }); } rest('dinghy', H.dinghy, GR.dl); }
   for (const P of PL.values()) { if (P.kind === 'canoe-landing') { const key = 'c' + gardenHash(String(P.q.id)).toString(36).slice(0, 4), f = P.f, x = P.q.x + Math.cos(f) * 2.1, y = P.q.y + Math.sin(f) * 2.1; if (gardenSeaWaterClass(x, y) && wY(x, y) > V.height(x, y)) rest('canoe', { key, t: P.q, rest: { x, y, h: wrap((P.q.front == null ? 90 : P.q.front) + 90) } }, GR.cl || (GR.cl = { stage: 1, hull: -1, sail: 0, motif: 0, flag: 0, name: '' })); }
     if (P.kind === 'seamark') { const n = P.it.node, k = calm() ? 0 : 1; n.position.y = P.w + k * .05 * Math.sin(t * 1.1 + P.q.x); n.rotation.set(k * .09 * Math.sin(t * .95 + 1), n.rotation.y, k * .11 * Math.sin(t * 1.2)); P.bell.rotation.set(k * .3 * Math.sin(t * 1.9), 0, k * .4 * Math.sin(t * 2.2 + .6)); } }

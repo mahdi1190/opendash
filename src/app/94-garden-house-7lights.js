@@ -3,10 +3,10 @@
    naturally. At dusk the lights come on one by one").
 
    A reel of fairy lights (any decor row with hp 'string'): take it from your things and its first end is pinned to the top of the
-   wall above you; walk, and the string pays out behind you, drooping between the pin and your hands; E or a click pins the other end
+   wall above you; walk, and the string pays out behind you, drooping between the pin and your hands; a click pins the other end
    above where you stand. It hangs along the top of the wall (over a picture or a window if you like: a garland is meant to go over
    things), never into the ceiling, never over another string. Its bulbs come on one by one at dusk, left to right, and go off by day.
-   With Move things, a click takes it down again (back in your things).
+   In build mode a click takes it down again (back in your things).
    Saved as a piece (the rules: houseStringFits): x its left pin, y the pins' height, v its length (HOUSE_SPANS). Friends see it.
    Speed: the string being walked out is one Graphics redrawn only when your hands move; a hung string is drawn once, its glows are
    images whose alpha a tween sets, nothing per frame.
@@ -67,57 +67,44 @@ function _hsStringLight(scene, E, on) {
 function _hsStringGone(E) { clearTimeout(E.t); try { if (E.g.active) E.g.destroy(); for (const im of E.glows) if (im.active) im.destroy(); } catch (e) { /* gone with the room */ } }
 function _hsStringsEnd(S) { if (S.strings) for (const E of S.strings.values()) _hsStringGone(E); S.strings = null; if (S.stringing) _hsStringClear(S); }
 
-/* ---------- walking one out ---------- */
+/* ---------- hanging one ---------- */
 /** The pins' height in this room near x: a little under the ceiling there (the top of the wall). */
 function _hsStringY(S, x0, x1) { const sh = S.shell || HOUSE_SHELL; return Math.round(Math.max(houseCeilAt(sh, x0), houseCeilAt(sh, x1), sh.hang.y0 - 10) + 18); }
-/** Take a reel from your things: its first end is pinned above you. */
+/** Take a reel from your things: it hangs at the pointer until its first end is pinned. */
 function _hsStringStart(R, S, d) {
-  const s = _hsNative(), M = _grm.me; if (!s || !M) { _grmSay('Fairy lights want the painted rooms to hang in.'); return; }
-  if (S.pieces.length >= HOUSE_ROOM_MAX) { _grmSay(`There is room for ${HOUSE_ROOM_MAX} things in here. Put something away first.`); return; }
-  const sh = S.shell || HOUSE_SHELL, x0 = Math.max(sh.wall.x0 + 12, Math.min(sh.wall.x1 - 12, Math.round(M.x)));
+  const s = _hsNative(); if (!s) { _hsHear('Fairy lights want the painted rooms to hang in.', true); return; }
   const g = s.context.scene.add.graphics().setDepth(9050); s.root.add(g);
-  S.stringing = { d, x0, x1: x0, y: _hsStringY(S, x0, x0), g, ok: false, why: '', v: 0, lastX: NaN };
-  S.chest = false; if (typeof _hsBagPaint === 'function') _hsBagPaint(R, S);
-  if (typeof _hsHint === 'function') _hsHint(R, S);
-  _grmSay('You pin one end up. Now walk, and pin the other end with E (or a click).', 6000);
-  try { if (typeof _fxSound === 'function') _fxSound('tick'); } catch (e) { /* no sound */ }
+  S.stringing = { d, x0: null, x1: 480, y: _hsStringY(S, 480, 480), g, ok: false, why: '', v: 0, a: 480, sig: '' };
+  _hsBagPaint(R, S); _hsHint(R, S); gardenSfx('pick');
 }
-/** Each frame while walking one out: the string from the pin to above your hands, drooping, red where it would not go. */
+/** Each frame while you hang one: from its pin to the pointer, drooping, red where it would not go. */
 function _hsStringFrame(R, S) {
-  const T = S.stringing, M = _grm.me; if (!T || !M) return;
-  const sh = S.shell || HOUSE_SHELL, max = HOUSE_SPANS[HOUSE_SPANS.length - 1];
-  let x1 = Math.max(sh.wall.x0 + 12, Math.min(sh.wall.x1 - 12, Math.round(M.x)));
-  if (Math.abs(x1 - T.x0) > max) x1 = T.x0 + Math.sign(x1 - T.x0) * max;   // (that is the whole reel)
-  if (x1 === T.lastX) return; T.lastX = x1; T.x1 = x1;
-  const span = Math.abs(x1 - T.x0); let v = 0, best = Infinity; HOUSE_SPANS.forEach((w, i) => { const d = Math.abs(w - span); if (d < best) { best = d; v = i; } });
-  const a = x1 < T.x0 ? T.x0 - HOUSE_SPANS[v] : T.x0;
-  T.v = v; T.y = _hsStringY(S, a, a + HOUSE_SPANS[v]);
-  T.why = span < HOUSE_SPANS[0] * .7 ? 'Walk a little further to stretch it out' : houseStringFits(S.pieces, a, T.y, v, '', sh);
-  T.ok = !T.why; T.a = a;
-  const loose = span < HOUSE_SPANS[0] * .7, end = loose ? x1 : x1 < T.x0 ? T.x0 - HOUSE_SPANS[v] : T.x0 + HOUSE_SPANS[v];   // (paid out a length at a time: what you see is what is pinned)
-  _hsStringPaint(T.g, T.x0, end, T.y, 0, !T.ok && !loose);
+  const T = S.stringing; if (!T || !S.ptr) return;
+  const sh = S.shell || HOUSE_SHELL, max = HOUSE_SPANS[HOUSE_SPANS.length - 1], at = (x) => Math.max(sh.wall.x0 + 12, Math.min(sh.wall.x1 - 12, Math.round(480 + Math.round((x - 480) / 12) * 12)));
+  let x1 = at(S.ptr.x); T.x1 = x1; const x0 = T.x0 == null ? x1 : T.x0;
+  if (Math.abs(x1 - x0) > max) x1 = x0 + Math.sign(x1 - x0) * max;   // (that is the whole reel)
+  const sig = x0 + ',' + x1 + ',' + S.pieces.length; if (sig === T.sig) return; T.sig = sig;
+  const span = Math.abs(x1 - x0); let v = 0, best = Infinity; HOUSE_SPANS.forEach((w, i) => { const d = Math.abs(w - span); if (d < best) { best = d; v = i; } });
+  const back = x1 < x0 || T.x0 == null && x0 + HOUSE_SPANS[0] > sh.wall.x1 - 12, a = back ? x0 - HOUSE_SPANS[v] : x0;
+  T.v = v; T.a = a; T.y = _hsStringY(S, a, a + HOUSE_SPANS[v]); const why = houseStringFits(S.pieces, a, T.y, v, '', sh); T.why = why && why + '.'; T.ok = !why;   // (paid out a length at a time: what you see is what is pinned)
+  T.row = { u: 'held', d: T.d, v, x: a, y: T.y, z: 0, r: 0, l: 0, hp: 'string', w: 0, h: 0, span: HOUSE_SPANS[v], ok: T.ok };
+  _hsStringPaint(T.g, a, a + HOUSE_SPANS[v], T.y, 0, !T.ok);
 }
-/** E or a click: pin the other end (if it fits). */
+/** A click: the first end, then the other (if it fits). */
 function _hsStringPin(R, S) {
-  const T = S.stringing; if (!T) return false;
-  if (!T.ok) { _grmSay((T.why || 'Not there') + '.'); try { gpTone([220], { force: true, len: .14, vol: .05 }); } catch (e) { /* no sound */ } return true; }
-  const u = _gdUid('h'), op = { o: 'put', s: S.slot, d: T.d, x: T.a, y: T.y, z: 0, r: 0, v: T.v, u, lk: 'hf.' + u };
-  _hsStringClear(S);
-  if (gpVisiting()) { if (typeof _hsGuestDo === 'function') _hsGuestDo(R, S, op); }
-  else { const r = houseDo(op, 'Hung the fairy lights'); if (!r.ok) { _grmSay(r.msg + '.'); return true; } if (typeof _hsPutReward === 'function') _hsPutReward(R, S); }
-  _hsRoomRefresh(R, S, false); if (typeof _hsHint === 'function') _hsHint(R, S);
+  const T = S.stringing; if (!T) return false; if (!T.row) return true;
+  if (T.x0 == null) { T.x0 = T.x1; T.sig = ''; gardenSfx('place'); return true; }
+  if (!T.ok) { gardenSfx('cant'); return true; }
+  const u = _gdUid('h'), op = { o: 'put', s: S.slot, d: T.d, x: T.a, y: T.y, z: 0, r: 0, v: T.v, u, lk: 'hf.' + u }, def = gardenDecor(T.d), c = _hsHas(def) ? 0 : _hsPrice(def);
+  if (c == null || c > gardenWallet().coins) { _hsHear(c == null ? 'You have none left.' : `That costs ${c} coins and you have ${gardenWallet().coins}.`, true); return true; }
+  if (gpVisiting()) { if (!_hsGuestDo(R, S, op)) { _hsHear('That cannot be done just now.', true); return true; } } else { if (!_hsStep(op, 'the fairy lights', 'decor:' + T.d, c)) return true; _hsPutReward(R, S); }
+  _hsStringClear(S); _hsRoomRefresh(R, S, false); _hsHint(R, S);
   const night = (() => { const t = _hsLight().tod; return t === 'dusk' || t === 'night'; })();
-  _grmSay(night ? 'You pin the other end, and the lights come on, one by one.' : 'You pin the other end. They will come on by themselves at dusk.', 6000);
-  try { if (typeof _fxSound === 'function') _fxSound('chime'); } catch (e) { /* no sound */ }
+  _hsHear(night ? 'The lights come on, one by one.' : 'They will come on by themselves at dusk.', false, 5000);
+  gardenSfx('place');
   return true;
 }
 function _hsStringClear(S) { const T = S.stringing; if (T && T.g && T.g.active) T.g.destroy(); S.stringing = null; }
-function _hsStringCancel(R, S) { _hsStringClear(S); if (typeof _hsHint === 'function') _hsHint(R, S); _grmSay('You roll the lights back up. They are still in your things.', 3500); }
-/** With Move things, a string is taken down (back in your things) rather than carried. */
-function _hsStringDown(R, S, p) {
-  const op = { o: 'lift', u: p.u };
-  if (gpVisiting()) { if (typeof _hsGuestDo === 'function') _hsGuestDo(R, S, op); }
-  else { const r = houseDo(op, 'Took down the fairy lights'); if (!r.ok) { _grmSay(r.msg + '.'); return; } }
-  _hsRoomRefresh(R, S, false); if (typeof _hsBagPaint === 'function') _hsBagPaint(R, S);
-  _grmSay(gpVisiting() ? 'You take the lights down and coil them up for your friend.' : 'You take the lights down and coil them up. They are in your things.', 4000);
-}
+function _hsStringCancel(R, S) { _hsStringClear(S); _hsHint(R, S); _hsBagPaint(R, S); }
+/** A string that hangs is taken down (back in your things) rather than carried. */
+function _hsStringDown(R, S, p) { _hsLift(R, S, p.u, p.d); }

@@ -209,9 +209,9 @@ const P3_WALK_SHOW = Object.freeze({
 /* ---------- seasonal chores (step 8) ---------- */
 const P3_CHORE_WORDS = Object.freeze({
   wall: Object.freeze({ name: 'Mending the wall', word: 'Lend a hand', rule: 'A gap shows in the wall. Pick the stone that fits (1, 2 or 3, or click it). Five courses.', at: 'Bramble is mending the wall. Stones everywhere.', wrong: ['Not that one. That one’s for a different wall.', 'Close. Wrong shape. A wall is fussy.', 'That one wants to be a step. Not a wall.'], right: ['That’s the one.', 'In it goes.', 'Snug. Good.'], done: ['There. A wall that will stand longer than both of us. Thank you.', 'Five courses! I would have done three by now. Alone. Badly.', 'A good bit of wall. I shall put it on the map, slightly longer than it is.', 'Done. You have a mason’s eye. I mean that as a compliment.', 'Thank you. A wall is only ever mended by two people. The other one is usually me.'] }),
-  brook: Object.freeze({ name: 'Clearing the brook', word: 'Lend a hand', rule: 'Leaves and odd things float down the brook. Press E when one is in front of your net.', at: 'Pip is clearing the brook. Things keep floating past.', wrong: ['Missed! It’s going to the sea now. Wave!', 'Oops. There it goes. It wanted to travel.'], right: ['Got it!', 'In the net!', 'Nice one!'], done: ['A clear brook! Listen to it. It sounds happier.', 'We got a boot! And a hat! And a duck! A toy one!', 'Thank you! The brook says thank you too. It’s saying it now. Listen.', 'That was the best clearing ever. We’ll do it again. We have to: things keep falling in.', 'Done! I’m going to float down it now to check. I won’t. I might.'] }),
+  brook: Object.freeze({ name: 'Clearing the brook', word: 'Lend a hand', rule: 'Leaves and odd things float down the brook. Click when one is in front of your net.', at: 'Pip is clearing the brook. Things keep floating past.', wrong: ['Missed! It’s going to the sea now. Wave!', 'Oops. There it goes. It wanted to travel.'], right: ['Got it!', 'In the net!', 'Nice one!'], done: ['A clear brook! Listen to it. It sounds happier.', 'We got a boot! And a hat! And a duck! A toy one!', 'Thank you! The brook says thank you too. It’s saying it now. Listen.', 'That was the best clearing ever. We’ll do it again. We have to: things keep falling in.', 'Done! I’m going to float down it now to check. I won’t. I might.'] }),
   press: Object.freeze({ name: 'The cider press', word: 'Lend a hand', rule: 'Turn the press when the marker is in the middle. Eight good turns fill the jug.', at: 'Quince is pressing apples. It smells wonderful.', wrong: ['Too soon! Wait for it.', 'Ooh, too late. Again!'], right: ['One!', 'Two!', 'Three!', 'Four!', 'Five!', 'Six!', 'Seven!', 'Eight!'], done: ['A full jug! Smell that. That’s autumn, that is.', 'Eight good turns! I counted. I counted twice. It came out eight both times. That never happens.', 'Thank you! Apples for you. The bees want some. They can wait.', 'Done! My arms are tired. Your arms are tired. The apples are juice. Everyone wins.', 'Lovely work. Take some apples home. Take more. Take more than that.'] }),
-  logs: Object.freeze({ name: 'Stacking the logs', word: 'Lend a hand', rule: 'A log swings over the stack. Press E to drop it. Eight logs.', at: 'Logs to stack, and a stack to stack them on.', wrong: ['It’s leaning. It’s fine. It’s leaning.', 'That one went over. Nobody saw.'], right: ['That’ll do.', 'Good.', 'Another.'], done: ['That’s a stack. It leans. All good stacks lean.', 'Eight logs. Warm for a week. Thank you.', 'Done. It won’t fall down. It looks like it will. It won’t.', 'Good stacking. You’ve done this before. You haven’t? Well.', 'Thank you. Take a couple. You’ll want them.'] }),
+  logs: Object.freeze({ name: 'Stacking the logs', word: 'Lend a hand', rule: 'A log swings over the stack. Click to drop it. Eight logs.', at: 'Logs to stack, and a stack to stack them on.', wrong: ['It’s leaning. It’s fine. It’s leaning.', 'That one went over. Nobody saw.'], right: ['That’ll do.', 'Good.', 'Another.'], done: ['That’s a stack. It leans. All good stacks lean.', 'Eight logs. Warm for a week. Thank you.', 'Done. It won’t fall down. It looks like it will. It won’t.', 'Good stacking. You’ve done this before. You haven’t? Well.', 'Thank you. Take a couple. You’ll want them.'] }),
 });
 /* ---------- swap-jobs day, 1 April (step 9) ---------- */
 const P3_SWAP_WORDS = Object.freeze({
@@ -236,7 +236,7 @@ const P3_SWAP_SAY = Object.freeze({
   give: (n) => `Give ${n} the letter`,
   gave: (n) => `A letter! For me! On swap day! Thank you, postie.`,
   postDone: 'All three delivered. Perpetua would be proud. She would also say you were too quick.',
-  lampsGot: 'Light three lamps near the village, after dusk. Walk up to one and press E.',
+  lampsGot: 'Light three lamps near the village, after dusk. Walk up to one and click it.',
   light: 'Light the lamp',
   lit: 'The lamp is lit.',
   lampsDone: 'All three lamps lit. The village looks very pleased with itself.',
@@ -358,8 +358,8 @@ const P3_FIRE_SAY = Object.freeze({
   lit: 'You build a ring of stones, cross the logs and strike a match. The fire catches.',
   come: 'A few of the folk see the fire and wander over.',
   toast: 'Toast a marshmallow', takeOut: 'Take it out',
-  mmLine: 'Press E to hold your marshmallow over the fire. Press E again when it is golden.',
-  mmHold: 'Toasting... press E when it is golden.',
+  mmLine: 'Click to hold your marshmallow over the fire. Click again when it is golden.',
+  mmHold: 'Toasting... click when it is golden.',
   mmWait: 'Everyone is toasting their marshmallows.',
   mm: Object.freeze(['', 'A bit pale. Still lovely.', 'Golden! You eat it in one go.', 'Toasty brown. Crisp outside, gooey in.', 'Burnt! It’s crunchy. You eat it anyway.']),
   mmBig: Object.freeze(['', 'Pale', 'Golden', 'Toasty', 'Burnt!']),

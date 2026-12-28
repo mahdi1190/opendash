@@ -2,7 +2,7 @@
    THE PEOPLE OF THE CITY, 2b: A ROOM IS FOR USING. In every home, shop and tavern you sit down, lie down, warm your hands, cook, play the piano, take down a book,
    wash, look out of the window, try your hand at the work. What can be done is worked out from what stands there (P.uses, 67b-city-3plans.js), so a new
    kind of furniture is one row in 67b's USES and one here.
-     S.use         what you are doing ('' nothing): the id of a use of the plan. E or a step ends it.
+     S.use         what you are doing ('' nothing): the id of a use of the plan. A click or a step ends it.
      Q.use         the same of a friend. It goes with where they stand: gl:fx hall/at { i: room, x, y, p: use }. Whoever comes in later is told by the same answer
                    that tells them where everybody is. Only an id of that very plan is believed.
    Nobody takes a chair that is taken: not from a friend, not from one of the house (S.busy). If two sit down at once the lower number keeps the chair.
@@ -81,7 +81,7 @@ Promise.resolve().then(function cityUses() {
   };
   P0.act = function (R, S, id) { const k = String(id); if (k === 'use:up') return _ctuEnd(R, S); if (k.startsWith('use:')) return _ctuStart(R, S, k.slice(4)); if (S.use) _ctuEnd(R, S); return act0.call(this, R, S, id); };
   P0.lock = function (R, S) { if (!S.use) return false; const K = _grm.keys; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].some(k => K.has(k)) && performance.now() - S.useAt > 250) { _ctuEnd(R, S); return false; } return true; };
-  // E beside the door is the door's, unless what you are doing (or what you stand at) is nearer: a bed by the door is for lying in, and getting up from it is not going out
+  // a click beside the door is the door's, unless what you are doing (or what you stand at) is nearer: a bed by the door is for lying in, and getting up from it is not going out
   const key0 = P0.key; P0.key = function (R, S, k) {
     if (key0 && key0.call(this, R, S, k)) return true; const M = _grm.me; if (!M || k !== 'e' && k !== 'Enter' && k !== ' ') return false; if (S.use) { _ctuEnd(R, S); return true; } const u = _ctuByDoor(R, S); if (u) { _ctuStart(R, S, u.id); return true; } return false;
   };

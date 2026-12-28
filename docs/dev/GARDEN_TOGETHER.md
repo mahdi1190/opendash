@@ -944,7 +944,7 @@ section 30's: `_gdNow()` is the host's on a visit. Only three things stay your o
 want the heavy scenes.
 
 **Scenes.** The host's page keeps where everybody is (`_usp.lead`): the scene, a count, the step, who is in it. A press carries the count it was made at,
-so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (E) and the scene waits 8 seconds (14 for a heavy one).
+so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (a click) and the scene waits 8 seconds (14 for a heavy one).
 Somebody who comes late lands on the line being read. A small choice is the first press's; a big one (it sets a flag or ends the scene) wants both, or
 ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
 everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
@@ -954,9 +954,9 @@ hands, searching, the camera and comparing are one thing done together: what one
 Filming, listening, breathing and steadying are in everybody's own hands; whoever is done first takes everyone on, with what they found.
 
 **The first day** (`-3first.js`). The host's goose is told four times a second (`bird`): the friend sees her, the same line at the top and the same dots,
-E at her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
+a click on her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
 
-**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
+**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with a click on them or
 by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
 yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.
 
@@ -980,3 +980,13 @@ or it is silent after the host has reloaded.
 
 **Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
 names one of them, and `tahVal` has no room for a sentence.
+
+## 32. A floor that moves
+
+What carries somebody is ground that goes somewhere (`94-garden-ride-4floor.js`; the tram so far). You walk on, walk about, jump, sit and step off whenever you
+like. Your place is kept in the floor's own measures and told that way: `gl:go {fl: 'ride_car_part_x_z'}`, hundredths of a unit. The friend's page works out the
+floor's place from the same clock and puts you on it, so nobody slides or trembles on the other's screen. A page that does not know `fl` uses `x, y`.
+Sitting is still the seat in `gl:dg` (`rd_…`); when it ends the friend stands beside that seat at once, before the first step is heard.
+
+**One time for a whole picture**: `gardenPicture()`. When each part took the clock for itself, a passenger slid along the car by as much as the script took.
+A correction of the clock is made up at no more than a third more than the usual pace, never in a leap.

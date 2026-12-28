@@ -73,7 +73,7 @@ function _gdgFly(plantId, x, y, w, h, delay) {
   const br = box.getBoundingClientRect();
   // The basket lives inside the collapsed menu. Fly to a visible control,
   // normally the bag on the hotbar, rather than its hidden zero-sized box.
-  const candidates = ['.gd-mbtn[data-menu="basket"]', '.gd-slot[data-slot="bag"]', '.gd-mbtn[data-menu="more"]'];
+  const candidates = ['.gd-slot[data-slot="bag"]', '.gd-mmore'];
   let tgt = null, tr = null;
   for (const selector of candidates) { const node = _gdp.root.querySelector(selector); if (!node) continue; const rect = node.getBoundingClientRect(); if (rect.width > 4 && rect.height > 4 && rect.right > br.left && rect.left < br.right && rect.bottom > br.top && rect.top < br.bottom) { tgt = node; tr = rect; break; } }
   const n = document.createElement('div'); n.className = 'gd-fly';
@@ -184,22 +184,20 @@ function gardenGamePainted(m) {
   if (pv && gardenFun() !== 'off') for (const v of m.visitors) if (!pv.has(v.id) && _gdG().disc[v.id] && !(typeof gardenLifeOwns === 'function' && gardenLifeOwns(v.id))) { const nm = v.def.name; gardenMessage(/[’']s /.test(nm) ? `${nm} visited!` : `${/^[aeiou]/i.test(nm) ? 'An' : 'A'} ${nm.toLowerCase()} visited!`, { ambient: true, source: 'visitor:' + v.id, icon: 'paw-print' }); }
 }
 function _gdgNote(text) { gardenMessage(text); }
+/** Something new has opened: a small card under the menu button. It opens on a click, and goes by itself if you leave it. */
 function gardenLevelUpCard(d) {
-  if (gardenFun() === 'off' || !_gdp.root) return;
-  let c = _gdp.root.querySelector('.gd-levelup');
+  const box = _gdgBox(); if (gardenFun() === 'off' || !box) return;
+  let c = box.querySelector(':scope > .gx-news');
   if (d.kind === 'level') {
     if (c) c.remove();
-    c = document.createElement('div'); c.className = 'gd-levelup'; c.setAttribute('role', 'status');
-    c.innerHTML = `<div class="gd-lu-ic">${icon('sparkles')}</div><b></b><p></p><ul></ul><button type="button" class="btn btn-primary btn-sm">Lovely</button>`;
-    c.querySelector('b').textContent = 'Something new';   // (no level numbers: your title comes from the Field Journal's pages)
+    c = document.createElement('div'); c.className = 'gx-panel gx-news'; c.setAttribute('role', 'status');
+    c.innerHTML = `<button type="button" class="gx-news-h" aria-expanded="false">${icon('sparkles')}<b>Something new</b>${icon('chevron-down')}</button><div class="gx-news-b" hidden><p>You have grown as a gardener.</p><ul></ul><button type="button" class="gx-btn">Lovely</button></div>`;   // (no level numbers: your title comes from the Field Journal's pages)
     if (typeof gardenSfx === 'function') gardenSfx('level');
-    c.querySelector('p').textContent = 'You have grown as a gardener.';   // (it says more of the vale opened only when an area comes in below)
-    c.querySelector('button').onclick = () => c.remove();
-    { const top = gardenMessageHost() || _gdp.root; top.insertBefore(c, top.querySelector(':scope > .gd-msg')); }   // (over the message line, never on top of it)
-    // It closes itself after 9 s, but not under the pointer, and the next moment's world click is swallowed: a click
-    // aimed at Lovely as it went used to land in the garden (with a seed in hand, it planted under you).
-    const shut = () => { if (!c.parentNode) return; if (c.matches(':hover')) { setTimeout(shut, 1500); return; } gardenUiGone(c); c.remove(); _gdp.swallowUntil = performance.now() + 700; };   // clock-ok: a short input guard
-    setTimeout(shut, 9000);
+    const h = c.firstChild, body = c.lastChild; let t = 0; const shut = () => { if (c.matches(':hover') || !body.hidden) { t = setTimeout(shut, 2000); return; } c.remove(); }; t = setTimeout(shut, 14000);
+    h.onclick = () => { body.hidden = !body.hidden; h.setAttribute('aria-expanded', String(!body.hidden)); };
+    body.querySelector('button').onclick = () => { clearTimeout(t); c.remove(); box.focus({ preventScroll: true }); };
+    c.addEventListener('pointerdown', ev => ev.stopPropagation());
+    box.appendChild(c);
   } else if (c && d.kind === 'area') {
     const li = document.createElement('li'); li.textContent = d.text; c.querySelector('ul').appendChild(li);
     c.querySelector('p').textContent = 'More of the vale has opened up. Have a look around.';
@@ -275,36 +273,6 @@ function _gdgFirstSeed() {
   g.seen.tourSeed = _gdToday();
   _gdLed('onb', { c: 0, i: { 'seed:daisy': 1 }, n: 0 });
   _gdSave();
-}
-
-/* ---------- the guide ---------- */
-function gardenGuideOpen() {
-  const root = _gdp.root; if (!root) return;
-  const existing = root.querySelector('.gd-guide'); if (existing) { if (existing._gdClose) existing._gdClose(); else existing.remove(); return; }
-  if (typeof _gw !== 'undefined') {
-    const moving = !!(_gw.path.length || _gw.keys.size || _gw.hold), native = window.GardenNative && GardenNative.world();
-    if (typeof _gwFishBusy === 'function' && _gwFishBusy()) _gwFishCancel('');
-    _gw.netting = null;
-    if (native && native.stopMoving) native.stopMoving(); else { _gw.keys.clear(); _gw.path = []; _gw.then = null; _gw.hold = null; _gw.spd = 0; }
-    if (moving && typeof _gllGoNow === 'function') _gllGoNow();
-  }
-  const origin = document.activeElement, sec = (key, title, html) => `<details class="gd-curated-section" data-garden-section="help-${key}"><summary>${esc(title)}</summary><div class="gd-help-section">${html}</div></details>`;
-  const g = document.createElement('div'); g.className = 'gd-guide gd-guide-curated'; g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'gd-guide-title');
-  const close = () => { g.remove(); const focus = origin && origin.isConnected && origin.getClientRects().length ? origin : root.querySelector('.gd-stagebox'); if (focus && focus.focus) focus.focus({ preventScroll: true }); }; g._gdClose = close;
-  g.innerHTML = `<div class="gd-guide-card card"><div class="gd-guide-h"><h2 id="gd-guide-title">Garden help</h2><span class="gd-guide-b"></span></div><div class="gd-guide-body"><p class="gd-guide-intro">Click or tap to walk. Choose something in the garden to interact with it. Open a section when you need a hand.</p>`
-    + sec('controls', 'Move around & use the camera', '<p>WASD and arrow keys also walk. ' + (gardenCreepKey() === 'Z' ? 'Hold <kbd>Shift</kbd> to run and <kbd>Z</kbd> to creep. ' : 'Hold <kbd>Shift</kbd> to creep. ') + 'Press <kbd>E</kbd> to use what is beside you. <kbd>Space</kbd> jumps, and gets you over whatever is ahead: vault a wall, leap a stream, climb a bank or a cliff, dive off a pier.</p><p><b>Map</b> (<kbd>M</kbd>) shows the garden. <b>View</b> (<kbd>?</kbd>) holds camera buttons and controls. Turn the mouse wheel over the garden, or pinch, to zoom (it works while you run too); <kbd>+ −</kbd> zoom, <kbd>F</kbd> fits the garden, and <kbd>C</kbd> follows you. <kbd>P</kbd> is photo mode: fly the camera, strike a pose, and the picture goes into your album.</p>')
-    + sec('plants', 'Plant, water or place something', '<p>Open your <b>pockets</b> (<kbd>B</kbd> or <kbd>I</kbd>), choose a seed or decoration and press <b>Plant it</b> or <b>Put it down</b>. A square glows in front of your feet: <kbd>E</kbd> puts it there and <kbd>R</kbd> turns it, or click or tap where it belongs. <kbd>X</kbd> puts it back. What you pick, catch and buy goes in your pockets; your storage chest at home keeps the rest. Visit the shop for more.</p><p>Your tools are on the ring at the bottom: press <kbd>1</kbd> to <kbd>9</kbd>, <kbd>T</kbd> for the next one, or turn the mouse wheel over the ring. The path kit, the hoe and the moving stakes build where you stand: <b>Menu → Build</b> shows how.</p><p>The Hand picks a ripe plant or waters a thirsty one. Right-click a plant for its other actions. Plants grow with real time; thirsty plants wait and grow slowly, but never die. <kbd>Esc</kbd> puts down a chosen tool or item.</p>')
-    + sec('fishing', 'Fish or catch bugs', '<ol><li>Click the water near a visible fish to cast, just in front of it.</li><li>Wait through nibbles. Strike when the float plunges and the <b>!</b> appears: click, <kbd>Space</kbd> or <kbd>E</kbd>.</li><li>If a reel bar appears, <b>hold to lift it and release to lower it</b>. Keep the fish inside the bar to fill the meter.</li><li>Press <kbd>Esc</kbd> or change tool to wind in.</li></ol><p>Hold <kbd>' + gardenCreepKey() + '</kbd> to creep along the bank. Click a bug to creep up and net it. The tackle shop has rods, bait and lake improvements.</p>')
-    + sec('land-play', 'Explore land or choose an activity', '<p>The whole vale is open. The <b>Map</b> (<kbd>M</kbd>) finds any street, shop or friend and shows you the way; trams, trains and ferries leave from the stops marked on it. Knock at a door to be let in.</p><p><b>Menu → Land and building</b> sells you ground anywhere that is nobody’s. The <b>Build</b> button puts up houses, streets, fences and gardens on it.</p><p>Open <b>Menu → Play</b> when you want an activity. In <b>In the garden</b>, choose one to put out; <b>Put it away</b> clears the space again.</p>')
-    + sec('friends', 'Play with friends', '<p><b>Menu → Friends</b> opens the post box. The host chooses Look, Help or Play access. <b>Moves</b> (<kbd>Q</kbd>) is in Menu; <b>Say something</b> and <b>Group photo</b> appear while people are live together.</p>')
-    + sec('coins', 'Find goals or understand coins', '<p><b>Menu → Catalogue</b> shows everything there is to earn and the three things nearest to you. The <b>Notice board</b> tells what is going on today, and the <b>Field Journal</b> keeps what you have found.</p><p>Focus sessions and finished tasks on your dashboard earn garden coins. Selling what you grow, catch and make earns more. The button with the coin shows your balance.</p>')
-    + '</div></div>';
-  const b = g.querySelector('.gd-guide-b');
-  const dismiss = _gdpBtn('Close', { icon: 'x', aria: 'Close garden help', kind: 'btn-ghost', run: close }); dismiss.dataset.gardenAction = 'help-close'; b.appendChild(dismiss);
-  g.addEventListener('click', (ev) => { if (ev.target === g) close(); });
-  g.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); close(); return; } if (ev.key === 'Tab') { const items = [...g.querySelectorAll('button,summary,a[href],[tabindex="0"]')].filter(n => !n.disabled && n.getClientRects().length), at = items.indexOf(document.activeElement); if (items.length && (ev.shiftKey && at <= 0 || !ev.shiftKey && at === items.length - 1)) { ev.preventDefault(); items[ev.shiftKey ? items.length - 1 : 0].focus(); } } }, true);
-  root.appendChild(g);
-  dismiss.focus({ preventScroll: true });
 }
 
 /* ---------- start and stop ---------- */

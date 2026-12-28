@@ -19,15 +19,15 @@
 .tg-pick { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; }
 .tg-sel { min-height: 32px; border-radius: 8px; padding: 2px 8px; }
 
-.tg-pose { position: absolute; left: 50%; bottom: 72px; z-index: 8; transform: translateX(-50%); width: min(720px, calc(100% - 24px)); display: grid; grid-template-columns: 58px 1fr; gap: 6px 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgba(255, 253, 245, .96); color: #3a3226; box-shadow: 0 6px 22px rgba(30, 30, 20, .3); font-size: 13px; }
+.tg-pose { position: absolute; left: 50%; bottom: 72px; z-index: 8; transform: translateX(-50%); width: min(720px, calc(100% - 24px)); display: grid; grid-template-columns: 58px 1fr; gap: 6px 10px; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--gx-deep); color: var(--gx-ink); box-shadow: 0 6px 22px rgba(30, 30, 20, .3); font-size: 13px; }
 .tg-pose-t { font-weight: 600; }
 .tg-pose-hold { display: flex; flex-wrap: wrap; gap: 4px; }
-.tg-pose-c { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 6px; border: 1px solid rgba(90, 70, 40, .3); border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
-.tg-pose-c.is-on { border: 2px solid #4a7a3a; background: #edf5e2; }
+.tg-pose-c { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 6px; border: 1px solid var(--gx-line); border-radius: 8px; background: var(--gx-panel-2); color: inherit; cursor: pointer; }
+.tg-pose-c.is-on { border: 1px solid var(--gx-accent); background: var(--gx-gold-soft); }
 .tg-pose-seg { display: flex; flex-wrap: wrap; gap: 4px; grid-column: 2; }
-.tg-pose-seg .btn-ghost { color: #3a3226; }
+.tg-pose-seg .btn-ghost { color: var(--gx-ink); }
 .tg-pose-go { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
-.tg-pose-go .btn-ghost { color: #3a3226; }
+.tg-pose-go .btn-ghost { color: var(--gx-ink); }
 
 .tg-eve-art { height: 180px; border-radius: 10px; overflow: hidden; margin-bottom: 8px; }
 .tg-eve-art svg { width: 100%; height: 100%; display: block; }

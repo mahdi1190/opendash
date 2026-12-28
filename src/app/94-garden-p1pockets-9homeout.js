@@ -1,5 +1,5 @@
 /* ============================================================
-   YOUR HOUSE FROM OUTSIDE, in the 3D vale: E at the mailbox, the banner's pole and the builders' scaffold.
+   YOUR HOUSE FROM OUTSIDE, in the 3D vale: the mailbox, the banner's pole and the builders' scaffold.
    Where they stand is V.homeSpots() (src/vale3d/78-home-out.js); what they do is the house's own pages.
    ============================================================ */
 if (typeof p1Feature === 'function') p1Feature({

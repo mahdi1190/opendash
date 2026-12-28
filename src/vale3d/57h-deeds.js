@@ -4,6 +4,7 @@
      V.deeds.rockets(x, y, n)   n rockets over a place (cells)          V.deeds.clear()          V.deeds.stat
    ============================================================ */
 {
+V.leave(() => { if (typeof _dw !== 'undefined' && _dw.grown) { _dw.grown = null; _dw.grownAt = -1e9; } });   // (the trees it asked for are this vale's)
 const ST = V.street, { kind, line, lantern, PAINT, IRON, GILT, OAK, STONE, ROPE } = ST, sg = [-1, 1], { sin, cos, hypot, atan2, floor, min, max, PI } = Math, BROWN = ['#a98456', '#b18d62', '#9c7a50'], WAX = '#7a2622', WARM = '#ffc578';
 const FLAGS = [PAINT.ox, PAINT.mustard, PAINT.teal, PAINT.cream, PAINT.navy, PAINT.rust, PAINT.sage];
 /* ---------- the pieces ---------- */

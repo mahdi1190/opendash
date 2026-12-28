@@ -3,7 +3,7 @@
      gardenWorkDay(iso)        { tasks, focus, habits, calm, money }: counts and yes-or-no only, read on this computer
      gardenWorkGifts()         the gifts waiting: [{ id, day, why, what, says }]
      gardenGooseFrame(dt)      where the goose is (the 3D world draws it: src/vale3d/65n-grow-goose.js)
-     gardenWorkRows(px, py)    E at the goose
+     gardenWorkRows(px, py)    at the goose
      gardenWorkMerchant()      true on the day the merchant is in the country (94-garden-grow-f8stall.js asks)
    WHAT MATTERS: a growing rain, a cutting in a colour no shop has, animals that trust you more, a merchant who pays double at your stall.
    The card says in one plain line why each came. And if you like, it gives something back: a reminder to pick what is ripening, or a walk this evening,

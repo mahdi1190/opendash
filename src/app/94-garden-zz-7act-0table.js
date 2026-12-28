@@ -289,7 +289,7 @@ const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play 
     enter: _gaHoldPose({ armL: { r: -16, sy: 0.78 }, armR: { r: 10, sy: 0.8 } }, 0.6),
     loop: { ms: 625, armL: [[0, { r: -16, sy: 0.78 }], [1, { r: -16, sy: 0.78 }]], armR: [[0, { r: 4, sy: 0.8 }], [0.3, { r: 18, sy: 0.84 }, 'io'], [1, { r: 4, sy: 0.8 }, 'io']],
       head: [[0, {}], [0.3, { y: 0.8 }, 'io'], [1, {}, 'io']], root: [[0, {}], [0.3, { y: 0.6 }, 'io'], [1, {}, 'io']] } },
-  // (25) pick up a small thing: bend, lift it, and walk off carrying it in both hands (E again sets it down where you stand)
+  // (25) pick up a small thing: bend, lift it, and walk off carrying it in both hands (a click beside you sets it down)
   carry: { verb: 'Pick it up', dir: 's', ms: 900, first: 'Picked something up and carried it off.', carry: true,
     enter: { root: [[0.4, { y: 7 }, 'io'], [0.9, {}, 'io']], up: [[0.4, { r: 0, y: 3, sy: 0.92 }, 'io'], [0.9, {}, 'io']], legL: [[0.4, { sy: 0.72 }, 'io'], [0.9, {}, 'io']], kneeL: [[0.4, { sy: 1.2 }, 'io'], [0.9, {}, 'io']], legR: [[0.4, { sy: 0.72 }, 'io'], [0.9, {}, 'io']], kneeR: [[0.4, { sy: 1.2 }, 'io'], [0.9, {}, 'io']], armL: [[0.4, { r: -10, sy: 1.1 }, 'io'], [0.9, { r: -18, sy: 0.78 }, 'io'], [1, { r: -18, sy: 0.78 }]], armR: [[0.4, { r: 10, sy: 1.1 }, 'io'], [0.9, { r: 18, sy: 0.78 }, 'io'], [1, { r: 18, sy: 0.78 }]] } },
   // the tide (94-garden-tide-*.js): crouch and pick a find off the wet sand (the catch moment then holds it up)
@@ -334,7 +334,7 @@ const GARDEN_ACTS = ({   // (94-garden-zz-7act-5play.js adds the things to play 
     enter: _gaHoldPose(Object.assign({}, _GA_SITP, { root: { y: 27 }, armL: { r: -40, sy: 0.8 }, armR: { r: -52, sy: 0.82 } }), 0.6),
     loop: Object.assign(_GA_SITLOOP(4000), { root: [[0, { y: 27 }], [1, { y: 27 }]], armL: [[0, { r: -40, sy: 0.8 }], [1, { r: -40, sy: 0.8 }]], armR: [[0, { r: -52, sy: 0.82 }], [0.45, { r: -48, sy: 0.84 }, 'io'], [0.5, { r: -62, sy: 0.8 }, 'b'], [0.6, { r: -52, sy: 0.82 }, 'io'], [1, { r: -52, sy: 0.82 }]] }) },
   // (p7fair) the travelling fair (94-garden-zz-8fair-*.js). Its games run in the world, the act is only the figure's part: the fair's own
-  // keys take Space, E and the arrows while a game is on, so a held act is never stopped by its own game's key
+  // keys take Space and the arrows while a game is on, so a held act is never stopped by its own game's key
   // on the carousel: your figure steps up on to the platform and is drawn riding a horse (the fair hides the walker's figure meanwhile)
   ride: { verb: 'Ride the carousel', dir: 's', ms: 500, hold: true, first: 'Rode the carousel. The horses go up and down, and so did I.', sound: 'step' },
   // a stool at the games booth, back to you, elbows on the counter, looking down at the board now and then

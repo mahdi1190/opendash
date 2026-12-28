@@ -35,7 +35,7 @@ function _boShow(e, a, b, other) {
   const kind = e.slice(0, 3) === 'rps' ? 'rps' : e, mine = a === 'me' || b === 'me', V = window.Vale3D; if (!V || !V.both) return;
   if (mine) { _gw.path = []; _gw.then = null; if (typeof gartEmoteStop === 'function') gartEmoteStop(); if (typeof petLifeEvent === 'function') petLifeEvent('emote-' + (kind === 'dance' || kind === 'whirl' ? 'dance' : 'clap')); }
   const o = { end: kind === 'rps' ? e.slice(4) : '', done: (whole) => { if (!mine) return; const told = !_bo.on; _bo.on = null; if (!whole && !told) _boSend({ c: 'do', e: 'done', to: a === 'me' ? b : a }); if (whole && kind === 'rps') _boScore(o.end, a === 'me', other); } };
-  if (V.both(kind, a, b, o) && mine) { _bo.on = { kind, a, b }; if (_ga.el) _ga.el.hidden = true; }
+  if (V.both(kind, a, b, o) && mine) { _bo.on = { kind, a, b }; }
 }
 /** Rock, paper, scissors: both screens say the same thing, each from its own side. */
 function _boScore(end, first, other) {

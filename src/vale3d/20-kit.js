@@ -104,7 +104,7 @@ mats.wood = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 
 mats.over = mats.solid;   // (what is built over your head: named apart, looks the same)
 mats.actor = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'actor', folk: true, noSnow: true, rim: .55, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;', fColor: 'float v3Ln = 1.; if (vGlow > .01) { v3Ln = distance(cameraPosition, vWp); if (vGlow > .5 && v3Ln < 2.2 && fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))) > smoothstep(1.1, 2.2, v3Ln)) discard; v3Ln = mix(.2, 1., smoothstep(1.2, 6., v3Ln)); }', fLight: 'outgoingLight += diffuseColor.rgb * vGlow * (.25 + 2.6 * uNight) * v3Ln;' });   // (a lit lantern right before the lens is no blinding ball: it dims, and at arm's length it is gone)
 /* a wire or rope overhead: gone well before it can draw a black bar across the picture */
-mats.wire = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wire', noPick: true, vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: 'if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.62, .86, 1. / gl_FragCoord.w / uNearCut)); ' + HOLE_CUT });
+mats.wire = patch(new THREE.MeshLambertMaterial({ vertexColors: true }), { key: 'wire', vDecl: GLOW_V, vBegin: GLOW_B, fDecl: 'varying float vGlow;' + GLSL_HOLE, fColor: 'if (uNearCut > 0.) v3Cut = min(v3Cut, smoothstep(.62, .86, 1. / gl_FragCoord.w / uNearCut)); ' + HOLE_CUT });
 /** A mesh from a kit or a geometry, casting and catching shadows. */
 /** A thin line you can see at any distance (a fishing line): a ribbon that faces you, always about px pixels wide. cord.lay(ax, ay, az, bx, by, bz, sag) hangs it between two points. */
 V.cord = (n, color, px) => {

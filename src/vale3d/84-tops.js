@@ -1,32 +1,23 @@
 /* ============================================================
    TOPS: the upper side of every thing, as a pair of feet knows it.
-   The first time anybody comes near, a thing's own shape is laid
-   on a fine grid seen from above, and the grid keeps how high it
-   stands. From then on a wall, a table, a crate, a boulder or a
+   A fine grid seen from above keeps how high each thing stands,
+   filled in square by square as somebody asks, from the thing's
+   own sorted shape (84a-solid.js). So a wall, a table, a crate, a boulder or a
    roof can be stood on, walked along and jumped from, with nothing
    written down for any of them (94-garden-zz-7tops.js does the
    moving; friends' screens read the same grids).
    ============================================================ */
-const TP = V.tops = { step: .1, none: -1e6, list: [], at: null, made: 0 }, _ta = new THREE.Vector3(), _tb = new THREE.Vector3(), _tc = new THREE.Vector3(), _tpm = new THREE.Matrix4();
+const TP = V.tops = { step: .1, none: -1e6, list: [], at: null, made: 0 };
 /** Not for standing on: ground paint, crossings (they are ground already), boats, anything drawn as light, mist or glass, and whatever turns. */
-const topless = (it) => !it.node || !it.box || it.flat || /^(cross|sea|plant)$/.test(it.kind) || it.box.max.y - it.box.min.y < .28 || (it.box.max.x - it.box.min.x) * (it.box.max.z - it.box.min.z) > 900;
+const topless = (it) => !it.node || !it.box || it.flat || /^(cross|sea|plant)$/.test(it.kind) || it.box.max.y - it.box.min.y < .28;
+/** One thing from above: a fine grid that is filled in only where somebody asks, each square once, from the thing's sorted shape (V.solid, 84a-solid.js). Laying a whole model on it at the first touch took a tenth of a second and more. */
 function topGrid(it) {
-  const b = it.box, q = (it.box.max.x - it.box.min.x) * (it.box.max.z - it.box.min.z) < 9 ? TP.step / 2 : TP.step, x0 = b.min.x - q, z0 = b.min.z - q, nx = Math.ceil((b.max.x - x0) / q) + 2, nz = Math.ceil((b.max.z - z0) / q) + 2, H = new Float32Array(nx * nz).fill(TP.none), spin = new Set(); for (const p of it.parts || []) if (p.spin && p.node) spin.add(p.node);
-  const lay = (a, b2, c) => {
-    const lx = Math.min(a.x, b2.x, c.x), hx = Math.max(a.x, b2.x, c.x), lz = Math.min(a.z, b2.z, c.z), hz = Math.max(a.z, b2.z, c.z), i0 = Math.max(0, Math.floor((lx - x0) / q)), i1 = Math.min(nx - 1, Math.ceil((hx - x0) / q)), j0 = Math.max(0, Math.floor((lz - z0) / q)), j1 = Math.min(nz - 1, Math.ceil((hz - z0) / q)), D = (b2.z - c.z) * (a.x - c.x) + (c.x - b2.x) * (a.z - c.z);
-    for (const p of [a, b2, c]) { const k = Math.round((p.z - z0) / q) * nx + Math.round((p.x - x0) / q); if (p.y > H[k]) H[k] = p.y; } if (Math.abs(D) < 1e-7) return;
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = x0 + i * q, z = z0 + j * q, u = ((b2.z - c.z) * (x - c.x) + (c.x - b2.x) * (z - c.z)) / D, v = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / D; if (u < -.001 || v < -.001 || u + v > 1.001) continue; const y = u * a.y + v * b2.y + (1 - u - v) * c.y, k = j * nx + i; if (y > H[k]) H[k] = y; }
-  };
-  const walk = (o) => {
-    if (spin.has(o) || o.userData.noTop) return; if (o.isMesh && o.geometry && o.visible) {
-      const m = Array.isArray(o.material) ? o.material[0] : o.material, g = o.geometry, P = g.getAttribute('position'), I = g.index; if (P && !m.isShaderMaterial && !(m.transparent && m.opacity < .9) && m !== mats.water3 && m !== mats.falls && !(m.alphaTest > .2)) {
-        const n = I ? I.count : P.count, put = (M) => { for (let k = 0; k + 2 < n; k += 3) { _ta.fromBufferAttribute(P, I ? I.getX(k) : k).applyMatrix4(M); _tb.fromBufferAttribute(P, I ? I.getX(k + 1) : k + 1).applyMatrix4(M); _tc.fromBufferAttribute(P, I ? I.getX(k + 2) : k + 2).applyMatrix4(M); lay(_ta, _tb, _tc); } };
-        if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, _tpm); put(_tpm.premultiply(o.matrixWorld)); } else put(o.matrixWorld);
-      }
-    }
-    for (const c of o.children) walk(c);
-  };
-  it.node.updateWorldMatrix(true, true); walk(it.node); TP.made++; return { x0, z0, nx, nz, H, q };   // (q: benches, crates and chairs twice as fine: one sits on them anywhere, 94-garden-zz-7rest.js)
+  const b = it.box, A = (b.max.x - b.min.x) * (b.max.z - b.min.z), q = A < 9 ? TP.step / 2 : TP.step, x0 = b.min.x - q, z0 = b.min.z - q, nx = Math.ceil((b.max.x - x0) / q) + 2, nz = Math.ceil((b.max.z - z0) / q) + 2; TP.made++; return { x0, z0, nx, nz, q, H: A > 900 ? null : new Float32Array(nx * nz).fill(NaN), sig: it.sig, node: it.node };   // (q: benches, crates and chairs twice as fine: one sits on them anywhere, 94-garden-zz-7rest.js)
+}
+/** How high one thing stands at (x, z); TP.none beside it, or while it is not sorted yet. */
+function topCell(it, x, z) {
+  let G = it.top; if (!G || G.sig !== it.sig || G.node !== it.node) G = it.top = topGrid(it); const i = Math.round((x - G.x0) / G.q), j = Math.round((z - G.z0) / G.q); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) return TP.none;
+  const k = j * G.nx + i; let v = G.H ? G.H[k] : NaN; if (v !== v) { v = V.solid.over(it, G.x0 + i * G.q, G.z0 + j * G.q, TP.none); if (v == null) return TP.none; if (G.H) G.H[k] = v; } return v;
 }
 /** The things about here, looked up again every few steps. */
 function topsBy(x, z) {
@@ -35,7 +26,7 @@ function topsBy(x, z) {
 }
 /** How high the highest thing stands at (x, y) in cells; null where there is only ground. */
 V.topOf = (x, y, feet) => {
-  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const key = it.sig + '|' + it.node.uuid, G = it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)), i = Math.round((x - G.x0) / G.q), j = Math.round((z - G.z0) / G.q); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h) h = v; }
+  const z = y * ZS; let h = TP.none; for (const it of topsBy(x, z)) { const b = it.box; if (feet && V.soft(it)) continue; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const v = topCell(it, x, z); if (v > h) h = v; }
   return h > TP.none ? h : null;
 };
 /** Over 0: something hides you and the window over you is wanted (92-cam-seen.js finds out). */

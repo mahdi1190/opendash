@@ -2,7 +2,7 @@
    AFTER DARK, with friends (FUN-ROADMAP Phase 8): stargazing halves with Wick's star myths, and lantern float night.
 
    STARGAZING. The ways in are kinds and terrain: lying down at night on any open ground (a note offers the patterns), any telescope at
-   night (E: "Look at the stars"), and the rug. All open the sky you can learn (94-garden-wonder-6sky.js), which this file grows from the
+   night ("Look at the stars"), and the rug. All open the sky you can learn (94-garden-wonder-6sky.js), which this file grows from the
    outside (its functions are wrapped, nothing in it is edited):
      - Wick's myth (AD_MYTHS) is told at the foot of the sky once a pattern is joined, alone or together, with his picture.
      - halves: two or more people in one garden with the sky open on the same pattern (nt|sky) share its stars out by slot order (star i is
@@ -102,9 +102,9 @@ if (typeof _wdSkyClose === 'function') {
     return out;
   };
 }
-/* The sky view lies over the whole world, but the world did not count it as a panel: the E prompt of whatever stood near ("Pick up the
-   feather") showed in the middle of the stars, and E or Space did that thing behind the sky (Space on the myth's "Go on" picked up the
-   feather instead). While it is open the world is covered: no prompt, and E, Space and Enter are the sky's own. */
+/* The sky view lies over the whole world, but the world did not count it as a panel: the row of whatever stood near ("Pick up the
+   feather") showed in the middle of the stars, and a click or Space did that thing behind the sky (Space on the myth's "Go on" picked up the
+   feather instead). While it is open the world is covered: nothing lit, and clicks, Space and Enter are the sky's own. */
 if (typeof gardenWorldCovered === 'function') {
   const _adgCovered0 = gardenWorldCovered;
   gardenWorldCovered = function () {   // eslint-disable-line no-func-assign
@@ -300,7 +300,7 @@ function _adgLieDown(cur) {
     try { gardenToast('The stars are out. Look for the patterns?', { icon: 'star', timeout: 10000, action: { label: 'Look for patterns', run: () => gardenWonderLookUp() } }); } catch (e) { /* no stage */ }
   }, 2400);
 }
-/** Telescopes, by kind: at night E offers the stars instead of the far hills (rows of the kit's E prompt, no sprite of their own). */
+/** Telescopes, by kind: at night a click offers the stars instead of the far hills (rows of the kit, no sprite of their own). */
 function _adgScopes(m, N) {
   const want = new Set();
   if (N.tod === 'night') for (const t of gardenAffordThings()) {

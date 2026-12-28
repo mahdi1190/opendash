@@ -10,6 +10,38 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.1] - 2026-12-28
+
+Works on top of 4.2.0: its clicking, climbing, sliding, building and walls are as they were.
+
+### Changed
+- **The tram is a floor that moves.** Walk on, walk about, jump, sit, get up and step off whenever you like, also while it goes. It is more than twice as quick round its line, stops briefly, and townspeople keep out of its way.
+
+### Fixed
+- **The tram runs smoothly.** It no longer jumps, runs backwards or snaps round corners, it follows the road and the bridges, and it is in the same place for both of you.
+- **A jump you steer.** Space takes you up at once, and you can turn in the air and come down on whatever is under you. You dive only when you run at open water; otherwise you jump in.
+- **Escape or walking off ends what you are doing,** a talk, or something you are still on your way to. Your body moves on to seats and swings instead of jumping there.
+- When two of you take the same thing, one gets it and the other is told who has it.
+- **Softer swaps:** houses, street things and ground melt from their far form into their near one.
+- **Lighter to run:** the painted garden no longer works underneath the 3D one, the map is looked over a little at a time, and Auto quality only steps down when the graphics card is the slow part.
+- A closed garden is let go of. Each visit used to keep 150 to 200 MB, and could leave invisible obstacles behind.
+
+## [4.2.0] - 2026-12-28
+
+### Added
+- **Climb anything.** Walk into a wall, a tree, a cliff or a tower and keep going: you take hold and climb, round corners too. A small ring beside you is your stamina. Space leaps, Ctrl lets go.
+- **Slide and crouch.** Ctrl (or C) while you sprint is a slide, and downhill it keeps going. A tap of it standing or walking is a crouch.
+- **One build mode (B).** A grid on the ground, the thing you hold seen through, and an outline of exactly where it will go: green where it fits, red with the reason where it does not. The same indoors.
+
+### Changed
+- **Click things to use them.** What you can use from where you stand has a faint outline, and the one under the pointer a clear one with a word or two. Right click lists the rest. E and click-to-walk are gone; WASD is as it was.
+- **A new, quieter interface:** a small tool bar, one tidy menu, a new bag and help sheet, and it fades while you walk.
+- **Sledging is sliding now.** The daily flag runs are still there: just slide through.
+
+### Fixed
+- **Walls are where you see them.** Your feet go by the real shapes of houses, stalls, steps and trees, not by boxes round them.
+- **Far less freezing when you go up on something high.**
+
 ## [4.1.1] - 2026-12-28
 
 ### Fixed

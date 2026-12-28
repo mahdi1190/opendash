@@ -18,7 +18,8 @@ import { asciiJs } from '../../lib/ascii-js.mjs';
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
 const OPENING = /^85/, SHARED = /^(00|05|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
-const HELPER = /^(00-core|09-work|10-land|10b-water|12-street|20-kit|30-nature|31-flora|32-cliff|32-rock)\.js$/;
+const ONCE = '00-a-three.js';   // what three.js itself learns: once for the page, outside the garden's function (inside, three.js would keep the first garden alive)
+const HELPER = /^(00-a-three|00-core|09-work|10-land|10b-water|12-street|20-kit|30-nature|31-flora|32-cliff|32-rock)\.js$/;
 const kept = {};
 
 async function script(name, wants, wrap) {
@@ -26,14 +27,15 @@ async function script(name, wants, wrap) {
   const key = (await Promise.all(files.map(async f => { const s = await stat(f); return s.size + ':' + s.mtimeMs; }))).join('|');
   if (kept[name] && kept[name].key === key) return kept[name];
   const [three, ...parts] = await Promise.all(files.map(f => readFile(f, 'utf8')));
-  const body = asciiJs(wrap(three, parts.join('\n')));
+  const at = files.slice(1).findIndex(f => f.endsWith(ONCE)), once = at < 0 ? '' : parts.splice(at, 1)[0];
+  const body = asciiJs(wrap(three, parts.join('\n'), once));
   const hash = createHash('sha256').update(body).digest('hex').slice(0, 24);
   return (kept[name] = { key, body: name === 'garden' ? `${body}window.Vale3DTag='${hash}';\n` : body, tag: `"${hash}"` });   // (the tag: pictures made with this code are kept under it, src/vale3d/57f-found-4build.js)
 }
-export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src) => `${three}\n;window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
-export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
+export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src, once) => `${three}\n;(function(){'use strict';\n${once}\n})();window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
+export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src, once) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${once}\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
 
-export const helpers3dScript = () => script('helpers', f => HELPER.test(f), (three, src) => `self.window=self;self.document={createElement:()=>new OffscreenCanvas(1,1)};\n${three}\n;(function(){'use strict';\n${src}\nonmessage=(e)=>{const m=e.data;Object.assign(self,m.world||{});V.job(m,(q,t)=>postMessage(q,t||[])).catch(x=>postMessage({failed:m.job,why:String(x&&x.message||x)}));};})();\n`);
+export const helpers3dScript = () => script('helpers', f => HELPER.test(f), (three, src, once) => `self.window=self;self.document={createElement:()=>new OffscreenCanvas(1,1)};\n${three}\n;(function(){'use strict';\n${once}\n${src}\nonmessage=(e)=>{const m=e.data;Object.assign(self,m.world||{});V.job(m,(q,t)=>postMessage(q,t||[])).catch(x=>postMessage({failed:m.job,why:String(x&&x.message||x)}));};})();\n`);
 
 /** The baked land of the vale (heights, shores, paths), as the map maker wrote it: unpacked by V.unpackLand (src/vale3d/10-land.js). */
 const LAND = join(ROOT, 'assets', 'garden', 'island-v7-fields.bin'); let land = { key: '', body: null, tag: '' };

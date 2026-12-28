@@ -53,20 +53,16 @@ const GB2_TABS = [
   Object.freeze({ id: 'food', name: 'Food', icon: 'apple' }),
 ];
 const GB2_TOOLS = Object.freeze([
-  Object.freeze({ id: 'hands', name: 'Hands', page: 'hand', says: 'Pick, open, talk, and do whatever a thing needs. Hold E to pull weeds or pick along a row' }),
+  Object.freeze({ id: 'hands', name: 'Hands', page: 'hand', says: 'Pick, open, talk, and do whatever a thing needs. Click a thing, or hold and drag along a row to weed or pick it' }),
   // the field work (94-garden-grow-f2hands.js)
-  Object.freeze({ id: 'till', name: 'Hoe', page: 'hand', says: 'E turns the ground into soil. Hold it and walk, or drag a row with the mouse' }),
-  Object.freeze({ id: 'seeds', name: 'Seed pouch', page: 'hand', says: 'E sows, hold it and walk for a row. R chooses the seed' }),
-  Object.freeze({ id: 'can', name: 'Watering can', page: 'water', says: 'E waters three across. Hold it and walk along the row' }),
-  Object.freeze({ id: 'shears', name: 'Shears', page: 'trim', says: 'E cuts what is ripe, three across, or trims what has grown wild' }),
-  Object.freeze({ id: 'spade', name: 'Spade', page: 'dig', says: 'Dig for old things, or lift a plant. R: the mending table' }),
-  Object.freeze({ id: 'rod', name: 'Fishing rod', page: 'hand', says: 'Face the water and press E, or click the water, to cast' }),
-  Object.freeze({ id: 'net', name: 'Bug net', page: 'hand', says: 'Hold Z to creep up on a bug, then press E. An amber ring: it has noticed you, so stand still' }),
+  Object.freeze({ id: 'till', name: 'Hoe', page: 'hand', says: 'Click the ground to turn it into soil. Hold and drag, or hold and walk, for a row' }),
+  Object.freeze({ id: 'seeds', name: 'Seed pouch', page: 'hand', says: 'Click soil to sow it. Hold and drag for a row. R chooses the seed' }),
+  Object.freeze({ id: 'can', name: 'Watering can', page: 'water', says: 'Click a bed to water it, three across. Hold and drag along the row' }),
+  Object.freeze({ id: 'shears', name: 'Shears', page: 'trim', says: 'Click what is ripe to cut it, three across, or trim what has grown wild' }),
+  Object.freeze({ id: 'spade', name: 'Spade', page: 'dig', says: 'Hold on the ground to dig for old things, or lift a plant. R: the mending table' }),
+  Object.freeze({ id: 'rod', name: 'Fishing rod', page: 'hand', says: 'Click the water to cast' }),
+  Object.freeze({ id: 'net', name: 'Bug net', page: 'hand', says: 'Tap Ctrl or C to crouch, creep up on a bug, then click it. An amber ring: it has noticed you, so stand still' }),
   Object.freeze({ id: 'basket', name: 'Basket', page: 'hand', says: 'What you pick goes into it. Hand it to a friend, tip it out on a stall, or set it down' }),
-  // building in the game (94-garden-zz-8build2-land.js): what the garden designer did, now done where you stand
-  Object.freeze({ id: 'paths', name: 'Path kit', page: 'hand', says: 'Stand on a path, a plaza or by a door and press E, walk, then press E again. R changes the stones' }),
-  Object.freeze({ id: 'hoe', name: 'Ground kit', page: 'hand', says: 'Press E, walk over the ground to make a bed or lay moss, sand or bark, then press E again. R changes what you lay' }),
-  Object.freeze({ id: 'stakes', name: 'Moving stakes', page: 'hand', says: 'Face a bench, a lamp, a stall or a shop and press E to move it' }),
 ]);
 const GB2_SIZE = Object.freeze({ base: 20, max: 40, more: Object.freeze([Object.freeze(['tool:satchel', 30]), Object.freeze(['tool:big-bag', 40])]) });
 const GB2_FIRST = Object.freeze({ lead: Object.freeze(['decor:storage-chest', 'fertiliser']), kinds: Object.freeze([Object.freeze(['seed', 6]), Object.freeze(['decor', 5]), Object.freeze(['catch', 4])]) });
