@@ -51,11 +51,12 @@ function _tahGuestIn(ev) {
 }
 /** Everything as it stands, for somebody who has just come in: what is remembered, and who is being talked to. */
 function _tahTellAll(fid) {
+  if (typeof gardenSceneTell === 'function') gardenSceneTell(fid);
   const rows = _tahKeepAll(), send = (b) => _glhSend(fid, 'tg', b), ops = [{ o: 'fresh' }]; let L = [], n = 0; const cut = () => { if (L.length) ops.push({ o: 'rows', t: JSON.stringify(L) }); L = []; n = 0; };
   for (const q of rows) { const l = JSON.stringify(q).length + 1; if (n + l > 2900 || L.length >= 90) cut(); L.push(q); n += l; } cut(); ops.push({ o: 'ready' }); _tahBody(ops, send); setTimeout(() => { if (_tah.X) _tahAgain(fid); for (const f of _tah.F.values()) if (f.raw) _tahSay(Object.assign({}, f.raw, { w: f.w }), { to: fid, dark: f.d }); }, 300);
 }
 function _tahIn(c, w, fid) {
-  if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
+  if (c.o === 'shot') { if (_tah.role === 'guest' && typeof gardenSceneShotIn === 'function') gardenSceneShotIn(c); } else if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
   else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay(Object.assign({ o: 'took', b: X.id, n: c.n, x: c.x }, _tah.role === 'own' ? { w } : { d: 1 })); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
   else if (c.o === 'took') { const f = _tah.F.get(c.b); if (f && f.v.c.length > 1) f.by = [c.n, (w === _tahMyW() ? 'You' : _tahName(w)) + ': ' + (f.v.c[c.x] || '')]; } else if (c.o === 'keep') _tahKeepIn(c.v, w, fid);
 }

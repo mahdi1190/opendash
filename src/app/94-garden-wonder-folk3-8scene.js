@@ -134,8 +134,8 @@ function _vscResolve(sc, o) {
 }
 /* ---------- the shot ---------- */
 /** A view framing these names (each a figure's box or a thing's drawn box), at about the zoom you had, the talk card's strip kept clear. */
-function _vscShot(R, names) {
-  const W = GARDEN_WORLD; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+function _vscBox(R, names) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (p, fig) => { if (!p || !Number.isFinite(p.x)) return; const hw = fig ? 0.75 : Math.max(0.8, (p.w || 1) / 2 + 0.3), up = fig ? 2.0 : Math.max(1.6, (p.h || 1.6) + 0.3); x0 = Math.min(x0, p.x - hw); x1 = Math.max(x1, p.x + hw); y0 = Math.min(y0, p.y - up); y1 = Math.max(y1, p.y + 0.6); };
   for (const n of names) {
     const p = R.names.get(n); if (!p) continue;
@@ -143,7 +143,10 @@ function _vscShot(R, names) {
     if (p.id) { const V = _vscV(p.id); if (V && V.x != null) { const D = V.drive; add({ x: V.x, y: V.y }, true); if (D && D.to) add(D.to, true); continue; } }
     add(p, !!p.fig);
   }
-  if (!Number.isFinite(x0)) return null;
+  return Number.isFinite(x0) ? { x0, y0, x1, y1 } : null;
+}
+function _vscShot(R, names) {
+  const W = GARDEN_WORLD, B = _vscBox(R, names); if (!B) return null; const { x0, y0, x1, y1 } = B;
   const base = R.baseH, ar = R.ar || 1.6, padX = 0.16, padTop = 0.1, padBot = 0.4;   // (the bottom two fifths hold the talk card and the bar)
   let h = Math.max(base * 0.82, ((y1 - y0) * W.cellH) / (1 - padTop - padBot), ((x1 - x0) * W.cellW) / (ar * (1 - padX * 2)));
   h = Math.min(Math.max(h, base), base * 1.45);   // (about the zoom you had: never closer, a little wider at most, so the painted ground is ready where the shot goes)
@@ -160,7 +163,20 @@ function _vscCamTo(names, secs) {
   const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
   const cur = _vsc.cam && _vsc.cam.now ? _vsc.cam.now : (typeof _gw !== 'undefined' && _gw.cam && _gw.cam.init ? { x: _gw.cam.x, y: _gw.cam.y, w: _gw.cam.w, h: _gw.cam.h } : v);
   _vsc.cam = { from: Object.assign({}, cur), to: v, t0: performance.now(), dur: motion ? Math.max(0.05, (secs || 1.2)) * 1000 : 1, now: Object.assign({}, cur), names: names.slice() };
+  _vscSolid(S, names, secs);
 }
+/* THE SHOT IN 3D (4.1). Whoever leads the moment works it out once (src/vale3d/79-zmoment.js: who is in it, from the side nothing stands in the way of) and tells it, so
+   both screens show the very same picture: {o:'shot', n: how many so far, x, y: what it looks at, t: [height, turn, tilt, how far, seconds, all in hundredths]}. */
+function _vscSolid(S, names, secs) {
+  const V3 = window.Vale3D; if (!V3 || !V3.moment || !V3.playing || S !== _vsc.S) return; const B = _vscBox(S.R, names); if (!B) return;
+  const t = V3.moment(B, Math.max(.05, secs || 1.2)); if (!t) return; S.boxAt = B; S.shotAt = performance.now(); S.shotN = (S.shotN || 0) + 1; S.shot = { o: 'shot', b: 'shot', n: S.shotN, x: Math.round(t[0] * 10), y: Math.round(t[1] * 10), t: JSON.stringify(t.slice(2).map(q => Math.round(q * 100))) }; _vscTellShot(S);
+}
+function _vscTellShot(S, to) { if (S.shot && typeof _tahSay === 'function' && typeof _tah !== 'undefined' && _tah.role === 'own') _tahSay(S.shot, to ? { to } : {}); }
+/** (a friend's page) The picture the one who leads it has. */
+function gardenSceneShotIn(c) { const V3 = window.Vale3D; _vsc.told = { c, at: performance.now() }; if (_vsc.G && V3 && V3.momentSet) { _vsc.G.shot = c; V3.momentSet([c.x / 10, c.y / 10].concat(c.v.map(q => q / 100))); } }
+/** Somebody has just come in: the moment that is on, for them too. */
+function gardenSceneTell(fid) { const S = _vsc.S; if (!S) return; _vscSend('play', S); setTimeout(() => { if (_vsc.S === S) _vscTellShot(S, fid); }, 400); }
+function _vscSolidEnd() { const V3 = window.Vale3D; if (V3 && V3.momentEnd) V3.momentEnd(); }
 /** The native camera asks this first (hook in cameraTarget): the moment's shot, eased, kept inside the world. */
 function gardenSceneCam(ar, wpx, hpx) {
   const S = _vsc.S || _vsc.G, C = _vsc.cam; if (!S || !C) return null;
@@ -320,6 +336,8 @@ function _vscFrame() {
   if (performance.now() - S.t0 > 150000) { _vscEnd(S, true); return; }
   if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true;
   if (!st) return;
+  // (somebody in the picture walks: it goes with them, now and then, a long soft move)
+  if (S.follow && S.boxAt && _vsc.cam && performance.now() - S.shotAt > 1100) { const B = _vscBox(S.R, _vsc.cam.names), A = S.boxAt; if (B && Math.abs(B.x0 + B.x1 - A.x0 - A.x1) + Math.abs(B.y0 + B.y1 - A.y0 - A.y1) + Math.abs(B.x1 - B.x0 - A.x1 + A.x0) > 1.4) _vscSolid(S, _vsc.cam.names, 1.3); }
   if (st.walk) { const id = S.R.actors.get(st.walk), D = id && typeof gardenFolkDriven === 'function' ? gardenFolkDriven(id) : null; if (S.arrived || !D || D.failed || secs > 10) { if (D && !S.arrived && secs > 10) { const V = _vscV(id), to = S.R.marks.get(st.to); if (V && to && !Array.isArray(to)) { V.x = to.x; V.y = to.y; } } _vscNext(S); } return; }   // (still short of the mark after ten seconds: they are there, off the shot)
   if (st.gather) {
     const all = S.R.crowd.every(c => c.in || !gardenFolkDriven(c.id) || gardenFolkDriven(c.id).failed);
@@ -335,7 +353,7 @@ function _vscFrame() {
 /** The end (watched or skipped: the same world): actors back to their day, the last card (the beat's gift or choices, if any). */
 function _vscEnd(S, skipped) {
   if (!S || _vsc.S !== S) return;
-  _vsc.S = null; _vsc.cam = null;
+  _vsc.S = null; _vsc.cam = null; _vscSolidEnd();
   if (skipped) { try { const T = _wd.talk; if (T) { T.o.onClose = null; wdTalkClose(true); } } catch (e) { /* none */ } }
   gardenFolkRelease('*', 'scene');
   const box = typeof _ghBox === 'function' ? _ghBox() : null;
@@ -362,11 +380,12 @@ function gardenSceneGuestEvent(ev) {
   if (ev.e !== 'play' || _vsc.G || _vsc.S) return;
   const sc = VALE_SCENES[ev.i] || (typeof P3_SCENES !== 'undefined' && P3_SCENES[ev.i]); if (!sc || !sc.public && !tahLinked() || typeof _gw === 'undefined' || !_gw.on) return;   // (p3folk; 4.1: every moment is for whoever is there, its words come with the talk: 94-garden-zz-together-1core.js)
   const stage = { x: ev.x + 0.5, y: ev.y + 0.5 };
-  if (Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > 24) return;   // (too far off to see it: nothing to play)
+  if (Math.hypot(_gw.px - stage.x, _gw.py - stage.y) > (tahLinked() && window.Vale3D && Vale3D.momentSet && Vale3D.playing ? 60 : 24)) return;   // (too far off to see it: nothing to play. In 3D the picture goes there)
   const R = { sc, names: new Map([['stage', { x: stage.x, y: stage.y, w: 6, h: 2.6 }], ['you', { x: _gw.px, y: _gw.py, fig: 1 }]]), marks: new Map(), actors: new Map(), crowd: [], stage, baseH: (_gw.cam && _gw.cam.h) || 420, ar: 1.6 };
   const G = _vsc.G = { id: ev.i, sc, R, t0: performance.now() - (Number(ev.tt) || 0) * 1000, k: -1, lines: (sc.lines || []).slice(), nextT: 0 };
   _vscKeys(); _vscUi(true, sc.name); _vscCamTo(['stage', 'you'], 1.4);
   G.nextT = performance.now() + 2600;
+  if (_vsc.told && performance.now() - _vsc.told.at < 1500) gardenSceneShotIn(_vsc.told.c);   // (its picture came a moment before it did)
 }
 function _vscGuestFrame() {
   const G = _vsc.G; if (!G) return;
@@ -379,7 +398,7 @@ function _vscGuestFrame() {
   G.nextT = performance.now() + 5200;
   try { wdTalk({ name: G.sc.name, art: '', lines: [G.lines[G.k]], actions: [], at: null, bye: 'Go on', onClose: () => { if (_vsc.G === G) G.nextT = performance.now() + 600; } }); } catch (e) { /* fine */ }
 }
-function _vscGuestEnd() { const G = _vsc.G; if (!G) return; _vsc.G = null; _vsc.cam = null; try { if (_wd.talk) { _wd.talk.o.onClose = null; wdTalkClose(true); } } catch (e) { /* none */ } _vscUi(false); if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true; }
+function _vscGuestEnd() { const G = _vsc.G; if (!G) return; _vsc.G = null; _vsc.cam = null; _vscSolidEnd(); try { if (_wd.talk) { _wd.talk.o.onClose = null; wdTalkClose(true); } } catch (e) { /* none */ } _vscUi(false); if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true; }
 /* ---------- the Journal: moments you have seen, to watch again ---------- */
 function gardenMomentsBox(el, m) {
   try {
