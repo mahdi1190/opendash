@@ -102,7 +102,7 @@ function playTell(k, a) { a = a.map(n => Math.max(-32768, Math.min(32767, Math.r
 /* ---------- every frame (from the 3D page) ---------- */
 function playFrame(dt) {
   const P = _vnh.pick; if (P && P.out && _plD(_gw.px, _gw.py, P.out[0], P.out[1]) > 3) { _vnh.pick = null; vnHud(); }
-  const R = playRound(); if (R) { const I = _vn.impl[R.g], t0 = _plTownOf(R), T = t0 && I.mid ? I.mid(R, t0) : t0; if (T && I.stay !== false) { const d = _plD(_gw.px, _gw.py, T.x, T.y); if (d > PLAY.far && d < PLAY.far + 6) { const k = PLAY.far / d; _gw.px = T.x + (_gw.px - T.x) * k; _gw.py = T.y + (_gw.py - T.y) * k; _gw.gq = null; } } if (I.out) I.out(R, vnMe(R), dt); }
+  const R = playRound(); if (R) { const I = _vn.impl[R.g], t0 = _plTownOf(R), T = t0 && I.mid ? I.mid(R, t0) : t0; if (T && I.stay !== false) { const d = _plD(_gw.px, _gw.py, T.x, T.y); if (d > PLAY.far) { vnLeave(R.i); gardenToast('You walked out of the game. The others play on, and you can come back in.', { icon: 'log-out' }); return; } } if (I.out) I.out(R, vnMe(R), dt); }
   for (const f of _play.each || []) f(dt);
 }
 /* Set-out work (where the stalls, the lamps and the crane stand) is written as generators, so it can be done a little every frame while somebody walks towards a town. Asked for early, it is finished on the spot: the answer is the same. */

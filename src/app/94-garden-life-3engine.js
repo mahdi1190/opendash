@@ -335,7 +335,6 @@ function _glRelease(c, W) { if (!c.slot) return; const n = (W.taken.get(c.slot) 
 function _glSurfaceOf(o, W) {
   const G = GARDEN_WORLD, fallback = { x: o.top.x, y: o.top.y, lift: o.top.lift, obj: o };
   if (window.GardenNative && GardenNative.active()) return fallback;   // native surfaces use canonical collision and perch metadata
-  if (window.GardenPhaser && GardenPhaser.active()) return fallback;   // retained object metadata is authoritative while the SVG is a logical display list
   let node = null; try { node = o.node && o.node(); } catch (e) { node = null; }
   if (!node || !node.getBBox) return fallback;
   try {
