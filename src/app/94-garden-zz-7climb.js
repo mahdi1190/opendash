@@ -125,7 +125,7 @@ function _clDrop(C, jump) {
     if (_ghtWet(X, Y) && !_ghtDeck6(X, Y) && !_gwFree(X, Y)) { if (_ghtSwimFree(X, Y)) { to = ['dive', X, Y]; break; } continue; } if (G <= g + .1 && _gwFree(X, Y) && _lpRoom(X, Y)) { to = ['off', X, Y, G]; break; }
   }
   if (!to) { const f = gardenNearestAway(h[0] + nx * .4, y + nz * .5, 3) || _gwNearestFreePt(h[0] + nx * .4, y + nz * .5, 6) || C.from; to = ['off', f.x, f.y, _lpH(f.x, f.y, 0)]; } const [kind, X, Y, hh] = to, R = _lp.r = _lpRide(kind, { x: h[0], y }, { x: X, y: Y }, 0, 0, false); R.g0 = g; if (R.lip != null) _lpAir(R); if (hh != null) R.g1 = hh; const fall = Math.max(0, g - R.g1); R.T = (jump ? .42 : .3) + Math.sqrt(fall) * .27; R.after = { from: C.from }; R.slip = !jump && fall > 2.4; R.yaw = jump ? Math.atan2(nx, nz) : Math.atan2(-nx, -nz); if (jump) { if (typeof _gaFace === 'function') _gaFace(Math.atan2(nz / .8 * GARDEN_WORLD.cellH, nx * GARDEN_WORLD.cellW) * 180 / Math.PI); }
-  try { gardenSfx('hop'); gardenLiveFx('mv', kind, { x: Math.floor(h[0]), y: Math.floor(y), pc: [Math.round(X * 10), Math.round(Y * 10), 0] }); } catch (e) { /* alone */ }
+  try { gardenSfx('hop'); gardenLiveFx('mv', kind, { x: Math.floor(h[0]), y: Math.floor(y), pc: [Math.round(X * 10), Math.round(Y * 10), 0], ...(kind === 'dive' ? {} : _lpTell(R.g1)) }); } catch (e) { /* alone */ }
 }
 /** Space on the wall. */
 function gardenClimbSpace(ev) {
@@ -160,7 +160,7 @@ function gardenClimbFrame(dt) {
     const o = CLIMB.off + C.more, kh = 1 - Math.exp(-dt * (C.t < .3 ? 12 : 22)); for (let i = 0; i < 3; i++) C.h[i] += (C.p[i] + NN[i] * o - C.h[i]) * kh; if (C.go < 0 && C.t > .25 && _clFoot(C)) return; C.stuck = up && !moved ? (C.stuck || 0) + dt : 0; if (C.stuck > .25) { C.stuck = 0; if (_clSeek(C, up) || up > 0) return; if (_clFoot(C)) return; if (C.h[1] - .5 - _lpH(C.h[0], C.h[2] / .8, 0) < .5) { _clDrop(C, false); return; } }
   }
   { const n = C.over || C.down ? C.n : C.N, [r, u] = _clAxes(n, C.r); W.holds(C.H, { h: C.h, n, l: [-r[0], -r[1], -r[2]], u, v, off: CLIMB.off + (C.more || 0), edge }, dt); C.lean = Math.max(-.45, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, n[1]))))); R.yaw = Math.atan2(-n[0], -n[2]); }
-  _gw.px = C.h[0]; _gw.py = C.h[2] / .8; if (Math.abs(C.n[0]) > .3) _gw.face = C.n[0] < 0 ? 1 : -1; if (V.camWhole && C.it) V.camWhole(C.it.lot ? C.it.lot.id : C.it.key, .5); _clCam(C, V); if ((C.say -= dt) <= 0) _clTell(C);
+  _gw.px = C.h[0]; _gw.py = C.h[2] / .8; if (Math.abs(C.n[0]) > .3) _gw.face = C.n[0] < 0 ? 1 : -1; if (V.camWhole && C.it) V.camWhole(C.it.lot ? C.it.lot.id : C.it.key, .5); _clCam(C, V); { const m = C.toldN || (C.toldN = C.N.slice()); if (C.t - (C.told || 0) > .14 && (m[0] * C.N[0] + m[1] * C.N[1] + m[2] * C.N[2] < .82 || !!C.swing !== !!C.toldS)) C.say = 0; } if ((C.say -= dt) <= 0) { C.toldN = C.N.slice(); C.toldS = !!C.swing; _clTell(C); }   /* (round a corner, or swung to the next hold: told at once, so nobody sees you cut through it) */
 }
 /** The picture comes round behind you when it would look through the wall, and never against your own hand. */
 function _clCam(C, V) { const c = V.stage.cam; if (!V.camTurn || C.t < .15 || V.t - (c.turned || -9) < 1.4 || typeof _gcam !== 'undefined' && _gcam.drag) return; const d = Math.atan2(C.N[0], C.N[2]) - c.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.hypot(C.N[0], C.N[2]) < .35 || Math.abs(a) < 1.1) return; V.camTurn(a - Math.sign(a) * .6, 0); if (V.camGentle) V.camGentle(1.3); }
@@ -170,7 +170,7 @@ function _clBody(C, yaw) { const o = C.over && C.over.k != null, d = C.down && C
 /** Told in short straight pieces (the last number 1 says so); S: where it ends. An older app shows somebody at the foot of it, and then the whole way up. */
 function _clTell(C, S, foot) {
   const h = C.h, q = CLIMB.say * .9, x = S ? S.x : h[0], y = S ? S.y : h[2] / .8; C.say = C.go || C.side || C.leap ? CLIMB.say : 1.2; if (!S && C.told && !(C.go || C.side || C.leap || C.over) && C.still && C.t - C.told < 5) return; C.still = !(C.go || C.side || C.leap); C.told = C.t; void q;
-  try { gardenLiveFx('mv', S ? S.kind === 'top' ? 'up' : foot ? 'off' : 'mantle' : 'climb', { x: Math.floor(h[0]), y: Math.floor(h[2] / .8), pc: [Math.round(x * 10), Math.round(y * 10), S ? 0 : 1], n: Math.max(0, Math.min(999, Math.round(S ? 80 : (h[1] - .5) * 20))) }); } catch (e) { /* alone */ }
+  try { gardenLiveFx('mv', S ? S.kind === 'top' ? 'up' : foot ? 'off' : 'mantle' : 'climb', { x: Math.floor(h[0]), y: Math.floor(h[2] / .8), pc: [Math.round(x * 10), Math.round(y * 10), S ? 0 : 1], ...(S ? _lpTell(S.h) : _lpHigh(h[1] - .5)) }); } catch (e) { /* alone */ }
 }
 /** A friend on a wall: the holds are found on this screen's own wall. */
 function gardenClimbSeen(F, dt) {
