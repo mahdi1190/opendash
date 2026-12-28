@@ -127,12 +127,13 @@ C.planOf = (spec) => {
   function uses() {
     const U = P.uses = [], add = (id, k, o) => { if (U.some(u => u.id === id)) return; const p = C.toPx(P, o.X, o.Z); U.push(Object.assign({ id, k, h: 0, x: clamp(Math.round(p.x), 48, 930), y: clamp(Math.round(p.y), 414, 580) }, o)); }, tav = spec.tpl === 'tavern' || !!(T.shop && sh.bar), atWall = (i) => i.side == null && (i.z == null || i.z < BK + .7);
     for (const [n, s] of Object.entries(P.stands)) { const o = { stand: n, X: s.X, Z: s.Z, yaw: s.yaw, h: s.h }; if (/^(sit|easy)/.test(n) && s.pose === 'sit') add(n, tav ? 'drink' : 'sit', o); else if (s.pose === 'lie') add(n, 'lie', o); else if (n === 'window') add(n, 'look', Object.assign(o, { win: P.wins[0] })); else if (n === 'work' && s.pose === 'hammer' && !T.shop) add(n, 'work', o); else if (n === 'work' && s.pose === 'sitwrite') add(n, 'sit', o); }
-    let i;
+    // where a foot can stand before a thing at the back wall: a little to the side if something is in the way, nowhere if all of it is behind something
+    const shut = (x, z) => box.some(b => Math.abs(b[0] - x) < b[2] / 2 + .2 && z > b[1] - b[3] / 2 - .16 && z < b[1] + b[3] / 2 + .1), foot = (x, z, w) => { for (const d of [0, .25, -.25, .5, -.5]) if (Math.abs(d) <= w && !shut(x + d, z)) return x + d; return null; }; let i, fx;
     if (i = I.find(q => q.t === 'ct-range' && atWall(q))) add('pot', 'cook', { stand: 'fire', X: i.x - .1, Z: BK + .98, yaw: Math.PI });
     if (i = I.find(q => /^ct-(hearth|tile)/.test(q.t) && atWall(q))) add('fire', 'warm', { stand: 'fire', X: clamp(i.x + .55, -W / 2 + .4, W / 2 - .4), Z: BK + 1.0, yaw: Math.PI + .45 });
     if ((i = I.find(q => q.t === 'ct-piano')) && I.some(q => q.t === 'ct-stool' && Math.abs(q.x - i.x) < .1 && Math.abs(q.z + .36) < .1)) { const k = U.findIndex(u => u.id === 'work'); if (k >= 0) U.splice(k, 1); add('piano', 'play', { stand: 'work', X: i.x, Z: -.36, yaw: Math.PI, h: .34 }); }
-    if (i = I.find(q => /^ct-(bookcase|cabinet)$/.test(q.t))) add('books', 'read', i.side ? { X: i.side * (W / 2 - .95), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: i.x, Z: BK + .92, yaw: Math.PI });
-    if (i = I.find(q => q.t === 'ct-washstand')) add('basin', 'wash', i.side ? { X: i.side * (W / 2 - .82), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: i.x, Z: BK + .86, yaw: Math.PI });
+    if (i = I.find(q => /^ct-(bookcase|cabinet)$/.test(q.t) && (q.side ? !shut(q.side * (W / 2 - .95), q.z) : foot(q.x, BK + .92, .5) != null))) add('books', 'read', i.side ? { X: i.side * (W / 2 - .95), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: foot(i.x, BK + .92, .5), Z: BK + .92, yaw: Math.PI });
+    if (i = I.find(q => q.t === 'ct-washstand')) if (i.side || (fx = foot(i.x, BK + .86, .25)) != null) add('basin', 'wash', i.side ? { X: i.side * (W / 2 - .82), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: fx, Z: BK + .86, yaw: Math.PI });
   }
   /* ---- what hangs ---- */
   const wallThings = spec.pictures === 0 ? [] : ['ct-picture', 'ct-picture', 'ct-mirror', 'ct-wall-shelf', 'ct-clock-wall', 'ct-map', 'ct-picture', 'ct-sconce', 'sampler', 'certificate']; const used = [];
@@ -153,7 +154,7 @@ C.planOf = (spec) => {
   });
   // a little life on what is left of the tables
   if (!spec.bare) { const bits = ['cup', 'candle', 'books', 'letter', 'vase', 'fruit', 'teapot', 'bottle', 'book', 'photo', 'clock', 'jars', 'inkwell', 'spectacles', 'newspaper']; let n = 0; const tav = spec.tpl === 'tavern' || T.shop && sh.bar, INN = ['cup', 'bottle', 'candle', 'cup', 'two-cups', 'place-set', 'newspaper', 'coins', 'ashtray']; for (const k of ['table', 'mantel', 'chest', 'desk', 'sill', 'dresser', 'bedside', 'bench']) for (const s of SL[k] || []) if (!s.b && n < 16 && R() < (k === 'table' ? .8 : .6)) { if (tav && k === 'table') { const t = pk(INN); if (s.y + sz(t)[2] < H - .1) { take(s); I.push({ t, x: s.x, y: s.y, z: s.z, ry: (s.ry || 0) + rr(-.5, .5), v: Math.floor(R() * 6), o: {} }); n++; } continue; } const t = k === 'sill' ? pk(['geranium', 'jars', 'vase', 'bottle', 'shell']) : k === 'mantel' ? pk(['candle', 'clock', 'photo', 'vase', 'ct-candelabra', 'jars', 'shell']) : pk(bits); if (s.y + sz(t)[2] > H - .1 || I.some(q => q.t === t && !/geranium|jars|book|cup/.test(t))) continue; take(s); I.push({ t, x: s.x, y: s.y, z: s.z, ry: (s.ry || 0) + rr(-.3, .3), v: Math.floor(R() * 6), o: {} }); n++; } }
-  foreground(); uses();
+  foreground(); uses(); if (P.lift == null && (spec.tpl === 'salon' || spec.tpl === 'study')) P.lift = .2;   // (dark papers and dark wood: a little more of the day finds its way in)
   // what you cannot walk through
   for (const b of box) if (!b[4]) { const p = C.toPx(P, b[0], b[1]); P.blocks.push([Math.round(p.x), Math.round(p.y), Math.round(b[2] / 2 * 95 + 16), Math.round(b[3] / 2 * 69 + 9)]); }
   { const cand = []; for (let i = 0; i < 40; i++) cand.push([rr(-W / 2 + 1.3, W / 2 - .7), rr(-.7, .1)]); for (const [x, z] of cand) if (free(x, z, .5, .4, .02)) { stand('idle', x, z, rr(-.6, .6), 'idle'); break; } stand('idle', 0, .1, 0, 'idle'); } stand('door', -W / 2 + .55, C.DOORZ, Math.PI / 2, 'idle');

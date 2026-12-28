@@ -33,6 +33,11 @@ const _ctuOf = (S, id) => id && S && S.P && (S.P.uses || []).find(u => u.id === 
 /** The places in use: by you, by your friends (stands of the plan). */
 function _ctuBusy(R, S, notMe) { const out = new Set(), add = (id) => { const u = _ctuOf(S, id); if (u) out.add(u.stand || u.id); }; if (!notMe) add(S.use); if (typeof _grm !== 'undefined' && _grm.R === R) for (const Q of _grm.m.values()) add(Q.use); return out; }
 function _ctuFree(R, S, u) { return !_ctuBusy(R, S, true).has(u.stand || u.id) && !(S.folk || []).some(f => f.stand === (u.stand || u.id)); }
+/** Within the door's reach (where E means Go out): the use that is nearer to you than the door is, or null. The prompt asks the same (94-garden-vale3d.js). */
+function _ctuByDoor(R, S) {
+  const M = _grm.me, D = GRM.door, dd = M ? Math.hypot(M.x - D.x, M.y - D.y) : 99; if (dd >= 70 || !S || !S.P) return null; let best = null, bd = Math.min(dd, 60);
+  for (const u of S.P.uses || []) { const d = Math.hypot(M.x - u.x, Math.max(0, M.y - Math.max(u.y, 500))); if (d < bd && _ctuFree(R, S, u)) { bd = d; best = u; } } return best;
+}
 /** Your own number among those who play here (the host's is 0). */
 function _ctuSlot() { if (typeof _gll === 'undefined' || _gll.role === 'host') return 0; for (const A of _gll.actors.values()) if (A.me) return A.w; return 0; }
 const _ctuPick = (L, salt) => L[gardenHash(salt + '|' + _gdToday()) % L.length];
@@ -76,6 +81,10 @@ Promise.resolve().then(function cityUses() {
   };
   P0.act = function (R, S, id) { const k = String(id); if (k === 'use:up') return _ctuEnd(R, S); if (k.startsWith('use:')) return _ctuStart(R, S, k.slice(4)); if (S.use) _ctuEnd(R, S); return act0.call(this, R, S, id); };
   P0.lock = function (R, S) { if (!S.use) return false; const K = _grm.keys; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].some(k => K.has(k)) && performance.now() - S.useAt > 250) { _ctuEnd(R, S); return false; } return true; };
+  // E beside the door is the door's, unless what you are doing (or what you stand at) is nearer: a bed by the door is for lying in, and getting up from it is not going out
+  const key0 = P0.key; P0.key = function (R, S, k) {
+    if (key0 && key0.call(this, R, S, k)) return true; const M = _grm.me; if (!M || k !== 'e' && k !== 'Enter' && k !== ' ') return false; if (S.use) { _ctuEnd(R, S); return true; } const u = _ctuByDoor(R, S); if (u) { _ctuStart(R, S, u.id); return true; } return false;
+  };
   P0.esc = function (R, S) { if (esc0 && esc0.call(this, R, S)) return true; if (S.use) { _ctuEnd(R, S); return true; } return false; };
   P0.frame = function (R, S, dt) {
     frame0.call(this, R, S, dt); _ctuNotes(R, S); let key = ''; for (const Q of _grm.m.values()) if (Q.use) key += Q.w + Q.use + ','; if (key !== S.useKey) { S.useKey = key; _grmPaint(); }
