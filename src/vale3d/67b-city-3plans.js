@@ -133,7 +133,7 @@ C.planOf = (spec) => {
     if (i = I.find(q => /^ct-(hearth|tile)/.test(q.t) && atWall(q))) add('fire', 'warm', { stand: 'fire', X: clamp(i.x + .55, -W / 2 + .4, W / 2 - .4), Z: BK + 1.0, yaw: Math.PI + .45 });
     if ((i = I.find(q => q.t === 'ct-piano')) && I.some(q => q.t === 'ct-stool' && Math.abs(q.x - i.x) < .1 && Math.abs(q.z + .36) < .1)) { const k = U.findIndex(u => u.id === 'work'); if (k >= 0) U.splice(k, 1); add('piano', 'play', { stand: 'work', X: i.x, Z: -.36, yaw: Math.PI, h: .34 }); }
     if (i = I.find(q => /^ct-(bookcase|cabinet)$/.test(q.t) && (q.side ? !shut(q.side * (W / 2 - .95), q.z) : foot(q.x, BK + .92, .5) != null))) add('books', 'read', i.side ? { X: i.side * (W / 2 - .95), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: foot(i.x, BK + .92, .5), Z: BK + .92, yaw: Math.PI });
-    if (i = I.find(q => q.t === 'ct-washstand')) if (i.side || (fx = foot(i.x, BK + .86, .25)) != null) add('basin', 'wash', i.side ? { X: i.side * (W / 2 - .82), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: fx, Z: BK + .86, yaw: Math.PI });
+    if (i = I.find(q => q.t === 'ct-washstand')) if (i.side || (fx = foot(i.x, BK + .86, .25) ?? foot(i.x, BK + .72, .5)) != null) add('basin', 'wash', i.side ? { X: i.side * (W / 2 - .82), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: fx, Z: BK + .86, yaw: Math.PI });
   }
   /* ---- what hangs ---- */
   const wallThings = spec.pictures === 0 ? [] : ['ct-picture', 'ct-picture', 'ct-mirror', 'ct-wall-shelf', 'ct-clock-wall', 'ct-map', 'ct-picture', 'ct-sconce', 'sampler', 'certificate']; const used = [];
