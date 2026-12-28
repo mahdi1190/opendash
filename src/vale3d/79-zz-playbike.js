@@ -1,10 +1,10 @@
 /* ============================================================
    BICYCLES, the picture (the riding: src/app/94-garden-zz-9play-2bike.js). One bicycle in six pieces: the frame, the front with its basket and bars,
    two wheels, the cranks, and what is in the basket. The rider's legs go round with the cranks. Racks beside the towns' boards, and any left about.
-     V.play.bike() -> { root, set(x, h, z, yaw, F) }    F: { lean, cr, roll, wob, shake, load, w (turning) }
+     V.gamekit.bike() -> { root, set(x, h, z, yaw, F) }    F: { lean, cr, roll, wob, shake, load, w (turning) }
    ============================================================ */
 {
-const PL = V.play, WR = .22, OXB = '#7c2f33', STEEL = '#a7acb0', DARK = '#23262a', TAN = '#8a5a34', CANE = '#a37b45', CANE2 = '#86602f', GOLD = '#d8a63e';
+const PL = V.gamekit, WR = .22, OXB = '#7c2f33', STEEL = '#a7acb0', DARK = '#23262a', TAN = '#8a5a34', CANE = '#a37b45', CANE2 = '#86602f', GOLD = '#d8a63e';
 /* z is forward. The hub of the back wheel is at (0, WR, -.42), the front one at (0, WR, .43) */
 const rod = (k, a, b, r, c) => k.tube([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], b], r, c, { seg: 7 });
 const ring = (k, r, t, c, n, o) => { const P = []; for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2; P.push([o || 0, Math.cos(a) * r, Math.sin(a) * r]); } k.tube(P, t, c, { seg: 6 }); };
@@ -22,7 +22,7 @@ const FRONT = k => {   // turned about the head: its own middle is (0, 0, 0) at 
 };
 const CRANK = k => { ring(k, .062, .006, STEEL, 16, .045); k.cyl(.02, .02, .1, STEEL, { rz: Math.PI / 2, x: .05, seg: 10 }); for (const s of [-1, 1]) { rod(k, [s * .055, 0, 0], [s * .06, -s * .105, 0], .008, STEEL); k.slab([[-.03, -.04], [.03, -.04], [.03, .04], [-.03, .04]], .018, DARK, { rx: Math.PI / 2, x: s * .095, y: -s * .105, bevel: .004 }); } };
 const LOAD = [k => { k.slab([[-.1, -.07], [.1, -.07], [.1, .07], [-.1, .07]], .1, '#b98d5a', { rx: Math.PI / 2, y: .12, z: .27, bevel: .006 }); rod(k, [0, .172, .2], [0, .172, .34], .004, '#7c2f33'); rod(k, [-.1, .172, .27], [.1, .172, .27], .004, '#7c2f33'); }, k => { k.slab([[-.06, -.05], [.06, -.05], [.06, .05], [-.06, .05]], .08, '#d9c49a', { rx: Math.PI / 2, x: -.06, y: .21, z: .25, bevel: .005 }); rod(k, [-.06, .252, .2], [-.06, .252, .3], .0035, '#22454c'); }, k => { k.slab([[-.05, -.06], [.05, -.06], [.05, .06], [-.05, .06]], .1, '#8c6b7a', { rx: Math.PI / 2, x: .075, y: .22, z: .28, bevel: .005 }); for (let i = 0; i < 4; i++) k.ball(.024, '#f3e6cf', { x: .045 + (i % 2) * .055, y: .282, z: .255 + (i >> 1) * .05, sy: 1.25, seg: 9, rows: 7 }); }];
-V.play.bike = () => {
+V.gamekit.bike = () => {
   const root = new THREE.Group(), frame = PL.prop('bike', FRAME), front = PL.prop('bikefront', FRONT), w1 = PL.prop('bikewheel', WHEEL), w2 = PL.prop('bikewheel', WHEEL), cr = PL.prop('bikecrank', CRANK), L = LOAD.map((f, i) => PL.prop('bikeload' + i, f)), turn = new THREE.Group(); root.rotation.order = 'YXZ'; turn.position.set(0, .52, .27); turn.add(front); for (const m of L) { m.visible = false; turn.add(m); } w1.position.set(0, WR, -.42); w2.position.set(0, -.3, .16); turn.add(w2); cr.position.set(0, .215, -.03); root.add(frame, turn, w1, cr);
   return { root, set(x, h, z, yaw, F, pitch) { root.position.set(x, h, z); root.rotation.set(pitch || 0, yaw, -(F.lean || 0) + (F.wob || 0)); turn.rotation.y = Math.max(-.6, Math.min(.6, -(F.w || 0) * .22 / Math.max(.5, (F.v || 0) * .5) + (F.wob || 0) * 2.4)); w1.rotation.x = w2.rotation.x = F.roll || 0; cr.rotation.x = F.cr || 0; L.forEach((m, i) => { m.visible = (F.load || 0) > i; }); } };
 };

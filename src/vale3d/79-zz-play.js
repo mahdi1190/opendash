@@ -1,10 +1,10 @@
 /* ============================================================
    THINGS TO DO OUT OF DOORS, the picture (the rules: src/app/94-garden-zz-9play-*.js): the board that offers them in every town, and whoever is
    somebody else just now is not drawn as themselves.
-     V.play.each(f)      f(dt, t) every frame while the garden is up        V.play.prop(name, build) -> a shared small model
+     V.gamekit.each(f)      f(dt, t) every frame while the garden is up        V.gamekit.prop(name, build) -> a shared small model
    ============================================================ */
 {
-const PL = V.play = { boards: new Map(), fs: [], t: 0, each(f) { PL.fs.push(f); }, prop: (name, build) => V.kitMesh('play-' + name, build) };
+const PL = V.gamekit = { boards: new Map(), fs: [], t: 0, each(f) { PL.fs.push(f); }, prop: (name, build) => V.kitMesh('play-' + name, build) };
 const BOARD = k => {
   for (const s of [-1, 1]) { k.tube([[s * .62, -.2, 0], [s * .62, .7, 0], [s * .6, 1.52, 0]], .045, '#5d4430', { seg: 8 }); k.ball(.062, '#c79a3a', { x: s * .6, y: 1.56, seg: 9, rows: 6 }); }
   k.slab([[-.58, .56], [.58, .56], [.58, 1.3], [.38, 1.42], [0, 1.48], [-.38, 1.42], [-.58, 1.3]], .05, '#22454c', { z: -.01, bevel: .012 }); k.slab([[-.6, .5], [.6, .5], [.6, .57], [-.6, .57]], .08, '#6d5038', { z: .02, bevel: .012 });

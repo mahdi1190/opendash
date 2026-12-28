@@ -4,7 +4,7 @@
    A shell is one cloud of points that works out its own flight on the card: nothing is moved here but the time.
    ============================================================ */
 {
-const PL = V.play, TAU = Math.PI * 2, H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const PL = V.gamekit, TAU = Math.PI * 2, H = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 pose('evup', { still: 0, ex: 'smile', set: { hx: -.52, tx: -.07, R: [-.1, .02, .05], L: [.1, .02, .05] }, f(A, t, a) { A.hy = Math.sin(t * .5) * .3; } });
 pose('evsing', { ex: 'smile', talk: 1, set: { hx: -.2, tx: -.03, R: [.02, .27, .15], L: [.12, .03, .07] }, f(A, t, a) { A.tz = Math.sin(t * 1.7) * .07; A.hz = Math.sin(t * 1.7) * .1; } });
 /* ---------- the light ---------- */
