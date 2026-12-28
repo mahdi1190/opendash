@@ -276,7 +276,7 @@ function gartActNearby() {
   const back = (r) => { if (h == null) return 0; const p = r.stand && r.src === 'tree' ? r.stand : r, vx = p.x - px, vy = p.y - py, n = Math.hypot(vx, vy); if (n < 0.35) return 0; return (1 - (Math.cos(h) * vx + Math.sin(h) * vy) / n) * 0.75; };
   // and what is plainly behind you is not offered at all once you have turned your back on it (north of a log, facing north, it said
   // 'Sit on the log' for the log behind you): turn round and it is offered again. Right on top of it, or carrying, it still counts.
-  for (let i = rows.length - 1; i >= 0; i--) { const r = rows[i]; if (!r.down && back(r) > 1.23 && ds(r) > 0.55) rows.splice(i, 1); }
+  // (which is done once, for every row there is, by gardenReachRank: 94-garden-zz-7reach.js)
   const score = new Map(); for (const r of rows) { r.sc = dsr(r) + (r.src === 'tree' ? 0.7 : 0) - (r.pri || 0) + back(r); score.set(r, r.sc); }
   // a friend's greeting waits: with a tool out, or with a bed, a stall, a door in front of you, E is for that, however close the friend stands (hold E: the greeting is there)
   if (rows.some(r => r.act === 'friend')) {
@@ -284,7 +284,7 @@ function gartActNearby() {
     if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
   }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
-  if (!rows.length) return _gaWaterRows(px, py);
+  if (!rows.length) return _gaWaterRows(px, py); if (rows.every(r => r.stranger || r.act === 'friend' || r.src === 'rest')) rows.push(..._gaWaterRows(px, py));   // (neither somebody walking past nor a stone to sit on takes the water away from you)
   return rows;
 }
 /* ---------- the prompt ---------- */
@@ -318,7 +318,7 @@ function gartActFrame() {
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const el = _gaPromptEl(); if (!el) return;
   const busy = (_ga.cur && _ga.cur.doing) || !!_bo.on || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
-  const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gartActNearby());
+  const opts = busy ? [] : _ga.carry ? [{ key: 'carry-down', act: 'carry', name: '', x: _gw.px, y: _gw.py, down: true }] : _gaOptions(gardenReachRank(gartActNearby()));
   // one clear prompt: what you point at or face; everything else here is in the ring (94-garden-zz-7reach.js)
   if (_grx.ring) return;
   const near = gardenReachPick(opts);
@@ -375,14 +375,15 @@ function gartActInteract() {
   if (typeof gardenRideKey === 'function' && gardenRideKey()) return true;   // (on a train: off at the next stop)
   if (typeof gardenPhysHandsE === 'function' && gardenPhysHandsE()) return true;
   if (_ga.carry && !(_ga.cur && _ga.cur.doing)) { gartActSetDown(); return true; }
-  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; gartActStop(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
+  if (_ga.cur && !_ga.cur.doing) { if (performance.now() - _ga.cur.at > 350) gardenActLeave(); return true; }   // (still on your way to it: E again is no second thing; a moment later it is 'no, leave it')
+  if (_ga.cur && _ga.cur.doing) { if (_ga.cur.id === 'sit' && typeof p3FireKey === 'function' && p3FireKey()) return true; if (performance.now() - _ga.cur.t0 > 350) gardenActLeave(); return true; }   // (sat by the campfire with a marshmallow to toast: E toasts it, you stay sat)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryLost === 'function' && gardenCarryLost()) return true;   // (build phase 1: a friend got it first)
   // (a thing a friend is carrying right beside you, with nothing nearer to do: who has it, in a line, and E does nothing else; the stall
   // or seat a step further on does not open in its place: critic, 21 Nov)
   if (!(_ga.near && _ga.near.carry) && typeof gardenCarryHeldNear === 'function') { const why = gardenCarryHeldNear(_ga.near && _ga.el && !_ga.el.hidden ? _ga.near : null); if (why) { try { gardenToast(why, { icon: 'hand' }); } catch (e) { /* fine */ } return true; } }
   if (!_ga.near || !_ga.el || _ga.el.hidden) { _ga.t = 0; try { gartActFrame(); } catch (e) { /* the next frame */ } }   // (E pressed as you walk up, in the moment before the prompt is drawn: look now, never "Nothing in reach")
   if (!_ga.near || !_ga.el || _ga.el.hidden) return false;
-  const near = _ga.near, done = gartActRun(near.act, near);
+  const near = _ga.near, t0 = performance.now(), done = gartActRun(near.act, near); if (done !== false) setTimeout(() => { if (_grx.heard < t0) gardenSfx('tick', { k: .2 }); }, 90);   // (E is always heard: what has no sound of its own gets a small click)
   return done || !!near.carry;   // (a pick-up refused, someone has it: said in a line, and E does nothing else, never the stall beside it)
 }
 /* ---------- doing it ---------- */
@@ -464,7 +465,7 @@ function gartActRun(id, spot) {
   if (row.rubPet && typeof _ptwFree === 'function' && !_ptwFree(_gw.px + GA_RUB_AT[0], _gw.py + GA_RUB_AT[1])) { try { if (!_ga.quiet) gardenToast('Not here: your pet needs open ground beside you to roll over.'); } catch (e) { /* fine */ } return false; }   // (never on a wall, a step or a thing: pets do not stand on props)
   if (row.lying && !(spot && spot.stand) && !gartActGroundClear(_gw.px, _gw.py)) { try { gardenToast('Not here. Find some grass, or the beach, to lie down on.'); } catch (e) { /* fine */ } return false; }
   if (typeof gartEmoteStop === 'function') gartEmoteStop();
-  const cur = _ga.cur = { id, row, spot: spot || null, doing: false, lift: row.seat != null ? _gaSeatLift(row) : spot && spot.lift ? spot.lift : 0, t0: 0, fxT: 0, fxI: 0 };
+  const cur = _ga.cur = { id, row, spot: spot || null, doing: false, at: performance.now(), lift: row.seat != null ? _gaSeatLift(row) : spot && spot.lift ? spot.lift : 0, t0: 0, fxT: 0, fxI: 0 };
   const start = () => { if (_ga.cur !== cur) return; if (spot && spot.hop && !cur.back && typeof gardenLeapGo === 'function' && !_lp.r) { cur.back = { x: _gw.px, y: _gw.py }; gardenLeapGo({ kind: 'leap', x: spot.stand.x, y: spot.stand.y, h: 0 }); const wait = () => { if (_lp.r) { requestAnimationFrame(wait); return; } if (_ga.cur === cur) _gaStart(cur); }; wait(); return; } _gaStart(cur); };   // (hop: somewhere you cannot walk to, and back the same way)
   if (spot && spot.stand && !spot.seated && typeof _gwFree === 'function' && !_gwFree(spot.stand.x, spot.stand.y) && typeof _gwNearestFreePt === 'function') {   // a place you cannot stand on: the nearest place you can
     const f = _gwNearestFreePt(spot.stand.x, spot.stand.y, 2.6); if (f) { spot = Object.assign({}, spot, { stand: { x: f.x, y: f.y } }); cur.spot = spot; }
@@ -514,7 +515,7 @@ function _gaStart(cur) {
 }
 /** One action straight into the next, in the same place (up the trunk, then turn and sit on the branch). */
 function _gaThen(id, prev) {
-  const row = GARDEN_ACTS[id], cur = _ga.cur = { id, row, spot: prev.spot ? Object.assign({}, prev.spot, { stand: { x: _gw.px, y: _gw.py }, deg: null }) : null, doing: false, lift: row.seat != null ? _gaSeatLift(row) : 0, t0: 0, fxT: 0, fxI: 0, chained: true };
+  const row = GARDEN_ACTS[id], cur = _ga.cur = { id, row, spot: prev.spot ? Object.assign({}, prev.spot, { stand: { x: _gw.px, y: _gw.py }, deg: null }) : null, doing: false, at: performance.now(), lift: row.seat != null ? _gaSeatLift(row) : 0, t0: 0, fxT: 0, fxI: 0, chained: true };
   _gaStart(cur);
 }
 function _gaMyFigure() {

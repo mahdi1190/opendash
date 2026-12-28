@@ -888,6 +888,11 @@ function _gwLos(a, b, m) {
  * (slide along the wall), else step sideways a few pixels round the corner that caught the feet. Returns whether they moved.
  */
 function _gwMoveBy(dx, dy) {
+  // a slow frame's long step: a few short ones when something stands on the way, so nobody is ever on the far side of a wall because the computer was busy
+  const far = Math.hypot(dx, dy * .8); if (far > .15 && !_gwLos({ x: _gw.px, y: _gw.py }, { x: _gw.px + dx, y: _gw.py + dy })) { const n = Math.ceil(far / .12); let on = false; for (let i = 0; i < n && _gwStepBy(dx / n, dy / n); i++) on = true; return on; }
+  return _gwStepBy(dx, dy);
+}
+function _gwStepBy(dx, dy) {
   // (vf-perf) the step each frame takes, kept for the next frame's give (_gwMoveByEdge): which way the feet really went
   const x0 = _gw.px, y0 = _gw.py, W = GARDEN_WORLD, sx = Math.sign(Math.abs(dx * W.cellW) > 1e-3 ? dx : 0), sy = Math.sign(Math.abs(dy * W.cellH) > 1e-3 ? dy : 0);
   // (n-move) wedged: the feet went round in a little loop under this press (below), so they stay put until you press another way or something moves them
@@ -2244,6 +2249,8 @@ function gardenWorldKey(ev, down, arrowsOnly) {
     if (down && ev.key === 'W' && !_gw.keys.size) return false;   // Shift+W standing still is "water everything"; while walking it runs north (round 3: Shift runs)
     // up lifts the bar while you reel; otherwise it walks
     if (dir === 'up' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
+    if (down && !ev.repeat && _ga.cur && !_ga.cur.doing) gartActStop();   // (walking off on the way to it: you have changed your mind)
+    if (down && !ev.repeat && typeof _vnh !== 'undefined' && _vnh.pick && _vnh.pick.out && performance.now() - (_vnh.pick.at || 0) > 500) { _vnh.pick = null; vnHud(); }   // (and a list on a board closes)
     if (down && typeof gartActStop === 'function' && typeof gartActBusy === 'function' && gartActBusy() && !(typeof gardenRestOn === 'function' && gardenRestOn())) gartActStop();   // any movement key ends what you are doing (sat down, it may only shuffle you along: gardenRestKeys)
     if (down && !ev.repeat && !_gw.boat && typeof _gwFishBusy === 'function' && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in: you used to stand there stuck)
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
@@ -2268,7 +2275,7 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (arrowsOnly) return false;
   if ((k === 'e' || k === 'E') && typeof _wd !== 'undefined' && _wd.talk && _wd.talk.next) { if (!ev.repeat && performance.now() - (_wd.talk.at || 0) > 250) _wd.talk.next(); ev.preventDefault(); return true; }   // (round 2, folk) E moves a talk on
   // (a panel open over the world: E does nothing behind it; Space and Enter are the focused button's own)
-  if ((k === ' ' || k === 'e' || k === 'E') && typeof gardenWorldCovered === 'function' && gardenWorldCovered()) { if (k !== ' ') ev.preventDefault(); return true; }
+  if ((k === ' ' || k === 'e' || k === 'E') && typeof gardenWorldCovered === 'function' && gardenWorldCovered()) { if (gardenCardOpen()) return false; if (k !== ' ') ev.preventDefault(); return true; }
   if (k === ' ' || k === 'e' || k === 'E') { if (ev.repeat) { ev.preventDefault(); return true; } gardenWorldInteract(); ev.preventDefault(); return true; }
   return false;
 }
