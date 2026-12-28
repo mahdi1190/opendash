@@ -3,6 +3,7 @@
    through a wood in bars. When there is fog or a storm the game already knows (gardenEventOn: from the day, the hour and the rain, the same for everybody); frost goes by the season and the
    day; lightning by the shared clock. Nothing is sent and nobody sees another sky than their friend.
      V.wx                 { fog, storm, frost, flash, shafts } 0..1, eased, as they stand in this picture
+     (how thick the fog is: V.fog, one number for both friends; 89b-grade.js draws it)
      V.wx.dev = {...}     holds any of them where it is put (for pictures)
      'opendash:thunder'   an event on the document when the thunder of a stroke arrives: detail { x, z, far (units), k (how loud, 0..1) }
    ============================================================ */
@@ -15,7 +16,7 @@ let askAt = -9, ask = { fog: 0, storm: 0, cold: 0 };
 function asked() {
   const t = V.t || 0; if (Math.abs(t - askAt) < 2) return ask; askAt = t; let m = null; try { m = typeof gardenHere === 'function' ? gardenHere() : null; } catch (e) { m = null; }
   const se = m && m.season || S.season, day = m && m.today || '', h = typeof gardenHash === 'function' ? gardenHash('rime|' + day) : 1, wet = V.weather === 'rain';
-  ask.fog = on('fog') && V.weather !== 'snow' ? 1 : 0; ask.storm = on('storm') && wet ? 1 : 0; ask.cold = wet || V.weather === 'snow' ? 0 : se === 'winter' ? 1 : se === 'autumn' && h % 3 === 0 ? .85 : se === 'spring' && h % 5 === 0 ? .7 : 0; return ask;
+  ask.fog = clamp(V.fog || 0, 0, 1); ask.storm = on('storm') && wet ? 1 : 0; ask.cold = wet || V.weather === 'snow' ? 0 : se === 'winter' ? 1 : se === 'autumn' && h % 3 === 0 ? .85 : se === 'spring' && h % 5 === 0 ? .7 : 0; return ask;
 }
 /* ---------- lightning: one chance in every seven seconds, and where, from the shared clock ---------- */
 const EVERY = 7, bolt = { n: -1, heard: true };
@@ -41,11 +42,10 @@ function thunder(dt) {
 /* ---------- the light ---------- */
 const light0 = V.skyLight, greyTo = (c, k, dim) => { const l = c.r * .25 + c.g * .6 + c.b * .15; c.lerp(GREY.setRGB(l * .97, l, l * 1.03), k).multiplyScalar(dim); };
 V.skyLight = function (q, hour, short) {
-  light0(q, hour, short); const f = WX.fog, s = WX.storm, L = WX.flash; SKY.fog = V.underground ? 0 : f; const day = 1 - q.night;
-  if (f > .002) { for (const u of [U.uSkZen, U.uSkMid]) u.value.lerp(U.uSkHor.value, .62 * f); for (const u of [U.uSkZen, U.uSkMid, U.uSkHor, U.uSkAnti]) greyTo(u.value, .5 * f, 1 + .06 * f * day); S.sun.intensity *= 1 - .42 * f; S.hemi.intensity *= 1 + .12 * f * day; U.uCloud.value *= 1 - f; U.uSkStar.value *= 1 - .92 * f; U.uSunCol.value.multiplyScalar(1 - .35 * f); }
+  light0(q, hour, short); const s = WX.storm, L = WX.flash; const day = 1 - q.night;
   if (s > .002) { for (const u of [U.uSkZen, U.uSkMid, U.uSkHor, U.uSkAnti]) { const c = u.value; c.multiplyScalar(1 - .40 * s); c.b *= 1 + .05 * s; c.g *= 1 + .03 * s; } SKY.cLit.multiplyScalar(1 - .35 * s); SKY.cShade.multiplyScalar(1 - .5 * s); S.sun.intensity *= 1 - .45 * s; S.hemi.intensity *= 1 - .30 * s * day; }
   if (L > .003) { S.hemi.intensity *= 1 + L * (1.3 + 2.2 * q.night); S.hemi.color.lerp(PALE, Math.min(.7, L)); for (const u of [U.uSkZen, U.uSkMid, U.uSkHor, U.uSkAnti]) { const c = u.value; c.r += .16 * L; c.g += .19 * L; c.b += .26 * L; } }
-  if (f > .002 || s > .002 || L > .003) { S.scene.fog.color.copy(U.uSkHor.value); squeezed(S.scene.background.copy(U.uSkHor.value)); SKY.mark.copy(S.scene.fog.color); }
+  if (s > .002 || L > .003) { S.scene.fog.color.copy(U.uSkHor.value); squeezed(S.scene.background.copy(U.uSkHor.value)); SKY.mark.copy(S.scene.fog.color); }
 };
 /* ---------- the low sun through a wood: long soft bars that lie the way the light goes, only among trees and only while the sun is low; thick ones in a mist ---------- */
 let bars = null;
@@ -61,6 +61,6 @@ V.parts.push({ name: 'weather', build() { bm = null; bars = null; WX.set = 0; bo
   dt = Math.min(.1, dt || .016); const w = asked(), D = WX.dev || {}, h = S.light ? S.light.h : 12, n = U.uNight.value, first = !WX.set; WX.set = 1; const to = (k, v, s) => { if (D[k] != null) v = D[k]; WX[k] = first || D[k] != null ? v : WX[k] + Math.sign(v - WX[k]) * Math.min(Math.abs(v - WX[k]), dt / s); };
   to('fog', w.fog, 40); to('storm', w.storm, 12); to('frost', w.cold * Math.max(sstep(2.5, 5.2, h) * (1 - sstep(7.6, 9.6, h)), .45 * sstep(21, 23.5, h), h < 2.5 ? .45 : 0), 30);
   const low = Math.max(sstep(5.7, 6.5, h) * (1 - sstep(8, 9.6, h)), sstep(16, 17.4, h) * (1 - sstep(18.7, 19.4, h))), clear = 1 - SKY.wet; to('shafts', V.underground ? 0 : low * clear * (1 - n) * (.75 + .6 * WX.fog), 6);
-  SKY.haze = WX.fog * 11 + WX.storm * .5; U.uFrost.value = V.underground ? 0 : WX.frost; U.uGust.value = .5 + .75 * WX.storm - .4 * WX.fog; bars.material.uniforms.uK.value = WX.shafts; bars.visible = WX.shafts > .01; thunder(dt);
+  U.uFrost.value = V.underground ? 0 : WX.frost; U.uGust.value = .5 + .75 * WX.storm - .4 * WX.fog; bars.material.uniforms.uK.value = WX.shafts; bars.visible = WX.shafts > .01; thunder(dt);
 } });
 }

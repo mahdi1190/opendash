@@ -60,6 +60,7 @@ V.setLight = function (hour, short, room) {
   S.scene.fog.color.copy(q.fog); squeezed(S.scene.background.copy(q.fog)); U.uSunCol.value.copy(q.sun).multiplyScalar(q.sunI / 3); U.uSkyCol.value.copy(q.sky); U.uNight.value = q.night; void dir;
   // the eye opens as the light goes: most at the two ends of the day, some at night
   const low = Math.max(sstep(16.8, 18.8, q.h) * (1 - sstep(19.8, 21.4, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.6, 8.2, q.h))); S.r.toneMappingExposure = 1.02 * (1 + .62 * low + .42 * q.night * (1 - low) + .12 * (S.dayFill || 0)); if (V.skyLight) V.skyLight(q, hour, short); { const k = (.4 + .6 * U.uSnow.value) * (1 - q.night) * (q.h > 7 && q.h < 18 ? 1 : 0), u = U.uSunDir.value; if (k > .01) { u.y *= 1 - .36 * k; u.z *= 1 + .5 * k; u.normalize(); if (u.y < .28) { u.y = .28; u.normalize(); } } }   // (a winter sun stands lower, and looks the houses in the face)
+  if (V.finishLight) V.finishLight(q, room);   // (the look of the hour: 89b-grade.js)
     // (the garden's sun, moon and air: 88-sky.js)
 };
 const v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), ray = new THREE.Raycaster(), nd = new THREE.Vector2();
