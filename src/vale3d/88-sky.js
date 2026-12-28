@@ -244,7 +244,7 @@ function before() {
   const F = S.scene.fog, plain = S.scene !== HOME.sc || V.underground || !SKY.mark || !F || Math.abs(F.color.r - SKY.mark.r) + Math.abs(F.color.g - SKY.mark.g) + Math.abs(F.color.b - SKY.mark.b) > 1e-4; U.uSkFog.value.w = plain ? 1 : 0; if (S.scene !== HOME.sc || !G.ready) return;
   const top = SKY.top(), on = !V.underground && !plain && top > -.055; SKY.seen = on; const c = S.camera, W = SKY.wet, hz = SKY.haze || 0;
   // how thick the air is: a clear day shows the far hills, rain and snow close in, dawn is milky
-  U.uSkFog.value.x = lerp(.0036, lerp(.0088, .0125, SKY.snow), W) * (1 + hz) * (1 + .25 * (SKY.night || 0)); U.uSkFog.value.y = lerp(.017, .007, W); U.uSkFog.value.z = 14;
+  U.uSkFog.value.x = lerp(.0036, lerp(.0088, .0125, SKY.snow), W) * (1 + hz) * (1 + .25 * (SKY.night || 0)); U.uSkFog.value.y = lerp(lerp(.017, .007, W), .075, SKY.fog || 0); U.uSkFog.value.z = lerp(14, 5, SKY.fog || 0);
   if (!plain) { const down = -(top - .02), hgt = Math.max(1, c.position.y + 4), reach = down > .02 ? hgt / Math.tan(down) * 1.25 : 1e4; F.far = clamp(reach, F.far, W > .7 ? 260 : 460); }
   for (const f of SKY.frames) f(on, top);
   D.dome.visible = on; D.stars.visible = on && U.uSkStar.value > .01; D.fall.visible = D.stars.visible && D.live; if (!on) return;
