@@ -10,6 +10,54 @@ upgrades it.
 
 ## [Unreleased]
 
+### Added
+- **A play log.** While you play, the garden writes down by itself where the picture stuttered, where you got stuck or ended up inside something, where somebody jumped and when a connection broke. Press **F8** to add a place yourself, with a picture and a few words. It stays on your computer, in `data/logs/play`, for seven days, and is never sent anywhere.
+
+## [4.2.13] - 2026-12-28
+
+### Fixed
+- **The water wheel and everything else that turns by itself stand the same on both screens**: the mill, the lighthouse beam, the fair's windmills.
+- **You see each other do things indoors.** Pull a lever, turn a page or pick something in a room, and your friend sees your hand go to it.
+
+## [4.2.12] - 2026-12-28
+
+### Added
+- **Moves work indoors.** Press Q (or the Moves button) in any room to wave, dance, sit down and more. You see it on your own figure, and so do friends in the room.
+
+### Fixed
+- **Crouching shows in every room**, also while standing still.
+
+## [4.2.11] - 2026-12-28
+
+### Fixed
+- **Far less gets lost between two gardens.** When a lot happened at once, some of it was never sent, and a message that got no answer was given up. Now it waits its turn, or is sent again, and still only happens once.
+
+## [4.2.10] - 2026-12-28
+
+### Fixed
+- **Friends no longer walk through the walls indoors.** Walking along the edge of a room, you were shown a step inside the wall on the other screen.
+- **Friends see you crouch indoors**, and creep at the slower pace.
+
+## [4.2.9] - 2026-12-28
+
+### Fixed
+- **Friends are seen again after leaving a building.** When word of their going out was lost, they stayed unseen outside. Now whoever walks about outside is shown there.
+
+## [4.2.8] - 2026-12-28
+
+### Fixed
+- **Friends no longer freeze indoors.** Walking about in a room and talking at the same time was more than the game let itself say in a minute, and the rest was thrown away. There is room for twice as much now, where you stand is said again every two seconds, and leaving a room is said twice.
+
+## [4.2.7] - 2026-12-28
+
+### Fixed
+- **Friends and townsfolk no longer turn invisible.** Somebody who left your view while their body was still loading stayed unseen, with only their name showing, until you opened the garden again.
+
+## [4.2.6] - 2026-12-28
+
+### Fixed
+- **The garden opens again after an update.** Updating to 4.2.5 left one file of the older version behind, and it kept the 3D garden from starting. It is passed over now, and updates clear away what a new version no longer has.
+
 ## [4.2.5] - 2026-12-28
 
 ### Fixed

@@ -385,6 +385,7 @@ function gartPlayerAct(pose, ms) {
   _GPL.pose = pose; ms = ms || 900;
   _GPL.until = Date.now() + ms;   // clock-ok: how long a pose lasts
   gardenHandsTell(pose, ms);
+  if (_grm.on) gardenRoomDo(pose, ms);   // (friends in the room see your hands: 94-garden-world-4rooms9moves.js)
   try { if (typeof _gwBody === 'function') _gwBody(); } catch (e) { /* no walker here */ }
   clearTimeout(_GPL.t);
   _GPL.t = setTimeout(() => { _GPL.pose = ''; try { if (typeof _gwBody === 'function') _gwBody(); } catch (e) { /* gone */ } }, ms + 30);
