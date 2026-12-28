@@ -3,7 +3,6 @@
 const _gardenIslandDerived = { geometry: null, base: null, sightGround: null, beachCells: null, ocean: null, sectionZones: null, arrivalRoad: null, routePaths: new WeakMap(), roadJoints: new WeakMap() };
 function gardenIslandData() { return GardenIslandLayout.data; }
 function gardenIslandActive() { return typeof GardenIslandLayout !== 'undefined' && !!(GardenIslandLayout.data && GardenIslandLayout.data.version >= 3); }
-function gardenCanonicalWorld() { const island = typeof GardenIslandCanonicalLayout !== 'undefined' ? GardenIslandCanonicalLayout : GardenIslandLayout; return { wv: island.data.world.v, lh: island.fingerprint }; }
 /** Layout 6 keeps its small grids packed (tools/island-v6/emit.mjs): runs of [value, count - 1 | 255 and two bytes] in base64. */
 function gardenIslandUnpack(text, n) { const t = atob(text), a = new Uint8Array(n); let o = 0, i = 0; while (i < t.length) { const v = t.charCodeAt(i++); let c = t.charCodeAt(i++); if (c === 255) { c = t.charCodeAt(i) | t.charCodeAt(i + 1) << 8; i += 2; } else c++; a.fill(v, o, o + c); o += c; } return a; }
 /** Layout 6: what each cell is, read once: terrain (0 sea, 1 land, 2 fresh water, 3 beach, 4 rock), zone, route (its number + 1), hold (1 something stands there, 2 before a door), static (its number + 1). Null on older layouts. */
@@ -16,7 +15,6 @@ function gardenIslandCells6() {
   out.regions = new Map((D.regions || []).map(r => [r.zone, r])); return _gardenIslandCells6 = out;
 }
 function _gi6At(c, k, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < c.C && y < c.R ? c[k][y * c.C + x] : 0; }
-function gardenWorldIsLegacy() { const current = gardenCanonicalWorld(); return GARDEN_WORLD.v !== current.wv || GARDEN_WORLD.lh !== current.lh; }
 /** Presentation stays inside the existing broad road reservations. */
 function gardenIslandRoadStyle(route) {
   // Fleetwater Vale tags each route: main road and plazas are cobbles; lanes and trails are garden paths.

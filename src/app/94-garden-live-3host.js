@@ -17,7 +17,6 @@
 const _glh = { on: false, beatT: 0, lastGo: 0, watch: null, sent: new Map(), diffT: 0, hud: null, panel: false, unseen: 0, seenAt: 0, drops: new Map(), bugT: 0, bugs: new Map(), posting: false, sprites: new Map(), hoverBound: null };
 const _GLH_SEEN_KEY = 'opendash.gardenLive.seen.v1';
 function _glhSend(to, k, body) { return _gllPipe('/api/garden-live/host', { to, k, body, tab: _GLL_TAB }); }
-function _glhIsLegacyWorld() { return typeof gardenWorldIsLegacy === 'function' && gardenWorldIsLegacy(); }
 function _glhAmbientClock() { const native = window.GardenNative, light = native && native.active() && native.lighting(), clock = light && light.ambientClock ? light.ambientClock() : null; return clock || (typeof gardenTravellerAmbientClock === 'function' ? gardenTravellerAmbientClock() : null); }
 function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, ...(_GLL_WAS ? { was: _GLL_WAS } : {}), hidden: typeof document !== 'undefined' && !!document.hidden, sees: _glhSeen() }; }
 /** The visitors this page has in it: the server tells each of them whether they are seen (gl:ping p). */
@@ -59,7 +58,6 @@ function _glhPerm(fid) {
 
 /* ---------- you are here ---------- */
 function gardenLiveHostPainted(m) {
-  if (_glhIsLegacyWorld()) { clearTimeout(_glh.retryT); _glh.retryT = 0; gardenLiveHostGone(); return; }
   if (typeof _gw === 'undefined' || !_gw.on) return;
   if (!_glh.on) {
     if (_gll.role === 'visit') return;
@@ -74,7 +72,6 @@ function gardenLiveHostPainted(m) {
 }
 /** Ask the server to be the host. Two tabs on the garden would each apply what a visitor asks, so the other one waits and says so. */
 function _glhClaim() {
-  if (_glhIsLegacyWorld()) { clearTimeout(_glh.claimT); _glh.claimT = 0; return; }
   if (_glh.claiming || _glh.claimT) return;
   _glh.claiming = true;
   const later = (ms) => { _glh.claimT = setTimeout(() => { _glh.claimT = 0; _glhClaim(); }, ms || 30000); };
@@ -95,7 +92,6 @@ function _glhClaim() {
   }).catch(() => { _glh.claiming = false; _glh.claimFails = (_glh.claimFails || 0) + 1; later(_glh.claimFails <= 10 ? 4000 : 30000); });   // (2.74.2: a garden just opened may not be saved with its world yet: ask again soon, so a friend's knock finds you home)
 }
 function _glhStart() {
-  if (_glhIsLegacyWorld()) return;
   _glh.on = true; _gll.role = 'host';
   if (typeof gardenKiteHostStart === 'function') gardenKiteHostStart();
   if (typeof gardenSoapHostStart === 'function') gardenSoapHostStart();
@@ -118,7 +114,6 @@ function _glhStart() {
 }
 /** I am still here. Also from the fish's clock (94-garden-live-8sync.js), which a hidden tab does not slow. */
 function _glhBeat() {
-  if (_glhIsLegacyWorld()) { gardenLiveHostGone(); return; }
   if (!_glh.on) return;
   _glh.beatAt = Date.now();   // clock-ok: spacing
   if (typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') { gardenLiveHostGone(); return; }
