@@ -329,3 +329,11 @@ function _gllFxStep(A, dt) {
   if (F.state === 'bite') _gllFxAttr(e.bub, 'transform', `translate(${bx.toFixed(1)} ${(ty - 28 - (motion ? Math.abs(Math.sin(F.t * 7)) * 2 : 0)).toFixed(1)})`);
 }
 function _gllFxAttr(node, name, value) { if (node.getAttribute(name) !== value) node.setAttribute(name, value); }
+/* ---------- hands at work ----------
+   What your hands do for a moment (a pick, a pour, a throw) your friend sees too, whether you stand or walk, and whether or not it changes the garden. */
+const _GLH_HANDS = /^(pick|water|dig|scoop|hurl|punt|reach|kneel|setdown)$/, _glHand = { k: '', till: 0 };
+function gardenHandsTell(pose, ms) {
+  if (!_GLH_HANDS.test(pose) || !coLinked()) return; const now = performance.now(); ms = Math.round(Math.max(200, Math.min(3000, ms)) / 20) * 20; if (_glHand.k === pose && now < _glHand.till) return;   // (one that is asked for again and again is one stroke)
+  _glHand.k = pose; _glHand.till = now + Math.min(ms, 900) * .8; coBoth('hand', (_ow.role === 'guest' ? _glv.w || 0 : 0) + '.' + pose + '.' + ms);
+}
+coBothOn('hand', (v, row) => { const m = /^(\d)\.([a-z]+)\.(\d{3,4})$/.exec(v), w = m ? Number(m[1]) : -1; if (!m || row.w !== w || !_GLH_HANDS.test(m[2]) || Number(m[3]) > 3000) return; const A = _gll.actors.get(w); if (A && !A.me && !A.away) _gllPose(A, m[2], Number(m[3])); });
