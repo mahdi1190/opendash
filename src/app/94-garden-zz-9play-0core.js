@@ -77,6 +77,16 @@ function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf
 function _plOut() { const R = playRound(); return !!(R && R.ph === 'play' && vnMe(R) >= 0 && /^out-/.test(R.i)); }
 function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } if (gardenLayer() || _m6.ride) { _m6.ride = null; gardenLayerGo(0, x, y); } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
 
+/* ---------- what I have done, for the achievements (71-ach-pack-b7-vale.js) ---------- */
+/** One more of k (n more). shared: a friend standing by counts it too. */
+const PLAY_SHARE = Object.freeze(['sm.n', 'ev.light', 'ev.boat']);
+function playCount(k, n, shared) { const W = _wdG(); W[k] = Math.round(((Number(W[k]) || 0) + (n || 1)) * 10) / 10; _wdSave(); if (shared && PLAY_SHARE.includes(k)) playTell('did', [PLAY_SHARE.indexOf(k), _gw.px * 80, _gw.py * 80]); }
+function gardenPlayFacts() {
+  try { const W = _wdG(), n = (k) => Number(W[k]) || 0; let e = 0, ek = 0, s = 0; for (const q of EVE) { const v = n('ev.n.' + q.id); e += v; if (v) ek++; } for (const q of SHIFTS) if (n('sh.' + q.id)) s++;
+    return { 'garden.eves': e, 'garden.eveKinds': ek, 'garden.batteries': n('ev.light'), 'garden.wishes': n('ev.boat'), 'garden.snowHits': n('sn.hit'), 'garden.snowmen': n('sm.n'), 'garden.bikeKm': n('bk.m') / 1000, 'garden.bikeTwoKm': n('bk.two') / 1000, 'garden.courierRounds': n('vn.courier'), 'garden.eggsWhole': n('cr.eggs'), 'garden.shiftKinds': s, 'garden.crowdHid': n('cr.hid'), 'garden.crowdFound': n('cr.found') };
+  } catch (e) { return {}; }
+}
+
 /* ---------- the small message ---------- */
 function playTell(k, a) { a = a.map(n => Math.max(-32768, Math.min(32767, Math.round(n) || 0))); const v = { e: 'pl', i: 'play:0', k, a }; if (vnRole() === 'visit') _vnAsk(v); else { v.w = 0; _vnTell(v); } }
 { /* eslint-disable no-func-assign */
@@ -101,6 +111,7 @@ function playWarmStep(ms) {
 }
 const playEach = (f) => { (_play.each || (_play.each = [])).push(f); };
 playWarm((T) => (T.open ? null : ['open.' + T.i, () => _plOpenMake(T), (o) => { T.open = o; }]));
+_play.on.did = (w, a) => { const k = PLAY_SHARE[a[0]]; if (k && a.length > 2 && !gardenLayer() && _plD(a[1] / 80, a[2] / 80, _gw.px, _gw.py) < 14) playCount(k); };
 playEach(() => { if (typeof _gw !== 'undefined' && _gw.on) playWarmStep(1.2); });
 /** Walking no faster than v units a second, however the keys are held: call it every frame with something to remember by. */
 function playPace(M, v, dt) { if (M.x != null) { const dx = _gw.px - M.x, dy = _gw.py - M.y, d = Math.hypot(dx, dy * .8), m = v * Math.max(dt, .004); if (d > m && d < 1.5) { _gw.px = M.x + dx * m / d; _gw.py = M.y + dy * m / d; } } M.vx = M.x == null ? 0 : (_gw.px - M.x) / Math.max(dt, .004); M.vy = M.x == null ? 0 : (_gw.py - M.y) * .8 / Math.max(dt, .004); M.x = _gw.px; M.y = _gw.py; const s = Math.hypot(M.vx, M.vy); M.sp = (M.sp || 0) + (s - (M.sp || 0)) * Math.min(1, dt * 12); if (s > .25) M.yaw = Math.atan2(M.vx, M.vy); return M; }
