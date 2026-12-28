@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.5] - 2026-12-28
+
+### Fixed
+- **The view no longer cuts things open.** Houses, towers, stalls and tree crowns stay whole; when something is in front of you, one soft round window opens over you.
+- **Climbing only when you mean it.** Walking into a bench or a rack no longer takes hold of it. Tall walls are taken hold of after a longer push, Space takes hold of anything at once, and where there is no way up you let go.
+- **Jumps, leaps and climbs** go through things far less often, and a friend's slide is drawn where it is.
+- **The map.** The tram bridge is level and as wide as its street, rails no longer run into a corner house, the abbey is less crowded, and posts of land for sale are off the tram rails.
+
 ## [4.2.4] - 2026-12-28
 
 ### Fixed
