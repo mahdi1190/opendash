@@ -56,6 +56,8 @@ V.readyFor = async function (o, most) { V.readySoon(o); const r0 = S.r, t0 = per
 V.caughtUp = (most) => new Promise(done => { const g = S.r && S.r.getContext(), t0 = performance.now(); if (!g || g.isContextLost()) return done(0); const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); const look = () => { if (!S.r || g.isContextLost() || g.getSyncParameter(s, g.SYNC_STATUS) === g.SIGNALED || performance.now() - t0 > (most || 8000)) { g.deleteSync(s); done(performance.now() - t0); } else setTimeout(look, 6); }; setTimeout(look, 0); });
 /** Get to know every program that is there: its first use asks the card a dozen things, so it is done while the card is idle, a few at a time. */
 async function meet(gone) { let t = performance.now(); for (const p of r.info.programs.slice()) { if (met.has(p) || !p.isReady()) continue; know(p); if (performance.now() - t > 14) { await new Promise(f => setTimeout(f)); if (gone()) return; t = performance.now(); } } }
+/** The same for a few of them, for as many ms as there are: true when all are known. */
+V.meetSome = (P, ms) => { const t = performance.now(); for (const p of P) { if (met.has(p)) continue; if (performance.now() - t > ms) return false; know(p); } return true; };
 const note = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note */ } };
 V.ready = async function () {
   if (S.r !== r) begun(); fresh.length = 0; const G = new Map(); each(S.scene, (m, k) => { if (known.has(k)) return; const d = howFar(m); let g = G.get(k); if (!g) G.set(k, g = { k, d: 1e9, ms: [] }); if (d < g.d) { g.d = d; g.ms.unshift(m); } else g.ms.push(m); });
