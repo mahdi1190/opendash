@@ -15,8 +15,8 @@
 const US_KNOTS = Object.freeze(['time', 'hand', 'person', 'not']);
 const US_WORDS = Object.freeze({ time: 'same time', hand: 'same hand', person: 'same person', not: 'one of these is not so' });
 const US_TEXT_MAX = 140, US_OPS_MAX = 12;
-const US_ASK = Object.freeze(['opt', 'job', 'find', 'learn', 'turn', 'pin', 'unpin', 'write', 'tie', 'cut', 'tell', 'sell', 'near', 'scene', 'next', 'pick', 'leave', 'flag', 'light', 'stage', 'said', 'letter', 'all']);
-const US_TOLD = Object.freeze(['row', 'del', 'fresh', 'ready', 'scene', 'step', 'pick', 'over', 'opt', 'say', 'stage']);
+const US_ASK = Object.freeze(['opt', 'job', 'find', 'learn', 'turn', 'pin', 'unpin', 'write', 'tie', 'cut', 'tell', 'sell', 'near', 'scene', 'next', 'pick', 'skip', 'act', 'leave', 'flag', 'light', 'stage', 'said', 'letter', 'all']);
+const US_TOLD = Object.freeze(['row', 'del', 'fresh', 'ready', 'scene', 'step', 'pick', 'skip', 'act', 'veil', 'over', 'opt', 'say', 'stage']);
 const _usId = (v, n) => typeof v === 'string' && v.length <= (n || 32) && /^[a-z0-9][a-z0-9_-]*$/i.test(v);
 const _usInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 const _usDayOk = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
