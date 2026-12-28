@@ -100,5 +100,5 @@ function gardenTopHeight() {
 }
 /** A friend's feet: the height of the thing they stand on, or null. */
 function gardenTopFriend(A) { if (!A.top || A.leap6) return null; const F = _tpFoot(A.x, A.y); return F ? F.h : null; }
-/* in the air your friends have the leap itself ('mv'): no walk on top of it */
-if (typeof gardenLiveWalked === 'function') { const _tpsWalked0 = gardenLiveWalked; gardenLiveWalked = function (pt) { if (_lp.r) return; return _tpsWalked0(pt); }; }   // eslint-disable-line no-func-assign
+/* in a leap with a set way your friends have the leap itself ('mv'): no walk on top of it. A plain jump is steered, so its steps go out as ever */
+if (typeof gardenLiveWalked === 'function') { const _tpsWalked0 = gardenLiveWalked; gardenLiveWalked = function (pt) { if (_lp.r && !_lp.r.free) return; return _tpsWalked0(pt); }; }   // eslint-disable-line no-func-assign
