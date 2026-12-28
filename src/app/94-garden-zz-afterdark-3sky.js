@@ -94,7 +94,7 @@ function gardenNightSkySvg(P, m) {
 }
 /* ---------- falling stars ---------- */
 function _adsStreak(N) {
-  if (!_gl || !_gl.W || gardenFun() === 'off') return;
+  if (!_gl || !_gl.W || !_gl.W.own || gardenFun() === 'off') return;   // (a visitor is told by the garden's own page)
   if (_wd.t - _ads.starT < 30) return;
   _ads.starT = _wd.t + Math.random() * 30;
   const e = GL_EGG.get('shooting-star'); if (e) { try { GARDEN_LIFE_EFFECTS.streak(e, e.effect, _gl.W); } catch (err) { /* no sky layer */ } }

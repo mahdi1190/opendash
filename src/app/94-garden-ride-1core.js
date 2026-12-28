@@ -22,15 +22,28 @@ function gardenRideDrop(id) { if (_ride.on && _ride.on.R.id === id) _ride.on = n
 function gardenRiding() { const O = _ride.on; return O && !O.leave ? { id: O.R.id, kind: O.R.kind, name: O.R.name, car: O.car, seat: O.seat } : null; }
 function gardenRideOf(A) { return A && A.rd && _ride.rides.has(A.rd.id) ? A.rd : null; }
 /** The ride's own time: the clock, less whatever it has waited for somebody in its way. */
-/* How late a car is, because somebody stood on the rails, is one number for everybody ('rl.<car>': hundredths of a second). Whoever is by it says so while
-   it waits and once when it goes on; the garden's own page is believed first. Return: the lateness to go by. */
-const _rlS = new Map();
-function coLag(key, lag, holding, near) {
-  if (!coLinked()) return lag; let S = _rlS.get(key); if (!S) _rlS.set(key, S = { r: null, to: null, say: 0, h: false }); const k = 'rl.' + key, r = coGet(k), me = _ow.role === 'guest' ? _glv.w : 0, now = performance.now();
-  if (r && r !== S.r) { S.r = r; if (r.w !== me && !(me === 0 && near && holding)) S.to = r.n / 100; } if (S.to != null) { const d = S.to - lag; if (Math.abs(d) > 6 || Math.abs(d) < .03) { lag = S.to; S.to = null; } else { lag += d * .1; S.to -= 0; } }
-  if (near && holding && now > S.say || S.h && !holding && near) { S.say = now + 700; coSet(k, Math.round(lag * 100), { ttl: 4 }); } S.h = holding && near; return lag;
+/* How late a car is, because somebody stood on the rails, is one number for everybody, and ONE page decides it: the garden's own when its player is near,
+   else the friend's who is (coDecides). It says so the moment the car begins to wait or goes on, and now and then between: 'rl.<car>', n the lateness
+   in hundredths, v 'how free the brake is, what it is wanted to be, the clock'. The others work the same sum from that moment on, so what they see
+   is where the car is now, not where it was when the word was sent. */
+const _rlS = new Map(), RL_NEAR = 60, _rlNow = () => Math.floor(gardenSeconds() * 100) % 1e8;
+/** Is it for this page to say what happens at (x, z)? The first of those within r units; nobody near: the garden's own page. */
+function coDecides(x, z, r) {
+  if (!coLinked()) return true; const me = _ow.role === 'guest' ? _glv.w : 0; let b = 99, n = _gw.px < GARDEN_ROOM_X && Math.hypot(_gw.px - x, _gw.py * RIDE_ZS - z) < r ? me : 99;
+  for (const [w, A] of _gll.actors) if (w < b && w !== me && !A.away && !A.rm && Math.hypot(A.x - x, A.y * RIDE_ZS - z) < r) b = w; return n < 99 || b < 99 ? n < b : me === 0;
 }
-coOn('rl', { ready() { _rlS.clear(); } });
+/** One step of a car's waiting. st: { lag, k (1 rolling, 0 stands) }; want: what k goes to; how: (st, want, dt), the car's own way of braking. */
+function coLag(key, st, mine, want, how, dt) {
+  if (!coLinked()) { how(st, want, dt); return want; } const k = 'rl.' + key, r = coGet(k), now = performance.now(); let S = _rlS.get(key);
+  if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
+  if (r && r !== S.r && (!mine || S.fresh)) {
+    const v = /^(\d{1,3}),(\d{1,3}),(\d{1,8})$/.exec(r.v || ''); S.lag = Math.max(0, r.n / 100); S.k = v ? Math.min(1, v[1] / 100) : 1; S.want = v ? Math.min(1, v[2] / 100) : 1; let age = v ? (_rlNow() - v[3]) / 100 : 0; if (age < -5e5) age += 1e6; age = Math.max(0, Math.min(9, age)); for (; age > .001; age -= .05) how(S, S.want, Math.min(.05, age));
+  } S.r = r; S.fresh = false;
+  if (mine) S.want = want; else if (!r && S.want < 1) S.want = 1; how(S, S.want, dt);   // (whoever held it has gone: it rolls on)
+  if (mine) { const busy = S.k < 1 || S.want < 1 || S.lag > .02, step = Math.abs(S.want - S.said) > .07 || (S.want === 1) !== (S.said === 1); if (step && now - S.at > 60 || busy && now - S.at > (S.k < 1 ? 900 : 2500) || !busy && S.busy) { S.at = now; S.said = S.want; coSet(k, Math.round(S.lag * 100), { v: Math.round(S.k * 100) + ',' + Math.round(S.want * 100) + ',' + _rlNow(), ttl: busy ? 7 : 3 }); } S.busy = busy; }
+  const d = S.lag - st.lag; st.lag = Math.abs(d) > 2.5 || Math.abs(d) < .004 ? S.lag : st.lag + d * Math.min(1, dt * 7); st.k = S.k; return S.want;
+}
+coOn('rl', { ok: (t, q) => q.o === 'set' && q.n >= 0 && q.n <= 200000 && /^\d{1,3},\d{1,3},\d{1,8}$/.test(q.v || ''), ready() { _rlS.clear(); }, link() { _rlS.clear(); } });
 /** For somebody who has just come: every car that is late now. */
 function _rlList() { const out = []; for (const R of _ride.rides.values()) if (R.watch) for (let c = 0; c < R.cars; c++) if (R.lag[c] > .2) out.push(['r-' + R.id + '-' + c, Math.round(R.lag[c] * 100), '']); const V = window.Vale3D; if (V && V.tramLags) out.push(...V.tramLags()); return out; }
 coWorld('rl', { list: _rlList });
@@ -115,13 +128,14 @@ function gardenRideFrame(dt) {
 }
 
 /* ---------- nobody is run over: a thing on rails sees who stands before it, slows, rings, waits, and makes the time up ---------- */
+const _rideSt = { lag: 0, k: 1 }, _rideHow = (s, want, dt) => { s.k += Math.max(-dt * 1.5, Math.min(dt * .5, want - s.k)); if (s.k < .02 && want === 0) s.k = 0; if (s.k > .998) s.k = 1; if (s.k < 1) s.lag += dt * (1 - s.k); else if (s.lag > 0) s.lag = Math.max(0, s.lag - dt * .2); };
 function _rideWatch(dt) {
   if ((_ride.wt = (_ride.wt || 0) - dt) <= 0) { _ride.wt = .1; _ride.people = []; if (!_ride.on) _ride.people.push([_gw.px, _gw.py * RIDE_ZS, 0]); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && !A.rm && !A.rd && Number.isFinite(A.x)) _ride.people.push([A.x, A.y * RIDE_ZS, 1]); }
   const S = {}, B = {}; for (const R of _ride.rides.values()) {
     if (R.own && R.own.tick) { try { R.own.tick(dt); } catch (e) { if (!R.bad) { R.bad = 1; console.error('[ride]', e); } } } if (!R.watch) continue; for (let c = 0; c < R.cars; c++) {
       const T = _rideT(R, c), s = R.state(c, T, S); let stopAt = 1e9; if (s.stop < 0) { const f = R.front(c, T, s.dir, _ride.fr || (_ride.fr = {})); for (const p of _ride.people) { const dx = p[0] - f.x, dz = p[1] - f.z; if (dx * dx + dz * dz > 900) continue; const a = R.ahead(c, T, s.dir, p[0], p[1]); if (a != null && a < stopAt) stopAt = a; } }
-      const v = Math.abs(s.v), need = v * v / 3.2 + 1.6; let k = 1; if (stopAt < 1e8) k = Math.max(0, Math.min(1, (stopAt - 1.2) / Math.max(1, need))); const was = R.hold[c]; R.hold[c] += Math.max(-dt * 1.5, Math.min(dt * .5, k - was)); if (R.hold[c] < .02 && k === 0) R.hold[c] = 0;
-      if (R.hold[c] < 1) { R.lag[c] += dt * (1 - R.hold[c]); if (k < .6 && (R.bellT = (R.bellT || 0) - dt) <= 0) { R.bellT = 1.7; if (R.ring) R.ring(c); } } else if (R.lag[c] > 0) R.lag[c] = Math.max(0, R.lag[c] - dt * .2); R.lag[c] = coLag('r-' + R.id + '-' + c, R.lag[c], R.hold[c] < 1, true);
+      const v = Math.abs(s.v), need = v * v / 3.2 + 1.6; let k = 1; if (stopAt < 1e8) k = Math.max(0, Math.min(1, (stopAt - 1.2) / Math.max(1, need))); const st = _rideSt; st.lag = R.lag[c]; st.k = R.hold[c]; k = coLag('r-' + R.id + '-' + c, st, coDecides(1e6, 1e6, 1), k, _rideHow, dt); R.lag[c] = st.lag; R.hold[c] = st.k;   // (everybody stands on every page: the garden's own decides)
+      if (st.k < 1 && k < .6 && (R.bellT = (R.bellT || 0) - dt) <= 0) { R.bellT = 1.7; if (R.ring) R.ring(c); }
     } }
   void B;
 }
