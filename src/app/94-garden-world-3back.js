@@ -146,7 +146,8 @@ function _eePaint(M, t) {
   M.bob.setAttribute('transform', `translate(0 ${bob.toFixed(2)}) scale(${M.dir === 'e' && M.face < 0 ? -EE.fig : EE.fig} ${EE.fig})`);
 }
 function _eeSendAt(x, y, e) {
-  try { if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', e || 'at', { x: Math.max(0, Math.min(59, Math.round(x / EE.U))), y: Math.max(0, Math.min(37, Math.round(y / EE.U))) }); } catch (err) { /* only a message */ }
+  if (e !== 'out') { const q = _eeClamp(x, y); x = q.x; y = q.y; }
+  try { if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', e || 'at', { x: Math.max(0, Math.min(59, Math.round(x / EE.U))), y: Math.max(0, Math.min(37, Math.round(y / EE.U))), n: e !== 'out' && gardenCrouched() ? 1 : 0 }); } catch (err) { /* only a message */ }
 }
 
 /* ---------- the song ---------- */
@@ -379,12 +380,12 @@ function _eeHear(A, ev) {
   if (e !== 'in' && e !== 'at') return;
   if (!Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
   _grmChipClear(A);   // the peer is in the stage room now, not the old doorway
-  const x = ev.x * EE.U, y = ev.y * EE.U;
+  const { x, y } = _eeClamp(ev.x * EE.U, ev.y * EE.U);
   let pulled = false;
   if (!_ee.on) { if (e !== 'in' || !eeEnter({ from: A })) return; pulled = true; }
   let R = _ee.m.get(A.w);
   if (!R) R = _eeAdd(A, x, y);
-  R.a = A.a || R.a; R.n = String(A.n || R.n).slice(0, 40);
+  R.low = ev.n === 1; R.a = A.a || R.a; R.n = String(A.n || R.n).slice(0, 40);
   if (e === 'in') { R.x = x; R.y = y; R.tx = R.ty = null; if (!pulled && _ee.me) _eeSendAt(_ee.me.x, _ee.me.y); }   // (somebody new: they see where you are)
   else { R.tx = x; R.ty = y; }
 }

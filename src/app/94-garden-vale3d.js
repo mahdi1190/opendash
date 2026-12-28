@@ -109,7 +109,7 @@ window.GardenVale3D = (function () {
     const H = _grm.S, me = _grm.me; if (!me) return; const t = V.beat(now);
     const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
     let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry && H.carry.seen ? Object.assign(pieceRow(H.carry), { ok: H.carry.ok }) : H.stringing && H.stringing.row || null;
-    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, build: !!H.move, over: H.over || '', ptr: H.ptr, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); tags(roomHead); V.draw();
+    V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, low: Q.low, pose: Q.pose || '' })), carry: c, build: !!H.move, over: H.over || '', ptr: H.ptr, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); tags(roomHead); V.draw();
   }
   function tick(now) { return V.beat(now); }
   function avatarNow() { try { const w = profileWire(profileGet(), {}); return w && w.avatar; } catch (e) { return state.profile && state.profile.avatar; } }
@@ -118,7 +118,7 @@ window.GardenVale3D = (function () {
     const P0 = keeper(), me = P0.me; if (!me) return; const t = tick(now), w = { id: R.id, R, S: P0.S || {} }; if (V.inside.on && (!V.inside.sp || V.inside.sp.id !== R.id)) closeRoom(); if (!V.inside.on && !V.inside.openSpecial(w)) { st.noRoom = R.id; st.spOk = false; return; }
     // whoever has a line out in this room's water faces its float with the rod up, you and your friends alike
     const row = (M, key, av) => { let P = null; try { P = P0 === _ee ? null : _grmPose(M); } catch (e) { P = null; } const A = M.me || typeof _gll === 'undefined' ? null : _gll.actors.get(M.w), F = M.me ? _gw.fishing : A && A.fish, out = F && F.state !== 'idle' && F.bx != null && _grwa.w && F.by >= _grwa.w.cy && F.by < _grwa.w.cy + GRW.rows ? F : null, at = out ? _grwRoomPt(_grwa.w, out.bx, out.by) : null; let p = P && P.pose || ''; if (/walk|run/.test(p)) p = ''; if (out && (!p || p === 'fish')) p = out.state === 'cast' ? 'cast' : (M.me ? _gw.reel : /reel|land|hook/.test(out.state)) ? 'reel' : 'fish';
-      return { key, x: M.x, y: M.y, av, pose: p, rod: !!(P && P.rod) || !!out, line: at ? { x: at.x, y: at.y, state: out.state } : null }; };
+      return { key, x: M.x, y: M.y, av, low: M.low, pose: p, rod: !!(P && P.rod) || !!out, line: at ? { x: at.x, y: at.y, state: out.state } : null }; };
     V.inside.frameSpecial(V.dt, t, { me: row(me, 'me', avatarNow()), others: [...P0.m.values()].map(Q => row(Q, 'f' + Q.w, Q.a)), hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }, w); tags(roomHead); V.draw();
   }
   /** A press indoors, in the room's own pixels. */
