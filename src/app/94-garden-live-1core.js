@@ -365,7 +365,8 @@ function _gllTip(box, text, ev) {
 function _gllByLine(kind, name) { return name ? (kind === 'p' ? `Planted by ${name}` : `Placed by ${name}`) : ''; }
 /* ---------- what the server knows ---------- */
 function gardenLiveLoad(force) {
-  if (_gll.loading) return _gll.loading;
+  // (asked for anew while an older answer is on its way: that one was put together before whatever you are asking about, so one more follows it)
+  if (_gll.loading) { if (!force) return _gll.loading; const next = () => { _gll.again = null; return gardenLiveLoad(true); }; return _gll.again || (_gll.again = _gll.loading.then(next, next)); }
   if (!force && _gll.view && Date.now() - _gll.viewAt < 15000) return Promise.resolve(_gll.view);   // clock-ok: a cache age
   _gll.loading = _gllApi('/api/garden-live').then((d) => { _gll.view = d; _gll.viewAt = Date.now(); _gllApplyPosts(); if (_gll.role === 'visit' && typeof _gdvTouch === 'function') _gdvTouch(); return d; }).finally(() => { _gll.loading = null; });   // clock-ok: a cache age
   return _gll.loading;
@@ -456,9 +457,9 @@ function gardenLiveStreamBack() {
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
     gardenLiveLoad(true).then((d) => {
-      const L = (d && d.host && d.host.people) || [], keep = new Set(L.map(p => p.w));
-      for (const p of L) _glhEvent({ k: 'join', again: true, ...p });
-      for (const w of [..._gll.actors.keys()]) if (!keep.has(w)) _glhEvent({ k: 'leave', w, why: 'left' });
+      const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f);
+      _glhPeople(L);
+      for (const p of L) if (had.includes(p.w + p.f)) _glhEvent({ k: 'join', again: true, ...p });   // (those who were here all along: the whole garden again)
     }).catch(() => {});
   }
 }
