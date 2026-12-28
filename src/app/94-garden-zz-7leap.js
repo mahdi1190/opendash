@@ -91,6 +91,7 @@ function _lpAir(R, dx, dy, press) {
   if (_gwFree(x0, y0)) { if (_gwMoveBy(dx, dy)) { const got = ((_gw.px - x0) * dx + (_gw.py - y0) * dy * .64) / L; if (got > .35 && _lpH(_gw.px, _gw.py, R.s) <= R.z + .3) return true; } }
   else if (_gwFree(x, y) && _lpH(x, y, R.s) <= R.z + .3 && R.z - _lpH(x, y, R.s) < TOPS.fall) { _gw.px = x; _gw.py = y; return true; }
   const X = _gw.px, Y = _gw.py; _gw.px = x0; _gw.py = y0; if (R.s) return false; const F = _tpFoot(x, y); if (F ? F.h <= R.z + .06 : press && _lpOver(x, y, R.z) && _lpWetEnd(R, x, y)) { _gw.px = x; _gw.py = y; return true; }
+  if (R.up && !F && press) { const l = Math.sqrt(L); for (let d = .1; d <= .9; d += .1) { const u = x0 + dx * d / l, w = y0 + dy * d / l; if (_gwFree(u, w) && _lpH(u, w, 0) <= R.z + .3 && _lpRoom(u, w)) { _gw.px = x; _gw.py = y; R.dry = { x: u, y: w }; return true; } if (_tpFoot(u, w)) break; } }   // (past the rim of what you jumped from, to the open ground close by)
   if (_gwFree(X, Y) && _lpH(X, Y, R.s) <= R.z + .3) { _gw.px = X; _gw.py = Y; return X !== x0 || Y !== y0; } return false;
 }
 /** Open water, or its very edge, with nothing standing there and no planks over it. */
@@ -156,7 +157,7 @@ function gardenLeapKey(ev) {
   if (ev && ev.repeat) return true;
   const keys = _gw.keys, kv = gardenKeyVec(), going = !!kv || !!(_gw.moving && (_gw.spd || 0) > 40); let ux, uz;
   if (kv) { ux = kv[0]; uz = kv[1]; } else { const h = (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180; ux = Math.cos(h); uz = Math.sin(h); } const l = Math.hypot(ux, uz) || 1; ux /= l; uz /= l;
-  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz, 1.4)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.base) { _tpClimb(P); return true; } if (P.kind === 'hop' && going && !run && gardenGlideEdge(ux, uz, .8)) return true; gardenLeapGo(P); return true;
+  const run = going && (keys.has('shift') || (_gw.spd || 0) > GW_SPEED.walk * 1.25); if (run && gardenGlideEdge(ux, uz, 1.4)) return true; const P = gardenTopKey(ux, uz, run, going) || gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going); if (P.base) { _tpClimb(P); return true; } if ((P.kind === 'hop' || P.kind === 'off') && going && !run && gardenGlideEdge(ux, uz, .8)) return true; if (P.kind === 'off' && _tops.on && _tops.g - _lpH(P.x, P.y, 0) < 2.4) { P.kind = 'hop'; P.h = 0; }   /* (off a low edge: the plain jump, out and down) */ gardenLeapGo(P); return true;
 }
 function gardenLeapGo(P) {
   if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop();   // (sat down: up first)
