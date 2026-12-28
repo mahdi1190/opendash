@@ -195,7 +195,7 @@ html[data-motion="reduced"] .glg, html[data-motion="reduced"] .glg-bar i { anima
 .gll-link.is-wait::before { background: var(--sw-amber, #c98a12); }
 .gll-link-b { flex: none; border: 0; border-radius: 999px; padding: 3px 9px; background: var(--bg-muted); color: var(--fg); font: inherit; cursor: pointer; }
 /* all is well: the road you are on, quiet */
-.gll-link.is-road { padding: 2px 8px; opacity: .72; background: rgba(24, 28, 22, 0.6); }
+.gll-link.is-road { padding: 2px 8px; opacity: .85; white-space: nowrap; width: max-content; background: rgba(24, 28, 22, 0.66); }
 .gll-link.is-road:hover, .gll-link.is-road:focus-within { opacity: 1; }
 .gll-link.is-road:not(.is-direct)::before { background: var(--sw-amber, #c98a12); }
 .gll-link.is-road .gll-link-b { padding: 2px 8px; }
