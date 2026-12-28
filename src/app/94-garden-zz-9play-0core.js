@@ -70,7 +70,7 @@ vnOn((R, what) => {
 });
 function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf(R); vnJoin(i); if (T && _plD(_gw.px, _gw.py, T.x, T.y) > PLAY.far) playPut(T.x, T.y); }
 /** Stand me there, on open ground, with the picture dipping dark. */
-function playPut(x, y, secs) { try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
+function playPut(x, y, secs) { const on = _lp.r && _lp.r.kind === 'bike' ? _lp.r : null; if (on) { if (on.bike) _bkOff(); else _bkDown(); } try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
 
 /* ---------- the small message ---------- */
 function playTell(k, a) { a = a.map(n => Math.max(-32768, Math.min(32767, Math.round(n) || 0))); const v = { e: 'pl', i: 'play:0', k, a }; if (vnRole() === 'visit') _vnAsk(v); else { v.w = 0; _vnTell(v); } }

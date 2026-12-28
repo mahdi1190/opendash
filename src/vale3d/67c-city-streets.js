@@ -62,7 +62,7 @@ function coat(look, seed) {
 }
 /* ---------- where somebody is on their stretch of the day at second s ---------- */
 function place(r, s) {
-  if (r.fix) return r; const L = r.L; if (L.at) { if (L.body) { L.body(r); return r; } s = L.at(); }   /* (a game's own people keep the game's time: 94-garden-zz-9play-1crowd.js) */
+  if (r.fix) return r; const L = r.L; if (L.clock) { if (L.body) { L.body(r); return r; } s = L.clock(); }   /* (a game's own people keep the game's time: 94-garden-zz-9play-1crowd.js) */
   let i = r.i || 0; if (i >= L.length || s < L[i].t0) i = 0; while (i < L.length - 1 && L[i].t1 <= s) i++; if (i !== r.i) { r.i = i; r.k = 0; } const g = L[i]; if (g.room || s > g.t1 + .5) return null;
   if (!g.W) { r.x = g.x; r.y = g.y; r.sp = 0; if (g.fx != null) r.want = Math.atan2(g.fx - g.x, (g.fy - g.y) * ZS_); r.pose = g.pose || 'idle'; r.seat = g.seat || 0; r.prop = g.prop || ''; r.tight = g.tight; return g; }
   const P = g.W.P, d = clamp((s - g.t0) * g.sp, 0, g.W.l); let k = r.k || 0; if (k > P.length - 2 || P[k][2] > d) k = 0; while (k < P.length - 2 && P[k + 1][2] <= d) k++; r.k = k; const p = P[k], q = P[k + 1], n = q[2] - p[2], u = n > 1e-6 ? (d - p[2]) / n : 0; r.x = lerp(p[0], q[0], u); r.y = lerp(p[1], q[1], u); r.sp = g.sp; r.seat = 0; r.tight = 0; r.prop = g.prop || ''; r.pose = r.prop === 'sack' ? 'load' : r.prop === 'crate' ? 'carry' : 'idle';
@@ -70,7 +70,7 @@ function place(r, s) {
 }
 /** The place that is theirs where they stop (45c-apart.js): asked for a little before they get there, so that they walk to it. */
 function berth(r, id, s) {
-  if (r.L && r.L.at) { if (r.L.body) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } s = r.L.at(); }
+  if (r.L && r.L.clock) { if (r.L.body) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } s = r.L.clock(); }
   if (r.go) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } let x, z, yaw = r.want || 0, since, seat = 0, tight = 0; if (r.fix) { if (r.ap) return; x = r.x; z = r.y * ZS_; since = 0; tight = 1; }
   else if (r.held && r.sp) { if (r.apG === r) return; r.apG = r; x = r.x; z = r.y * ZS_; since = Math.floor(s); }
   else { const L = r.L; let i = r.i || 0, g = L[i]; if (g && g.W && g.t1 - s < 2.5 && L[i + 1] && !L[i + 1].W && !L[i + 1].room) g = L[++i]; if (g === r.apG) return; r.apG = g; if (!g || g.W || g.room) { if (r.ap) { V.apartGo('r' + id); r.ap = null; } return; } x = g.x; z = g.y * ZS_; seat = g.seat ? 1 : 0; tight = g.tight; if (g.fx != null) yaw = Math.atan2(g.fx - g.x, (g.fy - g.y) * ZS_); while (i > 0 && !L[i - 1].W && L[i - 1].x === g.x && L[i - 1].y === g.y) i--; since = L[i].t0; }
