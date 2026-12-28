@@ -125,9 +125,11 @@ function _usAskIn(id, x, seq, tag) {
 /** "Watch with Kit": E, and the picture comes to you wherever you are. It stays as long as the scene does. */
 function _usWatch(id, tag, go, who, what) {
   _usWatchOff(); const s = US_SCENES[id] || { title: what }, el = _usE('div', 'us-watch'); el.setAttribute('role', 'status'); const n = who || usFirst(tag); el.append(_usE('b', '', n + (n === 'Your friend' ? '' : ' ') + (n === 'Your friend' ? ' is' : 'is') + ' in a scene: ' + s.title)); const b = _usBtn('Watch with ' + (n === 'Your friend' ? 'them' : n), go, 'is-main'), k = _usE('kbd', '', 'E'); b.prepend(k); el.append(b, _usBtn('Not now', _usWatchOff, 'is-quiet')); _usBox().appendChild(el);
-  const key = (ev) => { if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !/^e$/i.test(ev.key) || _usp.R || _usp.card) return; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return; ev.preventDefault(); ev.stopImmediatePropagation(); go(); }; window.addEventListener('keydown', key, true); _usp.watch = { id, el, key }; try { gardenSfx('friend'); } catch (e) { /* quiet */ }
+  _usp.watch = { id, el, go }; try { gardenSfx('friend'); } catch (e) { /* quiet */ }
 }
-function _usWatchOff() { const W = _usp.watch; if (!W) return; _usp.watch = null; window.removeEventListener('keydown', W.key, true); W.el.remove(); }
+function _usWatchOff() { const W = _usp.watch; if (!W) return; _usp.watch = null; W.el.remove(); }
+/** E for that card, asked before anything else that E means here (a room, a tree, a talk): 94-garden-zz-together-1core.js. True when it was used. */
+function _usWatchKey(ev) { const W = _usp.watch; if (!W || _usp.R || _usp.card || !W.el.isConnected) return false; const t = ev.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false; ev.preventDefault(); ev.stopImmediatePropagation(); W.go(); return true; }
 /** A friend sits down to something from the Understory, and you have it switched off: that it happens, what sort of thing it is, and a way to change your mind. Never the scene itself. */
 function _usVeil(id) {
   const s = US_SCENES[id]; if (!s || usDark() || _usp.R || _usp.veil === id) return; _usp.veil = id; setTimeout(() => { if (_usp.veil === id) _usp.veil = ''; }, 600000); const L = s.skipLight || (s.heavy ? '' : s.skip), n = _usRole() === 'own' ? 'Your friend' : usFirst('host');
@@ -177,9 +179,12 @@ function _usBox() { const b = typeof _wdBox === 'function' && _wdBox(); return b
 function _us3() { try { if (!window.GardenVale3D || !GardenVale3D.on()) return null; const V = window.Vale3D; return V && V.story ? V.story : null; } catch (e) { return null; } }
 function _usName(w) { if (!w) return ''; if (w === 'all') return 'Everybody'; const c = _usData().cast[w]; return c ? c.name : w[0].toUpperCase() + w.slice(1); }
 function _usNames(l) { const n = l.map(_usName); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0]; }
+/** In a room of your own when it begins: you step out for it (the picture is out there, the same one your friend sees) and are back in the room when it is over. */
+function _usRoomOut() { try { if (typeof _grm === 'undefined' || !_grm.on || !_grm.R || !(window.GardenNative && GardenNative.active())) return; _usp.room = _grm.R; GardenNative.leaveRoom(); } catch (e) { _usp.room = null; console.error('[story] out of the room', e); } }
+function _usRoomBack() { const r = _usp.room; if (!r) return; _usp.room = null; setTimeout(() => { try { if (!_usp.R && !_grm.on && !_grm.closing && _gw.on) gardenRoomEnter(r); } catch (e) { console.error('[story] back to the room', e); } }, 700); }
 function _usRunStart(id, x, o) {
   if (_usp.R) _usRunClose(); const sc = US_SCENES[id]; if (!sc) return; try { if (typeof wdTalkClose === 'function') wdTalkClose(true); if (typeof gardenPopupClose === 'function' && typeof _gdp !== 'undefined' && _gdp.pop) gardenPopupClose(); } catch (e) { /* none open */ }
-  if (typeof _gw !== 'undefined' && _gw.keys) { _gw.keys.clear(); _gw.path = []; }
+  if (typeof _gw !== 'undefined' && _gw.keys) { _gw.keys.clear(); _gw.path = []; } _usRoomOut();
   const R = _usp.R = { sc, S: _usCompile(id), i: 0, at: -1, seq: (o && o.seq) || 0, hold: (o && o.hold) || 0, sync: !(o && o.alone), did: new Set(), timers: new Set(), cast: new Map(), back: sc.back, place: sc.place, focus: document.activeElement, t0: performance.now() };
   _usPlayUi(R); _usScenery(R); _usKeysOn(); if (typeof gardenMessageClear === 'function') { try { gardenMessageClear(); } catch (e) { /* quiet */ } }
   _usWatchOff(); if (R.hold) { _usHold(R); return; } _usRunTo(x || 0, R.seq);
@@ -189,10 +194,10 @@ function _usHold(R) { _usp.el.classList.add('is-held'); const L = _usRole() === 
 function _usAfter(R, secs, fn) { const T = setTimeout(() => { R.timers.delete(T); if (_usp.R !== R) return; if (R.paused) { R.held = fn; return; } fn(); }, Math.max(0, secs) * 1000); R.timers.add(T); }
 function _usQuiet(R) { for (const T of R.timers) clearTimeout(T); R.timers.clear(); R.held = null; R.wait = null; }
 /** Go to a step (everyone lands on the same one). What stood between is done without its waiting. */
-function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) for (let i = R.i; i < x && i < R.S.length; i++) {
+function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) { let shot = null; for (let i = R.i; i < x && i < R.S.length; i++) {
     const st = R.S[i]; if (st.t === 'jump' && st.to > i) i = st.to - 1; else if (st.t === 'if') { if (!_usCond(st.w, R)) i = st.to - 1; } else if (st.t === 'choice' || st.t === 'laugh' && st.out) i = Math.min(x, st.out) - 1;
-    else if (st.t === 'do' && !['wait', 'snd', 'cam', 'credits', 'pairs', 'sit', 'fourminutes'].includes(st.c)) { try { _usCommand(R, st, true); } catch (e) { /* the next one */ } }
-  }
+    else if (st.t === 'do' && st.c === 'cam') shot = st; else if (st.t === 'do' && !['wait', 'snd', 'cam', 'credits', 'pairs', 'sit', 'fourminutes'].includes(st.c)) { try { _usCommand(R, st, true); } catch (e) { /* the next one */ } }
+  } if (shot) { try { _usCommand(R, shot); } catch (e) { /* the next one */ } } }   // (the camera of the line you land on: whoever comes in late looks where the others look)
   R.i = x; _usGo(); }
 function _usGo() {
   const R = _usp.R; if (!R) return;
@@ -222,7 +227,7 @@ function _usRunEnd(skipped) {
 }
 /** After something heavy, the next thing offered is small, kind and to do with vegetables. */
 function _usKind(id) { const m = typeof gardenHere === 'function' ? gardenHere() : null; const t = id === 'nails' ? 'There is a jar of honey in your bag, labelled FOR THE NAILS.' : m && m.thirsty ? 'The beds could do with some water.' : 'Something green has come up in your garden.'; if (id === 'nails' && _usRole() === 'own' && typeof _gdLed === 'function') { try { _gdLed('pl', { i: { honey: 1 }, n: 1, w: 'nails' }); _gdSave(); } catch (e) { /* no honey */ } } setTimeout(() => { try { gardenToast(t, { icon: 'sprout' }); } catch (e) { /* quiet */ } }, 1600); }
-function _usRunClose() { const R = _usp.R; if (!R) return; _usQuiet(R); _usStepDue(R); _usPickClear(); R.act = null; _usp.R = null; const T = _us3(); if (T) { try { T.end(); } catch (e) { console.error('[story 3D]', e); } } if (_usp.el) { const el = _usp.el; _usp.el = null; el.classList.add('is-off'); setTimeout(() => el.remove(), 600); } _usBox().classList.remove('us-on'); if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true; try { const b = _usBox(); if (b.focus) b.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
+function _usRunClose() { const R = _usp.R; if (!R) return; _usQuiet(R); _usStepDue(R); _usPickClear(); R.act = null; _usp.R = null; const T = _us3(); if (T) { try { T.end(); } catch (e) { console.error('[story 3D]', e); } } if (_usp.el) { const el = _usp.el; _usp.el = null; el.classList.add('is-off'); setTimeout(() => el.remove(), 600); } _usBox().classList.remove('us-on'); _usRoomBack(); if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true; try { const b = _usBox(); if (b.focus) b.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
 /** Skip: alone it is over at once; with somebody beside you it ends for both when they agree, and you may always step out by yourself. */
 function usSceneSkip() { const R = _usp.R; if (!R) return; const L = _usp.lead, many = _usRole() === 'own' ? L && L.id === R.sc.id && L.in.size > 1 : [..._us.on.keys()].length > 1; if (R.sync && many) usDo({ o: 'skip', k: R.sc.id, n: 1 }); else _usRunEnd(true); }
 function usCalm() { return typeof gardenMotionOn === 'function' && !gardenMotionOn(); }

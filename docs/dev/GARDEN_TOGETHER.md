@@ -943,6 +943,13 @@ Somebody who comes late lands on the line being read. A small choice is the firs
 ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
 everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
 
+A friend in a room of their own (a hall, a house) steps out for the scene and is back in the room when it is over (`_usRoomOut`). In the games of
+hands, searching, the camera and comparing are one thing done together: what one looks at, takes or picks happens on every page (`_crShared`, `act`).
+Filming, listening, breathing and steadying are in everybody's own hands; whoever is done first takes everyone on, with what they found.
+
+**The first day** (`-3first.js`). The host's goose is told four times a second (`bird`): the friend sees her, the same line at the top and the same dots,
+E at her counts for both, and whom the friend greets counts too. The friend's own first day is not touched.
+
 **Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
 by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
 yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.

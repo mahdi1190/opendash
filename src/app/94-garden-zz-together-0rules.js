@@ -42,6 +42,7 @@ const _tahObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), _tahSa
 const _tahDayOf = (v) => typeof v === 'string' && _TAH_DAY.test(v) ? v : _tahObj(v) && typeof v.d === 'string' ? v.d : '';
 /** Lay a change (was -> now, in the garden both were in) on what somebody has at home. -> the new value there (undefined: no such row). */
 function tahMerge(rule, own, was, now) {
+  if (now !== undefined && now !== null && !tahVal(now, 0) || typeof was === 'number' && !Number.isFinite(was)) return own;   // (a sum gone wrong somewhere is nobody's news)
   if (now === undefined || now === null) return _tahSame(own, was) ? undefined : own;   // (taken away here: only if it was the very same thing at home)
   if (own === undefined || own === null) return rule === 'sum' && typeof now === 'number' ? now - (Number(was) || 0) || undefined : rule === 'row' && _tahObj(now) ? _tahRow({}, _tahObj(was) ? was : {}, now) : now;
   if (rule === 'once') return own;
@@ -64,9 +65,10 @@ function _tahBodyOf(o, t) {
   if (o === 'ton') return Array.isArray(t) && t.length && t.length <= 16 && t.every(q => Array.isArray(q) && q.length === 5 && _tahInt(q[0], 20, 12000) && _tahInt(q[1], 5, 6000) && _tahInt(q[2], 0, 3) && _tahInt(q[3], 0, 2000) && _tahInt(q[4], 0, 9000)) ? t : null;
   if (o === 'talk') { if (!_tahObj(t) || !Array.isArray(t.c) || t.c.length > 9) return null; const r = { a: tahText(t.a, 60), l: tahText(t.l, 900), c: t.c.map(q => tahText(q, 90)) }; if (t.w !== undefined) { if (typeof t.w !== 'string' || !/^[A-Za-z0-9_.:-]{1,40}$/.test(t.w)) return null; r.w = t.w; } if (t.m) r.m = 1; return r.l && r.c.every(Boolean) ? r : null; }
   if (o === 'rows' || o === 'keep') return Array.isArray(t) && t.length && t.length <= 90 && t.every(q => Array.isArray(q) && q.length >= 2 && q.length <= 3 && tahTravels(q[0]) && (q[1] === null || tahVal(q[1], 0)) && (q[2] === undefined || q[2] === null || tahVal(q[2], 0))) ? t : null;
+  if (o === 'bird') return Array.isArray(t) && t.length === 4 && _tahInt(t[0], 0, 99) && _tahInt(t[1], 0, 10000) && _tahInt(t[2], 0, 10000) && _tahInt(t[3], -320, 320) ? t : null;
   return null;
 }
-const _TAH_BOTH = ['snd', 'ton', 'talk', 'shut', 'in', 'press', 'took', 'keep'], _TAH_BODY = ['snd', 'ton', 'talk', 'rows', 'keep'];
+const _TAH_BOTH = ['snd', 'ton', 'talk', 'shut', 'in', 'press', 'took', 'keep', 'bird'], _TAH_BODY = ['snd', 'ton', 'talk', 'rows', 'keep'];
 /** One op as the other page may read it (its text already opened as .v), or null. */
 function tahOpClean(op, toHost) {
   if (!_tahObj(op) || !(_TAH_BOTH.includes(op.o) || (toHost ? op.o === 'hi' : ['fresh', 'rows', 'ready'].includes(op.o)))) return null; const o = op.o, r = { o };
@@ -74,6 +76,7 @@ function tahOpClean(op, toHost) {
   if (op.b !== undefined) { if (typeof op.b !== 'string' || !/^[a-z0-9]{4,24}$/.test(op.b)) return null; r.b = op.b; } else if (['talk', 'shut', 'in', 'press', 'took'].includes(o)) return null;
   if (op.n !== undefined) { if (!_tahInt(op.n, 0, 1e9)) return null; r.n = op.n; } if (op.x !== undefined) { if (!_tahInt(op.x, 0, 10000)) return null; r.x = op.x; } if (op.y !== undefined) { if (!_tahInt(op.y, 0, 10000)) return null; r.y = op.y; }
   if (op.d !== undefined) { if (!_tahInt(op.d, 0, 1)) return null; r.d = op.d; } if (op.w !== undefined) { if (toHost || !_tahInt(op.w, 0, 9)) return null; r.w = op.w; }
+  if (o === 'bird') { if (r.n === undefined || r.n > 99) return null; if (toHost || r.n === 99) return op.t === undefined ? r : null; if (r.x === undefined || r.y === undefined || typeof op.t !== 'string' || op.t.length > 60) return null; r.v = _tahBodyOf(o, _tahJson(op.t)); return r.v ? r : null; }
   if (_TAH_BODY.includes(o)) { if (op.t === undefined && o === 'snd') { r.v = {}; return r; } if (typeof op.t !== 'string' || op.t.length > 3400) return null; r.v = _tahBodyOf(o, _tahJson(op.t)); return r.v ? r : null; } return op.t === undefined ? r : null;
 }
 /** '' when a whole message is in order, else why not. */

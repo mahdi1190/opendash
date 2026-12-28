@@ -99,17 +99,20 @@ function _gcsLook(c) {
 /** How high and bare it is here, 0..1: from the ground itself. */
 function _gcsHigh(w, x, z) { let h = 0; try { h = w.V && w.V.height ? w.V.height(x, z / 0.8) : 0; } catch (e) { h = 0; } return Math.max(_gcsClamp((h - 13) / 12), (w.near.high || 0) * 0.6); }
 /** Trams, trains and what they do: rolling, the bell as they set off, the wheels in a tight bend, a bridge underneath. */
+const _gcsP = [{}, {}, {}, {}];
+function _gcsAt(R, k, T, o) { const p = R.place(k, 0, T, o); if (!p) return null; o.x = p.x; o.y = p.y; o.z = p.z; o.yaw = p.yaw; return o; }   // (a ride may answer in one and the same object: kept apart)
 function _gcsWheels(c, w, x, z, inn, add, ones) {
   if (typeof _ride === 'undefined' || !_ride.rides.size) return; const S = _gcs, now = performance.now();
   for (const R of _ride.rides.values()) {
     if (R.kind !== 'tram' && R.kind !== 'train') continue;
     for (let k = 0; k < R.cars; k++) {
-      let p; try { p = R.place(k, 0, _rideT(R, k), {}); } catch (e) { continue; } if (!p) continue; const id = R.id + '/' + k, was = S.cars.get(id), d = Math.hypot(p.x - x, p.z - z); S.cars.set(id, { x: p.x, z: p.z, yaw: p.yaw, at: now, v: 0, run: was ? was.run : 0 }); if (d > 60 || !was) continue;
-      const dt = (now - was.at) / 1000, go = Math.hypot(p.x - was.x, p.z - was.z), v = dt > 0.05 && dt < 4 ? go / dt : 0, me = S.cars.get(id), far = R.kind === 'tram' ? 30 : 58, u = d / far; if (v > 30) continue; me.v = v; if (u >= 1) continue; const pan = _gcsPan(p.x - x, p.z - z), q = (1 - u) ** 2 * inn;
+      // where it was at the last even second of its own clock and the one before: the same moments on every page, whenever this page looks (it looks more than once in two seconds)
+      const T = _rideT(R, k), s1 = Math.floor(T / 2) * 2, late = Math.max(0, 1.4 - (T - s1)), id = R.id + '/' + k; let p, a, b; try { p = _gcsAt(R, k, T, _gcsP[0]); if (!p || Math.hypot(p.x - x, p.z - z) > 60) { S.cars.delete(id); continue; } a = _gcsAt(R, k, s1, _gcsP[1]); b = _gcsAt(R, k, s1 - 2, _gcsP[2]); } catch (e) { continue; } if (!a || !b) continue; const d = Math.hypot(p.x - x, p.z - z), was = S.cars.get(id), fresh = !was || was.s !== s1, go0 = fresh && was && was.s === s1 - 2 ? was.go : null; let c2 = go0; if (fresh && c2 == null) { try { const q = _gcsAt(R, k, s1 - 4, _gcsP[3]); c2 = q ? Math.hypot(b.x - q.x, b.z - q.z) / 2 : 0; } catch (e) { c2 = 0; } }
+      const way = Math.hypot(a.x - b.x, a.z - b.z), go = way / 2, v = go, far = R.kind === 'tram' ? 30 : 58, u = d / far; if (fresh) S.cars.set(id, { s: s1, go }); if (v > 30 || u >= 1) continue; const pan = _gcsPan(p.x - x, p.z - z), q = (1 - u) ** 2 * inn;
       if (R.kind === 'tram') {
         if (v > 0.3) add('tram', _gcsDb(GCS_G0 + 2) * q * _gcsClamp(0.35 + v / 7), pan, 1.8, u, 0.72 + Math.min(0.5, v / 14));
-        if (v > 0.3 && !(was.v > 0.3)) { me.run = 1; ones.push({ o: { x: p.x, z: p.z, row: { s: 'tramding', g: 1, each: 8, tell: 3 } }, k: q, u }); }
-        const turn = Math.abs(Math.atan2(Math.sin(p.yaw - was.yaw), Math.cos(p.yaw - was.yaw))); if (v > 1.2 && turn / Math.max(1, go) > 0.07 && (S.said.get('squeal') || 0) < now) ones.push({ o: { x: p.x, z: p.z, row: { s: 'squeal', g: -5, each: 26, tell: 2 } }, k: q, u });
+        if (fresh && v > 0.3 && !(c2 > 0.3)) ones.push({ o: { x: p.x, z: p.z, row: { s: 'tramding', g: 1, each: 8, tell: 3 } }, k: q, u, in_: late });
+        const turn = Math.abs(Math.atan2(Math.sin(a.yaw - b.yaw), Math.cos(a.yaw - b.yaw))); if (fresh && v > 1.2 && turn / Math.max(1, way) > 0.07 && (S.said.get('squeal') || 0) < now) ones.push({ o: { x: p.x, z: p.z, row: { s: 'squeal', g: -5, each: 26, tell: 2 } }, k: q, u, in_: late });
       } else if (v > 0.6) { add('tram', _gcsDb(GCS_G0) * q * _gcsClamp(v / 8), pan, 1.5, u, 0.66 + Math.min(0.4, v / 24)); let over = false; try { const cell = gardenIslandBaseCell(Math.floor(p.x), Math.floor(p.z / 0.8)); over = !!cell && (cell.freshwater || cell.ocean) || p.y - w.V.height(p.x, p.z / 0.8) > 0.7; } catch (e) { over = false; } if (over) add('bridge', _gcsDb(GCS_G0 + 4) * q, pan, 2.2, u * 0.7, 0.8 + v / 30); }
     }
   }
