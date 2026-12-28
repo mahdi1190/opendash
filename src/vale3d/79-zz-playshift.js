@@ -4,6 +4,7 @@
    In a site's own space i runs along the counter or the quay and j away from it; a model's x is -i and its z is j.
    ============================================================ */
 {
+V.leave(() => { if (typeof _shf !== 'undefined') { _shf.sites.clear(); _shf.of = null; } });   // (the sites were worked out on this vale's ground)
 const PL = V.gamekit, TAU = Math.PI * 2, OAK = '#7a5638', DARKW = '#573c28', IRON = '#3a4246', BRASS = '#d0a043', CREAM = '#eee3c9';
 pose('shwork', { quick: 1, ex: 'calm', set: { tx: .22, hx: .16, L: [.12, .2, .24] }, f(A, t, a) { const q = t * 5.4; A.R = [-.06 + Math.cos(q) * .06, .2 + Math.sin(q * 2) * .015, .27 + Math.sin(q) * .05]; A.ty = Math.sin(q) * .06; } });
 pose('shdrive', { still: 1, ex: 'calm', set: { tx: .05, R: [-.13, .22, .27], L: [.13, .2, .26], gR: 1, gL: 1 }, f(A, t) { A.hy = Math.sin(t * .5) * .16; } });
