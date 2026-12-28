@@ -1,6 +1,7 @@
 
 /* ---------- photo mode in the 3D garden (94-garden-zz-7lens.js) ---------- */
 .gd-stagebox.is-lens > *:not([data-lens]):not(:has(> canvas)):not(:has(canvas)):not(canvas) { visibility: hidden !important; }
+.gd-stagebox.gd-stagebox.is-lens .gd-mini { display: none !important; }
 .gd-stagebox.is-lens .gd-v3 > *:not(canvas) { visibility: hidden !important; }
 .gd-lens-over { position: absolute; inset: 0; z-index: 40; cursor: grab; touch-action: none; overflow: hidden; }
 .gd-lens-over:active { cursor: grabbing; }
