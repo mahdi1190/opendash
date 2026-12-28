@@ -1,11 +1,11 @@
 /* ============================================================
    SNOWBALLS, the picture (the throwing: src/app/94-garden-zz-9play-4snow.js): the balls, the way one will fly, hats that come off, snowmen that lose their heads,
    the walls of the two forts and the villagers behind them.
-     V.play.folk(key, look, {x, y, yaw, sp, pose}, dt) -> Actor | null     somebody the rules move, made in slices, gone when no longer asked for
-     V.play.folkOf(key)   V.play.actorOf(slot | 'me')   V.play.hatOff(actor, seed)
+     V.gamekit.folk(key, look, {x, y, yaw, sp, pose}, dt) -> Actor | null     somebody the rules move, made in slices, gone when no longer asked for
+     V.gamekit.folkOf(key)   V.gamekit.actorOf(slot | 'me')   V.gamekit.hatOff(actor, seed)
    ============================================================ */
 {
-const PL = V.play, SN = '#eef3f8', SH = '#d5e0ec', M4 = new THREE.Matrix4(), P3 = new THREE.Vector3(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3();
+const PL = V.gamekit, SN = '#eef3f8', SH = '#d5e0ec', M4 = new THREE.Matrix4(), P3 = new THREE.Vector3(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3();
 /* ---------- bodies the rules move ---------- */
 const FOLK = new Map(); let turn = 0;
 PL.folkOf = (key) => { const r = FOLK.get(key); return r && r.a || null; };
