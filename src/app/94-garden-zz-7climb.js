@@ -157,7 +157,7 @@ function gardenClimbFrame(dt) {
     const o = CLIMB.off + C.more, kh = 1 - Math.exp(-dt * (C.t < .3 ? 12 : 22)); for (let i = 0; i < 3; i++) C.h[i] += (C.p[i] + NN[i] * o - C.h[i]) * kh; if (C.go < 0 && C.t > .25 && _clFoot(C)) return; C.stuck = up && !moved ? (C.stuck || 0) + dt : 0; if (C.stuck > .25) { C.stuck = 0; if (_clSeek(C, up) || up > 0) return; if (_clFoot(C)) return; if (C.h[1] - .5 - _lpH(C.h[0], C.h[2] / .8, 0) < .5) { _clDrop(C, false); return; } }
   }
   { const n = C.over || C.down ? C.n : C.N, [r, u] = _clAxes(n, C.r); W.holds(C.H, { h: C.h, n, l: [-r[0], -r[1], -r[2]], u, v, off: CLIMB.off + (C.more || 0), edge }, dt); C.lean = Math.max(-.45, Math.min(1.05, Math.asin(Math.max(-1, Math.min(1, n[1]))))); R.yaw = Math.atan2(-n[0], -n[2]); }
-  _gw.px = C.h[0]; _gw.py = C.h[2] / .8; if (Math.abs(C.n[0]) > .3) _gw.face = C.n[0] < 0 ? 1 : -1; if (V.camWhole && C.it) V.camWhole(C.it.lot ? C.it.lot.id : C.it.key, .5); _clCam(C, V); if ((C.say -= dt) <= 0) _clTell(C);
+  _gw.px = C.h[0]; _gw.py = C.h[2] / .8; if (Math.abs(C.n[0]) > .3) _gw.face = C.n[0] < 0 ? 1 : -1; _clCam(C, V); if ((C.say -= dt) <= 0) _clTell(C);
 }
 /** The picture comes round behind you when it would look through the wall, and never against your own hand. */
 function _clCam(C, V) { const c = V.stage.cam; if (!V.camTurn || C.t < .15 || V.t - (c.turned || -9) < 1.4 || typeof _gcam !== 'undefined' && _gcam.drag) return; const d = Math.atan2(C.N[0], C.N[2]) - c.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.hypot(C.N[0], C.N[2]) < .35 || Math.abs(a) < 1.1) return; V.camTurn(a - Math.sign(a) * .6, 0); if (V.camGentle) V.camGentle(1.3); }
