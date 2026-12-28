@@ -23,7 +23,7 @@ const GBEA_KINDS = Object.freeze({
 });
 const _gbea = { list: [], key: '', at: 0, spots: new Map(), pos: new Map(), guest: new Map(), milk: null, said: '', wait: 0 };
 function gardenBeastKind(d) { const e = d && d.def && d.def.effect; return !e ? '' : e.kind === 'coop' ? 'hen' : e.kind === 'beasts' && GBEA_KINDS[e.of] ? e.of : ''; }
-function _gbeaDay() { return Math.floor(Date.parse(_gdToday() + 'T12:00:00Z') / 864e5); }
+function _gbeaDay() { return Math.floor(Date.parse(gardenDay() + 'T12:00:00Z') / 864e5); }
 function _gbeaSay(t, icon) { gardenToast(t, { icon: icon || 'paw-print' }); }
 function gardenBeastOn() { return !!(window.Vale3D && Vale3D.height) && typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X && !(typeof gardenLayer === 'function' && gardenLayer()) && gardenFun() !== 'off'; }
 
@@ -37,14 +37,23 @@ function gardenBeasts() {
     out.push({ id, uid: d.uid, i, kind, K, name: K.names[q][0], line: K.names[q][1], coat: (h >>> 5) % K.coats, seed: h, fav: likes.length ? likes[(h >>> 9) % likes.length] : '', home: d, m }); } }
   for (const id of [..._gbea.pos.keys()]) if (!out.some(b => b.id === id)) _gbea.pos.delete(id); return _gbea.list = out;
 }
+/* The animals know both of you: what is done for one is done for it in the garden it lives in, whoever did it ('fa.<animal>': its trust and the days of its care;
+   'fc.<yard>': the cheese that ripens there, n = the minute it was set; a yard is mucked out once a day by whoever comes first). */
+const _gbeaCo = (id) => { const r = _owAway() && _ow.ready ? coGet('fa.' + id) : null; return r ? r.co || (r.co = r.v.split(',').slice(0, 5).map(Number)) : null; };
+coWorld('fa', { ok: (k, q) => /^[\w-]{1,40}\.\d$/.test(k) && (q.o === 'del' ? false : /^\d{1,2}(,\d{1,6}){4}$/.test(q.v || '')), list: () => Object.entries(_gdG().wd).filter(([k, v]) => k.startsWith('fa.') && Array.isArray(v)).map(([k, v]) => [k.slice(3), 0, [0, 1, 2, 3, 4].map(i => Math.max(0, Math.round(Number(v[i]) || 0))).join(',')]),
+  give(k, r) { if (_owAway()) return; const a = r.v.split(',').map(Number), was = _gdG().wd['fa.' + k], t = Array.isArray(was) ? Number(was[0]) || 0 : 0; a[0] = Math.max(t, Math.min(99, t + 12, a[0])); _gdG().wd['fa.' + k] = a; _gdSaveQuiet(); } });
+coWorld('fc', { ok: (k, q) => /^[\w-]{1,40}$/.test(k) && (q.n === 0 || /^[a-z]{2,12}$/.test(q.v || '')), list: () => Object.entries(_gdG().wd).filter(([k, v]) => k.startsWith('fa.c.') && v && v.at).map(([k, v]) => [k.slice(5), Math.floor(v.at / 6e4), String(v.of || '')]), give(k, r) { if (_owAway()) return; _gdG().wd['fa.c.' + k] = r.n > 0 ? { at: Math.min(r.n * 6e4, _gdNow()), of: r.v } : 0; _gdSaveQuiet(); } });
+coFindOn('fk.', { had: (k) => { const m = /^fk\.(\d+)\.(.+)$/.exec(k); return !!m && _gdG().wd['fa.k.' + m[2]] === Number(m[1]); }, list: () => Object.entries(_gdG().wd).filter(([k, v]) => k.startsWith('fa.k.') && v === _gbeaDay()).map(([k, v]) => 'fk.' + v + '.' + k.slice(5)), give(k, own, E) { const m = /^fk\.(\d+)\.(.+)$/.exec(k); if (!m) return false; if (!_owAway()) _gdG().wd['fa.k.' + m[2]] = Number(m[1]); _gsoLed('fa.k', { i: E.i, x: E.x, n: 1 }); } });
+const _gbeaMucked = (d) => coFound('fk.' + _gbeaDay() + '.' + d.uid, () => _gdG().wd['fa.k.' + d.uid] === _gbeaDay());
+function _gbeaCheeseSet(uid, v) { if (!_owAway()) _gdG().wd['fa.c.' + uid] = v; coSet('fc.' + uid, v ? Math.floor(v.at / 6e4) : 0, { v: v ? v.of : '' }); }
 function gardenBeastRec(b) {
-  const r = b.m && b.m.visit ? _gbea.guest.get(b.id) || [4] : _gdG().wd['fa.' + b.id], a = Array.isArray(r) ? r : [0], t = Number(a[0]) || 0, day = _gbeaDay(); let lv = 0; for (let i = 0; i < GBEA.lv.length; i++) if (t >= GBEA.lv[i]) lv = i;
+  const r = b.m && b.m.visit ? _gbeaCo(b.id) || _gbea.guest.get(b.id) || [4] : _gdG().wd['fa.' + b.id], a = Array.isArray(r) ? r : [0], t = Number(a[0]) || 0, day = _gbeaDay(); let lv = 0; for (let i = 0; i < GBEA.lv.length; i++) if (t >= GBEA.lv[i]) lv = i;
   return { trust: t, lv, fed: a[1] === day, brushed: a[2] === day, milked: a[3] === day, treated: a[4] === day, raw: a };
 }
 /** One more thing done for an animal today. slot 1 fed, 2 brushed, 3 milked, 4 treated. Returns true when that was the first time today. */
 function _gbeaNote(b, slot, add) {
   const day = _gbeaDay(), was = gardenBeastRec(b), a = [0, 0, 0, 0, 0].map((_, i) => Number(was.raw[i]) || 0); if (a[slot] === day) return false; a[slot] = day; a[0] = Math.min(99, a[0] + add * (typeof gardenSetOn === 'function' && gardenSetOn('beasts') ? 2 : 1));
-  if (b.m && b.m.visit) _gbea.guest.set(b.id, a); else { _gdG().wd['fa.' + b.id] = a; _gdSaveQuiet(); }
+  coSet('fa.' + b.id, 0, { v: a.map(q => Math.max(0, Math.round(q))).join(',') }); if (b.m && b.m.visit) _gbea.guest.set(b.id, a); else { _gdG().wd['fa.' + b.id] = a; _gdSaveQuiet(); }
   const lv = gardenBeastRec(b).lv; if (lv > was.lv) { b.up = performance.now(); setTimeout(() => { _gbeaSay(`${b.name} ${GBEA.words[lv]}.`, 'heart'); gardenSfx('digclean'); }, 1500); } return true;
 }
 
@@ -127,10 +136,10 @@ function gardenBeastKey(ev, down) {
 
 /* ---------- the house: muck, milk and cheese ---------- */
 const GBEA_CHEESE = Object.freeze({ days: [1, 3, 8], cow: ['Fresh curd cheese', 'Farmhouse cheese', 'Old crumbling cheese'], goat: ['Soft goat’s cheese', 'Goat’s cheese in ash', 'Hard old goat’s cheese'], price: { cow: [30, 46, 78], goat: [34, 52, 88] } });
-function gardenBeastCheese(d) { const r = _gdG().wd['fa.c.' + d.uid]; if (!r || !r.at) return null; const days = gardenPaceCaskDays(_gdNow() - r.at); let age = -1; GBEA_CHEESE.days.forEach((n, i) => { if (days >= n) age = i; }); return { of: r.of, days, age, name: age < 0 ? '' : GBEA_CHEESE[r.of][age] }; }
-function _gbeaSet(d) { const of = gardenBeastKind(d), g = _gdG(); if (gardenHas('milk:' + of) < GBEA.cheese) return true; g.wd['fa.c.' + d.uid] = { at: _gdNow(), of }; _gsoLed('fa.c', { i: { ['milk:' + of]: -GBEA.cheese }, n: 1 }); _gdSave(); gardenGrowDo('beastcheese', 1100, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1) }); gardenSfx('pailfull'); _gbeaSay('Three milk, warmed, pressed and wrapped. A fresh cheese tomorrow, a better one if you can wait.', 'package'); return true; }
-function _gbeaTake(d) { const c = gardenBeastCheese(d); if (!c || c.age < 0) return true; _gdG().wd['fa.c.' + d.uid] = 0; _gsoLed('fa.c', { i: { [`cheese:${c.of}-${c.age}`]: 1 }, x: 2 + c.age * 2, n: 1 }); _gdSave(); gardenGrowDo('beastcheese', 1100, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1), id: 'take' }); gardenSfx('digfind'); _gbeaSay(`${c.name}, ${c.days} days old. ${['Still weeping a little. Eat it today.', 'It has found its opinion.', 'It smells of cellars and patience.'][c.age]}`, 'package'); return true; }
-function _gbeaMuck(d) { const g = _gdG(), day = _gbeaDay(); if (g.wd['fa.k.' + d.uid] === day) return true; g.wd['fa.k.' + d.uid] = day; _gsoLed('fa.k', { i: { fertiliser: 2 }, x: 1, n: 1 }); _gdSave(); gardenGrowDo('beastmuck', 1500, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1) }); gardenSfx('dig'); setTimeout(() => gardenSfx('hay'), 700); _gbeaSay('Clean straw down. Two bags of compost for the beds.', 'recycle'); return true; }
+function gardenBeastCheese(d) { const q = _owAway() ? coGet('fc.' + d.uid) : null, r = _owAway() ? q && q.n > 0 ? { at: q.n * 6e4, of: q.v } : null : _gdG().wd['fa.c.' + d.uid]; if (!r || !r.at) return null; const days = gardenPaceCaskDays(_gdNow() - r.at); let age = -1; GBEA_CHEESE.days.forEach((n, i) => { if (days >= n) age = i; }); return { of: r.of, days, age, name: age < 0 ? '' : GBEA_CHEESE[r.of][age] }; }
+function _gbeaSet(d) { const of = gardenBeastKind(d), g = _gdG(); if (gardenHas('milk:' + of) < GBEA.cheese) return true; _gbeaCheeseSet(d.uid, { at: _gdNow(), of }); _gsoLed('fa.c', { i: { ['milk:' + of]: -GBEA.cheese }, n: 1 }); _gdSave(); gardenGrowDo('beastcheese', 1100, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1) }); gardenSfx('pailfull'); _gbeaSay('Three milk, warmed, pressed and wrapped. A fresh cheese tomorrow, a better one if you can wait.', 'package'); return true; }
+function _gbeaTake(d) { const c = gardenBeastCheese(d); if (!c || c.age < 0) return true; _gbeaCheeseSet(d.uid, 0); _gsoLed('fa.c', { i: { [`cheese:${c.of}-${c.age}`]: 1 }, x: 2 + c.age * 2, n: 1 }); _gdSave(); gardenGrowDo('beastcheese', 1100, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1), id: 'take' }); gardenSfx('digfind'); _gbeaSay(`${c.name}, ${c.days} days old. ${['Still weeping a little. Eat it today.', 'It has found its opinion.', 'It smells of cellars and patience.'][c.age]}`, 'package'); return true; }
+function _gbeaMuck(d) { const g = _gdG(), day = _gbeaDay(); if (_gbeaMucked(d)) return true; if (!_owAway()) g.wd['fa.k.' + d.uid] = day; coFind('fk.' + day + '.' + d.uid, null, { i: { fertiliser: 2 }, x: 1 }); _gsoLed('fa.k', { i: { fertiliser: 2 }, x: 1, n: 1 }); _gdSave(); gardenGrowDo('beastmuck', 1500, { x: d.x + (d.def.w || 1) / 2, y: d.y + (d.def.h || 1) }); gardenSfx('dig'); setTimeout(() => gardenSfx('hay'), 700); _gbeaSay('Clean straw down. Two bags of compost for the beds.', 'recycle'); return true; }
 
 /* ---------- E ---------- */
 function gardenBeastRows(px, py) {
@@ -145,7 +154,7 @@ function gardenBeastRows(px, py) {
     const row = (k, words, icon, run) => { out.push({ key: 'beasth:' + d.uid + k, act: 'beast', words, icon, src: 'b2:' + d.uid, x: fx, y: fy, pri, run }); pri -= .3; }, of = q.kind;
     if (of === 'hen') { const ci = gardenCollectInfo(d.uid, q.m); if (ci && ci.ready) row('egg', 'Collect the eggs', 'egg', () => { gardenGrowDo('pick', 700, { x: fx, y: fy }); gardenSfx('hen'); const r = gardenCollect(d.uid); if (r && r.msg) _gbeaSay(r.msg + '.', 'egg'); return true; }); }
     else { const c = gardenBeastCheese(d); if (c && c.age >= 0) row('take', `Take the cheese (${c.days} days old)`, 'package', () => _gbeaTake(d)); else if (c) row('see', 'The cheese is setting', 'package', () => { _gbeaSay('Wrapped in a cloth on the shelf. Tomorrow.', 'package'); return true; }); else if (gardenHas('milk:' + of) >= GBEA.cheese) row('set', 'Set three milk for cheese', 'package', () => _gbeaSet(d)); }
-    if (_gdG().wd['fa.k.' + d.uid] !== _gbeaDay()) row('muck', 'Muck out', 'recycle', () => _gbeaMuck(d)); } }
+    if (!_gbeaMucked(d)) row('muck', 'Muck out', 'recycle', () => _gbeaMuck(d)); } }
   return out;
 }
 /* a friend did something for one of them: the same animal stands still here, and at home it counts */

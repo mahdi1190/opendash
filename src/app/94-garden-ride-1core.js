@@ -22,6 +22,18 @@ function gardenRideDrop(id) { if (_ride.on && _ride.on.R.id === id) _ride.on = n
 function gardenRiding() { const O = _ride.on; return O && !O.leave ? { id: O.R.id, kind: O.R.kind, name: O.R.name, car: O.car, seat: O.seat } : null; }
 function gardenRideOf(A) { return A && A.rd && _ride.rides.has(A.rd.id) ? A.rd : null; }
 /** The ride's own time: the clock, less whatever it has waited for somebody in its way. */
+/* How late a car is, because somebody stood on the rails, is one number for everybody ('rl.<car>': hundredths of a second). Whoever is by it says so while
+   it waits and once when it goes on; the garden's own page is believed first. Return: the lateness to go by. */
+const _rlS = new Map();
+function coLag(key, lag, holding, near) {
+  if (!coLinked()) return lag; let S = _rlS.get(key); if (!S) _rlS.set(key, S = { r: null, to: null, say: 0, h: false }); const k = 'rl.' + key, r = coGet(k), me = _ow.role === 'guest' ? _glv.w : 0, now = performance.now();
+  if (r && r !== S.r) { S.r = r; if (r.w !== me && !(me === 0 && near && holding)) S.to = r.n / 100; } if (S.to != null) { const d = S.to - lag; if (Math.abs(d) > 6 || Math.abs(d) < .03) { lag = S.to; S.to = null; } else { lag += d * .1; S.to -= 0; } }
+  if (near && holding && now > S.say || S.h && !holding && near) { S.say = now + 700; coSet(k, Math.round(lag * 100), { ttl: 4 }); } S.h = holding && near; return lag;
+}
+coOn('rl', { ready() { _rlS.clear(); } });
+/** For somebody who has just come: every car that is late now. */
+function _rlList() { const out = []; for (const R of _ride.rides.values()) if (R.watch) for (let c = 0; c < R.cars; c++) if (R.lag[c] > .2) out.push(['r-' + R.id + '-' + c, Math.round(R.lag[c] * 100), '']); const V = window.Vale3D; if (V && V.tramLags) out.push(...V.tramLags()); return out; }
+coWorld('rl', { list: _rlList });
 const _rideT = (R, car) => gardenRideClock() - (R.lagOf ? R.lagOf(car) : R.lag[car] || 0);
 const _ridePart = (R, seat) => { let i = R.parts.length - 1; while (i && R.parts[i].from > seat) i--; return i; };
 const _rideSeats = (kind) => { const V = window.Vale3D; return V && V.SEATS && V.SEATS[kind]; };
@@ -109,7 +121,7 @@ function _rideWatch(dt) {
     if (R.own && R.own.tick) { try { R.own.tick(dt); } catch (e) { if (!R.bad) { R.bad = 1; console.error('[ride]', e); } } } if (!R.watch) continue; for (let c = 0; c < R.cars; c++) {
       const T = _rideT(R, c), s = R.state(c, T, S); let stopAt = 1e9; if (s.stop < 0) { const f = R.front(c, T, s.dir, _ride.fr || (_ride.fr = {})); for (const p of _ride.people) { const dx = p[0] - f.x, dz = p[1] - f.z; if (dx * dx + dz * dz > 900) continue; const a = R.ahead(c, T, s.dir, p[0], p[1]); if (a != null && a < stopAt) stopAt = a; } }
       const v = Math.abs(s.v), need = v * v / 3.2 + 1.6; let k = 1; if (stopAt < 1e8) k = Math.max(0, Math.min(1, (stopAt - 1.2) / Math.max(1, need))); const was = R.hold[c]; R.hold[c] += Math.max(-dt * 1.5, Math.min(dt * .5, k - was)); if (R.hold[c] < .02 && k === 0) R.hold[c] = 0;
-      if (R.hold[c] < 1) { R.lag[c] += dt * (1 - R.hold[c]); if (k < .6 && (R.bellT = (R.bellT || 0) - dt) <= 0) { R.bellT = 1.7; if (R.ring) R.ring(c); } } else if (R.lag[c] > 0) R.lag[c] = Math.max(0, R.lag[c] - dt * .2);
+      if (R.hold[c] < 1) { R.lag[c] += dt * (1 - R.hold[c]); if (k < .6 && (R.bellT = (R.bellT || 0) - dt) <= 0) { R.bellT = 1.7; if (R.ring) R.ring(c); } } else if (R.lag[c] > 0) R.lag[c] = Math.max(0, R.lag[c] - dt * .2); R.lag[c] = coLag('r-' + R.id + '-' + c, R.lag[c], R.hold[c] < 1, true);
     } }
   void B;
 }
