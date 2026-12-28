@@ -12,7 +12,7 @@ const SHIFTS = Object.freeze([
   { id: 'bakery', name: 'The bakery at dawn', use: /^bakery$/, hour: 5.7, coat: '#e9e1cf', goal: 60, rule: 'Knead, fill, bake, sell. The oven does not wait for you.',
     st: [['dough', 'Knead the dough', 1.2], ['fruit', 'Fill it', .8], ['sugar', 'Sugar it', .6], ['oven', 'Into the oven', -7], ['bin', 'Give it to the birds', 0]], make: { loaf: [0, 3], pie: [0, 1, 3], bun: [0, 2, 3], roll: [0, 3, 2] }, words: { loaf: 'A loaf', pie: 'Plum pie', bun: 'Sugar bun', roll: 'Glazed roll' }, sound: 'shpat' },
   { id: 'tram', name: 'Drive the tram', hour: null, coat: '#22454c', goal: 42, rule: 'Stop where the post stands. Doors, bell, away. Mind the geese.' },
-  { id: 'crane', name: 'The harbour crane', hour: null, coat: '#8a6a24', goal: 48, rule: 'Each crate to its own colour. Slowly: what swings, breaks.' },
+  { id: 'crane', name: 'The harbour crane', hour: null, coat: '#8a6a24', goal: 38, rule: 'Each crate to its own colour. Slowly: what swings, breaks.' },
   { id: 'watch', name: 'The night watch', hour: 23.4, coat: '#22262c', goal: 50, rule: 'Lamps out? Light them. Doors open? Shut them. Somebody running? Run.' },
 ]);
 const SHIFT = Object.freeze({ time: 210, slots: 5, cook2: 13, pay: 90, a: 1.5, brake: 2.6, top: 7.2, hard: 2.2, stop: 1.3, geese: 4 });
