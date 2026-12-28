@@ -26,7 +26,7 @@ const PROP = {
   parasol() { return made('parasol', (k) => k.group({ rx: -.28, rz: .16 }, () => { k.tube([[0, -.1, 0], [0, .62, 0]], .006, '#8d6a40', { seg: 5 }); k.turn([[.3, .5], [.285, .535], [.2, .585], [.1, .615], [0, .63]], '#f1e4cc', { seg: 14 }); k.turn([[.3, .5], [.31, .485], [.3, .495]], '#d98f86', { seg: 14 }); })); }, basket() { return V.tool('basket'); }, bucket() { return V.tool('bucket'); }, lantern() { return V.tool('lantern'); }, umbrella() { return V.tool('umbrella'); }, book() { return V.tool('book'); },
 };
 const POSE = { chairtalk: 'chair', fiddle: 'play', nod: 'idle', load: 'load' };
-const go = (a, k) => { const g = a.mesh && a.mesh.geometry; if (!g) return; let q = g.attributes.aGo; if (!q) { if (!k) return; g.setAttribute('aGo', q = new THREE.InstancedBufferAttribute(new Float32Array(1), 1, false, 1e6)); } if (q.array[0] !== k) { q.array[0] = k; q.needsUpdate = true; } };
+const go = V.bodyGo;
 const drop = (r) => { if (r.a) { r.a.hold('R', null); r.hold = ''; } };
 /* ---------- the far crowd: one shape, moved by the graphics card ---------- */
 const FAR = {}; X3.crowd = FAR;
