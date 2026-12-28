@@ -88,7 +88,7 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 }
 /* ---------- the plain jump ---------- */
 /** What is under (x, y): the ground, the top of the thing that stands there, or the face of the water. */
-function _lpFloor(x, y, s, z) { if (_gwFree(x, y)) return _lpH(x, y, s); const F = s ? null : _tpFoot(x, y); return F && (z == null || F.h <= z + .35) ? F.h : !s && _ghtWet(x, y) && !_ghtDeck6(x, y) ? _lpWater(x, y) - .1 : _lpH(x, y, s); }
+function _lpFloor(x, y, s, z) { if (_gwFree(x, y)) { const h = _lpH(x, y, s); if (s || z == null || h <= z + .6) return h; const T = _tpFoot(x, y); return T && T.h <= z + .35 ? T.h : h; } const F = s ? null : _tpFoot(x, y); return F && (z == null || F.h <= z + .35) ? F.h : !s && _ghtWet(x, y) && !_ghtDeck6(x, y) ? _lpWater(x, y) - .1 : _lpH(x, y, s); }
 /** Where the body of a jump is: q.z high, over a floor at f. The legs come down for the ground as it comes near. */
 function _lpHopBody(q, x, y, f, fast) { q.top = Math.max(q.top, q.z); const k = q.vz > 0 ? .38 * (1 - q.vz / HOP.v) : .38 + .42 * Math.max(0, Math.min(1, 1 - (q.z - f) / Math.max(.05, Math.min(.6, q.top - f)))); return { x, y, g: q.z, pose: fast ? 'leap' : 'jumpup', k: Math.max(0, k), yaw: null, hop: true }; }
 /** You leave the ground now, as fast as you were going. */
@@ -100,6 +100,10 @@ function _lpHop(s) {
 const _lpTell = g => { const h = Math.max(0, Math.min(3999, Math.round((g + 10) * 20))); return { n: h % 1000, ql: Math.floor(h / 1000), nw: 1 }; }, _lpHigh = g => { const h = Math.max(0, Math.min(3999, Math.round(g * 20))); return { n: h % 1000, ql: Math.floor(h / 1000) }; } /* (the same for the pieces of a climb, a slide or a glide, from the sea up, as older apps read n) */, _lpHeard = ev => ((ev.n || 0) + (ev.ql || 0) * 1000) / 20, _lpTold = ev => ev.nw === 1 ? ((ev.n || 0) + (ev.ql || 0) * 1000) / 20 - 10 : null;
 /** Would the chest or the head of somebody at (x, y), feet at height z, be in something there? */
 function _lpHits(x, y, z, s) { const V = window.Vale3D, S = V && V.solid; return !s && !!(S && S.blocks) && !!S.blocks(x, y * .8, z + .34, z + 1, .1); }
+/** Standing at (x, y) your chest would be in a shelf, a sill, a wall that leans: the nearest place where it is not, or null when all is well here (or nothing is near). */
+function _lpBare(x, y, s) {
+  if (s) return null; const h = _lpH(x, y, 0); if (!_lpHits(x, y, h, 0)) return null; for (const r of [.15, .3, .5, .75, 1.05]) for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, u = x + Math.cos(a) * r, w = y + Math.sin(a) * r / .8; if (!_gwFree(u, w) || _lpShut(u, w)) continue; const k = _lpH(u, w, 0); if (Math.abs(k - h) < .6 && !_lpHits(u, w, k, 0) && _lpAway(u, w)) return { x: u, y: w, h: k }; } return null;
+}
 /** One small step through the air: along the ground's own rules where there is ground, over a thing you are higher than, out over deep water if you press that way. */
 function _lpAirStep(R, dx, dy, press) {
   const x0 = _gw.px, y0 = _gw.py, x = x0 + dx, y = y0 + dy, L = dx * dx + dy * dy * .64; if (gardenFloorOn()) return _gwMoveBy(dx, dy); if (_lpShut(x, y) || _lpHits(x, y, R.z, R.s) && !_lpHits(x0, y0, R.z, R.s)) return false;
@@ -117,17 +121,18 @@ function _lpHopFrame(R, dt) {
   dt = Math.min(dt, .05); R.t += dt / R.T; const W = GARDEN_WORLD, kp = gardenKeyPx(); let press = false;
   if (kp) { let ux = kp[0], uy = kp[1]; if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt); press = true; const run = _gw.keys.has('shift'), v = (run ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(), k = 1 - Math.exp(-dt * HOP.turn); _gw.gait = run ? 'r' : 'w'; R.vx += (ux * v - R.vx) * k; R.vy += (uy * v - R.vy) * k; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { const k = Math.exp(-dt * 1.2); R.vx *= k; R.vy *= k; }
   const v = Math.hypot(R.vx, R.vy); let moved = false; if (v > 3) { const st = v * dt * gardenPace(R.vx / v, R.vy / v), n = Math.max(1, Math.ceil(st / 5)); for (let i = 0; i < n; i++) { if (!_lpAirStep(R, R.vx / v * st / n / W.cellW, R.vy / v * st / n / W.cellH, press)) { R.vx *= .3; R.vy *= .3; break; } moved = true; } }
-  _gw.moving = moved; const x = _gw.px, y = _gw.py, on = gardenFloorOn(), free = !!on || _gwFree(x, y), f = on ? gardenFloorY() : _lpFloor(x, y, R.s, R.z); /* (what stands high over you there is not under you) */ if (free && !on) R.dry = { x, y }; R.to.x = x; R.to.y = y; R.z += R.vz * dt - HOP.G * dt * dt / 2; R.vz -= HOP.G * dt;
+  _gw.moving = moved; const x = _gw.px, y = _gw.py, on = gardenFloorOn(), free = !!on || _gwFree(x, y), f = on ? gardenFloorY() : _lpFloor(x, y, R.s, R.z); /* (what stands high over you there is not under you) */ if (free && !on) R.dry = { x, y }; R.to.x = x; R.to.y = y; const z0 = R.z; R.z += R.vz * dt - HOP.G * dt * dt / 2; R.vz -= HOP.G * dt; if (R.z > z0 && !on && _lpHits(x, y, R.z, R.s) && !_lpHits(x, y, z0, R.s)) { R.z = z0; R.vz = Math.min(0, R.vz); }   /* (your head meets an awning or a beam: down again) */
   if (R.z <= f && (R.vz < 0 || R.t > .25)) _lpHopLand(R, f, free, v); else { if (R.z < f) R.z = f; R.b = _lpHopBody(R, x, y, f, v > GW_SPEED.walk * 1.3); }
 }
 function _lpHopLand(R, f, free, v) {
-  const x = _gw.px, y = _gw.py, F9 = free || R.s ? null : _tpFoot(x, y), F = F9 && F9.h <= f + .35 ? F9 : null; R.z = f; _lp.r = null; _lp.carry = v; _gw.gq = null; _gw.reach = null; _gwSaveSoon();
+  const x = _gw.px, y = _gw.py, F9 = R.s || free && _lpH(x, y, 0) <= f + .6 ? null : _tpFoot(x, y), F = F9 && F9.h <= f + .35 ? F9 : null; R.z = f; _lp.r = null; _lp.carry = v; _gw.gq = null; _gw.reach = null; _gwSaveSoon();
   if (!free && !F) { if (_ghtWet(x, y) && _ghtSwimFree(x, y)) { gardenTopLand({ kind: 'hop' }); gardenHeightSwimHere(R.dry); try { Vale3D.fx('splash', { x, y: _lpWater(x, y) + .05, z: y * .8, n: 16 }); } catch (e) { /* dry */ } return; } if (_lpEase(f, { x: R.dry.x, y: R.dry.y, h: _lpH(R.dry.x, R.dry.y, R.s) })) return; _gw.px = R.dry.x; _gw.py = R.dry.y; }
+  const B = !F && !gardenFloorOn() ? _lpBare(_gw.px, _gw.py, R.s) : null; if (B && _lpEase(f, B)) return;
   gardenTopLand(F ? { kind: 'across', to: { x, y }, g1: F.h } : { kind: 'hop' }); if (F) _tops.spd = v; if (F || R.up) try { gardenLiveFx('mv', 'on', { x: Math.floor(x), y: Math.floor(y), pc: [Math.round(x * 10), Math.round(y * 10), 0], ...(F ? _lpTell(F.h) : {}) }); } catch (e) { /* alone */ }
   if (R.again != null && (R.t - R.again) * R.T < HOP.near && !_tops.awn) gardenLeapGo({ kind: 'hop', x: _gw.px, y: _gw.py, d: 0, h: 0 });   // (pressed again just before the ground: up again from it)
 }
 /** A dive that begins in the air (off a glide, a sled, a bicycle): no run to the edge. */
-function _lpAir(R) { R.lip = 0; R.a = 0; R.rail = 0; R.gl = R.g0; }
+function _lpAir(R) { const dx = R.to.x - R.from.x, dy = R.to.y - R.from.y, d = R.d; let l = 0; for (let q = .05; q < d - .15; q += .05) { const h = _lpH(R.from.x + dx * q / d, R.from.y + dy * q / d, R.s); if (h > R.g0 - .6 && h < R.g0 + .6 && h > R.g1 + .5) l = q + .05; } R.air = 1; R.lip = l; R.rail = 0; R.gl = R.g0; R.a = 0; if (l) { const t = l / 5.5; R.T += t; R.a = t / R.T; } }   /* (still over the boards you go off: along them first) */
 const _lpC = v => Math.max(0, Math.min(1, v)), _lpE = v => { v = _lpC(v); return v * v * (3 - 2 * v); };
 /** The way itself, for whoever takes it: from `from` to `to` on floor s, over something `h` high. A friend's screen works out the same one. */
 function _lpRide(kind, from, to, h, s, top) {
@@ -152,7 +157,7 @@ function gardenLeapBody(R, q) {
   if (k === 'up' && !R.low) {
     const near = Math.max(0, R.d0 - .14), r = R.g1 - R.g0; if (q < R.a) { m = near * _lpE(q / R.a); g = R.g0; pose = 'idle'; } else if (q < R.b) { const u = _lpC((q - R.a) / (R.b - R.a)); m = near; g = R.g0 + Math.max(.1, r - .55) * u; pose = 'climbup'; } else { const u = _lpC((q - R.b) / (1 - R.b)); m = near + (D - near) * _lpE(u * 1.15); g = R.g1 - Math.min(.55, r - .1) * (1 - _lpE(u * 1.7)); pose = 'mantle'; p = u; }
   } else if (k === 'dive') {
-    const l = R.lip || 0, a = R.a || .01; if (q < a) { const u = q / a, e = R.rail ? _lpE((u - .45) / .5) : 0; m = l * u; g = _lpC((R.gl - R.g0 - R.rail) * u) + R.g0 + R.rail * e; pose = e > 0 ? 'leap' : l > .3 && u < .7 ? 'idle' : 'diving'; p = e > 0 ? e * .5 : .14 * u; }
+    const l = R.lip || 0, a = R.a || .01; if (q < a) { const u = q / a, e = R.rail ? _lpE((u - .45) / .5) : 0; m = l * u; g = _lpC((R.gl - R.g0 - R.rail) * u) + R.g0 + R.rail * e; pose = e > 0 ? 'leap' : l > .3 && u < .7 && !R.air ? 'idle' : 'diving'; p = e > 0 ? e * .5 : .14 * u; }
     else { const u = _lpC((q - a) / (1 - a)), r = R.g1 - (R.gl == null ? R.g0 : R.gl); m = l + (D - l) * u; g = R.g1 - r + 1.5 * u - (1.5 - r) * u * u; pose = 'diving'; p = .14 + .86 * u; }
   } else {
     const a = k === 'drop' ? .1 : .06, z = .86, u = _lpC((q - a) / (z - a)); m = D * (k === 'hop' || k === 'leap' || k === 'up' || k === 'across' ? _lpC(q / z) : .12 * _lpC(q / a) * (a ? 1 : 0) + .88 * u); if (D < .05) m = 0;
