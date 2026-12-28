@@ -24,7 +24,7 @@ window.GardenVale3D = (function () {
     const start = (msg, does) => { const w = { does, over: false, w: new Worker('/api/garden-3d-work.js') }; H.all.push(w); w.w.onmessage = (e) => { const d = e.data; if (d.k) { H.got.set(d.k, d.v); H.log.push(d.k + ' ' + Math.round(performance.now()) + (d.ms ? ' ' + d.ms : '')); if (H.on) H.on(d.k); told(); } else { if (d.failed) console.warn('[garden 3D] helper', d.failed, d.why); over(w); } }; w.w.onerror = (e) => { console.warn('[garden 3D] helper', e.message); over(w); }; w.ask = (m) => w.w.postMessage(m); w.ask(msg); return w; };
     try {
       const D = GardenIslandLayout.data, W = { cols: GARDEN_WORLD.cols, rows: GARDEN_WORLD.rows }, sprig = (k) => k.startsWith('sprig:');
-      start({ job: 'land', zone: gardenIslandCells6().zone, country: country(), world: { GARDEN_WORLD: W, GardenIslandLayout: { data: { sectionCells: D.sectionCells, retainedSectionEntitlements: D.retainedSectionEntitlements } } } }, k => k === 'all-land');
+      H.land = start({ job: 'land', zone: gardenIslandCells6().zone, country: country(), world: { GARDEN_WORLD: W, GardenIslandLayout: { data: { sectionCells: D.sectionCells, retainedSectionEntitlements: D.retainedSectionEntitlements } } } }, k => k === 'all-land' || k.startsWith('cliff:'));
       start({ job: 'stuffs' }, k => k === 'noise' || k === 'waves' || k === 'bark' || k.startsWith('shape:')); { const T = [0, 1].map(() => start({ job: 'warm' }, k => k.startsWith('tree:'))); H.trees = { get over() { return T.every(w => w.over); }, ask(list) { const on = T.filter(w => !w.over); on.forEach((w, i) => w.ask({ job: 'trees', list: list.filter(q => (q[1] + q[0].length + q[2].length) % on.length === i) })); } }; } for (const part of [0, 1]) start({ job: 'sprigs', part, of: 2 }, sprig);
     } catch (e) { console.warn('[garden 3D] no helpers', e); H.end(); }
     return H;
@@ -54,7 +54,7 @@ window.GardenVale3D = (function () {
   const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
   function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
   function shortDay(m) { const s = m && m.season; return s === 'winter' ? 1 : s === 'autumn' ? .55 : s === 'spring' ? .2 : 0; }
-  function frame(now, snap) { if (before(now, snap)) { V.tick(now); after(snap); } }
+  function frame(now, snap) { if (V && V.photo && V.photo.taking) return; /* (a picture is being taken: everybody holds still) */ if (before(now, snap)) { V.tick(now); after(snap); } }
   /** The first pictures, under the cover: the same frame, with the page breathing between its parts. */
   async function frameSoon(now, snap) { const me = st; if (before(now, snap)) { await V.tickSoon(now, breathe); if (me === st && !me.dead && V && V.stage.r) { await breathe(); if (me === st && !me.dead && V && V.stage.r) after(snap); } } }
   /** Look at where you stand before anything is made: what is near is made first, and only once. */
@@ -64,7 +64,7 @@ window.GardenVale3D = (function () {
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
     const C = V.stage.cam, line = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null, fit = c.mode === 'fit';
     { let w = fit ? 74 : c.temporary ? Math.max(NEAR, Math.min(FAR, (line ? Math.max(11, V.lineDist(line)) : 10) * Math.max(.35, z))) : baseDist(p, z); const fl = typeof gardenGliding === 'function' ? gardenGliding() : null, sd = typeof gardenSledding === 'function' ? gardenSledding() : null; if (!fit) { if (fl) w = Math.max(w, Math.min(24, w + 1.5 + Math.min(6, fl.near * .8))); if (sd) w = Math.max(w, Math.min(22, w + sd.v * .45)); if (line && !c.temporary) w = Math.max(w, V.lineDist(line)); } C.want = w; }   // (under the umbrella: a little further off the higher you are; fishing: you and your float both stay in the picture)
-    const rain = m && m.rain || {}, fz = snowHere(me, now); U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
+    const rain = m && m.rain || {}, fz = snowHere(me, now), sk = coSky(); if (sk && me.skyFor !== _glv.fid) { me.skyFor = _glv.fid; snap = true; U.uWet.value = sk.wet; if (U.uPud) U.uPud.value = sk.pud; if (U.uTrod) U.uTrod.value = sk.trod; if (U.uRain) U.uRain.value = sk.wx === 1 ? 1 : 0; me.snow = null; } else if (!sk) me.skyFor = '';   /* (the puddles and the wet stone as they lie there now) */ U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
     V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); return true;
   }
   function after(snap) {
@@ -109,12 +109,12 @@ window.GardenVale3D = (function () {
     el.hidden = false; if (st.tipWords !== n.words) { st.tipWords = n.words; el.lastChild.textContent = n.words; } const q = at || V.inside.over(n.x, n.y, n.p && n.p.u); el.style.transform = `translate(${Math.round(Math.max(90, Math.min(V.stage.w - 90, q.x)))}px, ${Math.round(Math.max(40, q.y))}px) translate(-50%, -100%)`;
   }
   function roomFrame(now) {
-    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
+    const H = _grm.S, me = _grm.me; if (!me) return; const t = V.beat(now);
     const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
     let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry ? pieceRow(H.carry) : null;
     V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); roomTip(H); tags(roomHead); V.draw();
   }
-  function tick(now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000); return t; }
+  function tick(now) { return V.beat(now); }
   function avatarNow() { try { const w = profileWire(profileGet(), {}); return w && w.avatar; } catch (e) { return state.profile && state.profile.avatar; } }
   /** The hidden rooms and the museum: their own row draws them, from the game's own room and state. */
   function specialFrame(now, R) {
@@ -125,7 +125,7 @@ window.GardenVale3D = (function () {
     V.inside.frameSpecial(V.dt, t, { me: row(me, 'me', avatarNow()), others: [..._grm.m.values()].map(Q => row(Q, 'f' + Q.w, Q.a)), hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }, w); specialTip(R); tags(roomHead); V.draw();
   }
   function specialTip(R) {
-    let n = null; try { if (R.play === 'museum' || String(R.id).startsWith('mu-')) { const b = _p1muNearest(R, _grm.S); if (b) n = { id: b.kind === 'slot' ? 'slot-' + b.slot.key : b.id || b.kind, x: b.x, y: b.y, words: b.words || b.tip || b.label || (b.kind === 'slot' ? 'Look closer' : '') }; } else { const M = _grm.me; let bd = 130; if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70) n = { id: 'door', x: 66, y: 540, words: 'Go out' }; else for (const q of _grmAllSpots(R, _grm.S)) { if (q.still) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; n = { id: q.id, x: q.x, y: q.y, words: q.tip || R.tip }; } } } } catch (e) { n = null; }
+    let n = null; try { if (R.play === 'museum' || String(R.id).startsWith('mu-')) { const b = _p1muNearest(R, _grm.S); if (b) n = { id: b.kind === 'slot' ? 'slot-' + b.slot.key : b.id || b.kind, x: b.x, y: b.y, words: b.words || b.tip || b.label || (b.kind === 'slot' ? 'Look closer' : '') }; } else { const M = _grm.me; let bd = 130; if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70 && !(R.city && (_grm.S.use || _ctuByDoor(R, _grm.S)))) n = { id: 'door', x: 66, y: 540, words: 'Go out' }; else for (const q of _grmAllSpots(R, _grm.S)) { if (q.still) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; n = { id: q.id, x: q.x, y: q.y, words: q.tip || R.tip }; } } } } catch (e) { n = null; }
     roomTip(null, n && n.words && !_gwFishBusy() ? n : { words: '' }, n && n.words ? V.inside.overSpecial(n.id, n.x, n.y) : null);
   }
   /** A press indoors, in the room's own pixels. */

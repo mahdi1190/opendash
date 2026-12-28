@@ -47,3 +47,11 @@ Yaw, pitch and zoom are remembered.
 ## Cuts
 - `V.dawn(secs)`: the picture comes up out of the dark; call it with a cut that would otherwise be a jump. A story ends like that when people or the light change, and glides home when nothing does.
 - `V.camSet({dist})` holds only for a moment outdoors: the player's own zoom (prefs camDist / zoom) is put back each frame. Use V.shot or V.lookUp for a distance of your own.
+## 4.1: cuts, near fade, photo mode, roofs
+- Cuts: every landmark (`V.stands`) is now treated as a house: a level, capped cut, never the round hole. Give a kind `cam: [[x, y0, z, hx, y1, hz, ry], ...]` when its shape is not its `foot` box; leave out what one walks under. `B.st` marks such a box. `V.section(B, y)` lays the dark plate with the pale rim over a cut.
+- Near fade: what is nearer than about 1.6 units goes soft by itself for every patched material. Cloth and thin iron: set `v3Thin = 1.` before HOLE_CUT. People and animals: `folk: 1`.
+- `V.photo` (92p-photo.js): `open() close() move(x, y, z) turn(dyaw, dpitch) zoom(n) set({fov, blur, hour, roll}) where(aspect) group([[x, y], ...], aspect) shoot({cam, aspect, blur, hour, w}) -> canvas`. `V.photo.taking`: a picture is being made, the garden holds still. App: `gardenLensOpen()`, key P; anything that must stay visible in photo mode carries `data-lens`.
+- Group photo: `gl:fx snap cam` {i, x, y, cm: 12 whole numbers} goes just before `snap ask`; checked by `glSnapCamOk`.
+- Roofs: `V.footing(x, y)` (cells) also knows city roofs `{h, roof: steepness, gx, gz}` and awnings `{h, awn}`. `V.climbWays(x, z, r)` drainpipes, `V.roofsAbout(x, z, r)` houses, `V.roofSpot(q, k)` a place on a ridge. New leap kind `shin` (down a pipe). If the builder's numbers for chimneys, dormers or pipes change (52-city-3house.js roofs()), change plan() in 84b-roofs.js with them.
+- Roof runs: `V.roofRuns(x, z, r)`, `gl:fx roof go|end` {i, n tenths}.
+- The lens leans ahead when you run, comes closer in lanes and wider in squares (91-cam.js `ahead`, `roomAt`): by itself, only at zooms 5 to 24.

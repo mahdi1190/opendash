@@ -75,6 +75,7 @@ V.topEdge = (x, y) => {
 const topBody = (r, x, y, p, id, up) => {
   let to = null; if (up && r.sp < .3 && id === 'sit') { const k = x.toFixed(2) + y.toFixed(2); if (r.edgeAt !== k) { r.edgeAt = k; r.edge = V.topEdge(x, y); } if (r.edge) to = r.edge; } else r.edgeAt = null;
   r.edgeK = clamp((r.edgeK || 0) + (to ? .05 : -.08), 0, 1); if (to) r.edgeTo = to; const e = r.edgeK > 0 && r.edgeTo, q = sstep(0, 1, r.edgeK), out = { p, x, y, yaw: null, h: null }; if (e) { out.x = lerp(x, e.x, q); out.y = lerp(y, e.y, q); if (to) { out.yaw = e.yaw; out.h = e.h; if (r.edgeK > .45) out.p = 'dangle'; } }
+  else if (up && r.sp > 3.2 && V.footing) { const F = V.footing(x, y); if (F && F.roof > .5 && -(Math.sin(r.yaw) * F.gx + Math.cos(r.yaw) * F.gz) / F.roof > .7) out.p = 'sledge'; }   /* (down the slates sitting, at a run: the same on every screen, from where they go) */
   else if (up && p === 'idle') { const F = V.footing(x, y); if (F && F.thin) out.p = F.pole && r.sp < .2 ? 'oneleg' : 'balance'; } return out;
 };
 /** While you are up on something, the picture follows you there. */

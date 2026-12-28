@@ -248,6 +248,7 @@ function gartActNearby() {
   if (typeof gardenFolkActRows === 'function') rows.push(...gardenFolkActRows(px, py));   // the vale's folk, wherever they are: talk to them, or knock (94-garden-wonder-0vale-folk.js)   // (a ball off rolling, a pile kicked apart: nothing to do there just now)
   if (typeof gardenSledRows === 'function') rows.push(...gardenSledRows(px, py));   // a slope under you: down it (94-garden-zz-7sled.js)
   if (typeof gardenPhysActRows === 'function') rows.push(...gardenPhysActRows(px, py));   // a ball, a crate, a barrel: kick it, pick it up (94-garden-phys-2world.js)
+  if (typeof gardenTopWayRows === 'function') rows.push(...gardenTopWayRows(px, py));   // a drainpipe: up it (94-garden-zz-7tops.js)
   if (typeof gardenRestRows === 'function') gardenRestRows(rows, px, py);   // a seat is wherever you stop beside it (94-garden-zz-7rest.js)
   if (typeof gardenFriendActRows === 'function') rows.push(...gardenFriendActRows(px, py));   // a friend beside you: high five (94-garden-zz-7reach.js)
   if (typeof gardenGameActRows === 'function') rows.push(...gardenGameActRows(px, py));   // (folk3: a game's moves, Join in, the Games board: 94-garden-wonder-folk3-1games.js)
@@ -555,14 +556,19 @@ function gartActStop(done) {
 function gartActMoved() { const cur = _ga.cur; if (cur && cur.doing && typeof _gw !== 'undefined' && Math.hypot(_gw.px - cur.x, _gw.py - cur.y) > 0.08) gartActStop(); }
 /* ---------- the little extras ---------- */
 function _gaSkim(cur) {
-  const n = cur.skips || (cur.skips = (cur.spot && cur.spot.skips) || (typeof gardenGameSkips === 'function' && gardenGameSkips(cur)) || 1 + Math.floor(Math.random() * 7)), W = GARDEN_WORLD, deg = _gaDirDeg(cur.row, cur.spot) * Math.PI / 180;   // (spot.skips: a league throw says how it went, 94-garden-tide-b-skim.js; folk3: in a game of skimming, how well you timed it)
-  for (let i = 0; i < n; i++) setTimeout(() => {
-    if (!window.GardenNativeActions) return;
-    const d = 1.6 + i * 1.1 - i * i * 0.04, x = _gw.px + Math.cos(deg) * d, y = _gw.py + Math.sin(deg) * d * 0.7;
-    try { if (typeof gardenWaterContainsPoint === 'function' && !gardenWaterContainsPoint(x, y)) return; GardenNativeActions.effect('water', x * W.cellW, W.sky + y * W.cellH, { width: 22 - i * 2 }); } catch (e) { /* fine */ }
-  }, 900 + i * (260 - i * 18));
+  const n = cur.skips || (cur.skips = (cur.spot && cur.spot.skips) || (typeof gardenGameSkips === 'function' && gardenGameSkips(cur)) || 1 + Math.floor(coRand('skim', Math.floor(gardenSeconds())) * 7)), deg = _gaDirDeg(cur.row, cur.spot) * Math.PI / 180;   // (spot.skips: a league throw says how it went, 94-garden-tide-b-skim.js; folk3: in a game of skimming, how well you timed it)
+  coBoth('skim', [Math.min(20, n), Math.round(deg * 100), _gw.px.toFixed(1), _gw.py.toFixed(1)].join(',')); _gaSkimSeen(n, deg, _gw.px, _gw.py);
   if (cur.spot && typeof cur.spot.onSkips === 'function') { setTimeout(() => { try { cur.spot.onSkips(n); } catch (e) { console.error('[garden skim]', e); } }, 900 + n * 240 + 300); return; }   // (a league throw: the board says how it went)
   setTimeout(() => { try { gardenToast(n === 1 ? 'Plop. One skip.' : `${n} skips!`); } catch (e) { /* fine */ } try { const g = _gdG(); const best = Object.keys(g.disc).filter(k => k.startsWith('act.skim.')).map(k => Number(k.slice(9))).reduce((a, b) => Math.max(a, b), 0); if (n > best) { g.disc['act.skim.' + n] = _gdToday(); _gdSave(); if (best) gardenToast(`Your best yet: ${n} skips.`); } } catch (e) { /* fine */ } }, 900 + n * 240 + 300);
+}
+coBothOn('skim', (v) => { const a = v.split(',').map(Number); if (a.length === 4 && a.every(Number.isFinite) && a[0] > 0 && a[0] <= 20) _gaSkimSeen(a[0], a[1] / 100, a[2], a[3]); });   // (a friend counts the skips too)
+function _gaSkimSeen(n, deg, px, py) {
+  const W = GARDEN_WORLD;
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    if (!window.GardenNativeActions) return;
+    const d = 1.6 + i * 1.1 - i * i * 0.04, x = px + Math.cos(deg) * d, y = py + Math.sin(deg) * d * 0.7;
+    try { if (typeof gardenWaterContainsPoint === 'function' && !gardenWaterContainsPoint(x, y)) return; GardenNativeActions.effect('water', x * W.cellW, W.sky + y * W.cellH, { width: 22 - i * 2 }); } catch (e) { /* fine */ }
+  }, 900 + i * (260 - i * 18));
 }
 /** (round 6) What comes out of a shaken tree, as things of the world: leaves trembling round the crown's edge while you shake, more leaves
  * spinning down, and three apples that drop from the crown, bounce on the grass round your feet and lie there a while (then fade). */
@@ -590,11 +596,15 @@ function _gaShakeFall(b) {
   }
 }
 const GA_SHAKE_LUCK = Object.freeze([[0.62, 'An apple thumps down into the grass.'], [0.78, 'A bee comes out, cross, and buzzes off.'], [0.9, 'A little bird\'s nest is up there. You leave it be.'], [1, 'A coin drops out of the leaves! Somebody hid it there.']]);
+coBothOn('shake', (v) => {   // (your friend shook it: the same things fall for you)
+  const a = v.split(',').map(q => Number(q) / 100), L = GA_SHAKE_LUCK[a[0]]; if (a.length !== 4 || !a.every(Number.isFinite) || !L || typeof _gw === 'undefined' || Math.hypot(a[1] - _gw.px, a[3] - _gw.py) > 18 || Math.abs(a[2] - a[1]) > 12) return;
+  if (_gaMotion()) _gaShakeFall({ x0: a[1], x1: a[2], y1: a[3] }); setTimeout(() => gardenToast(L[1]), 1300);
+});
 function _gaShake(cur) {
   const W = GARDEN_WORLD, b = cur.spot && cur.spot.tree;
   if (window.GardenNativeActions && b && _gaMotion()) for (let i = 0; i < 4; i++) setTimeout(() => { try { GardenNativeActions.effect('harvest', ((b.x0 + b.x1) / 2 + (i - 1.5) * 0.4) * W.cellW, W.sky + (b.y1 - 2.2) * W.cellH, { width: 40 }); } catch (e) { /* fine */ } }, 200 + i * 260);
   if (b && _gaMotion()) _gaShakeFall(b);
-  const r = Math.random(), luck = GA_SHAKE_LUCK.find(l => r <= l[0]);
+  const r = coRand('shake|' + Math.floor(_gw.px) + ',' + Math.floor(_gw.py), Math.floor(gardenSeconds() / 5)), luck = GA_SHAKE_LUCK.find(l => r <= l[0]); if (b) coBoth('shake', [GA_SHAKE_LUCK.indexOf(luck), b.x0, b.x1, b.y1].map(q => Math.round(q * 100)).join(','));
   setTimeout(() => { try { gardenToast(luck[1]); } catch (e) { /* fine */ } if (luck === GA_SHAKE_LUCK[1] && typeof gartEmoteRun === 'function') { try { gartEmoteRun('startled', { quiet: true }); } catch (e) { /* fine */ } } }, 1300);
 }
 /** The ducks swim in from further out (each from its own side), then dabble, tails up, where the crumbs fell. */

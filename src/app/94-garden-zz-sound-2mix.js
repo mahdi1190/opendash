@@ -32,25 +32,29 @@ function _gcsVoice(c, key, o) {
   if (_gcs.live.size >= GCS_MAX) return null; const buf = _gcsBuf(c, key); if (!buf) return null;
   const s = c.createBufferSource(), g = c.createGain(), lp = c.createBiquadFilter(), p = c.createStereoPanner ? c.createStereoPanner() : null, t = o.at || c.currentTime, v = { key, s, g, lp, p, lvl: o.lvl, pan: o.pan || 0, far: o.far || 0, end: 0 };
   s.buffer = buf; s.loop = !!o.loop; s.playbackRate.value = o.rate || 1; lp.type = 'lowpass'; lp.Q.value = 0.4; lp.frequency.value = _gcsAir(v.far); if (p) p.pan.value = v.pan; s.connect(g); g.connect(lp); if (p) { lp.connect(p); p.connect(_gsn.g.amb); } else lp.connect(_gsn.g.amb);
-  if (o.loop) { g.gain.value = 0; g.gain.setTargetAtTime(o.lvl, t, o.tc || 0.7); s.start(t, Math.random() * buf.duration); } else { g.gain.value = o.lvl; s.start(t); }
+  if (o.loop) { g.gain.value = 0; g.gain.setTargetAtTime(o.lvl, t, o.tc || 0.7); s.start(t, _gsNowS() % buf.duration); } else { g.gain.value = o.lvl; s.start(t); }
   s.onended = () => { _gcs.live.delete(v); try { g.disconnect(); lp.disconnect(); if (p) p.disconnect(); } catch (e) { /* gone */ } }; _gcs.live.add(v); if (_gcs.live.size > _gcs.high) _gcs.high = _gcs.live.size; return v;
 }
+/** Chance here goes by the garden's clock: the same number for everybody who asks about the same thing at the same time. */
+const _gcsDice = (key, slot) => gardenRand('city|' + key + '|' + slot)();
+/** Does a thing that sounds about once in `each` seconds sound in the next look (`len` seconds)? -> how far ahead, or -1. */
+function _gcsDue(key, each, len, on) { const now = _gsNowS(), i0 = Math.floor(now / each); for (let i = i0; i <= i0 + 1; i++) { const R = gardenRand('city|' + key + '|' + i), at = (i + R()) * each; if (at >= now && at < now + len) return R() < on ? at - now : -1; } return -1; }
 /** Air takes the bright part first. */
 const _gcsAir = (u) => 700 + 9500 * Math.pow(1 - _gcsClamp(u), 1.6);
 function _gcsQuiet(c, v, tc = 0.35) { if (v.end) return; v.end = 1; const t = c.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, tc); try { v.s.stop(t + tc * 6); } catch (e) { /* not begun */ } }
 const _gcsPan = (dx, dz) => { const y = window.Vale3D && Vale3D.stage && Vale3D.stage.cam ? Vale3D.stage.cam.yaw || 0 : 0; return Math.max(-0.8, Math.min(0.8, (dx * Math.cos(y) - dz * Math.sin(y)) / 16)); };
 /** One single sound now, or as soon as the workshop has it (within four seconds, else it was not to be). */
 function _gcsOnce(c, name, o) {
-  let n = 0; for (const v of _gcs.live) if (v.one) n++; if (n >= GCS_ONE + (o.bell ? 1 : 0)) return null; const key = name + '#' + (o.seed || 1 + Math.floor(Math.random() * 3)), v = _gcsVoice(c, key, o); if (v) { v.one = 1; _gcs.last.push(name); if (_gcs.last.length > 40) _gcs.last.shift(); if (typeof _gsLog === 'function') _gsLog('city:' + name); return v; }
+  let n = 0; for (const v of _gcs.live) if (v.one) n++; if (n >= GCS_ONE + (o.bell ? 1 : 0)) return null; const key = name + '#' + (o.seed || 1 + Math.floor(_gcsDice(name, Math.floor(_gsNowS() / 2)) * 3)), v = _gcsVoice(c, key, o); if (v) { v.one = 1; _gcs.last.push(name); if (_gcs.last.length > 40) _gcs.last.shift(); if (typeof _gsLog === 'function') _gsLog('city:' + name); return v; }
   if (!o.again && _gcs.live.size < GCS_MAX) _gcs.wait.push({ name, o: { ...o, seed: Number(key.split('#')[1]), again: 1 }, till: performance.now() + 4000 }); return null;
 }
 function gardenCitySound(name, o) { const c = _gsn.ac; o = o || {}; if (!c || c.state !== 'running' || !_gsAllowed() || typeof _gw === 'undefined') return false; const dx = (o.x == null ? _gw.px : o.x) - _gw.px, dz = (o.z == null ? _gw.py * 0.8 : o.z) - _gw.py * 0.8, u = Math.hypot(dx, dz) / (o.far || 20); if (u >= 1) return false; _gcsOnce(c, name, { lvl: _gcsDb(GCS_G0 + (o.g || 0)) * (1 - u) ** 2, pan: _gcsPan(dx, dz), far: u, seed: o.seed }); return true; }
 
 /* ---------- once a second ---------- */
 function _gcsWorld() {
-  const W = _gsn.wx || {}, V = window.Vale3D, U = V && V.U, S = _gcs, h = V && V.clock != null ? V.clock : _gsHour(), now = performance.now() / 1000;
+  const W = _gsn.wx || {}, V = window.Vale3D, U = V && V.U, S = _gcs, h = V && V.clock != null ? V.clock : _gsHour(), now = _gsNowS();
   // the wind comes and goes over minutes; rain leaves the gutters running a while
-  const blow = 0.38 + 0.3 * Math.sin(now / 47) + 0.2 * Math.sin(now / 19 + 1) + (W.rain ? 0.2 : 0) + (W.near ? 0.25 * W.near.high : 0); S.wind += (_gcsClamp(blow) - S.wind) * 0.3; S.wet = W.rain && !W.snow ? Math.min(1, S.wet + 0.04) : Math.max(0, S.wet - 0.003);
+  const blow = 0.38 + 0.3 * Math.sin(now / 47) + 0.2 * Math.sin(now / 19 + 1) + (W.rain ? 0.2 : 0) + (W.near ? 0.25 * W.near.high : 0); S.wind = S.blown ? S.wind + (_gcsClamp(blow) - S.wind) * 0.3 : _gcsClamp(blow); if (!S.blown) { S.blown = 1; S.wet = U && U.uWet ? _gcsClamp(U.uWet.value) : 0; } S.wet = W.rain && !W.snow ? Math.min(1, S.wet + 0.04) : Math.max(0, S.wet - 0.003);
   return { h, night: 1 - _gcsSpan(h, 5.5, 20.5, 1.5), season: W.season || 'summer', rain: !!W.rain && !W.snow, snow: !!W.snow || !!(U && U.uSnow.value > 0.45), wind: S.wind, wet: S.wet, room: !!W.room, near: W.near || {}, V };
 }
 /** Everybody who really stands or walks about here. -> [how many (the near ones count more), left or right] */
@@ -67,7 +71,7 @@ function _gcsLook(c) {
   if (!under) {
     for (const o of L) {
       const r = o.row; if (r.s === 'door' || r.s === 'shopbell') { if (o.d < 14) doors += 1 - o.d / 14; } const u = o.d / r.r, on = r.on(w); if (on <= 0.01) continue; const k = (1 - u) * (1 - u) * inn;
-      if (!r.each) add(r.s, _gcsDb(GCS_G0 + r.g) * k * on, _gcsPan(o.x - x, o.z - z), r.tell, u); else if (Math.random() < 0.96 / r.each * on && (S.said.get(r.s) || 0) < performance.now()) ones.push({ o, k, u });
+      if (!r.each) add(r.s, _gcsDb(GCS_G0 + r.g) * k * on, _gcsPan(o.x - x, o.z - z), r.tell, u); else if ((S.said.get(r.s) || 0) < performance.now()) { const in_ = _gcsDue(r.s + Math.round(o.x) + ',' + Math.round(o.z), r.each, 0.96, on); if (in_ >= 0) ones.push({ o, k, u, in_ }); }
     }
     S.town += (_gcsClamp(doors / 2.2) - S.town) * 0.4;
     // people: a few are a murmur, many are a crowd
@@ -75,7 +79,7 @@ function _gcsLook(c) {
     // wood, hill and weather
     const T = gcsWoods(x, z), H = _gcsHigh(w, x, z), blow = 0.3 + 0.7 * w.wind; add('leaves', _gcsDb(GCS_G0 - 3) * T.leaf * (w.season === 'winter' ? 0.12 : w.season === 'autumn' ? 0.8 : 1) * blow * (w.snow ? 0.4 : 1) * inn, 0.15, 0.9); add('pines', _gcsDb(GCS_G0 - 3) * T.pine * blow * (w.snow ? 0.6 : 1) * inn, -0.15, 1); add('mountain', _gcsDb(GCS_G0 - 1) * H * (0.4 + 0.6 * w.wind) * inn, 0, 1.2);
     if (w.rain) { if (w.room) add('rainroof', _gcsDb(GCS_G0 + 3), 0, 2); else if (S.town > 0.1) add('rainstone', _gcsDb(GCS_G0 - 1) * S.town, 0, 1.6); }
-    const wood = _gcsClamp(T.leaf + T.pine), ask = (s, each, g) => { if (Math.random() < 0.96 / each && (S.said.get(s) || 0) < performance.now()) { const u = 0.25 + Math.random() * 0.45, a = Math.random() * 6.283; ones.push({ o: { x: x + Math.sin(a) * 20, z: z + Math.cos(a) * 20, row: { s, g, each } }, k: (1 - u) ** 2 * inn, u }); } };
+    const wood = _gcsClamp(T.leaf + T.pine), ask = (s, each, g) => { const in_ = (S.said.get(s) || 0) < performance.now() ? _gcsDue('wood' + s, each, 0.96, 1) : -1; if (in_ >= 0) { const i = Math.floor((_gsNowS() + in_) / each), u = 0.25 + _gcsDice(s + 'u', i) * 0.45, a = _gcsDice(s + 'a', i) * 6.283; ones.push({ in_,  o: { x: x + Math.sin(a) * 20, z: z + Math.cos(a) * 20, row: { s, g, each } }, k: (1 - u) ** 2 * inn, u }); } };
     if (wood > 0.35 && !w.rain && !w.night) { if (w.season === 'spring') ask('cuckoo', 75, -2); if (w.season !== 'summer' && !w.snow) ask('pecker', 60, -3); }
     _gcsWheels(c, w, x, z, inn, add, ones);
     if (w.V && w.V.civic && (w.night || w.snow)) for (const q of w.V.civic.on.values()) if (q.s && q.s.fire) { const d = Math.hypot(q.s.x - x, q.s.z - z); if (d < 10) add('fire', _gcsDb(GCS_G0 - 1) * (1 - d / 10) ** 2 * inn, _gcsPan(q.s.x - x, q.s.z - z), 1.2, d / 10); }
@@ -88,7 +92,7 @@ function _gcsLook(c) {
     if (Math.abs(o.lvl - v.lvl) > 0.05 * v.lvl + 0.0008) { v.lvl = o.lvl; v.g.gain.setTargetAtTime(o.lvl, t, 0.6); } if (v.p && Math.abs(o.pan - v.pan) > 0.05) { v.pan = o.pan; v.p.pan.setTargetAtTime(o.pan, t, 0.5); } if (Math.abs(o.far - v.far) > 0.05) { v.far = o.far; v.lp.frequency.setTargetAtTime(_gcsAir(o.far), t, 0.5); } if (Math.abs((v.rate || 1) - o.rate) > 0.04) { v.rate = o.rate; v.s.playbackRate.setTargetAtTime(o.rate, t, 0.5); }
   }
   // the single sounds: at most one a second, the most telling of those that wanted to
-  if (ones.length) { ones.sort((a, b) => b.k * (b.o.row.tell || 1) - a.k * (a.o.row.tell || 1)); const q = ones[0], r = q.o.row, lvl = _gcsDb(GCS_G0 - 1 + r.g) * q.k * (0.75 + Math.random() * 0.25); if (lvl > 0.006) { S.said.set(r.s, performance.now() + Math.max(2500, r.each * 350)); _gcsOnce(c, r.s, { lvl, pan: _gcsPan(q.o.x - x, q.o.z - z), far: q.u, at: t + Math.random() * 0.8 }); } }
+  if (ones.length) { ones.sort((a, b) => b.k * (b.o.row.tell || 1) - a.k * (a.o.row.tell || 1)); const q = ones[0], r = q.o.row, lvl = _gcsDb(GCS_G0 - 1 + r.g) * q.k * (0.75 + _gcsDice(r.s + 'l', Math.floor(_gsNowS() / 2)) * 0.25); if (lvl > 0.006) { S.said.set(r.s, performance.now() + Math.max(2500, r.each * 350)); _gcsOnce(c, r.s, { lvl, pan: _gcsPan(q.o.x - x, q.o.z - z), far: q.u, at: t + (q.in_ || 0) }); } }
   // while a song plays the town steps back
   const M = _gsn.mu, sing = !!(M && M.cur && !M.cur.held && M.cur.el && !M.cur.el.paused) || typeof _gsBandOn === 'function' && _gsBandOn(), duck = sing ? 0.7 : 1; if (duck !== _gsn.duck) { _gsn.duck = duck; _gsApply(); }
 }
@@ -118,7 +122,7 @@ function _gcsBells(c) {
   for (const b of _gcsM.bells) {
     const d = Math.hypot(b.x - x, b.z - z); if (d > b.r) continue; const q = b.late === 6 && b.gap > 0 && b.hz > 190 && b.hz < 202, mine = secs - b.late, to = 3600 - ((mine % 3600) + 3600) % 3600, k = Math.floor((mine + to) / 3600);
     if (to < 45) _gcsBuf(c, 'bell:' + b.hz.toFixed(1) + '#1');
-    if (to < 2.2 && b.rung !== k) { b.rung = k; let n = ((k % 12) + 12) % 12 || 12; if (n === 12 && k % 24 === 0 && b.hz < 110 && (gcsHash(new Date().toDateString()) % 9) === 0) n = 13; for (let i = 0; i < n; i++) S.due.push({ b, t: t + to + i * b.gap, hz: b.hz, g: 0 }); }   // (some midnights the great bell counts one too many)
+    if (to < 2.2 && b.rung !== k) { b.rung = k; let n = ((k % 12) + 12) % 12 || 12; if (n === 12 && k % 24 === 0 && b.hz < 110 && (gcsHash(gardenDay()) % 9) === 0) n = 13; for (let i = 0; i < n; i++) S.due.push({ b, t: t + to + i * b.gap, hz: b.hz, g: 0 }); }   // (some midnights the great bell counts one too many)
     if (q) { const e = 900 - (secs % 900), m = Math.round((secs + e) / 900); if (e < 40) { _gcsBuf(c, 'bell:293.7#1'); _gcsBuf(c, 'bell:392.0#1'); } if (e < 2.2 && b.q !== m) { b.q = m; const len = m % 4 ? 3 : 5; for (let i = 0; i * 0.3125 < len; i++) S.due.push({ b, t: t + e + i * 0.3125, hz: i & 1 ? 293.7 : 392, g: -7 }); } }
   }
   if (!S.due.length) return; const night = w.tod === 'night' ? -4 : 0, room = w.room ? 0.4 : 1;

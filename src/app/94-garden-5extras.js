@@ -303,6 +303,7 @@ function gardenBasketTab(el, m) {
 
 /* ---------- photo mode ---------- */
 function gardenPhotoOpen() {
+  if (typeof gardenLensOpen === 'function' && gardenLensOpen()) return;   // (the 3D garden has a camera of its own: 94-garden-zz-7lens.js)
   gardenEnsure();
   const island = GARDEN_WORLD.v >= 3;
   const st = { tod: '', frame: 'none', crop: island ? 'world' : 'all', visitors: true };

@@ -336,13 +336,13 @@ const PET_FX = {
 };
 /* ---------- sounds, only when Sounds is on: made here, nothing to download ---------- */
 function _fxSoundOn() { try { return typeof _gmG === 'function' && _gmG().prefs.sounds && !document.hidden && (typeof gameOn !== 'function' || gameOn()); } catch (e) { return false; } }
-function _fxSound(kind) {
+function _fxSound(kind, to) {
   if (!_fxSoundOn()) return;
   try {
     // through the garden's sound (its Volume, Effects switch and pause), and 4 dB under what it was: a boom or a roar was the loudest thing in the game
     const bus = typeof gardenSoundBus === 'function' ? gardenSoundBus() : null;
     let ac, dest;
-    if (bus) { ac = bus.ac; dest = bus.out; }
+    if (bus) { ac = bus.ac; dest = to || bus.out; }
     else { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = _fxS.ac || (_fxS.ac = new AC()); dest = ac.destination; if (ac.state === 'suspended') { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } }
     const bus0 = ac.createGain(); bus0.gain.value = 0.63; bus0.connect(dest);
     const now = ac.currentTime + 0.01;

@@ -314,7 +314,7 @@ function gardenKitThings() {
 function gardenKitSpots(t) { return t && Array.isArray(t.spots) ? t.spots : []; }
 /** Is the day's kit set out now: from an hour before its hours to an hour or so after (stalls go up in the morning, the card table at
  *  dusk); outside that the places are still the plan's, but nothing stands. */
-function _vkHour() { try { const p = Clock.parts(_gdNow()); return p.h + p.mi / 60; } catch (e) { const d = new Date(); return d.getHours() + d.getMinutes() / 60; } }
+function _vkHour() { return gardenHour(); }
 function _vkIsOut() { const R = _vk.row; return !!(R && R.hours && _vkHour() >= R.hours[0] - 1 && _vkHour() < R.hours[1] + 1.2); }
 /** What stops your feet: a stall's counter (the front strip: its keeper stands behind it), the brazier, the table, a lantern's post. */
 function gardenKitSolids() {

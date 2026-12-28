@@ -63,7 +63,7 @@ function _gtgeDraw(m) {
   const dark = m.tod === 'dusk' || m.tod === 'night';
   if (!dark || gardenFun() === 'off' || !GTG_EVE_AT.ok) { gtgSprite('eve', null); wdGlowOff('tg-eve'); return; }
   const lit = m.visit ? !_gtgTheirs(m).ev : !_gtgW()['tg.ev.' + m.today], x = GTG_EVE_AT.x, y = GTG_EVE_AT.y;
-  gtgSprite('eve', { x, y, z: y, hit: 0.8, hitUp: 18, label: m.visit ? 'Their lamp' : 'The end of the day', svg: _gtgeLampSvg(lit), onClick: () => (m.visit ? wdTalk({ lines: [lit ? `${_gscFirst(m.visit.fid)}’s lamp is still lit. Their day is not over yet.` : `${_gscFirst(m.visit.fid)} has put the lamp out. Their day is done.`], bye: 'Goodnight' }) : gardenEveningOpen()) });
+  gtgSprite('eve', { x, y, z: y, hit: 0.8, hitUp: 18, label: m.visit ? 'Their lamp' : 'The end of the day', svg: _gtgeLampSvg(lit), onClick: () => (m.visit ? wdTalk({ own: 1, lines: [lit ? `${_gscFirst(m.visit.fid)}’s lamp is still lit. Their day is not over yet.` : `${_gscFirst(m.visit.fid)} has put the lamp out. Their day is done.`], bye: 'Goodnight' }) : gardenEveningOpen()) });
   if (lit) wdGlow('tg-eve', '<circle cy="-27" r="20" fill="#ffc768" opacity="0.2"/><circle cy="-27" r="7" fill="#ffd98a" opacity="0.5"/>', x, y); else wdGlowOff('tg-eve');
 }
 wdMod({ id: 'tg-eve', visit: true, begin(m) { _gtgeDraw(m); }, painted(m) { _gtgeDraw(m); }, tick(m) { if (Math.floor(_wd.t) % 10 === 0) _gtgeDraw(m); } });

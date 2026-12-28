@@ -127,13 +127,13 @@ function _gskPick(src, m) {
 /** The marks on the Garden map: the "?"s you have seen from up high and not yet walked to (this season). */
 function _gskMarks() { try { const L = gpGet('sea.tgts', null); return Array.isArray(L) ? L.filter(r => Array.isArray(r) && r.length >= 4 && r[3] === _gskSeasonKey()) : []; } catch (e) { return []; } }
 function _gskMarkAdd(t) {
-  if (!t || (typeof gpVisiting === 'function' && gpVisiting())) return;
+  if (!t || !coHere()) return;
   const sk = _gskSeasonKey(), L = _gskMarks().filter(r => r[0] !== t.key); L.push([t.key, Math.round(t.x * 10) / 10, Math.round(t.y * 10) / 10, sk, String(t.words || '').slice(0, 60)]);
   gardenSeaSet('sea.tgts', L.slice(-8));
 }
 /** Walk within two cells of a "?" and it is found. */
 function _gskFoundCheck() {
-  if (typeof gpVisiting === 'function' && gpVisiting()) return;
+  if (!coHere()) return;
   const L = _gskMarks(); if (!L.length) return;
   const sk = _gskSeasonKey();
   for (const r of L) {
@@ -157,6 +157,7 @@ function gardenSeaMapMarks() {
 }
 
 /* ---------- looking out ---------- */
+coBothOn('view', (k) => { if (!gpGet('sea.view.' + k, 0)) { gardenSeaSet('sea.view.' + k, _gdToday()); gardenSeaSet('sea.views', (Number(gpGet('sea.views', 0)) | 0) + 1); _grGive('sea.view.' + k, { x: GSK.xp }); } });
 /** Start looking out from a viewpoint: the first time there, a journal line; then the drift (and the far view, if there is sea to see). */
 function gardenSeaLookOut(src) {
   if (!src || _gsk.on || typeof _gw === 'undefined' || !_gw.on) return false;
@@ -165,7 +166,7 @@ function gardenSeaLookOut(src) {
   const L = _gsk.on = { src, far, tgt, P, t0: _gskNow(), phase: 'pull', phaseT: _gskNow(), closing: false, sea: far ? { x: far.x, y: far.y } : null };
   if (!far && !tgt) { L.phase = 'idle'; _gskSay('Out over the vale, as far as you can see. Nothing new from up here this season.'); }
   // the first time at this viewpoint
-  if (!(typeof gpVisiting === 'function' && gpVisiting()) && !gpGet('sea.view.' + src.key, 0)) {
+  if (coHere()) coBoth('view', src.key); if (coHere() && !gpGet('sea.view.' + src.key, 0)) {
     try { gardenSeaSet('sea.view.' + src.key, _gdToday()); gardenSeaSet('sea.views', (Number(gpGet('sea.views', 0)) | 0) + 1); _grGive('sea.view.' + src.key, { x: GSK.xp }); } catch (e) { /* not kept */ }
     try { if (typeof _gseaFirst === 'function') _gseaFirst('lookout'); } catch (e) { /* fine */ }
   }

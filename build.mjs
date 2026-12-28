@@ -42,6 +42,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { rasterAssetBlocks } from './tools/lib/raster-assets.mjs';
+import { asciiJs } from './lib/ascii-js.mjs';
 import { GAME_ENGINE_JS, readGameEngine } from './lib/game-engine.mjs';
 import { gardenIslandScript } from './lib/garden-island.mjs';
 
@@ -124,7 +125,8 @@ export function financeSources(root = HERE) {
   };
 }
 const readExtras = (root, list, ext) => list.map(rel => readExtra(root, rel, ext)).filter(s => s != null);
-const scriptBlock = (code) => `<script>\n${code.replace(/<\/script/gi, '<\\/script')}\n</script>\n`;
+const plainJs = (code) => asciiJs(code.replace(/<\/script/gi, '<\\/script'));   // (plain letters only: half the memory while the page is open)
+const scriptBlock = (code) => `<script>\n${plainJs(code)}\n</script>\n`;
 
 /** Everything build needs, as strings, without writing anything. */
 export function collectSources(root = HERE) {
@@ -192,7 +194,7 @@ ${s.css}
 </head>
 <body>
 ${s.sprite}${s.body.replace(ORB_MARKER, () => (s.orbJs ? scriptBlock(s.orbJs) : ''))}${s.raster}${s.gameEngineBlock}${s.beforeJs.map(scriptBlock).join('')}${scriptBlock(s.islandJs)}<script>
-${s.appJs.replace(/<\/script/gi, '<\\/script')}
+${plainJs(s.appJs)}
 </script>
 ${s.afterJs.map(scriptBlock).join('')}</body>
 </html>

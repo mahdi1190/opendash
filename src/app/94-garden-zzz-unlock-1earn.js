@@ -30,7 +30,7 @@ function ulCheck() {
   for (const r of L) gpGrant('ul.' + r.id, Object.assign({}, r.gift || { 'mat:stone': 1 })); _dw.at = 0; gardenTickSoon(); if (gardenFun() === 'off') return;
   const see = { label: 'Catalogue', run: () => ulOpenPage(L[0].ch) }; if (first && L.length > 2) { gardenMessage(`${L.length} things in the catalogue are yours already, for what you have done so far.`, { icon: 'award', ms: 10000, action: see }); return; }
   const r = L.find(q => q.ch === 'mark') || L.find(q => q.ch === 'title') || L[0]; gardenSfx('level'); gardenMessage(L.length === 1 ? (r.ch === 'title' ? `You may call yourself “${r.name}” now. ${ulHow(r)}: done.` : `Earned: ${r.name}. ${ulHow(r)}: done.`) : `Earned: ${L.slice(0, 3).map(q => q.name).join(', ')}${L.length > 3 ? ` and ${L.length - 3} more` : ''}.`, { icon: 'award', ms: 9000, action: see });
-  _gdEmit('unlock', { id: r.id }); const V = window.Vale3D; if (V && V.deeds && (r.ch === 'mark' || r.ch === 'title') && gardenMotionOn()) V.deeds.rockets(_gw.px, _gw.py - 5, 4);
+  _gdEmit('unlock', { id: r.id }); const V = window.Vale3D; if (V && V.deeds && V.height && V.playing && (r.ch === 'mark' || r.ch === 'title') && gardenMotionOn()) V.deeds.rockets(_gw.px, _gw.py - 5, 4);
 }
 /* ---------- walking about: landmarks, towns, the top ---------- */
 /** One row for each landmark by name (a pier in three pieces is one pier): {id, name, x, y, r, top}. By kind: a new map brings its own. */

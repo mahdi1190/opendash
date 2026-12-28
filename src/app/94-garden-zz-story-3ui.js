@@ -14,14 +14,14 @@ function usCard(o) {
   if (o.leaf) el.insertAdjacentHTML('beforeend', US_LEAF);
   if (o.name) el.appendChild(_usE('b', 'us-card-n', o.name)); if (o.title) el.appendChild(_usE('h2', 'us-card-t', o.title));
   for (const t of o.lines || (o.text ? [o.text] : [])) { const p = _usE('p', 'us-card-p'); const m = /^(.*)\*(.+)\*(.*)$/.exec(t); if (m) { p.append(m[1], _usE('b', '', m[2]), m[3]); } else p.textContent = t; el.appendChild(p); }
-  const was = document.activeElement; let shut = false;
-  const close = () => { if (shut) return; shut = true; wrap.classList.add('is-off'); setTimeout(() => wrap.remove(), usCalm() ? 0 : 220); if (_usp.card === C) _usp.card = null; if (o.onClose) o.onClose(); try { const b = was && was.isConnected ? was : box; b.focus({ preventScroll: true }); } catch (e) { /* fine */ } };
+  const was = document.activeElement; let shut = false; const X = /\bcv-ask\b/.test(o.cls || '') && !o.own && !o.body && typeof _tahTell === 'function' ? { el, name: o.name || o.title || '', x: _gw.px, y: _gw.py, press: (i) => { const b = el.querySelectorAll('.us-card-go .us-btn')[i]; if (b) b.click(); else C.close(); } } : null;   // (a street scene's card: whoever is with you reads it too, and either of you answers)
+  const close = () => { if (shut) return; shut = true; wrap.classList.add('is-off'); setTimeout(() => wrap.remove(), usCalm() ? 0 : 220); if (_usp.card === C) _usp.card = null; if (X) _tahOver(X); if (o.onClose) o.onClose(); try { const b = was && was.isConnected ? was : box; b.focus({ preventScroll: true }); } catch (e) { /* fine */ } };
   if (o.body) o.body(el, close);
   if (o.note) el.appendChild(_usE('p', 'us-card-note', o.note));
-  if (o.actions) { const row = _usE('div', 'us-card-go'); for (const a of o.actions) row.appendChild(_usBtn(a.label, () => { close(); if (a.run) a.run(close); }, a.primary ? 'is-main' : a.quiet ? 'is-quiet' : '')); el.appendChild(row); }
+  if (o.actions) { const row = _usE('div', 'us-card-go'); for (const [i, a] of o.actions.entries()) row.appendChild(_usBtn(a.label, () => { if (X) _tahPressed(X, i); close(); if (a.run) a.run(close); }, a.primary ? 'is-main' : a.quiet ? 'is-quiet' : '')); el.appendChild(row); }
   if (o.small) el.appendChild(_usE('p', 'us-card-small', o.small));
   wrap.appendChild(el); for (const k of ['pointerdown', 'wheel', 'click']) wrap.addEventListener(k, (ev) => ev.stopPropagation());
-  const C = { wrap, el, close, keep: !!o.keep }; _usp.card = C; box.appendChild(wrap); _usKeysOn(); const f = el.querySelector('.us-btn.is-main') || el.querySelector('.us-btn'); (f || el).focus({ preventScroll: true }); return C;
+  const C = { wrap, el, close, keep: !!o.keep }; _usp.card = C; box.appendChild(wrap); if (X) _tahTell(X, [o.name ? o.title : '', ...(o.lines || (o.text ? [o.text] : []))].filter(Boolean).join(' ').replace(/\*/g, ''), (o.actions || [{ label: 'Go on' }]).map(a => a.label)); _usKeysOn(); const f = el.querySelector('.us-btn.is-main') || el.querySelector('.us-btn'); (f || el).focus({ preventScroll: true }); return C;
 }
 function usCardClose() { if (_usp.card) { const C = _usp.card; _usp.card = null; C.close(); } }
 
@@ -56,7 +56,7 @@ function _usPause() {
   usCard({ cls: 'us-pause', title: 'Paused', leaf: R.sc.heavy, text: R.sc.heavy ? '' : R.sc.title, body: R.sc.heavy ? (el) => _usSupportInto(el) : null, actions: acts, onClose: () => { if (!done) go(); } });
 }
 /** Stop for today: nothing is given and nothing is lost; the scene waits for another day. */
-function _usRunStop() { const R = _usp.R; if (!R) return; const id = R.sc.id; _usRunClose(); if (_usp.lead && _usp.lead.id === id && _usRole() === 'own') { _usp.lead.in.delete('host'); if (!_usp.lead.in.size) _usp.lead = null; } gardenToast('Another day, then.', { icon: 'leaf' }); }
+function _usRunStop() { const R = _usp.R; if (!R) return; const id = R.sc.id; _usRunClose(); if (R.sync) { if (_usRole() === 'own') { const L = _usp.lead; if (L && L.id === id) { if (L.in.size > 1) _usLeadLeave(L, 'host', false); else { clearTimeout(L.t); _usp.lead = null; } } } else usDo({ o: 'leave', k: id, a: 'stop' }); } gardenToast('Another day, then.', { icon: 'leaf' }); }
 
 /* ---------- one line at a time ---------- */
 function _usClearWords() { const el = _usp.el; if (!el) return; el.querySelector('.us-bubble').hidden = true; el.querySelector('.us-page').hidden = true; el.querySelector('.us-cap').textContent = ''; el.querySelector('.us-title').textContent = ''; el.querySelector('.us-choice').textContent = ''; _usTalk(null); cancelAnimationFrame(_usp.follow || 0); _usp.follow = 0; }
@@ -84,7 +84,7 @@ function _usTitle(R, t) { _usClearWords(); const e = _usp.el.querySelector('.us-
 /* ---------- things to say and do ---------- */
 function _usChoice(R, st) {
   const el = _usp.el, box = el.querySelector('.us-choice'), keep = !el.querySelector('.us-page').hidden || !el.querySelector('.us-bubble').hidden; if (!keep) _usCaption(R, ''); box.textContent = ''; R.wait = null; let n = 0;
-  st.opts.forEach((o) => { if (o.more && R.did.has(o.to)) return; box.appendChild(_usBtn(o.s, () => { if (_usp.R !== R || R.paused) return; if (o.more) R.did.add(o.to); _usOn(o.to); }, n++ ? '' : 'is-main')); });
+  const all = R.S[R.at] && R.S[R.at].opts || st.opts, big = R.sync && _usBig(R, st); st.opts.forEach((o) => { if (o.more && R.did.has(o.to)) return; const y = all.findIndex(q => q.to === o.to) + 1, b = _usBtn(o.s, () => { if (_usp.R !== R || R.paused) return; if (o.more) R.did.add(o.to); _usOn(o.to, y, big); }, n++ ? '' : 'is-main'); b.dataset.y = y; box.appendChild(b); });
   if (st.opts.every(o => o.more)) box.appendChild(_usBtn('Go on', () => _usOn(st.out), box.children.length ? 'is-quiet' : 'is-main'));
   if (!usCalm()) [...box.children].forEach((b, i) => b.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: i * 70, fill: 'backwards', easing: 'ease-out' }));
   box.children[0].focus({ preventScroll: true });
@@ -93,7 +93,7 @@ function _usChoice(R, st) {
 function _usLaugh(R, st) {
   _usCaption(R, ''); const el = _usp.el, box = el.querySelector('.us-choice'); box.textContent = ''; let over = false; const wait = usCalm() ? 6 : st.secs || 9;
   const b = _usE('button', 'us-laugh', 'LAUGH'); b.type = 'button'; box.appendChild(b);
-  const go = (x) => { if (over || _usp.R !== R) return; over = true; box.textContent = ''; R.i = x; _usGo(); };
+  const go = (x) => { if (over || _usp.R !== R) return; over = true; box.textContent = ''; if (R.sync) _usOn(x); else { R.i = x; _usGo(); } };
   b.addEventListener('click', (ev) => { ev.stopPropagation(); if (st.dead) { b.classList.remove('is-down'); void b.offsetWidth; b.classList.add('is-down'); return; } go((st.opts.find(o => o.s === 'yes') || {}).to || st.out); });
   if (!st.dead) b.style.setProperty('--secs', wait + 's'); b.classList.add(st.dead ? 'is-dead' : 'is-timed'); b.focus({ preventScroll: true });
   _usAfter(R, wait, () => go(st.dead ? R.at + 1 : (st.opts.find(o => o.s === 'no') || {}).to || st.out));
@@ -103,8 +103,9 @@ function _usPairs(R) {
   _usCaption(R, ''); const el = _usp.el, things = ['Buttons', 'String', 'Stamps', 'Pencils', 'Wax', 'Keys'], order = gardenRand('us|pairs|' + _usToday()); const jars = [...things, ...things].map((t, i) => ({ t, i, r: order() })).sort((a, b) => a.r - b.r);
   const wrap = _usE('div', 'us-pairs'); let open = [], left = things.length; const done = () => { wrap.classList.add('is-done'); _usAfter(R, usCalm() ? .2 : 1, () => { wrap.remove(); _usOn(R.i); }); };
   for (const j of jars) { const b = _usE('button', 'us-jar'); b.type = 'button'; b.setAttribute('aria-label', 'A jam jar, waxed shut'); b.innerHTML = '<svg viewBox="0 0 60 78" aria-hidden="true"><path d="M12 16h36c4 6 6 10 6 16v36c0 5-3 8-8 8H14c-5 0-8-3-8-8V32c0-6 2-10 6-16z" fill="#c9d6c4" fill-opacity=".32" stroke="#e6efdf" stroke-opacity=".7" stroke-width="2"/><path d="M10 6h40l2 10H8z" fill="#8a4a34" stroke="#5a2c1e" stroke-width="1.500"/><path d="M14 30v34" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/></svg>'; const s = _usE('span', '', j.t); b.appendChild(s);
-    b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.classList.contains('is-open') || open.length > 1) return; b.classList.add('is-open'); b.setAttribute('aria-label', j.t); _usCue(R, 'step'); open.push([j, b]); if (open.length < 2) return; const [[a, ab], [c, cb]] = open; if (a.t === c.t) { open = []; ab.disabled = cb.disabled = true; ab.classList.add('is-pair'); cb.classList.add('is-pair'); if (!--left) done(); } else _usAfter(R, .75, () => { for (const [, q] of open) { q.classList.remove('is-open'); q.setAttribute('aria-label', 'A jam jar, waxed shut'); } open = []; }); }); wrap.appendChild(b); }
-  const row = _usE('div', 'us-pairs-go'); row.appendChild(_usBtn('That is enough jars', () => { if (left > 0) { left = 0; done(); } }, 'is-quiet')); wrap.appendChild(row); el.appendChild(wrap); wrap.querySelector('button').focus({ preventScroll: true });
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); if (b.classList.contains('is-open') || open.length > 1) return; usAct2(R, 10 + j.i); }); b.dataset.i = j.i; b._open = () => { if (b.classList.contains('is-open') || open.length > 1) return; b.classList.add('is-open'); b.setAttribute('aria-label', j.t); _usCue(R, 'step'); open.push([j, b]); if (open.length < 2) return; const [[a, ab], [c, cb]] = open; if (a.t === c.t) { open = []; ab.disabled = cb.disabled = true; ab.classList.add('is-pair'); cb.classList.add('is-pair'); if (!--left) done(); } else _usAfter(R, .75, () => { for (const [, q] of open) { q.classList.remove('is-open'); q.setAttribute('aria-label', 'A jam jar, waxed shut'); } open = []; }); }; wrap.appendChild(b); }
+  R.act = (y) => { const b = wrap.querySelector('[data-i="' + (y - 10) + '"]'); if (b) b._open(); else if (y === 5 && left > 0) { left = 0; done(); } };
+  const row = _usE('div', 'us-pairs-go'); row.appendChild(_usBtn('That is enough jars', () => usAct2(R, 5), 'is-quiet')); wrap.appendChild(row); el.appendChild(wrap); wrap.querySelector('button').focus({ preventScroll: true });
 }
 /** Thirty seconds of nobody helping him. Sitting is the only thing there is to do. */
 function _usSit(R, secs) { _usCaption(R, ''); const box = _usp.el.querySelector('.us-choice'); box.textContent = ''; const b = _usBtn('Just sit', () => { b.classList.add('is-sat'); b.textContent = 'Sitting'; }, 'is-main'); box.appendChild(b); b.focus({ preventScroll: true }); _usAfter(R, secs, () => { box.textContent = ''; R.i = R.at + 1; _usGo(); }); }
@@ -116,7 +117,8 @@ function _usFour(R) {
   _usCaption(R, ''); const el = _usp.el, box = el.querySelector('.us-choice'); let at = 'lane', did = false; _usCue(R, 'hatch'); _usCommand(R, { t: 'do', c: 'water', a: ['1', String(US_FOUR.secs)] });
   const say = (who, t) => { if (who === 'cap') _usCaption(R, t); else _usShow(R, { t: 'say', who: [who], how: '', s: t }); row(); };
   const scene = () => { R.cast.clear(); R.place = at === 'lane' ? 'lamp-19' : at === 'hatch' ? 'hatch' : 'mill'; R.back = at === 'lane' ? 'lane' : at === 'hatch' ? 'hatch' : 'mill'; const T = _us3(); if (T && R.world) for (const k of ['perpetua', 'nib', 'tuck', 'cushat', 'noll']) T.off(k); _usScenery(R); for (const c of at === 'lane' ? [['perpetua', -.6, .3, 'idle']] : at === 'hatch' ? [['nib', -.5, .1, 'pull'], ['tuck', .5, 0, 'pull'], ['cushat', 1.8, .4, 'idle']] : []) _usCommand(R, { t: 'do', c: 'cast', a: c.map(String) }); _usCommand(R, { t: 'do', c: 'cam', a: ['wide', 'here', '1.5'] }); };
-  const row = () => { box.textContent = ''; const A = US_FOUR.at[at]; if (!did) box.appendChild(_usBtn(A[1], () => { did = true; if (at === 'mill') _usCue(R, 'bell'); say(A[2], A[3]); }, 'is-main')); for (const k of ['lane', 'hatch', 'mill']) if (k !== at) box.appendChild(_usBtn(US_FOUR.at[k][0], () => { at = k; did = false; _usCaption(R, ''); scene(); row(); }, 'is-quiet')); };
+  const row = () => { box.textContent = ''; const A = US_FOUR.at[at]; if (!did) box.appendChild(_usBtn(A[1], () => usAct2(R, 4), 'is-main')); for (const k of ['lane', 'hatch', 'mill']) if (k !== at) box.appendChild(_usBtn(US_FOUR.at[k][0], () => usAct2(R, 1 + ['lane', 'hatch', 'mill'].indexOf(k)), 'is-quiet')); };
+  R.act = (y) => { const k = ['lane', 'hatch', 'mill'][y - 1]; if (k) { at = k; did = false; _usCaption(R, ''); scene(); row(); } else if (y === 4 && !did) { did = true; const A = US_FOUR.at[at]; if (at === 'mill') _usCue(R, 'bell'); say(A[2], A[3]); } };
   scene(); row(); for (const [t, where, who, words] of US_FOUR.t) _usAfter(R, t, () => { if (where === 'all' || where === at) say(who, words); });
   _usAfter(R, US_FOUR.secs, () => { box.textContent = ''; R.cast.clear(); R.i = R.at + 1; _usGo(); });
 }

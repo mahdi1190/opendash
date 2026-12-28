@@ -40,11 +40,23 @@ V.lookUp = (on, o) => {
 };
 
 /* ---------- whom it follows ---------- */
+/* Walking or running, the picture leans the way you go, so you see what is coming; it takes its time both ways. A tram's or a lift's own pace is not yours, and a jump from place to place is none. */
+const run = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, f: -1 };
+function ahead(snap) {
+  if (run.f === V.frame) return; run.f = V.frame; const x = _gw.px, z = _gw.py * ZS, dt = V.dt || .016; let vx = 0, vz = 0; if (run.px != null && !snap && _gw.moving && dt > .001) { vx = (x - run.px) / dt; vz = (z - run.pz) / dt; const v = Math.hypot(vx, vz); if (v > 11) vx = vz = 0; } run.px = x; run.pz = z; const k = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 5); run.vx += (vx - run.vx) * k; run.vz += (vz - run.vz) * k;
+  const v = Math.hypot(run.vx, run.vz), most = calm() || V.underground ? 0 : clamp(C.dist * .085, .2, 1.15) * sstep(1.2, 5, v), tx = v > .1 ? run.vx / v * most : 0, tz = v > .1 ? run.vz / v * most : 0, j = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 1.9); run.x += (tx - run.x) * j; run.z += (tz - run.z) * j;
+}
+/* How much room there is where you stand: 0 a narrow lane, 1 a square or a meadow. The lens comes closer and lower in the one and stands back in the other. */
+const roomy = { k: .6, to: .6, t: -9 };
+function roomAt(dt, cut) {
+  if (cut || V.t - roomy.t > .4 || V.t < roomy.t) { roomy.t = V.t; if (V.underground || !V.camCast) roomy.to = .6; else { const me = U.uHead.value, L = 10; let s = 0; for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 + .3; s += Math.min(L, V.camCast(me.x, me.y + .5, me.z, Math.sin(a), 0, Math.cos(a), L)); } const q = sstep(2.6, 8.4, s / 10); if (cut || Math.abs(q - roomy.to) > .09) roomy.to = q; } }
+  roomy.k += (roomy.to - roomy.k) * (cut ? 1 : 1 - Math.exp(-dt * .9)); return roomy.k;
+}
 const FA = { x: 0, y: 0, at: undefined }, lead = [0, 0], lineOut = () => { const F = _gw.fishing; return F && F.state !== 'idle' && F.bx != null ? F : null; };
 /** The point the picture keeps in its middle, cells (and at: the height there, when it is not the ground): you, a touch ahead of you; you and your float; the way your sledge is going. One and the same for the game's own view and for shots over it. */
 V.followAt = (snap) => {
   const s = Math.sin(C.yaw), c = Math.cos(C.yaw), n = .28 * lerp(.15, 1, sstep(4.5, 9, C.dist)) * sstep(.1, .4, C.pitch), sl = typeof gardenSledding === 'function' ? gardenSledding() : null, F = lineOut(), k = snap ? 1 : 1 - Math.exp(-Math.min(.05, V.dt || 0) * 2.6); let x = _gw.px, z = _gw.py * ZS;
-  lead[0] += ((sl ? Math.cos(sl.h) * sl.v * .36 : 0) - lead[0]) * k; lead[1] += ((sl ? Math.sin(sl.h) * sl.v * .32 : 0) - lead[1]) * k; x += lead[0] - s * n; z += lead[1] - c * n;
+  lead[0] += ((sl ? Math.cos(sl.h) * sl.v * .36 : 0) - lead[0]) * k; lead[1] += ((sl ? Math.sin(sl.h) * sl.v * .32 : 0) - lead[1]) * k; ahead(snap); x += lead[0] + (sl ? 0 : run.x) - s * n; z += lead[1] + (sl ? 0 : run.z) - c * n;
   if (F) { const dx = F.bx - _gw.px, dz = F.by * ZS - _gw.py * ZS, near = dx * s + dz * c, side = dx * c - dz * s, a = near > 0 ? .26 : .5; x = _gw.px + side * .5 * c + near * a * s; z = _gw.py * ZS - side * .5 * s + near * a * c; }
   FA.x = x; FA.y = z / ZS; FA.at = sl ? sl.g + clamp(sl.sl || 0, -.5, .5) * sl.v * .3 : F || typeof gardenLayer === 'function' && gardenLayer() || typeof _tops !== 'undefined' && _tops.on || typeof _lp !== 'undefined' && _lp.r ? undefined : typeof _ght !== 'undefined' && _ght.swim ? V.waterY(_gw.px, _gw.py) - .3 : V.iceAt(_gw.px, _gw.py) ? V.stand(_gw.px, _gw.py, 0) : undefined;
   if (FA.at === undefined && !F) { const h = V.top(_gw.px, _gw.py); if (Math.abs(V.top(FA.x, FA.y) - h) > .3) FA.at = h; }   /* (at the lip of a quay or a ledge the point ahead of you is over the drop: your own feet say how high to look, or the lens hides under the stone) */ return FA;
@@ -71,9 +83,9 @@ function stand(yaw, p, len, dt, o) {
 /** Each frame: look at (x, y) in cells. at: the height to look at, when you are not on the ground under that point. */
 V.aim = function (x, y, dt, snap, at) {
   const c = C, shot = !!V.cine, mine = !shot || V.cine === VB.cine, h = at == null ? V.top(x, y) : at; if (!V.cine && c.cined) { c.cined = 0; if (!snap && c.init && !calm() && Math.hypot(S.camera.position.x - x, S.camera.position.z - y * ZS) < 34) { c.back = { p: S.camera.position.clone(), q: S.camera.quaternion.clone(), f: S.camera.fov, t: 0, d: 1 }; c.init = false; } }
-  const cut = snap || !c.init; if (cut) c.jump = V.t; if (c.below !== !!V.underground) { c.below = !!V.underground; if (Math.abs(h - c.y) > .8) { c.y = h; c.short = 0; } } /* (through the ground in the dark, never with the lens in it) */ if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); c.dist = cut ? c.want : Math.exp(lerp(Math.log(c.dist), Math.log(c.want), 1 - Math.exp(-dt * 8)));
+  const cut = snap || !c.init; if (cut) c.jump = V.t; if (c.below !== !!V.underground) { c.below = !!V.underground; if (Math.abs(h - c.y) > .8) { c.y = h; c.short = 0; } } /* (through the ground in the dark, never with the lens in it) */ if (!cut) far(dt); const k = cut ? 1 : 1 - Math.exp(-dt * 6); c.init = true; c.x = lerp(c.x, x, k); c.z = lerp(c.z, y * ZS, k); c.y = lerp(c.y, h, cut ? 1 : 1 - Math.exp(-dt * (at == null ? 3 : 5))); const rk = mine && !shot ? roomAt(dt, cut) : .6, want = c.want * (c.want > 5 && c.want < 24 ? lerp(.86, 1.1, rk) : 1); c.dist = cut ? want : Math.exp(lerp(Math.log(c.dist), Math.log(want), 1 - Math.exp(-dt * 8)));
   const e = cut || calm() ? 1 : 1 - Math.exp(-dt * 14); c.yaw += (c.wantYaw - c.yaw) * e; if (Math.abs(c.yaw) > 7 && Math.abs(c.wantYaw - c.yaw) < 1) { const n = Math.round(c.yaw / TAU) * TAU; c.yaw -= n; c.wantYaw -= n; c.keyYaw -= n; }
-  const auto = V.viewPitch(c.dist), up = c.wantPitch == null && mine && V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, auto) * (1 - vista(c.dist)) : 0; c.rise = cut || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1)));
+  const auto = V.viewPitch(c.dist) - (c.want > 5 && c.want < 24 ? .07 * (1 - rk) : 0), up = c.wantPitch == null && mine && V.riseFor ? V.riseFor(x, h, (y + .35) * ZS, c, auto) * (1 - vista(c.dist)) : 0; c.rise = cut || c.rise == null ? up : c.rise + (up - c.rise) * (1 - Math.exp(-dt * (up > c.rise ? 2.6 : 1.1)));
   if (mine && V.camPick) V.camPick(c, h, dt, cut, c.wantPitch == null ? auto + c.rise : c.wantPitch); else c.lift = 0; const to = c.wantPitch == null ? Math.min(Math.max(1.15, auto), auto + c.rise + c.lift) : clamp(c.wantPitch + c.lift, lowest(), HIGH); c.pitch += (to - c.pitch) * e; c.fov = shot && !mine ? LENS : Math.max(fovFor(c.pitch, c.dist), c.lens || 0); const len = c.dist * T16 / Math.tan(c.fov * D2R / 2), close = Math.max(sstep(8.5, 3.6, c.dist), .7 * sstep(.45, .12, c.pitch));
   c.side = mine && !shot ? .38 * sstep(6.5, 3.8, c.dist) * sstep(.75, .4, c.pitch) : 0; T.set(c.x, c.y + lerp(.75, 1.12, close) + .22 * sstep(1.7, .7, c.arm) * sstep(.45, .35, c.pitch), c.z);
   if (c.up && !shot) { const u = c.up, j = calm() ? 1 : 1 - Math.exp(-dt * 12); u.yaw += (u.wantYaw - u.yaw) * j; u.pitch += (u.wantPitch - u.pitch) * j; const a = u.at || [x, y, h], g = V.stand(a[0], a[1]); R.set(Math.sin(u.yaw), 0, Math.cos(u.yaw)); S.camera.position.set(a[0], Math.max(g + .22, (a[2] == null ? g : a[2]) + .3), a[1] * ZS).addScaledVector(R, u.dist); E.set(-u.pitch, u.yaw, 0); S.camera.quaternion.setFromEuler(E); c.arm = u.dist; V.lens(u.fov, .08); }
@@ -90,7 +102,7 @@ function far(dt, cut) { const p = C.look = Math.asin(clamp(-S.camera.getWorldDir
 /* How high you stand over the country round you (units): from a tower or a mountain the picture may go further off. */
 let climbT = -9; function climbed() { if (V.t < climbT && V.t > climbT - 9) return; climbT = V.t + .7; let s = 0, n = 0; for (const r of [38, 80]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + r; s += Math.max(V.height(C.x + Math.cos(a) * r, (C.z + Math.sin(a) * r) / ZS), 0); n++; } C.climb = Math.max(0, C.y - s / n); C.most = 42 + clamp(C.climb - 5, 0, 60) * 1.1; }
 /** How far off things are worth having. V.reach(k, least): a share of it for small things, and never less than they always had. */
-V.reach = (k, least) => Math.max(least || 0, C.reach * (k || 1));
+{ const arm = V.reach; V.reach = (k, least, ...r) => k && typeof k === 'object' ? arm(k, least, ...r) : Math.max(least || 0, C.reach * (k || 1)); }   // (the same name is an arm's reach in 40-people.js, for every pose that asks V.reach(A, a, side, ...): both answer)
 /** What may be let go again: further off than V.reach() has been for some seconds. */
 V.reachKeep = (k, least) => Math.max(least || 0, C.keep * (k || 1));
 /** The same said as a zoom, for what goes by one: today's dist when you look down, more along the street. k: what share of the extra this thing deserves. */

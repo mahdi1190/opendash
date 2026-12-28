@@ -24,7 +24,7 @@ function _wdSave() {
   if (typeof schedulePersist === 'function') schedulePersist();
 }
 function _wdSet(k, v) { _wdG()[k] = v; _wdSave(); }
-function _wdToday() { return _gdToday(); }
+function _wdToday() { return gardenDay(); }   // (the day in the garden you stand in: 94-garden-live-8co.js)
 function _wdDaysBetween(a, b) { const x = Date.parse(a + 'T12:00:00Z'), y = Date.parse(b + 'T12:00:00Z'); return Number.isFinite(x) && Number.isFinite(y) ? Math.round((y - x) / 86400000) : 0; }   // clock-ok: the distance between two ISO days
 function _wdFriendId() { try { return typeof _gsvIdOf === 'function' ? _gsvIdOf(state.view) : null; } catch (e) { return null; } }
 /* ---------- world cells: every place these files use, worked out from GARDEN_AREAS and GARDEN_PROPS, so a moved map moves them too. List of tables: WD_AT here, WD_FINDS in 3finds. ---------- */
@@ -205,7 +205,7 @@ function wdFreeNear(x, y, r) {
   return p;
 }
 /* ---------- sound: only if the game's Sounds are on ---------- */
-function wdSound(list) {
+function wdSound(list, out) {
   try {
     if (typeof _gmG !== 'function' || !_gmG().prefs.sounds || document.hidden) return;
     const ac = gardenAudioContext(); if (!ac) return;
@@ -213,7 +213,7 @@ function wdSound(list) {
     for (const [f, d, type, peak, at] of list) {
       const o = ac.createOscillator(), v = ac.createGain(), s = t0 + (at || 0);
       o.type = type || 'sine'; o.frequency.value = f; v.gain.setValueAtTime(0, s); v.gain.linearRampToValueAtTime(peak, s + 0.015); v.gain.exponentialRampToValueAtTime(0.0001, s + d);
-      o.connect(v); v.connect(typeof gardenSoundOut === 'function' ? gardenSoundOut(ac) : ac.destination); o.start(s); o.stop(s + d + 0.05);
+      o.connect(v); v.connect(out || (typeof gardenSoundOut === 'function' ? gardenSoundOut(ac) : ac.destination)); o.start(s); o.stop(s + d + 0.05);
     }
   } catch (e) { /* no sound, no matter */ }
 }
@@ -228,8 +228,10 @@ function _wdSpeak(T, p, text) {
 }
 /** Still talking? Then all of it now, and true. */
 function _wdSpoken(T) { if (!T.saidAt || performance.now() > T.saidAt - 120) return false; T.saidAt = 0; for (const s of T.el.querySelectorAll('.wd-w')) s.style.animation = 'none'; return true; }
+/** With a friend beside you: they see the words, may come in, and either of you answers (94-garden-zz-together-1core.js). who: an id for the voice; own: 1 only for you;
+ *  dark: 1 grown-up words. T.put(text, answers, press) shows somebody else's talk in this card. */
 function wdTalk(o) {
-  wdTalkClose(true);
+  wdTalkClose(true); { const f = typeof _tahMeet === 'function' ? _tahMeet(o) : null; if (f) return _tahJoin(f, o); }
   const box = _wdBox(); if (!box) return;
   const el = document.createElement('div'); el.className = 'wd-talk'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', o.name ? o.name + ' is talking to you' : 'Something to read');
   el.innerHTML = (o.art ? `<div class="wd-talk-art" aria-hidden="true"><svg viewBox="-24 -54 48 60" width="72" height="90">${o.art}</svg></div>` : '') + '<div class="wd-talk-in"><b class="wd-talk-n"></b><p class="wd-talk-t" aria-live="polite"></p><div class="wd-talk-go"></div></div>';
@@ -239,13 +241,16 @@ function wdTalk(o) {
   _wd.talk = T;
   const go = el.querySelector('.wd-talk-go');
   const btn = (label, run, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm' + (primary ? ' btn-primary' : ' btn-ghost'); b.textContent = label; b.onclick = run; go.appendChild(b); return b; };
+  const X = T.X = { T, el, own: o.own || o.mir ? 1 : 0, name: o.name, who: o.who, x: o.at ? o.at.x : typeof _gw !== 'undefined' ? _gw.px : 0, y: o.at ? o.at.y : typeof _gw !== 'undefined' ? _gw.py : 0, d: o.dark ? 1 : 0, m: o.all || typeof gardenSceneBusy === 'function' && gardenSceneBusy() ? 1 : 0, press: (i) => { const b = go.children[i]; if (b) b.click(); } };
+  const told = () => { if (typeof _tahTell !== 'function' || X.own) return; [...go.children].forEach((b, i) => { const f = b.onclick; b.onclick = (ev) => { _tahPressed(X, i); return f.call(b, ev); }; }); _tahTell(X, lines[T.i], [...go.children].map(b => b.textContent)); };
+  T.put = (text, answers, press) => { _wdSpeak(T, el.querySelector('.wd-talk-t'), text); go.textContent = ''; T.at = performance.now(); let did = false; T.next = () => { if (_wd.talk !== T) return false; if (_wdSpoken(T)) return true; if (answers.length > 1) return false; if (!did) { did = true; press(0); } return true; }; answers.forEach((t, i) => { const b = btn(t, () => { if (did) return; did = true; for (const q of go.children) q.disabled = true; b.classList.add('is-picked'); press(i); }, i === 0); if (i === 0) b.focus({ preventScroll: true }); }); };
   const show = () => {
     _wdSpeak(T, el.querySelector('.wd-talk-t'), lines[T.i] || '');
-    go.textContent = '';
-    if (T.i < lines.length - 1) { btn('Go on', () => { T.i++; show(); }, true).focus({ preventScroll: true }); return; }
+    go.textContent = ''; if (o.mir) return;
+    if (T.i < lines.length - 1) { btn('Go on', () => { T.i++; show(); }, true).focus({ preventScroll: true }); told(); return; }
     let first = null; for (const a of o.actions || []) { const b = btn(a.label, () => a.run(T), a.primary); if (!first || a.primary && !first.primary) first = Object.assign(b, { primary: !!a.primary }); }
     const bye = btn(o.bye || 'Goodbye', () => wdTalkClose());
-    (first || bye).focus({ preventScroll: true });   // (a choice to make: the first one has the focus, so E or Enter takes it; Tab moves along)
+    told(); (first || bye).focus({ preventScroll: true });   // (a choice to make: the first one has the focus, so E or Enter takes it; Tab moves along)
   };
   T.say = (text, actions) => { lines.length = 0; lines.push(text); T.i = 0; o.actions = actions || []; show(); };
   // (round 2) E, the key that opened the talk, moves it on (Enter and Space press the button that has the focus): the next line, and on
@@ -274,7 +279,7 @@ function wdTalkKey(ev) {
   const b = [...T.el.querySelectorAll('.wd-talk-go button, .wd-give button')].find(x => !x.disabled); if (b) b.click();
   return true;
 }
-function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M, E and walking work at once)
+function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M, E and walking work at once)
   if (T.o.onClose && !quiet) { try { T.o.onClose(); } catch (e) { console.error('[garden wonder]', e); } } else if (T.o.onClose && quiet === true && T.o.closeQuiet) T.o.onClose(); }
 /** Walked away from whoever you were talking to: they stop. */
 function _wdTalkCheck() { const T = _wd.talk; if (!T) return; const a = T.o.at; if (a && !wdNear(a.x, a.y, 6)) wdTalkClose(); else if (!T.el.isConnected) { const box = _wdBox(); if (box) box.appendChild(T.el); } }

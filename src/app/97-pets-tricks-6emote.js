@@ -133,7 +133,7 @@ function _peSit() {
 /* ---------- the wheel ---------- */
 const _PE_TRAY = Object.freeze({ Say: ['wave', 'beckon', 'point', 'thumbs', 'salute', 'bow', 'clap', 'cheer', 'shh', 'kiss'], Mood: ['laugh', 'shrug', 'think', 'facepalm', 'cry', 'stamp', 'cold'], Rest: ['sit', 'kneel', 'lie', 'nap', 'stretch', 'playdead'], Dance: ['dance', 'twirl', 'robot', 'airguitar', 'waltz', 'jazz', 'reel'], 'Show off': ['backflip', 'handstand', 'starjump', 'pressups'], Play: ['throwstick', 'rub', 'angel', 'mitten'] });   // (reel: after dark's barn dance)
 /** A wheel row: a move, or one of the ground actions (94-garden-zz-7act-1core.js GART_ACT_WHEEL), which are free. */
-function _peWheelRow(id) { if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
+function _peWheelRow(id) { if (id.startsWith('two:')) { const q = GARDEN_BOTH[id.slice(4)]; return q ? { name: q.name, icon: q.icon, act: 1, two: id.slice(4) } : null; } if (GART_EMOTES[id]) return GART_EMOTES[id]; const a = typeof GART_ACT_WHEEL !== 'undefined' && GART_ACT_WHEEL[id]; if (a && a.winter) { let w = false; try { w = gardenModel().season === 'winter'; } catch (e) { w = false; } if (!w) return null; } if (a && a.snowing && !(typeof gardenMittenOk === 'function' && gardenMittenOk())) return null; if (a && a.pet) { let P = null; try { P = typeof gpPetMe === 'function' ? gpPetMe() : null; } catch (e) { P = null; } if (!P) return null; } return a ? { name: a.name, icon: a.icon, how: { free: 1 }, act: true } : null; }
 function _peWheelClose(restore) {
   const wheel = _pe.wheel; _pe.wheel = null;
   if (wheel) wheel.remove(); document.removeEventListener('pointerdown', _peOutside, true);
@@ -141,6 +141,31 @@ function _peWheelClose(restore) {
   const origin = wheel._peOrigin, box = _gw && _gw.box;
   const focus = origin && origin.isConnected && origin.getClientRects().length ? origin : box && box.isConnected ? box : null;
   if (focus && focus.focus) focus.focus({ preventScroll: true });
+}
+/** The moves you use most lately, newest first: they are the first row, on the keys 1 to 8. Before you have used any, eight good ones. */
+const _PE_FIRST = Object.freeze(['wave', 'clap', 'laugh', 'sit', 'dance', 'lookup', 'shrug', 'cheer']);
+function _peUsual() {
+  let mine = []; try { const v = _gdG().prefs.emUsed; if (Array.isArray(v)) mine = v; } catch (e) { mine = []; }
+  const ok = (id) => { const e = _peWheelRow(id); return !!e && (e.act || gartEmoteOwned(id)); };
+  return [...new Set([...mine, ..._PE_FIRST])].filter(id => typeof id === 'string' && ok(id)).slice(0, 8);
+}
+/** A move already in the row keeps its key; a new one takes the last key, so the keys stay where your fingers know them. */
+function _peUsed(id) {
+  try {
+    const now = _peUsual(); if (now.includes(id)) return;
+    const p = _gdG().prefs; p.emUsed = now.length < 8 ? [...now, id] : [...now.slice(0, 7), id]; if (typeof saveUI === 'function') saveUI();
+  } catch (e) { /* the row stays as it was */ }
+}
+/** The keys while the panel is open: 1 to 8 do the first row's moves, the arrows go from move to move, also up and down. */
+function _peKey(ev) {
+  const w = _pe.wheel; if (!w || !w.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if (/^[1-8]$/.test(ev.key)) { const b = w.querySelectorAll('.pew-usual .pew-b')[Number(ev.key) - 1]; if (b) b.click(); return true; }
+  if (!/^Arrow/.test(ev.key) || !w.contains(document.activeElement)) return false;
+  const all = [...w.querySelectorAll('.pew-b')], at = all.indexOf(document.activeElement); if (at < 0) return false;
+  if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') { all[(at + (ev.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length].focus(); return true; }
+  const r = all[at].getBoundingClientRect(), dn = ev.key === 'ArrowDown', cx = r.left + r.width / 2; let best = null, bs = Infinity;
+  for (const b of all) { const q = b.getBoundingClientRect(), dy = dn ? q.top - r.top : r.top - q.top; if (dy < 8) continue; const sc = dy * 4 + Math.abs(q.left + q.width / 2 - cx); if (sc < bs) { bs = sc; best = b; } }
+  if (best) best.focus(); return true;
 }
 function gartEmoteWheel(force) {
   if (_pe.wheel && !_pe.wheel.isConnected) _peWheelClose(false);
@@ -150,13 +175,13 @@ function gartEmoteWheel(force) {
   if (_pe.wheel) _peWheelClose(false);
   const w = _ptEl('div', 'pew'); w.setAttribute('role', 'menu'); w.setAttribute('aria-label', 'Moves');
   w._peOrigin = origin;
-  let i = -1; for (const [group, all] of Object.entries(_PE_TRAY)) { const ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g'), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id) => { i++;
+  let i = -1; const usual = _peUsual(), pal = typeof gardenBothNear === 'function' ? gardenBothNear()[0] : null; for (const [group, all] of [['Your usual', usual], ...(pal ? [['With ' + (pal.n || 'your friend'), Object.keys(GARDEN_BOTH).map(k => 'two:' + k)]] : []), ...Object.entries(_PE_TRAY)]) { const top = all === usual, ids = all.filter(id => _peWheelRow(id)); if (!ids.length) continue; const G = _ptEl('div', 'pew-g' + (top ? ' pew-usual' : '')), H = _ptEl('span', 'pew-h'); H.textContent = group; G.appendChild(H); w.appendChild(G); ids.forEach((id, k) => { i++;
     const e = _peWheelRow(id), own = e.act || gartEmoteOwned(id);
     const want = own ? '' : e.how.craft ? (e.how.say || 'made at the crafting bench') : e.how.treats ? `${e.how.treats} treats` : e.how.coins ? `${e.how.coins} coins` : '';
     const b = _ptEl('button', 'pew-b' + (own ? '' : ' is-locked')); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.setAttribute('data-tip', want ? `${e.name}: ${want}` : e.name); b.setAttribute('aria-label', want ? `${e.name}: ${want}` : e.name);
     b.style.setProperty('--i', i);
     // its own picture and its name, always; a locked one is dimmed, with what it wants underneath
-    b.innerHTML = `${icon(e.icon)}<span class="pew-n">${esc(e.name)}</span>`;
+    b.innerHTML = `${icon(e.icon)}<span class="pew-n">${esc(e.name)}</span>${top ? `<kbd>${k + 1}</kbd>` : ''}`;
     if (!own) { const cost = e.how.treats ? ['treats', e.how.treats] : e.how.coins ? ['coins', e.how.coins] : null; if (cost) b.appendChild(_ptCostIcon(cost[0], cost[1], 13)); else if (e.how.craft) { const k = _ptEl('span', 'ptl-cost'); k.innerHTML = icon('hammer', 'i-xs'); b.appendChild(k); } }
     b.onclick = () => {
       if (!own) {
@@ -166,7 +191,8 @@ function gartEmoteWheel(force) {
         if (!r.ok) { gameDeny(b, { kind: r.why === 'coins' ? 'coins' : '', badge: r.need, say: 'Not enough ' + r.why }); return; }
         gameCheer(b, { text: 'New!', tone: 'gold', sound: true });
       }
-      gartEmoteWheel();
+      if (e.two) { gartEmoteWheel(); gardenBothDo(e.two, pal); return; }
+      _peUsed(id); gartEmoteWheel();
       if (e.act && typeof gartActRun === 'function') gartActRun(id); else if (id === 'sit') _peSit(); else gartEmoteRun(id);
     };
     G.appendChild(b);
