@@ -2,7 +2,7 @@
    TOLD AND HEARD TOGETHER, the rules (team SYNC-SCENE, Fleetwater 4.1; docs/dev/GARDEN_TOGETHER.md section 31). Run by the page and by
    lib/friends/live.mjs alike, so it only knows its own words: no garden, no page.
    MESSAGES (gl:tg): { ops: [{ o, k, b, n, x, y, d, w, t }] }. x, y: where, in tenths of a cell. w: whose slot did it (only the garden's page says so).
-     both ways   snd {k name, n seed, x, y, t few numbers}   a sound somebody made (k 'sfx.', 'city.' or 'fx.' first)
+     both ways   snd {k name, n seed, x, y, t few numbers}   a sound somebody made (k 'sfx.', 'city.', 'fx.' or 'act.' first)
                  ton {t [[hz, ms, wave 0-3, loudness, after ms]], x, y}   a few notes
                  talk {b talk, n line, x, y, d 1 grown-up, t {a who, l line, c [answers], w speaker, m 1 for everybody}}   what is being said
                  shut {b}   the talk is over                    in {b}   somebody has come into it
@@ -58,7 +58,7 @@ const _tahInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 /** Words somebody says: one line, no control characters. Text: it is only ever set as text. */
 const tahText = (v, max) => typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 function _tahJson(t) { try { return JSON.parse(t); } catch (e) { return undefined; } }
-const TAH_SND = /^(sfx|city|fx)\.[A-Za-z0-9:.]{1,28}$/;
+const TAH_SND = /^(sfx|city|fx|act)\.[A-Za-z0-9:.]{1,28}$/;
 function _tahBodyOf(o, t) {
   if (o === 'snd') { if (!_tahObj(t)) return null; const r = {}; for (const k of ['k', 'g', 'far', 'sp']) if (t[k] !== undefined) { if (k === 'sp' ? !(typeof t[k] === 'string' && /^[a-z0-9-]{1,20}$/i.test(t[k])) : !(typeof t[k] === 'number' && Math.abs(t[k]) <= 200)) return null; r[k] = t[k]; } if (t.rare) r.rare = 1; return r; }
   if (o === 'ton') return Array.isArray(t) && t.length && t.length <= 16 && t.every(q => Array.isArray(q) && q.length === 5 && _tahInt(q[0], 20, 12000) && _tahInt(q[1], 5, 6000) && _tahInt(q[2], 0, 3) && _tahInt(q[3], 0, 2000) && _tahInt(q[4], 0, 9000)) ? t : null;

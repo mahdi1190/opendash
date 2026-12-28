@@ -909,3 +909,30 @@ The owner, 20 Nov 2026, after playing 2.74.0 with a friend: "Buy land in other p
 **Trading, clearer** (`94-garden-live-7trade.js`, section 16 still holds). The panel reads as a swap: three plain steps (Choose, Both agree, Swap), "You give" and "You get" side by side, under each thing what you have now and what you will have after (or "New for you!"), and one sentence of the whole deal. Under each side: "Worth about N coins" (the shop's price for seeds and decorations, the market's for fish and bugs), and the deal line ends with "A fair swap.", "A good deal for you!" or "You give more than you get: kind of you!". **Coins** can go in a trade ("Add coins", ten at a time, at most `GL_TRADE.coins`; the row is `coin:c`): they are held off your coins when you agree and swapped like anything else, so a friend can buy a fish or a seed from another. You cannot agree to swap the very same thing both ways. **Undo before it is final**: when both have agreed, the referee waits `GL_TRADE.sealMs` (5 s); both panels count down ("Swapping in 3… You can still undo") and either can press "Wait, undo". When it goes, both cheer and the panel shows the two sides crossing. Nobody ever sees what is in the other's bag, only what they offer. An older app does not know a coin row and refuses that trade with "One of those things is not known to both Freeflos".
 
 Checked with two sandboxed instances and a local relay (C:/tmp/r3/bugs/economy): a friend with no level set by hand arrives live with Play; buys a section and builds two things with real clicks, paid from their coins and not the owner's; the owner's ledger, diary, toast and map follow; a built thing stands next to the builder on both screens; a visitor moves the owner's sign and picks the owner's ripe daisy (the crop goes to the owner, who planted it); a visitor lays their own plank on the owner's mill bridge and the way opens on both screens; a visitor knocks on the owner's lucky stone and gets 10 coins; two trades of seeds and one of seeds for coins finish with the right bags on both sides.
+
+## 31. Told and heard together (4.1)
+
+Two friends in one garden have one story. Code: `94-garden-zz-together-0rules.js` (messages `gl:tg`, the list of shared rows, the merge; also run by
+`lib/friends/live.mjs`), `-1core.js` (sounds and talk), `-2keep.js` (what is remembered), `94-garden-zz-story-3player.js` (scenes). The clock is
+section 30's: `_gdNow()` is the host's on a visit. Only three things stay your own: the camera while you walk, the menus you have open, and whether you
+want the heavy scenes.
+
+**Scenes.** The host's page keeps where everybody is (`_usp.lead`): the scene, a count, the step, who is in it. A press carries the count it was made at,
+so two presses at once move on once. Near friends come in at once; a far one gets "Watch with" (E) and the scene waits 8 seconds (14 for a heavy one).
+Somebody who comes late lands on the line being read. A small choice is the first press's; a big one (it sets a flag or ends the scene) wants both, or
+ten seconds, then the first one's stands. Skipping ends it for both when everybody in it agrees. A flag set in a running scene counts at once for
+everybody in it (`usOv`), whatever the wire does. Without the Understory a friend is told only that a scene is on, and may turn it on.
+
+**Talk.** Whoever opens `wdTalk` (or a street card, `usCard` with `cv-ask`) leads. The friend sees the words over the speaker's head, comes in with E or
+by speaking to the same person, and has the same card and answers; `took` says whose answer it was. New talk needs nothing. `own: 1` keeps one to
+yourself, `dark: 1` marks grown-up words, `who` gives the voice, `all: 1` opens it for the friend at once.
+
+**Sounds.** Make them with `gardenSfx`, `wdSound`, `gpTone`, `_fxSound`, `gardenCitySound` and the friend hears them from where they happen. Something both
+pages play out of one event is heard once. A sound that nobody makes (a wave, a bird) takes its moment from the garden's clock: `_gsBeats`, `_gcsDue`.
+
+**What is remembered.** `TAH_KEEP` lists the rows of `garden.wd` (and `@` rows of the play shelf) that two linked players share, each with a rule: late,
+once, step, sum, max, row. The host's rows are the truth while linked; `_wdG()` and `gpGet()` read them on a visit. What changes while you are together is
+laid on the visitor's own save at the same moment by that rule, and never undoes anything there. A new shared row is one word in that list.
+
+**Never** in a message: tasks, people, money or mail of the dashboard, a friend's id, a friend's typed text. `_tahPrivate` holds back a line of talk that
+names one of them, and `tahVal` has no room for a sentence.

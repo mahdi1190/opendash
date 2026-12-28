@@ -80,6 +80,7 @@ function _tahHear(c, w) {
   const key = c.o === 'ton' ? 'ton.' + _tahSig(c.v) : c.k; if (_tahOnce(key, 'them')) { _tahLog('same', key); return; } const cut = key.indexOf('.'), kind = key.slice(0, cut), name = key.slice(cut + 1), v = c.v || {}; _tah.hearing++;
   try {
     if (kind === 'city') { if (_tahHere(_tahActor(w) || { rm: 0 })) gardenCitySound(name, { x: c.x / 10, z: c.y / 10 * .8, far: v.far, g: v.g, seed: c.n || 1 }); _tahLog('heard', key); return; }
+    if (kind === 'act') { if (_tahHere(_tahActor(w))) { if (name === 'bleat') _gflkBleat({ x: c.x / 10, y: c.y / 10 }); else _gsiHorn(name === 'horn1'); } _tahLog('heard', key); return; }
     const O = _tahOut(c, w, name === 'cheer' || name === 'bell' || name === 'gate' ? 30 : 0); if (!O) { _tahLog('far', key); return; } _tahLog('heard', key);
     if (kind === 'ton') wdSound(c.v.map(q => [q[0], q[1] / 1000, _tahWave[q[2]], q[3] / 1e4, q[4] / 1000]), O.g); else if (kind === 'fx') _fxSound(name, O.g);
     else for (let i = 0, n = v.rare === 1 && (name === 'tick' || name === 'drag') ? 5 : 1; i < n; i++) { if (i) _gsn.last['~' + name] = 0; gardenSfx(name, { out: O.g, R: gardenRand((c.n || 1) + i), k: v.k, sp: v.sp, rare: v.rare, at: i * .17 }); }
@@ -104,6 +105,9 @@ function _tahWrapSounds() {
   { const f = gpTone; gpTone = function (notes, o) { const q = o || {}; if (_tahTells() && !(typeof _gdpPopOpen === 'function' && _gdpPopOpen()) && _tahNotes((notes || []).map((hz, i) => [hz, q.len || .32, q.type || 'triangle', q.vol || .07, i * (q.gap || .12)])) && !q.force) return undefined; return f.apply(this, arguments); }; }
   { const f = _fxSound; _fxSound = function (kind, out) { if (!out && _tahTells()) { if (_tahOnce('fx.' + kind, 'me')) return undefined; _tahSnd('fx.' + kind); } return f.apply(this, arguments); }; }
   { const f = gardenCitySound; gardenCitySound = function (name, o) { if (!_tahTells()) return f.apply(this, arguments); if (_tahOnce('city.' + name, 'me')) return true; const q = Object.assign({}, o); if (!q.seed) q.seed = 1 + Math.floor(Math.random() * 3); _tahSnd('city.' + name, q.seed, { x: q.x == null ? _gw.px : q.x, y: q.z == null ? _gw.py : q.z / .8 }, Object.assign({}, q.far ? { far: Math.min(200, q.far) } : null, q.g ? { g: q.g } : null)); return f.call(this, name, q); }; }   // random-ok: told with it
+  // (the fog horn's answer and a lost lamb: each page works out from where it stands how far off that is)
+  { const f = _gsiHorn; _gsiHorn = function (answer) { if (_tahTells()) { if (_tahOnce('act.horn' + (answer ? 1 : 0), 'me')) return undefined; _tahSnd('act.horn' + (answer ? 1 : 0)); } return f.apply(this, arguments); }; }
+  { const f = _gflkBleat; _gflkBleat = function (L) { if (_tahTells() && L) { if (_tahOnce('act.bleat', 'me')) return undefined; _tahSnd('act.bleat', 0, L); } return f.apply(this, arguments); }; }
   /* eslint-enable no-func-assign */
 }
 
