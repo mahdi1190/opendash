@@ -10,6 +10,15 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.1.1] - 2026-12-28
+
+### Fixed
+- **You and your friend are connected straight to each other far more often.** The direct connection gave up too easily and then waited up to 15 minutes; now addresses are sent as they are found, it is tried again within seconds, and it mends itself when a network changes. The garden shows "Direct" or "Through the relay" with the delay, and has "Try again". Both of you need this version.
+- When there is no direct way, a friend's steps are told about four times as often as before.
+- **Less popping in and out:** trees no longer shrink and spring back as you pass, houses open for the camera less often and close slowly, people fade between far and near, and grass, stones and litter grow in softly.
+- **Walls are walls.** Shop fronts, landmarks, bridge walls, terraces and pillars stop you, notice boards and bicycle racks are solid, and nobody leaps through a house.
+- **No more dives through a boardwalk.** You run to the edge, clear the railing and land in open water.
+
 ## [4.1.0] - 2026-12-28
 
 ### Added
