@@ -74,12 +74,14 @@ function gardenRoomGo(R, here) {
     el.innerHTML = `<i></i><b>${gardenRoomSym(R, 96)}</b><span>${esc(R.name)}</span>`;
     document.body.appendChild(el);
     if (typeof _fxSound === 'function') _fxSound('pop');
-    setTimeout(() => gardenRoomEnter(R), 620);
+    _grd.wait = { el, t: setTimeout(() => { _grd.wait = null; gardenRoomEnter(R); }, 620) };
     setTimeout(() => el.remove(), 1500);
   };
   const P = _grmDoorPt(R);
   if (here || !P || Math.hypot(_gw.px - P.x, _gw.py - P.y) < 1.6 || !gardenWalkToPoint(P, go, { radius: 2 })) go();
 }
+/** Escape while the door is still swinging: you stay outside. */
+function gardenRoomNotYet() { const W = _grd.wait; if (!W) return false; _grd.wait = null; _grd.going = 0; clearTimeout(W.t); W.el.remove(); return true; }
 function _grmDoorProp(R) { try { return gardenPropsNow().find(p => p.lf === R.at && !p.site) || null; } catch (e) { return null; } }
 function _grmDoorPt(R) {
   if (R.house && typeof gardenHouseDoorPt === 'function') return gardenHouseDoorPt(R);   // a house's door, from the layout (94-garden-house-2room.js)
