@@ -13,6 +13,7 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { asciiJs } from '../../lib/ascii-js.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
@@ -25,8 +26,9 @@ async function script(name, wants, wrap) {
   const key = (await Promise.all(files.map(async f => { const s = await stat(f); return s.size + ':' + s.mtimeMs; }))).join('|');
   if (kept[name] && kept[name].key === key) return kept[name];
   const [three, ...parts] = await Promise.all(files.map(f => readFile(f, 'utf8')));
-  const body = wrap(three, parts.join('\n'));
-  return (kept[name] = { key, body, tag: `"${createHash('sha256').update(body).digest('hex').slice(0, 24)}"` });
+  const body = asciiJs(wrap(three, parts.join('\n')));
+  const hash = createHash('sha256').update(body).digest('hex').slice(0, 24);
+  return (kept[name] = { key, body: name === 'garden' ? `${body}window.Vale3DTag='${hash}';\n` : body, tag: `"${hash}"` });   // (the tag: pictures made with this code are kept under it, src/vale3d/57f-found-4build.js)
 }
 export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src) => `${three}\n;window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
 export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
