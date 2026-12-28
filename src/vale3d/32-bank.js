@@ -8,7 +8,7 @@
   /* roots of a tree that is gone or stands behind, feeling their way down into the water (+z) */
   const roots = (v) => { const k = new Kit('bank-roots' + v); for (let i = 0; i < 7; i++) { const x = (i - 3) * .17 + jt(k, .07), l = .55 + k.R() * .5, w = .035 + k.R() * .035, b = jt(k, .22); k.tube([[x * .45, .10 + k.R() * .05, -.34], [x * .8, .13 + k.R() * .06, -.08], [x + b * .4, .02 + k.R() * .05, l * .35], [x + b, -.16, l * .65], [x + b * 1.5, -.42, l]], [w * 1.25, w * 1.1, w, w * .7, w * .3], BK[i % 3], { seg: 7, surf: 'bark', vary: .08, shade: .45 }); if (i % 2) k.tube([[x + b * .4, .02, l * .35], [x + b * .4 + .14, .0, l * .5], [x + b * .4 + .2, -.2, l * .7]], [w * .55, w * .4, w * .15], BK[(i + 1) % 3], { seg: 5, surf: 'bark', vary: .08 }); } for (let i = 0; i < 7; i++) k.lump(.06 + k.R() * .05, MO[i % 3], { det: 2, x: jt(k, .4), y: .12, z: -.2 + jt(k, .14), sy: .4, sx: 1.4, lump: .5, vary: .1, shade: .45, surf: 'plain' }); V.snowTop(k, 'bank-roots'); return k.build(); };
   V.strewBank = (inMap) => {
-    const mat = V.detail ? V.detail.mat('woodfloor', {}) : mats.solid; [0, 1].forEach(v => V.strew('bank-roots' + v, [{ geo: () => roots(v), mat }], { reach: 34, room: 80, cast: true }));
+    const mat = V.detail ? V.detail.mat('woodfloor', { edge: true }) : mats.solid; [0, 1].forEach(v => V.strew('bank-roots' + v, [{ geo: () => roots(v), mat }], { reach: 34, room: 80, cast: true }));
     const D = (x, y) => L.freshDist(x, y), clear = (x, y, r) => { const q = V.maskAt(x, y); return q.way < .05 && q.hard > .45 && q.soil < .08 && !V.busy(x, y, r) && !V.floored(x, y); };
     V.strewer((x0, y0, R, put) => {
       /* stones: whole families in a stony stretch, a big one with its small ones round it; one or two alone elsewhere */

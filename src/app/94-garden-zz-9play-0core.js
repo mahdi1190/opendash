@@ -39,7 +39,12 @@ function playTowns() {
     for (const a of mine) { const N = Q.filter(p => _plD(p.x, p.y, a[0], a[1]) < PLAY.r), s = new Set(N.map(p => p.k)).size * 4 + Math.min(16, N.length); if (N.length > 2 && s > bs) { bs = s; b = { a, N }; } } if (!b) return;
     const ok = (x, y, m) => G.open(x, y, m), mid = b.N.slice().sort((p, q) => _plD(p.x, p.y, ...b.a) - _plD(q.x, q.y, ...b.a))[0].g; let bx = mid[0], by = mid[1], bd = 1e9; for (let n = 0; n < 240; n++) { const u = n * 2.4, r = 1.2 + n * .045, x = b.a[0] + Math.cos(u) * r, y = b.a[1] + Math.sin(u) * r / .8; if (!ok(x, y, .55) || !ok(x, y + 1.1, .3)) continue; const near = Math.min(...b.N.map(p => _plD(p.x, p.y, x, y))), room = playRoom(x, y), d = r + (near < 1.5 ? 6 : 0) + (room < .8 ? 8 + Math.min(6, .8 - room) * 2 : 0); if (d < bd) { bd = d; bx = x; by = y; } }
     out.push({ i, id: t.id, name: t.name, x: mid[0], y: mid[1], bx, by, posts: b.N });
-  }); _play.C = C; return _play.L = out;
+  }); _play.C = C; _play.L = out; _plSolid(); return out;
+}
+/** The board and the bicycle rack of every town stand in the way like anything else: all their places first, then the bodies, so everybody's stand in the same spots. */
+function _plSolid() {
+  if (typeof foSolids !== 'function') return; const L = _play.L.map(T => [T, typeof _bkRack === 'function' ? _bkRack(T) : null]), box = (x, y, dz, hx, hz, h) => ({ x, z: y * .8 + dz, hx, hz, c: 1, s: 0, round: false, h });
+  for (const [T, r] of L) foSolids('play.' + T.i, [box(T.bx, T.by, .04, .78, .07, 1.4)].concat(r ? [box(r.x, r.y, -.08, .98, .3, 1)] : []));
 }
 const playTown = (i) => playTowns().find(t => t.i === i) || null;
 function playHere(r) { if (typeof _gw === 'undefined' || !_gw.on || typeof gardenLayer === 'function' && gardenLayer() || typeof _grm !== 'undefined' && _grm.on) return null; let b = null, d = r || PLAY.r; for (const t of playTowns()) { const q = _plD(_gw.px, _gw.py, t.x, t.y); if (q < d) { d = q; b = t; } } return b; }
