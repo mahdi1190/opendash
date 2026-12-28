@@ -65,6 +65,13 @@ function _lensPaint() { const P = _lensV(), el = _lens.el; if (!P || !el) return
 function _lensMask() { const m = _lens.mask, o = _lens.over; if (!m || !o) return; const w = o.clientWidth, h = o.clientHeight, a = GLENS.shapes[_lens.shape][1], iw = Math.min(w, h * a), ih = iw / a; Object.assign(m.style, { left: (w - iw) / 2 + 'px', top: (h - ih) / 2 + 'px', width: iw + 'px', height: ih + 'px' }); m.dataset.frame = GLENS.frames[_lens.frame][1]; }
 /** Turn to look into the lens. Friends see you turn. */
 function _lensFace() { const P = _lensV(); if (!P || typeof _gaFace !== 'function') return; _gaFace(Math.round(P.facing() * 180 / Math.PI)); try { if (typeof _gwBody === 'function') _gwBody(); if (typeof gardenLiveWalked === 'function') gardenLiveWalked({ x: _gw.px, y: _gw.py }); } catch (e) { /* only a look */ } }
+/** A group photo is about to be taken from there: whoever stands with nothing to do turns to the lens, on their own screen and on everybody's. Following a friend goes on. */
+function gardenLensTurn(cam) {
+  const P = _lensV(); if (!P || !cam || !P.reaches(cam) || typeof _gaFace !== 'function' || typeof gartGesturing !== 'function' || gartGesturing() || typeof _ght !== 'undefined' && _ght.swim) return;
+  const follow = typeof _glv !== 'undefined' ? _glv.followGo : null;
+  try { _gaFace(Math.round(P.facing(cam) * 180 / Math.PI)); if (typeof _gwBody === 'function') _gwBody(); if (follow != null) _glv.followGo = true; if (typeof gardenLiveWalked === 'function') gardenLiveWalked({ x: _gw.px, y: _gw.py }); } catch (e) { /* only a look */ }
+  if (follow != null) _glv.followGo = follow;
+}
 function gardenLensPose(id) { if (id === 'sit' && typeof _peSit === 'function') { _peSit(); return; } gartEmoteRun(id); if (_lens.face) _lensFace(); }
 
 /* ---------- taking it ---------- */
