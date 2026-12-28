@@ -43,7 +43,7 @@ const Mb = new Map(), kit = (n) => { let m = Mb.get(n); if (!m) Mb.set(n, m = ne
 /* Two helpers beside the page build them (09-work.js): a house is its lot and the few things only this side knows (its feet on the ground, which walls it shares, how worn it is, where the words lie on the sheet). */
 const bare = (q) => ({ lot: q.lot, party: q.party, i: q.i, foot: q.foot, bump: q.bump || 0, wear: V.lotWear ? V.lotWear(q.id) : 0 }), WAIT = 'wait'; let asked = 0, sheetN = -1, plain = true;
 {
-  const wear = new Map(), run = (h, M, L, ex) => { V.lotWear = (id) => wear.get(id) || 0; wear.set(h.lot.id, h.wear); const q = CT.plan(h.lot, (e) => h.party[e]); q.i = h.i; q.foot = h.foot; if (h.bump) q.bump = h.bump; const g = CT.build(q, M, L, ex); let r = g.next(); while (!r.done) r = g.next(); return [q, r.value]; };
+  const wear = new Map(), run = (h, M, L, ex) => { Object.assign(V, { lotWear: (id) => wear.get(id) || 0 }); wear.set(h.lot.id, h.wear); const q = CT.plan(h.lot, (e) => h.party[e]); q.i = h.i; q.foot = h.foot; if (h.bump) q.bump = h.bump; const g = CT.build(q, M, L, ex); let r = g.next(); while (!r.done) r = g.next(); return [q, r.value]; };
   V.told.sheet = CT.sheetIs; const out = (M) => { const g = M.geo(); return { ...V.geoOut(g), dry: g.userData.dry }; };
   V.cutters.house = ({ h, s }) => { const M = kit('a'), ex = s ? {} : { glass: kit('g'), lamps: [], smoke: [], covers: [] }; if (ex.glass) ex.glass.lot = h.i; const [q, H] = run(h, M, s, ex); return { g: out(M), glass: ex.glass && ex.glass.n ? out(ex.glass) : null, lamps: ex.lamps, smoke: ex.smoke, covers: ex.covers, leaf: H.leaf, sills: q.sills ? [...q.sills] : null }; };
   V.cutters.block = ({ H, lv }) => { const M = kit('b'); for (const h of H) run(h, M, lv); return { g: out(M) }; };
