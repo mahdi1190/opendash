@@ -7,7 +7,7 @@
      gardenRestBody(x, y, s, yaw)          how a body sat at (x, y) sits, for the picture of anybody (75-live.js), kept while it does not move
      gardenRestRows(rows, px, py)          the fixed seats among the rows of E give way to the free place nearest to you (their kind and src stay: errands ask for them)
      gardenRestSit(o)                      sit down right here on the nearest free place; false when there is none in reach
-     gardenRestKeys(dt)                    sat: left and right shuffle along, forward gets up
+     gardenRestKeys(dt)                    sat: a walking key gets you up at once; a tap to the side shuffles along the seat, held it gets you up too
    A person takes .5 of a seat. Friends get the place in the `gl:dg` they always got.
    ============================================================ */
 const REST = Object.freeze({ low: .19, high: .66, hang: .44, half: .24, inset: .13, reach: 1.25, pace: .62 });
@@ -92,12 +92,12 @@ function gardenRestOff(c) {
 }
 /** Every picture before you walk (94-garden-native-world.js move): true when the keys were for the seat. */
 function gardenRestKeys(dt) {
-  if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; if (c.spot.rest.lie) { if (_gw.keys.size && performance.now() - c.t0 > 350) { gardenRestOff(c); return true; } return false; } const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
+  if (_gw.moving || _gw.px !== _rst.px || _gw.py !== _rst.py) { _rst.px = _gw.px; _rst.py = _gw.py; _rst.still = _gpx.t; } const c = gardenRestOn(); if (!c || !_rstV()) return false; if (c.spot.rest.lie) { if (_gw.keys.size && (performance.now() - c.t0 > 350 || _gw.freshAt > c.t0)) { gardenRestOff(c); return true; } return false; } const K = _gw.keys, dx = (K.has('right') ? 1 : 0) - (K.has('left') ? 1 : 0), dz = (K.has('down') ? 1 : 0) - (K.has('up') ? 1 : 0), P = c.spot.rest, s = gardenLayer(), now = performance.now();
   if (_rst.need && now - _rst.slid > 180) { _rst.need = 0; if (typeof gartActDoingPush === 'function') gartActDoingPush(true); }
   if (now - _rst.clash > 280) { _rst.clash = now; const L = _rstOthers(s), q = gardenRestTaken(P.x, P.z, s, L, 1); _rst.tight = q && q[4] ? (_rst.tight || 0) + 1 : 0; if (_rst.tight && _rst.tight < 9 && (q[3] < 0 || q[3] < _gpxMine() || _rst.tight > 1)) { const n = _rstBeside(P, s, L, 2.4); if (n) _rst.to = n; } const top = gardenRestTop(P.x, P.z, P.h + .2, s); if (Math.abs(top - P.h) > .12) { gardenRestOff(c); return true; } }   // (two in one place: the later one makes room. And what you sat on has gone: up you get)
   if (_rst.to) { const n = _rst.to, d = Math.hypot(n.x - P.x, n.z - P.z), st = REST.pace * dt; if (d < st + .01 || d > 3) { _rstPut(c, n); _rst.to = null; } else { const k = ((n.x - P.x) * Math.cos(P.yaw) - (n.z - P.z) * Math.sin(P.yaw)) > 0 ? 1 : -1, q = _rstSlide(P, st * k, s); if (q) _rstPut(c, q); else { _rstPut(c, n); _rst.to = null; } } _rst.need = 1; return true; }
-  if (!dx && !dz) return false; const yawCam = window.Vale3D.stage && window.Vale3D.camYaw ? window.Vale3D.camYaw() : 0, wx = dx * Math.cos(yawCam) + dz * Math.sin(yawCam), wz = -dx * Math.sin(yawCam) + dz * Math.cos(yawCam), l = Math.hypot(wx, wz) || 1, side = (wx * Math.cos(P.yaw) - wz * Math.sin(P.yaw)) / l;
-  if (now - c.t0 < 350) return true; if (Math.abs(side) > .6) { const L = _rstOthers(s), q = _rstSlide(P, REST.pace * dt * Math.sign(side), s), hit = q && gardenRestTaken(q.x, q.z, s, L); if (q && (!hit || Math.hypot(hit[0] - q.x, hit[1] - q.z) >= Math.hypot(hit[0] - P.x, hit[1] - P.z))) { _rstPut(c, q); _rst.need = 1; _rst.edge = 0; } else { _rst.edge = (_rst.edge || 0) + dt; if (_rst.edge > .2) { _rst.edge = 0; gardenRestOff(c); } } return true; }
+  if (!dx && !dz) { _rst.edge = 0; return false; } const yawCam = window.Vale3D.stage && window.Vale3D.camYaw ? window.Vale3D.camYaw() : 0, wx = dx * Math.cos(yawCam) + dz * Math.sin(yawCam), wz = -dx * Math.sin(yawCam) + dz * Math.cos(yawCam), l = Math.hypot(wx, wz) || 1, side = (wx * Math.cos(P.yaw) - wz * Math.sin(P.yaw)) / l;
+  if (now - c.t0 < 350 && !(_gw.freshAt > c.t0)) return true; if (Math.abs(side) > .6) { const L = _rstOthers(s), q = _rstSlide(P, REST.pace * dt * Math.sign(side), s), hit = q && gardenRestTaken(q.x, q.z, s, L); if (q && (!hit || Math.hypot(hit[0] - q.x, hit[1] - q.z) >= Math.hypot(hit[0] - P.x, hit[1] - P.z))) { _rstPut(c, q); _rst.need = 1; _rst.edge = (_rst.edge || 0) + dt; if (_rst.edge > .32) { _rst.edge = 0; gardenRestOff(c); } } else { _rst.edge = 0; gardenRestOff(c); } return true; }
   gardenRestOff(c); return true;
 }
 /** A direction on the old drawing (0 east, 90 towards you) as one of the world. */

@@ -237,7 +237,7 @@ function wdTalk(o) {
   el.innerHTML = (o.art ? `<div class="wd-talk-art" aria-hidden="true"><svg viewBox="-24 -54 48 60" width="72" height="90">${o.art}</svg></div>` : '') + '<div class="wd-talk-in"><b class="wd-talk-n"></b><p class="wd-talk-t" aria-live="polite"></p><div class="wd-talk-go"></div></div>';
   el.querySelector('.wd-talk-n').textContent = o.name || '';
   if (!o.name) el.querySelector('.wd-talk-n').remove();
-  const lines = (o.lines || []).filter(Boolean), T = { el, o, i: 0 };
+  const lines = (o.lines || []).filter(Boolean), T = { el, o, i: 0, act: typeof _ga !== 'undefined' && _ga.cur && _ga.cur.row.seat == null && !_ga.cur.row.lying && performance.now() - (_ga.cur.t0 || _ga.cur.at) < 900 ? _ga.cur : null };   // (act: the notice you are reading. When the words go, so does the reading)
   _wd.talk = T;
   const go = el.querySelector('.wd-talk-go');
   const btn = (label, run, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm' + (primary ? ' btn-primary' : ' btn-ghost'); b.textContent = label; b.onclick = run; go.appendChild(b); return b; };
@@ -287,7 +287,7 @@ function wdTalkOff(ev) {
   if (!/^Arrow|^[wasd]$/i.test(ev.key) || ev.repeat || T.X && T.X.m || typeof _gw === 'undefined' || !_gw.on) return false;
   if (typeof _grm !== 'undefined' && _grm.on) { if (performance.now() - (T.t0 || 0) > 200) wdTalkClose(); return false; } if (T.el.contains(document.activeElement)) { try { _gw.box.focus({ preventScroll: true }); } catch (e) { document.activeElement.blur(); } } return false;   // (the key goes on to be the step it is, out of doors or in a room)
 }
-function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M, E and walking work at once)
+function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.act && _ga.cur === T.act) gartActStop(true); if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M, E and walking work at once)
   if (T.o.onClose && !quiet) { try { T.o.onClose(); } catch (e) { console.error('[garden wonder]', e); } } else if (T.o.onClose && quiet === true && T.o.closeQuiet) T.o.onClose(); }
 /** Walked away from whoever you were talking to: they stop. */
 function _wdTalkCheck() { const T = _wd.talk; if (!T) return; const a = T.o.at || !(typeof _grm !== 'undefined' && _grm.on) && T.X; if (a && !(T.X && T.X.m) && !wdNear(a.x, a.y, 5)) wdTalkClose(); else if (!T.el.isConnected) { const box = _wdBox(); if (box) box.appendChild(T.el); } }
