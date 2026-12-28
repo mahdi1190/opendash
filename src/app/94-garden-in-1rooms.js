@@ -3,7 +3,7 @@
    It goes by the KIND of the building, never by its name or its place, so a second one of the same kind, or one a player has put up, opens the same way.
      INR_KINDS[kind]     what is behind its door (see below)           inrAll()       every such building there is now: Map id -> row
      inrIs(id)           is this a room, a lot or a person of ours?    ids: 'shop-in-<building>', 'home-in-<building>', the person 'm-shop-in-<building>-0'
-     inrDoorRows(x, y)   the prompts at their doors                    inrWhere(id)   where its keeper is now: by the shared clock and their own number, so both friends see the same
+     inrDoorRows(x, y)   the prompts at their doors, side doors too    inrWhere(id)   where its keeper is now: by the shared clock and their own number, so both friends see the same
    A room is made when somebody comes in and forgotten with the others; before that it is only a row of words.
    ============================================================ */
 /** { room: the lay of 67b-city-6halls.js or a way to live from 67b-city-3plans.js, use: a trade of CITY_SHOPS (what is sold), style, who: [their trade ...], h: [from, to] o'clock, home: 1 they live here, name: when the map has none, empty: what you think when nobody is there, size, ropes } */
@@ -32,6 +32,7 @@ const INR_KINDS = Object.freeze({
   'mark-dairy-hut': { room: 'in-dairy', use: 'dairy', style: 'timber', who: ['dairy keeper'], h: [5, 18], empty: 'A row of cheeses, getting older in peace.' },
   'mark-observatory': { room: 'in-stars', use: 'observatory', style: 'scholarly', who: ['keeper of the glass'], h: [16, 28], bed: [0, 0], empty: 'It points at a piece of sky that is not there until tonight.' },
   'mark-shepherds-hut': { room: 'in-hut', style: 'poor', home: 1, who: ['shepherd'] },
+  'mark-bridge-covered': { shops: [['Umbrellas', 'hatter', 'umbrella mender', 'Forty umbrellas, all of them somebody else’s.'], ['Old Maps', 'bookshop', 'seller of old maps', 'Every map in here is wrong, and priced accordingly.'], ['Eels', 'fishmonger', 'eel seller', 'The bucket moves.'], ['Single Gloves', 'tailor', 'seller of single gloves', 'All left hands on this side. The right ones are at their other shop, which is closed.'], ['Ink', 'printer', 'ink maker', 'Eleven kinds of black.'], ['Tea', 'tea', 'tea seller', 'A kettle, very nearly singing.'], ['Buttons', 'tailor', 'button seller', 'Drawers to the ceiling. One is open. You do not touch it.'], ['Slow Clocks', 'clockmaker', 'mender of slow clocks', 'No two agree, and none of them mind.'], ['Alibis', 'pawn', 'seller of alibis', 'A card on the counter: “I was here the whole time.”'], ['Cheese', 'cheesemonger', 'cheese seller', 'You smell it before you see it.']], room: 'counter', style: 'plain', h: [9, 18] },
   'boat-shed': { room: 'in-boats', use: 'boathouse', style: 'workshop', who: ['boat builder'], h: [7, 18], name: 'The boat shed', empty: 'Shavings, varnish, half a boat.' },
   'salt-hut': { room: 'in-hut', style: 'seafaring', home: 1, who: ['shrimper'], name: 'The salt hut' },
   'eel-house': { room: 'in-eels', use: 'smokehouse', style: 'seafaring', who: ['eel smoker'], h: [6, 18], name: 'The eel house', empty: 'Smoke that has never entirely left.' },
@@ -57,15 +58,25 @@ const _inrKind = (k) => { const q = INR_KINDS[k]; return typeof q === 'string' ?
 function inrAll() {
   const C = cityPlan(), D = typeof gardenIslandData === 'function' ? gardenIslandData() : null; if (_inr.all && _inr.C === C && _inr.D === D) return _inr.all; const M = new Map(); _inr.C = C; _inr.D = D; _inr.near = null; _inr.homes.clear(); if (!C || !D) return _inr.all = M;
   const put = (id, kind, name, x, y, turn, ref, mark) => { const K = _inrKind(kind); if (K && Number.isFinite(x)) M.set(id, { id, kind, K, name: name || K.name || '', x, y, a: (turn || 0) * Math.PI / 180, ref, mark }); };
-  for (const m of C.marks || []) put('in-' + m.id, m.kind, m.name, m.at[0], m.at[1], m.turn, m.id, m);
+  for (const m of C.marks || []) { const K = _inrKind(m.kind); if (!K || !K.shops) { put('in-' + m.id, m.kind, m.name, m.at[0], m.at[1], m.turn, m.id, m); continue; }
+    K.shops.forEach(([name, use, who, empty], i) => M.set('in-' + m.id + '-s' + i, { id: 'in-' + m.id + '-s' + i, kind: m.kind, K: { room: K.room, style: K.style, h: K.h, use, who: [who], empty }, name, x: m.at[0], y: m.at[1], a: (m.turn || 0) * Math.PI / 180, ref: m.id, mark: m, shop: i })); }   // (many little shops in one landmark: each has its own door, spec.shops)
   const T = D.things; if (T && T.rows) for (const r of T.rows) { const k = typeof r[0] === 'number' ? T.kinds[r[0]] : r[0]; if (!_inrKind(k) || r[4]) continue; put('in-' + (r[5] || k + '-' + Math.round(r[1] * 10) + '-' + Math.round(r[2] * 10)), k, r[6], r[1], r[2], r[3], r[5] || k, null); }
   if (typeof foKeys === 'function') for (const k of foKeys('t.')) { const s = foGet(k), o = s && _inrKind(String(s).split('|')[0].split(',')[0]) ? foThing(s) : null; if (o && _inrKind(o.kind)) put('in-' + k.replace('.', '_'), o.kind, '', o.x / 100, o.y / 100, o.turn, k, /^mark-/.test(o.kind) ? { kind: o.kind, id: k } : null); }
   return _inr.all = M;
 }
 /** The door as it is drawn: { x, y, nx, ny } in cells, the normal looking out; null until the 3D world is there to say. */
 function _inrDoor(r) {
-  if (r.door) return r.door; const V = typeof window !== 'undefined' && window.Vale3D; if (!V || !V.MARKS || !V.doorOf) return null; let p = null; if (r.mark) { const s = V.MARKS[V.markOf ? V.markOf(r.mark) : r.kind] || V.MARKS[r.kind]; p = s && (s.door || s.doors && s.doors[0]); if (!p) return null; } else { const q = V.doorOf(r.kind, {}) || INR_AS[r.kind] && V.doorOf(INR_AS[r.kind], {}); p = q ? [q.x, q.z] : null; if (!p) { const T = _inr.D.things, f = T.kind[r.kind] && T.kind[r.kind].foot; p = f ? [(f[0] + f[1]) / 2, f[3]] : [0, .6]; } }
-  const c = Math.cos(r.a), s = Math.sin(r.a); return r.door = { x: r.x + p[0] * c + p[1] * s, y: r.y + (p[1] * c - p[0] * s) / .8, nx: s, ny: c };
+  if (r.door) return r.door; const V = typeof window !== 'undefined' && window.Vale3D; if (!V || !V.MARKS || !V.doorOf) return null; let p = null; if (r.mark) { const s = _inrSpec(r); p = s && (r.shop != null ? s.shops && s.shops[r.shop] : s.door || s.doors && s.doors[0]); if (!p) return null; } else { const q = V.doorOf(r.kind, {}) || INR_AS[r.kind] && V.doorOf(INR_AS[r.kind], {}); p = q ? [q.x, q.z] : null; if (!p) { const T = _inr.D.things, f = T.kind[r.kind] && T.kind[r.kind].foot; p = f ? [(f[0] + f[1]) / 2, f[3]] : [0, .6]; } }
+  return r.door = _inrOut(r, p[0], p[1], p[2] || 0, p[3] == null ? 1 : p[3]);
+}
+const _inrSpec = (r) => { const V = window.Vale3D; return V.MARKS[V.markOf ? V.markOf(r.mark) : r.kind] || V.MARKS[r.kind]; };
+/** A place on the building, and the way it looks, out in the garden: { x, y, nx, ny }. */
+const _inrOut = (r, u, w, nu, nw) => { const c = Math.cos(r.a), s = Math.sin(r.a); return { x: r.x + u * c + w * s, y: r.y + (w * c - u * s) / .8, nx: nu * c + nw * s, ny: nw * c - nu * s }; };
+/** Its other doors at the ground (the side door of a church, the back of a station), as they were drawn: they lead to the same room. */
+function inrMore(r) {
+  if (!r.mark || r.shop != null) return []; const s = _inrSpec(r), L = s && s.leaves; if (!L || r.moreOf === L) return r.more || []; const m = _inrDoor(r), out = []; if (!m) return []; r.moreOf = L;
+  for (const [x, y, z, nx, nz] of L) { if (y > 1.1 || y < -.6) continue; const d = _inrOut(r, x, z, nx, nz); if (Math.hypot(d.x - m.x, (d.y - m.y) * .8) > 1.5 && !out.some(q => Math.hypot(d.x - q.x, (d.y - q.y) * .8) < 1.2)) out.push(d); }
+  return r.more = out;
 }
 /** The people who live there already have a door of their own to knock on (the vale's own folk): nobody is made for theirs. */
 const _inrTheirs = (ref) => typeof VALE_FOLK !== 'undefined' && VALE_FOLK.some(f => (f.home && f.home.prefer || f.prefer || []).includes(ref));
@@ -90,7 +101,7 @@ function _inrPlan(id) {
 function inrDoorRows(px, py) {
   if (!cityOn() || gardenLayer() || _gw.boat || _grm.on) return []; const all = inrAll(), out = []; if (!all.size) return out; if (!_inr.near) { _inr.near = new Map(); for (const r of all.values()) { const k = Math.floor(r.x / 16) + ',' + Math.floor(r.y / 16); (_inr.near.get(k) || _inr.near.set(k, []).get(k)).push(r); } }
   const cx = Math.floor(px / 16), cy = Math.floor(py / 16); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const r of _inr.near.get((cx + i) + ',' + (cy + j)) || []) {
-    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; const p = _ctyDoorPt(h), q = Math.min(Math.hypot(p[0] - px, p[1] - py), Math.hypot(h.door.x - px, h.door.y - py) + .3); if (q > 2.6) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
+    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; let p = null, q = 9; for (const D of [h.door, ...inrMore(r)]) { const e = _ctyDoorPt(D === h.door ? h : { lot: h.lot, use: h.use, door: D }), f = Math.min(Math.hypot(e[0] - px, e[1] - py), Math.hypot(D.x - px, D.y - py) + .3); if (f < q) { q = f; p = e; } } if (q > 2.6) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
     out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: r.ref, kind: 'room', x: p[0], y: p[1], stand: { x: p[0], y: p[1] }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words: r.K.words || (lives ? 'Knock: ' + cityPlate(h) : 'Go in: ' + (r.name || R.name)), run: () => cityEnter(R) }); }
   return out;
 }
