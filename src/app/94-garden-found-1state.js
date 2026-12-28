@@ -93,7 +93,7 @@ function _foGuestIn(ev) {
 function _foTick() {
   const r = _foRole(), f = r === 'guest' ? String(_glv.fid || 'x') + '|' + (_glv.gen || 0) : r; if (f !== _fo.hiFor) { _fo.hiFor = f; _fo.W = new Map(); _fo.R = null; _fo.un.length = _fo.re.length = 0; _foChanged('*'); if (r === 'guest') { _fo.hiAt = _fo.got = _fo.fix = 0; } }
   if (r === 'own') { foRows(); return; } if (r !== 'guest' || _glv.state !== 'live') return; const now = performance.now(), ask = (o) => { _fo.hiAt = now; _foSend((b) => _glvSend('fo', b), [o]); };
-  if (!_fo.got) { if (!_fo.hiAt || now - Math.max(_fo.hiAt, _fo.inAt || 0) > 4000) ask({ o: 'hi' }); return; }   // asked again until all of it has come: a word said while the door is still opening may be lost
+  if (!_fo.got) { if (!_fo.hiAt || now - Math.max(_fo.hiAt, _fo.inAt || 0) > 2500) ask({ o: 'hi' }); return; }   // asked again until all of it has come: a word said while the door is still opening may be lost
   if (_fo.sums && _fo.fix < 3 && now - _fo.hiAt > 20000 && now - (_fo.inAt || 0) > 5000) { if ((_fo.inAt || 0) < _fo.hiAt) _fo.fix = 0; ask({ o: 'hi', t: _foSum() }); }   // and now and then: is it still the same for both? (the host answers only if not)
 }
 {
