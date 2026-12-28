@@ -520,8 +520,11 @@ V.personSpec = function (av) {
     { const sk = v.shoes, socks = { trainer: 1, hightops: 1, platforms: 1 }; for (const n of 'LR') { const k = K('foot' + n); (WD.SHOES[sk] || WD.SHOES.trainer)(k, shoeC, { skin: c.skin, acc: c.hat }); void socks; } } yield;
     for (const [n, s] of [['L', 1], ['R', -1]]) { WD.hand(a, K, n, s, c.skin, a._gloves); yield; } yield;
     // the neck, the head and all that hangs on them
-    const topped = on(v.hat) && !LIGHT.has(v.hat); yield* WD.head(a, K, v, F, c); a.J.head.scale.setScalar(.955); yield; WD.hair(a, K, v, F, c, topped); yield; if (on(v.hat) && WD.HATS[v.hat]) K('head').group({ y: CY + (topped ? .058 : v.hat === 'party' || v.hat === 'halo' ? .062 : .056), z: -.004, rx: -.13, rz: topped ? .035 : 0, s: topped ? 1.03 : 1.05 }, (k) => WD.HATS[v.hat](k, c.hat, { acc: v.hatCol === 'mustard' ? '#b8323f' : '#d9a72e' }));
+    const topped = on(v.hat) && !LIGHT.has(v.hat); yield* WD.head(a, K, v, F, c); a.J.head.scale.setScalar(.955); yield; WD.hair(a, K, v, F, c, topped); yield; if (on(v.hat) && WD.HATS[v.hat]) (v.hat === 'party' || v.hat === 'halo' ? K('head') : (a.J.hat || a.joint('hat', a.J.head, 0, 0, 0), a._hat = [v.hat, c.hat, v.hatCol === 'mustard' ? '#b8323f' : '#d9a72e'], K('hat'))).group({ y: CY + (topped ? .058 : v.hat === 'party' || v.hat === 'halo' ? .062 : .056), z: -.004, rx: -.13, rz: topped ? .035 : 0, s: topped ? 1.03 : 1.05 }, (k) => WD.HATS[v.hat](k, c.hat, { acc: v.hatCol === 'mustard' ? '#b8323f' : '#d9a72e' }));
+    /* (a hat has a joint of its own, so that a snowball can take it off: V.hatOf makes the one that flies, 79-zz-playsnow.js) */
     yield; WD.glasses(K('head'), v, F, c); WD.phones(K('head'), v, F, c); const w = low; w.K = K; w.cuffOut = a._cuff || 0; w.skirtOut = big ? .05 : skirted ? .016 : 0; if (surf) { WD.neck(w, surf, v, c); WD.bag(a, w, surf, v, c); } WD.scarf(a, w, v, c); WD.watch(w, v, c); void bareArms; void noTop; void HAIRY;
   } };
 };
+/** Somebody's own hat by itself (h: an actor's _hat), its brim at 0. */
+V.hatOf = (h) => { const k = new V.BKit('hat-' + h[0]); k.group({ s: 1.03 }, (q) => WD.HATS[h[0]](q, h[1], { acc: h[2] })); return V.mesh(k, mats.actor); };
 }
