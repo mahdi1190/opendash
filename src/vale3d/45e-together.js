@@ -35,12 +35,16 @@ V.dressFor = (look, id, season) => {
 };
 /* ---------- who is with whom ---------- */
 const MODE = { arm: { w: .185 }, hands: { w: .235 }, talk: { w: .33 }, quarrel: { w: .4 } };
-const kind = (q, T) => {
+const kind0 = (q, T) => {
   if (!q.L || !q.L.length || q.L.some(l => /sack|crate|bucket|broom/.test(l.prop || ''))) return null; const k = q.id + '|' + T.iso + '|' + Math.round(q.L[0].t0), h = H('tg' + k), n = h % 100, late = q.L[0].t0 > 80000 || q.L[0].t0 < 14000; if (q.id.startsWith('p-')) { const m = late && n < 34 ? 'tipsy' : n < 11 ? 'arm' : n < 24 ? 'talk' : n < 29 ? 'hands' : n < 32 ? 'quarrel' : n < 42 && !late ? 'dog' : n < 74 ? 'carry' : ''; return m ? { m, h } : null; }
   return q.act === 'shops' && n < 55 ? { m: 'queue', h, n: n < 24 ? 2 : 1 } : null;
 };
-TG.own = (q, T) => { const k = kind(q, T); if (!k || k.m === 'queue') return null; return Object.assign({ s: 1, id: q.id, mate: MODE[k.m] ? q.id + '~a' : '' }, k); };
-TG.mates = (q, T) => { const k = kind(q, T); if (!k) return []; if (k.m === 'queue') return Array.from({ length: k.n }, (_, i) => ({ id: q.id + '~q' + i, tg: { m: 'queue', h: k.h, i: i + 1, late: 7 * (i + 1), id: q.id } })); return MODE[k.m] ? [{ id: q.id + '~a', tg: Object.assign({ s: -1, id: q.id, mate: q.id }, k) }] : []; };
+/* (asked for everybody again and again: remembered with the stretch of the day it is about) */
+const KIND = new WeakMap(), kind = (q, T) => { if (!q.L) return null; let c = KIND.get(q.L); if (!c || c.id !== q.id) { c = { id: q.id, k: kind0(q, T), own: undefined, mates: undefined }; KIND.set(q.L, c); } return c; };
+TG.own = (q, T) => { const c = kind(q, T); return !c ? null : c.own !== undefined ? c.own : (c.own = own0(q, c.k)); };
+TG.mates = (q, T) => { const c = kind(q, T); return !c ? NONE : c.mates || (c.mates = mates0(q, c.k)); };
+const NONE = [], own0 = (q, k) => { if (!k || k.m === 'queue') return null; return Object.assign({ s: 1, id: q.id, mate: MODE[k.m] ? q.id + '~a' : '' }, k); };
+const mates0 = (q, k) => { if (!k) return NONE; if (k.m === 'queue') return Array.from({ length: k.n }, (_, i) => ({ id: q.id + '~q' + i, tg: { m: 'queue', h: k.h, i: i + 1, late: 7 * (i + 1), id: q.id } })); return MODE[k.m] ? [{ id: q.id + '~a', tg: Object.assign({ s: -1, id: q.id, mate: q.id }, k) }] : []; };
 /** Whose turn it is to speak, and how it goes: {me: this one speaks, laugh} */
 TG.turn = (t, base, side) => { const q = (t + base % 97) / 4.4, n = Math.floor(q), r = hash2(n, base % 9973); return { me: (hash2(n, base % 9973 + 7) < .5 ? 1 : -1) === side, laugh: r < .13, n }; };
 /** How far beside the way they stand (r.tx, r.tz), which way they turn, and what they do. t: the shared clock. foot(x, z): is it open ground. */
