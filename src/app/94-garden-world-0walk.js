@@ -61,271 +61,43 @@ function gardenDecorCol(def) {
   if (GARDEN_COL_FULL.has(def.id) || def.cat === 'fence' || (def.effect && def.effect.kind === 'sit')) return 'full';
   return 'soft';
 }
-/**
- * A painted fence, hedge or wall panel's block, in cells ({x0, y0, x1, y1}), or null. The painted panels
- * (94-garden-native-painted-decor-9fences.js) stand on their cell's foot line, a little wider than the cell, or turned (rot
- * 1 and 3) run up the middle of it from its foot to its far edge. As whole cells they stopped the feet up to a cell
- * behind a stone kerb drawn as one low line (19 Nov 2026); as half-cell boxes a run of them had a gap at every joint (the
- * verifier, 18 Nov 2026). The block is the panel's band: the cell's whole width (it meets its neighbours), as deep as the
- * panel stands on the ground; turned, the cell's whole length, as thick as the panel.
- */
 const GARDEN_FENCE_BAND = Object.freeze({ 'rw-fence-kerb': [.3, .16], 'box-hedge': [.46, .3], 'stone-wall': [.4, .26], 'dc-old-wall': [.4, .26], 'bamboo-screen': [.36, .2] });   // [depth front on, half width turned]
+/**
+ * The block of a fence, hedge or wall panel, in cells ({x0, y0, x1, y1}), or null: the panel's band, the cell's whole width (it meets
+ * its neighbours) and as deep as the panel stands on the ground; turned (rot 1 and 3), the cell's whole length and as thick as the
+ * panel. As whole cells they stopped the feet up to a cell behind a low kerb; as half-cell boxes a run of them had a gap at every joint.
+ */
 function gardenFenceBand(dc) {
   const def = dc && dc.def; if (!def || def.cat !== 'fence' || def.layer === 'ground' || gardenDecorCol(def) !== 'full') return null;
-  if (!(typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted())) return null;
-  if (typeof GardenPaintedDecor !== 'undefined' && GardenPaintedDecor && GardenPaintedDecor.has && !GardenPaintedDecor.has(def.id)) return null;   // (not painted: its cell, as before)
   if (typeof gardenBuildLookOf === 'function' && Object.values(gardenBuildLookOf('decor:' + dc.uid) || {}).some(Boolean)) return null;
   const w = def.w || 1, h = def.h || 1, foot = dc.y + h - .03, [depth, half] = GARDEN_FENCE_BAND[def.id] || [.36, .18];
   if (def.rot && (Number(dc.r) || 0) % 2 === 1) { const cx = dc.x + w / 2; return { x0: cx - half, y0: dc.y - .02, x1: cx + half, y1: foot }; }
   return { x0: dc.x - .02, y0: foot - depth, x1: dc.x + w + .02, y1: foot };
 }
-/** The weir walk's crossing while it is still shut (cells {x0, y0, x1, y1}), else null. It opens when the mill wheel is mended
- *  and the sluice comes up, the moment the Orchard stair's gate opens (round 3 valley layout: the plan's one piece of new code). */
-function gardenWeirShutBox(m) {
-  const D = typeof gardenIslandActive === 'function' && gardenIslandActive() && typeof gardenIslandData === 'function' ? gardenIslandData() : null;
-  const c = D && D.presentation && (D.presentation.crossings || []).find(q => q.id === 'mill-weir'); if (!c || !c.shut) return null;
-  const mm = m || (typeof gardenHere === 'function' ? gardenHere() : null), gate = typeof gardenGateOf === 'function' ? gardenGateOf(c.opensWith || 'island-orchard') : null;
-  if (gate && mm && typeof gardenGateIsOpen === 'function' && gardenGateIsOpen(gate, mm.areas)) return null;
-  return { x0: c.shut[0], y0: c.shut[1], x1: c.shut[2], y1: c.shut[3] };
-}
-/** The boxes the feet are tested against besides the cell grid: [{x0, y0, x1, y1}] in cells, and which cells each touches. */
+/** The boxes the feet are tested against besides the cell grid: [{x0, y0, x1, y1, src}] in cells, and which cells each touches: what you
+ *  have put down yourself, the fair and the market. What the map itself stands is a list of its own (94-garden-world-1map6.js). */
 function _gwBuildSolids(m) {
-  const list = [], at = new Map(), painted = typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted();
-  // (src names the thing for the collision view, 94-garden-world-7collide.js; walking reads only the box)
+  const list = [], at = new Map();
   const add = (x0, y0, x1, y1, src) => {
     const r = { x0, y0, x1, y1, src: src || 'something solid' }; list.push(r);
     for (let cy = Math.floor(y0); cy <= Math.floor(y1 - 1e-6); cy++) for (let cx = Math.floor(x0); cx <= Math.floor(x1 - 1e-6); cx++) { const k = cx + ',' + cy; (at.get(k) || at.set(k, []).get(k)).push(r); }
     return r;
   };
-  if (GARDEN_MAP6 && typeof gardenFairSolids === 'function') { try { for (const b of gardenFairSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* no fair */ } }   // (p7fair: the travelling fair's pieces, on this map too)
-  if (GARDEN_MAP6) { _m6OwnSolids(m, add); if (typeof gardenKitSolids === 'function') { try { for (const b of gardenKitSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } } return { list, at }; }   // (what the map itself stands is one list: 94-garden-world-1map6.js)
-  for (const p of m.plants) {
-    if (!gardenPlantBlocks(p)) continue;
-    const fp = p.fp || 1, cx = p.x + fp / 2, foot = p.y + fp - 0.08, w = fp > 1 ? 0.5 : 0.4, d = fp > 1 ? 0.32 : 0.28;
-    add(cx - w / 2, foot - d, cx + w / 2, foot, 'tree trunk: ' + ((p.def && p.def.name) || 'a planted tree'));   // the trunk: the leaves are for walking behind
-  }
-  for (const dc of m.decor) {
-    const def = dc.def; if (!def || def.layer === 'ground' || gardenDecorCol(def) !== 'soft') continue;
-    // (the long wooden planter is a box of bedding drawn end to end across its two cells and half a cell deep: it blocks
-    // end to end and that deep. Its half-size box left half a cell of drawn planter at each end to walk through (the
-    // verifier, 18 Nov 2026), and a box a tenth of a cell short at each end let you stand in its end post (19 Nov 2026))
-    // (and the mammoth skeleton stands on a plinth drawn 1.7 cells long, 52 px each side at the decorations' 0.8 scale,
-    // 94-garden-native-painted-decor-8prizes.js: the half-size box left both ends of the plinth to stand on, the audit)
-    const long = def.id === 'planter-box', plinth = def.id === 'play-fos-mammoth' ? 1.66 : 0, w = def.w || 1, h = def.h || 1, cx = dc.x + w / 2, foot = dc.y + h - 0.08, bw = long ? w - .04 : plinth || Math.min(w, 2) * 0.5, d = long || plinth ? .44 : 0.28 + (h > 1 ? 0.3 : 0);
-    add(cx - bw / 2, foot - d, cx + bw / 2, foot, 'decoration: ' + (def.name || def.id));
-  }
-  for (const dc of m.decor) { const b = gardenFenceBand(dc); if (b) add(b.x0, b.y0, b.x1, b.y1, 'decoration: ' + (dc.def.name || dc.def.id)); }
-  for (const p of gardenPropsNow()) {
-    if (p.needs && !gardenWorkOwned(p.needs)) continue;
-    if (gardenPropCol(p) !== 'soft') continue;
-    const cx = p.x + p.w / 2, foot = p.y + p.h - 0.08, blk = p.block || GW_SOFT_BLOCK[p.id], bw = blk ? blk[0] : Math.min(p.w, 2) * 0.5, d = blk ? blk[1] : 0.28;   // (block: [w, d] in cells, a prop's own foot when it is not the usual half its width: a bench's stone bank, a lamp's post)
-    add(cx - bw / 2, foot - d, cx + bw / 2, foot, 'small prop: ' + (p.name || p.id));   // a lectern, a camera, a post box: a small box at the base, so there is room beside it
-  }
-  // The authored landmark oak is painted scenery rather than a planted row.
-  // Give only its bole a small foot box; its roots and crown remain walkable.
-  const island = typeof gardenIslandActive === 'function' && gardenIslandActive() ? gardenIslandData() : null;
-  // (round 3) the weir walk's planks below the mill wheel stay roped off until the wheel is mended and the sluice is up
-  // (the Orchard stair's gate is open): the rope and the sign at each end are painted (94-garden-paint-vale-2valley-screens.js)
-  { const wb = gardenWeirShutBox(m); if (wb) add(wb.x0, wb.y0, wb.x1, wb.y1, 'the weir walk, roped off until the sluice is up'); }
-  const oak = island && island.version >= 5 && island.presentation && (island.presentation.plazas || []).find(p => p.id === 'great-oak-clearing');
-  if (oak) {
-    const W = GARDEN_WORLD, scale = 1.75, x = oak.x + 2.9, y = oak.y - 1.5;
-    // (round 3) down to where its roots meet the ground (they flare to 8 below the bole's foot): the box stopped above
-    // them and the feet stood on the drawn roots
-    add(x - 20 * scale / W.cellW, y - 6 * scale / W.cellH, x + 20 * scale / W.cellW, y + 8 * scale / W.cellH, 'the Great Oak trunk');
-  }
-  // The warren bank is painted two and a half cells wide on a one-cell footprint (94-garden-paint-terrain-2marks.js,
-  // ART['ld-warren'].box runs from 62 px left of its foot to 66 px right): only the middle two burrows stopped the feet
-  // and you walked over the outer two. The low ends of the bank stop them too (the collision audit, 18 Nov 2026).
-  const warren = island && island.version >= 5 && typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted() ? gardenPropsNow().find(p => p.id === 'ld-warren') : null;
-  if (warren && gardenPropCol(warren) === 'full' && !(warren.needs && !gardenWorkOwned(warren.needs))) {
-    const W = GARDEN_WORLD, w = warren.w || 1, cx = warren.x + w / 2, foot = warren.y + (warren.h || 1);
-    add(cx - 54 / W.cellW, foot - .4, warren.x, foot - .02, 'The warren bank (its west end)'); add(warren.x + w, foot - .4, cx + 58 / W.cellW, foot - .02, 'The warren bank (its east end)');
-  }
-  const logs = typeof gardenIslandLogStack === 'function' ? gardenIslandLogStack(island) : null;
-  if (logs) { const f = logs.foot; add(f.x0, f.y0, f.x1, f.y1, 'log stack'); }
-  // The quay's sea wall (94-garden-paint-vale-1harbour.js draws it from the plaza): the coast line lies a little below
-  // the wall's foot, and you could step down off the quay and stand in the sea in front of the wall. Its top edge is
-  // the end of the quay; the pier, the steps at each end and the beach past them stay open.
-  const quay = island && island.version >= 5 && island.presentation && (island.presentation.plazas || []).find(p => p.id === 'the-quay');
-  if (quay) {
-    const pier = island.static.find(p => p.id === 'pier'), y0 = quay.y + 1.85, y1 = quay.y + 3.2, x0 = quay.x - 5.1, x1 = quay.x + 5.4;
-    if (pier && pier.x > x0 && pier.x + pier.w < x1) { add(x0, y0, pier.x, y1, 'quay sea wall'); add(pier.x + pier.w, y0, x1, y1, 'quay sea wall'); } else add(x0, y0, x1, y1, 'quay sea wall');
-  }
-  // Fleet Falls sits in a gap in the scarp. Its painted rock (the cave cheek west of the
-  // water, the step east of it out to the scarp) is solid, so only the cave stair climbs it.
-  const fw = island && island.version >= 5 && typeof gardenFallsWater === 'function' ? gardenFallsWater(island) : null, fl = fw && island.presentation.falls;
-  if (fw && fl.caveStair) {
-    add(fl.caveStair[0] + .62, fw.lip.y + .15, fw.lip.x + .2, fl.caveStair[1] + .85, 'rock by Fleet Falls (cave cheek)');
-    add(fw.lip.x + 1.6, fw.lip.y + .15, fl.x + fl.w + .75, fl.y + 1.7, 'rock by Fleet Falls (step)');
-    add(fl.caveStair[0] + 1.55, fl.caveStair[1] + .85, fl.x + fl.w, fl.caveStair[1] + 1.7, 'Fleet Falls (the falling water)');   // (Cloudbreak layout: you could walk east from the stair's foot into the falling sheet)
-  }
-  // Cloudbreak's shortcut C, the falls cave stair: shut below level 18 by a rope across its foot (drawn by
-  // 94-garden-paint-vale-1cloudbreak.js, which says where: gardenCloudbreakStairShut)
-  if (typeof window.gardenCloudbreakStairShut === 'function') for (const [x0, x1, y] of window.gardenCloudbreakStairShut()) add(x0, y - .14, x1, y + .1, 'rope across the falls cave stair (opens at level 18)');
-  if (typeof window.gardenCloudbreakLipShut === 'function') for (const [x0, y0, x1, y1] of window.gardenCloudbreakLipShut()) add(x0, y0, x1, y1, 'a lip stone rolled away (it is put back at level 6)');
-  // the harbour's painted crates, pots, net, beached boat, bench and anchor stand in the way like the log stack
-  if (island && island.version >= 5 && typeof gardenIslandHarbourThings === 'function') for (const t of gardenIslandHarbourThings(island)) add(t.foot[0], t.foot[1], t.foot[2], t.foot[3], 'harbour ' + t.key);
-  // The painted Forest arch's two trunks stand where they are drawn (94-garden-native-painted-props.js gateArt 'arch':
-  // their feet at +-(half + 2), sheared when the arch is seen side on); the lane runs between them, well clear.
-  const woodsGate = island && island.version >= 5 && (island.gates || []).find(g => g.id === 'island-woods');
-  const frame = woodsGate && typeof _gldIslandGateFrame === 'function' && typeof GardenNativePainted !== 'undefined' && GardenNativePainted.wanted && GardenNativePainted.wanted() ? _gldIslandGateFrame(woodsGate) : null;
-  if (frame) {
-    const W = GARDEN_WORLD, side = Math.abs(frame.uy) > Math.abs(frame.ux), half = Math.max(46, Math.min(80, frame.span * .62)), S = frame.span * .9;
-    // (seen side on, the arch is a gap in a woodland edge whose oak and hedge banks block through the gate's own feet,
-    // GardenPaintedProps.gateTrees: the two sheared trunks no longer stand there)
-    if (!side) for (const sgn of [-1, 1]) { const lx = frame.x + sgn * (half + 2), ly = frame.y + 2; add((lx - 9) / W.cellW, (ly - 7 - W.sky) / W.cellH, (lx + 9) / W.cellW, (ly + 2 - W.sky) / W.cellH, 'Forest arch trunk'); }
-  }
-  // The crossings' own standing stonework (94-garden-native-painted-props.js gateFeet): the Ruined arch's two piers and the
-  // wall stubs beside them, the stone cheeks and oak posts either side of the Orchard stair, the cairn on the pass. They
-  // were paint only: you walked through each pier and came out behind it (the verifier, 18 Nov 2026).
-  if (painted && island && typeof GardenPaintedProps !== 'undefined' && GardenPaintedProps && GardenPaintedProps.gateFeet) for (const f of GardenPaintedProps.gateFeet()) add(f.x0, f.y0, f.x1, f.y1, f.src);
-  // A sight whose painting says where its base is (94-garden-paint-terrain-2marks.js ART[id].foot): the feet stop at that
-  // base, not at its layout cells (_gwBuildGrid leaves those open to the feet). The hill stones are four stones, not a slab
-  // four cells long; the folly's tower is narrower than its two cells; the shepherd's hut is wider than its one.
-  for (const p of gardenPropsNow()) { const feet = gardenPropPaintedFeet(p); if (feet) for (const f of feet) add(f.x0, f.y0, f.x1, f.y1, p.name || p.id); }
-  // The fells' sheepfolds (94-garden-paint-terrain-1fells.js): a dry-stone ring painted into the turf with a gateway in
-  // it. It was walked straight over. The ring stops the feet along its own line; the gateway is the way in.
-  if (painted && island && island.version >= 5 && typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.folds) for (const f of gardenWalkFolds(island)) { const r = add(f.x0, f.y0, f.x1, f.y1, f.src); r.form = f; }
-  // the boulders the fells' ground painting stands up out of the turf (94-garden-paint-terrain-1fells.js standing)
-  if (painted && island && island.version >= 5 && typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.standing) for (const b of GardenPaintedTerrain.standing()) {
-    if (Array.isArray(b)) { add(b[0], b[1], b[2], b[3], 'boulder (fells)'); continue; }
-    // (a slab of an outcrop: an oval, so its corners are not blocked where nothing is drawn)
-    const pts = []; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; pts.push([b.x + Math.cos(a) * b.rx, b.y + Math.sin(a) * b.ry]); }
-    const f = _gwFormOf(pts, 'rock outcrop (fells)'), r = add(f.x0, f.y0, f.x1, f.y1, f.src); r.form = f;
-  }
-  // Every painted tree on the map (village planting, the three painted woods, the orchard rows) has one trunk box at
-  // its foot, from one list (_gwPaintedTrunks): the crowns are for walking behind.
-  for (const b of _gwPaintedTrunks(island)) add(b.x0, b.y0, b.x1, b.y1, b.sp && typeof gardenTreeKind === 'function' && !gardenTreeKind(b.sp) ? ({ falls: 'the falling water', hedge: 'a hedge bank', wall: 'a dry-stone wall' }[b.sp] || 'a rock') + ' (' + ({ gate: 'crossing', fells: 'fells' }[b.src] || b.src) + ')' : 'tree trunk (' + ({ wood: 'painted wood', orchard: 'orchard', village: 'village', fells: 'fells', gate: 'crossing', forest: 'a big tree' }[b.src] || b.src) + ')');
-  // the old woodland's lamp plinths (94-garden-0island.js): a small block at the foot, the lantern above is walked behind
-  if (typeof gardenIslandOldWoodLamps === 'function') { const lamps = gardenIslandOldWoodLamps(island); for (const q of lamps.concat(gardenIslandPosternPiers(island))) add(q.foot.x0, q.foot.y0, q.foot.x1, q.foot.y1, lamps.includes(q) ? 'lamp plinth' : 'postern pier'); }
-  // the village's street lamps (ld-lamp-a by the Land Office, ld-lamp-b by the quay): an iron post on a small plinth, a block at its foot
-  // like the old woodland's lamps, so you walk round the post and behind the lantern, not through it (their cell stays open)
-  // the painted vale's standing things that name their foot (the cider press, the millstone, the maypole, the shore boulders...)
-  if (island && typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.feet) for (const f of GardenPaintVale.feet()) add(f.x0, f.y0, f.x1, f.y1, f.src);
-  // the fells' standing ground that names its foot: the sheepfold walls, and the ground a peak's picture stands over (you stop at the mountain's flank)
-  if (island && typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.feet) for (const f of GardenPaintedTerrain.feet()) add(f.x0, f.y0, f.x1, f.y1, f.src);
-  // the High orchard's cliff at the head of the cove, and its two shortcuts while shut (94-garden-wonder-7shortcuts.js)
-  if (island && typeof gardenOrchardShortcutBlocks === 'function') for (const b of gardenOrchardShortcutBlocks()) add(b.x0, b.y0, b.x1, b.y1, b.src);
-  if (typeof gardenActThingSolids === 'function') for (const b of gardenActThingSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src);   // a bench or a well placed as layout data
-  // (its front at the plinth's drawn foot, the line the lamp sorts by: 5 px short of it, someone standing at the front of the
-  // block with the smaller feet was drawn behind the lamp they stood in front of, the collision audit, 19 Nov 2026)
-  for (const p of gardenPropsNow()) if (p.art === 'lamp' && /^ld-lamp-/.test(p.id)) { const x = p.x + .5, y = p.y + .86; add(x - .17, y - .22, x + .17, y + .04, 'street lamp post'); }
-  // The landforms (mountains, the scarp, the ruin and terrace walls) stop the feet along their own outline, the one their
-  // painters draw (2.73: the cells whose middle fell inside a thin wall blocked whole, so a wall had gaps you walked
-  // through and invisible ends a cell wide; the collision view showed it on every wall). Their cells stay solid for
-  // building and planting (gardenIslandBaseCell), not for walking (_gwBuildGrid).
-  // the old woodland's ruin, postern and brick walls (layout round 3, critic 2): short boxes along the very line their
-  // painters draw (94-garden-paint-vale-1places.js ruinWall, 94-garden-paint-vale-1oldwood.js brick), as thick as the stones
-  // drawn there, so the feet stop on the stones (an outline three quarters of a cell wide stopped them out on the grass)
-  for (const b of _gwOldWallBoxes(island)) add(b.x0, b.y0, b.x1, b.y1, b.src);
-  for (const f of gardenWalkLandforms(island)) { const r = add(f.x0, f.y0, f.x1, f.y1, f.src); r.form = f; }
-  // The light woods run right to the map's west edge, from the fells down to the old woodland: the feet could stand on
-  // its last column with half the figure over the blank beyond the world. They stop half a cell in, among the trees
-  // drawn there (the north edge is the sky over the fells; the east and south are sea).
-  if (island && island.version >= 5) add(-1, -1, .34, GARDEN_WORLD.rows + 1, 'the edge of the map');
-  for (const { form: f } of _gwFieldForms()) { const r = add(f.x0, f.y0, f.x1, f.y1, f.src); r.form = f; }
-  // A small thing set against a wall (sacks at a mill's door, a barrel by a house, a crate by a shed): the strip between its block
-  // and the wall behind it, narrower than a person, is shut, so the feet go round in front of it and never squeeze along the wall
-  // behind it with their legs hidden (the owner, 20 Nov: "animation buggy leading to the mill"). By geometry: any thing, any wall.
-  { const walls = list.filter(r => !r.form && r.x1 - r.x0 >= 1.2);
-    for (const p of gardenPropsNow()) if (gardenPropCol(p) === 'full' && !gardenPropPaintedFeet(p)) walls.push({ x0: p.x, y0: p.y, x1: p.x + (p.w || 1), y1: p.y + (p.h || 1) });
-    for (const r of list.slice()) {
-      if (r.form || r.x1 - r.x0 > 1.6 || r.y1 - r.y0 > 0.9) continue;
-      let top = null; for (const b of walls) if (b !== r && r.x0 < b.x1 - .05 && r.x1 > b.x0 + .05) { const gap = r.y0 - b.y1; if (gap > .01 && gap < .6 && (top == null || b.y1 > top)) top = b.y1; }
-      if (top != null) add(r.x0, top - .02, r.x1, r.y0 + .01, r.src);
-    } }
-  if (typeof gardenKitSolids === 'function') { try { for (const b of gardenKitSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } }   // (folk3: a market stall's counter, the brazier, the card table: 94-garden-wonder-folk3-6kit.js)
-
-  if (typeof gardenP3Solids === 'function') { try { for (const b of gardenP3Solids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } }   // (p3folk: the supper's table, the cider press, the log stack, a party's cake table)
-  if (typeof gardenFairSolids === 'function') { try { for (const b of gardenFairSolids()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* no fair */ } }   // (p7fair: the travelling fair's pieces, along their drawn feet: 94-garden-zz-8fair-1core.js)
+  const put = (boxes) => { try { for (const b of boxes()) add(b.x0, b.y0, b.x1, b.y1, b.src); } catch (e) { /* an ordinary day */ } };
+  put(gardenFairSolids); _m6OwnSolids(m, add); put(gardenKitSolids);
   return { list, at };
 }
-/** The one trunk-collision list for painted trees, in cells ({x0, y0, x1, y1, src}). Five painters plant trees, each
- *  recording its trunk feet: the village planting (GardenNativePainted.trunks, {x, y, w} at the foot), the painted woods
- *  (GardenPaintWood.trunks, boxes already), the High orchard rows (GardenPaintVale.orchardTrunks, [x, y, w]), the fells'
- *  pines and rowans (GardenPaintedTerrain.trunks) and the crossings' trees (GardenPaintedProps.gateTrees). Every
- *  foot becomes the same shape of box (its width, .28 of a row deep, ending just past the foot), and a foot that lies
- *  within half a cell of one already listed is the same tree drawn twice (a wood or the orchard over the planting), so it
- *  is listed once. */
-function _gwFellTrunks() { const t = typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.trunks ? GardenPaintedTerrain.trunks() : null; return Array.isArray(t) ? t : []; }
-/** The world's own big trees (94-garden-native-world.js forestRows: the trees that stand where no painter plants a wood;
- *  twelve of them on the fells). They were the one kind of tree with no trunk box: you walked through each trunk and stood
- *  inside it (the verifier, 18 Nov 2026). [x, y, width] at the foot, in cells. */
-function _gwForestTrunks() { const nw = typeof _gw !== 'undefined' && _gw && _gw.nativeWorld, t = nw && nw.forestTrunks ? nw.forestTrunks() : null; return Array.isArray(t) ? t : []; }
-function _gwGateTrunks() { const nat = typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted(); const t = nat && typeof GardenPaintedProps !== 'undefined' && GardenPaintedProps && GardenPaintedProps.gateTrees ? GardenPaintedProps.gateTrees() : null; return Array.isArray(t) ? t : []; }
-/** What the painted-trunk list depends on, cheaply: each painter's own revision or signature. */
-function _gwTrunkSig() {
-  const nat = typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.trunks ? GardenNativePainted.trunks() : null;
-  const wood = typeof GardenPaintWood !== 'undefined' && GardenPaintWood && GardenPaintWood.trunks ? GardenPaintWood.trunks() : null;
-  const orch = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && typeof GardenPaintVale.orchardTrunks === 'function' ? GardenPaintVale.orchardTrunks() : null;
-  const feetSig = list => { let h = list.length; for (const t of list) h = (Math.imul(h, 31) + Math.round(t[0] * 64) * 7 + Math.round(t[1] * 64)) | 0; return list.length + ':' + h; };
-  const vale = (typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.feetSig ? GardenPaintVale.feetSig() : '') + (typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.feetSig ? '~' + GardenPaintedTerrain.feetSig() : '');
-  return vale + '/' + (nat ? nat.rev : 0) + '/' + (wood ? wood.sig : '') + '/' + feetSig(Array.isArray(orch) ? orch : []) + '/' + feetSig((typeof GardenPaintVale !== 'undefined' && GardenPaintVale && typeof GardenPaintVale.valleyTrunks === 'function' && GardenPaintVale.valleyTrunks()) || []) + '/' + feetSig(_gwFellTrunks()) + '/' + feetSig(_gwGateTrunks()) + '/' + feetSig(_gwForestTrunks()) + '/' + (typeof GardenPaintedTerrain !== 'undefined' && GardenPaintedTerrain && GardenPaintedTerrain.standSig ? GardenPaintedTerrain.standSig() : '');
-}
-function _gwPaintedTrunks(island) {
-  if (!island) return [];
-  const feet = [];
-  const nat = typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.trunks ? GardenNativePainted.trunks() : null;
-  const wood = typeof GardenPaintWood !== 'undefined' && GardenPaintWood && GardenPaintWood.trunks ? GardenPaintWood.trunks() : null;
-  const orch = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && typeof GardenPaintVale.orchardTrunks === 'function' ? GardenPaintVale.orchardTrunks() : null;
-  // the woods and the orchard are listed first: their boxes were measured against their own drawn trunks
-  if (wood && wood.list) for (const b of wood.list) feet.push({ x: (b.x0 + b.x1) / 2, y: b.y1, w: Math.max(.3, b.x1 - b.x0), src: 'wood', sp: b.sp || '' });
-  if (Array.isArray(orch)) for (const [x, y, w, sp] of orch) feet.push({ x, y: y + .04, w, src: 'orchard', sp: sp || '' });
-  { const vt = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && typeof GardenPaintVale.valleyTrunks === 'function' ? GardenPaintVale.valleyTrunks() : null; if (Array.isArray(vt)) for (const [x, y, w, sp] of vt) feet.push({ x, y: y + .04, w, src: 'valley', sp: sp || '' }); }   // (round 3: the valley's trees)
-  if (nat && nat.list) for (const t of nat.list) feet.push({ x: t.x, y: t.y - .02, w: t.w, src: 'village', sp: t.sp || '' });
-  for (const [x, y, w, sp] of _gwFellTrunks()) feet.push({ x, y, w, src: 'fells', sp: sp || '' });
-  for (const [x, y, w, sp] of _gwGateTrunks()) feet.push({ x, y, w, src: 'gate', sp: sp || '' });
-  for (const [x, y, w, sp] of _gwForestTrunks()) feet.push({ x, y, w, src: 'forest', sp: sp || '' });
-  const out = [], seen = new Map();
-  for (const f of feet) {
-    const k = Math.floor(f.x) + ',' + Math.floor(f.y); let dup = false;
-    for (let dy = -1; dy <= 1 && !dup; dy++) for (let dx = -1; dx <= 1 && !dup; dx++) for (const o of seen.get((Math.floor(f.x) + dx) + ',' + (Math.floor(f.y) + dy)) || []) if (Math.abs(o.x - f.x) < .5 && Math.abs(o.y - f.y) < .35) { dup = true; break; }
-    if (dup) continue;
-    (seen.get(k) || seen.set(k, []).get(k)).push(f);
-    out.push({ x0: f.x - f.w / 2, y0: f.y - .28, x1: f.x + f.w / 2, y1: f.y, src: f.src, sp: f.sp });   // (sp: the tree's species, what it offers comes from that and its size: 94-garden-zz-7act-0kinds.js gardenTreeKind)
-  }
-  return out;
+/** What the list of trunks depends on: the map. */
+function _gwTrunkSig() { return GARDEN_WORLD.lh; }
+/** Every trunk on the ground, as the tree moves (climb, hide, a nap) read them: [{x0, y0, x1, y1, sp (the kind of tree)}] in cells. */
+let _gwTrunkList = null;
+function _gwPaintedTrunks() {
+  if (_gwTrunkList) return _gwTrunkList; const T = gardenIslandData().things, out = [];
+  for (const r of T.rows) { const k = T.kinds[r[0]]; if (r[4] || !/^tree-|^(great-oak|big-trunk)$/.test(k)) continue; const f = T.kind[k].foot, sp = k.replace(/^tree-/, ''); out.push({ x0: r[1] + f[0], x1: r[1] + f[1], y0: r[2] + f[2] / .8, y1: r[2] + f[3] / .8, sp: sp === 'great-oak' || sp === 'big-trunk' ? 'oak' : sp }); }
+  return (_gwTrunkList = out);
 }
 /** A painted trunk's box width in cells from its drawn width in px: a little wider than the bark, so you stop at it, never narrower than a post nor wider than a stout oak. */
 function gardenTrunkBoxWidth(px) { return Math.max(.26, Math.min(.6, px / GARDEN_WORLD.cellW + .1)); }
-/** The landforms that stop the feet, as outlines in cells: [{poly: [[x, y]...], x0, y0, x1, y1, src}] (full colliders only). */
-const _GW_LANDFORM_NAME = Object.freeze({ 'ruin-wall': 'ruin wall', ruin: 'ruin', 'rock-wall': 'rock wall', 'terrace-wall': 'terrace wall', mountain: 'mountain', screen: 'hedge, wall or reeds' });
-/** The old woodland's walls (ruin, postern, the walled garden's brick): their boxes stand in for their outline (_gwBuildSolids). */
-function _gwOldWall(f) { return !!f && f.region === 'southwest-ruins' && f.kind === 'ruin-wall' && Array.isArray(f.polygon); }
-/** Short boxes along each old-woodland wall's drawn centre line, in cells ({x0, y0, x1, y1, src}): a brick length is one box
- *  on its line, as thick as its brick; a ruin stretch is boxes a fifth of a cell apart along the line its painter draws (the
- *  middle of its outline), a third of a cell across, which is the stones' own foot. */
-function _gwOldWallBoxes(island) {
-  if (!island || island.version < 5) return [];
-  if (island._oldWallBoxes) return island._oldWallBoxes;
-  const out = [];
-  for (const f of island.landforms || []) {
-    if (!_gwOldWall(f)) continue;
-    const src = (f.brick ? 'brick wall ' : 'ruin wall ') + f.id;
-    if (f.brick && f.line) { const [[x0, y0], [x1, y1]] = f.line, hw = .2; out.push({ x0: Math.min(x0, x1) - (x0 === x1 ? hw : 0), y0: Math.min(y0, y1) - (y0 === y1 ? hw : 0), x1: Math.max(x0, x1) + (x0 === x1 ? hw : 0), y1: Math.max(y0, y1) + (y0 === y1 ? hw : 0), src }); continue; }
-    const P = f.polygon, n = P.length >> 1, a = P.slice(0, n), b = P.slice(n).reverse(), m = Math.min(a.length, b.length), mid = [];
-    for (let i = 0; i < m; i++) mid.push([(a[i][0] + b[i][0]) / 2, (a[i][1] + b[i][1]) / 2]);
-    for (let i = 1; i < mid.length; i++) {
-      const [px, py] = mid[i - 1], [qx, qy] = mid[i], L = Math.hypot(qx - px, qy - py), k = Math.max(1, Math.ceil(L / .2));
-      for (let j = i === 1 ? 0 : 1; j <= k; j++) { const x = px + (qx - px) * j / k, y = py + (qy - py) * j / k; out.push({ x0: x - .15, y0: y - .17, x1: x + .15, y1: y + .2, src }); }
-    }
-  }
-  try { Object.defineProperty(island, '_oldWallBoxes', { value: out, enumerable: false }); } catch (e) { /* a frozen layout: worked out again next time */ }
-  return out;
-}
-function gardenWalkLandforms(island) {
-  if (!island || island.version < 5) return [];
-  if (island._walkForms) return island._walkForms;
-  // A ruin wall's layout outline is a band a cell and a half thick; the painted garden stands a wall 14 px thick on that
-  // band's middle line (94-garden-paint-vale-1places.js ruinWall, T = 7). The feet stopped at the band: up to a cell short
-  // of the drawn wall on bare ground, on every one of the thirteen walls (the verifier, 18 Nov 2026). Where that painter
-  // draws them, the feet stop at the wall it draws. (The old woodland's walls stop the feet by their own boxes: _gwOldWallBoxes.)
-  const thin = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.owns && GardenPaintVale.owns('ruin-wall');
-  const out = (island.landforms || []).filter(f => f.col === 'full' && f.polygon && f.polygon.length > 2 && !_gwOldWall(f)).map(f => _gwFormOf(thin && f.kind === 'ruin-wall' ? gardenRuinWallFoot(f.polygon) || f.polygon : f.polygon, (_GW_LANDFORM_NAME[f.kind] || 'rock') + ' ' + f.id));
-  try { Object.defineProperty(island, '_walkForms', { value: out, enumerable: false }); } catch (e) { /* a frozen layout: worked out again next time */ }
-  return out;
-}
 /** An outline that stops the feet, ready for the foot test: {poly, cells, x0, y0, x1, y1, src} (cells: 1 all inside, or the edges that cross it). */
 function _gwFormOf(pts, src) {
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -359,65 +131,8 @@ function gardenRuinWallFoot(polygon) {
   }
   return left.concat(right.reverse());
 }
-/** The fells' sheepfold rings as outlines that stop the feet: each ring's wall, 5 px either side of its line, open at its gateway. */
-function gardenWalkFolds(island) {
-  if (island._walkFolds) return island._walkFolds;
-  const W = GARDEN_WORLD, out = [];
-  for (const [fx, fy, frx, g0, g1] of GardenPaintedTerrain.folds() || []) {
-    const RX = frx * W.cellW, RY = frx * W.cellH * .95, outer = [], inner = [];
-    // (the painter's ring: 40 steps round, the steps g0..g1 left out for the gateway; the wall runs from g1 round to g0)
-    for (let k = g1; k <= 40 + g0; k += .5) { const a = k / 40 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); outer.push([fx + c * (RX + 5) / W.cellW, fy + sn * (RY + 5) / W.cellH]); inner.push([fx + c * (RX - 5) / W.cellW, fy + sn * (RY - 5) / W.cellH]); }
-    out.push(_gwFormOf(outer.concat(inner.reverse()), 'sheepfold wall'));
-  }
-  try { Object.defineProperty(island, '_walkFolds', { value: out, enumerable: false }); } catch (e) { /* a frozen layout: worked out again next time */ }
-  return out;
-}
-/** A sight's painted base as boxes in cells, when its painting names one (ART[id].foot: [[left, right, depth]...] in px
- *  from the middle of its footprint's foot line; depth 0 = as deep as its footprint) and that painting is the one in
- *  use; else null and its layout cells stop the feet as before. */
-// Sights drawn by a painter that does not say where its base is, with the base it draws ([left, right, depth] in px from
-// the middle of the footprint's foot line, as ART[id].foot): their whole-cell blocks did not match the drawing (the
-// verifier, 19 Nov 2026). The milestone is a stone a third of a cell wide, not a cell; the old watchtower's stump stands
-// 0.4 of a cell in from each end of its three cells; the hollow oak's root flare is wider than its one cell; the charcoal
-// clamp's turf mound is nearly two cells wide on one (its ART box runs 46 px each side).
-// The summit cairn's bottom ring of stones is drawn a cell and a quarter wide on its one cell, and the woodcutter's hut
-// a fifth of a cell past each end of its two (the collision audit).
-// (vale final: re-measured on the new layout's drawings with the collision audit: the milestone, the hollow oak, the clamp and the
-// watchtower are drawn wider than their old feet; the great stump, the old gardener, the moor gate and the beacon by their drawn bases)
-const GW_PROP_FEET = Object.freeze({ 'ld-mile': [[-12, 42, 10]], 'ld-tower': [[-70, 72, 0]], 'ld-hollow': [[-44, 50, 0]], 'ld-clamp': [[-38, 52, 20]], 'ld-cairn': [[-31, 31, 0]], 'ld-woodhut': [[-58, 58, 0]], 'ld-stump': [[-60, 56, 14]], 'ld-statue': [[-26, 42, 10]], 'ld-moor-gate': [[-24, 52, 12]], 'ld-beacon': [[-24, 8, 12]] });
 // soft things (a bench's seat) whose drawing is wider than the usual half their width: [w, d] in cells
 const GW_SOFT_BLOCK = Object.freeze({ 'ld-bench-a': [1.2, .3], 'ld-bench-b': [1.5, .62], 'ld-cross': [.9, .32] });   // (vale final fix 1: the shore bench's drawn ends and the market cross's bottom step, measured by the collision audit)
-/** A building (any of its kind: a summer house, a cottage, a barn) painted narrower than the cells it stands on: its walls stop the feet
- *  where they are drawn, not a cell or more out to either side of them (the owner: "collision of the summer house is weird"). From its
- *  painting's own box (px from its middle), the whole depth of its cells; null when the picture fills its cells or says nothing. */
-function _gwBuildingFeet(p) {
-  const a = GardenPaintedMarks.ART[p.id], box = a && a.box; if (!Array.isArray(box) || box.length < 4) return null;
-  const kind = typeof gardenKindOf === 'function' ? gardenKindOf({ art: p.art, id: p.id }) : ''; if (kind !== 'building' && kind !== 'barn') return null;
-  const W = GARDEN_WORLD, l = box[0] + 4, r = box[2] - 4;
-  if (!(r > l) || (p.w || 1) * W.cellW - (r - l) < W.cellW * 0.5) return null;   // (it fills its cells: as it was)
-  return { foot: [[l, r, 0]] };
-}
-function gardenPropPaintedFeet(p) {
-  if (!p || typeof GardenPaintedMarks === 'undefined' || !GardenPaintedMarks || !GardenPaintedMarks.ART || GARDEN_WORLD.v < 5) return null;
-  const art = GardenPaintedMarks.ART[p.id] && GardenPaintedMarks.ART[p.id].foot ? GardenPaintedMarks.ART[p.id] : GW_PROP_FEET[p.id] ? { foot: GW_PROP_FEET[p.id] } : _gwBuildingFeet(p); if (!art || !art.foot || gardenPropCol(p) !== 'full') return null;
-  if (!(typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted())) return null;
-  if (p.needs && !gardenWorkOwned(p.needs)) return null;
-  if (typeof gardenBuildLookOf === 'function' && Object.values(gardenBuildLookOf(p.id) || {}).some(Boolean)) return null;   // (a look of your own choosing is drawn by another painter)
-  const W = GARDEN_WORLD, cx = p.x + (p.w || 1) / 2, foot = p.y + (p.h || 1);
-  return art.foot.map(([l, r, d]) => ({ x0: cx + l / W.cellW, y0: d ? foot - d / W.cellH : p.y, x1: cx + r / W.cellW, y1: foot - .02 }));
-}
-/** The village's shut fields as outlines (94-garden-paint-vale-1village.js fieldForms: the line each field's ground is drawn to),
- *  with the cells under each: a shut field stops the feet at its painted hedge, long grass or reeds, not at its square cells. */
-function _gwFieldForms() {
-  // (in a friend's garden their fields are shut by their level, not yours: whole cells, as before)
-  if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return [];
-  const list = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.fieldForms ? GardenPaintVale.fieldForms() : [];
-  if (_gw.fieldFormsOf === list) return _gw.fieldForms;
-  const out = list.map(f => ({ form: _gwForm(f.poly, f.src), cells: f.cells }));
-  _gw.fieldFormsOf = list; _gw.fieldForms = out; return out;
-}
-/** Is a landform cell solid only because of its landform (so the outline, not the cell, stops the feet)? */
-function _gwLandformCell(x, y) { const c = typeof gardenIslandBaseCell === 'function' ? gardenIslandBaseCell(x, y) : null; return !!(c && c.solid && c.landformId && GARDEN_WORLD.v >= 5); }
 function _gwInPoly(x, y, pts) { let on = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const xi = pts[i][0], yi = pts[i][1], xj = pts[j][0], yj = pts[j][1]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) on = !on; } return on; }
 /** Does the segment e = [ax, ay, bx, by] touch the box x0..x1, y0..y1? */
 function _gwSegHitsBox(e, x0, y0, x1, y1) {
@@ -467,65 +182,7 @@ function _gwSolidIx(S) {
   for (const [k, rs] of S.at) { const c = k.indexOf(','), x = Number(k.slice(0, c)), y = Number(k.slice(c + 1)); if (Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < C && y < R) ix[y * C + x] = rs; }
   S.ix = ix; S.ixN = S.at.size; return ix;
 }
-/** Does a plot you have not bought yet let the feet through? It stops them where the painted garden draws its edge: a
- *  fence, wall or hedge ring in open country (94-garden-paint-vale-1valley.js), a knot of bramble and holly on every cell
- *  in the old woodland. In the light woods (Whispering woodland) the same land is drawn as more birch and bracken with no
- *  edge at all, so squares of open-looking wood stopped the feet for no reason you could see (the owner, 18 Nov 2026:
- *  collisions "so many random"; the audit: every one of those plots an invisible wall). There it is walked through like
- *  the wood round it: its small birches keep their trunk boxes (GardenPaintWood.trunks), and buying, planting and
- *  placing still ask whose land it is (gardenAreaAt), not whether the feet can stand on it. */
-function gardenLockedPlotOpenToFeet(x, y, id) {
-  if (!/^l[sc]-/.test(id) || GARDEN_WORLD.v < 5) return false;
-  const wood = typeof GardenPaintWood !== 'undefined' && GardenPaintWood && GardenPaintWood.WOODS, painted = typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted();
-  if (!wood || !painted || typeof gardenIslandRegionAt !== 'function') return false;
-  const region = gardenIslandRegionAt(x + .5, y + .5), def = region && wood[region.id];
-  if (!def || def.mood === 'meadow') return false;
-  if (def.mood === 'light') return true;
-  // The old woodland: a knot on every cell of unbought land, except where its painter draws none (a pool site is bare
-  // leaf litter until it is bought: two squares of open ground by the pond stopped the feet). Open where no knot is drawn.
-  const knots = GardenPaintWood.thicketCells ? GardenPaintWood.thicketCells() : null;
-  return !!knots && !knots.has(y * GARDEN_WORLD.cols + x);
-}
-/** (vf-perf) The walking grid, built a row at a time: _gwBuildGrid runs it through at once; a new grid wanted while you walk
- *  (a level-up opens land) is built in short slices between frames by _gwGridJobStep, so no frame waits for the whole map. */
-function _gwBuildGrid(m) { const it = _gwBuildGridRows(m); let r; while (!(r = it.next()).done); return r.value; }
-function* _gwBuildGridRows(m) {
-  if (GARDEN_MAP6) return _m6Grid(m, 0);
-  const W = GARDEN_WORLD, g = new Uint8Array(W.cols * W.rows), otherWater = new Uint8Array(g.length), waterCover = new Uint8Array(g.length), shore = typeof gardenLakeGeometry === 'function' ? gardenLakeGeometry(m) : null;
-  const lvl = m.level.level;
-  // a shut village field stops the feet along its painted outline (_gwBuildSolids); its cells only steer the routes round it
-  const fieldOf = new Map(); for (const ff of _gwFieldForms()) for (const c of ff.cells) { const i = c[1] * W.cols + c[0]; (fieldOf.get(i) || fieldOf.set(i, []).get(i)).push(ff.form); }
-  const fieldShut = [];
-  for (let y = 0; y < W.rows; y++) { for (let x = 0; x < W.cols; x++) {
-    let blocked = false;
-    const a = gardenAreaAt(x, y, lvl);
-    if (a.startsWith('locked:zn-')) blocked = true;   // (vale final, east: land past a shut gate stops the feet at its cells, where its hedge is painted, even under a field's outline; 2 cells of the shut valley were walkable)
-    else if (a.startsWith('locked:') && fieldOf.has(y * W.cols + x)) fieldShut.push(y * W.cols + x);
-    else if (a.startsWith('locked:') && !(a === 'locked:' + GARDEN_LAND_THICKET.id && _gwLandformCell(x, y)) && !gardenLockedPlotOpenToFeet(x, y, a.slice(7))) blocked = true;   // behind the little fence (a landform stops the feet along its outline: _gwBuildSolids)
-    const pr = gardenPropAt(x, y), pc = pr ? gardenPropCol(pr) : '';
-    if (pc === 'full') blocked = true;                                // (a shop is a wall; a lectern is a box, the mooring post, the reeds and the boat nothing: _gwBuildSolids)
-    const water = (!pr || pc === 'none' && !pr.walk) && gardenIsWater(x, y);
-    if (water && !(shore && shore.cellContains(x, y))) otherWater[y * W.cols + x] = 1;
-    const land = typeof gardenLandWaterAt === 'function' ? gardenLandWaterAt(x, y) : null;
-    if (gardenPropWalk(x, y) || shore && shore.cellContains(x, y) && land === false) waterCover[y * W.cols + x] = 1;
-    const c = m.occ.get(x + ',' + y);
-    if (c && c.decor) { const d = gardenDecorById(m, c.decor); if (!d || gardenDecorCol(d.def) === 'full') blocked = true; }   // (a seat is full: you walk up to it to sit)
-    // (a tree's trunk and a small decoration are boxes, not cells: _gwBuildSolids)
-    g[y * W.cols + x] = blocked ? 1 : 0;
-  } yield; }
-  g.hard = g.slice();
-  // (a painted fence, hedge or wall panel: the feet stop at the panel as drawn, _gwBuildSolids; its cell stays shut to the routes' planner)
-  for (const dc of m.decor) { if (!gardenFenceBand(dc)) continue; const i = dc.y * W.cols + dc.x; if (dc.x >= 0 && dc.y >= 0 && dc.x < W.cols && dc.y < W.rows && !gardenAreaAt(dc.x, dc.y, lvl).startsWith('locked:') && !(gardenPropAt(dc.x, dc.y) && gardenPropCol(gardenPropAt(dc.x, dc.y)) === 'full')) g.hard[i] = 0; }
-  // (a sight whose painting names its base: the feet stop at that base, _gwBuildSolids; its cells stay shut to the routes' planner)
-  for (const p of gardenPropsNow()) { if (!gardenPropPaintedFeet(p)) continue; for (let y = p.y; y < p.y + (p.h || 1); y++) for (let x = p.x; x < p.x + (p.w || 1); x++) { if (x < 0 || y < 0 || x >= W.cols || y >= W.rows) continue; const a2 = gardenAreaAt(x, y, lvl), c2 = m.occ.get(x + ',' + y); if (!a2.startsWith('locked:') && !(c2 && c2.decor)) g.hard[y * W.cols + x] = 0; } }
-  // (routes keep out of a field cell whose middle lies inside the painted line; the feet are stopped by the line itself)
-  g.fieldSteer = new Set();
-  for (const i of fieldShut) if (!g[i]) { const x = i % W.cols, y = (i - x) / W.cols; if (fieldOf.get(i).some(f => _gwInPoly(x + .5, y + .5, f.poly))) { g[i] = 1; g.fieldSteer.add(i); } }
-  g.otherWater = otherWater; g.waterCover = waterCover; g.shore = shore; g.otherShapes = typeof gardenOtherWaterShapes === 'function' ? gardenOtherWaterShapes(m) : null; g.model = m; g.anchors = new Map(); g.probe = {}; g.contact = {};
-  g.otherBuckets = new Map(); g.noShapes = [];
-  if (g.otherShapes) for (const shape of g.otherShapes) { const b = shape.bounds; if (!b) continue; for (let y = Math.max(0, Math.floor(b.y - 1)); y <= Math.min(W.rows - 1, Math.ceil(b.y + b.height + 1)); y++) for (let x = Math.max(0, Math.floor(b.x - 1)); x <= Math.min(W.cols - 1, Math.ceil(b.x + b.width + 1)); x++) { const index = y * W.cols + x; let list = g.otherBuckets.get(index); if (!list) { list = []; g.otherBuckets.set(index, list); } list.push(shape); } }
-  return g;
-}
+function _gwBuildGrid(m) { return _m6Grid(m, 0); }
 function _gwRouteSetSame(a, b) { if (!a || a.size !== b.size) return false; for (const value of b) if (!a.has(value)) return false; return true; }
 function _gwRouteState() {
   const old = _gw.routeState, way = typeof _wdi !== 'undefined' && !!_wdi.open, decks = gardenPierDeckSignature();
@@ -576,7 +233,6 @@ function _gwRouteSourceInputs(m) {
   for (const [cell, occupant] of m.occ) if (occupant && occupant.decor && (decorCols.get(occupant.decor) || 'full') === 'full') { values.push(cell); count++; }
   values[start] = count;
   values.push(_gwTrunkSig());   // the painted trees' trunks (_gwPaintedTrunks)
-  values.push(gardenWeirShutBox(m) ? 'weir-shut' : 'weir-open');
   values.push(typeof gardenOrchardShortcutSig === 'function' ? gardenOrchardShortcutSig() : '');   // the orchard's shortcuts, shut or open
   return values;
 }
@@ -634,10 +290,10 @@ function _gwGridSliceable(mm) {
   // (build phase 1, build-PLAN 6) and when only what is placed changed (a thing put down, a seed planted, by you or a friend): built
   // whole, the grid and its routes were a 70-125 ms task on every screen for each one; in slices, the grid you stand on serves a moment
   if (g.landSig != null && g.landSig === gardenLevelLandSig(mm.level.level) && (g.trunkSig == null || g.trunkSig === (_gwTrunkSig() || ''))) return true;
-  return typeof gardenBakeWalking === 'function' && gardenBakeWalking();
+  return !!(_gw.moving || _gw.keys.size || _gw.path.length);
 }
 function* _gwGridJobRows(mm) {
-  const grid = yield* _gwBuildGridRows(mm); yield;
+  const grid = _gwBuildGrid(mm); yield;
   const solids = _gwBuildSolids(mm); yield;
   return { grid, solids };
 }
@@ -658,7 +314,7 @@ function _gwGridJobStep() {
       try { while (performance.now() - s < 4) if (J.prep.next().done) { J.done = true; break; } } finally { _gw.solids = old; }
     }
   } catch (e) { if (_gw.gridJob === J) { _gw.gridJob = null; _gw.grid = null; } return; }   /* (a fault: the next look builds it whole) */
-  const spent = performance.now() - s; if (typeof gardenBakeSpent === 'function') gardenBakeSpent(spent);
+  const spent = performance.now() - s;
   _gw.gridJobWorst = Math.max(_gw.gridJobWorst || 0, +spent.toFixed(1));
   if (_gw.gridJob !== J) return;
   if (!J.done) { setTimeout(_gwGridJobStep, 0); return; }
@@ -2423,8 +2079,6 @@ function gardenWorldPainted(m) {
   if (typeof gardenLiveHostPainted === 'function') gardenLiveHostPainted(m);   // friends in your garden (94-garden-live-3host.js)
   _gwEnsureLoop();
 }
-/** (the village's name for the same thing: 94-garden-world-0walk.js _gwFieldForms) */
-function _gwForm(pts, src) { return _gwFormOf(pts, src); }
 /** (vf-perf) What the garden's level changes in the land, the walk and the painted ground, as a short key: the level itself redrew
  *  the whole world and rebuilt the walker's map at every level-up (1.7 to 2.2 s), though most levels change nothing there. The level
  *  reaches the land only through gardenAreaAt's old areas (where no land cell answers first), the things a layout keeps for a level,
