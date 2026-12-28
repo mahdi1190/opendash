@@ -22,7 +22,8 @@ function gardenReachRank(rows) {
   if (!rows.length || typeof _gw === 'undefined') return rows; const K = GRX_RANK, px = _gw.px, py = _gw.py, wet = typeof _ght !== 'undefined' && !!_ght.swim; let f = null; try { f = _gpxYaw(); } catch (e) { f = null; }
   const many = new Map(); for (const r of rows) if (r.stand && r.src) many.set(r.src, (many.get(r.src) || 0) + 1);
   const out = []; for (const r of rows) {
-    if (!Number.isFinite(r.x) || r.down) { r.sc = r.down ? -20 : K.place; out.push(r); continue; }
+    const set = r.down && !r.run;   // (what you carry, set down here; a row with a run of its own only keeps its words with it: a fire to sit by)
+    if (!Number.isFinite(r.x) || set) { r.sc = set ? -20 : K.place; out.push(r); continue; }
     const here = Math.abs(r.x - px) < .02 && Math.abs(r.y - py) < .42, d = Math.hypot(r.x - px, (r.y - py) * .8), s = r.stand && Number.isFinite(r.stand.x) && !(Math.abs(r.stand.x - px) < .001 && Math.abs(r.stand.y - py) < .001 && d > .3) ? Math.hypot(r.stand.x - px, (r.stand.y - py) * .8) : null;   /* (a stand that is wherever you are says nothing) */ let t = s == null ? d : r.src === 'tree' || many.get(r.src) > 1 ? s : Math.min(d, s); if (r.reach > GA_REACH) t *= GA_REACH / r.reach;
     const must = r.must || r.act === 'game' && r.pri >= 3 && r.key !== 'vg-join' || r.act === 'beast' && r.pri >= 9 || wet && r.wet; let away = 0;
     if (here) t = r.act === 'way' ? K.ride : r.act === 'swim' ? .6 : K.place; else if (f) { const p = r.src === 'tree' && r.stand ? r.stand : r, vx = p.x - px, vz = (p.y - py) * .8, n = Math.hypot(vx, vz); if (n > .3) away = (1 - (f[0] * vx + f[1] * vz) / n) / 2; }
@@ -158,7 +159,7 @@ function gardenCardOpen() {
 }
 /** One way out of whatever you are doing, for E and for Escape: up from a seat with your feet on the ground, down from a bicycle, off at the next stop. */
 function gardenActLeave() {
-  const c = _ga.cur; if (c && c.doing) { if (typeof gardenRestOn === 'function' && gardenRestOn() === c) gardenRestOff(c); else gartActStop(); return true; }
+  const c = _ga.cur; if (c && !c.doing) { gartActStop(); _gw.path = []; _gw.then = null; return true; } if (c) { if (typeof gardenRestOn === 'function' && gardenRestOn() === c) gardenRestOff(c); else gartActStop(); return true; }
   if (_lp.r && _lp.r.kind === 'bike') { if (_lp.r.bike) _bkOff(); else _bkDown(); return true; } if (typeof gardenRiding === 'function' && gardenRiding()) return gardenRideKey(); if (typeof _gpx !== 'undefined' && _gpx.hold) return gardenPhysPut() !== false; if (_ga.carry) { gartActSetDown(); return true; } return false;
 }
 /** On your feet with nothing else going on: the ring can open. */
