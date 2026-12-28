@@ -32,6 +32,8 @@ V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.deares
 
 /* ---------- a thing that has not moved is not worked out again ---------- */
 /* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
+/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things is always the vale of now, not the first one) */
+THREE.Object3D.prototype._vale = V;
 if (!THREE.Object3D.prototype._still) {
   const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
   O.updateMatrix = function () {
@@ -41,12 +43,13 @@ if (!THREE.Object3D.prototype._still) {
   };
   /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
   const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; if (V.fresh) V.fresh.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
+  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; const F = O._vale.fresh; if (F) F.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
   /* A person is one skin over some forty joints. The joints are only for moving it: where nothing hangs on them (a hat, a tool), the picture and the sun's pass them by. */
   const remove = O.remove, bare = (j) => { for (const c of j.children) if (c.isJoint !== true || c.visible) return false; return true; }, jointed = (j) => { while (j && j.isJoint === true) { const v = !bare(j); if (j.visible === v) return; j.visible = v; j = j.parent; } };
-  V.bareJoint = bare;
+  O._bareJoint = bare;
   O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
 }
+V.bareJoint = THREE.Object3D.prototype._bareJoint;
 
 /* ---------- uniforms every material shares ---------- */
 const U = V.U = {

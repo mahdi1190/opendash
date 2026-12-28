@@ -62,7 +62,8 @@ const _bkRows = (px, py) => {
   const out = []; if (_lp.r || playRound() && !VENUE_GAMES[playRound().g].bike) return out; const row = (id, x, y, words, run, pri) => out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: { x, y }, pri: pri || 7, words, run });
   for (const T of playTowns()) { if (Math.abs(T.bx - px) > 12 || Math.abs(T.by - py) > 12) continue; const r = _bkRack(T); if (r && _plD(px, py, Math.max(r.x - .9, Math.min(r.x + .9, px)), r.y) < 1.8) row('bike-rack:' + T.i, r.x, r.y, 'Take a bicycle', () => gardenBikeGo(px, py, Math.atan2((py - r.y) * .8, px - r.x) || 1.57)); }
   for (const [k, b] of _bk.left) if (_plD(px, py, b.x, b.y) < 1.3) row('bike-left:' + k, b.x, b.y, 'Take the bicycle', () => gardenBikeGo(b.x, b.y, b.h, k), 1.4);
-  if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) { const F = A.bk; if (!F || F.pal >= 0 || F.v > 1.2 || _plD(px, py, F.x, F.y) > 1.6) continue; row('bike-on:' + w, F.x, F.y, `Sit behind ${A.n || 'your friend'}`, () => _bkBehind(w), 2.4); } return out;
+  if (typeof _gll !== 'undefined') for (const [w, A] of _gll.actors) { const F = A.bk; if (!F || F.pal >= 0 || F.v > 1.2 || _plD(px, py, F.x, F.y) > 1.6) continue; row('bike-on:' + w, F.x, F.y, `Sit behind ${A.n || 'your friend'}`, () => _bkBehind(w), 12);   /* a friend who waits for you comes before the rack, the talk and the fireworks */
+    } return out;
 };
 playRows(_bkRows);
 function _bkBehind(w) { const A = _gll.actors.get(w); if (!A || !A.bk || _lp.r) return; _gw.path = []; _gw.then = null; _lp.r = { kind: 'bike', on: w, after: 1, from: { x: _gw.px, y: _gw.py }, to: { x: _gw.px, y: _gw.py }, s: 0, t: 0, T: 1, d: 0, h: 0, g0: 0, g1: 0, yaw: 0 }; A.bk.pal = vnSlot(); playTell('hop', [w + 1]); gardenSfx('hop'); _gwEnsureLoop(); }
