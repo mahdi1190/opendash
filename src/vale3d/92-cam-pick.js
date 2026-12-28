@@ -29,7 +29,7 @@ V.camPick = (c, h, dt, cut, base) => {
   if (off) { now = 0; at = 0; } else if (cut) { for (let i = 0; i < WAYS.length; i++) COST[i] = cost(c, h, base, i, c.x, c.z); at = 0; now = best(own && base > .44 ? 6 : 15); since = V.t; }
   else { if (at === 0) { ox = c.x + vx * .6; oz = c.z + vz * .6; } COST[at] = cost(c, h, base, at, ox, oz); if (++at >= WAYS.length) { at = 0; const b = best(own && base > .44 ? 6 : 15); if (b !== now && V.t - since > (tight ? .15 : .8) && V.t - (c.turned == null ? -9 : c.turned) > (tight ? .12 : .5) && COST[b] < COST[now] - .045) { now = b; since = V.t; } } }
   const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; vl = vf = 0; return; }
-  const w = tight && tl > c.lift ? 9 : 3.4, d = Math.min(.05, dt); vl += (w * w * (tl - c.lift) - 2 * w * vl) * d; c.lift += vl * d; vf += (w * w * (tf - (c.lens || 32)) - 2 * w * vf) * d; c.lens = (c.lens || 32) + vf * d; if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
+  const w = tight && tl > c.lift ? 9 : 2.8, d = Math.min(.05, dt); vl += (w * w * (tl - c.lift) - 2 * w * vl) * d; c.lift += vl * d; vf += (w * w * (tf - (c.lens || 32)) - 2 * w * vf) * d; c.lens = (c.lens || 32) + vf * d; if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
 };
 const best = (most) => { let b = 0; for (let i = 1; i < most; i++) if (COST[i] < COST[b]) b = i; return b; };
 V.camWays = { WAYS, COST, get now() { return now; } };
