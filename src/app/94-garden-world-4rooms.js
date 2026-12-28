@@ -305,7 +305,11 @@ function gardenRoomSpawnAt(sp) {
   const o = GRM_SPAWN_STEP[Math.abs(w) % GRM_SPAWN_STEP.length];
   return _grmClamp(sp.x + o[0], sp.y + o[1]);
 }
+/* Where you are in a room is told step by step, and a step can be lost: so every two seconds it is said again while somebody is here, and going out is said twice. */
+if (typeof document !== 'undefined') setInterval(() => { const M = _grm.me; if (_grm.on && M && !_grm.closing && !M.keyed) _grmSend(M.tx == null ? M.x : M.tx, M.ty == null ? M.y : M.ty); }, 2000);
+function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || typeof gardenLiveFx !== 'function') return; try { gardenLiveFx('hall', 'out', { i: id }); } catch (err) { /* only a message */ } }, 1500); }
 function _grmSend(x, y, e) {
+  if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id);
   try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))) }); } catch (err) { /* only a message */ }
 }
 

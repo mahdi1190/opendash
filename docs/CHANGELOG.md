@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.8] - 2026-12-28
+
+### Fixed
+- **Friends no longer freeze indoors.** Walking about in a room and talking at the same time was more than the game let itself say in a minute, and the rest was thrown away. There is room for twice as much now, where you stand is said again every two seconds, and leaving a room is said twice.
+
 ## [4.2.7] - 2026-12-28
 
 ### Fixed
