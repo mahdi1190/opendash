@@ -6,7 +6,7 @@
      V.solid.ready(x, z, r)                     is every thing within r sorted? (asking puts what is not first in the queue)
      V.solid.top(x, z, y1, y0)                  the highest upper side between y1 and y0 there: { h, ny, it } or null
    it: the row of V.world.items, or for the rest { key, kind }: kind 'house' (lot: the city's own row), 'tree' (site), 'rock', 'street' (54-street-0pool.js), 'mark' (a landmark, 53-mark-1stand.js) or 'over' (a bridge, a gallery).
-   Left out, as for feet (topless, 84-tops.js): light, water, mist, leaves, whatever turns, whatever gives way.
+   Left out, as for feet (topless, 84-tops.js): light, water, mist, leaves, whatever turns like a wheel, whatever gives way.
    ============================================================ */
 {
 const SOL = V.solid = { made: 0, bytes: 0, busy: 0, /* anything else that stands still for good: 'name:which' -> its node */ extra: new Map() }, CS = 8, LEAF = 5, ROOM = 56e6, trees9 = new WeakMap(), kept = new Set(), stk = new Int32Array(96), IDM = new THREE.Matrix4();
@@ -32,7 +32,7 @@ const _b9 = new THREE.Box3(), _m9 = new THREE.Matrix4(), noTop = (m) => !m || m.
 /** One copy: g its shape (or a maker of it), m where it stands. live: a node that may move. */
 const copy = (it, g, m, live) => { if (!g.boundingBox) g.computeBoundingBox(); const b = _b9.copy(g.boundingBox).applyMatrix4(m); return { it, g, plain: m === IDM, m: m === IDM ? IDM : m.clone(), inv: m === IDM ? IDM : m.clone().invert(), live: live || null, x0: b.min.x, y0: b.min.y, z0: b.min.z, x1: b.max.x, y1: b.max.y, z1: b.max.z, mark: 0 }; };
 function ofNode(it, node, parts, out) {
-  const spin = parts && parts.some(p => p.spin && p.node) ? new Set(parts.filter(p => p.spin).map(p => p.node)) : null, walk = (o) => { if (spin && spin.has(o) || o.userData.noTop) return; if (o.isMesh && o.geometry && o.visible && o.geometry.getAttribute('position') && !o.isBatchedMesh) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!noTop(m)) { if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, _m9); out.push(copy(it, o.geometry, _m9.premultiply(o.matrixWorld))); } else out.push(copy(it, o.geometry, o.matrixWorld)); } } for (const c of o.children) walk(c); };
+  const spin = parts && parts.some(p => p.spin && p.node) ? new Map(parts.filter(p => p.spin).map(p => [p.node, p.spin])) : null, walk = (o, held) => { const w = !held && spin && spin.get(o); if (w && (w[0] || w[2] || !w[1]) || o.userData.noTop) return; if (w) { const ry = o.rotation.y; o.rotation.y = 0; o.updateWorldMatrix(false, true); walk(o, true); o.rotation.y = ry; o.updateWorldMatrix(false, true); return; }   /* (what turns upright on its own foot, a maypole or an orrery, is as solid as a post: in one pose, whatever its angle) */ if (o.isMesh && o.geometry && o.visible && o.geometry.getAttribute('position') && !o.isBatchedMesh) { const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!noTop(m)) { if (o.isInstancedMesh) for (let k = 0; k < o.count; k++) { o.getMatrixAt(k, _m9); out.push(copy(it, o.geometry, _m9.premultiply(o.matrixWorld))); } else out.push(copy(it, o.geometry, o.matrixWorld)); } } for (const c of o.children) walk(c); };
   node.updateWorldMatrix(true, true); walk(node); return out;
 }
 const solidRow = (it) => it.node && it.box && !it.flat && !/^(sea|plant)$/.test(it.kind) && !it.key.startsWith('cross:') && it.box.max.y - it.box.min.y >= .28 && !V.soft(it) && it.sig !== 'far';
