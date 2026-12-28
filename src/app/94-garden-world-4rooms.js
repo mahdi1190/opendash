@@ -547,10 +547,15 @@ function gardenRoomItems(id, items) {
 
 /* ---------- other people ---------- */
 function _grmShow(A, inside) { try { if (A.root) A.root.style.visibility = inside ? 'hidden' : ''; } catch (e) { /* only a look */ } }
+/** They are not in a room any more, whichever it was. */
+function _grmGone(A) { A.rm = ''; _grmChipCheck(); _grmShow(A, false); const Q = _grm.m.get(A.w); if (Q) { Q.g.remove(); if (Q.fxr) Q.fxr.remove(); _grm.m.delete(A.w); } }
+/** They walk about outside, and nothing has come from their room for a while (indoors it is said every two seconds): their going out was lost. Else they would stay unseen out here. */
+function gardenRoomWalksOutside(A) { if (A && A.rm && performance.now() - (A.rmAt || 0) > 5000) _grmGone(A); }
 function gardenRoomHear(A, ev) {
   if (!A || A.me || !ev) return;
+  A.rmAt = performance.now(); if (ev.e === 'out' && (!ev.i || !A.rm || A.rm === ev.i)) { _grmGone(A); return; }   // (whether this page knows the room or not; a late word about the room before does not count)
   const e = String(ev.e || ''), R = (_grm.on && _grm.R && _grm.R.id === ev.i ? _grm.R : null) || GRM_ROOMS.find(r => r.id === ev.i) || (typeof gardenHouseRoomRow === 'function' ? gardenHouseRoomRow(ev.i) : null) || (typeof gardenP1RoomRow === 'function' ? gardenP1RoomRow(ev.i) : null) || (typeof gardenRoomRowExtra === 'function' ? gardenRoomRowExtra(ev.i) : null); if (!R) return;   // (Phase 4: or an isle's scene, 94-garden-zz-9sea-5isles.js)   // (or a room of a house: 94-garden-house-2room.js)
-  if (e === 'out') { A.rm = ''; _grmChipCheck(); _grmShow(A, false); const Q = _grm.m.get(A.w); if (Q && _grm.R === R) { Q.g.remove(); if (Q.fxr) Q.fxr.remove(); _grm.m.delete(A.w); } return; }
+  if (e === 'out') return;
   if (e === 'hold') { if (_grm.on && _grm.R === R && typeof gardenHouseHold === 'function') gardenHouseHold(A, R, ev); return; }   // (what someone carries in a house: 94-garden-house-6share.js)
   if ((e !== 'in' && e !== 'at') || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
   _grmShow(A, true); A.rm = R.id; _grmChipCheck();

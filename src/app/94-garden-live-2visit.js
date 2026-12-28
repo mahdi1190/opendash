@@ -490,6 +490,7 @@ function _glvEvent(ev) {
     }
     case 'go': {
       const A = _gll.actors.get(ev.w); if (!A) return;   // (you are not one of them: your own feet are the world's)
+      if (typeof gardenRoomWalksOutside === 'function') gardenRoomWalksOutside(A);
       if (gardenFloorHear(A, ev)) return;   // (a step on a tram, a deck, a basket: in its own measures)
       if (_gllHeldNudge(A, ev)) return;
       _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
