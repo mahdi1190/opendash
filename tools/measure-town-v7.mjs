@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+/* What the towns really fill, measured from the models as the game stands them up (tools/world-stand.mjs), for the map maker: tools/island-v7/town-drawn.json
+     drawn  what stands between the shin and the head: walls, parapets, railings, pillars (not steps, or what one gets up to by steps)        house  the inside of every house, by its own outline
+   Both are bits on the land's own grid (Grid(L0, LS, HN) of land.mjs), deflated. Towns, walls and bridges do not move when the map is made again, so it is measured
+   only after the plan of a town, a house's maker or a landmark has changed:
+     node tools/world-check.mjs --rule joins (puts the world together), node tools/measure-town-v7.mjs, then the map (make-island-v7, make-map7-extras, make-feet-v7) */
+import { writeFileSync } from 'node:fs'; import { join } from 'node:path'; import { deflateRawSync } from 'node:zlib';
+import { World } from './world-check.mjs'; import { ROOT, TMP, stamp } from './world-stand.mjs'; import { Grid } from './island-v7/raster.mjs'; import { L0, LS, HN } from './island-v7/land.mjs';
+const W = new World(join(TMP, 'world-' + stamp())), G = new Grid(L0, LS, HN), ZS = .8, drawn = G.make(Uint8Array), tall = G.make(Uint32Array), house = G.make(Uint8Array); let n = 0;
+for (const p of W.pieces) {
+  if (p.soft || p.cat === 'wall' || p.floor === 1 || !(p.src === 'lot' || p.src === 'stand' || p.src === 'prop' && /^cross:/.test(p.key))) continue; n++; const P = p.soup.P;
+  for (let o = p.n0 * 9; o < p.n1 * 9; o += 9) {
+    const x0 = Math.min(P[o], P[o + 3], P[o + 6]), x1 = Math.max(P[o], P[o + 3], P[o + 6]), z0 = Math.min(P[o + 2], P[o + 5], P[o + 8]), z1 = Math.max(P[o + 2], P[o + 5], P[o + 8]), lo = Math.min(P[o + 1], P[o + 4], P[o + 7]), hi = Math.max(P[o + 1], P[o + 4], P[o + 7]), s0 = W.stand((x0 + x1) / 2, (z0 + z1) / 2);
+    if (hi < s0 - 2 || lo > s0 + 3) continue; const m = Math.min(400, Math.max(1, Math.ceil(Math.max(x1 - x0, z1 - z0, hi - lo) / .09)));
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= m - i; j++) { const u = i / m, v = j / m, w = 1 - u - v, x = P[o] * w + P[o + 3] * u + P[o + 6] * v, y = P[o + 1] * w + P[o + 4] * u + P[o + 7] * v, z = P[o + 2] * w + P[o + 5] * u + P[o + 8] * v, s = W.stand(x, z); const q = Math.round((y - s) * 10); if (q > 0 && q < 32) tall[G.idx(x, z / ZS)] |= 2 ** q; }
+  }
+  if (p.src === 'lot' && p.o && p.o.Q) G.poly(house, p.o.Q.map(([x, z]) => [x, z / ZS]), 1);
+}
+/* tall: what is drawn over the ground of each square, a bit for every tenth of a unit. Feet begin on free ground and go up a third of a unit at a time, wherever there is room for shin to head */
+const free = (b, l) => { for (let q = l + 4; q <= l + 13 && q < 32; q++) if (b >>> q & 1) return false; return true; }, was = G.make(Uint32Array), Q = [];
+for (let k = 0; k < tall.length; k++) if (tall[k] && !free(tall[k], 0)) drawn[k] = 1;
+for (let k = HN + 1; k < tall.length - HN - 1; k++) if (!drawn[k] && [1, -1, HN, -HN].some(d => drawn[k + d])) { was[k] |= 1; Q.push([k, 0]); }
+while (Q.length) { const [k, l] = Q.pop(); for (const d of [1, -1, HN, -HN]) { const q = k + d, b = tall[q]; if (q < HN || q >= tall.length - HN || !b) continue; for (let m = Math.max(1, l - 3); m <= Math.min(30, l + 3); m++) if ((b >>> m & 1) && !(b >>> (m + 1) & 1) && !(was[q] >>> m & 1) && free(b, m)) { was[q] |= 2 ** m; drawn[q] = 0; Q.push([q, m]); } } }
+const bits = A => { const b = Buffer.alloc(A.length >> 3); let c = 0; for (let k = 0; k < A.length; k++) if (A[k]) { b[k >> 3] |= 1 << (k & 7); c++; } return [deflateRawSync(b, { level: 9 }).toString('base64'), c]; }, [d, a] = bits(drawn), [h, b] = bits(house);
+writeFileSync(join(ROOT, 'tools/island-v7/town-drawn.json'), JSON.stringify({ n: HN, l0: L0, size: LS, drawn: d, house: h }) + '\n'); console.log(`${n} pieces: ${a} squares drawn, ${b} inside houses, ${((d.length + h.length) / 1024).toFixed(0)} KB`);
