@@ -11,7 +11,7 @@
     ring(k, 0, 1.12, .010, DARK, n); ring(k, 1.12, 1.30, .014, PALE, n); if (l > 1) return; k.turn([[1.29, -.06], [1.44, -.06], [1.37, .013], [1.29, .013]], WARM, { seg: n, ...ST }); ring(k, .60, .66, .013, GREY, n);
     for (let i = 0; i < 4; i++) kite(k, .84, .15, .017, [GREY, WARM], i * HP + HP / 2); for (let i = 0; i < 4; i++) kite(k, 1.08, .19, .024, [PALE, WARM], i * HP);
     k.turn([[0, .02], [.09, .02], [.085, .034], [0, .038]], BR, { seg: l ? 8 : 16, surf: 'brass' }); if (l) return;
-    for (const [c, a] of [['N', 0], ['W', 1], ['S', 2], ['E', 3]]) k.group({ ry: a * HP }, () => k.words(c, .13, '#4a3f33', { y: .0155, z: -1.21, rx: -HP })); for (let i = 0; i < 16; i++) if (i % 4) k.cyl(.016, .016, .006, BR, { x: Math.sin(i * HP / 4) * 1.21, z: Math.cos(i * HP / 4) * 1.21, y: .012, seg: 6, surf: 'brass' });
+    for (const [c, a] of [['N', 0], ['W', 1], ['S', 2], ['E', 3]]) k.group({ ry: a * HP }, () => MK.letters(k, c, .13, '#4a3f33', { y: .0155, z: -1.21, rx: -HP })); for (let i = 0; i < 16; i++) if (i % 4) k.cyl(.016, .016, .006, BR, { x: Math.sin(i * HP / 4) * 1.21, z: Math.cos(i * HP / 4) * 1.21, y: .012, seg: 6, surf: 'brass' });
     });
   }] });
   /** Where a rose belongs, from the plan C: [{ id, x, y, h }]. */
