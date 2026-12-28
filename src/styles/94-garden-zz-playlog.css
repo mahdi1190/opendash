@@ -1,0 +1,6 @@
+/* F8: what is wrong here (src/app/94-garden-zz-9z-playlog.js) */
+.plog-note { position: absolute; left: 50%; bottom: 96px; z-index: 60; transform: translateX(-50%); display: grid; gap: 8px; width: min(420px, calc(100% - 32px)); margin: 0; padding: 14px 16px; border: 1px solid var(--gx-line); border-radius: var(--gx-r); background: var(--gx-panel); color: var(--gx-ink); box-shadow: 0 6px 18px rgba(20, 24, 16, .25); }
+.plog-note label { font-weight: 700; }
+.plog-note input { width: 100%; box-sizing: border-box; padding: 9px 11px; border: 1px solid var(--gx-line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+.plog-note p { margin: 0; font-size: 13px; }
+.plog-note a { color: inherit; text-decoration: underline; }
