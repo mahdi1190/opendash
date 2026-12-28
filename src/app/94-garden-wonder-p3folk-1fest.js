@@ -86,13 +86,22 @@ function* _p3fGen(m, kinds) {
     const left = kinds.filter(k => !(k === 'feast' || k === 'fire' ? _p3f.at[k] : i)); if (!left.length) break;
     yield* _p3fGenOn(m, left, L[i]);
   }
+  if (!kinds.some(k => (k === 'feast' || k === 'fire') && !_p3f.at[k])) return; const t0 = performance.now(); while (typeof playTowns === 'function' && window.Vale3D && !playTowns().length && performance.now() - t0 < 20000) yield;   // (the towns are worked out in the first seconds)
+  const st = GARDEN_WORLD.start || { x: L[0].cx, y: L[0].cy }, T = typeof playTowns === 'function' ? playTowns().slice().sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y)) : [], own = typeof _vk !== 'undefined' && _vk.plan ? _vk.plan.pieces : [];
+  for (const t of T.slice(0, 5)) {
+    const need = kinds.filter(k => (k === 'feast' || k === 'fire') && !_p3f.at[k]); if (!need.length) break; if (!_vkOpen(t.x, t.y, m)) continue;
+    const P = { id: 'town-' + t.i, x: t.x, y: t.y, cx: t.x, cy: t.y, half: 1, route: '', ring: Array.from({ length: 16 }, (_, k) => ({ x: t.x + Math.cos(k * Math.PI / 8) * 14, y: t.y + Math.sin(k * Math.PI / 8) * 16 })) }, ctx = _vkCtx(m, P); yield;
+    if (need.includes('feast')) { const q = yield* _p3fPatch(P, ctx, 2.7, 1.7, 1.3, own); if (q) _p3f.at.feast = { x: q.x, y: q.y, w: 3.5 }; }
+    if (need.includes('fire')) { const q = yield* _p3fPatch(P, ctx, 1.8, 1.8, 1.8, own); if (q) _p3f.at.fire = { x: q.x, y: q.y, own: 1 }; }
+  }
 }
-/** No room where one would like it best (a town's square is all paving, doors and lanes): the nearest open patch round the square, wide enough to walk round, dry, off the lanes and rails and away from doors. */
+/** No room where one would like it best (a town's square is all paving, doors and lanes): the nearest open patch round the middle of a town, level, wide enough to walk round, dry, off the lanes and rails and away from doors. */
 function* _p3fPatch(P, ctx, hw, up, down, own) {
-  const near = own.filter(q => q && Number.isFinite(q.x)), test = (x, y) => {
+  const V = window.Vale3D, near = own.filter(q => q && Number.isFinite(q.x)), test = (x, y) => {
     if (typeof playRoom === 'function' && playRoom(x, y) < Math.min(hw, up + 0.6)) return false;   // (tram stops, stalls, a stage)
     if (ctx.doors.some(d => Math.hypot(d.x - x, d.y - y) < hw + 1.6) || near.some(q => Math.abs(q.x - x) < hw + 2.4 && Math.abs(q.y - y) < up + down + 1)) return false;
     if (ctx.routes.some(r => { if (r.ring) return false; const S = r.segs; for (let i = 0; i < S.length; i += 4) if (_vkSegD(x, y, S[i], S[i + 1], S[i + 2], S[i + 3]) < r.half + Math.min(hw, up) * 0.8) return true; return false; })) return false;
+    if (V && V.height) { let lo = 1e9, hi = -1e9; for (let u = -hw - 0.8; u <= hw + 0.81; u += (hw + 0.8) / 3) for (let v = -up - 0.6; v <= down + 0.61; v += (up + down + 1.2) / 4) { const h = V.height(x + u, y + v); lo = Math.min(lo, h); hi = Math.max(hi, h); } if (hi - lo > 0.3) return false; }   // (nobody sets a table on a hillside)
     for (let u = -hw; u <= hw + 0.01; u += hw / 6) for (let v = -up; v <= down + 0.01; v += (up + down) / 7) if (!_gwFree(x + u, y + v) || _p3fWet(x + u, y + v) || typeof _plRails === 'function' && (_plRails(x + u, y + v) <= 0 || _plyMark(x + u, y + v) <= 0.3)) return false;
     return true;
   };
@@ -114,7 +123,6 @@ function* _p3fGenOn(m, kinds, P) {
       C.sort((a, b) => ((b.on && b.d > 2.4) - (a.on && a.d > 2.4)) || a.d - b.d);
       let n = 0, why = new Map();
       for (const { c } of C) { if (++n % 10 === 0) yield; const w = _vkFits('longtable', c.x, c.y, ctx, own); if (!w) { _p3f.at.feast = { x: Math.round(c.x * 20) / 20, y: Math.round(c.y * 20) / 20, w: 3.5 }; break; } why.set(w, (why.get(w) || 0) + 1); }
-      if (!_p3f.at.feast) { const q = yield* _p3fPatch(P, ctx, 2.7, 1.7, 1.3, own); if (q) _p3f.at.feast = { x: q.x, y: q.y, w: 3.5 }; }
       if (!_p3f.at.feast) _p3f.why.feast = [...why.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' x' + v).join(', ');
     }
   }
@@ -134,7 +142,6 @@ function* _p3fGenOn(m, kinds, P) {
         if (ctx.routes.some(r => { const S = r.segs; for (let i = 0; i < S.length; i += 4) if (_vkSegD(c.x, c.y, S[i], S[i + 1], S[i + 2], S[i + 3]) < r.half + 2) return true; return false; })) continue;
         if (!_vkFits('midfire', c.x, c.y, ctx, own)) { _p3f.at.fire = { x: Math.round(c.x * 20) / 20, y: Math.round(c.y * 20) / 20, own: 1 }; break; }
       }
-      if (!_p3f.at.fire) { const q = yield* _p3fPatch(P, ctx, 1.8, 1.8, 1.8, own.concat(_p3f.at.feast ? [_p3f.at.feast] : [])); if (q) _p3f.at.fire = { x: q.x, y: q.y, own: 1 }; }
       if (!_p3f.at.fire) _p3f.why.fire = 'no open grass at the plaza’s edge with room';
     }
   }
