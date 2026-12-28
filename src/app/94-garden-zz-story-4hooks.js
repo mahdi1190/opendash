@@ -114,9 +114,17 @@ wdMod({
   end() { if (_usp.R) _usRunClose(); usCardClose(); if (typeof usWallClose === 'function') usWallClose(); if (typeof _usStandEnd === 'function') _usStandEnd(); },
 });
 function _usOpenElse() { if (typeof _gtm !== 'undefined' && _gtm.open) return true; /* (the town map is read in peace) */ try { return !!(document.querySelector('.modal[role="dialog"], .gd-pop.is-open') || typeof _gdp !== 'undefined' && _gdp.pop || _gwFishBusy()); } catch (e) { return false; } }
+/** Is anybody here in the middle of something a scene must not break: up on a roof, in the air, on a ride, in the water, in photo mode, or running the roofs? Then it waits. */
+function _usAfoot() {
+  try {
+    if (_tops.on || _lp.r || _rrn.run || gardenRiding() || gardenLensOn() || _gsea.me || _ght.swim) return true;
+    for (const A of _gll.actors.values()) if (A.top || A.leap6 || A.bk || A.bkOn != null) return true;
+  } catch (e) { /* a part that is not loaded has nobody on it */ }
+  return false;
+}
 /** Someone has something to say: one plain line, once a day. */
 function _usWantWord(m) {
-  if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse()) usScenePlay('boat', { now: 1 }); return; }
+  if (usSceneBusy() || _usp.card || _wd.talk || _wd.t < 40) return; const s = _usReadyMemo()[0]; if (!s || s.id === 'boat') { if (s && usMine('boat') === undefined && !_usOpenElse() && !_usAfoot()) usScenePlay('boat', { now: 1 }); return; }
   const k = s.id + m.today; if (usMine('want') === k) return; usMineSet('want', k); const w = s.ask || s.who[0]; gardenToast(w ? `${_usName(w)} would like a word, when you have a minute.` : 'There is something to see, now that the water has gone down.', { icon: 'message-circle', timeout: 9000 });
 }
 /* ---------- the nights: about one in three, never two running. Everything has a maker and a reason. ---------- */

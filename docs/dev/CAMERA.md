@@ -55,3 +55,5 @@ Yaw, pitch and zoom are remembered.
 - Roofs: `V.footing(x, y)` (cells) also knows city roofs `{h, roof: steepness, gx, gz}` and awnings `{h, awn}`. `V.climbWays(x, z, r)` drainpipes, `V.roofsAbout(x, z, r)` houses, `V.roofSpot(q, k)` a place on a ridge. New leap kind `shin` (down a pipe). If the builder's numbers for chimneys, dormers or pipes change (52-city-3house.js roofs()), change plan() in 84b-roofs.js with them.
 - Roof runs: `V.roofRuns(x, z, r)`, `gl:fx roof go|end` {i, n tenths}.
 - The lens leans ahead when you run, comes closer in lanes and wider in squares (91-cam.js `ahead`, `roomAt`): by itself, only at zooms 5 to 24.
+
+- **On the roofs** the house under your feet, the ones you run on to in the next second, the one you leap to and the shop whose awning bears you never open (`underfoot()` in 92-cam-open.js). `V.camWhole(id, sec)` keeps any house whole; `V.camGentle(sec)` makes a turn the game does by itself start slowly.

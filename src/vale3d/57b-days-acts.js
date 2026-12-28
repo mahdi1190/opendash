@@ -67,7 +67,7 @@ const made = (a, key, fn) => { const m = a._bits || (a._bits = {}); return m[key
 /** In the hand while it is wanted, then back to whatever was theirs. */
 function carry(a, id) {
   if ((a._car || '') === (id || '')) return; if (!a.hold) return; if (a._car == null || a._car === '') a._was = a.held && a.held.R || null; a._car = id || '';
-  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); } catch (e) { m = a._was; } } a.hold('R', m || null);
+  let m = a._was; if (id) { try { m = made(a, 'h' + id, () => HELD[id] ? act(id, HELD[id]) : V.tool(TOOL[id] || id)); } catch (e) { m = a._was; } } a.hold('R', m && m.isObject3D ? m : null);
 }
 function wear(a, id) { if ((a._hat || '') === (id || '') || a.building) return; if (a._hatM) a._hatM.removeFromParent(); a._hat = id || ''; a._hatM = null; if (id && WORN[id] && a.J && a.J.head) { const m = a._hatM = made(a, 'w' + id, () => act('w-' + id, WORN[id])); m.position.set(0, crownAt(a), 0); m.rotation.set(-.05, 0, .06); a.J.head.add(m); } }
 const HOLDS = { heave: 'stone', stack: 'log', net: 'net', toast: 'stick', toastsit: 'stick', hatup: 'hatup', reedup: 'reed', brolly: 'brolly', umbrella: 'brolly', eatsit: 'bun', drinksit: 'mug' }, SITS = { sit: 1, idle: 1, talk: 1, tell: 1, toast: 1 };

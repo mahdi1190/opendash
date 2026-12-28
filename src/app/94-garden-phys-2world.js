@@ -155,7 +155,7 @@ function gardenPhysSoft() { return gardenPhysOn(); }
 /** Everybody whose body you can walk into, on your floor. */
 function _gpxBodies(fn) {
   const s = gardenLayer(); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A && !A.me && !A.rm && !A.away && Number.isFinite(A.x) && gardenLayerOf(A) === s && !A.swimming && !A.hLv) fn(A.x, A.y * .8);
-  if (!s && typeof _ctl !== 'undefined' && _ctl.shown) for (const q of _ctl.shown.values()) if (!q.up && Math.abs(q.x - _gw.px) < 1 && Math.abs(q.y - _gw.py) < 1) fn(q.x, q.y * .8, q.seat ? .66 : 0);   // (the city's own people, where they are drawn)
+  if (!s && typeof _ctl !== 'undefined' && _ctl.shown) for (const [id, q] of _ctl.shown) if (id !== _ctl.mine && !q.up && Math.abs(q.x - _gw.px) < 1 && Math.abs(q.y - _gw.py) < 1) fn(q.x, q.y * .8, q.seat ? .66 : 0);   // (the city's own people, where they are drawn)
   if (!s) { const L = typeof _vfr !== 'undefined' && _vfr.on ? _vfr.list : typeof _vfg !== 'undefined' && _vfg.V.size ? _vfg.V.values() : null; if (L) for (const V of L) if (V.S && !V.inside && V.x != null) fn(V.x, V.y * .8); }
 }
 function gardenPhysWalk(dx, dy, dt) {
