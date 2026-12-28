@@ -1,5 +1,5 @@
 /* ============================================================
-   CROSSING FLOWERS BY HAND, WITH E (team GROW, Fleetwater 4.0). The rules are the bees' (94-garden-grow-1cross.js); this is the way to them on foot:
+   CROSSING FLOWERS BY HAND (team GROW, Fleetwater 4.0). The rules are the bees' (94-garden-grow-1cross.js); this is the way to them on foot:
      with empty hands and a pollen brush, before a flower in bloom that has another of its kind near enough: take pollen, then brush it on that other one.
      A cutting of a colour you bred lies in the seed pouch with the seeds, first of all, and goes into the ground as they do.
      gardenCrossRows(px, py)   the prompt        _gfmCut(id)   { id, p, h, def, name } for 'cut:<plant>-<hue>', else null

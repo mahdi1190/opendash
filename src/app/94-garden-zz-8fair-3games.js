@@ -128,7 +128,7 @@ function _gfgRideOn(i, spot) {
   if (n === 1) { try { gpPay('fair-ride', { xp: 1 }); } catch (e) { /* fine */ } }
   // with a friend on the next horse: the ride ribbon, once
   if (typeof _gll !== 'undefined' && _gll.actors && [..._gfg.horses.values()].some(v => v !== 'me')) _gfgPrizeOnce('fair.ride-ribbon', FAIR_MEDALS.ride, 'The first ride with a friend');
-  _gfgStrip({ game: 'carousel', title: 'The carousel', how: 'Round three times. Press E or Escape to get off.', noMeter: true });
+  _gfgStrip({ game: 'carousel', title: 'The carousel', how: 'Round three times. Click or press Escape to get off.', noMeter: true });
 }
 function _gfgRideOff(quiet) {
   const R = _gfg.riding; if (!R) return;

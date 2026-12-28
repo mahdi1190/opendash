@@ -33,14 +33,14 @@
 .p1-give-b { position: relative; }
 .p1-give-b svg { max-width: 32px; max-height: 32px; }
 .p1-give-n { position: absolute; right: 1px; bottom: 0; font-size: 10px; line-height: 1; padding: 1px 3px; border-radius: 6px; background: #6a4a2e; color: #fff6e0; }
-.p1-give-b.is-on { background: #fff0c8; border-color: #8a6a44; box-shadow: 0 0 0 2px #e8c060 inset; }
+.p1-give-b.is-on { background: var(--gu-leaf-soft); border-color: var(--gu-leaf); }
 
 /* the writing desk: who, the card, the gaps, the tiles, a find tucked in */
 .p1-desk .modal-b { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .p1-desk .modal-b > * { flex-shrink: 0; }   /* (each part keeps its own height and the desk scrolls: three rows of tiles ran over the tuck row) */
 .p1-desk-h { font-size: 12.5px; font-weight: 600; color: var(--text-2, #5a4a3a); margin-top: 4px; }
 .p1-desk-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.p1-desk-who.is-on, .p1-desk-tucks .btn.is-on { background: #fff0c8; border-color: #8a6a44; }
+.modal.gd-popup :is(.p1-desk-who, .p1-desk-tucks .btn).is-on { background: var(--gu-leaf-soft); border-color: var(--gu-leaf); }
 .p1-desk-who.is-friend { font-style: italic; }
 .p1-desk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 560px) { .p1-desk-cards { grid-template-columns: minmax(0, 1fr); } }

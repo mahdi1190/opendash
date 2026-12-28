@@ -1,6 +1,6 @@
 /* ============================================================
    THE QUIET SPOON: cook and serve, one to four of you at once, on your own feet. Guests sit down and think of something; you fetch, fry, pour, carry, clear away.
-   Everybody walks as they always do; E does the sensible thing at whatever you stand by. The host keeps the room; clocks run on every page by themselves.
+   Everybody walks as they always do; a click does the sensible thing at whatever you stand by. The host keeps the room; clocks run on every page by themselves.
      VCF.at      the places: { k: kind, x, z (where you stand) }, then the eight chairs (8 + n)
      things      1 tea 2 coffee 3 cake 4 batter 5 raw eggs 6 pancakes 7 fried eggs 8 burnt 9 dirty plate
    R.st: { T (s, how long it lasts), t, h: per seat [right, left], m: { machine: [thing, s] }, g: per chair { f (villager, -1 none), a, b (what they want; minus = has it), t (s in this mood), p: 0 nobody 1 waiting 2 eating 3 offended 4 a dirty plate },
@@ -15,7 +15,7 @@ const VCF = Object.freeze({
 const vcfChair = (n) => { const T = VCF.tables[n >> 1], s = n % 2 ? 1 : -1; return { x: T[0] + s * VCF.side, z: T[1], s }; };
 /** Where a hand may reach: the nearest place that would do something for me, or the nearest of all. -> index or -1 */
 function vcfNear(R, me, x, z) { let b = -1, bd = 9; const S = R.st; for (let i = 0; i < 16; i++) { const q = i < 8 ? VCF.at[i] : vcfChair(i - 8), d = Math.hypot(q.x - x, (q.z - z) * (i < 8 ? .9 : 1)); if (d > (i < 8 ? 1.0 : 1.15)) continue; const w = d - (vcfWhat(S, me, i) ? .7 : 0); if (w < bd) { bd = w; b = i; } } return b; }
-/** What E does there for this pair of hands: [verb, words, hand] or null. */
+/** What a click does there for this pair of hands: [verb, words, hand] or null. */
 function vcfWhat(S, me, i) {
   const h = S.h[me]; if (!h) return null; const free = h[0] ? h[1] ? -1 : 1 : 0; if (i >= 8) { const g = S.g[i - 8]; if (g.p === 4) return free >= 0 ? ['clear', 'Clear the plate', free] : null; if (g.p !== 1) return null; for (const s of [0, 1]) if (h[s] && (g.a === h[s] || g.b === h[s])) return ['serve', 'Serve ' + VCF.name[h[s]], s]; return null; }
   const A = VCF.at[i], M = S.m[i]; if (A.k === 'tea' || A.k === 'coffee') { const it = A.k === 'tea' ? 1 : 2; if (!M[0]) return ['brew', A.k === 'tea' ? 'Put the kettle on' : 'Pull a coffee', 0]; return M[1] >= VCF.brew[A.k] && free >= 0 ? ['take', 'Take the ' + VCF.name[it], free] : null; }
@@ -48,7 +48,7 @@ vnAdd('cafe', {
   },
   /* every page: a guest's clocks run between the host's words */ frame(R, me, dt) { if (R.guest && R.ph === 'play' && R.st) _vcfClock(R.st, dt); if (R.ph === 'play' && typeof _grm !== 'undefined' && _grm.on) { const q = vnAt(VENUE_HALLS.cafe, _grm.me.x, _grm.me.y); R.near = me < 0 ? -1 : vcfNear(R, me, q.x, q.z); } },
   stars: vcfStars, note: (R) => R.st.till,
-  hud(R, me) { const S = R.st, left = Math.max(0, Math.ceil(S.T - S.t)), w = R.near >= 0 ? vcfWhat(S, me, R.near) : null, m = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); return { say: `${m}   Till ${S.till}${S.run > 3 ? '   ' + S.run + ' in a row' : ''}`, keys: w ? [['E', w[1]]] : [['WASD', 'walk'], ['E', 'at the counter, at the tables']] }; },
+  hud(R, me) { const S = R.st, left = Math.max(0, Math.ceil(S.T - S.t)), w = R.near >= 0 ? vcfWhat(S, me, R.near) : null, m = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'); return { say: `${m}   Till ${S.till}${S.run > 3 ? '   ' + S.run + ' in a row' : ''}`, keys: w ? [['Click', w[1]]] : [['WASD', 'walk'], ['Click', 'the counter, the tables']] }; },
   chip: (R, n) => R.st && R.st.sv[n] ? String(R.st.sv[n]) : '',
   over(R) { const S = R.st || {}, n = vcfStars(R); return ['The cat could have done better. The cat says so.', 'Fed, more or less.', 'A good service.', 'They are talking of nothing else.'][n] + ` ${S.till} in the till.`; },
   key(R, me, k, down, rep) { if (k !== 'e' && k !== 'Space' && k !== 'Enter') return false; if (down && !rep && R.near >= 0) { const w = vcfWhat(R.st, me, R.near); if (w) { vnAct(R.i, 'use', [R.near]); if (R.guest) _vcfHeard(R, w[0], R.near); R.did = _vnNow(); } else gardenSfx('vnscuff', { k: .4 }); } return true; },
@@ -70,4 +70,4 @@ _gsSfx.vntill = (c, o, t) => { _gsBell(c, o, t, 1568, .07, .7, 0); _gsHiss(c, o,
 _gsSfx.vnbell = (c, o, t) => { _gsBell(c, o, t, 2093, .035, .6, 0); _gsBell(c, o, t + .13, 1760, .03, .7, 0); };
 _gsSfx.vnhuff = (c, o, t) => { _gsHiss(c, o, t, { type: 'lowpass', f: 700, q: .8, a: .05, d: .3, peak: .1 }); _gsTone(c, o, t + .3, { type: 'triangle', f: 196, f2: 147, a: .01, d: .3, peak: .1, lp: 900 }); };
 vnHall('cafe', { name: 'The Quiet Spoon', w: 13, walk: { x0: -6.0, x1: 6.0, z0: -6.05, z1: -.35 }, tables: [[3.5, -1.3]], regulars: ['perpetua', 'avens', 'hollin', 'quince'], units: [{ n: 1, g: 'cafe', x: -.0, z: -5.6, tip: 'Tie on an apron' }],
-  blocks: VCF.tables.map(([x, z]) => [x, z, .95, .5]), say: 'The Quiet Spoon. It has never been quiet, and the spoon is missing.', how: 'Go to the counter and press E.' });
+  blocks: VCF.tables.map(([x, z]) => [x, z, .95, .5]), say: 'The Quiet Spoon. It has never been quiet, and the spoon is missing.', how: 'Go to the counter and click it.' });

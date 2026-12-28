@@ -1,9 +1,9 @@
 /* ============================================================
    THE FIRST DAY, TOGETHER (team SYNC-SCENE, Fleetwater 4.1; docs/dev/GARDEN_TOGETHER.md section 31). The goose of the first day (94-garden-grow-g2first.js)
    leads whoever owns the garden; a friend who is there sees the same goose in the same place, the same line at the top with the same dots, and what they
-   do counts: soil they turn, seeds they sow and people they greet are the garden's, and E at the goose is pressed for you both.
+   do counts: soil they turn, seeds they sow and people they greet are the garden's, and a click on the goose counts for you both.
    Told by the garden's page four times a second while she is out: {o:'bird', n: the step (98: she is out and no step is on, as before the first question is answered, or on any later day; 99: gone), x, y, d: she carries the parcel, t: [dots, where to x, y, turn]};
-   back comes {o:'bird', n: the step} when the friend presses E at her. Saved: nothing here.
+   back comes {o:'bird', n: the step} when the friend clicks her. Saved: nothing here.
    ============================================================ */
 const _tahb = { n: 99, G: null, at: 0, T: null, sent: 99, told: 0, off: false };
 /** (the garden's page) How she stands now, told to friends; nothing at all when there is no first day. */

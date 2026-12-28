@@ -15,7 +15,7 @@
      gardenB2ActRows(px, py, rows) the chest's E prompt, for any thing of a storing kind in reach (94-garden-zz-7act-1core.js gartActNearby)
      gardenB2DecorBubble(d, m, items)   "Open your storage" on a chest's bubble (94-garden-world-2hud.js gardenDecorBubble)
    ============================================================ */
-const GB2_HOME_PAGE = 24;
+const GB2_HOME_PAGE = 28;   // (four rows of seven)
 function _gb2El(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 /** Whole plants and decorations kept with their growth and history (put away by a garden update): they wait in your storage, on their
  *  own tab, and go back out with the garden's own placing (gardenMoveStart, 94-garden-world-2hud.js). Your own garden only. */
@@ -96,11 +96,10 @@ function gardenB2Pockets(box) {
   _gb2.popKey = st.base; _gb2.popSel = st.sel;
   const focusKey = el.contains(document.activeElement) ? document.activeElement.dataset.gb2k || '' : '';
   el.textContent = ''; el.classList.remove('gb2-build'); el.classList.toggle('gb2-store', store); el.classList.toggle('gb2-pockets', !store);
-  const head = _gb2El('div', 'gb2-head'), pic = _gb2El('span', 'gb2-head-pic'), title = _gb2El('h2', '', store ? 'Your storage' : 'Your pockets'), cap = _gb2El('span', 'gb2-cap', _gb2Cap(v)), x = _gb2El('button', 'gb2-x');
-  pic.innerHTML = store ? gardenIconSvg('storage-chest', { kind: 'decor', px: 40 }) : _GH_GLYPH.bag; pic.setAttribute('aria-hidden', 'true');
-  title.id = 'gb2-title'; x.type = 'button'; x.dataset.gb2k = 'close'; x.setAttribute('aria-label', store ? 'Close your storage' : 'Close your pockets'); x.innerHTML = icon('x');
+  const head = _gb2El('div', 'gb2-head'), title = _gb2El('h2', '', store ? 'Storage' : 'Bag'), cap = _gb2El('span', 'gb2-cap', store ? '' : _gb2Cap(v)), x = _gb2El('button', 'gb2-x');
+  title.id = 'gb2-title'; x.type = 'button'; x.dataset.gb2k = 'close'; x.setAttribute('aria-label', store ? 'Close your storage' : 'Close your bag'); x.innerHTML = icon('x');
   x.onclick = () => _gb2Close(box);
-  head.append(pic, title, cap, x); el.appendChild(head);
+  head.append(title, cap, x); el.appendChild(head);
   if (store) _gb2DrawStore(el, v); else _gb2DrawPockets(el, v);
   const want = (focusKey && el.querySelector(`[data-gb2k="${CSS.escape(focusKey)}"]`)) || (fresh ? el.querySelector(store ? '.gb2-side-home [data-gb2k^="h:"], .gb2-side-pk .gb2-slot' : '.gb2-slot[aria-selected="true"], .gb2-slot') : null);
   if (want) want.focus({ preventScroll: true });
@@ -135,15 +134,15 @@ function _gb2Order(v) {
   const mine = [], lent = [], none = []; for (let s = 0; s < v.size; s++) { const e = v.slots[s]; (!e ? none : gardenB2Mine(e, v.w) ? mine : lent).push(s); }
   const at = (s) => _gb2.got.get(v.slots[s].i) || 0; mine.sort((a, b) => at(b) - at(a) || a - b); return { mine, lent, none };
 }
-function _gb2Cap(v) { const O = _gb2Order(v), n = O.mine.length; return gardenPaceStock() ? `${n ? n + (n === 1 ? ' pocket' : ' pockets') + ' of your own things' : 'Nothing of your own yet'}, room for ${v.size - n} more` : `${v.used} of ${v.size} pockets used`; }
+function _gb2Cap(v) { const O = _gb2Order(v), n = O.mine.length; return `${gardenPaceStock() ? n : v.used} of ${v.size} full`; }
 function _gb2DrawPockets(el, v) {
   if (gardenPaceStock()) {   // (the test version: your own things are not lost among the endless ones)
     const O = _gb2Order(v), parts = _gb2El('div', 'gb2-parts'), put = (list, words) => { const g = _gb2El('div', 'gb2-grid gb2-pkgrid gb2-c10'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', words); for (const s of list) g.appendChild(_gb2SlotBtn(v, s, false)); parts.appendChild(g); };
     put(O.mine.concat(O.none.slice(0, (Math.floor(O.mine.length / 10) + 1) * 10 - O.mine.length)), 'Your own things');
-    if (O.lent.length) { const h = _gb2El('h3', 'gb2-lent'); h.innerHTML = '<b>The storeroom</b> <span>as much as you like, in this test version</span>'; parts.appendChild(h); put(O.lent, 'The storeroom'); }
+    if (O.lent.length) { const h = _gb2El('h3', 'gb2-lent'); h.innerHTML = '<b>The storeroom</b> <span>as much as you like</span>'; parts.appendChild(h); put(O.lent, 'The storeroom'); }
     el.appendChild(parts); const det = _gb2El('div', 'gb2-detail'); det.setAttribute('aria-live', 'polite'); el.appendChild(det); _gb2Detail(det, v); _gb2Foot(el, v); return;
   }
-  const grid = _gb2El('div', 'gb2-grid gb2-pkgrid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Your pockets');
+  const grid = _gb2El('div', 'gb2-grid gb2-pkgrid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Your bag');
   grid.classList.add('gb2-c10');
   for (let s = 0; s < v.size; s++) grid.appendChild(_gb2SlotBtn(v, s, false));
   el.appendChild(grid);
@@ -167,7 +166,7 @@ function _gb2Detail(det, v) {
     const p = _gb2El('span', 'gb2-detail-pic'); p.innerHTML = gardenB2Svg(e.i, 52); p.setAttribute('aria-hidden', 'true');
     const t = _gb2El('div', 'gb2-detail-t'), b = _gb2El('b', '', name);
     if (stars) b.appendChild(_gb2El('span', 'gb2-detail-stars', ' ' + stars));
-    t.append(b, _gb2El('small', '', `${e.n} in your pockets${atHome ? ` · ${atHome} more at home` : ''}`));
+    t.append(b, _gb2El('small', '', `${e.n} here${atHome ? `, ${atHome} more at home` : ''}`));
     const acts = _gb2El('div', 'gb2-acts');
     gardenB2SlotActs(e, ctx).forEach((r, i) => {
       const a = _gb2El('button', 'gb2-act' + (i === 0 && r.go ? ' is-go' : '')); a.type = 'button'; a.dataset.gb2k = 'a:' + r.id;
@@ -179,16 +178,16 @@ function _gb2Detail(det, v) {
     det.append(p, t, acts);
   } else {
     const t = _gb2El('div', 'gb2-detail-t');
-    t.append(_gb2El('b', '', v.used ? 'Choose a pocket' : 'Your pockets are empty'), _gb2El('small', '', 'What you pick, catch, find and buy goes in your pockets. When they are full, the rest goes home to your storage.'));
+    t.append(_gb2El('b', '', v.used ? 'Choose something' : 'Your bag is empty'), _gb2El('small', '', 'What you pick, catch, find and buy goes in here. When it is full, the rest goes to your storage at home.'));
     det.appendChild(t);
   }
 }
 /** The line at the foot of your pockets: where your storage is (and your chest, should it have gone home). */
 function _gb2Foot(el, v) {
   const chestIn = v.slots.some(x => x && x.i === 'decor:storage-chest'), out = _gb2ChestOut(), inPk = new Set(v.slots.filter(x => x && x.u).map(x => x.u)), keptN = _gb2Kept0().rows.filter(r => !inPk.has(r.uid)).length;   // (a whole thing in your pockets is not waiting at home)
-  const keptLine = keptN ? ` ${keptN === 1 ? 'A plant or decoration you kept whole waits' : keptN + ' plants and decorations you kept whole wait'} there too.` : '';
+  const keptLine = keptN ? `, with ${keptN === 1 ? 'a thing' : keptN + ' things'} you kept whole` : '';
   const homeChest = !out && !chestIn ? _gb2ChestAtHome(v) : '';   // (your only chest went home: it could never be opened to take itself out)
-  const foot = _gb2El('p', 'gb2-foot', (out ? 'Your storage chest at home keeps everything else: open it to take things out or put them away.' : chestIn ? 'Your storage chest is in your pockets. Choose it and Put it down: it opens your storage.' : homeChest ? 'Your storage chest is at home, packed away.' : 'A storage chest (in the shop) opens your storage at home.') + keptLine);
+  const foot = _gb2El('p', 'gb2-foot', (out ? 'Everything else is in your storage at home' : chestIn ? 'Put your storage chest down to open your storage' : homeChest ? 'Your storage chest is at home, packed away' : 'A storage chest from the shop opens your storage at home') + keptLine + '.');
   if (homeChest) {
     const b = _gb2El('button', 'gb2-act is-go gb2-bring'); b.type = 'button'; b.dataset.gb2k = 'bring'; b.innerHTML = icon('package') + '<span></span>'; b.lastChild.textContent = 'Ask Perpetua to bring it';
     b.onclick = (ev) => { ev.stopPropagation(); const r = gardenB2Take(homeChest, 1); if (!r.ok) { gameDenyOf(r.msg && /full/.test(r.msg) ? { ok: false, msg: 'Your pockets are full. Send something home to make room for your chest.' } : r, b); return; } _gb2.sel = gardenB2View().slots.findIndex(e => e && e.i === homeChest); _gb2.popKey = ''; _ghBag(); gardenMessage('Perpetua brought your chest. Put it down near home.', { icon: 'package', ms: 5000 }); };
@@ -206,10 +205,10 @@ function _gb2DrawStore(el, v) {
   const cols = _gb2El('div', 'gb2-cols'); el.appendChild(cols);
   // your pockets: tap one to put it away
   const pk = _gb2El('section', 'gb2-side gb2-side-pk'), h1 = _gb2El('h3');
-  h1.append(_gb2El('span', '', 'Your pockets'), _gb2El('small', '', `${v.used} of ${v.size}`));
-  const grid = _gb2El('div', 'gb2-grid gb2-pkgrid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Your pockets: tap one to put it away'); grid.classList.add('gb2-c' + (v.size <= 20 ? 5 : v.size <= 30 ? 6 : 8));
+  h1.append(_gb2El('span', '', 'Bag'), _gb2El('small', '', `${v.used} of ${v.size}`));
+  const grid = _gb2El('div', 'gb2-grid gb2-pkgrid'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Your pockets: tap one to put it away'); grid.classList.add('gb2-c7');
   for (let s = 0; s < v.size; s++) grid.appendChild(_gb2SlotBtn(v, s, true));
-  pk.append(h1, grid, _gb2El('p', 'gb2-hint', 'Tap a pocket to put it away.'));
+  pk.append(h1, grid);
   // home, in tabs: tap a thing to take a stack
   const home = _gb2El('section', 'gb2-side gb2-side-home'), h2 = _gb2El('h3');
   let total = 0; for (const k in v.home) total += 1;
@@ -222,7 +221,7 @@ function _gb2DrawStore(el, v) {
   if (keptN) tabRow('kept', 'Kept whole', 'archive', keptN);
   const list = onKept ? kept.rows : _gb2HomeList(v, _gb2.tab), pages = Math.max(1, Math.ceil(list.length / GB2_HOME_PAGE));
   _gb2.page = Math.max(0, Math.min(pages - 1, _gb2.page));
-  const hg = _gb2El('div', 'gb2-grid gb2-homegrid'); hg.setAttribute('role', 'group'); hg.setAttribute('aria-label', onKept ? 'Kept whole: tap one to put it out in the garden' : 'At home: tap one to take a stack'); hg.classList.add('gb2-c6');
+  const hg = _gb2El('div', 'gb2-grid gb2-homegrid'); hg.setAttribute('role', 'group'); hg.setAttribute('aria-label', onKept ? 'Kept whole: tap one to put it out in the garden' : 'At home: tap one to take a stack'); hg.classList.add('gb2-c7');
   if (onKept) {
     // plants and decorations kept with their growth: one tap puts one back out (you choose where)
     for (const item of gardenStoredItems(gardenHere(), _gb2.page * GB2_HOME_PAGE, GB2_HOME_PAGE)) {
@@ -252,7 +251,7 @@ function _gb2DrawStore(el, v) {
   else { const all = _gb2El('button', 'gb2-act gb2-putall'); all.type = 'button'; all.dataset.gb2k = 'all'; all.disabled = !inPk; all.innerHTML = icon('archive') + '<span></span>'; all.lastChild.textContent = `Put all ${T ? T.name.toLowerCase() : 'of these'} away`; foot.appendChild(all); }
   home.appendChild(foot);
   cols.append(pk, home);
-  el.appendChild(_gb2El('p', 'gb2-foot gb2-status', 'Tap a pocket to put it away, or tap something at home to take it. Drag a pocket onto home to put it away.'));
+  el.appendChild(_gb2El('p', 'gb2-foot gb2-status', 'Click a thing to move it across. From your bag you can drag it too.'));
 }
 /** Do one of a pocket's things: say what happened, in the garden's own words and pictures. */
 function _gb2DoAct(r, s, btn) {
@@ -315,7 +314,7 @@ function _gb2Bind(el) {
     _gb2.popKey = ''; _ghBag();
   });
   // what something at home is, on the status line, as the pointer or the keys go over it
-  const tell = (ev) => { const t = ev.target.closest && ev.target.closest('.gb2-slot'); const line = el.querySelector('.gb2-status'); if (!t || !line) return; const words = t.getAttribute('aria-label'); if (words) line.textContent = words.replace(/\. (Take a stack|Put it away)$/, (m0, w) => '. Tap to ' + w.toLowerCase() + '.'); };
+  const tell = (ev) => { const t = ev.target.closest && ev.target.closest('.gb2-slot'); const line = el.querySelector('.gb2-status'); if (!t || !line) return; const words = t.getAttribute('aria-label'); if (words) line.textContent = words.replace(/\. (Take a stack|Put it away)$/, (m0, w) => '. Click to ' + w.toLowerCase() + '.'); };
   el.addEventListener('pointerover', tell); el.addEventListener('focusin', tell);
 }
 

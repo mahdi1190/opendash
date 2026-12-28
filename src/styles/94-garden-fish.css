@@ -163,22 +163,16 @@ html[data-motion="reduced"] .gd-svg .gd-shadowfish, html[data-motion="reduced"] 
 .gdc-visit-i { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1; }
 .gdc-visit-i small { font-size: 10px; color: var(--fg-muted); }
 
-/* what is under the pointer decides the cursor: the water is a rod, a bug is a net, a building is a hand */
-.gd-full .gd-stagebox[data-hover="water"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='24' font-size='24'%3E%F0%9F%8E%A3%3C/text%3E%3C/svg%3E") 6 26, crosshair; }
-.gd-full .gd-stagebox[data-hover="bug"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext y='24' font-size='24'%3E%F0%9F%A6%8B%3C/text%3E%3C/svg%3E") 16 16, crosshair; }
-.gd-full .gd-stagebox[data-hover="prop"] { cursor: pointer; }
 .gd-svg .gd-prop-click { cursor: pointer; }
 .gd-svg .gd-prop-click:hover { filter: brightness(1.06); }
 
 /* 2.22, second round: nothing lights up a square of grass. The thing under the pointer glows, the selected plant glows. */
 .gd-hover, .gd-sel { display: none; }
-.gd-svg .gd-hl { filter: drop-shadow(0 0 1.4px #ffffff) drop-shadow(0 0 4px rgba(255, 255, 255, .8)); }
 .gd-svg .gd-selected { filter: drop-shadow(0 0 1.6px #ffe27a) drop-shadow(0 0 5px rgba(255, 226, 122, .8)); }
-.gd-svg .gd-hl.gd-selected { filter: drop-shadow(0 0 1.6px #ffe27a) drop-shadow(0 0 4px rgba(255, 255, 255, .85)); }
 
 /* fishing locks you in */
 .gd-page.is-fishing .gd-toolbar { opacity: .4; pointer-events: none; transition: opacity .25s; }
-.gd-page.is-fishing .gd-camui, .gd-page.is-fishing .gd-walkhint { display: none; }
+.gd-page.is-fishing .gd-camui { display: none; }
 .gd-full .gd-stagebox[data-fishing="1"], .gd-full .gd-stagebox[data-fishing="1"] * { cursor: default; }
 .gd-stagebox[data-fishing="1"] .gd-status, .gd-stagebox[data-fishing="1"] .gd-hovercard { display: none; }
 .gd-fishhud { position: absolute; z-index: 6; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 92%, transparent); box-shadow: var(--shadow-md); border: 1px solid var(--border-subtle); font-size: var(--text-sm); animation: gd-card-in .25s ease-out; }

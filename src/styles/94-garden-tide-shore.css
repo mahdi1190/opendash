@@ -1,7 +1,8 @@
 /* The shore's games (src/app/94-garden-tide-6fun.js to -d-spot.js): the Cheer! and Quick! prompts, the league's throw bar, the
    bottle writer, the pebble pits board, the spotter card, the league's chalk board and the journal's shore pages. The world's own
    bubbles stay cream in either theme, as the act prompt does; the cards follow the app's theme. */
-.gt-quick-on .ga-prompt:not(.gt-quick) { visibility: hidden; }
+.gt-quick { position: absolute; left: 0; top: 0; z-index: 30; padding: 6px 14px; border: 1px solid var(--gx-line); border-radius: var(--gx-r); background: var(--gx-panel); color: var(--gx-ink); font: 600 14px/1.3 system-ui, sans-serif; white-space: nowrap; box-shadow: var(--gx-shadow); cursor: pointer; }
+.gt-quick:hover, .gt-quick:focus-visible { background: var(--gx-panel-3); outline: none; }
 /* the tide card's last line: the world's bubbles are paper now, so it takes the ink, as the gates' cards do (it was cream on cream) */
 .gd-bubble.gt-table .gd-bub-foot { color: var(--gu-ink, #3b2a1a); opacity: .78; }
 .gt-cheer .gt-beat { position: absolute; inset: -5px; border-radius: 999px; border: 2px solid rgba(255, 214, 110, .95); opacity: 0; pointer-events: none; }
@@ -10,17 +11,17 @@
 @media (prefers-reduced-motion: reduce) { .gt-cheer.is-beat .gt-beat { animation: none; opacity: .8; } }
 
 /* the league throw: a marker that runs along a bar; press as it crosses the middle */
-.gtsk-gauge { position: absolute; left: 0; top: 0; z-index: 31; width: 230px; padding: 8px 12px 10px; border: 2px solid #d9c49a; border-radius: 14px; background: #fdf4e3; color: #3a2c1c; font: 500 12px/1.3 system-ui, sans-serif; box-shadow: 0 3px 12px rgba(40, 28, 10, .25); pointer-events: auto; }
+.gtsk-gauge { position: absolute; left: 0; top: 0; z-index: 31; width: 230px; padding: 8px 12px 10px; border: 1px solid var(--gx-line); border-radius: 14px; background: var(--gx-deep); color: var(--gx-ink); font: 500 12px/1.3 system-ui, sans-serif; box-shadow: 0 3px 12px rgba(40, 28, 10, .25); pointer-events: auto; }
 .gtsk-gauge .gtsk-t { margin: 0 0 6px; font-weight: 700; font-size: 13px; }
-.gtsk-gauge .gtsk-t small { font-weight: 500; color: #6a5a44; }
+.gtsk-gauge .gtsk-t small { font-weight: 500; color: var(--gx-ink-2); }
 .gtsk-bar { position: relative; height: 14px; border-radius: 7px; background: linear-gradient(90deg, #c9b48c, #e8dcc0 50%, #c9b48c); box-shadow: inset 0 1px 3px rgba(60, 40, 10, .35); overflow: hidden; }
 .gtsk-zone { position: absolute; left: 38%; width: 24%; top: 0; bottom: 0; background: rgba(110, 168, 96, .75); }
 .gtsk-gold { position: absolute; left: 47%; width: 6%; top: 0; bottom: 0; background: #f0c64a; }
 .gtsk-mark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; border-radius: 2px; background: #3a2c1c; box-shadow: 0 0 0 1px #fff8e8; left: 0; }
-.gtsk-gauge .gtsk-h { margin: 6px 0 6px; color: #5a4a34; }
-.gtsk-gauge kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 5px; background: #5a4630; color: #fff7e6; font: 700 10px/1 system-ui, sans-serif; }
-.gtsk-go { width: 100%; min-height: 30px; border: 0; border-radius: 9px; background: #5a4630; color: #fff7e6; font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }
-.gtsk-go:hover, .gtsk-go:focus-visible { background: #3e3020; outline: 2px solid #c89a4a; }
+.gtsk-gauge .gtsk-h { margin: 6px 0 6px; color: var(--gx-ink-2); }
+.gtsk-gauge kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 3px; border-radius: 5px; background: var(--gx-panel-3); color: var(--gx-ink); font: 700 10px/1 system-ui, sans-serif; }
+.gtsk-go { width: 100%; min-height: 30px; border: 0; border-radius: 9px; background: var(--gx-panel-3); color: var(--gx-ink); font: 700 13px/1 system-ui, sans-serif; cursor: pointer; }
+.gtsk-go:hover, .gtsk-go:focus-visible { background: var(--gx-line-2); }
 
 /* the league's chalk board */
 .gtsk-board { margin: 8px 0 10px; padding: 14px 16px 12px; border: 8px solid #8a6238; border-radius: 6px; background: radial-gradient(120% 90% at 30% 20%, #3e5244, #283a30); color: #f2efe4; font-family: 'Segoe Print', 'Comic Sans MS', 'Bradley Hand', cursive; box-shadow: inset 0 0 18px rgba(0, 0, 0, .35), 0 2px 6px rgba(40, 28, 10, .25); }

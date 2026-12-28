@@ -82,7 +82,7 @@ function _grwFishFrame(dt) {
 /** Out of the room: its layer goes with it, so the shadows are made again next time. */
 function _grwFishForget() { for (const f of _gfs.list.values()) if (f.x >= GARDEN_ROOM_X && f.node) { f.node.remove(); f.node = null; } }
 
-/* ---------- a cast: click the water, or Space and E beside it ---------- */
+/* ---------- a cast: click the water, or Space beside it ---------- */
 function _grwSnap(w, c) {
   const try1 = (x, y) => { const p = _grwRoomPt(w, x, y); return x >= w.cx && y >= w.cy && _grwIn(w, p.x, p.y, -8) ? { x, y } : null; };
   const x0 = Math.floor(c.x) + 0.5, y0 = Math.floor(c.y) + 0.5;
@@ -251,7 +251,7 @@ function _grbFrame(dt) {
   }
 }
 function _grbChase(b) { const M = _grm.me; b.crept = true; M.net = b; M.netT = 0; M.swing = 0; M.go = null; gardenLiveFx('bug', 'sneak'); }
-/** Space, E: swing at whatever is in reach, or say nothing is. */
+/** Swing at whatever is in reach, or say nothing is. */
 function _grbSwingNear() {
   const S = _grm.S, M = _grm.me, reach = gardenNet().st.reach * GRB.reach * 1.35; let best = null, bd = reach;
   for (const b of S.bugs || []) { const d = Math.hypot(b.x - M.x, (b.y - M.y) * 1.3); if (d < bd) { bd = d; best = b; } }

@@ -220,7 +220,7 @@ function wdSound(list, out) {
 /* ---------- someone speaks ---------- */
 function _wdBox() { return typeof _gw !== 'undefined' && _gw.box ? _gw.box : null; }
 /** o: {name, art (svg inside a 44 by 56 frame, feet at 0,0), lines: [text], actions: [{label, run, primary}], at: {x, y}, bye (the last button's word), onClose} */
-/** The words come as they are said; E (or a click on the card) brings the rest at once. */
+/** The words come as they are said; a click brings the rest at once. */
 function _wdSpeak(T, p, text) {
   p.textContent = ''; T.saidAt = 0; if (typeof _gaMotion === 'function' && !_gaMotion()) { p.textContent = text; return; }
   let n = 0; const k = Math.min(.03, 3.6 / Math.max(1, text.length)); for (const w of text.split(/(\s+)/)) { if (!w) continue; if (/^\s/.test(w)) { p.appendChild(document.createTextNode(w)); continue; } const s = document.createElement('span'); s.className = 'wd-w'; s.textContent = w; s.style.animationDelay = (n * k).toFixed(2) + 's'; p.appendChild(s); n += w.length + (/[.!?…]”?$/.test(w) ? 9 : /[,;:]$/.test(w) ? 4 : 1); }
@@ -250,14 +250,14 @@ function wdTalk(o) {
     if (T.i < lines.length - 1) { btn('Go on', () => { T.i++; show(); }, true).focus({ preventScroll: true }); told(); return; }
     let first = null; for (const a of o.actions || []) { const b = btn(a.label, () => a.run(T), a.primary); if (!first || a.primary && !first.primary) first = Object.assign(b, { primary: !!a.primary }); }
     const bye = btn(o.bye || 'Goodbye', () => wdTalkClose());
-    told(); (first || bye).focus({ preventScroll: true });   // (a choice to make: the first one has the focus, so E or Enter takes it; Tab moves along)
+    told(); (first || bye).focus({ preventScroll: true });   // (a choice to make: the first one has the focus, so Space or Enter takes it; Tab moves along)
   };
   T.say = (text, actions) => { lines.length = 0; lines.push(text); T.i = 0; o.actions = actions || []; show(); };
-  // (round 2) E, the key that opened the talk, moves it on (Enter and Space press the button that has the focus): the next line, and on
-  // the last line with nothing to choose, goodbye. With a choice to make, E waits for it.
+  // a click anywhere on the world (or on the card), Space and Enter move it on: the next line, and on
+  // the last line with nothing to choose, goodbye. With a choice to make, a click waits for it.
   T.next = () => { if (_wd.talk !== T) return false; if (_wdSpoken(T)) return true; if (T.i < lines.length - 1) { T.i++; show(); return true; } if (!(o.actions || []).length) { wdTalkClose(); return true; } return false; };
   if (!_wd.talkKeys) { _wd.talkKeys = true; document.addEventListener('keydown', (ev) => { if (wdTalkKey(ev) || wdTalkOff(ev)) { ev.preventDefault(); ev.stopPropagation(); } }, true); }
-  T.at = T.t0 = performance.now();
+  T.at = T.t0 = performance.now(); el.addEventListener('click', (ev) => { if (!ev.target.closest('button,a,input,textarea,select') && T.next && performance.now() - (T.at || 0) > 250) T.next(); });
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.stopPropagation(); wdTalkClose(); } else if (wdTalkKey(ev)) ev.preventDefault(); ev.stopPropagation(); });
   box.appendChild(el); show();
   // the portrait frames the whole figure: tall folk (Hollin's antlers, Quince's ears, the angler's hat) were cut off by the fixed frame (17 Nov 2026)
@@ -265,16 +265,16 @@ function wdTalk(o) {
   if (pv) { try { const b = pv.getBBox(); if (b.height > 0 && (b.y < -54 || b.y + b.height > 6)) { const y0 = Math.min(-54, b.y - 2), y1 = Math.max(6, b.y + b.height + 2), h = y1 - y0, w = Math.max(h * 0.8, 2 * Math.max(-b.x, b.x + b.width) + 4); pv.setAttribute('viewBox', `${-w / 2} ${y0} ${w} ${h}`); } } catch (e) { /* not drawn yet: the fixed frame stays */ } }
   return T;
 }
-/** E or Enter while someone is talking to you (the garden's own keys ask this first, so E never opens the talk again from its first
+/** A click or Enter while someone is talking to you (the garden's own keys ask this first, so it never opens the talk again from its first
  *  line): the next line; on the last line with nothing to choose, goodbye; at a choice, the button that has the focus (the first choice,
  *  until Tab moves it). True when the key was used. */
 function wdTalkKey(ev) {
   const T = _wd.talk; if (!T || !T.el || !T.el.isConnected || ev.ctrlKey || ev.metaKey || ev.altKey) return false;
-  const k = ev.key; if (k !== 'e' && k !== 'E' && k !== 'Enter') return false;
+  const k = ev.key; if (k === 'Escape') { wdTalkClose(); return true; } if (k !== 'e' && k !== ' ' && k !== 'Enter') return false;
   const tg = ev.target; if (tg && (tg.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName))) return false;
   if (ev.repeat || performance.now() - (T.at || 0) < 250) return true;   // (held down, or the very press that opened it: used, nothing more)
   const f = document.activeElement, focused = f && f.tagName === 'BUTTON' && T.el.contains(f) ? f : null;
-  if (focused && (k === 'Enter' || !/Go on/.test(focused.textContent))) { if (k === 'Enter' || !T.next || !T.next()) focused.click(); return true; }
+  if (focused && (k !== 'e' || !/Go on/.test(focused.textContent))) { if (k !== 'e' || !T.next || !T.next()) focused.click(); return true; }
   if (T.next && T.next()) return true;
   const b = [...T.el.querySelectorAll('.wd-talk-go button, .wd-give button')].find(x => !x.disabled); if (b) b.click();
   return true;
@@ -287,7 +287,7 @@ function wdTalkOff(ev) {
   const arrow = /^Arrow/.test(ev.key); if (!arrow && !/^[wasd]$/i.test(ev.key) || arrow && T.el.contains(document.activeElement) || ev.repeat || T.X && T.X.m || performance.now() - (T.t0 || 0) < 500 || typeof _gw === 'undefined' || !_gw.on) return false;
   wdTalkClose(); return false;   // (the key goes on to be the step it is, out of doors or in a room)
 }
-function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M, E and walking work at once)
+function wdTalkClose(quiet) { const T = _wd.talk; if (!T) return; _wd.talk = null; if (T.X && !T.X.own && typeof _tahOver === 'function') _tahOver(T.X); const had = T.el.contains(document.activeElement); gardenUiGone(T.el); T.el.remove(); if (had) { try { const b = typeof _gw !== 'undefined' && _gw.box && _gw.box.isConnected ? _gw.box : _wdBox(); if (b && b.focus) b.focus({ preventScroll: true }); } catch (e) { /* no stage */ } }   // (the keys go back to the garden: M and walking work at once)
   if (T.o.onClose && !quiet) { try { T.o.onClose(); } catch (e) { console.error('[garden wonder]', e); } } else if (T.o.onClose && quiet === true && T.o.closeQuiet) T.o.onClose(); }
 /** Walked away from whoever you were talking to: they stop. */
 function _wdTalkCheck() { const T = _wd.talk; if (!T) return; const a = T.o.at; if (a && !wdNear(a.x, a.y, 6)) wdTalkClose(); else if (!T.el.isConnected) { const box = _wdBox(); if (box) box.appendChild(T.el); } }

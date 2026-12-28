@@ -15,8 +15,8 @@
 .wd-talk .btn-ghost { color: #4a3c2a; }
 .wd-give { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
 .wd-give-l { font-size: 12.5px; margin-right: 4px; }
-.wd-give-b { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: #f4ecd8; border: 1px solid #c8b890; border-radius: 10px; cursor: pointer; }
-.wd-give-b:hover, .wd-give-b:focus-visible { background: #fff6d8; border-color: #8a6a44; }
+.wd-give-b { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; background: var(--gx-panel-2); border: 1px solid transparent; border-radius: var(--gx-r-s); cursor: pointer; }
+.wd-give-b:hover, .wd-give-b:focus-visible { background: var(--gx-panel-3); }
 @keyframes wd-whisper-in { from { opacity: 0; } to { opacity: 1; } }
 /* the app goes quiet: on the island, or sitting */
 .gd-stagebox.wd-hush .gd-hud, .gd-stagebox.wd-hush .gd-menu, .gd-stagebox.wd-hush .gd-mini, .gd-stagebox.wd-hush .gd-quick, .gd-stagebox.wd-hush .gd-hotbar, .gd-stagebox.wd-hush .gd-camui { opacity: 0; pointer-events: none; transition: opacity 1.6s; }

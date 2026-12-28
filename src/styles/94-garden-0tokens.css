@@ -1,0 +1,16 @@
+/* The garden's one look for everything over the world (28 Dec 2026): panels, buttons, chips, outlines. Use these, never a colour of your own. */
+:root {
+  --gx-panel: rgba(33, 26, 21, .9);      /* a panel or a bar over the world */
+  --gx-panel-2: rgba(255, 244, 220, .07); /* a tile on a panel */
+  --gx-panel-3: rgba(255, 244, 220, .13); /* a tile under the pointer */
+  --gx-line: rgba(255, 244, 220, .14);
+  --gx-ink: #fbf3e2;                     /* words */
+  --gx-ink-2: #cdbfa8;                   /* quieter words */
+  --gx-accent: #f2bd4a;                  /* what is chosen */
+  --gx-good: #93d17c;                    /* it fits, stamina */
+  --gx-bad: #e8755f;                     /* it does not fit, tired */
+  --gx-outline: #fff1c9;                 /* the outline of what you can click (3D and 2D) */
+  --gx-r: 14px; --gx-r-s: 10px; --gx-gap: 8px;
+  --gx-shadow: 0 6px 22px rgba(0, 0, 0, .28);
+  --gx-ease: cubic-bezier(.2, .8, .2, 1);
+}

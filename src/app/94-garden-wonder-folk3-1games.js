@@ -599,7 +599,7 @@ function gardenGameGuestEvent(ev) {
     const G = _vgm.G = { i: ev.i, game: ev.p, G: VALE_GAMES[ev.p], I: _vgm.impl.get(ev.p), at: { x: ev.x + 0.5, y: ev.y + 0.5 }, folk: String(ev.v || '').split('_').filter(id => VALE_FOLK_ROW.has(id)), phase: Number(ev.ql) || 0, people: [], joined: false, over: false, lastT: performance.now(), pt: performance.now(), l: Array.isArray(ev.l) ? ev.l : [], sprites: [] };
     try { if (G.I.gStart) G.I.gStart(G, ev); } catch (err) { console.error('[vale games]', err); }
     _vgKeys(); _vgChipPaint(true);
-    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) { try { gardenToast(`${G.G.name}: walk up to the start and press E to join in.`, { icon: G.G.icon }); } catch (e2) { /* fine */ } }
+    if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) { try { gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); } catch (e2) { /* fine */ } }
     return;
   }
   const G = _vgm.G; if (!G || ev.i !== G.i) return;
@@ -646,7 +646,7 @@ function _vgGuestClear() {
 function _vgChipGuest(G) {
   const v = { name: G.G.name, icon: G.G.icon, line: '', big: '', btns: [], phase: ['gather', 'ready', 'play', 'result'][G.phase] || '' };
   if (G.phase === 3) { v.line = G.G.coop ? (G.I && G.I.doneLine ? G.I.doneLine(G) : 'All done. Thank you!') : G.res && G.res.length ? (G.res[0].w === _vgMeSlot() ? VF3_SAY.first : _vgResName(G.res[0]) + ' won!') : 'All done.'; /* (p3folk: coop) */ v.rows = _vgRowsHtml(G.res || [], _vgResName); v.btns.push([VF3_SAY.enough, () => _vgGuestClear()]); return v; }
-  if (!G.joined) { v.line = 'Walk up to the start and press E to join in.'; v.btns.push([VF3_SAY.join(G.G.word), () => _vgGuestJoin(), true]); return v; }
+  if (!G.joined) { v.line = 'Walk up to the start and click it to join in.'; v.btns.push([VF3_SAY.join(G.G.word), () => _vgGuestJoin(), true]); return v; }
   v.line = (G.I.gLine ? G.I.gLine(G) : '') || G.G.rule;
   v.meter = G.phase === 2 && G.I.gMeter ? G.I.gMeter(G) : 0;
   if (G.phase === 1 && G.game === 'race') { const k = Math.min(2, Math.floor((performance.now() - G.pt) / 1000)); v.big = VF3_SAY.ready[k]; }

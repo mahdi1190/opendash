@@ -2,7 +2,7 @@
    WHAT BLOCKS WALKING (2.73). User request, 18 Nov 2026: collisions were wrong all across the map, and "a system where we can
    see collisions and make sure they line up with the objects".
 
-     gardenCollideToggle(on?)   Garden > Menu > View & help > "Show what blocks walking", or Shift+C
+     gardenCollideToggle(on?)   Garden > Menu > View & help > "Show what blocks walking", or the ` key
      gardenCollideOn()          is it showing?
      gardenCollideData(m)       every blocked thing, from the walking data the feet are tested against:
                                   rects  the boxes (_gwBuildSolids: trunks, small props, decorations, harbour things, lamps...)
@@ -14,7 +14,7 @@
    Drawn over the live world as one Phaser Graphics in world pixels (so the camera moves and zooms it for free): red blocks,
    blue click areas, green doors. Built from cached walking data, redrawn only when that data (or the zoom step, for line
    widths) changes; nothing runs while it is off. Hovering or tapping a red area names what it is.
-   Only the outdoor native (Phaser) world draws it.
+   In the 3D world it draws what your own feet are tested against there (94-garden-world-6feet.js) round you, in the world itself: _gcv3Draw. The painted world keeps the map's boxes.
    ============================================================ */
 const _gcv = { on: false, g: null, feet: null, nw: null, key: '', raf: 0, tip: null, legend: null, data: null, box: null, move: null, tap: null, tipT: 0 };
 const GCV_COL = Object.freeze({ block: 0xd8432f, water: 0x2f6fd8, click: 0x2a6fe0, door: 0x2fae4a, start: 0x1d8a3a });
@@ -120,6 +120,7 @@ function _gcvFrame() {
   // away from the garden: look again twice a second, nothing else
   if (!nw || !nw.root || !nw.root.scene) { _gcv.raf = setTimeout(() => { _gcv.raf = 0; if (_gcv.on) _gcv.raf = requestAnimationFrame(_gcvFrame); }, 500); return; }
   if (_gw.box && _gcv.box !== _gw.box) _gcvBind(_gw.box);
+  if (_gcv3On()) { try { _gcv3Draw(); } catch (e) { console.warn('[collide view]', e); } _gcv.raf = requestAnimationFrame(_gcvFrame); return; }
   if (_gcv.nw !== nw || !_gcv.g || !_gcv.g.scene) {
     if (_gcv.g) try { _gcv.g.destroy(); } catch (e) { /* the scene went with it */ }
     if (_gcv.feet) { try { _gcv.feet.destroy(); } catch (e) { /* the scene went with it */ } _gcv.feet = null; }
@@ -154,7 +155,7 @@ function _gcvFrame() {
 }
 function _gcvTipShow(clientX, clientY, sticky) {
   const nw = _gw.nativeWorld, box = _gw.box; if (!nw || !box) return;
-  const pt = nw.point(clientX, clientY), what = gardenCollideAt(pt.x, pt.y);
+  const pt = nw.point(clientX, clientY), what = _gcv3On() ? _gcv3At(pt.x, pt.y) : gardenCollideAt(pt.x, pt.y);
   let tip = _gcv.tip;
   if (!tip || !tip.isConnected) { tip = _gcv.tip = document.createElement('div'); tip.className = 'gd-collide-tip'; tip.setAttribute('role', 'status'); box.appendChild(tip); }
   if (!what.length) { tip.hidden = true; return; }
@@ -170,10 +171,36 @@ function _gcvLegend(on) {
   if (!on) { if (el) el.remove(); _gcv.legend = null; if (_gcv.tip) { _gcv.tip.remove(); _gcv.tip = null; } return; }
   if (!el || !el.isConnected) {
     el = _gcv.legend = document.createElement('div'); el.className = 'gd-collide-key';
-    el.innerHTML = '<b>What blocks walking</b><span><i class="is-block"></i>blocks your feet</span><span><i class="is-water"></i>water</span><span><i class="is-click"></i>click area</span><span><i class="is-door"></i>door or arrival</span><span><i class="is-feet"></i>your feet</span><span><i class="is-folk"></i>the folk (walk round them)</span><button type="button" data-collide-off>Hide <kbd>Shift</kbd>+<kbd>C</kbd></button>';
+    el.innerHTML = _gcv3On() ? '<b>What blocks walking</b><span><i class="is-block"></i>stops your feet</span><span><i class="is-water"></i>water, a drop, closed land</span><span><i class="is-feet"></i>your feet</span><span><i class="is-folk"></i>what you are pushing</span><button type="button" data-collide-off>Hide <kbd>`</kbd></button>' : '<b>What blocks walking</b><span><i class="is-block"></i>blocks your feet</span><span><i class="is-water"></i>water</span><span><i class="is-click"></i>click area</span><span><i class="is-door"></i>door or arrival</span><span><i class="is-feet"></i>your feet</span><span><i class="is-folk"></i>the folk (walk round them)</span><button type="button" data-collide-off>Hide <kbd>`</kbd></button>';
     el.addEventListener('click', ev => { if (ev.target.closest('[data-collide-off]')) gardenCollideToggle(false); });
     box.appendChild(el);
   }
+}
+/* ---------- the 3D world: what your feet are really tested against, drawn where it stands ---------- */
+const _gcv3 = { g: null, x: 1e9, z: 0, t: -9 };
+function _gcv3On() { return typeof gardenFeetOn === 'function' && !!(window.GardenVale3D && GardenVale3D.on()); }
+function _gcv3Off() { const G = _gcv3.g; _gcv3.g = null; if (window.Vale3D && Vale3D.solid) Vale3D.solid.room = 700; if (G) { G.removeFromParent(); G.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } }); } }
+function _gcv3Draw() {
+  const V = window.Vale3D, T = V.THREE, S = V.solid, x0 = _gw.px, z0 = _gw.py * .8, on = gardenFeetOn(); let G = _gcv3.g;
+  if (!G || G.parent !== V.stage.scene) { _gcv3Off(); S.room = 2000; G = _gcv3.g = new T.Group(); const mk = (lines, color, a) => { const o = new (lines ? T.LineSegments : T.Mesh)(new T.BufferGeometry(), new (lines ? T.LineBasicMaterial : T.MeshBasicMaterial)({ color, transparent: true, opacity: a, depthTest: false, depthWrite: false, side: T.DoubleSide, fog: false, toneMapped: false })); o.frustumCulled = false; o.renderOrder = 900; o.userData.noTop = true; G.add(o); return o; }; G.parts9 = [mk(0, 0xff3a24, .28), mk(1, 0xff2a14, 1), mk(0, 0x2f7cff, .28), mk(1, 0x2f7cff, 1), mk(1, 0xffffff, 1), mk(1, 0xffd21a, 1)]; V.stage.scene.add(G); _gcv3.x = 1e9; }
+  G.visible = on; if (!on) return; const put = (o, L) => o.geometry.setAttribute('position', new T.Float32BufferAttribute(L, 3)), P = G.parts9;
+  if (Math.hypot(x0 - _gcv3.x, z0 - _gcv3.z) > .6 || V.t - _gcv3.t > .7 || V.t < _gcv3.t) {
+    _gcv3.x = x0; _gcv3.z = z0; _gcv3.t = V.t; const R = [[], []], B = [[], []], R9 = 7, wall = (O, h, a, b, c, d, up) => { const y = h + .03, t = y + up; O[0].push(a, y, b, c, y, d, c, t, d, a, y, b, c, t, d, a, t, b); O[1].push(a, y, b, c, y, d, a, t, b, c, t, d); }, seen = new Set(), done = new Set();
+    const box = (b) => { const h = _wfFloor(b.x, b.z / .8), n = b.round ? 14 : 4, r = Math.max(b.hx, b.hz), q = Array.from({ length: n }, (_, i) => { if (b.round) return [b.x + Math.cos(i / n * 6.2832) * r, b.z + Math.sin(i / n * 6.2832) * r]; const u = (i === 0 || i === 3 ? -1 : 1) * b.hx, v = (i < 2 ? -1 : 1) * b.hz; return [b.x + u * b.c + v * b.s, b.z - u * b.s + v * b.c]; }); q.forEach((p, i) => { const e = q[(i + 1) % n]; wall(R, h, p[0], p[1], e[0], e[1], .5); }); };
+    for (let j = Math.floor((z0 - R9) * 2); j <= (z0 + R9) * 2; j++) for (let i = Math.floor((x0 - R9) * 2); i <= (x0 + R9) * 2; i++) {
+      const x = (i + .5) / 2, z = (j + .5) / 2, h = _wfFloor(x, z / .8); S.lines(x, z, h, .001, (a, b, c, d) => { if (Math.abs((a + c) / 2 - x) < .25 && Math.abs((b + d) / 2 - z) < .25) wall(R, h, a, b, c, d, .5); });
+      for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) if (!seen.has(o)) { seen.add(o); o.p.forEach((p, k) => { const e = o.p[(k + 1) % o.p.length]; wall(R, h, p[0], p[1], e[0], e[1], .2); }); }
+      for (const b of _m6Data().at[0][Math.floor(z / .8) * GARDEN_WORLD.cols + Math.floor(x)] || []) if (!done.has(b)) { done.add(b); if (!_wfSeen(b)) box(b); }
+      const A = _wfLand(x, z / .8), a = _wfLand(x + .5, z / .8), c = _wfLand(x, (z + .5) / .8); if (A !== a) wall(B, h, x + .25, z - .25, x + .25, z + .25, .3); if (A !== c) wall(B, h, x - .25, z + .25, x + .25, z + .25, .3);
+    }
+    put(P[0], R[0]); put(P[1], R[1]); put(P[2], B[0]); put(P[3], B[1]);
+  }
+  const y = _wfFloor(x0, _gw.py) + .05, F = [], K = [], q = gardenPushing(); for (let i = 0; i < 20; i++) for (const a of [i, i + 1]) F.push(x0 + Math.cos(a / 20 * 6.2832) * WF.r, y, z0 + Math.sin(a / 20 * 6.2832) * WF.r); if (q) K.push(q.x, y + .3, q.y * .8, q.x + q.nx * .6, y + .3, q.y * .8 + q.nz * .6); put(P[4], F); put(P[5], K);
+}
+/** What stops the feet at (x, y) in the 3D world, in plain words. */
+function _gcv3At(x, y) {
+  if (!gardenFeetOn()) return []; const out = [], G = _wfNear(x, y * .8, _wfFloor(x, y), WF.r), it = G && G.d < 9 ? G.it : null; if (it) out.push(it.kind === 'house' ? 'a house' : it.kind === 'tree' ? 'a tree' : it.kind === 'rock' ? 'a rock' : String(it.model || it.kind || it.key).replace(/^mark-/, '').replace(/-/g, ' '));
+  if (_wfShut(x, y, .1)) out.push('closed land'); else if (!_wfLand(x, y)) out.push('the edge of the water or a drop'); return out;
 }
 /** Hover and tap listeners and the key card, on the stage box (moved when the garden is painted again). */
 function _gcvBind(box) {
@@ -197,7 +224,7 @@ function gardenCollideToggle(on) {
     if (_gcv.raf) { cancelAnimationFrame(_gcv.raf); clearTimeout(_gcv.raf); } _gcv.raf = 0;
     if (_gcv.g) { try { _gcv.g.destroy(); } catch (e) { /* gone with the scene */ } _gcv.g = null; }
     if (_gcv.feet) { try { _gcv.feet.destroy(); } catch (e) { /* gone with the scene */ } _gcv.feet = null; }
-    _gcvBind(null); _gcv.nw = null; _gcv.data = null;
+    _gcvBind(null); _gcv.nw = null; _gcv.data = null; _gcv3Off();
   }
   const hud = typeof _ghBox === 'function' && _ghBox();
   if (hud && typeof _ghMenu === 'function') try { _gh.menu = ''; _ghMenu(hud, gardenHere()); } catch (e) { /* the menu repaints with the HUD */ }

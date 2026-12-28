@@ -1,6 +1,6 @@
 /* ============================================================
    SKIMMING STONES TOGETHER (the folk3 plan, step 4). At a calm water edge Pip (or the angler) says "Bet I can beat that." Three throws
-   each, turn about. Your throw is the skim act you already know (E at the water's edge: Skim a stone): while it is your turn a marker
+   each, turn about. Your throw is the skim act you already know (at the water's edge: Skim a stone): while it is your turn a marker
    swings along the chip, and how near the middle it is when you throw, the calm of the water and a little luck make the skips (1 to 12).
    A villager's throw: they step to the edge, throw (the throw pose), and their stone skips across the water in front of them, a ring at
    each skip, the count floating over the water ("Six!"). The best single throw wins.
@@ -148,7 +148,7 @@ valeGameAdd('stones', {
     const T = _vgtTurn(R), mine = R.data.throws['w' + me] || [], best = mine.length ? Math.max(...mine) : 0, L = R.data.last;
     const lastW = L ? (L.k[0] === 'f' ? _vgFolkCap(L.k.slice(1)) : _vgName(Number(L.k.slice(1)))) + ': ' + L.n + '. ' : '';
     if (!T) return lastW + 'All thrown!';
-    if (T.w === me) return R.data.thrown ? lastW + 'Nice.' : `Your throw (${mine.length + 1} of ${R.G.throws}). Face the water, press E when the marker is in the middle.` + (best ? ' Best: ' + best + '.' : '');
+    if (T.w === me) return R.data.thrown ? lastW + 'Nice.' : `Your throw (${mine.length + 1} of ${R.G.throws}). Face the water, click when the marker is in the middle.` + (best ? ' Best: ' + best + '.' : '');
     return lastW + (T.v ? _vgFolkCap(T.v) + '’s throw.' : _vgName(T.w) + '’s throw.') + (best ? ' Your best: ' + best + '.' : '');
   },
   meter(R, me) { const T = _vgtTurn(R); return T && T.w === me && !R.data.thrown ? R.data.meterT0 : 0; },
@@ -183,5 +183,5 @@ valeGameAdd('stones', {
     return [{ key: 'water:skim', act: 'skim', name: '', x: w.x, y: w.y, stand: null, deg: w.deg, lift: 0, src: 'water', pri: 3 }];
   },
   gMeter(G) { return G.turn === 'w' + _vgMeSlot() && !G.thrown ? G.meterT0 : 0; },
-  gLine(G) { if (G.turn === 'w' + _vgMeSlot()) return G.thrown ? 'Nice.' : 'Your throw. Face the water, press E when the marker is in the middle.'; return G.turn && G.turn[0] === 'f' ? _vgFolkCap(G.turn.slice(1)) + '’s throw.' : 'Someone else’s throw.'; },
+  gLine(G) { if (G.turn === 'w' + _vgMeSlot()) return G.thrown ? 'Nice.' : 'Your throw. Face the water, click when the marker is in the middle.'; return G.turn && G.turn[0] === 'f' ? _vgFolkCap(G.turn.slice(1)) + '’s throw.' : 'Someone else’s throw.'; },
 });
