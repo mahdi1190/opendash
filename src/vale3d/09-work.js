@@ -12,7 +12,8 @@
     let t0 = performance.now(); const send = (k, v) => { post({ k, v, ms: Math.round(performance.now() - t0) }, [...bufs(v, new Set())]); t0 = performance.now(); };
     if (m.job === 'land') {
       const r = await fetch('/api/garden-3d-land'); if (!r.ok) throw new Error('The land could not be loaded.'); const F = await V.unpackLand(await r.arrayBuffer()), n = landNumbers(F, m.zone, soilCells(Math.round(Math.sqrt(m.zone.length))), m.country), water = waterTiles();
-      send('all-land', { fields: F, land: n, water });
+      const f = { head: F.head }; for (const p of ['shore', 'salt', 'hard', 'road', 'soft', 'wear', 'kind', 'bond', 'turn', 'raise', 'run', 'side', 'lines']) f[p] = F[p].slice();   // (what only the making needed stays behind: half of the file)
+      send('all-land', { fields: f, land: n, water });
     }
     if (m.job === 'sprigs') { const K = Object.keys(LEAVES).filter(k => LEAVES[k].tiles !== null); for (let i = m.part; i < K.length; i += m.of) send('sprig:' + K[i], paintSprig(K[i])); }
     if (m.job === 'stuffs') { send('noise', noisePixels()); send('waves', wavesPixels()); send('bark', barkPixels()); for (const [k, make] of V.shapes || []) { const g = make(), A = {}; for (const n in g.attributes) { const a = g.attributes[n]; A[n] = [a.array, a.itemSize, a.normalized ? 1 : 0]; } send('shape:' + k, { A, ix: g.index ? g.index.array : null }); } }
