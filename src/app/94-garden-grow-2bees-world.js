@@ -22,7 +22,7 @@ function _gwbwBee() {
     S = gardenWorldAdd({ svg: GWBW_BEE, x: -99, y: -99, lift: 0, hit: 0, ground: false, update: _gwbwStep, nodeAttrs: { 'pointer-events': 'none' } });
     S.ph = (_gwbw.pool.length * 2.399) % 6.283; _gwbw.pool.push(S);
   }
-  S.st = 'in'; S.t = 0; S.dur = 0.2 + Math.random() * 1.2; S.own = true; S.z = null;   // (its depth is its ground row: it changes only when it crosses a third of a cell, never every frame)
+  S.st = 'in'; S.t = 0; S.dur = 0; S.own = true; S.z = null;   // (its depth is its ground row: it changes only when it crosses a third of a cell, never every frame)
   return S;
 }
 function _gwbwFree(S) { S.own = false; S.role = ''; S.hive = null; S.who = null; _gwbwIdle(S); }
@@ -44,12 +44,12 @@ function _gwbwStep(dt, S) {
     return;
   }
   const H = S.hive; if (!H) { _gwbwFree(S); return; }
-  if (S.t >= S.dur) {   // the next leg
-    S.t = 0;
-    if (S.st === 'in') { const f = H.flowers.length ? H.flowers[Math.floor(Math.random() * H.flowers.length)] : { x: H.ex + (Math.random() - 0.5) * 2.4, y: H.ey + (Math.random() - 0.3) * 1.4, lift: 12 }; S.from = { x: H.ex, y: H.ey, lift: H.el }; S.to = f; S.st = 'out'; S.dur = Math.max(0.9, Math.hypot(f.x - H.ex, (f.y - H.ey) * 1.3) / 1.7); }
-    else if (S.st === 'out') { S.st = 'at'; S.dur = 1.2 + Math.random() * 1.8; }
-    else if (S.st === 'at') { S.from = S.to; S.to = { x: H.ex, y: H.ey, lift: H.el }; S.st = 'back'; S.dur = Math.max(0.9, Math.hypot(S.from.x - H.ex, (S.from.y - H.ey) * 1.3) / 1.7); }
-    else { S.st = 'in'; S.dur = 0.6 + Math.random() * 1.6; }
+  {   // one round of nine seconds by the shared clock: in the hive, out to a flower, there, and home (so a friend sees the same bee at the same flower)
+    const c = coSlot('bee|' + H.ex.toFixed(1) + ',' + H.ey.toFixed(1) + '|' + (S.ord || 0), 9), R = (k) => coRand('bee|' + (S.ord || 0) + k, c.i), n = H.flowers.length;
+    if (S.leg !== c.i || !S.to || S.fl !== H.flowers) { S.leg = c.i; S.fl = H.flowers; S.go = n ? H.flowers[Math.floor(R('f') * n)] : { x: H.ex + (R('x') - 0.5) * 2.4, y: H.ey + (R('y') - 0.3) * 1.4, lift: 12 }; }
+    const f = S.go, home = { x: H.ex, y: H.ey, lift: H.el }, fly = Math.min(2.8, Math.max(0.9, Math.hypot(f.x - H.ex, (f.y - H.ey) * 1.3) / 1.7)), at = 1.2 + R('d') * 1.6, t = c.t - (9 - at - 2 * fly) * .5;
+    if (t < 0 || t >= at + 2 * fly) S.st = 'in'; else if (t < fly) { S.st = 'out'; S.from = home; S.to = f; S.dur = fly; } else if (t < fly + at) { S.st = 'at'; S.to = f; } else { S.st = 'back'; S.from = f; S.to = home; S.dur = fly; }
+    S.t = S.st === 'out' ? t : S.st === 'back' ? t - fly - at : c.t; if (S.st === 'in') S.to = S.to || home;
   }
   if (S.st === 'in') { S.x = H.ex + Math.sin(S.t * 5 + S.ph) * 0.06; S.y = H.ey; S.lift = H.el + 1 + Math.sin(S.t * 7 + S.ph) * 1.2; return; }
   if (S.st === 'at') { const T = S.to; S.x = T.x + Math.sin(S.t * 3.1 + S.ph) * 0.12; S.y = T.y; S.lift = T.lift + 3 + Math.sin(S.t * 6.3 + S.ph) * 2; return; }
@@ -133,14 +133,14 @@ function _gwbwLook(now) {
     if (!w || w.n <= 0) { _gwbwFree(S); continue; }
     w.n--; if (_gwbw.sig !== flowerKey) { const H = w.h; H.flowers = _gwbwFlowers(m, H); S.hive = H; }
   }
-  for (const w of want.values()) { if (!w.h.flowers) w.h.flowers = _gwbwFlowers(m, w.h); while (w.n-- > 0) { const S = _gwbwBee(); if (!S) break; S.role = 'hive'; S.hive = w.h; S.x = w.h.ex; S.y = w.h.ey; S.lift = w.h.el; } }
+  for (const w of want.values()) { if (!w.h.flowers) w.h.flowers = _gwbwFlowers(m, w.h); while (w.n-- > 0) { const S = _gwbwBee(); if (!S) break; S.role = 'hive'; S.hive = w.h; { const had = new Set(_gwbw.pool.filter(b => b !== S && b.own && b.hive === w.h).map(b => b.ord)); let o = 0; while (had.has(o)) o++; S.ord = o; S.ph = (o * 2.399) % 6.283; } S.x = w.h.ex; S.y = w.h.ey; S.lift = w.h.el; } }
   _gwbw.sig = flowerKey;
   // the bees that go with people
   const people = on ? _gwbwPeople(m) : [], keys = new Set(people.map(p => p.key));
   for (const S of _gwbw.pool) if (S.own && S.role === 'follow' && !keys.has(S.fkey)) _gwbwFree(S);
   for (const p of people) {
     const have = _gwbw.pool.filter(S => S.own && S.role === 'follow' && S.fkey === p.key).length;
-    for (let i = have; i < GROW_BEES.follow; i++) { const S = _gwbwBee(); if (!S) break; S.role = 'follow'; S.fkey = p.key; S.who = p.at; S.ph = i * 2.094 + (p.key.length * 0.7); S.t = Math.random() * 3; }
+    for (let i = have; i < GROW_BEES.follow; i++) { const S = _gwbwBee(); if (!S) break; S.role = 'follow'; S.fkey = p.key; S.who = p.at; S.ph = i * 2.094 + (p.key.length * 0.7); S.t = i; }
   }
   if (_gwbw.followMe) _gwbwPollen(m, now);
   if (_gwbw.ring && now > _gwbw.ringT) { try { _gwbw.ring.remove(); } catch (e) { /* gone */ } _gwbw.ring = null; _gwbwPipsOff(); }
