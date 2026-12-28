@@ -31,7 +31,7 @@ V.card = function (opt) {
   const sc = S.scene = new THREE.Scene(); sc.background = new THREE.Color('#bfe0f2'); sc.fog = new THREE.Fog('#bfe0f2', 34, 90);
   S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420); { const c = S.camera, up = c.updateMatrixWorld; c.updateMatrixWorld = function (f) { up.call(this, f); this.matrixWorldInverse.elements[3] = HDR_MARK; }; }
   const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.shadowStep = -1; sun.shadow.bias = -.00021; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 170; sc.add(sun, sun.target);
-  S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi); GFX.first();
+  S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi); S.glim = new THREE.PointLight('#ffb35c', 0, 5, 1.6); sc.add(S.glim);   /* (the one small light that goes where hands are at work, 76-verbs.js: here from the start, for every program is made for a number of lights) */ GFX.first();
   try {
     const q = GFX.now.ground == null ? 2 : GFX.now.ground, g = new THREE.PlaneGeometry(1, 1), two = [groundMat(q), groundMat(q, true)].map(m => { const w = new THREE.Mesh(g, m); w.receiveShadow = true; return w; }), rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     r.setRenderTarget(rt); try { r.compile({ traverse: f => { for (const w of two) f(w); }, traverseVisible: () => {} }, S.camera, sc); } finally { r.setRenderTarget(null); rt.dispose(); }
