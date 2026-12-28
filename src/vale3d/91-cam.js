@@ -90,7 +90,7 @@ function far(dt, cut) { const p = C.look = Math.asin(clamp(-S.camera.getWorldDir
 /* How high you stand over the country round you (units): from a tower or a mountain the picture may go further off. */
 let climbT = -9; function climbed() { if (V.t < climbT && V.t > climbT - 9) return; climbT = V.t + .7; let s = 0, n = 0; for (const r of [38, 80]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + r; s += Math.max(V.height(C.x + Math.cos(a) * r, (C.z + Math.sin(a) * r) / ZS), 0); n++; } C.climb = Math.max(0, C.y - s / n); C.most = 42 + clamp(C.climb - 5, 0, 60) * 1.1; }
 /** How far off things are worth having. V.reach(k, least): a share of it for small things, and never less than they always had. */
-V.reach = (k, least) => Math.max(least || 0, C.reach * (k || 1));
+{ const arm = V.reach; V.reach = (k, least, ...r) => k && typeof k === 'object' ? arm(k, least, ...r) : Math.max(least || 0, C.reach * (k || 1)); }   // (the same name is an arm's reach in 40-people.js, for every pose that asks V.reach(A, a, side, ...): both answer)
 /** What may be let go again: further off than V.reach() has been for some seconds. */
 V.reachKeep = (k, least) => Math.max(least || 0, C.keep * (k || 1));
 /** The same said as a zoom, for what goes by one: today's dist when you look down, more along the street. k: what share of the extra this thing deserves. */

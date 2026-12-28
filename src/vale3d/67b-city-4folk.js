@@ -5,9 +5,9 @@
      C.leanTo(R, key)                   the camera bends down to a thing or up to a face, or back to the room
    ============================================================ */
 {
-const C = V.rooms3, IN = V.inside, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp;
+const C = V.rooms3, IN = V.inside, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, reach9 = V.reach;   // (kept from 40-people.js: 91-cam.js has another V.reach)
 const POSE = { sit: 'chair', sitwrite: 'chairwrite', sitmend: 'chairmend', sitread: 'chairread', sitdrink: 'chairdrink', siteat: 'chaireat', nod: 'nod', lie: 'abed', warm: 'warm', look: 'gaze', stir: 'stir', counter: 'counter', hammer: 'hammer', lean: 'lean', idle: 'idle', standdrink: 'standsip' }, HOLD = { standdrink: 'mug', sitread: 'book', sitdrink: 'mug' };
-V.POSES.gaze = V.POSES.gaze || { ex: 'calm', f(A, t, a) { V.reach(A, a, 'R', [-.12, .1, -.1], -.9); V.reach(A, a, 'L', [.1, .1, -.1], .9); A.hy = Math.sin(t * .22 + a.seed) * .4; A.hx = -.03; A.lRx = -.12; A.sR = .3; A.kR = .2; } };
+V.POSES.gaze = V.POSES.gaze || { ex: 'calm', f(A, t, a) { reach9(A, a, 'R', [-.12, .1, -.1], -.9); reach9(A, a, 'L', [.1, .1, -.1], .9); A.hy = Math.sin(t * .22 + a.seed) * .4; A.hx = -.03; A.lRx = -.12; A.sR = .3; A.kR = .2; } };
 const tool = (id) => { let m = null; try { m = V.tool(id); } catch (e) { m = null; } return m; };
 C.folkSync = (R, st) => { R.want = st; };
 /** At most one new body a frame. */
@@ -24,8 +24,16 @@ C.folkFrame = (R, st, dt, t) => {
     if (seat && s.h) { const hip = a.J.hip.position.y * a.root.scale.y; r.seat = lerp(r.seat == null ? s.h + .045 - hip : r.seat, s.h + .045 - hip, 1 - Math.exp(-dt * 5)); a.root.position.y = r.seat; } else r.seat = null;
     const H = R.hits['who:' + f.id] || (R.hits['who:' + f.id] = { id: 'who:' + f.id, box: new THREE.Box3() }); H.x = f.x; H.y = f.y; const ht = lie ? .5 : seat ? 1.15 : 1.3; H.box.min.set(r.x - (lie ? .7 : .26), 0, r.z - .3); H.box.max.set(r.x + (lie ? .7 : .26), ht + (s.h && lie ? s.h : 0), r.z + .3);
   }
-  for (const [id, r] of M) if (!seen.has(id)) { r.a.remove(); C.cover(R, r, false); M.delete(id); delete R.hits['who:' + id]; } C.leanTo(R, st && st.look, t); if (me) me.a.root.visible = !(R.lean && R.v.lk > .4);
+  for (const [id, r] of M) if (!seen.has(id)) { r.a.remove(); C.cover(R, r, false); M.delete(id); delete R.hits['who:' + id]; } C.leanTo(R, st && st.look, t); if (me) me.a.root.visible = !(R.lean && !R.lean.keep && R.v.lk > .4); C.usesFrame(R, st, dt, t);
 };
+/* ---------- what you and your friends do here (S.use / Q.use, 94-garden-city-2use.js): st.uses { me: id, f3: id } ---------- */
+const DOES = { sit: ['chair'], drink: ['chairdrink', 'mug'], lie: ['abed'], warm: ['warm'], cook: ['stir', 'spoon'], play: ['chairplay'], read: ['read', 'book'], wash: ['rub'], look: ['gaze'], work: ['hammer', 'hammer'] };
+V.POSES.chairplay = V.POSES.chairplay || Object.assign({}, V.POSES.chairwrite, { f(A, t, a) { const p = Math.floor(t / .43), l = Math.sin(p * 2.3) * .09, r = Math.sin(p * 1.7 + 1) * .11, d = Math.abs(Math.sin(t * 7.3)) * .02; A.tx = .14 + Math.sin(t * .8) * .04; reach9(A, a, 'R', [-.13 + r, .24 + d, .28], -.3); reach9(A, a, 'L', [.13 + l, .24 + .02 - d, .28], .3); A.hy = Math.sin(t * .5) * .2; A.hx = .22 + Math.sin(t * 1.4) * .06; } });
+const useOf = (R, key) => { const id = R.st && R.st.uses && R.st.uses[key]; return id ? (R.P.uses || []).find(u => u.id === id) : null; };
+/** Where somebody stands who does something: they go to its place and turn to it. null: they walk about. */
+C.usePlace = (R, key, r, dt) => { const u = useOf(R, key); if (!u) { r.useP = null; return null; } if (r.x == null) { r.x = u.X; r.z = u.Z; } const d = Math.hypot(u.X - r.x, u.Z - r.z), v = Math.min(1, dt * 1.9 / Math.max(d, .001)), x = r.x + (u.X - r.x) * v, z = r.z + (u.Z - r.z) * v, there = d < .12; const to = there ? u.yaw : Math.atan2(u.X - r.x, u.Z - r.z), yaw = r.yaw + Math.atan2(Math.sin(to - r.yaw), Math.cos(to - r.yaw)) * (1 - Math.exp(-dt * 9)); r.useP = there ? u : null; const lie = there && u.k === 'lie'; return { x, z, yaw, set: there ? { pose: DOES[u.k][0], speed: 0, ground: lie ? u.h || .3 : 0 } : {} }; };
+C.usesFrame = (R, st, dt, t) => { for (const [k, r] of IN.people) { const u = r.useP, h = u && DOES[u.k][1] || ''; if ((r.useH || '') !== h) { r.useH = h; r.a.hold('R', h ? tool(h) : null); } if (u && u.k === 'lie') C.cover(R, r, true, u, t); else if (r.quilt) C.cover(R, r, false); if (u && u.h && u.k !== 'lie') { const hip = r.a.J.hip.position.y * r.a.root.scale.y, to = u.h + .045 - hip; r.seat = r.seat == null ? to : lerp(r.seat, to, 1 - Math.exp(-dt * 5)); r.a.root.position.y = r.seat; } else r.seat = null; void k; } };
+
 /** The blanket over somebody in bed: a sheet over a long low shape, rising and falling. */
 C.cover = (R, r, on, s, t) => {
   if (!on) { if (r.quilt) { r.quilt.removeFromParent(); r.quilt.geometry.dispose(); r.quilt = null; } return; }
@@ -43,7 +51,8 @@ const freeYaw = (R, h, want, d) => {
   for (const o of [0, .3, -.3, .6, -.6, .9, -.9, 1.2, -1.2]) { const a = want + (h.x > 0 ? -o : o); if (Math.abs(a) <= 1.25 && clear(a)) return a; } return want;
 };
 C.leanTo = (R, key, t) => {
-  if (!key) { R.lean = null; R.leanK = ''; return; } if (key.startsWith('who:')) { const r = R.people.get(key.slice(4)); if (!r) { R.lean = null; return; } r.a.J.head.getWorldPosition(HP); if (!R.lean || R.leanK !== key) { const me = IN.people.get('me'), y = me ? clamp(Math.atan2(me.x - r.x, me.z - r.z), -.75, .75) : 0; R.lean = { p: HP.clone(), d: 1.75, yaw: freeYaw(R, HP, y * .75, 1.75), pitch: .03 }; R.leanK = key; } const p = R.lean.p; p.x = lerp(p.x, HP.x, .08); p.z = lerp(p.z, HP.z, .08); p.y = lerp(p.y, HP.y - .1, .08); return; }
+  if (!key) { R.lean = null; R.leanK = ''; return; } if (key.startsWith('use:')) { const u = (R.P.uses || []).find(q => q.id === key.slice(4)), me = IN.people.get('me'); if (!u || !me) { R.lean = null; return; } if (u.k === 'look' && u.win) { const w = u.win; if (R.leanK !== key) R.lean = { p: new THREE.Vector3(w.x + .12, w.y + Math.min(w.h * .55, .85), C.BK - .1), d: 1.05, yaw: .12, pitch: .05 }; R.leanK = key; return; } if (!me.useP) return; if (R.leanK !== 'who-' + key) { R.lean = { p: new THREE.Vector3(u.X, .78 + u.h * .5, u.Z), d: 2.75, yaw: clamp(-u.X * .1, -.3, .3), pitch: .2, keep: 1 }; R.leanK = 'who-' + key; } return; }   // (a step nearer to what you do; at the window: out)
+  if (key.startsWith('who:')) { const r = R.people.get(key.slice(4)); if (!r) { R.lean = null; return; } r.a.J.head.getWorldPosition(HP); if (!R.lean || R.leanK !== key) { const me = IN.people.get('me'), y = me ? clamp(Math.atan2(me.x - r.x, me.z - r.z), -.75, .75) : 0; R.lean = { p: HP.clone(), d: 1.75, yaw: freeYaw(R, HP, y * .75, 1.75), pitch: .03 }; R.leanK = key; } const p = R.lean.p; p.x = lerp(p.x, HP.x, .08); p.z = lerp(p.z, HP.z, .08); p.y = lerp(p.y, HP.y - .1, .08); return; }
   if (R.leanK === key) return; const h = R.hits[key]; if (!h) { R.lean = null; return; } (h.raw || h.box).getSize(SZ); const p = h.box.getCenter(new THREE.Vector3()), big = Math.max(SZ.x, SZ.y * 1.3, SZ.z), side = p.x > R.P.W / 2 - .5 ? -1 : p.x < -R.P.W / 2 + .4 ? 1 : 0, low = p.y < 1.05; R.lean = { p, d: clamp(big * 2.3 + .42, .72, 2.1), yaw: side * 1.05, pitch: SZ.y < .1 ? .82 : low ? .4 : .1 }; p.y -= clamp(big * .22, .03, .16); R.leanK = key;
 };
 }
