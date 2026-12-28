@@ -50,7 +50,7 @@ function _lpLook(x0, y0, ux, uz, run, s) {
   return K;
 }
 /** What to do about it: {kind, x, y, d} or null when it cannot be crossed that way. */
-function _lpChoose(K, x0, y0, run, s) { const P = _lpChoice(K, x0, y0, run, s); if (!P || !/^(clamber|climb|descend)$/.test(P.kind)) return P; return _lpSquare(a => { const c = Math.cos(a), n = Math.sin(a); return _lpEdge(x0, y0, K.ux * c - K.uz * n, K.ux * n + K.uz * c, 1.5); }) ? P : null; }
+function _lpChoose(K, x0, y0, run, s) { const P = _lpChoice(K, x0, y0, run, s); if (!P || !/^(vault|clamber|mantle|climb|descend)$/.test(P.kind)) return P; return _lpSquare(a => { const c = Math.cos(a), n = Math.sin(a); return _lpEdge(x0, y0, K.ux * c - K.uz * n, K.ux * n + K.uz * c, 1.5); }) ? P : null; }
 /** How far it is to where you cannot walk on, -1 for nothing within far. */
 function _lpEdge(x, y, ux, uz, far) { for (let d = .1; d <= far; d += .05) if (!_gwFree(x + ux * d, y + uz * d / .8)) return d; return -1; }
 function _lpChoice(K, x0, y0, run, s) {
@@ -90,9 +90,13 @@ function _lpAir(R, dx, dy, press) {
   const x0 = _gw.px, y0 = _gw.py, x = x0 + dx, y = y0 + dy, L = dx * dx + dy * dy * .64; if (_lpShut(x, y)) return false;
   if (_gwFree(x0, y0)) { if (_gwMoveBy(dx, dy)) { const got = ((_gw.px - x0) * dx + (_gw.py - y0) * dy * .64) / L; if (got > .35 && _lpH(_gw.px, _gw.py, R.s) <= R.z + .3) return true; } }
   else if (_gwFree(x, y) && _lpH(x, y, R.s) <= R.z + .3 && R.z - _lpH(x, y, R.s) < TOPS.fall) { _gw.px = x; _gw.py = y; return true; }
-  const X = _gw.px, Y = _gw.py; _gw.px = x0; _gw.py = y0; if (R.s) return false; const F = _tpFoot(x, y); if (F ? F.h <= R.z + .06 : press && _ghtWet(x, y) && !_ghtDeck6(x, y) && _ghtSwimFree(x, y) && _lpDeep(x, y) >= .7 && _lpWater(x, y) < R.z) { _gw.px = x; _gw.py = y; return true; }
+  const X = _gw.px, Y = _gw.py; _gw.px = x0; _gw.py = y0; if (R.s) return false; const F = _tpFoot(x, y); if (F ? F.h <= R.z + .06 : press && _lpOver(x, y, R.z) && _lpWetEnd(R, x, y)) { _gw.px = x; _gw.py = y; return true; }
   if (_gwFree(X, Y) && _lpH(X, Y, R.s) <= R.z + .3) { _gw.px = X; _gw.py = Y; return X !== x0 || Y !== y0; } return false;
 }
+/** Open water, or its very edge, with nothing standing there and no planks over it. */
+function _lpOver(x, y, z) { if (_ghtDeck6(x, y) || _lpWater(x, y) >= z || _lpH(x, y, 0) > z) return false; const L = _m6Data(); return !_m6Hit(L, 0, x, y, .1, .08) && (_ghtWet(x, y) || _m6In(L, 0, x, y) < _m6Need(GW_FOOT.x, GW_FOOT.y)); }
+/** Does this jump, going on as it goes, come down in water deep enough to swim in? */
+function _lpWetEnd(R, x, y) { const W = GARDEN_WORLD, h = Math.max(0, R.z - _lpWater(x, y)), t = (R.vz + Math.sqrt(R.vz * R.vz + 2 * HOP.G * h)) / HOP.G; for (const k of [1, .8, .6, 0]) { const X = x + R.vx * t * k / W.cellW, Y = y + R.vy * t * k / W.cellH; if (!_ghtDeck6(X, Y) && _ghtSwimFree(X, Y) && _lpDeep(X, Y) >= .7) return true; } return false; }
 function _lpHopFrame(R, dt) {
   dt = Math.min(dt, .05); R.t += dt / R.T; const W = GARDEN_WORLD, kp = gardenKeyPx(); let press = false;
   if (kp) { let ux = kp[0], uy = kp[1]; if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt); press = true; const run = _gw.keys.has('shift'), v = (run ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(), k = 1 - Math.exp(-dt * HOP.turn); _gw.gait = run ? 'r' : 'w'; R.vx += (ux * v - R.vx) * k; R.vy += (uy * v - R.vy) * k; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { const k = Math.exp(-dt * 1.2); R.vx *= k; R.vy *= k; }
