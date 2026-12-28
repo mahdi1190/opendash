@@ -7,16 +7,16 @@
 {
 const PI = Math.PI, sin = Math.sin, cos = Math.cos, { lerp } = THREE.MathUtils, reach = V.reach, P = (id, o) => { if (!POSES[id]) pose(id, o); };
 const env = (a, d) => sstep(0, .3, a.pt) * (1 - sstep(d - .35, d, a.pt));
-P('two-hug', { still: 1, quick: 9, ex: 'closed', f(A, t, a) { reach(A, a, 'R', [-.03, .4, .3], -.62); reach(A, a, 'L', [.02, .22, .3], .7); A.gR = A.gL = .3; A.tx += .1; A.tz += sin(t * 1.5) * .035; A.hz += .3; A.hx += .1; A.lLx -= .06; A.sL += .1; } });
+P('two-hug', { still: 1, quick: 9, ex: 'closed', f(A, t, a) { reach(A, a, 'R', [-.1, .4, .235], -.7); reach(A, a, 'L', [.09, .2, .225], .75); A.gR = A.gL = .3; A.tx += .1; A.tz += sin(t * 1.5) * .035; A.hz += .3; A.hx += .1; A.lLx -= .06; A.sL += .1; } });
 P('two-fist', { still: 1, quick: 20, ex: 'smile', d: 1.2, once: 1, k: [[0, { R: [-.12, .16, .14] }], [.3, { R: [-.15, .22, .04], ty: -.3, eR: -.5 }], [.46, { R: [-.02, .28, .37], ty: .25, tx: .08 }], [.6, { R: [-.03, .28, .33], ty: .15 }], [1, { R: [-.12, .14, .12], ty: 0, tx: 0 }]], f(A) { A.gR = 1; } });
 /* slap, back of the hand, up high, and a wiggle of all ten fingers going away */
 P('two-shake', { still: 1, quick: 20, ex: 'laugh', d: 3.1, once: 1, k: [[0, { R: [-.14, .2, .1] }], [.1, { R: [-.2, .3, .14], ty: -.3 }], [.17, { R: [.02, .26, .34], ty: .3 }], [.27, { R: [.1, .28, .24], ty: .4 }], [.35, { R: [-.05, .27, .35], ty: -.1 }], [.46, { R: [-.16, .5, .1], ty: -.3 }], [.54, { R: [-.05, .6, .3], ty: .2, tx: .08 }], [.64, { R: [-.02, .3, .37], L: [.02, .3, .37], ty: 0 }], [.88, { R: [-.12, .5, .3], L: [.12, .5, .3], tx: -.12 }], [1, { R: [-.12, .14, .12], L: [.12, .12, .1], tx: 0 }]], f(A, t, a) { const u = a.pt / 3.1; if (u > .62 && u < .95) { A.wR = sin(t * 26) * .6; A.wL = -sin(t * 26 + 1) * .6; A.gL = A.gR = 0; } else A.gR = .25; } });
 P('two-whirl', { still: 1, quick: 10, ex: 'laugh', f(A, t, a) { const e = env(a, 4.6); reach(A, a, 'R', [-.13, .27, .36], -.15); reach(A, a, 'L', [.13, .27, .36], .15); A.gR = A.gL = .9; A.tx -= .3 * e; A.hx -= .22 * e; const q = sin(a.pt * 11), n = Math.max(0, q), m = Math.max(0, -q); A.lLx -= .35 * n * e; A.sL += .75 * n * e; A.lRx -= .35 * m * e; A.sR += .75 * m * e; A.bob = (A.bob || 0) + Math.abs(q) * .02 * e; } });
 const step = (A, a, s) => { const q = sin(a.pt * PI * 1.1) * s, n = Math.max(0, q), m = Math.max(0, -q); A.lLx -= .22 * n; A.sL += .5 * n; A.lRx -= .22 * m; A.sR += .5 * m; A.tz += q * .05; A.hipX = (A.hipX || 0) + q * .012; A.bob = (A.bob || 0) + Math.abs(cos(a.pt * PI * 1.1)) * .012; };
-P('two-lead', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'R', [-.04, .24, .27], -.75); reach(A, a, 'L', [.3, .33, .15], .35); A.gR = .35; A.gL = .8; step(A, a, 1); A.hy += .22; A.hx -= .05; } });
-P('two-follow', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'L', [.05, .38, .27], .6); reach(A, a, 'R', [-.3, .33, .15], -.35); A.gL = .35; A.gR = .8; step(A, a, -1); A.hy -= .22; A.hz += .08; } });
+P('two-lead', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'R', [-.04, .24, .27], -.75); reach(A, a, 'L', [.32, .29, .165], .3); A.gR = .35; A.gL = .8; step(A, a, 1); A.hy += .22; A.hx -= .05; } });
+P('two-follow', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'L', [.05, .38, .27], .6); reach(A, a, 'R', [-.32, .29, .165], -.3); A.gL = .35; A.gR = .8; step(A, a, -1); A.hy -= .22; A.hz += .08; } });
 /* (the one who starts has the other on the right) */
-P('two-arm', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'R', [-.33, .36, -.03], -.05); A.gR = .4; reach(A, a, 'L', [.12, .02, .06], .4); A.tz -= .06; A.hz -= .12; A.hy -= .18 * Math.max(0, sin(t * .45)); } });
+P('two-arm', { still: 1, quick: 8, ex: 'smile', f(A, t, a) { reach(A, a, 'R', [-.35, .405, -.045], .35); A.gR = .4; reach(A, a, 'L', [.12, .02, .06], .4); A.tz -= .06; A.hz -= .12; A.hy -= .18 * Math.max(0, sin(t * .45)); } });
 P('two-arm2', { still: 1, quick: 8, ex: 'calm', f(A, t, a) { reach(A, a, 'L', [.24, .15, -.08], .5); A.gL = .4; A.tz += .07; A.hz += .34; } });
 P('two-toast', { still: 1, quick: 12, ex: 'smile', d: 3.6, once: 1, k: [[0, { R: [-.1, .2, .2] }], [.18, { R: [-.12, .4, .22], tx: -.03 }], [.27, { R: [-.02, .42, .34], tx: .06 }], [.36, { R: [-.08, .36, .27], tx: 0 }], [.5, { R: [-.012, .45, .175], eR: -.7, hx: 0 }], [.6, { R: [-.012, .5, .175], hx: -.42, tx: -.08 }], [.78, { R: [-.012, .5, .175], hx: -.46, tx: -.1 }], [.88, { R: [-.1, .3, .24], hx: .04, tx: 0 }], [1, { R: [-.1, .2, .2], hx: 0 }]], f(A, t, a) { A.gR = .95; const u = a.pt / 3.6; A.wR = u > .5 && u < .84 ? -.7 : 0; A.ex = null; } });
 /* three beats of the fist in the palm, and then what it is: a fist, a flat hand, two fingers */
@@ -27,9 +27,9 @@ function lendMug(a) { if (a._mug) return; if (!mugGeo) mugGeo = V.mesh(mug(), ma
 const dropMug = (a) => { if (a._mug) { a._mug.removeFromParent(); a._mug = null; } };
 
 V.BOTH = {
-  hug: { h: .15, secs: 3, a: 'two-hug' }, fist: { h: .4, secs: 1.2, a: 'two-fist', beats: [[.55, 'tap']] }, shake: { h: .37, secs: 3.1, a: 'two-shake', beats: [[.52, 'pat'], [1.08, 'tap'], [1.67, 'pat'], [1.98, 'tap']] },
-  whirl: { h: .4, secs: 4.6, a: 'two-whirl', spin: 3 }, dance: { h: .22, secs: 24, a: 'two-lead', b: 'two-follow', spin: 3, loop: 1 }, arm: { h: .17, secs: 40, a: 'two-arm', b: 'two-arm2', side: 1, loop: 1 },
-  toast: { h: .42, secs: 3.6, a: 'two-toast', mug: 1, beats: [[.98, 'clink']] }, rps: { h: .5, secs: 3.4, a: 'two-rps', beats: [[.3, 'tap'], [.9, 'tap'], [1.5, 'tap'], [1.9, 'pat']] },
+  hug: { h: .14, secs: 3, a: 'two-hug' }, fist: { h: .37, secs: 1.2, a: 'two-fist', beats: [[.55, 'tap']] }, shake: { h: .37, secs: 3.1, a: 'two-shake', beats: [[.52, 'pat'], [1.08, 'tap'], [1.67, 'pat'], [1.98, 'tap']] },
+  whirl: { h: .31, secs: 4.6, a: 'two-whirl', spin: 3 }, dance: { h: .165, secs: 24, a: 'two-lead', b: 'two-follow', spin: 3, loop: 1 }, arm: { h: .15, secs: 40, a: 'two-arm', b: 'two-arm2', side: 1, loop: 1 },
+  toast: { h: .315, secs: 3.6, a: 'two-toast', mug: 1, beats: [[.98, 'clink']] }, rps: { h: .4, secs: 3.4, a: 'two-rps', beats: [[.3, 'tap'], [.9, 'tap'], [1.5, 'tap'], [1.9, 'pat']] },
 };
 const ON = new Set(), body = q => q === 'me' ? LV.me : (LV.friends.get(q) || {}).a;
 const end = (r) => { if (r.dead) return; r.dead = 1; ON.delete(r); for (const [a, w] of [[r.a, r.wa], [r.b, r.wb]]) { if (a._two === r) a._two = null; dropMug(a); a.handIs = ''; if (V.t < r.till - .1) { if (w === 'me') { if (V.actEnd) V.actEnd(r.pose); } else if (a._pose && /^two-/.test(a._pose.pose)) a._pose = null; } } if (r.o.done) r.o.done(V.t >= r.till - .1); };
@@ -49,7 +49,7 @@ Actor.prototype.frame = function (dt, t) {
   const root = this.root; root.position.x = lerp(root.position.x, r.x + sin(d) * K.h * s, e); root.position.z = lerp(root.position.z, r.z + cos(d) * K.h * s, e);
   // forward is (sin yaw, cos yaw); the right hand is at (-cos yaw, sin yaw)
   const yaw = K.side ? d + PI / 2 : first ? d : d + PI, dy = Math.atan2(sin(yaw - root.rotation.y), cos(yaw - root.rotation.y)); root.rotation.y += dy * e; root.updateMatrixWorld(true);
-  if (first) while (K.beats && r.beat < K.beats.length && u >= K.beats[r.beat][0]) { const q = K.beats[r.beat++][1], y = Math.max(r.a.root.position.y, r.b.root.position.y) + .85; V.sfx(q, r.x, r.z); V.fx(q === 'clink' ? 'drop' : 'glint', { x: r.x, y, z: r.z, n: q === 'tap' ? 3 : 8, w: .2, h: .2 }); }
+  if (first) while (K.beats && r.beat < K.beats.length && u >= K.beats[r.beat][0]) { const q = K.beats[r.beat++][1], y = Math.max(r.a.root.position.y, r.b.root.position.y) + .85; V.sfx(q, r.x, r.z); if (q === 'clink') V.fx('drop', { x: r.x, y: y + .1, z: r.z, n: 5, w: .1, h: .1 }); }
   return out;
 };
 V.parts.push({ name: 'two', build() {}, frame() { for (const r of [...ON]) if (V.t > r.till + .2) end(r); }, dispose() { for (const r of [...ON]) end(r); } });
