@@ -12,29 +12,49 @@ const GFX_SETS = {
   ultra: { res: 1.25, shadow: 4096, grass: 1.7, bloom: 1, msaa: 4, ao: 1, far: 1.25, ground: 3 },
 };
 const GFX_ORDER = ['low', 'medium', 'high', 'ultra'], GFX_KEY = 'vale3d-graphics';
-const GFX = V.gfx = { sets: GFX_SETS, order: GFX_ORDER, want: 'auto', at: 'high', own: {}, now: Object.assign({}, GFX_SETS.high), chip: '', slow: false };
-GFX.load = () => { try { const q = JSON.parse(localStorage.getItem(GFX_KEY) || '{}'); if (q.want === 'auto' || GFX_SETS[q.want]) GFX.want = q.want; if (GFX_SETS[q.at]) GFX.found = q.at; if (q.own && typeof q.own === 'object') for (const k in q.own) if (k in GFX_SETS.high && typeof q.own[k] === 'number') GFX.own[k] = q.own[k]; } catch (e) { /* the usual ones */ } };
-GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ want: GFX.want, at: GFX.found, own: GFX.own })); } catch (e) { /* kept for this visit only */ } };
+const GFX = V.gfx = { sets: GFX_SETS, order: GFX_ORDER, want: 'auto', at: 'high', own: {}, now: Object.assign({}, GFX_SETS.high), chip: '', slow: false, step: 0 };
+/* Within a level, Auto draws a few pixels fewer in a heavy place and gives them back in a light one: small steps nobody sees, never two close together. */
+const GFX_STEPS = [1, .92, .84, .77, .7, .64];
+GFX.share = () => (GFX.want === 'auto' && GFX.own.res == null ? GFX_STEPS[GFX.step] : 1);
+GFX.load = () => { try { const q = JSON.parse(localStorage.getItem(GFX_KEY) || '{}'); if (q.want === 'auto' || GFX_SETS[q.want]) GFX.want = q.want; if (GFX_SETS[q.at] && q.v === 2) { GFX.found = q.at; if (q.step > 0) GFX.step = Math.min(GFX_STEPS.length - 1, q.step | 0); } if (q.own && typeof q.own === 'object') for (const k in q.own) if (k in GFX_SETS.high && typeof q.own[k] === 'number') GFX.own[k] = q.own[k]; } catch (e) { /* the usual ones */ } };
+GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ v: 2, want: GFX.want, at: GFX.found, step: GFX.step, own: GFX.own })); } catch (e) { /* kept for this visit only */ } };
 /** V.gfx.set({want: 'auto' | a name, own: {res, shadow, grass, bloom, msaa, ao}}): takes effect at once, and is remembered. */
-GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.save(); GFX.apply(); };
-GFX.guess = () => (/swiftshader|basic render|llvmpipe/i.test(GFX.chip) ? 'low' : /rtx|radeon (rx|pro)|geforce gtx 1[06]|arc\(?t?m?\)? a|apple m\d/i.test(GFX.chip) ? 'high' : 'medium');
+GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); if (q.want === 'auto') { GFX.step = 0; GFX.fell = false; GFX.t0 = 0; GFX.bad = null; } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.save(); GFX.apply(); };
+GFX.guess = () => (/swiftshader|basic render|llvmpipe/i.test(GFX.chip) ? 'low' : GFX.power ? GFX.power < 9 ? 'high' : GFX.power < 26 ? 'medium' : 'low' : /rtx|radeon (rx|pro)|geforce gtx 1[06]|arc\(?t?m?\)? a|apple m\d/i.test(GFX.chip) ? 'high' : GFX.slow ? 'low' : 'medium');
+/** How strong the card is, tried out once on this computer (under the cover, a tenth of a second): ms for a million pixels of the kind of sum the ground is made of. A name says little: there are hundreds. */
+GFX.trial = () => {
+  const r = S.r, W = 640, H = 400, rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, depthBuffer: false }), px = new Uint16Array(4), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), D = new Uint8Array(256 * 256 * 4); for (let i = 0; i < D.length; i++) D[i] = (i * 2654435761 >>> 16) & 255;
+  const t = new THREE.DataTexture(D, 256, 256); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: t }, k: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D t; uniform float k; void main(){ vec3 c = vec3(k); vec2 p = u * 7.; for (int i = 0; i < 24; i++) { vec3 a = texture2D(t, p + c.xy * .1).rgb; c += a * a / (1. + dot(c, a)); p = p.yx * 1.31 + vec2(sin(c.z + p.x), .37); } gl_FragColor = vec4(c, 1.); }' }));
+  const was = r.getRenderTarget(), once = (n) => { const t0 = performance.now(); for (let i = 0; i < n; i++) { m.material.uniforms.k.value = i * .01; r.setRenderTarget(rt); r.render(m, cam); } r.readRenderTargetPixels(rt, 0, 0, 1, 1, px); return performance.now() - t0; };
+  let ms = 0, n = 1; const T0 = performance.now(); once(1); const rest = Math.min(once(1), once(1)); for (; n < 400; n *= 3) { ms = once(n); if (ms > 18 || performance.now() - T0 > 160) break; } const best = Math.min(ms, performance.now() - T0 < 160 ? once(n) : ms); r.setRenderTarget(was);
+  GFX.power = Math.max(.05, (best - rest * .5) / n / (W * H / 1e6)); GFX.trialMs = Math.round(performance.now() - T0); rt.dispose(); t.dispose(); m.geometry.dispose(); m.material.dispose(); return GFX.power;
+};
 GFX.apply = () => {
-  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res; const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
+  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
 };
-GFX.start = () => {
-  GFX.load(); const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); GFX.chip = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); GFX.slow = /intel\(r\) (u?hd|iris)|intel.*uhd/i.test(GFX.chip); GFX.timer = g.getExtension('EXT_disjoint_timer_query_webgl2'); GFX.q = null; GFX.gpu = []; GFX.gap = []; GFX.calm = 0; GFX.t0 = 0; GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.apply();
+/** Before anything is built: which level it will be, so that nothing is made twice. */
+GFX.first = () => {
+  GFX.load(); const g = S.r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); GFX.chip = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); GFX.slow = /intel\(r\) (u?hd|iris)|intel.*uhd/i.test(GFX.chip); GFX.timer = g.getExtension('EXT_disjoint_timer_query_webgl2'); GFX.q = null; GFX.gpu = []; GFX.gap = []; GFX.calm = 0; GFX.t0 = 0; GFX.late = 0; if (GFX.want === 'auto' && !GFX.found) { try { GFX.trial(); } catch (e) { GFX.power = 0; } } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want;  GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); GFX.for = S.r;
 };
-/* Auto: the card's own time for one picture is measured (where the browser tells it), and the level goes down when that is truly too long for this screen. It goes up only in the
-   first half minute, one step at a time, so the picture never flickers between two looks while you play. */
+GFX.start = () => { if (GFX.for !== S.r) GFX.first(); GFX.apply(); };
+/* Auto: the card's own time for a picture is measured (where the browser tells it; else the time between two pictures, less what the game itself worked). Too long: a step fewer pixels, and when there are
+   none left to give, a lower level. Room to spare for a good while: a step back, unless that very step was too much a minute ago. A level is only ever raised in the first half minute. */
 const med = (a, k) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * (k || .5))];
-GFX.before = () => { if (GFX.want !== 'auto' && !GFX.watch || !GFX.timer || GFX.q || V.frame % 6) return; const g = S.r.getContext(); GFX.q = g.createQuery(); g.beginQuery(GFX.timer.TIME_ELAPSED_EXT, GFX.q); GFX.open = true; };
-GFX.after = () => { if (GFX.open) { S.r.getContext().endQuery(GFX.timer.TIME_ELAPSED_EXT); GFX.open = false; } };
+GFX.before = () => { GFX.b0 = performance.now(); if (GFX.want !== 'auto' && !GFX.watch || !GFX.timer || GFX.q || V.frame % 5) return; const g = S.r.getContext(); GFX.q = g.createQuery(); g.beginQuery(GFX.timer.TIME_ELAPSED_EXT, GFX.q); GFX.open = true; };
+GFX.after = () => { GFX.work = performance.now() - GFX.b0; if (GFX.open) { S.r.getContext().endQuery(GFX.timer.TIME_ELAPSED_EXT); GFX.open = false; } };
 GFX.pace = (ms) => {
   if (ms > 250 || !S.r) return; const g = S.r.getContext(); GFX.gap.push(ms); if (GFX.gap.length > 240) GFX.gap.shift();
-  if (GFX.q && !GFX.open && g.getQueryParameter(GFX.q, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(GFX.timer.GPU_DISJOINT_EXT)) { GFX.gpu.push(g.getQueryParameter(GFX.q, g.QUERY_RESULT) / 1e6); if (GFX.gpu.length > 30) GFX.gpu.shift(); } g.deleteQuery(GFX.q); GFX.q = null; }
-  if (GFX.want !== 'auto' || V.cine || (V.frame % 60)) return; GFX.t0 = GFX.t0 || V.t; if (V.t < (GFX.calm || GFX.t0 + 2) || GFX.gap.length < 120) return;
-  const beat = Math.max(6, Math.min(17, med(GFX.gap, .08))), room = Math.min(16.7, Math.max(beat, 9)), card = GFX.gpu.length > 12 ? med(GFX.gpu, .6) : 0, i = GFX_ORDER.indexOf(GFX.at), slow = card ? card > room * .95 : med(GFX.gap, .6) > room * 1.5, easy = card && card < room * .36 && V.t - GFX.t0 < 40 && !GFX.fell;
-  GFX.ms = card; GFX.late = slow ? (GFX.late || 0) + 1 : 0; const to = GFX.late >= 3 && i > 0 ? i - 1 : easy && i < 3 ? i + 1 : i; if (to === i) return; if (to < i) GFX.fell = true; GFX.at = GFX.found = GFX_ORDER[to]; GFX.late = 0; GFX.gpu = []; GFX.gap = []; GFX.calm = V.t + 5; GFX.save(); GFX.apply();
+  if (GFX.q && !GFX.open && g.getQueryParameter(GFX.q, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(GFX.timer.GPU_DISJOINT_EXT)) { GFX.gpu.push(g.getQueryParameter(GFX.q, g.QUERY_RESULT) / 1e6); if (GFX.gpu.length > 24) GFX.gpu.shift(); } g.deleteQuery(GFX.q); GFX.q = null; }
+  if (GFX.want !== 'auto' || V.cine || (V.frame % 45)) return; GFX.t0 = GFX.t0 || V.t; if (V.t < (GFX.calm || GFX.t0 + 2) || GFX.gap.length < 60) return;
+  const beat = Math.max(6, Math.min(17, med(GFX.gap, .08))), room = Math.min(16.7, Math.max(beat, 9)), card = GFX.gpu.length > 9 ? med(GFX.gpu, .6) : 0, gap = med(GFX.gap, .6), i = GFX_ORDER.indexOf(GFX.at), k = GFX.step, fixed = GFX.own.res != null, last = fixed ? 0 : GFX_STEPS.length - 1;
+  /* without the card's own clock only a picture that is late while the game itself was quick says that the card is slow */
+  const slow = card ? card > room * .92 : gap > room * 1.5 && (GFX.work || 0) * 2.2 < gap, need = card ? card / (room * .8) : gap / room, now = GFX_STEPS[k];
+  GFX.ms = card; GFX.late = slow ? (GFX.late || 0) + 1 : 0; let to = i, st = k;
+  if (GFX.late >= 2) { GFX.bad = { at: i, k, t: V.t }; if (k < last) { st = k + 1; while (st < Math.min(last, k + 3) && (now / GFX_STEPS[st]) ** 2 < need) st++; } else if (i > 0) { to = i - 1; st = fixed ? 0 : 1; GFX.fell = true; } }
+  else if (card && k > 0) { const up = card * (GFX_STEPS[k - 1] / now) ** 2, b = GFX.bad; if (up < room * .74 && !(b && b.at === i && k - 1 <= b.k && V.t - b.t < 60)) { GFX.good = (GFX.good || 0) + 1; if (GFX.good >= 6) st = k - 1; } else GFX.good = 0; }
+  else if (card && card < room * .36 && V.t - GFX.t0 < 40 && !GFX.fell && i < 3) to = i + 1;
+  if (to === i && st === k) return; GFX.good = GFX.late = 0; GFX.gpu = []; GFX.gap = []; GFX.calm = V.t + (to === i ? 2.5 : 5); GFX.step = st; if (to !== i) { GFX.at = GFX.found = GFX_ORDER[to]; GFX.save(); GFX.apply(); } else { GFX.found = GFX.at; GFX.save(); S.quality = GFX.now.res * GFX.share(); V.resize(); }
 };
 
 GFX.fps = () => (GFX.gap && GFX.gap.length > 30 ? Math.round(1000 / (GFX.gap.reduce((s, v) => s + v, 0) / GFX.gap.length)) : 0);
