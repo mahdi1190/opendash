@@ -50,14 +50,14 @@ function gardenPairTick() {
   const t = c.spot.play, on = _gapOn(t), who = c.row.two ? on.a : on.b, id = c.row.two ? on.ai : on.bi; if (who === (c.mate || '')) return;
   c.mate = who; if (!who) return;
   const kind = c.row.play; _gaFirst({ id: 'p2-' + kind, row: GARDEN_ACTS['p2-' + kind] });
-  try { if (!gpVisiting()) _grGive('pair.' + kind, { x: 10, 'mat:timber': 1 }); } catch (e) { /* not ready */ }
-  try { if (id && !gpVisiting() && typeof _wkAdd === 'function') { const W = _wdG(), k = 'pp.' + id; if (W[k] !== _wdToday()) { W[k] = _wdToday(); _wkAdd(id, 1); _wdSave(); } } } catch (e) { /* no villagers */ }   // (good company: once a day each)
+  try { if (coHere()) _grGive('pair.' + kind, { x: 10, 'mat:timber': 1 }); } catch (e) { /* not ready */ }
+  try { if (id && coHere() && typeof _wkAdd === 'function') { const W = _wdG(), k = 'pp.' + id; if (W[k] !== _wdToday()) { W[k] = _wdToday(); _wkAdd(id, 1); _wdSave(); } } } catch (e) { /* no villagers */ }   // (good company: once a day each)
 }
 /** At the end of a go: round again, until you walk off. True when it goes on. */
 function gardenPairAgain(c) {
   if (!c || !_gprRow(c.id) || performance.now() - (c.since || (c.since = c.t0)) > 30 * 60000) return false;
   c.t0 = performance.now(); c.playT = c.t0; if (c.mate && c.row.sound) { try { gardenSfx(c.row.sound); } catch (e) { /* quiet */ } }
-  if (c.mate && c.row.play === 'ball') { c.kept = (c.kept || 0) + 1; if (c.kept === 10 || c.kept === 25 || c.kept % 50 === 0) { try { gardenToast(`That’s ${c.kept} there and back without losing it.`); if (c.kept === 25 && !gpVisiting()) _grGive('rally', { x: 15 }); } catch (e) { /* fine */ } } } else c.kept = 0;
+  if (c.mate && c.row.play === 'ball') { c.kept = (c.kept || 0) + 1; if (c.kept === 10 || c.kept === 25 || c.kept % 50 === 0) { try { gardenToast(`That’s ${c.kept} there and back without losing it.`); if (c.kept === 25 && coHere()) _grGive('rally', { x: 15 }); } catch (e) { /* fine */ } } } else c.kept = 0;
   _gaTell(c.id, c.x, c.y); return true;
 }
 /* ---------- a villager joins in ---------- */

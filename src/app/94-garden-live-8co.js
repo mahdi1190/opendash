@@ -107,6 +107,15 @@ function _owfSay(w, E) {
   _owf.sayT = setTimeout(() => { _owf.said.length = 0; const A = _gll.actors.get(S.w), who = A && A.n ? String(A.n).split(/\s+/)[0] : 'Your friend', words = typeof gardenShoreGiftWords === 'function' ? gardenShoreGiftWords(S) : S.c + ' coins'; if (words) gardenToast(`${who} found ${words}. The same for you.`, { icon: 'users' }); }, 1800);
 }
 
+/* ---------- done together ----------
+   What one of you does in the garden you share counts for both: coBothOn('isle', (what) => ...) says what it means in a save, coBoth('isle', 'x')
+   tells the other's page, which does it to its own save. coHere(): may you change things and be paid here? At home yes, and with a friend beside you. */
+var _owBothOn; const _owBoth = _owBothOn || (_owBothOn = new Map());
+function coHere() { return !(typeof gardenVisitOn === 'function' && gardenVisitOn()) || coLinked(); }
+function coBothOn(kind, fn) { (_owBothOn || (_owBothOn = new Map())).set(kind, fn); }
+function coBoth(kind, what) { if (_ow.role) coSet('bo.' + kind + '.' + coFindKey(what), Math.floor(_owNowMs() / 1000) % 1e8, { ttl: 6 }); }
+coOn('bo', { ok: (t, q) => q.o === 'set' && _owBoth.has(t.split('.')[0]), on(t, r, mine) { if (mine || !r) return; const i = t.indexOf('.'), f = _owBoth.get(t.slice(0, i)); if (f) f(t.slice(i + 1), r); } });
+
 /* ---------- to and fro ---------- */
 function _owSend(op) { _ow.out.push(op); if (!_ow.outT) _ow.outT = setTimeout(_owFlush, 45); }
 function _owBody(L, send) { for (let i = 0; i < L.length;) { const ops = []; let n = 60; while (i < L.length && ops.length < GCO2_OPS_MAX) { const l = JSON.stringify(L[i]).length + 1; if (ops.length && n + l > 3500) break; n += l; ops.push(L[i++]); } send({ ops }); } }

@@ -185,7 +185,7 @@ function _gflkPickUp(L) {
 function _gflkPutBack() {
   const C = _gflk.carry, H = _gflk.hunt; if (!C || !H) return false;
   const L = C.L; L.home = true; try { C.held.remove(); } catch (e) { /* gone */ } _gflk.carry = null;
-  if (!(typeof gpVisiting === 'function' && gpVisiting())) {
+  if (coHere()) {
     try { gpSet('sea.lamb.' + H.day + '.' + H.band + '.' + L.n, 1); const n = (Number(gpGet('sea.lambs', 0)) | 0) + 1; gpSet('sea.lambs', n); _grGive('sea.lamb.' + H.band, { 'mat:timber': 1, x: 3 }); if (n === 3) setTimeout(() => { try { gardenToast('Three lambs home! One of the flock comes to live in your garden.', { icon: 'heart', timeout: 7000 }); } catch (e) { /* quiet */ } }, 2400); } catch (e) { /* later */ }
     try { gardenLifeFound('k', 'fleece-tuft', { userAction: true }); } catch (e) { /* later */ }
   }

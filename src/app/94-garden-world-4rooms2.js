@@ -28,6 +28,7 @@ function _grmExtraFrame(ts) {
 /* ---------- furnishing ---------- */
 function _grmFurnList(R) {
   if (!R.furnish) return [];
+  if (gpVisiting() && _grmOurs()) return _grmBothFurn(R);
   if (gpVisiting()) { const m = gardenHere(), l = m.visit && m.visit.snap && m.visit.snap.rf && m.visit.snap.rf[R.id]; return Array.isArray(l) ? l.map((r, i) => ({ i, k: String(i), d: r[0], x: r[1], y: r[2] })) : []; }
   return _grmFurnOwn(R);
 }
@@ -81,13 +82,15 @@ function _grmCarryClick(ev) {
   if (gardenHas('decor:' + id) < 1) { _grmBagPaint(); return true; }
   const x = Math.round(Math.max(GRM_FURN.x0, Math.min(GRM_FURN.x1, p.x))), y = Math.round(Math.max(GRM_FURN.y0, Math.min(GRM_FURN.y1, p.y)));
   _gdLed('pl', { i: { ['decor:' + id]: -1 }, n: 1, w: 'room' });
-  _grmP(R, 'fu.' + _gdUid('u'), `${id}|${x}|${y}`);   // (its own entry: another device placing at the same time adds its own)
+  { const u = _gdUid('u'); if (gpVisiting()) _grmFuMine.add(u); _grmP(R, 'fu.' + u, `${id}|${x}|${y}`); }   // (its own entry: another device placing at the same time adds its own)
   if (_grmOnce(R, 'fu', GRM_FURN.firstGift)) _grmSay('It looks better already. You find a good stone behind where it went.');
   _gdSave(); _grmFurnChanged();
   return true;
 }
+const _grmFuMine = new Set();   // what you have set out in a friend's room this visit
 function _grmFurnTake(R, k) {
-  const f = _grmFurnList(R).find(q => q.k === String(k)); if (!f || gpVisiting()) return;
+  const f = _grmFurnList(R).find(q => q.k === String(k)); if (!f || !_grmOurs()) return;
+  if (gpVisiting()) { _grmP(R, 'fu.' + f.k, _grmFuMine.has(f.k) ? '-' : ''); if (_grmFuMine.delete(f.k)) _gdLed('pl', { i: { ['decor:' + f.d]: 1 }, n: 1, w: 'room' }); else _grmSay('It goes back in your friend’s bag.'); _gdSave(); _grmFurnChanged(); return; }   // (whose it was, it goes back to)
   const g = _gdG(), today = _gdToday(), lk = 'rmb.' + R.id + '.' + f.k + '.' + gardenHash(f.d + '|' + f.x + '|' + f.y).toString(36);   // (the same line on every device: taken back twice, it comes back once)
   if (!g.led[lk]) g.led[lk] = { d: today, k: 'pl', i: { ['decor:' + f.d]: 1 }, n: 1, w: 'room' };
   _grmP(R, 'fu.' + f.k, '');
@@ -104,15 +107,16 @@ function gardenRoomsWire() {
   return Object.keys(out).length ? out : null;
 }
 
-/* ---------- the bugs of a room: the same three all day, for you ---------- */
+/* ---------- the bugs of a room: the same three all day (and the same for a friend: with somebody there it does not go by what you have caught, or by your level) ---------- */
 function _grmNetToday(R) {
-  const m = gardenModel(), today = _gdToday(), ctx = Object.assign({}, gardenVariantCtx(m, { hab: 'flower' }), { room: R.bugRoom, season: 'summer', rain: false, level: m.level.level, caught: (id) => !!_gdG().bl[id] });
+  const both = coLinked(), m = gardenModel(), today = gardenDay(), ctx = Object.assign({}, gardenVariantCtx(m, { hab: 'flower' }), { room: R.bugRoom, season: 'summer', rain: false, level: both ? 99 : m.level.level, caught: (id) => !both && !!_gdG().bl[id] });
+  if (both) { ctx.work = ctx.event = () => false; ctx.tod = gardenHere().tod || ctx.tod; }
   let list = R.kinds.map(gardenBugDef).filter(b => b && gardenBugFits(b, ctx)); const caught = new Set((_gdG().fd[today] && _gdG().fd[today].k) || []), out = [];
   if (!list.length) return out;
   R.perch.forEach((P, i) => {
     const key = `rm${R.id}${today.replace(/-/g, '')}.${i}`, rnd = gardenRand('rm|' + key), w = list.map(b => gardenBugWeight(b, ctx));
     let r = rnd() * w.reduce((a, b) => a + b, 0), k = 0; for (; k < list.length - 1; k++) { r -= w[k]; if (r <= 0) break; }
-    out.push({ i, key, id: list[k].id, x: P.x, y: P.y, v: gardenVariantRoll('bug', ctx, rnd), gone: caught.has(key) || !!(_gw.goneKeys && _gw.goneKeys.has(key)) });
+    out.push({ i, key, id: list[k].id, x: P.x, y: P.y, v: gardenVariantRoll('bug', ctx, rnd), gone: coFound('bk.' + key, caught.has(key)) || !!(_gw.goneKeys && _gw.goneKeys.has(key)) });
     if (list.length > 1) list = list.filter((b, j) => j !== k);   // a different kind on each perch, while there are kinds to go round
   });
   return out;

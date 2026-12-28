@@ -32,9 +32,11 @@ const WD_FINDS = Object.freeze([   // world cells: from the props and the island
 const WD_FIND_ROW = new Map(WD_FINDS.map(r => [r.id, r]));
 const _wdq = { glint: null, row: null };
 function wdFindSvg(r, px) { const d = WD_THINGS[r.art]; return `<svg viewBox="-24 -30 48 36" width="${px || 96}" height="${(px || 96) * 0.75}" aria-hidden="true">${d ? d() : ''}</svg>`; }
-function wdFindNow(r) {
+coBothOn('wdf', (id) => { const r = WD_FIND_ROW.get(id); if (r && wdFindNow(r, true)) gpNote('Your friend dug up ' + r.name.replace(/^(An?|The) /, (q) => q.toLowerCase()) + '. It is in your keepsakes too.'); });   // (one digs, both have it)
+function wdFindNow(r, told) {
   const W = _wdG(), today = _wdToday();
   if (W['ff.' + r.id]) return false;
+  if (!told) coBoth('wdf', r.id);
   W['ff.' + r.id] = today;
   if (!W['fa.' + r.id]) W['fa.' + r.id] = today;
   const g = _gdG();
@@ -81,7 +83,7 @@ wdMod({
   id: 'finds', visit: true,
   begin() { _wdq.glint = null; _wdq.row = null; _wdq.trunk = null; _wdTrunkSync(); },
   tick(m) {
-    if (m.visit) return;
+    if (m.visit && !coHere()) return;
     const W = _wdG();
     if (_wdq.row && (!wdNear(_wdq.row.x, _wdq.row.y, _wdq.row.r + 0.6) || W['ff.' + _wdq.row.id])) _wdFindGlintOff();
     if (_wdq.glint) return;

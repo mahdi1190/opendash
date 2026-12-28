@@ -325,8 +325,9 @@ if (typeof _glvActorAdd === 'function') {
 }
 /* ---------- rewards: the first time under each one ---------- */
 const GDU_PAY = Object.freeze({ c: 5, x: 3 });
+coFindOn('dpu.', { not: true, give: (k, own, E) => { const g = _gdG(), d = _gdToday(), id = k.slice(4); if (g.led[k] || g.seen['dp.u.' + id]) return false; g.led[k] = { d, k: 'dp', c: E.c, x: E.x, n: 1 }; g.seen['dp.u.' + id] = d; } });
 function _gduFirst(z) {
-  if (!z || (typeof gardenVisitOn === 'function' && gardenVisitOn())) return;   // (in a friend's garden: theirs, not yours to count)
+  if (!z || !coHere()) return; coFind('dpu.' + z.id, null, GDU_PAY);   // (with a friend beside you it counts for both)
   let g = null; try { g = _gdG(); } catch (e) { g = null; } if (!g || !g.led) return;
   const key = 'dpu.' + z.id; if (g.led[key] || (g.seen && g.seen['dp.u.' + z.id])) return;
   g.led[key] = { d: typeof _gdToday === 'function' ? _gdToday() : '', k: 'dp', c: GDU_PAY.c, x: GDU_PAY.x, n: 1 };
