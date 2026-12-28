@@ -268,6 +268,7 @@ function _glhEvent(ev) {
   switch (ev.k) {
     case 'join': {
       const A = _glhAdd(ev);
+      if (!ev.again && !ev.lookOnly) _glhSeenSay();   // (a new visit of somebody whose figure still stands here: they are told that this page has them, not half a minute later)
       if (ev.lookOnly) return;   // (new clothes, nothing else)
       if (typeof _gllPhotoClear === 'function') _gllPhotoClear(A);
       A.away = false;
