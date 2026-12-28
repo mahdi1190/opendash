@@ -159,7 +159,7 @@ p3On('fx', (S, C) => {
 }, 'p3m-frogs');
 function _p3moSing(on, at) {
   _p3mo.frogs.forEach((F, i) => { try { wdArt(F, _p3moFrogSvg(on, i)); } catch (e) { /* gone */ } });
-  if (on) { if (!_p3mo.notes && at) _p3mo.notes = _p3moSprite('notes', at.x, at.y, _p3moNotesSvg(), 16000, { lift: 12 }); else if (_p3mo.notes) wdArt(_p3mo.notes, _p3moNotesSvg()); const t0 = performance.now(); _p3mo.croakT = t0; const croak = () => { if (_p3mo.croakT !== t0) return; try { _glSound('croak'); } catch (e) { /* quiet */ } setTimeout(croak, 520 + Math.random() * 260); }; croak(); }
+  if (on) { if (!_p3mo.notes && at) _p3mo.notes = _p3moSprite('notes', at.x, at.y, _p3moNotesSvg(), 16000, { lift: 12 }); else if (_p3mo.notes) wdArt(_p3mo.notes, _p3moNotesSvg()); const t0 = performance.now(); _p3mo.croakT = t0; let nth = 0; const croak = () => { if (_p3mo.croakT !== t0) return; try { _glSound('croak'); } catch (e) { /* quiet */ } setTimeout(croak, 520 + (nth++ * 97) % 260); }; croak(); }
   else { _p3mo.croakT = 0; if (_p3mo.notes) wdArt(_p3mo.notes, ''); }
 }
 p3On('fx', (S, C) => { const f = C && C.frogs && C.frogs[0]; _p3moSing(true, f ? { x: f.x, y: f.y - 0.1 } : _p3moAt(S)); }, 'p3m-notes');
@@ -196,7 +196,7 @@ p3On('fx', (S, C) => {
   hop(0);
 }, 'p3m-hops');
 p3On('fx', (S) => { const V = _p3moTeller(S), Wv = _p3moWith(S); if (!V || !Wv) return; const side = V.x <= Wv.x ? -1 : 1, to = [0.75, 0.95, 1.2].map(d => ({ x: Wv.x + side * d, y: Wv.y + 0.05 })).find(q => p3StandOk(q.x, q.y)) || { x: Wv.x + side * 0.9, y: Wv.y + 0.2 }; gardenFolkDrive(V.id, { by: 'scene', to, gait: 'w', noTalk: true, face: { x: Wv.x, y: Wv.y } }); }, 'p3m-shelter');
-p3On('fx', (S) => { const p = _p3moAt(S); if (!p) return; [0, 900, 1800, 2700].forEach(t => setTimeout(() => { try { _glFx(p.x + (Math.random() - 0.5) * 0.8, p.y, 'flurry', { n: 7 }); } catch (e) { /* quiet */ } }, t)); }, 'p3m-flurry');
+p3On('fx', (S) => { const p = _p3moAt(S); if (!p) return; [0, 900, 1800, 2700].forEach((t, i) => setTimeout(() => { try { _glFx(p.x + [-0.3, 0.22, -0.08, 0.36][i], p.y, 'flurry', { n: 7 }); } catch (e) { /* quiet */ } }, t)); }, 'p3m-flurry');
 p3On('fx', (S) => { const V = _p3moTeller(S); if (!V) return; _p3moSprite('shape', V.x, V.y + 0.04, _p3moShapeSvg(), 16000, { z: V.y - 0.4 }); gardenFolkDrive(V.id, { by: 'scene', to: { x: V.x + 1, y: V.y + 0.05 }, gait: 'w', noTalk: true, face: { x: V.x, y: V.y } }); }, 'p3m-shape');
 /* a friend's screen: the same pictures, from the stage it was given, by the time since the moment began */
 const _P3_MO_GUEST = Object.freeze({
@@ -209,9 +209,9 @@ const _P3_MO_GUEST = Object.freeze({
   gust: (st) => _p3moSprite('gust', st.x, st.y, _p3moGustSvg(1), 4000, { lift: 20 }),
   bees: (st) => _p3moSprite('bees', st.x, st.y + 0.02, _p3moBeesSvg(), 12000, { lift: 44 }),
   beetle: (st) => { const t0 = performance.now(), x0 = st.x + 0.35; _p3moSprite('beetle', x0, st.y + 0.28, _p3moBeetleSvg(1), 13000, { update(dt, Sp) { Sp.x = x0 + 1.62 * Math.min(1, (performance.now() - t0) / 9200); } }); },
-  splashes: (st) => { [0, 1300, 2600].forEach((t, k) => setTimeout(() => { try { _glFx(st.x + k * 0.9, st.y + 0.2, 'splash', { n: k === 2 ? 16 : 8 }); } catch (e) { /* quiet */ } }, 600 + t)); },
+  splashes: (st, who) => { [0, 1300, 2600].forEach((t, k) => setTimeout(() => { try { const F = typeof _vfg !== 'undefined' && _vfg.V && _vfg.V.get(who), at = F && Number.isFinite(F.x) ? F : { x: st.x + k * 0.9, y: st.y + 0.2 }; _glFx(at.x, at.y, 'splash', { n: k === 2 ? 16 : 8 }); } catch (e) { /* quiet */ } }, 600 + t)); },
   rain: () => { },
-  flurry: (st) => { [0, 900, 1800].forEach(t => setTimeout(() => { try { _glFx(st.x, st.y, 'flurry', { n: 7 }); } catch (e) { /* quiet */ } }, t)); },
+  flurry: (st) => { [0, 900, 1800, 2700].forEach((t, i) => setTimeout(() => { try { _glFx(st.x + [-0.3, 0.22, -0.08, 0.36][i], st.y, 'flurry', { n: 7 }); } catch (e) { /* quiet */ } }, t)); },
   moleshape: (st) => _p3moSprite('shape', st.x, st.y + 0.04, _p3moShapeSvg(), 12000),
 });
 p3On('guestFx', (G) => {
@@ -219,7 +219,7 @@ p3On('guestFx', (G) => {
   const row = P3_MOMENT_BY.get(G.id.slice(4)); if (!row) return;
   if (!G.p3) { G.p3 = { i: 0 }; _p3moClear(); _p3moSeen(row, _p3M()); }   // (you saw it too: the page goes in your own book)
   const secs = (performance.now() - G.t0) / 1000, st = G.R && G.R.stage; if (!st) return;
-  while (G.p3.i < row.g.length && row.g[G.p3.i][0] <= secs) { const f = _P3_MO_GUEST[row.g[G.p3.i][1]]; G.p3.i++; if (f) { try { f(st); } catch (e) { /* only a picture */ } } }
+  while (G.p3.i < row.g.length && row.g[G.p3.i][0] <= secs) { const f = _P3_MO_GUEST[row.g[G.p3.i][1]]; G.p3.i++; if (f) { try { f(st, row.who); } catch (e) { /* only a picture */ } } }
 });
 p3On('tick', (m, n) => {
   if (_p3mo.S.length && !(typeof gardenSceneBusy === 'function' && gardenSceneBusy())) { if (!_p3mo.endT) _p3mo.endT = performance.now(); else if (performance.now() - _p3mo.endT > 2500) { _p3moClear(); _p3mo.endT = 0; } }
