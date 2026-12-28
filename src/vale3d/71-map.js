@@ -9,24 +9,44 @@
 V.mapThings = true;
 const MAP = V.map6 = { rows: null, on: new Map(), shapes: new Map(), at: null, under: null, over: null, floor: 0 };
 const floorNow = () => (typeof gardenLayer === 'function' ? gardenLayer() : 0);
+const LONG = /wall$|fence$|rail$/;   // what is laid in lengths, one meeting the next
 /** One shape for every thing of the same kind and size (three hands of each); things with moving parts keep their own parts. */
 function mapBuild(kind, o) {
   const mine = V.poolBuild && V.poolBuild(kind, o); if (mine) return mine;   // (street things are drawn in pages: 54-street-0pool.js)
-  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
+  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(LONG.test(kind) ? 2 : 1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.snowTop(V.make(kind, Object.assign({}, o, { seed: kind + v })), kind), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke, leaves: k.crowns && V.leavesOf(kind + v, k, m) }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.leaves) g.userData.leaves = q.leaves.map(m => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.userData.shared = true; return c; }); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
+/** The boards on legs that lie over a place (data.decks): how high, or null. */
+const onBoards = (x, y) => { for (const d of GardenIslandLayout.data.decks || []) if (d.h > V.height(x, y) + .1 && V.inPoly(x, y, d.poly)) return d.h; return null; };
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
 function seatOf(q) {
   if (q.floor) { const h = gardenGroundTop(q.x, q.y, q.floor); if (h != null) return { y: h, rz: 0 }; } if (/trapdoor|hatch/.test(q.kind)) { const h = V.stand(q.x, q.y, 0); if (h > V.height(q.x, q.y) + .1) return { y: h, rz: 0 }; } /* (let into a porch or a platform, not into the ground under it) */ const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (lx, lz) => V.height(q.x + lx * c + lz * s, q.y + (-lx * s + lz * c) / ZS), f = q.foot, K = q.K;
+  if (!/^(water|shore)$/.test(K.on)) { const h = onBoards(q.x, q.y); if (h != null) return { y: h, rz: 0 }; }   // (a jetty, a pier: on its boards, not on the bed of the sea under them)
   if (/^reeds|rush/.test(q.kind)) return { y: Math.max(V.height(q.x, q.y), V.waterY(q.x, q.y) - .22), rz: 0 };   // in the shallows, not on the bed of the deep
   if (K.on === 'water') return { y: Math.max(V.waterY(q.x, q.y), V.height(q.x, q.y)), rz: 0 };
   if (K.cat === 'line') { const w = (q.w || f[1] - f[0]) / 2, l = at(-w, 0), r = at(w, 0); return { y: (l + r) / 2 - .02, rz: Math.atan2(r - l, w * 2) }; }
-  if (Math.max(f[1] - f[0], f[3] - f[2]) < 1.3) return { y: at((f[0] + f[1]) / 2, (f[2] + f[3]) / 2), rz: 0 }; let lo = 1e9; for (const x of [f[0], 0, f[1]]) for (const z of [f[2], 0, f[3]]) lo = Math.min(lo, at(x * .92, z * .92)); return { y: lo + clamp((at(0, f[3]) - lo) * .5, 0, .3), rz: 0 };
+  let lo = 1e9; for (const x of [f[0], 0, f[1]]) for (const z of [f[2], 0, f[3]]) lo = Math.min(lo, at(x * .92, z * .92));
+  if (Math.max(f[1] - f[0], f[3] - f[2]) < 1.3) { const m = at((f[0] + f[1]) / 2, (f[2] + f[3]) / 2); return { y: m - clamp((m - lo) * .7, 0, .16), rz: 0 }; }   // (a small one: no leg in the air on a slope)
+  if ((K.h || 1) < 1.5 && f[1] - f[0] > .8) { const w = (f[1] - f[0]) * .46, m = (f[0] + f[1]) / 2, l = Math.min(at(m - w, f[2] * .9), at(m - w, f[3] * .9)), r = Math.min(at(m + w, f[2] * .9), at(m + w, f[3] * .9)), rz = clamp(Math.atan2(r - l, w * 2), -.26, .26), y0 = (h, u) => h - Math.tan(rz) * u, p = y0(l, m - w), t = y0(r, m + w), up = Math.min(at(m, f[2] * .9), at(m, f[3] * .9)), dn = Math.max(at(m, f[2] * .9), at(m, f[3] * .9)); return { y: Math.min(p, t) + Math.min(.12, Math.abs(p - t) * .5 + (dn - up) * .3) + .02, rz: Math.abs(rz) < .01 ? 0 : rz }; }   // (a bench, a table: it leans a little with the hill, and all its feet touch)
+  return { y: lo + clamp((at(0, f[3]) - lo) * .5, 0, .3), rz: 0 };
 }
 function mapRows() {
   const D = GardenIslandLayout.data, T = D.things, own = new Set([...D.static.map(p => p.id), ...(typeof gardenWaysGone === 'function' ? gardenWaysGone() : [])]), out = []; T.rows.forEach((r, i) => { const kind = T.kinds[r[0]], K = T.kind[kind]; if (gardenLooseOnMap(kind)) return; /* (loose: 79-zphys.js draws it) */ if (!K || V.grownKinds && V.grownKinds.has(kind) && !r[4] || K.cat === 'tree' && kind.startsWith('tree-') || own.has(r[5]) || !V.has(kind) && /^tree-/.test(kind)) return; const id = r[5] || 'pt-' + i, x = r[1], y = r[2]; out.push({ id, key: 'map:' + id, kind, x, y, z: y * ZS, turn: r[3] || 0, floor: r[4] || 0, name: r[6] || '', w: r[7] || 0, v: r[8], K, foot: K.foot, big: Math.max(K.foot[1] - K.foot[0], K.h || 1) }); }); if (V.wayRows) out.push(...V.wayRows(T));
   if (typeof gardenMore6 === 'function') for (const r of gardenMore6()) { if (!r.art || !V.has(r.art) || gardenLooseOnMap(r.art) || gardenLooseOnMap(r.kind)) continue; const f = r.foot || [-.5, .5, -.4, .4]; out.push({ id: r.id, key: 'map:' + r.id, kind: r.art, x: r.x, y: r.y, z: r.y * ZS, turn: r.turn || 0, floor: r.layer || 0, name: r.name || '', w: r.w || 0, v: r.v, K: { foot: f, h: r.h || 1, on: r.on6 }, foot: f, big: Math.max(f[1] - f[0], r.h || 1) }); }   // (laid beside the map's own list: assets/garden/vale-*.json, map 6)
-  return out;
+  meet(out); return out;
+}
+/** Lengths of wall and fence that miss each other, or their gatepost, by less than anybody can pass: each is drawn on to where they meet. A ruin keeps its gaps. */
+function meet(rows) {
+  const L = rows.filter(q => q.K.cat === 'line' && !q.floor && !/ruin/.test(q.kind)).map(q => { const a = -q.turn * Math.PI / 180, w = q.w || q.foot[1] - q.foot[0]; return { q, w, ux: Math.cos(a), uz: -Math.sin(a), grow: [0, 0] }; }), P = rows.filter(q => q.kind === 'gatepost' && !q.floor), MOST = .75;
+  const end = (l, d) => [l.q.x + l.ux * d * l.w / 2, l.q.z + l.uz * d * l.w / 2];
+  for (const l of L) for (const [i, d] of [[0, -1], [1, 1]]) {
+    const [x, z] = end(l, d), ux = l.ux * d, uz = l.uz * d; let best = MOST, by = 0;
+    for (const m of L) { if (m === l) continue; const X = m.q.x - x, Z = m.q.z - z; if (Math.hypot(X, Z) > m.w / 2 + 1) continue;
+      const s = Math.max(-m.w / 2, Math.min(m.w / 2, -(X * m.ux + Z * m.uz))), nx = X + m.ux * s, nz = Z + m.uz * s, far = Math.hypot(nx, nz); if (far >= best || nx * ux + nz * uz < -.05) continue;   /* (the nearest place of the other one) */
+      const D = ux * m.uz - uz * m.ux, t = Math.abs(D) > .17 ? (X * m.uz - Z * m.ux) / D : (nx * ux + nz * uz) / (Math.abs(s) > m.w / 2 - .01 ? 2 : 1) + .03; best = far; by = Math.max(0, Math.min(MOST, t)); }   /* (to where the two lines cross; two in one line go half way each) */
+    for (const p of P) { const X = p.x - x, Z = p.z - z, t = X * ux + Z * uz, off = Math.abs(X * uz - Z * ux); if (off < .3 && t > .1 && t < best) { best = t; by = t - .08; } }
+    l.grow[i] = by > .02 ? by : 0; }
+  for (const l of L) { const [a, b] = l.grow; if (!a && !b) continue; const q = l.q, s = (b - a) / 2; q.w = l.w + a + b; q.x += l.ux * s; q.z += l.uz * s; q.y = q.z / ZS; }
 }
 const marker = (o) => { const k = new Kit('marker'); k.cyl(.05, .06, .7, '#8a6b4c', { seg: 7 }); k.sign(.5, .3, '#c99a62', { y: .55 }); return { g: new THREE.Group().add(V.mesh(k)), parts: null }; };
 /** A house whose roof is walked on is built to that very height (null: its own). */
