@@ -13,7 +13,9 @@
    ============================================================ */
 const _tah = { role: '', gen: '', on: false, peers: new Set(), out: [], outT: 0, outAt: 0, hearing: 0, once: new Map(), told: new Map(), X: null, F: new Map(), J: null, hiAt: 0, hiN: 0, seq: 0, reel: 0, log: [], priv: null, privAt: 0, raf: 0 };
 const TAH = Object.freeze({ far: 16, near: 9, reach: 3.4, gap: 120, same: 900, before: 450, stale: 150000 });
-const TAH_OWN = /^(vn|gt)|^rd(?!step$|ping$)|^(tab|open|close|cant|ok|friend)$/;
+/* (the evenings' song, bells, count and shells, the snow fight, the bicycles and the shifts: PLAY's pages both play them, each from the shared clock or its own message. Told as well, each note came
+   twice, and the friend's copy of a sung note had no pitch.) */
+const TAH_OWN = /^(vn|gt|pl)|^ev(?!cup$|laugh$|dip$)|^sn(throw|hit|oof)$|^sh(bell|glass|door)$|^bk|^rd(?!step$|ping$)|^(tab|open|close|cant|ok|friend)$/;
 const _tahWave = ['sine', 'triangle', 'square', 'sawtooth'];
 function tahLinked() { return _tah.role === 'guest' ? _tah.on : _tah.role === 'own' && _tah.peers.size > 0; }
 const _tahAt = (v) => Math.max(0, Math.min(10000, Math.round((Number(v) || 0) * 10)));
