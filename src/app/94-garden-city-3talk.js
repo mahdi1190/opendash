@@ -61,7 +61,9 @@ function _ctyMouth(id, t) { cityVoice(id, t); _ctk.mouth = performance.now() + M
 /** A friend who is talking to somebody: that one stands still and turns to them here too. Said again every 20 seconds, so nobody is held for ever by a lost goodbye. */
 const _ctyChats = new Map();
 function cityChatSend(id) { try { clearInterval(_ctk.chatT); _ctk.chatT = 0; if (typeof gardenLiveFx !== 'function') return; const was = _ctk.chat; _ctk.chat = id; if (id) { gardenLiveFx('hall', 'chat', { i: id }); _ctk.chatT = setInterval(() => { if (_ctk.chat === id) gardenLiveFx('hall', 'chat', { i: id }); }, 20000); } else if (was) gardenLiveFx('hall', 'bye', { i: was }); } catch (e) { /* alone */ } }
-function cityChatHeard(A, ev) { if (!A || A.me) return; for (const [k, c] of _ctyChats) if (c.w === A.w) _ctyChats.delete(k); if (String(ev.e) === 'chat' && ev.i) _ctyChats.set(String(ev.i), { w: A.w, A, until: performance.now() + 26000 }); }
+/** Somebody was given something: they show it, on both screens. */
+function _ctyGlad(id) { try { Vale3D.reactTo(String(id), 'gift'); } catch (e) { /* no bodies here */ } }
+function cityChatHeard(A, ev) { if (!A || A.me) return; if (String(ev.e) === 'gift') { if (ev.i) _ctyGlad(ev.i); return; } for (const [k, c] of _ctyChats) if (c.w === A.w) _ctyChats.delete(k); if (String(ev.e) === 'chat' && ev.i) _ctyChats.set(String(ev.i), { w: A.w, A, until: performance.now() + 26000 }); }
 /** The friend somebody is talking to, or null. */
 function cityChatting(id) { if (!_ctyChats.size) return null; const c = _ctyChats.get(id); if (!c) return null; if (performance.now() > c.until) { _ctyChats.delete(id); return null; } return c.A; }
 /** Who is speaking just now, for their face and hands. */
@@ -79,7 +81,7 @@ function _ctyRow(T, rows) { const go = T.el.querySelector('.wd-talk-go'), el = g
 const _ctyClear = (T) => { const e = T.el.querySelector('.cty-row'); if (e) e.remove(); };
 function _ctyGift(r, T) {
   const bag = _wdBagFor(), back = { label: 'Never mind', run: (T2) => { _ctyClear(T2); T2.say(citySay(r.id, 'hail'), _ctyActs(r)); } }; if (!bag.length) { T.say('Your hands are empty. It is a curious thing to hold out.', _ctyActs(r).filter(a => a.label !== 'Give something')); return; } T.say('For me?', [back]);
-  _ctyRow(T, bag.map(b => ({ html: b.art, title: b.name, run: () => { const has = (L) => (L || []).some(q => q.includes(':') || q === 'honey' ? q === b.item : _wkMatch(q, b.item)), k = has(r.likes.love) ? 'love' : has(r.likes.cold) ? 'cold' : 'like'; _ctyLedger({ i: { [b.item]: -1 } }); const m = _ctyMem(r.id); m.g = _gdToday(); m.h = Math.min(99, m.h + CITY_RULES.points[k]); _ctyKeep(r.id, m); _gdSave(); if (_ctk.o && _ctk.o.onGift) _ctk.o.onGift(k); T.say(citySay(r.id, 'gift-' + k, r.lines.gift[k]), _ctyActs(r)); } })));
+  _ctyRow(T, bag.map(b => ({ html: b.art, title: b.name, run: () => { const has = (L) => (L || []).some(q => q.includes(':') || q === 'honey' ? q === b.item : _wkMatch(q, b.item)), k = has(r.likes.love) ? 'love' : has(r.likes.cold) ? 'cold' : 'like'; _ctyLedger({ i: { [b.item]: -1 } }); const m = _ctyMem(r.id); m.g = _gdToday(); m.h = Math.min(99, m.h + CITY_RULES.points[k]); _ctyKeep(r.id, m); _gdSave(); if (k !== 'cold') { _ctyGlad(r.id); if (typeof gardenLiveFx === 'function') gardenLiveFx('hall', 'gift', { i: r.id }); } if (_ctk.o && _ctk.o.onGift) _ctk.o.onGift(k); T.say(citySay(r.id, 'gift-' + k, r.lines.gift[k]), _ctyActs(r)); } })));
 }
 function _ctySwap(r, T, list) {
   const t = list[gardenHash(r.id + _gdToday()) % list.length], [gi, gn] = t.give, [ti, tn] = t.get, have = gardenHas(gi), words = `${gn} ${_ctyName(gi)} for ${tn > 1 ? tn + ' ' : 'a '}${_ctyName(ti)}`, no = { label: 'Not today', run: (T2) => { _ctyClear(T2); T2.say(citySay(r.id, 'hail'), _ctyActs(r)); } };

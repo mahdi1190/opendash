@@ -188,6 +188,7 @@ function _ctyFind(L, T, act) {
 }
 /** The stretch of time somebody is in, for whoever draws them picture by picture: {who, L, act, k}, or null when they are indoors or nowhere. For a post (s-12) `who` is the one who has it now. */
 function cityLegs(id, T) {
+  { const i = id.indexOf('~'); if (i > 0) { const c = cityLegs(id.slice(0, i), T); return c && Object.assign({}, c, { who: id }); } }   // (somebody who is out with them: 45e-together.js)
   if (id.startsWith('p-')) { let P = (_ctl.pmap || (_ctl.pmap = new Map())).get(id); if (!P) { const h = cityHome(id.slice(2)); if (!h) return null; P = _ctyPass().find(p => p.id === id) || { id, h, u: 0 }; _ctl.pmap.set(id, P); } const L = _ctyPassLegs(P, T); return L === _CTY_WAIT ? null : L ? { who: id, L, act: 'pass' } : null; }
   if (id.startsWith('s-')) { const m = id.split('-'), P = _ctyPosts()[+m[1]]; if (!P) return null; const q = _ctySlot(P, T); return q && (m.length < 3 || q.who === id) ? q : null; }
   const B = _ctyDay(id, T); if (!B) return null; let i = B.length - 1; while (i > 0 && B[i].t0 > T.s) i--; const L = _ctyLegs(id, B, i, T.s); return L.length ? { who: id, L, act: B[i].act } : null;

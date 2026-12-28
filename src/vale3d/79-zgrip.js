@@ -56,7 +56,7 @@ function spot(it, g, k, t, out, a) {
 const _A = {};
 function arm(a, s, T, w, e, wr) {
   const J = a.J, m = a.m, sh = J['arm' + s], al = m.al, sd = s === 'L' ? 1 : -1; J.torso.updateWorldMatrix(true, false); _u.copy(T); J.torso.worldToLocal(_u); _u.sub(sh.position); const D = _u.length() || 1, pal = (a.o.palm || .045) * .9; _u.multiplyScalar(Math.max(.05, D - pal) / D);
-  V.reach(_A, a, s, [_u.x / al + sd * .122, _u.y / al + .325, _u.z / al], e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
+  V.reachAt(_A, a, s, _u.x, _u.y, _u.z, e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
   _q.setFromEuler(_e.set(_A[n + 'x'], _A[n + 'y'], _A[n + 'z'], 'YXZ')); sh.quaternion.slerp(_q, w); f.rotation.x = lerp(f.rotation.x, _A['f' + s], w); h.rotation.x = lerp(h.rotation.x, wr || 0, w); h.rotation.z = lerp(h.rotation.z, 0, w); J['fing' + s].rotation.z = lerp(J['fing' + s].rotation.z, sd * -1.45, w);
 }
 /** How far a point is out of an arm's reach (0: within it). */
