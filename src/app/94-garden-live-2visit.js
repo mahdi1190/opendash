@@ -15,8 +15,8 @@ let _glvDeafAt = 0;
 /** This page's own stream of news is down: nothing they do reaches this screen. */
 function _glvDeaf() { if (typeof _liveES === 'undefined' || typeof EventSource === 'undefined') return false; if (_liveES && _liveES.readyState === 1) { _glvDeafAt = 0; return false; } if (!_glvDeafAt) _glvDeafAt = Date.now(); return Date.now() - _glvDeafAt > 2500; }   // clock-ok: how long
 function _glvUnseen() { return _glv.state === 'live' && (_glv.why === 'resume' || _glvDeaf() || !!_glv.unseenAt && Date.now() - _glv.unseenAt > 2500); }   // clock-ok: how long
-function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session), native = window.GardenNativeLight && GardenNativeLight.receiveClock(ac, _glv.fid, session); return !!(native || traveller); }
-function _glvAmbientClear() { if (window.GardenNativeLight) GardenNativeLight.clearClock(); if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
+function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session); return !!traveller; }
+function _glvAmbientClear() { if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
 function _glvSend(k, body) { return _gllPipe('/api/garden-live/send', { k, body, f: _glv.fid, gen: _glv.gen, boot: _glv.boot }); }
 function _glvLookSig(l) { return JSON.stringify([l.a || null, l.g || null, l.pet || null]); }
 function _glvLook() { const l = gardenLiveLook(); if (typeof _gw !== 'undefined' && _gw.on) { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return l; }   // (move360: and the way you face and walk, h and gt)

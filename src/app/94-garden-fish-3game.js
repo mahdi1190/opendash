@@ -145,37 +145,15 @@ function gardenFishFloatDepth(fx, layer, F, originX = 0, originY = 0) {
   if (reorder) world.depthChanged();
 }
 
-/** Project the current drawn hand into this rig's coordinates, for owner and
- * peers alike. A retained but hidden earlier pose must never own the grip. */
-function gardenFishHandAnchor(fx, owner, layer) {
-  if (!fx || !owner || !layer || !layer._native || !window.GardenNativeArt) return null;
-  const body = owner._nativePlayerCurrent && owner._nativePlayerCurrent.node || owner;
-  if (fx.handBody !== body || !fx.hand || !fx.hand.isConnected) {
-    fx.handBody = body; fx.hand = body.querySelector('.gpl-fs');
-    const origin = fx.hand && /transform-origin:\s*([\d.-]+)px\s+([\d.-]+)px/.exec(fx.hand.getAttribute('style') || '');
-    fx.handPoint = origin ? { x: Number(origin[1]) + Math.sin(70 * Math.PI / 180) * 19.1 * _GPL_KY * _GPL_S, y: Number(origin[2]) + Math.cos(70 * Math.PI / 180) * 19.1 * _GPL_KY * _GPL_S } : null;
-  }
-  if (!fx.handPoint || !fx.hand || !fx.hand._inner || !layer._inner) return null;
-  const A = GardenNativeArt, p = A.point(fx.hand._inner.getWorldTransformMatrix(), fx.handPoint.x, fx.handPoint.y);
-  return A.point(A.inverse(layer._inner.getWorldTransformMatrix()), p.x, p.y);
-}
-function _gwFishHand(fx) {
-  const room = _grm.on && window.GardenNativeRooms ? GardenNativeRooms.current() : null;
-  const person = room && room.people.get(_grm.me), body = person && person.active;
-  const owner = body ? body.rootNode : _gw.node && (_gw.node.querySelector('.gd-pl-in') || _gw.node);
-  return gardenFishHandAnchor(fx, owner, fx && fx.layer);
-}
 function _gwRodPoints(fx) {
   // the hand and the tip of the rod, in stage units, for how the player is standing
   const [x, y] = _gwFeet(), f = _gw.face;
   const F = _gw.fishing, motion = gardenMotionOn();
   const k = GARDEN_ACTOR_SCALE;   /* (the rod is the figure's size) */
-  let tipX = x + f * 34 * k, tipY = y - 62 * k, hx = x + f * 8 * k, hy = y - 30 * k;
+  let tipX = x + f * 34 * k, tipY = y - 62 * k; const hx = x + f * 8 * k, hy = y - 30 * k;
   if (F && F.state === 'cast') { const u = Math.min(1, F.t / 0.28); tipX = x + f * (-18 + 52 * u) * k; tipY = y - (78 - 16 * u) * k; }
   else if (F && (F.state === 'wait' || F.state === 'bite')) { tipX = x + f * 38 * k; tipY = y - 56 * k + (F.state === 'bite' && motion ? Math.sin(F.t * 22) * 1.1 : 0); }
   else if (F && (F.state === 'reel' || F.state === 'land')) { tipX = x + f * 30 * k; tipY = y - 68 * k + (motion ? Math.sin(F.t * 12) * 0.8 : 0); }
-  const hand = _gwFishHand(fx);
-  if (hand && Number.isFinite(hand.x) && Number.isFinite(hand.y)) { tipX += hand.x - hx; tipY += hand.y - hy; hx = hand.x; hy = hand.y; }
   return { hx, hy, tipX, tipY };
 }
 function _gwFishFrame(dt) {

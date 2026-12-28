@@ -260,10 +260,7 @@ function _ptwNearby(P, list, xy) {
 const _ptwPick1 = (list) => list[Math.floor(Math.random() * list.length)];
 function _ptwTaken(row, P) { return _ptw.pets.concat(typeof _gllRoams !== 'undefined' ? _gllRoams.map(R => R.P) : []).some(q => q !== P && ((q.tx === row.x && q.ty === row.y) || (q.x === row.x && q.y === row.y))); }
 function _ptwSoon(P, id, secs) { const t = performance.now(), k = 'at_' + id; if (P[k] && t - P[k] < secs * 1000) return false; return true; }
-function _ptwPuddles() {
-  if (typeof gardenPetPuddles === 'function') return gardenPetPuddles() || [];
-  return typeof _glPud !== 'undefined' ? _glPud.list : [];
-}
+function _ptwPuddles() { return gardenPetPuddles(); }
 function _ptwBeside(target) {
   return [[0, .8], [-.9, .5], [.9, .5], [0, 1.3], [-1.3, .8], [1.3, .8]].map(([x, y]) => ({ x: target.x + x, y: target.y + y })).find(q => _ptwFree(q.x, q.y));
 }

@@ -289,7 +289,7 @@ function _gdfInsideFrame(C, now) {
   if (!set || set.scene !== sc || (set.items[0] && !set.items[0].im.active)) {
     if (set) for (const q of set.items) { try { q.im.destroy(); } catch (e) { /* gone */ } }
     const key = _gdfInsideTex(sc); set = { scene: sc, items: [], sig: '' };
-    for (const s of _gdfChamberSpots(C.T)) { if (!s.find) continue; const im = sc.add.image(s.at.x, s.at.y, key).setBlendMode(Phaser.BlendModes.ADD).setVisible(false); st.glows.add(im); set.items.push({ s, im, ph: (_gdqHash(C.T.id + s.c.i) % 628) / 100, on: false }); }
+    for (const s of _gdfChamberSpots(C.T)) { if (!s.find) continue; const im = sc.add.image(s.at.x, s.at.y, key).setBlendMode(1).setVisible(false); st.glows.add(im); set.items.push({ s, im, ph: (_gdqHash(C.T.id + s.c.i) % 628) / 100, on: false }); }
     _gdf.inside.set(C.T.id, set);
   }
   const t = now / 1000, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
