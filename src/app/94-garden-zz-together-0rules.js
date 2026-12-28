@@ -25,6 +25,7 @@ const TAH_KEEP = Object.freeze({
   step: ['sf', 'us.w.act', 'us.w.wl', 'us.w.end', 'us.w.fl', 'us.w.lt', 'cv.w.x.crime.f'],
   sum: ['fn', 'fh', 'vgp', 'vr', 'p3cr', 'p3st', 'us.w.jb', 'cv.w.x.crime.r'],
   max: ['p3fh', 'p3k', 'dl', 'df'],
+  here: ['tds'],
   row: ['@cz', 'us.w.tr', 'cv.w.x.crime.c'],
 });
 const _TAH_RULE = (() => { const M = new Map(); for (const r in TAH_KEEP) for (const p of TAH_KEEP[r]) M.set(p, r); return M; })();
@@ -42,6 +43,7 @@ const _tahObj = (v) => !!v && typeof v === 'object' && !Array.isArray(v), _tahSa
 const _tahDayOf = (v) => typeof v === 'string' && _TAH_DAY.test(v) ? v : _tahObj(v) && typeof v.d === 'string' ? v.d : '';
 /** Lay a change (was -> now, in the garden both were in) on what somebody has at home. -> the new value there (undefined: no such row). */
 function tahMerge(rule, own, was, now) {
+  if (rule === 'here') return own;   // (true of this garden only: a visitor reads it and takes nothing home)
   if (now !== undefined && now !== null && !tahVal(now, 0) || typeof was === 'number' && !Number.isFinite(was)) return own;   // (a sum gone wrong somewhere is nobody's news)
   if (now === undefined || now === null) return _tahSame(own, was) ? undefined : own;   // (taken away here: only if it was the very same thing at home)
   if (own === undefined || own === null) return rule === 'sum' && typeof now === 'number' ? now - (Number(was) || 0) || undefined : rule === 'row' && _tahObj(now) ? _tahRow({}, _tahObj(was) ? was : {}, now) : now;

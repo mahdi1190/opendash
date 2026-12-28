@@ -91,7 +91,7 @@ const _wdWassail = {
 };
 /* ---------- the harvest supper: what you really grew, and everyone who has called ---------- */
 function _wdHarvestTop(m) {
-  if (m && m.visit && typeof tahDays === 'function' && tahDays()) return _tahd.crop.map(([id, n]) => ({ id, n, def: gardenPlant(id) })).filter(x => x.def);   // (their table: what their garden grew)
+  if (typeof tahDays === 'function' && tahDays()) return _tahd.crop.map(([id, n]) => ({ id, n, def: gardenPlant(id) })).filter(x => x.def);   // (their table: what their garden grew)
   const g = _gdG(), year = _wdYear(m), sum = new Map();
   const add = (i) => { for (const [k, v] of Object.entries(i || {})) if (k.startsWith('crop:') && v > 0) sum.set(k.slice(5), (sum.get(k.slice(5)) || 0) + v); };
   for (const e of Object.values(g.led)) if (e && String(e.d).startsWith(year)) add(e.i);

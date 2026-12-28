@@ -29,7 +29,7 @@ function _gtsDayOwn() { return Math.floor(gardenTideNow({ own: true }).lm / 1440
 function gardenTideLastStorm() {
   try {
     const today = _gtsDayOwn(), g = _gdG(), seed = gardenTideSeed();
-    for (const d of [today - 1, today - 2]) if (gardenTideStormy(d, seed) || g.wd['tds.' + d]) return d;
+    for (const d of [today - 1, today - 2]) if (gardenTideStormy(d, seed) || _wdG()['tds.' + d]) return d;
   } catch (e) { /* no storms */ }
   return -1;
 }
@@ -40,7 +40,7 @@ function gardenTideStormBefore(w) {
   try {
     const m = gardenHere(), snap = m && m.visit ? m.visit.snap : null;
     if (snap) return snap.ti && snap.ti.s === night ? night : -1;
-    return gardenTideStormy(night, gardenTideSeed()) || _gdG().wd['tds.' + night] ? night : -1;
+    return gardenTideStormy(night, gardenTideSeed()) || _wdG()['tds.' + night] ? night : -1;
   } catch (e) { return -1; }
 }
 function _gtsStormHere(w) { return gardenTideStormBefore(w); }
