@@ -35,7 +35,7 @@ C.refit = (P, box, list, stand) => {
   box.length = 0; for (const i of I) { const T = TH[i.t]; if (!T || isWall(i.t) || isHang(i.t) || isFlat(i.t)) continue; const a = C.place(P, i); if (a.y > .05) continue; box.push([a.x, a.z, ...wide(T, a.ry)]); if (T.hot) box.push([a.x + Math.sin(a.ry) * (T.size[1] / 2 + .3), a.z + Math.cos(a.ry) * (T.size[1] / 2 + .3), .8, .5, 1]); }
 };
 /** Where you stand to use a thing, wherever it stands: before its front. null: nobody gets there. */
-C.before = (P, i, gap, shut) => { const T = TH[i.t], a = C.place(P, i), f = T.size[1] / 2 + gap; for (const d of [0, .25, -.25, .5, -.5]) { const X = a.x + Math.sin(a.ry) * f + Math.cos(a.ry) * d, Z = a.z + Math.cos(a.ry) * f - Math.sin(a.ry) * d; if (Math.abs(X) < P.W / 2 - .28 && Z > BK + .4 && Z < FR && !shut(X, Z)) return { X, Z, yaw: Math.atan2(a.x - X, a.z - Z) }; } return null; };
+C.before = (P, i, gap, shut) => { const T = TH[i.t], a = C.place(P, i), wide = T.size[0] / 2; for (const f of [T.size[1] / 2 + gap, T.size[1] / 2 + gap + .22]) for (const d of [0, .25, -.25, .5, -.5, .7, -.7]) { if (Math.abs(d) > wide + .1) continue; const X = a.x + Math.sin(a.ry) * f + Math.cos(a.ry) * d, Z = a.z + Math.cos(a.ry) * f - Math.sin(a.ry) * d; if (Math.abs(X) < P.W / 2 - .28 && Z > BK + .4 && Z < FR && !shut(X, Z)) return { X, Z, yaw: Math.atan2(a.x - X, a.z - Z) }; } return null; };
 
 /* ---------- what can be chosen ---------- */
 const pp = (id, name, c, c2, map, rep, x) => [id, { id, name, s: Object.assign({ kind: 'paper', c, c2, map, rep }, x) }], sf = (id, name, kind, c, c2, x) => [id, { id, name, s: Object.assign({ kind, c, c2 }, x) }];
