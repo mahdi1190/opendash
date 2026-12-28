@@ -44,7 +44,7 @@ function _gllPetFollowTo(P, x, y, run, keepClip, then) {
   };
 }
 function _gllPetStep(A, dt, svg) {
-  if (!A.pet || A.petAway || !svg || typeof _ptwNew !== 'function') { if (A.pp) _gllPetDrop(A); return; }
+  if (!A.pet || A.petAway || playHidden(A.w) || !svg || typeof _ptwNew !== 'function') { if (A.pp) _gllPetDrop(A); return; }
   const W = GARDEN_WORLD, key = JSON.stringify(A.pet) + (A.w === 0 ? '|h' : '');
   if (!A.pp || A.ppKey !== key || !A.pp.node) {
     _gllPetDrop(A);

@@ -1,0 +1,92 @@
+/* ============================================================
+   THINGS TO DO OUT OF DOORS, the shared part: where in a town they are played, the board that offers them, rounds in the open air on the
+   venue games' engine (94-garden-x-venue-2core.js), and one small message for what is no round (gl:vn 'pl').
+     playTowns()          one square a town, found by what stands there: [{ i, id, name, x, y (its middle), bx, by (the board), posts }]; [] until the streets are known
+     playHere(r)          the one I am in, or null
+     playAdd(id, row)     something the board offers: { words, on(T) -> shown?, run(T) }
+     playTell(k, a)       to everybody here: _play.on[k](who, a) runs on every other page (who: their slot). Whole numbers only, twelve at most
+     playHidden(w)        is this player somebody else just now? Then nothing may give them away: no figure, no label, no mark on the map
+   A game played out here has `out: 1` in VENUE_GAMES, rounds called 'out-<game>:<town>', and impl.out(R, me, dt) every frame (src/vale3d/79-zz-play.js).
+   Nothing here knows a place: posts and spots are found by their kind.
+   ============================================================ */
+const PLAY = Object.freeze({ r: 13, far: 15.5, board: 1.7, call: 34 });
+const _play = { C: null, L: [], on: {}, offer: [], said: '', hid: null };
+const _plD = (ax, ay, bx, by) => Math.hypot(ax - bx, (ay - by) * .8);
+const PLAY_POSTS = Object.freeze(['read', 'buy', 'pump', 'gaze', 'hear', 'wait', 'lean', 'chat']);
+/** How far (units) a place is from what already stands in the streets: tram stops and tracks, stalls, tables, a stage. Under 0: in the way. */
+function playRoom(x, y) {
+  const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = 99; if (_play.rm !== M) { _play.rm = M; _play.rs = (M.static || []).filter(s => s.kind !== 'city-door' && Number.isFinite(s.x)); } const seg = (L, k) => { for (let i = 1; L && i < L.length; i++) { if (Math.min(Math.abs(L[i][0] - x), Math.abs(L[i - 1][0] - x)) > 40 || Math.min(Math.abs(L[i][1] - y), Math.abs(L[i - 1][1] - y)) > 40) continue; const ax = L[i - 1][0], ay = L[i - 1][1] * .8, bx = L[i][0] - ax, by = L[i][1] * .8 - ay, u = Math.max(0, Math.min(1, ((x - ax) * bx + (y * .8 - ay) * by) / (bx * bx + by * by || 1))); d = Math.min(d, Math.hypot(ax + bx * u - x, ay + by * u - y * .8) - k); } };
+  if (M.tram) { seg(M.tram.line, 2); for (const s of M.tram.stops || []) d = Math.min(d, _plD(s[1], s[2], x, y) - 5.2); } if (M.rail) seg(M.rail.line, 2.6); for (const s of _play.rs) if (Math.abs(s.x - x) < 9 && Math.abs(s.y - y) < 9) d = Math.min(d, _plD(s.cx == null ? s.x + (s.w || 1) / 2 : s.cx, s.cy == null ? s.y + (s.h || 1) / 2 : s.cy, x, y) - 1.4 - (s.w || 1) * .5); const C = cityPlan(); if (C) for (const s of C.spots || []) if (Math.abs(s.at[0] - x) < 9 && Math.abs(s.at[1] - y) < 9 && /^(market-row|cafe|tables|stage|playground|queue)$/.test(s.kind)) d = Math.min(d, _plD(s.at[0], s.at[1], x, y) - Math.min(3.4, (s.r || 3) * .7)); return d;
+}
+function playTowns() {
+  let C = null; try { C = cityPlan(); } catch (e) { return []; } if (!C || _ctq.C !== C || !_ctq.L || !_ctl.G) return []; if (_play.C === C) return _play.L; const G = _ctyGraph(), Q = _ctq.L.filter(p => PLAY_POSTS.includes(p.k)), out = [];
+  (C.towns || []).forEach((t, i) => {
+    const mine = (C.spots || []).filter(s => /^(gathering|market-row|tables|cafe|busker|queue)$/.test(s.kind) && _plD(s.at[0], s.at[1], t.at[0], t.at[1]) < 60 && !(C.towns || []).some(o => o !== t && _plD(s.at[0], s.at[1], o.at[0], o.at[1]) < _plD(s.at[0], s.at[1], t.at[0], t.at[1]))).map(s => s.at).concat([t.at]); let b = null, bs = 0;
+    for (const a of mine) { const N = Q.filter(p => _plD(p.x, p.y, a[0], a[1]) < PLAY.r), s = new Set(N.map(p => p.k)).size * 4 + Math.min(16, N.length); if (N.length > 2 && s > bs) { bs = s; b = { a, N }; } } if (!b) return;
+    const ok = (x, y, m) => G.open(x, y, m), mid = b.N.slice().sort((p, q) => _plD(p.x, p.y, ...b.a) - _plD(q.x, q.y, ...b.a))[0].g; let bx = mid[0], by = mid[1], bd = 1e9; for (let n = 0; n < 240; n++) { const u = n * 2.4, r = 1.2 + n * .045, x = b.a[0] + Math.cos(u) * r, y = b.a[1] + Math.sin(u) * r / .8; if (!ok(x, y, .55) || !ok(x, y + 1.1, .3)) continue; const near = Math.min(...b.N.map(p => _plD(p.x, p.y, x, y))), room = playRoom(x, y), d = r + (near < 1.5 ? 6 : 0) + (room < .8 ? 8 + Math.min(6, .8 - room) * 2 : 0); if (d < bd) { bd = d; bx = x; by = y; } }
+    out.push({ i, id: t.id, name: t.name, x: mid[0], y: mid[1], bx, by, posts: b.N });
+  }); _play.C = C; return _play.L = out;
+}
+const playTown = (i) => playTowns().find(t => t.i === i) || null;
+function playHere(r) { if (typeof _gw === 'undefined' || !_gw.on || typeof gardenLayer === 'function' && gardenLayer() || typeof _grm !== 'undefined' && _grm.on) return null; let b = null, d = r || PLAY.r; for (const t of playTowns()) { const q = _plD(_gw.px, _gw.py, t.x, t.y); if (q < d) { d = q; b = t; } } return b; }
+/** The outdoor round I am in. */
+const playRound = () => { const R = vnBusy(); return R && VENUE_GAMES[R.g].out ? R : null; };
+const _plTownOf = (R) => playTown(Number(R.i.split(':')[1]));
+function playHidden(w) { for (const R of _vn.on.values()) { const I = _vn.impl[R.g]; if (I.hid && R.ph === 'play' && R.st && I.hid(R) === w) return true; } return false; }
+
+/* ---------- the board ---------- */
+const playAdd = (id, row) => { _play.offer.push(Object.assign({ id }, row)); };
+function _plMenu(T) { _vnh.pick = { menu: _play.offer.filter(o => !o.on || o.on(T)).slice(0, 9).map(o => ({ words: typeof o.words === 'function' ? o.words(T) : o.words, run: () => o.run(T) })), title: 'What is on in ' + T.name, out: [T.bx, T.by], at: performance.now() }; gardenSfx('open'); vnHud(); }
+/** Pick how to play g here (the engine's own strip). */
+function playPick(T, g) { const i = 'out-' + g + ':' + T.i, had = vnRound(i); if (had && had.ph !== 'end') { vnJoin(i); return; } _vnh.pick = { i, g, out: [T.bx, T.by], at: performance.now() }; vnHud(); }
+const playCompany = () => { if (typeof _gll === 'undefined') return false; for (const A of _gll.actors.values()) if (!A.me && !A.away && Number.isFinite(A.x) && _plD(A.x, A.y, _gw.px, _gw.py) < PLAY.call) return true; return false; };
+function gardenBoardRows(px, py) {
+  const out = []; if (_vnh.pick || vnBusy() || _lp.r) return out; for (const T of playTowns()) { const d = _plD(px, py, T.bx, T.by); if (d > PLAY.board) continue; const R = [..._vn.on.values()].find(q => VENUE_GAMES[q.g].out && _plTownOf(q) === T && q.ph !== 'end' && vnMe(q) < 0), open = R && (R.ph === 'open' ? R.seats.length < VENUE_GAMES[R.g].max : R.seats.some(s => s.w < 0) && _vn.impl[R.g].late !== false), id = 'play-board:' + T.i, s = { x: T.bx, y: T.by };
+    if (open) out.push({ act: id + 'j', key: id + 'j', id: id + 'j', src: id + 'j', kind: 'room', x: T.bx, y: T.by, stand: s, pri: 9, words: `Join ${vnName(R, Math.max(0, R.seats.findIndex(q => q.w >= 0)))}: ${VENUE_GAMES[R.g].name}`, run: () => vnJoin(R.i) }); out.push({ act: id, key: id, id, src: id, kind: 'room', x: T.bx, y: T.by, stand: s, pri: 8, words: 'See what is on', run: () => _plMenu(T) }); } return out;
+}
+{ /* eslint-disable no-func-assign */
+  const v0 = gardenVenueActRows; gardenVenueActRows = function (px, py) { const L = v0(px, py); try { L.push(...gardenBoardRows(px, py)); for (const f of _play.rows || []) L.push(...f(px, py)); } catch (e) { console.error('[play]', e); } return L; };
+  const n0 = gartActNearby; gartActNearby = function () { return playRound() || _vnh.pick && _vnh.pick.out ? [] : n0.apply(this, arguments); };
+  /* eslint-enable no-func-assign */ }
+const playRows = (f) => { (_play.rows || (_play.rows = [])).push(f); };
+/* a friend has begun something: say so once, with a way to join */
+vnOn((R, what) => {
+  if (!VENUE_GAMES[R.g].out || what !== 'seat' && what !== 'open' || R.ph !== 'open' || vnMe(R) >= 0 || _play.said === R.i + R.r) return; const T = _plTownOf(R), s = R.seats.findIndex(q => q.w >= 0); if (!T || s < 0) return; _play.said = R.i + R.r;
+  try { gardenToast(`${vnName(R, s)} would like a game: ${VENUE_GAMES[R.g].name}, in ${T.name}.`, { icon: VENUE_GAMES[R.g].icon, timeout: 14000, action: { label: 'Join', run: () => playJoin(R.i) } }); } catch (e) { /* the board says it too */ }
+});
+function playJoin(i) { const R = vnRound(i); if (!R) return; const T = _plTownOf(R); vnJoin(i); if (T && _plD(_gw.px, _gw.py, T.x, T.y) > PLAY.far) playPut(T.x, T.y); }
+/** Stand me there, on open ground, with the picture dipping dark. */
+function playPut(x, y, secs) { try { Vale3D.dawn(secs || .7); } catch (e) { /* flat */ } let p = { x, y }; try { if (!_gwFree(x, y)) p = _gwNearestFreePt(x, y, 6) || p; } catch (e) { /* as it is */ } _gw.path = []; _gw.then = null; _gw.hold = null; _gw.px = p.x; _gw.py = p.y; _gw.gq = null; _gw.reach = null; try { _gwSaveSoon(); } catch (e) { /* later */ } }
+
+/* ---------- the small message ---------- */
+function playTell(k, a) { a = a.map(n => Math.max(-32768, Math.min(32767, Math.round(n) || 0))); const v = { e: 'pl', i: 'play:0', k, a }; if (vnRole() === 'visit') _vnAsk(v); else { v.w = 0; _vnTell(v); } }
+{ /* eslint-disable no-func-assign */
+  const h0 = _vnHostHear; _vnHostHear = function (w, fid, v) { if (v.e !== 'pl') return h0(w, fid, v); if (!_play.on[v.k]) return undefined; _vnTell({ e: 'pl', i: 'play:0', w, k: v.k, a: v.a }); _play.on[v.k](w, v.a); return undefined; };
+  const g0 = _vnGuestHear; _vnGuestHear = function (v) { if (v.e !== 'pl') return g0(v); if (_play.on[v.k] && v.w !== vnSlot()) _play.on[v.k](v.w || 0, v.a); return undefined; };
+  /* eslint-enable no-func-assign */ }
+
+/* ---------- every frame (from the 3D page) ---------- */
+function playFrame(dt) {
+  const P = _vnh.pick; if (P && P.out && _plD(_gw.px, _gw.py, P.out[0], P.out[1]) > 3) { _vnh.pick = null; vnHud(); }
+  const R = playRound(); if (R) { const I = _vn.impl[R.g], T = _plTownOf(R); if (T && I.stay !== false) { const d = _plD(_gw.px, _gw.py, T.x, T.y); if (d > PLAY.far && d < PLAY.far + 6) { const k = PLAY.far / d; _gw.px = T.x + (_gw.px - T.x) * k; _gw.py = T.y + (_gw.py - T.y) * k; _gw.gq = null; } } if (I.out) I.out(R, vnMe(R), dt); }
+  for (const f of _play.each || []) f(dt);
+}
+/* Set-out work (where the stalls, the lamps and the crane stand) is written as generators, so it can be done a little every frame while somebody walks towards a town. Asked for early, it is finished on the spot: the answer is the same. */
+const _plw = { on: new Map(), t: 0 };
+function playSolve(key, make) { let g = _plw.on.get(key); if (!g) g = make(); _plw.on.delete(key); let q = g.next(); while (!q.done) q = g.next(); return q.value; }
+/** Work for a town somebody is near: f(T) gives null (done, or nothing to do) or [key, make, keep]. */
+const playWarm = (f) => { (_play.warm || (_play.warm = [])).push(f); };
+function playWarmStep(ms) {
+  if (!_play.warm) return; const end = performance.now() + ms; if (!_plw.job) { if (performance.now() - _plw.t < 400) return; _plw.t = performance.now(); const L = playTowns().map(T => ({ T, d: _plD(_gw.px, _gw.py, T.x, T.y) })).filter(q => q.d < 55).sort((a, b) => a.d - b.d); for (const { T } of L) for (const f of _play.warm) { const j = f(T); if (j) { _plw.job = j; if (!_plw.on.has(j[0])) _plw.on.set(j[0], j[1]()); break; } } if (!_plw.job) return; }
+  const [key, , keep] = _plw.job, g = _plw.on.get(key); if (!g) { _plw.job = null; return; } while (performance.now() < end) { const q = g.next(); if (q.done) { _plw.on.delete(key); _plw.job = null; keep(q.value); _plw.t = 0; return; } }
+}
+const playEach = (f) => { (_play.each || (_play.each = [])).push(f); };
+playEach(() => { if (typeof _gw !== 'undefined' && _gw.on) playWarmStep(1.2); });
+/** Walking no faster than v units a second, however the keys are held: call it every frame with something to remember by. */
+function playPace(M, v, dt) { if (M.x != null) { const dx = _gw.px - M.x, dy = _gw.py - M.y, d = Math.hypot(dx, dy * .8), m = v * Math.max(dt, .004); if (d > m && d < 1.5) { _gw.px = M.x + dx * m / d; _gw.py = M.y + dy * m / d; } } M.vx = M.x == null ? 0 : (_gw.px - M.x) / Math.max(dt, .004); M.vy = M.x == null ? 0 : (_gw.py - M.y) * .8 / Math.max(dt, .004); M.x = _gw.px; M.y = _gw.py; const s = Math.hypot(M.vx, M.vy); M.sp = (M.sp || 0) + (s - (M.sp || 0)) * Math.min(1, dt * 12); if (s > .25) M.yaw = Math.atan2(M.vx, M.vy); return M; }
+Object.assign(_gsSfx, {
+  plbell: (c, o, t) => { _gsBell(c, o, t, 659, .07, .9, 0); _gsBell(c, o, t + .16, 523, .05, 1.1, 0); },
+  plfound: (c, o, t) => { [392, 523, 659, 784].forEach((f, i) => _gsPluck(c, o, t + i * .07, f, .09, .5)); _gsHiss(c, o, t, { type: 'bandpass', f: 1400, q: .6, a: .01, d: .35, peak: .06 }); },
+  plwrong: (c, o, t) => { _gsTone(c, o, t, { type: 'triangle', f: 233, f2: 196, a: .01, d: .28, peak: .12, lp: 900 }); _gsTone(c, o, t + .2, { type: 'triangle', f: 185, f2: 155, a: .01, d: .4, peak: .12, lp: 800 }); },
+  plaway: (c, o, t) => { [523, 466, 523, 698].forEach((f, i) => _gsPluck(c, o, t + i * .11, f, .08, .45)); },
+});
