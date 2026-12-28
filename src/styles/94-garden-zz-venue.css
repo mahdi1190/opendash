@@ -30,3 +30,5 @@
 .gd-stagebox.gd-native-indoor > .gtt.gtt.gtt { display: flex !important; z-index: 45; }
 .gd-stagebox.gd-native-indoor > .gtt-dim.gtt-dim.gtt-dim { display: block !important; z-index: 44; }
 .gd-stagebox.gd-native-indoor > .gtt-pill.gtt-pill.gtt-pill { display: block !important; z-index: 45; }
+.ev-hud .ev-did { opacity: .62; }
+.ev-ten { position: absolute; left: 50%; bottom: calc(100% + 26vh); transform: translateX(-50%); font: 600 clamp(72px, 13vh, 150px)/1 var(--font-display, Georgia, serif); color: #fff3d2; text-shadow: 0 2px 26px rgba(20, 14, 6, .75), 0 0 2px rgba(20, 14, 6, .9); pointer-events: none; }
