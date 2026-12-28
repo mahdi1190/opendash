@@ -44,6 +44,7 @@ V.lookUp = (on, o) => {
 /* ---------- whom it follows ---------- */
 /* Walking or running, the picture leans the way you go, so you see what is coming; it takes its time both ways. A tram's or a lift's own pace is not yours, and a jump from place to place is none. */
 const run = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, f: -1 };
+V.camCarry = (dx, dz) => { if (run.px != null) { run.px += dx; run.pz += dz; } };   /* (what carries you is not your own pace) */
 function ahead(snap) {
   if (run.f === V.frame) return; run.f = V.frame; const x = _gw.px, z = _gw.py * ZS, dt = V.dt || .016; let vx = 0, vz = 0; if (run.px != null && !snap && _gw.moving && dt > .001) { vx = (x - run.px) / dt; vz = (z - run.pz) / dt; const v = Math.hypot(vx, vz); if (v > 11) vx = vz = 0; } run.px = x; run.pz = z; const k = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 5); run.vx += (vx - run.vx) * k; run.vz += (vz - run.vz) * k;
   const v = Math.hypot(run.vx, run.vz), most = calm() || V.underground ? 0 : clamp(C.dist * .085, .2, 1.15) * sstep(1.2, 5, v), tx = v > .1 ? run.vx / v * most : 0, tz = v > .1 ? run.vz / v * most : 0, j = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 1.9); run.x += (tx - run.x) * j; run.z += (tz - run.z) * j;
