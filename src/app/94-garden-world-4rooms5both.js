@@ -90,4 +90,11 @@ function _grmBothFurn(R) {
   out.sort((a, b) => a.k < b.k ? -1 : 1); return out.map((f, i) => Object.assign(f, { i }));
 }
 // a kettle on the boil or a lamp held on a boat changes by itself: whoever had their hand on it last says how it stands, four times a second
+/** A friend who is in this very room but whom you cannot see (a word was lost at the door): say again that you are here, and they answer with where they stand. */
+function _grmBothMissing() {
+  if (!_grm.on || !_grm.R || !_grm.me || !coLinked()) { _grmBoth.missed = 0; return; }
+  if (![..._gll.actors.values()].some(A => A.rm === _grm.R.id && !_grm.m.has(A.w))) { _grmBoth.missed = 0; return; }
+  if ((_grmBoth.missed = (_grmBoth.missed || 0) + 1) <= 5) _grmSend(_grm.me.x, _grm.me.y, 'in');
+}
+if (typeof document !== 'undefined') setInterval(_grmBothMissing, 2500);
 if (typeof document !== 'undefined') setInterval(() => { if (_grm.on && coLinked() && performance.now() - _grmBoth.acted < 8000) _grmBothSay(); }, 250);
