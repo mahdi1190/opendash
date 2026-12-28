@@ -30,7 +30,7 @@ V.startSoon = async function (host, opt, breathe) { V.covered = true; let t = pe
 const groundKey = (q) => { const m = groundMat(q), L0 = THREE.ShaderLib.lambert, s = { uniforms: {}, vertexShader: L0.vertexShader, fragmentShader: L0.fragmentShader }; m.onBeforeCompile(s, S.r); m.dispose(); let h = 7; const t = s.vertexShader + s.fragmentShader; for (let i = 0; i < t.length; i++) h = Math.imul(h, 31) + t.charCodeAt(i) | 0; return q + ':' + h; };
 const groundList = () => { try { const q = JSON.parse(localStorage.getItem('vale3d-ground') || '{}'); return q.chip === GFX.chip && Array.isArray(q.made) ? q.made : []; } catch (e) { return []; } }, groundWas = (q) => { try { return groundList().includes(groundKey(q)); } catch (e) { return true; } };
 V.groundMade = (q) => { try { const k = groundKey(q), M = groundList().filter(x => x !== k); M.push(k); localStorage.setItem('vale3d-ground', JSON.stringify({ chip: GFX.chip, made: M.slice(-6) })); } catch (e) { /* asked again next time */ } };
-V.parts.push({ name: 'ground later', frame() { if (V.groundPlain === 2 && V.playing && !V.covered && V.frame > 90 && L.groundSet) { V.groundPlain = 0; L.groundSet(GFX.now.ground); } } });
+V.parts.push({ name: 'ground later', frame() { if (V.groundPlain === 2 && V.playing && !V.covered && V.frame > 90 && L.groundSet) { V.groundPlain = 0; L.groundSet(GFX.now.ground == null ? 2 : GFX.now.ground); } } });
 V.card = function (opt) {
   if (S.r) return; opt = opt || {}; const r = S.r = new THREE.WebGLRenderer({ antialias: false, depth: false, /* (only the finished picture is laid on the page: its edges were smoothed before) */ powerPreference: 'high-performance', preserveDrawingBuffer: !!opt.keep }); r.debug.checkShaderErrors = false; for (const x of ['KHR_parallel_shader_compile', 'WEBGL_multi_draw', 'WEBGL_clip_cull_distance', 'EXT_texture_filter_anisotropic', 'OES_texture_float_linear']) r.extensions.has(x); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.NeutralToneMapping; S.shadowed = false; r.toneMappingExposure = 1.02;
   r.domElement.className = 'v3-canvas'; r.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
@@ -38,9 +38,9 @@ V.card = function (opt) {
   S.camera = new THREE.PerspectiveCamera(32, 1, .5, 420); { const c = S.camera, up = c.updateMatrixWorld; c.updateMatrixWorld = function (f) { up.call(this, f); this.matrixWorldInverse.elements[3] = HDR_MARK; }; }
   const sun = S.sun = new THREE.DirectionalLight('#fff', 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); S.shadowStep = -1; sun.shadow.bias = -.00021; sun.shadow.normalBias = .035; sun.shadow.radius = 2.6; const c = sun.shadow.camera; c.near = 1; c.far = 170; sc.add(sun, sun.target);
   S.hemi = new THREE.HemisphereLight('#fff', '#888', 1.5); sc.add(S.hemi); S.glim = new THREE.PointLight('#ffb35c', 0, 5, 1.6); sc.add(S.glim);   /* (the one small light that goes where hands are at work, 76-verbs.js: here from the start, for every program is made for a number of lights) */ GFX.first();
-  V.groundPlain = 0; if (GFX.now.ground > 0 && !groundWas(GFX.now.ground)) V.groundPlain = 1;
+  V.groundPlain = 0; if (!groundWas(GFX.now.ground == null ? 2 : GFX.now.ground)) V.groundPlain = 1;
   try {
-    const q = V.groundPlain ? 0 : GFX.now.ground == null ? 2 : GFX.now.ground, g = new THREE.PlaneGeometry(1, 1), two = [groundMat(q), groundMat(q, true)].map(m => { const w = new THREE.Mesh(g, m); w.receiveShadow = true; return w; }), rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    const q = V.groundPlain ? -1 : GFX.now.ground == null ? 2 : GFX.now.ground, g = new THREE.PlaneGeometry(1, 1), two = [groundMat(q), groundMat(q, true)].map(m => { const w = new THREE.Mesh(g, m); w.receiveShadow = true; return w; }), rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
     r.setRenderTarget(rt); try { r.compile({ traverse: f => { for (const w of two) f(w); }, traverseVisible: () => {} }, S.camera, sc); } finally { r.setRenderTarget(null); rt.dispose(); }
   } catch (e) { console.warn('[vale3d] the ground ahead', e); }
 };

@@ -112,7 +112,7 @@ V.syncProps = function () {
 /* ---------- things put about to be used (a basket, a telescope, a camp fire): by kind; its old drawing where there is no model ---------- */
 const THING_AS = { scope: 'telescope', fire: 'campfire', logseat: 'log-seat', log: 'log-seat', busker: 'busker-pitch' };
 V.syncThings = function () {
-  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season; const laid = new Set((typeof gardenMore6 === 'function' ? gardenMore6() : []).filter(q => q.art && V.has(q.art)).map(q => q.id));   // (the map's own rows stand already: 71-map.js)
+  if (typeof gardenActWorldRows !== 'function') return; let rows; try { rows = gardenActWorldRows(); } catch (e) { return; } const seen = new Set(), season = S.season; const M6 = typeof gardenMore6 === 'function' ? gardenMore6() : []; if (W3.laidOf !== M6) { W3.laidOf = M6; W3.laid = new Set(M6.filter(q => q.art && V.has(q.art)).map(q => q.id)); } const laid = W3.laid;   // (the map's own rows stand already: 71-map.js)
   for (const r of rows) {
     if (laid.has(r.id) || r.season && r.season !== season || typeof gartActCarried === 'function' && gartActCarried(r.id)) continue; let x = r.x, y = r.y, mv = null; try { mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(r.id) : null; } catch (e) { mv = null; } if (mv) { x = mv.x; y = mv.y; }
     const key = 'thing:' + r.id, w = r.w || r.row && r.row.w || 1, h = r.h || .5, id = [r.kind, r.art, THING_AS[r.art], r.paint, r.paint && 'ld-' + r.paint].find(q => q && V.has(q)); seen.add(key);
