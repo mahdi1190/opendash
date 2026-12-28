@@ -125,7 +125,7 @@ function _gcsBells(c) {
   for (const b of _gcsM.bells) {
     const d = Math.hypot(b.x - x, b.z - z); if (d > b.r) continue; const q = b.late === 6 && b.gap > 0 && b.hz > 190 && b.hz < 202, mine = secs - b.late, to = 3600 - ((mine % 3600) + 3600) % 3600, k = Math.floor((mine + to) / 3600);
     if (to < 45) _gcsBuf(c, 'bell:' + b.hz.toFixed(1) + '#1');
-    if (to < 2.2 && b.rung !== k) { b.rung = k; let n = ((k % 12) + 12) % 12 || 12; if (n === 12 && k % 24 === 0 && b.hz < 110 && (gcsHash(new Date().toDateString()) % 9) === 0) n = 13; for (let i = 0; i < n; i++) S.due.push({ b, t: t + to + i * b.gap, hz: b.hz, g: 0 }); }   // (some midnights the great bell counts one too many)
+    if (to < 2.2 && b.rung !== k) { b.rung = k; let n = ((k % 12) + 12) % 12 || 12; if (n === 12 && k % 24 === 0 && b.hz < 110 && (gcsHash(gardenDay()) % 9) === 0) n = 13; for (let i = 0; i < n; i++) S.due.push({ b, t: t + to + i * b.gap, hz: b.hz, g: 0 }); }   // (some midnights the great bell counts one too many)
     if (q) { const e = 900 - (secs % 900), m = Math.round((secs + e) / 900); if (e < 40) { _gcsBuf(c, 'bell:293.7#1'); _gcsBuf(c, 'bell:392.0#1'); } if (e < 2.2 && b.q !== m) { b.q = m; const len = m % 4 ? 3 : 5; for (let i = 0; i * 0.3125 < len; i++) S.due.push({ b, t: t + e + i * 0.3125, hz: i & 1 ? 293.7 : 392, g: -7 }); } }
   }
   if (!S.due.length) return; const night = w.tod === 'night' ? -4 : 0, room = w.room ? 0.4 : 1;

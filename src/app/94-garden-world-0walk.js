@@ -2237,6 +2237,7 @@ const _GW_KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arro
 function gardenWorldKey(ev, down, arrowsOnly) {
   if (!_gw.on) return false;
   if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if (typeof gardenLensOn === 'function' && (gardenLensOn() || down && !ev.repeat && (ev.key === 'p' || ev.key === 'P') && !gardenWorldCovered() && gardenLensOpen())) { ev.preventDefault(); return true; }   // P: photo mode (94-garden-zz-7lens.js)
   if (gardenReachKey(ev, !!down)) return true;   // hold E: the ring of everything you can do here (94-garden-zz-7reach.js)
   const dir = _GW_KEYMAP[ev.key] && (!arrowsOnly || ev.key.startsWith('Arrow')) ? _GW_KEYMAP[ev.key] : null;
   if (dir) {

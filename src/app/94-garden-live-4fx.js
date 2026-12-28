@@ -97,7 +97,7 @@ function _gllFxPlay(A, ev) {
   if (!A || !ev) return;
   const c = ev.c, e = String(ev.e || '');
   if (!gardenActivityFxAllowed(c)) return;
-  if (c === 'hall' && (e === 'chat' || e === 'bye')) { if (typeof cityChatHeard === 'function') cityChatHeard(A, ev); return; }   // (they are talking to somebody of the towns: 94-garden-city-3talk.js)
+  if (c === 'hall' && (e === 'chat' || e === 'bye' || e === 'gift')) { if (typeof cityChatHeard === 'function') cityChatHeard(A, ev); return; }   // (they are talking to somebody of the towns: 94-garden-city-3talk.js)
   if (c === 'tide') { if (typeof gardenTideFx === 'function') gardenTideFx(A, ev); return; }   // the shore: glints, stones, the storm's chest (94-garden-tide-*.js)
   if (c === 'mv') { gardenLeapHeard(A, ev); return; }
   if (c === 'tg') { if (typeof gardenTablesHeard === 'function') gardenTablesHeard(A, ev); return; }   // table games: what a guest asks of a table (94-garden-zz-tables-1core.js)
@@ -123,6 +123,7 @@ function _gllFxPlay(A, ev) {
   if (c === 'cheer') { _gllCheerFx(A, e, ev); return; }
   if (c === 'hall') { if (typeof _eeHear === 'function') _eeHear(A, ev); return; }
   if (c === 'use') { _gllUseFx(A, e, ev); return; }
+  if (c === 'roof') { if (typeof gardenRoofRunHeard === 'function') gardenRoofRunHeard(A, ev); return; }   // (94-garden-zz-8tops-run.js)
   if (c === 'snap') { if (typeof _glsHear === 'function') _glsHear(A, ev); return; }   // (a group photo: 94-garden-live-7snap.js)
   if (c === 'sync') { if (e === 'ask') { if (typeof _glyAsked === 'function') _glyAsked(A); } else if (e === 'away' || e === 'back') { if (typeof _glyAwayIn === 'function') _glyAwayIn(A, e === 'away'); } else if (typeof _glyAtIn === 'function') _glyAtIn(A, ev); return; }   // (staying in step: 94-garden-live-8sync.js)
   if (c === 'fs') { if (typeof _gfsHeard === 'function') _gfsHeard(A, ev); return; }   // (the fish at a guest's line: the host decides)

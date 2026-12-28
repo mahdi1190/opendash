@@ -441,8 +441,7 @@ function _gsMu() { return _gsn.mu || (_gsn.mu = { list: null, listAt: 0, loading
 /** The garden's hour, 0..24: a friend's garden by their clock, your own by the app's (Clock: the travel zone, and _setNow for checking). */
 function _gsHour() {
   const now = typeof _gdNow === 'function' ? _gdNow() : Date.now();   // clock-ok: fallback
-  try { if (typeof _gdv !== 'undefined' && _gdv.on && typeof _gdvSnap === 'function') { const s = _gdvSnap(); if (s && Number.isFinite(s.tz)) { const d = new Date(now + s.tz * 60000); return d.getUTCHours() + d.getUTCMinutes() / 60; } } } catch (e) { /* your own */ }   // clock-ok: their offset
-  try { const p = Clock.parts(now); return p.h + p.mi / 60; } catch (e) { const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }   // clock-ok: fallback
+  try { const p = gardenParts(now); return p.hh + p.mi / 60; } catch (e) { const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }   // clock-ok: fallback
 }
 function gardenMusicSlot(h) { h = h == null ? _gsHour() : h; for (const [a, b, s] of GS_SLOTS) if (h >= a && h < b) return s; return 'night'; }
 /** The songs for a slot and season: {key, files} (the music changes when the key does). */
@@ -763,7 +762,7 @@ function gardenSoundOpen() {
       const sur = Object.assign(vol.cloneNode(), { value: String(Math.round(P.sur * 100)) }); sur.setAttribute('aria-label', 'Surroundings'); sur.oninput = () => { _gmG().prefs.gsSur = Number(sur.value) / 100; _gsApply(); }; sur.onchange = () => _gsSet({ gsSur: Number(sur.value) / 100 });
       const amb = sw(P.amb, 'Music and nature sounds', (v) => _gsSet({ gsAmb: v }));
       const fx = sw(P.fx, 'Sound effects', (v) => { _gsSet({ gsFx: v }); if (v) setTimeout(() => gardenSfx('tab'), 60); });
-      el.appendChild(row('Sound', 'Everything you hear in the garden. Off by default.', master));
+      el.appendChild(row('Sound', 'Everything you hear in the garden.', master));
       el.appendChild(row('Volume', 'How loud the garden is.', vol));
       el.appendChild(row('Music and nature sounds', 'Soft music, birds, wind, water and rain.', amb));
       el.appendChild(row('Surroundings', 'How loud the birds, the water and the town are beside the music.', sur));

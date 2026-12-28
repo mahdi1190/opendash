@@ -30,3 +30,9 @@
 .gd-stagebox.gd-native-indoor > .gtt.gtt.gtt { display: flex !important; z-index: 45; }
 .gd-stagebox.gd-native-indoor > .gtt-dim.gtt-dim.gtt-dim { display: block !important; z-index: 44; }
 .gd-stagebox.gd-native-indoor > .gtt-pill.gtt-pill.gtt-pill { display: block !important; z-index: 45; }
+.ev-hud .ev-did { opacity: .62; }
+.ev-ten { position: absolute; left: 50%; bottom: calc(100% + 26vh); transform: translateX(-50%); font: 600 clamp(72px, 13vh, 150px)/1 var(--font-display, Georgia, serif); color: #fff3d2; text-shadow: 0 2px 26px rgba(20, 14, 6, .75), 0 0 2px rgba(20, 14, 6, .9); pointer-events: none; }
+/* While you play, the tools are put away: the strip has the bottom of the picture. An evening leaves them where they are and sits above. */
+.gd-stagebox:has(> .vn-hud:not(.ev-hud)) .gd-hotbar { opacity: 0 !important; pointer-events: none !important; }
+.ev-hud.ev-hud { bottom: 96px; }
+@media (max-width: 640px) { .ev-hud.ev-hud { bottom: 84px; } }

@@ -61,7 +61,7 @@ function work(n) { while (n-- > 0 && CVS.jobs.length) { const [on, k, s] = CVS.j
 CVS.clear = () => { for (const q of CVS.on.values()) drop(q); CVS.on.clear(); CVS.jobs = []; for (const q of CVS.folk.values()) q.a.remove(); CVS.folk.clear(); V.apartClear('v'); };
 
 /* ---------- people. want: [key, wear, x, z, yaw, pose, speed, more]. Where somebody walks is a function of the clock, the same on every screen ---------- */
-const clock = () => Date.now() / 1000, day = () => { const h = V.clock == null ? app(() => _gsHour(), 12) : V.clock; return h; };
+const clock = () => gardenSeconds(), day = () => { const h = V.clock == null ? app(() => _gsHour(), 12) : V.clock; return h; };
 const along = (line, s) => { let L = 0; const seg = []; for (let i = 0; i < line.length - 1; i++) { const l = hypot(line[i + 1][0] - line[i][0], (line[i + 1][1] - line[i][1]) * ZS); seg.push(l); L += l; } let u = s % (2 * L), back = u > L; if (back) u = 2 * L - u; for (let i = 0; i < seg.length; i++) { if (u <= seg[i] || i === seg.length - 1) { const k = clamp(u / seg[i], 0, 1), a = line[i], b = line[i + 1], x = lerp(a[0], b[0], k), z = lerp(a[1], b[1], k) * ZS, y = atan2(b[0] - a[0], (b[1] - a[1]) * ZS); return { x, z, yaw: back ? y + PI : y }; } u -= seg[i]; } return null; };
 const beats = () => { if (CVS.beats) return CVS.beats; const P = window.GardenCity7, m = new Map(); for (const s of P.streets || []) { if (s.line.length < 2 || (s.w || 3) < 1.5) continue; const q = s.line[floor(s.line.length / 2)], id = V.districtAt(q[0], q[1]); if (id) { if (!m.has(id)) m.set(id, []); m.get(id).push(s); } } return CVS.beats = m; };
 /** Who stands where in a piece of trouble: [who, wear, along the wall, out from it, yaw (0 looks at the wall), pose]. */

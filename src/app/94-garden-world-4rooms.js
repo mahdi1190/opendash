@@ -14,10 +14,11 @@ const GRM_WORDS = Object.freeze({ 'mat:timber': 'timber', 'mat:stone': 'stone' }
 const _grm = { on: false, closing: false, R: null, S: null, root: null, svg: null, actors: null, props: null, game: null, school: null, bugL: null, raf: 0, last: 0, t: 0, m: new Map(), me: null, keys: new Set(), sentAt: 0, sayT: 0, chipT: 0, chip: null };
 
 /* ---------- marks and gifts ---------- */
-function _grmG(R, k, d) { return gpGet('rm.' + R.id + '.' + k, d); }
-function _grmP(R, k, v) { if (!gpVisiting()) gpSet('rm.' + R.id + '.' + k, v); }
-function _grmDone(R) { return !gpVisiting() && _grmG(R, 'p') === _gdToday(); }
-function _grmHash(R, salt) { return gardenHash('room|' + R.id + '|' + (salt || '') + '|' + _gdToday()); }
+// (with a friend a room is one room: _grmG and _grmP read and write the garden you both stand in, 94-garden-world-4rooms5both.js)
+function _grmG(R, k, d) { return _grmBothGet(R, k, d); }
+function _grmP(R, k, v) { _grmBothSet(R, k, v); }
+function _grmDone(R) { return _grmG(R, 'p') === gardenDay(); }
+function _grmHash(R, salt) { return gardenHash('room|' + R.id + '|' + (salt || '') + '|' + gardenDay()); }
 function _grmInSession(R, S) { return _grm.on && _grm.R === R && _grm.S === S; }
 /** Delayed words belong to this visit, including when the same room reopens. */
 function _grmLater(R, S, run, ms) { return setTimeout(() => { if (_grmInSession(R, S)) run(); }, ms); }
@@ -38,8 +39,8 @@ function _grmGiftWords(gift) { return Object.entries(gift).filter(([k]) => GRM_W
 /** The day's gift for this room. say: what happened. A guest gets the words and leaves the thing where it is. */
 function _grmPay(R, say, gift) {
   const S = _grm.S; if (S) S.won = true;
-  if (gpVisiting()) { _grmSay(say + ' It is your friend’s, so you leave it where it is.'); return false; }
-  _grmP(R, 'p', _gdToday());
+  if (!_grmOurs()) { _grmSay(say + ' It is your friend’s, so you leave it where it is.'); return false; }
+  _grmP(R, 'p', gardenDay());
   const G = Object.assign({}, gift || R.gift); let listed = false;
   try { const A = _gdAct(), t = _gdToday(); if (A.days.has(t) && A.days.get(t).n > 0) { G['mat:stone'] = (G['mat:stone'] || 0) + 1; listed = true; } } catch (e) { /* no list here */ }   // you got something done on your list today: one more ticket
   const got = _grGive('room.' + R.id, G);
@@ -49,7 +50,7 @@ function _grmPay(R, say, gift) {
   _grmSay(say + (got && w ? ` You take away ${w}${listed ? ', one of them for what you got done on your list today' : ''}.` : ' Your pockets are full for today, but it will all be here tomorrow.'));
   return got;
 }
-function _grmOnce(R, k, items) { return !gpVisiting() && gpGrant('rm-' + R.id + '-' + k, items); }
+function _grmOnce(R, k, items) { return _grmOurs() && gpGrant('rm-' + R.id + '-' + k, items); }
 /** The crop you have most of, or ''. */
 function _grmCrop() { let best = '', n = 0; for (const [k, v] of Object.entries(gardenWallet().items)) if (k.startsWith('crop:') && v > n) { best = k; n = v; } return best; }
 function _grmCropName(k) { const p = gardenPlant(String(k).slice(5)); return p ? p.name.toLowerCase() : 'something you picked'; }
@@ -134,7 +135,7 @@ const GRM_PLAY = {
   /* Something that grows by one each day you come. It stays. */
   grow: {
     begin(R, S) { S.n = _grmG(R, 'n', 0); S.won = _grmDone(R); },
-    spots(R, S) { return [{ id: 0, x: R.tend.x, y: R.tend.y, w: 120, h: 110, tip: R.tip, art: R.tend.art(S.won) }, { id: 'grown', x: 0, y: 0, w: 0, h: 0, art: R.grown(gpVisiting() ? Math.max(3, S.n) : S.n), still: true }]; },
+    spots(R, S) { return [{ id: 0, x: R.tend.x, y: R.tend.y, w: 120, h: 110, tip: R.tip, art: R.tend.art(S.won) }, { id: 'grown', x: 0, y: 0, w: 0, h: 0, art: R.grown(_grmOurs() ? S.n : Math.max(3, S.n)), still: true }]; },
     act(R, S) {
       if (S.won) { _grmSay(_grmDoneLine(R)); return; }
       S.n = Math.min(R.max, S.n + 1); _grmP(R, 'n', S.n);
@@ -152,7 +153,7 @@ const GRM_PLAY = {
       const h = _grmHash(R), Q = R.qs[h % R.qs.length], turn = (h >>> 8) % 3, opts = [0, 1, 2].map(i => Q.a[(i + turn) % 3]);
       _grmAsk(Q.q, opts, (i) => {
         if (opts[i] === Q.a[0]) { _grmPay(R, R.gotLine); S.won = true; _grmPaint(); return; }
-        _grmP(R, 'p', _gdToday()); S.won = true; _grmPaint();
+        _grmP(R, 'p', gardenDay()); S.won = true; _grmPaint();
         _grmSay(R.missLine, 8000);
       });
     },
@@ -177,7 +178,7 @@ const GRM_PLAY = {
     spots(R, S) { return [{ id: 0, x: R.who.x, y: R.who.y, w: 150, h: 130, tip: R.tip, art: R.who.art(S.won) }]; },
     act(R, S) {
       if (S.won) { _grmSay(_grmDoneLine(R)); return; }
-      if (gpVisiting()) { _grmSay(R.guestLine); return; }
+      if (!_grmOurs()) { _grmSay(R.guestLine); return; }
       const k = _grmCrop(); if (!k) { _grmSay(R.emptyLine); return; }
       _gdLed('pl', { i: { [k]: -1 }, n: 1, w: 'room' }); _gdSave();
       _grmPay(R, R.gotLine.replace('{crop}', _grmCropName(k))); _grmPaint();
@@ -188,16 +189,16 @@ const GRM_PLAY = {
     begin(R, S) { S.k = _grmG(R, 'k', ''); S.d = _grmG(R, 'kd', ''); S.won = _grmDone(R); },
     spots(R, S) { return [{ id: 0, x: R.box.x, y: R.box.y, w: 170, h: 130, tip: R.tip, art: R.box.art(!!S.k) }]; },
     act(R, S) {
-      if (gpVisiting()) { _grmSay(R.guestLine); return; }
+      if (!_grmOurs()) { _grmSay(R.guestLine); return; }
       if (S.k) {
-        if (S.d === _gdToday()) { _grmSay(R.waitLine); return; }
+        if (S.d === gardenDay()) { _grmSay(R.waitLine); return; }
         const k = S.k; _gdLed('pl', { i: { [k]: 1 }, n: 1, w: 'room' }); _gdSave();
         S.k = ''; _grmP(R, 'k', ''); _grmPay(R, R.gotLine.replace('{crop}', _grmCropName(k))); _grmPaint(); return;
       }
       if (S.won) { _grmSay(_grmDoneLine(R)); return; }
       const k = _grmCrop(); if (!k) { _grmSay(R.emptyLine); return; }
       _gdLed('pl', { i: { [k]: -1 }, n: 1, w: 'room' }); _gdSave();
-      S.k = k; S.d = _gdToday(); _grmP(R, 'k', k); _grmP(R, 'kd', S.d);
+      S.k = k; S.d = gardenDay(); _grmP(R, 'k', k); _grmP(R, 'kd', S.d);
       _grmSay(R.leftLine.replace('{crop}', _grmCropName(k))); _grmPaint();
     },
   },
@@ -260,6 +261,7 @@ function _grmAct(id) {
   if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.kick(id);
   const n = /^\d+$/.test(String(id)) ? Number(id) : id;
   try { GRM_PLAY[_grm.R.play].act(_grm.R, _grm.S, n); } catch (e) { console.error('[garden rooms]', e); }
+  _grmDid();
 }
 
 /* ---------- people: the stage's figures and steps (_eeFigure, _eeMove, _eePaint) ---------- */
@@ -384,7 +386,7 @@ function _grmClick(ev) {
   }
   _grmWalk(p.x, p.y);
 }
-function _grmUp() { if (!_grm.on) return; const P = GRM_PLAY[_grm.R.play]; if (P.up) P.up(_grm.R, _grm.S); }
+function _grmUp() { if (!_grm.on) return; const P = GRM_PLAY[_grm.R.play]; if (P.up) { P.up(_grm.R, _grm.S); _grmDid(); } }
 function _grmKey(ev) {
   if (!_grm.on || ev.ctrlKey || ev.metaKey || ev.altKey || /^F\d+$/.test(ev.key)) return;
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key, down = ev.type === 'keydown';
@@ -398,7 +400,7 @@ function _grmKey(ev) {
   if (k === 'Escape') { if (busy) { _gwFishCancel(); return; } { const P = GRM_PLAY[_grm.R.play]; if (P.esc && P.esc(_grm.R, _grm.S)) return; } gardenRoomLeave(); return; }   // (P.esc: Escape stops what you are doing first, a thing you carry in your house)
   if (ev.repeat && (k === ' ' || k === 'e' || k === 'Enter')) return;
   if (busy) { if (k === ' ' || k === 'e' || k === 'Enter') _gwFishPress(); else if (k === 'ArrowUp' && _gw.reel) _gw.reel.hold = true; return; }   // as outside: strike, then hold to lift the bar
-  { const P = GRM_PLAY[_grm.R.play]; if (P.key && P.key(_grm.R, _grm.S, k)) return; }
+  { const P = GRM_PLAY[_grm.R.play]; if (P.key && P.key(_grm.R, _grm.S, k)) { _grmDid(); return; } }
   if (k === 'e' || k === 'Enter' || k === ' ') {
     const M = _grm.me;
     if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70) { gardenRoomLeave(); return; }
@@ -482,8 +484,8 @@ function _grmMergeMotion(svg) {
 }
 function _grmMayEnter() { return !_grm.on && !_grm.closing && !(typeof _ee !== 'undefined' && _ee.on) && !!(typeof _gw !== 'undefined' && _gw.on && _gw.box); }
 function _grmMarkFound(R) {
-  if (gpVisiting()) return false;
-  const today = _gdToday(), first = !_grmG(R, 'f');
+  if (!_grmOurs()) return false;
+  const today = gardenDay(), first = !_grmG(R, 'f');
   if (first) _grmP(R, 'f', today);
   if (_grmG(R, 'v') !== today) { _grmP(R, 'v', today); _grmP(R, 'c', (Number(_grmG(R, 'c', 0)) || 0) + 1); }
   return first && _grmOnce(R, 'found', GRM.firstFind);
@@ -495,14 +497,14 @@ function gardenRoomEnter(R) {
   const root = document.createElement('div'); root.className = `ee-room grm-room grm-r-${R.id}`; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', R.name);
   const w = _grwOf(R), clipW = w ? `<clipPath id="grmwc">${w.e.map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`).join('')}</clipPath>` : '';
   root.innerHTML = `<svg class="ee-svg" viewBox="0 0 ${GRM.W} ${GRM.H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><clipPath id="grmc"><rect width="${GRM.W}" height="${GRM.H}"/></clipPath>${clipW}<g clip-path="url(#grmc)">${_grmDoorArt(R)}${w ? `<g class="grm-school" clip-path="url(#grmwc)"><g class="grm-school-in" transform="scale(${GRW.k})"></g></g>${R.waterTop ? R.waterTop() : ''}` : ''}<g class="grm-props"></g><g class="grm-bugs"></g></g><g class="ee-actors"></g>${R.front ? `<g clip-path="url(#grmc)">${R.front()}</g>` : ''}<g class="grm-game" transform="scale(${GRW.k})"></g></svg>`
-    + `<div class="ee-ui"><button type="button" class="btn btn-secondary btn-sm ee-leave">${icon('log-out')}<span>Leave</span></button>${R.furnish && !gpVisiting() ? `<button type="button" class="btn btn-secondary btn-sm grm-furn">${icon('armchair')}<span>Furnish</span></button>` : ''}</div><div class="grm-bag"></div><div class="grm-ask"></div><p class="grm-say" role="status"></p>`;
+    + `<div class="ee-ui"><button type="button" class="btn btn-secondary btn-sm ee-leave">${icon('log-out')}<span>Leave</span></button>${R.furnish && _grmOurs() ? `<button type="button" class="btn btn-secondary btn-sm grm-furn">${icon('armchair')}<span>Furnish</span></button>` : ''}</div><div class="grm-bag"></div><div class="grm-ask"></div><p class="grm-say" role="status"></p>`;
   _grmArtLayers(R, root);
   root.style.background = R.edge ? `linear-gradient(${R.edge[0]}, ${R.edge[1]})` : (R.bg || '');
   document.body.appendChild(root);
   _grm.root = root; _grm.svg = root.querySelector('.ee-svg:not(.grm-layer)'); _grm.actors = root.querySelector('.ee-actors'); _grm.props = root.querySelector('.grm-props'); _grm.game = root.querySelector('.grm-game'); _grm.school = root.querySelector('.grm-school-in'); _grm.bugL = root.querySelector('.grm-bugs');
   _grwa.w = w;
   _grm.R = R; _grm.S = {}; _grm.fu = false; _grm.carry = ''; _grm.icons = null; _grm.fuKey = ''; _grm.fuAt = 0; _grm.m.clear(); _grm.keys.clear(); _grm.t = 0; _grm.last = 0; _grm.peerDt = 0; _grm.closing = false;
-  GRM_PLAY[R.play].begin(R, _grm.S);
+  GRM_PLAY[R.play].begin(R, _grm.S); _grmBothIn();
   _grmPaint();
   const sp0 = R.spawn || GRM.spawn, p0 = _grmClamp(sp0.x + Math.random() * 40 - 20, sp0.y + Math.random() * 24 - 12);
   const me = { w: -1, n: 'You', a: (function () { try { return typeof profileGet === 'function' ? profileGet().avatar : null; } catch (e) { return null; } })(), x: p0.x, y: p0.y, tx: null, ty: null, face: 1, dir: 'e', moving: false, me: true, ph: 0 };

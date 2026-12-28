@@ -66,7 +66,7 @@ function gpPet() {
 }
 function gpPetMe() { try { return (_ptw.pets || []).find(P => P.me) || null; } catch (e) { return null; } }
 function gpPetSvg(pet, size, pose, mood) { return petSvg(pet.look, { size, pose: pose || 'sit', mood: mood || { eyes: 'happy', mouth: 'smile' } }); }
-function gpNeedPet(el) { el.appendChild(gpEl('p', 'muted', 'This one needs a pet. You can adopt one from the Pets page, under Life.')); }
+function gpNeedPet(el) { mountEmptyState(el, { icon: 'paw-print', compact: true, title: 'This one needs a pet', text: 'Choose one, and it can play too.', actions: [{ label: 'Choose a pet', icon: 'heart', primary: true, run: () => setView('pet') }] }); }
 
 /* ---------- sound ---------- */
 function gpTone(notes, o) {

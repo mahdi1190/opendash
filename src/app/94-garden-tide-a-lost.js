@@ -101,7 +101,13 @@ function gardenOddToday() {
   return _gtl.odd;
 }
 function _gtlKey(iso) { return gardenShoreVisit() && typeof _gtcFriendTag === 'function' ? 'tlfv.' + _gtcFriendTag() + '.' + iso : 'tlf.' + iso; }
-function _gtlState(iso) { return _gdG().wd[_gtlKey(iso)] || ''; }
+/* Whose hands it is in is one thing for everybody here: picked up by one, both have it to give back. 'tl.<day>' and 'to.<day>' (the tagged one): 1 found, 2 given back, 3 at the post office. */
+const _GTL_N = { g: 1, r: 2, f: 2 };
+function _gtlState(iso) { if (_owAway() && _ow.ready) return ['', 'g', 'r'][coNum('tl.' + iso)] || ''; return _gdG().wd[_gtlKey(iso)] || ''; }
+function _gtlOddState(iso) { if (_owAway() && _ow.ready) return ['', 'g', 'r', 'p'][coNum('to.' + iso)] || ''; return _gdG().wd[_gtlOddKey(iso)] || ''; }
+{ const day = (k) => /^\d{4}-\d\d-\d\d$/.test(k), list = (pre) => () => { const W = _gdG().wd, out = []; for (const k of Object.keys(W)) if (k.startsWith(pre) && day(k.slice(pre.length))) out.push([k.slice(pre.length), _GTL_N[W[k]] || 3, '']); return out.slice(-12); };
+  coWorld('tl', { ok: (k, q) => q.o === 'set' && day(k) && q.n > 0 && q.n < 3, list: list('tlf.'), give(k, r) { const W = _gdG().wd, own = _gtlKey(k); _gtl.carried = null; if (r.n === 1 && !W[own]) W[own] = 'g'; else if (r.n === 2 && _owAway() && W[own] !== 'r') { W[own] = 'r'; if (gardenShoreGive('tlr.' + _gtcFriendTag() + '.' + k, { c: GT_LOST_PAY.friend, x: 1 })) _owfSay(r.w, { c: GT_LOST_PAY.friend, i: {} }); } else return; _wdSave(); } });   // (given back by a friend in your garden: 'lback' below says so and pays you)
+  coWorld('to', { ok: (k, q) => q.o === 'set' && day(k) && q.n > 0 && q.n < 4, list: list('tlo.'), give(k, r) { const W = _gdG().wd, own = _gtlOddKey(k), O = _gtlOddFor(k); _gtl.carried = null; if (r.n === 1 && !W[own]) W[own] = 'g'; else if (r.n === 2 && W[own] !== 'r') { W[own] = 'r'; if (gardenShoreGive('tlor.' + k + '.' + O.id, { c: GT_LOST_PAY.odd, x: 2 })) _owfSay(r.w, { c: GT_LOST_PAY.odd, i: {} }); } else if (r.n === 3 && W[own] === 'g') W[own] = { p: _gdToday() }; else return; _wdSave(); } }); }
 /** Has a friend given it back in your vale (live, or as their snapshot says)? */
 function _gtlFriendBack(iso) {
   const dn = gardenShoreDay(iso), snap = gardenShoreVisit();
@@ -116,6 +122,7 @@ function gardenLostCarried() {
   const out = _gtl.carried = [], W = _gdG().wd, L = gardenLostToday(); _gtl.carriedT = now;
   if (L && _gtlState(L.iso) === 'g') out.push({ kind: 'lost', iso: L.iso, row: L.row });
   const pre = gardenShoreVisit() && typeof _gtcFriendTag === 'function' ? 'tlov.' + _gtcFriendTag() + '.' : 'tlo.';
+  if (_owAway() && _ow.ready) { for (const [iso, r] of coAll('to')) if (r.n === 1) { const O = _gtlOddFor(iso); if (O) out.push({ kind: 'odd', iso, row: O }); } return out; }
   for (const k of Object.keys(W)) { if (!k.startsWith(pre) || W[k] !== 'g') continue; const iso = k.slice(pre.length), O = _gtlOddFor(iso); if (O) out.push({ kind: 'odd', iso, row: O }); }
   return out;
 }
@@ -125,7 +132,7 @@ function _gtlOddFor(iso) { const h = gardenHash('tide-odd|' + gardenTideSeed() +
 function gardenLostRows(px, py) {
   const out = [], L = gardenLostToday(), O = gardenOddToday();
   if (L && !_gtlState(L.iso) && !_gtlFriendBack(L.iso) && Math.hypot(L.at.x - px, (L.at.y - py) * 1.3) < 1.6) out.push({ key: 'tide:lost:' + L.iso, act: 'scoop', tide: { kind: 'lost', iso: L.iso }, words: `Pick up the ${L.row.name}`, name: 'the ' + L.row.name, x: L.at.x, y: L.at.y, stand: { x: L.at.x, y: L.at.y + .14 }, pri: .7 });
-  if (O && !_gdG().wd[_gtlOddKey(O.iso)] && Math.hypot(O.at.x - px, (O.at.y - py) * 1.3) < 1.6) out.push({ key: 'tide:odd:' + O.iso, act: 'scoop', tide: { kind: 'odd', iso: O.iso }, words: `Pick up the ${O.row.name}`, name: 'the ' + O.row.name, x: O.at.x, y: O.at.y, stand: { x: O.at.x, y: O.at.y + .14 }, pri: .68 });
+  if (O && !_gtlOddState(O.iso) && Math.hypot(O.at.x - px, (O.at.y - py) * 1.3) < 1.6) out.push({ key: 'tide:odd:' + O.iso, act: 'scoop', tide: { kind: 'odd', iso: O.iso }, words: `Pick up the ${O.row.name}`, name: 'the ' + O.row.name, x: O.at.x, y: O.at.y, stand: { x: O.at.x, y: O.at.y + .14 }, pri: .68 });
   // a post box: hand in a clue-tag thing nobody has claimed
   const carried = gardenLostCarried().filter(c => c.kind === 'odd');
   if (carried.length && !gardenShoreVisit()) {
@@ -136,7 +143,7 @@ function gardenLostRows(px, py) {
 }
 function _gtlPick(iso) {
   const L = gardenLostToday(); if (!L || L.iso !== iso || _gtlState(iso)) return;
-  const W = _gdG().wd; W[_gtlKey(iso)] = 'g'; _wdSave(); _gtl.carried = null;
+  const W = _gdG().wd; W[_gtlKey(iso)] = 'g'; coSet('tl.' + iso, 1); _wdSave(); _gtl.carried = null;
   const who = gardenShoreFolkName(L.row.v);
   try { gardenCatchMoment('lost', L.row.id, { isNew: false }); } catch (e) { /* only a picture */ }
   setTimeout(() => gardenShoreSay(`${who}’s ${L.row.name}! ${who} will be glad to have ${L.row.it} back.`, 'heart', 6000), 2700);
@@ -144,14 +151,14 @@ function _gtlPick(iso) {
 }
 function _gtlPickOdd(iso) {
   const O = gardenOddToday(); if (!O || O.iso !== iso) return;
-  const W = _gdG().wd, k = _gtlOddKey(iso); if (W[k]) return; W[k] = 'g'; _wdSave(); _gtl.carried = null;
+  const W = _gdG().wd, k = _gtlOddKey(iso); if (_gtlOddState(iso)) return; W[k] = 'g'; coSet('to.' + iso, 1); _wdSave(); _gtl.carried = null;
   try { gardenCatchMoment('lost', 'odd-' + O.row.id, { isNew: false }); } catch (e) { /* only a picture */ }
   setTimeout(() => gardenShoreSay(`A ${O.row.name}, with a tag on it: “${O.row.clue}”. Whose could it be? Ask about, or hand it in at a post box.`, 'search', 8000), 2700);
   gardenShoreEmit('lost', { odd: true });
 }
 function _gtlPost(iso) {
   const W = _gdG().wd, k = 'tlo.' + iso, O = _gtlOddFor(iso); if (W[k] !== 'g') return;
-  W[k] = { p: _gdToday() }; _wdSave(); _gtl.carried = null;
+  W[k] = { p: _gdToday() }; coSet('to.' + iso, 3); _wdSave(); _gtl.carried = null;
   gardenShoreSay(GT_PERPETUA_GUESS[gardenHash('tide-post|' + iso) % GT_PERPETUA_GUESS.length] + ` (The ${O.name} is in the lost things box. If nobody claims it in a week, it is yours.)`, 'mail', 9000);
 }
 
@@ -176,8 +183,8 @@ gardenShoreFolkOn((row, F, S) => {
 });
 /** The lost thing goes back: delight, why it matters, a reward (and the friend who helped, by name). */
 function _gtlGiveBack(L, T, S) {
-  const W = _gdG().wd, k = _gtlKey(L.iso); if (W[k] !== 'g') return;
-  W[k] = 'r'; _wdSave(); _gtl.carried = null;
+  const W = _gdG().wd, k = _gtlKey(L.iso); if (_gtlState(L.iso) !== 'g') return;
+  W[k] = 'r'; coSet('tl.' + L.iso, 2); _wdSave(); _gtl.carried = null;
   const gift = { c: GT_LOST_PAY.c, x: GT_LOST_PAY.x };
   gardenShoreGive('tlr.' + (gardenShoreVisit() ? _gtcFriendTag() + '.' : '') + L.iso, gift);
   try { if (typeof _wkAdd === 'function') _wkAdd(L.row.v, 2); } catch (e) { /* friendship is a bonus */ }
@@ -189,9 +196,9 @@ function _gtlGiveBack(L, T, S) {
   gardenShoreEmit('lost', { back: true, who: L.row.v });
 }
 function _gtlAskOdd(c, row, T, S) {
-  const W = _gdG().wd, k = gardenShoreVisit() ? 'tlov.' + _gtcFriendTag() + '.' + c.iso : 'tlo.' + c.iso; if (W[k] !== 'g') return;
+  const W = _gdG().wd, k = gardenShoreVisit() ? 'tlov.' + _gtcFriendTag() + '.' + c.iso : 'tlo.' + c.iso; if (_gtlOddState(c.iso) !== 'g') return;
   if (row.id !== c.row.v) { T.say(GT_ODD_NO[row.id] || 'Not mine, I am afraid.', []); return; }
-  W[k] = 'r'; _wdSave(); _gtl.carried = null;
+  W[k] = 'r'; coSet('to.' + c.iso, 2); _wdSave(); _gtl.carried = null;
   const gift = { c: GT_LOST_PAY.odd, x: 2 };
   gardenShoreGive('tlor.' + c.iso + '.' + c.row.id, gift);
   try { if (typeof _wkAdd === 'function') _wkAdd(row.id, 1); } catch (e) { /* a bonus */ }

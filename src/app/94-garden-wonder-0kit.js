@@ -24,7 +24,7 @@ function _wdSave() {
   if (typeof schedulePersist === 'function') schedulePersist();
 }
 function _wdSet(k, v) { _wdG()[k] = v; _wdSave(); }
-function _wdToday() { return _gdToday(); }
+function _wdToday() { return gardenDay(); }   // (the day in the garden you stand in: 94-garden-live-8co.js)
 function _wdDaysBetween(a, b) { const x = Date.parse(a + 'T12:00:00Z'), y = Date.parse(b + 'T12:00:00Z'); return Number.isFinite(x) && Number.isFinite(y) ? Math.round((y - x) / 86400000) : 0; }   // clock-ok: the distance between two ISO days
 function _wdFriendId() { try { return typeof _gsvIdOf === 'function' ? _gsvIdOf(state.view) : null; } catch (e) { return null; } }
 /* ---------- world cells: every place these files use, worked out from GARDEN_AREAS and GARDEN_PROPS, so a moved map moves them too. List of tables: WD_AT here, WD_FINDS in 3finds. ---------- */

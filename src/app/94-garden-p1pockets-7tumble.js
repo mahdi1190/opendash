@@ -79,6 +79,8 @@ function _p1tbGlintsWork() {
  *  out, so the day's pebbles are the same whatever anyone has put down. */
 function _p1tbAvoid() { try { return (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => t && t.src !== 'decor' && Number.isFinite(t.x) && Number.isFinite(t.y)).map(t => ({ x: t.x, y: t.y, hw: (t.w || 1) / 2 })); } catch (e) { return []; } }
 function _p1tbPickedKey() { const fid = p1Visiting() ? p1TheirFid() : ''; return fid ? 'pbv.' + fid + '.' + _gdToday() : 'pb.' + _gdToday(); }
+coFindOn('p1pbd.', { quiet: true, today: () => false, had: (k) => { const v = p1Get('pb.' + _gdToday(), null); return Array.isArray(v) && k.startsWith('p1pbd.' + _gdToday() + '.') && v.includes(k.slice(17)); }, list: () => { const v = p1Get('pb.' + _gdToday(), null); return (Array.isArray(v) ? v : []).map(i => 'p1pbd.' + _gdToday() + '.' + i); },
+  give: (k, own, E) => { const g = _gdG(), i = k.slice(17); if (p1Visiting() === false) p1Set('pb.' + _gdToday(), _p1tbPicked().concat([i]).slice(-40)); g.led['p1pb.' + _gdToday() + '.' + _gdUid('')] = { d: _gdToday(), k: 'p1', n: 1, i: { 'pb:river': 1 } }; } });   // (a pebble is there or gone for both, and a pebble each)
 function _p1tbPicked() { const v = p1Get(_p1tbPickedKey(), null); return Array.isArray(v) ? v : []; }
 function _p1tbGlintSvg() {
   return p1Foot(4.6, { tufts: false }) + '<ellipse cx="0" cy="-2.4" rx="4.6" ry="2.9" fill="#7e7a70"/><ellipse cx="-1.2" cy="-3.4" rx="2.4" ry="1.1" fill="#d8d4c8" opacity=".75"/><ellipse cx="1.6" cy="-1.8" rx="1.8" ry=".8" fill="#5a564e" opacity=".5"/>'
@@ -87,7 +89,7 @@ function _p1tbGlintSvg() {
 function _p1tbGlintsShow() {
   const keep = new Set(), picked = _p1tbPicked();
   for (const g of _p1tbGlintsWork()) {
-    if (picked.includes(g.i)) continue;
+    if (picked.includes(g.i) || coFound('p1pbd.' + gardenDay() + '.' + g.i, false)) continue;
     if (typeof _gw !== 'undefined' && Math.hypot(g.x - _gw.px, g.y - _gw.py) > 26) continue;   // (only the ones round you are sprites)
     const key = 'pb:' + g.i; keep.add(key);
     p1Spr(key, { x: g.x, y: g.y, z: g.y + .01, svg: _p1tbGlintSvg, hit: .45, hitUp: 5, label: 'A river pebble', cursor: 'hand', onClick: () => _p1tbPick(g) }, 'g');
@@ -102,7 +104,7 @@ function _p1tbPick(g) {
     const pk = _p1tbPickedKey(), list = _p1tbPicked(); if (list.includes(g.i)) return;
     // (yesterday's marks go: one day's list at a time)
     const W = _gdG().wd; for (const k of Object.keys(W)) if ((k.startsWith('p1.pb.') || k.startsWith('p1.pbv.')) && !k.endsWith('.' + _gdToday())) delete W[k];
-    p1Set(pk, list.concat([g.i]).slice(-40));
+    p1Set(pk, list.concat([g.i]).slice(-40)); coFind('p1pbd.' + gardenDay() + '.' + g.i, null, {});
     const g0 = _gdG(), lk = 'p1pb.' + _gdToday() + '.' + _gdUid(''); g0.led[lk] = { d: _gdToday(), k: 'p1', n: 1, i: { 'pb:river': 1 } }; _gdSaveQuiet();
     try { if (typeof _gb2 !== 'undefined') { _gb2.wallet = null; _gb2.rev++; } } catch (e) { /* fine */ }
     const first = !p1Get('tb.want', '');

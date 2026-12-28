@@ -30,7 +30,7 @@
   --bg: #fbf5e3; --bg-subtle: #f3e9d0; --bg-muted: #eadfc2; --surface: #fffbef; --surface-raised: #fffbef;
   --fg: #3a2f1c; --fg-muted: #5f5138; --fg-subtle: #665840;
   --border-subtle: #ecdfc2; --border: #e4d6b4; --border-strong: #cdbb90;
-  --accent: #4e4ec8; --accent-ink: #3b3ba8; --sw-green: #2f7f40;
+  --accent: #3f6f2c; --accent-ink: #2f541f; --sw-green: #2f7f40;
   color-scheme: light; padding: 12px; background: rgba(20,28,12,.28);
 }
 .gd-guide.gd-guide-curated .gd-guide-card { width: min(560px,100%); max-height: 100%; border: 3px solid #8a6a44; border-radius: 12px; color: var(--fg); background: var(--bg); box-shadow: 0 18px 50px rgba(20,28,12,.45); }

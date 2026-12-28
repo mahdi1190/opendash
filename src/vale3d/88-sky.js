@@ -90,7 +90,7 @@ function bakeSoon(rt, m, go) {
   const r = S.r, was = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.compile(Q.sc, Q.cam); r.setRenderTarget(was); r.toneMapping = tm;
 }
 /** Paint what can be painted now (one thing, or all that is ready). True when nothing is left: by day the stars and the moon may come later. */
-V.skyIn = (all) => { while (JOBS.length) { const j = JOBS[0], p = S.r.properties.get(j.m).currentProgram; if (p && !p.isReady() && performance.now() - j.t < 15000) break; JOBS.shift(); j.go(); if (!all) break; } return G.ready && (!JOBS.length || U.uNight.value < .2); };
+V.skyIn = (all) => { while (JOBS.length) { const j = JOBS[0], p = S.r.properties.get(j.m).currentProgram; if (p && performance.now() - j.t < 15000 && (!p.isReady() || !p.met && V.cardFree && !V.cardFree())) break; JOBS.shift(); j.go(); if (!all) break; } return G.ready && (!JOBS.length || U.uNight.value < .2); };
 const paint = (f, u) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: f, uniforms: u || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 const flat = (n, o) => { const t = new THREE.WebGLRenderTarget(n, n, Object.assign({ depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o)); t.texture.colorSpace = THREE.NoColorSpace; return t; };
 const NOISE = `
@@ -266,6 +266,6 @@ V.parts.push({ name: 'sky', build(S1) {
   G.ready = false; G.cn = 0; Q.mesh = null; HOME.sc = S1.scene; S1.camera.far = 1700; S1.camera.updateProjectionMatrix(); makeOnce(); V.setLight(V.hour == null ? 13 : V.hour, 0);
   D.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), domeMat()); D.dome.frustumCulled = false; D.dome.renderOrder = 1000; D.stars = starMesh(); D.fall = fallMesh(); for (const o of [D.dome, D.stars, D.fall]) { o.raycast = () => {}; o.castShadow = o.receiveShadow = false; o.matrixAutoUpdate = false; S1.scene.add(o); }
   U.tSkA.value = G.cs[0].texture; U.tSkB.value = G.cs[0].texture; G.a = G.b = 0;
-}, frame(dt) { fallFrame(dt); const K = SKY.clock; if (K && K.shower && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 2 + Math.random() * 9; if (SKY.seen) SKY.meteor(); } else if (SKY.gazing && SKY.night > .6 && V.t > (SKY.nextFall || 0)) { SKY.nextFall = V.t + 9 + Math.random() * 22; SKY.meteor(); } } });
+}, frame(dt) { fallFrame(dt); const K = SKY.clock; if (SKY.night > .6) { const n = Math.floor(gardenSeconds() / 3); if (n !== SKY.nextFall) { SKY.nextFall = n; if (coRand('meteor', n) < (K && K.shower ? .5 : .16)) { if (K && K.shower ? SKY.seen : SKY.gazing || SKY.seen) SKY.meteor({ seed: n, az: (coRand('maz', n) - .5) * 3.4, alt: .35 + coRand('malt', n) * .8 }); } } }   /* (one sky: the same star falls for both of you) */ } });
 V.beforeDraw = before;
 }
