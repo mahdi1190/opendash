@@ -88,8 +88,11 @@ export default function register(app) {
     const b = await body(c);
     return gl.here({ v: b.v, wv: b.wv, lh: str(b.lh, 24), role: str(b.role, 8), on: b.on === 'again' ? 'again' : b.on === 'release' ? 'release' : b.on === 'gone' ? 'gone' : b.on === true, f: str(b.f, 20), look: b.look, name: str(b.name, 60), tab: str(b.tab, 24), was: str(b.was, 24), hidden: b.hidden === true, sees: Array.isArray(b.sees) ? b.sees.slice(0, 16) : undefined });
   }, { quiet: true, maxBody: 8192 });
-  route('/api/garden-live/send', 'POST', async (c) => { const b = await body(c); return gl.visitSend({ k: str(b.k, 8), body: b.body, f: str(b.f, 20), gen: Number.isSafeInteger(b.gen) ? b.gen : undefined, boot: str(b.boot, 32) }); }, { quiet: true });
-  route('/api/garden-live/host', 'POST', async (c) => { const b = await body(c); return gl.hostSend({ to: b.to === undefined ? 'all' : str(b.to, 20), k: str(b.k, 8), body: b.body, tab: str(b.tab, 24) }); }, { quiet: true, maxBody: 64 * 1024 });
+  // What a page says has a number of its own (mid): a page that got no answer in time says it again, and it is still done only once.
+  const said = new Map();
+  const once = (mid, fn) => { if (!/^[a-z0-9]{6,24}$/.test(mid)) return fn(); const was = said.get(mid); if (was) return was; const p = fn(); said.set(mid, p); if (said.size > 400) said.delete(said.keys().next().value); return p; };
+  route('/api/garden-live/send', 'POST', async (c) => { const b = await body(c); return once(str(b.mid, 24) || '', () => gl.visitSend({ k: str(b.k, 8), body: b.body, f: str(b.f, 20), gen: Number.isSafeInteger(b.gen) ? b.gen : undefined, boot: str(b.boot, 32) })); }, { quiet: true });
+  route('/api/garden-live/host', 'POST', async (c) => { const b = await body(c); return once(str(b.mid, 24) || '', () => gl.hostSend({ to: b.to === undefined ? 'all' : str(b.to, 20), k: str(b.k, 8), body: b.body, tab: str(b.tab, 24) })); }, { quiet: true, maxBody: 64 * 1024 });
   route('/api/garden-live/rtc', 'POST', async (c) => { const b = await body(c); return gl.rtcPage({ tab: str(b.tab, 24), e: str(b.e, 8), why: str(b.why, 120), f: str(b.f, 20), i: str(b.i, 64), d: str(b.d, 3700), l: Array.isArray(b.l) ? b.l : undefined, rtt: typeof b.rtt === 'number' ? b.rtt : undefined }); }, { quiet: true, maxBody: 128 * 1024 });
   route('/api/garden-live/post', 'POST', async (c) => { const b = await body(c); return gl.post({ to: str(b.to, 20), id: str(b.id, 64), why: str(b.why, 10), i: str(b.i, 64), d: str(b.d, 4), items: Array.isArray(b.items) ? b.items.slice(0, 4) : undefined }); });
   route('/api/garden-live/applied', 'POST', async (c) => { const b = await body(c); return gl.applied({ ids: Array.isArray(b.ids) ? b.ids.slice(0, 200).map(x => str(x, 64)) : [] }); }, { maxBody: 16384 });
