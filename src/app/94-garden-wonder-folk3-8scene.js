@@ -168,8 +168,8 @@ function _vscCamTo(names, secs) {
 /* THE SHOT IN 3D (4.1). Whoever leads the moment works it out once (src/vale3d/79-zmoment.js: who is in it, from the side nothing stands in the way of) and tells it, so
    both screens show the very same picture: {o:'shot', n: how many so far, x, y: what it looks at, t: [height, turn, tilt, how far, seconds, all in hundredths]}. */
 function _vscSolid(S, names, secs) {
-  const V3 = window.Vale3D; if (!V3 || !V3.moment || !V3.playing || S !== _vsc.S) return; const B = _vscBox(S.R, names); if (!B) return;
-  const t = V3.moment(B, Math.max(.05, secs || 1.2)); if (!t) return; S.boxAt = B; S.shotAt = performance.now(); S.shotN = (S.shotN || 0) + 1; S.shot = { o: 'shot', b: 'shot', n: S.shotN, x: Math.round(t[0] * 10), y: Math.round(t[1] * 10), t: JSON.stringify(t.slice(2).map(q => Math.round(q * 100))) }; _vscTellShot(S);
+  const V3 = window.Vale3D; if (!V3 || !V3.folkMoment || !V3.playing || S !== _vsc.S) return; const B = _vscBox(S.R, names); if (!B) return;
+  const t = V3.folkMoment(B, Math.max(.05, secs || 1.2)); if (!t) return; S.boxAt = B; S.shotAt = performance.now(); S.shotN = (S.shotN || 0) + 1; S.shot = { o: 'shot', b: 'shot', n: S.shotN, x: Math.round(t[0] * 10), y: Math.round(t[1] * 10), t: JSON.stringify(t.slice(2).map(q => Math.round(q * 100))) }; _vscTellShot(S);
 }
 function _vscTellShot(S, to) { if (S.shot && typeof _tahSay === 'function' && typeof _tah !== 'undefined' && _tah.role === 'own') _tahSay(S.shot, to ? { to } : {}); }
 /** (a friend's page) The picture the one who leads it has. */
