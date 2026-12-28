@@ -81,7 +81,7 @@ const _GCAM_KEYS = { Comma: 'l', Period: 'r', PageUp: 'u', PageDown: 'd' };
 /** , and . look round, Page Up and Page Down tilt, Home is the old view. True when it was one of these. */
 function gardenCamKey(ev, down) {
   const k = _GCAM_KEYS[ev.code]; if (!down) { if (k) _gcam.keys.delete(k); return !!k; } if (!_gcamOn()) return false;
-  if (k) { _gcam.keys.add(k); return true; } if (ev.key === 'Home' || ev.code === 'Home') { gardenCamNorth(); return true; } return false;
+  if (k) { _gcam.keys.add(k); return true; } if (ev.key === 'Home' || ev.code === 'Home') { gardenCamSet('follow'); gardenCamNorth(); return true; } return false;
 }
 /** Once a frame, from the 3D garden. */
 function gardenCamFrame(dt) {

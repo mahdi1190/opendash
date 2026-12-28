@@ -1,16 +1,17 @@
 /* ============================================================
-   BUILD 2: THE TOOL RING. Bottom middle, where the hotbar was: Hands, then every tool you carry (watering can, shears, spade, your rod
-   and your net), always with you, never in a pocket. Then what is in your hand from your pockets (a seed, a decoration, compost), and your
-   pockets. The owner, 21 Nov 2026: "things like a rod and net always equipped".
+   BUILD 2: THE TOOL BAR. Bottom middle, small: the tools you use in play (hands, watering can, shears, spade, your rod and your net), then
+   the field's own (the till, the seed pouch, the basket) in a second group, then what is in your hand, your bag and Build. Tools are always
+   with you, never in a pocket. The path kit, the hoe and the stakes are taken out from Plans in the menu and stand on the bar only while
+   you use them.
 
-   Choosing a tool: tap it, or press its number (1 Hands ... 9), or T for the next one, or turn the mouse wheel over the ring. The ring never
+   Choosing a tool: tap it, or press its number (1 Hands ... 9), or T for the next one, or turn the mouse wheel over the bar. The bar never
    reads Shift (Shift runs): T with Shift held is still the next tool, and the wheel over the world always zooms, Shift held or not, so you
    can zoom while you run (polish lane, 28 Nov 2026). Choosing the same tool again puts it away (Hands). The can, shears and spade are the page's own tools
    (94-garden-4page.js), so a click on a plant does what they do there. The rod and the net were always ready (click the water, click a bug);
    chosen, E or Space casts in front of you or nets the bug in reach before anything else, and the tool is in your hand whenever you stand,
    on every screen: friends see it (look `g.t`, lib/friends/live.mjs GEAR: an older app leaves it out). Walking, the figure's drawings are
    the same whatever the tool, so a change of tool never makes the walker draw itself again.
-   X puts back what is in your hand; B or I opens your pockets.
+   X puts back what is in your hand; I opens your bag, B is Build.
 
      gardenB2Tools()              the ring's tools you have            gardenB2RingTool()   the one chosen ('hands' while a pocket's thing is held)
      gardenB2PickTool(id, o)      choose one (o.toggle: the same again is Hands)   gardenB2Step(d)   the next (1) or previous (-1)
@@ -25,6 +26,9 @@ function gardenB2Tools() {
   let items = {}; try { items = gardenWallet().items; } catch (e) { items = {}; }
   return GB2_TOOLS.filter(t => !t.need || Math.floor(Number(items[t.need]) || 0) > 0);
 }
+/** The bar's two groups, in the order of the number keys. */
+const GB2_BAR = Object.freeze([['hands', 'can', 'shears', 'spade', 'rod', 'net'], ['till', 'seeds', 'basket']]);
+function gardenB2BarTools() { const have = gardenB2Tools(); return GB2_BAR.map(g => g.map(id => have.find(t => t.id === id)).filter(Boolean)); }
 function gardenB2RingTool() {
   let t = 'hand'; try { t = _gdpTool(); } catch (e) { t = 'hand'; }
   const by = t !== 'hand' && GB2_TOOLS.find(r => r.page === t && r.id !== 'hands');   // (the can, the shears, the spade: the page's own tools; every other is the page's hand, below)
@@ -43,14 +47,12 @@ function gardenB2PickTool(id, o) {
   if (typeof gardenB2LandStop === 'function') gardenB2LandStop();
   _gb2.tool = T.id;
   try { _gdp.seed = ''; _gdp.decor = ''; _gdpPickTool(T.page); } catch (e) { /* no page */ }
-  _gb2.tagT = performance.now() + 2400; clearTimeout(_gb2.tagTimer);
-  _gb2.tagTimer = setTimeout(() => { _gb2.tagT = 0; _gb2RingPaint(); }, 2500);
   _gb2GearChanged(); _gb2RingPaint();
   try { if (typeof gardenSfx === 'function') gardenSfx('tab'); } catch (e) { /* quiet */ }
   return true;
 }
 function gardenB2Step(d) {
-  const tools = gardenB2Tools(); if (!tools.length) return false;
+  const tools = gardenB2BarTools().flat(); if (!tools.length) return false;
   const i = Math.max(0, tools.findIndex(t => t.id === gardenB2RingTool()));
   return gardenB2PickTool(tools[(i + (d < 0 ? tools.length - 1 : 1)) % tools.length].id);
 }
@@ -77,7 +79,7 @@ function _gb2RingPaint() { try { const box = _ghBox(); if (box) { _gh.bar = ''; 
 /* ---------- the keys and the wheel ---------- */
 function gardenB2SlotKey(n) {
   if (!gardenB2On()) return null;
-  const T = gardenB2Tools()[n - 1]; if (!T) return false;
+  const T = gardenB2BarTools().flat()[n - 1]; if (!T) return false;
   return gardenB2PickTool(T.id, { toggle: true });
 }
 function gardenB2Key(ev, k) {
@@ -124,7 +126,7 @@ function _gb2WheelBind(box) {
   }, { capture: true, passive: false });
 }
 
-/* ---------- the ring ---------- */
+/* ---------- the bar ---------- */
 function _gb2ToolSvg(id) {
   try {
     if (id === 'hands') return _GH_GLYPH.hand;
@@ -150,20 +152,16 @@ const _GB2_GLYPH = Object.freeze({
 function _gb2InPockets(v, item) { let n = 0; for (const e of v.slots) if (e && e.i === item) n += e.n; return n; }
 function gardenB2Bar(box, m) {
   if (!gardenB2On()) return false;
-  const v = gardenB2View(), cur = gardenB2RingTool(), held = _gb2HandItem(), tools = gardenB2Tools(), tag = _gb2.tagT > performance.now();
+  const v = gardenB2View(), cur = gardenB2RingTool(), held = _gb2HandItem(), groups = gardenB2BarTools(), tools = groups.flat();
   let rid = '', nid = ''; try { rid = gardenRod().id; nid = gardenNet().id; } catch (e) { /* none */ }
   const heldN = held ? _gb2InPockets(v, held) : 0, H = typeof gardenB2Held === 'function' ? gardenB2Held() : null, Fs = typeof gardenFarmSlot === 'function' ? gardenFarmSlot() : null, Ls = Fs || (typeof gardenB2LandSlot === 'function' ? gardenB2LandSlot() : null);
-  const key = ['gb2', cur, held, heldN, H ? (H.uid || H.id || H.k) + ':' + (H.r || 0) : '', Ls ? Ls.key : '', v.used, v.size, tools.map(t => t.id).join(','), tag ? 1 : 0, rid, nid, m && m.visit ? 1 : 0, _gh.bag ? 1 : 0, gardenHas('tool:golden-shears') > 0 ? 1 : 0, typeof _gdp !== 'undefined' && _gdp.moving ? _gdp.moving.uid : '', v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() ? 'c' : ''].join('|');
+  const key = ['gb2', cur, held, heldN, H ? (H.uid || H.id || H.k) + ':' + (H.r || 0) : '', Ls ? Ls.key : '', v.used, v.size, tools.map(t => t.id).join(','), rid, nid, m && m.visit ? 1 : 0, _gh.bag ? 1 : 0, gardenHas('tool:golden-shears') > 0 ? 1 : 0, typeof _gdp !== 'undefined' && _gdp.moving ? _gdp.moving.uid : '', v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() ? 'c' : ''].join('|');
   const el = _ghHost(box, 'gd-toolbar gd-hotbar');
   if (_gh.bar === key && el.firstChild && el.classList.contains('gb2-on')) return true;
   _gh.bar = key;
-  const mid = (tools.length - 1) / 2, bend = mid > 2.5 ? 2.5 / mid : 1;   // (a longer ring bends no deeper than six tools do: its ends stay on the screen)
-  let html = '<div class="gb2-ring" role="group" aria-label="Your tools">';
-  tools.forEach((t, i) => {
-    const on = !held && cur === t.id, name = _gb2ToolName(t.id), a = ((i - mid) * bend).toFixed(2);
-    html += `<button type="button" class="gd-slot gb2-tool" data-gb2-tool="${t.id}" data-tool="${t.page}" style="--a:${a}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${escAttr(name)} (${i + 1})" data-tip="${escAttr(name + ' (' + (i + 1) + '): ' + t.says)}"><kbd>${i + 1}</kbd><span class="gb2-tool-art">${_gb2ToolSvg(t.id)}</span></button>`;
-  });
-  html += '</div>';
+  const off = tools.some(t => t.id === cur) ? null : GB2_TOOLS.find(t => t.id === cur);   // (a tool from Plans: on the bar while it is in your hands)
+  const slot = (t, n) => { const name = _gb2ToolName(t.id); return `<button type="button" class="gd-slot gb2-tool" data-gb2-tool="${t.id}" data-tool="${t.page}" aria-pressed="${!held && cur === t.id ? 'true' : 'false'}" aria-label="${escAttr(name + (n ? ' (' + n + ')' : ''))}" data-tip="${escAttr(name)}">${n ? `<kbd>${n}</kbd>` : ''}<span class="gb2-tool-art">${_gb2ToolSvg(t.id)}</span></button>`; };
+  let n = 0, html = groups.map((g, i) => (g.length ? `<div class="gb2-ring" role="group" aria-label="${i ? 'Field tools' : 'Your tools'}">${g.map(t => slot(t, ++n)).join('')}</div>` : '')).join('') + '<div class="gb2-ring">' + (off ? slot(off, 0) : '');
   const moving = typeof _gdp !== 'undefined' && _gdp.moving;
   if (moving && !held) {   // a thing being moved (or put back out from your storage): its picture, and how to stop
     let art = ''; try { art = gardenIconSvg(moving.id, { kind: moving.kind === 'plant' ? 'plant' : 'decor', px: 34 }); } catch (e) { art = ''; }
@@ -171,24 +169,25 @@ function gardenB2Bar(box, m) {
   }
   if (held) {
     const name = gardenB2Name(held);
-    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr(name)} in your hand, ${heldN} in your pockets. Put it back (X)" data-tip="${escAttr(name + ' in your hand. E puts it down, X puts it back')}"><kbd>X</kbd>${gardenB2Svg(held, 34)}<i class="gd-slotn">${heldN}</i></button>`;
+    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr(name)} in your hand, ${heldN} in your pockets. Put it back (X)" data-tip="${escAttr(name + ': click to put it down, X puts it back')}"><kbd>X</kbd>${gardenB2Svg(held, 34)}<i class="gd-slotn">${heldN}</i></button>`;
   } else if (H) {   // a thing you carry that is not from your pockets: a bench you picked up, a plant in its pot, a sign you made
     let art = ''; try { art = H.icon ? H.icon : gardenIconSvg(H.id, { kind: H.m === 'plants' || H.k === 'seed' ? 'plant' : 'decor', stage: H.stage, r: H.r, v: H.v, px: 34 }); } catch (e) { art = ''; }
     const back = H.backWords || (H.placed && !H.visit ? 'X puts it in your pockets' : 'X puts it back');
-    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr((H.name || 'It') + ' in your arms. ' + back)}" data-tip="${escAttr((H.name || 'It') + ': E puts it down, ' + back)}"><kbd>X</kbd>${art || icon('move')}</button>`;
+    html += `<button type="button" class="gd-slot gb2-held" data-gb2="putback" aria-pressed="true" aria-label="${escAttr((H.name || 'It') + ' in your arms. ' + back)}" data-tip="${escAttr((H.name || 'It') + ': click to put it down, ' + back)}"><kbd>X</kbd>${art || icon('move')}</button>`;
   }
   if (H && ((H.def && H.def.rot && (H.k === 'decor' || H.m === 'decor')) || H.turn)) html += `<button type="button" class="gd-slot gb2-turn" data-gb2="turn" aria-label="Turn it (R)" data-tip="Turn it (R)"><kbd>R</kbd>${icon('rotate-cw')}</button>`;
   if (Ls && !H) html += `<button type="button" class="gd-slot gb2-held gb2-style" data-gb2="style" aria-label="${escAttr(Ls.name + '. R for the next')}" data-tip="${escAttr(Ls.name + ': R for the next one')}"><kbd>R</kbd>${Ls.svg}</button>`;
   const full = v.free <= 0, fill = v.size ? v.used / v.size : 0;
   const chestWaits = v.slots.some(e => e && e.i === 'decor:storage-chest') && typeof _gb2ChestOut === 'function' && !_gb2ChestOut() && !(m && m.visit);   // (your chest is still in your pockets: a little dot until it is down)
-  html += `<button type="button" class="gd-slot gd-slot-bag gb2-bagbtn${full ? ' is-full' : fill >= 0.85 ? ' is-nearly' : ''}" data-slot="bag" aria-pressed="${_gh.bag ? 'true' : 'false'}" aria-label="Your pockets: ${v.used} of ${v.size} used (B)${chestWaits ? '. Your storage chest is in them' : ''}" data-tip="Your pockets (B): ${v.used} of ${v.size} used"><kbd>B</kbd><span class="gb2-bagart">${_GH_GLYPH.bag}</span><span class="gb2-bagcap"><b>${v.used}</b>/${v.size}</span><i class="gb2-bagfill" style="--f:${fill.toFixed(3)}"></i>${chestWaits ? '<i class="gb2-newdot" aria-hidden="true"></i>' : ''}</button>`;
-  if (tag && !held) { const T = tools.find(t => t.id === cur); if (T) html += `<span class="gb2-tag" role="status"><b>${esc(_gb2ToolName(T.id))}</b><small>${esc(T.says)}. <kbd>T</kbd> next tool</small></span>`; }
+  html += `<button type="button" class="gd-slot gd-slot-bag gb2-bagbtn${full ? ' is-full' : fill >= 0.85 ? ' is-nearly' : ''}" data-slot="bag" aria-pressed="${_gh.bag && _gb2.panel !== 'build' ? 'true' : 'false'}" aria-label="Your bag: ${v.used} of ${v.size} pockets used (I)${chestWaits ? '. Your storage chest is in it' : ''}" data-tip="Bag, ${v.used} of ${v.size} full"><kbd>I</kbd><span class="gb2-bagart">${_GH_GLYPH.bag}</span><span class="gb2-bagcap">${full ? 'Full' : v.used + '/' + v.size}</span>${chestWaits ? '<i class="gb2-newdot" aria-hidden="true"></i>' : ''}</button>`
+    + `<button type="button" class="gd-slot gb2-buildbtn" data-gb2="build" aria-label="Build (B)" data-tip="Build"><kbd>B</kbd>${icon('hammer')}</button></div>`;
   el.innerHTML = html; el.classList.add('gb2-on'); el.setAttribute('role', 'toolbar'); el.setAttribute('aria-label', 'Your tools and pockets');
   _gb2WheelBind(box);
   if (!el._gb2Bound) {
     el._gb2Bound = true;
     el.addEventListener('click', (ev) => {
       const t = ev.target.closest('[data-gb2-tool]'); if (t) { ev.stopPropagation(); gardenB2PickTool(t.dataset.gb2Tool, { toggle: true }); return; }
+      if (ev.target.closest('[data-gb2="build"]')) { ev.stopPropagation(); gardenBuildGo(); return; }
       const p = ev.target.closest('[data-gb2="putback"]'); if (p) { ev.stopPropagation(); gardenB2PutBack(); return; }
       const tn = ev.target.closest('[data-gb2="turn"]'); if (tn) { ev.stopPropagation(); if (typeof gardenB2Turn === 'function') gardenB2Turn(); return; }
       const st = ev.target.closest('[data-gb2="style"]'); if (st) { ev.stopPropagation(); if (typeof gardenFarmR === 'function' && gardenFarmR('r')) return; if (typeof gardenB2LandStyle === 'function') gardenB2LandStyle(1); return; }
@@ -222,10 +221,9 @@ function gardenB2HeldTool(t, gear, pose) {
   return (h) => `<g class="gb2-inhand" transform="translate(${(+h[0]).toFixed(2)} ${(+h[1]).toFixed(2)})">${art}</g>`;
 }
 
-/* ---------- E or Space with the rod or the net out ---------- */
+/* ---------- Enter with the rod or the net out ---------- */
 function gardenB2Interact() {
-  if (typeof gardenB2Holding === 'function' && gardenB2Holding()) return gardenB2Put();   // (your hands: put it down where the square is)
-  if (typeof gardenB2LandInteract === 'function' && gardenB2LandInteract()) return true;   // (the path kit and the hoe: start, and finish)
+  if (typeof gardenBuildOn === 'function' && gardenBuildOn()) return false;   // (build mode has the pointer: 94-garden-found-5mode.js)
   const t = gardenB2On() ? gardenB2RingTool() : 'hands';
   if ((t !== 'rod' && t !== 'net') || typeof _gw === 'undefined' || !_gw.on) return false;
   if (t === 'net') {

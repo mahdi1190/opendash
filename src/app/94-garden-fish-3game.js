@@ -6,7 +6,7 @@
      1. click the water near a shadow: you walk to a spot the rod reaches, turn to face it and cast
      2. the bobber floats; a fish near it may notice, swim over and nibble. Wait: strike on a nibble and it bolts. Cast right on top of one, or stomp along the bank above one, and it bolts too. It bites with a plunge, ripples and a "!" over your head
      3. strike in time (click, Space or E): a fish that is hard to land starts the reel (how hard: the kind of fish, how big this one is, against your rod)
-     4. the reel: a bar and a fish on a track. HOLD (the mouse, Space, E or Up) to lift the bar, let go to let it fall; keep
+     4. the reel: a bar and a fish on a track. HOLD (the mouse, Space or Up) to lift the bar, let go to let it fall; keep
         the fish inside the bar to fill the meter. Fill it and the fish is yours; let it empty and the fish is gone
         (a perfect reel, never losing the fish, lands a better one).
      Junk and treasure need no reel. Press Esc, move or change tool to wind the line in. Casting is free; bait is spent when a fish bites.
@@ -62,8 +62,8 @@ function _gwFishFocus(on) {
   if (!_gdp.root) return;
   _gdp.root.classList.toggle('is-fishing', !!on);
   const box = _gdgBox();
-  if (box) { box.dataset.fishing = on ? '1' : ''; if (on) box.dataset.hover = ''; }
-  if (on) { try { _gdpHighlight(null); _gdpGhostClear(); gardenHoverCardHide(); } catch (e) { /* nothing was lit */ } }
+  if (box) { box.dataset.fishing = on ? '1' : ''; }
+  if (on) { try { _gdpGhostClear(); gardenHoverCardHide(); } catch (e) { /* nothing was lit */ } }
   else if (box) { const h = box.querySelector('.gd-fishhud'); if (h) h.remove(); }
   _gw.cam.dirty = true; _gw.cam.snap = false;
 }
@@ -396,7 +396,7 @@ function gardenFishClickPt(pt, m) {
 }
 function gardenFishClick(cell, m) { return gardenFishClickPt({ x: cell.x + 0.5, y: cell.y + 0.5 }, m); }
 function _gwFishCast(pt0) {
-  if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) { _gdpSay({ ok: false, msg: 'Not while you are swimming: climb out on the bank first.' }); return; }   // (every way of casting comes through here: E with the rod out was still let through)
+  if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) { _gdpSay({ ok: false, msg: 'Not while you are swimming: climb out on the bank first.' }); return; }   // (every way of casting comes through here: a click with the rod out was still let through)
   const pt = { x: Math.floor(pt0.x) + 0.5, y: Math.floor(pt0.y) + 0.5 };   // the middle of the cell: that is what everyone else is told
   if (!gardenFishOpenAt(pt.x, pt.y) || _gwFishStoneCovered(pt.x, pt.y)) { _gdpSay({ ok: false, msg: 'Too close to the bank. Try a little farther into the water.' }); return; }
   _gwFacePt(pt);
@@ -438,7 +438,7 @@ function gardenFishAhead() {
   }
   return null;
 }
-/** Space / E with a rod and nothing out: cast at the water in front of you. */
+/** Space with a rod and nothing out: cast at the water in front of you. */
 function gardenFishFront() {
   if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6 && _gw.px < GARDEN_ROOM_X) { const t = gardenFishAhead(); if (t) { _gw.path = []; _gwFishCast(t); } else _gdpSay({ ok: false, msg: 'No open water in reach. Walk to the bank, or click the water.' }); return; }
   const W = GARDEN_WORLD, m = gardenHere(), px = Math.floor(_gw.px), py = Math.floor(_gw.py), rod = gardenRod();
@@ -507,7 +507,7 @@ function _gwFishFinish() {
 function _gwReelOpen(plan) {
   const box = _gdgBox(); if (!box) { _gwFishLand({ perfect: false }); return; }
   _gwReelClose();
-  const el = document.createElement('div'); el.className = 'gd-reel'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', 'Reeling in a fish. Hold the mouse button, Space or E to lift the bar.');
+  const el = document.createElement('div'); el.className = 'gd-reel'; el.setAttribute('role', 'application'); el.setAttribute('aria-label', 'Reeling in a fish. Hold the mouse button or Space to lift the bar.');
   el.innerHTML = `<div class="gd-reel-head"><b>${esc(plan.vWords || (plan.def.cat !== 'fish' ? 'Reeling in' : plan.cm >= 100 || plan.diff >= 8 ? 'A monster! Hold on!' : plan.diff >= 5 ? 'Something big!' : 'A fish on the line'))}</b></div><div class="gd-reel-body"><div class="gd-reel-track"><div class="gd-reel-bar"></div><div class="gd-reel-fish">${gardenCatchSvg('fish', plan.id, 30, { uid: 'rf' })}</div></div><div class="gd-reel-prog"><i></i></div></div><div class="gd-reel-hint">Hold to lift the bar · keep the fish inside · Esc lets go</div>`;
   // the fish's real name only after it is landed: a dark shape while you fight it
   el.querySelector('.gd-reel-fish').classList.add('is-hidden');
@@ -744,7 +744,7 @@ function _gwNetFrame(dt) {
   if (N.t > 9) { _gdpSay({ ok: false, msg: 'It got away from you.' }); _gw.netting = null; }
 }
 function gardenNetSwing() {
-  // Space / E: the nearest bug in reach
+  // the nearest bug in reach
   if (typeof gardenHeightSwimming === 'function' && gardenHeightSwimming()) return;   // (not from mid-water)
   let best = null, bd = _gwNetReach() * 1.35;
   for (const b of _gw.bugs ? _gw.bugs.values() : []) { if (b.hidden) continue; const d = Math.hypot((b.x - _gw.px), (b.y - _gw.py) * 1.4); if (d < bd) { bd = d; best = b; } }

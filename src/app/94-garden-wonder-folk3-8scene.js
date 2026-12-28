@@ -2,7 +2,7 @@
    THE SCENE DIRECTOR: moments, stories you SEE (npcs-PLAN 1.6 and 3.11; the folk3 plan, step 8; the moments themselves are data in
    94-garden-folk3-3story.js). Talk to a teller whose next beat has a moment and it plays in the world: soft bars ease in at the top and
    bottom, the garden's buttons fade, the camera settles on the stage, the real villagers walk to their marks and act it out (point, look
-   at their boots, go quiet, cheer), and their words come in the talk card along the bottom with their portrait. E or "Go on" moves it on.
+   at their boots, go quiet, cheer), and their words come in the talk card along the bottom with their portrait. A click or "Go on" moves it on.
    - SKIP is always in the corner (Esc too). Skipping leaves the world exactly as watching would: the beat was heard, its flags set and its
      gift given when the moment began (wdTaleTell); the actors are given back to their day either way.
    - FALLBACK: no stage of its kind near, a teller not out, the gentle telling leaving a step's line out: the step is skipped, and with no

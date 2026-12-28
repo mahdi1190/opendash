@@ -14,7 +14,7 @@
    BARN DANCE NIGHT. On Saturdays (the host's day) from dusk until 22:30, at the floor nearest most of the villagers' homes, and on any
    dusk or night when two or more people play at a pitch (that pitch's floor). The notice board says so on Friday. The band's tune if
    anyone plays; otherwise a quiet fiddle and drum from the pitch, heard within AD_DANCE.ear cells, only while the garden is showing (the
-   garden's own song pauses under it, as it does for the band). On the floor, E: Dance. Arrows come along the strip to the line on the
+   garden's own song pauses under it, as it does for the band). On the floor: Dance. Arrows come along the strip to the line on the
    beat: arrow keys, W A S D, or the big buttons; a miss costs nothing. Every four good steps you dance or twirl (friends see it, your pet
    joins in). Two of you dancing within a step and a half: "Swing your partner!" and double steps for eight beats. The caller's calls come
    from the shared bar number, the same on every screen. Five paper lanterns round the floor light one for each dancer and each villager
@@ -481,7 +481,7 @@ function _addTick(m, N) {
   _addCrowd(m, D);
   const lit = Math.min(AD_DANCE.lamps, (_add.strip ? 1 : 0) + _addDancers(D).length + _addWatching(D));
   _addLamps(D, lit);
-  // on the floor and not dancing yet: E (or a click on the prompt) to dance
+  // on the floor and not dancing yet: a click on the floor to dance
   if (typeof _gw !== 'undefined' && !_add.strip && _addOnFloor(D, _gw.px, _gw.py)) _ad.picks.set('dance', { x: _gw.px, y: _gw.py, words: 'Dance', run: () => adDanceStart(), promptY: _gw.py - 2.1, pri: 0.9 });
   else _ad.picks.delete('dance');
 }

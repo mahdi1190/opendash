@@ -2,7 +2,7 @@
    THE FIRST DAY (team GROW, Fleetwater 4.0): nobody reads a wall of text. The goose has a deed with your name on it, and she walks ahead.
      gardenFirstStep()      '' when there is no first day going on, else the step's id
      gardenFirstFrame(dt)   the goose of the first day (94-garden-grow-g1work.js gardenGooseFrame gives way to it; drawn by 65n-grow-goose.js)
-     gardenFirstRows(px,py) E at her
+     gardenFirstRows(px,py) at her
      gardenFirstStart()     begin it again, whoever you are
    THE STEPS (GFD): she comes; you follow; a piece of ground is yours; hoe, sow, water, and it comes up at once; something in the ground; something
    on the wing; three people. One line at the top of the screen says what the hands do, with dots that fill. What does not exist just now (no bug
@@ -65,11 +65,11 @@ function _gfdTool(id) {
 
 /* ---------- the line at the top ---------- */
 function _gfdWords(id) {
-  const T = _gfd.tgt, far = T && !T.me && Math.hypot(T.x - _gw.px, (T.y - _gw.py) * .8) > (id === 'bug' ? 5 : 3.2); const z = gardenCreepKey();
-  if (id === 'meet') return _gwk.g && _gwk.g.first ? 'The goose has brought you something' : ''; if (id === 'dig') for (const p of gardenDigPits().values()) if (p.phase !== 'done' && Math.hypot(p.cx + .5 - _gw.px, (p.cy + .5 - _gw.py) * .8) < 2.4) return 'Keep holding <kbd>E</kbd>: dig, brush, lift';   // (you are at it: nobody sends you away)
+  const T = _gfd.tgt, far = T && !T.me && Math.hypot(T.x - _gw.px, (T.y - _gw.py) * .8) > (id === 'bug' ? 5 : 3.2);
+  if (id === 'meet') return _gwk.g && _gwk.g.first ? 'The goose has brought you something' : ''; if (id === 'dig') for (const p of gardenDigPits().values()) if (p.phase !== 'done' && Math.hypot(p.cx + .5 - _gw.px, (p.cy + .5 - _gw.py) * .8) < 2.4) return 'Keep the button down: dig, brush, lift';   // (you are at it: nobody sends you away)
   if (far && /lead|dig|bug|folk/.test(id)) return 'Follow the goose';
   const away = _gfdAway(id); if (away) return away;
-  return { lead: 'Follow the goose', deed: 'This ground has your name on it', till: '<kbd>E</kbd> Hold it and walk: the hoe turns a row', sow: '<kbd>E</kbd> Hold it and walk the same row: seeds', water: '<kbd>E</kbd> And once more, with water', dig: 'Something is down there. Stand by it and hold <kbd>E</kbd>', bug: `Creep up with <kbd>${esc(z)}</kbd>, then <kbd>E</kbd> swings the net`, folk: 'Say good day to three people', end: 'She wants a word' }[id] || '';
+  return { lead: 'Follow the goose', deed: 'This ground has your name on it', till: 'Hold the button on the ground and drag: the hoe turns a row', sow: 'Drag along the same row: seeds', water: 'And once more, with water', dig: 'Something is down there. Stand by it and hold the button down on it', bug: `Crouch with <kbd>C</kbd> and creep up, then click it: the net swings`, folk: 'Say good day to three people', end: 'She wants a word' }[id] || '';
 }
 function _gfdPaint(id, n) {
   const box = _ghBox(), words = box && id ? _gfdWords(id) : ''; if (!words || (typeof _wd !== 'undefined' && _wd.talk) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered())) { if (_gfd.el) { _gfd.el.remove(); _gfd.el = null; _gfd.html = ''; } return; }

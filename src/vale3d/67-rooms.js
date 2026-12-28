@@ -89,7 +89,7 @@ function def(id, D) {
     read(R, S) { const st = D.read ? D.read(R || {}, S || {}) : {}; st.won = !!(S && S.won); st.fu = furn(R); if (D.hole) st.fish = fishOf(st.fake); return st; },
     sync(room, st) { const G = room.userData.sp; if (D.sync) D.sync(G, st); G.furnish(st); G.st = st; },
     frame(room, st, dt, t) { const G = room.userData.sp; dt = Math.min(dt, .1); if (G.pool) G.fish(st, dt, t); if (D.frame) D.frame(G, st, dt, t); G.first = 1; },
-    spots(room, st) { const G = room.userData.sp, out = []; const ids = D.spots ? D.spots(G, st) : []; for (const i of ids) { const h = G.hits[i]; if (!h) continue; boxOf(h.node, h.box).expandByScalar(h.pad); out.push({ id: h.id, box: h.box, x: h.x, y: h.y }); } if (G.fu) for (const [k, f] of G.fu) out.push({ id: 'fu-' + k, box: boxOf(f.g, f.box), x: f.x, y: f.y }); if (G.hits.door) out.push({ id: 'door', box: G.hits.door.box, x: 66, y: 540 }); return out; },
+    spots(room, st) { const G = room.userData.sp, out = []; const ids = D.spots ? D.spots(G, st) : []; for (const i of ids) { const h = G.hits[i]; if (!h) continue; boxOf(h.node, h.box).expandByScalar(h.pad); out.push({ id: h.id, box: h.box, x: h.x, y: h.y, node: h.node }); } if (G.fu) for (const [k, f] of G.fu) out.push({ id: 'fu-' + k, box: boxOf(f.g, f.box), x: f.x, y: f.y, node: f.g }); if (G.hits.door) out.push({ id: 'door', box: G.hits.door.box, x: 66, y: 540 }); return out; },
     dispose(room) { const G = room.userData.sp; if (D.dispose) D.dispose(G); if (G.shoal) for (const q of G.shoal.values()) if (q.m.remove) q.m.remove(); room.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.isSprite) m.material.dispose(); }); },
   }; return s;
 }

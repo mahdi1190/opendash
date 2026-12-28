@@ -12,7 +12,7 @@
    - Your saved copy (you are out): what they leave goes as the friends' hidden gift at the tin's own cell; when you next open the garden,
      a gift at a tin's cell is folded into that tin (its ledger key written with nothing added to your bag, so the hidden parcel's glint
      skips it) and you are told who found it. Two friends digging it before you are back each take the thing: friends are trusted.
-   - Your own tin: E at it: what is in it and whose names are on the lid; take its thing out, put something in, or dig it up for good
+   - Your own tin, a click on it: what is in it and whose names are on the lid; take its thing out, put something in, or dig it up for good
      (a treasure tin of your own to put out, once ever).
    Rule 17: where a tin can go by terrain (gardenTerrainTakes 'hole') or by a hideable kind; clues by kinds and terrain round the spot;
    warmer and colder by distance; nothing named.
@@ -223,7 +223,7 @@ function _p3tnGuestTick(m) {
   _p3tn.near = best; _p3tn.lastD = bd;
   const S = P3_TIN_SAY.warm, word = bd < 1.3 ? S.here : bd < 3.2 ? S.hot : prev == null ? S.same : bd < prev - 0.35 ? S.warmer : bd > prev + 0.35 ? S.colder : (_p3tn.word || S.same);
   _p3tn.word = word;
-  _p3tnChip({ name: P3_TIN_SAY.chip(host), line: best.c.map(c => P3_CLUES[c].t).join('. ') + '.' + (bd < 1.3 ? ' Press E to dig.' : ''), big: word });
+  _p3tnChip({ name: P3_TIN_SAY.chip(host), line: best.c.map(c => P3_CLUES[c].t).join('. ') + '.' + (bd < 1.3 ? ' Click to dig.' : ''), big: word });
   // a small sparkle on the way to it when you are close (one a second: an effect, nothing kept)
   if (bd < 6.5 && bd > 1.2) { const ux = (best.x - _gw.px) / bd, uy = (best.y - _gw.py) / bd, s = Math.min(1.6, bd * 0.5); try { _glFx(_gw.px + ux * s, _gw.py + uy * s * 0.8, 'sparkle', { lift: 6, n: 4 }); } catch (e) { /* quiet */ } }
 }

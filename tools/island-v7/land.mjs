@@ -108,6 +108,6 @@ function makeLand() {
   /* where the feet may not go: water without a deck, ground too steep, the mountains, the far edge */
   const block = G.make(Uint8Array), k2 = G.k; const inPk = G.make(Uint8Array); for (const q of P.PEAKS) G.poly(inPk, q.poly, 1);
   for (let j = 1; j < HN - 1; j++) for (let i = 1; i < HN - 1; i++) { const k = j * HN + i, x = G.x(i), y = G.x(j); if (x < .4 || y < .4 || x > 383.6 || y > 383.6) { block[k] = 4; continue; } if (deck[k]) continue; if (wet[k] || sea[k] < .1) { block[k] = 1; continue; } if (high[k] && !onWay[k] || inPk[k] && peak[k] > 1.2) { block[k] = 3; continue; } if (onWay[k]) continue; const gx = (H[k + 1] - H[k - 1]) / (2 * k2), gy = (H[k + HN] - H[k - HN]) / (2 * k2 * .8); if (gx * gx + gy * gy > 1.15) block[k] = 2; }
-  for (let k = 0; k < n; k++) if (solid[k]) block[k] = solid[k]; t('block');
-  for (const c of clash) console.warn(c); return { inCity, lots, solid, platform, G, H, raw, sea, fd, wl, wet, land, wd, onWay, wayId, pz, peak, block, deck, cliffy, pools, rivers, ways, plazas, crossings, pts };
+  const bare = block.slice(); /* (the same with no building on it: tools/make-feet-v7.mjs) */ for (let k = 0; k < n; k++) if (solid[k]) block[k] = solid[k]; t('block');
+  for (const c of clash) console.warn(c); return { inCity, lots, solid, platform, G, H, raw, sea, fd, wl, wet, land, wd, onWay, wayId, pz, peak, block, bare, deck, cliffy, pools, rivers, ways, plazas, crossings, pts };
 }

@@ -3,7 +3,7 @@
    through its data (a `things` row of the kind `museum`) is painted by 94-garden-native-painted-zb2museum.js.
 
    Walk up to any museum (the lake hall by the village, the Little museum you can build, any museum a layout places: all of the kind `museum`) and
-   press E, or click it: the museum opens. Four wings, each with a keeper from the vale (Pip keeps the River Hall's fish, Quince the
+   click it: the museum opens. Four wings, each with a keeper from the vale (Pip keeps the River Hall's fish, Quince the
    Glasshouse's bugs, Tam the Stone Gallery's fossils, Bramble the Curio Cabinet). Every exhibit is drawn in its own case (a tank you can
    watch it swim in, a glass dome, a plinth, a frame) with a brass label; what is missing shows as an outline. The strip at the foot lists
    what you could give from your pockets (and from home: Perpetua brings it over). Give one, and the keeper thanks you and tells you a
@@ -19,7 +19,7 @@
      gardenMuseumTab(el, m)        the museum drawn into any element (the pop-up; the catch pop-up's old lake hall tab)
      gardenMuseumWire()            what friends may see (`mu`)    gardenMuseumHallLists()  the lake hall's old counts, fed from the museum
      gardenB2Kept()                fossils and curios on show: not in pockets or at home (94-garden-build2-1pockets.js)
-     gardenB2OpenProp(p) / gardenB2PropAt(id) / gardenMuseumActRows(px, py, rows)   doors, clicks and the E prompt, by kind
+     gardenB2OpenProp(p) / gardenB2PropAt(id) / gardenMuseumActRows(px, py, rows)   doors and clicks, by kind
      gardenMuseumCardMark(c, kind, id) / gardenMuseumEntryMark(dl, kind, id)   the Field Journal's stamp and line
      gardenB2HostIntent / gardenB2VisitDonate / gardenB2VisitDone / gardenB2DiaryWhat   giving to a friend's museum, live
    ============================================================ */
@@ -351,7 +351,7 @@ function _gb2mFoot(root, here, rows) {
   else if (!here.visit) foot.appendChild(_gb2mEl('span', null, 'Every milestone reached. The vale is proud of you.'));
 }
 
-/* ---------- doors, clicks and the E prompt: any thing of the kind `museum` ---------- */
+/* ---------- doors and clicks: any thing of the kind `museum` ---------- */
 function _gb2mIsMuseum(t) { try { const k = t && (t.kind && GARDEN_KINDS[t.kind] ? t.kind : gardenKindOf({ id: t.id, art: t.art || t.kind })); return !!(k && GARDEN_KINDS[k] && GARDEN_KINDS[k].museum); } catch (e) { return false; } }
 /** A building's door (94-garden-world-0walk.js _gwOpenProp): a museum's opens the museum. A land feature keeps its own bubble. */
 function gardenB2OpenProp(p) {
@@ -367,7 +367,7 @@ function gardenB2PropAt(id) {
   const w = t.w || 1, h = t.h || 1;
   return { id: t.id, b2museum: true, act: 'b2museum', name: t.name || 'The Vale Museum', x: t.x - w / 2, y: t.y - h, w, h, door: { x: t.x - 0.5, y: t.y - 0.1 } };   // (the walker stands at the door's cell + half: just in front of the steps)
 }
-/** The E prompt at any museum's door: "Go into the museum". */
+/** The row at any museum's door: "Go into the museum". */
 function gardenMuseumActRows(px, py, rows) {
   if (typeof gardenAffordThings !== 'function') return;
   for (const t of gardenAffordThings()) {

@@ -43,6 +43,7 @@ const MOST = 40, meshes = new Map(), M = new THREE.Matrix4(), P = new THREE.Vect
 function meshOf(kind) {
   let m = meshes.get(kind); if (m) return m; const K = GARDEN_LOOSE[kind], k = new Kit('loose-' + kind); (MAKE[kind] || MAKE.crate)(k, K); m = new THREE.InstancedMesh(k.build(), mats.solid, MOST); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.count = 0; m.name = 'loose-' + kind; m.userData.noTop = 1; S.actors.add(m); meshes.set(kind, m); return m;
 }
+V.physMesh = meshOf;
 /** The two hands of whoever holds it: between them, a little ahead of them for something big. */
 function inHands(a, o) { const J = a.J; if (!J || !J.handL || !J.handR) return false; J.handL.getWorldPosition(A); J.handR.getWorldPosition(B); const r = o.K.shape === 'box' ? o.K.hz : o.K.r || o.K.r1, h = o.K.r || o.K.hy; P.copy(A).add(B).multiplyScalar(.5); P.x += Math.sin(a.yaw || 0) * r * .55; P.z += Math.cos(a.yaw || 0) * r * .55; P.y += o.K.shape === 'ball' ? 0 : h * .55; Q.setFromAxisAngle(UP, a.yaw || 0); return true; }
 V.physBody = (w) => { if (w === _gpxMine()) return LV.me; for (const [k, F] of typeof _gll !== 'undefined' && _gll.actors || []) if (F.w === w) { const r = LV.friends.get(k); return r && r.a; } return null; };
@@ -70,8 +71,7 @@ V.physFx = (h, o) => {
 /* ---------- the tops of things, for what may lie on them ---------- */
 const near = new Map(); let nearT = -9;
 function topsAt(x, z) { if (V.t - nearT > 1.5) { nearT = V.t; near.clear(); } const k = Math.floor(x / 3) * 4096 + Math.floor(z / 3); let l = near.get(k); if (l) return l; l = []; const x0 = Math.floor(x / 3) * 3, z0 = Math.floor(z / 3) * 3; for (const it of W3.items.values()) { const b = it.box; if (!b || b.min.x > x0 + 3.2 || b.max.x < x0 - .2 || b.min.z > z0 + 3.2 || b.max.z < z0 - .2 || topless(it) || V.soft(it)) continue; l.push(it); } near.set(k, l); return l; }
-const gridOf = (it) => { const key = it.sig + '|' + it.node.uuid; return it.topKey === key ? it.top : (it.topKey = key, it.top = topGrid(it)); };
-V.physTop = (x, z, most) => { let h = TP.none; for (const it of topsAt(x, z)) { const b = it.box; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const G = gridOf(it), i = Math.round((x - G.x0) / G.q), j = Math.round((z - G.z0) / G.q); if (i < 0 || j < 0 || i >= G.nx || j >= G.nz) continue; const v = G.H[j * G.nx + i]; if (v > h && v <= most) h = v; } return h > TP.none ? h : null; };
+V.physTop = (x, z, most) => { let h = TP.none; for (const it of topsAt(x, z)) { const b = it.box; if (x < b.min.x - .05 || x > b.max.x + .05 || z < b.min.z - .05 || z > b.max.z + .05) continue; const v = topCell(it, x, z); if (v > h && v <= most) h = v; } return h > TP.none ? h : null; };
 V.physFlat = (x, z, h, r) => { let n = 0; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, t = V.physTop(x + Math.cos(a) * r * .8, z + Math.sin(a) * r * .8, h + .4); if (t != null && Math.abs(t - h) < .06) n++; else if (t != null && t > h + .08) return false; } return n >= 5; };
 const RC = new THREE.Raycaster(), N2 = new THREE.Vector2();
 /** Followed down the pointer's line to the first top or ground it meets. mx, my: on the page. */

@@ -147,4 +147,4 @@ _gsSfx.vncough = (c, o, t, R) => { for (const j of [0, .26]) { _gsHiss(c, o, t +
 _gsSfx.vncurtain = (c, o, t) => { _gsHiss(c, o, t, { type: 'lowpass', f: 700, f2: 1500, q: .5, a: .4, d: 1.5, peak: .05 }); for (const i of [0, 1, 2]) _gsTone(c, o, t + .05 + i * .34, { type: 'triangle', f: 150, f2: 110, a: .003, d: .12, peak: .12, lp: 500 }); };
 _gsSfx.vncue = (c, o, t) => { _gsBell(c, o, t, 988, .05, .5, 0); _gsBell(c, o, t + .1, 1319, .04, .6, .1); };
 vnHall('theatre', { name: 'The Paper Moon', w: 14, bg: '#120b0c', walk: { x0: -6.3, x1: 6.3, z0: -3.6, z1: -.35 }, blocks: [[-2.2, -1.85, 1.5, .34], [2.2, -1.85, 1.5, .34], [-2.2, -2.75, 1.5, .34], [2.2, -2.75, 1.5, .34]], units: [{ n: 1, g: 'stage', x: 0, z: -3.35, tip: 'Put on a play' }],
-  say: 'The Paper Moon. Tonight’s play is whichever one you remember.', how: 'Go down the middle to the stage and press E.' });
+  say: 'The Paper Moon. Tonight’s play is whichever one you remember.', how: 'Go down the middle to the stage and click it.' });

@@ -8,7 +8,7 @@
    and the garden's own seed among the rows whose host this layout has, in open land and not within 6 cells of where you arrive. Where:
    on the host's own drawn picture (a crown's leaves, a roof's ridge read from its pixels), or a cell of that terrain. Never a place.
    The riddle: a little paper pinned to the corner of every notice board ("Read the pinned note"); read it again for a hint and which way.
-   Finding it: walk up and press E, or click it: it does its silly thing (hops off, pours out a frog, flies away...) and is gone for the
+   Finding it: walk up and click it: it does its silly thing (hops off, pours out a frog, flies away...) and is gone for the
    day. The first find of the day: 15 coins and 3 XP; a card for each new odd thing (the Field Journal's keepsakes); every ten different,
    a present from Bramble; 25 different, the ribbon Odd one out.
    Friends see yours where it is (the snapshot's p1.od: a day, a row, a point and a lift, no thing's id) and can find it too: their own
