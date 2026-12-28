@@ -9,7 +9,7 @@
    ============================================================ */
 const RK = V.rideKit = { jobs: [], parts: [], boats: [], T: 0 };
 {
-const SEATS = V.SEATS = V.SEATS || {}; V.rideClock = () => gardenRideClock();
+const SEATS = V.SEATS = V.SEATS || {}; V.rideClock = () => gardenRideClock(); V.rideStep = () => gardenRideStep();
 RK.calm = () => typeof gardenMotionOn === 'function' && !gardenMotionOn();
 RK.ground = (x, y) => V.height(x, y); RK.wet = (x, y) => { const h = V.height(x, y), w = V.waterY(x, y); return w > h + .03 ? w : null; };
 RK.far = (x, z) => { const f = U.uFocus.value; return Math.hypot(x - f.x, z - f.z); };
