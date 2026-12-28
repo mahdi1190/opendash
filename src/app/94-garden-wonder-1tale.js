@@ -84,7 +84,7 @@ function _wtNext(s, m, who) {
 }
 function _wtMainToday() { const W = _wtW(), t = _wdToday(); for (const s of WD_TALES) if (s.kind === "main") for (const b of s.steps) if (W[`sx.${s.id}.${b.id}`] === t) return true; return false; }
 function _wtHeavyToday() { const W = _wtW(); return W.hv === _wdToday(); }
-/** Fog: the live weather's fog or mist, or (until the vale draws its own) a damp or cold dawn. */
+/** Fog: the live weather's fog or mist, or a damp or cold dawn. The vale draws it: gardenFog, 94-garden-live-8co.js. */
 function wdTaleFog(m) {
   try { const w = typeof _gdWeather === 'function' ? _gdWeather() : null, c = w && w.current && w.current.cond; if (c === 'fog' || c === 'mist') return true; } catch (e) { /* no weather */ }
   return !!m && m.tod === 'dawn' && ((m.rain && m.rain.now) || m.season === 'autumn' || m.season === 'winter');
