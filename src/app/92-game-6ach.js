@@ -22,7 +22,7 @@ function gardenAchFacts() {
         'garden.planted': _achgNum(f.planted), 'garden.species': _achgNum(f.plantsFound), 'garden.harvests': _achgNum(f.harvests),
         'garden.decor': _achgNum(f.decorPlaced), 'garden.decorDistinct': decor.size, 'garden.visitorsDistinct': _achgNum(f.visitorsFound),
         'garden.shopBuys': _achgNum(w.n && w.n.bought), 'garden.level': _achgNum(m.level && m.level.level),
-        'garden.almanac': Object.keys(g.disc || {}).length, 'garden.bloomSeasons': _achgNum(f.seasons), 'garden.friendWaters': _achgNum(f.friendWaters), ...(typeof gardenVenueFacts === 'function' ? gardenVenueFacts() : {}),
+        'garden.almanac': Object.keys(g.disc || {}).length, 'garden.bloomSeasons': _achgNum(f.seasons), 'garden.friendWaters': _achgNum(f.friendWaters), ...(typeof gardenVenueFacts === 'function' ? gardenVenueFacts() : {}), ...(typeof gardenPlayFacts === 'function' ? gardenPlayFacts() : {}),
       },
       s: { 'd.gardenTend': tend },
     };
