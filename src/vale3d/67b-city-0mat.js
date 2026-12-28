@@ -26,10 +26,16 @@ C.Kit = RKit;
 C.fit = (m) => { const g = m instanceof Kit ? m.build() : m, p = g.getAttribute('position'), c = g.getAttribute('color'), n = p.count, L = new Float32Array(n * 3), T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { L[i * 3] = p.getX(i); L[i * 3 + 1] = p.getY(i); L[i * 3 + 2] = p.getZ(i); const r = c.getX(i), a = c.getY(i), b = c.getZ(i), s = r - b; T[i * 2] = r > a && a > b && s > .03 && s < .32 && r < .5 ? 1 : 0; T[i * 2 + 1] = 3; } g.setAttribute('aL', new THREE.BufferAttribute(L, 3)); g.setAttribute('aT', new THREE.BufferAttribute(T, 2)); return g; };
 
 /* ---------- light indoors: a small painted surrounding, so brass, glaze and polish have something to shine with ---------- */
-C.env = () => {
-  if (C._env && C._envR === S.r) return C._env; const sc = new THREE.Scene(), box = (w, h, d, x, y, z, c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.material.onBeforeCompile = () => {}; m.position.set(x, y, z); sc.add(m); };
-  box(12, 8, 12, 0, 2, 0, '#6b5a48', .55); box(12, .1, 12, 0, -2, 0, '#3a2a1e', .5); box(2.2, 2.6, .1, -2.6, 2.4, -5.6, '#cfe0f4', 5); box(2, 2, .1, 3.2, 1, -5.6, '#ffb066', 1.6); box(5, .1, 3, 0, 5.8, 3, '#ffe9cc', 1.5); box(.1, 3, 4, 5.8, 2, 2, '#8a745c', 1.4);
-  const g = new THREE.PMREMGenerator(S.r); C._env = g.fromScene(sc, .05).texture; C._envR = S.r; g.dispose(); sc.traverse(m => { if (m.geometry) { m.geometry.dispose(); m.material.dispose(); } }); return C._env;
+const around = () => {
+  const sc = new THREE.Scene(), box = (w, h, d, x, y, z, c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.material.onBeforeCompile = () => {}; m.position.set(x, y, z); sc.add(m); };
+  box(12, 8, 12, 0, 2, 0, '#6b5a48', .55); box(12, .1, 12, 0, -2, 0, '#3a2a1e', .5); box(2.2, 2.6, .1, -2.6, 2.4, -5.6, '#cfe0f4', 5); box(2, 2, .1, 3.2, 1, -5.6, '#ffb066', 1.6); box(5, .1, 3, 0, 5.8, 3, '#ffe9cc', 1.5); box(.1, 3, 4, 5.8, 2, 2, '#8a745c', 1.4); return sc;
+}, taken = (g, sc) => { C._env = g.fromScene(sc, .05).texture; C._envR = S.r; g.dispose(); sc.traverse(m => { if (m.geometry) { m.geometry.dispose(); m.material.dispose(); } }); return C._env; };
+C.env = () => C._env && C._envR === S.r ? C._env : taken(new THREE.PMREMGenerator(S.r), around());
+/** The same, made ready to one side: three.js works it out with programs of its own, slow ones to make, and would stop the page for them. So they are asked for first (its painting is left out for once, only what it paints with is wanted). */
+C.envSoon = function* () {
+  if (C._env && C._envR === S.r) return; const r = S.r, g = new THREE.PMREMGenerator(r), sc = around(), Q = g._cubeMapGenerator; let t = null, L = [];
+  try { g._setSize(256); t = g._allocateTarget(); const from = g._getSourceTarget(true), paint = Q.render; Q.render = (a, b, m) => { if (!L.includes(m)) L.push(m); }; g._blur(t, .05); g._applyPMREM(t); Q.render = paint; const was = r.getRenderTarget(); try { r.setRenderTarget(from); r.compile(sc, Q._cubeCamera.children[0]); for (const m of L) { r.setRenderTarget(t); Q._compileMaterial(m); } } finally { r.setRenderTarget(was); } } catch (e) { console.warn('[rooms3] the shine, made at once', e && e.message); L = null; }
+  yield; if (L) yield* V.readyMet(); if (S.r !== r) return; if (t) t.dispose(); if (!(C._env && C._envR === r)) taken(g, sc); yield;
 };
 /* the outdoor sheen of stage materials is made for daylight; indoors these uniforms say what the window lets in */
 const CU = C.U = { uDay: { value: 1 }, uNightIn: { value: 0 }, uRain: { value: 0 }, uHour: { value: 12 }, uSunIn: { value: new THREE.Vector3(.3, -.5, .8) }, uSunC: { value: new THREE.Color('#fff') }, uSkyT: { value: new THREE.Color('#88aadd') }, uSkyB: { value: new THREE.Color('#ddddcc') } };

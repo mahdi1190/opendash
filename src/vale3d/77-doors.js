@@ -3,7 +3,7 @@
    noticed, taken out of the building's one mesh and hung on its own hinge, with a lit room behind it.
      V.doors['ld-mill']                     {at [x, z], n [x, z], yaw, w, h, y, kind, a (how far open), want}   (a second one: 'ld-mill:2')
      V.openDoor(d, how, {soft}) V.shutDoor(d, {slam}) V.rattle(d)
-     V.goIn(d, {then}) / V.comeOut(d, {to})  the whole of going in and coming out, with the camera         V.peekIn(d, then)  a shop: open, light, bell
+     V.goIn(d, {then, hold}) / V.comeOut(d, {to})  the whole of going in and coming out, with the camera (hold(): true while what is behind the door is not there yet)         V.peekIn(d, then)  a shop: open, light, bell
      k.part('lid', {x, y, z, axis: 'x', open: -1.2}, k => ...)  in a model: any part that moves (lid, drawer, curtain, gate, handle, bell)
      V.mover('decor:uid', 'lid')            that part, worked with the same openDoor / shutDoor
    ============================================================ */
@@ -115,13 +115,16 @@ VB.cell = cell;
 /** The camera's own angles for looking at a door from a little to one side. */
 const shotAt = (d, dist, pitch, off, h) => ({ x: d.at[0] + d.n[0] * .3, z: d.at[1] + d.n[1] * .3, h: d.y + (h || .62), yaw: d.yaw + (off || 0), pitch, dist });
 V.goIn = (d, o) => {
-  o = o || {}; const me = LV.me; VB.inside = null; const done = () => { VB.going = false; const go = () => { V.drive('me', null); if (me) me._pose = null; if (d && !d.way) { V.setDoor(d, d.rest); } VB.inside = { d }; if (o.then) o.then(); }; if (VB.calm() || !S.r) go(); else { VB.veil(.75); go(); } }; if (!d || !me || VB.calm()) { done(); return null; }
-  VB.going = true; const a = [me.root.position.x, me.root.position.z / ZS], stand = cell(d, .62, -d.w * .16 * (d.sg || -1)), wall = cell(d, -.5), l = Math.hypot(stand[0] - a[0], (stand[1] - a[1]) * ZS), w = clamp(l / 2.5, .15, 1.1), back = Math.atan2(-d.n[0], -d.n[1]), side = clamp(Math.sin(S.cam.yaw - d.yaw), -.5, .5) || .34;
+  o = o || {}; const me = LV.me; VB.inside = null; const done = () => { VB.going = false; const go = () => { V.drive('me', null); if (me) me._pose = null; if (d && !d.way) { V.setDoor(d, d.rest); } VB.inside = { d }; if (o.then) o.then(); }; if (VB.calm() || !S.r) go(); else { VB.veil(.75); go(); } };
+  /* (at the open door, looking in, until the room is there: a moment at most, and never a picture that stands still) */
+  const end = () => { if (!o.hold || !o.hold()) { done(); return; } VB.going = true; const t0 = performance.now(), calm = VB.calm(); if (d && !calm) V.shot(shotAt(d, 1.5, .1, 0, .6), .2, true); const look = () => { if (V.ends.signal.aborted || !S.r) { VB.going = false; return; } if (o.hold() && performance.now() - t0 < 6000) { setTimeout(look, 25); return; } if (d && !calm) V.shotEnd(.5); done(); }; look(); };
+  if (!d || !me || VB.calm()) { end(); return null; }
+  VB.going = true; const a = [me.root.position.x, me.root.position.z / ZS], stand = cell(d, .62, -d.w * .16 * (d.sg || -1)), wall = cell(d, -.5), l = Math.hypot(stand[0] - a[0], (stand[1] - a[1]) * ZS), w = clamp(l / 3, .1, .7), back = Math.atan2(-d.n[0], -d.n[1]), side = clamp(Math.sin(S.cam.yaw - d.yaw), -.5, .5) || .34;
   return V.play([
     { cam: shotAt(d, 5.4, .3, side), at: 0, d: .8 }, V.stepWalk(me, a, stand, w, { at: 0, face: back }),
-    { at: w, d: .42, on: () => { V.drive('me', { x: stand[0], y: stand[1], yaw: back, speed: 0 }); V.pose('me', 'reach', .5); } },
-    d.way ? { at: w, d: 0, on: () => V.sfx('door') } : { at: w + .24, d: 0, on: () => V.openDoor(d) },
-    { cam: shotAt(d, 1.5, .1, side * .15, .6), at: w + .62, d: 1.15 }, V.stepWalk(me, stand, wall, .85, { at: w + .74, face: back }), { at: w + 1.6, d: .12 } ], { hold: true, key: 'door', then: done });
+    { at: w, d: .3, on: () => { V.drive('me', { x: stand[0], y: stand[1], yaw: back, speed: 0 }); V.pose('me', 'reach', .5); } },
+    d.way ? { at: w, d: 0, on: () => V.sfx('door') } : { at: w + .14, d: 0, on: () => V.openDoor(d) },
+    { cam: shotAt(d, 1.5, .1, side * .15, .6), at: w + .34, d: .8 }, V.stepWalk(me, stand, wall, .62, { at: w + .42, face: back }), { at: w + 1.04, d: .06 } ], { hold: true, key: 'door', then: end });
 };
 V.comeOut = (d, o) => {
   o = o || {}; const me = LV.me; if (!d || !me || VB.calm()) return null; const from = cell(d, -.45), mid = cell(d, .75), to = o.to || [_gw.px, _gw.py], l = Math.hypot(to[0] - mid[0], (to[1] - mid[1]) * ZS), w = clamp(l / 2.4, .2, 1.1); if (!d.way) V.setDoor(d, d.max * .9); V.drive('me', { x: from[0], y: from[1], yaw: d.yaw, speed: 0 }); if (me) me.yaw = d.yaw; V.shot(shotAt(d, 4.2, .24, .42), 0); VB.veil(.6, true); if (!d.way) { V.openDoor(d, null, { quiet: 1 }); }
