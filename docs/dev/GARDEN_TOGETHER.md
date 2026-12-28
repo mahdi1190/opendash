@@ -1006,3 +1006,20 @@ A correction of the clock is made up at no more than a third more than the usual
 - **Gnomes**: the house's own is drawn from the host's facts; one that goes about with somebody is `gn.<slot>`. How it looks follows from its number, never from its sprite's name.
 - **Somebody leaves a house** by the town's clock alone (`outLag`, 67c-city-streets.js): how long the door takes may not hang on whether your page has that door in the picture.
 - **The sky**: what stands over the lens melts away while you look up (`uOver`, `UP_CUT` in 20-kit.js; the ground and rocks stay). `V.sky.hidden(direction)` says whether a house, a tree or a hill is still before a star.
+
+## 35. What is done together is told whole, again and again
+
+A message can be lost. So whatever lasts longer than a moment is said again while it lasts, and a page that hears nothing more lets it go by itself.
+
+| What | Said again | Let go after | Who decides |
+|---|---|---|---|
+| A talk with one of the folk (`folk talk`) | 4 s | 13 s | the garden's page; a second friend waits for the first |
+| The words of a talk both hear (`tg talk`) | 3.5 s, same number | 14 s | whoever leads it; an answer not heard is given again |
+| A moment (`mo play`, with its picture) | 4 s | 13 s | the garden's page; who left it, or was asked, is not taken into the same one again |
+| A round with the folk (`gm start`, `state`, `end`) | 4 to 5 s | 16 s | the garden's page; `join`, `leave` and a race's last flag are said again by the friend |
+| What is remembered (`tg keep`) | 3 s until `kept` | | the garden's page takes each number once; every 5 s it tells the `sum` of all rows, and who has another sum twice running asks for all of them |
+| Company in the house (`hc.<room>`, 94-garden-house-8company.js) | shared world | with the row | the garden's page says who and since when; both play the same visit by its own time, and a latecomer is taken to where it has got to |
+| What a friend carries in the house | with every word of where they are | | whoever carries it |
+| Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
+
+A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
