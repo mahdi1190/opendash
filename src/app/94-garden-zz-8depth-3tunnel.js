@@ -257,16 +257,18 @@ function _gdtInsideFirst(C) {
 function _gdtChamberFirst(C, n) {
   const c = C.T.ells.find(e => e.i === n), R = c && GARDEN_CHAMBERS[c.what]; if (!R) return;
   let g = null; try { g = _gdG(); } catch (e) { g = null; }
-  const key = 'dp.c.' + C.T.id + '.' + n; if (!g || !g.seen || g.seen[key] || (typeof gardenVisitOn === 'function' && gardenVisitOn())) return;
+  const key = 'dp.c.' + C.T.id + '.' + n; if (!g || !g.seen || g.seen[key] || !coHere()) return; coBoth('dpc', C.T.id + '.' + n);
   g.seen[key] = typeof _gdToday === 'function' ? _gdToday() : '1'; try { _gdSave(); } catch (e) { /* later */ }
   const rough = (GARDEN_TUNNEL_STYLES[C.T.style] || {}).wall === 'rock';
   const line = { shelves: rough ? 'An old store in the rock: sacks on a rack, a coil of rope, a crate nobody came back for.' : 'Shelves of old boxes and ledgers, thick with dust.', bench: 'A bench cut into the rock, worn smooth by drovers resting.', well: 'A well shaft, cold air breathing up from the water far below.', barrels: 'Barrels laid down in the cool, waiting for the cider.', tub: 'An old ore tub on its rails, half full of spoil.', crystals: 'Crystals in the rock, catching your light.', pool: 'A still pool, so clear you can see the stones on its bottom.', worms: 'Tiny green lights on the ceiling.', none: 'Your footsteps come back to you.' }[R.piece];
   if (line) try { gardenToast(line, { icon: 'sparkles' }); } catch (e) { /* quiet */ }
 }
 /** Out of a tunnel: the first time out of each one, a few coins and a line in your journal (its ledger line pays once, by id); the ribbons
- *  count them (gardenDepthFacts). In a friend's garden it is theirs, and nothing is counted. */
+ *  count them (gardenDepthFacts). With a friend it counts for both of you (coFind). */
+coFindOn('dpt.', { not: true });
+coBothOn('dpc', (k) => { const g = _gdG(); if (!g.seen['dp.c.' + k]) { g.seen['dp.c.' + k] = _gdToday(); _gdSave(); } });
 function _gdtDone(C, m) {
-  if (typeof gardenVisitOn === 'function' && gardenVisitOn()) return;
+  if (!coHere()) return; coFind('dpt.' + C.T.id, null, GDT.pay);
   let g = null; try { g = _gdG(); } catch (e) { g = null; } if (!g || !g.led) return;
   const key = 'dpt.' + C.T.id; if (g.led[key]) return;
   const through = !!(C.outBy && C.inBy && C.outBy.i !== C.inBy.i);

@@ -435,8 +435,7 @@ function _gsMu() { return _gsn.mu || (_gsn.mu = { list: null, listAt: 0, loading
 /** The garden's hour, 0..24: a friend's garden by their clock, your own by the app's (Clock: the travel zone, and _setNow for checking). */
 function _gsHour() {
   const now = typeof _gdNow === 'function' ? _gdNow() : Date.now();   // clock-ok: fallback
-  try { if (typeof _gdv !== 'undefined' && _gdv.on && typeof _gdvSnap === 'function') { const s = _gdvSnap(); if (s && Number.isFinite(s.tz)) { const d = new Date(now + s.tz * 60000); return d.getUTCHours() + d.getUTCMinutes() / 60; } } } catch (e) { /* your own */ }   // clock-ok: their offset
-  try { const p = Clock.parts(now); return p.h + p.mi / 60; } catch (e) { const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }   // clock-ok: fallback
+  try { const p = gardenParts(now); return p.hh + p.mi / 60; } catch (e) { const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }   // clock-ok: fallback
 }
 function gardenMusicSlot(h) { h = h == null ? _gsHour() : h; for (const [a, b, s] of GS_SLOTS) if (h >= a && h < b) return s; return 'night'; }
 /** The songs for a slot and season: {key, files} (the music changes when the key does). */

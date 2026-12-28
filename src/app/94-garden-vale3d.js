@@ -64,7 +64,7 @@ window.GardenVale3D = (function () {
     const m = me.s.model, U = V.U; const p = _gdpPrefs(), c = GardenNative.world() && GardenNative.world().cameraControls ? GardenNative.world().cameraControls() : { mode: 'follow', zoom: 3 }, z = typeof c.zoom === 'number' ? c.zoom : 3;
     const C = V.stage.cam, line = _gw.fishing && _gw.fishing.state !== 'idle' && _gw.fishing.bx != null ? _gw.fishing : null, fit = c.mode === 'fit';
     { let w = fit ? 74 : c.temporary ? Math.max(NEAR, Math.min(FAR, (line ? Math.max(11, V.lineDist(line)) : 10) * Math.max(.35, z))) : baseDist(p, z); const fl = typeof gardenGliding === 'function' ? gardenGliding() : null, sd = typeof gardenSledding === 'function' ? gardenSledding() : null; if (!fit) { if (fl) w = Math.max(w, Math.min(24, w + 1.5 + Math.min(6, fl.near * .8))); if (sd) w = Math.max(w, Math.min(22, w + sd.v * .45)); if (line && !c.temporary) w = Math.max(w, V.lineDist(line)); } C.want = w; }   // (under the umbrella: a little further off the higher you are; fishing: you and your float both stay in the picture)
-    const rain = m && m.rain || {}, fz = snowHere(me, now); U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
+    const rain = m && m.rain || {}, fz = snowHere(me, now), sk = coSky(); if (sk && me.skyFor !== _glv.fid) { me.skyFor = _glv.fid; snap = true; U.uWet.value = sk.wet; if (U.uPud) U.uPud.value = sk.pud; if (U.uTrod) U.uTrod.value = sk.trod; if (U.uRain) U.uRain.value = sk.wx === 1 ? 1 : 0; me.snow = null; } else if (!sk) me.skyFor = '';   /* (the puddles and the wet stone as they lie there now) */ U.uWet.value += ((rain.now && !rain.snow ? 1 : 0) - U.uWet.value) * .02; const snow = Math.max(rain.snow ? .8 : 0, fz.lying || 0); me.snow = snap || me.snow == null ? snow : me.snow + (snow - me.snow) * .01; U.uSnow.value = typeof gardenLayer === 'function' && gardenLayer() === 1 ? 0 : me.snow; U.uIce.value = m && m.season === 'winter' ? 1 : 0; V.stage.gloom = rain.now ? 1 : 0; V.weather = rain.now ? (rain.snow ? 'snow' : 'rain') : fz.falling ? 'snow' : '';
     V.setLight(V.hour == null ? hour() : V.hour, shortDay(m)); return true;
   }
   function after(snap) {
@@ -109,12 +109,12 @@ window.GardenVale3D = (function () {
     el.hidden = false; if (st.tipWords !== n.words) { st.tipWords = n.words; el.lastChild.textContent = n.words; } const q = at || V.inside.over(n.x, n.y, n.p && n.p.u); el.style.transform = `translate(${Math.round(Math.max(90, Math.min(V.stage.w - 90, q.x)))}px, ${Math.round(Math.max(40, q.y))}px) translate(-50%, -100%)`;
   }
   function roomFrame(now) {
-    const H = _grm.S, me = _grm.me; if (!me) return; const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000);
+    const H = _grm.S, me = _grm.me; if (!me) return; const t = V.beat(now);
     const want = roomWant(), sig = JSON.stringify([want.key, want.pieces]); if (!V.inside.on) { V.inside.open(want); st.roomSig = sig; } else if (st.roomSig !== sig) { st.roomSig = sig; V.inside.sync(want); }
     let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } const c = H.carry ? pieceRow(H.carry) : null;
     V.inside.frame(V.dt, t, { me: { x: me.x, y: me.y, av, pose: me.pose || '' }, others: [..._grm.m.values()].map(Q => ({ key: 'f' + Q.w, x: Q.x, y: Q.y, av: Q.a, pose: Q.pose || '' })), carry: c, hour: V.hour == null ? hour() : V.hour, short: shortDay(st.s.model) }); roomTip(H); tags(roomHead); V.draw();
   }
-  function tick(now) { const t = now / 1000; V.dt = Math.max(0, Math.min(.1, V.last ? t - V.last : .016)); V.last = V.t = t; V.U.uTime.value = t % 4000; V.frame++; if (V.frame > 90) V.keepPace(V.dt * 1000); return t; }
+  function tick(now) { return V.beat(now); }
   function avatarNow() { try { const w = profileWire(profileGet(), {}); return w && w.avatar; } catch (e) { return state.profile && state.profile.avatar; } }
   /** The hidden rooms and the museum: their own row draws them, from the game's own room and state. */
   function specialFrame(now, R) {

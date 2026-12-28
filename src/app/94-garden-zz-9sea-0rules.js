@@ -285,9 +285,10 @@ function gardenSeaSet(k, v) { try { _gdG().seen['pl.' + k] = v; if (typeof _gdSa
 /** An isle's marks on your own device (bits of GSEA_BIT), 0 when none. */
 function gardenSeaIsleBits(id) { let b = 0; try { b = Number(gpGet('sea.m.' + String(id), 0)) | 0; if (typeof gardenHas === 'function' && gardenHas('sea:moor:' + String(id)) > 0) b |= GSEA_BIT.moor; } catch (e) { b = 0; } return b; }   // (a mooring is a thing you built: its ledger line, so Undo takes it back too)
 /** Set a mark on an isle (your own device; never on a visit's saved copy). Returns true when it is new. */
-function gardenSeaIsleMark(id, bit) {
+coBothOn('isle', (k) => { const m = /^(\d{1,4}),(.+)$/.exec(k); if (m) gardenSeaIsleMark(m[2], Number(m[1]), true); });   // (an isle a friend has found is found by you both)
+function gardenSeaIsleMark(id, bit, told) {
   const now = gardenSeaIsleBits(id); if (now & bit) return false;
-  try { if (typeof gpVisiting === 'function' && gpVisiting() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; gardenSeaSet('sea.m.' + String(id), (Number(gpGet('sea.m.' + String(id), 0)) | 0) | bit); return true; } catch (e) { return false; }
+  try { if (!coHere() && bit !== GSEA_BIT.seen && bit !== GSEA_BIT.landed) return false; if (!told) coBoth('isle', bit + ',' + id); gardenSeaSet('sea.m.' + String(id), (Number(gpGet('sea.m.' + String(id), 0)) | 0) | bit); return true; } catch (e) { return false; }
 }
 /** The isles a seamark's row lists (its own layout row: the things scanner keeps only the fields every thing has). Cached 4 s. */
 const _gseaIslesOf = { at: 0, m: new Map() };

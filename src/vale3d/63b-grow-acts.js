@@ -30,17 +30,20 @@ function beesFrame(dt, t) {
   bees.count = n; bees.visible = n > 0 && !V.underground; if (n) bees.instanceMatrix.needsUpdate = true;
 }
 /* A butterfly sits on a flower of a patch in bloom, opens and shuts, goes to another; anyone close sends it up. */
-let nextFly = 0;
+let nextFly = 0; coOn('ff', {});
 function flyFrame(dt, t) {
   if (t > nextFly) {
     nextFly = t + 1; const day = U.uNight.value < .35 && U.uSnow.value < .2 && !/rain|storm|snow/.test(V.weather || ''), F = U.uFocus.value, L = []; if (day && !VB.calm()) for (const M of V.meadows.values()) if (M.spots && M.spots.length && Math.hypot(M.P.cx - F.x, M.P.cy * ZS - F.z) < 22) L.push(M);
-    for (const b of flutter) if (b.M && !L.includes(b.M)) { const again = L.find(q => q.P.u === b.M.P.u); if (again) b.M = again; else { b.M = null; b.up = 1; } }
-    for (const M of L) { const want = Math.min(4, 2 + M.P.k.length - 1), have = flutter.filter(b => b.M === M).length; if (have < want && flutter.length < NFLY) { const s = M.spots[Math.random() * M.spots.length | 0]; flutter.push({ M, x: s[0] + rnd(2), y: s[1] + rnd(1.5), h: 1.4, to: s, sit: 0, yaw: 0, ph: Math.random() * 9, c: FLYC[Math.random() * FLYC.length | 0] }); } }
+    for (let i = flutter.length - 1; i >= 0; i--) { const b = flutter[i], M = L.find(q => q.P.u === b.M.P.u); if (M) b.M = M; else if (!b.up) { b.up = t; } }
+    for (const M of L) { const want = Math.min(4, 2 + M.P.k.length - 1); for (let i = 0; i < want && flutter.length < NFLY; i++) { const id = M.P.u + '.' + i; if (flutter.some(b => b.id === id)) continue; flutter.push({ id, M, h: 1.4, ph: coRand(id, 'ph') * 9, c: FLYC[coRand(id, 'c') * FLYC.length | 0] }); } }
   }
-  let n = 0; for (let i = flutter.length - 1; i >= 0; i--) {
-    const b = flutter[i]; if (b.up) { b.h += dt * 1.1; b.x += sin(t * 2 + b.ph) * dt; if (b.h > 4) { flutter.splice(i, 1); continue; } }
-    else { const g = V.height(b.to[0], b.to[1]), scared = Math.hypot(b.x - _gw.px, (b.y - _gw.py) * ZS) < .8; if (b.sit > 0) { b.sit -= dt; if (scared) b.sit = 0; if (b.sit <= 0) b.to = b.M.spots[Math.random() * b.M.spots.length | 0]; } else { const dx = b.to[0] - b.x, dy = b.to[1] - b.y, d = Math.hypot(dx, dy); if (d < .05 && b.h < b.to[2] + .05) b.sit = 1.5 + Math.random() * 4; else { const s = Math.min(1, dt * .9 / Math.max(d, .2)), w = Math.min(1, d); b.x += dx * s + sin(t * 3.7 + b.ph) * dt * .5 * w; b.y += dy * s + cos(t * 2.9 + b.ph) * dt * .4 * w; b.h = lerp(b.h, b.to[2] + Math.min(.6, d * .5) + sin(t * 7 + b.ph) * .08 * w, Math.min(1, dt * 3)); let q = Math.atan2(dx, dy * ZS) - b.yaw; q = Math.atan2(sin(q), cos(q)); b.yaw += q * Math.min(1, dt * 4); } } b.g = b.g == null ? g : lerp(b.g, g, Math.min(1, dt * 3)); }
-    if (n < NFLY) { setAt(flies, n, b.x, (b.g || 0) + b.h, b.y * ZS, b.yaw, b.sit > 0 ? -.2 : .15, b.sit > 0 ? 1.15 + sin(t * 1.7 + b.ph) * .05 : 1.25); _c.set(b.c); flies.instanceColor.setXYZ(n, _c.r, _c.g, _c.b); n++; }
+  /* (which flower, and when it goes to the next one, by the shared clock; whoever comes too close sends it to the next at once, for both) */
+  const T = gardenSeconds(); let n = 0; for (let i = flutter.length - 1; i >= 0; i--) {
+    const b = flutter[i], sp = b.M.spots, S1 = coSlot('fly' + b.id, 7.5, T), off = coNum('ff.' + b.id), at = (k) => sp[Math.floor(coRand(b.id, k + off * 131) * sp.length)], A = at(S1.i - 1), B = at(S1.i), d = Math.hypot(B[0] - A[0], (B[1] - A[1]) * ZS), go = Math.max(.7, d / .9), u = Math.min(1, S1.t / go), w = sin(u * PI);
+    const x = A[0] + (B[0] - A[0]) * u + sin(T * 3.7 % 6.2832 + b.ph) * .16 * w, y = A[1] + (B[1] - A[1]) * u + cos(T * 2.9 % 6.2832 + b.ph) * .13 * w, h = lerp(A[2], B[2], u) + Math.min(.6, d * .5) * w + sin(t * 7 + b.ph) * .08 * w, sit = u >= 1;
+    if (b.x == null) { b.x = x; b.y = y; b.h = h; b.yaw = 0; } const k = Math.min(1, dt * 6), px = b.x, py = b.y; b.x += (x - b.x) * k; b.y += (y - b.y) * k; b.h += (h + (b.up ? (t - b.up) * 1.1 : 0) - b.h) * k; if (b.up && b.h > 4) { flutter.splice(i, 1); continue; }
+    if (sit && !b.up && Math.hypot(b.x - _gw.px, (b.y - _gw.py) * ZS) < .8 && !(b.hush > t)) { b.hush = t + 6; coSet('ff.' + b.id, (off + 1) % 9973, { ttl: 120 }); } if (!sit) { let q = Math.atan2(b.x - px, (b.y - py) * ZS) - b.yaw; q = Math.atan2(sin(q), cos(q)); b.yaw += q * Math.min(1, dt * 4); }
+    const g = V.height(b.x, b.y); b.g = b.g == null ? g : lerp(b.g, g, Math.min(1, dt * 3)); setAt(flies, n, b.x, b.g + b.h, b.y * ZS, b.yaw, sit ? -.2 : .15, sit ? 1.15 + sin(t * 1.7 + b.ph) * .05 : 1.25); _c.set(b.c); flies.instanceColor.setXYZ(n, _c.r, _c.g, _c.b); n++;
   }
   flies.count = n; flies.visible = n > 0 && !V.underground; if (n) { flies.instanceMatrix.needsUpdate = true; flies.instanceColor.needsUpdate = true; }
 }

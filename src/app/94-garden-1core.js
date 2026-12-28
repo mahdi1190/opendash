@@ -57,7 +57,7 @@ function _gdG() {
   if (!g.v) g.v = 1;
   return g;
 }
-function _gdNow() { return typeof Clock !== 'undefined' ? Clock.now() : Date.now(); }   // clock-ok: Node fallback
+function _gdNow() { return (typeof Clock !== 'undefined' ? Clock.now() : Date.now()) + (typeof _ow !== 'undefined' ? _ow.skew : 0); }   // clock-ok: Node fallback. (in a friend's garden, live: their clock, 94-garden-live-8co.js)
 function _gdToday() { return typeof todayStr === 'function' ? todayStr() : new Date().toISOString().slice(0, 10); }   // clock-ok: fallback
 function _gdDayOf(ms) { return typeof Clock !== 'undefined' ? Clock.parts(ms).iso : new Date(ms).toISOString().slice(0, 10); }   // clock-ok: fallback
 function _gdAddDays(iso, n) { return typeof Clock !== 'undefined' ? Clock.addDays(iso, n) : new Date(Date.parse(iso + 'T12:00:00Z') + n * _GD_DAY).toISOString().slice(0, 10); }   // clock-ok: UTC maths

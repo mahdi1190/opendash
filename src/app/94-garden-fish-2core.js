@@ -327,6 +327,9 @@ function _gcBugsBase(mArg) {
   const kept = out.filter(Boolean);
   return typeof gardenSugarBug === 'function' ? gardenSugarBug(kept, m) : kept;   // (a tree you painted: the one that came to it, in place of another)
 }
+/* Netted by either of you: gone from this garden, and in both journals and both bags. */
+coFindOn('bk.', { ttl: () => 7200, k: 'bc', had: (k) => ((_gdG().fd[_gdToday()] || {}).k || []).includes(k.slice(3)), list: () => ((_gdG().fd[_gdToday()] || {}).k || []).concat([...(typeof _gw !== 'undefined' && _gw.goneKeys || [])]).map(k => 'bk.' + k),
+  give(k, own, E) { const g = _gdG(), day = _gdToday(), fd = _gcFd(g, day), key = k.slice(3), it = Object.keys(E.i)[0] || '', def = it.startsWith('bug:') ? gardenBugDef(it.slice(4)) : null; if (typeof _gllBugGone === 'function') _gllBugGone(key); if (Array.isArray(fd.k) && fd.k.includes(key)) return false; fd.k = (Array.isArray(fd.k) ? fd.k : []).concat(key).slice(-60); if (!def) return; g.led['bc.' + day + '.' + _gdUid('')] = { d: day, k: 'bc', n: 1, x: E.x, i: { [gardenBugKey(def.id)]: 1 } }; const rec = g.bl[def.id]; if (rec) { rec.n = (Number(rec.n) || 0) + 1; rec.l = day; } else g.bl[def.id] = { n: 1, d: day, l: day }; } });
 /** A bug is netted. Returns {ok, def, isNew}. */
 function gardenCatchBug(actor) {
   const def = actor && gardenBugDef(actor.id); if (!def) return _gdNo('It got away');
@@ -334,6 +337,7 @@ function gardenCatchBug(actor) {
   const g = _gdG(), today = _gdToday(), fd = _gcFd(g, today);
   if (Array.isArray(fd.k) ? fd.k.includes(actor.key) : false) return _gdNo('It has gone');
   fd.k = (Array.isArray(fd.k) ? fd.k : []).concat(actor.key).slice(-60);
+  coFind('bk.' + actor.key, null, { x: _GC_XP[def.rarity] || 1, i: { [gardenBugKey(def.id)]: 1 } });
   g.led['bc.' + today + '.' + _gdUid('')] = { d: today, k: 'bc', n: 1, x: _GC_XP[def.rarity] || 1, i: { [gardenBugKey(def.id)]: 1 } };
   const rec = g.bl[def.id];
   let isNew = false;
