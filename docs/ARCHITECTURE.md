@@ -85,7 +85,9 @@ wins: it is updated with every change to the code.
 - `server/actions/` is **the** way to change data outside the page's own
   save: operations with JSON Schemas, dry runs, confirm tokens for bulk or
   destructive changes, undo history, idempotency keys and proposals.
-- Only `index.html`, `/favicon.ico` and `/sw.js` are served as files.
+- Only `index.html`, `/favicon.ico` and `/sw.js` are served as files, plus the
+  big script blocks of `index.html` itself as `/app-<content hash>.js` (so the
+  browser keeps them compiled between starts) and two small fixed workers.
 
 ### The MCP server (`mcp/`)
 

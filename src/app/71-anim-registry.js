@@ -266,6 +266,7 @@ function animLookNormalize(raw) {
     fav: refs(r.fav), block: refs(r.block), pin,
     packsOff: Array.isArray(r.packsOff) ? r.packsOff.filter(x => typeof x === 'string' && x !== 'core').slice(0, 100) : [],
     ukRegional: !!r.ukRegional,   // the UK regional packs (v2.2 wave 3), opt-in
+    finish: r.finish !== false,   // the light painted scenes are finished with on the graphics card (79-world-7stage-4look.js)
     stage: r.stage !== false,     // painted (world) scenes on the Garden's engine (79-world-7stage-*); off: the canvas renderer draws them
     open3d: r.open3d !== false,   // the opening scenes in 3D (78-anim-openings3d.js); off: the drawn ones
     opening: ANIM_OPENING_MODES.includes(r.opening) ? r.opening : 'daily',   // the opening sequence: every load, the first load of the day, or off

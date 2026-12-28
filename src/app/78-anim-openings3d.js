@@ -135,9 +135,9 @@ function a3dStage(o) {
   return { job: a3dMount(o.el, spec, { old: o.old, seconds: secs }), helloMs: ms[0] + extra, sceneMs: total - extra - ms[0], cap: vale ? vale.cap : '', special: !!(vale || spec.event) };
 }
 /** A holiday's own scene, built quietly while the county's holds, so one can follow the other. Null when it has none in 3D. */
+function a3dHasEvent(it) { return !!(a3dOn() && _a3dV && _a3dV.op.line(String(it.ref).split('/').pop())); }
 function a3dEventStage(el, it, old) {
-  const id = String(it.ref).split('/').pop();
-  if (!a3dOn() || !_a3dV || !_a3dV.op.line(id)) return null;
+  if (!a3dHasEvent(it)) return null;
   return a3dMount(el, a3dSpec(it, { event: '', here: false }), { old, seconds: 5 });
 }
 

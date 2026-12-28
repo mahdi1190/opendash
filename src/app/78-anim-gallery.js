@@ -163,6 +163,8 @@ function animGalleryRender(el) {
   if (typeof worldStageOffAll === 'function') {
     packs.appendChild(_settingsRow('Painted scenes use the graphics card', 'Painted scenes, such as the UK openings drawn as worlds, play on the Garden’s engine for smoother motion. Turn this off if they look wrong or run slowly on this computer: they then draw the previous way.',
       _settingsSwitch(look.stage, 'Painted scenes use the graphics card', (v) => { animLookSave({ stage: v }); if (!v) worldStageOffAll('turned off in Settings'); render(); })));
+    if (look.stage) packs.appendChild(_settingsRow('Scene lighting', 'Adds glow, sun rays, mist and richer colour to painted scenes. It needs the graphics card. A change shows the next time a scene opens.',
+      _settingsSwitch(look.finish, 'Scene lighting', (v) => { animLookSave({ finish: v }); render(); })));
   }
   preferences.appendChild(packs);
 

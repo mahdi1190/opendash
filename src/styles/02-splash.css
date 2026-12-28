@@ -20,7 +20,7 @@
 @keyframes od-sp-out { to { opacity: 0; } }
 @keyframes od-sp-lift { to { transform: translateY(-6px) scale(0.98); } }
 /* ---------- the opening sequence (78-anim-wire.js animOpeningSequence; .is-hold) ----------
-   Full screen, edge to edge. The brand lifts away; the scene fades in behind a veil while
+   Full screen, edge to edge. The brand lifts away; the scene (or, while it is still being made, its live sky) fades in behind a veil while
    "Welcome to <county>" rises large at the centre; then the veil clears, the title drifts off
    and the scene plays full bleed with its origin line low on the left, under a slow pull-back
    (Ken Burns); the splash's own fade (longer when holding) crossfades into the app. Lengths
@@ -47,13 +47,21 @@
   position: absolute; inset: 0; width: 100%; height: 100%; --as-size: 100%; border-radius: 0; background: none; box-shadow: none;
   filter: none !important; background-image: none !important; transform-origin: 50% 62%;
 }
+/* a composed scene still being made: its own live sky (--sc-top / --sc-low, 76-scene.css) behind the welcome, never an empty page; the
+   picture fades in over it. With the bootstrap still behind it, that picture shows through instead. */
+.od-seq-bg > .anim-scene.ap-composed, .od-seq-bg > .od-3d.is-old > .anim-scene.ap-composed { background-image: linear-gradient(var(--sc-top, #3a80c4), var(--sc-low, #dcebf2)) !important; }   /* (over the rule above) */
+.od-seq.has-still .od-seq-bg > .anim-scene.ap-composed:not(.sc-ready, .sc-shown) { background-image: none !important; }
+.od-seq-bg > .anim-scene.ap-composed .sc-canvas { transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1); }
 .od-seq-bg > .anim-scene svg { width: 100%; height: 100%; filter: none; }
-.od-seq-shade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(70% 60% at 50% 48%, rgb(251 251 253 / 0.5), rgb(244 242 255 / 0.82)); }
-.od-splash.is-dark .od-seq-shade { background: radial-gradient(70% 60% at 50% 48%, rgb(14 14 22 / 0.38), rgb(14 14 22 / 0.72)); }
+.od-seq-shade { position: absolute; inset: 0; opacity: 0; background: radial-gradient(62% 52% at 50% 50%, rgb(8 10 24 / 0.52), rgb(8 10 24 / 0.26)); }
+/* (one look for both themes: white words over the scene's own sky or picture, under a soft dark veil, never a white-out) */
+.od-splash.is-dark .od-seq-shade { background: radial-gradient(62% 52% at 50% 50%, rgb(8 10 24 / 0.58), rgb(8 10 24 / 0.36)); }
 .od-seq::after { content: ""; position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 1; background: linear-gradient(to top, rgb(8 10 24 / 0.7), rgb(8 10 24 / 0.28) 24%, transparent 44%); }
-.od-seq-emblem { position: absolute; z-index: 2; right: clamp(20px, 6vw, 96px); bottom: clamp(70px, 16vh, 150px); width: clamp(120px, 22vmin, 240px); opacity: 0; filter: drop-shadow(0 12px 28px rgb(8 10 24 / 0.45)); }
-.od-seq-emblem > .anim-scene { width: 100%; height: auto; aspect-ratio: 1; }
-.od-seq-title { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 0.2em; text-align: center; opacity: 0; padding: 0 5vw; }
+.od-seq { --od-emblem: clamp(84px, 15vmin, 160px); }
+.od-seq-emblem { position: absolute; z-index: 2; right: clamp(24px, 5vw, 88px); bottom: clamp(26px, 7vh, 80px); width: var(--od-emblem); opacity: 0; filter: drop-shadow(0 8px 22px rgb(8 10 24 / 0.5)); }
+.od-seq-emblem > .anim-scene.anim-scene { width: 100%; height: auto; aspect-ratio: 1; --as-size: 100%; background: none; border-radius: 0; box-shadow: none; }
+.od-seq:has(> .od-seq-emblem) .od-seq-cap { right: calc(var(--od-emblem) + clamp(48px, 10vw, 176px)); }   /* (the words end before it) */
+.od-seq-title { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 0.2em; text-align: center; opacity: 0; padding: 0 5vw; color: #fff; text-shadow: 0 2px 28px rgb(8 10 24 / 0.45); }
 .od-seq-over { font-size: clamp(1rem, 1.7vw, 1.5rem); font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; opacity: 0.78; }
 .od-seq-place { font-size: clamp(3rem, 8.4vw, 8rem); font-weight: 700; letter-spacing: -0.035em; line-height: 0.98; }
 .od-seq-egg { display: grid; gap: 8px; margin-top: 18px; max-width: 42rem; font-size: clamp(0.95rem, 1.6vw, 1.3rem); line-height: 1.4; }
@@ -70,11 +78,11 @@
 .od-seq-origin { font-size: clamp(1.3rem, 2.4vw, 2.2rem); font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
 .od-seq-skip { font-size: 0.82rem; font-weight: 500; opacity: 0.72; letter-spacing: 0.02em; line-height: 1.4; }
 /* stage 2: the welcome */
-.od-splash.od-st-hello .od-sp-in { animation: od-seq-brand-out 560ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.od-splash.od-st-hello .od-sp-in { animation: od-seq-brand-out 440ms cubic-bezier(0.4, 0, 0.2, 1) both; }
 .od-splash.od-st-hello .od-seq-bg { animation: od-seq-fade 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both; }
 .od-splash.od-st-hello .od-seq-bg > .anim-scene { animation: od-seq-kb calc(var(--od-hello-ms, 1600ms) + var(--od-scene-ms, 3600ms) + 900ms) cubic-bezier(0.3, 0, 0.4, 1) both; }
 .od-splash.od-st-hello .od-seq-shade { animation: od-seq-fade 600ms ease-out both; }
-.od-splash.od-st-hello .od-seq-title { animation: od-seq-title-in min(900ms, calc(var(--od-hello-ms, 1600ms) * 0.7)) cubic-bezier(0.22, 1, 0.36, 1) 180ms both; }
+.od-splash.od-st-hello .od-seq-title { animation: od-seq-title-in min(900ms, calc(var(--od-hello-ms, 1600ms) * 0.7)) cubic-bezier(0.22, 1, 0.36, 1) 420ms both; }   /* (after the brand has gone: the two never overlap) */
 /* stage 3: the scene, full bleed */
 .od-splash.od-st-scene .od-seq-shade { opacity: 1; animation: od-seq-fade-out 1000ms cubic-bezier(0.4, 0, 0.2, 1) both; }
 .od-splash.od-st-scene .od-seq-title { opacity: 1; animation: od-seq-title-out 800ms cubic-bezier(0.4, 0, 0.2, 1) both; }
@@ -94,8 +102,8 @@
 @media (prefers-reduced-motion: reduce) { .od-splash.od-st-scene .od-seq-stage-art { animation-duration: 1ms; } }
 .od-seq-event-art { position: absolute; inset: 0; display: grid; place-items: center; }
 .od-seq-event-art > .anim-scene { width: min(46vmin, 420px); height: min(46vmin, 420px); --as-size: min(46vmin, 420px); }
-.od-splash.od-st-scene .od-seq-event { animation: od-seq-fade 500ms ease-out both; }
-.od-splash.od-st-scene .od-seq-event .od-seq-bg { animation-delay: 0ms; }
+.od-splash.od-st-scene .od-seq-event { z-index: 3; animation: od-seq-fade 800ms cubic-bezier(0.4, 0, 0.2, 1) both; }
+.od-splash.od-st-scene .od-seq-event .od-seq-bg { opacity: 1; animation: none; }
 .od-splash.od-st-scene .od-seq-event .od-seq-cap { animation-delay: 0ms; }
 @keyframes od-seq-brand-out { to { opacity: 0; transform: translateY(-24px) scale(0.94); } }
 @keyframes od-seq-fade { from { opacity: 0; } to { opacity: 1; } }

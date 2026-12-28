@@ -648,6 +648,7 @@ function trJourneyEggDetail(e,x) {
     if (observed && Number.isFinite(x.previousLastSeenAt)) detail+=' Last confirmed '+new Date(x.previousLastSeenAt).toISOString().slice(0,10)+' (UTC).'; // clock-ok: actual recorded presence timestamp
     return detail;
   }
+  if (id.startsWith('local-') && count===1) return observed || x.historySource!=='manual' ? 'The first time Freeflo has seen you here.' : 'The first time you have picked this place.';
   if (id.startsWith('local-') && Number.isFinite(count)) return x.town.charAt(0).toUpperCase()+x.town.slice(1)+': '+count+' recorded '+(observed?'visit':x.historySource==='manual'?'selection':'visit')+(count===1?'':'s')+' in this browser.';
   if (['late-arrival','early-bird','lunchtime','friday-arrival'].includes(id) && Number.isFinite(x.hour)) return 'Arrival detected around '+String(Math.floor(x.hour)).padStart(2,'0')+':'+String(Number.isFinite(x.minute)?x.minute:0).padStart(2,'0')+' on the local dashboard clock.';
   return e.detail;

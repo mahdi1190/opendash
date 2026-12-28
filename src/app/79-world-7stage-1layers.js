@@ -327,6 +327,7 @@ function _wsgDraw(st, env, t, warming) {
   if (S && S.ready && S.plan && P) {
     _wsgWorldUnder(st, env, S, P, t);
     if (typeof _wsgDepth === 'function') _wsgDepth(st, env, S, P, t);
+    if (typeof _wsgLookMist === 'function') _wsgLookMist(st, env, S, P, t);
   }
   // 3. the season's particles, rain, snow, the fog veil, the weather's own frame (v2 framePost passes)
   _wsgPost(st, env, out, L, t);

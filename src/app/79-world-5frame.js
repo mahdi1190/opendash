@@ -1033,7 +1033,8 @@ function _wfrSprite(env, S, oid, v, part, sc, mc, x) {
       const w = s.s ? (s.w || 1) / 2 + 1 : 1;
       b = b ? [Math.min(b[0], q[0] - w), Math.min(b[1], q[1] - w), Math.max(b[2], q[2] + w), Math.max(b[3], q[3] + w)] : [q[0] - w, q[1] - w, q[2] + w, q[3] + w];
     }
-    if (b) b = [Math.max(b[0], sh.box[0] - 4), Math.max(b[1], sh.box[1] - 4), Math.min(b[2], sh.box[2] + 4), Math.min(b[3], sh.box[3] + 4)];
+    const lm = b && typeof sceneFoliageMargin === 'function' ? sceneFoliageMargin([].concat(...names.map(p => sh.parts[p] || [])), sc) : 0;
+    if (b) b = [Math.max(b[0], sh.box[0] - 4) - lm, Math.max(b[1], sh.box[1] - 4) - lm, Math.min(b[2], sh.box[2] + 4) + lm, Math.min(b[3], sh.box[3] + 4) + lm];
     if (!b || b[2] <= b[0] || b[3] <= b[1]) return { c: null, x0: 0, y0: 0, w: 0, h: 0, sc, bytes: 0 };
     let k = sc;
     if ((b[2] - b[0]) * k > 2048 || (b[3] - b[1]) * k > 2048) k = Math.min(2048 / (b[2] - b[0]), 2048 / (b[3] - b[1]));
@@ -1057,7 +1058,7 @@ function _wfrSprite(env, S, oid, v, part, sc, mc, x) {
       if (x.litGlow && s.glow) { cx.globalAlpha = 1; cx.fillStyle = nc[s.glow] || (s.glow === 'lamp' ? '#ffe2a0' : '#ffd98a'); cx.fill(path); }
       else {
         cx.globalAlpha = (s.op == null ? 1 : s.op) * rime;
-        if (s.f) { cx.fillStyle = _wfrPaint(cx, s.f, col); cx.fill(path); }
+        if (s.f) { cx.fillStyle = _wfrPaint(cx, s.f, col); cx.fill(path); if (s.leaf) sceneFoliageDress(cx, s, path, cx.fillStyle, k, oid); }
         if (s.s) { cx.strokeStyle = _wfrPaint(cx, s.s, col); cx.lineWidth = (s.w || 1) * (tree ? _wfrLineK(s.w || 1, k) : 1); cx.lineCap = s.cap || 'butt'; cx.stroke(path); }
       }
       if (s.m) cx.restore();

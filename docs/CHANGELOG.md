@@ -10,6 +10,28 @@ upgrades it.
 
 ## [Unreleased]
 
+### Added
+
+- Painted scenes are lit like film: glow around lamps, windows and a low sun, sun rays through trees and roofs, mist between near and far, slow cloud shadows, and colour that follows the hour and the weather. It needs the graphics card, turns itself down on a slow one, and has a switch in Settings (Scene lighting).
+- Scene studio for making scenes (`tools/scene-studio.mjs`): a live page to try any hour, weather and look; a sheet of a scene at many moments; and a film renderer that saves a scene as a video.
+
+### Changed
+
+- Clouds have real volume and light, and nearby trees and plants show leaves instead of flat shapes.
+- Slow extras, such as the painted mark in the sidebar and the first achievements check, wait until the page is idle.
+- The opening waits for its picture. The welcome plays over the scene, or over that scene's own sky while it is still being painted, and the scene's time only starts once you can see it.
+- The welcome is white lettering over the scene in both themes, instead of a white or dark wash.
+- On a holiday, small holiday art sits in the corner of the scene instead of following it as a page of its own, so the opening is shorter.
+- On a computer too slow to play a scene smoothly, the opening shows it as a still picture with a slow pull-back.
+
+### Fixed
+
+- The opening no longer shows its welcome on an empty page, flashes white between scenes, plays the same scene twice or stops half way on a slow start.
+- The scene prepared in advance is now the one that plays.
+- On a new browser the opening waits for your settings, so it uses your place and your choice of how often it plays.
+- The key that skips the opening no longer also acts on the page underneath, and Shift, Ctrl+R or Alt+Tab no longer skip it.
+- Finished scene pictures are saved in the background again instead of holding up the page.
+
 ## [4.0.0] - 2026-12-28
 
 ### Added

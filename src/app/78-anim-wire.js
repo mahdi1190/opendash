@@ -86,7 +86,7 @@ function animCineShow(o) {
   if (film) {   // it fades in once the scene is built; late, the drawn one shows
     el.classList.add('is-waiting', 'has-3d');
     const job = a3dMount(el, a3dSpec(o.film.it, o.film), { old: o.art, seconds: (ms - 1200) / 1000, play: true });
-    _awSceneReady(el, _AW_SEQ_READY_MS, () => { if (!el.isConnected) return; job.late(); el.classList.remove('is-waiting'); run(); });
+    _awSceneReady(el, _AW_FILM_READY_MS, () => { if (!el.isConnected) return; job.late(); el.classList.remove('is-waiting'); run(); });
   } else run();
   return el;
 }
@@ -144,26 +144,32 @@ function animTimeOfDay() {
   try { h = Clock.parts(Clock.now()).h; } catch (e) { h = new Date().getHours(); }   // clock-ok: fallback before the clock loads
   return h >= 5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
 }
-/** Signature on arrival; subsequent openings advance through the county's scenes. */
-function animOpeningScene(w, rotate) {
-  if (!w) return { it: null, origin: '' };
+/**
+ * The scenes this place's opening may show today and where its rotation is: { mine, pin, first, next } or null. The one rule for the opening
+ * itself (animOpeningScene) and for what is prepared ahead of it (animOpeningPeek): two rules prepared one scene and played another.
+ */
+function _awCandidates(w) {
   const day = todayStr(), look = animLook();
   const eligible = animItems({ slot: 'opening', look }).filter(x => x.full && x.county && !look.block.includes(x.ref) && _animFitsLevel(x, _agLevel()) && _awWhen(x, day, w.id));
-  const ctx = { county: w.id, ukTown: w.town, ukLat: w.lat, ukLon: w.lon };
-  let mine = animUkRotationPool(eligible, ctx, 0);
+  let mine = animUkRotationPool(eligible, { county: w.id, ukTown: w.town, ukLat: w.lat, ukLon: w.lon }, 0);
   const arrival = typeof animLocationArrivalState === 'function' ? animLocationArrivalState(w) : null;
   const exact = mine.filter(x => x.ukTown && String(x.ukTown).toLowerCase() === String(w.town || '').toLowerCase());
   if (arrival && arrival.exactRemaining > 0 && exact.length) mine = exact;
-  if (!mine.length) return { it: null, origin: '' };
+  if (!mine.length) return null;
   // Where the rotation is, per place: synced, so the other computer shows the next scene, not the same one (06-core-seen.js).
   const last = String(seenGet('openingLast', w.id) || '');
-  const signature = mine.find(x => x.signature);
-  const pin = mine.find(x => look.pin && x.ref === look.pin.opening);
-  const pool = _awByPlace(mine);
-  const previous = pool.findIndex(x => x.ref === last);
-  const next = pool[(previous >= 0 ? previous + 1 : Math.max(0, pool.indexOf(signature) + 1)) % pool.length];
-  const localIntro = mine.find(x => x.ukTown === w.town);
-  const it = rotate ? pin || next : pin || localIntro || signature || mine[0];
+  const signature = mine.find(x => x.signature), pool = _awByPlace(mine), previous = pool.findIndex(x => x.ref === last);
+  return { mine, pin: mine.find(x => look.pin && x.ref === look.pin.opening), first: mine.find(x => x.ukTown === w.town) || signature || mine[0],
+    next: pool[(previous >= 0 ? previous + 1 : Math.max(0, pool.indexOf(signature) + 1)) % pool.length] };
+}
+/**
+ * Signature on arrival; subsequent openings advance through the county's scenes. ready: the ref of the scene whose picture is already on
+ * screen (the bootstrap still, src/body.html): it goes first when it is one of today's, so what was prepared is what plays.
+ */
+function animOpeningScene(w, rotate, ready) {
+  const c = w ? _awCandidates(w) : null;
+  if (!c) return { it: null, origin: '' };
+  const it = c.pin || (rotate ? c.mine.find(x => ready && x.ref === ready) || c.next : c.first);
   seenSet('openingLast', w.id, it.ref);
   const site = it.site || it.label.replace(new RegExp(', ' + w.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'), '');
   const county = ukCounty(it.county);
@@ -182,17 +188,9 @@ function animOpeningPeek() {
     const composed = (r) => { const it = r && animItem(r); return !!(it && it.composed); };
     const w = typeof animUkWhere === 'function' ? animUkWhere() : null;
     if (!w) { const it = animToday('opening'); return it && composed(it.ref) ? [it.ref] : []; }
-    const day = todayStr(), look = animLook();
-    const eligible = animItems({ slot: 'opening', look }).filter(x => x.full && x.county && !look.block.includes(x.ref) && _animFitsLevel(x, _agLevel()) && _awWhen(x, day, w.id));
-    const mine = animUkRotationPool(eligible, { county: w.id, ukTown: w.town, ukLat: w.lat, ukLon: w.lon }, 0);
-    if (!mine.length) return [];
-    const pin = mine.find(x => look.pin && x.ref === look.pin.opening);
-    if (pin) return composed(pin.ref) ? [pin.ref] : [];
-    const last = String(seenGet('openingLast', w.id) || '');
-    const signature = mine.find(x => x.signature), pool = _awByPlace(mine), prev = pool.findIndex(x => x.ref === last);
-    const next = pool[(prev >= 0 ? prev + 1 : Math.max(0, pool.indexOf(signature) + 1)) % pool.length];
-    const first = mine.find(x => x.ukTown === w.town) || signature || mine[0];
-    return [...new Set([next.ref, first.ref])].filter(composed);
+    const c = _awCandidates(w);
+    if (!c) return [];
+    return [...new Set(c.pin ? [c.pin.ref] : [c.next.ref, c.first.ref])].filter(composed);
   } catch (e) { return []; }
 }
 /** Round-robin over places (ukPlace, else the item itself): A1 B1 C1 A2 B2 C2 ... */
@@ -277,15 +275,24 @@ function animOpeningStageHtml(it, season, tod) {
   return animOpeningFallbackHtml(season, tod) + `<div class="od-seq-stage"><div class="od-seq-stage-glow"></div><div class="od-seq-stage-art">${animItemHtml(it, { size: 'hero', live: true, tod })}</div></div>`;
 }
 
+/*
+ * The director. Every stage waits for what it shows, and the clock of a stage starts when its picture is there:
+ *   brand    until the scene is staged (chosen once this browser has the state: _awStateReady)
+ *   welcome  over the scene, or, while the scene is still being made, over that scene's own live sky (02-splash.css)
+ *   scene    only once there is a picture of it. One that is not there _AW_SEQ_LATE_MS after the welcome is given up: the welcome fades
+ *            into the app (what was made is kept, so the next load has it)
+ *   event    a matching holiday: a full scene of its own is faded in over this one; small (64-unit) art sits on this scene as its emblem
+ * ctl.hold(ms) re-arms the splash's safety timer at each stage, so a slow start never cuts the scene off half way.
+ */
 function animOpeningSequence() {
   animOpeningModeSync();
   const ctl = window.__odOpening, sp = document.getElementById('od-splash');
   if (!ctl || !ctl.hold || !sp || ctl.gone()) return false;   // the short brand opening only (or nothing)
   const done = () => { try { ctl.out(false); } catch (e) { sp.remove(); } };
-  const ms = _AW_SEQ_MS[_agLevel()];
-  if (!ms || !_awOn() || animOpeningMode() === 'off') { done(); return false; }
+  if (!_AW_SEQ_MS[_agLevel()] || !_awOn() || animOpeningMode() === 'off') { done(); return false; }
   const alive = () => sp.isConnected && !ctl.gone();
   const wait = (t, fn) => setTimeout(() => { if (alive()) fn(); }, Math.max(0, t));
+  const keep = (t) => { if (typeof ctl.keep === 'function') ctl.keep(t); };
   // a world scene plays on the game engine (79-world-7stage-0core.js): when the likely next opening is one (the place known from
   // before), the engine's decode and parse (a few hundred ms) runs now, during the brand and the location wait, not in the middle of
   // the scene's bake; any other opening never loads it (a world scene chosen after all loads it with its bake; the canvas renderer
@@ -297,73 +304,122 @@ function animOpeningSequence() {
   // Start during the brand splash; select artwork only after a fresh fix or
   // the bounded fallback. The load handler shares this same location request.
   const locationReady = typeof dashboardLocationBeforeOpening === 'function' ? dashboardLocationBeforeOpening() : null;
-  // The scene is chosen and mounted as soon as the location is known, DURING the brand: the stage is invisible until
-  // od-st-hello, and its canvas bakes and warms up there (78-scene-host.js, 78-scene-canvas.js warmUp). The welcome starts at
-  // the end of the brand once the scene is ready (at most _AW_SEQ_READY_MS later), so it fades in already playing smoothly.
   const firstRun = () => !APP_CONFIG.onboardedAt && typeof _serverAvailable !== 'undefined' && _serverAvailable && typeof getAllItems === 'function' && !getAllItems().length;
-  // (on the next frame when there is no location request to wait for; at the end of the brand at the latest)
-  let st, stWait = [];
-  const prepare = () => { if (st !== undefined) return; try { st = alive() && !firstRun() ? _awOpeningStage(sp) : null; } catch (e) { st = null; } stWait.splice(0).forEach(f => f()); };
-  const waiting = !!(locationReady && typeof locationReady.then === 'function');
-  if (waiting) locationReady.then(prepare, prepare); else if (typeof requestAnimationFrame === 'function') requestAnimationFrame(prepare);
-  const whenStaged = (fn) => { if (st === undefined && !waiting) prepare(); if (st !== undefined) fn(); else stWait.push(fn); };
-  wait(ms[0] - (performance.now() - ctl.t0()), () => whenStaged(() => {
-    if (!alive()) return;
-    // the first-run set-up (a new data folder): nothing in front of it
-    if (!st || firstRun()) { done(); return; }
-    // Once a day for the person, not per computer: already played today on another one, the brand fades into the app.
-    _awOpeningSeenElsewhere(ctl.day, (elsewhere) => {
-    if (!alive()) return;
-    if (elsewhere) { done(); return; }
-    if (typeof seenMarkDay === 'function') seenMarkDay('opening', ctl.day);
-    _awSceneReady(st.box, _AW_SEQ_READY_MS, () => {
-    if (!alive()) return;
-    if (st.film) { st.film.job.late(); st.film.job.play(); }   // not built yet: the drawn scene takes over
-    const { box } = st, three = st.film && !st.film.job.el.classList.contains('is-old'), helloMs = three ? st.film.helloMs : st.helloMs, sceneMs = three ? st.film.sceneMs : ms[2];
+  // The scene is chosen and mounted as soon as the location and the state are known, DURING the brand: the stage is invisible until
+  // od-st-hello, and its canvas bakes and warms up there (78-scene-host.js, 78-scene-canvas.js warmUp).
+  const staged = Promise.all([Promise.resolve(locationReady).catch(() => false), _awStateReady()])
+    .then(() => new Promise((res) => requestAnimationFrame(res)))   // (a tab opened in the background plays its opening when it is first seen)
+    .then(() => { try { return alive() && !firstRun() && _awOn() && animOpeningMode() !== 'off' ? _awOpeningStage(sp) : null; } catch (e) { return null; } });
+  const play = (st) => {
+    const lv = _agLevel(), ms = _AW_SEQ_MS[lv] || _AW_SEQ_MS.standard, { box } = st;
+    if (st.film) { st.film.job.late(); st.film.job.play(); }   // not built yet: the drawn scene takes over, and is waited for like any other
+    const three = !!st.film && !st.film.job.el.classList.contains('is-old');
+    const helloMs = three ? st.film.helloMs : st.helloMs, sceneMs = three ? st.film.sceneMs : ms[2];
     if (st.film && !three) { box.classList.remove('has-3d'); if (st.film.cap) box.querySelector('.od-seq-origin').textContent = st.cap; }
+    keep(helloMs + _AW_SEQ_LATE_MS + 4000);
     sp.style.setProperty('--od-hello-ms', helloMs + 'ms');
     sp.style.setProperty('--od-scene-ms', sceneMs + 'ms');
     sp.classList.add('od-st-hello');
-    try { if (typeof sceneHostRestartClock === 'function') sceneHostRestartClock(sp); } catch (e) { /* the scene keeps its clock */ }
-    // when the opening played (tomorrow's is prepared at this time of day: 78-scene-host.js _schPrepList), and the bootstrap still
-    // (src/body.html) goes once the scene has faded in over it
+    const restart = () => { try { if (typeof sceneHostRestartClock === 'function') sceneHostRestartClock(sp); } catch (e) { /* the scene keeps its clock */ } };
+    const shownAtHello = _awScenePictured(box);
+    if (shownAtHello) restart();
+    // when the opening played (tomorrow's is prepared at this time of day: 78-scene-host.js _schPrepList)
     try { localStorage.setItem('freeflo-opening-at', String(typeof Clock !== 'undefined' && Clock.now ? Clock.now() : Date.now())); } catch (e) { /* storage blocked */ }   // clock-ok: the app clock
-    wait(1300, () => _awBootDone(sp, false));
-    wait(helloMs, () => {
+    // the bootstrap still (src/body.html) goes once the scene itself has faded in over it, never on a timer
+    _awSceneReady(box, 30000, (pictured) => { if (!alive()) return; if (pictured && !shownAtHello) restart(); wait(1000, () => { if (_awScenePictured(box)) _awBootDone(sp, false); }); });
+    wait(helloMs, () => _awSceneReady(st, _AW_SEQ_LATE_MS, (pictured) => {
+      if (!alive()) return;
+      if (!pictured) { done(); return; }
+      keep(sceneMs + 6000);
+      // Read once, here: a holiday's full scene follows this one, its small art joins this one as the emblem (never the same scene twice).
+      let event = _awOn() ? animOpeningEvent() : null;
+      if (event && event.ref === sp.getAttribute('data-od-scene')) event = null;
+      if (three && st.film.special) event = null;   // a special day's or the Vale's own film stands alone
+      const event3d = three && event && a3dHasEvent(event) ? event : null;
+      if (event3d) event = null;
+      if (event && !event.full) {
+        const em = document.createElement('div'); em.className = 'od-seq-emblem';
+        em.innerHTML = animItemHtml(event, { size: 'hero', live: true, tod: animTimeOfDay() });
+        box.appendChild(em); sp.setAttribute('data-od-event', event.ref); event = null;
+      }
       sp.classList.add('od-st-scene');
-      // a holiday follows in 3D too when it has a scene: built behind this one while its last frame holds. (Not after a special day's
-      // or the Vale's own scene, nor when the start was slow.)
+      if (!three) _awSteady(box, alive);
+      // a holiday follows in 3D too when it has a scene: built behind this one while its last frame holds
       let next = null;
-      if (three) wait(sceneMs - 1500, () => {
-        const event = !st.film.special && performance.now() - ctl.t0() < 11000 && _awOn() ? animOpeningEvent() : null; if (!event || event.ref === sp.getAttribute('data-od-scene')) return;
+      if (event3d) wait(sceneMs - 1500, () => {
+        if (performance.now() - ctl.t0() > 11000 || !_awOn()) return;   // (not when the start was slow)
         const b = document.createElement('div'); b.className = 'od-seq od-seq-event od-seq-wait has-3d'; b.innerHTML = '<div class="od-seq-bg"></div>'; sp.appendChild(b);
-        const job = a3dEventStage(b.firstChild, event, () => animOpeningEventHtml(event, animTimeOfDay()));
-        if (job) next = { box: b, job, event }; else b.remove();
+        const job = a3dEventStage(b.firstChild, event3d, () => animOpeningEventHtml(event3d, animTimeOfDay()));
+        if (job) next = { box: b, job }; else b.remove();
       });
       wait(sceneMs, () => {
-        if (three && (st.film.special || performance.now() - ctl.t0() > 13200)) { done(); return; }
         if (next) {
-          next.job.late(); next.job.play(); const { event } = next;
-          next.box.insertAdjacentHTML('beforeend', `<div class="od-seq-cap"><span class="od-seq-origin">${esc(event.site || event.label)}</span><span class="od-seq-skip">Click or press any key to skip</span></div>`);
-          next.box.classList.remove('od-seq-wait'); setTimeout(() => box.remove(), 600); sp.setAttribute('data-od-event', event.ref);
-          wait(Math.min(4600, 15400 - (performance.now() - ctl.t0())), done); return;
+          next.job.late(); next.job.play();
+          next.box.insertAdjacentHTML('beforeend', `<div class="od-seq-cap"><span class="od-seq-origin">${esc(event3d.site || event3d.label)}</span><span class="od-seq-skip">Click or press any key to skip</span></div>`);
+          next.box.classList.remove('od-seq-wait'); setTimeout(() => box.remove(), 600); sp.setAttribute('data-od-event', event3d.ref);
+          keep(8000);
+          wait(4600, done); return;
         }
         // Keep the same splash and skip handlers. A skipped/removed splash
         // cannot start the event because wait() checks alive() before running.
-        const event = animOpeningEvent();
-        if (!event || !_awOn() || three && event.ref === sp.getAttribute('data-od-scene')) { done(); return; }
-        const tod = animTimeOfDay();
+        if (!event || !_awOn()) { done(); return; }
         const eventBox = document.createElement('div'); eventBox.className = 'od-seq od-seq-event';
-        eventBox.innerHTML = `<div class="od-seq-bg">${animOpeningEventHtml(event, tod)}</div><div class="od-seq-cap"><span class="od-seq-origin">${esc(event.site || event.label)}</span><span class="od-seq-skip">Click or press any key to skip</span></div>`;
-        box.remove(); sp.appendChild(eventBox);
+        eventBox.innerHTML = `<div class="od-seq-bg">${animOpeningEventHtml(event, animTimeOfDay())}</div><div class="od-seq-cap"><span class="od-seq-origin">${esc(event.site || event.label)}</span><span class="od-seq-skip">Click or press any key to skip</span></div>`;
+        sp.appendChild(eventBox);
         sp.setAttribute('data-od-event', event.ref);
-        wait(_AW_OPEN_MS[_agLevel()] || _AW_OPEN_MS.standard, done);
+        wait(900, () => box.remove());   // (it fades in over the scene: the scene stays under it until then)
+        keep(8000);
+        wait(900 + (_AW_OPEN_MS[lv] || _AW_OPEN_MS.standard), done);
+      });
+    }));
+  };
+  staged.then((st) => {
+    if (!alive()) return;
+    // the first-run set-up (a new data folder): nothing in front of it
+    if (!st || firstRun()) { done(); return; }
+    const ms = _AW_SEQ_MS[_agLevel()] || _AW_SEQ_MS.standard;
+    keep(12000);
+    wait(ms[0] - (performance.now() - ctl.t0()), () => {
+      // Once a day for the person, not per computer: already played today on another one, the brand fades into the app.
+      _awOpeningSeenElsewhere(ctl.day, (elsewhere) => {
+        if (!alive()) return;
+        if (elsewhere) { done(); return; }
+        if (typeof seenMarkDay === 'function') seenMarkDay('opening', ctl.day);
+        _awSceneReady(st, st.film ? _AW_FILM_READY_MS : _AW_SEQ_READY_MS, () => { if (alive()) play(st); });
       });
     });
-    });
-    });
-  }));
+  }).catch(done);
   return true;
+}
+/** Resolves once the opening can be chosen: at once when this browser has a copy of the state, else when the file is read (or after a while). */
+function _awStateReady() {
+  const has = () => (typeof state !== 'undefined' && state && state._lastSave > 0) || typeof _uiSharedBooted === 'undefined' || _uiSharedBooted;
+  if (has()) return Promise.resolve();
+  const t0 = performance.now();
+  return new Promise((res) => { const check = () => { if (has() || performance.now() - t0 > _AW_SEQ_SEEN_MS) res(); else setTimeout(check, 40); }; check(); });
+}
+/** Is there a picture of every composed scene in el: live (sc-ready), its kept still (sc-shown), or its SVG? (Any other art always has one.) */
+function _awScenePictured(el) {
+  try {
+    if (![...el.querySelectorAll('.od-3d')].every(h => h.classList.contains('is-ready') || h.classList.contains('is-old'))) return false;   // a 3D film still being built
+    return [...el.querySelectorAll('.ap-composed[data-anim]')].every(h => h.classList.contains('sc-ready') || h.classList.contains('sc-svg-fallback') || h.classList.contains('sc-shown')); } catch (e) { return true; }
+}
+/**
+ * A machine that cannot play the scene smoothly shows it as a picture: when the frames after it appears come slower than _AW_STEADY_MS
+ * (the median), its renderer rests on the frame it has, and the slow pull-back (css, on the compositor) carries the shot.
+ */
+const _AW_STEADY_MS = 60;
+function _awSteady(box, alive) {
+  const gaps = []; let last = 0;
+  const tick = (t) => {
+    if (!alive() || !box.isConnected) return;
+    if (last) gaps.push(t - last);
+    last = t;
+    if (gaps.length < 9) { requestAnimationFrame(tick); return; }
+    const med = gaps.slice(1).sort((a, b) => a - b)[4];
+    if (med > _AW_STEADY_MS && typeof sceneHostRest === 'function') sceneHostRest(box);
+  };
+  requestAnimationFrame(tick);
 }
 /**
  * cb(true) when the full opening already played today on another of your computers
@@ -373,9 +429,10 @@ function animOpeningSequence() {
  */
 const _AW_SEQ_SEEN_MS = 1500;
 function _awOpeningSeenElsewhere(day, cb) {
-  if (animOpeningMode() === 'every' || typeof seenDay !== 'function') { cb(false); return; }
+  if (typeof seenDay !== 'function') { cb(false); return; }
   const t0 = performance.now();
   const check = () => {
+    if (animOpeningMode() === 'every') { cb(false); return; }   // (asked each time: the mode itself may arrive with the state)
     const booted = typeof _uiSharedBooted === 'undefined' || _uiSharedBooted;
     if (booted || performance.now() - t0 > _AW_SEQ_SEEN_MS) { let seen = false; try { seen = seenDay('opening', day); } catch (e) { seen = false; } cb(seen); return; }
     setTimeout(check, 80);
@@ -416,28 +473,24 @@ function _awBootDone(sp, now) {
   bs.classList.add('od-boot-out');
   setTimeout(() => { try { bs.remove(); } catch (e) { /* gone */ } sp.classList.remove('has-boot'); }, now ? 420 : 0);
 }
-/** How long the welcome may wait past the brand for the scene to be baked and warmed up (a slow machine still gets its opening). */
-const _AW_SEQ_READY_MS = 2500;
+/** How long the brand waits for the scene's picture (then the welcome starts over the scene's sky), and the welcome after its own length. */
+const _AW_SEQ_READY_MS = 600, _AW_SEQ_LATE_MS = 5000;
+/** How long a 3D film may take to build past the brand before the drawn scene takes over. */
+const _AW_FILM_READY_MS = 2500;
 /**
- * Calls fn once every composed scene in el is ready to show (sc-ready, the SVG still, or its kept still shown: sc-shown, the live scene
- * cross-fades in over it later: docs/dev/WORLD_LOAD.md 5), or after maxMs (at once when there is none).
+ * Calls fn(pictured) once there is a picture of the scene (_awScenePictured), or after maxMs.
+ * what: an element, or the stage {box, boot}: its bootstrap still (src/body.html) is a picture of this same scene.
  */
-function _awSceneReady(el, maxMs, fn) {
-  const t0 = performance.now();
-  const ready = () => {
-    let hosts = [];
-    try { hosts = el && typeof el.querySelectorAll === 'function' ? [...el.querySelectorAll('.ap-composed[data-anim]')] : []; } catch (e) { hosts = []; }
-    let films = []; try { films = [...el.querySelectorAll('.od-3d')]; } catch (e) { films = []; }
-    if (!films.every(h => h.classList.contains('is-ready') || h.classList.contains('is-old'))) return false;
-    return hosts.every(h => h.classList.contains('sc-ready') || h.classList.contains('sc-svg-fallback') || h.classList.contains('sc-shown'));
-  };
-  if (ready() || typeof requestAnimationFrame !== 'function') { fn(); return; }
-  const check = () => { if (ready() || performance.now() - t0 > maxMs) fn(); else requestAnimationFrame(check); };
+function _awSceneReady(what, maxMs, fn) {
+  const el = what && what.box ? what.box : what, boot = !!(what && what.boot), t0 = performance.now();
+  const ready = () => boot || _awScenePictured(el);
+  if (ready() || typeof requestAnimationFrame !== 'function') { fn(true); return; }
+  const check = () => { if (ready()) fn(true); else if (performance.now() - t0 > maxMs) fn(false); else requestAnimationFrame(check); };
   requestAnimationFrame(check);
 }
 /**
  * Choose the opening's scene and words and put the (still invisible) stage into the splash, so its scene bakes behind the brand.
- * Returns { box, helloMs } (the welcome's length; longer with an arrival egg).
+ * Returns { box, helloMs, boot } (the welcome's length, longer with an arrival egg; boot: the bootstrap still behind it is of this scene).
  */
 function _awOpeningStage(sp) {
   const ms = _AW_SEQ_MS[_agLevel()];
@@ -466,17 +519,17 @@ function _awOpeningStage(sp) {
   let gen = null;
   if (!w && !tx) try { gen = animToday('opening'); } catch (e) { gen = null; }
   const tod = animTimeOfDay(), season = animSeasonOf(todayStr());
-  const { it, origin } = animOpeningScene(w, returning);
+  const still = sp.querySelector('.od-boot:not(.od-boot-out)');
+  const { it, origin } = animOpeningScene(w, returning, still ? still.getAttribute('data-ref') : '');
   const part = { dawn: 'dawn', day: 'day', dusk: 'evening', night: 'night' }[tod];
   const stageIt = tx ? tx.it : gen;
   const cap = it ? origin : tx ? (tx.it.full ? tx.it.site || tx.it.label : tx.over + ' · ' + tx.it.label) : gen ? (gen.full ? gen.site || gen.label : gen.label) : (w ? `${season[0].toUpperCase() + season.slice(1)} · ${w.name}` : `${/^[aeiou]/.test(season) ? 'An' : 'A'} ${season} ${part}`);
   const drawn = () => (it ? animItemHtml(it, { size: 'fill', live: true, tod }) : stageIt ? animOpeningStageHtml(stageIt, season, tod) : animOpeningFallbackHtml(season, tod));
   // in 3D when this computer can (78-anim-openings3d.js): the drawn scene is made only if it is needed after all
   const three = typeof a3dOn === 'function' && a3dOn(), art = three ? '' : drawn();
-  const emblem = '';
   const box = document.createElement('div'); box.className = 'od-seq';
   // The arrival budget (78-anim-uk.js) decides the regional "Welcome to"; without it (a stripped-down load) a region's match still gets it.
-  box.innerHTML = `<div class="od-seq-bg">${art}</div><div class="od-seq-shade"></div>${emblem}`
+  box.innerHTML = `<div class="od-seq-bg">${art}</div><div class="od-seq-shade"></div>`
     + `<div class="od-seq-title${arrival && arrival.egg ? ' has-egg' : ''}">${openingPoint ? ((arrival ? arrival.remaining > 0 : !w && !!tx) ? '<span class="od-seq-over">Welcome to</span>' : '') : '<span class="od-seq-over">Welcome back</span>'}${openingPoint ? `<span class="od-seq-place">${esc(openingPoint.town || openingPoint.name)}</span>` : ''}${arrival && arrival.egg ? `<span class="od-seq-egg"><b>${esc(arrival.egg.title)}</b><span>${esc(arrival.egg.detail)}</span></span>` : ''}</div>`
     + `<div class="od-seq-cap"><span class="od-seq-origin">${esc(cap)}</span><span class="od-seq-skip">Click or press any key to skip</span></div>`;
   sp.appendChild(box);
@@ -488,11 +541,12 @@ function _awOpeningStage(sp) {
     try { localStorage.removeItem(_AW_BOOT_KEY); _awBootDone(sp, true); } catch (e) { /* none */ }   // the drawn still belongs to the drawn scene
   }
   // the bootstrap still (src/body.html) of another scene than the one chosen goes now; the same scene's stays until the welcome
-  try { const bs = sp.querySelector('.od-boot'); if (bs && (!it || bs.getAttribute('data-ref') !== it.ref)) _awBootDone(sp, true); } catch (e) { /* none */ }
+  let boot = false;
+  try { const bs = sp.querySelector('.od-boot'), shown = it || stageIt; boot = !!(!three && bs && shown && bs.getAttribute('data-ref') === shown.ref); if (bs && !boot) _awBootDone(sp, true); box.classList.toggle('has-still', boot); } catch (e) { /* none */ }
   if (openingPoint && arrival) animLocationArrivalState(openingPoint, true);
   sp.setAttribute('data-od-county', w ? w.id : '');
   sp.setAttribute('data-od-scene', it ? it.ref : stageIt ? stageIt.ref : 'fallback');
-  return { box, helloMs, film, cap };
+  return { box, helloMs, boot, film, cap };
 }
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   const run = () => { try { animOpeningSequence(); } catch (e) { const c = window.__odOpening; if (c) c.out(false); } };

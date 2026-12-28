@@ -99,7 +99,7 @@ bootStatePersistence().then(() => {
   document.body.classList.toggle('no-ai', !AI_AVAILABLE);
   document.body.classList.toggle('no-gmail', !GOOGLE_CONNECTED);
   updateGoogleButton();
-  if (AI_AVAILABLE || GOOGLE_CONNECTED) render();
+  if (AI_AVAILABLE || GOOGLE_CONNECTED) renderArrived();
   if (GOOGLE_CONNECTED) fetchCalendarEvents();
   _pollAiStatus(8);
   if (typeof briefMaybeAutoOpen === 'function') setTimeout(() => briefMaybeAutoOpen(_BOOT_NAVIGATION), 600);   // Home's morning greeting, first visit of the day (74-brief-ui.js)

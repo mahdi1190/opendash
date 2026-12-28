@@ -126,7 +126,7 @@ function _schFxPreview(el, data) {
 function _schShouldPlay(rec) {
   const el = rec.el, c = el.classList;
   if (rec.still || rec.fallback || document.hidden) return false;
-  if (c.contains('is-offscreen') || c.contains('is-held') || c.contains('is-rested')) return false;
+  if (c.contains('is-offscreen') || c.contains('is-held') || c.contains('is-rested') || rec.resting) return false;
   if (document.documentElement.classList.contains('anim-paused')) return false;
   return c.contains('is-live') || rec.hovering;
 }
@@ -267,7 +267,7 @@ function _schMount(el) {
     // still shows at once (79-world-5persist.js), the world is restored from the store or built in an idle period, then the renderer
     rec.waitingWorld = true;
     _schWorldStill(rec);
-    worldHostItemPrepare(item).catch(() => false).then(() => {
+    worldHostItemPrepare(item, el.closest('#od-splash') ? { now: true } : undefined).catch(() => false).then(() => {
       if (_schHosts.get(el) !== rec || rec.r || rec.fallback) return;
       rec.waitingWorld = false;
       if (!_schCreate(rec)) return;
@@ -536,6 +536,10 @@ if (typeof window !== 'undefined') {
     else setTimeout(() => sceneHostScan(document), 0);
     _schEnsureInit();
   }
+}
+/** Rest every scene under root on the frame it shows (78-anim-wire.js _awSteady: a machine too slow to play the opening's scene). */
+function sceneHostRest(root) {
+  for (const [el, rec] of _schHosts) if (root && root.contains(el)) { rec.resting = true; _schUpdate(rec); }
 }
 /** Restart the clock of every scene host under root (the opening shows a scene that was prepared hidden: its animations start now). */
 function sceneHostRestartClock(root) {

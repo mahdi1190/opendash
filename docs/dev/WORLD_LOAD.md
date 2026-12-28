@@ -158,6 +158,11 @@ That job (`boot`) also keeps the bootstrap still (5).
 
 ## 4. Still-first opening
 
+- **The director** (78-anim-wire.js, `animOpeningSequence`). The brand waits at most `_AW_SEQ_READY_MS` for a picture, then the welcome
+  starts over the scene's live sky (`--sc-top` / `--sc-low`). The scene stage starts only when there is a picture; `_AW_SEQ_LATE_MS`
+  after the welcome the opening gives up and fades into the app. The scene on the bootstrap still is the one chosen (`_awCandidates` is
+  the one rule for the opening and `animOpeningPeek`). The still goes after the live scene has faded in, never on a timer. `_awSteady`
+  rests a scene whose frames are slower than `_AW_STEADY_MS`.
 - **The welcome.** `_awSceneReady` (78-anim-wire.js) counts a host showing its kept still (`sc-shown`) as ready. The
   welcome starts over the still, and the live scene's canvas fades in over it (0.2 s) when it is ready.
 - **The still.** It is the first frame at the base moment, the same frame the live scene starts from: the host restarts
@@ -171,7 +176,7 @@ That job (`boot`) also keeps the bootstrap still (5).
   The splash script paints it behind the brand (`.od-boot`, under a soft veil of the splash's own colour so the brand
   stays legible) from the first painted frame, before the app script parses. It does so only when:
   - the full opening holds;
-  - the still is under 36 hours old;
+  - the still is under ten days old;
   - the still was made for within 3 hours of the time now;
   - it is our own data URL (checked by pattern).
 
