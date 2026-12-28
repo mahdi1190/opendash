@@ -20,7 +20,7 @@ pose('court', { ex: 'smile', f(A, t, a) { reach(A, a, 'R', [-.1, .12 + sin(t * 1
 pose('cross', { ex: 'angry', f(A, t, a) { reach(A, a, 'R', [.075, .19, .13], -.34); reach(A, a, 'L', [-.07, .165, .155], .34); A.gL = A.gR = .5; A.hy += .5 * (sin(t * .5) > .2 ? 1 : 0); A.hx -= .08; A.kR -= pos(sin(t * 8)) * .25; } });
 pose('tipsy', { ex: 'sleepy', gait(A, f) { A.tz += sin(f * .5) * .16; A.hipX += sin(f * .5 + .6) * .03; }, f(A, t, a) { A.tx += .1 + sin(t * .9 + a.seed) * .1; A.tz += sin(t * 1.3 + a.seed) * .1; A.hz += sin(t * 1.1 + 1) * .22; A.hx += .1; const c = (t * .09 + a.seed) % 1, q = c < .12 ? sin(c / .12 * Math.PI) : 0; reach(A, a, 'R', [-.13 + q * .1, .1 + q * .34, .15 - q * .02], -.35 - q * .3); A.hx -= q * .4; A.aLz += .35 + .15 * sin(t * 1.7); } });
 pose('huddle', { ex: 'grim', f(A, t, a) { reach(A, a, 'R', [-.03, .3, .11], -.5); reach(A, a, 'L', [.04, .26, .12], .5); A.gL = A.gR = .9; A.tx += .16; A.hx += .16; } });   // (the collar held shut against the rain)
-pose('paperhat', { ex: 'grim', f(A, t, a) { reach(A, a, 'R', [-.07, .73, .1], -.9); reach(A, a, 'L', [.09, .71, .1], .9); A.gL = A.gR = .8; A.tx += .12; A.hx += .1; } });
+pose('paperhat', { ex: 'grim', f(A, t, a) { reach(A, a, 'R', [-.13, .68, .05], -.16); reach(A, a, 'L', [.14, .67, .05], .16); A.gL = A.gR = .8; A.tx += .12; A.hx += .1; } });
 pose('skyward', { ex: 'surprised', f(A, t, a) { reach(A, a, 'R', [-.2, .2, .24], -.3); A.vR = 1.5; A.gR = -.2; A.hx -= .42; } });
 pose('knocked', { quick: 40, ex: 'surprised', f(A, t, a) { const k = Math.exp(-a.pt * 2.6); A.tx -= .2 * k; A.tz += .12 * k; A.hx += .1 * k; reach(A, a, 'R', [-.24, .2, .14], -.2); reach(A, a, 'L', [.24, .22, .12], .2); A.gL = A.gR = -.1; } });
 let _T = null; const _A = (A) => (_T = Object.assign(_T || {}, A));
@@ -73,6 +73,8 @@ TG.sweep = () => { for (const [id, d] of TG.dogs) if (d.n !== V.frame && V.frame
 const MOOD = { bump: ['knocked', 'surprised', 1.1], cross: ['', 'angry', 2.6], gift: ['clap', 'laugh', 2.4], theft: ['argue', 'angry', 3], rain: ['skyward', 'surprised', 1.7], dance: ['clap', 'open', 2.6], fright: ['knocked', 'fear', 2.2] };
 /** Somebody takes something in: a movement and a face with it. */
 V.mood = (a, id) => { const m = MOOD[id]; if (!a || !m) return; if (m[0] && POSES[m[0]]) a.gesture(m[0], m[2]); a.ex = m[1]; a.exT = m[2]; };
+/** The same for somebody by name, in the street or in the room you are in. */
+V.moodOf = (id, m) => { const r = V.street3 && V.street3.M.get(id), q = r && r.a ? r : V.inside && V.inside.folk3 && V.inside.folk3.get(id); if (q && q.a) V.mood(q.a, m); };
 const was = new Map(); let wf = -1; const VV = [];
 /** Everybody who plays, with how fast they go: [x, z, vx, vz, dancing]. Made once a picture, from where they are drawn, so it is the same for everybody. */
 TG.players = (dt) => { if (wf === V.frame) return VV; wf = V.frame; VV.length = 0; const P = V.players(), who = V.live ? [V.live.me, ...(V.live.friends ? [...V.live.friends.values()].map(r => r.a || r) : [])] : []; P.forEach((p, i) => { const w = was.get(i) || [p[0], p[1], 0, 0], k = 1 - Math.exp(-dt * 10); w[2] = lerp(w[2], clamp((p[0] - w[0]) / Math.max(dt, .004), -9, 9), k); w[3] = lerp(w[3], clamp((p[1] - w[1]) / Math.max(dt, .004), -9, 9), k); w[0] = p[0]; w[1] = p[1]; was.set(i, w); VV.push([p[0], p[1], w[2], w[3], 0]); }); for (const a of who) if (a && a.s && /danc|jig|waltz|twirl/.test(a.s.pose || '')) for (const v of VV) if (Math.hypot(v[0] - a.root.position.x, v[1] - a.root.position.z) < .6) v[4] = 1; return VV; };

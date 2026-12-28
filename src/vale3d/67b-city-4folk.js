@@ -14,7 +14,7 @@ C.solidAt = (R, x, z) => R.P.items.some(i => { const T = C.THINGS[i.t]; if (!T |
 C.folkSync = (R, st) => { R.want = st; };
 /** At most one new body a frame. */
 C.folkFrame = (R, st, dt, t) => {
-  const L = st && st.folk || [], M = R.people, me = IN.people.get('me'), row = (id) => typeof cityResident === 'function' ? cityResident(id) : null; let made = 0; const seen = new Set(), ts = V.together ? V.together.now() : t;
+  const L = st && st.folk || [], M = IN.folk3 = R.people, me = IN.people.get('me'), row = (id) => typeof cityResident === 'function' ? cityResident(id) : null; let made = 0; const seen = new Set(), ts = V.together ? V.together.now() : t;
   for (const f of L) {
     seen.add(f.id); let r = M.get(f.id); const s = R.P.stands[f.stand]; if (!s) continue; if (!r) { if (made) continue; made = 1; const q = f.look || (row(f.id) || {}).look; r = { a: V.resident(q, f.id, row(f.id)), x: s.X, z: s.Z, yaw: s.yaw, sp: 0, stand: f.stand }; M.set(f.id, r); }
     const dx = s.X - r.x, dz = s.Z - r.z, d = Math.hypot(dx, dz), far = d > .05; let pose = POSE[f.pose] || 'idle', yaw = s.yaw; if (far) { const v = Math.min(d, dt * 1.0); r.x += dx / d * v; r.z += dz / d * v; yaw = Math.atan2(dx, dz); pose = 'idle'; } r.sp = lerp(r.sp, far ? 1.0 : 0, 1 - Math.exp(-dt * 8));
