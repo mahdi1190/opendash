@@ -290,6 +290,10 @@ function _grmClamp(x, y) {
     const a = (cx - bx) / rx, b = (cy - by) / ry, n = Math.hypot(a, b);
     if (n < 1 && n > 0) { cx = bx + a / n * rx; cy = by + b / n * ry; }
   }
+  for (const f of (_grm.R && _grm.R.city && _grm.S && _grm.S.folk) || []) {   // and round whoever is there: nobody walks through anybody (those lying down are in their bed)
+    if (/lie|sleep/.test(f.pose)) continue; const k = f.up ? 1 : .8, rx = 38 * k, ry = 24 * k, a = (cx - f.x) / rx, b = (cy - f.y) / ry, n = Math.hypot(a, b);
+    if (n < 1 && n > 0) { cx = f.x + a / n * rx; cy = f.y + b / n * ry; }
+  }
   return { x: Math.max(F.x0, Math.min(F.x1, cx)), y: Math.max(F.y0, Math.min(F.y1, cy)) };
 }
 /** Where you come in: the room's spawn for the garden's host, a stride further in for each friend by their place in the garden, so two

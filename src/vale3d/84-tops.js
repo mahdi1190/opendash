@@ -51,6 +51,8 @@ V.hidden = (p) => { V.roofed = false; const c = V.stage.camera.position, dx = c.
 const RISE = { at: 0, want: 0, low: 0 };
 V.riseFor = (x, y, z, c, pitch) => {
   if (V.t < RISE.at) return RISE.want; RISE.at = V.t + .14; if (c.dist > 26 || V.cine || typeof gardenLayer === 'function' && gardenLayer() || typeof gardenGliding === 'function' && gardenGliding()) return RISE.want = 0;
+  /* on a roof: over its ridge, so that you stand before the lens and not behind your own slates */
+  if (typeof _tops !== 'undefined' && _tops.on && V.cityAt) { const CT = V.cityMake, u = Math.sin(c.yaw), w = Math.cos(c.yaw); let k = 0; for (; k < 11; k++) { const tn = Math.tan(Math.min(1.25, pitch + k * .07)); let ok = true; for (let s = .3; s < 7 && ok; s += .35) { const X = x + u * s, Z = z - .35 * ZS + w * s, q = V.cityAt(X, Z), r = q && q.up ? CT.roofAt(q, X, Z) : null; if (r != null && r > y + .3 + s * tn) ok = false; } if (ok) break; } const n = k * .07; if (n >= RISE.want) { RISE.want = n; RISE.low = V.t; } else if (V.t - RISE.low > 1.3) { RISE.want = n; RISE.low = V.t; } return RISE.want; }
   let need = 0; for (let k = 0; k <= 8; k++) { const p = pitch + k * .07, u = Math.sin(c.yaw), w = Math.cos(c.yaw), tn = Math.tan(p), L = c.dist * Math.cos(p) + .8; let ok = true; for (let s = 1.9; s < L && ok; s += .3) for (const q of [-.35, .35]) { const X = x + u * s + w * q, Z = z + w * s - u * q, e = y + .75 + s * tn - .3; if (V.height(X, Z / ZS) > e) { ok = false; break; } } if (ok) { need = k * .07; break; } if (k === 8) need = 0; }
   if (need >= RISE.want) { RISE.want = need; RISE.low = V.t; } else if (V.t - RISE.low > 1.3) { RISE.want = need; RISE.low = V.t; } return RISE.want;
 };

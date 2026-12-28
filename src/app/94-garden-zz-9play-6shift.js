@@ -97,7 +97,7 @@ const _shPathOf = (a, b) => { const W = _ctyRoute(a.x, a.y, b.x, b.y), P = W && 
 const _shPart = (R) => (_shRow(R).st ? _shCount : { tram: _shRail, crane: _shCrane, watch: _shWatch }[_shRow(R).id]);
 const _shBlank = (R) => ({ f: 0, pt: 0, n: 0, over: 0, w: _shPart(R).blank(R) });
 vnAdd('shift', {
-  walk: true, team: true, late: true, setup(R) { _shSite(R); R.st = _shBlank(R); R.seats.forEach(q => { q.x = 0; }); }, blank: _shBlank,
+  walk: true, stay: false, team: true, late: true, setup(R) { _shSite(R); R.st = _shBlank(R); R.seats.forEach(q => { q.x = 0; }); }, blank: _shBlank,
   state: (R) => [R.st.f, R.st.pt, R.st.n, ..._shPart(R).state(R.st.w)],
   read(R, a) { const S = R.st, was = S.pt, w0 = S.f; S.f = a[0]; S.pt = a[1]; S.n = a[2]; _shPart(R).read(R, S.w, a.slice(3)); if (vnMe(R) >= 0) _shHeard(R, was, w0); },
   act(R, s, k, a) { const S = _shSite(R); if (!S || R.st.f !== 1) return null; const was = R.st.pt, r = _shPart(R).act(R, R.st.w, _shRow(R), s, k, a, S); if (vnMe(R) >= 0) _shHeard(R, was, 1); return !r || r.bad && !r.now ? null : { now: 1, quiet: r.now ? 0 : 1 }; },

@@ -28,7 +28,7 @@ function _tpWay(x, y, r, ux, uz) {
   const V = window.Vale3D; if (!V || !V.climbWays || gardenLayer()) return null; let L = []; try { L = V.climbWays(x, y * .8, r); } catch (e) { return null; } for (const p of L) { if (ux != null && -(ux * p.nx + uz * p.nz) < .25) continue; const base = { x: p.x + p.nx * .34, y: (p.z + p.nz * .34) / .8 }, g = _lpH(base.x, base.y, 0), h = p.top - g; if (h < 1 || h > TOPS.pipe || !_gwFree(base.x, base.y)) continue; return { kind: 'up', x: p.in[0], y: p.in[1] / .8, d: Math.hypot(p.in[0] - base.x, p.in[1] - base.y * .8), h, ux: -p.nx, uz: -p.nz, base, pipe: p }; } return null;
 }
 /** Seen from the street, not through the house: the lens comes round, no further than it must. */
-function _tpFace(p) { const V = window.Vale3D; if (!V || !V.camTurn) return; const d = Math.atan2(p.nx, p.nz) - V.stage.cam.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 1.05) V.camTurn(a - Math.sign(a) * .75, 0); }
+function _tpFace(p) { const V = window.Vale3D; if (!V || !V.camTurn) return; if (V.camWhole) V.camWhole(p.q && p.q.id, 9); const d = Math.atan2(p.nx, p.nz) - V.stage.cam.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 1.05) { V.camTurn(a - Math.sign(a) * .75, 0); if (V.camGentle) V.camGentle(1.4); } }
 /** Up it: to its foot first, then hand over hand. */
 function _tpClimb(P) { const go = () => { if (!_tops.on && !_lp.r && Math.hypot(_gw.px - P.base.x, (_gw.py - P.base.y) * .8) < .9) { _gw.px = P.base.x; _gw.py = P.base.y; _tpFace(P.pipe); gardenLeapGo(P); } }; if (Math.hypot(_gw.px - P.base.x, (_gw.py - P.base.y) * .8) < .3) go(); else if (!gardenWalkToPoint(P.base, go, { radius: .2 })) go(); return true; }
 /** The offers that go with it: up from the street, and down again from the roof. */
