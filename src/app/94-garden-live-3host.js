@@ -325,10 +325,13 @@ function _glhEvent(ev) {
     default:
   }
 }
-/** Something between us never came, though it was asked for again and again: they are told all of it as it is, as if they had just come in, without a greeting. */
+/** Those who were here all along are told all of it as it is, as if they had just come in, without a greeting. f: only this one (something between us never came, though it was asked for again and again). */
 function _glhTellAgain(f) {
-  const A = [..._gll.actors.values()].find(q => q.f === f); if (!A || Date.now() - (A.toldAt || 0) < 5000) return; A.toldAt = Date.now();   // clock-ok: spacing
-  for (const fn of [() => _glhSendSnap(f), () => _owTellAll(f), () => { _gfs.dirty = true; _gfs.forceTell = true; }, () => _gllRoamTell(f), () => eeTell(f), () => gardenRoomTell(f), () => gardenGameJoinTell(f, A.w), () => gardenPhysJoin(f), () => gardenDropTell(f, true), () => _glhCatchUp(f, A), () => { _gly.atAt = 0; }]) try { fn(); } catch (e) { console.error('[garden-live] told again', e); }
+  const W = _glh.toldAgain || (_glh.toldAgain = new Map()), now = performance.now(); if (f) { if (now - W.get(f) < 5000) return; W.set(f, now); }
+  gardenLiveLoad(true).then((d) => {
+    const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f); if (!f) _glhPeople(L);
+    for (const p of L) if (had.includes(p.w + p.f) && (!f || p.f === f)) { _glhEvent({ k: 'join', again: true, ...p }); if (_ow.role === 'host') _owTellAll(p.f); }
+  }).catch(() => {});
 }
 /* ---------- the garden as it is, for who just came in ---------- */
 function _glhByTable() {

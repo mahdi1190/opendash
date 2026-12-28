@@ -52,7 +52,7 @@ function _plogFriends() {
 function _plogNet(now) {
   const G = _plog; if (!_gll.role || _gll.actors.size < 2 || now - (G.netAt || 0) < PLOG.net * 1000) return; G.netAt = now;
   fetch('/api/garden-live/net').then(r => r.ok ? r.json() : null).then(d => {
-    if (!d) return; const o = { again2: _gllQ.again || 0, failed: _gllQ.failed || 0, high: _gllQ.highWater || 0 }; for (const k of ['out', 'in', 'waited', 'lost', 'late', 'ask', 'again', 'gone', 'err', 'twice']) o[k] = d[k] || 0;
+    if (!d) return; const o = { again2: _gllQ.again || 0, failed: _gllQ.failed || 0, high: _gllQ.highWater || 0, sums: typeof _ow !== 'undefined' && _ow.sumBad || 0 }; for (const k of ['out', 'in', 'waited', 'lost', 'late', 'ask', 'again', 'gone', 'err', 'twice']) o[k] = d[k] || 0;
     const was = G.net; G.net = o; if (!was || o.out < was.out) return; const up = {}; let bad = 0; for (const k of Object.keys(o)) { const n = k === 'high' ? o[k] : o[k] - was[k]; if (n) { up[k] = n; if (k !== 'out' && k !== 'in' && k !== 'high') bad += n; } }
     if (bad) gardenPlayNote('net', { ...up, ...(up.lost ? { by: Object.entries(d.lostBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(q => q[0] + ' ' + q[1]).join(', ').slice(0, 80) } : {}) });
   }).catch(() => { /* only a log */ });
