@@ -54,7 +54,7 @@ window.GardenVale3D = (function () {
   const DIST = [8.5, 10.5, 13, 16, 20, 25, 32, 42];
   function hour() { const now = typeof _gdNow === 'function' ? _gdNow() : Date.now(); try { if (typeof _gsHour === 'function') return _gsHour(); } catch (e) { /* the clock */ } const d = new Date(now); return d.getHours() + d.getMinutes() / 60; }
   function shortDay(m) { const s = m && m.season; return s === 'winter' ? 1 : s === 'autumn' ? .55 : s === 'spring' ? .2 : 0; }
-  function frame(now, snap) { if (before(now, snap)) { V.tick(now); after(snap); } }
+  function frame(now, snap) { if (V && V.photo && V.photo.taking) return; /* (a picture is being taken: everybody holds still) */ if (before(now, snap)) { V.tick(now); after(snap); } }
   /** The first pictures, under the cover: the same frame, with the page breathing between its parts. */
   async function frameSoon(now, snap) { const me = st; if (before(now, snap)) { await V.tickSoon(now, breathe); if (me === st && !me.dead && V && V.stage.r) { await breathe(); if (me === st && !me.dead && V && V.stage.r) after(snap); } } }
   /** Look at where you stand before anything is made: what is near is made first, and only once. */

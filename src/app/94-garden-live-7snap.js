@@ -8,7 +8,7 @@
      gardenSnapAsk()      ask for a photo: the countdown starts for you too
      _glsHear(A, ev)      they asked
    ============================================================ */
-const _gls = { job: null, mine: 0, heard: new Map(), seen: new Set() };
+const _gls = { cams: new Map(), job: null, mine: 0, heard: new Map(), seen: new Set() };
 function gardenSnapCan() {
   try { return _gll.role === 'visit' ? _glvLive() : _gll.role === 'host' ? !!(_glh.on && _glhAnyone()) : false; } catch (e) { return false; }
 }
@@ -26,12 +26,16 @@ function gardenSnapAsk() {
   if (t - _gls.mine < GL_SNAP.gap * 1000) { if (typeof toast === 'function') gardenToast('One group photo at a time. Try again in a moment.', { icon: 'camera', timeout: 3000 }); return false; }
   _gls.mine = t;
   const x = Math.max(0, Math.min(GARDEN_WORLD.cols - 1, Math.round(_gw.px))), y = Math.max(0, Math.min(GARDEN_WORLD.rows - 1, Math.round(_gw.py))), id = _gllNewId();
+  const cam = typeof gardenLensOn === 'function' ? _lensWire() : null;   // (in the 3D garden the view goes along, so you both keep the very same picture: 94-garden-zz-7lens.js. A message of its own: an older app has only the ask)
+  if (cam) gardenLiveFx('snap', 'cam', { i: id, x, y, cm: cam });
   gardenLiveFx('snap', 'ask', { i: id, x, y });
-  _glsStart({ id, x, y, by: '', mine: true });
+  _glsStart({ id, x, y, cam, by: '', mine: true });
   return true;
 }
 function _glsHear(A, ev) {
-  if (!A || ev.e !== 'ask') return;
+  if (!A) return;
+  if (ev.e === 'cam') { if (glSnapCamOk(ev.cm)) { if (_gls.cams.size > 20) _gls.cams.clear(); _gls.cams.set(String(ev.i || ''), ev.cm); } return; }
+  if (ev.e !== 'ask') return;
   const id = String(ev.i || ''), t = Date.now();   // clock-ok: a rate window
   if (!GL_ID_RE.test(id) || _gls.seen.has(id)) return;
   if (_gls.seen.size > 50) _gls.seen.clear();
@@ -39,17 +43,19 @@ function _glsHear(A, ev) {
   if (_gls.job || typeof _gw === 'undefined' || !_gw.on || document.hidden) return;   // (one at a time, and only if the garden is in front of you)
   if (t - (_gls.heard.get(A.w) || 0) < GL_SNAP.gap * 1000) return;   // (the same person asking again and again)
   _gls.heard.set(A.w, t);
-  _glsStart({ id, x: ev.x, y: ev.y, by: String(A.n || 'Someone').split(/\s+/)[0] || 'Someone', mine: false });
+  _glsStart({ id, x: ev.x, y: ev.y, cam: _gls.cams.get(id) || null, by: String(A.n || 'Someone').split(/\s+/)[0] || 'Someone', mine: false });
 }
 function _glsStart(o) {
   const box = _gw.box; if (!box) return;
-  const job = _gls.job = { id: o.id, x: o.x, y: o.y, n: GL_SNAP.count, t: 0, el: null };
+  const job = _gls.job = { id: o.id, x: o.x, y: o.y, cam: o.cam || null, n: GL_SNAP.count, t: 0, el: null };
   const el = document.createElement('div'); el.className = 'gls-count'; el.setAttribute('role', 'status');
   const msg = document.createElement('span'); msg.className = 'gls-msg'; msg.textContent = o.mine ? 'Group photo. Smile!' : `${o.by} wants a group photo`;
   const num = document.createElement('b'); num.className = 'gls-n'; num.textContent = String(job.n);
   const skip = document.createElement('button'); skip.type = 'button'; skip.className = 'gls-skip'; skip.textContent = o.mine ? 'Cancel' : 'Skip';
   skip.onclick = () => _glsEnd(job, false);
-  el.append(msg, num, skip); box.appendChild(el); job.el = el;
+  el.append(msg, num);
+  if (typeof gardenLensPose === 'function') for (const id of ['wave', 'cheer', 'sit']) if (GART_EMOTES[id]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'gls-skip gls-pose'; b.innerHTML = icon(GART_EMOTES[id].icon); b.setAttribute('aria-label', GART_EMOTES[id].name); b.setAttribute('data-tip', GART_EMOTES[id].name); b.onclick = () => gardenLensPose(id); el.appendChild(b); }
+  el.dataset.lens = '1'; el.append(skip); box.appendChild(el); job.el = el;
   job.t = setInterval(() => {
     if (_gls.job !== job) return;
     job.n -= 1;
@@ -124,7 +130,8 @@ async function _glsShoot(job) {
   _glsFlash();
   try {
     const frame = _glsFrame(job.x, job.y);
-    const blob = await _glsBlob(frame);
+    const blob = (typeof gardenLensGroup === 'function' && await gardenLensGroup(job)) || await _glsBlob(frame);
+    if (typeof _lensGot === 'function') _lensGot(URL.createObjectURL(blob));
     const who = _gll.role === 'host' ? [...new Set([..._gll.actors.values()].map(A => String(A.f || '')).filter(Boolean))] : [];
     await memPhotoKeep(blob, { iso: _gllToday(), ts: Clock.now(), kind: 'group', at: _gll.role === 'visit' ? String(_glv.fid || '') : '', who });
     if (typeof toast === 'function') gardenToast('Group photo kept in your Memories', { icon: 'camera', kind: 'ok', timeout: 6000, action: { label: 'See it', run: () => setView('memories:photos') } });
