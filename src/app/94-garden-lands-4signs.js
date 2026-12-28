@@ -1,6 +1,6 @@
 /* ============================================================
    LAND FOR SALE, OUT IN THE VALE: every section you do not own yet has a board at its gate (the 3D world draws it, with a rope round the
-   section: src/vale3d/62-land-signs.js), and E at the board opens its price; E again buys it.
+   section: src/vale3d/62-land-signs.js), and a click on the board opens its price; the button buys it.
      gardenLandsForSale() -> [{ id, name, cost, ok, lv, x, y, cells }]: the sections still to be had here (yours, or the friend's you visit)
      gardenLandActRows(px, py) -> the prompt's row for the board beside you (94-garden-zz-7act-1core.js)
    By the section's own cells and gate: no place is named here.

@@ -1,6 +1,6 @@
 
 /* ============================================================
-   THE ROOF RUN. Here and there in the towns a pennant stands on a ridge. Climb up to it, press E, and after three counts it is over seven roofs to the last one. Your best time on
+   THE ROOF RUN. Here and there in the towns a pennant stands on a ridge. Climb up to it, click it, and after three counts it is over seven roofs to the last one. Your best time on
    each run is kept. A friend up there with you starts on the same count; wherever they are they hear how it went, and see the pennants you run for.
    The runs themselves are found by the roofs (src/vale3d/84c-roof-run.js), so both screens have the same ones. On the wire only `gl:fx roof go|end` with the run's id and the time.
    ============================================================ */

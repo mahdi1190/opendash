@@ -269,17 +269,13 @@ window.GardenNativeRooms = (function () {
     const s = current(); if (!s || event.target && event.target.closest && event.target.closest('.ee-ui,.grm-ask,.grm-bag,.gd-fishhud-b,.gd-catchcard')) return false;
     const p = typeof event.clientX === 'number' ? point(event.clientX, event.clientY) : event; if (!p) return false;
     if (event.button != null && event.button !== 0 || p.x < 0 || p.x > GRM.W || p.y < 0 || p.y > GRM.H) return false;
-    if (s.music) { const D = EE.door; _eeWalkTo(p.x, p.y, p.x >= D.x0 - 6 && p.x <= D.x1 + 6 && p.y >= D.y0 - 34 && p.y <= D.y1 + 6); return true; }
     if (_gwFishBusy()) { if (s.context.onInteract) s.context.onInteract({ kind: 'fish-press', room: s.R }); return true; }
     if (s.ask && s.ask.childElementCount) { s.ask.textContent = ''; controlsClose(s.ask); return true; }
-    if (_grm.carry) { _grmCarryClick(event); return true; }
-    const P = GRM_PLAY[s.R.play], hit = pick(p.x, p.y), F = s.R.floor || GRM.floor, D = GRM.door;
-    if (hit.kind === 'room-spot') { const q = hit.spot; if (q.now) _grmAct(q.id); else _grmWalk(q.x, Math.max(q.y + 26, F.y0 + 8), () => _grmAct(q.id)); return true; }
-    if (P.tap && P.tap(s.R, _grm.S, p)) return true;
-    if (p.x >= D.x0 - 6 && p.x <= D.x1 + 6 && p.y >= D.y0 - 20 && p.y <= D.y1 + 6) { _grmWalk(D.x, D.y, leave); return true; }
-    if (hit.kind === 'water') { castAt(p.x, p.y); return true; }
-    if (s.R.play === 'net') { let best = null, distance = 56; for (const bug of _grm.S.bugs || []) { const d = Math.hypot(bug.x - p.x, bug.y - (bug.lift || 0) - p.y); if (d < distance) { distance = d; best = bug; } } if (best) { _grbChase(best); return true; } }
-    _grmWalk(p.x, p.y); return true;
+    if (!s.music && _grm.carry) { _grmCarryClick(event); return true; }
+    if (_gtoMode()) { s.pressed = true; gardenUse(true); return true; }   // (a game in here wants a press: the button is it)
+    const P = s.music ? {} : GRM_PLAY[s.R.play], t = gardenRoomLook(event.clientX, event.clientY, p);   // (what you click: 94-garden-zz-7touchin.js)
+    if (t && t.first) { t.go(); return true; } if (P.tap && P.tap(s.R, _grm.S, p)) return true; if (t) { t.go(); return true; }
+    if (event.pointerType === 'touch') { if (s.music) _eeWalkTo(p.x, p.y, false); else _grmWalk(p.x, p.y); } return true;   // (a finger on the floor still leads you)
   }
   function castAt(x, y) {
     const s = current(), w = water(), M = _grm.me; if (!s || !w || !M) return;
@@ -306,7 +302,7 @@ window.GardenNativeRooms = (function () {
       else if (k === 'ArrowUp') _gwFishRelease();
       return true;
     }
-    if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
+    if ((event.ctrlKey || event.metaKey || event.altKey) && !gardenCtrlPass(event) || event.isComposing) return false;
     if (heldKeys.has(k)) s.held.add(k);
     if (!s.music && s.ask && s.ask.childElementCount) {
       if (k === 'Escape') { s.ask.textContent = ''; controlsClose(s.ask); return consume(event); }
@@ -324,7 +320,7 @@ window.GardenNativeRooms = (function () {
     if (s.music) _eeKey(event); else _grmKey(event); return true;
   }
   function pointerMove(event) { const s = current(); if (!s || s.music || s.R.play !== 'beam' || !_grm.S.on) return; const p = point(event.clientX, event.clientY); if (p) _grm.S.bx = Math.max(60, Math.min(900, p.x)); }
-  function up() { const s = current(); if (s && !s.music) { _gwFishRelease(); _grmUp(); } }
+  function up() { const s = current(); if (s && s.pressed) { s.pressed = false; gardenUse(false); } if (s && !s.music) { _gwFishRelease(); _grmUp(); } }
   function swing(M) {
     const s = current(); if (!s || !M) return;
     const handle = art(s.context.scene, '<g transform="translate(0 ' + (-40 * EE.fig) + ') scale(' + ((M.face < 0 ? -1 : 1) * EE.fig) + ' ' + EE.fig + ')"><path d="M6 8Q30 -16 30 -34" stroke="#fbfbf2" stroke-width="2.6" fill="none"/>' + (typeof gardenLookNetSwing === 'function' ? gardenLookNetSwing(gardenLookWorn('net')) : '') + '</g>', s.root, 2000 + M.y);
@@ -332,7 +328,7 @@ window.GardenNativeRooms = (function () {
   }
   function bugs(dt) {
     const s = current(), S = _grm.S, M = _grm.me; if (!s || !S || !S.bugs || !M) return;
-    const moving = gardenMotionOn(), sneak = _grm.keys.has('shift') || !!M.net, keep = new Set();
+    const moving = gardenMotionOn(), sneak = _grm.keys.has('shift') || gardenCrouched() || !!M.net, keep = new Set();
     for (const b of S.bugs) {
       keep.add(b.key); let item = s.bugArts.get(b.key);
       if (!item) { item = art(s.context.scene, gardenBugArt(b.id, { uid: 'native-room-' + b.key, v: b.v }), s.root); s.bugArts.set(b.key, item); }
@@ -375,7 +371,7 @@ window.GardenNativeRooms = (function () {
   }
   function move(s, dt, ts) {
     const state = s.music ? _ee : _grm, M = state.me, K = state.keys, P = !s.music && GRM_PLAY[s.R.play]; if (!M) return;
-    const sneak = K.has('shift') || K.has('Shift');
+    const sneak = K.has('shift') || K.has('Shift') || gardenCrouched();
     let vx = (K.has('ArrowRight') || K.has('d') ? 1 : 0) - (K.has('ArrowLeft') || K.has('a') ? 1 : 0), vy = (K.has('ArrowDown') || K.has('s') ? 1 : 0) - (K.has('ArrowUp') || K.has('w') ? 1 : 0);
     const locked = !s.music && (_gwFishBusy() || P.lock && P.lock(s.R, _grm.S)), clamp = s.music ? _eeClamp : _grmClamp, send = s.music ? _eeSendAt : _grmSend;
     if (locked) { M.moving = false; if (M.tx != null && !_gwFishBusy()) M.tx = M.ty = null; }
@@ -400,6 +396,7 @@ window.GardenNativeRooms = (function () {
     else { const P = GRM_PLAY[s.R.play]; if (P.frame) P.frame(s.R, _grm.S, frameDt); _grmExtraFrame(time); kicksFrame(s); fish(frameDt); peerFishingFrame(s, frameDt); }
     // the garden outside gets its waters measured again while you are in here (94-garden-0waters.js)
     if (time - (s.warmAt || 0) > 900 && typeof _gardenOtherWaters !== 'undefined' && _gardenOtherWaters.prepare) { s.warmAt = time; try { _gardenOtherWaters.prepare(); } catch (e) { /* measured on the way out instead */ } }
+    gardenRoomTouch();
     for (const item of s.effects) if (item.until <= time) { removeHandle(item.art); if (item.onEnd) item.onEnd(); } s.effects = s.effects.filter(item => item.until > time);
     if (s.root.sort) s.root.sort('depth');
   }
@@ -466,7 +463,7 @@ window.GardenNativeRooms = (function () {
     if (s.context.onInteract) s.context.onInteract({ kind: 'room-leave', room: s.R });
     if (s.music) { _eeSendAt(0, 0, 'out'); _ee.on = false; _ee.closing = false; _eeSongStop(); _ee.root = _ee.svg = _ee.actors = _ee.notes = _ee.me = null; _ee.m.clear(); _ee.keys.clear(); _ee.pawns = []; }
     else { _grmSend(0, 0, 'out'); const S = _grm.S; if (S && S.leave) S.leave(); _grm.on = false; _grm.closing = false; clearTimeout(_grm.sayT); clearTimeout(_grm.howT); _grm.root = _grm.svg = _grm.props = _grm.game = _grm.actors = _grm.school = _grm.bugL = _grm.me = _grm.R = _grm.S = null; _grm.m.clear(); _grm.keys.clear(); _grm.carry = ''; _grm.fu = false; _grwa.w = null; }
-    s.dead = true; live = null; clearTimeout(s.howTimer); for (const [M, N] of s.people) { clearPeerFishing(M); for (const handle of N.poses.values()) removeHandle(handle); } for (const item of s.spots.values()) removeHandle(item.art); for (const handle of s.fishArts.values()) removeHandle(handle); for (const handle of s.bugArts.values()) removeHandle(handle); for (const item of s.effects) removeHandle(item.art); removeHandle(s.background); removeHandle(s.doorMark); removeHandle(s.musicTop); removeHandle(s.front); removeHandle(s.band); removeHandle(s.waterTop); if (keepGarden) s.root.setVisible(false); else s.root.destroy(); if (s.waterMask) s.waterMask.destroy(); s.ui.remove();
+    gardenRoomTouchOff(); s.dead = true; live = null; clearTimeout(s.howTimer); for (const [M, N] of s.people) { clearPeerFishing(M); for (const handle of N.poses.values()) removeHandle(handle); } for (const item of s.spots.values()) removeHandle(item.art); for (const handle of s.fishArts.values()) removeHandle(handle); for (const handle of s.bugArts.values()) removeHandle(handle); for (const item of s.effects) removeHandle(item.art); removeHandle(s.background); removeHandle(s.doorMark); removeHandle(s.musicTop); removeHandle(s.front); removeHandle(s.band); removeHandle(s.waterTop); if (keepGarden) s.root.setVisible(false); else s.root.destroy(); if (s.waterMask) s.waterMask.destroy(); s.ui.remove();
     if (keepGarden) return s;   // (speed3: swap(), on into the next room: the garden stays hidden and keeps the camera it had; the room's container goes at swapDone())
     outdoors(s); return true;
   }
@@ -568,5 +565,5 @@ window.GardenNativeRooms = (function () {
     state.revision = s.serial + ':' + s.effectRevision; state.lights = roomLights(s); return state;
   }
   function lighting() { const s = current(); if (!s) return null; return { indoor: true, room: s.R.id, background: s.R.bg, width: GRM.W, height: GRM.H, ambient: s.paintSpec && s.paintSpec.ambient != null ? s.paintSpec.ambient : s.music ? .38 : /cellar|cave|grotto/.test(s.R.id) ? .42 : .58, lights: roomLights(s), occluders: s.spotList.filter(q => !q.still && q.w > 30 && q.h > 60).map(q => ({ x: q.x - q.w * .35, y: q.y - 12, width: q.w * .7, height: 12, tall: q.h })) }; }
-  return { current, enter, leave, swap, swapDone, update, paint, kick, burst, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: M => { const s = current(); if (s) poseActor(s, M); }, bugs, float, swing, got, lighting, effectsState };
+  return { current, cast: castAt, enter, leave, swap, swapDone, update, paint, kick, burst, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: M => { const s = current(); if (s) poseActor(s, M); }, bugs, float, swing, got, lighting, effectsState };
 })();

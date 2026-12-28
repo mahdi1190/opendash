@@ -404,7 +404,7 @@ function gardenFairSolids() {
 function _gfaSpr(key) { return _gfa.S.get(key) || null; }
 function _gfaDrop(key) { const S = _gfa.S.get(key); if (S) { try { S.remove(); } catch (e) { /* gone */ } _gfa.S.delete(key); } }
 function _gfaDown() { for (const S of _gfa.S.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.S.clear(); if (typeof _gfgRidersOff === 'function') _gfgRidersOff(); _gfa.queue = []; _gfa.looks.clear(); for (const id of _gfa.glowIds) wdGlowOff(id); _gfa.glowIds = []; for (const S of _gfa.posters.values()) { try { S.remove(); } catch (e) { /* gone */ } } _gfa.posters.clear(); }
-/** Click on a piece: its nearest move, as the E prompt would do it. */
+/** Click on a piece: its nearest move. */
 function _gfaClick(pid) {
   try {
     if (typeof gardenFairYardClick === 'function' && gardenFairYardClick(pid)) return;   // (step 2: an installation's cover)
@@ -508,7 +508,7 @@ function _gfaFolkSync(m, P) {
     _gfa.folk.set(f.id, S);
   }
 }
-/** Talk to one of the fair folk (a click, or E: gardenFairActRows). */
+/** Talk to one of the fair folk (a click: gardenFairActRows). */
 function gardenFairTalk(id) {
   const F = FAIR_FOLK[id]; if (!F) return false;
   const S = _gfa.folk.get(id), m = _gfaM(), art = typeof gardenFairFolkSvg === 'function' ? gardenFairFolkSvg(id, true) : '';
@@ -518,7 +518,7 @@ function gardenFairTalk(id) {
   if (id === 'burr') { wdTalk({ name: F.name, art, lines: [_gfa.P && _gfa.P.phase !== 'open' && _gfa.P.phase !== 'night' ? F.away : line], at, actions: [{ label: 'Sit down for a game', primary: true, run: () => { wdTalkClose(true); gardenFairWalkTo('games'); } }, { label: 'Today’s prize', run: () => { wdTalkClose(true); gardenFairWalkTo('prizes'); } }], bye: 'Bye, Burr' }); return true; }
   return false;
 }
-/** E on one of the fair folk (the act system's own rows: 94-garden-zz-7act-1core.js gartActNearby). */
+/** The rows of the fair folk (the act system's own rows: 94-garden-zz-7act-1core.js gartActNearby). */
 function gardenFairActRows(px, py) {
   const out = [];
   for (const [id, S] of _gfa.folk) {

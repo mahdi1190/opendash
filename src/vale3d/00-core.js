@@ -7,6 +7,9 @@
    A change of light, hour, weather or season is a change of uniforms: nothing is ever repainted.
    ============================================================ */
 const V = window.Vale3D = { THREE, parts: [], frame: 0, t: 0, dt: 0, ends: new AbortController() };
+/** Whatever this vale hangs on the page itself (a wrapped function of the game, a wall in its list, somebody it listens to) it takes down again when the garden closes: V.leave(() => ...).
+    Else the page holds on to the closed garden with everything in it, and goes on calling it. (Listeners: { signal: V.ends.signal }.) */
+V.leave = (f) => V.ends.signal.addEventListener('abort', () => { try { f(); } catch (e) { console.warn('[vale3d] leaving', e); } }, { once: true });
 const ZS = V.ZS = 0.8;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;
@@ -30,25 +33,8 @@ V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
 V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
-/* ---------- a thing that has not moved is not worked out again ---------- */
-/* Thousands of things stand still. three.js makes each one's matrix, and that of all it holds, anew every frame; here it is made only when its place, turn or size has changed (or it was given to somebody else). */
-/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things is always the vale of now, not the first one) */
-THREE.Object3D.prototype._vale = V;
-if (!THREE.Object3D.prototype._still) {
-  const O = THREE.Object3D.prototype, make = O.updateMatrix, add = O.add; O._still = true; O._mk = null;
-  O.updateMatrix = function () {
-    const p = this.position, q = this.quaternion, s = this.scale; let k = this._mk;
-    if (k !== null && k[0] === p.x && k[1] === p.y && k[2] === p.z && k[3] === q._x && k[4] === q._y && k[5] === q._z && k[6] === q._w && k[7] === s.x && k[8] === s.y && k[9] === s.z && this.matrixAutoUpdate) return;
-    if (k === null) k = this._mk = new Float64Array(10); k[0] = p.x; k[1] = p.y; k[2] = p.z; k[3] = q._x; k[4] = q._y; k[5] = q._z; k[6] = q._w; k[7] = s.x; k[8] = s.y; k[9] = s.z; make.call(this);
-  };
-  /* asked only upwards (where is this hand?), three.js counts the whole way up as done: what else hangs there must still hear that it moved */
-  const up = O.updateWorldMatrix; O.updateWorldMatrix = function (a, b, f) { const moved = up.call(this, a, b, f); if (moved === true && b !== true) for (const c of this.children) c.matrixWorldNeedsUpdate = true; return moved; };
-  O.add = function (...a) { for (const c of a) if (c && c.isObject3D) { c.matrixWorldNeedsUpdate = true; const F = O._vale.fresh; if (F) F.push(c); } const r = add.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-  /* A person is one skin over some forty joints. The joints are only for moving it: where nothing hangs on them (a hat, a tool), the picture and the sun's pass them by. */
-  const remove = O.remove, bare = (j) => { for (const c of j.children) if (c.isJoint !== true || c.visible) return false; return true; }, jointed = (j) => { while (j && j.isJoint === true) { const v = !bare(j); if (j.visible === v) return; j.visible = v; j = j.parent; } };
-  O._bareJoint = bare;
-  O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
-}
+/* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things, 00-a-three.js, is always the vale of now, not the first one; a closed one is let go) */
+THREE.Object3D.prototype._vale = V; V.leave(() => { if (THREE.Object3D.prototype._vale === V) THREE.Object3D.prototype._vale = null; });
 V.bareJoint = THREE.Object3D.prototype._bareJoint;
 
 /* ---------- uniforms every material shares ---------- */
@@ -58,7 +44,7 @@ const U = V.U = {
   uGrassA: { value: new THREE.Color('#6fae3f') }, uGrassB: { value: new THREE.Color('#4c8f39') }, uGrassTip: { value: new THREE.Color('#b9d95a') }, uDry: { value: new THREE.Color('#c9b45c') },
   uLeaf: { value: 1 }, uLeafTint: { value: new THREE.Color('#ffffff') }, uAutumn: { value: 0 }, uBlossom: { value: 0 },
   uSunCol: { value: new THREE.Color('#fff1d6') }, uSkyCol: { value: new THREE.Color('#9fd0f0') }, uSunDir: { value: new THREE.Vector3(.5, .8, .3) }, uCloud: { value: .35 },
-  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uPick: { value: new THREE.Vector4(0, -99, 0, 0) }, uPickB: { value: new THREE.Vector3() }, uPickF: { value: 0 }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
+  tHeight: { value: null }, tMaskA: { value: null }, tMaskB: { value: null }, tNoise: { value: null }, uGone: { value: Array.from({ length: 20 }, () => new THREE.Vector4()) }, uMap: { value: new THREE.Vector4() },
 };
 
 /* ---------- GLSL every material shares ---------- */
@@ -135,7 +121,7 @@ function patch(mat, o) {
         ${cuts ? (o.mark ? 'vOpen = vec2(0.);' : OPEN_W) : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + (o.noPick ? '' : 'uniform vec4 uPick; uniform vec3 uPickB; uniform float uPickF;\n') + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (melts ? 'varying float vGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (cuts ? 'varying vec2 vOpen;\n' : '') + (melts ? 'varying float vGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (cuts ? OPEN_F : '') + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
@@ -149,7 +135,6 @@ function patch(mat, o) {
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
-        ${o.noPick ? '' : `if (uPick.w > .003) { vec3 pq = abs(vWp - uPick.xyz) - uPickB; vec2 pe = (vWp.xz - uPick.xz) / max(uPickB.xz, vec2(.01)); pe *= pe; float pin = smoothstep(0., .16, -max(pq.x, max(pq.y, pq.z))) * smoothstep(1.14, .98, sqrt(sqrt(dot(pe, pe)))) * (uPickB.y < .12 ? 1. : 1. - smoothstep(.70, .94, normalize(vWn).y) * smoothstep(.30, .14, vWp.y - uPick.y + uPickB.y))${o.folk ? ' * uPickF' : ''}; if (pin > 0.) { float pf = 1. - abs(dot(normalize(cameraPosition - vWp), normalize(vWn))); outgoingLight = outgoingLight * (1. + .22 * uPick.w * pin) + vec3(1., .66, .24) * pin * (pow(pf, 2.2) * .95 + .045) * uPick.w; } }`}
         ${cuts ? 'if (v3Edge > 0.) outgoingLight = mix(outgoingLight, vec3(1., .93, .8) * (dot(outgoingLight, vec3(.45)) + .06), .7 * v3Edge);' : ''}
         #include <opaque_fragment>`);
   };

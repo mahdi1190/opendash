@@ -1,6 +1,6 @@
 /* ============================================================
    BEACHCOMBING (the tide, phase 2). At low water the sand the tide has just left shows a fresh scatter of glints: shells in a
-   few colours, sea glass, driftwood, stones, and after a storm the storm's set. Walk up and press E (or click the prompt):
+   few colours, sea glass, driftwood, stones, and after a storm the storm's set. Walk up and click it:
    you crouch, pick it up and hold it up. Each low water has its own scatter (94-garden-tide-0rules.js gardenTideScatter),
    the same on every screen; what you take is yours, so a friend picking the same glint never empties your strand.
    Missed low waters make the next one a little richer (up to three). The first of each find writes a card on the Keepsakes
@@ -210,7 +210,7 @@ function gardenTideActRows(px, py) {
   } catch (e) { /* nothing here now */ }
   return out;
 }
-/** A tide row was chosen (E, a click on the prompt): walk there, do it, and give what it gives. */
+/** A tide row was chosen (a click): walk there, do it, and give what it gives. */
 function gardenTideRun(spot) {
   const t = spot && spot.tide; if (!t) return false;
   if (t.kind === 'board') return _gtcDo('read', spot, () => gardenTideTableOpen({ x: spot.x, y: spot.y - 1.2 }), .5) || !!gardenTideTableOpen({ x: spot.x, y: spot.y - 1.2 });   // (walk up and read it, as at any notice board)

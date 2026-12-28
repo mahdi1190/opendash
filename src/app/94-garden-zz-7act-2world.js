@@ -115,23 +115,28 @@ function gardenAffordDrawnBase(t) {
 const _gawFixed = { n: -1, rows: new WeakMap() };   // (what hangs on the things that never move: worked out once, not twice a second: a country full of benches took 30 ms)
 function gardenActWorldRows() {
   const out = []; if (typeof gardenAffordThings !== 'function') return out;
+  for (const t of gardenActWorldBegin()) _gawRowsOf(t, out);
+  return out;
+}
+/** The same, a thing at a time for whoever has only a moment (src/vale3d/70-world.js): the things now, then _gawRowsOf(thing, out) for each. */
+function gardenActWorldBegin() {
   const L = gardenAffordThings(), F = _gawFixed; let n = 0; try { const w = window.GardenNative && GardenNative.world(); n = w && w.entities && w.entities.size || 0; } catch (e) { n = 0; }
   if (F.n !== n) { F.n = n; F.rows = new WeakMap(); }
-  for (const t of L) {
-    const K = t.kind && GARDEN_KINDS[t.kind]; if (!K) continue;
-    if (t.src === 'thing' && K.paint && !K.art && t.drawn !== false) { out.push({ id: t.id, kind: t.kind, paint: K.paint, x: t.x, y: t.y, season: t.season || '', row: {} }); continue; }   // (its painter draws it: gardenActThingProp)
+  return L;
+}
+function _gawRowsOf(t, out) {
+    const F = _gawFixed, K = t.kind && GARDEN_KINDS[t.kind]; if (!K) return;
+    if (t.src === 'thing' && K.paint && !K.art && t.drawn !== false) { out.push({ id: t.id, kind: t.kind, paint: K.paint, x: t.x, y: t.y, season: t.season || '', row: {} }); return; }   // (its painter draws it: gardenActThingProp)
     if (t.src === 'thing' && K.art && t.drawn !== false) {
       const mv = typeof gartActMovedTo === 'function' ? gartActMovedTo(t.id) : null;
       out.push({ id: t.id, kind: t.kind, art: K.art, x: mv ? mv.x : t.x, y: mv ? mv.y : t.y, season: t.season || '', carry: (K.acts || []).some(a => a.carry), flat: !!K.flat, row: K.home ? { x: mv ? mv.x : t.x, y: mv ? mv.y : t.y, id: t.id } : {} });   // (a folk home is painted into what stands round it: the holt into its tree's roots)
     }
-    if (!t.static) continue;
+    if (!t.static) return;
     let P = F.rows.get(t); if (!P) { F.rows.set(t, P = []);
       if (K.levels && typeof gardenLevelWayParts === 'function') for (const r of gardenLevelWayParts(t)) P.push(r);   // (a floor's ladder: 94-garden-zz-7act-3height.js)
       if ((K.acts || []).some(a => a.at)) { const B = gardenAffordDrawnBase(t); for (const s of gardenKindSpots({ kind: t.kind, x: B.x, y: B.y, w: B.w, front: t.front })) if (s.at && s.art && s.drawn !== false) P.push({ id: 'part-' + t.id + '-' + s.i, owner: t.id, kind: t.kind, art: s.art, x: s.x, y: s.y, row: s }); }   // (on the thing as drawn)
     }
     for (const r of P) out.push(r);
-  }
-  return out;
 }
 /** A thing placed through layout data whose kind has a painter (GARDEN_KINDS paint: a bench, a well, a notice board ...), as a fixed prop
  *  row for the native world to paint: { id, art, kind, x, y, w, h, name } in cells, or null. */

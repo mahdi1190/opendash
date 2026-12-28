@@ -1,9 +1,9 @@
 /* ============================================================
    POLISH 0: NOTHING FLOATING OVERLAPS (polish lane, item 4, 28 Nov 2026). The owner: "we shouldn't have anything overlapping". With a
    panel open the garden's notes sat on the tool ring; in the star view the moon sat under the Menu and close buttons; after a pick on
-   the sand the next find's prompt covered the caught thing's name; indoors the E prompt could sit on a wall picture or a friend's name.
+   the sand the next find's prompt covered the caught thing's name; indoors the label could sit on a wall picture or a friend's name.
 
-   One rule, not one-off nudges: everything that floats over the garden (a note, the E prompt and its chooser, a full-stage view's own
+   One rule, not one-off nudges: everything that floats over the garden (a note, a full-stage view's own
    art) is put in its place by ONE placer, against ONE list of what is already on screen:
      the stage's HUD          read from one selector list (GFL_HUD): a new HUD control is added there once
      an open panel's card     (for a note over a panel)
@@ -15,17 +15,17 @@
      gardenFloatHud(box, fresh)        the HUD's rects in box px (cached; read again at most every GFL_HUD_MS, or at once when fresh)
      gardenFloatKeep(key, fn, ms)      a keep-out: fn(r) fills r {x0, y0, x1, y1} in box px when asked (false: not now); ms its life
      gardenFloatDrop(key)
-     gardenFloatAvoid(box)             the HUD and the live keep-outs, as one reused list (box px): what the world's prompt keeps clear of
+     gardenFloatAvoid(box)             the HUD and the live keep-outs, as one reused list (box px): what floats over the world keeps clear of
      gardenFloatPlace(x0, y0, w, h, avoid, bound, more)  -> { x0, y0, over, i }  pure rect maths (any units: the room uses room px)
      gardenFloatMoment(key, spec, at, scale, ms)  a held-up catch's banner as a keep-out (spec.box from gardenMomentSvg; at() its feet)
      gardenFloatNote(host)             the notes' column over an open panel: the first clear band (top band, over the card, under it, over the ring)
      gardenSkyMoonAt(svg)              "x y" for the star view's moon: the upper sky, clear of the HUD and the star field, whatever the window
 
-   Rule 17: it knows roles on screen (HUD controls, cards, banners, names), never a place. Speed: the HUD is read with the prompt's own
-   600 ms size read (no extra layout), keep-outs are a few sums each, nothing is made per frame (reused rects and one scratch list), and
+   Rule 17: it knows roles on screen (HUD controls, cards, banners, names), never a place. Speed: the HUD is read at most every
+   600 ms, after the picture is out, keep-outs are a few sums each, nothing is made per frame (reused rects and one scratch list), and
    nothing runs while the garden is hidden (no timers of its own). The notes and the moon are placed when they change, not per frame.
    ============================================================ */
-const GFL_HUD = '.gd-hud > .gd-hud-summary, .gd-hud > .gd-status-details:not([hidden]), .gd-menu > .gd-mbtn, .gd-menu > .gd-mlist:not([hidden]), .gd-toolbar.gd-hotbar, .gd-hotbar .gb2-tag, .gd-quick > *, .gd-viewtools, .gd-mini:not([hidden]), .gd-viewpanel:not([hidden]), .wd-talk, .gws-flake';   // (the last two: the cards that rise at the stage's foot, the folk's talk strip and the snowflake on your mitten)
+const GFL_HUD = '.gd-hud > .gd-hud-summary, .gd-hud > .gd-status-details:not([hidden]), .gd-menu > .gd-mmore, .gd-menu > .gd-mlist:not([hidden]), .gx-line:not([hidden]), .gx-news, .gd-toolbar.gd-hotbar, .gd-quick > *, .gd-viewtools, .gtm-mini:not([hidden]), .gd-mini:not([hidden]), .gd-viewpanel:not([hidden]), .wd-talk, .gws-flake';   // (the last two: the cards that rise at the stage's foot, the folk's talk strip and the snowflake on your mitten)
 const GFL_HUD_MS = 600, GFL_GAP = 6;
 const _gfl = { box: null, t: 0, bx: 0, by: 0, bw: 0, bh: 0, hud: [], keeps: new Map(), avoid: [], out: { x0: 0, y0: 0, over: 0, i: 0 }, C: new Float64Array(24) };
 const _gflRect = () => ({ x0: 0, y0: 0, x1: 0, y1: 0 });
@@ -72,7 +72,7 @@ function _gflCover(x0, y0, w, h, avoid) {
 /**
  * The spot for a floating box of w x h whose own spot is (x0, y0) (top left). avoid: rects {x0, y0, x1, y1}; bound: a rect it stays
  * inside, or null; more: extra spots [x, y, x, y...] tried after the placer's own. Returns the shared result {x0, y0, over, i}
- * (i: which spot won, 0 its own). No allocation: it runs every frame for the world's prompt.
+ * (i: which spot won, 0 its own). No allocation: it can run every frame.
  */
 function gardenFloatPlace(x0, y0, w, h, avoid, bound, more) {
   const O = _gfl.out, C = _gfl.C; let n = 0;
@@ -109,38 +109,6 @@ function gardenFloatMoment(key, spec, at, scale, ms) {
     if (!a || !b) return false;
     r.x0 = a.x; r.y0 = a.y; r.x1 = b.x; r.y1 = b.y; return true;
   }, ms);
-}
-
-/* ---------- the world's E prompt and its chooser ---------- */
-const _gflSizes = new WeakMap(); let _gflRo = null;
-/** A floating element's size (px), told by a ResizeObserver after the page lays itself out: never a layout read of its own. */
-function _gflSize(el) {
-  let s = _gflSizes.get(el);
-  if (!s) {
-    s = { w: Math.min(420, 40 + 8 * String(el.textContent || '').length), h: 30 }; _gflSizes.set(el, s);
-    if (!_gflRo && typeof ResizeObserver === 'function') _gflRo = new ResizeObserver(es => { for (const e of es) { const q = _gflSizes.get(e.target); if (q) { q.w = e.target.offsetWidth || e.contentRect.width; q.h = e.target.offsetHeight || e.contentRect.height; } } });
-    if (_gflRo) _gflRo.observe(el);
-  }
-  return s;
-}
-const _gflP = { x: 0, y: 0, more: [0, 0], bound: { x0: 2, y0: 4, x1: 0, y1: 0 } };
-/**
- * Where the E prompt goes (its bottom middle, box px), given its own spot over the thing (x, y) and the chooser stacked over it: clear of
- * the HUD and of anything held up for a moment (a catch's banner), inside the stage. Tried in order: its own spot, straight above what
- * it would cover, beside it, under it, under the thing's foot. geo: the prompt's 600 ms size read, which the HUD's read rides on.
- */
-function gardenFloatPrompt(el, x, y, r, geo) {
-  const box = typeof _gw !== 'undefined' ? _gw.box : null; if (!box || !el) return null;
-  if (geo && geo.gfl !== geo.t) { geo.gfl = geo.t; gardenFloatHud(box, true); }
-  const A = gardenFloatAvoid(box), S = typeof _gwSize === 'function' ? _gwSize() : null; if (!S || !S.w) return null;
-  const ps = _gflSize(el);
-  const w = ps.w, h = ps.h;
-  const foot = r && typeof _ghProject === 'function' ? _ghProject(r.x, r.y) : null, M = _gflP.more;
-  M[0] = x - w / 2; M[1] = foot ? foot.y + 8 : y + 8;
-  const B = _gflP.bound; B.x1 = S.w - 2; B.y1 = S.h - 2;
-  const P = gardenFloatPlace(x - w / 2, y - h, w, h, A, B, M);
-  _gflP.x = P.x0 + w / 2; _gflP.y = P.y0 + h;
-  return _gflP;
 }
 
 /* ---------- the notes over an open panel ---------- */

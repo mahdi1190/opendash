@@ -3,7 +3,7 @@
    wall-sized) with plants and your own beach stones. Shelves and glass cases hold fossils, your biggest fish on a board with its weight,
    the first coin you earned. Hover and it says when and where. Villagers who visit stop at the thing they care about and say something").
 
-   Pieces for your house (catalogue rows of cat home, 94-garden-0catalog.js; bought on the Home shelf, set out with Move things), each
+   Pieces for your house (catalogue rows of cat home, 94-garden-0catalog.js; bought on the Home shelf, set out in build mode), each
    painted here in the house's own hand (HOUSE_ART), each doing what its KIND does (its fk), in any room of any house:
      tank       hf-fish-bowl (1 fish), hf-tank-long (4 fish, 3 shore things in its gravel), hf-tank-wall (8 fish, 4 in its gravel)
      terrarium  hf-terrarium (3 bugs)            cabinet  hf-glass-cabinet (8 finds: fossils, curios, shells, sea glass, polished stones)

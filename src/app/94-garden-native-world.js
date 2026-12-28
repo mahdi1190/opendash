@@ -1507,6 +1507,7 @@ window.GardenNativeWorld = (function () {
       return true;
     }
     function move(dt) {
+      gardenCrouchFrame();
       if (typeof gardenMap6Frame === 'function' && gardenMap6Frame(dt)) { _gw.spd = gardenLeapCarry(); _gw.glide = null; _gw.hold = null; return; }   // (map v6) on a ladder, a stair, a cart: it carries you
       if (typeof gardenRestKeys === 'function' && gardenRestKeys(dt)) { _gw.spd = 0; _gw.glide = null; _gw.moving = false; _gw.path = []; return; }   // (sat on something: along it, or up: 94-garden-zz-7rest.js)
       const keys = _gw.keys, casting = _gw.fishing && _gw.fishing.state !== 'idle';
@@ -1519,7 +1520,7 @@ window.GardenNativeWorld = (function () {
         _gw.path = []; _gw.then = null; _gw.netting = null; _gw.hold = null;
         { const g = gardenKeyPx(); ux = g[0]; uy = g[1]; }   // (as the picture lies: 94-garden-zz-7cam.js)
         if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt);   // a turning circle, not a snap (94-garden-zz-6move.js)
-        _gw.sneak = keys.has('creep'); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
+        _gw.sneak = keys.has('creep') || gardenCrouched(); running = !_gw.sneak && keys.has('shift'); want = _gw.sneak ? GW_SPEED.sneak : (running ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(); direct = true;   // hold Shift to run, Z to creep
         _gw.glide = { ux, uy };   // (move360) let go and you carry on a hair's step as you slow, the way you were going
       } else if (!pushed && !casting && _gw.hold && _gw.hold.steer) {
         _gw.glide = null;
@@ -1547,6 +1548,7 @@ window.GardenNativeWorld = (function () {
       }
       // (round 2) the gait chosen, for the legs and for friends: slow ground no longer turns a run into a walk. (n-move) A run is a run from its
       // first step: the legs broke into it only once the pace passed a walk, a tenth of a second of walking legs every time Shift went down
+      if (want && gardenCrouched()) { want = Math.min(want, GW_SPEED.sneak); running = false; _gw.sneak = true; }
       if (want) _gw.gait = _gw.sneak ? 'c' : running ? 'r' : 'w';
       if (want && typeof gardenPlayWalk === 'function') want *= gardenPlayWalk();
       // (the winter drop) the ground's own feel (94-garden-zz-8winter-1ice.js gardenGroundFeel): on ice in skates the keys and a held pointer push off
@@ -1629,7 +1631,7 @@ window.GardenNativeWorld = (function () {
         else if (F._raised) { F._raised = false; if (spr) spr.z = null; F.root.target.setDepth(Q.y); sorted = true; }
       }
     }
-    function drawPlayer(time) {
+    function drawPlayer(time, unseen) {
       if (typeof gartPlayerStep === 'function') gartPlayerStep(_gw);
       const pose = typeof _GPL !== 'undefined' && _GPL.pose && Date.now() < _GPL.until ? _GPL.pose : '';
       const appearance = [_gw.moving ? 1 : 0, _gw.face, typeof _GPL === 'undefined' ? 's' : _GPL.dir + (_GPL.yaw == null ? '' : _GPL.yaw), typeof gartMoveMirror === 'function' ? gartMoveMirror() : 1, pose, _gw.fishing && _gw.fishing.state !== 'idle' ? 1 : 0, _gd.rev, gardenMotionOn() ? 1 : 0].join('|');
@@ -1653,7 +1655,7 @@ window.GardenNativeWorld = (function () {
       // A thing you stand behind (the lighthouse's door is at its back, the summer house's on its far side) stays
       // nearly solid and your outline shows through it: at .38 it went to a pale ghost, and a player at its door
       // seemed to stand inside a glass house (art director, round 3)
-      propBehind = 0;
+      propBehind = 0; if (unseen) return;
       // (2.74.2) friends are drawn by the same rules as you: whatever they stand behind (a stall's awning, a house, a crown, a bush) fades on your
       // screen and they are drawn over it, as their own screen draws them (the owner could not see a friend fishing behind the market stall).
       // Hiding behind a tree is the one move that keeps the tree in front. By kind: any friend, any fading thing.
@@ -2105,8 +2107,10 @@ window.GardenNativeWorld = (function () {
         if (editorPaint) { const paint = editorPaint; editorPaint = null; paint(); }
         for (let i = 0; i < steps; i++) { _gw.t = (_gw.t || 0) + dt; move(dt); }
         if (typeof gardenPhysFrame === 'function') { try { gardenPhysFrame(frameDt); _gpxEased(frameDt); } catch (e) { if (!_gpx.said) { _gpx.said = 1; console.error('[phys]', e); } } }   // (loose things: 94-garden-phys-2world.js)
-        drawPlayer(time); updateCamera(frameDt, !_gw.cam.init); drawRoute(); for (const row of dynamic.values()) if (typeof row.update === 'function') row.update(frameDt, row);
-        cullAndCache(); natureTick(time); updatePlayerCanopySilhouette();
+        /* (the 3D world is what you see: this one goes on living, but what is only its picture (which crown fades, what is in view, its ground laid up in pictures, the order things are drawn in) waits until it is looked at again) */
+        const unseen = !!(window.GardenVale3D && GardenVale3D.on());
+        drawPlayer(time, unseen); updateCamera(frameDt, !_gw.cam.init); if (!unseen) drawRoute(); for (const row of dynamic.values()) if (typeof row.update === 'function') row.update(frameDt, row);
+        if (unseen) return; cullAndCache(); natureTick(time); updatePlayerCanopySilhouette();
         const lighting = window.GardenNative && GardenNative.lighting(), environment = lighting && lighting.environment ? lighting.environment() : {};
         for (const row of drawings.values()) if (row.handle.kind && row.handle.update) row.handle.update(time, environment);
         sortObjects();

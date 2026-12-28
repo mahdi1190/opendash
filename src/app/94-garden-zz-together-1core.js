@@ -4,7 +4,7 @@
       happened, with the same dice. A sound both pages make by themselves out of the same event is one sound (_tahOnce). Not told: the menu's own clicks,
       and what both pages play from one shared game or clock already (TAH_OWN).
    2. TALK. Whoever opens a talk (wdTalk) or a street scene's card (usCard, .cv-ask) leads it. The other sees the words over the speaker's head, may come in
-      (E, or by talking to the same person), and then has the same card, the same answers; the first press counts for both and says whose it was.
+      (a click, or by talking to the same person), and then has the same card, the same answers; the first press counts for both and says whose it was.
       own: 1 in wdTalk's o keeps a talk to yourself (your letters, your gnome). dark: 1 marks grown-up words: shown only to somebody who has the Understory on.
       A line that names a task or a person of the dashboard is never told (_tahPrivate).
    3. WHAT IS REMEMBERED: 94-garden-zz-together-2keep.js.
@@ -166,7 +166,7 @@ function _tahFrame() {
   if (box) box.classList.toggle('tah-near', !!first); const room = typeof _grm !== 'undefined' && _grm.on;
   for (const f of _tah.F.values()) {
     if (now - f.at > TAH.stale || !_tahActor(f.w)) { _tahShutIn(f.b, f.w); continue; } const show = !!box && !calm && !(_tah.J && _tah.J.b === f.b) && _tahNear(f) && now - f.at < 60000; if (!show) { if (f.el) f.el.hidden = true; continue; }
-    if (!f.el) { f.el = document.createElement('div'); f.el.className = 'tah-say'; f.el.append(document.createElement('p'), document.createElement('span')); f.el.lastChild.append(document.createElement('kbd'), 'Come into it'); f.el.lastChild.firstChild.textContent = 'E'; } if (f.el.parentNode !== box) box.appendChild(f.el);
+    if (!f.el) { f.el = document.createElement('div'); f.el.className = 'tah-say'; f.el.append(document.createElement('p'), document.createElement('span')); f.el.lastChild.textContent = 'Come into it'; f.el.lastChild.addEventListener('pointerdown', (ev) => ev.stopPropagation()); f.el.lastChild.addEventListener('click', (ev) => { ev.stopPropagation(); _tahJoin(f); }); } if (f.el.parentNode !== box) box.appendChild(f.el);
     if (f.shown !== f.n) { f.shown = f.n; const t = f.v.l; f.el.firstChild.textContent = t.length > 150 ? t.slice(0, 147).replace(/\s+\S*$/, '') + ' …' : t; } f.el.lastChild.hidden = f !== first; let p = null; try { p = V && V.project && !room ? V.project(f.x, f.y, 2.1) : null; } catch (e) { p = null; } const w = box.clientWidth, h = box.clientHeight; if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y)) p = { x: w / 2, y: 130 }; f.el.hidden = !!p.behind; f.el.style.transform = `translate(${Math.round(Math.max(150, Math.min(w - 150, p.x)))}px, ${Math.round(Math.max(110, Math.min(h - 160, p.y)))}px) translate(-50%, -100%)`;
   }
   _tahLoop();

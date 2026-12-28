@@ -180,7 +180,7 @@ function gardenHouseRoomRow(id) {
     get spawn() { const S = _grm.R === R && _grm.S; return (S && S.spawn) || (S && S.shell || HOUSE_SHELL).spawn; },
     get paintKey() { return _hsPaintKey(R); },
     get say() { return _hsSayIn(R); },
-    get how() { return gpVisiting() || (_grm.S && _grm.S.movedIn) ? '' : 'Move things (at the top) to set your room out. The chest keeps your things.'; },
+    get how() { return gpVisiting() || (_grm.S && _grm.S.movedIn) ? '' : 'Press B to move things and bring new ones in. The chest keeps your things.'; },
     sym: _hsSym,
     art() { return _hsSvgRoom(R); },
   };
@@ -232,14 +232,18 @@ const HOUSE_PLAY = {
   act(R, S, id) { const u = String(id).replace(/^p:/, ''), p = S.pieces.find(q => q.u === u); if (!p) return; if (S.move) { if (typeof _hsPickUp === 'function') _hsPickUp(R, S, p); } else _hsUse(R, S, p); },
   tap(R, S, p) {
     if (S.move || S.carry) return typeof _hsMoveTap === 'function' && _hsMoveTap(R, S, p);
+    const t = this.thingAt(R, S, p); if (!t) return false; _hsWalkTo(S, t.stand, t.run); return true;
+  },
+  /** What is at a place in the room, for a click and for the label beside the pointer: { key, words, stand, run }, or null. */
+  thingAt(R, S, p) {
     const hit = _hsHit(S, p.x, p.y);
-    if (hit) { const U = _hsUseOf(hit); if (!U) return false; _hsWalkTo(S, _hsStandAt(hit), () => _hsUse(R, S, hit)); return true; }
+    if (hit) { const w = _hsUseOf(hit), sh = houseShape(gardenDecor(hit.d)); return w ? { key: 'p:' + hit.u, piece: hit.u, words: w + (sh && sh.hp === 'string' ? '' : ' (' + houseLowName(gardenDecor(hit.d)) + ')'), stand: _hsStandAt(hit), run: () => _hsUse(R, S, hit) } : null; }
     const sh = S.shell || HOUSE_SHELL, D = sh.door;
-    if (p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 448) { _hsWalkTo(S, sh.stand, () => _hsBack(R, S)); return true; }
-    const Y = sh.way; if (Y && p.x >= Y.x0 - 8 && p.x <= Y.x1 + 8 && p.y >= Y.y0 - 10 && p.y <= 448) { _hsWalkTo(S, Y.stand, () => _hsOn(R, S)); return true; }
-    const W = sh.window; if (p.x >= W.x0 && p.x <= W.x1 && p.y >= W.y0 && p.y <= W.y1 + (W.kind === 'bay' ? 56 : 0)) { _hsWalkTo(S, { x: (W.x0 + W.x1) / 2, y: 424 }, () => _hsShellUse(R, S, 'window')); return true; }
-    const F = sh.hearth; if (F && sh.fire && p.x >= F.x0 && p.x <= F.x1 && p.y >= sh.fire.y0 - 40 && p.y <= 452) { _hsWalkTo(S, { x: (F.x0 + F.x1) / 2, y: 462 }, () => _hsShellUse(R, S, 'fire')); return true; }
-    return false;
+    if (p.x >= D.x0 - 8 && p.x <= D.x1 + 8 && p.y >= D.y0 - 10 && p.y <= 448) return { key: 'door', door: 1, words: _hsDoorWords(sh), stand: sh.stand, run: () => _hsBack(R, S) };
+    const Y = sh.way; if (Y && p.x >= Y.x0 - 8 && p.x <= Y.x1 + 8 && p.y >= Y.y0 - 10 && p.y <= 448) return { key: 'way', door: 1, words: _hsWayWords(sh), stand: Y.stand, run: () => _hsOn(R, S) };
+    const W = sh.window; if (p.x >= W.x0 && p.x <= W.x1 && p.y >= W.y0 && p.y <= W.y1 + (W.kind === 'bay' ? 56 : 0)) return { key: 'window', words: _hsAtWindow(sh), stand: { x: (W.x0 + W.x1) / 2, y: 424 }, run: () => _hsShellUse(R, S, 'window') };
+    const F = sh.hearth; if (F && sh.fire && p.x >= F.x0 && p.x <= F.x1 && p.y >= sh.fire.y0 - 40 && p.y <= 452) return { key: 'fire', words: _hsAtFire(sh), stand: { x: (F.x0 + F.x1) / 2, y: 462 }, run: () => _hsShellUse(R, S, 'fire') };
+    return null;
   },
   key(R, S, k) {
     if (S.move || S.carry) return typeof _hsMoveKey === 'function' && _hsMoveKey(R, S, k);
@@ -260,7 +264,6 @@ const HOUSE_PLAY = {
     if (S.t - S.lightAt > 60) { S.lightAt = S.t; if (R.paintKey !== S.keyNow) _hsShellSwap(R, S); }
     if (S.swap) _hsShellSwapStep(S);
     if (typeof _hsMoveFrame === 'function') _hsMoveFrame(R, S, dt);
-    if (S.t - S.nearAt > .16) { S.nearAt = S.t; _hsPrompt(R, S); }
     if (S.lampList.length && gardenMotionOn()) for (let i = 0; i < S.lampList.length; i++) { const L = S.lampList[i]; if (L.glow.active) L.glow.setAlpha(L.a * (.86 + Math.sin(S.t * 8.3 + L.ph) * .08 + Math.sin(S.t * 19.7 + L.ph * 2) * .05)); }
     if (S.clocks.size && (S.clockAt == null || S.t - S.clockAt > 5)) { S.clockAt = S.t; _hsClocks(S); }
     if (S.pend.size && typeof _hsGuestPendTick === 'function') _hsGuestPendTick(R, S);
@@ -445,6 +448,7 @@ const HOUSE_USE = Object.freeze({
   lights: () => 'Look at the lights', guestbook: () => gpVisiting() ? 'Sign the guest book' : 'Read the guest book', dye: () => 'Use the dye pot', banner: () => gpVisiting() ? 'Look at their banner' : 'Change your banner',
 });
 function _hsUseOf(p) { const sh = houseShape(gardenDecor(p.d)); const f = sh && (HOUSE_USE[sh.fk] || (typeof gardenP1HouseUseOf === 'function' ? gardenP1HouseUseOf(sh.fk) : null)); return f ? f(p) : ''; }   // (p1pockets: tanks, cabinets, the trophy wall)
+const _hsAtWindow = (sh) => sh.kind === 'parlour' ? 'Sit in the window seat' : sh.kind === 'loft' ? 'Look out over the vale' : 'Look out', _hsAtFire = (sh) => sh.kind === 'parlour' ? 'Sit by the fire' : 'Warm your hands';
 /** The nearest thing to use, from where you stand: a piece by kind, or the door, the window, the fire. */
 function _hsNearest(S) {
   const M = _grm.me; if (!M) return null;
@@ -453,62 +457,14 @@ function _hsNearest(S) {
   const sh = S.shell || HOUSE_SHELL;
   consider(sh.stand.x, sh.stand.y, { shell: 'door', words: _hsDoorWords(sh), x: (sh.door.x0 + sh.door.x1) / 2, y: sh.door.y0 });
   if (sh.way) consider(sh.way.stand.x, sh.way.stand.y, { shell: 'way', words: _hsWayWords(sh), x: (sh.way.x0 + sh.way.x1) / 2, y: Math.max(sh.way.y0, 200) });
-  const W = sh.window; if (M.y < 446) consider(Math.max(W.x0 + 10, Math.min(W.x1 - 10, M.x)), 418, { shell: 'window', words: sh.kind === 'parlour' ? 'Sit in the window seat' : sh.kind === 'loft' ? 'Look out over the vale' : 'Look out', x: (W.x0 + W.x1) / 2, y: W.y0 });
-  const F = sh.fire; if (F) consider(Math.max(F.x0, Math.min(F.x1, M.x)), 456, { shell: 'fire', words: sh.kind === 'parlour' ? 'Sit by the fire' : 'Warm your hands', x: (F.x0 + F.x1) / 2, y: F.y0 - 20 });
+  const W = sh.window; if (M.y < 446) consider(Math.max(W.x0 + 10, Math.min(W.x1 - 10, M.x)), 418, { shell: 'window', words: _hsAtWindow(sh), x: (W.x0 + W.x1) / 2, y: W.y0 });
+  const F = sh.fire; if (F) consider(Math.max(F.x0, Math.min(F.x1, M.x)), 456, { shell: 'fire', words: _hsAtFire(sh), x: (F.x0 + F.x1) / 2, y: F.y0 - 20 });
   for (const p of S.pieces) {
     const w = _hsUseOf(p); if (!w) continue;
     const sh = houseShape(gardenDecor(p.d)), str = sh.hp === 'string', fy = sh.hp === 'wall' || str ? 420 : p.y, fx = str ? Math.max(p.x, Math.min(p.x + houseSpan(p.v), M.x)) : sh.hp === 'wall' ? p.x : Math.max(p.x - sh.w / 2, Math.min(p.x + sh.w / 2, M.x));
     consider(fx, fy, { p, words: w + (str ? '' : ' (' + houseLowName(gardenDecor(p.d)) + ')'), x: str ? fx : p.x, y: str ? p.y - 14 : p.y - (p.z || 0) - sh.h });
   }
   return best;
-}
-/** The prompt over the thing nearest you: "E  Light it (brass candlestick)". Drawn in the room (a Phaser text), moved only when it changes. */
-function _hsPrompt(R, S) {
-  const s = _hsNative(); if (!s) return;
-  const n = S.move || S.carry ? (typeof _hsMovePromptRow === 'function' ? _hsMovePromptRow(R, S) : null) : _hsNearest(S);
-  if (!S.prompt || !S.prompt.c.active) {
-    const scene = s.context.scene, c = scene.add.container(0, 0).setDepth(9600), bg = scene.add.graphics(), kb = scene.add.graphics();
-    const t = scene.add.text(0, 0, '', { fontFamily: 'Inter, sans-serif', fontSize: '15px', color: '#fff2d8', resolution: 2 }).setOrigin(0, .5), e = scene.add.text(0, 0, 'E', { fontFamily: 'Inter, sans-serif', fontSize: '13px', fontStyle: 'bold', color: '#2a1a10', resolution: 2 }).setOrigin(.5, .5);
-    c.add([bg, kb, e, t]); s.root.add(c); S.prompt = { c, bg, kb, t, e, words: null, w: 0 }; S.promptKey = null;
-  }
-  const P = S.prompt;
-  if (!n) { if (S.promptKey !== '') { S.promptKey = ''; P.c.setVisible(false); } return; }
-  const h = 28;
-  if (P.words !== n.words) {   // (the words and the box drawn again only when the words change)
-    P.words = n.words; P.t.setText(n.words); const w = P.w = P.t.width + 46;
-    P.bg.clear().fillStyle(0x18120c, .9).fillRoundedRect(-w / 2, -h / 2, w, h, 9).lineStyle(1, 0xffdca0, .45).strokeRoundedRect(-w / 2, -h / 2, w, h, 9);
-    P.kb.clear().fillStyle(0xffe6b0, 1).fillRoundedRect(-w / 2 + 7, -9, 20, 18, 4); P.e.setPosition(-w / 2 + 17, 0); P.t.setPosition(-w / 2 + 34, 0);
-  }
-  const w = P.w; let x = Math.max(w / 2 + 8, Math.min(960 - w / 2 - 8, n.x));
-  let y = Math.max(24, n.y - 22);
-  // (clear of the way-out badge over the door and of your own name over your head: standing at the loft's hatch or beside a bed,
-  // the prompt covered them. It goes up above whichever it would cover.) Polish: and of a picture on the wall and anyone else's
-  // name, by the one placer for everything floating (94-garden-polish-0float.js): over it, beside it, or under it.
-  const avoid = _hsPromptAvoid(s, S, n);
-  if (typeof gardenFloatPlace === 'function') { const Q = gardenFloatPlace(x - w / 2, y - h / 2, w, h, avoid, { x0: 8, y0: 4, x1: 952, y1: 596 }, null); x = Q.x0 + w / 2; y = Q.y0 + h / 2; }
-  else for (let k = 0; k <= avoid.length; k++) {
-    let b = null; for (const q of avoid) if (x - w / 2 < q.x1 && x + w / 2 > q.x0 && y - h / 2 < q.y1 && y + h / 2 > q.y0) { b = q; break; }
-    if (!b) break;
-    y = Math.max(h / 2 + 4, b.y0 - 4 - h / 2);
-  }
-  const key = n.words + '|' + Math.round(x) + '|' + Math.round(y);
-  if (key === S.promptKey) return; S.promptKey = key;
-  P.c.setVisible(true).setPosition(x, y);
-}
-/** What the prompt keeps clear of (room px boxes): the way-out badge (_grmOutMark, moved over this room's door in begin), your name,
- *  anyone else's name, and what hangs on the walls (but n's own piece: its prompt is over it). */
-function _hsPromptAvoid(s, S, n) {
-  const A = S.promptAvoid || (S.promptAvoid = { badge: { x0: 0, x1: 0, y0: 0, y1: 0 }, name: { x0: 0, x1: 0, y0: 0, y1: 0 }, list: [] });   // (kept: nothing new each time)
-  A.list.length = 0;
-  const r = s.doorMark && s.doorMark.root, D = GRM.door;
-  if (r && r.visible !== false) { const cx = (D.x0 + D.x1) / 2 + r.x, cy = D.y0 - 56 + r.y, B = A.badge; B.x0 = cx - 23; B.x1 = cx + 23; B.y0 = cy - 23; B.y1 = cy + 23; A.list.push(B); }   // (the badge: r 19 and its ring, at the door's middle, 56 over its top)
-  const M = _grm.me;
-  if (M) { const top = M.y - 112 * GARDEN_ACTOR_SCALE - 4, B = A.name; B.x0 = M.x - 24; B.x1 = M.x + 24; B.y0 = top - 19; B.y1 = top + 2; A.list.push(B); }   // ("You": its foot 112 x the figures' scale over the feet, as 94-garden-native-rooms.js draws it)
-  // (polish) anyone else's name over their head, the same way, as wide as the name
-  for (const Q of _grm.m.values()) { if (!Q || !Number.isFinite(Q.x) || !Number.isFinite(Q.y)) continue; const top = Q.y - 112 * GARDEN_ACTOR_SCALE - 4, hw = 8 + String(Q.n || '').length * 3.9; A.list.push({ x0: Q.x - hw, x1: Q.x + hw, y0: top - 19, y1: top + 2 }); }
-  // and every picture, shelf, clock or string of lights on this room's walls but the one the prompt is for
-  for (const p of S.pieces || []) { if (n && n.p === p) continue; const def = gardenDecor(p.d), sh = houseShape(def); if (!sh || (sh.hp !== 'wall' && sh.hp !== 'string')) continue; const b = houseBox(p, def); if (b) A.list.push({ x0: b.x0 - 3, x1: b.x1 + 3, y0: b.y0 - 3, y1: b.y1 + 3 }); }
-  return A.list;
 }
 /** Using a piece, by its kind. */
 function _hsUse(R, S, p) {
@@ -676,7 +632,7 @@ function _hsEnd(R, S) {
   if (typeof _hsStringsEnd === 'function') _hsStringsEnd(S);
   _hst.onReady = null; clearTimeout(S.syncT);
   if (S.swap) { try { S.swap.old.destroy(); } catch (e) { /* gone with the room */ } S.swap = null; }
-  S.imgs = new Map(); S.lamps = new Map(); S.clocks = new Map(); S.prompt = null; S.hands = null;
+  S.imgs = new Map(); S.lamps = new Map(); S.clocks = new Map(); S.hands = null;
   if (S.dirty && _hs.swapping) _hs.dirty = true;   // (on to another room of the house: the garden outside is drawn once, when you go out)
   else if (S.dirty || _hs.dirty) { _hs.dirty = false; try { gardenRepaintSoon(); gardenTickSoon(); } catch (e) { /* drawn at the next change */ } }
 }

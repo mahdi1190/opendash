@@ -1,0 +1,11 @@
+/* The label beside the pointer and the small list of a right click (94-garden-zz-7touch.js). */
+.gt-tip { position: absolute; left: 0; top: 0; z-index: 60; padding: 4px 10px; border-radius: var(--gx-r-s); background: var(--gx-panel); color: var(--gx-ink); font: 600 13px/1.35 system-ui, sans-serif; white-space: nowrap; pointer-events: none; box-shadow: var(--gx-shadow); animation: gt-in .12s var(--gx-ease); }
+.gt-tip[hidden] { display: none; }
+@keyframes gt-in { from { opacity: 0; } }
+.gt-menu { position: absolute; z-index: 45; display: flex; flex-direction: column; min-width: 168px; max-width: 280px; padding: 5px; border: 1px solid var(--gx-line); border-radius: var(--gx-r); background: var(--gx-panel); color: var(--gx-ink); box-shadow: var(--gx-shadow); animation: gt-in .12s var(--gx-ease); }
+.gt-menu button { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 12px 6px 9px; border: 0; border-radius: var(--gx-r-s); background: none; color: inherit; font: 550 14px/1.3 system-ui, sans-serif; text-align: left; cursor: pointer; }
+.gt-menu button svg { flex: none; width: 17px; height: 17px; opacity: .75; }
+.gt-menu button:hover, .gt-menu button:focus-visible { background: var(--gx-panel-3); outline: none; }
+.gvg-counting .gt-tip, .vsc-on .gt-tip, .v3-moment .gt-tip, .has-sky > .gt-tip, .gt-quick-on .gt-tip, .fo-on .gt-tip { visibility: hidden; }
+@media (pointer: coarse) { .gt-menu button { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .gt-tip, .gt-menu { animation: none; } }

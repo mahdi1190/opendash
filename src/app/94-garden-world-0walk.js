@@ -1,13 +1,13 @@
 /* ============================================================
    GARDEN, the world you walk in (2.22). User request, 30 Oct 2026: "I want the player to always be in the garden ... you can
    move the player around with click" and "the controls are shit". You are IN the garden: your profile's figure (the one the scenes
-   use) stands on the grass, walks where you click, and your pet follows. The camera follows you (or shows the whole garden).
+   use) stands on the grass, walks with W A S D, and your pet follows. The camera follows you (or shows the whole garden).
 
      gardenWorldPainted(m)         after every paint of the stage: put the player, the pet and the camera back (the page calls it)
      gardenWorldStart(root) / gardenWorldStop()     the loop (one requestAnimationFrame, paused with the tab)
-     gardenWorldClick(it, cell, ev, m)   a click on the stage: true when the world took it. You just click what you want: a building or a board
-                                       (you walk to its door and it opens), a bug (you creep up and net it), the water (you cast), the ground (you walk there)
-     gardenWorldKey(ev, down)      WASD and the arrows walk, Space / E do the thing in front of you, + - Fit the camera
+     gardenWorldPick(it, cell, ev, m)    what is under the pointer; what a click does with it: 94-garden-zz-7touch.js
+     gardenWorldClick(it, cell, ev, m)   a tap of a finger on the ground: you walk there (the mouse walks nobody)
+     gardenWorldKey(ev, down)      WASD and the arrows walk, Enter does the nearest thing, + - Fit the camera
      gardenWalkToPoint(pt, then)   walk to a point (free movement: a straight line round whatever is in the way, not cell to cell), then `then`
      gardenWalkable(x, y)          can you stand here?
      gardenWorldFace(cell)         turn to face a cell (the tools use this: you look at what you water)
@@ -831,7 +831,7 @@ function gardenReachableFromArrival(x, y) {
   }
   return !!_gw.reachA[y * C + x];
 }
-function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(4)) _gw.reachT = setTimeout(_gwReachStep, 0); }
+function _gwReachStep() { _gw.reachT = 0; if (_gw.on && !gardenReachReady(1.5)) _gw.reachT = setTimeout(_gwReachStep, 14); }   // (the answer of a moment ago serves meanwhile, so it takes its time: 4 ms at every turn of the page was a sixth of each picture)
 /** Work for ms milliseconds on what can be reached from the gate. true: it is known. */
 function gardenReachReady(ms) {
   const grid = _gwGrid(gardenHere()); if (_gw.reachA && _gw.reachAGrid === grid) return true;
@@ -872,7 +872,8 @@ const GW_ARRIVE = 24;                                 // (n-move) the slowest pa
 const GW_ACC = 1100;                                  // pixels a second, a second: how quickly you get going and stop
 const GW_CLEAR = 0.07;                                // planning keeps this much (cells) of room round corners, so a route never scrapes one
 /** Can the feet be here? Only the cells the oval touches count, so you can stand tight against a bench and slip past a plant. `m` fattens the feet (route planning). */
-function _gwFree(x, y, m) {
+function _gwFree(x, y, m) { return Math.abs(x - _gw.px) < 6 && Math.abs(y - _gw.py) < 7 && typeof gardenFeetOn === 'function' && gardenFeetOn() ? gardenFeetFree(x, y, m) : _gwFree0(x, y, m); }   // (near you: by the models themselves, 94-garden-world-6feet.js)
+function _gwFree0(x, y, m) {
   const fx = GW_FOOT.x + (m || 0), fy = GW_FOOT.y + (m || 0);
   return _gwFootCells(x, y, fx, fy)
     && !_gwSolidHit(x, y, fx, fy) && gardenWonderWalkFine(x, y, fy, m) && !(_gw.folkSolid && gardenFolkBlocks(x, y)) && !(typeof gardenBeastBlocks === 'function' && gardenBeastBlocks(x, y));   // (one of the folk in the way, 94-garden-wonder-0vale-folk.js)   // (over the lake: the island's shape and the line of stones, not whole cells)
@@ -888,6 +889,7 @@ function _gwLos(a, b, m) {
  * (slide along the wall), else step sideways a few pixels round the corner that caught the feet. Returns whether they moved.
  */
 function _gwMoveBy(dx, dy) {
+  if (typeof gardenFeetMove === 'function') { const r = gardenFeetMove(dx, dy); if (r != null) return r; }   // (out of doors: along the models themselves, 94-garden-world-6feet.js)
   // a slow frame's long step: a few short ones when something stands on the way, so nobody is ever on the far side of a wall because the computer was busy
   const far = Math.hypot(dx, dy * .8); if (far > .15 && !_gwLos({ x: _gw.px, y: _gw.py }, { x: _gw.px + dx, y: _gw.py + dy })) { const n = Math.ceil(far / .12); let on = false; for (let i = 0; i < n && _gwStepBy(dx / n, dy / n); i++) on = true; return on; }
   return _gwStepBy(dx, dy);
@@ -1186,7 +1188,8 @@ function gardenWorldSlide(x, y, dx, dy, r, out) {
 /** The feet are inside something (a plant grew where you stood, a decoration was put down): glide out to the nearest open ground. */
 function _gwPushOut(dt) {
   if (typeof gartActSeatHeld === 'function' && gartActSeatHeld()) return false;   // sat on a bench: the hips are over its footing on purpose (getting up glides you out)
-  if (_gwFree(_gw.px, _gw.py)) {
+  const real = typeof gardenFeetOn === 'function' && gardenFeetOn() ? gardenFeetOut(dt) : null; if (real) return true;
+  if (real === false || _gwFree(_gw.px, _gw.py)) {
     if (_gw.replan) { _gw.replan = false; _gw.repaths = 0; if (!_gwRepath()) { _gw.path = []; _gw.then = null; } }
     return false;
   }
@@ -1805,7 +1808,7 @@ function _gwFrame(ts, rendererTick) {
   else if (byKeys) {
     if (casting) _gwFishCancel('You reeled in to walk.');
     _gw.netting = null; _gw.path = []; _gw.then = null; _gw.replan = false;
-    sneak = k.has('shift');
+    sneak = k.has('shift') || gardenCrouched();
     const len = Math.hypot(mvx * W.cellW, mvy * W.cellH); ux = mvx * W.cellW / len; uy = mvy * W.cellH / len;
     want = sneak ? GW_SPEED.sneak : GW_SPEED.walk * _gwWalkBonus();
   } else if (_gw.path.length && !casting) {
@@ -2159,63 +2162,21 @@ function gardenWalkAct(stand, fn, o) {
   if (Math.hypot((stand.x - _gw.px) * W.cellW, (stand.y - _gw.py) * W.cellH) < near) { _gw.path = []; _gwRouteShow(false); if (o && o.face) gardenWorldFace(o.face); fn(); return true; }
   return gardenWalkToPoint(stand, () => { if (o && o.face) gardenWorldFace(o.face); fn(); }, { radius: (o && o.radius) || 3 });
 }
-/**
- * A click on the stage (from _gdpClick, every mode but Decorate). Returns true when the world handled it.
- * Everything is done by walking up to it: you click what you want and the figure goes and does it (2.23). With nothing special in your hand a
- * ripe plant is picked, a thirsty one watered, a wild one trimmed, a happy one offers its bubble, and an empty spot in a bed offers the seeds that would grow there.
- * it: the item under the pointer ({uid, kind}) or null; cell: the cell or null; ev: the pointer event (its exact point is used).
- */
+/** A tap on the ground (from _gdpClick; a finger only, for the mouse walks nobody): the nearest place you can stand to it. With a line out it reels. */
 function gardenWorldClick(it, cell, ev, m) {
   if (!_gw.on || (!cell && !_gwPointAt(ev))) return false;
-  const tool = _gdpTool(), at = ev && ev.clientX != null ? { x: ev.clientX, y: ev.clientY } : null;
-  if (typeof _gwFishBusy === 'function' && _gwFishBusy()) { return typeof _gwFishClick === 'function' ? _gwFishClick(cell, ev) : true; }   // a line is out: a click reels
-  // wherever you click next, you stop creeping after a bug (the chase used to win over your clicks until the bug got away)
+  if (typeof _gwFishBusy === 'function' && _gwFishBusy()) return typeof _gwFishClick === 'function' ? _gwFishClick(cell, ev) : true;
   if (_gw.netting && _gw.netting.state === 'chase') _gw.netting = null;
-  const k = gardenWorldPick(it, cell, ev, m);
-  if (k.kind === 'decor' && tool === 'hand' && typeof gardenBackStep === 'function' && gardenBackStep(k.decor, m || gardenHere())) return true;
-  // 1. a building, a board or a box: walk to its door and go in.
-  // Picking already distinguishes its painted shape from transparent lawn;
-  // use that same answer for hover, press and click, including a roof click.
-  if (k.kind === 'prop' && typeof gartActForProp === 'function' && gartActForProp(k.prop)) return true;   // a bench, a pump, a bell: do it
-  if (k.kind === 'prop') { _gwGoToProp(k.prop); return true; }
-  if (k.kind === 'seed') return false;   // planting is its own click
-  // 2. a bug: creep up on it
-  if (k.kind === 'bug') { _gwNetChase(k.bug); return true; }
-  if (k.kind === 'sprite') {
-    const S = k.sprite;
-    if (typeof S.onAim === 'function') S.onAim(S);   // you are coming over to it: it waits for you
-    if (typeof S.onClick === 'function') { if (!gardenWalkAct({ x: S.x, y: S.y + 0.6 }, () => S.onClick(S), { radius: 2.5, near: 70 })) gameDeny(null, { at, say: 'You cannot get to it.' }); }
-    return true;
-  }
-  // 3. the water: cast
-  if (k.kind === 'water' && typeof gardenFishClickPt === 'function') return gardenFishClickPt(k.pt, m);
-  // 4. a plant or a decoration: walk up, then do it
-  if (k.kind === 'plant' || k.kind === 'decor') {
-    const plant = k.plant, decor = k.decor;
-    const stand = plant ? { x: plant.x + plant.fp / 2, y: plant.y + plant.fp + 0.4 } : { x: decor.x + (decor.def.w || 1) / 2, y: decor.y + (decor.def.h || 1) + 0.4 };
-    const uid = plant ? plant.uid : decor.uid;
-    if (m.visit && plant && gardenVisitCursor(plant, tool) === 'no') { gardenVisitClickNo(plant, tool); return true; }   // your level does not reach it: you are told now, and do not walk over for nothing
-    if (!gardenWalkAct(stand, () => _gdpActOn(uid), { face: k.cell, near: plant ? 62 + plant.fp * 20 : 70 })) gameDeny(_ghNodeOf(uid), { at, say: 'You cannot get to it.' });
-    return true;
-  }
-  // 5. land that is not yours
-  if (k.kind === 'land') { gardenLandClick(k.land, ev); return true; }
-  // 6. an empty spot in a bed, with your hand free: walk over and it offers planting right there
-  if (k.kind === 'spot') {
-    const c = k.cell;
-    if (!gardenWalkAct({ x: c.x + 0.5, y: c.y + 1.3 }, () => gardenSpotBubble(c, gardenHere()), { radius: 2.5, face: c, near: 70 })) gameDeny(null, { at, say: 'You cannot get there.' });
-    return true;
-  }
-  // 7. the ground (or the sky, or the far side of the water): walk to the nearest place you can stand to where you clicked
-  if (!gardenWalkToPoint(k.pt, null, { radius: 8 })) gameDeny(null, { at, say: 'You cannot get there.' });
+  const k = gardenWorldPick(it, cell, ev, m); if (k.kind === 'seed') return false;   // planting is its own click
+  const pt = k.pt || _gwPointAt(ev); if (pt && !gardenWalkToPoint(pt, null, { radius: 8 })) gameDeny(null, { at: ev && ev.clientX != null ? { x: ev.clientX, y: ev.clientY } : null, say: 'You cannot get there.' });
   return true;
 }
 
-/* ---------- press and hold: keep walking to the pointer ---------- */
+/* ---------- a finger held on the ground: keep walking to it ---------- */
 /**
- * Pressing on bare ground starts you walking there (round whatever is in the way, like any click). Hold the button on and, after a moment
- * or as soon as you drag, you steer straight at the pointer and keep going for as long as it is down (the camera follows you, so the same
- * spot on the screen is always a little further on). Letting go while steering stops you; letting go of a quick click does not.
+ * A finger on bare ground starts you walking there (round whatever is in the way). Hold it and, after a moment or as soon as it slides,
+ * you steer straight at it and keep going for as long as it is down (the camera follows you, so the same spot on the screen is always a
+ * little further on). Lifting it while steering stops you; a quick tap does not.
  */
 function gardenHoldStart(ev) {
   if (!_gw.on || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
@@ -2241,9 +2202,9 @@ const _GW_KEYMAP = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', Arro
 /** A key on the stage. Returns true when it was a world key (the page then does nothing else with it). */
 function gardenWorldKey(ev, down, arrowsOnly) {
   if (!_gw.on) return false;
-  if (ev.ctrlKey || ev.metaKey || ev.altKey) return false;
+  if ((ev.ctrlKey || ev.metaKey || ev.altKey) && !gardenCtrlPass(ev)) return false;   // (Ctrl held: still walking)
   if (typeof gardenLensOn === 'function' && (gardenLensOn() || down && !ev.repeat && (ev.key === 'p' || ev.key === 'P') && !gardenWorldCovered() && gardenLensOpen())) { ev.preventDefault(); return true; }   // P: photo mode (94-garden-zz-7lens.js)
-  if (gardenReachKey(ev, !!down)) return true;   // hold E: the ring of everything you can do here (94-garden-zz-7reach.js)
+  if (gardenReachKey(ev, !!down)) return true;   // milking, the spade, field work (94-garden-zz-7reach.js)
   const dir = _GW_KEYMAP[ev.key] && (!arrowsOnly || ev.key.startsWith('Arrow')) ? _GW_KEYMAP[ev.key] : null;
   if (dir) {
     if (down && ev.key === 'W' && !_gw.keys.size) return false;   // Shift+W standing still is "water everything"; while walking it runs north (round 3: Shift runs)
@@ -2267,19 +2228,18 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (k === '+' || k === '=') { gardenCamSet(null, -1); ev.preventDefault(); return true; }
   if (k === '-' || k === '_') { gardenCamSet(null, 1); ev.preventDefault(); return true; }
   if (k === 'f' || k === 'F') { gardenCamSet(gardenCamMode() === 'fit' ? 'follow' : 'fit'); ev.preventDefault(); return true; }
-  if ((k === 'c' || k === 'C') && ev.shiftKey) { if (typeof gardenCollideToggle === 'function') gardenCollideToggle(); ev.preventDefault(); return true; }   // what blocks walking (94-garden-world-7collide.js)
-  if (k === 'c' || k === 'C') { gardenCamSet('follow'); ev.preventDefault(); return true; }
+  if (ev.code === 'Backquote' || k === '`') { if (typeof gardenCollideToggle === 'function') gardenCollideToggle(); ev.preventDefault(); return true; }   // what blocks walking (94-garden-world-7collide.js)
+  if (k === 'Home') { gardenCamSet('follow'); ev.preventDefault(); return true; }   // (C is crouch: 94-garden-zz-7crouch.js)
   if (typeof gardenB2Key === 'function' && gardenB2Key(ev, k)) { ev.preventDefault(); return true; }   // (build2) T next tool, I your pockets, X put back what you hold
   if (k === 'q' || k === 'Q') { if (typeof gartEmoteWheel === 'function') gartEmoteWheel(); ev.preventDefault(); return true; }
   if ((k === 'j' || k === 'J') && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { if (typeof gardenJournalOpen === 'function') gardenJournalOpen(); ev.preventDefault(); return true; }   // the Field Journal
   if (arrowsOnly) return false;
-  if ((k === 'e' || k === 'E') && typeof _wd !== 'undefined' && _wd.talk && _wd.talk.next) { if (!ev.repeat && performance.now() - (_wd.talk.at || 0) > 250) _wd.talk.next(); ev.preventDefault(); return true; }   // (round 2, folk) E moves a talk on
-  // (a panel open over the world: E does nothing behind it; Space and Enter are the focused button's own)
-  if ((k === ' ' || k === 'e' || k === 'E') && typeof gardenWorldCovered === 'function' && gardenWorldCovered()) { if (gardenCardOpen()) return false; if (k !== ' ') ev.preventDefault(); return true; }
-  if (k === ' ' || k === 'e' || k === 'E') { if (ev.repeat) { ev.preventDefault(); return true; } gardenWorldInteract(); ev.preventDefault(); return true; }
+  if (k === 'Tab' && gardenTouchTab(ev.shiftKey)) { ev.preventDefault(); return true; }   // from one thing in reach to the next (94-garden-zz-7touch.js)
+  if (k === ' ') { if (typeof gardenWorldCovered === 'function' && gardenWorldCovered()) return true; if (!ev.repeat && typeof _gwFishBusy === 'function' && _gwFishBusy()) gardenWorldInteract(); ev.preventDefault(); return true; }   // Space strikes and reels; with no line out it is only ever a jump
+  if (k === 'e') { if (!ev.repeat) gardenWorldInteract(); ev.preventDefault(); return true; }   // (the "use" signal, from Enter or a button held in a game: 94-garden-0use.js; the key itself never gets here)
   return false;
 }
-/** Space / E: do the sensible thing right here: a bite, a door beside you, a bug in reach, a ripe plant, water in front of you. */
+/** Enter: do the sensible thing right here: a bite, the nearest thing, a bug in reach, a ripe plant, water in front of you. */
 function gardenWorldInteract() {
   if (typeof gardenWorldCovered === 'function' && gardenWorldCovered()) return;   // (a panel over the world: nothing behind it is done)
   if (typeof _gwFishBusy === 'function' && _gwFishBusy()) { if (typeof _gwFishPress === 'function') _gwFishPress(); return; }
@@ -2287,14 +2247,6 @@ function gardenWorldInteract() {
   if (typeof gartActInteract === 'function' && gartActInteract()) return;   // the prompt's action: sit, climb, ring... (94-garden-zz-7act-1core.js)
   const m = gardenHere(), W = GARDEN_WORLD;
   const px = Math.floor(_gw.px), py = Math.floor(_gw.py);
-  for (const p of gardenPropsNow()) if (p.act && !(p.act === 'angler' && typeof gardenFolkLive === 'function' && gardenFolkLive())) { const door = _gwPropApproachPoint(p, false); if (door && Math.abs(door.x - .5 - px) <= 1 && Math.abs(door.y - .5 - py) <= 1) { _gwOpenProp(p); return; } }
-  // a way in to a side place beside you (the boat loft's doorway, the hothouse, the den's doors): E went past them to
-  // fishing off the quay, or to nothing at all (hunter, round 3). The way in stands where its sight paints its door.
-  if (typeof GRM_ROOMS !== 'undefined' && typeof _grd !== 'undefined' && typeof gardenRoomGo === 'function') {
-    let best = null, bd = 1.3;
-    for (const R of GRM_ROOMS) { const S = _grd.list.get(R.id); if (!S || !Number.isFinite(S.x) || !Number.isFinite(S.y)) continue; const d = Math.hypot(S.x - _gw.px, (S.y - _gw.py) * 1.3); if (d < bd) { bd = d; best = R; } }
-    if (best) { gardenRoomGo(best); return; }
-  }
   if (_gh.bubble) { const b = _gh.bubble.el.querySelector('.gd-bub-btn'); if (b) b.click(); return; }
   if (typeof gardenTravellerInteract === 'function' && gardenTravellerInteract()) return;
   if (_gw.bugs && _gw.bugs.size && typeof gardenNetSwing === 'function') { for (const b of _gw.bugs.values()) if (Math.hypot(b.x - _gw.px, (b.y - _gw.py) * 1.4) < gardenNet().st.reach * 1.35) { gardenNetSwing(null); return; } }
@@ -2365,7 +2317,7 @@ function gardenWorldAdd(sprite) {
   };
   S.perch = (obj) => { S.x = obj.top.x; S.y = obj.top.y; S.lift = obj.top.lift; S.z = obj.z + 0.01; S.on = obj; };
   S.unperch = () => { S.lift = 0; S.z = null; S.on = null; };
-  S.remove = () => { if (typeof _gdpSpriteHintChanged === 'function') _gdpSpriteHintChanged(S, true); _gwSprites.delete(S); if (S.node && S.node.remove) S.node.remove(); S.node = null; };
+  S.remove = () => { _gwSprites.delete(S); if (S.node && S.node.remove) S.node.remove(); S.node = null; };
   _gwSprites.add(S);
   void W;
   _gwEnsureLoop();
@@ -2394,7 +2346,6 @@ function _gwSpritesFrame(dt) {
     if (typeof S.update === 'function') { try { S.update(dt, S); } catch (e) { console.error('[garden sprite]', e); S.remove(); continue; } }
     if (!S.node) continue;
     const culled = gardenCull(S, S.node, S.x, S.y);
-    if (typeof _gdp !== 'undefined' && _gdp.hoverSprite === S) _gdpSpriteHintChanged(S, false);
     if (culled && S.node.parentNode) continue;   // out of the view: it goes on living (update above), and nothing is drawn or moved on the page
     const tf = `translate(${(S.x * W.cellW).toFixed(1)} ${(W.sky + S.y * W.cellH - S.lift).toFixed(1)})`;
     if (S.tf !== tf) { S.tf = tf; S.quiet = 0; S.node.setAttribute('transform', tf); } else S.quiet = (S.quiet || 0) + dt;
