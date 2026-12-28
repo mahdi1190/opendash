@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), read = (d) => readdirSync(join(root, d)).filter(f => f.endsWith('.js')).sort().map(f => [f, readFileSync(join(root, d, f), 'utf8')]);
 const esc = (s) => s.replace(/[$]/g, '\\$&'), strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, ' ')).replace(/(^|[;{}\s])\/\/[^\n]*/g, '$1');
 /* Read one by one and right: they wrap the earlier one through another name, or the earlier meaning is used only while the files are being read (V.mark, V.pose: landmarks and poses are told before 76-verbs.js). */
-const KNOWN = new Set('pose mark setLight footing top standFor storyRooms storyRoom storyRoomsOff storyRoomIn actorBoxes nudge thing pocket toBag aim draw tick'.split(' '));
+const KNOWN = new Set('pose mark setLight footing top standFor storyRooms storyRoom storyRoomsOff storyRoomIn actorBoxes nudge thing pocket toBag aim draw tick syncWorld'.split(' '));
 let bad = 0; const say = (what, name, L) => { bad++; console.log(`${what} ${name}: ${L.join(', ')}`); };
 {
   const at = new Map(); for (const [f, raw] of read('src/vale3d')) { const s = strip(raw), here = new Set(); for (const m of s.matchAll(/(^|[^\w$.])V\.([A-Za-z_$][\w$]*)\s*=\s*(?![=>])(?=(?:async\s*)?(?:function|\(|[A-Za-z_$][\w$]*\s*=>|\{))/g)) here.add(m[2]); for (const n of here) (at.get(n) || at.set(n, []).get(n)).push([f, s]); }
