@@ -17,9 +17,14 @@ const inSun = THREE.Frustum.prototype.intersectsObject, _b = new THREE.Sphere();
 function casts(o) {
   if (!inSun.call(this, o)) return false; if (!drawing || !V.rest) return true; if (o.boundingSphere !== undefined) { if (o.boundingSphere === null) o.computeBoundingSphere(); _b.copy(o.boundingSphere); } else _b.copy(o.geometry.boundingSphere); return swept(_b.applyMatrix4(o.matrixWorld));
 }
+/** Down a body for the picture alone: what is hidden on it (another coat, a tool put away) is passed by, and hears that it moved when it is shown again. */
+function shown(n, force) {
+  if (n.matrixAutoUpdate) n.updateMatrix(); if (n.matrixWorldNeedsUpdate || force || n._late === true) { if (n.parent) n.matrixWorld.multiplyMatrices(n.parent.matrixWorld, n.matrix); else n.matrixWorld.copy(n.matrix); n.matrixWorldNeedsUpdate = false; if (n._late === true) n._late = false; force = true; }
+  const L = n.children; for (let i = 0; i < L.length; i++) { const c = L[i]; if (c.visible === false && c.isJoint !== true) { if (force) c._late = true; } else if (c.updateMatrixWorld === O.updateMatrixWorld) shown(c, force); else c.updateMatrixWorld(force); }
+}
 /** Its own place only: what hangs below waits until it is wanted. */
 function lazily(force) {
-  const a = this.actor; if (!a._out || force === true) { O.updateMatrixWorld.call(this, force === true || a._stale === true); a._stale = false; return; }
+  const a = this.actor; if (drawing && V.rest && !a._out && force !== true) { const f = a._stale === true; a._stale = false; shown(this, f); return; } if (!a._out || force === true) { O.updateMatrixWorld.call(this, force === true || a._stale === true); a._stale = false; return; }
   if (this.matrixAutoUpdate) this.updateMatrix(); if (this.matrixWorldNeedsUpdate) { if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld.copy(this.matrix); this.matrixWorldNeedsUpdate = false; a._stale = true; }
 }
 const REACH = 3.2, _q = new THREE.Box3();
