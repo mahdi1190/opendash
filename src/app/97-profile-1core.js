@@ -52,11 +52,11 @@ const PF_STATUS_PRESETS = Object.freeze([['🎯', 'Focusing'], ['💻', 'Working
   ['✈️', 'Travelling'], ['🌴', 'On holiday'], ['🤒', 'Off sick'], ['😴', 'Away']]);
 
 function _pfState() {
-  if (typeof state === 'undefined' || !state) return { status: {}, avatar: profileAvatarDefault(), share: {}, collected: {} };
+  if (typeof state === 'undefined' || !state) return { status: {}, avatar: profileAvatarFresh(0), share: {}, collected: {} };
   if (!state.profile || typeof state.profile !== 'object' || Array.isArray(state.profile)) state.profile = { v: 1 };
   const p = state.profile;
   for (const k of ['status', 'share', 'collected']) if (!p[k] || typeof p[k] !== 'object' || Array.isArray(p[k])) p[k] = {};
-  if (!p.avatar || typeof p.avatar !== 'object' || Array.isArray(p.avatar)) p.avatar = profileAvatarDefault();
+  if (!p.avatar || typeof p.avatar !== 'object' || Array.isArray(p.avatar)) p.avatar = profileAvatarFresh();
   if (p.look != null && (typeof p.look !== 'object' || Array.isArray(p.look))) p.look = {};
   if (!p.v) p.v = 1;
   return p;
