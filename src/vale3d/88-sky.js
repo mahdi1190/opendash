@@ -90,7 +90,7 @@ function bakeSoon(rt, m, go) {
   const r = S.r, was = r.getRenderTarget(), tm = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); r.compile(Q.sc, Q.cam); r.setRenderTarget(was); r.toneMapping = tm;
 }
 /** Paint what can be painted now (one thing, or all that is ready). True when nothing is left: by day the stars and the moon may come later. */
-V.skyIn = (all) => { while (JOBS.length) { const j = JOBS[0], p = S.r.properties.get(j.m).currentProgram; if (p && !p.isReady() && performance.now() - j.t < 15000) break; JOBS.shift(); j.go(); if (!all) break; } return G.ready && (!JOBS.length || U.uNight.value < .2); };
+V.skyIn = (all) => { while (JOBS.length) { const j = JOBS[0], p = S.r.properties.get(j.m).currentProgram; if (p && performance.now() - j.t < 15000 && (!p.isReady() || !p.met && V.cardFree && !V.cardFree())) break; JOBS.shift(); j.go(); if (!all) break; } return G.ready && (!JOBS.length || U.uNight.value < .2); };
 const paint = (f, u) => new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: f, uniforms: u || {}, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
 const flat = (n, o) => { const t = new THREE.WebGLRenderTarget(n, n, Object.assign({ depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o)); t.texture.colorSpace = THREE.NoColorSpace; return t; };
 const NOISE = `
