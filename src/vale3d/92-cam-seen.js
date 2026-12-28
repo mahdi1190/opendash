@@ -2,12 +2,13 @@
    YOU ARE NEVER LOST FROM SIGHT. Whatever comes between the lens and you, of any kind, is noticed in the finished picture itself: six small
    dots over your body are asked of the graphics card, "is anything in front of this?" The answer comes a picture or two later and nobody
    waits for it, so it costs next to nothing and there is no list of kinds to keep: walls, towers, roofs of bridges, crowns, your own things.
-     hidden for a moment      a gap with clean sides opens in it (uHole, 20-kit.js), whatever it is; four times a second six specks of it are drawn
-                              for the length of one picture (uAsk), and as long as the dots still find them the gap stays: so nothing flickers while you walk along
+     hidden for a moment      a round window opens softly in it over you (uHole, 20-kit.js), whatever it is; twice a second six specks of it are drawn
+                              for the length of one picture (uAsk), and as long as the dots still find them the window stays, and a second longer: so nothing flickers while you walk along
+                              the thing itself stays, and so does its shadow. Under a roof the window is wide: you see the way you walk
      hidden all the same      (the ground itself, a thing that cannot thin) you show through as a soft light shape
      friends                  show through as a soft shape too, always
-   It is so in a scene at a door too (V.shot): an awning over the way does not lie across your face.
-   Houses with rooms and trees go their own way first (92-cam-open.js, 79-fade.js).
+   The lens goes out of the way first (92-cam-open.js, 92-cam-pick.js). It is so in a scene at a door too (V.shot): an awning over the way does not lie across your face.
+     V.hidden(p)   over 0: the window is wanted (a room of a story says 0)      V.holeAt()   lays the window, once a picture, after the lens
      V.seen  { on, hid, cov, open, k }   on: false leaves everything to the old ways;  hid / cov: how many of the six are out of sight / have something before them
    ============================================================ */
 {
@@ -33,15 +34,21 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   const t0 = performance.now(), me = V.live.me, on = V.playing && (!V.cine || V.cine === VB.cine) && !(V.inside && V.inside.on) && !!me && me.root.visible && !(V.sky && V.sky.gazing) && V.frame > 6;
   if (S.r !== r) { r = S.r; gl = r && r.getContext(); if (!gl || !gl.createQuery) { gl = null; return; } Q = dots.map(() => ({ q: gl.createQuery(), on: false, did: false })); state = 0; }
   if (!gl) return;
-  if (state === 2) { if (answers()) { state = 0; wait = SN.open ? 13 : 2; } else if (++wait > 60) { state = 0; wait = 0; } } else if (state === 1) { state = 2; wait = 0; U.uAsk.value = 0; for (const m of dots) m.visible = false; }
+  if (state === 2) { if (answers()) { state = 0; wait = SN.open ? 24 : 2; } else if (++wait > 60) { state = 0; wait = 0; } } else if (state === 1) { state = 2; wait = 0; U.uAsk.value = 0; for (const m of dots) m.visible = false; }
   if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; if (i < N) { const px = S.r.getPixelRatio() * (S.quality || 1); v1.copy(m.position).project(S.camera); U.uDots.value[i].set((v1.x + 1) / 2 * S.w * px, (v1.y + 1) / 2 * S.h * px); } } U.uAsk.value = 1; for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
   /* what follows from it: hidden for a moment, and the wall opens; when nothing at all is before you any more, it shuts again */
-  const lost = on && SN.hid >= 4; if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
-  const turning = V.opened && V.opened.some(B => B.k < 1 && B.until > V.t); if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) { SN.open = hidT > (turning ? .34 : .12); if (SN.open && V.camForce && V.camForce()) { SN.open = false; hidT = 0; } } else if (clearT > .35) SN.open = false;
+  const lost = on && (SN.hid >= 4 || SN.cov >= N);   /* (between bare twigs a speck of you always shows: all six covered counts too) */ if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
+  if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) SN.open = hidT > .1; else if (clearT > 1) SN.open = false;
   const to = on && SN.on && hidT > .3 ? 1 : 0; SN.k = clamp(SN.k + (to ? dt / .22 : lost ? 0 : -dt / .25), 0, 1); shape.me.uniforms.uK.value = SN.k * .85; const v = on ? veil('me', me, shape.me) : null, o = who.get('me'); if (v) v.visible = SN.k > .01; else if (o) o.m.visible = false;
   if (V.frame % 10 === 3 && V.live.friends) { const F = V.live.friends; for (const k of [...who.keys()]) if (k !== 'me' && !F.has(k)) { who.get(k).m.removeFromParent(); who.delete(k); } for (const [k, f] of F) { const m = veil(k, f.a, shape.all); if (m) { const p = f.a.root.position; m.visible = SN.on && on && Math.hypot(p.x - feet.x, p.z - feet.z) < 30; } } }
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;
 } });
-/** How far off, along the ground, the thing is that hides p: what the picture says goes before what the boxes say. */
-{ const h0 = V.hidden; V.hidden = (p) => { if (onRoof()) return 0; const o = h0(p); return SN.open ? Math.min(o || 9, .45) : o; }; }
+/** The window over you: where, how wide, how far open. Wide under a roof (a covered bridge, an arcade, a market hall, a gallery): there you need to see the way you walk. */
+const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
+V.holeAt = () => {
+  const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; return; }   /* (in the cage of a lift its own bars are not in your way) */
+  if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && t != null && t > me.y + 1.2; }
+  roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0; K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
+  const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * .46, WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
+};
 }
