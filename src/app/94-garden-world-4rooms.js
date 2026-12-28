@@ -261,7 +261,7 @@ function _grmAct(id) {
   if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.kick(id);
   const n = /^\d+$/.test(String(id)) ? Number(id) : id;
   try { GRM_PLAY[_grm.R.play].act(_grm.R, _grm.S, n); } catch (e) { console.error('[garden rooms]', e); }
-  _grmDid();
+  _grmDid(); if (_grm.on) _grmReached(id);
 }
 
 /* ---------- people: the stage's figures and steps (_eeFigure, _eeMove, _eePaint) ---------- */
@@ -557,6 +557,7 @@ function gardenRoomHear(A, ev) {
   A.rmAt = performance.now(); if (ev.e === 'out' && (!ev.i || !A.rm || A.rm === ev.i)) { _grmGone(A); return; }   // (whether this page knows the room or not; a late word about the room before does not count)
   const e = String(ev.e || ''), R = (_grm.on && _grm.R && _grm.R.id === ev.i ? _grm.R : null) || GRM_ROOMS.find(r => r.id === ev.i) || (typeof gardenHouseRoomRow === 'function' ? gardenHouseRoomRow(ev.i) : null) || (typeof gardenP1RoomRow === 'function' ? gardenP1RoomRow(ev.i) : null) || (typeof gardenRoomRowExtra === 'function' ? gardenRoomRowExtra(ev.i) : null); if (!R) return;   // (Phase 4: or an isle's scene, 94-garden-zz-9sea-5isles.js)   // (or a room of a house: 94-garden-house-2room.js)
   if (e === 'out') return;
+  if (e === 'do') { gardenRoomDoIn(A, ev); return; }
   if (e === 'hold') { if (_grm.on && _grm.R === R && typeof gardenHouseHold === 'function') gardenHouseHold(A, R, ev); return; }   // (what someone carries in a house: 94-garden-house-6share.js)
   if ((e !== 'in' && e !== 'at') || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
   _grmShow(A, true); A.rm = R.id; _grmChipCheck();

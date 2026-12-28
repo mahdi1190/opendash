@@ -4,8 +4,8 @@
    ============================================================ */
 {
 const part = (id, fn) => { const old = V.PARTS[id]; V.PARTS[id] = (o) => (old ? old(o) : []).concat(fn(o)); };
-/* The wheel turns while the water reaches it (the game says when), and takes a moment to start or stop. */
-part('ld-mill', () => { let w = 0; return [{ mesh: V.millWheel(), at: V.MILL_WHEEL, frame(dt, t, n) { let on = true; try { if (typeof gardenMillTurning === 'function') on = gardenMillTurning(); } catch (e) { /* turning */ } w += ((on ? .55 : 0) - w) * Math.min(1, dt * .8); n.rotation.x -= w * dt; } }]; });
+/* The wheel stands as the garden's clock says, so two people see the same board come up out of the water. */
+part('ld-mill', () => [{ mesh: V.millWheel(), at: V.MILL_WHEEL, frame(dt, t, n) { n.rotation.x = -(t * .55 % (Math.PI * 2)); } }]);
 part('ld-falls', () => [{ mesh: V.fallsWater(), at: [0, 0, 0] }]);
 part('ld-lighthouse', () => [{ mesh: V.lighthouseBeam(), at: [0, 0, 0], night: 1, spin: [0, .42, 0] }]);
 
