@@ -12,10 +12,23 @@
    the game already has for what somebody is doing (gl:dg): a = 'ride', u = 'rd_<ride>_<car>_<seat>_<more>'.
    ============================================================ */
 const _ride = { rides: new Map(), on: null, ct: 0, cv: null, wire: '', near: null, hud: null, hudT: 0, seat: {}, st: {}, t: 0, aside: 0, first: false };
-/** Everybody's seconds: the garden's shared clock, made even (a late word never makes a train jump). */
+/** Everybody's seconds: the garden's shared clock, made even. One time for the whole picture (gardenPicture). It is put right by running a little faster or slower,
+ *  never by a leap and never backwards; and after a picture that took long (the page was busy) it makes up the time in the next second, so nothing on rails jumps ahead. */
 function gardenRideClock() {
-  const now = performance.now(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; const raw = gardenSeconds();   // (the garden's own clock: the host's on a visit, 94-garden-live-8co.js)
-  const dt = Math.max(0, (now - _ride.ct) / 1000); _ride.ct = now; if (_ride.cv == null || dt > 5) return (_ride.cv = raw); _ride.cv += dt; const e = raw - _ride.cv; if (Math.abs(e) > 3) _ride.cv = raw; else _ride.cv += Math.max(-dt * .04, Math.min(dt * .04, e)); return _ride.cv;
+  const now = gardenPicture(); if (now === _ride.ct && _ride.cv != null) return _ride.cv; const raw = gardenSeconds(), dt = Math.max(0, now - _ride.ct); _ride.ct = now; _ride.adv = 0;
+  if (_ride.cv == null || dt > 5) return (_ride.cv = raw); _ride.cd = (_ride.cd || .016) + (Math.min(dt, .5) - (_ride.cd || .016)) * .15; const go = Math.min(dt, Math.max(.1, _ride.cd * 1.4)), e = raw - _ride.cv - go; if (Math.abs(e) > 3) return (_ride.cv = raw);
+  return (_ride.cv += (_ride.adv = go + Math.max(-go * .35, Math.min(go * .35, e * Math.min(1, go * 3)))));
+}
+/** How far that clock went on in this picture: whatever waits (a car behind somebody) waits by this, not by the page's own frame time, or it creeps to and fro where it stands. */
+function gardenRideStep() { gardenRideClock(); return _ride.adv || 0; }
+const _rideW = new Set();
+/** fn(dt): the waiting of things on a line that somebody else runs (the trams), stepped with ours. */
+function gardenRideWaits(fn, on) { if (on) _rideW.add(fn); else _rideW.delete(fn); }
+/** Once in every picture, by whoever comes first (the walk or the 3D world): the clock goes on, whatever waits has waited, whoever stands on a moving floor has been
+ *  carried. Only after this does anybody ask where a thing is. Asked again in the same picture it does nothing. */
+function gardenRidePicture() {
+  gardenRideClock(); if (_ride.pic === _ride.ct) return; _ride.pic = _ride.ct; const dt = _ride.adv || 0; if (typeof _gw === 'undefined') return;
+  if (_ride.rides.size) _rideWatch(dt); for (const f of _rideW) try { f(dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error('[ride]', e); } } if (typeof gardenFloorCarry === 'function') gardenFloorCarry(dt);
 }
 function gardenRideAdd(R) { R.lag = R.lag || Array(R.cars).fill(0); R.hold = Array(R.cars).fill(1); R.seats = R.parts.reduce((a, p) => { p.from = a; return a + p.n; }, 0); _ride.rides.set(R.id, R); return R; }
 function gardenRideDrop(id) { if (_ride.on && _ride.on.R.id === id) _ride.on = null; _ride.rides.delete(id); }
@@ -35,13 +48,15 @@ function coDecides(x, z, r) {
 /** One step of a car's waiting. st: { lag, k (1 rolling, 0 stands) }; want: what k goes to; how: (st, want, dt), the car's own way of braking. */
 function coLag(key, st, mine, want, how, dt) {
   if (!coLinked()) { how(st, want, dt); return want; } const k = 'rl.' + key, r = coGet(k), now = performance.now(); let S = _rlS.get(key);
-  if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
-  if (r && r !== S.r && (!mine || S.fresh)) {
+  const first = !S; if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
+  const heard = !!(r && r !== S.r && (!mine || S.fresh)), lag0 = S.lag; if (heard) {
     const v = /^(\d{1,3}),(\d{1,3}),(\d{1,8})$/.exec(r.v || ''); S.lag = Math.max(0, r.n / 100); S.k = v ? Math.min(1, v[1] / 100) : 1; S.want = v ? Math.min(1, v[2] / 100) : 1; let age = v ? (_rlNow() - v[3]) / 100 : 0; if (age < -5e5) age += 1e6; age = Math.max(0, Math.min(9, age)); for (; age > .001; age -= .05) how(S, S.want, Math.min(.05, age));
   } S.r = r; S.fresh = false;
   if (mine) S.want = want; else if (!r && S.want < 1) S.want = 1; how(S, S.want, dt);   // (whoever held it has gone: it rolls on)
   if (mine) { const busy = S.k < 1 || S.want < 1 || S.lag > .02, step = Math.abs(S.want - S.said) > .07 || (S.want === 1) !== (S.said === 1); if (step && now - S.at > 60 || busy && now - S.at > (S.k < 1 ? 900 : 2500) || !busy && S.busy) { S.at = now; S.said = S.want; coSet(k, Math.round(S.lag * 100), { v: Math.round(S.k * 100) + ',' + Math.round(S.want * 100) + ',' + _rlNow(), ttl: busy ? 7 : 3 }); } S.busy = busy; }
-  const d = S.lag - st.lag; st.lag = Math.abs(d) > 2.5 || Math.abs(d) < .004 ? S.lag : st.lag + d * Math.min(1, dt * 7); st.k = S.k; return S.want;
+  // what is seen runs after what is known: it stands still at most, or goes half as fast again, and changes from one to the other softly. Never back, never a leap
+  const d = S.lag - st.lag, own = Math.max(-1, Math.min(1, S.lag - lag0)) / Math.max(dt, .001); st.k = S.k; if (first || Math.abs(d) > 9 || !(dt > 0)) { st.lag = S.lag; st.r = 0; return S.want; }
+  const go = Math.max(-.5, Math.min(1, (heard ? st.r || 0 : own) + Math.max(-.5, Math.min(.8, d * 1.8)))), was = st.r || 0; st.r = was + Math.max(-dt * 2.6, Math.min(dt * 2.6, go - was)); st.lag = Math.max(0, st.lag + st.r * dt); return S.want;
 }
 coOn('rl', { ok: (t, q) => q.o === 'set' && q.n >= 0 && q.n <= 200000 && /^\d{1,3},\d{1,3},\d{1,8}$/.test(q.v || ''), ready() { _rlS.clear(); }, link() { _rlS.clear(); } });
 /** For somebody who has just come: every car that is late now. */
@@ -112,7 +127,7 @@ function gardenRideKey() {
 
 /* ---------- every frame, before the walker moves you ---------- */
 function gardenRideFrame(dt) {
-  if (!_ride.rides.size || typeof _gw === 'undefined' || !_gw.on) { _ride.on = null; return false; } dt = Math.min(dt, .1); _rideWatch(dt); const O = _ride.on; if (!O) { _rideAside(dt); return false; } const R = O.R; if (!_ride.rides.has(R.id)) { _ride.on = null; return false; }
+  if (!_ride.rides.size || typeof _gw === 'undefined' || !_gw.on) { _ride.on = null; return false; } dt = Math.min(dt, .1); gardenRidePicture(); const O = _ride.on; if (!O) { _rideAside(dt); return false; } const R = O.R; if (!_ride.rides.has(R.id)) { _ride.on = null; return false; }
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.moving = false; _gw.spd = 0; O.t += dt; const M = _ride.me || (_ride.me = {});
   if (O.leave) {
     const L = O.leave; L.t += dt; const u = Math.min(1, L.t / L.T), e = u * u * (3 - 2 * u), z1 = L.to.y * RIDE_ZS, y1 = _rideH(L.to.x, z1); M.x = L.from.x + (L.to.x - L.from.x) * e; M.z = L.from.z + (z1 - L.from.z) * e; M.y = L.from.y + (y1 - L.from.y) * u * u + Math.sin(u * Math.PI) * .22; M.yaw = Math.atan2(L.to.x - L.from.x, z1 - L.from.z); M.pose = 'jump'; M.pitch = M.roll = 0; _gw.px = M.x; _gw.py = M.z / RIDE_ZS;
