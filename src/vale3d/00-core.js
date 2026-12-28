@@ -7,6 +7,9 @@
    A change of light, hour, weather or season is a change of uniforms: nothing is ever repainted.
    ============================================================ */
 const V = window.Vale3D = { THREE, parts: [], frame: 0, t: 0, dt: 0, ends: new AbortController() };
+/** Whatever this vale hangs on the page itself (a wrapped function of the game, a wall in its list, somebody it listens to) it takes down again when the garden closes: V.leave(() => ...).
+    Else the page holds on to the closed garden with everything in it, and goes on calling it. (Listeners: { signal: V.ends.signal }.) */
+V.leave = (f) => V.ends.signal.addEventListener('abort', () => { try { f(); } catch (e) { console.warn('[vale3d] leaving', e); } }, { once: true });
 const ZS = V.ZS = 0.8;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const TAU = Math.PI * 2;

@@ -55,7 +55,7 @@ function plan() {
 }
 F.trees = () => [...F.on.values()].filter(q => q.s.k === 'tree').map(q => ({ x: q.s.x, z: q.s.z, town: q.s.town })); F.stills = () => { const L = []; for (const q of F.on.values()) if (q.still) L.push(q.still); return L; };
 F.clear = () => { for (const q of F.on.values()) drop(q); F.on.clear(); F.jobs = []; };
-if (window.GardenPhysSolids) window.GardenPhysSolids.push((x, z, r, s) => { if (s) return null; let L = null; for (const q of F.on.values()) if (q.still && hypot(q.still.x - x, q.still.z - z) < r + q.still.round + .4) (L || (L = [])).push(q.still); return L; });
+if (window.GardenPhysSolids) { const L0 = window.GardenPhysSolids, wall = (x, z, r, s) => { if (s) return null; let L = null; for (const q of F.on.values()) if (q.still && hypot(q.still.x - x, q.still.z - z) < r + q.still.round + .4) (L || (L = [])).push(q.still); return L; }; L0.push(wall); V.leave(() => { const i = L0.indexOf(wall); if (i >= 0) L0.splice(i, 1); }); }
 let find = null;
 V.parts.push({ name: 'feast', build() { F.clear(); F.slots = null; F.plan = null; find = null; }, season(n) { F.season = n; F.next = 0; },
   frame(dt, t) {
