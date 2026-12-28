@@ -70,8 +70,8 @@ function _inrDoor(r) {
   return r.door = _inrOut(r, p[0], p[1], p[2] || 0, p[3] == null ? 1 : p[3]);
 }
 const _inrSpec = (r) => { const V = window.Vale3D; return V.MARKS[V.markOf ? V.markOf(r.mark) : r.kind] || V.MARKS[r.kind]; };
-/** A place on the building, and the way it looks, out in the garden: { x, y, nx, ny }. */
-const _inrOut = (r, u, w, nu, nw) => { const c = Math.cos(r.a), s = Math.sin(r.a); return { x: r.x + u * c + w * s, y: r.y + (w * c - u * s) / .8, nx: nu * c + nw * s, ny: nw * c - nu * s }; };
+/** A place on the building, and the way it looks, out in the garden: { x, y, nx, ny }. (A model is turned by minus its turn: rotation.y = -a.) */
+const _inrOut = (r, u, w, nu, nw) => { const c = Math.cos(r.a), s = Math.sin(r.a); return { x: r.x + u * c - w * s, y: r.y + (w * c + u * s) / .8, nx: nu * c - nw * s, ny: nw * c + nu * s }; };
 /** Its other doors at the ground (the side door of a church, the back of a station), as they were drawn: they lead to the same room. */
 function inrMore(r) {
   if (!r.mark || r.shop != null) return []; const s = _inrSpec(r), L = s && s.leaves; if (!L || r.moreOf === L) return r.more || []; const m = _inrDoor(r), out = []; if (!m) return []; r.moreOf = L;
@@ -92,10 +92,15 @@ function inrWhere(id, T) {
   const [a, b] = K.h, on = b > 24 ? s >= a || s < b - 24 : s >= a && s < b; if (K.bed && K.bed[1] > K.bed[0] && s >= K.bed[0] && s < K.bed[1]) return at('bed', 'sleep'); if (!on) return null; if (k) return slot < 3 ? at(m ? 'work' : 'easy', 'work') : slot === 3 ? at('sit', 'read') : null;
   if (/^(counter|tavern)$/.test(K.room)) return at('counter', 'sell'); return slot === 4 ? at('sit', 'rest') : slot === 3 ? at('work', 'work') : at('counter', 'sell');
 }
+/** What its windows look out on, from where it stands: 0 houses, 1 hills and woods, 2 the water, 3 mountains. */
+function _inrView(r) {
+  if (r.view != null) return r.view; const V = window.Vale3D; let n = 0; for (const l of cityPlan().lots) if (Math.hypot(l.poly[0][0] - r.x, (l.poly[0][1] - r.y) * .8) < 17 && ++n > 2) return r.view = 0;
+  let wet = 0; const h = V.height(r.x, r.y); for (let i = 0; i < 16; i++) for (const d of [9, 17]) { const a = i * Math.PI / 8, x = r.x + Math.cos(a) * d, y = r.y + Math.sin(a) * d / .8; if (V.waterY(x, y) > V.height(x, y) + .25) wet++; } return r.view = wet > 11 ? 2 : h > 11 ? 3 : 1;
+}
 /** The plan of one of these rooms, the same for everybody. */
 function _inrPlan(id) {
   let P = _ctr.plans.get(id); if (P) return P; const C3 = window.Vale3D && Vale3D.rooms3, h = cityHome(id); if (!C3 || !C3.planOf || !h) return null; const K = h.in.K, who = h.who.map(cityResident).filter(Boolean), mine = !K.use && who.length ? _ctyMine(who[0], false).concat(...who.slice(1).map(q => _ctyMine(q, false).slice(0, 2))).slice(0, 8) : /^(counter|tavern)$/.test(K.room) && who.length ? _ctyMine(who[0], true) : [];
-  P = C3.planOf({ id, seed: gardenHash('room|' + id), tpl: K.room, use: K.use && CITY_SHOPS[K.use] && CITY_SHOPS[K.use].like || K.use, style: K.style, up: 0, look: h.look, size: K.size, ropes: K.ropes, bare: /^in-(?!hut|bunks)/.test(K.room) ? 1 : 0, pictures: /^in-(?!hut|bunks)/.test(K.room) ? 0 : undefined, belongings: mine.map(b => ({ at: b.at, model: b.model, v: b.v })) }); P.mine = mine; if (_ctr.plans.size > 24) _ctr.plans.delete(_ctr.plans.keys().next().value); _ctr.plans.set(id, P); return P;
+  P = C3.planOf({ id, seed: gardenHash('room|' + id), tpl: K.room, use: K.use && CITY_SHOPS[K.use] && CITY_SHOPS[K.use].like || K.use, style: K.style, up: 0, look: h.look, size: K.size, ropes: K.ropes, outside: 1, view: _inrView(h.in), bare: /^in-(?!hut|bunks)/.test(K.room) ? 1 : 0, pictures: /^in-(?!hut|bunks)/.test(K.room) ? 0 : undefined, belongings: mine.map(b => ({ at: b.at, model: b.model, v: b.v })) }); P.mine = mine; if (_ctr.plans.size > 24) _ctr.plans.delete(_ctr.plans.keys().next().value); _ctr.plans.set(id, P); return P;
 }
 /** The doors in reach, as rows for the prompt. */
 function inrDoorRows(px, py) {
