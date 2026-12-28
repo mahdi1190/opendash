@@ -46,7 +46,7 @@ function _clAhead(x, y, g, ux, uz, reach) {
 }
 /** The edge of a quay, a platform or a terrace right before you, higher than a step and with nothing but its floor to be seen of it: a hop up on to it. */
 function _clEdge(x, y, g, ux, uz) {
-  for (const d of [.3, .42, .56]) { const X = x + ux * d, Y = y + uz * d / .8, k = _wfFloor(X, Y); if (!(k - g > WF.step && k - g <= CLIMB.hop) || _lpShut(X, Y) || !_gwFree(X, Y)) continue; gardenLeapGo({ kind: 'hop', x: X, y: Y, d, h: k - g }); return true; } return false;
+  for (const d of [.3, .42, .56]) { const X = x + ux * d, Y = y + uz * d / .8, k = _wfFloor(X, Y); if (!(k - g > WF.step && k - g <= CLIMB.hop) || _lpShut(X, Y) || !_gwFree(X, Y)) continue; const P = { kind: 'hop', x: X, y: Y, d, h: k - g }; if (!_lpClear(P, x, y)) continue; gardenLeapGo(P); return true; } return false;
 }
 /** On your way somewhere you clicked, the same edge: up on to it, and the walk goes on from there. */
 function gardenPathHop(ux, uz) { if (!_clFree() || _lp.r || _tops.on) return false; const w = _gw.path, t = _gw.then, x = _gw.px, y = _gw.py; if (!_clEdge(x, y, _lpH(x, y, 0), ux, uz)) return false; _gw.path = w; _gw.then = t; _gw.replan = true; return true; }
