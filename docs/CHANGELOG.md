@@ -13,6 +13,11 @@ upgrades it.
 ### Added
 - **A play log.** While you play, the garden writes down by itself where the picture stuttered, where you got stuck or ended up inside something, where somebody jumped and when a connection broke. Press **F8** to add a place yourself, with a picture and a few words. It stays on your computer, in `data/logs/play`, for seven days, and is never sent anywhere.
 
+## [4.2.6] - 2026-12-28
+
+### Fixed
+- **The garden opens again after an update.** Updating to 4.2.5 left one file of the older version behind, and it kept the 3D garden from starting. It is passed over now, and updates clear away what a new version no longer has.
+
 ## [4.2.5] - 2026-12-28
 
 ### Fixed
