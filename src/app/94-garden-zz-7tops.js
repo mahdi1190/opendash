@@ -9,23 +9,25 @@
    own shapes (V.footing, src/vale3d/84-tops.js). Friends see it:
    'up', 'across' and 'off' join the other leaps ('mv').
    ============================================================ */
-const TOPS = Object.freeze({ low: .32, high: 5.2, reach: 1.15, gap: 2.7, gapRun: 3.9, rise: 1.9, fall: 14, stepUp: .24, stepOff: .62, pipe: 17, awn: 5.4 });
+const TOPS = Object.freeze({ low: .32, high: 5.2, reach: .7, reachRun: .95, gap: 2.7, gapRun: 3.9, rise: 1.9, fall: 14, stepUp: .24, stepOff: .62, pipe: 17, awn: 5.4 });
 const _tops = { on: false, g: 0, thin: false, spd: 0, edge: 0, after: null, to: null, x: 0, y: 0 };
 function _tpFoot(x, y) { const V = window.Vale3D; if (!V || !V.footing || _lpShut(x, y)) return null; try { return V.footing(x, y); } catch (e) { return null; } }
 /** The way up on to what is ahead of (x, y): the nearest top within reach, a little inside its edge. */
-function gardenTopPlan(x, y, ux, uz, thick) {
-  if (gardenLayer() || !window.Vale3D || !Vale3D.footing) return null; const g0 = _lpH(x, y, 0); let best = null, cost = 9; const W = _tpWay(x, y, 1, ux, uz); if (W) return W;
-  for (const a of [0, .25, -.25, .5, -.5]) {
+function gardenTopPlan(x, y, ux, uz, thick, run) {
+  if (gardenLayer() || !window.Vale3D || !Vale3D.footing) return null; const g0 = _lpH(x, y, 0); let best = null, cost = 9; const W = _tpWay(x, y, .7, ux, uz); if (W) return W; const far = run ? TOPS.reachRun : TOPS.reach;
+  for (const a of [0, .25, -.25]) {
     const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uz * n, vz = ux * n + uz * c, at = d => _tpFoot(x + vx * d, y + vz * d / .8);
-    for (let d = .15; d <= TOPS.reach; d += .1) {
+    for (let d = .15; d <= far; d += .1) {
       const F = at(d); if (!F) continue; const rise = F.h - g0; if (rise < TOPS.low) continue; if (rise > TOPS.high) break; let q = d, G = F; for (const e of [.3, .22, .14, .07]) { const I = at(d + e); if (I && Math.abs(I.h - F.h) < .3) { q = d + e; G = I; break; } }
       if (thick && !(at(d + .22) && at(d + .34))) break; const k = d + Math.abs(a) * 1.6; if (k < cost) { cost = k; best = { kind: 'up', x: x + vx * q, y: y + vz * q / .8, d: q, h: G.h - g0, ux: vx, uz: vz }; } break;
     } if (best && !a) break;
-  } return best;
+  }
+  if (best && best.h > 1.3 && !_lpSquare(a => { const c = Math.cos(a), n = Math.sin(a); return _lpEdge(x, y, ux * c - uz * n, ux * n + uz * c, 1.5); })) return null;   // (up a wall only when you face it)
+  return best;
 }
 /** A drainpipe within r of (x, y), in front of you when you say which way you look: the way up it (from its foot). */
 function _tpWay(x, y, r, ux, uz) {
-  const V = window.Vale3D; if (!V || !V.climbWays || gardenLayer()) return null; let L = []; try { L = V.climbWays(x, y * .8, r); } catch (e) { return null; } for (const p of L) { if (ux != null && -(ux * p.nx + uz * p.nz) < .25) continue; const base = { x: p.x + p.nx * .34, y: (p.z + p.nz * .34) / .8 }, g = _lpH(base.x, base.y, 0), h = p.top - g; if (h < 1 || h > TOPS.pipe || !_gwFree(base.x, base.y)) continue; return { kind: 'up', x: p.in[0], y: p.in[1] / .8, d: Math.hypot(p.in[0] - base.x, p.in[1] - base.y * .8), h, ux: -p.nx, uz: -p.nz, base, pipe: p }; } return null;
+  const V = window.Vale3D; if (!V || !V.climbWays || gardenLayer()) return null; let L = []; try { L = V.climbWays(x, y * .8, r); } catch (e) { return null; } for (const p of L) { if (ux != null && -(ux * p.nx + uz * p.nz) < .85) continue; const base = { x: p.x + p.nx * .34, y: (p.z + p.nz * .34) / .8 }, g = _lpH(base.x, base.y, 0), h = p.top - g; if (h < 1 || h > TOPS.pipe || !_gwFree(base.x, base.y)) continue; return { kind: 'up', x: p.in[0], y: p.in[1] / .8, d: Math.hypot(p.in[0] - base.x, p.in[1] - base.y * .8), h, ux: -p.nx, uz: -p.nz, base, pipe: p }; } return null;
 }
 /** Seen from the street, not through the house: the lens comes round, no further than it must. */
 function _tpFace(p) { const V = window.Vale3D; if (!V || !V.camTurn) return; if (V.camWhole) V.camWhole(p.q && p.q.id, 9); const d = Math.atan2(p.nx, p.nz) - V.stage.cam.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(a) > 1.05) { V.camTurn(a - Math.sign(a) * .75, 0); if (V.camGentle) V.camGentle(1.4); } }
@@ -50,8 +52,9 @@ function _tpAhead(ux, uz, run, far) {
 function _tpDown(ux, uz) { let best = null, cost = 99; const a0 = Math.atan2(uz, ux); for (let i = 0; i < 16; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 8, P = _tpAhead(Math.cos(a), Math.sin(a), false, true); if (!P || P.kind !== 'off' && P.kind !== 'dive') continue; const k = P.d + Math.ceil(i / 2) * .3 + (P.kind === 'dive' ? 3 : 0); if (k < cost) { cost = k; best = P; } } return best; }
 /** Space, when the tops have something to say: a plan, or null to leave it to the leaps. */
 function gardenTopKey(ux, uz, run, going) {
-  if (_tops.on) { for (const a of [0, .3, -.3, .6, -.6]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, run); if (P) return P; } const D = _tpDown(ux, uz); return D && D.d < 1.6 && D.ux * ux + D.uz * uz > 0 ? D : { kind: 'across', x: _gw.px, y: _gw.py, d: 0, h: 0, ux, uz }; }
-  const U = gardenTopPlan(_gw.px, _gw.py, ux, uz, going); if (!U) return null; const P = gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going);
+  if (_tops.on) { const hop = { kind: 'hop', x: _gw.px, y: _gw.py, d: 0, h: 0, ux, uz }; if (!going) return hop; { let e = 0, h = _tops.g; const n = run ? 1.1 : .7; for (let d = .1; d <= n && !e; d += .1) { const F = _tpFoot(_gw.px + ux * d, _gw.py + uz * d / .8); if (!F || Math.abs(F.h - h) > .3) e = d; else h = F.h; } if (!e) return hop; }   /* (the edge is not near: a plain jump up here too) */
+    for (const a of [0, .3, -.3]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, run); if (P) return P; } const D = _tpDown(ux, uz); return D && D.d < 1.6 && D.ux * ux + D.uz * uz > .7 ? D : hop; }
+  if (!going) return null; const U = gardenTopPlan(_gw.px, _gw.py, ux, uz, going, run); if (!U) return null; const P = gardenLeapPlan(_gw.px, _gw.py, ux, uz, run, going);
   if (P.kind === 'hop') return U; if (run && (P.kind === 'vault' || P.kind === 'leap')) return null; return P.kind === 'vault' || P.kind === 'clamber' ? U : P.d < U.d ? null : U;
 }
 /** The leap is over: are you up on something now? */
