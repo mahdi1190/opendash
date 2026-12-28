@@ -10,6 +10,34 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.5] - 2026-12-28
+
+### Fixed
+- **The view no longer cuts things open.** Houses, towers, stalls and tree crowns stay whole; when something is in front of you, one soft round window opens over you.
+- **Climbing only when you mean it.** Walking into a bench or a rack no longer takes hold of it. Tall walls are taken hold of after a longer push, Space takes hold of anything at once, and where there is no way up you let go.
+- **Jumps, leaps and climbs** go through things far less often, and a friend's slide is drawn where it is.
+- **The map.** The tram bridge is level and as wide as its street, rails no longer run into a corner house, the abbey is less crowded, and posts of land for sale are off the tram rails.
+
+## [4.2.4] - 2026-12-28
+
+### Fixed
+- **A friend's constellations** are in your sky, with their name on them, and yours in theirs.
+- **Sitting down.** A friend sits the same way round on your screen as on their own.
+- **After a break in the connection** everything is told again, and what a visitor did meanwhile arrives instead of being lost.
+- **Walking always works.** It gets you up from a seat, out of a talk, away from the rod and out of a game, whose others play on.
+
+### Changed
+- **Less lag.** The garden runs without the old painted garden underneath it, which is gone. Houses, landmarks and street things are made beside the page, and the ground is drawn in four pieces.
+- Things that come into reach melt in and out instead of popping.
+
+## [4.2.3] - 2026-12-28
+
+### Fixed
+- **Things are solid.** Shops, stalls, walls, railings, trees, boards, small stones and ropes stop you where you see them, also in the first moments after you arrive somewhere, when you could still run through them.
+- **People are solid too.** You slide past townspeople and friends instead of walking through them, and nobody can shut you in: you are let out after a moment.
+- **Bridges and flights of steps** stop you at the side and let you on at the ends.
+- **Things in the way.** Snowmen, snow walls and what is found or set out in the street stop you, and townspeople and pets walk round what stands there.
+
 ## [4.2.2] - 2026-12-28
 
 ### Fixed

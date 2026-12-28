@@ -22,8 +22,14 @@ CT.earth = (q, e) => { const a = q.Q[e], b = q.Q[(e + 1) % q.n], G = CT.frame(a,
 V.wallPlate = (x, z, nx, nz, w) => {
   for (const q of V.cityTown ? V.cityTown.lots : []) { if (Math.abs(q.c[0] - x) > q.rad + 1 || Math.abs(q.c[1] - z) > q.rad + 1) continue;
     for (let e = 0; e < q.n; e++) { if (q.kind[e] === 'party') continue; const G = CT.frame(q.Q[e], q.Q[(e + 1) % q.n], q.y); if (G.nx * nx + G.nz * nz < .85) continue; const dx = x - G.x, dz = z - G.z, u = dx * G.ux + dz * G.uz, d = dx * G.nx + dz * G.nz; if (Math.abs(d) > .5 || u < -.5 || u > G.L + .5) continue;
-      const m = Math.min(G.L / 2, w / 2 + .36), t = clamp(u, m, G.L - m), tr = q.trade, shop = tr && !tr.big && (q.door.e === e || q.o.side || q.lot.style === 'shop-row') && (q.kind[e] === 'main' || q.kind[e] === 'side'), arc = q.arc && (e === 0 || e === 1 || e === 3), k = .04 - d;
-      return { x: G.ux * (t - u) + G.nx * k, z: G.uz * (t - u) + G.nz * k, y: (shop || arc) && q.lot.floors > 1 ? q.y + q.lev[1] + .14 : null }; } }
+      const m = Math.min(G.L / 2, w / 2 + .36), tr = q.trade, shop = tr && !tr.big && (q.door.e === e || q.o.side || q.lot.style === 'shop-row') && (q.kind[e] === 'main' || q.kind[e] === 'side'), arc = q.arc && (e === 0 || e === 1 || e === 3), out = q.lot.floors > 1 && q.poly && q.poly[1] && Math.abs((q.poly[1][e][0] - q.Q[e][0]) * G.nx + (q.poly[1][e][1] - q.Q[e][1]) * G.nz) > .03, above = (shop || arc || out) && q.lot.floors > 1;
+      /* over a shop, an arcade or under a storey that stands out: on the wall of the storey above; else in the plain strip between the heads of the windows and the floor over them, never across a window or a door */
+      const K = above && q.poly && q.poly[1] ? CT.frame(q.poly[1][e], q.poly[1][(e + 1) % q.n], q.y) : G;
+      /* clear of a corner turret and of the hood over the door as well: the nearest place that is free, if there is one */
+      const no = [], T9 = 1.05, tu = q.turret >= 0 ? (q.turret === 1 ? 1 : 0) : -1; if (tu === e) no.push([-1, T9]); if (tu === (e + 1) % q.n) no.push([G.L - T9, G.L + 1]); if (q.door.e === e && !shop) no.push([q.door.u - .72, q.door.u + .72]);
+      const fits = (v) => v >= m - 1e-6 && v <= G.L - m + 1e-6 && !no.some(([a, b]) => v + w / 2 > a && v - w / 2 < b), t0 = clamp(u, m, G.L - m); let t = t0; if (!fits(t0)) { const L9 = no.flatMap(([a, b]) => [a - w / 2 - .01, b + w / 2 + .01]).filter(fits).sort((a, b) => Math.abs(a - t0) - Math.abs(b - t0)); if (L9.length) t = L9[0]; }
+      const k = (q.S && q.S.frame ? .07 : .04) - ((x - K.x) * K.nx + (z - K.z) * K.nz);
+      return { x: G.ux * (t - u) + G.nx * k, z: G.uz * (t - u) + G.nz * k, y: above ? q.y + q.lev[1] + .14 : q.lot.floors > 1 ? q.y + q.lev[1] - .2 : null }; } }
   return null;
 };
 /* what the map itself has put close to a wall (tubs, stalls, benches): nothing of ours is set into it */

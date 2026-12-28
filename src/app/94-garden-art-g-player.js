@@ -358,8 +358,6 @@ function gartPlayerPaint(inner, gw) {
       _GPL.key = key; inner._gplKey = key;
       inner.innerHTML = s;
     }
-    // (n-move) the other ways round made ahead, while nobody walks (94-garden-zz-6move.js gartMoveWarm)
-    if (typeof gartMoveWarm === 'function' && inner._native) gartMoveWarm(inner, JSON.stringify(av) + JSON.stringify(gear) + motion, (p, d, y) => gartPlayerSvg(av, { dir: d, pose: p, motion, stageRod: false, gear, yaw: y }));
     const S = typeof GW_SCALE === 'number' ? GW_SCALE : 0.74;
     inner.setAttribute('transform', `scale(${(yaw % 180) && (stageRod || typeof gartMoveMirror !== 'function' ? gw.face : gartMoveMirror()) < 0 ? -S : S} ${S})`);
     return true;

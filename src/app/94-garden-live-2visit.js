@@ -10,13 +10,19 @@
    ============================================================ */
 const _glv = { fid: '', state: '', why: '', lv: 'none', w: null, road: null, touch: false, mode: 'normal', snap: null, beatT: 0, goAt: 0, goT: 0, lastGo: 0, goX: 0, goY: 0, watch: null, pending: new Map(), follow: null, followGo: false, parcels: new Map(), bugs: new Map(), sprites: new Map(), doQ: [], doT: 0, doAt: 0, selfName: '', ver: 0 };
 function _glvLive() { return _glv.state === 'live'; }
+/** Still in their garden: live, or the connection has dropped and is being mended. The world stays theirs meanwhile (what is taken, built, said): it never turns into your own for a moment. */
+function _glvHere() { return _glv.state === 'live' || _glv.held === true; }
+/** Nothing said now gets there: it waits. */
+function _glvOff() { return _glv.state !== 'live' || _glv.why === 'resume' || _glvStreamDown(); }
+/** This page and its own server do not hear each other just now (it was started again, the computer slept). */
+function _glvStreamDown() { return typeof _liveES !== 'undefined' && !!_liveES && _liveES.readyState !== 1; }
 /** Their page has not got you in it just now (it is loading again, or the net is slow), for longer than a moment: nothing on your screen says live. */
 let _glvDeafAt = 0;
 /** This page's own stream of news is down: nothing they do reaches this screen. */
 function _glvDeaf() { if (typeof _liveES === 'undefined' || typeof EventSource === 'undefined') return false; if (_liveES && _liveES.readyState === 1) { _glvDeafAt = 0; return false; } if (!_glvDeafAt) _glvDeafAt = Date.now(); return Date.now() - _glvDeafAt > 2500; }   // clock-ok: how long
 function _glvUnseen() { return _glv.state === 'live' && (_glv.why === 'resume' || _glvDeaf() || !!_glv.unseenAt && Date.now() - _glv.unseenAt > 2500); }   // clock-ok: how long
-function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session), native = window.GardenNativeLight && GardenNativeLight.receiveClock(ac, _glv.fid, session); return !!(native || traveller); }
-function _glvAmbientClear() { if (window.GardenNativeLight) GardenNativeLight.clearClock(); if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
+function _glvAmbientClock(ac) { const session = [_glv.fid, _glv.boot, _glv.gen].join('|'), traveller = typeof gardenTravellerReceiveClock === 'function' && gardenTravellerReceiveClock(ac, _glv.fid, session); return !!traveller; }
+function _glvAmbientClear() { if (typeof gardenTravellerClearClock === 'function') gardenTravellerClearClock(); }
 function _glvSend(k, body) { return _gllPipe('/api/garden-live/send', { k, body, f: _glv.fid, gen: _glv.gen, boot: _glv.boot }); }
 function _glvLookSig(l) { return JSON.stringify([l.a || null, l.g || null, l.pet || null]); }
 function _glvLook() { const l = gardenLiveLook(); if (typeof _gw !== 'undefined' && _gw.on) { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return l; }   // (move360: and the way you face and walk, h and gt)
@@ -72,7 +78,7 @@ function _glvClear() {
   clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT); clearTimeout(_glv.kwT);
   _glvPeopleOut();
   _gll.by.clear();
-  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, hadSeen: false, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
+  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, hadSeen: false, ver: 0, boot: '', gen: null, here: false, held: false, offAt: 0, againAt: 0, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
   _glv.pending.clear(); _glv.doQ.length = 0;
   _gllTip(null, '');
 }
@@ -81,11 +87,19 @@ function _glvClear() {
 function _glvGreetAgain() {
   const on = (f) => { try { f(); } catch (e) { console.error('[garden-live] greeting', e); } };
   on(() => { if (typeof _tah !== 'undefined' && _tah.role === 'guest') { _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; } });
-  on(() => { if (typeof _ow !== 'undefined' && _ow.role === 'guest') { _ow.ready = false; _ow.hiAt = -1e9; _ow.hiN = 0; } });
+  on(() => { if (typeof _ow !== 'undefined' && _ow.role === 'guest') _owAgain(); });
   on(() => { if (typeof _gco !== 'undefined') { _gco.on = false; _gco.hiAt = 0; _gco.tries = 0; } });
   on(() => { if (typeof _cv !== 'undefined') _cv.hiFor = ''; });
   on(() => { if (typeof _us !== 'undefined') _us.sentOpt = ''; });
 }
+/** Where I stand and what I am doing, said whole: to a page that is new, or one that missed some of it. gone: how long (ms) nothing got through. */
+function _glvTellMe(gone) {
+  try { if (typeof _gad !== 'undefined') _gad.sig = ''; if (typeof _gly !== 'undefined') _gly.atAt = 0; if (typeof _ptw !== 'undefined' && _ptw.pets) for (const P of _ptw.pets) if (P.lf) P.lf.force = true;
+    if (typeof _gw === 'undefined' || !_gw.on || typeof _gsea !== 'undefined' && _gsea.me) return; if (gone > 5000 && !gardenFloorOn() && _gw.px < GARDEN_ROOM_X) coSet('at.' + _glv.w, Date.now() % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 });   /* clock-ok: only unique. (far from where they last saw me: I am there, I do not slide there) */ _glvGoSend(_gw.px, _gw.py);
+  } catch (e) { console.error('[garden-live] again', e); }
+}
+/** The connection is back: what was said meanwhile is lost for both, so everything is asked for and told again. Nothing on the screen is cleared for it. */
+function _glvBack(gone) { _glv.againAt = gone > 5000 ? Date.now() : 0; /* clock-ok: for a moment */ _glvGreetAgain(); _glvTellMe(gone); }
 function _glvTake(d) {
   const v = d && d.visit;
   if (v && v.f !== _glv.fid) return;
@@ -98,13 +112,15 @@ function _glvTake(d) {
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
   if (_glv.state === 'live' && _glv.why === 'resume') { if (wasWhy !== 'resume') _glv.resumeAt = Date.now(); } else _glv.resumeAt = 0;   // clock-ok: a brief drop is not worth a word
   // A dropped connection takes nobody away: everyone stays where they are, the garden stays as it is, until it is back or it really is over (a plain note says so).
-  const hold = _glv.state !== 'live' && _glv.why === 'lost';
+  // (and the knock that follows by itself is still the same break: it used to empty the garden for the moment before they let you in again)
+  const hold = _glv.here && _glv.state !== 'live' && (_glv.why === 'lost' || _glv.held && _glv.state === 'knocking' && !_glv.why); _glv.held = hold; if (_glvOff() && _glv.here && !_glv.offAt) _glv.offAt = Date.now();   // clock-ok: how long nothing got through
+  const back = _glv.offAt && !_glvOff() ? Date.now() - _glv.offAt : 0; if (!_glvOff()) _glv.offAt = 0;   // clock-ok: as above
   if (_glv.here && _glv.state !== 'live' && !hold) { _glv.here = false; if (typeof _gltLost === 'function') _gltLost(); _glvPeopleOut(); _glv.snap = null; _gll.by.clear(); _glv.pending.clear(); _glv.doQ.length = 0; if (typeof _gsvPaint === 'function') _gsvPaint(); }
   if (_glv.state === 'live') _glv.here = true;
   if (was !== 'live' && _glv.state === 'live') { _glv.lookSig = _glvLookSig(_glvLook()); _glvResend(); _glvWatchStart(); if (!_glv.snap) _glvSend('me', _glvLook()); if (typeof _gltResume === 'function') _gltResume(); }   // (this page may be new to a visit the server already has: tell me who is here, and the garden as it is)
   else if (was === 'live' && _glv.state === 'live' && wasWhy === 'resume' && !_glv.why) { _glvResend(); if (typeof _gltResume === 'function') _gltResume(); }   // (back: what I asked for and never heard about, with the same ids)
   if (wasGen != null && wasGen !== _glv.gen && _glv.state === 'live') _glvRosterAgain();
-  if (unseen && _glv.state === 'live' && _glv.seen) _glvGreetAgain();
+  if (back) _glvBack(back); else if (unseen && _glv.state === 'live' && _glv.seen) { _glvGreetAgain(); _glvTellMe(0); }
   _glvSayWhy(was, wasWhy);
   if (_glv.state === 'knocking') _glvKnockWatch();
   _glvHud();
@@ -363,8 +379,8 @@ function _glvActorAdd(ev) {
   if (ev.w === 0 && !Number.isInteger(ev.h) && _glv.snap && Array.isArray(_glv.snap.pf)) ev = { ...ev, h: _glv.snap.pf[0], gt: _glv.snap.pf[1] };   // (move360) the host: the way they faced when the garden was last sent
   if (A && ev.pet && A.petAway) A.petAway = false;
   if (!A) { A = _gllActor(ev); _gll.actors.set(ev.w, A); }
-  else { _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
-  A.stale = false;
+  else { if (_glv.againAt && Date.now() - _glv.againAt < 8000 && Math.hypot(ev.x - A.x, ev.y - A.y) > 5) { A.unplaced = true; A.tx = A.ty = A.way = null; } /* clock-ok: how long ago. (they went on while nothing got through: they are there, they do not slide there) */ _gllActorLook(A, ev); _gllPlaceTold(A, ev); }   // the same complete look changes nothing on screen; a first place said puts them there
+  A.stale = false; _gllDgNow(A);
   if (!_glv.sprites.has(ev.w)) _glv.sprites.set(ev.w, _gllSprite(A, () => _glvPersonMenu(A)));
   return A;
 }
@@ -510,7 +526,7 @@ function _glvEvent(ev) {
     case 'snap-missed': if (typeof _glyAsk === 'function') _glyAsk(false); return;
     case 'pp': _gllPlacesIn(ev); return;
     case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
-    case 'dg': { const A = _gll.actors.get(ev.w); if (A && typeof gartActDoingIn === 'function') gartActDoingIn(A, ev); return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
+    case 'dg': { const A = _gll.actors.get(ev.w); if (!A) _gllDgLate(ev); else if (typeof gartActDoingIn === 'function') { A.dgSaid = { ev, at: performance.now() }; gartActDoingIn(A, ev); } return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'tr': if (typeof _gltFromHost === 'function') _gltFromHost(ev); return;
     case 'goal': if (typeof _glgGuestIn === 'function') _glgGuestIn(ev); return;
     case 'fx': {
