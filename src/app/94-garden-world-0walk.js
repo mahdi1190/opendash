@@ -2197,13 +2197,10 @@ function gardenWorldKey(ev, down, arrowsOnly) {
   if (gardenReachKey(ev, !!down)) return true;   // milking, the spade, field work (94-garden-zz-7reach.js)
   const dir = _GW_KEYMAP[ev.key] && (!arrowsOnly || ev.key.startsWith('Arrow')) ? _GW_KEYMAP[ev.key] : null;
   if (dir) {
-    if (down && ev.key === 'W' && !_gw.keys.size) return false;   // Shift+W standing still is "water everything"; while walking it runs north (round 3: Shift runs)
-    // up lifts the bar while you reel; otherwise it walks
-    if (dir === 'up' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
+    // the arrow up lifts the bar while you reel; every other walking key has let go of the line already (94-garden-0afree.js), and walks
+    if (ev.key === 'ArrowUp' && _gw.reel) { _gw.reel.hold = !!down; ev.preventDefault(); return true; }
     if (down && !ev.repeat && _ga.cur && !_ga.cur.doing) gartActStop();   // (walking off on the way to it: you have changed your mind)
-    if (down && !ev.repeat && typeof _vnh !== 'undefined' && _vnh.pick && _vnh.pick.out && performance.now() - (_vnh.pick.at || 0) > 500) { _vnh.pick = null; vnHud(); }   // (and a list on a board closes)
     if (down && typeof gartActStop === 'function' && typeof gartActBusy === 'function' && gartActBusy() && !(typeof gardenRestOn === 'function' && gardenRestOn())) gartActStop();   // any movement key ends what you are doing (sat down, it may only shuffle you along: gardenRestKeys)
-    if (down && !ev.repeat && !_gw.boat && typeof _gwFishBusy === 'function' && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in: you used to stand there stuck)
     if (down) { _gw.keys.add(dir); if (ev.shiftKey) _gw.keys.add('shift'); else _gw.keys.delete('shift'); _gwEnsureLoop(); } else _gw.keys.delete(dir);
     ev.preventDefault(); return true;
   }

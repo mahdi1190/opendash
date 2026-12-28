@@ -386,7 +386,6 @@ function _grmKey(ev) {
   ev.stopImmediatePropagation();
   if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's', ' ', 'Enter', 'Escape', 'e'].includes(k)) ev.preventDefault();
   if (k === 'Shift') { if (down) _grm.keys.add('shift'); else _grm.keys.delete('shift'); return; }
-  if (!ev.repeat && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'a', 'd', 'w', 's'].includes(k) && _gwFishBusy() && ['wait', 'nibble'].includes(_gw.fishing.state)) _gwFishCancel();   // (walking off winds the line in, as it does outdoors)
   const busy = _gwFishBusy();
   if (k === 'Escape') { if (busy) { _gwFishCancel(); return; } { const P = GRM_PLAY[_grm.R.play]; if (P.esc && P.esc(_grm.R, _grm.S)) return; } gardenRoomLeave(); return; }   // (P.esc: Escape stops what you are doing first, a thing you carry in your house)
   if (ev.repeat && (k === ' ' || k === 'e' || k === 'Enter')) return;

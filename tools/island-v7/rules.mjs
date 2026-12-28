@@ -29,6 +29,7 @@ export function rules(M, V5) {
   /* 9 no walkable cell under water or on a cliff; nowhere bare */
   for (let j = 4; j < g.n - 4; j += 2) for (let i = 4; i < g.n - 4; i += 2) { const k = j * g.n + i, x = g.x(i), y = g.x(j), q = G.idx(x, y); if (!levels[0].seen[0][k]) continue; if (D.wet[q] === 1 && !D.deck[q] && D.fd[q] < -.35) no('walks on water', x + ',' + y); }
   /* 10 every id has its home */
+  for (const c of S.covered || []) no('something lies on players’ land', c);
   for (const p of V5.static) if (!S.ids.has(p.id) && p.id !== 'ld-cottage-x') no('missing', p.id); for (const s of V5.retainedSectionEntitlements) if (!plots[s.id]) no('missing', 'plot ' + s.id); for (const [id, , a] of T.STORY) if (typeof a === 'string' && !S.ids.has(a)) no('missing', 'story place ' + id + ' (' + a + ')'); for (let i = 1; i <= 19; i++) if (!S.ids.has('lane-lamp-' + i)) no('missing', 'lane-lamp-' + i); if (S.rows.filter(r => r.play).length < 120) no('missing', 'fewer than 120 things to play with'); for (const s of S.lost) no('lost', s);
   return bad;
 }

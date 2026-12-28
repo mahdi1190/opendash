@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.2.4] - 2026-12-28
+
+### Fixed
+- **A friend's constellations** are in your sky, with their name on them, and yours in theirs.
+- **Sitting down.** A friend sits the same way round on your screen as on their own.
+- **After a break in the connection** everything is told again, and what a visitor did meanwhile arrives instead of being lost.
+- **Walking always works.** It gets you up from a seat, out of a talk, away from the rod and out of a game, whose others play on.
+
+### Changed
+- **Less lag.** The garden runs without the old painted garden underneath it, which is gone. Houses, landmarks and street things are made beside the page, and the ground is drawn in four pieces.
+- Things that come into reach melt in and out instead of popping.
+
 ## [4.2.3] - 2026-12-28
 
 ### Fixed

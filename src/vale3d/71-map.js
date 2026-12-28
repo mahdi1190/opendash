@@ -106,14 +106,8 @@ const ABOVE = new Set(); let aboveT = 0; function aboveOut(under) { if (!under) 
 /** Going under the ground or coming up out of it: the light goes for a moment as your head passes the edge. */
 let dark = null;
 function dip() { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null, o = B && B.t != null && (B.from === 1 || B.to === 1) ? 1 - clamp((Math.abs(B.t - .5) - .03) / .17, 0, 1) : 0; if (!o && !dark) return; if (!dark || !dark.isConnected) { const at = S.r.domElement.parentNode; if (!at) return; dark = document.createElement('div'); dark.setAttribute('aria-hidden', 'true'); dark.style.cssText = 'position:absolute;inset:0;background:#07070c;pointer-events:none;opacity:0;z-index:1'; at.appendChild(dark); } const v = o.toFixed(2); if (dark.dataset.o !== v) { dark.dataset.o = v; dark.style.opacity = v; dark.style.display = o ? '' : 'none'; } }
-/** Under a bridge, a gallery or the road on its arches: how open it stands over you, and which way the camera looks in. */
-function openOver(f) {
-  const O = U.uOver.value, c = S.camera.position, x = _gw.px, z = _gw.py * ZS; let dx = c.x - x, dz = c.z - z; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let on = 0;
-  if (f === 0 && !S.cam.low) for (let t = 0; t <= 8 && !on; t += .8) for (const s of [0, -1.4, 1.4]) { const h = gardenGroundTop(x + dx * t + dz * s, (z + dz * t - dx * s) / ZS, 2); if (h != null && h > V.height(x, _gw.py) + 1.2) { on = 1; break; } }
-  O.x = x; O.y = z; O.z += (on - O.z) * Math.min(1, V.dt * 5); if (O.z < .01) O.z = 0; U.uOverD.value.set(dx * 7, dz * 7);
-}
 V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor = 0; MAP.under = null; MAP.dig = null; V.under.gone(); MAP.dug = false; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {
-  if (!V.playing) return; if (!MAP.dug && V.frame > 240) digDown(1.5); const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); openOver(f); dip(); if (MAP.floor === 1) { if (V.t > aboveT) aboveOut(true); for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; belowFrame(); }
+  if (!V.playing) return; if (!MAP.dug && V.frame > 240) digDown(1.5); const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); dip(); if (MAP.floor === 1) { if (V.t > aboveT) aboveOut(true); for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; belowFrame(); }
 } });
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); if (V.iceAt(x, y)) h = Math.max(h, V.waterY(x, y) + .012); return h; };
