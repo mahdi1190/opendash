@@ -87,6 +87,21 @@ function* _p3fGen(m, kinds) {
     yield* _p3fGenOn(m, left, L[i]);
   }
 }
+/** No room where one would like it best (a town's square is all paving, doors and lanes): the nearest open patch round the square, wide enough to walk round, dry, off the lanes and rails and away from doors. */
+function* _p3fPatch(P, ctx, hw, up, down, own) {
+  const near = own.filter(q => q && Number.isFinite(q.x)), test = (x, y) => {
+    if (typeof playRoom === 'function' && playRoom(x, y) < Math.min(hw, up + 0.6)) return false;   // (tram stops, stalls, a stage)
+    if (ctx.doors.some(d => Math.hypot(d.x - x, d.y - y) < hw + 1.6) || near.some(q => Math.abs(q.x - x) < hw + 2.4 && Math.abs(q.y - y) < up + down + 1)) return false;
+    if (ctx.routes.some(r => { if (r.ring) return false; const S = r.segs; for (let i = 0; i < S.length; i += 4) if (_vkSegD(x, y, S[i], S[i + 1], S[i + 2], S[i + 3]) < r.half + Math.min(hw, up) * 0.8) return true; return false; })) return false;
+    for (let u = -hw; u <= hw + 0.01; u += hw / 6) for (let v = -up; v <= down + 0.01; v += (up + down) / 7) if (!_gwFree(x + u, y + v) || _p3fWet(x + u, y + v) || typeof _plRails === 'function' && (_plRails(x + u, y + v) <= 0 || _plyMark(x + u, y + v) <= 0.3)) return false;
+    return true;
+  };
+  let n = 0; for (let r = 2.4; r <= 20; r += 0.8) for (let k = 0, N = Math.round(r * 5); k < N; k++) {
+    if (++n % 8 === 0) yield; const a = k / N * Math.PI * 2, x = Math.round((P.cx + Math.cos(a) * r) * 20) / 20, y = Math.round((P.cy + Math.sin(a) * r / 0.8) * 20) / 20;
+    const was = _gw.folkSolid; _gw.folkSolid = null; let ok = false; try { ok = test(x, y); } finally { _gw.folkSolid = was; } if (ok) return { x, y };   // (whoever happens to stand there will step aside)
+  }
+  return null;
+}
 function* _p3fGenOn(m, kinds, P) {
   const ctx = P && typeof _vkCtx === 'function' ? _vkCtx(m, P) : null;
   yield;
@@ -99,6 +114,7 @@ function* _p3fGenOn(m, kinds, P) {
       C.sort((a, b) => ((b.on && b.d > 2.4) - (a.on && a.d > 2.4)) || a.d - b.d);
       let n = 0, why = new Map();
       for (const { c } of C) { if (++n % 10 === 0) yield; const w = _vkFits('longtable', c.x, c.y, ctx, own); if (!w) { _p3f.at.feast = { x: Math.round(c.x * 20) / 20, y: Math.round(c.y * 20) / 20, w: 3.5 }; break; } why.set(w, (why.get(w) || 0) + 1); }
+      if (!_p3f.at.feast) { const q = yield* _p3fPatch(P, ctx, 2.7, 1.7, 1.3, own); if (q) _p3f.at.feast = { x: q.x, y: q.y, w: 3.5 }; }
       if (!_p3f.at.feast) _p3f.why.feast = [...why.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => k + ' x' + v).join(', ');
     }
   }
@@ -118,6 +134,7 @@ function* _p3fGenOn(m, kinds, P) {
         if (ctx.routes.some(r => { const S = r.segs; for (let i = 0; i < S.length; i += 4) if (_vkSegD(c.x, c.y, S[i], S[i + 1], S[i + 2], S[i + 3]) < r.half + 2) return true; return false; })) continue;
         if (!_vkFits('midfire', c.x, c.y, ctx, own)) { _p3f.at.fire = { x: Math.round(c.x * 20) / 20, y: Math.round(c.y * 20) / 20, own: 1 }; break; }
       }
+      if (!_p3f.at.fire) { const q = yield* _p3fPatch(P, ctx, 1.8, 1.8, 1.8, own.concat(_p3f.at.feast ? [_p3f.at.feast] : [])); if (q) _p3f.at.fire = { x: q.x, y: q.y, own: 1 }; }
       if (!_p3f.at.fire) _p3f.why.fire = 'no open grass at the plaza’s edge with room';
     }
   }

@@ -72,7 +72,7 @@ function _glvClear() {
   clearInterval(_glv.beatT); clearTimeout(_glv.goT); clearTimeout(_glv.doT); clearTimeout(_glv.kwT);
   _glvPeopleOut();
   _gll.by.clear();
-  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
+  Object.assign(_glv, { fid: '', state: '', why: '', lv: 'none', w: null, road: null, snap: null, follow: null, unseenAt: 0, hadSeen: false, ver: 0, boot: '', gen: null, here: false, resumeAt: 0, lookSig: '', selfName: '', doT: 0, homeBack: false });
   _glv.pending.clear(); _glv.doQ.length = 0;
   _gllTip(null, '');
 }
@@ -83,7 +83,7 @@ function _glvTake(d) {
   if (!v || v.f !== _glv.fid || (v.ver || 0) < (_glv.ver || 0)) return;   // (an answer that left before the latest event)
   _glv.ver = v.ver || 0;
   const was = _glv.state, wasWhy = _glv.why, wasGen = _glv.gen;
-  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live' || _glv.seen) _glv.unseenAt = 0; else if (!_glv.unseenAt) _glv.unseenAt = Date.now(); _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
+  _glv.state = v.state; _glv.why = v.why; _glv.lv = v.lv; _glv.w = v.w; _glv.road = v.road; _glv.touch = v.touch; _glv.seen = v.seen !== false; if (_glv.state !== 'live') { _glv.unseenAt = 0; _glv.hadSeen = false; } else if (_glv.seen) { _glv.unseenAt = 0; _glv.hadSeen = true; } else if (!_glv.unseenAt) _glv.unseenAt = _glv.hadSeen ? Date.now() : 1;   /* (never seen by them yet: said at once; a short gap later on is not worth a word) */ _glv.mode = v.mode || 'normal'; _glv.gen = v.gen;
   if (wasGen != null && wasGen !== _glv.gen) _glvAmbientClear();
   if ((was === 'live' && _glv.state !== 'live' || wasWhy !== 'resume' && _glv.why === 'resume' || wasGen != null && wasGen !== _glv.gen) && typeof _gllPhotoReset === 'function') _gllPhotoReset();
   if (_glv.state === 'live' && _glv.why === 'resume') { if (wasWhy !== 'resume') _glv.resumeAt = Date.now(); } else _glv.resumeAt = 0;   // clock-ok: a brief drop is not worth a word
