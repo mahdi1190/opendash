@@ -20,6 +20,8 @@ is one, the other thing it is about.
 | Rule | What it finds |
 |---|---|
 | `lens` | the game's own lens, eight ways round from 4,500 places: its glass in the hill or its rock (you see the sky through the hillside) |
+| `picture` | a kind the game has no model for: it would stand there as a blank signpost, as a flat card, or not at all |
+| `buried` | the ground as it is drawn (steps of the land are leaning faces) comes through a floor and is seen from it before any wall; land stands between a building's floor and its roof; a grown stone lies through a floor |
 | `way` | a thing in the middle of a way, two of the same thing in one place, a seat facing a wall, a sign or lamp facing its own wall, a thing deeper in the ground or higher over it than its copies |
 | `joins` | bridges, steps, walls and fences that do not reach what they lead to |
 | `standing` | things in the air, or sunk into the ground |
@@ -112,5 +114,39 @@ the last pass of the plan itself (`hung` in `src/vale3d/67b-city-3plans.js`): no
 `node tools/moves-check.mjs` sends the train, the tram, the cable car and the boats round once by
 the game's own sums and holds the body of each car against all that stands and against the ground
 (ten seconds once the world is there; `--plant` puts posts on every line and counts what it finds).
-The raft and the balloons go only when somebody sends them and are not looked at. The town is laid
-before the tram's line, as in the game: the rails lie on its bridges.
+The raft is tried from bank to bank all the way down, as far to either side as its crew can bring it;
+a balloon goes round as low as it can be let down, its basket and its bag each by themselves. The
+town is laid before the tram's line, as in the game: the rails lie on its bridges.
+
+It also follows everybody on foot through one whole day by the plan each page follows by itself
+(`cityLegs`), and the people, stalls and poles of every town's evenings, and names what the middle
+of a body goes through between knee and head. The last step to a door or a seat is left out. The
+ways are kept with the world (`folk0..3.json`); `--rides` leaves the people out.
+
+## The strict check (tools/strict-check.mjs)
+
+A thing may only stand on the map if it proves it belongs there. The check asks the contract table of the map maker (`tools/island-v7/contracts.mjs`, one row a kind) of the world as it is drawn, and there is no list of known faults: a single fault ends it with exit code 1.
+
+`node tools/strict-check.mjs [--world dir] [--rule stands,belongs] [--kind gas-lamp] [--all] [--json file]` (about half a minute once the world is put together). `--own` leaves out the rules of `world-check`, which count here by contract as well. `--plant` lays faults of every contract into the finished picture; each must be found.
+
+| contract | a fault is |
+| --- | --- |
+| stands | one side of the foot in the air or in the earth, a kind on ground its row does not name, something sunk or hanging |
+| belongs | none of the places its row names is true where it stands; nobody can get to it; a kind without a row |
+| faces | its back to the way or the water, its nose at a wall, its counter away from the people, not upright |
+| free | something before a door, on a stair, on the rails, in the middle of a way |
+| joined | a wall with a gap no way goes through, an end that stops at nothing, a path that leads nowhere |
+| doors | no building behind it, water, a drop or earth before it, no way on foot |
+| tracks | rails under the ground, over water without a bridge, too steep |
+| body | you walk through what is drawn, or bump into what is not |
+| halves | two things in one, two lamps side by side, a grating without its tree, no picture |
+
+Not seen yet: what the game sets out by itself while it runs (finds, boards of land for sale, bicycles, race flags).
+
+### Sealed, method, and what the game sets out
+
+- `sealed` (tools/world-sealed.mjs): seen from above, a place a body fits into, deeper on every side than one can jump, with no way out at its floor; two works with a deep slot between them, wider than a hand and too narrow to walk through; a shell with a face missing, looked at from thirteen sides with its neighbours before it. Glazed halls are left out: the drawn world has no glass. It counts what is drawn; falling through a wall that is drawn whole is found by dropping bodies, not here.
+- `method` (tools/world-method.mjs): by district, the even rhythm of lamps, posts, benches and town trees along a way; things askew to the house, the kerb or the square beside them; more than one family of lamp, bench, bin, rail or post in a district; ways that go on wider, narrower or paved otherwise with nothing to mark it; stubs and loose patches; boards and rails that miss each other. The end of a fault's `other` names the district.
+- tools/world-late.mjs sets out what the game itself puts on the map while it runs (digging signs of three days, boards, bicycle racks, plots for sale), so that the contracts are asked of these too. Things drawn as flat sprites are not seen.
+- `--plant --rule sealed` or `--plant --rule method` lays faults of that rule only. Every one must be found.
+- New rules raise the number without the map being any worse: compare only counts made with the same tool.

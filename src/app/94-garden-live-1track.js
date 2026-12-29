@@ -33,8 +33,9 @@ function trkOff() { const S = _trk.told; if (!S || S.k !== _trk.key) return 9; c
 /* ---------- theirs ---------- */
 const _trkWrap = (v) => ((v + 50000) % 100000 + 100000) % 100000 - 50000;
 /** How late a word is, beside the first one (seconds), and what D that asks for. */
-function _trkLate(K, now, t) {
-  const m = now * 1000 - t; if (K.base == null) { K.base = m; K.d = []; K.D = null; } let d = _trkWrap(m - K.base) / 1000; const lo = K.d.length ? Math.min(...K.d) : d;
+function _trkLate(K, now, t, stop) {
+  const m = now * 1000 - t; if (stop && K.base != null && K.stand === t) return _trkWrap(m - K.base) / 1000;   // (they still stand where they stood, and only turned: that word says since when, and is not late)
+  K.stand = stop ? t : null; if (K.base == null) { K.base = m; K.d = []; K.D = null; } let d = _trkWrap(m - K.base) / 1000; const lo = K.d.length ? Math.min(...K.d) : d;
   if (d < lo - 1.5 || d > lo + 8) { K.base = m; K.d = []; K.D = null; K.S = []; K.on = false; K.till = null; d = 0; }   // (their page is another one now, with another clock: a new track, from where they stand here)
   K.d.push(d); if (K.d.length > TRK.keep) K.d.shift(); const L = K.d.slice().sort((a, b) => a - b), q = L[Math.min(L.length - 1, Math.floor(L.length * TRK.most))]; K.want = Math.min(q, L[0] + TRK.wide) + TRK.more + (L.length < 5 ? .03 : 0); if (K.D == null) K.D = K.want; return d;
 }
@@ -54,7 +55,8 @@ function trkFoot(x, y) {
 /** true: this word is walked here. x, y: where the word has them; sx, sy: where they stand on this page. */
 function trkHear(A, key, ev, x, y, sx, sy, h, sh) {
   if (!Number.isInteger(ev.t) || ev.t < 0 || ev.t > 99999 || !Number.isFinite(x) || !Number.isFinite(y)) return false; const now = performance.now() / 1000, K = A.trk || (A.trk = { S: [], d: [], base: null, D: null, on: false, ex: 0, ey: 0, key: '' }), go = ev.kw === 1 && Array.isArray(ev.v) && ev.v.length === 2 && ev.v.every(Number.isFinite), B = K.b || (K.b = {});
-  if (!go && ev.kw === 1) return false; if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go, h: h == null ? null : h };   // (their time, on this page's clock, as if no word were ever late)
+  if (!go && ev.kw === 1) return false; if (!go && K.stand === ev.t && K.key === key && !K.on && Math.hypot(x - sx, y - sy) < .15) return true;   // (standing there still: nothing to walk)
+  if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t, !go), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go, h: h == null ? null : h };   // (their time, on this page's clock, as if no word were ever late)
   if (K.till != null && row.t < K.till - .0005) return true; if (go && K.till != null && row.t - K.till < 1) K.gap = (K.gap || .25) + (row.t - K.till - (K.gap || .25)) * .2; K.till = row.t;   // (older than what is known already, a held word or one overtaken: it sets nobody walking)
   if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) return false; K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true, h: sh == null ? h == null ? null : h : sh }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
   const S = K.S, last = S[S.length - 1]; if (row.t <= last.t) row.t = last.t + .001;

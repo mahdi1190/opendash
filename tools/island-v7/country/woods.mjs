@@ -86,6 +86,6 @@ export const THINGS = [
   ['woodpile', 46.4, 142.2, 270], ['log-stack', 45, 145.8, 180], ['chopping-block', 44.8, 141.6, 0], ['wheelbarrow', 45, 143.4, 60], ['ld-woodhut', 39, 146, 300, 'fw-burner', 'The Burner’s Lean-to'], ['campfire', 47, 143.8, 0, 'fw-fire'],
   // seats: where one would sit anyway
   ['log-seat', 25.2, 139.4, 135], ['log-seat', 31.8, 132.6, 90], ['log-seat', 27.4, 134.2, 180], ['finger-post', 30.9, 133.6, 0, 'fw-post', 'The Hall@180|Lunch (no)@315|The moor@60|Out@0'], ['long-bench', 10.6, 140.6, 270], ['log-seat', 45.4, 131.6, 60], ['mossy-bench', 71, 141.8, 180], ['log-seat', 11.2, 121.4, 90], ['log-seat', 50.6, 149, 90],
-  ['log-seat', 75.4, 144.6, 315], ['log-seat', 80, 145.2, 45], ['log-seat', 80, 147.4, 110], ['log-seat', 78, 148.8, 180], ['music-stand', 77.6, 147.2, 180, 'fw-moot-stand', 'The Minutes'],
-  ['wind-chimes', 33.2, 128.2, 0, 'fw-chimes'], ['bug-hotel', 34.4, 139.8, 0], ['echo-stone', 19, 137.4, 0, 'fw-echo', 'The Hall Answers']];
+  ['log-seat', 75.4, 144.6, 315], ['log-seat', 80, 145.2, 45], ['log-seat', 80, 147.4, 110], ['log-seat', 78, 148.8, 180],
+  ['wind-chimes', 33.2, 128.2, 0, 'fw-chimes'], ['bug-hotel', 34.4, 139.8, 0]];
 export const SPOTS = [['fw-deer-view', 'lookout', 41.4, 135.4, 180, 1], ['fw-burner-spot', 'yard', 45.6, 143.6, 0, 1.2], ['fw-moot-spot', 'gathering', 77.8, 145.4, 0, 1.6], ['fw-climb', 'playground', 68.8, 139.6, 0, 1.4], ['fw-quiet', 'gathering', 20.6, 121.4, 0, 1]];
