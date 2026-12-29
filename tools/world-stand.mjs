@@ -26,7 +26,7 @@ export async function loadWorld() {
   vm.runInContext('{const D=Date,T=D.UTC(2026,11,28,12,0,8);globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}}}', g); vm.runInContext(read('vendor/three/three-0.188.0.min.js').replace(/^var THREE=/, 'globalThis.THREE='), g); vm.runInContext(gardenIslandScript(), g);
   vm.runInContext(list('src/app', /^(0|94-).*\.js$/).map(f => read('src/app/' + f)).join('\n'), g, { filename: 'app' });
   /* (strict, as the server sends it: a function in a block stays in its block) */
-  vm.runInContext(`globalThis.__V=(function(){'use strict';${list('src/vale3d', /\.js$/).map(f => read('src/vale3d/' + f)).join('\n')}\n;globalThis.__in=(s)=>eval(s);return V})()`, g, { filename: 'vale3d' });
+  vm.runInContext(`globalThis.__V=(function(){'use strict';${list('src/vale3d', /\.js$/).map(f => read('src/vale3d/' + f)).join('\n').replace(/^function (noisePixels|wavesPixels|barkPixels|paintSprig)\(\w*\) \{/gm, '$&return new Uint8Array(1<<22);' /* (what is painted on things: nobody looks at it here, and it takes seconds) */)}\n;globalThis.__in=(s)=>eval(s);return V})()`, g, { filename: 'vale3d' });
   const IN = s => { g.__s = s; return vm.runInContext('__in(__s)', g); }, bin = fs.readFileSync(path.join(ROOT, LAND)); g.__buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength); await IN('V.unpackLand(__buf)');
   IN('V.helpers={got:new Map(),busy:()=>false,ask(){}};S.scene=new THREE.Scene();S.things=new THREE.Group();S.scene.add(S.things);S.camera=new THREE.PerspectiveCamera();');
   /* the ground's numbers take ten seconds: kept until the land or its maker changes */
