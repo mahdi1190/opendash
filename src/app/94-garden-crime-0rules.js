@@ -89,7 +89,7 @@ function _crMap() { let D = null; try { D = gardenIslandData(); } catch (e) { re
 /** Every door on the map: {id, use, kind, x, y (the step in front of it)}. */
 function _crDoors(M) {
   const out = []; if (M.C) for (const l of M.C.lots) { if (!l.door || !l.poly) continue; const P = l.poly, n = P.length, a = P[l.door.e], b = P[(l.door.e + 1) % n]; if (!a || !b) continue; let cx = 0, cy = 0; for (const p of P) { cx += p[0] / n; cy += p[1] / n; } const x = a[0] + (b[0] - a[0]) * l.door.u, y = a[1] + (b[1] - a[1]) * l.door.u; let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const L = Math.hypot(nx, ny) || 1; nx /= L; ny /= L; if (nx * (x - cx) + ny * (y - cy) < 0) { nx = -nx; ny = -ny; } out.push({ id: l.id, use: l.use, kind: l.own || '', x: x + nx * 1.1, y: y + ny * 1.1, lot: l.id }); }
-  else if (M.D && M.D.static) for (const s of M.D.static) { if (!s.door || !_CR_HOUSE.test(s.kind) || s.needs || s.w < 3 || s.kind === 'low-row') continue; out.push({ id: s.id, use: '', kind: s.kind, x: Number(s.door.x) + .5, y: Number(s.door.y) + 1.1, lot: '' }); }
+  else if (M.D && M.D.static) for (const s of M.D.static) { if (!s.door || !_CR_HOUSE.test(s.kind) || s.needs || s.w < 3 || s.kind === 'low-row-drowned') continue; out.push({ id: s.id, use: '', kind: s.kind, x: Number(s.door.x) + .5, y: Number(s.door.y) + 1.1, lot: '' }); }
   return out;
 }
 function _crMake() {
