@@ -33,7 +33,7 @@ let _nowDoors = null;
 function _nowHalls() {
   const P = window.GardenCity7; if (!P) return []; if (_nowDoors && _nowDoors.P === P) return _nowDoors.L; const L = [], put = (use, name, x, y, lot) => { let V = null; try { V = gardenVenueFor(use, lot); } catch (e) { V = null; } if (V) for (const g of V.games) if (NOW_GAME[g]) L.push({ g, name: name || V.name, x, y }); };
   for (const l of P.lots || []) if (l.use && l.door) { const d = _gtmDoor(l); put(l.use, l.name, d[0], d[1], l); }
-  for (const m of P.marks || []) if (VENUE_MARKS[m.kind]) put(m.kind, m.name, m.at[0], m.at[1] + (m.foot ? m.foot[1] / 1.6 : 2) + 1);
+  for (const m of P.marks || []) if (VENUE_MARKS[m.kind]) { const a = (m.turn || 0) * Math.PI / 180, q = _vndDoor(m), dz = q[1] + .8; put(m.kind, m.name, m.at[0] + q[0] * Math.cos(a) - dz * Math.sin(a), m.at[1] + (dz * Math.cos(a) + q[0] * Math.sin(a)) / .8); }
   for (const s of P.spots || []) if (VENUE_SPOTS[s.kind]) { const a = s.at || [s.x, s.y]; if (Number.isFinite(a[0])) put('spot-' + s.kind, s.name, a[0], a[1]); }
   _nowDoors = { P, L }; return L;
 }

@@ -11,13 +11,15 @@ const fresh = V.fresh = [], wait = [], known = new Set(); let r = null, turn = 0
 /* what makes two meshes with one material need two programs */
 const kind = (m) => (m.isInstancedMesh ? 1 : 0) | (m.isSkinnedMesh ? 2 : 0) | (m.receiveShadow ? 4 : 0) | (m.geometry && m.geometry.morphAttributes && m.geometry.morphAttributes.position ? 8 : 0) | (m.instanceColor ? 16 : 0) | (m.geometry && m.geometry.attributes.color ? 32 : 0) | (m.isPoints ? 64 : 0) | (S.scene.fog ? 128 : 0) | (m.castShadow ? 256 : 0) | (m.isBatchedMesh ? 512 : 0) | (m._colorsTexture ? 1024 : 0) | (m.geometry && !m.geometry.attributes.normal ? 2048 : 0);
 const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite, mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
-const box = (L) => ({ traverse: f => { for (const m of L) f(m); }, traverseVisible: () => {} });
 const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, plain = new Map();
 /** What the renderer will draw this mesh's shadow with (the same choice it makes itself). */
 function depthOf(m) { const q = m.material, side = q.shadowSide != null ? q.shadowSide : SIDE[q.side], at = q.alphaToCoverage ? .5 : q.alphaTest, cut = at > 0, own = m.customDepthMaterial; if (own) { own.side = side; own.alphaTest = at; own.map = q.map; own.alphaMap = q.alphaMap || null; return own; } const k = side + '|' + (cut || q.map || q.alphaMap ? q.uuid : ''); let d = plain.get(k); if (!d) plain.set(k, d = new THREE.MeshDepthMaterial({ side, map: q.map || null, alphaTest: at, alphaMap: q.alphaMap || null })); return d; }
-function begin(L) {   // ask for the programs of these meshes, as they will be drawn: into the deep picture, and into the sun's shadow
-  if (!L.length) return []; const to = r.getRenderTarget(), D = [[], []]; for (const m of L) if (m.castShadow && !Array.isArray(m.material)) D[m.material.alphaToCoverage || m.material.alphaTest > 0 ? 1 : 0].push(m);
-  r.setRenderTarget(V.air.rt || null); const fog = S.scene.fog; try { r.compile(box(L), S.camera, S.scene); S.scene.fog = null; for (const Q of D) if (Q.length) r.compile(box(Q.map(m => Object.create(m, { material: { value: depthOf(m) } }))), S.camera, S.scene); } finally { S.scene.fog = fog; r.setRenderTarget(to); }   // (a shadow has no fog; what is cut out goes by itself, for two things may share one shadow surface)
+/* three.js knows a program of our own by the number of its text, and forgets the number when the last surface with that text is thrown away: the next one was a new program, made again (each door's room behind it, each
+   window's view, every time). So one surface of each text is kept, never drawn. */
+const texts = new Set(); function keeper(m) { const q = m.material; if (!q || !q.isShaderMaterial) return null; const k = q.vertexShader + q.fragmentShader; if (texts.has(k)) return null; texts.add(k); const u = q.uniforms; let c; q.uniforms = {}; try { c = q.clone(); } finally { q.uniforms = u; } c.uniforms = u; c.onBeforeCompile = q.onBeforeCompile; c.customProgramCacheKey = q.customProgramCacheKey; return Object.create(m, { material: { value: c } }); }
+function begin(L, sc, by) {   // ask for the programs of these meshes, as they will be drawn: into the deep picture, and into the sun's shadow. (sc, by: in another scene than the garden, with the lamps that hang under `by` as well)
+  if (!L.length) return []; sc = sc || S.scene; for (const m of L.slice()) { const c = keeper(m); if (c) L.push(c); } const box = (Q) => ({ traverse: f => { for (const m of Q) f(m); }, traverseVisible: f => { if (by) by.traverseVisible(f); } }), to = r.getRenderTarget(), D = [[], []]; for (const m of L) if (m.castShadow && !Array.isArray(m.material)) D[m.material.alphaToCoverage || m.material.alphaTest > 0 ? 1 : 0].push(m);
+  r.setRenderTarget(V.air.rt || null); const fog = sc.fog; try { r.compile(box(L), S.camera, sc); sc.fog = null; for (const Q of D) if (Q.length) r.compile(box(Q.map(m => Object.create(m, { material: { value: depthOf(m) } }))), S.camera, sc); } finally { sc.fog = fog; r.setRenderTarget(to); }   // (a shadow has no fog; what is cut out goes by itself, for two things may share one shadow surface)
   return r.info.programs.filter(p => !p.isReady());
 }
 /** Every drawn thing under o, with the name of what it needs: one surface drawn in one way. */
@@ -54,7 +56,7 @@ const less = (a) => { if (a.lentBy) { V.lent.n--; V.lent.bytes -= a.lentBy; a.le
 };
 function paper() { if (!scrap) { scrap = { s: new THREE.Scene(), c: new THREE.Camera(), rt: new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), mat: new THREE.MeshBasicMaterial({ depthTest: false, depthWrite: false }), P: [] }; scrap.s.matrixWorldAutoUpdate = false; scrap.P[0] = new THREE.Mesh(EMPTY, scrap.mat); scrap.P[0].frustumCulled = false; scrap.s.add(scrap.P[0]); } }
 function sendRow(left, reach) {
-  if (rowNew) { rowNew = false; for (const q of row) q.d = howFar(q.m); row.sort((a, b) => b.d - a.d); } paper();
+  if (rowNew) { rowNew = false; for (const q of row) q.d = q.now ? -1 : howFar(q.m); row.sort((a, b) => b.d - a.d); } paper();
   let k = 0, was = null; const range = []; while (row.length && left > 0 && k < 60) { let q = row[row.length - 1]; if (q.d > reach) { if (q.d < 1e6) break; if (howFar(q.m) >= 1e6) { if (q.mask) q.m.layers.mask = q.mask; q = null; } } row.pop(); if (!q) continue; if (q.mask) q.m.layers.mask = q.mask; if (q.m.geometry !== q.g || !q.m.parent || !q.g.attributes.position) continue; left -= q.n; let p = scrap.P[k]; if (!p) { p = scrap.P[k] = new THREE.Mesh(q.g, scrap.mat); p.frustumCulled = false; scrap.s.add(p); } p.geometry = q.g; p.visible = true; range.push([q.g, q.g.drawRange.start, q.g.drawRange.count]); q.g.setDrawRange(0, 0); k++; }
   for (let i = k; i < scrap.P.length; i++) { scrap.P[i].visible = false; scrap.P[i].geometry = EMPTY; }
   if (k) { was = r.getRenderTarget(); const sm = r.shadowMap, au = sm.autoUpdate, need = sm.needsUpdate; sm.autoUpdate = false; sm.needsUpdate = false; try { r.setRenderTarget(scrap.rt); r.render(scrap.s, scrap.c); } finally { r.setRenderTarget(was); sm.autoUpdate = au; sm.needsUpdate = need; for (const [g, a, n] of range) g.setDrawRange(a, n); } } return k;
@@ -69,14 +71,14 @@ function takeFresh() {
   if (L.length) begin(L); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
 }
 /** A new picture on a new canvas: nothing is known of it yet. */
-function begun() { row.length = 0; scrap = null; for (const w of wait.splice(0)) show(w); for (const g of later.splice(0)) for (const [m, mask] of g.ms) m.layers.mask = mask; laterBy.clear(); flag = null; known.clear(); plain.clear(); pinned = 0; turn++; r = S.r; r.debug.checkShaderErrors = false; const g = r.getContext(), del = g.deleteBuffer; g.deleteBuffer = function (b) { if (b && spared.has(b)) { spared.delete(b); return; } del.call(g, b); }; }
+function begun() { texts.clear(); row.length = 0; scrap = null; for (const w of wait.splice(0)) show(w); for (const g of later.splice(0)) for (const [m, mask] of g.ms) m.layers.mask = mask; laterBy.clear(); flag = null; known.clear(); plain.clear(); pinned = 0; turn++; r = S.r; r.debug.checkShaderErrors = false; const g = r.getContext(), del = g.deleteBuffer; g.deleteBuffer = function (b) { if (b && spared.has(b)) { spared.delete(b); return; } del.call(g, b); }; }
 /* A question to the card is answered when it has done all it was given before: asked in the middle of its work that is a lost frame. So a mark is laid behind the last picture, and only when
    the card has come to it is anything asked (or after a dozen pictures, on a card that never rests). */
 let flag = null, flagAt = 0; const idle = () => { if (!flag) return !!V.covered; const g = r.getContext(); if (g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED && V.frame - flagAt < 12) return false; g.deleteSync(flag); flag = null; return true; };
 V.readyAfter = () => { if (arrived.size) { for (const g of arrived) lend(g); arrived.clear(); } if (flag || !wait.length || !r || S.r !== r) return; const g = r.getContext(); flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); flagAt = V.frame; g.flush(); };
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
-  if (S.r !== r) { begun(); fresh.length = 0; }
+  if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
   if (S.scene === home) { const f = V.covered || !V.playing ? early : queueUp; for (const o of fresh) if (o.parent && rooted(o)) f(o); takeFresh(); sendSome(); }
   if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
@@ -110,6 +112,19 @@ V.ready = async function () {
 V.readyAgain = async function () {
   if (!r || S.r !== r) return; for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); const t0 = performance.now(), r0 = r; while (S.r === r0 && performance.now() - t0 < 3000 && (sendRow(16e6, 60) || r.info.programs.some(p => !p.isReady()))) await new Promise(f => setTimeout(f, 8));
   if (S.r !== r0) return; await V.caughtUp(); if (S.r === r0) await meet(() => S.r !== r0); note('again');
+};
+/** The rooms (66b-inside-ahead.js): shapes sent to the card before anything else in the row; are they all there?; and the row moved on while the garden itself is not what is drawn. */
+V.readySend = (o) => { const G = new Set(); o.traverse(m => { const g = m.geometry; if (!g || !drawn(m) || m.isSprite || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); g.userData.noLend = true; row.push({ m, g, n: weigh(g), d: -1, mask: 0, early: 1, now: 1 }); G.add(g); }); return G; };
+V.readySent = (G) => !row.some(q => G.has(q.g)); V.readyRow = () => { if (S.scene !== home && row.length) sendRow(2.5e6, 0); };
+/** One step after another until every program asked for is there and known: 'wait' = nothing to do in this picture. */
+V.readyMet = function* () { const r0 = S.r, P = r0.info.programs.filter(p => !met.has(p)); let n = 0; while (S.r === r0 && P.some(p => !p.isReady())) for (n = 0; n < 3; n++) yield 'wait'; n = 0; while (S.r === r0 && P.length && !V.cardFree() && n++ < 12) yield 'wait'; while (S.r === r0 && !V.meetSome(P, 3)) yield 'wait'; };
+/** All that `roots` will be drawn with in the scene sc (lit by what stands in it and under `by`), asked for a little at a time, then waited for. env: what shines on it there. */
+V.readyRoom = function* (sc, roots, by, env, hush) {
+  if (!r || S.r !== r) return; const L = [], seen = new Set(), T = new Set(), r0 = r, tex = (v) => { if (v && v.isTexture && v.version > 0 && !v.isRenderTargetTexture && !v.isDataArrayTexture) T.add(v); };
+  for (const o of roots) o.traverse(m => { if (!drawn(m) || !m.material) return; let k = kind(m); for (const q of mats(m)) { k += '|' + q.uuid; if (seen.has(q)) continue; seen.add(q); for (const n of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) tex(q[n]); for (const U0 of [q.uniforms, q.userData.u]) for (const n in U0) tex(U0[n] && U0[n].value); } if (!seen.has(k)) { seen.add(k); L.push(m); } });
+  for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } yield; }
+  for (const t of T) { if (r !== r0) return; const p = r.properties.get(t); if (p.__version === t.version) continue; try { r.initTexture(t); } catch (e) { /* then at its first picture */ } yield; }
+  if (r === r0) yield* V.readyMet();
 };
 V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; each(o, (m, k) => { if (!known.has(k)) { known.add(k); L.push(m); } }); begin(L); };
 V.readyState = () => ({ waiting: wait.length, later: later.length, row: row.length, lent: V.lent, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
