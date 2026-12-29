@@ -45,20 +45,23 @@ function coDecides(x, z, r) {
   if (!coLinked()) return true; const me = _ow.role === 'guest' ? _glv.w : 0; let b = 99, n = _gw.px < GARDEN_ROOM_X && Math.hypot(_gw.px - x, _gw.py * RIDE_ZS - z) < r ? me : 99;
   for (const [w, A] of _gll.actors) if (w < b && w !== me && !A.away && !A.rm && Math.hypot(A.x - x, A.y * RIDE_ZS - z) < r) b = w; return n < 99 || b < 99 ? n < b : me === 0;
 }
-/** One step of a car's waiting. st: { lag, k (1 rolling, 0 stands) }; want: what k goes to; how: (st, want, dt), the car's own way of braking. */
-function coLag(key, st, mine, want, how, dt) {
+/** One step of a car's waiting. st: { lag, k (1 rolling, 0 stands) }; want: what k goes to; how: (st, want, dt), the car's own way of braking.
+ *  Who waits for somebody on the rails tells the PLACE it must stop at (stop, a whole number the car's own wantOf(lag, stop, secondsAgo) understands; -1: none):
+ *  one word is enough for every page to brake to the same spot by itself, and a word that comes late leaves nobody's car standing somewhere else. */
+const _rlWant = (S, ago, of) => { if (S.stop >= 0 && of) S.want = of(S.lag, S.stop, ago); return S.want; };
+function coLag(key, st, mine, want, how, dt, stop = -1, of = null) {
   if (!coLinked()) { how(st, want, dt); return want; } const k = 'rl.' + key, r = coGet(k), now = performance.now(); let S = _rlS.get(key);
-  const first = !S; if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, at: 0, mine: false }); st.k = 1; }
+  const first = !S; if (!S) { _rlS.set(key, S = { r: null, fresh: true, lag: _ow.role === 'guest' ? 0 : st.lag, k: 1, want: 1, said: 1, stop: -1, at: 0, mine: false }); st.k = 1; }
   const heard = !!(r && r !== S.r && (!mine || S.fresh)), lag0 = S.lag; if (heard) {
-    const v = /^(\d{1,3}),(\d{1,3}),(\d{1,8})$/.exec(r.v || ''); S.lag = Math.max(0, r.n / 100); S.k = v ? Math.min(1, v[1] / 100) : 1; S.want = v ? Math.min(1, v[2] / 100) : 1; let age = v ? (_rlNow() - v[3]) / 100 : 0; if (age < -5e5) age += 1e6; age = Math.max(0, Math.min(9, age)); for (; age > .001; age -= .05) how(S, S.want, Math.min(.05, age));
+    const v = /^(\d{1,3}),(\d{1,3}),(\d{1,8})(?:,(\d{1,5}))?$/.exec(r.v || ''); S.lag = Math.max(0, r.n / 100); S.k = v ? Math.min(1, v[1] / 100) : 1; S.want = v ? Math.min(1, v[2] / 100) : 1; S.stop = v && v[4] ? +v[4] : -1; let age = v ? (_rlNow() - v[3]) / 100 : 0; if (age < -5e5) age += 1e6; age = Math.max(0, Math.min(9, age)); for (; age > .001; age -= .05) how(S, _rlWant(S, age, of), Math.min(.05, age));
   } S.r = r; S.fresh = false;
-  if (mine) S.want = want; else if (!r && S.want < 1) S.want = 1; how(S, S.want, dt);   // (whoever held it has gone: it rolls on)
-  if (mine) { const busy = S.k < 1 || S.want < 1 || S.lag > .02, step = Math.abs(S.want - S.said) > .07 || (S.want === 1) !== (S.said === 1); if (step && now - S.at > 60 || busy && now - S.at > (S.k < 1 ? 900 : 2500) || !busy && S.busy) { S.at = now; S.said = S.want; coSet(k, Math.round(S.lag * 100), { v: Math.round(S.k * 100) + ',' + Math.round(S.want * 100) + ',' + _rlNow(), ttl: busy ? 7 : 3 }); } S.busy = busy; }
+  let moved = false; if (mine) { S.want = want; if (stop < 0 || S.stop < 0 ? stop !== S.stop : stop % 2 !== S.stop % 2 || Math.abs(stop - S.stop) > 3) { S.stop = stop; moved = true; } } else if (!r && S.want < 1) { S.want = 1; S.stop = -1; } how(S, _rlWant(S, 0, of), dt);   // (whoever held it has gone: it rolls on)
+  if (mine) { const busy = S.k < 1 || S.want < 1 || S.lag > .02, step = S.tell = moved || S.tell || S.stop < 0 && (Math.abs(S.want - S.said) > .07 || (S.want === 1) !== (S.said === 1)); if (step && now - S.at > 60 || busy && now - S.at > (S.k < 1 ? 900 : 2500) || !busy && S.busy) { S.at = now; S.said = S.want; S.tell = false; coSet(k, Math.round(S.lag * 100), { v: Math.round(S.k * 100) + ',' + Math.round(S.want * 100) + ',' + _rlNow() + (S.stop < 0 ? '' : ',' + S.stop), ttl: busy ? 7 : 3 }); } S.busy = busy; }
   // what is seen runs after what is known: it stands still at most, or goes half as fast again, and changes from one to the other softly. Never back, never a leap
   const d = S.lag - st.lag, own = Math.max(-1, Math.min(1, S.lag - lag0)) / Math.max(dt, .001); st.k = S.k; if (first || Math.abs(d) > 9 || !(dt > 0)) { st.lag = S.lag; st.r = 0; return S.want; }
   const go = Math.max(-.5, Math.min(1, (heard ? st.r || 0 : own) + Math.max(-.5, Math.min(.8, d * 1.8)))), was = st.r || 0; st.r = was + Math.max(-dt * 2.6, Math.min(dt * 2.6, go - was)); st.lag = Math.max(0, st.lag + st.r * dt); return S.want;
 }
-coOn('rl', { ok: (t, q) => q.o === 'set' && q.n >= 0 && q.n <= 200000 && /^\d{1,3},\d{1,3},\d{1,8}$/.test(q.v || ''), ready() { _rlS.clear(); }, link() { _rlS.clear(); } });
+coOn('rl', { ok: (t, q) => q.o === 'set' && q.n >= 0 && q.n <= 200000 && /^\d{1,3},\d{1,3},\d{1,8}(,\d{1,5})?$/.test(q.v || ''), ready() { _rlS.clear(); }, link() { _rlS.clear(); } });
 /** For somebody who has just come: every car that is late now. */
 function _rlList() { const out = []; for (const R of _ride.rides.values()) if (R.watch) for (let c = 0; c < R.cars; c++) if (R.lag[c] > .2) out.push(['r-' + R.id + '-' + c, Math.round(R.lag[c] * 100), '']); const V = window.Vale3D; if (V && V.tramLags) out.push(...V.tramLags()); return out; }
 coWorld('rl', { list: _rlList });
