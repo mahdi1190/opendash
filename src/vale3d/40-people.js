@@ -3,7 +3,7 @@
    Joints: root > hip > (torso > (head, armL, armR), legL, legR); a limb has a second and third joint (fore, hand, fing / shin, foot).
    Every joint's kit is joined into ONE skinned mesh (one draw a person), and cloth and skin bend softly at elbow, knee, waist and ankle.
      const a = new V.Actor(spec); a.set({x, y, yaw, speed, pose, lift}); a.frame(dt, t);
-     spec = { id, body: { leg, trunk, headY, sh, shx, arm, fore, hipx, tall, head, wide, armz }, dress(a, K) { K('torso').box(...) } }
+     spec = { id, body: { leg, trunk, headY, sh, shx, arm, fore, hipx, tall, head, wide, armz }, dress(a, K) { K('torso').box(...) } }   (or *steps(a, K): the same, with a yield wherever the picture may go on)
      V.express(a, 'smile', secs)   smile open laugh sad surprised sleepy wink fear angry wary stare grim calm (null: back to their own)
      a.lag('hair', { to: 'head', at: [x, y, z] })   an extra joint that swings behind (hair, scarves, bags): then K('hair')
    A pose is a table of joint angles and hand targets; the body eases from any pose to any other, so nothing ever snaps.
@@ -136,7 +136,7 @@ class Actor {
     this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.A = Object.assign({}, BASE); this.cur = null; this.X = {}; this.ph = 0; this.sp = 0; this.pt = 0; this.mix = 1; this.seed = spec && spec.id ? gseed(spec.id) : coRand('sd', this.sk()) * 9; this.held = {}; this.gz = { x: 0, y: 0, tx: 0, ty: 0, n: 1 }; S.actors.add(this.root); FACES.add(this); if (later === 'soon') { this.root.remove(J.hip); SOON.push(this); }
   }
   *_make(spec, later) {
-    const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (later && spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;
+    const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;   /* (made at once: the constructor runs through every step) */
     for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
     yield* this._sew(made); this.kits = null; for (const n in made) for (const l of ['P', 'N', 'C', 'G', 'I', 'A', 'D']) made[n][l] = [];   /* (the little helpers a coat or a tail leaves on the body still know their kit: without this each body kept some megabytes of plain numbers for as long as it lived) */
     for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
