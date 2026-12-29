@@ -134,7 +134,7 @@ P._late = function (dt, t, C, sp, mv) {
 /* ---------- standing about ---------- */
 /** Once in a good while somebody who has stood for some time yawns, behind a hand; and the eyes go first to where the head will be. */
 const idle0 = P._idle; P._idle = function (A, T, k) {
-  idle0.call(this, A, T, k); if (this.o.still || this.stood < 9 || !this.face || this.gs) { this.yw = -1; return; } const n = Math.floor(T / 47 + this.seed), u = (T / 47 + this.seed - n) * 47, r = hash2(n, Math.floor(this.seed * 911)); if (r > .45 || u > 3.4) { this.yw = -1; return; }
+  idle0.call(this, A, T, k); if (!this.o.cloth) A.hipY += Math.abs(Math.sin(A.hipRz)) * (this.o.hipx || .078) * k; /* (the hips tip: the leg they stand on is the higher side) */ if (this.o.still || this.stood < 9 || !this.face || this.gs) { this.yw = -1; return; } const n = Math.floor(T / 47 + this.seed), u = (T / 47 + this.seed - n) * 47, r = hash2(n, Math.floor(this.seed * 911)); if (r > .45 || u > 3.4) { this.yw = -1; return; }
   const e = sstep(0, .9, u) * sstep(3.4, 2.6, u) * k; if (this.yw !== n) { this.yw = n; V.express(this, 'yawn', 2.7); } A.hx -= .24 * e; A.hy *= 1 - .85 * e; A.tx -= .1 * e; A.aLz += .1 * e; A.hz += .05 * e; if (!this.held.R) mixIn(A, this, e, { R: [-.035, (this.o.headY || .42) + .035, .17], eR: -.55 });
 };
 const face0 = P._face; P._face = function (dt, T, Q, C) { const g = this.gz; if (g && C && dt > 0) { const w = (C.hy - (this.hy9 == null ? C.hy : this.hy9)) / dt; this.hy9 = C.hy; if (Math.abs(w) > .22) { g.tx = clamp(w * 1.5, -1, 1); this.led = .35; } else if (this.led > 0 && (this.led -= dt) <= 0) g.tx = clamp(C.hy * .6, -.6, .6); } face0.call(this, dt, T, Q, C); };
