@@ -18,8 +18,8 @@ export const CITY = [[82, 96], [178, 96], [178, 170], [82, 170]];
 export const SQUARE = [[112, 119], [140, 119], [140, 139], [112, 139]];
 /** Water with straight stone sides: [id, polygon, level, bed depth]. */
 export const CHANNELS = [
-  { id: 'river-upper', of: 'river', level: 1.4, deep: 1.1, poly: [[150, 94.6], [156, 94.6], [156, 143], [150, 143]] },
-  { id: 'river-lower', of: 'river', level: -.12, deep: 1.4, poly: [[150, 143], [156, 143], [156, 172], [150, 172]] },
+  { id: 'river-upper', of: 'river', level: 1.4, deep: 1.1, poly: [[150, 94.6], [156, 94.6], [156, 143.05], [150, 142.77]] },
+  { id: 'river-lower', of: 'river', level: -.12, deep: 1.4, poly: [[150, 142.77], [156, 143.05], [156, 172], [150, 172]] },
   { id: 'canal', of: 'canal', level: -.12, deep: 1.2, poly: [[150.2, 145.5], [150.2, 150], [105.3, 150], [104.26, 150.14], [103.3, 150.54], [102.47, 151.17], [101.84, 152], [101.44, 152.96], [101.3, 154], [101.3, 172], [96.8, 172], [96.8, 154], [97.09, 151.8], [97.94, 149.75], [99.29, 147.99], [101.05, 146.64], [103.1, 145.79], [105.3, 145.5]] }];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * cl(t, 0, 1);
 export const HILL = 7.4;

@@ -12,16 +12,35 @@
 const C = V.rooms3 = V.rooms3 || {};
 const MT = C.MT = { paint: 0, wood: 1, polish: 2, cloth: 3, iron: 4, brass: 5, glaze: 6, paper: 7, stone: 8, leather: 9, straw: 10, glass: 11, plaster: 12, velvet: 13, bread: 14, leaf: 15 };
 class RKit extends Kit {
-  constructor(seed) { super(seed); this.L = []; this.T = []; this.mt = 1; this.shade = .16; this.vary = .045; }
+  constructor(seed) { super(seed); this.bare = 1; /* (the rooms' stuff is painted by C.fine from L and T: no marks for the garden's surfaces) */ this.L = []; this.T = []; this.mt = 1; this.shade = .16; this.vary = .045; }
   of(m, fn) { const w = this.mt; this.mt = MT[m]; fn(this); this.mt = w; return this; }
   raw(pos, nor, idx, c, o) {
     o = o || {}; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < pos.length; i += 3) for (let a = 0; a < 3; a++) { const v = pos[i + a]; if (v < lo[a]) lo[a] = v; if (v > hi[a]) hi[a] = v; }
-    const e = this.m.elements, gs = Math.hypot(e[0], e[1], e[2]) * (o.s || 1), ax = [0, 1, 2].sort((a, b) => (hi[b] - lo[b]) - (hi[a] - lo[a])), mt = o.mt == null ? this.mt : MT[o.mt] == null ? o.mt : MT[o.mt], sd = this.R() * 31; super.raw(pos, nor, idx, c, o);
+    const e = this.m.elements, gs = Math.hypot(e[0], e[1], e[2]) * (o.s || 1), ax = o.ax || [0, 1, 2].sort((a, b) => (hi[b] - lo[b]) - (hi[a] - lo[a])), mt = o.mt == null ? this.mt : MT[o.mt] == null ? o.mt : MT[o.mt], sd = o.sd == null ? this.R() * 31 : o.sd; super.raw(pos, nor, idx, c, o);
     for (let i = 0; i < pos.length; i += 3) { this.L.push(pos[i + ax[0]] * gs, pos[i + ax[1]] * gs, pos[i + ax[2]] * gs); this.T.push(mt, sd); } return this;
   }
   build() { const g = super.build(); g.setAttribute('aL', new THREE.Float32BufferAttribute(this.L, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(this.T, 2)); return g; }
 }
 C.Kit = RKit;
+/* A thing is drawn by one plain function, however much there is of it. C.noting(k) is a kit that only writes down what it is told: each piece with the place and the stuff it had, and the dice thrown for it.
+   pour() lays them into k one at a time (a generator), corner for corner as if they had been laid at once. Whoever asks for what already lies there has all of it laid first.
+   DICE: how often a piece throws them. */
+const DICE = { raw: 2, geo: 2, box: 2, brick: 2, turn: 2, lathe: 2, cyl: 2, cone: 2, nub: 2, ball: 2, tube: 2, slab: 2, strip: 0, lump: 3, sheet: 4 }, own = (v) => v && v.constructor === Object ? Object.assign({}, v) : v;
+const NOTE = Object.create(RKit.prototype), lay = (k, w) => {
+  const R = k.R, m0 = k.m, mt = k.mt, sh = k.shade, va = k.vary, su = k.surf, ho = k._how, pa = k._pane, d = w.d; let i = 0; k.R = () => { if (i >= d.length) { console.warn('[rooms3] more dice than noted: ' + w.n); return .5; } return d[i++]; };
+  k.m = w.m; k.mt = w.mt; k.shade = w.shade; k.vary = w.vary; k.surf = w.surf; k._how = w.how; k._pane = w.pane; try { k[w.n](...w.a); } finally { k.R = R; k.m = m0; k.mt = mt; k.shade = sh; k.vary = va; k.surf = su; k._how = ho; k._pane = pa; }
+}, layAll = (q) => { const W = q.W; while (q.at < W.length) { const w = W[q.at]; W[q.at++] = null; lay(q.kit, w); } W.length = q.at = 0; };
+for (const n in DICE) { const N = DICE[n]; NOTE[n] = function (...a) { const d = []; for (let i = 0; i < N; i++) d.push(this.R()); for (let i = 0; i < a.length; i++) a[i] = own(a[i]); this.W.push({ n, a, d, m: this.m.clone(), mt: this.mt, shade: this.shade, vary: this.vary, surf: this.surf, how: this._how, pane: this._pane }); return this; }; }
+for (const n of ['P', 'N', 'C', 'G', 'I', 'L', 'T', 'S4', 'crowns']) Object.defineProperty(NOTE, n, { get() { if (this.W.length) layAll(this); return this.kit[n]; }, set(v) { this.kit[n] = v; } });
+NOTE.pour = function* () { const W = this.W; while (this.at < W.length) { const w = W[this.at]; W[this.at++] = null; lay(this.kit, w); yield; } W.length = this.at = 0; };
+C.noting = (k) => { if (k.kit) return k; const q = Object.create(NOTE); q.kit = k; q.W = []; q.at = 0; q.stack = []; q.m = k.m.clone(); q.R = k.R; q.mt = k.mt; q.shade = k.shade; q.vary = k.vary; q.glow = k.glow; q.foot = k.foot; q.surf = q._how = q._pane = undefined; k.surf = k._how = k._pane = undefined; return q; };
+/** C.mesh(k) a step at a time: the long lists become the card's one after another. */
+C.meshing = function* (k, o) {
+  k = k.kit || k; const g = new THREE.BufferGeometry(), n = k.P.length / 3, f = (name, L, w) => g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(L), w));
+  f('position', k.P, 3); yield; g.setAttribute('normal', new THREE.BufferAttribute(V.n8(k.N), 4, true)); yield; f('color', k.C, 3); f('glow', k.G, 1); yield; g.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(k.I) : new Uint16Array(k.I), 1)); yield; g.computeBoundingSphere(); yield;
+  if (k.S4) { const S4 = k.S4, a = new Int16Array(n * 4); for (let i = Math.min(a.length, S4.length); i--;) { const v = S4[i]; a[i] = v > 32767 ? 32767 : v < -32767 ? -32767 : v; } g.setAttribute('srf', new THREE.BufferAttribute(a, 4)); yield; } f('aL', k.L, 3); yield; f('aT', k.T, 2);
+  const m = new THREE.Mesh(g, C.fine); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m;
+};
 /** One of the garden's own models, dressed to stand among these: its brown parts are wood, its yellow metal brass, the rest painted. */
 C.fit = (m) => { const g = m instanceof Kit ? m.build() : m, p = g.getAttribute('position'), c = g.getAttribute('color'), n = p.count, L = new Float32Array(n * 3), T = new Float32Array(n * 2); for (let i = 0; i < n; i++) { L[i * 3] = p.getX(i); L[i * 3 + 1] = p.getY(i); L[i * 3 + 2] = p.getZ(i); const r = c.getX(i), a = c.getY(i), b = c.getZ(i), s = r - b; T[i * 2] = r > a && a > b && s > .03 && s < .32 && r < .5 ? 1 : 0; T[i * 2 + 1] = 3; } g.setAttribute('aL', new THREE.BufferAttribute(L, 3)); g.setAttribute('aT', new THREE.BufferAttribute(T, 2)); return g; };
 

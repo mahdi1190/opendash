@@ -1,6 +1,6 @@
 // From the plan to the map: land, then everything on it, then the other floors, then what the feet may do. Returns one object; writes nothing.
 import { readFileSync } from 'node:fs'; import * as P from './plan.mjs'; import * as T from './things.mjs'; import * as Y from './layers.mjs';
-import { buildLand } from './land.mjs'; import { courses } from './courses.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { ROUTES, TRAM_FREE, tramAt, railAt, cableAt, tramStopAt } from './routes.mjs'; import { KINDS, kindOf } from './kinds.mjs'; import { contractOf } from './contracts.mjs';
+import { buildLand, holdBanks } from './land.mjs'; import { courses } from './courses.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { ROUTES, TRAM_FREE, tramAt, railAt, cableAt, tramStopAt } from './routes.mjs'; import { KINDS, kindOf } from './kinds.mjs'; import { contractOf } from './contracts.mjs';
 import { Tidy } from './tidy.mjs'; import { ACTS, SOLIDS, STANDS, WALLS } from './acts.mjs';
 import { Place, GAP, ZS, boxOf, parted, localTo, turnTo, inBox, frontOf } from './place.mjs';
 import { Grid, clamp, lerp, sstep, rng, noise, fbm, smooth, nearLine, inPoly, lenOf, alongLine } from './raster.mjs';
@@ -42,7 +42,7 @@ export function buildMap(V5, V6) {
   settle(D, S); say('settle');
   /* every thing against the rule of its kind (where.mjs): mended or taken away; the gardens keep their ground */
   const tidied = process.env.V7_UNTIDY ? null : new Tidy({ D, S }, emitCity(D).city, { acts: ACTS, stands: STANDS, solids: SOLIDS, walls: WALLS, fixed: new Set([...V5.static.map(p => p.id), ...T.STORY.map(s => s[2]).filter(a => typeof a === 'string'), ...links.map(l => l.row && l.row.id).filter(Boolean), ...Array.from({ length: 19 }, (_, i) => 'lane-lamp-' + (i + 1)), ...T.CITY.filter(r => !/^p-/.test(r[0])).map(r => r[0]), ...T.NAMED.map(r => r[0])]) }).run(); if (tidied) console.log('tidied: ' + Object.entries(tidied.n).map(([k, v]) => k + ' ' + v).join(', ')); say('tidy');
-  unseal(D, S, links, over, plots); if (tidied) tidied.last(); endPosts(S); edgePosts(S, D); say('unseal');
+  unseal(D, S, links, over, plots); if (tidied) tidied.last(); /* (what was levelled under a thing beside a lake keeps the bank) */ holdBanks(D); endPosts(S); edgePosts(S, D); say('unseal');
   const under = [];
   let feet = walking(D, S, links, under, over, plots); say('feet');
   // ground nobody can get to is closed (behind a cliff, between two hedges), so what looks shut is shut
