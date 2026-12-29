@@ -142,3 +142,14 @@ A thing may only stand on the map if it proves it belongs there. The check asks 
 | halves | two things in one, two lamps side by side, a grating without its tree, no picture |
 
 Not seen yet: what the game sets out by itself while it runs (finds, boards of land for sale, bicycles, race flags).
+
+### Sealed, method, and what the game sets out
+
+- `sealed` (tools/world-sealed.mjs): seen from above, a place a body fits into, deeper on every side than one can jump, with no way out at its floor; two works with a deep slot between them, wider than a hand and too narrow to walk through; a shell with a face missing, looked at from thirteen sides with its neighbours before it. Glazed halls are left out: the drawn world has no glass. It counts what is drawn; falling through a wall that is drawn whole is found by dropping bodies, not here.
+- `method` (tools/world-method.mjs): by district, the even rhythm of lamps, posts, benches and town trees along a way; things askew to the house, the kerb or the square beside them; more than one family of lamp, bench, bin, rail or post in a district; ways that go on wider, narrower or paved otherwise with nothing to mark it; stubs and loose patches; boards and rails that miss each other. The end of a fault's `other` names the district.
+- tools/world-late.mjs sets out what the game itself puts on the map while it runs (digging signs of three days, boards, bicycle racks, plots for sale), so that the contracts are asked of these too. Things drawn as flat sprites are not seen.
+- A slot is measured at body height, from one wall across to the other. Seen only from above, the notch between two eaves looks the same, and most such finds were wrong. The joints of the town wall have a test of their own: open where one sees through between two of its works.
+- A face is missing only where the eye that sees it stands outside every other work and over the ground.
+- Paired (tools/world-paired.mjs, part of `method`): two banks of one water at different levels, edges, walks or posts; the two jambs of one gate; a quay too high above, or below, its own water. What is meant to be uneven goes on its UNEVEN list with a reason.
+- `--plant --rule sealed`, `method` or `body` lays faults of that rule only. Every one must be found.
+- New rules raise the number without the map being any worse: compare only counts made with the same tool.

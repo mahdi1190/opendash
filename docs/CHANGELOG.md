@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.5.1] - 2026-12-29
+
+### Fixed
+- **You no longer get stuck in gaps.** If you fall into a hole in a wall or inside something solid, and pushing or jumping gets you nowhere, you are put softly back where you stood. It leaves you alone while you stand still, climb, swim or ride.
+- **A friend's movement is less delayed** after they have stood and turned.
+
 ## [4.5.0] - 2026-12-29
 
 ### Changed
