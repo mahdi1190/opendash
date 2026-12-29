@@ -97,7 +97,7 @@ uniform vec4 uFallAt[4], uFallTo[4]; float fallWet(vec3 p){ float m = 0.; for (i
 vec3 grassCol(vec2 p, vec4 b){   /* (wide washes with a soft painted edge, never a speckle; under trees deeper and cooler) */
   float a = n1(p * .021), c = n2(p * .057 + .31), e = n1(p * .0093 + .3), d = n1(p * .043 + .6);
   vec3 g = mix(uGrassB, uGrassA, smoothstep(.40, .55, a * .62 + c * .38)); g = mix(g, uGrassTip, smoothstep(.58, .70, e * .7 + c * .3) * .34);
-  g = mix(g, uDry, smoothstep(.62, .74, d) * (.14 + b.g * .46)); return mix(g, uGrassB * vec3(.62, .88, .92), b.r * .55);
+  g = mix(g, uDry, smoothstep(.62, .74, d) * (.14 + b.g * .46)); return mix(g, uGrassB * vec3(.66, .84, .84), b.r * .5);
 }
 vec3 rockCol(vec2 q, vec2 p, float h){
   float nB = n1(p * .19), bed = floor(h + nB * .8), led = fract(h + nB * .8), rt = fract(sin(bed * 12.9) * 43.7);

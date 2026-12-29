@@ -98,7 +98,7 @@ void surfAt(inout vec3 c, int li, float k){
   vec3 b = c * (1. + t * 2. * ja.x * on);
   if (li == ${SURF.brick} || li == ${SURF.clay} || li == ${SURF.pantile}) { b *= mix(vec3(1.), mix(vec3(.72, .60, .62), vec3(1.16, 1.06, .92), fract(s.a * 7.3)), .55 * on * one9); }
   else if (li == ${SURF.slate}) { float h9 = fract(s.a * 7.3); b *= mix(vec3(1.), h9 < .33 ? vec3(.88, .92, 1.04) : h9 < .7 ? vec3(1.10, 1.03, .92) : vec3(1.02, .94, .98), .7 * on * one9); }
-  else if (li == ${SURF.copper}) b = mix(c, vec3(.20, .56, .47) * (.8 + .3 * s.b), smoothstep(.25, .75, s.a + (big - .5) * .5 + max(0., up) * .15) * on);
+  else if (li == ${SURF.copper}) b = mix(c, vec3(.20, .56, .47) * (.8 + .3 * s.b), smoothstep(.05, .30, s.a * .3 + .10 + (big - .5) * .3) * on);
   else if (li == ${SURF.plaster} || li == ${SURF.cracked}) b *= mix(1., .86 + .20 * s.b, on);
   else if (li == ${SURF.thatch} || li == ${SURF.timber} || li == ${SURF.bark}) b *= mix(1., .78 + .34 * s.b, on);
   else b *= mix(1., .90 + .14 * s.b, on);
@@ -110,7 +110,7 @@ void surfAt(inout vec3 c, int li, float k){
     float run = n1(vec2(dot(vWp.xz, vec2(.83, .71)) * .52, vWp.y * .035 + .3)), damp = exp(-gh * 2.1) * (.55 + .9 * mid) ;
     c *= 1. - jg.z * wall * .30 * smoothstep(.60, .66, run) * smoothstep(.2, 1.4, gh);
     c = mix(c, c * vec3(.80, .80, .86), clamp(damp * .55, 0., 1.) * wall);   /* (a cool wash toward the ground: what the eye takes for weight) */
-    float shady = jg.w * on * smoothstep(.0, .5, -N.z + (big - .45) * 1.2) * smoothstep(.2, .5, up); c = mix(c, mix(vec3(.21, .32, .09), vec3(.33, .43, .13), s.a) * (.7 + .4 * s.b), shady * smoothstep(.60, .65, mid * .55 + big * .5 + (1. - J) * .10) * .9);   /* (moss, in round clean patches) */
+    float shady = jg.w * on * smoothstep(.0, .5, -N.z + (big - .45) * 1.2) * smoothstep(.2, .5, up); c = mix(c, mix(vec3(.21, .32, .09), vec3(.33, .43, .13), s.a) * (.7 + .4 * s.b), shady * smoothstep(.70, .74, mid * .55 + big * .5 + (1. - J) * .10) * .9);   /* (moss, in round clean patches) */
     c *= 1. - .20 * exp(-gh * 6.) * step(-.4, vGh);
   }
   float dry = max(v3Dry, sheltered(vWp)), sno = snowAt(vWp) * (1. - dry); vec3 q0 = dFdx(vWp), q1 = dFdy(vWp); vec2 s0 = dFdx(st9), s1 = dFdy(st9); vec3 a1 = cross(q1, N), b1 = cross(N, q0), T = a1 * s0.x + b1 * s1.x, B = a1 * s0.y + b1 * s1.y; float m = max(dot(T, T), dot(B, B)), sc = m > 0. ? inversesqrt(m) : 0.; vec2 sl = (s.rg * 2. - 1.) * on * uDetail;
