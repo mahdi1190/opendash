@@ -48,7 +48,7 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
 const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
 /** In your own house: a cupboard you put before the lens hides you, and there the lens stands still. me: { x, z } (null: no window, while you furnish); items: Map of { g, box, p }. Eight times a second four rays to the body;
     three of them stopped for a quarter of a second opens the window, one or none for a second shuts it. The outdoor lens takes uHead and uHoleK back by itself, the frame after you leave. */
-const RW = { t: 0, hid: 0, bad: 0, good: 0, open: false, ray: new THREE.Raycaster(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), box: new THREE.Box3(), hit: new THREE.Vector3() }, RH = [.15, .55, .95, 1.25];
+const RW = { t: 0, hid: 0, bad: 0, good: 0, open: false, ray: new THREE.Raycaster(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), box: new THREE.Box3(), hit: new THREE.Vector3() }, RH = [.2, .45, .7, .92];
 V.roomWindow = (me, items, dt, t) => {
   const K = U.uHoleK, c = S.camera; dt = Math.min(.1, dt || 0); if (RW.last == null || t - RW.last > .5 || t < RW.last) { RW.open = false; RW.bad = RW.good = RW.t = RW.hid = 0; K.value = 0; } RW.last = t; if (!me || me.x == null) RW.open = false;
   else {
