@@ -149,7 +149,7 @@ window.GardenNative = (function () {
   function stepOnce(s, time, delta) {
     const frameDt = Math.min(.25, Math.max(.001, delta / 1000 || .016)), steps = Math.max(1, Math.ceil(frameDt / .055 - 1e-9)), dt = frameDt / steps;   // (a slow picture is played in up to five equal steps: 94-garden-game-1world.js)
     if (s.lightCheckAt == null || time - s.lightCheckAt >= 2560) { s.lightCheckAt = time; try { gardenLightCheck(); } catch (error) { console.error('[garden]', error); } }
-    if (inRoom()) { GardenNativeRooms.update(time, frameDt); for (let i = 0; i < steps; i++) _gwFishFrame(dt); }
+    if (inRoom()) { GardenNativeRooms.update(time, frameDt); for (let i = 0; i < steps; i++) _gwFishFrame(dt); goOn(s, frameDt); }
     else {
       s.world.update(time, delta);
       _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs();   // (one look at the walking grid for everybody's feet in this picture)
@@ -160,6 +160,14 @@ window.GardenNative = (function () {
     }
     petGardenVisualFrame(time, delta); GardenVale3D.frame(time);
   }
+  /** A friend is out in your garden while you are in a house, or have another window up: what only this page moves (the villagers, the
+      creatures, a race, the boats and the marble) goes on for them, ten steps a second, and nothing of it is aimed at you (_gw.unseen). */
+  let owed = 0;
+  function goOn(s, seconds) {
+    if (!gardenGoesOn()) { owed = 0; return; } owed = Math.min(1.5, owed + seconds); if (owed < .1) return; const n = Math.ceil(owed / .1 - 1e-9), dt = owed / n; owed = 0;
+    _gw.unseen = _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs();
+    try { for (let i = 0; i < n; i++) _gwSpritesFrame(dt); } finally { _gw.unseen = _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
+  }
   /** The loop itself: it stands still while the page is out of sight. */
   function run(s) {
     let last = 0, asked = 0;
@@ -169,7 +177,8 @@ window.GardenNative = (function () {
       s.scene.tick(time, delta, () => { if (!s.dead && s.ready) step(s, time, delta); }); if (!s.dead) ask();
     }, ask = () => { if (!asked && !document.hidden) asked = requestAnimationFrame(turn); };
     s.wake = () => { if (s.dead) return; if (document.hidden) { cancelAnimationFrame(asked); asked = 0; if (s.letGo) s.letGo(); } else { last = 0; ask(); } };
-    s.rest = () => { cancelAnimationFrame(asked); asked = 0; }; document.addEventListener('visibilitychange', s.wake); ask();
+    s.rest = () => { cancelAnimationFrame(asked); asked = 0; clearInterval(s.goOnT); }; document.addEventListener('visibilitychange', s.wake); ask();
+    let was = 0; s.goOnT = setInterval(() => { const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { clearInterval(s.goOnT); return; } if (document.hidden && s.ready && gone < 5) { try { goOn(s, gone); } catch (e) { console.error('[garden] going on for a friend:', e); } } }, 200);
   }
 
   /* ---------- the garden changed ---------- */
