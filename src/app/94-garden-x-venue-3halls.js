@@ -99,13 +99,19 @@ function _vnHudDo(c, n) { if (c === 'use') { const R = vnBusy(); if (R && R.ph !
 
 /* ---------- the doors: a building opens through the city's rooms (94-garden-city-2rooms.js asks gardenVenueFor); landmarks and open places open here, by their kind in the plan ---------- */
 const _vnd = { list: [], of: null };
+/** The nearest dry, free ground to (x, y), by the map alone (the same for everybody): a sign stands on the bank, not in the water, and beside a stall, not in it. */
+function _vnDry(x, y) {
+  let F = null, L = null; try { L = _m6Data(); F = L && (L.full || L.sdf && L.sdf[0]); } catch (e) { F = null; } if (!F) return [x, y];
+  const ok = (a, b) => _m6Sdf(F, a, b) >= .34 && !(L.at[0][Math.floor(b) * GARDEN_WORLD.cols + Math.floor(a)] || []).some(q => { const dx = a - q.x, dz = b * .8 - q.z; return Math.abs(dx * q.c - dz * q.s) < q.hx + .3 && Math.abs(dx * q.s + dz * q.c) < q.hz + .3; }); if (ok(x, y)) return [x, y];
+  for (let r = .3; r < 6; r += .3) for (let i = 0; i < 20; i++) { const t = i / 20 * Math.PI * 2, a = x + Math.cos(t) * r, b = y + Math.sin(t) * r / .8; if (ok(a, b)) return [a, b]; } return [x, y];
+}
 /** Where a landmark's door is drawn, from its middle: [across, forward]. */
 const _vndDoor = (m) => { const V = window.Vale3D, s = V && V.MARKS && (V.MARKS[V.markOf ? V.markOf(m) : m.kind] || V.MARKS[m.kind]); return s && s.door || [0, m.foot[1] / 2]; };
 /** [{ use, key, x, y, r (how near), words, spot }] in cells. */
 function gardenVenueDoors() {
   const P = typeof window !== 'undefined' && window.GardenCity7 || null; if (!P || typeof GARDEN_WORLD !== 'undefined' && GARDEN_WORLD.v && GARDEN_WORLD.v < 7) return _vnd.none || (_vnd.none = []); if (_vnd.of === P) return _vnd.list; const L = [], put = (r, key, x, y, near, spot, whole) => { if (r && VENUE_HALLS[r[0]]) L.push({ use: r[0], key, x, y, r: near, words: r[1], spot: spot || null, whole: whole || 0 }); };
   for (const m of P.marks || []) { const r = VENUE_MARKS[m.kind]; if (!r) continue; const a = (m.turn || 0) * Math.PI / 180, q = _vndDoor(m), dx = q[0], dz = q[1] + .5; if (r[2]) put(r, m.id, m.at[0], m.at[1], Math.max(...m.foot) / 2 + 1.3, null, Math.max(...m.foot) / 2); else put(r, m.id, m.at[0] + dx * Math.cos(a) - dz * Math.sin(a), m.at[1] + (dz * Math.cos(a) + dx * Math.sin(a)) / .8, 2.4); }
-  for (const s of P.spots || []) { const r = _vnSpotRow(s), a = (s.turn || 0) * Math.PI / 180, q = Math.max(.7, (s.r || 1) * .8); put(s.play && VENUE_HALLS[s.play] ? [s.play, r ? r[1] : 'Play here'] : r, s.id, s.at[0] + Math.cos(a) * q, s.at[1] - Math.sin(a) * q / .8, 2.2, s); }   /* (an open place's door is its sign: 59b-venue-9sign.js) */ _vnd.of = window.Vale3D && Vale3D.MARKS ? P : null; return _vnd.list = L;
+  for (const s of P.spots || []) { const r = _vnSpotRow(s), a = (s.turn || 0) * Math.PI / 180, q = Math.max(.7, (s.r || 1) * .8); put(s.play && VENUE_HALLS[s.play] ? [s.play, r ? r[1] : 'Play here'] : r, s.id, ..._vnDry(s.at[0] + Math.cos(a) * q, s.at[1] - Math.sin(a) * q / .8), 2.2, s); }   /* (an open place's door is its sign: 59b-venue-9sign.js) */ _vnd.of = window.Vale3D && Vale3D.MARKS ? P : null; return _vnd.list = L;
 }
 function gardenVenueActRows(px, py) { const out = []; for (const d of gardenVenueDoors()) if (Math.hypot(d.x - px, (d.y - py) * .8) < d.r) { const H = VENUE_HALLS[d.use], id = 'venue:' + d.key, n = Math.hypot(px - d.x, py - d.y) || 1, w = Math.min(n, d.whole || 0) / n, x = d.x + (px - d.x) * w, y = d.y + (py - d.y) * w; out.push({ act: id, key: id, id, src: id, kind: 'room', x, y, stand: { x, y }, pri: d.spot ? 1.5 : .6, words: typeof d.words === 'function' ? d.words() : d.words, into: () => H.room, run: () => gardenRoomGo(H.room, true) }); } return out; }
 wdMod({ id: 'venue', fun: false, visit: true, begin() { _vnWire(); }, painted() { _vnWire(); _vnd.of = null; }, end() { for (const R of [..._vn.on.values()]) _vnDrop(R, 1); _vnh.pick = null; vnHud(); } });
