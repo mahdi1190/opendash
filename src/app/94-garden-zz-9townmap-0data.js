@@ -52,7 +52,7 @@ function _gtmDoor(l) {
 /** The things that go somewhere, with where you get on: only those which run to a table, and the carters and boats that go when you do. */
 function gardenMapRides() {
   const out = []; if (typeof _ride !== 'undefined') for (const R of _ride.rides.values()) if (!R.own && !R.open && R.stops.length > 1 && GTM_RIDE[R.kind]) out.push({ id: R.id, kind: R.kind, name: R.name, R, stops: R.stops.map(s => ({ id: s.id, name: s.name || R.name, x: s.x, y: s.z / GTM_Z })) });
-  if (typeof gardenRides === 'function') for (const r of gardenRides()) if (GTM_RIDE[r.kind]) out.push({ id: r.id, kind: r.kind, name: r.name, r, stops: [{ id: 'a', x: r.a[0], y: r.a[1] }, { id: 'b', x: r.b[0], y: r.b[1] }] }); return out;
+  if (typeof gardenRides === 'function') for (const r of gardenRides()) if (GTM_RIDE[r.kind]) { const [a, b] = gardenRideEnds(r); out.push({ id: r.id, kind: r.kind, name: r.name, r, stops: [{ id: 'a', x: a[0], y: a[1] }, { id: 'b', x: b[0], y: b[1] }] }); } return out;
 }
 function _gtmStopName(g, s) {
   if (s.name && s.name !== g.name) return s.name; const T = (q) => gardenMapNear(q.x, q.y).replace(/^near /, ''), up = (n) => n[0].toUpperCase() + n.slice(1); if (g.r) return g.kind === 'cart' ? up(g.name) + ' to ' + T(g.stops.find(q => q !== s)) : up(g.name); return T(s) + ' ' + GTM_RIDE[g.kind][0];
