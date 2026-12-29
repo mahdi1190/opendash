@@ -88,7 +88,7 @@ function _rideBox(R, car, part, x, z, T, out) { const g = R.place(car, part, T, 
 /** How long that is, as you would say it at a stop. */
 const _rideSoon = (s) => s < 1.5 ? 'is here' : s < 9 ? 'any moment now' : s < 50 ? `in ${Math.ceil(s / 10) * 10} seconds` : s < 95 ? 'in a minute' : `in ${Math.round(s / 60)} minutes`;
 /** What comes next to a stop and when: a line with numbers and two ends says which (R.next), the others say their name. -> { d, words } */
-function _rideNext(R, i) { const q = R.next ? R.next(i, (c) => _rideT(R, c)) : null, d = q ? q.d : R.due(i, _rideT(R, 0)), t = _rideSoon(d); return { d, words: (q ? q.name : R.Name) + (d < 1.5 ? ' ' : ', ') + t }; }
+function _rideNext(R, i) { const q = R.next ? R.next(i, (c) => _rideT(R, c)) : null, d = q ? q.d : R.due(i, _rideT(R, 0)), t = _rideSoon(d); return { d, name: q ? q.name : R.Name, words: (q ? q.name : R.Name) + (d < 1.5 ? ' ' : ', ') + t }; }
 const _rideClock = (s) => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const _rideLayer = () => (typeof gardenLayer === 'function' ? gardenLayer() || 0 : 0);   // (a ride of the ground, or of the rooms under it: R.layer)
 /** How high your body is for what comes past: on the water when you are in it, not on the bed far under it. */

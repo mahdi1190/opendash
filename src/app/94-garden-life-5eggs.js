@@ -36,7 +36,7 @@ const GARDEN_LIFE_EGGS = Object.freeze([
   { id: 'message-in-a-bottle', name: 'A message in a bottle', rarity: 'uncommon', when: { tod: ['dawn', 'day', 'dusk'] }, effect: { kind: 'thing', art: 'bottle', where: 'water', drift: true, click: { read: _GL_BOTTLE_NOTES, keep: 'bottle-note', sound: 'pop', gone: true } }, hint: 'Something is bobbing near the shore.', blurb: 'Someone, somewhere, had something to say.' },
   { id: 'hidden-glade', name: 'The hidden glade', rarity: 'rare', when: { spot: { x: 37.5, y: 20.5, r: 1.6 } }, effect: { kind: 'thing', art: 'glade-ring', where: 'spot', life: 90, cheer: true, click: { mark: 'spark', sound: 'twinkle', keep: 'toadstool-cap' } }, hint: 'Somewhere along the lane by the reeds, past the last building. Stand in the right spot.', blurb: 'A ring of toadstools that was not there when you got here.' },
   { id: 'halloween', name: 'Pumpkins and bats', rarity: 'rare', always: true, when: { from: '10-24', to: '11-02' }, effect: { kind: 'thing', art: 'pumpkin', n: 3, where: 'near', guests: { id: 'bat', n: 3, tod: ['dusk', 'night'] }, click: { mark: 'bang', sound: 'pop' } }, hint: 'The last week of October.', blurb: 'They were not carved by anyone you know.' },
-  { id: 'winter-snowman', name: 'A snowman nobody built', rarity: 'rare', always: true, when: { from: '12-10', to: '02-10' }, effect: { kind: 'thing', art: 'snowman', where: 'near', click: { mark: 'heart' } }, hint: 'Deep winter. Who made it?', blurb: 'His nose is your carrot.' },
+  { id: 'winter-snowman', name: 'A snowman nobody built', rarity: 'rare', always: true, when: { from: '12-10', to: '02-10' }, effect: { kind: 'thing', art: 'snowman', snow: true, where: 'near', click: { mark: 'heart' } }, hint: 'Deep winter. Who made it?', blurb: 'His nose is your carrot.' },
   { id: 'new-year-fireworks', name: 'New Year fireworks', rarity: 'epic', always: true, when: { from: '12-31', to: '01-01', tod: ['dusk', 'night'] }, icon: 'ico-firework', effect: { kind: 'fireworks', shots: 14 }, hint: 'See the year out in the garden.', blurb: 'Happy New Year. Your pet disapproves.' },
   { id: 'bonfire-night', name: 'Bonfire Night', rarity: 'rare', always: true, when: { from: '11-05', to: '11-05', tod: ['dusk', 'night'] }, icon: 'ico-firework', effect: { kind: 'fireworks', shots: 8 }, hint: 'Remember, remember.', blurb: 'From somewhere over the hedge.' },
   { id: 'birthday', name: 'Many happy returns', rarity: 'epic', always: true, when: { birthday: true }, effect: { kind: 'thing', art: 'balloons', where: 'near', cheer: true, click: { mark: 'heart', sound: 'twinkle' } }, hint: 'One day a year. It is yours.', blurb: 'The whole garden knew.' },
@@ -123,7 +123,9 @@ function _glEggFire(e, W) {
 function _glThingSpot(cfg, W, i) {
   const v = W.view(), G = GARDEN_WORLD;
   if (cfg.where === 'spot' && cfg.at) return cfg.at;
-  const clear = (x, y) => W.free(x, y, 0.45) && !W.water(x, y) && !(typeof gardenPropAt === 'function' && gardenPropAt(Math.floor(x), Math.floor(y)));
+  /* on even ground (not on the rim of a fountain), and what is made of snow only where snow lies */
+  const even = (x, y) => { try { const V = Vale3D, h = V.stand(x, y); return [[.6, 0], [-.6, 0], [0, .75], [0, -.75]].every(q => Math.abs(V.stand(x + q[0], y + q[1]) - h) < .2); } catch (e) { return true; } };
+  const clear = (x, y) => (!cfg.snow || typeof _snoLies === 'function' && _snoLies(x, y)) && even(x, y) && W.free(x, y, 0.45) && !W.water(x, y) && !(typeof gardenPropAt === 'function' && gardenPropAt(Math.floor(x), Math.floor(y)));
   if (cfg.where === 'water') {
     // near a shore, so you can get to it
     for (let k = 0; k < 80; k++) {
@@ -138,7 +140,7 @@ function _glThingSpot(cfg, W, i) {
     const a = Math.random() * 6.283, r = _glR(2.2, 5.5) + (i || 0) * 0.3, x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r * 0.65;
     if (x > 0.5 && y > 0.5 && clear(x, y) && _glInView({ x, y }, v, -0.5)) return { x, y };
   }
-  return _glFreeAround(W, P.x + 2, P.y + 1, 0.4, 5);
+  return cfg.snow ? null : _glFreeAround(W, P.x + 2, P.y + 1, 0.4, 5);
 }
 /* ---------- one surprise for everybody ----------
    A surprise is the garden's: 'eg.<id>-<which>' in the shared world (94-garden-live-8co.js) says where it is and when it began, and every page

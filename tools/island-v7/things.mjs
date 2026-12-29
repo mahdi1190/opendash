@@ -48,9 +48,9 @@ flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 
 coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
-  ['dry-wall', [[191.4, 218.6], [191.6, 223.6], [186, 225.6]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
-  // the cottage's plot by the north gate: fenced on three sides, the lane before the door is its front
-  ['fence', [[144.2, 224], [144.2, 218.85], [161.5, 218.85], [161.5, 225]], { wayGap: .25 }],
+  /* the post house's yard, from one back corner of the house round to the other, a way in left open */ ['dry-wall', [[190.6, 223.9], [190.7, 227], [186.2, 227.3], [186.1, 225.2]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
+  // the cottage's plot by the north gate: fenced on three sides, its two fronts and the way in between them are the fourth
+  ['fence', [[150.2, 224.9], [144.2, 224.3], [144.2, 218.85], [161.3, 218.85], [161.3, 225]], { wayGap: .25 }],
   ['hedge', [[129.6, 212], [134.4, 212], [138, 215.6], [138.4, 222.4]], {}], ['fence', [[123, 211], [123, 221.6]], {}],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
   ['dry-wall', [[82, 269], [90, 268.6]], {}], ['fence', [[60.6, 231.6], [60.4, 237], [68.6, 237.4]], {}],
