@@ -5,11 +5,11 @@
 //   GET  /api/garden-log      -> the newest day as one file, to hand to somebody by hand
 //
 // The page writes it (src/app/94-garden-zz-9z-playlog.js), tools/play-log.mjs reads it. Places in the garden, times and the player's own
-// notes; no names, no addresses. Never synced or shared by itself (data/logs stays out of both). Kept: seven days, forty pictures.
+// notes; no names, no addresses. Never synced or shared by itself (data/logs stays out of both). Kept: seven days, two hundred pictures.
 import { appendFile, mkdir, readFile, readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const DAY_MAX = 24 * 1024 * 1024, ROW_MAX = 1200, KEEP_DAYS = 7, KEEP_PICS = 40;
+const DAY_MAX = 24 * 1024 * 1024, ROW_MAX = 1200, KEEP_DAYS = 7, KEEP_PICS = 200;
 const DAY = /^play-\d{4}-\d{2}-\d{2}\.jsonl$/, PIC = /^\d{8}-\d{6}-[a-z0-9]{2,8}\.jpg$/;
 
 export default function register(app) {

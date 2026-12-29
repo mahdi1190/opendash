@@ -10,3 +10,13 @@ V.draw = function () {
   try { gardenPlayLogFrame(F); gardenPlayLogPic(r.domElement); } catch (e) { if (!told) { told = true; console.error('[garden] play log', e); } }
 };
 }
+/* What stands here, for F8: where the lens is and which way it looks (at: the place in the middle of the picture), and the kinds and map names of the things round you, nearest first. Kinds and places only:
+   nothing a player has written, no friend's name, nothing of the dashboard. */
+V.whatIsHere = function () {
+  const n = (v) => +v.toFixed(1), c = S.camera, d = new THREE.Vector3(); c.getWorldDirection(d); const x = _gw.px, z = _gw.py * ZS, L = [], out = { eye: [n(c.position.x), n(c.position.z / ZS), n(c.position.y)], look: [+d.x.toFixed(2), +d.z.toFixed(2), +d.y.toFixed(2)], hour: n(V.hour == null ? 12 : V.hour), season: S.season };
+  try { const b = S.r.domElement.getBoundingClientRect(), h = V.pick(b.width / 2, b.height / 2, V.actorBoxes()); if (h) out.mid = h.kind === 'ground' || h.kind === 'friend' ? h.kind : h.kind + ' ' + String(h.kind === 'decor' ? h.item && h.item.model || '' : h.id).slice(0, 32); } catch (e) { /* without it */ }
+  if (V.inside && V.inside.on) return out; const dist = (b) => b && !b.isEmpty() ? Math.hypot(Math.max(b.min.x - x, 0, x - b.max.x), Math.max(b.min.z - z, 0, z - b.max.z)) : 1e9;
+  for (const [k, it] of V.world.items) { const e = it.box ? dist(it.box) : Math.hypot(it.x - x, it.y * ZS - z); if (e < 7) L.push([e, String(it.model || it.kind).slice(0, 26), k.startsWith('map:') ? k.slice(4, 34) : n(it.x) + ',' + n(it.y)]); }
+  if (!V.underground) { const b = new THREE.Box3(); for (const s of V.stands) if (/^run:/.test(s.key || '') && s.box) { const e = dist(b.copy(s.box).applyMatrix4(s.node.matrixWorld)); if (e < 7) L.push([e, 'run', s.key.slice(4, 34)]); } if (V.cityTown) for (const q of V.cityTown.lots) { const e = Math.hypot(q.c[0] - x, q.c[1] - z) - q.rad; if (e < 7) L.push([Math.max(0, e), 'house', String(q.id).slice(0, 30)]); } }
+  out.near = L.sort((a, b) => a[0] - b[0]).slice(0, 14).map(q => [n(q[0]), q[1], q[2]]); return out;
+};

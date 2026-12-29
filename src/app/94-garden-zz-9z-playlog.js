@@ -1,7 +1,7 @@
 /* ============================================================
    THE PLAY LOG. While you play, the garden writes down by itself what a player would call a bug: the picture stood still, you pushed and
    did not move, your feet are inside something, you or a friend jumped from one place to another, the camera leapt, the way to a friend broke, an
-   error. F8 is for all the rest: it keeps the last half minute and a picture, and a line of your own if you write one.
+   error. F8 is for all the rest: one press keeps the place, which way you look, what stands there and a picture; a second one adds words of your own.
    It stays on this computer (data/logs/play, server/routes/garden-log.mjs); tools/play-log.mjs makes a list of it, worst places first.
      gardenPlayNote(k, o)   one line from anywhere: k a short word, o small numbers and words. Never a name.
      gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam, born (programs made since the last one), tex (pictures sent), left (things left out) }
@@ -57,13 +57,21 @@ function _plogNet(now) {
     if (bad) gardenPlayNote('net', { ...up, ...(up.lost ? { by: Object.entries(d.lostBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(q => q[0] + ' ' + q[1]).join(', ').slice(0, 80) } : {}) });
   }).catch(() => { /* only a log */ });
 }
-/* ---------- F8: this here ---------- */
+/* ---------- F8: something is wrong here ---------- */
+/** One press and it is kept, there and then: the place, which way you look, what stands there, and the next picture. You play on; a second press while the line shows adds words. */
 function _plogMark() {
-  const G = _plog, box = _gw.box; if (!box || G.el) return; const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`, row = _plogRow('note', { pic: id, before: G.ring.slice(-6).map(r => [r.x, r.y, r.fps, r.max]) });
-  G.pic = id; const el = G.el = document.createElement('form'); el.className = 'plog-note'; el.innerHTML = `<label for="plog-in">What is wrong here?</label><input id="plog-in" type="text" maxlength="200" autocomplete="off" placeholder="A few words, or just press Enter"><p>Kept with a picture, on this computer only. <a href="/api/garden-log" download>Save the log as a file</a></p>`;
-  const done = () => { if (G.el !== el) return; G.el = null; const said = el.querySelector('input').value.trim(); el.remove(); if (said) row.said = said.slice(0, 200); G.out.push(row); _plogSend(); toast(said ? 'Written down, thank you.' : 'This place is written down.', { kind: 'ok' }); };
+  const G = _plog, box = _gw.box; if (!box || G.el) return; if (G.line && G.line.isConnected) { _plogWords(G.last); return; }
+  const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`; let see = {}; try { see = window.Vale3D && Vale3D.whatIsHere ? Vale3D.whatIsHere() : {}; } catch (e) { /* the place alone, then */ }
+  const row = _plogRow('note', { pic: id, before: G.ring.slice(-3).map(r => [r.x, r.y, r.fps, r.max]), ...see }); while (row.near && row.near.length && JSON.stringify(row).length > 1100) row.near.pop();   // (a line of the log is 1200 letters at most)
+  G.pic = G.last = id; G.out.push(row); _plogSend(); _plogLine('This place is kept, with a picture, on this computer only. F8 again to add words.');
+}
+/** A short line at the foot of the picture. It takes no key and no click from the game. */
+function _plogLine(words) { const G = _plog; if (G.line) G.line.remove(); const el = G.line = document.createElement('p'); el.className = 'plog-line'; el.setAttribute('role', 'status'); _gw.box.appendChild(el); el.textContent = words; setTimeout(() => el.remove(), 6000); }
+function _plogWords(id) {
+  const G = _plog; if (G.line) G.line.remove(); const el = G.el = document.createElement('form'); el.className = 'plog-note'; el.innerHTML = `<label for="plog-in">What is wrong here?</label><input id="plog-in" type="text" maxlength="200" autocomplete="off" placeholder="A few words, then Enter"><p>Kept on this computer only. <a href="/api/garden-log" download>Save the log as a file</a></p>`;
+  const done = () => { if (G.el !== el) return; G.el = null; const said = el.querySelector('input').value.trim(); el.remove(); if (said) { G.out.push(_plogRow('words', { pic: id, said: said.slice(0, 200) })); _plogSend(); _plogLine('Your words are kept with it.'); } };
   el.addEventListener('submit', (ev) => { ev.preventDefault(); done(); }); el.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape' || ev.key === 'F8') { ev.preventDefault(); done(); } }); el.addEventListener('keyup', (ev) => ev.stopPropagation()); el.addEventListener('focusout', (ev) => { if (!el.contains(ev.relatedTarget)) setTimeout(done, 200); });
-  _gw.keys.clear(); box.appendChild(el); el.querySelector('input').focus();
+  _gw.keys.clear(); _gw.box.appendChild(el); el.querySelector('input').focus();
 }
 /** The picture that goes with it: asked for by F8, taken right after the next one is drawn, no wider than 1280. */
 function gardenPlayLogPic(cv) {
