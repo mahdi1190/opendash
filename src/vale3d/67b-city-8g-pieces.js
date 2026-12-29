@@ -1,0 +1,12 @@
+{
+/* All the Pieces (src/app/94-garden-zz-rgames-pieces.js), as it stands at the antiques': a stool with a turntable, a vase that is mostly there, and a shard that keeps trying its hole. */
+const C = V.rooms3;
+C.station('all-the-pieces', { size: [.74, .56, 1.24], build(G) {
+  G.still((k, o) => {
+    k.mt = 'wood'; for (const x of [-.29, .29]) for (const z of [-.18, .18]) k.box(.05, .6, .05, o.wood[1] || o.wood[0], { x, y: 0, z }); k.box(.72, .045, .52, o.wood[0], { y: .6, r: .014 }); k.box(.58, .03, .04, o.wood[1] || o.wood[0], { y: .2, z: .18 }); k.mt = 'cloth'; k.box(.2, .008, .4, '#5a6a5c', { x: -.24, y: .645, z: .02 }); k.box(.2, .008, .4, '#5a6a5c', { x: .24, y: .645, z: .02 }); k.mt = 'china'; for (const [x, z, r, s] of [[-.26, .1, .4, 1], [-.2, -.08, 1.2, .8], [.27, .06, 2.2, .9], [.2, .16, .2, .7], [-.28, -.02, 2.8, .6]]) { k.box(.09 * s, .012, .065 * s, '#f1ead8', { x, y: .656, z, ry: r, rz: .06, r: .004 }); k.box(.05 * s, .004, .014, '#2f5796', { x, y: .67, z, ry: r + .3 }); } k.mt = 'brass'; k.cyl(.022, .026, .06, C.BRASS, { x: .29, y: .645, z: -.14 }); k.mt = 'wood'; k.cyl(.005, .005, .12, '#8a5a34', { x: .29, y: .68, z: -.14, rz: -.3 });
+  });
+  const v = G.part((k) => { k.mt = 'wood'; k.cyl(.17, .17, .03, '#a87546', { y: 0, seg: 22 }); k.mt = 'china'; k.turn([[.075, .03], [.07, .05], [.12, .14], [.158, .25], [.14, .34], [.08, .41], [.075, .46], [.105, .52], [.095, .52], [.065, .46], [.07, .4]], '#f1ead8', { seg: 24 }); for (const [y, r] of [[.05, .073], [.175, .137], [.37, .12], [.5, .098]]) k.torus ? k.torus(r, .005, '#2f5796', { y, rx: Math.PI / 2 }) : k.cyl(r + .003, r + .003, .012, '#2f5796', { y, seg: 24 }); k.mt = 'paint'; k.ball(.055, '#2a1810', { x: 0, y: .27, z: .135, sz: .42 }); for (let i = 1; i < 6; i++) { const a = i * 1.05; k.ball(.03, '#2f5796', { x: Math.sin(a) * .148, y: .27, z: Math.cos(a) * .148, sx: 1 - Math.abs(Math.sin(a)) * .6, sz: 1 - Math.abs(Math.cos(a)) * .6 }); } for (let i = 0; i < 7; i++) k.box(.004, .05, .004, '#e8b440', { x: Math.sin(i * .9 + .5) * .152, y: .2 + (i % 3) * .06, z: Math.cos(i * .9 + .5) * .152, rz: i % 2 ? .6 : -.5 }); }, { y: .645, z: -.02 });
+  const s = G.part((k) => { k.mt = 'china'; k.ball(.052, '#f1ead8', { sz: .22 }); k.ball(.022, '#2f5796', { z: .008, sz: .3 }); }, { x: 0, y: .92, z: .24 });
+  return { frame(near, q, dt, t) { v.rotation.y = Math.sin(t * .8) * (near ? .28 : .1); const u = Math.sin(t * (near ? 1.6 : .7)); s.position.set(Math.sin(t * .9) * .06, .92 + u * .03, .25 - Math.max(0, u) * .06); s.rotation.z = Math.sin(t * 1.1) * .9; } };
+} });
+}
