@@ -1025,6 +1025,7 @@ A message can be lost. So whatever lasts longer than a moment is said again whil
 | A story scene (`us`, 94-garden-zz-story-3together.js) | the whole state (who is asked in, the step, the picks, who wants to skip, the hands) 0.7 s after a change and every 2 s; its end for 12 s | 10 min without a press | the garden's page; `start`, `join`, `next`, `skip`, `act` and `leave` are said again by the friend until they show |
 | The story's books (`us row`) | every 10 s a sum of each of 16 parts | | the garden's page; a part that is wrong twice running is asked for, alone |
 | Venue games and shifts: open, join, ready, leave | the state every 4 s; the friend's word every 1.6 s until it shows | 18 s | the garden's page; a throw or a card is not said twice |
+| A row of the shared store (`co`) | the garden's page 1.1 s and 3.4 s after it changed, as it stands then; a friend's own change after 1.4 s, twice, then every 4 s | the sum of all rows finds the rest | the garden's page |
 | Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
 
 A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
