@@ -10,7 +10,7 @@
    ============================================================ */
 {
 const SHL = V.shoals = { count: 0, tiles: new Map(), taken: new Map(), t: 0 }, TS = 6, GA = SHL.gathers = new Map(), TH = V.threats = [];
-const LIFE = () => (GFX.now.life == null ? { low: .35, medium: .65, high: 1, ultra: 1.35 }[GFX.at] || 1 : GFX.now.life);
+const LIFE = () => (GFX.now.life == null ? GFX.mix([.35, .65, 1, 1.35], true) : GFX.now.life);
 /* id of the catalogue (its colours), length, how many, cells a second, how deep under the top (0 at the top .. 1 at the bed), how wide the shoal */
 const K = {
   minnow: ['minnow', .23, [12, 20], .34, .25, .55], dace: ['dace', .33, [7, 12], .42, .3, .75], stickle: ['stickleback', .2, [5, 9], .3, .45, .5], grayling: ['grayling', .50, [3, 5], .36, .45, .7], trout: ['brown-trout', .56, [1, 3], .4, .5, .8], salmon: ['atlantic-salmon', .92, [1, 2], .5, .5, .9], loach: ['stone-loach', .26, [2, 4], .12, .96, .8], barbel: ['barbel', .72, [2, 3], .25, .9, .8],
