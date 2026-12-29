@@ -78,7 +78,7 @@ FILM.reel(3, { title: 'Mrs Thrale\u2019s Lamps', scenes: [
   return [{ at: 64, set: 'r3street', light: [[0, Object.assign({}, SUNSET, { sunK: 2.4 })], [8, LATE, 14]],
     cam: [
       [0, { p: low(-17.6, 2.9, 1.5), l: low(-23.6, -.6, 1.2), fov: 38 }],
-      [3.9, { p: low(-18.7, 1.15, 1.3), l: low(-20.55, 2.95, 1.08), fov: 32, focus: 'thrale', dof: .15, keyK: 1.6 }],
+      [3.9, { p: low(-18.7, 1.15, 1.3), l: low(-20.55, 2.95, 1.08), fov: 32, focus: 'thrale', dof: .15, keyK: 3 }],
       [6.0, { on: 'bramble', size: 'close', dir: 62 }],
       [8.6, { p: [-14.6, fl(-14.6) + 1.5, 8.6], l: [-15.8, fl(-15.8) + .95, LANE], fov: 32, to: { p: [-9.4, fl(-9.4) + 1.5, 8.6], l: [-10.4, fl(-10.4) + .95, LANE] }, over: 2.6, ease: 'lin', keyK: 1.3 }],
       [11.0, { on: 'bramble', size: 1.25, dir: 72, follow: 1, hand: 1.6 }],
@@ -111,7 +111,7 @@ FILM.reel(3, { title: 'Mrs Thrale\u2019s Lamps', scenes: [
   cam: [[0, { p: [5.4, .78, .3], l: [-1.2, 1.8, 0], fov: 30, hand: .1, to: { fov: 26 } }], [4.0, { p: [5.6, 1.0, .9], l: [-.6, 1.75, 0], fov: 42, hand: 1, keyK: 1.4 }]],
   cast: { bramble: [[0, 'at', -9, -.15, Q], [0, 'off'], [3.9, 'on'], [3.9, 'at', -4.6, -.15, Q], [3.9, 'to', 3.4, -.15, { by: 6.2 }], [3.9, 'up', .62], [3.9, 'hold', 'L', 'notebook'], [3.9, 'hold', 'R', 'pencil'], [3.9, 'pose', 'balance'], [3.9, 'mood', 'fear']], goose: [[0, 'at', 1.4, 1.75, -1.4], [0, 'neck', 1, .1], [0, 'look', [-3, 2.4, 0]], [3.2, 'look', 'lens'], [4.3, 'look', [-1, 1, 0]]] },
   music: [[.1, 'moon', { mood: 'grand', tempo: 76, swell: .8, dur: 3.6 }], [4.1, 'chase', { mood: 'quick', tempo: 168, dur: 3 }]], house: [[.6, 'lean', 2], [3.0, 'laugh', 2.6]], sfx: [[.6, 'shimmer'], [2.8, 'r3skid'], [3.4, 'r3cheese'], [3.5, 'r3rumble', { dur: 2 }]],
-  add(B) { const rd = R3.tumble(B, [{ kind: 'cheese', r: .86, z: 0, c: '#f1e3b2', yaw: (t) => PI / 2 * (1 - sstep(2.7, 3.2, t)), x: [[0, -4.6], [0, -1.15, 2.6, 'out'], [3.3, 7.4, 1.7, 'in']] }, { z: -.15, on: 3.9, x: [[0, -4.6], [3.9, 3.4, 2.3, 'lin']] }, { z: 1.1, on: 4, x: [[0, -6], [3.9, 4.5, 2.5, 'lin']] }, { kind: 'cheese', r: .3, z: -1.2, on: 3.9, x: [[0, -5], [3.9, 6, 2.0, 'lin']] }], (x) => R3.hump(x)); B.lamp([-2.6, 2.5, 1.6], { r: 0, halo: 0, i: 9, far: 5, c: '#fff0d0' }); return { run(F, t) { rd(t); } }; } },
+  add(B) { const rd = R3.tumble(B, [{ kind: 'cheese', r: .86, z: 0, c: '#f1e3b2', yaw: (t) => PI / 2 * (1 - sstep(2.7, 3.2, t)), x: [[0, -4.6], [0, -1.15, 2.6, 'out'], [3.3, 7.4, 1.7, 'in']] }, { z: -.15, on: 3.9, x: [[0, -4.6], [3.9, 3.4, 2.3, 'lin']] }, { z: 1.1, on: 4, x: [[0, -6], [3.9, 4.5, 2.5, 'lin']] }, { kind: 'cheese', r: .3, z: -1.2, on: 3.9, x: [[0, -5], [3.9, 6, 2.0, 'lin']] }], (x) => R3.hump(x)); B.lamp([-2.6, 2.5, 1.6], { r: 0, halo: 0, i: 9, far: 5, c: '#fff0d0' }); B.lamp([2.6, 2.7, 2.2], { r: 0, halo: 0, i: 9, far: 6, c: '#fff0d0', on: (t) => (t > 3.2 ? 1 : 0) }); return { run(F, t) { rd(t); } }; } },
 
 /* ---------- choir, goose, curtain, everybody ---------- */
 ...(() => {
