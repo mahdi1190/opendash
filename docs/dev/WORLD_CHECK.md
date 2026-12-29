@@ -150,6 +150,9 @@ Not seen yet: what the game sets out by itself while it runs (finds, boards of l
 - tools/world-late.mjs sets out what the game itself puts on the map while it runs (digging signs of three days, boards, bicycle racks, plots for sale), so that the contracts are asked of these too. Things drawn as flat sprites are not seen.
 - A slot is measured at body height, from one wall across to the other. Seen only from above, the notch between two eaves looks the same, and most such finds were wrong. The joints of the town wall have a test of their own: open where one sees through between two of its works.
 - A face is missing only where the eye that sees it stands outside every other work and over the ground.
-- Paired (tools/world-paired.mjs, part of `method`): two banks of one water at different levels, edges, walks or posts; the two jambs of one gate; a quay too high above, or below, its own water. What is meant to be uneven goes on its UNEVEN list with a reason.
+- `paired` (tools/world-paired.mjs, a row of its own): two banks of one water at different levels, edges, walks or posts; the two jambs of one gate; a quay too high above, or below, its own water. What is meant to be uneven goes on its UNEVEN list with a reason.
+- A tree is counted in the middle of a way, unless it stands in line with the lamps (as far in from the kerb as two of them) with two steps or more of clear walk beside it.
+- The table has two columns: the town (the nearest house is one of the city's own) and the whole vale. `--town` lists the town's findings only.
+- `node tools/world-check.mjs --meant` lists what the MEANT list lets pass, with the row that does it: look there before a row is made wider.
 - `--plant --rule sealed`, `method` or `body` lays faults of that rule only. Every one must be found.
 - New rules raise the number without the map being any worse: compare only counts made with the same tool.
