@@ -88,7 +88,7 @@ const GSI_SCENES = Object.freeze({
       { id: 'wall', kind: 'gift', x: 560, y: 568, w: 90, h: 34, tip: 'A stone off the wall', line: 'A stone come off the old field wall. He will not mind, he says, from inside.', none: 'You took today’s stone already.' },
       { id: 'jetty', kind: 'build', x: 140, y: 456, w: 80, h: 60, tip: 'The little jetty', line: 'The little stone jetty has fallen in at the end. Four good stones would mend it.', done: 'The jetty, mended. Fennick has put a pot of heather at the end of it.' },
     ] },
-  'heather-holm-hut': { isle: 'heather-holm', down: 'heather-holm', bg: '#2a2016', edge: ['#5a4630', '#3a2a1a'], floor: { x0: 60, x1: 900, y0: 410, y1: 570 }, spawn: { x: 180, y: 500 },
+  'heather-holm-hut': { isle: 'heather-holm', down: 'heather-holm', bg: '#2a2016', edge: ['#5a4630', '#3a2a1a'], floor: { x0: 60, x1: 900, y0: 410, y1: 570 }, spawn: { x: 180, y: 500 }, rise: { decks: [[400, 850, 410, 458, .26]], steps: [[400, 850, 458, 482, 0, .26, 'y-']] },   // (levels: 94-garden-world-5rooms.js)
     water: null, blocks: [[640, 430, 100, 20]],
     say: 'Inside the hut: a stove, a kettle, books in piles, and in the good chair by the window, a very old tortoise in a knitted waistcoat.',
     how: 'Talk to Fennick. He likes news from the mainland: something you grew, brought out. The door out is on the left.',
@@ -115,7 +115,7 @@ function _gsiRow(sid) {
   const I = gardenSeaIsle(sc.isle);
   const name = sid === 'bird-stack-top' ? 'The top of the Bird Stack' : sid === 'heather-holm-hut' ? 'Fennick’s hut' : I.name;
   R = { id: 'isle-' + sid, at: 'sea-isle', name, isle: I.id, scene: sid, outdoor: sid !== 'heather-holm-hut', play: 'isle', door: 'water',   // (at: no prop has it, so the rooms' 'Go in too' never offers a way there: you sail out, or go with the helm)
-    bg: sc.bg, edge: sc.edge, floor: sc.floor, spawn: sc.spawn, blocks: sc.blocks,
+    bg: sc.bg, edge: sc.edge, floor: sc.floor, spawn: sc.spawn, blocks: sc.blocks, rise: sc.rise,
     say: sc.say, how: sc.how, sym: () => _gsiSym(I), art: () => (typeof gardenSeaIsleArtSvg === 'function' ? gardenSeaIsleArtSvg(sid) : `<rect width="960" height="600" fill="${sc.bg}"/>`),
     water: sc.water ? { room: I.id, cy: sc.water.cy, kinds: I.fish.slice(), e: sc.water.e.map(e => e.slice()) } : null, down: sc.down || '' };
   _gsi.rows.set(sid, R);

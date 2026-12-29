@@ -1,0 +1,2 @@
+/* The first of the things that do something, and the pattern for the rest (94-garden-city-6gadget.js). */
+cityGadget('bell-pull', { does: 'Pull the bell cord', press: (n) => (n + 1) % 1000, sound: () => { gpTone([880, 1174], { len: .5, vol: .05 }); }, say: (n, c) => { if (n % 4 === 3 && c.voice('Nobody has come to that bell in thirty years. Do go on.')) return ''; return ['Far off in the house a bell rings. Then steps, that never arrive.', 'It rings in a room you have not found.', 'Somewhere below, somebody puts down a newspaper.'][n % 3]; } });
