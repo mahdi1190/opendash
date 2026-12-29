@@ -396,7 +396,7 @@ function glPpOk(b, fromHost) {
 }
 /** LOOSE THINGS (docs/dev/GARDEN_PHYSICS.md): balls, barrels, crates... where they are and how they move (`gl:ph`, a kind of its own: an older app drops it). `l` up to 12 rows of whole numbers as text, "id,n,own,st,x,y,h,
  *  qx,qy,qz,qw[,vx,vh,vz,wx,wy,wz]" (94-garden-phys-1rules.js says what each is), `j` 1: the whole list for somebody who has just come in. A guest speaks only for what it owns itself (`slot`). '' when it fits, else why. */
-const GL_PH = Object.freeze({ rows: 12, bytes: 1500, sec: 24, min: 900 });
+const GL_PH = Object.freeze({ rows: 12, bytes: 1800, sec: 24, min: 900 });
 const GL_PH_ROW = /^[a-z0-9][a-z0-9.-]{0,27}(,-?\d{1,6}){10}((,-?\d{1,4}){6})?$/;
 function glPhOk(b, slot) {
   if (!b || typeof b !== 'object' || !Array.isArray(b.l) || b.l.length < 1 || b.l.length > GL_PH.rows) return 'ph';
