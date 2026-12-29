@@ -47,6 +47,10 @@ function _trkAt(K, T, o) {
   const ex = q.stop ? (q.x - p.x) / h : q.vx, ey = q.stop ? (q.y - p.y) / h : q.vy, u2 = u * u, u3 = u2 * u, a0 = 2 * u3 - 3 * u2 + 1, a1 = u3 - 2 * u2 + u, a2 = 3 * u2 - 2 * u3, a3 = u3 - u2, b0 = (6 * u2 - 6 * u) / h, b1 = 3 * u2 - 4 * u + 1, b3 = 3 * u2 - 2 * u;
   o.x = a0 * p.x + a1 * h * p.vx + a2 * q.x + a3 * h * ex; o.y = a0 * p.y + a1 * h * p.vy + a2 * q.y + a3 * h * ey; o.vx = b0 * (p.x - q.x) + b1 * p.vx + b3 * ex; o.vy = b0 * (p.y - q.y) + b1 * p.vy + b3 * ey; return o;
 }
+/** Where a friend has stopped, told in tenths: at the very edge of a quay that may lie just past it, where nobody can stand. The nearest spot within a foot's breadth where one can; else as told. */
+function trkFoot(x, y) {
+  if (x >= GARDEN_ROOM_X || typeof gardenFeetOn !== 'function' || !gardenFeetOn() || _wfLand(x, y)) return { x, y }; for (const r of [.04, .08, .12, .16]) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r / .8; if (_wfLand(X, Y)) return { x: X, y: Y }; } return { x, y };
+}
 /** true: this word is walked here. x, y: where the word has them; sx, sy: where they stand on this page. */
 function trkHear(A, key, ev, x, y, sx, sy, h, sh) {
   if (!Number.isInteger(ev.t) || ev.t < 0 || ev.t > 99999 || !Number.isFinite(x) || !Number.isFinite(y)) return false; const now = performance.now() / 1000, K = A.trk || (A.trk = { S: [], d: [], base: null, D: null, on: false, ex: 0, ey: 0, key: '' }), go = ev.kw === 1 && Array.isArray(ev.v) && ev.v.length === 2 && ev.v.every(Number.isFinite), B = K.b || (K.b = {});
