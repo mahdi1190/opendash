@@ -137,7 +137,7 @@ function gardenFarmKey(ev, down) {
   if (_gfm.down) { ev.preventDefault(); return true; } if (ev.repeat || k === ' ' && _gw.moving) return false;
   const t = gardenFarmTool(); if (!t || (typeof _wd !== 'undefined' && _wd.talk) || (typeof _gwFishBusy === 'function' && _gwFishBusy())) return false;
   const A = _gfmAimNow(true, true); if (!A) return false; const near = typeof _ga !== 'undefined' && _ga.near;
-  if (near && near.act !== 'farm' && (t === 'hands' || !A.ok)) return false;   // (a person, a door, a bench comes first when the tool has nothing to do here)
+  if (near && near.act !== 'farm' && (t === 'hands' || !A.ok || near.first)) return false;   // (a person, a door, a bench comes first when the tool has nothing to do here)
   ev.preventDefault(); if (typeof gartActBusy === 'function' && gartActBusy() && typeof gartActStop === 'function') gartActStop();
   _gfm.down = performance.now(); _gfmBegin(A.x, A.y, t); _gfm.busy = 0; _gfmTick(); return true;
 }
