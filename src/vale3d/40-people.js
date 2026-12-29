@@ -138,7 +138,8 @@ class Actor {
   *_make(spec, later) {
     const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (later && spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;
     for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
-    yield* this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
+    yield* this._sew(made); this.kits = null; for (const n in made) for (const l of ['P', 'N', 'C', 'G', 'I', 'A', 'D']) made[n][l] = [];   /* (the little helpers a coat or a tail leaves on the body still know their kit: without this each body kept some megabytes of plain numbers for as long as it lived) */
+    for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
   }
   joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.isJoint = true; g.visible = false; g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
   /** An extra joint that lags behind the body on a spring. o: to (its parent), at, k (stiffness), d (damping), wind, up (how far it may lift behind), in (how far it may swing inward) */
