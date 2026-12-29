@@ -710,7 +710,7 @@ function _ghtRemote(A, id) {
     A.actLift = 0; A.hLift = up ? 0 : w.lv.h;   // (the whole figure rises, its name with it: the sprite's own lift)
     return true;
   }
-  if (id === 'swim') { if (A.ghtClimb) _ghtRemoteClimbStop(A); A.hLv = null; A.hLift = 0; A.hZ = null; A.ghtSwim = { t0: performance.now(), from: { x: A.x, y: A.y }, to: null, on: false }; const W2 = _ghtSwimFree(A.x, A.y) ? { x: A.x, y: A.y } : _ghtSwimTo(A.x, A.y); A.ghtSwim.to = W2 || { x: A.x, y: A.y - 1 }; /* (already out in the water: they swim on from there) */ A.swimming = true; A.key = ''; return true; }
+  if (id === 'swim') { if (A.swimming && A.ghtSwim && A.ghtSwim.dove) { A.ghtSwim.dove = 0; return true; } /* (they dived in, and swim here already) */ if (A.ghtClimb) _ghtRemoteClimbStop(A); A.hLv = null; A.hLift = 0; A.hZ = null; A.ghtSwim = { t0: performance.now(), from: { x: A.x, y: A.y }, to: null, on: false }; const W2 = _ghtSwimFree(A.x, A.y) ? { x: A.x, y: A.y } : _ghtSwimTo(A.x, A.y); A.ghtSwim.to = W2 || { x: A.x, y: A.y - 1 }; /* (already out in the water: they swim on from there) */ A.swimming = true; A.key = ''; return true; }
   if (id === 'swimout') { { const sh = A.root && A.root.querySelector('.gll-shadow'); if (sh) sh.setAttribute('opacity', '1'); } A.swimming = false; A.ghtSwim = null; if (A.ghtSH) { try { A.ghtSH.stop(); } catch (e) { /* gone */ } A.ghtSH = null; } A.key = ''; return true; }
   void W; return false;
 }

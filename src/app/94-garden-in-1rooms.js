@@ -36,7 +36,6 @@ const INR_KINDS = Object.freeze({
   'boat-shed': { room: 'in-boats', use: 'boathouse', style: 'workshop', who: ['boat builder'], h: [7, 18], name: 'The boat shed', empty: 'Shavings, varnish, half a boat.' },
   'salt-hut': { room: 'in-hut', style: 'seafaring', home: 1, who: ['shrimper'], name: 'The salt hut' },
   'eel-house': { room: 'in-eels', use: 'smokehouse', style: 'seafaring', who: ['eel smoker'], h: [6, 18], name: 'The eel house', empty: 'Smoke that has never entirely left.' },
-  'low-row': { room: 'in-hut', style: 'poor', home: 1, who: ['mudlark', 'net mender'], name: 'Low Row' },
   'cottage-tall': { room: 'hallparlour', style: 'plain', home: 1, who: ['gardener'], name: 'The cottage' }, 'cottage-low': { room: 'hallparlour', style: 'plain', home: 1, who: ['smallholder', 'smallholder'], name: 'The low cottage' }, 'cottage-long': { room: 'hallparlour', style: 'plain', home: 1, who: ['smallholder', 'smallholder'], name: 'The long cottage' },
   'ld-house': { room: 'hallparlour', style: 'tidy', home: 1, who: ['toll keeper'] }, 'ld-oldhouse': { room: 'oneroom', style: 'poor', who: [], name: 'The old house', empty: 'Nobody has lived here for a long while. Somebody still sweeps.' }, 'ld-quince-house': { room: 'hallparlour', style: 'tidy', who: [], home: 1, name: 'The quince house' },
   'ld-woodhut': { room: 'in-hut', style: 'workshop', who: [], home: 1, name: 'The woodman’s hut', empty: 'An axe, dry wood, a chair with one good arm.' }, 'ld-bothy': { room: 'in-bunks', style: 'poor', who: [], name: 'The bothy', empty: 'For anybody the weather has caught. The last ones left you a candle.' },
@@ -50,7 +49,7 @@ const INR_KINDS = Object.freeze({
   'hop-kiln': { room: 'in-hops', use: 'brewery', style: 'timber', who: ['hop dryer'], h: [6, 19], name: 'The hop kiln', empty: 'The whole floor is asleep under hops. You yawn.' },
 });
 /** What a kind the map has under another word is built as: its door is that one's. */
-const INR_AS = Object.freeze({ 'low-row': 'cottage-low', 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed' });
+const INR_AS = Object.freeze({ 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed' });
 const _inr = { all: null, C: null, D: null, near: null, homes: new Map(), ours: 0 };
 const inrIs = (id) => typeof id === 'string' && /^(?:(?:m-)?(?:home|shop)-)?in-/.test(id), _inrKey = (id) => { const m = /^(?:m-)?(?:(?:home|shop)-)?(in-.+?)$/.exec(id); return m ? /^m-/.test(id) ? m[1].replace(/-\d$/, '') : m[1] : ''; };
 const _inrKind = (k) => { const q = INR_KINDS[k]; return typeof q === 'string' ? INR_KINDS[q] : q || null; };
@@ -106,8 +105,8 @@ function _inrPlan(id) {
 function inrDoorRows(px, py) {
   if (!cityOn() || gardenLayer() || _gw.boat || _grm.on) return []; const all = inrAll(), out = []; if (!all.size) return out; if (!_inr.near) { _inr.near = new Map(); for (const r of all.values()) { const k = Math.floor(r.x / 16) + ',' + Math.floor(r.y / 16); (_inr.near.get(k) || _inr.near.set(k, []).get(k)).push(r); } }
   const cx = Math.floor(px / 16), cy = Math.floor(py / 16); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const r of _inr.near.get((cx + i) + ',' + (cy + j)) || []) {
-    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; let p = null, q = 9; for (const D of [h.door, ...inrMore(r)]) { const e = _ctyDoorPt(D === h.door ? h : { lot: h.lot, use: h.use, door: D }), f = Math.min(Math.hypot(e[0] - px, e[1] - py), Math.hypot(D.x - px, D.y - py) + .3); if (f < q) { q = f; p = e; } } if (q > 2.6) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
-    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: r.ref, kind: 'room', x: p[0], y: p[1], stand: { x: p[0], y: p[1] }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words: r.K.words || (lives ? 'Knock: ' + cityPlate(h) : 'Go in: ' + (r.name || R.name)), run: () => cityEnter(R) }); }
+    if (Math.abs(r.x - px) > 15 || Math.abs(r.y - py) > 19) continue; const h = inrHome(r.id); if (!h) continue; let p = null, q = 9, leaf = null; for (const D of [h.door, ...inrMore(r)]) { const e = _ctyDoorPt(D === h.door ? h : { lot: h.lot, use: h.use, door: D }), f = Math.min(Math.hypot(e[0] - px, e[1] - py), Math.hypot(D.x - px, D.y - py) + .3); if (f < q) { q = f; p = e; leaf = [D.x, D.y, D.nx, D.ny]; } } if (q > 2.6) continue; const R = cityRoomRow(h.id); if (!R) continue; const lives = !r.K.use && h.who.length;
+    out.push({ act: 'room:' + R.id, key: 'room:' + R.id, id: 'room:' + R.id, src: r.ref, kind: 'room', x: p[0], y: p[1], leaf, stand: { x: p[0], y: p[1] }, pri: .45 + Math.max(0, Math.min(.8, (1.5 - q) * 1.5)), words: r.K.words || (lives ? 'Knock: ' + cityPlate(h) : 'Go in: ' + (r.name || R.name)), run: () => cityEnter(R) }); }
   return out;
 }
 /* ---------- the city's own questions, answered here when they are about one of ours ---------- */

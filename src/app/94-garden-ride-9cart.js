@@ -13,14 +13,14 @@ const CART = Object.freeze({ back: 1.6, fore: 3.4, half: .75, room: .2, pace: 8.
 /** Every rail there is, a point each half step: x, z, and how far from the middle of its line a car's side reaches. By squares of four. */
 function _crtRails() {
   const D = gardenIslandData(); if (_crt.D === D && _crt.rails) return _crt.rails; _crt.D = D; const M = _crt.rails = new Map(), Q = gardenRideData(D);
-  for (const [L, half] of [[Q.trams, 1.63], [Q.rails, .85]]) for (const l of L) for (let i = 1; i < l.line.length; i++) { const a = l.line[i - 1], b = l.line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], (b[1] - a[1]) * RIDE_ZS) / .5)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = (a[1] + (b[1] - a[1]) * k / n) * RIDE_ZS, h = a[2] == null || b[2] == null ? null : a[2] + (b[2] - a[2]) * k / n, c = Math.floor(x / 4) * 4096 + Math.floor(z / 4); if (!M.has(c)) M.set(c, []); M.get(c).push([x, z, half, h]); } }
+  for (const [L, half] of [[Q.trams, 1.63], [Q.rails, .85]]) for (const l of L) for (let i = 1; i < l.line.length; i++) { const a = l.line[i - 1], b = l.line[i], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], (b[1] - a[1]) * RIDE_ZS) / .5)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = (a[1] + (b[1] - a[1]) * k / n) * RIDE_ZS, c = Math.floor(x / 4) * 4096 + Math.floor(z / 4); if (!M.has(c)) M.set(c, []); M.get(c).push([x, z, half]); } }
   return M;
 }
 /** The middle of a cart, pony and all, whose rider sits at way point i and drives on towards the next: a spot each half step. */
 function _crtBody(W, i, back) { const a = W[i], b = W[back ? i - 1 : i + 1] || W[back ? i + 1 : i - 1], s = W[back ? i - 1 : i + 1] ? 1 : -1, dx = (b[0] - a[0]) * s, dz = (b[1] - a[1]) * RIDE_ZS * s, l = Math.hypot(dx, dz) || 1, P = []; for (let u = -CART.back; u <= CART.fore + .01; u += .5) P.push([a[0] + dx / l * u, a[1] * RIDE_ZS + dz / l * u]); return P; }
-/** Does a cart there reach into the room of some rail? (a rail far over or under the road is another matter) */
+/** Does a cart there reach into the room of some rail? By the map alone, never by the ground as it is built: a page asks this before its ground is there, and both pages must find the same way. */
 function _crtMeets(W, i, back) {
-  const M = _crtRails(); if (!M.size) return false; for (const [x, z] of _crtBody(W, i, back)) { const I = Math.floor(x / 4), J = Math.floor(z / 4); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of M.get((I + a) * 4096 + J + b) || []) { if (Math.hypot(p[0] - x, p[1] - z) >= p[2] + CART.half + CART.room) continue; if (p[3] == null) return true; const h = _rideH(x, z); if (!Number.isFinite(h) || Math.abs(h - p[3]) < 2.6) return true; } } return false;
+  const M = _crtRails(); if (!M.size) return false; for (const [x, z] of _crtBody(W, i, back)) { const I = Math.floor(x / 4), J = Math.floor(z / 4); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const p of M.get((I + a) * 4096 + J + b) || []) if (Math.hypot(p[0] - x, p[1] - z) < p[2] + CART.half + CART.room) return true; } return false;
 }
 function gardenRideWay(r) {
   const W = r.way; if (!W || W.length < 4 || /^ferry/.test(r.kind)) return W || [r.a, r.b]; return _crtWay(r).W;
@@ -29,7 +29,7 @@ function gardenRideWay(r) {
 function gardenRideEnds(r) { const W = r.way; return !W || W.length < 4 || /^ferry/.test(r.kind) ? [r.a, r.b] : _crtWay(r).ends; }
 function _crtWay(r) {
   const W = r.way, had = _crt.ways.get(W); if (had && had.D === gardenIslandData()) return had; const most = Math.min(CART.off, Math.floor(W.length / 3));
-  let a = 0, b = 0; while (a < most && _crtMeets(W, a, false)) a++; const sa = a === most; if (sa) a = 0; while (b < most && _crtMeets(W, W.length - 1 - b, true)) b++; const sb = b === most; if (sb) b = 0;
+  let a = 0, b = 0; const at = (i) => _crtMeets(W, i, false) || _crtMeets(W, i, true);   /* (facing either way: as it comes and as it lies there) */ while (a < most && at(a)) a++; const sa = a === most; if (sa) a = 0; while (b < most && at(W.length - 1 - b)) b++; const sb = b === most; if (sb) b = 0;
   let out = a || b ? W.slice(a, W.length - b) : W; if (sb) out = _crtAside(out, r.b); if (sa) out = _crtAside(out.slice().reverse(), r.a).reverse();
   const n = out.length - 1, had2 = { D: gardenIslandData(), W: out, ends: [a || sa ? [out[0][0] + r.a[0] - W[0][0], out[0][1] + r.a[1] - W[0][1]] : r.a, b || sb ? [out[n][0] + r.b[0] - W[W.length - 1][0], out[n][1] + r.b[1] - W[W.length - 1][1]] : r.b] }; _crt.ways.set(W, had2); return had2;
 }
@@ -63,5 +63,7 @@ function gardenCartStep(R, dt, key) {
       if (!z.go) { R.wait = (R.wait || 0) + dt; if (R.st.k < .02 && R.wait > .5) { if (!R.said) { R.said = 1; gardenToast('The tram goes first.'); } if (_crtOff(R, _m6RideAt(R.mid, R.T, Math.min(1, R.t)))) return 0; } stop = Math.max(0, Math.round((z[0] - .5) * 10)) * 2; want = _crtFree(stop / 20 - f); }
     } if (stop < 0) R.wait = 0;
   }
-  coLag(R.key, R.st, mine, want, _crtBrake, dt, stop, (lag, st, ago) => { const f = fAt(R.el - ago - lag); return f < 0 ? 1 : _crtFree(st / 20 - f); }); return Math.max(0, R.el - R.st.lag - was);
+  coLag(R.key, R.st, mine, want, _crtBrake, dt, stop, (lag, st, ago) => { const f = fAt(R.el - ago - lag); return f < 0 ? 1 : _crtFree(st / 20 - f); });
+  if (R.st.lag > R.el + .3) { const S = _rlS.get(R.key); if (S) Object.assign(S, { lag: 0, k: 1, want: 1, stop: -1, tell: mine }); R.st.lag = 0; R.st.k = 1; }   // (later than it has been under way: a word left over from the drive before)
+  return Math.max(0, R.el - R.st.lag - was);
 }
