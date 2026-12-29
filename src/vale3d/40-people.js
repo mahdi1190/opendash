@@ -162,7 +162,7 @@ class Actor {
       for (let i = 0; i < L; i++) { const x = kp[i * 3], y = kp[i * 3 + 1], z = kp[i * 3 + 2], w = this._w(n, x, y, z, this.m, this.o), u = (base + i) * 3, e = (base + i) * 4; P[u] = x + q[0]; P[u + 1] = y + q[1]; P[u + 2] = z + q[2]; let t = 0; for (let j = 1; j < w.length; j += 2) t += w[j]; for (let j = 0; j < 4; j++) if (w[j * 2] != null) { SI[e + j] = id[w[j * 2]] || 0; SW[e + j] = w[j * 2 + 1] / (t || 1); } if (i % 800 === 799) yield; }
       N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
     }
-    if (this.o.cut) this._cut(kits, at, P);
+    if (this.o.cut) this._cut(kits, at, P, N);
     const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.userData.sewn = 1; B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
     const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); { const f = m.skeleton.off = new Float64Array(names.length * 3); names.forEach((n, i) => { for (let a = 0; a < 3; a++) f[i * 3 + a] = -at[n][a]; }); m.skeleton.update = skinned; }
   }
