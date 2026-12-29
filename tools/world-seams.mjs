@@ -1,0 +1,18 @@
+/* SEAMS: how one ground meets the next, read from the land as it is baked (assets/garden/island-v7-fields.bin). For tools/strict-check.mjs.
+     straight   scree, heath and rock end against the grass on a dead straight line north-south or east-west, five steps or longer: a rule of the map maker shows, nature draws no such line
+     cut        two pavings of different colour lie against one another with a sawn edge: a dark wood road, sand or pebbles against anything; a footpath and a cart track where they run side by side for four steps or more
+   seams() -> { straight: [[x, y, long, dir]], cut: [[x, y, long, 'a-b']] }   cells, not metres */
+import { loadWorld } from './world-stand.mjs';
+export async function seams() {
+  const { IN, g } = await loadWorld();
+  g.__seams = o => { const { n, l0, size, surf, soft, hard, kind } = o, per = n / size, at = (i, j, ax) => ax ? i * n + j : j * n + i, rock = k => surf[k] & 64 ? 1 : 0, at9 = v => l0 + (v + .5) / per, straight = [], cut = [];
+    /* the edge of the rock is followed line by line; a stretch counts while it wanders less than half a step */
+    for (const ax of [0, 1]) { let live = []; const W = Math.round(per * 5), end = c => { const p = c.p; let best = null; for (let a = 0; a + W <= p.length; a += 2) { let lo = 1e9, hi = -1e9, b = a; for (; b < p.length; b++) { const l = Math.min(lo, p[b][0]), h = Math.max(hi, p[b][0]); if (h - l > per * .5) break; lo = l; hi = h; } if (b - a >= W && (!best || b - a > best[1] - best[0])) best = [a, b]; } if (best) { const m = p[(best[0] + best[1]) >> 1]; straight.push([at9(ax ? m[1] : m[0]), at9(ax ? m[0] : m[1]), (best[1] - best[0]) / per, ax ? 'east-west' : 'north-south']); } };
+      for (let j = 2; j < n - 2; j++) { const B = [], next = []; for (let i = 5; i < n - 5; i++) { const b = rock(at(i, j, ax)); if (rock(at(i - 1, j, ax)) === b) continue; let l = 0, r = 0; for (let q = 1; q <= 4; q++) { l += rock(at(i - q, j, ax)); r += rock(at(i + q - 1, j, ax)); } if (Math.abs(l - r) >= 3) B.push({ i, b }); }
+        for (const c of live) { const e = c.p[c.p.length - 1], h = B.find(q => !q.used && q.b === c.b && Math.abs(q.i - e[0]) <= 2); if (h) { h.used = 1; c.p.push([h.i, j]); c.gap = 0; next.push(c); } else if (++c.gap <= 2) next.push(c); else end(c); } for (const q of B) if (!q.used) next.push({ b: q.b, gap: 0, p: [[q.i, j]] }); live = next; } live.forEach(end); }
+    /* pavings that touch (the loose ones only: a paved street has its kerb); tools/island-v7/ground.mjs: 3 earth, 7 shingle, 8 sand, 10 peat, 13 gravel */
+    const id = k => hard[k] < 128 ? 0 : soft[k] < 128 ? kind[k] >> 4 : 0, edge = new Map(); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const k = j * n + i, a = id(k); if (!a) continue; for (const q of [k + 1, k + n]) { const b = id(q); if (b && b !== a) edge.set(k, Math.min(a, b) + '-' + Math.max(a, b)); } }
+    const done = new Set(); for (const [k0, w] of edge) { if (done.has(k0)) continue; const Q = [k0], C = []; done.add(k0); while (Q.length) { const k = Q.pop(); C.push(k); for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const m = k + b * n + a; if (edge.get(m) === w && !done.has(m)) { done.add(m); Q.push(m); } } } const X = C.map(k => k % n), Y = C.map(k => k / n | 0), long = Math.hypot(Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)) / per; const loud = /(^|-)(7|8|10)(-|$)/.test(w); if (long < (loud ? 1 : w === '3-13' ? 4 : 1e9)) continue; const m = C[C.length >> 1]; cut.push([at9(m % n), at9(m / n | 0), long, w]); }
+    return JSON.stringify({ straight, cut }); };
+  return JSON.parse(IN('__seams({ n: HN, l0: L0, size: LS, surf: V.fields.surf, soft: V.fields.soft, hard: V.fields.hard, kind: V.fields.kind })'));
+}
