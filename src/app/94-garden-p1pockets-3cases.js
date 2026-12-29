@@ -553,6 +553,7 @@ function _p1muSync(R, S, first) {
   const sig = lay.slots.map(sl => here.rows.has(sl.key) ? 1 : _p1muSeen(sl) ? 2 : 0).join('') + '|' + (R.G.kind === 'hall' ? _p1muArches().map(A => _p1muArchN(here, A.W.id)).join(',') + '|' + here.rows.size : '');
   if (!first && sig === S.sig) { S.synced = true; return; }
   S.sig = sig;
+  if (!s.root) { p1muCheckFull(R, S, here); p1muCheckSkeletons(R, S, here); S.synced = true; return; }   // (shown in 3D: nothing painted to bring in line)
   for (const sl of lay.slots) _p1muSlotSync(R, S, scene, sl, here.rows.get(sl.key) || null, here);
   if (R.G.kind === 'stone') _p1muSkelSync(R, S, scene, here);
   if (R.G.kind === 'tank' && !S.extras.has('glass') && lay.tank) { const T0 = lay.tank, k = _p1muPieceKey(scene, 'glass', key => { if (_grm.S === S && !S.extras.has('glass')) S.extras.set('glass', _p1muImg(S, scene, key, '', (T0.x0 + T0.x1) / 2, (T0.y0 + T0.y1) / 2, 95)); }); if (k) S.extras.set('glass', _p1muImg(S, scene, k, '', (T0.x0 + T0.x1) / 2, (T0.y0 + T0.y1) / 2, 95)); }
