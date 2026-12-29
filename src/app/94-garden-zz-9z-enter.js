@@ -34,14 +34,14 @@ function _gneDoor() {
 }
 
 /* ---------- walked into: a street door ---------- */
-/** How long you press, how squarely, how far before the leaf you may be held up, and a step away: from there the same door takes you again. */
-const GNE_IN = Object.freeze({ t: .2, by: .82, out: 1.3, past: -.6, side: .12, away: 1.4, slow: .9 });
+/** How long you press, how squarely, how far before the leaf you may be held up, and a step away: from there the same door takes you again. Who slides along the wall faster than `slide` is running past, and must press much longer (by2). */
+const GNE_IN = Object.freeze({ t: .2, by: .85, out: 1.3, past: .6, porch: 2.2, side: .12, away: 1.4, slow: .9, slide: 1.6, by2: .4 });
 const _gneI = { x: 0, y: 0, t: 0, key: '', L: [], at: -9e9, off: null, fresh: false };
-/** The leaves of a door's row that you are before: [x, z, nx, nz (out of the house), w, how far out you may be held up]. As drawn (V.doors: a house, a landmark with several, your own), else as the plan has it. */
+/** The leaves of a door's row that you are before: [x, z, nx, nz (out of the house), w, how far past it and how far before it you may be held up]. As drawn (V.doors: a house, a landmark with several, your own), else as the plan has it (the mouth of a porch, and the leaf at the back of it). */
 function _gneLeaves(r) {
-  const V = window.Vale3D, D = V && V.doors, id = String(r.src || '').replace(/^venue:/, ''), out = [], put = (d) => { if (Math.abs(d.y - V.height(d.at[0], d.at[1] / RIDE_ZS)) < .9) out.push([d.at[0], d.at[1], d.n[0], d.n[1], d.w || 1]); };
+  const V = window.Vale3D, D = V && V.doors, id = String(r.src || '').replace(/^venue:/, ''), out = [], put = (d) => { if (Math.abs(d.y - V.height(d.at[0], d.at[1] / RIDE_ZS)) < .9) out.push([d.at[0], d.at[1], d.n[0], d.n[1], d.w || 1, GNE_IN.past]); };
   if (D && r.house) { const d = V.doorNear(r.x, r.y, 2); if (d) put(d); } else if (D && id) for (let k = 1; k < 9; k++) { const d = D[k > 1 ? id + ':' + k : id]; if (d && d.at && d.n) put(d); else if (k > 1) break; }
-  if (!out.length && r.leaf) out.push([r.leaf[0], r.leaf[1] * RIDE_ZS, r.leaf[2], r.leaf[3], 1]); const px = r.stand ? r.stand.x : r.x, pz = (r.stand ? r.stand.y : r.y) * RIDE_ZS;
+  if (!out.length && r.leaf) out.push([r.leaf[0], r.leaf[1] * RIDE_ZS, r.leaf[2], r.leaf[3], 1, GNE_IN.porch]); const px = r.stand ? r.stand.x : r.x, pz = (r.stand ? r.stand.y : r.y) * RIDE_ZS;
   for (const l of out) { let o = l[2] * (px - l[0]) + l[3] * (pz - l[1]); if (o < 0) { l[2] = -l[2]; l[3] = -l[3]; o = -o; } l.push(Math.min(2, Math.max(GNE_IN.out, o + .15))); } return out;   // (with steps or goods before it you stand further out)
 }
 function gardenDoorInto(dt) {
@@ -51,10 +51,10 @@ function gardenDoorInto(dt) {
   if (!p || w.off || mx * p[0] + mz * p[1] > dt * 2 || _gw.path.length || _ride.on || _ght.swim || !gardenAfoot() || _rideLayer() || _gtoShut() || _gto.menu || _gtoMode() || _ga.cur || _ga.carry || x >= GARDEN_ROOM_X) { w.t = 0; return false; }
   const V = window.Vale3D, now = performance.now(); if (V && V.verbs && V.verbs.going) return false;
   if (now - w.at > 250) { w.at = now; w.L = []; for (const r of gardenRoomActRows(_gw.px, _gw.py).concat(gardenVenueActRows(_gw.px, _gw.py), gardenHouseActRows(_gw.px, _gw.py))) if ((r.kind === 'room' || r.house && !r.post) && r.words) for (const l of _gneLeaves(r)) w.L.push([r, l]); }
-  let hit = null, bd = 9; for (const q of w.L) {
-    const l = q[1], ux = x - l[0], uz = z - l[1], o = ux * l[2] + uz * l[3], s = Math.abs(ux * l[3] - uz * l[2]); if (o > l[5] || o < GNE_IN.past || s > l[4] / 2 + GNE_IN.side || -(p[0] * l[2] + p[1] * l[3]) < GNE_IN.by || -(mx * l[2] + mz * l[3]) > dt * GNE_IN.slow) continue; const d = Math.hypot(o, s); if (d < bd) { bd = d; hit = q[0]; }
+  let hit = null, bd = 9, go = 0; for (const q of w.L) {
+    const l = q[1], ux = x - l[0], uz = z - l[1], o = ux * l[2] + uz * l[3], s = Math.abs(ux * l[3] - uz * l[2]); if (o > l[6] || o < -l[5] || s > l[4] / 2 + GNE_IN.side || -(p[0] * l[2] + p[1] * l[3]) < GNE_IN.by || -(mx * l[2] + mz * l[3]) > dt * GNE_IN.slow) continue; const d = Math.hypot(o, s); if (d < bd) { bd = d; hit = q[0]; go = Math.abs(mx * l[3] - mz * l[2]); }
   }
-  if (!hit) { w.t = 0; return false; } _m6.aim = true; if (w.key !== hit.key) { w.key = hit.key; w.t = 0; } if ((w.t += dt) < GNE_IN.t) return false;
+  if (!hit) { w.t = 0; return false; } _m6.aim = true; if (w.key !== hit.key) { w.key = hit.key; w.t = 0; } if ((w.t += go > dt * GNE_IN.slide ? dt * GNE_IN.by2 : dt) < GNE_IN.t) return false;
   w.t = 0; w.off = [x, z]; gartActRun(hit.act, hit); return !!(V && V.verbs && V.verbs.going);
 }
 if (typeof gardenRoomEnter === 'function') { const f = gardenRoomEnter; gardenRoomEnter = function (R) { const ok = f(R); if (ok !== false) _gneI.fresh = true; return ok; }; }   // eslint-disable-line no-func-assign
