@@ -21,7 +21,9 @@ function page() {
   for (const n of ['registerSidebarBlock', 'registerCommand', 'registerHomeWidget', 'registerSettingsGroup']) g[n] = no; g.window = g.self = g; return g;
 }
 export async function loadWorld() {
-  const g = page(); vm.createContext(g); g.globalThis = vm.runInContext('globalThis', g); vm.runInContext(read('vendor/three/three-0.188.0.min.js').replace(/^var THREE=/, 'globalThis.THREE='), g); vm.runInContext(gardenIslandScript(), g);
+  const g = page(); vm.createContext(g); g.globalThis = vm.runInContext('globalThis', g);
+  /* one moment for ever, so that two runs of one world agree: noon on a winter's day, the wheels and rides standing still for people to get on */
+  vm.runInContext('{const D=Date,T=D.UTC(2026,11,28,12,0,8);globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}}}', g); vm.runInContext(read('vendor/three/three-0.188.0.min.js').replace(/^var THREE=/, 'globalThis.THREE='), g); vm.runInContext(gardenIslandScript(), g);
   vm.runInContext(list('src/app', /^(0|94-).*\.js$/).map(f => read('src/app/' + f)).join('\n'), g, { filename: 'app' });
   /* (strict, as the server sends it: a function in a block stays in its block) */
   vm.runInContext(`globalThis.__V=(function(){'use strict';${list('src/vale3d', /\.js$/).map(f => read('src/vale3d/' + f)).join('\n')}\n;globalThis.__in=(s)=>eval(s);return V})()`, g, { filename: 'vale3d' });
@@ -51,6 +53,12 @@ class Soup { constructor() { this.P = new Float32Array(9 << 18); this.C = new Ui
 }
 export async function standPart(name, dir) {
   const { g, IN } = await loadWorld(), T = g.THREE, S = new Soup(), extra = {}; S.glass = IN('V.SURF.glass');
+  /* the doors, the things to do and to play with: where one stands for each; and the doors of the landmarks, with something behind them or not */
+  if (name === 'town') { IN("V.layTown(GardenCity7,{key:'city'})"); g.__REC.length = 0; extra.uses = JSON.parse(IN(`(()=>{window.Vale3D=window.Vale3D||V;const L=[],M=[],put=(t,id,kind,x,y,o)=>{if(x>0&&y>0)L.push(Object.assign({t,id:String(id),kind,x,z:y*ZS},o))},go=f=>{try{f()}catch(e){__BAD.push('uses '+String(e.stack).slice(0,300))}};
+    go(()=>{for(const d of [..._ctyDoors().values()].flat())if(cityDoorRow(d.lot))put('door',d.lot,'house',d.x,d.y,{r:2.1})}); go(()=>{for(const d of gardenVenueDoors())put('door',d.key,'venue-'+d.use,d.x,d.y,{r:d.r,whole:d.whole||0,sign:d.spot?1:0})}); go(()=>{for(const w of civicWays())put('door',w.hall,'civic-'+w.hall,w.x,w.y,{r:1.6})}); go(()=>{for(const R of GRM_ROOMS){const P=_grmDoorPt(R);if(P)put('door',R.id,'room',P.x,P.y,{r:1.9})}});
+    go(()=>{for(const q of _gaStaticRows())if(q.stand)put('act',q.src,q.kind||q.act,q.stand.x,q.stand.y,{act:q.act,seat:q.seated?1:0,boat:q.boat?1:0})}); go(()=>{for(const q of gardenPlayThings()){if(q.layer||gardenLooseOnMap(q.kind))continue;const s=_gapStand(q),u=V.USE[q.kind];put('play',q.id,q.kind,s.x,s.y,{seat:u&&(u.ride||u.up)?1:0})}});
+    go(()=>{for(const m of GardenCity7.marks){const s=V.MARKS[V.markOf?V.markOf(m):m.kind];if(!s||!s.door&&!s.doors)continue;const a=-(m.turn||0)*Math.PI/180,c=Math.cos(a),n=Math.sin(a),f=s.foot||[-2,2,-2,2];for(const d of s.doors||[s.door]){const w=Math.abs(d[0])/Math.max(-f[0],f[1])>Math.abs(d[1])/Math.max(-f[2],f[3])?[-Math.sign(d[0]),0]:[0,-Math.sign(d[1])||-1];M.push({id:m.id,x:m.at[0]+d[0]*c+d[1]*n,z:m.at[1]*ZS-d[0]*n+d[1]*c,ux:w[0]*c+w[1]*n,uz:-w[0]*n+w[1]*c})}}});
+    return JSON.stringify({L,M})})()`)); }
   const about = IN("(it)=>{const m=it.model||'',K=V.street.K[m],R=GardenIslandLayout.data.things.kind[m];return JSON.stringify({cat:K&&K.wall?'wall':R&&R.cat||'',on:R&&R.on||'',soft:V.soft(it)?1:0,foot:R&&R.foot||null,leafy:it.leafy?1:0})}"), tag = it => JSON.parse(about(it));
   /* where the walking test lets the folk go (1) and where the ground itself lets you go (2), every .4 of a step: a quarter of the map to each part */
   if (name !== 'houses') { const n = PARTS.indexOf(name), N = 960, M = 768, a = M / 4 * n, F = new Uint8Array(N * M / 4); g.__F = F; IN(`{const W=typeof _wfLand==='function';for(let j=0;j<${M / 4};j++)for(let i=0;i<${N};i++){const x=(i+.5)*.4,y=(j+${a}+.5)*.4/ZS;let v=0;try{if(_ght.free0(x,y))v|=1}catch(e){}try{if(W&&_wfLand(x,y,0))v|=2}catch(e){}__F[j*${N}+i]=v}}`); extra.free = F; }
@@ -84,5 +92,5 @@ export async function standPart(name, dir) {
   }
   fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, name + '.bin'), v8.serialize({ pieces: S.pieces, P: S.P.slice(0, S.n * 9), C: S.C.slice(0, S.n * 3), K: S.K.slice(0, S.n), n: S.n, bad: [...g.__BAD].map(String), ...extra })); return { n: S.n, pieces: S.pieces.length, bad: g.__BAD.length };
 }
-export function readWorld(dir) { const W = { pieces: [], bad: [], ground: null, free: { N: 960, M: 768, F: new Uint8Array(960 * 768) } }; PARTS.forEach((p, n) => { const q = v8.deserialize(fs.readFileSync(path.join(dir, p + '.bin'))); for (const a of q.pieces) { a.soup = q; W.pieces.push(a); } W.bad.push(...q.bad); if (q.ground) W.ground = q.ground; if (q.solids) W.solids = q.solids; if (q.free) W.free.F.set(q.free, 960 * 192 * n); }); W.pieces.forEach((p, i) => (p.i = i)); return W; }
+export function readWorld(dir) { const W = { pieces: [], bad: [], ground: null, free: { N: 960, M: 768, F: new Uint8Array(960 * 768) } }; PARTS.forEach((p, n) => { const q = v8.deserialize(fs.readFileSync(path.join(dir, p + '.bin'))); for (const a of q.pieces) { a.soup = q; W.pieces.push(a); } W.bad.push(...q.bad); if (q.ground) W.ground = q.ground; if (q.solids) W.solids = q.solids; if (q.uses) W.uses = q.uses; if (q.free) W.free.F.set(q.free, 960 * 192 * n); }); W.pieces.forEach((p, i) => (p.i = i)); return W; }
 if (process.argv[2] === 'part') { const t = performance.now(); standPart(process.argv[3], process.argv[4]).then(r => { console.log(process.argv[3], JSON.stringify(r), Math.round((performance.now() - t) / 100) / 10 + 's'); process.exit(0); }, e => { console.error(process.argv[3], e.stack.slice(0, 900)); process.exit(1); }); }

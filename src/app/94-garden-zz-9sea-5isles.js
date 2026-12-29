@@ -171,11 +171,11 @@ function gardenSeaSailOut(id) {
 function _gsiGo(R, title, sub) {
   if (!R) return false;
   const go = () => { try { gardenRoomEnter(R); } catch (e) { console.error('[garden isles]', e); } };
-  if (!(typeof gardenMotionOn !== 'function' || gardenMotionOn())) { go(); return true; }
+  if (!(typeof gardenMotionOn !== 'function' || gardenMotionOn())) { gardenRoomThrough(R, 0, go); return true; }
   const el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', R.bg || '#1c3a46');
   el.innerHTML = `<i></i><b><svg viewBox="-40 -60 80 66" width="120" height="100" aria-hidden="true">${R.sym ? R.sym() : ''}</svg></b><span>${esc(title || R.name)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`;
   document.body.appendChild(el);
-  setTimeout(go, 700); setTimeout(() => el.remove(), 2000);
+  gardenRoomThrough(R, 700, go, el);
   return true;
 }
 
@@ -245,11 +245,12 @@ function _gsiSwap(R, to, words) {
   if (!to || _gsi.swap) return;
   _gsi.swap = true;
   const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
-  let el = null; if (motion) { el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', to.bg || '#1c3a46'); el.innerHTML = '<i></i><span>' + esc(words || to.name) + '</span>'; document.body.appendChild(el); setTimeout(() => el.remove(), 1700); }
-  setTimeout(() => {
+  let el = null; if (motion) { el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', to.bg || '#1c3a46'); el.innerHTML = '<i></i><span>' + esc(words || to.name) + '</span>'; document.body.appendChild(el); }
+  gardenRoomThrough(to, motion ? 640 : 0, () => {
+    try { if (window.GardenNative && GardenNative.inRoom() && GardenNative.swapRoom(to)) { _gsi.swap = false; return; } } catch (e) { console.error('[garden isles]', e); }
     try { if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); else gardenRoomLeave(); } catch (e) { /* out */ }
     setTimeout(() => { _gsi.swap = false; try { gardenRoomEnter(to); } catch (e) { console.error('[garden isles]', e); } }, motion ? 120 : 460);
-  }, motion ? 640 : 0);
+  }, el);
 }
 function _gsiDown(R) { _gsiSwap(R, _gsiRow(R.down), R.down === 'heather-holm' ? 'Out into the heather' : 'Back down the stair'); }
 function _gsiUp(R, sid) { const to = _gsiRow(sid); _gsiSwap(R, to, sid === 'heather-holm-hut' ? 'A voice says “Come in, come in”' : 'Up the stair cut in the rock'); }
