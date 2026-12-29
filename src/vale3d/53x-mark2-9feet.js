@@ -29,5 +29,5 @@
     rows = list; grid = new Map(); for (const m of rows) { const id = V.markOf ? V.markOf(m) : m.kind, spec = V.MARKS[id]; if (!spec || !spec.deck && !(spec.tops || []).length) continue; const t = -(m.turn || 0) * Math.PI / 180, f = spec.foot, R = Math.hypot(Math.max(-f[0], f[1]), Math.max(-f[2], f[3])) + .5, q = { id, spec, o: (spec.opts || (o => o))(Object.assign({ id: m.id }, m.about)), x: m.at[0], z: m.at[1] * ZS, h: m.h, c: Math.cos(t), s: Math.sin(t), climb: (spec.tops || []).some(e => e.from && e.to || e.strip || e.climb) };
       for (let j = Math.floor((q.z - R) / CELL); j <= Math.floor((q.z + R) / CELL); j++) for (let i = Math.floor((q.x - R) / CELL); i <= Math.floor((q.x + R) / CELL); i++) { const k = i * 4096 + j; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(q); } }
   };
-  V.parts.push({ name: 'mark-feet', build() {}, frame() { if (V.frame % 30 || !rows.length || !V.decks) return; wire(); if (!V.decks.includes(DECK)) V.decks.push(DECK); } });
+  V.parts.push({ name: 'mark-feet', build() {}, frame() { if (!rows.length || !V.decks) return; if (!wired) wire(); if (!V.decks.includes(DECK)) V.decks.push(DECK); /* (the list is made anew with the map: never a picture without these floors, or you sink into the hall you stand in and its slab holds you) */ } });
 }

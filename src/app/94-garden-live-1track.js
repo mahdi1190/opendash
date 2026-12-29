@@ -20,7 +20,7 @@ const TRK = Object.freeze({ keep: 24, most: .8, more: .035, wide: .45, hold: .7,
 const _trk = { x: 0, y: 0, at: 0, vx: 0, vy: 0, key: '', told: null, still: 0, since: 0 };
 function _trkWhere() { const O = typeof gardenFloorOn === 'function' ? gardenFloorOn() : null; return O && !_ride.on ? { k: O.R.id + '_' + O.car + '_' + O.part, x: O.lx, y: O.lz } : { k: 'w', x: _gw.px, y: _gw.py }; }
 function trkMine() {
-  const t = gardenPicture(), q = _trkWhere(), dt = t - _trk.at; if (dt <= 0) return; _trk.still = _gw.moving ? 0 : _trk.still + 1; if (_trk.still < 2) _trk.since = t; const dx = q.x - _trk.x, dy = q.y - _trk.y, same = q.k === _trk.key && dt < .4 && Math.hypot(dx, dy) < 60 * dt + .2, k = 1 - Math.exp(-dt * 40);
+  const t = gardenPicture(), q = _trkWhere(), dt = t - _trk.at; if (dt <= 0) return; _trk.still = _gw.moving ? 0 : _trk.still + 1; const dx = q.x - _trk.x, dy = q.y - _trk.y; if (_trk.still < 2 || Math.hypot(dx, dy) > .02) _trk.since = t; /* (put somewhere else while you stood: you stand there since now, and that word is newer than the last one) */ const same = q.k === _trk.key && dt < .4 && Math.hypot(dx, dy) < 60 * dt + .2, k = 1 - Math.exp(-dt * 40);
   if (same) { _trk.vx += (dx / dt - _trk.vx) * k; _trk.vy += (dy / dt - _trk.vy) * k; } else { _trk.vx = _trk.vy = 0; } _trk.x = q.x; _trk.y = q.y; _trk.at = t; _trk.key = q.k;
 }
 function trkTell(moving) {
@@ -51,14 +51,15 @@ function _trkAt(K, T, o) {
 function trkHear(A, key, ev, x, y, sx, sy, h, sh) {
   if (!Number.isInteger(ev.t) || ev.t < 0 || ev.t > 99999 || !Number.isFinite(x) || !Number.isFinite(y)) return false; const now = performance.now() / 1000, K = A.trk || (A.trk = { S: [], d: [], base: null, D: null, on: false, ex: 0, ey: 0, key: '' }), go = ev.kw === 1 && Array.isArray(ev.v) && ev.v.length === 2 && ev.v.every(Number.isFinite), B = K.b || (K.b = {});
   if (!go && ev.kw === 1) return false; if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go, h: h == null ? null : h };   // (their time, on this page's clock, as if no word were ever late)
-  if (K.till != null && row.t < K.till) return true; if (go && K.till != null && row.t - K.till < 1) K.gap = (K.gap || .25) + (row.t - K.till - (K.gap || .25)) * .2; K.till = row.t;   // (older than what is known already, a held word or one overtaken: it sets nobody walking)
+  if (K.till != null && row.t < K.till - .0005) return true; if (go && K.till != null && row.t - K.till < 1) K.gap = (K.gap || .25) + (row.t - K.till - (K.gap || .25)) * .2; K.till = row.t;   // (older than what is known already, a held word or one overtaken: it sets nobody walking)
   if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) return false; K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true, h: sh == null ? h == null ? null : h : sh }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
   const S = K.S, last = S[S.length - 1]; if (row.t <= last.t) row.t = last.t + .001;
   const T = pic - K.D; _trkAt(K, T, B); const ox = B.x, oy = B.y; S.push(row); while (S.length > 6 || S.length > 2 && S[1].t < T - 1) S.shift(); _trkAt(K, T, B); K.ex += ox - B.x; K.ey += oy - B.y; if (K.stuck) { K.ex = K.x - B.x; K.ey = K.y - B.y; K.stuck = false; } if (Math.hypot(K.ex, K.ey) > TRK.far) { K.on = false; return false; } return true;
 }
 /** One picture of it. free(x, y): may they stand there (asked only where they are walked on without a word). */
 function trkStep(A, dt, sx, sy, free) {
-  const K = A.trk; if (!K || !K.on) return null; if (Math.abs(sx - K.x) > 1e-6 || Math.abs(sy - K.y) > 1e-6) { K.on = false; return null; }   // (somebody else has put them somewhere)
+  const K = A.trk; if (!K || !K.on) return null; if (!K.S.length) { K.on = false; return null; }   // (nothing known of them: they stand until the next word)
+  if (Math.abs(sx - K.x) > 1e-6 || Math.abs(sy - K.y) > 1e-6) { K.on = false; return null; }   // (somebody else has put them somewhere)
   dt = Math.max(.001, Math.min(dt, .25)); K.D += Math.max(-dt * .12, Math.min(dt * .3, K.want - K.D)); const P = _trkAt(K, gardenPicture() - K.D, K.p || (K.p = {})), v = Math.hypot(P.vx, P.vy), e = Math.hypot(K.ex, K.ey), o = K.o || (K.o = {}); o.back = false;
   if (e > 0) {
     let k = 1 - Math.exp(-dt / TRK.tau), cx = -K.ex * k, cy = -K.ey * k; const most = (v > .3 ? Math.max(1.6, v * .8, e * 3) : e > .5 ? Math.max(3.1, e * 3) : 1.6) * dt, c = Math.hypot(cx, cy); if (c > most) { cx *= most / c; cy *= most / c; }
@@ -70,6 +71,6 @@ function trkStep(A, dt, sx, sy, free) {
 }
 /** They have stood at (x, y) for a while (their own page says so, and that word is not lost): true when their figure was still being walked on. */
 function trkRest(A, x, y) {
-  const K = A.trk; if (!K || !K.on || K.key !== 'w') return false; const S = K.S, a = S[S.length - 1], B = K.b || (K.b = {}), pic = gardenPicture(), T = pic - K.D; if (a.stop) return true; if (T - a.t < .4) return true;   // (steps are still coming: they have set off again)
+  const K = A.trk; if (!K || !K.on || K.key !== 'w' || !K.S.length) return false; const S = K.S, a = S[S.length - 1], B = K.b || (K.b = {}), pic = gardenPicture(), T = pic - K.D; if (a.stop) return true; if (T - a.t < .4) return true;   // (steps are still coming: they have set off again)
   _trkAt(K, T, B); if (Math.hypot(x - B.x, y - B.y) > TRK.far * 2.5) { K.on = false; return false; } K.ex = K.x - x; K.ey = K.y - y; K.stuck = false; K.till = T; S.length = 0; S.push({ t: T - .002, x, y, vx: 0, vy: 0, stop: true }); return true;
 }

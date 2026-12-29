@@ -10,6 +10,11 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.3.3] - 2026-12-29
+
+### Fixed
+- **A friend no longer freezes for good on your screen** when their page is loaded again, or a word of theirs comes many seconds late, while they walk.
+
 ## [4.3.2] - 2026-12-29
 
 ### Changed
