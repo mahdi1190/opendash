@@ -16,6 +16,12 @@ function mapBuild(kind, o) {
   const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(LONG.test(kind) ? 2 : 1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.snowTop(V.make(kind, Object.assign({}, o, { seed: kind + v })), kind), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke, leaves: k.crowns && V.leavesOf(kind + v, k, m) }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.leaves) g.userData.leaves = q.leaves.map(m => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.userData.shared = true; return c; }); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
+/** A shape nothing in the world has worn for a while is let go, and its place in the page with it: it is made again (beside the page) when you come back. Looked at every few seconds. */
+function shapesTidy() {
+  const worn = new Set(); S.things.traverse(n => { if (n.geometry) worn.add(n.geometry); });
+  for (const [key, q] of MAP.shapes) { const g = q.m.geometry; if (worn.has(g)) { q.idle = 0; continue; } if (!q.idle) { q.idle = V.t || .01; continue; } if (V.t - q.idle < 40) continue; MAP.shapes.delete(key); V.pageForget(g); g.userData.last = 1; g.dispose(); }
+  V.pagesTidy();
+}
 /** The boards on legs that lie over a place (data.decks): how high, or null. */
 const onBoards = (x, y) => { for (const d of GardenIslandLayout.data.decks || []) if (d.h > V.height(x, y) + .1 && V.inPoly(x, y, d.poly)) return d.h; return null; };
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
@@ -107,8 +113,8 @@ const ABOVE = new Set(); let aboveT = 0; function aboveOut(under) { if (!under) 
 /** Going under the ground or coming up out of it: the light goes for a moment as your head passes the edge. */
 let dark = null;
 function dip() { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null, o = B && B.t != null && (B.from === 1 || B.to === 1) ? 1 - clamp((Math.abs(B.t - .5) - .03) / .17, 0, 1) : 0; if (!o && !dark) return; if (!dark || !dark.isConnected) { const at = S.r.domElement.parentNode; if (!at) return; dark = document.createElement('div'); dark.setAttribute('aria-hidden', 'true'); dark.style.cssText = 'position:absolute;inset:0;background:#07070c;pointer-events:none;opacity:0;z-index:1'; at.appendChild(dark); } const v = o.toFixed(2); if (dark.dataset.o !== v) { dark.dataset.o = v; dark.style.opacity = v; dark.style.display = o ? '' : 'none'; } }
-V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.floor = 0; MAP.under = null; MAP.dig = null; V.under.gone(); MAP.dug = false; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {
-  if (!V.playing) return; if (!MAP.dug && V.frame > 240) digDown(1.5); const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); dip(); if (MAP.floor === 1) { if (V.t > aboveT) aboveOut(true); for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; belowFrame(); }
+V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.tidyT = 0; MAP.floor = 0; MAP.under = null; MAP.dig = null; V.under.gone(); MAP.dug = false; MAP.over = overFloors(); S.scene.add(MAP.over); V.underground = false; }, frame() {
+  if (!V.playing) return; if (!MAP.dug && V.frame > 240) digDown(1.5); const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); if (V.t > (MAP.tidyT || 0)) { MAP.tidyT = V.t + 7; shapesTidy(); } dip(); if (MAP.floor === 1) { if (V.t > aboveT) aboveOut(true); for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; belowFrame(); }
 } });
 /* ---------- the height feet stand at ---------- */
 const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); if (V.iceAt(x, y)) h = Math.max(h, V.waterY(x, y) + .012); return h; };
