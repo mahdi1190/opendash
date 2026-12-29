@@ -729,14 +729,14 @@ function gardenFolkFacts() {
 }
 /* ---------- the world's loop ---------- */
 wdMod({
-  id: 'vale-games', pref: 'folk', visit: true,
+  id: 'vale-games', pref: 'folk', visit: true, home: true,
   begin() { },
   frame(dt) { try { if (_vgm.R) _vgHostFrame(dt); else if (_vgm.G) _vgGuestFrame(dt); } catch (e) { console.error('[vale games]', e); } },
   tick(m) {
     try {
       if (_vgm.R && (m.visit || !_vgOn())) _vgEnd(_vgm.R, true);
       if (_vgm.G && !m.visit) _vgGuestClear();
-      if (!m.visit) _vgAskTick(m);
+      if (!m.visit && !_gw.unseen) _vgAskTick(m);
       if (_vgm.inv && performance.now() - _vgm.inv.t0 > 45000) { const id = _vgm.inv.id; _vgm.inv = null; if (!(typeof _wd !== 'undefined' && _wd.talk)) gardenFolkRelease(id, 'game'); }
     } catch (e) { console.error('[vale games]', e); }
   },

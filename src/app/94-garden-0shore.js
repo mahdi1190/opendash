@@ -73,7 +73,18 @@ function gardenShoreFootProbe(shape, x, y, rx, ry, inside, cover, out) {
   }
   return out;
 }
+/** The island's inland waters (ponds, lakes, rivers) are not in the sea's outline: there the foot is looked at by its rim, and the
+    way back in is where the wet part of the rim lies. */
+const _gswRim = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+function _gardenInlandFootProbe(x, y, rx, ry, inside, out) {
+  out = out || {}; out.free = true; out.distance = Infinity; out.nx = out.ny = 0; out.side = 1; out.edge = null;
+  let nx = 0, ny = 0; if (!!gardenWaterContainsPoint(x, y) !== !!inside) out.free = false;
+  for (const [c, s] of _gswRim) if (!!gardenWaterContainsPoint(x + c * rx, y + s * ry) !== !!inside) { out.free = false; nx -= c; ny -= s; }
+  const n = Math.hypot(nx, ny); if (n > 1e-6) { out.nx = nx / n; out.ny = ny / n; out.distance = 0; }
+  return out;
+}
 function gardenWaterFootProbe(x, y, rx, ry, inside, out) {
+  if (gardenIslandActive() && !gardenIslandOceanContains(x, y) && gardenWaterContainsPoint(x, y)) return _gardenInlandFootProbe(x, y, rx, ry, inside, out);
   const shape = _gardenLakeShape.value || gardenLakeGeometry(), grid = typeof _gw !== 'undefined' && _gw.grid;
   return gardenShoreFootProbe(shape, x, y, rx, ry, inside, grid && grid.shore === shape ? grid.waterCover : null, out);
 }

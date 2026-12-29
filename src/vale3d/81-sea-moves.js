@@ -19,11 +19,11 @@ function places(t) {
   const seen = new Set(); let L = []; try { L = gardenAffordThings(); } catch (e) { return; }
   for (const q of L) {
     const kind = q.kind; if (kind !== 'slipway' && kind !== 'seamark' && kind !== 'canoe-landing') continue; const key = 'sea:' + q.id; if (far(q.x, q.y, 46)) continue; seen.add(key); if (PL.has(key)) continue;
-    const f = frontOf(q), P = { q, key, kind, f }; PL.set(key, P);
-    if (kind === 'seamark') { const b = build('sea-buoy', { v: seedOf(q.id) & 1 }), bell = P.bell = V.mesh(SEA.bell()); bell.position.set(0, 1.36, 0); b.g.add(bell); P.w = wY(q.x, q.y); P.it = placeItem(key, 'prop', q.id, b.g, q.x, q.y, { y: P.w, sig: 'sea', moves: true }); }
-    else { const B = bank(q, kind === 'slipway' ? 2.4 : 1), b = build(kind === 'slipway' ? 'sea-slipway' : 'sea-canoe-landing', { h: B.h }); P.w = B.w; P.h = B.h; if (kind === 'slipway') { P.cradle = V.mesh(SEA.cradle()); b.g.add(P.cradle); } P.it = placeItem(key, 'prop', q.id, b.g, q.x, q.y, { y: B.w, ry: yawOf(f), sig: 'sea' }); if (P.cradle) P.cradle.matrixAutoUpdate = true; }
+    const f = frontOf(q), P = { q, key, kind, f }, mark = kind === 'seamark', B = mark ? { w: wY(q.x, q.y), h: 0 } : bank(q, kind === 'slipway' ? 2.4 : 1); P.w = B.w; P.h = B.h; PL.set(key, P);   // (how she lies is known at once; what is to be seen comes from the building queue, nearest first and in slices)
+    V.wantItem(key, 'sea', q.x, q.y, mark ? () => { const b = build('sea-buoy', { v: seedOf(q.id) & 1 }), bell = P.bell = V.mesh(SEA.bell()); bell.position.set(0, 1.36, 0); b.g.add(bell); P.it = placeItem(key, 'prop', q.id, b.g, q.x, q.y, { y: P.w, sig: 'sea', moves: true }); }
+      : () => { const b = build(kind === 'slipway' ? 'sea-slipway' : 'sea-canoe-landing', { h: B.h }); if (kind === 'slipway') { P.cradle = V.mesh(SEA.cradle()); b.g.add(P.cradle); } P.it = placeItem(key, 'prop', q.id, b.g, q.x, q.y, { y: B.w, ry: yawOf(f), sig: 'sea' }); if (P.cradle) P.cradle.matrixAutoUpdate = true; });
   }
-  for (const [k, P] of PL) if (!seen.has(k)) { dropItem(k); PL.delete(k); }
+  for (const [k, P] of PL) if (!seen.has(k)) { QUEUE.delete(k); dropItem(k); PL.delete(k); }
 }
 /** How a boat lies on her slipway d world units from its lip: [height over the sea, pitch], or null once she floats. */
 const ramp = (P, d) => (d < -1.3 ? P.h + .1 : lerp(P.h + .1, -.62, (d + 1.3) / 4));
@@ -111,7 +111,7 @@ function edges(dt, t) {
 }
 
 /* ---------- each frame, after everyone has been put where they are ---------- */
-V.parts.push({ name: 'sea', build() { for (const r of BO.values()) { r.b.dispose(); if (r.wake) r.wake.remove(); } BO.clear(); PL.clear(); }, frame(dt, t) {
+V.parts.push({ name: 'sea', build() { for (const r of BO.values()) { r.b.dispose(); if (r.wake) r.wake.remove(); } BO.clear(); for (const k of PL.keys()) { QUEUE.delete(k); dropItem(k); } PL.clear(); }, frame(dt, t) {
   if (!V.playing || typeof _gw === 'undefined' || !W3.model) return; if (V.inside && V.inside.on) { for (const r of BO.values()) r.b.root.visible = false; return; } if ((GR.t -= dt) < 0) { GR.t = .8; places(t); }
   const wind = gardenSeaWind(), gust = gardenSeaGust(), seen = new Set(); let H = {}; try { H = gardenSeaHomes(); } catch (e) { H = {}; }
   for (const B of _gsea.boats.values()) { if (far(B.x, B.y, 40)) continue; seen.add(B.key); boat(take(B.key, B.type, B.look, B.x, B.y, B.h), B, B.home, B.x, B.y, B.h, dt, t, wind, gust); }
@@ -119,7 +119,7 @@ V.parts.push({ name: 'sea', build() { for (const r of BO.values()) { r.b.dispose
   const rest = (type, h, look) => { if (!h || _gsea.boats.has(h.key) || far(h.rest.x, h.rest.y, 40)) return; seen.add(h.key); if (!BO.has(h.key) && !V.covered) { if (madeAt === V.frame) return; const ms = V.mayTake('boats', 4); if (!ms) return; madeAt = V.frame; if (!V.SeaBoat.soon(type, look, ms)) return; } /* (one boat at a time, her hull over some pictures) */ boat(take(h.key, type, look, h.rest.x, h.rest.y, h.rest.h), null, h, h.rest.x, h.rest.y, h.rest.h, dt, t, wind, 0); };
   if (H.rowing) rest('rowing', H.rowing, GR.rl || (GR.rl = _gseaLookFor('rowing'))); if (H.dinghy) { if (!GR.dl || t > GR.dt) { GR.dt = t + .7; const q = _gseaSlipState(), hold = typeof _gsy !== 'undefined' && _gsy.hold && performance.now() < _gsy.hold.until ? _gsy.hold.n : q.stage; GR.dl = Object.assign({}, q.look, { stage: hold }); } rest('dinghy', H.dinghy, GR.dl); }
   for (const P of PL.values()) { if (P.kind === 'canoe-landing') { const key = 'c' + gardenHash(String(P.q.id)).toString(36).slice(0, 4), f = P.f, x = P.q.x + Math.cos(f) * 2.1, y = P.q.y + Math.sin(f) * 2.1; if (gardenSeaWaterClass(x, y) && wY(x, y) > V.height(x, y)) rest('canoe', { key, t: P.q, rest: { x, y, h: wrap((P.q.front == null ? 90 : P.q.front) + 90) } }, GR.cl || (GR.cl = { stage: 1, hull: -1, sail: 0, motif: 0, flag: 0, name: '' })); }
-    if (P.kind === 'seamark') { const n = P.it.node, k = calm() ? 0 : 1; n.position.y = P.w + k * .05 * Math.sin(t * 1.1 + P.q.x); n.rotation.set(k * .09 * Math.sin(t * .95 + 1), n.rotation.y, k * .11 * Math.sin(t * 1.2)); P.bell.rotation.set(k * .3 * Math.sin(t * 1.9), 0, k * .4 * Math.sin(t * 2.2 + .6)); } }
+    if (P.kind === 'seamark' && P.it) { const n = P.it.node, k = calm() ? 0 : 1; n.position.y = P.w + k * .05 * Math.sin(t * 1.1 + P.q.x); n.rotation.set(k * .09 * Math.sin(t * .95 + 1), n.rotation.y, k * .11 * Math.sin(t * 1.2)); P.bell.rotation.set(k * .3 * Math.sin(t * 1.9), 0, k * .4 * Math.sin(t * 2.2 + .6)); } }
   for (const [k, r] of BO) if (!seen.has(k)) { r.b.dispose(); if (r.wake) r.wake.remove(); BO.delete(k); }
   me(dt); crew(); pets(); edges(dt, t);
 } });

@@ -94,7 +94,7 @@ export const MARKS = [
 /* What stands over or in the water: the same format as MARKS, kept apart because the checker (rightly) lets nothing in MARKS stand in the river or in a street. */
 export const BRIDGES = [
   ['bridge-covered', 'covered-bridge', 328.1, 164.2, 0, 'The Covered Bridge', [18, 8.4]], ['bridge-wide', 'swan-bridge', 326.2, 138.9, 0, 'Swan Bridge', [15.4, 4.4]],
-  ['lock', 'orrin-lock', west(177) + 1.5, 176.9, 0, 'The Lock', [2.4, 5.2]], ['footbridge-iron', 'lock-bridge', 325, 172.7, 0, 'Lock Bridge', [4.4, 1.6]], ['footbridge-iron', 'weir-bridge', 333.4, 171, -18, 'Weir Bridge', [5.8, 1.6]], ['weir', 'orrin-weir', west(176) + 9.8, 176, 0, 'The Weir', [4, 1.4]]];
+  ['lock', 'orrin-lock', west(177) + 1.5, 176.9, -5.3, 'The Lock', [2.4, 5.2]], ['footbridge-iron', 'lock-bridge', 325, 172.7, 0, 'Lock Bridge', [4.4, 1.6]], ['footbridge-iron', 'weir-bridge', 333.4, 171, -18, 'Weir Bridge', [5.8, 1.6]], ['weir', 'orrin-weir', west(176) + 9.8, 176, 0, 'The Weir', [4, 1.4]]];
 export const EDGES = [
   ['river', [W(136), W(141), W(159.9), W(168.6), W(176), W(182), W(184.6), W(187)]], ['river', [E(136), E(141), E(159.9), E(168.6), E(176), E(182), E(184.6), E(187)]], ['river', [...ISLAND, ISLAND[0]]],
   ['terrace', [[308.4, 145.4], [308.4, 136.6], [294.3, 136.6], [294.3, 145.4], [308.4, 145.4]]]];

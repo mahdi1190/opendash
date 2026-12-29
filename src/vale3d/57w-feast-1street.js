@@ -27,14 +27,19 @@ function* slotsOf(P) {
       } left = u - L;
     }
   }
+  for (const t0 = V.t; !boards() && V.t - t0 < 30;) yield 'later';   // (the boards have their places first)
   /* one gathering place for each town: the widest, and free of houses and of everything that is in the way of feet */
+  const FEET = [...V.stands || []].map(s => { s.node.updateWorldMatrix(true, false); const e = s.node.matrixWorld.elements; return [e[12], e[14], e[0], e[2], e[8], e[10], e[0] * e[0] + e[2] * e[2] || 1, s.spec.foot || [-1, 1, -1, 1]]; }), apart = (x, z, r) => FEET.every(([ex, ez, a, b, c, d, k, f]) => { const u = ((x - ex) * a + (z - ez) * b) / k, v = ((x - ex) * c + (z - ez) * d) / k; return hypot(max(f[0] - u, u - f[1], 0), max(f[2] - v, v - f[3], 0)) * Math.sqrt(k) > r; });   // (clear of every landmark's own ground: one can stand in a basin and on a bandstand, but no fir does)
   const best = new Map(); for (const s of P.spots || []) { if (s.kind !== 'gathering' && s.kind !== 'stage' || !(s.r >= 1.3)) continue; const at = s.at || [s.x, s.y], x = at[0], z = at[1] * ZS, t = s.town || ((P.lots || []).some(l => !l.town && hypot(l.poly[0][0] - x, l.poly[0][1] * ZS - z) < 15) ? 'city' : ''); if (!t) continue; const o = best.get(t); if (!o || s.r > o.r) best.set(t, { r: s.r, x, z, t }); }
-  for (const q of best.values()) { yield; let p = null; for (let r = 0; r < 11 && !p; r += r < 3.4 ? .4 : .8) { if (r > 3) yield; for (let a = 0; a < 6.28 && !p; a += r ? r > 3.4 ? 1.6 / r : .5 : 9) { const x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (rails(x, z) > 4 && clear(x, z, 1.15)) p = [x, z]; } } if (!p) continue; const id = 'fetree' + q.t; out.push({ k: 'tree', x: p[0], z: p[1], id, h: H(id), town: q.t, d: V.districtAt ? V.districtAt(p[0], p[1] / ZS) : '' }); for (const a of [.9, 4.1]) { const x = p[0] + sin(a) * 2.7, z = p[1] + cos(a) * 2.7; if (rails(x, z) > 2.1 && clear(x, z, .45)) { out.push({ k: 'fire', x, z, id: id + a, h: H(id + a), town: q.t, d: '' }); break; } } }
+  for (const q of best.values()) { yield; let p = null; for (let r = 0; r < 11 && !p; r += r < 3.4 ? .4 : .8) { if (r > 3) yield; for (let a = 0; a < 6.28 && !p; a += r ? r > 3.4 ? 1.6 / r : .5 : 9) { const x = q.x + sin(a) * r, z = q.z + cos(a) * r; if (rails(x, z) > 4 && apart(x, z, 1.35) && clear(x, z, 1.15)) p = [x, z]; } } if (!p) continue; const id = 'fetree' + q.t; out.push({ k: 'tree', x: p[0], z: p[1], id, h: H(id), town: q.t, d: V.districtAt ? V.districtAt(p[0], p[1] / ZS) : '' }); for (const a of [.9, 4.1, 2.5, 5.7, 0, 1.7, 3.3, 4.9]) { const x = p[0] + sin(a) * 2.7, z = p[1] + cos(a) * 2.7; if (rails(x, z) > 2.1 && apart(x, z, .5) && clear(x, z, .45)) { out.push({ k: 'fire', x, z, id: id + a, h: H(id + a), town: q.t, d: '' }); break; } } }
   return out;
 }
 /** How far the nearest rails are, tram or train: a great tree's branches keep out of the way of what runs on them. */
 const rails = (x, z) => { const M = window.GardenIslandLayout && window.GardenIslandLayout.data || {}; let d = 99; for (const L of [M.tram && M.tram.line, M.rail && M.rail.line]) for (let i = 1; L && i < L.length; i++) { const ax = L[i - 1][0], az = L[i - 1][1] * ZS, bx = L[i][0] - ax, bz = L[i][1] * ZS - az, u = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1))); d = Math.min(d, hypot(ax + bx * u - x, az + bz * u - z)); } return d; };
-const clear = (x, z, r) => { for (let i = 0; i < 9; i++) { const a = i * .785, q = i === 8 ? 0 : r; if (V.cityAt(x + sin(a) * q, z + cos(a) * q)) return false; } return app(() => gardenPhysSolids(x, z, r, 0, V.stand(x, z / ZS, 0) + .3, []).filter(b => !b.feast).every(b => hypot(b.x - x, b.z - z) > r + (b.round || hypot(b.hx || 0, b.hz || 0) * .8)), true); };
+const clear = (x, z, r) => { for (let i = 0; i < 9; i++) { const a = i * .785, q = i === 8 ? 0 : r; if (V.cityAt(x + sin(a) * q, z + cos(a) * q)) return false; } return app(() => still0(x, z, r + 1.6).every(b => hypot(b.x - x, b.z - z) > r + (b.round ? max(b.hx, b.hz) : hypot(b.hx || 0, b.hz || 0) * .8)), true); };
+/** What stands near by the map itself, and each town's play board and rack: the same for everybody. Not what has been put up near this player or moved by hand (gardenPhysSolids knows those too): two would see the fir in two places. */
+const still0 = (x, z, r) => { const A = _m6Data().at[0], W = GARDEN_WORLD, o = new Set(); for (let y = max(0, Math.floor((z - r) / ZS)); y <= min(W.rows - 1, Math.floor((z + r) / ZS)); y++) for (let c = max(0, Math.floor(x - r)); c <= min(W.cols - 1, Math.floor(x + r)); c++) for (const b of A[y * W.cols + c] || []) if (b.kind !== 'built' || /^fo\.play\./.test(b.id)) o.add(b); return [...o]; };
+const boards = () => typeof playTowns !== 'function' || app(() => (playTowns(), !!_play.C), true);
 
 /* ---------- what: by season, day and how the quarter is doing ---------- */
 function kindOf(s) {
@@ -60,7 +65,7 @@ let find = null;
 V.parts.push({ name: 'feast', build() { F.clear(); F.slots = null; F.plan = null; find = null; }, season(n) { F.season = n; F.next = 0; },
   frame(dt, t) {
     const P = window.GardenCity7; if (!P || !V.cityAt || !V.streetAdd || V.inside && V.inside.on || V.underground) return; if (F.plan !== P) { F.plan = P; F.clear(); F.slots = null; find = slotsOf(P); } if (!F.season) F.season = V.stage.season || 'summer';
-    if (find) { const ms = V.mayTake('feast', 1.5); if (!ms) return; const t0 = performance.now(); let q; do q = find.next(); while (!q.done && performance.now() - t0 < ms); V.took(t0); if (!q.done) return; F.slots = q.value; find = null; F.next = 0; }
+    if (find) { const ms = V.mayTake('feast', 1.5); if (!ms) return; const t0 = performance.now(); let q; do q = find.next(); while (!q.done && !q.value && performance.now() - t0 < ms); V.took(t0); if (!q.done) return; F.slots = q.value; find = null; F.next = 0; }
     if (!F.slots) return; if (t > F.next) { F.next = t + 1.3; plan(); } for (let n = 2; n-- && F.jobs.length;) { const [on, k, w] = F.jobs.shift(); if (!on) { const q = F.on.get(k); if (q) drop(q); F.on.delete(k); } else if (!F.on.has(k)) { const q = app(() => put(w[0], ...w[1]), null); if (q) F.on.set(k, q); } }
   } });
 }

@@ -125,4 +125,4 @@ function* _gtmInkMake() {
   return I;
 }
 /** The ink, made a little at a time the first time it is asked for (null until then), or at once. */
-function gardenMapInk(now) { if (_gtm.ink) return _gtm.ink; const G = _gtm.inkG || (_gtm.inkG = _gtmInkMake()), t = performance.now(); for (;;) { const s = G.next(); if (s.done) { _gtm.inkG = null; return (_gtm.ink = s.value); } if (!now && performance.now() - t > 4) return null; } }
+function gardenMapInk(now) { if (_gtm.ink) return _gtm.ink; const G = _gtm.inkG || (_gtm.inkG = _gtmInkMake()), t = performance.now(); for (;;) { const s = G.next(); if (s.done) { _gtm.inkG = null; return (_gtm.ink = s.value); } if (!now && performance.now() - t > (window.Vale3D && Vale3D.covered ? 24 : 4)) return null; } }

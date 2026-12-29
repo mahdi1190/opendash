@@ -36,7 +36,7 @@ function* _gtmGroundMake(season) {
 }
 function gardenMapGround() {
   const s = _gtmSeason(), G = _gtm.ground; if (G && G.season === s && !_gtm.groundG) return G; const V = window.Vale3D; if (!V || !V.land || !V.land.A || !V.fields || !V.fields.shore) return G || null;
-  if (!_gtm.groundG) _gtm.groundG = _gtmGroundMake(s); const t = performance.now(), ms = _gtm.open ? 9 : 4; for (;;) { const r = _gtm.groundG.next(); if (r.done) { _gtm.groundG = null; _gtm.dirty = true; return (_gtm.ground = r.value); } if (performance.now() - t > ms) return G || null; }
+  if (!_gtm.groundG) _gtm.groundG = _gtmGroundMake(s); const t = performance.now(), ms = V.covered ? 24 /* (behind the curtain nothing else is held up) */ : _gtm.open ? 9 : 4; for (;;) { const r = _gtm.groundG.next(); if (r.done) { _gtm.groundG = null; _gtm.dirty = true; return (_gtm.ground = r.value); } if (performance.now() - t > ms) return G || null; }
 }
 
 /** The whole picture for a view. */

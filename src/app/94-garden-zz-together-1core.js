@@ -58,8 +58,8 @@ function _tahTellAll(fid) {
   for (const q of rows) { const l = JSON.stringify(q).length + 1; if (n + l > 2900 || L.length >= 90) cut(); L.push(q); n += l; } cut(); ops.push({ o: 'ready' }); _tahBody(ops, send); setTimeout(() => { if (_tah.X) _tahAgain(fid); for (const f of _tah.F.values()) if (f.raw) _tahSay(Object.assign({}, f.raw, { w: f.w }), { to: fid, dark: f.d }); }, 300);
 }
 function _tahIn(c, w, fid) {
-  if (c.o === 'days') { if (typeof _tahDaysIn === 'function') _tahDaysIn(c.v); } else if (c.o === 'shot') { if (_tah.role === 'guest' && typeof gardenSceneShotIn === 'function') gardenSceneShotIn(c); } else if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = true; _tahBy(X.el, _tahName(w) + ' is with you'); } }
-  else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay(Object.assign({ o: 'took', b: X.id, n: c.n, x: c.x }, _tah.role === 'own' ? { w } : { d: 1 })); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } } } }
+  if (c.o === 'days') { if (typeof _tahDaysIn === 'function') _tahDaysIn(c.v); } else if (c.o === 'shot') { if (_tah.role === 'guest' && typeof gardenSceneShotIn === 'function') gardenSceneShotIn(c); } else if (c.o === 'bird') { if (typeof _tahBirdIn === 'function') _tahBirdIn(c); } else if (c.o === 'snd' || c.o === 'ton') _tahHear(c, w); else if (c.o === 'talk') _tahTalkIn(c, w); else if (c.o === 'shut') _tahShutIn(c.b, w); else if (c.o === 'in') { const X = _tah.X; if (X && X.id === c.b) { X.with = c.d !== 1; _tahBy(X.el, X.with ? _tahName(w) + ' is with you' : ''); } }
+  else if (c.o === 'press') { const X = _tah.X; if (X && X.id === c.b && X.n === c.n && X.did !== c.n) { X.did = c.n; const l = X.c[c.x]; if (l != null) { if (X.c.length > 1) X.next = _tahName(w) + ': ' + l; _tahSay(Object.assign({ o: 'took', b: X.id, n: c.n, x: c.x }, _tah.role === 'own' ? { w } : { d: 1 })); _tah.by = w; try { X.press(c.x); } finally { _tah.by = null; } setTimeout(() => { if (_tah.X === X && X.n === c.n) { X.n++; _tahAgain(); } }, 60); } } else if (X && X.id === c.b && X.n > c.n && performance.now() - (X.toldT || 0) > 400) _tahAgain(); }   // (an answer that brought no new words: the same ones again, to be answered again; an answer to words that are over: they did not hear the new ones)
   else if (c.o === 'took') { const f = _tah.F.get(c.b); if (f && f.v.c.length > 1) f.by = [c.n, (w === _tahMyW() ? 'You' : _tahName(w)) + ': ' + (f.v.c[c.x] || '')]; } else if (c.o === 'keep') _tahKeepIn(c.v, w, fid, c.n);
 }
 
@@ -124,13 +124,13 @@ function _tahPrivate(t) {
 const _tahId = () => Math.floor(performance.now() % 1e8).toString(36).padStart(6, '0') + Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0');   // random-ok: a name for one talk
 /** What a talk or a card says now. X: { el, press(i), shut(), name, who, x, y, d, m, own }. */
 function _tahTell(X, text, labels) {
-  if (X.own || !text) return; X.l = String(text); X.c = (labels || []).map(q => tahText(q, 90) || '…').slice(0, 9); X.id = X.id || _tahId(); X.n = (X.n || 0) + 1; _tah.X = X; if (X.next) { _tahBy(X.el, X.next); X.next = ''; } else if (!X.with) _tahBy(X.el, ''); if (tahLinked()) _tahAgain();
+  if (X.own || !text) return; X.l = String(text); X.c = (labels || []).map(q => tahText(q, 90) || '…').slice(0, 9); X.id = X.id || _tahId(); X.n = (X.n || 0) + 1; X.rep = 0; _tah.X = X; if (X.next) { _tahBy(X.el, X.next); X.next = ''; } else if (!X.with) _tahBy(X.el, ''); if (tahLinked()) _tahAgain();
 }
 function _tahAgain(fid) {
   const X = _tah.X; if (!X || !X.l || X.own) return; if (_tahPrivate([X.name, X.l].concat(X.c).join(' | '))) { if (X.out) { X.out = false; _tahSay({ o: 'shut', b: X.id }); } return; } X.out = true; if (!fid) X.toldT = performance.now();
   const v = { a: X.name || '', l: X.l.slice(0, 900), c: X.c }; if (X.who) v.w = X.who; if (X.m) v.m = 1; const op = { o: 'talk', b: X.id, n: X.n, x: _tahAt(X.x), y: _tahAt(X.y), t: JSON.stringify(v) }; if (X.d) op.d = 1; _tahSay(op, { to: fid || '', dark: !!X.d }); _tahLog('talk', X.id + ' ' + X.n);
 }
-function _tahOver(X) { if (_tah.X !== X) return; _tah.X = null; if (X.out) _tahSay({ o: 'shut', b: X.id }); }
+function _tahOver(X) { if (_tah.X !== X) return; _tah.X = null; if (X.out) { const say = () => _tahSay({ o: 'shut', b: X.id }); say(); setTimeout(say, 900); setTimeout(say, 2600); } }   // (said again, for a wire that loses one: nobody is left with a card that no longer answers)
 /** The one who leads presses an answer: the other sees which. */
 function _tahPressed(X, i) { if (_tah.by != null || !X || !X.out || X.did === X.n) return; X.did = X.n; if (X.c.length > 1) _tahSay({ o: 'took', b: X.id, n: X.n, x: i }); }
 /** A small line in a card: who is with you, whose answer it was. */
@@ -140,7 +140,7 @@ function _tahBy(el, t) { if (!el) return; let b = el.querySelector('.tah-by'); i
 function _tahTalkIn(c, w) {
   let f = _tah.F.get(c.b); if (f && f.n > c.n || _tah.gone.get(c.b) >= c.n) return; if (f && f.n === c.n) _tahPressAgain(f); const fresh = !f || f.n !== c.n; if (!f) { f = { b: c.b, w }; _tah.F.set(c.b, f); for (const [k, q] of _tah.F) if (q.w === w && k !== c.b) _tahShutIn(k, w); }
   const hush = c.d === 1 && !(typeof usDark === 'function' && usDark()); Object.assign(f, { n: c.n, d: c.d === 1, x: c.x / 10, y: c.y / 10, at: fresh ? performance.now() : f.at, heard: performance.now(), hush, v: hush ? { a: '', l: '…', c: [] } : c.v, raw: { o: 'talk', b: c.b, n: c.n, x: c.x, y: c.y, d: c.d, t: JSON.stringify(c.v) } }); if (!fresh) return; if (_tah.role === 'own' && c.v.w && typeof gardenFirstStep === 'function' && gardenFirstStep() === 'folk') _gfd.met.add(c.v.w); _tahLog('line', c.b + ' ' + c.n);
-  const X = _tah.X; if (X && !hush && _tahSamePerson(f, X) && w < _tahMyW()) { const T = X.T, o = T && T.o; X.own = 1; _tahOver(X); if (T && o) { o.onClose = null; wdTalkClose(true); _tahJoin(f, o); return; } }   // (both of you spoke to the same person at once: the garden's own talk goes on, and you are in it)
+  const X = _tah.X; if (X && !hush && _tahSamePerson(f, X) && w < _tahMyW()) { const T = X.T, o = T && T.o; X.own = 1; _tahOver(X); if (T && o) { const end = o.onClose; o.onClose = null; wdTalkClose(true); o.onClose = end; _tahJoin(f, o); return; } }   // (both of you spoke to the same person at once: the garden's own talk goes on, and you are in it)
   if (_tah.stay && _tah.stay.w === w && performance.now() < _tah.stay.until && !hush && !_tah.J && !(typeof _wd !== 'undefined' && _wd.talk)) { _tah.stay = null; _tahJoin(f); _tahVoice(f); return; }   // (one thing leads to the next: you stay in it)
   if (_tah.J && _tah.J.b === f.b) { _tah.J.put(f); _tahVoice(f); return; } const near = _tahNear(f); if (near) _tahVoice(f); if (f.off) return; if (f.v.m && !hush && !(typeof _wd !== 'undefined' && _wd.talk) && !(typeof _usp !== 'undefined' && (_usp.R || _usp.card))) { if (near || typeof _vsc !== 'undefined' && _vsc.G) { _tahJoin(f); return; } if (!f.asked) { f.asked = 1; _usWatch('', '', () => { _usWatchOff(); _tahJoin(f); }, _tahName(w), f.v.a || 'a moment'); } }
   _tahLoop();
@@ -152,12 +152,12 @@ const _tahSamePerson = (f, o) => !f.hush && !!f.v.a && (o.who && f.v.w ? o.who =
 function _tahMeet(o) { if (!tahLinked() || o.own || o.mir) return null; const q = { who: o.who, name: o.name, x: o.at && o.at.x, y: o.at && o.at.y }; for (const f of _tah.F.values()) if (f.v.c.length + 1 && !f.card && _tahSamePerson(f, q)) return f; return null; }
 function _tahJoin(f, o) {
   if (_tah.J) _tahLeave(); f.off = 0; _tahSay({ o: 'in', b: f.b }); const J = _tah.J = { b: f.b, w: f.w, put() {}, close() {} };
-  const T = wdTalk(Object.assign({}, o, { name: f.v.a, art: o && o.art || '', lines: [f.v.l], actions: [], at: f.v.m ? null : { x: f.x, y: f.y }, mir: 1, closeQuiet: true, onClose: () => { if (_tah.J === J) { _tah.J = null; const q = _tah.F.get(J.b); if (q) q.off = 1; } if (o && o.onClose) o.onClose(); } })); if (!T) { _tah.J = null; return null; }
+  const T = wdTalk(Object.assign({}, o, { name: f.v.a, art: o && o.art || '', lines: [f.v.l], actions: [], at: f.v.m ? null : { x: f.x, y: f.y }, mir: 1, closeQuiet: true, onClose: () => { if (_tah.J === J) { _tah.J = null; const q = _tah.F.get(J.b); if (q) { q.off = 1; _tahSay({ o: 'in', b: J.b, d: 1 }); } } if (o && o.onClose) o.onClose(); } })); if (!T) { _tah.J = null; return null; }
   T.say = () => {}; J.put = (q) => { T.put(q.v.l, q.v.c, (i) => { f.pw = 0; f.pr = { n: q.n, x: i, t: performance.now() }; _tahSay({ o: 'press', b: q.b, n: q.n, x: i }); }); _tahBy(T.el, q.by && q.by[0] === q.n - 1 ? q.by[1] : 'With ' + _tahName(q.w)); }; J.close = () => { if (_wd.talk === T) wdTalkClose(true); }; J.put(f); return T;
 }
 function _tahLeave() { const J = _tah.J; if (!J) return; const f = _tah.F.get(J.b); if (f) f.off = 1; J.close(); if (_tah.J === J) _tah.J = null; }
 /** Your answer was given and the same words are still being said: the one who leads did not hear it, so it is given again (they take one answer to one line). */
-function _tahPressAgain(f) { const q = f.pr; if (!q || q.n !== f.n || !_tah.J || _tah.J.b !== f.b || performance.now() - q.t < 2500) return; q.t = performance.now(); _tahSay({ o: 'press', b: f.b, n: q.n, x: q.x }); }
+function _tahPressAgain(f) { const q = f.pr; if (!q || q.n !== f.n || !_tah.J || _tah.J.b !== f.b || performance.now() - q.t < 1200) return; q.t = performance.now(); _tahSay({ o: 'press', b: f.b, n: q.n, x: q.x }); }
 function _tahShutIn(b, w, lost) { const f = _tah.F.get(b); if (!f || f.w !== w) return; _tah.F.delete(b); if (!lost) { _tah.gone.set(b, f.n); if (_tah.gone.size > 40) _tah.gone.delete(_tah.gone.keys().next().value); } if (f.el) f.el.remove(); if (f.asked) _usWatchOff(); if (_tah.J && _tah.J.b === b) { const J = _tah.J; _tah.stay = { w, until: performance.now() + 4000 }; J.close(); if (_tah.J === J) _tah.J = null; } }
 
 /* ---------- the words over a head, for whoever stands by ---------- */
@@ -183,7 +183,8 @@ function _tahTick() {
   if (gen !== _tah.gen) { _tahLeave(); for (const f of [..._tah.F.values()]) _tahShutIn(f.b, f.w, true); _tah.gone.clear(); if (_tah.X) _tah.X.out = false; _tah.gen = gen; _tah.role = role; _tah.on = false; _tah.hiAt = -1e9; _tah.hiN = 0; _tah.out = []; _tah.priv = null; if (role !== 'own') _tah.peers.clear(); _tahKeepOff(); }
   if (role === 'guest' && !_tah.on && now - _tah.hiAt > (_tah.hiN < 4 ? 3000 : 20000)) { _tah.hiAt = now; _tah.hiN++; _glvSend('tg', { ops: [{ o: 'hi' }] }); }
   if (role === 'own' && _tah.peers.size) { const G = _usGuests(); for (const f of [..._tah.peers]) if (!G.some(g => g.f === f)) _tah.peers.delete(f); }
-  if (_tah.X && _tah.X.out && now - (_tah.X.toldT || 0) > TAH.again && tahLinked()) _tahAgain();   // (the words that stand are said again while they stand: no talk is missed, none hangs on)
+  if (_tah.J) { const f = _tah.F.get(_tah.J.b); if (f) _tahPressAgain(f); }
+  if (_tah.X && _tah.X.out && now - (_tah.X.toldT || 0) > (_tah.X.rep < 2 ? 1100 : TAH.again) && tahLinked()) { _tah.X.rep++; _tahAgain(); }   // (the words that stand are said again while they stand: no talk is missed, none hangs on)
   _tahKeepTick(role); if (typeof _tahBirdTell === 'function') _tahBirdTell(); if (typeof _tahDaysTick === 'function') _tahDaysTick(); if (_tah.F.size) _tahLoop();
 }
 {

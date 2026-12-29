@@ -9,19 +9,20 @@ const post = (S, x, y, z, n, h, thick) => S.as([n[0], n[1], y, 1.3], F0, (k) => 
 const nearNeck = (R, x, z, r) => R.open.some(k => { const p = k.a === R ? k.p : k.q; return p && Math.hypot(p[0] - x, p[1] - z) < k.w / 2 + r; });
 const onPiece = (R, x, z, r) => R.solids && R.solids.some(q => q.box && Math.hypot(q.box.x - x, q.box.z - z) < Math.max(q.box.hx, q.box.hz) + r);
 /** Rails along a line of [x, z, y]: sleepers, two rails, the ballast between. */
-function track(S, L, loop) {
+function* track(S, L, loop) {
   const n = L.length, seg = [], R2 = [[], []]; let run = 0; for (let i = 0; i < (loop ? n : n - 1); i++) { const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .001) continue; seg.push([a, b, l, run]); run += l; }
   const at = (s) => { s = loop ? ((s % run) + run) % run : clamp(s, 0, run); const q = seg.find(e => s <= e[3] + e[2] + 1e-6) || seg[seg.length - 1], t = (s - q[3]) / q[2]; return { x: lerp(q[0][0], q[1][0], t), z: lerp(q[0][1], q[1][1], t), y: lerp(q[0][2] || 0, q[1][2] || 0, t), dx: (q[1][0] - q[0][0]) / q[2], dz: (q[1][1] - q[0][1]) / q[2] }; }, y0 = L[0][2] || 0;
-  S.as([0, 1, y0, 1], F0, (k) => { const m = Math.round(run / .52); for (let i = 0; i < m; i++) { const p = at((i + .5) * run / m); k.group({ x: p.x, y: p.y, z: p.z, ry: Math.atan2(p.dx, p.dz) }, () => k.box(1.14 + (k.R() - .5) * .08, .05, .16, pick(k, DARKO), { lite: 1, r: .012, vary: .12, surf: 'timber' })); }
-    const N = Math.max(2, Math.round(run / .38)); for (const s of sgn) { let was = null; for (let i = 0; i <= N; i++) { const p = at(i * run / N), q = [p.x + p.dz * s * GAUGE / 2, p.y + .05, p.z - p.dx * s * GAUGE / 2]; if (was) { const l = Math.hypot(q[0] - was[0], q[2] - was[2]); k.group({ x: (q[0] + was[0]) / 2, y: (q[1] + was[1]) / 2, z: (q[2] + was[2]) / 2, ry: Math.atan2(q[0] - was[0], q[2] - was[2]) }, () => { k.box(.05, .055, l + .008, '#5b5a58', { lite: 1, r: .006, vary: 0, surf: 'iron' }); k.brick(.03, .058, l + .008, '#a9a7a0', { vary: 0, shade: 0, surf: 'smooth' }); }); } was = q; } } });
+  const on = (f) => S.as([0, 1, y0, 1], F0, f), m = Math.round(run / .52);   /* (a dozen sleepers, then a dozen lengths of rail, at a time: a long gallery in one go was fifty ms) */
+  for (let i0 = 0; i0 < m; i0 += 12) { on((k) => { for (let i = i0; i < Math.min(m, i0 + 12); i++) { const p = at((i + .5) * run / m); k.group({ x: p.x, y: p.y, z: p.z, ry: Math.atan2(p.dx, p.dz) }, () => k.box(1.14 + (k.R() - .5) * .08, .05, .16, pick(k, DARKO), { lite: 1, r: .012, vary: .12, surf: 'timber' })); } }); yield; }
+  const N = Math.max(2, Math.round(run / .38)); for (const s of sgn) { let was = null; for (let i0 = 0; i0 <= N; i0 += 12) { on((k) => { for (let i = i0; i <= Math.min(N, i0 + 11); i++) { const p = at(i * run / N), q = [p.x + p.dz * s * GAUGE / 2, p.y + .05, p.z - p.dx * s * GAUGE / 2]; if (was) { const l = Math.hypot(q[0] - was[0], q[2] - was[2]); k.group({ x: (q[0] + was[0]) / 2, y: (q[1] + was[1]) / 2, z: (q[2] + was[2]) / 2, ry: Math.atan2(q[0] - was[0], q[2] - was[2]) }, () => { k.box(.05, .055, l + .008, '#5b5a58', { lite: 1, r: .006, vary: 0, surf: 'iron' }); k.brick(.03, .058, l + .008, '#a9a7a0', { vary: 0, shade: 0, surf: 'smooth' }); }); } was = q; } }); yield; } }
   return { at, run };
 }
 UND.track = null;
 UND.dress = function* (R, S, G, X, B) {
   const d = R.d, U7 = X.U, L = R.look;
   if (R.line && d.props) { const l = R.line, n = l.length; let run = 0, next = d.props * .5; for (let i = 0; i < (d.loop ? n : n - 1); i++) { const a = l[i], b = l[(i + 1) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]); if (len < .001) continue; const dir = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; while (next <= run + len) { const t = (next - run) / len, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t), y = lerp(a[2], b[2], t); for (const s of sgn) { const nn = [-dir[1] * s, dir[0] * s], px = x - nn[0] * R.w / 2, pz = z - nn[1] * R.w / 2; if (!nearNeck(R, px, pz, .3)) post(S, px, y, pz, nn, R.h * .82, .19); } next += d.props; } run += len; if (i % 6 === 5) yield; } yield; }
-  if (R.line && d.trackline) { B.track = track(G, R.line, d.loop); yield; }
-  for (const t of d.track || []) { track(G, t.map(p => { const q = R.W(p); return [q[0], q[1], R.y]; }), false); yield; }
+  if (R.line && d.trackline) { B.track = yield* track(G, R.line, d.loop); yield; }
+  for (const t of d.track || []) { yield* track(G, t.map(p => { const q = R.W(p); return [q[0], q[1], R.y]; }), false); yield; }
   /* a room whose ceiling hangs on beams: posts along its walls */
   if (d.beams && !R.rock) { const P = R.poly, n = P.length; for (let e = 0; e < n; e++) { const a = P[e], b = P[(e + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), m = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], q = d.bays ? d.bays[R.wall[e] % 2 ? 1 : 0] : Math.max(1, Math.round(l / 2)); for (let i = 1; i < q; i++) { const x = a[0] + (b[0] - a[0]) * i / q, z = a[1] + (b[1] - a[1]) * i / q; if (nearNeck(R, x, z, .16) || onPiece(R, x, z, -.12)) continue; post(S, x, R.y, z, m, R.h * .8, .17); } } yield; }
   /* broken stone at the foot of a cave's wall */

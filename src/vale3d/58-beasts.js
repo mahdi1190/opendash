@@ -7,7 +7,11 @@
    ============================================================ */
 {
 const sin = Math.sin, cos = Math.cos, PI = Math.PI, GEO = new Map(), MAT = () => V.beastMat || mats.actor;
-const geo = (key, fn) => { let g = GEO.get(key); if (!g) { const k = new Kit(key); fn(k); GEO.set(key, g = k.build()); } return g; };
+const geo = (key, fn) => { let g = GEO.get(key); if (!g) { const k = new Kit(key), r = fn(k); if (r && r.next) while (!r.next().done); GEO.set(key, g = k.build()); AHEAD.delete(key); } return g; };
+/** The same in short turns (fn may be a generator): true when it is there. */
+const AHEAD = new Map(); function geoAhead(key, fn, until) {
+  if (GEO.has(key)) return true; let j = AHEAD.get(key); if (!j) { const k = new Kit(key); AHEAD.set(key, j = { k, it: fn(k) }); } while (performance.now() < until) { if (!j.done) { if (!j.it || !j.it.next || j.it.next().done) j.done = 1; continue; } GEO.set(key, j.k.build()); AHEAD.delete(key); return true; } return false;
+}
 const node = (g, p, x, y, z, m) => { const n = V.mesh(g, m || MAT()); n.position.set(x || 0, y || 0, z || 0); n.castShadow = true; n.userData.keep = 1; p.add(n); return n; };
 /** Blotches of another colour over what has been built since corner n0. */
 const mottle = (k, n0, c, f, cut, amt) => { const q = new THREE.Color(c); for (let i = n0; i < k.P.length; i += 3) { const v = noise(k.P[i] * f + 31, k.P[i + 1] * f + k.P[i + 2] * f * 1.3 + 17), a = sstep(cut, cut + .12, v) * (amt == null ? .8 : amt); k.C[i] = lerp(k.C[i], q.r, a); k.C[i + 1] = lerp(k.C[i + 1], q.g, a); k.C[i + 2] = lerp(k.C[i + 2], q.b, a); } };
@@ -15,32 +19,33 @@ const eye = (k, x, y, z, r, c) => { k.ball(r, c || '#0d0b0b', { x, y, z, seg: 8,
 
 /* ---------- sheep ---------- */
 const MARKS = ['#a83a34', '#34618f', '#4d7a3c', '#b5702a'];
-function woolGeo(o) {
-  return geo(['wool', o.lamb | 0, o.dark | 0, o.mark, o.n].join(), (k) => {
+const woolOf = (o) => [['wool', o.lamb | 0, o.dark | 0, o.mark, o.n].join(), function* (k) {
     const W = o.dark ? '#4a4039' : o.lamb ? '#efe7d5' : '#ddd1b8', W2 = o.dark ? '#5a4e45' : o.lamb ? '#f7f1e2' : '#ece2cb', L = o.lamb, rx = L ? .115 : .2, ry = L ? .11 : .185, rz = L ? .19 : .33, y = L ? .27 : .45; k.shade = .42;
-    k.lump(1, W, { det: 3, lump: .1, sx: rx * .94, sy: ry * .92, sz: rz * .95, y, shade: .5 }); const n = L ? 34 : 74;
-    for (let i = 0; i < n; i++) { const v = 1 - 2 * (i + .5) / n, a = i * 2.39996, s = Math.sqrt(1 - v * v), Y = cos(a) * s, X = sin(a) * s; if (Y < -.72) continue; k.lump((L ? .042 : .07) * (.75 + k.R() * .5), k.R() < .4 ? W2 : W, { det: 1, lump: .28, x: X * rx * .8, y: y + Y * ry * .8, z: v * rz * .84, sx: 1.15, sz: 1.2, shade: .22, vary: .05 }); }
+    k.lump(1, W, { det: 3, lump: .1, sx: rx * .94, sy: ry * .92, sz: rz * .95, y, shade: .5 }); yield; const n = L ? 34 : 74;
+    for (let i = 0; i < n; i++) { if (i % 6 === 5) yield; const v = 1 - 2 * (i + .5) / n, a = i * 2.39996, s = Math.sqrt(1 - v * v), Y = cos(a) * s, X = sin(a) * s; if (Y < -.72) continue; k.lump((L ? .042 : .07) * (.75 + k.R() * .5), k.R() < .4 ? W2 : W, { det: 1, lump: .28, x: X * rx * .8, y: y + Y * ry * .8, z: v * rz * .84, sx: 1.15, sz: 1.2, shade: .22, vary: .05 }); }
     k.lump(L ? .035 : .055, W, { det: 1, y: y + ry * .2, z: -rz * 1.04, sy: 1.7, shade: .4 });
     if (!L && o.mark >= 0) { const n0 = k.P.length; void n0; k.lump(.1, MARKS[o.mark % 4], { det: 2, lump: .3, y: y + ry * .86, z: -.14, sx: 1.25, sy: .5, sz: 1.25, shade: 0, vary: .1 }); }
     // the farmer counts them. There is no number three
     if (!L && o.n && V.DK && V.DK.text) for (const s of [-1, 1]) V.DK.text(k, String([1, 2, 4, 5, 7, 8][o.n % 6]), .17, MARKS[(o.mark + 1) % 4], { x: s * (rx + .034), y: y - .08, z: .02, ry: s * PI / 2, s: 1 });
-  });
-}
-const headGeo = (o) => geo(['shead', o.lamb | 0, o.dark | 0, o.horn | 0].join(), (k) => {
+  }], woolGeo = (o) => geo(...woolOf(o));
+const headOf = (o) => [['shead', o.lamb | 0, o.dark | 0, o.horn | 0].join(), (k) => {
   const F = o.dark ? '#1f1a18' : o.lamb ? '#4a423c' : '#2d2826', W = o.dark ? '#4a4039' : '#e6dbc3'; k.shade = .15;
   k.tube([[0, .035, -.06], [0, .03, .02], [0, .005, .09], [0, -.03, .165], [0, -.044, .205]], [.052, .07, .062, .044, .036], F, { seg: 10 }); k.ball(.012, '#0c0909', { x: .016, y: -.032, z: .222, seg: 5, rows: 4 }); k.ball(.012, '#0c0909', { x: -.016, y: -.032, z: .222, seg: 5, rows: 4 }); k.box(.05, .006, .01, '#0c0909', { y: -.064, z: .213, r: .002 });
   for (const s of [-1, 1]) { k.ball(.05, F, { x: s * .115, y: .035, z: -.02, sx: 1.25, sy: .4, sz: .62, rz: s * -.32, seg: 8, rows: 6 }); k.ball(.02, '#c49a34', { x: s * .058, y: .046, z: .06, seg: 8, rows: 6, shade: 0, glow: .12 }); k.brick(.006, .008, .028, '#0b0908', { x: s * .0765, y: .044, z: .063, ry: s * .22, shade: 0 }); }
   k.lump(.058, W, { det: 1, lump: .3, y: .085, z: -.015, sy: .75 }); k.lump(.04, W, { det: 1, lump: .3, y: .1, z: .035, sy: .7 });
   if (o.horn) for (const s of [-1, 1]) { const p = [], r = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * 5.2, q = .075 - i * .0025; p.push([s * (.05 + i * .008), .07 + sin(a) * q, -.045 - (1 - cos(a)) * q + .0]); r.push(.03 - i * .0021); } k.tube(p, r, '#b3a27e', { seg: 7, vary: .1 }); }
-});
-const neckGeo = (o) => geo(['sneck', o.lamb | 0, o.dark | 0].join(), (k) => { const W = o.dark ? '#4a4039' : o.lamb ? '#efe7d5' : '#ddd1b8'; k.tube([[0, -.03, -.05], [0, .07, .03], [0, .18, .1]], [.115, .1, .072], W, { seg: 9 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, t = i / 9; k.lump(.05, W, { det: 1, lump: .3, x: sin(a) * .08, y: .01 + t * .16, z: -.01 + t * .09 + cos(a) * .07 }); } });
+}], headGeo = (o) => geo(...headOf(o));
+const neckOf = (o) => [['sneck', o.lamb | 0, o.dark | 0].join(), (k) => { const W = o.dark ? '#4a4039' : o.lamb ? '#efe7d5' : '#ddd1b8'; k.tube([[0, -.03, -.05], [0, .07, .03], [0, .18, .1]], [.115, .1, .072], W, { seg: 9 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, t = i / 9; k.lump(.05, W, { det: 1, lump: .3, x: sin(a) * .08, y: .01 + t * .16, z: -.01 + t * .09 + cos(a) * .07 }); } }], neckGeo = (o) => geo(...neckOf(o));
 const legGeo = (o) => geo(['sleg', o.lamb | 0, o.dark | 0].join(), (k) => { const F = o.dark ? '#1f1a18' : '#2f2926'; if (!o.lamb) k.lump(.06, o.dark ? '#4a4039' : '#ddd1b8', { det: 1, y: -.02, sy: 1.1 }); k.tube([[0, 0, 0], [0, -.13, .008], [0, -.27, 0]], [.036, .023, .021], F, { seg: 6 }); k.box(.045, .035, .055, '#15110f', { y: -.3, z: .006, r: .01 }); });
+const horned = (o) => !o.lamb && seedOf(String(o.seed || 'sheep')) % 5 === 1;
 class Sheep {
+  /** Made ready beforehand, a few ms at a time (one fleece in one go was seventy): true when a sheep like this can be put down. */
+  static ahead(o, ms) { const q = Object.assign({ mark: 0, n: 0 }, o), t = performance.now() + ms; q.horn = horned(q); return [woolOf(q), headOf(q), neckOf(q)].every(([key, fn]) => geoAhead(key, fn, t)); }
   constructor(o) {
-    o = this.o = Object.assign({ mark: 0, n: 0 }, o); const s = this.sd = seedOf(String(o.seed || 'sheep')), L = !!o.lamb; o.horn = !L && s % 5 === 1; this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); b.scale.setScalar(L ? .95 : .88);
+    o = this.o = Object.assign({ mark: 0, n: 0 }, o); const s = this.sd = seedOf(String(o.seed || 'sheep')), L = !!o.lamb; o.horn = horned(o); this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); b.scale.setScalar(L ? .95 : .88);
     node(woolGeo(o), b); const hs = L ? .82 : 1; this.neck = node(neckGeo(o), b, 0, L ? .3 : .5, L ? .14 : .27); this.neck.scale.setScalar(L ? .62 : 1); this.head = node(headGeo(o), this.neck, 0, .19, .125); this.head.scale.setScalar(L ? 1.22 : 1); void hs;
     this.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const n = node(legGeo(o), b, x * (L ? .062 : .105), (L ? .315 * .72 : .315), z * (L ? .115 : .2)); n.scale.set(L ? .8 : 1, L ? .72 : 1, L ? .8 : 1); return n; });
-    this.s = { speed: 0, graze: false, look: 0, held: false, shiver: false }; this.ph = s % 7; this.g = 0; this.hd = 0; this.sp = 0;
+    V.sew(this.root, MAT(), [woolOf(o)[0], headOf(o)[0], L].join('/')); this.s = { speed: 0, graze: false, look: 0, held: false, shiver: false }; this.ph = s % 7; this.g = 0; this.hd = 0; this.sp = 0;
   }
   set(q) { Object.assign(this.s, q); }
   frame(dt, t) {
@@ -50,7 +55,7 @@ class Sheep {
     this.b.position.y = Math.abs(sin(p)) * .02 * go + run * Math.max(0, sin(p * 1)) * .1; this.b.rotation.x = run * sin(p) * .1; this.b.rotation.z = sin(p) * .03 * go + (s.shiver ? sin(t * 47) * .018 : 0); this.b.position.x = s.shiver ? sin(t * 53) * .004 : 0;
     const g = this.g; this.neck.rotation.x = lerp(-.05 - run * .12 + sin(p * 2) * .05 * go, L ? 1.75 : 1.92, g) + g * sin(t * .9 + this.sd) * .05; this.neck.rotation.y = this.hd * .5 * (1 - g) + g * sin(t * .33 + this.sd) * .35; this.head.rotation.x = lerp(.16, -.62, g) + chew * .035; this.head.rotation.y = this.hd * .6 * (1 - g); this.head.rotation.z = lerp(0, chew * .03, 1 - g);
   }
-  remove() { this.root.removeFromParent(); }
+  remove() { this.root.removeFromParent(); this.root.traverse(m => { if (m.skeleton) m.skeleton.dispose(); }); }
 }
 V.Sheep = Sheep;
 
@@ -70,7 +75,7 @@ const sealHead = (o) => geo(['sealh', o.c, o.pup | 0].join(), (k) => {
   k.tube([[0, -.03, -.1], [0, .005, -.02], [0, .022, .05]], [.104, .104, .092], A, { seg: 14 }); k.ball(.098, A, { y: .03, z: .035, sy: .92, sz: 1.08, seg: 16, rows: 12, shade: .1 }); mottle(k, 0, D, 14, .56, .55); for (const s of [-1, 1]) k.ball(.046, lite, { x: s * .027, y: -.004, z: .122, sy: .82, sz: .95, seg: 10, rows: 8, shade: 0 }); k.ball(.032, lite, { y: -.03, z: .1, seg: 8, rows: 6 }); k.ball(.021, '#15110f', { y: .026, z: .157, sy: .62, sx: 1.15, seg: 8, rows: 6, shade: 0 }); for (const s of [-1, 1]) { eye(k, s * .056, .052, .09, .0235); k.tube([[s * .032, .083, .1], [s * .058, .092, .094], [s * .082, .08, .074]], .006, D, { seg: 4 }); k.ball(.009, '#1b1614', { x: s * .092, y: .04, z: .012, seg: 5, rows: 4 }); for (let i = 0; i < 4; i++) k.tube([[s * .045, .004 - i * .009, .135], [s * (.09 + i * .006), .008 - i * .022, .138], [s * (.125 + i * .004), -.006 - i * .03, .124]], [.0022, .0018, .0008], '#e8dfcc', { seg: 3 }); }
 });
 const flipGeo = (o) => geo('sealf' + o.c, (k) => { const D = SEALC[o.c % SEALC.length][1]; k.group({ rx: PI / 2 }, () => k.slab([[-.045, 0], [.045, 0], [.06, .1], [.035, .19], [-.01, .205], [-.05, .16]], .022, D, { bevel: .009 })); for (let i = 0; i < 4; i++) k.tube([[-.025 + i * .02, .012, .17 + (i % 2) * .01], [-.028 + i * .022, .014, .205]], .004, '#1a1614', { seg: 3 }); });
-class Seal {
+class Seal {   // (few of them: they stay in pieces)
   constructor(o) {
     o = this.o = Object.assign({ c: 0, bend: 0 }, o); const s = this.sd = seedOf(String(o.seed || 'seal')); this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); const k = (o.pup ? .66 : 1) * (1 + (s % 9 - 4) * .015); b.scale.setScalar(k); this.body = node(sealBody(o), b); const up = Math.round((o.bend || 0) * 4) / 4 * .34;
     this.head = node(sealHead(o), b, 0, .15 + .06 + up * .5, .47); this.y0 = this.head.position.y; if (o.pup) this.head.scale.setScalar(1.2); this.fl = [-1, 1].map(q => { const n = node(flipGeo(o), b, q * .17, .06, .16); n.rotation.set(.1, q * 1.15, 0); n.side = q; return n; }); this.s = { look: 0, up: .3, swim: 0 }; this.lk = 0; this.up = .3; this.sp = s % 5; this.yawn = 0;

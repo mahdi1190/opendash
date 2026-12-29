@@ -158,10 +158,11 @@ function _wdFail(M, op, e) {
 }
 function _wdFrame(dt) {
   // real time, not the loop's dt: that is capped per frame, and the loop looks in rarely when nothing is moving
-  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real; _wdDue();
-  for (const M of _wd.live) if (M.frame && !(M._wdFailframe >= 3)) { try { M.frame(dt); M._wdFailframe = 0; } catch (e) { _wdFail(M, 'frame', e); } }
+  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real; if (!_gw.unseen) _wdDue();
+  const on = _gw.unseen ? _wd.live.filter(M => M.home) : _wd.live;   // (you are away and a friend is out here: only what this page moves for them, `home`)
+  for (const M of on) if (M.frame && !(M._wdFailframe >= 3)) { try { M.frame(dt); M._wdFailframe = 0; } catch (e) { _wdFail(M, 'frame', e); } }
   // once a second everybody has a turn: the turns are spread over as many frames as they need, so that they never all land in one
-  if (!(_wd.tickQ && _wd.tickQ.length)) { if (now - _wd.tickAt < 1000) return; _wd.tickAt = now; _wdReconcile(gardenHere()); if (_wd.talk) _wdTalkCheck(); _wd.tickQ = _wd.live.filter(M => M.tick); if (performance.now() - now > 6) return; }
+  if (!(_wd.tickQ && _wd.tickQ.length)) { if (now - _wd.tickAt < 1000) return; _wd.tickAt = now; if (!_gw.unseen) { _wdReconcile(gardenHere()); if (_wd.talk) _wdTalkCheck(); } _wd.tickQ = on.filter(M => M.tick); if (performance.now() - now > 6) return; }
   const m = gardenHere(), t0 = performance.now();
   while (_wd.tickQ.length && performance.now() - t0 < 3) { const M = _wd.tickQ.shift(); if (!_wd.live.includes(M) || M._wdFailtick >= 3) continue; try { M.tick(m); M._wdFailtick = 0; } catch (e) { _wdFail(M, 'tick', e); } }
 }
@@ -241,8 +242,9 @@ function wdTalk(o) {
   _wd.talk = T;
   const go = el.querySelector('.wd-talk-go');
   const btn = (label, run, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm' + (primary ? ' btn-primary' : ' btn-ghost'); b.textContent = label; b.onclick = run; go.appendChild(b); return b; };
-  const X = T.X = { T, el, own: o.own || o.mir ? 1 : 0, name: o.name, who: o.who, x: o.at ? o.at.x : typeof _gw !== 'undefined' ? _gw.px : 0, y: o.at ? o.at.y : typeof _gw !== 'undefined' ? _gw.py : 0, d: o.dark ? 1 : 0, m: o.all || typeof gardenSceneBusy === 'function' && gardenSceneBusy() ? 1 : 0, press: (i) => { const b = go.children[i]; if (b) b.click(); } };
-  const told = () => { if (typeof _tahTell !== 'function' || X.own) return; [...go.children].forEach((b, i) => { const f = b.onclick; b.onclick = (ev) => { _tahPressed(X, i); return f.call(b, ev); }; }); _tahTell(X, lines[T.i], [...go.children].map(b => b.textContent)); };
+  const X = T.X = { T, el, own: o.own || o.mir ? 1 : 0, name: o.name, who: o.who, x: o.at ? o.at.x : typeof _gw !== 'undefined' ? _gw.px : 0, y: o.at ? o.at.y : typeof _gw !== 'undefined' ? _gw.py : 0, d: o.dark ? 1 : 0, m: o.all || typeof gardenSceneBusy === 'function' && gardenSceneBusy() ? 1 : 0, press: (i) => { const b = T.told && T.told[i] || go.children[i]; if (b) b.click(); } };
+  // (told when the click is over: by then a row of things to choose from (.wd-give) stands in the card too, and the other may choose from it as well)
+  const told = () => { if (typeof _tahTell !== 'function' || X.own) return; T.told = null; const n = T.tellN = (T.tellN || 0) + 1; queueMicrotask(() => { if (_wd.talk !== T || T.tellN !== n || X.own) return; const L = T.told = [...go.children]; L.push(...[...el.querySelectorAll('.wd-give button')].filter(b => !b.disabled).slice(0, 9 - L.length)); L.forEach((b, i) => { const f = b.onclick; b.onclick = (ev) => { _tahPressed(X, i); return f ? f.call(b, ev) : undefined; }; }); _tahTell(X, lines[T.i], L.map(b => (b.closest('.wd-give') ? b.getAttribute('aria-label') || b.title : '') || b.textContent)); }); };
   T.put = (text, answers, press) => { _wdSpeak(T, el.querySelector('.wd-talk-t'), text); go.textContent = ''; T.at = performance.now(); let did = false; T.next = () => { if (_wd.talk !== T) return false; if (_wdSpoken(T)) return true; if (answers.length > 1) return false; if (!did) { did = true; press(0); } return true; }; answers.forEach((t, i) => { const b = btn(t, () => { if (did) return; did = true; for (const q of go.children) q.disabled = true; b.classList.add('is-picked'); press(i); }, i === 0); if (i === 0) b.focus({ preventScroll: true }); }); };
   const show = () => {
     _wdSpeak(T, el.querySelector('.wd-talk-t'), lines[T.i] || '');

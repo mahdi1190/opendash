@@ -89,7 +89,9 @@ const _grmMapfit = {
 
 /* ---------- the secret knock: listen at the tin, knock it back on the hatch ---------- */
 const _grmKnock = {
-  begin(R, S) { const h = _grmHash(R, 'knock'); S.pat = [0, 1, 2, 3].map(k => (h >>> (k * 3)) & 1 ? 0.56 : 0.28); S.tap = []; S.lastAt = 0; },
+  begin(R, S) { const h = _grmHash(R, 'knock'); S.pat = [0, 1, 2, 3].map(k => (h >>> (k * 3)) & 1 ? 0.56 : 0.28); S.tap = []; S.lastAt = 0; S.ls = 0; },
+  /** The knock itself, through the tin. */
+  play(S) { let t = 0; [0].concat(S.pat.map(g => (t += g))).forEach(at => setTimeout(() => { if (_grm.S === S) _grmTone(196, { len: 0.1, vol: 0.14, type: 'square' }); }, at * 1000)); },
   spots(R, S) {
     const A = _grmA, Q = R.club; let dots = '', x = 0;
     S.pat.forEach((g, i) => { dots += A.c(x, 0, 7, S.tap.length > i ? '#c8483a' : '#3a2a1c'); x += g * 80; });
@@ -102,8 +104,7 @@ const _grmKnock = {
   },
   act(R, S, id) {
     if (id === 'can') {
-      S.tap = []; _grmPaint(); let t = 0; const seq = [0].concat(S.pat.map(g => (t += g)));
-      seq.forEach(at => setTimeout(() => { if (_grm.S === S) _grmTone(196, { len: 0.1, vol: 0.14, type: 'square' }); }, at * 1000));
+      S.tap = []; S.ls = ((S.ls || 0) + 1) % 90; _grmPaint(); _grmKnock.play(S);
       _grmSay('Listen, then knock the same on the hatch. The dots on the card show the gaps.', 5000);
       return;
     }
@@ -189,28 +190,29 @@ const _grmPour = {
 /* ---------- the lamp: take hold, find the boat in the dark, hold the beam on it ---------- */
 GRM_PLAY.beam = {
   begin(R, S) {
-    const h = _grmHash(R, 'beam'); S.on = false; S.bx = 480; S.ox = 160 + (h % 640); S.vx = (h >> 4) % 2 ? 26 : -26; S.m = 0; S.won = _grmDone(R); S.t = 0;
-    const move = (ev) => { if (S.on && _grm.S === S) { const p = _grmPt(ev); S.bx = Math.max(60, Math.min(900, p.x)); } };
+    const h = _grmHash(R, 'beam'); S.on = false; S.hold = false; S.k = 0; S.bx = 480; S.ox = 160 + (h % 640); S.vx = (h >> 4) % 2 ? 26 : -26; S.m = 0; S.won = _grmDone(R); S.t = 0;
+    const move = (ev) => { if (S.hold && _grm.S === S) { const p = _grmPt(ev); S.bx = Math.max(60, Math.min(900, p.x)); } };
     _grm.root.addEventListener('pointermove', move);
   },
   spots(R, S) {
     const A = _grmA, L = R.lamp;
     return [
       { id: 'beam', still: true, x: 0, y: 0, w: 0, h: 0, art: `<path class="grm-beamp" d="" fill="#fff4b8" opacity="${S.on ? 0.3 : 0}"/><g class="grm-boat" opacity="${S.won ? 1 : 0}" transform="translate(${S.ox} ${L.sea})">${A.p('M-30 -8H30L22 6H-22Z', '#b8623a')}${A.s('M0 -8V-34', '#f2e4c8', 2.4)}${A.p('M0 -34L18 -14H0Z', '#f4efe0')}${A.s('M-9 -9L-14 -24', '#e8c8a8', 3)}${A.c(-9, -16, 4, '#e8c8a8')}</g>` },
-      { id: 'lamp', x: L.x, y: L.y, w: 130, h: 170, now: true, tip: S.on ? 'Let go of the lamp' : 'Take hold of the lamp', art: A.r(-40, -70, 80, 70, '#7a7468', null, 4) + A.e(0, -126, 54, 62, '#e8f4f8', 0.5) + A.s('M-54 -126H54M-48 -96H48M-48 -156H48', '#bfe0e8', 2, 0.7) + A.e(0, -126, 30, 40, '#fff7c8', 0.95) + A.flame(0, -108, 1.5) + A.glow(0, -126, 170, 0.45) + `<circle class="grm-beamm" cx="0" cy="-126" r="60" fill="none" stroke="#ffd86a" stroke-width="7" stroke-dasharray="${(S.m * 377).toFixed(0)} 377" transform="rotate(-90 0 -126)"/>` },
+      { id: 'lamp', x: L.x, y: L.y, w: 130, h: 170, now: true, tip: S.hold ? 'Let go of the lamp' : 'Take hold of the lamp', art: A.r(-40, -70, 80, 70, '#7a7468', null, 4) + A.e(0, -126, 54, 62, '#e8f4f8', 0.5) + A.s('M-54 -126H54M-48 -96H48M-48 -156H48', '#bfe0e8', 2, 0.7) + A.e(0, -126, 30, 40, '#fff7c8', 0.95) + A.flame(0, -108, 1.5) + A.glow(0, -126, 170, 0.45) + `<circle class="grm-beamm" cx="0" cy="-126" r="60" fill="none" stroke="#ffd86a" stroke-width="7" stroke-dasharray="${(S.m * 377).toFixed(0)} 377" transform="rotate(-90 0 -126)"/>` },
     ];
   },
   act(R, S) {
     if (S.won) { _grmSay(_grmDoneLine(R)); return; }
-    S.on = !S.on; if (S.on) _grmSay(R.holdLine, 6000); _grmPaint();
+    S.on = S.hold = !S.hold; if (S.hold) { S.k = (S.k + 1) % 900; _grmSay(R.holdLine, 6000); } _grmPaint();
   },
-  tap(R, S) { return S.on; },
-  lock(R, S) { return S.on; },
+  tap(R, S) { return S.hold; },
+  lock(R, S) { return S.hold; },
   frame(R, S, dt) {
     if (S.won) return;
-    S.t += dt;
+    S.t += dt; if (S.on && !S.hold && performance.now() - S.heard > 3000) { S.on = false; _grmPaint(); }   // (who had it has gone: nobody holds it)
     if (S.on) {
-      const K = _grm.keys; S.bx = Math.max(60, Math.min(900, S.bx + ((K.has('ArrowRight') || K.has('d') ? 1 : 0) - (K.has('ArrowLeft') || K.has('a') ? 1 : 0)) * 360 * dt));
+      const K = _grm.keys; if (!S.hold) S.bx += (S.far - S.bx) * (1 - Math.exp(-dt * 9)); else _grmBoth.acted = performance.now();   // (a friend's hand on it: said four times a second)
+      if (S.hold) S.bx = Math.max(60, Math.min(900, S.bx + ((K.has('ArrowRight') || K.has('d') ? 1 : 0) - (K.has('ArrowLeft') || K.has('a') ? 1 : 0)) * 360 * dt));
       S.ox += S.vx * dt * (gardenMotionOn() ? 1 : 0); if (S.ox < 90 || S.ox > 870) S.vx = -S.vx;
       const d = Math.abs(S.bx - S.ox), lit = d < 70;
       S.m = Math.max(0, Math.min(1, S.m + (lit ? dt / 3 : -dt / 7)));
@@ -218,7 +220,7 @@ GRM_PLAY.beam = {
       _grmAttr(B, 'd', `M${L.x - 20} ${L.y - 126}L${S.bx - 90} ${L.sea + 16}H${S.bx + 90}L${L.x + 20} ${L.y - 126}Z`); _grmAttr(B, 'opacity', '0.32');
       _grmAttr(b, 'transform', `translate(${S.ox.toFixed(1)} ${L.sea})`); _grmAttr(b, 'opacity', (lit ? 1 - d / 90 : 0).toFixed(2));
       _grmAttr(mm, 'stroke-dasharray', `${(S.m * 377).toFixed(0)} 377`);
-      if (S.m >= 1) { S.on = false; S.won = true; _grmTone([523, 659, 784, 1046], { gap: 0.12, len: 0.4 }); _grmPay(R, R.gotLine); _grmPaint(); }
+      if (S.m >= 1 && S.hold) { S.on = S.hold = false; S.won = true; _grmTone([523, 659, 784, 1046], { gap: 0.12, len: 0.4 }); _grmPay(R, R.gotLine); _grmPaint(); }
     }
   },
 };
@@ -307,7 +309,7 @@ const _grmSlide = {
 
 /* ---------- the moss: tufts come up on the bare rock. Press them in before they dry ---------- */
 const _grmPatch = {
-  begin(R, S) { S.on = false; S.hits = 0; S.cur = -1; S.until = 0; S.wait = 0; },
+  begin(R, S) { S.on = false; S.hits = 0; S.cur = -1; S.t0 = 0; },
   spots(R, S) {
     const A = _grmA, out = [];
     if (!S.on) out.push({ id: 'go', x: R.tend.x, y: R.tend.y, w: 120, h: 90, tip: 'Pick up a handful of moss', art: R.tend.art() });
@@ -318,16 +320,16 @@ const _grmPatch = {
     return out;
   },
   act(R, S, id) {
-    if (id === 'go') { S.on = true; S.wait = 0.5; _grmSay(R.holdLine, 4000); _grmPaint(); return; }
+    if (id === 'go') { S.on = true; S.t0 = _grmTenths(); _grmSay(R.holdLine, 4000); _grmPaint(); return; }
     if (id !== 'tuft' || S.cur < 0) return;
-    S.hits += 1; S.cur = -1; S.wait = 0.45; _grmTone(420 + S.hits * 70, { len: 0.14 });
+    S.hits += 1; S.cur = -1; S.t0 = _grmTenths(); _grmTone(420 + S.hits * 70, { len: 0.14 });
     if (S.hits >= 5) { _grmTone([523, 784], { gap: 0.1 }); _grmSolved(R, S, GRM_PLAY.grow); return; }
     _grmPaint();
   },
   frame(R, S, dt) {
     if (!S.on) return;
-    if (S.cur >= 0) { S.until -= dt; if (S.until <= 0) { S.cur = -1; S.wait = 0.4; _grmPaint(); } return; }
-    S.wait -= dt; if (S.wait <= 0) { S.cur = Math.floor(coRand('moss|' + R.id, S.hits + '|' + (S.up = (S.up || 0) + 1)) * R.tufts.length); S.until = 1.7; _grmPaint(); }
+    const e = _grmSince(S.t0) - .45, k = Math.floor(e / 2.1), cur = e >= 0 && e - k * 2.1 < 1.7 ? Math.floor(coRand('moss|' + R.id, S.hits + '|' + k) * R.tufts.length) : -1;   // (the same tuft at the same moment for everybody here)
+    if (cur !== S.cur) { S.cur = cur; _grmPaint(); }
   },
 };
 

@@ -21,8 +21,9 @@ V.Book = class {
   }
   _lay(g) {
     let s = this.of.get(g); if (s) return s; const sig = this.fits(g), nv = g.attributes.position.count, ni = g.index ? g.index.count : 0; if (!g.boundingSphere) g.computeBoundingSphere();
-    for (const p of this.pages) if (p.sig === sig) { const i = p.free.findIndex(q => q.nv >= nv && q.ni >= ni && q.nv <= nv * 1.6 + 300); if (i >= 0) { s = p.free.splice(i, 1)[0]; p.m.setGeometryAt(s.id, g); break; } if (p.m.unusedVertexCount >= nv && (!ni || p.m.unusedIndexCount >= ni)) { s = { p, id: p.m.addGeometry(g), nv, ni }; break; } }
-    if (!s) { const o = this.o, few = this.pages.some(q => q.sig === sig) ? 1 : .35 /* (a first page is a small one: some kinds of corners are rare) */, m = new THREE.BatchedMesh(256, Math.max(o.verts * few | 0, nv), Math.max(ni ? o.index * few | 0 : 1, ni), this.mat()), p = { m, sig, cap: 256, n: 0, free: [] }; m.name = this.name + ' page ' + this.pages.length; m.frustumCulled = false; m.perObjectFrustumCulled = !!o.cull; m.sortObjects = false; m.castShadow = o.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.raycast = () => {}; m.userData.noTop = true; s = { p, id: m.addGeometry(g), nv, ni }; this.pages.push(p); S.things.add(m); }
+    for (const p of this.pages) if (p.sig === sig) { const i = p.free.findIndex(q => q.nv >= nv && q.ni >= ni && q.nv <= nv * 1.6 + 300); if (i >= 0) { s = p.free.splice(i, 1)[0]; p.m.setGeometryAt(s.id, g); break; } if (p.m.unusedVertexCount >= nv && (!ni || p.m.unusedIndexCount >= ni)) { s = { p, id: p.m.addGeometry(g), nv, ni }; p.slots++; break; } }
+    if (!s) { let b = null, P = null; for (const p of this.pages) if (p.sig === sig) for (const q of p.free) if (q.nv >= nv && q.ni >= ni && (!b || q.nv < b.nv)) { b = q; P = p; } if (b) { P.free.splice(P.free.indexOf(b), 1); s = b; P.m.setGeometryAt(s.id, g); } }   // (rather too large a place than another page: a walk through every town made page after page)
+    if (!s) { const o = this.o, few = this.pages.some(q => q.sig === sig) ? 1 : .35 /* (a first page is a small one: some kinds of corners are rare) */, m = new THREE.BatchedMesh(256, Math.max(o.verts * few | 0, nv), Math.max(ni ? o.index * few | 0 : 1, ni), this.mat()), p = { m, sig, cap: 256, n: 0, slots: 1, free: [] }; m._initColorsTexture(); /* (its colours from birth: a page that gets them with its first thing is another program than the one that was asked for) */ m.name = this.name + ' page ' + this.pages.length; m.frustumCulled = false; m.perObjectFrustumCulled = !!o.cull; m.sortObjects = false; m.castShadow = o.cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.raycast = () => {}; m.userData.noTop = true; s = { p, id: m.addGeometry(g), nv, ni }; this.pages.push(p); S.things.add(m); }
     s.n = 0; s.g = g; s.keep = !!g.userData.shared; this.of.set(g, s); const R = s.p.m.getGeometryRangeAt(s.id), A = s.p.m.geometry.attributes; for (const k in g.attributes) { const a = g.attributes[k], w = a.itemSize; a.array = A[k].array.subarray(R.vertexStart * w, (R.vertexStart + nv) * w); } return s;
   }
   add(g, matrix, on) { const s = this._lay(g), p = s.p; if (p.n >= p.cap) { p.cap *= 2; p.m.setInstanceCount(p.cap); } p.n++; s.n++; const h = { s, i: p.m.addInstance(s.id), on: on !== false, go: 0, dir: 0, end: null }; p.m.setMatrixAt(h.i, matrix); this._tint(h, 0); if (!h.on) p.m.setVisibleAt(h.i, false); p.m.visible = true; return h; }
@@ -30,12 +31,18 @@ V.Book = class {
   show(h, on) { if (h.dir) { h.dir = 0; h.go = 0; h.end = null; this.on.delete(h); this._tint(h, 0); } if (h.on !== on) { h.on = on; h.s.p.m.setVisibleAt(h.i, on); } }
   melt(h, dir, end) { if (h.dir === dir) { h.end = end || null; return; } h.go = h.dir ? 1 - h.go : 0; h.dir = dir; h.end = end || null; if (!h.on) { h.on = true; h.s.p.m.setVisibleAt(h.i, true); } this.on.add(h); this._tint(h, dir * V.melt.k(h.go)); }
   drop(h) { const s = h.s, p = s.p; if (h.gone) return; h.gone = true; this.on.delete(h); p.m.deleteInstance(h.i); p.n--; if (!p.n) p.m.visible = false; if (!--s.n && !s.keep) { this.of.delete(s.g); s.g = null; p.free.push(s); } }
+  /** A shared shape nobody shows any more gives its place back (whoever shared it has forgotten it). */
+  forget(g) { const s = this.of.get(g); if (!s || s.n) return; this.of.delete(g); s.g = null; s.p.free.push(s); }
+  /** Pages with nothing in them go; one of each kind of corners stays. */
+  tidy() { for (let i = this.pages.length - 1; i >= 0; i--) { const p = this.pages[i]; if (p.n || p.free.length < p.slots || !this.pages.some(q => q !== p && q.sig === p.sig)) { p.idle = 0; continue; } if (!p.idle) { p.idle = V.t || .01; continue; } if (V.t - p.idle < 20) continue; this.pages.splice(i, 1); p.m.removeFromParent(); p.m.geometry.userData.last = 1; p.m.dispose(); } }
   /** The shape has lists of its own again (its place in the page is given to another). */
   own(h) { const s = h.s; if (s.keep || s.n > 1) return; for (const k in s.g.attributes) { const a = s.g.attributes[k]; a.array = a.array.slice(); } }
   step(dt) { const d = Math.min(.1, dt || 0) / this.o.sec; for (const h of this.on) { if (h.s.p.m.layers.mask === 0) continue; /* (its page is still on the way to the card) */ h.go += d; if (h.go < 1) { this._tint(h, h.dir * V.melt.k(h.go)); continue; } const gone = h.dir > 0, end = h.end; this.show(h, !gone); if (end) end(h); } }
 };
 let solid = null; const book = () => solid || (solid = new V.Book('still', () => mats.solidPage || (mats.solidPage = V.detail.mat('solidpage', { fDecl: GLSL_HOLE, fColor: HOLE_CUT, melt: 'batch' })))), PLAIN = THREE.Object3D.prototype;
 const soft = (b) => { const r = b.min.distanceTo(b.max) / 2; return V.melt.seen((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2, r); };
+V.pageForget = (g) => { if (solid) solid.forget(g); };
+V.pagesTidy = () => { for (const b of BOOKS) b.tidy(); };
 V.pageItem = (it, parts) => {
   if (!it.node.parent || !it.node.parent.isCell || V.pagesOff || !V.detail) return; const moving = parts && parts.length ? new Set(parts.map(p => p.node)) : null, B = book(), L = []; let come = null;
   const walk = (o) => {

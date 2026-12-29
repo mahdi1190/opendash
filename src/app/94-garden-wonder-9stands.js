@@ -53,4 +53,4 @@ function _glsStep(dt, S) {
   const k = Math.min(1, dt * Math.max(.25, S.pace = Math.max(d, (S.pace || 0) * (1 - dt * .8))) / d); S.x += dx * k; S.y += dy * k; if (Math.abs(dx) > .02) S.face = dx > 0 ? 1 : -1;
 }
 coOn('ls', { ok: () => false });   // (what stands in a garden, its own page says)
-wdMod({ id: 'both-see', visit: true, fun: false, begin() { _gls9.S.clear(); }, tick(m) { if (m.visit) _glsMake(); else if (coLinked()) _glsSay(); }, end() { _gls9.S.clear(); } });
+wdMod({ id: 'both-see', visit: true, fun: false, home: true, begin() { _gls9.S.clear(); }, tick(m) { if (m.visit) _glsMake(); else if (coLinked()) _glsSay(); }, end() { _gls9.S.clear(); } });

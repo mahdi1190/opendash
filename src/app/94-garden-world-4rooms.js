@@ -72,6 +72,10 @@ function _grmTuneStrike(R, S, i) {
   const swing = R.things[i].swing, node = swing && _grmQ('.grm-tune-part' + i);
   if (node) S.tuneMotion = { node, swing, rest: node.getAttribute('transform') || '' };
 }
+/* What moves by itself in a room's game goes by the common clock from a moment that is told (tenths of a second, round and round in 1000 s), so it stands the same for everybody in the room. */
+const _grmTenths = () => Math.floor(gardenSeconds() * 10) % 10000, _grmCent = (x) => Math.round(x * 100) / 100;
+function _grmSince(t0) { const e = (gardenSeconds() - (t0 || 0) / 10) % 1000, s = e < 0 ? e + 1000 : e; return s > 990 ? 0 : s; }
+const _grmTurned = (S) => ((S.a0 || 0) + _grmSince(S.t0) * (1.5 + S.hits * 0.7)) % (Math.PI * 2);
 const GRM_PLAY = {
   /* A book that gets one page further each day you come. */
   serial: {
@@ -92,6 +96,7 @@ const GRM_PLAY = {
     begin(R, S) { const h = _grmHash(R); S.seq = []; for (let k = 0; k < 4; k++) { let v = (h >>> (k * 5)) % R.things.length; if (k && v === S.seq[k - 1]) v = (v + 1 + (h >>> (k + 20)) % (R.things.length - 1)) % R.things.length; S.seq.push(v); } S.i = 0; S.hot = null; S.hotFor = 0; S.tuneMotion = null; S.leave = () => _grmTuneRest(S); S.won = _grmDone(R); },   // (never the same note twice running: that was no tune)
     spots(R, S) { return R.things.map((t, i) => ({ id: i, x: t.x, y: t.y, w: t.w || 90, h: t.h || 130, now: true, tip: R.tip, art: `<g class="grm-tune-part${i}" transform="translate(0 0)">${t.art(S.hot === i)}</g>` })).concat([{ id: 'chart', x: R.chart.x, y: R.chart.y, w: 0, h: 0, art: R.chart.art(S.seq, S.i), still: true }]); },
     act(R, S, i) {
+      S.hk = ((Math.floor((S.hk || 0) / 10) + 1) % 90) * 10 + i;   // (which one, and that it was struck again: a friend in the room sees and hears it)
       gpTone([R.things[i].f], { force: true, type: R.wave || 'triangle', len: R.len || 0.7, vol: 0.12 });
       // The latest note owns its feedback window. Independent clear timers
       // let an earlier knock cut off the next hull/rope's visible response.
@@ -211,18 +216,19 @@ const GRM_PLAY = {
   },
   /* Stop it when the mark comes round, three times. */
   catchIt: {
-    begin(R, S) { S.a = 0; S.hits = 0; S.goal = (_grmHash(R) % 6) * Math.PI / 3; S.won = _grmDone(R); },
+    begin(R, S) { S.a0 = S.t0 = 0; S.hits = 0; S.a = _grmTurned(S); S.goal = _grmCent((_grmHash(R) % 6) * Math.PI / 3); S.won = _grmDone(R); },
     spots(R, S) { return [{ id: 0, x: R.lever.x, y: R.lever.y, w: 130, h: 150, now: true, tip: R.tip, art: R.lever.art(S.hits) }, { id: 'wheel', x: R.wheel.x, y: R.wheel.y, w: 0, h: 0, art: R.wheel.art(S.goal), still: true }]; },
     frame(R, S, dt) {
       if (S.won) return;
-      S.a = (S.a + dt * (1.5 + S.hits * 0.7)) % (Math.PI * 2);
+      S.a = _grmTurned(S);
       _grmAttr(_grmQ('.grm-turn'), 'transform', `rotate(${(S.a * 180 / Math.PI).toFixed(1)})`);
     },
     act(R, S) {
       if (S.won) { _grmSay(_grmDoneLine(R)); return; }
       const d = Math.abs(Math.atan2(Math.sin(S.a - S.goal), Math.cos(S.a - S.goal)));
+      S.a0 = _grmCent(S.a); S.t0 = _grmTenths();   // (from here on at another pace)
       if (d > 0.42) { S.hits = 0; _grmSay(R.missLine); gpTone([180], { force: true, len: 0.2, vol: 0.07 }); _grmPaint(); return; }
-      S.hits++; gpTone([360 + S.hits * 110], { force: true, len: 0.2, vol: 0.08 }); S.goal = (S.goal + Math.PI * (0.6 + S.hits * 0.3)) % (Math.PI * 2);
+      S.hits++; gpTone([360 + S.hits * 110], { force: true, len: 0.2, vol: 0.08 }); S.goal = _grmCent((S.goal + Math.PI * (0.6 + S.hits * 0.3)) % (Math.PI * 2));
       if (S.hits >= 3) _grmPay(R, R.gotLine);
       _grmPaint();
     },
@@ -575,6 +581,7 @@ function gardenRoomHear(A, ev) {
   const fresh = !Q && e === 'in' && was !== R.id && gardenMotionOn(); if (!Q) { const d = fresh ? _grmDoorBy(x, y) : { x, y }; Q = _grmAdd(A, d.x, d.y); }
   gardenRoomHowIn(Q, ev.n | 0); Q.a = A.a || Q.a; Q.n = String(A.n || Q.n).slice(0, 40);
   if (R.house && typeof gardenHouseHold === 'function' && (Q.hold || '') !== (ev.p || '')) gardenHouseHold(A, R, ev);   // (what they carry is told with every word of where they are)
+  if (e === 'in') _grmBothHere();
   if (e === 'in') { if (fresh || Math.hypot(Q.x - x, Q.y - y) < 400 && gardenMotionOn()) { Q.tx = x; Q.ty = y; } else { Q.x = x; Q.y = y; Q.tx = Q.ty = null; } if (_grm.me) _grmSend(_grm.me.x, _grm.me.y); }   // (somebody new: they see where you are)
   else { Q.tx = x; Q.ty = y; }
 }

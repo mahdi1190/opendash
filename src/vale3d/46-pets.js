@@ -73,14 +73,19 @@ const TAIL = {   // drawn from (0,0,0) at the rump, going back (-z)
 class Pet {
   constructor(L) {
     L = Object.assign({ species: 'cat' }, typeof L === 'string' ? { species: L } : L); if (!COATS[L.species]) L.species = 'cat'; this.look0 = L; this.p = palette(L); this.root = new THREE.Group(); this.root.userData.body = 1; this.J = {}; this.bits = {}; this.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; this.seed = coRand("sd", this.sk()) * 9; this.R = rng(L.species + (L.name || '')); this.cur = {}; this.ph = 0; this.air = 0; this.turn = 0; this.vy = 0; this.blink = 1 + Math.random() * 3; this.tw = { n: 1, u: 0, e: 0 }; this.gl = { n: 1, y: 0, x: 0, ty: 0, tx: 0 };
-    let i = (L.eyes && L.eyes !== 'auto' && (EYES[L.eyes] || hexOf(L.eyes))) || null; this.iris = i; (QUADS[L.species] ? quad : OTHER[L.species])(this, L); if (this.ec) shutEyes(this); if (this.top) wear(this, L); this.root.scale.setScalar(this.size * (L.size || 1)); S.actors.add(this.root);
+    let i = (L.eyes && L.eyes !== 'auto' && (EYES[L.eyes] || hexOf(L.eyes))) || null; this.iris = i; (QUADS[L.species] ? quad : OTHER[L.species])(this, L); if (this.ec) shutEyes(this); if (this.top) wear(this, L); V.sew(this.root); this.root.scale.setScalar(this.size * (L.size || 1)); S.actors.add(this.root);
   }
   /** A joint: a node on another. */
   node(n, on, x, y, z) { const g = this.J[n] = new THREE.Group(); g.position.set(x || 0, y || 0, z || 0); g.rest = g.position.clone(); (on ? this.J[on] || on : this.root).add(g); return g; }
   /** A piece of the body on a joint. */
   put(n, fn, o) { const k = new Kit(this.look0.species + n); k.vary = .03; fn(k); if (k.I.length) { const m = V.mesh(k, mats.actor, o); this.J[n].add(m); return m; } }
   set(s) { Object.assign(this.s, s); }
-  remove() { this.root.removeFromParent(); if (this.key && REST.length < 24 && REST.filter(p => p.key === this.key).length < 3) { REST.push(this); return; } this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); }); }
+  remove() { this.root.removeFromParent(); if (this.key && REST.length < 24 && REST.filter(p => p.key === this.key).length < 3) { REST.push(this); return; } this.root.traverse(m => { if (m.skeleton) m.skeleton.dispose(); if (m.geometry && !m.userData.shared) m.geometry.dispose(); }); }
+  /** Another one just like it, with the same shapes (nobody has moved this one yet): a third of a ms, where modelling it takes ten. */
+  twin() {
+    const p = Object.create(Pet.prototype), T = V.twin(this.root), like = (v, d) => { if (!v || typeof v !== 'object') return v; if (v.isObject3D) return T.of(v) || v; if (v.isMaterial || v.isBufferGeometry || v.isTexture) return v; if (Array.isArray(v)) return d > 4 ? v : v.map(q => like(q, d + 1)); if (Object.getPrototypeOf(v) === Object.prototype) { if (d > 4) return v; const o = {}; for (const k in v) o[k] = like(v[k], d + 1); return o; } return typeof v.clone === 'function' ? v.clone() : v; };
+    for (const k of Object.keys(this)) p[k] = k === 'q' || k === 'p' || k === 'look0' ? this[k] : like(this[k], 0); p.root = T.root; p.R = rng(this.look0.species + (this.look0.name || '')); p.key = null; S.actors.add(p.root); return p;
+  }
   ease(A, dt, r) { const k = 1 - Math.exp(-dt * (r || 10)), C = this.cur; for (const n in A) C[n] = C[n] == null ? A[n] : lerp(C[n], A[n], k); return C; }
   frame(dt, t) {
     dt = Math.min(dt, .1); const s = this.s, q = t + this.seed; this.t = q; this.mv = Math.min(1, s.speed / (1.1 * this.size)); this.flying = (s.lift || 0) > .16 || this.fly && s.speed > this.fly; this.rig(dt, q, s);
@@ -96,7 +101,9 @@ class Pet {
 }
 V.Pet = Pet;
 /** An animal that comes and goes (a hedgehog, a crow): whoever left a while ago comes back in the same body, instead of a new one being made each time. remove() lays it by. */
-const REST = []; V.parts.push({ name: 'rested', build() { REST.length = 0; } });
+const REST = [], KIND = new Map(); V.parts.push({ name: 'rested', build() { REST.length = 0; KIND.clear(); } });
+/** Many of one kind (birds): the first is modelled and kept as the pattern, everybody who flies is its twin. */
+V.petLike = (L) => { const key = JSON.stringify(L); let T = KIND.get(key); if (!T) { T = new Pet(L); T.root.removeFromParent(); KIND.set(key, T); } return T.twin(); };
 V.petFor = (L) => { const key = JSON.stringify(L), i = REST.findIndex(p => p.key === key); if (i < 0) { const p = new Pet(L); p.key = key; return p; } const p = REST.splice(i, 1)[0]; p.s = { x: 0, y: 0, yaw: 0, speed: 0, pose: 'idle', lift: 0 }; p.yaw = p.gy = null; p.cur = {}; p.root.visible = true; p.root.position.set(0, 0, 0); p.root.scale.setScalar(p.size * (p.look0.size || 1)); S.actors.add(p.root); return p; };
 
 /* ---------- building a four-legged one ---------- */

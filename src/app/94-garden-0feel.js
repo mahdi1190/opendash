@@ -64,7 +64,7 @@ function _gfFlash(el) {
 }
 function gardenAudioContext(prepare) {
   try {
-    if (typeof _gmG !== 'function' || !_gmG().prefs.sounds || document.hidden || typeof gameOn === 'function' && !gameOn()) return null;
+    if (typeof _gmG !== 'function' || !_gmG().prefs.sounds || document.hidden || typeof _gw !== 'undefined' && _gw.unseen || typeof gameOn === 'function' && !gameOn()) return null;
     if (!prepare && typeof gardenSoundFxOn === 'function' && !gardenSoundFxOn()) return null;   // the Sound panel's effects switch (94-garden-0sound.js)
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     // Share small garden effects and prepare their device before movement.
@@ -167,7 +167,7 @@ function _gmsgPaint() {
   if (typeof gardenFloatNote === 'function') gardenFloatNote(host);
 }
 function gardenMessage(text, o) {
-  o = o || {};
+  o = o || {}; if (typeof _gw !== 'undefined' && _gw.unseen) return false;   // (the garden going on for a friend while you are away has nothing to tell you)
   let t = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
   if (!t || !_gmsgWhere()) return false;
   let kind = o.kind === 'err' ? 'err' : '';

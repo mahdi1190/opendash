@@ -155,7 +155,7 @@ function gardenLiveHostGone() {
 // A reload: the visit goes on, and whichever tab speaks next is the host.
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') window.addEventListener('pagehide', () => { if (!_glh.on) return; try { fetch('/api/garden-live/here', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ role: 'host', on: 'release', tab: _GLL_TAB }) }); } catch (e) { /* the server sees the silence */ } });
 /** Your own walk: where you are going, once; keys and holding are sent as you go (GL_KEY_WALK). Nothing while nobody is here. */
-function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; gardenFloorSaid(); trkSaid(tell); const n = tell.kw ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
+function gardenLiveWalked(pt) { if (_gll.role === 'visit') { _glvWalked(pt); return; } if (!_glh.on || !_glhAnyone()) return; _glh.lastGo = Date.now(); _glh.goX = pt.x; _glh.goY = pt.y; const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glh.goH = tell.h; _glh.keyGo = tell.kw === 1; gardenFloorSaid(); trkSaid(tell); const n = tell.t != null ? 100 : 10; _glhSend('all', 'go', { x: Math.round(pt.x * n) / n, y: Math.round(pt.y * n) / n, ..._glhTurns(_gw.path), ...tell }); }  // clock-ok: spacing messages
 /** The way round the beds, as turns on the wire: every point but the last (that is the destination). */
 function _glhTurns(path) {
   const pts = (path || []).slice(0, -1).slice(0, 12).map(p => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]);
@@ -219,6 +219,11 @@ function gardenLiveEmoted(id) { if (_gll.role === 'visit') { if (_glvLive() && G
 function _glhAnyone() { return _gll.actors.size > 0; }
 /** Is anyone looking? A guest whose tab is hidden says so; what only moves on a screen (fish, creatures, pets, the checks) waits until someone is back, or has a line out. */
 function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.fish) return true; return false; }
+/** You are in a house (or have another window up) and a friend is out in your garden: it goes on for them (goOn, 94-garden-game-2loop.js). */
+function gardenGoesOn() {
+  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
+  for (const A of _gll.actors.values()) if (!A.away && !A.rm) return true; return false;
+}
 /** Someone has just come in, or is back after a drop: what is going on now that they would otherwise only hear when it ended. A line out, a seat. */
 function _glhCatchUp(fid, who) {
   // (what you are doing, where you stand, your pets, and what everybody else here is doing: a page loaded again or a connection that is back has none of it, and there is nobody new to count)
