@@ -3,12 +3,12 @@
 // clear of piers, bridges and moored boats; at either end she lies at her mooring, and one walks the last steps: over a board to a shore
 // that is no cliff (DROP above the deck at most) and no steeper than STAIR. So a mooring and its landing are looked for together, near the place the plan names,
 // and no mooring lies in another one: at each of them somebody waits (APART).
-import { clamp } from './raster.mjs'; import { ZS } from './place.mjs';
+import { clamp } from './raster.mjs'; import { ZS } from './place.mjs'; import { boatAt } from './routes.mjs';
 const SEA = -.12, DROP = 1.6, STAIR = 1.1, REACH = { cart: 2.6, ferry: 5.2 }, r2 = v => Math.round(v * 100) / 100;
 /** half: what is kept clear round the middle (cells); berth: water all round where one lies waiting (units: a raft's corners are 1.7 from her middle); deep: least water; rise: most climb in a unit. */
 const ASK = { cart: { half: .85, least: .6, rise: .42 }, ferry: { half: 1.45, least: 1, berth: 1.65, deep: .3 } };
 /** How far apart two that lie waiting are (units): a cart is long with its pony before it. */
-const APART = { cart: 5.4, ferry: 3.4 };
+const APART = { cart: 5.4, ferry: 3.4 }, SHIP = 3.55;   // (and from the way of a steamer: her paddle boxes stand 1.9 out)
 export function courses(D, rows, rides, feet) {
   const { G, H } = D, HN = G.n, n = HN * HN, thing = G.make(Uint8Array), deck = k => D.deck[k] || D.platform[k];
   for (const r of rows) { if (r.layer || r.k.body === 'none') continue; const b = r.box, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.hx * b.c + v * b.hz * b.s, (b.z - u * b.hx * b.s + v * b.hz * b.c) / ZS]); G.near(P, 0, (k, d) => { if (d >= -.05) thing[k] = 1; }); }
@@ -19,7 +19,7 @@ export function courses(D, rows, rides, feet) {
     /* where it can begin and end: the nearest two spots with room enough that are joined by such water or road at all */
     const step = (i, q, d, rise) => { if (kind !== 'cart') return true; const h0 = hh(i), h1 = hh(q); return h0 == null || h1 == null || Math.abs(h1 - h0) / (d / 2) <= rise; };
     const whole = (least, rise) => { const key = kind + least + '/' + rise; if (parts[key]) return parts[key]; const L = new Int32Array(N * N), Q = new Int32Array(N * N); let c = 0; for (let k0 = N + 1; k0 < N * N - N - 1; k0++) { if (L[k0] || free(at(k0 % N), at(k0 / N | 0)) < least) continue; let m = 0, e = 0; Q[e++] = k0; L[k0] = ++c; while (m < e) { const i = Q[m++]; for (const [dx, dy, d] of st) { const X = i % N + dx, Y = (i / N | 0) + dy, q = Y * N + X; if (X < 1 || Y < 1 || X >= N - 1 || Y >= N - 1 || L[q] || free(at(X), at(Y)) < least || !step(i, q, d, rise)) continue; L[q] = c; Q[e++] = q; } } } return parts[key] = L; };
-    const berth = (x, y, R) => { for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; if (!open.ferry(G.idx(x + Math.cos(a) * R, y + Math.sin(a) * R / ZS))) return false; } return true; };
+    const berth = (x, y, R) => { if (boatAt(x, y) < SHIP) return false; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; if (!open.ferry(G.idx(x + Math.cos(a) * R, y + Math.sin(a) * R / ZS))) return false; } return true; };
     const near = (p, L, least) => { const all = new Map(); for (let j = -24; j <= 24; j++) for (let i = -24; i <= 24; i++) { const X = (p[0] * 2 | 0) + i, Y = (p[1] * 2 | 0) + j; if (X < 1 || Y < 1 || X >= N - 1 || Y >= N - 1) continue; const k = Y * N + X; if (!L[k]) continue; const d = Math.hypot(at(X) - p[0], (at(Y) - p[1]) * ZS), o = all.get(L[k]); if (o) o.push([d, k]); else all.set(L[k], [[d, k]]); } void least;
       const out = new Map(); for (const [c, l] of all) { l.sort((a, b) => a[0] - b[0]); let best = null; for (const [d, k] of l) { if (best && d >= best[0]) break; if (A.berth && !berth(at(k % N), at(k / N | 0), A.berth)) continue; if (moored.some(m => Math.hypot(at(k % N) - m[0], (at(k / N | 0) - m[1]) * ZS) < Math.max(APART[kind], APART[m[2]]))) continue; const q = landing(at(k % N), at(k / N | 0), p); if (q && (!best || d + q.c < best[0])) best = [d + q.c, k, q.p]; } if (best) out.set(c, best); } return out; };
     /* where one stands to get on: free to walk to, a clear straight line to the cart or the raft, over no cliff */

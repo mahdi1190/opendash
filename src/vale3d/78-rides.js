@@ -1,7 +1,7 @@
 /* ============================================================
    THE CARRIER'S CART AND THE FERRIES, under way (src/app/94-garden-world-1map6.js gardenRideGo): a pony, a two-wheeled cart and the carter
    on its front board, or a raft and its ferryman; and whoever is riding, you or a friend, sits on it.
-   It waits where the map moors it (r.way), and one walks to it and from it: over a gangboard, if it is a raft.
+   It waits where the map moors it, clear of any rails (gardenRideWay), and one walks to it and from it: over a gangboard, if it is a raft.
      V.rideFloor(x, y, kind, at)    how high the floor under a rider's feet is; at: where the ride is (_m6RideAt)
    ============================================================ */
 {
@@ -45,7 +45,7 @@ function ride(key, kind, at, x, y, dt, t, id, back) { const w = at && at.foot; l
 /* At each of its two landings one lies waiting, so that everybody sees what the landing is for; the nearest two are drawn. Under way it is the one you sit on, and at the far end it lies where the other did. */
 let ENDS = null, endsOf = null, near = [], nearT = 0; const REST = 40;
 function resting(dt, t, on, busy) {
-  const L = typeof gardenRides === 'function' ? gardenRides() : []; if (L !== endsOf) { endsOf = L; ENDS = L.filter(r => r.way && r.way.length > 1).flatMap(r => [0, 1].map(e => { const w = r.way, a = e ? w[w.length - 1] : w[0], b = e ? w[w.length - 2] : w[1]; return { key: 'rest:' + r.id + e, id: r.id, e, kind: r.kind, x: a[0], y: a[1], yaw: Math.atan2(b[0] - a[0], (b[1] - a[1]) * ZS) }; })); }
+  const L = typeof gardenRides === 'function' ? gardenRides() : []; if (L !== endsOf) { endsOf = L; ENDS = L.filter(r => r.way && r.way.length > 1).flatMap(r => [0, 1].map(e => { const w = gardenRideWay(r), a = e ? w[w.length - 1] : w[0], b = e ? w[w.length - 2] : w[1]; return { key: 'rest:' + r.id + e, id: r.id, e, kind: r.kind, x: a[0], y: a[1], yaw: Math.atan2(b[0] - a[0], (b[1] - a[1]) * ZS) }; })); }
   if ((nearT -= dt) <= 0) { nearT = .5; const f = U.uFocus.value; near = V.underground ? [] : ENDS.map(o => [Math.hypot(o.x - f.x, o.y * ZS - f.z), o]).filter(o => o[0] < REST).sort((a, b) => a[0] - b[0]).slice(0, 2).map(o => o[1]); }
   for (const o of near) { if (busy.some(b => b.id === o.id && ((b.back ? 1 : 0) === o.e || Math.hypot(b.x - o.x, (b.y - o.y) * ZS) < 6))) continue; on.add(o.key); let q = RD.get(o.key); if (!q) { q = step(o.key, o.kind, o.x, o.y, 0, t); q.yaw = o.yaw; } step(o.key, o.kind, o.x, o.y, dt, t); }
 }

@@ -136,7 +136,7 @@ function gardenTouchFrame() {
   if (V) V.light(_gto.menu ? _gto.lit && _gto.lit.th || null : use && use.th || null, _gtoShut() || gardenTouchOff() || _ga.cur && _ga.cur.doing || typeof _gwFishBusy === 'function' && _gwFishBusy() || _gtoMode() ? null : _gto.near.filter(t => !use || t !== use.th && !(use.th && t.key === use.th.key)));
   if (!gardenTouchOff() || typeof gardenBuildOn === 'function' && gardenBuildOn()) { const cur = h && h.cur || ''; if (_gto.cur !== cur) { _gto.cur = cur; if (!gardenTouchOff()) gameCursor(box, cur); } }
   { const p = h && h.plant && !_gh.bubble ? h.plant : ''; if (p || _gto.card) gardenHoverCard({ clientX: _gto.x, clientY: _gto.y }, gardenHere(), p); _gto.card = p; } { const s = h && h.spot || null; if (s) gardenSpotMark(s); else if (_gto.spot && !_gh.bubble) gardenSpotMark(null); _gto.spot = s; }
-  const e = use ? null : gardenEnterRow(), r = k && !h ? k.rows[0] : e; _gtoLabel(use ? _gaWords(use.rows[0]) : e ? _gaWords(e) : '', r && (V ? GardenVale3D.over(r) : _ghProject(r.x, r.y - 1.6)), !!r && gardenEnterKey(r));   // (nothing under the pointer: what Enter would do, 94-garden-zz-9z-enter.js)
+  const e = use ? null : gardenEnterRow(), r = k && !h ? k.rows[0] : e; _gtoLabel(use ? _gaWords(use.rows[0]) : e ? gardenEnterWords(e) : '', r && (V ? GardenVale3D.over(r) : _ghProject(r.x, r.y - 1.6)), !!r && gardenEnterKey(r));   // (nothing under the pointer: what Enter would do, 94-garden-zz-9z-enter.js)
 }
 /** The label: beside the pointer, or over a place in the picture (key: with the key that does it). */
 function _gtoLabel(w, over, key) {
