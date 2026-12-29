@@ -20,7 +20,7 @@ for (const id of b7.keys()) {
 for (const l of B.links) if (F.links[l.id] && !out.links[l.id]) { const { a, b, ...o } = F.links[l.id]; void a; void b; if (Object.keys(o).length) out.links[l.id] = o; }
 writeFileSync(join(dir, 'floors-v7.json'), JSON.stringify(out, null, 1) + '\n');
 /* ---- rows ---- */
-const rows = readdirSync(dir).filter(f => /^vale-.*\.json$/.test(f) && f !== 'vale-laid7.json').sort().flatMap(f => { const d = read(f); return (Array.isArray(d) ? d : d.things || []).filter(r => r.map === 6); });
+const rows = readdirSync(dir).filter(f => /^vale-.*\.json$/.test(f) && f !== 'vale-laid7.json').sort().flatMap(f => { const d = read(f); return (Array.isArray(d) ? d : d.things || []).filter(r => r.map === 6 && !/^pl6-/.test(r.id)); });   // (the playthings of layout 6 have no owner on this one: contracts.mjs; what is played with stands with its trade, street-things.mjs)
 const M = B.moves.find(m => m.from[0] === 6), near = M.sections.slice().map(([id, dx, dy]) => { const c = A.sectionCells[id]; return { x: c.reduce((q, p) => q + p[0], 0) / c.length, y: c.reduce((q, p) => q + p[1], 0) / c.length, dx, dy }; });
 const taken = [], plots = new Set(Object.values(B.sectionCells).flat().map(c => c[1] * N + c[0])), T = B.things, bodies = T.rows.filter(r => !r[4] && T.kind[T.kinds[r[0]]].body !== 'none').map(r => ({ x: r[1], y: r[2], r: Math.min(3, Math.hypot(...T.kind[T.kinds[r[0]]].foot) / 2) }));
 const wet = r => /seamark|canoe/.test(r.kind), shore = r => /slipway/.test(r.kind), at = (k, x, y) => cell[k][Math.floor(y) * N + Math.floor(x)];

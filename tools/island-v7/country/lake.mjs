@@ -70,7 +70,7 @@ export const WOODS = [
 
 export const THINGS = [
   // the commas: a bench, a post, one thing to use
-  ['stone-bench-long', 266.4, 94.8, 270, null, 'A Bench, Facing Facts'], ['bird-bath', 266.8, 96.6, 0],
+  ['stone-bench-long', 266.4, 94.8, 270, null, 'A Bench, Facing Facts'],
   ['iron-bench', 289.8, 57, 0], ['telescope', 288.4, 58.1, 0, 'temple-glass', 'The Temple, Closer'], ['iron-bench', 335.2, 55.4, 0], ['ld-mile', 336.6, 55.9, 0],
   ['long-bench', 309, 46.4, 0], ['long-bench', 311, 46.4, 0], ['ld-toposcope', 310, 47.6, 0, 'pine-toposcope', 'What You Are Looking At'],
   // the boathouse
