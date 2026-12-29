@@ -60,6 +60,8 @@ function roomMat(d) { const R = ROOM[d.room] || ROOM.cosy; return new THREE.Shad
     else { n = vec3(-sign(d.x), 0, 0); c = uW * .62; float sh = step(.93, fract(q.y / uS.y * 3.4)); c = mix(c, uF * .6, sh); float k = floor(q.z * 11.), hh = hs(vec2(k, floor(q.y / uS.y * 3.4))); c = mix(c, vec3(.5 * hh + .15, .2, .16 + .2 * (1. - hh)), step(fract(q.y / uS.y * 3.4), .2 + .45 * hh) * step(.25, hh) * (1. - sh)); }
     vec3 L = vec3(0., uS.y * 1.05, -uS.z * .6), v = L - q; float a = 1. / (.55 + dot(v, v) * 1.5), l = (.28 + .9 * max(0., dot(n, normalize(v)))) * a; vec3 col = c * uL * (.05 + l * .95) * mix(1., 1.35, uNight); vec2 bl = (p + d * ((L.z - p.z) / min(d.z, -1e-4))).xy - L.xy; if (t * -d.z > uS.z * .6) col += uL * 2.4 * smoothstep(.085, .03, length(bl)) + uL * .25 * smoothstep(.5, 0., length(bl)); gl_FragColor = vec4(col * uOn, 1.); }` }); }
 
+/** What is drawn behind an open leaf asks the card for a program of its own: once for each picture, before the first door opens (66b-inside-ahead.js). */
+let askedFor = null; V.behindSoon = () => { if (!S.r || askedFor === S.r || !V.readySoon) return; askedFor = S.r; V.readySoon(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), roomMat({ w: 1, h: 1 }))); };
 /* ---------- a door ---------- */
 const active = new Set(), wv = new THREE.Vector3(), wq = new THREE.Quaternion(), ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }, qq = new THREE.Quaternion();
 class Door {

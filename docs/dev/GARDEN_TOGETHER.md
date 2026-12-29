@@ -983,13 +983,20 @@ names one of them, and `tahVal` has no room for a sentence.
 
 ## 32. A floor that moves
 
-What carries somebody is ground that goes somewhere (`94-garden-ride-4floor.js`; the tram so far). You walk on, walk about, jump, sit and step off whenever you
+What carries somebody is ground that goes somewhere (`94-garden-ride-4floor.js`; tram, balloon, ferry and steamer). You walk on, walk about, jump, sit and step off whenever you
 like. Your place is kept in the floor's own measures and told that way: `gl:go {fl: 'ride_car_part_x_z'}`, hundredths of a unit. The friend's page works out the
 floor's place from the same clock and puts you on it, so nobody slides or trembles on the other's screen. A page that does not know `fl` uses `x, y`.
 Sitting is still the seat in `gl:dg` (`rd_…`); when it ends the friend stands beside that seat at once, before the first step is heard.
 
 **One time for a whole picture**: `gardenPicture()`. When each part took the clock for itself, a passenger slid along the car by as much as the script took.
 A correction of the clock is made up at no more than a third more than the usual pace, never in a leap.
+
+**Decks, stairs, a gangway**: a piece of the floor may slope (`up`), taper (`to`), lie over another one (`slabs`: nobody falls or jumps through it) or be there only
+now and then (`extra`: the gangway, while she lies at the pier). `sure`: over that edge only with a jump taken while you press against it, so nobody leaves the balloon by chance.
+
+**Steering** is told, never the place it leads to: who holds the burner or the vent is a row of the shared store, and both pages work out the balloon from it.
+
+**Townspeople on board** (`folk` of a ride: its calls, who waits at which stop, on which seat) follow from the town's clock on both pages. They walk to the door, wait beside the way out, get on, sit and get off; on foot inside they give way to you.
 
 ## 33. Told whole again (4.2.2)
 

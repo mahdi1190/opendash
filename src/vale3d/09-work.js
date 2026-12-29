@@ -18,7 +18,7 @@
   const greenBack = (L) => L && L.map(([id, m, v, t]) => { const i = id.indexOf('~'); if (i > 0) V.flora(id.slice(0, i), JSON.parse(id.slice(i + 1))); return [id, new THREE.Matrix4().fromArray(m), v, t]; });
   V.cutters = {}; const plainly = (o, deep) => o == null || typeof o !== 'object' ? typeof o !== 'function' && typeof o !== 'symbol' : deep > 6 ? false : Array.isArray(o) ? o.length < 200 && o.every(q => plainly(q, deep + 1)) : Object.getPrototypeOf(o) === Object.prototype && Object.keys(o).length < 60 && Object.values(o).every(q => plainly(q, deep + 1));
   V.cutAsk = (what, key, m, more) => { const H = V.helpers && V.helpers.cut; if (!H || H.over || !H.room(more || 0)) return null; if (!plainly(m, 0)) return false; return H.ask({ ...m, job: 'cut', what, k: what + ':' + key }); };
-  V.cutCame = (key, by) => { const r = V.baked('cut:' + key); if (!r) return by.over ? null : undefined; if (r.dead) return null; { const dry = r.g.dry; r.g = V.geoBack(r.g); if (dry != null) r.g.userData.dry = dry; } r.green = greenBack(r.green); return r; };
+  V.cutCame = (key, by) => { const r = V.baked('cut:' + key); if (!r) return by.over ? null : undefined; if (r.dead) return null; { const { dry, cast } = r.g; r.g = V.geoBack(r.g); if (dry != null) r.g.userData.dry = dry; if (cast != null) r.g.userData.cast = cast; } r.green = greenBack(r.green); return r; };
   /** Something all of them have to know from now on: V.told[what](m). */
   V.told = {}; V.cutTell = (what, m) => { const H = V.helpers && V.helpers.cut; if (H && !H.over) H.tell({ job: 'told', what, m }); };
   /** Is there anybody to cut for us at all? */
