@@ -15,7 +15,7 @@ const PI = Math.PI, R6 = FILM.r6, R7 = FILM.r7, key = FILM.key, Y = (x, z, h) =>
 /* somebody's aunt, who moved */
 FILM.folk('r7aunt0', 'The keeper\'s aunt', { f: 250, k: 'reed', v: .8, pace: .95 }, { skin: 's2', eyes: 'round', eyeCol: 'brown', brows: 'soft', mouth: 'smile', marks: 'rosy', hair: 'bob', hairCol: 'h6', top: 'shirt', topCol: 'rust', outer: 'apron', outerCol: 'cream', bottom: 'midi', bottomCol: 'forest', shoes: 'boot', shoesCol: 'chocolate', build: 'stout' }, { age: 74, sex: 'f', size: .92, mood: 'calm' });
 R7.dress('r7aunt', 'r7aunt0', { r: .18, y: .145, z: -.004, neck: 1 });
-FILM.props.r7iron = () => { const k = new V.Kit('r7iron'); k.group({ y: -.12, s: .9 }, () => { k.slab([[-.1, -.05], [.06, -.055], [.15, 0], [.06, .055], [-.1, .05]], .05, '#4a4f58', { rx: PI / 2, bevel: .008, tex: 7 }); k.tube([[-.07, .02, 0], [-.07, .1, 0], [.05, .1, 0], [.05, .02, 0]], .013, '#6d4e37', { seg: 6 }); }); return k; };
+FILM.props.r7iron = () => { const k = new V.Kit('r7iron'); k.group({ y: -.12, s: .9 }, () => { k.slab([[-.1, -.05], [.06, -.055], [.15, 0], [.06, .055], [-.1, .05]], .05, '#939dab', { rx: PI / 2, bevel: .008, tex: 7 }); k.tube([[-.07, .02, 0], [-.07, .1, 0], [.05, .1, 0], [.05, .02, 0]], .013, '#6d4e37', { seg: 6 }); }); return k; };
 FILM.props.r7sea = () => { const k = new V.Kit('r7sea'); R6.spool(k, '#6ff0dc', .75); return k; };
 FILM.props.r7hat = () => { const k = new V.Kit('r7hat'); k.group({ y: -.12, z: .06 }, () => { k.ball(.15, '#c9953c', { seg: 24, rows: 16, tex: 7 }); k.geo(new THREE.TorusGeometry(.1, .014, 8, 26), '#e2b65c', { z: .112, tex: 7 }); k.cyl(.095, .095, .02, '#1c2a30', { z: .108, rx: PI / 2, seg: 22, tex: 7 }); }); return k; };
 
@@ -40,7 +40,7 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
     wren: [[0, 'at', -3.1, -1.2, .2], [0, 'look', 'keeper'], [5.6, 'look', 'keeper'], [5.4, 'hold', 'R', 'r7hat'], [5.4, 'pose', 'holdbox'], [6.8, 'look', 'lens'], [7.2, 'mood', 'stare'], [8.8, 'off']],
     pip: [[0, 'at', -2.3, -1.15, 0], [0, 'look', 'keeper'], [5.4, 'hold', 'R', 'r7hat'], [5.4, 'pose', 'holdbox'], [5.4, 'mood', 'open'], [8.8, 'off']],
     keeper: [[0, 'at', -1.5, -1.1, -.5], [0, 'look', 'wren'], [0, 'mood', 'calm'], [8.8, 'look', 'r7pip'], [11.6, 'mood', 'smile'], [15.4, 'off']],
-    r7pip: [[0, 'off'], [8.8, 'on'], [0, 'at', -2.3, -1.15, .9], [8.8, 'look', 'keeper'], [8.8, 'mood', 'open'], [15.4, 'at', -1.75, 2.9, 0], [15.4, 'to', -1.4, 8.4, { by: 20.4 }], [15.4, 'up', .3], [15.5, 'up', -.25, 4.6], [15.4, 'look', null], [15.4, 'mood', 'wary']],
+    r7pip: [[0, 'off'], [8.8, 'on'], [0, 'at', -2.3, -1.15, .9], [8.8, 'look', 'keeper'], [8.8, 'mood', 'open'], [15.4, 'at', -3.3, 3.2, 0], [15.4, 'to', -3.2, 8.6, { by: 20.4 }], [15.4, 'up', .3], [15.5, 'up', -.25, 4.6], [15.4, 'look', null], [15.4, 'mood', 'wary']],
     r7wren: [[0, 'off'], [8.8, 'on'], [0, 'at', -3.1, -1.2, .8], [8.8, 'look', 'keeper'], [15.4, 'at', -2.6, 4.0, 0], [15.4, 'to', -2.4, 9.6, { by: 20.4 }], [15.4, 'up', .2], [15.5, 'up', -.45, 4.4], [15.4, 'look', null], [15.4, 'mood', 'calm']],
     goose: [[0, 'at', -4.1, -.9, .6], [0, 'neck', .7], [5.4, 'at', -2.7, -.55, .1], [8.8, 'off']],
     r7goose: [[0, 'off'], [8.8, 'on'], [0, 'at', -1.6, 1.6, 0], [15.4, 'to', -1.7, 7.6, { by: 19.2 }], [0, 'up', .62], [19.2, 'look', 'lens'], [20.2, 'neck', 1, .3], [21.8, 'beak', 'r7iron'], [22.6, 'up', -.9, .9]],
@@ -49,7 +49,7 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
   },
   say: [[5.7, 'keeper', 'They were my aunt\'s.', { d: 1.7 }], [7.5, 'wren', 'What became of her?', { d: 1.2 }], [9.0, 'r7pip', 'Did she...', { d: 1.0 }], [11.0, 'keeper', 'She moved.', { d: 1.3 }], [12.9, 'bramble', 'Gone... for... a paddle.', { d: 2.2 }]],
   cards: [[1.4, 3.7, { style: 'soft', big: 'Seven. Under the harbour.', size: 66, at: .84 }]], fade: [[0, 'in', 1.6]],
-  music: [[.5, 'moon', { mood: 'deep', tempo: 58, dur: 5 }], [15.4, 'goose', { mood: 'sly', tempo: 84, dur: 8 }]], sfx: [[0, 'sea', { dur: 15, vol: .25 }], [8.7, 'clock', { dur: .6 }], [12.9, 'sweep', { vol: .5 }], [15.8, 'splash', { soft: 1 }], [17.4, 'bubble'], [18.6, 'bubble'], [20.2, 'squeak'], [22.4, 'splash'], [22.9, 'bubble'], [23.4, 'bubble']],
+  music: [[.5, 'moon', { mood: 'deep', tempo: 58, dur: 5 }], [15.4, 'goose', { mood: 'sly', tempo: 84, dur: 8 }]], sfx: [[0, 'sea', { dur: 15, vol: .25 }], [8.7, 'clock', { dur: .6 }], [12.9, 'sweep', { vol: .5 }], [15.8, 'splash', { soft: 1 }], [17.4, 'bubble'], [18.6, 'bubble'], [20.2, 'creak', { soft: 1 }], [22.4, 'splash'], [22.9, 'bubble'], [23.4, 'bubble']],
   house: [[7.0, 'laugh', 1.6], [11.4, 'laugh', 1.8], [14.6, 'laugh', 1.8], [20.0, 'laugh', 1.6], [22.3, 'laugh', 1.8]],
   add(B) { /* the bloomers are home too, and drying */ B.put(k => { for (const s of [-1, 1]) k.group({ x: s * .3, rz: s * .14 }, () => k.lump(.34, '#fbf5e8', { sy: 1.25, det: 2, lump: .06 })); k.box(.9, .1, .22, '#f3ead6', { y: .38, r: .04 }); }, { x: .8, y: 2.6, z: -1.05, ry: .3, rz: .12 }); return {}; },
   run(F) { const D = F.set; still(D); D.lampOn = (i) => (i === 99 ? .5 : .8); D.houseOn = (i) => (i % 3 ? 0 : .7); } },
@@ -198,7 +198,7 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
   say: [[4.2, 'r7pip', 'Who is turning off the...', { d: 1.3 }], [5.6, 'r7wren', 'She is.', { d: .9 }]],
   music: [[.2, 'moon', { mood: 'cold', tempo: 60, dur: 6 }]], sfx: [[.5, 'lampoff'], [1.1, 'lampoff'], [1.7, 'lampoff'], [2.3, 'lampoff'], [2.9, 'lampoff'], [3.5, 'lampoff'], [7.5, 'thud'], [7.7, 'pop'], [8.0, 'bubble'], [9, 'snore']],
   house: [[1, 'lean', 4], [7.6, 'laugh', 2], [9.4, 'gasp', 1.4]],
-  add(B) { R7.bubbles(B, ['r7wren', 'r7pip'], { n: 22 }); const m = FILM.props.r7iron(), i = B.put(k => { k.group({ y: .06, s: .9 }, () => { k.slab([[-.1, -.05], [.06, -.055], [.15, 0], [.06, .055], [-.1, .05]], .05, '#4a4f58', { rx: PI / 2, bevel: .008, tex: 7 }); k.tube([[-.07, .02, 0], [-.07, .1, 0], [.05, .1, 0], [.05, .02, 0]], .013, '#6d4e37', { seg: 6 }); }); }, { x: 1.6, y: 0, z: -36.35, ry: .4 }); void m; const y0 = R7.bed(1.6, -36.35); B.lamp([-.5, 1.1, -37.4], { r: 0, halo: .3, i: 3, far: 4, c: '#7ff5e2' }); return { run(F, t) { i.visible = t > 7.5; i.position.y = y0 + .45 * (1 - sstep(7.5, 7.85, t) ** 2); } }; },
+  add(B) { R7.bubbles(B, ['r7wren', 'r7pip'], { n: 22 }); const m = FILM.props.r7iron(), i = B.put(k => { k.group({ y: .06, s: .9 }, () => { k.slab([[-.1, -.05], [.06, -.055], [.15, 0], [.06, .055], [-.1, .05]], .05, '#939dab', { rx: PI / 2, bevel: .008, tex: 7 }); k.tube([[-.07, .02, 0], [-.07, .1, 0], [.05, .1, 0], [.05, .02, 0]], .013, '#6d4e37', { seg: 6 }); }); }, { x: 1.6, y: 0, z: -36.35, ry: .4 }); void m; const y0 = R7.bed(1.6, -36.35); B.lamp([-.5, 1.1, -37.4], { r: 0, halo: 0, i: .9, far: 4, c: '#7ff5e2' }); return { run(F, t) { i.visible = t > 7.5; i.position.y = y0 + .45 * (1 - sstep(7.5, 7.85, t) ** 2); } }; },
   run(F, t) { const D = F.set; D.moon = 1 - .82 * sstep(.4, 6, t); D.grow = 0; D.take = 0; D.whale = 1; D.shoal = -40; D.lampOn = (i) => { const q = .5 + (i < 7 ? i : i) * .4; return 1 - sstep(q, q + .16, t) * (.96 - .2 * (t < q + .3 ? Math.abs(Math.sin(t * 40)) : 0)); }; D.eye = key([[0, 0], [9.0, .85, .6]], t); D.wh.look(0, 0); } },
 
 /* ---------- a lift ---------- */
@@ -221,13 +221,13 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
   run(F, t) { const D = F.set; D.moon = .5; D.glow = 1; D.eye = .8; } },
 
 /* ---------- three ---------- */
-{ at: 163, set: 'harbour', light: Object.assign({}, NIGHT, { hemiK: .72, stars: 1, keyK: .95, fogC: '#111a32' }), wind: [[0, .15]],
+{ at: 163, set: 'harbour', light: Object.assign({}, NIGHT, { hemiK: .72, stars: 1, keyK: .95, fogC: '#111a32', top: '#080f28', mid: '#101a3c' }), wind: [[0, .15]],
   cam: [
-    [0, { p: [-4.0, 1.0, 18], l: [-.6, 1.4, 4], fov: 40, hand: .15, to: { p: [-3.4, .9, 16.5] }, ease: 'lin' }],
+    [0, { p: [-3.4, .7, 14.4], l: [-.9, 1.5, 4], fov: 38, hand: .15, to: { p: [-2.8, .7, 13.4] }, ease: 'lin' }],
     [3.6, { p: [-.35, 1.15, -3.1], l: [-1.25, 1.0, .2], fov: 40, keyK: 1.15, hand: .15 }],
     [6.6, { p: [-1.7, 1.1, 1.6], l: [-2.9, .86, -1.3], fov: 38, keyK: 1.1 }],
     [9.6, { p: [-2.0, 1.5, -3.6], l: [-14, 24.5, 60], fov: 16, hand: .1 }],
-    [11.9, { on: 'wren', size: .62, dir: 16, keyK: 1.15 }],
+    [11.9, { on: 'wren', size: .62, dir: -8, keyK: 1.15 }],
     [14.0, { p: [-2.2, 2.2, 4.4], l: [-2.6, 1.6, -4], fov: 38, to: { p: [-2.0, 4.6, 12], l: [-2.4, 2.6, -8] }, ease: 'io' }],
   ],
   cast: {
@@ -241,7 +241,7 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
   cards: [[14.6, 1.9, { style: 'soft', big: 'End of reel seven.', size: 58, at: .86 }]], fade: [[0, 'in', .9], [16.1, 'out', .9]],
   music: [[6.8, 'wren', { mood: 'soft', tempo: 66, dur: 4 }], [11.8, 'wren', { mood: 'proud', tempo: 80, swell: 1, dur: 5 }]], sfx: [[.4, 'splash'], [1.0, 'gust', { dur: 1.6 }], [3.8, 'snore', { soft: 1 }], [5.4, 'gust', { dur: 1.2 }], [0, 'sea', { dur: 16, vol: .2 }]],
   house: [[1, 'gasp', 1.4], [5, 'laugh', 2.2], [14.6, 'clap', 2.4]],
-  add(B) { const W = R7.whale(B); W.g.rotation.y = PI - .4; B.burst({ t0: 1.0, at: [-5.6, 1.4, 2.6], vel: [0, 4.6, 0], spread: [.9, 1.4, .9], g: -4, drag: .3, n: 160, life: 2, size: .09, stag: .5, col: '#cfe6f4', k: .5 }); B.burst({ t0: 5.4, at: [-1.4, 1.2, 5.2], vel: [0, 4.6, 0], spread: [.9, 1.4, .9], g: -4, drag: .3, n: 160, life: 2, size: .09, stag: .5, col: '#cfe6f4', k: .5 }); return { run(F, t) { const a = t < 3.6; W.g.position.set(a ? 0 : -1.5, a ? -3.4 + 1.2 * sstep(0, 1.6, t) : -2.6 - 1.2 * sstep(7, 12, t), a ? 5 : 6.4); W.g.visible = t < 13; W.eye(.8); W.swim(.3); const y = W.g.position.y + 2.95; for (const id of ['r7wren', 'r7pip', 'r7goose']) if (a) { const q = F.one(id); if (q) q.a.root.position.y = y; } } }; },
+  add(B) { const W = R7.whale(B); W.g.rotation.y = PI - .4; B.burst({ t0: 1.0, at: [-5.6, 1.4, 2.6], vel: [0, 4.6, 0], spread: [.9, 1.4, .9], g: -4, drag: .3, n: 160, life: 2, size: .09, stag: .5, col: '#cfe6f4', k: .5 }); B.burst({ t0: 5.4, at: [-1.4, 1.2, 5.2], vel: [0, 4.6, 0], spread: [.9, 1.4, .9], g: -4, drag: .3, n: 160, life: 2, size: .09, stag: .5, col: '#cfe6f4', k: .5 }); return { run(F, t) { const a = t < 3.6; W.g.position.set(a ? 0 : -1.5, a ? -3.4 + 1.2 * sstep(0, 1.6, t) : -2.6 - 1.2 * sstep(7, 12, t), a ? 5 : 6.4); W.g.visible = t < 13; W.eye(.8); W.swim(.3); const y = W.g.position.y + 2.56; for (const id of ['r7wren', 'r7pip', 'r7goose']) if (a) { const q = F.one(id); if (q) q.a.root.position.y = y; } } }; },
   run(F) { const D = F.set; still(D); D.lampOn = (i) => (i === 99 ? .12 : i === 2 ? .8 : .25); D.houseOn = (i) => (i % 5 ? 0 : .35); } },
 ] });
 }
