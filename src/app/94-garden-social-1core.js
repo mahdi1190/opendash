@@ -138,6 +138,7 @@ function gardenSocialOnEvent(d) {
   if (!d || typeof d !== 'object') return;
   if (d.type === 'live') { if (typeof gardenLiveOnEvent === 'function') gardenLiveOnEvent(d); return; }   // playing together (94-garden-live-1core.js)
   const from = typeof d.from === 'string' && _GSC_FID_RE.test(d.from) ? d.from : '';
+  if (d.type === 'stale') { _gscPublish(true).catch(() => {}); return; }   // a friend asked, and what was sent before is of another map
   if (d.type === 'snap' && from) { const c = _gsc.friends.get(from); if (c) c.at = 0; }
   if (d.type === 'act' && from && typeof d.id === 'string' && _GSC_MSG_RE.test(d.id) && !_gsc.toasted.has(d.id)) {
     _gsc.toasted.add(d.id);
@@ -201,13 +202,13 @@ function _gscPublishSoon(ms) { clearTimeout(_gsc.pubT); _gsc.pubT = setTimeout((
 async function _gscPublish(force) {
   if (_gsc.pubBusy || !_gscServer()) return;
   if (!_gscFriendList().length) return;
+  const memo = _gscPubMemo(), moved = memo.lh !== GARDEN_WORLD.lh;   // (the map changed since the last one went out: friends cannot use that copy, so this one does not wait its turn)
   const body = _gscSnapBody();
-  if (!body) return;
+  if (!body) { if (moved) _gscPublishSoon(10000); return; }
   const sig = String(gardenHash(JSON.stringify(Object.assign({}, body, { at: 0, pf: 0, pw: 0 }))));   // (which way you face, or where you are, is not a change worth sending)
-  const memo = _gscPubMemo(), now = Date.now();   // clock-ok: spacing messages, not a date
-  if (memo.lh !== GARDEN_WORLD.lh) force = true;   // (after an update with a new map the copy friends hold is of another world, and they are told you need to update: the new one goes at once)
-  if (!force && memo.sig === sig && now - (memo.at || 0) < _GSC_PUB_STALE) return;
-  if (!force && now - (memo.at || 0) < _GSC_PUB_GAP) { _gscPublishSoon((memo.at || 0) + _GSC_PUB_GAP - now + 1000); return; }
+  const now = Date.now();   // clock-ok: spacing messages, not a date
+  if (!force && !moved && memo.sig === sig && now - (memo.at || 0) < _GSC_PUB_STALE) return;
+  if (!force && !moved && now - (memo.at || 0) < _GSC_PUB_GAP) { _gscPublishSoon((memo.at || 0) + _GSC_PUB_GAP - now + 1000); return; }
   _gsc.pubBusy = true;
   try {
     await _gscApi('/api/friends/publish', { kind: 'garden', body });
