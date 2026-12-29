@@ -54,7 +54,7 @@
   }
   /* What stands beside the walker comes first, whatever its depth: its street form before the far forms of things across the valley. Distances are asked for anew, so a jump turns the order round. */
   /* (and before all of it, wherever it is, the plain form of what holds up earth or carries feet: V.markRun) */
-  const rank = (q) => (q.first ? -1e4 : 0) + q.d + (q.l === 0 ? 24 : q.l === 1 ? 5 : 0);
+  const rank = (q) => q.l === 2 ? (q.first ? -1e4 : -10) + q.d * .1 : q.d + (q.l === 0 ? 24 : 5);   // (and any far form, a hole in the view without it, before the carving of what already stands)
   V.markWork = (ms) => {
     if (!JOBS.length) return 0; const near = () => JOBS.sort((a, b) => rank(a) - rank(b));
     /* two helpers beside the page do the cutting (09-work.js); what they have ready is taken in, and the next nearest is given to them */
