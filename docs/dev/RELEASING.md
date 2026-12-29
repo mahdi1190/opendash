@@ -30,7 +30,9 @@ there is nothing to install.
    if it has moved), rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and
    start a new empty `## [Unreleased]` above it. That section becomes the
    release notes word for word, so write it for users.
-3. **Rehearse locally** (optional, but quick):
+3. **Check the garden's world** (about a minute): `node tools/world-check.mjs --new
+   tools/world-check-known.json` must say `0 new`. See [WORLD_CHECK.md](WORLD_CHECK.md).
+4. **Rehearse locally** (optional, but quick):
 
    ```sh
    node tools/release-export.mjs --out ../opendash-release/opendash
@@ -42,7 +44,7 @@ there is nothing to install.
    shell first and add `--client-ids` (see
    [Built-in sign-ins](#built-in-sign-ins-client-ids-in-the-zip-only)).
 
-4. **Commit, tag and push the tag:**
+5. **Commit, tag and push the tag:**
 
    ```sh
    git commit -am "Release X.Y.Z"
@@ -50,7 +52,7 @@ there is nothing to install.
    git push origin main vX.Y.Z
    ```
 
-5. The **Release** workflow (`.github/workflows/release.yml`) picks up the
+6. The **Release** workflow (`.github/workflows/release.yml`) picks up the
    tag. It scans the repository, exports, scans the export, packages it,
    unzips and tests the zip, records build provenance and publishes the GitHub
    release with `opendash-vX.Y.Z.zip`, `SHA256SUMS.txt`, its signature

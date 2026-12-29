@@ -108,7 +108,7 @@ function _hsActRows(px, py) {
   const post = _hsPostRow(H, px, py);
   if (d > HOUSE_DOOR_REACH) return post ? [post] : [];
   // (at the door, with the doorstep as where you stand: in the doorway or on the step it is offered whichever way you face; the prompt floats over the door)
-  return (post ? [post] : []).concat([{ key: 'house:' + H.id, act: 'house', house: H.id, src: 'house:' + H.id, words: H.visit ? 'Go in' : H.moved ? 'Go in' : 'Go in: it is yours', name: H.name, x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py), stand: { x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py) + .75 }, promptY: H.door.y - 1.7, pri: 0.8 }]);
+  return (post ? [post] : []).concat([{ key: 'house:' + H.id, act: 'house', house: H.id, src: 'house:' + H.id, words: H.visit ? 'Go in' : H.moved ? 'Go in' : 'Go in: it is yours', name: H.name, x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py), stand: { x: H.door.x, y: gardenDoorAt(H.door.x, H.door.y, py) + .75 }, promptY: H.door.y - 1.7, pri: 0.8, into: () => gardenHouseRoomRow('hs-0') }]);
 }
 /** "E  Check the post" at your mailbox while a letter waits (the mailbox stands where 94-garden-house-4grow.js draws it). */
 function _hsPostRow(H, px, py) {

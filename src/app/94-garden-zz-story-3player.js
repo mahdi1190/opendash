@@ -50,7 +50,7 @@ function _usCond(w, R) {
 function usScenePlay(id, o) {
   const s = US_SCENES[id]; if (!s || _usp.R || _usRole() === 'look') return false; if (!usDark() && !usForAll(id)) return false;
   if (s.heavy && !(o && o.now)) { _usOffer(s, () => usScenePlay(id, { now: 1 })); return true; }
-  return usDo({ o: 'scene', k: id, a: 'start' });
+  const op = { o: 'scene', k: id, a: 'start' }; _usb.left = null; _usbAgain(op, () => !!_usp.R || !!_usb.heard && _usb.heard.k === id); return usDo(op);
 }
 /** "Now, or another day?" Another day always works, and nobody mentions it. */
 function _usOffer(s, yes, joining) {
@@ -64,12 +64,12 @@ const US_TOGETHER = Object.freeze({ hold: 8, holdHeavy: 14, big: 10, near: 30 })
 /** Everybody here who may be in this scene: their tags. */
 function _usMay(id) { const out = []; if (usDark() || usForAll(id)) out.push('host'); for (const g of _usGuests()) if (g.dark || usForAll(id)) out.push(g.tag); return out; }
 function _usLeadStep(L, x, by, y, t) {
-  clearTimeout(L.t); L.t = 0; L.hold = 0; L.pick = null; L.seq++; L.x = x; L.at = Date.now();   // clock-ok: how long a scene has stood still
+  clearTimeout(L.t); L.t = 0; L.hold = 0; L.pick = null; L.seq++; L.x = x; L.y = y || 0; L.acts = []; _usbOvKeep(L, t); L.at = Date.now();   // clock-ok: how long a scene has stood still
   _usTell(Object.assign({ o: 'step', k: L.id, n: L.seq, x }, by ? { a: by } : {}, y ? { y } : {}, t ? { t } : {})); _usStepIn({ k: L.id, n: L.seq, x, a: by, y, t });
 }
 /** On this page: everybody stands on step x now. */
 function _usStepIn(c) {
-  const R = _usp.R; if (!R || R.sc.id !== c.k || !R.sync || c.n < R.seq) return; if (c.t) _usOvIn(R, c.t);
+  const R = _usp.R; if (!R || R.sc.id !== c.k || !R.sync || c.n <= R.seq) return; if (c.t) _usOvIn(R, c.t);
   if (R.hold) { R.hold = 0; if (_usp.el) _usp.el.classList.remove('is-held'); _usClearWords(); } _usPickClear(); _usStepDue(R);
   const st = R.S[R.at], o = c.y && st && st.opts && st.opts[c.y - 1], who = c.a && c.a !== usMyTag() ? c.a : ''; if (o && o.more) R.did.add(o.to); _usRunTo(c.x || 0, c.n); if (o && who) _usChip(usFirst(who) + ': \u201c' + usPlain(o.s) + '\u201d');
 }
@@ -89,7 +89,7 @@ function _usPlayAsk(c, tag, fid) {
   }
   if (!L || L.id !== c.k) return; L.at = Date.now();   // clock-ok: how long a scene has stood still
   if (c.o === 'scene' && c.a === 'join') {
-    if (s.most && L.in.size >= s.most && !L.in.has(tag)) { _usReply(fid, { o: 'say', k: 'pass', a: c.k }); return; } L.in.add(tag); L.skip.clear();
+    if (s.most && L.in.size >= s.most && !L.in.has(tag)) { _usReply(fid, { o: 'say', k: 'pass', a: c.k }); return; } if (!L.in.has(tag)) { L.in.add(tag); L.skip.clear(); }
     if (L.hold && _usMay(L.id).every(t => L.in.has(t))) { _usReplyStep(fid, L); setTimeout(() => { if (_usp.lead === L && L.hold) _usLeadStep(L, 0, ''); }, 700); return; } _usReplyStep(fid, L); return;
   }
   if (c.o === 'next') { if (c.n !== L.seq || c.x == null) return; _usLeadStep(L, c.x, tag, c.y, c.t); return; }
@@ -99,10 +99,10 @@ function _usPlayAsk(c, tag, fid) {
     if (first) L.t = setTimeout(() => { if (_usp.lead !== L || L.pick !== P) return; const v = P.get(L.first) || [...P.values()][0]; _usLeadStep(L, v[0], L.first, v[1], v[2]); }, US_TOGETHER.big * 1000);
     const o = { o: 'pick', k: L.id, n: L.seq, x: c.x, y: c.y || 0, a: tag }; _usTell(o); _usPickShow(o); return;
   }
-  if (c.o === 'act') { if (c.n !== L.seq) return; const o = { o: 'act', k: L.id, n: L.seq, a: tag, y: c.y || 0 }; _usTell(o); _usActIn(o); return; }
+  if (c.o === 'act') { if (c.n !== L.seq) return; const A = L.acts || (L.acts = []); A.push([tag, c.y || 0]); const o = { o: 'act', k: L.id, n: L.seq, a: tag, y: c.y || 0, x: A.length }; _usTell(o); _usActHeard(o); return; }
   if (c.o === 'skip') {
-    if (c.n === 0) { L.skip.clear(); const o = { o: 'skip', k: L.id, a: tag, n: 0 }; _usTell(o); _usSkipIn(o); return; }
-    L.skip.add(tag); if ([...L.in].every(t => L.skip.has(t))) { L.done = 1; clearTimeout(L.t); _usp.lead = null; _usSceneDone(L.id, true, L.tag); _usTell({ o: 'over', k: L.id, a: 'skip' }); _usOverIn({ k: L.id, a: 'skip' }); return; }
+    if (c.n === 0) { L.skip.clear(); L.no = { a: tag, at: L.at }; const o = { o: 'skip', k: L.id, a: tag, n: 0 }; _usTell(o); _usSkipIn(o); return; }
+    if (!L.in.has(tag)) return; L.no = null; L.skip.add(tag); if ([...L.in].every(t => L.skip.has(t))) { L.done = 1; clearTimeout(L.t); _usp.lead = null; _usSceneDone(L.id, true, L.tag); _usTell({ o: 'over', k: L.id, a: 'skip' }); _usOverIn({ k: L.id, a: 'skip' }); return; }
     const o = { o: 'skip', k: L.id, a: tag, n: 1 }; _usTell(o); _usSkipIn(o); return;
   }
   if (c.o === 'leave') { if (c.a === 'stop' && L.in.size === 1 && L.in.has(tag)) { clearTimeout(L.t); _usp.lead = null; _usTell({ o: 'over', k: L.id }); return; } _usLeadLeave(L, tag, c.a === 'end'); }   // (stop: another day, nothing given and nothing lost)
@@ -114,12 +114,12 @@ function _usLeadLeave(L, tag, end) {
   if (!L.done && L.skip.size && [...L.in].every(t => L.skip.has(t))) _usPlayAsk({ o: 'skip', k: L.id, n: 1 }, [...L.in][0], '');
 }
 /** (somebody comes in late: on the line that is being read now, not at the last press) */
-function _usReplyStep(fid, L) { const R = _usp.R, x = !L.hold && R && R.sc.id === L.id && R.sync && R.seq === L.seq && R.wait && !R.hold && R.at >= L.x ? R.at : L.x; if (fid) _usTell({ o: 'step', k: L.id, n: L.seq, x, a: 'in', y: L.hold }, fid); else if (!_usp.R) _usRunStart(L.id, x, { seq: L.seq, hold: L.hold }); }
+function _usReplyStep(fid, L) { const R = _usp.R, x = !L.hold && R && R.sc.id === L.id && R.sync && R.seq === L.seq && R.wait && !R.hold && R.at >= L.x ? R.at : L.x; if (fid) _usTell(_usbStep(L, x), fid); else if (!_usp.R) _usRunStart(L.id, x, { seq: L.seq, hold: L.hold, t: _usbOv(L) }); }
 /** Where somebody here stands, by their tag. */
 function _usActorOf(tag) { try { if (tag === 'host' && _usRole() === 'own') return null; const w = tag === 'host' ? 0 : _usRole() === 'own' ? (_usGuests().find(g => g.tag === tag) || {}).w : (_us.on.get(tag) || {}).w; const A = w == null ? null : _gll.actors.get(w); return A && Number.isFinite(A.x) ? A : null; } catch (e) { return null; } }
 /** Someone here has begun a scene. Near by you are in it at once; far away (or with your hands full) a card brings the picture to you; a heavy one asks each of you, wherever you are. */
 function _usAskIn(id, x, seq, tag) {
-  const s = US_SCENES[id]; if (!s || _usp.R || !usDark() && !usForAll(id)) return; const go = () => { _usWatchOff(); usDo({ o: 'scene', k: id, a: 'join' }); }; if (s.heavy) { _usOffer(s, go, true); return; }
+  const s = US_SCENES[id]; if (!s || _usp.R || !usDark() && !usForAll(id)) return; const go = () => { _usWatchOff(); _usbJoin(id); usDo({ o: 'scene', k: id, a: 'join' }); }; if (s.heavy) { _usOffer(s, go, true); return; }
   const A = _usActorOf(tag || 'host'), here = A && Math.hypot(A.x - _gw.px, (A.y - _gw.py) * .8) < US_TOGETHER.near && !A.rm === !(typeof _grm !== 'undefined' && _grm.on), busy = _usp.card || typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _vn !== 'undefined' && _vn.me; if (here && !busy) go(); else _usWatch(id, tag || 'host', go);
 }
 /** "Watch with Kit": a click, and the picture comes to you wherever you are. It stays as long as the scene does. */
@@ -136,14 +136,14 @@ function _usVeil(id) {
   const T = gardenToast(n + ' has sat down to a scene of the Understory (' + (s.heavy ? 'heavy: violence or loss, told in words' : 'grown-up, not heavy') + '). You have it switched off.', { icon: 'leaf', timeout: 16000, action: { label: 'What is it?', run: () => usCard({ cls: 'us-ask', title: 'The Understory', leaf: !!s.heavy, lines: L ? [L] : ['It happened. You know the outline, and that is enough.'], note: 'You have it switched off, so nothing of it is shown to you. Turned on, you see what your friend sees, and heavy scenes still ask you first.', actions: [{ label: 'Leave it off', primary: true }, { label: 'Turn it on', run: () => { usMineSet('on', 1); if (_usRole() === 'own') { for (const o of _usRoster()) _usTell(o); const l = _usp.lead; if (l && l.id === id && !l.done) _usAskIn(id, l.x, l.seq, l.tag); } } }] }) } }); void T;
 }
 function _usPlayIn(c) {
-  const R = _usp.R, mine = usMyTag();
-  if (c.o === 'scene') { if (c.a === mine) _usRunStart(c.k, 0, { seq: 0, hold: c.y }); else _usAskIn(c.k, c.x || 0, c.n || 0, c.a); return; }
-  if (c.o === 'step') { if (R && R.sc.id === c.k && R.sync) { if (c.a !== 'in') _usStepIn(c); } else if (!R && US_SCENES[c.k] && c.a === 'in') _usRunStart(c.k, c.x || 0, { seq: c.n || 0, hold: c.y }); return; }
-  if (c.o === 'pick') { _usPickShow(c); return; } if (c.o === 'act') { _usActIn(c); return; } if (c.o === 'skip') { _usSkipIn(c); return; }
-  if (c.o === 'over') { _usOverIn(c); return; }
+  const mine = usMyTag();
+  if (c.o === 'scene') { _usSceneHeard(c, mine); return; }
+  if (c.o === 'step') { _usStepHeard(c); return; }
+  if (c.o === 'pick') { _usPickShow(c); return; } if (c.o === 'act') { _usActHeard(c); return; } if (c.o === 'skip') { _usSkipIn(c); return; }
+  if (c.o === 'over') { _usOverHeard(c); return; }
   if (c.o === 'stage' && typeof _usLowMoved === 'function') _usLowMoved(c);
 }
-function _usOverIn(c) { const R = _usp.R; if (_usp.watch && _usp.watch.id === c.k) _usWatchOff(); if (!R || R.sc.id !== c.k || !R.sync) return; R.sync = false; R.over = 1; _usStepDue(R); if (c.a === 'skip') _usRunEnd(true); }
+function _usOverIn(c) { const R = _usp.R; if (_usp.watch && _usp.watch.id === c.k) _usWatchOff(); if (!R || R.sc.id !== c.k || !R.sync) return; R.sync = false; R.over = 1; R.lostAt = R.seq; _usStepDue(R); if (c.a === 'skip') _usRunEnd(true); else if (R.hold) { R.hold = 0; if (_usp.el) _usp.el.classList.remove('is-held'); _usRunTo(0, R.seq); } else if (R.due && R.due.seq === R.seq) { _usPickClear(); _usRunTo(R.due.to, R.seq); } }   // (a press that was still waiting for its answer: read on to the end alone)
 
 /* ---------- what is said and found in a scene stands at once for everybody in it (the books follow a moment later) ---------- */
 /** k: 'f.<flag>', 'n.<find>', 'c.<case>', 'r.<who>'. mine: only this page knows it yet (a game of hands), so it goes along with the next step. */
@@ -165,13 +165,14 @@ function _usPickClear() { const P = _usp.pick; if (!P) return; _usp.pick = null;
 function _usChip(t, acts, secs) { if (!_usp.el) return null; const old = _usp.el.querySelector('.us-chip'); if (old) old.remove(); const el = _usE('div', 'us-chip'); el.setAttribute('role', 'status'); el.appendChild(_usE('span', '', t)); for (const a of acts || []) el.appendChild(_usBtn(a[0], () => { el.remove(); a[1](); }, a[2] || 'is-quiet')); _usp.el.appendChild(el); if (secs !== 0) setTimeout(() => el.remove(), (secs || 3) * 1000); return el; }
 function _usSkipIn(c) {
   const R = _usp.R; if (!R || R.sc.id !== c.k || !R.sync) return; const me = usMyTag(), own = ['Step out alone', () => _usRunEnd(true)], id = c.k;
-  if (c.n === 0) { if (c.a !== me && R.asked) { R.asked = 0; _usChip(usFirst(c.a) + ' would like to see it to the end.', [own], 9); } return; }
-  if (c.a === me) { R.asked = 1; _usChip('You asked to skip. It ends for you both when the other agrees.', [own], 0); return; }
-  _usChip(usFirst(c.a) + ' would like to skip this one.', [['Skip it', () => usDo({ o: 'skip', k: id, n: 1 }), 'is-main'], ['Keep watching', () => usDo({ o: 'skip', k: id, n: 0 })]], 0);
+  const K = R.sk || (R.sk = new Set()); if (c.n === 0) { K.clear(); if (c.a !== me && R.asked) { R.asked = 0; _usChip(usFirst(c.a) + ' would like to see it to the end.', [own], 9); } return; }
+  if (K.has(c.a)) return; K.add(c.a); if (c.a === me) { R.asked = 1; _usChip('You asked to skip. It ends for you both when the other agrees.', [own], 0); return; }
+  _usChip(usFirst(c.a) + ' would like to skip this one.', [['Skip it', () => _usSkipAsk(R, 1), 'is-main'], ['Keep watching', () => _usSkipAsk(R, 0)]], 0);
 }
+/** Said, and said again until the others' pages show it. */
+function _usSkipAsk(R, n) { const op = { o: 'skip', k: R.sc.id, n }, me = usMyTag(); usDo(op); _usbAgain(op, () => _usp.R !== R || !R.sync || (n ? !!R.sk && R.sk.has(me) : !R.sk || !R.sk.size)); }
 /** Something done with the hands in a scene that everybody sees done: y is which (jars, the four minutes). */
-function usAct2(R, y) { if (R.sync) usDo({ o: 'act', k: R.sc.id, n: R.seq, y }); else if (R.act) R.act(y, ''); }
-function _usActIn(c) { const R = _usp.R; if (R && R.sc.id === c.k && c.n === R.seq && R.act) R.act(c.y, c.a); }
+function usAct2(R, y) { if (R.sync) { const op = { o: 'act', k: R.sc.id, n: R.seq, y }, had = R.actMe || 0; usDo(op); _usbAgain(op, () => _usp.R !== R || !R.sync || R.seq !== op.n || (R.actMe || 0) > had, 2); } else if (R.act) R.act(y, ''); }
 function usScenePassed(id) { const s = US_SCENES[id]; if (s) usCard({ name: _usName(s.ask || s.who[0]), text: '\u201cTwo. And not the one who tiptoes.\u201d', note: 'There is only room for two at this one. What is said will be on the Seed Wall if it is given to you.', actions: [{ label: 'All right', primary: true }] }); }
 
 /* ---------- running ---------- */
@@ -185,7 +186,7 @@ function _usRoomBack() { const r = _usp.room; if (!r) return; _usp.room = null; 
 function _usRunStart(id, x, o) {
   if (_usp.R) _usRunClose(); const sc = US_SCENES[id]; if (!sc) return; try { if (typeof wdTalkClose === 'function') wdTalkClose(true); if (typeof gardenPopupClose === 'function' && typeof _gdp !== 'undefined' && _gdp.pop) gardenPopupClose(); } catch (e) { /* none open */ }
   if (typeof _gw !== 'undefined' && _gw.keys) { _gw.keys.clear(); _gw.path = []; } _usRoomOut();
-  const R = _usp.R = { sc, S: _usCompile(id), i: 0, at: -1, seq: (o && o.seq) || 0, hold: (o && o.hold) || 0, sync: !(o && o.alone), did: new Set(), timers: new Set(), cast: new Map(), back: sc.back, place: sc.place, focus: document.activeElement, t0: performance.now() };
+  const R = _usp.R = { sc, S: _usCompile(id), i: 0, at: -1, seq: (o && o.seq) || 0, hold: (o && o.hold) || 0, sync: !(o && o.alone), did: new Set(), timers: new Set(), cast: new Map(), back: sc.back, place: sc.place, focus: document.activeElement, t0: performance.now() }; if (o && o.t) _usOvIn(R, o.t); _usb.left = _usb.join = null;
   _usPlayUi(R); _usScenery(R); _usKeysOn(); if (typeof gardenMessageClear === 'function') { try { gardenMessageClear(); } catch (e) { /* quiet */ } }
   _usWatchOff(); if (R.hold) { _usHold(R); return; } _usRunTo(x || 0, R.seq);
 }
@@ -194,7 +195,7 @@ function _usHold(R) { _usp.el.classList.add('is-held'); const L = _usRole() === 
 function _usAfter(R, secs, fn) { const T = setTimeout(() => { R.timers.delete(T); if (_usp.R !== R) return; if (R.paused) { R.held = fn; return; } fn(); }, Math.max(0, secs) * 1000); R.timers.add(T); }
 function _usQuiet(R) { for (const T of R.timers) clearTimeout(T); R.timers.clear(); R.held = null; R.wait = null; }
 /** Go to a step (everyone lands on the same one). What stood between is done without its waiting. */
-function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) { let shot = null; for (let i = R.i; i < x && i < R.S.length; i++) {
+function _usRunTo(x, seq) { const R = _usp.R; if (!R) return; _usQuiet(R); R.due = null; if (R.seq !== seq || !R.sync) { R.actN = R.actMe = 0; R.acq = []; } R.act = null; R.seq = seq; const from = R.S[R.i]; if (x > R.i + 1 && !(from && (from.t === 'choice' || from.t === 'laugh') && R.at === R.i)) { let shot = null; for (let i = R.i; i < x && i < R.S.length; i++) {
     const st = R.S[i]; if (st.t === 'jump' && st.to > i) i = st.to - 1; else if (st.t === 'if') { if (!_usCond(st.w, R)) i = st.to - 1; } else if (st.t === 'choice' || st.t === 'laugh' && st.out) i = Math.min(x, st.out) - 1;
     else if (st.t === 'do' && st.c === 'cam') shot = st; else if (st.t === 'do' && !['wait', 'snd', 'cam', 'credits', 'pairs', 'sit', 'fourminutes'].includes(st.c)) { try { _usCommand(R, st, true); } catch (e) { /* the next one */ } }
   } if (shot) { try { _usCommand(R, shot); } catch (e) { /* the next one */ } } }   // (the camera of the line you land on: whoever comes in late looks where the others look)
@@ -217,10 +218,10 @@ function _usGo() {
 function _usOn(to, y, big) {
   const R = _usp.R; if (!R || R.paused) return; if (to == null) { if (!R.wait) return; to = R.wait.to; } if (!big) R.wait = null; if (!R.sync) { _usRunTo(to, R.seq + 1); return; }
   const seq = R.seq, t = _usOvOut(R); usDo(Object.assign({ o: big ? 'pick' : 'next', k: R.sc.id, n: seq, x: to }, y ? { y } : {}, t ? { t } : {})); if (_usRole() !== 'guest') return;
-  _usStepDue(R); let tries = 0; const again = () => { R.late = 0; if (_usp.R !== R || R.seq !== seq || !R.sync) return; if (tries++ < 1) { usDo(Object.assign({ o: big ? 'pick' : 'next', k: R.sc.id, n: seq, x: to }, y ? { y } : {}, t ? { t } : {})); R.late = setTimeout(again, 2500); return; } R.sync = false; _usPickClear(); _usRunTo(to, seq); }; R.late = setTimeout(again, big ? US_TOGETHER.big * 1000 + 2500 : 2500);   // (said once more, and only then on alone: nobody is left standing by a lost word)
+  _usStepDue(R); R.due = { seq, to }; let tries = 0; const again = () => { R.late = 0; if (_usp.R !== R || R.seq !== seq || !R.sync) return; if (tries++ < (performance.now() - _usb.at < 6000 ? 5 : 1)) { usDo(Object.assign({ o: big ? 'pick' : 'next', k: R.sc.id, n: seq, x: to }, y ? { y } : {}, t ? { t } : {})); R.late = setTimeout(again, 1800); return; } R.sync = false; R.lostAt = seq; R.lostBig = !!big; _usPickClear(); _usRunTo(to, seq); }; R.late = setTimeout(again, big ? US_TOGETHER.big * 1000 + 2500 : 1500);   // (said once more, and only then on alone: nobody is left standing by a lost word)
 }
 function _usRunEnd(skipped) {
-  const R = _usp.R; if (!R) return; const id = R.sc.id, dark = usDark(), mine = R.sync || R.over; _usRunClose();
+  const R = _usp.R; if (!R) return; const id = R.sc.id, dark = usDark(), mine = R.sync || R.over || R.lostAt != null; _usRunClose(); if (mine) _usbLeft(id, skipped ? 'skip' : 'end');
   if (id === 'boat') usMineSet('boat', _usToday());
   if (mine) usDo({ o: 'leave', k: id, a: skipped ? 'skip' : 'end' });
   if (skipped) { usMineSet('sk.' + id, _usToday()); usCard({ cls: 'us-skipped', text: dark ? R.sc.skip : R.sc.skipLight || R.sc.skip, actions: [{ label: 'Thank you', primary: true }] }); } else if (R.sc.heavy) _usKind(id);
@@ -229,7 +230,7 @@ function _usRunEnd(skipped) {
 function _usKind(id) { const m = typeof gardenHere === 'function' ? gardenHere() : null; const t = id === 'nails' ? 'There is a jar of honey in your bag, labelled FOR THE NAILS.' : m && m.thirsty ? 'The beds could do with some water.' : 'Something green has come up in your garden.'; if (id === 'nails' && _usRole() === 'own' && typeof _gdLed === 'function') { try { _gdLed('pl', { i: { honey: 1 }, n: 1, w: 'nails' }); _gdSave(); } catch (e) { /* no honey */ } } setTimeout(() => { try { gardenToast(t, { icon: 'sprout' }); } catch (e) { /* quiet */ } }, 1600); }
 function _usRunClose() { const R = _usp.R; if (!R) return; _usQuiet(R); _usStepDue(R); _usPickClear(); R.act = null; _usp.R = null; const T = _us3(); if (T) { try { T.end(); } catch (e) { console.error('[story 3D]', e); } } if (_usp.el) { const el = _usp.el; _usp.el = null; el.classList.add('is-off'); setTimeout(() => el.remove(), 600); } _usBox().classList.remove('us-on'); _usRoomBack(); if (typeof _gw !== 'undefined' && _gw.cam) _gw.cam.dirty = true; try { const b = _usBox(); if (b.focus) b.focus({ preventScroll: true }); } catch (e) { /* fine */ } }
 /** Skip: alone it is over at once; with somebody beside you it ends for both when they agree, and you may always step out by yourself. */
-function usSceneSkip() { const R = _usp.R; if (!R) return; const L = _usp.lead, many = _usRole() === 'own' ? L && L.id === R.sc.id && L.in.size > 1 : [..._us.on.keys()].length > 1; if (R.sync && many) usDo({ o: 'skip', k: R.sc.id, n: 1 }); else _usRunEnd(true); }
+function usSceneSkip() { const R = _usp.R; if (!R) return; const L = _usp.lead, many = _usRole() === 'own' ? L && L.id === R.sc.id && L.in.size > 1 : [..._us.on.keys()].length > 1; if (R.sync && many) _usSkipAsk(R, 1); else _usRunEnd(true); }
 function usCalm() { return typeof gardenMotionOn === 'function' && !gardenMotionOn(); }
 
 /* ---------- what the @ lines do. Returns seconds to wait, or true when it goes on by itself later. ---------- */

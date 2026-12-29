@@ -118,6 +118,20 @@ V.stand = (x, y, floor) => {
   if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) return B.cart ? V.rideFloor(x, y, B.cart) : wayFloor(B, x, y); floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
+/* What you SEE underfoot lies here and there higher or lower than what the feet are told: a doorstep, the coping of a low wall, a plinth. The drawn body stands on what is drawn, the same for
+   everybody (assets/garden/tread-v7.json, made by tools/make-tread-v7.mjs from the models themselves, every eighth of a step); what stops you, and how high the game thinks you are, stays as it is. */
+const TREAD = { at: null, by: null, n: 0, m: 0, w: 0 };
+async function treadIn() {
+  const D = window.GardenTread7; if (!D || TREAD.at) return; const a = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(D.lift), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  const w = D.n + 15 >> 4, h = D.m + 15 >> 4, at = new Uint16Array(w * h), by = [new Uint8Array(256)]; for (let j = 0, k = 0; j < D.m; j++) for (let i = 0; i < D.n; i++, k++) { if (!a[k]) continue; const b = (j >> 4) * w + (i >> 4); if (!at[b]) { at[b] = by.length; by.push(new Uint8Array(256)); } by[at[b]][(j & 15) << 4 | i & 15] = a[k]; }
+  TREAD.by = by; TREAD.n = D.n; TREAD.m = D.m; TREAD.w = w; TREAD.at = at; V.tread.on = true;
+}
+/** Where to draw somebody at a cell point: g is the height it is told (null: the ground there); up, how far it is off the ground already (a leap, a seat: then it stays as told). */
+V.tread = (x, y, g, up) => {
+  if (g == null) g = V.stand(x, y); if (!TREAD.at || up > .02) return g; const i = Math.round(x * 8), j = Math.round(y * ZS * 8); if (!(i >= 0 && j >= 0 && i < TREAD.n && j < TREAD.m)) return g;
+  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
+};
+treadIn().catch(e => console.error('[garden 3D] the tread', e));
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
 let lastTop = 0;
 const wetTop = (x, y) => { const h = stand0(x, y); return typeof _ghtWet === 'function' && _ghtWet(x, y) ? Math.max(h, V.waterY(x, y)) : h; };   // (over water: its face, not its bed)

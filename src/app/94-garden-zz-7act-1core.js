@@ -291,7 +291,7 @@ function gartActFrame() {
   _ga.t = now;
   if (typeof gardenPairTick === 'function') { try { gardenPairTick(); } catch (e) { console.error('[pair]', e); } }
   const busy = (_ga.cur && _ga.cur.doing) || !!_bo.on || (typeof _wd !== 'undefined' && !!_wd.talk) || !!_gw.boat || (typeof _gwFishBusy === 'function' && _gwFishBusy()) || (typeof gardenDesignOn === 'function' && gardenDesignOn()) || (typeof GardenNative !== 'undefined' && GardenNative.inRoom && GardenNative.inRoom()) || (typeof gardenWorldCovered === 'function' && gardenWorldCovered());   // (a panel over the world: no prompt on top of it)
-  const rows = busy || _ga.carry ? [] : gartActNearby(); _ga.near = rows.find(r => !_gtoMove(r)) || null; gardenTouchRows(rows);
+  const rows = busy || _ga.carry ? [] : gartActNearby(); _ga.near = rows.find(r => !_gtoMove(r)) || null; gardenTouchRows(rows); if (typeof gardenRoomSoon === 'function') gardenRoomSoon(_ga.near);
 }
 /** Enter: the nearest thing (or the one Tab chose). Returns true when it did something. */
 function gartActInteract() {

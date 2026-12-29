@@ -215,7 +215,7 @@ A visit always starts by the relay (or a direct link), at once; the channel come
 - **Why it failed** is kept in a few words (`stats.rtcWhy`, the last six; `p2p[].why`): `did not open, 16 s, me net4+kept+net6+name, they net4+moved+name, came to checking`. net4 / net6: an outside address of that kind; kept / moved: the router kept the port, or not; name: only a local name (mDNS); lan4 / lan6: a bare local address; none; `they no answer`: their page never answered. Never an address (`WHY_RE`).
 - **The sign** (`gardenRoad`, `_glyPaint`): "Direct, 34 ms" or "Through the relay, 180 ms" (there and back) with Try again, and the reason in plain words on hover and when it is pressed. Over the relay the two servers measure it (`ping`, `pong`, every 15 s).
 - **The relay going down** while the channel is up is not noticed; the room is dialled again quietly (`redial`).
-- **Walking**: with a friend reached straight (`gardenRtcFast`) a walk by the keys is sent every 100 ms (`GL_KEY_WALK`), else every 250 ms (it was 800). The server spaces the steps for whoever is on the relay (`tooSoon`, `slowGo`): less often with three or more visitors, and on a day that has already used 300,000 messages. Two people walking without a stop are 29,000 messages an hour of the relay's 1,200,000 a day. The figure follows about an eighth of a second behind (`_gllGoPace`), which evens out late steps.
+- **Walking**: with a friend reached straight (`gardenRtcFast`) a walk by the keys is sent every 100 ms (`GL_KEY_WALK`), else every 250 ms (it was 800). The server spaces the steps for whoever is on the relay (`tooSoon`, `slowGo`): less often with three or more visitors, and on a day that has already used 300,000 messages. Two people walking without a stop are 29,000 messages an hour of the relay's 1,200,000 a day. The figure follows about an eighth of a second behind (`_gllGoPace`), which evens out late steps. A step also says when it was made and how fast you go (`t`, `v`): the other page shows you as far behind as four words in five of that line come, walks you on between two words, and takes a wrong guess back softly (`94-garden-live-1track.js`). A turn is told at once, a stop in its second picture.
 - **Addresses**: each of the two sees the other's internet address, so it needs "Connect directly" (scope `direct`) on both sides; off closes it at once. To learn its own outside address a page asks a STUN server (`stun.cloudflare.com`), which sees the address and nothing else, only while a visit is on. `DASHBOARD_FRIENDS_STUN` (others, or `off`), `DASHBOARD_FRIENDS_P2P=off`. No TURN: two people whose networks allow no straight way (some mobile and office ones) stay on the relay, as before.
 - **Seeing it**: `GET /api/garden-live` has `p2p` (each friend: `st`, `on`, `rtt`) and `stats.rtcOpen`, `rtcDown`, `rtcFailed`, `rtcOut`, `rtcIn`; in the page, `gardenRtcInfo()`.
 
@@ -1007,6 +1007,8 @@ A correction of the clock is made up at no more than a third more than the usual
 - **Somebody leaves a house** by the town's clock alone (`outLag`, 67c-city-streets.js): how long the door takes may not hang on whether your page has that door in the picture.
 - **The sky**: what stands over the lens melts away while you look up (`uOver`, `UP_CUT` in 20-kit.js; the ground and rocks stay). `V.sky.hidden(direction)` says whether a house, a tree or a hill is still before a star.
 
+The friends' lamps on the far shore and the cairn stand for everybody in the garden. What is told is their number along the shore (`wd-lamp-0` to `5`), where they stand and whether they are lit, and how many stones lie there. Whose lamp it is stays on the page of the garden's owner: no name, no id.
+
 ## 35. What is done together is told whole, again and again
 
 A message can be lost. So whatever lasts longer than a moment is said again while it lasts, and a page that hears nothing more lets it go by itself.
@@ -1020,6 +1022,10 @@ A message can be lost. So whatever lasts longer than a moment is said again whil
 | What is remembered (`tg keep`) | 3 s until `kept` | | the garden's page takes each number once; every 5 s it tells the `sum` of all rows, and who has another sum twice running asks for all of them |
 | Company in the house (`hc.<room>`, 94-garden-house-8company.js) | shared world | with the row | the garden's page says who and since when; both play the same visit by its own time, and a latecomer is taken to where it has got to |
 | What a friend carries in the house | with every word of where they are | | whoever carries it |
+| A story scene (`us`, 94-garden-zz-story-3together.js) | the whole state (who is asked in, the step, the picks, who wants to skip, the hands) 0.7 s after a change and every 2 s; its end for 12 s | 10 min without a press | the garden's page; `start`, `join`, `next`, `skip`, `act` and `leave` are said again by the friend until they show |
+| The story's books (`us row`) | every 10 s a sum of each of 16 parts | | the garden's page; a part that is wrong twice running is asked for, alone |
+| Venue games and shifts: open, join, ready, leave | the state every 4 s; the friend's word every 1.6 s until it shows | 18 s | the garden's page; a throw or a card is not said twice |
+| A row of the shared store (`co`) | the garden's page 1.1 s and 3.4 s after it changed, as it stands then; a friend's own change after 1.4 s, twice, then every 4 s | the sum of all rows finds the rest | the garden's page |
 | Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
 
 A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.

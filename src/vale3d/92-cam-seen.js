@@ -3,7 +3,7 @@
    dots over your body are asked of the graphics card, "is anything in front of this?" The answer comes a picture or two later and nobody
    waits for it, so it costs next to nothing and there is no list of kinds to keep: walls, towers, roofs of bridges, crowns, your own things.
      hidden for a moment      a round window opens softly in it over you (uHole, 20-kit.js), whatever it is; twice a second six specks of it are drawn
-                              for the length of one picture (uAsk), and as long as the dots still find them the window stays, and a second longer: so nothing flickers while you walk along
+                              for the length of one picture (uAsk), and as long as the dots still find them the window stays, and two seconds longer: so nothing flickers while you walk along
                               the thing itself stays, and so does its shadow. Under a roof the window is wide: you see the way you walk
      hidden all the same      (the ground itself, a thing that cannot thin) you show through as a soft light shape
      friends                  show through as a soft shape too, always
@@ -38,7 +38,7 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; if (i < N) { const px = S.r.getPixelRatio() * (S.quality || 1); v1.copy(m.position).project(S.camera); U.uDots.value[i].set((v1.x + 1) / 2 * S.w * px, (v1.y + 1) / 2 * S.h * px); } } U.uAsk.value = 1; for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
   /* what follows from it: hidden for a moment, and the wall opens; when nothing at all is before you any more, it shuts again */
   const lost = on && (SN.hid >= 4 || SN.cov >= N);   /* (between bare twigs a speck of you always shows: all six covered counts too) */ if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
-  if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) SN.open = hidT > .1; else if (clearT > 1) SN.open = false;
+  if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) SN.open = hidT > .2; else if (clearT > 2) SN.open = false;
   const to = on && SN.on && hidT > .3 ? 1 : 0; SN.k = clamp(SN.k + (to ? dt / .22 : lost ? 0 : -dt / .25), 0, 1); shape.me.uniforms.uK.value = SN.k * .85; const v = on ? veil('me', me, shape.me) : null, o = who.get('me'); if (v) v.visible = SN.k > .01; else if (o) o.m.visible = false;
   if (V.frame % 10 === 3 && V.live.friends) { const F = V.live.friends; for (const k of [...who.keys()]) if (k !== 'me' && !F.has(k)) { who.get(k).m.removeFromParent(); who.delete(k); } for (const [k, f] of F) { const m = veil(k, f.a, shape.all); if (m) { const p = f.a.root.position; m.visible = SN.on && on && Math.hypot(p.x - feet.x, p.z - feet.z) < 30; } } }
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;

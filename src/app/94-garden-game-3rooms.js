@@ -71,6 +71,12 @@ window.GardenNativeRooms = (function () {
     root.addEventListener('pointermove', ev => { if (!s.music && _grm.S && _grm.S.on && s.R.play === 'beam') { const p = point(ev.clientX, ev.clientY); _grm.S.bx = Math.max(60, Math.min(900, p.x)); } });
     return root;
   }
+  /** The browser makes itself a tool for each new kind of thing it paints, the first time it paints it: a tenth of a second in the very picture in which a room opened. So a room's buttons and its line are painted once beforehand, too faint to be seen. */
+  function rehearse(box) {
+    if (current() || !box) return; const root = document.createElement('div'); root.className = 'grm-native-room'; root.inert = true; root.setAttribute('aria-hidden', 'true');
+    root.style.cssText = 'position:absolute;inset:0;z-index:40;pointer-events:none;opacity:.004;will-change:opacity';
+    root.innerHTML = '<div class="ee-ui"><span class="btn btn-secondary btn-sm">Leave</span><span class="btn btn-secondary btn-sm">Moves (Q)</span></div><p class="grm-say">.</p>'; box.appendChild(root); setTimeout(() => root.remove(), 400);
+  }
   function point(clientX, clientY) { const s = current(); if (!s) return null; if (GardenVale3D.inside()) return GardenVale3D.roomPoint(clientX, clientY); const M = s.music ? _ee.me : _grm.me; return M ? { x: M.x, y: M.y } : null; }
 
   /* ---------- who is in it, and what stands in it ---------- */
@@ -212,12 +218,12 @@ window.GardenNativeRooms = (function () {
     const state = s.music ? _ee : _grm, M = state.me, K = state.keys, P = !s.music && GRM_PLAY[s.R.play]; if (!M) return;
     const sneak = K.has('shift') || K.has('Shift') || gardenCrouched();
     let vx = (K.has('ArrowRight') || K.has('d') ? 1 : 0) - (K.has('ArrowLeft') || K.has('a') ? 1 : 0), vy = (K.has('ArrowDown') || K.has('s') ? 1 : 0) - (K.has('ArrowUp') || K.has('w') ? 1 : 0);
-    const locked = !s.music && (_gwFishBusy() || P.lock && P.lock(s.R, _grm.S)), clamp = s.music ? _eeClamp : _grmClamp, send = s.music ? _eeSendAt : _grmSend;
-    if (locked) { M.moving = false; if (M.tx != null && !_gwFishBusy()) M.tx = M.ty = null; }
-    else if (vx || vy) { const n = Math.hypot(vx, vy); vx /= n; vy /= n; M.tx = M.ty = null; M.go = null; M.leave = false; const speed = sneak ? GRB.sneak : s.music ? EE.speed : GRM.speed, q = clamp(M.x + vx * speed * dt, M.y + vy * speed * dt * .8); M.moving = q.x !== M.x || q.y !== M.y; M.x = q.x; M.y = q.y; M.keyed = true; if (vx) M.face = vx > 0 ? 1 : -1; M.dir = Math.abs(vx) >= Math.abs(vy) ? 'e' : vy > 0 ? 's' : 'n'; if (ts - state.sentAt > 420) { state.sentAt = ts; const far = speed * .35; send(M.x + vx * far, M.y + vy * far * .72); } }
-    else { if (M.keyed) { M.keyed = false; M.moving = false; send(M.x, M.y); } const x0 = M.x, y0 = M.y; _eeMove(M, dt, M.net || sneak ? GRB.sneak : s.music ? EE.speed : GRM.speed); if (s.dead) return; if (M.tx != null) { const q = clamp(M.x, M.y); M.x = q.x; M.y = q.y; if (Math.hypot(M.x - x0, M.y - y0) < .1) { M.moving = false; M.stuck = (M.stuck || 0) + dt; if (M.stuck > .5) { M.tx = M.ty = null; M.stuck = 0; } } else M.stuck = 0; } if (M.tx == null && M.go) { const go = M.go; M.go = null; go(); } }
+    const locked = !s.music && (_gwFishBusy() || P.lock && P.lock(s.R, _grm.S)), step = s.music ? (x0, y0, x, y) => _eeClamp(x, y) : _grmStep, send = s.music ? _eeSendAt : _grmSend;
+    if (locked) { M.moving = false; M.way = null; if (M.tx != null && !_gwFishBusy()) M.tx = M.ty = null; }
+    else if (vx || vy) { const n = Math.hypot(vx, vy); vx /= n; vy /= n; M.tx = M.ty = M.way = null; M.go = null; M.leave = false; const speed = sneak ? GRB.sneak : s.music ? EE.speed : GRM.speed, q = step(M.x, M.y, M.x + vx * speed * dt, M.y + vy * speed * dt * .8); M.moving = q.x !== M.x || q.y !== M.y; M.x = q.x; M.y = q.y; M.keyed = true; if (vx) M.face = vx > 0 ? 1 : -1; M.dir = Math.abs(vx) >= Math.abs(vy) ? 'e' : vy > 0 ? 's' : 'n'; if (ts - state.sentAt > 420) { state.sentAt = ts; const far = speed * .35; send(M.x + vx * far, M.y + vy * far * .72); } }
+    else { if (M.keyed) { M.keyed = false; M.moving = false; send(M.x, M.y); } const x0 = M.x, y0 = M.y; _eeMove(M, dt, M.net || sneak ? GRB.sneak : s.music ? EE.speed : GRM.speed); if (s.dead) return; if (M.tx != null) { const q = step(x0, y0, M.x, M.y); M.x = q.x; M.y = q.y; if (Math.hypot(M.x - x0, M.y - y0) < .1) { M.moving = false; M.stuck = (M.stuck || 0) + dt; if (M.stuck > .5) { M.tx = M.ty = null; M.stuck = 0; } } else M.stuck = 0; } if (M.tx == null && M.way && !s.music) gardenRoomWayOn(M); if (M.tx == null && M.go) { const go = M.go; M.go = null; go(); } }
     if (s.dead) return; pose(M);
-    for (const [id, Q] of state.m) { if (!_gll.actors.has(id)) { Q.g.remove(); state.m.delete(id); continue; } const x0 = Q.x, y0 = Q.y, go = Q.tx != null; _eeMove(Q, dt, (Q.low ? GRB.sneak : GRM.speed) * 1.2 * (go && Math.hypot(Q.tx - Q.x, Q.ty - Q.y) > 160 ? 2 : 1)); if (Q.tx != null && !Q.use) { const q = clamp(Q.x, Q.y); Q.x = q.x; Q.y = q.y; if (Math.hypot(Q.x - x0, Q.y - y0) < .1) { Q.stuck = (Q.stuck || 0) + dt; if (Q.stuck > .8) { Q.x = Q.tx; Q.y = Q.ty; Q.tx = Q.ty = null; Q.stuck = 0; } } else Q.stuck = 0; } pose(Q); }   // (round the tables as they went themselves; held up by something, they are put where they are)
+    for (const [id, Q] of state.m) { if (!_gll.actors.has(id)) { Q.g.remove(); state.m.delete(id); continue; } if (Q.off && gardenRoomPeerOut(id, Q)) continue; const x0 = Q.x, y0 = Q.y, go = Q.tx != null; _eeMove(Q, dt, (Q.low ? GRB.sneak : GRM.speed) * 1.2 * (go && Math.hypot(Q.tx - Q.x, Q.ty - Q.y) > 160 ? 2 : 1)); if (Q.tx != null && !Q.use) { const q = step(x0, y0, Q.x, Q.y); Q.x = q.x; Q.y = q.y; if (Math.hypot(Q.x - x0, Q.y - y0) < .1) { Q.stuck = (Q.stuck || 0) + dt; if (Q.stuck > .8) { Q.x = Q.tx; Q.y = Q.ty; Q.tx = Q.ty = null; Q.stuck = 0; } } else Q.stuck = 0; } pose(Q); }   // (round the tables as they went themselves; held up by something, they are put where they are)
   }
   function update(time, delta) {
     const s = current(); if (!s || document.hidden) return;
@@ -267,5 +273,5 @@ window.GardenNativeRooms = (function () {
     Q.pose = 'hold'; Q.until = Date.now() + gardenMomentMs(spec); Q.dir = 's'; _fxSound('sparkle'); return true;   // clock-ok: how long a pose is held
   }
   const none = () => {};   // (small shows of the painted rooms: the 3D ones make their own)
-  return { current, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
+  return { current, rehearse, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
 })();
