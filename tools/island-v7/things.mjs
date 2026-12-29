@@ -40,7 +40,7 @@ export const ROWS = [
 /* ---------- things to play with, each where it belongs: [kind, x, y, face] ---------- */
 export const PLAY = `
 mill-bell 205.6 222.4|windlass 205 227.6|mill-hoist 208.4 222|crank-box 210.6 227.4|swan-boat 166 212 water|rowing-boat 174 211.4 water|leaf-boat-dock 153 214 water|telescope 169 220.6 179,200
-swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|wind-harp 144 186.6|rope-swing 140 207 water|stone-chimes 200 186.6|bell-pull 184 218.4|lock-paddle 194.6 180.8 water|tripod-camera 200 196 179,200|echo-stone 197 185.4
+swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|wind-harp 144 186.6|rope-swing 140 207 water|stone-chimes 200 186.6|bell-pull 184 218.4|lock-paddle 196.4 181.4 water|tripod-camera 200 196 179,200|echo-stone 197 185.4
 campfire 97.6 249.6|ladder-carry 121 225.4|wind-chimes 87 216.6|xylo-fence 61.6 233|hoop-toss 67 231|echo-stone 56.6 191|mushroom-ring 74 200|piano 92.6 195|periscope 120 203|music-stand 114.4 184.4
 candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|echo-stone 82 290.4|orrery 100 315|campfire 106 333|gong 111.4 320|rope-swing 90 319.4 water|toy-boat 97 311 water|tide-post 81.4 325.6|bell 52 324|quoits 56 310
 haystack 295 251|scarecrow 289 256|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 283 256|cart 284 262|trough 283.6 270|maypole 292 262.6|hoop-toss 287 265|swing 296 260|crab-pots 248 312|net-winch 251.6 311.6|rowing-boat 256 313.4 water|leaf-boat-dock 309 262 water|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
