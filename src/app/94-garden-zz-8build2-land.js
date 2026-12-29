@@ -205,7 +205,7 @@ function _gb2lLiftGround(cx, cy) {
 }
 
 /* ---------- moving stakes: a thing of the vale moved ---------- */
-function _gb2lLift(row, rec) {
+function _gb2lLift(row) {
   const no = _gb2lCan(); if (no) return _gb2lNo(no);
   const design = _gb2lDesign(), name = row.name;
   const H = { k: 'prop', id: row.id, fw: row.w || 1, fh: row.h || 1, ox: row.x, oy: row.y, source: 'prop:' + row.id, name, noSnap: true, verb: `Move ${_gb2lThe(name)} here`, backWords: 'X: it stays where it is',
@@ -216,7 +216,7 @@ function _gb2lLift(row, rec) {
       d.m = d.m.filter(q => q[0] !== row.id);
       if (!(b && b.x === x && b.y === y)) { const dd = r.door || { x, y }; d.m.push([row.id, x, y, dd.x - x, dd.y - y]); }
       if (d.m.length > GDZ_LIMITS.moved) return _gdNo(`A garden can have ${GDZ_LIMITS.moved} things moved. Put one back where it started first.`);
-      return _gb2lCommit(d, { stage: true, label: 'moving ' + _gb2lThe(name), icon: 'move', say: `${_gb2lCap(_gb2lThe(name))} is in its new place${r.door && gardenDesignClass(row) === 'building' ? ', its door facing the path' : ''}. Undo (Ctrl+Z) moves it back.`, edit: rec ? _gb2lRecovered(rec) : null, no: 'That earlier layout is not in use any more.' });
+      return _gb2lCommit(d, { stage: true, label: 'moving ' + _gb2lThe(name), icon: 'move', say: `${_gb2lCap(_gb2lThe(name))} is in its new place${r.door && gardenDesignClass(row) === 'building' ? ', its door facing the path' : ''}. Undo (Ctrl+Z) moves it back.` });
     },
     back: () => ({ msg: `${_gb2lCap(_gb2lThe(name))} stays where it is.` }) };
   if (!gardenB2HoldThing(H)) return false;
@@ -232,16 +232,16 @@ function _gb2lPropBack(row) {
   return res.ok ? true : _gb2lNo(res.msg);
 }
 /* ---------- things you make: signs, flags and statues ---------- */
-/** Hold a new thing you made (c: [kind, 0, 0, colour a, colour b, pattern or pose, words]). rec: an earlier layout's, put out again. */
-function gardenB2MakeHold(c, rec) {
+/** Hold a new thing you made (c: [kind, 0, 0, colour a, colour b, pattern or pose, words]). */
+function gardenB2MakeHold(c) {
   const no = _gb2lCan(); if (no) return _gb2lNo(no);
   const d0 = _gb2lDesign(); if (d0.c.length >= GDZ_LIMITS.made) return _gb2lNo(`You have made ${GDZ_LIMITS.made} things, which is all a garden has room for. Put one away first`);
   const def = GDZ_MADE[c[0]] || GDZ_MADE[0], row = c.slice(0, 7), design = d0;
   const H = { k: 'made', fw: 1, fh: 1, name: 'Your ' + def.id, c: row, words: { c: [row] }, verb: `Put your ${def.id} here`, backWords: 'X puts it away',
     art: () => gardenDesignMadeArt(row, 0), icon: `<svg viewBox="-40 -92 80 96" aria-hidden="true">${gardenDesignMadeArt(row, 0).replace(/<text[^>]*><\/text>/g, '')}</svg>`,
     why: (x, y, m) => _gb2lMadeWhy(x, y, null, row, m, design),
-    put: (x, y) => { const d = _gb2lDesign(); if (d.c.length >= GDZ_LIMITS.made) return _gdNo('There is no room for more made things. Put one away first.'); d.c.push([row[0], x, y, row[3], row[4], row[5], row[6]]); return _gb2lCommit(d, { stage: true, label: 'putting up your ' + def.id, icon: 'hammer', say: `Your ${def.id} is up. Pick it up again with your hands, or Undo (Ctrl+Z).`, edit: rec ? _gb2lRecovered(rec) : null, no: 'That earlier layout is not in use any more.' }); },
-    back: () => ({ msg: rec ? 'It stays with the earlier layout: put it out whenever you like.' : 'Put away. You can make another any time (Build, in the menu).' }) };
+    put: (x, y) => { const d = _gb2lDesign(); if (d.c.length >= GDZ_LIMITS.made) return _gdNo('There is no room for more made things. Put one away first.'); d.c.push([row[0], x, y, row[3], row[4], row[5], row[6]]); return _gb2lCommit(d, { stage: true, label: 'putting up your ' + def.id, icon: 'hammer', say: `Your ${def.id} is up. Pick it up again with your hands, or Undo (Ctrl+Z).` }); },
+    back: () => ({ msg: 'Put away. You can make another any time (Build, in the menu).' }) };
   if (!gardenB2HoldThing(H)) return false;
   return true;
 }
@@ -265,7 +265,7 @@ function gardenB2PlanUse(id) {
   const no = _gb2lCan(); if (no) return _gb2lNo(no);
   if (_gb2lVisit()) return _gb2lNo('Plans are each garden’s own');
   const g = _gdG(), z = g.dz; if (!z || !z.lay || !z.lay[id] || id === z.cur) return false;
-  const d = gardenDesignLayoutDraft(z, id, g), back = [];
+  const d = gardenDesignLayoutDraft(z, id), back = [];
   // a plan kept a while ago may meet things put out since: anything that no longer works goes back where it started, and says so
   for (const q of d.m.slice()) {
     const row = gardenDesignRow(q[0]); if (!row) continue;
@@ -287,40 +287,6 @@ function gardenB2PlanRemove(id) {
   const r = _gb2lCommit(null, { label: 'taking away a plan', icon: 'layers', edit: (lay, cur) => { if (id === cur || !lay[id]) return false; delete lay[id]; return cur; }, no: 'The plan in use stays. Switch to another first.', say: 'That plan is gone. Undo (Ctrl+Z) brings it back.' });
   return r.ok ? true : _gb2lNo(r.msg);
 }
-/* earlier layouts, from before the island: brought back as a plan, and their things put out one by one with your hands */
-function _gb2lArchivePending() {
-  const g = _gdG(), z = g.dz, row = z && z.lay && z.lay[z.cur], r = row && row.recovery;
-  const archive = r && gardenDesignArchives(g).find(a => a.key === r.key); if (!archive) return null;
-  const raw = archive.layout.d || {}, doneM = Array.isArray(r.m) ? r.m : [], doneC = Array.isArray(r.c) ? r.c : [];
-  return { archive, moved: (Array.isArray(raw.m) ? raw.m : []).map((q, index) => ({ row: q, index })).filter(x => !doneM.includes(x.index)), made: (Array.isArray(raw.c) ? raw.c : []).map((q, index) => ({ row: q, index })).filter(x => !doneC.includes(x.index)) };
-}
-function gardenB2ArchiveBring(key) {
-  if (_gb2lVisit()) return false;
-  const g = _gdG(), archive = gardenDesignArchives(g).find(a => a.key === key); if (!archive) return false;
-  const r = _gb2lCommit(null, { stage: true, label: 'bringing back an earlier layout', icon: 'layers', no: `You can keep ${GDZ_LIMITS.layouts} plans. Take one away first.`,
-    edit: (lay) => { if (!lay[archive.id] && Object.keys(lay).length >= GDZ_LIMITS.layouts) return false; if (!lay[archive.id]) lay[archive.id] = { n: archive.layout.n || 'Earlier layout', d: gardenDesignIslandProjection(archive.layout.d), ...(GARDEN_WORLD.v >= 3 ? { island: [GARDEN_WORLD.v, GARDEN_WORLD.lh] } : {}) }; if (!lay[archive.id].recovery || lay[archive.id].recovery.key !== key) lay[archive.id].recovery = { key, m: [], c: [] }; return archive.id; },
-    say: 'Its paths and ground are back where they still fit. Put its other things out one by one from Build; the earlier layout itself stays safe as it was.' });
-  return r.ok ? true : _gb2lNo(r.msg);
-}
-/** After an earlier thing is put out: the plan remembers it is done (and a stale plan says no). */
-function _gb2lRecovered(rec) {
-  return (lay, cur) => { const r = lay[cur] && lay[cur].recovery; if (!r || r.key !== rec.key) return false; const list = r[rec.kind] || (r[rec.kind] = []); if (!list.includes(rec.index)) list.push(rec.index); return cur; };
-}
-function gardenB2ArchivePut(kind, index) {
-  const P = _gb2lArchivePending(); if (!P) return false;
-  const item = (kind === 'm' ? P.moved : P.made).find(x => x.index === index); if (!item || !Array.isArray(item.row)) return false;
-  const rec = { key: P.archive.key, kind, index };
-  if (kind === 'm') {
-    const row = gardenDesignRow(item.row[0]);
-    if (!row || !gardenDesignMovable(row.id) || gardenDesignLandmark(row.id)) return _gb2lNo('This one uses its own Land controls. Its earlier place stays in the earlier layout');
-    const why = _gb2lSightWhy(row); if (why) return _gb2lNo(why);
-    return _gb2lLift(row, rec);
-  }
-  const clean = gardenDesignClean({ p: [], g: [], m: [], c: [item.row] });
-  if (!clean || !clean.c.length || !GDZ_MADE[clean.c[0][0]]) return _gb2lNo('This version does not understand that earlier thing. It stays safe in the earlier layout');
-  return gardenB2MakeHold(clean.c[0], rec);
-}
-
 /* ---------- Build (in the menu): the tools, things to make, your plans ---------- */
 function gardenB2BuildOpen(tab) {
   const box = typeof _ghBox === 'function' ? _ghBox() : null; if (!box || !gardenB2On()) return false;
@@ -331,7 +297,7 @@ function gardenB2BuildOpen(tab) {
   try { gardenSfx('open'); } catch (e) { /* quiet */ }
   return true;
 }
-function gardenB2BuildKey() { const P = _gb2lArchivePending(); return ['build', _gb2l.buildTab, JSON.stringify(_gb2l.make), JSON.stringify(_gb2lPlans()), gardenDesignArchives(_gdG()).length, P ? P.moved.length + ',' + P.made.length : '', !!_gb2lVisit()].join('|'); }
+function gardenB2BuildKey() { return ['build', _gb2l.buildTab, JSON.stringify(_gb2l.make), JSON.stringify(_gb2lPlans()), !!_gb2lVisit()].join('|'); }
 function _gb2lE(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function _gb2lBtn(cls, label, ic, run) { const b = _gb2lE('button', 'gb2-act' + (cls ? ' ' + cls : '')); b.type = 'button'; b.innerHTML = (ic ? icon(ic) : '') + '<span></span>'; b.lastChild.textContent = label; b.onclick = (ev) => { ev.stopPropagation(); run(b); }; return b; }
 function gardenB2BuildDraw(el, box) {
@@ -390,19 +356,6 @@ function _gb2lDrawPlans(body) {
     const go = _gb2lBtn('gb2-plancopy', 'Keep a copy as a new plan', 'copy', () => { gardenB2PlanCopy(inp.value); _gb2.popKey = ''; _ghBag(); });
     inp.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); go.click(); } });
     row.append(inp, go); body.appendChild(row);
-  }
-  const arch = gardenDesignArchives(_gdG()), P = _gb2lArchivePending();
-  if (arch.length) {
-    const sec = _gb2lE('section', 'gb2-archive'); sec.appendChild(_gb2lE('h3', '', 'Earlier layouts, from before the island'));
-    for (const a of arch) { const r = _gb2lE('div', 'gb2-planrow'), t = _gb2lE('div', 'gb2-detail-t'); t.append(_gb2lE('b', '', String((a.layout && a.layout.n) || 'Earlier layout')), _gb2lE('small', '', 'Kept safe, just as it was')); const using = !!(P && P.archive.key === a.key), b = _gb2lBtn(using ? '' : 'is-go', using ? 'In use' : 'Bring it back', using ? 'check' : 'undo-2', () => { gardenB2ArchiveBring(a.key); _gb2.popKey = ''; _ghBag(); }); b.disabled = using; r.append(t, b); sec.appendChild(r); }
-    if (P && (P.moved.length || P.made.length)) {
-      sec.appendChild(_gb2lE('p', 'gb2-hint', 'Its other things, to put out one by one where they fit now:'));
-      const wrap = _gb2lE('div', 'gb2-archthings');
-      for (const it of P.moved) { const row = gardenDesignRow(it.row[0]); if (row) wrap.appendChild(_gb2lBtn('', row.name, 'move', () => { _gb2.panel = 'pockets'; _gb2Close(_ghBox()); gardenB2ArchivePut('m', it.index); })); }
-      for (const it of P.made) { const def = GDZ_MADE[it.row && it.row[0]]; if (def) wrap.appendChild(_gb2lBtn('', 'Your ' + def.id, 'hammer', () => { _gb2.panel = 'pockets'; _gb2Close(_ghBox()); gardenB2ArchivePut('c', it.index); })); }
-      sec.appendChild(wrap);
-    }
-    body.appendChild(sec);
   }
 }
 

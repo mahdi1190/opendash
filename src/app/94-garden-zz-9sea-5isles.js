@@ -713,7 +713,7 @@ function _gsiSealPlace() {
     const t = gardenAffordThings().find(q => q.kind === 'slipway'); if (!t) return null;
     const fr = (t.front == null ? 90 : t.front) * Math.PI / 180;
     const rests = Object.values(typeof gardenSeaHomes === 'function' ? gardenSeaHomes() : {}).map(h => h.rest);
-    const clear = (x, y) => { for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.6], [0, -0.6]]) { const qx = x + dx, qy = y + dy; if (gardenSeaWaterClass(qx, qy) !== 'sea' || gardenSeaOpenEdge(qx, qy) || gardenSeaRockAt(qx, qy, 0.6)) return false; try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ } } return !rests.some(r => r && Math.hypot(r.x - x, r.y - y) < 2.4); };   // (open water: never under a pier's deck, by a moored boat, on a rock)
+    const clear = (x, y) => { for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.6], [0, -0.6]]) { const qx = x + dx, qy = y + dy; if (gardenSeaWaterClass(qx, qy) !== 'sea' || gardenSeaOpenEdge(qx, qy)) return false; try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ } } return !rests.some(r => r && Math.hypot(r.x - x, r.y - y) < 2.4); };   // (open water: never under a pier's deck, by a moored boat)
     for (const along of [4.5, 5.5, 3.6, 6.5, 7.5]) for (const side of [1.6, -1.6, 2.6, -2.6, 0, 3.6, -3.6]) { const x = t.x + Math.cos(fr) * along - Math.sin(fr) * side, y = t.y + Math.sin(fr) * along + Math.cos(fr) * side; if (clear(x, y)) return { x, y }; }
   } catch (e) { /* none */ }
   return null;

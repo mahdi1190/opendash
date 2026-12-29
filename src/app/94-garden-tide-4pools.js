@@ -107,7 +107,7 @@ function gardenTidePoolRun(spot) {
 /** The stone tips back: what was under it runs for it (or a line), and friends see the stone tip on their screen. */
 function _gtqReveal(st, w) {
   if (_gtqLifted(w, st.k)) return;
-  _gtqSetLifted(w, st.k); _wdSave(); GardenTideStoneSprites.maskW = null;
+  _gtqSetLifted(w, st.k); _wdSave();
   const id = gardenTideUnder(st, w);
   _gtq.peek.set(st.k, { t: performance.now(), lift: true, id, w });
   try { if (typeof gardenLiveFx === 'function') gardenLiveFx('tide', 'lift', { n: st.k % 1000, i: id || 'none', x: Math.max(0, Math.min(GARDEN_WORLD.cols - 1, Math.floor(st.x))), y: Math.max(0, Math.min(GARDEN_WORLD.rows - 1, Math.floor(st.y))) }); } catch (e) { /* alone */ }
@@ -169,55 +169,6 @@ function _gtqPeek(p, w) {
   }
 }
 
-/* ---------- the stones, drawn: small sprites by the pools that wobble at low water ---------- */
-function _gtqAtlas(scene) {
-  if (_gtq.atlas && scene.textures.exists('gt-stones')) return true;
-  const tex = scene.textures.exists('gt-stones') ? scene.textures.get('gt-stones') : scene.textures.createCanvas('gt-stones', 192, 48); if (!tex) return false;
-  const cx = tex.context, P = GT_ROCK;
-  for (let i = 0; i < 4; i++) {
-    const x0 = i * 48, r = gardenRand(77 + i * 31), w = 15 + r() * 5, h = 9 + r() * 3, x = x0 + 24, y = 30;
-    if (!tex.has('s' + i)) tex.add('s' + i, 0, x0, 0, 48, 48);
-    const g = cx.createRadialGradient(x + 2, y + 5, 1, x + 2, y + 5, w); g.addColorStop(0, 'rgba(46,40,30,0.42)'); g.addColorStop(1, 'rgba(46,40,30,0)'); cx.fillStyle = g; cx.beginPath(); cx.ellipse(x + 2, y + 5, w, h * .55, 0, 0, Math.PI * 2); cx.fill();
-    const blob = (bx, by, rx, ry, col) => { cx.fillStyle = col; cx.beginPath(); for (let k = 0; k <= 10; k++) { const a = k / 10 * Math.PI * 2, q = 1 + (r() - .5) * .22; const px = bx + Math.cos(a) * rx * q, py = by + Math.sin(a) * ry * q; if (k) cx.lineTo(px, py); else cx.moveTo(px, py); } cx.closePath(); cx.fill(); };
-    blob(x, y, w * .5, h * .5, P.rockLo); blob(x - 2, y - 2, w * .4, h * .36, P.rock); blob(x - 4, y - 3.4, w * .2, h * .16, P.rockHi);
-    cx.fillStyle = '#4f6a34'; for (let k = 0; k < 4; k++) { cx.beginPath(); cx.ellipse(x - w * .3 + k * w * .2, y + h * .38, 2.4, 1, 0, 0, Math.PI * 2); cx.fill(); }
-  }
-  tex.refresh(); _gtq.atlas = true; return true;
-}
-const GardenTideStoneSprites = {
-  id: 'stones',
-  paint(scene, root) { this.scene = scene; this.root = root; this.listT = 0; this.list = []; },
-  clear() { for (const im of _gtq.imgs) { try { im.destroy(); } catch (e) { /* gone */ } } _gtq.imgs = []; this.scene = null; },
-  tick(time, view, T, vis) {
-    const scene = this.scene; if (!scene || !_gtqAtlas(scene)) return;
-    const W = GARDEN_WORLD;
-    if (time - this.listT > 600) {
-      this.listT = time; const m = 100, list = [];
-      if (vis && T.level < .5) for (const st of gardenTideStones()) { const x = st.x * W.cellW, y = W.sky + st.y * W.cellH; if (x < view.x - m || x > view.x + view.w + m || y < view.y - m || y > view.y + view.h + m) continue; if (!_gtqExposed(st.pool, T)) continue; list.push(st); if (list.length >= 16) break; }
-      this.list = list;
-      while (_gtq.imgs.length < list.length) { const im = scene.add.image(0, 0, 'gt-stones', 's0').setDepth(-9345.18).setOrigin(.5, .66); this.root.add(im); _gtq.imgs.push(im); if (this.root.sort) this.root.sort('depth'); }   // (a stone you could lift, about a third of your height)
-      _gtq.imgs.forEach((im, k) => { const st = list[k]; im.setVisible(!!st); if (st) { im.setFrame('s' + (st.k % 4)).setPosition(st.x * W.cellW, W.sky + st.y * W.cellH).setScale(1); im._st = st; } else im._st = null; });
-    }
-    const t = time / 1000, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), rev = typeof _gd !== 'undefined' ? _gd.rev : 0;
-    if (this.maskW !== T.w || this.maskRev !== rev) { this.maskW = T.w; this.maskRev = rev; this.mask = Number(_gdG().wd[_gtqMaskKey(T.w)]) || 0; }   // (once when it changes, not every frame)
-    for (const im of _gtq.imgs) {
-      const st = im._st; if (!st) continue;
-      const lifted = _gtqBit(this.mask, st.k), peek = _gtq.peek.get(st.k), baseY = W.sky + st.y * W.cellH;
-      if (peek && peek.w !== T.w) _gtq.peek.delete(st.k);
-      else if (peek && (peek.lift || performance.now() - peek.t < 2600)) {
-        // tipped back: on its edge beside the hollow it lay in (yours stays so; a friend's settles back after a moment)
-        const k = Math.min(1, (performance.now() - peek.t) / 450); im.setRotation(-.9 * k).setY(baseY - 3 * k).setX(st.x * W.cellW + 6 * k);
-        continue;
-      }
-      else if (peek) _gtq.peek.delete(st.k);
-      if (lifted) { im.setRotation(-.9).setY(baseY - 3).setX(st.x * W.cellW + 6); continue; }
-      // a wobble now and then: something under it
-      const u = ((t + st.ph * 5) % 3.2) / 3.2, a = motion && u < .2 ? Math.sin(u / .2 * Math.PI * 5) * .12 * Math.sin(u / .2 * Math.PI) : 0;
-      im.setRotation(a).setY(baseY).setX(st.x * W.cellW);
-    }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideStoneSprites);
 GT_ROW_SOURCES.push((px, py, T) => gardenTidePoolRows(px, py, T));
 GT_RUN.pool = GT_RUN.stone = (spot) => gardenTidePoolRun(spot);
 // A click or Space while "Quick, scoop it up!" shows: the garden takes those keys first and stops them (94-garden-world-0walk.js, through

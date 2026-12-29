@@ -304,7 +304,7 @@ window.GardenNative = (function () {
   }
   function destroy() {
     const s = live; if (!s) return; clearHover(s); if (_fxS.live) _fxS.live.stop(true); setAmbientPaused(null);
-    if (inRoom()) GardenNativeRooms.leave(); if (window.GardenNativeActions) GardenNativeActions.destroy();
+    if (inRoom()) GardenNativeRooms.leave();
     live = null; s.dead = true; clearTimeout(s.slowTimer); clearTimeout(s.turnT); GardenVale3D.detach(); if (s.rest) { s.rest(); document.removeEventListener('visibilitychange', s.wake); } if (s.resize) s.resize.disconnect(); if (s.hands) s.hands.abort();
     _ptwStop(); if (s.scene) s.scene.end(); if (s.world) s.world.destroy(); s.host.remove(); if (s.card) s.card.remove();
     _gw.on = false; _gw.svg = null; _gdp.svg = null; _gw.nativeWorld = null; gardenNativeRelease(s.scene);

@@ -88,7 +88,7 @@ The file set is an **allowlist** (`tools/release-rules.mjs`):
   `docs/`, and `.github/`;
 - selected asset folders: `assets/brand/`, `assets/brands/`, `assets/objects/`,
   and `assets/garden/`. The Garden folder contains authored canonical layout
-  source, currently `island-v3.json`, required by `lib/garden-island.mjs` for
+  source, currently `island-v7.json`, required by `lib/garden-island.mjs` for
   the page build and shared Garden rules;
 - selected shared skill: `.claude/skills/animation-pack/` only;
 - files: `README*.md`, `LICENSE`, `CHANGELOG`, `CONTRIBUTING`,

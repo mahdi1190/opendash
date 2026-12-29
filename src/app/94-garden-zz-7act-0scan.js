@@ -2,8 +2,7 @@
    AFFORDANCES, FOUND (20 Nov 2026): whatever is placed gets its kind's affordances (94-garden-zz-7act-0kinds.js). Nothing is listed by
    name: at garden start, and whenever the layout, the opened land or what is placed changes, everything standing is read again:
      the layout's fixed things and landmarks (gardenLandProps, island static), the things placed through layout data (the layout's own
-     `things`, and assets/garden/vale-things.json: window.GardenValeThings), what the painters drew with a foot (GardenPaintVale.feet), the
-     decorations placed in this garden (yours, or the one you visit).
+     `things`, and assets/garden/vale-things.json: window.GardenValeThings), the decorations placed in this garden (yours, or the one you visit).
    gardenAffordThings()            every thing found: [{ id, kind ('' = unknown: offers nothing), x, y (foot middle), w, h, front, src, name, static }]
    gardenAffordNear(kinds, x, y, R) the nearest found thing of a kind (or a list of kinds, or a pets word with pet: true) within R cells
    gardenAffordOfPet(word)          every thing a pet counts as `word` ('bench', 'well', 'fire' ...)
@@ -21,7 +20,6 @@ function gardenThingsPlaced() {
 function _gksKey() {
   let m = null; try { m = gardenHere(); } catch (e) { return 'none'; }
   let lp = 0; try { lp = gardenLandProps().length; } catch (e) { lp = 0; }
-  let feet = ''; try { feet = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.feetSig ? GardenPaintVale.feetSig() : ''; } catch (e) { feet = ''; }
   let id = ''; try { id = gardenIslandData().id; } catch (e) { id = ''; }
   let wr = 0; try { const w = window.GardenNative && GardenNative.world(); wr = w && w.waterAt && w.waterAt(0, 0) !== null ? 1 : 0; } catch (e) { wr = 0; }   // (the water is painted: a bank is laid on it again)
   // (what blocks walking is known: a placed thing is checked against it again; the garden's own decorations do not count here, so a thing
@@ -29,7 +27,7 @@ function _gksKey() {
   let sol = 0; try { if (typeof _gw !== 'undefined' && _gw.solids) for (const r of _gw.solids.list) if (!/^decoration/.test(String(r.src))) sol++; } catch (e) { sol = 0; }
   let lv = 0; try { lv = typeof gardenLevelLandSig === 'function' ? gardenLevelLandSig(_gksLevel()) : _gksLevel(); } catch (e) { lv = 0; }   // (a thing kept for a later level comes back when you reach it)
   let ar = ''; try { ar = typeof _GD_LAND !== 'undefined' && _GD_LAND ? _GD_LAND.size : ''; } catch (e) { ar = ''; }
-  return [id, sol, wr, lv, ar, typeof _gw !== 'undefined' && _gw && _gw.grid ? 1 : 0, m.visit ? 'v:' + m.visit.fid : 'me', (m.areas || []).length, lp, feet, typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, gardenThingsPlaced().length].join('|');
+  return [id, sol, wr, lv, ar, typeof _gw !== 'undefined' && _gw && _gw.grid ? 1 : 0, m.visit ? 'v:' + m.visit.fid : 'me', (m.areas || []).length, lp, typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, gardenThingsPlaced().length].join('|');
 }
 /** (build phase 1, build-PLAN 6) what is placed in this garden, apart from the rest: a thing put down changes only this, and only the placed
  *  things are read again (the whole scan was 40-55 ms on every put-down, on both screens). Paths and ground cover offer nothing: not counted. */
@@ -93,11 +91,7 @@ function* _gksRows(key, dkey) {
     }
     push({ id: r.id, kind: r.kind, x, y, w: Number(r.w) || K.w || 1, h: Number(r.h) || K.h || 1, front, src: 'thing', name: r.name, season: r.season || '', drawn: r.drawn, art: K.art || '' });
   }
-  // 4. what a painter drew with a foot (the maypole on the green): only things of a kind something is done with
-  try { if (typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.feet) for (const f of GardenPaintVale.feet()) { const nm = String(f.src || '').replace(/^painted /, '').split('|')[0], k = gardenKindOf({ id: nm, head: true }); if (k === 'building' || k === 'scenery') continue;   /* (a painted thing of no known kind is found too, kind '': it offers nothing and is listed in _gks.unknown) */ push({ id: 'painted:' + nm + ':' + Math.round(f.x0 * 10) + ',' + Math.round(f.y1 * 10), kind: k, x: (f.x0 + f.x1) / 2, y: f.y1, w: Math.max(0.4, f.x1 - f.x0), h: Math.max(0.2, f.y1 - f.y0), src: 'painted', name: nm }); } } catch (e) { /* no painter */ }
-  // 4b. the clutter a painter stands from the layout alone (a quay's bench, crates, pots): found by its own word, like any painted thing
-  try { if (typeof gardenIslandHarbourThings === 'function') for (const h of gardenIslandHarbourThings()) { const k = gardenKindOf({ id: h.key, head: true }); if (!k || k === 'building' || k === 'scenery') continue; const x0 = h.foot[0], x1 = h.foot[2]; if (list.some(t => t.src === 'painted' && t.kind === k && Math.abs(t.x - (x0 + x1) / 2) < 0.6 && Math.abs(t.y - h.foot[3]) < 0.6)) continue; push({ id: 'painted:' + h.key + ':' + Math.round(x0 * 10) + ',' + Math.round(h.foot[3] * 10), kind: k, x: (x0 + x1) / 2, y: h.foot[3], w: Math.max(0.4, x1 - x0), h: Math.max(0.2, h.foot[3] - h.foot[1]), src: 'painted', name: GARDEN_KINDS[k].name }); } } catch (e) { /* no harbour */ }
-  // 5. decorations placed in this garden (read again on their own when only they change: _gksDecorRows)
+  // 4. decorations placed in this garden (read again on their own when only they change: _gksDecorRows)
   _gks.key = key; _gks.dkey = dkey; _gks.base = list.slice();
   _gks.list = _gksDecorRows(list);
   list.length = 0; for (const t of _gks.list) list.push(t); _gks.unknown = list.filter(t => !t.kind).map(t => t.src + ':' + t.id);

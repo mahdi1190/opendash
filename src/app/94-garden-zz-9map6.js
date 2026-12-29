@@ -52,16 +52,6 @@ if (typeof gardenAffordThings === 'function') {
   gardenAffordThings = function () { const L = _g6Aff0(); if (!GARDEN_MAP6) return L; if (was === L && now) return now; was = L; const T = gardenIslandData(), by = new Map((T.static || []).map(s => [s.id, s])); for (const t of L) { const s = t.static && !t.m6 && by.get(t.id); if (s && s.cx != null) { const f = ((T.things.kind[s.kind] || {}).foot) || [-.5, .5, -.4, .4]; t.m6 = { x: s.cx, y: s.cy, turn: s.turn || 0, w: f[1] - f[0], d: f[3] - f[2], fixed: 1 }; } } return (now = L.filter(t => t.src !== 'painted').concat(_g6Things())); };   // eslint-disable-line no-func-assign
 }
 if (typeof gardenLevels === 'function') { const _g6Lev0 = gardenLevels; gardenLevels = function () { return GARDEN_MAP6 ? [] : _g6Lev0(); }; }   // eslint-disable-line no-func-assign
-if (typeof gardenTunnels === 'function') { const _g6Tun0 = gardenTunnels; gardenTunnels = function () { return GARDEN_MAP6 ? [] : _g6Tun0(); }; }   // eslint-disable-line no-func-assign
-/** Every trunk on the ground, as the tree moves (climb, hide, a nap) read them. */
-if (typeof _gwPaintedTrunks === 'function') {
-  const _g6Tr0 = _gwPaintedTrunks;
-  _gwPaintedTrunks = function (D) {   // eslint-disable-line no-func-assign
-    if (!GARDEN_MAP6) return _g6Tr0(D); if (_g6.trunks && _g6.tsrc === D) return _g6.trunks; _g6.tsrc = D; const T = D.things, out = [];
-    T.rows.forEach((r) => { const k = T.kinds[r[0]]; if (r[4] || !/^tree-|^(great-oak|big-trunk)$/.test(k)) return; const f = T.kind[k].foot, sp = k.replace(/^tree-/, ''); out.push({ x0: r[1] + f[0], x1: r[1] + f[1], y0: r[2] + f[2] / .8, y1: r[2] + f[3] / .8, sp: sp === 'great-oak' || sp === 'big-trunk' ? 'oak' : sp }); });
-    return (_g6.trunks = out);
-  };
-}
 /* ---------- walking there, whatever floor it is on ---------- */
 /** Which parts of a floor you can walk between: a number for every open cell, the same number where the feet can go from one to the other. */
 function _g6Comp(s) {

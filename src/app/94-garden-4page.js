@@ -25,7 +25,6 @@ const GARDEN_TABS = Object.freeze([['garden', 'Garden', 'sprout'], ['catch', 'Ba
   ['friends', 'Friends', 'users']]);   // 'friends': ── garden-social ── friends' gardens, visits and your guestbook (94-garden-social-2visit.js)
 /* 2.23: what can be in your hand. The hand needs nothing else: it does what the thing in front of it needs. The rest are for when you want to choose (the hotbar, 94-garden-world-2hud.js). */
 const GARDEN_TOOLS_UI = Object.freeze(['hand', 'water', 'feed', 'trim', 'dig', 'seed', 'decorate']);
-let _gdpUpdateWrites = 0;
 const _gdp = { entry: '', root: null, svg: null, mode: '', tool: '', seed: '', decor: '', sel: '', cur: null,
   press: null, sweep: null, carry: null, keyBound: false, burstT: 0, wasVisible: false };
 
@@ -91,7 +90,6 @@ registerCommand({ id: 'garden-journal', label: 'Field Journal', icon: 'book-open
 registerCommand({ id: 'garden-basket', label: 'Garden basket and bouquets', icon: 'shopping-basket', keywords: 'garden basket harvest sell market bouquet', run: () => setView('garden:basket') });
 registerCommand({ id: 'garden-photo', label: 'Take a photo of the garden', icon: 'camera', keywords: 'garden photo picture image png', run: () => { gardenEnsure(); if (typeof gardenPhotoOpen === 'function') gardenPhotoOpen(); } });
 registerCommand({ id: 'garden-timelapse', label: 'Garden time-lapse', icon: 'film', keywords: 'garden time lapse history growth replay', run: () => { gardenEnsure(); if (typeof gardenTimelapseOpen === 'function') gardenTimelapseOpen(); } });
-registerCommand({ id: 'garden-update', label: 'Finish the garden update', icon: 'sprout', keywords: 'garden island update share earlier computer', run: () => setView('garden:update') });
 
 /* ---------- mount ---------- */
 function _gdpMount(container, view) {
@@ -100,9 +98,10 @@ function _gdpMount(container, view) {
     mountEmptyState(container, { icon: 'sprout', title: 'Your garden is waking up', text: 'Reading your history so everything you have grown comes with you.' });
     return;
   }
-  if (view === 'garden:update' || !gardenWorldReady()) {
+  if (!gardenWorldReady()) { _gd.moves = 0; gardenWorldCheck(); }   // (asked again each time it is opened)
+  if (!gardenWorldReady()) {   // (only a garden saved by a later version of the app is left: it stays as it is)
     _gdpWorldUnmount();
-    _gdpPendingGarden(container);
+    mountEmptyState(container, { icon: 'sprout', title: 'Your garden is from a newer version', text: 'Another of your computers has a newer Freeflo. Update this one and the garden opens here too. Nothing in it has changed.', actions: [{ label: 'Look for an update', icon: 'refresh-cw', primary: true, run: () => setView('settings:updates') }] });
     return;
   }
   // 2.23: the shop, the almanac and the rest are panels over the world, so their old routes open the world and then the panel
@@ -110,108 +109,6 @@ function _gdpMount(container, view) {
   if (tab !== 'garden') { _gdp.then = tab; setTimeout(() => { if (state.view === view) setView('garden'); }, 0); return; }
   _gdpWorldMount(container, view);
 }
-/** Normal update actions; only an actual predecessor mismatch has a review. */
-function _gdpPendingGarden(container) {
-  const root = mountEmptyState(container, { icon: 'sprout', title: 'Garden update' });
-  const status = _gdpEl('div', 'es-text', 'Your saved garden is safe. Checking the local update...'); status.setAttribute('role', 'status'); status.setAttribute('aria-live', 'polite');
-  const review = _gdpEl('div', 'es-text'); review.hidden = true; review.setAttribute('role', 'group'); review.setAttribute('aria-label', 'Review the shared Garden choice');
-  const earlier = _gdpEl('p'), shared = _gdpEl('p'), preservation = _gdpEl('p', '', 'Using the shared Garden replaces this computer’s active Garden. A full folder backup and a complete earlier Garden copy must be saved first. Find the earlier copy in Settings > Data > Preserved Garden copies. These two Gardens will not be merged.');
-  review.append(earlier, shared, preservation);
-  const actions = _gdpEl('div', 'es-actions');
-  const update = _gdpBtn('Update my garden', { kind: 'btn-primary', icon: 'sprout', disabled: true }); update.dataset.gardenAction = 'update-local';
-  const sync = _gdpBtn('Open Sync', { icon: 'refresh-cw', run: () => setView('settings:sync') }); sync.hidden = true; sync.dataset.gardenAction = 'update-sync';
-  const keep = _gdpBtn('Keep earlier Garden', { run: () => { reviewedKey = null; if (gardenWorldReady()) setView('garden'); else if (lastInspection) paint(lastInspection); } }); keep.hidden = true; keep.dataset.gardenAction = 'update-keep-earlier';
-  const enter = _gdpBtn('Open garden', { icon: 'sprout', run: () => setView('garden') }); enter.hidden = true; enter.dataset.gardenAction = 'update-enter';
-  actions.append(update, sync, keep, enter); root.append(status, review, actions);
-  let running = false, admitted = false, lastInspection = null, reviewedKey = null;
-  const mounted = () => root.isConnected && /^garden(?::|$)/.test(String(state.view || ''));
-  const request = async (method, body) => {
-    const r = await fetch('/api/garden/update', { method, cache: 'no-store', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}) });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(typeof data.error === 'string' ? data.error : data.error?.message || 'The Garden update could not finish. Your saved Garden is preserved.');
-    return data;
-  };
-  const reviewKey = data => data?.status === 'predecessor-changed' && data.canReview === true && data.mode === 'import' && data.reconciliation ? JSON.stringify([data.wv, data.lh, data.version, data.planId, data.handoverId, data.reconciliation.choice, data.reconciliation.earlierGardenSha256, data.reconciliation.sharedGardenSha256, data.reconciliation.handoverSha256]) : null;
-  const countText = (label, counts) => label + ': ' + counts.retained + ' placed items, ' + counts.stored + ' complete items in its Bag.';
-  const paint = data => {
-    if (!mounted()) return;
-    lastInspection = data;
-    if (data.status === 'moves-itself') { _gd.moves = 0; gardenWorldCheck(); if (gardenWorldReady()) { setTimeout(() => { if (state.view === 'garden:update') setView('garden'); else if (typeof render === 'function') render(); }, 0); return; } }
-    const key = reviewKey(data); if (reviewedKey !== key) reviewedKey = null;
-    const choosing = !!key && reviewedKey === key;
-    review.hidden = !choosing; keep.hidden = !choosing;
-    if (choosing) { earlier.textContent = countText('This computer’s earlier Garden', data.reconciliation.earlierCounts); shared.textContent = countText('Shared Garden to use', data.reconciliation.sharedCounts); }
-    status.textContent = data.message || 'Your saved Garden is preserved.';
-    if (data.canUpdate && data.counts && data.mode === 'migrate') status.textContent += ' ' + data.counts.retained + ' placements stay in place, ' + data.counts.relocated + ' move nearby, and ' + data.counts.stored + ' stay complete in your Bag.';
-    if (data.canUpdate && data.counts && data.mode === 'import') status.textContent += ' The updated island has ' + data.counts.retained + ' placed items and ' + data.counts.stored + ' complete items in its Bag.';
-    admitted = !!data.canUpdate;
-    update.querySelector('span').textContent = choosing ? 'Use shared Garden and keep earlier copy' : key ? 'Review shared Garden' : !admitted ? 'Check again' : data.mode === 'import' ? 'Use updated island' : data.mode === 'publish' ? 'Share updated island' : 'Update my garden';
-    update.disabled = running || data.status === 'current'; sync.disabled = running; keep.disabled = running; enter.disabled = running;
-    sync.hidden = !key && data.status !== 'sync-blocked' && data.status !== 'host-blocked'; sync.querySelector('span').textContent = key ? 'Sync first' : 'Open Sync';
-    enter.hidden = !gardenWorldReady();
-  };
-  update.onclick = async () => {
-    if (running || update.disabled) return;
-    const maySubmit = admitted, chosenKey = reviewedKey;
-    running = true; update.disabled = true; sync.disabled = true; keep.disabled = true; enter.disabled = true; root.setAttribute('aria-busy', 'true');
-    let submitted = false;
-    try {
-      // Finish ordinary local saves before inspecting the exact choice.
-      if (_persistInFlight) status.textContent = 'Saving your latest changes...';
-      for (let i = 0; i < 20 && _persistInFlight; i++) await new Promise(resolve => setTimeout(resolve, 100));
-      if (!mounted()) return;
-      if (_persistInFlight) throw new Error('A save is finishing. Try the Garden action again in a moment.');
-      if (state._localDirty || _persistTimer || _persistUITimer) await _persistFire();
-      if (state._localDirty || _persistInFlight) throw new Error('Your latest changes are still saving. Try again when the save has finished.');
-      const inspected = await request('GET'), key = reviewKey(inspected);
-      let reconciliation;
-      if (key) {
-        if (!chosenKey) { reviewedKey = key; paint(inspected); return; }
-        if (chosenKey !== key) { reviewedKey = null; paint(inspected); status.textContent += ' The earlier or shared Garden changed; review the current copies again.'; return; }
-        const r = inspected.reconciliation;
-        reconciliation = { choice: r.choice, earlierGardenSha256: r.earlierGardenSha256, sharedGardenSha256: r.sharedGardenSha256, handoverSha256: r.handoverSha256 };
-      } else {
-        if (chosenKey) { reviewedKey = null; paint(inspected); status.textContent += ' The reviewed choice changed. Nothing was replaced.'; return; }
-        if (!maySubmit || !inspected.canUpdate) { paint(inspected); return; }
-      }
-      if (!mounted()) return;
-      status.textContent = reconciliation ? 'Saving the full backup and complete earlier Garden before using the shared Garden...' : inspected.mode === 'publish' ? 'Sharing the saved updated island...' : inspected.mode === 'import' ? 'Keeping your earlier Garden and opening the updated island...' : 'Saving a backup and updating your Garden...';
-      submitted = true; _gdpUpdateWrites++;
-      const result = await request('POST', { wv: inspected.wv, lh: inspected.lh, version: inspected.version, planId: inspected.planId, mode: inspected.mode, handoverId: inspected.handoverId, ...(reconciliation ? { reconciliation } : {}) });
-      if (result.status === 'publish-pending' && /^garden(?::|$)/.test(String(state.view || '')) && state.view !== 'garden:update') setView('garden:update');
-      // Normal live reconcile retains unrelated browser component edits.
-      if (typeof _liveOnRemote === 'function') await _liveOnRemote({ version: result.version, source: 'garden-update', client: 'Garden' });
-      // Reconciliation can remount this view before the request returns. The
-      // completed action still opens its exact accepted Garden in that view.
-      const savedWorld = state.garden && state.garden.seen;
-      const canonical = gardenCanonicalWorld();
-      if (gardenWorldIsLegacy() && savedWorld && Number(savedWorld.world) === canonical.wv && savedWorld.worldLayout === canonical.lh && result.wv === canonical.wv && result.lh === canonical.lh) {
-        // The new save was committed by the ordinary backed-up update. Reload
-        // its matching catalogue before allowing any new spatial action.
-        if (state._localDirty || _persistTimer || _persistUITimer) await _persistFire();
-        for (let i = 0; i < 20 && _persistInFlight; i++) await new Promise(resolve => setTimeout(resolve, 100));
-        if (state._localDirty || _persistInFlight) { if (mounted()) status.textContent = 'Your Garden is updated. Finish saving current changes, then reload Freeflo to open its matching island.'; return; }
-        const next = result.status === 'publish-pending' ? 'garden:update' : /^garden(?::|$)/.test(String(state.view || '')) ? 'garden' : state.view || 'home';
-        location.hash = 'view=' + encodeURIComponent(next); location.reload(); return;
-      }
-      if (result.status !== 'publish-pending' && state.view === 'garden:update' && gardenWorldReady() && savedWorld && Number(savedWorld.world) === result.wv && savedWorld.worldLayout === result.lh) { setView('garden'); return; }
-      if (mounted()) {
-        if (gardenWorldReady() && result.status !== 'publish-pending') { if (state.view === 'garden:update') setView('garden'); else render(); }
-        else if (result.status === 'publish-pending') request('GET').then(paint).catch(() => {});
-        else status.textContent = result.message || 'Your Garden is updated. Finish saving any current edits, then return to Garden to load it.';
-      }
-    } catch (e) {
-      if (mounted()) { reviewedKey = null; if (lastInspection) paint(lastInspection); status.textContent = e.message || 'The update could not finish. Your saved Garden is preserved.'; update.disabled = false; sync.disabled = false; keep.disabled = false; enter.disabled = false; review.hidden = true; keep.hidden = true; }
-      else if (submitted && gardenWorldReady() && /^garden(?::|$)/.test(String(state.view || '')) && state.view !== 'garden:update') setView('garden:update');
-    } finally {
-      if (submitted) _gdpUpdateWrites = Math.max(0, _gdpUpdateWrites - 1);
-      running = false; root.removeAttribute('aria-busy');
-      if (mounted() && update.disabled) request('GET').then(paint).catch(() => {});
-    }
-  };
-  request('GET').then(paint).catch(e => { if (mounted()) status.textContent = typeof netErrorMessage === 'function' ? netErrorMessage(e) : e.message; });
-}
-
 /** The world on the page: your own garden, or on a visit your friend's. The same stage and the same everything: gardenHere() says which garden it is. */
 function _gdpWorldMount(container, view) {
   const m = gardenHere();

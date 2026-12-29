@@ -332,7 +332,6 @@ function gardenSeaHolmPoint(mArg) {
     let far = 0; try { far = gardenIslandCoastDistance(x, y); } catch (e) { far = 0; }
     if (far < 150) continue;
     if (marks.some(t => Math.hypot(t.x - x, t.y - y) < 8)) continue;
-    if (typeof gardenSeaRockAt === 'function' && gardenSeaRockAt(x, y, 8)) continue;
     pts.push({ x, y });
   }
   if (pts.length) _gseaHolm.p = pts[gardenHash('holm|' + iso) % pts.length];

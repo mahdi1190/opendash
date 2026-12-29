@@ -56,9 +56,7 @@ function gardenLandFeatureInfo(id, mArg) {
     else if (m.level.level < def.lv) why = `Opens at garden level ${def.lv}`;
     else if (sec && !m.areas.includes(sec.id)) why = sec.buy ? `Needs ${sec.name} (buy that land first)` : `Needs ${sec.name} to be open`;
   }
-  let spot = '';
-  if (GARDEN_WORLD.v < 3 && !built && def.x != null) for (const [x, y] of _gldFootprint(def)) { const c = m.occ.get(x + ',' + y); if (c && (c.plant || c.decor)) { const p = c.plant ? gardenPlantById(m, c.plant) : gardenDecorById(m, c.decor); spot = (p && p.def.name) || 'Something'; break; } }
-  return { def, built, why, spot, cost: def.cost, afford: m.wallet.coins >= def.cost };
+  return { def, built, why, cost: def.cost, afford: m.wallet.coins >= def.cost };
 }
 function gardenBuildFeature(id) {
   if (!gardenWorldReady()) return _gdNo('The garden update needs to finish before you can build anything');
@@ -66,13 +64,11 @@ function gardenBuildFeature(id) {
   const info = gardenLandFeatureInfo(id); if (!info) return _gdNo('That is not something you can build');
   if (info.built) return _gdNo('You have that already');
   if (info.why) return _gdNo(info.why);
-  if (info.spot) return _gdNo(`${info.spot} is in the way: move it first`);
   const m = gardenModel();
   const rq = typeof gardenRewardQuote === 'function' ? gardenRewardQuote(info.cost) : null, pay = rq ? rq.c : info.cost;   // (part paid in materials: 94-garden-rewards-0rules.js)
   if (m.wallet.coins < pay) return _gdNo(`That costs ${pay} coins: you have ${m.wallet.coins}`);
   const lk = 'b.' + m.today + '.' + _gdUid(''), mark = _gdMark([['led', lk]]), d = info.def;
   _gdG().led[lk] = { d: m.today, k: 'b', c: _gdCost(pay), x: 10, i: Object.assign({ ['feat:' + id]: 1 }, rq && rq.i), n: 1 };
-  if (GARDEN_WORLD.v < 3) _gdEmit('land', { id, x: d.x == null ? 30 : d.x, y: d.y == null ? 11 : d.y, w: d.w || 3, h: d.h || 1 });
   const done = _gdDone(`${d.name}: done`, `building ${d.name.toLowerCase()}`, mark, { icon: d.icon });
   gardenModel();   // (it stands in the world from this moment)
   return done;
@@ -390,16 +386,10 @@ function gardenLandEgg(id) {
   return _gldPay('a find', msg, body, [['lde.' + id, m.today]], 'sparkles');
 }
 
-/* ---------- a save from the old world ----------
-   The owner, 1 Nov 2026: "because the game is in alpha, if it means destroying existing gardens, that is fine." The map changed, so a cell in an old save means nothing. Once, the first time a save from
-   an older world is seen: everything planted goes back as its seed and everything placed back in the bag, land and buildings are paid back in coins, and what was in a kettle or under the oak is paid out.
-   Coins, level, XP, the books, gear and everything that is not a position stay. A short note says so.
-   Two devices: every refund has its own ledger key, the same on both, so doing it twice adds nothing, and `seen.world` and `seen.worldAt` sync. What another device's copy brings back later (a plant from
-   before the move, by its date, or one on a cell where nothing can grow now) goes back to the bag the same way, by the same key. */
+/* ---------- where a new garden begins, and a garden from another map ---------- */
 /* Starter cells (the oak, the first sprouts, the stones and sign, the early gift) were authored on the v3 island, whose bed
    starts at (15, 13) and whose arrival is (22, 17). gardenStarterCell moves one onto the island in use: a bed cell keeps its
-   place in the bed (v4: + 25, + 35), anything else keeps its place from the arrival (v4: + 26, + 36, the same projection the
-   node migration adapter uses for old saves, lib/garden-island-adapter.mjs). On the v3 island both offsets are zero. */
+   place in the bed, anything else keeps its place from the arrival. */
 const _GD_STARTER_V3 = _gdF({ bed: _gdF({ x: 15, y: 13 }), start: _gdF({ x: 22, y: 17 }) });
 function gardenStarterCell(x, y, from) {
   const A = GardenIslandLayout.data.anchors || {}, to = from === 'bed' ? A.bed : A.start, base = _GD_STARTER_V3[from === 'bed' ? 'bed' : 'start'];
@@ -408,35 +398,19 @@ function gardenStarterCell(x, y, from) {
   return p;
 }
 const GARDEN_LAND_HEART = _gdF((GardenIslandLayout.data.anchors && GardenIslandLayout.data.anchors.heart) ? { x: GardenIslandLayout.data.anchors.heart.x, y: GardenIslandLayout.data.anchors.heart.y } : { x: 16, y: 13 });   // world cells: the old oak, at the back of the front bed (the island's own anchor)
-function _gldBackToBag(g, uid, pl, today) {
-  const def = gardenPlant(pl.p), key = 'wv2.p.' + uid;
-  if (def && !g.led[key]) g.led[key] = { d: today, k: 'wv', i: { ['seed:' + def.id]: 1 } };
-  delete g.plants[uid];
-}
-function gardenWorldReady() {
-  const g = _gdG();
-  if(GARDEN_WORLD.v<3||!g.since)return true;
-  if(Number(g.seen.world)!==GARDEN_WORLD.v)return false;
-  if(g.seen.worldLayout===GARDEN_WORLD.lh)return true;
-  const mechanics=typeof GardenIslandLayout!=='undefined'&&GardenIslandLayout.data.mechanics;
-  return GARDEN_WORLD.v===3&&GARDEN_WORLD.lh==='c34545b986e497d5d9df5d51'&&g.seen.worldLayout==='94f5b2dbe4dce765cafb2b40'&&mechanics?.revision===1&&mechanics.predecessorLayout==='94f5b2dbe4dce765cafb2b40'&&mechanics.contract==='optional-side-pier-walk-cover-v1';
-}
-/** A garden from an earlier map moves onto this one, once, with everything it holds (lib/garden-move.mjs, embedded with the layout):
- * a bed keeps its arrangement in its own section, and what finds no room waits whole in the bag. The same on every device, so two of
- * them agree. The server checks that nothing is missing and keeps a copy of the garden as it was. */
+function gardenWorldReady() { const g = _gdG(); return !g.since || Number(g.seen.world) === GARDEN_WORLD.v && g.seen.worldLayout === GARDEN_WORLD.lh; }
+/** A garden from another map comes onto this one, once: what stood somewhere waits in the bag, everything that is not a place stays
+ * (lib/garden-move.mjs, embedded with the layout). The same on every device, so two of them agree. The server checks that nothing is
+ * missing and keeps the garden as it was. */
 function gardenMoveHere() {
   // Only the page does this: Node readers (MCP, agents) never write the garden.
   if (typeof document === 'undefined' || typeof state === 'undefined' || !state || typeof window.gardenMoveToVale !== 'function') return false;
-  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.movedFor === GARDEN_WORLD.lh && _gd.moves > 3) return false;   // (an earlier copy may come back, from another device or because the save was refused: then it moves again, a few times at most)
-  _gd.movedFor = GARDEN_WORLD.lh; _gd.moves = (_gd.moves || 0) + 1; const old = [Number(g.seen.world) || 1, g.seen.worldLayout];
-  const r = window.gardenMoveToVale(g, GardenIslandLayout, { plant: gardenPlant, decor: gardenDecor, feature: id => GARDEN_LAND_FEATURES.find(f => f.id === id) || GARDEN_PROPS.find(p => p.id === id) });
-  if (!r) return false;
+  const g = _gdG(); if (!g.since || gardenWorldReady() || _gd.moves > 3) return false;   // (an earlier copy may come back, from another device or because the save was refused: then it moves again, a few times at most)
+  _gd.moves = (_gd.moves || 0) + 1;
+  const r = window.gardenMoveToVale(g, GardenIslandLayout); if (!r) return false;
   state.garden = r.garden; _gdG(); _gd.undo = [];
-  // you stand where you stood, on the same ground (underground, overhead or never saved: the start)
-  let at = null; try { const q = typeof GW_POS_KEY !== 'undefined' && old[0] >= 3 && JSON.parse(localStorage.getItem(GW_POS_KEY + '.v' + old[0] + '.' + old[1]) || 'null'); if (q && !q.pl) at = r.to(q.x, q.y); } catch (e) { /* the start */ }
-  if (!at) at = { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 };
+  const at = { x: GARDEN_WORLD.start.x + 0.5, y: GARDEN_WORLD.start.y + 0.5 };
   if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = at.x; _gw.py = at.y; _gw.path = []; }
-  if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); localStorage.setItem(GW_POS_KEY + '.v' + GARDEN_WORLD.v + '.' + GARDEN_WORLD.lh, JSON.stringify({ wv: GARDEN_WORLD.v, lh: GARDEN_WORLD.lh, x: at.x, y: at.y })); } catch (e) { /* private mode */ } }
   _gdSave(); if (typeof schedulePersist === 'function') schedulePersist(0);   // (at once: what is saved is the move itself, before anything is done in the garden)
   if (_gd.moves > 1 && /^garden/.test(String(state.view || '')) && typeof render === 'function') setTimeout(render, 0);
   gardenMoveNote();
@@ -459,7 +433,7 @@ function gardenMoveNote() {
   // Over the garden when it is open (an app toast sits under the full-screen garden and is never seen); wait for the garden
   // to open, a few minutes at most; then the app's own toast, once the app can show one.
   const bag = Number((g.seen['world' + GARDEN_WORLD.v + '.counts'] || {}).packed) || 0;
-  const msg = 'Fleetwater Vale is a much bigger place now. Your garden has moved with you, beds and all.' + (bag ? ` ${bag} thing${bag === 1 ? ' is' : 's are'} in your bag, waiting for a new spot.` : '');
+  const msg = 'Fleetwater Vale has a new map.' + (bag ? ` ${bag === 1 ? 'Your one plant or thing waits' : `Your ${bag} plants and things wait`} in your bag for a new spot.` : ' Your garden has come with you.');
   let tries = 0;
   const shown = gardenShownNow;
   const say = () => {
@@ -478,49 +452,7 @@ function gardenMoveNote() {
 }
 function gardenWorldCheck() {
   const g = _gdG(); if (!g.since) return;
-  // Island relocation is an explicit backed-up migration. Neither the old
-  // refund conversion nor its later worldAt deletion sweep may touch v3.
-  // Layout 6: a garden saved on an earlier map moves here whole, once.
-  if (GARDEN_WORLD.v >= 6 && !gardenWorldReady() && gardenReady()) gardenMoveHere();
-  else if (GARDEN_WORLD.v >= 6 && g.seen['world' + GARDEN_WORLD.v + '.from']) gardenMoveNote();   // (it moved on another of your devices)
-  if (GARDEN_WORLD.v >= 3) { _gd.worldPending = !gardenWorldReady(); return; }
-  if ((Number(g.seen.world) || 1) >= GARDEN_WORLD.v) {
-    // (keep it cheap: once per change to the garden)
-    if (_gd.worldRev === _gd.rev || !g.seen.worldAt) return;
-    _gd.worldRev = _gd.rev;
-    const at = Number(g.seen.worldAt), today = _gdToday(); let n = 0;
-    for (const [uid, pl] of Object.entries(g.plants)) {
-      const def = pl && gardenPlant(pl.p); if (!def || def.special === 'heart') continue;
-      const c = gardenLandCell(pl.x, pl.y);
-      if (Number(pl.t) < at || (c && (c.solid || c.trail || c.lane || c.green))) { _gldBackToBag(g, uid, pl, today); n++; }
-    }
-    for (const [uid, d] of Object.entries(g.decor)) if (d && Number(d.at) < at) { delete g.decor[uid]; n++; }
-    if (n) { _gd.rev++; _gd.memoKey = ''; _gd.walletKey = ''; if (typeof saveUI === 'function') saveUI(); }
-    return;
-  }
-  if (!gardenReady()) return;
-  const now = _gdNow(), today = _gdToday(), items = gardenWallet().items, inf = g.inf === 1;
-  for (const [uid, pl] of Object.entries(g.plants)) {
-    const def = pl && gardenPlant(pl.p);
-    if (def && def.special === 'heart') { pl.x = GARDEN_LAND_HEART.x; pl.y = GARDEN_LAND_HEART.y; continue; }
-    if (def) _gldBackToBag(g, uid, pl, today); else delete g.plants[uid];
-  }
-  for (const [uid, d] of Object.entries(g.decor)) {   // (what is placed comes off the bag's count by being placed: taking it up is all it takes)
-    if (d && d.own && typeof _gdDecorBack === 'function') { try { _gdDecorBack(d, false); } catch (e) { /* it stays with you, then */ } }
-    delete g.decor[uid];
-  }
-  for (const k of Object.keys(items)) {
-    if (!(items[k] > 0)) continue;
-    const land = k.startsWith('land:') ? gardenArea(k.slice(5)) : null, feat = k.startsWith('feat:') ? gardenLandFeature(k.slice(5)) : null;
-    if (k.startsWith('land:')) g.led['wv2.land.' + k.slice(5)] = { d: today, k: 'wv', c: inf || !land ? 0 : (land.buy || 0) * items[k], i: { [k]: -items[k] } };
-    else if (feat && feat.does !== 'boots') g.led['wv2.feat.' + feat.id] = { d: today, k: 'wv', c: inf ? 0 : feat.cost * items[k], i: { [k]: -items[k] } };   // (the boots are not on the map)
-  }
-  for (const k of Object.keys(g.seen)) if (k.startsWith('ldm.')) { const st = g.seen[k]; if (st && Number(st.pay) > 0) g.led['wv2.' + k] = { d: today, k: 'wv', c: Number(st.pay) }; delete g.seen[k]; }
-  { const st = g.seen.ldo; if (st && Number(st.c) > 0) g.led['wv2.ldo'] = { d: today, k: 'wv', c: inf ? 0 : Number(st.c) }; delete g.seen.ldo; }
-  g.seen.world = GARDEN_WORLD.v; g.seen.worldAt = Math.floor(now); g.seen.worldMoved = today;
-  _gd.undo = []; _gd.rev++; _gd.memoKey = ''; _gd.walletKey = '';
-  if (typeof _gw !== 'undefined') { _gw.placed = false; _gw.px = GARDEN_WORLD.start.x + 0.5; _gw.py = GARDEN_WORLD.start.y + 0.5; _gw.path = []; }
-  if (typeof GW_POS_KEY !== 'undefined') { try { localStorage.removeItem(GW_POS_KEY); } catch (e) { /* private mode */ } }
-  if (typeof saveUI === 'function') saveUI();
-  gardenRepaintSoon();
+  if (!gardenWorldReady() && gardenReady()) gardenMoveHere();
+  else if (g.seen['world' + GARDEN_WORLD.v + '.from']) gardenMoveNote();   // (it moved on another of your devices)
+  _gd.worldPending = !gardenWorldReady();
 }
