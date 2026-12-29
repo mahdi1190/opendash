@@ -1153,7 +1153,7 @@ window.GardenPaintedProps = (function () {
           const u = Math.round((X + dx - baseX - bx0) * K), v = Math.round((Y + dy - baseY - by0) * K);
           if (u >= mid && u < texW && v >= 0 && v < texH && alphaAt(u, v) >= 96) { hide = true; break; }
         }
-        const want = hide ? (typeof GARDEN_CROWN_FADE === 'number' ? GARDEN_CROWN_FADE : .45) : 1, now = im._gppFade == null ? 1 : im._gppFade;
+        const want = hide ? .45 : 1, now = im._gppFade == null ? 1 : im._gppFade;
         im._gppFade = Math.abs(want - now) < .03 ? want : now + (want - now) * .25; im.setAlpha(im._gppFade); if (base.active) base.setAlpha(im._gppFade);   // (the whole arch thins together: one half alone left a hard line down its leaves)
         for (const f of split.fadeWith) if (f.active) f.setAlpha(im._gppFade);
       });
@@ -1161,7 +1161,6 @@ window.GardenPaintedProps = (function () {
     })() : false;
     if (!halves && !(kind === 'bridge' ? h.ground(base) : h.add(base))) { h.destroy(); return null; }
     if (kind === 'bridge' && crossing) ok(() => bridgeFront(scene, h, o, baseKey, art.box, baseX, baseY, crossing));
-    if (kind === 'bridge' && crossing && typeof gardenDepthBridgeArt === 'function') ok(() => { const deck = typeof gardenIslandCrossingGeometry === 'function' ? gardenIslandCrossingGeometry().find(d => d.crossing.id === crossing.id) : null; gardenDepthBridgeArt(crossing.id, { key: baseKey, x: baseX, y: baseY, box: art.box, K, openings: deck && deck.halfWidth < 40 ? millOpenings(deck, crossing) : null }); });   // (its picture drawn again over a swimmer beneath it)
     lib('front');
     const was = gateSeen.get(g.id); gateSeen.set(g.id, !!open);
     const blockKey = bake(scene, stem + '|block', art.box, B => art.blocker(B));

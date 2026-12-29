@@ -216,12 +216,12 @@ function _gdlfFrame(now) {
       const [id, pid, n] = k.split('|'), L = GDL_LIFE.find(q => q.id === id), P = L ? gardenDepthLifePlaces().find(q => q.id === pid && q.kind === L.place) : null; if (!L || !P) continue;
       const flies = L.place === 'arch';   // (a bat on the wing keeps the frames coming while it is in view: the world's loop counts a sprite that updates)
       const S = gardenWorldAdd({ id: 'dpl-' + k, x: P.x, y: P.y, svg: _gdlfMarkup(L, 'blink', false), still: !flies, update: flies ? () => {} : undefined, hit: 0.4, hitUp: 8, label: L.name, cursor: 'hand', onClick: () => { const r = _gdlfRowOf(P, L); if (r) gartActRun(r.act, r); } });
-      S._gdl = { L, P, n: +n || 0, clip: 'blink', flip: false, alpha: 1, o: { n: +n || 0 } }; _gdlf.sprites.set(k, S);
+      S._lifeAt = { L, P, n: +n || 0, clip: 'blink', flip: false, alpha: 1, o: { n: +n || 0 } }; _gdlf.sprites.set(k, S);
     }
   }
   const W = GARDEN_WORLD, t = typeof _gdNow === 'function' ? _gdNow() : Date.now();   // clock-ok: the same round on every screen
   for (const S of _gdlf.sprites.values()) {
-    const q = S._gdl, o = _gdlfPose(q.L, q.P, t, q.o);
+    const q = S._lifeAt, o = _gdlfPose(q.L, q.P, t, q.o);
     if (_gdlf.peek && _gdlf.peek.S === S) { o.x = q.P.a.x; o.y = q.P.a.y; o.alpha = Math.min(1, (_gdlf.peek.until - now) / 600); o.clip = 'blink'; }
     S.x = o.x / W.cellW; S.y = (o.y - W.sky) / W.cellH; S.lift = o.lift || 0;
     if (q.node !== S.node) { q.node = S.node; q.poseEl = null; q.alpha = -1; }   // (a new node, the world drawn again: found afresh)
