@@ -123,11 +123,12 @@ function _hsGuestPendTick(R, S) {
   if (gone) _hsRoomRefresh(R, S, false);
 }
 
-/* ---------- what someone carries: they see it in your arms, you see it in theirs (gl:fx 'hall', step 'hold', p: the piece or 'none') ---------- */
+/* ---------- what someone carries: they see it in your arms, you see it in theirs (gl:fx 'hall', step 'hold', p: the piece or 'none', at once; and p of every word of where you are, so a lost one is made good) ---------- */
 function _hsHoldSend(S, d) {
   try { if (typeof gardenLiveFx !== 'function' || !_grm.R || !_grm.me) return; gardenLiveFx('hall', 'hold', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(_grm.me.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(_grm.me.y / GRM.U))), p: d || 'none' }); } catch (e) { /* only a picture */ }
 }
 function gardenHouseHold(A, R, ev) {
+  const Q = _hsInside() && A ? _grm.m.get(A.w) : null; if (Q) { const d = _hsDefOf(String(ev.p || '')); Q.hold = d ? d.id : ''; }   // (what the 3D room draws: src/vale3d/66-inside.js)
   const S = _hsInside() ? _grm.S : null, s = _hsNative(); if (!S || !s || !A) return;
   const held = S.held || (S.held = new Map()), had = held.get(A.w);
   if (had) { if (had.im.active) had.im.destroy(); held.delete(A.w); }

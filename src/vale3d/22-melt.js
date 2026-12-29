@@ -28,7 +28,7 @@ M.mesh = (a, b) => {
 /* Every surface that may come and go is there in STEPS shades between nothing and all, each with its uGo fixed: so any number of things share them and nothing is sent to the card for it. */
 const STEPS = 8, LONG = .5, SHADES = new Map(), ALL = new Map(), ball = new THREE.Box3(), mid = new THREE.Vector3(); let tick = 0;
 const shade = (m, go) => { if (!m.userData.goes) return null; let L = SHADES.get(m); if (!L) SHADES.set(m, L = new Map()); let q = L.get(go); if (!q) { const ud = m.userData; m.userData = {}; q = m.clone(); m.userData = ud; q.userData = Object.assign({}, ud, { melt: null }); const u = { value: go }; q.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); s.uniforms.uGo = u; }; q.customProgramCacheKey = m.customProgramCacheKey; L.set(go, q); } return q; };
-const each = (o, f) => { if (!o.visible) return; if (o.isMesh && !Array.isArray(o.material)) f(o); for (const c of o.children) each(c, f); };
+const each = (o, f) => { if (!o.visible) return; if (o.isMesh && !Array.isArray(o.material) && o.layers.mask !== V.PAGED) f(o); for (const c of o.children) each(c, f); };
 /* (a mesh wears its shade only while the picture is made: whoever asks for its surface at any other time finds its own) */ const WORN = [];
 M.passed = () => { for (let i = 0; i < WORN.length; i += 2) WORN[i].material = WORN[i + 1]; WORN.length = 0; };
 const stop = (F, over) => { ALL.delete(F.node); if (over && F.end) F.end(); };
@@ -57,5 +57,5 @@ M.pass = () => {
 };
 /** Is any of its meshes still held back? */
 M.waiting = (node) => { if (!node.parent) return false; let w = false; each(node, m => { if (m.layers.mask === 0) w = true; }); return w; };
-V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
+V.parts.push({ name: 'melt', build() { RUN.length = 0; SPARE.clear(); ALL.clear(); SHADES.clear(); tick = V.t || 0; }, frame(dt) { for (let i = RUN.length - 1; i >= 0; i--) { const q = RUN[i]; if (q.b.layers.mask === 0) continue;   /* (the old one stands until the card has the new one) */ q.t += Math.min(dt, .1) / SEC; if (q.t >= 1) { done(i); continue; } q.A.userData.go.value = M.k(q.t); q.B.userData.go.value = -M.k(q.t); } } });
 }

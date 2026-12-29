@@ -8,6 +8,12 @@
      _gllFxPlay(A, ev)          they did it: A is their figure
      _gllFxStep(A, dt)          once a frame for each person: their line
    ============================================================ */
+/** What lasts, said once when it begins and once when it is over: kept while it does, so a page that is new, or one that missed some of it, is told again (_gllLastSay). [begins, over] by kind. */
+const GL_LASTS = Object.freeze({ fish: [['cast', 'reel', 'big'], ['land', 'lost', 'in']], tune: [['on'], ['off']], folk: [['talk'], ['bye']], fair: [['ride'], ['off']] });   // (toys, poses, photos and naps have a state of their own that is said again)
+/** M: whose (kind -> the words said since it began). */
+function _gllLastKeep(M, b) { const q = GL_LASTS[b.c]; if (!q) return; if (q[1].includes(b.e)) M.delete(b.c); else if (q[0].includes(b.e)) { const L = b.e === q[0][0] ? [] : (M.get(b.c) || []).filter(x => x.e !== b.e); if (b.e !== q[0][0] && !L.length) return; const { k: _k, f: _f, w: _w, ...rest } = b; void _k; void _f; void _w; L.push(rest); M.set(b.c, L); } }
+/** Say it all again, and that a line and a tune are over when none is going on: a page loaded anew holds neither, and nobody had said so. */
+function _gllLastSay(M, say) { if (M) for (const L of M.values()) for (const b of L) say(b); if (!M || !M.has('fish')) say({ c: 'fish', e: 'in' }); if (!M || !M.has('tune')) say({ c: 'tune', e: 'off', i: 'none' }); }
 function gardenLiveFx(c, e, o) {
   try {
     if (c === 'hall' && e === 'in' && typeof gardenKiteReleaseLocal === 'function') gardenKiteReleaseLocal();
@@ -18,6 +24,7 @@ function gardenLiveFx(c, e, o) {
     const body = Object.assign({ c, e: String(e) }, o || {});
     for (const k of Object.keys(body)) if (body[k] == null || (body[k] === 0 && (k === 'n' || k === 'ql' || k === 'nw'))) delete body[k];
     const why = glFxOk(body); if (why) { const R = _gll.refused || (_gll.refused = {}), k = c + ' ' + e + ': ' + why; R[k] = (R[k] || 0) + 1; return; }   // (counted, so a move friends never hear of can be found: _gll.refused in the console)
+    _gllLastKeep(_gll.last || (_gll.last = new Map()), body);
     if (c === 'fish' && e === 'cast') _gllGoNow();   // (where you really stand goes first: everyone's figure must be there for the line)
     if (c === 'got' && _gll.role === 'host' && typeof _glgOwnGot === 'function') _glgOwnGot(String(e), body.i);   // (the host's own catch counts towards a shared goal)
     if (_gll.role === 'visit') { if (_glvLive()) _glvSend('fx', body); return; }

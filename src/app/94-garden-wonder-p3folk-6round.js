@@ -158,8 +158,7 @@ p3On('roomFrame', (R, S, dt) => {
 function _p3rTeaStart(R, S, id, guest) {
   if (S.p3 || S.warm) return;
   const s = _hsNative(); if (!s) return;
-  S.p3 = { id, step: 'knock', t: 0, guest: !!guest, R };
-  if (!guest) p3Fx('tea', { i: id });
+  S.p3 = { id, step: 'knock', t: 0, all: 0, guest: !!guest, R };
 }
 function _p3rSeat(S) {
   for (const p of S.pieces) { const def = gardenDecor(p.d), sh = houseShape(def); if (sh && (sh.fk === 'seat') && !(p.z > 0)) return { p, sh }; }
@@ -177,7 +176,7 @@ function _p3rSitArt(id) { const row = VALE_FOLK_ROW.get(id) || { cast: id }; let
 function _p3rCupSvg() { return '<ellipse cx="0" cy="0" rx="7" ry="2" fill="#e8eef2"/><path d="M-4.6 -7.6h9.2l-1 7h-7.2z" fill="#f4f0e8"/><path d="M-4.6 -7.6h9.2" stroke="#c8d4dc" stroke-width="1"/><path d="M4.4 -6q4 .4 2.6 3.6q-1 1.4 -3 1" fill="none" stroke="#f4f0e8" stroke-width="1.4"/><path d="M-3 -10q-1 -3 1 -5M1 -10q-1 -3 1 -5" stroke="#ffffff" stroke-width=".8" fill="none" opacity=".6"/><path d="M-3.8 -6.6h7.6" stroke="#a86a3e" stroke-width="1.6" opacity=".8"/>'; }
 function _p3rTeaFrame(R, S, dt) {
   const T = S.p3, s = _hsNative(); if (!T || !s) { S.p3 = null; return; }
-  T.t += dt;
+  T.t += dt; T.all += dt;
   const sh = S.shell || HOUSE_SHELL, name = p3Name(T.id).replace(/^The /, '');
   if (T.step === 'knock') {
     if (!T.knocked) { T.knocked = 1; _grmSay(P3_INVITE.knock(name), 3200); try { gpTone([196, 220], { force: true, len: .09, vol: .07 }); } catch (e) { /* no sound */ } }
@@ -216,7 +215,7 @@ function _p3rTeaFrame(R, S, dt) {
   }
 }
 /** A friend inside your house hears the visit begin: the same visitor on their screen. */
-p3On('guest', (ev) => { try { if (!ev || !P3_CALLERS.includes(ev.i) || !_hsInside() || !_grm.S || _grm.S.p3) return; _p3rTeaStart(_grm.R, _grm.S, ev.i, true); } catch (e) { /* they will hear about it */ } }, 'tea');
+p3On('guest', (ev) => { try { if (!ev || !P3_CALLERS.includes(ev.i) || !_hsInside() || !_grm.S || _grm.S.p3 || _hcLed()) return; _p3rTeaStart(_grm.R, _grm.S, ev.i, true); } catch (e) { /* they will hear about it */ } }, 'tea');
 /* ---------- wishes, the letters, drop-ins ---------- */
 /** A wish from what your garden or house lacks (the first, in a seeded order, that is not already so). */
 function _p3rWishFor(id) { const ids = Object.keys(P3_WISHES), start = p3Seed('wish', id) % ids.length; for (let k = 0; k < ids.length; k++) { const w = ids[(start + k) % ids.length]; if (!_p3rWishMet(w)) return w; } return ids[start]; }

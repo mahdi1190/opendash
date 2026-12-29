@@ -322,7 +322,7 @@ function _hsTexInUse(key) { const S = _hsInside() ? _grm.S : null; if (!S || !S.
 function _hsRoomRefresh(R, S, first) {
   S.rev = _gd.rev; S.snapRef = gpVisiting() ? _hsSnapRef() : null;
   const v = _hsView(); S.view = v;
-  S.pieces = v ? v.pieces.filter(p => p.s === S.slot) : [];
+  S.pieces = v ? v.pieces.filter(p => p.s === S.slot).sort((a, b) => a.u < b.u ? -1 : a.u > b.u ? 1 : 0) : [];   // (one order on every screen: whoever looks for the first seat, or the first thing they like, finds the same one)
   S.shell = houseShellFor(R.slot, (v && v.rooms) || {});
   if (S.carry && S.carry.u && !S.pieces.some(p => p.u === S.carry.u) && typeof _hsMoveDrop === 'function') _hsMoveDrop(R, S, 'gone');
   S.blocks = _hsBlocksFor(S, S.pieces.filter(p => !(S.carry && S.carry.u === p.u)));

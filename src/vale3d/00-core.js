@@ -31,6 +31,8 @@ V.rushing = () => performance.now() < PURSE.rush;
 V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8)) return 0; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
 V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
+/** What is chosen by where the lens looks (V.looks.push({ name, frame(dt, t) })): the lens is placed after V.parts have run, so these run after it, just before the picture. In V.parts they would be a picture late, and the rim of the picture bare while you turn. */
+V.looks = [];
 V.dearest = []; V.dear = (name, ms) => { if (ms < 14) return; const L = V.dearest; L.push([Math.round(ms), name]); if (L.length > 60) { L.sort((p, q) => q[0] - p[0]); L.length = 40; } };
 
 /* (three.js is there once for the page, this vale is made anew each time the garden opens: whoever is told of new things, 00-a-three.js, is always the vale of now, not the first one; a closed one is let go) */
