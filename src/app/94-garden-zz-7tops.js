@@ -87,7 +87,7 @@ function _tpLow(ux, uz) {
 }
 /** Pushing on where there is no more to walk on: hold of a wall, a leap off at a run, or round and over the edge. */
 function _tpEdge(ux, uz, run) {
-  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g, still = _cl.let ? 0 : _tops.wait || 0; if (_clTry(x, y, g, ux, uz, 0, still)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && (P.kind !== 'across' || P.d > .6) && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } return false; } if (still >= CLIMB.grab && _clBrink(x, y, g, ux, uz)) return true; _tops.edge = .1; return false;
+  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g, still = _cl.let ? 0 : _tops.wait || 0; if (_clTry(x, y, g, ux, uz, 0, still)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && (P.kind !== 'across' || P.d > .6) && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } return false; } if (still >= CLIMB.grab) { if (_clBrink(x, y, g, ux, uz)) return true; for (const a of [0, .35, -.35, .7, -.7]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, false); if (P && P.kind === 'dive' && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } } }   /* (over water nobody turns round to climb down: who goes on pushing jumps in, from a parapet as from a quay) */ _tops.edge = .1; return false;
 }
 /** Told to walk somewhere while up here: along the top if it leads there, else down and then on. True when it is being seen to. */
 function gardenTopWalk(pt, then, opts) {

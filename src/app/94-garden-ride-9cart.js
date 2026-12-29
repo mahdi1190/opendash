@@ -63,5 +63,7 @@ function gardenCartStep(R, dt, key) {
       if (!z.go) { R.wait = (R.wait || 0) + dt; if (R.st.k < .02 && R.wait > .5) { if (!R.said) { R.said = 1; gardenToast('The tram goes first.'); } if (_crtOff(R, _m6RideAt(R.mid, R.T, Math.min(1, R.t)))) return 0; } stop = Math.max(0, Math.round((z[0] - .5) * 10)) * 2; want = _crtFree(stop / 20 - f); }
     } if (stop < 0) R.wait = 0;
   }
-  coLag(R.key, R.st, mine, want, _crtBrake, dt, stop, (lag, st, ago) => { const f = fAt(R.el - ago - lag); return f < 0 ? 1 : _crtFree(st / 20 - f); }); return Math.max(0, R.el - R.st.lag - was);
+  coLag(R.key, R.st, mine, want, _crtBrake, dt, stop, (lag, st, ago) => { const f = fAt(R.el - ago - lag); return f < 0 ? 1 : _crtFree(st / 20 - f); });
+  if (R.st.lag > R.el + .3) { const S = _rlS.get(R.key); if (S) Object.assign(S, { lag: 0, k: 1, want: 1, stop: -1, tell: mine }); R.st.lag = 0; R.st.k = 1; }   // (later than it has been under way: a word left over from the drive before)
+  return Math.max(0, R.el - R.st.lag - was);
 }
