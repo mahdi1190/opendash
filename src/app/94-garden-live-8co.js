@@ -215,6 +215,29 @@ function _owHere(now) {
   _ow.px = _gw.px; _ow.py = _gw.py; _ow.pt = now; _ow.pk = key; _ow.lx = lx; _ow.ly = ly;
 }
 
+/* ---------- not inside each other ----------
+   Two who have both come to rest in one spot (off the same ramp, through the same door): one of them takes half a step aside, on a floor that moves as on the ground.
+   Each page moves its own player only: the one with the higher place in the garden, or whoever has nothing to do when the other sits, plays or fishes. Nothing stops
+   anybody: you walk through a friend as ever, and a key of yours comes first. */
+const OW_APART = Object.freeze({ near: .3, to: .52, turns: [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI] });
+function _owMeBusy() { return !!(_gw.moving || _gw.keys && _gw.keys.size || _gw.path && _gw.path.length || _gw.then || _gw.hold || _gw.boat || _gw.netting || _ride.on || _lp.r || _tops.on || _ght.swim || _ga.cur || _bo.on || _pe.H || _gwFishBusy() || usSceneBusy()); }
+function _owApart() {
+  if (!_gll.actors || !_gll.actors.size || _gw.px >= GARDEN_ROOM_X || _grm.on || _owMeBusy()) { _ow.in = 0; return; }
+  const O = gardenFloorOn(), me = _glHandsMe(), x = _gw.px, z = _gw.py * .8; let F = null, fx = 0, fz = 0;
+  for (const A of _gll.actors.values()) {
+    if (!A || A.me || A.away || A.stale || A.rm || A.moving || A.tx != null || A.rd || A.leap6 || A.hop6 || A.top || A.bk || !Number.isFinite(A.x) || !gardenFriendHere(A)) continue; if (O ? !A.flo || A.flo.R !== O.R || A.flo.car !== O.car || A.flo.part !== O.part || Math.abs((A.flo.ry || 0) - O.ry) > .5 : A.flo) continue;
+    const dx = x - A.x, dz = z - A.y * .8; if (Math.hypot(dx, dz) >= OW_APART.near || !(me > A.w || A.actId || A.fish)) continue; F = A; fx = dx; fz = dz; break;
+  }
+  if (!F) { _ow.in = 0; return; } if (++_ow.in < 3) return; _ow.in = 0;   // (three looks running, most of a second: nobody is only passing)
+  const l = Math.hypot(fx, fz), way = l > .04 ? Math.atan2(fz, fx) : (_gmv.h || 0) * Math.PI / 180 + Math.PI / 2, y0 = O ? O.ry : _wfFloor(_gw.px, _gw.py);
+  for (const t of OW_APART.turns) {
+    const X = F.x + Math.cos(way + t) * OW_APART.to, Z = F.y * .8 + Math.sin(way + t) * OW_APART.to;
+    if (O) { const L = _flLocal(_fl.g, X, Z, {}), r = _flRect(O.R.floor[O.part], L.x, L.z, -.1, null, O.ry); if (!r || r[5] && (r[5].gate || r[5].rim) || Math.abs(_flAt(r, L.x, L.z) - y0) > .2) continue; }
+    else if (!_gwFree(X, Z / .8) || Math.abs(_wfFloor(X, Z / .8) - y0) > .25 || !_gwLos({ x: _gw.px, y: _gw.py }, { x: X, y: Z / .8 })) continue;
+    _gw.clickRun = false; _gw.path = [{ x: X, y: Z / .8 }]; _gwEnsureLoop(); return;
+  }
+}
+
 /* ---------- its beat ---------- */
 /** (the garden's page) What changed is said twice more once it has settled, as it stands then: a row that got lost was found by the sum only, half a minute later. */
 function _owRepeat(now) {
@@ -237,7 +260,7 @@ function _owTick() {
     if (now - _ow.ckAt > (_ow.S.length < 6 ? 900 : 20000)) { _ow.ckAt = now; _ow.ckN = (_ow.ckN + 1) % 1e9; _ow.ckT = Date.now(); _glvSend('co', { ops: [{ o: 'ck', n: _ow.ckN }] }); }   // clock-ok: measuring the two clocks
     const d = _ow.aim - _ow.skew; if (d) _ow.skew += Math.max(-8, Math.min(8, d));
   }
-  if (role) _owHere(now); else _ow.px = null; if (role === 'host') { _owSkySay(false); _owRepeat(now); } else if (_ow.rep) _ow.rep.clear();
+  if (role) { _owHere(now); _owApart(); } else _ow.px = null; if (role === 'host') { _owSkySay(false); _owRepeat(now); } else if (_ow.rep) _ow.rep.clear();
   if ((_ow.sweep = (_ow.sweep || 0) + 1) % 80 === 0) for (const M of [_ow.own, _ow.v]) for (const [k, r] of M) if (!_owLive(r)) { M.delete(k); if (M === _owMap()) _owTellOn(k, null, false); }
 }
 {
