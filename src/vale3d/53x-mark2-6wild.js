@@ -34,7 +34,7 @@
   const ivy = MK.climber;
   const KX = -3.6, KZ = -1.7, KH = 2.45, WT = .62, F2 = 5.4;   // the keep: its middle, half its width, how thick, how high the lookout
   const keepStairs = [[KX - KH + WT + .42, KZ + 1.5, 0, KX - KH + WT + .42, KZ - 1.4, 2.76], [KX - 1.0, KZ - KH + WT + .42, 2.76, KX + 1.25, KZ - KH + WT + .42, F2]];
-  const FOOT = [KX - KH + WT + .62, KZ + 1.29, .62, .54, .15];   // the broad bottom step before it: its middle, half its size, how high
+  const FOOT = [KX - KH + WT + .59, KZ + 1.29, .65, .54, .15];   // the broad bottom step before it: its middle, half its size, how high
   /** The wall round the yard, closed from the keep to the gate on either side: [x, z, length, runs along z, how high its walk line, slits]. What is drawn and what stops you both come from here. */
   const WY = .55, PX = .2, PW = 1.15, PH = 2.05, curtain = [[2.52, -4.0, 8.0, 0, 2.9, [-.27, 2.53], PX - 2.52] /* (each runs into the next: no slit at the corners) */, [6.4, -.15, 8.25, 1, 2.6, [-2.2, 1.4]], [5.4, 3.72, 2.55, 0, 2.7, [.2]], [-3.79, 3.8, 4.78, 0, 2.7, [-1.2, .9]], [-5.92, 2.36, 3.39, 1, 2.75, [.3]]];
   /** Its broken top: teeth 1.3 apart, some of them lost, some low; whole enough to be a wall everywhere. */
