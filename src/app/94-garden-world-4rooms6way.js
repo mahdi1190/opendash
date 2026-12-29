@@ -1,8 +1,10 @@
 /* ============================================================
    THE FLOOR OF A ROOM: where feet may stand, and the way from here to there round what stands on it. The same for every room there is.
      _grmHold(x, y)          the nearest place to it that is floor: not the wall, not the water, not a table. Folk are not looked at (they walk about).
+     _grmStep(x0, y0, x, y)  one step on foot: along what is in the way, never round it in one leap
      _grmFree(x, y)          is it floor as it is?
      _grmWayTo(M, x, y)      the corners of the way there from where M stands: [{x, y}...], the last as near to it as feet can get; at least one.
+     gardenRoomWay(x0, y0, x1, y1)   the same for the folk who live there
      gardenRoomWayOn(M)      (each step) at a corner: on to the next one, and that is told, so a friend sees you go round it too
    What stands on the floor is _grmBlocksOf(): [x, y, rx, ry] an oval (a rock, a mound), or [x, y, rx, ry, 1] a box (furniture has corners).
    ============================================================ */
@@ -35,6 +37,11 @@ function _grmHold(x, y) {
   if (!_grmFree(cx, cy)) { const c = _grmNavNear(_grmNav(), x, y, 0); if (c) return { x: c.x, y: c.y }; }
   return { x: cx, y: cy };
 }
+/** One step from (x0, y0) to (x, y): there if it is floor, else along what is in the way, else not at all. Never a leap round it (_grmClamp alone puts you out by whichever side is free, which may be the far one). */
+function _grmStep(x0, y0, x, y) {
+  const far = Math.hypot(x - x0, y - y0) * 1.5 + .4, ok = (q) => Math.hypot(q.x - x0, q.y - y0) <= far, q = _grmClamp(x, y); if (ok(q) || !_grmFree(x0, y0)) return q;
+  const a = _grmClamp(x, y0); if (Math.abs(x - x0) > .01 && ok(a)) return a; const b = _grmClamp(x0, y); if (Math.abs(y - y0) > .01 && ok(b)) return b; return { x: x0, y: y0 };
+}
 /** The floor in squares: part: 0 not floor, else which piece of floor it belongs to (a piece shut in by furniture is another piece). Kept while nothing moves. */
 function _grmNav() {
   const R = _grm.R, B = _grmBlocksOf(), F = _grmFloorOf(), w = _grwa.w, had = _grmNavNow; if (had && had.R === R && (had.B === B || !B.length) && had.n === B.length && had.w === w && had.x1 === F.x1 && had.y1 === F.y1) return had;
@@ -60,3 +67,5 @@ function gardenRoomWayOn(M) {
   const W = M.way; if (!W) return; if (!W.length || !W.at || Math.hypot(M.x - W.at.x, M.y - W.at.y) > 3) { M.way = null; return; }   // (stopped, or led somewhere else in the meantime)
   const p = W.shift(); W.at = p; M.tx = p.x; M.ty = p.y; _grmSend(p.x, p.y);
 }
+/** The same way for somebody else in this room (its folk, 67b-city-4folk.js), from one place of its pixels to another. */
+function gardenRoomWay(x0, y0, x1, y1) { return _grm.on && _grm.R ? _grmWayTo({ x: x0, y: y0 }, x1, y1) : [{ x: x1, y: y1 }]; }

@@ -316,14 +316,14 @@ function _grmFrame(ts) {
   else if (vx || vy) {
     const n = Math.hypot(vx, vy); vx /= n; vy /= n; M.tx = M.ty = null; M.go = null;
     const speed = K.has('shift') || gardenCrouched() ? GRB.sneak : GRM.speed;
-    const p = _grmClamp(M.x + vx * speed * dt, M.y + vy * speed * dt * 0.8); M.x = p.x; M.y = p.y; M.moving = true; M.keyed = true;
+    const p = _grmStep(M.x, M.y, M.x + vx * speed * dt, M.y + vy * speed * dt * 0.8); M.x = p.x; M.y = p.y; M.moving = true; M.keyed = true;
     if (vx) M.face = vx > 0 ? 1 : -1; M.dir = Math.abs(vx) >= Math.abs(vy) ? 'e' : vy > 0 ? 's' : 'n';
     if (ts - _grm.sentAt > 420) { _grm.sentAt = ts; _grmSend(M.x + vx * 70, M.y + vy * 50); }
   } else {
     if (M.keyed) { M.keyed = false; M.moving = false; _grmSend(M.x, M.y); }
     const x0 = M.x, y0 = M.y;
     _eeMove(M, dt, M.net || K.has('shift') || gardenCrouched() ? GRB.sneak : GRM.speed);
-    if (M.tx != null) { const c = _grmClamp(M.x, M.y); M.x = c.x; M.y = c.y; if (Math.hypot(M.x - x0, M.y - y0) < 0.1) { M.stuck = (M.stuck || 0) + dt; if (M.stuck > 0.5) { M.tx = M.ty = null; M.stuck = 0; } } else M.stuck = 0; }   // (round the water; stopped dead, you stop)
+    if (M.tx != null) { const c = _grmStep(x0, y0, M.x, M.y); M.x = c.x; M.y = c.y; if (Math.hypot(M.x - x0, M.y - y0) < 0.1) { M.stuck = (M.stuck || 0) + dt; if (M.stuck > 0.5) { M.tx = M.ty = null; M.stuck = 0; } } else M.stuck = 0; }   // (round the water; stopped dead, you stop)
     if (M.tx == null && M.way) gardenRoomWayOn(M);
     if (M.tx == null && M.go) { const go = M.go; M.go = null; go(); if (!_grm.on) return; }
   }
