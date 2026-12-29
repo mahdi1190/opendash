@@ -10,6 +10,30 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.9.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: the map has changed.
+
+### Fixed
+- **The two shops by the boat steps** stand free of the ground, with their whole front on the street.
+- **Doors on the slopes**: no doorstep in the upper town is under the grass any more.
+- **The lake** keeps inside its banks, and the drowned lane looks drowned: three broken, mossy ruins and one lantern above the water.
+- **Paths that led to nothing**, the cart landing, the steps by the weirs and a few stray boulders are put right.
+- **Going in at a door**: the room is laid a piece at a time, with its people already in it.
+- **Villagers** come out within seconds of the garden opening, not minutes.
+
+## [4.8.2] - 2026-12-29
+
+Play this with a friend only when both of you have it: rooms are arranged differently.
+
+### Fixed
+- **Going down a stair**: the room below is made ready as you come near. No empty picture, and the dark lasts about a second.
+- **Furniture stands right** in about 70 homes and shops: no piano with its back to the room, nothing in front of a stair door.
+- **Fewer short stops**: villagers, the ferry and carts, new ground and saving no longer hold the picture up.
+- **An animal in your way no longer stops you**: you go round it.
+- **Running along a row of houses**, a doorway seldom stops you any more.
+- **The castle ruin** no longer flickers at a corner, and its keep's stair meets the wall.
+
 ## [4.8.1] - 2026-12-29
 
 ### Fixed
