@@ -34,7 +34,7 @@ function sync() {
   add(k => side(k, done, doing.parlour ? 'parlour' : doing.loft ? 'loft' : '', th), L - .5, mid); add(k => guest(k, done.guest, doing.guest, th), Rr + .42, mid);
   const mx = D.x - (D.w || .5) / 2 - .62, mz = D.z + .55; add(mailbox, mx, mz); { const k = new Kit('mflag'); k.box(.02, .2, .02, '#8a2a22', { lite: 1 }); k.box(.02, .08, .11, '#d8402e', { y: .13, z: .05, lite: 1 }); HO.up = V.mesh(k); HO.up.position.set(mx + .14, .76, mz - .06); g.add(HO.up); }
   const px = D.x + (D.w || .5) / 2 + .62, pz = D.z + .3; add(k => { k.tube([[0, -.05, 0], [.01, 1, 0], [0, 2.05, 0]], [.036, .03, .024], '#6a4a30', { seg: 7 }); k.ball(.045, '#d8b45a', { y: 2.08 }); }, px, pz); HO.flag = banner(v.bn || HOUSE_BANNER0); HO.flag.position.set(px, 1.52, pz); g.add(HO.flag);
-  g.position.copy(n.position); g.rotation.y = n.rotation.y; S.things.add(g); const w = (x, z) => { const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y); return { x: n.position.x + x * c + z * s, y: (n.position.z - x * s + z * c) / ZS }; };
+  g.position.copy(n.position); g.rotation.y = n.rotation.y; g.userData.solid = 'home'; S.things.add(g); const w = (x, z) => { const c = Math.cos(g.rotation.y), s = Math.sin(g.rotation.y); return { x: n.position.x + x * c + z * s, y: (n.position.z - x * s + z * c) / ZS }; };
   HO.spots = { mail: w(mx, mz), flag: w(px, pz), build: doing.parlour || doing.loft ? w(L - .5, mid + 1.3) : doing.guest ? w(Rr + .42, mid + 1.3) : null, up: typeof _hsPostUnread === 'function' && !gpVisiting() && _hsPostUnread() > 0 };
 }
 V.homeSpots = () => HO.spots || null;

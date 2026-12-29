@@ -59,20 +59,26 @@ function _gllPipe(path, body) {
     _gllPump();
   });
 }
+/** Which of what waits goes in one letter: the words one after another as they were said, up to twelve. A whole garden goes alone (it is big). */
+const _GLL_LETTER = 12, _gllWord = (it) => /\/(?:send|host)$/.test(it.path) && it.body.k !== 'snap';
+function _gllStale(it) { return it.path === '/api/garden-live/send' && it.body.f && (_gll.role !== 'visit' || it.body.f !== _glv.fid || it.body.gen != null && it.body.gen !== _glv.gen || it.body.boot != null && it.body.boot !== _glv.boot); }
+/* One word a letter took a round trip each, and an answer is only read between two pictures: on a page with much to draw the eleventh word waited more than a second, whatever it was. */
 function _gllPump() {
   if (_gllQ.busy) return;
-  const it = _gllQ.list.shift(); if (!it) return;
-  if (it.path === '/api/garden-live/send' && it.body.f && (_gll.role !== 'visit' || it.body.f !== _glv.fid || it.body.gen != null && it.body.gen !== _glv.gen || it.body.boot != null && it.body.boot !== _glv.boot)) { for (const resolve of it.waiters) resolve(null); _gllPump(); return; }
+  const its = []; while (_gllQ.list.length && its.length < _GLL_LETTER) { const q = _gllQ.list[0]; if (_gllStale(q)) { _gllQ.list.shift(); for (const resolve of q.waiters) resolve(null); continue; } if (its.length && !(_gllWord(q) && _gllWord(its[0]))) break; its.push(_gllQ.list.shift()); }
+  if (!its.length) return;
   _gllQ.busy = true;
   let done = false, t = 0, timedOut = false;
   const controller = new AbortController();
-  // no answer (a busy moment, a hitch): said again, in its place in the order. It has a number of its own (mid), so the server does it once.
-  const again = () => { if (done || it.body.k === 'go' || (it.tries = (it.tries || 0) + 1) > 3) return false; done = true; clearTimeout(t); _gllQ.busy = false; _gllQ.again = (_gllQ.again || 0) + 1; _gllQ.list.unshift(it); setTimeout(_gllPump, 200 * it.tries); return true; };
-  if (!it.body.mid && /\/(?:send|host)$/.test(it.path)) it.body = Object.assign({}, it.body, { mid: _gllNewId().slice(0, 24) });
-  const next = (v) => { if (done) return; done = true; clearTimeout(t); _gllQ.busy = false; if (v == null) _gllQ.failed++; for (const resolve of it.waiters) resolve(v); _gllPump(); };
+  const answer = (it, v) => { if (v == null) _gllQ.failed++; for (const resolve of it.waiters) resolve(v); };
+  // no answer (a busy moment, a hitch): said again, in their place in the order. Each has a number of its own (mid), so the server does it once.
+  const again = () => { if (done) return; done = true; clearTimeout(t); _gllQ.busy = false; const back = []; for (const it of its) { if (it.body.k === 'go' || (it.tries = (it.tries || 0) + 1) > 3) answer(it, null); else back.push(it); } if (back.length) { _gllQ.again = (_gllQ.again || 0) + 1; _gllQ.list.unshift(...back); setTimeout(_gllPump, 200 * back[0].tries); } else _gllPump(); };
+  for (const it of its) if (!it.body.mid && /\/(?:send|host)$/.test(it.path)) it.body = Object.assign({}, it.body, { mid: _gllNewId().slice(0, 24) });
+  const next = (r) => { if (done) return; done = true; clearTimeout(t); _gllQ.busy = false; its.forEach((it, i) => { const v = r && r[i]; answer(it, !v || v.ok === false || v.accepted === false ? null : v); }); _gllPump(); };
   // Abort the local request before advancing; the server also keeps a host's complete updates in one ordered lane.
   t = setTimeout(() => { timedOut = true; controller.abort(); }, 6000);
-  _gllApi(it.path, it.body, { signal: controller.signal }).then((v) => next(timedOut || v && v.accepted === false ? null : v), (e) => { if ((timedOut || !(e && e.status)) && again()) return; next(null); });
+  const one = its.length === 1; if (!one) _gllQ.letters = (_gllQ.letters || 0) + 1;
+  _gllApi(one ? its[0].path : '/api/garden-live/say', one ? its[0].body : { l: its.map(it => Object.assign({ h: it.path.endsWith('/host') ? 1 : 0 }, it.body)) }, { signal: controller.signal }).then((v) => next(timedOut ? null : one ? [v] : v && v.r), (e) => { if (timedOut || !(e && e.status)) again(); else next(null); });
 }
 function _gllSvgEl(tag, cls) { const e = gardenSceneElement(tag); if (cls) e.setAttribute('class', cls); return e; }
 function _gllToday() { return typeof _gdToday === 'function' ? _gdToday() : new Date().toISOString().slice(0, 10); }  // clock-ok: fallback
@@ -218,6 +224,7 @@ function _gllGoPace(A, ev) {
 }
 /** A step told as it goes, with its time and pace: followed as close as the line allows (94-garden-live-1track.js). False: walk there as before. */
 function _gllGoTrack(A, ev) {
+  if (A.bk) A.bk.went = [ev.x, ev.y, A.bk.at];   // (on their bicycle, as this page has it: kept for when it turns out they have got off)
   if (A.rd && typeof gardenRideOf === 'function' && gardenRideOf(A)) return true;   // (in their seat, or on the way down from it: that says where they are)
   if (A.sea || A.top || A.leap6 || A.hop6 || A.link6 || A.ride6 || A.rd || A.flo || A.sit || A.fish || A.unplaced || ev.r || typeof trkHear !== 'function' || typeof document !== 'undefined' && document.hidden || !Number.isFinite(A.x)) return false;
   if (!trkHear(A, 'w', ev, ev.x, ev.y, A.x, A.y)) return false; _gllWalkVia(A, null, ev.x, ev.y); if (A.goLater) { A.trk.on = false; return true; } A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.goAt = Date.now(); return true;   // clock-ok: how fast the places come
@@ -355,16 +362,16 @@ const _GLL_PARCEL_SVG = '<ellipse cx="0" cy="1" rx="11" ry="3" fill="#000000" fi
 /** Someone in the world: a sprite like anything else that moves, sorted with everything else. The host's page and a visitor's use the same one. */
 function _gllSprite(A, onClick) {
   return A.spr = gardenWorldAdd({   // (A.spr: the native world draws them over what they stand behind, 94-garden-native-world.js placeFriends)
-    id: 'gl-' + A.w, svg: '', x: A.x, y: A.y, hit: 0.75, hitUp: 30, cursor: 'hand', label: A.n,
+    id: 'gl-' + A.w, keep: true, svg: '', x: A.x, y: A.y, hit: 0.75, hitUp: 30, cursor: 'hand', label: A.n,
     update(dt, sp) {
       if (sp.dressed !== sp.node) { sp.dressed = sp.node; _gllDress(A, sp.node); }
-      _gllStep(A, dt);
+      if (!gardenRests(A)) try { _gllStep(A, dt); } catch (e) { gardenFriendAfresh(A, gardenStumbles(A, e, 'friend')); }
       sp.x = A.x; sp.y = A.y; sp.lift = A.hLift || 0;
       // up on a floor (94-garden-zz-7act-3height.js) at its floor's depth; else sat on a bench: drawn on it (94-garden-zz-7act-1core.js); any held move at its exact row,
       // not the row of a third of a cell it was last sorted in: a friend hiding behind a trunk was sorted in front of it, as the last step of their walk had left it
       sp.z = A.hZ != null ? A.hZ : A.seatZ != null && !A.moving ? Math.max(A.y, A.seatZ) : A.actHold && !A.moving ? A.y : null;
       if (typeof gardenHeightRail === 'function') gardenHeightRail(A, sp.node);   // (its floor's rail in front of its legs)
-      _gllPetStep(A, dt, _gw.svg);
+      if (!gardenRests(sp.petKey || (sp.petKey = {}))) try { _gllPetStep(A, dt, _gw.svg); } catch (e) { gardenStumbles(sp.petKey, e, 'friend pet'); try { _gllPetDrop(A); } catch (x) { A.pp = null; } }
       if (typeof _gllFxStep === 'function') _gllFxStep(A, dt);
       if (typeof gartActFriendTick === 'function') gartActFriendTick(A);   // (2.74.2) the coin's glow, the splash: where theirs is
     },
@@ -474,6 +481,7 @@ function gardenLiveStreamBack() {
     // (coop2) the host says at once that they are home: a friend's knock meanwhile was told "away", and they waited a minute or more. And whoever
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
+    coSet('ag.0', Date.now() % 1e6, { ttl: 5 });   /* clock-ok: only unique. (what the visitors do and where they stand was said meanwhile too: each says it again) */
     _glhTellAgain();   // (the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
   }
 }

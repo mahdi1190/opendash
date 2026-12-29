@@ -90,7 +90,7 @@ function dress(a, v, word) { let hand = HOLDS[word] || '', hat = ''; const L = a
 
 /* ============================================================ SET PIECES */
 class Set3 {
-  constructor(s, fn) { this.svg = s.svg; this.s = s; this.root = new THREE.Group(); this.h = .8; fn(this, s); S.actors.add(this.root); }
+  constructor(s, fn) { this.svg = s.svg; this.s = s; this.root = new THREE.Group(); this.h = .8; fn(this, s); if (!this.wet && this.hang == null) this.root.userData.solid = 'days'; S.actors.add(this.root); }
   put(m, x, y, z, ry, sc) { m.position.set(x || 0, y || 0, z || 0); if (ry) m.rotation.y = ry; if (sc) m.scale.setScalar(sc); m.castShadow = m.receiveShadow = true; this.root.add(m); return m; }
   light(h, c, r) { this.lamp = V.lamp(this.s.x, this.s.y, h, c, r); }
   draw(svg) { this.svg = svg; if (this.redo) this.redo(svg); }
