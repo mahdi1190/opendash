@@ -38,9 +38,9 @@ function hits(c, h, base, i) {
   return sum;
 }
 const best = (most) => { let b = -1; for (let i = 0; i < NW; i++) if (WAYS[i][0] <= most && (b < 0 || COST[i] + HIT[i] < COST[b] + HIT[b])) b = i; return b; };
-/** Every frame, from V.aim: base is the pitch it would have by itself. (tight: a wall has the lens at your heel; up and over it, at once, and it stays there until you tilt it again: the wait after your own hand is for the start only) Leaves C.lift, C.lens and C.near1. */
-V.camPick = (c, h, dt, cut, base) => {
-  if (c.near1 == null) c.near1 = 1; const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine, most = own && base > .44 ? .3 : 9;
+/** Every frame, from V.aim: base is the pitch it would have by itself. not: nothing is picked now (you climb), what was picked glides away. (tight: a wall has the lens at your heel; up and over it, at once, and it stays there until you tilt it again: the wait after your own hand is for the start only) Leaves C.lift, C.lens and C.near1. */
+V.camPick = (c, h, dt, cut, base, not) => {
+  if (c.near1 == null) c.near1 = 1; const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = not || V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine, most = own && base > .44 ? .3 : 9;
   if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 6); vx += (clamp((c.x - lx) / dt, -7, 7) - vx) * q; vz += (clamp((c.z - lz) / dt, -7, 7) - vz) * q; lx = c.x; lz = c.z; }
   if (off) { if (now) { now = 0; w = 3; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = WAYS[i][0]; c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
   else {

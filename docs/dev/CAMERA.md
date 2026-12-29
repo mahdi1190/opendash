@@ -40,6 +40,8 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 ## Reach, for loaders
 - `V.span(k)`: a distance for scatter that thins by zoom. `V.inReach(dx, dz, r)`: within r, counting what lies behind the lens double. `V.turnedBy(was)`: has the view turned enough to refresh (keep the value it returns). `U.uAhead`: grass, snow and mist lie this far ahead of the player.
 ## High places
+- Looking down (`C.pitch` over about .43) and street height are two ways of the lens (`V.camClear` and `V.camArm`, 92-cam-open.js). At the switch each hands over what the lens still had to glide: `C.short` (how much closer, below 0: further off) and `OUT.gp` (how much higher). Dropping either is a jump of several units in one picture. On a wall you climb the switch comes every time; `wallRoom` (91-cam.js) knows before the lens goes down how much room there is behind you.
+- The view from almost straight above (the last of `WAYS`, 92-cam-pick.js) is only for when every other place is inside a house. Count how steep the lens looks as well as how much wall there is: less wall alone ends in a bird's-eye view.
 - `S.cam.climb`: how far you stand over the land around (units, renewed every .7 s). `S.cam.most`: how far the wheel may go: 42 on the flat, about 86 at 45 over the land. `S.cam.high` 0..1: on high ground the automatic pitch flattens to .2 as you draw back, so the horizon is in the picture.
 ## Cuts
 - `V.dawn(secs)`: the picture comes up out of the dark; call it with a cut that would otherwise be a jump. A story ends like that when people or the light change, and glides home when nothing does.
