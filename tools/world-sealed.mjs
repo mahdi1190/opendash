@@ -5,7 +5,7 @@
      a face is missing         one looks at the back of a face from outside: the top, a side, an end or a corner of the shell is not there
    node tools/world-sealed.mjs --world dir [--all]   (alone, with the seconds of each part) */
 import { fileURLToPath } from 'node:url'; import path from 'node:path';
-const S = .1, N = 3840, M = 3080, ZS = .8, JUMP = 1, HAND = .12, hyp = Math.hypot;
+const S = .1, N = 3840, M = 3080, ZS = .8, JUMP = 1, HAUL = 2.6 /* a swimmer pulls himself up a bank or a quay as high as this (94-garden-zz-7act-3height.js, _ghtBank6) */, HAND = .12, hyp = Math.hypot;
 
 /* (their panes are glass, which the drawn world leaves out: one is meant to see into them) */ const GLASS = /market-hall|palm-house|greenhouse|mark-station|conservatory|glass-cone|orangery/;
 /** What counts as built: walls, landmarks, houses, and of the map's rows what is as big as a shed. */
@@ -30,7 +30,7 @@ function holes(W, P, put, T, B) { const { H, O } = T, F = brim(H), seen = new Ui
   const fits = k => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (a * a + b * b <= 5 && H[k + b * N + a] > H[k] + .45) return false; return true; };
   for (let s = 3 * N; s < N * (M - 3); s++) { if (seen[s] || F[s] - H[s] <= JUMP) continue; const L = [s]; seen[s] = 1; let deep = 0, at = -1, room = 0; for (let q = 0; q < L.length; q++) { const k = L[q]; if (F[k] - H[k] > JUMP && fits(k)) { room++; if (F[k] - H[k] > deep) { deep = F[k] - H[k]; at = k; } } for (const d of [-1, 1, -N, N]) { const t = k + d; if (!seen[t] && F[t] - H[t] > JUMP) { seen[t] = 1; L.push(t); } } }
     if (at < 0 || room < 8 || room > 9000) continue; const x = (at % N + .5) * S, z = ((at / N | 0) + .5) * S, by = who(at, 12); if (!by.length) continue;
-if (leaves(W, H, F, x, z, H[at])) continue;
+if (W.water(x, z) > W.ground(x, z) + .3 && deep <= HAUL) continue; if (leaves(W, H, F, x, z, H[at])) continue;
     put({ what: W.water(x, z) > W.ground(x, z) + .05 ? 'water one falls into with no way out' : 'a hole one falls into and cannot jump out of', size: deep, x, z, long: +(room * S * S).toFixed(2), other: by[1] ? by[1].kind + ' ' + by[1].id : null }, by[0]); } }
 const SOLID = p => !p.soft && p.src !== 'over' && p.floor !== 1;
 
