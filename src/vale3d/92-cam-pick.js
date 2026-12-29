@@ -29,7 +29,12 @@ function lost(c, h, pitch, fov, mul, x, z, turn) {
   } let hid = 0; for (const [a, b] of BODY) { const dx = x + k * a - px, dy = h + b - py, dz = z - s * a - pz, l = Math.hypot(dx, dy, dz); for (const r of ROWS) if (V.camMeet(r.p, r.y0, r.y1, px, py, pz, dx / l, dy / l, dz / l, l - .55) >= 0) { hid += 1 / BODY.length; break; } }
   /* (a wall at the side of the picture is the city, and no reason to leave the view you know; only what hides you is) */ return hid < .3 ? bank : hid * .6 + sum / all * .6 + bank;
 }
-const cost = (c, h, base, i, x, z) => { const [l, f, m] = WAYS[i]; seen = 1; const p = Math.min(1.32, base + up(base, l)), v = lost(c, h, p, f, m, x, z); if (l < 0) DOWN[ahead] = seen; return v + (l < 0 ? .7 : l * 3) + (1 - m) * .5; };
+/** A roof or a chimney right before the glass: what share of the picture is things in the first part of the way to you, by their real shapes (84a-solid.js: the boxes above end at the eaves). A sixth of it is the city; more, and another way is better. */
+const front = (c, h, pitch, fov, mul, x, z) => {
+  if (pitch < .44 || !V.solid || !V.solid.ray || V.underground) return 0; const len = c.dist * T16 / Math.tan(fov * D2) * mul, s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), sp = Math.sin(pitch), ce = Math.cos(pitch), px = x + s * ce * len, py = h + .75 + sp * len, pz = z + k * ce * len, half = c.dist * T16 * mul, wide = half * S.camera.aspect; let n = 0;
+  for (const v of F9) for (const u of U9) { const a = v * half, dx = x + k * u * wide - s * sp * a - px, dy = h + .75 + ce * a - py, dz = z - s * u * wide - k * sp * a - pz, l = Math.hypot(dx, dy, dz); if (V.solid.ray(px, py, pz, dx / l, dy / l, dz / l, l * .62)) n++; } return n / (F9.length * U9.length);
+}, F9 = [-.75, -.3, .3];
+const cost = (c, h, base, i, x, z) => { const [l, f, m] = WAYS[i]; seen = 1; const p = Math.min(1.32, base + up(base, l)), v = lost(c, h, p, f, m, x, z) + Math.max(0, front(c, h, p, f, m, x, z) - .16) * 2.4; if (l < 0) DOWN[ahead] = seen; return v + (l < 0 ? .7 : l * 3) + (1 - m) * .5; };
 const lenOf = (c, f, m) => c.dist * T16 / Math.tan(f * D2) * m;
 /** How far the lens goes from here to way i: how long that glide takes, so that it is never quicker than PACE. */
 const rate = (c, base, i) => { const [l0, f, m] = WAYS[i], l = up(base, l0), a = lenOf(c, Math.max(32, c.lens || 32), c.near1), b = lenOf(c, f, m), d = Math.hypot(b - a, (l - c.lift) * Math.max(a, b)); return clamp((i ? PACE : HOME) * 2.718 / Math.max(.6, d), .9, 3.4); };

@@ -21,14 +21,16 @@ function vnHall(use, H) {
 /** Which hall a building of this use opens on. */
 const VENUE_USES = Object.freeze({ bowling: 'bowling', tavern: 'tavern', inn: 'tavern', shebeen: 'tavern', brewery: 'tavern', casino: 'tavern', cafe: 'cafe', tea: 'cafe', tearoom: 'cafe', 'night-cafe': 'cafe', dance: 'dance', theatre: 'theatre', cabaret: 'theatre', arcade: 'arcade', pavilion: 'dance', cinema: 'cinema', tailor: 'tailor', hatter: 'tailor', market: 'market', 'market-hall': 'market', auction: 'market', rink: 'rink', court: 'court', boules: 'boules', boathouse: 'regatta', regatta: 'regatta' });
 /** Landmarks and open places that are a venue: by their kind in the city's plan. [hall, the words, whole: from any side of it]. */
-const VENUE_MARKS = Object.freeze({ 'mark-theatre': ['theatre', 'Go in by the stage door'], 'mark-market-hall': ['market', 'Go in: a sale is on'], 'mark-cloth-hall': ['market', 'Go in: a sale is on'], 'mark-fountain': ['rink', () => (vnIcy() ? 'Skate on the frozen basin' : 'Roller-skate round the dry basin'), 1], 'mark-pavilion': ['arcade', 'Go in to the stalls'], 'mark-boathouse': ['regatta', 'Ask about the regatta'] });
-const VENUE_SPOTS = Object.freeze({ boules: ['boules', 'Play petanque'], football: ['court', 'Play football'], skate: ['rink', () => (vnIcy() ? 'Skate' : 'Roller-skate')], stage: ['theatre', 'Put on a scene'], slip: ['regatta', 'Enter the regatta'], moor: ['regatta', 'Enter the regatta'], 'market-row': ['market', 'Haggle at the stalls'] });
+const VENUE_MARKS = Object.freeze({ 'mark-theatre': ['theatre', 'Go in by the stage door'], 'mark-market-hall': ['market', 'Go in: a sale is on'], 'mark-cloth-hall': ['market', 'Go in: a sale is on'], 'mark-fountain': ['rink', () => (vnFrozen() ? 'Skate on the frozen basin' : 'Go skating at the Basin'), 1], 'mark-pavilion': ['arcade', 'Go in to the stalls'], 'mark-boathouse': ['regatta', 'Ask about the regatta'] });
+const VENUE_SPOTS = Object.freeze({ boules: ['boules', 'Play petanque'], football: ['court', 'Play football'], skate: ['rink', () => (vnFrozen() ? 'Skate' : 'Go skating')], stage: ['theatre', 'Put on a scene'], slip: ['regatta', 'Enter the regatta'], moor: ['regatta', 'Enter the regatta'], 'market-row': ['market', 'Haggle at the stalls'] });
 /** What an open place is for: its own `play` in the map, or its kind. */
 const _vnSpotRow = (s) => VENUE_SPOTS[s.play] || VENUE_SPOTS[s.kind] || null;
 /** The hall a use, a landmark's kind ('mark-theatre') or an open place's kind ('spot-tables') leads to. lot: the building, whose own name the hall then takes. */
 function gardenVenueFor(use, lot) { const s = String(use || ''), k = VENUE_USES[s] || (VENUE_MARKS[s] || VENUE_SPOTS[s.replace(/^spot-/, '')] || [])[0], H = VENUE_HALLS[k || '']; if (!H) return null; return { use: H.use, id: H.id, name: lot && lot.name || H.name, games: H.units.map(u => u.g), room: H.room, enter: () => gardenRoomGo(H.room, true) }; }
 /** Is it the season of ice? */
 function vnIcy() { try { return gardenSeasonNow() === 'winter'; } catch (e) { try { return /-(12|01|02)-/.test(_gdToday()); } catch (q) { return false; } } }
+/** Does ice really lie out of doors now? (winter without frost has open water) */
+function vnFrozen() { try { return gardenIceLies(gardenHere()); } catch (e) { return false; } }
 const vnHallOf = (R) => (R && R.venue ? VENUE_HALLS[R.venue] : null);
 { /* eslint-disable no-func-assign */ const f = gardenRoomRowExtra; gardenRoomRowExtra = function (id) { const m = /^venue-([a-z]+)$/.exec(String(id || '')); return m && VENUE_HALLS[m[1]] ? VENUE_HALLS[m[1]].room : f(id); }; /* eslint-enable no-func-assign */ }
 
