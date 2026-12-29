@@ -15,12 +15,13 @@ import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { asciiJs } from '../../lib/ascii-js.mjs';
+import { gardenModels } from '../../lib/garden-models.mjs';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const THREE_JS = join(ROOT, 'vendor', 'three', 'three-0.188.0.min.js'), DIR = join(ROOT, 'src', 'vale3d');
 const OPENING = /^85/, SHARED = /^(00|05|20|30|50|85|90)-|^85/;   // the openings' own files; and the garden's few they build on
 const ONCE = '00-a-three.js';   // what three.js itself learns: once for the page, outside the garden's function (inside, three.js would keep the first garden alive)
-const HELPER = /^(00-a-three|00-core|09-work|10-land|10b-water|12-street|20-kit|30-nature|31-flora|32-cliff|32-rock)\.js$/;
+const HELPER = /^(00-a-three|00-core|09-work|10-land|10b-water|12-street|20-kit|20b-models|30-nature|31-flora|32-cliff|32-rock)\.js$/;
 const CUTTER = /^(00|05|09|1|20|21|22|3|50|51|52|53|54)/;   // (whatever a landmark or a street thing is made with, and nothing that needs the game)
 const DROPPED = new Set(['79-fade.js']);   // files older versions had. An updater before 4.2.6 left them lying here, and one of them stops the whole garden; since then lib/updater.mjs takes them away (PRUNE_DIRS)
 const kept = {};
@@ -28,12 +29,13 @@ const kept = {};
 async function script(name, wants, wrap) {
   const files = [THREE_JS, ...(await readdir(DIR)).filter(f => /^[\w.-]+\.js$/.test(f) && !DROPPED.has(f) && wants(f)).sort().map(f => join(DIR, f))];
   const key = (await Promise.all(files.map(async f => { const s = await stat(f); return s.size + ':' + s.mtimeMs; }))).join('|');
-  if (kept[name] && kept[name].key === key) return kept[name];
+  const models = name === 'openings' ? { key: '', line: '' } : await gardenModels(ROOT), whole = key + '|' + models.key;   // (the shapes made in Blender: assets/garden/models)
+  if (kept[name] && kept[name].key === whole) return kept[name];
   const [three, ...parts] = await Promise.all(files.map(f => readFile(f, 'utf8')));
   const at = files.slice(1).findIndex(f => f.endsWith(ONCE)), once = at < 0 ? '' : parts.splice(at, 1)[0];
-  const body = asciiJs(wrap(three, parts.join('\n'), once));
+  const body = asciiJs(wrap(three, models.line + '\n' + parts.join('\n'), once));
   const hash = createHash('sha256').update(body).digest('hex').slice(0, 24);
-  return (kept[name] = { key, body: name === 'garden' ? `${body}window.Vale3DTag='${hash}';\n` : body, tag: `"${hash}"` });   // (the tag: pictures made with this code are kept under it, src/vale3d/57f-found-4build.js)
+  return (kept[name] = { key: whole, body: name === 'garden' ? `${body}window.Vale3DTag='${hash}';\n` : body, tag: `"${hash}"` });   // (the tag: pictures made with this code are kept under it, src/vale3d/57f-found-4build.js)
 }
 export const garden3dScript = () => script('garden', f => !OPENING.test(f), (three, src, once) => `${three}\n;(function(){'use strict';\n${once}\n})();window.Vale3DBoot=function(){'use strict';\n${src}\nreturn V;};\n`);
 export const openings3dScript = () => script('openings', f => SHARED.test(f), (three, src, once) => `window.Opening3DBoot=function(){var THREE,was=window.Vale3D;\n${three}\n;return (function(){'use strict';\n${once}\n${src}\nwindow.Vale3D=was;return V;})();};\n`);
