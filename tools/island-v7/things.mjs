@@ -19,7 +19,7 @@ export const NAMED = [
   // the lakeside
   ['lake-hall', 'lake-hall', 178, 214.4, S, { r: 3.4, wetMost: .8 }], ['lake-board', 'lake-board', 173.4, 215, S], ['ld-bench-b', 'ld-seat', 167.4, 215, 'water'], ['ld-lamp-a', 'ld-lamp', 167.4, 219.4, 'way'], ['bandstand', 'bandstand', 177.4, 222, 'way', { r: 5, name: 'Clem’s Bandstand' }], ['ld-wish', 'ld-wish', 175, 222.4, 'way', { r: 1.2 }],
   // Wren's garden, yours
-  ['wrens-cottage', 'cottage-tall', 152, 223.6, S, { name: 'Wren’s Cottage' }], ['potting-shed', 'potting-shed-big', 159.4, 224.2, 'way', { name: 'The Potting Shed' }], ['sundial', 'sundial', 156.4, 220.6, S], ['ld-sunk', 'ld-sunk', 178.4, 219.3, S, { name: 'The Sunken Pool' }], ['old-post-house', 'old-post-house', 188.6, 221, 'way', { name: 'The Old Post House' }], ['lane-gate', 'lane-gate', 186, 215, S, { r: 0, fixed: 1 }], ['reed-bank', 'reed-bank', 161, 212.6, S, { r: 4 }],
+  ['wrens-cottage', 'cottage-tall', 152, 223.6, S, { name: 'Wren’s Cottage' }], ['potting-shed', 'potting-shed-big', 159.4, 224.2, 'way', { name: 'The Potting Shed' }], ['sundial', 'sundial', 156.03, 220.41, S], ['ld-sunk', 'ld-sunk', 178.4, 219.3, S, { name: 'The Sunken Pool' }], ['old-post-house', 'old-post-house', 188.6, 221, 'way', { name: 'The Old Post House' }], ['lane-gate', 'lane-gate', 186, 215, S, { r: 0, fixed: 1 }], ['reed-bank', 'reed-bank', 161, 212.6, S, { r: 4 }],
   ['lane-lamp-19', 'lamp-19', 180.6, 199.6, S, { r: 0, fixed: 1, name: 'Lamp 19' }], ['low-row-1', 'low-row', 178, 208.4, 285, { r: 3, name: 'Low Row' }], ['low-row-2', 'low-row', 175, 204, 290, { r: 1 }], ['low-row-3', 'low-row', 174.4, 198.4, 265, { r: 1 }], ['hatch', 'hatch', 192.2, 181.6, S, { r: 0, fixed: 1, name: 'The Hatch' }], ['ld-falls', 'ld-falls', 193.5, 170.4, S, { r: 0, fixed: 1 }], ['no-need-sign', 'no-need-sign', 190.4, 218, 'way', { name: 'No Need' }], ['ld-bridge', 'ld-bridge', 187, 183, 'water', { r: 6 }], ['stone-seat', 'stone-seat', 155, 201.6, [179, 200], { name: 'Wren’s seat in the lake', noWay: 1 }],
   ['salt-hut', 'salt-hut', 138, 353, 'way', { r: 6, name: 'Two Coats' }],
   // Whispering woodland
@@ -49,6 +49,8 @@ coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
   ['dry-wall', [[191.4, 218.6], [191.6, 223.6], [186, 225.6]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
+  // the cottage's plot by the north gate: fenced on three sides, the lane before the door is its front
+  ['fence', [[144.2, 224], [144.2, 218.85], [161.5, 218.85], [161.5, 225]], { wayGap: .25 }],
   ['hedge', [[129.6, 212], [134.4, 212], [138, 215.6], [138.4, 222.4]], {}], ['fence', [[123, 211], [123, 221.6]], {}],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
   ['dry-wall', [[82, 269], [90, 268.6]], {}], ['fence', [[60.6, 231.6], [60.4, 237], [68.6, 237.4]], {}],
