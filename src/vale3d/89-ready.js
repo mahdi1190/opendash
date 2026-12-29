@@ -127,7 +127,7 @@ function guard() {
     catch (e) { if (e !== LATE) throw e; let there = false; if (sc !== null && wide(m, g, q, cam)) try { draw(cam, sc, g, STONE, m, part); there = true; } catch (e2) { if (e2 !== LATE) throw e2; } if (sc !== null && m._inPic === true) { gap = true; left++; } else if (!there) left++; } finally { strict = false; }
   };
 }
-V.noStop = (v) => { on = !!(v && V.seen && r && S.r === r && !(V.photo && V.photo.taking)); if (v) { drew = left = 0; gap = false; } };
+V.noStop = (v) => { on = !!(v && r && S.r === r && !(V.photo && V.photo.taking)); if (v) { drew = left = 0; gap = false; } };
 V.tooLate = () => { if (!on || !left || !gap && left * 5 < drew) { stood = 0; return false; } const t = performance.now(); if (!stood) stood = t; return t - stood < 4000; };
 V.leftOut = () => left;
 /** Ask for the programs of what hangs under o, and wait until the card has them and they are known. */
