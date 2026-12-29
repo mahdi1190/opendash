@@ -21,8 +21,8 @@ const free = (b, l) => { for (let q = l + 4; q <= l + 13 && q < 32; q++) if (b >
 for (let k = 0; k < tall.length; k++) if (tall[k] & 0x3fffc) any[k] = 1;
 for (let k = 0; k < tall.length; k++) if (tall[k] && !free(tall[k], 0)) drawn[k] = 1;
 for (let k = HN + 1; k < tall.length - HN - 1; k++) if (!drawn[k] && [1, -1, HN, -HN].some(d => drawn[k + d])) { was[k] |= 1; Q.push([k, 0]); }
-/* (whoever keeps to the ground goes round a boat, a table or a plinth: higher than a step it is open only where feet are given a floor) */
-const floor = (k, m) => { if (m <= 4) return true; const x = G.x(k % HN), z = G.x(k / HN | 0) * ZS, d = W.deck(x, z); return d === d && d - W.ground(x, z) > m / 10 - .4; };
+/* (whoever keeps to the ground goes round a boat, a table or a plinth: higher than a step it is open only where feet are given a floor, and no more than a shoe's height under what is drawn) */
+const floor = (k, m) => { if (m <= 3) return true; const x = G.x(k % HN), z = G.x(k / HN | 0) * ZS, d = W.deck(x, z); return d === d && d - W.ground(x, z) > m / 10 - .22; };
 while (Q.length) { const [k, l] = Q.pop(); for (const d of [1, -1, HN, -HN]) { const q = k + d, b = tall[q]; if (q < HN || q >= tall.length - HN || !b) continue; for (let m = Math.max(1, l - 3); m <= Math.min(30, l + 3); m++) if ((b >>> m & 1) && !(b >>> (m + 1) & 1) && !(was[q] >>> m & 1) && free(b, m)) { was[q] |= 2 ** m; if (floor(q, m)) drawn[q] = 0; Q.push([q, m]); } } }
 const bits = A => { const b = Buffer.alloc(A.length >> 3); let c = 0; for (let k = 0; k < A.length; k++) if (A[k]) { b[k >> 3] |= 1 << (k & 7); c++; } return [deflateRawSync(b, { level: 9 }).toString('base64'), c]; }, [d, a] = bits(drawn), [h, b] = bits(house), [e, c] = bits(any);
 writeFileSync(join(ROOT, 'tools/island-v7/town-drawn.json'), JSON.stringify({ n: HN, l0: L0, size: LS, drawn: d, house: h, any: e }) + '\n'); console.log(`${n} pieces: ${a} squares drawn, ${b} inside houses, ${c} with anything on them, ${((d.length + h.length + e.length) / 1024).toFixed(0)} KB`);

@@ -580,9 +580,9 @@
    "id": "pl7-35",
    "kind": "magic-lantern",
    "art": "magic-lantern",
-   "x": 330.95,
-   "y": 100.25,
-   "turn": 355,
+   "x": 328.36,
+   "y": 99.42,
+   "turn": 100,
    "foot": [
     -0.35,
     0.35,
