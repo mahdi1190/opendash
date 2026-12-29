@@ -90,6 +90,7 @@ function _p1muRooms() {
     host.extra = { w: W.id, ids: Object.freeze(gardenMuseumIds(W.id).slice()), present: W.id === 't' ? 'dc-fallen-capital' : '' };
   }
   for (let i = 1; i < out.length; i++) { const r = out[i], p = out[i - 1]; r.prev = p.wing === r.wing ? p.id : 'mu-hall'; if (p.wing === r.wing) p.next = r.id; }
+  if (typeof MUR_ROW !== 'undefined') for (const r of out) if (MUR_ROW[r.id] && MUR_ROW[r.id].solo) r.keeper = '';   // (somebody of the room's own is there instead: 94-garden-p1pockets-4rooms.js)
   _p1mu.rooms = out; _p1mu.roomsKey = key; _p1mu.rows.clear(); _p1mu.lays.clear();
   return _p1mu.rooms;
 }
@@ -134,7 +135,7 @@ function _p1muSayIn(R) {
     return n ? `The entrance hall. ${n} thing${n === 1 ? '' : 's'} on show, and room for many more. The wings open off the hall.` : 'The entrance hall, swept and waiting. Every wing opens with its first piece: bring something in.';
   }
   const W = gardenMuseumWing(G.wing), lay = p1muLayout(R), all = lay.slots.length, have = lay.slots.filter(s => here.rows.has(s.key)).length;
-  const lead = { tank: 'Water hums in the long tank.', glass: 'Warm air, and the smell of leaves.', terr: 'It is quiet in here, and smells of moss.', moth: 'It is dim in here. Something flutters on the sheet.', stone: 'Old bones and cool stone.', frame: 'Glass doors, brass labels, everything in its place.', shell: 'It smells of the sea, very faintly.', shore: 'Salt-white wood and stones worn smooth.' }[G.kind] || '';
+  const lead = (typeof MUR_ROW !== 'undefined' && _mur3d() && (MUR_ROW[G.id] || {}).lead) || { tank: 'Water hums in the long tank.', glass: 'Warm air, and the smell of leaves.', terr: 'It is quiet in here, and smells of moss.', moth: 'It is dim in here. Something flutters on the sheet.', stone: 'Old bones and cool stone.', frame: 'Glass doors, brass labels, everything in its place.', shell: 'It smells of the sea, very faintly.', shore: 'Salt-white wood and stones worn smooth.' }[G.kind] || '';
   return `${G.name}. ${lead} ${have} of ${all} here${have === all && all ? ': the room is full.' : '.'}${W && W.id !== G.wing ? '' : ''}`.replace(/\s+/g, ' ').trim();
 }
 
@@ -190,6 +191,7 @@ function p1muLayout(R) {
     out.stands = storm.map((id, i) => ({ x: fx[i % fx.length] + Math.floor(i / fx.length) * 20, y: 404, top: 376 }));
     storm.forEach((id, i) => { const P = out.stands[i]; add({ w: 's', id, mode: 'floor', x: P.x, y: P.top, bw: 78, bh: 78, px: P.x, py: 392, sx: P.x, sy: 432, col: 40 + i }); });
   }
+  if (typeof murLay === 'function') murLay(G, out);
   _p1mu.lays.set(G.id, out);
   return out;
 }
@@ -234,7 +236,7 @@ const P1MU_PLAY = {
   },
   esc() { return false; },
   frame(R, S, dt) {
-    S.t += dt;
+    S.t += dt; if (typeof murFloor === 'function') murFloor(R, S);
     const fresh = gpVisiting() ? (typeof _gdv !== 'undefined' ? _gdv.rev : 0) !== S.vrev : _gd.rev !== S.rev;   // (a number compared)
     if (fresh && S.native && S.synced) { S.rev = _gd.rev; S.vrev = typeof _gdv !== 'undefined' ? _gdv.rev : 0; _p1muSync(R, S, false); }
     if (S.native && S.synced) p1muFrame(R, S, dt);   // what swims, flies and glows (94-garden-p1pockets-3cases.js)
@@ -280,6 +282,7 @@ function _p1muThings(R, S) {
     out.push({ id: 'bench', kind: 'bench', x: N.x, y: N.y - 40, sx: N.x, sy: N.y + 14, words: 'Sit a while', box: { x0: N.x - N.w / 2, x1: N.x + N.w / 2, y0: N.y - 36, y1: N.y } });
   }
   if (G.keeper) { const K = P1MU.keeper, who = _gb2mWho(G.keeper); out.push({ id: 'keeper', kind: 'keeper', x: K.x, y: K.y - (typeof gardenCastTop === 'function' ? gardenCastTop(G.keeper) : 54) * EE.fig - 22, sx: K.x + 46, sy: K.y + 4, words: 'Talk to ' + who, box: { x0: K.x - 26, x1: K.x + 26, y0: K.y - 80, y1: K.y + 4 } }); }
+  if (typeof murThings === 'function') out.push(...murThings(R));
   for (const s of S.lay.slots) {
     const r = here.rows.get(s.key);
     let words;
@@ -344,6 +347,7 @@ function _p1muDo(R, S, t) {
     case 'board': if (!here.visit && typeof gardenSetsOpen === 'function' && gardenSetsOpen(_p1muBoardWords(here))) return; _grmSay(_p1muBoardWords(here), 9000); return;
     case 'bench': _grmSay(['You sit a while on the long bench. Somebody’s footsteps echo in another room.', 'You sit and look at nothing much. The museum is very good at quiet.', 'You rest your feet. A dust mote turns in the light from the skylight.'][p1Hash(_gdToday() + R.id) % 3], 6000); return;
     case 'keeper': return _p1muKeeperTalk(R, S, here);
+    case 'guest': case 'act': murDo(R, S, t); return;
     case 'slot': return _p1muSlotDo(R, S, t, here);
   }
 }

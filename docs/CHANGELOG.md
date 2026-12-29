@@ -10,6 +10,17 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-29
+
+### Added
+- **No two rooms in the garden's towns are alike.** All 632 homes and shops have their own mix of layout, furniture and things to use: galleries, sunken floors, stages, alcoves, booths, cellars and more.
+- **Things to use in every home and shop**, made for whoever lives or works there: over 130 kinds, from a bell-pull to a potter's wheel. What you do to one, a friend in the room sees.
+- **Someone or something odd in nearly every room**: over 500 small characters, each with a name, habits of their own and something to say.
+- **The little rooms out in the vale, the museum, the halls and your own house rooms are rebuilt**, each with its own shape, light and people. Several have more than one level.
+
+### Changed
+- **You walk up and down stairs. No key is needed.** Stairs, landings, galleries, ladders, hatches and lifts all work by walking into them, indoors and out, and so do doors. Clicking somewhere upstairs walks you there.
+
 ## [4.5.3] - 2026-12-29
 
 ### Changed
