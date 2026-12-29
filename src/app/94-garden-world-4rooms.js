@@ -395,7 +395,7 @@ function _grmKey(ev) {
     const M = _grm.me;
     if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70) { gardenRoomLeave(); return; }
     let best = null, bd = 130;
-    for (const q of _grmAllSpots(_grm.R, _grm.S)) { if (q.still || q.at && !gardenSameFloor(q.at)) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; best = q; } }
+    for (const q of _grmAllSpots(_grm.R, _grm.S)) { if (q.still || q.at && !gardenSameFloor(q.at)) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)) - (q.lead || 0); if (d < bd) { bd = d; best = q; } }
     if (best) { _grmAct(best.id); return; }
     if (_grm.R.play === 'net') { _grbSwingNear(); return; }
     if (_grwa.w) _grwFront();

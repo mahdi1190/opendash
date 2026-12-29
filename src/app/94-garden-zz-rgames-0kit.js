@@ -29,7 +29,7 @@ function _rgKeeper(R, g) { try { const h = R && R.home, r = h && R.city !== 'sta
 function _rgSpot(R, S) {
   const g = R && roomGameAt(R.id); if (!g) return null; let x, y; const C3 = window.Vale3D && Vale3D.rooms3, q = S && S.P && S.P.station;
   if (R.city) { if (!q || !C3) return null; const p = C3.toPx(S.P, q.sx, q.sz); x = p.x; y = Math.max(425, p.y); } else { const h = RG_HIDDEN[R.id]; if (!h) return null; [x, y] = h; }
-  return { id: 'rgame', x, y, w: 90, h: 120, tip: g.tip, art: '' };
+  return { id: 'rgame', x, y, w: 90, h: 120, lead: 36, tip: g.tip, art: '' };
 }
 const rgBest = (id) => Number(gpGet('rg.' + id, 0)) || 0, rgFound = (id) => !!gpGet('rg.f.' + id);
 const rgStars = (g, n) => (n >= g.stars[2] ? 3 : n >= g.stars[1] ? 2 : n >= g.stars[0] ? 1 : 0);
