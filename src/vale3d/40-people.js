@@ -163,7 +163,7 @@ class Actor {
       N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
     }
     if (this.o.cut) this._cut(kits, at, P);
-    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.userData.sewn = 1; B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
     const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); { const f = m.skeleton.off = new Float64Array(names.length * 3); names.forEach((n, i) => { for (let a = 0; a < 3; a++) f[i * 3 + a] = -at[n][a]; }); m.skeleton.update = skinned; }
   }
   /** CUT TO MEASURE. Everything is made on one pattern (hips 0, shoulders .325, soles -.6); here the whole of it, joints, clothes, bags and all, takes this one's own
