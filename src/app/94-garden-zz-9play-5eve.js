@@ -50,7 +50,7 @@ function _evMenu(T, page) {
 }
 playAdd('evening', { words: () => { const E = eveNow(); return E && E.called ? 'Send everybody home' : 'Hold an evening'; }, on: () => { const E = eveNow(); return !E || E.called; }, run: (T) => { const E = eveNow(); if (E && E.called) { try { civicAsk('play', 'eveoff', {}); } catch (e) { /* they stay */ } gardenToast('Everybody finds their coat.'); } else _evMenu(T, 0); } });
 /* ---------- what stands where ---------- */
-const _eveOf = () => { const C = cityPlan(); if (_eve.of !== C) { _eve.sets.clear(); _eve.of = C; _eve.base = null; } return _eve.sets; };
+const _eveOf = () => { const C = cityPlan(), k = _fos.grew || 0; if (_eve.of !== C || _eve.grew !== k) { _eve.sets.clear(); _eve.of = C; _eve.grew = k; /* (found before the bushes had come up, a stall stood in one, and only on that page) */ _eve.base = null; } return _eve.sets; };
 function eveSet(T) { const M = _eveOf(), S = M.get(T.i); if (S) return S; const N = playSolve('eve.' + T.i, () => _eveMake(T)); M.set(T.i, N); return N; }
 playWarm((T) => (_eveOf().has(T.i) ? null : ['eve.' + T.i, () => _eveMake(T), (S) => _eveOf().set(T.i, S)]));
 function* _eveMake(T) {

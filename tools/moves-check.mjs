@@ -4,7 +4,7 @@
      node tools/moves-check.mjs            by ride and by kind of thing, the deepest first (about half a minute once the world is there)
        --only train,tram   only these      --rides   nobody on foot      --plant   puts posts on every line and says how many it finds      --all   every one
    A fault: { ride, what, kind, id, x, y (cells), deep (how far inside the body), h (over its foot) }. What is meant is allowed by KIND in MEANT, with the reason. */
-import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { loadWorld } from './world-stand.mjs'; import { World, together } from './world-check.mjs';
+import fs from 'node:fs'; import v8 from 'node:v8'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { loadWorld } from './world-stand.mjs'; import { World, together } from './world-check.mjs';
 const has = n => process.argv.includes('--' + n), arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; }, ZS = .8, t0 = performance.now();
 /* [ride or folk, kind of thing, why, and how deep it may be] */
 const MEANT = [
@@ -53,12 +53,13 @@ export function clash(W, R0, extra) {
    Everybody's whole day (cityLegs: the plan each page follows by itself) and every evening's people: the lines they walk and the spots they stand on. Four parts side by side; kept with the world. */
 const FOLK4 = 4, STEP = .1;
 async function folkPart(n, file) {
-  const { IN, g } = await loadWorld(); g.console = console; const r = IN(`(()=>{window.Vale3D=window.Vale3D||V;V.layTown(GardenCity7,{key:'city'});for(let k=0;k<300&&!_ctyReady(500);k++);const T=Object.assign({},cityClock()),out={lines:[],spots:[],eve:[],ids:0},had=new Set(),ids=_ctyIds(),r=v=>Math.round(v*100)/100;
+  const { IN, g } = await loadWorld(); g.console = console; g.__wood = JSON.stringify(v8.deserialize(fs.readFileSync(path.join(path.dirname(file), 'nature.bin'))).solids.filter(b => /^(bush|tree)-/.test(b[0]) && !b[1]));   /* (as in the game: feet, stalls and posts go round what has grown, bushes too) */
+  const r = IN(`(()=>{window.Vale3D=window.Vale3D||V;V.layTown(GardenCity7,{key:'city'});{const L=_m6Data();let k=0;for(const b of JSON.parse(__wood)){if(L.list[0].some(o=>o.grow&&Math.abs(o.x-b[2])<.1&&Math.abs(o.z-b[3])<.1))continue;_m6Put(L,0,{kind:b[0],id:'',x:b[2],z:b[3],hx:b[4],hz:b[5],c:b[6],s:b[7],round:!!b[8],h:b[9],grow:1});k++}_fos.grew=k;}for(let k=0;k<300&&!_ctyReady(500);k++);const T=Object.assign({},cityClock()),out={lines:[],spots:[],eve:[],ids:0},had=new Set(),ids=_ctyIds(),r=v=>Math.round(v*100)/100;
     for(let i=${n};i<ids.length;i+=${FOLK4}){const id=ids[i];out.ids++;let last=-1;for(let s=450;s<86400;s+=900){if(s<last)continue;T.s=s;const q=cityLegs(id,T);if(!q||!q.L||!q.L.length)continue;last=Math.max(s,q.L[q.L.length-1].t1);for(const l of q.L){if(l.W){const P=l.W.P,a=P[0],b=P[P.length-1],k=[a[0],a[1],b[0],b[1],P.length].map(r).join();if(!had.has(k)){had.add(k);out.lines.push([id,P.map(p=>[r(p[0]),r(p[1])])])}}else if(!l.room&&l.x!=null&&!l.seat){const k=r(l.x)+','+r(l.y);if(!had.has(k)){had.add(k);out.spots.push([id,r(l.x),r(l.y),l.pose||'',l.tight||0])}}}}}
     if(!${n})for(const t of playTowns()){const S=eveSet(t);for(const c of S.C){out.spots.push(['evening '+t.i,r(c.x),r(c.y),'',0]);if(c.x!==c.ex||c.y!==c.ey)out.lines.push(['evening '+t.i,[[r(c.x),r(c.y)],[r(c.ex),r(c.ey)]]])}for(const [k,L,rad] of [['stall',S.stalls,.85],['fire',[S.fire],1.1],['battery',[S.battery],.5],['pole',S.ring,.1]])for(const q of L)if(q)out.eve.push([k+' '+t.i,r(q.x),r(q.y),rad])}
     return JSON.stringify(out)})()`); fs.writeFileSync(file, r); }
 async function folk(dir) {
-  const files = Array.from({ length: FOLK4 }, (_, i) => path.join(dir, 'folk' + i + '.json')); await Promise.all(files.map((f, i) => fs.existsSync(f) ? 0 : new Promise((ok, no) => spawn(process.execPath, ['--max-old-space-size=2500', fileURLToPath(import.meta.url), '--folk-part', String(i), f], { stdio: 'inherit' }).on('exit', c => c ? no(Error('folk ' + i)) : ok()))));
+  const files = Array.from({ length: FOLK4 }, (_, i) => path.join(dir, 'folk-w' + i + '.json')); await Promise.all(files.map((f, i) => fs.existsSync(f) ? 0 : new Promise((ok, no) => spawn(process.execPath, ['--max-old-space-size=2500', fileURLToPath(import.meta.url), '--folk-part', String(i), f], { stdio: 'inherit' }).on('exit', c => c ? no(Error('folk ' + i)) : ok()))));
   const all = { lines: [], spots: [], eve: [], ids: 0 }; for (const f of files) { const q = JSON.parse(fs.readFileSync(f)); for (const k of ['lines', 'spots', 'eve']) for (const v of q[k]) all[k].push(v); all.ids += q.ids; } return all;
 }
 /** What a body walks through: the middle of it (REACH wide) in something as high as its knee to its head. */
