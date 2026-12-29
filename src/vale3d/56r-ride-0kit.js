@@ -24,6 +24,8 @@ function* pour(k) { const T = k.todo || []; k.todo = null; let t = performance.n
 const fill = (k, m) => { const p = () => m.position; RK.job(function* () { const g = yield* pour(k); if (m.dead) { g.dispose(); return; } m.geometry = g; }); RK.jobs[RK.jobs.length - 1].at = p; return m; };
 /** Its lens may open it, snow never lies on it: what people sit in and hold. */
 let dry = null; RK.dry = () => dry || (dry = V.detail && V.detail.mat ? V.detail.mat('ridedry', { fDecl: V.GLSL_HOLE, fColor: V.HOLE_CUT + ' v3Dry = 1.;' }) : V.mats.solid);
+/** It stands still and stops whoever walks into it (84a-solid.js); a platform's height is stepped up on. */
+RK.firm = (m, what) => { m.userData.solid = what; m.userData.step = .36; return m; };
 RK.mesh = (k, mat, o) => fill(k, V.mesh(NONE, mat || V.mats.solid, o));
 RK.many = (fn, n, mat) => { const k = RK.kit('ride-many'); fn(k); const m = new THREE.InstancedMesh(NONE, mat || V.mats.solid, n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.things.add(m); return fill(k, m); };
 RK.sweep = (k, f, s0, s1, step, prof, c, o) => {
