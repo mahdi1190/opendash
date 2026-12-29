@@ -13,7 +13,7 @@ const LONG = /wall$|fence$|rail$/;   // what is laid in lengths, one meeting the
 /** One shape for every thing of the same kind and size (three hands of each); things with moving parts keep their own parts. */
 function mapBuild(kind, o) {
   const mine = V.poolBuild && V.poolBuild(kind, o); if (mine) return mine;   // (street things are drawn in pages: 54-street-0pool.js)
-  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(LONG.test(kind) ? 2 : 1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v; if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
+  const parts = V.PARTS && V.PARTS[kind], v = seedOf(o.id) % 3, key = kind + '/' + (o.h ? o.h.toFixed(2) + (o.len || 0).toFixed(2) : '') + (o.w ? o.w.toFixed(LONG.test(kind) ? 2 : 1) : '') + '/' + (o.v == null ? '' : o.v) + '/' + v + (o.end || ''); if (parts) return build(kind, Object.assign({}, o, { seed: kind + v }));
   let q = MAP.shapes.get(key); if (!q) { const k = V.snowTop(V.make(kind, Object.assign({}, o, { seed: kind + v })), kind), m = V.mesh(k); m.userData.shared = true; m.geometry.userData.shared = true; q = { m, smoke: k.smoke, leaves: k.crowns && V.leavesOf(kind + v, k, m) }; MAP.shapes.set(key, q); } const g = new THREE.Group(), n = q.m.clone(); n.userData.shared = true; g.add(n); if (q.leaves) g.userData.leaves = q.leaves.map(m => { const c = m.clone(); c.customDepthMaterial = m.customDepthMaterial; c.userData.shared = true; return c; }); if (q.smoke) g.userData.smoke = q.smoke; return { g, parts: null };
 }
 /** A shape nothing in the world has worn for a while is let go, and its place in the page with it: it is made again (beside the page) when you come back. Looked at every few seconds. */
@@ -54,6 +54,9 @@ function meet(rows) {
     for (const p of P) { const X = p.x - x, Z = p.z - z, t = X * ux + Z * uz, off = Math.abs(X * uz - Z * ux); if (off < .3 && t > .1 && t < best) { best = t; by = t - .08; } }
     l.grow[i] = by > .02 ? by : 0; }
   for (const l of L) { const [a, b] = l.grow; if (!a && !b) continue; const q = l.q, s = (b - a) / 2; q.w = l.w + a + b; q.x += l.ux * s; q.z += l.uz * s; q.y = q.z / ZS; }
+  /* an end that meets nothing is a finished one: squared stones, a stout post (o.end of the walls and fences in 55-ways.js) */
+  const A = rows.filter(q => q.K.cat === 'line' && !q.floor).map(q => { const a = -q.turn * Math.PI / 180; return { q, w: q.w || q.foot[1] - q.foot[0], ux: Math.cos(a), uz: -Math.sin(a) }; }), free = (l, d) => { const [x, z] = end(l, d); if (P.some(p => Math.hypot(p.x - x, p.z - z) < .5)) return false; return !A.some(m => { if (m === l) return false; const X = x - m.q.x, Z = z - m.q.z; if (Math.abs(X) > 4 || Math.abs(Z) > 4) return false; const s = Math.max(-m.w / 2, Math.min(m.w / 2, X * m.ux + Z * m.uz)); return Math.hypot(X - m.ux * s, Z - m.uz * s) < .42; }); };
+  for (const l of A) { const a = free(l, -1), b = free(l, 1); l.q.end = a && b ? 'both' : a ? 'l' : b ? 'r' : ''; }
 }
 const marker = (o) => { const k = new Kit('marker'); k.cyl(.05, .06, .7, '#8a6b4c', { seg: 7 }); k.sign(.5, .3, '#c99a62', { y: .55 }); return { g: new THREE.Group().add(V.mesh(k)), parts: null }; };
 /** A house whose roof is walked on is built to that very height (null: its own). */
@@ -65,7 +68,7 @@ function pierRow(q) {
   g.add(V.mesh(k, V.mats.over)); const it = placeItem(q.key, 'prop', q.id, g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, y: base }); it.model = q.kind; it.floor = q.floor; it.name = q.name; g.visible = seen(q.floor);
 }
 function putRow(q) {
-  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.name && V.streetHas && V.streetHas(q.kind)) o.name = q.name; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
+  const has = V.has(q.kind), o = { id: q.id }; if (q.w) { o.w = q.w; o.d = q.foot[3] - q.foot[2]; } if (q.v != null) o.v = q.v; if (q.end) o.end = q.end; if (q.name && V.streetHas && V.streetHas(q.kind)) o.name = q.name; const way = V.wayOf(q); if (way) Object.assign(o, way); if (q.kind === 'viaduct-arch') return pierRow(q); const b = has ? mapBuild(q.kind, o) : marker(o), at = seatOf(q); if (at.rz) b.g.children[0].rotation.z = at.rz; if (!has) (MAP.missing || (MAP.missing = new Set())).add(q.kind);
   const it = placeItem(q.key, 'prop', q.id, b.g, q.x, q.y, { sig: 'm', ry: -q.turn * Math.PI / 180, parts: b.parts, y: at.y }); it.model = q.kind; it.floor = q.floor; it.name = q.name; b.g.visible = seen(q.floor);
 }
 /** The light shape of a big thing far off (V.farForm, 91-cam.js). */
