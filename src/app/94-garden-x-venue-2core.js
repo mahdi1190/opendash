@@ -83,7 +83,7 @@ function _vnFolkFor(R) { const L = vnHands(R), taken = new Set(R.seats.filter(s 
 function vnHands(R) { const L = []; VALE_FOLK.forEach((f, n) => { if (f && !f.story) L.push(n); }); VALE_FOLK.forEach((f, n) => { if (f && f.story && gardenHash(R.g + f.id) % 3) L.push(n); }); return L.length ? L : [0]; }
 function _vnSeat(R, w) {
   if (R.seats.some(s => s.w === w)) return true; const G = VENUE_GAMES[R.g];
-  if (R.ph === 'play') { const s = R.seats.findIndex(q => q.w < 0); if (s >= 0 && _vn.impl[R.g].late !== false) { R.seats[s].w = w; R.seats[s].rdy = 1; } else if (R.seats.length < G.max && _vn.impl[R.g].grow) { R.seats.push({ w, f: 0, rdy: 1, sc: 0, x: 0 }); _vn.impl[R.g].grow(R, R.seats.length - 1); } else return false; } else { if (R.seats.length >= G.max) return false; R.seats.push({ w, f: 0, rdy: 0, sc: 0, x: 0 }); }
+  if (R.ph === 'play') { const s = R.seats.findIndex(q => q.w < 0); if (s >= 0 && _vn.impl[R.g].late !== false) { R.seats[s].w = w; R.seats[s].rdy = 1; } else if (R.seats.length < G.max && (_vn.impl[R.g].grow || _vn.impl[R.g].joins)) { R.seats.push({ w, f: 0, rdy: 1, sc: 0, x: 0 }); (_vn.impl[R.g].grow || _vn.impl[R.g].joins)(R, R.seats.length - 1); } else return false; } else { if (R.seats.length >= G.max) return false; R.seats.push({ w, f: 0, rdy: 0, sc: 0, x: 0 }); }
   vnDirty(R); vnSay(R, 'seat', R.seats.findIndex(s => s.w === w)); return true;
 }
 function _vnReady(R, s, on) { if (R.ph === 'end') { _vnAgain(R, s); return; } if (R.ph !== 'open') return; R.seats[s].rdy = on; if (on && !R.readyAt) R.readyAt = _vnNow(); if (!R.seats.some(q => q.rdy)) R.readyAt = 0; vnDirty(R); _vnMaybeGo(R); }
