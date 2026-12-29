@@ -97,6 +97,26 @@ async function _gsvNoteVisit(fid) {
   const chip = _gsv.root.querySelector('.gsv-visited');
   if (chip) { chip.hidden = false; chip.classList.add('is-new'); }
 }
+/** The saved copy is of another map. It says nothing of their version (it may be from the day before they updated): while you wait at the gate, a new copy is
+ *  asked for, and if they are in, the garden comes live and this goes by itself. */
+function _gsvOld(root, f, snap) {
+  const who = _gscFirst(f.id), newer = (Number(snap.wv) || 1) > GARDEN_WORLD.v, fid = f.id;
+  if (typeof gardenVisitUnmount === 'function') gardenVisitUnmount();
+  root.className = 'gd-page gd-full gsv-page gsv-full'; root.textContent = '';
+  root.appendChild(_gsvBtn("Friends' gardens", { icon: 'chevron-left', kind: 'btn-ghost', cls: 'gsv-back', run: () => setView('garden:friends') }));
+  if (newer) { root.appendChild(_gsvCalm('refresh-cw', `${who}’s garden is in a newer world`, 'Update Freeflo to visit (Settings > Updates).')); return; }
+  root.appendChild(_gsvCalm('loader-circle', `Waiting for ${who}’s garden…`, `The map has changed and the copy here is from before. A new one comes by itself while ${who} has Freeflo open. If it does not, check that you both have the same version (Settings > Updates).`));
+  const again = () => {
+    if (_gsv.root !== root || _gsv.fid !== fid || !root.isConnected) return;
+    if (typeof document === 'undefined' || !document.hidden) {
+      const now = Date.now();   // clock-ok: spacing messages
+      if (typeof _glyAsk === 'function') _glyAsk(false);   // in, but their garden has not come: ask for it again
+      if (now - (_gsv.oldAsk || 0) > 65000) { _gsv.oldAsk = now; _gscApi('/api/garden-social/ask', { to: fid }).catch(() => {}); }
+    }
+    gardenSocialFriendLoad(fid, true).then(() => { if (_gsv.root === root && _gsv.fid === fid) { const g = (gardenSocialFriendCached(fid) || {}).garden; if (g && g.snap && gardenSnapSameWorld(g.snap)) { _gsvPaint(); return; } } _gsv.oldT = setTimeout(again, 5000); }).catch(() => { _gsv.oldT = setTimeout(again, 10000); });
+  };
+  _gsv.oldT = setTimeout(again, 3000);
+}
 function _gsvPaint() {
   const root = _gsv.root, fid = _gsv.fid;
   if (!root || !root.isConnected) return;
@@ -105,7 +125,7 @@ function _gsvPaint() {
   const f = f0 && f0.status === 'friend' ? f0 : null;
   const c = f ? gardenSocialFriendCached(fid) : null;
   // their garden: the same world as your own (94-garden-visit-0world.js)
-  if (f && c && c.garden && c.garden.snap && !gardenSnapSameWorld(c.garden.snap)) { root.textContent = ''; root.appendChild(_gsvEl('p', 'muted gsv-small', (Number(c.garden.snap.wv) || 1) > GARDEN_WORLD.v ? `${_gscFirst(f.id)}’s garden is in a newer world. Update Freeflo to visit.` : `${_gscFirst(f.id)} needs to update to visit.`)); return; }   // (a cell in their copy is a different place on this map)
+  clearTimeout(_gsv.oldT); if (f && c && c.garden && c.garden.snap && !gardenSnapSameWorld(c.garden.snap)) { _gsvOld(root, f, c.garden.snap); return; }   // (a cell in their copy is a different place on this map)
   if (f && c && c.garden && gardenEnsure()) { gardenVisitMount(root, f, _gsv.view); return; }
   if (typeof gardenVisitUnmount === 'function') gardenVisitUnmount();
   root.className = 'gd-page gd-full gsv-page gsv-full';
