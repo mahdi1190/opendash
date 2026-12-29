@@ -380,7 +380,9 @@ function* relight(cx, cz) {
 }
 
 /* ---------- which rooms are there, and which are seen ---------- */
-const roomNow = () => { const q = gardenRoomsAt(_gw.px, _gw.py * ZS), s = q && q.s; return s ? s.p ? (q.d > -9 && s.b && Math.hypot(_gw.px - s.q[0], _gw.py * ZS - s.q[1]) < Math.hypot(_gw.px - s.p[0], _gw.py * ZS - s.p[1]) ? s.b : s.a) : s : UND.here; };
+/** Where you are below, in units: on a way down or up already (or still) its foot. Your feet are carried there in a line through rooms you never enter, and each would be dug, lit and shown in turn. */
+UND.me = () => { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null, p = B && (B.to === 1 ? B.b : B.from === 1 ? B.a : null); return (UND.going = !!p && Number.isFinite(p.x)) ? [p.x, p.y * ZS] : [_gw.px, _gw.py * ZS]; };
+const roomNow = () => { const [x, z] = UND.me(), q = gardenRoomsAt(x, z), s = q && q.s; return s ? s.p ? (q.d > -9 && s.b && Math.hypot(x - s.q[0], z - s.q[1]) < Math.hypot(x - s.p[0], z - s.p[1]) ? s.b : s.a) : s : UND.here; };
 const about = (R) => { const L = [R]; for (const k of R ? R.open : []) { const o = k.a === R ? k.b : k.a; if (o && !L.includes(o)) L.push(o); } return L; };
 /** Who is at work on this room: whoever had begun it goes on with it. */
 const COMING = UND.coming = new Map(), makerOf = (q) => { let g = COMING.get(q.id); if (!g) { g = UND.job && UND.job.R === q ? UND.job.g : buildRoom(q); if (UND.job && UND.job.R === q) UND.job = null; COMING.set(q.id, g); } return g; };
@@ -388,11 +390,11 @@ const COMING = UND.coming = new Map(), makerOf = (q) => { let g = COMING.get(q.i
 UND.soon = (ms) => {
   const R = roomNow(); if (!R) return true; const t0 = performance.now(); if (!UND.wait) UND.wait = { t: t0, L: null };
   for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const g = makerOf(q); for (;;) { if (g.next().done) { COMING.delete(q.id); break; } if (performance.now() - t0 > ms) return false; } }
-  if (UND.wait.R !== R) { UND.wait.R = R; UND.wait.at = 0; see(R); UND.lit = 0; LT.job = null; UND.wait.L = relight(Math.round(_gw.px), Math.round(_gw.py * ZS)); } while (UND.wait.L) { if (UND.wait.L.next().done) { UND.wait.L = null; UND.lit = UND.lamps.length; } if (performance.now() - t0 > ms) return false; }
+  if (UND.wait.R !== R) { UND.wait.R = R; UND.wait.at = 0; see(R); UND.lit = 0; LT.job = null; UND.wait.L = relight(...UND.me().map(Math.round)); } while (UND.wait.L) { if (UND.wait.L.next().done) { UND.wait.L = null; UND.lit = UND.lamps.length; } if (performance.now() - t0 > ms) return false; }
   /* (it is drawn already, behind the dark: it opens as soon as nothing of THIS picture is missing. What the card still has to learn for places far from here is no reason to stand in the dark) */ const W = UND.wait, now = performance.now(); if (!W.at) W.at = now; W.n = (W.n || 0) + 1; if (now - W.at < 2500 && (W.n < 4 || V.leftOut && V.leftOut() > 0)) return false; const dark = performance.now() - UND.wait.t > 150; UND.wait = null; if (dark && V.dawn) V.dawn(.5); return true;
 };
 /** All of what is needed to stand in a room now, at once: behind the cover. */
-UND.need = () => { const R = roomNow(); if (!R) return; for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const J = makerOf(q); while (!J.next().done); COMING.delete(q.id); } see(R); const L = relight(Math.round(_gw.px), Math.round(_gw.py * ZS)); UND.lit = 0; LT.job = null; while (!L.next().done); };
+UND.need = () => { const R = roomNow(); if (!R) return; for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const J = makerOf(q); while (!J.next().done); COMING.delete(q.id); } see(R); const L = relight(...UND.me().map(Math.round)); UND.lit = 0; LT.job = null; while (!L.next().done); };
 function see(R) { UND.here = R; const S = new Set(about(R)); for (const B of UND.rooms.values()) if (B.done) { const on = S.has(B.R); if (B.group.visible !== on) B.group.visible = on; } UND.seen = S; const L = []; for (const B of UND.rooms.values()) if (B.done) for (const q of B.lamps) L.push(q); UND.lamps = L; }
 UND.at = (id) => UND.rooms.get(id) || null;
 /** A lamp or fire put out or lit: its room's own list, by what it stands on. */
