@@ -9,7 +9,7 @@
 const GNE = Object.freeze({ far: 6.6, face: .8, walk: 2.4, after: 350 });
 /** What sends off a ride that waits for you. */
 const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle' });
-const _gne = { key: '', at: 0, go: 0 };
+const _gne = { key: '', at: 0, go: 0, say: '' };
 function gardenAfoot() {
   return typeof _gw !== 'undefined' && _gw.on && !_gw.boat && !(typeof _tops !== 'undefined' && _tops.on) && !(typeof _lp !== 'undefined' && _lp.r) && !gardenRiding() && !gardenFloorOn() && !(typeof _m6 !== 'undefined' && _m6.ride);
 }
@@ -52,8 +52,8 @@ function _gneGate(R) {
 function _gneBoard(R) {
   const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, still = () => n === _gne.go && !_ride.on && !gardenFloorOn() && _gw.on;
   const step = () => {
-    if (!still()) return; const g = _gneGate(R); if (!g || g.d > 1.6) return; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop();
-    setTimeout(() => { if (!still() || _gw.keys.size) return; const k = _gneGate(R); if (k && k.d < 1.2) { _gw.path = []; gardenFloorGet(R, k.c, k.p, k.l[0], k.l[1], k.l[2]); } }, 900);
+    if (!still()) return; const g = _gneGate(R); if (!g || g.d > 2.4) return; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop();
+    setTimeout(() => { if (!still() || _gw.keys.size) return; const k = _gneGate(R); if (k && k.d < 2.4) { _gw.path = []; gardenFloorGet(R, k.c, k.p, k.l[0], k.l[1], k.l[2]); } }, 900);
   };
   const p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6); if (!p || Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) < .3) { step(); return true; } return gardenWalkToPoint(p, step, { radius: 1 }) !== false;
 }
@@ -64,10 +64,10 @@ const _gneIn = (R) => (/balloon|cable/.test(R.kind) ? 'Get in ' : 'Get on ') + R
 function _gneRides(off) {
   const out = []; if (_ride.on || gardenFloorOn() || !_ride.rides.size || _gw.px >= GARDEN_ROOM_X) return out; const x = _gw.px, z = _gw.py * RIDE_ZS, L = _rideLayer();
   for (const R of _ride.rides.values()) {
-    if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || R.shut && R.shut(_rideT(R, 0)) || gardenRests(R)) continue; let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && off && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && !by && !way) continue;
-    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face) continue; }
+    if (!R.floor || (R.layer || 0) !== L || R.fair || R.open || gardenRests(R)) continue; const shut = !!R.shut && R.shut(_rideT(R, 0)); let i = R.stops.findIndex(q => Math.hypot(q.x - x, q.z - z) < (R.wait || 2.6)); const by = _fl.near.some(n => n.R === R), way = i < 0 && !by && off && R.stops.some(q => Math.hypot(q.x - x, q.z - z) < GNE.far + 1.5); if (i < 0 && (shut || !by && !way)) continue;
+    const row = (o) => out.push(Object.assign({ src: 'rdw:' + R.id, act: 'way', kind: R.kind, name: '', x: _gw.px, y: _gw.py - .4, ride: 1 }, o)), g = shut ? null : _gneGate(R); if (way) { if (!g) continue; const t = _gneTo({ x: g.out[0], y: g.out[1] }); if (t.d > GNE.far || t.f < GNE.face) continue; }
     if (g && g.left > g.d / GNE.walk + 1.2 && g.d < 9) { row({ key: 'rdg:' + R.id, first: 1, words: _gneIn(R) + (g.left > 1e5 ? '. ' + (GNE_GO[R.kind] || 'It waits for you') : ', it leaves ' + (g.left < 9 ? 'any moment now' : _rideSoon(g.left))), run: () => _gneBoard(R) }); continue; }
-    if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: N.d < 1.5 ? N.name + (_gneStands(R, i) > 3 ? ' is here. Walk aboard' : ' is just leaving') : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
+    if (i < 0) continue; const N = _rideNext(R, i); row({ key: 'rdw:' + R.id, note: true, words: shut ? R.Name + (R.frozen && R.frozen() ? ' is frozen in. It goes again when the ice melts' : R.kind === 'balloon' ? ' is up. It comes down ' + _rideSoon(Math.max(2, N.d)) : ' is out. It comes back soon') : N.d < 1.5 ? N.name + (_gneStands(R, i) > 3 ? ' is here. Walk aboard' : ' is just leaving') : N.name + (N.d < 9 ? ' is just coming' : ' comes ' + _rideSoon(N.d)) + '. Wait here', run: () => { gardenRideTimes(R, i); return true; } });
   }
   return out;
 }
@@ -77,10 +77,10 @@ if (typeof gartActNearby === 'function') {
   const near0 = gartActNearby;
   gartActNearby = function () {   // eslint-disable-line no-func-assign
     const L = near0(); if (!GARDEN_MAP6 || typeof _gw === 'undefined' || !_gw.on || _gw.boat || _ride.on) return L;
-    if (gardenFloorOn()) return L.filter(r => !_gneSpare(r) && r.kind !== 'room' && !r.open);   // (on board: no trees, holes or doors going by)
-    if (!gardenAfoot()) return L;
+    if (gardenFloorOn()) { _gne.say = ''; return L.filter(r => !_gneSpare(r) && r.kind !== 'room' && !r.open && r.src !== 'water'); }   // (on board: no trees, holes or doors going by; over the side you go with a jump)
+    _gne.say = ''; if (!gardenAfoot()) return L;
     const under = L.find(r => !_gtoMove(r) && !r.note), u = under && _gneSpare(under) && _gneTo(under), off = u && !(u.d < 1.2 && u.f > .8), rides = _gneRides(off), told = rides.some(r => r.note), have = new Set(rides.map(r => r.src)), first = [], spare = []; for (const r of L) if (!have.has(r.src)) (_gneSpare(r) || told && r.src === 'water' ? spare : first).push(r);
-    const go = rides.filter(r => !r.note), say = rides.filter(r => r.note), real = first.filter(r => !_gtoMove(r) && !r.note);
+    const go = rides.filter(r => !r.note), say = rides.filter(r => r.note); _gne.say = say.length && !go.length ? say[0].words : ''; const real = first.filter(r => !_gtoMove(r) && !r.note);
     const door = off && !go.length && !real.length ? _gneDoor() : null;
     // (a door you stand at, a person before you: those are nearer than a car some steps off)
     const close = go.length && real[0] && _gneTo(real[0]).d < 1.1 && _gneTo(real[0]).f > .5 && _gneGateFar(go[0]) ? 1 : 0;
@@ -95,5 +95,7 @@ function gardenEnterRow() {
   const r = _ga.near, now = performance.now(); if (!r || _gtoShut() || gardenTouchOff() || _gto.menu || _gh.bubble || _gtoMode() || _gtoTold() || _gw.boat || _ga.cur || _ga.carry) { _gne.key = ''; return null; }
   if (_gne.key !== r.key) { _gne.key = r.key; _gne.at = now; } return now - _gne.at < GNE.after ? null : r;
 }
+/** Its words; at a stop, with something else nearer (a bench, a person), when the ride comes is said as well. */
+function gardenEnterWords(r) { const w = _gaWords(r); return _gne.say && !r.note && w ? w + '. ' + _gne.say.replace(/\. Wait here$/, '') : w; }
 /** Does Enter do that row (a notice only tells; the rod and the net have Enter for themselves)? */
 function gardenEnterKey(r) { if (r.note) return false; const t = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands'; return t !== 'rod' && t !== 'net'; }
