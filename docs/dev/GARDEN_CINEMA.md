@@ -77,7 +77,7 @@ Presets: `gold dusk moonlit dim lamplit storm snow white dawn under memory`. Any
 | `shop` | `D.door` 0..1, `D.cover` (the cloth over the blue coat), `D.lampOn`; `marks`: coat, sign, door, window, table |
 | `sky` | clouds, and nothing under you. `with: { n, c }` |
 
-A set of your own: `FILM.set('r5moor', function* (B, opts) { ...; yield; ...; return { floor: (x, z) => y, marks: {}, run(F, t, L) {} }; })`. Yield between heavy parts: it is built a few milliseconds a frame while the scene before it plays. The Builder:
+A set of your own: `FILM.set('r5moor', function* (B, opts) { ...; yield; ...; return { floor: (x, z) => y, marks: {}, run(F, t, L) {} }; })`. Yield between heavy parts: it is built a few milliseconds a frame up to 30 s before it is needed, and its shaders and textures are made ready the same way, so a cut has nothing left to make. One stretch between two yields should stay under about 20 ms. The Builder:
 
 - `B.k`: the kit all still things go into (`k.box`, `k.cyl`, `k.group`, ... as in 50-build). `B.put(k => {...}, { x, y, z, ry })`: a mesh of its own, to move. `B.lay('bench', at)` / `B.model('rowing-boat', at)`: the garden's own models, still or movable.
 - `B.sky()`, `B.sea(box, bed, o)`, `B.lamp([x, y, z], { k, c, i, on })`, `B.sign(words, o)`, `B.beam(a, b, w0, w1, o)`, `B.cloud(o)`, `B.bank(o)` (fog lying about).
@@ -86,7 +86,8 @@ A set of your own: `FILM.set('r5moor', function* (B, opts) { ...; yield; ...; re
 
 ## Sound
 
-Themes: `wren moon thrale chase goose lullaby`. Moods: `warm soft tender sad grand sly busy quick uneasy cold deep proud whistle choir`. `swell` 0..1 grows toward the end. A reel may add `FILM.themes[name] = { t: 3, tune: 'D5:2 C5:1', chords: 'F Dm' }` and `FILM.sounds[name] = (h, t, o) => {...}`.
+Themes: `wren moon thrale chase goose lullaby`. Moods: `warm soft tender sad grand sly busy quick uneasy cold deep proud whistle choir`. `swell` 0..1 grows toward the end. A reel may add `FILM.themes[name] = { t: 3, tune: 'D5:2 C5:1', chords: 'F Dm' }` (and `b`, `bc`: a second strain for when the tune comes back) and `FILM.sounds[name] = (h, t, o) => {...}`.
+The tempo gives way a little so that whole bars fit the cue, and the last bar is always the tune's own ending (a cue of one bar has the tune's first bar). To check loudness without speakers: `await filmSoundRender(a, b, 'mus' | 'say' | 'fx')` in the page, seconds a to b in stretches of about 20 (longer ones are slow).
 Noises: sea wind rain fire gull lampon lampoff patter peck honk tick clock sweep sniff inhale sneeze gust ebb creak crowd gasp cough laugh cloth scissors stitch shimmer harp knock latch door thud step snowstep splash bubble oars bellring shopbell whistle train steam thunder applause pop paper twang snore.
 
 ## A small scene, whole (`src/vale3d/86f-film-r02.js`)
