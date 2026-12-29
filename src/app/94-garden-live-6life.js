@@ -57,7 +57,7 @@ function _glcHostTick(dt) {
   if (!_glhLooking()) return;
   const now = Date.now(), cs = [];   // clock-ok: spacing
   for (const c of _gl.list) { if (c.gone || c.left || !c.S) continue; cs.push(c); if (cs.length >= 8) break; }
-  const l = cs.map(c => Object.assign({ u: c.id % 100000, e: c.def.id, x: _glcNum(c.S.x * 10, 0, 9999), y: _glcNum(c.S.y * 10, 0, 9999), h: _glcNum(c.S.lift || 0, 0, 255), f: c.faceTo > 0 ? 1 : 0 }, c.clip && _GLC_ID.test(c.clip) ? { k: c.clip } : {}, _glcMedium(c.medium) ? { m: c.medium } : {}, _glcPoseOut(c)));
+  const l = cs.map(c => Object.assign({ u: c.id % 100000, e: c.def.id, x: _glcNum(c.S.x * 10, 0, GARDEN_WORLD.cols * 10), y: _glcNum(c.S.y * 10, 0, GARDEN_WORLD.rows * 10), h: _glcNum(c.S.lift || 0, 0, 255), f: c.faceTo > 0 ? 1 : 0 }, c.clip && _GLC_ID.test(c.clip) ? { k: c.clip } : {}, _glcMedium(c.medium) ? { m: c.medium } : {}, _glcPoseOut(c)));
   const sig = JSON.stringify(l);
   // every 2 s while one moves, 7 s when they rest (an older guest lets one go after 9 s; a guest takes each leg at the pace they come in), nothing while nobody is looking
   if (_glhLooking() && (!_glc.sentAt || (sig !== _glc.sig && now - _glc.sentAt >= 2000) || (l.length && now - _glc.sentAt >= 7000))) { _glc.sig = sig; _glc.sentAt = now; _glhSend('all', 'cr', { l }); }

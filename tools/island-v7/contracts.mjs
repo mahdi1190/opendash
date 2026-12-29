@@ -21,7 +21,7 @@ litter-bin : paving ground deck .2 : kerb square quay : - : a bin where people s
 bollard-chain : paving ground deck .5 : kerb square quay way spot : - : a chain between posts, along a drop or an edge
 bollard-iron bollard-stone bollard : paving ground deck .25 : kerb square quay way spot : - : posts that keep carts off the footway
 quay-bollard mooring-post : paving deck ground .2 : quay shore : - : a boat is made fast to it
-rope-coil lobster-pots fish-crates capstan net-poles crab-pots net-winch fish-scales old-anchor net-rack anchor harbour-pots harbour-net : paving deck ground .25 : quay by:netloft,fishmonger,cannery,boathouse,pier,oldangler : - : the fishermen's gear, on the quay where the boats come in
+rope-coil lobster-pots fish-crates capstan net-poles crab-pots net-winch fish-scales old-anchor net-rack anchor harbour-pots harbour-net : paving deck ground .25 : quay yard by:netloft,fishmonger,cannery,boathouse,pier,oldangler : - : the fishermen's gear, on the quay where the boats come in
 quay-crane dock-crane : paving deck .2 : quay : - : it lifts loads out of the boats
 lifebuoy-post : paving deck ground .33 : quay shore : - : within reach of whoever falls in
 lifeguard-chair : ground deck .4 : shore : open : it looks over the bathers
@@ -49,7 +49,7 @@ music-stand piano gramophone : ground paving floor deck .2 : stage camp table by
 grave small-stone : ground .33 : church row : - : in the graveyard
 standing-stone : ground rock .5 : ring church high+view : - : one of an old ring, or a mark on the skyline
 cairn-small way-cairn ld-cairn snow-pole : ground rock .5 : high way : - : it shows the way over the hills in snow
-swing see-saw roundabout rocking-horse maypole marble-run xylo-fence whirligig swing-seat play-chair : ground paving .25 : playspot play+way : open : in the children's playground
+swing see-saw roundabout rocking-horse maypole marble-run xylo-fence whirligig swing-seat play-chair : ground paving .25 : playspot play+way lawn : open : in the children's playground
 skittles quoits hoop-toss coconut-shy ball : ground paving .25 : playspot by:inn,tavern,arcade,pavilion,helterskelter,bigwheel,carousel lawn : open : a game beside the inn, on the lawn or at the fair
 tree-swing : ground .4 : undertree : open : it hangs from the bough of a tree
 hammock : ground .5 : garden wood+way wood+lawn : open : slung on its posts in the shade
@@ -111,6 +111,23 @@ ld-falls : water shore rock 9 : owner : - : the water falls over the rock there
 lamp-19 hatch lane-gate drowned-lamp drowned-front : water shore any 9 : owner : - : what is left of the drowned lane
 city-door : paving ground deck wall .3 : host : door : the door of a house of the town plan
 gate-city gate-* : ground paving 9 : owner : way : where a road leaves the town, or meets the next land
+mark-bridge-* mark-footbridge-* : water shore ground deck paving 9 : owner : - : it carries a street over the water
+mark-lock mark-weir mark-water-gate : water shore ground paving 9 : owner : - : it holds the river's water, or lets it through
+mark-pier-deck : water shore deck ground 9 : owner : - : the steamer lands there
+mark-wall-tower mark-wall-stairs mark-gate-* city-wall : ground paving wall 9 : owner : - : a part of the town's wall: a tower, a way up, a gate for a road
+stone-run : ground paving wall water shore 9 : owner : - : it holds a bank, a quay or a terrace
+mark-stairs mark-court-arch : ground paving 9 : owner : - : a street climbs there, or goes through under the houses
+mark-cathedral mark-church-* mark-chapel* mark-cloister mark-abbey-* mark-temple : ground paving 9 : owner : - : people pray there, or did
+mark-guildhall mark-clock-tower mark-market-hall mark-cloth-hall mark-customs : ground paving 9 : owner : - : the town is run from there: law, time, trade, tolls
+mark-theatre mark-bandstand mark-helter-skelter mark-big-wheel mark-carousel mark-pavilion mk2boards : ground paving deck shore 9 : owner : - : the town goes there of an evening
+mark-baths mark-spa-house mark-steam-bath mark-sauna-hut mark-bathing-huts : ground paving shore deck water 9 : owner : - : people bathe there
+mark-fountain mark-koi-basin mark-cross-rose : ground paving 9 : owner : - : a square or a court goes round it
+mark-station mark-tram-depot mark-signal-box : ground paving 9 : owner : - : the line needs it
+mark-glass-cone mark-tallow-works mark-tannery-sheds mark-saw-shed mark-press-shed mark-wine-cellar mark-dairy-hut mark-windmill mark-charcoal-clamp : ground paving 9 : owner : - : something is made there: glass, candles, leather, boards, wine, cheese, flour, charcoal
+mark-lighthouse mark-boathouse mark-shipwreck : ground shore water paving deck 9 : owner : - : the sea or the lake put it there
+mark-grand-hotel mark-chateau mark-tea-house mark-gate-lodge mark-palm-house : ground paving 9 : owner : - : a great house, or what belongs to its garden
+mark-mountain-hut mark-shepherds-hut mark-vine-hut mark-deer-hide mark-sledge-shed mark-observatory mark-visitors-book : ground paving deck rock 9 : owner : - : somebody has a use for a roof, a lens or a book just there
+mark-castle-ruin mark-lonely-arch mark-fallen-giant : ground paving rock 9 : owner : - : what is left of something old
 /* ways between */
 pier pier-2 pier-3 ld-bridge plank-bridge footbridge hump-bridge log-bridge stepping-stones clapper boardwalk culvert viaduct-arch rope-bridge platform slipway canoe-landing : water shore ground deck 9 : owner : - : it carries a way over the water
 grand-stair stair-stone stair-wood ramp rock-step rope-drop well-ladder trapdoor cellar-hatch crypt-steps cave-mouth mine-adit icehouse-door bath-door stile kissing-gate roof-plank : ground paving rock deck wall water 9 : owner : way : a way up, down or in, with both its ends on foot
@@ -198,4 +215,4 @@ export const contractOf = kind => { let q = ROW.get(kind); if (q === undefined) 
 /** Kinds nobody has written a row for: must be empty. */
 export const kindsWithout = (ids = Object.keys(KINDS)) => ids.filter(k => !contractOf(k));
 /** Rows that cannot be read, or name a kind twice: must be empty. */
-export const badRows = () => BAD.concat([...OWNERS.keys()].filter(k => !KINDS[k] || contractOf(k).player).map(k => k + ' is set out, but is no kind the map may place'), [...EXACT.keys()].filter(k => !KINDS[k] && !/^mark-|games-table|swap-box|fair-ground|sea-yard|seamark|slipway|canoe-landing/.test(k)).map(k => k + ' is no kind'));
+export const badRows = () => BAD.concat([...OWNERS.keys()].filter(k => !KINDS[k] || contractOf(k).player).map(k => k + ' is set out, but is no kind the map may place'), [...EXACT.keys()].filter(k => !KINDS[k] && !/^mark-|^city-wall|^stone-run|^mk2boards|swap-box|fair-ground|sea-yard|seamark|slipway|canoe-landing/.test(k)).map(k => k + ' is no kind'));

@@ -150,6 +150,25 @@ Not seen yet: what the game sets out by itself while it runs (finds, boards of l
 - tools/world-late.mjs sets out what the game itself puts on the map while it runs (digging signs of three days, boards, bicycle racks, plots for sale), so that the contracts are asked of these too. Things drawn as flat sprites are not seen.
 - A slot is measured at body height, from one wall across to the other. Seen only from above, the notch between two eaves looks the same, and most such finds were wrong. The joints of the town wall have a test of their own: open where one sees through between two of its works.
 - A face is missing only where the eye that sees it stands outside every other work and over the ground.
-- Paired (tools/world-paired.mjs, part of `method`): two banks of one water at different levels, edges, walks or posts; the two jambs of one gate; a quay too high above, or below, its own water. What is meant to be uneven goes on its UNEVEN list with a reason.
+- Seams (tools/world-seams.mjs, read from the baked land): rock or scree that ends on a dead straight line (`halves`); a wood road, sand, pebbles or a cart track cut off against another way (`joined`).
+- Two lengths of wall that touch at the foot and stand open at the top (world-check, `lining`).
+- `paired` (tools/world-paired.mjs, a row of its own): two banks of one water at different levels, edges, walks or posts; the two jambs of one gate; a quay too high above, or below, its own water. What is meant to be uneven goes on its UNEVEN list with a reason.
+- A tree is counted in the middle of a way, unless it stands in line with the lamps (as far in from the kerb as two of them) with two steps or more of clear walk beside it.
+- The table has two columns: the town (the nearest house is one of the city's own) and the whole vale. `--town` lists the town's findings only.
+- `node tools/world-check.mjs --meant` lists what the MEANT list lets pass, with the row that does it: look there before a row is made wider.
 - `--plant --rule sealed`, `method` or `body` lays faults of that rule only. Every one must be found.
 - New rules raise the number without the map being any worse: compare only counts made with the same tool.
+
+## What a player meets: the marks A, B and C
+
+`tools/strict-check.mjs` marks every finding (tools/world-grade.mjs) and lists them in that order; `--grade A` or `--grade AB` leaves the rest out, C is written out only with `--all`.
+
+- **A** it stops, traps or loses a player, and one can get there on foot: a hole or water with no way out, a thing in a way with no room to walk round it, rails under the ground, a shut door.
+- **B** it is seen as a gap, floating, sunk, cut off or senseless from where one can stand: a way, a square, the top of the town wall, a train or a tram. The line of sight is clear over all that is built and over the hills (trees hide nothing), and it is at least five degrees on the screen. Largest first.
+- **C** nobody sees it, or it is only untidy.
+
+A swimmer pulls himself up a quay as high as 2.6 (the game's own number), so water counts as a trap only where every side is higher than that.
+
+## Ways that end in nothing
+
+tools/world-ends.mjs, in the contract *joined*. The tips of the paths are read from the land as it is drawn. Within three steps of a tip there must be a door, a seat, a landmark, a thing to look at or to use, the water, a view, a stop or a way on. Lamps, posts, fences, bins, signs, hedges and trees do not count, nor does the blind back of a house. The same is asked of the head and foot of a stair, of a gate, and of boards laid in the open.

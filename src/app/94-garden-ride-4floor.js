@@ -91,12 +91,15 @@ function _flTo(N, F, f, t, st) {
   for (const r of F.all || F.rects) { const g = r[5] && r[5].gate; if (!g || (side ? g[0] * f.x <= 0 : g[1] * f.z <= 0)) continue; const m = side ? (r[2] + r[3]) / 2 - f.z : (r[0] + r[1]) / 2 - f.x; if (Math.abs(m) < bd) { bd = Math.abs(m); b = m; } }
   if (b != null) { const go = Math.sign(b) * Math.min(Math.abs(b), st); if (side) t.z = f.z + go; else t.x = f.x + go; }
 }
+/** The way in right before your feet while you press towards it. Its side holds you a hand's breadth off, and one step in one picture is shorter than that (a slow walk, a quick screen): without this you stood before an open door for ever. */
+function _flSill(F, x, z, dx, dz) { for (const r of F.all || F.rects) { const g = r[5] && r[5].gate; if (!g || -(dx * g[0] + dz * g[1]) < .3 * Math.hypot(dx, dz) || dx * g[0] + dz * g[1] >= 0) continue; if (x > _flL(r, z) - .08 && x < _flR(r, z) + .08 && z > r[2] - .08 && z < r[3] + .08) return r; } return null; }
 /** From the ground: on to it by a gate or out of the air, never into its side. */
 function _flFrom(dx, dy) {
   if (_fl.busy || _ride.on) return null; const x0 = _gw.px, z0 = _gw.py * RIDE_ZS; let x = x0 + dx, z = z0 + dy * RIDE_ZS, bent = false, feet = null; const H = _flHop();
   for (const N of _fl.near) {
     const F = N.R.floor[N.part], t = _flLocal(N.g, x, z, {}); if (Math.abs(t.x) > F.hull[0] + (F.extra ? 3 : .5) || Math.abs(t.z) > F.hull[1] + .5) continue; if (feet == null) feet = _flFeet(); _flAll(N.R, N.car, N.part, N.g);   /* (a gangway reaches further out than her side) */ const r = _flRect(F, t.x, t.z, 0, null, feet - N.g.y + .3);
     if (r) { const ry = _flAt(r, t.x, t.z), y = _flWorld(N.g, t.x, ry, t.z, _flQ).y; if (r[5] && (r[5].gate || r[5].rim) && (!F.ok || F.ok(N.R, N.car, _rideT(N.R, N.car))) && y - feet < .66 && y - feet > -1.3 || H && (r[5] && (r[5].open || r[5].gate || r[5].rim)) && feet > y - .15) { gardenFloorGet(N.R, N.car, N.part, t.x, t.z, ry); return true; } }
+    { const q = _flLocal(N.g, x0, z0, _flP), k = _flSill(F, t.x, t.z, t.x - q.x, t.z - q.z); if (k && (!F.ok || F.ok(N.R, N.car, _rideT(N.R, N.car)))) { const X = Math.max(k[0], Math.min(k[1], t.x)), Z = Math.max(k[2], Math.min(k[3], t.z)), ry = _flAt(k, X, Z), y = _flWorld(N.g, X, ry, Z, _flQ).y; if (y - feet < .66 && y - feet > -1.3) { gardenFloorGet(N.R, N.car, N.part, X, Z, ry); return true; } } }
     const mx = _flWide(F, t.z) + .13, mz = F.hull[1] + .13; if (Math.abs(t.x) >= mx || Math.abs(t.z) >= mz || feet > N.g.y + F.top || feet < N.g.y - 1.1) continue; const f = _flLocal(N.g, x0, z0, _flQ); if (Math.abs(f.x) < mx - .02 && Math.abs(f.z) < mz - .02) continue;   // (it has come over where you stood: you are put aside, _rideAside)
     if (Math.abs(f.x) >= mx - .02 && !(Math.abs(f.z) >= mz - .02 && Math.abs(f.z) - mz > Math.abs(f.x) - mx)) t.x = Math.sign(f.x) * (mx + .002); else t.z = Math.sign(f.z) * (mz + .002); _flTo(N, F, f, t, Math.hypot(dx, dy * RIDE_ZS)); const w = _flWorld(Object.assign({}, N.g, { pitch: 0 }), t.x, 0, t.z, _flP); x = w.x; z = w.z; bent = true;
   }
@@ -147,7 +150,7 @@ function _flThrough(F, x0, z0, x1, z1, L, h0, h1) {
 }
 /** After you have stepped or jumped off something that goes: your own steps, and what is left of its pace. */
 function gardenFloorSlip(dt) {
-  if (_fl.drop) { const H = _flHop(); if (!H || _fl.on) _fl.drop = 0; else if (H.vz < -4.6 && typeof gardenGlideOpen === 'function') { _fl.drop = 0; const vx = H.vx / 48 + (_fl.slip ? _fl.slip.x : 0), vz = H.vy / 37.5 + (_fl.slip ? _fl.slip.z : 0), l = Math.hypot(vx, vz); _fl.slip = null; gardenGlideOpen(_gw.px, _gw.py, H.z, l > .2 ? vx / l : 1, l > .2 ? vz / l : 0, 3.2); return; } }   // (out of a balloon: the umbrella opens by itself, nobody drops like a stone)
+  if (_fl.drop) { const H = _flHop(); if (!H || _fl.on) _fl.drop = 0; else if (H.vz < -4.6 && typeof gardenGlideOpen === 'function') { _fl.drop = 0; const vx = H.vx / 48 + (_fl.slip ? _fl.slip.x : 0), vz = H.vy / 37.5 + (_fl.slip ? _fl.slip.z : 0), l = Math.hypot(vx, vz); _fl.slip = null; gardenGlideOpen(_gw.px, _gw.py, H.z, l > .2 ? vx / l : 1, l > .2 ? vz / l : 0, 3.2); if (gardenGliding()) _lp.r.fly.auto = 1; /* (a Space that was meant to open it does not shut it) */ return; } }   // (out of a balloon: the umbrella opens by itself, nobody drops like a stone)
   const S = _fl.slip; if (!S) return; if (_fl.on || _ride.on) { _fl.slip = null; return; } const H = _flHop(), v = Math.hypot(S.x, S.z); if (v < .35) { _fl.slip = null; return; } dt = Math.min(dt, .05); const dx = S.x * dt, dy = S.z * dt / RIDE_ZS, x = _gw.px, y = _gw.py; const ok = H ? _lpAirStep(H, dx, dy, true) : _gwMoveBy(dx, dy), k = Math.exp(-dt * (H ? .35 : 4.6)); if (!_fl.slip) return; S.x *= k; S.z *= k; if (!ok || Math.hypot(_gw.px - x, (_gw.py - y) * RIDE_ZS) < v * dt * .3) { S.x *= .4; S.z *= .4; }
 }
 

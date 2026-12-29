@@ -147,18 +147,19 @@ window.GardenNative = (function () {
     s.frames++; s.time = time;
   }
   function stepOnce(s, time, delta) {
+    gardenPlayBeat(); gardenPlayMark('world');   // (what is about to run, should it never end: 94-garden-zz-9z-playlog.js)
     const frameDt = Math.min(.25, Math.max(.001, delta / 1000 || .016)), steps = Math.max(1, Math.ceil(frameDt / .055 - 1e-9)), dt = frameDt / steps;   // (a slow picture is played in up to five equal steps: 94-garden-game-1world.js)
     if (s.lightCheckAt == null || time - s.lightCheckAt >= 2560) { s.lightCheckAt = time; try { gardenLightCheck(); } catch (error) { console.error('[garden]', error); } }
-    if (inRoom()) { GardenNativeRooms.update(time, frameDt); for (let i = 0; i < steps; i++) _gwFishFrame(dt); goOn(s, frameDt); }
+    if (inRoom()) { gardenPlayMark('room'); GardenNativeRooms.update(time, frameDt); for (let i = 0; i < steps; i++) _gwFishFrame(dt); goOn(s, frameDt); }
     else {
       s.world.update(time, delta);
       _gw.frameActive = true; _gw.frameGrid = null; _gw.framePrefs = _gdpPrefs();   // (one look at the walking grid for everybody's feet in this picture)
       try {
-        for (let i = 0; i < steps; i++) { _gwFishFrame(dt); _gwBugsFrame(dt); _gwPetFrame(dt); _gwSpritesFrame(dt); }
-        gardenLifeVisitFrame(time); if (_ptw.on) _ptwFrame(time, true); gardenHudFrame(); gardenPoseFrame();
+        for (let i = 0; i < steps; i++) { gardenPlayMark('fish'); _gwFishFrame(dt); _gwBugsFrame(dt); gardenPlayMark('pets'); _gwPetFrame(dt); gardenPlayMark('sprites'); _gwSpritesFrame(dt); }
+        gardenPlayMark('hud'); gardenLifeVisitFrame(time); if (_ptw.on) _ptwFrame(time, true); gardenHudFrame(); gardenPoseFrame();
       } finally { _gw.frameActive = false; _gw.frameGrid = null; _gw.framePrefs = null; }
     }
-    petGardenVisualFrame(time, delta); GardenVale3D.frame(time);
+    petGardenVisualFrame(time, delta); gardenPlayMark('3d'); GardenVale3D.frame(time);
   }
   /** A friend is out in your garden while you are in a house, or have another window up: what only this page moves (the villagers, the
       creatures, a race, the boats and the marble) goes on for them, ten steps a second, and nothing of it is aimed at you (_gw.unseen). */
@@ -174,11 +175,12 @@ window.GardenNative = (function () {
     const turn = time => {
       asked = 0; if (s.dead) return; if (!s.box.isConnected) { destroy(); return; }
       const delta = last ? Math.max(0, time - last) : 16; last = time;
-      s.scene.tick(time, delta, () => { if (!s.dead && s.ready) step(s, time, delta); }); if (!s.dead) ask();
+      s.scene.tick(time, delta, () => { if (!s.dead && s.ready) step(s, time, delta); }); gardenPlayMark('rest'); if (!s.dead) ask();
     }, ask = () => { if (!asked && !document.hidden) asked = requestAnimationFrame(turn); };
     s.wake = () => { if (s.dead) return; if (document.hidden) { cancelAnimationFrame(asked); asked = 0; if (s.letGo) s.letGo(); } else { last = 0; ask(); } };
     s.rest = () => { cancelAnimationFrame(asked); asked = 0; clearInterval(s.goOnT); }; document.addEventListener('visibilitychange', s.wake); ask();
-    let was = 0; s.goOnT = setInterval(() => { const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { clearInterval(s.goOnT); return; } if (document.hidden && s.ready && gone < 5) { try { goOn(s, gone); } catch (e) { console.error('[garden] going on for a friend:', e); } } }, 200);
+    /* (a page long out of sight has its timers woken once a minute; what a friend sends still arrives, so that wakes it too: _glhEvent) */
+    let was = 0; const on = _gw.goOnHeard = () => { const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { clearInterval(s.goOnT); if (_gw.goOnHeard === on) _gw.goOnHeard = null; return; } if (document.hidden && s.ready) { try { goOn(s, gone); } catch (e) { console.error('[garden] going on for a friend:', e); } } }; s.goOnT = setInterval(on, 200);
   }
 
   /* ---------- the garden changed ---------- */
@@ -314,7 +316,7 @@ window.GardenNative = (function () {
   function destroy() {
     const s = live; if (!s) return; clearHover(s); if (_fxS.live) _fxS.live.stop(true); setAmbientPaused(null);
     if (inRoom()) GardenNativeRooms.leave();
-    live = null; s.dead = true; clearTimeout(s.slowTimer); clearTimeout(s.turnT); GardenVale3D.detach(); if (s.rest) { s.rest(); document.removeEventListener('visibilitychange', s.wake); } if (s.resize) s.resize.disconnect(); if (s.hands) s.hands.abort();
+    live = null; s.dead = true; gardenPlayRest(); clearTimeout(s.slowTimer); clearTimeout(s.turnT); GardenVale3D.detach(); if (s.rest) { s.rest(); document.removeEventListener('visibilitychange', s.wake); } if (s.resize) s.resize.disconnect(); if (s.hands) s.hands.abort();
     _ptwStop(); if (s.scene) s.scene.end(); if (s.world) s.world.destroy(); s.host.remove(); if (s.card) s.card.remove();
     _gw.on = false; _gw.svg = null; _gdp.svg = null; _gw.nativeWorld = null; gardenNativeRelease(s.scene);
   }

@@ -1,5 +1,5 @@
 /* ============================================================
-   CLIMBING. Space before anything taller than a step takes hold of it, and so does pushing straight at a real wall, standing still, for half a second. Running past
+   CLIMBING. Space before anything taller than a step takes hold of it, and so does pushing straight at a real wall, standing quite still, for half a second (.7 when you came running). Running past
    something never does, and trees, posts, pillars, door frames, low rocks and the inside of a tower or a passage are taken hold of by Space alone (_clReal). On the wall the
    walking keys go up, down and along it, round its corners and out under its eaves; at the top you pull up and stand there; down at the ground you step off. Shift leaps up the
    wall (or the way you hold). Space always jumps off, and Ctrl or C lets go: after that nothing takes hold by itself until you have let go of the walking keys. Where there is
@@ -11,7 +11,7 @@
      gardenClimbing()   gardenStamina() 0..1   gardenClimbLetGo()   true when there was a wall to let go of
    ============================================================ */
 const CLIMB = Object.freeze({
-  hold: .2, grab: .5, high: 1.35, straight: .866, tired: .8, reach: .62, hop: 1.02, lip: 1.2,               // how long you push to step or hop on to it, and to take hold; how high it must go to be held without Space, and how straight you push (30 degrees); how long you hang there getting nowhere; how far you reach; what is only a hop; the widest eaves
+  hold: .2, grab: .5, ran: .7, high: 1.35, straight: .866, tired: .8, reach: .62, hop: 1.02, lip: 1.2,               // how long you push to step or hop on to it, and to take hold (and when you came running); how high it must go to be held without Space, and how straight you push (30 degrees); how long you hang there getting nowhere; how far you reach; what is only a hop; the widest eaves
   head: .72,                                              // the crown over the hips, as it is drawn (.70 for every build)
   off: .2, up: 1.5, side: 1.35, down: 2,                 // the hips from the wall; the pace each way, units a second
   drainUp: .112, drainSide: .07, drainDown: .04,           // breath a second, moving. Holding still costs none
@@ -19,7 +19,7 @@ const CLIMB = Object.freeze({
   rest: .5, wait: .35, again: .35, low: .3,                // breath a second when you stand; after how long; how much before you can hold on again; when the ring turns red
   flat: .72, under: -.62, say: .5,                         // too flat to hang on, too far under; how often friends are told
 });
-const _cl = { st: 1, out: false, rest: 9, push: 0, still: 0, let: false, aim: null, px: 0, py: 0, no: 0, el: null, shown: false, full: 9 };
+const _cl = { st: 1, out: false, rest: 9, push: 0, still: 0, sx: 0, sy: 0, ran: 0, pace: 0, let: false, aim: null, px: 0, py: 0, no: 0, el: null, shown: false, full: 9 };
 function gardenClimbing() { return !!(_lp.r && _lp.r.cl); }
 function gardenStamina() { return _cl.st; }
 /** Off the wall, down to whatever is below. */
@@ -54,6 +54,7 @@ function _clReal(q, x, y, g, ux, uz) {
   const at = s => { const f = W.ray(q.x + nx * .35 - nz * s, g + .8, q.z + nz * .35 + nx * s, -nx, 0, -nz, .8, tree); return !!f && f.nx * nx + f.nz * nz > .8; }; let wide = 1; for (const s of [1, -1]) if (at(s * .5)) { wide++; if (at(s)) wide++; } if (wide < 3) return false;
   if (_gw.doors || typeof _gwDoorSteer === 'function') { if (_clDoor({ x: q.x, y: g + .8, z: q.z, it: q.it }, g, 1)) return false; }
   if (W.ray(q.x + nx * 1.05, g + .9, q.z + nz * 1.05, 0, 1, 0, 7, tree)) return false; if (W.ray(x, g + .8, z, nx, 0, nz, 1.6, tree)) return false;
+  for (const s of [1, -1]) for (const o of [.45, .8, 1.15]) { const ax = -nz * s, az = nx * s; if (W.ray(x, g + .5, z, ax, 0, az, o + .15, tree)) break; if (!W.ray(x + ax * o, g + .5, z + az * o, -nx, 0, -nz, q.d + 1.8, tree) && !W.ray(x + ax * (o + .2), g + .5, z + az * (o + .2), -nx, 0, -nz, q.d + 1.8, tree)) return false; }   /* (the end of a wall in your way, with the way on right beside it: past it, not up it) */
   let n = 0; for (let i = 0; i < 8; i++) if (W.ray(x, g + .8, z, Math.cos(i * Math.PI / 4), 0, Math.sin(i * Math.PI / 4), 4.2, tree)) n++; return n < 7;
 }
 /** The edge of a quay, a platform or a terrace right before you, higher than a step and with nothing but its floor to be seen of it: a hop up on to it. */
@@ -70,11 +71,11 @@ function _clTry(x, y, g, ux, uz, reach, only) {
     const X = x + nx * (near + d), Z = z + nz * (near + d), T = W.ray(X, g + CLIMB.hop + .2, Z, 0, -1, 0, CLIMB.hop + .1); if (!T || T.ny < .5 || T.y - g > CLIMB.hop) continue; top = Math.max(top == null ? -9 : top, T.y - g); if (T.y - g < .16) continue; const S = _clStand(X, Z / .8, T.y); const P = S && S.kind !== 'deck' && { kind: S.kind === 'top' ? 'up' : 'hop', x: S.x, y: S.y, d: near + d, h: S.h - g, g1: S.h }; if (P && _lpClear(P, x, y)) { gardenLeapGo(P); return true; }
   }
   if (top != null && top > .16) for (let d = near + .3; d < near + 1.7; d += .15) { const X = x + nx * d, Y = y + nz * d / .8; if (_gwFree(X, Y) && _lpRoom(X, Y) && !_lpShut(X, Y) && Math.abs(_lpH(X, Y, 0) - g) < 1 && _lpClear({ kind: 'leap', x: X, y: Y, d, h: top }, x, y)) { gardenLeapGo({ kind: 'leap', x: X, y: Y, d, h: top }); return true; } }
-  if (_cl.out || only != null && (only < CLIMB.grab || !_clReal(q, x, y, g, ux, uz))) return false; if (!_clWay(q, g)) return false; _clStart(q, x, y, g); return true;
+  if (_cl.out || only != null && (only < (_cl.ran ? CLIMB.ran : CLIMB.grab) || !_clReal(q, x, y, g, ux, uz))) return false; if (!_clWay(q, g)) return false; _clStart(q, x, y, g); return true;
 }
 /** No brink, but a slope too steep to walk down that you could have climbed up: round to face it, and down it on hands and feet. */
 function _clLean(x, y, g, ux, uz) {
-  if (_cl.out) return false; const W = _clW(), z = y * .8; for (const d of [.6, .8, 1]) { const X = x + ux * d, Z = z + uz * d, q = W.ray(X, g + .35, Z, 0, -1, 0, 2.2); if (!q || !_clHolds(q) || q.y > g - .4 || q.nx * ux + q.nz * uz < .5 || _gwFree(X, Z / .8) || _lpShut(X, Z / .8) || _ghtWet(X, Z / .8) || !_clRoom(q) || W.ray(x, g + .7, z, ux, 0, uz, d + .3)) continue; const e = d * .5, f = W.ray(x + ux * e, g + .5, z + uz * e, 0, -1, 0, 1.4), b = [x + ux * e, f ? Math.min(g + .4, f.y + .34) : g, z + uz * e], t = [q.x + q.nx * CLIMB.off - b[0], q.y + q.ny * CLIMB.off - b[1], q.z + q.nz * CLIMB.off - b[2]], l = Math.hypot(t[0], t[1], t[2]); if (W.ray(b[0], b[1], b[2], t[0] / l, t[1] / l, t[2] / l, l)) continue; const C = _clStart(q, x, y, g); C.p = [q.x, q.y, q.z]; C.brink = true; C.g0 = g; C.down = { t: 0, lean: Math.max(.45, l * .75), low: b[1], a: [x, g, z], b: [b[0], b[2]], e: [x + ux * .2, g, z + uz * .2] }; return true; } return false;
+  if (_cl.out) return false; const W = _clW(), z = y * .8; for (const d of [.6, .8, 1, 1.2, 1.4]) { const X = x + ux * d, Z = z + uz * d, q = W.ray(X, g + .35, Z, 0, -1, 0, 2.2); if (!q || !_clHolds(q) || q.y > g - .4 || q.nx * ux + q.nz * uz < .5 || _gwFree(X, Z / .8) || _lpShut(X, Z / .8) || _ghtWet(X, Z / .8) || !_clRoom(q) || W.ray(x, g + .7, z, ux, 0, uz, d + .3)) continue; const e = d * .5, f = W.ray(x + ux * e, g + .5, z + uz * e, 0, -1, 0, 1.4), b = [x + ux * e, f ? Math.min(g + .4, f.y + .34) : g, z + uz * e], t = [q.x + q.nx * CLIMB.off - b[0], q.y + q.ny * CLIMB.off - b[1], q.z + q.nz * CLIMB.off - b[2]], l = Math.hypot(t[0], t[1], t[2]); if (W.ray(b[0], b[1], b[2], t[0] / l, t[1] / l, t[2] / l, l)) continue; const C = _clStart(q, x, y, g); C.p = [q.x, q.y, q.z]; C.brink = true; C.g0 = g; C.down = { t: 0, lean: Math.max(.45, l * .75), low: b[1], a: [x, g, z], b: [b[0], b[2]], e: [x + ux * .2, g, z + uz * .2] }; return true; } return false;
 }
 /** Out over the brink that you walk toward, slowly: round to face it, and hang there. */
 function _clBrink(x, y, g, ux, uz) {
@@ -82,6 +83,8 @@ function _clBrink(x, y, g, ux, uz) {
   if (e < 0 || wet(e + .3) || wet(e + .8)) return false; const X = x + ux * (e + .14), Z = z + uz * (e + .14), f = W.ray(X, g + .3, Z, 0, -1, 0, 60); if (f && f.y > g - 1.05 || W.ray(x, g + .7, z, ux, 0, uz, e + .4)) return false;
   for (const h of [.5, .7, .95, 1.2, 1.5, -1]) { const q = W.ray(X + ux * .16, g - Math.abs(h), Z + uz * .16, -ux, 0, -uz, 1.75); if (!_clHolds(q) || !_clRoom(q)) continue; const n = [q.nx, q.ny, q.nz], u = _clAxes(n)[1], p = [0, 1, 2].map(i => [q.x, q.y, q.z][i] + n[i] * CLIMB.off); if (h > 0 && (!_clSee([X + ux * .1, g, Z + uz * .1], p) || W.ray(p[0], p[1], p[2], u[0], u[1], u[2], CLIMB.head, it => it.kind === 'tree'))) continue; const C = _clStart(q, x, y, g); if (h > 0) C.p = [q.x, q.y, q.z];   /* (room for your head too, under eaves; nowhere: from the edge itself) */ C.brink = true; C.g0 = g; C.down = { t: 0, a: [x, g, z], b: [X + ux * .1, Z + uz * .1], e: [X - ux * .16, last, Z - uz * .16] }; return true; } return false;
 }
+/** Down from a brink you push at: straight over it, else a little to one side (a bank seldom falls away just the way you look). */
+function _clBank(x, y, g, ux, uz, run) { for (const a of [0, .45, -.45, .9, -.9]) { const c = Math.cos(a), s = Math.sin(a), u = ux * c - uz * s, v = ux * s + uz * c; if (!run && _clBrink(x, y, g, u, v) || _clLean(x, y, g, u, v)) return true; } return false; }
 /** Hold of it at q, from (x, y) with the feet at g. */
 function _clStart(q, x, y, g) {
   if (typeof _pe !== 'undefined' && _pe.hold) gartEmoteStop(); const ok = _gwFree(x, y); _tops.on = false; _tops.to = null; _tops.after = null; _gw.path = []; _gw.then = null; _gw.hold = _gw.hold && _gw.hold.steer ? _gw.hold : null; _gw.netting = null; _gw.moving = false; _cl.push = _cl.still = 0; _cl.let = false; if (typeof _ga !== 'undefined' && _ga.el) _ga.el.hidden = true;
@@ -158,7 +161,7 @@ function _clEnd(S) {
 /** Off it: let go, slipped (both: straight down) or jumped (away from it). */
 function _clDrop(C, jump) {
   const W = _clW(), h = C.h, g = h[1] - .5, l = Math.hypot(C.N[0], C.N[2]) || 1, nx = C.N[0] / l, nz = C.N[2] / l, y = h[2] / .8; let to = null, any = null, few = 99; _cl.no = .8; _cl.let = true; _cl.still = 0;
-  const ride = ([kind, X, Y, hh]) => { const R = _lpRide(kind, { x: h[0], y }, { x: X, y: Y }, 0, 0, false); R.g0 = g; if (hh != null) R.g1 = hh; R.T = (jump ? .42 : .3) + Math.sqrt(Math.max(0, g - R.g1)) * .27; if (R.lip != null) _lpAir(R); return R; };
+  const ride = ([kind, X, Y, hh]) => { const R = _lpRide(kind, { x: h[0], y }, { x: X, y: Y }, 0, 0, false); R.g0 = g; if (hh != null) R.g1 = hh; R.T = (jump ? .42 : .3) + _lpFall(g - R.g1) * .27; if (R.lip != null) _lpAir(R); return R; };
   /* nothing in the way of chest and head all the way down: else a little further out, over the awning and not through it */
   const good = q => { const R = ride(q); let n = 0; for (let i = 1; i < 12; i++) { const b = gardenLeapBody(R, i / 12); if (_lpHits(b.x, b.y, b.g, 0)) n++; } if (n < few) { few = n; any = q; } if (n) return false; to = q; return true; };
   for (const d of jump ? [1.5, 1.15, .8, .45] : [.25, .45, .1, .65, .8, 1, 1.2, 1.5]) {
@@ -219,7 +222,8 @@ function gardenClimbFrame(dt) {
   _gw.px = C.h[0]; _gw.py = C.h[2] / .8; if (Math.abs(C.n[0]) > .3) _gw.face = C.n[0] < 0 ? 1 : -1; _clCam(C, V); { const m = C.toldN || (C.toldN = C.N.slice()); if (C.t - (C.told || 0) > .14 && (m[0] * C.N[0] + m[1] * C.N[1] + m[2] * C.N[2] < .82 || !!C.swing !== !!C.toldS)) C.say = 0; } if ((C.say -= dt) <= 0) { C.toldN = C.N.slice(); C.toldS = !!C.swing; _clTell(C); }   /* (round a corner, or swung to the next hold: told at once, so nobody sees you cut through it) */
 }
 /** The picture comes round behind you when it would look through the wall, and never against your own hand: only while you hang there and ask nothing. With a key held it stays as it is, or the key would lead another way at the top. */
-function _clCam(C, V) { const c = V.stage.cam; if (V.camLed()) C.led = C.t; if (!V.camTurn || C.t < .15 || C.t - (C.led || 0) < .5 || V.t - (c.turned || -9) < 1.4 || typeof _gcam !== 'undefined' && _gcam.drag) return; const d = Math.atan2(C.N[0], C.N[2]) - c.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.hypot(C.N[0], C.N[2]) < .35 || Math.abs(a) < 1.1) return; V.camTurn(a - Math.sign(a) * .6, 0); if (V.camGentle) V.camGentle(1.3); }
+function _clCam(C, V) { const c = V.stage.cam; if (V.camLed()) C.led = C.t; if (!V.camTurn || C.t < .15 || C.t - (C.led || 0) < .5 || V.t - (c.turned || -9) < 1.4 || V.t - (c.wallTurn || -9) < 4 || typeof _gcam !== 'undefined' && _gcam.drag) return; const d = Math.atan2(C.N[0], C.N[2]) - c.yaw, a = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.hypot(C.N[0], C.N[2]) < .35 || Math.abs(a) < 1.1) return; { const l = Math.hypot(C.N[0], C.N[2]); if (_clW().ray(C.h[0] + C.N[0] / l * .2, C.h[1] + .5, C.h[2] + C.N[2] / l * .2, C.N[0] / l, 0, C.N[2] / l, 3.5, it => it.kind === 'tree')) { c.wallTurn = V.t - 3; return; } }   /* (no room behind you, a gap between two houses: the picture stays where it is; asked again in a second) */
+  V.camTurn(a - Math.sign(a) * .6, 0); c.wallTurn = V.t; if (V.camGentle) V.camGentle(1.3, () => !!_lp.r && _lp.r.cl === C); }   /* (off this wall it stops; from wall to wall it does not swing there and back) */
 /** How the body is drawn there. */
 function _clBody(C, yaw) { const o = C.over && C.over.k != null, d = C.down && C.down.k != null; return { x: C.h[0], y: C.h[2] / .8, g: C.h[1] - .5, pose: o || d ? 'mantle' : 'climbwall', k: o ? _lpC(C.over.k) : d ? _lpC(C.down.k) : 0, yaw, grip: { p: C.H.p, n: C.H.n, lean: C.lean || 0, go: C.go, side: C.side } }; }
 /* ---------- friends ---------- */
@@ -249,13 +253,27 @@ function gardenClimbSeen(F, dt) {
   return Object.assign(B, { x: h[0], y: h[2] / .8, g: h[1] - .5, pose: 'climbwall', k: 0, yaw: F.yaw, grip: { p: F.H.p, n: F.H.n, lean: Math.max(-.45, Math.min(1.05, Math.asin(n[1]))), go: Math.sign(v[1]), side: 0 } });
 }
 /* ---------- each frame, on the ground too ---------- */
+/** At the edge of the ice that bears, pushing on: the skin beyond it looks like ice and holds nobody. On to the bank when it is a stride away, else through it and into the water: nothing holds you on the ice. */
+function _clThin(x, y, ux, uz) {
+  if (typeof gardenIceOn6 !== 'function' || !gardenIceOn6(x, y)) return false; for (let d = .3; d < 2.2; d += .15) { const X = x + ux * d, Y = y + uz * d / .8; if (_lpShut(X, Y)) return false; if (_gwFree(X, Y)) { const P = { kind: 'leap', x: X, y: Y, d, h: 0 }; if (d < .45 || !_lpClear(P, x, y)) continue; gardenLeapGo(P); return true; } if (_ghtSwimFree(X, Y) && _ghtSwimFree(X + ux * .3, Y + uz * .3) && _lpOpen(X, Y)) { gardenLeapGo({ kind: 'dive', x: X + ux * .2, y: Y + uz * .2 / .8, d: d + .2, h: 0 }); return true; } } return false;
+}
+/** Out of the water up a wall too high to scramble on to (a canal's side, a pier, the foot of a house): hold of it at the water's edge, when you swim at it and go on pushing, or with Space. No water holds you for good. True when you are on it. */
+function gardenClimbSwim(ux, uz) {
+  const S = _ght.swim, V = window.Vale3D; if (!S || !S.on || S.out || !_clW() || !V.waterY || _cl.out || _lp.r) return false; const x = _gw.px, y = _gw.py, l = Math.hypot(ux, uz) || 1, g = V.waterY(x, y) - .3; _ght.swim = null; const free = _clFree(); _ght.swim = S; if (!free) return false;
+  const q = _clAhead(x, y, g, ux / l, uz / l, 1); if (!q || q.it && q.it.kind === 'tree' || !_clHolds(q) || !_clRoom(q) || _lpShut(q.x, q.z / .8) || !_clWay(q, g)) return false; gardenHeightOutOfWater(); _clStart(q, x, y, g).from = { x: S.from.x, y: S.from.y }; return true;
+}
+/** Straight at a real wall you stay before it: the step from (x0, y0) to (x, y) that would only slip along it is not taken (gardenFeetMove). Round a post, a pillar or a trunk you slip by. */
+function gardenClimbStay(x0, y0, x, y, ux, uz) {
+  const C = _cl, a = (x - x0) * ux + (y - y0) * .8 * uz; if (Math.abs((x - x0) * uz - (y - y0) * .8 * ux) <= a * .25 || !gardenKeyVec() || C.no || C.held || _m6.aim || _lp.r || _tops.on || !_clFree()) return false;
+  const g = _lpH(x0, y0, 0), q = _clW().ray(x0, g + .7, y0 * .8, ux, 0, uz, CLIMB.reach); return !!q && _clReal(q, x0, y0, g, ux, uz);
+}
 /** Breath, the ring, and whether you are pushing at something. True when it took you. */
 function gardenClimbTick(dt) {
   const C = _cl; C.no = Math.max(0, C.no - dt); if (!_lp.r) { C.rest += dt; if (C.rest > CLIMB.wait && C.st < 1) C.st = Math.min(1, C.st + CLIMB.rest * dt); } if (C.out && C.st >= CLIMB.again) C.out = false; _clRing(dt);
-  let x = _gw.px, y = _gw.py; const R = _lp.r, kv = gardenKeyVec(), far = Math.hypot(x - C.px, y - C.py) > .8, px = far ? x : C.px, py = far ? y : C.py; /* (put somewhere else meanwhile, by a ride or a door: that was no step, and nobody is put back there) */ let along = kv ? (x - px) * kv[0] + (y - py) * .8 * kv[1] : 0; C.px = x; C.py = y; if (!kv) C.held = C.let = false; const pace = Math.hypot(x - px, (y - py) * .8) / Math.max(dt, .001); if (!kv || C.no || C.held || _m6.aim || !_clFree()) { C.push = C.still = 0; return false; }   /* (held: the key that took you over the brink and down is still pressed) */
+  let x = _gw.px, y = _gw.py; const R = _lp.r, kv = gardenKeyVec(), far = Math.hypot(x - C.px, y - C.py) > .8, px = far ? x : C.px, py = far ? y : C.py; /* (put somewhere else meanwhile, by a ride or a door: that was no step, and nobody is put back there) */ let along = kv ? (x - px) * kv[0] + (y - py) * .8 * kv[1] : 0; C.px = x; C.py = y; if (!kv) { C.held = C.let = false; C.ran = C.pace = 0; } C.pace += (Math.hypot(x - px, (y - py) * .8) / Math.max(dt, .001) - C.pace) * Math.min(1, dt * 6); if (!kv || C.no || C.held || _m6.aim || !_clFree()) { C.push = C.still = 0; return false; }   /* (held: the key that took you over the brink and down is still pressed) */
   if (R) { if (C.let || !/^(hop|leap)$/.test(R.kind) || R.t < .15 || R.t > .92 || R.cl || R.net || C.out) { C.push = 0; return false; } const b = gardenLeapBody(R, R.t), q = _clAhead(b.x, b.y, b.g, kv[0], kv[1], .42); if (!q || !(C.aim && q.it === C.aim.it && _clHolds(q) && !_clDoor(q, b.g) || _clReal(q, b.x, b.y, b.g, kv[0], kv[1])) || _lpShut(q.x, q.z / .8)) { C.push = 0; return false; } if ((C.push += dt) < .09) return false; if (_clW().ray(q.x - q.nx * .15, b.g + 1.1, q.z - q.nz * .15, 0, -1, 0, .9) || !_clWay(q, b.g)) return false; _clStart(q, b.x, b.y, b.g); return true; }   /* (jumped at a real wall, or with Space at the very thing before you: straight on to it, unless the top of it is what you are coming down on) */
-  if (_tops.on) return false; const g = _lpH(x, y, 0); if (along > dt * .3) { const off = Math.abs((x - px) * kv[1] - (y - py) * .8 * kv[0]), q = _clW().ray(px, g + .7, py * .8, kv[0], 0, kv[1], off > along * .25 ? CLIMB.reach : .42); if (q && _clReal(q, px, py, g, kv[0], kv[1])) { x = C.px = _gw.px = px; y = C.py = _gw.py = py; along = 0; } }   /* (straight at a wall: you stay before it. Round a post, a pillar or a trunk you slip by) */
-  C.still = !C.let && (along === 0 || pace < .25) ? C.still + dt : 0; if (along > dt * 1.15) { C.push = 0; return false; } if ((C.push += dt) < CLIMB.hold) return false; C.push = CLIMB.hold * .5; if (_clTry(x, y, g, kv[0], kv[1], 0, C.still)) return true; const stay = C.still >= CLIMB.grab; if (_gw.keys.has('shift')) { const P = gardenLeapPlan(x, y, kv[0], kv[1], true, true); if (P.kind === 'drop' || P.kind === 'leap') { /* (its way is clear: gardenLeapPlan) */ gardenLeapGo(P); return true; } return stay && _clLean(x, y, g, kv[0], kv[1]); } return stay && (_clBrink(x, y, g, kv[0], kv[1]) || _clLean(x, y, g, kv[0], kv[1]));   /* (over a brink too: only who stands at it and goes on pushing) */
+  if (_tops.on) return false; const g = _lpH(x, y, 0);
+  if (C.pace > 3.8 || along > dt * 1.15 && _gw.keys.has('shift')) C.ran = 1; if (C.let || Math.hypot(x - C.sx, (y - C.sy) * .8) > .03) { C.sx = x; C.sy = y; C.still = 0; } else C.still += dt;   /* (quite still: creeping along it does not count) */ if (along > dt * 1.15) { C.push = 0; return false; } if ((C.push += dt) < CLIMB.hold) return false; C.push = CLIMB.hold * .5; if (_clTry(x, y, g, kv[0], kv[1], 0, C.still)) return true; const stay = C.still >= CLIMB.grab; if (C.still > 1.2) C.ran = 0; if (_gw.keys.has('shift')) { const P = gardenLeapPlan(x, y, kv[0], kv[1], true, true); if (P.kind === 'drop' || P.kind === 'leap') { /* (its way is clear: gardenLeapPlan) */ gardenLeapGo(P); return true; } return stay && (_clBank(x, y, g, kv[0], kv[1], true) || _clThin(x, y, kv[0], kv[1])); } return stay && (_clBank(x, y, g, kv[0], kv[1]) || _clThin(x, y, kv[0], kv[1]));   /* (over a brink too: only who stands at it and goes on pushing) */
 }
 /** The ring beside you: only while there is something to say. */
 function _clRing(dt) {
