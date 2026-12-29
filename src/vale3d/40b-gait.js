@@ -16,12 +16,13 @@ const PLAIN = { roll: 1, wad: 0, twist: 1, arm: 1, out: 0, lift: 1, long: 1, dut
   rabbit: { roll: .8, twist: .8, arm: .7, lift: 1.45, long: 1.1, duty: -.07, bounce: 2.1, track: .8, run: .3 }, hare: { roll: .8, twist: .9, arm: .8, lift: 1.5, long: 1.15, duty: -.07, bounce: 2, track: .7, lean: .04, run: .3 },
   toad: { roll: .3, wad: .2, twist: .5, arm: .6, out: .25, lift: .75, long: .85, duty: .03, bounce: .7, track: 1.3, lean: -.05 }, duck: { roll: .3, wad: .19, twist: .7, arm: .45, out: .16, lift: .85, long: .85, bounce: .8, track: 1.15, peck: .7 },
   owl: { roll: .3, wad: .12, twist: .4, arm: .4, out: .1, lift: .8, long: .8, bounce: .6, track: 1.05, peck: .25 }, heron: { roll: .5, twist: .5, arm: .5, lift: 1.9, long: 1.08, duty: .04, bounce: .7, track: .45, peck: 1, run: -.25 },
+  pigeon: { roll: .5, wad: .2, twist: .9, arm: .5, out: .06, lift: 1.25, long: .9, duty: .02, bounce: 1.1, track: 1.15 },
   mouse: { roll: .9, twist: 1.1, arm: .55, lift: .8, long: .74, bounce: .8, track: .8, lean: .05, run: .15 }, squirrel: { roll: .9, twist: 1.1, arm: .8, lift: 1.2, long: .86, duty: -.04, bounce: 1.6, track: .75, lean: .03, run: .2 },
   hedgehog: { roll: .6, wad: .1, twist: .8, arm: .7, out: .08, lift: .7, long: .8, bounce: .7, track: 1, lean: .04 }, mole: { roll: .5, wad: .12, twist: .7, arm: .7, out: .12, lift: .6, long: .78, duty: .03, bounce: .6, track: 1.1, lean: .1 },
   otter: { roll: 1.5, twist: 1.45, arm: 1.05, lift: .9, bounce: .8, track: .6, lean: .04 }, fox: { roll: 1.1, twist: .9, arm: .85, lift: 1.05, long: 1.05, bounce: 1.1, track: .4 }, cat: { roll: 1.6, twist: .8, arm: .7, lift: 1, long: 1.05, duty: .03, bounce: .55, track: .3 },
   dog: { roll: 1.1, twist: 1.1, arm: 1.25, lift: 1.1, bounce: 1.4, track: .75, run: .1 }, sheep: { roll: 1, wad: .04, twist: .8, arm: .75, lift: 1.05, long: .85, bounce: 1.35, track: .85 }, stag: { roll: .7, twist: .7, arm: .7, lift: 1.3, long: 1.12, bounce: .9, track: .5, lean: -.04, run: -.1 }
-}, NAMED = { thistle: 'hedgehog', pip: 'otter', tam: 'mole', bramble: 'badger', quince: 'hare', wick: 'owl', hollin: 'stag', angler: 'heron', marigold: 'sheep', clem: 'dog', fennick: 'fox', morwenna: 'cat' };
-P._manner = function () { if (this.mn) return this.mn; const s = this.spec || {}; return this.mn = Object.assign({}, PLAIN, MANNER[s.species] || MANNER[NAMED[s.id]] || null, s.manner || null); };
+}, NAMED = { thistle: 'hedgehog', pip: 'otter', tam: 'mole', bramble: 'badger', quince: 'hare', wick: 'owl', hollin: 'stag', marigold: 'sheep', clem: 'dog', fennick: 'fox', morwenna: 'cat', cushat: 'pigeon' };
+P._manner = function () { if (this.mn) return this.mn; const s = this.spec || {}, own = MANNER[s.species] || MANNER[NAMED[s.id]]; this.small = own ? 0 : sstep(.52, .36, this.m.t1 + this.m.t2); /* (1: short legs under a big head go with more of a sway and a bounce) */ return this.mn = Object.assign({}, PLAIN, own, s.manner || null); };
 /** Their own feet and hips, once they are made: how far the toes reach before the ankle, so the sole rolls over them and not through the ground. */
 P._measure = function (made) {
   const o = this.o, m = this.m; if (o.hipx == null) o.hipx = Math.abs(this.J.legL.position.x); if (o.toe != null || o.cloth) return; let z = 0;
@@ -37,15 +38,15 @@ P._pace = function (vs, vg, L) {
 };
 /** The upper half of a stride. f: where in it they are; at sin f = 1 the left foot is out in front and lands, at -1 the right one. */
 P._walk = function (A, vs, k, went, gait, T) {
-  const o = this.o, q = this.pq, M = this._manner(), z = this._way(), run = q.run, fast = q.fast, f = this.ph, S0 = Math.sin(f), c = Math.cos(f), wide = o.hipx || .078, roll = M.roll * lerp(z.sway, .8, run) * k, wad = M.wad * k * lerp(1, .7, run);
+  const o = this.o, q = this.pq, M = this._manner(), z = this._way(), run = q.run, fast = q.fast, f = this.ph, S0 = Math.sin(f), c = Math.cos(f), wide = o.hipx || .078, small = this.small, roll = M.roll * lerp(z.sway, .8, run) * k * (1 + .5 * small), wad = (M.wad + .055 * small) * k * lerp(1, .6, run);
   /* the hip over the standing foot is up and out over it, the free one hangs; the shoulders answer the other way. Whoever waddles goes over with all of it. */
   A.hipX = -c * (wide * .3 * roll + wad * .18); A.hipRz = -c * .085 * roll + c * wad * .55; A.lLz = A.lRz = -A.hipRz; A.tz = c * .15 * roll * lerp(1, .6, run) + c * wad * .5; A.hipRy = -S0 * lerp(.17, .24, run) * k * M.twist; A.ty = S0 * lerp(.34, .5, run) * k * M.twist * lerp(z.swing, 1, run);
   A.hipRx = (run * .07 + fast * .1) * k; A.tx = (.03 + z.slouch * .8 * (1 - run) + M.lean + run * .07 + fast * .12) * k - Math.cos(2 * f - .6) * lerp(.018, .035, run) * k * M.bounce;
   /* the arms swing from the shoulder, late; the elbow gives later still, and the hands drag. At a run they are bent and work. */
   const sw = Math.sin(f - .32), sl = Math.sin(f - 1.0), am = (lerp(.56 * z.swing * lerp(.55, 1.12, sstep(.4, 1.9, vs)), .78, run) + fast * .16) * M.arm * k, fwL = Math.max(0, -sl), fwR = Math.max(0, sl), el = lerp(.16, .85, run) + fast * .3, eb = lerp(.42, .55, run);
-  A.aLx = sw * am - run * .08 * k; A.aRx = -sw * am - run * .08 * k; A.fL = -(el + eb * fwL) * k - .1; A.fR = -(el + eb * fwR) * k - .1; A.wL = sl * lerp(.34, .22, run) * k; A.wR = -A.wL; const ou = (.02 + M.out + run * .15 + fast * .06 + .05 * Math.abs(sw)) * k; A.aLz += ou; A.aRz -= ou; A.aLy = -Math.max(0, -sw) * lerp(.18, .5, run) * k; A.aRy = Math.max(0, sw) * lerp(.18, .5, run) * k; A.gL = A.gR = lerp(.3, .8, run * k);
+  A.aLx = sw * am - run * .08 * k; A.aRx = -sw * am - run * .08 * k; A.fL = -(el + eb * fwL) * k - .1; A.fR = -(el + eb * fwR) * k - .1; A.wL = sl * lerp(.34, .22, run) * k; A.wR = -A.wL; const ou = (.02 + M.out + run * .15 + fast * .06 + .05 * Math.abs(sw)) * k; A.aLz += ou; A.aRz -= ou; { const y = lerp(.18, .5 - .3 * small, run) * k; A.aLy = -Math.max(0, -sw) * y; A.aRy = Math.max(0, sw) * y; } A.gL = A.gR = lerp(.3, .8, run * k);
   /* the head stays level and looks where they go: it undoes what the body does, a hair late */
-  A.hy = -(A.ty + A.hipRy) * .94; A.hx = -(A.tx + A.hipRx) * .86 + Math.sin(2 * f + .5) * .016 * k * M.bounce; A.hz = -(A.tz + A.hipRz) * .8;
+  A.hy = -(A.ty + A.hipRy) * .94; A.hx = -(A.tx + A.hipRx) * .86 + Math.sin(2 * f + .5) * .016 * k * M.bounce; A.hz = -(A.tz + A.hipRz) * (.8 - .3 * small); /* (a big head on a small body nods along a little) */
   if (M.peck) { let u = f / Math.PI; u -= Math.floor(u); this.pk = ((u < .28 ? sstep(0, .28, u) : 1 - (u - .28) / .72) - .5) * .06 * M.peck * k * (1 - run * .6); }
   this.sqT = calm() ? 0 : k * M.bounce * (run > .5 ? -.028 * Math.cos(2 * (f - Math.PI / 2) - TAU * q.on) : .008 * Math.sin(2 * f - .4));
   this._stride(A, f, vs, went, M); if (gait) gait(A, f, k, T, this);
@@ -63,10 +64,16 @@ P._stride = function (A, f, v, went, M) {
     q.on = on; q.w = w; q.z = z; q.y = y + z * sl; q.low = low; q.u = u; q.X = z - (w > 0 ? toe + ft * Math.sin(w) - toe * Math.cos(w) : ft * Math.sin(w) + hl * Math.cos(w) - hl); }
   /* the hips: at a walk they give as the foot takes the weight and rise as the other one passes; at a run the knee gives most over the standing foot, and they are highest in the air */
   let H = 9; for (let i = 0; i < 2; i++) { const q = F[i]; if (q.dn) H = Math.min(H, q.y + Math.sqrt(Math.max(.0004, (L * .994) ** 2 - q.z * q.z))); }
-  const u0 = (f - Math.PI / 2) / TAU, wk = Math.cos(TAU * 2 * (u0 - on * .5 - .025)), rn = Math.cos(TAU * 2 * (u0 - on * .5)), soft = ft + L * lerp(.962 + .024 * wk * M.bounce, .905 - .055 * rn * Math.min(1.7, M.bounce) - .02 * fast, run) - (this.s.pose === 'low' ? L * (.2 - .02 * wk) : 0); H = Math.min(H, soft); this._H = went ? lerp(this._H == null ? H : this._H, H, 1 - Math.exp(-went * 45 / Math.max(.3, L * 2))) : H; if (this._H > H) this._H = H; H = lerp(H, this._H, 1 - run); let clear = 9;
+  const u0 = (f - Math.PI / 2) / TAU, wk = Math.cos(TAU * 2 * (u0 - on * .5 - .025)), rn = Math.cos(TAU * 2 * (u0 - on * .5)), soft = ft + L * lerp(.962 - .02 * this.small + (.024 + .026 * this.small) * wk * M.bounce, .905 - .055 * rn * Math.min(1.7, M.bounce) - .02 * fast, run) - (this.s.pose === 'low' ? L * (.2 - .02 * wk) : 0); H = Math.min(H, soft); this._H = went ? lerp(this._H == null ? H : this._H, H, 1 - Math.exp(-went * 45 / Math.max(.3, L * 2))) : H; if (this._H > H) this._H = H; H = lerp(H, this._H, 1 - run); let clear = 9;
   const hr = Math.sin(A.hipRy) * (o.hipx || .078), hs = 1 - (this.cur ? this.cur.flat : 1); F[0].z -= hr; F[1].z += hr; A.lLy -= A.hipRy; A.lRy -= A.hipRy;
   for (let i = 0; i < 2; i++) { const q = F[i], n = Math.sin(q.w - tilt), e = Math.cos(q.w - tilt); clear = Math.min(clear, q.y - Math.max(ft * e + toe * n, ft * e - hl * n)); const dn = H - q.y, d = clamp(Math.sqrt(q.z * q.z + dn * dn), Math.abs(m.t1 - m.t2) + .02, L * .9985), th = -Math.atan2(q.z, dn) - Math.acos(clamp((m.t1 * m.t1 + d * d - m.t2 * m.t2) / (2 * m.t1 * d), -1, 1)), kn = Math.PI - Math.acos(clamp((m.t1 * m.t1 + m.t2 * m.t2 - d * d) / (2 * m.t1 * m.t2), -1, 1)); q.h = th - A.hipRx; q.s = kn; q.k = q.w - tilt - (th + kn) * hs; }   /* (flat: the foot is already held against the ground, whatever the leg does) */
   A.lLx = F[0].h * kl; A.sL = F[0].s * kl; A.kL = F[0].k * kl; A.lRx = F[1].h * kl; A.sR = F[1].s * kl; A.kR = F[1].k * kl; A.bob = clamp(clear, -.3, .4) * kl;
+};
+/** The sole of a foot that is placed lies on the ground as the foot points, however the hips tip and the leg slants over it. */
+const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), eA = new THREE.Euler();
+P._sole = function (n, f, lean, k) {
+  const J = this.J, F = J['foot' + n]; qA.copy(J.hip.quaternion).multiply(J['leg' + n].quaternion).multiply(J['shin' + n].quaternion).invert(); qB.setFromEuler(eA.set(0, 0, -lean)); qC.setFromEuler(eA.set(f.w - f.tl, f.ly, 0, 'YXZ')); eA.order = 'XYZ';
+  qA.multiply(qB).multiply(qC); if (k > .99) F.quaternion.copy(qA); else F.quaternion.slerp(qA, k);
 };
 
 /* ---------- weight ---------- */
@@ -103,7 +110,7 @@ P._late = function (dt, t, C, sp, mv) {
 /* ---------- shapes in the air, low down and in the water ---------- */
 { const bell = (q, a, b, c, e) => sstep(a, b, q) * sstep(e, c, q), sin = Math.sin, cos = Math.cos, pos = (x) => Math.max(0, x),
     /* the knees take it, the seat goes back, the arms come down behind */
-    land = (A, d) => { A.air = 1 - d; if (d <= 0) return; for (const n of 'LR') { A['l' + n + 'x'] = lerp(A['l' + n + 'x'], -1.05, d); A['s' + n] = lerp(A['s' + n], 1.75, d); A['k' + n] = lerp(A['k' + n], 0, d); A['a' + n + 'x'] = lerp(A['a' + n + 'x'], .6, d); A['f' + n] = lerp(A['f' + n], -.35, d); } A.lLz = .14 * d; A.lRz = -.14 * d; A.tx = lerp(A.tx, .5, d); A.hx = lerp(A.hx, -.3, d); }, M = (f) => ({ still: 1, quick: 30, ex: 'effort', turn: 10, set: { flat: 0 }, f: (A, t, a, s) => f(A, s.k || 0, a) });
+    land = (A, d) => { A.air = 1 - d; if (d <= 0) return; for (const n of 'LR') { A['l' + n + 'x'] = lerp(A['l' + n + 'x'], -1.05, d); A['s' + n] = lerp(A['s' + n], 1.75, d); A['k' + n] = lerp(A['k' + n], 0, d); A['a' + n + 'x'] = lerp(A['a' + n + 'x'], .6, d); A['f' + n] = lerp(A['f' + n], -.35, d); } A.lLz = .14 * d; A.lRz = -.14 * d; A.tx = lerp(A.tx, .5, d); A.hx = lerp(A.hx, -.3, d); }, M = (f) => ({ still: 1, quick: 30, ex: 'effort', turn: 10, set: { flat: 0 }, f: (A, t, a, s) => { a.hopped = 1; f(A, s.k || 0, a); } }); /* (hopped: what comes next is a landing, 40-people.js _plant) */
   /* up: long, one knee driven, the arms thrown up; at the top gathered; down: the legs reach for the ground and the arms stay up behind them */
   V.pose('jumpup', M((A, q) => { const u = bell(q, 0, .1, .26, .42), h = bell(q, .2, .38, .46, .62), d = sstep(.44, .7, q), l = Math.max(bell(q, .79, .89, .91, 1), .5 * bell(q, -.1, 0, .01, .08));
     A.lLx = -1.25 * u - 1.2 * h - .42 * d; A.sL = 1.35 * u + 1.7 * h + .34 * d; A.lRx = .28 * u - .75 * h - .12 * d; A.sR = .18 * u + 1.45 * h + .26 * d; A.kL = .3 * u + .4 * h - .12 * d; A.kR = .85 * u + .5 * h + .1 * d; A.lLz = .05 + .07 * d; A.lRz = -.05 - .07 * d;
