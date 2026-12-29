@@ -126,10 +126,14 @@ async function treadIn() {
   const w = D.n + 15 >> 4, h = D.m + 15 >> 4, at = new Uint16Array(w * h), by = [new Uint8Array(256)]; for (let j = 0, k = 0; j < D.m; j++) for (let i = 0; i < D.n; i++, k++) { if (!a[k]) continue; const b = (j >> 4) * w + (i >> 4); if (!at[b]) { at[b] = by.length; by.push(new Uint8Array(256)); } by[at[b]][(j & 15) << 4 | i & 15] = a[k]; }
   TREAD.by = by; TREAD.n = D.n; TREAD.m = D.m; TREAD.w = w; TREAD.at = at; V.tread.on = true;
 }
+/** On a flight of steps the deck is each step as it is drawn: the list, an eighth of a step to a cell, would only blur its edges. */
+let flights = [], flightsN = -1; const flightAt = (x, y, g) => { if (flightsN !== V.decks.length) { flightsN = V.decks.length; flights = V.decks.filter(d => d.exact); } for (const d of flights) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h && Math.abs(d.top(x, y) - g) < .002) return d; return null; }, stepped = (x, y, g) => !!flightAt(x, y, g);
+/** The line of the flight under a body at height g, or null: whoever walks up it is carried along that line, and only their feet take the steps. */
+V.flightLine = (x, y, g) => { const d = flightAt(x, y, g); return d ? d.line(x, y) : null; };
 /** Where to draw somebody at a cell point: g is the height it is told (null: the ground there); up, how far it is off the ground already (a leap, a seat: then it stays as told). */
 V.tread = (x, y, g, up) => {
   if (g == null) g = V.stand(x, y); if (!TREAD.at || up > .02) return g; const i = Math.round(x * 8), j = Math.round(y * ZS * 8); if (!(i >= 0 && j >= 0 && i < TREAD.n && j < TREAD.m)) return g;
-  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
+  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12 || stepped(x, y, g)) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
 };
 treadIn().catch(e => console.error('[garden 3D] the tread', e));
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
