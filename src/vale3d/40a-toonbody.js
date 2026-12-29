@@ -38,7 +38,12 @@ Actor.prototype._cut = function (kits, at, P, N) {
     const y = p[1], f = sstep(.33, .42, y), r = Math.hypot(p[0], p[2]) || 1e-6, yb = Math.min(y, .33), rb0 = eg(p[0], p[2], .1, .072), rb1 = eg(p[0], p[2], .1 * wx(yb), .072 * wz(yb)), th = sstep(.66, .52, y), rh0 = eg(p[0], p[2], .075, .092), rh1 = lerp(rh0, eg(p[0], p[2], hr[0], hr[2]), th), r0 = lerp(rb0, rh0, f), r1 = lerp(rb1, rh1, f), R = r < r0 ? r * r1 / r0 : r1 + (r - r0) * far;
     out[0] = p[0] / r * R; out[2] = p[2] / r * R + lerp(bow(yb), hc[2], f); const yh = o.headY + (y - .395) * (y < .618 ? 1.75 : 1) + (y < .618 ? 0 : 0); out[1] = lerp(y > 0 ? y * .985 * c.trunk : y * lerp(1, kl, .5), y < .618 ? yh : o.headY + .39 + (y - .618) * far, f); return out;
   };
-  m.room = room;
+  m.room = room; m.perch = perch;
+};
+/** Every chair, bench and saddle is as high as it was for longer legs: whoever sits (both thighs forward, both shins down) is lifted by what theirs are shorter, and the feet hang. */
+const perch = function (C) {
+  const on = (l, h) => sstep(.8, 1.02, -l) * sstep(.5, .3, Math.abs(l + h)), k = on(C.lLx, C.sL) * on(C.lRx, C.sR) * (1 - C.air); if (k < .01) return 0;
+  const up = (l, h) => (.28 - this.t1) * Math.cos(l) + (.265 - this.t2) * Math.cos(l + h); return k * Math.max(0, Math.max(up(C.lLx, C.sL), up(C.lRx, C.sR)));
 };
 const _W = {}, room = (a, C) => {
   const m = a.m, J = a.J, c = m.hc, r = m.hr, pad = .042; for (const n of 'LR') {
@@ -61,5 +66,5 @@ V.farBody = (a, g) => {
   const out = []; for (let i = 0; i < I.length; i += 3) { const x = id[I[i]], y = id[I[i + 1]], z = id[I[i + 2]]; if (x !== y && y !== z && x !== z) out.push(pick[x], pick[y], pick[z]); }
   const f = new THREE.BufferGeometry(); for (const k in at) f.setAttribute(k, at[k]); f.setIndex(new THREE.BufferAttribute(new I.constructor(out), 1)); f.userData.sewn = 1; f.boundingSphere = g.boundingSphere; f.boundingBox = g.boundingBox; a.bodies = [g, f];
 };
-/** Which of the two bodies: asked by the face, which knows how far off it is seen from. */
-V.whichBody = (a) => { const b = a.bodies, c = S.camera && S.camera.position; if (!b || !c) return; const p = a.root.position, d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2, w = b[a.mesh.geometry === b[1] ? (d < FAR_OFF ? 0 : 1) : d > FAR_ON ? 1 : 0]; if (a.mesh.geometry !== w) a.mesh.geometry = w; };
+/** Which of the two bodies: asked by the face, which knows how far off it is seen from. (A long lens brings them near; whoever stands in a place of their own, a mirror or a picture, is near.) */
+V.whichBody = (a) => { const b = a.bodies, l = S.camera, c = l && l.position; if (!b || !c) return; const p = a.root.position, k = Math.tan(l.fov * .00873) / .3, d = a.root.parent === S.actors ? ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2) * k * k : 0, w = b[a.mesh.geometry === b[1] ? (d < FAR_OFF ? 0 : 1) : d > FAR_ON ? 1 : 0]; if (a.mesh.geometry !== w) a.mesh.geometry = w; };
