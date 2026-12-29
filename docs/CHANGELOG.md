@@ -10,6 +10,20 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.3.2] - 2026-12-29
+
+### Changed
+- **The camera keeps you in view.** It stays where you know it in the open; when something hides you it comes nearer or looks over your shoulder, and goes back within about a second. It no longer stands inside houses, and a climb no longer begins and ends with a jump.
+- **Your friend follows more closely**: a tenth or two of a second behind you, instead of up to half a second, on a bad connection too.
+
+### Fixed
+- **You no longer run through things on the streets, or stop at nothing.** The whole map was walked with a body: 426 such places before, 21 now, nearly all at the foot of the mountain.
+- **Your feet stand on what you see**: raised pavements, doorsteps, stairs and bridges.
+- **What one of you changes, the other sees within seconds**: a mirror turned, a lamp lit, a thing set down, a seat taken on a bench.
+- **A cutscene stays on the same line for both of you**, and a visitor's gnome, friends' lamps on the far shore and an empty cairn look the same to both.
+- **Doors open quicker the first time**: the rink, the theatre and the lamp room no longer keep you waiting, and no room holds a stiff second you.
+- **Wall ends no longer hang in the air**, and footbridge rails have their posts.
+
 ## [4.3.1] - 2026-12-29
 
 ### Changed

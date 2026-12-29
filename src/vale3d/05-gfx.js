@@ -18,10 +18,24 @@ const GFX_STEPS = [1, .92, .84, .77, .7, .64];
 GFX.share = () => (GFX.want === 'auto' && GFX.own.res == null ? GFX_STEPS[GFX.step] : 1);
 /** On Low a weak card is short of corners, not of dots: how near the finer forms begin and how far small things are strewn there (1 on every other level), a little less with each step Auto takes. */
 GFX.lean = () => (GFX.at === 'low' ? Math.pow(GFX.share(), 1.4) : 1);
+/* A new level is felt little by little: how far off things stand, how fine they are and how many there are goes over from the old level's number to the new one's in some seconds, so each comes in or goes at its own rim
+   as when you walk, and nothing is switched in one picture. (up 10 s, down 4: a card that is late is helped soon; 2 after your own hand on the settings)
+     GFX.mix([low, medium, high, ultra], plain)   the number for now (Low's a little less with each step Auto takes, unless plain)
+     GFX.felt                                     changes while it goes over: whoever lays something out only now and then lays it again then
+     GFX.aoK, GFX.fine                            how much of the soft corners there is, and how fine the dots are, the same way */
+GFX.lv = null; GFX.lk = 1; GFX.felt = 0; GFX.aoK = 0; GFX.fine = 1;
+GFX.mix = (a, plain) => { const l = GFX.lv == null ? GFX_ORDER.indexOf(GFX.at) : GFX.lv, i = Math.min(2, Math.floor(l)), x = i ? a[i] : a[0] * (plain ? 1 : GFX.lk); return x + (a[i + 1] - x) * (l - i); };
+{ let l = 0, k = 1, hand = -99; const go = (x, to, d) => (x < to ? Math.min(to, x + d) : Math.max(to, x - d)); GFX.byHand = () => { hand = V.t; };
+GFX.glide = (dt) => {
+  const to = GFX_ORDER.indexOf(GFX.at), tk = GFX.at === 'low' ? GFX.lean() : k, ao = GFX.now.ao, now = GFX.lv == null || !V.playing || V.covered || V.frame < 90, h = V.t - hand < 6 && V.t >= hand;
+  if (now) { l = to; k = tk; GFX.aoK = ao; GFX.fine = S.quality || 1; } else { l = go(l, to, dt * (h ? .8 : to > l ? .1 : .25)); k = go(k, tk, dt * .08); GFX.aoK = go(GFX.aoK, ao, dt * .5); GFX.fine = go(GFX.fine, S.quality || 1, dt * .1); }
+  GFX.lv = l === to ? to : Math.round(l * 40) / 40; GFX.lk = k === tk ? k : Math.round(k * 50) / 50; GFX.felt = Math.round(GFX.lv * 20) + GFX.lk * .5;
+  if (L.grassSet && GFX.grassWant != null && L.grassK !== GFX.grassWant) { const g = go(L.grassK, GFX.grassWant, .06); if (now || h) L.grassSet(GFX.grassWant); else if (V.t > (GFX.grassT || 0) || V.t < GFX.grassT - 2) { GFX.grassT = V.t + .5; L.grassSet(g); } }
+}; }
 GFX.load = () => { try { const q = JSON.parse(localStorage.getItem(GFX_KEY) || '{}'); if (q.want === 'auto' || GFX_SETS[q.want]) GFX.want = q.want; if (GFX_SETS[q.at] && q.v === 2) { GFX.found = q.at; if (q.step > 0) GFX.step = Math.min(GFX_STEPS.length - 1, q.step | 0); } if (q.own && typeof q.own === 'object') for (const k in q.own) if (k in GFX_SETS.high && typeof q.own[k] === 'number') GFX.own[k] = q.own[k]; } catch (e) { /* the usual ones */ } };
 GFX.save = () => { try { localStorage.setItem(GFX_KEY, JSON.stringify({ v: 2, want: GFX.want, at: GFX.found, step: GFX.step, own: GFX.own })); } catch (e) { /* kept for this visit only */ } };
 /** V.gfx.set({want: 'auto' | a name, own: {res, shadow, grass, bloom, msaa, ao}}): takes effect at once, and is remembered. */
-GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); if (q.want === 'auto') { GFX.step = 0; GFX.fell = false; GFX.t0 = 0; GFX.bad = null; } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.save(); GFX.apply(); };
+GFX.set = (q) => { if (q.want) GFX.want = q.want; if (q.own) GFX.own = Object.assign({}, q.own); if (q.want === 'auto') { GFX.step = 0; GFX.fell = false; GFX.t0 = 0; GFX.bad = null; } GFX.at = GFX.want === 'auto' ? GFX.found || GFX.guess() : GFX.want; GFX.calm = 0; GFX.byHand(); GFX.save(); GFX.apply(); };
 GFX.guess = () => (/swiftshader|basic render|llvmpipe/i.test(GFX.chip) ? 'low' : GFX.power ? GFX.power < 3 ? 'high' : GFX.power < 5 ? 'medium' : 'low' : /rtx|radeon (rx|pro)|geforce gtx 1[06]|arc\(?t?m?\)? a|apple m\d/i.test(GFX.chip) ? 'high' : GFX.slow ? 'low' : 'medium');
 /** How strong the card is, tried out once on this computer (under the cover, a tenth of a second): ms for a million pixels of the kind of sum the ground is made of. A name says little: there are hundreds. */
 GFX.trial = () => {
@@ -33,7 +47,7 @@ GFX.trial = () => {
   GFX.power = Math.max(.05, (best - rest * .5) / n / (W * H / 1e6)); GFX.trialMs = Math.round(performance.now() - T0); rt.dispose(); t.dispose(); m.geometry.dispose(); m.material.dispose(); return GFX.power;
 };
 GFX.apply = () => {
-  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; U.uTaps4.value = GFX.at === 'low' ? 1 : 0; if (L.grassSet) L.grassSet(n.grass); if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
+  const n = GFX.now = Object.assign({}, GFX_SETS[GFX.at], GFX.own); if (!S.r) return; S.quality = n.res * GFX.share(); const sh = S.sun.shadow; if (sh.mapSize.x !== n.shadow) { sh.mapSize.set(n.shadow, n.shadow); if (sh.map) { sh.map.dispose(); sh.map = null; } S.shadowed = false; } U.uMs.value = n.msaa; U.uTaps4.value = GFX.at === 'low' ? 1 : 0; GFX.grassWant = n.grass; if (L.groundSet) L.groundSet(n.ground); V.resize(); if (GFX.told) GFX.told();
 };
 /** Before anything is built: which level it will be, so that nothing is made twice. */
 GFX.first = () => {
@@ -46,6 +60,7 @@ const med = (a, k) => a.slice().sort((x, y) => x - y)[Math.floor(a.length * (k |
 GFX.before = () => { GFX.b0 = performance.now(); if (GFX.want !== 'auto' && !GFX.watch || !GFX.timer || GFX.q || V.frame % 5) return; const g = S.r.getContext(); GFX.q = g.createQuery(); g.beginQuery(GFX.timer.TIME_ELAPSED_EXT, GFX.q); GFX.open = true; };
 GFX.after = () => { GFX.work = performance.now() - GFX.b0; if (GFX.open) { S.r.getContext().endQuery(GFX.timer.TIME_ELAPSED_EXT); GFX.open = false; } };
 GFX.pace = (ms) => {
+  GFX.glide(Math.min(.1, ms / 1000));
   if (ms > 250 || !S.r) return; const g = S.r.getContext(); GFX.gap.push(ms); if (GFX.gap.length > 240) GFX.gap.shift();
   if (GFX.q && !GFX.open && g.getQueryParameter(GFX.q, g.QUERY_RESULT_AVAILABLE)) { if (!g.getParameter(GFX.timer.GPU_DISJOINT_EXT)) { GFX.gpu.push(g.getQueryParameter(GFX.q, g.QUERY_RESULT) / 1e6); if (GFX.gpu.length > 24) GFX.gpu.shift(); } g.deleteQuery(GFX.q); GFX.q = null; }
   if (GFX.want !== 'auto' || V.cine || (V.frame % 45)) return; GFX.t0 = GFX.t0 || V.t; if (V.t < (GFX.calm || GFX.t0 + 2) || GFX.gap.length < 60) return;
