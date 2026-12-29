@@ -54,8 +54,14 @@ function _bkOff(how) {
   const T = playTowns().find(t => { const r = _bkRack(t); return r && _plD(r.x, r.y, F.x, F.y) < 2.2; }); if (!T) { try { civicAsk('play', 'bike', { k: 'mine', x: Math.round(F.x * 10), y: Math.round(F.y * 10), h: Math.round(Math.atan2(Math.sin(F.h), Math.cos(F.h)) * 100), t: _gdToday() }); } catch (e) { /* nobody keeps books here */ } }
   if (how === 'tip') { gardenSfx('bkfall'); try { Vale3D.fx('dust', { x: F.x, y: F.g + .2, z: F.y * .8, n: 18, up: 1, out: 1 }); Vale3D.shake(.025, .3); Vale3D.pose('me', 'playdead', 1.5); } catch (e) { /* unhurt */ } } else gardenSfx('hop'); return F;
 }
+/** How much a rack at (x, y) is in people's way: it is 1.9 long along x, and one takes a bicycle from its +y side. Nothing on a wide square; on a lane or on boards it stands along the edge,
+ *  its back to the wall or the water, and leaves room to walk past; across a lane there is no worse place. */
+function _bkInWay(G, x, y) {
+  const run = (i, j) => { let d = .9; while (d < 4.2 && G.open(x + i * d, y + j * d / .8)) d += .3; return d; }, l = run(-1, 0), r = run(1, 0), b = run(0, -1), f = run(0, 1);
+  return (l + r < 8 && Math.max(l, r) < 2.1 ? 14 : 0) + (b + f < 8 && Math.min(b, f) > 1.3 ? 6 : 0) + (f < 2 ? 5 : 0);
+}
 /** The rack: open ground a few steps from the board. */
-function _bkRack(T) { if (_bk.rack.has(T.id) && _bk.of === _play.C) return _bk.rack.get(T.id); if (_bk.of !== _play.C) { _bk.rack.clear(); _bk.of = _play.C; } const G = _ctyGraph(); let b = null, bd = 1e9; for (let n = 0; n < 200; n++) { const u = n * 2.4, r = 3.2 + n * .035, x = T.bx + Math.cos(u) * r, y = T.by + Math.sin(u) * r / .8; if (bd <= r) break; if (![0, 1, 2, 3, 4, 5].every(i => G.open(x + Math.cos(i * 1.05) * .85, y + Math.sin(i * 1.05) * .85 / .8, .2)) || T.posts.some(p => _plD(p.x, p.y, x, y) < 1.2)) continue; const q = r + (playRoom(x, y) < 1 ? 9 : 0) + ([[-.8, 1.3], [.8, 1.3], [0, 2.1]].every(([i, j]) => G.open(x + i, y + j / .8, .35) && playRoom(x + i, y + j / .8) > -.4) ? 0 : 7); if (q < bd) { bd = q; b = { x, y }; } } _bk.rack.set(T.id, b); return b; }
+function _bkRack(T) { if (_bk.rack.has(T.id) && _bk.of === _play.C) return _bk.rack.get(T.id); if (_bk.of !== _play.C) { _bk.rack.clear(); _bk.of = _play.C; } const G = _ctyGraph(); let b = null, bd = 1e9; for (let n = 0; n < 200; n++) { const u = n * 2.4, r = 3.2 + n * .035, x = T.bx + Math.cos(u) * r, y = T.by + Math.sin(u) * r / .8; if (bd <= r) break; if (![0, 1, 2, 3, 4, 5].every(i => G.open(x + Math.cos(i * 1.05) * .85, y + Math.sin(i * 1.05) * .85 / .8, .2)) || T.posts.some(p => _plD(p.x, p.y, x, y) < 1.2)) continue; const q = r + (playRoom(x, y) < 1 ? 9 : 0) + ([[-.8, 1.3], [.8, 1.3], [0, 2.1]].every(([i, j]) => G.open(x + i, y + j / .8, .35) && playRoom(x + i, y + j / .8) > -.4) ? 0 : 7); if (q >= bd) continue; const w = q + _bkInWay(G, x, y); if (w < bd) { bd = w; b = { x, y }; } } _bk.rack.set(T.id, b); return b; }
 /** Is there a bicycle to get on here? (the rows below) */
 function _bkHere(px, py) { return _bkRows(px, py).length > 0; }
 const _bkRows = (px, py) => {
