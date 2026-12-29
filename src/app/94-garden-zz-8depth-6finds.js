@@ -275,41 +275,6 @@ gardenDepthActs('dpwish', {
     return true;
   }),
 });
-/* the glints of the finds still to be found in a chamber, drawn in the tunnel's own light (added over the dark) */
-function _gdfInsideTex(sc) {
-  const key = 'gdf|glint';
-  if (!sc.textures.exists(key)) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'); x.translate(16, 16); x.fillStyle = 'rgba(255,240,190,.95)'; x.beginPath(); x.moveTo(0, -13); x.lineTo(2.2, -2.2); x.lineTo(13, 0); x.lineTo(2.2, 2.2); x.lineTo(0, 13); x.lineTo(-2.2, 2.2); x.lineTo(-13, 0); x.lineTo(-2.2, -2.2); x.closePath(); x.fill(); const g = x.createRadialGradient(0, 0, 0, 0, 0, 7); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,240,190,0)'); x.fillStyle = g; x.beginPath(); x.arc(0, 0, 7, 0, Math.PI * 2); x.fill(); sc.textures.addImage(key, c); }
-  return key;
-}
-function _gdfInsideSync(T) { const set = _gdf.inside.get(T.id); if (set) set.sig = ''; }
-function _gdfInsideFrame(C, now) {
-  const st = typeof _gdi !== 'undefined' ? _gdi.st : null; if (!st || !st.shown || !C || !C.T) return;
-  const sc = st.scene, rec = st.rec, a = rec && rec.im ? rec.im.alpha : 0;
-  let set = _gdf.inside.get(C.T.id);
-  if (!set || set.scene !== sc || (set.items[0] && !set.items[0].im.active)) {
-    if (set) for (const q of set.items) { try { q.im.destroy(); } catch (e) { /* gone */ } }
-    const key = _gdfInsideTex(sc); set = { scene: sc, items: [], sig: '' };
-    for (const s of _gdfChamberSpots(C.T)) { if (!s.find) continue; const im = sc.add.image(s.at.x, s.at.y, key).setBlendMode(1).setVisible(false); st.glows.add(im); set.items.push({ s, im, ph: (_gdqHash(C.T.id + s.c.i) % 628) / 100, on: false }); }
-    _gdf.inside.set(C.T.id, set);
-  }
-  const t = now / 1000, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
-  if (!set.flagT || now - set.flagT > 1000 || set.sig === '') { set.flagT = now; set.sig = 'k'; for (const q of set.items) q.had = _gdfHas(q.s.find); }   // (asked once a second, or at once after a find: nothing made each frame)
-  for (const q of set.items) {
-    const on = a > 0.05 && !q.had;
-    if (q.im.visible !== on) q.im.setVisible(on);
-    if (!on) continue;
-    const k = motion ? 0.5 + 0.5 * Math.max(0, Math.sin(t * 2.3 + q.ph)) ** 3 : 0.7;
-    q.im.setAlpha(a * (0.25 + 0.75 * k)).setScale(0.35 + 0.35 * k);
-  }
-}
-if (typeof gardenTunnelStageFrame === 'function') {
-  const _gdfStage0 = gardenTunnelStageFrame;
-  gardenTunnelStageFrame = function (C, now) { _gdfStage0(C, now); try { _gdfInsideFrame(C, now); } catch (e) { /* drawn as it is */ } };   // eslint-disable-line no-func-assign
-}
-if (typeof gardenTunnelStageClose === 'function') {
-  const _gdfClose0 = gardenTunnelStageClose;
-  gardenTunnelStageClose = function (force) { try { for (const set of _gdf.inside.values()) for (const q of set.items) if (q.im.active && q.im.visible) q.im.setVisible(false); } catch (e) { /* gone */ } return _gdfClose0(force); };   // eslint-disable-line no-func-assign
-}
 /* ---------- what friends see, what the ribbons count ---------- */
 /** The keepsakes found under the vale (dp.k in the snapshot). */
 function gardenDepthFound() { return GDF_KEEP.filter(k => _gdfHas(k.id)).map(k => k.id); }

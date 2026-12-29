@@ -1,18 +1,13 @@
 /* ============================================================
    LEAVING THE GARDEN LETS GO OF IT.
    GardenNative.destroy (94-garden-game-2loop.js) ends the garden's stage as you leave, but lists that live on between visits kept
-   things of the dead stage: the walker's figure, the fish school's layer, the tunnels' stage, the sprites. Any one of them held all of
+   things of the dead stage: the walker's figure, the fish school's layer, the sprites. Any one of them held all of
    it until the garden was opened again. gardenNativeRelease(scene) runs as the stage goes: each holder lets go of what belongs to it.
    ============================================================ */
 function gardenNativeRelease(scene) {
   if (!scene) return;
   const step = (what, fn) => { try { fn(); } catch (e) { console.error('[garden] letting go of ' + what, e); } };
   const ofScene = n => !!n && typeof n === 'object' && n.scene === scene;
-  // the tunnels' stage and the pictures baked into it (94-garden-zz-8depth-4inside.js lets them go the same way when it next opens)
-  if (typeof _gdi !== 'undefined' && _gdi) step('the tunnels', () => {
-    if (_gdi.st && _gdi.st.scene === scene) { _gdiDrop(_gdi.st); _gdi.st = null; }
-    for (const r of [..._gdi.bakes.values()]) if (r.scene === scene) _gdiFree(r);
-  });
   // the soft-light definitions (94-garden-wonder-1soft.js makes them again for a new root)
   if (typeof _gsg !== 'undefined' && _gsg) step('the soft light', () => { if (ofScene(_gsg.nativeRoot) || ofScene(_gsg.nativeDefs)) { _gsg.nativeRoot = null; _gsg.nativeDefs = null; _gsg.nativeMade = new Set(); _gsg.nativeMarkup = ''; } });
   // the walker's figure (94-garden-game-1world.js sets them again for the next world; everything that reads them checks first)

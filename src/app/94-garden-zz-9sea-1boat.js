@@ -21,7 +21,6 @@
      gardenSeaLeave()            bring her in: home by herself if she is far, then out on to the bank
      gardenSeaAboard()           the boat you are in, or null
      gardenSeaBoatOut(type)      is the boat of that home out on the water (anyone's)? The moored boat's painter asks (H14)
-     gardenSeaRockAt(x, y)       inside a painted sea rock (H15)
    ============================================================ */
 const _gsea = { me: null, boats: new Map(), anim: null, hud: null, hudSig: '', said: {}, tex: new Map(), texN: 0, probe: {}, pt: { x: 0, y: 0 }, homes: null, homesAt: 0, frameT: 0, lastLook: '', faceDeg: null, gustT: 0, paws: [] };
 const GSEA_BUCKETS = 24;
@@ -87,7 +86,6 @@ function _gseaWhyNot(T, x, y, own) {
   if (_gseaPlotAt(x, y)) return 'shore';   // (the next stretch of a pier, begun: its piles and rope)
   if (c === 'sea' && gardenSeaOpenEdge(x, y) && !(own && own.look && own.look.stage >= 3 && own.outOk)) return 'swell';
   if (c === 'sea') { let P = null; try { P = gardenWaterFootProbe(x, y, 0.3, 0.13, true, _gsea.probe); } catch (e) { P = null; } if (P && !P.free) return 'shore'; }
-  if (gardenSeaRockAt(x, y, 0.2)) return 'rock';
   if (_gseaSolidAt(own, x, y)) return 'shore';   // (a post or pile standing in the water: away from her own home's)
   // the things afloat: the seamarks, the moored boats at their posts (when they are not out), every other boat in play
   const S = _gseaAfloat();
@@ -302,7 +300,7 @@ function _gseaRoomAt(B, x, y, near) {
     try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ }
     if (_gseaPlotAt(qx, qy)) return false;
     if (c === 'sea' && !out && gardenSeaOpenEdge(qx, qy)) return false;
-    return !gardenSeaRockAt(qx, qy, 0.25) && !_gseaSolidAt(B, qx, qy);
+    return !_gseaSolidAt(B, qx, qy);
   };
   if (!ok(x, y)) return false;
   if (!near) { const r = GSEA_ROUTE.ring; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; if (!ok(x + Math.cos(a) * r, y + Math.sin(a) * r)) return false; } }
@@ -453,7 +451,6 @@ function _gseaBump(B, why) {
   else if (why === 'ice') _gseaSay('ice', 'Ice from here. It will bear you, but not a boat.', 4200, 9000);
   else if (why === 'low') _gseaSay('low', 'Too shallow. There is a street under her.', 4200, 12000);
   else if (why === 'swell') _gseaSay('swell', B.look.stage >= 3 ? 'The open sea. Sail out at a buoy.' : 'The open sea. Too big a swell for a little boat. She will need a keel, and a sail to get anywhere.', 6000, 20000);
-  else if (why === 'rock') _gseaSay('rock', 'Rocks. Go round them.', 2600, 9000);
   else if (_gseaNow() - (_gsea.bumpT || 0) > 900) { _gsea.bumpT = _gseaNow(); try { gardenSfx('plop'); } catch (e) { /* quiet */ } }
 }
 /** How the trim helps the sail now: alone a steady 0.85; with a friend on the sheet, more for a while after a good trim on a gust. */
@@ -959,7 +956,6 @@ if (typeof _ghtSwimFree === 'function') {
   const _gseaSwim0 = _ghtSwimFree;
   _ghtSwimFree = function (x, y) {   // eslint-disable-line no-func-assign
     if (!_gseaSwim0(x, y)) return false;
-    if (gardenSeaRockAt(x, y, 0.1)) return false;
     for (const B of _gsea.boats.values()) { const a = B.h * Math.PI / 180, dx = x - B.x, dy = y - B.y, u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a), hl = B.T.L * _gseaH() / GARDEN_WORLD.cellW / 2 + 0.1, hb = B.T.B * _gseaH() / GARDEN_WORLD.cellW / 2 + 0.1; if ((u / hl) ** 2 + (v / hb) ** 2 < 1) return false; }
     return true;
   };

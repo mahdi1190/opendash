@@ -332,64 +332,6 @@ gardenDepthActs('dplookin', {
   words: (r) => (r.place.well ? 'Look down the well' : r.life.watch),
   run: (r) => { _gdqFace(r.x, r.y); _gdlfSaw(r.life, r.place.well ? r.life.well : r.life.seen); return true; },
 });
-/** The textures of the creatures drawn inside (painted once, on canvas: a sleeping moth, a swimming shrimp). */
-function _gdlfInsideTex(sc) {
-  const key = 'gdlf|moth', key2 = 'gdlf|shrimp';
-  if (!sc.textures.exists(key)) {   // the herald moth asleep on the rock: wings folded in a tent, orange with two pale lines, seen from above
-    const c = document.createElement('canvas'); c.width = 48; c.height = 40; const x = c.getContext('2d'); x.scale(2, 2); x.translate(12, 12);
-    x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(1.2, 1.6, 6.4, 3.4, 0, 0, Math.PI * 2); x.fill();
-    x.fillStyle = '#8a4a22'; x.beginPath(); x.moveTo(0, -7); x.bezierCurveTo(5, -5, 7, 2, 4.6, 5.6); x.lineTo(0, 3.6); x.lineTo(-4.6, 5.6); x.bezierCurveTo(-7, 2, -5, -5, 0, -7); x.fill();
-    x.fillStyle = '#c4703a'; x.beginPath(); x.moveTo(0, -6.4); x.bezierCurveTo(-4.4, -4.6, -6.2, 1.6, -4.2, 5); x.lineTo(0, 3.2); x.closePath(); x.fill();
-    x.strokeStyle = '#f2e2c4'; x.globalAlpha = 0.8; x.lineWidth = 0.6; x.beginPath(); x.moveTo(-4.6, 0.4); x.lineTo(0, -1.4); x.lineTo(4.6, 0.4); x.moveTo(-3.6, 3); x.lineTo(0, 1.8); x.lineTo(3.6, 3); x.stroke(); x.globalAlpha = 1;
-    x.fillStyle = '#e88a3a'; x.beginPath(); x.ellipse(-2.4, -1.8, 1, 0.8, 0, 0, Math.PI * 2); x.ellipse(2.4, -1.8, 1, 0.8, 0, 0, Math.PI * 2); x.fill();
-    x.strokeStyle = '#5e3418'; x.lineWidth = 0.5; x.beginPath(); x.moveTo(-0.6, -6.8); x.quadraticCurveTo(-2.4, -9.6, -4.4, -9.8); x.moveTo(0.6, -6.8); x.quadraticCurveTo(2.4, -9.6, 4.4, -9.8); x.stroke();
-    sc.textures.addImage(key, c);
-  }
-  if (!sc.textures.exists(key2)) {   // the well shrimp from above, curled a little, nearly see-through
-    const c = document.createElement('canvas'); c.width = 40; c.height = 24; const x = c.getContext('2d'); x.scale(2, 2); x.translate(10, 6);
-    x.fillStyle = 'rgba(232,226,214,.85)'; x.beginPath(); x.moveTo(-7, 0); x.bezierCurveTo(-6, -3, 2, -3.4, 5.6, -1.2); x.bezierCurveTo(6.6, -0.4, 6.2, 1.2, 5, 1); x.bezierCurveTo(1, 0.4, -4, 1.6, -7, 0); x.fill();
-    x.strokeStyle = 'rgba(184,174,156,.9)'; x.lineWidth = 0.4; for (const s of [-3.4, -1, 1.4, 3.4]) { x.beginPath(); x.moveTo(s, -1.8); x.lineTo(s - 0.4, 0.6); x.stroke(); }
-    x.strokeStyle = 'rgba(232,226,214,.8)'; x.lineWidth = 0.4; x.beginPath(); x.moveTo(5.6, -0.8); x.quadraticCurveTo(8, -3, 9.6, -2.6); x.moveTo(5.6, 0); x.quadraticCurveTo(8.4, 0.6, 9.4, 2.4); x.stroke();
-    sc.textures.addImage(key2, c);
-  }
-  return [key, key2];
-}
-/** Each frame inside: the moth on its wall, the shrimp turning in its pool (only while they are there today). */
-function _gdlfInsideFrame(C, now) {
-  const st = typeof _gdi !== 'undefined' ? _gdi.st : null; if (!st || !st.shown || !C || !C.T) return;
-  const sc = st.scene, here = _gdqHere(), rec = st.rec, a = rec && rec.im ? rec.im.alpha : 0;
-  let set = _gdlf.inside.get(C.T.id), stale = !set || set.scene !== sc;
-  if (!stale) for (let i = 0; i < set.items.length; i++) if (!set.items[i].im.active) { stale = true; break; }
-  if (stale) {
-    if (set) for (const q of set.items) { try { q.im.destroy(); } catch (e) { /* gone */ } }
-    const [moth, shrimp] = _gdlfInsideTex(sc), L = st.figs._inner || st.figs.target;
-    set = { scene: sc, items: [] };
-    for (const p of _gdlfInsidePlaces(C.T)) {
-      if (!p.L || p.well) continue;
-      const im = sc.add.image(p.x, p.y, p.pool ? shrimp : moth).setScale(p.pool ? 0.5 : 0.64).setVisible(false).setDepth(p.pool ? p.y - 30 : p.c.y - p.c.ry - 2);
-      L.add(im); _gdi.sortDue = true; set.items.push({ p, im, ph: (_gdqHash(C.T.id + p.c.i) % 628) / 100 });
-    }
-    _gdlf.inside.set(C.T.id, set);
-  }
-  const t = now / 1000;
-  if (!set.flagT || now - set.flagT > 1000) { set.flagT = now; for (const q of set.items) q.today = _gdlfToday(q.p.L, C.T.id + ':' + q.p.c.i, here); }   // (asked once a second: nothing made each frame)
-  for (const q of set.items) {
-    const on = a > 0.02 && q.today;
-    if (q.im.visible !== on) q.im.setVisible(on);
-    if (!on) continue;
-    if (Math.abs(q.im.alpha - a) > 0.02) q.im.setAlpha(a);
-    if (q.p.pool && (typeof gardenMotionOn !== 'function' || gardenMotionOn())) { const h = q.p.c.hole, w = t * 0.4 + q.ph, fx = Math.sin(w) > 0; q.im.setPosition(h.x + Math.cos(w) * h.rx * 0.45, h.y + Math.sin(w) * h.ry * 0.4); if (q.im.flipX !== fx) q.im.setFlipX(fx); }   // (round the pool, always seen side on: it turns as it goes, never stands on end)
-  }
-}
-function _gdlfInsideHide() { for (const set of _gdlf.inside.values()) for (const q of set.items) { try { if (q.im.active && q.im.visible) q.im.setVisible(false); } catch (e) { /* gone */ } } }
-if (typeof gardenTunnelStageFrame === 'function') {
-  const _gdlfStage0 = gardenTunnelStageFrame;
-  gardenTunnelStageFrame = function (C, now) { _gdlfStage0(C, now); try { _gdlfInsideFrame(C, now); } catch (e) { /* drawn as it is */ } };   // eslint-disable-line no-func-assign
-}
-if (typeof gardenTunnelStageClose === 'function') {
-  const _gdlfClose0 = gardenTunnelStageClose;
-  gardenTunnelStageClose = function (force) { try { _gdlfInsideHide(); } catch (e) { /* gone */ } return _gdlfClose0(force); };   // eslint-disable-line no-func-assign
-}
 /* ---------- the facts the ribbons read: how many of the creatures that live under this layout's things you have watched ---------- */
 function _gdlfKindsHere() {
   const kinds = new Set(gardenDepthLifePlaces().map(P => P.kind));

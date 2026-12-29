@@ -133,7 +133,7 @@ function _plGoDo(P, t, clips, rest, after, run) {
   // (vale final fix 1, rule 17) a big thing (the falls, the labyrinth, the lighthouse) is stood beside from its own drawn footprint: in front of
   // it across its width and at its two ends, not only round the middle of its foot, which for a big thing is inside it or out on the water
   const big = t && !t.free && (t.w || 1) > 1.6 ? (() => { const hw = t.w / 2, out = []; for (const k of [0, -.3, .3, -.5, .5]) out.push([k * t.w, .8]); for (const sx of [-1, 1]) for (const dy of [0, -.4 * (t.h || 1), .5]) out.push([sx * (hw + .7), dy]); for (const sx of [-1, 1]) out.push([sx * (hw + 1.3), .3]); return out; })() : [];
-  const cand = t && !t.free ? offs.concat(big).map(([x, y], i) => ({ x: t.x + x, y: t.y + y, i })).filter(q => _ptwFree(q.x, q.y) && clearOfYou(q) && !_plInRibbons(q.x, q.y, true)) : [];
+  const cand = t && !t.free ? offs.concat(big).map(([x, y], i) => ({ x: t.x + x, y: t.y + y, i })).filter(q => _ptwFree(q.x, q.y) && clearOfYou(q)) : [];
   if (pl && cand.length) cand.sort((a, b) => (Math.hypot(a.x - pl.x, (a.y - pl.y) * 1.4) + a.i * 0.15) - (Math.hypot(b.x - pl.x, (b.y - pl.y) * 1.4) + b.i * 0.15));
   const near = t && (t.free ? freeT : cand[0]);
   const dN = near && pl ? Math.hypot(near.x - pl.x, (near.y - pl.y) * 1.4) : 99, onYou = near && !clearOfYou(near);
@@ -156,9 +156,9 @@ const _PL_TOUCH = Object.freeze({ side: [1, 0.24, 0.04], five: [0.62, 0.2, 0.03]
 function _plTouch(P, how) {
   const pl = _ptwPlayer(); if (!pl) return null;
   const [k, add, dy] = _PL_TOUCH[how] || _PL_TOUCH.side, d = _plHalf(P) * k + add, s = P.x >= pl.x ? 1 : -1;
-  for (const side of [s, -s]) for (const ey of [0, 0.08, -0.06]) { const x = pl.x + side * d, y = pl.y + dy + ey; if (_ptwFree(x, y) && _ptwFree(x, y + 0.4) && !_plInRibbons(x, y)) return { x, y, side }; }
+  for (const side of [s, -s]) for (const ey of [0, 0.08, -0.06]) { const x = pl.x + side * d, y = pl.y + dy + ey; if (_ptwFree(x, y) && _ptwFree(x, y + 0.4)) return { x, y, side }; }
   // (round 5: no room right beside you, by a hedge or a path edge: a little further out or a little in front, never behind you)
-  for (const [k2, ey] of [[1.25, 0.1], [1.5, 0.2], [1.1, 0.35], [1.8, 0.1]]) for (const side of [s, -s]) { const x = pl.x + side * d * k2, y = pl.y + dy + ey; if (_ptwFree(x, y) && !_plBehindYou(x, y, P) && !_plInRibbons(x, y)) return { x, y, side }; }
+  for (const [k2, ey] of [[1.25, 0.1], [1.5, 0.2], [1.1, 0.35], [1.8, 0.1]]) for (const side of [s, -s]) { const x = pl.x + side * d * k2, y = pl.y + dy + ey; if (_ptwFree(x, y) && !_plBehindYou(x, y, P)) return { x, y, side }; }
   return null;
 }
 /** Come to the touch spot, face you, then play the clips (after: when done). False when there is no room beside you. */
