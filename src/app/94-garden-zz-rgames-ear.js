@@ -57,7 +57,7 @@ roomGame({
 
     /* ---------- how it looks ---------- */
     function draw(g, W, H, v) {
-      bake('hall', v.x, v.y, v.w, v.h, (q) => hall(q, v)).draw(g); clock(g); bellrope(g); strings(g); bake('front', 280, 560, 1040, 345, front).draw(g); keys(g); if (G.cat.st !== 'gone') puss(g); candle(g); const c = G.cat, lx = c.st === 'walk' || c.st === 'jump' ? -.9 : clamp((slotX(G.on)[0] - 1450) / 500, -1, 0); RGFOLK.draw(g, 1452, 908, .98, Object.assign({}, RGFOLK.LIST.gran, { glass: 'round' }), { t: G.t, mood: G.mood, shock: G.shock, look: [lx, -.1], tilt: G.st === 'play' ? -.06 * G.amp : 0 });
+      bake('hall', v.x, v.y, v.w, v.h, (q) => hall(q, v)).draw(g); clock(g); bellrope(g); strings(g); bake('front', 280, 560, 1040, 345, front).draw(g); keys(g); if (G.cat.st !== 'gone') puss(g); candle(g); const c = G.cat, lx = c.st === 'walk' || c.st === 'jump' ? -.9 : clamp((slotX(G.on)[0] - 1450) / 500, -1, 0); RGFOLK.draw(g, 1452, Math.max(908, v.y + v.h - 4), .98, Object.assign({}, RGFOLK.LIST.gran, { glass: 'round' }), { t: G.t, mood: G.mood, shock: G.shock, look: [lx, -.1], tilt: G.st === 'play' ? -.06 * G.amp : 0 });
       K.lamp(g, v, 800, 380, 1090, { dark: '#30263c', a: .95 - (G.dark || 0) * .2 }); K.glow(g, 214, 316, 260, '#ffb050', .16 + G.fl * .2); if (ctx.playing && G.st === 'play') { if (!G.turned) { const u = (G.t * .4) % 1, q = LV(), p = pinAt(), a = Math.sin(u * TAU) * .4; K.hand(g, p.x + Math.sin(a) * LONG, p.y + Math.cos(a) * LONG, 1); } else if (G.N[0].mark && G.on === 0 && G.N.every((n, i) => !i || !n.touched)) K.hand(g, 512, 790, (G.t * 1.4) % 1 > .5); }
     }
     function strings(g) {
