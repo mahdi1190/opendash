@@ -52,8 +52,10 @@ const nail = (k, x, y, z) => k.ball(.011, IRON, { x, y, z, seg: 5, rows: 4 });
 
 /* ---------- the boats ---------- */
 const colours = (type, look) => { const HL = GARDEN_BOAT_LOOKS.hull; if (type === 'canoe') return { c: '#a5743e', dk: '#6f3f28', lt: '#caa061' }; if (look.hull < 0) return { c: '#46646a', dk: '#26343a', lt: '#e3d8bc' }; return HL[look.hull] || HL[0]; };
-function hullKit(type, T, H, look) {
-  const k = new Kit('sea-' + type + (look.stage || 0)), G = lines(T, H), C = colours(type, look), st = look.stage; let L = G.L;
+const hullKit = (type, T, H, look) => { const got = SEA.soon.get(SeaBoat.sig(type, look)); if (got && got.k) { SEA.soon.clear(); return { k: got.k, G: lines(T, H) }; } return hullOn(new Kit('sea-' + type + (look.stage || 0)), type, T, H, look); };
+SEA.soon = new Map(); for (const type of ['rowing', 'dinghy', 'canoe']) V.model('sea-' + type, (k, o) => hullOn(k, type, o.T, o.H, o.look));   // (as a model, so that 77a-slices.js can lay her a little at a time)
+function hullOn(k, type, T, H, look) {
+  const G = lines(T, H), C = colours(type, look), st = look.stage; let L = G.L;
   if (type === 'canoe') {   // cedar strip and canvas, mended with whatever there was
     hull(k, G, { cols: [C.dk, C.dk, C.c, C.c, shadeOf(C.c, .08), C.lt], inside: ['#c79a5e', '#b98a50'], rail: '#5e3a22', floor: '#a87c48', lite: 1, vary: .03 });
     for (const t of [-.52, .48]) { thwart(k, G, t, .13, .24, '#8a5e34'); for (let i = -3; i <= 3; i++) { k.tube([[t * L / 2 - .1, .134, i * .045], [t * L / 2 + .1, .134, i * .045]], .006, '#d8c08c', { seg: 3 }); } } k.tube([[0, .15, -G.hb(0) * .96], [-.02, .145, 0], [0, .15, G.hb(0) * .96]], .022, '#7a5230', { seg: 6 });
@@ -135,6 +137,11 @@ class SeaBoat {
     if (type === 'dinghy' && st >= 2) this.rig(add);
     if (this.look.name) { const m = new THREE.MeshLambertMaterial({ map: nameTexture(this.look.name, '#f3e7c6'), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), w = Math.min(.62, .1 + this.look.name.length * .045), geo = new THREE.PlaneGeometry(w, w * .19); this.own = [m, geo]; for (const s of [1, -1, 0]) { const n = new THREE.Mesh(geo, m), a = s ? G.pt(.42, .9, .034) : G.pt(-1, .66); n.position.set(s ? a[0] : a[0] - .03, a[1], s * a[2]); if (s) { const b = G.pt(.5, .9, .034), c = G.pt(.34, .9, .034), an = Math.atan2(c[2] - b[2], b[0] - c[0]); n.rotation.y = s > 0 ? an : PI - an; } else n.rotation.y = -PI / 2; g.add(n); } }
     g.traverse(n => { if (n.isMesh && !n.material.transparent) { n.castShadow = n.receiveShadow = true; } });
+  }
+  /** Her hull, a few milliseconds a picture, before she is asked for. True: new SeaBoat(type, look) has it now. */
+  static soon(type, look, ms) {
+    look = Object.assign({ stage: 1, hull: 0, sail: 0, motif: 0, flag: 0, name: '' }, look); const sig = SeaBoat.sig(type, look); let q = SEA.soon.get(sig); if (q && q.k) return true; if (!q) { SEA.soon.clear(); SEA.soon.set(sig, q = { L: {} }); }
+    q.L.until = performance.now() + ms; try { q.k = V.sliceMake(q.L, 'sea-' + type, { seed: String(look.stage || 0), T: GARDEN_BOATS[type], H: _gseaH() / GARDEN_WORLD.cellW, look }); } catch (e) { if (e !== V.PAUSE) throw e; } return false;   // (the rest of her in the next picture)
   }
   static sig(type, l) { return [type, l.stage, l.hull, l.sail, l.motif, l.flag, l.name].join('|'); }
   rig(add) {
