@@ -66,7 +66,7 @@ V.shapes = [...[0, 1, 2, 3].map(v => ['rock' + v, () => rockGeo(v)]), ...[0, 1, 
 /** Everything of stone that lies about by itself: fallen blocks and scree at the foot of the cliffs, boulders on the mountain; and what roots on the ledges. */
 V.strewRock = (inMap) => {
   const one = (key, geo) => [{ key, geo, mat: V.rockMat() }];
-  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true, steps: [[9, one('rockfar' + v, () => rockGeo(v, 1))]] }));
+  [0, 1, 2, 3].forEach(v => V.strew('rock' + v, [{ key: 'rock' + v, geo: () => rockGeo(v), mat: V.rockMat() }], { reach: 40, room: 320, cast: true, steps: [[16, one('rockfar' + v, () => rockGeo(v, 1))]] }));
   [0, 1].forEach(v => V.strew('scree' + v, [{ key: 'scree' + v, geo: () => screeGeo(v), mat: V.rockMat() }], { reach: 26, room: 260, low: .7, lie: 1, steps: [[8, one('screemid' + v, () => screeGeo(v, 1))], [17, one('screefar' + v, () => screeGeo(v, 2))]] }));
   const foot = (x, y) => typeof _m6Sdf === 'function' ? _m6Sdf(_m6Data().sdf[0], x, y) : 1, slope = (x, y) => { const gx = (V.height(x + .35, y) - V.height(x - .35, y)) / .7, gz = (V.height(x, y + .35) - V.height(x, y - .35)) / (.7 * ZS); return [gx, gz, Math.hypot(gx, gz)]; };
   V.strewer(function* (x0, y0, R, put) { const st = .7; for (let j = 0; j < TILE / st; j++, j % 4 || (yield)) for (let i = 0; i < TILE / st; i++) { const a = R(), b = R(), c = R(), e = R(), x = x0 + (i + .2 + a * .6 + (j & 1) * .5) * st, y = y0 + (j + .2 + b * .6) * st; if (!inMap(x, y)) continue; const [gx, gz, g] = slope(x, y), top = V.height(x, y); if (g < .22 && top < 14) continue; const ux = gx / (g || 1), uz = gz / (g || 1);
