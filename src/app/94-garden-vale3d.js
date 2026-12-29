@@ -113,7 +113,7 @@ window.GardenVale3D = (function () {
   /** The same for a room of the house you are not in yet: it is made while the door swings. */
   function houseWant(R) { try { if (!R || !R.house) return null; const v = _hsView(); return v ? wantOf(R, houseShellFor(R.slot, v.rooms || {}), (v.pieces || []).filter(p => p.s === R.slot)) : null; } catch (e) { return null; } }
   /** Who is calling: at tea (94-garden-wonder-p3folk-6round.js), at a housewarming (94-garden-house-5warm.js). Sat down they are on their seat, looking into the room. */
-  function callers(H) { const T = H.p3, L = []; if (T && T.V && !T.V.gone) L.push({ key: 'c-' + T.id, folk: T.id, x: T.V.x, y: T.V.y, pose: T.step === 'sit' && T.seat ? 'chair' : '', yaw: T.step === 'sit' ? 0 : null }); if (H.warm) for (const v of H.warm.who) if (!v.gone) L.push({ key: 'c-' + v.c.id, folk: v.c.id, x: v.x, y: v.y }); return L; }
+  function callers(H) { const T = H.p3, L = []; if (T && T.V && !T.V.gone) L.push({ key: 'c-' + T.id, folk: T.id, x: T.V.x, y: T.V.y, pose: T.step === 'sit' && T.seat ? 'chair' : '', on: T.step === 'sit' && T.seat ? T.seat.p.u : null, yaw: T.step === 'sit' ? 0 : null }); if (H.warm) for (const v of H.warm.who) if (!v.gone) L.push({ key: 'c-' + v.c.id, folk: v.c.id, x: v.x, y: v.y }); return L; }
   function closeRoom() { try { V.inside.close(); } catch (e) { console.error('[garden 3D] room', e); } st.roomSig = ''; }
   function roomFrame(now) {
     const H = _grm.S, me = _grm.me; if (!me) return; const t = V.beat(now);
