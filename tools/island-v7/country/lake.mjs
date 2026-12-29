@@ -70,7 +70,7 @@ export const WOODS = [
 
 export const THINGS = [
   // the commas: a bench, a post, one thing to use
-  ['stone-bench-long', 266.4, 94.8, 270, null, 'A Bench, Facing Facts'], ['bird-bath', 266.8, 96.6, 0],
+  ['stone-bench-long', 266.4, 94.8, 270, null, 'A Bench, Facing Facts'],
   ['iron-bench', 289.8, 57, 0], ['telescope', 288.4, 58.1, 0, 'temple-glass', 'The Temple, Closer'], ['iron-bench', 335.2, 55.4, 0], ['ld-mile', 336.6, 55.9, 0],
   ['long-bench', 309, 46.4, 0], ['long-bench', 311, 46.4, 0], ['ld-toposcope', 310, 47.6, 0, 'pine-toposcope', 'What You Are Looking At'],
   // the boathouse
@@ -88,4 +88,4 @@ export const THINGS = [
   ['picnic-blanket', 257.4, 114.4, 20], ['tavern-table', 257.6, 116.4, 0], ['hammock', 255.6, 115.5, 90]];
 
 export const SPOTS = [
-  ['lake-first-look', 'lookout', 266, 96, 270, 1], ['boathouse-hire', 'moor', 274.6, 75.6, 90, 1.4], ['boathouse-yard-spot', 'yard', 267.5, 74.4, 90, 1.2], ['pine-lookout', 'lookout', 310, 47, 0, 1.2], ['temple-doubters', 'gathering', 297.4, 74.6, 0, 1.2], ['kettle-bathers', 'gathering', 332.6, 81.8, 0, 1.2], ['meadow-bathers', 'gathering', 346.6, 104.4, 0, 1.6], ['meadow-games', 'playground', 350, 107, 0, 1.4, 'football'], ['kettle-queue', 'gathering', 359.6, 80, 90, 1], ['long-lunch', 'tables', 257.6, 115.4, 0, 1.4, 'boules']];
+  ['lake-first-look', 'lookout', 266, 96, 270, 1], ['boathouse-hire', 'moor', 274.6, 75.6, 90, 1.4], ['boathouse-yard-spot', 'yard', 267.5, 74.4, 90, 1.2], ['pine-lookout', 'lookout', 310, 47, 0, 1.2], ['temple-doubters', 'gathering', 297.4, 74.6, 0, 1.2], ['kettle-bathers', 'gathering', 332.6, 81.8, 0, 1.2], ['meadow-bathers', 'gathering', 348.6, 106.6, 0, 1.6], ['meadow-games', 'playground', 350, 107, 0, 1.4, 'football'], ['kettle-queue', 'gathering', 359.6, 80, 90, 1], ['long-lunch', 'tables', 257.6, 115.4, 0, 1.4, 'boules']];
