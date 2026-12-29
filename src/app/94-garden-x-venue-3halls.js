@@ -15,7 +15,7 @@ function vnHall(use, H) {
   H.use = use; H.id = 'venue-' + use; H.w = H.w || 14; H.walk = Object.assign({ x0: -H.w / 2 + .5, x1: H.w / 2 - .5, z0: -5, z1: -.35 }, H.walk); VENUE_HALLS[use] = H;
   const a = vnPx(H, H.walk.x0, H.walk.z0), b = vnPx(H, H.walk.x1, H.walk.z1), s = vnPx(H, -H.w / 2 + 1.7, -1.2);
   H.room = { id: H.id, at: 'venue-door', venue: use, name: H.name, verb: 'Go into ' + H.name.replace(/^The /, 'the '), outdoor: !!H.outdoor, play: 'venue', door: 'plank', bg: H.bg || '#1d1712', edge: H.edge || ['#2a2019', '#140f0b'], floor: { x0: Math.round(a.x), x1: Math.round(b.x), y0: Math.round(a.y), y1: Math.round(b.y) }, spawn: { x: Math.round(s.x), y: Math.round(s.y) },
-    blocks: (H.blocks || []).concat((H.tables || []).map(([x, z]) => [x, z, .5, .45])).map(([x, z, rx, rz]) => { const p = vnPx(H, x, z); return [p.x, p.y, rx * VNH.kx, rz * VNH.kz, 1]; }), say: H.say || '', how: H.how || '', sym: () => '<rect x="-12" y="-34" width="24" height="34" rx="11" fill="#5a3f2a" stroke="#2c1d12" stroke-width="2"/><circle cx="6" cy="-15" r="1.8" fill="#d8b24a"/>', art: () => `<rect width="960" height="600" fill="${H.bg || '#1d1712'}"/>` };
+    blocks: (typeof GRM_SOLID !== 'undefined' && GRM_SOLID[H.id] ? [] : H.blocks || []).concat((H.tables || []).map(([x, z]) => [x, z, .5, .45])).map(([x, z, rx, rz]) => { const p = vnPx(H, x, z); return [p.x, p.y, rx * VNH.kx, rz * VNH.kz, 1]; }), say: H.say || '', how: H.how || '', sym: () => '<rect x="-12" y="-34" width="24" height="34" rx="11" fill="#5a3f2a" stroke="#2c1d12" stroke-width="2"/><circle cx="6" cy="-15" r="1.8" fill="#d8b24a"/>', art: () => `<rect width="960" height="600" fill="${H.bg || '#1d1712'}"/>` };
   return H;
 }
 /** Which hall a building of this use opens on. */

@@ -4,11 +4,16 @@
      _grmFree(x, y)          is it floor as it is?
      _grmWayTo(M, x, y)      the corners of the way there from where M stands: [{x, y}...], the last as near to it as feet can get; at least one.
      gardenRoomWayOn(M)      (each step) at a corner: on to the next one, and that is told, so a friend sees you go round it too
-   What stands on the floor is R.blocks: [x, y, rx, ry] an oval (a rock, a mound), or [x, y, rx, ry, 1] a box (furniture has corners).
+   What stands on the floor is _grmBlocksOf(): [x, y, rx, ry] an oval (a rock, a mound), or [x, y, rx, ry, 1] a box (furniture has corners).
    ============================================================ */
 const GRM_NAV = Object.freeze({ dx: 10, dy: 8 });
 let _grmNavNow = null;
-const _grmFloorOf = () => (_grm.R && _grm.R.floor) || GRM.floor, _grmBlocksOf = () => (_grm.R && _grm.R.blocks) || [];
+const _grmFloorOf = () => (_grm.R && _grm.R.floor) || GRM.floor, _grmSolidNow = { R: null, B: null, n: -1, L: [] };
+/** What stands on this room's floor: its own rows, and what its 3D says (GRM_SOLID, made by tools/inside-check.mjs), which takes the place of ovals laid by hand; a hall's games tables and a museum's stands come and go and stay rows. */
+function _grmBlocksOf() {
+  const R = _grm.R, B = (R && R.blocks) || [], G = R && typeof GRM_SOLID !== 'undefined' && GRM_SOLID[R.id]; if (!G) return B; const N = _grmSolidNow; if (N.R === R && N.n === B.length && (N.B === B || !B.length)) return N.L;
+  N.R = R; N.B = B; N.n = B.length; return N.L = G.map(b => [b[0], b[1], b[2], b[3], 1]).concat(R.venue || R.museum ? B.filter(b => b[4]) : []);
+}
 const _grmInBlock = (b, x, y) => { const a = Math.abs(x - b[0]) / b[2], c = Math.abs(y - b[1]) / b[3]; return b[4] ? a < 1 && c < 1 : a * a + c * c < 1; };
 function _grmFree(x, y) {
   const F = _grmFloorOf(); if (x < F.x0 - .01 || x > F.x1 + .01 || y < F.y0 - .01 || y > F.y1 + .01) return false;
