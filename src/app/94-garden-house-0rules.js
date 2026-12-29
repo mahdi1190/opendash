@@ -288,13 +288,13 @@ function houseFits(pieces, def, x, y, z, self, skip, shell, v) {
   }
   return '';
 }
-/** People's feet are blocked by floor things (not rugs, not what stands on top): [x, y, rx, ry] ellipses for _grmClamp. */
+/** People's feet are blocked by floor things (not rugs, not what stands on top): [x, y, rx, ry, 1] boxes for _grmHold. */
 function houseBlocks(pieces, slot) {
   const out = [];
   for (const q of pieces || []) {
     if (q.s !== slot || (q.z || 0) > 0) continue;
     const S = houseShape(_hsDecor(q.d)); if (!S || S.hp === 'wall' || S.hp === 'rug') continue;
-    out.push([q.x, q.y - S.d / 2, S.w / 2 + 8, S.d / 2 + 7]);
+    out.push([q.x, q.y - S.d / 2, S.w / 2 + 8, S.d / 2 + 7, 1]);
   }
   return out;
 }
