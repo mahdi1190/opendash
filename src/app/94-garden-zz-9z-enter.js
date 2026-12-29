@@ -48,14 +48,16 @@ function _gneGate(R) {
   }
   return best;
 }
-/** In by the gate on your own feet; whoever is held up by something on the last step is set down inside. */
+/** In by the gate on your own feet; whoever is held up on the last steps, whatever stands there, is set down inside. A key of your own calls it off. */
 function _gneBoard(R) {
-  const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, still = () => n === _gne.go && !_ride.on && !gardenFloorOn() && _gw.on;
-  const step = () => {
-    if (!still()) return; const g = _gneGate(R); if (!g || g.d > 2.4) return; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop();
-    setTimeout(() => { if (!still() || _gw.keys.size) return; const k = _gneGate(R); if (k && k.d < 2.4) { _gw.path = []; gardenFloorGet(R, k.c, k.p, k.l[0], k.l[1], k.l[2]); } }, 900);
-  };
-  const p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6); if (!p || Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) < .3) { step(); return true; } return gardenWalkToPoint(p, step, { radius: 1 }) !== false;
+  const q = _gneGate(R); if (!q) return false; const n = ++_gne.go, p = _gwFree(q.out[0], q.out[1]) ? { x: q.out[0], y: q.out[1] } : _gwNearestFreePt(q.out[0], q.out[1], 1.6);
+  if (p && Math.hypot(p.x - _gw.px, (p.y - _gw.py) * RIDE_ZS) > .3) gardenWalkToPoint(p, null, { radius: 1 });
+  let x = 1e9, y = 0, still = 0, inn = false; const t = setInterval(() => {
+    if (n !== _gne.go || _ride.on || gardenFloorOn() || !_gw.on || _gw.keys.size) { clearInterval(t); return; }
+    still = Math.hypot(_gw.px - x, _gw.py - y) < .03 ? still + 1 : 0; x = _gw.px; y = _gw.py; if (still < 2 && _gw.path && _gw.path.length) return;
+    const g = _gneGate(R); if (!g || g.d > 2.4) { clearInterval(t); return; } if (!inn) { inn = true; still = 0; _gw.path = [{ x: g.inn[0], y: g.inn[1] }]; _gw.then = null; _gwEnsureLoop(); return; }
+    clearInterval(t); _gw.path = []; gardenFloorGet(R, g.c, g.p, g.l[0], g.l[1], g.l[2]);
+  }, 200); return true;
 }
 /** For how long one of its cars still stands at a stop. */
 function _gneStands(R, i) { const S = {}; let b = 0; for (let c = 0; c < R.cars; c++) { const s = R.state(c, _rideT(R, c), S); if (s.stop === i) b = Math.max(b, s.left); } return b; }
