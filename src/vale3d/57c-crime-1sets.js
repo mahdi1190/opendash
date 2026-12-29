@@ -7,7 +7,7 @@
 {
 const MK = {}, made = new Map(), OAK = ['#5d4129', '#6e4d30', '#83603f', '#43301f'], IRON = '#2f2e30', BRASS = '#b08a3e', PAPER = '#ece0c2', sin = Math.sin;
 const shadeC = (c, f) => '#' + new THREE.Color(c).multiplyScalar(f).getHexString();
-const cvs = (w, h, px, draw) => { const c = document.createElement('canvas'), s = Math.min(px || 96, 1024 / Math.max(w, h)); c.width = Math.round(w * s); c.height = Math.round(h * s); draw(c.getContext('2d'), c.width, c.height, s); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const cvs = (w, h, px, draw) => { const c = document.createElement('canvas'), s = Math.min(px || 96, 1024 / Math.max(w, h)); c.width = Math.round(w * s); c.height = Math.round(h * s); draw(c.getContext('2d', { willReadFrequently: true }), c.width, c.height, s); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 const flat = (w, h, px, draw, o) => { const t = cvs(w, h, px, draw), M = o && o.lit ? THREE.MeshBasicMaterial : o && o.wet ? THREE.MeshPhongMaterial : THREE.MeshLambertMaterial, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new M({ map: t, transparent: !!(o && o.clear), depthWrite: !(o && o.clear) })); if (o && o.wet) { m.material.shininess = 46; m.material.specular.set('#5a6470'); } m.receiveShadow = !(o && o.lit); return m; };
 const at = (g, m, x, y, z, ry, rx, rz) => { m.position.set(x, y, z); m.rotation.set(rx || 0, ry || 0, rz || 0); g.add(m); return m; };
 const word = (c, s, x, y, px, col, f, al) => { c.fillStyle = col || '#2c2118'; c.font = `${f || ''} ${px}px Georgia`; c.textAlign = al || 'center'; c.fillText(s, x, y); };
