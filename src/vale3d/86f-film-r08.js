@@ -29,9 +29,9 @@ const line = (t, w, d) => [t, 'choir1', '\u266a  ' + w, { d: d || 4.6, v: .001 }
 
 /* ---------- a constable's notebook, when it is held up to be read ---------- */
 const page = (n) => { const c = document.createElement('canvas'); c.width = 1100; c.height = 700; const g = c.getContext('2d'), R = rng('r8page' + n); g.fillStyle = '#efe5c9'; g.fillRect(0, 0, 1100, 700); for (let i = 0; i < 300; i++) { g.fillStyle = `rgba(${R() < .7 ? '120,84,40' : '255,250,230'},${R() * .05})`; g.beginPath(); g.arc(R() * 1100, R() * 700, R() * 30, 0, TAU); g.fill(); } const s = g.createLinearGradient(470, 0, 630, 0); s.addColorStop(0, 'rgba(60,40,20,0)'); s.addColorStop(.5, 'rgba(60,40,20,.42)'); s.addColorStop(1, 'rgba(60,40,20,0)'); g.fillStyle = s; g.fillRect(470, 0, 160, 700); g.strokeStyle = 'rgba(70,100,150,.22)'; g.lineWidth = 2; for (let y = 120; y < 680; y += 58) { g.beginPath(); g.moveTo(30, y); g.lineTo(1070, y); g.stroke(); }
-  g.fillStyle = '#3a3440'; const w = (s, x, y, z, a) => { g.save(); g.translate(x, y); g.rotate(a || 0); FILM.letters(g, s, 0, 0, z, { fill: '#3a3440', style: 'italic', font: 'Georgia, serif', gap: .0 }); g.restore(); }; g.strokeStyle = '#3a3440'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; const L = (P) => { g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }, wob = (x, y, r, n, k) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, q = r * (1 + k * Math.sin(a * n)); i ? g.lineTo(x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q); } g.stroke(); };
-  if (n === 0) { w('1 curtain.', 265, 90, 62, -.02); w('Ran.', 200, 610, 62, -.03); /* a curtain with legs */ L([[130, 190], [400, 180], [410, 440], [130, 450], [130, 190]]); for (let i = 1; i < 6; i++) L([[130 + i * 46, 190], [126 + i * 47, 445]]); L([[190, 450], [170, 530], [140, 530]]); L([[340, 445], [370, 525], [410, 520]]); w('1 fog.', 800, 90, 62, .02); w('Sung to.', 860, 610, 62, .02); wob(830, 330, 110, 8, .09); g.fillRect(690, 300, 26, 34); L([[760, 440], [756, 500]]); L([[890, 440], [896, 500]]); }
-  else if (n === 1) { w('1 wind.', 250, 90, 62, -.02); w('Told the truth.', 280, 610, 56, -.02); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(110, 230 + i * 80); g.bezierCurveTo(260, 180 + i * 80, 330, 290 + i * 80, 410, 220 + i * 80); g.arc(410, 250 + i * 80 - 4, 30, -1.6, 2.6); g.stroke(); } w('1 sea.', 800, 90, 62, .02); w('Walked into.', 840, 550, 56, .02); w('Came back.', 850, 620, 56, .01); for (let j = 0; j < 3; j++) { g.beginPath(); for (let x = 650; x < 1030; x += 8) g.lineTo(x, 330 + j * 46 + Math.sin(x * .045 + j) * 14); g.stroke(); } g.beginPath(); g.arc(840, 268, 44, 0, TAU); g.stroke(); L([[800, 296], [880, 296]]); g.beginPath(); g.arc(840, 266, 20, 0, TAU); g.stroke(); }
+  g.fillStyle = '#17131f'; const w = (s, x, y, z, a) => { g.save(); g.translate(x, y); g.rotate(a || 0); FILM.letters(g, s, 0, 0, z, { fill: '#17131f', style: 'italic bold', font: 'Georgia, serif', gap: .0 }); g.restore(); }; g.strokeStyle = '#17131f'; g.lineWidth = 8; g.lineCap = g.lineJoin = 'round'; const L = (P) => { g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.stroke(); }, wob = (x, y, r, n, k) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU, q = r * (1 + k * Math.sin(a * n)); i ? g.lineTo(x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q) : g.moveTo(x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q); } g.stroke(); };
+  if (n === 0) { w('1 curtain.', 265, 90, 62, -.02); w('Ran.', 200, 575, 62, -.03); /* a curtain with legs */ L([[130, 190], [400, 180], [410, 440], [130, 450], [130, 190]]); for (let i = 1; i < 6; i++) L([[130 + i * 46, 190], [126 + i * 47, 445]]); L([[190, 450], [170, 530], [140, 530]]); L([[340, 445], [370, 525], [410, 520]]); w('1 fog.', 800, 90, 62, .02); w('Sung to.', 860, 575, 62, .02); wob(830, 330, 110, 8, .09); g.fillRect(690, 300, 26, 34); L([[760, 440], [756, 500]]); L([[890, 440], [896, 500]]); }
+  else if (n === 1) { w('1 wind.', 250, 90, 62, -.02); w('Told the truth.', 290, 540, 58, -.02); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(110, 230 + i * 80); g.bezierCurveTo(260, 180 + i * 80, 330, 290 + i * 80, 410, 220 + i * 80); g.arc(410, 250 + i * 80 - 4, 30, -1.6, 2.6); g.stroke(); } w('1 sea.', 800, 90, 62, .02); w('Walked into.', 835, 520, 54, .02); w('Came back.', 850, 585, 54, .01); for (let j = 0; j < 3; j++) { g.beginPath(); for (let x = 650; x < 1030; x += 8) g.lineTo(x, 330 + j * 46 + Math.sin(x * .045 + j) * 14); g.stroke(); } g.beginPath(); g.arc(840, 268, 44, 0, TAU); g.stroke(); L([[800, 296], [880, 296]]); g.beginPath(); g.arc(840, 266, 20, 0, TAU); g.stroke(); }
   else { w('Constable present', 280, 270, 54, -.02); w('throughout.', 250, 340, 54, -.02); w('Constable', 800, 270, 54, .01); w('wrote it down.', 840, 340, 54, .01); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
@@ -48,9 +48,8 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 { at: 5.4, set: 'shop', light: { like: 'lamplit', hemiK: 1.25, keyK: .9 },
   cam: [
     [0, { p: [1.0, 1.4, 1.9], l: [.1, .98, -1.0], fov: 34, focus: 'wren', dof: .2, to: { p: [.75, 1.36, 1.6] } }],
-    [1.9, { p: [.1, 1.35, .33], l: [.1, .77, .0], fov: 32, hand: .15, keyK: .7 }],
-    [4.2, { on: 'wren', size: .62, dir: 14, keyK: 1.1 }],
-    [6.0, { p: [.5, 1.15, .75], l: [.95, .86, -1.05], fov: 36, focus: 'pip', dof: .3, keyK: 1.1 }],
+    [1.9, { p: [.1, 1.35, .33], l: [.1, .77, .0], fov: 32, hand: .15, keyK: .25 }],
+    [4.2, { p: [1.05, 1.22, .5], l: [.62, 1.0, -1.05], fov: 38, dof: 0, keyK: 1.1, to: { p: [1.0, 1.18, .3] } }],
   ],
   cast: {
     wren: [[0, 'at', 0, -1.12, 0], [0, 'pose', 'stare'], [0, 'look', [.1, .8, 0]], [4.8, 'look', 'pip'], [7.0, 'look', [.1, .8, 0]]],
@@ -59,7 +58,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   },
   say: [[.5, 'pip', 'Wren. The needles are all...', { d: 1.4 }], [4.5, 'wren', 'Gone.', { d: 1.0 }], [6.1, 'pip', 'And the pins. And the...', { d: 1.2 }]],
   music: [[2.0, 'thrale', { mood: 'sly', tempo: 96, dur: 5.6 }]], sfx: [[0, 'clock', { dur: 7.8 }], [.3, 'latch'], [7.4, 'sniff', { vol: .4 }]], house: [[3, 'gasp', 1]],
-  add(B) { B.put(k => { k.box(.46, .012, .3, '#8a919c', { r: .004 }); for (const s of [-1, 1]) { k.box(.46, .07, .012, '#a9b0bb', { z: s * .15, r: .003 }); k.box(.012, .07, .3, '#a9b0bb', { x: s * .23, r: .003 }); } k.box(.43, .014, .27, '#7a2230', { y: .012, r: .004 }); k.group({ z: -.155, y: .07, rx: -1.95 }, () => k.box(.46, .012, .3, '#a9b0bb', { z: .15, r: .004 })); for (let i = 0; i < 9; i++) k.box(.004, .003, .19, '#4d121c', { x: -.18 + i * .045, y: .026, r: 0 }); }, { x: .1, y: .755, z: 0 }); B.sign('Sent to be sharpened. M. Thrale', { w: .34, h: .085, x: .1, y: .8, z: .03, rx: -PI / 2, rz: .05, bg: '#efe5c9', fg: '#5a2f5a', edge: '#d9c9a0', size: 92, bare: 1, lit: .2 }); },
+  add(B) { B.put(k => { k.box(.46, .012, .3, '#8a919c', { r: .004 }); for (const s of [-1, 1]) { k.box(.46, .07, .012, '#a9b0bb', { z: s * .15, r: .003 }); k.box(.012, .07, .3, '#a9b0bb', { x: s * .23, r: .003 }); } k.box(.43, .014, .27, '#7a2230', { y: .012, r: .004 }); k.group({ z: -.155, y: .07, rx: -1.95 }, () => k.box(.46, .012, .3, '#a9b0bb', { z: .15, r: .004 })); for (let i = 0; i < 9; i++) k.box(.004, .003, .19, '#4d121c', { x: -.18 + i * .045, y: .026, r: 0 }); }, { x: .1, y: .755, z: 0 }); B.sign('Sent to be sharpened. M. Thrale', { w: .34, h: .085, x: .1, y: .8, z: .03, rx: -PI / 2, rz: .05, bg: '#a89a78', fg: '#2a1230', edge: '#8f8262', size: 104, bare: 1, lit: 0 }); },
   run(F) { const D = F.set; D.door = 0; D.cover = 1; D.lampOn = (i) => [1, .7, .15][i]; } },
 
 /* ---------- where they are ---------- */
@@ -67,7 +66,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   cam: [
     [0, { p: [X + 1.9, 1.75, 3.5], l: [X + .3, 1.35, -1.8], fov: 40, to: { p: [X + 1.3, 1.65, 2.4] }, ease: 'lin' }],
     [2.4, { p: [X + 1.35, 1.6, -.95], l: [X + .4, 1.38, -1.85], fov: 32, to: { p: [X + 1.2, 1.58, -1.1] }, keyK: .8 }],
-    [4.0, { p: [X + 1.7, 1.35, .5], l: [X + .85, 1.17, -1.45], fov: 27, focus: 'thrale', dof: .25, keyK: 1.1 }],
+    [4.0, { p: [X + 1.7, 1.35, .5], l: [X + .85, 1.17, -1.45], fov: 27, focus: 'thrale', dof: .25, keyK: .35 }],
   ],
   cast: { thrale: [[0, 'at', X + .95, -1.42, PI - .5], [0, 'look', [X + .5, 1.35, -1.8]], [0, 'hold', 'R', 'r8key'], [0, 'pose', 'latch'], [3.8, 'pose', 'idle'], [3.8, 'face', .45], [4.1, 'look', [X + 2.4, 1.2, 2]], [4.1, 'mood', 'smile'], [5.75, 'mood', 'fear'], [5.75, 'look', [X + 2.6, 1.1, -1.7]]] },
   say: [[4.2, 'thrale', 'There. Nobody can hurt themselves.', { d: 1.7 }]],
@@ -75,44 +74,41 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   run(F, t) { const D = F.set; town(D, { hers: (i, q) => (i === 2 || i === 3 ? 1 - sstep(5.7, 5.8, q) + sstep(6.5, 6.7, q) : 1) }); D.houseOn = () => .3; D.lampOn = () => .3; } },
 
 /* ---------- the law ---------- */
-{ at: 20.4, set: 'shop', light: { like: 'lamplit', hemiK: 1.2, keyK: 1.0 },
+{ at: 20.4, set: 'shop', light: { like: 'lamplit', hemiK: 1.6, keyK: 1.0 },
   cam: [
     [0, { p: [1.7, 1.5, 2.9], l: [-1.7, .98, .1], fov: 38, to: { p: [1.4, 1.45, 2.7] } }],
     [1.8, { p: [-1.5, 1.2, .35], l: [-3.55, 1.13, 1.5], fov: 38, focus: 'bramble', dof: .2 }],
     [4.7, { p: [-1.3, 1.25, 3.2], l: [-2.25, 1.0, .55], fov: 33, dof: 0 }],
     [6.6, { on: 'wren', size: .66, dir: -22, keyK: 1.1 }],
-    [8.8, { on: 'bramble', size: .72, dir: 112, keyK: 1.1 }],
-    [11.7, { p: [-.4, 1.42, 1.9], l: [-2.6, 1.12, .75], fov: 34, focus: 'bramble', dof: .15 }],
-    [13.9, { p: [0, 40.05, 1.32], l: [0, 40, 0], fov: 32, hand: .25, keyK: 0, to: { p: [.05, 40.02, 1.22] } }],
+    [8.8, { on: 'bramble', size: .78, dir: 112, keyK: 1.7 }],
+    [13.9, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0, to: { p: [.05, 40.02, 1.22] } }],
     [17.2, { on: ['wren', 'pip'], size: 1.0, dir: -14, up: .05, keyK: 1.1 }],
-    [19.3, { p: [0, 40.05, 1.32], l: [0, 40, 0], fov: 32, hand: .25, keyK: 0, to: { p: [-.05, 40.02, 1.22] } }],
-    [22.8, { on: 'bramble', size: .6, dir: 116, keyK: 1.1, to: { size: .54 } }],
-    [28.8, { p: [-1.8, 1.55, .3], l: [-4.1, 1.75, -.75], fov: 34, dof: 0, keyK: .5 }],
-    [31.0, { on: 'bramble', size: .5, dir: 122, keyK: 1.1 }],
-    [33.0, { p: [0, 40.05, 1.32], l: [0, 40, 0], fov: 32, hand: .25, keyK: 0 }],
-    [35.8, { on: 'bramble', size: .42, dir: 128, keyK: 1.15, to: { size: .38 } }],
+    [19.3, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0, to: { p: [-.05, 40.02, 1.22] } }],
+    [22.8, { on: 'bramble', size: .68, dir: 104, keyK: 1.7, to: { size: .6 } }],
+    [28.8, { p: [-3.0, .95, -.35], l: [-4.6, 1.75, -.8], fov: 44, dof: 0, keyK: .5 }],
+    [31.6, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0 }],
+    [35.2, { on: 'bramble', size: .5, dir: 126, keyK: 1.7, to: { size: .45 } }],
     [38.6, { p: [-1.3, 1.25, 3.0], l: [-2.25, 1.0, .55], fov: 32, dof: 0 }],
-    [41.6, { p: [-1.9, 1.2, -.62], l: [-2.3, .93, .75], fov: 27, focus: 'bramble', dof: .3, keyK: .9, to: { p: [-1.92, 1.18, -.4] } }],
-    [43.7, { on: 'bramble', size: .55, dir: 120, keyK: 1.1 }],
+    [41.6, { p: [-1.05, 1.42, -.05], l: [-2.45, .99, .75], fov: 34, focus: 'bramble', dof: .15, keyK: .8, to: { p: [-1.45, 1.36, .22], l: [-2.55, 1.08, .85] }, over: 3.4 }],
   ],
   cast: {
     wren: [[0, 'at', -1.7, -.05, -.75], [0, 'pose', 'r8wrists'], [0, 'look', [-1.9, .8, .3]], [1.9, 'look', 'bramble'], [7.0, 'look', [-1.9, .8, .3]], [8.2, 'look', 'bramble'], [17.2, 'mood', 'calm'], [28.8, 'look', [-7, 4, -1]], [31, 'look', 'bramble'], [39.0, 'look', 'bramble'], [39.0, 'mood', 'smile'], [41.0, 'to', -2.0, .3, { v: .6, face: -.75 }], [41.4, 'pose', 'give'], [43.4, 'pose', 'idle'], [44.6, 'mood', 'own']],
     pip: [[0, 'at', -.95, .62, -1.1], [0, 'look', 'wren'], [1.7, 'look', 'bramble'], [1.7, 'mood', 'fear'], [6.4, 'mood', 'wary'], [17.4, 'look', 'wren'], [18.6, 'look', 'bramble'], [28.6, 'mood', 'sad'], [36, 'look', 'bramble'], [41.2, 'mood', 'open'], [43, 'mood', 'smile']],
-    bramble: [[0, 'at', -5.4, 1.5, H], [1.7, 'to', -3.6, 1.45, { by: 3.0, face: 2.2 }], [1.7, 'mood', 'stern'], [2, 'look', 'wren'], [3.6, 'to', -2.72, 1.12, { by: 4.8, face: 2.38 }], [4.7, 'hold', 'R', 'r8cuffs'], [4.7, 'pose', 'holdup'], [5.0, 'pose', 'show'], [8.6, 'hold', 'R', null], [8.6, 'pose', 'idle'], [11.2, 'hold', 'L', 'notebook'], [11.2, 'pose', 'read'], [12.2, 'look', [-2.5, .95, .85]], [17.2, 'look', 'wren'], [18.2, 'look', [-2.5, .95, .85]], [25.4, 'mood', 'calm'], [28.4, 'look', 'wren'], [31.0, 'look', [-2.5, .95, .85]], [31.6, 'mood', 'wary'], [35.8, 'mood', 'sad'], [37.2, 'look', 'wren'], [38.6, 'hold', 'L', null], [38.6, 'pose', 'idle'], [38.6, 'look', [-1.6, .8, .1]], [39.6, 'look', 'wren'], [40.6, 'pose', 'r8wrists'], [41.4, 'look', [-2.5, .9, .8]], [43.7, 'look', 'wren'], [43.7, 'mood', 'own']],
-    goose: [[0, 'at', -3.0, -.9, .8], [0, 'pose', 'sit'], [3, 'neck', 1, .3], [3, 'look', 'bramble'], [28.8, 'look', [-7, 4, -1]], [38, 'look', 'bramble']],
-    moon: [[0, 'size', 9], [0, 'sky', -150, 60, -40], [0, 'dim', .9], [0, 'cold', .9], [0, 'mood', 'sad']],
+    bramble: [[0, 'at', -5.4, 1.5, H], [1.7, 'to', -3.6, 1.45, { by: 3.0, face: 2.2 }], [1.7, 'mood', 'stern'], [2, 'look', 'wren'], [3.6, 'to', -2.72, 1.12, { by: 4.8, face: 2.38 }], [4.7, 'hold', 'R', 'r8cuffs'], [4.7, 'pose', 'give'], [8.6, 'hold', 'R', null], [8.6, 'pose', 'idle'], [11.2, 'hold', 'L', 'notebook'], [11.2, 'pose', 'read'], [12.2, 'look', [-2.5, .95, .85]], [17.2, 'look', 'wren'], [18.2, 'look', [-2.5, .95, .85]], [25.4, 'mood', 'calm'], [28.4, 'look', 'wren'], [31.0, 'look', [-2.5, .95, .85]], [31.6, 'mood', 'wary'], [35.8, 'mood', 'sad'], [37.2, 'look', 'wren'], [38.6, 'hold', 'L', null], [38.6, 'pose', 'idle'], [38.6, 'look', [-1.6, .8, .1]], [39.6, 'look', 'wren'], [40.6, 'pose', 'r8wrists'], [41.4, 'look', [-2.5, .9, .8]], [43.7, 'look', 'wren'], [43.7, 'mood', 'own']],
+    goose: [[0, 'at', -3.6, -.8, .9], [0, 'pose', 'sit'], [3, 'neck', 1, .3], [3, 'look', 'bramble'], [28.8, 'look', [-7, 4, -1]], [38, 'look', 'bramble']],
+    moon: [[0, 'size', 6], [0, 'sky', -130, 84, -40], [0, 'dim', .9], [0, 'cold', .9], [0, 'mood', 'sad']],
   },
   say: [[2.6, 'bramble', 'Wren Oddie.', { d: 1.4 }], [5.0, 'bramble', 'Wrists, please.', { d: 1.4 }], [6.8, 'wren', 'In a minute. I am winding.', { d: 1.8 }], [9.0, 'bramble', 'I have to read it out first, anyway.', { d: 2.3 }],
     [12.4, 'bramble', '\u201cOne curtain. Ran.\u201d', { d: 2.0 }], [15.0, 'bramble', '\u201cOne fog. Sung to.\u201d', { d: 2.0 }], [17.5, 'pip', 'It was asleep. It only wanted...', { d: 1.6 }], [19.6, 'bramble', '\u201cOne wind. Told the truth.\u201d', { d: 1.7 }], [21.4, 'bramble', '\u201cOne sea.\u201d', { d: 1.3 }],
     [23.0, 'bramble', '\u201cPurpose.\u201d', { d: 1.1 }], [24.6, 'bramble', '\u201cA coat.\u201d', { d: 1.2 }], [26.4, 'bramble', '\u201cThe moon was cold.\u201d', { d: 2.0 }],
-    [33.3, 'bramble', '\u201cConstable present throughout.\u201d', { d: 2.2 }], [36.2, 'bramble', '\u201cConstable wrote it down.\u201d', { d: 2.0 }], [39.3, 'wren', 'Wrists, please.', { d: 1.4 }], [43.9, 'bramble', 'Is there much to do?', { d: 1.2 }]],
+    [32.6, 'bramble', '\u201cConstable present throughout.\u201d', { d: 2.2 }], [35.7, 'bramble', '\u201cConstable wrote it down.\u201d', { d: 2.0 }], [39.3, 'wren', 'Wrists, please.', { d: 1.4 }], [43.9, 'bramble', 'Is there much to do?', { d: 1.2 }]],
   music: [[1.6, 'chase', { mood: 'sly', tempo: 84, dur: 5 }], [12.2, 'goose', { mood: 'sly', tempo: 80, dur: 10.4 }], [28.6, 'moon', { mood: 'sad', tempo: 54, dur: 8.6 }], [39.4, 'wren', { mood: 'tender', tempo: 72, swell: 1, dur: 6.4 }]],
-  sfx: [[0, 'clock', { dur: 26 }], [1.5, 'latch'], [1.7, 'door'], [4.8, 'shopbell', { v: .5 }], [11.4, 'paper'], [19.2, 'paper'], [32.8, 'paper'], [38.8, 'thud', { v: .4 }], [41.8, 'shimmer'], [42.4, 'harp']],
+  sfx: [[0, 'clock', { dur: 26 }], [1.5, 'latch'], [1.7, 'door'], [4.8, 'shopbell', { v: .5 }], [11.4, 'paper'], [19.2, 'paper'], [31.5, 'paper'], [38.8, 'thud', { v: .4 }], [41.8, 'shimmer'], [42.4, 'harp']],
   house: [[7.6, 'laugh', 1.6], [13.6, 'laugh', 1.8], [16.2, 'laugh', 1.4], [22, 'laugh', 1.4], [28, 'lean', 6], [36.8, 'sob', 2.6], [40, 'laugh', 1.6], [42, 'sob', 3]],
   add(B) {
-    const P = [0, 1, 2].map(i => { const G = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshBasicMaterial({ map: page(i) })); m.userData.own = 1; G.add(m); G.position.set(0, 40, 0); G.rotation.set(-.12, 0, [-.03, .025, -.01][i]); B.root.add(G); return G; }); B.put(k => { k.box(1.2, .8, .03, '#5a2f2a', { y: -.4, z: -.03, r: .015 }); }, { x: 0, y: 40, z: 0, rx: -.12 }); B.put(k => k.box(6, 4, .1, '#241a20', { y: -2, r: 0 }), { x: 0, y: 40, z: -.7 });
+    const P = [0, 1, 2].map(i => { const G = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, .7), new THREE.MeshBasicMaterial({ map: page(i), color: '#cdbf9c' })); m.userData.own = 1; G.add(m); G.position.set(0, 40, 0); G.rotation.set(-.12, 0, [-.03, .025, -.01][i]); B.root.add(G); return G; }); B.put(k => { k.box(1.2, .8, .03, '#5a2f2a', { y: -.4, z: -.03, r: .015 }); }, { x: 0, y: 40, z: 0, rx: -.12 }); B.put(k => k.box(6, 4, .1, '#241a20', { y: -2, r: 0 }), { x: 0, y: 40, z: -.7 });
     const TH = R8.COAT.thread, sp = B.put(k => { [-.95, -.76, -.57].forEach((x, i) => { k.cyl(.075, .075, .016, '#c9a878', { x, y: .755, z: -.42, seg: 18 }); k.cyl(.05, .05, .13, TH[i], { x, y: .77, z: -.42, seg: 18, glow: .9 }); k.cyl(.075, .075, .016, '#c9a878', { x, y: .9, z: -.42, seg: 18 }); }); }); void sp; TH.forEach((c, i) => B.lamp([-.95 + i * .19, .84, -.42], { r: 0, halo: .2, i: i === 1 ? 2.2 : 0, far: 3, c }));
-    const nb = B.put(k => { k.box(.13, .02, .17, '#5a2f2a', { r: .004 }); k.box(.12, .012, .16, '#efe6cf', { y: .018, r: .002 }); }, { x: -1.12, y: .755, z: .1, ry: .4 }), cf = B.put(k => { for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.05, .01, 7, 20), '#b9c0cc', { x: s * .06, rx: H, y: .012 }); }, { x: -1.08, y: .755, z: -.16 }), S1 = R8.skein(B), glow = B.lamp([-2.4, 1, .8], { r: 0, halo: .3, i: 2.6, far: 2.6, c: '#cfeeff', on: (t) => sstep(41.4, 42.6, t) }); void glow;
+    const nb = B.put(k => { k.box(.13, .02, .17, '#5a2f2a', { r: .004 }); k.box(.12, .012, .16, '#efe6cf', { y: .018, r: .002 }); }, { x: -1.12, y: .755, z: .1, ry: .4 }), cf = B.put(k => { for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.05, .01, 7, 20), '#b9c0cc', { x: s * .06, rx: H, y: .012 }); }, { x: -1.08, y: .755, z: -.16 }), S1 = R8.skein(B), glow = B.lamp([-2.4, 1, .8], { r: 0, halo: .3, i: .9, far: 2.6, c: '#cfeeff', on: (t) => sstep(41.4, 42.6, t) }); void glow;
     R6.rope(B, hand('bramble', 'R'), (t) => [-.95, .84, -.42], { w: .004, c: '#dff4ff', glow: 1.6, sag: .22, wave: .01, k: (t) => sstep(42.6, 43, t) });
     return { run(F, t) { P.forEach((p, i) => { p.visible = i === (t < 18 ? 0 : t < 30 ? 1 : 2); }); nb.visible = t > 38.9; cf.visible = t > 8.6; const w = t < 41.9, id = w ? 'wren' : 'bramble'; S1.set(R2.hand(F, id, 'L'), R2.hand(F, id, 'R'), w ? (t < 41 ? .75 : 1) : lerp(.35, 1, sstep(42, 43.2, t))); } };
   },
@@ -122,9 +118,8 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 { at: 66, set: 'r8town', light: [[0, NIGHT], [6, WORK, 3]],
   cam: [
     [0, { p: [4.35, 1.4, -1.3], l: [5.75, 1.1, -3.7], fov: 34, focus: 'bramble', dof: .15, keyK: 1.15 }],
-    [3.6, { p: [-1.5, 3.2, 27], l: [0, 5.2, -12], fov: 42, hand: .1, to: { p: [-1.5, 3.8, 25] }, ease: 'lin' }],
-    [6.6, { p: [6.5, 1.95, -5.0], l: [2.6, .95, -.9], fov: 44, dof: 0, keyK: 1.1 }],
-    [8.8, { p: [4.0, 1.15, -3.3], l: [1.2, 1.02, -1.0], fov: 36, focus: 'baker', dof: .25, keyK: 1.15 }],
+    [3.6, { p: [-1.5, 2.4, 19], l: [0, 5.0, -12], fov: 42, hand: .1, keyK: 1.5, to: { p: [-1.5, 3.0, 17] }, ease: 'lin' }],
+    [6.6, { p: [6.95, 2.15, -4.6], l: [3.1, 1.0, -1.5], fov: 44, dof: 0, keyK: 1.1 }],
     [10.2, { on: 'bramble', size: .74, dir: -42, keyK: 1.15 }],
     [12.0, { on: 'keeper', size: .8, dir: 128, keyK: 1.15 }],
     [13.8, { on: 'wren', size: .62, dir: -36, keyK: 1.15 }],
@@ -147,12 +142,11 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 { at: 81.6, set: 'r8town', light: WORK,
   cam: [
     [0, { p: [-5.9, 1.2, -1.05], l: [-7.35, 1.02, -2.5], fov: 27, focus: 'keeper', dof: .3 }],
-    [1.2, { p: [-3.55, 1.4, -1.75], l: [-4.5, 1.2, -3.2], fov: 28, focus: 'choir3', dof: .3 }],
     [2.4, { p: ['clock', 1.6, .1, 5.2], l: ['clock', .1, -.2, 0], fov: 28, dof: 0, keyK: 1.4 }],
-    [4.8, { p: [2.4, 1.9, 1.9], l: [-.9, 1.25, -4], fov: 40, dof: 0, to: { p: [1.6, 1.7, 1.2] }, ease: 'lin' }],
+    [4.8, { p: [-2.2, 1.7, 1.6], l: [-.7, 1.2, -4], fov: 40, dof: 0, to: { p: [-1.6, 1.6, 1.0] }, ease: 'lin' }],
     [7.2, { p: [-10.2, 1.0, .4], l: [-11.9, 2.55, -5], fov: 48, dof: 0 }],
-    [9.6, { p: [-6.4, -.1, 8.6], l: [-9.3, .4, 4.4], fov: 40, dof: 0, keyK: 1.2 }],
-    [12.0, { p: [-12.4, .95, 2.2], l: [-10.0, .65, -1.4], fov: 40, dof: 0, to: { l: [-8.6, .65, -1.6] } }],
+    [9.6, { p: [-6.9, .1, 7.9], l: [-9.3, .05, 4.5], fov: 40, dof: 0, keyK: 1.2 }],
+    [12.0, { p: [-12.4, .95, 2.2], l: [-10.0, .65, -1.4], fov: 40, dof: 0, to: { p: [-9.4, 1.0, 2.0], l: [-5.6, .7, -1.8] }, ease: 'lin' }],
     [14.4, { p: [-4.5, 1.35, .35], l: [-5.5, .9, -2.4], fov: 34, dof: .1, focus: 'baker' }],
     [16.8, { p: [4.1, 1.0, 1.7], l: [4.4, .7, -2.5], fov: 34, dof: 0 }],
   ],
@@ -163,7 +157,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     goose: [[0, 'at', -4.2, -32.2, -.7], [0, 'neck', 1], [2.7, 'peck', .5], [3.3, 'peck', .5], [3.6, 'beak', 'r8beakhand'], [3.9, 'look', 'lens'], [4.8, 'at', -2.4, -.8, 2.4], [4.8, 'beak', null], [9.6, 'at', -8.2, 4.9, -1.2], [10.9, 'look', 'lens'], [12, 'at', -11.8, -.6, 1.8], [12, 'to', -7, -1.9, { by: 14.6 }], [14.4, 'at', 5.9, -1.7, -2.2], [16.8, 'look', [4.4, .7, -2.5]]],
     wren: [[0, 'at', 1.6, -3.5, -1], [0, 'look', 'choir1'], [0, 'pose', 'chairmend'], [4.8, 'pose', 'beckon'], [14.4, 'at', 5.75, -2.7, -1.2], [14.4, 'look', [4.4, .7, -2.5]], [14.4, 'pose', 'armscrossed']],
     bramble: [[0, 'at', 2.7, -2.7, -.9], [0, 'pose', 'r8wrists'], [0, 'look', 'choir1']],
-    twin1: [[0, 'at', -.2, -1.2, PI], [0, 'look', 'choir1'], [11.8, 'at', -9.4, -1.7, H], [12, 'to', -4.6, -1.9, { by: 14.4 }], [11.8, 'pose', 'holdup'], [11.8, 'mood', 'laugh']], twin2: [[0, 'at', .5, -1.1, PI], [0, 'look', 'choir1'], [11.8, 'at', -13.6, -1.2, H], [12, 'to', -8.8, -1.7, { by: 14.4 }], [11.8, 'pose', 'holdup'], [11.8, 'mood', 'laugh']],
+    twin1: [[0, 'at', -.2, -1.2, PI], [0, 'look', 'choir1'], [11.8, 'at', -9.4, -1.7, H], [12, 'to', -4.6, -1.9, { by: 14.4 }], [11.8, 'pose', 'holdup'], [11.8, 'mood', 'laugh'], [14.4, 'off']], twin2: [[0, 'at', .5, -1.1, PI], [0, 'look', 'choir1'], [11.8, 'at', -13.6, -1.2, H], [12, 'to', -8.8, -1.7, { by: 14.4 }], [11.8, 'pose', 'holdup'], [11.8, 'mood', 'laugh']],
     baker: [[0, 'at', -2.9, -1.4, 2.8], [0, 'look', 'choir1'], [14.2, 'at', -5.5, -3.0, .1], [14.4, 'pose', 'ready'], [14.4, 'look', [-5.5, .8, -2.3]], [15.0, 'pose', 'tugpull'], [15.6, 'pose', 'openarms'], [15.6, 'mood', 'laugh'], [16.2, 'mood', 'surprised']],
     pip: [[0, 'at', 1.3, -1.4, 3.4], [0, 'look', 'choir1'], [14.4, 'at', 4.35, -2.0, 0], [14.4, 'look', 'lens'], [14.4, 'pose', 'openarms'], [17.3, 'off'], [18.0, 'on'], [18.0, 'up', .28], [18.0, 'pose', 'idle'], [18.0, 'mood', 'open'], [18.5, 'look', 'wren']],
   },
@@ -185,11 +179,11 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 /* ---------- the sleeve goes on ---------- */
 { at: 100.8, set: 'r8town', light: WORK,
   cam: [
-    [0, { p: [4.7, .95, 1.25], l: [4.7, .62, -1.6], fov: 34, dof: 0 }],
+    [0, { p: [4.7, 1.12, -4.1], l: [4.7, .66, -1.6], fov: 36, dof: 0, keyK: .9 }],
     [2.4, { p: [-3.4, 1.35, -.5], l: [-2.6, .98, -3.3], fov: 32, dof: .12, focus: [-1.4, 1, -3.3], to: { p: [1.2, 1.35, -.5], l: [1.0, .98, -3.3] }, ease: 'lin' }],
     [4.8, { p: [-1.15, 1.2, -1.75], l: [-1.2, 1.0, -3.35], fov: 34, focus: 'baker', dof: .3 }],
     [7.2, { p: [2.9, 1.3, .9], l: [2.75, .92, -1.7], fov: 33, focus: 'bramble', dof: .2 }],
-    [9.6, { p: [3.0, 1.7, 1.6], l: [4.6, .35, -1.7], fov: 38, dof: 0, to: { p: [10.2, 1.5, 1.4], l: [11.6, .4, -2.6] }, ease: 'lin' }],
+    [9.6, { p: [3.0, 1.7, 1.6], l: [4.6, .35, -1.7], fov: 38, dof: 0, to: { p: [12.6, 1.7, 1.6], l: [14.2, .35, -2.2] }, ease: 'lin' }],
     [14.4, { p: [24.4, 4.6, 7.5], l: [16.8, .1, -.9], fov: 42, dof: 0, to: { p: [21, 6.2, 11.5], l: [15.4, -.4, .8] }, ease: 'lin' }],
   ],
   cast: {
@@ -212,15 +206,15 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     return { run(F, t) { caps(F); S1.set(R2.hand(F, 'bramble', 'L'), R2.hand(F, 'bramble', 'R'), t < 9.8 ? lerp(1, .6, t / 9.6) : 0); sheet.visible = t < 2.5; if (sheet.visible) sheet.move(t);
       if (t > 9.5 && D.slEnd) { const e = D.slEnd, p = D.slWas || e, dx = e[0] - p[0], dz = e[2] - p[2], l = Math.hypot(dx, dz); for (const [id, s] of [['twin1', 1], ['twin2', -1]]) { const q = F.one(id); if (!q) continue; const n = D.dir8 || [1, 0]; q.a.root.position.set(e[0] + n[0] * .12 - n[1] * s * .52, (e[2] > .3 ? FILM.bed(e[0], e[2]) : 0) + 0, e[2] + n[1] * .12 + n[0] * s * .52); q.a.root.rotation.y = Math.atan2(n[0], n[1]) - s * -.9; } if (l > 1e-4) D.dir8 = [dx / l, dz / l]; D.slWas = e; } } };
   },
-  run(F, t) { const D = F.set; town(D, { table: 1, bulbs: 1, heap: .8, hand: null, long: t < 9.6 ? 0 : lerp(.05, .99, clamp((t - 9.6) / 9.6, 0, 1)) }); D.houseOn = () => 1; D.lampOn = () => 1; if (t > 9.6) { const a = D.sl.set(D.slP, { upto: Math.max(.03, D.long - .012) }); D.slWas = a; const b = D.sl.set(D.slP, { upto: D.long }); D.slEnd = b; } } },
+  run(F, t) { const D = F.set; town(D, { table: 1, bulbs: 1, heap: t < 2.4 ? 0 : .8, hand: null, long: t < 9.6 ? 0 : lerp(.05, .99, clamp((t - 9.6) / 9.6, 0, 1)) }); D.houseOn = () => 1; D.lampOn = () => 1; if (t > 9.6) { const a = D.sl.set(D.slP, { upto: Math.max(.03, D.long - .012) }); D.slWas = a; const b = D.sl.set(D.slP, { upto: D.long }); D.slEnd = b; } } },
 
 /* ---------- the small hours: how long is an arm ---------- */
 { at: 120, set: 'shop', light: { like: 'lamplit', hemiK: 1.2, keyK: 1.0 },
   cam: [
     [0, { p: [1.6, 1.55, 2.8], l: [-1.7, .75, .6], fov: 38, dof: 0, to: { p: [1.4, 1.5, 2.6] } }],
     [2.2, { on: 'wren', size: .7, dir: -28, keyK: 1.1 }],
-    [3.7, { p: [-1.35, 1.0, -.2], l: [-2.4, .72, 1.25], fov: 36, dof: .1, keyK: 1.1 }],
-    [6.0, { p: [2.0, 1.25, 2.3], l: [.95, .88, .55], fov: 32, focus: 'pip', dof: .2, keyK: 1.0, to: { p: [1.8, 1.2, 2.1] } }],
+    [3.7, { p: [-.9, 1.2, 1.75], l: [-2.6, .74, 1.35], fov: 38, dof: .1, keyK: 1.1 }],
+    [6.0, { p: [.35, 1.3, -.95], l: [.85, .9, .8], fov: 36, focus: 'pip', dof: .2, keyK: 1.1, to: { p: [.42, 1.27, -.8] } }],
   ],
   cast: {
     wren: [[0, 'at', -1.45, .1, -.6], [0, 'pose', 'armscrossed'], [0, 'look', [-2.6, .5, 1.4]], [2.3, 'look', 'twin1'], [5.7, 'at', .45, 1.05, 1.9], [5.7, 'look', 'pip'], [5.7, 'pose', 'give'], [5.7, 'mood', 'smile'], [7.4, 'pose', 'idle']],
@@ -237,11 +231,11 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 { at: 128.4, set: 'r8town', light: [[0, { like: 'lamplit', hemiK: 1.2, keyK: .95, hemiS: '#7a5f7c' }], [4.19, { like: 'lamplit', hemiK: 1.2, keyK: .95, hemiS: '#7a5f7c' }], [4.2, WORK]],
   cam: [
     [0, { p: [X + 1.9, 1.35, 1.9], l: [X + .35, 1.05, -1.5], fov: 38, dof: 0, to: { p: [X + 1.6, 1.3, 1.5] }, ease: 'lin' }],
-    [2.4, { p: [X - 1.6, 1.45, .55], l: [X - 2.75, 1.2, -.35], fov: 32, focus: 'thrale', dof: .2, keyK: 1.1 }],
-    [4.2, { p: [-3.3, 1.3, -1.1], l: [-1.0, .9, -3.3], fov: 36, dof: 0, keyK: 1.1, to: { p: [-2.7, 1.3, -1.0], l: [-.4, .9, -3.3] }, ease: 'lin' }],
+    [2.4, { p: [X - 1.75, 1.4, .95], l: [X - 2.72, 1.22, -.4], fov: 38, focus: 'thrale', dof: .15, keyK: .8 }],
+    [4.2, { p: [-3.5, 1.5, -2.2], l: [-1.6, .95, -3.35], fov: 38, dof: 0, keyK: 1.1, to: { p: [-2.9, 1.5, -2.0], l: [-1.0, .95, -3.35] }, ease: 'lin' }],
     [6.6, { on: 'bramble', size: 1.1, dir: 14, dof: .3, keyK: 1.1 }],
-    [8.4, { p: [1.7, .72, -.35], l: [.9, .6, -1.5], fov: 34, focus: 'goose', dof: .3, keyK: 1.2 }],
-    [9.6, { p: [.6, 1.35, -.6], l: [-.8, 1.0, -3.3], fov: 44, dof: 0, keyK: 1.1 }],
+    [8.4, { p: [1.95, .76, -.6], l: [.95, .64, -1.5], fov: 34, focus: 'goose', dof: .3, keyK: 1.2 }],
+    [9.6, { p: [-1.0, 1.42, -1.35], l: [-1.1, 1.0, -3.35], fov: 56, dof: 0, keyK: 1.1 }],
   ],
   cast: {
     thrale: [[0, 'sit', X + .2, -.62, .46, .3, 'sit'], [0, 'look', [X - 3.3, 1.5, -.2]], [0, 'mood', 'wary'], [1.8, 'look', [X + 2.4, 1.1, -1.6]], [2.3, 'stand', X - 2.35, -.35, -H], [2.3, 'look', [X - 8, 1.0, -.6]], [2.3, 'hold', 'R', 'lantern'], [2.3, 'pose', 'lantern'], [2.3, 'mood', 'sad']],
@@ -254,9 +248,9 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   run(F, t) { const D = F.set; town(D, { table: 1, bulbs: 1, heap: .8, hand: null, hers: (i, q) => (i === 2 || i === 3 ? 1 - sstep(1.7, 1.8, q) : i > 4 ? .5 : .8) }); D.houseOn = () => .6; D.lampOn = () => .8; } },
 
 /* ---------- all of it ---------- */
-{ at: 139.2, set: 'r8town', light: Object.assign({}, WORK, { hemiK: 1.75 }),
+{ at: 139.2, set: 'r8town', light: [[0, Object.assign({}, WORK, { hemiK: 2.5 })], [4.79, Object.assign({}, WORK, { hemiK: 2.5 })], [4.8, Object.assign({}, WORK, { hemiK: 1.75 })]],
   cam: [
-    [0, { p: [2.2, 15.5, 22.5], l: [2.2, -1.2, 7.4], fov: 42, dof: 0, hand: .15, shade: 16, to: { p: [2.2, 13.5, 20.5] }, ease: 'lin' }],
+    [0, { p: [2.2, 12.6, 18.6], l: [2.2, -1.2, 7.6], fov: 42, dof: 0, hand: .15, shade: 16, to: { p: [2.2, 11.2, 17.2] }, ease: 'lin' }],
     [4.8, { p: [-1.6, .2, 17.6], l: [-.8, -1.35, 13.8], fov: 38, dof: 0, keyK: 1.3 }],
     [7.2, { on: 'bramble', size: .9, dir: 8, keyK: 1.25, dof: .3 }],
     [9.6, { p: [.2, .1, 5.6], l: [2.75, -1.45, 5.7], fov: 38, dof: 0, keyK: 1.3, to: { p: [.2, -.5, 12.4], l: [2.75, -1.95, 11.6] }, over: 3.0, ease: 'lin' }],
@@ -280,7 +274,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     [0, { p: [7.4, .3, 12.2], l: [2.7, -1.15, 10.4], fov: 36, dof: 0, keyK: 1.3, to: { p: [7.2, .6, 5.4], l: [2.7, -.7, 4.2] }, over: 3.4, ease: 'lin' }],
     [4.0, { p: [2.75, 1.0, 4.9], l: [2.72, -1.2, 3.35], fov: 36, dof: 0, keyK: 1.2 }],
     [5.8, { on: 'pip', size: .72, dir: 158, keyK: 1.25 }],
-    [7.2, { p: [2.75, .62, 4.1], l: [1.35, .02, 1.9], fov: 27, focus: 'wren', dof: .3, keyK: 1.3, to: { p: [2.65, .6, 3.95] } }],
+    [7.2, { on: 'wren', size: .8, dir: 22, dof: .3, keyK: 1.35, to: { size: .72 } }],
   ],
   cast: {
     pip: [[0, 'at', 2.75, 12.1, PI], [0, 'pose', 'idle'], [.0, 'mood', 'smile'], [.6, 'to', 2.75, 10.4, { by: 1.05 }], [1.2, 'to', 2.75, 8.64, { by: 1.65 }], [1.8, 'to', 2.75, 6.9, { by: 2.25 }], [2.4, 'to', 2.75, 5.16, { by: 2.85 }], [3.0, 'to', 2.75, 3.95, { by: 3.45 }], [3.6, 'look', b8(2.72, 3.4)], [3.6, 'mood', 'open'], [5.9, 'look', 'wren'], [5.9, 'mood', 'wary'], [6.4, 'mood', 'own']],
@@ -294,27 +288,27 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   run(F) { const D = F.set; town(D, { beach: 1, buttons: 5, bulbs: 1, hand: null, table: 1, heap: .3 }); D.houseOn = () => 1; D.lampOn = () => 1; D.sand.btn.forEach(q => q.scale.setScalar(1)); } },
 
 /* ---------- the coat ---------- */
-{ at: 163.2, set: 'r8town', light: Object.assign({}, NIGHT, { hemiK: 1.7, hemiS: '#4a5a92', fogF: 260, stars: 1 }),
+{ at: 163.2, set: 'r8town', light: [[0, NIGHT], [2.39, NIGHT], [2.4, Object.assign({}, NIGHT, { hemiK: 2.6, hemiS: '#6474b4', fogF: 260, stars: 1 })]],
   cam: [
-    [0, { p: [-3.6, .5, 3.4], l: [1.6, .75, -.6], fov: 42, dof: 0, keyK: 1.4 }],
-    [2.4, { p: [3, 9.5, 21], l: [1.5, 6.2, -14], fov: 46, dof: 0, hand: .1, shade: 30, to: { p: [-3, 17, 38], l: [2.5, 5.6, -12] }, over: 6.8, ease: 'io' }],
-    [9.4, { p: [-3.6, -1.1, 13.8], l: [-1.5, -1.3, 10.4], fov: 36, dof: .1, keyK: 1.4 }],
+    [0, { p: [-4.2, 1.1, 1.0], l: [1.6, 1.9, -2.0], fov: 46, dof: 0, keyK: 1.7 }],
+    [2.4, { p: [4, 9, 12], l: [1.5, 6.8, -14], fov: 46, dof: 0, hand: .1, shade: 30, to: { p: [-3, 14.5, 31], l: [2.5, 6.4, -12] }, over: 6.8, ease: 'io' }],
+    [9.4, { p: [-4.1, -1.25, 12.9], l: [-1.45, -1.35, 10.2], fov: 29, dof: .1, keyK: 1.4 }],
     [11.4, { p: [-8.0, 1.3, .7], l: [-10.7, .8, -2.1], fov: 38, dof: 0, keyK: 1.0 }],
-    [14.0, { p: [2, 24, 44], l: [1.5, 6, -11], fov: 38, dof: 0, hand: .05, shade: 30, to: { p: [2, 27, 50] }, ease: 'lin' }],
+    [13.8, { p: [7.5, 12.5, 9.5], l: [1.8, 9.4, -17], fov: 42, dof: 0, hand: .05, shade: 30, to: { p: [6.4, 12.2, 6.5], l: [1.8, 10.2, -17] }, ease: 'lin' }],
   ],
   cast: {
-    bramble: [[0, 'at', -1.0, -.6, -2.2], [0, 'pose', 'r8heave'], [0, 'mood', 'effort'], [2.4, 'off']], keeper: [[0, 'at', .2, -.7, -2.2], [0, 'pose', 'r8heave'], [2.4, 'off']], baker: [[0, 'at', 1.4, -.8, -2.2], [0, 'pose', 'r8heave'], [2.4, 'off']], choir2: [[0, 'at', 2.6, -.9, -2.2], [0, 'pose', 'r8heave'], [2.4, 'off']], choir4: [[0, 'at', 3.7, -1.0, -2.2], [0, 'pose', 'r8heave'], [2.4, 'off']], twin1: [[0, 'at', -2.1, -.4, -2.2], [0, 'pose', 'r8heave'], [2.4, 'off']],
+    bramble: [[0, 'at', -1.0, -1.0, 1.65], [0, 'pose', 'r8heave'], [0, 'mood', 'effort'], [2.4, 'off']], keeper: [[0, 'at', .2, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], baker: [[0, 'at', 1.4, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir2: [[0, 'at', 2.6, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir4: [[0, 'at', 3.7, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], twin1: [[0, 'at', -2.1, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']],
     wren: [[0, 'off'], [2.4, 'on'], [0, 'at', .2, -.5, 2.9], [2.4, 'look', 'moon']], pip: [[0, 'off'], [2.4, 'on'], [0, 'at', 1.0, -.5, 2.9], [2.4, 'look', 'moon']],
-    goose: [[0, 'at', -2.4, .9, 1.4], [0, 'up', .3], [2.4, 'at', -1.75, 10.75, -.75], [2.4, 'up', .14], [2.4, 'neck', .2], [9.8, 'neck', 1, .4], [10.4, 'look', 'lens']],
+    goose: [[0, 'at', -2.4, .9, 1.4], [0, 'up', .3], [2.4, 'at', -1.35, 10.1, -.74], [2.4, 'up', .2], [2.4, 'neck', .2], [9.8, 'neck', 1, .4], [10.4, 'look', 'lens']],
     thrale: [[0, 'off'], [11.4, 'on'], [0, 'at', -8.6, -3.4, -1.2], [11.4, 'hold', 'R', 'lantern'], [11.4, 'pose', 'lantern'], [11.4, 'to', -9.95, -2.6, { by: 12.7, face: 1.0 }], [12.4, 'look', [-4, 1, -1]], [12.4, 'mood', 'wary'], [12.95, 'at', -10.6, -2.0, 1.0], [12.95, 'up', .3], [13.0, 'up', -.62, .6]],
-    moon: [[0, 'size', 11], [0, 'sky', 40, 66, -170], [0, 'dim', .8], [0, 'cold', .9], [0, 'mood', 'surprised'], [4, 'mood', 'smile'], [0, 'look', [0, 5, -10]]],
+    moon: [[0, 'size', 11], [0, 'sky', 34, 46, -170], [0, 'dim', .8], [0, 'cold', .9], [0, 'mood', 'surprised'], [4, 'mood', 'smile'], [0, 'look', [0, 5, -10]]],
   },
   say: [[4.6, 'moon', 'One arm is rather long.', { d: 1.9 }], [6.9, 'wren', 'You said you grow.', { d: 1.7 }]],
   cards: [[14.5, 2.0, { style: 'soft', big: 'End of reel eight.', size: 58, at: .88 }]], fade: [[15.9, 'out', .9]],
   music: [[0, 'r8sew', { mood: 'grand', tempo: 100, key: 5, swell: 1, dur: 9.6 }], [9.6, 'goose', { mood: 'soft', tempo: 84, dur: 2 }], [11.4, 'thrale', { mood: 'soft', tempo: 84, dur: 2.8 }], [14.0, 'moon', { mood: 'warm', tempo: 66, dur: 2.8 }]],
   sfx: [[0, 'r8beat', { dur: 2.4, k: 2 }], [.6, 'creak'], [1.8, 'creak'], [2.4, 'gust', { dur: 3 }], [10.3, 'honk', { soft: 1 }], [11.6, 'patter'], [13.1, 'creak', { soft: 1 }], [13.6, 'lampoff']],
   house: [[2.8, 'gasp', 2.4], [5.4, 'laugh', 1.4], [7.4, 'laugh', 1.8], [10.2, 'laugh', 1.2], [14.2, 'clap', 2.4]],
-  add(B, D) { [[0, .3], [1, .9]].forEach(([i, dx]) => { R6.rope(B, (t) => [-2.8 + dx, .75 + dx * .15, -.35 - dx * .3], () => [7 + i * 3, 6.6, -6.4 - i], { w: .035, c: '#c9a878', c2: '#a9885c', sag: .5, wave: .02, n: 40, k: (t) => (t < 2.4 ? 1 : 0) }); }); const l = B.lamp([-10.6, .5, -2.0], { r: 0, halo: 1.0, i: 7, far: 5, on: (t) => sstep(12.9, 13.1, t) * (1 - .97 * sstep(13.5, 13.8, t)) }); void l; void D; },
-  run(F, t) { const D = F.set; town(D, { roof: 1, bulbs: 1, hand: null, table: 0, heap: 0, leftOn: 1 }); D.houseOn = (i) => 1; D.lampOn = () => 1; } },
+  add(B, D) { [[[-2.7, .86, -.72], [8.0, 1.0, -.95]], [[8.0, 1.0, -.95], [9.6, 7.4, -7.4]]].forEach(([a, b]) => { R6.rope(B, () => a, () => b, { w: .03, c: '#c9a878', c2: '#a9885c', sag: .06, wave: .02, n: 40, k: (t) => (t < 2.4 ? 1 : 0) }); }); const l = B.lamp([-10.6, .5, -2.0], { r: 0, halo: 1.0, i: 7, far: 5, on: (t) => sstep(12.9, 13.1, t) * (1 - .97 * sstep(13.5, 13.8, t)) }); void l; void D; },
+  run(F, t) { const D = F.set; town(D, { roof: t < 2.4 ? .45 + .5 * Math.floor(t / .6) / 3.4 : 1, bulbs: 1, hand: null, table: 0, heap: 0, leftOn: 1 }); D.houseOn = (i) => 1; D.lampOn = (i) => (i === 99 ? 0 : 1); } },
 ] });
 }
