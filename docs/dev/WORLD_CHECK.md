@@ -122,3 +122,23 @@ It also follows everybody on foot through one whole day by the plan each page fo
 (`cityLegs`), and the people, stalls and poles of every town's evenings, and names what the middle
 of a body goes through between knee and head. The last step to a door or a seat is left out. The
 ways are kept with the world (`folk0..3.json`); `--rides` leaves the people out.
+
+## The strict check (tools/strict-check.mjs)
+
+A thing may only stand on the map if it proves it belongs there. The check asks the contract table of the map maker (`tools/island-v7/contracts.mjs`, one row a kind) of the world as it is drawn, and there is no list of known faults: a single fault ends it with exit code 1.
+
+`node tools/strict-check.mjs [--world dir] [--rule stands,belongs] [--kind gas-lamp] [--all] [--json file]` (about half a minute once the world is put together). `--own` leaves out the rules of `world-check`, which count here by contract as well. `--plant` lays faults of every contract into the finished picture; each must be found.
+
+| contract | a fault is |
+| --- | --- |
+| stands | one side of the foot in the air or in the earth, a kind on ground its row does not name, something sunk or hanging |
+| belongs | none of the places its row names is true where it stands; nobody can get to it; a kind without a row |
+| faces | its back to the way or the water, its nose at a wall, its counter away from the people, not upright |
+| free | something before a door, on a stair, on the rails, in the middle of a way |
+| joined | a wall with a gap no way goes through, an end that stops at nothing, a path that leads nowhere |
+| doors | no building behind it, water, a drop or earth before it, no way on foot |
+| tracks | rails under the ground, over water without a bridge, too steep |
+| body | you walk through what is drawn, or bump into what is not |
+| halves | two things in one, two lamps side by side, a grating without its tree, no picture |
+
+Not seen yet: what the game sets out by itself while it runs (finds, boards of land for sale, bicycles, race flags).
