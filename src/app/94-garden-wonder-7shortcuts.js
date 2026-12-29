@@ -23,9 +23,8 @@ const GARDEN_ORCHARD_SHORTCUTS = Object.freeze([
     open: 'You untie the cliff gate and swing it back. The steps go down to the cove now.', shut: 'A little gate, its rope knotted on the cliff side. Go round by the cliff walk and untie it from the top.' }),
 ]);
 /** The cliff at the head of the cove (east of the steps to the sea, and the nick west of them) and the blackthorn along the
- *  cliff top's edge above the beach walk: always solid, drawn by the orchard painter (94-garden-paint-vale-1orchard.js 1e). */
+ *  cliff top's edge above the beach walk: always solid. */
 const GARDEN_ORCHARD_CLIFF = Object.freeze([
-  // (the hurdle fence either side of the lakeside hurdle is the orchard painter's, its feet solid through GardenPaintVale.feet)
   // (vale layouts merge: the box east of the steps, 87.12 to 91.5, is gone: the coast ends at 87.15 there, so it stood only over
   //  the sea, where nothing is drawn standing and the sea stops the feet anyway; the steps fill the face from the nick to the coast)
   Object.freeze({ box: [84.95, 40.3, 85.2, 40.8], src: 'the cliff at the head of the cove' }),

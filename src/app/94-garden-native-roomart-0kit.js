@@ -11,7 +11,7 @@
  *
  * Only presentation: spots, floors, doors, water cells and the games are the
  * room rows' own (94-garden-world-5rooms.js). Off unless the Painted village
- * style is chosen (GardenNativePainted.wanted()). */
+ * style is chosen. */
 const GRA_ROOMS = {};
 window.GardenRoomArt = (function () {
   'use strict';
@@ -20,7 +20,7 @@ window.GardenRoomArt = (function () {
   let fxSerial = 0;
   // (a room may say which picture it wants now, paintKey: a house room's finishes and window light; its id stays the same for friends, 94-garden-house-*.js)
   const keyOf = room => room && (room.paintKey || room.id);
-  function wanted(room) { try { return !!(room && GRA_ROOMS[keyOf(room)] && window.GardenNativePainted && GardenNativePainted.wanted()); } catch (e) { return false; } }
+  function wanted(room) { try { return !!(room && GRA_ROOMS[keyOf(room)]); } catch (e) { return false; } }
   function rng(seed) { let s = 0; for (const ch of String(seed)) s = (s * 31 + ch.charCodeAt(0)) >>> 0; s = s % 2147483647 || 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
   const hex = c => { c = String(c).replace('#', ''); if (c.length === 3) c = c.split('').map(x => x + x).join(''); const n = parseInt(c, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const toHex = ([r, g, b]) => '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
@@ -217,7 +217,7 @@ window.GardenRoomArt = (function () {
         scene.textures.addCanvas(key, job.canvases[i]); job.keys.push(key); job.canvases[i] = null;
         if (job.keys.length === BANDS) { job.done = true; baked.set(job.pk || room.id, { keys: job.keys }); while (baked.size > KEEP) { const [id, old] = baked.entries().next().value; baked.delete(id); for (const k of old.keys) if (scene.textures.exists(k)) scene.textures.remove(k); } }
       }
-    } catch (e) { job.failed = String(e && e.stack || e); job.done = true; job.keys = []; if (window.GardenNativePainted) GardenNativePainted.lastError = job.failed; }
+    } catch (e) { job.failed = String(e && e.stack || e); job.done = true; job.keys = []; }
     const spent = performance.now() - t0; job.ms += spent; job.maxSlice = Math.max(job.maxSlice || 0, spent);
     return job.done;
   }

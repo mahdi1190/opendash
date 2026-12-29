@@ -195,8 +195,6 @@ function gardenTideFieldStep(ms) {
   if (done) { _gtd.field = J.out; _gtd.job = null; _gtd.scatter.clear(); }
   return done;
 }
-/** Build the field now, in one go (Node, and a page that needs it at once). */
-function gardenTideFieldNow() { for (let i = 0; i < 4000 && !gardenTideFieldStep(50); i++) { /* slices */ } return _gtd.field; }
 /** Fill a texel mask (value v) inside closed loops of cell points, by scanlines through each texel row's middle. */
 function _gtdScanFill(loops, F, W, mask, v) {
   const P = F.P;
@@ -313,27 +311,6 @@ function _gtdFieldJob(lay) {
     return true;
   };
   return J;
-}
-/** How much the ground rises at one point (cells) towards a path, a plaza, a standing thing or a solid landform: the same rule as the
- *  field, asked for one point (the pools are placed by it before the field is built). The flood height there is at least this. */
-function gardenTideRaiseAt(x, y) {
-  const W = GARDEN_WORLD, D = gardenIslandData(), wx = x * W.cellW, wy = W.sky + y * W.cellH;
-  let db = Infinity;
-  for (const r of D.routes || []) {
-    if (!r.points || r.points.length < 2 || GT_SHORE_SURFACE.has(r.surface)) continue;
-    if (r.shape && r.shape.length > 2 && gardenIslandInPolygon(x, y, r.shape.map(q => ({ x: q[0], y: q[1] })))) return GARDEN_TIDE.hMax;
-    const pts = gardenIslandRoutePath(r).points, hw = (typeof gardenIslandRouteWidthAt === 'function' ? gardenIslandRouteWidthAt(r, x, y) : r.widthCells || 2) * .5 * (W.cellW + W.cellH) / 2;
-    for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; if (Math.abs(a.x - x) > 4 && Math.abs(b.x - x) > 4) continue; const v = _gtdSegDist(wx, wy, { ax: a.x * W.cellW, ay: W.sky + a.y * W.cellH, bx: b.x * W.cellW, by: W.sky + b.y * W.cellH }) - hw; if (v < db) db = v; }
-  }
-  for (const s of D.static || []) {
-    if (_gtdWetFoot(s)) continue;
-    for (const b of [s, s.apron].filter(Boolean)) { const x0 = b.x * W.cellW, y0 = W.sky + b.y * W.cellH, x1 = (b.x + (b.w || 1)) * W.cellW, y1 = W.sky + (b.y + (b.h || 1)) * W.cellH, dx = Math.max(x0 - wx, 0, wx - x1), dy = Math.max(y0 - wy, 0, wy - y1); db = Math.min(db, Math.hypot(dx, dy)); }
-  }
-  for (const f of D.landforms || []) if (f.col === 'full' && f.polygon && f.polygon.length > 2) {
-    const loop = f.polygon.map(q => ({ x: q[0], y: q[1] })); if (gardenIslandInPolygon(x, y, loop)) return GARDEN_TIDE.hMax;
-    for (const sg of _gtdLoopSegs(f.polygon, W)) { const v = _gtdSegDist(wx, wy, sg); if (v < db) db = v; }
-  }
-  return db < 60 ? Math.max(0, GARDEN_TIDE.hMax - GARDEN_TIDE.ramp * (db - 6)) : 0;
 }
 /** The flood height (px above low water) at (x, y) in cells, bilinear: Infinity where no tide ever comes, -Infinity out at sea. */
 function gardenTideH(x, y) {
@@ -492,8 +469,6 @@ function gardenTideSeed() {
   try { const m = typeof gardenVisitOn === 'function' && gardenVisitOn() && typeof gardenHere === 'function' ? gardenHere() : null; const s = m && m.visit && m.visit.snap; if (s) return s.ti && Number.isInteger(s.ti.sd) ? s.ti.sd : s.ca && Number.isInteger(s.ca.sd) ? s.ca.sd : gardenHash('tide|' + (typeof _gdv !== 'undefined' ? _gdv.fid : '')) % 9999; } catch (e) { /* yours */ }
   try { return typeof gardenLakeSeed === 'function' ? gardenLakeSeed() : 1; } catch (e) { return 1; }
 }
-/** The day number (days since 1970, local) of the last storm night before window w's low water, or -1. */
-function gardenTideStormFor(w, s) { const day = Math.floor(gardenTideWindowLow(w) / 1440); return Number.isInteger(s) && s >= 0 && day === s + 1 ? s : -1; }   // (the morning and the evening low water after a rough night)
 /**
  * The glints window w leaves on the sand: [{i, x, y (cells), h (px), find, k (shore kind), zone}]. Seeded by the strand's number and
  * the window, so every screen has the same. rich 0..3 adds a few (low waters the owner missed); storm (a day number, or -1) adds the
@@ -533,15 +508,13 @@ function _gtdPlazaFace(x, y) {
   for (const b of _gtdPlazas.boxes) if (x > b[0] - .4 && x < b[2] + .4 && y > b[1] - .4 && y < b[1] + 1.45) return true;
   return false;
 }
-/** Is (x, y) too close to a path, a standing thing, a plot or a painted thing's foot for something lying on the sand? */
+/** Is (x, y) too close to a path, a standing thing or a plot for something lying on the sand? */
 function _gtdCrowded(x, y, wide) {
   const mx = wide ? .45 : .26, my = wide ? .35 : .2, hm = wide ? .5 : .22;
   if (!gardenIslandLandContains(x, y)) return true;
   for (const [dx, dy] of [[0, 0], [-mx, 0], [mx, 0], [0, -my], [0, my]]) { const c = gardenIslandBaseCell(x + dx, y + dy); if (!c || c.freshwater || c.route || c.staticId || c.solid || c.reservation === 'apron' || c.reservation === 'landform') return true; }   // (the sea's cells round the waterline, the space behind a building and a pier's future place are still open sand)
-  try { const V = typeof GardenPaintVale !== 'undefined' && GardenPaintVale.feet ? GardenPaintVale.feet() : []; for (const f of V) if (x > f.x0 - mx && x < f.x1 + mx && y > f.y0 - my - .1 && y < f.y1 + my) return true; } catch (e) { /* no painted feet */ }
   // (below a plaza, a quay's wall face is painted down towards the water: nothing lies at its foot)
   if (_gtdPlazaFace(x, y)) return true;
-  try { if (typeof gardenIslandHarbourThings === 'function') for (const t of gardenIslandHarbourThings()) { const f = t.foot; if (x > f[0] - hm && x < f[2] + hm && y > f[1] - hm - .15 && y < f[3] + hm) return true; } } catch (e) { /* no harbour */ }   // (the drying net, the boat on the sand, the crates: by the harbour's own rule, the same on every screen)
   try { if (typeof gardenPlacedFootNear === 'function' && gardenPlacedFootNear(x, y, hm + .1)) return true; } catch (e) { /* none placed */ }   // (polish lane: a placed rock or seat on the sand)
   return false;
 }

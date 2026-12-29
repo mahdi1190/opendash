@@ -3,7 +3,6 @@
 const _gardenIslandDerived = { geometry: null, base: null, sightGround: null, beachCells: null, ocean: null, sectionZones: null, arrivalRoad: null, routePaths: new WeakMap(), roadJoints: new WeakMap() };
 function gardenIslandData() { return GardenIslandLayout.data; }
 function gardenIslandActive() { return typeof GardenIslandLayout !== 'undefined' && !!(GardenIslandLayout.data && GardenIslandLayout.data.version >= 3); }
-function gardenCanonicalWorld() { const island = typeof GardenIslandCanonicalLayout !== 'undefined' ? GardenIslandCanonicalLayout : GardenIslandLayout; return { wv: island.data.world.v, lh: island.fingerprint }; }
 /** Layout 6 keeps its small grids packed (tools/island-v6/emit.mjs): runs of [value, count - 1 | 255 and two bytes] in base64. */
 function gardenIslandUnpack(text, n) { const t = atob(text), a = new Uint8Array(n); let o = 0, i = 0; while (i < t.length) { const v = t.charCodeAt(i++); let c = t.charCodeAt(i++); if (c === 255) { c = t.charCodeAt(i) | t.charCodeAt(i + 1) << 8; i += 2; } else c++; a.fill(v, o, o + c); o += c; } return a; }
 /** Layout 6: what each cell is, read once: terrain (0 sea, 1 land, 2 fresh water, 3 beach, 4 rock), zone, route (its number + 1), hold (1 something stands there, 2 before a door), static (its number + 1). Null on older layouts. */
@@ -16,7 +15,6 @@ function gardenIslandCells6() {
   out.regions = new Map((D.regions || []).map(r => [r.zone, r])); return _gardenIslandCells6 = out;
 }
 function _gi6At(c, k, x, y) { x = Math.floor(x); y = Math.floor(y); return x >= 0 && y >= 0 && x < c.C && y < c.R ? c[k][y * c.C + x] : 0; }
-function gardenWorldIsLegacy() { const current = gardenCanonicalWorld(); return GARDEN_WORLD.v !== current.wv || GARDEN_WORLD.lh !== current.lh; }
 /** Presentation stays inside the existing broad road reservations. */
 function gardenIslandRoadStyle(route) {
   // Fleetwater Vale tags each route: main road and plazas are cobbles; lanes and trails are garden paths.
@@ -484,8 +482,7 @@ function gardenIslandZoneAt(x, y) {
  * takes the cells a sight's picture stands over: its footprint, the columns its picture spans, as many rows behind as its
  * height reaches (up to three) and the row in front where you stand to look at it; a plot left smaller than the layout's
  * smallest (2 x 2) is withdrawn, so the region's layout redesign can give it a place of its own. The reach is each sight's painted box
- * in px from the middle of its foot ([left, top, right], the art rows in 94-garden-paint-terrain-5sights.js and
- * 94-garden-paint-zsights*.js). Presentation, walking and buying only: the layout file and its identity are unchanged. */
+ * in px from the middle of its foot ([left, top, right]). Presentation, walking and buying only: the layout file and its identity are unchanged. */
 const GARDEN_SIGHT_REACH = Object.freeze({ 'ld-barn': [-92, -176, 96], 'ld-barrels': [-42, -84, 56], 'ld-beacon': [-34, -134, 36], 'ld-boathouse': [-84, -190, 86], 'ld-boles': [-70, -60, 72], 'ld-cairn': [-42, -96, 46], 'ld-chapel': [-84, -204, 84], 'ld-churn': [-34, -56, 34], 'ld-clamp': [-52, -44, 66], 'ld-cross': [-34, -120, 36], 'ld-driftwood': [-62, -108, 62], 'ld-folly': [-52, -272, 54], 'ld-frog': [-44, -54, 46], 'ld-grotto': [-82, -128, 84], 'ld-hide': [-76, -100, 80], 'ld-hollow': [-104, -246, 106], 'ld-house': [-62, -140, 64], 'ld-hull': [-60, -58, 62], 'ld-hut': [-70, -138, 72], 'ld-icehouse': [-66, -84, 66], 'ld-labyrinth': [-74, -66, 76], 'ld-lighthouse': [-46, -274, 48], 'ld-mile': [-24, -50, 64], 'ld-mill': [-134, -224, 92], 'ld-oldhouse': [-64, -146, 64], 'ld-orchard-wall': [-64, -72, 66], 'ld-pump': [-66, -94, 68], 'ld-ring': [-46, -70, 48], 'ld-smoke': [-80, -156, 82], 'ld-statue': [-32, -118, 58], 'ld-stones': [-112, -104, 118], 'ld-stump': [-72, -92, 74], 'ld-sunk': [-56, -42, 56], 'ld-tower': [-84, -250, 86], 'ld-treehouse': [-130, -262, 126], 'ld-warren': [-80, -46, 82], 'ld-wish': [-36, -96, 36], 'ld-woodhut': [-74, -180, 76] });
 function gardenIslandSightGround() {
   if (_gardenIslandDerived.sightGround) return _gardenIslandDerived.sightGround;
