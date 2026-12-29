@@ -178,7 +178,8 @@ window.GardenNative = (function () {
     }, ask = () => { if (!asked && !document.hidden) asked = requestAnimationFrame(turn); };
     s.wake = () => { if (s.dead) return; if (document.hidden) { cancelAnimationFrame(asked); asked = 0; if (s.letGo) s.letGo(); } else { last = 0; ask(); } };
     s.rest = () => { cancelAnimationFrame(asked); asked = 0; clearInterval(s.goOnT); }; document.addEventListener('visibilitychange', s.wake); ask();
-    let was = 0; s.goOnT = setInterval(() => { const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { clearInterval(s.goOnT); return; } if (document.hidden && s.ready && gone < 5) { try { goOn(s, gone); } catch (e) { console.error('[garden] going on for a friend:', e); } } }, 200);
+    /* (a page long out of sight has its timers woken once a minute; what a friend sends still arrives, so that wakes it too: _glhEvent) */
+    let was = 0; const on = _gw.goOnHeard = () => { const now = performance.now(), gone = (now - was) / 1000; was = now; if (s.dead) { clearInterval(s.goOnT); if (_gw.goOnHeard === on) _gw.goOnHeard = null; return; } if (document.hidden && s.ready) { try { goOn(s, gone); } catch (e) { console.error('[garden] going on for a friend:', e); } } }; s.goOnT = setInterval(on, 200);
   }
 
   /* ---------- the garden changed ---------- */

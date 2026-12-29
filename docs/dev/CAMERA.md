@@ -58,7 +58,7 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 - **Rooms.** The camera of a room stands before its open side and glides along with you, so it never jerks; what can go wrong there is something standing between it and you. In your own house, where you place the furniture yourself, `V.roomWindow` (92-cam-seen.js) looks for that and opens the round window. Below ground walls and pillars step aside by themselves (71-under.js); for the rest, crystals and columns, the window opens as it does outside.
 - **Shops and city homes** use the same window: `R.front` (67b-city-2room.js) holds what stands before the back wall, each with its own part of the room's one mesh, and `C.fine` has the cut. A kind you ride in below ground (`RIDDEN`, 71-under.js) never goes away with its wall.
 - **The sun's shadow** has four sizes, but its reach (`S.shadowR`, 90-stage.js) grows and shrinks over about a second, and `uShIn` ends the shadows there: a new size is never seen. A cut takes the new size at once.
-- **Small plants** fade by `V.offBy` (91-cam.js) in the list and by the same sum on the card (`LEAF_VB`, 30-nature.js). Change both or neither, or they stand there all at once.
+- **Small plants** are sent by `V.inReach` (91-cam.js) and have no size yet at that rim: the same sum stands on the card (`rimAhead`, 30-nature.js). Change both or neither, or they stand there all at once.
 - With your back to a wall and a roof over you there is no room: the lens looks out over your head and your body is not drawn.
 ## Cuts
 - `V.dawn(secs)`: the picture comes up out of the dark; call it with a cut that would otherwise be a jump. A story ends like that when people or the light change, and glides home when nothing does.

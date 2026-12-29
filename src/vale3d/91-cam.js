@@ -156,8 +156,6 @@ V.span = (k) => Math.max(C.dist, lerp(C.dist, (C.reach - 30) / 1.1, k == null ? 
 /** Is something dx, dz (units) from you inside a reach of r, drawn wider across the picture than along it, and only a little behind the lens? */
 V.inReach = (dx, dz, r) => { if (dx * dx + dz * dz < Math.min(r * r, 900)) return true; const a = dx * C.fx + dz * C.fz, back = Math.min(r, 24 + C.dist), b2 = dx * dx + dz * dz - a * a, q = a < 0 ? a * r / back : a; return q * q + b2 * .6 < r * r; };
 /** Has the picture turned far enough since `was` that what is loaded should be looked over again? Keep what it returns. */
-/** How far off a small plant counts as being: the way you look in full, to the side less. The card does the same sum (LEAF_VB), so what it leaves out has no size yet. */
-V.offBy = (dx, dz) => { const a = dx * C.fx + dz * C.fz; return Math.sqrt(.6 * (dx * dx + dz * dz) + .4 * a * a); };
 V.turnedBy = (was) => { const a = Math.atan2(C.fx, C.fz); return was != null && Math.abs(wrap(a - was)) <= .35 ? was : a; };
 /** How far off (x, z in units) counts as, against V.reach(): the plain distance before the lens, more behind it, where only what is close matters. */
 V.near = (x, z) => { const dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), base = 30 + C.dist * 1.1; if (C.reach <= base + 1 || d < 30) return d; const f = sstep(-.3, .35, (dx * C.fx + dz * C.fz) / d); return lerp(d, d * lerp(C.reach / base, 1, f), sstep(30, 44, d)); };   /* (what stands within 30 of you is there whichever way you look: you may turn round) */
