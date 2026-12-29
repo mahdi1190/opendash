@@ -20,6 +20,7 @@ is one, the other thing it is about.
 | Rule | What it finds |
 |---|---|
 | `lens` | the game's own lens, eight ways round from 4,500 places: its glass in the hill or its rock (you see the sky through the hillside) |
+| `picture` | a kind the game has no model for: it would stand there as a blank signpost, as a flat card, or not at all |
 | `way` | a thing in the middle of a way, two of the same thing in one place, a seat facing a wall, a sign or lamp facing its own wall, a thing deeper in the ground or higher over it than its copies |
 | `joins` | bridges, steps, walls and fences that do not reach what they lead to |
 | `standing` | things in the air, or sunk into the ground |
@@ -112,5 +113,11 @@ the last pass of the plan itself (`hung` in `src/vale3d/67b-city-3plans.js`): no
 `node tools/moves-check.mjs` sends the train, the tram, the cable car and the boats round once by
 the game's own sums and holds the body of each car against all that stands and against the ground
 (ten seconds once the world is there; `--plant` puts posts on every line and counts what it finds).
-The raft and the balloons go only when somebody sends them and are not looked at. The town is laid
-before the tram's line, as in the game: the rails lie on its bridges.
+The raft is tried from bank to bank all the way down, as far to either side as its crew can bring it;
+a balloon goes round as low as it can be let down, its basket and its bag each by themselves. The
+town is laid before the tram's line, as in the game: the rails lie on its bridges.
+
+It also follows everybody on foot through one whole day by the plan each page follows by itself
+(`cityLegs`), and the people, stalls and poles of every town's evenings, and names what the middle
+of a body goes through between knee and head. The last step to a door or a seat is left out. The
+ways are kept with the world (`folk0..3.json`); `--rides` leaves the people out.
