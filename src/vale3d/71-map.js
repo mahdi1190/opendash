@@ -117,7 +117,7 @@ V.parts.push({ name: 'map', build() { MAP.rows = null; MAP.at = null; MAP.tidyT 
   if (!V.playing) return; if (!MAP.dug && V.frame > 240) digDown(1.5); const f = floorNow(); if (f !== MAP.floor) floorTo(f); V.syncMap(); if (V.t > (MAP.tidyT || 0)) { MAP.tidyT = V.t + 7; shapesTidy(); } dip(); if (MAP.floor === 1) { if (V.t > aboveT) aboveOut(true); for (const n of S.things.children) if (n.isInstancedMesh) n.visible = false; belowFrame(); }
 } });
 /* ---------- the height feet stand at ---------- */
-const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); if (V.iceAt(x, y)) h = Math.max(h, V.waterY(x, y) + .012); return h; };
+const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decksAt(x, y)) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); if (V.iceAt(x, y)) h = Math.max(h, V.waterY(x, y) + .012); return h; };
 /** The height of somebody part way through a way between floors. */
 const wayFloor = V.wayFloor = (B, x, y) => { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); };
 V.stand = (x, y, floor) => {
