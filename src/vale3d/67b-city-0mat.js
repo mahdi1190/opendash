@@ -38,7 +38,7 @@ C.envSoon = function* () {
   yield; if (L) yield* V.readyMet(); if (S.r !== r) return; if (t) t.dispose(); if (!(C._env && C._envR === r)) taken(g, sc); yield;
 };
 /* the outdoor sheen of stage materials is made for daylight; indoors these uniforms say what the window lets in */
-const CU = C.U = { uDay: { value: 1 }, uNightIn: { value: 0 }, uRain: { value: 0 }, uHour: { value: 12 }, uSunIn: { value: new THREE.Vector3(.3, -.5, .8) }, uSunC: { value: new THREE.Color('#fff') }, uSkyT: { value: new THREE.Color('#88aadd') }, uSkyB: { value: new THREE.Color('#ddddcc') } };
+const CU = C.U = { uDay: { value: 1 }, uNightIn: { value: 0 }, uRain: { value: 0 }, uHour: { value: 12 }, uSnowOut: { value: 0 }, uFlake: { value: 0 }, uSunIn: { value: new THREE.Vector3(.3, -.5, .8) }, uSunC: { value: new THREE.Color('#fff') }, uSkyT: { value: new THREE.Color('#88aadd') }, uSkyB: { value: new THREE.Color('#ddddcc') } };
 
 const GL = `
 uniform float uTime, uSnow, uWet, uNight; uniform sampler2D tNoise;
@@ -147,9 +147,9 @@ C.wallGeo = (w, h, holes, top) => {
 
 /* ---------- what the window looks out on ---------- */
 C.skyMat = (o) => {
-  const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uUp: { value: o.up || 0 }, uView: { value: o.view || 0 }, uSeed: { value: o.seed || 0 }, uWarm: { value: 1 } }, { uTime: U.uTime, uNight: CU.uNightIn, uSnow: U.uSnow, tNoise: U.tNoise, uRain: CU.uRain, uSkyT: CU.uSkyT, uSkyB: CU.uSkyB, uSunC: CU.uSunC, uDay: CU.uDay }), side: THREE.DoubleSide, fog: false,
+  const m = new THREE.ShaderMaterial({ uniforms: Object.assign({ uUp: { value: o.up || 0 }, uView: { value: o.view || 0 }, uSeed: { value: o.seed || 0 }, uWarm: { value: 1 } }, { uTime: U.uTime, uNight: CU.uNightIn, uSnow: CU.uSnowOut, tNoise: U.tNoise, uRain: CU.uRain, uFlake: CU.uFlake, uSkyT: CU.uSkyT, uSkyB: CU.uSkyB, uSunC: CU.uSunC, uDay: CU.uDay }), side: THREE.DoubleSide, fog: false,
     vertexShader: 'varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec2 vQ; uniform float uTime, uNight, uSnow, uRain, uUp, uSeed, uDay, uView; uniform sampler2D tNoise; uniform vec3 uSkyT, uSkyB, uSunC;
+    fragmentShader: `varying vec2 vQ; uniform float uTime, uNight, uSnow, uRain, uFlake, uUp, uSeed, uDay, uView; uniform sampler2D tNoise; uniform vec3 uSkyT, uSkyB, uSunC;
       float n1(vec2 p){ return texture2D(tNoise, p).r; } float n2(vec2 p){ return texture2D(tNoise, p).g; } float nb(vec2 p){ return texture2D(tNoise, p).b; } float h1(float n){ return fract(sin(n * 12.9898 + uSeed) * 43758.5453); } float h2(vec2 p){ return fract(sin(dot(p, vec2(41.31, 289.17)) + uSeed) * 43758.5453); }
       /* one row of houses: w wide each, their eaves about y0; returns the colour, alpha in w */
       vec4 row(vec2 p, float w, float y0, float sd, float far){
@@ -178,11 +178,12 @@ C.skyMat = (o) => {
         float g = uUp; vec4 a = row(p + vec2(3.3, 0.), .75, .55 - g * .35, 31., .55); if (p.x > -1.2 && p.x < -.86) { float tw = 1.75 - g * .1, x = abs(p.x + 1.03) / .17; if (p.y < tw || p.y < tw + (1. - x) * .85) { vec3 q = vec3(.42, .4, .4) * mix(uSkyB, uSkyT, .3); if (p.y > tw) q *= .7; if (x < .35 && p.y > tw - .3 && p.y < tw - .1) q = mix(q * .4, vec3(1.3, .8, .4), uNight * .8); a = vec4(mix(q, mix(uSkyB, uSkyT, .35), .45), 1.); } } c = mix(c, a.rgb, a.a);
         a = row(p + vec2(.4, 0.), 1.25, .75 - g * .95, 3., .22); c = mix(c, a.rgb, a.a); if (g < .5) { a = row(p + vec2(.9, 0.), 2.5, 1.55, 57., .03); c = mix(c, a.rgb, a.a); }
         for (int i = 0; i < 2; i++) { float f = float(i), x0 = -.6 + f * 1.5, t = uTime * .05 + f; vec2 q = vec2(p.x - x0 - (p.y - .4) * .35 - sin(p.y * 3. - uTime * .6) * .05, p.y - (.75 - g * .3)); float sm = step(0., q.y) * smoothstep(.05 + q.y * .22, 0., abs(q.x)) * exp(-q.y * 1.4) * n1(vec2(q.x * .8, q.y * .5 - t)); c = mix(c, mix(vec3(.75) * (.3 + .7 * uDay), vec3(.10, .11, .15), uNight), clamp(sm * 1.3, 0., .8)); } }
-        if (uRain > .02 || uSnow > .9 && uRain > 0.) { vec2 q = vec2(p.x * 3. + p.y * .35, p.y * .35 + uTime * 1.9); float s = smoothstep(.72, .85, n2(q * vec2(1., .3))); c += s * .10 * uRain * (.25 + uDay); c = mix(c, mix(uSkyB, uSkyT, .4), .28 * uRain); }
+        if (uFlake > .02) { vec2 q = vec2(p.x * 7. + sin(p.y * 2. + uTime * .6) * .35, p.y * 7. + uTime * 1.5); float s = step(.84, h2(floor(q))) * smoothstep(.2, .07, length(fract(q) - .5)); c = mix(c, vec3(.95, .97, 1.) * (uSkyB * .9 + .06), s * uFlake * .85); c = mix(c, mix(uSkyB, uSkyT, .4), .2 * uFlake); }
+        if (uRain > .02) { vec2 q = vec2(p.x * 3. + p.y * .35, p.y * .35 + uTime * 1.9); float s = smoothstep(.72, .85, n2(q * vec2(1., .3))); c += s * .10 * uRain * (.25 + uDay); c = mix(c, mix(uSkyB, uSkyT, .4), .28 * uRain); }
         gl_FragColor = vec4(c, 1.); }` }); return m;
 };
 /* the panes: rain runs down them, frost sits in their corners, and they throw back a little of the room */
-C.paneMat = () => C._pane || (C._pane = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uNight: CU.uNightIn, uSnow: U.uSnow, tNoise: U.tNoise, uRain: CU.uRain }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, vertexShader: 'varying vec2 vQ; varying vec3 vE; void main(){ vQ = position.xy; vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+C.paneMat = () => C._pane || (C._pane = new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uNight: CU.uNightIn, uSnow: CU.uSnowOut, tNoise: U.tNoise, uRain: CU.uRain }, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, vertexShader: 'varying vec2 vQ; varying vec3 vE; void main(){ vQ = position.xy; vec4 w = modelMatrix * vec4(position, 1.); vE = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
   fragmentShader: `varying vec2 vQ; varying vec3 vE; uniform float uTime, uNight, uSnow, uRain; uniform sampler2D tNoise; void main(){ vec2 q = vQ; float x = floor(q.x * 26.), k = fract(sin(x * 91.7) * 4375.5), y = fract(q.y * .6 + uTime * (.05 + .12 * k) + k); float dr = step(.55, k) * smoothstep(.5, .1, abs(fract(q.x * 26. + .3 * sin(q.y * 9. + k * 9.)) - .5) * 2.) * smoothstep(.0, .02, y) * smoothstep(.26, .02, y) * uRain; vec2 g = q * 34.; float bead = smoothstep(.32, .2, length(fract(g) - .5)) * step(.72, fract(sin(dot(floor(g), vec2(12.9, 78.2))) * 4375.5)) * uRain; float gl = smoothstep(.0, .5, texture2D(tNoise, vec2(q.x * .3 - q.y * .3 + vE.x * .03, .3)).r - .55); float fr = smoothstep(.6, .95, texture2D(tNoise, q * .8).a * .4 + texture2D(tNoise, q * .23).r) * uSnow; vec3 c = mix(vec3(.75, .85, .95), vec3(.32, .22, .13), uNight); float a = .05 + .10 * gl + .3 * dr + .22 * bead + fr * .5; gl_FragColor = vec4(mix(c, vec3(.9, .95, 1.) * (1. - .75 * uNight), clamp(fr + dr, 0., 1.)), a); }` }));
 
 /* ---------- the light that falls through it, and what floats there ---------- */
