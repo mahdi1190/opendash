@@ -9,7 +9,9 @@
      gardenNetFrame(dt)   after each picture (src/vale3d/95-playlog.js)
    ============================================================ */
 const NET = Object.freeze({ wait: .9, ways: 2, calm: 1.2, step: .15, most: 5000, ms: 1, far: 14, goal: 2, trail: 30, lift: 2.5 });
-const _net = { armed: true, job: null, hole: null, t: 0, calm: 0, in: 0, inT: 0, was: false, px: null, py: 0, g: 0, trail: [], fired: null };
+const _net = { armed: true, job: null, hole: null, t: 0, calm: 0, in: 0, inT: 0, was: false, px: null, py: 0, g: 0, trail: [], fired: null, push: new Float32Array(16) };
+/** Pushed in vain all round: no gap wider than a good quarter turn between the ways that were tried. (Who only leans on one side of a nook is not caught in it) */
+function _netRound() { let gap = 0, most = 0, any = false; for (let i = 0; i < 32; i++) if (_net.push[i % 16] >= .08) { any = true; gap = 0; } else most = Math.max(most, ++gap); return any && most < 5; }
 /** Are you out of doors on your own two feet (or in the air by your own doing)? */
 function _netMine() {
   return GARDEN_MAP6 && _gw.on && _gw.px < GARDEN_WORLD.roomX - 1 && gardenFeetOn() && !gardenLayer() && !gardenLayerBlend() && !(_ght.swim || _ght.lv || _ght.climb) && !_gw.boat && !_m6.ride && !_ride.on && !gardenFloorOn() && !gartActSeatHeld() && !(typeof _wd !== 'undefined' && _wd.talk);
@@ -62,12 +64,12 @@ function gardenNetFrame(dt) {
     if (N.px != null && (d > 1.2 || N.g - g > WF.step)) N.armed = true; N.g = g; if (N.air) { N.air = 0; if (!(N.hole && near(N.hole) || N.job && near(N.job))) N.armed = true; } if (N.hole && !near(N.hole) && off(N.hole) > 3) { N.hole = null; N.armed = true; }
     if (N.armed && Vale3D.solid.ready(x, y * .8, 7)) { N.armed = false; N.job = { it: _netLook(x, y, g, top), x, y, g }; }
     if ((N.inT -= dt) < 0) { N.inT = .25; N.in = !top && !_gwFree(x, y, -.06) ? N.in + .25 : 0; }
-    vain = !!kv && on < dt * .8; if (!N.hole && !N.armed && !N.job && !N.in) { const T = N.trail, q = T[T.length - 1]; if (!q || off(q) > .4) { T.push({ x, y, h: g, top }); if (T.length > NET.trail) T.shift(); } } N.px = x; N.py = y;
+    vain = !!kv && on < dt * .8; if (vain && N.hole) N.push[Math.round(Math.atan2(kv[1], kv[0]) * 8 / Math.PI + 16) % 16] += dt; if (!N.hole && !N.armed && !N.job && !N.in) { const T = N.trail, q = T[T.length - 1]; if (!q || off(q) > .4) { T.push({ x, y, h: g, top }); if (T.length > NET.trail) T.shift(); } } N.px = x; N.py = y;
   }
-  if (N.job) { const t0 = performance.now(); let q; do q = N.job.it.next(); while (!q.done && performance.now() - t0 < NET.ms); if (q.done) { const J = N.job, V = q.value; N.job = null; N.hole = V.open ? null : { x: J.x, y: J.y, g: J.g, hollow: V.hollow, ways: V.ways, hops: J.hops || 0, sure: !!J.sure }; } }
+  if (N.job) { const t0 = performance.now(); let q; do q = N.job.it.next(); while (!q.done && performance.now() - t0 < NET.ms); if (q.done) { const J = N.job, V = q.value; N.job = null; if (!J.sure) N.push.fill(0); N.hole = V.open ? null : { x: J.x, y: J.y, g: J.g, hollow: V.hollow, ways: V.ways, hops: J.hops || 0, sure: !!J.sure }; } }
   const H = N.hole, bad = N.in >= 1; N.t = vain && (H || N.in) ? N.t + dt : Math.max(0, N.t - dt / 2); if (!H && !N.in && !N.armed && !N.job) N.t = 0;   /* (only what you try in vain counts: pushing and not getting on, or jumping in there) */
-  if (H && H.ways && !bad) {   /* (it looks as if it could be jumped or climbed: only after two jumps in vain, and a second look from where you stand by then) */
-    if (N.t < NET.ways || H.hops < 2 || R) return; if (!H.sure) { if (!N.job) N.job = { it: _netLook(x, y, N.g, _tops.on), x, y, g: N.g, hops: H.hops, sure: true }; return; }
+  if (H && H.ways && !bad) {   /* (it looks as if it could be jumped or climbed: only after two jumps in vain, pushing in vain all round, and a second look from where you stand by then) */
+    if (N.t < NET.ways || H.hops < 2 || R || !_netRound()) return; if (!H.sure) { if (!N.job) N.job = { it: _netLook(x, y, N.g, _tops.on), x, y, g: N.g, hops: H.hops, sure: true }; return; }
   }
   if (N.calm || !(H || bad) || N.t < NET.wait) return; _netOut(bad ? 'inside' : H.hollow ? 'hollow' : 'shut', R ? R.b.g : N.g);
 }

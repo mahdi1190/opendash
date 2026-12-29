@@ -69,8 +69,8 @@ function gardenTopFrame(dt) {
       const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uy * n, vy = ux * n + uy * c, k = st * (a ? c : 1), x = _gw.px + vx * k / W.cellW, y = _gw.py + vy * k / W.cellH, F = _tpAt(x, y, _tops.g), q = here.thin ? .05 : .13, l = Math.hypot(vx / W.cellW, vy / W.cellH * .8) || 1, A = F && _tpAt(x + vx / W.cellW / l * q, y + vy / W.cellH / l * q, F.h); if (!F || !A || F.h - _tops.g > tall || F.h - _tops.g < -tall * 1.3) continue;
       _gw.px = x; _gw.py = y; _tops.g = F.h; _tops.thin = F.thin; done = true; break;
     }
-    _gw.moving = done; if (done) { _tops.edge = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && _lpClear(P, _gw.px, _gw.py) && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && (_tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift')) || _tpLow(ux * W.cellH / l, uy * W.cellH / l))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
-  } else _tops.edge = 0;
+    _gw.moving = done; if (done) { _tops.edge = _tops.wait = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.wait = (_tops.wait || 0) + dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && _lpClear(P, _gw.px, _gw.py) && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && (_tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift')) || _tpLow(ux * W.cellH / l, uy * W.cellH / l))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
+  } else if (!want) _tops.edge = _tops.wait = 0;
   _tops.x = _gw.px; _tops.y = _gw.py; _lp.carry = _tops.spd; return true;
 }
 /** A step down on to the next thing, though something else hangs over it: off a balustrade on to its gallery. */
@@ -83,7 +83,7 @@ function _tpLow(ux, uz) {
 }
 /** Pushing on where there is no more to walk on: hold of a wall, a leap off at a run, or round and over the edge. */
 function _tpEdge(ux, uz, run) {
-  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g; if (_clTry(x, y, g, ux, uz)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && (P.kind !== 'across' || P.d > .6) && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } return false; } if (_clBrink(x, y, g, ux, uz)) return true; _tops.edge = .1; return false;
+  if (_cl.no || !_clW()) return false; const x = _gw.px, y = _gw.py, g = _tops.g, still = _cl.let ? 0 : _tops.wait || 0; if (_clTry(x, y, g, ux, uz, 0, still)) return true; if (run) { const P = _tpAhead(ux, uz, true); if (P && (P.kind !== 'across' || P.d > .6) && _lpClear(P, x, y)) { gardenLeapGo(P); return true; } return false; } if (still >= CLIMB.grab && _clBrink(x, y, g, ux, uz)) return true; _tops.edge = .1; return false;
 }
 /** Told to walk somewhere while up here: along the top if it leads there, else down and then on. True when it is being seen to. */
 function gardenTopWalk(pt, then, opts) {
