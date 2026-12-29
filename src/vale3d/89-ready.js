@@ -129,7 +129,7 @@ V.readyMet = function* () { const r0 = S.r, P = r0.info.programs.filter(p => !me
 V.readyRoom = function* (sc, roots, by, env, hush) {
   if (!r || S.r !== r) return; const L = [], seen = new Set(), T = new Set(), r0 = r, tex = (v) => { if (v && v.isTexture && v.version > 0 && !v.isRenderTargetTexture && !v.isDataArrayTexture) T.add(v); };
   for (const o of roots) o.traverse(m => { if (!drawn(m) || !m.material) return; let k = kind(m); for (const q of mats(m)) { k += '|' + q.uuid; if (seen.has(q)) continue; seen.add(q); for (const n of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) tex(q[n]); for (const U0 of [q.uniforms, q.userData.u]) for (const n in U0) tex(U0[n] && U0[n].value); } if (!seen.has(k)) { seen.add(k); L.push(m); } });
-  for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } yield; }
+  let asked = 0; for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); const n0 = r.info.programs.length; try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } if ((asked += r.info.programs.length - n0) > 2) { asked = 0; yield 'wait'; } else yield; }   // (three new programs a picture at most: a dozen at once and the card held up the picture for a fifth of a second)
   for (const t of T) { if (r !== r0) return; const p = r.properties.get(t); if (p.__version === t.version) continue; try { r.initTexture(t); } catch (e) { /* then at its first picture */ } yield; }
   if (r === r0) yield* V.readyMet();
 };

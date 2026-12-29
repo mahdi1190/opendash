@@ -597,11 +597,11 @@ function _hsGoRoom(slot, via) {
     } finally { _hs.swapping = false; }
   };
   try { if (typeof _fxSound === 'function') _fxSound('pop'); } catch (e) { /* no sound */ }
-  if (!gardenMotionOn()) { go(); return; }
+  if (!gardenMotionOn()) { gardenRoomThrough(R, 0, go); return; }
   const el = document.createElement('div'); el.className = 'grm-through hs-through'; el.style.setProperty('--grm-c', '#1a120c');
   el.innerHTML = `<i></i><b><svg viewBox="-30 -60 60 66" width="96" height="96" aria-hidden="true">${_hsSym()}</svg></b><span>${esc(houseRoomName(slot))}</span>`;
   document.body.appendChild(el);
-  setTimeout(go, 660); setTimeout(() => el.remove(), 1500);
+  gardenRoomThrough(R, 660, go, el);
 }
 function _hsWindowWords(L) {
   const sky = L.wx === 2 ? 'Snow is coming down, slow and serious.' : L.wx === 1 ? 'Rain on the glass, and the garden drinking it.' : { dawn: 'The sun is just over the hills.', day: 'A clear day over the hills.', dusk: 'The sky over the hills is going gold and then rose.', night: 'Stars over the hills, and the garden asleep.' }[L.tod];

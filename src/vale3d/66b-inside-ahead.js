@@ -1,7 +1,7 @@
 /* ============================================================
    A ROOM MADE BEFORE YOU ARE IN IT. A room is a third of a second of work, and what it is painted with asks the card for programs that take seconds the first time. All that used to happen in the one picture in
    which you came in. Now it is done while the door swings, a few thousandths of a second at a time, and the door waits (moving, never frozen) for what is not there yet.
-     V.roomAhead({ id, R, av })   begin on it (the door: 77-doors.js, through 94-garden-vale3d-verbs.js; from room to room: 94-garden-city-2rooms.js)
+     V.roomAhead({ id, R, av, house })   (house: what is wanted of a room of your own house, GardenVale3D.houseWant) begin on it (the door: 77-doors.js, through 94-garden-vale3d-verbs.js; from room to room: 94-garden-city-2rooms.js)
      V.roomReady(id)              is it there, or is there nothing to wait for?
      V.roomTake(id)               the room itself, for 66-inside.js: what is not made yet is made on the spot
      V.roomWork()                 every picture: one slice (89-ready.js)
@@ -10,15 +10,15 @@
    ============================================================ */
 {
 const IN = V.inside; let job = null, warmed = null, calm = 0, gate = null, gateAt = 0;
-const lampsOff = (on) => { for (const l of IN.lamps || []) { if (on) { l.userData.was = l.visible; l.visible = false; } else l.visible = l.userData.was; } };
+const lampsTo = (v) => (on) => { for (const l of IN.lamps || []) { if (on) { l.userData.was = l.visible; l.visible = v; } else l.visible = l.userData.was; } }, lampsOff = lampsTo(false), lampsOn = lampsTo(true);   // (the four lamps of the stage burn in your own house only)
 /** The scene it will stand in. (Inside, the garden and the room stage have changed places, and the room you are leaving still hangs in it: its lamps are not counted.) */
 const sceneFor = () => { if (!IN.on) return IN.set.scene; const sc = S.scene, old = IN.sp && IN.sp.room || IN.room; return Object.create(sc, { traverseVisible: { value: f => { for (const c of sc.children) if (c !== old) c.traverseVisible(f); } } }); };
 function* make(J) {
-  IN.stage(); yield; const sp = J.sp = J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
-  J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
+  IN.stage(); yield; const mine = J.w.house, sp = J.sp = mine ? IN.houseSp : J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
+  if (mine) yield* IN.houseMake(mine, J); else J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
   if (sp.own && C && C.envSoon) yield* C.envSoon(); const me = V.live && V.live.me; if (!J.soft && !IN.on && 'av' in J.w) { yield* IN.bodyOf('me', J.w.av); yield; }
   const own = IN.people.get('me'), body = own && own.a.root || me && me.root; if (own && !IN.on) { own.a.root.updateMatrixWorld(true); for (const g of V.readySend(own.a.root)) G.add(g); }
-  yield* V.readyRoom(sceneFor(), body ? [J.room, body] : [J.room], J.room, sp.own && C && C.env ? C.env() : null, IN.on ? null : lampsOff); for (let n = 0; n < 90 && !V.readySent(G); n++) yield 'wait';
+  yield* V.readyRoom(sceneFor(), body ? [J.room, body] : [J.room], J.room, sp.own && C && C.env ? C.env() : null, mine ? lampsOn : IN.on && IN.sp ? null : lampsOff); for (let n = 0; n < 90 && !V.readySent(G); n++) yield 'wait';
 }
 function slice(J, ms) { const t = performance.now(); try { do { const q = J.gen.next(); if (q.done) { J.done = true; J.ms = Math.round(performance.now() - J.born); break; } if (q.value === 'wait') break; } while (performance.now() - t < ms); } catch (e) { console.warn('[vale3d] a room ahead: ' + J.id, e); J.done = J.bad = true; } const d = performance.now() - t; J.cpu = (J.cpu || 0) + d; if (d > (J.most || 0)) J.most = Math.round(d); }
 V.roomDrop = () => { const J = job; job = null; if (!J || J.taken) return; if (!J.soft) IN.bodyOff(); if (J.room) try { (J.sp.toss || J.sp.dispose).call(J.sp, J.room); } catch (e) { console.warn('[vale3d] a room nobody went into', e); } };
