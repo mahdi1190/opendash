@@ -70,7 +70,7 @@ function _lpChoose(K, x0, y0, run, s) {
     const L = _m6Data(), out = .5 + Math.min(1.2, Math.max(0, K.g0 - _lpWater(x0 + K.ux * K.wetAt, y0 + K.uz * K.wetAt / .8)) * .32);   /* (the higher, the further out: clear of the edge on the way down) */
     let open = false; for (let d = K.wetAt + .1; d < K.wetAt + 2.9; d += .1) {
       const x = x0 + K.ux * d, y = y0 + K.uz * d / .8; if (_lpShut(x, y)) return null; if (!_lpOpen(x, y) || _m6Hit(L, 0, x, y, .1, .08)) { if (open || d > K.wetAt + .9) return null; continue; } open = true;
-      if (d >= K.wetAt + out && _lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7) && _lpOpen(x + K.ux * .4, y + K.uz * .4 / .8)) return { kind: 'dive', x, y, d, h: Math.max(K.rim, _lpRail(x0, y0, K)) };
+      if (d >= K.wetAt + out && _lpDeep(x, y) >= .7 && _ghtSwimFree(x, y) && _ghtSwimFree(x + K.ux * .7, y + K.uz * .7) && _lpOpen(x + K.ux * .4, y + K.uz * .4 / .8) && !_ghtHull(x, y, .3)) return { kind: 'dive', x, y, d, h: Math.max(K.rim, _lpRail(x0, y0, K)) };
     }
     return null;
   }
@@ -120,7 +120,7 @@ function _lpAirStep(R, dx, dy, press) {
 /** Open water, or its very edge, with nothing standing there and no planks over it. */
 function _lpOver(x, y, z) { if (_ghtDeck6(x, y) || _lpWater(x, y) >= z || _lpH(x, y, 0) > z) return false; const L = _m6Data(); return !_m6Hit(L, 0, x, y, .1, .08) && (_ghtWet(x, y) || _m6In(L, 0, x, y) < _m6Need(GW_FOOT.x, GW_FOOT.y)); }
 /** Does this jump, going on as it goes, come down in water deep enough to swim in? */
-function _lpWetEnd(R, x, y) { const W = GARDEN_WORLD, h = Math.max(0, R.z - _lpWater(x, y)), t = (R.vz + Math.sqrt(R.vz * R.vz + 2 * HOP.G * h)) / HOP.G; for (const k of [1, .8, .6, 0]) { const X = x + R.vx * t * k / W.cellW, Y = y + R.vy * t * k / W.cellH; if (!_ghtDeck6(X, Y) && _ghtSwimFree(X, Y) && _lpDeep(X, Y) >= .7) return true; } return false; }
+function _lpWetEnd(R, x, y) { const W = GARDEN_WORLD, h = Math.max(0, R.z - _lpWater(x, y)), t = (R.vz + Math.sqrt(R.vz * R.vz + 2 * HOP.G * h)) / HOP.G; for (const k of [1, .8, .6, 0]) { const X = x + R.vx * t * k / W.cellW, Y = y + R.vy * t * k / W.cellH; if (_ghtSwimFree(X, Y) && _lpDeep(X, Y) >= .7 && _lpOpen(X, Y) && !_ghtHull(X, Y)) return true; } return false; }
 function _lpHopFrame(R, dt) {
   dt = Math.min(dt, .05); R.t += dt / R.T; const W = GARDEN_WORLD, kp = gardenKeyPx(); let press = false;
   if (kp) { let ux = kp[0], uy = kp[1]; if (typeof gartMoveSteer === 'function') [ux, uy] = gartMoveSteer(ux, uy, dt); press = true; const run = _gw.keys.has('shift'), v = (run ? GW_SPEED.run : GW_SPEED.walk) * _gwWalkBonus(), k = 1 - Math.exp(-dt * HOP.turn); _gw.gait = run ? 'r' : 'w'; R.vx += (ux * v - R.vx) * k; R.vy += (uy * v - R.vy) * k; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { const k = Math.exp(-dt * 1.2); R.vx *= k; R.vy *= k; }
@@ -130,7 +130,7 @@ function _lpHopFrame(R, dt) {
 }
 function _lpHopLand(R, f, free, v) {
   const x = _gw.px, y = _gw.py, F9 = R.s || free && _lpH(x, y, 0) <= f + .6 ? null : _tpFoot(x, y), F = F9 && F9.h <= f + .35 && !_lpHits(x, y, F9.h, R.s) ? F9 : null; if (free && !F && !R.s && !gardenFloorOn() && _lpH(x, y, 0) > f + .6) free = false; /* (boards over your head are not where you land) */ R.z = f; _lp.r = null; _lp.carry = v; _gw.gq = null; _gw.reach = null; _gwSaveSoon();
-  if (!free && !F) { if (_ghtWet(x, y) && _ghtSwimFree(x, y)) { gardenTopLand({ kind: 'hop' }); gardenHeightSwimHere(R.dry); try { Vale3D.fx('splash', { x, y: _lpWater(x, y) + .05, z: y * .8, n: 16 }); } catch (e) { /* dry */ } return; } if (_lpEase(f, { x: R.dry.x, y: R.dry.y, h: _lpH(R.dry.x, R.dry.y, R.s) })) return; _gw.px = R.dry.x; _gw.py = R.dry.y; }
+  if (!free && !F) { if (_ghtWet(x, y) && _ghtSwimFree(x, y) && !_ghtHull(x, y, .1) && !(_ghtDeck6(x, y) && _lpH(x, y, 0) <= _lpH(R.dry.x, R.dry.y, 0) + .3) /* (never down through the boards you came from) */) { gardenTopLand({ kind: 'hop' }); gardenHeightSwimHere(R.dry); try { Vale3D.fx('splash', { x, y: _lpWater(x, y) + .05, z: y * .8, n: 16 }); } catch (e) { /* dry */ } return; } if (_lpEase(f, { x: R.dry.x, y: R.dry.y, h: _lpH(R.dry.x, R.dry.y, R.s) })) return; _gw.px = R.dry.x; _gw.py = R.dry.y; }
   const B = !F && !gardenFloorOn() ? _lpBare(_gw.px, _gw.py, R.s) : null; if (B && _lpEase(f, B)) return;
   gardenTopLand(F ? { kind: 'across', to: { x, y }, g1: F.h } : { kind: 'hop' }); if (F) _tops.spd = v; if (F || R.up) try { gardenLiveFx('mv', 'on', { x: Math.floor(x), y: Math.floor(y), pc: [Math.round(x * 10), Math.round(y * 10), 0], ...(F ? _lpTell(F.h) : {}) }); } catch (e) { /* alone */ }
   if (R.again != null && (R.t - R.again) * R.T < HOP.near && !_tops.awn) gardenLeapGo({ kind: 'hop', x: _gw.px, y: _gw.py, d: 0, h: 0 });   // (pressed again just before the ground: up again from it)
