@@ -175,5 +175,5 @@ function run(line, dt) {
   if (line.arms) { let i = 0; for (const s of line.sig) { const w = gardenRideIn(s.win, Ts, per), k = w ? Math.min(sstep(0, .5, w[0]), sstep(0, .4, w[1])) : 0; s.k = s.k == null ? k : lerp(s.k, k, 1 - Math.exp(-dt * 9)); setAt(line.arms, i++, s.x + Math.sin(s.yaw) * .08, s.y + s.h - .08, s.z + Math.cos(s.yaw) * .08, 0, s.yaw, -s.k * .8); } line.arms.count = i; line.arms.instanceMatrix.needsUpdate = true; }
 }
 RK.trains = LINES; RK.setAt = setAt; RK.engineKit = engine;
-RK.parts.push({ name: 'train', build() { LINES.length = 0; RK.job(function* () { for (const D of RK.data().rails) { const R = RK.roads(); yield; try { yield* make(D, R); } catch (e) { console.error('[train]', e); } } }); }, frame(dt) { for (const l of LINES) run(l, dt); } });
+RK.parts.push({ name: 'train', build() { LINES.length = 0; RK.job(function* () { for (const D of RK.data().rails) { const R = RK.roads(); yield; try { yield* make(D, R); } catch (e) { console.error('[train]', e); } } }); }, frame(dt) { RK.each(LINES, run, dt); } });
 }

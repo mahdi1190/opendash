@@ -1972,7 +1972,7 @@ function _gwSpritesFrame(dt) {
   if (!_gwSprites.size || !_gw.svg) return;
   const W = GARDEN_WORLD, unseen = !!(window.GardenVale3D && GardenVale3D.on && GardenVale3D.on()); let drawing = 0;
   for (const S of _gwSprites) {
-    if (S.simulationOnly) { if (typeof S.update === 'function') { try { S.update(dt, S); } catch (e) { console.error('[garden sprite]', e); S.remove(); } } continue; }
+    if (S.simulationOnly) { if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) S.remove(); } } continue; }
     if (!S.node || !S.node.isConnected) {
       // (in the 3D garden nobody sees the painted ones, yet they are made: a few at a time, a whole street of them took 80 ms)
       if (unseen && drawing > 4) continue; const began = performance.now();
@@ -1986,7 +1986,7 @@ function _gwSpritesFrame(dt) {
       drawing += performance.now() - began;
       S.node = g; S.zk = null; S.tf = null;   // (a new node has no place yet: without this, someone standing still after a redraw sat at the world's top-left corner until they next moved)
     }
-    if (typeof S.update === 'function') { try { S.update(dt, S); } catch (e) { console.error('[garden sprite]', e); S.remove(); continue; } }
+    if (typeof S.update === 'function' && !gardenRests(S)) { try { S.update(dt, S); } catch (e) { if (gardenStumbles(S, e, 'sprite') > 6 && !S.keep) { S.remove(); continue; } } }   // (it used to be taken away at its first error, and a friend stood frozen for good: 94-garden-live-0guard.js)
     if (!S.node) continue;
     const culled = gardenCull(S, S.node, S.x, S.y);
     if (culled && S.node.parentNode) continue;   // out of the view: it goes on living (update above), and nothing is drawn or moved on the page
