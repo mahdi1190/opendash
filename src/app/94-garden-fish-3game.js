@@ -263,8 +263,6 @@ function _gwFishLost(msg) {
 function _gwFishStoneCovered(x, y) {
   if (GARDEN_WORLD.v < 5 || x >= GARDEN_ROOM_X || typeof gardenIslandCrossingGeometry !== 'function') return false;
   const W = GARDEN_WORLD, px = x * W.cellW, py = W.sky + y * W.cellH;
-  // the gorge's far wall and near lip are painted over the edge of its water: a float there sat on the stone bank (the verifier, 18 Nov 2026)
-  if (window.GardenPaintedTerrain && GardenPaintedTerrain.gorgeCovers && GardenPaintedTerrain.gorgeCovers(x, y)) return true;
   for (const c of gardenIslandCrossingGeometry()) {
     if (c.kind === 'footbridge' || c.kind === 'hump-bridge') {
       // A bridge's boards, rails and stonework are drawn over the water they span, and stand up from it: a float at a
@@ -732,23 +730,6 @@ function gardenNetSwing() {
 }
 function _gwNetAir() {
   if (typeof gardenLiveFx === 'function') gardenLiveFx('bug', 'swing');
-  if (!gardenMotionOn()) return;
-  const a = _gwActors(); if (!a) return;
-  const [x, y] = _gwFeet(), f = _gw.face;
-  const g = _gwEl('g', { class: 'gd-swing', transform: `translate(${x.toFixed(1)} ${(y - 30 * GARDEN_ACTOR_SCALE).toFixed(1)}) scale(${f * GARDEN_ACTOR_SCALE} ${GARDEN_ACTOR_SCALE})` });
-  if (g._native && window.GardenNativeActions) {
-    const skinId = typeof gardenLookWorn === 'function' ? gardenLookWorn('net') : '', skin = skinId && typeof gardenLookDef === 'function' ? gardenLookDef(skinId) : null;
-    const net = gardenNet(), hoop = GARDEN_NET_HOOP[net.tier - 1] || GARDEN_NET_HOOP[0], head = typeof gardenLookNetSwing === 'function' ? gardenLookNetSwing(skinId) : '';
-    // The chosen skin supplies its own hoop. Plain gear uses the same tier
-    // colours as the actual net on the figure, held from the hand at 8,0.
-    const plain = `<ellipse cx="30" cy="-38" rx="9" ry="11" fill="#f4f0e6" fill-opacity=".3" stroke="${hoop}" stroke-width="1.7"/><path d="M24 -44L35 -33M23 -37L33 -29M27 -48L38 -38" stroke="#e8eee1" stroke-width=".65" stroke-opacity=".7" fill="none"/>`;
-    g.innerHTML = `<g class="gd-net-tool"><path d="M8 0L30 -38" stroke="${skin && skin.p || '#6a4a2a'}" stroke-width="2" stroke-linecap="round"/>${head || plain}</g>`;
-    a.appendChild(g);
-    if (!GardenNativeActions.swing(g, g.firstChild, 360)) g.remove();
-    return;
-  }
-  g.innerHTML = '<path d="M6 8Q30 -16 30 -34" stroke="#fbfbf2" stroke-width="2.6" stroke-opacity="0.8" fill="none" stroke-linecap="round"/>' + (typeof gardenLookNetSwing === 'function' ? gardenLookNetSwing(gardenLookWorn('net')) : '');
-  a.appendChild(g); setTimeout(() => g.remove(), 360);
 }
 function _gwNetDraw(b) {
   _gwNetAir();

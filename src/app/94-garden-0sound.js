@@ -359,7 +359,7 @@ function _gsSources() {
       if (fall || mill) list.push({ x: p.x + (p.w || 1) / 2, y: p.y + (p.h || 1) / 2, r: fall ? 16 : 9, k: fall ? 1 : 0.45 });
     }
   } catch (e) { /* none */ }
-  // Fleetwater Vale names its own: Fleet Falls into the Mere, and the weir below the mill wheel (the layout's presentation; 94-garden-paint-water-0core.js draws them)
+  // Fleetwater Vale names its own: Fleet Falls into the Mere, and the weir below the mill wheel (the layout's presentation)
   try {
     const D = typeof gardenIslandActive === 'function' && gardenIslandActive() && typeof GardenIslandLayout !== 'undefined' ? GardenIslandLayout.data : null, pres = D && D.presentation || {};
     if (pres.falls && Number.isFinite(pres.falls.x)) list.push({ x: pres.falls.x + (pres.falls.w || 1) / 2, y: pres.falls.y + (pres.falls.h || 1) / 2, r: 20, k: 1 });

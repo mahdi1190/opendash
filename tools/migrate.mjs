@@ -43,8 +43,11 @@ const { othersLive, seenText } = await import('../lib/hosts.mjs');
 const MIG_DIR = join(HERE, 'migrations');
 const BACKUP_KEEP = 5;
 
+// The steps that moved gardens of the old maps are gone (the page does it: lib/garden-move.mjs). An updater before 4.3 leaves their files lying
+// here, and they ask for code that is no longer there, so they are never loaded.
+const DROPPED = /^10[0-4]-garden-/;
 export async function loadMigrations(dir = MIG_DIR) {
-  const files = readdirSync(dir).filter(f => /^\d{3}-[a-z0-9-]+\.mjs$/.test(f)).sort();
+  const files = readdirSync(dir).filter(f => /^\d{3}-[a-z0-9-]+\.mjs$/.test(f) && !DROPPED.test(f)).sort();
   const mods = [];
   for (const f of files) {
     const m = await import(pathToFileURL(join(dir, f)).href);

@@ -67,14 +67,6 @@ function _gdMovable(list) { return Object.freeze(list); }
 /* The world, version 2 (the owner, 1 Nov 2026: "the main bit is the center of the world, expand in all directions"). The old garden is in the middle, its old x, y now at x + ox, y + oy; land goes off north, east, west and,
    round the lake, south (94-garden-lands-0table.js). The wire carries cells 0..63, so it can grow to 64 x 64. v: a save or a snapshot from another world is moved over, or not drawn (94-garden-lands-1core.js). */
 /* Cells from this column on are not on the map: they are the waters inside the hidden rooms (94-garden-world-4rooms3water.js). They fit what the fish list and a cast already carry (x to 63, y to 31). */
-// An app update can keep a known earlier Garden playable until its deliberate
-// backed-up layout update. Node catalogues always retain canonical authority.
-if (typeof window !== 'undefined' && typeof GardenIslandLegacyLayouts !== 'undefined') {
-  const tagged = typeof APP_CONFIG !== 'undefined' && Object.prototype.hasOwnProperty.call(APP_CONFIG, 'gardenSavedWorld');
-  const saved = tagged ? APP_CONFIG.gardenSavedWorld : typeof state !== 'undefined' && state.garden && [Number(state.garden.seen && state.garden.seen.world), state.garden.seen && state.garden.seen.worldLayout];
-  const legacy = Array.isArray(saved) && saved[0] === 3 && Object.prototype.hasOwnProperty.call(GardenIslandLegacyLayouts, saved[1]) && GardenIslandLegacyLayouts[saved[1]];
-  if (legacy) window.GardenIslandLayout = legacy;
-}
 const GARDEN_ROOM_X = GardenIslandLayout.data.world.roomX;
 const GARDEN_WORLD = _gdF(Object.assign({}, GardenIslandLayout.data.world, { start: _gdF(Object.assign({}, GardenIslandLayout.data.world.start)), lh: GardenIslandLayout.fingerprint }));
 
@@ -1271,10 +1263,8 @@ function gardenPropCol(p) {
   // The labyrinth is a spiral worn into level turf. Its reserved placement
   // stays intact, but that reservation must not become an invisible wall.
   if (!p || p.art === 'turf' || p.kind === 'ld-turf') return 'none';
-  // The ring of old trees: in the painted garden it is a low carved stone at the heart of a ring of pears
-  // (94-garden-paint-terrain-2marks.js), not five trunks side by side, yet its four cells stopped the feet as one slab
-  // with bare grass on most of it. There it is a small block at the stone, like a lectern (the collision audit, 18 Nov 2026).
-  if (p.id === 'ld-ring' && typeof GardenNativePainted !== 'undefined' && GardenNativePainted && GardenNativePainted.wanted && GardenNativePainted.wanted()) return 'soft';
+  // The ring of old trees: a small block at the stone in its middle, like a lectern, not a slab four cells long.
+  if (p.id === 'ld-ring') return 'soft';
   return p.col === 'none' || p.col === 'soft' || p.col === 'full' ? p.col : p.walk ? 'none' : 'full';
 }
 /** The fixed east-bank mill presents its wheel to the river on its left. */

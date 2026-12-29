@@ -22,4 +22,4 @@ export const ROWS = [
   { id: 'sk-se', q: [[177.7, 104.2], [168, 105.3], [168.3, 108.6], [176.8, 107.8]], open: 'lr', back: 'yard', list: [[3.1, S, 2, H, '', L], [3.1, S, 2, 'bakery', 'Dense Bread', L], [3.4, S, 2, 'hospital', 'The Doctor', { ...L, side: 1 }]] }];
 export const MARKS = [['sledge-shed', 'sk-sledges', 156.1, 102.3, 274, 'The Sledge Shed', [3.6, 2.6]]];
 export const TREES = [['pine', 155.4, 98.8], ['pine', 155.6, 106.2], ['pine', 178.6, 98.6]];
-export const SPOTS = [['sk-map', 'lookout', 168.3, 100.2, 0, .9], ['sk-tea', 'cafe', 165, 102, 0, .9], ['sk-gather', 'gathering', 167.4, 103.4, 0, 1.4], ['sk-view', 'lookout', 177.6, 102.4, 270, .8]];
+export const SPOTS = [['sk-map', 'lookout', 168.3, 100.2, 0, .9], ['sk-tea', 'cafe', 165.2, 102.3, 0, .9], ['sk-gather', 'gathering', 167.4, 103.4, 0, 1.4], ['sk-view', 'lookout', 177.6, 102.4, 270, .8]];
