@@ -55,7 +55,7 @@ export async function standPart(name, dir) {
   /* where the walking test lets the folk go (1) and where the ground itself lets you go (2), every .4 of a step: a quarter of the map to each part */
   if (name !== 'houses') { const n = PARTS.indexOf(name), N = 960, M = 768, a = M / 4 * n, F = new Uint8Array(N * M / 4); g.__F = F; IN(`{const W=typeof _wfLand==='function';for(let j=0;j<${M / 4};j++)for(let i=0;i<${N};i++){const x=(i+.5)*.4,y=(j+${a}+.5)*.4/ZS;let v=0;try{if(_ght.free0(x,y))v|=1}catch(e){}try{if(W&&_wfLand(x,y,0))v|=2}catch(e){}__F[j*${N}+i]=v}}`); extra.free = F; }
   const items = src => { for (const it of g.__REC) S.piece({ key: it.key, src, kind: it.model || it.kind, id: String(it.id), floor: it.floor || 0, x: it.x, z: it.y * .8, y: it.node.position.y, ry: it.node.rotation.y, name: it.name || '', w: it.w || 0, ...tag(it) }, () => S.node(T, it.node)); g.__REC.length = 0; };
-  if (/^rows/.test(name)) {
+  if (/^rows/.test(name)) { IN("V.layTown(GardenCity7,{key:'city'})"); g.__REC.length = 0;   /* (what stands in a landmark stands on its floor) */
     /* like stands with like, so a shape is made once; every second kind to each part */
     /* (what a house's awnings and arcades cover is told when it is built: a street's name looks for it) */
     if (IN(`[...new Set(MAP.rows.map(q=>q.kind))].indexOf('street-name')%2===${+name.slice(4)}`)) IN("{const M=new V.cityMake.Mk(60000);for(const q of V.cityTown.lots){M.clear();const ex={glass:null,lamps:[],smoke:[],covers:[]},it=V.cityMake.build(q,M,1,ex);while(!it.next().done);(ex.covers||[]).forEach((c,i)=>V.shelter('awn:'+q.id+':'+i,c.P,c.top))}}");
