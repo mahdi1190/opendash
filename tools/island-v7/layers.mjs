@@ -10,7 +10,7 @@ export const LINKS = [
 /** Overhead. Trunks and houses are named by what the generator set down; heights are absolute. */
 export const CANOPY = { trunks: [[110, 203], [115, 196.6], [122, 195.6], [122, 207], [120.6, 209.6], [112.6, 198], [106, 194], [100, 199]], bridges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [1, 6], [6, 7]], up: 4.2, ladders: [0, 3, 7], zip: [7, [92, 207.4]] };
 /** The aqueduct: from the city's wall walk over the race and the valley to the orchard's edge. */
-export const VIADUCT = { line: [[220.6, 255.2], [227, 248], [233.6, 238.4], [240.6, 227.4], [246, 217.6]], w: 1.6, h: [8.72, 9.2] };
+export const VIADUCT = { line: [[221.4, 226.4], [222.8, 221], [224.6, 213.8]], w: 1.6, h: [8.72, 9.7], foot: [224, 226.6] };
 export const LEDGE_WALK = { line: [[152, 178.9], [144, 179.4], [137, 178.4], [129, 175.6], [121, 173.4]], w: 1.2, h: 7.6 };
 export const ROOFS = [];
 export const HIGH = [ // small floors on one thing: [id, name, on, box in the thing's own units [x, z, w, d], h above its foot, link kind, foot of the climb [x, z]]

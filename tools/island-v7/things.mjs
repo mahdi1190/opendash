@@ -6,7 +6,7 @@ const SQ = city(126, 128.2), S = 0, W = 90, N = 180, E = 270;
 export const CITY = [
   // Market Square
   ['notice-board', 'notice-board', 125.6, 121, S], ['bellmans-step', 'bellmans-step', 122.6, 120.4, S, 'The Bellman’s Step'], ['ld-cross', 'ld-cross', 119.4, 129.4, S], ['market-stall', 'market-stall', 116.2, 124.4, S], ['craft-bench', 'craft-bench', 122.9, 125.7, S], ['ld-sign-c', 'ld-finger', 113.6, 120.8, S], ['post-box', 'post-box', 139.4, 126.9, W], ['field-journal', 'field-journal', 113.4, 137.8, E],
-  ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 122.4, 136.6, N], 
+  ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 126, 131.8, N], 
   // the makers' yards and the shipyard
   ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 92, 164.4, 200], 
   // the quays
@@ -43,12 +43,12 @@ mill-bell 205.6 222.4|windlass 205 227.6|mill-hoist 208.4 222|crank-box 210.6 22
 swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|rope-swing 140 207 water|bell-pull 184 218.4|tripod-camera 200 196 179,200
 campfire 97.6 249.6|mushroom-ring 74 200|candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|campfire 106 333|tide-post 81.4 325.6
 haystack 295 251|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 293 250|cart 291 251|trough 288 250|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
-barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|hammock 243 186|telescope 270 179 300,120|rope-swing 223 184 water
+barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|hammock 243 186|maypole 233.2 215.4|telescope 270 179 300,120|rope-swing 223 184 water
 flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 183 170 179,200|telescope 152.6 171 179,200|rope-swing 174 159 water|leaf-boat-dock 161.4 160 water
 coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
-  ['hedge', [[144, 219.4], [144, 224.6]], {}], ['hedge', [[144.6, 219], [164, 219]], {}], ['hedge', [[166.6, 225], [166.6, 220.4]], {}], ['hedge', [[145, 225], [166, 225.2]], {}], ['dry-wall', [[191.4, 218.6], [191.6, 223.6], [186, 225.6]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
+  ['dry-wall', [[191.4, 218.6], [191.6, 223.6], [186, 225.6]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
   ['hedge', [[129.6, 212], [134.4, 212], [138, 215.6], [138.4, 222.4]], {}], ['fence', [[123, 211], [123, 221.6]], {}],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
   ['dry-wall', [[82, 269], [90, 268.6]], {}], ['fence', [[60.6, 231.6], [60.4, 237], [68.6, 237.4]], {}],

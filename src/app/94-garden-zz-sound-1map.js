@@ -61,7 +61,7 @@ function* _gcsList(P, L, M) {
       const d = dk.get(l.id) || ['town', gcsHash(l.id)]; for (const [k, r] of GCS_DISTRICT[d[0]] || []) if (d[1] % k === (k >> 1)) _gcsPut(M, x, y, r, l.id); if ((++n & 7) === 0) yield;
     }
     for (const m of P.marks || []) if (m.at) _gcsKind(M, m.kind, m.at[0], m.at[1], m.id);
-    for (const t of P.trees || []) tree(String(t[0]), t[1], t[2]); yield; yield* _gcsPaving(P, M); yield;
+    yield* _gcsPaving(P, M); yield; // (the plan's trees are things of the map: counted with them below)
     for (const f of P.plants || []) { if (!f.poly || !f.poly.length) continue; let x = 0, y = 0; for (const p of f.poly) { x += p[0]; y += p[1]; } x /= f.poly.length; y /= f.poly.length; let r = 0; for (const p of f.poly) r = Math.max(r, Math.hypot(p[0] - x, (p[1] - y) * 0.8)); for (const [re, row] of GCS_FIELD) if (re.test(f.kind)) _gcsPut(M, x, y, { ...row, r: Math.min(34, row.r + r * 0.7) }, f.id); }
     for (const w of P.walls || []) { const rows = GCS_WALL[w.kind]; if (!rows) continue; let run = 6; for (let i = 0; i < w.line.length - 1; i++) { const a = w.line[i], b = w.line[i + 1], L2 = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; run < L2; run += 12) _gcsPut(M, a[0] + (b[0] - a[0]) * run / L2, a[1] + (b[1] - a[1]) * run / L2, rows[0], w.id + i); run -= L2; if (rows[1] && i % 6 === 3) _gcsPut(M, a[0], a[1], rows[1], w.id + i); } } yield;
   }
