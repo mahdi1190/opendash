@@ -9,7 +9,7 @@
    own shapes (V.footing, src/vale3d/84-tops.js). Friends see it:
    'up', 'across' and 'off' join the other leaps ('mv').
    ============================================================ */
-const TOPS = Object.freeze({ low: .32, high: 1.25, reach: 1.15, gap: 2.7, gapRun: 3.9, rise: 1.25, fall: 14, stepUp: .24, stepOff: .62, awn: 5.4 });
+const TOPS = Object.freeze({ low: .32, high: 1.25, reach: 1.15, gap: 2.7, gapRun: 3.9, rise: 1.25, fall: 14, stepUp: .24, stepOff: .62, stepDown: 1.6, awn: 5.4 });
 const _tops = { on: false, g: 0, thin: false, spd: 0, edge: 0, after: null, to: null, x: 0, y: 0 };
 function _tpFoot(x, y) { const V = window.Vale3D; if (!V || !V.footing || _lpShut(x, y)) return null; try { return V.footing(x, y); } catch (e) { return null; } }
 /** The same for feet at height g: what bears them there, though something else hangs over it (a gallery under the eaves), and what V.footing leaves out (the head of a tree, a boulder). */
@@ -68,13 +68,17 @@ function gardenTopFrame(dt) {
       const c = Math.cos(a), n = Math.sin(a), vx = ux * c - uy * n, vy = ux * n + uy * c, k = st * (a ? c : 1), x = _gw.px + vx * k / W.cellW, y = _gw.py + vy * k / W.cellH, F = _tpAt(x, y, _tops.g), q = here.thin ? .05 : .13, l = Math.hypot(vx / W.cellW, vy / W.cellH * .8) || 1, A = F && _tpAt(x + vx / W.cellW / l * q, y + vy / W.cellH / l * q, F.h); if (!F || !A || F.h - _tops.g > tall || F.h - _tops.g < -tall * 1.3) continue;
       _gw.px = x; _gw.py = y; _tops.g = F.h; _tops.thin = F.thin; done = true; break;
     }
-    _gw.moving = done; if (done) { _tops.edge = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && _lpClear(P, _gw.px, _gw.py) && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && _tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift'))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
+    _gw.moving = done; if (done) { _tops.edge = 0; if (Math.abs(ux) > .3) _gw.face = ux > 0 ? 1 : -1; } else { _tops.edge += dt; _tops.spd = 0; if (_tops.edge > .14) { const l = Math.hypot(ux * W.cellH, uy * W.cellH) || 1, S = _tpStep(ux * W.cellH / l, uy * W.cellH / l), P = S || _tpAhead(ux * W.cellH / l, uy * W.cellH / l, false); if (S) gardenLeapGo(S); else if (P && _lpClear(P, _gw.px, _gw.py) && (P.kind === 'off' && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepOff || P.kind === 'across' && P.h < (here.roof ? .95 : .45) && P.h > -1.05 && P.d < .9 || P.kind === 'across' && here.roof && P.h > 0 && P.d < .7)) gardenLeapGo(P); else if (_tops.edge > .22 && (dx || dy) && (_tpEdge(ux * W.cellH / l, uy * W.cellH / l, keys.has('shift')) || _tpLow(ux * W.cellH / l, uy * W.cellH / l))) { /* a wall, a brink, a leap */ } else if (_tops.to) { const t = _tops.to; _tops.to = null; gardenTopWalk(t, t.then, t.opts); } } }
   } else _tops.edge = 0;
   _tops.x = _gw.px; _tops.y = _gw.py; _lp.carry = _tops.spd; return true;
 }
 /** A step down on to the next thing, though something else hangs over it: off a balustrade on to its gallery. */
 function _tpStep(ux, uz) {
   const W = window.Vale3D && Vale3D.wall, x0 = _gw.px, y0 = _gw.py, g = _tops.g; if (!W) return null; for (const d of [.25, .38, .52, .68]) { const x = x0 + ux * d, y = y0 + uz * d / .8; if (_lpShut(x, y)) return null; const U = W.under(x, y, g + .35, 1.5); if (!U || U.thin || Math.abs(U.h - g) < .05 || g - U.h > 1.1) continue; if (W.ray(x0, g + .75, y0 * .8, ux, 0, uz, d + .1) || _clHollow(x, y, U.h)) return null; return { kind: 'across', x, y, d, h: U.h - g, g1: U.h, ux, uz }; } return null;
+}
+/** An edge too low to hang from: down it goes, a little to one side if something stands right ahead. (What you were hopped on to by walking, you come off by walking.) */
+function _tpLow(ux, uz) {
+  for (const a of [0, .35, -.35, .7, -.7]) { const c = Math.cos(a), n = Math.sin(a), P = _tpAhead(ux * c - uz * n, ux * n + uz * c, false); if (P && P.kind === 'off' && P.d < 1.6 && _tops.g - _lpH(P.x, P.y, 0) < TOPS.stepDown && _lpClear(P, _gw.px, _gw.py)) { gardenLeapGo(P); return true; } } return false;
 }
 /** Pushing on where there is no more to walk on: hold of a wall, a leap off at a run, or round and over the edge. */
 function _tpEdge(ux, uz, run) {
