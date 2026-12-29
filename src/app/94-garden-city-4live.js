@@ -132,7 +132,7 @@ function _ctyDay(id, T) {
 /** What is about where somebody lives, looked up once: shops, stalls, seats, corners to walk to. */
 function _ctyAbout(id, p) {
   let A = _ctl.about.get(id); if (A) return A; const G = _ctyGraph(), C = G.C, near = (r, f) => (C.spots || []).filter(s => f(s) && Math.hypot(s.at[0] - p[0], s.at[1] - p[1]) < r), shops = cityHomes().filter(h => h.kind === 'shop' && Math.hypot(h.door.x - p[0], h.door.y - p[1]) < 46);
-  A = { shops, nodes: G.near(p[0], p[1], 34).map(q => q[1]).filter(q => G.big(q) > 11), by: cityHomes().filter(h => h.door && h.door.nx != null && Math.hypot(h.door.x - p[0], h.door.y - p[1]) < 46), haul: _ctyGoods().goods.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) < 60), sit: near(44, s => /cafe|tables|gathering|busker|queue/.test(s.kind) && _ctyHas(s)), stalls: _ctyGoods().stalls.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) < 50), kids: near(40, s => /gathering|yard|busker|playground/.test(s.kind) && _ctyHas(s)), depot: shops.filter(h => /chandler|cooper|smithy|fishmonger|grocer|tavern|inn|butcher|wine|bakery/.test(h.use)) }; _ctl.about.set(id, A); return A;
+  A = { shops, nodes: _ctyCorners(G.near(p[0], p[1], 34).map(q => q[1]).filter(q => G.big(q) > 11), G), by: cityHomes().filter(h => h.door && h.door.nx != null && Math.hypot(h.door.x - p[0], h.door.y - p[1]) < 46), haul: _ctyGoods().goods.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) < 60), sit: near(44, s => /cafe|tables|gathering|busker|queue/.test(s.kind) && _ctyHas(s)), stalls: _ctyGoods().stalls.filter(t => Math.hypot(t.x - p[0], t.y - p[1]) < 50), kids: near(40, s => /gathering|yard|busker|playground/.test(s.kind) && _ctyHas(s)), depot: shops.filter(h => /chandler|cooper|smithy|fishmonger|grocer|tavern|inn|butcher|wine|bakery/.test(h.use)) }; _ctl.about.set(id, A); return A;
 }
 /** A place to stand by a spot of the plan: along a stall's front, or round the edge of anything else, facing in; the k-th of eight. */
 function _ctyBy(s, k) {
@@ -148,6 +148,9 @@ function _ctyWallBy(h) {
 }
 /** The nearest of them to (x, y) among the houses H: one of the first few, by the number n; null when there is none within r. */
 function _ctyStopBy(H, x, y, n, r) { const L = []; for (const h of H) { const d = Math.hypot(h.door.x - x, h.door.y - y); if (d < (r || 9)) L.push([d, h]); } L.sort((a, b) => a[0] - b[0]); const Q = []; for (const [, h] of L) { for (const p of _ctyWallBy(h)) Q.push(p); if (Q.length > 4) break; } return Q.length ? Q[n % Q.length] : null; }
+/** Of the corners one can walk to, those with a house to stop by (all of them where there is none at all). */
+const _ctyCors = { H: null, M: new Map() };
+function _ctyCorners(L, G) { const H = cityHomes(); if (_ctyCors.H !== H) { _ctyCors.H = H; _ctyCors.M.clear(); } const Q = L.filter(i => { let v = _ctyCors.M.get(i); if (v == null) { const m = G.N[i]; _ctyCors.M.set(i, v = !!_ctyStopBy(H.filter(h => h.door && h.door.nx != null && Math.abs(h.door.x - m.x) < 13 && Math.abs(h.door.y - m.y) < 13), m.x, m.y, 0, 13)); } return v; }); return Q.length ? Q : L; }
 /** Goods and stalls on the map: {x, y, a: the way it is turned, r: how far its edge is}. */
 function _ctyGoods() {
   const D = typeof gardenIslandData === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, T = D && D.things; if (!T) return _ctyGds; if (_ctyGds.T === T) return _ctyGds; _ctyGds.T = T; _ctyGds.goods = []; _ctyGds.stalls = [];
