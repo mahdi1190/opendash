@@ -38,7 +38,7 @@ const GRIP = V.GRIP = {
   telescope: both('tube', [-.05, .1, -.3], [.05, .1, -.2]), 'try-door': [R('door', [0, 0, 0], { knob: 1 })]
 };
 /* (Faced from the front, face PI, the right hand is at +x; from the back, face 0, at -x.) */
-const _t = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), SPOT = [new THREE.Vector3(), new THREE.Vector3()];
+const _t = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), SPOT = [new THREE.Vector3(), new THREE.Vector3()];
 const nodeOf = (it, on) => { if (!on) return it.node; for (const p of it.parts || []) if (p.name === on) return p.node; const m = V.mover && V.mover(it.key, on); return m ? m.node : null; };
 /** Where a hand holds on, in the world. k: how far through the use it is. */
 function spot(it, g, k, t, out, a) {
@@ -52,12 +52,22 @@ function spot(it, g, k, t, out, a) {
   out.set(g.p[0], g.p[1], g.p[2]); if (g.on && g.slide) { n.updateWorldMatrix(true, false); _c.setFromMatrixPosition(n.matrixWorld); out.copy(_c); out.y -= .16; } else { n.updateWorldMatrix(true, false); out.applyMatrix4(n.matrixWorld); }
   if (g.slide) { const f = ((t * .9 + (g.off || 0)) % 1), h = f < .62 ? f / .62 : 1 - (f - .62) / .38; out.y -= g.slide * (h * h * (3 - 2 * h)); } if (g.play) out.y += .02 + .025 * Math.sin(t * 13 + (g.off || 0) * 6), out.x += Math.sin(t * 1.7 + (g.off || 0) * 4) * .06; return out;
 }
+/** The shorter way round to a hold may be over the shoulder in one picture and under it in the next, and a hand that lets go would be back in its pose at once: the arm goes across, a quarter of a second, by the shortest way from where it is seen. */
+const armM = () => ({ t: -9, q: new THREE.Quaternion(), S: new THREE.Quaternion(), f: 0, g: 0, T: -9 });
+function ease(a, s, sh, f) {
+  const v = (a.armM || (a.armM = { L: armM(), R: armM() }))[s], t = V.t, dt = t - v.t;
+  if (dt > 0 && dt < .12) { if (v.q.angleTo(sh.quaternion) > .42 || Math.abs(v.f - f.rotation.x) > .5) v.T = v.t; v.q.copy(sh.quaternion); v.f = f.rotation.x; if (t < v.T + .24) { const b = 1 - sstep(0, .24, v.t - v.T), c = 1 - (1 - sstep(0, .24, t - v.T)) / Math.max(.001, b); sh.quaternion.copy(_r.copy(v.S).slerp(v.q, c)); f.rotation.x = lerp(v.g, v.f, c); } } else if (dt) { v.q.copy(sh.quaternion); v.f = f.rotation.x; }
+  v.t = t; v.S.copy(sh.quaternion); v.g = f.rotation.x;
+}
+const loose = (a) => { const M = a.armM; if (M) for (const s of 'LR') { const v = M[s]; if (v.t < V.t && V.t - v.t < .12) ease(a, s, a.J['arm' + s], a.J['fore' + s]); } };
 /** One arm to a point: shoulder, elbow and twist, laid over the pose w of the way. */
 const _A = {};
 function arm(a, s, T, w, e, wr) {
   const J = a.J, m = a.m, sh = J['arm' + s], al = m.al, sd = s === 'L' ? 1 : -1; J.torso.updateWorldMatrix(true, false); _u.copy(T); J.torso.worldToLocal(_u); _u.sub(sh.position); const D = _u.length() || 1, pal = (a.o.palm || .045) * .9; _u.multiplyScalar(Math.max(.05, D - pal) / D);
   V.reachAt(_A, a, s, _u.x, _u.y, _u.z, e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
-  _q.setFromEuler(_e.set(_A[n + 'x'], _A[n + 'y'], _A[n + 'z'], 'YXZ')); sh.quaternion.slerp(_q, w); f.rotation.x = lerp(f.rotation.x, _A['f' + s], w); h.rotation.x = lerp(h.rotation.x, wr || 0, w); h.rotation.z = lerp(h.rotation.z, 0, w); J['fing' + s].rotation.z = lerp(J['fing' + s].rotation.z, sd * -1.45, w);
+  _q.setFromEuler(_e.set(_A[n + 'x'], _A[n + 'y'], _A[n + 'z'], 'YXZ')); sh.quaternion.slerp(_q, w); f.rotation.x = lerp(f.rotation.x, _A['f' + s], w);
+  ease(a, s, sh, f);
+  h.rotation.x = lerp(h.rotation.x, wr || 0, w); h.rotation.z = lerp(h.rotation.z, 0, w); J['fing' + s].rotation.z = lerp(J['fing' + s].rotation.z, sd * -1.45, w);
 }
 /** How far a point is out of an arm's reach (0: within it). */
 const short = (a, s, T) => { const J = a.J, m = a.m; J.torso.updateWorldMatrix(true, false); _c.copy(J['arm' + s].position).applyMatrix4(J.torso.matrixWorld); return _c.distanceTo(T) - (m.l1 + m.l2 + (a.o.palm || .045) * .8) * a.root.scale.y * .97; };
@@ -71,18 +81,25 @@ function back(a) { if (a.gripTool) { a.J.handR.remove(a.gripTool.m); a.gripTool 
 V.parts.push({ name: 'grip', build() {}, frame() { for (const a of LENT) if (V.t > a.gripUntil) back(a); } });
 const live = (a, g) => !(a.held && a.held[g.s]);
 /** Send both hands to what they hold. held: the body is sat on it or carried by it, so its feet stay where they are. */
+/* From one hold to the next (hand over hand round a wheel, one chime to another): the hand goes there in a sixth of a second, it is not there at once. */
+const swap = (a, i, S) => { const M = a.hold || (a.hold = [null, null]), t = V.t; let m = M[i]; if (!m || t - m.t > .12) { M[i] = { t, x: S.x, y: S.y, z: S.z, vx: 0, vy: 0, vz: 0, D: [0, 0, 0], T: -9 }; return; } const dt = t - m.t; if (dt <= 0) return;
+  const jx = m.x + m.vx * dt - S.x, jy = m.y + m.vy * dt - S.y, jz = m.z + m.vz * dt - S.z, u = t > m.T + .2 ? 0 : 1 - sstep(0, .2, t - m.T); if (Math.hypot(jx, jy, jz) > .07) { m.D = [m.D[0] * u + jx, m.D[1] * u + jy, m.D[2] * u + jz]; m.T = t - dt * .5; } else { m.vx = (S.x - m.x) / dt; m.vy = (S.y - m.y) / dt; m.vz = (S.z - m.z) / dt; }
+  m.t = t; m.x = S.x; m.y = S.y; m.z = S.z; const w = t > m.T + .2 ? 0 : 1 - sstep(0, .2, t - m.T); if (w > 0) { S.x += m.D[0] * w; S.y += m.D[1] * w; S.z += m.D[2] * w; } };
 V.grasp = (a, it, list, k, t, on, held) => {
   if (!list || !a || !a.m || !it || !it.node) return;   // (a figure with no arms of its own holds nothing)
   const n = list.length; let need = 0, top = 0; const W = [0, 0];
-  for (let i = 0; i < n && i < 2; i++) { const g = list[i], K = g.k || [0, 1], w = live(a, g) ? on * sstep(K[0] - .001, K[0] + .06, k + (K[0] ? 0 : .06)) * (1 - sstep(K[1] - .07, K[1], k) * (K[1] < 1 ? 1 : 0)) : 0; W[i] = w > .01 && spot(it, g, k, t, SPOT[i], a) ? w : 0; if (W[i]) top = Math.max(top, W[i]); }
+  for (let i = 0; i < n && i < 2; i++) { const g = list[i], K = g.k || [0, 1], w = live(a, g) ? on * sstep(K[0] - .001, K[0] + .06, k + (K[0] ? 0 : .06)) * (1 - sstep(K[1] - .07, K[1], k) * (K[1] < 1 ? 1 : 0)) : 0; W[i] = w > .01 && spot(it, g, k, t, SPOT[i], a) ? w : 0; if (W[i]) { top = Math.max(top, W[i]); swap(a, i, SPOT[i]); } }
   for (const g of list) if (g.tap && g.tap.tool && !(a.held && a.held.R)) lend(a, g.tap.tool);
-  if (!top) return; const root = a.root, J = a.J; root.updateMatrixWorld(true);
+  const B = a.bend || (a.bend = { t: -9, x: 0, y: 0 }), bt = V.t - B.t, stay = list[0] && list[0].stay; if (bt > .25) B.x = B.y = 0; B.t = V.t; if (!top && B.x < .004 && B.y < .004) return loose(a); const root = a.root, J = a.J; root.updateMatrixWorld(true);
   // stand close enough: along the ground toward what is held, no further than half a step
-  if (!held) { let far = 0; _f.set(0, 0, 0); for (let i = 0; i < n; i++) if (W[i]) { J.torso.updateWorldMatrix(true, false); _c.copy(J['arm' + list[i].s].position).applyMatrix4(J.torso.matrixWorld); const dx = SPOT[i].x - _c.x, dz = SPOT[i].z - _c.z, dy = SPOT[i].y - _c.y, h = Math.hypot(dx, dz), l = (a.m.l1 + a.m.l2 + .03) * root.scale.y, ok = Math.sqrt(Math.max(.012, l * l - dy * dy * .8)), over = h - Math.max(.21, ok); if (over > 0) { far = Math.max(far, over); _f.x += dx / h * over; _f.z += dz / h * over; } }
-    const G = a.grip || (a.grip = { x: 0, z: 0 }), l = Math.hypot(_f.x, _f.z), c = far > 0 && l > 0 ? Math.min(far, .5) / l : 0, e = .16; G.x += (_f.x * c - G.x) * e; G.z += (_f.z * c - G.z) * e; root.position.x += G.x * on; root.position.z += G.z * on; root.updateMatrixWorld(true); }
-  // lean, then bend the knees
-  for (let q = 0; q < 7; q++) { need = 0; let low = 0; for (let i = 0; i < n; i++) if (W[i]) { const d = short(a, list[i].s, SPOT[i]); if (d > need) { need = d; low = SPOT[i].y - _c.y; } } if (need < .004) break; if (low > -.02 && !held) break; J.torso.rotation.x = Math.min(.95, J.torso.rotation.x + .11 * top); J.head.rotation.x -= .07 * top; J.torso.updateWorldMatrix(false, false); }
-  if (need > .01 && !held) { const c = Math.min(.17, need * 1.25) * top, L0 = a.m.t1 + a.m.t2, b = Math.acos(clamp(1 - c / L0, .3, 1)); J.hip.position.y -= c; for (const s of 'LR') { J['leg' + s].rotation.x -= b; J['shin' + s].rotation.x += 2 * b; J['foot' + s].rotation.x -= b; } root.updateMatrixWorld(true); }
+  if (!held && !stay && top) { let far = 0; _f.set(0, 0, 0); for (let i = 0; i < n; i++) if (W[i]) { J.torso.updateWorldMatrix(true, false); _c.copy(J['arm' + list[i].s].position).applyMatrix4(J.torso.matrixWorld); const dx = SPOT[i].x - _c.x, dz = SPOT[i].z - _c.z, dy = SPOT[i].y - _c.y, h = Math.hypot(dx, dz), l = (a.m.l1 + a.m.l2 + .03) * root.scale.y, ok = Math.sqrt(Math.max(.012, l * l - dy * dy * .8)), over = h - Math.max(.21, ok); if (over > 0) { far = Math.max(far, over); _f.x += dx / h * over; _f.z += dz / h * over; } }
+    const G = a.grip || (a.grip = { x: 0, z: 0, vx: 0, vz: 0, t: V.t }), gd = Math.min(.05, V.t - G.t), l = Math.hypot(_f.x, _f.z), c = far > 0 && l > 0 ? Math.min(far, .5) / l : 0; G.t = V.t; G.vx += ((_f.x * c - G.x) * 110 - G.vx * 21) * gd; G.vz += ((_f.z * c - G.z) * 110 - G.vz * 21) * gd; G.x += G.vx * gd; G.z += G.vz * gd; root.position.x += G.x * on; root.position.z += G.z * on; root.updateMatrixWorld(true); }
+  // lean, then bend the knees (as a back does: what is wanted may jump about with a wheel or a bell, the lean follows)
+  const bk = bt > .25 ? 0 : 1 - Math.exp(-bt * 13), tx0 = J.torso.rotation.x, hx0 = J.head.rotation.x; need = 0;
+  for (let q = 0; q < 7; q++) { need = 0; let low = 0; for (let i = 0; i < n; i++) if (W[i]) { const d = short(a, list[i].s, SPOT[i]); if (d > need) { need = d; low = SPOT[i].y - _c.y; } } if (need < .004) break; if (low > -.02 && !held) break; J.torso.rotation.x = Math.min(stay ? .4 : .95, J.torso.rotation.x + .11 * top); J.head.rotation.x -= .07 * top; J.torso.updateWorldMatrix(false, false); }
+  B.x += (J.torso.rotation.x - tx0 - B.x) * bk; J.torso.rotation.x = tx0 + B.x; J.head.rotation.x = hx0 - B.x * .636; J.torso.updateWorldMatrix(false, false); B.y += ((need > .01 && !held && !stay ? Math.min(.17, need * 1.25) * top : 0) - B.y) * bk;
+  if (B.y > .004 && !held) { const c = B.y, L0 = a.m.t1 + a.m.t2, b = Math.acos(clamp(1 - c / L0, .3, 1)); J.hip.position.y -= c; for (const s of 'LR') { J['leg' + s].rotation.x -= b; J['shin' + s].rotation.x += 2 * b; J['foot' + s].rotation.x -= b; } root.updateMatrixWorld(true); }
   for (let i = 0; i < n; i++) if (W[i]) arm(a, list[i].s, SPOT[i], W[i], list[i].e, list[i].tap ? list[i].wr : 0);
+  loose(a);
 };
 }
