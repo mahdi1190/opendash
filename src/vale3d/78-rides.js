@@ -41,9 +41,16 @@ function step(key, kind, x, y, dt, t) {
   if (q.sp > 2 && (q.nx = (q.nx || 0) - dt) < 0) { q.nx = .16; const [bx, bz] = at(-.1); V.fx(U.uSnow.value > .4 ? 'snow' : 'dust', { x: bx, y: g0 + .06, z: bz, n: 1, w: .7 }); } return q;
 }
 /** Under somebody who is riding, or at its place while they walk to it or away. */
-function ride(key, kind, at, x, y, dt, t) { const w = at && at.foot; let q = RD.get(key); if (w && !(q && q.yaw != null)) { q = step(key, kind, at.cx, at.cy, 0, t); q.yaw = at.yaw != null ? at.yaw : Math.atan2(at.cx - at.lx, (at.cy - at.ly) * ZS); } board(step(key, kind, w ? at.cx : x, w ? at.cy : y, dt, t), at); }
-V.parts.push({ name: 'rides', build() { RD.clear(); GANG.clear(); }, frame(dt, t) {
-  if (typeof _gw === 'undefined' || !V.playing) return; const on = new Set(), B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && B.cart) { on.add('me'); ride('me', B.cart, B.ride, _gw.px, _gw.py, dt, t); }
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, A] of _gll.actors) if (A.ride6 && !A.away) { on.add(k); ride(k, A.ride6.kind, A.ride6.at, A.x, A.y, dt, t); } for (const [k, q] of RD) if (!on.has(k)) { drop(q); RD.delete(k); }
+function ride(key, kind, at, x, y, dt, t, id, back) { const w = at && at.foot; let q = RD.get(key); if (!q && id) { const k = 'rest:' + id + (back ? 1 : 0), r = RD.get(k); if (r && r.kind === kind) { RD.delete(k); RD.set(key, q = r); } } /* (it is the one that lay there waiting) */ if (q && w === 2) { let e = at.yaw + Math.PI - q.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); q.yaw += clamp(e, -dt * 1.5, dt * 1.5); } /* (it comes about for the way back) */ if (w && !(q && q.yaw != null)) { q = step(key, kind, at.cx, at.cy, 0, t); q.yaw = at.yaw != null ? at.yaw : Math.atan2(at.cx - at.lx, (at.cy - at.ly) * ZS); } board(step(key, kind, w ? at.cx : x, w ? at.cy : y, dt, t), at); }
+/* At each of its two landings one lies waiting, so that everybody sees what the landing is for; the nearest two are drawn. Under way it is the one you sit on, and at the far end it lies where the other did. */
+let ENDS = null, endsOf = null, near = [], nearT = 0; const REST = 40;
+function resting(dt, t, on, busy) {
+  const L = typeof gardenRides === 'function' ? gardenRides() : []; if (L !== endsOf) { endsOf = L; ENDS = L.filter(r => r.way && r.way.length > 1).flatMap(r => [0, 1].map(e => { const w = r.way, a = e ? w[w.length - 1] : w[0], b = e ? w[w.length - 2] : w[1]; return { key: 'rest:' + r.id + e, id: r.id, e, kind: r.kind, x: a[0], y: a[1], yaw: Math.atan2(b[0] - a[0], (b[1] - a[1]) * ZS) }; })); }
+  if ((nearT -= dt) <= 0) { nearT = .5; const f = U.uFocus.value; near = V.underground ? [] : ENDS.map(o => [Math.hypot(o.x - f.x, o.y * ZS - f.z), o]).filter(o => o[0] < REST).sort((a, b) => a[0] - b[0]).slice(0, 2).map(o => o[1]); }
+  for (const o of near) { if (busy.some(b => b.id === o.id && ((b.back ? 1 : 0) === o.e || Math.hypot(b.x - o.x, (b.y - o.y) * ZS) < 6))) continue; on.add(o.key); let q = RD.get(o.key); if (!q) { q = step(o.key, o.kind, o.x, o.y, 0, t); q.yaw = o.yaw; } step(o.key, o.kind, o.x, o.y, dt, t); }
+}
+V.parts.push({ name: 'rides', build() { RD.clear(); GANG.clear(); endsOf = null; near = []; nearT = 0; }, frame(dt, t) {
+  if (typeof _gw === 'undefined' || !V.playing) return; const on = new Set(), busy = [], B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && B.cart) { on.add('me'); busy.push({ id: B.rideId, back: B.rideBack, x: B.ride && B.ride.foot ? B.ride.cx : _gw.px, y: B.ride && B.ride.foot ? B.ride.cy : _gw.py }); ride('me', B.cart, B.ride, _gw.px, _gw.py, dt, t, B.rideId, B.rideBack); }
+  if (typeof _gll !== 'undefined' && _gll.actors) for (const [k, A] of _gll.actors) if (A.ride6 && !A.away) { on.add(k); const R = A.ride6, a = R.at; busy.push({ id: R.id, back: R.back, x: a && a.foot ? a.cx : A.x, y: a && a.foot ? a.cy : A.y }); ride(k, R.kind, a, A.x, A.y, dt, t, R.id, R.back); } resting(dt, t, on, busy); for (const [k, q] of RD) if (!on.has(k)) { drop(q); RD.delete(k); }
 } });
 }
