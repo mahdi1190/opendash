@@ -43,6 +43,23 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   if (V.frame % 10 === 3 && V.live.friends) { const F = V.live.friends; for (const k of [...who.keys()]) if (k !== 'me' && !F.has(k)) { who.get(k).m.removeFromParent(); who.delete(k); } for (const [k, f] of F) { const m = veil(k, f.a, shape.all); if (m) { const p = f.a.root.position; m.visible = SN.on && on && Math.hypot(p.x - feet.x, p.z - feet.z) < 30; } } }
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;
 } });
+/* THE WALL YOU HOLD ON TO, STAND AT OR HAVE BEHIND YOU STAYS SHUT. A plane with you and the lens both before it hides nothing of you, nor does anything beyond it (92 lays up to three, 20-kit.js keeps them shut).
+   The wall climbed on is known; the others are felt for by one short level ray a picture, eight ways round in turn, and only while the window is open. A wall that lies between you and the lens has the lens behind its plane: it opens as ever. */
+const PL = [0, 1, 2].map(() => ({ n: new THREE.Vector3(), d: 0, k: 0, on: false })), FELT = Array(8).fill(null), FAR9 = 4.5; let turn = 0, earthT = -9, earthy = false;
+const same = (p, q) => p.n.x * q.nx + p.n.y * q.ny + p.n.z * q.nz > .96 && Math.abs(p.d - q.d) < .3;
+function walls(me, dt, on) {
+  const O = U.uHoleO.value; if (!on) { FELT.fill(null); PL.forEach((p, i) => { p.k = 0; p.on = false; O.setComponent(i, 0); }); return; }
+  const W = V.wall, c = S.camera.position, y = me.y + .75, cl = typeof gardenClimbing === 'function' && gardenClimbing() && _lp.r.cl, L = []; if (!W || !W.ray) return;
+  /* what counts: the body wholly before it and the lens too (d: n . p of the plane) */ const take = (nx, ny, nz, d, far) => { const b = nx * me.x + ny * y + nz * me.z - d, l = nx * c.x + ny * c.y + nz * c.z - d; if (l > .15 && b > -.05) L.push({ nx, ny, nz, d, far, to: sstep(.15, .5, l) }); };
+  if (cl && cl.N) { const n = cl.N; take(n[0], n[1], n[2], n[0] * cl.h[0] + n[1] * cl.h[1] + n[2] * cl.h[2] - .2, -1); }
+  { const a = turn * Math.PI / 4, q = W.ray(me.x, y, me.z, Math.sin(a), 0, Math.cos(a), FAR9); FELT[turn] = q && !q.back && q.d > .04 && Math.abs(q.ny) < .7 ? { nx: q.nx, ny: q.ny, nz: q.nz, d: q.nx * q.x + q.ny * q.y + q.nz * q.z } : null; turn = (turn + 1) % 8; }
+  for (const f of FELT) if (f) take(f.nx, f.ny, f.nz, f.d, f.nx * me.x + f.ny * y + f.nz * me.z - f.d); L.sort((a, b) => a.far - b.far);
+  const want = []; for (const q of L) { if (want.length > 2) break; if (!want.some(w => w.nx * q.nx + w.ny * q.ny + w.nz * q.nz > .96)) want.push(q); }
+  for (const p of PL) { const q = p.k > 0 && want.find(w => same(p, w)); if (q) { q.has = true; p.n.set(q.nx, q.ny, q.nz); p.d = q.d; p.to = q.to; } else p.to = 0; } for (const q of want) if (!q.has) { const p = PL.find(p => p.k <= 0 && !p.to); if (p) { p.n.set(q.nx, q.ny, q.nz); p.d = q.d; p.to = q.to; } }
+  const quick = U.uHoleK.value < .15; PL.forEach((p, i) => { p.k = quick ? p.to : p.k + clamp(p.to - p.k, -dt / .3, dt / .2); U.uHoleP.value[i].set(p.n.x, p.n.y, p.n.z, p.d); O.setComponent(i, p.k); });
+}
+/** Only earth between you and the lens: no window helps there, it would open the wall before the earth for nothing. */
+function earthOnly(me) { if (V.t < earthT && V.t > earthT - 1) return earthy; earthT = V.t + .2; earthy = false; const W = V.wall, c = S.camera.position; if (V.underground || !W || !W.land) return false; for (let i = 1; i < 10 && !earthy; i++) { const k = i / 10, x = lerp(me.x, c.x, k), z = lerp(me.z, c.z, k); earthy = W.land(x, z) > lerp(me.y + 1.3, c.y, k) + .1; } return earthy; }
 /** The window over you: where, how wide, how far open. Wide under a roof (a covered bridge, an arcade, a market hall, a gallery): there you need to see the way you walk. */
 /* (on board: under the roof of a car or a cabin, or under a deck) */ const roofed = () => { const O = typeof gardenFloorOn === 'function' && gardenFloorOn(), F = O && O.R.floor[O.part]; return !!F && (F.slabs ? F.slabs.some(b => b[4] > O.ry + 1 && O.lx > b[0] && O.lx < b[1] && O.lz > b[2] && O.lz < b[3]) : F.top > 1.6); };
 const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
@@ -50,7 +67,7 @@ const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = fa
     three of them stopped for a quarter of a second opens the window, one or none for a second shuts it. The outdoor lens takes uHead and uHoleK back by itself, the frame after you leave. */
 const RW = { t: 0, hid: 0, bad: 0, good: 0, open: false, ray: new THREE.Raycaster(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), box: new THREE.Box3(), hit: new THREE.Vector3() }, RH = [.2, .45, .7, .92];
 V.roomWindow = (me, items, dt, t) => {
-  const K = U.uHoleK, c = S.camera; dt = Math.min(.1, dt || 0); if (RW.last == null || t - RW.last > .5 || t < RW.last) { RW.open = false; RW.bad = RW.good = RW.t = RW.hid = 0; K.value = 0; } RW.last = t; if (!me || me.x == null) RW.open = false;
+  const K = U.uHoleK, c = S.camera; dt = Math.min(.1, dt || 0); if (RW.last == null || t - RW.last > .5 || t < RW.last) { RW.open = false; RW.bad = RW.good = RW.t = RW.hid = 0; K.value = 0; } RW.last = t; walls(null, 0, false); if (!me || me.x == null) RW.open = false;
   else {
     if ((RW.t -= dt) <= 0) { RW.t = .125; RW.hid = 0; const near = []; for (const it of items.values()) if (it.box && it.p && it.p.hp !== 'wall' && it.p.hp !== 'rug' && it.p.hp !== 'string' && it.box.max.z > me.z + .1) near.push(it);
       if (near.length) for (const h of RH) { RW.b.set(me.x, h, me.z); RW.d.copy(RW.b).sub(c.position); const l = RW.d.length() - .22; RW.ray.set(c.position, RW.d.normalize()); RW.ray.far = l; for (const it of near) if (RW.ray.ray.intersectBox(it.box, RW.hit) && RW.ray.intersectObject(it.g, true).length) { RW.hid++; break; } } }
@@ -59,9 +76,9 @@ V.roomWindow = (me, items, dt, t) => {
   const px = S.r.getPixelRatio() * (S.quality || 1), P = c.projectionMatrix.elements; HP.set(me.x, .72, me.z).applyMatrix4(c.matrixWorldInverse); const d = Math.max(.3, -HP.z); U.uHole.value.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, 1.15 * P[5] * S.h * px / 2 / d);
 };
 V.holeAt = () => {
-  const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; return; }   /* (in the cage of a lift its own bars are not in your way) */
+  const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; walls(null, 0, false); return; }   /* (in the cage of a lift its own bars are not in your way) */
   if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed()); }
-  roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0; K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
-  const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * .8, WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
+  roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0 && !earthOnly(me); walls(me, dt, go || K.value > 0); K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
+  const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * (.46 + .34 * roof), WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
 };
 }
