@@ -76,6 +76,12 @@ V.cardLean = () => -clamp(C.pitch * .55, 0, .42);
 /* ---------- where it stands ---------- */
 /* While you are led (a shot ends, you lie down): the picture you had glides into the one you get. */
 function settle(dt) { const b = C.back; if (!b) return; b.t += dt; const k = V.ease.io(Math.min(1, b.t / b.d)), c = S.camera; if (k >= 1 || calm()) { C.back = null; return; } c.position.lerpVectors(b.p, P.copy(c.position), k); q0.copy(b.q).slerp(c.quaternion, k); c.quaternion.copy(q0); V.lens(lerp(b.f, c.fov, k), Math.min(c.near, nearFor(C.arm))); c.updateMatrixWorld(); }
+/* The near glass of the lens hangs lower and further on than the lens itself: on a slope its lower edge cut the hill open and the sky showed through it. The lens is lifted by just as much as the edge would be under the ground. */
+function overGround(c) {
+  const n = Math.min(c.near, nearFor(C.arm)), h = n * Math.tan(c.fov * D2R / 2), w = h * Math.min(2.4, c.aspect || 1.78), m = c.matrixWorld.elements; let up = 0;
+  for (let k = -1; k < 2; k++) { const x = c.position.x + m[0] * w * k - m[4] * h - m[8] * n, y = c.position.y - m[5] * h - m[9] * n, z = c.position.z + m[2] * w * k - m[6] * h - m[10] * n; up = Math.max(up, V.height(x, z / ZS) + .06 - y); }
+  if (up > 0) { c.position.y += Math.min(up, 1); c.updateMatrixWorld(); }
+}
 /* NO CUTS. Whatever moves the place the lens has to be by more than a hand's breadth in one picture (a house that has come between, a step aside that begins or is over, a ceiling): what it moved by is kept as a rest that melts away softly, so the lens goes there in one short glide and its pace never breaks. In its own measures round you, so a tram carries it along. */
 const REST = { o: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: 0, av: 0, f0: -9, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, r: new THREE.Quaternion(), was: new THREE.Quaternion() }, ONE = new THREE.Quaternion();
 function smooth(cut, dt) {
@@ -85,7 +91,7 @@ function smooth(cut, dt) {
     const l = L.o.length(), w = l > 1.2 ? Math.max(7, 14 / Math.sqrt(l)) : l > .02 && V.camInside && V.camInside(c.position.x + L.o.x, c.position.y + L.o.y, c.position.z + L.o.z, .02) ? 34 : 14, /* (a little of it left inside a wall: out of there at once) */ h = Math.min(.05, dt), e = Math.exp(-w * h); if (l > 1e-4) { for (const k of ['x', 'y', 'z']) { const b = L.v[k] + w * L.o[k]; const o = L.o[k]; L.o[k] = (o + b * h) * e; L.v[k] = (L.v[k] - w * b * h) * e; } } else { L.o.set(0, 0, 0); L.v.set(0, 0, 0); } if (L.a > 1e-3) { const b = L.av + w * L.a, a = L.a; L.a = (a + b * h) * e; L.av = (L.av - w * b * h) * e; } else L.a = 0;
   }
   L.x = x; L.y = y; L.z = z; L.r.copy(c.quaternion); L.yaw = C.yaw; L.pitch = C.pitch; L.f0 = V.frame; if (L.a) c.quaternion.multiply(q0.copy(ONE).slerp(L.q, clamp(L.a, 0, 1))); L.was.copy(c.quaternion);
-  if (L.o.x || L.o.y || L.o.z) { c.position.add(L.o); const g = V.underground ? -1e9 : V.height(c.position.x, c.position.z / ZS) + .3; if (c.position.y < g) c.position.y = g; } c.updateMatrixWorld();
+  if (L.o.x || L.o.y || L.o.z) { c.position.add(L.o); const g = V.underground ? -1e9 : V.height(c.position.x, c.position.z / ZS) + .3; if (c.position.y < g) c.position.y = g; } c.updateMatrixWorld(); if (!C.up && !V.underground) overGround(c);
 }
 /** The lens at yaw, pitch p, so far back, round the point T: over the ground, never under it. */
 function stand(yaw, p, len, dt, o) {
