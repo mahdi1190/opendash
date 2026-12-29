@@ -1845,6 +1845,7 @@ function _gwFrame(ts, rendererTick) {
         if (!moved || _gw.blockT > 0.25) {
           // the way is shut (something grew, or a corner caught the feet): plan another way to the same place, and stop only if there is none
           _gw.spd = 0; _gw.blockT = 0;
+          if (typeof gardenPathHop === 'function' && gardenPathHop(ux, uy)) break;   // (the edge of a quay or a terrace: up on to it, and on)
           if (!_gwRepath()) { _gw.path = []; _gw.then = null; }
         }
         break;
