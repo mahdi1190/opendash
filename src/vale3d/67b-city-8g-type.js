@@ -1,0 +1,15 @@
+{
+/* Mind Your Ps (src/app/94-garden-zz-rgames-type.js), as it stands at the printer's: a little iron press on a table, its wheel going round, a tray of letters, and today's paper on a string. */
+const C = V.rooms3;
+C.station('mind-your-ps', { size: [.9, .52, 1.34], build(G) {
+  G.still((k, o) => {
+    k.mt = 'wood'; for (const x of [-.38, .38]) for (const z of [-.18, .18]) k.box(.05, .58, .05, o.wood[0], { x, y: 0, z }); k.box(.88, .05, .5, o.wood[1] || o.wood[0], { y: .58, r: .012 }); k.box(.8, .03, .42, o.wood[0], { y: .2 });
+    k.mt = 'metal'; const I = '#3e3e44'; for (const x of [-.32, .06]) k.box(.05, .5, .1, I, { x, y: .63, z: -.08, r: .012 }); k.box(.46, .07, .13, I, { x: -.13, y: 1.11, z: -.08, r: .02 }); k.box(.4, .05, .3, I, { x: -.13, y: .63, z: .0, r: .012 }); k.mt = 'brass'; k.cyl(.022, .022, .2, C.BRASS, { x: -.13, y: .93, z: -.08 }); k.ball(.035, C.BRASS, { x: -.13, y: 1.2, z: -.08 }); k.mt = 'wood'; for (let i = 0; i < 5; i++) { k.box(.05, .03, .07, '#d0a468', { x: -.25 + i * .06, y: .68, z: .05, r: .004 }); k.mt = 'paint'; k.box(.022, .004, .034, '#17121a', { x: -.25 + i * .06, y: .711, z: .05 }); k.mt = 'wood'; }
+    k.box(.27, .03, .3, o.wood[0], { x: .27, y: .63, z: .06, r: .008 }); for (let i = 0; i < 9; i++) { k.box(.055, .03, .068, i % 2 ? '#d0a468' : '#b98a50', { x: .185 + (i % 3) * .08, y: .655, z: -.02 + Math.floor(i / 3) * .085, ry: (i * 7 % 5 - 2) * .14, r: .004 }); } k.mt = 'paint'; for (let i = 0; i < 9; i++) k.box(.02, .003, .034, '#17121a', { x: .185 + (i % 3) * .08, y: .686, z: -.02 + Math.floor(i / 3) * .085, ry: (i * 7 % 5 - 2) * .14 });
+    k.mt = 'wood'; k.box(.025, .72, .025, o.wood[0], { x: .4, y: .6, z: -.2 }); k.box(.025, .72, .025, o.wood[0], { x: .13, y: .6, z: -.2 }); k.box(.32, .02, .02, o.wood[0], { x: .265, y: 1.3, z: -.2 });
+  });
+  const plate = G.part((k) => { k.mt = 'metal'; k.box(.33, .05, .24, '#5a5a60', { r: .01 }); }, { x: -.13, y: .84, z: .0 }), wh = G.part((k) => { k.mt = 'paint'; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; k.box(.075, .022, .022, '#a8382c', { x: Math.cos(a) * .125, y: Math.sin(a) * .125 - .011, rz: a + Math.PI / 2 }); } for (let i = 0; i < 3; i++) k.box(.24, .014, .012, '#8a2c22', { y: -.007, rz: i * Math.PI / 3 }); k.mt = 'brass'; k.ball(.025, C.BRASS, {}); k.mt = 'wood'; k.ball(.018, '#d8a868', { x: .125, z: .03 }); }, { x: -.4, y: .98, z: -.08, ry: Math.PI / 2 });
+  const sh = G.part((k) => { k.mt = 'paper'; k.box(.2, .26, .006, '#f2e8cc', { y: -.27 }); k.mt = 'paint'; k.box(.16, .026, .008, '#1c1614', { y: -.055 }); k.box(.17, .004, .008, '#1c1614', { y: -.075 }); k.box(.08, .07, .008, '#8a8070', { x: -.04, y: -.17 }); for (let i = 0; i < 7; i++) k.box(i > 3 ? .16 : .07, .006, .008, '#6a6050', { x: i > 3 ? 0 : .045, y: -.11 - i * .019 }); }, { x: .265, y: 1.3, z: -.185 });
+  let a = 0; return { frame(near, s, dt, t) { a += dt * (near ? 3.4 : 1.1); wh.rotation.x = a; const u = Math.max(0, Math.sin(a)); plate.position.y = .84 - u * u * .115; sh.rotation.x = Math.sin(t * 1.3) * .05; } };
+} });
+}
