@@ -325,6 +325,7 @@ function _gtTick(now) {
   const me = _gt.me; if ((me && me.id + me.seat) !== (at && at.id + at.seat)) {
     if (me && _gt.T.has(me.id) && !(at && at.id === me.id)) gtDo(['up', me.id]); _gt.me = at; if (at) { _gt.meAt = now; _gt.minimised = false; gtDo(['sit', at.id, at.seat]); if (_gt.wantGame) { gtDo(['game', at.id, _gt.wantGame]); _gt.wantGame = ''; } } _gtChanged(null);
   } else if (at) { const T = _gt.T.get(at.id), q = T && T.seats[at.seat]; if (T && q && (q.n || q.w !== gtMySlot())) { gartActStop(true); gardenToast('Somebody has that stool.'); } else if (guest && (!T || !q) && now - _gt.meAt > 2500) { _gt.meAt = now; gtDo(['sit', at.id, at.seat]); } }   // (a guest's word was lost on the way: said again)
+  if (guest && !at && now - (_gt.upAt || 0) > 2500) for (const T of _gt.T.values()) { const i = T.seats.findIndex(q => q && q.w === gtMySlot()); if (i >= 0 && !T.away[i]) { _gt.upAt = now; gtDo(['up', T.id]); break; } }   // (you stood up and the host has you sat there still: said again)
   if (guest) { for (const T of [..._gt.T.values()]) if (T.heardAt && now - T.heardAt > 40000) { _gt.T.delete(T.id); _gtMoved(); _gtChanged(T); } _gtVoid(); return; }   // (a host says every table again each ten seconds: silence means it is gone)
   _gtVoid();
   for (const T of [..._gt.T.values()]) {
