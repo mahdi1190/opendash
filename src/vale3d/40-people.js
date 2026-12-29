@@ -163,7 +163,7 @@ class Actor {
       N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
     }
     if (this.o.cut) this._cut(kits, at, P, N);
-    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.userData.sewn = 1; B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.userData.sewn = 1; B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); if (this.o.cut) { yield; V.farBody(this, g); }
     const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); { const f = m.skeleton.off = new Float64Array(names.length * 3); names.forEach((n, i) => { for (let a = 0; a < 3; a++) f[i * 3 + a] = -at[n][a]; }); m.skeleton.update = skinned; }
   }
   /* (CUT TO MEASURE: _cut(kits, at, P), the whole pattern laid on this one's own body: 40a-toonbody.js) */
@@ -325,7 +325,7 @@ class Actor {
     const w = this.who; if (!w || !w.root.parent) { this.at = null; } else { const o = w.root.position, p = this.root.position, dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1; let an = Math.atan2(dx, dz) - (this.yaw || 0); an = Math.atan2(Math.sin(an), Math.cos(an)); this.at = { a: an, y: clamp((o.y + 1.1 * w.root.scale.y - p.y - 1.1 * this.root.scale.y) / d, -.5, .5) }; }
     const on = this.at && !this.s.look && LOOKS.has(this.s.pose) ? 1 : 0; this.atK = lerp(this.atK || 0, on, 1 - Math.exp(-dt * 2.5)); if (this.atK > .01 && this.at) { this.aa = lerp(this.aa || 0, clamp(this.at.a, -.8, .8), 1 - Math.exp(-dt * 5)); const k = this.atK * (this.s.pose === 'idle' ? .55 + .35 * Math.sin((this.t || 0) * .37 + this.seed * 3) : .75); A.hy += (this.aa - A.hy) * clamp(k, 0, 1); A.hx -= this.at.y * .5 * this.atK; }
   }
-  remove() { if (this.building) { const i = SOON.indexOf(this); if (i >= 0) { SOON.splice(i, 1); this.root.add(this.J.hip); } } FACES.delete(this); this.root.removeFromParent(); /* (wherever it hangs: a body made ahead for a room goes while the garden is what is drawn) */ this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
+  remove() { if (this.building) { const i = SOON.indexOf(this); if (i >= 0) { SOON.splice(i, 1); this.root.add(this.J.hip); } } FACES.delete(this); for (const g of this.bodies || []) g.dispose(); this.root.removeFromParent(); /* (wherever it hangs: a body made ahead for a room goes while the garden is what is drawn) */ this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
 }
 const _hq = new THREE.Quaternion();
 V.Actor = Actor;

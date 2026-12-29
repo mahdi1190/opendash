@@ -49,3 +49,17 @@ const _W = {}, room = (a, C) => {
   }
 };
 }
+/** What another file draws on a person's head by itself (a bun, a helmet, icing on the hair) was measured on a narrower one: whatever fn adds there is widened to this. */
+V.refitHead = (a, fn) => { const n0 = {}; for (const n in a.kits) n0[n] = a.kits[n].P.length; fn(); const k = a.kits.head; if (!k) return; for (let i = n0.head || 0; i < k.P.length; i += 3) { k.P[i] *= 1.4; k.P[i + 1] = .132 + (k.P[i + 1] - .13) * 1.07; k.P[i + 2] *= 1.1; } };
+/* Further off (some fifteen metres) a person is drawn with half the corners or fewer: the same body and the same skinning, only that corners close together, facing one way and of one colour, are drawn as one. (What is painted on the face stays: the eyes are what you know somebody by.) */
+const FAR_ON = 250, FAR_OFF = 215, _mid = new Float64Array(3);
+V.farBody = (a, g) => {
+  const at = g.attributes, P = at.position.array, N = at.normal.array, C = at.color.array, A = at.aPat.array, SI = at.skinIndex.array, I = g.index.array, n = P.length / 3, M = new Map(), id = new Int32Array(n), sum = [], pick = [];
+  for (let i = 0; i < n; i++) { if (A[i * 4 + 3] === 10) { id[i] = pick.length; pick.push(i); sum.push(0, 0, 0, 1); continue; } const k = i * 3, q = .034, nx = N[k], ny = N[k + 1], nz = N[k + 2], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), f = ax > ay && ax > az ? (nx > 0 ? 0 : 1) : ay > az ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5, c = Math.round(Math.sqrt(C[k]) * 5) * 36 + Math.round(Math.sqrt(C[k + 1]) * 5) * 6 + Math.round(Math.sqrt(C[k + 2]) * 5);
+    const key = ((((Math.floor(P[k] / q) + 128) * 256 + Math.floor(P[k + 1] / q) + 64) * 256 + Math.floor(P[k + 2] / q) + 128) * 6 + f) * 256 * 64 + (c & 255) * 64 + (SI[i * 4] & 63); let m = M.get(key); if (m === undefined) { M.set(key, m = pick.length); pick.push(-1); sum.push(0, 0, 0, 0); } id[i] = m; m *= 4; sum[m] += P[k]; sum[m + 1] += P[k + 1]; sum[m + 2] += P[k + 2]; sum[m + 3]++; }
+  const best = new Float32Array(pick.length).fill(1e9); for (let i = 0; i < n; i++) { if (A[i * 4 + 3] === 10) continue; const m = id[i], k = i * 3, w = sum[m * 4 + 3]; for (let e = 0; e < 3; e++) _mid[e] = P[k + e] - sum[m * 4 + e] / w; const d = _mid[0] * _mid[0] + _mid[1] * _mid[1] + _mid[2] * _mid[2]; if (d < best[m]) { best[m] = d; pick[m] = i; } }
+  const out = []; for (let i = 0; i < I.length; i += 3) { const x = id[I[i]], y = id[I[i + 1]], z = id[I[i + 2]]; if (x !== y && y !== z && x !== z) out.push(pick[x], pick[y], pick[z]); }
+  const f = new THREE.BufferGeometry(); for (const k in at) f.setAttribute(k, at[k]); f.setIndex(new THREE.BufferAttribute(new I.constructor(out), 1)); f.userData.sewn = 1; f.boundingSphere = g.boundingSphere; f.boundingBox = g.boundingBox; a.bodies = [g, f];
+};
+/** Which of the two bodies: asked by the face, which knows how far off it is seen from. */
+V.whichBody = (a) => { const b = a.bodies, c = S.camera && S.camera.position; if (!b || !c) return; const p = a.root.position, d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2, w = b[a.mesh.geometry === b[1] ? (d < FAR_OFF ? 0 : 1) : d > FAR_ON ? 1 : 0]; if (a.mesh.geometry !== w) a.mesh.geometry = w; };
