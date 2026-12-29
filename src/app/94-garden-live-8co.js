@@ -134,14 +134,16 @@ function _owSum(rows) { let h = 0, n = 0; for (const q of rows) { if (q.t || q.t
 /** And one for what ends by itself, with the sky: only what still has a while to go, for at its very end one page has let go of it and the other not yet. */
 function _owSumT(rows) { let h = 0, n = 0; const now = _owNowMs(); for (const q of rows) { const left = q.t ? q.t * 1000 : q.till ? q.till - now : 0; if (/^(?:at|sm|bo)\./.test(q.k) || !(left > 12000 || !left && q.k.startsWith('sky.'))) continue; h = (h + (gardenHash(q.k + '|' + q.n + '|' + (q.v || '')) >>> 0)) % 1e9; n++; } return (h + n) % 1e9; }
 const _owSumRow = (L) => ({ o: 'row', k: 'sm.0', n: _owSum(L), w: 0 }), _owSumTRow = (L) => ({ o: 'row', k: 'sm.1', n: _owSumT(L), w: 0 });
+/** (a friend's page) One sum was wrong: ask for the next in three seconds, not in twenty. */
+function _owSoon(now) { if (now >= (_ow.badAt || 0)) _ow.ckAt = Math.min(_ow.ckAt, now - 17000); }
 function _owSumTIn(n) {
   if (_ow.re || !_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = [], now = performance.now(); for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
-  if (_owSumT(L) === n) { _ow.badT = 0; return; } if ((_ow.badT = (_ow.badT || 0) + 1) < 2 || now < (_ow.badTAt || 0)) return; _ow.badT = 0; _ow.badTAt = now + 60000; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();
+  if (_owSumT(L) === n) { _ow.badT = 0; return; } if ((_ow.badT = (_ow.badT || 0) + 1) < 2 || now < (_ow.badTAt || 0)) { _owSoon(now); return; } _ow.badT = 0; _ow.badTAt = now + 60000; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();
 }
 function _owSumIn(n) {
   if (_ow.re) { _ow.reSum = n; return; }
   if (!_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = []; for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
-  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) return; _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();   // (twice running; and rarer and rarer if it does not help)
+  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) { _owSoon(now); return; } _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();   // (twice running; and rarer and rarer if it does not help)
 }
 /** Everything as it is, for somebody who has just come in. */
 function _owAllFor() {
@@ -153,7 +155,7 @@ function _owTellAll(f) { const L = _owAllFor(); _owBody([{ o: 'fresh' }].concat(
 function _owHostIn(ev) {
   for (const raw of ev.ops || []) {
     const q = coOpClean(raw, true); if (!q) continue;
-    if (q.o === 'ck') { const now = performance.now(), S = _ow.sumTo || (_ow.sumTo = new Map()), sum = !(now - S.get(ev.f) < 15000); if (sum) S.set(ev.f, now); _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }].concat(sum ? ((L) => [_owSumRow(L), _owSumTRow(L)])(_owAllFor()) : []) }); continue; }
+    if (q.o === 'ck') { const now = performance.now(), S = _ow.sumTo || (_ow.sumTo = new Map()), sum = !(now - S.get(ev.f) < 2500); if (sum) S.set(ev.f, now); _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }].concat(sum ? ((L) => [_owSumRow(L), _owSumTRow(L)])(_owAllFor()) : []) }); continue; }
     if (q.o === 'hi') { _owSkySay(true); _owTellAll(ev.f); continue; }
     const S = _ow.sys.get(_owSys(q.k)), had = _ow.own.get(q.k); let ok = !!S && !S.mine; if (ok && q.o === 'set' && S.ok) try { ok = S.ok(q.k.slice(q.k.indexOf('.') + 1), q, ev.w) !== false; } catch (e) { ok = false; }
     if (!ok) { _glhSend(ev.f, 'co', { ops: [_owLive(had) ? _owRow(q.k, had) : { o: 'del', k: q.k }] }); continue; }
@@ -209,6 +211,7 @@ function _owHere(now) {
 /** (the garden's page) What changed is said twice more once it has settled, as it stands then: a row that got lost was found by the sum only, half a minute later. */
 function _owRepeat(now) {
   const R = _ow.rep; if (!R || !R.size) return; const L = []; for (const [k, q] of R) if (now - q.at > (q.n ? 2300 : 1100)) { const r = _ow.own.get(k); L.push(_owLive(r) ? _owRow(k, r) : { o: 'del', k }); if (q.n) R.delete(k); else { q.n = 1; q.at = now; } }
+  if (L.length && !R.size && now - (_ow.sumAt || -1e9) > 2500) { _ow.sumAt = now; const A = _owAllFor(); L.push(_owSumRow(A), _owSumTRow(A)); }   // (all is said and quiet: with the sum, so that a row lost all three times is missed now and not at the next look round)
   if (L.length) _owBody(L, (b) => _glhSend('all', 'co', b));
 }
 function _owTick() {
