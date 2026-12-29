@@ -59,7 +59,7 @@ function gartMoveSteer(ux, uy, dt) {
   _gmv.keyAt = performance.now();
   if (!_gmvMotion()) { _gmv.steer = null; _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }
   const want = Math.atan2(uy, ux);
-  if (!_gmv.steer || _gmv.steerT < performance.now() - 250) { _gmv.steer = want; _gmv.steerT = performance.now(); _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }
+  if (_gmv.steer == null || _gmv.steerT < performance.now() - 250) { _gmv.steer = want; _gmv.steerT = performance.now(); _gmv.keyH = _gmvKeyHeading(ux, uy); return [ux, uy]; }   // (0 is a heading too: due east. Taken for none, every turn from there was a snap at full speed)
   _gmv.steerT = performance.now();
   // (n-move) two keys are never let go in the same instant: a diagonal that drops to one key for a moment before you stop keeps its way
   // (and its facing) for that moment, so you stop facing the diagonal you walked, not turned a sixteenth towards the key let go last
