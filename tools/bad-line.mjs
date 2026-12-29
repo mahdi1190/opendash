@@ -5,7 +5,7 @@
 //   node tools/bad-line.mjs say <what> [name=value ...]       to the one that runs (--control <port> when it is not 5798)
 //
 // Two roads lead from page to page, and it stands in both:
-//   the relay     --relay LISTEN:REAL  it listens where the two gardens think the relay is, and passes everything to the real local relay.
+//   the relay     --relay LISTEN:REAL  (start tools/relay-local.mjs with --port REAL --public-host 127.0.0.1:LISTEN)  it listens where the two gardens think the relay is, and passes everything to the real local relay.
 //                 A lost piece there is not lost but late (that is what TCP does with it), and what comes behind it waits.
 //   the direct    --pages PORT,PORT    the debugging ports of the two browsers. Each address the pages give each other for their direct channel is
 //   channel       swapped for a door of this tool, so every packet passes here, the browser's own signs of life as well. A lost packet is lost.
