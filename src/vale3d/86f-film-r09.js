@@ -65,9 +65,9 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
 { at: 33, set: 'r9high', light: [[0, HIGH], [24, STORM, 6]], wind: [[0, 1], [25, 3, 4]],
   cam: [
     [0, { p: [1.0, 2.6, 2.3], l: [-.9, -4.4, -4.2], fov: 46, keyK: .8, to: { p: [.7, 2.7, 2.2] } }],
-    [4.4, { p: [-1.05, 1.0, .75], l: [.72, .6, -.5], fov: 34, keyK: .9, dof: .15, focus: [.6, .6, -.4] }],
+    [4.4, { p: [-.35, 1.15, -1.75], l: [.62, .62, -.1], fov: 38, keyK: .9, dof: .1, focus: [.6, .6, -.4] }],
     [8.0, { p: [-1.1, 1.05, 2.2], l: [.75, 1.05, -.45], fov: 34, keyK: 1.1, to: { p: [-.9, 1.1, 2.0] } }],
-    [12.1, { p: [1.9, 1.15, -1.9], l: [-.5, .92, .05], fov: 34, keyK: 1.25 }],
+    [12.1, { p: [.62, 1.12, 1.9], l: [-.6, .92, -.2], fov: 34, keyK: 1.25 }],
     [15.4, { on: 'r9thrale', size: 1.0, dir: -28, keyK: 1.1, to: { size: .8 } }],
     [20.4, { p: [1.5, 1.7, 1.9], l: [1.1, .1, -3.0], fov: 46, keyK: .9 }],
     [22.6, { p: [3, 1, 2], l: [-2, -62, -24], fov: 42, keyK: 0, to: { p: [2, -2, 0] }, ease: 'lin' }],
@@ -76,9 +76,9 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
   ],
   cast: {
     wren: [[0, 'at', -.72, -.25, PI], [0, 'look', [-1, -20, -12]], [0, 'pose', 'rail'], [4.4, 'face', .9], [4.4, 'pose', 'idle'], [5.5, 'look', 'goose'], [6.8, 'look', 'r9thrale'], [12, 'mood', 'calm'], [20.4, 'look', [1, -20, -12]], [26, 'look', [0, 5, -9]], [28.2, 'look', [2, 4, -9]], [29.0, 'pose', 'rail']],
-    pip: [[0, 'at', -.15, -.42, PI], [0, 'pose', 'oversill'], [0, 'look', [-1, -20, -12]], [0, 'mood', 'open'], [2.6, 'look', 'wren'], [3.2, 'pose', 'rail'], [4.4, 'face', 1.2], [4.4, 'at', -.2, .0, 1.2], [4.4, 'pose', 'idle'], [5.6, 'look', [.9, .5, -.4]], [6.9, 'mood', 'surprised'], [6.9, 'look', 'r9thrale'], [14.2, 'look', 'wren'], [16, 'look', 'r9thrale'], [28, 'look', [2, 4, -9]], [28.2, 'mood', 'fear']],
+    pip: [[0, 'at', -.15, -.42, PI], [0, 'pose', 'oversill'], [0, 'look', [-1, -20, -12]], [0, 'mood', 'open'], [2.6, 'look', 'wren'], [3.2, 'pose', 'rail'], [4.4, 'face', 1.2], [4.4, 'at', -.35, .1, 1.2], [4.4, 'pose', 'idle'], [5.6, 'look', [.9, .5, -.4]], [6.9, 'mood', 'surprised'], [6.9, 'look', 'r9thrale'], [14.2, 'look', 'wren'], [16, 'look', 'r9thrale'], [28, 'look', [2, 4, -9]], [28.2, 'mood', 'fear']],
     goose: [[0, 'at', .45, -.25, 2.6], [0, 'look', [1, .5, -.45]], [4.9, 'neck', 1, .3], [5.2, 'honk', .5], [8.0, 'at', -.05, .35, 1.6], [8, 'look', 'r9thrale'], [28.3, 'look', [2, 4, -9]], [29.4, 'neck', -.6, .4]],
-    r9thrale: [[0, 'at', 1.0, -.42, -1.1], [0, 'up', -1.25], [6.6, 'up', .04, 1.7], [0, 'look', null], [6.6, 'mood', 'calm'], [8.6, 'look', 'wren'], [8.8, 'mood', 'smile'], [15.0, 'hold', 'R', 'r9shears'], [15.0, 'pose', 'vnhope'], [15.4, 'mood', 'sly'], [18.6, 'look', [2, -10, -12]], [18.8, 'face', 2.5], [20.4, 'pose', 'oversill'], [20.4, 'look', [0, -30, -20]], [24.8, 'mood', 'smile'], [25.8, 'mood', 'stare'], [25.6, 'pose', 'rail'], [28.2, 'look', [2, 4, -9]]],
+    r9thrale: [[0, 'at', 1.0, -.42, -1.1], [0, 'up', -1.25], [6.6, 'up', .04, 1.7], [0, 'look', null], [6.6, 'mood', 'calm'], [8.6, 'look', 'wren'], [8.8, 'mood', 'smile'], [15.0, 'hold', 'R', 'r9shears'], [15.0, 'pose', 'vnhope'], [15.4, 'mood', 'sly'], [19.4, 'look', [2, -10, -12]], [20.3, 'face', 2.5], [20.4, 'pose', 'oversill'], [20.4, 'look', [0, -30, -20]], [24.8, 'mood', 'smile'], [25.8, 'mood', 'stare'], [25.6, 'pose', 'rail'], [28.2, 'look', [2, 4, -9]]],
   },
   say: [[.9, 'pip', 'You can see all the...', { d: 1.5 }], [2.6, 'wren', 'Do not lean.', { d: 1.2 }], [8.9, 'thrale', 'Good evening.', { d: 1.3 }], [10.4, 'thrale', 'We are going back down.', { d: 1.6 }], [12.5, 'wren', 'It does not do that.', { d: 1.5 }], [15.7, 'thrale', 'I have the only scissors in Low Tide.', { d: 2.2 }], [18.2, 'thrale', 'And four hundred and six lamps.', { d: 2 }], [20.7, 'thrale', 'Look at them. Every one of them mine.', { d: 2.2 }], [26.0, 'thrale', 'Four hundred and five.', { d: 1.7 }], [28.9, 'wren', 'Hold on to something.', { d: 1.5 }]],
   music: [[.2, 'lullaby', { mood: 'soft', tempo: 66, dur: 4 }], [6.4, 'thrale', { mood: 'sly', tempo: 104, dur: 17 }], [25, 'moon', { mood: 'uneasy', tempo: 64, swell: 1, dur: 6 }]],
@@ -144,7 +144,7 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
     [10.2, { on: 'r9thrale', size: .62, dir: -38, keyK: .24, off: [.1, 0] }],
     [14.2, { p: [.25, 1.05, 1.75], l: [.28, .8, -.35], fov: 36, keyK: .3, focus: 'pip', dof: .2 }],
     [16.0, { on: 'pip', size: .56, dir: 74, keyK: .32 }],
-    [18.4, { p: [.42, .92, .52], l: [.44, .74, -.3], fov: 30, keyK: .42, focus: [.45, .75, -.25], dof: .2, hand: .2 }],
+    [18.4, { p: [.42, .92, .62], l: [.40, .72, -.3], fov: 30, keyK: 1.0, focus: [.45, .75, -.25], dof: .2, hand: .2 }],
     [20.9, { on: 'wren', size: .56, dir: 62, keyK: .32 }],
     [23.8, { p: [.1, 1.0, .9], l: [.86, .82, -.42], fov: 32, keyK: .24, to: { p: [.2, 1.0, .75] }, ease: 'lin' }],
     [28.6, { on: 'r9thrale', size: .54, dir: -44, keyK: .2 }],
@@ -165,10 +165,10 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
   run(F, t) { const D = F.set; D.storm = 1; D.deck = 0; D.down = 82; D.lift = -30 - t * .3; D.near = .95; D.drift = 1; D.out = 1; D.b.heat = 0; D.b.lid = 1; R9.rock(F, .22); F.add.nl(F, t); const g = .0 + 1.0 * Math.exp(-Math.pow((t - 5.6) * 2.4, 2)) + .5 * Math.exp(-Math.pow((t - 8.9) * 3, 2)); F.stage.hemi.intensity += g * .5; F.stage.sun.intensity += g * .8; } },
 
 /* ---------- up through the top ---------- */
-{ at: 127.6, set: 'r9high', light: [[0, Object.assign({}, DARK, { hemiK: .6, keyK: .5 })], [2.4, ABOVE, 1.4]], wind: [[0, 2]],
+{ at: 127.6, set: 'r9high', light: [[0, Object.assign({}, DARK, { hemiK: .6, keyK: .5 })], [2.4, ABOVE, 1.4], [13.7, Object.assign({}, ABOVE, { hemiK: 1.7, hemiS: '#6a78a8', hemiG: '#544a58' }), .5], [21.8, ABOVE, .01]], wind: [[0, 2]],
   cam: [
     [0, { p: [-10, -2, 19], l: [0, 5, 0], fov: 40, to: { p: [-10.5, -1, 20], l: [0, 6.5, 0] } }],
-    [2.7, { p: [17, 5.5, 33], l: [-1, 7, -14], fov: 40, to: { p: [15, 6.5, 35], l: [-1, 9, -20] }, ease: 'out' }],
+    [2.7, { p: [9, 1.0, 19], l: [-1.5, 5.4, -10], fov: 48, to: { p: [10, 3.2, 24], l: [-1.5, 8.5, -20] }, ease: 'out' }],
     [6.0, { p: [0, 13, -6], l: [0, 14.6, -50], fov: 34, dof: 0, keyK: 0 }],
     [8.1, { p: [.6, 1.35, -3.2], l: [-.1, .95, -.2], fov: 38, keyK: 1.1 }],
     [9.6, { p: [1.5, 12, -10], l: [.2, 14.2, -50], fov: 32, keyK: 0, dof: 0 }],
@@ -185,21 +185,21 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
     goose: [[0, 'at', -.2, .5, PI], [0, 'up', .1], [5, 'at', 1.35, .1, 2.8], [5, 'up', .66], [5, 'look', [0, 15, -44]], [12, 'look', 'wren']],
     moon: [[0, 'size', 11], [0, 'sky', 0, 15, -50], [0, 'dim', 1.13], [0, 'cold', 1], [0, 'mood', 'sleepy'], [6.3, 'mood', 'surprised'], [7.6, 'mood', 'sad'], [16.0, 'mood', 'surprised'], [18.6, 'mood', 'shut'], [20.0, 'mood', 'calm'], [20.3, 'look', [-12, 8, -20]], [18.9, 'coat', .05], [19.0, 'coat', .33, 1.0]],
   },
-  say: [[6.5, 'moon', 'Is somebody there?', { d: 1.5 }], [8.5, 'wren', 'Your tailor.', { d: 1 }], [9.9, 'moon', 'I am so sorry. I have nearly stopped.', { d: 2 }], [12.2, 'wren', 'Arms out, please.', { d: 1.4 }], [20.2, 'moon', 'One arm is rather long.', { d: 1.6 }], [22.1, 'wren', 'You said you grow.', { d: 1.3 }]],
+  say: [[6.5, 'moon', 'Is somebody there?', { d: 1.5 }], [8.5, 'wren', 'Your tailor.', { d: 1 }], [9.9, 'moon', 'I am so sorry. I have nearly stopped.', { d: 2 }], [12.2, 'wren', 'Arms out, please.', { d: 1.4 }], [20.2, 'moon', 'What is it made of?', { d: 1.5 }], [22.1, 'wren', 'Everybody.', { d: 1.4 }]],
   music: [[.1, 'wren', { mood: 'grand', tempo: 88, swell: 1, dur: 5.6 }], [6.0, 'moon', { mood: 'cold', tempo: 58, dur: 7 }], [13.7, 'moon', { mood: 'grand', tempo: 76, swell: 1, dur: 7 }]],
   sfx: [[0, 'gust', { dur: 2.5 }], [.05, 'fire', { dur: 5 }], [2.8, 'shimmer'], [14.0, 'cloth'], [14.6, 'gust', { dur: 3.4 }], [15.8, 'cloth'], [18.8, 'cloth'], [19.2, 'thud', { vol: .4 }]], house: [[.2, 'clap', 2.6], [3, 'gasp', 2.4], [16, 'gasp', 2.4], [21.4, 'laugh', 1.6], [23, 'laugh', 1.2]],
   add(B) {
     const l = nightLamp(B, () => .55), C = R8.coat(B, { size: 17, n: 60, k: .95, at: (u, v) => [u, v, 0] }), S = R8.sleeve(B, { r: .95, r1: .7, flat: .45, n: 60, k: .8 }); let s = 0, T = 0; C.at = (u, v) => { const e = s, z = lerp(1.0, 18, sstep(0, .75, e)), cx = Math.sin(e * PI) * 2.4, cy = lerp(1.6, 15, e) + Math.sin(e * PI) * 3.5, cz = lerp(-1.4, -38.6, e), w = 1 - .75 * sstep(.8, 1, e), roll = (1 - e) * 1.0 + .2 * Math.sin(T * 2), wrap = 11.4, ux = u * z, vy = (v - .5) * z; const x = ux * Math.cos(roll) - vy * Math.sin(roll), y = ux * Math.sin(roll) + vy * Math.cos(roll), dep = sstep(.7, 1, e) * (wrap - Math.sqrt(Math.max(4, wrap * wrap - Math.min(118, x * x + y * y)))); return [cx + x, cy + y, cz - dep + w * z * .055 * (Math.sin(u * 7 + T * 6) + Math.sin(v * 9 - T * 7.3) + .6 * Math.sin(u * 13 - v * 5 + T * 9))]; };
     return { run(F, t) { T = F.t; s = key([[0, 0], [14.0, .3, 1.8, 'in'], [15.8, 1, 3.2]], t); const on = t > 14.0 && t < 19.05; C.m.visible = C.g.visible = on; if (on) { C.drape(); const z = lerp(1, 18, sstep(0, .75, s)) / 17; for (const b of C.btn) b.scale.setScalar(z); } if (t > 14.4) { const a = t < 19 ? C.at(.62, .6) : [-10, 11, -48], m = (i) => { const u = i / 5; return [lerp(a[0], -1.3, u) + Math.sin(u * 7 + T * 2) * 1.6 * Math.sin(u * PI), lerp(a[1], .7, u) - Math.sin(u * PI) * (t < 19 ? 1 : 6) + Math.sin(u * 9 - T * 2.6) * .9 * Math.sin(u * PI), lerp(a[2], 0, u)]; }; S.set([0, 1, 2, 3, 4, 5].map(m)); } else S.hide(); }, l };
   },
-  run(F, t) { const D = F.set, y = key([[0, -13], [.2, -2, 2.6, 'in'], [2.7, -7.5], [2.8, -9.5, 3]], t); D.storm = t < 2.7 ? 1 : 0; D.near = .9; D.lift = -30 + t * 14; D.drift = 1; D.deck = t < 2.7 ? 0 : key([[0, -1], [2.7, -1], [2.75, -10, 2.2, 'out']], t); D.down = 200; D.out = 1; D.b.heat = key([[0, .1], [.12, 1.7, .4, 'out'], [1.6, 1.15, 2]], t); D.b.lid = 1; D.b.pile = 1 - sstep(13.9, 14.7, t); void y; R9.rock(F, .2); F.add.l(F, t); R9.coat(F, { glow: .35, last: 0 }); } },
+  run(F, t) { const D = F.set, y = key([[0, -13], [.2, -2, 2.6, 'in'], [2.7, -7.5], [2.8, -9.5, 3]], t); D.storm = t < 2.7 ? 1 : 0; D.near = .9; D.lift = -30 + t * 14; D.drift = 1; D.deck = t < 2.7 ? 0 : key([[0, -1], [2.7, -1], [2.75, -10, 2.2, 'out']], t); D.down = 200; D.out = 1; D.b.heat = key([[0, .1], [.12, 1.7, .4, 'out'], [1.6, 1.15, 2]], t); D.b.lid = 1; D.b.pile = 1 - sstep(13.9, 14.7, t); void y; R9.rock(F, .2); F.add.l(F, t); R9.coat(F, { glow: .35, last: 0, ash: .5 }); } },
 
 /* ---------- one short ---------- */
 { at: 151.2, set: 'r9high', light: ABOVE, wind: [[0, 2]],
   cam: [
     [0, { p: [7.5, 5.4, 13], l: [-1.0, .2, -5], fov: 44, to: { p: [6.5, 5.0, 12] } }],
     [2.7, { on: 'pip', size: .66, dir: 20, keyK: 1.1, up: .02 }],
-    [4.3, { p: [.28, 60.42, .42], l: [0, 60.02, .0], fov: 30, keyK: 1.0, hand: .15, dof: .2, focus: [0, 60, 0] }],
+    [4.3, { p: [.28, 60.42, .42], l: [0, 60.02, .0], fov: 30, keyK: .5, hand: .15, dof: .2, focus: [0, 60, 0] }],
     [6.5, { on: 'wren', size: .5, dir: -20, keyK: 1.0, hand: .2 }],
     [8.4, { p: [-2.5, 1.5, .55], l: [-.35, 1.02, -.9], fov: 34, keyK: .9, focus: 'wren', dof: .15, to: { p: [-2.2, 1.45, .35] } }],
     [10.0, { p: [20.32, 60.6, .5], l: [20.0, 60.0, -.02], fov: 30, keyK: .9, hand: .1, to: { p: [20.26, 60.5, .42] } }],
@@ -216,13 +216,13 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
   sfx: [[0, 'wind', { dur: 12, vol: .35 }], [.8, 'cloth'], [5.0, 'tick', { vol: .5 }], [10.5, 'stitch', { n: 2 }], [11.4, 'stitch', { n: 2 }]], house: [[4.6, 'gasp', 1.6], [6.6, 'sob', 4], [10.2, 'lean', 2]],
   add(B) {
     const l = nightLamp(B, () => 1), S = R8.sleeve(B, { r: .9, r1: .24, flat: .3, n: 60, k: .8 }); scarf(B, () => 1, (t, F) => R2.hand(F, 'r9thrale', 'L'));
-    /* in her hand */ const palm = B.put(k => { const c = '#eec4a2'; k.lump(.19, c, { sy: .32, sz: 1.05, y: -.055, det: 3, lump: .03 }); for (let i = 0; i < 4; i++) k.tube([[-.13 + i * .082, -.05, -.13], [-.145 + i * .09, -.02, -.26], [-.14 + i * .086, .045, -.33 + Math.abs(i - 1.6) * .02]], [.044, .04, .034], c, { seg: 10 }); k.tube([[.15, -.05, .02], [.23, -.01, -.06], [.24, .05, -.14]], [.05, .042, .034], c, { seg: 10 }); k.cyl(.15, .17, .5, '#d8a62c', { y: -.07, z: .2, rx: PI / 2 - .12, seg: 18 }); k.cyl(.16, .16, .05, '#f3ead2', { y: -.06, z: .16, rx: PI / 2 - .12, seg: 18 }); }, { y: 60 }), b = B.put(q => R6.button(q, .085, { y: .008, ry: .4 }), { y: 60.005 }); void palm; B.lamp([.35, 60.5, .25], { r: 0, halo: 0, i: 2.2, far: 2.5, c: '#ffc98a' }); B.lamp([-.4, 60.4, -.4], { r: 0, halo: 0, i: 1.6, far: 2.5, c: '#9fb8ff' });
+    /* in her hand */ const palm = B.put(k => { const c = '#eec4a2'; k.lump(.19, c, { sy: .32, sz: 1.05, y: -.055, det: 3, lump: .03 }); for (let i = 0; i < 4; i++) k.tube([[-.13 + i * .082, -.05, -.13], [-.145 + i * .09, -.02, -.26], [-.14 + i * .086, .045, -.33 + Math.abs(i - 1.6) * .02]], [.044, .04, .034], c, { seg: 10 }); k.tube([[.15, -.05, .02], [.23, -.01, -.06], [.24, .05, -.14]], [.05, .042, .034], c, { seg: 10 }); k.cyl(.15, .17, .5, '#d8a62c', { y: -.07, z: .2, rx: PI / 2 - .12, seg: 18 }); k.cyl(.16, .16, .05, '#f3ead2', { y: -.06, z: .16, rx: PI / 2 - .12, seg: 18 }); }, { y: 60 }), b = B.put(q => R6.button(q, .085, { y: .008, ry: .4 }), { y: 60.005 }); void palm; B.lamp([.35, 60.5, .25], { r: 0, halo: 0, i: .9, far: 2.5, c: '#ffc98a' }); B.lamp([-.4, 60.4, -.4], { r: 0, halo: 0, i: .9, far: 2.5, c: '#9fb8ff' });
     /* and on the coat */ const T = R8.quilt(), g = new THREE.PlaneGeometry(3, 2.4, 60, 40); g.rotateX(-PI / 2); { const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) { P.setY(i, .02 * Math.sin(P.getX(i) * 5 + P.getZ(i) * 3) + .014 * Math.sin(P.getZ(i) * 9)); U.setXY(i, U.getX(i) * .52 + .18, U.getY(i) * .42 + .1); } g.computeVertexNormals(); } const c = B.mesh(g, new THREE.MeshLambertMaterial({ map: T, emissive: '#fff', emissiveMap: T.glow, emissiveIntensity: .8 }), { big: 1 }); c.userData.own = 0; c.userData.dropMat = 1; c.position.set(20, 59.985, 0);
     B.put(k => { for (let i = 0; i < 24; i++) k.box(.40, .03, .105, i % 2 ? '#9a2028' : '#a92a30', { x: .02 + .004 * Math.sin(i), y: .012 + .012 * Math.sin(i * .9), z: -1.2 + i * .1, r: .012 }); for (const s of [-1, 1]) for (let i = 0; i < 26; i++) k.box(.009, .007, .05, '#8ff0dc', { x: .02 + s * .17, y: .046 + .012 * Math.sin(i * .82), z: -1.2 + i * .092, r: .002, glow: .8 }); }, { x: 20, y: 59.985 }); const bt = B.put(q => R6.button(q, .11, { ry: .1 }), { x: 20.02, y: 60.05 }), nd = B.put(q => { q.tube([[0, 0, 0], [0, .34, 0]], .0055, '#e9edf4', { seg: 6 }); }, {}), hd = B.put(q => { const s = '#eec4a2'; q.lump(.09, s, { x: .13, y: .34, z: .1, sy: .7, sz: 1.2, det: 2, lump: .04 }); for (const [x, z] of [[-.004, .02], [.03, .05], [.06, .085]]) q.tube([[.1, .36, .07], [x + .03, .37, z], [x, .3, z - .01]], [.034, .03, .024], s, { seg: 8 }); q.tube([[.16, .33, .16], [.28, .38, .42]], [.075, .1], '#d8a62c', { seg: 12 }); }, {}); B.lamp([20.5, 60.55, .15], { r: 0, halo: 0, i: 3.4, far: 3, c: '#ffbd74' });
     R6.rope(B, () => [20.02, 60.08, 0], (t) => [nd.position.x, nd.position.y + .33, nd.position.z], { w: .005, c: '#8ff5e2', glow: 1.5, sag: -.02, wave: .012, k: (t) => (t > 10 ? 1 : 0) });
-    return { l, run(F, t) { const T_ = F.t, u = clamp((t - 10.3) / .75, 0, 9), p = u % 1, dn = p < .5 ? sstep(0, .4, p) : 1 - sstep(.55, 1, p); nd.position.set(20.02 + (Math.floor(u) % 2 ? .03 : -.03), 60.07 + .30 * (1 - dn), .02 * (Math.floor(u) % 2 ? 1 : -1)); hd.position.copy(nd.position); nd.rotation.z = hd.rotation.z = -.12; bt.position.y = 60.045 + .06 * (1 - sstep(10.0, 10.4, t)); b.rotation.y = .3 * sstep(4.3, 6.5, t); S.set([[-9.6, -6, -10], [-9, -11, -5], [-5.5, -9.5, -1], [-2.8, -3.6, 1.2], [-1.75, .2, 1.0], [-1.3, .95, .95], [-1.05, .5, 1.02]].map((q, i) => [q[0] + Math.sin(T_ * 1.3 + i) * .2 * (i < 3 ? 1 : 0), q[1] + Math.sin(T_ + i * 2) * .3 * (i < 3 ? 1 : 0), q[2]])); } };
+    return { l, run(F, t) { const T_ = F.t, u = clamp((t - 10.3) / .75, 0, 9), p = u % 1, dn = p < .5 ? sstep(0, .4, p) : 1 - sstep(.55, 1, p); nd.position.set(20.02 + (Math.floor(u) % 2 ? .03 : -.03), 60.07 + .30 * (1 - dn), .02 * (Math.floor(u) % 2 ? 1 : -1)); hd.position.copy(nd.position); nd.rotation.z = hd.rotation.z = -.12; bt.position.y = 60.045 + .06 * (1 - sstep(10.0, 10.4, t)); b.rotation.y = .3 * sstep(4.3, 6.5, t); S.set([[-9.4, -3.4, -9], [-8, -6, -4], [-5, -5, -1], [-2.6, -1.4, .9], [-1.75, .4, .7], [-1.3, .95, .6], [-1.05, .5, .65]].map((q, i) => [q[0] + Math.sin(T_ * 1.3 + i) * .2 * (i < 3 ? 1 : 0), q[1] + Math.sin(T_ + i * 2) * .3 * (i < 3 ? 1 : 0), q[2]])); } };
   },
-  run(F, t) { const D = F.set; D.storm = 0; D.deck = -13; D.down = 200; D.lift = 0; D.b.heat = 1; D.b.lid = 1; D.b.pile = 0; R9.rock(F, t > 4.3 && t < 6.5 || t > 10 ? 0 : .2); F.add.l(F, t); R9.coat(F, { glow: .3, last: 0 }); } },
+  run(F, t) { const D = F.set; D.storm = 0; D.deck = -13; D.down = 200; D.lift = 0; D.b.heat = 1; D.b.lid = 1; D.b.pile = 0; R9.rock(F, t > 4.3 && t < 6.5 || t > 10 ? 0 : .2); F.add.l(F, t); R9.coat(F, { glow: .3, last: 0, ash: .5 }); } },
 
 /* ---------- light ---------- */
 { at: 163.2, set: 'r9high', light: [[0, ABOVE], [1.4, LIT, 4.2]], wind: [[0, 1]],
@@ -231,7 +231,7 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
     [2.0, { p: [2, 7, 17], l: [0, -2.2, -9], fov: 42, keyK: .5, dof: 0, to: { p: [2.4, 8, 19] }, ease: 'lin' }],
     [5.8, { p: [.4, 1.35, -3.0], l: [.05, 1.0, -.2], fov: 38, keyK: 1.2, keyC: '#fff0d0' }],
     [8.2, { p: [0, 2, 10], l: [0, -4.2, -9.7], fov: 50, keyK: 0, dof: 0 }],
-    [10.7, { on: 'r9thrale', size: .56, dir: 168, keyK: 1.3, keyC: '#fff0d0' }],
+    [10.7, { on: 'r9thrale', size: .74, dir: 160, up: .1, keyK: 1.3, keyC: '#fff0d0' }],
     [13.0, { p: [16, 9, 36], l: [0, 1, -8], fov: 42, dof: 0, to: { p: [26, 17, 58], l: [0, -2, -10] }, ease: 'in', keyK: 0 }],
   ],
   cast: {
@@ -243,8 +243,8 @@ FILM.reel(9, { title: 'The Fitting', scenes: [
   say: [[.4, 'wren', 'There.', { d: 1.1 }], [2.9, 'moon', 'Oh.', { d: 1.2 }], [8.6, 'moon', 'It fits.', { d: 1.6 }]],
   cards: [[13.8, 2.9, { style: 'soft', big: 'End of reel nine.', size: 58, at: .88 }]], fade: [[15.4, 'out', 1.35]],
   music: [[1.4, 'moon', { mood: 'grand', tempo: 66, swell: 1, dur: 15 }]], sfx: [[1.4, 'shimmer'], [2.4, 'harp'], [4, 'shimmer'], [5.4, 'shimmer'], [11.7, 'lampoff', { soft: 1 }], [13, 'sea', { dur: 4, vol: .5 }]], house: [[2.8, 'gasp', 3], [6, 'sob', 5], [12, 'clap', 5]],
-  add(B) { const l = nightLamp(B, (t) => (1 - .5 * sstep(4, 8, t)) * (1 - sstep(11.7, 11.8, t))), S = R8.sleeve(B, { r: .9, r1: .24, flat: .3, n: 60, k: .9 }); scarf(B, () => 1, (t, F) => R2.hand(F, 'r9thrale', 'L')); B.air({ at: [0, 1, -3], box: [18, 12, 14], vel: [.1, .25, .1], n: 260, size: .02, col: '#fff0c8', add: 1, k: (t) => sstep(2, 5, t) * .9 }); B.burst({ t0: 11.75, at: [.62, .95, -.75], vel: [0, .4, 0], spread: [.05, .1, .05], g: .1, drag: .6, n: 14, life: 1.6, size: .04, stag: .3, col: '#cfd6e6', k: .35 }); return { l, run(F) { const T_ = F.t; S.set([[-9.6, -6, -10], [-9, -11, -5], [-5.5, -9.5, -1], [-2.8, -3.6, 1.2], [-1.75, .2, 1.0], [-1.3, .95, .95], [-1.05, .5, 1.02]].map((q, i) => [q[0] + Math.sin(T_ * 1.3 + i) * .2 * (i < 3 ? 1 : 0), q[1] + Math.sin(T_ + i * 2) * .3 * (i < 3 ? 1 : 0), q[2]])); } }; },
-  run(F, t) { const D = F.set; D.storm = 0; D.deck = -13; D.down = 200; D.b.heat = 1; D.b.lid = 1; D.b.pile = 0; R9.rock(F, .15); F.add.l(F, t); R9.coat(F, { glow: key([[0, .3], [1.2, 1, 2]], t), last: 1, pop: [0, Math.exp(-Math.pow((t - 1.5) * 1.6, 2)) + .25 * sstep(1.5, 3, t)] }); } },
+  add(B) { const l = nightLamp(B, (t) => (1 - .5 * sstep(4, 8, t)) * (1 - sstep(11.7, 11.8, t))), S = R8.sleeve(B, { r: .9, r1: .24, flat: .3, n: 60, k: .9 }); scarf(B, () => 1, (t, F) => R2.hand(F, 'r9thrale', 'L')); B.air({ at: [0, 1, -3], box: [18, 12, 14], vel: [.1, .25, .1], n: 260, size: .02, col: '#fff0c8', add: 1, k: (t) => sstep(2, 5, t) * .9 }); B.burst({ t0: 11.75, at: [.62, .95, -.75], vel: [0, .4, 0], spread: [.05, .1, .05], g: .1, drag: .6, n: 14, life: 1.6, size: .04, stag: .3, col: '#cfd6e6', k: .35 }); return { l, run(F) { const T_ = F.t; S.set([[-9.4, -3.4, -9], [-8, -6, -4], [-5, -5, -1], [-2.6, -1.4, .9], [-1.75, .4, .7], [-1.3, .95, .6], [-1.05, .5, .65]].map((q, i) => [q[0] + Math.sin(T_ * 1.3 + i) * .2 * (i < 3 ? 1 : 0), q[1] + Math.sin(T_ + i * 2) * .3 * (i < 3 ? 1 : 0), q[2]])); } }; },
+  run(F, t) { const D = F.set; D.storm = 0; D.deck = -13; D.down = 200; D.b.heat = 1; D.b.lid = 1; D.b.pile = 0; R9.rock(F, .15); F.add.l(F, t); R9.coat(F, { glow: key([[0, .3], [1.2, 1, 2]], t), last: 1, ash: lerp(.5, 1, sstep(1.4, 5, t)), pop: [0, Math.exp(-Math.pow((t - 1.5) * 1.6, 2)) + .25 * sstep(1.5, 3, t)] }); } },
 ] });
 void ALL; void last;
 FILM.props.r9shears = () => { const k = new V.Kit('r9shears'); for (const s of [-1, 1]) k.group({ y: -.05, z: .05, rx: 1.1, rz: s * .22 }, () => { k.slab([[-.014, 0], [.012, 0], [.002, .19]], .006, '#d3d9e4', { y: .0, bevel: .001, tex: 7 }); k.geo(new THREE.TorusGeometry(.03, .008, 6, 14), '#3a2a34', { x: s * -.012, y: -.045 }); }); return k; };
