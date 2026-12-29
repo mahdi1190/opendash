@@ -6,6 +6,7 @@
 // names (plain text: the page sets them with textContent only); never a key or a token.
 //
 //   GET  /api/garden-live                      -> {ok, on, v, open, groupLook, perms, posts, host, visit, budget, stats}
+//   GET  /api/garden-live/net                  -> how the messages fared (numbers only), for the play log
 //   POST /api/garden-live/here  {role: host|visit, on, f?, look?, name?, tab?, hidden?}   the page says where it is (and every 30 s while it stays; hidden: its tab is in the background, so a long silence does not mean it left); a host's answer says whether this tab is the host (`lead`)
 //   POST /api/garden-live/send  {k: go|em|do|me|fx|tr|pp, body}                  a visitor's page to the garden it is in
 //   POST /api/garden-live/host  {to?, k: go|em|res|d|fx|cr|tr|goal|pp|snap, body, tab?}   the host's page to who is there
@@ -84,6 +85,7 @@ export default function register(app) {
   // the fish's clock: a worker that only ticks, because a browser slows a hidden tab's own timers (94-garden-fish-6school.js). No data in it
   app.route({ path: '/garden-clock.js', method: 'GET', handler: (c) => c.send(200, 'setInterval(function () { postMessage(0); }, 250);\n', 'text/javascript; charset=utf-8', { 'Cache-Control': 'no-store' }) });
   route('/api/garden-live', 'GET', () => gl.view(), { quiet: true });
+  route('/api/garden-live/net', 'GET', () => gl.net(), { quiet: true });
   route('/api/garden-live/here', 'POST', async (c) => {
     const b = await body(c);
     return gl.here({ v: b.v, wv: b.wv, lh: str(b.lh, 24), role: str(b.role, 8), on: b.on === 'again' ? 'again' : b.on === 'release' ? 'release' : b.on === 'gone' ? 'gone' : b.on === true, f: str(b.f, 20), look: b.look, name: str(b.name, 60), tab: str(b.tab, 24), was: str(b.was, 24), hidden: b.hidden === true, sees: Array.isArray(b.sees) ? b.sees.slice(0, 16) : undefined });
