@@ -198,7 +198,8 @@ function _lpClear(P, x, y) {
 }
 /** Go: Space was pressed. False when Space has something else to do. */
 function gardenLeapKey(ev) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; if (_lp.r && _lp.r.free && !(ev && ev.repeat)) _lp.r.again = _lp.r.t; if (gardenGlideKey(ev)) return true;
+  if (!GARDEN_MAP6 || !_gw.on) return false; if (_lp.r && _lp.r.net) return true;   /* (being put back out of a hole, 94-garden-zz-9y-net.js: that first) */
+  if (_lp.r && _lp.r.free && !(ev && ev.repeat)) _lp.r.again = _lp.r.t; if (gardenGlideKey(ev)) return true;
   if (typeof gardenWorldCovered === 'function' && gardenWorldCovered() || typeof _gwFishBusy === 'function' && _gwFishBusy() || typeof gartActBusy === 'function' && gartActBusy()) return false;
   if (_ght.swim || _ght.lv || _ght.climb || _gw.boat || _m6.ride || _gw.px >= GARDEN_WORLD.roomX - 1 || typeof _wd !== 'undefined' && _wd.talk || typeof _dpt !== 'undefined' && _dpt && _dpt.hidden) return false;
   if (ev && ev.repeat) return true; if (_ride.on && !_ride.on.R.floor) { gardenRideKey(); return true; } if (_ride.on) gardenRideOff(); if (gardenFloorOn()) { gardenLeapGo({ kind: 'hop', x: _gw.px, y: _gw.py, d: 0, h: 0 }); return true; }   // (on something that carries you: up from its boards, and over its edge if you press that way)
