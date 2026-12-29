@@ -41,7 +41,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
     [33.8, { on: 'r4widow', size: .68, dir: -64, off: [.05, 0] }],
     [36.9, { p: [.9, 1.15, 1.1], l: [.2, 1.92, -1.2], fov: 34, to: { p: [.4, 1.2, 1.0] } }],
     [38.9, { on: 'wren', size: .6, dir: 100 }],
-    [40.9, { p: [-.28, .93, -.82], l: [.86, .93, -.85], fov: 32, dof: .4, focus: 'r4widow' }],
+    [40.9, { p: [-.28, .93, -.82], l: [.86, .99, -.85], fov: 34, dof: .4, focus: 'r4widow' }],
     [43.5, { p: [-.12, 1.35, -.6], l: [.2, .66, -.84], fov: 32, dof: .3 }],
     [45.6, { p: [0, 1.2, 2.45], l: [0, 1.0, -.9], fov: 34, dof: .06 }],
     [53.2, { p: [-.6, 1.32, .75], l: [.45, 1.02, -.75], fov: 36, focus: 'r4steward', dof: .1 }],
@@ -75,7 +75,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
 { at: 87, set: 'r4line', light: [[0, { like: 'dim', hemiK: 1.75, sunK: 1.2, fogN: 14, fogF: 80, keyK: .9 }]],
   cam: [
     [0, { p: [8.4, .75, 4.3], l: [2.6, 1.35, .6], fov: 40, to: { p: [9.4, .8, 4.0], l: [3.2, 1.4, .6] }, ease: 'lin' }],
-    [3.6, { p: [2.0, 1.6, 5.3], l: [1.75, 1.42, 1], fov: 34, dof: 0, keyK: 1.7 }],
+    [3.6, { p: [2.0, 1.6, 5.3], l: [1.75, 1.24, 1], fov: 34, dof: 0, keyK: 1.7 }],
   ],
   cast: { r4driver: [[0, 'at', .95, .52, .5], [0, 'up', .98], [0, 'look', [9, 2, 1]], [3.8, 'look', 'r4goose'], [5.6, 'mood', 'stare'], [6.2, 'look', 'lens']], r4goose: [[0, 'at', -4.2, 2.35, H], [0, 'pace', 2.6], [0, 'to', 6.2, 2.35, { by: 7.6 }], [0, 'neck', 1], [4.7, 'look', 'r4driver'], [4.9, 'honk', .5], [5.8, 'look', null]] },
   music: [[0, 'goose', { mood: 'busy', tempo: 118, dur: 7 }]], house: [[4.9, 'laugh', 2.2]], sfx: [[0, 'train', { dur: 7, gap: .6 }], [.6, 'steam'], [2.4, 'steam'], [1, 'patter'], [2.2, 'patter'], [3.4, 'patter'], [4.9, 'honk'], [5.9, 'whistle']],
@@ -92,12 +92,13 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
     [25.2, { p: [.62, 1.3, -.5], l: [1.16, .74, -1.02], fov: 33, focus: 'pip', dof: .3 }],
     [28.4, { p: [.6, .95, -.35], l: [-.7, .88, -.85], fov: 25, focus: 'wren', dof: .35, to: { p: [.45, .95, -.4] } }],
     [34.2, { p: [.12, 1.78, .3], l: [1.1, 1.66, -.85], fov: 32, focus: 'r4widow', dof: .25, keyK: .7, to: { p: [.2, 1.78, .2] } }],
+    [36.6, { p: [1.09, 2.36, -.24], l: [1.1, 1.95, -.4], fov: 38, dof: 0, keyK: 1.1, to: { p: [1.1, 2.33, -.25] }, ease: 'lin' }],
     [40.6, { p: [0, 1.22, 3.2], l: [0, 1.1, -1], fov: 38, dof: 0, to: { p: [0, 1.16, 1.5], l: [0, 1.16, -1.4] }, ease: 'in' }],
   ],
   cast: {
     wren: [[0, 'sit', -.8, -.78, .47, H], [0, 'pose', 'chairmend'], [0, 'hold', 'R', 'needle'], [0, 'look', [-.4, .62, -.7]], [11.8, 'pose', 'sit'], [12.9, 'look', 'pip'], [14.4, 'mood', 'calm'], [15.4, 'look', [.35, 1.05, -2.6]], [17, 'look', [1.6, 1.0, -3.4]], [20.4, 'look', [.6, .7, -4]], [22, 'mood', 'sad'], [28.6, 'look', 'pip'], [30.2, 'look', [.3, 1.05, -2.6]], [31.4, 'mood', 'calm'], [40, 'look', [.3, 1.1, -3]]],
     pip: [[0, 'at', 1.18, -.42, .0], [0, 'up', .62], [0, 'pose', 'lie'], [8, 'look', 'wren'], [14, 'look', 'wren'], [25.2, 'mood', 'sleepy'], [27.6, 'pose', 'abed'], [27.6, 'look', null], [30, 'mood', 'shut']],
-    r4widow: [[0, 'at', 1.18, -.36, 0], [0, 'up', 1.68], [0, 'pose', 'abed'], [0, 'beard', 'off'], [33.8, 'pose', 'lie'], [33.8, 'mood', 'own'], [34, 'hold', 'L', 'notebook'], [34, 'hold', 'R', 'pencil'], [33.8, 'look', [.6, 1.9, -.5]], [37.4, 'mood', 'sad'], [38.6, 'look', [-.4, 1.2, -.7]], [40.4, 'hold', 'L', null], [40.4, 'hold', 'R', null], [40.6, 'pose', 'abed'], [40.6, 'look', null]],
+    r4widow: [[0, 'at', 1.18, -.36, 0], [0, 'up', 1.68], [0, 'pose', 'abed'], [0, 'beard', 'off'], [33.8, 'pose', 'lie'], [33.8, 'mood', 'own'], [34, 'hold', 'L', 'notebook'], [34, 'hold', 'R', 'pencil'], [33.8, 'look', [.6, 1.9, -.5]], [36.55, 'off'], [40.55, 'on'], [37.4, 'mood', 'sad'], [38.6, 'look', [-.4, 1.2, -.7]], [40.4, 'hold', 'L', null], [40.4, 'hold', 'R', null], [40.6, 'pose', 'abed'], [40.6, 'look', null]],
   },
   say: [[9.0, 'pip', 'Whose is it? The blue one, under the...', { d: 2.6 }], [21.4, 'wren', 'Somebody tall.', { d: 1.8 }], [25.6, 'pip', 'Will he be wanting it, when he...', { d: 2.1 }], [30.5, 'wren', 'It is snowing, Pip.', { d: 2.2 }]],
   music: [[4, 'goose', { mood: 'soft', tempo: 60, dur: 4.5, vol: .5 }], [15.2, 'lullaby', { mood: 'tender', tempo: 58, swell: .4, dur: 18 }], [34.4, 'lullaby', { mood: 'cold', tempo: 54, dur: 11 }]],
@@ -106,9 +107,10 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
   add(B) {
     B.put(k => { for (const [x, h] of [[1.18, .56], [1.18, 1.62]]) { const R = []; for (let j = 0; j <= 10; j++) { const r = []; for (let i = 0; i <= 12; i++) { const u = i / 12 * 2 - 1, v = j / 10; r.push([x + u * .4, h + .2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) * 1.02, 3)), .6) * (.75 + .25 * Math.sin(v * 5)) * (v > .92 ? .6 : 1) + .012 * Math.sin(u * 14 + v * 9), -.8 + v * 1.62]); } R.push(r); } k.sheet(R, h > 1 ? '#7a3a44' : '#4a6a7c', { shade: .2 }); k.sheet(R.slice(0, 2).map((r, j) => r.map(p => [p[0], p[1] + .014, p[2] - .03 + j * .02])), '#efe6d2', { shade: 0 }); } });
     const hang = B.put(k => { k.group({ x: .36, y: 2.02, z: -1.25, s: 1.15 }, () => FILM.r4.beard(k)); k.group({ x: .08, y: 1.93, z: -1.31 }, () => { k.tube([[-.05, .09, 0], [-.07, -.1, .02], [-.02, -.24, .02]], .02, '#ecd68a', { seg: 6 }); k.tube([[.03, .09, 0], [.05, -.14, .02], [.02, -.3, .02]], .02, '#ecd68a', { seg: 6 }); });  });
-    /* the snow comes on by itself */ for (const [z, n, s] of [[-2.6, 160, .012], [-4.6, 420, .02], [-9, 500, .035]]) B.air({ at: [0, 1.2, z], box: [6 - z * 1.4, 4, 1.8], vel: [-1.5, -.42, .05], n, size: s, sway: .12, col: '#f4f8ff', k: (t) => sstep(19, 34, t) }); const book = B.put(k => { for (const e of [-1, 1]) k.box(.1, .008, .15, '#f4eee0', { x: e * .052, rz: e * -.14, r: .003, surf: 'plain' }); k.box(.21, .008, .16, '#2f3a5a', { y: -.012, r: .003, surf: 'leather' }); }, { x: .98, y: 1.93, z: -.42, rx: 1.0, rz: .2 }); return { hang, book };
+    /* the snow comes on by itself */ for (const [z, n, s] of [[-2.6, 160, .012], [-4.6, 420, .02], [-9, 500, .035]]) B.air({ at: [0, 1.2, z], box: [6 - z * 1.4, 4, 1.8], vel: [-1.5, -.42, .05], n, size: s, sway: .12, col: '#f4f8ff', k: (t) => sstep(19, 34, t) }); const book = B.put(k => { for (const e of [-1, 1]) k.box(.1, .008, .15, '#f4eee0', { x: e * .052, r: .003, surf: 'plain' }); k.box(.21, .008, .16, '#2f3a5a', { y: -.012, r: .003, surf: 'leather' }); }, { x: 1.05, y: 1.94, z: -.42, rx: .5, ry: -.06, s: 1.9 }); const line = (list, y, h) => { const c = document.createElement('canvas'); c.width = 512; c.height = 700; const g = c.getContext('2d'); g.fillStyle = '#2c2a34'; g.font = 'italic 50px Georgia, serif'; g.textBaseline = 'middle'; for (const [w, x, q] of list) if (w === '-') { g.fillRect(x, q, 182, 7); } else g.fillText(w, x, q); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; const m = B.mesh(new THREE.PlaneGeometry(.102, .14).rotateX(-H), new THREE.MeshBasicMaterial({ map: t, transparent: true, color: '#d8c8a8' })); m.userData.own = 1; book.add(m); return m; };
+    /* what the law has against her */ const notes = [[line([['The suspect', 60, 70], ['shared my table.', 60, 215], ['Has mended', 60, 320], ['my hem.', 60, 385], ['Is sad about', 60, 490], ['something.', 60, 555]]), -99], [line([['-', 142, 70]]), 37.9], [line([['lady', 176, 134]]), 38.7], [line([['Ten past eight.', 60, 70], ['Goose went by', 60, 215], ['the window.', 60, 280], ['Overtaking.', 60, 385]]), -99, -1]]; for (const [m, , s] of notes) { m.position.set((s || 1) * .054, .0095, 0); } return { hang, book, notes };
   },
-  run(F, t) { const D = F.set; F.add.book.visible = t > 33 && t < 40.4; D.dist = F.t * V0 * .9; D.frost = sstep(24, 40, t) * .9; D.lampOn = (i, q) => (i === 0 ? 1 - .75 * sstep(31, 34, q) : i === 2 ? sstep(33.2, 34, q) * (1 - sstep(40, 40.6, q)) : 1 - .15 * sstep(31, 34, q)); } },
+  run(F, t) { const D = F.set; F.add.book.visible = t > 36.5 && t < 40.6; for (const [m, a] of F.add.notes) m.visible = t > a; D.dist = F.t * V0 * .9; D.frost = sstep(24, 40, t) * .9; D.lampOn = (i, q) => (i === 0 ? 1 - .75 * sstep(31, 34, q) : i === 2 ? sstep(33.2, 34, q) * (1 - sstep(40, 40.6, q)) : 1 - .15 * sstep(31, 34, q)); } },
 
 /* ---------- something on the line ---------- */
 { at: 139, set: 'r4line', with: { snow: 1 }, light: [[0, { like: 'dim', hemiK: 1.5, sunK: .9, hemiG: '#5a6688', hemiS: '#5a6da0', fogC: '#34425f', low: '#3c4c6e', mid: '#1f2c4c', cloud: .9, fogN: 8, fogF: 60, keyK: .9 }]], wind: [[0, 1.4]],
@@ -153,7 +155,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
   cards: [[21.6, 3.4, { style: 'soft', big: 'End of reel four.', size: 58, at: .86 }]], fade: [[24, 'out', 1.8]],
   music: [[.4, 'goose', { mood: 'soft', tempo: 60, dur: 8.6 }], [13, 'wren', { mood: 'soft', tempo: 70, dur: 6 }], [19.6, 'lullaby', { mood: 'cold', tempo: 60, dur: 6.4 }]], house: [[2, 'laugh', 2], [7.6, 'laugh', 2], [10, 'laugh', 1.6], [18, 'laugh', 2], [22, 'clap', 4]],
   sfx: [[0, 'wind', { dur: 26, vol: .7 }], [1, 'steam', { dur: 2.6 }], [9.9, 'honk'], [10.4, 'snowstep', { n: 4 }], [13.8, 'snowstep', { n: 3 }], [20.2, 'snowstep', { n: 9 }]],
-  add(B) { B.air({ at: [9, 2.6, 3], box: [26, 6, 15], vel: [-.55, -.7, .2], n: 1500, size: .024, sway: .24, col: '#eef4ff', k: .9 }); const L = B.lamp([7.9, 1.0, 1.4], { r: 0, halo: 0, i: 5, far: 6 }); void L; },
+  add(B) { B.air({ at: [9, 2.6, 3], box: [26, 6, 15], vel: [-.55, -.7, .2], n: 1500, size: .024, sway: .24, col: '#eef4ff', k: .9 }); const L = B.lamp([7.9, 1.0, 1.4], { r: 0, halo: 0, i: 2.4, far: 6 }); void L; },
   run(F, t) { const D = F.set; D.x = 0; D.dist = 42; D.train.beam = 1.9; D.train.puff = .45; D.train.hiss = 1 - sstep(2, 5, t); } },
 ] });
 void DINE;
