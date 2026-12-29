@@ -21,7 +21,9 @@ function page() {
   for (const n of ['registerSidebarBlock', 'registerCommand', 'registerHomeWidget', 'registerSettingsGroup']) g[n] = no; g.window = g.self = g; return g;
 }
 export async function loadWorld() {
-  const g = page(); vm.createContext(g); g.globalThis = vm.runInContext('globalThis', g); vm.runInContext(read('vendor/three/three-0.188.0.min.js').replace(/^var THREE=/, 'globalThis.THREE='), g); vm.runInContext(gardenIslandScript(), g);
+  const g = page(); vm.createContext(g); g.globalThis = vm.runInContext('globalThis', g);
+  /* one moment for ever, so that two runs of one world agree: noon on a winter's day, the wheels and rides standing still for people to get on */
+  vm.runInContext('{const D=Date,T=D.UTC(2026,11,28,12,0,8);globalThis.Date=class extends D{constructor(...a){a.length?super(...a):super(T)}static now(){return T}}}', g); vm.runInContext(read('vendor/three/three-0.188.0.min.js').replace(/^var THREE=/, 'globalThis.THREE='), g); vm.runInContext(gardenIslandScript(), g);
   vm.runInContext(list('src/app', /^(0|94-).*\.js$/).map(f => read('src/app/' + f)).join('\n'), g, { filename: 'app' });
   /* (strict, as the server sends it: a function in a block stays in its block) */
   vm.runInContext(`globalThis.__V=(function(){'use strict';${list('src/vale3d', /\.js$/).map(f => read('src/vale3d/' + f)).join('\n')}\n;globalThis.__in=(s)=>eval(s);return V})()`, g, { filename: 'vale3d' });
