@@ -280,47 +280,6 @@ function gardenLostSvg(id, px) { const s = GT_LOST_ART[id]; return s ? `<svg vie
 /** A lost thing for the catch moment (94-garden-fish-5moment.js GART_MOMENTS.lost): its name and picture. */
 function gardenLostDef(id) { const L = GT_LOST.find(r => r.id === id); if (L) return { id, name: gardenShoreFolkName(L.v) + '’s ' + L.name }; const O = GT_ODD.find(r => 'odd-' + r.id === id); return O ? { id, name: 'A ' + O.name } : null; }
 const GT_LATLAS = 'gt-lost', GT_LOST_TWO = Object.freeze(['lost', 'odd']);
-function _gtlAtlas(scene) {
-  if (_gtl.atlas && scene.textures.exists(GT_LATLAS)) return true;
-  if (_gtl.busy) return false; _gtl.busy = true;
-  const ids = Object.keys(GT_LOST_ART), cols = 8, cell = 40, tex = scene.textures.exists(GT_LATLAS) ? scene.textures.get(GT_LATLAS) : scene.textures.createCanvas(GT_LATLAS, cols * cell, Math.ceil(ids.length / cols) * cell);
-  if (!tex) { _gtl.busy = false; return false; }
-  const cx = tex.context; let left = ids.length;
-  ids.forEach((id, i) => {
-    const x = (i % cols) * cell, y = Math.floor(i / cols) * cell; if (!tex.has(id)) tex.add(id, 0, x, y, cell, cell);
-    const img = new Image(), fin = () => { if (--left > 0) return; _gtl.busy = false; try { tex.refresh(); _gtl.atlas = true; } catch (e) { _gtl.atlas = false; } };   // (coop2: a garden that closed meanwhile threw here and left the sheet "busy" for good; the next garden draws it anew)
-    img.onload = () => { try { cx.drawImage(img, x + 2, y + 2, cell - 4, cell - 4); } catch (e) { /* skip */ } fin(); };
-    img.onerror = fin;
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(gardenLostSvg(id, 36).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
-  });
-  return false;
-}
-const GardenTideLostSprites = {
-  id: 'lost',
-  paint(scene, root) { this.scene = scene; this.root = root; this.t = 0; this.o = {}; },
-  clear() { for (const k of Object.keys(this.o || {})) for (const im of Object.values(this.o[k])) { try { im.destroy(); } catch (e) { /* gone */ } } this.o = {}; this.scene = null; },
-  tick(time, view) {
-    const scene = this.scene; if (!scene) return;
-    if (time - this.t > 700) {
-      this.t = time;
-      if (!_gtlAtlas(scene) || typeof _gtc === 'undefined' || !_gtc.atlas) return;
-      const L = gardenLostToday(), O = gardenOddToday(), W = GARDEN_WORLD;
-      const want = { lost: L && !_gtlState(L.iso) && !_gtlFriendBack(L.iso) ? { at: L.at, frame: L.row.id } : null, odd: O && !_gdG().wd[_gtlOddKey(O.iso)] ? { at: O.at, frame: 'odd-' + O.row.id } : null };
-      for (const k of ['lost', 'odd']) {
-        const w = want[k], x = w ? w.at.x * W.cellW : 0, y = w ? W.sky + w.at.y * W.cellH : 0, inView = w && x > view.x - 80 && x < view.x + view.w + 80 && y > view.y - 80 && y < view.y + view.h + 80;
-        let o = this.o[k];
-        if (!inView) { if (o) for (const im of Object.values(o)) im.setVisible(false); continue; }
-        if (!o) { o = this.o[k] = { thing: scene.add.image(0, 0, GT_LATLAS, w.frame).setDepth(-9345.16).setOrigin(.5, .7), tw: scene.add.image(0, 0, GT_ATLAS, 'twinkle').setDepth(-9345.15).setBlendMode(1) }; this.root.add(o.thing); this.root.add(o.tw); if (this.root.sort) this.root.sort('depth'); }
-        if (o.thing.frame.name !== w.frame) o.thing.setFrame(w.frame);
-        o.thing.setVisible(true).setPosition(x, y).setScale(19 / 36); o.tw.setVisible(true).setPosition(x + 4, y - 10);
-      }
-    }
-    // the glint: brighter now and then, so it catches your eye from a little way off
-    const t = time / 1000, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
-    for (const k of GT_LOST_TWO) { const o = this.o[k]; if (!o || !o.tw.visible) continue; const u = ((t * .5 + (k === 'odd' ? .4 : 0)) % 2.2) / 2.2, a = motion ? Math.max(0, Math.sin(Math.min(1, u * 4) * Math.PI)) : .6; o.tw.setAlpha(.25 + a * .7).setScale(.22 + a * .26); }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideLostSprites);
 GT_ROW_SOURCES.push((px, py) => gardenLostRows(px, py));
 GT_RUN.lost = (spot) => _gtcDo('scoop', spot, () => _gtlPick(spot.tide.iso), .62);
 GT_RUN.odd = (spot) => _gtcDo('scoop', spot, () => _gtlPickOdd(spot.tide.iso), .62);

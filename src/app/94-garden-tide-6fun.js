@@ -10,7 +10,6 @@
      gardenShoreEmit(what, o)      tells the rest of the garden (the spotter card listens): _gdEmit('shore', {what, ...})
      gardenShoreFx(A, ev)          the shore games' live steps (94-garden-tide-8live.js sends what GT_FX does not know here)
      gardenShoreFolkTalk(row, F, S)  what a villager adds to their talk (something lost, a game of pebble pits): asked by 94-garden-wonder-1folk.js
-     gardenShoreBake(scene, key, box, draw, K)  a small picture painted once with the vale's own brush (lit from the upper left, no outlines)
      gardenShoreFloat(x, y, text)  a word that floats up over a place in the world ("Go on!")
      gardenShoreLive()             'host' | 'guest' | '' (a live session in this garden, and which side of it you are)
    Days and weeks are numbers from 2026 (gtgDayNum), so a friend's screen counts the same.
@@ -71,25 +70,6 @@ function gardenShoreFolkTalk(row, F, S) {
   gardenShoreEmit('talk', { who: row && row.id });   // (a chat with one of the folk: the spotter card listens)
   for (const fn of _gsfk.folk) { try { const r = fn(row, F, S); if (r) { if (r.lines) out.lines.push(...r.lines); if (r.actions) out.actions.push(...r.actions); } } catch (e) { console.error('[garden shore]', e); } }
   return out.lines.length || out.actions.length ? out : null;
-}
-/** A small picture painted once with the vale's own brush into a texture (key), at K pixels per world px. box [x0, y0, x1, y1] world px
- *  round the foot. addImage, no read-back (rule 16). Returns true when the texture is there. */
-function gardenShoreBake(scene, key, box, draw, K) {
-  if (!scene || !scene.textures) return false;
-  if (scene.textures.exists(key)) return true;
-  const kit = window.GardenPaintTerrainKit; if (!kit) return false;
-  K = K || 2.5;
-  const [x0, y0, x1, y1] = box, w = Math.ceil((x1 - x0) * K), h = Math.ceil((y1 - y0) * K); if (w < 2 || h < 2 || w > 2048 || h > 2048) return false;
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d'); cx.setTransform(K, 0, 0, K, -x0 * K, -y0 * K);
-  try { draw(kit.brush(cx), cx); } catch (e) { console.error('[garden shore] paint', e); return false; }
-  scene.textures.addImage(key, c);
-  return true;
-}
-/** An image of a baked picture at world (x, y) px, its foot there (box as baked), in a container. */
-function gardenShoreImage(scene, parent, key, box, x, y, K) {
-  const [x0, y0, x1, y1] = box, im = scene.add.image(x, y, key).setOrigin(-x0 / (x1 - x0), -y0 / (y1 - y0)).setScale(1 / (K || 2.5));
-  if (parent) parent.add(im);
-  return im;
 }
 /** A word that floats up and fades over a place in the world (cells). */
 function gardenShoreFloat(x, y, text, o) {

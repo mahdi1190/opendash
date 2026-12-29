@@ -2,7 +2,7 @@
    GROW SOMETHING NEW, wildflower patches (FUN-ROADMAP Phase 5, G2 "Wild ground"). Seed thrown on rough grass comes up as a patch of
    long grass and its own flowers: a faint scatter, a haze of green, leaf, then bloom. Patches spread a little each week, rest in
    winter, bring meadow butterflies, can be mown through with the shears and give a posy a day. Once a week a far corner of your own
-   land fills by itself. The tables: 94-garden-grow-0wild.js; the drawing: 94-garden-native-zgrow-patch.js.
+   land fills by itself. The tables: 94-garden-grow-0wild.js.
      gardenGrowWildAt(x, y, m)       '' on rough grass a patch may take, else one plain line why not (read from the layout's cells and
                                      what stands there: rule 17, no place named)
      gardenGrowPatches(m)            the patches of the garden you stand in (your own from wd 'gw.md.<id>', a friend's from their
@@ -279,7 +279,6 @@ function gardenGrowMowFrame(now) {
   W.cells.add(ck);
   if (typeof gardenLiveFx === 'function' && now - (_gwm.told || 0) > 700) { _gwm.told = now; gardenLiveFx('grow', 'do', { p: 'mow', x: cx, y: cy }); }   // (a friend sees the scythe go)
   _gwmCuttings(_gw.px, _gw.py);
-  if (typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.mownNow(P.u, ck);
 }
 function _gwmMowEnd() {
   const W = _gwm.mow; _gwm.mow = null; if (!W || !W.cells.size) return;

@@ -175,13 +175,10 @@ function adTrees() {
   _ad.trees = out; _ad.treeSig = sig; _ad.tiles.clear();
   return out;
 }
-/** What the world has planted so far (the trunks' signature and the painters' tall plantings): the native world plants a little at a
- *  time, so a scan of places is done again once this settles (every screen ends on the whole world). Looked at every few seconds. */
+/** The trees standing now, as a signature: a scan of places is done again when it changes. Looked at every few seconds. */
 function adWorldSig() {
   const now = performance.now(); if (_ad.ws && now - (_ad.wsAt || 0) < 4000) return _ad.ws;
-  _ad.wsAt = now; adTrees(); let n = 0;
-  try { n = window.GardenNativePainted && GardenNativePainted.tall ? GardenNativePainted.tall().length : 0; } catch (e) { n = 0; }
-  return (_ad.ws = _ad.treeSig + '|' + n);
+  _ad.wsAt = now; adTrees(); return (_ad.ws = _ad.treeSig);
 }
 /** Is this ground open to the gardener here (bought and opened)? */
 function adOpen(x, y, m) { try { return !gardenZoneLockOf(Math.floor(x), Math.floor(y), (m || gardenHere()).areas); } catch (e) { return true; } }
@@ -193,8 +190,6 @@ function adHidden(x, y, near) {
   // a big tree, every place in an orchard was "under" the next tree to the south, and the Harvest Moon's fruit and the mushrooms at
   // fruit trees' feet found nowhere to be)
   for (const t of adTrees()) { const dy = t.y - y, fruit = t.kind === 'fruit-tree'; if (dy > 0.1 && dy < (fruit ? 3.5 : 6) && Math.abs(t.x - x) < (fruit ? Math.min(R, 1.3) : R)) return true; }
-  // what a painter planted that stands up (the village's trees and shrubs), by its own drawn height (as 94-garden-zz-7act-1core.js gartActGroundClear reads it)
-  try { const tall = window.GardenNativePainted && GardenNativePainted.tall ? GardenNativePainted.tall() : []; for (const t of tall) { const tx = t.x / W.cellW, ty = (t.y - W.sky) / W.cellH, hw = (t.w || 30) / 2 / W.cellW; if (Math.abs(tx - x) < hw + 0.4 && ty - y > 0.05 && ty - y < Math.max(0.6, (t.h || 0) / W.cellH)) return true; } } catch (e) { /* no planting list */ }
   // what stands up that is not a tree, by how far its picture rises over the ground behind its foot, the way 94-garden-1stored.js
   // _gardenPictureBox reads a picture: the painter's own art box where there is one, else the layout's `tall` in steps of 56 world px. A big
   // footprint counts 1.8 times that (the buildings grew in the scale pass and their `tall` did not: the land office stands about 7.7 cells,
@@ -202,10 +197,9 @@ function adHidden(x, y, near) {
   // building 6, another big structure 4) and a small one of the building kind (a bench, a statue) 2.2. (Read as yes or no, a reed bank, a
   // bench and a lectern hid as much as a house, and places all round the village were "behind" something.)
   try {
-    const A = window.GardenPaintedMarks && GardenPaintedMarks.ART;
     for (const o of gardenAffordThings()) {
       if (o.src === 'decor') continue;
-      const w = o.w || 1, h = o.h || 1, t = Number(o.tall), big = w >= 2 && h >= 2, b = A && A[o.id] && A[o.id].box;
+      const w = o.w || 1, h = o.h || 1, t = Number(o.tall), big = w >= 2 && h >= 2, b = GARDEN_LOOK_BOX[o.id];
       const up = b ? -b[1] * 0.92 / W.cellH : t > 1 ? Math.min(12, t * 56 / W.cellH * (big ? 1.8 : 1)) : big ? (o.kind === 'building' ? 6 : 4) : o.kind === 'building' ? 2.2 : t > 0 ? t * 56 / W.cellH : 0;
       if (!(up > 0)) continue;
       const half = b ? Math.max(-b[0], b[2]) * 0.9 / W.cellW : w / 2, dy = o.y - y;

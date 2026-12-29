@@ -143,42 +143,8 @@ function gardenPitsRows(px, py) {
   const asked = _gtp2.ask && _gtp2.ask.id === V.id && performance.now() - _gtp2.askAt < 45000;
   return [{ key: 'tide:pits:' + V.id, act: 'pits', tide: { kind: 'pits', who: V.id }, words: `Play pebble pits with ${V.name}`, name: 'pebble pits', x: px, y: py, stand: null, pri: asked ? .8 : -.4 }];
 }
-/** Once a day each, a villager passing you while you stand on bare ground asks for a game. */
-function _gtp2Tick() {
-  if (gardenShoreVisit() || _gtp2.game || typeof _gw === 'undefined' || !_gw.on) return;
-  const P = { x: _gw.px, y: _gw.py }, last = _gtp2.lastP; _gtp2.lastP = P;
-  if (!last || Math.hypot(P.x - last.x, P.y - last.y) > .05) { _gtp2.still = 0; return; }
-  if (++_gtp2.still < 3 || !_gtp2Bare(P.x, P.y)) return;
-  const V = gardenShoreFolkNear(P.x, P.y, 3); if (!V || !GT_PITS_WAY[V.id]) return;
-  const W = _gdG().wd, today = _gdToday(); if (W['tpc.' + V.id] === today || (typeof _wd !== 'undefined' && _wd.talk)) return;
-  W['tpc.' + V.id] = today; _wdSave();
-  _gtp2.ask = V; _gtp2.askAt = performance.now();
-  gardenShoreSay(`${V.name} stops beside you. “Fancy a quick game of pebble pits?”`, 'gamepad-2', 7000);
-}
 GT_ROW_SOURCES.push((px, py) => gardenPitsRows(px, py));
 GT_RUN.pits = (spot) => gardenPitsPlay(spot.tide.who);
 gardenShoreFolkOn((row) => (GT_PITS_WAY[row.id] && !gardenShoreVisit() ? { actions: [{ label: 'A game of pebble pits?', run: () => { try { wdTalkClose(true); } catch (e) { /* fine */ } setTimeout(() => gardenPitsPlay(row.id), 120); } }] } : null));
 if (typeof gardenPlayAdd === 'function') gardenPlayAdd({ id: 'tide-pits', name: 'Pebble pits', icon: 'gamepad-2', group: 'games', blurb: 'The old sowing game, against one of the folk, with pebbles from your own pockets.', status: () => { try { const n = Object.keys(GT_PITS_WAY).filter(w => _gdG().disc['td.pits.' + w]).length; return n ? `Beaten ${n} of 6` : ''; } catch (e) { return ''; } }, open: () => gardenPitsPlay(GT_SHORE_FOLK[gardenHash('tide-pits-who|' + _gdToday()) % GT_SHORE_FOLK.length]) });
 
-/* ---------- drawn: twelve pits scratched in the ground in front of you, while you play ---------- */
-function _gtp2Paint(B) {
-  const pit = (x, y) => { B.f(B.ell(x, y + .6, 5.2, 2.6), '#3a3020', .28).f(B.ell(x, y, 4.6, 2.2), '#5a4a32', .32).s(`M${x - 4.4} ${y + .9}Q${x} ${y + 2.8} ${x + 4.4} ${y + .9}`, '#e8dcc0', .6, .45); };
-  B.f(B.ell(0, 0, 40, 10), '#4a3e2a', .1);
-  for (let i = 0; i < 6; i++) { pit(-25 + i * 10, -3.6); pit(-25 + i * 10, 3.6); }
-  for (const x of [-36, 36]) { B.f(B.ell(x, 0, 5.4, 7), '#3a3020', .3).s(`M${x - 5} 2Q${x} 8 ${x + 5} 2`, '#e8dcc0', .6, .4); }
-  const r = gardenRand(5), cols = ['#9a968c', '#7a9a84', '#c8925a', '#8ac4a0', '#a8a094'];
-  for (let i = 0; i < 12; i++) for (let k = 0; k < 3; k++) { const x = -25 + (i % 6) * 10 + (r() - .5) * 4, y = (i < 6 ? -3.6 : 3.6) + (r() - .5) * 1.6; B.f(B.ell(x, y, 1.3, .9), cols[(i + k) % cols.length]).f(B.ell(x - .4, y - .3, .5, .3), '#ffffff', .5); }
-  B.s('M30 9l12 -16', '#7a5a3a', 1.2);   // (the stick the pits were scratched with)
-}
-const GardenTidePitsSprite = {
-  id: 'pits',
-  paint(scene, root) { this.scene = scene; this.root = root; this.im = null; this.t = 0; },
-  clear() { if (this.im) { try { this.im.destroy(); } catch (e) { /* gone */ } } this.im = null; this.scene = null; },
-  tick(time) {
-    const scene = this.scene; if (!scene || time - this.t < 300) return; this.t = time;
-    const at = _gtp2.game ? _gtp2.board : null, W = GARDEN_WORLD;
-    if (!at) { if (this.im) { this.im.destroy(); this.im = null; } _gtp2Tick(); return; }
-    if (!this.im) { if (!gardenShoreBake(scene, 'gt-pits', [-44, -14, 46, 14], _gtp2Paint, 2.5)) return; this.im = gardenShoreImage(scene, this.root, 'gt-pits', [-44, -14, 46, 14], at.x * W.cellW, W.sky + at.y * W.cellH, 2.5).setDepth(-9345.13); if (this.root.sort) this.root.sort('depth'); }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTidePitsSprite);

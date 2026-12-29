@@ -189,21 +189,47 @@ function _plPropReach(P, kind, side) {
   const lo = (art.lo != null ? art.lo : art.off != null ? Math.min(-8, art.off - (art.w - art.off)) : -art.w) / W, hi = art.w / W;
   return side > 0 ? [lo, hi] : [-hi, -lo];
 }
-/** True where the vale is painted with laid stone or a worn way, measured on the painter's own geometry in world px (round 3, the critic: the
- *  layout's route widths in cells are two to three times what is painted, so open grass beside a trail read as stone and no thing was ever drawn).
- *  Every route at its painted width (GardenPaintGround.layoutPaths + centreLine, the same lines the ground painter strokes) plus its soft edge,
- *  the region plazas' paved capsules, drawn yard outlines, the green's compass stone and the arrival setts. */
+/* ---------- the ways of the layout, as they are laid ---------- */
+const _PL_WAYS = new Set(['cobble', 'setts', 'gravel', 'earth', 'boardwalk', 'steps']);
+/** What a way is made of: the layout's word for it, else by its name and its rank. */
+function _plWayKind(r) { if (r.surface && _PL_WAYS.has(r.surface)) return r.surface; const id = String(r.id || ''); if (/boardwalk/.test(id)) return 'boardwalk'; if (/steps/.test(id)) return 'steps'; return r.tier === 'main' ? 'cobble' : r.tier === 'plaza' ? 'setts' : r.tier === 'lane' ? 'gravel' : 'earth'; }
+/** Every way of a layout in world px: { routes: [{ kind, width, closed, points }], areas: [{ points }] }. A way is as wide as the layout says
+ *  (widths: cells, one a point; paintWidth: px), else as its kind usually is; one with an outline (a square, a yard) is an area. */
+function _plWays(W, data) {
+  const SZ = (n, t) => Math.round(gardenSizePx(n, t)), usual = { cobble: SZ('mainRoad', 0), setts: 40, gravel: SZ('lane', .1), earth: SZ('trail', .1), boardwalk: 22, steps: 24 };
+  const routes = [], areas = [], px = q => ({ x: q[0] * W.cellW, y: W.sky + q[1] * W.cellH });
+  for (const r of data.routes || []) {
+    if (!r.points || r.points.length < 2) continue; const kind = _plWayKind(r);
+    if (Array.isArray(r.shape) && r.shape.length > 2) areas.push({ points: r.shape.map(px) });
+    if (r.tier === 'plaza') continue;
+    if (Array.isArray(r.widths) && r.widths.length === r.points.length) {
+      // (a width in cells is measured across the way: a cell is wider than it is tall, so the px width turns with it)
+      const P = r.points, points = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return Object.assign(px(q), { w: r.widths[i] * .92 * Math.hypot(dy / l * W.cellW, dx / l * W.cellH) }); });
+      routes.push({ kind, width: usual[kind], closed: false, points }); continue;
+    }
+    const path = typeof gardenIslandRoutePath === 'function' ? gardenIslandRoutePath(r) : { points: r.points.map(q => ({ x: q[0], y: q[1] })), closed: false };
+    routes.push({ kind, width: Number(r.paintWidth) || usual[kind], closed: !!path.closed, points: path.points.map(p => px([p.x, p.y])) });
+  }
+  return { routes, areas };
+}
+/** A way's smoothed middle line with a width at every point: pts [{ x, y, w? }] world px, width where a point has none. */
+function _plWayLine(pts, width, closed) {
+  let p = pts.map(q => ({ x: q.x, y: q.y, w: q.w || width }));
+  for (let it = 0; it < 2 && p.length > 2; it++) { const o = closed ? [] : [p[0]]; for (let i = 0; i < p.length - (closed ? 0 : 1); i++) { const a = p[i], b = p[(i + 1) % p.length]; o.push({ x: a.x * .75 + b.x * .25, y: a.y * .75 + b.y * .25, w: a.w * .75 + b.w * .25 }, { x: a.x * .25 + b.x * .75, y: a.y * .25 + b.y * .75, w: a.w * .25 + b.w * .75 }); } if (!closed) o.push(p[p.length - 1]); p = o; }
+  if (closed) p.push(Object.assign({}, p[0]));
+  const out = [p[0]]; let d = 0; p[0].d = 0;
+  for (let i = 1; i < p.length; i++) { const a = p[i - 1], b = p[i], L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / 4)); for (let k = 1; k <= n; k++) { const t = k / n; out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, d: d + L * t }); } d += L; }
+  return out;
+}
+/** True on laid stone or a worn way: every route at its width plus its soft edge, the plazas' paved strips, drawn yard outlines and the arrival setts. */
 let _plStoneD = null;
 function _plStoneGeo() {
-  const D = GardenIslandLayout.data, k = (window.GardenPaintPaved || []).length;
-  if (_plStoneD && _plStoneD.D === D && _plStoneD.k === k) return _plStoneD;
+  const D = GardenIslandLayout.data;
+  if (_plStoneD && _plStoneD.D === D) return _plStoneD;
   const W = GARDEN_WORLD, cw = W.cellW, ch = W.cellH, cpt = (x, y) => ({ x: x * cw, y: W.sky + y * ch });
-  const segs = [], caps = [], polys = [], rects = [], G = window.GardenPaintGround;
-  if (G && G.layoutPaths && G.centreLine) {
-    const laid = G.layoutPaths(W, D);
-    for (const r of laid.routes) { const L = G.centreLine(r.points, r.width || 26, r.closed); const soft = r.kind === 'earth' || r.kind === 'gravel' ? 1 : 0; for (let i = 1; i < L.length; i += 1) segs.push([L[i - 1].x, L[i - 1].y, L[i].x, L[i].y, (L[i - 1].w + L[i].w) / 4 + 9, soft]); }
-    for (const a of laid.areas || []) if (a.points && a.points.length > 2) polys.push(a.points);
-  }
+  const segs = [], caps = [], polys = [], rects = [], laid = _plWays(W, D);
+  for (const r of laid.routes) { const L = _plWayLine(r.points, r.width || 26, r.closed), soft = r.kind === 'earth' || r.kind === 'gravel' ? 1 : 0; for (let i = 1; i < L.length; i += 1) segs.push([L[i - 1].x, L[i - 1].y, L[i].x, L[i].y, (L[i - 1].w + L[i].w) / 4 + 9, soft]); }
+  for (const a of laid.areas) polys.push(a.points);
   // every plaza of the layout, whatever it is called: a yard laid along its route (a closed loop round a green is a path, already above)
   const rts = new Map((D.routes || []).map(r => [r.id, r]));
   for (const pz of (D.presentation && D.presentation.plazas) || []) {
@@ -212,8 +238,6 @@ function _plStoneGeo() {
     const a = cpt(P0[0], P0[1]), b = cpt(P1[0], P1[1]), w = rt.widthCells || 4;
     caps.push([a.x, a.y, b.x, b.y, w / 2 * cw * 0.95 + 8 + 14, w / 2 * ch * 1.05 + 4 + 10]);
   }
-  // what the painters paved besides (a green's paved circle): they say so in GardenPaintPaved, [{ rect: [x0, y0, x1, y1] } | { poly }] world px
-  try { for (const q of window.GardenPaintPaved || []) { if (q.rect) rects.push([q.rect[0] - 12, q.rect[1] - 10, q.rect[2] + 12, q.rect[3] + 10]); else if (q.poly && q.poly.length > 2) polys.push(q.poly); } } catch (e) { /* none */ }
   const st = D.anchors && D.anchors.start; if (st) { const c = cpt(st.x + 0.5, st.y + 0.5); rects.push([c.x - 125 - 12, c.y - 65 - 10, c.x + 125 + 12, c.y + 65 + 10]); }
   // (vf-perf) the segments in 64 px buckets (each in every bucket its box and half width reach) and every outline's box: a test
   // reads one bucket, not every stretch of every road (the placed things' search asked this thousands of times on a level-up)
@@ -221,7 +245,7 @@ function _plStoneGeo() {
   const polyBox = polys.map(P => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of P) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } return [x0, y0, x1, y1]; });
   const wide = new Map(), into = (x0, y0, x1, y1, f) => { for (let gy = Math.floor(y0 / GB); gy <= Math.floor(y1 / GB); gy++) for (let gx = Math.floor(x0 / GB); gx <= Math.floor(x1 / GB); gx++) { const key = gx + ',' + gy; let l = wide.get(key); if (!l) wide.set(key, l = { caps: [], polys: [] }); f(l); } };   // (the squares and yards by bucket as well)
   for (const c of caps) into(Math.min(c[0], c[2]) - c[4], Math.min(c[1], c[3]) - c[5], Math.max(c[0], c[2]) + c[4], Math.max(c[1], c[3]) + c[5], l => l.caps.push(c)); polyBox.forEach((b, i) => { if (Number.isFinite(b[0])) into(b[0], b[1], b[2], b[3], l => l.polys.push(i)); });
-  _plStoneD = { segs, caps, polys, rects, D, k, grid, GB, polyBox, wide };
+  _plStoneD = { segs, caps, polys, rects, D, grid, GB, polyBox, wide };
   return _plStoneD;
 }
 /** soft: a worn earth trail or a gravel lane does not count (a muddy puddle or a drift of leaves lies on one naturally). */

@@ -32,9 +32,9 @@ function gardenFairLiveState(force, to) {
 }
 /* ---------- what each screen sends ---------- */
 /** A guest asks the host for a horse (true: asked; the state answers). The host keeps its own (returns false: ride at once). */
-function gardenFairLiveRide(i) { if (!_gflGuest()) return false; _gflSend('ride', { i: 'carousel', n: i }); return true; }
-function gardenFairLiveOff(i) { if (_gflGuest()) _gflSend('off', { i: 'carousel', n: i == null ? 0 : i }); else if (_gflHost()) gardenFairLiveState(true); }
-function gardenFairLiveThrow(n, hit) { if (_gflGuest()) _gflSend('throw', { i: 'coconut', n, ql: hit ? 1 : 0 }); else if (_gflHost()) gardenFairLiveState(true); }
+function gardenFairLiveRide(i) { if (!_gflGuest()) return false; _gflv.want = i; _gflv.wantAt = performance.now(); _gflSend('ride', { i: 'carousel', n: i }); return true; }
+function gardenFairLiveOff(i) { if (_gflGuest()) _gflv.off = { n: i == null ? 0 : i, at: performance.now(), k: 0 }; if (_gflGuest()) _gflSend('off', { i: 'carousel', n: i == null ? 0 : i }); else if (_gflHost()) gardenFairLiveState(true); }
+function gardenFairLiveThrow(n, hit) { if (_gflGuest()) { if (hit) _gflv.nut = { n, at: performance.now(), k: 0 }; _gflSend('throw', { i: 'coconut', n, ql: hit ? 1 : 0 }); } else if (_gflHost()) gardenFairLiveState(true); }
 function gardenFairLiveBell(n) { if (_gflGuest() || _gflHost()) _gflSend('bell', { i: 'bell', n }); if (_gflHost()) { _gfg.board.set('me', Math.max(_gfg.board.get('me') || 0, n)); gardenFairLiveState(true); } }
 function gardenFairLiveHook(n) { if (_gflGuest() || _gflHost()) _gflSend('hook', { i: 'ducks', n }); }
 /* ---------- the host hears a guest (94-garden-live-4fx.js _gllFxPlay) ---------- */
@@ -67,14 +67,14 @@ function gardenFairGuestState(ev, A) {
   // the horses: who is on which, drawn again where it changed; my own ride, when the host gave me one
   const was = new Map(_gfg.horses);
   const mine = [...next.entries()].find(([, s]) => s === 'me');
-  if (_gfg.riding && _gfg.riding.pending) { if (mine && typeof _gfgRideOn === 'function') { const spot = _gfg.riding.spot; _gfg.riding = null; next.delete(mine[0]); _gfg.horses = new Map([...next]); _gfgRideOn(mine[0], spot); } else if (performance.now() - _gfg.riding.t0 > 4000) { _gfg.riding = null; wdWhisper('Every horse is taken! Wait for the next turn.', 4000); try { if (_ga.cur && _ga.cur.id === 'ride') gartActStop(true); } catch (e) { /* fine */ } } }
-  if (!(_gfg.riding && _gfg.riding.i != null) && mine) { next.delete(mine[0]); if (performance.now() - (_gflv.offAt || 0) > 2500) { _gflv.offAt = performance.now(); gardenFairLiveOff(mine[0]); } }   // (the host still has me on: I got off, and it is told again, or that horse would stay taken)
+  if (_gfg.riding && _gfg.riding.pending) { if (mine && typeof _gfgRideOn === 'function') { const spot = _gfg.riding.spot; _gfg.riding = null; next.delete(mine[0]); _gfg.horses = new Map([...next]); _gfgRideOn(mine[0], spot); } else if (next.size >= 8 || performance.now() - _gfg.riding.t0 > 12000) { _gfg.riding = null; wdWhisper(next.size >= 8 ? 'Every horse is taken! Wait for the next turn.' : 'Nobody heard you over the organ. Try once more.', 4000); try { if (_ga.cur && _ga.cur.id === 'ride') gartActStop(true); } catch (e) { /* fine */ } } }
+  if (!(_gfg.riding && _gfg.riding.i != null) && mine) { next.delete(mine[0]); if (!_gflv.off) gardenFairLiveOff(mine[0]); } else if (!mine) _gflv.off = null;   // (the host still has me on: I got off, and it is told again, or that horse would stay taken)
   if (_gfg.riding && _gfg.riding.i != null && !mine && !_gfg.riding.pending) next.set(_gfg.riding.i, 'me');
   _gfg.horses = next;
   for (let i = 0; i < 8; i++) if (String(was.get(i)) !== String(next.get(i)) && typeof _gfgRedrawHorse === 'function') _gfgRedrawHorse(i);
   // the coconuts: one the host says is down, falls here too
   const nd = (Number(ev.n) || 0) & 31; for (let i = 0; i < 5; i++) if ((nd >> i) & 1 && !((_gfg.nutsDown >> i) & 1)) _gfg.nutAnim.set(i, { kind: 'fall', t0: performance.now() });
-  _gfg.nutsDown = nd; _gfg.nutsAt = performance.now();
+  _gfg.nutsDown = nd; _gfg.nutsAt = performance.now(); if (_gflv.nut && (nd >> _gflv.nut.n) & 1) _gflv.nut = null;
   _gfg.board = boards;
   if (typeof _gfgPaintRow === 'function') _gfgPaintRow();
 }
@@ -84,6 +84,11 @@ function gardenFairLiveTick(m, P) {
     // (a friend who left gets off)
     for (const [i, s] of _gfg.horses) if (s !== 'me' && !(_gll.actors && _gll.actors.has(s))) { _gfg.horses.delete(i); if (typeof _gfgRedrawHorse === 'function') _gfgRedrawHorse(i); }
     if (P && (P.phase === 'open' || P.phase === 'night') && _gfa.near) gardenFairLiveState(false);
+  }
+  else if (_gflGuest()) {   // (what was asked and not answered is asked again: a horse, a coconut knocked down. The host does each of them once)
+    const now = performance.now(), Q = _gfg.riding, N = _gflv.nut; if (Q && Q.pending && now - _gflv.wantAt > 1500 && now - Q.t0 < 11000) { _gflv.wantAt = now; _gflSend('ride', { i: 'carousel', n: _gflv.want }); }
+    const O = _gflv.off; if (O && Q) _gflv.off = null; else if (O && now - O.at > 1500) { if (O.k >= 5) _gflv.off = null; else { O.k++; O.at = now; _gflSend('off', { i: 'carousel', n: O.n }); } }
+    if (N && now - N.at > 1500) { if (N.k >= 4) _gflv.nut = null; else { N.k++; N.at = now; _gflSend('throw', { i: 'coconut', n: N.n, ql: 1 }); } }
   }
   const riders = new Set(); if (typeof _gfgRidersDrawn !== 'function' || _gfgRidersDrawn()) for (const s of _gfg.horses.values()) if (s !== 'me') riders.add(s);   // (hidden only where their rider is drawn on the horse)
   try {

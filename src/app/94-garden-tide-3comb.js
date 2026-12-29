@@ -95,66 +95,6 @@ function gardenTideTake(gl, w, keyAs) {
 
 /* ---------- the glints, drawn: one atlas, a few pooled images near the camera ---------- */
 const GT_ATLAS = 'gt-finds', GT_CELL = 48, GT_COLS = 8;
-function _gtcAtlas(scene) {
-  if (_gtc.atlas && scene.textures.exists(GT_ATLAS)) return true;
-  if (_gtc.atlasBusy) return false; _gtc.atlasBusy = true;
-  const finds = GARDEN_SHORE_FINDS, rows = Math.ceil((finds.length + 2) / GT_COLS), tex = scene.textures.exists(GT_ATLAS) ? scene.textures.get(GT_ATLAS) : scene.textures.createCanvas(GT_ATLAS, GT_COLS * GT_CELL, rows * GT_CELL);
-  const cx = tex.context; let left = finds.length;
-  const frame = (name, i) => { const x = (i % GT_COLS) * GT_CELL, y = Math.floor(i / GT_COLS) * GT_CELL; if (!tex.has(name)) tex.add(name, 0, x, y, GT_CELL, GT_CELL); return [x, y]; };
-  // the twinkle: a soft four-point star
-  { const [x, y] = frame('twinkle', finds.length); const g = cx.createRadialGradient(x + 24, y + 24, 0, x + 24, y + 24, 22); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(.25, 'rgba(255,255,240,0.45)'); g.addColorStop(1, 'rgba(255,255,240,0)'); cx.fillStyle = g; cx.beginPath(); cx.moveTo(x + 24, y + 2); cx.quadraticCurveTo(x + 26.5, y + 21.5, x + 46, y + 24); cx.quadraticCurveTo(x + 26.5, y + 26.5, x + 24, y + 46); cx.quadraticCurveTo(x + 21.5, y + 26.5, x + 2, y + 24); cx.quadraticCurveTo(x + 21.5, y + 21.5, x + 24, y + 2); cx.fill(); }
-  // the wet ring a half-buried find sits in
-  { const [x, y] = frame('wetring', finds.length + 1); const g = cx.createRadialGradient(x + 24, y + 26, 2, x + 24, y + 26, 20); g.addColorStop(0, 'rgba(120,100,62,0.42)'); g.addColorStop(.6, 'rgba(120,100,62,0.16)'); g.addColorStop(1, 'rgba(120,100,62,0)'); cx.fillStyle = g; cx.save(); cx.translate(x + 24, y + 26); cx.scale(1, .45); cx.beginPath(); cx.arc(0, 0, 20, 0, Math.PI * 2); cx.fill(); cx.restore(); }
-  finds.forEach((f, i) => {
-    const [x, y] = frame('f-' + f.id, i), img = new Image();
-    // (coop2) the last picture in. The garden may have closed meanwhile (two players: you went home from a friend's and straight back): its
-    // texture was gone, refresh threw, the sheet stayed "busy" for good, and no find on the sand was drawn again until a reload. Not busy now,
-    // and the next garden draws the sheet anew.
-    const fin = () => { if (--left > 0) return; _gtc.atlasBusy = false; try { tex.refresh(); _gtc.atlas = true; } catch (e) { _gtc.atlas = false; } };
-    img.onload = () => { try { cx.drawImage(img, x + 2, y + 2, GT_CELL - 4, GT_CELL - 4); } catch (e) { /* skip */ } fin(); };
-    img.onerror = fin;
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-16 -16 32 32" width="44" height="44">${gardenTideFindArt(f)}</svg>`);
-  });
-  return false;
-}
-const GT_GLINT_MAX = 40;
-function _gtcSize(f) { return f.what === 'storm' ? (f.chest ? 30 : 22) : f.what === 'wood' ? 20 : f.what === 'glass' ? 11 : f.what === 'stone' ? 12 : 13; }
-const GardenTideGlints = {
-  id: 'glints',
-  paint(scene, root) { this.scene = scene; this.root = root; _gtc.imgs = []; this.t = 0; _gtcAtlas(scene); },
-  clear() { for (const o of _gtc.imgs) { try { o.find.destroy(); o.tw.destroy(); o.ring.destroy(); } catch (e) { /* gone */ } } _gtc.imgs = []; this.scene = null; },
-  tick(time, view, T, vis) {
-    const scene = this.scene; if (!scene || !_gtcAtlas(scene)) return;
-    const W = GARDEN_WORLD;
-    // which glints are near the view: looked again every half second
-    if (time - _gtc.listT > 500) {
-      _gtc.listT = time;
-      const shown = vis ? gardenTideGlintsShown() : [], m = 120, near = [];
-      for (const g of shown) { const x = g.x * W.cellW, y = W.sky + g.y * W.cellH; if (x > view.x - m && x < view.x + view.w + m && y > view.y - m && y < view.y + view.h + m) near.push(g); if (near.length >= GT_GLINT_MAX) break; }
-      _gtc.list = near;
-      while (_gtc.imgs.length < near.length) { const ring = scene.add.image(0, 0, GT_ATLAS, 'wetring').setDepth(-9345.25), find = scene.add.image(0, 0, GT_ATLAS, 'twinkle').setDepth(-9345.2), tw = scene.add.image(0, 0, GT_ATLAS, 'twinkle').setDepth(-9345.15).setBlendMode(1); this.root.add(ring); this.root.add(find); this.root.add(tw); _gtc.imgs.push({ ring, find, tw, id: '' }); if (this.root.sort) this.root.sort('depth'); }
-      _gtc.imgs.forEach((o, k) => {
-        const g = near[k], on = !!g; o.ring.setVisible(on); o.find.setVisible(on); o.tw.setVisible(on); o.g = g || null; if (!on) return;
-        const x = g.x * W.cellW, y = W.sky + g.y * W.cellH, s = _gtcSize(g.find) / (GT_CELL - 4);
-        if (o.id !== g.find.id) { o.find.setFrame('f-' + g.find.id); o.id = g.find.id; }
-        o.find.setPosition(x, y - _gtcSize(g.find) * .18).setScale(s).setRotation((g.ph - .5) * 1.4);
-        o.ring.setPosition(x, y).setScale(_gtcSize(g.find) / 30);
-        o.tw.setPosition(x + (g.ph - .5) * 4, y - _gtcSize(g.find) * .45);
-      });
-    }
-    // twinkle: each now and then, on its own beat (only the ones near the view)
-    const t = time / 1000, motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), night = GardenPaintTide.tod() === 'night';
-    for (const o of _gtc.imgs) {
-      const g = o.g; if (!g) continue;
-      const u = ((t * .45 + g.ph * 7) % 2.6) / 2.6, a = motion ? Math.max(0, Math.sin(Math.min(1, u * 5) * Math.PI)) : .5, hop = _gtc.hop.get(g.i);
-      o.tw.setAlpha(a * (night ? .55 : .9)).setScale((.18 + a * .22) * (g.find.rar === 'r' ? 1.4 : 1));
-      if (hop) { const k = (time - hop) / 600; if (k > 1) _gtc.hop.delete(g.i); else o.find.y = W.sky + g.y * W.cellH - _gtcSize(g.find) * .18 - Math.sin(k * Math.PI) * 7; }
-      // the wet shine fades as the sand dries: brighter just after the water has left
-      o.ring.setAlpha(Math.max(.35, Math.min(1, 1 - (g.h - T.line) / 60)));
-    }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideGlints);
 
 /* ---------- the tide card, on the nearest board, sign, milestone, lamp or post to each open stretch of shore ---------- */
 const GT_CARD_KINDS = new Set(['notice-board', 'signpost', 'milestone', 'lamp', 'post']);

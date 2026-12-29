@@ -1,36 +1,54 @@
 /* ============================================================
-   THE CAMERA PICKS ITS OWN PLACE. In a narrow street the walls on your side of the picture take up more of it than the street does. So a few
-   other ways to look are weighed all the time, one a frame, a little ahead of where you are going: the same size of you, from higher up
-   (C.lift, radians on top of the pitch) or through a wider lens from closer by (C.lens, degrees), where the lens itself stands between the
-   walls. The best is gone to softly, and only when it is clearly better; out of a house at once.
+   THE CAMERA PICKS ITS OWN PLACE. In a narrow street the walls on your side of the picture take up more of it than the street does, and the
+   lens itself must never stand in a house. So a few other ways to look are weighed all the time: from higher up (C.lift, radians on top of the
+   pitch), through a wider lens from closer by (C.lens, degrees), or closer still (C.near1, a share of the length).
+     what they cost   how much of the picture is wall (one way a picture, for where you will be in .7 s), and, far more, whether the lens
+                      would come into a house ON ITS WAY there: its own glide is followed for a second and a half along the way you walk
+     not from above   the last way looks almost straight down: only when every other would put the lens into a house. You want to see the street and
+                      who is in it, not the tops of their heads; a wall in part of the picture is the lesser evil.
+     how it goes      every change is one glide that starts and ends softly and is never quicker than PACE, however far it goes
      your own hand goes first: once you tilt it, nothing is picked for some seconds, and then only a little; street level stays street level.
    Only this player's picture; nothing of it is sent.
    ============================================================ */
 {
-const C = S.cam, T16 = Math.tan(16 * Math.PI / 180), D2 = Math.PI / 360, WAYS = [], COST = []; for (const l of [0, .14, .28, .42, .56]) for (const f of [32, 41, 50]) WAYS.push([l, f]);
-const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = []; let at = 0, now = 0, since = -9, vl = 0, vf = 0, vx = 0, vz = 0, lx = null, lz = 0, ox = 0, oz = 0, into = false, flee = false; const IN = [];   /* (IN: the ways in which the lens would stand in a house) */
+const C = S.cam, T16 = Math.tan(16 * Math.PI / 180), D2 = Math.PI / 360, WAYS = [], COST = [], HIT = [], PACE = 4.6;
+for (const q of [[0, 32, 1], [.28, 32, 1], [.5, 32, 1], [.5, 50, .68], [.28, 50, .5], [.28, 50, .68], [.95, 32, 1]]) WAYS.push(q);
+const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = [], NW = WAYS.length; let at = 0, now = 0, since = -9, w = 3, vl = 0, vf = 0, vm = 0, vx = 0, vz = 0, lx = null, lz = 0, tick = 0, ahead = 0;
 /** What share of the picture is lost to houses on your side of it, seen this way (0 to 1): much more when the lens itself would stand in one or right over its roof; half as much again when a bank hides you. */
-function lost(c, h, pitch, fov, x, z) {
-  const len = c.dist * T16 / Math.tan(fov * D2), s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), y = h + .75, ce = Math.cos(pitch), px = x + s * ce * len, py = y + Math.sin(pitch) * len, pz = z + k * ce * len;
-  into = false; if (pitch < .44) { const l = Math.min(V.camRoom(x, y, z, s * ce, Math.sin(pitch), k * ce, len), V.camRoom(x - s * .35, y, z - k * .35, s * ce, Math.sin(pitch), k * ce, len + .35)); const room = Math.min(3.6, len * .8); return l < room ? .35 + .5 * (1 - l / room) : c.wantPitch != null ? 0 : .3 * (1 - l / len); }   // (along the street the lens comes in to where there is room; felt from a step in front of you too, for with your back to a wall you stand half in its edge)
-  const wide = c.dist * T16 * S.camera.aspect, deep = Math.min(c.dist, c.dist * T16 / Math.sin(pitch)); ROWS.length = 0; let bank = 0, inside = 0;  for (let i = 1; i < 9; i++) { const t = i / 9; if (V.height(lerp(x, px, t), lerp(z, pz, t) / ZS) > lerp(h + .5, py, t)) { bank = .5; break; } } const x0 = Math.min(px, x - wide), x1 = Math.max(px, x + wide), z0 = Math.min(pz, z - wide), z1 = Math.max(pz, z + wide);
-  V.camBoxes.about(x0, z0, x1, z1, B => { if (B.big && B.hand == null) for (const r of B.rows) if (r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && !(V.camIn(r.p, x, z) && h > r.y0 + 1.2)) { r.lose = .7; if (py < r.top + 1 && px > r.x0 - 1 && px < r.x1 + 1 && pz > r.z0 - 1 && pz < r.z1 + 1 && V.camIn(r.by || (r.by = V.camGrow(r.p, .8)), px, pz)) { inside = .6; into = true; } ROWS.push(r); } }); if (!ROWS.length) return bank;
+function lost(c, h, pitch, fov, mul, x, z) {
+  const len = c.dist * T16 / Math.tan(fov * D2) * mul, s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), y = h + .75, ce = Math.cos(pitch), px = x + s * ce * len, py = y + Math.sin(pitch) * len, pz = z + k * ce * len;
+  if (pitch < .44) { const l = Math.min(V.camRoom(x, y, z, s * ce, Math.sin(pitch), k * ce, len), V.camRoom(x - s * .35, y, z - k * .35, s * ce, Math.sin(pitch), k * ce, len + .35)); const room = Math.min(3.6, len * .8); return l < room ? .35 + .5 * (1 - l / room) : c.wantPitch != null ? 0 : .3 * (1 - l / len); }   // (along the street the lens comes in to where there is room; felt from a step in front of you too, for with your back to a wall you stand half in its edge)
+  /* looking down: lines from the lens to the whole of the picture at your depth, and how many of them meet a wall on their way */
+  const half = c.dist * T16 * mul, wide = half * S.camera.aspect, sp = Math.sin(pitch), out = len * ce + half * sp; ROWS.length = 0; let bank = 0; for (let i = 1; i < 9; i++) { const t = i / 9; if (V.height(lerp(x, px, t), lerp(z, pz, t) / ZS) > lerp(h + .5, py, t)) { bank = .5; break; } }
+  const x0 = Math.min(x, x + s * out) - Math.abs(k) * wide, x1 = Math.max(x, x + s * out) + Math.abs(k) * wide, z0 = Math.min(z, z + k * out) - Math.abs(s) * wide, z1 = Math.max(z, z + k * out) + Math.abs(s) * wide;
+  V.camBoxes.about(x0, z0, x1, z1, B => { if (B.big && B.hand == null) for (const r of B.rows) if (r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && !(V.camIn(r.p, x, z) && h > r.y0 + 1.2)) ROWS.push(r); }); if (!ROWS.length) return bank;
   let sum = 0, all = 0; for (const v of V9) for (const u of U9) {
-    const w = (u ? 1 : 1.6) * (u || v ? 1 : 2.5), a = -v * deep, qx = x + k * u * wide + s * a, qz = z - s * u * wide + k * a, qy = h + .4, dx = px - qx, dy = py - qy, dz = pz - qz, l = Math.hypot(dx, dy, dz); all += w; let got = 0;
-    for (const r of ROWS) { const t = V.camMeet(r.p, r.y0, r.y1 + .5, qx, qy, qz, dx / l, dy / l, dz / l, l); if (t < 0) continue; const e = (qx + dx / l * t - x) * s + (qz + dz / l * t - z) * k; got = Math.max(got, e > -.3 ? r.lose : t > .01 ? .3 : 0); if (got === 1) break; }
-    sum += w * got;
-  } return sum / all + bank + inside;
+    const n = u || v ? 1 : 3, a = v * half, dx = x + k * u * wide - s * sp * a - px, dy = y + ce * a - py, dz = z - s * u * wide - k * sp * a - pz, l = Math.hypot(dx, dy, dz); all += n;
+    for (const r of ROWS) if (V.camMeet(r.p, r.y0, r.y1, px, py, pz, dx / l, dy / l, dz / l, l - .8) >= 0) { sum += n; break; }
+  } const share = sum / all; return share + 2 * Math.max(0, share - .3) + bank;
 }
-const cost = (c, h, base, i, x, z) => { const [l, f] = WAYS[i]; return lost(c, h, Math.min(1.2, base + l), f, x, z) + l * .2 + (f - 32) * .0022; };
-/** Every frame, from V.aim: base is the pitch it would have by itself. (tight: a wall has the lens at your heel; up and over it, at once, and it stays there until you tilt it again: the wait after your own hand is for the start only) Leaves C.lift and C.lens. */
-V.camPick = (c, h, dt, cut, base) => {
-  const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine;
-  if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 5); vx += (clamp((c.x - lx) / dt, -6, 6) - vx) * q; vz += (clamp((c.z - lz) / dt, -6, 6) - vz) * q; lx = c.x; lz = c.z; }
-  if (off) { now = 0; at = 0; } else if (cut) { for (let i = 0; i < WAYS.length; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); IN[i] = into; } at = 0; now = best(own && base > .44 ? 6 : 15); since = V.t; }
-  else { if (at === 0) { ox = c.x + vx * .6; oz = c.z + vz * .6; } COST[at] = cost(c, h, base, at, ox, oz); IN[at] = into; if (++at >= WAYS.length) { at = 0; const b = best(own && base > .44 ? 6 : 15); const out = IN[now] && !IN[b]; if (b !== now && V.t - since > (tight || out ? .15 : .8) && V.t - (c.turned == null ? -9 : c.turned) > (tight || out ? .12 : .5) && COST[b] < COST[now] - .045) { now = b; since = V.t; flee = out; } } }
-  const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; vl = vf = 0; return; }
-  const w = tight && tl > c.lift ? 9 : flee ? 5 : 2.8, d = Math.min(.05, dt); vl += (w * w * (tl - c.lift) - 2 * w * vl) * d; c.lift += vl * d; vf += (w * w * (tf - (c.lens || 32)) - 2 * w * vf) * d; c.lens = (c.lens || 32) + vf * d; if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
+const cost = (c, h, base, i, x, z) => { const [l, f, m] = WAYS[i]; return lost(c, h, Math.min(1.32, base + l), f, m, x, z) + l * .1 + Math.max(0, l - .5) * 3 + (1 - m) * .5; };
+const lenOf = (c, f, m) => c.dist * T16 / Math.tan(f * D2) * m;
+/** How far the lens goes from here to way i: how long that glide takes, so that it is never quicker than PACE. */
+const rate = (c, base, i) => { const [l, f, m] = WAYS[i], a = lenOf(c, Math.max(32, c.lens || 32), c.near1), b = lenOf(c, f, m), d = Math.hypot(b - a, (l - c.lift) * Math.max(a, b)); return clamp(PACE * 2.718 / Math.max(.6, d), .9, 3.4); };
+/** Does the lens come into a house if it goes to way i now, while you go on as you go? The sooner the worse; 0: never. */
+function hits(c, h, base, i) {
+  const [l, f, m] = WAYS[i], q = i === now ? w : rate(c, base, i), s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), dl = c.lift - l, df = (c.lens || 32) - f, dm = c.near1 - m; let sum = 0;
+  for (let n = 0; n < 10; n++) { const t = .06 + n * n * .02, e = Math.exp(-q * t), L = l + (dl + (vl + q * dl) * t) * e, G = f + (df + (vf + q * df) * t) * e, M = m + (dm + (vm + q * dm) * t) * e, p = Math.min(1.32, base + L), len = lenOf(c, G, M), ce = Math.cos(p) * len; if (V.camInside(c.x + vx * t + s * ce, h + .75 + Math.sin(p) * len, c.z + vz * t + k * ce, .2 + t * .25)) sum += 1.25 - t * .6; }
+  return sum;
+}
+const best = (most) => { let b = -1; for (let i = 0; i < NW; i++) if (WAYS[i][0] <= most && (b < 0 || COST[i] + HIT[i] < COST[b] + HIT[b])) b = i; return b; };
+/** Every frame, from V.aim: base is the pitch it would have by itself. not: nothing is picked now (you climb), what was picked glides away. (tight: a wall has the lens at your heel; up and over it, at once, and it stays there until you tilt it again: the wait after your own hand is for the start only) Leaves C.lift, C.lens and C.near1. */
+V.camPick = (c, h, dt, cut, base, not) => {
+  if (c.near1 == null) c.near1 = 1; const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = not || V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine, most = own && base > .44 ? .3 : 9;
+  if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 6); vx += (clamp((c.x - lx) / dt, -7, 7) - vx) * q; vz += (clamp((c.z - lz) / dt, -7, 7) - vz) * q; lx = c.x; lz = c.z; }
+  if (off) { if (now) { now = 0; w = 3; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = WAYS[i][0]; c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
+  else {
+    for (let n = 0; n < 2; n++) { const t = ahead * .8, v = cost(c, h, base, at, c.x + vx * t, c.z + vz * t); COST[at] += (v - COST[at]) * .3; if (++at >= NW) { at = 0; ahead = (ahead + 1) % 3; } }
+    if (++tick % 4 === 0) { const high = base + c.lift > .44; for (let i = 0; i < NW; i++) HIT[i] = high ? hits(c, h, base, i) : 0; const b = best(most), out = HIT[now] > HIT[b] + .3, turn = V.t - (c.turned == null ? -9 : c.turned); if (b !== now && V.t - since > (tight || out ? .15 : 1.6) && turn > (tight || out ? .12 : .5) && COST[b] + HIT[b] < COST[now] + HIT[now] - .4) { w = tight && WAYS[b][0] > c.lift ? 9 : rate(c, base, b); now = b; since = V.t; } }
+  }
+  const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1], tm = off ? 1 : WAYS[now][2]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; c.near1 = tm; vl = vf = vm = 0; return; }
+  const d = Math.min(.05, dt), e = Math.exp(-w * d), go = (x, to, v) => { const a = x - to, b = v + w * a; return [to + (a + b * d) * e, (v - w * b * d) * e]; }; [c.lift, vl] = go(c.lift, tl, vl); [c.lens, vf] = go(c.lens || 32, tf, vf); [c.near1, vm] = go(c.near1, tm, vm); if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
 };
-const best = (most) => { let b = 0; for (let i = 1; i < most; i++) if (COST[i] < COST[b]) b = i; return b; };
-V.camWays = { WAYS, COST, get now() { return now; } };
+V.camWays = { WAYS, COST, HIT, get now() { return now; } };
 }

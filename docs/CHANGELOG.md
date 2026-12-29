@@ -10,6 +10,18 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-29
+
+### Changed
+- **The old painted garden is gone from the app**: its maps, its conversions of old saves and most of its drawings. The download is smaller. A garden saved on a map from before the vale starts on this one with its plants and things in your bag.
+- **The map is tidied**: feet no longer sink beside the town walls, no strip of water shows before the tram bridge, fewer places stop you where nothing stands, and far fewer townsfolk walk through things. Both players need this version.
+
+### Fixed
+- **Shop fronts are closed.** Beside the door of 47 shops you could look right through the house.
+- **No more black dots on shirts, and no gap at the waist** when you run or bend.
+- **You fall on to a lower roof** instead of simply being there, and your friend sees the same.
+- **On a bad connection a tram no longer ends up streets apart on the two screens**, and the Watch step aside to the same kerb.
+
 ## [4.3.0] - 2026-12-29
 
 ### Added
