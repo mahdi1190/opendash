@@ -20,7 +20,7 @@ const _v = new THREE.Vector3(), _M = new THREE.Matrix4(), _C = new THREE.Color()
 const ICO = [], ico = (d) => { if (ICO[d]) return ICO[d]; const g = new THREE.IcosahedronGeometry(1, d); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const m = THREE.mergeVertices(g); return ICO[d] = { p: Array.from(m.getAttribute('position').array), i: Array.from(m.index.array) }; };
 /* ---------- the kit, taught what a street needs ---------- */
 class SKit extends V.Kit {
-  constructor(seed, l) { super(seed); this.l = l || 0; this.vary = .035; this.shade = .14; this.WV = []; this.FN = []; this.CR = []; this.stuff = 'wood'; this.min = [0, .05, .17][this.l]; this.wv = null; }
+  constructor(seed, l) { super(seed); this.l = l || 0; this.vary = .035; this.shade = .14; this.WV = []; this.FN = []; this.CR = []; this.stuff = 'wood'; this.min = [0, .05, .17][this.l]; this.eco = [.0025, .01, .05][this.l]; this.wv = null; }
   /** Everything in fn is made of this stuff. */
   as(m, fn) { const w = this.stuff; this.stuff = m; fn(this); this.stuff = w; return this; }
   /** Only at the levels of detail from a to b. */
@@ -42,7 +42,7 @@ class SKit extends V.Kit {
   turn(pts, c, o) { o = Object.assign({}, o); if (o.seg === 4) return super.turn(pts, c, o); let R = 0; for (const p of pts) if (p[0] > R) R = p[0]; o.seg = Math.max(5, Math.round(Math.min(o.seg || 14, 6 + R * (o.s || 1) * 110) * [1, .62, .42][this.l])); return super.turn(pts, c, o); }
   cyl(r0, r1, h, c, o) { return super.cyl(r0, r1, h, c, Object.assign({ r: Math.min(.01, h * .3) }, o)); }
   ball(r, c, o) { o = Object.assign({}, o); const q = r * (o.s || 1); o.seg = Math.max(q < .02 ? 4 : 5, Math.round(Math.min(o.seg || 11, 4 + q * 110) * [1, .6, .5][this.l])); o.rows = Math.max(3, Math.round(Math.min(o.rows || 8, 3 + q * 70) * [1, .6, .5][this.l])); return super.ball(r, c, o); }
-  lump(r, c, o) { o = Object.assign({ det: 2 }, o); o.det = Math.max(0, Math.min(o.det, 2 - this.l + (o.det > 2 ? 1 : 0))); if (o.facet) return super.lump(r, c, o); const B = ico(o.det), n = B.p.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), s = this.R() * 90, a = o.lump == null ? .25 : o.lump, I = B.i;
+  lump(r, c, o) { o = Object.assign({ det: 2 }, o); o.det = Math.max(0, Math.min(o.det, 2 - this.l + (o.det > 2 ? 1 : 0))); if (r * (o.s || 1) < this.eco * 4) o.det = Math.min(o.det, this.l ? 0 : 1); if (o.facet) return super.lump(r, c, o); const B = ico(o.det), n = B.p.length / 3, P = new Float32Array(n * 3), N = new Float32Array(n * 3), s = this.R() * 90, a = o.lump == null ? .25 : o.lump, I = B.i;
     for (let i = 0; i < n * 3; i += 3) { const x = B.p[i], y = B.p[i + 1], z = B.p[i + 2], k = r * (1 + (fbm(x * 1.7 + s, y * 1.7 + z * 1.9 + s, 3) - .5) * 2 * a); P[i] = x * k; P[i + 1] = y * k * (o.flat && y < 0 ? 1 - o.flat : 1); P[i + 2] = z * k; }
     for (let i = 0; i < I.length; i += 3) { const A = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, ux = P[b] - P[A], uy = P[b + 1] - P[A + 1], uz = P[b + 2] - P[A + 2], vx = P[d] - P[A], vy = P[d + 1] - P[A + 1], vz = P[d + 2] - P[A + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const q of [A, b, d]) { N[q] += x; N[q + 1] += y; N[q + 2] += z; } }
     for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; } return this.raw(P, N, I, c, o); }
