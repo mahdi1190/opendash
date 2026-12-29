@@ -68,5 +68,21 @@ node tools/world-check.mjs --new tools/world-check-known.json
 
 ## What it does not see
 
-Trees, rocks and plants the game grows by itself, things that move, the insides of
-houses (`tools/inside-check.mjs`), light, water and colour.
+Things that move, the stalls of a fair or an evening (they carry `userData.solid`, a name,
+and stop you by their own shape), the insides of houses (`tools/inside-check.mjs`), light and
+colour. Trees, rocks, hedges, logs and the rides' stations are in the picture since 4.3.3.
+
+## Water, and places without a way back
+
+`water`: every .4 of a step the game itself is asked whether what is drawn as deep water is
+water to a swimmer, and whether one can climb out near by; what stands at the water's face cuts
+the water up. `feet` also names each piece of ground no street walks to and nothing leads away
+from: no wall to climb, no water, no leap. Both are mended by kind: `tools/make-feet-v7.mjs`
+opens the gentlest way off a ledge, the swimmer's rules are in `94-garden-zz-7act-3height.js`.
+
+`joins` also walks every flight of steps and boardwalk from end to end: where your feet are kept
+off all three lines along it, above the water, it says so. A stair down to the water opens the
+bank beneath it in `tools/make-feet-v7.mjs`.
+
+Whether a thing leans is judged beside its copies: a shape that stands only once or twice (a
+craftsman's bench, a seat round a tree) can lean a little without being named (`--plant --misses`).

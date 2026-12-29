@@ -59,7 +59,7 @@ const GLOW = { carousel: [2.1, .75, 9.5], 'coconut-shy': [1.6, .8, 6.5], 'ring-t
 const dropF = (F) => { if (F.lamp) { const i = V.lamps.indexOf(F.lamp); if (i >= 0) V.lamps.splice(i, 1); } drop(F.g); };
 function build58(r, look) {
   let F = null; if (FAIR_YARD_PIECE.has(r.piece)) { if (look !== 'cover') return null; const b = r.kind === 'marble-run' ? [4.2, .9, 1.1] : r.kind === 'shadow-booth' ? [2.6, 1.6, 1.5] : [2.2, .8, .7]; F = FAIR.cover(...b); } else if (FAIR.has(r.kind)) F = FAIR.make(r.kind, look, { w: r.w, d: r.h * ZS }); if (!F) return null;
-  const c = centre(r); F.r = r; F.c = c; F.y = V.height(c.x, c.z / ZS); F.g.position.set(c.x, F.y, c.z); S.actors.add(F.g); F.g.updateMatrixWorld(true); F.box = new THREE.Box3().setFromObject(F.g); if (look === 'up' && GLOW[r.kind]) { const [h, fz, reach] = GLOW[r.kind]; F.lamp = V.lamp(c.x, (c.z + r.h * ZS * fz) / ZS, h, '#ffb35a', reach); } return F;
+  const c = centre(r); F.r = r; F.c = c; F.y = V.height(c.x, c.z / ZS); F.g.position.set(c.x, F.y, c.z); if (r.kind !== 'carousel') F.g.userData.solid = 'fair-' + r.kind; S.actors.add(F.g); F.g.updateMatrixWorld(true); F.box = new THREE.Box3().setFromObject(F.g); if (look === 'up' && GLOW[r.kind]) { const [h, fz, reach] = GLOW[r.kind]; F.lamp = V.lamp(c.x, (c.z + r.h * ZS * fz) / ZS, h, '#ffb35a', reach); } return F;
 }
 let clearSig = ''; const YARD_CLEAR = { 'shadow-booth': [2.35, 1.95, -1.55], 'marble-run': [2.75, .4, -.3], 'bubble-stall': [.75, .45, 0] };
 /** Nothing grows up through a stall. */

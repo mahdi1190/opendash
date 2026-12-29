@@ -30,12 +30,12 @@ V.roomAhead = (w, soft, near) => {
 V.roomReady = (id) => !S.r || !job || job.id !== id || !!job.done;
 V.roomTake = (id) => { const J = job; if (!J || J.soft || J.id !== id) { V.roomDrop(); return null; } while (!J.room && !J.none && !J.done) slice(J, 50); if (!J.room) { V.roomDrop(); return null; } J.taken = true; job = null; V.roomLast = { id, ready: !!J.done, ms: J.ms, cpu: Math.round(J.cpu || 0), most: J.most }; return J; };
 V.roomWork = () => {
-  V.roomBusy = false;
+  V.roomBusy = false; V.roomLearns = !!(job && job.soft && !job.done && hall < 0);
   if (job && job.near && performance.now() - job.seen > 8000) { V.roomDrop(); return; }
   if (job && !job.done) { V.roomBusy = !job.soft; if (job.soft && (V.cine || V.frame % 2 || hall >= 0 && _gw.moving) || job.near && V.dt > .03) return; slice(job, job.soft ? 2 : job.near ? _gw.moving ? 1.5 : 3 : IN.on ? 8 : V.doorWaits ? 14 : Math.min(14, Math.max(6, V.dt * 250))); V.readyRow(); return; }
   if (job && (job.soft || !job.near && performance.now() - job.born > 20000 && !(V.verbs && V.verbs.going))) { if (job.soft) { if (hall < 0) unpainted = S.r; hall++; warmed = null; calm = 0; } if (job.soft) V.roomWarm = { n: hall + 1, ms: job.ms, most: job.most, programs: S.r.info.programs.length }; V.roomDrop(); return; }
   if (unpainted === S.r && !job && !IN.on && V.playing && !V.covered && !V.cine && !_gw.moving) { unpainted = null; V.verbs.veil(.05); const G = window.GardenNativeRooms; if (G) G.rehearse(document.querySelector('.gd-stagebox')); }   // (and what the page itself paints as a room opens, once, while you stand still)
-  if (job || warmed === S.r || IN.on || !V.playing || V.covered || V.cine) return; const q = V.readyState(); calm = q.later || q.waiting || q.row ? 0 : calm + 1; if (calm < 90 || !V.rooms3 || !V.rooms3.planOf) return;
+  if (job || warmed === S.r || IN.on || !V.playing || V.covered || V.cine) return; const q = V.readyState(); /* (a browser that has never drawn the garden has a minute of far things to learn: what every room is drawn with comes before those that are out of sight or far off, for a door is a few steps away) */ calm = hall < 0 && V.roomsEarly !== false ? q.next < 90 ? 0 : calm + 1 : q.later || q.waiting || q.row ? 0 : calm + 1; if (calm < (hall < 0 && V.roomsEarly !== false ? 8 : 90) || !V.rooms3 || !V.rooms3.planOf) return;
   if (known !== S.r) { known = S.r; hall = -1; tries = 0; } warmed = S.r; const C = V.rooms3; if (hall >= 0) { const H = typeof VENUE_HALLS === 'object' ? Object.values(VENUE_HALLS) : []; if (H[hall] && H[hall].room) V.roomAhead({ id: H[hall].room.id, R: H[hall].room }, true); else if (H[hall]) { hall++; warmed = null; } return; }   // (then the great halls, one after another, while you stand still: each has surfaces of its own)
   V.roomAhead({ id: 'ahead', spec: () => C.spec(C.planOf({ id: 'home-ahead', seed: 3, tpl: 'oneroom', style: 'plain', up: .4, belongings: [], ways: [{ id: 'up', plate: 'Up' }] })) }, true);
 };
