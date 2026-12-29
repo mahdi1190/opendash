@@ -269,6 +269,8 @@ function _vfrWhere(id, minute) {
   }
   return { x: to.x, y: to.y, e, walking: false, inside: !!e.inside };
 }
+/** Where they walk with a body: what you see, and in 3D all round you as well (a turn of the lens is quick: whoever stood behind you is there already, and does not come out of nothing). */
+function _vfrRound() { const v = _vfrView(); if (!(window.Vale3D && Vale3D.playing) || !(_gw.px > 0)) return v; return { x0: Math.min(v.x0, _gw.px - 20), x1: Math.max(v.x1, _gw.px + 20), y0: Math.min(v.y0, _gw.py - 25), y1: Math.max(v.y1, _gw.py + 25) }; }
 function _vfrView() { try { const v = _glCamView(); return v; } catch (e) { return { x0: _gw.px - 12, x1: _gw.px + 12, y0: _gw.py - 9, y1: _gw.py + 9 }; } }
 function _vfrNearView(x, y, v, pad) { return x > v.x0 - pad && x < v.x1 + pad && y > v.y0 - pad && y < v.y1 + pad; }
 /* ---------- drawing ---------- */
@@ -571,7 +573,7 @@ function _vfrFrame(dt) {
   // plan one villager a frame, never while you walk (rule 8)
   if (_vfr.queue.length && !walking) _vfrPlanOne(m);
   else if (!walking && !_vfr.queue.length && typeof gardenFolkPlaceGraph === 'function') { try { const dOf = (t) => _vfr.ctx && _vfr.ctx.door ? _vfr.ctx.door(t) : t; gardenFolkPlaceGraph(_vfr.plans, dOf); gardenFolkPathWarm(_vfr.plans, dOf, _vfr.day); } catch (e) { /* found as they go */ } }
-  const minute = _vfrMinute(), v = _vfrView(), now = performance.now(), list = [];
+  const minute = _vfrMinute(), v = _vfrRound(), now = performance.now(), list = [];
   for (const row of _vfr.rows || []) {
     if (!_vfr.plans.has(row.id)) continue;
     const V = _vfrV(row.id), w = _vfrWhere(row.id, minute); if (!w) continue;
@@ -872,7 +874,7 @@ function gardenFolkGuestIn(l) {
   for (const [id, V] of _vfg.V) if (!seen.has(id)) { if (V.S) { try { V.S.remove(); } catch (e) { /* gone */ } } _vfg.V.delete(id); }   // gone in at a door, or off by the road
 }
 function _vfgFrame(dt) {
-  const G = GARDEN_WORLD, v = _vfrView();
+  const G = GARDEN_WORLD, v = _vfrRound();
   // (a talk of yours with one of them has closed: they are let go on every screen; while it is open it is said again)
   for (const V of _vfg.V.values()) if (V.mine && typeof _wd !== 'undefined' && _wd.talk && performance.now() - (V.toldT || 0) > VFR_TALK_AGAIN) { V.toldT = performance.now(); try { gardenLiveFx('folk', 'talk', { i: V.id }); } catch (e) { /* alone */ } }
   for (const V of _vfg.V.values()) if (V.mine && !(typeof _wd !== 'undefined' && _wd.talk)) { V.mine = false; try { gardenLiveFx('folk', 'bye', { i: V.id }); } catch (e) { /* alone */ } }
