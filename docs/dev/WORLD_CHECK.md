@@ -88,3 +88,29 @@ bank beneath it in `tools/make-feet-v7.mjs`.
 
 Whether a thing leans is judged beside its copies: a shape that stands only once or twice (a
 craftsman's bench, a seat round a tree) can lean a little without being named (`--plant --misses`).
+
+## The insides
+
+`node tools/inside-check.mjs` reads every room as the game plans it (`--quick`: only the rooms
+made from a plan, under a minute; `--one --only home`, `shop`, `stair,mark,hall,hidden`,
+`museum,isle,own`: a part each, to run side by side). Besides the ways on foot it says where a
+thing is
+
+- turned the wrong way: its face to a wall or to a tall thing, its back to the room, a chair
+  turned from its table;
+- in the floor (sunk into it, or its foot over it), or in the air;
+- before a door or a window, or hanging over one;
+- on the wall in another's place, or behind a cupboard;
+- there twice, or a rug under a wall or level with another rug.
+
+What is meant so stands in `MEANT`, by kind, with its reason. `--plant` puts fifteen kinds of
+faults into rooms and says how many were found. Hung things are moved to a free piece of wall by
+the last pass of the plan itself (`hung` in `src/vale3d/67b-city-3plans.js`): no list of places.
+
+## What moves
+
+`node tools/moves-check.mjs` sends the train, the tram, the cable car and the boats round once by
+the game's own sums and holds the body of each car against all that stands and against the ground
+(ten seconds once the world is there; `--plant` puts posts on every line and counts what it finds).
+The raft and the balloons go only when somebody sends them and are not looked at. The town is laid
+before the tram's line, as in the game: the rails lie on its bridges.
