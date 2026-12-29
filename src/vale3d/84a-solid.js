@@ -99,7 +99,7 @@ SOL.ray = (ox, oy, oz, dx, dy, dz, max, not) => {
     const t = Math.min(tx, tz); if (H.d <= t || i === i1 && j === j1 || t > max) break; if (tx < tz) { i += si; tx += ux; } else { j += sj; tz += uz; }
   }
   if (!H.o) return null; const o = H.o, P = H.B.P; _p9.fromArray(P, H.a); _d9.fromArray(P, H.b); _a9.fromArray(P, H.c); if (!o.plain) { _p9.applyMatrix4(o.m); _d9.applyMatrix4(o.m); _a9.applyMatrix4(o.m); } _d9.sub(_p9); _a9.sub(_p9); _c9.crossVectors(_d9, _a9).normalize(); const K9 = o.it.kind, away = _c9.x * dx + _c9.y * dy + _c9.z * dz > 0, back = K9 === 'tree' ? !away : away !== o.m.determinant() < 0 && (K9 === 'house' || K9 === 'mark' && /^mark-/.test(o.it.model)); if (_c9.x * dx + _c9.y * dy + _c9.z * dz > 0) _c9.negate();
-  return { back, in: away !== o.m.determinant() < 0, d: H.d, x: ox + dx * H.d, y: oy + dy * H.d, z: oz + dz * H.d, nx: _c9.x, ny: _c9.y, nz: _c9.z, it: o.it };
+  return { back, in: K9 === 'tree' ? !away : away !== o.m.determinant() < 0, d: H.d, x: ox + dx * H.d, y: oy + dy * H.d, z: oz + dz * H.d, nx: _c9.x, ny: _c9.y, nz: _c9.z, it: o.it };
 };
 SOL.top = (x, z, y1, y0) => { const h = SOL.ray(x, y1, z, 0, -1, 0, y1 - y0); return h && { h: h.y, ny: h.ny, nx: h.nx, nz: h.nz, it: h.it }; };
 /** The head of a tree's stem within reach of (x, z), between two heights: how high, or null. */
