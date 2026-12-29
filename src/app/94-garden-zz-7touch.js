@@ -136,12 +136,12 @@ function gardenTouchFrame() {
   if (V) V.light(_gto.menu ? _gto.lit && _gto.lit.th || null : use && use.th || null, _gtoShut() || gardenTouchOff() || _ga.cur && _ga.cur.doing || typeof _gwFishBusy === 'function' && _gwFishBusy() || _gtoMode() ? null : _gto.near.filter(t => !use || t !== use.th && !(use.th && t.key === use.th.key)));
   if (!gardenTouchOff() || typeof gardenBuildOn === 'function' && gardenBuildOn()) { const cur = h && h.cur || ''; if (_gto.cur !== cur) { _gto.cur = cur; if (!gardenTouchOff()) gameCursor(box, cur); } }
   { const p = h && h.plant && !_gh.bubble ? h.plant : ''; if (p || _gto.card) gardenHoverCard({ clientX: _gto.x, clientY: _gto.y }, gardenHere(), p); _gto.card = p; } { const s = h && h.spot || null; if (s) gardenSpotMark(s); else if (_gto.spot && !_gh.bubble) gardenSpotMark(null); _gto.spot = s; }
-  const r = k && !h ? k.rows[0] : null; _gtoLabel(use ? _gaWords(use.rows[0]) : '', r && (V ? GardenVale3D.over(r) : _ghProject(r.x, r.y - 1.6)));
+  const e = use ? null : gardenEnterRow(), r = k && !h ? k.rows[0] : e; _gtoLabel(use ? _gaWords(use.rows[0]) : e ? _gaWords(e) : '', r && (V ? GardenVale3D.over(r) : _ghProject(r.x, r.y - 1.6)), !!r && gardenEnterKey(r));   // (nothing under the pointer: what Enter would do, 94-garden-zz-9z-enter.js)
 }
-/** The label: beside the pointer, or over a place in the picture. */
-function _gtoLabel(w, over) {
+/** The label: beside the pointer, or over a place in the picture (key: with the key that does it). */
+function _gtoLabel(w, over, key) {
   const box = _gw.box; let el = _gto.tip; if (!w) { if (el && !el.hidden) el.hidden = true; return; } if (!el || el.parentNode !== box) { el = _gto.tip = document.createElement('div'); el.className = 'gt-tip'; el.setAttribute('role', 'status'); box.appendChild(el); }
-  if (el._w !== w) { el._w = w; el.textContent = w; el._b = null; } if (el.hidden) { el.hidden = false; el._b = null; }
+  if (el._w !== w || el._k !== !!key) { el._w = w; el._k = !!key; el.textContent = w; if (key) { const c = document.createElement('kbd'); c.textContent = 'Enter'; el.prepend(c); } el._b = null; } if (el.hidden) { el.hidden = false; el._b = null; }
   if (!el._b) el._b = [el.offsetWidth, el.offsetHeight]; const [tw, th] = el._b, W = box.clientWidth, H = box.clientHeight; let x, y; if (over) { x = over.x - tw / 2; y = over.y - th - 6; } else { const b = box.getBoundingClientRect(); x = _gto.x - b.left + 18; y = _gto.y - b.top + 20; if (x + tw > W - 8) x -= tw + 30; if (y + th > H - 8) y -= th + 34; }
   const t = `translate(${Math.round(Math.max(6, Math.min(W - tw - 6, x)))}px, ${Math.round(Math.max(6, y))}px)`; if (el._t !== t) { el._t = t; el.style.transform = t; }
 }

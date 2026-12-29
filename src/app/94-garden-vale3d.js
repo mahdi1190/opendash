@@ -11,11 +11,12 @@ window.GardenVale3D = (function () {
   const wanted = () => true;
   const on = () => !!(st && st.shown && !st.dead && !GardenNative.inRoom());
   const mark = (n) => { try { performance.mark('garden3d ' + n); } catch (e) { /* only a note for whoever measures the start */ } };
-  /** What stands and grows that the ground answers to: the trees (x, y, how much of a wood each is worth) and the fields under a crop (its outline, how dug it is). */
+  /** What stands and grows that the ground answers to: the trees (x, y, how much of a wood each is worth) and the fields under a crop (its outline, how dug it is); and the lines of the tracks. */
   function country() {
     const T = GardenIslandLayout.data.things, trees = [], crops = []; for (const r of T.rows) { const k = T.kinds[r[0]]; if (r[4] || !/^tree-|^great-oak$|^big-trunk$/.test(k) || /grate|bench|swing|mugo|juniper/.test(k)) continue; trees.push(r[1], r[2], /apple|pear|cherry|cypress|poplar|lime|palm|magnolia/.test(k) ? .35 : 1); }
     if (typeof GardenCity7 !== 'undefined' && GardenCity7 && GardenCity7.plants) for (const r of GardenCity7.plants) if (r.poly && /^(tulips|lavender|cabbages|sunflowers|flax|wheat|barley)$/.test(r.kind)) crops.push({ poly: r.poly, v: /wheat|barley/.test(r.kind) ? 150 : 185 });
-    return { trees, crops };
+    const D = GardenIslandLayout.data, tracks = [D.tram, D.rail].filter(q => q && q.line).map(q => q.line.map(p => [p[0], p[1]]));   // (the bed of a track is no soft bank)
+    return { trees, crops, tracks };
   }
   /** The helpers beside the page (src/vale3d/09-work.js): web workers that work out the land, the water and the painted leaves meanwhile. What they cannot do is done here as before. */
   function helpers() {
