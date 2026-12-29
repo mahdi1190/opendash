@@ -77,7 +77,7 @@ class Mk {
   /** The sides of an opening, going d into the wall. */
   reveal(h, d, w, n) {
     w = w || 0; const i0 = h.y0, a = CT.archY(h, h.u0), b = CT.archY(h, h.u1); if (d <= 0) return this; this.quad([h.u0, i0, w], [h.u0, i0, w - d], [h.u0, a, w - d], [h.u0, a, w], [[0, i0], [d, i0], [d, a], [0, a]], [1, 0, 0]); this.quad([h.u1, i0, w - d], [h.u1, i0, w], [h.u1, b, w], [h.u1, b, w - d], [[0, i0], [d, i0], [d, b], [0, b]], [-1, 0, 0]);
-    if (!h.nosill) this.quad([h.u0, i0, w], [h.u1, i0, w], [h.u1, i0, w - d], [h.u0, i0, w - d], null, [0, 1, 0]); if (h.nohead) return this; if (!h.arch) return this.quad([h.u0, h.y1, w - d], [h.u1, h.y1, w - d], [h.u1, h.y1, w], [h.u0, h.y1, w], null, [0, -1, 0]);
+    if (!h.nosill) { /* a hair under the sill or floor that ends at the same height: two faces in one plane flicker */ const j = i0 - .005; this.quad([h.u0, j, w], [h.u1, j, w], [h.u1, j, w - d], [h.u0, j, w - d], null, [0, 1, 0]); } if (h.nohead) return this; if (!h.arch) return this.quad([h.u0, h.y1, w - d], [h.u1, h.y1, w - d], [h.u1, h.y1, w], [h.u0, h.y1, w], null, [0, -1, 0]);
     n = n || 8; const k0 = this.n, cu = (h.u0 + h.u1) / 2, hw = (h.u1 - h.u0) / 2; for (let i = 0; i <= n; i++) { const u = h.u0 + (h.u1 - h.u0) * i / n, y = CT.archY(h, u), t = (u - cu) / hw, l = Math.hypot(t * h.arch, hw) || 1; this.v(u, y, w - d, -t * h.arch / l, -hw / l, 0, 0, u); this.v(u, y, w, -t * h.arch / l, -hw / l, 0, d, u); if (i) { const k = k0 + i * 2; this.q(k - 2, k, k + 1, k - 1); } } return this;
   }
   /** A window with a room behind it: glass at depth w. pat: 0 bare (its bars are built), 1 casement, 2 sash, 3 lattice, 4 big shop pane, 5 tripartite. The colour in use is its frame's. h.arch as in the wall. */
