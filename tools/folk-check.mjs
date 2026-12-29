@@ -2,10 +2,11 @@
    to it on foot. The reasons are by KIND of post and by what is DRAWN round the place (the world of tools/world-check.mjs), never by a hand list.
      node tools/folk-check.mjs           by rule, a few places each      --all   every one      --json <file>      --plant   lays faults on purpose, says how many it finds
      --world <dir> --to <dir>   that world as it was drawn, with the folk's day as the code gives it now (its parts kept in the other folder; --again: made anew)
+     --parts 8   in how many processes side by side (3 if not said)
      --west 192   only west of that x (--east: from there on)
    A fault: { rule, what, id, x, y (cells), bad }. */
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { loadWorld } from './world-stand.mjs'; import { World, together } from './world-check.mjs';
-const has = n => process.argv.includes('--' + n), arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; }, ZS = .8, PARTS = 3, ME = fileURLToPath(import.meta.url), t0 = performance.now();
+const has = n => process.argv.includes('--' + n), arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; }, ZS = .8, PARTS = +(process.argv[process.argv.indexOf('--parts') + 1 || 1e4] || 3), ME = fileURLToPath(import.meta.url), t0 = performance.now();
 /* what must be there, for each kind of post: [the thing (kind of what is drawn), how far from the middle of the body, before / under / behind / beside] */
 export const REASON = {
   keeper: [/stall|counter|cart/, 1.1, 'before', 'behind the stall they keep'], buy: [/stall|cart/, 1.7, 'before', 'before the stall they buy at'], sit: [/bench|seat|settle|log/, .75, 'under', 'on a bench'],
@@ -21,7 +22,7 @@ async function part(n, file) {
     return JSON.stringify(out)})()`));
 }
 export async function folkOf(dir) {
-  const F = Array.from({ length: PARTS }, (_, i) => path.join(dir, 'reason' + i + '.json')); await Promise.all(F.map((f, i) => fs.existsSync(f) && !has('again') ? 0 : new Promise((ok, no) => spawn(process.execPath, ['--max-old-space-size=2500', ME, '--part', String(i), f], { stdio: 'inherit' }).on('exit', c => c ? no(Error('part ' + i)) : ok()))));
+  const F = Array.from({ length: PARTS }, (_, i) => path.join(dir, 'reason' + i + '.json')); await Promise.all(F.map((f, i) => fs.existsSync(f) && !has('again') ? 0 : new Promise((ok, no) => spawn(process.execPath, ['--max-old-space-size=2500', ME, '--part', String(i), f, '--parts', String(PARTS)], { stdio: 'inherit' }).on('exit', c => c ? no(Error('part ' + i)) : ok()))));
   const A = { posts: [], stays: [], lines: [], ids: 0 }; for (const f of F) { const q = JSON.parse(fs.readFileSync(f)); for (const k of ['posts', 'stays', 'lines']) for (const v of q[k]) A[k].push(v); A.ids += q.ids; } return A;
 }
 /* ---------- the rules ---------- */

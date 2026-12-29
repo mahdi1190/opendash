@@ -158,6 +158,17 @@ function _ctyGoods() {
 }
 /** Is there anything at a spot of the plan to stand round (a fountain, a stall, tables)? One where nothing stands is no place to stop. */
 const _ctyFull = new WeakMap(), _ctyHas = (s) => { let v = _ctyFull.get(s); if (v == null) { const D = typeof gardenIslandData === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, T = D && D.things; v = !T || T.rows.some(q => !q[4] && Math.hypot(q[1] - s.at[0], (q[2] - s.at[1]) * .8) < 1.4 && (T.kind[T.kinds[q[0]]] || {}).h > .55); _ctyFull.set(s, v); } return v; };
+/** What there is to look at from a spot: [x, y] of the nearest thing of some height within two steps, else of whatever else stands there, else where they looked already. By what is drawn, so it is the same for everybody. */
+const _ctySeen = { T: null, M: new Map() };
+function _ctySee(x, y, fx, fy) {
+  const D = typeof gardenIslandData === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, T = D && D.things; if (!T) return [fx, fy];
+  if (_ctySeen.T !== T) { _ctySeen.T = T; _ctySeen.M.clear(); for (const q of T.rows) { const K = T.kind[T.kinds[q[0]]] || {}; if (q[4] || !(K.h > .55)) continue; const F = K.foot || [-.3, .3, -.3, .3], k = Math.floor(q[1] / 4) * 1024 + Math.floor(q[2] / 4); (_ctySeen.M.get(k) || _ctySeen.M.set(k, []).get(k)).push([q[1], q[2], Math.min(1.2, Math.max(Math.abs(F[0]), F[1], Math.abs(F[2]), F[3]))]); } }
+  let b = null, bd = 2; const i = Math.floor(x / 4), j = Math.floor(y / 4); for (let u = i - 1; u <= i + 1; u++) for (let v = j - 1; v <= j + 1; v++) for (const q of _ctySeen.M.get(u * 1024 + v) || []) { const d = Math.hypot(q[0] - x, (q[1] - y) * .8) - q[2]; if (d < bd) { bd = d; b = q; } }
+  if (b) return [b[0], b[1]];
+  // nothing of that kind: whatever else stands there (a landmark, a house, water), told by where one cannot walk; close by a house one has it behind one and looks out
+  const G = _ctyGraph(); for (let r = .5; r < 3.1; r += .35) for (let k = 0; k < 12; k++) { const c = Math.cos(k * Math.PI / 6) * r, d = Math.sin(k * Math.PI / 6) * r / .8; if (G.open(x + c, y + d)) continue; const w = r < 1.1 && _ctyFoot(x + c, y + d, .2) ? -1 : 1; return [x + c * w, y + d * w]; }
+  return [fx, fy];
+}
 /** Where to stand at it: before a stall's counter, or by goods on whichever side is free, facing it; null when nobody gets there. */
 function _ctyAt(t, stall, n) {
   const G = _ctyGraph(); for (let j = 0; j < 8; j++) { const k = (n + j) % 8, u = stall ? (k % 4 - 1.5) * .52 : Math.sin(k * Math.PI / 4) * (t.r + .42), v = stall ? 1.28 + (k >> 2) * .5 : Math.cos(k * Math.PI / 4) * (t.r + .42), c = Math.cos(t.a), s = Math.sin(t.a), x = t.x + u * c + v * s, y = t.y + (v * c - u * s) / .8; if (G.open(x, y) && !_ctyWay(x, y)) return { p: [x, y], fx: stall ? t.x + u * c : t.x, fy: stall ? t.y - u * s / .8 : t.y }; } return null;
@@ -189,11 +200,11 @@ function* _ctyLegsMake(id, B, i, s, b, n, dt, j, k) {
       else if (out === 'errand' && z < .5 && A.shops.length) { const h = pick(A.shops), p = _ctyDoorPt(h); if (far(p)) continue; t = yield* go(t, at, p, bag); at = p; t = stay(t, 30 + R() * 60, p, { room: h.id, stand: 'door', act: 'shop' }); }
       else if (out === 'errand' && z < .86 && A.stalls.length) { const w = _ctyAt(pick(A.stalls), true, Math.floor(R() * 8)); if (!w || far(w.p)) continue; t = yield* go(t, at, w.p, bag); at = w.p; t = stay(t, 14 + R() * 26, at, { pose: pick(['look', 'talk', 'idle', 'point']), fx: w.fx, fy: w.fy, prop: bag }); }
       else if (out === 'play' && A.kids.length) { const w = _ctyBy(A.kids[gardenHash(id + j) % A.kids.length], Math.floor(R() * 8)); if (!w || far(w.p)) continue; t = yield* go(t, at, w.p); at = w.p; t = stay(t, 4 + R() * 12, at, { pose: pick(['idle', 'cheer', 'ground', 'talk']), fx: w.fx, fy: w.fy }); }
-      else if (out === 'stroll' && z < .45 && A.sit.length) { const w = _ctyBy(pick(A.sit), Math.floor(R() * 8)); if (!w || far(w.p)) continue; t = yield* go(t, at, w.p); at = w.p; t = stay(t, 24 + R() * 60, at, { pose: pick(['idle', 'look', 'look', 'listen']), fx: w.fx, fy: w.fy }); }
-      else { const w = corner(q + 'c' + j); if (far(w)) continue; t = yield* go(t, at, w, bag); at = w; if (R() < .55) t = stay(t, 5 + R() * (out === 'round' ? 22 : 14), at, { pose: pick(['look', 'idle', 'stretch', 'look']), prop: bag, fx: at.f ? at.f[0] : at[0] + R() - .5, fy: at.f ? at.f[1] : at[1] + R() - .5 }); }
+      else if (out === 'stroll' && z < .45 && A.sit.length) { const w = _ctyBy(pick(A.sit), Math.floor(R() * 8)); if (!w || far(w.p)) continue; t = yield* go(t, at, w.p); at = w.p; const see = _ctySee(at[0], at[1], w.fx, w.fy); t = stay(t, 24 + R() * 60, at, { pose: pick(['idle', 'look', 'look', 'listen']), fx: see[0], fy: see[1] }); }
+      else { const w = corner(q + 'c' + j); if (far(w)) continue; t = yield* go(t, at, w, bag); at = w; if (R() < .55) { const see = at.f || _ctySee(at[0], at[1], at[0] + R() - .5, at[1] + R() - .5); t = stay(t, 5 + R() * (out === 'round' ? 22 : 14), at, { pose: pick(['look', 'idle', 'stretch', 'look']), prop: bag, fx: see[0], fy: see[1] }); } }
       if (t > (yield* home1())) { L.length = l0; t = t00; at = at0; if ((yield* home1()) - t > 90) continue; break; }   // (too far to be back in time: not that one)
     }
-    yield; let w = (yield* home1()); if (w > t + 8) { const a = at.f ? at : w > t + 14 && _ctyStopBy(A.by, at[0], at[1], gardenHash(id + 'e' + j), 13) || _ctyAside(at[0], at[1]); if (a[0] !== at[0] || a[1] !== at[1]) { t = yield* go(t, at, a, bag); at = a; w = (yield* home1()); } }   /* (who waits does it beside a door, not in it) */ if (w > t + 1) t = stay(t, w - t, at, { pose: pick(['idle', 'look', 'think']), prop: bag, fx: at.f ? at.f[0] : at[0] + R() - .5, fy: at.f ? at.f[1] : at[1] + .6 });
+    yield; let w = (yield* home1()); if (w > t + 8) { const a = at.f ? at : w > t + 14 && _ctyStopBy(A.by, at[0], at[1], gardenHash(id + 'e' + j), 13) || _ctyAside(at[0], at[1]); if (a[0] !== at[0] || a[1] !== at[1]) { t = yield* go(t, at, a, bag); at = a; w = (yield* home1()); } }   /* (who waits does it beside a door, not in it) */ if (w > t + 1) { const see = at.f || _ctySee(at[0], at[1], at[0] + R() - .5, at[1] + .6); t = stay(t, w - t, at, { pose: pick(['idle', 'look', 'think']), prop: bag, fx: see[0], fy: see[1] }); }
   }
   t = yield* go(t, at, end, L.length && L[L.length - 1].prop === 'basket' ? 'basket' : ''); if (pass) stay(t, 200, end, { room: 'street', stand: '' }); return done();
 }
