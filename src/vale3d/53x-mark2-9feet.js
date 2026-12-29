@@ -18,7 +18,7 @@
   /* your own feet are remembered from step to step; of others only the place is known, so they get the floor a ramp leads to, or the lowest step */
   const me = { x: 0, y: 0, h: 0, t: -1e9 }, top0 = () => { try { return typeof gardenTopHeight === 'function' ? gardenTopHeight() : null; } catch (e) { return null; } };
   /** What is under the feet without the landmarks: the ground, or the planks and bridges of the streets. */
-  const under = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (d !== DECK && x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
+  const under = (x, y) => { let h = V.height(x, y); for (const d of V.decksAt(x, y)) if (d !== DECK && x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
   const DECK = { id: 'marks', x: -1e4, y: -1e4, w: 3e4, h: 3e4, top(x, y) {
     const z = y * ZS, mine = typeof _gw !== 'undefined' && Math.abs(x - _gw.px) + Math.abs(y - _gw.py) < .06; if (!mine && !grid.has(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL))) return -99; const g = under(x, y);
     if (!mine) { let h = V.markStep(x, z, g); for (const q of grid.get(Math.floor(x / CELL) * 4096 + Math.floor(z / CELL))) if (q.climb) { const e = at(q, x, z, 1e4); if (e != null && (h == null || e > h)) h = e; } return h == null ? -99 : h; }
