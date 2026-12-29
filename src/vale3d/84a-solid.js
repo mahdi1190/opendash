@@ -101,7 +101,7 @@ SOL.ray = (ox, oy, oz, dx, dy, dz, max, not) => {
   if (!H.o) return null; const o = H.o, P = H.B.P; _p9.fromArray(P, H.a); _d9.fromArray(P, H.b); _a9.fromArray(P, H.c); if (!o.plain) { _p9.applyMatrix4(o.m); _d9.applyMatrix4(o.m); _a9.applyMatrix4(o.m); } _d9.sub(_p9); _a9.sub(_p9); _c9.crossVectors(_d9, _a9).normalize(); const K9 = o.it.kind, away = _c9.x * dx + _c9.y * dy + _c9.z * dz > 0, back = K9 === 'tree' ? !away : away !== o.m.determinant() < 0 && (K9 === 'house' || K9 === 'mark' && /^mark-/.test(o.it.model)); if (_c9.x * dx + _c9.y * dy + _c9.z * dz > 0) _c9.negate();
   return { back, in: K9 === 'tree' ? !away : away !== o.m.determinant() < 0, d: H.d, x: ox + dx * H.d, y: oy + dy * H.d, z: oz + dz * H.d, nx: _c9.x, ny: _c9.y, nz: _c9.z, it: o.it };
 };
-SOL.top = (x, z, y1, y0) => { const h = SOL.ray(x, y1, z, 0, -1, 0, y1 - y0); return h && { h: h.y, ny: h.ny, nx: h.nx, nz: h.nz, it: h.it }; };
+SOL.top = (x, z, y1, y0) => { const h = SOL.ray(x, y1, z, 0, -1, 0, y1 - y0); return h && { h: h.y, ny: h.ny, nx: h.nx, nz: h.nz, it: h.it, in: h.in }; };
 /** The head of a tree's stem within reach of (x, z), between two heights: how high, or null. */
 SOL.perch = (x, z, y1, y0) => { let h = null; for (const o of cell(Math.floor(x / CS), Math.floor(z / CS)).L) { const p = o.it.kind === 'tree' && o.g.userData.perch; if (!p) continue; _p9.set(p[0], p[1], p[2]).applyMatrix4(o.m); if (_p9.y <= y1 && _p9.y >= y0 && Math.hypot(_p9.x - x, _p9.z - z) < .26 && (h == null || _p9.y > h)) h = _p9.y; } return h; };
 /** How high one thing's upper side stands at (x, z); none when it is not there, null when it is not sorted yet. */
