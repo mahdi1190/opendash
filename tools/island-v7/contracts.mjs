@@ -35,6 +35,7 @@ stall-* market-stall : paving ground .25 : square spot : open : a stall in the m
 craft-bench : paving ground .2 : square : open : the makers' stall on the market square
 crates-* baskets barrels-stacked barrel crate-stack sacks crate parcel-chair : paving ground deck .25 : stall yard by:grocer,cooper,brewery,tavern,inn,mill,bakery,dairy,station,tramdepot,customs,winecellar,pressshed,barn,vinehut quay+kit : - : goods beside the stall or the door they were carried to
 hand-cart sack-barrow wagon-loaded delivery-bike haycart yard-wain ld-cart cart : paving ground .33 : stall yard by:barn,stable,mill,customs,station,brewery,carpenter,tannery,winecellar,sawshed quay+kit : - : it waits where it is loaded
+swap-box : paving ground .2 : kerb square way : way : seeds are left and taken by whoever comes past
 pillar-box post-box letter-box : paving ground .2 : kerb square door : way : by the street, where letters are posted
 notice-frame poster-column notice-board swap-box : paving ground deck .25 : kerb square door way+sight : way : it is read by those who pass
 street-clock drinking-fountain news-kiosk flower-kiosk ice-cream-cart chestnut-barrow festival-stall : paving ground deck .25 : kerb square spot : way : on the pavement or the square, for those who pass

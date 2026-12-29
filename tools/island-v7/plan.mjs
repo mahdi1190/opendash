@@ -113,9 +113,9 @@ const R = (id, tier, w, pts, o = {}) => ({ id, tier, w, pts, ...o });
 export const LG = city(130.5, 95.2), WO = city(80.8, 122.8), EO = city(179.2, 134), PO = city(80.8, 156), QE = city(177.4, 166.6);
 export const WAYS = [
   // the lakeside: an avenue from the Lake Gate straight down to the water, a promenade, your garden lane, the walk right round the Mere
-  R('lake-avenue', 'main', 4.4, [LG, [171.2, 224], [171, 218]]),
+  R('lake-avenue', 'main', 4.6, [LG, [171.2, 224], [171, 218]]),
   R('lakeside-terrace', 'lane', 2.6, [[171, 218], [178, 217.4], [186, 216.4]]), R('shore-path', 'lane', 2, [[171, 218], [164, 217], [156, 217.2], [148, 216.6], [141, 215]]),
-  R('garden-lane', 'lane', 2.2, [[171.3, 226.4], [162, 227.6], [152, 227.4], [142, 226], [134, 224.6], [127, 224]]), R('allotment-walk', 'trail', 1.6, [[127, 224], [128, 216], [132, 209.6], [136.4, 207]]), R('wood-gate-lane', 'lane', 2, [[127, 224], [123, 223.4], join('oakhollow', 'east')]), R('garden-steps', 'trail', 1.5, [[142, 226], [141.4, 220], [141, 215]]),
+  R('garden-lane', 'lane', 2.2, [[171.3, 226.4], [162, 227.6], [152, 227.4], [142, 226], [134, 224.6], [127, 224]]), R('allotment-walk', 'trail', 1.6, [[127, 224], [128, 216], [132, 209.6], [136.4, 207]]), R('wood-gate-lane', 'lane', 2.2, [[127, 224], [123, 223.4], join('oakhollow', 'east')]), R('garden-steps', 'trail', 1.5, [[142, 226], [141.4, 220], [141, 215]]),
   R('lake-walk-west', 'trail', 1.6, [[141, 215], [136.4, 207], [137, 197], [142.6, 188.6], [151, 185], [160, 185.4]]), R('lake-walk-east', 'trail', 1.6, [[160, 185.4], [169, 183.6], [178, 180.8], [186, 180], [192, 181.8], [198.4, 183]]), R('the-minute', 'trail', 1.6, [[198.4, 183], [201.4, 190], [201.4, 198], [200.6, 207], [200, 215]]),
   R('outlet-way', 'lane', 2, [[186, 216.4], [193, 216], [200, 215]]), R('mill-approach', 'lane', 2, [[200, 215], [203.4, 219.4], [206.4, 225]]),
   // the coast: from the east quay round to the lighthouse and the valley's beach
