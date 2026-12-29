@@ -114,6 +114,7 @@ function _gtrStart(p, tr, k, stakeShell) {
 }
 function _gtrStep(dt) {
   const R = _gtcr.R; if (!R || R.done || R.remote) return;
+  if (R.live && R.t < -3.2 && performance.now() - R.lastTell > 1500) { if (R.lastTell) { try { gardenLiveFx('tide', 'race', { n: R.seed || 1, i: R.p.id, v: 'h' + R.me }); } catch (e) { /* alone */ } } R.lastTell = performance.now(); }   // (said again while there is time to pick a crab)
   const before = R.t; R.t += dt;
   if (before < -2 && R.t >= -2) gardenShoreFloat(R.tr.mid.x, R.tr.mid.y - .5, 'Ready…');
   if (before < -1 && R.t >= -1) gardenShoreFloat(R.tr.mid.x, R.tr.mid.y - .5, 'Steady…');
@@ -198,7 +199,12 @@ function _gtrCheerLocal(R) { const c = R.crabs[R.me]; if (!c) return; const at =
 function _gtrFrame(dt) {
   const R = _gtcr.R; if (!R) return;
   if (!R.remote) _gtrStep(dt);
-  else if (!R.done) { for (const c of R.crabs) { c.s += (c.to - c.s) * Math.min(1, dt * 6); } }
+  else if (!R.done) {
+    for (const c of R.crabs) { c.s += (c.to - c.s) * Math.min(1, dt * 6); }
+    // (your pick is said again until the race is on; and a race nobody tells of any more is over: the one in front has it)
+    const now = performance.now(); if (R.me >= 0 && R.t === 0 && now - R.pickAt > 1500) { R.pickAt = now; try { gardenLiveFx('tide', 'rpick', { n: R.me + 1 }); } catch (e) { /* alone */ } }
+    if (now - R.heard > (R.t > 0 ? 4000 : GT_RACE.pickMs + 9000)) _gtrRemoteOver(R, R.crabs.reduce((b, c) => c.to > b.to ? c : b).i);
+  }
   const el = _gtcr.el;
   if (el && typeof _ghProject === 'function') {
     const s = _ghProject(_gw.px, _gw.py - 2.3); if (s) el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(Math.max(s.y, 150))}px) translate(-50%, -100%)`;   // (never under the message strip)
@@ -222,8 +228,8 @@ gardenShoreFxOn('race', (A, ev) => {   // the host started a race: pick a crab w
   const T = gardenTideNow(), tr = gardenTideRaceTrack(p, T); if (!tr) return;
   const host = /^h(\d)$/.exec(String(ev.v || '')), taken = new Set(host ? [Number(host[1])] : []);
   const who = String(A && A.n || 'Your friend').split(/\s+/)[0];
-  const R = _gtcr.R = { p, tr, seed: ev.n == null ? 0 : Number(ev.n), crabs: GT_CRABS.map((c, i) => ({ i, kind: c.id, s: 0, to: 0, who: taken.has(i) ? 'host' : 'v' })), me: -1, t: 0, remote: true, done: false, beat0: performance.now(), A, hostName: who };
-  wdTalk({ name: 'The crab race', art: _gtrCrabSvg(GT_CRABS[1]), lines: [`${who} is starting a crab race at the pool. Pick a crab, quick!`], actions: GT_CRABS.map((c, k) => ({ label: `${c.name} (${c.how})`, primary: !taken.has(k) && ![...taken].length && k === 0, run: () => { if (_gtcr.R !== R || R.crabs[k].who !== 'v') return; wdTalkClose(true); R.me = k; R.crabs[k].who = 'me'; try { gardenLiveFx('tide', 'rpick', { n: k + 1 }); } catch (e) { /* alone */ } _gtcDo('cheer', { key: 'tide:race-go', name: 'the crab race', x: tr.mid.x, y: tr.mid.y, deg: tr.deg, stand: gardenTideStandFree([-34, 34, -64, 64].map(d => ({ x: tr.stand.x + tr.ux * d / GARDEN_WORLD.cellW, y: tr.stand.y + tr.uy * d / GARDEN_WORLD.cellH })), _gw.px, _gw.py) }, () => {}, .1); _gtrCheerButton(true); } })).filter((a, k) => !taken.has(k)), at: { x: p.x, y: p.y }, bye: 'Just watch' });
+  const R = _gtcr.R = { p, tr, seed: ev.n == null ? 0 : Number(ev.n), crabs: GT_CRABS.map((c, i) => ({ i, kind: c.id, s: 0, to: 0, who: taken.has(i) ? 'host' : 'v' })), me: -1, t: 0, remote: true, done: false, beat0: performance.now(), heard: performance.now(), pickAt: 0, A, hostName: who };
+  wdTalk({ name: 'The crab race', art: _gtrCrabSvg(GT_CRABS[1]), lines: [`${who} is starting a crab race at the pool. Pick a crab, quick!`], actions: GT_CRABS.map((c, k) => ({ label: `${c.name} (${c.how})`, primary: !taken.has(k) && ![...taken].length && k === 0, run: () => { if (_gtcr.R !== R || R.crabs[k].who !== 'v') return; wdTalkClose(true); R.me = k; R.pickAt = performance.now(); R.crabs[k].who = 'me'; try { gardenLiveFx('tide', 'rpick', { n: k + 1 }); } catch (e) { /* alone */ } _gtcDo('cheer', { key: 'tide:race-go', name: 'the crab race', x: tr.mid.x, y: tr.mid.y, deg: tr.deg, stand: gardenTideStandFree([-34, 34, -64, 64].map(d => ({ x: tr.stand.x + tr.ux * d / GARDEN_WORLD.cellW, y: tr.stand.y + tr.uy * d / GARDEN_WORLD.cellH })), _gw.px, _gw.py) }, () => {}, .1); _gtrCheerButton(true); } })).filter((a, k) => !taken.has(k)), at: { x: p.x, y: p.y }, bye: 'Just watch' });
   setTimeout(() => { if (_gtcr.R === R && R.me < 0) { try { if (typeof _wd !== 'undefined' && _wd.talk) wdTalkClose(true); } catch (e) { /* fine */ } } }, GT_RACE.pickMs);
 });
 gardenShoreFxOn('rpick', (A, ev) => {   // a guest picked a lane: theirs, if nobody has it
@@ -238,19 +244,22 @@ gardenShoreFxOn('cheer', (A, ev) => {   // a guest cheered their crab
 });
 gardenShoreFxOn('rstate', (A, ev) => {   // the host's race as it stands
   const R = _gtcr.R; if (!R || !R.remote) return;
-  const v = String(ev.v || ''); if (v.length !== 12) return;
+  const v = String(ev.v || ''); if (v.length !== 12) return; R.heard = performance.now();
   for (let i = 0; i < 4; i++) { const c = R.crabs[i], s = parseInt(v.slice(i * 3, i * 3 + 2), 36) / 1000, st = v[i * 3 + 2]; if (!Number.isFinite(s)) continue; c.to = Math.min(1, s); c.wave = st === 'w' ? 1 : 0; c.nap = st === 'z' ? 1 : 0; }
   if (R.t === 0) { R.t = .01; R.beat0 = performance.now(); }
 });
 gardenShoreFxOn('rend', (A, ev) => {
   const R = _gtcr.R; if (!R || !R.remote || R.done) return;
-  const w = (ev.to == null ? 0 : Number(ev.to)) - 1; R.done = true; R.winner = w; R.endAt = performance.now();
+  _gtrRemoteOver(R, (ev.to == null ? 0 : Number(ev.to)) - 1);
+});
+function _gtrRemoteOver(R, w) {
+  R.done = true; R.winner = w; R.endAt = performance.now();
   for (const c of R.crabs) c.s = c.to = Math.min(1, c.to);
   _gtrCheerButton(false);
   setTimeout(() => { try { if (typeof _ga !== 'undefined' && _ga.cur && _ga.cur.id === 'cheer') gartActStop(true); } catch (e) { /* fine */ } }, 1800);
   if (R.me >= 0) _gtrResult(w === R.me, R.crabs[w], null);
   setTimeout(() => { if (_gtcr.R === R) _gtcr.R = null; }, 9000);
-});
+}
 
 /* ---------- drawn: the track scratched in the sand, the crabs going sideways ---------- */
 /** A crab for the talk card (a fragment in the card's 44 by 56 frame, its feet at 0,0). */

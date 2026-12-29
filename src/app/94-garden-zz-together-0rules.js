@@ -73,7 +73,7 @@ function _tahBodyOf(o, t) {
 const _TAH_BOTH = ['snd', 'ton', 'talk', 'shut', 'in', 'press', 'took', 'keep', 'bird'], _TAH_BODY = ['snd', 'ton', 'talk', 'rows', 'keep', 'shot', 'days'];
 /** One op as the other page may read it (its text already opened as .v), or null. */
 function tahOpClean(op, toHost) {
-  if (!_tahObj(op) || !(_TAH_BOTH.includes(op.o) || (toHost ? op.o === 'hi' : ['fresh', 'rows', 'ready', 'shot', 'days'].includes(op.o)))) return null; const o = op.o, r = { o };
+  if (!_tahObj(op) || !(_TAH_BOTH.includes(op.o) || (toHost ? op.o === 'hi' : ['fresh', 'rows', 'ready', 'shot', 'days', 'sum', 'kept'].includes(op.o)))) return null; const o = op.o, r = { o };
   if (op.k !== undefined) { if (o !== 'snd' || typeof op.k !== 'string' || !TAH_SND.test(op.k)) return null; r.k = op.k; } else if (o === 'snd') return null;
   if (op.b !== undefined) { if (typeof op.b !== 'string' || !/^[a-z0-9]{4,24}$/.test(op.b)) return null; r.b = op.b; } else if (['talk', 'shut', 'in', 'press', 'took'].includes(o)) return null;
   if (op.n !== undefined) { if (!_tahInt(op.n, 0, 1e9)) return null; r.n = op.n; } if (op.x !== undefined) { if (!_tahInt(op.x, 0, 10000)) return null; r.x = op.x; } if (op.y !== undefined) { if (!_tahInt(op.y, 0, 10000)) return null; r.y = op.y; }

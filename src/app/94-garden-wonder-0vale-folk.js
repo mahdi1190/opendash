@@ -837,11 +837,15 @@ function _vfrHostSend(now) {
   _vfl.sig = sig; _vfl.sentAt = now;
   try { _glhSend('all', 'fk', { l }); } catch (e) { /* only a message */ }
 }
-/** A guest talks to one of the host's folk: they stop and face that guest on every screen. */
+/** A guest talks to one of the host's folk: they stop and face that guest on every screen. The guest says so again every few seconds while the
+ *  talk is open, and with no word for a while they are let go: neither a lost 'talk' nor a lost 'bye' lasts. */
+const VFR_TALK_AGAIN = 4000, VFR_TALK_LET = 13000;
 function gardenFolkHeldBy(A, ev) {
   if (!_vfr.on || !ev || typeof ev.i !== 'string') return;
   const V = _vfr.V.get(ev.i); if (!V || V.inside) return;
-  if (ev.e === 'talk' && A) { V.hold = { t0: performance.now(), until: performance.now() + 90000, by: A.w, A }; V.path = null; V.pathFor = ''; V.drawn = ''; }
+  const now = performance.now(), H = V.hold && now < V.hold.until ? V.hold : null;
+  if (ev.e === 'talk' && A && H && H.A) { if (H.A === A) H.until = now + VFR_TALK_LET; return; }   // (said again while the talk is open; a second friend waits for the first)
+  if (ev.e === 'talk' && A) { V.hold = { t0: now, until: now + VFR_TALK_LET, by: A.w, A }; V.path = null; V.pathFor = ''; V.drawn = ''; }
   else if (ev.e === 'bye' && V.hold && V.hold.A === A) { V.hold = null; V.drawn = ''; }
 }
 /* the guest's side: the host's folk, eased to where the host says (snapped only past 3 cells) */
@@ -869,7 +873,8 @@ function gardenFolkGuestIn(l) {
 }
 function _vfgFrame(dt) {
   const G = GARDEN_WORLD, v = _vfrView();
-  // (a talk of yours with one of them has closed: they are let go on every screen)
+  // (a talk of yours with one of them has closed: they are let go on every screen; while it is open it is said again)
+  for (const V of _vfg.V.values()) if (V.mine && typeof _wd !== 'undefined' && _wd.talk && performance.now() - (V.toldT || 0) > VFR_TALK_AGAIN) { V.toldT = performance.now(); try { gardenLiveFx('folk', 'talk', { i: V.id }); } catch (e) { /* alone */ } }
   for (const V of _vfg.V.values()) if (V.mine && !(typeof _wd !== 'undefined' && _wd.talk)) { V.mine = false; try { gardenLiveFx('folk', 'bye', { i: V.id }); } catch (e) { /* alone */ } }
   for (const V of _vfg.V.values()) {
     // along the host's own path, at their own pace (a little quicker while catching up)
@@ -903,7 +908,7 @@ function _vfgFrame(dt) {
 function gardenFolkGuestTalk(id) {
   const V = _vfg.V.get(id); if (!V) return false;
   try { gardenLiveFx('folk', 'talk', { i: id }); } catch (e) { /* alone */ }
-  V.mine = true; V.drawn = '';
+  V.mine = true; V.toldT = performance.now(); V.drawn = '';
   let m = null; try { m = gardenModel(); } catch (e) { m = null; }
   // a visiting friend is trusted: the same talk as the host gets (their story, news, favours, Give something, friendship), worked out
   // from and kept in your own vale; only when they have nothing more to say today, their day line as they would say it to a visitor

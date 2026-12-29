@@ -131,11 +131,17 @@ function _owFlush() {
 function _owAgain() { if (_ow.role !== 'guest') return; _ow.ask = true; _ow.hiAt = -1e9; _ow.hiN = 0; for (const w of _ow.wait.values()) { w.at = -1e9; w.tries = 0; } }
 /** One number for all that holds till it is changed: the same on both pages, or one of them has missed something. */
 function _owSum(rows) { let h = 0, n = 0; for (const q of rows) { if (q.t || q.till || /^(?:sky|at|sm)\./.test(q.k)) continue; h = (h + (gardenHash(q.k + '|' + q.n + '|' + (q.v || '')) >>> 0)) % 1e9; n++; } return (h + n) % 1e9; }
-const _owSumRow = (L) => ({ o: 'row', k: 'sm.0', n: _owSum(L), w: 0 });
+/** And one for what ends by itself, with the sky: only what still has a while to go, for at its very end one page has let go of it and the other not yet. */
+function _owSumT(rows) { let h = 0, n = 0; const now = _owNowMs(); for (const q of rows) { const left = q.t ? q.t * 1000 : q.till ? q.till - now : 0; if (/^(?:at|sm|bo)\./.test(q.k) || !(left > 12000 || !left && q.k.startsWith('sky.'))) continue; h = (h + (gardenHash(q.k + '|' + q.n + '|' + (q.v || '')) >>> 0)) % 1e9; n++; } return (h + n) % 1e9; }
+const _owSumRow = (L) => ({ o: 'row', k: 'sm.0', n: _owSum(L), w: 0 }), _owSumTRow = (L) => ({ o: 'row', k: 'sm.1', n: _owSumT(L), w: 0 });
+function _owSumTIn(n) {
+  if (_ow.re || !_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = [], now = performance.now(); for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
+  if (_owSumT(L) === n) { _ow.badT = 0; return; } if ((_ow.badT = (_ow.badT || 0) + 1) < 2 || now < (_ow.badTAt || 0)) return; _ow.badT = 0; _ow.badTAt = now + 60000; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();
+}
 function _owSumIn(n) {
   if (_ow.re) { _ow.reSum = n; return; }
   if (!_ow.ready || _ow.ask || _ow.wait.size || _ow.out.length) return; const L = []; for (const [k, r] of _ow.v) if (_owLive(r)) L.push({ k, n: r.n, v: r.v, till: r.till });
-  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) return; _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _owAgain();   // (twice running; and rarer and rarer if it does not help)
+  if (_owSum(L) === n) { _ow.bad = 0; _ow.badN = 0; return; } const now = performance.now(); if ((_ow.bad = (_ow.bad || 0) + 1) < 2 || now < (_ow.badAt || 0)) return; _ow.bad = 0; _ow.badN = Math.min(5, (_ow.badN || 0) + 1); _ow.badAt = now + 15000 * 2 ** _ow.badN; _ow.sumBad = (_ow.sumBad || 0) + 1; _owAgain();   // (twice running; and rarer and rarer if it does not help)
 }
 /** Everything as it is, for somebody who has just come in. */
 function _owAllFor() {
@@ -147,7 +153,7 @@ function _owTellAll(f) { const L = _owAllFor(); _owBody([{ o: 'fresh' }].concat(
 function _owHostIn(ev) {
   for (const raw of ev.ops || []) {
     const q = coOpClean(raw, true); if (!q) continue;
-    if (q.o === 'ck') { const now = performance.now(), S = _ow.sumTo || (_ow.sumTo = new Map()), sum = !(now - S.get(ev.f) < 15000); if (sum) S.set(ev.f, now); _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }].concat(sum ? [_owSumRow(_owAllFor())] : []) }); continue; }
+    if (q.o === 'ck') { const now = performance.now(), S = _ow.sumTo || (_ow.sumTo = new Map()), sum = !(now - S.get(ev.f) < 15000); if (sum) S.set(ev.f, now); _glhSend(ev.f, 'co', { ops: [{ o: 'ck', n: q.n, v: String(Math.round(_gdNow())) }].concat(sum ? ((L) => [_owSumRow(L), _owSumTRow(L)])(_owAllFor()) : []) }); continue; }
     if (q.o === 'hi') { _owSkySay(true); _owTellAll(ev.f); continue; }
     const S = _ow.sys.get(_owSys(q.k)), had = _ow.own.get(q.k); let ok = !!S && !S.mine; if (ok && q.o === 'set' && S.ok) try { ok = S.ok(q.k.slice(q.k.indexOf('.') + 1), q, ev.w) !== false; } catch (e) { ok = false; }
     if (!ok) { _glhSend(ev.f, 'co', { ops: [_owLive(had) ? _owRow(q.k, had) : { o: 'del', k: q.k }] }); continue; }
@@ -160,7 +166,7 @@ function _owGuestIn(ev) {
     const q = coOpClean(raw, false); if (!q) continue;
     if (q.o === 'ck') { _owClockIn(q.n, Number(q.v)); continue; }
     if (q.o === 'fresh') { _ow.re = new Set(); if (!_ow.ready) _ow.v.clear(); continue; }   // (told again: the old stands till the new is whole)
-    if (q.k === 'sm.0') { _owSumIn(q.n); continue; }
+    if (q.k === 'sm.0') { _owSumIn(q.n); continue; } if (q.k === 'sm.1') { _owSumTIn(q.n); continue; }
     if (q.o === 'ready') { const re = _ow.re; _ow.re = null; _ow.ask = false; if (re && _ow.ready && _owSum([...re].map(k => Object.assign({ k }, _ow.v.get(k)))) === _ow.reSum) /* (a part of it lost on the way takes nothing away: the next sum finds it) */ for (const k of [..._ow.v.keys()]) if (!re.has(k) && !_ow.wait.has(k)) { _ow.v.delete(k); _owTellOn(k, null, false); } _ow.ready = true; for (const [s, S] of _ow.sys) if (S.ready) try { S.ready(); } catch (e) { console.error('[one world] ' + s, e); } continue; }
     const mine = _ow.wait.has(q.k); if (_ow.re && q.o === 'row') { _ow.re.add(q.k); if (mine) continue; } _ow.wait.delete(q.k);   // (what I have just done and they have not answered yet is newer than the list)
     if (q.o === 'del') { if (_ow.v.delete(q.k)) _owTellOn(q.k, null, false); continue; }

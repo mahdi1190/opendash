@@ -819,8 +819,8 @@ function _glVisitFrame(ts, worldTick) {
   const native = window.GardenNative && GardenNative.world ? GardenNative.world() : null;
   const nativeLayer = native && native.rootNode === V.svg && native.objectsNode && native.objectsNode.isConnected ? native.objectsNode : null;
   const G = GARDEN_WORLD, layer = nativeLayer || V.svg.querySelector('.gd-objects');
-  if (layer) for (const S of _glVisitSprites) {
-    if (!S.node) {
+  for (const S of _glVisitSprites) {   // (they live on without a painted garden: the 3D one asks only where they are)
+    if (!S.node && layer) {
       const g = gardenSceneElement('g', { class: 'gd-sprite', 'data-live': '1', ...(S.nodeAttrs || {}) });
       // Native descendants compile once under their final inherited styles.
       // Classic keeps its existing detached construction and row placement.
@@ -828,7 +828,7 @@ function _glVisitFrame(ts, worldTick) {
       g.innerHTML = S.svg || ''; S.node = g; S.zk = null;
     }
     if (S.update) { try { S.update(dt, S); } catch (e) { console.error('[garden life]', e); S.remove(); continue; } }
-    if (!S.node) continue;
+    if (!S.node || !layer) continue;
     if (gardenCull(S, S.node, S.x, S.y) && S.node.parentNode) continue;
     { const tf = `translate(${(S.x * G.cellW).toFixed(1)} ${(G.sky + S.y * G.cellH - S.lift).toFixed(1)})`; if (S.tf !== tf) { S.tf = tf; S.node.setAttribute('transform', tf); } }
     const z = S.z != null ? S.z : S.y, zk = Math.floor(z * 3);
