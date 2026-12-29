@@ -60,7 +60,7 @@ function coNum(k, or) { const r = coGet(k); return r ? r.n : or === undefined ? 
 /** Every row of a system that holds: [[thing, row], ...]. */
 function coAll(sys) { const L = [], p = sys + '.'; for (const [k, r] of _owMap()) if (k.startsWith(p) && _owLive(r)) L.push([k.slice(p.length), r]); return L; }
 /** What a system does with its rows: ok(thing, row, slot) may refuse a friend's; on(thing, row or null, mine) runs when one changes. */
-function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); if (o && o.ok && M.has(sys) && M.get(sys).ok) console.error('[one world] two things share the name ' + sys); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
+function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); if (o && o.ok && M.has(sys) && M.get(sys).ok && String(M.get(sys).ok) !== String(o.ok)) /* (the same thing again is the 3D world built anew for a visit) */ console.error('[one world] two things share the name ' + sys); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
 function coWorld(sys, o) { coOn(sys, Object.assign({ world: true }, o)); }
 function _owTellOn(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.on) try { S.on(k.slice(k.indexOf('.') + 1), r, mine); } catch (e) { console.error('[one world] ' + k, e); } }
 function _owGive(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.world && S.give && !mine) try { S.give(k.slice(k.indexOf('.') + 1), r); } catch (e) { console.error('[one world] ' + k, e); } }
@@ -201,7 +201,7 @@ function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way
 coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
 function _owRest(A, x, y, n9) {
-  clearTimeout(A.restL); if (A.leap6 && !A.rd && (n9 || 0) < 20) { A.restL = setTimeout(() => _owRest(A, x, y, (n9 || 0) + 1), 400); return; }   // (still coming down, as seen from here: afterwards. A new step of theirs calls it off)
+  if (!n9) A.restSaid = { x, y, t: performance.now(), n: 0 }; clearTimeout(A.restL); if (A.leap6 && !A.rd && (n9 || 0) < 20) { A.restL = setTimeout(() => _owRest(A, x, y, (n9 || 0) + 1), 400); return; }   // (still coming down, as seen from here: afterwards. A new step of theirs calls it off)
   if (typeof trkRest === 'function' && trkRest(A, x, y)) return;   // (the word of their stop was lost: this one stops them)
   if (A.moving || A.rd || A.top || A.leap6 || A.rm || A.away || !(Math.hypot(x - A.x, y - A.y) > .12)) return; clearInterval(A.restT); let n = 0;
   // (standing somewhere else altogether, and nothing on its way there: the word that took them there was lost. They are there now; a walk that does set off in the next moment is left alone)

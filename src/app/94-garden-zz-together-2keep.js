@@ -37,7 +37,7 @@ function _tahKeepAgain() { const now = performance.now(); for (const [n, q] of _
 function _tahKeepGot(fid, n) { if (n == null || !fid) return false; let S = _tahks.got.get(fid); if (!S) _tahks.got.set(fid, S = new Set()); const had = S.has(n); S.add(n); if (S.size > 400) S.delete(S.values().next().value); _tahSay({ o: 'kept', n }, { to: fid }); return had; }
 function _tahKeepFresh() { _tahk.on = false; _tahk.V.clear(); _tahk.seen.clear(); }
 function _tahKeepRows(L) { for (const [k, v] of L) if (v != null) _tahk.V.set(k, v); }
-function _tahKeepReady() { _tahk.on = true; if (!_tahk.P) _tahk.P = _tahProxy(); }
+function _tahKeepReady() { _tahk.on = true; _tahk.askT = 0; if (!_tahk.P) _tahk.P = _tahProxy(); }
 function _tahKeepOff() { _tahKeepFresh(); _tahkw.clear(); _tahks.got.clear(); _tahks.bad = 0; _tahks.tried = ''; _tahk.sent.clear(); _tahk.base = false; }
 const _tahShared = (k) => _tahk.on && typeof k === 'string' && tahTravels(k);
 /** A row read by this page. It is remembered as it was: whoever changes it in place is found out at the next save. */
@@ -66,7 +66,7 @@ function _tahKeepIn(L, w, fid, n) {
   if (_tah.role === 'own') { if (_tahKeepGot(fid, n)) return; _tahScan(0); for (const [k, v, was] of L) { const own = _tahOwnGet(k), r = _tahSame(own === undefined ? null : own, was == null ? null : was) ? v : tahMerge(tahRule(k), own, was == null ? undefined : was, v); _tahOwnSet(k, _tahCopy(r)); } _wdSave(); _tahScan(w); _tahLog('kept', L.map(q => q[0]).join(' ')); _tahSeen(L); return; }
   if (!_tahk.on) return; _tahLook(); for (const [k, v] of L) { const was = _tahk.V.get(k); _tahk.seen.delete(k); if (v == null) _tahk.V.delete(k); else _tahk.V.set(k, v); if (w !== _tahMyW()) tahHome(k, was, v, w); } _tahSeen(L);
 }
-function _tahKeepTick(role) { if (role === 'own') { if (_tah.peers.size && performance.now() - (_tahk.at || 0) > 900) { _tahk.at = performance.now(); _tahScan(0); if (performance.now() - _tahks.sumAt > TAHK.sum) { _tahks.sumAt = performance.now(); _tahSay({ o: 'sum', n: _tahSum(_tahk.sent) }); } } } else if (role === 'guest' && _tahk.on) { _tahLook(); if (_tahkw.size) _tahKeepAgain(); } }
+function _tahKeepTick(role) { if (role === 'own') { if (_tah.peers.size && performance.now() - (_tahk.at || 0) > 900) { _tahk.at = performance.now(); _tahScan(0); if (performance.now() - _tahks.sumAt > TAHK.sum) { _tahks.sumAt = performance.now(); _tahSay({ o: 'sum', n: _tahSum(_tahk.sent) }); } } } else if (role === 'guest' && _tahk.on) { _tahLook(); if (_tahkw.size) _tahKeepAgain(); } else if (role === 'guest' && _tah.on) { const now = performance.now(); if (!_tahk.askT) _tahk.askT = now; else if (now - _tahk.askT > 3500) { _tahk.askT = now; _glvSend('tg', { ops: [{ o: 'hi' }] }); } } }   // (the end of the list was lost: it is asked for again, or this page would go on with its own rows for good)
 {
   /* eslint-disable no-func-assign */
   { const f = _wdG; _wdG = function () { return _tahk.on && _tahk.P && _tah.role === 'guest' ? _tahk.P : f(); }; }
