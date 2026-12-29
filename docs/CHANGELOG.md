@@ -10,8 +10,43 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.3.1] - 2026-12-29
+
+### Changed
+- **The old painted garden is gone from the app**: its maps, its conversions of old saves and most of its drawings. The download is smaller. A garden saved on a map from before the vale starts on this one with its plants and things in your bag.
+- **The map is tidied**: feet no longer sink beside the town walls, no strip of water shows before the tram bridge, fewer places stop you where nothing stands, and far fewer townsfolk walk through things. Both players need this version.
+
+### Fixed
+- **Shop fronts are closed.** Beside the door of 47 shops you could look right through the house.
+- **No more black dots on shirts, and no gap at the waist** when you run or bend.
+- **You fall on to a lower roof** instead of simply being there, and your friend sees the same.
+- **On a bad connection a tram no longer ends up streets apart on the two screens**, and the Watch step aside to the same kerb.
+
+## [4.3.0] - 2026-12-29
+
 ### Added
 - **A play log.** While you play, the garden writes down by itself where the picture stuttered, where you got stuck or ended up inside something, where somebody jumped and when a connection broke. Press **F8** to add a place yourself, with a picture and a few words. It stays on your computer, in `data/logs/play`, for seven days, and is never sent anywhere.
+
+### Fixed
+- **Nothing you do gets lost on the way to your friend.** Every message between two gardens has a number now; one that goes missing is noticed and sent again.
+- **After a reload or a crash your friend sees you where you are, and what you are doing**: a fishing line in the water, a tune, a ride at the fair, a talk. The garden of someone whose app crashed is back in seconds.
+- **Insects, night visitors, doors left ajar, callers, birthday bunting and wheels are the same on both screens.**
+- **Leaving a house no longer stutters.** Going in is quicker too.
+- **Climbing, jumping and sliding go through far fewer things.** You climb round awnings and beams, slides stop at walls, you land where there is room for you, and letting go of a wall takes you down past what sticks out.
+- **Your friend's figure no longer stops short on a wall, or comes down through things.**
+- **Windows and doors sit where they belong.** Hundreds that were behind a wall, a step or a neighbour's house are gone or moved, and shop fronts, shutters and sills no longer flicker.
+- **Things stand on the ground**: benches, tables and logs on a slope, boats and barrels on a pier, tables on a landmark's floor. Bridges meet the street at both ends.
+- **Doors that look open lead in; the others are bricked up, boarded or locked.**
+- **Fewer things pop in and out.** Cliffs change shape gently, fish and birds come and go softly.
+- **If the graphics card gives up, the garden comes back by itself**, or shows a calm page with "Try again". Tries that failed no longer pile up in memory.
+- **Lying down to look at the sky**: what stands over you melts away.
+
+## [4.2.14] - 2026-12-29
+
+### Fixed
+- **You can furnish your house again.** Picking up a piece did nothing; now it comes into your hands and can be put down.
+- **Callers can be seen.** Villagers who came to tea or a housewarming knocked and talked, but nobody was there. They walk in and sit down.
+- **Both screens put a caller on the same chair.**
 
 ## [4.2.13] - 2026-12-28
 

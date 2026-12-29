@@ -17,7 +17,6 @@
 const _glh = { on: false, beatT: 0, lastGo: 0, watch: null, sent: new Map(), diffT: 0, hud: null, panel: false, unseen: 0, seenAt: 0, drops: new Map(), bugT: 0, bugs: new Map(), posting: false, sprites: new Map(), hoverBound: null };
 const _GLH_SEEN_KEY = 'opendash.gardenLive.seen.v1';
 function _glhSend(to, k, body) { return _gllPipe('/api/garden-live/host', { to, k, body, tab: _GLL_TAB }); }
-function _glhIsLegacyWorld() { return typeof gardenWorldIsLegacy === 'function' && gardenWorldIsLegacy(); }
 function _glhAmbientClock() { const native = window.GardenNative, light = native && native.active() && native.lighting(), clock = light && light.ambientClock ? light.ambientClock() : null; return clock || (typeof gardenTravellerAmbientClock === 'function' ? gardenTravellerAmbientClock() : null); }
 function _glhHereBody(on) { const l = gardenLiveLook(); if (typeof _gw !== 'undefined') { l.x = Math.round(_gw.px * 10) / 10; l.y = Math.round(_gw.py * 10) / 10; if (typeof gartMoveWhole === 'function') Object.assign(l, gartMoveWhole()); } return { role: 'host', on, ...glWorldFields(), v: GL_V, look: l, name: _gllMyName(), tab: _GLL_TAB, ...(_GLL_WAS ? { was: _GLL_WAS } : {}), hidden: typeof document !== 'undefined' && !!document.hidden, sees: _glhSeen() }; }
 /** The visitors this page has in it: the server tells each of them whether they are seen (gl:ping p). */
@@ -59,7 +58,6 @@ function _glhPerm(fid) {
 
 /* ---------- you are here ---------- */
 function gardenLiveHostPainted(m) {
-  if (_glhIsLegacyWorld()) { clearTimeout(_glh.retryT); _glh.retryT = 0; gardenLiveHostGone(); return; }
   if (typeof _gw === 'undefined' || !_gw.on) return;
   if (!_glh.on) {
     if (_gll.role === 'visit') return;
@@ -74,7 +72,6 @@ function gardenLiveHostPainted(m) {
 }
 /** Ask the server to be the host. Two tabs on the garden would each apply what a visitor asks, so the other one waits and says so. */
 function _glhClaim() {
-  if (_glhIsLegacyWorld()) { clearTimeout(_glh.claimT); _glh.claimT = 0; return; }
   if (_glh.claiming || _glh.claimT) return;
   _glh.claiming = true;
   const later = (ms) => { _glh.claimT = setTimeout(() => { _glh.claimT = 0; _glhClaim(); }, ms || 30000); };
@@ -95,7 +92,6 @@ function _glhClaim() {
   }).catch(() => { _glh.claiming = false; _glh.claimFails = (_glh.claimFails || 0) + 1; later(_glh.claimFails <= 10 ? 4000 : 30000); });   // (2.74.2: a garden just opened may not be saved with its world yet: ask again soon, so a friend's knock finds you home)
 }
 function _glhStart() {
-  if (_glhIsLegacyWorld()) return;
   _glh.on = true; _gll.role = 'host';
   if (typeof gardenKiteHostStart === 'function') gardenKiteHostStart();
   if (typeof gardenSoapHostStart === 'function') gardenSoapHostStart();
@@ -118,7 +114,6 @@ function _glhStart() {
 }
 /** I am still here. Also from the fish's clock (94-garden-live-8sync.js), which a hidden tab does not slow. */
 function _glhBeat() {
-  if (_glhIsLegacyWorld()) { gardenLiveHostGone(); return; }
   if (!_glh.on) return;
   _glh.beatAt = Date.now();   // clock-ok: spacing
   if (typeof _gw === 'undefined' || !_gw.on || state.view !== 'garden') { gardenLiveHostGone(); return; }
@@ -224,15 +219,14 @@ function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.
 function _glhCatchUp(fid, who) {
   // (what you are doing, where you stand, your pets, and what everybody else here is doing: a page loaded again or a connection that is back has none of it, and there is nobody new to count)
   if (typeof _gad !== 'undefined') _gad.sig = ''; if (who) _glyAwayIn(who, !!who.away);
-  if (typeof _gw !== 'undefined' && _gw.on && !_gw.moving && !(typeof _gsea !== 'undefined' && _gsea.me)) gardenLiveWalked({ x: _gw.px, y: _gw.py });
+  if (typeof _gw !== 'undefined' && _gw.on && !_gw.moving && !(typeof _gsea !== 'undefined' && _gsea.me)) { if (!gardenFloorOn() && _gw.px < GARDEN_ROOM_X) coSet('at.0', Date.now() % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 });   /* clock-ok: only unique. (I am there: a page that had me elsewhere does not see me walk across the country) */ gardenLiveWalked({ x: _gw.px, y: _gw.py }); }
   for (const A of _gll.actors.values()) if (A !== who && A.dgSaid) { const { k: _k, ...b } = _gllDgAged(A.dgSaid); void _k; _glhSend(fid, 'dg', Object.assign(b, { w: A.w })); }
   if (typeof _gllPhotoTell === 'function') _gllPhotoTell(fid);
-  const F = typeof _gw !== 'undefined' ? _gw.fishing : null;
-  if (F && F.state && F.state !== 'idle' && F.state !== 'land') _glhSend(fid, 'fx', { c: 'fish', e: 'cast', x: Math.floor(F.bx), y: Math.floor(F.by), ...(F.plan && F.plan.baitDef ? { i: F.plan.baitDef.id } : {}) });
+  _gllLastSay(_gll.last, (b) => _glhSend(fid, 'fx', b));   // (a line out, a tune, a pose, a toy in your hands: whatever lasts)
   if (typeof _pe !== 'undefined' && _pe.hold) _glhSend(fid, 'em', { c: 'em', e: 'sit' });
   for (const A of _gll.actors.values()) {
     if (A === who) continue;
-    if (A.fish && A.fish.state !== 'land') _glhSend(fid, 'fx', { w: A.w, c: 'fish', e: 'cast', x: Math.floor(A.fish.bx), y: Math.floor(A.fish.by), ...(A.fish.bait ? { i: A.fish.bait } : {}) });
+    _gllLastSay(A.last, (b) => { if (!glFxToHost(b)) _glhSend(fid, 'fx', { w: A.w, ...b }); });
     if (A.hold) _glhSend(fid, 'em', { w: A.w, c: 'em', e: A.hold, x: Math.round(A.x * 10) / 10, y: Math.round(A.y * 10) / 10 });
   }
   for (const B of _glh.bugs.values()) if (B.x != null) _glhSend(fid, 'res', { w: 0, t: 'bug', ok: true, u: B.u, p: B.p, x: B.x, y: B.y });
@@ -313,16 +307,26 @@ function _glhEvent(ev) {
       else if (ev.c === 'do' && ev.e === 'follow' && ev.to === 0) _gllFloat(_gw.svg, A.x, A.y - 1.4, '🚶', A.n);
       return;
     }
-    case 'fx': { const A = _gll.actors.get(ev.w); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
+    case 'fx': { const A = _gll.actors.get(ev.w); if (A) _gllLastKeep(A.last || (A.last = new Map()), ev); if (ev.c === 'p3') { if (typeof gardenP3Heard === 'function') gardenP3Heard(A || null, ev); return; }   /* (p3folk) */ if (ev.c === 'gm') { if (typeof gardenGameHeard === 'function') gardenGameHeard(A || null, ev); return; } if (ev.c === 'folk') { if (typeof gardenFolkHeldBy === 'function') gardenFolkHeldBy(A || null, ev); return; } if (ev.c === 'tune') { if (typeof gardenMusicHeard === 'function') gardenMusicHeard(A || null, ev); return; } if (A && typeof _gllFxPlay === 'function') _gllFxPlay(A, ev); return; }
     case 'pp': _gllPlacesIn(ev); return;
     case 'ph': if (typeof gardenPhysIn === 'function') gardenPhysIn(ev, ev.w || 0); return;   // loose things (94-garden-phys-3live.js)
     case 'dg': { const A = _gll.actors.get(ev.w); if (!A) _gllDgLate(ev); else if (typeof gartActDoingIn === 'function') { A.dgSaid = { ev, at: performance.now() }; gartActDoingIn(A, ev); } return; }   // what they are doing, whole (94-garden-zz-7act-3sync.js)
     case 'do': _glhIntent(Object.assign({}, ev, { k: ev.ik })); return;
     case 'queue': clearTimeout(_glh.queueT); _glh.queueT = setTimeout(() => { gardenLiveLoad(true).then(_glhQueueRun).catch(() => {}); }, 300); return;
     case 'list': _glhListIn(ev.l); return;
+    case 'gap': _glhTellAgain(ev.f); return;
+    case 'lead': if (ev.tab === _GLL_TAB) _glhBeat(); return;   // (another page of mine asks for the garden: this one is still here)
     case 'knock': case 'host': case 'road': case 'budget': if (ev.note && _gll.view) _gll.view.host = Object.assign(_gll.view.host || {}, { note: ev.note }); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
     default:
   }
+}
+/** Those who were here all along are told all of it as it is, as if they had just come in, without a greeting. f: only this one (something between us never came, though it was asked for again and again). */
+function _glhTellAgain(f) {
+  const W = _glh.toldAgain || (_glh.toldAgain = new Map()), now = performance.now(); if (f) { if (now - W.get(f) < 5000) return; W.set(f, now); }
+  gardenLiveLoad(true).then((d) => {
+    const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f); if (!f) _glhPeople(L);
+    for (const p of L) if (had.includes(p.w + p.f) && (!f || p.f === f)) { _glhEvent({ k: 'join', again: true, ...p }); if (_ow.role === 'host') _owTellAll(p.f); }
+  }).catch(() => {});
 }
 /* ---------- the garden as it is, for who just came in ---------- */
 function _glhByTable() {

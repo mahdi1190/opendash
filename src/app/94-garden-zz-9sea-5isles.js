@@ -171,11 +171,11 @@ function gardenSeaSailOut(id) {
 function _gsiGo(R, title, sub) {
   if (!R) return false;
   const go = () => { try { gardenRoomEnter(R); } catch (e) { console.error('[garden isles]', e); } };
-  if (!(typeof gardenMotionOn !== 'function' || gardenMotionOn())) { go(); return true; }
+  if (!(typeof gardenMotionOn !== 'function' || gardenMotionOn())) { gardenRoomThrough(R, 0, go); return true; }
   const el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', R.bg || '#1c3a46');
   el.innerHTML = `<i></i><b><svg viewBox="-40 -60 80 66" width="120" height="100" aria-hidden="true">${R.sym ? R.sym() : ''}</svg></b><span>${esc(title || R.name)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}`;
   document.body.appendChild(el);
-  setTimeout(go, 700); setTimeout(() => el.remove(), 2000);
+  gardenRoomThrough(R, 700, go, el);
   return true;
 }
 
@@ -245,11 +245,12 @@ function _gsiSwap(R, to, words) {
   if (!to || _gsi.swap) return;
   _gsi.swap = true;
   const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn();
-  let el = null; if (motion) { el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', to.bg || '#1c3a46'); el.innerHTML = '<i></i><span>' + esc(words || to.name) + '</span>'; document.body.appendChild(el); setTimeout(() => el.remove(), 1700); }
-  setTimeout(() => {
+  let el = null; if (motion) { el = document.createElement('div'); el.className = 'grm-through gsi-through'; el.style.setProperty('--grm-c', to.bg || '#1c3a46'); el.innerHTML = '<i></i><span>' + esc(words || to.name) + '</span>'; document.body.appendChild(el); }
+  gardenRoomThrough(to, motion ? 640 : 0, () => {
+    try { if (window.GardenNative && GardenNative.inRoom() && GardenNative.swapRoom(to)) { _gsi.swap = false; return; } } catch (e) { console.error('[garden isles]', e); }
     try { if (window.GardenNativeRooms && GardenNativeRooms.current()) GardenNativeRooms.leave(); else gardenRoomLeave(); } catch (e) { /* out */ }
     setTimeout(() => { _gsi.swap = false; try { gardenRoomEnter(to); } catch (e) { console.error('[garden isles]', e); } }, motion ? 120 : 460);
-  }, motion ? 640 : 0);
+  }, el);
 }
 function _gsiDown(R) { _gsiSwap(R, _gsiRow(R.down), R.down === 'heather-holm' ? 'Out into the heather' : 'Back down the stair'); }
 function _gsiUp(R, sid) { const to = _gsiRow(sid); _gsiSwap(R, to, sid === 'heather-holm-hut' ? 'A voice says “Come in, come in”' : 'Up the stair cut in the rock'); }
@@ -712,7 +713,7 @@ function _gsiSealPlace() {
     const t = gardenAffordThings().find(q => q.kind === 'slipway'); if (!t) return null;
     const fr = (t.front == null ? 90 : t.front) * Math.PI / 180;
     const rests = Object.values(typeof gardenSeaHomes === 'function' ? gardenSeaHomes() : {}).map(h => h.rest);
-    const clear = (x, y) => { for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.6], [0, -0.6]]) { const qx = x + dx, qy = y + dy; if (gardenSeaWaterClass(qx, qy) !== 'sea' || gardenSeaOpenEdge(qx, qy) || gardenSeaRockAt(qx, qy, 0.6)) return false; try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ } } return !rests.some(r => r && Math.hypot(r.x - x, r.y - y) < 2.4); };   // (open water: never under a pier's deck, by a moored boat, on a rock)
+    const clear = (x, y) => { for (const [dx, dy] of [[0, 0], [0.8, 0], [-0.8, 0], [0, 0.6], [0, -0.6]]) { const qx = x + dx, qy = y + dy; if (gardenSeaWaterClass(qx, qy) !== 'sea' || gardenSeaOpenEdge(qx, qy)) return false; try { if (typeof gardenPropWalk === 'function' && gardenPropWalk(Math.floor(qx), Math.floor(qy))) return false; } catch (e) { /* none */ } } return !rests.some(r => r && Math.hypot(r.x - x, r.y - y) < 2.4); };   // (open water: never under a pier's deck, by a moored boat)
     for (const along of [4.5, 5.5, 3.6, 6.5, 7.5]) for (const side of [1.6, -1.6, 2.6, -2.6, 0, 3.6, -3.6]) { const x = t.x + Math.cos(fr) * along - Math.sin(fr) * side, y = t.y + Math.sin(fr) * along + Math.cos(fr) * side; if (clear(x, y)) return { x, y }; }
   } catch (e) { /* none */ }
   return null;

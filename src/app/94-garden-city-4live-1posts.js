@@ -26,9 +26,33 @@ const CITY_POSTS = Object.freeze({
   work: { w: .75, len: 6, from: 6, to: 17.6, poses: ['seamend', 'ground'], act: 'mends nets', wear: ['fisher', 'docker'] },
 });
 const _ctq = { C: null, L: null, by: null };
+/* Nobody stands on the rails or in a doorway: a place there is a step aside, on open ground, the nearest there is. From the map alone, so it is the same for everybody. */
+const _cta = { of: null, rail: new Map(), door: new Map(), had: new Map() };
+/** Is (x, y) on a tram's way (its cars and an elbow's room), or right before a door? */
+function _ctyWay(x, y) {
+  const D = typeof gardenIslandData === 'function' ? gardenIslandData() : null, H = cityHomes(); if (_cta.of !== H) {
+    _cta.of = H; for (const M of [_cta.rail, _cta.door, _cta.had]) M.clear(); const put = (M, k, v) => { const L = M.get(k); if (L) L.push(v); else M.set(k, [v]); };
+    for (const T of typeof gardenRideData === 'function' && D ? gardenRideData(D).trams : []) for (let i = 1; i < T.line.length; i++) { const a = T.line[i - 1], b = T.line[i], q = [a[0], a[1] * .8, b[0] - a[0], (b[1] - a[1]) * .8], n = Math.max(1, Math.ceil(Math.hypot(q[2], q[3]))), seen = new Set(); for (let j = 0; j <= n; j++) for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) { const k = (Math.floor(q[0] + q[2] * j / n) + u) * 4096 + Math.floor(q[1] + q[3] * j / n) + v; if (!seen.has(k)) { seen.add(k); put(_cta.rail, k, q); } } }
+    for (const h of H) { const d = h.door; if (d && d.nx != null) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) put(_cta.door, (Math.floor(d.x) + u) * 4096 + Math.floor(d.y * .8) + v, d); }
+  }
+  const z = y * .8, k = Math.floor(x) * 4096 + Math.floor(z); for (const q of _cta.rail.get(k) || []) { const l = q[2] * q[2] + q[3] * q[3] || 1, u = Math.max(0, Math.min(1, ((x - q[0]) * q[2] + (z - q[1]) * q[3]) / l)); if (Math.hypot(q[0] + q[2] * u - x, q[1] + q[3] * u - z) < 2.2) return true; }
+  for (const d of _cta.door.get(k) || []) { const dx = x - d.x, dz = z - d.y * .8, o = dx * d.nx + dz * d.ny; if (o > -.4 && o < 1.1 && Math.abs(dz * d.nx - dx * d.ny) < .5) return true; } return false;
+}
+/** How far everybody of L ([[x, y]..], who stand together) goes to be out of the way: [dx, dy], [0, 0] when they are, or null when there is no room. */
+function _ctyOff(L, free) {
+  const way = (dx, dy) => L.some(p => _ctyWay(p[0] + dx, p[1] + dy)); if (!way(0, 0)) return [0, 0];
+  for (let r = .4; r < 4.6; r += .3) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, dx = Math.cos(a) * r, dy = Math.sin(a) * r / .8; if (way(dx, dy) || L.some(p => !_ctyFoot(p[0] + dx, p[1] + dy, .3) || !_ctyFoot(p[0] + dx / 2, p[1] + dy / 2) || free && !free(p[0] + dx, p[1] + dy))) continue; return [dx, dy]; } return null;
+}
+/** A place to stand by (x, y): there, or a step aside. */
+function _ctyAside(x, y) { const k = Math.round(x * 100) * 65536 + Math.round(y * 100); let p = _cta.of === cityHomes() ? _cta.had.get(k) : null; if (!p) { const o = _ctyOff([[x, y]]); p = o ? [x + o[0], y + o[1]] : [x, y]; _cta.had.set(k, p); } return p; }
+function _ctyClearWay(L) {
+  const done = new Set(); for (const p of L) { if (done.has(p) || p.tight || p.seat || p.k === 'wait' || !_ctyWay(p.x, p.y)) continue; const G = p.k === 'chat' ? L.filter(q => q.k === 'chat' && Math.hypot(q.x - p.x, (q.y - p.y) * .8) < 1.25) : [p]; for (const q of G) done.add(q);
+    const o = _ctyOff(G.map(q => [q.x, q.y]), (x, y) => !L.some(q => !G.includes(q) && Math.hypot(q.x - x, (q.y - y) * .8) < .6)); if (!o) { for (const q of G) q.w = 1e-9; continue; }   /* (no room anywhere: nobody stands there) */
+    for (const q of G) { const fx = q.x + q.fx * 1.2, fz = q.y * .8 + q.fz * 1.2; q.x += o[0]; q.y += o[1]; q.g = [q.g[0] + o[0], q.g[1] + o[1]]; if (G.length < 2) { const a = fx - q.x, b = fz - q.y * .8, l = Math.hypot(a, b); if (l > .3) { q.fx = a / l; q.fz = b / l; } } } }   /* (whoever looks at something still looks at it) */
+}
 function _ctyPosts() { const C = cityPlan(); if (_ctq.C === C && _ctq.L) return _ctq.L; if (!_ctq.make || _ctq.of !== C) { _ctq.make = _ctyPostsMake(C); _ctq.of = C; } for (;;) { const q = _ctq.make.next(); if (q.done) { _ctq.make = null; return _ctq.L || (_ctq.L = []); } } }
 function* _ctyPostsMake(C) {
-  const K = _ctyKept(C); if (K) { const H = cityHomes(), L = [], mind = new Map(); yield; for (const [k, x, y, fx, fz, gx, gy, D, o] of K.posts) { const p = Object.assign({ i: L.length, k, x, y, fx, fz, g: [gx, gy], D: D.map(i => [..._ctyDoorPt(H[i]), H[i]]) }, o); L.push(p); if (p.own) mind.set(p.own, p); if (L.length % 40 === 0) yield; } _ctq.mind = mind; _ctq.C = C; _ctq.make = null; _ctq.L = L; return; }
+  const K = _ctyKept(C); if (K) { const H = cityHomes(), L = [], mind = new Map(); yield; for (const [k, x, y, fx, fz, gx, gy, D, o] of K.posts) { const p = Object.assign({ i: L.length, k, x, y, fx, fz, g: [gx, gy], D: D.map(i => [..._ctyDoorPt(H[i]), H[i]]) }, o); L.push(p); if (p.own) mind.set(p.own, p); if (L.length % 40 === 0) yield; } yield; _ctyClearWay(L); _ctq.mind = mind; _ctq.C = C; _ctq.make = null; _ctq.L = L; return; }
   const G = _ctyGraph(), out = [], M6 = typeof _m6Data === 'function' && GARDEN_WORLD.v >= 7 ? gardenIslandData() : null, homes = cityHomes(), H = new Map(), used = [], hk = (x, y) => Math.floor(x / 16) * 1024 + Math.floor(y / 16);
   for (const h of homes) { if (h.folk) continue; const p = _ctyDoorPt(h), k = hk(p[0], p[1]); (H.get(k) || H.set(k, []).get(k)).push([p[0], p[1], h]); }
   const doors = (x, y) => { const L = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const d of H.get(hk(x + i * 16, y + j * 16)) || []) { const q = Math.hypot(d[0] - x, d[1] - y); if (q < 32) L.push([q, d]); } L.sort((a, b) => a[0] - b[0]); const seen = new Set(), R = []; for (const [, d] of L) if (!seen.has(d[2].lot)) { seen.add(d[2].lot); R.push(d); if (R.length > 9) break; } return R; };

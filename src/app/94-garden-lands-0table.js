@@ -446,7 +446,7 @@ const GARDEN_LAND_SIGHTS = _gdMovable([
   { id: 'ld-folly', art: 'folly', name: 'The hilltop folly', x: 37, y: 1, w: 2, col: 'full', tall: 2.6, say: 'A tower with no stairs, put up to look nice from the village. It does.' },
   { id: 'ld-beacon', art: 'beacon', name: 'The old beacon', x: 29, y: 0, col: 'full', tall: 1.3, say: 'An iron basket on a post, for sending news a long way.', egg: { verb: 'Light it', tod: 'night', c: 11, found: 'It catches at once. Far off, somebody lights another. Eleven coins were left in the ash.', soon: 'Nobody would see it by day. Come back after dark.' } },
   { id: 'ld-warren', art: 'warren', name: 'The warren bank', x: 32, y: 4, col: 'full', tall: 0.5, say: 'More holes than bank. Something thumps twice underground when you stop.' },
-  // Cloudbreak's three new places (the hand-authored mountains, vale-mountains.json): painted by 94-garden-paint-vale-1cloudbreak.js
+  // Cloudbreak's three new places (the hand-authored mountains, vale-mountains.json)
   { id: 'ld-bothy', art: 'bothy', name: 'The old bothy', x: 30, y: 2, w: 3, col: 'full', tall: 2.6, say: 'Two gable ends and no roof. Shepherds sheltered here once; the hearth stone is still warm on a sunny day.' },
   { id: 'ld-toposcope', art: 'toposcope', name: 'The toposcope', x: 27, y: 2, col: 'soft', tall: 0.8, say: 'A brass plate on a pillar, with every hill you can see named on it, and one you cannot.' },
   { id: 'ld-moor-gate', art: 'moorgate', name: 'The moor’s end gate', x: 0, y: 2, col: 'full', tall: 1.1, say: 'The last gate in the last wall. The fingerpost beside it says: The Long Road.' },

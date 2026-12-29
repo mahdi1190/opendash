@@ -97,7 +97,7 @@ window.GardenPaintedDecor = (function () {
     const side = sideOf(R, item.r), v = vOf(R, item.v), P = partOf(R, side), flip = !flat && (!!item.flip !== turnFlip(R, item.r)), SC = flat ? 1 : scaleOf(R), tile = R.tiles ? ((item.x * 7 + item.y * 13) % R.tiles + R.tiles) % R.tiles : 0;
     if (!P || !P.draw) return null;
     sweep(scene, mood); warmSoon();
-    const h = K.handle(scene, o, 'decor:' + item.uid, { cls: 'decor' }); if (!flat && K.castOf && window.GardenPaintGround && GardenPaintGround.cast) h.shaded = true;   /* (its own silhouette goes on the ground when it is painted: no second, moving shadow) */
+    const h = K.handle(scene, o, 'decor:' + item.uid, { cls: 'decor' }); 
     let gone = false; const destroy = h.destroy; h.destroy = () => { gone = true; destroy(); };
     // fy: drawn to the size standard's height; a turned run is drawn deeper by 1/fy first, so after the factor it still spans its cell
     const fy = flat ? 1 : standOf(R), box = side && fy !== 1 ? [P.box[0], P.box[1] - 28 * (1 / fy - 1), P.box[2], P.box[3]] : P.box;
@@ -138,14 +138,43 @@ window.GardenPaintedDecor = (function () {
     if (d[0] === 'lib') return { lib: d };
     return null;
   }
+  function paint(cx, p) {
+    if (typeof p === 'string') return p;
+    const stops = p.lin || p.rad, g = p.lin ? cx.createLinearGradient(p.x1 || 0, p.y1 || 0, p.x2 || 0, p.y2 != null ? p.y2 : 1) : cx.createRadialGradient(p.cx || 0, p.cy || 0, 0, p.cx || 0, p.cy || 0, p.r || 1);
+    for (const [off, c, op] of stops) { const rgb = typeof _scHex === 'function' ? _scHex(c) : [0, 0, 0]; g.addColorStop(Math.max(0, Math.min(1, off)), op == null || op === 1 ? c : `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${op})`); }
+    return g;
+  }
+  function drawShapes(cx, list) {
+    for (const sh of list) {
+      if (sh.img) continue;                       // raster objects are not used here
+      if (sh.m) { cx.save(); cx.transform(sh.m[0], sh.m[1], sh.m[2], sh.m[3], sh.m[4], sh.m[5]); }
+      cx.globalAlpha = sh.op == null ? 1 : sh.op;
+      const pth = new Path2D(sh.d);
+      if (sh.f) { cx.fillStyle = paint(cx, sh.f); cx.fill(pth); } if (sh.s) { cx.strokeStyle = paint(cx, sh.s); cx.lineWidth = sh.w || 1; cx.lineCap = sh.cap || 'butt'; cx.stroke(pth); }
+      if (sh.m) cx.restore();
+    }
+    cx.globalAlpha = 1;
+  }
+  /** One library object as a canvas at a given world size: { c, ox, oy } with (ox, oy) its foot in canvas px. */
+  function objectCanvas(id, v, season, size) {
+    const sh = sceneObjShapes(id, v, season); if (!sh) return null;
+    const names = (sh.still || sh.order.filter(p => p !== 'lit'));
+    const [x0, y0, x1, y1] = sh.box, k = (size.w ? size.w / (x1 - x0) : size.h / (y1 - y0)) * 2;
+    const pad = 4, w = Math.ceil((x1 - x0) * k) + pad * 2, h = Math.ceil((y1 - y0) * k) + pad * 2;
+    if (w > 4096 || h > 4096 || w < 2 || h < 2) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d', { willReadFrequently: true });   // (in memory: its texture and pixel reads never wait on the graphics card, fix round 2)
+    cx.setTransform(k, 0, 0, k, pad - x0 * k, pad - y0 * k);
+    for (const n of names) drawShapes(cx, sh.parts[n] || []);
+    return { c, ox: pad - x0 * k, oy: pad - y0 * k, k };
+  }
   function iconCanvas(id, o) {
     const K = kit(), src = K && source(id, o.v); if (!src) return null;
     // (every canvas here is kept in memory, not on the graphics card: reading a card's canvas back for the crop and the
     //  data URL waited for everything the card had queued, 47 ms in a walking frame on a 2x screen)
     const c = document.createElement('canvas'); c.width = S; c.height = S; const cx = c.getContext('2d', { willReadFrequently: true });
     if (src.lib) {
-      const GP = window.GardenNativePainted; if (!GP || !GP.objectCanvas || typeof sceneObj !== 'function' || !sceneObj(src.lib[1])) return null;
-      const m = GP.objectCanvas(src.lib[1], src.lib[2], o.season || 'summer', src.lib[3], false, true); if (!m) return null;
+      if (typeof sceneObj !== 'function' || !sceneObj(src.lib[1])) return null;
+      const m = objectCanvas(src.lib[1], src.lib[2], o.season || 'summer', src.lib[3]); if (!m) return null;
       return fit(m.c, m.c.getContext('2d'), c, cx, true);
     }
     // draw at a generous size, then crop to what was painted so small icons fill their tile

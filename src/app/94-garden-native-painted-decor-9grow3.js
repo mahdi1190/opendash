@@ -1,6 +1,6 @@
 /* Painted decorations for the larder and the long table (FUN-ROADMAP Phase 5, G3; 94-garden-grow-6larder.js, -7picnic.js,
  * -8sapling.js): the larder shelf, the cider cask, the long table, the tree name plate, and the drying rack drawn with its hooks
- * free (the bunches you hang are drawn on it, 94-garden-native-zgrow-larder.js; this row takes the place of the older rack's,
+ * free (the bunches you hang are drawn on it; this row takes the place of the older rack's,
  * whose bunches were painted on for good). The family look: weathered oak and slate, lit from the upper left like the opening
  * scenes, no outlines, a contact shadow and grass, moss and a few flowers at every foot (rules 13 and 14). Sizes against H, the
  * gardener's height (41 world px; these draw at 0.8, so about 52 units to H): the shelf 1.3 H to its roof's peak, the cask on its
@@ -79,7 +79,7 @@ GardenPaintedDecor.add('grow3', (function () {
       for (let i = 0; i < 4; i++) B.s(`M${13 + i * 1.3} -30Q${13.6 + i * 1.3} -21 ${13 + i * 1.3} -12`, '#5a4228', .4, .6);
       B.f(B.rr(18.6, -16.4, 6, 2.6, 1), BRASS[1]).f(B.rr(18.6, -16.4, 6, 1.2, .6), BRASS[2]).f(B.rr(22.4, -19.4, 2, 4, .8), BRASS[0]).f(B.rr(23, -14.4, 1.4, 2.6, .5), BRASS[1]);
       B.f(B.rr(20.6, -5.6, 6.4, 5, 1.2), '#c8c4b4').f(B.ell(23.8, -5.6, 3.2, .9), '#8a7a5a').f(B.rect(20.6, -4.4, 6.4, .9), '#ffffff', .35);
-      // the slate card on its nail (the chalk on it is drawn with what the cask holds: 94-garden-native-zgrow-larder.js)
+      // the slate card on its nail (the chalk on it is drawn with what the cask holds)
       B.s('M-6 -31.6l-3.6 4.2M-6 -31.6l3.6 4.2', '#c8b48a', .55).f(B.circ(-6, -31.8, .8), IRON[2]);
       B.f(B.rr(-14, -27.6, 16, 11, 1.4), '#6a5034').f(B.rr(-13.2, -26.8, 14.4, 9.4, 1), '#2e3438').f(B.rr(-13.2, -26.8, 14.4, 2, 1), '#ffffff', .08);
       // a few windfall apples in the grass by the cradle

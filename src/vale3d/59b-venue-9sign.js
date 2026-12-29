@@ -16,7 +16,7 @@ V.model('vn-sign', (k, o) => { const u = o && o.v || 'boules'; k.cyl(.035, .045,
 let next = 0; const FAR = 46;
 V.parts.push({ name: 'venue-signs', build() { next = 0; }, frame(dt, t) {
   if (!V.playing || t < next || typeof gardenVenueDoors !== 'function') return; next = t + .6; const f = U.uFocus.value, here = new Set();
-  for (const d of gardenVenueDoors()) { if (!d.spot || Math.hypot(d.x - f.x, d.y * ZS - f.z) > FAR) continue; const key = 'vnsign:' + d.key, a = (d.spot.turn || 0) * PI / 180, x = d.x, y = d.y; here.add(key); wantItem(key, 'vs' + d.use, x, y, () => { const q = build('vn-sign', { v: d.use, seed: d.key, id: key }); placeItem(key, 'prop', key, q.g, x, y, { sig: 'vs' + d.use, ry: -a, parts: q.parts }).model = 'vn-sign'; }); }
+  for (const d of gardenVenueDoors()) { if (!d.spot || Math.hypot(d.x - f.x, d.y * ZS - f.z) > FAR) continue; const key = 'vnsign:' + d.key, a = (d.spot.turn || 0) * PI / 180, x = d.x, y = d.y; here.add(key); wantItem(key, 'vs' + d.use, x, y, () => { const q = build('vn-sign', { v: d.use, seed: d.key, id: key }); placeItem(key, 'prop', key, q.g, x, y, { sig: 'vs' + d.use, ry: -a, y: V.stand(x, y, 0), parts: q.parts }).model = 'vn-sign'; }); }
   for (const k of [...W3.items.keys(), ...W3.queue.keys()]) if (k.startsWith('vnsign:') && !here.has(k)) { W3.queue.delete(k); dropItem(k); }
 } });
 }

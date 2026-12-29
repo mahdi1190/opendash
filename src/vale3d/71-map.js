@@ -20,6 +20,7 @@ function mapBuild(kind, o) {
 const onBoards = (x, y) => { for (const d of GardenIslandLayout.data.decks || []) if (d.h > V.height(x, y) + .1 && V.inPoly(x, y, d.poly)) return d.h; return null; };
 /** Where a thing's foot rests: a small one on the ground under it; a big one on its lowest corner, a little up; a length of wall or fence tilts with the hill. */
 function seatOf(q) {
+  if (!q.floor && q.K.cat !== 'line' && !/^(water|shore)$/.test(q.K.on) && V.markStep && !(V.street && V.street.K[q.kind] && V.street.K[q.kind].wall)) { const g = V.height(q.x, q.y), h = V.markStep(q.x, q.z, g); if (h != null && h > g + .03) { const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a) * .85, s = Math.sin(a) * .85, f = q.foot, on = (u, v) => { const e = V.markStep(q.x + u * c + v * s, q.z - u * s + v * c, h); return e != null && Math.abs(e - h) < .05; }; if (on(f[0], f[2]) && on(f[1], f[2]) && on(f[0], f[3]) && on(f[1], f[3])) return { y: h, rz: 0 }; } }   // (on the floor of the landmark it stands in, not on the ground under that floor; all its feet have to be on it)
   if (q.floor) { const h = gardenGroundTop(q.x, q.y, q.floor); if (h != null) return { y: h, rz: 0 }; } if (/trapdoor|hatch/.test(q.kind)) { const h = V.stand(q.x, q.y, 0); if (h > V.height(q.x, q.y) + .1) return { y: h, rz: 0 }; } /* (let into a porch or a platform, not into the ground under it) */ const a = -(q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), at = (lx, lz) => V.height(q.x + lx * c + lz * s, q.y + (-lx * s + lz * c) / ZS), f = q.foot, K = q.K;
   if (!/^(water|shore)$/.test(K.on)) { const h = onBoards(q.x, q.y); if (h != null) return { y: h, rz: 0 }; }   // (a jetty, a pier: on its boards, not on the bed of the sea under them)
   if (/^reeds|rush/.test(q.kind)) return { y: Math.max(V.height(q.x, q.y), V.waterY(q.x, q.y) - .22), rz: 0 };   // in the shallows, not on the bed of the deep
@@ -117,6 +118,20 @@ V.stand = (x, y, floor) => {
   if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) return B.cart ? V.rideFloor(x, y, B.cart) : wayFloor(B, x, y); floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
+/* What you SEE underfoot lies here and there higher or lower than what the feet are told: a doorstep, the coping of a low wall, a plinth. The drawn body stands on what is drawn, the same for
+   everybody (assets/garden/tread-v7.json, made by tools/make-tread-v7.mjs from the models themselves, every eighth of a step); what stops you, and how high the game thinks you are, stays as it is. */
+const TREAD = { at: null, by: null, n: 0, m: 0, w: 0 };
+async function treadIn() {
+  const D = window.GardenTread7; if (!D || TREAD.at) return; const a = new Uint8Array(await new Response(new Blob([Uint8Array.from(atob(D.lift), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  const w = D.n + 15 >> 4, h = D.m + 15 >> 4, at = new Uint16Array(w * h), by = [new Uint8Array(256)]; for (let j = 0, k = 0; j < D.m; j++) for (let i = 0; i < D.n; i++, k++) { if (!a[k]) continue; const b = (j >> 4) * w + (i >> 4); if (!at[b]) { at[b] = by.length; by.push(new Uint8Array(256)); } by[at[b]][(j & 15) << 4 | i & 15] = a[k]; }
+  TREAD.by = by; TREAD.n = D.n; TREAD.m = D.m; TREAD.w = w; TREAD.at = at; V.tread.on = true;
+}
+/** Where to draw somebody at a cell point: g is the height it is told (null: the ground there); up, how far it is off the ground already (a leap, a seat: then it stays as told). */
+V.tread = (x, y, g, up) => {
+  if (g == null) g = V.stand(x, y); if (!TREAD.at || up > .02) return g; const i = Math.round(x * 8), j = Math.round(y * ZS * 8); if (!(i >= 0 && j >= 0 && i < TREAD.n && j < TREAD.m)) return g;
+  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
+};
+treadIn().catch(e => console.error('[garden 3D] the tread', e));
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
 let lastTop = 0;
 const wetTop = (x, y) => { const h = stand0(x, y); return typeof _ghtWet === 'function' && _ghtWet(x, y) ? Math.max(h, V.waterY(x, y)) : h; };   // (over water: its face, not its bed)
@@ -127,8 +142,10 @@ V.groundFor = (A) => { const l = typeof gardenLayerOf === 'function' ? gardenLay
 
 /* ---------- stand-ins: a kind of the map that has no model of its own yet looks like its nearest cousin (never a gap); a real model always wins ---------- */
 {
-const AS = { 'post-office': ['cottage-tall'], 'old-post-house': ['cottage-long'], 'low-row': ['drowned-front', { }], 'eel-house': ['net-loft'], 'salt-hut': ['boat-shed'], 'potting-shed-big': ['potting-shed'], 'hop-kiln': ['kiln', 1.9], 'dovecote-tower': ['dovecote', 1.9], 'long-bench': ['bench', 1.25], 'mossy-bench': ['stone-bench'], 'stone-seat': ['ld-seat'], 'crate-stack': ['harbour-pots'], 'reeds-tall': ['reeds', 1.35], 'rock-small': ['boulder', .55], 'small-stone': ['boulder', .35], 'cairn-small': ['way-cairn', .7], stump: ['ld-stump', .8], urn: ['stone-urn'], statue: ['ld-statue', .85], 'yew-topiary': ['topiary-peacock'], 'yew-hedge': ['hedge'], 'mill-bell': ['bell'], hatch: ['trapdoor'], 'lamp-19': ['street-lamp'], 'lane-gate': ['kissing-gate'], 'no-need-sign': ['sign'], 'overfell-post': ['finger-post'], 'bellmans-step': ['rock-step'], 'corn-stook': ['rw-orn-sheaf'], 'ruin-wall': ['dry-wall'], 'cloche-row': ['cold-frame'] };
-for (const id in AS) if (!V.has(id)) { const [as, s] = AS[id]; if (V.has(as)) V.model(id, (k, o) => { const f = V.MODELS[as]; if (typeof s === 'number') k.group({ s }, () => f(k, o)); else f(k, o); }); }
+const AS = { 'post-office': ['cottage-tall'], 'old-post-house': ['cottage-long'], 'low-row': ['cottage-low'], 'eel-house': ['net-loft'], 'salt-hut': ['boat-shed'], 'potting-shed-big': ['potting-shed', 1.55], 'dovecote-tower': ['dovecote', 1.9], 'long-bench': ['bench', 1.25], 'mossy-bench': ['stone-bench'], 'stone-seat': ['ld-seat'], 'crate-stack': ['harbour-pots'], 'reeds-tall': ['reeds', 1.35], 'rock-small': ['boulder', .55], 'small-stone': ['boulder', .35], 'cairn-small': ['way-cairn', .7], stump: ['ld-stump', .8], urn: ['stone-urn'], statue: ['ld-statue', .85], 'yew-topiary': ['topiary-peacock'], 'yew-hedge': ['hedge'], 'mill-bell': ['bell'], hatch: ['trapdoor'], 'lamp-19': ['street-lamp'], 'lane-gate': ['kissing-gate'], 'no-need-sign': ['sign'], 'overfell-post': ['finger-post'], 'bellmans-step': ['rock-step'], 'corn-stook': ['rw-orn-sheaf'], 'ruin-wall': ['dry-wall'], 'cloche-row': ['cold-frame'] };
+/** What stands in for another has its door and its moving parts as well: without them there was a hole where the door is. */
+function standIn(id, as, s) { const d = V.DOORS[as], p = V.PARTS[as]; if (d && !V.DOORS[id]) V.DOORS[id] = s === 1 ? d : { x: d.x * s, z: d.z * s, y: (d.y || 0) * s, w: d.w * s, h: d.h * s }; if (p && !V.PARTS[id]) V.PARTS[id] = s === 1 ? p : (o) => p(o).map(q => { const g = new THREE.Group(), at = q.at || [0, 0, 0]; g.add(q.mesh); g.scale.setScalar(s); return Object.assign({}, q, { mesh: g, at: at.map(v => v * s), use: undefined, frame: undefined }); }); }
+for (const id in AS) if (!V.has(id)) { const [as, s] = AS[id]; if (V.has(as)) V.model(id, (k, o) => { const f = V.MODELS[as]; if (typeof s === 'number') k.group({ s }, () => f(k, o)); else f(k, o); }); standIn(id, as, typeof s === 'number' ? s : 1); }
 const own = (id, fn) => { if (!V.has(id)) V.model(id, fn); }, pick = (k, a) => a[Math.floor(k.R() * a.length) % a.length];
 /** A low wild bush: a dark heart, a coat of real leaves over it, and flowers in clusters where the light falls. w, d, h: its size; leaf, bloom: [deep, light, autumn]; o.fl: how thick with flowers, o.size: how big one is. */
 const LEAFY = new Map(), shrub = (id, w, d, h, leaf, bloom, o) => {
