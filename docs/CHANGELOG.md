@@ -10,12 +10,24 @@ upgrades it.
 
 ## [Unreleased]
 
-## [4.6.1] - 2026-12-29
+## [4.7.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: the map changed.
+
+### Changed
+- **The town is laid out anew**: both river banks and the river gate match, the canal runs in one even curve, streets, stops, stalls and railings stand in line with what they belong to, and rails no longer run through the ground.
+- **Ice on the ponds comes and goes with the snow.**
+- **F8 keeps the place at once**, with a picture; press it again to add words. The play log also notes what was going on if the garden ever freezes.
+- **The camera stays out of houses** and no longer swings about in narrow lanes.
 
 ### Fixed
-- **Playing with a friend: messages no longer arrive in bursts up to 15 seconds late.** A wild creature further south in the vale made the other side hold back everything that came after it. Both of you need this version.
-- **Sandcastles, crowded ponds and gardens with many things lying about** now reach the friend too.
-- **The cable car, trams, trains and ships let you in** when you walk at the door, also on fast screens, and you can no longer walk through a cabin that came in over you.
+- **Playing with a friend: messages no longer arrive in bursts up to 15 seconds late.** A wild creature further south in the vale made the other side hold back everything after it. Sandcastles, crowded ponds and gardens with many things lying about reach the friend too.
+- **You can climb out of the canal and any other water** by pressing on at the wall or with Space, and swim under bridges.
+- **The cable car, trams, trains and ships let you in** when you walk at the door, also on fast screens, and you cannot walk through a cabin that came in over you.
+- **A cart and a tram never share a gate, a bridge or a street.**
+- **A climb no longer begins too soon**, and nothing holds you at the edge of the ice, on a steep bank or in the baths' chimney.
+- **You walk properly again after fishing from a boat.**
+- **Going below ground** no longer leaves the picture dark for so long.
 
 ## [4.6.0] - 2026-12-29
 
