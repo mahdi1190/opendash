@@ -273,6 +273,7 @@ function _glhRemove(w) {
 }
 function _glhByName(fid) { try { const f = _gscFriend(fid); return f ? String(f.name || gardenSocialName(f)).split(/\s+/)[0].slice(0, 40) : 'A friend'; } catch (e) { return 'A friend'; } }
 function _glhEvent(ev) {
+  if (document.hidden && _gw.goOnHeard) _gw.goOnHeard();
   switch (ev.k) {
     case 'join': {
       const A = _glhAdd(ev);
