@@ -36,14 +36,14 @@ const vnHallOf = (R) => (R && R.venue ? VENUE_HALLS[R.venue] : null);
 const _vnUnit = (H, id) => H.units.find(u => H.use + ':' + u.n === id);
 function _vnTip(H, u) {
   const R = vnRound(H.use + ':' + u.n), G = VENUE_GAMES[u.g]; if (!R || R.ph === 'end') return u.tip || 'Play: ' + G.name; if (vnMe(R) >= 0) return ''; const who = R.seats.findIndex(s => s.w >= 0), nm = who >= 0 ? vnName(R, who) : 'them';
-  if (R.ph === 'open') return R.seats.length < G.max ? `Join ${nm}` : 'Full: watch'; return R.seats.some(s => s.w < 0) && _vn.impl[u.g].late !== false || _vn.impl[u.g].grow && R.seats.length < G.max ? `Step in beside ${nm}` : 'Watch them play';
+  if (R.ph === 'open') return vnRoom(R) ? `Join ${nm}` : 'Full: watch'; return vnRoom(R) ? `Step in beside ${nm}` : 'Watch them play';
 }
 GRM_PLAY.venue = {
   begin(R, S) { _vnBind(); _vnLoop(); S.H = vnHallOf(R); _vnh.hall = R.venue; _vnh.pick = null; S.leave = () => { const m = vnBusy(); if (m && m.i.startsWith(R.venue + ':')) vnLeave(m.i); _vnh.pick = null; _vnh.hall = ''; vnHud(); if (_vht.at) gartActStop(true); if (S.H.left) S.H.left(); }; if (S.H.enter) S.H.enter(S); vnHud(); },
   spots(R, S) { const H = S.H || vnHallOf(R), out = []; if (!H || vnBusy() || _vnh.pick || H.tables && _vht.at) return out; for (const u of H.units) { const p = vnPx(H, u.x, u.z); out.push({ id: H.use + ':' + u.n, x: p.x, y: p.y, w: 90, h: 90, tip: _vnTip(H, u), art: '' }); } for (const q of (H.tables ? vnTableSpots(H) : []).concat(H.extra ? H.extra(S) : [])) { const p = vnPx(H, q.x, q.z); out.push({ id: q.id, x: p.x, y: p.y, w: 80, h: 80, tip: q.tip, art: '' }); } return out; },
   act(R, S, id) {
     const H = S.H, u = _vnUnit(H, String(id)); if (!u) { if (H.tables && vnTableAct(H, String(id))) return; if (H.act) H.act(S, String(id)); return; } const i = H.use + ':' + u.n, q = vnRound(i), G = VENUE_GAMES[u.g]; gardenSfx('tab');
-    if (q && q.ph !== 'end') { if (q.ph === 'open' ? q.seats.length < G.max : q.seats.some(s => s.w < 0) && _vn.impl[u.g].late !== false || _vn.impl[u.g].grow && q.seats.length < G.max) vnJoin(i); else { gardenToast(q.ph === 'open' || q.seats.length >= G.max ? 'Every place is taken. You can watch, or join when somebody gets up.' : 'They are in the middle of it. You can join when this one is over.'); } return; } _vnh.pick = { i, g: u.g, at: performance.now() }; vnHud();
+    if (q && q.ph !== 'end') { if (vnRoom(q)) vnJoin(i); else { gardenToast(q.ph === 'open' || q.seats.length >= G.max ? 'Every place is taken. You can watch, or join when somebody gets up.' : 'They are in the middle of it. You can join when this one is over.'); } return; } _vnh.pick = { i, g: u.g, at: performance.now() }; vnHud();
   },
   frame(R, S, dt) { const H = S.H, m = vnBusy(); if (H.tables) _vhtTick(); if (H.frame) H.frame(S, dt); if (m && _vn.impl[m.g].frame) _vn.impl[m.g].frame(m, vnMe(m), dt); if (_vnh.pick) { const u = _vnUnit(H, _vnh.pick.i), p = u && vnPx(H, u.x, u.z), M = _grm.me; if (!p || Math.hypot(M.x - p.x, M.y - p.y) > 240) { _vnh.pick = null; vnHud(); } } },
   lock() { const m = vnBusy(); return !!_vnh.pick || !!_vht.at || !!(m && (m.ph === 'open' || m.ph === 'end' || !_vn.impl[m.g].walk)); },

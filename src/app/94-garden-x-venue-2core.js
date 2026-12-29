@@ -20,6 +20,8 @@ const vnSlot = () => (vnRole() === 'visit' ? _glv.w : 0);
 const vnRound = (i) => _vn.on.get(i) || null;
 const vnMe = (R) => (R ? R.seats.findIndex(s => s.w === vnSlot()) : -1);
 const vnBusy = () => { for (const R of _vn.on.values()) if (vnMe(R) >= 0) return R; return null; };
+/** Is there a place for one more? Before it begins: up to the game's most. While it runs: a villager's chair, or a game that anybody may walk into. */
+function vnRoom(R) { const G = VENUE_GAMES[R.g], I = _vn.impl[R.g]; return R.ph === 'open' ? R.seats.length < G.max : R.ph === 'play' && (R.seats.some(s => s.w < 0) && I.late !== false || !!(I.grow || I.joins) && R.seats.length < G.max); }
 const vnAge = (R) => Math.max(0, _vnNow() - R.t0);
 const vnRand = (R, n) => gardenRand('vn' + R.r + '.' + n);
 /** What a seat is called. */
@@ -56,6 +58,7 @@ function _vnGuestHear(v) {
   let R = _vn.on.get(v.i); const now = _vnNow(); if (v.e === 'stop' || v.e === 'state') _vnAskSeen(v); if (v.e === 'stop') { if (R) _vnDrop(R); return; }
   if (v.e === 'state') {
     if (_vn.asks.has(v.i) && _vn.asks.get(v.i).v.e === 'leave') return;   // (I have got up: not back into my chair because the word is still on its way)
+    const L = _vn.left; if (L && L.i === v.i && L.r === v.r && now - L.t < 6000 && !_vn.asks.has(v.i) && v.l.some(q => q[0] === vnSlot())) return;   // (nor because an older word came late)
     if (!R || R.r !== v.r || R.g !== v.g) { if (R) _vnDrop(R, 1); R = { i: v.i, g: v.g, u: v.u || 0, r: v.r, seats: [], ph: 'open', q: 0, s: -1, t0: now, st: null, fx: null, guest: 1, born: now }; _vn.on.set(v.i, R); _vnLoop(); }
     R.heard = now; if (R.busy > now + 60 && v.q === R.q && v.ph !== 'open') { if (!R.pend) R.pendAt = now; R.pend = v; return; } _vnTake(R, v); return;
   }
@@ -68,10 +71,10 @@ function _vnTake(R, v) {
 }
 
 /* ---------- asking (whoever you are) ---------- */
-function vnOpen(i, g, u) { const G = VENUE_GAMES[g]; if (!G || !_vn.impl[g]) return false; const m = vnBusy(); if (m && m.i !== i) vnLeave(m.i); _vnLoop(); if (vnRole() === 'visit') { _vnAsk({ e: 'open', i, g, u: u == null ? G.opts[0][0] : u }); return true; } const had = _vn.on.get(i); if (had && had.ph !== 'end') return _vnSeat(had, 0); _vnMake(i, g, u == null ? G.opts[0][0] : u, 0); return true; }
-function vnJoin(i) { const m = vnBusy(); if (m && m.i !== i) vnLeave(m.i); if (vnRole() === 'visit') _vnAsk({ e: 'join', i }); else { const R = _vn.on.get(i); if (R) _vnSeat(R, 0); } }
+function vnOpen(i, g, u) { const G = VENUE_GAMES[g]; if (!G || !_vn.impl[g]) return false; const m = vnBusy(); if (m && m.i !== i) vnLeave(m.i); _vnLoop(); if (vnRole() === 'visit') { _vn.left = null; _vnAsk({ e: 'open', i, g, u: u == null ? G.opts[0][0] : u }); return true; } const had = _vn.on.get(i); if (had && had.ph !== 'end') return _vnSeat(had, 0); _vnMake(i, g, u == null ? G.opts[0][0] : u, 0); return true; }
+function vnJoin(i) { const m = vnBusy(); if (m && m.i !== i) vnLeave(m.i); if (vnRole() === 'visit') { _vn.left = null; _vnAsk({ e: 'join', i }); } else { const R = _vn.on.get(i); if (R) _vnSeat(R, 0); } }
 function vnReady(i, on) { const R = _vn.on.get(i), s = vnMe(R); if (s < 0) return; if (vnRole() === 'visit') { R.seats[s].rdy = on ? 1 : 0; _vnAsk({ e: 'ready', i, n: on ? 1 : 0 }); } else _vnReady(R, s, on ? 1 : 0); }
-function vnLeave(i) { const R = _vn.on.get(i), s = vnMe(R); if (s < 0) return; if (vnRole() === 'visit') { _vnAsk({ e: 'leave', i }); _vnDrop(R); } else _vnOut(R, s); }
+function vnLeave(i) { const R = _vn.on.get(i), s = vnMe(R); if (s < 0) return; if (vnRole() === 'visit') { _vn.left = { i, r: R.r, t: _vnNow() }; _vnAsk({ e: 'leave', i }); _vnDrop(R); } else _vnOut(R, s); }
 function vnAct(i, k, a) { const R = _vn.on.get(i), s = vnMe(R); if (s < 0 || R.ph !== 'play') return false; a = (a || []).map(n => Math.max(-32768, Math.min(32767, Math.round(n) || 0))); if (vnRole() === 'visit') { if (R.g && !VENUE_GAMES[R.g].live && (R.busy > _vnNow() || R.s !== s && R.s >= 0)) return false; _vnAsk({ e: 'act', i, r: R.r, k, a }); return true; } return _vnHostAct(R, s, k, a); }
 
 /* ---------- the host ---------- */
@@ -97,7 +100,7 @@ function _vnStart(R) {
 /** The same people, the same place, once more. */
 function _vnAgain(R, s) { const keep = R.seats.filter(q => q.w >= 0), me = R.seats[s]; R.ph = 'open'; R.r = 1 + (R.r * 7 + 13) % 999983; R.t0 = _vnNow(); R.st = null; R.fx = null; R.s = -1; R.q = 0; R.readyAt = _vnNow(); R.seats = keep.map(q => ({ w: q.w, f: 0, rdy: q === me ? 1 : 0, sc: 0, x: 0 })); vnDirty(R); _vnPhase(R, 'end'); _vnMaybeGo(R); }
 function _vnOut(R, s) {
-  const q = R.seats[s], I = _vn.impl[R.g]; if (!q) return; if (R.ph === 'play' && !I.grow) { q.f = _vnFolkFor(R); q.w = -1; } else { R.seats.splice(s, 1); if (I.shrink) I.shrink(R, s); if (R.s > s) R.s--; }
+  const q = R.seats[s], I = _vn.impl[R.g]; if (!q) return; if (R.ph === 'play' && !I.grow) { q.f = _vnFolkFor(R); q.w = -1; } else { R.seats.splice(s, 1); if (I.shrink && R.st) I.shrink(R, s); /* (before it begins there is nothing of theirs yet) */ if (R.s > s) R.s--; }
   if (!R.seats.some(p => p.w >= 0)) { _vnTell({ e: 'stop', i: R.i }); _vnDrop(R); return; } vnDirty(R); vnSay(R, 'seat', -1); _vnMaybeGo(R);
 }
 function vnGone(w) { for (const R of [..._vn.on.values()]) { const s = R.seats.findIndex(q => q.w === w); if (s >= 0) _vnOut(R, s); } }
