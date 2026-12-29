@@ -124,7 +124,7 @@ const WILD = { robin: { species: 'robin' }, 'blue-tit': { species: 'bluetit', si
 const INS = { honeybee: 'honeybee', bumblebee: 'bumblebee', 'cabbage-white': 'cabbage-white', 'peacock-butterfly': 'peacock-butterfly', 'red-admiral': 'red-admiral', ladybird: 'ladybird', dragonfly: 'emperor-dragonfly', firefly: 'glow-worm', moth: 'kettle-moth', snail: 'banded-snail' };
 V.critter = (id) => { if (INS[id]) { const b = V.bug(INS[id]), st = {}; S.actors.add(b.root); return { root: b.root, set(s) { Object.assign(st, s); b.set(Object.assign({}, st, { resting: st.pose === 'sleep' || st.pose === 'sit' || st.pose === 'eat' })); }, frame: (dt, t) => b.frame(dt, t), remove: () => b.remove() }; } return V.petFor(Object.assign({}, WILD[id] || { species: id })); };
 V.CRITTERS3 = Object.keys(WILD).concat(Object.keys(INS));
-V.bird = (kind) => { const p = new V.Pet({ species: kind || 'blackbird', fly: -1 }); p.set({ lift: 2.4, speed: 2 }); return p; };
+V.bird = (kind) => { const p = V.petLike({ species: kind || 'blackbird', fly: -1 }); p.set({ lift: 2.4, speed: 2 }); return p; };
 /** The same for whoever makes several: one bird a picture (null: not now, ask again), never a whole flock in one. make: () => V.bird(..) */
 let birdAt = -1; V.birdSoon = (make) => { if (!V.playing || V.covered) return make(); if (birdAt === V.frame || !V.mayTake('birds', 4)) return null; birdAt = V.frame; const t0 = performance.now(); try { return make(); } finally { V.took(t0); } };
 V.gull = () => { const p = V.bird('gull'); p.set({ lift: 3 }); return p; };

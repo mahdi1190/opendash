@@ -143,18 +143,18 @@ ST.part = (at, more, fn, q) => { const Z = partsOf, had = Z && Z.pm[Z.pi]; if (Z
 
 /* ---------- pages ---------- */
 const VERTS = 150000, INDEX = 420000;
-/** Close shapes have pages of their own: when NEAR of them are full, the one nobody has stood near for longest is given back, so a walk through every town never fills the card. */
-const NEAR = 7;
-function pageFor(nv, ni, near) {
-  for (const p of ST.pages) if (p.near === near && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
-  if (near && ST.pages.filter(p => p.near).length >= NEAR) { let o = null; for (const p of ST.pages) if (p.near && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[0] && sh.g[0].p === o) { sh.g[0] = undefined; if (sh.want) sh.want[0] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
-  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, near, at: V.t || 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
+/** Every level of detail has pages of its own. When a level has as many as KEEP says, the one nobody has seen for longest is given back, so a walk through every town never fills the card. (The furthest level stays: it is small, and feet and seats ask it.) */
+const KEEP = [7, 3, 1e9];
+function pageFor(nv, ni, l) {
+  for (const p of ST.pages) if (p.l === l && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
+  if (ST.pages.filter(p => p.l === l).length >= KEEP[l]) { let o = null; for (const p of ST.pages) if (p.l === l && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[l] && sh.g[l].p === o) { sh.g[l] = undefined; if (sh.want) sh.want[l] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
+  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, l, at: V.t || 0 }; m._initColorsTexture(); /* (from birth: see 22b-pages.js) */ m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
 function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l, sh); return laid(sh, l, g); }
 /** A finished shape goes into its page. */
-function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
 /* The helpers beside the page make them (09-work.js): 2 it has come and lies in its page, 1 wait for it, 0 it has to be made here. */
 V.cutters.street = (m) => { const sh = {}, g = whole(geoIn(ST.K[m.id], m.o, m.l, sh)); return { g: V.geoOut(g), green: V.greenOut(sh.green) }; };
 function beside(sh, l) {
