@@ -42,7 +42,7 @@ const wheel = (C) => (k) => { for (const x of [-.18, .18]) { k.geo(new THREE.Tor
 const plank = (k) => { for (const x of [-.2, 0, .2]) k.box(.19, .04, 1, WD[Math.round(x * 5 + 1)], { x, z: .5, lite: 1, surf: 'plank' }); for (let i = 1; i < 6; i++) k.box(.56, .02, .03, WD[3], { y: .04, z: i / 6, lite: 1 }); };
 /** The chain across a gate nobody goes through now. */
 const chain = (k) => { for (const y of [.14, .3]) k.tube([[0, y, -.19], [0, y - .035, 0], [0, y, .19]], .014, BR, { seg: 5, surf: 'brass' }); };
-const ALL = [], _q = {}, _w = {};
+RK.plank = plank; const ALL = [], _q = {}, _w = {};
 /** How far the gangway is out (0..1), and the floor it makes: from the gate to the pier, up or down. */
 const outBy = (q) => (q.stop < 0 ? 0 : Math.min(sstep(0, 1.4, q.stood), sstep(0, 1.2, q.left)));
 /** How far out the pier begins, abreast of the gate, and how high it is there. */

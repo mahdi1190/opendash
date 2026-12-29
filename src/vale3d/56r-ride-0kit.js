@@ -27,6 +27,17 @@ let dry = null; RK.dry = () => dry || (dry = V.detail && V.detail.mat ? V.detail
 RK.mesh = (k, mat, o) => fill(k, V.mesh(NONE, mat || V.mats.solid, o));
 /** Each of them by itself: one in trouble never stops the others (94-garden-live-0guard.js). */
 RK.each = (L, run, dt) => { for (const l of L) if (!gardenRests(l)) try { run(l, dt); } catch (e) { gardenStumbles(l, e, 'drawing a ' + (l.R && l.R.kind || 'ride')); } };
+/** The plank from a small boat's side to the bank while she lies there: a floor that is there for a while (94-garden-ride-4floor.js).
+    o: { x: half her width, y: her boards, z: how far along, stop(i): { x, z }, dry(x, z): how high the bank is there, null for water, late: seconds before it is laid }
+    rect(q, g): that piece of floor, or null;  draw(m, q, g): the model (RK.plank) where it lies. */
+RK.gang = (o) => {
+  const C = new Map(), L = [0, 0, 0, 0, 0, null], M = [L], late = o.late || (() => 0), by = (q) => q.stop < 0 ? 0 : Math.min(sstep(.4, 1.6, q.stood - late(q)), sstep(.1, 1.1, q.left));
+  const at = (q, g) => { const p = o.stop(q.stop), c = Math.cos(g.yaw), n = Math.sin(g.yaw), sd = (p.x - g.x) * c - (p.z - g.z) * n < 0 ? -1 : 1, k = q.stop * 2 + (sd > 0 ? 1 : 0), r = C.get(k); if (r && (r.X || V.t - r.t < 1)) return r.X ? r : null; const b = { sd, X: 0, h: 0, t: V.t }; C.set(k, b); for (let x = o.x + .1; x < 3.4; x += .1) { const h = o.dry(g.x + c * sd * x + n * o.z, g.z - n * sd * x + c * o.z); if (h != null && Math.abs(h - g.y - o.y) < 1.4) { b.X = x + .2; b.h = h; return b; } } return null; };
+  return {
+    rect(q, g) { if (by(q) < .93) return null; const b = at(q, g); if (!b) return null; const y = b.h + .03 - g.y; L[2] = o.z - .19; L[3] = o.z + .19; if (b.sd > 0) { L[0] = o.x - .17; L[1] = b.X; L[4] = o.y; L[5] = { up: [0, y], gate: [1, 0] }; } else { L[0] = -b.X; L[1] = .17 - o.x; L[4] = y; L[5] = { up: [0, o.y], gate: [-1, 0] }; } return M; },
+    draw(m, q, g) { const u = by(q), b = u > .02 ? at(q, g) : null; m.visible = !!b; if (!b) return; const c = Math.cos(g.yaw), n = Math.sin(g.yaw), a = b.sd * (o.x - .1), e = b.sd * b.X, y0 = g.y + o.y + .02, y1 = b.h + .02, l = Math.abs(e - a); m.position.set(g.x + c * a + n * o.z, y0, g.z - n * a + c * o.z); m.rotation.set(-Math.atan2(y1 - y0, l), Math.atan2(c * b.sd, -n * b.sd), 0, 'YXZ'); m.scale.set(.72, 1, Math.max(.05, Math.hypot(l, y1 - y0) * u)); },
+  };
+};
 RK.many = (fn, n, mat) => { const k = RK.kit('ride-many'); fn(k); const m = new THREE.InstancedMesh(NONE, mat || V.mats.solid, n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.things.add(m); return fill(k, m); };
 RK.sweep = (k, f, s0, s1, step, prof, c, o) => {
   if (k.todo && k.later) return k.later((q) => RK.sweep(q, f, s0, s1, step, prof, c, o));
