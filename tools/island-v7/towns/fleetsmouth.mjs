@@ -1,9 +1,9 @@
 // FLEETSMOUTH, the village on legs. One idea: its village square is water. Board walks run round the Pool, every hut looks at it, the market comes by boat.
-// Why it is here: eels. Nobody has ever given another reason. All walks lie .9 above the creeks (level .1); the marsh under them is at .3.
+// Why it is here: eels. Nobody has ever given another reason. Walks, landings and floors all lie at one height, .3 above the creeks (level .1); the marsh beside them is at .3.
 import { swell } from './kit.mjs';
 export const id = 'fleetsmouth', name = 'Fleetsmouth', zone = 2, at = [338, 240];
 export const { bend, unbend, swing, bent } = swell(0);
-const DECK = 1, MARSH = .3, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 1000) / 1000;
+const DECK = .4, MARSH = .3, cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), r2 = v => Math.round(v * 1000) / 1000;
 export const poly = [[324.6, 238], [327.6, 233.4], [331, 231.8], [346, 231.8], [350, 235], [350.4, 244], [347, 248.2], [331, 248.4], [327, 246], [324.6, 242]];
 /* the ring of boards round the Pool */
 const RING = [[331.6, 240], [332.4, 237.9], [335, 236.9], [339, 236.7], [342.6, 237.1], [344.7, 238.6], [345, 240.6], [344.2, 242.7], [341.6, 243.7], [337.6, 243.9], [334, 243.5], [332.2, 242.1], [331.6, 240]];
@@ -21,9 +21,9 @@ const near = (P, x, z) => { let b = 1e9; for (let i = 1; i < P.length; i++) { co
 const within = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /** The bare ground under the boards and the huts. */
 export const ground = () => MARSH;
-/** On the boards their height (it falls from the road's 1.4 to .8), beside them the marsh. */
-export const height = (x, z) => STREETS.some(s => near(s.line, x, z) < s.w / 2 + .35) || PLACES.some(p => within(p.poly, x, z)) ? DECK + .4 * cl((331 - x) / 5) : MARSH;
-export const JOINS = [{ id: 'west', at: [326, 240], h: 1.4 }];
+/** On the boards their height, beside them the marsh. */
+export const height = (x, z) => STREETS.some(s => near(s.line, x, z) < s.w / 2 + .35) || PLACES.some(p => within(p.poly, x, z)) ? DECK : MARSH;
+export const JOINS = [{ id: 'west', at: [326, 240], h: DECK }];
 const H = 'home', o = (x = {}) => ({ stilts: 1, look: 'seaside', ...x });
 /** One hut or a pair: middle of its front, the way it looks (0 south, 90 west, 180 north, 270 east), width, depth. */
 const hut = (id, x, z, turn, w, d, list) => { const a = turn * Math.PI / 180, f = [-Math.sin(a), Math.cos(a)], r = [Math.cos(a), Math.sin(a)], p = (u, v) => [r2(x + r[0] * u - f[0] * v), r2(z + r[1] * u - f[1] * v)]; return { id, q: [p(-w / 2, 0), p(w / 2, 0), p(w / 2, d), p(-w / 2, d)], open: 'lr', back: 'front', list }; };
