@@ -136,7 +136,7 @@ V.aim = function (x, y, dt, snap, at) {
   else { const o = mine && !shot && V.camClear ? V.camClear(T, c.yaw + (shot ? 0 : WR.a), c.pitch, len, dt, cut, calm() || V.t - (c.tilted == null ? -9 : c.tilted) < .6 || Math.abs(c.dist - want) > want * .03) : null; stand(c.yaw + (shot || !mine ? 0 : WR.a), o ? o.p : c.pitch, o ? o.l : len, dt, { free: shot && !mine, cut });
     { let to = mine && !shot ? Math.max(0, wholeFor(c.arm) - c.fov) : 0; if (!cut && to > 2.5 && c.whole > to && c.whole < to + 6) to = c.whole; if (cut || !(c.whole >= 0)) { c.whole = to; c.wholeV = 0; } else { const w = to > c.whole ? 3.2 : 1.1, d = Math.min(dt, .05), q = Math.exp(-w * d), a = c.whole - to, b = (c.wholeV || 0) + w * a; c.wholeV = clamp((c.wholeV - w * b * d) * q, -6, 10); c.whole = Math.max(0, c.whole + c.wholeV * d); } } /* (a house right behind you brings it nearer than you are tall: a wider glass, so you are in the picture from head to foot; not when you come that near yourself. It opens softly, shuts slowly and leaves small changes alone, so it never breathes) */
     V.lens(c.fov + c.whole, nearFor(c.arm)); }
-  S.camera.updateMatrixWorld(); if (!shot) { smooth(cut, dt); settle(dt); } U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
+  S.camera.updateMatrixWorld(); if (!shot) { smooth(cut, dt); settle(dt); } U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c, cut); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
 };
 /** The picture comes up out of the dark in secs: for a cut that would otherwise be a jump. */
 let dark = 0, darkD = 1; V.dawn = (secs) => { if (!V.fade) return; dark = darkD = Math.max(.05, secs || .5); V.fade(0); };
@@ -156,6 +156,8 @@ V.span = (k) => Math.max(C.dist, lerp(C.dist, (C.reach - 30) / 1.1, k == null ? 
 /** Is something dx, dz (units) from you inside a reach of r, drawn wider across the picture than along it, and only a little behind the lens? */
 V.inReach = (dx, dz, r) => { if (dx * dx + dz * dz < Math.min(r * r, 900)) return true; const a = dx * C.fx + dz * C.fz, back = Math.min(r, 24 + C.dist), b2 = dx * dx + dz * dz - a * a, q = a < 0 ? a * r / back : a; return q * q + b2 * .6 < r * r; };
 /** Has the picture turned far enough since `was` that what is loaded should be looked over again? Keep what it returns. */
+/** How far off a small plant counts as being: the way you look in full, to the side less. The card does the same sum (LEAF_VB), so what it leaves out has no size yet. */
+V.offBy = (dx, dz) => { const a = dx * C.fx + dz * C.fz; return Math.sqrt(.6 * (dx * dx + dz * dz) + .4 * a * a); };
 V.turnedBy = (was) => { const a = Math.atan2(C.fx, C.fz); return was != null && Math.abs(wrap(a - was)) <= .35 ? was : a; };
 /** How far off (x, z in units) counts as, against V.reach(): the plain distance before the lens, more behind it, where only what is close matters. */
 V.near = (x, z) => { const dx = x - C.x, dz = z - C.z, d = Math.hypot(dx, dz), base = 30 + C.dist * 1.1; if (C.reach <= base + 1 || d < 30) return d; const f = sstep(-.3, .35, (dx * C.fx + dz * C.fz) / d); return lerp(d, d * lerp(C.reach / base, 1, f), sstep(30, 44, d)); };   /* (what stands within 30 of you is there whichever way you look: you may turn round) */
