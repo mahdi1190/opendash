@@ -44,7 +44,7 @@ V.finishLight = function (q, room) {
   const k = G.k, n = q.night, dy = 1 - n, SK = V.sky || {}, W = SK.wet || 0, lying = U.uSnow.value * dy, under = V.underground;
   F.con = lerp(.16, .26, n); F.sat = 1.04; F.vib = 0; F.vig = 1; F.lo.setRGB(.004, .010, .022); F.hi.setRGB(1.03, 1, .95); F.ao.setRGB(.40, .37, .44).lerp(c1.setRGB(.16, .17, .27), n); F.th0 = lerp(1.05, .55, n); F.th1 = lerp(2.4, 1.5, n); F.glow = 1; F.wide = lerp(.45, .8, n); U.uFolk.value.setRGB(.13, .15, .2).multiplyScalar(n);
   { const t = V.t || 0, d = Math.min(.2, Math.max(0, t - last)); last = t; const to = under || room ? 0 : clamp(V.fog || 0, 0, 1); fog = fog == null ? to : fog + (to - fog) * (1 - Math.exp(-d * (V.fogDev != null ? 3 : .12))); }
-  if (U.uFoot.value.w > .5) U.uFoot.value.w = GFX.now.ao > 0 ? 1 : lerp(1, 1.5, k);   // (Low and Medium have no soft corners: there the shade at the foot of things is laid on the ground a little deeper)
+  if (U.uFoot.value.w > .5) U.uFoot.value.w = lerp(lerp(1, 1.5, k), 1, clamp(GFX.aoK, 0, 1));   // (Low and Medium have no soft corners: there the shade at the foot of things is laid on the ground a little deeper)
   const rough = V.wx ? V.wx.storm * .5 : 0; if (k <= 0) { SK.near = fog * 8; SK.haze = fog * 6 + rough; return; }
   if (under || room) { const R = under ? G.under : G.room; put(k, R.con, R.sat, R.vib, R.lo, R.hi); F.ao.lerp(c1.set(R.ao), k); S.r.toneMappingExposure *= lerp(1, R.exp, k); F.th0 = lerp(F.th0, 1.0, k); F.th1 = lerp(F.th1, 2.1, k); if (room) SK.haze = SK.near = 0; return; }
   const o = at(q.h), low = Math.max(sstep(16.6, 18.6, q.h) * (1 - sstep(19.8, 21.2, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.8, 8.4, q.h))), Z = G.seasons[S.season] || G.seasons.summer, clear = 1 - W;
