@@ -196,7 +196,7 @@ coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function
 /* ---------- somewhere else at once ----------
    Off a train, through a map, out of a cellar: whoever is suddenly far away is there on every screen, and is not seen sliding across the country. */
 coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), W = r.v.split(','), still = W[2] === '0', a = W.slice(0, 2).map(Number); if (A && !A.rd) { if (W[3]) { const o = A.flo, f = W[3].split('_'); if (!o || o.R.id !== f[0] || o.car !== +f[1] || o.part !== +f[2] || !A.moving && Math.hypot(o.tx - f[3] / 100, o.tz - f[4] / 100) > .12) gardenFloorHear(A, { fl: W[3] }); return; } A.flTold = null; if (A.flo && a.every(Number.isFinite)) { A.flo = null; A.trk && (A.trk.on = false); A.moving = false; A.x = a[0]; A.y = a[1]; A.key = ''; } }   /* (at rest on a floor that moves it is that floor and the place on it that is said; and who rests on the ground is on no floor, whatever was missed) */ if (still) { if (A && a.length === 2 && a.every(Number.isFinite)) _owRest(A, a[0], a[1]); return; } if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; _owStandAt(A, a[0], a[1]); } });
-function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.key = ''; }
+function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.goLater = null; if (A.trk) A.trk.on = false; A.key = ''; }   /* (nor is a step kept from where they were: goLater walked them all the way back there the next time they got up) */
 /* The host's page has missed what its own server told it (its stream was down): every visitor says whole what they are doing and where they are. */
 coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
@@ -219,7 +219,7 @@ function _owHere(now) {
    Two who have both come to rest in one spot (off the same ramp, through the same door): one of them takes half a step aside, on a floor that moves as on the ground.
    Each page moves its own player only: the one with the higher place in the garden, or whoever has nothing to do when the other sits, plays or fishes. Nothing stops
    anybody: you walk through a friend as ever, and a key of yours comes first. */
-const OW_APART = Object.freeze({ near: .3, to: .52, turns: [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI] });
+const OW_APART = Object.freeze({ near: .38, to: .56, turns: [0, .6, -.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, Math.PI] });
 function _owMeBusy() { return !!(_gw.moving || _gw.keys && _gw.keys.size || _gw.path && _gw.path.length || _gw.then || _gw.hold || _gw.boat || _gw.netting || _ride.on || _lp.r || _tops.on || _ght.swim || _ga.cur || _bo.on || _pe.H || _gwFishBusy() || usSceneBusy()); }
 function _owApart() {
   if (!_gll.actors || !_gll.actors.size || _gw.px >= GARDEN_ROOM_X || _grm.on || _owMeBusy()) { _ow.in = 0; return; }
