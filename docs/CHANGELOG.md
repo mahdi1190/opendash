@@ -10,6 +10,24 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.4.0] - 2026-12-29
+
+### Changed
+- **No ride holds you in place any more.** The steamer, ferry, cable car, little train, carousel, raft, punt and underground boat are floors you walk about on, and you may jump off. The big wheel, the slide and the ore cart let you go at any moment; from high up you come down under your umbrella.
+- **Trees and hedges no longer jump** as the view draws back: branches grow thinner one by one, and hedges stay in sight much longer.
+- **You can climb a cliff all the way down**, and a climb no longer makes the game stutter.
+- **Much less to draw** in the square, on the beach, in the woods and at the harbour, and houses are ready before you get to them.
+- **The first room you enter opens in a second or two** on a computer that has never drawn the garden.
+
+### Fixed
+- **Snow no longer lifts parts of the big buildings**: arches, statues and shelter roofs stay where they belong.
+- **Places you could get into but not out of**, and waters with no way out: nearly all are gone. Canals and basins are real water, walls and boats stop a swimmer, and nobody dives through boards.
+- **The boat steps are open again**, from the street down to the water.
+- **A friend is where they really are**: also when a game moves them while they stand still, when several of their steps arrive together, and after a page is loaded again beside a ride.
+- **One fault no longer makes a friend vanish**: the figure stays, and the fault is written in the play log (F8).
+- **Heads and hips stay out of walls** while you climb and when you jump on to a wall.
+- **A great many small faults on the map**: things crooked, floating, doubled or in the way, and bicycle racks that blocked the path.
+
 ## [4.3.3] - 2026-12-29
 
 ### Fixed
