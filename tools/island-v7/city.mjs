@@ -20,7 +20,7 @@ export const SQUARE = [[112, 119], [140, 119], [140, 139], [112, 139]];
 export const CHANNELS = [
   { id: 'river-upper', of: 'river', level: 1.4, deep: 1.1, poly: [[150, 94.6], [156, 94.6], [156, 143], [150, 143]] },
   { id: 'river-lower', of: 'river', level: -.12, deep: 1.4, poly: [[150, 143], [156, 143], [156, 172], [150, 172]] },
-  { id: 'canal', of: 'canal', level: -.12, deep: 1.2, poly: [[150.2, 145.5], [150.2, 150], [105.3, 150], [103.3, 150.6], [101.9, 152], [101.3, 154], [101.3, 172], [96.8, 172], [96.8, 153.4], [97.8, 149.9], [100.1, 147], [103.5, 145.5]] }];
+  { id: 'canal', of: 'canal', level: -.12, deep: 1.2, poly: [[150.2, 145.5], [150.2, 150], [105.3, 150], [104.26, 150.14], [103.3, 150.54], [102.47, 151.17], [101.84, 152], [101.44, 152.96], [101.3, 154], [101.3, 172], [96.8, 172], [96.8, 154], [97.09, 151.8], [97.94, 149.75], [99.29, 147.99], [101.05, 146.64], [103.1, 145.79], [105.3, 145.5]] }];
 const cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * cl(t, 0, 1);
 export const HILL = 7.4;
 /** High Street's middle line: x at a given z. */
@@ -40,7 +40,7 @@ function inner(x, z) {
   if (x >= 146.1) return bank;
   if (z >= 163) return 1.3;                                                                               // the quay
   const west = x < 112 ? mix(4.4, 3.8, (x - 84) / 28) : 3.8;
-  if (x < 103 && z > 141.4) return mix(edgeH(Math.max(z, 143.4)), west, cl((101.4 - x) / 5, 0, 1) * cl((150.5 - z) / 6, 0, 1));      // North Bank comes down to the canal's corner, the makers' yards run down to the slips
+  if (x < 103 && z > 141.4) return mix(edgeH(Math.max(z, 143.4)), west, cl((99.8 - x) / 5, 0, 1) * cl((150.5 - z) / 6, 0, 1));      // North Bank comes down to the canal's corner, the makers' yards run down to the slips
   if (z >= 145.3 || z > 141.4 && x < 112.4) return edgeH(Math.max(z, 143.4));                                               // both banks of the canal, and the lower town
   if (z >= 139 && x >= 112.4 && x <= 121) return edgeH(z);                           // South Street coming down to its bridge
   if (z >= 119.2) return west;                                     // the square, West Street, the makers
@@ -68,7 +68,7 @@ export const STREETS = [
   { id: 'net-lane', name: 'Net Lane', kind: 'lane', w: 3.8, pave: 0, line: [[135, 152.1], [135, 163.4]] },
   { id: 'the-quay-road', name: 'The Quay', kind: 'quay', w: 6.6, pave: 0, line: [[104.4, 166.6], [120, 166.6], [148.1, 166.6]] }, { id: 'east-quay', name: 'East Quay', kind: 'quay', w: 6.4, pave: 0, line: [[157.9, 166.6], [176, 166.6]] },
   { id: 'lantern-row', name: 'Lantern Row', kind: 'lane', w: 4, pave: 0, line: [[158, 114], [175.4, 114]] }, { id: 'rope-row', name: 'Rope Row', kind: 'lane', w: 4, pave: 0, line: [[158, 152], [175.4, 152]] },
-  { id: 'wall-lane', name: 'Wall Lane', kind: 'lane', w: 2, pave: 0, line: [[175.4, 98.4], [175.4, 134], [175.4, 163.4]] }, { id: 'smiths-way', name: 'Smiths’ Way', kind: 'lane', w: 2.9, pave: 0, line: [[100.2, 143.5], [98.7, 146], [96.4, 149], [95.25, 153.2], [95.25, 156], [95.25, 166]] }, /* (both strips along the canal's west arm are equally wide: it lies in the middle between the makers' yard and the houses) */ { id: 'canal-walk', name: 'Canal Walk', kind: 'lane', w: 2.9, pave: 0, line: [[105.5, 152], [104.3, 152], [103.3, 153], [102.85, 154.4], [102.85, 163.4]] }, { id: 'postern-lane', name: 'Postern Lane', kind: 'lane', w: 3.2, pave: 0, line: [[95.25, 156], [88, 156], [82, 156], [81, 156]] }];
+  { id: 'wall-lane', name: 'Wall Lane', kind: 'lane', w: 2, pave: 0, line: [[175.4, 98.4], [175.4, 134], [175.4, 163.4]] }, { id: 'smiths-way', name: 'Smiths’ Way', kind: 'lane', w: 2.9, pave: 0, line: [[102.62, 144], [100.28, 145.3], [98.19, 146.89], [96.6, 148.98], [95.59, 151.4], [95.25, 154], [95.25, 163.4]] }, /* (both strips along the canal's west arm are equally wide: it lies in the middle between the makers' yard and the houses) */ { id: 'canal-walk', name: 'Canal Walk', kind: 'lane', w: 2.9, pave: 0, line: [[105.3, 152], [104.74, 151.92], [104.08, 151.88], [103.57, 152.27], [103.18, 152.77], [102.93, 153.37], [102.85, 154], [102.85, 163.4]] }, { id: 'postern-lane', name: 'Postern Lane', kind: 'lane', w: 3.2, pave: 0, line: [[95.25, 156], [88, 156], [82, 156], [81, 156]] }];
 /* ---------- squares and greens: polygons with their own floor ---------- */
 export const PLACES = [
   { id: 'the-green', name: 'Market Square', poly: SQUARE, floor: 'setts', border: 1.3 },
@@ -121,9 +121,9 @@ export const MARKS = [
   ];
 /* ---------- edges of stone: [kind, line, closed] ; the terrace walls stand where the hill is cut ---------- */
 export const EDGES = [
-  ['terrace', [[84, 119.3], [96, 119.3], [108.6, 119.3], [108.6, 113.4]]], ['terrace', [[112.9, 119], [112.9, 108.5], [120, 108.5], [128, 108.5]]], ['terrace', [[135.6, 107.7], [135.2, 104], [134.6, 98.6]]],
+  ['terrace', [[84, 119.3], [96, 119.3], [108.6, 119.3], [108.6, 113.4]]], ['terrace', [[112.9, 119], [112.9, 108.5], [120, 108.5], [128, 108.5]]], ['terrace', [[135.6, 107.7], [135.2, 104], [134.6, 98.6], [134.5, 97]]],
   ['river', [[149.9, 97.4], [149.9, 120], [149.9, 145.3]]], ['river', [[149.9, 150.2], [149.9, 163], [149.9, 178]]], ['river', [[156.1, 170], [156.1, 143], [156.1, 97.4]]],
-  ['canal', [[105.3, 150.1], [128, 150.1], [149.9, 150.1]]], ['canal', [[121.2, 145.4], [113, 145.4], [103.5, 145.4], [100, 146.9], [97.7, 149.8], [96.7, 153.3], [96.7, 170]]], ['canal', [[101.4, 179.4], [101.4, 154], [102, 152.1], [103.4, 150.7], [105.3, 150.1]]],
+  ['canal', [[105.3, 150.1], [128, 150.1], [149.9, 150.1]]], ['canal', [[121.2, 145.4], [113, 145.4], [105.3, 145.4], [103.07, 145.69], [101, 146.55], [99.22, 147.92], [97.85, 149.7], [96.99, 151.77], [96.7, 154], [96.7, 170]]], ['canal', [[101.4, 179.4], [101.4, 154], [101.53, 152.99], [101.92, 152.05], [102.54, 151.24], [103.35, 150.62], [104.29, 150.23], [105.3, 150.1]]],
   ['quay', [[149.9, 178], [139, 178], [139, 170], [128, 170], [117, 170], [117, 179.4], [101.4, 179.4]]], ['quay', [[177.4, 168.2], [177.4, 170], [166, 170], [156.1, 170]]], ['quay', [[96.7, 170], [91, 170], [84.4, 170]]]];
 export const STAIRS = [
   { id: 'cathedral-steps', from: [110.8, 119.2], to: [110.8, 113], w: 3.8 }, { id: 'theatre-steps', from: [138.6, 109.4], to: [134.8, 107.9], w: 2.6 },
