@@ -60,36 +60,54 @@ function _gtgnHomeTick(m) {
   _gdSave(); gtgPublishSoon(); _gtgnDraw(m);
   wdWhisper(first ? `Your gnome is home from ${who}’s, with a new pennant on its hat.` : `Your gnome is home from ${who}’s, and will not say what happened.`, 8000);
 }
+/** Whose gnome it is says how it looks, everywhere: v is its owner's number (gardenHash('gn|' + id) % 9999), the hat and coat those of the whole number where we know them. */
+const _gtgnNo = (id) => (gardenHash('gn|' + id) >>> 0) % 9999;
+function _gtgnHat(v) { for (const id of [gtgMeId() || 'me', ...gtgFriendList().map(f => f.id)]) if (_gtgnNo(id) === v) return gardenHash('gn|' + id) >>> 0; return v; }
+function _gtgnPut(id, v, n, spec) { const had = _gtgk.sprites.get(id); if (had && spec && had.gnv !== v) gtgSprite(id, null); gtgSprite(id, spec && Object.assign({ z: spec.y, hit: 0.6, hitUp: 12, gnv: v, svg: gtgGnomeSvg(_gtgnHat(v), n) }, spec)); }
+const _gtgnPlinth = () => GART.P('#000000', GART.ell(0, 1, 9, 2.6), 0.2) + GART.P('#a8a498', GART.rrect(-7, -5, 14, 5, 1));
+/* A gnome somebody has with them on a visit, or has just set down there: 'gn.<their number>' in the shared world, n its pennants, v "which,x,y". Its own page says so while they are there. */
+const _gtgnSlot = () => typeof _glv !== 'undefined' && _glv.w || 1;
+function _gtgnSay(v, n, x, y) { const k = 'gn.' + _gtgnSlot(); if (!coLinked()) return; if (v == null) { if (coGet(k)) coDel(k); return; } const q = v + ',' + x.toFixed(2) + ',' + y.toFixed(2), r = coGet(k); if (r && r.n === n && r.v === q && r.till - _owNowMs() > 24000) return; coSet(k, n, { v: q, ttl: 40 }); }
+coOn('gn', { ok: (k, q, w) => k === String(w) && (q.o === 'del' || q.n >= 0 && q.n < 100 && /^\d{1,4},\d{1,3}\.\d\d,\d{1,3}\.\d\d$/.test(q.v || '')), on: (k, r, mine) => { if (!mine && _wd.on) _gtgnOthers(gardenHere()); } });
+function _gtgnOthers(m) {
+  const at = new Map(coLinked() ? coAll('gn') : []), kept = m.visit ? (_gtgTheirs(m).gs || []) : _gtgnGuests().map(f => _gtgnNo(f.id));
+  for (let w = 1; w < 6; w++) {
+    const r = at.get(String(w)), a = r && r.v.split(',').map(Number), A = _gll.actors.get(w), no = !a || m.visit && w === _gtgnSlot() || !A || A.away || kept.includes(a[0]) || !(a[1] < GARDEN_WORLD.cols && a[2] < GARDEN_WORLD.rows);
+    _gtgnPut('gn-w' + w, no ? 0 : a[0], no ? 0 : r.n, no ? null : { x: a[1], y: a[2], label: (A.n ? String(A.n).split(' ')[0] : 'A friend') + '’s gnome', onClick: () => wdTalk({ own: 1, lines: ['A gnome that came along. It is looking at everything.'], bye: 'Leave it' }) });
+  }
+}
 function _gtgnDraw(m) {
-  if (!GTG_GN_AT.ok) { for (let i = 0; i < 5; i++) gtgSprite('gn-g' + i, null); gtgSprite('gn-me', null); return; }   // (no post box in this layout: no gnome stands anywhere)
-  const a = _gtgnAway(), theirs = _gtgTheirs(m), n = _gtgnStamps(), seed = gardenHash('gn|' + (gtgMeId() || 'me')) >>> 0;
+  const all = ['gn-g0', 'gn-g1', 'gn-g2', 'gn-g3', 'gn-g4', 'gn-me', 'gn-home', 'gn-out'];
+  if (!GTG_GN_AT.ok) { for (const k of all) gtgSprite(k, null); return; }   // (no post box in this layout: no gnome stands anywhere)
+  const a = _gtgnAway(), theirs = _gtgTheirs(m), n = _gtgnStamps(), me = _gtgnNo(gtgMeId() || 'me'), P = GTG_GN_AT;
   if (m.visit) {
-    const fid = m.visit.fid, here = !!a && a.at === fid, list = (theirs.gs || []).slice(0, 4);
-    const mineIn = here && !list.includes(seed % 9999);
-    const drawn = list.concat(mineIn ? [seed % 9999] : []);
+    const fid = m.visit.fid, here = !!a && a.at === fid, list = (theirs.gs || []).slice(0, 4), mineIn = here && !list.includes(me), drawn = list.concat(mineIn ? [me] : []);
     for (let i = 0; i < 5; i++) {
       const v = drawn[i]; if (v == null) { gtgSprite('gn-g' + i, null); continue; }
-      const P = _gtgnSpot(i), mine = v === seed % 9999 && here;
-      gtgSprite('gn-g' + i, { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: mine ? 'Your gnome' : 'A gnome', svg: gtgGnomeSvg(v, mine ? n : 0), onClick: () => wdTalk({ own: 1, lines: [mine ? `Your gnome. It is staying for ${GTG_GN.days} days, and seems to be enjoying the view.` : 'Someone’s gnome. It has come to stay for a few days, and it is not telling you whose.'], bye: 'Leave it' }) });
+      const Q = _gtgnSpot(i), mine = v === me && here;
+      _gtgnPut('gn-g' + i, v, mine ? n : 0, { x: Q.x, y: Q.y, label: mine ? 'Your gnome' : 'A gnome', onClick: () => wdTalk({ own: 1, lines: [mine ? `Your gnome. It is staying for ${GTG_GN.days} days, and seems to be enjoying the view.` : 'Someone’s gnome. It has come to stay for a few days, and it is not telling you whose.'], bye: 'Leave it' }) });
     }
-    if (!a && gtgFriendList().some(f => f.id === fid)) {   // it came along
-      const x = _gtgnSpot(0).x + 1, y = _gtgnSpot(0).y;
-      gtgSprite('gn-me', { x, y, z: y, hit: 0.6, hitUp: 12, label: 'Your gnome came with you', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ own: 1, lines: ['Your gnome came along. It would like to stay here a few days, if nobody minds.'], actions: [{ label: 'Leave it here', primary: true, run: () => { wdTalkClose(true); _gtgnLeave(fid, m); } }], bye: 'Not this time' }) });
-    } else gtgSprite('gn-me', null);
-    return;
+    // the gnome of the house, or its empty plinth, as its owner sees it
+    const out = !!theirs.gn, who = m.visit.name || 'Your friend';
+    _gtgnPut('gn-home', _gtgnNo(fid), Number(theirs.gb) || 0, out ? null : { x: P.x, y: P.y, label: who + '’s gnome', onClick: () => wdTalk({ own: 1, lines: ['It lives here. It nods, or the wind does it.'], bye: 'Goodbye' }) });
+    _gtgnPut('gn-out', 0, 0, out ? { x: P.x, y: P.y, hitUp: 8, label: 'An empty plinth', svg: _gtgnPlinth(), onClick: () => wdTalk({ own: 1, lines: ['A clean patch. Whoever stands here is away for a few days.'], bye: 'Fair enough' }) } : null);
+    const s0 = _gtgnSpot(0), along = !a && gtgFriendList().some(f => f.id === fid), x = s0.x + 1 + (_gtgnSlot() - 1) * 0.9, y = s0.y;
+    _gtgnPut('gn-me', me, n, along ? { x, y, label: 'Your gnome came with you', onClick: () => wdTalk({ own: 1, lines: ['Your gnome came along. It would like to stay here a few days, if nobody minds.'], actions: [{ label: 'Leave it here', primary: true, run: () => { wdTalkClose(true); _gtgnLeave(fid, m); } }], bye: 'Not this time' }) } : null);
+    if (along) _gtgnSay(me, n, x, y); else if (mineIn) { const Q = _gtgnSpot(list.length); _gtgnSay(me, n, Q.x, Q.y); } else _gtgnSay(null);
+    _gtgnOthers(m); return;
   }
-  const away = a && a.at;
-  const P = GTG_GN_AT;
-  gtgSprite('gn-me', away ? { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 8, label: 'An empty plinth', svg: GART.P('#000000', GART.ell(0, 1, 9, 2.6), 0.2) + GART.P('#a8a498', GART.rrect(-7, -5, 14, 5, 1)), onClick: () => wdTalk({ own: 1, lines: [`A clean patch and a note: gone to ${_gscFirst(a.at)}’s. Back in ${Math.max(1, GTG_GN.days - _wdDaysBetween(a.d, m.today))} day${GTG_GN.days - _wdDaysBetween(a.d, m.today) === 1 ? '' : 's'}.`], bye: 'Fair enough' }) }
-    : { x: P.x, y: P.y, z: P.y, hit: 0.6, hitUp: 12, label: 'Your gnome', svg: gtgGnomeSvg(seed, n), onClick: () => wdTalk({ own: 1, lines: [n ? `Your gnome. It has been to ${n} garden${n === 1 ? '' : 's'}, and has the pennants to prove it.` : 'Your gnome. It has never been anywhere. Next time you visit a friend, it will come along, and you can leave it there.'], bye: 'Goodbye' }) });
+  const away = a && a.at; gtgSprite('gn-home', null);
+  _gtgnPut('gn-out', 0, 0, away ? { x: P.x, y: P.y, hitUp: 8, label: 'An empty plinth', svg: _gtgnPlinth(), onClick: () => wdTalk({ own: 1, lines: [`A clean patch and a note: gone to ${_gscFirst(a.at)}’s. Back in ${Math.max(1, GTG_GN.days - _wdDaysBetween(a.d, m.today))} day${GTG_GN.days - _wdDaysBetween(a.d, m.today) === 1 ? '' : 's'}.`], bye: 'Fair enough' }) } : null);
+  _gtgnPut('gn-me', me, n, away ? null : { x: P.x, y: P.y, label: 'Your gnome', onClick: () => wdTalk({ own: 1, lines: [n ? `Your gnome. It has been to ${n} garden${n === 1 ? '' : 's'}, and has the pennants to prove it.` : 'Your gnome. It has never been anywhere. Next time you visit a friend, it will come along, and you can leave it there.'], bye: 'Goodbye' }) });
   const g = _gtgnGuests();
   for (let i = 0; i < 5; i++) {
     const f = g[i]; if (!f) { gtgSprite('gn-g' + i, null); continue; }
     const Q = _gtgnSpot(i), key = `tg-gh-${f.id}-${m.today.slice(0, 7)}`;
-    gtgSprite('gn-g' + i, { x: Q.x, y: Q.y, z: Q.y, hit: 0.6, hitUp: 12, label: `${f.name}’s gnome`, svg: gtgGnomeSvg(gardenHash('gn|' + f.id) >>> 0, Number(f.tg.gb) || 0), onClick: () => { const paid = gpGrant(key, { ticket: GTG_GN.hostTicket }); wdTalk({ own: 1, lines: [`${f.name}’s gnome has come to stay. It says nothing, and looks at your garden as if it might buy it.${paid ? ` It had ${GTG_GN.hostTicket} tickets in its hat, which you may keep.` : ''}`], bye: 'Make yourself at home' }); } });
+    _gtgnPut('gn-g' + i, _gtgnNo(f.id), Number(f.tg.gb) || 0, { x: Q.x, y: Q.y, label: `${f.name}’s gnome`, onClick: () => { const paid = gpGrant(key, { ticket: GTG_GN.hostTicket }); wdTalk({ own: 1, lines: [`${f.name}’s gnome has come to stay. It says nothing, and looks at your garden as if it might buy it.${paid ? ` It had ${GTG_GN.hostTicket} tickets in its hat, which you may keep.` : ''}`], bye: 'Make yourself at home' }); } });
   }
+  _gtgnOthers(m);
 }
-wdMod({ id: 'tg-gnome', visit: true, begin(m) { _gtgnDraw(m); }, painted(m) { _gtgnDraw(m); }, tick(m) { if (Math.floor(_wd.t) % 15 === 0) { _gtgnHomeTick(m); _gtgnDraw(m); } } });
+wdMod({ id: 'tg-gnome', visit: true, begin(m) { _gtgnDraw(m); }, painted(m) { _gtgnDraw(m); }, end() { _gtgnSay(null); }, tick(m) { if (Math.floor(_wd.t) % 15 === 0) { _gtgnHomeTick(m); _gtgnDraw(m); } } });
 /* ---------- the bottle ---------- */
 gtgWire((o) => {
   const W = _gtgW(), sent = [];

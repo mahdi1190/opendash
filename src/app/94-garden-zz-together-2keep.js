@@ -18,15 +18,32 @@ function _tahWith(w) { if (w === _tahMyW()) return true; if (_tah.J || typeof _u
 function tahHome(k, was, now, w) { const r = tahRule(k); if (!r || _usRole() !== 'guest' || !_tahWith(w == null ? 0 : w)) return false; const own = _tahOwnGet(k), v = tahMerge(r, own, was, now); if (_tahSame(own, v)) return false; _tahOwnSet(k, _tahCopy(v)); _wdSave(); _tahLog('home', k); return true; }
 
 /* ---------- a visitor's page ---------- */
+/* NOTHING OF IT MAY BE LOST. What a visitor's page asks for carries a number, and is asked again until the garden's page says it has it ('kept'); the garden's
+   page takes each number once. And every few seconds the garden's page says the sum of all its rows ('sum'): a visitor's page that has other rows twice
+   running, with nothing of its own on the way, has the whole list sent again ('hi'). */
+const _tahkw = new Map(), TAHK = Object.freeze({ again: 3000, sum: 5000, give: 90000 });
+const _tahks = { n: 1 + Math.floor(Math.random() * 9e8), got: new Map(), sumAt: 0, bad: 0, tried: '', tries: 0 };   // random-ok: where this page's numbers begin
+/** The sum of [row, its JSON], in whatever order they come. */
+function _tahSum(it) { let s = 0; for (const [k, j] of it) { const t = k + '=' + j; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); s = (s + (h >>> 0)) % 999999937; } return s; }
+function* _tahRowsOf(V) { for (const [k, v] of V) yield [k, JSON.stringify(v)]; }
+function _tahSumIn(n) {
+  if (!_tahk.on) return; _tahLook(); if (_tahk.ask || _tahkw.size) { _tahks.bad = 0; return; } const mine = _tahSum(_tahRowsOf(_tahk.V)); if (mine === n) { _tahks.bad = 0; _tahks.tried = ''; _tahks.tries = 0; return; }
+  if (++_tahks.bad < 2) return; _tahks.bad = 0; const k = mine + ' ' + n; _tahks.tries = _tahks.tried === k ? _tahks.tries + 1 : 1; _tahks.tried = k; if (_tahks.tries > 3) return; _tahLog('again', _tahks.tried); _glvSend('tg', { ops: [{ o: 'hi' }] });   // (three times for the same difference: a row this page may not take is not asked for for ever)
+}
+function _tahKeepSay(n, L) { _tahkw.set(n, { L, at: performance.now(), t0: performance.now() }); _tahSay({ o: 'keep', n, t: JSON.stringify(L) }); }
+/** (a visitor's page) What was not heard yet is said again, by the same number. */
+function _tahKeepAgain() { const now = performance.now(); for (const [n, q] of _tahkw) if (now - q.t0 > TAHK.give) _tahkw.delete(n); else if (now - q.at > TAHK.again) { q.at = now; _tahSay({ o: 'keep', n, t: JSON.stringify(q.L) }); } }
+/** (the garden's page) Has this page's number been taken already? It is told so either way. */
+function _tahKeepGot(fid, n) { if (n == null || !fid) return false; let S = _tahks.got.get(fid); if (!S) _tahks.got.set(fid, S = new Set()); const had = S.has(n); S.add(n); if (S.size > 400) S.delete(S.values().next().value); _tahSay({ o: 'kept', n }, { to: fid }); return had; }
 function _tahKeepFresh() { _tahk.on = false; _tahk.V.clear(); _tahk.seen.clear(); }
 function _tahKeepRows(L) { for (const [k, v] of L) if (v != null) _tahk.V.set(k, v); }
 function _tahKeepReady() { _tahk.on = true; if (!_tahk.P) _tahk.P = _tahProxy(); }
-function _tahKeepOff() { _tahKeepFresh(); _tahk.sent.clear(); _tahk.base = false; }
+function _tahKeepOff() { _tahKeepFresh(); _tahkw.clear(); _tahks.got.clear(); _tahks.bad = 0; _tahks.tried = ''; _tahk.sent.clear(); _tahk.base = false; }
 const _tahShared = (k) => _tahk.on && typeof k === 'string' && tahTravels(k);
 /** A row read by this page. It is remembered as it was: whoever changes it in place is found out at the next save. */
 function _tahRead(k) { const v = _tahk.V.get(k); if (v && typeof v === 'object' && !_tahk.seen.has(k)) _tahk.seen.set(k, JSON.stringify(v)); return v; }
 function _tahWrite(k, v) { if (v != null && !tahVal(v, 0)) return; const j = _tahk.seen.get(k), was = j ? JSON.parse(j) : _tahk.V.get(k); _tahk.seen.delete(k); if (_tahSame(was, v)) return; if (v == null) _tahk.V.delete(k); else _tahk.V.set(k, _tahCopy(v)); tahHome(k, was, v == null ? null : v, _tahMyW()); if (v == null || tahVal(v, 0)) _tahk.ask = (_tahk.ask || []).concat([[k, v == null ? null : _tahCopy(v), was == null ? null : was]]); if (!_tahk.T) _tahk.T = setTimeout(_tahAskNow, 60); }
-function _tahAskNow() { _tahk.T = 0; const L = _tahk.ask || []; _tahk.ask = null; for (let i = 0; i < L.length; i += 12) _tahSay({ o: 'keep', t: JSON.stringify(L.slice(i, i + 12)) }); }
+function _tahAskNow() { _tahk.T = 0; const L = _tahk.ask || []; _tahk.ask = null; for (let i = 0; i < L.length; i += 12) _tahKeepSay(_tahks.n++, L.slice(i, i + 12)); }
 /** What was changed in place since it was read. */
 function _tahLook() { for (const [k, j] of [..._tahk.seen]) { const v = _tahk.V.get(k); if (JSON.stringify(v) !== j) _tahWrite(k, v); } }
 /** garden.wd as a visitor's page sees it: the garden's rows where they are shared, its own everywhere else. */
@@ -45,11 +62,11 @@ function _tahScan(w) {
 }
 /** An open book or board shows what your friend has just changed, where you are in it. */
 function _tahSeen(L) { try { document.dispatchEvent(new CustomEvent('opendash:together', { detail: { rows: L.map(q => q[0]) } })); } catch (e) { /* nobody listens */ } if (_tahk.popT || typeof _gdpPopOpen !== 'function' || !_gdpPopOpen()) return; _tahk.popT = setTimeout(() => { _tahk.popT = 0; const t = document.activeElement; if (_gdpPopOpen() && !(t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) gardenPopupRefresh(); }, 400); }
-function _tahKeepIn(L, w, fid) {
-  if (_tah.role === 'own') { _tahScan(0); for (const [k, v, was] of L) { const own = _tahOwnGet(k), r = _tahSame(own === undefined ? null : own, was == null ? null : was) ? v : tahMerge(tahRule(k), own, was == null ? undefined : was, v); _tahOwnSet(k, _tahCopy(r)); } _wdSave(); _tahScan(w); _tahLog('kept', L.map(q => q[0]).join(' ')); _tahSeen(L); return; }
+function _tahKeepIn(L, w, fid, n) {
+  if (_tah.role === 'own') { if (_tahKeepGot(fid, n)) return; _tahScan(0); for (const [k, v, was] of L) { const own = _tahOwnGet(k), r = _tahSame(own === undefined ? null : own, was == null ? null : was) ? v : tahMerge(tahRule(k), own, was == null ? undefined : was, v); _tahOwnSet(k, _tahCopy(r)); } _wdSave(); _tahScan(w); _tahLog('kept', L.map(q => q[0]).join(' ')); _tahSeen(L); return; }
   if (!_tahk.on) return; _tahLook(); for (const [k, v] of L) { const was = _tahk.V.get(k); _tahk.seen.delete(k); if (v == null) _tahk.V.delete(k); else _tahk.V.set(k, v); if (w !== _tahMyW()) tahHome(k, was, v, w); } _tahSeen(L);
 }
-function _tahKeepTick(role) { if (role === 'own') { if (_tah.peers.size && performance.now() - (_tahk.at || 0) > 900) { _tahk.at = performance.now(); _tahScan(0); } } else if (role === 'guest' && _tahk.on) _tahLook(); }
+function _tahKeepTick(role) { if (role === 'own') { if (_tah.peers.size && performance.now() - (_tahk.at || 0) > 900) { _tahk.at = performance.now(); _tahScan(0); if (performance.now() - _tahks.sumAt > TAHK.sum) { _tahks.sumAt = performance.now(); _tahSay({ o: 'sum', n: _tahSum(_tahk.sent) }); } } } else if (role === 'guest' && _tahk.on) { _tahLook(); if (_tahkw.size) _tahKeepAgain(); } }
 {
   /* eslint-disable no-func-assign */
   { const f = _wdG; _wdG = function () { return _tahk.on && _tahk.P && _tah.role === 'guest' ? _tahk.P : f(); }; }

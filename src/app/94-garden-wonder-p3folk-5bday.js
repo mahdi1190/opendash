@@ -197,14 +197,13 @@ function _p3bBunting(id, T, m) {
         const up = p3Friend(id, 1, 'bbunt.' + id);
         const first = p3Grant('bunting', { 'decor:p3-birthday-bunting': 1 });
         p3Ambient(P3_BDAY_SAY.buntingUp + (first ? ' (There is a string of bunting for your own garden in your bag, for helping.)' : '') + (up && up.length ? ' ' + up[0] : ''), 8000);
-        p3Fx('bunt', { i: id });
         _p3bSprites(_p3M() || m);
         setTimeout(() => { try { if (gardenFolkDriven(id) && gardenFolkDriven(id).by === 'week') gardenFolkRelease(id, 'week'); } catch (e) { /* back to their door */ } }, 2000);
       }, 3000);
     }, { radius: 0.6 });
   }, 900);
 }
-p3On('guest', (ev) => { if (ev && P3_BDAY[ev.i]) { _p3b.bunt = ev.i; try { _p3bSprites(_p3M()); } catch (e) { /* next tick */ } } }, 'bunt');
+p3On('guest', (ev) => { if (ev && P3_BDAY[ev.i] && !_hcLed()) { _p3b.bunt = ev.i; try { _p3bSprites(_p3M()); } catch (e) { /* next tick */ } } }, 'bunt');
 /* ---------- the party at dusk, and yours ---------- */
 function _p3bPartyTick(m) {
   if (m.visit || m.tod !== 'dusk') return;

@@ -256,10 +256,15 @@ valeGameAdd('race', {
     let near = null; try { near = (typeof gardenAffordThings === 'function' ? gardenAffordThings() : []).filter(t => VALE_FINISH_KINDS.includes(t.kind)).sort((a, b) => Math.hypot(a.x - G.stand.x, a.y - G.stand.y) - Math.hypot(b.x - G.stand.x, b.y - G.stand.y))[0]; } catch (e) { near = null; }
     G.name = near ? _vgKindName(near.kind) : 'the finish';
   },
+  /** How the round stands for you, as the one who runs it says: the flag (or the finish) you took last is not in it, so it is said again. */
+  gState(G) {
+    const mine = G.people.find(r => r[0] === _vgMeSlot()); if (!mine || !G.act || G.phase !== 2 || performance.now() - G.actT < 2500) return;
+    if (G.act.n < G.flags.length ? mine[2] <= G.act.n : !(mine[1] > 0)) { G.actT = performance.now(); try { gardenLiveFx('gm', 'act', Object.assign({}, G.act)); } catch (e) { /* alone */ } }
+  },
   gFrame(G) {
     if (!G.joined || G.phase !== 2 || G.myN > G.flags.length) return;
     const n = G.myN, p = n < G.flags.length ? G.flags[n] : G.stand;
-    if (Math.hypot(_gw.px - p.x, _gw.py - p.y) < (n < G.flags.length ? 1.6 : 1.4)) { G.myN++; try { gardenLiveFx('gm', 'act', { i: G.i, n, x: Math.floor(_gw.px), y: Math.floor(_gw.py) }); gardenSfx('tick'); } catch (e) { /* alone */ } }
+    if (Math.hypot(_gw.px - p.x, _gw.py - p.y) < (n < G.flags.length ? 1.6 : 1.4)) { G.myN++; G.act = { i: G.i, n, x: Math.floor(_gw.px), y: Math.floor(_gw.py) }; G.actT = performance.now(); try { gardenLiveFx('gm', 'act', Object.assign({}, G.act)); gardenSfx('tick'); } catch (e) { /* alone */ } }
   },
   gLine(G) { if (G.phase === 1) return 'To ' + (G.name || 'the finish') + '. Follow the flags.'; if (G.myN > G.flags.length) return 'You’re in! Waiting for the others.'; return G.myN < G.flags.length ? `Flag ${G.myN + 1} of ${G.flags.length}, then ${G.name}.` : 'Now ' + (G.name || 'the finish') + '!'; },
 });
