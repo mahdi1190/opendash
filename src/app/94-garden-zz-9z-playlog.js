@@ -4,6 +4,8 @@
    error. F8 is for all the rest: it keeps the last half minute and a picture, and a line of your own if you write one.
    It stays on this computer (data/logs/play, server/routes/garden-log.mjs); tools/play-log.mjs makes a list of it, worst places first.
      gardenPlayNote(k, o)   one line from anywhere: k a short word, o small numbers and words. Never a name.
+     gardenPlayMark(m)      what the page is about to do, in a word ('fish', 'key KeyE', 'act bell') or a part's number: if it never comes back
+                            from it, the watcher (/garden-watch.js, a thread of its own) writes that down. About 2 millionths of a second
      gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam }
    Rows: { k, t (shared seconds, so that two players' logs can be laid side by side), at (time of day), x, y, h, ... }
    ============================================================ */
@@ -28,7 +30,7 @@ function _plogSend() {
 /** What nobody has to tell us, looked for after each picture. */
 function gardenPlayLogFrame(f) {
   const G = _plog, now = performance.now(), dt = Math.min(1, f.gap / 1000); if (!_gw.on || document.hidden) { G.px = null; return; }
-  G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
+  if (f.ms > 4) G.long = f.part; G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
   if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls }, 1.5);
   if (G.px != null) {
     const d = Math.hypot(x - G.px, (y - G.py) * .8), far = d > 40; if (d > PLOG.jump + dt * 9 && !room && !G.room) gardenPlayNote(far ? 'travel' : 'jump', { d: _plogR(d), fx: _plogR(G.px), fy: _plogR(G.py) });
@@ -57,9 +59,33 @@ function _plogNet(now) {
     if (bad) gardenPlayNote('net', { ...up, ...(up.lost ? { by: Object.entries(d.lostBy || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(q => q[0] + ' ' + q[1]).join(', ').slice(0, 80) } : {}) });
   }).catch(() => { /* only a log */ });
 }
+/* ---------- a page that stops for good ----------
+   A hung page can write nothing more, so it says beforehand what it is about to do. Two keep it: the watcher, who notices the silence, asks twice and writes
+   a 'freeze' row while the page still hangs (and 'thaw', should it come back); and the browser's own store, once a second, for when the whole
+   program goes: a mark that nobody took away is read at the next start and written down as 'cut'. Kinds, places and keys of the game; never a name. */
+const _PMK = 'garden-mark-', _pmk = { w: null, tried: false, at: 0, parts: 0, looked: false, cut: null };
+function gardenPlayMark(m) { if (_pmk.w) _pmk.w.postMessage(m); }
+/** A part of the 3D garden gets its number the first time it runs (src/vale3d/90-stage.js). */
+function gardenPlayPart(name) { if (!_pmk.w) return -1; const n = _pmk.parts++; _pmk.w.postMessage({ n, name: String(name).slice(0, 24) }); return n; }
+/** At the start of every picture (94-garden-game-2loop.js): where you are and what you do, once a second. */
+function gardenPlayBeat() {
+  const M = _pmk, now = performance.now(); if (!M.tried) { M.tried = true; try { M.w = new Worker('/garden-watch.js'); M.w.onmessage = () => M.w && M.w.postMessage({ here: 1 }); M.w.onerror = () => { M.w = null; }; } catch (e) { M.w = null; } _pmkLook(); }
+  if (now - M.at < 1000) return; M.at = now;
+  try {
+    const c = typeof _ga !== 'undefined' && _ga.cur, f = _plog.ring[_plog.ring.length - 1], mem = performance.memory, row = _plogRow('mark', { d: new Date().toLocaleDateString('sv'), n: Math.round(now / 1000), ...(c && c.doing ? { act: String(c.id).slice(0, 16) } : {}), ...(f ? { fps: f.fps } : {}), ...(_plog.long ? { long: _plog.long } : {}), ...(mem ? { mb: Math.round(mem.usedJSHeapSize / 1048576) } : {}), with: _gll.role ? _gll.actors.size : 0 });   // clock-ok: the day it was
+    if (M.w) M.w.postMessage({ row }); localStorage.setItem(_PMK + _plog.sid, JSON.stringify(row));
+  } catch (e) { /* a private window: the watcher alone */ }
+}
+/** You left, or the page is out of sight: nothing to watch, and nothing went wrong. */
+function gardenPlayRest() { _pmk.at = 0; if (_pmk.w) _pmk.w.postMessage({ row: null }); try { localStorage.removeItem(_PMK + _plog.sid); } catch (e) { /* none was kept */ } }
+/** Marks of other pages: one that has not moved in five seconds belongs to a page that never said goodbye. */
+function _pmkLook() {
+  if (_pmk.looked) return; _pmk.looked = true; const all = () => { const L = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(_PMK) && k !== _PMK + _plog.sid) L.set(k, localStorage.getItem(k)); } } catch (e) { /* none */ } return L; }, was = all(); if (!was.size) return;
+  setTimeout(() => { for (const [k, v] of all()) if (was.get(k) === v) try { localStorage.removeItem(k); const r = JSON.parse(v); if (!r || typeof r.s !== 'string') continue; r.k = 'cut'; _plog.out.push(r); _pmk.cut = { d: r.d, at: r.at, x: r.x, y: r.y, act: r.act }; } catch (e) { /* not ours */ } _plogSend(); }, 5000);
+}
 /* ---------- F8: this here ---------- */
 function _plogMark() {
-  const G = _plog, box = _gw.box; if (!box || G.el) return; const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`, row = _plogRow('note', { pic: id, before: G.ring.slice(-6).map(r => [r.x, r.y, r.fps, r.max]) });
+  const G = _plog, box = _gw.box; if (!box || G.el) return; const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`, row = _plogRow('note', { pic: id, before: G.ring.slice(-6).map(r => [r.x, r.y, r.fps, r.max]), ...(_pmk.cut ? { cut: _pmk.cut } : {}) });
   G.pic = id; const el = G.el = document.createElement('form'); el.className = 'plog-note'; el.innerHTML = `<label for="plog-in">What is wrong here?</label><input id="plog-in" type="text" maxlength="200" autocomplete="off" placeholder="A few words, or just press Enter"><p>Kept with a picture, on this computer only. <a href="/api/garden-log" download>Save the log as a file</a></p>`;
   const done = () => { if (G.el !== el) return; G.el = null; const said = el.querySelector('input').value.trim(); el.remove(); if (said) row.said = said.slice(0, 200); G.out.push(row); _plogSend(); toast(said ? 'Written down, thank you.' : 'This place is written down.', { kind: 'ok' }); };
   el.addEventListener('submit', (ev) => { ev.preventDefault(); done(); }); el.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape' || ev.key === 'F8') { ev.preventDefault(); done(); } }); el.addEventListener('keyup', (ev) => ev.stopPropagation()); el.addEventListener('focusout', (ev) => { if (!el.contains(ev.relatedTarget)) setTimeout(done, 200); });
@@ -73,5 +99,8 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
   window.addEventListener('keydown', (ev) => { if (ev.key !== 'F8' || ev.repeat || ev.ctrlKey || ev.altKey || ev.metaKey || typeof _gw === 'undefined' || !_gw.on) return; ev.preventDefault(); _plogMark(); });
   window.addEventListener('error', (ev) => { const m = String(ev.message || '').slice(0, 200); if (m && m !== _plog.err) { _plog.err = m; gardenPlayNote('error', { m, l: ev.lineno || 0 }); } });
   window.addEventListener('unhandledrejection', (ev) => { const m = String(ev.reason && ev.reason.message || ev.reason || '').slice(0, 200); if (m && m !== _plog.err) { _plog.err = m; gardenPlayNote('error', { m }); } });
-  window.addEventListener('pagehide', () => { if (_plog.out.length) _plogSend(); });
+  window.addEventListener('pagehide', () => { if (_plog.out.length) _plogSend(); gardenPlayRest(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) gardenPlayRest(); });
+  window.addEventListener('keydown', (ev) => { if (!_pmk.w || ev.repeat || typeof _gw === 'undefined' || !_gw.on) return; const t = ev.target; if (t && t.closest && t.closest('input,textarea,select,[contenteditable]')) return; gardenPlayMark('key ' + ev.code); }, { capture: true });   // (never what is typed into a field)
+  window.addEventListener('pointerdown', () => { if (_pmk.w && typeof _gw !== 'undefined' && _gw.on) gardenPlayMark('click'); }, { capture: true, passive: true });
 }
