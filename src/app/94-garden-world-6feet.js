@@ -89,6 +89,12 @@ function _wfRound(x, z, ux, uz) {
     for (let d = .07; d <= .5; d += .07) { const X = x + A[0] * d, Z = z + A[1] * d; if (!gardenFeetFree(X, Z / .8, -.01) || up(X, Z)) break; if (!up(X + gx / l * .22, Z + gz / l * .22) && gardenFeetFree(X + gx / l * .1, (Z + gz / l * .1) / .8, -.005) && gardenFeetFree(X + gx / l * .22, (Z + gz / l * .22) / .8, -.005)) return { ax: A[0], az: A[1], gx: gx / l, gz: gz / l, ux, uz, out: d + .07, on: .24 }; } }
   return null;
 }
+/** Held at the end of a bench or a trough by a slide that goes to and fro: is it past it within half a step to one side? The nearer side, or null (a corner that is one). */
+function _wfPast(x, z, ux, uz) {
+  const h = _wfFloor(x, z / .8), fine = (X, Z) => gardenFeetFree(X, Z / .8, -.005) && _wfFloor(X, Z / .8) - h <= WF.step, shut = [false, false];
+  for (let d = .05; d <= .45; d += .05) for (const i of [0, 1]) { const a = i ? uz : -uz, b = i ? -ux : ux, X = x + a * d, Z = z + b * d; if (shut[i] || (shut[i] = !fine(X, Z))) continue; if ([.1, .22, .4].every(k => fine(X + ux * k, Z + uz * k))) return { ax: a, az: b, gx: ux, gz: uz, ux, uz, out: d + .05, on: .3 }; }
+  return null;
+}
 function gardenFeetMove(dx, dy) {
   if (!gardenFeetOn()) return null; const x0 = _gw.px, z0 = _gw.py * .8, dz = dy * .8, L = Math.hypot(dx, dz); if (!(L > 1e-7)) return false; const ux = dx / L, uz = dz / L, n = Math.max(1, Math.ceil(L / WF.sub)), now = performance.now(), dt = Math.min(.1, (now - _wf.now) / 1000); _wf.now = now; let x = x0, z = z0, hit = null; _wfMet.n = 0;
   if (!_wfNear(x, z, _wfFloor(x, z / .8), WF.r)) return null;
@@ -99,7 +105,7 @@ function gardenFeetMove(dx, dy) {
     if (!to) break; const gx = to[0] - x, gz = to[1] - z, s = L / n; if (gx * ux + gz * uz < -s * .02 && Math.hypot(gx, gz) < s * 1.5) break;   /* (never back the way you came, unless something is moving you out) */ x = to[0]; z = to[1];
   }
   _wfSay(hit, dt); const gx = x - x0, gz = z - z0, m = Math.hypot(gx, gz), w = _wf.went, same = now - w.at < 250 && w.ux * ux + w.uz * uz > .97; w.at = now; w.ux = ux; w.uz = uz;
-  const V9 = _wf.rounded; if (m < L * .3 && _wfMet.n > 1 && !(V9 && now - V9.at < 1500 && V9.ux * ux + V9.uz * uz > .9 && Math.hypot(x0 - V9.x, z0 - V9.z) < .3) && (_wf.round = _wfRound(x0, z0, ux, uz))) { /* (once at each spot: twice is a corner) */ _wf.rounded = { x: x0, z: z0, ux, uz, at: now }; _wf.round.at = now; w.shut = false; w.gx = w.gz = 0; return true; }
+  const V9 = _wf.rounded, once = !(V9 && now - V9.at < 1500 && V9.ux * ux + V9.uz * uz > .9 && Math.hypot(x0 - V9.x, z0 - V9.z) < .3); if (once && (m < L * .3 && _wfMet.n > 1 && (_wf.round = _wfRound(x0, z0, ux, uz)) || same && w.shut && m >= L * .1 && (_wf.round = _wfPast(x0, z0, ux, uz)))) { /* (once at each spot: twice is a corner) */ _wf.rounded = { x: x0, z: z0, ux, uz, at: now }; _wf.round.at = now; w.shut = false; w.gx = w.gz = 0; return true; }
   if (m < L * .1 || same && (w.shut && m < L * .7 || w.gx * gx + w.gz * gz < 0)) { w.shut = true; return false; }   /* (in a corner between two walls: still, not to and fro) */ w.shut = false; w.gx = gx; w.gz = gz; _gw.px = x; _gw.py = z / .8; _gw.lastStep = null; return true;
 }
 /* ---------- standing in something ---------- */
