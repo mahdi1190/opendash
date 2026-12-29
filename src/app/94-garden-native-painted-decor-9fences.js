@@ -9,7 +9,7 @@ GardenPaintedDecor.add('fences', (function () {
   const STONE = ['#c9c1aa', '#a89f88', '#e4ddc8', '#867d69'], RUIN = ['#c4bca4', '#a39a82', '#ddd6c0', '#7e7662'], MOSS = ['#7d8f4e', '#a3b06a', '#5f723c'];
   const IRON = ['#2f3438', '#1e2224', '#5a6066'], DARK = ['#3a3a42', '#22222a', '#5a5a66'];
   let D = 28;                                       // how far up the screen the far end of a turned run sits (one cell deep; a run drawn taller or lower is drawn with D/fy, so it still meets the next cell)
-  // The size standard (GARDEN_SIZE, docs/dev/PAINT_KIT.md "Scale"): [what it is, the art's height above its foot in px]. The world draws the
+  // The size standard (GARDEN_SIZE): [what it is, the art's height above its foot in px]. The world draws the
   // piece that tall in H by a vertical factor (a row still meets its neighbours across and along the run). The gate is drawn by the picket's factor,
   // so it stands in a picket fence; the bamboo screen and the kerb keep their size (a screen, a kerb).
   const STAND = { 'picket-fence': ['fence', 34], 'wattle-fence': ['fence', 34], 'iron-railings': ['fence', 37], 'box-hedge': ['hedge', 37], 'rw-fence-hurdle': ['fence', 34], 'rw-fence-rope': ['fence', 33],

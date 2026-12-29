@@ -35,8 +35,6 @@ function _ghSettings(m) {
   if (typeof _gtmMiniOn === 'function' && typeof _gtmOk === 'function' && _gtmOk()) out.push(['small', 'Small map in the corner', 'map', !!_gtmMiniOn()]);
   if (!m.visit && typeof gardenGrowMenuRun === 'function' && typeof _gwtOn === 'function') out.push(['gw-sap', 'Saplings for long jobs', 'sprout', !!_gwtOn()]);
   if (typeof gardenCollideToggle === 'function') out.push(['collide', 'Show what blocks walking', 'footprints', typeof gardenCollideOn === 'function' && gardenCollideOn()]);
-  const own = !m.visit && _gdG(), predecessor = '94f5b2dbe4dce765cafb2b40';
-  if (own && own.since && (gardenWorldIsLegacy() || GARDEN_WORLD.v === 3 && Number(own.seen.world) === 3 && own.seen.worldLayout === predecessor && GARDEN_WORLD.lh !== predecessor) && gardenWorldReady()) out.push(['update', 'Update my garden', 'refresh-cw', null]);
   out.push(['nav', 'Show the sidebar', 'panel-left', null]);
   return out;
 }
@@ -93,7 +91,6 @@ function _ghMenuGo(box, id, keys) {
   else if (id === 'say') { if (typeof gardenLivePhrases === 'function') gardenLivePhrases(box.querySelector('.gd-mmore')); }
   else if (id === 'snap') { if (typeof gardenSnapAsk === 'function') gardenSnapAsk(); }
   else if (id === 'leave') setView(typeof gardenVisitOn === 'function' && gardenVisitOn() ? 'garden' : 'home');
-  else if (id === 'update') setView('garden:update');
   else if (id === 'help') gardenGuideOpen();
   else if (id === 'graphics') gardenGraphicsOpen();
   else if (id === 'city') civicBook();   // (the city's books: 94-garden-civic-3ui.js)

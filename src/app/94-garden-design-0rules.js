@@ -147,70 +147,13 @@ function gardenDesignShow(d) {
 }
 /** A thing you made, by a key its drawing and its row share: it changes when the thing does, so the stage redraws just that. */
 function gardenDesignMadeKey(c, i) { return 'dzc' + i + '-' + gardenHash(JSON.stringify(c)).toString(36); }
-/* Earlier layouts remain full atomic archive values. Only a deliberate draft
-   can adapt their spatial overrides to the canonical island. */
-function gardenDesignArchives(g) {
-  const out = [];
-  for (const [key, value] of Object.entries(g && g.wd || {})) {
-    if (!key.startsWith('design.archive.v2.') || !value || typeof value.id !== 'string' || !value.layout || typeof value.layout !== 'object' || Array.isArray(value.layout)) continue;
-    out.push({ key, id: value.id, world: value.world, layout: value.layout });
-  }
-  return out.sort((a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0);
-}
-function gardenDesignIslandVersion(row) { return !!row && Array.isArray(row.island) && row.island[0] === GARDEN_WORLD.v && row.island[1] === GARDEN_WORLD.lh; }
-function gardenDesignIslandProjection(raw, level, fromWorld) {
-  if (GARDEN_WORLD.v >= 4 && Number(fromWorld) > 0 && Number(fromWorld) < 4) {
-    const sourceCols = Number(fromWorld) === 1 ? 28 : 52, dx = 26 + (Number(fromWorld) === 1 ? 12 : 0), dy = 36 + (Number(fromWorld) === 1 ? 8 : 0);
-    const paint = new Map();
-    for (const row of raw && raw.g || []) if (Array.isArray(row)) for (let i = 1; i + 1 < row.length; i += 2) {
-      if (!Number.isInteger(row[i]) || !Number.isInteger(row[i + 1]) || row[i + 1] < 0 || row[i + 1] > GDZ_LIMITS.paint) continue;
-      for (let n = row[i]; n < row[i] + row[i + 1]; n++) { const x = n % sourceCols + dx, y = Math.floor(n / sourceCols) + dy; if (x >= 0 && y >= 0 && x < GARDEN_WORLD.cols && y < GARDEN_WORLD.rows) paint.set(y * GARDEN_WORLD.cols + x, row[0]); }
-    }
-    const byStyle = new Map(); for (const [cell, style] of paint) { if (!byStyle.has(style)) byStyle.set(style, []); byStyle.get(style).push(cell); }
-    raw = { ...raw, g: [...byStyle].map(([style, cells]) => { const row = [style]; cells.sort((a, b) => a - b); for (let i = 0; i < cells.length;) { let j = i + 1; while (j < cells.length && cells[j] === cells[j - 1] + 1) j++; row.push(cells[i], j - i); i = j; } return row; }), p: (raw && raw.p || []).map(row => Array.isArray(row) && row.length >= 3 ? [row[0], row[1] + dx * 10, row[2] + dy * 10, ...row.slice(3)] : row) };
-  }
-  const d = gardenDesignClean(raw) || gardenDesignEmpty(), W = GARDEN_WORLD, lv = level == null ? (typeof gardenWallet === 'function' ? gardenWallet().level.level : 1) : level;
-  const dry = (x, y) => {
-    if (x < 0 || y < 0 || x >= W.cols || y >= W.rows || gardenIsWater(x, y) || gardenAreaAt(x, y, lv).startsWith('locked:')) return false;
-    const c = typeof gardenIslandBaseCell === 'function' ? gardenIslandBaseCell(x, y) : null;
-    return !c || c.land;
-  };
-  const cells = new Map();
-  for (const row of d.g) for (let i = 1; i + 1 < row.length; i += 2) for (let n = row[i]; n < row[i] + row[i + 1]; n++) {
-    const x = n % W.cols, y = (n - x) / W.cols, prop = gardenPropAt(x, y), info = typeof gardenIslandBaseCell === 'function' ? gardenIslandBaseCell(x, y) : null;
-    let safe = dry(x, y) && !(prop && gardenPropCol(prop) === 'full') && !(info && info.reserved);
-    // A paint dot has a25px radius; keep its halo off coast/water and public
-    // routes too, rather than merely accepting its centre cell.
-    if (safe && typeof gardenIslandCoastDistance === 'function' && gardenIslandCoastDistance(x + .5, y + .5) <= 28) safe = false;
-    for (let dy = -1; safe && dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!dry(x + dx, y + dy)) { safe = false; break; }
-    if (safe) cells.set(n, row[0]);
-  }
-  const by = new Map(); for (const [n, style] of cells) { if (!by.has(style)) by.set(style, []); by.get(style).push(n); }
-  const ground = [];
-  for (const [style, list] of by) { list.sort((a, b) => a - b); const row = [style]; for (let i = 0; i < list.length;) { let j = i + 1; while (j < list.length && list[j] === list[j - 1] + 1) j++; row.push(list[i], j - i); i = j; } ground.push(row); }
-  // The authored curves stay inside their control-point hull. Requiring the
-  // complete padded hull rectangle to be dry is deliberately conservative;
-  // rejected paths remain complete in the visible archive.
-  const paths = d.p.filter(row => {
-    let x = 0, y = 0, x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (let i = 1; i + 1 < row.length; i += 2) { x += row[i] / 10; y += row[i + 1] / 10; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-    for (let cy = Math.floor(y0 - .7); cy <= Math.floor(y1 + .7); cy++) for (let cx = Math.floor(x0 - .45); cx <= Math.floor(x1 + .45); cx++) {
-      const prop = gardenPropAt(cx, cy); if (!dry(cx, cy) || prop && gardenPropCol(prop) === 'full') return false;
-    }
-    return true;
-  });
-  return { p: paths, g: ground, m: [], c: [] };
-}
-function gardenDesignLayoutDraft(z, id, g) {
-  const row = z && z.lay && z.lay[id]; if (!row || !row.d) return gardenDesignEmpty();
-  const archive = GARDEN_WORLD.v >= 3 && !gardenDesignIslandVersion(row) && gardenDesignArchives(g).find(a => a.id === id);
-  return archive ? gardenDesignIslandProjection(row.d, undefined, row.island && row.island[0] || archive.world) : gardenDesignClean(row.d) || gardenDesignEmpty();
-}
+/** A plan of yours as it is saved, cleaned: an empty one for a plan with nothing in it. */
+function gardenDesignLayoutDraft(z, id) { const row = z && z.lay && z.lay[id]; return row && row.d && gardenDesignClean(row.d) || gardenDesignEmpty(); }
 
 /** Your own saved design (the one in use), or null. */
 function gardenDesignSaved(g) {
   const z = g && g.dz, l = z && z.lay && z.lay[z.cur];
-  return l && l.d ? gardenDesignLayoutDraft(z, z.cur, g) : null;
+  return l && l.d ? gardenDesignLayoutDraft(z, z.cur) : null;
 }
 /** What your own garden shows now: the draft while you are in the designer, else what is saved. */
 function gardenDesignOwn(g) { const H = _gdzHold(); return H.draftOf ? H.draftOf() : gardenDesignSaved(g); }

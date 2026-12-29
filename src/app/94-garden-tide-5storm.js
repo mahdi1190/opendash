@@ -165,23 +165,6 @@ function gardenTideStormFx(A, ev) {
   if (e === 'open') { if (Number(ev.n) === _gts.n && _gts.hauling && now - _gts.hauling < 60000) _gtsOpen(_gts.day); }
 }
 
-/* ---------- drawn: the chest and the bottle on the sand while they are there ---------- */
-const GardenTideStormSprites = {
-  id: 'storm',
-  paint(scene, root) { this.scene = scene; this.root = root; this.t = 0; },
-  clear() { for (const k of ['chest', 'bottle']) if (this[k]) { try { this[k].destroy(); } catch (e) { /* gone */ } this[k] = null; } this.scene = null; },
-  tick(time, view, T, vis) {
-    const scene = this.scene; if (!scene || time - this.t < 400) return; this.t = time;
-    if (typeof _gtc === 'undefined' || !_gtc.atlas || !scene.textures.exists(GT_ATLAS)) return;
-    const C = vis ? gardenTideChest(T.w) : null, g = _gdG(), W = GARDEN_WORLD;
-    for (const [k, frame, size, taken] of [['chest', 'f-storm-chest', 34, C && C.chest ? g.led[_gtsChestKey(C.chest.day)] : 1], ['bottle', 'f-bottle-note', 16, C && C.bottle ? g.led[_gtsBottleKey(C.bottle.day)] : 1]]) {
-      const at = C && C[k], show = !!(at && !taken && at.h > T.line + 2);
-      if (show && !this[k]) { this[k] = scene.add.image(0, 0, GT_ATLAS, frame).setDepth(-9345.17).setOrigin(.5, .7); this.root.add(this[k]); if (this.root.sort) this.root.sort('depth'); }
-      if (this[k]) { this[k].setVisible(show); if (show) this[k].setPosition(at.x * W.cellW, W.sky + at.y * W.cellH).setScale(size / 44).setRotation(k === 'chest' ? -.08 : .5); }
-    }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideStormSprites);
 GT_ROW_SOURCES.push((px, py, T) => gardenTideStormRows(px, py, T));
 GT_RUN.chest = GT_RUN.bottle = (spot) => gardenTideStormRun(spot);
 
