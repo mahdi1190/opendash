@@ -163,7 +163,8 @@ function _glhTurns(path) {
 }
 /** Someone here walks: this page knows the garden, so it works out the way (the same routes your own feet take) and tells everyone, the walker too. */
 function _glhWalk(A, ev) {
-  if (gardenFloorHear(A, ev)) { if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, fl: ev.fl, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}) }); return; }
+  clearTimeout(A.restL);
+  if (gardenFloorHear(A, ev)) { if (_gll.actors.size > 1) _glhSend('all', 'go', { w: ev.w, x: ev.x, y: ev.y, fl: ev.fl, ...(Number.isInteger(ev.h) ? { h: ev.h } : {}), ...(ev.g ? { g: ev.g } : {}), ...(ev.kw === 1 ? { kw: 1 } : {}), ...(Number.isInteger(ev.t) ? { t: ev.t, ...(ev.v ? { v: ev.v } : {}) } : {}) }); return; }
   if (GARDEN_WORLD.v >= 4) {
     const m = gardenHere();
     if (!Number.isFinite(ev.x) || !Number.isFinite(ev.y) || ev.x < 0 || ev.y < 0 || ev.x >= GARDEN_WORLD.cols || ev.y >= GARDEN_WORLD.rows || gardenZoneLockOf(ev.x, ev.y, m.areas)) { _glhSend(A.f, 'go', { w: A.w, x: A.x, y: A.y }); return; }

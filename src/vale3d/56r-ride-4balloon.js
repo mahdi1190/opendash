@@ -44,5 +44,5 @@ function run(l, dt) {
 }
 /* where a balloon stands the grass is kept short: no ferns, flowers or bushes under the basket */
 if (V.habitat) { const wild = V.habitat; let L = null, of = null; V.habitat = (x, y) => { const D = GardenIslandLayout.data; if (of !== D) { of = D; L = RK.data().balloons.filter(b => b.base).map(b => [b.base[0], b.base[1] * ZS, (b.half || 4.5) + .4]); } for (const [bx, bz, r] of L) { const dx = x - bx, dz = y * ZS - bz; if (dx * dx + dz * dz < r * r) return null; } return wild(x, y); }; }
-RK.parts.push({ name: 'balloons', build() { ALL.length = 0; SPIRES = []; ROOFS = []; RK.job(() => { RK.data().balloons.forEach((D, i) => { try { make(D, i); } catch (e) { console.error('[balloon]', e); } }); }); }, frame(dt) { for (const l of ALL) run(l, dt); } }); RK.balloons = ALL;
+RK.parts.push({ name: 'balloons', build() { ALL.length = 0; SPIRES = []; ROOFS = []; RK.job(() => { RK.data().balloons.forEach((D, i) => { try { make(D, i); } catch (e) { console.error('[balloon]', e); } }); }); }, frame(dt) { RK.each(ALL, run, dt); } }); RK.balloons = ALL;
 }
