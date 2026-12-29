@@ -11,6 +11,7 @@
     put(this, P, N, I, G); return this;
   };
   const NO = /rug|mat$|path|pond|pool|fountain|fire|brazier|carpet|flat|puddle|tile|bridge|deck/;
+  const SPOTS = [[.5, .5, 0], [0, .5, .5], [.5, 0, .5], [.34, .33, .33], [.67, .17, .16], [.16, .67, .17], [.17, .16, .67]];   // (where a triangle of the skin is held against what lies under it)
   V.snowTop = (k, id) => {
     if (!k || !k.P.length || k.snowed || NO.test(id || '')) return k; k.snowed = 1; const P = k.P, G = k.G, I = k.I; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < P.length; i += 3) { if (P[i] < x0) x0 = P[i]; if (P[i] > x1) x1 = P[i]; if (P[i + 2] < z0) z0 = P[i + 2]; if (P[i + 2] > z1) z1 = P[i + 2]; }
     const W = x1 - x0, D = z1 - z0; if (!(W > .08) || !(D > .04) || W > 9 || D > 9) return k;
@@ -34,6 +35,9 @@
     if (full < 2) return k; for (let q = 0; q < oG.length; q++) oG[q] = -.022 - (oG[q] ? top * oG[q] * (.8 + .45 * noise(oP[q * 3] * 4.3 + 7, oP[q * 3 + 2] * 4.3)) : .002);
     const tri = (a, b, d) => { if (a < 0 || b < 0 || d < 0) return; const s = c * 1.5 + .02; if (Math.abs(oP[a * 3 + 1] - oP[b * 3 + 1]) > s || Math.abs(oP[b * 3 + 1] - oP[d * 3 + 1]) > s || Math.abs(oP[a * 3 + 1] - oP[d * 3 + 1]) > s) return; oI.push(a, b, d); };
     for (let j = 0; j < cz - 1; j++) for (let i = 0; i < cx - 1; i++) { const a = id2[j * cx + i], b = id2[j * cx + i + 1], d = id2[(j + 1) * cx + i], e = id2[(j + 1) * cx + i + 1]; if (a < 0 || e < 0) { tri(a, d, b); tri(b, d, e); } else { tri(a, d, e); tri(a, e, b); } }
+    /* a hollow roof, a round pot: the straight sides of the skin would come out of it all summer. There it lies lower, and rises by so much more. */
+    const low = new Float32Array(oG.length); for (let t = 0; t < oI.length; t += 3) { const T = [oI[t], oI[t + 1], oI[t + 2]]; let o = 0; for (const w of SPOTS) { let x = 0, y = 0, z = 0; for (let e = 0; e < 3; e++) { x += w[e] * oP[T[e] * 3]; y += w[e] * oP[T[e] * 3 + 1]; z += w[e] * oP[T[e] * 3 + 2]; } const h = H[Math.round((z - z0) / f) * nx + Math.round((x - x0) / f)]; if (h > -9) o = Math.max(o, y + .012 - h); } if (o > 0) for (const q of T) low[q] = Math.max(low[q], Math.min(o, .16)); }
+    for (let q = 0; q < low.length; q++) { oP[q * 3 + 1] -= low[q]; oG[q] -= low[q]; }
     if (oI.length) put(k, oP, oN, oI, oG); return k;
   };
 }

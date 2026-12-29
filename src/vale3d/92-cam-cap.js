@@ -10,7 +10,7 @@ const boxesOf = (st) => { const s = st.spec, o = st.o || {}, c = typeof s.cam ==
 function rowsOf(st) {
   const e = st.node.matrixWorld.elements, W = (x, z) => [e[0] * x + e[8] * z + e[12], e[2] * x + e[10] * z + e[14]], s1 = Math.hypot(e[0], e[2]) || 1, y0 = e[13], P = st.o && st.o.P;
   if (st.spec.id === 'city-wall' && P) { const R = []; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, nx = -(b[2] - a[2]) / l * 1.15, nz = (b[0] - a[0]) / l * 1.15, t = (a[1] + b[1]) / 2 + .5; R.push({ poly: [W(a[0] + nx, a[2] + nz), W(b[0] + nx, b[2] + nz), W(b[0] - nx, b[2] - nz), W(a[0] - nx, a[2] - nz)], y0: y0 + Math.min(a[3], a[4], b[3], b[4]), y1: y0 + t, top: y0 + t }); } return R; }
-  return boxesOf(st).map(([x, a, z, hx, b, hz, ry]) => { const c = Math.cos(ry || 0), n = Math.sin(ry || 0); return { poly: [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([u, w]) => W(x + u * c + w * n, z - u * n + w * c)), y0: y0 + a * s1, y1: y0 + b * s1, top: y0 + b * s1, up: a > .5 }; });
+  return boxesOf(st).map(([x, a, z, hx, b, hz, ry]) => { const c = Math.cos(ry || 0), n = Math.sin(ry || 0); return { poly: [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(([u, w]) => W(x + u * c + w * n, z - u * n + w * c)), y0: a > .5 ? y0 + a * s1 : Math.min(y0 + a * s1, V.height(W(x, z)[0], W(x, z)[1] / ZS)) /* (what stands on the ground goes down to it, on a slope too) */, y1: y0 + b * s1, top: y0 + b * s1, up: a > .5 }; });
 }
 V.camStands = () => {
   if (!V.stands) return; const f = U.uFocus.value, r = 34 + C.dist * 1.3, seen = new Set(); for (const st of V.stands) {
