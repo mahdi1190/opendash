@@ -9,27 +9,26 @@
      daubentons-bat   under a bridge with arches (a crossing whose kind has spans), dusk and night, spring to autumn: two skim the water
      velvet-crab      on the piles under a pier (a thing of kind pier), in low light, spring to autumn
      common-toad      under a log that lies over a brook (a crossing of kind log), spring to autumn, more after rain: look under it
-     well-shrimp      in still water underground (a chamber whose piece is a pool or a well): pale and blind
-     herald-moth      asleep on the rock walls of a mine or a drift (a chamber in a tunnel of rock), autumn and winter
+     well-shrimp, herald-moth   underground: no place on the map offers them now, only the book knows them
    Each is a row of the Field Journal (GL_CREATURE: the book, its clue and its picture, the life kit's own art), paid once by rarity when you
    first watch it (gardenLifeFound), never spawned by the life engine (it is not in GARDEN_CREATURES): this file draws it where it lives.
 
    THE SAME ON EVERY SCREEN. Whether a creature is there today, and where it is in its round, come from the day, the place's id and the
    clock: two friends standing at the same bridge see the same dipper on the same stone, with no message between them.
 
-   THE PROMPTS (gardenDepthPromptRows / gardenDepthActs): a provider adds rows near you (outside, or in the tunnel you are in); an act says
+   THE PROMPTS (gardenDepthPromptRows / gardenDepthActs): a provider adds rows near you; an act says
    its words and does it. One wrapper each round gartActNearby, _gaWords and gartActRun serves the whole lane.
    ============================================================ */
 const GDQ = { rows: [], acts: Object.create(null), scratch: [] };
-/** A provider of prompt rows: fn(out, C, px, py) pushes rows near (px, py) (cells); C is the tunnel you are in (inside it), else null. */
+/** A provider of prompt rows: fn(out, px, py) pushes rows near (px, py) (cells). */
 function gardenDepthPromptRows(fn) { if (typeof fn === 'function') GDQ.rows.push(fn); }
 /** An act of the lane: { words(row), run(row) }. A row carries dq: true and act: its id. */
 function gardenDepthActs(id, def) { if (id && def) GDQ.acts[id] = def; }
 function _gdqDist(r, px, py) { const d = Math.hypot(r.x - px, (r.y - py) * 1.3); return r.stand ? Math.min(d, Math.hypot(r.stand.x - px, (r.stand.y - py) * 1.3)) : d; }
 /** The lane's rows in reach now, nearest first. */
-function _gdqNear(C, px, py) {
+function _gdqNear(px, py) {
   const out = GDQ.scratch; out.length = 0;
-  for (const fn of GDQ.rows) { try { fn(out, C, px, py); } catch (e) { if (!_gdq.failT || performance.now() - _gdq.failT > 10000) { _gdq.failT = performance.now(); console.error('[garden depth] prompt', e); } } }
+  for (const fn of GDQ.rows) { try { fn(out, px, py); } catch (e) { if (!_gdq.failT || performance.now() - _gdq.failT > 10000) { _gdq.failT = performance.now(); console.error('[garden depth] prompt', e); } } }
   const reach = typeof GA_REACH === 'number' ? GA_REACH : 2.2, list = [];
   for (const r of out) { r._d = _gdqDist(r, px, py); if (r._d <= (r.reach || reach)) list.push(r); }
   list.sort((a, b) => (a._d - (a.pri || 0)) - (b._d - (b.pri || 0)));
@@ -41,8 +40,7 @@ if (typeof gartActNearby === 'function') {
   gartActNearby = function () {   // eslint-disable-line no-func-assign
     const base = _gdqNear0();
     if (typeof _gw === 'undefined' || !_gw.on) return base;
-    const C = typeof _gdt !== 'undefined' ? _gdt.cur : null; if (C && C.phase !== 'inside') return base;
-    const mine = _gdqNear(C, _gw.px, _gw.py); if (!mine.length) return base;
+    const mine = _gdqNear(_gw.px, _gw.py); if (!mine.length) return base;
     // merged by distance with what the world offers (its own order kept): the nearer thing is offered first
     const out = []; let i = 0, j = 0;
     while (i < base.length || j < mine.length) {
@@ -82,7 +80,6 @@ function _gdqDay01(key) { let d = ''; try { d = _gdToday(); } catch (e) { d = ''
 const _gdqHereC = { t: -1e9, v: null };
 function _gdqHere() { const now = performance.now(); if (now - _gdqHereC.t < 1000 && _gdqHereC.v) return _gdqHereC.v; _gdqHereC.t = now; try { _gdqHereC.v = gardenHere(); } catch (e) { _gdqHereC.v = null; } return _gdqHereC.v; }
 function _gdqHour() { return gardenHour(); }
-function _gdqVisiting() { return typeof gardenVisitOn === 'function' && !!gardenVisitOn(); }
 function _gdqSay(text, icon) { try { gardenToast(text, icon ? { icon } : undefined); } catch (e) { /* quiet */ } }
 function _gdqSwimming() { return typeof _ght !== 'undefined' && !!(_ght.swim && _ght.swim.on && !_ght.swim.out); }
 /** Turn to face (x, y) (cells). */
@@ -204,12 +201,11 @@ function _gdlfMarkup(L, clip, flip) {
 /** Each frame (outside): the creatures under the raised things on screen, drawn where they are in their round. */
 function _gdlfFrame(now) {
   if (typeof _gw === 'undefined' || !_gw.on || typeof gardenWorldAdd !== 'function') return;
-  const C = typeof _gdt !== 'undefined' ? _gdt.cur : null;
   // which are wanted (looked at twice a second): in its place today, its place near the view
   if (now - _gdlf.shownT > 500) {
     _gdlf.shownT = now;
     const here = _gdqHere(), want = new Set();
-    if (!C) for (const P of gardenDepthLifePlaces()) {
+    for (const P of gardenDepthLifePlaces()) {
       const L = _gdlfOf(P.kind); if (!L || L.place === 'log') continue;   // (the toad is under its log: looked for, never sitting out)
       if (Math.abs(P.x - _gw.px) > 22 || Math.abs(P.y - _gw.py) > 16 || !_gdlfToday(L, P.id, here)) continue;
       for (let n = 0; n < (L.place === 'arch' ? 2 : 1); n++) want.add(L.id + '|' + P.id + '|' + n);
@@ -245,8 +241,7 @@ function _gdlfClear() { for (const S of _gdlf.sprites.values()) { try { S.remove
 function _gdlfRowOf(P, L) {
   return { key: 'dpl:' + L.id + ':' + P.id, act: 'dplook', name: L.name, x: P.x, y: P.y, promptY: P.y - 1.6, stand: null, deg: null, lift: 0, src: 'dpl:' + P.id, kind: 'depth', dq: true, reach: L.reach || 2.6, pri: 0.3, life: L, place: P };
 }
-gardenDepthPromptRows((out, C, px, py) => {
-  if (C) return;
+gardenDepthPromptRows((out, px, py) => {
   const here = _gdqHere();
   for (const P of gardenDepthLifePlaces()) {
     if (Math.abs(P.x - px) > 5 || Math.abs(P.y - py) > 5) continue;
@@ -263,7 +258,6 @@ function _gdlfPageOf(L) {
   try {
     const W = GARDEN_WORLD, at = [];
     for (const P of gardenDepthLifePlaces()) if (P.kind === L.place) at.push([P.x, P.y]);
-    if (!at.length && typeof gardenTunnels === 'function') for (const T of gardenTunnels()) for (const p of _gdlfInsidePlaces(T)) if (p.L === L) at.push([p.x / W.cellW, (p.y - W.sky) / W.cellH]);
     for (const [x, y] of at) { const c = gardenIslandBaseCell(Math.floor(x), Math.floor(y)), z = c && c.regionZone != null ? c.regionZone : null, p = z != null && typeof GARDEN_JOURNAL_PAGES !== 'undefined' ? GARDEN_JOURNAL_PAGES.find(q => q.zone === z) : null; if (p) { page = p.id; break; } }
   } catch (e) { page = ''; }
   if (page) _gdlfPages.set(L.id, page);
@@ -303,39 +297,9 @@ gardenDepthActs('dplook', {
     _gdlfSaw(L); return true;
   },
 });
-/* ---------- underground: the moth asleep on the rock, the shrimp in the pool, drawn in the tunnel's own picture ---------- */
-/** The places in a tunnel where one of these lives: [{ L, c (its chamber), x, y (world px) }]. By the chamber's piece and the tunnel's walls. */
-function _gdlfInsidePlaces(T) {
-  if (T._gdlf) return T._gdlf;
-  const out = [], rock = (GARDEN_TUNNEL_STYLES[T.style] || {}).wall === 'rock';
-  for (const c of T.ells) {
-    const R = GARDEN_CHAMBERS[c.what]; if (!R) continue;
-    if (R.piece === 'pool' && c.hole) out.push({ L: GDL_LIFE.find(q => q.id === 'well-shrimp'), c, x: c.hole.x, y: c.hole.y, pool: true });
-    if (R.piece === 'well' && c.hole) out.push({ L: GDL_LIFE.find(q => q.id === 'well-shrimp'), c, x: c.hole.x, y: c.hole.y, well: true });
-    if (rock && !out.some(p => p.L.id === 'herald-moth')) {   // on the back wall's far end, clear of the chamber's piece (to one side when a passage runs on through: the other end) and of its lamp
-      const side = c.pieceDx ? 1 : (_gdqHash(T.id + c.i) % 2 ? 1 : -1), k = 0.86, x = c.x + side * c.rx * k, edge = c.rect ? c.y - c.ry : c.y - c.ry * Math.sqrt(1 - k * k);
-      out.push({ L: GDL_LIFE.find(q => q.id === 'herald-moth'), c, x, y: edge - 16, wall: true });
-    }
-  }
-  T._gdlf = out; return out;
-}
-gardenDepthPromptRows((out, C, px, py) => {
-  if (!C) return;
-  const W = GARDEN_WORLD, here = _gdqHere(), cur = gardenTunnelChamberAt(C.T, px * W.cellW, W.sky + py * W.cellH);
-  for (const p of _gdlfInsidePlaces(C.T)) {
-    if (!p.L || !_gdlfToday(p.L, C.T.id + ':' + p.c.i, here)) continue;
-    const x = p.x / W.cellW, y = (p.y - W.sky) / W.cellH, fy = p.wall ? (p.y + 30 - W.sky) / W.cellH : y;   // (a moth on the wall is looked at from the floor below it)
-    out.push({ key: 'dpl:' + p.L.id + ':' + C.T.id + ':' + p.c.i, act: 'dplookin', name: p.L.name, x, y: fy, promptY: (p.wall ? y : fy) - 1.2, stand: null, deg: null, lift: 0, src: 'dpl:' + C.T.id + ':' + p.c.i + ':' + p.L.id, kind: 'depth', dq: true, reach: 2.2, pri: 0.2 + (p.c.i === cur ? 0.6 : 0), life: p.L, place: p });
-  }
-});
-gardenDepthActs('dplookin', {
-  words: (r) => (r.place.well ? 'Look down the well' : r.life.watch),
-  run: (r) => { _gdqFace(r.x, r.y); _gdlfSaw(r.life, r.place.well ? r.life.well : r.life.seen); return true; },
-});
 /* ---------- the facts the ribbons read: how many of the creatures that live under this layout's things you have watched ---------- */
 function _gdlfKindsHere() {
   const kinds = new Set(gardenDepthLifePlaces().map(P => P.kind));
-  try { for (const T of typeof gardenTunnels === 'function' ? gardenTunnels() : []) for (const p of _gdlfInsidePlaces(T)) if (p.L) kinds.add(p.L.place); } catch (e) { /* none */ }
   return GDL_LIFE.filter(L => kinds.has(L.place));
 }
 if (typeof gardenDepthFacts === 'function') {

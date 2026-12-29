@@ -250,11 +250,10 @@ if (typeof _gwMoveBy === 'function') {
   };
 }
 /* ---------- where you are ---------- */
-/** Where you are now: { k: 'g' | 'w' | 'u' | 'o' | 't', id, n }. One object, made again only when it changes. */
+/** Where you are now: { k: 'g' | 'w' | 'u' | 'o', id, n }. One object, made again only when it changes. */
 function gardenDepthWhere() {
   let k = 'g', id = '', n = 0;
   try {
-    if (typeof gardenDepthTunnelWhere === 'function') { const t = gardenDepthTunnelWhere(); if (t) { k = 't'; id = t.id; n = t.n || 0; } }
     if (k === 'g' && typeof _ght !== 'undefined') {
       if (_ght.lv && !_ght.climb) { k = 'o'; id = _ght.lv.id; n = _ght.lv.li || 0; }
       else if (_ght.swim && _ght.swim.on && !_ght.swim.out) { const z = gardenUnderFigureAt(_gw.px, _gw.py); if (z) { k = 'u'; id = z.id; } else k = 'w'; }
@@ -263,32 +262,11 @@ function gardenDepthWhere() {
   const W = _gdu.where; if (W && W.k === k && W.id === id && W.n === n) return W;
   return (_gdu.where = Object.freeze({ k, id, n }));
 }
-/** Where a friend's copy is, by the same rules (their floor, their swim and the zones here). */
-function gardenDepthWhereOf(A) {
-  if (!A) return { k: 'g', id: '', n: 0 };
-  if (A.dpT) return { k: 't', id: A.dpT, n: A.dpTn || 0 };
-  if (A.hLv) { const lv = typeof _ghtLevelByKey === 'function' ? _ghtLevelByKey(A.hLv) : null; return { k: 'o', id: lv ? lv.id : String(A.hLv).split(':')[0], n: lv ? lv.li || 0 : 0 }; }
-  if (A.swimming || (A.ghtSwim && A.ghtSwim.on)) { const z = gardenUnderFigureAt(A.x, A.y); return z ? { k: 'u', id: z.id, n: 0 } : { k: 'w', id: '', n: 0 }; }
-  return { k: 'g', id: '', n: 0 };
-}
-/** The places beneath things, for other parts of the game to use by kind (bats under an arch at dusk, a dipper under a footbridge):
- *  [{ kind: 'under', what (the crossing's or thing's kind), id, x, y (cells, its middle over the water), open }], and a tunnel's
- *  chambers when the tunnels give them (gardenDepthChamberPlaces). */
-function gardenDepthPlaces() {
-  const out = [];
-  for (const z of gardenUnderZones() || []) {
-    if (!z.swim) continue;
-    let x = 0, y = 0; for (const p of z.vis) { x += p.x; y += p.y; } x /= z.vis.length; y /= z.vis.length;
-    out.push({ kind: 'under', what: z.kind, id: z.id, x, y, open: gardenUnderOpen(z), arches: z.rule.spans ? z.open.length : 0 });
-  }
-  try { if (typeof gardenDepthChamberPlaces === 'function') for (const p of gardenDepthChamberPlaces() || []) out.push(p); } catch (e) { /* none */ }
-  return out;
-}
-/** The snapshot's depth fields (gardenSnapshot): pw where you are (omitted on the ground, in plain water), dp the tunnels' state. */
+/** The snapshot's depth fields (gardenSnapshot): pw where you are (omitted on the ground, in plain water), dp what you have found. */
 function gardenDepthWire() {
   const out = {};
-  try { const w = gardenDepthWhere(); if ((w.k === 'o' || w.k === 'u' || w.k === 't') && GARDEN_DEPTH_WIRE.id.test(w.id)) out.pw = [w.k, w.id, Math.max(0, Math.min(15, w.n | 0))]; } catch (e) { /* on the ground */ }
-  try { const dp = typeof gardenDepthTunnelWire === 'function' ? gardenDepthTunnelWire() : null; if (dp) out.dp = dp; } catch (e) { /* no tunnels */ }
+  try { const w = gardenDepthWhere(); if ((w.k === 'o' || w.k === 'u') && GARDEN_DEPTH_WIRE.id.test(w.id)) out.pw = [w.k, w.id, Math.max(0, Math.min(15, w.n | 0))]; } catch (e) { /* on the ground */ }
+  try { const dp = typeof gardenDepthFindsWire === 'function' ? gardenDepthFindsWire() : null; if (dp) out.dp = dp; } catch (e) { /* nothing found yet */ }
   return out;
 }
 /** A friend arriving in your garden is drawn where the snapshot says you are: up on a floor, or in the water beneath a bridge (the

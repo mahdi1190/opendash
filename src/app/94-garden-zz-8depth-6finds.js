@@ -141,8 +141,8 @@ const GDF_GLINT = '<ellipse cy="1.6" rx="7" ry="2.2" fill="none" stroke="#eef6f2
 function _gdfGlintFrame(now) {
   if (now - _gdf.scanT < 600 || typeof _gw === 'undefined' || !_gw.on || typeof gardenWorldAdd !== 'function') return;
   _gdf.scanT = now;
-  const want = new Set(), inside = typeof _gdt !== 'undefined' && _gdt.cur;
-  if (!inside) for (const P of _gdfPlaces()) {
+  const want = new Set();
+  for (const P of _gdfPlaces()) {
     if (P.kind !== 'bridge' && P.kind !== 'pier') continue;
     if (Math.abs(P.x - _gw.px) > 12 || Math.abs(P.y - _gw.py) > 9 || !_gdfToday01(P) || _gdfTookToday(P.kind + '.' + P.id)) continue;
     want.add(P.kind + '|' + P.id);
@@ -157,8 +157,7 @@ function _gdfRowOf(P) {
   const what = P.kind === 'mussels' || P.kind === 'arch' ? '' : _gdfToday01(P);
   return { key: 'dpf:' + P.kind + ':' + P.id, act: 'dpfind', name: '', x: P.x, y: P.y, promptY: P.y - 1.1, stand: null, deg: null, lift: 0, src: 'dpf:' + P.kind + ':' + P.id, kind: 'depth', dq: true, reach: P.kind === 'arch' ? 1.6 : 1.3, pri: 0.5, place: P, what };
 }
-gardenDepthPromptRows((out, C, px, py) => {
-  if (C) return;
+gardenDepthPromptRows((out, px, py) => {
   const swim = _gdqSwimming();
   for (const P of _gdfPlaces()) {
     if (Math.abs(P.x - px) > 3.5 || Math.abs(P.y - py) > 3.5) continue;
@@ -202,91 +201,10 @@ gardenDepthActs('dpfind', {
     return true;
   },
 });
-/* ---------- underground: the chambers ---------- */
-/** What a chamber offers by its piece and its row (the find laid in it), and where (world px): [{ c, act, x, y (where you stand to do it, in
- *  front of the piece: what the prompt measures from), at (the piece itself: its glint), find, daily }]. */
-function _gdfChamberSpots(T) {
-  if (T._gdf) return T._gdf;
-  const out = [];
-  for (const c of T.ells) {
-    const R = GARDEN_CHAMBERS[c.what]; if (!R) continue;
-    const back = c.y - c.ry, cx = c.x + (c.pieceDx || 0);
-    if (R.piece === 'crystals') out.push({ c, act: 'dpchip', x: cx + c.rx * 0.1, y: c.y - c.ry * 0.2, at: { x: cx + c.rx * 0.08, y: back - 12 }, find: c.find || 'cave-crystal', daily: true });
-    else if (R.piece === 'tub') out.push({ c, act: 'dpsift', x: cx - 9, y: c.y - c.ry * 0.2, at: { x: cx - 9, y: back - 18 }, find: c.find || '', daily: true });
-    else if (R.piece === 'well' && c.hole) out.push({ c, act: 'dpwish', x: c.hole.x, y: c.hole.y + 14, at: { x: c.hole.x, y: c.hole.y - 6 }, find: '', daily: true });
-    else if (c.find && (R.piece === 'shelves' || R.piece === 'barrels' || R.piece === 'bench')) out.push({ c, act: 'dplookfor', x: cx, y: c.y - c.ry * 0.2, at: { x: cx + (R.piece === 'barrels' ? 17 : 0), y: back - (R.piece === 'shelves' ? 14 : 12) }, find: c.find, piece: R.piece });
-  }
-  T._gdf = out; return out;
-}
-gardenDepthPromptRows((out, C, px, py) => {
-  if (!C) return;
-  const W = GARDEN_WORLD, cur = gardenTunnelChamberAt(C.T, px * W.cellW, W.sky + py * W.cellH);   // (what is in the chamber you stand in comes first)
-  for (const s of _gdfChamberSpots(C.T)) {
-    if (s.act === 'dplookfor' && _gdfHas(s.find)) continue;   // (taken: nothing more there)
-    const x = s.x / W.cellW, y = (s.y - W.sky) / W.cellH;
-    out.push({ key: 'dpc:' + C.T.id + ':' + s.c.i + ':' + s.act, act: s.act, name: '', x, y, promptY: (s.at.y - W.sky) / W.cellH - 0.9, stand: null, deg: null, lift: 0, src: 'dpc:' + C.T.id + ':' + s.c.i + ':' + s.act, kind: 'depth', dq: true, reach: 2, pri: 0.4 + (s.c.i === cur ? 0.6 : 0), spot: s, T: C.T });
-  }
-});
-function _gdfInsideAct(r, fn) { _gdqFace((r.spot.at.x) / GARDEN_WORLD.cellW, (r.spot.at.y - GARDEN_WORLD.sky) / GARDEN_WORLD.cellH); try { if (typeof gartPlayerAct === 'function') gartPlayerAct('pick', 900); } catch (e) { /* fine */ } return fn(); }
-gardenDepthActs('dplookfor', {
-  words: (r) => ({ shelves: (GARDEN_TUNNEL_STYLES[r.T.style] || {}).wall === 'rock' ? 'Look through the old store' : 'Look among the deeds', barrels: 'Look along the barrels', bench: 'Look under the bench' }[r.spot.piece] || 'Look closer'),
-  run: (r) => _gdfInsideAct(r, () => { if (_gdfHas(r.spot.find)) { _gdqSay('Nothing more here: you have it already.'); return true; } _gdfKeep(r.spot.find, { pay: { c: 8, x: 3 } }); _gdfInsideSync(r.T); return true; }),
-});
-gardenDepthActs('dpchip', {
-  words: () => 'Chip off a crystal',
-  run: (r) => _gdfInsideAct(r, () => {
-    const key = 'chip.' + r.T.id + '.' + r.spot.c.i;
-    if (_gdfTookToday(key)) { _gdqSay('Leave them be until tomorrow. The rock gives one a day, and grows it back.'); return true; }
-    _gdfPayDay(key, 0, 1);
-    try { gardenSfx('craft'); } catch (e) { /* quiet */ }
-    if (!_gdfHas(r.spot.find)) { _gdfKeep(r.spot.find, { pay: { c: 5, x: 3 } }); return true; }
-    const got = typeof _grGive === 'function' && _grGive('dp.chip.' + r.T.id, { 'mat:stone': 1, x: 1 });
-    _gdqSay(got ? 'A crystal comes away with a clean little crack. Too cloudy to keep: good stone for building, though. +1 stone.' : 'A crystal comes away with a clean little crack. Your bag is full of stone for today.', 'gem');
-    try { _gdSave(); } catch (e) { /* later */ }
-    return true;
-  }),
-});
-gardenDepthActs('dpsift', {
-  words: () => 'Sift through the spoil',
-  run: (r) => _gdfInsideAct(r, () => {
-    const key = 'sift.' + r.T.id + '.' + r.spot.c.i;
-    if (_gdfTookToday(key)) { _gdqSay('You have been through the spoil today. Tomorrow the drips will have washed a little more out.'); return true; }
-    _gdfPayDay(key, 0, 1);
-    try { gardenSfx('dig'); } catch (e) { /* quiet */ }
-    if (r.spot.find && !_gdfHas(r.spot.find)) { _gdfKeep(r.spot.find, { pay: { c: 6, x: 3 } }); }
-    const got = typeof _grGive === 'function' && _grGive('dp.sift.' + r.T.id, { 'mat:stone': 2, x: 1 });
-    _gdqSay(got ? 'Good square stones among the spoil, the miners’ leavings. +2 stone for building.' : 'Good stone among the spoil, but you have carried all you can for today.', 'shovel');
-    try { _gdSave(); } catch (e) { /* later */ }
-    return true;
-  }),
-});
-gardenDepthActs('dpwish', {
-  words: () => 'Drop a coin down the well',
-  run: (r) => _gdfInsideAct(r, () => {
-    const key = 'wish.' + r.T.id + '.' + r.spot.c.i;
-    if (_gdfTookToday(key)) { _gdqSay('You have made today’s wish. Wishes keep better one at a time.'); return true; }
-    let coins = 0; try { coins = gardenWallet().coins; } catch (e) { coins = 1; }
-    if (coins < 1) { _gdqSay('You need a coin to make a wish.'); return true; }
-    const g = _gdfG(); if (!g) return true;
-    g.led['dpf.' + _gdfToday() + '.' + key] = { d: _gdfToday(), k: 'dp', c: -1, x: 3, n: 1 };
-    const got = typeof _grGive === 'function' && _grGive('dp.wish.' + r.T.id, { fertiliser: 1 });
-    try { _gdSave(); gardenSfx('splash'); } catch (e) { /* quiet */ }
-    _gdqSay('The coin falls a long way. Then, very small, a plink. You make your wish.' + (got ? ' On the rim, where nobody put it, a scoop of good compost. +1 compost, +3 XP.' : ' +3 XP.'), 'sparkles');
-    return true;
-  }),
-});
 /* ---------- what friends see, what the ribbons count ---------- */
 /** The keepsakes found under the vale (dp.k in the snapshot). */
 function gardenDepthFound() { return GDF_KEEP.filter(k => _gdfHas(k.id)).map(k => k.id); }
-if (typeof gardenDepthTunnelWire === 'function') {
-  const _gdfWire0 = gardenDepthTunnelWire;
-  gardenDepthTunnelWire = function () {   // eslint-disable-line no-func-assign
-    let dp = null; try { dp = _gdfWire0(); } catch (e) { dp = null; }
-    const k = gardenDepthFound().slice(0, GARDEN_DEPTH_WIRE.finds);
-    if (!k.length) return dp;
-    return Object.assign({}, dp || {}, { k });
-  };
-}
+function gardenDepthFindsWire() { const k = gardenDepthFound().slice(0, GARDEN_DEPTH_WIRE.finds); return k.length ? { k } : null; }
 if (typeof gardenDepthFacts === 'function') {
   const _gdfFacts0 = gardenDepthFacts;
   gardenDepthFacts = function () {   // eslint-disable-line no-func-assign
@@ -311,14 +229,6 @@ function _gdfUnderPage(left, right, m) {
   const E = (t, c, x) => _gjEl(t, c, x);
   const h = left.appendChild(E('div', 'gj-ptitle')); h.innerHTML = `<h3>Under the vale</h3><i class="gj-hand">the ways below, and what lives and lies there</i>`;
   left.appendChild(_gdpBtn('Back to the places', { icon: 'map', kind: 'btn-ghost', run: () => { _gdf.pageOn = false; _gjRepaint(); } }));
-  // the ways underground: walked, or not yet (a secret one shows only once it is found)
-  const T = typeof gardenTunnels === 'function' ? gardenTunnels() : [], g = _gdfG(), walked = (id) => !!(g && ((g.seen && g.seen['dp.t.' + id]) || (g.led && g.led['dpt.' + id])));
-  const ways = left.appendChild(E('div', 'gj-places'));
-  for (const t of T) {
-    const secret = t.secret && !(typeof gardenDepthSecretOpen === 'function' && gardenDepthSecretOpen(t)), w = walked(t.id), row = ways.appendChild(E('div', 'gj-place' + (w ? '' : ' is-far')));
-    row.innerHTML = `<i class="gj-swatch" style="background:${w ? '#7a6a52' : '#3a3632'}"></i><span><b>${esc(secret ? '? ? ?' : t.name.replace(/^the /, 'The '))}</b><small class="gj-hand">${esc(secret ? 'Somewhere a way lies walled up. An old map might know.' : w ? 'walked, ' + t.ells.length + (t.ells.length === 1 ? ' chamber' : ' chambers') : 'not yet explored')}</small></span>${w ? '<span class="gj-stampsm">walked</span>' : ''}`;
-  }
-  if (!T.length) ways.appendChild(E('p', 'gj-hand gj-empty', 'No ways underground in this vale.'));
   // what lives underneath
   left.appendChild(E('h4', null, 'Lives underneath'));
   const grid = left.appendChild(E('div', 'gj-grid gj-grid-sm'));
