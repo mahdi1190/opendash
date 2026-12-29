@@ -166,9 +166,6 @@ html[data-theme="dark"] .gd-catchcard .gb2-ccnew { color: #f2c860; }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-makeprev { flex: none; width: 92px; height: 100px; }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-makeprev svg { width: 92px; height: 100px; }
 .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-plancopy { align-self: flex-start; }
-.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-archive { display: flex; flex-direction: column; gap: 8px; padding-top: 6px; border-top: 1.5px dashed var(--gu-line); }
-.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-archive h3 { margin: 4px 0 0; font-size: 15px; font-weight: 800; color: var(--gu-ink); }
-.gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-archthings { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 560px) {
   .gd-page .gd-stagebox.gd-stagebox.gd-stagebox :is(.gb2-toolrow, .gb2-planrow) { flex-wrap: wrap; }
   .gd-page .gd-stagebox.gd-stagebox.gd-stagebox .gb2-swatch { width: calc(33% - 8px); }

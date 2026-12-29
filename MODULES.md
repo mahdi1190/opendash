@@ -314,60 +314,22 @@ shell grid, top bar, countdown widgets, page header) · `10-sidebar` ·
 `src/finance/*.css` parts are appended after these by build.mjs; the Inter `@font-face` is generated in
 front of everything. See "Design system and app shell" below.
 
-### Garden island and recovery (world v3)
+### Garden map and saved gardens
 
-The canonical island is 52 by 56 cells; the room sentinel remains at column 53.
-Layout identity is the world version plus the first 24 hex digits of SHA-256
-over the exact asset bytes. Mechanics revision 1 changes the identity to
-`c34545b986e497d5d9df5d51` by metadata only: coast, 128 section IDs and reserved
-locations stay unchanged. The known `94f5b2dbe4dce765cafb2b40` Garden remains
-playable on 2.65. **Garden > Menu > Update my garden** opens the deliberate
-update; installing or building the app does not run it.
+One map: `assets/garden/island-v7.json`, made by `tools/make-island-v7.mjs` (which still reads `island-v5.json` and `island-v6.json` as its
+sources; the game does not). Its saved-world name is `GARDEN_EXPANDED_WORLD` in `lib/garden-island-identity.mjs`: version and mark.
 
 | Responsibility | Source and contract |
 |---|---|
-| Canonical geometry | `assets/garden/island-v3.json` owns coast, waters, static positions, routes and cells for existing section IDs. `lib/garden-island.mjs` exports `gardenIsland` (`data`, `fingerprint`) and named aliases. `build.mjs` embeds frozen `window.GardenIslandLayout`; `lib/friends/garden.mjs` and `lib/agent-engine.mjs` inject **bare `GardenIslandLayout`**, without a browser `window`. Pure rules load `94-garden-0catalog.js`, `0island.js`, `0shore.js` and land tables in order. |
-| Stored placements and earned structures | `94-garden-1stored.js`, `1core.js`, `4page.js` and `world-2hud.js`: `_packed:3` retains complete plant/decor rows, UIDs, age/care, variants and rotation outside world models/snapshots. Bag restores through normal legality, move ghosts and Undo. Built features stay earned; only deliberate `garden.wd['feature.place.' + id] = [3,x,y]` placements add art/colliders. Land owns Set out nearby / Put away; bounded owned-feature `fp` snapshots carry positions. |
-| Earlier layouts | `94-garden-design-0rules.js` and the in-game plans (`94-garden-zz-8build2-land.js`, Build in the menu) archive whole named rows in atomic `wd['design.archive.v2.' + id + '.' + contentHash]` values. Raw `garden.dz` stays saved. Safe paths/paint may project; moved/made objects are put out one by one with your hands (Build, Your plans), through the same move checks. Saving never overwrites the archive. Earned structures use Land placement. |
-| Return positions | `94-garden-world-0walk.js` uses version/layout-scoped keys, accepts legal legacy feet or records a canonical free-foot resolution, and retains the exact legacy `opendash.garden.pos` value. Visits/room sentinels do not become home positions. |
-| Friends and visits | `lib/friends/garden.mjs`, `lib/friends/live.mjs`, `94-garden-0catalog.js` and `94-garden-live-0rules.js` / `2visit.js` share rules. App capability is protocol 5; actual c345 sessions use 5 and known 94f sessions use 4. Entry, snapshots and spatial acts require exact actual `wv`/`lh` equality; supporting both tags does not make them interchangeable. Codec bounds derive from world dimensions. |
-| Same-user sync | `lib/garden-world-fence.mjs`, `server/state-store.mjs` and `04-core-persistence.js` fence only incompatible Garden writes. `lib/sync/model.mjs`, `engine.mjs` and `e2e.mjs` preserve register provenance (`gw`), including encrypted incremental payloads. World3 moves use internal `@xy:[x,y]`; dashboard rows retain `x`/`y`, independent care/harvest/storage fields, and `@alive` generation handling. Actual legacy world2 capture remains untagged and uses its established split-axis wire format until the deliberate update. Partial axes never invent coordinates; there is no public `lp` schema or whole-row move replacement. |
-| Island handover | `lib/garden-handover.mjs` bounds immutable chunked generation 2 `garden/island-handover-mechanics1.json`, including the previous Garden identity/hash. The generation 1 file remains intact. Encrypted membership, creator-written registers, complete baseline and SHA/content checks remain authoritative. `lib/garden-update.mjs` owns deliberate publish/import, full backups and exact earlier-Garden archives. |
-| Optional side piers | `94-garden-fish-0catalog.js` owns priced/level-gated works; `94-garden-0island.js` derives main plus owned side decks from the displayed Garden's actual tag/works. Walking, water/fish exclusions, minimap and art share those decks. `94-garden-native-world.js` caches/culls each deck independently under the pier layer; unbuilt sites add no deck art or default clutter. |
-| Local update | `server/routes/garden-update.mjs`: GET/POST `/api/garden/update`. `lib/garden-update.mjs` uses manual `101-garden-mechanics-side-piers-v1` (`auto:false`), reusing migration 100's planner/commit. The menu opens the existing update page. Version/plan/hash checks precede the locked Garden-only write. A divergent predecessor requires an explicit shared-Garden choice and a complete preserved earlier copy; the two Gardens are not merged. |
+| The map for page and server | `lib/garden-island.mjs` exports `gardenIsland` (`data`, `fingerprint`); `build.mjs` embeds frozen `window.GardenIslandLayout`; `lib/friends/garden.mjs` and `lib/agent-engine.mjs` inject bare `GardenIslandLayout`. Derived ground: `94-garden-0island.js`. |
+| A garden from another map | `lib/garden-move.mjs`: everything that is not a place stays, everything that stood somewhere waits in the bag (`_packed:3`). The page does it once (`gardenMoveHere`, `94-garden-lands-1core.js`), the server allows only that step (`gardenMoveAllowed`, `lib/garden-world-fence.mjs`) and keeps the garden as it was. Check: `node tools/garden-move-check.mjs`. A garden of a later version is never touched. |
+| Things in the bag | `94-garden-1stored.js`: `_packed:3` keeps complete plant and decoration rows. Built features stand only where `garden.wd['feature.place.' + id] = [3,x,y]` says. |
+| Friends | `lib/friends/garden.mjs`, `lib/friends/live.mjs`: entry, snapshots and acts need the same `wv`/`lh` on both sides. |
+| Your own devices | `lib/garden-world-fence.mjs`, `server/state-store.mjs`, `04-core-persistence.js` hold back only garden writes of another map; `lib/sync/engine.mjs` keeps each register's map (`gw`). `lib/garden-handover.mjs` names the files earlier versions handed a garden over in: sync still knows them, nothing writes them any more. |
 
-Incompatible full-state saves preserve the incoming **complete Garden component**
-with `lib/garden-ui-archive.mjs` under
-`<data>/state/backups/garden-compat/garden-<content-sha256>.json` before
-acknowledging unrelated app edits. `server/routes/state.mjs` returns the accepted
-Garden component; `04-core-persistence.js` refreshes only that component when it
-has not changed again locally. Intervening edits remain pending for another
-normal archive/save. Settings > Data (`58-settings-data.js`) lists preserved
-copies through the existing backup routes. These downloads are Garden-only
-recovery records, not whole-state restores or an automatic merge/import UI.
-
-The deliberate update retains the standalone path. In encrypted multi-device
-history, only the unique current member whose authenticated membership records
-`via:created` can first choose the canonical island, after a fresh complete
-sync pass. Every current member must advertise matching `island:{v:1,wv,lh}`
-inside its encrypted device document; a plain app version or presence is not
-enough. Unknown, incomplete, incompatible or earlier-server histories remain
-blocked. Other members deliberately use the complete creator-published island
-after preserving their full earlier Garden, rather than independently laying
-out the map. Compatibility-copy downloads remain separate recovery records.
-
-Engine `withGardenUpgrade()` supplies an asynchronous probe and
-`prepareImport` / `finishImport` hooks. The full SHA-validated base is projected
-through received matching canonical registers, retaining their original HLCs.
-Before the Garden-only state commit, the engine saves a private
-`garden-import.pending.json` baseline journal. After commit it adopts that
-baseline and atomically records `meta.gardenImportApplied`; restart recovery
-runs before local capture and does not reapply an already adopted baseline.
-It never restamps the first snapshot over later source-device care or moves.
-Earlier-layout registers remain preserved: `gardenHeld` stays an attention
-condition, while matching island and other dashboard changes can still sync
-(or remain in Preview). These implementation boundaries do not establish every
-handover generation, interruption or concurrent-edit outcome.
+A held-back garden is kept whole by `lib/garden-ui-archive.mjs` under
+`<data>/state/backups/garden-compat/garden-<content-sha256>.json` before the other
+edits in the same save are acknowledged. Settings > Data (`58-settings-data.js`) lists these copies.
 
 ### Rules for adding or changing modules
 
@@ -1000,7 +962,7 @@ folder is taken in; a key, a private key or the recovery code never goes into
 the folder; the recovery code is shown once and never stored.
 
 Garden world tags, internal atomic move registers and preserved legacy writes
-are mapped in "Garden island and recovery" above. Held Garden registers keep
+are mapped in "Garden map and saved gardens" above. Held Garden registers keep
 their original provenance in sync storage; a status message never re-tags them.
 
 ### lib/fsutil.mjs - the only way to write user data
@@ -1795,20 +1757,8 @@ Backups happen only when DATA changed: at most one rolling copy per 10 minutes
 - `node tools/migrate.mjs --auto` (run by the launchers and `npm start`) backs
   up the data folder and applies pending `auto` migrations. `001-data-dir` is
   `auto:false`: copying the old `state/` is a one-time step the user runs.
-- `100-garden-island-v3` is manual (`auto:false`). Its pure planner and Node
-  catalogue adapter are `lib/garden-island-plan.mjs` and
-  `lib/garden-island-adapter.mjs`; its explicit `contractReady` apply gate is
-  enabled after technical acceptance of isolated restoration/Designer/sync play,
-  separate from capacity counts or a successful build. It retains legal rows
-  where possible, deterministically resolves coast/reserved-anchor conflicts,
-  stores complete rows when no legal space remains, and archives earlier layouts. Unknown records
-  block apply rather than being guessed, removed or refunded. The normal local
-  Update action shares this plan and gate: the existing full-folder migration
-  backup plus exact pre-update state/Garden copies and a receipt precede the
-  locked Garden-only write, `_lastSave` bump, SSE and migration bookkeeping.
-  Re-running an already-current Garden is a no-op. Multi-device canonical-copy
-  selection/import and automatic restoration of compatibility downloads remain
-  outside this migration's scope.
+- 100 to 104 moved gardens of the old maps and are gone (`lib/garden-move.mjs` does it in the page); their numbers stay unused, and
+  `tools/migrate.mjs` skips files of that name an older updater left behind.
 - Numbering: 001-009 data folder and config (A1); 010-019 schema moves (A1:
   010 streams/templates). Later agents: take the next free number in a band,
   e.g. 020+ tags, 030+ people, 040+ tasks/recurrence, 050+ countdowns/top bar

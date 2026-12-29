@@ -1175,7 +1175,6 @@ function _gdPlaceOk(m, def, x, y, kind, ignore, o) {   // o.back: putting someth
     return '';
   }
   if (kind !== 'decor') for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) { const c = m.occ.get((x + dx) + ',' + (y + dy)); if (c && c.ground && c.ground !== ignore) return 'That is a path: plants go in the beds'; }
-  if (kind === 'decor' && !(o && o.back) && typeof gardenPaintedPlantingAt === 'function') for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (gardenPaintedPlantingAt(x + dx + .5, y + dy + .5)) return 'Not on the flower bed: flowers grow there';   // (polish: nothing stands on painted planting)
   return _gdCellFree(m, x, y, w, h, ignore) || (kind === 'decor' && !(o && o.back) && typeof gardenDecor === 'function' && gardenDecor(def.id) ? _gdClearOfThings(m, x, y, w, h) : '');
 }
 /** Rule 12, nothing overlaps (fix loop 1, 21 Nov 2026: a lantern put down on the signpost's foot had its head drawn over the post). A thing
