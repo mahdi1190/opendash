@@ -150,7 +150,7 @@ function _flThrough(F, x0, z0, x1, z1, L, h0, h1) {
 }
 /** After you have stepped or jumped off something that goes: your own steps, and what is left of its pace. */
 function gardenFloorSlip(dt) {
-  if (_fl.drop) { const H = _flHop(); if (!H || _fl.on) _fl.drop = 0; else if (H.vz < -4.6 && typeof gardenGlideOpen === 'function') { _fl.drop = 0; const vx = H.vx / 48 + (_fl.slip ? _fl.slip.x : 0), vz = H.vy / 37.5 + (_fl.slip ? _fl.slip.z : 0), l = Math.hypot(vx, vz); _fl.slip = null; gardenGlideOpen(_gw.px, _gw.py, H.z, l > .2 ? vx / l : 1, l > .2 ? vz / l : 0, 3.2); return; } }   // (out of a balloon: the umbrella opens by itself, nobody drops like a stone)
+  if (_fl.drop) { const H = _flHop(); if (!H || _fl.on) _fl.drop = 0; else if (H.vz < -4.6 && typeof gardenGlideOpen === 'function') { _fl.drop = 0; const vx = H.vx / 48 + (_fl.slip ? _fl.slip.x : 0), vz = H.vy / 37.5 + (_fl.slip ? _fl.slip.z : 0), l = Math.hypot(vx, vz); _fl.slip = null; gardenGlideOpen(_gw.px, _gw.py, H.z, l > .2 ? vx / l : 1, l > .2 ? vz / l : 0, 3.2); if (gardenGliding()) _lp.r.fly.auto = 1; /* (a Space that was meant to open it does not shut it) */ return; } }   // (out of a balloon: the umbrella opens by itself, nobody drops like a stone)
   const S = _fl.slip; if (!S) return; if (_fl.on || _ride.on) { _fl.slip = null; return; } const H = _flHop(), v = Math.hypot(S.x, S.z); if (v < .35) { _fl.slip = null; return; } dt = Math.min(dt, .05); const dx = S.x * dt, dy = S.z * dt / RIDE_ZS, x = _gw.px, y = _gw.py; const ok = H ? _lpAirStep(H, dx, dy, true) : _gwMoveBy(dx, dy), k = Math.exp(-dt * (H ? .35 : 4.6)); if (!_fl.slip) return; S.x *= k; S.z *= k; if (!ok || Math.hypot(_gw.px - x, (_gw.py - y) * RIDE_ZS) < v * dt * .3) { S.x *= .4; S.z *= .4; }
 }
 
