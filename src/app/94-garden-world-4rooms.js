@@ -351,6 +351,7 @@ function _grmPt(ev) {
   return { x: (ev.clientX - (r.left + (r.width - GRM.W * k) / 2)) / k, y: (ev.clientY - (r.top + (r.height - GRM.H * k) / 2)) / k };
 }
 function _grmWalk(x, y, go) {
+  { const P = gardenRise(_grm.R, _grm.S); if (P && gardenRiseWalk(P, x, y, go)) return; }   // (up the steps: 94-garden-zz-7walkin.js)
   const M = _grm.me, W = _grmWayTo(M, x, y), p = W.shift(); W.at = p; M.way = W.length ? W : null;   // (round the table, not through it)
   M.tx = p.x; M.ty = p.y; M.go = go || null; M.keyed = false;
   _grmSend(p.x, p.y);
@@ -394,7 +395,7 @@ function _grmKey(ev) {
     const M = _grm.me;
     if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70) { gardenRoomLeave(); return; }
     let best = null, bd = 130;
-    for (const q of _grmAllSpots(_grm.R, _grm.S)) { if (q.still) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; best = q; } }
+    for (const q of _grmAllSpots(_grm.R, _grm.S)) { if (q.still || q.at && !gardenSameFloor(q.at)) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; best = q; } }
     if (best) { _grmAct(best.id); return; }
     if (_grm.R.play === 'net') { _grbSwingNear(); return; }
     if (_grwa.w) _grwFront();
