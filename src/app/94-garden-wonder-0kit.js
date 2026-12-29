@@ -158,10 +158,11 @@ function _wdFail(M, op, e) {
 }
 function _wdFrame(dt) {
   // real time, not the loop's dt: that is capped per frame, and the loop looks in rarely when nothing is moving
-  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real; _wdDue();
-  for (const M of _wd.live) if (M.frame && !(M._wdFailframe >= 3)) { try { M.frame(dt); M._wdFailframe = 0; } catch (e) { _wdFail(M, 'frame', e); } }
+  const now = performance.now(), real = _wd.lastF ? Math.min(2, (now - _wd.lastF) / 1000) : dt; _wd.lastF = now; _wd.t += real; if (!_gw.unseen) _wdDue();
+  const on = _gw.unseen ? _wd.live.filter(M => M.home) : _wd.live;   // (you are away and a friend is out here: only what this page moves for them, `home`)
+  for (const M of on) if (M.frame && !(M._wdFailframe >= 3)) { try { M.frame(dt); M._wdFailframe = 0; } catch (e) { _wdFail(M, 'frame', e); } }
   // once a second everybody has a turn: the turns are spread over as many frames as they need, so that they never all land in one
-  if (!(_wd.tickQ && _wd.tickQ.length)) { if (now - _wd.tickAt < 1000) return; _wd.tickAt = now; _wdReconcile(gardenHere()); if (_wd.talk) _wdTalkCheck(); _wd.tickQ = _wd.live.filter(M => M.tick); if (performance.now() - now > 6) return; }
+  if (!(_wd.tickQ && _wd.tickQ.length)) { if (now - _wd.tickAt < 1000) return; _wd.tickAt = now; if (!_gw.unseen) { _wdReconcile(gardenHere()); if (_wd.talk) _wdTalkCheck(); } _wd.tickQ = on.filter(M => M.tick); if (performance.now() - now > 6) return; }
   const m = gardenHere(), t0 = performance.now();
   while (_wd.tickQ.length && performance.now() - t0 < 3) { const M = _wd.tickQ.shift(); if (!_wd.live.includes(M) || M._wdFailtick >= 3) continue; try { M.tick(m); M._wdFailtick = 0; } catch (e) { _wdFail(M, 'tick', e); } }
 }

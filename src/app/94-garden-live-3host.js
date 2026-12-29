@@ -219,6 +219,11 @@ function gardenLiveEmoted(id) { if (_gll.role === 'visit') { if (_glvLive() && G
 function _glhAnyone() { return _gll.actors.size > 0; }
 /** Is anyone looking? A guest whose tab is hidden says so; what only moves on a screen (fish, creatures, pets, the checks) waits until someone is back, or has a line out. */
 function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.fish) return true; return false; }
+/** You are in a house (or have another window up) and a friend is out in your garden: it goes on for them (goOn, 94-garden-game-2loop.js). */
+function gardenGoesOn() {
+  if (_gll.role !== 'host' || !_glh.on || !(document.hidden || typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on)) return false;
+  for (const A of _gll.actors.values()) if (!A.away && !A.rm) return true; return false;
+}
 /** Someone has just come in, or is back after a drop: what is going on now that they would otherwise only hear when it ended. A line out, a seat. */
 function _glhCatchUp(fid, who) {
   // (what you are doing, where you stand, your pets, and what everybody else here is doing: a page loaded again or a connection that is back has none of it, and there is nobody new to count)

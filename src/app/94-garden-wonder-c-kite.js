@@ -243,7 +243,7 @@ if (window.GardenActivityCamera) GardenActivityCamera.define('wind-kite', () => 
   return { id: view ? view.id : _gkite.id, bounds: { x: S.x * W.cellW - 216, y: W.sky + S.y * W.cellH - S.lift - 96, width: 302, height: 192 } };
 }, 10);
 wdMod({
-  id: 'wind-kite', fun: false, visit: true,
+  id: 'wind-kite', fun: false, visit: true, home: true,
   begin() {
     _gkite.spot = null; _gkite.probeAt = 0; _gkite.postKey = ''; _gkite.nodes = _gkite.nodeRoot = null; _gkite.frameAt = 0; _gkite.lift = 0;
     const spot = _gkiteSpot(); if (!spot) return;
