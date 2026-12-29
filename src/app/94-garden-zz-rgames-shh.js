@@ -24,7 +24,7 @@ const ball = (g, c, x, y, r) => { const q = g.createRadialGradient(x - r * .35, 
 
 roomGame({
   id: 'shh', name: 'Shh', at: ['library'], icon: 'library', tip: 'Put the books back, quietly', how: 'Lead the way with the pointer: near is a tiptoe, far is a run. Bring each book to its own shelf, and wake nobody. While the colonel snores, nobody hears you.',
-  hint: 'Where nobody may speak, somebody still has to put the books away.', unit: 'points', stars: [42, 68, 88], keeper: { score: 93, line: 'Forty years I thought it was I who kept it quiet in here.' },
+  hint: 'Where nobody may speak, somebody still has to put the books away.', unit: 'points', stars: [42, 68, 88], keeper: { score: 80, line: 'Forty years I thought it was I who kept it quiet in here.' },
   lines: [['You have been asked not to put anything back again.', 'The colonel says he has slept better at sea. In a barrel.', 'The cat was the quiet one.'], ['Some books are home. Some readers have gone there too.', 'They will remember you. They were awake.'], ['A quiet night. One cough, two creaks and a cat.', 'Nearly all of it was a dream, they will say.'], ['Nobody heard a thing. Nobody will ever know. Well done.', 'The books think they walked home by themselves.']],
   make(ctx) {
     const { rand, sfx, bits, bake } = ctx, G = { me: { x: 800, y: 742, v: 0, a: 0, walk: 0, face: 1, frz: 0 }, L: [], pile: [], held: [], home: 0, wakes: 0, rings: [], t: 0, left: LAST, near: 0, loud: 0, zz: 0, cat: null, storm: 0, next: 46, flash: 0, bold: 0, over: 0, noise: 0, moved: 0, shelved: [], late: 0 };

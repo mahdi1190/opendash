@@ -20,7 +20,7 @@ const bez = (g, L, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'r
 
 roomGame({
   id: 'paper-wings', name: 'Paper Wings', at: ['school'], icon: 'send', tip: 'Fold something', how: 'Pull the creases on your desk, then draw the plane back and let go. Not while she is looking.',
-  hint: 'Where one learns a great deal, most of it from the back row.', unit: 'points', stars: [28, 56, 88], keeper: { score: 92, line: 'I had that record since I was nine. I sat exactly there.' },
+  hint: 'Where one learns a great deal, most of it from the back row.', unit: 'points', stars: [28, 56, 88], keeper: { score: 74, line: 'I had that record since I was nine. I sat exactly there.' },
   lines: [['It is called flying. You will find it in the dictionary, under F.', 'All of them came down. That is half of it.', 'The floor has never been so well informed.'], ['One or two of them meant it.', 'Pip says it was the wind. Pip is a good friend.'], ['Good hands. Terrible example.', 'The skeleton has asked to be moved nearer to you.'], ['She kept that last one. It is in the drawer, with the others she liked.', 'Top of the class, in the only subject that matters.']],
   make(ctx) {
     const { rand, sfx, bits, bake } = ctx, G = { f: { n: 0, w: 0, e: 0 }, left: 10, hit: {}, n: 0, plane: null, pull: null, grab: '', old: null, down: [], t: 0, time: 150, look: 0, lt: 6.5, T: { x: 900, to: 980, turn: 0, wr: 0, row: 0, ch: 0 }, caught: 0, wind: 0, blow: 0, calmT: 0, fin: 0, touched: 0, threw: 0, nod: 0, fold: 0, newIn: 0, gone: {} };
