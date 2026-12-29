@@ -34,7 +34,7 @@ function _gadBody() {
     b.t = Math.max(0, Math.min(6000, Math.round((performance.now() - (cur.playT || cur.t0 || performance.now())) / 100)));   // (2.74.2: from when your figure really began it, after the turn: their copy and the stick keep time with yours)
   }
   else if (!_gw.moving && typeof gartMoveFacingDeg === 'function') { const own = _gadFace(null), deg = own != null ? own : Math.round(_gmvWrap(gartMoveFacingDeg())); if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (standing: the way you face, to the degree, so their figure is drawn as yours is: to the nearest eighth, -64 became -45, a side view for a back view)
-  { const w = typeof gardenRideWire === 'function' && gardenRideWire(); if (w) { b.a = 'ride'; b.u = w; delete b.d; } }   // (on a train, a boat, a balloon: which seat. 94-garden-ride-1core.js)
+  { const w = typeof gardenRideWire === 'function' && gardenRideWire(); if (w) { b.a = 'ride'; b.u = w; delete b.d; b.t = gardenRideWireAge(); } }   // (on a train, a boat, a balloon: which seat. 94-garden-ride-1core.js)
   if (_ga.carry && _ga.carry.id) { b.i = String(_ga.carry.id).slice(0, 64); if (_ga.carry.art) b.h = String(_ga.carry.art).slice(0, 64); }
   const f = _ga.fetch;
   if (f && Number.isFinite(f.x)) { b.p = { wait: 0, out: 1, back: 2, home: 3 }[f.phase] || 0; b.fx = _gadR2(f.x); b.fy = _gadR2(f.y); }

@@ -198,6 +198,7 @@ coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function
 coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), still = r.v.endsWith(',0'), a = r.v.split(',').slice(0, 2).map(Number); if (still) { if (A && a.length === 2 && a.every(Number.isFinite)) _owRest(A, a[0], a[1]); return; } if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; A.x = a[0]; A.y = a[1]; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.key = ''; } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
 function _owRest(A, x, y) {
+  if (typeof trkRest === 'function' && trkRest(A, x, y)) return;   // (the word of their stop was lost: this one stops them)
   if (A.moving || A.rd || A.top || A.leap6 || A.rm || A.away || !(Math.hypot(x - A.x, y - A.y) > .12) || Math.hypot(x - A.x, y - A.y) > 3) return; clearInterval(A.restT); let n = 0;
   A.restT = setInterval(() => { if (A.moving || A.rd || ++n > 14) { clearInterval(A.restT); return; } A.x += (x - A.x) * .3; A.y += (y - A.y) * .3; A.stationaryPosition = null; A.key = ''; }, 33);
 }
