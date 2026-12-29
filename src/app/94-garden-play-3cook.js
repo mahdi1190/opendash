@@ -123,7 +123,7 @@ function _gpStir(el, items, back) {
   const press = () => {
     if (S.end) return;
     const d = Math.abs(((S.a - S.zone + Math.PI * 3) % (Math.PI * 2)) - Math.PI), ok = d < 0.42;
-    S.n++; if (ok) S.hits++;
+    S.n++; if (ok) S.hits++; gartPlayerAct('pick', 700);   // (a friend sees you at the pot)
     gpTone(ok ? [659] : [262], { len: 0.14, vol: 0.05 });
     line.textContent = ok ? 'Lovely.' : 'Slopped a bit.';
     S.zone = (S.zone + 2 + Math.random() * 2.2) % (Math.PI * 2); S.spd += 0.8;

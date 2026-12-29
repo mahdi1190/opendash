@@ -91,7 +91,7 @@ function _grmBothIn() { const r = coLinked() && _grm.R && coGet('ra.' + _grm.R.i
 function _grmBothHere() { _grmBoth.sent = ''; _grmBothSay(); }
 /** (when it is won too: the last move of all is the one that shows it done) */
 function _grmBothTake(v, first) { const R = _grm.R, S = _grm.S, B = R && GRM_BOTH[R.play]; if (!B || !S) return; _grmBoth.sent = String(v); try { B.r(R, S, v, first); } catch (e) { console.error('[garden rooms]', e); } }
-coOn('ra', { ok: (t, q) => { const R = _grmRoomRow(t); return !!R && !!GRM_BOTH[R.play] && q.o === 'set'; }, on: (t, r, mine) => { if (mine || !r || !_grm.on || !_grm.R || _grm.R.id !== t) return; _grmBothTake(r.v); _grmPaint(); } });
+coOn('ra', { ok: (t, q) => { const R = gardenRoomRowOf(t); return !!R && !!GRM_BOTH[R.play] && q.o === 'set'; }, on: (t, r, mine) => { if (mine || !r || !_grm.on || !_grm.R || _grm.R.id !== t) return; _grmBothTake(r.v); _grmPaint(); } });
 /** A bug in the room was startled by a friend: it goes where theirs goes. */
 coOn('rb', { ok: (t, q) => q.o === 'set' && /^\d{1,3},\d{1,3}$/.test(q.v || ''), on: (t, r, mine) => { const b = !mine && r && _grm.on && _grm.S && (_grm.S.bugs || []).find(x => coFindKey(x.key) === t); if (b) { const a = r.v.split(','); _grbFlee(b, { x: Number(a[0]), y: Number(a[1]) }, true); } } });
 /** What stands in a friend's room, piece by piece as it is set out. */
