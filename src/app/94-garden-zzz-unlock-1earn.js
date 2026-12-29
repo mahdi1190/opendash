@@ -40,6 +40,8 @@ function ulMarks() {
   return (_ul.marks = [...M.values()]);
 }
 const _ulTowns = () => { const P = window.GardenCity7; return ((P && P.towns) || []).filter(t => t.at && t.name); };
+/** On the town's own ground: inside its edge. */
+function _ulInTown(t, x, y) { const P = t.poly; if (!P || P.length < 3) return Math.hypot(t.at[0] - x, (t.at[1] - y) * .8) < 24; let on = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) on = !on; return on; }
 function _ulWalk() {
   if (typeof _gw === 'undefined' || !_gw.on || typeof gardenLayer === 'function' && gardenLayer()) return; const x = _gw.px, y = _gw.py, R = typeof gardenRiding === 'function' ? gardenRiding() : null, far = (q) => Math.hypot(q.x - x, (q.y - y) * .8);
   if (R) { const id = String(R.kind || R.id).replace(/[^a-z0-9-]/gi, '').slice(0, 24) + '-' + (gardenHash(String(R.id)) % 1296).toString(36); if (!ulSeen('rd', id) && gpGrant('v.rd.' + id, { 'mat:timber': 1, 'mat:stone': 1 })) { _ul.F = null; gpSet('rdn.' + id, String(R.name || 'A ride').slice(0, 40)); gpNote(`First time on ${String(R.name || 'this').replace(/^The /, 'the ')}. The stub is good for a plank and a stone.`); } return; }
@@ -47,7 +49,7 @@ function _ulWalk() {
     _ul.near = m.id; if (!ulSeen('mk', m.id)) { const n = _ulSeenN('mk') + 1; if (gpGrant('v.mk.' + m.id, n % 10 === 0 ? { 'mat:timber': 4, 'mat:stone': 4 } : n % 2 ? { 'mat:stone': 1 } : { 'mat:timber': 1 })) { _ul.F = null; gpPay('landmark', { xp: 2 }); gpNote(`${m.name}. That makes ${n} of ${L.length} landmarks${n % 10 === 0 ? ', and somebody has left you four of everything' : ''}.`); } }
     if (m.top && gpGet('sum.day') !== _gdToday()) { gpSet('sum.day', _gdToday()); ulCount('summit'); gpPay('summit', { xp: 4, items: { 'mat:stone': 1 } }); gpNote('The top. There is nothing further up, which is a relief. You keep a stone from it.'); }
   } else if (!m) _ul.near = 0;
-  for (const t of _ulTowns()) if (!ulSeen('tw', t.id) && Math.hypot(t.at[0] - x, (t.at[1] - y) * .8) < 24) { if (gpGrant('v.tw.' + t.id, { 'mat:timber': 3 })) { _ul.F = null; gpNote(`${t.name}: a town you had not set foot in. Three planks from the committee of welcome.`); } break; }
+  if (gardenAfoot()) for (const t of _ulTowns()) if (!ulSeen('tw', t.id) && _ulInTown(t, x, y)) { if (gpGrant('v.tw.' + t.id, { 'mat:timber': 3 })) { _ul.F = null; gpNote(`${t.name}: a town you had not set foot in. Three planks from the committee of welcome.`); } break; }
 }
 /* ---------- the water, the council ---------- */
 if (typeof gardenDive === 'function') { const f = gardenDive; gardenDive = function () { const was = _gdiv.down, r = f.apply(this, arguments); try { if (r && !was && _gdiv.down && performance.now() - _ul.dive > 15000) { _ul.dive = performance.now(); ulCount('dives'); const k = 'dv.' + _gdToday(); if (gpGet('dive.day') !== _gdToday()) { gpSet('dive.day', _gdToday()); gpPay(k.slice(0, 2), { xp: 2 }); } } } catch (e) { /* only counted */ } return r; }; }   // eslint-disable-line no-func-assign

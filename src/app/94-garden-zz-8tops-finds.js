@@ -52,7 +52,7 @@ function gardenAloft(now) {
 }
 /** Yours: true when you came up to it and it is taken. */
 function gardenAloftTry(P) {
-  const d = Math.hypot(P.x - _gw.px, (P.y - _gw.py) * .8); if (!_tops.on) { if (d < 5.5 && !_lp.r && !_ride.on && !gardenFloorOn() && !_ght.swim && P.h - _lpH(_gw.px, _gw.py, 0) > 1.4 && _clNearWall()) _galHint(); return false; } if (d > .55 || Math.abs(_tops.g - P.h) > 1) return false;
+  const d = Math.hypot(P.x - _gw.px, (P.y - _gw.py) * .8); if (!_tops.on) { if (d < 5.5 && gardenAfoot() && P.h - _lpH(_gw.px, _gw.py, 0) > 1.4 && _clNearWall()) _galHint(); return false; } if (d > .55 || Math.abs(_tops.g - P.h) > 1) return false;
   const c = 5 + _gdqHash(_gdfToday() + P.key + 'c') % 6; if (!_gdfPayDay('aloft.' + P.key, c, 2)) return false;
   _gal.list = _gal.list.filter(q => q !== P); const row = GDF_KEEP_ROW.get(P.id), had = _gdfHas(P.id); _gdqSay((had ? 'Another ' + row.name.replace(/^(An?|One|The) /, '').toLowerCase() : row.name) + `, lost up here. +${c} coins.`, 'sparkles'); _gdfKeep(P.id); if (had) try { gardenCatchMoment('keep', P.id, { isNew: false, own: true }); } catch (e) { /* only a moment */ } try { _gdSave(); gardenSfx('sparkle'); } catch (e) { /* quiet */ } return true;
 }
