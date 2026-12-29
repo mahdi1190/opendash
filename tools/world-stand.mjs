@@ -75,7 +75,7 @@ export async function standPart(name, dir) {
     if (IN(`[...new Set(MAP.rows.map(q=>q.kind))].indexOf('street-name')%2===${+name.slice(4)}`)) IN("{const M=new V.cityMake.Mk(60000);for(const q of V.cityTown.lots){M.clear();const ex={glass:null,lamps:[],smoke:[],covers:[]},it=V.cityMake.build(q,M,1,ex);while(!it.next().done);(ex.covers||[]).forEach((c,i)=>V.shelter('awn:'+q.id+':'+i,c.P,c.top))}}");
     IN(`{const L=[...new Set(MAP.rows.map(q=>q.kind))],n=${+name.slice(4)};for(const q of MAP.rows)if(L.indexOf(q.kind)%2===n){try{putRow(q);const it=__REC[__REC.length-1];it.w=q.w||0;
       if(q.kind==='street-name'||q.kind==='wall-lamp'){ /* as ST.refresh does it (54-street-0pool.js) */ const K=V.street.K[q.kind],p=it.node.position,ry=it.node.rotation.y,nx=Math.sin(ry),nz=Math.cos(ry);p.y+=V.wallShift?V.wallShift(q.id):0;
-        if(q.kind==='street-name'){let up=0;const P=V.wallPlate(p.x,p.z,nx,nz,Math.max(.5,Math.min(1.5,String(q.name||'').length*.062+.12)));if(P){p.x+=P.x;p.z+=P.z;if(P.y!=null&&P.y>p.y+1.84&&P.y<p.y+4){p.y=P.y-1.84;up=1}}if(!up){const y=p.y+K.h-.10,h=V.coverAt(p.x+nx*.4,p.z+nz*.4,y-.5);if(h!=null&&h<y+.9)p.y+=h+1.22-y}}
+        if(q.kind==='street-name'){let up=0;const P=V.wallPlate(p.x,p.z,nx,nz,Math.max(.5,Math.min(1.5,String(q.name||'').length*.062+.12)));if(P){p.x+=P.x;p.z+=P.z;if(P.y!=null&&(P.low?P.y>p.y+1.3&&P.y<p.y+1.84:P.y>p.y+1.84&&P.y<p.y+4)){p.y=P.y-1.84;up=1}}if(!up){const y=p.y+K.h-.10,h=V.coverAt(p.x+nx*.4,p.z+nz*.4,y-.5);if(h!=null&&h<y+.9)p.y+=h+1.22-y}}
         it.x=p.x;it.y=p.z/ZS}
     }catch(e){__BAD.push(q.kind+' '+String(e.stack).slice(0,200))}}}`); items('row');
   } else if (name === 'props') {
