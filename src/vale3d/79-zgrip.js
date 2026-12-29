@@ -53,11 +53,11 @@ function spot(it, g, k, t, out, a) {
   if (g.slide) { const f = ((t * .9 + (g.off || 0)) % 1), h = f < .62 ? f / .62 : 1 - (f - .62) / .38; out.y -= g.slide * (h * h * (3 - 2 * h)); } if (g.play) out.y += .02 + .025 * Math.sin(t * 13 + (g.off || 0) * 6), out.x += Math.sin(t * 1.7 + (g.off || 0) * 4) * .06; return out;
 }
 /** The shorter way round to a hold may be over the shoulder in one picture and under it in the next, and a hand that lets go would be back in its pose at once: the arm goes across, a quarter of a second, by the shortest way from where it is seen. */
-const armM = () => ({ t: -9, q: new THREE.Quaternion(), S: new THREE.Quaternion(), f: 0, g: 0, T: -9 });
+const ARMS = new Set(), armM = () => ({ t: -9, q: new THREE.Quaternion(), S: new THREE.Quaternion(), f: 0, g: 0, T: -9 });
 function ease(a, s, sh, f) {
   const v = (a.armM || (a.armM = { L: armM(), R: armM() }))[s], t = V.t, dt = t - v.t;
   if (dt > 0 && dt < .12) { if (v.q.angleTo(sh.quaternion) > .42 || Math.abs(v.f - f.rotation.x) > .5) v.T = v.t; v.q.copy(sh.quaternion); v.f = f.rotation.x; if (t < v.T + .24) { const b = 1 - sstep(0, .24, v.t - v.T), c = 1 - (1 - sstep(0, .24, t - v.T)) / Math.max(.001, b); sh.quaternion.copy(_r.copy(v.S).slerp(v.q, c)); f.rotation.x = lerp(v.g, v.f, c); } } else if (dt) { v.q.copy(sh.quaternion); v.f = f.rotation.x; }
-  v.t = t; v.S.copy(sh.quaternion); v.g = f.rotation.x;
+  v.t = t; v.S.copy(sh.quaternion); v.g = f.rotation.x; ARMS.add(a);
 }
 const loose = (a) => { const M = a.armM; if (M) for (const s of 'LR') { const v = M[s]; if (v.t < V.t && V.t - v.t < .12) ease(a, s, a.J['arm' + s], a.J['fore' + s]); } };
 /** One arm to a point: shoulder, elbow and twist, laid over the pose w of the way. */
@@ -66,7 +66,7 @@ function arm(a, s, T, w, e, wr) {
   const J = a.J, m = a.m, sh = J['arm' + s], al = m.al, sd = s === 'L' ? 1 : -1; J.torso.updateWorldMatrix(true, false); _u.copy(T); J.torso.worldToLocal(_u); _u.sub(sh.position); const D = _u.length() || 1, pal = (a.o.palm || .045) * .9; _u.multiplyScalar(Math.max(.05, D - pal) / D);
   V.reachAt(_A, a, s, _u.x, _u.y, _u.z, e == null ? sd * .3 : e); const n = 'a' + s, f = J['fore' + s], h = J['hand' + s];
   _q.setFromEuler(_e.set(_A[n + 'x'], _A[n + 'y'], _A[n + 'z'], 'YXZ')); sh.quaternion.slerp(_q, w); f.rotation.x = lerp(f.rotation.x, _A['f' + s], w);
-  ease(a, s, sh, f);
+  ease(a, s, sh, f); a.armM[s].at = V.t;
   h.rotation.x = lerp(h.rotation.x, wr || 0, w); h.rotation.z = lerp(h.rotation.z, 0, w); J['fing' + s].rotation.z = lerp(J['fing' + s].rotation.z, sd * -1.45, w);
 }
 /** How far a point is out of an arm's reach (0: within it). */
@@ -78,7 +78,7 @@ function lend(a, id) {
   const m = new THREE.Mesh(GEO[id], mats.actor); m.castShadow = true; m.position.set(.008, -(a.o.palm || .045), .002); a.J.handR.add(m); a.gripTool = { id, m }; LENT.add(a);
 }
 function back(a) { if (a.gripTool) { a.J.handR.remove(a.gripTool.m); a.gripTool = null; } LENT.delete(a); }
-V.parts.push({ name: 'grip', build() {}, frame() { for (const a of LENT) if (V.t > a.gripUntil) back(a); } });
+V.parts.push({ name: 'grip', build() { ARMS.clear(); }, frame() { for (const a of LENT) if (V.t > a.gripUntil) back(a); for (const a of ARMS) { if (V.t - Math.max(a.armM.L.at || 0, a.armM.R.at || 0) > .45 || !a.root || !a.root.parent) ARMS.delete(a); else loose(a); } } });
 const live = (a, g) => !(a.held && a.held[g.s]);
 /** Send both hands to what they hold. held: the body is sat on it or carried by it, so its feet stay where they are. */
 /* From one hold to the next (hand over hand round a wheel, one chime to another): the hand goes there in a sixth of a second, it is not there at once. */
