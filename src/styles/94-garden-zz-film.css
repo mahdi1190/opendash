@@ -1,0 +1,37 @@
+/* Screen One: the strip you work the film with, and its words when it fills the window (src/app/94-garden-x-venue-g-screen.js). It is only there while you sit. */
+.flm { position: absolute; inset: 0; z-index: 46; pointer-events: none; }
+.gd-stagebox.gd-native-indoor > .flm.flm.flm { display: block !important; }
+.flm-bar { position: absolute; left: 50%; bottom: clamp(10px, 2.6vh, 28px); transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(720px, calc(100% - 24px)); padding: 12px 16px; display: grid; gap: 9px; justify-items: center; pointer-events: auto;
+  background: rgba(20, 13, 15, .9); color: #eadfc6; font-size: 13px; line-height: 1.35; border-radius: 6px; box-shadow: 0 0 0 1px rgba(216, 180, 120, .24), 0 8px 26px rgba(0, 0, 0, .45); transition: opacity .35s, transform .35s; }
+.flm-still > .flm .flm-bar { opacity: 0; transform: translate(-50%, 10px); pointer-events: none; }
+.flm-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.flm-head b { font: 600 21px/1.2 Georgia, 'Times New Roman', serif; color: #f6e6bf; }
+.flm-head span, .flm-q { color: #bda98a; }
+.flm-row { display: flex; flex-wrap: wrap; gap: 6px 8px; justify-content: center; align-items: center; max-width: 100%; }
+.flm-reels { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.flm-b { font: inherit; display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 5px 12px; border-radius: 4px; border: 1px solid rgba(226, 190, 140, .32); background: rgba(120, 60, 62, .28); color: #f4e6cc; cursor: pointer; }
+.flm-b:hover { background: rgba(160, 76, 76, .5); }
+.flm-b:focus-visible, .flm-seek:focus-visible { outline: 2px solid #e9c46a; outline-offset: 2px; }
+.flm-b.is-main { background: #96303c; border-color: #d99a72; font-weight: 600; }
+.flm-reels .flm-b { min-width: 28px; min-height: 28px; padding: 3px 6px; justify-content: center; font-variant-numeric: tabular-nums; }
+.flm-reels .flm-b.is-on { background: #c79a4c; border-color: #f0cf90; color: #241410; font-weight: 700; cursor: default; }
+.flm-b kbd { font: 600 11px/1 var(--font-ui, system-ui, sans-serif); padding: 3px 6px; border-radius: 3px; background: rgba(240, 224, 184, .16); color: inherit; box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .35); }
+.flm-t { font-variant-numeric: tabular-nums; color: #f0e2c2; min-width: 86px; text-align: right; }
+.flm-n { font: italic 500 14px/1.3 Georgia, 'Times New Roman', serif; color: #ecd9ae; }
+.flm-seek { appearance: none; width: min(380px, 52vw); height: 18px; margin: 0; background: none; cursor: pointer; }
+.flm-seek::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #d8a85a var(--at, 0%), rgba(240, 220, 180, .2) var(--at, 0%)); }
+.flm-seek::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: #f6e2b0; border: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
+.flm-seek::-moz-range-track { height: 5px; border-radius: 3px; background: linear-gradient(90deg, #d8a85a var(--at, 0%), rgba(240, 220, 180, .2) var(--at, 0%)); }
+.flm-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #f6e2b0; }
+.flm-sub { position: absolute; left: 50%; bottom: max(3.4vh, calc(50% - 50cqw / 2.39 + 1.6vh)); transform: translateX(-50%); margin: 0; width: min(92%, 1500px); text-align: center; text-wrap: balance; font: 500 clamp(17px, 3.5vh, 44px)/1.25 Georgia, 'Times New Roman', serif; color: #fdf5e2; text-shadow: 0 0 .22em #08060a, 0 0 .12em #08060a, 0 .05em .3em rgba(8, 6, 10, .95); }
+.flm { container-type: inline-size; }
+.flm-sub.is-soft { font-style: italic; color: #dfe6f5; }
+.flm-full:not(.flm-still) > .flm .flm-sub { bottom: calc(clamp(10px, 2.6vh, 28px) + 150px); }
+/* nothing of the garden's own lies over the film, and the pointer steps aside with the strip */
+.gd-stagebox:has(> .flm) > :not(.gd-stage):not(.flm):not(.gd-menu.is-open):not(.grm-native-room) { opacity: 0 !important; pointer-events: none !important; }
+.gd-stagebox:has(> .flm) > .grm-native-room .grm-say { opacity: 0; }
+.gd-stagebox:has(> .flm) > .grm-native-room .ee-ui { display: none; }
+.flm-full > .grm-native-room, .flm-full > .gd-menu { visibility: hidden !important; }
+.flm-still.flm-full, .flm-still.flm-full * { cursor: none !important; }
+@media (max-width: 640px) { .flm-bar { padding: 9px 10px; gap: 7px; } .flm-n { display: none; } }
+@media (prefers-reduced-motion: reduce) { .flm-bar { transition: none; } }

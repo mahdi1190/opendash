@@ -33,6 +33,8 @@ const sceneAt = (R, rt) => { let s = R.scenes[0]; for (const q of R.scenes) if (
 FILM.where = (t) => { t = clamp(t, 0, FILM.LEN - .001); const n = Math.floor(t / FILM.REEL) + 1, R = reelOf(n), rt = t - (n - 1) * FILM.REEL, s = sceneAt(R, rt); return { n, R, rt, s, st: rt - s.at }; };
 /** The words at film second t: { who, name, words, soft (the moon speaks in italics) } or null. */
 FILM.sub = (t) => { const w = FILM.where(t); for (const l of w.s.lines) if (w.st >= l.t && w.st < l.t + l.d) { const P = FILM.people[l.who] || {}; return { who: l.who, name: P.name || '', words: l.words, soft: !!P.soft || !l.who, key: w.n + '.' + w.s.i + '.' + l.t }; } return null; };
+/** What the audience of Screen One does at film second t: { how: 'laugh' | 'gasp' | 'sob' | 'clap' | 'lean', age, n } or null (a scene's house: [[t, how, secs]]). */
+FILM.house = (t) => { const w = FILM.where(t); for (const q of w.s.house || []) if (w.st >= q[0] && w.st < q[0] + (q[2] || 2.4)) return { how: q[1], age: w.st - q[0], n: w.s.i * 40 + q[0] }; return null; };
 /** Everything that sounds in reel n, in film seconds: [{ t, k: 'say' | 'sfx' | 'music', ... }]. */
 FILM.cues = (n) => { const R = reelOf(n), out = [], b = (n - 1) * FILM.REEL; for (const s of R.scenes) { const o = b + s.at, e = b + s.to; for (const l of s.lines) out.push({ t: o + l.t, k: 'say', d: l.d, who: l.who, words: l.words, voice: (FILM.people[l.who] || {}).voice, v: l.v }); for (const q of s.sfx || []) out.push(Object.assign({ t: o + q[0], k: 'sfx', name: q[1], end: e }, q[2])); for (const q of s.music || []) out.push(Object.assign({ t: o + q[0], k: 'music', theme: q[1] }, q[2])); } return out.sort((a, c) => a.t - c.t); };
 

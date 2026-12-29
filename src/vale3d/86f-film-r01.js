@@ -49,7 +49,7 @@ FILM.reel(1, { title: 'The Night the Moon Sneezed', scenes: [
   cards: [[1.6, 6.6, { style: 'title', big: 'The Moon\u2019s Overcoat', small: 'a film in ten reels, with a goose', at: .36 }], [9.3, 3, { style: 'soft', big: 'One. The night the moon sneezed.', size: 62, at: .84 }]],
   fade: [[0, 'in', 2.2]],
   music: [[0, 'lullaby', { mood: 'warm', tempo: 66, swell: .5, dur: 12 }], [12.6, 'thrale', { mood: 'sly', tempo: 104, dur: 6 }], [19, 'goose', { mood: 'sly', tempo: 96, dur: 7 }], [31, 'wren', { mood: 'soft', tempo: 80, dur: 5.5 }], [36.4, 'moon', { mood: 'grand', tempo: 66, swell: 1, dur: 10 }]],
-  sfx: [[0, 'sea', { dur: 46, vol: .7 }], [2, 'gull'], [6.5, 'gull'], [13.4, 'lampon'], [14.8, 'lampon'], [16.2, 'lampon'], [18.0, 'lampon'], [20.4, 'patter'], [21.7, 'peck'], [23.4, 'honk', { soft: 1 }], [27.2, 'tick', { n: 4 }], [31.3, 'sweep'], [32, 'sweep']],
+  house: [[24.6, 'laugh', 2.4], [29.6, 'laugh', 2.2], [45.2, 'laugh', 1.4]], sfx: [[0, 'sea', { dur: 46, vol: .7 }], [2, 'gull'], [6.5, 'gull'], [13.4, 'lampon'], [14.8, 'lampon'], [16.2, 'lampon'], [18.0, 'lampon'], [20.4, 'patter'], [21.7, 'peck'], [23.4, 'honk', { soft: 1 }], [27.2, 'tick', { n: 4 }], [31.3, 'sweep'], [32, 'sweep']],
   run(F, t) { const D = F.set, on = [1, 13.4, 14.8, 16.2, 18.0, 18.4, 18.8]; D.lampOn = (i, q) => (i === 99 ? 1 : i === 0 ? sstep(12.6, 12.9, q) : sstep(on[i], on[i] + .25, q)); D.houseOn = (i) => 1; D.sea.y = D.sea.y0 + .06 * sstep(0, 46, t); D.sea.wave = 1; D.sea.moon = sstep(36, 43, t); } },
 
 /* ---------- the sneeze ---------- */
@@ -78,7 +78,7 @@ FILM.reel(1, { title: 'The Night the Moon Sneezed', scenes: [
   say: [[3.3, 'bramble', 'Eight o\u2019clock. The moon is...', { d: 1.4 }], [6.4, 'moon', 'ah...', { d: .8 }], [7.4, 'moon', 'ahh...', { d: 1 }], [16.7, 'moon', 'I do beg your pardon.', { d: 2.4 }], [25.6, 'keeper', 'It has never stopped half way.', { d: 2.3 }]],
   shake: [[8.8, .05, 1.4]],
   music: [[1, 'moon', { mood: 'uneasy', tempo: 60, dur: 7 }], [16.2, 'moon', { mood: 'sad', tempo: 56, dur: 9 }], [28.4, 'goose', { mood: 'soft', tempo: 70, dur: 3.4 }]],
-  sfx: [[0, 'sea', { dur: 22, vol: .7 }], [1.5, 'sniff'], [6.3, 'inhale', { dur: 2.1 }], [8.5, 'sneeze'], [8.9, 'gust', { dur: 3 }], [9.6, 'lampoff'], [10.1, 'lampoff'], [10.6, 'lampoff'], [11.4, 'lampoff'], [12.0, 'lampoff'], [12.6, 'lampoff'], [13.4, 'lampoff'], [19.8, 'ebb', { dur: 5 }], [23.6, 'creak'], [24.4, 'creak'], [30.4, 'peck'], [31, 'honk', { soft: 1 }]],
+  house: [[6.6, 'lean', 1.8], [8.7, 'gasp', 2.4], [17.2, 'laugh', 2.2], [22.5, 'gasp', 2.2], [31.1, 'laugh', 1.6]], sfx: [[0, 'sea', { dur: 22, vol: .7 }], [1.5, 'sniff'], [6.3, 'inhale', { dur: 2.1 }], [8.5, 'sneeze'], [8.9, 'gust', { dur: 3 }], [9.6, 'lampoff'], [10.1, 'lampoff'], [10.6, 'lampoff'], [11.4, 'lampoff'], [12.0, 'lampoff'], [12.6, 'lampoff'], [13.4, 'lampoff'], [19.8, 'ebb', { dur: 5 }], [23.6, 'creak'], [24.4, 'creak'], [30.4, 'peck'], [31, 'honk', { soft: 1 }]],
   add(B) {
     B.burst({ t0: 8.6, at: [0, 1.2, 9], vel: [0, .6, -13], spread: [13, 1.6, 4], g: -.4, drag: .5, n: 420, life: 1.8, size: .045, stag: .8, col: '#dfe8ff', col2: '#aebfe6', k: .75, sway: .3 });
     B.burst({ t0: 8.8, at: [-1, 1.0, -.6], vel: [-1, 2.4, -4], spread: [4, 1.6, 2], g: -1.6, drag: .9, n: 26, life: 3.2, size: .075, stag: .4, col: '#f3ead2', col2: '#fff8e6', k: 1, sway: .35 });
@@ -128,7 +128,7 @@ FILM.reel(1, { title: 'The Night the Moon Sneezed', scenes: [
     [32.6, 'bramble', 'How are we spelling \u201carrest\u201d?', { d: 1.7 }], [34.8, 'pip', 'But if it is cold, and somebody made it a...', { d: 2.4 }],
   ],
   music: [[0, 'thrale', { mood: 'busy', tempo: 108, dur: 20 }], [27.2, 'wren', { mood: 'soft', tempo: 66, dur: 4.5 }], [34.8, 'wren', { mood: 'soft', tempo: 72, dur: 7 }]],
-  sfx: [[0, 'crowd', { dur: 2.4 }], [18.6, 'lampoff'], [22.8, 'gasp'], [28.6, 'cough'], [38.8, 'crowd', { dur: 3.2 }]],
+  house: [[7.0, 'laugh', 1.8], [15.0, 'laugh', 2], [19.5, 'laugh', 2.2], [23.6, 'laugh', 2.6], [33.4, 'laugh', 2.2]], sfx: [[0, 'crowd', { dur: 2.4 }], [18.6, 'lampoff'], [22.8, 'gasp'], [28.6, 'cough'], [38.8, 'crowd', { dur: 3.2 }]],
   run(F, t) { const D = F.set; D.houseOn = () => .55; D.lampOn = (i, q) => (i === 3 ? 1 - sstep(18.5, 18.7, q) * (1 - .4 * (hash2(Math.floor(q * 22), 4) > .6 && q < 19 ? 1 : 0)) : i > 3 ? 1 : .9 + .1 * Math.sin(q * 11 + i)); } },
 
 /* ---------- the shop ---------- */
@@ -159,7 +159,7 @@ FILM.reel(1, { title: 'The Night the Moon Sneezed', scenes: [
     [38.4, 'wren', 'We shut at six.', { d: 1.4 }], [50.6, 'wren', 'You had better come in.', { d: 2.2 }],
   ],
   music: [[1, 'wren', { mood: 'warm', tempo: 76, dur: 9 }], [11.4, 'lullaby', { mood: 'sad', tempo: 58, dur: 6.5 }], [21.6, 'moon', { mood: 'soft', tempo: 63, swell: .7, dur: 11 }], [44.4, 'moon', { mood: 'warm', tempo: 66, swell: 1, dur: 11 }]],
-  sfx: [[.5, 'clock', { dur: 18 }], [11.6, 'cloth'], [15.4, 'cloth'], [18.5, 'lampoff'], [28.4, 'shimmer'], [36.4, 'knock', { n: 3 }], [39.9, 'knock', { n: 1 }], [43.8, 'latch'], [44.3, 'creak']],
+  house: [[22, 'lean', 6], [36.4, 'gasp', 1.8], [39.2, 'laugh', 1.6], [46, 'sob', 6]], sfx: [[.5, 'clock', { dur: 18 }], [11.6, 'cloth'], [15.4, 'cloth'], [18.5, 'lampoff'], [28.4, 'shimmer'], [36.4, 'knock', { n: 3 }], [39.9, 'knock', { n: 1 }], [43.8, 'latch'], [44.3, 'creak']],
   add(B, D) {
     const land = [[21.2, [-3.1, .02, .9]], [23.4, [-2.35, .3, .3], 2], [25.6, [-.55, .8, .2], 1.6, 'lin'], [26.8, [-.35, 1.0, .78], 1.0], [28.2, [.5, 1.4, -2.9], 1.1], [29.8, [.72, 1.98, -2.9], 1.4]], on = (t) => sstep(21.2, 22.4, t) * (1 - sstep(36, 40, t) * .5), at = (t) => key(land, t);
     B.beam([-6.2, 4.4, -1.6], at, .5, .75, { k: (t) => on(t) * 2.2, c: '#cddcff' }); const l = B.lamp([0, 0, 0], { r: 0, halo: .62, i: 13, far: 4.6, c: '#cfdcff', on });
@@ -174,7 +174,7 @@ FILM.reel(1, { title: 'The Night the Moon Sneezed', scenes: [
   cam: [[0, { p: [5.6, 2.4, 5.4], l: [5.6, 1.5, -5], fov: 40, to: { p: [2, 9.5, 36], l: [2, 5.4, -10] }, ease: 'in' }]],
   cast: { goose: [[0, 'at', 6.45, -4.3, PI]], moon: [[0, 'size', 9], [0, 'sky', 30, 46, -170], [0, 'dim', .6], [0, 'mood', 'smile'], [0, 'cold', .8]] },
   cards: [[2.6, 4.2, { style: 'soft', big: 'End of reel one.', size: 58, at: .86 }]], fade: [[5.4, 'out', 1.5]],
-  music: [[1, 'lullaby', { mood: 'soft', tempo: 60, dur: 6 }]], sfx: [[0, 'sea', { dur: 7, vol: .25 }]],
+  music: [[1, 'lullaby', { mood: 'soft', tempo: 60, dur: 6 }]], house: [[2.8, 'clap', 4.2]], sfx: [[0, 'sea', { dur: 7, vol: .25 }]],
   run(F, t) { const D = F.set; D.houseOn = (i) => (i === 5 ? 1.15 : .04); D.lampOn = (i) => (i === 99 ? .3 : 0); D.sea.y = D.sea.y0 - 1.22; D.sea.wave = .07; D.sea.moon = .2; } },
 ] });
 }
