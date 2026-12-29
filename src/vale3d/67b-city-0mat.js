@@ -99,7 +99,8 @@ const BODY = `
   else if (id == 12) { float n = n2(L.xy * .8 + sd); col *= .86 + .2 * n; h = n * .0022; rough = .95; }
   else if (id == 14) { float n = n2(L.xy * 1.6 + sd), m = n1(L.yx * 2.2 + sd); col = mix(col * .55, col * 1.25, smoothstep(.2, .8, m * .7 + n * .4)); h = m * .006; rough = .8; }
   else { float v = abs(sin(L.y * 60. + abs(L.x) * 30.)); col *= .76 + .3 * dirt + .1 * v * near; rough = .55; h = v * .0007; glow += col * .03; }
-  col *= .92 + .14 * n1(vWp3.xz * .16 + vWp3.y * .2);
+  if (id == 1 || id == 2) { float g = n1(vec2(L.x * .10 + sd * .3, (L.y + L.z) * .9)); col = diffuseColor.rgb * mix(.84, 1.10, smoothstep(.44, .56, g)); h *= .3; } else if (id != 11 && id != 13) { col = mix(diffuseColor.rgb * .98, col, .42); h *= .4; }   /* (a clean colour with a few broad marks on it, like everything out of doors: the grain only whispers) */
+  col *= .95 + .08 * n1(vWp3.xz * .16 + vWp3.y * .2);
   glow += diffuseColor.rgb * vGlow * uLit;`;
 const FINE = { vDecl: 'attribute float glow; attribute vec3 aL; attribute vec2 aT; varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3;', vBegin: 'vGlow = glow; vL = aL; vT = aT; vWp3 = (modelMatrix * vec4(position, 1.)).xyz;', fDecl: 'varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3; uniform float uLit, uHoleK; uniform vec4 uHole;', cut: `if (uHole.w * uHoleK > .5 && vWp3.y > .3) { float hd = uHole.z - 1. / gl_FragCoord.w; if (hd > .36) { float hc = smoothstep(.86, 1., length(gl_FragCoord.xy - uHole.xy) / (uHole.w * uHoleK * mix(.5, 1., smoothstep(.36, 1.6, hd)))); if (hc < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .002 > hc) discard; } }\n`, body: BODY };   // (cut: the round window over you when a counter hides you, V.roomWindow)
 /** fine: everything; fineLamp: the lamps, whose glow is turned up and down as one (C.uLit). */
