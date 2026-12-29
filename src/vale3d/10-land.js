@@ -307,10 +307,14 @@ const GRASS = [[20, 40000], [68, 44000], [138, 46000]];   // (across, clumps) fr
 /* A patch is sown in squares, all of them with room for as many clumps; the card is given only the squares that are in the picture and have open ground on them (reap), so what lies behind you, beside
    the picture or under a street costs nothing. cell: which square, one number for each uPer clumps. In deep snow only the tallest four in ten can show at all: those same clumps are all that is sown then. */
 const SOWN = [8, 16, 16], TUFT = 8;
+function sown(s, K, deep) {
+  const k = K + (deep ? 'd' : ''), was = L.sown.get(k); if (was) return was; const n = s.length / 4, of = Array.from({ length: K * K }, () => []); for (let i = 0; i < n; i++) if (!deep || s[i * 4 + 2] < .4) of[Math.min(K - 1, Math.floor(s[i * 4 + 1] * K)) * K + Math.min(K - 1, Math.floor(s[i * 4] * K))].push(i);
+  let per = 1; for (const l of of) per = Math.max(per, l.length); const D = new Float32Array(per * K * K * 4).fill(-1); of.forEach((l, c) => l.forEach((i, a) => { for (let e = 0; e < 4; e++) D[(c * per + a) * 4 + e] = s[i * 4 + e]; }));
+  const t = new THREE.DataTexture(D, per, K * K, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; L.sown.set(k, t); return t;
+}
+/** So many clumps of the patch (n, spread evenly over its squares; they were sown once, the first of each square are taken). */
 function sow(m, s, n, deep) {
-  const q = m.userData, K = SOWN[q.at], of = Array.from({ length: K * K }, () => []); for (let i = 0; i < n; i++) if (!deep || s[i * 4 + 2] < .4) of[Math.min(K - 1, Math.floor(s[i * 4 + 1] * K)) * K + Math.min(K - 1, Math.floor(s[i * 4] * K))].push(i);
-  const per = Math.max(1, ...of.map(l => l.length)), D = new Float32Array(per * K * K * 4).fill(-1); of.forEach((l, c) => l.forEach((i, a) => { for (let e = 0; e < 4; e++) D[(c * per + a) * 4 + e] = s[i * 4 + e]; }));
-  const t = new THREE.DataTexture(D, per, K * K, THREE.RGBAFormat, THREE.FloatType), u = m.material.uniforms; t.needsUpdate = true; if (u.tSeed.value) u.tSeed.value.dispose(); u.tSeed.value = t; u.uPer.value = q.per = per;
+  const q = m.userData, K = SOWN[q.at], t = sown(s, K, deep), u = m.material.uniforms, per = clamp(Math.round(n * (deep ? .4 : 1) / K / K), 1, t.image.width); u.tSeed.value = t; if (q.per === per && q.cell && m.geometry.attributes.cell === q.cell) return; u.uPer.value = q.per = per;
   const a = q.cell = new THREE.InstancedBufferAttribute(new Float32Array(K * K), 1, false, per); a.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('cell', a); m.geometry._maxInstanceCount = undefined; m.geometry.instanceCount = 0; q.on = 0;
 }
 /** The land in little squares of TUFT samples: how low, how high, and whether a blade could stand there; asked for once, and again where the land has changed (L.send). */
@@ -402,7 +406,7 @@ function grassMesh(group) {
         #include <fog_fragment>
       }` });
   const plain = geo(true), mid = geo(true, true); GRASS.forEach(([w, n], i) => { const gg = geo(i === 2), mm = make(); mm.uniforms = Object.assign({}, mm.uniforms, { tSeed: { value: null }, uPer: { value: 1 }, uArea: { value: new THREE.Vector2(w, w) }, uShow: { value: 1 }, uIn: { value: i === 2 ? 2.6 : i ? 1.25 : 1 } }); const m = new THREE.Mesh(gg, mm); m.frustumCulled = false; m.receiveShadow = true; m.userData.n = n; m.userData.at = i; m.userData.gs = i === 2 ? [gg, gg, gg] : [gg, i ? mid : gg, new THREE.InstancedBufferGeometry().copy(plain)]; group.add(m); L.grass3.push(m); });
-  L.grassDeep = false;
+  L.grassDeep = false; L.sown = new Map();
   L.grassSet = (k) => { for (const m of L.grass3) { const n = Math.min(count, Math.round(m.userData.n * k)); m.geometry = m.userData.gs[k < .5 ? 2 : k < .9 ? 1 : 0];   /* (Low, and from the second patch on Medium: every blade is one triangle; at its size on that picture the bend does not show) */ sow(m, s, n, L.grassDeep); } L.grassK = k; }; L.grassSet(GFX.now.grass);
 }
 

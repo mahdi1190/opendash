@@ -30,19 +30,19 @@ const hut = (id, x, z, turn, w, d, list) => { const a = turn * Math.PI / 180, f 
 export const ROWS = [
   // the Dry Way: the last two huts a cart can reach
   hut('d1', 327.6, 238.4, -4, 3, 3, [[3, 'timber', 1, 'bait', 'Bait, Probably', o()]]),
-  hut('d2', 327.6, 241.3, 184, 3, 3, [[3, 'timber', 1, 'post', 'Letters, Drying', o()]]),
+  hut('d2', 328.2, 241.3, 184, 3, 3, [[3, 'timber', 1, 'post', 'Letters, Drying', o()]]),
   // north side, feet in the reeds, doors to the sun
   hut('n1', 332.3, 236.3, -38, 3, 3, [[3, 'timber', 2, H, 'The Tall Thin One', o()]]),
-  hut('n2', 335.8, 235.4, -4, 3.2, 3, [[3.2, 'timber', 1, H, 'Damp Rising', o()]]),
-  hut('n3', 341.9, 235.4, 5, 3.2, 3, [[3.2, 'timber', 1, 'candlemaker', 'Wick & Wax', o()]]),
+  hut('n2', 335.6, 235.4, -4, 3.2, 3, [[3.2, 'timber', 1, H, 'Damp Rising', o()]]),
+  hut('n3', 342.55, 235.4, 5, 3.2, 3, [[3.2, 'timber', 1, 'candlemaker', 'Wick & Wax', o()]]),
   hut('n4', 345.2, 236.8, 42, 3, 3, [[3, 'timber', 2, H, 'Heron’s Landlady', o()]]),
   // east, down the wind: the inn, and the smoke
   hut('e1', 346.4, 240, 90, 4, 3.4, [[4, 'timber', 2, 'inn', 'The Eel & Apology', o({ terrace: 1 })]]),
   hut('e2', 346.2, 243.4, 118, 3.2, 3.4, [[3.2, 'timber', 2, 'smokehouse', 'Slow Smoke', o({ forge: 1 })]]),
   // south side
-  hut('s2', 336, 245.1, 176, 6.2, 3, [[3.1, 'timber', 1, H, 'Left Boot', o()], [3.1, 'timber', 1, H, 'Right Boot', o()]]),
+  hut('s2', 335.75, 245.1, 176, 5.8, 3, [[2.9, 'timber', 1, H, 'Left Boot', o()], [2.9, 'timber', 1, H, 'Right Boot', o()]]),
   hut('s3', 332, 244, 214, 3, 3, [[3, 'timber', 1, H, 'Third Attempt', o()]]),
-  hut('s4', 343.9, 244.7, 188, 3, 3, [[3, 'timber', 1, 'net-loft', 'More Hole Than Net', o()]])];
+  hut('s4', 344.1, 244.7, 188, 3, 3, [[3, 'timber', 1, 'net-loft', 'More Hole Than Net', o()]])];
 export const MARKS = [];
 export const EDGES = [];
 export const STAIRS = [];
