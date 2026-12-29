@@ -88,14 +88,15 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 }
 /* ---------- the plain jump ---------- */
 /** What is under (x, y): the ground, the top of the thing that stands there, or the face of the water. */
+const _LP_WIRE = [[.13, 0], [0, .13], [.1, .1], [.1, -.1]];   /* (a wire, a rod: nothing on both sides of it; the corner of a thin roof has something on one) */
 /** What bears whoever comes down at (x, y), feet at height z: the first thing drawn under them, whatever it is (a loose thing, a wall, a gate, a bridge, a roof, a piece of the street), though one can walk below it. { h } or null for the ground;
     bad: there is no room to stand on it; slide: [x, z] it is too steep, down along it that way. Boughs, bushes, wires and the points of posts are passed. `quick`: only how high. */
 function _lpBear(x, y, z, quick) {
   const F = _tpFoot(x, y), A = F && F.h <= z + .35 ? F : null, V = window.Vale3D, S = V && V.solid; if (!S || !S.top || !V.wall || _lpShut(x, y)) return A; const g = _lpUnder(x, y), Z = y * .8; let top = z + .35;
   for (let n = 0; n < 8 && top - g > .35; n++) {
     let q = null; try { q = S.top(x, Z, top, g + .3); } catch (e) { return A; } if (!q || A && A.h >= q.h - .05) return A; if (q.in || q.it && (q.it.kind === 'tree' || V.soft && V.soft(q.it))) { top = q.h - .03; continue; }
-    if (q.ny < .5) return { h: q.h, slide: [q.nx, q.nz] }; if (quick) return { h: q.h }; const U = V.wall.under(x, y, q.h + .05, .5); if (!U) return { h: q.h, bad: 1 };
-    if (U.pole || U.thin && (S.top(x, Z, q.h - .015, q.h - .13) || {}).in) { top = q.h - .14; continue; } return U;
+    if (q.ny < .5) return { h: q.h, slide: [q.nx, q.nz] }; if (quick) return { h: q.h }; const up = Math.min(top, q.h + .26), U = V.wall.under(x, y, up, up - q.h + .45); /* (from a little above it: up a slope the next bit of roof is higher) */ if (!U) return { h: q.h, bad: 1 };
+    if (U.pole || U.thin && (S.top(x, Z, q.h - .015, q.h - .13) || {}).in && _LP_WIRE.some(([a, b]) => !S.top(x + a, Z + b, q.h + .26, q.h - .3) && !S.top(x - a, Z - b, q.h + .26, q.h - .3))) { top = q.h - .14; continue; } return U;
   } return A;
 }
 /** Open ground near (x, y) for whoever comes down from height z: it hangs together with the gate, and nothing drawn is between you and it. Never the floor inside a closed house. */
