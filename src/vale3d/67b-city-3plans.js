@@ -49,12 +49,22 @@ const SHOPS = C.SHOPS = {
 }; for (const [a, b] of [['tram', 'post'], ['cinema', 'hotel'], ['theatre', 'hotel'], ['museum', 'library'], ['baths', 'hospital'], ['dance', 'tavern'], ['bowling', 'tavern'], ['arcade', 'toyshop'], ['farm', 'grocer'], ['mill', 'bakery'], ['boathouse', 'net-loft'], ['chapel', 'school']]) if (!SHOPS[a]) SHOPS[a] = SHOPS[b];
 
 const TOOLS = { loom: 'ct-loom', sew: 'ct-sewing', paint: 'ct-easel', print: 'ct-press', bench: 'ct-workbench', piano: 'ct-piano', cello: 'ct-cello', desk: 'ct-desk', pots: 'ct-wheel', smith: 'ct-anvil' };
-/** A room is tried a few times over and the first kept in which everything found a place and can be walked to, and nothing stands or hangs wrong (C.awry, 67b-city-3seen.js); one set out by hand is what it always was. */
-C.planOf = (spec) => {
-  const bone = !spec.own && !spec.doors && spec.each && C.BONES && C.BONES[spec.each.bones] || null; if (spec.own) return planOnce(spec, null, 0);
-  let best = null, n0 = 99; for (let i = 0; i < (bone ? 14 : spec.doors ? 1 : 6) && n0; i++) { const P = planOnce(spec, bone, i), n = (P.lost || 0) * 3 + (bone || i ? C.unreached(P).length * 2 : 0) + C.awryLeft(P); if (n < n0) { best = P; n0 = n; } } delete best.lost; return C.setRight(best);
+/** A room is tried a few times over and the first kept in which everything found a place and can be walked to, and nothing stands or hangs wrong (C.awry, 67b-city-3seen.js); one set out by hand is what it always was.
+    Which try was the best is worked out beforehand (tools/make-room-tries.mjs -> 67b-city-3tries.js), by all that the room is made from (C.planKey): so at a door it is planned once. Only a room nobody has worked out yet is tried here. */
+const boneOf = (spec) => !spec.own && !spec.doors && spec.each && C.BONES && C.BONES[spec.each.bones] || null;
+C.planKey = (spec) => { const s = JSON.stringify(spec); let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b, 33) ^ c; } return ((a >>> 0).toString(36) + (b >>> 0).toString(36).slice(-3)).slice(-9); };
+const whole = (g) => { for (;;) { const q = g.next(); if (q.done) return q.value; } };
+const trying = function* (spec) { const bone = boneOf(spec); let at = 0, n0 = 99; for (let i = 0; i < (bone ? 14 : spec.doors ? 1 : 6) && n0; i++) { const P = yield* planSteps(spec, bone, i); yield; const n = (P.lost || 0) * 3 + (bone || i ? C.unreached(P).length * 2 : 0) + C.awryLeft(P); yield; if (n < n0) { at = i; n0 = n; } } return at; };
+C.planTry = (spec) => whole(trying(spec));
+const tried = new Map(); let asking = null, ready = null; const ASKED = { asked: 1 };
+/** A plan in small steps (67b-city-7odd-1place.js puts the one more in, as a last one). */
+C.planSoon = function* (spec) {
+  if (spec.own) return yield* planSteps(spec, null, 0); const k = C.planKey(spec); let i = C.TRIES && C.TRIES.get(k); if (i == null) i = tried.get(k); if (i == null) tried.set(k, i = yield* trying(spec)); const P = yield* planSteps(spec, boneOf(spec), i); delete P.lost; yield; return C.setRight(P);
 };
-const planOnce = (spec, bone, salt) => {
+C.planOf = (spec) => { if (asking) asking(spec); if (ready && !spec.own && ready.k === C.planKey(spec)) { const P = ready.P; ready = null; return P; } return whole(C.planSoon(spec)); };
+/** Before a door: ask() is whatever asks for the plan (cityRoomPlan). It is asked once for what the room is made from only, the plan is made from that in small steps, and lies ready when it is asked again. */
+C.planAhead = function* (ask) { let spec = null; asking = (s) => { spec = s; throw ASKED; }; try { ask(); } catch (e) { if (e !== ASKED) throw e; } finally { asking = null; } if (!spec || spec.own) return; const k = C.planKey(spec); yield; const P = yield* C.planSoon(spec); ready = { k, P }; };
+const planSteps = function* (spec, bone, salt) {
   const R = rng('city' + spec.seed + spec.id + (salt ? '~' + salt : '')), T = TPL[spec.tpl] || TPL.oneroom, sh = T.shop ? SHOPS[spec.use] || SHOPS.grocer : null, st = STY[spec.style] || STY[sh && sh.style] || STY.plain, pk = L => L[Math.floor(R() * L.length)], rr = (a, b) => a + R() * (b - a), lk = LOOK[spec.look] || {}, kp = spec.keep || {};
   let W = +(spec.doors ? 3.4 + spec.doors.length * 1.5 : rr(...T.W)).toFixed(2), H = +rr(...T.H).toFixed(2); if (bone) { const q = bone.size(spec, rr); W = +Math.min(9.6, q[0]).toFixed(2); H = +q[1].toFixed(2); } const wd = W0[kp.wood || (lk.wood && R() < .6 ? lk.wood : pk(st.wood))], cl = kp.cloth || pk(st.cloth), cu = kp.curtain !== undefined ? kp.curtain : pk(st.curtain), ck = T.attic ? 'boards' : pk(st.ck), cc = pk(st.ceil), dado = lk.dado !== undefined ? lk.dado : pk(st.dado), wl = kp.wall || sh && sh.wall || lk.wall || pk(st.wall), fl = kp.floor || sh && sh.floor || pk(st.floor);
   const sty = { wall: Object.assign({ age: st.age * rr(.7, 1.1), damp: st.damp }, wl), dado: wl.kind === 'matchboard' || wl.kind === 'brick' || wl.kind === 'stone' || wl.kind === 'tiles' ? null : dado && Object.assign({ age: st.age }, dado), floor: Object.assign({ age: .4 + st.age * .5 }, fl), ceil: lk.ceil || (ck === 'boards' ? { kind: 'boards', c: C.mix(wd[0], cc, .35), c2: C.mix(wd[1], cc, .25) } : { kind: ck, c: cc, age: st.age * .8 }), trim: lk.trim || pk(st.trim), trimD: R() < .6 ? wd[1] : C.shade(wd[1], 1.3), wood: wd, cloth: cl[0], cloth2: cl[1], china: st.china[0], china2: st.china[1], stone: st.stone, tile: pk(['#3f6a62', '#6a7a4a', '#7a3a2e', '#34566a', '#a89a7a']), curtain: cu ? { c: cu, long: st.long && T.tall ? 1 : 0, pelmet: st.long && R() < .6 ? 1 : 0 } : null, rail: st.age < .8 && !T.high && R() < .6 ? 1 : 0, rose: ck === 'plaster' && !T.high ? 1 : 0 };
@@ -70,7 +80,7 @@ const planOnce = (spec, bone, salt) => {
   const stand = (n, X, Z, yaw, pose, h) => { if (P.stands[n]) return; const p = C.toPx(P, X, Z); P.stands[n] = { x: p.x, y: p.y, X, Z, yaw, pose, h: h || 0 }; };
   const hangs = [], used = [], hb = (x) => H - C.backY(P, x), wallAt = (x, w) => !!P.rise && ((P.rise.walls || []).some(q => q.z0 < BK + .3 && Math.abs(q.x - x) < w / 2 + .1) || (P.rise.decks || []).concat(P.rise.steps || []).some(q => q.z0 < BK + .3 && [q.x0, q.x1].some(e => Math.abs(e - x) < w / 2 - .02 && Math.abs(e) < W / 2 - .1)));
   const clear = (x, w, y, hh) => !P.wins.some(q => Math.abs(q.x - x) < (q.w + w) / 2 + .22 && y + hh > q.y - .1) && !P.ways.some(q => q.wall === 'b' && Math.abs(q.x - x) < .5 + w / 2) && !used.some(u => Math.abs(u[0] - x) < (u[1] + w) / 2 + .06) && Math.abs(x) + w / 2 < W / 2 - .05 && !wallAt(x, w) && !(P.attic && y + hh > lerp(H, P.attic.knee, clamp((Math.abs(x) + w / 2 - P.attic.flat) / (W / 2 - P.attic.flat), 0, 1)) - C.backY(P, x) - .05);
-  let kit = null; if (bone) { kit = C.bonesKit({ P, spec, T, sh, st, lk, R, rr, pk, sz, I, box, SL, slot, top, stand, free, put, hangs, used, clear }); bone.plan(kit); } else if (T.lay) T.lay({ P, W, H, I, spec, box, hangs, free, put, top, slot, stand, rr, pk, sz }); else if (T.stair) stairPlan(); else if (T.shop) shopPlan(); else homePlan();
+  yield; let kit = null; if (bone) { kit = C.bonesKit({ P, spec, T, sh, st, lk, R, rr, pk, sz, I, box, SL, slot, top, stand, free, put, hangs, used, clear }); yield; yield* bone.plan(kit); } else if (T.lay) T.lay({ P, W, H, I, spec, box, hangs, free, put, top, slot, stand, rr, pk, sz }); else if (T.stair) stairPlan(); else if (T.shop) shopPlan(); else homePlan();
 
   /* ---- a home ---- */
   function homePlan() {
@@ -206,6 +216,7 @@ const planOnce = (spec, bone, salt) => {
     if (i = I.find(q => /^ct-(bookcase|cabinet)$/.test(q.t) && (q.side ? !shut(q.side * (W / 2 - .95), q.z) : foot(q.x, BK + .92, .5) != null))) add('books', 'read', i.side ? { X: i.side * (W / 2 - .95), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: foot(i.x, BK + .92, .5), Z: BK + .92, yaw: Math.PI });
     if (i = I.find(q => q.t === 'ct-washstand')) if (i.side || (fx = foot(i.x, BK + .86, .25) ?? foot(i.x, BK + .72, .5)) != null) add('basin', 'wash', i.side ? { X: i.side * (W / 2 - .82), Z: i.z, yaw: i.side * Math.PI / 2 } : { X: fx, Z: BK + .86, yaw: Math.PI });
   }
+  yield;
   /* ---- what hangs ---- */
   const wallThings = spec.pictures === 0 ? [] : ['ct-picture', 'ct-picture', 'ct-mirror', 'ct-wall-shelf', 'ct-clock-wall', 'ct-map', 'ct-picture', 'ct-sconce', 'sampler', 'certificate'];
   const W1 = (spec.belongings || []).filter(b => TH[b.model] && TH[b.model].wall != null); for (const h of hangs) { if (h.t && h.x == null) { const q = hangs.find(a => !a.t && !a.used && a.w >= Math.min(.5, sz(h.t)[0] * .7)); if (q) { q.used = 1; h.x = q.x; h.y = null; } else h.x = -W / 2 + 1.6; } }
@@ -213,6 +224,7 @@ const planOnce = (spec, bone, salt) => {
   // bare walls get something more
   if (!T.stair) { let n = 0; const seen = new Set(I.map(i => i.t)); for (let k = 0; k < 40 && n < (T.shop ? 4 : 2); k++) { const x = rr(-W / 2 + .4, W / 2 - .4), o = pk(wallThings.length ? wallThings.concat(T.shop ? ['poster', 'calendar', 'ct-clock-wall'] : ['calendar', 'poster']) : ['ct-sconce']), [w, , hh] = sz(o), y = Math.min(rr(1.1, 1.3), hb(x) - hh - .16); if (o !== 'ct-picture' && seen.has(o) || !clear(x, w + .1, y, hh) || I.some(q => TH[q.t] && !TH[q.t].wall && !TH[q.t].hang && !q.side && (q.z == null || q.z < BK + .6) && (q.y || 0) + sz(q.t)[2] > y - .08 && Math.abs(q.x - x) < (sz(q.t)[0] + w) / 2 + .06)) continue; seen.add(o); I.push({ t: o, x, y, v: Math.floor(R() * 9), o: {} }); used.push([x, w]); n++; } if (!I.some(i => i.side === 1) && !(spec.ways || []).length) { I.push({ t: pk(['ct-picture', 'ct-map', 'ct-mirror']), side: 1, z: -.95, v: Math.floor(R() * 9), o: {} }); } }
   if (sty.wall.kind === 'paper' && R() < .5) P.ghosts.push([rr(-W / 2 + .6, W / 2 - .6), 1.45, rr(.12, .2), rr(.14, .22)]);
+  yield;
   /* ---- their own things: each where it was asked for, or the next best place ---- */
   const FALL = { table: ['table', 'desk', 'chest', 'mantel', 'dresser'], desk: ['desk', 'table', 'bench', 'chest'], bench: ['bench', 'table', 'desk', 'counter'], counter: ['counter', 'table', 'chest'], mantel: ['mantel', 'shelf', 'chest', 'sill'], shelf: ['shelf', 'mantel', 'chest', 'dresser', 'sill'], sill: ['sill', 'mantel', 'chest'], dresser: ['dresser', 'chest', 'mantel', 'table'], chest: ['chest', 'dresser', 'mantel', 'table'], bedside: ['bedside', 'chest', 'mantel', 'table'], bed: ['bed', 'chest'], piano: ['piano', 'mantel', 'chest'], wash: ['wash', 'chest', 'mantel'] }, ANY = ['table', 'chest', 'mantel', 'desk', 'dresser', 'sill', 'shelf', 'bedside', 'bench', 'counter', 'wash', 'piano'];
   const take = (q) => { for (const L of Object.values(SL)) for (const s of L) if (Math.abs(s.x - q.x) < .17 && Math.abs(s.z - q.z) < .14 && Math.abs(s.y - q.y) < .06) s.b = 1; q.b = 1; };
@@ -222,11 +234,15 @@ const planOnce = (spec, bone, salt) => {
     if (!p) for (const n of [...(FALL[b.at] || []), ...ANY]) { const L = SL[n], q = L && L.find(s => !s.b && (n !== 'sill' || hh < .5) && d <= s.d + .02 && (s.y + hh < H - C.floorY(P, s.x, s.z) - .05)); if (q) { take(q); p = { x: q.x, y: q.y, z: q.z, ry: (q.ry || 0) + (n === 'table' ? rr(-.35, .35) : 0) }; break; } } if (!p && kit) p = kit.nook(w, d, hh); if (!p) { const x = -W / 2 + 1.1 + i * .3; p = { x, y: 0, z: -.2, ry: 0 }; }
     I.push({ t: b.model, x: p.x, y: p.y, z: p.z, ry: p.ry || 0, key: 'b' + i, v: b.v || 0, o: b.o || {} }); const q = C.toPx(P, clamp(p.x, -W / 2 + .3, W / 2 - .3), Math.max(p.z + .55, BK + .5)); P.spots.push({ key: 'b' + i, x: clamp(q.x, 40, 930), y: clamp(q.y, 414, 560) });
   });
+  yield;
   // a little life on what is left of the tables
   if (!spec.bare) { const bits = ['cup', 'candle', 'books', 'letter', 'vase', 'fruit', 'teapot', 'bottle', 'book', 'photo', 'clock', 'jars', 'inkwell', 'spectacles', 'newspaper']; let n = 0; const tav = spec.tpl === 'tavern' || T.shop && sh.bar, INN = ['cup', 'bottle', 'candle', 'cup', 'two-cups', 'place-set', 'newspaper', 'coins', 'ashtray']; for (const k of ['table', 'mantel', 'chest', 'desk', 'sill', 'dresser', 'bedside', 'bench']) for (const s of SL[k] || []) if (!s.b && n < 16 && R() < (k === 'table' ? .8 : .6)) { if (tav && k === 'table') { const t = pk(INN); if (s.y + sz(t)[2] < H - C.floorY(P, s.x, s.z) - .1) { take(s); I.push({ t, x: s.x, y: s.y, z: s.z, ry: (s.ry || 0) + rr(-.5, .5), v: Math.floor(R() * 6), o: {} }); n++; } continue; } const t = k === 'sill' ? pk(['geranium', 'jars', 'vase', 'bottle', 'shell']) : k === 'mantel' ? pk(['candle', 'clock', 'photo', 'vase', 'ct-candelabra', 'jars', 'shell']) : pk(bits); if (s.y + sz(t)[2] > H - C.floorY(P, s.x, s.z) - .1 || sz(t)[1] > s.d + .02 || I.some(q => q.t === t && !/geranium|jars|book|cup/.test(t))) continue; take(s); I.push({ t, x: s.x, y: s.y, z: s.z, ry: (s.ry || 0) + rr(-.3, .3), v: Math.floor(R() * 6), o: {} }); n++; } }
+  yield;
   if (!bone) { if (!spec.own || !(spec.set || []).length) apart(); }
   if (!bone && spec.each && !spec.own && C.placeGadgets) { const q = rng('gadget' + spec.id), jit = [q(), q(), q()]; C.placeGadgets(P, spec.each.gadgets || [], { free, block: (x, z, w, d) => box.push([x, z, w, d]), clear, hang: (x, w) => used.push([x, w]), stand, rand: (i) => jit[i % 3] }); }
+  yield;
   if (!bone) foreground(); if (spec.own) C.refit(P, box, spec.set || [], stand); uses(); if (!spec.own && !bone && !T.stair) for (let k = 0; k < 4 && wayTo(); k++) uses(); if (P.lift == null) P.lift = spec.tpl === 'salon' || spec.tpl === 'study' ? .2 : /stone|brick|board|plank|panel|wood/.test(sty.wall.kind) ? .24 : .06;   // (dark papers, bare stone and boards drink the light: a little more of it finds its way in)
+  yield;
   // what you cannot walk through
   for (const b of box) if (!b[4]) { const p = C.toPx(P, b[0], b[1]); P.blocks.push([Math.round(p.x), Math.round(p.y), Math.round(b[2] / 2 * 95 + 16), Math.round(b[3] / 2 * 69 + 9)].concat(bone || T.stair ? [] : 1)); }
   /* a trailing plant is for a shelf: on the floor its leaves would go through the boards */ for (const i of I) if (i.t === 'ct-plant' && !i.y && (i.v || 0) % 3 === 2) i.v--;
@@ -235,6 +251,7 @@ const planOnce = (spec, bone, salt) => {
   { const cand = []; for (let i = 0; i < 40; i++) cand.push([rr(-W / 2 + 1.3, W / 2 - .7), rr(-.7, .1)]); for (const [x, z] of cand) if (free(x, z, .5, .4, .02)) { stand('idle', x, z, rr(-.6, .6), 'idle'); break; } stand('idle', 0, .1, 0, 'idle'); } stand('door', -W / 2 + .55, C.DOORZ, Math.PI / 2, 'idle');
   let nw = 0; for (const w of spec.ways || []) if (!T.stair && !bone) { const z = -.95; for (let i = I.length - 1; i >= 0; i--) if (I[i].side === 1) I.splice(i, 1); P.ways.push({ wall: 'r', z: C.DOORZ - .35 - 1.02 * nw++, id: w.id, plate: w.plate }); void z; }
   if (kit) P.lost = kit.lost || 0; if (!spec.own) for (const i of I) if (i.t === 'ct-rug' && !i.ry) { const o = i.o || (i.o = {}), S = TH['ct-rug'].size, k = i.s || 1; if ((o.w || S[0]) * k > W - .2) o.w = (W - .2) / k; const e = W / 2 - .06 - (o.w || S[0]) * k / 2; i.x = clamp(i.x || 0, -e, e); if (i.z != null) i.z = Math.max(i.z, BK + .06 + (o.d || S[1]) * k / 2); }   // (a rug keeps off the walls)
+  yield;
   if (!spec.own && !bone && !T.stair) hung();   // (a room with levels looks after its own walls)
   return P;
 };
