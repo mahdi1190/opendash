@@ -42,8 +42,23 @@ IN.sync = function (w) {
 };
 function drop(u) { const it = IN.items.get(u); if (!it) return; IN.things.remove(it.g); it.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); IN.items.delete(u); }
 function lamps(w) { const lit = w.pieces.filter(p => p.l && IN.items.has(p.u)); IN.lamps.forEach((l, i) => { const p = lit[i]; l.userData.on = !!p; if (p) { const b = IN.items.get(p.u).box; l.position.set((b.min.x + b.max.x) / 2, b.max.y + .05, (b.min.z + b.max.z) / 2 + .1); } }); }
-IN.open = function (w) { if (IN.on) return; if (!IN.set) stage(); IN.set2 = IN.set.scene; IN.on = true; IN.key = ''; IN.cx = null; IN.opened = V.t || 0; swap(); U.uHole.value.set(0, 0, 0, 0); S.shadowed = false; IN.sync(w); };
-IN.close = function () { if (!IN.on) return; shutSpecial(); if (floorNet) floorNet.visible = false; for (const k in quads) quads[k].visible = false; if (IN.held) { IN.things.remove(IN.held.g); IN.held = null; } for (const a of IN.people.values()) { reelIn(a); a.a.remove(); } IN.people.clear(); for (const u of [...IN.items.keys()]) drop(u); if (IN.room) { IN.set2.remove(IN.room); IN.room = null; } IN.key = ''; IN.on = false; swap(); S.shadowed = false; };
+/** Its stage, for whoever makes a room ahead (66b-inside-ahead.js); and your own body in it, before you are. */
+IN.stage = () => { if (!IN.set) stage(); return IN.set; };
+IN.bodyOf = function* (key, av) { if (IN.on || IN.people.has(key)) return; if (typeof gardenVenueWear === 'function') av = gardenVenueWear(key, av); let a = null; swap(); try { a = new Actor(V.personSpec(av || {}), true); } finally { swap(); } IN.people.set(key, { a, sig: JSON.stringify(av || 0), yaw: 0, sp: 0 }); while (a.building && !a.building.next().done) yield; a.building = null; };
+/** Come in before it was whole: the rest at once. */
+IN.bodyDone = () => { for (const r of IN.people.values()) { const a = r.a; while (a.building && !a.building.next().done); a.building = null; } };
+IN.bodyOff = () => { if (IN.on) return; for (const r of IN.people.values()) r.a.remove(); IN.people.clear(); };
+/* Where the garden was looked at from, kept while you are in: the rooms move the point everything is built round (U.uFocus) and the lens, and the first picture outside
+   asks them before the camera has been set. Seen from the corner of the map all that stands about your door was let go and made anew. */
+const OUT = { f: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 32, near: .5, on: false };
+function leaveOut() { const c = S.camera; OUT.f.copy(U.uFocus.value); OUT.p.copy(c.position); OUT.q.copy(c.quaternion); OUT.fov = c.fov; OUT.near = c.near; OUT.on = true; }
+function backOut() {
+  if (!OUT.on) return; OUT.on = false; const c = S.camera, C = S.cam, f = U.uFocus.value; f.copy(OUT.f); c.position.copy(OUT.p); c.quaternion.copy(OUT.q); if (c.view) c.clearViewOffset(); c.fov = OUT.fov; c.near = OUT.near; c.updateProjectionMatrix();
+  if (typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && Number.isFinite(_gw.py)) { const x = _gw.px, z = _gw.py * ZS; if (Math.hypot(x - f.x, z - f.z) > 12) { const y = V.top ? V.top(x, _gw.py) : f.y; c.position.x += x - f.x; c.position.y += y - f.y; c.position.z += z - f.z; f.set(x, y, z); C.x = x; C.y = y; C.z = z; C.init = false; } }   /* (out by another way: there, at once) */
+  c.updateMatrixWorld();
+}
+IN.open = function (w) { if (IN.on) return; leaveOut(); if (V.roomDrop) V.roomDrop(); if (!IN.set) stage(); IN.first = true; IN.set2 = IN.set.scene; IN.on = true; IN.key = ''; IN.cx = null; IN.opened = V.t || 0; swap(); U.uHole.value.set(0, 0, 0, 0); S.shadowed = false; IN.sync(w); };
+IN.close = function () { if (!IN.on) return; shutSpecial(); if (floorNet) floorNet.visible = false; for (const k in quads) quads[k].visible = false; if (IN.held) { IN.things.remove(IN.held.g); IN.held = null; } for (const a of IN.people.values()) { reelIn(a); a.a.remove(); } IN.people.clear(); for (const u of [...IN.items.keys()]) drop(u); if (IN.room) { IN.set2.remove(IN.room); IN.room = null; } IN.key = ''; IN.on = false; swap(); backOut(); S.shadowed = false; };
 function person(key, M, av, dt, t, sp) {
   if (sp && typeof gardenVenueWear === 'function') av = gardenVenueWear(key, av);   // (on the tailor's box you wear what you picked)
   let r = IN.people.get(key); const sig = JSON.stringify(av || 0); if (r && r.sig !== sig) { reelIn(r); r.a.remove(); r = null; } if (!r) { r = { a: new Actor(V.personSpec(av || {})), sig, yaw: 0, sp: 0 }; IN.people.set(key, r); } let x = FX(M.x), z = FZ(M.y); const pl = sp && sp.place ? sp.place(key, M, r, dt) : null; if (sp) { const q = pl || sp.at(M.x, M.y, 0); x = q.x; z = q.z; } if (r.x == null) { r.x = x; r.z = z; } const dx = x - r.x, dz = z - r.z, d = Math.hypot(dx, dz); r.sp = lerp(r.sp, d / Math.max(dt, .001), 1 - Math.exp(-dt * 14)); if (pl && pl.yaw != null) r.yaw = pl.yaw; else if (d > .003) r.yaw = Math.atan2(dx, dz); if (M.line && sp && d < .01) { const f = sp.at(M.line.x, M.line.y, 0); r.yaw = Math.atan2(f.x - x, f.z - z); } r.x = x; r.z = z; r.a.set(Object.assign({ x, y: z / ZS, yaw: r.yaw, speed: r.sp, pose: M.pose && M.pose !== 'idle' ? V.poseName(M.pose) : M.em && !M.em.arms ? V.poseName(M.em.id) : (key === 'me' ? gardenCrouched() : M.low) ? 'low' : 'idle', lift: 0, ground: 0 }, pl && pl.set)); if (M.em && M.em.arms && r.emAt !== M.em.at) { r.emAt = M.em.at; r.a.gesture(V.poseName(M.em.id)); } r.a.frame(dt, t); return r;
@@ -71,8 +86,8 @@ IN.frame = function (dt, t, live) {
 /* ---------- the other rooms: the hidden ones and the museum (67-rooms.js, 68-museum.js: one V.SPECIAL row each) ---------- */
 /** want: { id, R, S }: opens that room (false when it has no 3D of its own). */
 IN.openSpecial = function (w) {
-  let sp = null; try { sp = V.special ? V.special(w.id, w.R) : V.SPECIAL && V.SPECIAL[w.id]; } catch (e) { sp = null; } if (!sp) return false; if (!IN.set) stage(); let room; try { room = sp.shell(); } catch (e) { console.error('[vale3d] room ' + w.id, e); return false; }
-  IN.set2 = IN.set.scene; IN.on = true; IN.cx = null; IN.opened = V.t || 0; swap(); U.uHole.value.set(0, 0, 0, 0); S.shadowed = false; IN.set2.add(room); IN.sp = { id: w.id, sp, room, st: null, sig: '', next: 0, cast: null }; for (const l of IN.lamps) l.visible = false; return true;
+  const A = V.roomTake ? V.roomTake(w.id) : null; let sp = A && A.sp; if (!sp) try { sp = V.special ? V.special(w.id, w.R) : V.SPECIAL && V.SPECIAL[w.id]; } catch (e) { sp = null; } if (!sp) return false; if (!IN.set) stage(); let room; try { room = A && A.room || sp.shell(); } catch (e) { console.error('[vale3d] room ' + w.id, e); return false; }
+  leaveOut(); IN.first = true; IN.set2 = IN.set.scene; IN.on = true; IN.cx = null; IN.opened = V.t || 0; swap(); U.uHole.value.set(0, 0, 0, 0); S.shadowed = false; IN.set2.add(room); IN.sp = { id: w.id, sp, room, st: null, sig: '', next: 0, cast: null }; for (const l of IN.lamps) l.visible = false; IN.bodyDone(); return true;
 };
 function shutSpecial() { const q = IN.sp; if (!q) return; IN.sp = null; IN.set2.remove(q.room); try { q.sp.dispose(q.room); } catch (e) { console.warn('[vale3d] leaving ' + q.id, e); } for (const r of IN.people.values()) reelIn(r); for (const l of IN.lamps) l.visible = true; }
 /** Takes somebody's float and line out of the room. */
