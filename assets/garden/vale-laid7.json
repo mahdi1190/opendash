@@ -432,8 +432,8 @@
    "id": "pl7-25",
    "kind": "roundabout",
    "art": "roundabout",
-   "x": 247.71,
-   "y": 178.1,
+   "x": 266.09,
+   "y": 152.09,
    "foot": [
     -1,
     1,
@@ -564,8 +564,8 @@
    "id": "pl7-34",
    "kind": "typewriter",
    "art": "typewriter",
-   "x": 234.6,
-   "y": 92.39,
+   "x": 233.25,
+   "y": 94.67,
    "turn": 25,
    "foot": [
     -0.35,
