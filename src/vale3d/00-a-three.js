@@ -20,3 +20,19 @@ if (!THREE.Object3D.prototype._still) {
   O._bareJoint = bare;
   O.remove = function (...a) { const r = remove.apply(this, a); if (this.isJoint === true) jointed(this); return r; };
 }
+/* ---------- how big a shape is, read from its bare numbers ---------- */
+/* three.js reads every corner through three calls; a landmark's hundred thousand corners took 12 ms of the picture it was first seen in. The same box and ball, without the calls. */
+if (!THREE.BufferGeometry.prototype._bare) {
+  const G = THREE.BufferGeometry.prototype, box = G.computeBoundingBox, ball = G.computeBoundingSphere; G._bare = true;
+  const plain = (g) => { const p = g.attributes.position, m = g.morphAttributes.position; return p && p.isBufferAttribute && !p.isInterleavedBufferAttribute && p.itemSize === 3 && p.array instanceof Float32Array && p.count > 0 && !(m && m.length) ? p : null; };
+  G.computeBoundingBox = function () {
+    const p = plain(this); if (!p) return box.call(this); const a = p.array; let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = 0, e = p.count * 3; i < e; i += 3) { const x = a[i], y = a[i + 1], z = a[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    if (!(x1 - x0 + y1 - y0 + z1 - z0 < Infinity)) return box.call(this); if (this.boundingBox === null) this.boundingBox = new THREE.Box3(); this.boundingBox.min.set(x0, y0, z0); this.boundingBox.max.set(x1, y1, z1);
+  };
+  G.computeBoundingSphere = function () {
+    const p = plain(this); if (!p) return ball.call(this); const a = p.array, had = this.boundingBox; this.boundingBox = null; this.computeBoundingBox(); const b = this.boundingBox; this.boundingBox = had; if (!b) return ball.call(this);
+    const cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2; let r = 0; for (let i = 0, e = p.count * 3; i < e; i += 3) { const x = a[i] - cx, y = a[i + 1] - cy, z = a[i + 2] - cz, d = x * x + y * y + z * z; if (d > r) r = d; }
+    if (this.boundingSphere === null) this.boundingSphere = new THREE.Sphere(); this.boundingSphere.center.set(cx, cy, cz); this.boundingSphere.radius = Math.sqrt(r);
+  };
+}

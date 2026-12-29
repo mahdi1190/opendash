@@ -270,7 +270,7 @@ const finish1 = (g) => { let q; while (!(q = g.next()).done); return q.value; };
 
 /* ---------- what the card does with it ---------- */
 const TREE_U = { tClus: { value: null }, tSegs: { value: null }, tKind: KIND_T.tex, tSprig: SP.tex, tBark: BARK.tex, uEye: { value: new THREE.Vector3(0, 8, 14) }, uFace: U.uFace, uLod: { value: 15 }, uLodLo: { value: .1 }, uPix: { value: .0009 }, uZoom: { value: 1 }, uFar: { value: 1 }, uShK: { value: .3 }, uCalm: { value: 1 }, uKind: { value: 0 } };
-Object.assign(U, { uEye: TREE_U.uEye });
+Object.assign(U, { uEye: TREE_U.uEye }); V.treeU = TREE_U;   // (89-ready.js sends its big pictures ahead)
 const GLSL_TREE = `
 uniform vec2 uFace; /* (the page sends what is within reach along the way the lens looks, V.inReach: there a plant has no size yet, so none comes in all at once) */ float rimAhead(vec2 d, float r){ float a = dot(d, uFace); return a > 0. ? 1. - smoothstep(r * .74 - 1., r - 1.5, sqrt(a * a + max(dot(d, d) - a * a, 0.) * .6)) : 1.; }
 uniform highp usampler2D tClus, tSegs; uniform highp sampler2D tKind; uniform vec3 uEye, uFocus; uniform float uFar, uLod, uLodLo, uPix, uZoom, uShK, uCalm, uLeaf, uAutumn, uBlossom, uKind;

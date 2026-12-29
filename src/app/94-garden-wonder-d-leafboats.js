@@ -12,7 +12,7 @@ function _gleafVisit() { return typeof gardenVisitOn === 'function' && gardenVis
 function _gleafSlot() { return _gleafVisit() ? typeof _glv !== 'undefined' ? _glv.w : null : 0; }
 function _gleafIndoor() { return _gleaf.room || !!(typeof _grm !== 'undefined' && _grm.on || typeof _ee !== 'undefined' && _ee.on); }
 function _gleafEnv() { const native = window.GardenNative; return native && native.active() && native.lighting() ? native.lighting().environment() : null; }
-function _gleafHeld() { const env = _gleafEnv(), root = typeof _gw !== 'undefined' && _gw.svg; return !!(document.hidden || _gleafIndoor() || env && env.paused || root && (root.hasAttribute('data-garden-frozen') || root.classList.contains('gd-hush'))); }
+function _gleafHeld() { if (gardenGoesOn()) return false; const env = _gleafEnv(), root = typeof _gw !== 'undefined' && _gw.svg; return !!(document.hidden || _gleafIndoor() || env && env.paused || root && (root.hasAttribute('data-garden-frozen') || root.classList.contains('gd-hush'))); }
 function _gleafRound() { if (!_gleaf.id) _gleaf.id = _gllNewId(); return _gleaf.id; }
 function _gleafWet(x, y) { return gardenWaterContainsPoint(x, y) && gardenWaterFootProbe(x, y, LEAFBOAT_RULES.footX, LEAFBOAT_RULES.footY, true, _gleaf.probe).free; }
 function _gleafSegmentWet(a, b) {
@@ -258,13 +258,14 @@ function gardenLeafBoatOpen() {
 }
 function _gleafPrune() {
   if (_gleafVisit()) return;
+  if (_gleafIndoor() && _gleaf.boats.delete(0)) _gleaf.dirty = true;   // (in at a door: your boat comes home, as a friend's does)
   for (const [w, b] of _gleaf.boats) {
     const actor = w === 0 ? null : _gll.actors.get(w), p = w === 0 ? { x: _gw.px, y: _gw.py } : actor;
     if (!p || w !== 0 && (actor.f !== b.owner || actor.rm || actor.away || !glAtLeast(_glhPerm(actor.f).lv, 'play')) || _gleaf.spot && Math.hypot(p.x - _gleaf.spot.x, p.y - _gleaf.spot.y) > 8) { _gleaf.boats.delete(w); _gleaf.dirty = true; }
   }
 }
 function _gleafFrame(dt) {
-  const now = performance.now(), held = _gleafHeld(), elapsed = Math.max(0, Math.min(.06, dt || 0)); _gleaf.frameAt = now;
+  const now = performance.now(), held = _gleafHeld(), elapsed = Math.max(0, Math.min(_gw.unseen ? .12 : .06, dt || 0)); _gleaf.frameAt = now;
   if (held !== _gleaf.heldLast) { _gleaf.heldLast = held; if (!_gleafVisit() && _gleaf.boats.size) _gleaf.dirty = true; }
   if (!_gleafVisit() && !held) { _gleaf.seconds += elapsed; _gleafSimulate(elapsed, _gleafEnv()); }
   if (_gleafVisit() && !held && _gleaf.remote && _gleaf.remote.running && now - _gleaf.remote.at < 8000) {
@@ -284,7 +285,7 @@ function gardenLeafBoatWaterActors() {
   return out;
 }
 wdMod({
-  id: 'leaf-boats', fun: false, visit: true,
+  id: 'leaf-boats', fun: false, visit: true, home: true,
   begin() { _gleaf.spot = null; _gleaf.course = null; _gleaf.probeAt = 0; _gleaf.courseKey = ''; _gleaf.frameAt = 0; _gleaf.room = false; _gleaf.heldLast = null; _gleafWorld(); },
   painted() { _gleafWorld(); }, frame: _gleafFrame,
   tick() { _gleafPrune(); _gleafWorld(); if (_gleaf.pending && performance.now() - _gleaf.pending.at > 7000) { _gleaf.pending = null; wdWhisper('The yard has not answered yet. Try again when the host is ready.', 4500); } _gleafPanelRefresh(true); },

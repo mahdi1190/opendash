@@ -780,7 +780,7 @@ function gardenFolkAtHome(who) {
 function gardenFolkFeet() { return (_vfr.on ? (_vfr.list || []) : [..._vfg.V.values()]).filter(V => V.S && !V.inside).map(V => ({ x: V.x, y: V.y, name: V.row.name })); }
 function gardenFolkStats() { return Object.assign({ villagers: (_vfr.rows || []).length, planned: _vfr.plans.size, drawn: (_vfr.list || []).filter(V => V.S).length, path: typeof gardenFolkPathStats === 'function' ? gardenFolkPathStats() : null }, _vfr.stats); }
 wdMod({
-  id: 'vale-folk', pref: 'folk',
+  id: 'vale-folk', pref: 'folk', home: true,
   prepare(ms) { return !gardenFolkLive() || gardenHere().visit || _vfpBuildSlice(ms); },
   begin(m) { _vfr.on = gardenFolkLive() && !m.visit; _vfr.m = m; if (_vfr.on) _vfrBegin(m); },
   frame(dt) { if (_vfr.on) { try { _vfrFrame(dt); } catch (e) { console.error('[folk]', e); } } },
@@ -791,7 +791,7 @@ wdMod({
     if (!_vfr.on) return;
     _vfr.m = m;
     if (_vfrKey(m) !== _vfr.key && !(typeof wdWalkingLately === 'function' && wdWalkingLately())) { for (const V of _vfr.V.values()) { V.entry = null; V.path = null; V.pathFor = ''; } _vfrBegin(m); }
-    _vfrTellerTick(m);
+    if (!_gw.unseen) _vfrTellerTick(m);   // (nobody comes over with a story to one who is indoors)
     const ms = performance.now() - t0; _vfr.stats.tick += ms; if (ms > _vfr.stats.tickMax) _vfr.stats.tickMax = ms;
   },
   end() { _vfr.on = false; for (const S of _vfr.marks || []) { try { S.remove(); } catch (e) { /* gone */ } } _vfr.marks = []; for (const V of _vfr.V.values()) _vfrHide(V); _vfr.V.clear(); _vfr.plans.clear(); _vfr.list = []; },
