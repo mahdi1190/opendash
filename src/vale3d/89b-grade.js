@@ -23,17 +23,17 @@ G.rows = [
   // the high day: clean warm light, shade of blue and violet, both with all their colour
   [10,   '#fff0d2', 2.45, '#a4b6f8', 2.60, '#dcc0b2', 1.60, [.002, .002, .006], [1.02, 1.00, .97], .08, 1.02, .05, 0],
   [13,   '#fff2d6', 2.45, '#a4b8f8', 2.60, '#dcc2b2', 1.60, [.002, .002, .006], [1.02, 1.00, .97], .08, 1.02, .05, 0],
-  [16,   '#ffe6b2', 2.55, '#a6b2f8', 2.62, '#deb8a6', 1.60, [.002, .002, .008], [1.03, 1.00, .95], .08, 1.02, .05, 0],
+  [16,   '#ffe6b2', 2.60, '#a6b8f8', 2.65, '#e2bea4', 1.60, [.002, .002, .008], [1.03, 1.00, .95], .08, 1.02, .05, 0],
   // the gold hour, then the ember: gold against violet
-  [18,   '#ffc074', 2.70, '#a8b0fa', 3.00, '#deb4a4', 1.64, [.003, .002, .010], [1.04, 1.00, .95], .08, 1.02, .05, .1],
-  [19.2, '#ffa470', 2.20, '#aab0f0', 2.75, '#c09cac', 1.66, [.002, .002, .012], [1.04, 1.00, .97], .08, 1.02, .05, .2],
+  [18,   '#ffc87c', 3.00, '#a6bcf6', 2.85, '#ecc09a', 1.66, [.003, .002, .010], [1.04, 1.00, .95], .08, 1.02, .05, .1],
+  [19.2, '#ffac74', 2.55, '#a4b4f0', 2.70, '#d0a8a4', 1.68, [.002, .002, .012], [1.04, 1.00, .97], .08, 1.02, .05, .2],
   [20.2, '#c9b4e8', 1.40, '#8094ea', 2.10, '#7476b8', 1.62, [.001, .002, .012], [1.01, 1.00, 1.01], .07, 1.08, .10, .1],
   [21.2, '#a9c2ff', 1.25, '#6a8cec', 1.80, '#4c5cac', 1.55, [.000, .003, .012], [1.00, 1.00, 1.02], .06, 1.08, .10, 0],
   [24,   '#a9c2ff', 1.25, '#6a8cec', 1.80, '#4c5cac', 1.55, [.000, .003, .012], [1.00, 1.00, 1.02], .06, 1.08, .10, 0]];
 /* each season's own end of the day: the colour the sky takes round the low sun, and over your head; and what it does to the bright parts all day */
 G.seasons = { spring: { mid: '#7fa6c4', anti: '#a5a9c2', hor: '#f0bfa0', hi: [1.00, 1.00, 1.00] }, summer: { mid: '#5f93b4', anti: '#8fa8b4', hor: '#f3b878', hi: [1.01, 1.00, .98] }, autumn: { mid: '#6d8ea6', anti: '#9a9c92', hor: '#e9985c', hi: [1.02, 1.00, .96] }, winter: { mid: '#7ba0c4', anti: '#a4a8b8', hor: '#efb8a2', hi: [.99, 1.00, 1.02] } };
 /* under a roof and under the ground */
-G.room = { lo: [.006, .003, .006], hi: [1.02, 1.00, .96], con: .10, sat: 1.10, vib: .12, exp: 1.04, ao: '#6b5a50' };
+G.room = { lo: [.006, .003, .006], hi: [1.02, 1.00, .96], con: .10, sat: 1.10, vib: .12, exp: 1.12, ao: '#6b5a50' };
 G.under = { lo: [.004, .005, .016], hi: [1.03, 1.00, .95], con: .12, sat: 1.10, vib: .14, exp: 1.08, ao: '#30303c' };
 const at = (h) => { let i = 0; const R = G.rows; while (i < R.length - 2 && R[i + 1][0] <= h) i++; const a = R[i], b = R[i + 1], t = sstep(0, 1, (h - a[0]) / (b[0] - a[0])), o = G.now; for (let k = 1; k < N.length; k++) { const n = N[k], x = a[k], y = b[k]; if (typeof x === 'number') o[n] = lerp(x, y, t); else if (typeof x === 'string') (o[n] || (o[n] = C('#000'))).set(x).lerp(c1.set(y), t); else { const q = o[n] || (o[n] = [0, 0, 0]); for (let j = 0; j < 3; j++) q[j] = lerp(x[j], y[j], t); } } return o; };
 /* what the last pass is given (80-air.js reads it before every picture) */
@@ -47,7 +47,7 @@ V.finishLight = function (q, room) {
   { const t = V.t || 0, d = Math.min(.2, Math.max(0, t - last)); last = t; const to = under || room ? 0 : clamp(V.fog || 0, 0, 1); fog = fog == null ? to : fog + (to - fog) * (1 - Math.exp(-d * (V.fogDev != null ? 3 : .12))); }
   if (U.uFoot.value.w > .5) U.uFoot.value.w = lerp(lerp(1, 1.5, k), 1, clamp(GFX.aoK, 0, 1));   // (Low and Medium have no soft corners: there the shade at the foot of things is laid on the ground a little deeper)
   const rough = V.wx ? V.wx.storm * .5 : 0; if (k <= 0) { SK.near = fog * 8; SK.haze = fog * 6 + rough; return; }
-  if (under || room) { const R = under ? G.under : G.room; put(k, R.con, R.sat, R.vib, R.lo, R.hi); F.ao.lerp(c1.set(R.ao), k); S.r.toneMappingExposure *= lerp(1, R.exp, k); F.th0 = lerp(F.th0, 1.0, k); F.th1 = lerp(F.th1, 2.1, k); if (room) SK.haze = SK.near = 0; return; }
+  if (under || room) { const R = under ? G.under : G.room; put(k, R.con, R.sat, R.vib, R.lo, R.hi); F.ao.lerp(c1.set(R.ao), k); S.r.toneMappingExposure *= lerp(1, R.exp, k); F.th0 = lerp(F.th0, 1.0, k); F.th1 = lerp(F.th1, 2.1, k); if (room) { SK.haze = SK.near = 0; S.hemi.intensity *= lerp(1, 1.22, k); } return; }
   const o = at(q.h), low = Math.max(sstep(16.6, 18.6, q.h) * (1 - sstep(19.8, 21.2, q.h)), sstep(4.6, 5.6, q.h) * (1 - sstep(6.8, 8.4, q.h))), Z = G.seasons[S.season] || G.seasons.summer, clear = 1 - W;
   // the sun and the shade: said here outright. Under rain a soft pale light with hardly a sun in it; over snow a little less of both, for white throws it back; the moon as full as it is
   const mo = n > .02 ? lerp(1, .78 + .34 * (SK.moon ? SK.moon.up * SK.moon.k : 1), n) : 1;
