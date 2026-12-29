@@ -1,0 +1,72 @@
+# Checking the garden's world
+
+One command looks over the whole 3D garden for things that do not fit, without a
+browser. Run it before each release and after every change to the map, the street
+things, the houses or what stops feet:
+
+```sh
+node tools/world-check.mjs --new tools/world-check-known.json
+```
+
+It puts the whole world together from the game's own code (kept until something
+changes), runs every rule in at most four parts side by side, and prints only what
+is **not** in the list of known findings. `0 new` is what you want. The exit code
+is 1 when a new finding stops you or is plain to see on a street.
+
+Each finding has its rule, the kind and id of the thing, the place (map cells, as
+in the garden's own coordinates), its size, how bad it is (1 to 9) and, where there
+is one, the other thing it is about.
+
+| Rule | What it finds |
+|---|---|
+| `joins` | bridges, steps, walls and fences that do not reach what they lead to |
+| `standing` | things in the air, or sunk into the ground |
+| `lining` | lengths of one wall that miss each other, signs and lamps off their wall |
+| `true` | crooked, turned or leaning: windows, doors, shutters, flower boxes, signs, chimneys, dormers, roof sides, lamps, benches, two houses with one wall |
+| `openings` | windows and doors with something behind or before them; slits you see through |
+| `flat`, `through` | two faces in one place (flicker); things inside one another |
+| `bodies` | what the **folk** walk through, or go round for no reason |
+| `feet` | the same for **your own** body, over the whole map in squares of .1 |
+| `ground` | feet that sink in or stand on air |
+| `uses` | seats, doors and other things to do that nobody can reach |
+
+Useful switches: `--rule true,feet` (only these), `--kind gas-lamp`, `--at x,y,r`
+(round a place), `--all` (every finding, not four of each), `--json file`,
+`--fresh` (put the world together anew).
+
+## Is a finding right?
+
+- A fault: mend its **kind** or its **cause** in the code. No lists of places.
+- Meant (a swing gate gives way, a wheel turns): add its kind with the reason to
+  `MEANT` in `tools/world-check.mjs`. Never switch a rule off for it.
+- Known and left for later: `node tools/world-check.mjs --keep tools/world-check-known.json`
+  writes the list anew. Read what is new first.
+
+## Are the rules still any good?
+
+```sh
+node tools/world-check.mjs --plant
+```
+
+lays about a dozen of each kind of fault into the finished picture (never into the
+map or a file) and says how many are found. Fewer than eight in ten is marked
+`MISSED`, and the exit code is 1. Run it after a change to the rules.
+
+## After a change to the map or the street things
+
+What stops feet is measured, not written by hand. In this order:
+
+```sh
+node tools/make-feet-v7.mjs                # where your own feet may go
+node tools/measure-bodies-v7.mjs --write   # how big each thing is for the folk
+node tools/mend-walls-v7.mjs --write       # posts where the folk would walk through
+node tools/make-tread-v7.mjs               # how high feet stand on what is drawn
+node tools/world-check.mjs --new tools/world-check-known.json
+```
+
+`assets/garden/city-ways7.json` is made anew by the build.
+
+## What it does not see
+
+Trees, rocks and plants the game grows by itself, things that move, the insides of
+houses (`tools/inside-check.mjs`), light, water and colour.

@@ -115,7 +115,7 @@ const FLAG = /^(round|free|wall|span|face|any|way|shore|water|over)$/;
 ST.kind = (id, size, opt, fn) => {
   if (!fn) { fn = opt; opt = {}; } const t = size.trim().split(/\s+/), [w, d, h] = t.map(Number), f = new Set(t.slice(3)); for (const q of f) if (!FLAG.test(q)) throw Error(id + ': ' + q);
   const K = ST.K[id] = Object.assign({ id, w, d, h, n: 1, cat: 'street' }, opt, { fn, wall: f.has('wall'), span: f.has('span'), body: f.has('round') ? 'round' : f.has('free') || f.has('over') ? 'none' : 'box', on: ['any', 'way', 'shore', 'water'].find(q => f.has(q)) || 'land', face: f.has('face') || f.has('wall') ? 1 : 0, over: f.has('over') }); if (!K.foot) K.foot = K.wall ? [-w / 2, w / 2, 0, d] : [-w / 2, w / 2, -d / 2, d / 2];
-  V.MODELS[id] = (k, o) => { const s = make(K, o || {}, k instanceof SKit ? k.l : 0); into(k, s); }; if (K.parts) V.PARTS[id] = K.parts; if (K.use) (V.USE = V.USE || {})[id] = K.use; return K;
+  V.MODELS[id] = K.mine = (k, o) => { const s = make(K, o || {}, k instanceof SKit ? k.l : 0); into(k, s); }; if (K.parts) V.PARTS[id] = K.parts; if (K.use) (V.USE = V.USE || {})[id] = K.use; return K;
 };
 /** The kinds again after the older files have said theirs: what is made here wins. */
 ST.own = () => { for (const K of Object.values(ST.K)) { V.MODELS[K.id] = K.model || (K.model = V.MODELS[K.id]); if (K.parts) V.PARTS[K.id] = K.parts; else delete V.PARTS[K.id]; if (K.use) V.USE[K.id] = Object.assign(V.USE[K.id] || {}, K.use); } };
@@ -157,9 +157,11 @@ function beside(sh, l) {
 }
 ST.level = shapeAt; ST.proxyOf = (sh) => (shapeAt(sh, 2), sh.proxy);
 function shapeOf(K, o) { const key = keyOf(K, o); let sh = ST.shapes.get(key); if (!sh) { sh = { key, K, o: { v: o.v, w: o.w, id: o.id, seed: o.seed, name: o.name }, g: [], r: 0 }; ST.shapes.set(key, sh); } return sh; }
+/** What hangs between two houses, set down by itself on the map, is the model of the same name that brings its own posts. */
+ST.alone = (K) => !!K.over && V.MODELS[K.id] !== K.mine;
 /** Called by the map for a kind of ours (71-map.js mapBuild): a group with an unseen stand-in and its moving parts; the page draws the rest. */
 V.poolBuild = (kind, o, live) => {
-  const K = ST.K[kind]; if (!K || ST.off) return null; const sh = shapeOf(K, o), Z = V.slicing && V.slicing.first ? V.slicing : null; if (Z && !sh.g[2] && beside(sh, 2) === 1) throw V.WAIT; if (Z && !sh.g[2]) { const it = sh.mk || (sh.mk = shapeIn(sh, 2)); for (;;) { if (it.next().done) break; if (performance.now() > Z.until) throw V.PAUSE; } sh.mk = null; } shapeAt(sh, 2); if (Z && K.parts) { Z.pm = Z.pm || []; Z.pi = 0; partsOf = Z; } const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
+  const K = ST.K[kind]; if (!K || ST.off || ST.alone(K)) return null; const sh = shapeOf(K, o), Z = V.slicing && V.slicing.first ? V.slicing : null; if (Z && !sh.g[2] && beside(sh, 2) === 1) throw V.WAIT; if (Z && !sh.g[2]) { const it = sh.mk || (sh.mk = shapeIn(sh, 2)); for (;;) { if (it.next().done) break; if (performance.now() > Z.until) throw V.PAUSE; } sh.mk = null; } shapeAt(sh, 2); if (Z && K.parts) { Z.pm = Z.pm || []; Z.pi = 0; partsOf = Z; } const g = new THREE.Group(), m = new THREE.Mesh(sh.proxy, V.mats.ghost); m.userData.shared = true; m.userData.pool = kind; m.castShadow = m.receiveShadow = false; g.add(m); let parts = null;
   if (K.parts) { try { parts = K.parts(o); } finally { partsOf = null; } if (Z) Z.pm = null; parts = parts.map(p => { const n = p.mesh; n.position.set(...(p.at || [0, 0, 0])); g.add(n); return Object.assign({}, p, { node: n, r0: n.rotation.clone() }); }); }
   ST.live.push({ K, sh, m, g, live, id: o.id, inst: -1, page: null, l: -1, seen: false, mat: null, t: .94 + h32(o.id || kind) % 100 / 800 }); ST.dirty = true; return { g, parts };
 };
