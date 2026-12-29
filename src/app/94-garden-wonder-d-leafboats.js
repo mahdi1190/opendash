@@ -61,7 +61,7 @@ function gardenLeafBoatSend(fid, ack) {
 }
 function _gleafPublish() {
   const now = performance.now();
-  if (_gleaf.dirty && now - _gleaf.sentAt >= LEAFBOAT_RULES.changeMs || _gleaf.boats.size && now - _gleaf.sentAt >= LEAFBOAT_RULES.snapshotMs) gardenLeafBoatSend('all');
+  if (_gleaf.dirty && now - _gleaf.sentAt >= LEAFBOAT_RULES.changeMs || (_gleaf.boats.size ? now - _gleaf.sentAt >= LEAFBOAT_RULES.snapshotMs : gardenToyAgain(_gleaf, false, 3000))) gardenLeafBoatSend('all'); if (_gleaf.boats.size) _gleaf.idleN = 0;
 }
 function gardenLeafBoatHostStart() {
   const mine = _gleaf.boats.get(0); _gleaf.id = _gllNewId(); _gleaf.boats.clear(); if (mine) _gleaf.boats.set(0, mine);

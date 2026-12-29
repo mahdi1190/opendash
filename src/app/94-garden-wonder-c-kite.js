@@ -20,6 +20,8 @@ function _gkiteSpot() {
   }
   return null;
 }
+/** Is a toy's whole state to be said again? While it is in use, every ms; and three times more after it has been laid down, so that a lost last word leaves no kite in the air for the other. */
+function gardenToyAgain(S, busy, ms) { if (busy) S.idleN = 0; if (performance.now() - S.sentAt < ms || !busy && S.idleN >= 3) return false; if (!busy) S.idleN = (S.idleN || 0) + 1; return true; }
 function _gkiteEnsure() { if (!_gkite.id) _gkite.id = _gllNewId(); return _gkite.id; }
 function _gkiteView() { if (!gardenActivityActive('wind-kite')) return null; return _gkiteVisit() ? _gkite.remote : { id: _gkiteEnsure(), spot: _gkiteSpot(), slots: [..._gkite.members.keys()] }; }
 function _gkitePoint(w) {
@@ -251,7 +253,7 @@ wdMod({
   frame: _gkiteFrame,
   tick() {
     _gkitePrune(); _gkitePost();
-    if (_gkite.members.size && _glh.on && performance.now() - _gkite.sentAt >= 12000) _gkiteSend('all');
+    if (_glh.on && gardenToyAgain(_gkite, _gkite.members.size > 0, 12000)) _gkiteSend('all');
     if (_gkite.pending && performance.now() - _gkite.pending.at > 6500) { _gkite.pending = null; wdWhisper('The reel has not answered yet. Try taking a line again.', 4500); }
   },
   end() {
