@@ -1007,6 +1007,8 @@ A correction of the clock is made up at no more than a third more than the usual
 - **Somebody leaves a house** by the town's clock alone (`outLag`, 67c-city-streets.js): how long the door takes may not hang on whether your page has that door in the picture.
 - **The sky**: what stands over the lens melts away while you look up (`uOver`, `UP_CUT` in 20-kit.js; the ground and rocks stay). `V.sky.hidden(direction)` says whether a house, a tree or a hill is still before a star.
 
+The friends' lamps on the far shore and the cairn stand for everybody in the garden. What is told is their number along the shore (`wd-lamp-0` to `5`), where they stand and whether they are lit, and how many stones lie there. Whose lamp it is stays on the page of the garden's owner: no name, no id.
+
 ## 35. What is done together is told whole, again and again
 
 A message can be lost. So whatever lasts longer than a moment is said again while it lasts, and a page that hears nothing more lets it go by itself.
