@@ -81,13 +81,13 @@ const railing = (k, l, dy, kind, c) => {
 /** From a to b along an edge, less the places where steps come up to it. */
 const less = (a, b, L) => { let S = [[a, b]]; for (const [p, q] of L) S = S.flatMap(([m, n]) => q <= m || p >= n ? [[m, n]] : [[m, p], [q, n]].filter(v => v[1] - v[0] > .12)); return S; };
 const KINDS = ['turned', 'turned', 'iron', 'plank'];
-C.riseBuild = (R, fm, add) => {
+C.riseBuild = function* (R, fm, add) {
   const P = R.P, r = P.rise; if (!r) return; const k = R.k, s = P.sty, BK = C.BK, decks = r.decks || [], steps = r.steps || [], c = { a: s.wood[0], b: s.wood[1], dk: s.trimD || s.wood[1], st: s.stone || '#8a7f70', t1: s.tile || '#3f6a62', t2: s.china || '#c4baa4' }, kind0 = r.railKind || KINDS[(P.seed || 0) % KINDS.length], mats = new Map(), eps = .07;
   const mat = (f) => { if (!f) return fm; const q = JSON.stringify(f); if (!mats.has(q)) mats.set(q, C.surfMat(Object.assign({ seed: P.seed % 31 + 17, h: P.H, age: .5, path: C.DOORZ }, f))); return mats.get(q); };
   const joins = (d, side) => steps.filter(q => Math.max(q.y0, q.y1) > d.y - .1 && Math.min(q.y0, q.y1) < d.y + .1 && (side === 'front' ? q.z0 > d.z1 - eps && q.z0 < d.z1 + eps || q.dir[0] === 'z' && q.z0 < d.z1 && q.z1 > d.z1 : side === 'left' ? q.x1 > d.x0 - eps && q.x1 < d.x0 + eps || q.dir[0] === 'x' && q.x0 < d.x0 && q.x1 > d.x0 : q.x0 > d.x1 - eps && q.x0 < d.x1 + eps || q.dir[0] === 'x' && q.x0 < d.x1 && q.x1 > d.x1)).map(q => side === 'front' ? [q.x0, q.x1] : [q.z0, q.z1]);
   const flush = (d, side) => decks.filter(q => q !== d && Math.abs(q.y - d.y) < .1).filter(q => side === 'front' ? Math.abs(q.z0 - d.z1) < eps : side === 'left' ? Math.abs(q.x1 - d.x0) < eps : Math.abs(q.x0 - d.x1) < eps).map(q => side === 'front' ? [q.x0, q.x1] : [q.z0, q.z1]);
   for (const d of decks) {
-    const w = d.x1 - d.x0, l = d.z1 - d.z0, up = d.y > 0, h = Math.abs(d.y), F = FACE[d.face] || FACE.panel, plain = d.face === 'shelves' ? FACE.panel : d.face === 'arches' ? FACE.stone : F, kd = d.railKind || kind0;
+    yield; const w = d.x1 - d.x0, l = d.z1 - d.z0, up = d.y > 0, h = Math.abs(d.y), F = FACE[d.face] || FACE.panel, plain = d.face === 'shelves' ? FACE.panel : d.face === 'arches' ? FACE.stone : F, kd = d.railKind || kind0;
     const m = add(topQuad(d.x0, d.x1, d.z0, d.z1, d.y, d.z0 < BK + .1 ? .7 : .92, 1), mat(d.floor), 0, 0, 0); m.castShadow = up; if (h < .02) continue;
     if (up) {
       k.group({ x: (d.x0 + d.x1) / 2, z: d.z1 }, () => F(k, w, h, c, s)); if (d.x0 > -P.W / 2 + .06) k.group({ x: d.x0, z: (d.z0 + d.z1) / 2, ry: -Math.PI / 2 }, () => plain(k, l, h, c, s)); if (d.x1 < P.W / 2 - .06) k.group({ x: d.x1, z: (d.z0 + d.z1) / 2, ry: Math.PI / 2 }, () => plain(k, l, h, c, s));
@@ -101,7 +101,7 @@ C.riseBuild = (R, fm, add) => {
     if (up && d.z0 < BK + .1 && d.y > .25) k.box(w, .12, .026, c.dk, { x: (d.x0 + d.x1) / 2, y: d.y, z: BK + .013, r: .008, lite: 1, mt: 'paint' });
   }
   for (const q of steps) {
-    const alongX = q.dir[0] === 'x', L = runOf(q), wd = alongX ? q.z1 - q.z0 : q.x1 - q.x0, h = q.y1 - q.y0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, kd = q.railKind || kind0;
+    yield; const alongX = q.dir[0] === 'x', L = runOf(q), wd = alongX ? q.z1 - q.z0 : q.x1 - q.x0, h = q.y1 - q.y0, cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2, kd = q.railKind || kind0;
     const o = q.dir === 'x+' ? { x: q.x0, z: cz, ry: 0 } : q.dir === 'x-' ? { x: q.x1, z: cz, ry: Math.PI } : q.dir === 'z+' ? { x: cx, z: q.z0, ry: -Math.PI / 2 } : { x: cx, z: q.z1, ry: Math.PI / 2 }, stone = q.face === 'stone';
     k.group(Object.assign({ y: q.y0 }, o), () => {   // from here on it rises along +x, wd wide in z
       if (q.kind === 'ladder') { const lean = Math.min(L, .5), n = Math.max(3, Math.round(h / .2)), W2 = Math.min(wd / 2 - .04, .24), at = (y) => L - lean * .55 + lean * .5 * y / h; for (const e of [-1, 1]) k.tube([[at(0), 0, e * W2], [at(h + .32), h + .32, e * W2]], .028, c.a, { seg: 8, mt: 'wood' }); for (let i = 1; i <= n; i++) { const y = i * h / (n + .3); k.tube([[at(y), y, -W2], [at(y), y, W2]], .019, c.b, { seg: 7, mt: 'polish' }); } return; }
@@ -113,7 +113,7 @@ C.riseBuild = (R, fm, add) => {
     });
   }
   for (const w of r.walls || []) {
-    const y = w.y == null ? Math.max(0, C.floorY(P, w.x + .02, (w.z0 + w.z1) / 2)) : w.y, h = w.h || (w.kind === 'half' ? .8 : P.H - y), z0 = w.z0, z1 = w.z1, wood = s.trimD || c.b, wallM = R._wm || (R._wm = C.surfMat(Object.assign({ h: P.H, seed: P.seed % 31 + 9 }, s.wall)));
+    yield; const y = w.y == null ? Math.max(0, C.floorY(P, w.x + .02, (w.z0 + w.z1) / 2)) : w.y, h = w.h || (w.kind === 'half' ? .8 : P.H - y), z0 = w.z0, z1 = w.z1, wood = s.trimD || c.b, wallM = R._wm || (R._wm = C.surfMat(Object.assign({ h: P.H, seed: P.seed % 31 + 9 }, s.wall)));
     if (w.kind === 'posts') { const n = Math.max(1, Math.round((z1 - z0) / 1.3)); for (let i = 0; i <= n; i++) { const z = z0 + (z1 - z0) * i / n; if (i && i < n && n > 1 && z > -1.7) continue; k.box(.13, h, .13, c.b, { x: w.x, y, z: clamp(z, z0 + .07, z1 - .07), r: .014, mt: 'wood' }); } k.box(.15, .16, z1 - z0, c.b, { x: w.x, y: y + h - .17, z: (z0 + z1) / 2, r: .016, mt: 'wood' }); for (const e of [-1, 1]) k.tube([[w.x, y + h - .62, e < 0 ? z0 + .1 : z1 - .1], [w.x, y + h - .12, e < 0 ? z0 + .55 : z1 - .55]], .04, c.a, { seg: 6, mt: 'wood' }); continue; }
     const pts = [[z0, 0], [z0, h], [z1, h], [z1, 0]], [a, b] = gapOf(w); if (w.kind === 'arch') { const rr = (b - a) / 2, top = Math.min(h - .16, 1.95), ry = Math.min(rr, .55), ys = top - ry; pts.push([b, 0], [b, ys]); for (let i = 1; i < 18; i++) { const t = i / 18 * Math.PI; pts.push([(a + b) / 2 + Math.cos(t) * rr, ys + Math.sin(t) * ry]); } pts.push([a, ys], [a, 0]); }
     const sh = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))); for (const e of [-1, 1]) { const g = new THREE.ShapeGeometry(sh), p = g.getAttribute('position'), A = [], K = [], Q = [], N = []; for (let i = 0; i < p.count; i++) { const zz = p.getX(i), yy = p.getY(i); Q.push(w.x + e * .05, y + yy, zz); A.push(zz, y + yy); N.push(e, 0, 0); K.push(.9, .9, .9); } g.setAttribute('position', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aP', new THREE.Float32BufferAttribute(A, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const I = [...g.index.array]; if (e > 0) for (let i = 0; i < I.length; i += 3) [I[i], I[i + 1]] = [I[i + 1], I[i]]; g.setIndex(I); add(g, wallM, 0, 0, 0); }
