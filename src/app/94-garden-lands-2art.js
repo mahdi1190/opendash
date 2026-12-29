@@ -645,8 +645,8 @@ function gardenPumpArt(lever, flow) {
 function _gldDraw(kind, p, sc, o) {
   // (a thing with no classic drawing that the Vale paints itself, the region prizes among them, still needs its row, or the
   // painted world never stands it: round 3, 19 Nov 2026, the prizes were won but never drawn)
-  // (round 3 layouts) the High orchard's new places are painted (94-garden-paint-terrain-3orchard.js); drawn plainly, they borrow a near kind
-  const fn = _GLD_PROP_ART[kind] || _GLD_PROP_ART[{ 'cider-press': 'barrels', 'orchard-bell': 'post', 'cider-board': 'post', 'bee-boles': 'skeps', 'cliff-pippin': 'oak' }[kind]]; if (!fn) return o && o.native && p && p.id && window.GardenPaintedMarks && GardenPaintedMarks.knows(p.id) ? '<g class="gd-painted-only"></g>' : '';
+  // (round 3 layouts) the High orchard's new places borrow a near kind
+  const fn = _GLD_PROP_ART[kind] || _GLD_PROP_ART[{ 'cider-press': 'barrels', 'orchard-bell': 'post', 'cider-board': 'post', 'bee-boles': 'skeps', 'cliff-pippin': 'oak' }[kind]]; if (!fn) return o && o.native && p && p.id && GARDEN_LOOK_BOX[p.id] ? '<g class="gd-painted-only"></g>' : '';
   const W = GARDEN_WORLD, cx = (p.x + p.w / 2) * W.cellW, by = W.sky + (p.y + p.h) * W.cellH - 3;
   const sh = `<ellipse cx="${_gwN(cx + 2)}" cy="${_gwN(by + 1)}" rx="${_gwN(p.w * W.cellW / 2 + 2)}" ry="4" fill="#1a2a14" fill-opacity="0.2"/>`;
   const art = fn(sc, o);

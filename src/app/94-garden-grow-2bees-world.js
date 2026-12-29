@@ -107,11 +107,9 @@ function _gwbwPeople(m) {
 /** Once a frame (H18b): every 400 ms the hives on screen and who has bees with them are looked at again; the bees move themselves. */
 function gardenGrowFrame(now) {
   if (typeof _gw === 'undefined' || !_gw.on || (typeof document !== 'undefined' && document.hidden)) return;
-  // (G2) the wildflower patches drawn near you (one small bake a frame at most), and mowing with the shears out: each throttles itself
-  const flat = !(window.GardenVale3D && GardenVale3D.on());   // (the 3D world grows its own patches, jars and dishes: nothing to bake)
-  try { if (flat && typeof GardenGrowPatchArt !== 'undefined') GardenGrowPatchArt.frame(now); if (typeof gardenGrowMowFrame === 'function') gardenGrowMowFrame(now); if (typeof gardenGrowHomesFrame === 'function') gardenGrowHomesFrame(now); } catch (e) { if (!_gwbw.failed2) { _gwbw.failed2 = 1; console.error('[garden grow] wild', e); } }
-  // (G3) jars on shelves, the cask's card, bunches on the rack, dishes on the cloth (one small bake a frame at most); who comes to a picnic: each throttles itself
-  try { if (flat && typeof GardenGrowLarderArt !== 'undefined') GardenGrowLarderArt.frame(now); if (typeof gardenGrowPicnicFrame === 'function') gardenGrowPicnicFrame(now); } catch (e) { if (!_gwbw.failed3) { _gwbw.failed3 = 1; console.error('[garden grow] larder', e); } }
+  // mowing with the shears out, the homes, who comes to a picnic: each throttles itself
+  try { if (typeof gardenGrowMowFrame === 'function') gardenGrowMowFrame(now); if (typeof gardenGrowHomesFrame === 'function') gardenGrowHomesFrame(now); } catch (e) { if (!_gwbw.failed2) { _gwbw.failed2 = 1; console.error('[garden grow] wild', e); } }
+  try { if (typeof gardenGrowPicnicFrame === 'function') gardenGrowPicnicFrame(now); } catch (e) { if (!_gwbw.failed3) { _gwbw.failed3 = 1; console.error('[garden grow] larder', e); } }
   if (now - _gwbw.at < 400) return;
   _gwbw.at = now;
   try { _gwbwLook(now); } catch (e) { if (!_gwbw.failed) { _gwbw.failed = 1; console.error('[garden grow] bees', e); } }   // (it runs inside the walker's frame: never let it stop the prompts)
