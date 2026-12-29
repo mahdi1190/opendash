@@ -286,7 +286,25 @@ function houseFits(pieces, def, x, y, z, self, skip, shell, v) {
     if (rugs === 1) continue;   // a rug lies under a floor thing: meant to
     if (_hsOver(b, houseBox(q, qd), 1)) return rugs ? 'Another rug is there' : 'Something is in the way there';
   }
+  if (S.hp !== 'rug' && _hsShuts(others, Object.assign({ d: def.id, s: 0 }, me), S, H)) return 'That would shut the way';
   return '';
+}
+const _HS_FEET = _hsF({ x0: 38, x1: 922, y0: 410, y1: 572, dx: 10, dy: 8 });
+/** Would a floor thing `me` shut something off: the way on, the fire, or something else that stands there and could be walked up to before? The way from the door stays, however oddly a room is furnished. */
+function _hsShuts(others, me, S, sh) {
+  const F = _HS_FEET, nx = Math.floor((F.x1 - F.x0) / F.dx) + 1, ny = Math.floor((F.y1 - F.y0) / F.dy) + 1, box = (q, s) => [q.x, q.y - s.d / 2, s.w / 2 + 8, s.d / 2 + 7], L = [], A = box(me, S);
+  for (const q of others) { const s = houseShape(_hsDecor(q.d)); if (s && !(q.z > 0) && s.hp !== 'wall' && s.hp !== 'rug' && s.hp !== 'string') L.push([q, box(q, s)]); }
+  let B = L.map(q => q[1]); if (typeof _hsShellBlocks === 'function') B = B.concat(_hsShellBlocks(sh));
+  // (it can only shut something between two others, or between one and a wall)
+  const near = B.filter(b => Math.abs(b[0] - A[0]) < b[2] + A[2] + F.dx * 2 && Math.abs(b[1] - A[1]) < b[3] + A[3] + F.dy * 2).length + (A[0] - A[2] < F.x0 + F.dx * 2) + (A[0] + A[2] > F.x1 - F.dx * 2) + (A[1] - A[3] < F.y0 + F.dy * 2) + (A[1] + A[3] > F.y1 - F.dy * 2); if (near < 2) return false;
+  const goals = L.map(q => [q[0].x, Math.min(F.y1 - 2, q[0].y + 22)]); if (sh.way) goals.push([sh.way.stand.x, sh.way.stand.y]); if (sh.fire) goals.push([(sh.fire.x0 + sh.fire.x1) / 2, 440]);
+  const far = (B) => {   // from the door: how far from each of them you come to stand, in steps
+    const on = new Uint8Array(nx * ny); for (const b of B) for (let j = Math.max(0, Math.ceil((b[1] - b[3] - F.y0) / F.dy)); j < ny && F.y0 + j * F.dy < b[1] + b[3]; j++) for (let i = Math.max(0, Math.ceil((b[0] - b[2] - F.x0) / F.dx)); i < nx && F.x0 + i * F.dx < b[0] + b[2]; i++) on[j * nx + i] = 1;
+    const s = Math.round((sh.spawn.y - F.y0) / F.dy) * nx + Math.round((sh.spawn.x - F.x0) / F.dx), Q = [s], D = goals.map(() => 9), got = []; on[s] = 2;
+    while (Q.length) { const k = Q.pop(), i = k % nx, j = (k - i) / nx; got.push(k); if (i && !on[k - 1]) { on[k - 1] = 2; Q.push(k - 1); } if (i < nx - 1 && !on[k + 1]) { on[k + 1] = 2; Q.push(k + 1); } if (j && !on[k - nx]) { on[k - nx] = 2; Q.push(k - nx); } if (j < ny - 1 && !on[k + nx]) { on[k + nx] = 2; Q.push(k + nx); } }
+    for (const k of got) { const i = k % nx, x = F.x0 + i * F.dx, y = F.y0 + (k - i) / nx * F.dy; for (let g = 0; g < goals.length; g++) { const d = Math.hypot((goals[g][0] - x) / 95, (goals[g][1] - y) / 42); if (d < D[g]) D[g] = d; } } return D;
+  };
+  goals.push([me.x, Math.min(F.y1 - 2, me.y + 22)]); const now = far(B.concat([A])); if (now.every(d => d <= .8)) return false; const was = far(B); return now.some((d, g) => d > .8 && was[g] <= .8);
 }
 /** People's feet are blocked by floor things (not rugs, not what stands on top): [x, y, rx, ry, 1] boxes for _grmHold. */
 function houseBlocks(pieces, slot) {

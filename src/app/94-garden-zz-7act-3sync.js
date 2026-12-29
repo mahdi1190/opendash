@@ -76,7 +76,8 @@ function _gadLive() {
 function _gadSend(b) {
   try {
     if (typeof glDoingOk === 'function' && glDoingOk(b)) return false;
-    if (_gll.role === 'visit') _glvSend('dg', b); else _glhSend('all', 'dg', b);
+    const sent = _gll.role === 'visit' ? _glvSend('dg', b) : _glhSend('all', 'dg', b);   // (it never left this computer: no number was given to it, so nobody misses it. It is said again)
+    if (sent && sent.then) sent.then((v) => { if (v == null) { _gad.said = 0; _gad.at = performance.now(); } }, () => {});
     return true;
   } catch (e) { return false; }
 }
