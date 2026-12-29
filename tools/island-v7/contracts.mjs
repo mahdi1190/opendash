@@ -105,10 +105,10 @@ picnic-blanket : ground .33 : way lawn shore : - : somebody's lunch, a step from
 typewriter dolls-house try-door mine-cart pull-chain lever lever-bank valve-wheel pressure-stone zip-line carter-post dumb-waiter snow-roller plank-carry lantern-carry stepping-drums loose-brick : ground 0 : player : - : a thing of a room, a story or a player, never set out on the open map
 /* what others belong to */
 post-office bakery inn schoolhouse cottage-tall cottage-long cottage-low net-loft ropewalk watch-house chapel-lych stable old-post-house hop-kiln dovecote-tower salt-hut cottage garden-shop tackle-shop land-office ld-lighthouse ld-barn ld-tower ld-chapel ld-oldhouse ld-quince-house ld-house ld-woodhut ld-smoke ld-icehouse ld-hut ld-bothy ld-folly ld-woodshed greenhouse potting-shed-big : ground paving 1.5 : owner : door : a house by the road, its door on a path
-boat-shed eel-house lake-hall ld-boathouse ld-mill ld-hide low-row : ground shore water paving deck 2 : owner : door : a house at the water's edge that needs the water
+boat-shed eel-house lake-hall ld-boathouse ld-mill ld-hide : ground shore water paving deck 2 : owner : door : a house at the water's edge that needs the water
 bandstand great-oak great-tree ld-treehouse ld-hollow ld-warren ld-ring ld-clamp ld-grotto ld-moor-gate ld-labyrinth ld-sunk ld-orchard-wall fk-burrow-* fk-holt-* burrow holt burrow-door holt-door soup-camp fair-ground sea-yard : ground paving rock 2 : owner : way : a landmark the country is known by, with a path to it
 ld-falls : water shore rock 9 : owner : - : the water falls over the rock there
-lamp-19 hatch lane-gate drowned-lamp drowned-front : water shore any 9 : owner : - : what is left of the drowned lane
+lamp-19 low-row hatch lane-gate drowned-lamp drowned-front : water shore any 9 : owner : - : what is left of the drowned lane
 city-door : paving ground deck wall .3 : host : door : the door of a house of the town plan
 gate-city gate-* : ground paving 9 : owner : way : where a road leaves the town, or meets the next land
 mark-bridge-* mark-footbridge-* : water shore ground deck paving 9 : owner : - : it carries a street over the water

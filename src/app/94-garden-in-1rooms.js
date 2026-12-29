@@ -36,7 +36,6 @@ const INR_KINDS = Object.freeze({
   'boat-shed': { room: 'in-boats', use: 'boathouse', style: 'workshop', who: ['boat builder'], h: [7, 18], name: 'The boat shed', empty: 'Shavings, varnish, half a boat.' },
   'salt-hut': { room: 'in-hut', style: 'seafaring', home: 1, who: ['shrimper'], name: 'The salt hut' },
   'eel-house': { room: 'in-eels', use: 'smokehouse', style: 'seafaring', who: ['eel smoker'], h: [6, 18], name: 'The eel house', empty: 'Smoke that has never entirely left.' },
-  'low-row': { room: 'in-hut', style: 'poor', home: 1, who: ['mudlark', 'net mender'], name: 'Low Row' },
   'cottage-tall': { room: 'hallparlour', style: 'plain', home: 1, who: ['gardener'], name: 'The cottage' }, 'cottage-low': { room: 'hallparlour', style: 'plain', home: 1, who: ['smallholder', 'smallholder'], name: 'The low cottage' }, 'cottage-long': { room: 'hallparlour', style: 'plain', home: 1, who: ['smallholder', 'smallholder'], name: 'The long cottage' },
   'ld-house': { room: 'hallparlour', style: 'tidy', home: 1, who: ['toll keeper'] }, 'ld-oldhouse': { room: 'oneroom', style: 'poor', who: [], name: 'The old house', empty: 'Nobody has lived here for a long while. Somebody still sweeps.' }, 'ld-quince-house': { room: 'hallparlour', style: 'tidy', who: [], home: 1, name: 'The quince house' },
   'ld-woodhut': { room: 'in-hut', style: 'workshop', who: [], home: 1, name: 'The woodman’s hut', empty: 'An axe, dry wood, a chair with one good arm.' }, 'ld-bothy': { room: 'in-bunks', style: 'poor', who: [], name: 'The bothy', empty: 'For anybody the weather has caught. The last ones left you a candle.' },
@@ -50,7 +49,7 @@ const INR_KINDS = Object.freeze({
   'hop-kiln': { room: 'in-hops', use: 'brewery', style: 'timber', who: ['hop dryer'], h: [6, 19], name: 'The hop kiln', empty: 'The whole floor is asleep under hops. You yawn.' },
 });
 /** What a kind the map has under another word is built as: its door is that one's. */
-const INR_AS = Object.freeze({ 'low-row': 'cottage-low', 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed' });
+const INR_AS = Object.freeze({ 'eel-house': 'net-loft', 'salt-hut': 'boat-shed', 'potting-shed-big': 'potting-shed' });
 const _inr = { all: null, C: null, D: null, near: null, homes: new Map(), ours: 0 };
 const inrIs = (id) => typeof id === 'string' && /^(?:(?:m-)?(?:home|shop)-)?in-/.test(id), _inrKey = (id) => { const m = /^(?:m-)?(?:(?:home|shop)-)?(in-.+?)$/.exec(id); return m ? /^m-/.test(id) ? m[1].replace(/-\d$/, '') : m[1] : ''; };
 const _inrKind = (k) => { const q = INR_KINDS[k]; return typeof q === 'string' ? INR_KINDS[q] : q || null; };

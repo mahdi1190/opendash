@@ -172,7 +172,7 @@ function skin(k, a, pos, nor, idx, c, o) {
   for (let i = 0; i < n; i++) { const X = Math.abs(nor[i * 3]), Y = Math.abs(nor[i * 3 + 1]), Z = Math.abs(nor[i * 3 + 2]), k3 = Z >= X && Z >= Y ? 2 : X >= Y ? 0 : 1, x = pos[i * 3] + dx, y = pos[i * 3 + 1] + dy, z = pos[i * 3 + 2] + dz; let u = k3 === 0 ? z : x, v = k3 === 1 ? z : y; if (o.turnuv || grain && nm !== 'thatch' && o.turnuv == null && (k3 === 0 ? long === 2 : long === 0)) { const t = u; u = v; v = t; } u /= T; v /= T; if (u < u0) u0 = u; if (v < v0) v0 = v; S4.push(u, v, l, w); }
   u0 = Math.floor(u0); v0 = Math.floor(v0); for (let i = st; i < S4.length; i += 4) { S4[i] = Math.round((S4[i] - u0) * 2048); S4[i + 1] = Math.round((S4[i + 1] - v0) * 2048); }
 }
-KP.raw = function (pos, nor, idx, c, o) { if (this.A) return raw0.call(this, pos, nor, idx, c, o); const a = this.P.length / 3; raw0.call(this, pos, nor, idx, c, o); skin(this, a, pos, nor, idx, c, o || {}); return this; };
+KP.raw = function (pos, nor, idx, c, o) { if (this.A || this.bare) return raw0.call(this, pos, nor, idx, c, o); const a = this.P.length / 3; raw0.call(this, pos, nor, idx, c, o); skin(this, a, pos, nor, idx, c, o || {}); return this; };
 KP.build = function () { const g = build0.call(this); if (this.S4 && !this.A) { const n = this.P.length / 3 * 4, S4 = this.S4; while (S4.length < n) S4.push(0, 0, 0, 0); g.setAttribute('srf', new THREE.BufferAttribute(short(S4), 4)); } return g; };
 const how = (name, h) => { const f = KP[name]; KP[name] = function (...a) { const was = this._how; this._how = h; try { return f.apply(this, a); } finally { this._how = was; } }; };
 { const turn0 = KP.turn, tube0 = KP.tube, win0 = KP.window;

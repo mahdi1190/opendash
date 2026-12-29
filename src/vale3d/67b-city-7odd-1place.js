@@ -48,6 +48,8 @@ function oddMake(R) {
   const hit = R.hits.odd = { id: 'odd', box: new THREE.Box3(), node: body.root }, q = C.toPx(R.P, o.x, o.z + .25); hit.x = q.x; hit.y = Math.max(q.y, 425);
   return { body, hit, x: o.x, z: o.z, tx: o.x, wait: 2 + o.seed % 4, yaw: ((o.seed % 100) / 100 - .5) * .9, sp: 0, n: null, ax: 0, az: 0, fx: null };
 }
+/** Made with the room, not in the first picture of it. */
+C.oddSoon = (R) => { if (R.P.odd && !R.odd) try { R.odd = oddMake(R); } catch (e) { console.error('[odd]', R.P.odd.kind, e); } };
 function oddFrame(R, st, dt, t) {
   const o = R.P.odd; if (!o) return; const e = R.odd || (R.odd = oddMake(R)); if (!e) return;
   const me = IN.people.get('me'), here = me && Number.isFinite(me.x), dx = here ? me.x - e.x : 9, dz = here ? me.z - e.z : 9, near = Math.hypot(dx, dz), talking = st && st.look === 'odd' && typeof _wd !== 'undefined' && !!_wd.talk, done = st && st.odd ? st.odd() : { n: 0, s: 999 }, react = done.s < 3.6 ? done.s : 999, asleep = !talking && react > 3.6 && (o.noct ? !night() && o.mode === 'doze' : night());

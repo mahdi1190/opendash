@@ -25,12 +25,12 @@ C.placeGadgets = (P, ids, h) => {
   });
 };
 /** Made with the room. */
-C.gadgetsBuild = (R) => {
+C.gadgetsBuild = function* (R) {
   R.gadgets = []; for (const q of R.P.gadgets || []) {
-    const g = G0[q.id]; if (!g) continue; const root = new THREE.Group(), y = q.y + (C.floorY && g.at !== 'wall' ? C.floorY(R.P, q.x, q.z) : 0); root.position.set(q.x, y, q.z); root.rotation.y = q.ry || 0;
+    const g = G0[q.id]; if (!g) continue; yield; const parts = [], root = new THREE.Group(), y = q.y + (C.floorY && g.at !== 'wall' ? C.floorY(R.P, q.x, q.z) : 0); root.position.set(q.x, y, q.z); root.rotation.y = q.ry || 0;
     const o = { wood: R.P.sty.wood, cloth: R.P.sty.cloth, cloth2: R.P.sty.cloth2, china: R.P.sty.china, stone: R.P.sty.stone }, wp = (x, yy, z) => new THREE.Vector3(x, yy, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), q.ry || 0).add(root.position);
-    const G = { R, P: R.P, o, sty: R.P.sty, root, still: (fn) => R.k.group({ x: q.x, y, z: q.z, ry: q.ry || 0 }, () => fn(R.k, o)), part: (fn, at) => { const k = new C.Kit(R.P.id + q.key + root.children.length); fn(k, o); const m = C.mesh(k), n = new THREE.Group(); n.add(m); if (at) { n.position.set(at.x || 0, at.y || 0, at.z || 0); n.rotation.y = at.ry || 0; } root.add(n); return n; }, light: (l) => R.lights.push({ c: l[0], i: l[1], p: wp(l[2], l[3], l[4]), r: l[5], ph: 7 + q.i }) };
-    let live = null; try { live = g.build(G) || null; } catch (e) { console.warn('[rooms3] gadget ' + q.id, e && e.message); } R.root.add(root); R.gadgets.push({ q, g, root, live });
+    const G = { R, P: R.P, o, sty: R.P.sty, root, still: (fn) => R.k.group({ x: q.x, y, z: q.z, ry: q.ry || 0 }, () => fn(R.k, o)), part: (fn, at) => { const k = C.noting(new C.Kit(R.P.id + q.key + root.children.length)); fn(k, o); const m = new THREE.Mesh(new THREE.BufferGeometry(), C.fine), n = new THREE.Group(); m.castShadow = m.receiveShadow = true; parts.push([m, k]); n.add(m);   /* (there at once, its shape a moment later) */ if (at) { n.position.set(at.x || 0, at.y || 0, at.z || 0); n.rotation.y = at.ry || 0; } root.add(n); return n; }, light: (l) => R.lights.push({ c: l[0], i: l[1], p: wp(l[2], l[3], l[4]), r: l[5], ph: 7 + q.i }) };
+    let live = null; try { live = g.build(G) || null; } catch (e) { console.warn('[rooms3] gadget ' + q.id, e && e.message); } for (const [m, k] of parts) { yield; yield* k.pour(); m.geometry = (yield* C.meshing(k)).geometry; } R.root.add(root); R.gadgets.push({ q, g, root, live });
     const p = C.toPx(R.P, q.x, q.z + (g.at === 'floor' ? g.size[1] / 2 + .2 : .8)), [w, d, hh] = g.size, id = 'gadget:' + q.key; R.hits[id] = { id, x: p.x, y: Math.max(p.y, 425), node: root.children.length ? root : null, box: new THREE.Box3(new THREE.Vector3(q.x - w / 2, y, q.z - (g.at === 'wall' ? 0 : d / 2)), new THREE.Vector3(q.x + w / 2, y + hh, q.z + (g.at === 'wall' ? d : d / 2))) };
   }
 };
