@@ -56,7 +56,7 @@ function gardenNetFrame(dt) {
   const R = _lp.r, x = _gw.px, y = _gw.py, kv = gardenKeyVec(), off = o => Math.hypot(x - o.x, (y - o.y) * .8), near = o => off(o) < 1.2 && Math.abs(N.g - o.g) < .3;
   if (R && !R.free) { N.armed = true; N.job = null; N.in = 0; N.px = null; if (R.cl || R.fly || R.sled) N.calm = NET.calm; return; }   /* (a wall, the umbrella, a sled or a leap has you: never then, nor just after) */
   N.calm = Math.max(0, N.calm - dt); let vain = false;
-  if (R) { N.air = 1; N.px = null; vain = !!N.hole; }
+  if (R) { if (!N.air && N.hole) N.hole.hops++; N.air = 1; N.px = null; vain = !!N.hole; }
   else {
     const top = _tops.on, g = top ? _tops.g : _lpH(x, y, 0), d = N.px == null ? 0 : off({ x: N.px, y: N.py }), on = kv && N.px != null ? (x - N.px) * kv[0] + (y - N.py) * .8 * kv[1] : 9;
     if (N.px != null && (d > 1.2 || N.g - g > WF.step)) N.armed = true; N.g = g; if (N.air) { N.air = 0; if (!(N.hole && near(N.hole) || N.job && near(N.job))) N.armed = true; } if (N.hole && !near(N.hole) && off(N.hole) > 3) { N.hole = null; N.armed = true; }
@@ -64,7 +64,10 @@ function gardenNetFrame(dt) {
     if ((N.inT -= dt) < 0) { N.inT = .25; N.in = !top && !_gwFree(x, y, -.06) ? N.in + .25 : 0; }
     vain = !!kv && on < dt * .8; if (!N.hole && !N.armed && !N.job && !N.in) { const T = N.trail, q = T[T.length - 1]; if (!q || off(q) > .4) { T.push({ x, y, h: g, top }); if (T.length > NET.trail) T.shift(); } } N.px = x; N.py = y;
   }
-  if (N.job) { const t0 = performance.now(); let q; do q = N.job.it.next(); while (!q.done && performance.now() - t0 < NET.ms); if (q.done) { const J = N.job, V = q.value; N.job = null; N.hole = V.open ? null : { x: J.x, y: J.y, g: J.g, hollow: V.hollow, ways: V.ways }; } }
+  if (N.job) { const t0 = performance.now(); let q; do q = N.job.it.next(); while (!q.done && performance.now() - t0 < NET.ms); if (q.done) { const J = N.job, V = q.value; N.job = null; N.hole = V.open ? null : { x: J.x, y: J.y, g: J.g, hollow: V.hollow, ways: V.ways, hops: J.hops || 0, sure: !!J.sure }; } }
   const H = N.hole, bad = N.in >= 1; N.t = vain && (H || N.in) ? N.t + dt : Math.max(0, N.t - dt / 2); if (!H && !N.in && !N.armed && !N.job) N.t = 0;   /* (only what you try in vain counts: pushing and not getting on, or jumping in there) */
-  if (N.calm || !(H || bad) || N.t < (bad || !H.ways ? NET.wait : NET.ways)) return; _netOut(bad ? 'inside' : H.hollow ? 'hollow' : 'shut', R ? R.b.g : N.g);
+  if (H && H.ways && !bad) {   /* (it looks as if it could be jumped or climbed: only after two jumps in vain, and a second look from where you stand by then) */
+    if (N.t < NET.ways || H.hops < 2 || R) return; if (!H.sure) { if (!N.job) N.job = { it: _netLook(x, y, N.g, _tops.on), x, y, g: N.g, hops: H.hops, sure: true }; return; }
+  }
+  if (N.calm || !(H || bad) || N.t < NET.wait) return; _netOut(bad ? 'inside' : H.hollow ? 'hollow' : 'shut', R ? R.b.g : N.g);
 }
