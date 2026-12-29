@@ -169,8 +169,8 @@ function _glvWalked(pt) {
 function _glvGoSend(x, y) {
   const gap = gardenRtcFast(_glv.fid) ? GL_WALK_GAP.fast : _glv.mode === 'thin' ? GL_WALK_GAP.thin : GL_WALK_GAP.normal, t = Date.now();   // clock-ok: spacing messages
   clearTimeout(_glv.goT);
-  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; gardenFloorSaid(); const n = tell.kw ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
-  if (t - _glv.goAt >= gap) go(); else _glv.goT = setTimeout(go, gap - (t - _glv.goAt));
+  const go = () => { _glv.goAt = Date.now(); const tell = typeof gartMoveTell === 'function' ? gartMoveTell() : {}; _glv.goH = tell.h; _glv.keyGo = tell.kw === 1; gardenFloorSaid(); trkSaid(tell); const n = tell.kw ? 100 : 10; _glvSend('go', { x: Math.round(x * n) / n, y: Math.round(y * n) / n, ...tell }); };  // clock-ok: spacing messages
+  if (t - _glv.goAt >= gap || (_gw.moving ? _glv.goSoon : _glv.keyGo && !(_gw.path && _gw.path.length))) go(); else   /* (a stop after steps by the keys, and a turn, do not wait for the next place in the row) */ _glv.goT = setTimeout(go, gap - (t - _glv.goAt));
 }
 /** Keys and holding have no destination: where you are is sent as you go (GL_KEY_WALK), and once more when you stop. Nothing while you stand still. */
 function _glvWatchStart() {
@@ -180,8 +180,9 @@ function _glvWatchStart() {
     update() {
       if (!_glvLive() || (_gw.path && _gw.path.length && !gardenFloorOn())) return;
       const G = gardenRtcFast(_glv.fid) ? GL_KEY_WALK.fast : GL_KEY_WALK.slow, t = Date.now(), far = gardenFloorFar(Math.hypot(_gw.px - _glv.goX, _gw.py - _glv.goY));   // clock-ok: spacing messages
+      trkMine(); _glv.goSoon = _gw.moving && t - _glv.lastGo >= G.soon && trkOff() > G.off; if (_ride.on && t - _glv.lastGo < 1000) return;   /* (the seat says where I am) */ if (_glv.goSoon) { _glvWalked({ x: _gw.px, y: _gw.py }); return; }   // (they have me somewhere else by now: I have turned, or got going)
       // (after steps of a walk by the keys the stop is always said, however near: until it is, their copy of you walks on)
-      if (_gw.moving ? (t - _glv.lastGo >= G.step && far >= G.far) : (t - _glv.lastGo >= G.stop && (far >= 0.15 || _glv.keyGo))) _glvWalked({ x: _gw.px, y: _gw.py });
+      if (_gw.moving ? (t - _glv.lastGo >= G.step && far >= G.far) : (_trk.still > 1 && (far >= 0.15 || _glv.keyGo))) _glvWalked({ x: _gw.px, y: _gw.py });
       // (n-move) stood still, turned (pressing against a wall, a turn finishing after you stopped): they see the way you now face
       else if (!_gw.moving && t - _glv.lastGo >= G.turn && !(typeof gartActBusy === 'function' && gartActBusy()) && !(_gw.fishing && _gw.fishing.state !== 'idle') && typeof gartMoveTell === 'function' && _glv.goH != null && gartMoveTell().h !== _glv.goH) _glvWalked({ x: _gw.px, y: _gw.py });
     },
@@ -493,7 +494,7 @@ function _glvEvent(ev) {
       if (typeof gardenRoomWalksOutside === 'function') gardenRoomWalksOutside(A);
       if (gardenFloorHear(A, ev)) return;   // (a step on a tram, a deck, a basket: in its own measures)
       if (_gllHeldNudge(A, ev)) return;
-      _gllGoPace(A, ev); if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
+      if (typeof gartMoveTold === 'function') gartMoveTold(A, ev); if (!_gllGoTrack(A, ev)) { _gllGoPace(A, ev); _gllWalkVia(A, ev.r, ev.x, ev.y); } if (_glv.follow === ev.w) { const q = gardenHandsWith(_glv.w, ev.w) ? gardenHandsBeside(A, ev) : { x: ev.x - 0.8, y: ev.y + 0.3 }; _glvFollowGo(q.x, q.y); }
       return;
     }
     case 'em': {
