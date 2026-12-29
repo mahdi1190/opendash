@@ -167,8 +167,22 @@ Not seen yet: what the game sets out by itself while it runs (finds, boards of l
 - **B** it is seen as a gap, floating, sunk, cut off or senseless from where one can stand: a way, a square, the top of the town wall, a train or a tram. The line of sight is clear over all that is built and over the hills (trees hide nothing), and it is at least five degrees on the screen. Largest first.
 - **C** nobody sees it, or it is only untidy.
 
-A swimmer pulls himself up a quay as high as 2.6 (the game's own number), so water counts as a trap only where every side is higher than that.
+A swimmer pulls himself up a quay as high as 2.6 (the game's own number), and he swims on under bridges, so water counts as a trap only where no bank anywhere along it is that low.
 
 ## Ways that end in nothing
 
 tools/world-ends.mjs, in the contract *joined*. The tips of the paths are read from the land as it is drawn. Within three steps of a tip there must be a door, a seat, a landmark, a thing to look at or to use, the water, a view, a stop or a way on. Lamps, posts, fences, bins, signs, hedges and trees do not count, nor does the blind back of a house. The same is asked of the head and foot of a stair, of a gate, and of boards laid in the open.
+
+What kind of finding may be a B was settled by looking at pictures from where a player stands. A fence that closes nothing, a bench at an angle, a stone or a shrub in a path, a boat drawn up on the sand, a way that widens at a square or a hatch in the paving strike nobody: they are C.
+
+## The contract *whole*
+
+Found by playing first, a rule since (tools/world-weird.mjs):
+
+- the ground climbs up through a shop front, a door or a low window (.3, .22 and .03 over its foot);
+- a thing with a foot stands in open water and its kind does not belong there;
+- water hangs over lower ground: beyond its edge the land lies .2 or more below it, and it is no fall, weir or lock;
+- a wire, a chain, a string of flags or a rail ends in the air, the tram's wire at both ends of the line too;
+- a cart has no road or drives through water, a boat has no way or leaves her water;
+- a pocket of open ground near a way, shut in by what is built;
+- boards that end over a drop.
