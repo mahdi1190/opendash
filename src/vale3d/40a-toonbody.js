@@ -57,7 +57,7 @@ const _W = {}, room = (a, C) => {
 /** What another file draws on a person's head by itself (a bun, a helmet, icing on the hair) was measured on a narrower one: whatever fn adds there is widened to this. */
 V.refitHead = (a, fn) => { const n0 = {}; for (const n in a.kits) n0[n] = a.kits[n].P.length; fn(); const k = a.kits.head; if (!k) return; for (let i = n0.head || 0; i < k.P.length; i += 3) { k.P[i] *= 1.4; k.P[i + 1] = .132 + (k.P[i + 1] - .13) * 1.07; k.P[i + 2] *= 1.1; } };
 /* Further off (some fifteen metres) a person is drawn with half the corners or fewer: the same body and the same skinning, only that corners close together, facing one way and of one colour, are drawn as one. (What is painted on the face stays: the eyes are what you know somebody by.) */
-const FAR_ON = 250, FAR_OFF = 215, _mid = new Float64Array(3);
+const FAR_ON = 150, FAR_OFF = 125, _mid = new Float64Array(3);
 V.farBody = (a, g) => {
   const at = g.attributes, P = at.position.array, N = at.normal.array, C = at.color.array, A = at.aPat.array, SI = at.skinIndex.array, I = g.index.array, n = P.length / 3, M = new Map(), id = new Int32Array(n), sum = [], pick = [];
   for (let i = 0; i < n; i++) { if (A[i * 4 + 3] === 10) { id[i] = pick.length; pick.push(i); sum.push(0, 0, 0, 1); continue; } const k = i * 3, q = .034, nx = N[k], ny = N[k + 1], nz = N[k + 2], ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz), f = ax > ay && ax > az ? (nx > 0 ? 0 : 1) : ay > az ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5, c = Math.round(Math.sqrt(C[k]) * 5) * 36 + Math.round(Math.sqrt(C[k + 1]) * 5) * 6 + Math.round(Math.sqrt(C[k + 2]) * 5);
@@ -67,4 +67,4 @@ V.farBody = (a, g) => {
   const f = new THREE.BufferGeometry(); for (const k in at) f.setAttribute(k, at[k]); f.setIndex(new THREE.BufferAttribute(new I.constructor(out), 1)); f.userData.sewn = 1; f.boundingSphere = g.boundingSphere; f.boundingBox = g.boundingBox; a.bodies = [g, f];
 };
 /** Which of the two bodies: asked by the face, which knows how far off it is seen from. (A long lens brings them near; whoever stands in a place of their own, a mirror or a picture, is near.) */
-V.whichBody = (a) => { const b = a.bodies, l = S.camera, c = l && l.position; if (!b || !c) return; const p = a.root.position, k = Math.tan(l.fov * .00873) / .3, d = a.root.parent === S.actors ? ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2) * k * k : 0, w = b[a.mesh.geometry === b[1] ? (d < FAR_OFF ? 0 : 1) : d > FAR_ON ? 1 : 0]; if (a.mesh.geometry !== w) a.mesh.geometry = w; };
+V.whichBody = (a) => { const b = a.bodies, l = S.camera, c = l && l.position; if (!b || !c) return; const p = a.root.position, k = Math.tan(l.fov * .00873) / .3, d = a.root.parent === S.actors && !(V.live && V.live.me === a) ? ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2) * k * k : 0, w = b[a.mesh.geometry === b[1] ? (d < FAR_OFF ? 0 : 1) : d > FAR_ON ? 1 : 0]; if (a.mesh.geometry !== w) a.mesh.geometry = w; };
