@@ -60,7 +60,7 @@ function coNum(k, or) { const r = coGet(k); return r ? r.n : or === undefined ? 
 /** Every row of a system that holds: [[thing, row], ...]. */
 function coAll(sys) { const L = [], p = sys + '.'; for (const [k, r] of _owMap()) if (k.startsWith(p) && _owLive(r)) L.push([k.slice(p.length), r]); return L; }
 /** What a system does with its rows: ok(thing, row, slot) may refuse a friend's; on(thing, row or null, mine) runs when one changes. */
-function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); if (o && o.ok && M.has(sys) && M.get(sys).ok) console.error('[one world] two things share the name ' + sys); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
+function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); if (o && o.ok && M.has(sys) && M.get(sys).ok && String(M.get(sys).ok) !== String(o.ok)) /* (the same thing again is the 3D world built anew for a visit) */ console.error('[one world] two things share the name ' + sys); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
 function coWorld(sys, o) { coOn(sys, Object.assign({ world: true }, o)); }
 function _owTellOn(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.on) try { S.on(k.slice(k.indexOf('.') + 1), r, mine); } catch (e) { console.error('[one world] ' + k, e); } }
 function _owGive(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.world && S.give && !mine) try { S.give(k.slice(k.indexOf('.') + 1), r); } catch (e) { console.error('[one world] ' + k, e); } }
