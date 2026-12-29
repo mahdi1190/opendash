@@ -78,9 +78,9 @@ V.cardLean = () => -clamp(C.pitch * .55, 0, .42);
 function settle(dt) { const b = C.back; if (!b) return; b.t += dt; const k = V.ease.io(Math.min(1, b.t / b.d)), c = S.camera; if (k >= 1 || calm()) { C.back = null; return; } c.position.lerpVectors(b.p, P.copy(c.position), k); q0.copy(b.q).slerp(c.quaternion, k); c.quaternion.copy(q0); V.lens(lerp(b.f, c.fov, k), Math.min(c.near, nearFor(C.arm))); c.updateMatrixWorld(); }
 /* The near glass of the lens hangs lower and further on than the lens itself: on a slope its lower edge cut the hill open and the sky showed through it. The lens is lifted by just as much as the edge would be under the ground. */
 function overGround(c) {
-  const n = Math.min(c.near, nearFor(C.arm)), h = n * Math.tan(c.fov * D2R / 2), w = h * Math.min(2.4, c.aspect || 1.78), m = c.matrixWorld.elements; let up = 0;
+  const n = Math.min(c.near, nearFor(C.arm)), h = n * Math.tan(c.fov * D2R / 2), w = h * Math.min(2.4, c.aspect || 1.78), m = c.matrixWorld.elements; let up = -1;
   for (let k = -1; k < 2; k++) { const x = c.position.x + m[0] * w * k - m[4] * h - m[8] * n, y = c.position.y - m[5] * h - m[9] * n, z = c.position.z + m[2] * w * k - m[6] * h - m[10] * n; up = Math.max(up, V.height(x, z / ZS) + .06 - y); }
-  if (up > 0) { c.position.y += Math.min(up, 1); c.updateMatrixWorld(); }
+  if (up > -.25) { c.position.y += Math.min(up < .25 ? (up + .25) ** 2 : up, 2); c.updateMatrixWorld(); }   /* (begins a little before it must, so nobody sees it begin) */
 }
 /* NO CUTS. Whatever moves the place the lens has to be by more than a hand's breadth in one picture (a house that has come between, a step aside that begins or is over, a ceiling): what it moved by is kept as a rest that melts away softly, so the lens goes there in one short glide and its pace never breaks. In its own measures round you, so a tram carries it along. */
 const REST = { o: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: 0, av: 0, f0: -9, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, r: new THREE.Quaternion(), was: new THREE.Quaternion() }, ONE = new THREE.Quaternion();
