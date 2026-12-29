@@ -10,6 +10,27 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-29
+
+### Changed
+- **The camera is calm in the streets**: it glides where it used to jump, stays out of hills, comes nearer when a hilltop hides you, and opens a round window when furniture, crystals or columns stand before you indoors.
+- **You can walk up the mountains** wherever the ground is no steeper than elsewhere, and home again.
+- **People move better**: no snapping round corners, no flipping legs, tools stay out of the ground and out of faces, and a friend climbs without jerks.
+- **Fewer and shorter stops** while you run about.
+- **Walls, signs and lamps line up**: no slits between houses, no sign or lamp hidden in a wall, the lock stands straight in its channel.
+
+### Fixed
+- **Villagers and toys no longer stand still for a friend outside** while the host is in a hidden room or has another window up.
+- **Loading the page again aboard a ferry brings you back aboard.**
+- **Windmill sails and the observatory's dome** stand the same way for both of you.
+- **Half as many places that stop you where nothing stands**, and you walk down again from rocks, tables and crates.
+- **Bare earth no longer shows through the foot of walls.**
+- **Leaf boats can be launched again**, and the last word of a kite, soap film or marble run is no longer lost.
+- **No more blank signposts**: things that had no picture have one, among them one the trams drove through.
+- **Snow lies where it can**: not under roofs, nor on flames and lamps, and winter trees no longer stand in the fountain.
+- **Lamps on the big buildings stay lit** when you look from afar, and fountains keep their water.
+- **Things on the walls of rooms** hang where they should.
+
 ## [4.4.0] - 2026-12-29
 
 ### Changed
