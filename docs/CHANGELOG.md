@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.5.2] - 2026-12-29
+
+### Fixed
+- **You land on walls, gates, bridges and roofs** when you fall, jump or glide, and no longer drop through them into the hollow inside.
+- **The town wall, its gates and the castle are closed**: no more slits between wall, gate and stairs, no open tops or missing sides, and narrow gaps between houses are walled up.
+- **Posts along the river and canal stand opposite each other**, and boardwalks, piers and footbridges are laid in whole, even boards.
+- **An invisible stop in the castle yard is gone.**
+
 ## [4.5.1] - 2026-12-29
 
 ### Fixed
