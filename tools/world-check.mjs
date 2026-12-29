@@ -28,6 +28,7 @@ export const MEANT = [
   ['ground/sinks in', /^(tavern-table|chess-table|street-sledge|stall-fish|fish-crates|crates-fish|rope-coil|stone-chimes|tree-bench)$/, 'a foot goes in among its legs and slats, they are too narrow to tread on'],
   ['feet/you walk through', /^(mark-carousel|mark-big-wheel|orrery)$/, 'it turns: one steps on, or it goes round by itself'],
   ['feet/you walk through', /^(mark-lonely-arch|mark-lock|mark-street-pump)$/, 'a gate that swings loose, the wings of a lock, a handle: they give way'],
+  ['feet/it stops you', /^body sea-yard$/, 'the sailmaker\'s bench: the harbour draws it itself while you play, so it is not in this picture'],
   ['through', /^mk2boards in |^house in mk2boards$/, 'boards run on under what stands on them'],
   ['through', /^(mark-wall-stairs|mark-gate-\S+|mark-water-gate) in mark-wall-tower$/, 'one work with the town wall'],
 ];
