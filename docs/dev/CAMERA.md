@@ -52,6 +52,8 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 - **On moving floors** `carried` (56r-ride-9frame.js) shifts the lens with the vehicle, but only by what the vehicle itself does: a board you step on is taken softly. Stepping off, the lens keeps the vehicle's pace as long as you do (`_fl.slip`).
 - **The near glass** hangs lower and further on than the lens: `overGround()` lifts the lens so that its lower edge stays over the hill, or the sky shows through the slope.
 - **The round window** opens for what is .45 before you (a pillar, a buttress) and is wide under a roof and under an upper deck (`roofed()`, 92-cam-seen.js).
+- **Hill and rock.** `stand()` asks `sunk()` ten times a second how deep the glass would stand in the hill or the rock behind you, and comes in before it (`C.dig`) or goes up along it (`C.digUp`), on a soft spring. `hill()`: a hilltop that goes on hiding you brings the lens to this side of it; one you walk past does not. Count it over the map with `node tools/world-check.mjs --rule lens`.
+- **Whole in the picture.** Where a house right behind you brings the lens nearer than you are tall, the glass widens (`wholeFor()`, up to 58 degrees) so you are seen from head to foot. Not with your back to a rock (`C.rocky`): a wide glass would reach into it.
 - With your back to a wall and a roof over you there is no room: the lens looks out over your head and your body is not drawn.
 ## Cuts
 - `V.dawn(secs)`: the picture comes up out of the dark; call it with a cut that would otherwise be a jump. A story ends like that when people or the light change, and glides home when nothing does.
