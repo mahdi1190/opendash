@@ -111,11 +111,11 @@ FILM.close = () => { if (!stage.scene) return; for (const k of [...stage.sets.ke
 V.leave && V.leave(() => FILM.close());
 
 /* ---------- the garden's things, borrowed for as long as a frame takes ---------- */
-const BORROW = ['uTime', 'uSnow', 'uWet', 'uFrost', 'uIce', 'uNight', 'uGust', 'uCloud', 'uLampOn', 'uNearCut', 'uHoleK', 'uUnder', 'uRain', 'uShIn'], VECS = ['uFocus', 'uHead', 'uSunDir', 'uSkyCol', 'uSunCol', 'uFoot', 'uFolk', 'uHole', 'uSnowLine', 'uWind'];
+const BORROW = ['uTime', 'uSnow', 'uWet', 'uFrost', 'uIce', 'uNight', 'uGust', 'uCloud', 'uLampOn', 'uNearCut', 'uHoleK', 'uUnder', 'uRain', 'uShIn'], VECS = ['uFocus', 'uHead', 'uSunDir', 'uSkyCol', 'uSunCol', 'uFoot', 'uFolk', 'uHole', 'uSnowLine', 'uWind', 'uSkFog'];
 let inside_ = 0, tNow = 0;
 function borrow(fn) {
   if (inside_) return fn(); inside_ = 1; const was = {}, faces = [...FACES], sec = window.gardenSeconds, st = [S.scene, S.camera, S.actors, S.sun, S.hemi, S.h], sm = S.r.shadowMap, need = sm.needsUpdate, au = sm.autoUpdate, tm = S.r.toneMapping, rt = S.r.getRenderTarget(), pr = S.r.info.autoReset; for (const n of BORROW) if (U[n]) was[n] = U[n].value; for (const n of VECS) if (U[n] && U[n].value && U[n].value.clone) was[n] = U[n].value.clone(); const ca = U.uCarry.value.map(v => v.clone());
-  FACES.clear(); S.scene = stage.scene; S.camera = stage.cam; S.actors = stage.actors; S.sun = stage.sun; S.hemi = stage.hemi; window.gardenSeconds = () => tNow; S.r.toneMapping = THREE.NoToneMapping;
+  FACES.clear(); S.scene = stage.scene; S.camera = stage.cam; S.actors = stage.actors; S.sun = stage.sun; S.hemi = stage.hemi; window.gardenSeconds = () => tNow; S.r.toneMapping = THREE.NoToneMapping; if (U.uSkFog) U.uSkFog.value.w = 1; /* (the film's own fog, near to far, whatever the garden's air is doing) */
   try { return fn(); } finally { window.gardenSeconds = sec; [S.scene, S.camera, S.actors, S.sun, S.hemi, S.h] = st; FACES.clear(); for (const f of faces) FACES.add(f); for (const n of BORROW) if (U[n]) U[n].value = was[n]; for (const n of VECS) if (was[n]) U[n].value.copy(was[n]); U.uCarry.value.forEach((v, i) => v.copy(ca[i])); sm.needsUpdate = need; sm.autoUpdate = au; S.r.toneMapping = tm; S.r.setRenderTarget(rt); void pr; inside_ = 0; }
 }
 
