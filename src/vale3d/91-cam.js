@@ -92,6 +92,7 @@ function smooth(cut, dt) {
   }
   L.x = x; L.y = y; L.z = z; L.r.copy(c.quaternion); L.yaw = C.yaw; L.pitch = C.pitch; L.f0 = V.frame; if (L.a) c.quaternion.multiply(q0.copy(ONE).slerp(L.q, clamp(L.a, 0, 1))); L.was.copy(c.quaternion);
   if (L.o.x || L.o.y || L.o.z) { c.position.add(L.o); const g = V.underground ? -1e9 : V.height(c.position.x, c.position.z / ZS) + .3; if (c.position.y < g) c.position.y = g; } c.updateMatrixWorld(); if (!C.up && !V.underground) overGround(c);
+}
 /** How deep the glass (what the picture is cut off at, half a step before the lens, and lower) stands in the hill when the lens is at p and looks down by look; stone: in the rock of a cliff as well, which stands out of the hill. Under 0: clear of it. */
 function sunk(p, yaw, look, near, stone) {
   const t = Math.tan(C.fov * D2R / 2) * near, w = t * S.camera.aspect, sy = Math.sin(yaw), cy = Math.cos(yaw), ce = Math.cos(look), se = Math.sin(look); let d = -9;
