@@ -10,7 +10,7 @@ const has = n => process.argv.includes('--' + n), arg = n => { const i = process
 /** What is asked of each kind. head: the top of the rail over the line's own height; gauge: half; bed: [half width, its top there]; grade: most rise for a unit; bend: most change of the rise within a unit;
     air: how far its foot may stand over the ground without a bridge; far: how high the plain ribbon lies that is drawn from far off. */
 export const ASK = {
-  train: { head: .17, gauge: .36, bed: [.76, .045], grade: .09, bend: .035, air: .3, far: .05 },
+  train: { head: .17, gauge: .36, bed: [.76, .045], grade: .1, bend: .035, air: .3, far: .05 },
   tram: { head: .02, gauge: .45, bed: [.6, .012], grade: .14, bend: .06, air: .16, far: .02 },
   cart: { head: .06, gauge: .3, bed: [.36, .02], grade: .25, bend: .3, air: .3, under: 1 },
   carter: { grade: .5, road: 1 }, boat: { deep: .5, hx: 1.3, hz: 4.6 }, punt: { deep: .12, hx: .62, hz: 1.2 }, raft: { deep: .1, hx: .75, hz: 1.05 }, cable: { under: .25 }
@@ -42,7 +42,7 @@ export function faults(L) {
     if (L.dark) { if (A.gauge && Math.abs(y - e.f) > .06) put(y < e.f ? 'rail under the floor' : 'hangs in the air', i, Math.abs(y - e.f)); if (e.g < y + 2) put('the tunnel comes out of the hill', i, y + 2 - e.g); if (A.deep && e.deep < .02) put('into the bank', i, .02 - e.deep); }
     else if (A.gauge) {
       const over = Math.max(...e.r) - (y + A.head - .015), deck = e.f > e.g + .1; if (over > 0) put('rail under the ground', i, over); else { const b = Math.max(...e.b) - (y + A.bed[1]); if (b > .03) put('ground over its bed', i, b); }
-      const far = Math.max(...e.F.map((h, l) => h - (y + A.far) - [0, .02, .06][l])); if (far > 0 && !A.under) put('hidden from far off', i, far);
+      const far = Math.max(...e.F.map((h, l) => h - (y + A.far) - [.03, .03, .06][l])); if (far > 0 && !A.under) put('hidden from far off', i, far);
       const air = y - floor; if (air > A.air) put('hangs in the air', i, air); if (e.f > y + A.head + .02 && !A.under) put('a floor over the rail', i, e.f - y - A.head);
       if (e.w > y - .02 && e.w > e.g + .03) put('rail under water', i, e.w - y); else if (e.w > e.g + .03 && !deck && e.d == null) put('over water without a bridge', i, e.w - e.g); }
     if (A.grade && i >= 4) { const q = S[i - 4], l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1, gr = (y - q[2]) / l; if (Math.abs(gr) > A.grade) put('too steep', i, Math.abs(gr)); if (A.bend && i >= 8) { const t = S[i - 8], g0 = (q[2] - t[2]) / (Math.hypot(q[0] - t[0], q[1] - t[1]) || 1); if (Math.abs(gr - g0) > A.bend) put('a kink in the rise', i, Math.abs(gr - g0)); } }

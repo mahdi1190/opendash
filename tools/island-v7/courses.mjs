@@ -1,0 +1,30 @@
+// THE WAY OF THE CARTER AND OF THE SMALL FERRIES, written into the map: found once, here, where everything that stands is known, so that both friends' games send the cart the same way (each used to look for it
+// by itself, by what lay near its own player). A cart keeps to the roads, off the water, off steps, and as far from walls and posts as its wheels are wide. A ferry keeps to water deep enough for her all round,
+// clear of piers, bridges and moored boats; at either end she lies at her mooring, the nearest such water, and one walks the last steps.
+import { clamp } from './raster.mjs'; import { ZS } from './place.mjs';
+const SEA = -.12, r2 = v => Math.round(v * 100) / 100;
+/** half: what is kept clear round the middle (cells); deep: least water; rise: most climb in a unit. */
+const ASK = { cart: { half: .85, least: .62, rise: .5 }, ferry: { half: 1.45, least: 1, deep: .3 } };
+export function courses(D, rows, rides) {
+  const { G, H } = D, HN = G.n, n = HN * HN, thing = G.make(Uint8Array), deck = k => D.deck[k] || D.platform[k];
+  for (const r of rows) { if (r.layer || r.k.body === 'none') continue; const b = r.box, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.hx * b.c + v * b.hz * b.s, (b.z - u * b.hx * b.s + v * b.hz * b.c) / ZS]); G.near(P, 0, (k, d) => { if (d >= -.05) thing[k] = 1; }); }
+  const lv = k => D.wet[k] === 1 ? D.wl[k] : SEA, wet = k => D.wet[k] || D.sea[k] < .1, open = { cart: k => !(thing[k] || D.solid[k] || !deck(k) && (wet(k) || D.block[k])), ferry: k => wet(k) && lv(k) - H[k] >= ASK.ferry.deep && !deck(k) && !thing[k] && !D.solid[k] }, room = {}, parts = {}; const lost = [];
+  const N = 384 * 2, at = i => (i + .5) / 2, st = [[1, 0, 1], [-1, 0, 1], [0, 1, ZS], [0, -1, ZS], [1, 1, 1.28], [1, -1, 1.28], [-1, 1, 1.28], [-1, -1, 1.28]];
+  for (const r of rides) {
+    const kind = /^ferry/.test(r.kind) ? 'ferry' : 'cart', A = ASK[kind], sd = room[kind] || (room[kind] = G.sdf(open[kind])), free = (x, y) => G.at(sd, x, y), hh = i => { const k = G.idx(at(i % N), at(i / N | 0)); return deck(k) ? null : H[k]; };
+    /* where it can begin and end: the nearest two spots with room enough that are joined by such water or road at all */
+    const step = (i, q, d, rise) => { if (kind !== 'cart') return true; const h0 = hh(i), h1 = hh(q); return h0 == null || h1 == null || Math.abs(h1 - h0) / (d / 2) <= rise; };
+    const whole = (least, rise) => { const key = kind + least + '/' + rise; if (parts[key]) return parts[key]; const L = new Int32Array(N * N), Q = new Int32Array(N * N); let c = 0; for (let k0 = N + 1; k0 < N * N - N - 1; k0++) { if (L[k0] || free(at(k0 % N), at(k0 / N | 0)) < least) continue; let m = 0, e = 0; Q[e++] = k0; L[k0] = ++c; while (m < e) { const i = Q[m++]; for (const [dx, dy, d] of st) { const X = i % N + dx, Y = (i / N | 0) + dy, q = Y * N + X; if (X < 1 || Y < 1 || X >= N - 1 || Y >= N - 1 || L[q] || free(at(X), at(Y)) < least || !step(i, q, d, rise)) continue; L[q] = c; Q[e++] = q; } } } return parts[key] = L; };
+    const near = (p, L, least) => { const M = new Map(); for (let j = -24; j <= 24; j++) for (let i = -24; i <= 24; i++) { const X = (p[0] * 2 | 0) + i, Y = (p[1] * 2 | 0) + j; if (X < 1 || Y < 1 || X >= N - 1 || Y >= N - 1) continue; const k = Y * N + X; if (!L[k]) continue; const d = Math.hypot(at(X) - p[0], (at(Y) - p[1]) * ZS), o = M.get(L[k]); if (!o || d < o[0]) M.set(L[k], [d, k]); } void least; return M; };
+    let way = null; for (const [least, rise] of [[A.half, A.rise], [A.least, A.rise], [A.least, (A.rise || 0) * 1.5]]) {
+      const L = whole(least, rise), MA = near(r.a, L, least), MB = near(r.b, L, least); let a = -1, b = -1, bd = kind === 'cart' ? 14 : 17; for (const [c, [d, k]] of MA) { const o = MB.get(c); if (o && d + o[0] < bd) { bd = d + o[0]; a = k; b = o[1]; } } if (a < 0) continue; const g = new Float64Array(N * N).fill(Infinity), from = new Int32Array(N * N).fill(-1), done = new Uint8Array(N * N), Q = [], bx = b % N, by = b / N | 0, put = (f, i) => { let k = Q.length; Q.push([f, i]); while (k) { const p = k - 1 >> 1; if (Q[p][0] <= f) break; Q[k] = Q[p]; k = p; } Q[k] = [f, i]; }, take = () => { const top = Q[0], e = Q.pop(); if (Q.length) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= Q.length) break; if (q + 1 < Q.length && Q[q + 1][0] < Q[q][0]) q++; if (Q[q][0] >= e[0]) break; Q[k] = Q[q]; k = q; } Q[k] = e; } return top; };
+      g[a] = 0; put(0, a); while (Q.length) { const i = take()[1]; if (done[i]) continue; done[i] = 1; if (i === b) break; const x = i % N, y = i / N | 0, from0 = i; for (const [dx, dy, d] of st) { const X = x + dx, Y = y + dy, q = Y * N + X; if (X < 1 || Y < 1 || X >= N - 1 || Y >= N - 1 || done[q]) continue; const f = free(at(X), at(Y)); if (f < least) continue; let c = d / 2; if (!step(from0, q, d, rise)) continue; if (kind === 'cart') { c *= D.onWay[G.idx(at(X), at(Y))] || D.deck[G.idx(at(X), at(Y))] ? 1 : 4; if (f < least + .5) c *= 1.4; } else if (f < least + 1.5) c *= 1.6; if (g[i] + c < g[q]) { g[q] = g[i] + c; from[q] = i; put(g[q] + Math.hypot(bx - X, (by - Y) * ZS) / 2, q); } } }
+      if (from[b] < 0 && a !== b) continue; way = []; for (let i = b; i >= 0; i = from[i]) way.push([at(i % N), at(i / N | 0)]); way.reverse();
+      /* corners taken wide, where there is room for it */
+      const ok = (x, y) => free(x, y) >= least; for (let t = 0; t < 24; t++) for (let i = 1; i < way.length - 1; i++) { const x = (way[i - 1][0] + way[i][0] * 2 + way[i + 1][0]) / 4, y = (way[i - 1][1] + way[i][1] * 2 + way[i + 1][1]) / 4; if (ok(x, y)) way[i] = [x, y]; }
+      break; }
+    if (!way) { lost.push('ride ' + r.id + ' finds no way'); continue; }
+    const out = [way[0]]; for (const p of way) { const q = out[out.length - 1]; if (Math.hypot(p[0] - q[0], p[1] - q[1]) >= .9) out.push(p); } const e = way[way.length - 1]; if (Math.hypot(e[0] - out[out.length - 1][0], e[1] - out[out.length - 1][1]) > .05) out.push(e); r.way = out.map(p => p.map(r2));
+  }
+  void clamp; return lost;
+}
