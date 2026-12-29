@@ -430,7 +430,8 @@ function gartMoveTell() {
     return { h: hw, g: _gw.sneak ? 'c' : _gw.clickRun ? 'r' : 'w' };
   }
   const g = _gmv.tellGait || 'w', fl = typeof gardenFloorWire === 'function' ? gardenFloorWire() : '';
-  return { h, g, ...(typeof _gw !== 'undefined' && _gw.moving ? { kw: 1 } : {}), ...(fl ? { fl } : {}) };
+  const go = typeof _gw !== 'undefined' && _gw.moving, tv = typeof trkTell === 'function' && !(typeof _gsea !== 'undefined' && _gsea.me) ? trkTell(go) : {};   // (when, and how fast: 94-garden-live-1track.js)
+  return { h, g, ...(go ? { kw: 1 } : {}), ...tv, ...(fl ? { fl } : {}) };
 }
 /** (move360) A friend's walk message heard: keep the way they face and their gait on their figure (gartMoveActor uses both).
  *  whole: a whole-state message (gl:who, a join, the host's list, the garden snapshot): someone you have only just seen, or seen again after a
