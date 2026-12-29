@@ -5,6 +5,7 @@
      _grmFree(x, y)          is it floor as it is?
      _grmWayTo(M, x, y)      the corners of the way there from where M stands: [{x, y}...], the last as near to it as feet can get; at least one.
      gardenRoomWay(x0, y0, x1, y1)   the same for the folk who live there
+     _grmPlaces(sp)          the places of those who come in at sp, a step apart: the first at sp itself, the others round it, never in the door
      gardenRoomWayOn(M)      (each step) at a corner: on to the next one, and that is told, so a friend sees you go round it too
    What stands on the floor is _grmBlocksOf(): [x, y, rx, ry] an oval (a rock, a mound), or [x, y, rx, ry, 1] a box (furniture has corners).
    ============================================================ */
@@ -69,3 +70,11 @@ function gardenRoomWayOn(M) {
 }
 /** The same way for somebody else in this room (its folk, 67b-city-4folk.js), from one place of its pixels to another. */
 function gardenRoomWay(x0, y0, x1, y1) { return _grm.on && _grm.R ? _grmWayTo({ x: x0, y: y0 }, x1, y1) : [{ x: x1, y: y1 }]; }
+const GRM_APART = 78;   // (elbow to elbow, with a hand's breadth between)
+function _grmPlaces(sp) {
+  const N = _grmNav(), h = _grmHold(sp.x, sp.y), at = _grmNavNear(N, h.x, h.y, 0), out = [{ x: h.x, y: h.y }]; if (!at) return out;
+  const far = (a, x, y) => Math.hypot(a.x - x, (a.y - y) * 1.38), door = _grmDoorBy(h.x, h.y), folk = ((_grm.S && _grm.S.folk) || []).filter(f => !/lie|sleep/.test(f.pose)), Q = [];
+  for (let j = 0; j < N.ny; j++) for (let i = 0; i < N.nx; i++) if (N.part[j * N.nx + i] === at.p) { const x = N.x0 + i * GRM_NAV.dx, y = N.y0 + j * GRM_NAV.dy, d = far(h, x, y); if (d < 420 && far(door, x, y) > 46 && folk.every(f => far(f, x, y) > 60)) Q.push({ x, y, d }); }
+  Q.sort((a, b) => a.d - b.d || a.x - b.x || a.y - b.y); for (const q of Q) { if (out.length >= 8) break; if (out.every(o => far(o, q.x, q.y) >= GRM_APART)) out.push({ x: q.x, y: q.y }); }
+  return out;
+}

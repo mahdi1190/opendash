@@ -286,14 +286,11 @@ function _grmClamp(x, y) {
   }
   return by ? _grmHold(cx, cy) : { x: cx, y: cy };
 }
-/** Where you come in: the room's spawn for the garden's host, a stride further in for each friend by their place in the garden, so two
- *  people who go in one after the other never stand on one spot with their names on top of each other (both are drawn at the door).
- *  Clamped like any step: inside the floor, round its water and what stands on it. */
-const GRM_SPAWN_STEP = Object.freeze([[0, 0], [40, 10], [-32, 16], [76, 4], [20, 28], [-60, 6], [56, 26], [-14, 32]]);
+/** Where you come in: a place of your own inside the door, the first for the garden's host, the next for each friend by their number in the garden
+ *  (_grmPlaces, 94-garden-world-4rooms6way.js), so two who go in at once stand beside each other, not in one another. */
 function gardenRoomSpawnAt(sp) {
   let w = 0; try { w = _gll.role === 'visit' && Number.isInteger(_glv.w) ? _glv.w : 0; } catch (e) { w = 0; }
-  const o = GRM_SPAWN_STEP[Math.abs(w) % GRM_SPAWN_STEP.length];
-  return _grmClamp(sp.x + o[0], sp.y + o[1]);
+  const L = _grmPlaces(sp), p = L[Math.abs(w) % L.length]; return _grmClamp(p.x, p.y);
 }
 /* Where you are in a room is told step by step, and a step can be lost: so every two seconds it is said again while somebody is here, and going out is said twice. */
 if (typeof document !== 'undefined') setInterval(() => { const M = _grm.me; if (_grm.on && M && !_grm.closing && !M.keyed) _grmSend(M.tx == null ? M.x : M.tx, M.ty == null ? M.y : M.ty); }, 2000);
@@ -555,7 +552,7 @@ function _grmOff(A) {
 /** (each step of the room) They have reached the door, or have had time enough to. */
 function gardenRoomPeerOut(w, Q) { if (!Q.off || Q.tx != null && performance.now() - Q.off < 2200) return false; _grmPeerOff(w, Q); return true; }
 /** You are on your way in: told as your hand is on the door, so a friend sees you go in when you do, not when your own page has the room ready. */
-function gardenRoomTellAhead(R) { if (!R || !R.id || R.isle) return; const p = gardenRoomSpawnAt(R.spawn || GRM.spawn); try { gardenLiveFx('hall', 'in', { i: R.id, x: Math.max(0, Math.min(59, Math.round(p.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(p.y / GRM.U))) }); } catch (e) { /* only a message */ } }
+function gardenRoomTellAhead(R) { if (!R || !R.id || R.isle) return; const was = _grm.R, wet = _grwa.w; let p; try { _grm.R = R; _grwa.w = _grwOf(R); p = gardenRoomSpawnAt(R.spawn || GRM.spawn); } catch (e) { p = R.spawn || GRM.spawn; } finally { _grm.R = was; _grwa.w = wet; } try { gardenLiveFx('hall', 'in', { i: R.id, x: Math.max(0, Math.min(59, Math.round(p.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(p.y / GRM.U))) }); } catch (e) { /* only a message */ } }
 /** And nothing came of it. */
 function gardenRoomTellBack(R) { if (R && R.id && !R.isle && !_grm.on) try { gardenLiveFx('hall', 'out', { i: R.id }); } catch (e) { /* only a message */ } }
 /** They walk about outside, and nothing has come from their room for a while (indoors it is said every two seconds): their going out was lost. Else they would stay unseen out here. */
