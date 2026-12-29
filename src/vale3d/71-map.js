@@ -133,7 +133,7 @@ async function treadIn() {
   TREAD.by = by; TREAD.n = D.n; TREAD.m = D.m; TREAD.w = w; TREAD.at = at; V.tread.on = true;
 }
 /** On a flight of steps the deck is each step as it is drawn: the list, an eighth of a step to a cell, would only blur its edges. */
-let flights = [], flightsN = -1; const flightAt = (x, y, g) => { if (flightsN !== V.decks.length) { flightsN = V.decks.length; flights = V.decks.filter(d => d.exact); } for (const d of flights) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h && Math.abs(d.top(x, y) - g) < .002) return d; return null; }, stepped = (x, y, g) => !!flightAt(x, y, g);
+let flights = null, flightsN = -1; const flightAt = (x, y, g) => { if (flightsN !== V.decks.length) { flightsN = V.decks.length; flights = new Map(); for (const d of V.decks) if (d.exact) for (let i = Math.floor(d.x / 8); i <= Math.floor((d.x + d.w) / 8); i++) for (let j = Math.floor(d.y / 8); j <= Math.floor((d.y + d.h) / 8); j++) { const k = i * 4096 + j; flights.has(k) ? flights.get(k).push(d) : flights.set(k, [d]); } } const L = flights.get(Math.floor(x / 8) * 4096 + Math.floor(y / 8)); if (L) for (const d of L) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h && Math.abs(d.top(x, y) - g) < .002) return d; return null; }, stepped = (x, y, g) => !!flightAt(x, y, g);
 /** The line of the flight under a body at height g, or null: whoever walks up it is carried along that line, and only their feet take the steps. */
 V.flightLine = (x, y, g) => { const d = flightAt(x, y, g); return d ? d.line(x, y) : null; };
 /** Where to draw somebody at a cell point: g is the height it is told (null: the ground there); up, how far it is off the ground already (a leap, a seat: then it stays as told). */
