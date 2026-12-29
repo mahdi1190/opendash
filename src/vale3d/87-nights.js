@@ -126,11 +126,12 @@ function theirNight(dt, t) {
 const seenToo = () => { const n = usGet('nt'), k = n && n.k + '|' + n.d; if (!n || NT.sawFar === k) return; NT.sawFar = k; NT.done = k; try { usNightSeen(n.k); } catch (e) { /* unsaid */ } };
 
 const ready = () => typeof usGet === 'function' && typeof usNightSeen === 'function' && typeof _usNight === 'function' && V.playing && !V.cine && !V.underground && !(V.inside && V.inside.on) && !(typeof usSceneBusy === 'function' && usSceneBusy());
-V.parts.push({ name: 'nights', build() { NT.P.clear(); NT.st = null; NT.k = ''; NT.lampM = null; NT.tellT = NT.listT = 0; NT.list = []; V.nightOut = null; }, frame(dt, t) {
+V.parts.push({ name: 'nights', build() { NT.P.clear(); NT.st = null; NT.k = ''; NT.no = null; NT.lampM = null; NT.tellT = NT.listT = 0; NT.list = []; V.nightOut = null; }, frame(dt, t) {
   if (typeof _gw === 'undefined' || !_gw.on) return; const other = theirNight(dt, t); for (const p of [...NT.P.values()]) if (!p.far) body(p, dt, t); tellNight(t); if (!ready()) return;
   if (other >= 0) { if (NT.st && other < slot()) { for (const p of [...NT.P.values()]) if (!p.far) gone(p); end(); } else if (!NT.st) return; }   // (theirs is the one: mine steps back)
   if (NT.st) { NT.st.t += dt; if (U.uNight.value < .3) { end(); return; } E[NT.k].step(dt, t); return; }
   if (t < NT.at) return; NT.at = t + 1.5; const n = usGet('nt'), key = n && n.k + '|' + n.d; if (!n || key === NT.done || !E[n.k] || n.d !== _usToday() || !_usNight() || usMine('quiet') === 1 || U.uNight.value < .5 || _gw.boat) return;
-  const e = E[n.k]; if (e.at) { const p = place(e.at); if (!p) { NT.done = key; return; } if (D(p.x, p.y) > e.r) return; } NT.k = n.k; NT.key = key; NT.st = { t: 0, keep: [], seen: false }; let ok = false; try { ok = e.begin(); } catch (x) { console.error('[nights]', n.k, x); NT.done = key; } if (!ok) { for (const p of [...NT.P.values()]) gone(p); for (const m of NT.st.keep) m.removeFromParent(); NT.st = null; NT.k = ''; }
+  if (NT.no && NT.no[2] === key && D(NT.no[0], NT.no[1]) < 3) return;   // (there was no way for them here: looked for again when you have gone a few steps)
+  const e = E[n.k]; if (e.at) { const p = place(e.at); if (!p) { NT.done = key; return; } if (D(p.x, p.y) > e.r) return; } NT.k = n.k; NT.key = key; NT.st = { t: 0, keep: [], seen: false }; let ok = false; try { ok = e.begin(); } catch (x) { console.error('[nights]', n.k, x); NT.done = key; } if (!ok) { for (const p of [...NT.P.values()]) gone(p); for (const m of NT.st.keep) m.removeFromParent(); NT.st = null; NT.k = ''; NT.no = [_gw.px, _gw.py, key]; }
 } });
 }
