@@ -113,11 +113,30 @@ const _gardenOtherWaters = (function () {
     }
     return { shapes, loops: stage, signature };
   }
+  /* What decides which cells are water: whose garden, its designs, works, decks and ice. NOT every save: a coin or a carrot raises the garden's own count too,
+   * and the whole map was gone over again for each (20 to 25 ms in one picture). A save alone is looked into later, a little at a time (look). */
+  function liveKey(visit) { return [visit ? _gdv.fid : 'home', typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, setKey(typeof _GD_WORKS === 'undefined' ? null : _GD_WORKS), setKey(typeof _GD_WALK_EXTRA === 'undefined' ? null : _GD_WALK_EXTRA), setKey(typeof _GD_ICE === 'undefined' ? null : _GD_ICE)].join('|'); }
+  function saveRev(visit) { return visit ? _gdv.rev : typeof _gd !== 'undefined' ? _gd.rev : 0; }
+  function scan(job, y) {
+    const W = GARDEN_WORLD; for (let x = 0; x < W.cols; x++) {
+      const land = typeof gardenLandWaterAt === 'function' ? gardenLandWaterAt(x, y) : null;
+      if (job.island ? gardenIslandOceanCell(x, y) : x >= 12 && x < 40 && y >= 21 && y < 38 && land === null) continue;
+      if (gardenIsWater(x, y)) { const index = y * W.cols + x; job.bitmap[index] = 1; job.signature += index + ','; }
+    }
+  }
+  function settle(job) { let result = resident.bundle && resident.bundle.signature === job.signature ? resident.bundle : variants.get(job.signature); if (!result) { result = build(job.bitmap, job.signature); variants.set(job.signature, result); if (variants.size > 12) variants.delete(variants.keys().next().value); } Object.assign(resident, { key: job.key, source: job.source, rev: job.rev, bundle: result }); }
+  const newJob = (key, source, rev) => ({ key, source, rev, y: 0, bitmap: new Uint8Array(GARDEN_WORLD.cols * GARDEN_WORLD.rows), signature: '', island: typeof gardenIslandActive === 'function' && gardenIslandActive() });
+  let looking = null, lookedAt = -1e9;
+  function look() {
+    if (looking || performance.now() - lookedAt < 8000) return; const visiting = () => typeof _gdv !== 'undefined' && _gdv.on, v = visiting(), job = looking = newJob(liveKey(v), v ? _gdv.clean : typeof state !== 'undefined' && state ? state.garden : null, saveRev(v));
+    const step = () => { if (looking !== job) return; if (visiting() !== v || liveKey(v) !== job.key) { looking = null; return; } const until = performance.now() + 1; while (job.y < GARDEN_WORLD.rows) { scan(job, job.y++); if (performance.now() > until) { setTimeout(step, 25); return; } } looking = null; lookedAt = performance.now(); settle(job); };
+    setTimeout(step, 25);
+  }
   function bundle(model, options) {
     options = options || {}; const W = GARDEN_WORLD, isDetached = !!options.detached, visit = typeof _gdv !== 'undefined' && _gdv.on;
     const source = visit ? _gdv.clean : typeof state !== 'undefined' && state ? state.garden : null;
-    const key = isDetached ? JSON.stringify([model && model.dz || null, options.workIds || [], options.walkCells || [], options.iceCells || []]) : [visit ? _gdv.fid + ':' + _gdv.rev : 'home', typeof _gd !== 'undefined' ? _gd.rev : 0, typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, setKey(typeof _GD_WORKS === 'undefined' ? null : _GD_WORKS), setKey(typeof _GD_WALK_EXTRA === 'undefined' ? null : _GD_WALK_EXTRA), setKey(typeof _GD_ICE === 'undefined' ? null : _GD_ICE)].join('|');
-    if (!isDetached && resident.bundle && resident.key === key && resident.source === source) return resident.bundle;
+    const key = isDetached ? JSON.stringify([model && model.dz || null, options.workIds || [], options.walkCells || [], options.iceCells || []]) : liveKey(visit);
+    if (!isDetached && resident.bundle && resident.key === key) { if (resident.source !== source || resident.rev !== saveRev(visit)) look(); return resident.bundle; }
     if (isDetached && detached.has(key)) return detached.get(key);
     const bitmap = new Uint8Array(W.cols * W.rows), walk = isDetached ? detachedWalk(model, options) : null, island = typeof gardenIslandActive === 'function' && gardenIslandActive(); let signature = '';
     for (let y = 0; y < W.rows; y++) for (let x = 0; x < W.cols; x++) {
@@ -128,36 +147,22 @@ const _gardenOtherWaters = (function () {
     }
     let result = resident.bundle && resident.bundle.signature === signature ? resident.bundle : variants.get(signature); if (!result) { result = build(bitmap, signature); variants.set(signature, result); if (variants.size > 12) variants.delete(variants.keys().next().value); }
     if (isDetached) { detached.set(key, result); if (detached.size > 12) detached.delete(detached.keys().next().value); }
-    else Object.assign(resident, { key, source, bundle: result });
+    else Object.assign(resident, { key, source, rev: saveRev(visit), bundle: result });
     return result;
   }
   /** While the garden is out of sight (inside a room), measure its other waters
    * again in short slices after a save, so coming back out finds them ready
    * instead of scanning every cell in one long task. */
   let warm = null;
-  function homeKey() { return ['home', typeof _gd !== 'undefined' ? _gd.rev : 0, typeof gardenDesignRev === 'function' ? gardenDesignRev() : 0, setKey(typeof _GD_WORKS === 'undefined' ? null : _GD_WORKS), setKey(typeof _GD_WALK_EXTRA === 'undefined' ? null : _GD_WALK_EXTRA), setKey(typeof _GD_ICE === 'undefined' ? null : _GD_ICE)].join('|'); }
   function prepare() {
     if (typeof _gdv !== 'undefined' && _gdv.on) return;
-    const source = typeof state !== 'undefined' && state ? state.garden : null, key = homeKey();
-    if (resident.bundle && resident.key === key && resident.source === source || warm && warm.key === key && warm.source === source) return;
-    const W = GARDEN_WORLD, job = warm = { key, source, y: 0, bitmap: new Uint8Array(W.cols * W.rows), signature: '', island: typeof gardenIslandActive === 'function' && gardenIslandActive() };
+    const source = typeof state !== 'undefined' && state ? state.garden : null, key = liveKey(false);
+    if (resident.bundle && resident.key === key || warm && warm.key === key) return;
+    const job = warm = newJob(key, source, saveRev(false));
     const step = () => {
-      if (warm !== job) return;
-      if (homeKey() !== job.key || (typeof state !== 'undefined' && state ? state.garden : null) !== job.source) { warm = null; return; }
-      const until = performance.now() + 5;
-      for (; job.y < W.rows; job.y++) {
-        if (performance.now() > until) { setTimeout(step, 0); return; }
-        const y = job.y;
-        for (let x = 0; x < W.cols; x++) {
-          const land = typeof gardenLandWaterAt === 'function' ? gardenLandWaterAt(x, y) : null;
-          if (job.island ? gardenIslandOceanCell(x, y) : x >= 12 && x < 40 && y >= 21 && y < 38 && land === null) continue;
-          if (gardenIsWater(x, y)) { const index = y * W.cols + x; job.bitmap[index] = 1; job.signature += index + ','; }
-        }
-      }
-      warm = null;
-      let result = resident.bundle && resident.bundle.signature === job.signature ? resident.bundle : variants.get(job.signature);
-      if (!result) { result = build(job.bitmap, job.signature); variants.set(job.signature, result); if (variants.size > 12) variants.delete(variants.keys().next().value); }
-      Object.assign(resident, { key: job.key, source: job.source, bundle: result });
+      if (warm !== job) return; if (liveKey(false) !== job.key) { warm = null; return; }
+      const until = performance.now() + 5; while (job.y < GARDEN_WORLD.rows) { if (performance.now() > until) { setTimeout(step, 0); return; } scan(job, job.y++); }
+      warm = null; settle(job);
     };
     setTimeout(step, 0);
   }
