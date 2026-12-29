@@ -10,6 +10,12 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.8.1] - 2026-12-29
+
+### Fixed
+- **You see yourself again behind houses, roofs and trees**: the round window opens as it should. Since 4.7.0 only a pale outline was left.
+- **In narrow lanes that window opens wide**, so that you see the street around you too.
+
 ## [4.8.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: the map changed.
