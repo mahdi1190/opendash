@@ -142,7 +142,7 @@
   };
   /** The brush: every mark is wrapped round the edges, so the tile has no seams. */
   const texture = (id) => {
-    let t = TEX.get(id); if (t) return t; const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d'), R = rng('fin-' + id);
+    let t = TEX.get(id); if (t) return t; const cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d', { willReadFrequently: true }), R = rng('fin-' + id);
     const wrap = (f, r, x, y) => { for (const dx of [0, x < r ? N : x > N - r ? -N : 0]) for (const dy of [0, y < r ? N : y > N - r ? -N : 0]) { if ((dx || !f.x) && (dy || !f.y)) { /* once each */ } c.save(); c.translate(dx, dy); f(); c.restore(); if (!dx && !dy && false) return; } };
     const q = {
       R, fill: (col) => { c.fillStyle = col; c.fillRect(0, 0, N, N); },
@@ -375,7 +375,7 @@
     return g;
   };
   const shine = (op) => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-  let VIEW = null; const view = () => { if (VIEW) return VIEW; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d'), R = rng('view'), s = c.createLinearGradient(0, 0, 0, 128); s.addColorStop(0, '#b4b4b4'); s.addColorStop(.6, '#dcdcdc'); c.fillStyle = s; c.fillRect(0, 0, 128, 128); for (const [y, a, col] of [[70, 9, '#a3a8a0'], [86, 7, '#7c8576'], [104, 5, '#565f4e']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, 128); for (let x = 0; x <= 128; x += 4) c.lineTo(x, y + Math.sin(x * .045 + y) * a + R() * 1.5); c.lineTo(128, 128); c.fill(); for (let i = 0; i < 5; i++) { const x = R() * 128, q = 3 + R() * 5; c.beginPath(); c.ellipse(x, y + Math.sin(x * .045 + y) * a - q * .7, q * .7, q, 0, 0, TAU); c.fill(); } } VIEW = new THREE.CanvasTexture(cv); VIEW.colorSpace = THREE.SRGBColorSpace; return VIEW; };
+  let VIEW = null; const view = () => { if (VIEW) return VIEW; const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d', { willReadFrequently: true }), R = rng('view'), s = c.createLinearGradient(0, 0, 0, 128); s.addColorStop(0, '#b4b4b4'); s.addColorStop(.6, '#dcdcdc'); c.fillStyle = s; c.fillRect(0, 0, 128, 128); for (const [y, a, col] of [[70, 9, '#a3a8a0'], [86, 7, '#7c8576'], [104, 5, '#565f4e']]) { c.fillStyle = col; c.beginPath(); c.moveTo(0, 128); for (let x = 0; x <= 128; x += 4) c.lineTo(x, y + Math.sin(x * .045 + y) * a + R() * 1.5); c.lineTo(128, 128); c.fill(); for (let i = 0; i < 5; i++) { const x = R() * 128, q = 3 + R() * 5; c.beginPath(); c.ellipse(x, y + Math.sin(x * .045 + y) * a - q * .7, q * .7, q, 0, 0, TAU); c.fill(); } } VIEW = new THREE.CanvasTexture(cv); VIEW.colorSpace = THREE.SRGBColorSpace; return VIEW; };
   const paneMat = (c, plain) => new THREE.MeshBasicMaterial({ color: c, map: plain ? null : view(), fog: false });
   /** Call after V.setLight while a room is showing: only so much of the outdoor light comes in. */
   V.roomLight = function (room, hour) { const m = room.userData.mood; room.userData.hour(hour); S.sun.intensity *= m.sun; S.hemi.intensity *= m.hemi; S.scene.background.set(m.bg); S.scene.fog.color.set(m.bg); };
