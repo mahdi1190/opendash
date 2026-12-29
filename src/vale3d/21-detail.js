@@ -139,7 +139,7 @@ const SURF_MAT = 'material.specularShininess = v3Sh; material.specularColor = mi
 /** A lit, detailed material. o: what V.patch takes; wood: brown wood is bark here. */
 DT.mat = (key, o) => { o = o || {}; const back = o.glow == null ? '.25 + 2.6 * uNight' : o.glow; return patch(new THREE.MeshPhongMaterial(Object.assign({ vertexColors: true, shininess: 18, specular: '#888888' }, o.mat)), Object.assign({}, o, { key: key + '-d', noSnow: true, lampN: 'v3N',
   vDecl: SURF_V + GLOW_V + (o.vDecl || ''), vBegin: GLOW_B + SURF_VB + (o.vBegin || ''), vWorld: (o.vWorld || '') + SURF_VW, fDecl: 'varying float vGlow; float v3Dry = 0.;\n' + V.GLSL_FOOT + (o.fDecl || '') + SURF_F + (o.fDecl2 || ''),
-  fColor: (o.fColor || '') + `\n int li = int(vSrf.z + .5); ${o.wood ? `if (li == ${SURF.timber}) li = ${SURF.bark};` : ''} ${o.fSurf || ''} surfAt(diffuseColor.rgb, li, vSrf.w); ${o.fAfter || ''}`,
+  fColor: (o.fColor || '') + `\n int li = int(vSrf.z + .5); ${o.wood ? `if (li == ${SURF.timber}) li = ${SURF.bark};` : ''} ${o.fSurf || ''} if (vGlow > .3 && li != ${SURF.glass}) v3Dry = 1.; /* (no snow lies on a flame or a lit lamp) */ surfAt(diffuseColor.rgb, li, vSrf.w); ${o.fAfter || ''}`,
   fNormal: 'normal = normalize((viewMatrix * vec4(v3N, 0.)).xyz);', fMat: SURF_MAT, fLight: SURF_LIGHT + ` outgoingLight += diffuseColor.rgb * vGlow * (${back});` + (o.fLight || '') })); };
 Object.assign(DT, { SURF_V, SURF_VB, SURF_VW, SURF_F, SURF_MAT, SURF_LIGHT });
 
