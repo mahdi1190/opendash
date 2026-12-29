@@ -21,7 +21,7 @@ export const NAMED = [
   // south of the terrace, in one line and square to it: the bandstand, then the pool with its steps behind; the wishing well across the avenue
   ['bandstand', 'bandstand', 176.2, 221.2, 180, { r: 1.4, name: 'Clem’s Bandstand' }], ['ld-wish', 'ld-wish', 166.9, 223, 270, { r: 1.2 }],
   // lamps: a pair where the lane comes in and a pair below the gate, then one every nine cells along the water side of the promenade and the terrace
-  ['ld-lamp-a', 'gas-lamp', 168.4, 221.2, 270, { r: .7 }], ['green-lamp-1', 'gas-lamp', 173.95, 221.2, 90, { r: .7 }], ['green-lamp-2', 'gas-lamp', 168.45, 229.6, 270, { r: .7 }], ['green-lamp-3', 'gas-lamp', 173.95, 229.6, 90, { r: .7 }],
+  ['ld-lamp-a', 'gas-lamp', 168.4, 221.2, 270, { r: .7 }], ['green-lamp-1', 'gas-lamp', 173.95, 221.2, 90, { r: .7 }], ['green-lamp-2', 'gas-lamp', 168.4, 229.8, 270, { r: .3 }], ['green-lamp-3', 'gas-lamp', 174.7, 229.8, 90, { r: .3 }],
   ...[[144, 213.8], [153, 215.2], [162, 215.2], [171, 214.5], [180, 215.2]].map(([x, y], i) => ['green-lamp-' + (i + 4), 'ld-lamp', x, y, 0, { r: 1 }]),
   // Wren's garden, yours
   ['wrens-cottage', 'cottage-tall', 152, 223.6, S, { name: 'Wren’s Cottage' }], ['potting-shed', 'potting-shed-big', 159.4, 224.2, 'way', { name: 'The Potting Shed' }], ['sundial', 'sundial', 156.03, 220.41, S], ['ld-sunk', 'ld-sunk', 179.6, 219.9, S, { r: 1, name: 'The Sunken Pool' }], ['old-post-house', 'old-post-house', 188.6, 221, 'way', { name: 'The Old Post House' }], ['reed-bank', 'reed-bank', 161, 212.6, S, { r: 4 }],
@@ -53,7 +53,7 @@ flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 
 coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
-  /* the post house's yard, from one back corner of the house round to the other, one gate, on the side the beds lie */ ['dry-wall', [[190.7, 222.75], [190.75, 227], [186.3, 227.3], [186.2, 225.1]], {}],
+  /* the post house's yard, from one back corner of the house round to the other, one gate, on the side the beds lie */ ['dry-wall', [[190.5, 222.3], [190.75, 227], [186.3, 227.3], [186.2, 225.1]], { to: 'old-post-house' }],
   // the cottage's plot by the north gate: fenced on three sides; its two fronts are the fourth, with a length of fence from the shed and the one gate between that and the cottage's corner, on the lane
   ['fence', [[150.74, 224.9], [144.2, 224.3], [144.2, 218.85], [160.78, 218.85], [160.78, 223.6]], { wayGap: .25 }], ['fence', [[155.45, 224.9], [158.1, 224.9]], { wayGap: .25 }],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
