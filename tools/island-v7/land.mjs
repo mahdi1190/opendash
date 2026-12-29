@@ -1,6 +1,6 @@
 // The country itself: heights, water, ways and where the feet may go, worked out once from plan.mjs.
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { inflateRawSync } from 'node:zlib'; import { serialize, deserialize } from 'node:v8';
-import { ROUTES, RAIL } from './routes.mjs'; import * as P from './plan.mjs'; import * as C from './city.mjs'; import { makeLots, boxPoly, markAt } from './lots.mjs'; import { TOWNS } from './towns/index.mjs'; import { COUNTRY } from './country/index.mjs'; import { deckList } from './decks.mjs';
+import { ROUTES, RAIL } from './routes.mjs'; import * as P from './plan.mjs'; import * as C from './city.mjs'; import { makeLots, boxPoly, markAt } from './lots.mjs'; import { TOWNS } from './towns/index.mjs'; import { COUNTRY } from './country/index.mjs'; import { deckList } from './decks.mjs'; import { layLine, layGround, LINE_FILES } from './lines.mjs';
 import { Grid, clamp, lerp, sstep, noise, fbm, smooth, lenOf, alongLine, nearLine, inPoly } from './raster.mjs';
 /** What stops feet at a landmark: its walls and pillars where the inside is open (mark-solids.json: [x, z, half x, half z] or { x, z, r }), else its whole foot. */
 const OPEN = JSON.parse(readFileSync(new URL('./mark-solids.json', import.meta.url)));
@@ -8,7 +8,7 @@ const stops = (m, x, z, a) => { const L = OPEN[m[0]], t = -a * Math.PI / 180, c 
 export const L0 = -20, LS = 424, HN = 1696, SHELF = .55;
 /** The land, kept in the temp folder until the plan or this code changes (it is most of the generator's time). */
 export function buildLand() {
-  const here = (f) => readFileSync(new URL(f, import.meta.url)), key = createHash('sha1').update(here('./plan.mjs')).update(here('./city.mjs')).update(here('./lots.mjs')).update(here('./mark-solids.json')).update(here('./town-drawn.json')).update(here('./plots.json')).update(here('./towns/index.mjs')).update(here('./towns/kit.mjs')).update(TOWNS.map(t => t.first ? '' : here('./towns/' + t.id + '.mjs')).join('')).update(COUNTRY.map(c => JSON.stringify([c.PATHS, c.PLACES, c.MARKS])).join('')).update(here('./land.mjs')).update(here('./raster.mjs')).update(here('./routes.mjs')).digest('hex').slice(0, 16), file = join(tmpdir(), 'vale7-land-' + key + '.bin');
+  const here = (f) => readFileSync(new URL(f, import.meta.url)), key = LINE_FILES.reduce((h, f) => h.update(readFileSync(f)), createHash('sha1')).update(here('./plan.mjs')).update(here('./city.mjs')).update(here('./lots.mjs')).update(here('./mark-solids.json')).update(here('./town-drawn.json')).update(here('./plots.json')).update(here('./towns/index.mjs')).update(here('./towns/kit.mjs')).update(TOWNS.map(t => t.first ? '' : here('./towns/' + t.id + '.mjs')).join('')).update(COUNTRY.map(c => JSON.stringify([c.PATHS, c.PLACES, c.MARKS])).join('')).update(here('./land.mjs')).update(here('./raster.mjs')).update(here('./routes.mjs')).digest('hex').slice(0, 16), file = join(tmpdir(), 'vale7-land-' + key + '.bin');
   if (existsSync(file)) { try { const D = deserialize(readFileSync(file)); D.G = new Grid(L0, LS, HN); return D; } catch { /* made again below */ } }
   const D = makeLand(), { G, ...rest } = D; void G; for (const [f] of readdirSync(tmpdir()).filter(f => /^vale7-land-[0-9a-f]{16}\.bin$/.test(f)).map(f => { try { return [f, statSync(join(tmpdir(), f)).mtimeMs]; } catch { return [f, 0]; } }).sort((a, b) => b[1] - a[1]).slice(5)) try { unlinkSync(join(tmpdir(), f)); } catch { /* in use */ } writeFileSync(file, serialize(rest)); return D;
 }
@@ -107,8 +107,10 @@ function makeLand() {
     { const was = H.slice(), L = ROUTES.tram.line; G.line(L, 2.5, k => { if (wet[k] || platform[k]) return; const q = nearLine(L.map(p => [p[0], p[1] * C.ZS]), G.x(k % HN), G.x(k / HN | 0) * C.ZS), h = G.at(was, q.x, q.y / C.ZS); if (Math.abs(h - was[k]) < .5) H[k] = lerp(h, was[k], sstep(1.6, 2.4, q.d)); }); }
     t('city'); return all;
   }
+  /* the railway: its own gentle rise first, then the land laid to it (lines.mjs): a cutting where it lies lower, a bank where it lies higher */
+  let rail = null; const railway = () => { rail = layLine(RAIL.line, (x, y) => G.at(H, x, y), RAIL.stops, ways.filter(w => w.w >= 1.4 && !w.steps).map(w => w.line)); const q = layGround(G, H, rail, HN, k => !wet[k] && !platform[k] && !solid[k]); if (process.env.V6T) console.log('the railway: cut to', q.deep.toFixed(2), 'banked to', q.high.toFixed(2), 'samples', q.cut, q.bank); };
   const nearLineU = (L, x, y) => { let b = 99; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], ax = a[0], az = a[1] * .8, dx = c[0] - ax, dz = c[1] * .8 - az, q = clamp(((x - ax) * dx + (y * .8 - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * q, y * .8 - az - dz * q)); } return b; };
-  const lots = stamp();
+  const lots = stamp(); railway();
   /* where a way goes over water: a bridge, its two banks and its deck */
   const crossings = []; for (const w of ways) { let from = -1; for (let i = 0; i < w.line.length; i++) { const p = w.line[i], over = G.at(fd, p[0], p[1]) < .12 && G.at(sea, p[0], p[1]) > -1; if (over && from < 0) from = i; if ((!over || i === w.line.length - 1) && from >= 0) { const a0 = Math.max(0, from - 2), b0 = Math.min(w.line.length - 1, i + 1), m = w.line[Math.round((from + i) / 2)], r = rivers.map(r => ({ id: r.id, d: nearLine(r.line, m[0], m[1]).d, w: r.w })).sort((a, b) => a.d - b.d)[0], pool = pools.find(q => inPoly(m[0], m[1], q.poly)); const seg = w.line.slice(a0, b0 + 1), len = lenOf(seg); crossings.push({ id: w.id + (crossings.some(c => c.along === w.id) ? '-' + (crossings.filter(c => c.along === w.id).length + 1) : ''), along: w.id, over: pool && r.d > r.w + .5 ? pool.id : r.id, x: +m[0].toFixed(2), y: +m[1].toFixed(2), w: w.w, len: +len.toFixed(2), line: seg, h: w.level.slice(a0, b0 + 1), tier: w.tier }); from = -1; } } }
   /* a country bridge is built straight from bank to bank: so runs the way over it */
@@ -146,5 +148,5 @@ function makeLand() {
       if (!any) break; }
     if (process.env.V6T) console.log('walls that gave way at one spot:', cut); for (let k = 0; k < n; k++) if (shut[k]) solid[k] = 7; }
   const bare = block.slice(); /* (the same with no building on it: tools/make-feet-v7.mjs) */ for (let k = 0; k < n; k++) if (solid[k]) block[k] = solid[k]; t('block');
-  for (const c of clash) console.warn(c); return { inCity, lots, solid, platform, G, H, raw, sea, fd, wl, wet, land, wd, onWay, wayId, pz, peak, block, bare, deck, cliffy, pools, rivers, ways, plazas, crossings, pts };
+  for (const c of clash) console.warn(c); return { rail: rail.line, inCity, lots, solid, platform, G, H, raw, sea, fd, wl, wet, land, wd, onWay, wayId, pz, peak, block, bare, deck, cliffy, pools, rivers, ways, plazas, crossings, pts };
 }
