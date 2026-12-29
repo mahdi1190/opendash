@@ -201,8 +201,9 @@ function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way
 coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
 function _owRest(A, x, y) {
+  if (typeof trkFoot === 'function') { const p = trkFoot(x, y); x = p.x; y = p.y; }
   if (typeof trkRest === 'function' && trkRest(A, x, y)) return;   // (the word of their stop was lost: this one stops them)
-  if (A.moving || A.rd || A.top || A.leap6 || A.rm || A.away || !(Math.hypot(x - A.x, y - A.y) > .12)) return; clearInterval(A.restT); let n = 0;
+  if (A.moving || A.rd || A.top || A.leap6 || A.rm || A.away || !(Math.hypot(x - A.x, y - A.y) > .12 || typeof gardenFeetOn === 'function' && gardenFeetOn() && Math.abs(_wfFloor(x, y) - _wfFloor(A.x, A.y)) > .15)) return;   /* (a hand's breadth is nothing on the flat, and a whole step on a stair) */ clearInterval(A.restT); let n = 0;
   // (standing somewhere else altogether, and nothing on its way there: the word that took them there was lost. They are there now; a walk that does set off in the next moment is left alone)
   if (Math.hypot(x - A.x, y - A.y) > 3) { const x0 = A.x, y0 = A.y; A.restT = setInterval(() => { if (A.moving || A.tx != null || A.rd || A.flo || A.top || A.leap6 || A.rm || A.away || A.bk || A.bkOn != null || A.x !== x0 || A.y !== y0) { clearInterval(A.restT); return; } if (++n < 24) return; clearInterval(A.restT); _owStandAt(A, x, y); }, 33); return; }
   A.restT = setInterval(() => { if (A.moving || A.rd || ++n > 14) { clearInterval(A.restT); return; } A.x += (x - A.x) * .3; A.y += (y - A.y) * .3; A.stationaryPosition = null; A.key = ''; }, 33);

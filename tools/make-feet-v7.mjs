@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // What the player's own feet need beside the map (assets/garden/feet-v7.json), kept out of island-v7.json so that no saved garden's world changes its name:
-//   land   where the ground itself lets feet go with no building on it, as what it adds to walk.sdf (half cells, bytes): water, cliffs and the edge of the map only.
+//   land   where the ground itself lets feet go with no building on it, as what it adds to walk.sdf (half cells, bytes): water, real drops and the edge of the map only.
 //          The buildings stop you by their own models then (src/vale3d/84aa-touch.js, src/app/94-garden-world-6feet.js).
 //   foot   what each kind of thing really stands on, for the folk, pets, routes and pages without the 3D (tools/feet-measure.mjs measures the models).
 //   node tools/make-feet-v7.mjs      (after tools/make-island-v7.mjs; about 20 seconds)
@@ -10,7 +10,10 @@ const root = dirname(dirname(fileURLToPath(import.meta.url))), read = f => JSON.
 /* what was shut only because the folk cannot get to it (5: a nook behind a cart, a landing, a landmark's own floor) is open: your own feet are stopped there by what you see, and by nothing else */
 /* the bank right under the edge of a way, of a walk of boards or a pier: what one sees there is the way, and it is no wall (how high one steps the game knows itself) */
 const bare = D.bare.slice(); for (const w of D.ways) G.line(w.line, w.w / 2 + .45, k => { if (bare[k] === 2) bare[k] = 0; }); for (let k = 2 * G.n + 2; k < bare.length - 2 * G.n - 2; k++) if (D.deck[k]) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (bare[k + b * G.n + a] === 2) bare[k + b * G.n + a] = 0;
-const map = read('assets/garden/island-v7.json'), walk = unpack((map.data || map).walk.sdf, SG * SG), field = G.sdf(i => !(D.solid[i] && D.block[i] === D.solid[i] || D.block[i] === 5 || D.block[i] === 2 ? bare[i] : D.block[i])), more = new Uint8Array(SG * SG); let n = 0;
+/* (8: the strip under a hedge or a trained pear is shut for the folk; you are stopped by the plant itself, 94-garden-found-3solid.js) */
+/* a low bank is no cliff: ground was shut for its slope alone, be it as low as a kerb. What rises less than LOW over a body's length and a half all round is walked over; from there on it is a drop, and keeps you off its edge as before */
+const LOW = +(process.env.LOW || 1), H = D.H, reach = Math.round(.7 / G.k); let banks = 0; { const open = []; for (let k = 0; k < bare.length; k++) { if (bare[k] !== 2) continue; const i = k % G.n, j = k / G.n | 0; if (i < reach || j < reach || i >= G.n - reach || j >= G.n - reach) continue; let lo = 1e9, hi = -1e9; for (let b = -reach; b <= reach; b++) for (let a = -reach; a <= reach; a++) { if (a * a + b * b * .64 > reach * reach) continue; const h = H[k + b * G.n + a]; if (h < lo) lo = h; if (h > hi) hi = h; } if (hi - lo < LOW) open.push(k); } for (const k of open) bare[k] = 0; banks = open.length; }
+const map = read('assets/garden/island-v7.json'), walk = unpack((map.data || map).walk.sdf, SG * SG), field = G.sdf(i => !(D.solid[i] && D.block[i] === D.solid[i] || D.block[i] === 5 || D.block[i] === 2 || D.block[i] === 8 ? bare[i] : D.block[i])), more = new Uint8Array(SG * SG); let n = 0;
 for (let j = 0; j < SG; j++) for (let i = 0; i < SG; i++) { const k = j * SG + i, v = sdfByte(G.at(field, g.x(i), g.x(j))) - walk[k]; if (v > 0) { more[k] = v; n++; } }
 const at = join(root, 'tools/island-v7/feet-measured.json'), feet = existsSync(at) ? JSON.parse(readFileSync(at, 'utf8')) : {}, out = { v: 7, land: pack(more), foot: feet.foot || {} }, text = JSON.stringify(out) + '\n';
-writeFileSync(join(root, 'assets/garden/feet-v7.json'), text); console.log(`feet-v7.json ${(text.length / 1024).toFixed(0)} KB: ${n} half cells under buildings, ${Object.keys(out.foot).length} kinds measured`);
+writeFileSync(join(root, 'assets/garden/feet-v7.json'), text); console.log(`feet-v7.json ${(text.length / 1024).toFixed(0)} KB: ${n} half cells under buildings and on low banks (${banks} squares of bank), ${Object.keys(out.foot).length} kinds measured`);
