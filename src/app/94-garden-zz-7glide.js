@@ -23,9 +23,9 @@ Object.assign(_gsSfx, {
   feather: (c, o, t, R, x) => { const n = [659.3, 784, 880, 1046.5, 1318.5, 1568][Math.min(5, (x && x.k) || 0)]; _gsPluck(c, o, t, n, .05, .8); _gsPluck(c, o, t + .03, n * 2, .014, .5); },
 });
 /** What is below (x, y), and how high: water, a thing, or the ground. */
-function _glBelow(x, y) {
-  const V = window.Vale3D; let h = _lpH(x, y, 0), k = 'land'; if (_ghtWet(x, y) && !_gwFree(x, y) && (!_ghtDeck6(x, y) || h < _lpWater(x, y))) { h = Math.max(h, _lpWater(x, y)); k = 'wet'; } let t = null; try { t = V.topOf(x, y); } catch (e) { t = null; }
-  if (t != null && t > h + .3) { h = t; k = 'top'; } return { h, k };
+function _glBelow(x, y) { const F9 = _lp.r && _lp.r.fly, B9 = F9 ? _lpBear(x, y, F9.g + .1) : null;
+  const V = window.Vale3D; let h = _lpH(x, y, 0), k = 'land'; if (_ghtWet(x, y) && !_gwFree(x, y) && (!_ghtDeck6(x, y) || h < _lpWater(x, y))) { h = Math.max(h, _lpWater(x, y)); k = 'wet'; } let t = null; if (F9) t = B9 ? B9.h : null; else try { t = V.topOf(x, y); } catch (e) { t = null; }
+  if (t != null && t > h + .3) { h = t; k = 'top'; } return { h, k, T: B9 && !B9.bad && !B9.slide ? B9 : null };
 }
 /** Does a wall or anything else on the map's own list stand in the way at height g? */
 function _glWall(x, y, g) { const b = _m6Hit(_m6Data(), 0, x, y, .06, .06); if (b && b.h && g < _lpH(x, y, 0) + b.h - .1) return true; const e = _lpHouse(x, y); return e != null && g < e - .4 && !_gwFree(x, y); }
@@ -65,13 +65,13 @@ function _glOff(F, kind, x, y) {
 /** Shut: down on to whatever is under you. */
 function _glShut(F) {
   const c = Math.cos(F.h), s = Math.sin(F.h), dr = Math.min(1.6, .4 + Math.sqrt(Math.max(0, F.g - _glBelow(F.x, F.y).h)) * .35); let to = null;
-  for (const d of [dr, dr * .6, .15, dr * 1.4]) { const x = F.x + c * d, y = F.y + s * d / .8; if (_glOut(x, y)) continue; const B = _glBelow(x, y); if (B.h > F.g) continue; if (B.k === 'top' ? _tpFoot(x, y) : B.k === 'wet' ? _ghtSwimFree(x, y) && _lpOpen(x, y) : _gwFree(x, y) && _lpRoom(x, y)) { to = [B.k === 'top' ? 'across' : B.k === 'wet' ? 'dive' : 'off', x, y]; break; } }
-  if (!to) { const f = _gwNearestFreePt(F.x, F.y, 3); if (!f || _lpShut(f.x, f.y) || _lpH(f.x, f.y, 0) > F.g) return; to = ['off', f.x, f.y]; } try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } _glScore(F); _glOff(F, ...to);
+  for (const d of [dr, dr * .6, .15, dr * 1.4]) { const x = F.x + c * d, y = F.y + s * d / .8; if (_glOut(x, y)) continue; const B = _glBelow(x, y); if (B.h > F.g) continue; if (B.k === 'top' ? B.T : B.k === 'wet' ? _ghtSwimFree(x, y) && _lpOpen(x, y) : _gwFree(x, y) && _lpRoom(x, y)) { to = [B.k === 'top' ? 'across' : B.k === 'wet' ? 'dive' : 'off', x, y]; break; } }
+  if (!to) { const f = _lpOut(F.x, F.y, F.g, 3) || _gwNearestFreePt(F.x, F.y, 3); if (!f || _lpShut(f.x, f.y) || _lpH(f.x, f.y, 0) > F.g) return; to = ['off', f.x, f.y]; } try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } _glScore(F); _glOff(F, ...to);
 }
 /** Feet down. */
 function _glLand(F, B) {
   const V = window.Vale3D, done = () => { _gw.gq = null; _gw.reach = null; _gwSaveSoon(); _glScore(F); try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } };
-  if (B.k === 'top') { const T = _tpFoot(F.x, F.y); if (!T) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(Object.assign(F, { g: T.h, vs: 0 }), 1); gardenTopLand({ kind: 'across', to: { x: F.x, y: F.y }, g1: T.h }); done(); return true; }
+  if (B.k === 'top') { const T = B.T || _tpFoot(F.x, F.y); if (!T) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(Object.assign(F, { g: T.h, vs: 0 }), 1); gardenTopLand({ kind: 'across', to: { x: F.x, y: F.y }, g1: T.h }); done(); return true; }
   if (B.k === 'wet') { if (!_ghtSwimFree(F.x, F.y) || !_lpOpen(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(F, 1); try { V.fx('splash', { x: F.x, y: B.h + .05, z: F.y * .8, n: 22 }); } catch (e) { /* dry */ } gardenHeightSwimHere(F.from); done(); return true; }
   if (!_gwFree(F.x, F.y) || !_lpRoom(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _lp.carry = _gw.keys.size ? F.v * 24 : 0; _glTell(Object.assign(F, { g: B.h, vs: 0 }), 1); try { V.fx('dust', { x: F.x, y: B.h + .04, z: F.y * .8, n: 10, up: .5, out: .9, w: .2 }); gardenSfx('hop'); } catch (e) { /* clean */ } done(); return true;
 }
@@ -101,7 +101,7 @@ function gardenGlideFrame(dt) {
   } if (!moved) { F.v *= 1 - Math.min(.9, dt * 6); F.h += dt * 2.6; }
   const B = _glBelow(F.x, F.y); F.near = F.g - B.h; R.yaw = Math.PI / 2 - F.h; _gw.px = F.x; _gw.py = F.y; _gw.moving = false; if (Math.abs(Math.cos(F.h)) > .3) _gw.face = Math.cos(F.h) > 0 ? 1 : -1; if (typeof _gaFace === 'function') _gaFace(Math.atan2(Math.sin(F.h) / .8 * W.cellH, Math.cos(F.h) * W.cellW) * 180 / Math.PI);
   _glFeathers(F); if ((F.say -= dt) <= 0) _glTell(F, 0);
-  if (F.g <= B.h + .03) { F.g = B.h + .03; if (F.vs <= .1 && !_glLand(F, B)) { if (F.hops++ < 4) { F.vs = 2.6; try { V.fx(B.k === 'wet' ? 'splash' : 'leaf', { x: F.x, y: F.g, z: F.y * .8, n: 12 }); gardenSfx('hop'); } catch (e) { /* bare */ } } else { const f = _gwNearestFreePt(F.x, F.y, 9); if (f) { _glScore(F); _glOff(F, 'off', f.x, f.y); } } } }
+  if (F.g <= B.h + .03) { F.g = B.h + .03; if (F.vs <= .1 && !_glLand(F, B)) { if (F.hops++ < 4) { F.vs = 2.6; try { V.fx(B.k === 'wet' ? 'splash' : 'leaf', { x: F.x, y: F.g, z: F.y * .8, n: 12 }); gardenSfx('hop'); } catch (e) { /* bare */ } } else { const f = _lpOut(F.x, F.y, F.g, 6) || _gwNearestFreePt(F.x, F.y, 9); if (f) { _glScore(F); _glOff(F, 'off', f.x, f.y); } } } }
 }
 /** How far it was. Your longest is kept, and the first few good ones pay. */
 function _glScore(F) {
