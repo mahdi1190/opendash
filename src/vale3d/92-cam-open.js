@@ -80,8 +80,7 @@ V.camOut = OUT; V.camClear = (T, yaw, pitch, len, dt, cut, free) => {
   /* (what the lens has come closer or gone up by itself counts: taken off twice, it hung right over your head) */
   if (o.len != null && !cut) { o.gl = Math.max(0, o.gl - Math.max(0, o.len - len)); o.gp = Math.max(0, o.gp - Math.max(0, pitch - o.pp)); } o.len = len; o.pp = pitch;
   if (gp > 0 || gl > 0) { o.gp = Math.max(gp, o.gp - d * .3); o.gl = Math.max(gl, o.gl - d * (gp > 0 && !gl ? 2.4 : 1.2)); o.t = V.t; } else if (V.t - o.t > .3 || V.t < o.t) { o.gp = Math.max(0, o.gp - d * .45); o.gl = Math.max(0, o.gl - d * 3.4); }
-  /* out again only as far as the way there is free: what stands between where the lens is and where it would like to be is not gone through, it waits before it (you are seen from there; from behind it you would not be) */
-  let L = len - o.gl; if (L > o.l + .02 && !cut && !free) for (let l = o.l + .15; l < Math.min(L + .3, o.l + 1.3); l += .3) if (at(o.p, l, 0, 0, .3) || at(o.p, l, o.vx * .3, o.vz * .3, .3)) { L = Math.max(1.5, Math.min(L, l - .3)); o.gl = Math.max(o.gl, len - L); o.t = V.t; break; }
+  const L = len - o.gl;
   { const a = (pitch + o.gp - o.p) * len, b = L - o.l, n = Math.hypot(a, b), e = free || n < 1e-4 ? 1 : Math.min(1 - Math.exp(-d * 12), 4.8 * d / n); o.p += a / len * e; o.l += b * e; }
   const must = aside(o.p, o.l, 0, 0, reachOut(o.l) * SLH) ? null : way(o.p, o.l, 0, 0, .02); if (must) { o.must++; o.p = must[0]; o.l = must[1]; } return o;
 };

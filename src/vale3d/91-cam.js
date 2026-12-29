@@ -80,7 +80,7 @@ function settle(dt) { const b = C.back; if (!b) return; b.t += dt; const k = V.e
 const LAST = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: LENS, f0: -9, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, r: new THREE.Quaternion() };
 function smooth(cut, dt) {
   const L = LAST, c = S.camera, x = c.position.x - C.x, y = c.position.y - C.y, z = c.position.z - C.z, d = Math.hypot(x - L.x, y - L.y, z - L.z), own = Math.abs(C.yaw - L.yaw) + Math.abs(C.pitch - L.pitch), a = 2 * Math.acos(Math.min(1, Math.abs(c.quaternion.dot(L.r))));
-  if (!cut && !C.up && L.f0 === V.frame - 1 && !calm() && dt < .2 && (d > .3 + own * C.arm * 1.3 + dt * 9 || a > .09 + own * 1.3 + dt)) C.back = { p: L.p.clone(), q: L.q.clone(), f: L.f, t: 0, d: Math.max(clamp(.2 + d * .035, .24, .46), C.back ? C.back.d - C.back.t : 0) };
+  if (!cut && !C.up && L.f0 === V.frame - 1 && !calm() && dt < .2 && (d > .18 + own * C.arm * 1.3 + dt * 9 || a > .09 + own * 1.3 + dt)) C.back = { p: L.p.clone(), q: L.q.clone(), f: L.f, t: 0, d: Math.max(clamp(.2 + d * .035, .24, .46), C.back ? C.back.d - C.back.t : 0) };
   L.x = x; L.y = y; L.z = z; L.r.copy(c.quaternion); L.yaw = C.yaw; L.pitch = C.pitch;
 }
 /** The lens at yaw, pitch p, so far back, round the point T: over the ground, never under it. */
