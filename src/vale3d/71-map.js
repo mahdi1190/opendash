@@ -121,7 +121,7 @@ const stand0 = (x, y) => { let h = V.height(x, y); for (const d of V.decksAt(x, 
 /** The height of somebody part way through a way between floors. */
 const wayFloor = V.wayFloor = (B, x, y) => { const a = V.stand(B.a.x, B.a.y, B.from), b = V.stand(B.b.x, B.b.y, B.to); if (B.body) { const o = B.from ? a : b, h = B.body; return (h.u >= 1 ? o : lerp(stand0(x, y), o, h.u)) + h.s; } return lerp(a, b, B.q) + (B.zip ? -Math.sin(B.q * Math.PI) * .5 : 0); };
 V.stand = (x, y, floor) => {
-  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) return B.cart ? V.rideFloor(x, y, B.cart) : wayFloor(B, x, y); floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
+  if (floor == null) { const B = typeof gardenLayerBlend === 'function' ? gardenLayerBlend() : null; if (B && Math.hypot(x - _gw.px, y - _gw.py) < .05) return B.cart ? V.rideFloor(x, y, B.cart, B.ride) : wayFloor(B, x, y); floor = Math.hypot(x - _gw.px, y - _gw.py) < 1.5 ? floorNow() : 0; }
   if (floor) { const h = gardenGroundTop(x, y, floor); if (h != null) return h; } return stand0(x, y);
 };
 /* What you SEE underfoot lies here and there higher or lower than what the feet are told: a doorstep, the coping of a low wall, a plinth. The drawn body stands on what is drawn, the same for

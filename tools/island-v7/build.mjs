@@ -48,7 +48,7 @@ export function buildMap(V5, V6) {
   const levels = P.MERE.levels.map((v, i) => { const blk = i ? mereBlock(D, i) : D.block, w = walking(D, S, links, under, over, plots, blk); if (!i) feet = w; return w; }); say('levels');
   // a small thing set where nobody can stand before it goes: it would only be a bench behind a cliff
   { const m = sheetGrid; for (const q of S.keeps) if (!q.layer) { const row = S.rows.find(r => r.box && (r.id || r.kind) === q.of && Math.hypot(r.box.x - q.box.x, r.box.z - q.box.z) < 4); if (row && row.k.cat !== 'prop' && row.k.cat !== 'site' || !row || row.id) continue; let ok = 0; for (const [x, y] of S.pts(q.box, .4)) if (feet.seen[0][m.idx(x, y)]) ok = 1; if (!ok) S.rows.splice(S.rows.indexOf(row), 1), q.gone = 1; } S.keeps = S.keeps.filter(q => !q.gone); }
-  for (const l of courses(D, S.rows, feet.rides)) console.warn(l); say('courses');
+  for (const l of courses(D, S.rows, feet.rides, { grid: sheetGrid, seen: feet.seen })) console.warn(l); say('courses');
   return { D, S, links, under, over, plots, feet, levels, zoneAt, tidied };
 }
 /** Street things are set by rule, so one may shut a gap (a bin in a maze, a chain across a ridge): whatever closes off ground that is open without it goes again. */
