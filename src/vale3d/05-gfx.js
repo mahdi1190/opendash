@@ -8,8 +8,8 @@
 const GFX_SETS = {
   low: { res: .7, shadow: 1024, grass: .3, bloom: 1, msaa: 0, ao: 0, far: .8, ground: 0 },
   medium: { res: .85, shadow: 2048, grass: .6, bloom: 1, msaa: 2, ao: 0, far: 1, ground: 1 },
-  high: { res: 1, shadow: 3072, grass: 1, bloom: 1, msaa: 4, ao: 1, far: 1, ground: 2 },
-  ultra: { res: 1.25, shadow: 4096, grass: 1.7, bloom: 1, msaa: 4, ao: 1, far: 1.25, ground: 3 },
+  high: { res: 1, shadow: 3072, grass: 1, bloom: 1, msaa: 4, ao: 0, far: 1, ground: 2 },
+  ultra: { res: 1.25, shadow: 4096, grass: 1.7, bloom: 1, msaa: 4, ao: 0, far: 1.25, ground: 3 },
 };
 const GFX_ORDER = ['low', 'medium', 'high', 'ultra'], GFX_KEY = 'vale3d-graphics';
 const GFX = V.gfx = { sets: GFX_SETS, order: GFX_ORDER, want: 'auto', at: 'high', own: {}, now: Object.assign({}, GFX_SETS.high), chip: '', slow: false, step: 0 };
@@ -111,11 +111,16 @@ function lampMap(list, dt) {
   if (LM.a.updateRanges.length > 300) { LM.a.clearUpdateRanges(); LM.b.clearUpdateRanges(); } LM.a.needsUpdate = LM.b.needsUpdate = true;
 }
 const GLSL_LAMP = V.GLSL_LAMP = `
+#ifdef TOON
+#define LAMP_F(x) mix(max(0., x), toon(x), .7)
+#else
+#define LAMP_F(x) max(0., x)
+#endif
 uniform sampler2D tLampA, tLampB; uniform vec4 uLampBox, uCarry[4]; uniform float uLampOn;
 vec3 carryLit(vec3 p, vec3 n, float wrap){ float s = 0.; for (int i = 0; i < 4; i++) { if (uCarry[i].w < .004) continue; vec3 l = uCarry[i].xyz - p; float d = dot(l, l) + .7; s += uCarry[i].w * pow(d, -.8) * (1. - smoothstep(16., 72., d)) * max(0., (dot(n, l) / sqrt(d) + wrap) / (1. + wrap)); } return vec3(1., .56, .26) * s; }
 vec3 lampSoft(vec3 c){ float m = max(c.r, .001), o = max(0., m - 2.2); return c * ((min(m, 2.2) + o / (1. + o * .45)) / m); } /* two lamps and a lantern together are bright, never a white hole */
 vec3 lampLit(vec3 p, vec3 n, float wrap){ vec3 mine = carryLit(p, n, max(wrap, .4)); if (uLampOn < .004) return lampSoft(mine); vec2 u = (p.xz - uLampBox.xy) * uLampBox.zw; vec4 a = texture2D(tLampA, u); if (a.a < .002) return lampSoft(mine); vec4 b = texture2D(tLampB, u) / a.a;
-  vec3 l = vec3(b.x, b.z - p.y, b.y); float d0 = dot(b.xy, b.xy) + b.w * b.w, d1 = dot(l, l) + .12, up = min(pow(d0 / d1, .85), 3.5), f = max(0., (dot(n, l) / sqrt(d1) + wrap) / (1. + wrap)); return lampSoft(mine + a.rgb * up * f * uLampOn); }
+  vec3 l = vec3(b.x, b.z - p.y, b.y); float d0 = dot(b.xy, b.xy) + b.w * b.w, d1 = dot(l, l) + .12, up = min(pow(d0 / d1, .85), 3.5), f = LAMP_F((dot(n, l) / sqrt(d1) + wrap) / (1. + wrap)); return lampSoft(mine + a.rgb * up * f * uLampOn); }
 `;
 
 /* ---------- shadows: nine soft taps in a fixed square, the same for every picture, so an edge neither speckles nor crawls; it fades out before the shadow picture ends ---------- */
@@ -125,7 +130,7 @@ U.uMs = { value: 1 }; U.uTaps4 = { value: 0 }; U.uShIn = { value: 0 };   /* (on 
   C.shadowmap_pars_fragment = 'uniform float uTaps4, uShIn;\n' + s.slice(0, a) + `
     vec2 v3p = shadowRadius / shadowMapSize; float v3s = 0.; if ( uTaps4 > .5 ) v3s = 4. * ( texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, .6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, .6 ) * v3p, shadowCoord.z ) ) );
     else for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) v3s += float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) ) * texture( shadowMap, vec3( shadowCoord.xy + vec2( i, j ) * v3p, shadowCoord.z ) );
-    vec2 v3e = min( shadowCoord.xy, 1. - shadowCoord.xy ); shadow = mix( 1., v3s / 16., smoothstep( 0., .05, min( v3e.x, v3e.y ) - uShIn ) );` + s.slice(e + 6);
+    vec2 v3e = min( shadowCoord.xy, 1. - shadowCoord.xy ); shadow = mix( 1., smoothstep( .18, .82, v3s / 16. ), smoothstep( 0., .05, min( v3e.x, v3e.y ) - uShIn ) );` + s.slice(e + 6);
 })();
 
 /* ---------- edges: bright snow beside a dark branch keeps its smooth edge only if the two are brought closer together before the card averages them. So whatever the garden's own camera sees is
