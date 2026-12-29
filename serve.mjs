@@ -40,6 +40,7 @@ if (guard.go === 'restart') {
 const { main } = await import('./server/index.mjs');
 const { EXIT, describeSignal, setLifecycleHandler, respawnDetached, nextEnv, rebuildApp, runNodeStep, installInProgress, markStopping } = await import('./server/lifecycle.mjs');
 const INSTALL_WAIT_MS = 90000;   // how long a stop waits for an update that is being written (seconds, as a rule)
+const HARD_STOP_MS = 10000;      // and from then on: the process ends after this, whatever is still open
 
 // The lifecycle handler is installed before main() opens the port, so a
 // restart or stop asked for as soon as the server answers is never refused
@@ -67,7 +68,7 @@ main(ARGV).then((srv) => {
     try { srv.server.closeAllConnections?.(); } catch { /* already closed */ }
   }
 
-  async function shutdown(reason, after) {
+  async function shutdown(reason, after, code = EXIT.OK) {
     if (stopping) return;
     stopping = true;
     markStopping();   // an update not yet writing never starts now
@@ -80,7 +81,11 @@ main(ARGV).then((srv) => {
       await Promise.race([inst, new Promise((r) => { t = setTimeout(r, INSTALL_WAIT_MS); })]);
       clearTimeout(t);
     }
-    await closeServer();
+    // Closing takes 3 s at most. Should anything hold it up all the same, the process ends anyway with the code it was
+    // to end with: a server that says it restarts and does not is one nobody can stop from the page.
+    const hard = setTimeout(() => { note(`still not stopped after ${HARD_STOP_MS / 1000} s: ending now`); process.exit(code); }, HARD_STOP_MS);
+    try { await closeServer(); } catch (e) { note(`closing failed: ${e && e.message || e}`); }
+    clearTimeout(hard);
     try { await after(); } catch (e) { note(`stop step failed: ${e && e.message || e}`); process.exit(EXIT.CRASH); }
   }
   const exitWith = (code) => () => process.exit(code);
@@ -108,7 +113,7 @@ main(ARGV).then((srv) => {
   // has already answered 202 when this runs.
   handleLifecycle = ({ action, rebuild }) => {
     if (action === 'stop') { shutdown('stop requested from the dashboard', exitWith(EXIT.OK)); return; }
-    if (supervised) { shutdown(`${rebuild ? 'rebuild and restart' : 'restart'} requested from the dashboard (the supervisor starts it again)`, exitWith(rebuild ? EXIT.REBUILD : EXIT.RESTART)); return; }
+    if (supervised) { shutdown(`${rebuild ? 'rebuild and restart' : 'restart'} requested from the dashboard (the supervisor starts it again)`, exitWith(rebuild ? EXIT.REBUILD : EXIT.RESTART), rebuild ? EXIT.REBUILD : EXIT.RESTART); return; }
     shutdown(`${rebuild ? 'rebuild and restart' : 'restart'} requested from the dashboard (starting a replacement)`, async () => {
       let lastRebuild = null;
       if (rebuild) {
