@@ -201,7 +201,7 @@ function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way
 coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
 function _owRest(A, x, y, n9) {
-  clearTimeout(A.restL); if (A.leap6 && !A.rd && (n9 || 0) < 20) { A.restL = setTimeout(() => _owRest(A, x, y, (n9 || 0) + 1), 400); return; }   // (still coming down, as seen from here: afterwards. A new step of theirs calls it off)
+  if (!n9) A.restSaid = { x, y, t: performance.now(), n: 0 }; clearTimeout(A.restL); if (A.leap6 && !A.rd && (n9 || 0) < 20) { A.restL = setTimeout(() => _owRest(A, x, y, (n9 || 0) + 1), 400); return; }   // (still coming down, as seen from here: afterwards. A new step of theirs calls it off)
   if (typeof trkRest === 'function' && trkRest(A, x, y)) return;   // (the word of their stop was lost: this one stops them)
   if (A.moving || A.rd || A.top || A.leap6 || A.rm || A.away || !(Math.hypot(x - A.x, y - A.y) > .12)) return; clearInterval(A.restT); let n = 0;
   // (standing somewhere else altogether, and nothing on its way there: the word that took them there was lost. They are there now; a walk that does set off in the next moment is left alone)
