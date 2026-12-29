@@ -81,7 +81,7 @@ function _glHit(F, h, far) { const W = _clW(); if (!W) return null; for (const u
 function _glStop(F, h, far, x, y) { return _clW() ? !!_glHit(F, h, far) : _glWall(x, y, F.g); }
 /** Steered into one you can hold: the umbrella shuts and you have hold of it. */
 function _glHold(F, kv) {
-  if (!kv || F.t < .4 || _cl.out || _cl.no) return false; const q = _glHit(F, Math.atan2(kv[1], kv[0]), .5); if (!q || -(q.nx * kv[0] + q.nz * kv[1]) < .55 || !_clHolds(q) || _clDoor(q, F.g) || _lpShut(q.x, q.z / .8)) return false;
+  if (!kv || F.t < .4 || _cl.out || _cl.no || _cl.let) return false; const q = _glHit(F, Math.atan2(kv[1], kv[0]), .5); if (!q || !_clReal(q, F.x, F.y, F.g, kv[0], kv[1]) || _lpShut(q.x, q.z / .8)) return false;
   if (_clW().ray(q.x - q.nx * .15, F.g + 1.1, q.z - q.nz * .15, 0, -1, 0, .9)) return false;   /* (its top is right there: over it) */
   _glScore(F); _glTell(F, 1); try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } _gw.gq = null; _gw.reach = null; _gw.px = F.x; _gw.py = F.y; _clStart(q, F.x, F.y, F.g).from = { x: F.from.x, y: F.from.y }; return true;
 }

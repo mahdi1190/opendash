@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.5.3] - 2026-12-29
+
+### Changed
+- **You climb only when you mean to**: press Space in front of something, or push straight at a wall for half a second. Running past walls, trees, posts and doors no longer grabs you.
+- **Space always lets go of a wall.** The leap up the wall is now on Shift.
+- **The camera no longer turns by itself while you steer**, so W keeps leading the same way.
+- **The page that asks about the story for adults** waits until you stand still, and only a click (or Tab and Enter) answers it. A jump no longer can.
+
 ## [4.5.2] - 2026-12-29
 
 ### Fixed
