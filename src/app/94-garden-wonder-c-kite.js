@@ -20,6 +20,8 @@ function _gkiteSpot() {
   }
   return null;
 }
+/** Is a toy's whole state to be said again? While it is in use, every ms; and three times more after it has been laid down, so that a lost last word leaves no kite in the air for the other. */
+function gardenToyAgain(S, busy, ms) { if (busy) S.idleN = 0; if (performance.now() - S.sentAt < ms || !busy && S.idleN >= 3) return false; if (!busy) S.idleN = (S.idleN || 0) + 1; return true; }
 function _gkiteEnsure() { if (!_gkite.id) _gkite.id = _gllNewId(); return _gkite.id; }
 function _gkiteView() { if (!gardenActivityActive('wind-kite')) return null; return _gkiteVisit() ? _gkite.remote : { id: _gkiteEnsure(), spot: _gkiteSpot(), slots: [..._gkite.members.keys()] }; }
 function _gkitePoint(w) {
@@ -205,7 +207,7 @@ function _gkiteFrame(dt) {
   if (!people.length) return;
   const W = GARDEN_WORLD, x = people.reduce((n, r) => n + r.p.x, spot.x) / (people.length + 1), y = people.reduce((n, r) => n + r.p.y, spot.y) / (people.length + 1);
   const spread = people.reduce((n, r) => n + Math.hypot(r.p.x - x, r.p.y - y), 0) / people.length;
-  const time = env ? env.ambientTime / 1000 : _gkite.age += motion ? elapsed : 0, gust = env ? env.gust : .3, wx = env ? env.windX : .3;
+  const time = env ? env.ambientTime / 1000 : _gkite.age = motion ? gardenSeconds() % 3600 : _gkite.age, gust = env ? env.gust : .3, wx = env ? env.windX : .3;
   const lift = 104 + Math.min(110, (people.length - 1) * 30) + Math.min(100, spread * 24);
   _gkite.lift += (lift - _gkite.lift) * (motion ? 1 - Math.exp(-elapsed * 3) : 1);
   _gkite.driftX = wx * 75 + (motion ? Math.sin(time * .82) * 9 : 0); _gkite.driftY = motion ? Math.sin(time * 1.1 + .8) * 6 : 0;
@@ -251,7 +253,7 @@ wdMod({
   frame: _gkiteFrame,
   tick() {
     _gkitePrune(); _gkitePost();
-    if (_gkite.members.size && _glh.on && performance.now() - _gkite.sentAt >= 12000) _gkiteSend('all');
+    if (_glh.on && gardenToyAgain(_gkite, _gkite.members.size > 0, 12000)) _gkiteSend('all');
     if (_gkite.pending && performance.now() - _gkite.pending.at > 6500) { _gkite.pending = null; wdWhisper('The reel has not answered yet. Try taking a line again.', 4500); }
   },
   end() {
