@@ -14,7 +14,7 @@ let _grmNavNow = null;
 const _grmFloorOf = () => (_grm.R && _grm.R.floor) || GRM.floor, _grmSolidNow = { R: null, B: null, n: -1, L: [] };
 /** What stands on this room's floor: its own rows, and what its 3D says (GRM_SOLID, made by tools/inside-check.mjs), which takes the place of ovals laid by hand; a hall's games tables and a museum's stands come and go and stay rows. */
 function _grmBlocksOf() {
-  const R = _grm.R, B = (R && R.blocks) || [], G = R && typeof GRM_SOLID !== 'undefined' && GRM_SOLID[R.id]; if (!G || R.rise) return B;   // (a floor with levels: its decks are no obstacles, its own rows say what is)
+  const R = _grm.R, B = (R && R.blocks) || [], G = R && typeof GRM_SOLID !== 'undefined' && GRM_SOLID[R.id]; if (!G) return B;   // (in a room with levels every height is one over the floor under it: a deck is no obstacle, what stands on it is)
   const N = _grmSolidNow; if (N.R === R && N.n === B.length && (N.B === B || !B.length)) return N.L;
   N.R = R; N.B = B; N.n = B.length; return N.L = G.map(b => [b[0], b[1], b[2], b[3], 1]).concat(R.venue || R.museum ? B.filter(b => b[4]) : []);
 }
