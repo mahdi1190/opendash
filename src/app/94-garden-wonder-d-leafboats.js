@@ -48,9 +48,11 @@ function _gleafEffect(kind, x, y, scale) {
   if (water && water.effect) water.effect(kind, x * GARDEN_WORLD.cellW, GARDEN_WORLD.sky + y * GARDEN_WORLD.cellH, { scale: scale || .5 });
 }
 function _gleafRow(b) { const h = ((b.h % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2); return [b.w, b.token, Math.round(b.x * 100), Math.round(b.y * 100), Math.min(628, Math.round(h * 100)), b.rudder, b.trim, b.hull, b.gate]; }
+/** The common clock in tenths, round and round in 100 s: a state says when it was true. */
+function _gleafTick() { return Math.floor(gardenSeconds() * 10) % 1000; }
 function _gleafStateBody(ack) {
   if (!_gleafPrepare()) return null;
-  const body = { c: 'leaf', e: 'state', i: _gleafRound(), x: Math.floor(_gleaf.spot.x), y: Math.floor(_gleaf.spot.y), tt: _gleafHeld() ? 0 : 1, lc: _gleaf.course.map(p => [Math.round(p.x * 100), Math.round(p.y * 100)]), lb: [..._gleaf.boats.values()].sort((a, b) => a.w - b.w).slice(0, 8).map(_gleafRow) };
+  const body = { c: 'leaf', e: 'state', i: _gleafRound(), n: _gleafTick(), x: Math.floor(_gleaf.spot.x), y: Math.floor(_gleaf.spot.y), tt: _gleafHeld() ? 0 : 1, lc: _gleaf.course.map(p => [Math.round(p.x * 100), Math.round(p.y * 100)]), lb: [..._gleaf.boats.values()].sort((a, b) => a.w - b.w).slice(0, 8).map(_gleafRow) };
   if (ack) body.p = ack; return body;
 }
 function gardenLeafBoatSend(fid, ack) {
@@ -97,15 +99,18 @@ function gardenLeafBoatHeard(A, ev) {
 }
 function gardenLeafBoatGuestState(ev) {
   if (!_gleafVisit() || !_glvLive() || ev.c !== 'leaf' || ev.e !== 'state' || glFxOk(ev)) return;
-  const now = performance.now(), previous = _gleaf.remote, boats = new Map();
+  const now = performance.now(), previous = _gleaf.remote, boats = new Map(), age = Number.isInteger(ev.n) ? (_gleafTick() - ev.n + 1000) % 1000 / 10 : 0, late = age > 90 ? 0 : age;
+  if (previous && previous.id === ev.i && previous.n != null && Number.isInteger(ev.n) && now - previous.at < 40000 && (ev.n - previous.n + 1000) % 1000 > 500) return;   // (overtaken on the way by a newer one)
   for (const r of ev.lb) {
-    const old = previous && previous.id === ev.i && previous.boats.get(r[0]), elapsed = old ? Math.max(.2, (now - previous.at) / 1000) : 1;
-    const b = { w: r[0], token: r[1], x: r[2] / 100, y: r[3] / 100, h: r[4] / 100, rudder: r[5], trim: r[6], hull: r[7], gate: r[8], vx: old && old.token === r[1] ? (r[2] / 100 - old.x) / elapsed : 0, vy: old && old.token === r[1] ? (r[3] / 100 - old.y) / elapsed : 0 };
+    const old = previous && previous.id === ev.i && previous.boats.get(r[0]), same = old && old.token === r[1];
+    const b = { w: r[0], token: r[1], x: r[2] / 100, y: r[3] / 100, h: r[4] / 100, rudder: r[5], trim: r[6], hull: r[7], gate: r[8], vx: same ? old.vx : 0, vy: same ? old.vy : 0 };
     boats.set(b.w, b);
     if (b.w === _gleafSlot() && old && b.token === old.token && b.gate > old.gate) _gleafGateSound(b.gate);
   }
   if (!previous || previous.id !== ev.i) _gleaf.displays.clear();
-  _gleaf.remote = { id: ev.i, spot: { x: ev.x + .5, y: ev.y + .5 }, course: ev.lc.map(p => ({ x: p[0] / 100, y: p[1] / 100 })), boats, running: !!ev.tt, at: now };
+  _gleaf.remote = { id: ev.i, spot: { x: ev.x + .5, y: ev.y + .5 }, course: ev.lc.map(p => ({ x: p[0] / 100, y: p[1] / 100 })), boats, running: !!ev.tt, at: now, n: ev.n };
+  if (ev.tt) for (let left = Math.min(3, late); left > .001; left -= .1) _gleafSimulate(Math.min(.1, left), _gleafEnv(), boats, true);
+  for (const [w, b] of boats) { const D = _gleaf.displays.get(w); if (D && D.token === b.token) { D.ex = D.x - b.x; D.ey = D.y - b.y; D.eh = Math.atan2(Math.sin(D.h - b.h), Math.cos(D.h - b.h)); if (Math.hypot(D.ex, D.ey) > 3) D.ex = D.ey = D.eh = 0; } }
   const own = boats.get(_gleafSlot());
   const oldOwn = previous && previous.id === ev.i && previous.boats.get(_gleafSlot());
   if (own && (!oldOwn || oldOwn.token !== own.token)) _gleafTakeHands(_gleafSlot());
@@ -137,8 +142,9 @@ function _gleafControl(rudder, trim) {
 }
 function _gleafFlushControl() {
   const d = _gleaf.desired, own = _gleafOwn(), now = performance.now();
+  if (d && !d.dirty && own && own.token === d.token && (d.said || 0) < 5 && now - _gleaf.controlAt > 1900) d.dirty = true;   // (not heard yet: said again)
   if (!d || !d.dirty || !own || own.token !== d.token || now - _gleaf.controlAt < LEAFBOAT_RULES.controlMs || _gleafHeld()) return;
-  d.dirty = false; _gleaf.controlAt = now; _gleaf.controlsSent++;
+  d.dirty = false; d.said = (d.said || 0) + 1; _gleaf.controlAt = now; _gleaf.controlsSent++;
   _gleafAsk('control', { tt: own.token, n: d.rudder + 1, ql: d.trim + 1 });
 }
 function _gleafWaterStep(b, dx, dy) {
@@ -152,8 +158,9 @@ function _gleafWaterStep(b, dx, dy) {
   }
 }
 function _gleafGateSound(stage) { wdSound([[stage === 4 ? 784 : 440 + stage * 110, .35, 'sine', .014], ...(stage === 4 ? [[1046.5, .6, 'sine', .009, .15]] : [])]); }
-function _gleafSimulate(dt, env) {
-  const boats = [..._gleaf.boats.values()], time = env && Number.isFinite(env.ambientTime) ? env.ambientTime / 1000 : _wd.t;
+/** Sails the boats on. `told`: the friend's boats on a visitor's page, by the same rules between two states (the gates are the home's to say). */
+function _gleafSimulate(dt, env, list, told) {
+  const boats = [...(list || _gleaf.boats).values()], time = env && Number.isFinite(env.ambientTime) ? env.ambientTime / 1000 : gardenSeconds() % 3600;
   for (const b of boats) {
     if (b.gate >= 4) { b.moving = false; continue; }
     const H = LEAFBOAT_HULLS[b.hull], oldX = b.x, oldY = b.y; b.h = (b.h + (b.rudder - 1) * H.turn * dt + Math.PI * 2) % (Math.PI * 2);
@@ -162,6 +169,7 @@ function _gleafSimulate(dt, env) {
     b.vx += (targetX - b.vx) * follow; b.vy += (targetY - b.vy) * follow;
     for (const other of boats) { if (other === b || other.gate >= 4) continue; const dx = (b.x - other.x) * GARDEN_WORLD.cellW, dy = (b.y - other.y) * GARDEN_WORLD.cellH, d = Math.hypot(dx, dy); if (d > .2 && d < 19) { const push = (19 - d) * .9 * dt; b.vx += dx / d * push / GARDEN_WORLD.cellW; b.vy += dy / d * push / GARDEN_WORLD.cellH; } }
     _gleafWaterStep(b, b.vx * dt, b.vy * dt); b.moving = Math.hypot(b.x - oldX, b.y - oldY) > .00001;
+    if (told) continue;
     const aim = _gleaf.course[b.gate + 1];
     if (aim && Math.hypot((b.x - aim.x) * GARDEN_WORLD.cellW, (b.y - aim.y) * GARDEN_WORLD.cellH) <= LEAFBOAT_RULES.gateReach) { b.gate++; _gleaf.dirty = true; _gleafEffect('bite', b.x, b.y, .45); if (b.w === 0) _gleafGateSound(b.gate); if (b.gate === 4) { b.vx = b.vy = 0; b.rudder = 1; b.moving = false; } }
   }
@@ -210,11 +218,8 @@ function _gleafPaint(dt, env) {
     const S = _gleaf.sprites.get(w); if (!S) continue;
     let display = _gleaf.displays.get(w); if (!display || display.token !== b.token) { display = { x: b.x, y: b.y, h: b.h, token: b.token, vx: 0, vy: 0 }; _gleaf.displays.set(w, display); }
     const oldX = display.x, oldY = display.y;
-    if (!_gleafVisit()) { display.x = b.x; display.y = b.y; display.h = b.h; }
-    else if (view.running && now - view.at < 3600) {
-      const age = Math.min(1.3, Math.max(0, (now - view.at) / 1000)), tx = b.x + Math.max(-.9, Math.min(.9, b.vx || 0)) * age, ty = b.y + Math.max(-.9, Math.min(.9, b.vy || 0)) * age, dx = tx - display.x, dy = ty - display.y, distance = Math.hypot(dx, dy), travel = Math.min(distance, dt * 1.2), share = distance ? travel / distance : 0;
-      _gleafWaterStep(display, dx * share, dy * share); const turn = Math.atan2(Math.sin(b.h - display.h), Math.cos(b.h - display.h)); display.h += turn * Math.min(1, dt * 7);
-    }
+    const keep = display.ex || display.ey || display.eh ? Math.exp(-dt * 3.5) : 0; display.ex = (display.ex || 0) * keep; display.ey = (display.ey || 0) * keep; display.eh = (display.eh || 0) * keep;   // (what a state put right is made up softly)
+    display.x = b.x + display.ex; display.y = b.y + display.ey; display.h = b.h + display.eh; S.head = display.h;
     S.x = display.x; S.y = display.y; S.moving = b.gate < 4 && Math.hypot(display.x - oldX, display.y - oldY) > .00001;
     const nodes = _gleafBindings(S); if (!nodes) continue;
     const a = display.h, c = Math.cos(a), s = Math.sin(a), scale = GARDEN_WORLD.cellH / GARDEN_WORLD.cellW;
@@ -262,6 +267,10 @@ function _gleafFrame(dt) {
   const now = performance.now(), held = _gleafHeld(), elapsed = Math.max(0, Math.min(.06, dt || 0)); _gleaf.frameAt = now;
   if (held !== _gleaf.heldLast) { _gleaf.heldLast = held; if (!_gleafVisit() && _gleaf.boats.size) _gleaf.dirty = true; }
   if (!_gleafVisit() && !held) { _gleaf.seconds += elapsed; _gleafSimulate(elapsed, _gleafEnv()); }
+  if (_gleafVisit() && !held && _gleaf.remote && _gleaf.remote.running && now - _gleaf.remote.at < 8000) {
+    const d = _gleaf.desired, own = d && _gleaf.remote.boats.get(_gleafSlot()); if (own && own.token === d.token) { own.rudder = d.rudder; own.trim = d.trim; }   // (your own hand is not waited for)
+    for (let left = Math.max(0, Math.min(.3, dt || 0)); left > .001; left -= .06) _gleafSimulate(Math.min(.06, left), _gleafEnv(), _gleaf.remote.boats, true);
+  }
   if (!held) { _gleafFlushControl(); _gleafPaint(elapsed, _gleafEnv()); }
   _gleafPublish(); _gleafPanelRefresh(false);
 }
