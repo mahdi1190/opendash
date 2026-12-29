@@ -189,7 +189,7 @@ const GH_HELP = Object.freeze([
   ['Move', 'footprints', [['W A S D', 'Walk (the arrows too)'], ['Shift', 'Run'], ['Space', 'Jump. On a wall, leap up or away. In the air, glide'], ['Walk into it', 'Climb walls, rocks and trees'], ['Ctrl or C', 'Crouch. Running, slide. Climbing, let go']]],
   ['Use', 'hand', [['Click', 'Use what is outlined, with your hands or the tool you hold'], ['Hold click', 'Long jobs: digging, field rows, milking'], ['Right click', 'Everything else a thing offers'], ['Enter', 'Use the nearest thing'], ['1 to 9', 'Choose a tool. T is the next one'], ['I', 'Your bag']]],
   ['Build', 'hammer', [['B', 'Start building, and stop'], ['Click', 'Put down what you chose'], ['R', 'Turn it'], ['Esc', 'Put it back']]],
-  ['Look', 'eye', [['Right drag', 'Turn the camera'], ['Wheel', 'Closer and further'], ['Home', 'Face north'], ['M', 'Map'], ['J', 'Journal'], ['N', 'What now?'], ['Q', 'Moves'], ['P', 'Photo'], ['Esc', 'Close, or open the menu']]],
+  ['Look', 'eye', [['Right drag', 'Turn the camera'], ['Wheel', 'Closer and further'], ['Home', 'Face north'], ['M', 'Map'], ['J', 'Journal'], ['N', 'What now?'], ['Q', 'Moves'], ['P', 'Photo'], ['F8', 'Something wrong here? Write it down'], ['Esc', 'Close, or open the menu']]],
 ]);
 function gardenGuideOpen() {
   const root = _gdp.root; if (!root) return;
