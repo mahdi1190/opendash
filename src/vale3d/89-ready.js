@@ -95,7 +95,7 @@ V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
   if (S.scene !== home) inRoom(); else roomOf = null;
   if (S.scene === home) { const f = V.covered || !V.playing ? early : queueUp; for (const o of fresh) if (o.parent && rooted(o)) f(o); takeFresh(); sendSome(); }
-  if (later.length && !V.roomBusy /* (the room behind the door goes first) */ && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
+  if (later.length && !V.roomBusy /* (the room behind the door goes first) */ && !V.covered && S.scene === home && wait.length < (V.roomLearns ? 3 : 12)) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
   const t0 = performance.now(); let free = null; for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (free == null) free = idle(); if (!free || performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
     if (in1 || (V.t || 0) - w.t > 25) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
@@ -142,6 +142,6 @@ V.readyRoom = function* (sc, roots, by, env, hush) {
   if (r === r0) yield* V.readyMet(own);   // (its own, not the long row of a garden that has just been opened: at the first door that was seven seconds)
 };
 V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; each(o, (m, k) => { if (!known.has(k)) { known.add(k); L.push(m); } }); begin(L); };
-V.readyState = () => ({ waiting: wait.length, later: later.length, row: row.length, lent: V.lent, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
+V.readyState = () => ({ waiting: wait.length, later: later.length, next: later.length ? later[0].d : 1e9, row: row.length, lent: V.lent, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });
 V.parts.push({ name: 'ready', build(S1) { home = S1.scene; } });
 }

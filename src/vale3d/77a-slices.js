@@ -5,7 +5,7 @@
      V.sliceTest(ids?)   every model made whole and made in slices, compared corner by corner: the ids that differ. Those belong in WHOLE below.
    ============================================================ */
 {
-const PAUSE = V.PAUSE = { pause: 1 }, NOT = new Set(['constructor', 'group', 'part', 'crook', '_mat', 'build', 'skin']), WHOLE = V.sliceWhole = new Set([]), HOLD = new Set(['sl', 'm', 'R', 'stack', 'hands']);
+const PAUSE = V.PAUSE = { pause: 1 }, NOT = new Set(['constructor', 'few', 'group', 'part', 'crook', '_mat', 'build', 'skin']), WHOLE = V.sliceWhole = new Set([]), HOLD = new Set(['sl', 'm', 'R', 'stack', 'hands']);
 /* What one piece did to the kit: how long it made the long lists (they stay as they are between the goes, so starting again lays nothing twice), and whatever else it left changed.
    A builder that looks into the long lists itself, between two pieces, would find them too full the next time round: such a one is begun again in the plain way (RAW), where every piece lays its own part again. */
 const BIG = ['P', 'N', 'C', 'G', 'I', 'S4'], isBig = new Set(BIG), RAW = V.sliceRaw = new Map(), AGAIN = { again: 1 };
