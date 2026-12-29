@@ -86,7 +86,7 @@ export const THINGS = [
   // 4. the traverse: one bench where the short cut comes up
   ['long-bench', 165.6, 71.9, 0], ['cairn-small', 172.6, 71.7, 0], ['cairn-small', 159.6, 75.3, 0], ...strung('bollard-chain', 2.45, [[145.4, 74.2], [140.6, 73.75], [135.6, 72.75], [131, 71.5], [126.3, 70.1]]),
   // 5. the second hut
-  ['tavern-table', 121.8, 69.2, 0], ['tavern-table', 125, 68.9, 0], ['log-pile', 121, 63.1, 0], ['long-bench', 127.2, 63.6, 335], ['finger-post', 125, 65.8, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
+  ['tavern-table', 121.8, 69.2, 0], ['tavern-table', 123.4, 67.1, 0], ['log-pile', 121, 63.1, 0], ['long-bench', 127.2, 63.6, 335], ['finger-post', 125, 65.8, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
   // 6. the long white bit: poles on the drop side, nothing else at all
   ...all('snow-pole', 0, [[130.1, 62.8], [134.7, 61.8], [139.5, 61.5], [144.3, 61.3], [149.1, 60.9], [156.3, 60.1], [161, 57.7], [166, 57], [171, 56]]),
   // 7. the shoulder: coffee, sledges and people telling each other how it went
@@ -171,4 +171,4 @@ export const WOODS = [
 export const SPOTS = [
   ['sk-meadow-gather', 'gathering', 156, 90.6, 0, 1.6], ['sk-dairy-tables', 'tables', 147.6, 91.4, 0, 1], ['sk-low-hut', 'tables', 199.4, 80.2, 90, 1.2], ['sk-chain-view', 'lookout', 158, 74.4, 0, .8], ['sk-high-hut', 'tables', 122.4, 67.6, 270, 1.1],
   ['sk-crust', 'cafe', 179.6, 51.6, 0, 1.6], ['sk-top-queue', 'queue', 186.8, 51.8, 180, 1], ['sk-run-start', 'gathering', 182.6, 53.4, 0, .9], ['sk-skate', 'playground', 215.6, 59, 0, 2, 'skate'], ['sk-sauna', 'gathering', 212.2, 56.5, 0, .7], ['sk-summit', 'lookout', 153, 35.4, 0, 1.2],
-  ['sk-bottom-queue', 'queue', 185.4, 101.4, 0, 1.2], ['sk-finish', 'gathering', 204, 100.6, 0, 1.6], ['sk-burners', 'gathering', 115.4, 100.6, 0, 1.4], ['sk-castle-view', 'lookout', 140.4, 138.2, 0, 1], ['sk-castle-court', 'stage', 142, 131.6, 0, 1.6], ['sk-fold', 'yard', 100.8, 126.4, 0, 1.2], ['sk-breather', 'lookout', 238.6, 103.6, 270, 1], ['sk-falls', 'lookout', 187.8, 134.4, 270, .8], ['sk-rapids', 'lookout', 234.6, 74.8, 180, .9]];
+  ['sk-bottom-queue', 'queue', 185.4, 101.4, 0, 1.2], ['sk-finish', 'gathering', 204, 100.6, 0, 1.6], ['sk-burners', 'gathering', 115.4, 100.6, 0, 1.4], ['sk-castle-view', 'lookout', 140.4, 138.2, 0, 1], ['sk-castle-court', 'stage', 142, 131.6, 0, 1.6], ['sk-fold', 'yard', 100.8, 126.4, 0, 1.2], ['sk-breather', 'lookout', 238.6, 103.6, 270, 1], ['sk-falls', 'lookout', 187.8, 134.4, 270, .8], ['sk-rapids', 'lookout', 234, 74.8, 180, .9]];
