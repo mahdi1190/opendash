@@ -138,7 +138,8 @@ class Actor {
   *_make(spec, later) {
     const o = this.o, J = this.J, ft = o.ankle || .055; this.kits = {}; this.face = null; this.soft = {}; const made = this.kits, K = (n) => made[n] || (made[n] = new BKit((spec.id || 'p') + n)); if (later && spec.steps) yield* spec.steps(this, K); else spec.dress(this, K); yield;
     for (const n of 'LR') { const f = J['foot' + n]; f.position.y = -(o.leg + J['shin' + n].rest.y - ft); f.rest = f.position.clone(); } this.m = { l1: -J.foreR.rest.y, l2: -J.handR.rest.y, sx: Math.abs(J.armR.rest.x), sh: J.armR.rest.y, t1: -J.shinR.rest.y, t2: -J.footR.rest.y, ft }; this.m.al = (this.m.l1 + this.m.l2) / .355;
-    yield* this._sew(made); this.kits = null; for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
+    yield* this._sew(made); this.kits = null; for (const n in made) for (const l of ['P', 'N', 'C', 'G', 'I', 'A', 'D']) made[n][l] = [];   /* (the little helpers a coat or a tail leaves on the body still know their kit: without this each body kept some megabytes of plain numbers for as long as it lived) */
+    for (const L of this.lags) L.j.rest = L.j.rest || L.j.position.clone();
   }
   joint(n, p, x, y, z) { const g = this.J[n] = new THREE.Group(); g.isJoint = true; g.visible = false; g.name = n; g.position.set(x, y, z); p.add(g); g.rest = g.position.clone(); g.rotation.order = 'YXZ'; return g; }
   /** An extra joint that lags behind the body on a spring. o: to (its parent), at, k (stiffness), d (damping), wind, up (how far it may lift behind), in (how far it may swing inward) */
@@ -162,7 +163,7 @@ class Actor {
       N.set(k.N, base * 3); C.set(k.C, base * 3); G.set(k.G, base); A.set(k.A, base * 4); D.set(k.D, base * 3); const kI = k.I; for (let i = 0; i < kI.length; i++) I[q0 + i] = base + kI[i]; q0 += kI.length; base += L; yield;
     }
     if (this.o.cut) this._cut(kits, at, P);
-    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const g = new THREE.BufferGeometry(), B = (n, a, s) => g.setAttribute(n, new THREE.BufferAttribute(a, s)); g.userData.sewn = 1; B('position', P, 3); B('normal', N, 3); B('color', C, 3); B('glow', G, 1); B('aPat', A, 4); B('aC2', D, 3); B('skinWeight', SW, 4); B('skinIndex', SI, 4); g.setIndex(new THREE.BufferAttribute(I, 1));
     const m = this.mesh = new THREE.SkinnedMesh(g, mats.body), inv = names.map(n => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])); m.castShadow = m.receiveShadow = true; m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .65, 0), 1.7); m.boundingBox = new THREE.Box3(new THREE.Vector3(-1.4, -1, -1.4), new THREE.Vector3(1.4, 2.2, 1.4)); this.root.add(m); m.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4()); { const f = m.skeleton.off = new Float64Array(names.length * 3); names.forEach((n, i) => { for (let a = 0; a < 3; a++) f[i * 3 + a] = -at[n][a]; }); m.skeleton.update = skinned; }
   }
   /** CUT TO MEASURE. Everything is made on one pattern (hips 0, shoulders .325, soles -.6); here the whole of it, joints, clothes, bags and all, takes this one's own
@@ -345,7 +346,17 @@ const EXPR = V.EXPR = { own: {}, smile: { cur: .62, sq: .22, lid: .06, by: .3, m
   fear: { wide: 1, br: .95, by: 1.1, open: .34, cur: -.75, mw: .12, fix: 1 }, angry: { br: -1, by: -.8, lid: .16, sq: .3, cur: -.9, fix: 1 }, wary: { lid: .22, sq: .2, br: -.3, bl: .9, cur: -.35, gx: .8 }, stare: { wide: .75, cur: -.2, by: .1, fix: 1 }, grim: { lid: .16, sq: .22, br: -.45, by: -.4, cur: -.7, mw: .06 }, calm: { lid: .16, cur: .18 }, shut: { lid: 1 }, effort: { lid: .3, sq: .5, br: -.7, by: -.4, open: .2, cur: -.35, mw: .14 }, blow: { open: .2, mw: -.62, lid: .2, by: .4 }, yawn: { open: 1, lid: .8, sq: .3, by: 1, mw: -.2 } }, XKEYS = ['lid', 'wide', 'wink', 'by', 'br', 'bl', 'cur', 'open', 'mw', 'gx', 'gy', 'sq'];
 V.express = (a, name, secs) => { a.ex = name && EXPR[name] ? name : null; a.exT = secs == null ? null : secs; };
 /** The height feet stand at: the ground, or a deck, bridge or step laid over it (V.decks: [{x,y,w,h, top(x,y)}]). */
-V.decks = []; V.stand = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
+V.decks = [];
+/** Those that can lie at a place: asked for every foot, bird and flower, so they are kept by squares of 8 cells (one over half the map is in every answer). */
+const DK = { L: null, n: -1, a: null, z: null, at: new Map(), wide: [] };
+V.decksAt = (x, y) => {
+  const L = V.decks, n = L.length; if (DK.L !== L || DK.n !== n || DK.a !== L[0] || DK.z !== L[n - 1]) {
+    DK.L = L; DK.n = n; DK.a = L[0]; DK.z = L[n - 1]; DK.at.clear(); DK.wide = L.filter(d => !(d.w <= 200 && d.h <= 200));
+    for (const d of L) if (d.w <= 200 && d.h <= 200) for (let i = Math.floor(d.x / 8); i <= Math.floor((d.x + d.w) / 8); i++) for (let j = Math.floor(d.y / 8); j <= Math.floor((d.y + d.h) / 8); j++) { const k = i * 4096 + j, q = DK.at.get(k); if (q) q.push(d); else DK.at.set(k, [...DK.wide, d]); }
+  }
+  return DK.at.get(Math.floor(x / 8) * 4096 + Math.floor(y / 8)) || DK.wide;
+};
+V.stand = (x, y) => { let h = V.height(x, y); for (const d of V.decksAt(x, y)) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
 
 /* ---------- where a hand goes: shoulder, elbow and twist from a point (measured on a grown-up: hips y 0, shoulders .325, chin .41, mouth .45; +x is their left) ---------- */
 function reach(A, a, n, p, e) {

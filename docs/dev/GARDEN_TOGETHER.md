@@ -1034,7 +1034,14 @@ A message can be lost. So whatever lasts longer than a moment is said again whil
 | Venue games and shifts: open, join, ready, leave | the state every 4 s; the friend's word every 1.6 s until it shows | 18 s | the garden's page; a throw or a card is not said twice |
 | A row of the shared store (`co`) | the garden's page 1.1 s and 3.4 s after it changed, as it stands then; a friend's own change after 1.4 s, twice, then every 4 s | the sum of all rows finds the rest | the garden's page |
 | Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
+| A lever, a hatch, a bank of levers (`hd.<thing>`, src/vale3d/79-use.js) | shared world | stays as it is put | last hand wins |
+| The job of a hidden room (`ra.<room>`, `GRM_BOTH[kind]` packs and reads it) | shared world; said once more when a friend comes in | with the room | both; what is taken adds up, a lamp somebody holds is let go 3 s after they are gone |
+| The puffin count on the bird stack (`GRM_BOTH.isle`) | when it began, and which birds are had | 22 s after it began | both; the birds come by the common clock, so both see the same ones |
 
 A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
 
 The pieces of a room are kept in one order on every screen (by their id), so whoever looks for "the first seat" or "the first thing they like" finds the same one on both. Callers (tea, a housewarming) walk by the rules in room pixels; `callers()` in 94-garden-vale3d.js hands them to the 3D room, which gives them their body (`V.folkNew`).
+
+**Your garden goes on for a friend while you are indoors or have another window up.** The garden's page decides about the villagers and the toys, and it stops drawing the garden in a room. While a friend is out there (`gardenGoesOn()`), `goOn()` in 94-garden-game-2loop.js steps the parts marked `home: true` ten times a second, unseen and without a sound. A new part that the garden's page decides for both needs that mark.
+
+**What turns goes by `gardenSeconds()`**, never by its own sum of picture times: two pages with different picture rates are otherwise apart for ever. For a trial in Node, `tools/world-stand.mjs` holds the date still: give `_gdNow` a running clock first, or everything looks alike because nothing moves.

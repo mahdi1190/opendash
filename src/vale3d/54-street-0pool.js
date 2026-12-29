@@ -29,7 +29,7 @@ class SKit extends V.Kit {
   raw(pos, nor, idx, c, o) {
     o = o || {}; if (this.min && !o.keep) { let a = 1e9, b = 1e9, d = 1e9, e = -1e9, f = -1e9, g = -1e9; for (let i = 0; i < pos.length; i += 3) { a = Math.min(a, pos[i]); e = Math.max(e, pos[i]); b = Math.min(b, pos[i + 1]); f = Math.max(f, pos[i + 1]); d = Math.min(d, pos[i + 2]); g = Math.max(g, pos[i + 2]); } if (Math.hypot(e - a, f - b, g - d) * (o.s || 1) * Math.max(o.sx || 1, o.sy || 1, o.sz || 1) < this.min) { this.R(); return this; } }
     const S = STUFF[o.m || this.stuff] || STUFF.wood, st = this.P.length, n = pos.length / 3, ho = this._how, tube = o._tube || o._ring; if (S[0] === 'cloth' && !tube) this._how = 'cloth'; super.raw(pos, nor, idx, c, Object.assign({}, o, { surf: o.surf || S[0], rough: o.rough == null ? S[1] : o.rough })); this._how = ho;
-    const w = this.wv; for (let i = 0; i < n; i++) { this.FN.push(o.gloss == null ? S[2] : o.gloss, 0, 0, o.dry ? 1 : 0); if (w) { const k = clamp(w.top == null ? 1 : (w.top - this.P[st + i * 3 + 1]) / (w.len || 1), 0, 1), e = w.pow ? Math.pow(k, w.pow) : k; this.WV.push(w.d[0] * e, w.d[1] * e, w.d[2] * e, w.ph || 0); } else this.WV.push(0, 0, 0, 0); this.CR.push(w && w.keep ? 1 : 0); }
+    const w = this.wv; for (let i = 0; i < n; i++) { this.FN.push(o.gloss == null ? S[2] : o.gloss, 0, 0, o.dry ? 1 : 0); if (w) { const k = clamp(w.top == null ? 1 : (w.top - this.P[st + i * 3 + 1]) / (w.len || 1), 0, 1), e = w.pow ? Math.pow(k, w.pow) : k; this.WV.push(w.d[0] * e, w.d[1] * e, w.d[2] * e, (w.ph || 0) < 1 ? w.ph || 0 : w.ph * .618 % 1); /* (1 is the mark of snow) */ } else this.WV.push(0, 0, 0, 0); this.CR.push(w && w.keep ? 1 : 0); }
     return this;
   }
   /** Everything in fn hangs from height top and moves in the wind: d = how far its foot goes [x, y, z] (at most .5), len = from top to foot, ph = its own beat 0..1. */
@@ -80,6 +80,13 @@ class SKit extends V.Kit {
   *soften(amt) {
     const P = this.P, N = this.N, I = this.I, n = P.length / 3, lo = [1e9, 0, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const a = i % 3; if (P[i] < lo[a]) lo[a] = P[i]; if (P[i] > hi[a]) hi[a] = P[i]; } const c = clamp(Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 44, .028, .11), D = [0, 1, 2].map(a => Math.ceil((hi[a] - lo[a]) / c) + 3), X = D[0], Y = D[1], on = new Uint8Array(X * Y * D[2]), at = (x, y, z) => { const i = ((x - lo[0]) / c + 1) | 0, j = ((y - lo[1]) / c + 1) | 0, k = ((z - lo[2]) / c + 1) | 0; return i < 0 || j < 0 || k < 0 || i >= X || j >= Y || k >= D[2] ? -1 : (k * Y + j) * X + i; };
     for (let i = 0; i < I.length; i += 3) { if (i % 900 === 899 || i % 900 === 0 && i) yield 0; if (this.WV[I[i] * 4 + 3] === 1) continue; const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, L = Math.max(Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), Math.hypot(P[a] - P[d], P[a + 1] - P[d + 1], P[a + 2] - P[d + 2]), Math.hypot(P[b] - P[d], P[b + 1] - P[d + 1], P[b + 2] - P[d + 2])), m = Math.min(60, Math.ceil(L / c * 1.3)); for (let u = 0; u <= m; u++) for (let v = 0; v <= m - u; v++) { const p = u / m, q = v / m, r = 1 - p - q, e = at(P[a] * r + P[b] * p + P[d] * q, P[a + 1] * r + P[b + 1] * p + P[d + 1] * q, P[a + 2] * r + P[b + 2] * p + P[d + 2] * q); if (e >= 0) on[e] = 1; } }
+    /* a cushion of snow lies on what is under it: each corner comes down (or a little up) onto the thing there, and where there is nothing the cushion has no cloth */
+    if (this.WV.includes(1)) {
+      yield 0; const T = [], gone = new Set(), AT = [[.04, 0], [-.04, 0], [0, .04], [0, -.04], [.09, 0], [-.09, 0], [0, .09], [0, -.09]]; for (let i = 0; i < I.length; i += 3) { if (this.WV[I[i] * 4 + 3] === 1) continue; const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, D = (P[b] - P[a]) * (P[d + 2] - P[a + 2]) - (P[b + 2] - P[a + 2]) * (P[d] - P[a]); if (Math.abs(D) > 1e-6) T.push(a, b, d, D, Math.min(P[a], P[b], P[d]), Math.max(P[a], P[b], P[d])); }
+      const top = (x, y, z) => { let m = -9; for (let t = 0; t < T.length; t += 6) { if (x < T[t + 4] || x > T[t + 5]) continue; const a = T[t], b = T[t + 1], d = T[t + 2], D = T[t + 3], px = x - P[a], pz = z - P[a + 2], u = (px * (P[d + 2] - P[a + 2]) - pz * (P[d] - P[a])) / D, v = ((P[b] - P[a]) * pz - (P[b + 2] - P[a + 2]) * px) / D; if (u < 0 || v < 0 || u + v > 1) continue; const h = P[a + 1] + u * (P[b + 1] - P[a + 1]) + v * (P[d + 1] - P[a + 1]); if (h > m && h < y + .13) m = h; } return m; };
+      for (let i = 0, q = 0; i < n; i++) { if (this.WV[i * 4 + 3] !== 1 || P[i * 3 + 1] < .1) continue; if (!(++q % 6)) yield 0; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; const h = top(x, y, z); if (h > y - .16) P[i * 3 + 1] = h - .012; else if (!AT.some(([a, b]) => top(x + a, y, z + b) > y - .16)) gone.add(i); }
+      if (gone.size) for (let i = 0; i < I.length; i += 3) if (gone.has(I[i]) || gone.has(I[i + 1]) || gone.has(I[i + 2])) I[i + 1] = I[i + 2] = I[i];
+    }
     const K = SKit.DIR || (SKit.DIR = Array.from({ length: 12 }, (_, i) => { const y = 1 - (i + .5) / 6, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; })); for (let i = 0; i < n; i++) { if (i % 250 === 249) yield 0; const a = i * 3, x = P[a] + N[a] * c * 1.5, y = P[a + 1] + N[a + 1] * c * 1.5, z = P[a + 2] + N[a + 2] * c * 1.5;
       if (this.G[i] > .3) this.FN[i * 4 + 3] = 1;   // (no snow on a flame or a lit pane)
       if (N[a + 1] > .25 && this.FN[i * 4 + 3] < 1) { let roof = 0; for (let h = c * 2.2; y + h < hi[1] + c; h += c) { const e = at(x, y + h, z); if (e >= 0 && on[e]) { roof = 1; break; } } this.FN[i * 4 + 3] = roof; } if (this.G[i] > .3 || this.WV[i * 4 + 3] === 1 || !amt) continue;
@@ -136,18 +143,18 @@ ST.part = (at, more, fn, q) => { const Z = partsOf, had = Z && Z.pm[Z.pi]; if (Z
 
 /* ---------- pages ---------- */
 const VERTS = 150000, INDEX = 420000;
-/** Close shapes have pages of their own: when NEAR of them are full, the one nobody has stood near for longest is given back, so a walk through every town never fills the card. */
-const NEAR = 7;
-function pageFor(nv, ni, near) {
-  for (const p of ST.pages) if (p.near === near && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
-  if (near && ST.pages.filter(p => p.near).length >= NEAR) { let o = null; for (const p of ST.pages) if (p.near && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[0] && sh.g[0].p === o) { sh.g[0] = undefined; if (sh.want) sh.want[0] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
-  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, near, at: V.t || 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
+/** Every level of detail has pages of its own. When a level has as many as KEEP says, the one nobody has seen for longest is given back, so a walk through every town never fills the card. (The furthest level stays: it is small, and feet and seats ask it.) */
+const KEEP = [7, 3, 1e9];
+function pageFor(nv, ni, l) {
+  for (const p of ST.pages) if (p.l === l && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
+  if (ST.pages.filter(p => p.l === l).length >= KEEP[l]) { let o = null; for (const p of ST.pages) if (p.l === l && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[l] && sh.g[l].p === o) { sh.g[l] = undefined; if (sh.want) sh.want[l] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
+  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, l, at: V.t || 0 }; m._initColorsTexture(); /* (from birth: see 22b-pages.js) */ m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
 function* shapeIn(sh, l) { if (sh.g[l]) return sh.g[l]; const g = yield* geoIn(sh.K, sh.o, l, sh); return laid(sh, l, g); }
 /** A finished shape goes into its page. */
-function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l === 0); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
+function laid(sh, l, g) { if (sh.g[l]) return sh.g[l]; const p = pageFor(g.getAttribute('position').count, g.index.count, l); sh.g[l] = { p, id: p.m.addGeometry(g), tris: g.index.count / 3 }; if (l === 2) { sh.proxy = g; g.userData.shared = true; } sh.r = Math.max(sh.r || 0, g.boundingSphere.radius + g.boundingSphere.center.length()); return sh.g[l]; }
 /* The helpers beside the page make them (09-work.js): 2 it has come and lies in its page, 1 wait for it, 0 it has to be made here. */
 V.cutters.street = (m) => { const sh = {}, g = whole(geoIn(ST.K[m.id], m.o, m.l, sh)); return { g: V.geoOut(g), green: V.greenOut(sh.green) }; };
 function beside(sh, l) {
