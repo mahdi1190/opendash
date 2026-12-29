@@ -113,10 +113,10 @@ function _sdScore(F) {
 /* ---------- the flags ---------- */
 /** Sliding by the board at the top, or through the first pair: you are on that run. */
 function _sdRunOn(F) {
-  if (F.run) return; for (const r of _sdl.runs || []) { if (r.done) continue; const top = Math.hypot(r.x - F.x, (r.y - F.y) * .8) < 3, first = Math.hypot(r.at[0][0] - F.x, (r.at[0][1] - F.y) * .8) < SLED.gate; if (top || first) { F.run = r; F.t0 = F.t - (top ? 0 : SLED.gap / Math.max(3, F.v)); return; } }
+  if (F.run) return; for (const r of _sdl.runs || []) { if (F.fin) return; const top = Math.hypot(r.x - F.x, (r.y - F.y) * .8) < 3, first = Math.hypot(r.at[0][0] - F.x, (r.at[0][1] - F.y) * .8) < SLED.gate; if (top || first) { F.run = r; F.t0 = F.t - (top ? 0 : SLED.gap / Math.max(3, F.v)); return; } }
 }
 /** Still among the flags: the next pair is not far. There the ground holds you no more than it must. */
-function _sdOnRun(F) { const R = F.run; if (!R || R.done) return false; const i = R.at.findIndex((_, j) => !F.got.has(j)); return i >= 0 && Math.hypot(R.at[i][0] - F.x, (R.at[i][1] - F.y) * .8) < SLED.gap * 1.6; }
+function _sdOnRun(F) { const R = F.run; if (!R || F.fin) return false; const i = R.at.findIndex((_, j) => !F.got.has(j)); return i >= 0 && Math.hypot(R.at[i][0] - F.x, (R.at[i][1] - F.y) * .8) < SLED.gap * 1.6; }
 /** Today's runs, found a little at a time: hills are tried in the day's own order until there are enough, far apart. */
 function gardenSledRuns() {
   const V = window.Vale3D; if (!V || !V.stand || gardenLayer()) return _sdl.runs || []; const day = _gdfToday(); if (_sdl.day !== day) { _sdl.day = day; _sdl.runs = []; _sdl.job = { i: 0 }; } const J = _sdl.job; if (J) { const t = performance.now(), W = GARDEN_WORLD; while (J.i < 2600 && _sdl.runs.length < SLED.runs && performance.now() - t < 1.2) { const n = J.i++, x = 6 + _gdqHash(day + 'sx' + n) % 1e5 / 1e5 * (W.cols - 12), y = 6 + _gdqHash(day + 'sy' + n) % 1e5 / 1e5 * (W.rows - 12); _sdl.raw = 1; let R = null; try { R = _sdRun(x, y, n); } finally { _sdl.raw = 0; } if (R) _sdl.runs.push(R); } if (J.i >= 2600 || _sdl.runs.length >= SLED.runs) _sdl.job = null; }
@@ -130,7 +130,7 @@ function _sdRun(x, y, n) {
 const V3h = (x, y) => { try { return Vale3D.height(x, y); } catch (e) { return 0; } };
 function _sdGates(F) {
   const R = F.run; if (!R) return; for (let i = 0; i < R.at.length; i++) { if (F.got.has(i)) continue; const [x, y, u] = R.at[i], dx = F.x - x, dz = (F.y - y) * .8, on = dx * Math.cos(u) + dz * Math.sin(u), off = -dx * Math.sin(u) + dz * Math.cos(u); if (Math.abs(on) > .4 || Math.abs(off) > SLED.gate + .12) continue; F.got.add(i); try { gardenSfx('gate', { k: F.got.size - 1 }); Vale3D.fx('spark', { x, y: F.g + .6, z: y * .8, n: 9, c: ['#fff6d8', '#e4574a', '#4d88b8'] }); } catch (e) { /* quiet */ }
-    if (F.got.size === R.at.length) { const G = _gdfG(), t = Math.round((F.t - (F.t0 || 0)) * 10), best = parseInt(G && G.seen && G.seen['sd.time'], 10) || 0, rec = !best || t < best, c = 16 + _gdqHash(_sdl.day + R.key) % 10, paid = _gdfPayDay('sled.' + R.key, c, 3); if (rec && G && G.seen) G.seen['sd.time'] = String(t).padStart(4, '0'); R.done = true; _gdqSay(`Every flag, in ${(t / 10).toFixed(1)} seconds${rec && best ? ', your best' : ''}.${paid ? ` +${c} coins.` : ''}`, 'flag'); try { _gdSave(); gardenSfx('sparkle'); } catch (e) { /* quiet */ } } }
+    if (F.got.size === R.at.length) { const G = _gdfG(), t = Math.round((F.t - (F.t0 || 0)) * 10), best = parseInt(G && G.seen && G.seen['sd.time'], 10) || 0, rec = !best || t < best, c = 16 + _gdqHash(_sdl.day + R.key) % 10, paid = _gdfPayDay('sled.' + R.key, c, 3); if (rec && G && G.seen) G.seen['sd.time'] = String(t).padStart(4, '0'); F.fin = 1; R.done = true; _gdqSay(`Every flag, in ${(t / 10).toFixed(1)} seconds${rec && best ? ', your best' : ''}.${paid ? ` +${c} coins.` : ''}`, 'flag'); try { _gdSave(); gardenSfx('sparkle'); } catch (e) { /* quiet */ } } }
 }
 /** Has this pair been passed on the run you are on? */
 function gardenSledGate(R, i) { const F = gardenSledding(); return !!F && F.run === R && F.got.has(i); }
