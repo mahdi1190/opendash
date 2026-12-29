@@ -140,10 +140,14 @@ async function treadIn() {
   const w = D.n + 15 >> 4, h = D.m + 15 >> 4, at = new Uint16Array(w * h), by = [new Uint8Array(256)]; for (let j = 0, k = 0; j < D.m; j++) for (let i = 0; i < D.n; i++, k++) { if (!a[k]) continue; const b = (j >> 4) * w + (i >> 4); if (!at[b]) { at[b] = by.length; by.push(new Uint8Array(256)); } by[at[b]][(j & 15) << 4 | i & 15] = a[k]; }
   TREAD.by = by; TREAD.n = D.n; TREAD.m = D.m; TREAD.w = w; TREAD.at = at; V.tread.on = true;
 }
+/** On a flight of steps the deck is each step as it is drawn: the list, an eighth of a step to a cell, would only blur its edges. */
+let flights = null, flightsN = -1; const flightAt = (x, y, g) => { if (flightsN !== V.decks.length) { flightsN = V.decks.length; flights = new Map(); for (const d of V.decks) if (d.exact) for (let i = Math.floor(d.x / 8); i <= Math.floor((d.x + d.w) / 8); i++) for (let j = Math.floor(d.y / 8); j <= Math.floor((d.y + d.h) / 8); j++) { const k = i * 4096 + j; flights.has(k) ? flights.get(k).push(d) : flights.set(k, [d]); } } const L = flights.get(Math.floor(x / 8) * 4096 + Math.floor(y / 8)); if (L) for (const d of L) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h && Math.abs(d.top(x, y) - g) < .002) return d; return null; }, stepped = (x, y, g) => !!flightAt(x, y, g);
+/** The line of the flight under a body at height g, or null: whoever walks up it is carried along that line, and only their feet take the steps. */
+V.flightLine = (x, y, g) => { const d = flightAt(x, y, g); return d ? d.line(x, y) : null; };
 /** Where to draw somebody at a cell point: g is the height it is told (null: the ground there); up, how far it is off the ground already (a leap, a seat: then it stays as told). */
 V.tread = (x, y, g, up) => {
   if (g == null) g = V.stand(x, y); if (!TREAD.at || up > .02) return g; const i = Math.round(x * 8), j = Math.round(y * ZS * 8); if (!(i >= 0 && j >= 0 && i < TREAD.n && j < TREAD.m)) return g;
-  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
+  const v = TREAD.by[TREAD.at[(j >> 4) * TREAD.w + (i >> 4)]][(j & 15) << 4 | i & 15]; if (!v || Math.abs(g - stand0(x, y)) > .12 || stepped(x, y, g)) return g; return v === 255 ? V.height(x, y) : g + (v - 1) / 253 * 1.2 - .9;
 };
 treadIn().catch(e => console.error('[garden 3D] the tread', e));
 /** The height of your own floor here, for the camera and for what is written over a spot; and what a pointer meets (the floor, else the ground under it; below, the dark at your feet's level). */
@@ -157,6 +161,7 @@ V.groundFor = (A) => { const l = typeof gardenLayerOf === 'function' ? gardenLay
 /* ---------- stand-ins: a kind of the map that has no model of its own yet looks like its nearest cousin (never a gap); a real model always wins ---------- */
 {
 const AS = { 'post-office': ['cottage-tall'], 'old-post-house': ['cottage-long'], 'low-row': ['cottage-low'], 'eel-house': ['net-loft'], 'salt-hut': ['boat-shed'], 'potting-shed-big': ['potting-shed', 1.55], 'dovecote-tower': ['dovecote', 1.9], 'long-bench': ['bench', 1.25], 'mossy-bench': ['stone-bench'], 'stone-seat': ['ld-seat'], 'crate-stack': ['harbour-pots'], 'reeds-tall': ['reeds', 1.35], 'rock-small': ['boulder', .55], 'small-stone': ['boulder', .35], 'cairn-small': ['way-cairn', .7], stump: ['ld-stump', .8], urn: ['stone-urn'], statue: ['ld-statue', .85], 'yew-topiary': ['topiary-peacock'], 'yew-hedge': ['hedge'], 'mill-bell': ['bell'], hatch: ['trapdoor'], 'lamp-19': ['street-lamp'], 'lane-gate': ['kissing-gate'], 'no-need-sign': ['sign'], 'overfell-post': ['finger-post'], 'bellmans-step': ['rock-step'], 'corn-stook': ['rw-orn-sheaf'], 'ruin-wall': ['dry-wall'], 'cloche-row': ['cold-frame'], 'shell-heap': ['dc-shell-pile'] };
+V.likeOf = (id) => AS[id] && AS[id][0];
 /** What stands in for another has its door and its moving parts as well: without them there was a hole where the door is. */
 function standIn(id, as, s) { const d = V.DOORS[as], p = V.PARTS[as]; if (d && !V.DOORS[id]) V.DOORS[id] = s === 1 ? d : { x: d.x * s, z: d.z * s, y: (d.y || 0) * s, w: d.w * s, h: d.h * s }; if (p && !V.PARTS[id]) V.PARTS[id] = s === 1 ? p : (o) => p(o).map(q => { const g = new THREE.Group(), at = q.at || [0, 0, 0]; g.add(q.mesh); g.scale.setScalar(s); return Object.assign({}, q, { mesh: g, at: at.map(v => v * s), use: undefined, frame: undefined }); }); }
 for (const id in AS) if (!V.has(id)) { const [as, s] = AS[id]; if (V.has(as)) V.model(id, (k, o) => { const f = V.MODELS[as]; if (typeof s === 'number') k.group({ s }, () => f(k, o)); else f(k, o); }); standIn(id, as, typeof s === 'number' ? s : 1); }

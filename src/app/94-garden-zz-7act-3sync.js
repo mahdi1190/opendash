@@ -168,7 +168,8 @@ function gartActDoingIn(A, ev) {
 function gartActDoingStart(A, a, t0, at) {
   A.actX = at.x; A.actY = at.y; A.actDeg = at.d;
   A.emAt = { e: 'act-' + a, x: at.x, y: at.y };   // (where their own screen put them for it: a band's place keeps them exactly there, 94-garden-zz-7act-3music.js)
-  const go = () => { if (A.actWant === a) gartActRemote(A, a, performance.now() - A.actT0); };
+  const go = () => { if (A.stepIn) A.stepIn = performance.now() + 300; if (A.actWant === a) gartActRemote(A, a, performance.now() - A.actT0); };
+  A.stepIn = Number.isFinite(at.d) && Math.hypot(at.x - A.x, at.y - A.y) < 0.8 ? performance.now() + 1500 : 0;   // (half a step on to the spot is no walk: they face what they are at all the way, 75-live.js; they turned their back to a bell and round again before they rang it)
   if (Math.hypot(at.x - A.x, at.y - A.y) > 0.05) {
     if (Math.hypot(at.x - A.x, at.y - A.y) > 6 || typeof _gllWalkVia !== 'function') { A.x = at.x; A.y = at.y; A.tx = null; A.ty = null; A.way = null; A.moving = false; A.key = ''; A.actAt = { x: at.x, y: at.y }; A.actWant = a; A.actT0 = t0; go(); }
     else { _gllWalkVia(A, null, at.x, at.y); A.actAt = { x: at.x, y: at.y }; A.actWant = a; A.actT0 = t0; A.then = () => { const row = GARDEN_ACTS[a]; if (row && !row.hold && performance.now() - t0 < row.ms + 4000) A.actT0 = performance.now(); go(); }; }   // (walking there ends what they did before: then this, from its start)
