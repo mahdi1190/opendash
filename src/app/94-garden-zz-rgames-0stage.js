@@ -5,6 +5,8 @@
    ============================================================ */
 const RGS_W = 1600, RGS_H = 900;
 const _rgs = { on: null, tries: 0 };
+// (the world behind goes on, but nobody can see it: it is not painted while a bench covers it)
+Promise.resolve().then(() => { const V = window.GardenVale3D; if (!V || !V.frame || Object.isFrozen(V)) return; const paint = V.frame; V.frame = function (t) { const T = _rgs.on; if (T && T.last - T.born > 400) return; return paint.apply(this, arguments); }; });
 const RGS_LINES = [['Well. It was warm in here, at least.', 'The bench has seen worse. Not often.'], ['There is something in it. Deep in it.', 'Not bad for a hand that was only passing.'], ['Good work. You could be left alone with it.', 'That is properly done. Do not tell the others.'], ['Beautiful. I have nothing to teach you but the washing up.', 'I shall pretend I did that one.']];
 
 function gardenRoomGame(id, room) {
@@ -21,7 +23,7 @@ function gardenRoomGame(id, room) {
   // nothing done on the bench is done in the room behind it
   for (const t of ['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'click', 'dblclick', 'wheel', 'touchstart', 'touchmove', 'touchend', 'contextmenu']) el.addEventListener(t, (ev) => { ev.stopPropagation(); if (t === 'contextmenu') ev.preventDefault(); }, { passive: t !== 'contextmenu' && t !== 'wheel' });
   el.querySelector('.rgs-bar').addEventListener('click', (ev) => { const b = ev.target.closest('[data-do]'); if (!b) return; if (b.dataset.do === 'close') _rgsClose(); else { gpSet('rg.mute', RGK.muted() ? 0 : 1); RGK.quiet(); _rgsMute(T); el.focus({ preventScroll: true }); } });
-  T.vis = () => { if (document.hidden) _rgsPause(T); }; T.blur = () => { if (T.state === 'play') _rgsPause(T); }; document.addEventListener('visibilitychange', T.vis); window.addEventListener('blur', T.blur); _rgsMute(T); el.focus({ preventScroll: true }); _rgsNew(T); _rgsStart(T); T.last = performance.now(); T.raf = requestAnimationFrame((t) => _rgsLoop(T, t)); requestAnimationFrame(() => el.classList.add('is-on')); return true;
+  T.vis = () => { if (document.hidden) _rgsPause(T); }; T.blur = () => { if (T.state === 'play') _rgsPause(T); }; document.addEventListener('visibilitychange', T.vis); window.addEventListener('blur', T.blur); _rgsMute(T); el.focus({ preventScroll: true }); _rgsNew(T); _rgsStart(T); T.last = T.born = performance.now(); T.raf = requestAnimationFrame((t) => _rgsLoop(T, t)); requestAnimationFrame(() => el.classList.add('is-on')); return true;
 }
 function _rgsMute(T) { const b = T.el.querySelector('[data-do="mute"]'), m = RGK.muted(); b.innerHTML = icon(m ? 'volume-x' : 'volume-2'); b.title = m ? 'Sound on' : 'Sound off'; b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(m)); }
 function gardenRoomGameClose() { if (_rgs.on) _rgsClose(); }

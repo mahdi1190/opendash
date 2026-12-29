@@ -56,7 +56,7 @@ roomGame({
       const p = UN(ctx.ptr.x, ctx.ptr.y); let ax = Math.cos(o.dir) * 90, az = Math.sin(o.dir) * 90; o.dir += (Math.sin(G.t * 1.7) + Math.sin(G.t * .73 + 2)) * dt * 1.5; const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < 230) { ax += dx / l * (300 - l) * 1.35; az += dz / l * (300 - l) * 1.05; } if (o.x < -WALL + 130) ax += 260; if (o.x > WALL - 130) ax -= 260; if (o.z < 120) az += 240; if (o.z > ZF - 110) az -= G.L.every(q => q.off || q === o) && o.run > 26 ? -120 : 230;
       for (const q of G.L) if (q !== o && !q.off) for (const e of discs(q)) { const ex = o.x - e[0], ez = o.z - e[1], r = Math.hypot(ex, ez) || 1; if (r < e[2] + 55) { ax += ex / r * 260; az += ez / r * 260; } }
       const v = Math.hypot(ax, az), top = G.L.every(q => q.off || q === o) ? 215 : 250, k = Math.min(1, top / (v || 1)); o.vx = lerp(o.vx, ax * k, 1 - Math.exp(-dt * 6)); o.vz = lerp(o.vz, az * k, 1 - Math.exp(-dt * 6)); o.x = clamp(o.x + o.vx * dt, -WALL + 40, WALL - 40); o.z = Math.max(50, o.z + o.vz * dt); const was = Math.floor(o.hop); o.hop += dt * (3 + Math.hypot(o.vx, o.vz) / 38); if (Math.floor(o.hop) !== was) sfx.pop(.22, 300 + (was % 2) * 90);
-      if (o.run > 3 + o.said * 5) { ctx.pop(RUN[o.said % RUN.length], clamp(PJ(o.x, o.z).x, 260, 1340), PJ(o.x, o.z).y - 80, { size: 36, c: '#ffe0a8', life: 1.8 }); o.said++; } if (o.z > OUT - 20) away(o);
+      if (o.run > 3 + o.said * 5) { ctx.pop(RUN[o.said % RUN.length], clamp(PJ(o.x, o.z).x, 260, 1340), PJ(o.x, o.z).y - 165, { size: 36, c: '#ffe0a8', life: 1.8 }); o.said++; } if (o.z > OUT - 20) away(o);
     }
 
     const title = () => { ctx.pop(['First batch', 'Second batch', 'Last batch'][G.b], 800, 300, { size: 62, life: 1.9 }); sfx.scrape(1, 700); };

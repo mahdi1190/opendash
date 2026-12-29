@@ -4,10 +4,10 @@
 .rgs[inert] { pointer-events: none; }
 .rgs-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 .rgs-bar { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 3; }
-.rgs-b { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #6a4a2c; background: #f0dfb8; color: #4a2f1a; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 #3a2414, 0 5px 12px rgba(0, 0, 0, .4); }
+.rgs-b { width: max(38px, calc(40px * var(--rgk))); height: max(38px, calc(40px * var(--rgk))); border-radius: 50%; border: 2px solid #6a4a2c; background: #f0dfb8; color: #4a2f1a; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 #3a2414, 0 5px 12px rgba(0, 0, 0, .4); }
 .rgs-b:hover { background: #fff2cf; }
 .rgs-b:active { transform: translateY(2px); box-shadow: 0 0 0 #3a2414; }
-.rgs-b svg { width: 19px; height: 19px; }
+.rgs-b svg { width: max(18px, calc(19px * var(--rgk))); height: max(18px, calc(19px * var(--rgk))); }
 .rgs button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
 .rgs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .rgs-cards { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
