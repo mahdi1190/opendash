@@ -31,6 +31,8 @@ const _sdSnow = () => { try { return Vale3D.U.uSnow.value > .3; } catch (e) { re
 const _sdIce = (x, y) => { try { return !!Vale3D.iceAt(x, y); } catch (e) { return false; } };
 /** The way down from (x, y), and how steep: [ux, uz, slope]. */
 function _sdFall(x, y) { const e = .8, gx = (_sdH(x - e, y) - _sdH(x + e, y)) / (2 * e), gz = (_sdH(x, y - e / .8) - _sdH(x, y + e / .8)) / (2 * e), s = Math.hypot(gx, gz); return s < .001 ? [0, 0, 0] : [gx / s, gz / s, s]; }
+/** Would somebody lying on their hip at (x, y), g high, be in something there? */
+function _sdHits(x, y, g) { const S = !_sdl.raw && window.Vale3D && Vale3D.solid; return !!(S && S.blocks) && !!S.blocks(x, y * .8, g + .32, g + .72, .1); }
 /** The run of it for one step: F { x, y, g, h, v, vs, air }, keys: a wanted heading or null, how hard to turn. Says what stopped it, or ''. */
 function _sdStep(F, dt, want) {
   const c = Math.cos(F.h), s = Math.sin(F.h), e = .55, ice = _sdIce(F.x, F.y);
@@ -46,7 +48,7 @@ function _sdStep(F, dt, want) {
   if (F.slide && !F.air && F.v > 3 && _sdH(F.x + c * .7, F.y + s * .7 / .8) < F.g - .7) { F.air = 1; F.at = 0; F.vs = .6; }
   const st = F.v * dt; let ok = false; for (const a of F.slide ? [0, .3, -.3, .6, -.6] : [0, .3, -.3, .7, -.7, 1.1, -1.1]) {
     const h = F.h + a, k = Math.cos(a), x = F.x + Math.cos(h) * st * k, y = F.y + Math.sin(h) * st * k / .8, nx = x + Math.cos(h) * .22, ny = y + Math.sin(h) * .22 / .8; if (_glOut(nx, ny) || F.air && _glStop(F, h, .22 + st, nx, ny) || st > .1 && !F.air && !(F.skip > 0) && _gwFree(F.x, F.y) && !_gwFree(F.x + (nx - F.x) * .5, F.y + (ny - F.y) * .5)) continue; /* (a slow frame's long step: nothing between here and there either) */ const over = F.air && F.g > _glBelow(nx, ny).h + .15 || F.skip > 0 && _sdH(nx, ny) < F.g + .3; if (!over && !_gwFree(nx, ny)) { if (F.slide && !a) { const q = _sdOver(F, c, s); if (q) return q === 'wet' ? q : ''; } if (_ghtWet(nx, ny) && !_ghtDeck6(nx, ny) && _ghtSwimFree(x + Math.cos(h) * .9, y + Math.sin(h) * .9 / .8) && _lpOpen(x + Math.cos(h) * 1.1, y + Math.sin(h) * 1.1 / .8)) { F.wx = x + Math.cos(h) * 1.1; F.wy = y + Math.sin(h) * 1.1 / .8; return 'wet'; } continue; }
-    if (!over && _sdH(nx, ny) - F.g > .75) continue; F.d += Math.hypot(x - F.x, (y - F.y) * .8); F.x = x; F.y = y; if (a) { F.hit = Math.max(F.hit, F.v * Math.abs(Math.sin(a))); F.h += a * .5; F.v *= 1 - Math.min(.5, Math.abs(a) * .22); } ok = true; break;
+    if (!over && _sdH(nx, ny) - F.g > .75 || _sdHits(nx, ny, F.g) && !_sdHits(F.x, F.y, F.g)) continue; F.d += Math.hypot(x - F.x, (y - F.y) * .8); F.x = x; F.y = y; if (a) { F.hit = Math.max(F.hit, F.v * Math.abs(Math.sin(a))); F.h += a * .5; F.v *= 1 - Math.min(.5, Math.abs(a) * .22); } ok = true; break;
   } if (!ok) return F.v > 3.4 ? 'bonk' : 'stop';
   // up and down: the ground carries you until it falls away faster than you do
   const g0 = _sdH(F.x, F.y); if (F.air) { F.at += dt; F.vs -= SLED.air * dt; F.g += F.vs * dt; if (F.g <= g0) { F.g = g0; F.air = 0; F.vs = 0; F.land = F.at; F.best = Math.max(F.best, F.at); F.at = 0; F.v *= .95; } }
@@ -89,7 +91,7 @@ function gardenSledHop(ev) { const F = gardenSledding(); if (!F) return false; i
 /** It is over: back on your feet (running on, if you still hold the way), crouched, or in the water. */
 function _sdEnd(F, how) {
   const V = window.Vale3D; _sdTell(F, 1); _sdScore(F); if (how === 'wet') { try { gardenSfx('hop'); V.fx('splash', { x: F.x, y: F.g + .1, z: F.y * .8, n: 20 }); } catch (e) { /* quiet */ } _glOff({ x: F.x, y: F.y, g: F.g, h: F.h, from: { x: F.x, y: F.y } }, 'dive', F.wx, F.wy); return; }
-  _lp.r = null; const room = _gwFree(F.x, F.y), f = room ? F : gardenNearestAway(F.x, F.y, 3) || _gwNearestFreePt(F.x, F.y, 6) || F; _gw.px = F.x; _gw.py = F.y; if (room || !_lpEase(F.g, { x: f.x, y: f.y, h: _sdH(f.x, f.y) })) { _gw.px = f.x; _gw.py = f.y; } _gw.gq = null; _gw.reach = null; _gwSaveSoon(); if ((F.sl || 0) > -.1) _sdl.cool = performance.now() + SLIDE.rest;
+  _lp.r = null; const room = _gwFree(F.x, F.y), f = room ? _lpBare(F.x, F.y, 0) || F : gardenNearestAway(F.x, F.y, 3) || _gwNearestFreePt(F.x, F.y, 6) || F; _gw.px = F.x; _gw.py = F.y; if (!_lpEase(F.g, { x: f.x, y: f.y, h: _sdH(f.x, f.y) })) { _gw.px = f.x; _gw.py = f.y; } _gw.gq = null; _gw.reach = null; _gwSaveSoon(); if ((F.sl || 0) > -.1) _sdl.cool = performance.now() + SLIDE.rest;
   const hard = how === 'bonk' && F.v > 7; gardenCrouch(!hard && (gardenCrouchHeld() || !room)); _lp.carry = how === 'bonk' || how === 'stop' && F.v < 1 || gardenCrouched() ? 0 : F.v * SLIDE.px; if (typeof _gmv !== 'undefined') _gmv.steer = null;
   if (how === 'bonk') { try { gardenSfx(hard ? 'slidebonk' : 'slideland'); V.fx(F.snow ? 'snow' : 'dust', { x: F.x, y: F.g + .3, z: F.y * .8, n: hard ? 26 : 8, up: hard ? 1.6 : .7, out: hard ? 1.4 : .7 }); if (hard) { V.shake(.03, .3); V.pose('me', 'playdead', 1.3); } } catch (e) { /* unhurt */ } }
 }
