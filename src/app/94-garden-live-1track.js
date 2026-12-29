@@ -35,7 +35,7 @@ const _trkWrap = (v) => ((v + 50000) % 100000 + 100000) % 100000 - 50000;
 /** How late a word is, beside the first one (seconds), and what D that asks for. */
 function _trkLate(K, now, t) {
   const m = now * 1000 - t; if (K.base == null) { K.base = m; K.d = []; K.D = null; } let d = _trkWrap(m - K.base) / 1000; const lo = K.d.length ? Math.min(...K.d) : d;
-  if (d < lo - 1.5 || d > lo + 8) { K.base = m; K.d = []; K.D = null; K.S = []; K.till = null; d = 0; }   // (their page is another one now, with another clock)
+  if (d < lo - 1.5 || d > lo + 8) { K.base = m; K.d = []; K.D = null; K.S = []; K.on = false; K.till = null; d = 0; }   // (their page is another one now, with another clock: a new track, from where they stand here)
   K.d.push(d); if (K.d.length > TRK.keep) K.d.shift(); const L = K.d.slice().sort((a, b) => a - b), q = L[Math.min(L.length - 1, Math.floor(L.length * TRK.most))]; K.want = Math.min(q, L[0] + TRK.wide) + TRK.more + (L.length < 5 ? .03 : 0); if (K.D == null) K.D = K.want; return d;
 }
 /** Where they were at T, by what has been said. */
