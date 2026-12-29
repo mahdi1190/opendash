@@ -227,7 +227,7 @@ function gartActFriendTick(A) {
   else if (fx.at && A.fxI < fx.at.length && t > fx.at[A.fxI] * row.ms) { if (t < row.ms + 400) at(A.fxI); A.fxI++; }
 }
 /** How high a friend's figure is drawn now (world px): on a seat or a branch, its lift; on the way up to one (an act whose next move
- *  is a raised seat: up the trunk to the branch), most of that. For the crowns over them (94-garden-native-painted.js fadeUnder). */
+ *  is a raised seat: up the trunk to the branch), most of that. */
 function gartActFriendLift(F) {
   if (!F || F.me) return 0;
   if (F.actLift > 0) return F.actLift;

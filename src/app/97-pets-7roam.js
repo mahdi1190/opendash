@@ -29,7 +29,7 @@ function petGardenWorldOwns() { return _ptw.on && _ptwMotion() && _ptw.pets.leng
 function _ptwGone(P) { return !!P.me && typeof gpPetAway === 'function' && gpPetAway(); }   // on a little journey (94-garden-play-1pet.js): it is not here to do anything
 function petGardenPositions() { return _ptw.pets.filter(P => !_ptwGone(P)).map(P => ({ x: P.x, y: P.y, species: P.look.species, me: !!P.me, moving: P.tx != null })); }
 function _ptwCell(x, y) { const W = GARDEN_WORLD; return { x: x * W.cellW, y: W.sky + y * W.cellH }; }
-function _ptwFree(x, y) { try { return gardenWorldFree(x, y, 0.14) && !(typeof _plInRibbons === 'function' && _plInRibbons(x, y, true)); } catch (e) { return true; } }   // (round 6: never in among the maypole's ribbons)
+function _ptwFree(x, y) { try { return gardenWorldFree(x, y, 0.14); } catch (e) { return true; } }
 function _ptwPlayer() { return typeof _gw !== 'undefined' && _gw && _gw.on !== false ? { x: _gw.px, y: _gw.py, moving: !!_gw.moving, busy: !!_gw.reel } : null; }
 /** A sprite's height in the garden's units: small things stay small, big things never tower over you. */
 /* How tall a pet is drawn in the garden (its picture box, world px). Round 3, sizes: against H, the player's height (about 29.6 world px at the

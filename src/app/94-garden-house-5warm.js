@@ -44,6 +44,7 @@ function _hsWarmSoon(slot) { _hsw.pending = slot; setTimeout(() => { if (_hsInsi
 /** Is a housewarming waiting for this room? { slot, seed, mine } or null. Yours: not done and within three days. A friend's: on its day. */
 function _hsWarmDue(R) {
   const v = _hsView(); if (!v || !v.hw || v.hw.s !== R.slot) return null;
+  if (gpVisiting() && _hcLed()) return null;   // (their page says who comes, and when: 94-garden-house-8company.js)
   if (gpVisiting()) { const today = houseDayNum(_gdToday()); return v.hw.dn === today && !_hsw['seen' + v.home + R.slot + v.hw.dn] ? { slot: R.slot, seed: v.hw.seed, mine: false, key: 'seen' + v.home + R.slot + v.hw.dn } : null; }
   const hw = _gdG().hs.hw; if (!hw || hw.done || !hw.d) return null;
   const days = typeof _wdDaysBetween === 'function' ? _wdDaysBetween(hw.d, _gdToday()) : 0;
@@ -55,13 +56,13 @@ function _hsWarmMaybe(R, S) {
   const due = _hsWarmDue(R); if (!due) return;
   if (due.key) _hsw[due.key] = 1;
   const callers = houseCallersFor(due.seed, _hsAwake()); if (!callers.length) return;
-  S.warm = { due, callers, t: 0, step: 'knock', who: [], said: 0, stars: 0, R };
+  S.warm = { due, callers, t: 0, all: 0, step: 'knock', who: [], said: 0, stars: 0, R };
 }
 /** Each frame while it is on (from HOUSE_PLAY.frame): the knock, the callers in one by one, each to their thing, their lines, the stars, goodbye. */
 function _hsWarmFrame(R, S, dt) {
   const W = S.warm; if (!W) return;
   const s = _hsNative(); if (!s) { S.warm = null; return; }
-  W.t += dt;
+  W.t += dt; W.all += dt;
   if (W.step === 'knock') {
     if (!W.knocked) { W.knocked = 1; _grmSay('Knock, knock.', 3000); try { gpTone([196, 220], { force: true, len: .09, vol: .07 }); } catch (e) { /* no sound */ } }
     if (W.t > 1.6) { W.step = 'in'; W.t = 0; }

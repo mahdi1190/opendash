@@ -104,8 +104,17 @@ function gardenFeetMove(dx, dy) {
 }
 /* ---------- standing in something ---------- */
 function _wfNearest(x, y, R) { { const f = typeof gardenNearestAway === 'function' ? gardenNearestAway(x, y, R) : null; if (f) return f; } let best = null, bd = 1e9; for (let a = 0; a < 24; a++) { const c = Math.cos(a * Math.PI / 12), s = Math.sin(a * Math.PI / 12); for (let d = .1; d <= R && d < bd; d += .1) if (gardenFeetFree(x + c * d, y + s * d / .8, .01)) { bd = d; best = { x: x + c * d, y: y + s * d / .8 }; break; } } return best; }
+/** A hair behind the face of a house's wall (a jump against it): in front of it again. By the wall alone the way out would be further in. Null in a doorway, under an arcade, in a passage: nothing is between you and the street there. */
+function _wfBehind(x, z, h) {
+  for (const o of _wfCores().get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)) || []) {
+    const q = o.it.lot, Q = q.Q; let on = false, bd = .3, bx = 0, bz = 0; if (q.arc) continue; for (let i = 0, n = Q.length, j = n - 1; i < n; j = i++) { const a = Q[j], b = Q[i], ex = b[0] - a[0], ez = b[1] - a[1]; if ((a[1] > z) !== (b[1] > z) && x < ex * (z - a[1]) / ez + a[0]) on = !on; if (q.kind[j] === 'party') continue; const t = Math.max(0, Math.min(1, ((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1))), px = a[0] + ex * t, pz = a[1] + ez * t, d = Math.hypot(px - x, pz - z); if (d < bd) { bd = d; bx = px; bz = pz; } }
+    if (!on || bd >= .3 || bd < .01) continue; const nx = (bx - x) / bd, nz = (bz - z) / bd, w = window.Vale3D.solid.ray(x, h + .75, z, nx, 0, nz, bd + .12, it => it.kind !== 'house'); if (!w) continue;
+    for (const k of [.03, .12, .25, .4, .6, .85, 1.1]) { const X = bx + nx * (WF.r + k), Y = (bz + nz * (WF.r + k)) / .8; if (gardenFeetFree(X, Y, 0)) return { x: X, y: Y }; }
+  }
+  return null;
+}
 function gardenFeetOut(dt) { if (typeof _ght !== 'undefined' && (_ght.swim || _ght.lv || _ght.climb)) return null;   /* (the water, a floor above or a ladder has you) */
   const x = _gw.px, y = _gw.py, W = GARDEN_WORLD; let O = _wf.out; if (O && Math.hypot(x - O.x, (y - O.y) * .8) > 6) O = _wf.out = null;
-  if (!O) { const z = y * .8, h = _wfFloor(x, y), G = _wfNear(x, z, h, WF.r); if (!G) return null; const inside = G.d < .06 || window.Vale3D.solid.within(x, z, h), dry = _wfLand(x, y, -.05); if (!inside && dry) { if (G.d < WF.r - .004 || !_wfLand(x, y, -.006)) { const p = _wfClear(x, z, h, 0, 0, WF.r); if (p) { const ex = p.x - x, ez = p.z - z, l = Math.hypot(ex, ez), s = Math.min(1, 2.4 * dt / (l || 1)); _gw.px += ex * s; _gw.py += ez * s / .8; } } return false; } const f = _wfNearest(x, y, 4); if (!f) return null; O = _wf.out = f; }
+  if (!O) { const z = y * .8, h = _wfFloor(x, y), G = _wfNear(x, z, h, WF.r); if (!G) return null; const d9 = G.d, back = d9 < WF.r - .004 && G.it && G.it.kind === 'house' ? _wfBehind(x, z, h) : null, inside = back || d9 < .06 || window.Vale3D.solid.within(x, z, h), dry = _wfLand(x, y, -.05); if (!inside && dry) { if (d9 < WF.r - .004 || !_wfLand(x, y, -.006)) { const p = _wfClear(x, z, h, 0, 0, WF.r); if (p) { const ex = p.x - x, ez = p.z - z, l = Math.hypot(ex, ez), s = Math.min(1, 2.4 * dt / (l || 1)); _gw.px += ex * s; _gw.py += ez * s / .8; } } return false; } const f = back || _wfNearest(x, y, 4); if (!f) return null; O = _wf.out = f; }
   const ex = O.x - x, ey = O.y - y, l = Math.hypot(ex, ey * .8), s = 5 * dt; _gw.spd = 0; if (_gw.path.length) _gw.replan = true; if (l <= s) { _gw.px = O.x; _gw.py = O.y; _wf.out = null; } else { _gw.px += ex / l * s; _gw.py += ey / l * s; } if (Math.abs(ex) * W.cellW > 4) _gw.face = ex > 0 ? 1 : -1; return true;
 }

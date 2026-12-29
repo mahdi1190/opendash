@@ -105,9 +105,9 @@ function gardenAffordDrawnBase(t) {
     if (b && b.width) { const f = rec.handle && rec.handle.foot; return { x: (f && Number.isFinite(f.x) ? f.x : b.x + b.width / 2) / W.cellW, y: t.y, w: b.width / W.cellW, from: 'drawn' }; }
   } catch (e) { /* no world yet */ }
   try {
-    const P = window.GardenPaintedProps && GardenPaintedProps.paintTable, art = String(t.art || '').replace(/^l[df]-/, ''), box = P && (P['sight:' + art] || P[t.id] || P[art]) && (P['sight:' + art] || P[t.id] || P[art]).box;
-    if (box) return { x: t.x, y: t.y, w: (box[2] - box[0]) / W.cellW, from: 'painter' };
-  } catch (e) { /* no painter */ }
+    const art = String(t.art || '').replace(/^l[df]-/, ''), wide = GARDEN_LOOK_WIDE['sight:' + art] || GARDEN_LOOK_WIDE[t.id] || GARDEN_LOOK_WIDE[art];
+    if (wide) return { x: t.x, y: t.y, w: wide / W.cellW, from: 'painter' };
+  } catch (e) { /* no such thing */ }
   if (K.dw) return { x: t.x, y: t.y, w: K.dw, from: 'kind' };
   return { x: t.x, y: t.y, w: t.w || 1, from: 'plan' };
 }

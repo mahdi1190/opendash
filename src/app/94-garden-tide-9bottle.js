@@ -216,19 +216,6 @@ function _gtbVillagerOpen(w) {
     try { wdTalk({ own: 1, name: 'A bottle from ' + name, art: typeof gardenCastSvg === 'function' ? gardenCastSvg(tale.v) || '' : '', lines: tale.t.concat([`(${gardenShoreGiftWords(gift).replace(/^./, c => c.toUpperCase())} ${gift.c ? 'were' : 'was'} in the bottle too. The note is on your bottle shelf, in the journal.)`]), actions: [], at: { x: b.x, y: b.y }, bye: 'Keep it' }); } catch (e) { /* fine */ }
   }, 2700);
 }
-const GardenTideBottleSprite = {
-  id: 'bottles',
-  paint(scene, root) { this.scene = scene; this.root = root; this.t = 0; this.im = null; },
-  clear() { if (this.im) { try { this.im.destroy(); } catch (e) { /* gone */ } } this.im = null; this.scene = null; },
-  tick(time, view, T, vis) {
-    const scene = this.scene; if (!scene || time - this.t < 450) return; this.t = time;
-    if (typeof _gtc === 'undefined' || !_gtc.atlas || !scene.textures.exists(GT_ATLAS)) return;
-    const b = vis ? gardenTideVillagerBottle(T.w) : null, show = !!(b && !coFound('tdbv.' + T.w, () => !!_gdG().led['tdbv.' + T.w]) && b.h > T.line + 2), W = GARDEN_WORLD;
-    if (show && !this.im) { this.im = scene.add.image(0, 0, GT_ATLAS, 'f-bottle-note').setDepth(-9345.17).setOrigin(.5, .7); this.root.add(this.im); if (this.root.sort) this.root.sort('depth'); }
-    if (this.im) { this.im.setVisible(show); if (show) this.im.setPosition(b.x * W.cellW, W.sky + b.y * W.cellH).setScale(16 / 44).setRotation(-.4); }
-  },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideBottleSprite);
 GT_ROW_SOURCES.push((px, py, T) => gardenTideVillagerBottleRows(px, py, T));
 GT_RUN.vbottle = (spot) => _gtcDo('scoop', spot, () => _gtbVillagerOpen(spot.tide.w), .62);
 // at the sea's edge (beside the swim and the skim): throw a message in a bottle, once you have a friend to send it to

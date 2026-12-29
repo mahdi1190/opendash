@@ -431,21 +431,22 @@ function _p1muGoRoom(id, via) {
   const go = () => {
     _p1mu.going = false; _p1mu.arrive = { id, via };
     const native = !!(window.GardenNative && GardenNative.inRoom && GardenNative.inRoom());
+    if (native && GardenNative.swapRoom && GardenNative.swapRoom(R)) return;   // (as in your house: the vale outside is never drawn between two rooms)
     if (native) { GardenNative.leaveRoom(); setTimeout(() => { if (!_grm.on && !_grm.closing && _gw.on) { _p1mu.arrive = { id, via }; gardenRoomEnter(R); } }, 0); return; }
     gardenRoomLeave(); setTimeout(() => { _p1mu.arrive = { id, via }; gardenRoomEnter(R); }, 470);
   };
   try { if (typeof _fxSound === 'function') _fxSound('pop'); } catch (e) { /* no sound */ }
-  if (!gardenMotionOn()) { go(); return; }
+  if (!gardenMotionOn()) { gardenRoomThrough(R, 0, go); return; }
   const el = document.createElement('div'); el.className = 'grm-through hs-through p1mu-through'; el.style.setProperty('--grm-c', '#140f0b');
   el.innerHTML = `<i></i><b><svg viewBox="-30 -60 60 66" width="96" height="96" aria-hidden="true">${_p1muSym(R.G)}</svg></b><span>${esc(R.G.name)}</span>`;
   document.body.appendChild(el);
-  setTimeout(go, 660); setTimeout(() => el.remove(), 1500);
+  gardenRoomThrough(R, 660, go, el);
 }
 
 /* ---------- going in ---------- */
-/** The painted rooms are what the walk-through is drawn with: Phaser on, the Painted village style chosen. */
+/** Only where the garden is open and you may go in. */
 function _p1muCan() {
-  try { return !!(window.GardenNative && GardenNative.active() && window.GardenRoomArt && window.GardenNativePainted && GardenNativePainted.wanted() && window.GardenNativeRooms && typeof GRM_PLAY !== 'undefined' && typeof _grmMayEnter === 'function'); } catch (e) { return false; }
+  try { return !!(window.GardenNative && GardenNative.active() && window.GardenRoomArt && window.GardenNativeRooms && typeof GRM_PLAY !== 'undefined' && typeof _grmMayEnter === 'function'); } catch (e) { return false; }
 }
 /** Go into the museum (from gardenMuseumOpen). false: the pop-up opens instead. */
 function gardenP1MuseumWalk(o) {

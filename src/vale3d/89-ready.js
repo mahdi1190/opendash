@@ -10,7 +10,7 @@ const met = new WeakSet(), know = (p) => { met.add(p); p.met = 1; p.getUniforms(
 const fresh = V.fresh = [], wait = [], known = new Set(); let r = null, turn = 0, pinned = 0, home = null;
 /* what makes two meshes with one material need two programs */
 const kind = (m) => (m.isInstancedMesh ? 1 : 0) | (m.isSkinnedMesh ? 2 : 0) | (m.receiveShadow ? 4 : 0) | (m.geometry && m.geometry.morphAttributes && m.geometry.morphAttributes.position ? 8 : 0) | (m.instanceColor ? 16 : 0) | (m.geometry && m.geometry.attributes.color ? 32 : 0) | (m.isPoints ? 64 : 0) | (S.scene.fog ? 128 : 0) | (m.castShadow ? 256 : 0) | (m.isBatchedMesh ? 512 : 0) | (m._colorsTexture ? 1024 : 0) | (m.geometry && !m.geometry.attributes.normal ? 2048 : 0);
-const drawn = (o) => o.isMesh || o.isPoints || o.isLine || o.isSprite, mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
+const drawn = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.layers.mask !== V.PAGED /* (it lies in a page: 22b-pages.js) */, mats = (o) => Array.isArray(o.material) ? o.material : [o.material];
 const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, plain = new Map();
 /** What the renderer will draw this mesh's shadow with (the same choice it makes itself). */
 function depthOf(m) { const q = m.material, side = q.shadowSide != null ? q.shadowSide : SIDE[q.side], at = q.alphaToCoverage ? .5 : q.alphaTest, cut = at > 0, own = m.customDepthMaterial; if (own) { own.side = side; own.alphaTest = at; own.map = q.map; own.alphaMap = q.alphaMap || null; return own; } const k = side + '|' + (cut || q.map || q.alphaMap ? q.uuid : ''); let d = plain.get(k); if (!d) plain.set(k, d = new THREE.MeshDepthMaterial({ side, map: q.map || null, alphaTest: at, alphaMap: q.alphaMap || null })); return d; }
@@ -37,7 +37,7 @@ function howFar(m) { for (let o = m; o; o = o.parent) if (!o.visible) return 1e6
    are in view yet or not, a few MB a picture, nearest first (each drawn once, with nothing of it, on a scrap of paper); what is next in the row stays out of sight for those few pictures. */
 const EMPTY = new THREE.BufferGeometry(), sent = new WeakSet(), row = []; let scrap = null, rowNew = false;
 const weigh = (g) => { let n = g.index ? g.index.array.byteLength : 0; const seen = new Set(); for (const k in g.attributes) { const a = g.attributes[k], q = a.isInterleavedBufferAttribute ? a.data : a; if (q.array && !seen.has(q)) { seen.add(q); n += q.array.byteLength; } } return n; };
-const early = (o) => o.traverse(m => { const g = m.geometry; if (!g || m.isSprite || m.isBatchedMesh || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); lendable(g); row.push({ m, g, n: weigh(g), d: 0, mask: 0, early: 1 }); rowNew = true; });
+const early = (o) => o.traverse(m => { const g = m.geometry; if (!g || m.isSprite || m.isBatchedMesh || m.layers.mask === V.PAGED || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); lendable(g); row.push({ m, g, n: weigh(g), d: 0, mask: 0, early: 1 }); rowNew = true; });
 const queueUp = (o) => o.traverse(m => { const g = m.geometry; if (!g || !drawn(m) || m.isSprite || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); if (!m.isBatchedMesh) lendable(g); row.push({ m, g, n: weigh(g), d: 0, mask: 0 }); rowNew = true; });
 /* What the card has, the page need not keep: which way corners look, their colours and stuffs are let go once they are sent (the corners themselves and their order stay: things are measured and touched by them).
    Whoever asks for such a list later gets it back from the card, a slow thing for a rare case. A visit to the garden starts from nothing, so nobody needs them after the card is gone. */
@@ -76,9 +76,22 @@ function begun() { texts.clear(); row.length = 0; scrap = null; for (const w of 
    the card has come to it is anything asked (or after a dozen pictures, on a card that never rests). */
 let flag = null, flagAt = 0; const idle = () => { if (!flag) return !!V.covered; const g = r.getContext(); if (g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED && V.frame - flagAt < 12) return false; g.deleteSync(flag); flag = null; return true; };
 V.readyAfter = () => { if (arrived.size) { for (const g of arrived) lend(g); arrived.clear(); } if (flag || !wait.length || !r || S.r !== r) return; const g = r.getContext(); flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); flagAt = V.frame; g.flush(); };
+/* In a room the same, for what comes into it after it was opened (somebody in the hall, the thing on the block): out of sight until the card knows it. What is there in the first picture is waited for by V.roomFirst, which looks once: what came while it waited is in here too. */
+let roomOf = null, roomN = 0, roomK = null; function inRoom() {
+  const IN = V.inside; if (!IN || !IN.on) { roomOf = null; return; } const at = IN.sp && IN.sp.room || IN.room, open = roomOf === at; if (!open) { roomOf = at; roomN++; roomK = new Set(); } const L = [], N = [];
+  S.scene.traverse(m => { if (m._rmN === roomN && m._rmM === m.material || !drawn(m) || !m.material) return; m._rmN = roomN; m._rmM = m.material; let k = '' + kind(m); for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid; if (!roomK.has(k)) { roomK.add(k); L.push(m); } N.push(m); });
+  if (!open) return; if (L.length) begin(L, S.scene); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
+}
+/** May these be drawn by themselves (the outline round a thing: 83-glow.js draws marks nobody else draws)? Not before the card has their programs, for as many lamps as burn here: they are asked for, and the outline comes a moment later. */
+const alone = { at: null, n: 0, k: new Set(), P: [] }; V.readyAlone = function (nodes) {
+  if (!r || S.r !== r) return true; const at = S.scene === home ? home : roomOf; if (alone.at !== at) { alone.at = at; alone.n++; alone.k.clear(); alone.P.length = 0; } const L = [];
+  for (const o of nodes) o.traverse(m => { if (m._raN === alone.n && m._raM === m.material || !drawn(m) || !m.material) return; m._raN = alone.n; m._raM = m.material; let k = '' + kind(m); for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid; if (!alone.k.has(k)) { alone.k.add(k); L.push(m); } });
+  if (L.length) { const was = new Set(r.info.programs); begin(L, S.scene); for (const p of r.info.programs) if (!was.has(p)) alone.P.push(p); } if (!alone.P.length) return true; if (alone.P.some(p => !p.isReady()) || !V.meetSome(alone.P, 3)) return false; alone.P.length = 0; return true;
+};
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
+  if (S.scene !== home) inRoom(); else roomOf = null;
   if (S.scene === home) { const f = V.covered || !V.playing ? early : queueUp; for (const o of fresh) if (o.parent && rooted(o)) f(o); takeFresh(); sendSome(); }
   if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)

@@ -1,12 +1,12 @@
 /* One size for everything that walks, flies or is carried. Every actor (you, friends, the vale's folk, travellers, pets,
  * creatures and what they hold) is drawn at this share of the size its art was made at, so a person is small beside a
- * tree or a cottage. Change it here and nowhere else: docs/dev/PAINT_KIT.md, "Scale". */
+ * tree or a cottage. Change it here and nowhere else. */
 const GARDEN_ACTOR_SCALE = 0.8;
 /** A drawing made at the old size, at the size actors are drawn now (its feet stay at 0,0). */
 function gardenActorSized(svg) { return svg ? '<g class="gd-actor-size" transform="scale(' + GARDEN_ACTOR_SCALE + ')">' + svg + '</g>' : svg; }
 /* The size standard for the world: everything is sized against H, the player's height in world px (70 units of figure art
  * at 0.74, times GARDEN_ACTOR_SCALE: about 41). Each entry is [least, most] in H. A painter asks gardenSizePx(name, t)
- * (t 0..1 picks between least and most) and never writes a height in px of its own. docs/dev/PAINT_KIT.md, "Scale". */
+ * (t 0..1 picks between least and most) and never writes a height in px of its own. */
 const GARDEN_H = 70 * 0.74 * GARDEN_ACTOR_SCALE;
 const GARDEN_SIZE = Object.freeze({
   door: [1.25, 1.25], eaves: [1.8, 1.8], ridge: [3, 3.5], hall: [3.5, 4.5], tower: [5, 8],

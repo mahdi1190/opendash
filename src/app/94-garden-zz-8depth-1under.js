@@ -1,7 +1,5 @@
 /* ============================================================
-   DEPTH: SWIMMING UNDER (26 Nov 2026, the depth lane). The rules are 94-garden-zz-8depth-0rules.js; the faded picture drawn over
-   whoever is beneath a thing is 94-garden-zz-8depth-2lids.js; the posts, the boom and the floats are painted by
-   94-garden-paint-vale-1depth.js.
+   DEPTH: SWIMMING UNDER (26 Nov 2026, the depth lane). The rules are 94-garden-zz-8depth-0rules.js.
 
    The zones. gardenUnderZones() finds every raised thing you can pass beneath, from the layout's crossings (by crossing kind) and the
    things found standing (by kind: a pier, as far as it is built), each zone in the thing's own drawn place. A cell bucket gives the
@@ -25,7 +23,7 @@
    ============================================================ */
 const _gdu = { zones: null, key: '', keyT: 0, bucket: null, byCrossing: null, list: [], gate: new Map(), gateT: 0, rivers: null, riverSig: '', sigT: 0, sig: '', shutCell: null, said: {}, where: null, whereT: 0, underId: '', underT: 0, scratch: { t: 0, s: 0 } };
 const GDU_OFF = Object.freeze([[0, 0], [-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.35]]);   // (the height file's own margins round a deck)
-const GDU_BOOM = Object.freeze({ up: 18 });   // px out from a shut bridge's upstream side where its logs float (clear of its parapet), 94-garden-paint-vale-1depth.js
+const GDU_BOOM = Object.freeze({ up: 18 });   // px out from a shut bridge's upstream side where its logs float (clear of its parapet)
 function _gduW() { return GARDEN_WORLD; }
 /** The pier's piles as the world draws them (94-garden-native-world.js pierPiles): [{x, y} px]. */
 function _gduPiles() {
@@ -100,7 +98,7 @@ function _gduOpenSig() {
 /** Is the land at (x, y) (cells) shut to the feet by its region's gate? */
 function _gduShutLand(x, y) { try { return typeof gardenZoneLockAt === 'function' ? !!gardenZoneLockAt(Math.floor(x), Math.floor(y)) : false; } catch (e) { return false; } }
 /** The rivers, sampled every quarter cell: where each is open (either bank is open land), and where it runs on into shut land (a line of
- *  floats is drawn across it there, 94-garden-paint-vale-1depth.js). Made again when what is open changes. */
+ *  floats is drawn across it there). Made again when what is open changes. */
 function gardenDepthRivers() {
   const sig = _gduOpenSig(); if (_gdu.rivers && _gdu.riverSig === sig) return _gdu.rivers;
   const out = { samples: [], bucket: new Map(), floats: [] };
@@ -150,13 +148,6 @@ function gardenDepthShutWater(x, y) {
   const i = cy * W.cols + cx; let v = _gdu.shutCell[i];
   if (v < 0) { let c = null; try { c = gardenIslandBaseCell(cx, cy); } catch (e) { c = null; } v = c && c.freshwater && _gduShutLand(cx + .5, cy + .5) ? 1 : 0; _gdu.shutCell[i] = v; }
   return v === 1;
-}
-/** What the vale paints from this file (94-garden-paint-vale-1depth.js): the booms on shut bridges and the floats on shut water. A change
- *  (a gate opened, a region opened) paints the vale again. */
-function gardenDepthArtSig() {
-  let s = 'dp1:';
-  try { for (const z of gardenUnderZones() || []) if (z.gate) s += z.id + (gardenUnderOpen(z) ? '+' : '-'); s += '|' + gardenDepthRivers().floats.map(f => f.key).join(','); } catch (e) { /* as before */ }
-  return s;
 }
 /* ---------- the swimmer: what holds you beneath a raised thing ---------- */
 /** At (x, y) (cells) beneath a passable crossing: is the way stopped (its dry ends, a post, a pier between its arches, its shut boom)? */
@@ -259,11 +250,10 @@ if (typeof _gwMoveBy === 'function') {
   };
 }
 /* ---------- where you are ---------- */
-/** Where you are now: { k: 'g' | 'w' | 'u' | 'o' | 't', id, n }. One object, made again only when it changes. */
+/** Where you are now: { k: 'g' | 'w' | 'u' | 'o', id, n }. One object, made again only when it changes. */
 function gardenDepthWhere() {
   let k = 'g', id = '', n = 0;
   try {
-    if (typeof gardenDepthTunnelWhere === 'function') { const t = gardenDepthTunnelWhere(); if (t) { k = 't'; id = t.id; n = t.n || 0; } }
     if (k === 'g' && typeof _ght !== 'undefined') {
       if (_ght.lv && !_ght.climb) { k = 'o'; id = _ght.lv.id; n = _ght.lv.li || 0; }
       else if (_ght.swim && _ght.swim.on && !_ght.swim.out) { const z = gardenUnderFigureAt(_gw.px, _gw.py); if (z) { k = 'u'; id = z.id; } else k = 'w'; }
@@ -272,32 +262,11 @@ function gardenDepthWhere() {
   const W = _gdu.where; if (W && W.k === k && W.id === id && W.n === n) return W;
   return (_gdu.where = Object.freeze({ k, id, n }));
 }
-/** Where a friend's copy is, by the same rules (their floor, their swim and the zones here). */
-function gardenDepthWhereOf(A) {
-  if (!A) return { k: 'g', id: '', n: 0 };
-  if (A.dpT) return { k: 't', id: A.dpT, n: A.dpTn || 0 };
-  if (A.hLv) { const lv = typeof _ghtLevelByKey === 'function' ? _ghtLevelByKey(A.hLv) : null; return { k: 'o', id: lv ? lv.id : String(A.hLv).split(':')[0], n: lv ? lv.li || 0 : 0 }; }
-  if (A.swimming || (A.ghtSwim && A.ghtSwim.on)) { const z = gardenUnderFigureAt(A.x, A.y); return z ? { k: 'u', id: z.id, n: 0 } : { k: 'w', id: '', n: 0 }; }
-  return { k: 'g', id: '', n: 0 };
-}
-/** The places beneath things, for other parts of the game to use by kind (bats under an arch at dusk, a dipper under a footbridge):
- *  [{ kind: 'under', what (the crossing's or thing's kind), id, x, y (cells, its middle over the water), open }], and a tunnel's
- *  chambers when the tunnels give them (gardenDepthChamberPlaces). */
-function gardenDepthPlaces() {
-  const out = [];
-  for (const z of gardenUnderZones() || []) {
-    if (!z.swim) continue;
-    let x = 0, y = 0; for (const p of z.vis) { x += p.x; y += p.y; } x /= z.vis.length; y /= z.vis.length;
-    out.push({ kind: 'under', what: z.kind, id: z.id, x, y, open: gardenUnderOpen(z), arches: z.rule.spans ? z.open.length : 0 });
-  }
-  try { if (typeof gardenDepthChamberPlaces === 'function') for (const p of gardenDepthChamberPlaces() || []) out.push(p); } catch (e) { /* none */ }
-  return out;
-}
-/** The snapshot's depth fields (gardenSnapshot): pw where you are (omitted on the ground, in plain water), dp the tunnels' state. */
+/** The snapshot's depth fields (gardenSnapshot): pw where you are (omitted on the ground, in plain water), dp what you have found. */
 function gardenDepthWire() {
   const out = {};
-  try { const w = gardenDepthWhere(); if ((w.k === 'o' || w.k === 'u' || w.k === 't') && GARDEN_DEPTH_WIRE.id.test(w.id)) out.pw = [w.k, w.id, Math.max(0, Math.min(15, w.n | 0))]; } catch (e) { /* on the ground */ }
-  try { const dp = typeof gardenDepthTunnelWire === 'function' ? gardenDepthTunnelWire() : null; if (dp) out.dp = dp; } catch (e) { /* no tunnels */ }
+  try { const w = gardenDepthWhere(); if ((w.k === 'o' || w.k === 'u') && GARDEN_DEPTH_WIRE.id.test(w.id)) out.pw = [w.k, w.id, Math.max(0, Math.min(15, w.n | 0))]; } catch (e) { /* on the ground */ }
+  try { const dp = typeof gardenDepthFindsWire === 'function' ? gardenDepthFindsWire() : null; if (dp) out.dp = dp; } catch (e) { /* nothing found yet */ }
   return out;
 }
 /** A friend arriving in your garden is drawn where the snapshot says you are: up on a floor, or in the water beneath a bridge (the

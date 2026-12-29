@@ -310,7 +310,7 @@ if (typeof document !== 'undefined') setInterval(() => { const M = _grm.me; if (
 function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || typeof gardenLiveFx !== 'function') return; try { gardenLiveFx('hall', 'out', { i: id }); } catch (err) { /* only a message */ } }, 1500); }
 function _grmSend(x, y, e) {
   if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id); else if (_grm.R) { const q = _grmClamp(x, y); x = q.x; y = q.y; }   // (while you walk, what is told lies a step ahead: never through the wall)
-  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' ? gardenRoomHow() : 0 }); } catch (err) { /* only a message */ }
+  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' ? gardenRoomHow() : 0, p: e !== 'out' && _grm.R.house && _grm.S && _grm.S.carry ? _grm.S.carry.d : undefined }); } catch (err) { /* only a message */ }
 }
 
 /* ---------- the loop ---------- */
@@ -567,6 +567,7 @@ function gardenRoomHear(A, ev) {
   let Q = _grm.m.get(A.w);
   if (!Q) Q = _grmAdd(A, x, y);
   gardenRoomHowIn(Q, ev.n | 0); Q.a = A.a || Q.a; Q.n = String(A.n || Q.n).slice(0, 40);
+  if (R.house && typeof gardenHouseHold === 'function' && (Q.hold || '') !== (ev.p || '')) gardenHouseHold(A, R, ev);   // (what they carry is told with every word of where they are)
   if (e === 'in') { Q.x = x; Q.y = y; Q.tx = Q.ty = null; if (_grm.me) _grmSend(_grm.me.x, _grm.me.y); }   // (somebody new: they see where you are)
   else { Q.tx = x; Q.ty = y; }
 }
