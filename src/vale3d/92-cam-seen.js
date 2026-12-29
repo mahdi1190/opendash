@@ -4,7 +4,7 @@
    waits for it, so it costs next to nothing and there is no list of kinds to keep: walls, towers, roofs of bridges, crowns, your own things.
      hidden for a moment      a round window opens softly in it over you (uHole, 20-kit.js), whatever it is; twice a second six specks of it are drawn
                               for the length of one picture (uAsk), and as long as the dots still find them the window stays, and two seconds longer: so nothing flickers while you walk along
-                              the thing itself stays, and so does its shadow. Under a roof the window is wide: you see the way you walk
+                              the thing itself stays, and so does its shadow. Under a roof, and where houses hide the street all round you, the window is wide: you see the way you walk
      hidden all the same      (the ground itself, a thing that cannot thin) you show through as a soft light shape
      friends                  show through as a soft shape too, always
    The lens goes out of the way first (92-cam-open.js, 92-cam-pick.js). It is so in a scene at a door too (V.shot): an awning over the way does not lie across your face.
@@ -63,6 +63,9 @@ function earthOnly(me) { if (V.t < earthT && V.t > earthT - 1) return earthy; ea
 /** The window over you: where, how wide, how far open. Wide under a roof (a covered bridge, an arcade, a market hall, a gallery): there you need to see the way you walk. */
 /* (on board: under the roof of a car or a cabin, or under a deck) */ const roofed = () => { const O = typeof gardenFloorOn === 'function' && gardenFloorOn(), F = O && O.R.floor[O.part]; return !!F && (F.slabs ? F.slabs.some(b => b[4] > O.ry + 1 && O.lx > b[0] && O.lx < b[1] && O.lz > b[2] && O.lz < b[3]) : F.top > 1.6); };
 const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
+/** Houses between the lens and the street all round you (a lane with a row of houses on your side of the picture): then the window is as wide as under a roof, so you see where you go and the lens need not move. Asked five times a second, and only while the window is open:
+    six points round you on the street, four of them behind houses for .4 s make it wide, two or fewer for 1.2 s narrow again. */
+const pent = { on: false, bad: 0, good: 0 }, shutIn = (me) => { if (S.cam.low || V.underground || !(V.hidden(me) > 0)) { pent.bad = 0; if (U.uHoleK.value <= 0) pent.on = false; return pent.on; } let m = 0; for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; if (V.wallBetween(me.x + Math.cos(a) * 2.6, me.y + .6, me.z + Math.sin(a) * 2.6)) m++; } pent.bad = m >= 4 ? pent.bad + .2 : 0; pent.good = m <= 2 ? pent.good + .2 : 0; if (pent.bad > .3) pent.on = true; else if (pent.good > 1.1) pent.on = false; return pent.on; };
 /** In your own house: a cupboard you put before the lens hides you, and there the lens stands still. me: { x, z } (null: no window, while you furnish); items: Map of { g, box, p }. Eight times a second four rays to the body;
     three of them stopped for a quarter of a second opens the window, one or none for a second shuts it. The outdoor lens takes uHead and uHoleK back by itself, the frame after you leave. */
 const RW = { t: 0, hid: 0, bad: 0, good: 0, open: false, ray: new THREE.Raycaster(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), box: new THREE.Box3(), hit: new THREE.Vector3() }, RH = [.2, .45, .7, .92];
@@ -77,7 +80,7 @@ V.roomWindow = (me, items, dt, t) => {
 };
 V.holeAt = () => {
   const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; walls(null, 0, false); return; }   /* (in the cage of a lift its own bars are not in your way) */
-  if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed()); }
+  if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed() || shutIn(me)); }
   roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0 && !earthOnly(me); walls(me, dt, go || K.value > 0); K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
   const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * (.46 + .34 * roof), WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
 };
