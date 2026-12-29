@@ -6,7 +6,7 @@
      The line     gardenEnterRow() is the row Enter would do now, once you have stayed by it for a moment and the pointer is on nothing; 94-garden-zz-7touch.js shows it.
      gardenAfoot()   both feet on the ground: not up on something, in the air, on a ride, in a boat
    ============================================================ */
-const GNE = Object.freeze({ far: 6.2, face: .8, walk: 2.4, after: 350 });
+const GNE = Object.freeze({ far: 6.6, face: .8, walk: 2.4, after: 350 });
 /** What sends off a ride that waits for you. */
 const GNE_GO = Object.freeze({ balloon: 'It goes up when you pull the burner', raft: 'It goes when somebody takes a paddle' });
 const _gne = { key: '', at: 0, go: 0 };
