@@ -227,7 +227,7 @@ function _gllGoTrack(A, ev) {
   if (A.bk) A.bk.went = [ev.x, ev.y, A.bk.at];   // (on their bicycle, as this page has it: kept for when it turns out they have got off)
   if (A.rd && typeof gardenRideOf === 'function' && gardenRideOf(A)) return true;   // (in their seat, or on the way down from it: that says where they are)
   if (A.sea || A.top || A.leap6 || A.hop6 || A.link6 || A.ride6 || A.rd || A.flo || A.sit || A.fish || A.unplaced || ev.r || typeof trkHear !== 'function' || typeof document !== 'undefined' && document.hidden || !Number.isFinite(A.x)) return false;
-  if (!trkHear(A, 'w', ev, ev.x, ev.y, A.x, A.y)) return false; _gllWalkVia(A, null, ev.x, ev.y); if (A.goLater) { A.trk.on = false; return true; } A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.goAt = Date.now(); return true;   // clock-ok: how fast the places come
+  const at = ev.kw === 1 ? ev : trkFoot(ev.x, ev.y); if (!trkHear(A, 'w', ev, at.x, at.y, A.x, A.y)) return false; _gllWalkVia(A, null, at.x, at.y); if (A.goLater) { A.trk.on = false; return true; } A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.goAt = Date.now(); return true;   // clock-ok: how fast the places come
 }
 /** One step along the way, by time. Quiet updates keep host route origins
  * current while an indoor room covers the outdoor figures. */
