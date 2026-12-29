@@ -76,7 +76,7 @@ export class World {
     if (word === 'fork') { const S = new Set(); for (const q of this.ways) if (onLine(q.L, p).d < q.w.w / 2 + 2.4) S.add(q.w.id); for (const { s, L } of this.streets) if (onLine(L, p).d < s.w / 2 + 1.6) S.add(s.id); return S.size > 1; }
     if (word === 'garden') { const h = this.house(p, 7); return !!h && h.d > .2; }
     if (word === 'work') { for (const q of this.near(p, 9)) if (q.t === 'row' && q.r !== r && WORK.test(q.r.kind) || q.t === 'markfoot' && WORKMARK.test(q.kind) || q.t === 'house' && /smith|carpent|boat|cooper|potter|brew|glass|mill|works|dairy|yard|weaver|net|forge|cannery|candle|wine|press|farm/.test(q.l.use + ' ' + (q.l.name || ''))) if (onLine(q.P, p, true).d < 7) return true; return this.is('yard', r); }
-    if (word === 'yard') return this.C.spots.some(s => /yard|crane|slip|nets/.test(s.kind) && Math.hypot(s.at[0] - p[0], s.at[1] * ZS - p[1]) < s.r + 2.6);
+    if (word === 'yard') return this.C.spots.some(s => (/yard|crane|slip|nets/.test(s.kind) || (s.list || []).some(k => /pump|trough|crane|capstan|crates|nets/.test(k))) && Math.hypot(s.at[0] - p[0], s.at[1] * ZS - p[1]) < s.r + 2.6);
     if (word === 'field') return this.fields.some(P => P.length > 2 && inPoly(p[0], p[1], P) || onLine(P, p, P.length > 2).d < 4);
     if (word === 'wood') return this.mates(r, 6, /^tree-/).length > 1;
     if (word === 'tree') return this.mates(r, .5, /^tree-(?!grate|bench|guard)/).length > 0;

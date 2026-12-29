@@ -20,7 +20,7 @@ function emitTown(C, D) {
     lots: lots.map(l => ({ id: id(l.id), block: id(l.block), poly: l.poly.map(p => cell(...p)), fronts: l.fronts, ...(l.backs.length ? { backs: l.backs } : {}), h: l.h, floors: l.floors, style: l.style, tone: l.tone, use: l.use, ...(l.name ? { name: l.name } : {}), ...(l.own ? { own: l.own } : {}), door: l.door, homes: l.homes, roof: l.roof, ...(Object.keys(l.opts).length ? { opts: l.opts } : {}), ...t })),
     marks: [...C.MARKS, ...(C.BRIDGES || [])].filter(m => !/^(great-oak|maypole)$/.test(m[0])).map(mark), walls,
     stairs: C.STAIRS.map(s => ({ id: id(s.id), from: [...at(...s.from), r2(s.id.startsWith('water') || afloat(C, s) ? -.1 : H(...s.from))], to: [...at(...s.to), r2(H(...s.to))], w: s.w, ...t })),
-    trees: D && D.treeRows ? D.treeRows : C.TREES.map(([k, x, z]) => [k, ...at(x, z), r2(.85 + hash(k + x + z) * .35)]).filter(t => !(D.noTree && D.noTree.has(t[1] + ',' + t[2]))), spots: C.SPOTS.map(([i, kind, x, z, a, r, play]) => ({ id: id(i), kind, at: at(x, z), turn: r2(((a || 0) + C.swing(x, z) + 360) % 360), r, ...(play ? { play } : {}), ...t })) } };
+    trees: D && D.treeRows ? D.treeRows : [...C.TREES, ...(D && D.avenues && D.avenues[C.id] || [])].map(([k, x, z, , n]) => [k, ...at(x, z), r2(.85 + hash(k + x + z) * .35), ...(n != null ? [n] : [])]).filter(t => !(D.noTree && D.noTree.has(t[1] + ',' + t[2]))), spots: C.SPOTS.map(([i, kind, x, z, a, r, play, list, step]) => ({ ...(list ? { list, step } : {}), id: id(i), kind, at: at(x, z), turn: r2(((a || 0) + C.swing(x, z) + 360) % 360), r, ...(play ? { play } : {}), ...t })) } };
 }
 export function emitCity(D = null) {
   const all = TOWNS.map(C => emitTown(C, D)), out = { v: 7, zs: ZS, city: TOWNS[0].bent(TOWNS[0].CITY, true).map(p => cell(...p)) };

@@ -4,14 +4,14 @@ import { city } from './plan.mjs';
 const SQ = city(126, 128.2), S = 0, W = 90, N = 180, E = 270;
 /* ---------- in the city: exact places on the plan ---------- */
 export const CITY = [
-  // Market Square
-  ['notice-board', 'notice-board', 125.6, 121, S], ['bellmans-step', 'bellmans-step', 122.6, 120.4, S, 'The Bellman’s Step'], ['ld-cross', 'ld-cross', 119.4, 129.4, S], ['market-stall', 'market-stall', 116.2, 124.4, S], ['craft-bench', 'craft-bench', 122.9, 125.7, S], ['ld-sign-c', 'ld-finger', 113.6, 120.8, S], ['post-box', 'post-box', 139.4, 126.9, W], ['field-journal', 'field-journal', 113.4, 137.8, E],
-  ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 126, 131.8, N], 
-  // the makers' yards and the shipyard
-  ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 92, 164.4, 200], 
-  // the quays
-  ['ld-lamp-b', 'ld-lamp', 123.4, 164.6, S], ['camera-tripod', 'camera-tripod', 134, 168, N], ['p-net-winch', 'net-winch', 146.6, 164.8, S], ['p-crab-pots', 'crab-pots', 141.6, 164.6, S], ['p-ships-bell', 'ships-bell', 124.6, 168.2, S], ['p-coin-viewer', 'coin-viewer', 121, 168.8, S], ['old-angler', 'old-angler', 129.8, 167.8, S], ['jetty-post', 'jetty-post', 126, 167.8, S], ['p-dock-crane', 'dock-crane', 136.8, 167.2, S], 
-  // the pier: three lengths running south from the quay
+  // Market Square: the town's own things on the square's lines (city.mjs SPOTS): the notices before the Guildhall, the cross and the organ on the fountain's axis, the old stall and the bench at the ends of the market's row
+  ['ld-sign-c', 'ld-finger', 116.6, 120.2, S], ['bellmans-step', 'bellmans-step', 122.6, 120.2, S, 'The Bellman’s Step'], ['notice-board', 'notice-board', 125.6, 120.2, S], ['field-journal', 'field-journal', 131.6, 120.2, S], ['ld-cross', 'ld-cross', 119.6, 129, S], ['p-barrel-organ', 'barrel-organ', 131.4, 129, W], ['market-stall', 'market-stall', 119.4, 134.2, S], ['craft-bench', 'craft-bench', 132.6, 134.2, S], ['post-box', 'post-box', 139.4, 126.9, W],
+  ['p-puppet-booth', 'puppet-booth', 141.3, 112.5, N],
+  // the shipyard: the shed, then the hull on the slip's axis, its bow to the water
+  ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 91.5, 165, W],
+  // the quay, on the step of its edge (2.2, from the pier's axis): angler and viewer at the edge between two posts, bell and sign at the pier's root, the crane and the winch in the line of work
+  ['ld-lamp-b', 'gas-lamp', 119.2, 169.5, S], ['old-angler', 'old-angler', 117.95, 168.8, S], ['p-coin-viewer', 'coin-viewer', 138.05, 169.2, S], ['jetty-post', 'jetty-post', 125.8, 168.2, S], ['p-ships-bell', 'ships-bell', 130.2, 168.2, S], ['camera-tripod', 'camera-tripod', 128, 166.2, N], ['p-crab-pots', 'crab-pots', 142.2, 167.4, N], ['p-net-winch', 'net-winch', 140.25, 167.4, N], ['p-dock-crane', 'dock-crane', 138.3, 167.4, N],
+  // the pier: three lengths in one straight line from the quay (build.mjs lays each on the end of the one before)
   ['pier', 'pier', 128, 171.4, S], ['pier-2', 'pier-2', 128, 175.8, S], ['pier-3', 'pier-3', 128, 178.3, S]];
 /* ---------- the country's buildings and landmarks the game's rules know by name ---------- */
 export const NAMED = [
@@ -63,7 +63,8 @@ export const WOODS = [
   { id: 'headland', gap: 3.6, fill: .5, poly: [[102, 315], [116, 312], [116, 330], [110, 343], [98, 342], [92, 332]], mix: { 'tree-pine': 4, 'tree-thorn': 2 }, under: ['gorse', 'boulder', 'heather'] },
   { id: 'scarp', gap: 4, fill: .55, poly: [[204, 172], [212, 170], [210, 192], [208, 212], [205, 210], [206, 192]], mix: { 'tree-birch': 3, 'tree-rowan': 2, 'tree-thorn': 2 }, under: ['bracken', 'boulder', 'rock-small'] }, { id: 'valley-foot', gap: 3.8, fill: .5, poly: [[218, 224], [234, 226], [236, 248], [228, 250], [222, 232]], mix: { 'tree-oak': 2, 'tree-thorn': 2, 'tree-birch': 2 }, under: ['bracken', 'boulder'] }];
 /** The lamplighter's round, on the city's plan: down High Street, round the square, over the canal, along the quay. Eighteen stand here; nineteen is out in the water. */
-export const LAMPS = [[134.7, 101.4], [128, 103.4], [133.4, 111.4], [113.6, 119.6], [138.8, 120.4], [139, 126], [113.2, 133], [120.4, 138], [130, 137.8], [138.6, 137.4], [113.9, 141], [119.6, 141.4], [114.4, 155], [119.6, 160], [106, 163.9], [128.6, 163.9], [140.4, 163.9], [147, 166.4]];
+/** Lamps the stories count, by number: the first of the town's street lamps, in the order they are laid (build.mjs). */
+export const LAMPS = 18;
 /** The story finds its places by these ids, never by numbers: [id, name, a thing's id | a way's end | [x, y], radius, layer]. */
 export const STORY = [['the-green', 'Market Square', SQ, 9], ['post-office', 'The Post Office', 'post-office', 3], ['lake-hall', 'The Lake Hall', 'lake-hall', 4], ['not-on-display', 'Not On Display', city(141, 101), 3, 1], ['land-office', 'The Land Office', 'land-office', 3], ['bakery', 'Marigold’s Bakery', 'bakery', 3], ['bandstand', 'Clem’s Bandstand', 'bandstand', 3], ['garden-shop', 'The Garden Shop', 'garden-shop', 3], ['craft-stall', 'The Craft Stall', 'craft-bench', 2],
   ['wrens-garden', 'Wren’s Garden', [155, 221.6], 10], ['garden-gate', 'Your gate', [166.4, 216.2], 1.5], ['wrens-cottage', 'Wren’s Cottage', 'wrens-cottage', 3], ['potting-shed', 'The Potting Shed', 'potting-shed', 2.6], ['sunken-pool', 'The Sunken Pool', 'ld-sunk', 2.4], ['old-post-house', 'The Old Post House', 'old-post-house', 3.6], ['lane-gate', 'The lane gate', 'lane-gate', 1.5], ['drowned-cellar', 'The Drowned Cellar', [182, 221], 4, 1],
