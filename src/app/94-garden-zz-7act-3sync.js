@@ -166,6 +166,7 @@ function gartActDoingIn(A, ev) {
 /** Start a move on their figure: walk there first if it is not there yet, and then do it from its beginning (the walk took the time
  *  it took here); a figure that is there already, or a late arrival, joins it where it has got to (a held pose at its end). */
 function gartActDoingStart(A, a, t0, at) {
+  gardenPlayMark('act friend ' + a);
   A.actX = at.x; A.actY = at.y; A.actDeg = at.d;
   A.emAt = { e: 'act-' + a, x: at.x, y: at.y };   // (where their own screen put them for it: a band's place keeps them exactly there, 94-garden-zz-7act-3music.js)
   const go = () => { if (A.stepIn) A.stepIn = performance.now() + 300; if (A.actWant === a) gartActRemote(A, a, performance.now() - A.actT0); };

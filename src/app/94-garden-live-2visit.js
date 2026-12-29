@@ -479,6 +479,7 @@ function gardenLiveSay(id) {
 }
 /* ---------- what the server hears ---------- */
 function _glvEvent(ev) {
+  gardenPlayMark('message ' + ev.k);
   if (typeof _gly !== 'undefined') _gly.heard = Date.now();   // clock-ok: when the host was last heard
   switch (ev.k) {
     case 'state': _glvTake(ev); return;
