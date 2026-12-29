@@ -13,7 +13,7 @@
      _ghtSwimFree shut water: a river that runs on into land not yet open carries a line of floats across it, and you turn there
    Shut water is read from the layout, never a name: a river is open where either bank is open land; still water by its own cell.
 
-   Where you are (gardenDepthWhere, gardenDepthWhereOf(A) for a friend's copy): 'g' on the ground, 'w' in the water, 'u' beneath a
+   Where you are (gardenDepthWhere): 'g' on the ground, 'w' in the water, 'u' beneath a
    raised thing, 'o' up on a floor. Friends see you where you are with no new message: their screen finds 'under' from your position
    and your swim, by the same zones. A friend who arrives reads it from the garden's snapshot (pw), so you are not drawn on top of
    the bridge you are swimming under.

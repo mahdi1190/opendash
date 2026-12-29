@@ -70,7 +70,7 @@ const _owRow = (k, r) => { const q = { o: 'row', k, n: r.n, w: r.w || 0 }; if (r
 function coSet(k, n, o) {
   if (!_OW_KEY.test(k)) return null; const v = o && o.v != null ? String(o.v) : '', ttl = o && o.ttl ? Math.max(1, Math.min(864000, Math.round(o.ttl))) : 0; n = Math.round(Number(n) || 0); if (!_OW_V.test(v)) return null;
   const M = _owMap(), was = M.get(k); if (_owLive(was) && was.n === n && was.v === v && !ttl && !was.till) return was; const r = _owPut(M, k, n, v, ttl, _owAway() && typeof _glv !== 'undefined' ? _glv.w || 0 : 0);
-  if (_ow.role === 'guest') { const q = { o: 'set', k, n }; if (v) q.v = v; if (ttl) q.t = ttl; _ow.wait.set(k, { at: performance.now(), q, tries: 0 }); _owSend(q); } else if (_ow.role === 'host') _owSend(_owRow(k, r));
+  if (_ow.role === 'guest') { const q = { o: 'set', k, n }; if (v) q.v = v; if (ttl) q.t = ttl; _ow.wait.set(k, { at: performance.now(), q, tries: 0, was: _ow.wait.has(k) ? _ow.wait.get(k).was : was ? was.n + '|' + was.v : '' }); _owSend(q); } else if (_ow.role === 'host') _owSend(_owRow(k, r));
   _owTellOn(k, r, true); return r;
 }
 function coDel(k) { const M = _owMap(); if (!M.delete(k)) return; if (_ow.role) { const q = { o: 'del', k }; if (_ow.role === 'guest') _ow.wait.set(k, { at: performance.now(), q, tries: 0 }); _owSend(q); } _owTellOn(k, null, true); }
@@ -125,7 +125,7 @@ function _owSend(op) { _ow.out.push(op); if (!_ow.outT) _ow.outT = setTimeout(_o
 function _owBody(L, send) { for (let i = 0; i < L.length;) { const ops = []; let n = 60; while (i < L.length && ops.length < GCO2_OPS_MAX) { const l = JSON.stringify(L[i]).length + 1; if (ops.length && n + l > 3500) break; n += l; ops.push(L[i++]); } send({ ops }); } }
 function _owFlush() {
   _ow.outT = 0; const M = new Map(); for (const q of _ow.out) M.set(q.k ? q.o === 'del' || q.o === 'row' || q.o === 'set' ? 'r' + q.k : q.k : q.o + (q.n || ''), q); _ow.out = []; const L = [...M.values()].filter(q => coOpClean(q, _ow.role === 'guest')); if (!L.length) return;   // (only the last word about a thing)
-  if (_ow.role === 'guest') _owBody(L, (b) => _glvSend('co', b)); else if (_ow.role === 'host') _owBody(L, (b) => _glhSend('all', 'co', b));
+  if (_ow.role === 'guest') _owBody(L, (b) => _glvSend('co', b)); else if (_ow.role === 'host') { const now = performance.now(), R = _ow.rep || (_ow.rep = new Map()); for (const q of L) if (q.k && !(q.t <= 5)) R.set(q.k, { at: now, n: 0 }); _owBody(L, (b) => _glhSend('all', 'co', b)); }
 }
 /** (a friend's page) Say it all again: they are back after a break, or their sum is another than mine. What I have stands till the answer is whole, so nothing blinks. */
 function _owAgain() { if (_ow.role !== 'guest') return; _ow.ask = true; _ow.hiAt = -1e9; _ow.hiN = 0; for (const w of _ow.wait.values()) { w.at = -1e9; w.tries = 0; } }
@@ -168,9 +168,10 @@ function _owGuestIn(ev) {
     if (q.o === 'fresh') { _ow.re = new Set(); if (!_ow.ready) _ow.v.clear(); continue; }   // (told again: the old stands till the new is whole)
     if (q.k === 'sm.0') { _owSumIn(q.n); continue; } if (q.k === 'sm.1') { _owSumTIn(q.n); continue; }
     if (q.o === 'ready') { const re = _ow.re; _ow.re = null; _ow.ask = false; if (re && _ow.ready && _owSum([...re].map(k => Object.assign({ k }, _ow.v.get(k)))) === _ow.reSum) /* (a part of it lost on the way takes nothing away: the next sum finds it) */ for (const k of [..._ow.v.keys()]) if (!re.has(k) && !_ow.wait.has(k)) { _ow.v.delete(k); _owTellOn(k, null, false); } _ow.ready = true; for (const [s, S] of _ow.sys) if (S.ready) try { S.ready(); } catch (e) { console.error('[one world] ' + s, e); } continue; }
-    const mine = _ow.wait.has(q.k); if (_ow.re && q.o === 'row') { _ow.re.add(q.k); if (mine) continue; } _ow.wait.delete(q.k);   // (what I have just done and they have not answered yet is newer than the list)
+    const W = _ow.wait.get(q.k), mine = !!W, qv = q.n + '|' + (q.v || ''); if (W && !W.tries && q.o === 'row' && qv !== W.q.n + '|' + (W.q.v || '') && (q.w === _glv.w || qv === W.was)) continue;   // (an older word about it, from before what I have just done: mine is on its way)
+    if (_ow.re && q.o === 'row') { _ow.re.add(q.k); if (mine) continue; } _ow.wait.delete(q.k);   // (what I have just done and they have not answered yet is newer than the list)
     if (q.o === 'del') { if (_ow.v.delete(q.k)) _owTellOn(q.k, null, false); continue; }
-    const was = _ow.v.get(q.k), same = _owLive(was) && was.n === q.n && was.v === (q.v || ''), r = _owPut(_ow.v, q.k, q.n, q.v, q.t, q.w); if (same && mine) continue; if (_ow.ready && q.w !== _glv.w && !(_ow.re && same)) _owGive(q.k, r, false); if (!same) _owTellOn(q.k, r, false);
+    const was = _ow.v.get(q.k), same = _owLive(was) && was.n === q.n && was.v === (q.v || ''), r = _owPut(_ow.v, q.k, q.n, q.v, q.t, q.w); if (same && mine) continue; if (_ow.ready && q.w !== _glv.w && !(same && (_ow.re || _owNowMs() - was.at < 8000))) _owGive(q.k, r, false); if (!same) _owTellOn(q.k, r, false);
   }
 }
 
@@ -205,6 +206,11 @@ function _owHere(now) {
 }
 
 /* ---------- its beat ---------- */
+/** (the garden's page) What changed is said twice more once it has settled, as it stands then: a row that got lost was found by the sum only, half a minute later. */
+function _owRepeat(now) {
+  const R = _ow.rep; if (!R || !R.size) return; const L = []; for (const [k, q] of R) if (now - q.at > (q.n ? 2300 : 1100)) { const r = _ow.own.get(k); L.push(_owLive(r) ? _owRow(k, r) : { o: 'del', k }); if (q.n) R.delete(k); else { q.n = 1; q.at = now; } }
+  if (L.length) _owBody(L, (b) => _glhSend('all', 'co', b));
+}
 function _owTick() {
   const role = _owRole(), gen = role === 'guest' ? [_glv.fid, _glv.boot, _glv.gen].join('|') : role, now = performance.now();
   if (gen !== _ow.gen) {
@@ -215,12 +221,12 @@ function _owTick() {
   if (!_owAway() && !role && _ow.skew) _ow.skew = _ow.aim = 0;
   if (role === 'guest' && _glvOff()) { if (!_glv.offAt) _glv.offAt = Date.now(); }   // clock-ok: since when nothing gets through (_glvTake tells it all again when it does)
   else if (role === 'guest') {
-    for (const [k, w] of _ow.wait) if (now - w.at > (w.tries < 3 ? 4000 : 10000)) { w.at = now; if (++w.tries > 10 || w.q.t <= 5 && now - (w.born || (w.born = now)) > 8000) _ow.wait.delete(k); else _owSend(w.q); }   // (before the hello: so their list has it. A page always answers: no answer means it did not hear, so it is said again for a minute and a half, only where somebody stood is soon old. While nothing gets through it all waits)
+    for (const [k, w] of _ow.wait) if (now - w.at > (w.tries < 2 ? 1400 : w.tries < 5 ? 4000 : 10000)) { w.at = now; if (++w.tries > 12 || w.q.t <= 5 && now - (w.born || (w.born = now)) > 8000) _ow.wait.delete(k); else _owSend(w.q); }   // (before the hello: so their list has it. A page always answers: no answer means it did not hear, so it is said again for a minute and a half, only where somebody stood is soon old. While nothing gets through it all waits)
     if ((!_ow.ready || _ow.ask) && now - _ow.hiAt > (_ow.hiN < 4 ? 3000 : 15000)) { _ow.hiAt = now; _ow.hiN++; _owSend({ o: 'hi' }); }
     if (now - _ow.ckAt > (_ow.S.length < 6 ? 900 : 20000)) { _ow.ckAt = now; _ow.ckN = (_ow.ckN + 1) % 1e9; _ow.ckT = Date.now(); _glvSend('co', { ops: [{ o: 'ck', n: _ow.ckN }] }); }   // clock-ok: measuring the two clocks
     const d = _ow.aim - _ow.skew; if (d) _ow.skew += Math.max(-8, Math.min(8, d));
   }
-  if (role) _owHere(now); else _ow.px = null; if (role === 'host') _owSkySay(false);
+  if (role) _owHere(now); else _ow.px = null; if (role === 'host') { _owSkySay(false); _owRepeat(now); } else if (_ow.rep) _ow.rep.clear();
   if ((_ow.sweep = (_ow.sweep || 0) + 1) % 80 === 0) for (const M of [_ow.own, _ow.v]) for (const [k, r] of M) if (!_owLive(r)) { M.delete(k); if (M === _owMap()) _owTellOn(k, null, false); }
 }
 {

@@ -95,12 +95,12 @@ U.uGo = { value: 0 };
 U.uFace = { value: new THREE.Vector2(0, -1) };
 const EDGE_V = 'attribute float aReach; uniform vec2 uFace; uniform vec3 uFocus;\n', EDGE_W = 'if (aReach > 0.) { vec2 ed = v3m[3].xz - uFocus.xz; float ea = dot(ed, uFace), eb = dot(ed, ed) - ea * ea; if (ea > 0.) v3w.xyz = mix(v3m[3].xyz, v3w.xyz, 1. - smoothstep(aReach * .72 - 1., aReach - 2., sqrt(ea * ea + max(eb, 0.) * .6))); }\n';
 function patch(mat, o) {
-  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, melts = !!(folk || o.melt), goes = cuts && !melts, id = 'v3-' + (o.key || ++_patchId);
-  if (o.edge) mat.userData.edge = true; if (goes || o.melt === 'mesh') mat.userData.goes = true;   /* (it can come and go dot by dot: V.melt.comes, 22-melt.js) */
+  o = o || {}; const cuts = /V3_CUT/.test(o.fDecl || ''), folk = o.folk && !cuts && !mat.transparent, melts = !!(folk || o.melt), nears = !cuts && !folk && !o.outdoor && o.near !== false, goes = (cuts || nears) && !melts, id = 'v3-' + (o.key || ++_patchId);   /* (nears: small stuff, cloth, ropes, panes: it thins away right before the lens. Ground and water never do) */
+  if (o.edge) mat.userData.edge = true; if (goes || folk && !o.go || o.melt === 'mesh') mat.userData.goes = true;   /* (it can come and go dot by dot: V.melt.comes, 22-melt.js) */
   if (o.melt === 'mesh') mat.userData.melt = () => { const go = { value: 0 }, m = patch(mat.clone(), Object.assign({}, o, { uniforms: Object.assign({}, o.uniforms, { uGo: go }) })); m.userData.go = go; return m; };   /* (22-melt.js) */
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U, o.uniforms || {});
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.edge ? EDGE_V : '') + (melts ? 'varying float vGo;' + (o.melt === 'mesh' ? 'uniform float uGo;\n' : folk ? 'attribute float aGo;\n' : '\n') : '') + (o.vDecl || ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + 'varying vec3 vWp; varying vec3 vWn;\n' + (o.edge ? EDGE_V : '') + (melts ? 'varying float vGo;' + (o.melt === 'mesh' ? 'uniform float uGo;\n' : folk ? 'attribute float aGo; uniform float uGo;\n' : '\n') : '') + (o.vDecl || ''))
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (o.vNormal || ''))
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''))
       .replace('#include <project_vertex>', `
@@ -113,10 +113,10 @@ function patch(mat, o) {
         #endif
         vec4 v3w = v3m * vec4(transformed, 1.); vec3 v3n = normalize(mat3(v3m) * objectNormal);
         ${o.vWorld || ''}
-        ${o.edge ? EDGE_W : ''}${o.melt === 'batch' ? '\n#ifdef USE_BATCHING_COLOR\nvGo = vColor.a - 1.; vColor.a = 1.;\n#else\nvGo = 0.;\n#endif\n' : melts ? `vGo = ${o.go || (o.melt ? 'uGo' : 'aGo')};` : ''}
+        ${o.edge ? EDGE_W : ''}${o.melt === 'batch' ? '\n#ifdef USE_BATCHING_COLOR\nvGo = vColor.a - 1.; vColor.a = 1.;\n#else\nvGo = 0.;\n#endif\n' : melts ? `vGo = ${o.go || (o.melt ? 'uGo' : 'aGo != 0. ? aGo : uGo')};` : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (melts ? 'varying float vGo;\n' : goes ? 'uniform float uGo;\n' : '') + (folk ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (melts ? 'varying float vGo;\n' : goes ? 'uniform float uGo;\n' : '') + (folk || nears ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
@@ -126,13 +126,13 @@ function patch(mat, o) {
           if (v3Near < .995) { if (uMs > .5) { diffuseColor.a *= v3Near; if (diffuseColor.a < .06) discard; } else if (v3Near < .5) discard; }
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
         #endif
-        ${melts || goes ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; }'.replace(/vGo/g, melts ? 'vGo' : 'uGo') : ''} ${folk ? 'if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (uMs > .5) { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
+        ${melts || goes ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; }'.replace(/vGo/g, melts ? 'vGo' : 'uGo') : ''} ${folk || nears ? 'if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (' + (mat.transparent ? 'true' : 'uMs > .5') + ') { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
       .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
         outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
         #include <opaque_fragment>`);
   };
-  if (!mat.transparent && cuts || folk) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
+  if (!mat.transparent && (cuts || nears) || folk) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
 }
 V.patch = patch;
 /** Depth material for alpha-cut, waving things, so their shadows match. */
