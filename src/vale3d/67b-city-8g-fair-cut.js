@@ -1,0 +1,15 @@
+{
+/* A Fair Cut (src/app/94-garden-zz-rgames-fair-cut.js), as it stands at the cheesemonger's: a butcher's block with a cut wheel, the wire, a red scale, and somebody small behind the cheese. */
+const C = V.rooms3;
+C.station('fair-cut', { size: [.92, .52, 1.2], build(G) {
+  G.still((k, o) => {
+    k.mt = 'wood'; for (const x of [-.37, .37]) for (const z of [-.18, .18]) k.box(.07, .56, .07, o.wood[0], { x, z, r: .01 }); k.box(.78, .04, .4, o.wood[0], { y: .16 }); k.box(.9, .12, .5, '#c8975c', { y: .56, r: .02 }); for (let i = 0; i < 5; i++) k.box(.012, .004, .48, '#8a5c30', { x: -.3 + i * .15, y: .679 }); k.box(.5, .022, .36, '#dcb078', { x: -.17, y: .682, r: .02 });
+    k.mt = 'bread'; k.cyl(.13, .135, .11, '#b8562e', { x: -.24, y: .2, z: 0 }); k.cyl(.1, .105, .08, '#d8a848', { x: .05, y: .2, z: .02 }); k.cyl(.1, .1, .07, '#8d3b32', { x: .05, y: .285, z: .02 }); k.box(.17, .1, .15, '#efe6c8', { x: .28, y: .2, r: .02 });
+    k.mt = 'paint'; for (let i = 0; i < 15; i++) { const a = .5 + i / 15 * 5.1; k.box(.055, .1, .03, '#b8562e', { x: -.18 + Math.cos(a) * .15, y: .704, z: Math.sin(a) * .15, ry: -a + Math.PI / 2 }); } for (let i = 0; i < 11; i++) { const a = .62 + i / 10 * 4.9; k.box(.155, .094, .085, '#efcf7e', { x: -.18 + Math.cos(a) * .072, y: .704, z: Math.sin(a) * .072, ry: -a }); }
+    k.mt = 'iron'; k.cyl(.003, .003, .26, '#d8dcdc', { x: -.13, y: .818, z: .13, rz: Math.PI / 2 }); k.mt = 'wood'; for (const x of [-.4, -.12]) k.cyl(.014, .014, .085, '#8a5230', { x: x + .01, y: .79, z: .13 });
+    k.mt = 'paint'; k.box(.24, .035, .2, '#7c2f2a', { x: .27, y: .68, r: .01 }); k.box(.2, .2, .13, '#7c2f2a', { x: .27, y: .71, r: .03 }); k.mt = 'brass'; k.cyl(.088, .088, .02, C.BRASS, { x: .27, y: .815, z: .066, rx: Math.PI / 2 }); k.mt = 'paper'; k.cyl(.076, .076, .022, '#f8f0dc', { x: .27, y: .815, z: .07, rx: Math.PI / 2 }); k.mt = 'paint'; k.cone(.012, .03, '#d8402c', { x: .33, y: .76, z: .085 });
+  });
+  const pan = G.part((k) => { k.mt = 'brass'; k.cyl(.012, .012, .06, C.BRASS, {}); k.turn([[.02, .05], [.09, .06], [.135, .09], [.14, .1], [.125, .095], [.02, .065]], C.BRASS, { seg: 18 }); k.mt = 'paint'; k.box(.09, .05, .06, '#efcf7e', { y: .07, ry: .5 }); }, { x: .27, y: .9 }), hand = G.part((k) => { k.mt = 'iron'; k.box(.006, .066, .003, '#2a2024', { y: 0 }); }, { x: .27, y: .815, z: .084 }), m = G.part((k) => { k.mt = 'paint'; const c = '#9a8a80'; k.ball(.032, c, { sy: .95 }); k.ball(.014, '#c8b8ac', { y: -.008, z: .028 }); k.ball(.006, '#d87a7a', { z: .042 }); for (const e of [-1, 1]) { k.ball(.02, c, { x: e * .026, y: .03, z: -.004, sz: .4 }); k.ball(.012, '#e0a898', { x: e * .026, y: .03, z: .004, sz: .4 }); k.ball(.0055, '#1c1210', { x: e * .013, y: .008, z: .029 }); } }, { x: -.2, y: .8, z: -.05 });
+  let up = 0; return { frame(near, _, dt, t) { const w = near || Math.sin(t * .37) > .72 ? 1 : 0; up += (w - up) * Math.min(1, dt * 7); m.position.y = .765 + up * .075; m.rotation.y = Math.sin(t * 1.9) * .5 * up; hand.rotation.z = -1.1 - Math.sin(t * 2.3) * .05 - (near ? Math.sin(t * 9) * .12 : 0); pan.position.y = .9 - (near ? Math.abs(Math.sin(t * 9)) * .006 : 0); } };
+} });
+}
