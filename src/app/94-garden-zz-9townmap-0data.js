@@ -35,7 +35,8 @@ const GTM_PIN = Object.freeze([['pin', 'Pin', '#c0392f'], ['heart', 'Lovely', '#
 const GTM_CATS = Object.freeze([['all', 'Everything'], ['towns', 'Towns'], ['travel', 'Travel'], ['fun', 'Fun'], ['eat', 'Eat and drink'], ['shops', 'Shops'], ['sights', 'Sights'], ['yours', 'Yours']]);
 
 const _gtmData = () => gardenIslandData(), _gtmCity = () => window.GardenCity7 || {};
-const _gtmIn = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const _gtmBox = new WeakMap(), _gtmBoxOf = (P) => { let b = _gtmBox.get(P); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const p of P) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); } _gtmBox.set(P, b); } return b; };
+const _gtmIn = (P, x, y) => { const B = _gtmBoxOf(P); if (x < B[0] || x > B[2] || y < B[1] || y > B[3]) return false; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 const _gtmMid = (P) => { let x = 0, y = 0; for (const p of P) { x += p[0]; y += p[1]; } return [x / P.length, y / P.length]; };
 
 /** Which town, or which country, a spot is in. */
