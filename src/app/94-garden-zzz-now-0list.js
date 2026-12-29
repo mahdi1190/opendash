@@ -2,6 +2,7 @@
    WHAT NOW, 1: there is more to do in the vale than anybody can keep in their head, so the vale keeps the list.
      nowIdeas(n)       at most n things worth doing at this moment, near before far, one of a kind before a second:
                        { k, kind, icon, title, why, x, y (cells: where to stand; or none), far (units, as the crow flies), two (better with a friend), run (instead of a place) }
+     nowIdeasSoon(f)   the same, one source between two pictures, then f(list): for the quiet line
      nowAdd(id, fn)    another source: fn(C) -> [idea, ...]. C: { x, y, tod, season, wet, icy, friends, seed, day, near(L), pick(L, salt) }
      nowShuffle()      other ideas, please
    Everything is read from what is there: the map, the clock, the weather, your land, your town. By kinds and terrain, never by a place's name. The page and the marker: -1ui.js.
@@ -71,8 +72,15 @@ nowAdd('folk', (C) => {
 });
 /* ---------- the list ---------- */
 function nowIdeas(n) {
-  if (_now.L && performance.now() - _now.at < 5000) return _now.L.slice(0, n || 6); const C = _nowCtx(), by = new Map(); for (const [id, fn] of _now.src) { let L = null; try { L = fn(C); } catch (e) { if (!fn.bad) { fn.bad = 1; console.error('[what now]', id, e); } } for (const q of L || []) { if (q.x != null && !Number.isFinite(q.x)) continue; q.far = q.x == null ? 0 : _nowFar(q.x, q.y); q.w = (q.top || 0) * 200 - q.far * .35 + gardenHash(C.seed + q.k) % 50 + (q.kind === 'yours' ? 40 : 0) + (C.friends.length && q.two ? 35 : 0); if (!by.has(q.kind)) by.set(q.kind, []); by.get(q.kind).push(q); } }
-  for (const L of by.values()) L.sort((a, b) => b.w - a.w); const out = []; for (let r = 0; r < 3; r++) out.push(...[...by.values()].filter(L => L[r]).map(L => L[r]).sort((a, b) => b.w - a.w)); _now.L = out; _now.at = performance.now(); return out.slice(0, n || 6);
+  if (_now.L && performance.now() - _now.at < 5000) return _now.L.slice(0, n || 6); const C = _nowCtx(), by = new Map(); for (const S of _now.src) _nowAsk(S, C, by); return _nowRank(by).slice(0, n || 6);
+}
+/** One source asked for what it has, put with its kind. */
+function _nowAsk([id, fn], C, by) { let L = null; try { L = fn(C); } catch (e) { if (!fn.bad) { fn.bad = 1; console.error('[what now]', id, e); } } for (const q of L || []) { if (q.x != null && !Number.isFinite(q.x)) continue; q.far = q.x == null ? 0 : _nowFar(q.x, q.y); q.w = (q.top || 0) * 200 - q.far * .35 + gardenHash(C.seed + q.k) % 50 + (q.kind === 'yours' ? 40 : 0) + (C.friends.length && q.two ? 35 : 0); if (!by.has(q.kind)) by.set(q.kind, []); by.get(q.kind).push(q); } }
+function _nowRank(by) { for (const L of by.values()) L.sort((a, b) => b.w - a.w); const out = []; for (let r = 0; r < 3; r++) out.push(...[...by.values()].filter(L => L[r]).map(L => L[r]).sort((a, b) => b.w - a.w)); _now.L = out; _now.at = performance.now(); return out; }
+/** The same, for the quiet line that nobody waits for: one source between two pictures, never all in one (47 ms), then done(list). One at a time; not when you have left. */
+function nowIdeasSoon(done) {
+  if (_now.soon) return; const later = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 500 }) : (f) => setTimeout(f, 60), T = _now.soon = {}, src = [..._now.src]; let C = null, i = 0; const by = new Map();
+  const step = () => { if (_now.soon !== T) return; if (!_nowOk()) { _now.soon = null; return; } try { if (!C) C = _nowCtx(); else if (i < src.length) _nowAsk(src[i++], C, by); else { _now.soon = null; done(_nowRank(by)); return; } } catch (e) { _now.soon = null; return; } later(step); }; later(step);
 }
 /* ---------- and the world with the desk in it. How many, never which: a friend may be looking over your shoulder. It cannot be made the shared flag (it has no place). ---------- */
 nowAdd('desk', (C) => {

@@ -195,6 +195,7 @@ function _gfaStartJob(key, save, base) {
 function _gfaPlanStep(budget) {
   const J = _gfa.job; if (!J) return;
   if (typeof wdWalkingLately === 'function' && wdWalkingLately()) return;
+  if (typeof gardenReachReady === 'function' && !gardenReachReady(budget)) return;   // (what can be reached from the gate is asked at every place tried: known first, a little at a time, or the first question works it all out in one picture, 137 ms)
   if (!J.gen) { try { J.gen = gardenFairPlanGen(Object.assign(_gfaPlanCtx(), J.base ? { base: J.base } : { noSpiral: true })); } catch (e) { console.error('[fair] plan', e); _gfa.job = null; return; } }
   const t0 = performance.now(); let r = null;
   try { do { r = J.gen.next(); } while (!r.done && performance.now() - t0 < budget); } catch (e) { console.error('[fair] plan', e); _gfa.job = null; return; }

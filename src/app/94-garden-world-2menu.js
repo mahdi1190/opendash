@@ -156,7 +156,7 @@ function gardenHudLine(box) {
   else if (goal) { ic = 'flag'; words = goal.n; }
   else if (can) {
     const now = performance.now();
-    if (!_ghl.idea || now - _ghl.at > 45000 && !_gw.moving) { try { _ghl.idea = nowIdeas(1)[0] || null; } catch (e) { _ghl.idea = null; } _ghl.at = now; }   // (an idea stands for a while: a line that keeps changing is not a quiet one)
+    if (!_ghl.at || now - _ghl.at > (_ghl.idea ? 45000 : 5000) && !_gw.moving) nowIdeasSoon(L => { _ghl.idea = L[0] || null; _ghl.at = performance.now(); gardenHudLine(); });   // (an idea stands for a while: a line that keeps changing is not a quiet one)
     if (_ghl.idea) { ic = 'compass'; words = _ghl.idea.title; }
   }
   let el = box.querySelector(':scope > .gx-line');
@@ -186,7 +186,7 @@ const GH_HELP = Object.freeze([
   ['Move', 'footprints', [['W A S D', 'Walk (the arrows too)'], ['Shift', 'Run. Climbing, leap up'], ['Space', 'Jump. Before a wall, a rock or a tree, climb it. Climbing, jump off. In the air, glide'], ['Ctrl or C', 'Crouch. Running, slide. Climbing, let go']]],
   ['Use', 'hand', [['Click', 'Use what is outlined, with your hands or the tool you hold'], ['Hold click', 'Long jobs: digging, field rows, milking'], ['Right click', 'Everything else a thing offers'], ['Enter', 'Use the nearest thing'], ['1 to 9', 'Choose a tool. T is the next one'], ['I', 'Your bag']]],
   ['Build', 'hammer', [['B', 'Start building, and stop'], ['Click', 'Put down what you chose'], ['R', 'Turn it'], ['Esc', 'Put it back']]],
-  ['Look', 'eye', [['Right drag', 'Turn the camera'], ['Wheel', 'Closer and further'], ['Home', 'Face north'], ['M', 'Map'], ['J', 'Journal'], ['N', 'What now?'], ['Q', 'Moves'], ['P', 'Photo'], ['F8', 'Something wrong here? Write it down'], ['Esc', 'Close, or open the menu']]],
+  ['Look', 'eye', [['Right drag', 'Turn the camera'], ['Wheel', 'Closer and further'], ['Home', 'Face north'], ['M', 'Map'], ['J', 'Journal'], ['N', 'What now?'], ['Q', 'Moves'], ['P', 'Photo'], ['F8', 'Something is wrong here: keep this place and a picture'], ['Esc', 'Close, or open the menu']]],
 ]);
 function gardenGuideOpen() {
   const root = _gdp.root; if (!root) return;

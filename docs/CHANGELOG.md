@@ -10,6 +10,13 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-29
+
+### Fixed
+- **Playing with a friend: messages no longer arrive in bursts up to 15 seconds late.** A wild creature further south in the vale made the other side hold back everything that came after it. Both of you need this version.
+- **Sandcastles, crowded ponds and gardens with many things lying about** now reach the friend too.
+- **The cable car, trams, trains and ships let you in** when you walk at the door, also on fast screens, and you can no longer walk through a cabin that came in over you.
+
 ## [4.6.0] - 2026-12-29
 
 ### Added

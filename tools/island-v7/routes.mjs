@@ -8,7 +8,7 @@ export const ROUTES = {
   // boats: there and back between the ends, or round and round when the last point is the first; at least .55 deep, 1.9 units from a pier. Stops: on the pier, where people wait.
   steamer: { id: 'orrin-steamer', name: 'the lake steamer', coat: 'lake', line: [[287, 116.5], [295.3, 116.7], [304, 119.3], [313, 121.6], [326, 122.3], [338, 120.5], [347, 113.5], [352, 106], [353.3, 98], [349.5, 88], [340, 81], [325, 78], [300, 79], [287.5, 85], [281, 93], [275.6, 101.4], [273.8, 108.6], [275.4, 113.6], [279.8, 116], [287, 116.5]],
     stops: [['bellmere', 295.3, 120.2, 'Bellmere Pier'], ['kettle', 356.2, 100.25, 'The Kettle'], ['little-orrin', 270.3, 108.63, 'Little Orrin']] },
-  ferries: [{ id: 'strait-ferry', name: 'the ferry', coat: 'sea', line: [[162, 340.5], [168.4, 340.5], [176, 340.5], [190, 340.4], [204, 342], [216, 346.6], [228, 346], [238, 340], [247, 331], [256, 324], [264, 321.4], [271, 321.4], [275.95, 322.7], [279.25, 325.3], [281.4, 328.9], [285.6, 330.15], [291, 329.25], [301, 328.9]],
+  ferries: [{ id: 'strait-ferry', name: 'the ferry', coat: 'sea', line: [[162, 340.5], [168.4, 340.5], [176, 339.8], [183, 338.3], [190, 338.8], [204, 342], [216, 346.6], [228, 346], [238, 340], [247, 331], [256, 324], [264, 321.4], [271, 321.4], [275.95, 322.7], [279.25, 325.3], [281.4, 328.9], [285.6, 330.15], [291, 329.25], [301, 328.9]],
     stops: [['city', 168.6, 337, 'The Long Pier'], ['sandlings', 283.6, 324.2, 'Sandlings Pier'], ['wennaport', 296, 333, 'Wennaport Quay']] }],
   // base: the middle of a level lawn (country/rides.mjs keeps it free; half: how far it reaches, else 4.5 units). loop: what a balloon that nobody boards drifts round.
   balloons: [{ id: 'garden-balloon', name: 'the balloon', base: [59, 255] }, { id: 'tulip-balloon', name: 'the balloon', base: [285.3, 251.3], half: 3.2 },
@@ -28,5 +28,7 @@ export function tramStopAt(x, y) { return Math.min(...SHELTERS.map(p => Math.hyp
 /** How far a point is from the tram's two tracks (units, from the middle line). */
 /** Nothing but paving nearer than this to the middle line (units): two tracks .85 either side, a car .78 wide each way, and a hand's breadth. */
 export const TRAM_FREE = 1.85;
+/** How far from the way of the nearest big boat (units). */
+export function boatAt(x, y) { return Math.min(...[ROUTES.steamer, ...ROUTES.ferries].map(b => far(b.line, x, y))); }
 export function tramAt(x, y) { return far(ROUTES.tram.line, x, y); }
 function far(L, x, y) { let b = 99; for (let i = 1; i < L.length; i++) { const [ax, ay] = L[i - 1], [cx, cy] = L[i], dx = cx - ax, dz = (cy - ay) * .8, q = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * .8 * dz) / (dx * dx + dz * dz))); b = Math.min(b, Math.hypot(x - ax - dx * q, (y - ay) * .8 - dz * q)); } return b; }
