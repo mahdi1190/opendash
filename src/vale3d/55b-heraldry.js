@@ -65,6 +65,7 @@ const F_DECL = 'uniform sampler2D tArms; uniform vec3 uArmA[14], uArmB[14]; vary
 let S9 = null; const sheet = () => S9 || (S9 = (() => { const lin = (k) => IDS.map(id => { const c = new THREE.Color(ARMS[id][k]); return new THREE.Vector3(c.r, c.g, c.b); }), un = { tArms: { value: atlas() }, uArmA: { value: lin('a') }, uArmB: { value: lin('b') }, uCalm: CALM }; const make = (fly) => { const n = fly ? N.fly : N.hang, g = cloth(fly), m = new THREE.InstancedMesh(g, patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), { key: 'arms-' + (fly ? 'fly' : 'hang'), uniforms: un, vDecl: V_DECL, vBegin: SHAPE(fly), fDecl: F_DECL + GLSL_HOLE, fColor: HOLE_CUT + F_COLOR(fly), snow: fly ? .2 : .1, rim: .2, lampWrap: .5, fLight: 'if (vRod < .5) outgoingLight += diffuseColor.rgb * uSunCol * max(0., -dot(normalize(vWn) * (gl_FrontFacing ? 1. : -1.), uSunDir)) * .10 * (1. - uNight);' }), n); g.setAttribute('aArm', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2)); m.count = 0; m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; m.name = 'arms'; if (V.noDust) V.noDust(m); return m; }; return { hang: make(0), fly: make(1) }; })());
 
 /* ---------- where it all goes: worked out once for a map, a little at a time ---------- */
+const h32 = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h ^ (h >>> 13)) >>> 0; };
 const HR = V.heraldry = { spots: null, cloth: null, on: new Map(), job: null, at: null, P: null, n: 0 }, roll = (s) => (h32('arms|' + s) % 1000) / 1000;
 const within = (P, x, y) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
 /** All of it in units (x, z). d: to a line of points. */
@@ -100,7 +101,7 @@ V.heraldrySurvey = survey;
 
 /* ---------- setting it up and taking it in ---------- */
 const M9 = new THREE.Matrix4(), Q9 = new THREE.Quaternion(), P9 = new THREE.Vector3(), C9 = new THREE.Vector3(), UP9 = new THREE.Vector3(0, 1, 0), SEE = 78, REACH = () => GFX.mix([40, 62, 84, 100]);
-function hangUp(f) {
+function hangUp(f) { if (!HR.cloths) return;
   const S = sheet(), R = REACH(), n = { hang: 0, fly: 0 }, L = HR.cloths.map(c => [hypot(c.x - f.x, c.z - f.z), c]).filter(q => q[0] < (q[1].fly && !q[1].roof ? 220 : R)).sort((a, b) => a[0] - b[0]);
   for (const [, c] of L) { const k = c.fly ? 'fly' : 'hang', m = S[k]; if (n[k] >= N[k]) continue; if (c.roof && c.y == null) { const h = V.cityRoof && V.cityRoof(c.x, c.z); if (h == null) continue; c.y = h + 1.25 * c.h * 2; } const y = c.y != null ? c.y : c.g != null ? c.g : (c.g = V.stand(c.x, c.z / ZS, 0) + c.up); Q9.setFromAxisAngle(UP9, c.fly ? 0 : c.ry); P9.set(c.x, y, c.z); if (c.mid) P9.x -= cos(c.ry) * c.w / 2 - sin(c.ry) * .07, P9.z += sin(c.ry) * c.w / 2 + cos(c.ry) * .07; M9.compose(P9, Q9, C9.set(c.w, c.h, c.w)); m.setMatrixAt(n[k], M9); m.geometry.attributes.aArm.setXY(n[k]++, c.arm, c.ph); }
   for (const k of ['hang', 'fly']) { const m = S[k]; m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.aArm.needsUpdate = true; if (!m.parent && V.stage.scene) V.stage.scene.add(m); }

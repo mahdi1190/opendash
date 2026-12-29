@@ -36,10 +36,10 @@ vec4 vor(vec2 u, vec2 f, float s){ vec2 x = u * f, c = floor(x); float a = 9., b
 vec4 bond(vec2 u, float n, float rows, float T, float jit, float s){ float y = u.y * rows, j = floor(y), x = u.x * n + mod(j, 2.) * .5 + (h1(vec2(j, s)) - .5) * jit, i = floor(x); return vec4(x - i, y - j, h1(vec2(mod(i, n), j) + s), T); }
 `;
 const PAINT_A = PAINT_LIB + `
-/* a course of rounded tiles over the one below: p how square its lower edge is (2 a half circle); the shade lies just under the edge */
-vec2 scale(vec2 u, vec2 n, float p, float s){ float y = u.y * n.y, j = floor(y), b = y - j, o = mod(j, 2.) * .5, x = u.x * n.x + o, i = floor(x), a = x - i, e = .5 - .5 * pow(max(0., 1. - pow(abs(a - .5) * 2., p)), 1. / p);
+/* a course of rounded tiles over the one below: p how square its lower edge is (2 a half circle), hi how high its corners are cut; the shade lies just under the edge */
+vec2 scale(vec2 u, vec2 n, float p, float hi, float s){ float y = u.y * n.y, j = floor(y), b = y - j, o = mod(j, 2.) * .5, x = u.x * n.x + o, i = floor(x), a = x - i, e = hi - hi * pow(max(0., 1. - pow(abs(a - .5) * 2., p)), 1. / p);
   float up = step(e, b); vec2 c = vec2(i, j); if (up < .5) { x = u.x * n.x + .5 - o; i = floor(x); a = x - i; c = vec2(i, j - 1.); }
-  float id = h1(mod(c, n) + s), q = up > .5 ? b : b + 1., dome = 1. - pow(abs(a - .5) * 2., 2.); float k = up > .5 ? 1. : smoothstep(.02, .20, e - b);
+  float id = h1(mod(c, n) + s), q = up > .5 ? b : b + 1., dome = 1. - pow(abs(a - .5) * 2., 2.); float k = up > .5 ? 1. : mix(.5 - hi, 1., smoothstep(.02, .20, e - b));
   float rim = up > .5 ? smoothstep(.0, .10, b - e) : 1.; return vec2(k * (.52 + .26 * (1. - q * .6) + .14 * dome + .10 * (1. - rim)), id); }
 vec2 H(vec2 u){ float g = vn(u, vec2(96.), 7.), f = fb(u, vec2(24.), 3.);
   if (uL == 1) { float a = fb(u, vec2(5.), 1.), t = fb(u, vec2(17., 9.), 4.), hair = smoothstep(.035, .0, abs(fb(u + .03 * vec2(f, g), vec2(3.), 9.) - .5)) * smoothstep(.55, .7, vn(u, vec2(4.), 2.)); return vec2(.62 + .5 * (a - .5) + .5 * (t - .5) + .14 * (g - .5) - hair * .3, fb(u, vec2(4.), 5.)); }
@@ -50,8 +50,8 @@ vec2 H(vec2 u){ float g = vn(u, vec2(96.), 7.), f = fb(u, vec2(24.), 3.);
   /* what people build with is drawn large and clean: a few long strokes of grain, broad boards, tiles like fish scales with their shadow under them */
   if (uL == 6) { float w = (vn(u, vec2(2., 3.), 1.) - .5) * .10, x = (u.x + w) * 5., s = abs(fract(x) - .5) * 2., st = smoothstep(.72, .96, s) * smoothstep(.25, .55, vn(vec2(floor(x + .5) * .37, u.y), vec2(8., 3.), 9.)); return vec2(.66 - .30 * st + .16 * (vn(u, vec2(6., 2.), 3.) - .5), vn(u, vec2(4., 1.), 6.)); }
   if (uL == 7) { float n = 5., x = u.x * n, i = floor(x), a = x - i, id = h1(vec2(i, 7.)), y = u.y + id, d = min(a, 1. - a), k = smoothstep(.012, .055, d), w = (vn(vec2(u.x, y), vec2(4., 2.), 1.) - .5) * .5, s = abs(fract(a * 2. + w + id) - .5) * 2., st = smoothstep(.80, .97, s) * smoothstep(.35, .6, vn(vec2(u.x, y), vec2(5., 3.), 9. + i)); return vec2(k * (.66 + .12 * id - .20 * st + .08 * smoothstep(.0, .3, d)), id); }
-  if (uL == 8) return scale(u, vec2(8.), 2., 5.);
-  if (uL == 9) return scale(u, vec2(7., 8.), 5., 7.);
+  if (uL == 8) return scale(u, vec2(8.), 2., .5, 5.);
+  if (uL == 9) return scale(u, vec2(7., 8.), 4., .13, 7.);
   if (uL == 10) { float j = floor(u.y * 6.), q = u.y * 6. - j, o = h1(vec2(j, 3.)), x = (u.x + o) * 9. + (vn(u, vec2(5., 4.), 1.) - .5) * 1.2, a = abs(fract(x) - .5) * 2.; float lock = 1. - a * a, tip = smoothstep(.0, .22 + .2 * a, q); return vec2(clamp(.24 + .34 * lock + .22 * tip + .16 * (vn(u, vec2(36., 5.), 2.) - .5), 0., 1.), h1(vec2(mod(floor(x), 9.), j))); }
   if (uL == 11 || uL == 12) { float n = 4., a = fract(u.x * n), d = min(a, 1. - a) * .6, roll = smoothstep(.045, .012, d), i = floor(u.x * n), lap = fract(u.y * 1.5 + h1(vec2(i, 2.))), l2 = smoothstep(.0, .02, lap), dent = fb(u, vec2(7.), 4.); float pat = fb(u, vec2(6., 3.), 11.) * .6 + fb(u, vec2(24., 5.), 12.) * .4; return vec2(.35 + .55 * roll + .12 * l2 + .22 * (dent - .5), uL == 11 ? pat : clamp((pat - .28) * 1.9, 0., 1.)); }
   if (uL == 13) { float br = vn(u, vec2(110., 4.), 2.) * .6 + vn(u, vec2(40., 3.), 5.) * .4, m = fb(u, vec2(9.), 4.), chip = smoothstep(.745, .77, m + .12 * (vn(u, vec2(50.), 3.) - .5)) * .7; return vec2(mix(.62 + .34 * br, .0, chip), fb(u, vec2(6.), 7.)); }

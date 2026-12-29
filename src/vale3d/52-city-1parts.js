@@ -3,7 +3,7 @@
    0 beside you, 1 across the street, 2 across the square, 3 from the hill. H is the house (52-city-2house.js): H.r(n) its own chance, H.p its colours.
    ============================================================ */
 {
-const CT = V.cityMake, { rgb, tint, mix } = CT, P = CT.parts = {}, DARK = '#17120e', IRON = '#22211f', STONE = '#a89d87', GREENS = ['#4f8a34', '#66a03c', '#3d7634', '#7cb045'], BLOOM = [['#e0453c', '#f06a52', '#c23440'], ['#e278a8', '#f3a4c2', '#c85a94'], ['#f2b632', '#f8d060', '#ee8c34'], ['#8f74d8', '#ae98ea', '#6c58c0'], ['#fbf3e2', '#fffaf0', '#f3dcc0']];
+const CT = V.cityMake, { rgb, tint, mix } = CT, P = CT.parts = {}, DARK = '#17120e', IRON = '#39405a', STONE = '#a89d87', GREENS = ['#4f8a34', '#66a03c', '#3d7634', '#7cb045'], BLOOM = [['#e0453c', '#f06a52', '#c23440'], ['#e278a8', '#f3a4c2', '#c85a94'], ['#f2b632', '#f8d060', '#ee8c34'], ['#8f74d8', '#ae98ea', '#6c58c0'], ['#fbf3e2', '#fffaf0', '#f3dcc0']];
 /* ---------- windows ---------- */
 /** o: d depth, frame colour, pat, sur (surround), trim colour, shut colour | null, flow 0..4 | -1, cat, room kind, seed */
 P.window = (M, H, h, o) => {

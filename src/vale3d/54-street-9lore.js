@@ -3,7 +3,7 @@
    ends of its roads. (engine: 54-street-0pool.js; carved in Blender: tools/blender/models/stone.py; where they stand: 55b-heraldry.js, which hangs the cloth)
    ============================================================ */
 {
-const ST = V.street, { kind, GILT, STONE } = ST, RUNE = ['#8fe9dc', { glow: .34, pure: 1 }], MOSS = '#7da548', CUT = { stone: '#c9bfae', field: '#6f86ad', dark: '#5f6078', rune: RUNE, moss: MOSS }, size = (k) => ['', '~1', '~2'][k.l || 0];
+const ST = V.street, { kind, GILT, STONE } = ST, RUNE = ['#8fe9dc', { glow: .34, pure: 1 }], MOSS = '#6f8a4c', CUT = { stone: '#c9bfae', field: '#6f86ad', dark: '#5f6078', rune: RUNE, moss: MOSS }, size = (k) => ['', '~1', '~2'][k.l || 0];
 kind('lore-way', '.86 .62 1.45', { v: 3, bend: 0, foot: [-.4, .4, -.3, .3] }, (k, o) => k.as('stone', () => k.sculpt('stone.way' + o.v + size(k), CUT)));
 kind('lore-guardian', '.92 .92 2', { v: 2, bend: 0, foot: [-.45, .45, -.45, .45] }, (k, o) => k.as('stone', () => k.sculpt((o.v ? 'stone.owl' : 'stone.badger') + size(k), CUT)));
 /** A bowl of fire on a stone foot. */

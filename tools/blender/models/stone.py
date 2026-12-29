@@ -78,6 +78,15 @@ def owl(v):
 RUNES = [[[(-.02, .16), (.02, .16), (.02, .05), (.1, .12), (.12, .085), (.02, -.0), (.02, -.16), (-.02, -.16)]],
   [[(0, .16), (.1, .02), (.07, -.01), (.018, .06), (.018, -.16), (-.018, -.16), (-.018, .06), (-.07, -.01), (-.1, .02)]],
   [[(0, .13), (.085, .0), (0, -.13), (-.085, 0)]]]
+def cut_in(v, stone, sign):
+    """Lays a flat sign on the face of a stone, a hair proud of it, so that it follows the bulges."""
+    from mathutils import Vector; from mathutils.bvhtree import BVHTree; import bpy
+    v.apply(sign); v.apply(stone); t = BVHTree.FromObject(stone, bpy.context.evaluated_depsgraph_get())
+    for p in sign.data.vertices:
+        h = t.ray_cast(Vector((p.co.x, -2, p.co.z)), Vector((0, 1, 0)))[0]
+        if h is not None: p.co.y = h.y - .012 if p.co.y < -.25 else h.y + .02
+    return sign
+
 def waystone(k):
     def make(v):
         """A stone at the end of a road: broad at the foot, bowed at the top, a cut band round it and three runes one over the other."""
@@ -92,9 +101,9 @@ def waystone(k):
             for i in range(seg): F.append((j * seg + i, j * seg + (i + 1) % seg, (j + 1) * seg + (i + 1) % seg, (j + 1) * seg + i))
         F.append(tuple(range((rows - 1) * seg, rows * seg))); ob = v.smooth(v.mesh('stone', V, F, 'stone'), 60)
         more = [ob, block(v, 0, 0, 0, .86, .62, .11, .04)]
-        for i in range(3): more.append(outline(v, [(a * 1.15 + .05 * (k - 1) * (.4 + i * .2), .47 + i * .31 + b * .82) for a, b in RUNES[(i + k) % 3][0]], -.245 + i * .018, -.12, 'rune', .004))
+        for i in range(3): more.append(cut_in(v, ob, outline(v, [(a * 1.15 + .05 * (k - 1) * (.4 + i * .2), .47 + i * .27 + b * .78) for a, b in RUNES[(i + k) % 3][0]], -.30, -.20, 'rune', .004)))
         for s, r in ((-1, .16), (1, .2)): m = ball(v, s * .3, -.12 * s, .1, r, r * .8, .07); v.smooth(v.paint(v.decimate(v.apply(m), 70), 'moss')); more.append(m)
-        m = ball(v, .05 * (k - 1) - .06, .03, 1.33, .2, .15, .1); v.smooth(v.paint(v.decimate(v.apply(m), 90), 'moss')); more.append(m)
+        m = ball(v, .05 * (k - 1) - .06, .03, 1.36, .17, .13, .07); v.smooth(v.paint(v.decimate(v.apply(m), 90), 'moss')); more.append(m)
         out = v.shade(v.join(more), .4); return v.sizes(out, 900, 380, 110)
     return make
 
