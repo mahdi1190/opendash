@@ -16,7 +16,7 @@ const lampsTo = (v) => (on) => { for (const l of IN.lamps || []) { if (on) { l.u
 const sceneFor = () => { if (!IN.on) return IN.set.scene; const sc = S.scene, old = IN.sp && IN.sp.room || IN.room; return Object.create(sc, { traverseVisible: { value: f => { for (const c of sc.children) if (c !== old) c.traverseVisible(f); } } }); };
 function* make(J) {
   IN.stage(); yield; const mine = J.w.house, sp = J.sp = mine ? IN.houseSp : J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
-  if (mine) yield* IN.houseMake(mine, J); else J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast && !J.soft) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
+  if (mine) yield* IN.houseMake(mine, J); else J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
   if (sp.own && C && C.envSoon) yield* C.envSoon(); const me = V.live && V.live.me; if (!J.soft && !IN.on && 'av' in J.w) { yield* IN.bodyOf('me', J.w.av); yield; }
   const own = IN.people.get('me'), body = own && own.a.root || me && me.root; if (own && !IN.on) { own.a.root.updateMatrixWorld(true); for (const g of V.readySend(own.a.root)) G.add(g); }
   yield* V.readyRoom(sceneFor(), body ? [J.room, body] : [J.room], J.room, sp.own && C && C.env ? C.env() : null, mine ? lampsOn : IN.on && IN.sp ? null : lampsOff); for (let n = 0; n < 90 && !V.readySent(G); n++) yield 'wait';
@@ -32,7 +32,7 @@ V.roomTake = (id) => { const J = job; if (!J || J.soft || J.id !== id) { V.roomD
 V.roomWork = () => {
   V.roomBusy = false;
   if (job && job.near && performance.now() - job.seen > 8000) { V.roomDrop(); return; }
-  if (job && !job.done) { V.roomBusy = !job.soft; if (job.soft && (V.cine || V.frame % 2 || hall >= 0 && _gw.moving) || job.near && V.dt > .03) return; slice(job, job.soft ? 2 : job.near ? _gw.moving ? 1.5 : 3 : IN.on ? 8 : V.doorWaits ? 12 : V.dt < .018 ? 7 : 5); V.readyRow(); return; }
+  if (job && !job.done) { V.roomBusy = !job.soft; if (job.soft && (V.cine || V.frame % 2 || hall >= 0 && _gw.moving) || job.near && V.dt > .03) return; slice(job, job.soft ? 2 : job.near ? _gw.moving ? 1.5 : 3 : IN.on ? 8 : V.doorWaits ? 14 : Math.min(14, Math.max(6, V.dt * 250))); V.readyRow(); return; }
   if (job && (job.soft || !job.near && performance.now() - job.born > 20000 && !(V.verbs && V.verbs.going))) { if (job.soft) { if (hall < 0) unpainted = S.r; hall++; warmed = null; calm = 0; } if (job.soft) V.roomWarm = { n: hall + 1, ms: job.ms, most: job.most, programs: S.r.info.programs.length }; V.roomDrop(); return; }
   if (unpainted === S.r && !job && !IN.on && V.playing && !V.covered && !V.cine && !_gw.moving) { unpainted = null; V.verbs.veil(.05); const G = window.GardenNativeRooms; if (G) G.rehearse(document.querySelector('.gd-stagebox')); }   // (and what the page itself paints as a room opens, once, while you stand still)
   if (job || warmed === S.r || IN.on || !V.playing || V.covered || V.cine) return; const q = V.readyState(); calm = q.later || q.waiting || q.row ? 0 : calm + 1; if (calm < 90 || !V.rooms3 || !V.rooms3.planOf) return;
