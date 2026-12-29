@@ -248,15 +248,18 @@ function _gtgSeasonDraw(m) {
     gtgSprite('sn-' + i, svg ? { x, y, z: y, hit: 0, svg, cursor: '' } : null);
   });
 }
+/** Still water is frozen while snow lies on the land (the same calendar for everybody: gardenSnowAt), so it is winter everywhere at once or nowhere. */
+function gardenIceLies(m) { if (!m || m.season !== 'winter') return false; let s = null; try { s = m.visit ? m.snow : gardenSnowNow(); } catch (e) { s = null; } return !!s && s.lying >= 0.5; }
 function _gtgSeasonApply(m) {
-  const on = m.season === 'winter', was = _gtgs.ice;
+  const on = gardenIceLies(m), was = _gtgs.ice;
   gardenIceSet(on);
   if (was && !on && typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { if (typeof _gw !== 'undefined' && _gw.on && !gardenLayer() && !_gwFree(_gw.px, _gw.py)) { const p = _gwNearestFreePt(_gw.px, _gw.py, 20); if (p) { _gw.px = p.x; _gw.py = p.y; _gw.path = []; } } }   // (the thaw came while you were out there: back on the bank)
   else if (was && !on && typeof _gw !== 'undefined' && gardenIsWater(Math.floor(_gw.px), Math.floor(_gw.py)) && typeof _wdIsleRowHome === 'function') _wdIsleRowHome();   // (the thaw came while you were out there: the little boat)
+  if (on && !was && !m.visit) { const k = 'tg.ice.' + String(m.today), W = _gtgW(), scope = _wd.key; if (!W[k]) { for (const q of Object.keys(W)) if (/^tg\.ice\./.test(q)) delete W[q]; W[k] = m.today; _gdSave(); setTimeout(() => { if (_wd.on && _wd.key === scope && _gtgs.ice) wdAmbient('The lake has frozen hard enough to walk on.', 7000, 'season'); }, 1800); } }
   if (_gtgs.season !== m.season) {
     const first = !_gtgs.season; _gtgs.season = m.season; void first;
     _gtgSeasonDraw(m);
-    const y = String(m.today).slice(0, 4), k = 'tg.sw.' + m.season + '.' + y, W = _gtgW(), said = m.visit ? '' : { winter: 'The lake has frozen hard enough to walk on.', spring: 'The cherry trees have come out along the shore.', summer: 'The long grass is full of flowers.', autumn: 'The leaves are down, in drifts along the shore.' }[m.season];
+    const y = String(m.today).slice(0, 4), k = 'tg.sw.' + m.season + '.' + y, W = _gtgW(), said = m.visit ? '' : { spring: 'The cherry trees have come out along the shore.', summer: 'The long grass is full of flowers.', autumn: 'The leaves are down, in drifts along the shore.' }[m.season];
     const scope = _wd.key;
     if (said && !W[k]) { W[k] = m.today; _gdSave(); setTimeout(() => { if (_wd.on && _wd.key === scope) wdAmbient(said, 7000, 'season'); }, 1800); }
     if (m.visit && m.season !== gardenModel().season) setTimeout(() => { if (_wd.on && _wd.key === scope) wdAmbient(`It is ${m.season} in ${_gscFirst(m.visit.fid)}’s garden.`, 6000, 'visit-season'); }, 1800);
@@ -270,6 +273,6 @@ function _gtgOnIceTick(m) {
 wdMod({ id: 'tg-season', fun: false, visit: true,
   begin(m) { _gtgs.season = ''; _gtgSeasonApply(m); },
   painted(m) { _gtgSeasonApply(m); _gtgGround(m); },
-  tick(m) { if (m.season !== _gtgs.season) { _gtgSeasonApply(m); _gtgGround(m); } _gtgOnIceTick(m); },
+  tick(m) { if (m.season !== _gtgs.season || gardenIceLies(m) !== _gtgs.ice) { _gtgSeasonApply(m); _gtgGround(m); } _gtgOnIceTick(m); },
   end() { gardenIceSet(false); _gtgs.season = ''; },
 });
