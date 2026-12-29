@@ -233,6 +233,7 @@ window.GardenNativeRooms = (function () {
     if (current() || !R || !context || !context.scene) return false;
     const music = R === 'back' || R.id === 'back', room = music ? { id: 'back', name: 'A room behind the garden', bg: '#12060a' } : R;
     const s = live = { context, R: room, music, spots: new Map(), spotList: [], queries: new Map(), time: 0, dead: false, water: music ? null : _grwOf(room) };
+    s.root = context.scene.add.container(0, 0);   // (what the rules of a room still hang up as pictures: a piece you hold, a caller, a cup. Nothing is drawn of them, but without it none of them can be hung, and the piece never came into your hands)
     if (!music) { s.game = GardenNativeArt.create(context.scene, '<g class="grm-game" transform="scale(' + GRW.k + ')"></g>'); s.game.rootNode._ground = true; s.gameNode = s.game.rootNode.firstChild; }
     s.ui = roomUi(s, music); bindRoomInput(s); const mine = p => ({ w: -1, n: 'You', a: profileGet().avatar, x: p.x, y: p.y, tx: null, ty: null, face: 1, dir: 'e', moving: false, me: true, ph: 0 });
     if (music) {
@@ -254,7 +255,7 @@ window.GardenNativeRooms = (function () {
     if (s.context.onInteract) s.context.onInteract({ kind: 'room-leave', room: s.R });
     if (s.music) { _eeSendAt(0, 0, 'out'); _ee.on = false; _ee.closing = false; _eeSongStop(); _ee.root = _ee.me = null; _ee.m.clear(); _ee.keys.clear(); }
     else { _grmSend(0, 0, 'out'); const S = _grm.S; if (S && S.leave) S.leave(); _grm.on = false; _grm.closing = false; clearTimeout(_grm.sayT); clearTimeout(_grm.howT); _grm.root = _grm.props = _grm.game = _grm.me = _grm.R = _grm.S = null; _grm.m.clear(); _grm.keys.clear(); _grm.carry = ''; _grm.fu = false; _grwa.w = null; }
-    gardenRoomTouchOff(); s.dead = true; live = null; clearTimeout(s.howTimer); if (s.game) s.game.destroy(); s.ui.remove(); if (between) return true;
+    gardenRoomTouchOff(); s.dead = true; live = null; clearTimeout(s.howTimer); if (s.game) s.game.destroy(); s.root.destroy(); s.ui.remove(); if (between) return true;
     s.context.box.classList.remove('gd-native-indoor'); if (s.context.onExit) s.context.onExit(s.R); focusScene(s); return true;
   }
   /** From this room straight into the next, in one task. between(): once the old one is gone, before the new one is made. False, and nothing changed, when there is no room to go from. */
