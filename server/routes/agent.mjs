@@ -26,14 +26,16 @@ function openInBrowser(url) {
   return true;
 }
 
+const UPDATE_WAIT_MS = 280000;   // (Node's fetch gives up on an answer after 300 s)
+
 export default function register(app) {
   const ctx = app.ctx;
   const root = (ctx.paths && ctx.paths.root) || ctx.dataDir;
 
-  async function route(method, path, body) {
+  async function route(method, path, body, timeoutMs = 60000) {
     const res = await fetch(`http://127.0.0.1:${ctx.port}${path}`, {
       method, headers: { 'Content-Type': 'application/json', [TOKEN_HEADER]: await ensureLocalToken(root) },
-      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(60000),
+      body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
     });
     let j = null;
     try { j = await res.json(); } catch { /* not JSON */ }
@@ -105,7 +107,13 @@ export default function register(app) {
     },
     'update.install': async (e) => {
       await route('POST', '/api/update/check', {});
-      const r = await route('POST', '/api/update/apply', { version: String(e.version).replace(/^v/, '') });
+      // The answer comes once the release is downloaded, checked and written: minutes on a slow line.
+      let r;
+      try { r = await route('POST', '/api/update/apply', { version: String(e.version).replace(/^v/, '') }, UPDATE_WAIT_MS); }
+      catch (err) {
+        if (err && err.name === 'TimeoutError') return { next: 'The update is still being downloaded. OpenDash restarts by itself when it is in.' };
+        throw err;
+      }
       return { ...pick(r.updated || {}, ['from', 'to']), next: 'OpenDash is restarting. The page comes back by itself.' };
     },
   };
