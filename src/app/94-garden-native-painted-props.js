@@ -337,20 +337,15 @@ window.GardenPaintedProps = (function () {
     seat: ['street.bench', 0, { w: 84 }, 0.66],   /* (a long low bench: the seat at 0.3 of the player's height, the size standard, so you sit with your feet on the ground: 94-garden-zz-7act-0table.js seat) */ lamp: ['street.lamp', 0, { h: Math.round(gardenSizePx('lamp') / .61) }], lampbox: ['street.lamp', 0, { h: Math.round(gardenSizePx('lamp') / .61) }],   /* (a lamp post is 1.8 to 2 times the player; the post is .61 of the library lamp's box) */ lighthouse: ['building.lighthouse', 0, { h: 190 }],
     reeds: null, boat: null,
   };
-  // what each painter's thing stands in (GardenPaintSeat): false for things afloat or in reeds
-  const SEATS = { postbox: { kind: 'flags', w: 24 }, lectern: { kind: 'flags', w: 30 }, sundial: { kind: 'flags', w: 34 }, tripod: { kind: 'earth', w: 28, way: false }, board: { kind: 'earth', w: 84 }, lakeboard: { kind: 'flags', w: 30 }, smoker: { kind: 'earth', w: 34 }, well: { kind: 'flags', w: 50 }, sign: { kind: 'turf', w: 20, stones: 3 }, fountain: { kind: 'flags', w: 90 }, bench: { kind: 'earth', w: 84 }, 'sight:mill': { kind: 'earth', w: 176, stones: 0 }, 'sight:barn': { kind: 'earth', w: 148 }, 'sight:smoke': { kind: 'earth', w: 112 }, 'sight:hide': { kind: 'turf', w: 80, stones: 0 }, 'sight:churn': { kind: 'flags', w: 50 }, 'sight:frogstone': { kind: 'moss', w: 48, stones: 0, way: false }, 'lib:seat': { kind: 'earth', w: 76, stones: 0 }, 'lib:lamp': { kind: 'flags', w: 14, stones: 2, way: false }, 'lib:lampbox': { kind: 'flags', w: 14, stones: 2, way: false }, 'lib:lighthouse': { kind: 'flags', w: 60 }, 'lib:reeds': false, 'lib:boat': false, post: { kind: 'earth', w: 12, stones: 0, way: false } };
   // (village fix round 1: the harbour's lighthouse is a tower, six and a half times the player, not a little taller than a
   // cottage; the tall white one with the black lantern, which has no keeper's cottage leaning into the foot of its tower)
   LIB.lighthouse = ['building.lighthouse', 1, { h: 300 }];
   function propPainter(prop) {
     if (!prop) return null;
-    if (window.GardenPaintedMarks && GardenPaintedMarks.knows(prop.id)) return null;   // (a sight painted into its place: 94-garden-paint-terrain-5sights.js)
     if (prop.id === 'craft-bench') return 'bench';
-    // (the old woodland's hut and ice house are drawn to the size standard by 94-garden-paint-vale-1oldwood.js, layout round 3)
-    if ((prop.id === 'ld-woodhut' || prop.id === 'ld-icehouse') && window.GardenPaintedMarks && GardenPaintedMarks.knows(prop.id)) return null;
     if (prop.id === 'jetty-post') return 'post';
     const k = prop.art || String(prop.kind || '').replace(/^l[df]-/, '');
-    if (PAINT['sight:prop-' + prop.id]) return 'sight:prop-' + prop.id;   // (round 3: a place's own drawing, e.g. the woodland's log benches, 94-garden-paint-vale-1woodland.js)
+    if (PAINT['sight:prop-' + prop.id]) return 'sight:prop-' + prop.id;   // (round 3: a place's own drawing, e.g. the woodland's log benches)
     if (PAINT[KIND[k] || ''] ) return KIND[k];
     if (PAINT['sight:' + k]) return 'sight:' + k;   // (landmark painters registered by area files, e.g. 94-garden-native-painted-valley.js)
     if (k in LIB) return 'lib:' + k;
@@ -401,8 +396,6 @@ window.GardenPaintedProps = (function () {
       if (which === 'fountain') addDrops(scene, h, fx, foot - 52, 16);
       if (P.extra) ok(() => P.extra(scene, h, fx, artFoot, { season, night, prop, sc, more, W, scale }));
     }
-    // seated in the ground it stands on (94-garden-paint-terrain-5sights.js): a worn apron, foundation, contact, growth, a way to the path
-    { const st = SEATS[which]; if (st !== false && window.GardenPaintSeat && o.layer) { const seat = ok(() => GardenPaintSeat.add(scene, o.layer, prop, W, Object.assign({ season, x: fx, foot }, st || {}))); if (seat) { const d0 = h.destroy; h.destroy = () => { seat.destroy(); d0(); }; } } }
     finish(h, b, { x: fx, y: foot }); if (visual) h.rootNode.nativeBounds = { x: Math.min(visual.x, b.x), y: Math.min(visual.y, b.y), width: Math.max(visual.x + visual.width, b.x + b.width) - Math.min(visual.x, b.x), height: Math.max(visual.y + visual.height, b.y + b.height) - Math.min(visual.y, b.y) };   // (the drawing keeps its whole canvas for caching)
     return h;
   }
@@ -1423,7 +1416,7 @@ window.GardenPaintedProps = (function () {
    *   kit.glowPool(scene, h, x, y, w, haloY)  a soft light pool and halo at dusk and night
    *   kit.paintIntoGround(scene, fn(ctx, {box, meadow, palette, rng, path}))  paint straight into the composed ground picture
    *   kit.falls(scene, {id, x, y, width, season}, o)  the village waterfall (rock step, sheet, streaks, spray, ripples) */
-  const kit = Object.freeze({ brush, bake, image, libImage, handle, finish, castOf, glowPool, poolKey, rng, hash, leafOf, PALETTE: { WOOD, OAK, STONE, SLATE, IRON, MOSS, LEAF }, falls: (...a) => falls(...a), paintIntoGround: (scene, fn) => !!(window.GardenNativePainted && GardenNativePainted.paintIntoGround(scene, fn)) });
+  const kit = Object.freeze({ brush, bake, image, libImage, handle, finish, castOf, glowPool, poolKey, rng, hash, leafOf, PALETTE: { WOOD, OAK, STONE, SLATE, IRON, MOSS, LEAF }, falls: (...a) => falls(...a), paintIntoGround: () => false });
   /** A gate's drawing as a data URL, for previews: GardenPaintedProps.gatePreview('arch', true, 'summer', false). */
   function gatePreview(kind, side, season, open, span) {
     const sp = span || (side ? 60 : 96), frame = { x: 0, y: 0, span: sp, ux: side ? .16 : 1, uy: side ? 1 : 0 }, art = gateArt(kind, { id: 'preview-' + kind }, frame, season || 'summer', !!open);

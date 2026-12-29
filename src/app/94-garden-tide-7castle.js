@@ -13,8 +13,6 @@
    the flag (bit 19). Saved: g.wd['tdc.<uid>'] = [x10, y10, look, built minute, flag villager] (0 once the tide has taken it).
    ============================================================ */
 const GT_CASTLE = Object.freeze({ max: 6, near: 1.8, pieces: 9, flagAt: 6, lifeMin: 36 * 60, K: 3, rosette: 'shore-rosette' });
-// the nine places round the keep (world px from the keep's foot): towers fill the corners first, walls the sides and the front
-const GT_CSLOT = Object.freeze([[-17, -6], [17, -6], [0, -9], [-24, 2], [24, 2], [-15, 9], [15, 9], [-5, 11], [5, 11]]);
 const GT_CTOWER = Object.freeze([5, 6, 0, 1, 2, 3, 4, 7, 8]), GT_CWALL = Object.freeze([3, 4, 2, 7, 8, 0, 1, 5, 6]);
 const GT_CFLAG = Object.freeze({
   pip: 'Pip comes splashing up out of the shallows, looks at every tower in turn and plants a little flag on the keep. “Best on the beach.”',
@@ -252,108 +250,6 @@ gardenShoreFxOn('cset', (A, ev) => {   // the host's word on a castle
 
 /* ---------- drawn: each castle standing on the sand, its damp patch and moat on the ground under it ---------- */
 const GT_CBOX = Object.freeze([-36, -36, 36, 18]), GT_CBASE = Object.freeze([-40, -20, 40, 22]);
-const GT_SAND = Object.freeze({ hi: '#f2e4bc', lit: '#e8d6a6', mid: '#d8c290', sh: '#bca676', dk: '#9c865e', wet: '#b8a272', deep: '#8a7550', crumb: '#f8eed2' });
-/** One tapered bucket of sand: a tower (or the keep), its foot at (x, y), r its half width, h its height; lit from the upper left. */
-function _gtkTower(B, r, x, y, w, h, o) {
-  const S = GT_SAND, top = y - h, tw = w * .86;
-  B.shadow(x + 2, y + 1, w * 1.35, w * .45, .22, '#5a4a2a');
-  B.f(`M${x - w} ${y}L${x - tw} ${top}L${x + tw} ${top}L${x + w} ${y}Q${x} ${y + w * .38} ${x - w} ${y}z`, B.lin(x - w, 0, x + w, 0, [[0, S.lit], [.38, S.mid], [1, S.sh]]));
-  // the bucket's ridges and a few crumbs, the sand's grain
-  for (let k = 1; k <= 2; k++) { const yy = y - h * k / 3, ww = w - (w - tw) * k / 3; B.s(`M${x - ww} ${yy}Q${x} ${yy + ww * .3} ${x + ww} ${yy}`, S.dk, .55, .35); }
-  for (let k = 0; k < 5; k++) B.f(B.circ(x - w * .7 + r() * w * 1.4, y - r() * h, .35 + r() * .3), r() < .5 ? S.crumb : S.dk, .55);
-  // the top, a little lighter, with its battlements
-  B.f(B.ell(x, top, tw, tw * .34), S.hi);
-  const n = w > 6 ? 5 : 4;
-  for (let k = 0; k < n; k++) { const a = Math.PI * (.08 + .84 * k / (n - 1)), bx = x - Math.cos(a) * tw * .9, by = top + Math.sin(a) * tw * .3; B.f(B.rect(bx - 1.1, by - 2.4, 2.2, 2.6), k % 2 ? S.mid : S.lit).f(B.rect(bx - 1.1, by - 2.4, 2.2, .7), S.hi, .9); }
-  if (o && o.door) B.f(`M${x - 2} ${y + .4}v-3.6q2 -2.4 4 0v3.6z`, S.deep, .85);
-  if (o && o.shell) { const sy = top + h * .42; B.f(`M${x} ${sy + 1.8}L${x - 2.2} ${sy}Q${x - 2} ${sy - 2.2} ${x} ${sy - 2.4}Q${x + 2} ${sy - 2.2} ${x + 2.2} ${sy}z`, '#f2c8bc').s(`M${x} ${sy + 1.6}L${x - 1} ${sy - 1.8}M${x} ${sy + 1.6}L${x + 1} ${sy - 1.8}`, '#c88a80', .35, .8); }
-}
-/** A low wall of sand between two places, with notches along its top. */
-function _gtkWall(B, r, x, y, side) {
-  const S = GT_SAND, w = side ? 5 : 9, h = 5;
-  B.shadow(x + 1.5, y + 1, w * 1.25, 3, .2, '#5a4a2a');
-  B.f(`M${x - w} ${y}l.6 ${-h}h${w * 2 - 1.2}l.6 ${h}q${-w} 1.6 ${-w * 2} 0z`, B.lin(x - w, 0, x + w, 0, [[0, S.lit], [.5, S.mid], [1, S.sh]]));
-  B.f(B.rect(x - w + .6, y - h - .8, w * 2 - 1.2, 1.2), S.hi, .9);
-  for (let k = 0; k < (side ? 2 : 4); k++) { const bx = x - w + 1.6 + k * ((w * 2 - 3.2) / Math.max(1, (side ? 1 : 3))); B.f(B.rect(bx - .9, y - h - 2.4, 1.8, 1.8), S.lit); }
-  B.f(B.circ(x - w * .5 + r() * w, y - r() * h, .35), S.crumb, .6);
-}
-/** The whole castle as it stands (look), its foot at (0, 0). */
-function _gtkPaint(B, look, seed) {
-  const S = GT_SAND, r = gardenRand(seed);
-  // the mound the keep stands on
-  B.shadow(3, 3, 31, 9, .24, '#5a4a2a');
-  B.f(sceneDraw.blob(r, 1.5, 3, 25, 8.5, 12, .25), S.sh);
-  B.f(sceneDraw.blob(r, 0, 1.5, 24, 7.5, 12, .25), S.mid).f(sceneDraw.blob(r, -3, 0, 18, 5, 10, .3), S.lit, .9).f(sceneDraw.blob(r, -7, -1, 8, 2.4, 8, .3), S.hi, .7);
-  for (let k = 0; k < 10; k++) B.f(B.circ(-20 + r() * 40, -2 + r() * 8, .35 + r() * .35), r() < .5 ? S.crumb : S.dk, .5);
-  // the pieces behind the keep, the keep, then the ones in front (each place by its row)
-  const draw = (i) => { const v = _gtkSlot(look, i), [x, y] = GT_CSLOT[i]; if (v === 1 || v === 3) _gtkTower(B, r, x, y, 4.6, 11 + (i % 3), { shell: v === 3 }); else if (v === 2) _gtkWall(B, r, x, y, i === 3 || i === 4); };
-  for (const i of [2, 0, 1]) draw(i);
-  _gtkTower(B, r, 0, 2, 7.5, 15, { door: true });
-  if (_gtkHas(look, 19)) { const h = gardenHash('tide-flagc|' + seed), col = ['#d8453a', '#3a6ab4', '#e8b83a', '#4a8a4a'][h % 4]; B.s('M0.6 -13L0.6 -30', '#7a5a3a', .9).f('M1 -30l9 2.6l-9 2.8z', col).f('M1 -30l9 2.6l-9 .7z', '#ffffff', .25); }
-  for (const i of [3, 4, 5, 6, 7, 8]) draw(i);
-}
-/** The ground under it: sand patted damp round the foot, and the moat's channel when it has one. */
-function _gtkBase(B, moat) {
-  const S = GT_SAND;
-  B.f(B.ell(0, 3, 33, 12), S.wet, .3).f(B.ell(0, 3, 27, 9), S.wet, .25);
-  if (moat) {
-    const ring = `${sceneDraw.ell(0, 3, 34, 15)}${sceneDraw.ell(0, 3, 28.5, 11.5)}`;
-    B.cx.save(); B.cx.fillStyle = S.deep; B.cx.globalAlpha = .55; B.cx.fill(new Path2D(ring), 'evenodd'); B.cx.restore();
-    B.s(sceneDraw.ell(0, 3, 34, 15), S.hi, .9, .55).s(sceneDraw.ell(0, 3.6, 28.5, 11.5), S.dk, .8, .45);
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, rr = 35.5 + (k % 3); B.f(B.circ(Math.cos(a) * rr, 3 + Math.sin(a) * rr * .44, .8 + (k % 2) * .4), S.mid, .7); }   // (the sand dug out, heaped round the rim)
-  }
-}
-function _gtkWater(B) {
-  const ring = `${sceneDraw.ell(0, 3, 33, 14.4)}${sceneDraw.ell(0, 3, 29.2, 12)}`;
-  B.cx.save(); B.cx.globalAlpha = .82; B.cx.fillStyle = '#8cc4bc'; B.cx.fill(new Path2D(ring), 'evenodd'); B.cx.restore();
-  B.s(sceneDraw.ell(0, 2.4, 31, 13.2), '#e8f6f0', .7, .6);
-}
-const GardenTideCastleSprites = {
-  id: 'castles',
-  /** A castle's old picture, let go once no castle on screen shows it (its images are gone first). */
-  drop(key) { const scene = this.scene; if (!scene || !key || !key.startsWith('gt-cc|')) return; for (const q of this.imgs.values()) if (q.bodyKey === key) return; try { if (scene.textures.exists(key)) scene.textures.remove(key); } catch (e) { /* kept */ } },
-  paint(scene, root) { this.scene = scene; this.root = root; this.objs = typeof GardenPaintTide !== 'undefined' ? GardenPaintTide.objects() : null; this.t = 0; this.imgs = new Map(); },
-  clear() { for (const o of (this.imgs || new Map()).values()) for (const im of [o.body, o.base, o.water]) { try { if (im) im.destroy(); } catch (e) { /* gone */ } } this.imgs = new Map(); this.scene = null; },
-  tick(time, view, T, vis) {
-    const scene = this.scene; if (!scene || time - this.t < 350) return; this.t = time;
-    const W = GARDEN_WORLD, K = GT_CASTLE.K, list = vis ? gardenTideCastles() : [], keep = new Set();
-    for (const c of list) {
-      const x = c.x * W.cellW, y = W.sky + c.y * W.cellH;
-      if (x < view.x - 140 || x > view.x + view.w + 140 || y < view.y - 120 || y > view.y + view.h + 120) continue;
-      keep.add(c.uid);
-      let o = this.imgs.get(c.uid);
-      const bodyKey = 'gt-cc|' + (c.look & 1048575) + '|' + (gardenHash(c.uid) % 7), baseKey = 'gt-cb|' + (_gtkHas(c.look, 18) ? 1 : 0);
-      if (!gardenShoreBake(scene, bodyKey, GT_CBOX, (B) => _gtkPaint(B, c.look, gardenHash(c.uid) % 7 + 11), K) || !gardenShoreBake(scene, baseKey, GT_CBASE, (B) => _gtkBase(B, _gtkHas(c.look, 18)), 2) || !gardenShoreBake(scene, 'gt-cw', GT_CBASE, _gtkWater, 2)) continue;
-      if (!o) { o = { uid: c.uid }; this.imgs.set(c.uid, o); }
-      if (o.bodyKey !== bodyKey) { const was = o.bodyKey; if (o.body) o.body.destroy(); o.body = gardenShoreImage(scene, this.objs || this.root, bodyKey, GT_CBOX, x, y, K); o.body.setDepth(y); o.bodyKey = bodyKey; if (this.objs && this.objs.sort) this.objs.sort('depth'); if (was) this.drop(was); }   // (the old look's picture goes once nothing shows it: texture memory stays at one picture a castle)
-      if (o.baseKey !== baseKey) { if (o.base) o.base.destroy(); o.base = gardenShoreImage(scene, this.root, baseKey, GT_CBASE, x, y, 2); o.base.setDepth(-9345.12); o.baseKey = baseKey; if (!o.water) { o.water = gardenShoreImage(scene, this.root, 'gt-cw', GT_CBASE, x, y, 2); o.water.setDepth(-9345.11); } if (this.root.sort) this.root.sort('depth'); }
-      // the moat fills as the water comes near
-      const h = gardenTideH(c.x, c.y), near = Number.isFinite(h) && _gtkHas(c.look, 18) ? Math.max(0, Math.min(1, 1 - (h - T.line - 2) / 14)) : 0;
-      o.water.setVisible(near > .02).setAlpha(near);
-      o.x = c.x; o.y = c.y; o.seen = time;
-    }
-    // gone: the tide took it (a splash where it stood, if you can see it) or it is out of view
-    for (const [uid, o] of this.imgs) {
-      if (keep.has(uid)) continue;
-      const washed = vis && !list.some(c => c.uid === uid) && o.x != null;
-      if (washed) _gtkSplash(o, view);
-      for (const im of [o.body, o.base, o.water]) { try { if (im) im.destroy(); } catch (e) { /* gone */ } }
-      this.imgs.delete(uid);
-      if (washed && o.bodyKey) this.drop(o.bodyKey);
-    }
-  },
-};
-/** The tide takes a castle: a splash, and a word if it was one of yours. */
-function _gtkSplash(o, view) {
-  const W = GARDEN_WORLD, x = o.x * W.cellW, y = W.sky + o.y * W.cellH;
-  if (x < view.x - 40 || x > view.x + view.w + 40 || y < view.y - 40 || y > view.y + view.h + 40) return;
-  const T = gardenTideNow(), h = gardenTideH(o.x, o.y); if (!(Number.isFinite(h) && h <= T.line + 3)) return;   // (only when it really was the water)
-  if (window.GardenNativeActions && (typeof gardenMotionOn !== 'function' || gardenMotionOn())) for (let i = 0; i < 4; i++) setTimeout(() => { try { GardenNativeActions.effect('water', x + (i - 1.5) * 12, y - 2, { width: 30 - i * 3 }); } catch (e) { /* fine */ } }, i * 140);
-  try { gardenSfx('splash'); } catch (e) { /* quiet */ }
-  if (_gtk.mine.has(o.uid) || (!gardenShoreVisit() && _gdG().wd['tdc.' + o.uid] != null)) gardenShoreSay('Splash. The tide has taken your sandcastle. It was a good one.', 'waves', 5000);
-  gardenShoreEmit('castle', { washed: true });
-}
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideCastleSprites);
 GT_ROW_SOURCES.push((px, py, T) => gardenTideCastleRows(px, py, T));
 GT_RUN.castle = GT_RUN['castle-look'] = (spot) => gardenTideCastleRun(spot);
 setTimeout(() => { if (typeof wdMod === 'function') wdMod({ id: 'tide-castles', visit: true, fun: false, begin() { this.t = 0; }, tick(m) { if (m.visit) { if (_gtk.local.length && m.visit.fid !== _gtk.localFid) { _gtk.local = []; _gtk.localFid = m.visit.fid; } return; } if (_gtk.local.length) _gtk.local = []; if (_gtk.live.size && gardenShoreLive() !== 'guest') _gtk.live.clear(); const now = Date.now(); if (now - this.t > 60000) { this.t = now; _gtkTidy(); } } }); }, 0);   // clock-ok: the tidy's pace
