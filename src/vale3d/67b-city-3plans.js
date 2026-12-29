@@ -49,10 +49,10 @@ const SHOPS = C.SHOPS = {
 }; for (const [a, b] of [['tram', 'post'], ['cinema', 'hotel'], ['theatre', 'hotel'], ['museum', 'library'], ['baths', 'hospital'], ['dance', 'tavern'], ['bowling', 'tavern'], ['arcade', 'toyshop'], ['farm', 'grocer'], ['mill', 'bakery'], ['boathouse', 'net-loft'], ['chapel', 'school']]) if (!SHOPS[a]) SHOPS[a] = SHOPS[b];
 
 const TOOLS = { loom: 'ct-loom', sew: 'ct-sewing', paint: 'ct-easel', print: 'ct-press', bench: 'ct-workbench', piano: 'ct-piano', cello: 'ct-cello', desk: 'ct-desk', pots: 'ct-wheel', smith: 'ct-anvil' };
-/** A room of a shape (C.BONES) is tried a few times over and the first kept in which everything found a place and can be walked to; a flat one, or one set out by hand, is what it always was. */
+/** A room is tried a few times over and the first kept in which everything found a place and can be walked to, and nothing stands or hangs wrong (C.awry, 67b-city-3seen.js); one set out by hand is what it always was. */
 C.planOf = (spec) => {
-  const bone = !spec.own && !spec.doors && spec.each && C.BONES && C.BONES[spec.each.bones]; if (!bone) return planOnce(spec, null, 0);
-  let best = null, n0 = 99; for (let i = 0; i < 14 && n0; i++) { const P = planOnce(spec, bone, i), n = P.lost * 3 + C.unreached(P).length * 2; if (n < n0) { best = P; n0 = n; } } delete best.lost; return best;
+  const bone = !spec.own && !spec.doors && spec.each && C.BONES && C.BONES[spec.each.bones] || null; if (spec.own) return planOnce(spec, null, 0);
+  let best = null, n0 = 99; for (let i = 0; i < (bone ? 14 : spec.doors ? 1 : 6) && n0; i++) { const P = planOnce(spec, bone, i), n = (P.lost || 0) * 3 + (bone || i ? C.unreached(P).length * 2 : 0) + C.awryLeft(P); if (n < n0) { best = P; n0 = n; } } delete best.lost; return C.setRight(best);
 };
 const planOnce = (spec, bone, salt) => {
   const R = rng('city' + spec.seed + spec.id + (salt ? '~' + salt : '')), T = TPL[spec.tpl] || TPL.oneroom, sh = T.shop ? SHOPS[spec.use] || SHOPS.grocer : null, st = STY[spec.style] || STY[sh && sh.style] || STY.plain, pk = L => L[Math.floor(R() * L.length)], rr = (a, b) => a + R() * (b - a), lk = LOOK[spec.look] || {}, kp = spec.keep || {};
