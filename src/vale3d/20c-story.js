@@ -9,7 +9,7 @@
 const c0 = new THREE.Color(), H = { h: 0, s: 0, l: 0 }, seen = new Map();
 V.toyInk = (c) => { let q = typeof c === 'object' ? null : seen.get(c); if (q) return q; c0.set(c).getHSL(H, THREE.SRGBColorSpace); let { h, s, l } = H; if (h > .19 && h < .44 && s > .14) q = '#' + c0.getHexString(); else { const grey = s < .13; if (grey) { const warm = h > .03 && h < .2; h = warm ? .095 : .64; s = l > .82 ? .10 : warm ? .22 : .14; } else s = .20 + s * .54; l = l < .5 ? l + (.5 - l) * .17 : l + (1 - l) * .07; if (l < .27 && s < .2) { h = .62; s = .24; } q = '#' + c0.setHSL(h, s, l, THREE.SRGBColorSpace).getHexString(); } if (typeof c !== 'object') seen.set(c, q); return q; };
 const fat = (r) => r < .003 || r > .032 ? r : .010 + r * .72, K = Kit.prototype, raw = K.raw, box = K.box, tube = K.tube;
-K.toy = 0;
+K.toy = 0; V.toyKit = (seed) => { const k = new Kit(seed); k.toy = 1; return k; };
 K.raw = function (p, n, i, c, o) { if (!this.toy || o && (o.glow || o.pure || o.surf === 'glass')) return raw.call(this, p, n, i, c, o); return raw.call(this, p, n, i, V.toyInk(c), o && o.top ? Object.assign({}, o, { top: V.toyInk(o.top) }) : o); };
 K.tube = function (pts, rad, c, o) { if (this.toy) rad = Array.isArray(rad) ? Math.min(...rad) < .004 ? rad : rad.map(fat) : fat(rad); return tube.call(this, pts, rad, c, o); };
 /* the block of a toy: eight sides, a chamfer round its top, and light that turns softly over the corners. 34 triangles */
