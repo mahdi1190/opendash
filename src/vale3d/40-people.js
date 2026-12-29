@@ -348,10 +348,10 @@ V.express = (a, name, secs) => { a.ex = name && EXPR[name] ? name : null; a.exT 
 /** The height feet stand at: the ground, or a deck, bridge or step laid over it (V.decks: [{x,y,w,h, top(x,y)}]). */
 V.decks = [];
 /** Those that can lie at a place: asked for every foot, bird and flower, so they are kept by squares of 8 cells (one over half the map is in every answer). */
-const DK = { n: -1, a: null, z: null, at: new Map(), wide: [] };
+const DK = { L: null, n: -1, a: null, z: null, at: new Map(), wide: [] };
 V.decksAt = (x, y) => {
-  const L = V.decks, n = L.length; if (DK.n !== n || DK.a !== L[0] || DK.z !== L[n - 1]) {
-    DK.n = n; DK.a = L[0]; DK.z = L[n - 1]; DK.at.clear(); DK.wide = L.filter(d => !(d.w <= 200 && d.h <= 200));
+  const L = V.decks, n = L.length; if (DK.L !== L || DK.n !== n || DK.a !== L[0] || DK.z !== L[n - 1]) {
+    DK.L = L; DK.n = n; DK.a = L[0]; DK.z = L[n - 1]; DK.at.clear(); DK.wide = L.filter(d => !(d.w <= 200 && d.h <= 200));
     for (const d of L) if (d.w <= 200 && d.h <= 200) for (let i = Math.floor(d.x / 8); i <= Math.floor((d.x + d.w) / 8); i++) for (let j = Math.floor(d.y / 8); j <= Math.floor((d.y + d.h) / 8); j++) { const k = i * 4096 + j, q = DK.at.get(k); if (q) q.push(d); else DK.at.set(k, [...DK.wide, d]); }
   }
   return DK.at.get(Math.floor(x / 8) * 4096 + Math.floor(y / 8)) || DK.wide;
