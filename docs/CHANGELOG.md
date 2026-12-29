@@ -10,6 +10,14 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.10.1] - 2026-12-29
+
+Best with both of you on it. It can visit a friend on 4.10.0.
+
+### Fixed
+- **Visiting after an update** no longer says that your friend needs to update when they already have. An old copy of their garden was in the way: Freeflo now waits for the new one and lets you in as soon as it is there.
+- **After a map change** your garden goes out to your friends at once, not up to a quarter of an hour later.
+
 ## [4.10.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: there is new furniture in the rooms.
