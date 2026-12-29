@@ -6,8 +6,11 @@
    A fault: { ride, what, kind, id, x, y (cells), deep (how far inside the body), h (over its foot) }. What is meant is allowed by KIND in MEANT, with the reason. */
 import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url'; import { loadWorld } from './world-stand.mjs'; import { World, together } from './world-check.mjs';
 const has = n => process.argv.includes('--' + n), arg = n => { const i = process.argv.indexOf('--' + n); return i < 0 ? null : process.argv[i + 1]; }, ZS = .8, t0 = performance.now();
-/* [ride, kind of thing, why] */
+/* [ride or folk, kind of thing, why, and how deep it may be] */
 const MEANT = [
+  [/^folk$/, /^(bush|tree)-/, 'leaves and boughs give way to a sleeve', .1],
+  [/^folk$/, /^stall-/, 'a keeper stands close behind the counter and touches it', .08],
+  [/^folk$/, /./, 'a sleeve brushes past: less than half of the .1 round the middle of a body', .05],
 ];
 /* how much of it is body, from its foot up; wide: more than its hull where it bulges (paddle boxes) */
 const BODY = { train: [.34, 2.05], tram: [.3, 2.3], cable: [.02, 2], steamer: [.05, 2.6], ferry: [.05, 2.6], raft: [.05, .9], balloon: [.12, 2.1], bag: [3.2, 9.3] };
@@ -71,7 +74,7 @@ export function onFoot(W, F, posts) {
   for (const [id, x, y, pose] of F.spots) if (!/^(sit|lie|sleep|lean)/.test(pose)) see(id, x, y * ZS, REACH, 'stands in'); for (const [id, x, y, r] of F.eve) see(id, x, y * ZS, r, id.split(' ')[0] + ' of an evening in');
   return [...hit.values()].map(o => Object.assign(o, { ride0: 'folk', n: o.who.size, who: [...o.who].slice(0, 3).join(' ') }));
 }
-const meant = f => MEANT.some(([r, k]) => r.test(f.ride0) && k.test(f.kind));
+const meant = f => MEANT.some(([r, k, , deep = 9]) => r.test(f.ride0) && k.test(f.kind) && f.deep <= deep);
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (has('folk-part')) { await folkPart(+arg('folk-part'), process.argv[process.argv.indexOf('--folk-part') + 2]); process.exit(0); }
   const dir = await together(), F0 = has('rides') ? null : folk(dir), W = new World(typeof dir === 'string' ? dir : dir.dir), RR = await rounds(), only = arg('only') && arg('only').split(','); let F = [], miss = 0, all = 0; const T = [];
