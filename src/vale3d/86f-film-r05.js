@@ -127,14 +127,14 @@ FILM.reel(5, { title: 'The Shepherd of Fog', scenes: [
   run(F, t) {
     const D = F.set; still(D); D.far.visible = t > 49.6; const go = t < 35.9 ? t : t < at(20) + 1 ? 35.9 : 35.9 + (t - at(20) - 1); /* the thread runs only while there is singing */ D.seen = (i) => (i === 14 || i === 0 ? 0 : 1); const slack = sstep(35.7, 37, t) * (1 - sstep(at(20), at(20) + 1.6, t));
     D.awake = (i, q) => 1 - sstep(4.6 + (i % 6) * .9, 7.2 + (i % 6) * .9, q) * (1 - (i % 3 === 1 ? sstep(36.4 + i * .06, 36.8 + i * .06, q) * (1 - sstep(at(20) + 1.5, at(20) + 4, q)) : 0)); D.gaze = () => F.spot('pip'); D.wool = (i) => 1 - sstep(9 + (i % 7) * 4.6, 24 + (i % 7) * 4.6, go) * .97;
-    const th = (i, a, b) => [i, sstep(a, a + 3.4, go) * (1 - sstep(b, b + 1.5, go)), slack]; D.threads = () => [th(1, 8.6, 30), th(2, 15, 60), th(4, 21, 60)].filter(q => q[1] > .01); D.fog = (q) => 1 - .5 * sstep(14, 34, q) - .5 * sstep(50, 58, q); D.star = (q) => sstep(51, 60, q); bobbin(F, sstep(9, 48, go));
+    const th = (i, a, b) => [i, sstep(a, a + 3.4, go) * (1 - sstep(b, b + 1.5, go)), slack]; D.threads = () => [th(1, 8.6, 30), th(2, 18.8, 60), th(4, 21, 60)].filter(q => q[1] > .01); D.fog = (q) => 1 - .5 * sstep(14, 34, q) - .5 * sstep(50, 58, q); D.star = (q) => sstep(51, 60, q); bobbin(F, sstep(9, 48, go));
   } },
 
 /* ---------- by Tuesday ---------- */
 { at: 150, set: 'r5moor', light: CLEAR,
   cam: [
     [0, { p: [.95, 1.0, 3.3], l: [.35, .86, 1.8], fov: 30, dof: .25, focus: 'pip' }],
-    [4.4, { on: 'shepherd', size: .74, dir: 14 }],
+    [4.4, { on: 'shepherd', size: .92, dir: 14 }],
     [7.0, { p: [.1, 1.12, 3.9], l: [-.12, .92, 1.6], fov: 26, dof: .25, focus: 'wren' }],
     [10.6, { on: 'wren', size: .5, dir: 30, to: { size: .44 } }],
     [14.8, { p: [-7.1, 1.25, 2.5], l: [-10.6, 1.2, 1.1], fov: 27, dof: 0, keyK: 1.5 }],

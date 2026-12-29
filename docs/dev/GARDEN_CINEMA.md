@@ -63,6 +63,7 @@ Either placed, `{ p: [x, y, z], l: [x, y, z] }` (`l` may be somebody's id), or f
 - `side`: degrees round from their face, or `dir`: from a fixed compass, for when they turn during the shot.
 - `to: { ... }` moves to those values over the shot (`over` secs, after `wait`, `ease: 'lin' / 'in' / 'out'`). `follow: 1` goes with them.
 - `fov` (30), `focus` (who, a place or a distance), `dof` 0..1, `roll`, `hand` (0 for a dead still camera), `near`, `shade` (how wide the shadows reach).
+- `fogN`, `fogF`, `fogC`: plain fog, from here to there, and nothing beyond (the garden's own haze is put aside while the film draws). Reel five is made of it.
 - `keyK`, `keyX`, `keyC`: the small light by the lens that keeps faces lit: how strong, how far to the side, its colour. Raise `keyK` before you brighten a whole night.
 
 ## Light, sets and the Builder
