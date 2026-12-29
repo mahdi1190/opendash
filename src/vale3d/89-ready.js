@@ -29,6 +29,8 @@ const rooted = (o) => { while (o.parent) { o = o.parent; } return o === home; };
 const show = (w) => { w.m.layers.mask = w.mask; };
 /** The programs this thing is drawn with that the card is still making. */
 const missing = (m) => { const P = []; for (const q of m.castShadow && !Array.isArray(m.material) ? [m.material, depthOf(m)] : mats(m)) { const X = q && r.properties.get(q).programs; if (X) for (const p of X.values()) if (!p.isReady()) P.push(p); } return P; };
+/** What it has just been asked for: the program each of its surfaces, and its shadow, will be drawn with here. */
+const madeOf = (m) => { const P = []; for (const q of m.castShadow && !Array.isArray(m.material) ? [m.material, depthOf(m)] : mats(m)) { const a = q && r.properties.get(q), p = a && a.currentProgram; if (p) P.push(p); if (q && q.transparent && q.side === THREE.DoubleSide && a.programs) for (const o of a.programs.values()) P.push(o); } return P; };
 const hold = (m, P, mask) => { if (mask) { wait.push({ m, P, mask, t: V.t || 0 }); m.layers.mask = 0; } };
 /* What is too far off, or out of sight, to be waited for when the garden opens: put away, and asked for afterwards, a few surfaces at a time, nearest first, so the card makes first what you see first. */
 const later = [], laterBy = new Map(), _sp = new THREE.Vector3(), tuck = (g, m) => { if (m.layers.mask) g.ms.push([m, m.layers.mask]); m.layers.mask = 0; };
@@ -93,7 +95,7 @@ V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
   if (S.scene !== home) inRoom(); else roomOf = null;
   if (S.scene === home) { const f = V.covered || !V.playing ? early : queueUp; for (const o of fresh) if (o.parent && rooted(o)) f(o); takeFresh(); sendSome(); }
-  if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
+  if (later.length && !V.roomBusy /* (the room behind the door goes first) */ && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
   const t0 = performance.now(); let free = null; for (let i = wait.length - 1; i >= 0; i--) { const w = wait[i]; let in1 = w.P.every(p => p.isReady()); if (in1) for (const p of w.P) if (!met.has(p)) { if (free == null) free = idle(); if (!free || performance.now() - t0 > 3) { in1 = false; break; } know(p); }   // (a program's first use asks the card a dozen things: a few a picture)
     if (in1 || (V.t || 0) - w.t > 25) { show(w); wait[i] = wait[wait.length - 1]; wait.pop(); } }
@@ -129,15 +131,15 @@ V.readyAgain = async function () {
 /** The rooms (66b-inside-ahead.js): shapes sent to the card before anything else in the row; are they all there?; and the row moved on while the garden itself is not what is drawn. */
 V.readySend = (o) => { const G = new Set(); o.traverse(m => { const g = m.geometry; if (!g || !drawn(m) || m.isSprite || sent.has(g) || !g.attributes || !g.attributes.position) return; sent.add(g); g.userData.noLend = true; row.push({ m, g, n: weigh(g), d: -1, mask: 0, early: 1, now: 1 }); G.add(g); }); return G; };
 V.readySent = (G) => !row.some(q => G.has(q.g)); V.readyRow = () => { if (S.scene !== home && row.length) sendRow(2.5e6, 0); };
-/** One step after another until every program asked for is there and known: 'wait' = nothing to do in this picture. */
-V.readyMet = function* () { const r0 = S.r, P = r0.info.programs.filter(p => !met.has(p)); let n = 0; while (S.r === r0 && P.some(p => !p.isReady())) for (n = 0; n < 3; n++) yield 'wait'; n = 0; while (S.r === r0 && P.length && !V.cardFree() && n++ < 12) yield 'wait'; while (S.r === r0 && !V.meetSome(P, 3)) yield 'wait'; };
+/** One step after another until every program asked for (own: only these) is there and known: 'wait' = nothing to do in this picture. */
+V.readyMet = function* (own) { const r0 = S.r, P = (own ? [...own] : r0.info.programs).filter(p => !met.has(p)); let n = 0; while (S.r === r0 && P.some(p => !p.isReady())) for (n = 0; n < 3; n++) yield 'wait'; n = 0; while (S.r === r0 && P.length && !V.cardFree() && n++ < 12) yield 'wait'; while (S.r === r0 && !V.meetSome(P, 3)) yield 'wait'; };
 /** All that `roots` will be drawn with in the scene sc (lit by what stands in it and under `by`), asked for a little at a time, then waited for. env: what shines on it there. */
 V.readyRoom = function* (sc, roots, by, env, hush) {
-  if (!r || S.r !== r) return; const L = [], seen = new Set(), T = new Set(), r0 = r, tex = (v) => { if (v && v.isTexture && v.version > 0 && !v.isRenderTargetTexture && !v.isDataArrayTexture) T.add(v); };
+  if (!r || S.r !== r) return; const L = [], seen = new Set(), T = new Set(), own = new Set(), r0 = r, tex = (v) => { if (v && v.isTexture && v.version > 0 && !v.isRenderTargetTexture && !v.isDataArrayTexture) T.add(v); };
   for (const o of roots) o.traverse(m => { if (!drawn(m) || !m.material) return; let k = kind(m); for (const q of mats(m)) { k += '|' + q.uuid; if (seen.has(q)) continue; seen.add(q); for (const n of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) tex(q[n]); for (const U0 of [q.uniforms, q.userData.u]) for (const n in U0) tex(U0[n] && U0[n].value); } if (!seen.has(k)) { seen.add(k); L.push(m); } });
-  for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } yield; }
+  for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); try { const Q = L.slice(i, i + 2); begin(Q, sc, by); for (const m of Q) for (const p of madeOf(m)) own.add(p); } finally { if (hush) hush(false); sc.environment = e; } yield; }
   for (const t of T) { if (r !== r0) return; const p = r.properties.get(t); if (p.__version === t.version) continue; try { r.initTexture(t); } catch (e) { /* then at its first picture */ } yield; }
-  if (r === r0) yield* V.readyMet();
+  if (r === r0) yield* V.readyMet(own);   // (its own, not the long row of a garden that has just been opened: at the first door that was seven seconds)
 };
 V.readySoon = function (o) { if (!r || S.r !== r) return; const L = []; each(o, (m, k) => { if (!known.has(k)) { known.add(k); L.push(m); } }); begin(L); };
 V.readyState = () => ({ waiting: wait.length, later: later.length, row: row.length, lent: V.lent, near: V.readyNear, known: known.size, programs: r ? r.info.programs.length : 0 });

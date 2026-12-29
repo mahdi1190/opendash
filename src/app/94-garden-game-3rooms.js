@@ -71,6 +71,12 @@ window.GardenNativeRooms = (function () {
     root.addEventListener('pointermove', ev => { if (!s.music && _grm.S && _grm.S.on && s.R.play === 'beam') { const p = point(ev.clientX, ev.clientY); _grm.S.bx = Math.max(60, Math.min(900, p.x)); } });
     return root;
   }
+  /** The browser makes itself a tool for each new kind of thing it paints, the first time it paints it: a tenth of a second in the very picture in which a room opened. So a room's buttons and its line are painted once beforehand, too faint to be seen. */
+  function rehearse(box) {
+    if (current() || !box) return; const root = document.createElement('div'); root.className = 'grm-native-room'; root.inert = true; root.setAttribute('aria-hidden', 'true');
+    root.style.cssText = 'position:absolute;inset:0;z-index:40;pointer-events:none;opacity:.004;will-change:opacity';
+    root.innerHTML = '<div class="ee-ui"><span class="btn btn-secondary btn-sm">Leave</span><span class="btn btn-secondary btn-sm">Moves (Q)</span></div><p class="grm-say">.</p>'; box.appendChild(root); setTimeout(() => root.remove(), 400);
+  }
   function point(clientX, clientY) { const s = current(); if (!s) return null; if (GardenVale3D.inside()) return GardenVale3D.roomPoint(clientX, clientY); const M = s.music ? _ee.me : _grm.me; return M ? { x: M.x, y: M.y } : null; }
 
   /* ---------- who is in it, and what stands in it ---------- */
@@ -267,5 +273,5 @@ window.GardenNativeRooms = (function () {
     Q.pose = 'hold'; Q.until = Date.now() + gardenMomentMs(spec); Q.dir = 's'; _fxSound('sparkle'); return true;   // clock-ok: how long a pose is held
   }
   const none = () => {};   // (small shows of the painted rooms: the 3D ones make their own)
-  return { current, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
+  return { current, rehearse, cast: castAt, enter, leave, swap, update, paint, kick: none, burst: none, float: none, swing: none, query, point, pick, pointer, pointerMove, key, filterKey, controlsOpen, controlsClose, focusScene, up, water, cell, roomPoint, front, castAt, addActor, fishingAnchor, poseActor: pose, bugs, got };
 })();

@@ -32,7 +32,7 @@ Promise.resolve().then(function gardenVale3dVerbs() {                      // af
 function _grmAheadOf(V, R, near) { if (!V.roomAhead) return; let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } V.roomAhead({ id: R.id, R, av, house: GardenVale3D.houseWant(R) }, false, !!near); }
 /** The prompt's own row, five times a second (94-garden-zz-7act-1core.js): stood before a door for half a second, the room behind it is begun on, so that it is there when you go in. row.into(): that room. */
 const _grmBy = { id: '', at: 0 };
-function gardenRoomNear(row) {
+function gardenRoomSoon(row) {
   const now = performance.now(); let R = null; try { R = row && row.into ? row.into() : null; } catch (e) { R = null; } if (!R || !R.id) { _grmBy.id = ''; return; } if (_grmBy.id !== R.id) { _grmBy.id = R.id; _grmBy.at = now; return; } if (now - _grmBy.at < 500) return;
   try { const V = window.GardenVale3D && GardenVale3D.on() && window.Vale3D; if (V && V.verbs && !V.verbs.going) _grmAheadOf(V, R, true); } catch (e) { _grmBy.at = Infinity; console.warn('[garden 3D] the room behind this door', e); }
 }
