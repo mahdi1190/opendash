@@ -4,7 +4,7 @@
    error. F8 is for all the rest: it keeps the last half minute and a picture, and a line of your own if you write one.
    It stays on this computer (data/logs/play, server/routes/garden-log.mjs); tools/play-log.mjs makes a list of it, worst places first.
      gardenPlayNote(k, o)   one line from anywhere: k a short word, o small numbers and words. Never a name.
-     gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam }
+     gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam, born (programs made since the last one), tex (pictures sent), left (things left out) }
    Rows: { k, t (shared seconds, so that two players' logs can be laid side by side), at (time of day), x, y, h, ... }
    ============================================================ */
 const PLOG = Object.freeze({ every: 2, slow: 90, send: 10, net: 20, stuck: 1.3, jump: 1.7, cam: 2.2, back: 30, most: 400 });
@@ -29,7 +29,7 @@ function _plogSend() {
 function gardenPlayLogFrame(f) {
   const G = _plog, now = performance.now(), dt = Math.min(1, f.gap / 1000); if (!_gw.on || document.hidden) { G.px = null; return; }
   G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
-  if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls }, 1.5);
+  if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) }, 1.5);
   if (G.px != null) {
     const d = Math.hypot(x - G.px, (y - G.py) * .8), far = d > 40; if (d > PLOG.jump + dt * 9 && !room && !G.room) gardenPlayNote(far ? 'travel' : 'jump', { d: _plogR(d), fx: _plogR(G.px), fy: _plogR(G.py) });
     const kv = gardenKeyVec(), busy = room || ride || gardenLayer() || _gw.netting; if (kv && !busy && d < dt * .25) { if ((G.push += dt) > PLOG.stuck && G.push - dt <= PLOG.stuck) gardenPlayNote('stuck', { kx: _plogR(kv[0]), ky: _plogR(kv[1]) }, 20); } else G.push = 0;
