@@ -111,6 +111,7 @@ function makeLand() {
     /* under a house the land lies no higher than its floor, and before its door no higher than its sill: where a street climbs or a terrace is cut, the step falls in the house's own walls. (A passage goes through its house on the ground as it is) */
     for (const T of TOWNS) for (const l of all[T.id]) { const h = l.h - .02, P = U(l.poly), [a, b] = l.poly, w = Math.hypot(b[0] - a[0], b[1] - a[1]), tx = (b[0] - a[0]) / w, tz = (b[1] - a[1]) / w, c = l.poly.reduce((s, p) => [s[0] + p[0] / 4, s[1] + p[1] / 4], [0, 0]), o = (c[0] - a[0]) * -tz + (c[1] - a[1]) * tx > 0 ? -1 : 1, [dx, dz] = l.doorAt;
       if (!l.opts.passage) G.near(P, 0, (k, d) => { if (d > 0 && !wet[k] && H[k] > h) H[k] = h; });
+      if (![.15, .5, 1].some(e => G.at(H, dx - tz * o * e, (dz + tx * o * e) / C.ZS) > l.h + .1)) continue; /* (a sill that lies free: the street or the stair before it stays as it is) */
       G.near(U(boxPoly(dx, dz, 0, 5, 5)), 0, k => { if (wet[k] || platform[k] || H[k] <= h) return; const x = G.x(k % HN) - dx, z = G.x(k / HN | 0) * C.ZS - dz, s = Math.abs(x * tx + z * tz), e = (x * -tz + z * tx) * o; if (e < -.6 || e > 1.9 || s > 1.6) return; H[k] = lerp(h, H[k], Math.max(sstep(1, 1.9, e), sstep(.8, 1.6, s))); }); }
     t('city'); return all;
   }
