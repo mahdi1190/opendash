@@ -60,6 +60,6 @@ const RGFOLK = (() => {
     g.restore();
   }
   /** A sheet of paper with a point that speaks for somebody: x, y the point, w, h the paper above or beside it. */
-  function says(g, x, y, bx, by, w, h, seed) { K.cast(g, { y: 5, blur: 12, a: .4 }, (q) => { q.beginPath(); q.roundRect(bx, by, w, h, 16); const cx = clamp(x, bx + 34, bx + w - 34), up = y < by; q.moveTo(cx - 15, up ? by + 4 : by + h - 4); q.lineTo(x, y); q.lineTo(cx + 15, up ? by + 4 : by + h - 4); q.closePath(); K.fill(q, 'paper', '#f6ecd2', { x: (seed || 0) * 90 }); q.fill(); }); }
+  function says(g, x, y, bx, by, w, h, seed) { K.cast(g, { y: 5, blur: 12, a: .4 }, (q) => { q.beginPath(); q.roundRect(bx, by, w, h, 16); const cx = clamp(x, bx + 34, bx + w - 34), up = y < by, e = up ? 15 : -15; q.moveTo(cx - e, up ? by + 4 : by + h - 4); q.lineTo(x, y); q.lineTo(cx + e, up ? by + 4 : by + h - 4); q.closePath(); K.fill(q, 'paper', '#f6ecd2', { x: (seed || 0) * 90 }); q.fill(); }); }
   return Object.freeze({ LIST, draw, says });
 })();
