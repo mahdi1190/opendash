@@ -20,7 +20,7 @@ function gardenFriendAfresh(A, n) {
   const K = A.trk, o = A.flo, S = K && K.S && K.S.length ? K.S[K.S.length - 1] : null, W = A.way && A.way.length ? A.way[A.way.length - 1] : null, to = S && K.key === 'w' ? [S.x, S.y] : W || (A.tx != null ? [A.tx, A.ty] : null);
   A.trk = null; A.drift = null; A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.moving = false; A.key = ''; A.stationaryPosition = null;
   if (!o && to && Number.isFinite(to[0]) && Number.isFinite(to[1])) { A.x = to[0]; A.y = to[1]; }
-  A.flo = null; if (o && n < 2 && _ride.rides.has(o.R.id)) try { const x = Number.isFinite(o.tx) ? o.tx : 0, z = Number.isFinite(o.tz) ? o.tz : 0; A.flo = { R: o.R, car: o.car, part: o.part, lx: x, lz: z, tx: x, tz: z, v: 1, at: performance.now(), g: _flPose(o.R, o.car, o.part, {}), h: o.h }; } catch (e) { A.flo = null; }
+  A.flo = null; if (n >= 2) A.flTold = null; if (o && n < 2 && _ride.rides.has(o.R.id)) try { const x = Number.isFinite(o.tx) ? o.tx : 0, z = Number.isFinite(o.tz) ? o.tz : 0; A.flo = { R: o.R, car: o.car, part: o.part, lx: x, lz: z, tx: x, tz: z, v: 1, at: performance.now(), g: _flPose(o.R, o.car, o.part, {}), h: o.h }; } catch (e) { A.flo = null; }
   if (n > 2) A.leap6 = A.hop6 = A.link6 = null;   // (still in trouble: whatever else moves them)
   const th = A.then; A.then = null; if (th) try { th(); } catch (e) { console.error('[garden-live]', e); }   // (what they were on their way to do, they do)
 }
