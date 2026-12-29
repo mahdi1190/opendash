@@ -10,6 +10,7 @@
 //   POST /api/garden-live/here  {role: host|visit, on, f?, look?, name?, tab?, hidden?}   the page says where it is (and every 30 s while it stays; hidden: its tab is in the background, so a long silence does not mean it left); a host's answer says whether this tab is the host (`lead`)
 //   POST /api/garden-live/send  {k: go|em|do|me|fx|tr|pp, body}                  a visitor's page to the garden it is in
 //   POST /api/garden-live/host  {to?, k: go|em|res|d|fx|cr|tr|goal|pp|snap, body, tab?}   the host's page to who is there
+//   POST /api/garden-live/say   {l: [{h: 1 host | 0 send, ...}]}                several of these two in one, in order -> {r: [answers]}
 //   POST /api/garden-live/rtc   {tab, e: got|offer|answer|more|open|in|beat|down|net|again, f, i, d?, l?, rtt?, why?}   the channel between two pages (lib/friends/live-rtc.mjs)
 //   POST /api/garden-live/post  {to, id, why, i?, d?, items?}                  something posted to a friend (durable)
 //   POST /api/garden-live/applied {ids}
@@ -93,8 +94,19 @@ export default function register(app) {
   // What a page says has a number of its own (mid): a page that got no answer in time says it again, and it is still done only once.
   const said = new Map();
   const once = (mid, fn) => { if (!/^[a-z0-9]{6,24}$/.test(mid)) return fn(); const was = said.get(mid); if (was) return was; const p = fn(); said.set(mid, p); if (said.size > 400) said.delete(said.keys().next().value); return p; };
-  route('/api/garden-live/send', 'POST', async (c) => { const b = await body(c); return once(str(b.mid, 24) || '', () => gl.visitSend({ k: str(b.k, 8), body: b.body, f: str(b.f, 20), gen: Number.isSafeInteger(b.gen) ? b.gen : undefined, boot: str(b.boot, 32) })); }, { quiet: true });
-  route('/api/garden-live/host', 'POST', async (c) => { const b = await body(c); return once(str(b.mid, 24) || '', () => gl.hostSend({ to: b.to === undefined ? 'all' : str(b.to, 20), k: str(b.k, 8), body: b.body, tab: str(b.tab, 24) })); }, { quiet: true, maxBody: 64 * 1024 });
+  const sayOne = (b) => once(str(b.mid, 24) || '', () => gl.visitSend({ k: str(b.k, 8), body: b.body, f: str(b.f, 20), gen: Number.isSafeInteger(b.gen) ? b.gen : undefined, boot: str(b.boot, 32) }));
+  const hostOne = (b) => once(str(b.mid, 24) || '', () => gl.hostSend({ to: b.to === undefined ? 'all' : str(b.to, 20), k: str(b.k, 8), body: b.body, tab: str(b.tab, 24) }));
+  route('/api/garden-live/send', 'POST', async (c) => sayOne(await body(c)), { quiet: true });
+  route('/api/garden-live/host', 'POST', async (c) => hostOne(await body(c)), { quiet: true, maxBody: 64 * 1024 });
+  // several words in one letter, done one after another as they were said; each is held to what it would be held to alone, and one that is refused does not stop the next
+  route('/api/garden-live/say', 'POST', async (c) => {
+    const b = await body(c), r = [];
+    for (const w of Array.isArray(b.l) ? b.l.slice(0, 12) : []) {
+      if (!w || typeof w !== 'object' || Array.isArray(w) || JSON.stringify(w).length > (w.h === 1 ? 64 * 1024 : 4096)) { r.push({ ok: false }); continue; }
+      try { r.push({ ok: true, ...((await (w.h === 1 ? hostOne(w) : sayOne(w))) || {}) }); } catch (e) { r.push({ ok: false, error: e && (e.status === 400 || e.status === 409) ? e.message : 'not said', code: e && e.code }); }
+    }
+    return { r };
+  }, { quiet: true, maxBody: 13 * 64 * 1024 });
   route('/api/garden-live/rtc', 'POST', async (c) => { const b = await body(c); return gl.rtcPage({ tab: str(b.tab, 24), e: str(b.e, 8), why: str(b.why, 120), f: str(b.f, 20), i: str(b.i, 64), d: str(b.d, 3700), l: Array.isArray(b.l) ? b.l : undefined, rtt: typeof b.rtt === 'number' ? b.rtt : undefined }); }, { quiet: true, maxBody: 128 * 1024 });
   route('/api/garden-live/post', 'POST', async (c) => { const b = await body(c); return gl.post({ to: str(b.to, 20), id: str(b.id, 64), why: str(b.why, 10), i: str(b.i, 64), d: str(b.d, 4), items: Array.isArray(b.items) ? b.items.slice(0, 4) : undefined }); });
   route('/api/garden-live/applied', 'POST', async (c) => { const b = await body(c); return gl.applied({ ids: Array.isArray(b.ids) ? b.ids.slice(0, 200).map(x => str(x, 64)) : [] }); }, { maxBody: 16384 });
