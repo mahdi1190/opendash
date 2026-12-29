@@ -83,7 +83,7 @@ const pelt = C.pelt = (cols, rule) => { const f = cols.map(c => lin(c)); return 
 const earPair = C.earPair = (a, x, y, z, fn, o) => { for (const [s, n] of [[1, 'earL'], [-1, 'earR']]) bit(a, a.J.head, n, s * x, y, z, (k) => fn(k, s)); let n = 1.5, w = 0, u = 0; alive(a, (q, dt) => { n -= dt; if (n < 0) { n = 1.2 + Math.random() * 4; w = Math.random() < .5 ? 'earL' : 'earR'; u = 1; } u = Math.max(0, u - dt * 3.2); for (const e of ['earL', 'earR']) { const g = a.bits[e], s = e === 'earL' ? 1 : -1, tw = e === w ? Math.sin(u * PI * 2) * .3 * (o && o.tw || 1) : 0; g.rotation.x = tw * .6 - Math.min(.5, q.s.speed * .09) * (o && o.lag || 0); g.rotation.z = s * tw * .5; } }); };
 /** A plain bent ear, and what is inside it (the pets). */
 C.ear = (k, pts, w, c, inn, o) => { pipe(k, pts, w, c, Object.assign({ seg: 9, flat: .42 }, o)); if (inn) pipe(k, pts.slice(0, -1).map((p, i) => [p[0] + ((o && o.ix) || 0), p[1] + .01, p[2] + w[i] * .3]), w.slice(0, -1).map(x => x * .62), inn, Object.assign({ seg: 7, flat: .3 }, o)); };
-Object.assign(C, { cloth, tuft, whisk, smile, surf, cutAt, grow, carry });
+Object.assign(C, { dense, cloth, tuft, whisk, smile, surf, cutAt, grow, carry });
 const HEAD = C.HEAD = V.FOLK_HEADS;
 
 /* ============================================================

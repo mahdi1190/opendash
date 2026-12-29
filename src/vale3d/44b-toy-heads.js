@@ -19,10 +19,10 @@ const EAR = {
 /** An ear in a kit: kind, s which side, w and h its size, [outside, inside, tip], o: its place and lean. */
 const ear = T.ear = (k, kind, w, h, cols, o) => put(k, soft('ear-' + kind, EAR[kind]), cols, Object.assign({ sx: w, sy: h, sz: (o && o.d) || w * .62, tex: FUR, grad: [.8, 1.06], ao: .3 }, o));
 const pair = (a, x, y, z, fn, o) => V.carve.earPair(a, x, y, z, fn, o);
-const nose = (k, c, y, z, w, h, d) => k.ball(1, c, { y, z, sx: w, sy: h, sz: d, seg: 10, rows: 7, vary: 0, shade: .25, tex: SKIN });
+const nose = T.nose = (k, c, y, z, w, h, d) => k.ball(1, c, { y, z, sx: w, sy: h, sz: d, seg: 10, rows: 7, vary: 0, shade: .25, tex: SKIN });
 const spike = T.spike = (k, x, y, z, dx, dy, dz, r, c, o) => k.tube([[x - dx * .12, y - dy * .12, z - dz * .12], [x + dx * .4, y + dy * .4, z + dz * .4], [x + dx, y + dy, z + dz]], [r, r * .72, r * .06], c, Object.assign({ seg: 6, vary: .05, shade: .12, tex: FUR }, o));
 /** A row of big tufts round a jaw or a crown. */
-const whiskers = (k, x, y, z, l, c) => { for (const s of [-1, 1]) for (const i of [-.5, .6]) k.tube([[s * x, y + i * .012, z], [s * (x + l * .55), y + i * l * .3, z - l * .05], [s * (x + l), y + i * l * .34 - .008, z - l * .22]], [.0042, .0034, .0008], c, { seg: 4, shade: 0, vary: 0, tex: 4 }); };
+const whiskers = T.whiskers = (k, x, y, z, l, c) => { for (const s of [-1, 1]) for (const i of [-.5, .6]) k.tube([[s * x, y + i * .012, z], [s * (x + l * .55), y + i * l * .3, z - l * .05], [s * (x + l), y + i * l * .34 - .008, z - l * .22]], [.0042, .0034, .0008], c, { seg: 4, shade: 0, vary: 0, tex: 4 }); };
 const H = V.FOLK_HEADS = {}, OPT = { tex: FUR };
 /** One head: spec() the soft form, eye and mouth as T.face has them, more(a, k, p, o, S) the rest, crown. */
 const head = T.head = (id, q) => { H[id] = (a, k, p, o) => {
