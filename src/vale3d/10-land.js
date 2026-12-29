@@ -60,7 +60,7 @@ function landNumbers(F, zone, soil, country) {
   if (L.letDown) L.letDown(hf, F); const h0 = new Float32Array(n); for (let k = 0; k < n; k++) h0[k] = hf[k * 4]; return { H, W, h0, hf, a, c, q, lines: L.lines };
 }
 function buildLand() {
-  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), N = F.head.n; landSize(F.head); let B = V.baked('land'); if (!B) { const zone = gardenIslandCells6().zone; B = landNumbers(F, zone, soilCells(Math.round(Math.sqrt(zone.length))), GardenVale3D.country()); } const { H, W, hf, a, c, q } = B; L.h0 = B.h0; L.full = true;
+  const F = V.fields; if (!F) throw new Error('The land has not been loaded.'); const t0 = performance.now(), N = F.head.n; landSize(F.head); let B = V.baked('land'); if (!B) { const zone = gardenIslandCells6().zone; B = landNumbers(F, zone, soilCells(Math.round(Math.sqrt(zone.length))), GardenVale3D.country()); } const { H, W, hf, a, c, q } = B; L.h0 = B.h0; L.tufts = tufts(); L.full = true;
   L.height = H; L.water = W; V.height = sampler(H, N); V.waterY = sampler(W, N); L.lines = B.lines;
   /* a piece of a picture may only be sent when the card has the whole of it: before that the piece would be all it ever gets, and the rest stays nought (a brown world) */
   const whole = (t) => { t.addUpdateRange = (start, count) => { const p = S.r && S.r.properties.get(t); if (p && p.__webglTexture) t.updateRanges.push({ start, count }); }; return t; };
@@ -80,7 +80,7 @@ const PIECE = {
 /** Both on the card, and out of the page. now: send them this minute if they have not gone yet. */
 L.onCard = (now) => { if (!L.full) return true; if (!S.r) return false; const T = [L.tex, U.tLaid.value]; for (const t of T) { if (now) S.r.initTexture(t); const p = S.r.properties.get(t); if (!p.__webglTexture || p.__version !== t.version) return false; } for (const t of T) t.image.data = null; L.full = false; return true; };
 L.send = (which, i0, j0, nx, ny) => {
-  if (nx < 1 || ny < 1 || !L.onCard(true)) return; const P = PIECE[which], d = new P.make(nx * ny * 4), t = P.tex(); for (let j = 0; j < ny; j++) P.row(d, j * nx * 4, (j0 + j) * HN + i0, nx);
+  if (which === 'height') { L.tufts = tufts(L.tufts); for (let j = Math.max(0, j0 - 1 >> 3); j <= Math.min(HN / TUFT - 1, j0 + ny >> 3); j++) for (let i = Math.max(0, i0 - 1 >> 3); i <= Math.min(HN / TUFT - 1, i0 + nx >> 3); i++) L.tufts.lo[j * HN / TUFT + i] = NaN; } if (nx < 1 || ny < 1 || !L.onCard(true)) return; const P = PIECE[which], d = new P.make(nx * ny * 4), t = P.tex(); for (let j = 0; j < ny; j++) P.row(d, j * nx * 4, (j0 + j) * HN + i0, nx);
   const one = new THREE.DataTexture(d, nx, ny, t.format, t.type); S.r.copyTextureToTexture(one, t, null, new THREE.Vector2(i0, j0));
 };
 /** The masks at a cell point. */
@@ -304,20 +304,60 @@ V.cleared = (x, z) => { for (const c of V.clearings) if (Math.abs(x - c[0]) < c[
 /** Hoed ground (65g-grow-soil.js): 'cell row * 1024 + cell' of each; nothing wild stands in it or leans over from its edge. */
 V.hoed = new Set(); V.bared = (x, z) => { if (V.clearings.length && V.cleared(x, z)) return true; const H = V.hoed; if (!H.size) return false; const y = z / ZS, e = .22; return H.has(Math.floor(y) * 1024 + Math.floor(x)) || H.has(Math.floor(y + e) * 1024 + Math.floor(x + e)) || H.has(Math.floor(y - e) * 1024 + Math.floor(x - e)) || H.has(Math.floor(y + e) * 1024 + Math.floor(x - e)) || H.has(Math.floor(y - e) * 1024 + Math.floor(x + e)); };
 const GRASS = [[20, 40000], [68, 44000], [138, 46000]];   // (across, clumps) from the feet outwards; the last one is of plain broad blades
+/* A patch is sown in squares, all of them with room for as many clumps; the card is given only the squares that are in the picture and have open ground on them (reap), so what lies behind you, beside
+   the picture or under a street costs nothing. cell: which square, one number for each uPer clumps. In deep snow only the tallest four in ten can show at all: those same clumps are all that is sown then. */
+const SOWN = [8, 16, 16], TUFT = 8;
+function sown(s, K, deep) {
+  const k = K + (deep ? 'd' : ''), was = L.sown.get(k); if (was) return was; const n = s.length / 4, of = Array.from({ length: K * K }, () => []); for (let i = 0; i < n; i++) if (!deep || s[i * 4 + 2] < .4) of[Math.min(K - 1, Math.floor(s[i * 4 + 1] * K)) * K + Math.min(K - 1, Math.floor(s[i * 4] * K))].push(i);
+  let per = 1; for (const l of of) per = Math.max(per, l.length); const D = new Float32Array(per * K * K * 4).fill(-1); of.forEach((l, c) => l.forEach((i, a) => { for (let e = 0; e < 4; e++) D[(c * per + a) * 4 + e] = s[i * 4 + e]; }));
+  const t = new THREE.DataTexture(D, per, K * K, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; L.sown.set(k, t); return t;
+}
+/** So many clumps of the patch (n, spread evenly over its squares; they were sown once, the first of each square are taken). */
+function sow(m, s, n, deep) {
+  const q = m.userData, K = SOWN[q.at], t = sown(s, K, deep), u = m.material.uniforms, per = clamp(Math.round(n * (deep ? .4 : 1) / K / K), 1, t.image.width); u.tSeed.value = t; if (q.per === per && q.cell && m.geometry.attributes.cell === q.cell) return; u.uPer.value = q.per = per;
+  const a = q.cell = new THREE.InstancedBufferAttribute(new Float32Array(K * K), 1, false, per); a.setUsage(THREE.DynamicDrawUsage); m.geometry.setAttribute('cell', a); m.geometry._maxInstanceCount = undefined; m.geometry.instanceCount = 0; q.on = 0;
+}
+/** The land in little squares of TUFT samples: how low, how high, and whether a blade could stand there; asked for once, and again where the land has changed (L.send). */
+const tufts = (T) => ({ lo: T ? T.lo : new Float32Array((HN / TUFT) ** 2).fill(NaN), hi: T ? T.hi : new Float32Array((HN / TUFT) ** 2) });
+function tuftAt(i, j) {
+  const M = HN / TUFT, T = L.tufts, k = j * M + i; if (T.lo[k] === T.lo[k]) return k; const h = L.h0, w = L.water, H = V.fields.hard, g = 128 + .02 * (V.fields.head.groundK || 100) - .01; let lo = 1e9, hi = -1e9, soft = false, dry = false;
+  for (let b = Math.max(0, j * TUFT - 1); b <= Math.min(HN - 1, j * TUFT + TUFT); b++) for (let a = Math.max(0, i * TUFT - 1), p = b * HN + a; a <= Math.min(HN - 1, i * TUFT + TUFT); a++, p++) { const v = h[p]; if (v < lo) lo = v; if (v > hi) hi = v; if (H[p] >= g) soft = true; if (v >= w[p] - .03) dry = true; }
+  if (!soft || !dry) { lo = 1e9; hi = -1e9; } T.lo[k] = lo; T.hi[k] = hi; return k;
+}
+/** How low and how high the open ground of a square lies (into LH; false: there is none). */
+const LH = [0, 0], tuftsOf = (x0, z0, s) => {
+  const k = HN / LS / TUFT, M = HN / TUFT, i0 = Math.max(0, Math.floor((x0 - L0) * k)), i1 = Math.min(M - 1, Math.floor((x0 + s - L0) * k)), j1 = Math.min(M - 1, Math.floor(((z0 + s) / ZS - L0) * k)); let lo = 1e9, hi = -1e9; for (let j = Math.max(0, Math.floor((z0 / ZS - L0) * k)); j <= j1; j++) for (let i = i0; i <= i1; i++) { const t = tuftAt(i, j), T = L.tufts; if (T.lo[t] < lo) lo = T.lo[t]; if (T.hi[t] > hi) hi = T.hi[t]; }
+  LH[0] = lo - .8; LH[1] = hi + 1.4; return hi >= lo;
+};
+/** Which squares of each patch the card is given (once the lens stands; _fr: what it sees). A square keeps its place in the world until the patch has gone past it: so long its heights are not looked up again. */
+const PL = new Float64Array(24);
+function reap() {
+  const { max, abs, floor } = Math;
+  for (let i = 0; i < 6; i++) { const p = _fr.planes[i], n = p.normal; PL[i * 4] = n.x; PL[i * 4 + 1] = n.y; PL[i * 4 + 2] = n.z; PL[i * 4 + 3] = p.constant; } const P = PL, tufts = L.tufts;
+  const seen = (x0, z0, x1, z1, lo, hi) => { for (let i = 0; i < 24; i += 4) { const a = P[i], b = P[i + 1], c = P[i + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? hi : lo) + c * (c > 0 ? z1 : z0) + P[i + 3] < 0) return false; } return true; };
+  const f = U.uFocus.value, A = U.uAhead.value; for (const m of L.grass3) { if (!m.visible) continue; const q = m.userData, w = GRASS[q.at][0], K = SOWN[q.at], s = w / K, r = w / 2, ox = f.x + A.x * w, oz = f.z + A.y * w, C = q.cell.array, B = q.lie && q.lie.of === tufts ? q.lie : (q.lie = { of: tufts, x: new Float64Array(K * K).fill(NaN), z: new Float64Array(K * K), lo: new Float32Array(K * K), hi: new Float32Array(K * K) });
+    const put = (a, o) => { const v = (a / K - .5) * w - o + r; return o + v - floor(v / w) * w - r; }, any = (x, z, c) => {
+      const dx = max(0, x - ox, ox - x - s), dz = max(0, z - oz, oz - z - s); if (dx * dx + dz * dz >= r * r || !seen(x - 1, z - 1, x + s + 1, z + s + 1, -40, 90)) return false; let lo, hi;
+      if (c >= 0) { if (!(abs(B.x[c] - x) < .01 && abs(B.z[c] - z) < .01)) { const ok = tuftsOf(x, z, s); B.x[c] = x; B.z[c] = z; B.lo[c] = ok ? LH[0] : 1; B.hi[c] = ok ? LH[1] : 0; } lo = B.lo[c]; hi = B.hi[c]; if (hi < lo) return false; } else { if (!tuftsOf(x, z, s)) return false; lo = LH[0]; hi = LH[1]; }
+      return seen(x - 1, z - 1, x + s + 1, z + s + 1, lo, hi); };
+    let n = 0, news = false; for (let b = 0; b < K; b++) { const z = put(b, oz), z2 = z + s > oz + r; for (let a = 0; a < K; a++) { const x = put(a, ox), x2 = x + s > ox + r, c = b * K + a; if (!(any(x, z, c) || x2 && any(x - w, z, -1) || z2 && (any(x, z - w, -1) || x2 && any(x - w, z - w, -1)))) continue; if (C[n] !== c) { C[n] = c; news = true; } n++; } }
+    m.geometry.instanceCount = n * q.per; q.on = n; if (news) { q.cell.clearUpdateRanges(); q.cell.addUpdateRange(0, n); q.cell.needsUpdate = true; } }
+}
 function grassMesh(group) {
   const count = Math.ceil(46000 * 1.7), R = rng('grass'), geo = (far, five) => {
     const g = new THREE.InstancedBufferGeometry(), P = [], B = [], I = [], N = far && !five ? 3 : 5; for (let b = 0; b < N; b++) { const an = b / N * 6.283 + R() * .9, r = (far && !five ? .06 : .025) + R() * .055, q = P.length / 3, h = .62 + R() * .5, ln = .16 + R() * .34; for (const [u, v] of far ? [[-1, 0], [1, 0], [0, 1]] : [[-1, 0], [1, 0], [-.80, .45], [.80, .45], [0, 1]]) { P.push(u, v, 0); B.push(an, r, h, ln); } if (far) I.push(q, q + 1, q + 2); else I.push(q, q + 1, q + 2, q + 2, q + 1, q + 3, q + 2, q + 3, q + 4); }
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('blade', new THREE.BufferAttribute(new Float32Array(B), 4)); g.setIndex(I); return g; };
   // the first few thousand cover the whole patch as evenly as all of them do, so fewer blades is a thinner meadow, never one with holes
   const s = new Float32Array(count * 4), a1 = .7548776662466927, a2 = .5698402909980532; for (let i = 0; i < count; i++) { const j = .55 / Math.sqrt(i + 60); s[i * 4] = ((.5 + a1 * (i + 1) + (R() - .5) * j) % 1 + 1) % 1; s[i * 4 + 1] = ((.5 + a2 * (i + 1) + (R() - .5) * j) % 1 + 1) % 1; s[i * 4 + 2] = R(); s[i * 4 + 3] = R(); }
-  const uWide = L.grassWide = { value: 1 }; L.grass3 = []; const all = new THREE.InstancedBufferAttribute(s, 4);
+  const uWide = L.grassWide = { value: 1 }; L.grass3 = [];
   const make = () => new THREE.ShaderMaterial({ side: THREE.DoubleSide, lights: true, fog: true, uniforms: Object.assign(THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]), U, { uWide }),
     vertexShader: `#include <common>
       #include <fog_pars_vertex>
       #include <shadowmap_pars_vertex>
-      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} uniform sampler2D tFoot; uniform vec4 uFoot; attribute vec4 seed; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
+      ${GLSL_COMMON}${GLSL_GROUND}${GLSL_LAMP} uniform sampler2D tFoot; uniform vec4 uFoot; uniform highp sampler2D tSeed; uniform int uPer; attribute float cell; attribute vec4 blade; uniform vec2 uArea; uniform float uWide, uShow, uIn; varying vec3 vLamp; uniform vec3 uFocus; uniform vec2 uAhead; uniform vec4 uClear[16]; uniform int uClearN; varying vec3 vC; varying float vK; varying vec3 vWp; varying vec3 vVp; varying vec3 vN;
       #define GONE { gl_Position = vec4(2., 2., 2., 1.); return; }
       void main(){
+        vec4 seed = texelFetch(tSeed, ivec2(gl_InstanceID % uPer, int(cell + .5)), 0); if (seed.x < 0.) GONE
         vec2 fw = -vec2(viewMatrix[0][2], viewMatrix[2][2]); vec2 o = uFocus.xz + uAhead * uArea.y, p = (seed.xy - .5) * uArea; p = o + mod(p - o + uArea * .5, uArea) - uArea * .5;   /* (the patch lies mostly ahead of the lens, whichever way that is) */
         float rd = length(p - o) / (uArea.x * .5), near = (1. - smoothstep(.70 + .22 * seed.w, .78 + .22 * seed.w, rd)) * uShow; if (near < .01) GONE
         vec2 uv = mapUv(p); vec4 hw = texture2D(tHeight, uv); vec4 cq0 = projectionMatrix * viewMatrix * vec4(p.x, hw.r, p.y, 1.);
@@ -365,10 +405,9 @@ function grassMesh(group) {
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
-  const plain = geo(true), mid = geo(true, true); GRASS.forEach(([w, n], i) => { const gg = geo(i === 2), mm = make(); gg.setAttribute('seed', all); mm.uniforms = Object.assign({}, mm.uniforms, { uArea: { value: new THREE.Vector2(w, w) }, uShow: { value: 1 }, uIn: { value: i === 2 ? 2.6 : i ? 1.25 : 1 } }); const m = new THREE.Mesh(gg, mm); m.frustumCulled = false; m.receiveShadow = true; m.userData.n = n; m.userData.gs = i === 2 ? [gg, gg, gg] : [gg, i ? mid : gg, new THREE.InstancedBufferGeometry().copy(plain)]; group.add(m); L.grass3.push(m); });
-  /* in deep snow only the tallest four in ten can show at all: those same blades, by themselves, are all the card is given then */
-  const few = [], upTo = new Uint32Array(count + 1); for (let i = 0; i < count; i++) { if (s[i * 4 + 2] < .4) few.push(s[i * 4], s[i * 4 + 1], s[i * 4 + 2], s[i * 4 + 3]); upTo[i + 1] = few.length / 4; } const tall = new THREE.InstancedBufferAttribute(new Float32Array(few), 4); L.grassDeep = false;
-  L.grassSet = (k) => { for (const m of L.grass3) { const n = Math.min(count, Math.round(m.userData.n * k)); m.geometry = m.userData.gs[k < .5 ? 2 : k < .9 ? 1 : 0];   /* (Low, and from the second patch on Medium: every blade is one triangle; at its size on that picture the bend does not show) */ m.geometry.setAttribute('seed', L.grassDeep ? tall : all); m.geometry.instanceCount = L.grassDeep ? upTo[n] : n; } L.grassK = k; }; L.grassSet(GFX.now.grass);
+  const plain = geo(true), mid = geo(true, true); GRASS.forEach(([w, n], i) => { const gg = geo(i === 2), mm = make(); mm.uniforms = Object.assign({}, mm.uniforms, { tSeed: { value: null }, uPer: { value: 1 }, uArea: { value: new THREE.Vector2(w, w) }, uShow: { value: 1 }, uIn: { value: i === 2 ? 2.6 : i ? 1.25 : 1 } }); const m = new THREE.Mesh(gg, mm); m.frustumCulled = false; m.receiveShadow = true; m.userData.n = n; m.userData.at = i; m.userData.gs = i === 2 ? [gg, gg, gg] : [gg, i ? mid : gg, new THREE.InstancedBufferGeometry().copy(plain)]; group.add(m); L.grass3.push(m); });
+  L.grassDeep = false; L.sown = new Map();
+  L.grassSet = (k) => { for (const m of L.grass3) { const n = Math.min(count, Math.round(m.userData.n * k)); m.geometry = m.userData.gs[k < .5 ? 2 : k < .9 ? 1 : 0];   /* (Low, and from the second patch on Medium: every blade is one triangle; at its size on that picture the bend does not show) */ sow(m, s, n, L.grassDeep); } L.grassK = k; }; L.grassSet(GFX.now.grass);
 }
 
 /* the water itself: 10b-water.js */
@@ -393,16 +432,12 @@ function weather(dt) {
   ease(U.uRain, w === 'rain' ? 1 : 0, 3); ease(U.uPud, w === 'rain' ? 1 : 0, w === 'rain' ? 60 : 480); ease(U.uTrod, w === 'snow' ? .3 : 1, w === 'snow' ? 60 : 90);
 }
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4();
-/* In a paved town the card would work out forty thousand clumps of grass round your feet and draw none: each patch is asked first whether there is any open ground under it (a look every unit or two, when you have gone on a little). The widest patch is not asked: it always finds a bank somewhere. */
-const GR = { x: 1e9, z: 0, a: 0, on: [true, true] };
-function anyGreen(x, z, r, st) { const N = HN, k = N / LS, h = L.h0, w = L.water, hard = V.fields && V.fields.hard; if (!h || !hard) return true; for (let c = z - r; c <= z + r; c += st) { const j = Math.floor((c / ZS - L0) * k); if (j < 0 || j >= N) continue; for (let a = x - r; a <= x + r; a += st) { const i = Math.floor((a - L0) * k); if (i < 0 || i >= N) continue; const p = j * N + i; if (hard[p] >= 130 && h[p] >= w[p] - .1) return true; } } return false; }
-function greens(f) { const A = U.uAhead.value; if (Math.abs(f.x - GR.x) + Math.abs(f.z - GR.z) < 1 && Math.abs(A.x - GR.a) + Math.abs(A.y - GR.b) < .05) return; GR.x = f.x; GR.z = f.z; GR.a = A.x; GR.b = A.y; for (const i of [0, 1]) { const w = GRASS[i][0]; GR.on[i] = anyGreen(f.x + A.x * w, f.z + A.y * w, w * .5 + 1.5, i ? 1.5 : .5); } }
-V.parts.push({ name: 'land', frame(dt) { if (!L.pieces || !S.camera) return; if (L.full && V.playing) L.onCard(); weather(Math.min(.1, dt || .016)); iceFrame(); mereFrame(Math.min(.1, dt || .016)); const f = U.uFocus.value, d0 = S.cam.dist;
+V.parts.push({ name: 'land', frame(dt) { if (!L.pieces || !S.camera) return; if (L.full && V.playing) L.onCard(); weather(Math.min(.1, dt || .016)); iceFrame(); mereFrame(Math.min(.1, dt || .016)); const d0 = S.cam.dist;
   // from further off the blades are a little broader, so a meadow keeps its cover; the closest patch lies down when its blades are too small to see
-  { const deep = U.uSnow.value > .986; if (deep !== L.grassDeep) { L.grassDeep = deep; L.grassSet(L.grassK); } } L.grassWide.value = (1 + Math.max(0, d0 - 12) * .045) * lerp(1.35, 1, sstep(.35, .6, L.grassK)); L.grass3[0].material.uniforms.uShow.value = 1 - sstep(17, 24, d0); greens(f); L.grass3[0].visible = d0 < 24 && GR.on[0]; L.grass3[1].visible = GR.on[1]; } });
+  { const deep = U.uSnow.value > .986; if (deep !== L.grassDeep) { L.grassDeep = deep; L.grassSet(L.grassK); } } L.grassWide.value = (1 + Math.max(0, d0 - 12) * .045) * lerp(1.35, 1, sstep(.35, .6, L.grassK)); L.grass3[0].material.uniforms.uShow.value = 1 - sstep(17, 24, d0); L.grass3[0].visible = d0 < 24; } });
 /* which fields are in the picture, and on which sheet each lies */
 V.looks.push({ name: 'land', frame() { if (!L.pieces || !S.camera) return; _fr.setFromProjectionMatrix(_pm.multiplyMatrices(S.camera.projectionMatrix, S.camera.matrixWorldInverse)); const f = U.uFocus.value, ey = S.camera.position, end = S.scene.fog.far + 6, fine = clamp((S.h || 720) * Math.min(window.devicePixelRatio || 1, 2) * (GFX.own.res || GFX.mix([.7, .85, 1, 1.25], true)) / 950, .4, 1);   /* (a small picture gets the coarser sheets sooner: a triangle is never smaller than its dots) */
   const near = L.near || [GFX.mix([22, 62, 62, 62], true), GFX.mix([60, 120, 120, 120], true), GFX.mix([150, 230, 230, 230], true)]; U.uSheet.value.set(near[0] * fine, near[1] * fine, near[2] * fine); U.uLens.value.copy(ey);
-  for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); if (p.on !== on) { p.on = on; p.l = on ? p.l : 2; } if (on) { const e = Math.hypot(Math.max(0, Math.abs(p.x - ey.x) - 9), Math.max(0, Math.abs(p.z - ey.z) - 7), Math.max(0, ey.y - p.box.max.y)) / p.steep / fine; let l = 0; while (l < 3 && e >= near[l] * (p.l > l ? .9 : p.l <= l ? 1.08 : 1)) l++; p.l = l;   /* (a finer sheet is kept a little longer than it takes to get it: no patch goes to and fro) */ } } layFields(); } });
+  for (const p of L.pieces) { const d = Math.hypot(Math.max(0, Math.abs(p.x - f.x) - 9), Math.max(0, Math.abs(p.z - f.z) - 7)), on = d < end && _fr.intersectsBox(p.box); if (p.on !== on) { p.on = on; p.l = on ? p.l : 2; } if (on) { const e = Math.hypot(Math.max(0, Math.abs(p.x - ey.x) - 9), Math.max(0, Math.abs(p.z - ey.z) - 7), Math.max(0, ey.y - p.box.max.y)) / p.steep / fine; let l = 0; while (l < 3 && e >= near[l] * (p.l > l ? .9 : p.l <= l ? 1.08 : 1)) l++; p.l = l;   /* (a finer sheet is kept a little longer than it takes to get it: no patch goes to and fro) */ } } layFields(); if (L.grass3) reap(); } });
 /** The fields in view, by the sheet each lies on now; those that throw a shadow stand first in the row. */
 function layFields() { for (let l = 0; l < 4; l++) { const m = L.fields[l], q = m.userData.field; let sig = '', n = 0; for (let i = 0; i < L.pieces.length; i++) { const p = L.pieces[i]; if (p.on && p.l === l) { sig += String.fromCharCode(i + 40); n++; } } m.visible = n > 0; if (sig === q.sig) continue; q.sig = sig; q.n = n; q.hilly = 0; let k = 0; const A = m.instanceMatrix.array; for (const hill of [true, false]) { for (const p of L.pieces) if (p.on && p.l === l && p.hilly === hill) { A[k * 16 + 12] = p.x; A[k * 16 + 13] = p.steep; A[k * 16 + 14] = p.z; k++; } if (hill) q.hilly = k; } m.count = n; m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, n * 16); m.instanceMatrix.needsUpdate = true; } }

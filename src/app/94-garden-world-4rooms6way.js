@@ -5,6 +5,7 @@
      _grmFree(x, y)          is it floor as it is?
      _grmWayTo(M, x, y)      the corners of the way there from where M stands: [{x, y}...], the last as near to it as feet can get; at least one.
      gardenRoomWay(x0, y0, x1, y1)   the same for the folk who live there
+     _grmPlaces(sp)          the places of those who come in at sp, a step apart: the first at sp itself, the others round it, never in the door
      gardenRoomWayOn(M)      (each step) at a corner: on to the next one, and that is told, so a friend sees you go round it too
    What stands on the floor is _grmBlocksOf(): [x, y, rx, ry] an oval (a rock, a mound), or [x, y, rx, ry, 1] a box (furniture has corners).
    ============================================================ */
@@ -55,7 +56,8 @@ function _grmNavNear(N, x, y, p) { let best = null, bd = 1e9; for (let j = 0; j 
 const _grmClear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5); for (let i = 1; i < n; i++) if (!_grmFree(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; };
 function _grmWayTo(M, x, y) {
   const N = _grmNav(), h = _grmHold(x, y), from = _grmNavNear(N, M.x, M.y, 0); if (!from) return [h];
-  const own = _grmNavNear(N, h.x, h.y, from.p) || from, same = _grmNavNear(N, h.x, h.y, 0), end = same && same.p === from.p && Math.hypot(same.x - h.x, same.y - h.y) < 14 ? h : own; if (_grmClear(M, end)) return [end];
+  let own = _grmNavNear(N, x, y, from.p) || from; const same = _grmNavNear(N, h.x, h.y, 0), off = (q) => Math.hypot(q.x - x, (q.y - y) * 1.38), end = same && same.p === from.p && Math.hypot(same.x - h.x, same.y - h.y) < 14 && off(h) < off(own) + 14 ? h : own;   // (what is nearest may lie behind something: then the nearest you do get to)
+  if (end === h) own = same; if (_grmClear(M, end)) return [end];
   // the shortest way over the squares, straight or across a corner; then only its corners
   const { nx, ny, part } = N, L = part.length, far = new Float32Array(L).fill(1e9), back = new Int32Array(L).fill(-1), s = from.j * nx + from.i, t = own.j * nx + own.i, open = new Set([s]); far[s] = 0;
   while (open.size) { let k = -1, bd = 1e9; for (const q of open) { const i = q % nx, d = far[q] + Math.hypot((i - own.i) * GRM_NAV.dx, ((q - i) / nx - own.j) * GRM_NAV.dy * 1.38); if (d < bd) { bd = d; k = q; } } if (k === t) break; open.delete(k); const i = k % nx, j = (k - i) / nx;
@@ -69,3 +71,11 @@ function gardenRoomWayOn(M) {
 }
 /** The same way for somebody else in this room (its folk, 67b-city-4folk.js), from one place of its pixels to another. */
 function gardenRoomWay(x0, y0, x1, y1) { return _grm.on && _grm.R ? _grmWayTo({ x: x0, y: y0 }, x1, y1) : [{ x: x1, y: y1 }]; }
+const GRM_APART = 78;   // (elbow to elbow, with a hand's breadth between)
+function _grmPlaces(sp) {
+  const N = _grmNav(), h = _grmHold(sp.x, sp.y), at = _grmNavNear(N, h.x, h.y, 0), out = [{ x: h.x, y: h.y }]; if (!at) return out;
+  const far = (a, x, y) => Math.hypot(a.x - x, (a.y - y) * 1.38), door = _grmDoorBy(h.x, h.y), folk = ((_grm.S && _grm.S.folk) || []).filter(f => !/lie|sleep/.test(f.pose)), Q = [];
+  for (let j = 0; j < N.ny; j++) for (let i = 0; i < N.nx; i++) if (N.part[j * N.nx + i] === at.p) { const x = N.x0 + i * GRM_NAV.dx, y = N.y0 + j * GRM_NAV.dy, d = far(h, x, y); if (d < 420 && far(door, x, y) > 46 && folk.every(f => far(f, x, y) > 60)) Q.push({ x, y, d }); }
+  Q.sort((a, b) => a.d - b.d || a.x - b.x || a.y - b.y); for (const q of Q) { if (out.length >= 8) break; if (out.every(o => far(o, q.x, q.y) >= GRM_APART)) out.push({ x: q.x, y: q.y }); }
+  return out;
+}

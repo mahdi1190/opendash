@@ -3,6 +3,12 @@
   "repository": "mahdi1190/opendash",
   "allow": [
     {
+      "rule": "uk-postcode",
+      "path": "assets/garden/tread-v7.json",
+      "match": "^[A-Z0-9]{5,7}$",
+      "why": "packed numbers (deflate, base64) made by tools/make-tread-v7.mjs: some run of letters looks like one by chance; a postcode written with its space is still reported (reviewed 29 Dec 2026)"
+    },
+    {
       "rule": "user-path",
       "path": "vendor/stockfish/stockfish-19-lite-single.js",
       "match": "^/(home)/web_user",
