@@ -4,7 +4,7 @@
      The cairn: a stone is the react id `stone`. It stays. Saved: st.<message id> = {f, d} (a friend id and a day, never a name). A visitor sees how many from the snapshot's wd.st.
      A hidden parcel: the existing gift with x and y (a person with an older app gets an ordinary parcel). It can always be opened from the post box too, so nothing is lost by not finding it.
    ============================================================ */
-const _wdl = { lamps: new Map(), cairn: null, glint: null, parcel: null, hideOn: false, added: 0, scanT: 0, lampT: 0 };
+const _wdl = { lamps: new Map(), cairn: null, glint: null, parcel: null, hideOn: false, added: 0, scanT: 0, lampT: 0, lampKey: null, base: null };
 function _wdFriendRows() {
   const d = typeof gardenSocialView === 'function' ? gardenSocialView() : null; if (!d || !d.gardens || typeof _gscFriendList !== 'function') return [];
   try { return _gscFriendList().filter(f => d.gardens[f.id]).map(f => ({ id: f.id, name: _gscFirst(f.id), at: d.gardens[f.id].at || 0 })).sort((a, b) => String(a.id).localeCompare(String(b.id))).slice(0, 6); } catch (e) { return []; }
@@ -12,16 +12,17 @@ function _wdFriendRows() {
 /* ---------- far lights ---------- */
 function _wdLampSvg() { const A = GART; return A.P('#000000', A.ell(0, 1, 6, 1.6), 0.25) + A.S('#3a3024', 1.8, 'M0 0L0 -20') + A.P('#3a3024', A.rrect(-3.4, -28, 6.8, 8, 1)); }
 function _wdLampsSync(m) {
-  const on = m.tod === 'dusk' || m.tod === 'night', rows = on ? _wdFriendRows() : [], keep = new Set(rows.map(r => r.id));
-  for (const [id, L] of _wdl.lamps) if (!keep.has(id)) { L.S.remove(); wdGlowOff('lamp-' + id); _wdl.lamps.delete(id); }
-  const A = WD_AT.farShore, n = rows.length;
+  const on = m.tod === 'dusk' || m.tod === 'night', rows = on ? _wdFriendRows() : [], A = WD_AT.farShore, n = rows.length;
+  // (one more friend or one fewer: they stand in other places, so they are set out anew. They go by their number along the shore: a visitor sees them too, 94-garden-wonder-9stands.js, and who each is for is nobody's business but yours)
+  const key = rows.map(r => r.id).join(); if (_wdl.lampKey !== key) { _wdl.lampKey = key; for (const [id, L] of _wdl.lamps) { L.S.remove(); wdGlowOff('lamp-' + id); } _wdl.lamps.clear(); }
   rows.forEach((r, i) => {
     const lit = !!r.at && _gdDayOf(r.at) === m.today, x = A.x0 + (A.x1 - A.x0) * (n > 1 ? i / (n - 1) : 0.5), y = A.y + (gardenHash(r.id) % 5) * 0.28;
     let L = _wdl.lamps.get(r.id);
     if (!L) {
-      L = { S: wdSprite({ id: 'wd-lamp-' + r.id, x, y, z: y, still: true, hit: 0.7, hitUp: 22, label: r.name + '’s lamp', cursor: 'hand', svg: _wdLampSvg(), onAim: () => _wdLampTalk(r.id) }) };
+      L = { S: wdSprite({ id: 'wd-lamp-' + i, x, y, z: y, still: true, hit: 0.7, hitUp: 22, label: r.name + '’s lamp', cursor: 'hand', svg: _wdLampSvg(), onAim: () => _wdLampTalk(r.id) }) };
       _wdl.lamps.set(r.id, L);
     }
+    L.S.lit = lit;
     if (lit) wdGlow('lamp-' + r.id, '<circle class="wd-lamp-g" cy="-24" r="17" fill="#ffc768" opacity="0.2"/><circle cy="-24" r="6" fill="#ffd98a" opacity="0.5"/><circle cy="-24" r="2.6" fill="#fff6d0"/><path d="M-5 6h10M-3 12h6" stroke="#ffd98a" stroke-width="1.2" opacity="0.4"/>', x, y); else wdGlowOff('lamp-' + r.id);
   });
 }
@@ -44,23 +45,28 @@ function _wdCairnScan() {
   for (const a of d.inbox) if (a && a.t === 'react' && a.e === 'stone' && a.dir === 'in' && !W['st.' + a.id]) { W['st.' + a.id] = { f: a.f, d: a.d }; more = true; }
   if (more) { _wdSave(); _gdEmit('wonder', { what: 'stone' }); }
 }
+/** How many stones lie there: at home your own list, on a visit what the garden says now (else what it said when you came), and never fewer than with yours on it. */
+function _wdStoneN(m) {
+  if (!m.visit) return _wdStoneList().length; const r = coLinked() && _ow.ready ? coGet('ls.wd-cairn') : null, came = Number(_wdTheir(m).st) || 0; if (_wdl.base == null) _wdl.base = r ? r.n : came;
+  return Math.max(r ? r.n : came, _wdl.added ? _wdl.base + _wdl.added : 0);
+}
 function _wdCairnSync(m) {
-  const n = m.visit ? (Number(_wdTheir(m).st) || 0) + _wdl.added : _wdStoneList().length;
-  if (!n && !m.visit) { if (_wdl.cairn) { _wdl.cairn.remove(); _wdl.cairn = null; } return; }
+  const n = _wdStoneN(m);   // (the flat place with no stone yet is there for everybody)
   const svg = _wdCairnSvg(n);
   if (!_wdl.cairn) _wdl.cairn = wdSprite({ id: 'wd-cairn', x: WD_AT.cairn.x, y: WD_AT.cairn.y, still: true, hit: 0.6, hitUp: 8, label: m.visit ? 'A cairn' : 'Your cairn', cursor: 'hand', svg, onClick: () => _wdCairnTalk() });
   else wdArt(_wdl.cairn, svg);
+  _wdl.cairn.stones = n;
 }
 function _wdCairnTalk() {
   const m = gardenHere(), at = { x: WD_AT.cairn.x, y: WD_AT.cairn.y };
   if (m.visit) {
-    const fid = _wdFriendId(), W = _wdG(), done = W['sg.' + fid] === _wdToday(), n = (Number(_wdTheir(m).st) || 0) + _wdl.added;
+    const fid = _wdFriendId(), W = _wdG(), done = W['sg.' + fid] === _wdToday(), n = _wdStoneN(m);
     const who = fid && typeof _gscFirst === 'function' ? _gscFirst(fid) : 'your friend';
     wdTalk({ own: 1, at, lines: [n ? `${_wdPlural(n, 'stone')} left here by people passing through. It only ever gets taller.` : 'A flat place, where a cairn could start.'], actions: done ? [] : [{ label: `Add a stone for ${who}`, primary: true, run: async (T) => {
       if (!fid || typeof gardenSocialAct !== 'function') return;
       const r = await gardenSocialAct(fid, 'react', { e: 'stone' }, { quiet: true });
       if (!r) { T.say('It would not stay. They may not be taking visits just now. Try again later.', []); return; }
-      W['sg.' + fid] = _wdToday(); _wdl.added++; _wdSave(); _wdCairnSync(gardenHere());
+      W['sg.' + fid] = _wdToday(); if (!_wdl.added) _wdl.base = _wdStoneN(gardenHere()); _wdl.added++; _wdSave(); _wdCairnSync(gardenHere());
       wdSound([[300, 0.14, 'triangle', 0.05], [220, 0.12, 'triangle', 0.05, 0.08]]);
       T.say('You put it on the top. It stays there. They will see it when they next come by.', []);
     } }], bye: done ? 'Leave it' : 'Not today' });
@@ -69,7 +75,7 @@ function _wdCairnTalk() {
   const list = _wdStoneList(), by = new Map();
   for (const s of list) by.set(s.f, (by.get(s.f) || 0) + 1);
   const names = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([f, c]) => `${typeof _gscFirst === 'function' ? _gscFirst(f) : 'A friend'} (${c})`);
-  wdTalk({ own: 1, at, lines: [`${_wdPlural(list.length, 'stone')}, left by ${names.join(', ')}. You didn’t build this. People just stopped here.`], bye: 'Leave it' });
+  wdTalk({ own: 1, at, lines: [!list.length ? 'A flat place, where a cairn could start. It is for the people who pass through.' : `${_wdPlural(list.length, 'stone')}, left by ${names.join(', ')}. You didn’t build this. People just stopped here.`], bye: 'Leave it' });
 }
 /* ---------- a parcel, hidden ---------- */
 /** The tick box in the gift menu, on a visit only. */
@@ -102,13 +108,13 @@ function _wdParcelTick() {
 wdMod({
   id: 'friends', visit: true,
   begin(m) {
-    _wdl.lamps = new Map(); _wdl.cairn = null; _wdl.glint = null; _wdl.parcel = null; _wdl.added = 0; _wdl.scanT = 3; _wdl.lampT = 2;
+    _wdl.lamps = new Map(); _wdl.cairn = null; _wdl.glint = null; _wdl.parcel = null; _wdl.added = 0; _wdl.base = null; _wdl.lampKey = null; _wdl.scanT = 3; _wdl.lampT = 2;
     if (typeof gardenSocialLoad === 'function') gardenSocialLoad(false).catch(() => {});
     _wdCairnSync(m);
   },
   tick(m) {
     if (!m.visit) {
-      if ((_wdl.scanT -= 1) <= 0) { _wdl.scanT = 60; _wdCairnScan(); _wdCairnSync(m); }
+      if ((_wdl.scanT -= 1) <= 0) { _wdl.scanT = coLinked() ? 5 : 60; _wdCairnScan(); _wdCairnSync(m); }
       if ((_wdl.lampT -= 1) <= 0) { _wdl.lampT = 20; _wdLampsSync(m); }
       else for (const [id, L] of _wdl.lamps) { const g = _wd.glows.get('lamp-' + id); if (g && !g.isConnected) { _wdl.lampT = 0; void L; } }
       _wdParcelTick();
