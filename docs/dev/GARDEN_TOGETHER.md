@@ -1023,3 +1023,5 @@ A message can be lost. So whatever lasts longer than a moment is said again whil
 | Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
 
 A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
+
+The pieces of a room are kept in one order on every screen (by their id), so whoever looks for "the first seat" or "the first thing they like" finds the same one on both. Callers (tea, a housewarming) walk by the rules in room pixels; `callers()` in 94-garden-vale3d.js hands them to the 3D room, which gives them their body (`V.folkNew`).
