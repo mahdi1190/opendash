@@ -517,8 +517,8 @@ class Forest {
     for (const b of B) for (const m of [b.leaf, b.thick, b.thin, b.stem]) if (m) m.visible = m.userData.go && !V.underground; for (const m of [...this.runs.map(r => r.m), this.small.leaf]) m.visible = !!m.userData.go && !V.underground; this.seen = near.length; for (const i of FAR_B) this.seen += B[i].n;
   }
 }
-/* how far off a low plant still stands: until the haze has it (90-stage.js: it ends 95 behind you), so no hedge is ever missing from its garden */
-const lowReach = (o) => Math.max(118, o.reach || 0);
+/* how far off a low plant still stands, with the lens at 32 degrees: until it is some nine dots high, whatever kind it is (no hedge is ever missing from its garden) */
+const lowReach = (o) => Math.max(o.reach || 74, 200 * (o.H || 0));
 const NEAR_B = [0, 1, 2, 5, 6, 7, 8], FAR_B = [3, 12, 4, 9, 10, 11];
 const _ffr = new THREE.Frustum(), _ffm = new THREE.Matrix4();
 
