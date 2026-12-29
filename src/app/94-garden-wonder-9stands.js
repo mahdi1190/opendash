@@ -11,6 +11,8 @@ const _GLS = [
   [/^wg-([a-z0-9-]+)$/, (m) => { const f = GARDEN_GATE_FINDS.find(r => r.id === m[1]); if (!f) return null; const who = f.who && _wgtWho(f.who), it = GARDEN_GATE_ITEMS[f.gives]; return { svg: _wgtArt(f), label: who ? who.name : 'Something glinting', _wgName: it ? it.name : '', hitUp: who ? 14 : 8 }; }],
   [/^sc-([a-z0-9-]+)$/, (m, r) => { const s = GARDEN_ORCHARD_SHORTCUTS.find(q => q.id === m[1]); return s ? { svg: _gscArt(s.id, r.n === 2), label: s.name } : null; }, (S) => [S._open ? 2 : 1]],
   [/^gld-(dig|cart|f\d+(winter|spring|summer|autumn))$/, (m) => m[1] === 'dig' ? { svg: _gldDigArt(), label: 'Something is buried here' } : m[1] === 'cart' ? { svg: _gldCartArt(), label: 'The weekend cart', hitUp: 18 } : { svg: _gldForageArt(m[2]), label: 'Something to pick' }],
+  [/^wd-lamp-[0-5]$/, (m, r) => ({ svg: _wdLampSvg(), label: 'A lamp across the water', hit: .7, hitUp: 22, says: r.n === 2 ? 'A small lamp for a friend. It is lit: they have been about today.' : 'A small lamp for a friend. It is out for now.' }), (S) => [S.lit ? 2 : 1]],
+  [/^wd-cairn$/, () => null, (S) => [S.stones || 0]],   // (a friend's page has its own, that a stone can be put on: 94-garden-wonder-7friends.js. Here only how many)
   [/^wd-flag$/, () => ({ svg: '<path d="M0.6 0h10l-2.4 3.2l2.4 3.2h-10z" fill="#d8402f"/>', label: 'Post' })],
   [/^wd-pot$/, () => ({ svg: GART.P('#2a2a30', 'M-8 -10C-10 -3 -6 0 0 0C6 0 10 -3 8 -10z'), label: 'Where the rainbow ends' })],
   [/^wd-tuft\d$/, () => ({ svg: GART.S('#6e9a48', 1.6, 'M-7 0Q-9 -9 -6 -16M-3 0Q-3 -10 0 -18M3 0Q5 -9 7 -15'), label: '' })],
@@ -40,7 +42,7 @@ function _glsMake() {
     if (S && (S.lookOf !== look || !_wd.sprites.has(S))) { S.remove(); S = null; }
     if (S) { S.tx = at[0]; S.ty = at[1]; continue; }
     let f = null; try { f = q[0][1](q[1], r); } catch (e) { f = null; } if (!f) { _gls9.S.delete(id); continue; }
-    const folk = f.folk, mine = Object.assign({ hit: .8, hitUp: 8 }, f, { id, x: at[0], y: at[1], tx: at[0], ty: at[1], lookOf: look, cursor: 'hand', update: _glsStep, onClick: () => wdWhisper(folk ? 'They have come to see ' + _gdvFirst() + '.' : 'That one is for ' + _gdvFirst() + '.', 3000) });
+    const folk = f.folk, mine = Object.assign({ hit: .8, hitUp: 8 }, f, { id, x: at[0], y: at[1], tx: at[0], ty: at[1], lookOf: look, cursor: 'hand', update: _glsStep, onClick: () => wdWhisper(f.says ? f.says : folk ? 'They have come to see ' + _gdvFirst() + '.' : 'That one is for ' + _gdvFirst() + '.', 3000) });
     if (!folk) mine.still = true; if (!mine.label) mine.hit = 0; _gls9.S.set(id, wdSprite(mine));
   }
   for (const [id, S] of _gls9.S) if (!want.has(id)) { S.remove(); _gls9.S.delete(id); }
