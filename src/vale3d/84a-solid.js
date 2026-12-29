@@ -36,6 +36,7 @@ function ofNode(it, node, parts, out) {
   node.updateWorldMatrix(true, true); walk(node); return out;
 }
 const solidRow = (it) => it.node && it.box && !it.flat && !/^(sea|plant)$/.test(it.kind) && !it.key.startsWith('cross:') && it.box.max.y - it.box.min.y >= .28 && !V.soft(it) && it.sig !== 'far';
+SOL.row = solidRow; SOL.ofNode = ofNode;   /* (tools/world-stand.mjs asks them too) */
 /** The things that may be looked at again and again are taken apart once in a while: lids open, big ones grow after they are placed. */
 const partsOf9 = (it) => { const S9 = it.sol9; if (S9 && S9.node === it.node && V.t - S9.t < 1.5) return S9.L; return (it.sol9 = { node: it.node, t: V.t, L: ofNode(it, it.node, it.parts, []) }).L; };
 /** The trunk and the boughs of a grown tree that bear a hand: the same tubes the wood is drawn as (woodGeo, 30-nature.js), with fewer sides. */
