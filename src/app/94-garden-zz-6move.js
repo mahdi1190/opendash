@@ -70,7 +70,7 @@ function gartMoveSteer(ux, uy, dt) {
   // (round 3) a reversal (or near one) is a pivot, as in Animal Crossing or Stardew: the feet go back the way you came at once, from a
   // planted step (the speed drops, then builds again), and only the drawing turns through the in-between ways. An arc there walked you
   // three quarters of a cell off the line, off a plank or a bridge's edge
-  if (Math.abs(d) > 2.1) { _gmv.steer = want; _gmv.keyH = _gmvKeyHeading(ux, uy); if (typeof _gw !== 'undefined') _gw.spd = Math.min(_gw.spd || 0, 40); return [ux, uy]; }
+  if (Math.abs(d) > 2.1) { _gmv.steer = want; _gmv.keyH = _gmvKeyHeading(ux, uy); if (typeof _gw !== 'undefined') { if (_gw.spd > 215) _gw.skidT = .1; _gw.spd = Math.min(_gw.spd || 0, 40); } return [ux, uy]; }   // (skidT: turned round at a run, the feet skid before they bite: 94-garden-game-1world.js)
   const step = 13 * dt;   // radians a second: a quarter turn in about 0.12 s, a reversal in 0.24 s
   _gmv.steer += Math.abs(d) <= step ? d : Math.sign(d) * step;
   _gmv.keyH = _gmvKeyHeading(Math.cos(_gmv.steer), Math.sin(_gmv.steer));
