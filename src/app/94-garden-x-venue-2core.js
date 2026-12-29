@@ -12,7 +12,7 @@
      A round R: { i, g, u, ph 'open'|'play'|'end', r, q, s (whose turn), t0, seats: [{ w (friend's slot, 0 the host, -1 a villager), f, rdy, sc, x }], st, fx }
    Friends: gl:vn (see the rules file). State goes out on every change and every 4 s; a guest who hears nothing for 18 s puts the round away.
    ============================================================ */
-const _vn = { on: new Map(), impl: {}, tm: 0, wired: false, role: '', out: 0, talk: [], hear: new Set() };
+const _vn = { on: new Map(), impl: {}, tm: 0, wired: false, role: '', out: 0, talk: [], hear: new Set(), asks: new Map() };
 const vnAdd = (g, impl) => { _vn.impl[g] = impl; };
 const _vnNow = () => performance.now();
 const vnRole = () => (typeof _gll !== 'undefined' && _gll.role === 'visit' && _glvLive() ? 'visit' : 'host');
@@ -28,7 +28,15 @@ const vnFolkId = (R, s) => { const q = R.seats[s]; return q && q.w < 0 ? VALE_FO
 
 /* ---------- the wire ---------- */
 function _vnTell(v, fid) { if (vnRole() !== 'host' || typeof _gll === 'undefined' || _gll.role !== 'host' || !_glhAnyone()) return; try { _glhSend(fid || 'all', 'vn', { v }); } catch (e) { /* the line is down: the next state says it again */ } }
-function _vnAsk(v) { try { return _glvSend('vn', { v }); } catch (e) { return null; } }
+function _vnAsk(v) { if (v.e === 'open' || v.e === 'join' || v.e === 'ready' || v.e === 'leave') _vn.asks.set(v.i, { v, t: _vnNow(), n: 0 }); try { return _glvSend('vn', { v }); } catch (e) { return null; } }
+/* A place taken, ready, a place left: asked again until the host's state shows it (one word in ten can be lost). Each of them may arrive twice and it is the same. A throw or a card is not said again: it might be a second one. */
+function _vnAskSeen(v) {
+  const A = _vn.asks.get(v.i); if (!A) return; const l = v.l && v.l.find(q => q[0] === vnSlot()), e = A.v.e;
+  if (e === 'leave' ? !l : e === 'ready' ? !l || v.ph === 'play' || (v.ph === 'open' && l[2] === A.v.n) : l || v.e === 'stop') _vn.asks.delete(v.i);
+}
+function _vnAskAgain(now) {
+  for (const [i, A] of _vn.asks) { if (now - A.t < 1600) continue; if (A.n >= 4 || vnRole() !== 'visit') { _vn.asks.delete(i); continue; } A.n++; A.t = now; try { _glvSend('vn', { v: A.v }); } catch (e) { /* the line is down */ } }
+}
 function _vnState(R) { const I = _vn.impl[R.g]; return { e: 'state', i: R.i, g: R.g, u: R.u, r: R.r, ph: R.ph, q: R.q, s: R.s, t: Math.min(3600000, Math.round(vnAge(R))), l: R.seats.map(s => [s.w, s.f, s.rdy, Math.round(s.sc), Math.round(s.x)]), b: R.ph === 'open' ? [] : I.state(R).map(n => Math.round(n) || 0) }; }
 function vnDirty(R) { R.dirty = 1; }
 function _vnWire() {
@@ -44,8 +52,9 @@ function _vnHostHear(w, fid, v) {
   if (v.e === 'join') _vnSeat(R, w); else if (s < 0) return; else if (v.e === 'ready') _vnReady(R, s, v.n); else if (v.e === 'leave') _vnOut(R, s); else if (v.e === 'act' && v.r === R.r) _vnHostAct(R, s, v.k, v.a);
 }
 function _vnGuestHear(v) {
-  let R = _vn.on.get(v.i); const now = _vnNow(); if (v.e === 'stop') { if (R) _vnDrop(R); return; }
+  let R = _vn.on.get(v.i); const now = _vnNow(); if (v.e === 'stop' || v.e === 'state') _vnAskSeen(v); if (v.e === 'stop') { if (R) _vnDrop(R); return; }
   if (v.e === 'state') {
+    if (_vn.asks.has(v.i) && _vn.asks.get(v.i).v.e === 'leave') return;   // (I have got up: not back into my chair because the word is still on its way)
     if (!R || R.r !== v.r || R.g !== v.g) { if (R) _vnDrop(R, 1); R = { i: v.i, g: v.g, u: v.u || 0, r: v.r, seats: [], ph: 'open', q: 0, s: -1, t0: now, st: null, fx: null, guest: 1, born: now }; _vn.on.set(v.i, R); _vnLoop(); }
     R.heard = now; if (R.busy > now + 60 && v.q === R.q && v.ph !== 'open') { if (!R.pend) R.pendAt = now; R.pend = v; return; } _vnTake(R, v); return;
   }
@@ -102,7 +111,8 @@ function vnEnd(R) { if (R.ph !== 'play') return; R.then = null; /* (a move still
 function vnNext(R, s) { R.s = s; R.idleAt = _vnNow(); R.thinkAt = 0; vnDirty(R); vnSay(R, 'turn'); }
 function _vnTick() {
   const now = _vnNow(), dt = Math.min(.25, (now - (_vn.last || now)) / 1000); _vn.last = now; const role = vnRole(); if (_vn.role !== role) { if (_vn.role) for (const R of [..._vn.on.values()]) _vnDrop(R); _vn.role = role; }
-  if (!_vn.on.size) { clearInterval(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
+  if (_vn.asks.size) _vnAskAgain(now);
+  if (!_vn.on.size && !_vn.asks.size) { clearInterval(_vn.tm); _vn.tm = 0; _vn.last = 0; vnHud(); return; }
   for (const R of [..._vn.on.values()]) {
     const I = _vn.impl[R.g], G = VENUE_GAMES[R.g];
     if (R.guest) { if (R.fx && I.run) I.run(R); if (R.pend && (now >= R.busy || R.fx && R.fx.wait && R.fx.t * 1000 >= R.fx.wait || now - R.pendAt > 2500)) { const p = R.pend; R.pend = null; _vnTake(R, p); } if (now - R.heard > VN.gone) _vnDrop(R); continue; }
