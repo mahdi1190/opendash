@@ -36,6 +36,7 @@ export const MEANT = [
   ['feet/you walk through', /^ld-sunk$/, 'a pool let into the ground: one steps over its low rim and the ferns at its ends'],
   ['feet/it stops you', /^body sea-yard$/, 'the sailmaker\'s bench: the harbour draws it itself while you play, so it is not in this picture'],
   ['true/stands askew', /^bollard-chain$/, 'a chain hangs from post to post, and the posts stand up a slope'],
+  ['true/stands askew', /^quay-bollard$/, 'the rope wound round it lies slanting, the post itself is cast upright'],
   ['through', /^mk2boards in |^house in mk2boards$/, 'boards run on under what stands on them'],
   ['through', /^(mark-wall-stairs|mark-gate-\S+|mark-water-gate) in mark-wall-tower$/, 'one work with the town wall'],
   ['through', /^trapdoor in mark-theatre$/, 'let into the boards of the stage'],

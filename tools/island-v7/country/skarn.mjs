@@ -86,7 +86,7 @@ export const THINGS = [
   // 4. the traverse: one bench where the short cut comes up
   ['long-bench', 165.6, 71.9, 0], ['cairn-small', 172.6, 71.7, 0], ['cairn-small', 159.6, 75.3, 0], ...strung('bollard-chain', 2.45, [[145.4, 74.2], [140.6, 73.75], [135.6, 72.75], [131, 71.5], [126.3, 70.1]]),
   // 5. the second hut
-  ['tavern-table', 121.8, 69.2, 0], ['tavern-table', 125, 68.9, 0], ['log-pile', 121, 63.1, 0], ['long-bench', 127.2, 63.6, 335], ['finger-post', 125, 65.8, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
+  ['tavern-table', 121.8, 69.2, 0], ['tavern-table', 123.4, 67.1, 0], ['log-pile', 121, 63.1, 0], ['long-bench', 127.2, 63.6, 335], ['finger-post', 125, 65.8, 0, 'skarn-post-3', 'The Top, Apparently@60|Down@120|The Goat’s Opinion@340'],
   // 6. the long white bit: poles on the drop side, nothing else at all
   ...all('snow-pole', 0, [[130.1, 62.8], [134.7, 61.8], [139.5, 61.5], [144.3, 61.3], [149.1, 60.9], [156.3, 60.1], [161, 57.7], [166, 57], [171, 56]]),
   // 7. the shoulder: coffee, sledges and people telling each other how it went
