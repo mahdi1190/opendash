@@ -4,7 +4,7 @@
    ============================================================ */
 for (const id of ['cushat', 'morwenna', 'marigold']) { const F = V.FOLK[id], steps = F && F.steps; if (!steps) continue;
   F.steps = function* (a, K) {
-    const J = a.J, NM = ['hip', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'], Q = NM.map(() => new THREE.Euler()), P = new THREE.Vector3(), f = a.frame;
-    a.frame = function (dt, t) { f.call(this, dt, t); if (this._still) return; P.copy(J.hip.position); for (let i = 0; i < NM.length; i++) Q[i].copy(J[NM[i]].rotation); };
-    yield* steps(a, K); V.carve.alive(a, (q) => { const G = q._g; if (!G || !G.on || !(G.w > .02)) return; J.hip.position.copy(P); for (let i = 0; i < NM.length; i++) J[NM[i]].rotation.copy(Q[i]); });
+    const J = a.J, NM = ['hip', 'legL', 'legR', 'shinL', 'shinR', 'footL', 'footR'], Q = NM.map(() => new THREE.Quaternion()), P = new THREE.Vector3(), f = a.frame;
+    a.frame = function (dt, t) { f.call(this, dt, t); if (this._still) return; P.copy(J.hip.position); for (let i = 0; i < NM.length; i++) Q[i].copy(J[NM[i]].quaternion); };
+    yield* steps(a, K); V.carve.alive(a, (q) => { const G = q._g; if (!G || !G.on || !(G.w > .02)) return; J.hip.position.copy(P); for (let i = 0; i < NM.length; i++) V.setQ(J[NM[i]].quaternion, Q[i]); });
   }; }

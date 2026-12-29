@@ -70,10 +70,12 @@ P._stride = function (A, f, v, went, M) {
   A.lLx = F[0].h * kl; A.sL = F[0].s * kl; A.kL = F[0].k * kl; A.lRx = F[1].h * kl; A.sR = F[1].s * kl; A.kR = F[1].k * kl; A.bob = clamp(clear, -.3, .4) * kl;
 };
 /** The sole of a foot that is placed lies on the ground as the foot points, however the hips tip and the leg slants over it. */
-const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion(), eA = new THREE.Euler();
+const qA = new THREE.Quaternion(), qB = new THREE.Quaternion();
+/* (straight into the four numbers: three.js would work out the three angles again, and nobody asks a foot for those) */
+const setQ = V.setQ = (q, a) => { q._x = a._x; q._y = a._y; q._z = a._z; q._w = a._w; };
 P._sole = function (n, f, lean, k) {
-  const J = this.J, F = J['foot' + n]; qA.copy(J.hip.quaternion).multiply(J['leg' + n].quaternion).multiply(J['shin' + n].quaternion).invert(); qB.setFromEuler(eA.set(0, 0, -lean)); qC.setFromEuler(eA.set(f.w - f.tl, f.ly, 0, 'YXZ')); eA.order = 'XYZ';
-  qA.multiply(qB).multiply(qC); if (k > .99) F.quaternion.copy(qA); else F.quaternion.slerp(qA, k);
+  const J = this.J, F = J['foot' + n].quaternion, x = (f.w - f.tl) / 2, y = f.ly / 2, sx = Math.sin(x), cx = Math.cos(x), sy = Math.sin(y), cy = Math.cos(y); qA.copy(J.hip.quaternion).multiply(J['leg' + n].quaternion).multiply(J['shin' + n].quaternion).conjugate();
+  if (Math.abs(lean) > .001) qA.multiply(qB.set(0, 0, -Math.sin(lean / 2), Math.cos(lean / 2))); qA.multiply(qB.set(sx * cy, cx * sy, -sx * sy, cx * cy)); setQ(F, k > .99 ? qA : qB.copy(F).slerp(qA, k));
 };
 
 /* ---------- weight ---------- */
@@ -133,14 +135,15 @@ P._late = function (dt, t, C, sp, mv) {
 /** Once in a good while somebody who has stood for some time yawns, behind a hand; and the eyes go first to where the head will be. */
 const idle0 = P._idle; P._idle = function (A, T, k) {
   idle0.call(this, A, T, k); if (this.o.still || this.stood < 9 || !this.face || this.gs) { this.yw = -1; return; } const n = Math.floor(T / 47 + this.seed), u = (T / 47 + this.seed - n) * 47, r = hash2(n, Math.floor(this.seed * 911)); if (r > .45 || u > 3.4) { this.yw = -1; return; }
-  const e = sstep(0, .9, u) * sstep(3.4, 2.6, u) * k; if (this.yw !== n) { this.yw = n; V.express(this, 'yawn', 2.7); } A.hx -= .24 * e; A.tx -= .1 * e; A.aLz += .1 * e; A.hz += .05 * e; if (!this.held.R) mixIn(A, this, e, { R: [-.035, (this.o.headY || .42) + .035, .17], eR: -.55 });
+  const e = sstep(0, .9, u) * sstep(3.4, 2.6, u) * k; if (this.yw !== n) { this.yw = n; V.express(this, 'yawn', 2.7); } A.hx -= .24 * e; A.hy *= 1 - .85 * e; A.tx -= .1 * e; A.aLz += .1 * e; A.hz += .05 * e; if (!this.held.R) mixIn(A, this, e, { R: [-.035, (this.o.headY || .42) + .035, .17], eR: -.55 });
 };
-const face0 = P._face; P._face = function (dt, T, Q, C) { const g = this.gz, A = this.A; if (g && C && A) { const d = A.hy - C.hy; if (Math.abs(d) > .05) { g.tx = clamp(d * 3.2, -1, 1); this.led = 1; } else if (this.led) { this.led = 0; g.tx = 0; } } face0.call(this, dt, T, Q, C); };
+const face0 = P._face; P._face = function (dt, T, Q, C) { const g = this.gz; if (g && C && dt > 0) { const w = (C.hy - (this.hy9 == null ? C.hy : this.hy9)) / dt; this.hy9 = C.hy; if (Math.abs(w) > .22) { g.tx = clamp(w * 1.5, -1, 1); this.led = .35; } else if (this.led > 0 && (this.led -= dt) <= 0) g.tx = clamp(C.hy * .6, -.6, .6); } face0.call(this, dt, T, Q, C); };
 
 /* ---------- far off: every other picture will do ---------- */
 const frame0 = P.frame;
 P.frame = function (dt, t) {
-  const s = this.s; if (this.far && this.cur && !this._drive && !this.rdM && this.pose === (POSES[s.pose] || POSES.idle) && V.rest !== false && (this.skip = !this.skip)) { this.owe = Math.min(.1, (this.owe || 0) + dt); this._still = true; this.root.position.x = s.x; this.root.position.z = s.y * ZS; return; }
+  const s = this.s, c = S.camera && S.camera.position; if (c && (this.near9 = (this.near9 || 0) + 1) % 6 === 1) { const x = c.x - s.x, y = c.y - this.root.position.y, z = c.z - s.y * ZS, d = x * x + y * y + z * z; this.half = d > (this.half ? 360 : 400); if (!this.face) { this.far = d > (this.far ? 480 : 560); this.off = d > 70; } }   /* (animals have no face to ask: far, off as 40-people.js has them for people) */
+  if (this.half && this.cur && !this._drive && !this.rdM && this.pose === (POSES[s.pose] || POSES.idle) && V.rest !== false && (this.skip = !this.skip)) { this.owe = Math.min(.1, (this.owe || 0) + dt); this._still = true; this.root.position.x = s.x; this.root.position.z = s.y * ZS; return; }
   if (this.owe) { dt = Math.min(.1, dt + this.owe); this.owe = 0; } frame0.call(this, dt, t);
 };
 }
