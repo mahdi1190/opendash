@@ -16,10 +16,23 @@ function _gpxMine() { return typeof _glHandsMe === 'function' && _glHandsMe() ||
 /* ---------- the ground: read once into small squares of an eighth of a unit ---------- */
 const GPX_C = 4, GPX_N = 33, _gpxG = new Map(); let _gpxGt = 0;
 function _gpxSquare(i, j, s) {
-  const k = (s * 512 + j) * 512 + i; let q = _gpxG.get(k); if (q) return q; if (_gpxG.size > 160) _gpxG.clear();
-  const V = _gpxV(), H = new Float32Array(GPX_N * GPX_N), L = new Float32Array(GPX_N * GPX_N), wet = new Uint8Array(GPX_N * GPX_N); let any = 0;
-  for (let b = 0; b < GPX_N; b++) for (let a = 0; a < GPX_N; a++) { const x = i * GPX_C + a / 8, y = (j * GPX_C + b / 8) / .8, n = b * GPX_N + a; let h = 0, l = 0; try { l = V.height(x, y); h = V.stand(x, y, s); if (!s && _ghtWet(x, y)) { wet[n] = 1; any = 1; } } catch (e) { h = l; } H[n] = h; L[n] = l; }
-  q = { H, L, wet, any }; _gpxG.set(k, q); return q;
+  const k = (s * 512 + j) * 512 + i; let q = _gpxG.get(k); if (q) return q; const w = _gpxBegun.get(k); if (w) _gpxBegun.delete(k); return _gpxSquareOn(w || _gpxSquareNew(i, j, s, k), 1e9);
+}
+/* One square is a thousand looks at the ground: those you are about to come to are begun before you are there, some rows a picture. */
+const _gpxBegun = new Map();
+function _gpxSquareNew(i, j, s, k) { const n = GPX_N * GPX_N; return { i, j, s, k, b: 0, any: 0, H: new Float32Array(n), L: new Float32Array(n), wet: new Uint8Array(n) }; }
+function _gpxAhead(px, pz, s, vx, vz) {
+  const V = _gpxV(); if (!V || !V.mayTake || V.covered || !V.playing) return; const seen = new Set();
+  for (const [x, z] of [[px + vx, pz + vz], [px + vx * 2, pz + vz * 2], [px + 1.6, pz], [px - 1.6, pz], [px, pz + 1.6], [px, pz - 1.6]]) {
+    const i = Math.floor(x / GPX_C), j = Math.floor(z / GPX_C), k = (s * 512 + j) * 512 + i; if (i < 0 || j < 0 || i > 511 || j > 511 || seen.has(k) || _gpxG.has(k)) continue; seen.add(k);
+    const ms = V.mayTake('floor ahead', 1, 12); if (!ms) return; const t0 = performance.now(); let w = _gpxBegun.get(k); if (!w) { if (_gpxBegun.size > 12) _gpxBegun.delete(_gpxBegun.keys().next().value); _gpxBegun.set(k, w = _gpxSquareNew(i, j, s, k)); } if (_gpxSquareOn(w, t0 + ms)) _gpxBegun.delete(k); V.took(t0); return;
+  }
+}
+function _gpxSquareOn(w, until) {
+  if (_gpxG.size > 160) { let n = 40; for (const k of _gpxG.keys()) { if (!n--) break; _gpxG.delete(k); } }   // (the oldest go, never all of them at once)
+  const V = _gpxV(), { i, j, s, k, H, L, wet } = w; let any = w.any;
+  for (let b = w.b; b < GPX_N; b++) { if (b > w.b && performance.now() > until) { w.b = b; w.any = any; return null; } for (let a = 0; a < GPX_N; a++) { const x = i * GPX_C + a / 8, y = (j * GPX_C + b / 8) / .8, n = b * GPX_N + a; let h = 0, l = 0; try { l = V.height(x, y); h = V.stand(x, y, s); if (!s && _ghtWet(x, y)) { wet[n] = 1; any = 1; } } catch (e) { h = l; } H[n] = h; L[n] = l; } }
+  const q = { H, L, wet, any }; _gpxG.set(k, q); return q;
 }
 /** The floor at (x, z) for something whose middle is at h: the deck when it is on it, the ground under it when it is below. */
 function _gpxFloor(x, z, h, s) {
@@ -106,6 +119,7 @@ function gardenPhysFrame(dt) {
   for (const o of _gpx.near) { const b = o.b; if (!b) continue; if (!b.rest && !b.held) _gpxLook(o, dt); _gpxShown(o, dt); }
   if (_gpx.hold) _gpxCarry(_gpx.hold, dt); if (typeof gardenRestFriends === 'function') gardenRestFriends(dt);
   if (typeof gardenPhysLive === 'function') gardenPhysLive(dt); for (const h of _gpx.hits.splice(0)) _gpxFeel(h);
+  if (dt > 0) { const k = 1 / Math.max(dt, .008), cut = (v) => Math.max(-6, Math.min(6, v * k)); if (_gpx.wx != null) _gpxAhead(px, pz, gardenLayer(), cut(px - _gpx.wx), cut(pz - _gpx.wz)); _gpx.wx = px; _gpx.wz = pz; }
   const ms = performance.now() - t0; _gpx.cost += (ms - _gpx.cost) * .05; if (ms > (_gpx.worst || 0)) _gpx.worst = ms;
 }
 function _gpxSort(px, pz) {

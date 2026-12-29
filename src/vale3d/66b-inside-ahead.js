@@ -15,7 +15,8 @@ const lampsTo = (v) => (on) => { for (const l of IN.lamps || []) { if (on) { l.u
 /** The scene it will stand in. (Inside, the garden and the room stage have changed places, and the room you are leaving still hangs in it: its lamps are not counted.) */
 const sceneFor = () => { if (!IN.on) return IN.set.scene; const sc = S.scene, old = IN.sp && IN.sp.room || IN.room; return Object.create(sc, { traverseVisible: { value: f => { for (const c of sc.children) if (c !== old) c.traverseVisible(f); } } }); };
 function* make(J) {
-  IN.stage(); yield; const mine = J.w.house, sp = J.sp = mine ? IN.houseSp : J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
+  IN.stage(); yield; if (J.soft || /^(home|stair|shop)-/.test(String(J.id))) { if (typeof cityEachSoon === 'function') yield* cityEachSoon(); if (!J.w.spec && !J.w.house && V.rooms3 && typeof cityRoomPlan === 'function') yield* V.rooms3.planAhead(() => cityRoomPlan(J.id)); }   /* (its plan too, a little at a time) */
+  const mine = J.w.house, sp = J.sp = mine ? IN.houseSp : J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
   if (mine) yield* IN.houseMake(mine, J); else J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
   if (sp.own && C && C.envSoon) yield* C.envSoon(); const me = V.live && V.live.me; if (!J.soft && !IN.on && 'av' in J.w) { yield* IN.bodyOf('me', J.w.av); yield; }
   const own = IN.people.get('me'), body = own && own.a.root || me && me.root; if (own && !IN.on) { own.a.root.updateMatrixWorld(true); for (const g of V.readySend(own.a.root)) G.add(g); }
