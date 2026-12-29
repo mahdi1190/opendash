@@ -38,7 +38,7 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   if (state === 0 && --wait <= 0) { if (on) { const c = Math.cos(S.cam.yaw), s = Math.sin(S.cam.yaw), h = me.root.scale.y, low = S.cam.low ? 1 : .92; feet.copy(U.uHead.value); for (let i = 0; i < N * 2; i++) { const d = DOTS[i % N], m = dots[i]; m.position.set(feet.x + c * d[0], feet.y + d[1] * h * low, feet.z - s * d[0]); m.updateMatrix(); m.matrixWorldNeedsUpdate = true; m.visible = true; if (i < N) { const px = S.r.getPixelRatio() * (S.quality || 1); v1.copy(m.position).project(S.camera); U.uDots.value[i].set((v1.x + 1) / 2 * S.w * px, (v1.y + 1) / 2 * S.h * px); } } U.uAsk.value = 1; for (const q of Q) q.did = false; state = 1; } else { SN.hid = SN.cov = 0; wait = 6; } }
   /* what follows from it: hidden for a moment, and the wall opens; when nothing at all is before you any more, it shuts again */
   const lost = on && (SN.hid >= 4 || SN.cov >= N);   /* (between bare twigs a speck of you always shows: all six covered counts too) */ if (lost) { hidT += dt; clearT = 0; } else { hidT = 0; if (SN.cov <= 1) clearT += dt; else clearT = 0; }
-  if (!on || !SN.on || V.underground || onRoof()) SN.open = false; else if (!SN.open) SN.open = hidT > .2; else if (clearT > 2) SN.open = false;
+  if (!on || !SN.on || onRoof()) SN.open = false; else if (!SN.open) SN.open = hidT > .2; else if (clearT > 2) SN.open = false;
   const to = on && SN.on && hidT > .3 ? 1 : 0; SN.k = clamp(SN.k + (to ? dt / .22 : lost ? 0 : -dt / .25), 0, 1); shape.me.uniforms.uK.value = SN.k * .85; const v = on ? veil('me', me, shape.me) : null, o = who.get('me'); if (v) v.visible = SN.k > .01; else if (o) o.m.visible = false;
   if (V.frame % 10 === 3 && V.live.friends) { const F = V.live.friends; for (const k of [...who.keys()]) if (k !== 'me' && !F.has(k)) { who.get(k).m.removeFromParent(); who.delete(k); } for (const [k, f] of F) { const m = veil(k, f.a, shape.all); if (m) { const p = f.a.root.position; m.visible = SN.on && on && Math.hypot(p.x - feet.x, p.z - feet.z) < 30; } } }
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;
@@ -46,6 +46,18 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
 /** The window over you: where, how wide, how far open. Wide under a roof (a covered bridge, an arcade, a market hall, a gallery): there you need to see the way you walk. */
 /* (on board: under the roof of a car or a cabin, or under a deck) */ const roofed = () => { const O = typeof gardenFloorOn === 'function' && gardenFloorOn(), F = O && O.R.floor[O.part]; return !!F && (F.slabs ? F.slabs.some(b => b[4] > O.ry + 1 && O.lx > b[0] && O.lx < b[1] && O.lz > b[2] && O.lz < b[3]) : F.top > 1.6); };
 const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
+/** In your own house: a cupboard you put before the lens hides you, and there the lens stands still. me: { x, z } (null: no window, while you furnish); items: Map of { g, box, p }. Eight times a second four rays to the body;
+    three of them stopped for a quarter of a second opens the window, one or none for a second shuts it. The outdoor lens takes uHead and uHoleK back by itself, the frame after you leave. */
+const RW = { t: 0, hid: 0, bad: 0, good: 0, open: false, ray: new THREE.Raycaster(), a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), box: new THREE.Box3(), hit: new THREE.Vector3() }, RH = [.15, .55, .95, 1.25];
+V.roomWindow = (me, items, dt, t) => {
+  const K = U.uHoleK, c = S.camera; dt = Math.min(.1, dt || 0); if (RW.last == null || t - RW.last > .5 || t < RW.last) { RW.open = false; RW.bad = RW.good = RW.t = RW.hid = 0; K.value = 0; } RW.last = t; if (!me || me.x == null) RW.open = false;
+  else {
+    if ((RW.t -= dt) <= 0) { RW.t = .125; RW.hid = 0; const near = []; for (const it of items.values()) if (it.box && it.p && it.p.hp !== 'wall' && it.p.hp !== 'rug' && it.p.hp !== 'string' && it.box.max.z > me.z + .1) near.push(it);
+      if (near.length) for (const h of RH) { RW.b.set(me.x, h, me.z); RW.d.copy(RW.b).sub(c.position); const l = RW.d.length() - .22; RW.ray.set(c.position, RW.d.normalize()); RW.ray.far = l; for (const it of near) if (RW.ray.ray.intersectBox(it.box, RW.hit) && RW.ray.intersectObject(it.g, true).length) { RW.hid++; break; } } }
+    if (RW.hid >= 3) { RW.bad += dt; RW.good = 0; } else { RW.bad = 0; RW.good = RW.hid <= 1 ? RW.good + dt : 0; } if (RW.bad > .25) RW.open = true; else if (RW.good > 1) RW.open = false; }
+  K.value = clamp(K.value + (RW.open ? dt / .3 : -dt / .6), 0, 1); if (K.value <= 0 || !me) return; U.uHead.value.y = 0;
+  const px = S.r.getPixelRatio() * (S.quality || 1), P = c.projectionMatrix.elements; HP.set(me.x, .72, me.z).applyMatrix4(c.matrixWorldInverse); const d = Math.max(.3, -HP.z); U.uHole.value.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, 1.15 * P[5] * S.h * px / 2 / d);
+};
 V.holeAt = () => {
   const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; return; }   /* (in the cage of a lift its own bars are not in your way) */
   if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed()); }
