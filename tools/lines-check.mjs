@@ -53,10 +53,11 @@ export function faults(L) {
     if (L.kind === 'cable' && !ends) { const d = floor - (y - A.under); if (d > 0 && i > 28 && i < S.length - 28) put('cabin near the ground', i, d); } });
   return out;
 }
-/** Those that lie waiting: dug into the bank (its planks lie .17 over the water), or one inside another. */
+/** Those that lie waiting: dug into the bank (its planks lie .17 over the water), one inside another, or where a steamer runs her down (her shape: tools/moves-check.mjs SHIP). */
 export function waits(T) {
   const E = T.flatMap(l => (l.wait || []).map((w, e) => Object.assign({ id: l.id, kind: l.kind, e }, w))), out = [], inn = (o, x, z) => { const dx = x - o.x, dz = z - o.z, n = Math.sin(o.yaw), c = Math.cos(o.yaw); return Math.min(o.hz - Math.abs(dx * n + dz * c), o.hx - Math.abs(dx * c - dz * n)); };
   E.forEach((a, i) => { if (a.dig > .06) out.push({ line: a.id, kind: a.kind, what: 'waits dug into the bank', n: 1, size: a.dig, s: 0, x: a.ux, y: a.uz / ZS });
+    if (a.kind === 'punt') for (const l of T.filter(q => q.kind === 'boat' && !q.dark)) { let d = 0, at = null; for (const p of l.S) { if (Math.hypot(p[0] - a.x, p[1] - a.z) > 7) continue; const n = Math.sin(p[3]), c = Math.cos(p[3]); for (let u = -6; u <= 6; u++) for (let v = -4; v <= 4; v++) { const L = a.hz * u / 6, m = a.hx * v / 4, N = Math.sin(a.yaw), C = Math.cos(a.yaw), dx = a.x + N * L + C * m - p[0], dz = a.z + C * L - N * m - p[1], f = Math.abs(dx * n + dz * c), q = Math.abs(dx * c - dz * n), side = f < 1.12 ? 1.86 : f < 4.7 ? 1.3 * Math.pow(1 - Math.pow(f / 4.75, 2.7), .72) + .06 : 0; if (side - q > d) { d = side - q; at = p; } } } if (d > .05) out.push({ line: a.id, kind: a.kind, what: 'waits in the way of a boat', n: 1, size: d, s: 0, x: a.x, y: a.z / ZS, other: l.id }); }
     for (const b of E.slice(i + 1)) { let d = 0; for (const [p, q] of [[a, b], [b, a]]) for (let u = -6; u <= 6; u++) for (let v = -3; v <= 3; v++) { const l = p.hz * u / 6, m = p.hx * v / 3, n = Math.sin(p.yaw), c = Math.cos(p.yaw); d = Math.max(d, inn(q, p.x + n * l + c * m, p.z + c * l - n * m)); } if (d > .05) out.push({ line: a.id, kind: a.kind, what: 'waits inside another', n: 1, size: d, s: 0, x: a.x, y: a.z / ZS, other: b.id }); } });
   return out;
 }
