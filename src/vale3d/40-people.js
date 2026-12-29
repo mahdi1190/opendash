@@ -341,7 +341,6 @@ const EXPR = V.EXPR = { own: {}, smile: { cur: .62, sq: .22, lid: .06, by: .3, m
   fear: { wide: 1, br: .95, by: 1.1, open: .34, cur: -.75, mw: .12, fix: 1 }, angry: { br: -1, by: -.8, lid: .16, sq: .3, cur: -.9, fix: 1 }, wary: { lid: .22, sq: .2, br: -.3, bl: .9, cur: -.35, gx: .8 }, stare: { wide: .75, cur: -.2, by: .1, fix: 1 }, grim: { lid: .16, sq: .22, br: -.45, by: -.4, cur: -.7, mw: .06 }, calm: { lid: .16, cur: .18 }, shut: { lid: 1 }, effort: { lid: .3, sq: .5, br: -.7, by: -.4, open: .2, cur: -.35, mw: .14 }, blow: { open: .2, mw: -.62, lid: .2, by: .4 }, yawn: { open: 1, lid: .8, sq: .3, by: 1, mw: -.2 } }, XKEYS = ['lid', 'wide', 'wink', 'by', 'br', 'bl', 'cur', 'open', 'mw', 'gx', 'gy', 'sq'];
 V.express = (a, name, secs) => { a.ex = name && EXPR[name] ? name : null; a.exT = secs == null ? null : secs; };
 /** The height feet stand at: the ground, or a deck, bridge or step laid over it (V.decks: [{x,y,w,h, top(x,y)}]). */
-V.tread = (x, y, g) => (g == null ? V.stand(x, y) : g);   // (where the picture of the ground is, for one whose feet are told g: 71-map.js)
 V.decks = []; V.stand = (x, y) => { let h = V.height(x, y); for (const d of V.decks) if (x >= d.x && x <= d.x + d.w && y >= d.y && y <= d.y + d.h) h = Math.max(h, d.top(x, y)); return h; };
 
 /* ---------- where a hand goes: shoulder, elbow and twist from a point (measured on a grown-up: hips y 0, shoulders .325, chin .41, mouth .45; +x is their left) ---------- */
