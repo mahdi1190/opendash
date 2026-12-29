@@ -9,7 +9,7 @@ const ROOM_GAMES = new Map();
 /** What a kind of the list is called on this map, when it is not that. */
 const RG_ALIAS = Object.freeze({ police: 'watch-house', tearoom: 'tea' });
 /** The rooms under and over the world: where in each its game stands (its pixels). A room that is not here has no place for one yet. */
-const RG_HIDDEN = {};
+const RG_HIDDEN = Object.freeze({ den: [684, 471], cellar: [440, 572], hothouse: [354, 471], treehouse: [544, 455], grotto: [314, 542], falls: [464, 511], lamproom: [614, 468], icehouse: [560, 455], hut: [394, 455], owl: [460, 460], nowhere: [484, 460], ringers: [514, 532], parlour: [484, 486], boatloft: [454, 519], lampcup: [480, 524], capfloor: [404, 463] });
 const _rgk = { deal: new Map(), n: 0 };
 function roomGame(row) {
   if (!row || !/^[a-z][a-z0-9-]{1,30}$/.test(row.id || '') || typeof row.make !== 'function') { console.error('[room games] a row needs an id and make()', row && row.id); return; }
@@ -40,6 +40,8 @@ Promise.resolve().then(() => Promise.resolve()).then(function roomGamesHook() {
   _grmExtraAct = function (id) { if (String(id) !== 'rgame') return act(id); const g = _grm.R && roomGameAt(_grm.R.id); if (g) gardenRoomGame(g.id, _grm.R); return true; };
   // (a room of the world's own has no plan to put it in: what its game stands on is one more thing on its floor)
   const N = { L: null, out: null, id: '' }; _grmBlocksOf = function () { const L = blocks(), R = _grm.R, h = R && !R.city && RG_HIDDEN[R.id]; if (!h || !roomGameAt(R.id)) return L; if (N.L !== L || N.id !== R.id) { N.L = L; N.id = R.id; const w = h[2] || 60; N.out = L.concat([[h[0], h[1] - 34, w, 24, 1]]); } return N.out; };
+  // (some rooms have a game of their own that takes Enter wherever you stand: at the thing, it is the thing's)
+  for (const P of Object.values(GRM_PLAY)) if (P.key) { const key0 = P.key; P.key = function (R, S, k) { if (k === 'e' || k === 'Enter') { const q = !R.city && _rgSpot(R, S), M = _grm.me; if (q && M && Math.hypot(M.x - q.x, M.y - q.y) < 46) return false; } return key0.apply(this, arguments); }; }
 });
 
 /* ---------- friends: today's best in this world ---------- */
