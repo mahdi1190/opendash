@@ -8,7 +8,7 @@
    ride or are in a room. Everybody's own game does it for them, and tells it as a leap ('mv'), so friends see the same.
      gardenNetFrame(dt)   after each picture (src/vale3d/95-playlog.js)
    ============================================================ */
-const NET = Object.freeze({ wait: .9, ways: 2, calm: 1.2, step: .15, most: 5000, ms: 1, far: 14, goal: 2, trail: 30 });
+const NET = Object.freeze({ wait: .9, ways: 2, calm: 1.2, step: .15, most: 5000, ms: 1, far: 14, goal: 2, trail: 30, lift: 2.5 });
 const _net = { armed: true, job: null, hole: null, t: 0, calm: 0, in: 0, inT: 0, was: false, px: null, py: 0, g: 0, trail: [], fired: null };
 /** Are you out of doors on your own two feet (or in the air by your own doing)? */
 function _netMine() {
@@ -40,13 +40,13 @@ function* _netLook(x0, y0, g0, top) {
   return { hollow, ways: false };
 }
 /** Where to: the nearest of the spots you stood on, as it is now; else the nearest ground that can be walked to from the gate. Not where it put you a moment ago. */
-function _netTo(x, y) {
+function _netTo(x, y, g) {
   const F = _net.fired, now = performance.now(), again = F && now - F.at < 9000, no = (u, w) => again && Math.hypot(u - F.x, (w - F.y) * .8) < 1, far = (u, w) => Math.hypot(u - x, (w - y) * .8); let best = null, bd = NET.far;
-  if (!again || F.n < 2) for (const q of _net.trail) { const d = far(q.x, q.y); if (d >= bd || d < .3 || no(q.x, q.y) || again && q.top) continue; if (q.top) { const T = _tpAt(q.x, q.y, q.h, .3); if (!T) continue; } else if (!_gwFree(q.x, q.y) || Math.abs(_lpH(q.x, q.y, 0) - q.h) > .5 || _netSkin(q.x, q.y, q.h)) continue; bd = d; best = q; } if (best) return best;
+  if (!again || F.n < 2) for (const q of _net.trail) { const d = far(q.x, q.y); if (d >= bd || d < .3 || no(q.x, q.y) || again && q.top || q.h > g + NET.lift) continue; /* (never hauled up on to the roof you came from) */ if (q.top) { const T = _tpAt(q.x, q.y, q.h, .3); if (!T) continue; } else if (!_gwFree(q.x, q.y) || Math.abs(_lpH(q.x, q.y, 0) - q.h) > .5 || _netSkin(q.x, q.y, q.h)) continue; bd = d; best = q; } if (best) return best;
   for (let r = .5; r < 24; r += .5) for (let i = 0, n = Math.ceil(r * 8); i < n; i++) { const a = i / n * 2 * Math.PI, u = x + Math.cos(a) * r, w = y + Math.sin(a) * r / .8, cx = Math.floor(u), cy = Math.floor(w); if (no(u, w) || !gardenReachableFromArrival(cx, cy)) continue; const p = _gwCellPoint({ x: cx, y: cy }); if (no(p.x, p.y) || far(p.x, p.y) < .3 || !_gwFree0(p.x, p.y) || !_gwFree(p.x, p.y)) continue; const h = _lpH(p.x, p.y, 0); if (!_netSkin(p.x, p.y, h) && !_lpHits(p.x, p.y, h, 0)) return { x: p.x, y: p.y, h }; } return null;
 }
 function _netOut(why, g) {
-  const N = _net, from = { x: _gw.px, y: _gw.py }, S = _netTo(from.x, from.y); N.hole = N.job = null; N.t = N.in = 0; N.armed = true; if (!S) return false; const d = Math.hypot(S.x - from.x, (S.y - from.y) * .8), kind = S.top ? 'across' : 'off';
+  const N = _net, from = { x: _gw.px, y: _gw.py }, S = _netTo(from.x, from.y, g); N.hole = N.job = null; N.t = N.in = 0; N.armed = true; if (!S) return false; const d = Math.hypot(S.x - from.x, (S.y - from.y) * .8), kind = S.top ? 'across' : 'off';
   gardenPlayNote('hole', { why, g: _plogR(g), tx: _plogR(S.x), ty: _plogR(S.y), th: _plogR(S.h) }); { const now = performance.now(), F = N.fired; N.fired = { x: S.x, y: S.y, at: now, n: F && now - F.at < 9000 ? F.n + 1 : 1 }; } _gw.path = []; _gw.then = null; _gw.hold = null; _wf.out = null; _tops.on = false; _tops.to = _tops.after = null;
   const R = _lpRide(kind, from, S, 0, 0, false); R.g0 = g; R.g1 = S.h; R.T = Math.min(1.1, .3 + d * .1 + Math.abs(S.h - g) * .06); R.net = true; _lp.r = R; _gwEnsureLoop();
   try { gardenLiveFx('mv', kind, { x: Math.floor(from.x), y: Math.floor(from.y), pc: [Math.round(S.x * 10), Math.round(S.y * 10), 0], ..._lpTell(S.h) }); } catch (e) { /* alone */ } return true;
