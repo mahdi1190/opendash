@@ -10,6 +10,28 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.8.1] - 2026-12-29
+
+### Fixed
+- **You see yourself again behind houses, roofs and trees**: the round window opens as it should. Since 4.7.0 only a pale outline was left.
+- **In narrow lanes that window opens wide**, so that you see the street around you too.
+
+## [4.8.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: the map changed.
+
+### Changed
+- **Where paths meet, the main road runs through** on its own paving and the side path ends at its edge.
+- **The steps down to the boats on North Bank** no longer stand in the middle of the lane.
+- **Small boats lie clear** of the ferry's and the steamer's way.
+- **Street doors open when you walk into them**: press on at a door for a moment. Enter still works.
+
+### Fixed
+- **Swimming under a bridge** you are drawn in the water, not on the bridge above.
+- **Landing on a wall by umbrella**, a friend sees you at the right height.
+- **On a wall over water** you jump in when you press on, and no longer push for ever.
+- **A cart taken again at once** no longer drives through a tram.
+
 ## [4.7.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: the map changed.

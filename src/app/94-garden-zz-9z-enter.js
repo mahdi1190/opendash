@@ -4,6 +4,8 @@
                   a place you face within GNE.far steps is offered from there, and Enter walks you to it. What you stand at and face (a trunk right before you) stays yours.
      The rides    One line for every one you walk aboard (R.floor): where it is, when it comes, when it leaves. Standing open, Enter walks you in by its nearest gate.
      The line     gardenEnterRow() is the row Enter would do now, once you have stayed by it for a moment and the pointer is on nothing; 94-garden-zz-7touch.js shows it.
+     The doors    A street door you press on into takes you in, as a door inside a room does (94-garden-zz-7walkin.js): every kind, by the leaf that is drawn there. No key is needed.
+     gardenDoorInto(dt)   that, each step of your own (94-garden-world-1map6.js); true: you are on your way in
      gardenAfoot()   both feet on the ground: not up on something, in the air, on a ride, in a boat
    ============================================================ */
 const GNE = Object.freeze({ far: 6.6, face: .8, walk: 2.4, after: 350 });
@@ -30,6 +32,32 @@ function _gneDoor() {
   if (!best) return null; const r = best, at = r.stand || r;
   return Object.assign({}, r, { run: () => gardenWalkToPoint({ x: at.x, y: at.y }, () => { if (Math.hypot(r.x - _gw.px, r.y - _gw.py) < 2.6) gartActRun(r.act, r); }, { radius: 2.5 }) });
 }
+
+/* ---------- walked into: a street door ---------- */
+/** How long you press, how squarely, how far before the leaf you may be held up, and a step away: from there the same door takes you again. Who slides along the wall faster than `slide` is running past, and must press much longer (by2). */
+const GNE_IN = Object.freeze({ t: .2, by: .85, out: 1.3, past: .6, porch: 2.2, side: .12, away: 1.4, slow: .9, slide: 1.6, by2: .4 });
+const _gneI = { x: 0, y: 0, t: 0, key: '', L: [], at: -9e9, off: null, fresh: false };
+/** The leaves of a door's row that you are before: [x, z, nx, nz (out of the house), w, how far past it and how far before it you may be held up]. As drawn (V.doors: a house, a landmark with several, your own), else as the plan has it (the mouth of a porch, and the leaf at the back of it). */
+function _gneLeaves(r) {
+  const V = window.Vale3D, D = V && V.doors, id = String(r.src || '').replace(/^venue:/, ''), out = [], put = (d) => { if (Math.abs(d.y - V.height(d.at[0], d.at[1] / RIDE_ZS)) < .9) out.push([d.at[0], d.at[1], d.n[0], d.n[1], d.w || 1, GNE_IN.past]); };
+  if (D && r.house) { const d = V.doorNear(r.x, r.y, 2); if (d) put(d); } else if (D && id) for (let k = 1; k < 9; k++) { const d = D[k > 1 ? id + ':' + k : id]; if (d && d.at && d.n) put(d); else if (k > 1) break; }
+  if (!out.length && r.leaf) out.push([r.leaf[0], r.leaf[1] * RIDE_ZS, r.leaf[2], r.leaf[3], 1, GNE_IN.porch]); const px = r.stand ? r.stand.x : r.x, pz = (r.stand ? r.stand.y : r.y) * RIDE_ZS;
+  for (const l of out) { let o = l[2] * (px - l[0]) + l[3] * (pz - l[1]); if (o < 0) { l[2] = -l[2]; l[3] = -l[3]; o = -o; } l.push(Math.min(2, Math.max(GNE_IN.out, o + .15))); } return out;   // (with steps or goods before it you stand further out)
+}
+function gardenDoorInto(dt) {
+  const w = _gneI, p = _m6Press(), x = _gw.px, z = _gw.py * RIDE_ZS, mx = x - w.x, mz = z - w.y; w.x = x; w.y = z;
+  if (w.fresh) { w.fresh = false; w.off = [x, z]; }   // (just come out: the key that took you to the door inside is still down, and that is no going back in)
+  if (!p || w.off && Math.hypot(x - w.off[0], z - w.off[1]) > GNE_IN.away) w.off = null;
+  if (!p || w.off || mx * p[0] + mz * p[1] > dt * 2 || _gw.path.length || _ride.on || _ght.swim || !gardenAfoot() || _rideLayer() || _gtoShut() || _gto.menu || _gtoMode() || _ga.cur || _ga.carry || x >= GARDEN_ROOM_X) { w.t = 0; return false; }
+  const V = window.Vale3D, now = performance.now(); if (V && V.verbs && V.verbs.going) return false;
+  if (now - w.at > 250) { w.at = now; w.L = []; for (const r of gardenRoomActRows(_gw.px, _gw.py).concat(gardenVenueActRows(_gw.px, _gw.py), gardenHouseActRows(_gw.px, _gw.py))) if ((r.kind === 'room' || r.house && !r.post) && r.words) for (const l of _gneLeaves(r)) w.L.push([r, l]); }
+  let hit = null, bd = 9, go = 0; for (const q of w.L) {
+    const l = q[1], ux = x - l[0], uz = z - l[1], o = ux * l[2] + uz * l[3], s = Math.abs(ux * l[3] - uz * l[2]); if (o > l[6] || o < -l[5] || s > l[4] / 2 + GNE_IN.side || -(p[0] * l[2] + p[1] * l[3]) < GNE_IN.by || -(mx * l[2] + mz * l[3]) > dt * GNE_IN.slow) continue; const d = Math.hypot(o, s); if (d < bd) { bd = d; hit = q[0]; go = Math.abs(mx * l[3] - mz * l[2]); }
+  }
+  if (!hit) { w.t = 0; return false; } _m6.aim = true; if (w.key !== hit.key) { w.key = hit.key; w.t = 0; } if ((w.t += go > dt * GNE_IN.slide ? dt * GNE_IN.by2 : dt) < GNE_IN.t) return false;
+  w.t = 0; w.off = [x, z]; gartActRun(hit.act, hit); return !!(V && V.verbs && V.verbs.going);
+}
+if (typeof gardenRoomEnter === 'function') { const f = gardenRoomEnter; gardenRoomEnter = function (R) { const ok = f(R); if (ok !== false) _gneI.fresh = true; return ok; }; }   // eslint-disable-line no-func-assign
 
 /* ---------- the rides you walk aboard ---------- */
 /** The nearest open gate of a ride: { d, c, p, left, out: [x, y], inn: [x, y], l: [lx, lz, y] } or null. */
