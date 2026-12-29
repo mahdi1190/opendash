@@ -29,7 +29,7 @@ function gardenRoomNear() {
   if (S.pieces) return S.move || S.carry ? null : _hsNearest(S);
   if (R.play === 'museum' || String(R.id).startsWith('mu-')) { const b = _p1muNearest(R, S); return b ? { id: b.kind === 'slot' ? 'slot-' + b.slot.key : b.id || b.kind, x: b.x, y: b.y, words: b.words || b.tip || b.label || 'Look closer' } : null; }
   if (Math.hypot(M.x - GRM.door.x, M.y - GRM.door.y) < 70 && !(R.city && (S.use || _ctuByDoor(R, S)))) return { id: 'door', x: 66, y: 540, words: 'Go out' };
-  let n = null, bd = 130; for (const q of _grmAllSpots(R, S)) { if (q.still || q.at && !gardenSameFloor(q.at)) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)); if (d < bd) { bd = d; n = { id: q.id, x: q.x, y: q.y, words: q.tip || R.tip }; } } return n;
+  let n = null, bd = 130; for (const q of _grmAllSpots(R, S)) { if (q.still || q.at && !gardenSameFloor(q.at)) continue; const d = Math.hypot(M.x - q.x, Math.max(0, M.y - q.y)) - (q.lead || 0); if (d < bd) { bd = d; n = { id: q.id, x: q.x, y: q.y, words: q.tip || R.tip }; } } return n;
 }
 function gardenRoomTouch() {
   const s = GardenNativeRooms.current(), V = _gtiV(), IN = V && V.inside, now = performance.now(), arrange = _gtiArrange(), busy = !s || _gwFishBusy() || _gtoMode() || s.ask && s.ask.childElementCount || typeof _vnh !== 'undefined' && _vnh.pick || typeof _wd !== 'undefined' && _wd.talk;
