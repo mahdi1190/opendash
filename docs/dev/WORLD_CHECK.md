@@ -106,3 +106,11 @@ thing is
 What is meant so stands in `MEANT`, by kind, with its reason. `--plant` puts fifteen kinds of
 faults into rooms and says how many were found. Hung things are moved to a free piece of wall by
 the last pass of the plan itself (`hung` in `src/vale3d/67b-city-3plans.js`): no list of places.
+
+## What moves
+
+`node tools/moves-check.mjs` sends the train, the tram, the cable car and the boats round once by
+the game's own sums and holds the body of each car against all that stands and against the ground
+(ten seconds once the world is there; `--plant` puts posts on every line and counts what it finds).
+The raft and the balloons go only when somebody sends them and are not looked at. The town is laid
+before the tram's line, as in the game: the rails lie on its bridges.
