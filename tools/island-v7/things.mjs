@@ -6,11 +6,11 @@ const SQ = city(126, 128.2), S = 0, W = 90, N = 180, E = 270;
 export const CITY = [
   // Market Square
   ['notice-board', 'notice-board', 125.6, 121, S], ['bellmans-step', 'bellmans-step', 122.6, 120.4, S, 'The Bellman’s Step'], ['ld-cross', 'ld-cross', 119.4, 129.4, S], ['market-stall', 'market-stall', 116.2, 124.4, S], ['craft-bench', 'craft-bench', 122.9, 125.7, S], ['ld-sign-c', 'ld-finger', 113.6, 120.8, S], ['post-box', 'post-box', 139.4, 126.9, W], ['field-journal', 'field-journal', 113.4, 137.8, E],
-  ['p-stocks', 'stocks', 132.6, 121.4, S], ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 122.4, 136.6, N], ['p-draughts-table', 'draughts-table', 131.2, 133.4, S], ['p-photo-board', 'photo-board', 118.4, 136.8, N], ['p-music-stand', 'music-stand', 134, 122.4, S], ['p-hanging-sign', 'hanging-sign', 113.4, 127.2, E], ['p-peep-box', 'peep-box', 115.4, 137.2, N],
+  ['p-barrel-organ', 'barrel-organ', 135.2, 132.4, W], ['p-puppet-booth', 'puppet-booth', 122.4, 136.6, N], 
   // the makers' yards and the shipyard
-  ['p-anvil', 'anvil', 92.6, 145.4, N], ['p-grindstone', 'grindstone', 90.6, 145.3, N], ['p-kiln', 'kiln', 85.6, 153.8, S], ['p-potters-wheel', 'potters-wheel', 87.6, 153.8, S], ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 92, 164.4, 200], ['p-loom', 'loom', 91, 153.8, S],
+  ['boat-shed', 'boat-shed', 86.4, 161.2, S, 'The Sail Shed'], ['ld-hull', 'ld-hull', 92, 164.4, 200], 
   // the quays
-  ['ld-lamp-b', 'ld-lamp', 123.4, 164.6, S], ['camera-tripod', 'camera-tripod', 134, 168, N], ['p-fish-scales', 'fish-scales', 105.4, 169, S], ['p-net-winch', 'net-winch', 146.6, 164.8, S], ['p-crab-pots', 'crab-pots', 141.6, 164.6, S], ['p-ships-bell', 'ships-bell', 124.6, 168.2, S], ['p-coin-viewer', 'coin-viewer', 121, 168.8, S], ['p-barrel-roll', 'barrel-roll', 163, 165.4, S], ['p-flagpole', 'flagpole', 131.4, 165.2, S], ['old-angler', 'old-angler', 129.8, 167.8, S], ['jetty-post', 'jetty-post', 126, 167.8, S], ['p-dock-crane', 'dock-crane', 136.8, 167.2, S], ['p-hoop-toss', 'hoop-toss', 171, 165.4, S], ['p-gong', 'gong', 119.6, 164.8, S],
+  ['ld-lamp-b', 'ld-lamp', 123.4, 164.6, S], ['camera-tripod', 'camera-tripod', 134, 168, N], ['p-net-winch', 'net-winch', 146.6, 164.8, S], ['p-crab-pots', 'crab-pots', 141.6, 164.6, S], ['p-ships-bell', 'ships-bell', 124.6, 168.2, S], ['p-coin-viewer', 'coin-viewer', 121, 168.8, S], ['old-angler', 'old-angler', 129.8, 167.8, S], ['jetty-post', 'jetty-post', 126, 167.8, S], ['p-dock-crane', 'dock-crane', 136.8, 167.2, S], 
   // the pier: three lengths running south from the quay
   ['pier', 'pier', 128, 171.4, S], ['pier-2', 'pier-2', 128, 175.8, S], ['pier-3', 'pier-3', 128, 178.3, S]];
 /* ---------- the country's buildings and landmarks the game's rules know by name ---------- */
@@ -39,14 +39,13 @@ export const ROWS = [
   ['pond-walk', 10, 40, 1, [['greenhouse', 'monks-glass', 'The Monks’ Glasshouse']], {}], ['mother-walk', 14, 34, 1, [['dovecote-tower', 'dovecote-tower', 'The Dovecote']], {}], ['folly-trail', 3, 20, -1, [['cottage-low', 'press-house', 'The Press House']], {}], ['allotment-walk', 2, 16, -1, [['greenhouse', 'lakeside-glass', 'The Lakeside Glasshouse']], {}]];
 /* ---------- things to play with, each where it belongs: [kind, x, y, face] ---------- */
 export const PLAY = `
-mill-bell 205.6 222.4|windlass 205 227.6|mill-hoist 208.4 222|crank-box 210.6 227.4|swan-boat 166 212 water|rowing-boat 174 211.4 water|leaf-boat-dock 153 214 water|telescope 169 220.6 179,200
-swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|wind-harp 144 186.6|rope-swing 140 207 water|stone-chimes 200 186.6|bell-pull 184 218.4|lock-paddle 196.4 181.4 water|tripod-camera 200 196 179,200|echo-stone 197 185.4
-campfire 97.6 249.6|ladder-carry 121 225.4|wind-chimes 87 216.6|xylo-fence 61.6 233|hoop-toss 67 231|echo-stone 56.6 191|mushroom-ring 74 200|piano 92.6 195|periscope 120 203|music-stand 114.4 184.4
-candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|echo-stone 82 290.4|orrery 98.4 312.8|campfire 106 333|gong 111.4 320|rope-swing 90 319.4 water|toy-boat 97 311 water|tide-post 81.4 325.6|bell 52 324|quoits 56 310
-haystack 295 251|scarecrow 289 256|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 283 256|cart 284 262|trough 283.6 270|maypole 292 262.6|hoop-toss 287 265|swing 296 260|crab-pots 248 312|net-winch 251.6 311.6|rowing-boat 256 313.4 water|leaf-boat-dock 309 262 water|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
-barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|swing 223 200.6|see-saw 233 186|hammock 243 186|telescope 270 179 300,120|coin-viewer 268 182 300,200|wind-harp 264 171|marble-run 218 209.6|moon-dial 253 178.6|rope-swing 223 184 water
-flagpole 155 45|echo-stone 153 162|brazier 199.4 101|snow-pole 125 87|speaking-tube 138 150.4|speaking-tube 84 152|orrery 67.6 161|campfire 128 142|coin-viewer 183 170 179,200|telescope 152.6 171 179,200|barrel-roll 221 152|rope-swing 174 159 water|leaf-boat-dock 161.4 160 water|quoits 65 145|see-saw 90 150
-coin-viewer 143 355 water|crab-pots 133 355|swing 137 349.4|bell 352 349|telescope 354 347 water|campfire 361 322|hammock 364 323.6|campfire 331 99|telescope 374.6 250 water|confession-chair 70 301`;
+mill-bell 205.6 222.4|windlass 205 227.6|mill-hoist 208.4 222|crank-box 210.6 227.4|swan-boat 175 216 water|rowing-boat 174 211.4 water|leaf-boat-dock 153 214 water|telescope 169 220.6 179,200
+swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|rope-swing 140 207 water|bell-pull 184 218.4|tripod-camera 200 196 179,200
+campfire 97.6 249.6|mushroom-ring 74 200|candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|campfire 106 333|tide-post 81.4 325.6
+haystack 295 251|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 293 250|cart 291 251|trough 288 250|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
+ladder-carry 258 196|barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|hammock 243 186|telescope 270 179 300,120|rope-swing 223 184 water
+flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 183 170 179,200|telescope 152.6 171 179,200|rope-swing 174 159 water|leaf-boat-dock 161.4 160 water
+coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
   ['hedge', [[144, 219.4], [144, 224.6]], {}], ['hedge', [[144.6, 219], [164, 219]], {}], ['hedge', [[166.6, 225], [166.6, 220.4]], {}], ['hedge', [[145, 225], [166, 225.2]], {}], ['dry-wall', [[191.4, 218.6], [191.6, 223.6], [186, 225.6]], {}], ['iron-rail', [[174.4, 220], [182, 219.4]], {}],
