@@ -205,12 +205,13 @@ async function _gscPublish(force) {
   if (!body) return;
   const sig = String(gardenHash(JSON.stringify(Object.assign({}, body, { at: 0, pf: 0, pw: 0 }))));   // (which way you face, or where you are, is not a change worth sending)
   const memo = _gscPubMemo(), now = Date.now();   // clock-ok: spacing messages, not a date
+  if (memo.lh !== GARDEN_WORLD.lh) force = true;   // (after an update with a new map the copy friends hold is of another world, and they are told you need to update: the new one goes at once)
   if (!force && memo.sig === sig && now - (memo.at || 0) < _GSC_PUB_STALE) return;
   if (!force && now - (memo.at || 0) < _GSC_PUB_GAP) { _gscPublishSoon((memo.at || 0) + _GSC_PUB_GAP - now + 1000); return; }
   _gsc.pubBusy = true;
   try {
     await _gscApi('/api/friends/publish', { kind: 'garden', body });
-    _gscPubSave({ sig, at: now });
+    _gscPubSave({ sig, at: now, lh: GARDEN_WORLD.lh });
   } catch (e) { /* the next change or the 5-minute check tries again */ }
   finally { _gsc.pubBusy = false; }
 }
