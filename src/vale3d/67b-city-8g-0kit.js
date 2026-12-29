@@ -40,8 +40,8 @@ C.planOf = (spec) => { const P = planOf0(spec); try { const g = !spec.own && typ
 /* ---------- made with the room ---------- */
 const reach = (x, z) => { const m = IN.people && IN.people.get('me'); return m && Math.hypot(m.x - x, m.z - z) < 1.1 ? 1 : 0; };
 const build0 = C.gadgetsBuild, frame0 = C.gadgetsFrame;
-C.gadgetsBuild = (R) => {
-  build0(R); const q = R.P.station; if (!q) return; const row = of(q.id), root = new THREE.Group(), o = { wood: R.P.sty.wood, cloth: R.P.sty.cloth, cloth2: R.P.sty.cloth2, china: R.P.sty.china, stone: R.P.sty.stone }; root.position.set(q.x, q.y, q.z); root.scale.setScalar(q.s);
+C.gadgetsBuild = function* (R) {
+  yield* build0(R); const q = R.P.station; if (!q) return; yield; const row = of(q.id), root = new THREE.Group(), o = { wood: R.P.sty.wood, cloth: R.P.sty.cloth, cloth2: R.P.sty.cloth2, china: R.P.sty.china, stone: R.P.sty.stone }; root.position.set(q.x, q.y, q.z); root.scale.setScalar(q.s);
   const G = { R, P: R.P, o, sty: R.P.sty, root, still: (fn) => { const k = new C.Kit(R.P.id + 'rgs' + root.children.length); fn(k, o); root.add(C.mesh(k)); }, part: (fn, at) => { const k = new C.Kit(R.P.id + 'rg' + root.children.length); fn(k, o); const n = new THREE.Group(); n.add(C.mesh(k)); if (at) { n.position.set(at.x || 0, at.y || 0, at.z || 0); n.rotation.y = at.ry || 0; } root.add(n); return n; }, light: (l) => R.lights.push({ c: l[0], i: l[1], p: new THREE.Vector3(l[2], l[3], l[4]).multiplyScalar(q.s).add(root.position), r: l[5], ph: 3 }) };
   let live = null; try { live = row.build(G) || null; } catch (e) { console.error('[station] ' + q.id, e); } R.root.add(root); R.station = { q, root, live }; const p = C.toPx(R.P, q.sx, q.sz); R.hits.rgame = { id: 'rgame', x: p.x, y: Math.max(425, p.y), node: root, box: new THREE.Box3(new THREE.Vector3(q.x - q.w / 2, q.y, q.z - q.d / 2), new THREE.Vector3(q.x + q.w / 2, q.y + q.h, q.z + q.d / 2)) };
 };
