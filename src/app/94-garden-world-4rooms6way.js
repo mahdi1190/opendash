@@ -56,7 +56,8 @@ function _grmNavNear(N, x, y, p) { let best = null, bd = 1e9; for (let j = 0; j 
 const _grmClear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 5); for (let i = 1; i < n; i++) if (!_grmFree(a.x + (b.x - a.x) * i / n, a.y + (b.y - a.y) * i / n)) return false; return true; };
 function _grmWayTo(M, x, y) {
   const N = _grmNav(), h = _grmHold(x, y), from = _grmNavNear(N, M.x, M.y, 0); if (!from) return [h];
-  const own = _grmNavNear(N, h.x, h.y, from.p) || from, same = _grmNavNear(N, h.x, h.y, 0), end = same && same.p === from.p && Math.hypot(same.x - h.x, same.y - h.y) < 14 ? h : own; if (_grmClear(M, end)) return [end];
+  let own = _grmNavNear(N, x, y, from.p) || from; const same = _grmNavNear(N, h.x, h.y, 0), off = (q) => Math.hypot(q.x - x, (q.y - y) * 1.38), end = same && same.p === from.p && Math.hypot(same.x - h.x, same.y - h.y) < 14 && off(h) < off(own) + 14 ? h : own;   // (what is nearest may lie behind something: then the nearest you do get to)
+  if (end === h) own = same; if (_grmClear(M, end)) return [end];
   // the shortest way over the squares, straight or across a corner; then only its corners
   const { nx, ny, part } = N, L = part.length, far = new Float32Array(L).fill(1e9), back = new Int32Array(L).fill(-1), s = from.j * nx + from.i, t = own.j * nx + own.i, open = new Set([s]); far[s] = 0;
   while (open.size) { let k = -1, bd = 1e9; for (const q of open) { const i = q % nx, d = far[q] + Math.hypot((i - own.i) * GRM_NAV.dx, ((q - i) / nx - own.j) * GRM_NAV.dy * 1.38); if (d < bd) { bd = d; k = q; } } if (k === t) break; open.delete(k); const i = k % nx, j = (k - i) / nx;

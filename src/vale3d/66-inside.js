@@ -9,6 +9,7 @@
 const PX = 95, RD = 4.4, FX = x => (x - 480) / PX, FZ = y => lerp(-RD / 2 + .3, RD / 2 - .42, (y - 400) / 156), BACK = -RD / 2;
 const quads = {}; let floorNet = null;
 const IN = V.inside = { on: false, items: new Map(), people: new Map(), last: null };
+IN.at = (x, y) => ({ x: FX(x), y: 0, z: FZ(y) }); IN.px = (x, z) => ({ x: 480 + x * PX, y: 400 + (z - FZ(400)) / (FZ(556) - FZ(400)) * 156 });
 const DOORC = ['#6a4a30', '#5c3f29', '#775539', '#64452c'];
 const swap = () => { for (const k of ['scene', 'sun', 'hemi', 'actors']) { const q = S[k]; S[k] = IN.set[k]; IN.set[k] = q; } };
 function stage() {
