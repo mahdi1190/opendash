@@ -66,8 +66,9 @@ function gardenRestFind(x, z, o) {
 /* ---------- the picture of anybody who sits ---------- */
 const _rstBody = new Map();
 function gardenRestBody(x, y, s, yaw) {
-  if (!_rstV()) return null; const k = x.toFixed(2) + ',' + y.toFixed(2) + ',' + (s || 0), c = _rstBody.get(k), now = performance.now(); if (c && now - c.t < (c.n > 3 ? 1500 : 350)) return c.P; const z = y * .8, g = _gpxFloor(x, z, 99, s || 0), h = Math.max(gardenRestTop(x, z, g + 1.02, s), gardenRestTop(x - Math.sin(yaw) * .06, z - Math.cos(yaw) * .06, g + 1.02, s)); let P = null, bd = 9;
-  for (let i = 0; i < 24; i++) { const a = yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, q = gardenRestAt(x, z, a, h, s); if (q) { const d = Math.abs(Math.ceil(i / 2)); if (d < bd) { bd = d; P = q; } if (i > 6) break; } if (P && i % 2 === 0) break; } if (!P) P = { x, z, h, yaw: null, drop: h - g, dangle: false, odd: 1 };
+  if (!_rstV()) return null; const k = x.toFixed(2) + ',' + y.toFixed(2) + ',' + (s || 0) + ',' + Math.round(yaw * 4), c = _rstBody.get(k), now = performance.now(); if (c && now - c.t < (c.n > 3 ? 1500 : 350)) return c.P; const z = y * .8, g = _gpxFloor(x, z, 99, s || 0), h0 = gardenRestTop(x, z, g + 1.02, s), h1 = gardenRestTop(x - Math.sin(yaw) * .06, z - Math.cos(yaw) * .06, g + 1.02, s), h = Math.max(h0, h1); let P = null, bd = 9;
+  for (const d of [0, .02, -.02, .045, -.045]) if ((P = gardenRestAt(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw, h, s) || (h0 !== h1 && gardenRestAt(x + Math.sin(yaw) * d, z + Math.cos(yaw) * d, yaw, Math.min(h0, h1), s)))) break;   // (a friend's place comes in hundredths and whole degrees: a hair off the edge they found, it is still that seat, that way round)
+  if (!P) for (let i = 1; i < 24; i++) { const a = yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12, q = gardenRestAt(x, z, a, h, s); if (q) { const d = Math.abs(Math.ceil(i / 2)); if (d < bd) { bd = d; P = q; } if (i > 6) break; } if (P && i % 2 === 0) break; } if (!P) P = { x, z, h, yaw: null, drop: h - g, dangle: false, odd: 1 };
   if (_rstBody.size > 60) _rstBody.clear(); _rstBody.set(k, { t: now, n: (c ? c.n : 0) + 1, P }); return P;
 }
 /* ---------- choosing, sitting, shuffling ---------- */
