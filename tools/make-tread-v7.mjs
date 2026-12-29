@@ -36,6 +36,6 @@ export const unpack = (t, n) => { const b = zlib.inflateRawSync(Buffer.from(t, '
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   import('./world-check.mjs').then(async ({ World, together }) => { const W = new World(await together()), T = tread(W), F = lifts(T), text = JSON.stringify({ v: 7, n: T.N, m: T.M, lift: pack(F, T.free) }) + '\n'; let up = 0, down = 0; for (let k = 0; k < F.length; k++) if (T.free[k]) { if (F[k] > 0) up++; else if (F[k] < 0) down++; }
   /* (a height on the edge between two steps of the scale may fall either way: such a hair is no change, the file stays as it is) */
-  { let old = null; try { const d = JSON.parse(fs.readFileSync(FILE)); if (d.n === T.N && d.m === T.M) old = unpack(d.lift, d.n * d.m); } catch (e) { /* none yet */ } if (old) { const now = unpack(JSON.parse(text).lift, T.N * T.M); if (now.every((v, k) => Math.abs(v - old[k]) < .01)) { console.log('tread-v7.json stands: nothing moved'); return; } } }
+  { let old = null; try { const d = JSON.parse(fs.readFileSync(FILE)); if (d.n === T.N && d.m === T.M) old = unpack(d.lift, d.n * d.m); } catch (e) { /* none yet */ } if (old) { const now = unpack(JSON.parse(text).lift, T.N * T.M); if (now.reduce((c, v, k) => c + (Math.abs(v - old[k]) > .01), 0) < 20) { console.log('tread-v7.json stands: nothing moved'); return; } } }
   fs.writeFileSync(FILE, text); console.log(`tread-v7.json ${(text.length / 1024).toFixed(0)} KB: ${up} points higher than the feet were told, ${down} lower`); });
 }
