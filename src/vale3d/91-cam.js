@@ -81,7 +81,7 @@ function stand(yaw, p, len, dt, o) {
   // under level it does not dig itself in behind you: it stays low, comes closer, and only looks up
   const e = p > LEVEL ? p : LEVEL + (p - LEVEL) * .35, u = sstep(LEVEL, -.5, p); len = lerp(len, Math.min(len, 2.4), u); const ce = Math.cos(e), sy = Math.sin(yaw), cy = Math.cos(yaw); F.set(sy * ce, Math.sin(e), cy * ce); R.set(cy, 0, -sy);
   const side = o && o.free ? 0 : V.camSideRoom(T, R, C.side * sstep(1.1, 2.2, C.arm), dt); T.addScaledVector(R, side); if (!(o && o.free)) len = V.camArm(T, F, len, dt, o.cut); C.arm = len; P.copy(T).addScaledVector(F, len); const aside = V.camSlide && !(o && o.free) ? V.camSlide(P, len) : 0; const y = P.z / ZS, g = V.underground ? T.y - 1 : Math.max(V.height(P.x, y) + .3, V.waterY(P.x, y) + .25); if (P.y < g) P.y = g;
-  const hd = Math.max(.05, len * ce), was = Math.atan2(Math.sin(e) * len, hd), now = Math.atan2(P.y - T.y, hd); const c = S.camera; c.position.copy(P); E.set(-(p + now - was), yaw + .7 * Math.atan2(aside, Math.max(.8, hd)), 0); c.quaternion.setFromEuler(E);
+  const hd = Math.max(.05, len * ce), was = Math.atan2(Math.sin(e) * len, hd), now = Math.atan2(P.y - T.y, Math.max(.3 * hd, Math.hypot(P.x - T.x, P.z - T.z))); /* (from where it really is, after a step aside) */ const c = S.camera; c.position.copy(P); E.set(-(p + now - was), yaw + .7 * Math.atan2(aside, Math.max(.8, hd)), 0); c.quaternion.setFromEuler(E);
 }
 /** On a wall the lens comes down behind you, where another house may stand: how much of its length there is room for, known before it goes down. */
 const WR = { k: 1, v: 0, to: 1, t: -9 }; function wallRoom(c, wall, len, dt, cut) {

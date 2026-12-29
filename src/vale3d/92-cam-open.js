@@ -67,7 +67,7 @@ function beside(x, y, z, lim) {
 const slideBack = (dt, cut) => { const l = Math.hypot(SL.x, SL.z), k = cut || l < 1e-3 ? 0 : Math.max(0, 1 - Math.min(3, .3 + l * 3) * dt / l); SL.x *= k; SL.z *= k; };
 /** Every picture, once the arm is known: the lens p steps aside. Says how far to its right, so that it can look back at you. */
 V.camSlide = (p, len) => { if (V.underground || !beside(p.x, p.y, p.z, reachOut(len) * SLH + .1)) return 0; SL.x = SL.X; SL.z = SL.Z; p.x += SL.x; p.z += SL.z; return SL.x * Math.cos(C.yaw) - SL.z * Math.sin(C.yaw); };
-const SOON = [0, .2, .4, .7, 1];
+const SOON = [0, .2, .4, .6, .8];
 const LOW = { p: 0, l: 0 }, OUT = { p: 0, l: 0, gp: 0, gl: 0, x: null, z: 0, vx: 0, vz: 0, t: -9, must: 0 };
 /** Looking down: the pitch and the length the lens really takes. One motion, never quicker than a walk but under your own hand; it gives way before a house is reached, up or closer, whichever is less; and at once only when it would stand in one otherwise. free: your hand moves it. */
 V.camOut = OUT; V.camClear = (T, yaw, pitch, len, dt, cut, free) => {
@@ -76,10 +76,10 @@ V.camOut = OUT; V.camClear = (T, yaw, pitch, len, dt, cut, free) => {
   /* the least way out from (p, l): up, or closer */
   const way = (p, l, x, z, m) => { if (!at(p, l, x, z, m)) return null; for (let n = 1; n < 30; n++) { const e = n * .03; if (p + e < 1.45 && !at(p + e, l, x, z, m)) return [p + e, l]; if (l * (1 - e) > 1.5 && !at(p, l * (1 - e), x, z, m)) return [p, l * (1 - e)]; } return null; };
   /* one answer that does for the whole second ahead; higher for one moment and closer for the next would be both */
-  let gp = 0, gl = 0; { const some = (p, l) => { for (const t of SOON) if (at(p, l, o.vx * t, o.vz * t, .35) && !(ASIDE && aside(p, l, o.vx * t, o.vz * t, ASIDE))) return true; return false; }; if (some(pitch, len)) { let n = 1; for (; n < 30; n++) { const e = n * .03; if (pitch + e < 1.4 && !some(pitch + e, len)) { gp = e; break; } if (len * (1 - e) > 2.8 && !some(pitch, len * (1 - e))) { gl = len * e; break; } } if (n === 30) for (const t of SOON) { const q = way(pitch, len, o.vx * t, o.vz * t, .35); if (q) { gp = Math.max(gp, q[0] - pitch); gl = Math.max(gl, len - q[1]); } } } }
+  let gp = 0, gl = 0; { const some = (p, l) => { for (const t of SOON) if (at(p, l, o.vx * t, o.vz * t, .35) && !(ASIDE && aside(p, l, o.vx * t, o.vz * t, ASIDE))) return true; return false; }; if (some(pitch, len)) { let n = 1; for (; n < 30; n++) { const e = n * .03; if (len * (1 - e) > 2.8 && !some(pitch, len * (1 - e))) { gl = len * e; break; } if (pitch + e * .5 < Math.max(.87, pitch + .02) && !some(pitch + e * .5, len)) { gp = e * .5; break; } } if (n === 30) for (const t of SOON) { const q = way(pitch, len, o.vx * t, o.vz * t, .35); if (q) { gp = Math.max(gp, q[0] - pitch); gl = Math.max(gl, len - q[1]); } } } }
   /* (what the lens has come closer or gone up by itself counts: taken off twice, it hung right over your head) */
   if (o.len != null && !cut) { o.gl = Math.max(0, o.gl - Math.max(0, o.len - len)); o.gp = Math.max(0, o.gp - Math.max(0, pitch - o.pp)); } o.len = len; o.pp = pitch;
-  if (gp > 0 || gl > 0) { o.gp = Math.max(gp, o.gp - d * .3); o.gl = Math.max(gl, o.gl - d * (gp > 0 && !gl ? 2.4 : 1.2)); o.t = V.t; } else if (V.t - o.t > .8 || V.t < o.t) { o.gp = Math.max(0, o.gp - d * .3); o.gl = Math.max(0, o.gl - d * 1.6); }
+  if (gp > 0 || gl > 0) { o.gp = Math.max(gp, o.gp - d * .3); o.gl = Math.max(gl, o.gl - d * (gp > 0 && !gl ? 2.4 : 1.2)); o.t = V.t; } else if (V.t - o.t > .3 || V.t < o.t) { o.gp = Math.max(0, o.gp - d * .45); o.gl = Math.max(0, o.gl - d * 3.4); }
   { const a = (pitch + o.gp - o.p) * len, b = len - o.gl - o.l, n = Math.hypot(a, b), e = free || n < 1e-4 ? 1 : Math.min(1 - Math.exp(-d * 12), 4.8 * d / n); o.p += a / len * e; o.l += b * e; }
   const must = aside(o.p, o.l, 0, 0, reachOut(o.l) * SLH) ? null : way(o.p, o.l, 0, 0, .02); if (must) { o.must++; o.p = must[0]; o.l = must[1]; } return o;
 };
