@@ -88,7 +88,8 @@ function gardenLeapPlan(x, y, ux, uz, run, going) {
 }
 /* ---------- the plain jump ---------- */
 /** What is under (x, y): the ground, the top of the thing that stands there, or the face of the water. */
-const _LP_BY = [[.13, 0], [-.13, 0], [0, .13], [0, -.13]], _LP_WIRE = [[.13, 0], [0, .13], [.1, .1], [.1, -.1]];   /* (a wire, a rod: nothing on both sides of it; the corner of a thin roof has something on one) */
+const _LP_BY = [[.13, 0], [-.13, 0], [0, .13], [0, -.13]];
+const _LP_WIRE = [[.13, 0], [0, .13], [.1, .1], [.1, -.1]];   /* (a wire, a rod: nothing on both sides of it; the corner of a thin roof has something on one) */
 /** What bears whoever comes down at (x, y), feet at height z: the first thing drawn under them, whatever it is (a loose thing, a wall, a gate, a bridge, a roof, a piece of the street), though one can walk below it. { h } or null for the ground;
     bad: there is no room to stand on it; slide: [x, z] it is too steep, down along it that way. Boughs, bushes, wires and the points of posts are passed. `quick`: only how high. */
 function _lpBear(x, y, z, quick) {
