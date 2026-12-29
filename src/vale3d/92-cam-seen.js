@@ -81,7 +81,7 @@ V.roomWindow = (me, items, dt, t) => {
 V.holeAt = () => {
   const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; walls(null, 0, false); return; }   /* (in the cage of a lift its own bars are not in your way) */
   if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed() || shutIn(me)); }
-  roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0 && !earthOnly(me); walls(me, dt, go || K.value > 0); K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
+  roof += ((typeof gardenBuildOn === 'function' && gardenBuildOn() ? 2.4 : under ? 1 : 0) /* (building: the ground all round you, not only yourself) */ - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0 && !earthOnly(me); walls(me, dt, go || K.value > 0); K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
   const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * (.46 + .34 * roof), WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
 };
 }
