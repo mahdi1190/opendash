@@ -267,6 +267,8 @@ function gartActNearby() {
     const tool = typeof gardenB2RingTool === 'function' ? gardenB2RingTool() : 'hands', other = (r) => r.act !== 'friend' && r.act !== 'goose' && r.kind !== 'folk' && !r.folk;
     if (rows.some(r => other(r) && (tool !== 'hands' || Math.hypot(r.x - px, r.y - py) > .12 && back(r) < .75))) for (const r of rows) if (r.act === 'friend') { r.sc += 4; score.set(r, r.sc); }
   }
+  // and so does a word with whoever happens by: at a door or a seat you have walked up to, Enter is for that, unless it is them you turn to (Tab has them still)
+  { const fr = (r) => (r.kind === 'folk' || r.folk) && !r.knock, to = rows.some(fr) ? rows.filter(r => (r.kind === 'room' || r.act === 'sit' && r.seated) && Math.hypot(r.x - px, r.y - py) < 1.7 && back(r) < .35) : []; if (to.length) { const b = Math.min(...to.map(back)); for (const r of rows) if (fr(r) && !(d(r) < 1.1 && back(r) + .06 < b)) { r.sc += 1.6; score.set(r, r.sc); } } }
   rows.sort((a, b) => score.get(a) - score.get(b));   // (pri: a wall before the tree that grows against it)
   return rows.concat(_gaWaterRows(px, py));
 }
