@@ -43,6 +43,7 @@ const SH = {
   float: (k, a) => { k.ball(.27, a.c, { y: .29, seg: 20, rows: 14, top: shadeC(a.c, 1.3), glow: .25 }); for (let i = 0; i < 6; i++) { const q = i / 6 * Math.PI; k.tube(Array.from({ length: 17 }, (_, j) => { const b = j / 16 * TAU; return [Math.cos(q) * Math.cos(b) * .277, .29 + Math.sin(b) * .277, Math.sin(q) * Math.cos(b) * .277]; }), .01, ROPE, { seg: 4 }); } k.turn([[.268, -.01], [.284, 0], [.268, .01]], ROPE, { y: .29, seg: 20 }); k.ball(.04, '#f4fffa', { x: -.1, y: .42, z: .19, seg: 7, rows: 5, glow: .6 }); },
   rope: (k, a) => { const P = []; for (let i = 0; i <= 64; i++) { const q = i * .52, r = .16 + noise(i * .3, 2) * .16; P.push([Math.cos(q) * r, .06 + (i % 13) * .021 + noise(i * .4, 7) * .07, Math.sin(q * .93) * r * .8]); } k.tube(P, .034, a.c, { seg: 6 }); k.tube([[.2, .1, .1], [.34, .05, .14], [.42, .03, .05]], .03, a.c2, { seg: 6 }); },
 };
+V.shoreLooks = SH;   /* (the same shells lie on the sand: 79-zz-shorefinds.js) */
 const coin = (k, c, c2, fn) => k.group({ rx: -.42, y: .13 }, () => { k.cyl(.13, .13, .024, c, { rx: Math.PI / 2, seg: 20 }); k.turn([[.11, -.004], [.13, .008], [.135, -.004]], c2, { rx: Math.PI / 2, z: .024, seg: 20 }); fn(k); });
 const CU = {
   'clay-pipe': k => k.group({ rz: .25, y: .06 }, () => { k.tube([[-.2, .02, 0], [.05, .03, 0], [.13, .04, 0]], [.01, .014, .018], CREAM, { seg: 7 }); k.turn([[0, 0], [.045, .01], [.058, .08], [.05, .13], [.038, .13], [0, .06]], CREAM, { x: .15, y: .02, rz: -.2, seg: 11 }); }),
