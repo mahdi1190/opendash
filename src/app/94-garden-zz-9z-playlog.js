@@ -1,12 +1,12 @@
 /* ============================================================
    THE PLAY LOG. While you play, the garden writes down by itself what a player would call a bug: the picture stood still, you pushed and
    did not move, your feet are inside something, you or a friend jumped from one place to another, the camera leapt, the way to a friend broke, an
-   error. F8 is for all the rest: it keeps the last half minute and a picture, and a line of your own if you write one.
+   error. F8 is for all the rest: one press keeps the place, which way you look, what stands there and a picture; a second one adds words of your own.
    It stays on this computer (data/logs/play, server/routes/garden-log.mjs); tools/play-log.mjs makes a list of it, worst places first.
      gardenPlayNote(k, o)   one line from anywhere: k a short word, o small numbers and words. Never a name.
      gardenPlayMark(m)      what the page is about to do, in a word ('fish', 'key KeyE', 'act bell') or a part's number: if it never comes back
                             from it, the watcher (/garden-watch.js, a thread of its own) writes that down. About 2 millionths of a second
-     gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam }
+     gardenPlayLogFrame(f)  after each picture, from src/vale3d/95-playlog.js: { gap, tick, draw, part, ms, calls, tris, cam, born (programs made since the last one), tex (pictures sent), left (things left out) }
    Rows: { k, t (shared seconds, so that two players' logs can be laid side by side), at (time of day), x, y, h, ... }
    ============================================================ */
 const PLOG = Object.freeze({ every: 2, slow: 90, send: 10, net: 20, stuck: 1.3, jump: 1.7, cam: 2.2, back: 30, most: 400 });
@@ -31,7 +31,7 @@ function _plogSend() {
 function gardenPlayLogFrame(f) {
   const G = _plog, now = performance.now(), dt = Math.min(1, f.gap / 1000); if (!_gw.on || document.hidden) { G.px = null; return; }
   if (f.ms > 4) G.long = f.part; G.n++; G.sum += f.gap; if (f.gap > G.worst) G.worst = f.gap; if (f.gap > 34) G.over++; const x = _gw.px, y = _gw.py, room = typeof _grm !== 'undefined' && _grm.on, ride = !!(_lp.r || _gw.boat || _m6.ride || gardenLayerBlend());
-  if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls }, 1.5);
+  if (f.gap > PLOG.slow && f.gap < 60000) gardenPlayNote('slow', { ms: Math.round(f.gap), tick: _plogR(f.tick, 0), draw: _plogR(f.draw, 0), part: f.part, pms: _plogR(f.ms, 0), calls: f.calls, ...(f.born ? { born: f.born } : {}), ...(f.tex ? { tex: f.tex } : {}), ...(f.left ? { left: f.left } : {}) }, 1.5);
   if (G.px != null) {
     const d = Math.hypot(x - G.px, (y - G.py) * .8), far = d > 40; if (d > PLOG.jump + dt * 9 && !room && !G.room) gardenPlayNote(far ? 'travel' : 'jump', { d: _plogR(d), fx: _plogR(G.px), fy: _plogR(G.py) });
     const kv = gardenKeyVec(), busy = room || ride || gardenLayer() || _gw.netting; if (kv && !busy && d < dt * .25) { if ((G.push += dt) > PLOG.stuck && G.push - dt <= PLOG.stuck) gardenPlayNote('stuck', { kx: _plogR(kv[0]), ky: _plogR(kv[1]) }, 20); } else G.push = 0;
@@ -83,13 +83,21 @@ function _pmkLook() {
   if (_pmk.looked) return; _pmk.looked = true; const all = () => { const L = new Map(); try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(_PMK) && k !== _PMK + _plog.sid) L.set(k, localStorage.getItem(k)); } } catch (e) { /* none */ } return L; }, was = all(); if (!was.size) return;
   setTimeout(() => { for (const [k, v] of all()) if (was.get(k) === v) try { localStorage.removeItem(k); const r = JSON.parse(v); if (!r || typeof r.s !== 'string') continue; r.k = 'cut'; _plog.out.push(r); _pmk.cut = { d: r.d, at: r.at, x: r.x, y: r.y, act: r.act }; } catch (e) { /* not ours */ } _plogSend(); }, 5000);
 }
-/* ---------- F8: this here ---------- */
+/* ---------- F8: something is wrong here ---------- */
+/** One press and it is kept, there and then: the place, which way you look, what stands there, and the next picture. You play on; a second press while the line shows adds words. */
 function _plogMark() {
-  const G = _plog, box = _gw.box; if (!box || G.el) return; const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`, row = _plogRow('note', { pic: id, before: G.ring.slice(-6).map(r => [r.x, r.y, r.fps, r.max]), ...(_pmk.cut ? { cut: _pmk.cut } : {}) });
-  G.pic = id; const el = G.el = document.createElement('form'); el.className = 'plog-note'; el.innerHTML = `<label for="plog-in">What is wrong here?</label><input id="plog-in" type="text" maxlength="200" autocomplete="off" placeholder="A few words, or just press Enter"><p>Kept with a picture, on this computer only. <a href="/api/garden-log" download>Save the log as a file</a></p>`;
-  const done = () => { if (G.el !== el) return; G.el = null; const said = el.querySelector('input').value.trim(); el.remove(); if (said) row.said = said.slice(0, 200); G.out.push(row); _plogSend(); toast(said ? 'Written down, thank you.' : 'This place is written down.', { kind: 'ok' }); };
-  el.addEventListener('submit', (ev) => { ev.preventDefault(); done(); }); el.addEventListener('keydown', (ev) => { ev.stopPropagation(); if (ev.key === 'Escape' || ev.key === 'F8') { ev.preventDefault(); done(); } }); el.addEventListener('keyup', (ev) => ev.stopPropagation()); el.addEventListener('focusout', (ev) => { if (!el.contains(ev.relatedTarget)) setTimeout(done, 200); });
-  _gw.keys.clear(); box.appendChild(el); el.querySelector('input').focus();
+  const G = _plog, box = _gw.box; if (!box || G.el) return; if (G.line && G.line.isConnected) { _plogWords(G.last); return; }
+  const d = new Date(), p = (n) => String(n).padStart(2, '0'), id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${G.sid}`; let see = {}; try { see = window.Vale3D && Vale3D.whatIsHere ? Vale3D.whatIsHere() : {}; } catch (e) { /* the place alone, then */ }
+  const row = _plogRow('note', { pic: id, before: G.ring.slice(-3).map(r => [r.x, r.y, r.fps, r.max]), ...see, ...(_pmk.cut ? { cut: _pmk.cut } : {}) }); while (row.near && row.near.length && JSON.stringify(row).length > 1100) row.near.pop();   // (a line of the log is 1200 letters at most)
+  G.pic = G.last = id; G.out.push(row); _plogSend(); _plogLine('This place is kept, with a picture, on this computer only. F8 again to add words.');
+}
+/** A short line at the foot of the picture. It takes no key and no click from the game. */
+function _plogLine(words) { const G = _plog; if (G.line) G.line.remove(); const el = G.line = document.createElement('p'); el.className = 'plog-line'; el.setAttribute('role', 'status'); _gw.box.appendChild(el); el.textContent = words; setTimeout(() => el.remove(), 6000); }
+function _plogWords(id) {
+  const G = _plog; if (G.line) G.line.remove(); const el = G.el = document.createElement('form'); el.className = 'plog-note'; el.innerHTML = `<label for="plog-in">What is wrong here?</label><input id="plog-in" type="text" maxlength="200" autocomplete="off" placeholder="A few words, then Enter"><p>Kept on this computer only. <a href="/api/garden-log" download>Save the log as a file</a></p>`;
+  const done = () => { if (G.el !== el) return; G.el = null; const said = el.querySelector('input').value.trim(); el.remove(); if (said) { G.out.push(_plogRow('words', { pic: id, said: said.slice(0, 200) })); _plogSend(); _plogLine('Your words are kept with it.'); } };
+  el.addEventListener('submit', (ev) => { ev.preventDefault(); done(); }); el.addEventListener('keydown', (ev) => { ev.stopPropagation(); if ((ev.key === 'Enter' && !ev.isComposing && !(ev.target && ev.target.tagName === 'A')) || ev.key === 'Escape' || ev.key === 'F8') { ev.preventDefault(); done(); } }); el.addEventListener('keyup', (ev) => ev.stopPropagation()); el.addEventListener('focusout', (ev) => { if (!el.contains(ev.relatedTarget)) setTimeout(done, 200); });
+  _gw.keys.clear(); _gw.box.appendChild(el); el.querySelector('input').focus();
 }
 /** The picture that goes with it: asked for by F8, taken right after the next one is drawn, no wider than 1280. */
 function gardenPlayLogPic(cv) {
