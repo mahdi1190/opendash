@@ -220,8 +220,18 @@ function _glCtBoardOk(l) {
   return true;
 }
 /** '' when an fx body fits the tables, else why. (The page checks the ids against its own catalogues, and ignores what it does not know.) */
+/** Every field of a gl:fx as lib/friends/live.mjs has it (defineKind 'gl:fx'), whatever the kind: '' or the name of the one that does not fit. What the page lets
+ *  through here and the server then refuses is said to nobody: "a gl:fx of mine does not fit its shape and was not sent". So both have the same rule. */
+function glFxShape(b) {
+  const int = (v, lo, hi) => v == null || Number.isInteger(v) && v >= lo && v <= hi, far = Math.max(GARDEN_WORLD.cols, GARDEN_WORLD.rows) - 1, C = GARDEN_WORLD.cols * 10, R = GARDEN_WORLD.rows * 10;
+  for (const k of ['i', 'p', 'v']) if (b[k] != null && !(typeof b[k] === 'string' && GL_FX_ID_RE.test(b[k]))) return k;
+  if (!int(b.x, 0, (GARDEN_WORLD.roomX || GARDEN_WORLD.cols) + 24)) return 'x'; if (!int(b.y, 0, far)) return 'y'; if (!int(b.n, 0, 999)) return 'n'; if (!int(b.ql, 0, 3)) return 'ql'; if (!int(b.nw, 0, 3)) return 'nw'; if (!int(b.tt, 0, 99999999)) return 'tt'; if (!int(b.to, 0, GL_PEOPLE)) return 'to'; if (!int(b.w, 0, GL_PEOPLE)) return 'w'; if (!int(b.u, 1, 3)) return 'u';
+  if (b.kd != null && !['keep', 'fish', 'bug', 'gear'].includes(b.kd)) return 'kd'; if (b.pc != null && !(Array.isArray(b.pc) && b.pc.length === 3 && b.pc.every(Number.isInteger) && int(b.pc[0], 0, C) && int(b.pc[1], 0, R) && int(b.pc[2], 0, 1))) return 'pc';
+  if (b.l != null && !(Array.isArray(b.l) && b.l.length <= GL_PEOPLE && b.l.every(r => Array.isArray(r) && r.length === 3 && r.every(Number.isInteger) && int(r[0], 0, GL_PEOPLE) && int(r[1], 0, GARDEN_WORLD.cols * GARDEN_WORLD.rows - 1) && int(r[2], 0, 255)))) return 'l'; return '';
+}
 function glFxOk(b) {
   if (!b || typeof b !== 'object' || !GL_FX_KINDS.includes(b.c) || !GL_FX_ID_RE.test(String(b.e || ''))) return 'kind';
+  { const why = glFxShape(b); if (why) return why; }
   if (b.x != null && b.x > GARDEN_WORLD.cols - 1 && b.c !== 'fish') return 'cell';   // (past the map's edge is the water inside rooms: only a line goes there)
   if (b.c === 'mv' && !(Array.isArray(b.pc) && b.pc.length === 3 && Number.isInteger(b.pc[0]) && Number.isInteger(b.pc[1]) && b.pc[0] >= 0 && b.pc[1] >= 0 && b.pc[0] <= GARDEN_WORLD.cols * 10 && b.pc[1] <= GARDEN_WORLD.rows * 10)) return 'cell';
   if (b.pc != null && b.c !== 'petplay' && b.c !== 'mv') return 'pet';
