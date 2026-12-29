@@ -284,7 +284,7 @@ window.GardenNative = (function () {
       try {
         if (!s.model || !s.model.tod) { try { s.model = gardenHere() || s.model; } catch (error) { /* keep what we have */ } }   // (a visit whose garden came late: the garden on screen now)
         if (!s.model) throw new Error('The garden is still getting ready.');
-        const at = _gwSavedPos(); if (at) { _gw.px = at.x; _gw.py = at.y; }
+        if (!_gw.placed || _gw.positionLayout !== _gwPositionKey()) { const at = _gwSavedPos(); if (at) { _gw.px = at.x; _gw.py = at.y; } }   // (placed already: where this page was before it was loaded again, 94-garden-ride-8back.js)
         _gw.root = _gdp.root; _gw.box = box; _gw.sizeOk = false; s.scene = GardenStage(host);
         s.world = GardenNativeWorld.create(s.scene, { model: s.model, box, root: _gdp.root, width: box.clientWidth, height: box.clientHeight }); sync(s.model); run(s);
         s.resize = new ResizeObserver(() => { const w = box.clientWidth, h = box.clientHeight; if (!s.dead && w && h && !inRoom()) s.world.resize(w, h); }); s.resize.observe(box);
