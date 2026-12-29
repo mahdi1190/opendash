@@ -1,0 +1,43 @@
+/* The room games (src/app/94-garden-zz-rgames-0stage.js): the bench over the whole garden, its paper cards, and the list in Play. */
+.rgs { position: fixed; inset: 0; z-index: 900; overflow: hidden; background: #140d08; opacity: 0; transition: opacity .2s; outline: none; touch-action: none; user-select: none; -webkit-user-select: none; --rgk: 1; }
+.rgs.is-on { opacity: 1; }
+.rgs[inert] { pointer-events: none; }
+.rgs-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.rgs-bar { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; z-index: 3; }
+.rgs-b { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #6a4a2c; background: #f0dfb8; color: #4a2f1a; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 0 #3a2414, 0 5px 12px rgba(0, 0, 0, .4); }
+.rgs-b:hover { background: #fff2cf; }
+.rgs-b:active { transform: translateY(2px); box-shadow: 0 0 0 #3a2414; }
+.rgs-b svg { width: 19px; height: 19px; }
+.rgs button:focus-visible { outline: 3px solid #ffd98a; outline-offset: 2px; }
+.rgs-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.rgs-cards { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; z-index: 2; }
+.rgs-card { pointer-events: auto; position: relative; box-sizing: border-box; width: min(calc(480px * var(--rgk)), 92%); max-height: 94%; overflow: auto; padding: calc(26px * var(--rgk)) calc(34px * var(--rgk)) calc(24px * var(--rgk)); text-align: center; color: #3f2817; font-size: calc(18px * var(--rgk)); line-height: 1.4; font-family: Georgia, "Palatino Linotype", serif; background: radial-gradient(circle at 30% 10%, #fff8e4, #f1e2be 72%, #e2cc9c); border-radius: 5px 8px 4px 9px; box-shadow: 0 0 0 1px rgba(90, 60, 25, .5), inset 0 0 40px rgba(150, 105, 45, .25), 0 18px 50px rgba(0, 0, 0, .55); transform: rotate(-.7deg); animation: rgs-in .38s cubic-bezier(.2, 1.35, .4, 1) both; }
+.rgs-card > small { display: block; font-size: .76em; font-style: italic; opacity: .75; }
+.rgs-card h2 { margin: .1em 0 .2em; font: 700 2.1em/1.1 "Segoe Print", "Ink Free", "Bradley Hand", cursive; color: #55301a; }
+.rgs-card p { margin: .3em auto .7em; max-width: 24em; }
+.rgs-card blockquote { margin: .2em 0 .8em; padding: .5em .8em; font-style: italic; background: rgba(120, 80, 30, .1); border-radius: 6px; }
+.rgs-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em 1.6em; margin: .4em 0 1em; padding: .55em 0; border: dashed rgba(110, 75, 35, .4); border-width: 1.5px 0; }
+.rgs-facts span { display: grid; } .rgs-facts i { font-size: .74em; opacity: .8; } .rgs-facts b { font-size: 1.25em; line-height: 1.1; }
+.rgs-go, .rgs-no { font: 700 1.05em Georgia, serif; padding: .5em 1.5em; border-radius: 9px; cursor: pointer; border: 2px solid #5a3417; }
+.rgs-go { background: linear-gradient(#e59a45, #c46f26); color: #fff8e6; text-shadow: 0 1px 1px rgba(70, 30, 0, .7); box-shadow: 0 3px 0 #6d3a12, inset 0 1px 0 rgba(255, 235, 190, .6); }
+.rgs-no { background: #f4e6c4; color: #55301a; box-shadow: 0 3px 0 #a5824f; }
+.rgs-go:hover, .rgs-no:hover { filter: brightness(1.07); } .rgs-go:active, .rgs-no:active { transform: translateY(3px); box-shadow: none; }
+.rgs-row { display: flex; justify-content: center; gap: .8em; margin-top: .7em; }
+.is-pause { width: auto; cursor: pointer; }
+.rgs-stars { display: flex; justify-content: center; gap: .1em; font-size: 3em; line-height: 1; }
+.rgs-stars i { font-style: normal; color: rgba(120, 85, 40, .28); } .rgs-stars i:nth-child(2) { transform: translateY(-.14em) scale(1.15); }
+.rgs-stars i.is-on { color: #e8a02c; text-shadow: 0 2px 0 #9a5a12, 0 0 14px rgba(255, 190, 70, .7); animation: rgs-star .45s cubic-bezier(.2, 1.9, .4, 1) calc(.35s + var(--n) * .26s) backwards; }
+.rgs-stars i.is-on:nth-child(2) { animation-name: rgs-star2; }
+.rgs-score b { font: 700 3em/1.05 "Segoe Print", "Ink Free", cursive; color: #55301a; } .rgs-score small { margin-left: .4em; opacity: .75; }
+.rgs-new { display: inline-block; padding: .1em .8em; border-radius: 4px; background: #b5452c; color: #fff3da; font-size: .82em; font-weight: 700; transform: rotate(-2.5deg); }
+.rgs-line { font-size: 1.12em; }
+@keyframes rgs-in { from { opacity: 0; transform: translateY(26px) rotate(1.6deg) scale(.94); } }
+@keyframes rgs-star { from { opacity: 0; transform: scale(2.6) rotate(-40deg); } }
+@keyframes rgs-star2 { from { opacity: 0; transform: translateY(-.14em) scale(2.8) rotate(40deg); } }
+@media (prefers-reduced-motion: reduce) { .rgs, .rgs-card, .rgs-stars i.is-on { animation: none; transition: none; } }
+.rg-lead { margin: 0 0 .8em; opacity: .85; }
+.rg-list { display: grid; gap: 8px; }
+.rg-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--gx-tile, rgba(127, 127, 127, .1)); }
+.rg-row.is-far { opacity: .72; } .rg-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; } .rg-ic svg { width: 22px; height: 22px; }
+.rg-t { flex: 1; min-width: 0; display: grid; } .rg-t span { font-size: .9em; opacity: .85; } .rg-t em { font-size: .84em; opacity: .75; }
+.rg-stars { flex: none; } .rg-stars i { font-style: normal; opacity: .28; } .rg-stars i.is-on { opacity: 1; color: #e8a02c; }
