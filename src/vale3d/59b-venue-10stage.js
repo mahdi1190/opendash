@@ -4,7 +4,7 @@
    ============================================================ */
 {
 const VK = V.VENUEKIT, { ez, ink, paper, glow } = VK, PI = Math.PI, mats = V.mats, P = V.pose, SY = .46, FZ = -4.55, BZ = -8.0, AW = 3.9, AH = 3.15, CHALK = ['#ffb08a', '#9fd6ec', '#f3d57e', '#c6dd92'];
-P('vnkneel', { ex: 'open', quick: 9, set: { lLx: -1.45, sL: 1.5, lRx: .25, sR: 1.55, hipY: -.2, R: [-.12, .36, .3], L: [.2, .12, .12], eR: -.3, eL: .3, hx: -.18, tx: .06 }, f(A, t) { A.hz = Math.sin(t * 1.7) * .06; } });
+P('vnkneel', { ex: 'open', quick: 9, set: { lLx: -1.5, sL: 1.5, lRx: .12, sR: 1.6, kR: 1.2, R: [-.12, .36, .3], L: [.2, .12, .12], eR: -.3, eL: .3, hx: -.18, tx: .06 }, f(A, t) { A.hz = Math.sin(t * 1.7) * .06; } });
 P('vnarms', { ex: 'open', quick: 10, set: { R: [-.42, .5, .14], L: [.42, .5, .14], eR: -.5, eL: .5, hx: -.24, tx: -.1 }, f(A, t) { const q = Math.sin(t * 2.4) * .03; A.bob = Math.abs(q); A.tz = Math.sin(t * 1.1) * .05; } });
 P('vnseatlaugh', { still: 1, ex: 'laugh', on: 'sit', f(A, t, a) { const q = t * 11 + a.seed * 7; A.tx = -.08 + Math.sin(q) * .05; A.hx = -.25 + Math.sin(q + 1) * .06; A.hipY = Math.abs(Math.sin(q)) * .012; A.hz = Math.sin(t * 2 + a.seed) * .1; } });
 P('vnseatclap', { still: 1, ex: 'smile', on: 'sit', f(A, t, a) { const q = Math.abs(Math.sin(t * (8 + a.seed % 1 * 3) + a.seed * 5)) * .09; V.reach(A, a, 'R', [-.03 - q, .32, .26], -.4); V.reach(A, a, 'L', [.03 + q, .32, .26], .4); A.hx = -.06; } });
