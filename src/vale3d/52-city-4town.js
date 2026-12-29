@@ -46,9 +46,7 @@ V.setLots = (lots, C) => {
 CI.clear = () => { for (const q of CI.lots) { for (const s of [0, 1]) away(q, s); if (V.foot) V.foot('lot:' + q.id, null); if (V.shelter) for (const k of ['arc:', 'way:']) V.shelter(k + q.id, null); if (V.camBoxes && V.camBoxes.remove) V.camBoxes.remove('lot:' + q.id); } for (const b of CI.blocks) for (const m of b.m) if (m) { m.removeFromParent(); m.geometry.userData.last = 1; m.geometry.dispose(); } CI.by.clear(); CI.lots = []; CI.blocks = []; AT9.length = FREE.length = 0; CI.top = 0; job = null; };
 /** While no snow lies its triangles are not drawn at all (nor in the shadows). */
 let snowy = null; const dryOff = (o) => { const g = o.geometry; if (g && g.userData.dry != null) g.setDrawRange(0, snowy ? Infinity : g.userData.dry); };
-/** The sun's shadows leave out what is too small to be seen in them (Mk.tiny): their picture ends the list of triangles sooner. */
-let all9 = 0; const less9 = function () { const g = this.geometry, d = g.drawRange; all9 = d.count; if (g.userData.cast < all9) d.count = g.userData.cast; }, full9 = function () { this.geometry.drawRange.count = all9; };
-const meshOf = (g, lv, q) => { if (snowy === null) snowy = U.uSnow.value > .002; const m = new THREE.Mesh(g, mats9[lv]); dryOff(m); m.matrixAutoUpdate = false; m.castShadow = lv < 3; if (g.userData.cast != null) { m.onBeforeShadow = less9; m.onAfterShadow = full9; } m.receiveShadow = true; m.name = 'city'; m.userData.lots = q; return m; };
+const meshOf = (g, lv, q) => { if (snowy === null) snowy = U.uSnow.value > .002; const m = new THREE.Mesh(g, mats9[lv]); dryOff(m); m.matrixAutoUpdate = false; m.castShadow = lv < 3; V.noDust(m); /* (Mk.tiny) */ m.receiveShadow = true; m.name = 'city'; m.userData.lots = q; return m; };
 /** the lot's number for the camera's cut, by corner */
 const AT9 = [], FREE = [], lotAt = (i) => AT9[i] || CI.lots[i - 1] || {};   // (slots of the houses that came later)
 const tagged = (g, f) => { const X = g.attributes.xt.array, n = X.length / 4, a = new Uint16Array(n); for (let i = 0; i < n; i++) a[i] = f(X[i * 4]); g.setAttribute('lot', new THREE.BufferAttribute(a, 1)); return g; };
