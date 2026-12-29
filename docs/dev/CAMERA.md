@@ -81,3 +81,5 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 - The lens leans ahead when you run, comes closer in lanes and wider in squares (91-cam.js `ahead`, `roomAt`): by itself, only at zooms 5 to 24.
 
 - `V.camGentle(sec)` makes a turn the game does by itself start slowly.
+
+Going down the first time: `V.under.ahead()` (71-under.js) looks for the nearest way down within 30 steps. The room at its foot and those it opens on are dug first, then the lamp light for the spot at its foot, a little a picture. `LT.of` says which foot the light was made for; when it fits, the dark does not wait for it. If you are quicker than that, the dark waits only for the room and what is within 13 steps of you.
