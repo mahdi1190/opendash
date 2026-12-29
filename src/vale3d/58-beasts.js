@@ -45,7 +45,7 @@ class Sheep {
     o = this.o = Object.assign({ mark: 0, n: 0 }, o); const s = this.sd = seedOf(String(o.seed || 'sheep')), L = !!o.lamb; o.horn = horned(o); this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); b.scale.setScalar(L ? .95 : .88);
     node(woolGeo(o), b); const hs = L ? .82 : 1; this.neck = node(neckGeo(o), b, 0, L ? .3 : .5, L ? .14 : .27); this.neck.scale.setScalar(L ? .62 : 1); this.head = node(headGeo(o), this.neck, 0, .19, .125); this.head.scale.setScalar(L ? 1.22 : 1); void hs;
     this.legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([x, z]) => { const n = node(legGeo(o), b, x * (L ? .062 : .105), (L ? .315 * .72 : .315), z * (L ? .115 : .2)); n.scale.set(L ? .8 : 1, L ? .72 : 1, L ? .8 : 1); return n; });
-    this.s = { speed: 0, graze: false, look: 0, held: false, shiver: false }; this.ph = s % 7; this.g = 0; this.hd = 0; this.sp = 0;
+    V.sew(this.root, MAT(), [woolOf(o)[0], headOf(o)[0], L].join('/')); this.s = { speed: 0, graze: false, look: 0, held: false, shiver: false }; this.ph = s % 7; this.g = 0; this.hd = 0; this.sp = 0;
   }
   set(q) { Object.assign(this.s, q); }
   frame(dt, t) {
@@ -55,7 +55,7 @@ class Sheep {
     this.b.position.y = Math.abs(sin(p)) * .02 * go + run * Math.max(0, sin(p * 1)) * .1; this.b.rotation.x = run * sin(p) * .1; this.b.rotation.z = sin(p) * .03 * go + (s.shiver ? sin(t * 47) * .018 : 0); this.b.position.x = s.shiver ? sin(t * 53) * .004 : 0;
     const g = this.g; this.neck.rotation.x = lerp(-.05 - run * .12 + sin(p * 2) * .05 * go, L ? 1.75 : 1.92, g) + g * sin(t * .9 + this.sd) * .05; this.neck.rotation.y = this.hd * .5 * (1 - g) + g * sin(t * .33 + this.sd) * .35; this.head.rotation.x = lerp(.16, -.62, g) + chew * .035; this.head.rotation.y = this.hd * .6 * (1 - g); this.head.rotation.z = lerp(0, chew * .03, 1 - g);
   }
-  remove() { this.root.removeFromParent(); }
+  remove() { this.root.removeFromParent(); this.root.traverse(m => { if (m.skeleton) m.skeleton.dispose(); }); }
 }
 V.Sheep = Sheep;
 
@@ -75,7 +75,7 @@ const sealHead = (o) => geo(['sealh', o.c, o.pup | 0].join(), (k) => {
   k.tube([[0, -.03, -.1], [0, .005, -.02], [0, .022, .05]], [.104, .104, .092], A, { seg: 14 }); k.ball(.098, A, { y: .03, z: .035, sy: .92, sz: 1.08, seg: 16, rows: 12, shade: .1 }); mottle(k, 0, D, 14, .56, .55); for (const s of [-1, 1]) k.ball(.046, lite, { x: s * .027, y: -.004, z: .122, sy: .82, sz: .95, seg: 10, rows: 8, shade: 0 }); k.ball(.032, lite, { y: -.03, z: .1, seg: 8, rows: 6 }); k.ball(.021, '#15110f', { y: .026, z: .157, sy: .62, sx: 1.15, seg: 8, rows: 6, shade: 0 }); for (const s of [-1, 1]) { eye(k, s * .056, .052, .09, .0235); k.tube([[s * .032, .083, .1], [s * .058, .092, .094], [s * .082, .08, .074]], .006, D, { seg: 4 }); k.ball(.009, '#1b1614', { x: s * .092, y: .04, z: .012, seg: 5, rows: 4 }); for (let i = 0; i < 4; i++) k.tube([[s * .045, .004 - i * .009, .135], [s * (.09 + i * .006), .008 - i * .022, .138], [s * (.125 + i * .004), -.006 - i * .03, .124]], [.0022, .0018, .0008], '#e8dfcc', { seg: 3 }); }
 });
 const flipGeo = (o) => geo('sealf' + o.c, (k) => { const D = SEALC[o.c % SEALC.length][1]; k.group({ rx: PI / 2 }, () => k.slab([[-.045, 0], [.045, 0], [.06, .1], [.035, .19], [-.01, .205], [-.05, .16]], .022, D, { bevel: .009 })); for (let i = 0; i < 4; i++) k.tube([[-.025 + i * .02, .012, .17 + (i % 2) * .01], [-.028 + i * .022, .014, .205]], .004, '#1a1614', { seg: 3 }); });
-class Seal {
+class Seal {   // (few of them: they stay in pieces)
   constructor(o) {
     o = this.o = Object.assign({ c: 0, bend: 0 }, o); const s = this.sd = seedOf(String(o.seed || 'seal')); this.root = new THREE.Group(); const b = this.b = new THREE.Group(); this.root.add(b); const k = (o.pup ? .66 : 1) * (1 + (s % 9 - 4) * .015); b.scale.setScalar(k); this.body = node(sealBody(o), b); const up = Math.round((o.bend || 0) * 4) / 4 * .34;
     this.head = node(sealHead(o), b, 0, .15 + .06 + up * .5, .47); this.y0 = this.head.position.y; if (o.pup) this.head.scale.setScalar(1.2); this.fl = [-1, 1].map(q => { const n = node(flipGeo(o), b, q * .17, .06, .16); n.rotation.set(.1, q * 1.15, 0); n.side = q; return n; }); this.s = { look: 0, up: .3, swim: 0 }; this.lk = 0; this.up = .3; this.sp = s % 5; this.yawn = 0;
