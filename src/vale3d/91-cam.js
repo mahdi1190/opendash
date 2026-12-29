@@ -44,7 +44,7 @@ V.lookUp = (on, o) => {
 /* ---------- whom it follows ---------- */
 /* Walking or running, the picture leans the way you go, so you see what is coming; it takes its time both ways. A tram's or a lift's own pace is not yours, and a jump from place to place is none. */
 const run = { x: 0, z: 0, vx: 0, vz: 0, px: null, pz: 0, f: -1 };
-V.camCarry = (dx, dz) => { if (run.px != null) { run.px += dx; run.pz += dz; } if (C.back && !V.cine) { C.back.p.x += dx; C.back.p.z += dz; } LAST.p.x += dx; LAST.p.z += dz; };   /* (what carries you is not your own pace) */
+V.camCarry = (dx, dz) => { if (run.px != null) { run.px += dx; run.pz += dz; } if (C.back && !V.cine) { C.back.p.x += dx; C.back.p.z += dz; } };   /* (what carries you is not your own pace) */
 function ahead(snap) {
   if (run.f === V.frame) return; run.f = V.frame; const x = _gw.px, z = _gw.py * ZS, dt = V.dt || .016; let vx = 0, vz = 0; if (run.px != null && !snap && _gw.moving && dt > .001) { vx = (x - run.px) / dt; vz = (z - run.pz) / dt; const v = Math.hypot(vx, vz); if (v > 11) vx = vz = 0; } run.px = x; run.pz = z; const k = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 5); run.vx += (vx - run.vx) * k; run.vz += (vz - run.vz) * k;
   const v = Math.hypot(run.vx, run.vz), most = calm() || V.underground ? 0 : clamp(C.dist * .085, .2, 1.15) * sstep(1.2, 5, v), tx = v > .1 ? run.vx / v * most : 0, tz = v > .1 ? run.vz / v * most : 0, j = snap ? 1 : 1 - Math.exp(-Math.min(.05, dt) * 1.9); run.x += (tx - run.x) * j; run.z += (tz - run.z) * j;
@@ -76,12 +76,16 @@ V.cardLean = () => -clamp(C.pitch * .55, 0, .42);
 /* ---------- where it stands ---------- */
 /* While you are led (a shot ends, you lie down): the picture you had glides into the one you get. */
 function settle(dt) { const b = C.back; if (!b) return; b.t += dt; const k = V.ease.io(Math.min(1, b.t / b.d)), c = S.camera; if (k >= 1 || calm()) { C.back = null; return; } c.position.lerpVectors(b.p, P.copy(c.position), k); q0.copy(b.q).slerp(c.quaternion, k); c.quaternion.copy(q0); V.lens(lerp(b.f, c.fov, k), Math.min(c.near, nearFor(C.arm))); c.updateMatrixWorld(); }
-/* NO CUTS. Whatever moves the place the lens has to be by more than a hand's breadth in one picture (a house that has come between, a step aside that is over, a ceiling), it goes there in one short soft glide from where it was last seen. */
-const LAST = { p: new THREE.Vector3(), q: new THREE.Quaternion(), f: LENS, f0: -9, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, r: new THREE.Quaternion() };
+/* NO CUTS. Whatever moves the place the lens has to be by more than a hand's breadth in one picture (a house that has come between, a step aside that begins or is over, a ceiling): what it moved by is kept as a rest that melts away softly, so the lens goes there in one short glide and its pace never breaks. In its own measures round you, so a tram carries it along. */
+const REST = { o: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Quaternion(), a: 0, av: 0, f0: -9, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, r: new THREE.Quaternion(), was: new THREE.Quaternion() }, ONE = new THREE.Quaternion();
 function smooth(cut, dt) {
-  const L = LAST, c = S.camera, x = c.position.x - C.x, y = c.position.y - C.y, z = c.position.z - C.z, d = Math.hypot(x - L.x, y - L.y, z - L.z), own = Math.abs(C.yaw - L.yaw) + Math.abs(C.pitch - L.pitch), a = 2 * Math.acos(Math.min(1, Math.abs(c.quaternion.dot(L.r))));
-  if (!cut && !C.up && L.f0 === V.frame - 1 && !calm() && dt < .2 && (d > .18 + own * C.arm * 1.3 + dt * 9 || a > .09 + own * 1.3 + dt)) C.back = { p: L.p.clone(), q: L.q.clone(), f: L.f, t: 0, d: Math.max(clamp(.2 + d * .035, .24, .46), C.back ? C.back.d - C.back.t : 0) };
-  L.x = x; L.y = y; L.z = z; L.r.copy(c.quaternion); L.yaw = C.yaw; L.pitch = C.pitch;
+  const L = REST, c = S.camera, x = c.position.x - C.x, y = c.position.y - C.y, z = c.position.z - C.z, own = Math.abs(C.yaw - L.yaw) + Math.abs(C.pitch - L.pitch); if (cut || C.up || calm() || L.f0 !== V.frame - 1 || dt > .3) { L.o.set(0, 0, 0); L.v.set(0, 0, 0); L.a = L.av = 0; }
+  else {
+    const d = Math.hypot(x - L.x, y - L.y, z - L.z), t = 2 * Math.acos(Math.min(1, Math.abs(c.quaternion.dot(L.r)))); if (d > .03 + own * C.arm * 1.3 + dt * 6.5) { L.o.x += L.x - x; L.o.y += L.y - y; L.o.z += L.z - z; } if (t > .03 + own * 1.3 + dt) { L.q.copy(c.quaternion).invert().multiply(L.was); L.a = 1; L.av = 0; }
+    const l = L.o.length(), w = l > 1.2 ? Math.max(7, 14 / Math.sqrt(l)) : l > .02 && V.camInside && V.camInside(c.position.x + L.o.x, c.position.y + L.o.y, c.position.z + L.o.z, .02) ? 34 : 14, /* (a little of it left inside a wall: out of there at once) */ h = Math.min(.05, dt), e = Math.exp(-w * h); if (l > 1e-4) { for (const k of ['x', 'y', 'z']) { const b = L.v[k] + w * L.o[k]; const o = L.o[k]; L.o[k] = (o + b * h) * e; L.v[k] = (L.v[k] - w * b * h) * e; } } else { L.o.set(0, 0, 0); L.v.set(0, 0, 0); } if (L.a > 1e-3) { const b = L.av + w * L.a, a = L.a; L.a = (a + b * h) * e; L.av = (L.av - w * b * h) * e; } else L.a = 0;
+  }
+  L.x = x; L.y = y; L.z = z; L.r.copy(c.quaternion); L.yaw = C.yaw; L.pitch = C.pitch; L.f0 = V.frame; if (L.a) c.quaternion.multiply(q0.copy(ONE).slerp(L.q, clamp(L.a, 0, 1))); L.was.copy(c.quaternion);
+  if (L.o.x || L.o.y || L.o.z) { c.position.add(L.o); const g = V.underground ? -1e9 : V.height(c.position.x, c.position.z / ZS) + .3; if (c.position.y < g) c.position.y = g; } c.updateMatrixWorld();
 }
 /** The lens at yaw, pitch p, so far back, round the point T: over the ground, never under it. */
 function stand(yaw, p, len, dt, o) {
@@ -110,7 +114,7 @@ V.aim = function (x, y, dt, snap, at) {
   c.side = mine && !shot ? .38 * sstep(6.5, 3.8, c.dist) * sstep(.75, .4, c.pitch) : 0; T.set(c.x, c.y + lerp(.75, 1.12, close) + .22 * sstep(1.7, .7, c.arm) * sstep(.45, .35, c.pitch) - WR.d * c.wallK, c.z);
   if (c.up && !shot) { const u = c.up, j = calm() ? 1 : 1 - Math.exp(-dt * 12); u.yaw += (u.wantYaw - u.yaw) * j; u.pitch += (u.wantPitch - u.pitch) * j; const a = u.at || [x, y, h], g = V.stand(a[0], a[1]); R.set(Math.sin(u.yaw), 0, Math.cos(u.yaw)); S.camera.position.set(a[0], Math.max(g + .22, (a[2] == null ? g : a[2]) + .3), a[1] * ZS).addScaledVector(R, u.dist); E.set(-u.pitch, u.yaw, 0); S.camera.quaternion.setFromEuler(E); c.arm = u.dist; V.lens(u.fov, .08); }
   else { const o = mine && !shot && V.camClear ? V.camClear(T, c.yaw + (shot ? 0 : WR.a), c.pitch, len, dt, cut, calm() || V.t - (c.tilted == null ? -9 : c.tilted) < .6 || Math.abs(c.dist - want) > want * .03) : null; stand(c.yaw + (shot || !mine ? 0 : WR.a), o ? o.p : c.pitch, o ? o.l : len, dt, { free: shot && !mine, cut }); V.lens(c.fov, nearFor(c.arm)); }
-  S.camera.updateMatrixWorld(); if (!shot) { smooth(cut, dt); settle(dt); LAST.p.copy(S.camera.position); LAST.q.copy(S.camera.quaternion); LAST.f = S.camera.fov; LAST.f0 = V.frame; }  U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
+  S.camera.updateMatrixWorld(); if (!shot) { smooth(cut, dt); settle(dt); } U.uFocus.value.set(c.x, c.y, c.z); if (cut) far(dt, cut); if (V.sunShadow) V.sunShadow(c); if (!V.sky) { S.scene.fog.near = c.dist + 18; S.scene.fog.far = Math.max(c.dist + 95, c.reach + 24); }
 };
 /** The picture comes up out of the dark in secs: for a cut that would otherwise be a jump. */
 let dark = 0, darkD = 1; V.dawn = (secs) => { if (!V.fade) return; dark = darkD = Math.max(.05, secs || .5); V.fade(0); };
