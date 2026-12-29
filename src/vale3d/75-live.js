@@ -5,7 +5,7 @@
 const LV = V.live = { me: null, meKey: '', friends: new Map(), folk: new Map(), pets: new Map(), bugs: new Map(), sprites: new Map(), critters: new Map() };
 const LIFT = 1 / 42;
 /** Speed and heading from where a thing was: kept on the thing's own record. */
-function motion(r, x, y, dt) { if (r.px == null) { r.px = x; r.py = y; r.sp = 0; r.yaw = r.yaw || 0; } const dx = x - r.px, dz = (y - r.py) * ZS, d = Math.hypot(dx, dz); if (d > 2.5) { r.px = x; r.py = y; r.sp = 0; return r; } r.sp = lerp(r.sp, d / Math.max(dt, .001), 1 - Math.exp(-dt * 14)); if (d > .0025) r.yaw = Math.atan2(dx, dz); r.px = x; r.py = y; return r; }
+function motion(r, x, y, dt) { if (r.px == null) { r.px = x; r.py = y; r.sp = 0; r.yaw = r.yaw || 0; } const dx = x - r.px, dz = (y - r.py) * ZS, d = Math.hypot(dx, dz); if (d > 2.5) { r.px = x; r.py = y; r.sp = 0; return r; } r.sp = lerp(r.sp, d / Math.max(dt, .001), 1 - Math.exp(-dt * 14)); if (d > Math.max(.0025, dt * .45)) r.yaw = Math.atan2(dx, dz); /* (a hair along a wall, or put right as they stop, is no way to look) */ r.px = x; r.py = y; return r; }
 /* The game's own words for what a figure is doing, in the body's poses. */
 const POSE_OF = { swimming: 'swim', swimmingside: 'swim', climbing: 'climb', ladder: 'ladder', ladderhi: 'ladder', ladderlo: 'ladder', nap: 'nap', perch: 'perch', dangle: 'dangle', loftsit: 'loftsit', fishsitfront: 'fishsit', lookout: 'look' };
 V.poseName = (p) => { if (!p) return 'idle'; const n = POSES[p] ? p : POSE_OF[p]; return n && POSES[n] ? n : POSES.sit && /sit|perch|dangle/.test(p) ? 'sit' : 'idle'; };
