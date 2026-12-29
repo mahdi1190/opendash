@@ -15,7 +15,7 @@ const lampsOff = (on) => { for (const l of IN.lamps || []) { if (on) { l.userDat
 const sceneFor = () => { if (!IN.on) return IN.set.scene; const sc = S.scene, old = IN.sp && IN.sp.room || IN.room; return Object.create(sc, { traverseVisible: { value: f => { for (const c of sc.children) if (c !== old) c.traverseVisible(f); } } }); };
 function* make(J) {
   IN.stage(); yield; const sp = J.sp = J.w.spec ? J.w.spec() : V.special ? V.special(J.id, J.w.R) : V.SPECIAL && V.SPECIAL[J.id]; if (!sp) { J.none = true; return; } yield;
-  J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3;
+  J.room = sp.making ? yield* sp.making() : sp.shell(); J.room.updateMatrixWorld(true); yield; const G = V.readySend(J.room), C = V.rooms3; if (sp.cast) for (const r of yield* sp.cast(J.room)) for (const g of V.readySend(r)) G.add(g);
   if (sp.own && C && C.envSoon) yield* C.envSoon(); const me = V.live && V.live.me; if (!J.soft && !IN.on && 'av' in J.w) { yield* IN.bodyOf('me', J.w.av); yield; }
   const own = IN.people.get('me'), body = own && own.a.root || me && me.root; if (own && !IN.on) { own.a.root.updateMatrixWorld(true); for (const g of V.readySend(own.a.root)) G.add(g); }
   yield* V.readyRoom(sceneFor(), body ? [J.room, body] : [J.room], J.room, sp.own && C && C.env ? C.env() : null, IN.on ? null : lampsOff); for (let n = 0; n < 90 && !V.readySent(G); n++) yield 'wait';

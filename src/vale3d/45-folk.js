@@ -280,7 +280,7 @@ class Snail {
 }
 V.Snail = Snail; FOLK.perpetua = { id: 'perpetua', snail: 1, body: { tall: .98 }, make: () => new Snail({ tall: .98 }) };
 /** The right actor for anyone: V.folkNew('pip'), V.folkNew(V.folkSpec('fox')). */
-V.folkNew = (id) => { const f = typeof id === 'string' ? FOLK[id] : id; return f ? (f.make ? f.make() : new V.Actor(f)) : null; };
+V.folkNew = (id, later) => { const f = typeof id === 'string' ? FOLK[id] : id; return f ? (f.make ? f.make() : new V.Actor(f, later)) : null; };   // (later: 40-people.js)
 
 /* ============================================================
    NEW NEIGHBOURS. A species gives the bones, the seed gives the wardrobe, the stoop and what they carry. The same seed is the same person.

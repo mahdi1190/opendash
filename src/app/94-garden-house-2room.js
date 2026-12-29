@@ -340,7 +340,7 @@ function _hsGlowKey(scene) {
 const _HS_FLAME = Object.freeze({ 'hf-candlestick': [0, -30, 150], 'hf-oil-lamp': [0, -27, 210], 'hf-standard-lamp': [0, -96, 280] });   // (room px over the foot, at HOUSE_ART_K)
 /** Make the room's pictures match its pieces: one image each (created when its texture is baked), lamps and their light, clocks' hands. */
 function _hsSync(R, S) {
-  const s = _hsNative(); if (!s) return;
+  const s = _hsNative(); if (!s || !s.context.scene || !s.context.scene.add) return;   // (only the painted room has pictures to hang: the 3D one shows S.pieces itself, 66-inside.js)
   const scene = s.context.scene, keep = new Set(), tod = _hsLight().tod, tint = { night: 0xa6a2b4, dusk: 0xe4d4cc, dawn: 0xf0e6e4 }[tod] || 0xffffff;   // (the room's own light on its things: dimmer and bluer at night)
   _hst.onReady = () => { if (_hsInside() && _grm.S === S && _hsNative() === s) _hsSync(R, S); };
   for (const p of S.pieces) {
