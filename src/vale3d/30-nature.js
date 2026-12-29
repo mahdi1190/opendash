@@ -270,7 +270,7 @@ const finish1 = (g) => { let q; while (!(q = g.next()).done); return q.value; };
 
 /* ---------- what the card does with it ---------- */
 const TREE_U = { tClus: { value: null }, tSegs: { value: null }, tKind: KIND_T.tex, tSprig: SP.tex, tBark: BARK.tex, uEye: { value: new THREE.Vector3(0, 8, 14) }, uLod: { value: 15 }, uLodLo: { value: .1 }, uPix: { value: .0009 }, uZoom: { value: 1 }, uFar: { value: 1 }, uShK: { value: .3 }, uCalm: { value: 1 }, uKind: { value: 0 } };
-Object.assign(U, { uEye: TREE_U.uEye });
+Object.assign(U, { uEye: TREE_U.uEye }); V.treeU = TREE_U;   // (89-ready.js sends its big pictures ahead)
 const GLSL_TREE = `
 uniform highp usampler2D tClus, tSegs; uniform highp sampler2D tKind; uniform vec3 uEye, uFocus; uniform float uFar, uLod, uLodLo, uPix, uZoom, uShK, uCalm, uLeaf, uAutumn, uBlossom, uKind;
 vec3 octD(uint q){ vec2 f = vec2(float(q & 255u), float((q >> 8u) & 255u)) / 127.5 - 1.; vec3 n = vec3(f, 1. - abs(f.x) - abs(f.y)); float t = max(-n.z, 0.); n.x += n.x >= 0. ? -t : t; n.y += n.y >= 0. ? -t : t; return normalize(n); }
