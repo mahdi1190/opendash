@@ -56,7 +56,9 @@ function meet(rows) {
   for (const l of L) { const [a, b] = l.grow; if (!a && !b) continue; const q = l.q, s = (b - a) / 2; q.w = l.w + a + b; q.x += l.ux * s; q.z += l.uz * s; q.y = q.z / ZS; }
   /* an end that meets nothing is a finished one: squared stones, a stout post (o.end of the walls and fences in 55-ways.js) */
   const A = rows.filter(q => q.K.cat === 'line' && !q.floor).map(q => { const a = -q.turn * Math.PI / 180; return { q, w: q.w || q.foot[1] - q.foot[0], ux: Math.cos(a), uz: -Math.sin(a) }; }), free = (l, d) => { const [x, z] = end(l, d); if (P.some(p => Math.hypot(p.x - x, p.z - z) < .5)) return false; return !A.some(m => { if (m === l) return false; const X = x - m.q.x, Z = z - m.q.z; if (Math.abs(X) > 4 || Math.abs(Z) > 4) return false; const s = Math.max(-m.w / 2, Math.min(m.w / 2, X * m.ux + Z * m.uz)); return Math.hypot(X - m.ux * s, Z - m.uz * s) < .42; }); };
-  for (const l of A) { const a = free(l, -1), b = free(l, 1); l.q.end = a && b ? 'both' : a ? 'l' : b ? 'r' : ''; }
+  /* and a corner is a finished one too: where two ends meet at an angle, one of the two (the first in the list) has the squared stones or the post that closes it */
+  const corner = (l, d) => { const [x, z] = end(l, d), i = A.indexOf(l); if (P.some(p => Math.hypot(p.x - x, p.z - z) < .5)) return false; return A.some((m, j) => { if (j <= i || m.q.kind !== l.q.kind || Math.abs(m.q.x - x) > 4 || Math.abs(m.q.z - z) > 4 || Math.abs(l.ux * m.uz - l.uz * m.ux) < .3) return false; return [-1, 1].some(e => { const [X, Z] = end(m, e); return Math.hypot(X - x, Z - z) < .42; }); }); };
+  for (const l of A) { const a = free(l, -1) || corner(l, -1), b = free(l, 1) || corner(l, 1); l.q.end = a && b ? 'both' : a ? 'l' : b ? 'r' : ''; }
 }
 const marker = (o) => { const k = new Kit('marker'); k.cyl(.05, .06, .7, '#8a6b4c', { seg: 7 }); k.sign(.5, .3, '#c99a62', { y: .55 }); return { g: new THREE.Group().add(V.mesh(k)), parts: null }; };
 /** A house whose roof is walked on is built to that very height (null: its own). */
