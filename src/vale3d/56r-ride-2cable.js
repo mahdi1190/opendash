@@ -65,5 +65,5 @@ function run(l, dt) {
   }
   if (!RK.calm()) for (const m of l.wh) m.rotation.y = rope / 1.25;   // (by how far the rope has run, not by the time since the last picture: the same on every screen)
 }
-RK.parts.push({ name: 'cable', build() { ALL.length = 0; RK.job(() => { for (const D of RK.data().cables) make(D); }); }, frame(dt) { for (const l of ALL) run(l, dt); } }); RK.cables = ALL;
+RK.parts.push({ name: 'cable', build() { ALL.length = 0; RK.job(() => { for (const D of RK.data().cables) make(D); }); }, frame(dt) { RK.each(ALL, run, dt); } }); RK.cables = ALL;
 }
