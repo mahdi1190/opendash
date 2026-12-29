@@ -101,6 +101,8 @@ function makeLand() {
       for (const T of TOWNS) { for (const m of T.MARKS) { if (!m[6] || /bridge|pier|canopy|quay|water|boat|crane|steps|stairs|slip|lock|weir/.test(m[0])) continue; const [x, z, a] = markAt(m, T); bank(x, z, a, m[6][0] + .3, m[6][1] + .3, T.height(...T.unbend(x, z)), 1.4, .9); }
         if (T.WALL) for (const g of T.WALL.gates) { const [x, z] = T.bend(...g.at), a = T.swing(...g.at) + (/^[ew]$/.test(g.dir || 'n') ? 90 : 0); bank(x, z, a, 10.2, 4.6, G.at(H, x, z / C.ZS), 1.4, 1.2); } }
       for (const c of COUNTRY) for (const m of c.MARKS) if (m[6] && /bandstand|temple|arch|castle/.test(m[0])) bank(m[2], m[3], m[4], ...m[6], G.at(H, m[2], m[3] / C.ZS), 2.4, 1.1); }
+    /* the tram's bed lies level from kerb to kerb: no rail of it sinks into a street that leans */
+    { const was = H.slice(), L = ROUTES.tram.line; G.line(L, 2.5, k => { if (wet[k] || platform[k]) return; const q = nearLine(L.map(p => [p[0], p[1] * C.ZS]), G.x(k % HN), G.x(k / HN | 0) * C.ZS), h = G.at(was, q.x, q.y / C.ZS); if (Math.abs(h - was[k]) < .5) H[k] = lerp(h, was[k], sstep(1.6, 2.4, q.d)); }); }
     t('city'); return all;
   }
   const nearLineU = (L, x, y) => { let b = 99; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], ax = a[0], az = a[1] * .8, dx = c[0] - ax, dz = c[1] * .8 - az, q = clamp(((x - ax) * dx + (y * .8 - az) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(x - ax - dx * q, y * .8 - az - dz * q)); } return b; };
