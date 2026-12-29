@@ -5,7 +5,7 @@
      MK.jets([[path, r0, r1], ...], o) -> mesh  water in the air along lines (V.spray, 33b-spray.js); not there in hard frost
    ============================================================ */
 {
-  const MK = V.MK, C = MK.C, A = { surf: 'ashlar' }, ST = '#a59b8c', PALE = '#bcb1a0', BR = '#5f5a44', HP = Math.PI / 2, SZ = ['', '~1', '~2'], BRONZE = { fish: '#6fa08c', fin: '#c08a4a', eye: ['#ecd9a2', { pure: 1 }], dark: '#2f3a40', sash: '#c9a045' };
+  const MK = V.MK, C = MK.C, A = { surf: 'ashlar' }, ST = '#a59b8c', PALE = '#bcb1a0', BR = '#5f8f7e', HP = Math.PI / 2, SZ = ['', '~1', '~2'], BRONZE = { fish: '#6fa08c', fin: '#c08a4a', eye: ['#ecd9a2', { pure: 1 }], dark: '#2f3a40', sash: '#c9a045' };
   /** o.drops = [distance from the middle, how many, turned by, how hard], o.deep = how deep, o.bed = the colour of its floor. */
   MK.pool = (r, h, o) => { o = o || {}; const g = V.basinWater([{ r, at: [0, 0, 0], floor: -(o.deep || .1), bed: o.bed || '#8f9a8a', coins: o.coins || 0, spout: !!o.drops, drops: o.drops ? [].concat(Array.isArray(o.drops[0]) ? o.drops : [o.drops]).map(d => [d[0], d[1], d[2] || 0, d[3] == null ? .8 : d[3]]) : null }]); g.position.y = h; g.userData.noTop = true; return g; };
   /** Falling or rising water: [[points], half its thickness]. o goes to V.spray. */
