@@ -2015,7 +2015,7 @@ function gardenWorldStart(root, m) {
   _gw.on = true; _gw.root = root; _gw.box = root.querySelector('.gd-stagebox'); _gw.cam.init = false; _gw.cam.dirty = true; _gw.t = 0; _gw.sizeOk = false;
   // where you stood: this page's own position if the garden is drawn again (another tab wrote, the state was replaced), else the last one on this device
   const again = !!_gw.placed && (GARDEN_WORLD.v < 3 || _gw.positionLayout === _gwPositionKey());
-  const sv = again ? { x: _gw.px, y: _gw.py } : _gwSavedPos();
+  const sv = again ? { x: _gw.px, y: _gw.py } : typeof gardenBackPlace === 'function' && gardenBackPlace() || _gwSavedPos();
   if (sv && (again || _gwFree(sv.x, sv.y))) { _gw.px = sv.x; _gw.py = sv.y; }   // (a redraw never moves you: the walk-out below does, if something is in the way)
   else { const st = GARDEN_WORLD.start, dx = typeof gardenVisitOn === 'function' && gardenVisitOn() ? -2 : 0; const f = _gwCellPoint(_gwNearestFree(st.x + dx, st.y, 8) || _gwNearestFree(st.x, st.y, 8) || st); _gw.px = f.x; _gw.py = f.y; }   // a visitor arrives a step beside the start, not inside a host who has not moved off it
   // the page being drawn again (another tab wrote, the state was replaced) used to stop a walk in progress: it now carries on
