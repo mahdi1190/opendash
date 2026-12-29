@@ -19,8 +19,9 @@ class Hall {
   constructor(use, D) {
     this.use = use; this.D = D; this.w = D.w || 14; this.d = D.d || 8; this.h = D.h || 3.4; this.root = new THREE.Group(); this.k = new Kit('venue-' + use); this.people = new Map(); this.cast = new Map(); this.v = {}; this.tx = []; this.lamps = []; this.t = 0; this.row = app(() => VENUE_HALLS[use], null) || { w: this.w, units: [] };
     this.root.userData = { mood: Object.assign({ sun: .55, hemi: .8, bg: '#17110c', dim: .7 }, D.mood), parts: [], hall: this, hour: h => { this.hourNow = h; this.day = sstep(5.5, 8, h) * (1 - sstep(17.5, 20.5, h)); if (this.panes) this.panes.color.set('#27324a').lerp(C3.set(h > 16 || h < 8 ? '#d89a62' : '#b9cbc6'), this.day); return this.day; } };
-    if (D.finish !== null) this.shell(D); D.make(this); const s = V.mesh(this.k, mats.room); s.name = 'still'; this.root.add(s); this.k = null;
   }
+  /** What stands in it, a piece at a time (66b-inside-ahead.js makes it while the door swings). A hall's make(H) may be a generator: it rests wherever it yields. */
+  *making() { const D = this.D; if (D.finish !== null) { this.shell(D); yield; } const g = D.make(this); if (g && g.next) yield* g; yield; const s = V.mesh(this.k, mats.room); s.name = 'still'; this.root.add(s); this.k = null; }
   /** Floor, back wall and side walls with their finishes; the front stands open. */
   shell(D) {
     const W = this.w / 2, Z = this.d, H = this.h; if (D.floor) this.floor(D.floor, -W, W, -Z, .6, 0); const w = D.wall || 'hfw-limewash', q = D.ends || w; this.wall(w, -W, -Z, W, -Z, H); this.wall(q, -W, .6, -W, -Z, H); this.wall(q, W, -Z, W, .6, H);
@@ -46,8 +47,13 @@ class Hall {
   /** A hanging lamp you can see: shade, bulb, its glow. (Lit by one of the hall's few real lights, or by none.) */
   lamp(x, y, z, o) { o = o || {}; const k = this.k, H = this.h, c = o.c || '#3f5a4e'; k.tube([[x, H - .1, z], [x + .01, y + .3, z]], .012, '#2a241c', { seg: 5 }); k.group({ x, y, z }, () => { k.turn([[.05, .3], [.09, .27], [.3 * (o.s || 1), .06], [.31 * (o.s || 1), .03], [.27 * (o.s || 1), .05], [.06, .24]], c, { seg: 16 }); k.ball(.075, '#ffe0a0', { y: .08, seg: 10, rows: 8, glow: 1.6, plain: 1 }); }); const g = glow((o.g || 1.5), '#ffb45c', .4); g.position.set(x, y + .08, z + .05); this.root.add(g); if (o.i) this.light('#ffc27a', o.i, x, y - .1, z, o.r); return g; }
   glow(s, c, op, x, y, z) { const g = glow(s, c, op); g.position.set(x, y, z); this.root.add(g); return g; }
-  /** A villager of this hall, made on first use and kept while the hall is open. */
-  actor(id) { let q = this.cast.get(id); if (!q) { const a = app(() => V.folkNew(id), null); if (!a) return null; this.cast.set(id, q = { a, x: null, z: null, yaw: 0, sp: 0 }); } return q; }
+  /** A villager of this hall, made on first use (over the next pictures: they melt in) and kept while the hall is open. */
+  actor(id) { let q = this.cast.get(id); if (!q) { const a = app(() => V.folkNew(id, 'soon'), null); if (!a) return null; this.cast.set(id, q = { a, x: null, z: null, yaw: 0, sp: 0 }); } return q; }
+  /** Those who are here as you come in, made before you are: each a little at a time, whole when the door has swung. */
+  *folk() {
+    const D = this.D, ids = new Set(app(() => this.row.units.flatMap(u => { const R = vnRound(this.use + ':' + u.n); return D.games[u.g] && R && R.ph !== 'open' ? R.seats.map((s, n) => (s.w < 0 ? vnFolkId(R, n) : '')) : []; }), [])); for (const q of app(() => (typeof D.folk === 'function' ? D.folk(this, V.t) : D.folk), null) || []) ids.add(q[0]);
+    for (const id of ids) { if (!id || this.cast.has(id)) continue; const a = app(() => V.folkNew(id, true), null); if (!a) continue; const q = { a, x: null, z: null, yaw: 0, sp: 0 }; this.cast.set(id, q); (V.inside.on ? S : V.inside.set).actors.add(a.root); a.root.visible = false; yield; while (a.building && !a.building.next().done) yield; a.building = null; }
+  }
   stand(q, P, dt, t) { act(this, q, P, dt, t); }
   /** Walk someone to P and stand them there. */
   walk(q, P, dt) {
@@ -75,10 +81,11 @@ V.venue = function (use, D) {
   VE[use] = D; const id = 'venue-' + use;
   SPEC[id] = {
     D, cam: {}, at(x, y, h) { const H = VENUE_HALLS[use], q = vnAt(H, x, y); return new THREE.Vector3(q.x, h || 0, q.z); }, px(x, z) { return vnPx(VENUE_HALLS[use], x, z); },
-    shell() { const H = new Hall(use, D); H.shadow = null; return H.root; }, read(R, S) { return { on: 1 }; }, sync() {},
+    *making() { const H = new Hall(use, D); H.shadow = null; yield* H.making(); V.VENUE.now = H; return H.root; }, shell() { const g = this.making(); for (;;) { const q = g.next(); if (q.done) return q.value; } },
+    *cast(room) { const H = room.userData.hall; yield* H.folk(); return [...H.cast.values()].map(q => q.a.root); }, read(R, S) { return { on: 1 }; }, sync() {},
     place(key, M, r, dt) { const H = V.VENUE.now; if (!H) return null; const slot = key === 'me' ? app(() => vnSlot(), 0) : Number(key.slice(1)), q = H.people.get(key) || H.people.set(key, { x: null, z: null, yaw: 0, sp: 0 }).get(key), P = stage(H, slot, q, dt); if (!P) { if (q.x != null && key === 'me') app(() => _grmSend(_grm.me.x, _grm.me.y)); q.x = null; if (q.hold) { r.a.hold('R', null); q.hold = null; } if (q.holdL) { r.a.hold('L', null); q.holdL = null; } return null; } if (q.x == null && r.x != null) { q.x = r.x; q.z = r.z; } q.a = r.a; if (P.free) { const A = key === 'me' ? _grm.me : M, w = vnAt(H.row, A.x, A.y); q.x = null; q.fx = w.x; q.fz = w.z; hold(q, P.hold); holdL(q, P.holdL); const o = { x: w.x, z: w.z, set: P.set || {} }; if (P.yaw != null) o.yaw = P.yaw; return o; } const o = H.walk(q, P, dt); hold(q, P.hold); holdL(q, P.holdL); if (typeof _grm !== 'undefined') { const p = vnPx(H.row, q.x, q.z), A = key === 'me' ? _grm.me : M; if (A) { A.x = p.x; A.y = p.y; if (key !== 'me') A.tx = A.ty = null; } } return o; },
     frame(room, st, dt, t) {
-      const H = room.userData.hall; H.t = t; H.dt = dt; const seen = new Set(), S0 = H.root.userData; if (!H.shadow) light(H);
+      const H = room.userData.hall; H.t = t; H.dt = dt; const seen = new Set(), S0 = H.root.userData; if (!H.shadow) { light(H); for (const q of H.cast.values()) V.bodySoon(q.a); }
       for (const u of H.row.units) { const R = app(() => vnRound(H.use + ':' + u.n), null), G = D.games[u.g]; if (!G) continue; if (R) { if (R.ph !== 'open') R.seats.forEach((s, n) => { if (s.w >= 0) return; const id2 = vnFolkId(R, n), q = H.actor(id2); if (!q) return; seen.add(id2); if (!(q.bare > 4)) { q.bare = (q.bare || 0) + 1; q.a.hold('R', null); q.a.hold('L', null); q.hold = null; } const P = app(() => G.seat(H, R, n, u, q), null) || { x: u.x, z: u.z }; act(H, q, P, dt, t); hold(q, P.hold); }); if (R.ph !== 'open' && G.frame) G.frame(H, R, u, dt, t); if (R.ph !== 'open' && G.crowd) for (const [id2, P] of G.crowd(H, R, u, dt, t)) { if (seen.has(id2)) continue; const q = H.actor(id2); if (!q) continue; seen.add(id2); if (!(q.bare > 4)) { q.bare = (q.bare || 0) + 1; q.a.hold('R', null); q.a.hold('L', null); q.hold = null; } act(H, q, P, dt, t); hold(q, P.hold); } } if (G.idle && (!R || R.ph === 'open')) G.idle(H, u, dt, t, R); }
       if (H.row.tables) tables(H, seen, dt, t);
       for (const [id2, x, z, yaw, pose, o] of (typeof D.folk === 'function' ? D.folk(H, t) : D.folk) || []) { if (seen.has(id2)) continue; seen.add(id2); const q = H.actor(id2); if (q) { const P = Object.assign({ x, z, yaw, pose }, app(() => o && o(H, t), null)); act(H, q, P, dt, t); hold(q, P.hold); } }
@@ -93,7 +100,7 @@ V.venue = function (use, D) {
     spots(room) { const H = room.userData.hall, out = []; if (H.doorBox) out.push({ id: 'door', box: H.doorBox, x: 66, y: 540 }); const L = app(() => _grmAllSpots(_grm.R, _grm.S), []); for (const s of L) { const q = vnAt(H.row, s.x, s.y); out.push({ id: s.id, x: s.x, y: s.y, box: new THREE.Box3(new THREE.Vector3(q.x - .6, 0, q.z - .7), new THREE.Vector3(q.x + .6, 1.15, q.z + .3)) }); } return out; },
     dispose(room) { const H = room.userData.hall; if (H.shadow) { Object.assign(S.sun.shadow.camera, H.shadow); S.sun.shadow.camera.updateProjectionMatrix(); } if (V.VENUE.now === H) V.VENUE.now = null; for (const q of H.cast.values()) q.a.remove(); if (D.close) D.close(H); for (const x of H.tx) x.dispose(); room.traverse(m => { if (m.geometry && !m.geometry.userData.keep) m.geometry.dispose(); if (m.isSprite) m.material.dispose(); }); if (H.panes) H.panes.dispose(); },
   };
-  const mk = SPEC[id].shell; SPEC[id].shell = function () { const r = mk(); V.VENUE.now = r.userData.hall; return r; }; return D;
+  return D;
 };
 Object.defineProperty(VE, 'now', { value: null, writable: true, enumerable: false });
 function act(H, q, P, dt, t) { const o = H.walk(q, P, dt); q.a.set(Object.assign({ x: o.x, y: o.z / ZS, yaw: o.yaw, ground: 0 }, o.set)); if (P.ex) q.a.ex = P.ex; q.a.frame(dt, t); }
