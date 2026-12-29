@@ -12,7 +12,7 @@ export function buildLand() {
   if (existsSync(file)) { try { const D = deserialize(readFileSync(file)); D.G = new Grid(L0, LS, HN); return D; } catch { /* made again below */ } }
   const D = makeLand(), { G, ...rest } = D; void G; for (const [f] of readdirSync(tmpdir()).filter(f => /^vale7-land-[0-9a-f]{16}\.bin$/.test(f)).map(f => { try { return [f, statSync(join(tmpdir(), f)).mtimeMs]; } catch { return [f, 0]; } }).sort((a, b) => b[1] - a[1]).slice(5)) try { unlinkSync(join(tmpdir(), f)); } catch { /* in use */ } writeFileSync(file, serialize(rest)); return D;
 }
-export function holdBanks({ H, wet, inCity, fd, wl, pools }) { for (let k = 0; k < H.length; k++) if (!wet[k] && !inCity[k] && fd[k] > .3 && fd[k] < 2.2 && pools.some(p => Math.abs(p.at - wl[k]) < 1e-3)) { const h = wl[k] + .06; if (H[k] < h) H[k] = lerp(h, H[k], sstep(1.4, 2.2, fd[k])); } }
+export function holdBanks({ H, wet, inCity, fd, wl }) { for (let k = 0; k < H.length; k++) if (!wet[k] && !inCity[k] && fd[k] > .3 && fd[k] < 2.2 && wl[k] > -.1) { const h = wl[k] + .06; if (H[k] < h) H[k] = lerp(h, H[k], sstep(1.4, 2.2, fd[k])); } }
 function makeLand() {
   const G = new Grid(L0, LS, HN), n = HN * HN, H = G.make(), T0 = Date.now(), t = (w) => { if (process.env.V6T) console.log(w, Date.now() - T0); };
   /* land and sea */
@@ -77,8 +77,8 @@ function makeLand() {
   /* both ends of the drowned lane climb out of the bed as one slope; the bank under the look from the gate to the Hatch stays low */
   { const m = P.MERE, L = smooth(m.lane.line, .5), n1 = L.length; for (const dir of [0, 1]) { const q = dir ? L.slice().reverse() : L, end = G.at(H, ...q[0]); let i = 0; while (i < q.length - 1 && G.at(fd, ...q[i]) > -2.6) i++; i = Math.min(q.length - 1, Math.max(i, 7)); const bed = G.at(H, ...q[i]); let e = 0; while (e < i - 1 && G.at(fd, ...q[e]) > .1) e++; /* (it goes over the bank at the height of the full lake, and only then down) */ const brim = Math.min(end, pools.find(p => p.id === m.pool).at + .1); G.line(q.slice(0, i + 1), 1.9, (k, d, s, a, u) => { const v = a + u, h = v < e ? lerp(end, brim, v / e) : lerp(brim, bed, (v - e) / (i - e)), t = sstep(1.1, 1.9, d); if (wd[k] < 0) return; H[k] = lerp(h, H[k], t); if (d < 1.1 && !wet[k]) onWay[k] = 1; }); } void n1;
     const a = m.gate, b = m.hatch, at0 = pools[0].at, h0 = Math.max(G.at(H, ...a), at0) + 1.1, h1 = Math.max(G.at(H, ...b), at0) + 1; G.line([a, b], 1.6, (k, d, s, i, u) => { if (wd[k] < .1 || wet[k]) return; const cap = lerp(h0, h1, u) - .4; if (H[k] > cap) H[k] = lerp(cap, H[k], sstep(.7, 1.6, d)); }); }
-  /* still water is held by its bank: no dry ground beside a lake or a pond lies lower than the water in it (but for the last hand's breadth, where the water laps over it) */
-  holdBanks({ H, wet, inCity, fd, wl, pools });
+  /* water is held by its bank: no dry ground beside a lake, a pond or a river lies lower than the water in it (but for the last hand's breadth, where the water laps over it) */
+  holdBanks({ H, wet, inCity, fd, wl });
   /* the city: its own heights, its stone channels, its streets, everything solid in it; the village houses on their levelled ground */
   const solid = G.make(Uint8Array), lotAt = G.make(Uint8Array), footAt = G.make(Uint8Array), platform = G.make(Uint8Array), clash = []; function stamp() {
     const U = p => p.map(([x, z]) => [x, z / C.ZS]), all = {}; for (let k = 0; k < n; k++) if (inCity[k]) { const T = TOWNS[inCity[k] - 1]; H[k] = groundAt(G.x(k % HN), G.x(k / HN | 0), T); wet[k] = 0; if (T.ground && H[k] < 0) { wet[k] = 2; wl[k] = -.12; } fd[k] = 9; wl[k] = -9; onWay[k] = 0; wd[k] = .6; pz[k] = 0; peak[k] = 0; }
