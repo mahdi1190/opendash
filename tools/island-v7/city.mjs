@@ -108,7 +108,7 @@ export const ROWS = [
 /* ---------- landmarks and other single things: [kind, id, x, z, turn, name] turn 0 = front south, 90 = front west, 180 north, 270 east ---------- */
 export const MARKS = [
   ['cathedral', 'cathedral', 97, 113.4, 270, 'Fleetwater Cathedral', [10, 22]], ['guildhall', 'guildhall', 119.9, 114.1, 0, 'The Guildhall', [15, 9]], ['clock-tower', 'clock-tower', 130.25, 116.5, 0, 'The Clock Tower', [4.5, 4.5]],
-  ['theatre', 'theatre', 141, 102.9, 0, 'The Theatre', [10, 9.5]], ['baths', 'bath-house', 88.85, 134.9, 270, 'The Baths', [13, 11]], ['fountain', 'fountain-great', 126, 129, 0, 'The Fountain', [5.4, 5.4]],
+  ['theatre', 'theatre', 141, 102.9, 0, 'The Theatre', [10, 9.5]], ['baths', 'bath-house', 89.1, 134.9, 270, 'The Baths', [13, 11]], ['fountain', 'fountain-great', 126, 129, 0, 'The Fountain', [5.4, 5.4]],
   ['market-hall', 'market-hall', 109.6, 174, 0, 'The Fish Hall', [12, 8]], ['customs', 'customs-house', 144.4, 173.4, 0, 'The Customs House', [8, 7]]
   ];
 /* ---------- edges of stone: [kind, line, closed] ; the terrace walls stand where the hill is cut ---------- */

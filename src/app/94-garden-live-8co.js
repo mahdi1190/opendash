@@ -197,6 +197,8 @@ coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function
    Off a train, through a map, out of a cellar: whoever is suddenly far away is there on every screen, and is not seen sliding across the country. */
 coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), still = r.v.endsWith(',0'), a = r.v.split(',').slice(0, 2).map(Number); if (still) { if (A && a.length === 2 && a.every(Number.isFinite)) _owRest(A, a[0], a[1]); return; } if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; _owStandAt(A, a[0], a[1]); } });
 function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.key = ''; }
+/* The host's page has missed what its own server told it (its stream was down): every visitor says whole what they are doing and where they are. */
+coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
 /** Where a friend has come to rest, said once when they stand still (they were nudged aside, or slid the last half step): their body goes there softly. */
 function _owRest(A, x, y) {
   if (typeof trkRest === 'function' && trkRest(A, x, y)) return;   // (the word of their stop was lost: this one stops them)

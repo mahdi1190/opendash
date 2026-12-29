@@ -12,9 +12,9 @@
      trkTell(moving)                { t, v } for a step, { t } for a stop
      trkSaid(tell)                  it has gone out
      trkOff()                       how far you are now from where that word has you by now: the walk's next word goes out sooner when it is much
-     trkHear(A, key, ev, x, y)      a word about A, in the measures of `key` ('w' the ground, or a floor that moves)
+     trkHear(A, key, ev, x, y)      a word about A, in the measures of `key` ('w' the ground, or a floor that moves); h, sh (a floor with decks): how high the word has them, and this page
      trkRest(A, x, y)               their page says they stand there (the stop itself was lost)
-     trkStep(A, dt, x, y, free)     where they are in this picture: { x, y, moving, back, done }, or null: not walking by this
+     trkStep(A, dt, x, y, free)     where they are in this picture: { x, y, h, moving, back, done }, or null: not walking by this
    ============================================================ */
 const TRK = Object.freeze({ keep: 24, most: .8, more: .035, wide: .45, hold: .7, fall: .16, tau: .13, far: 3 });
 const _trk = { x: 0, y: 0, at: 0, vx: 0, vy: 0, key: '', told: null, still: 0, since: 0 };
@@ -40,19 +40,19 @@ function _trkLate(K, now, t) {
 }
 /** Where they were at T, by what has been said. */
 function _trkAt(K, T, o) {
-  const S = K.S, n = S.length, a = S[n - 1]; if (T >= a.t) { const s = T - a.t, H = Math.max(.3, Math.min(TRK.hold, (K.gap || .25) * 2.5)) /* (two words missed, and they slow down) */, u = s < H ? s : H + TRK.fall * (1 - Math.exp(-(s - H) / TRK.fall)), w = s < H ? 1 : Math.exp(-(s - H) / TRK.fall); o.x = a.x + a.vx * u; o.y = a.y + a.vy * u; o.vx = a.vx * w; o.vy = a.vy * w; o.s = s; return o; }
-  let i = n - 1; while (i > 0 && S[i].t > T) i--; const p = S[i], q = S[Math.min(i + 1, n - 1)]; o.s = 0; if (p === q || T <= p.t) { o.x = p.x; o.y = p.y; o.vx = p.vx; o.vy = p.vy; return o; }
+  const S = K.S, n = S.length, a = S[n - 1]; o.h = a.h == null ? null : a.h; if (T >= a.t) { const s = T - a.t, H = Math.max(.3, Math.min(TRK.hold, (K.gap || .25) * 2.5)) /* (two words missed, and they slow down) */, u = s < H ? s : H + TRK.fall * (1 - Math.exp(-(s - H) / TRK.fall)), w = s < H ? 1 : Math.exp(-(s - H) / TRK.fall); o.x = a.x + a.vx * u; o.y = a.y + a.vy * u; o.vx = a.vx * w; o.vy = a.vy * w; o.s = s; return o; }
+  let i = n - 1; while (i > 0 && S[i].t > T) i--; const p = S[i], q = S[Math.min(i + 1, n - 1)]; o.s = 0; o.h = p.h == null || q.h == null || p === q ? p.h : p.h + (q.h - p.h) * Math.max(0, Math.min(1, (T - p.t) / (q.t - p.t))); if (p === q || T <= p.t) { o.x = p.x; o.y = p.y; o.vx = p.vx; o.vy = p.vy; return o; }
   const rest = !p.vx && !p.vy, t0 = rest ? Math.max(p.t, q.t - .12) : p.t, h = q.t - t0, u = Math.max(0, Math.min(1, (T - t0) / h)); if (rest || h > 1.2) { o.x = p.x + (q.x - p.x) * u; o.y = p.y + (q.y - p.y) * u; o.vx = u > 0 ? (q.x - p.x) / h : 0; o.vy = u > 0 ? (q.y - p.y) / h : 0; return o; }
   // (a stop is walked up to at the pace they had, not braked for)
   const ex = q.stop ? (q.x - p.x) / h : q.vx, ey = q.stop ? (q.y - p.y) / h : q.vy, u2 = u * u, u3 = u2 * u, a0 = 2 * u3 - 3 * u2 + 1, a1 = u3 - 2 * u2 + u, a2 = 3 * u2 - 2 * u3, a3 = u3 - u2, b0 = (6 * u2 - 6 * u) / h, b1 = 3 * u2 - 4 * u + 1, b3 = 3 * u2 - 2 * u;
   o.x = a0 * p.x + a1 * h * p.vx + a2 * q.x + a3 * h * ex; o.y = a0 * p.y + a1 * h * p.vy + a2 * q.y + a3 * h * ey; o.vx = b0 * (p.x - q.x) + b1 * p.vx + b3 * ex; o.vy = b0 * (p.y - q.y) + b1 * p.vy + b3 * ey; return o;
 }
 /** true: this word is walked here. x, y: where the word has them; sx, sy: where they stand on this page. */
-function trkHear(A, key, ev, x, y, sx, sy) {
+function trkHear(A, key, ev, x, y, sx, sy, h, sh) {
   if (!Number.isInteger(ev.t) || ev.t < 0 || ev.t > 99999 || !Number.isFinite(x) || !Number.isFinite(y)) return false; const now = performance.now() / 1000, K = A.trk || (A.trk = { S: [], d: [], base: null, D: null, on: false, ex: 0, ey: 0, key: '' }), go = ev.kw === 1 && Array.isArray(ev.v) && ev.v.length === 2 && ev.v.every(Number.isFinite), B = K.b || (K.b = {});
-  if (!go && ev.kw === 1) return false; if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go };   // (their time, on this page's clock, as if no word were ever late)
+  if (!go && ev.kw === 1) return false; if (K.key !== key) { K.key = key; K.on = false; K.S = []; } const d = _trkLate(K, now, ev.t), pic = gardenPicture(), row = { t: now - d, x, y, vx: go ? Math.max(-60, Math.min(60, ev.v[0] / 100)) : 0, vy: go ? Math.max(-60, Math.min(60, ev.v[1] / 100)) : 0, stop: !go, h: h == null ? null : h };   // (their time, on this page's clock, as if no word were ever late)
   if (K.till != null && row.t < K.till - .0005) return true; if (go && K.till != null && row.t - K.till < 1) K.gap = (K.gap || .25) + (row.t - K.till - (K.gap || .25)) * .2; K.till = row.t;   // (older than what is known already, a held word or one overtaken: it sets nobody walking)
-  if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) return false; K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
+  if (!K.on) { if (Math.hypot(x - sx, y - sy) > TRK.far) return false; K.S = [{ t: Math.min(row.t - .001, pic - K.D), x: sx, y: sy, vx: 0, vy: 0, stop: true, h: sh == null ? h == null ? null : h : sh }]; K.D = K.want; K.ex = K.ey = 0; K.on = true; K.x = sx; K.y = sy; K.mv = false; }
   const S = K.S, last = S[S.length - 1]; if (row.t <= last.t) row.t = last.t + .001;
   const T = pic - K.D; _trkAt(K, T, B); const ox = B.x, oy = B.y; S.push(row); while (S.length > 6 || S.length > 2 && S[1].t < T - 1) S.shift(); _trkAt(K, T, B); K.ex += ox - B.x; K.ey += oy - B.y; if (K.stuck) { K.ex = K.x - B.x; K.ey = K.y - B.y; K.stuck = false; } if (Math.hypot(K.ex, K.ey) > TRK.far) { K.on = false; return false; } return true;
 }
@@ -66,7 +66,7 @@ function trkStep(A, dt, sx, sy, free) {
     K.ex += cx; K.ey += cy; if (Math.hypot(K.ex, K.ey) < .004) K.ex = K.ey = 0;
   }
   let x = P.x + K.ex, y = P.y + K.ey; if (P.s > .05 && v > .1 && free && !free(x, y)) { x = K.x; y = K.y; K.stuck = true; }
-  const dx = x - K.x, dy = y - K.y, sp = Math.hypot(dx, dy) / dt, S = K.S, a = S[S.length - 1]; if (v > .3) { K.hx = P.vx / v; K.hy = P.vy / v; } K.x = x; K.y = y; K.mv = !o.back && sp > (K.mv ? .15 : .4); o.x = x; o.y = y; o.moving = K.mv; o.done = a.stop && P.s > 0 && !K.ex && !K.ey; if (o.done) { K.on = false; o.moving = false; } return o;
+  const dx = x - K.x, dy = y - K.y, sp = Math.hypot(dx, dy) / dt, S = K.S, a = S[S.length - 1]; if (v > .3) { K.hx = P.vx / v; K.hy = P.vy / v; } K.x = x; K.y = y; K.mv = !o.back && sp > (K.mv ? .15 : .4); o.x = x; o.y = y; o.h = P.h; o.moving = K.mv; o.done = a.stop && P.s > 0 && !K.ex && !K.ey; if (o.done) { K.on = false; o.moving = false; } return o;
 }
 /** They have stood at (x, y) for a while (their own page says so, and that word is not lost): true when their figure was still being walked on. */
 function trkRest(A, x, y) {

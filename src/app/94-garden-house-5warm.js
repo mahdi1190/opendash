@@ -109,10 +109,10 @@ function _hsWarmFrame(R, S, dt) {
 }
 /** Where a caller makes for: the nearest free spot in front of a thing of a kind they like, else somewhere in the room. */
 function _hsWarmSpot(S, c, taken) {
-  const sh = S.shell || HOUSE_SHELL, used = taken.map(V => [V.tx, V.ty]), free = (x, y) => used.every(([a, b]) => Math.hypot(a - x, b - y) > 64);
+  const sh = S.shell || HOUSE_SHELL, used = taken.map(V => [V.tx, V.ty]).concat(_grmPlaces(sh.spawn).slice(0, 2).map(p => [p.x, p.y])), free = (x, y) => used.every(([a, b]) => Math.hypot(a - x, (b - y) * 1.38) > 74);   // (nor where the two of you came in: the same for both pages, wherever each has you by now)
   for (const kind of (typeof gardenP1WarmLikes === 'function' ? gardenP1WarmLikes(c, S) : c.likes)) {   // (p1pockets: a display they care about first)
     if (kind === 'fire' && sh.fire) { const x = (sh.fire.x0 + sh.fire.x1) / 2 - 40, y = 462; if (free(x, y)) return { x, y, kind }; continue; }
-    if (kind === 'window') { const x = (sh.window.x0 + sh.window.x1) / 2 + (used.length % 2 ? 40 : -40), y = 438; if (free(x, y)) return { x, y, kind }; continue; }
+    if (kind === 'window') { const x = (sh.window.x0 + sh.window.x1) / 2 + (taken.length % 2 ? 40 : -40), y = 438; if (free(x, y)) return { x, y, kind }; continue; }
     for (const p of S.pieces) {
       const def = gardenDecor(p.d), S2 = houseShape(def); if (!S2 || S2.fk !== kind || (p.z || 0) > 0) continue;
       const x = Math.max(160, Math.min(880, p.x + (p.x > 480 ? -S2.w / 2 - 24 : S2.w / 2 + 24))), y = Math.max(430, Math.min(560, (S2.hp === 'wall' ? 440 : p.y + 18)));

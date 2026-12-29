@@ -481,6 +481,7 @@ function gardenLiveStreamBack() {
     // (coop2) the host says at once that they are home: a friend's knock meanwhile was told "away", and they waited a minute or more. And whoever
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
+    coSet('ag.0', Date.now() % 1e6, { ttl: 5 });   /* clock-ok: only unique. (what the visitors do and where they stand was said meanwhile too: each says it again) */
     _glhTellAgain();   // (the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
   }
 }
