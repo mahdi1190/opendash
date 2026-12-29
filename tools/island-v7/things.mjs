@@ -43,7 +43,7 @@ mill-bell 205.6 222.4|windlass 205 227.6|mill-hoist 208.4 222|crank-box 210.6 22
 swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 154 225.4|rope-swing 140 207 water|bell-pull 184 218.4|tripod-camera 200 196 179,200
 campfire 97.6 249.6|mushroom-ring 74 200|candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|campfire 106 333|tide-post 81.4 325.6
 haystack 295 251|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 293 250|cart 291 251|trough 288 250|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
-ladder-carry 258 196|barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|hammock 243 186|telescope 270 179 300,120|rope-swing 223 184 water
+barrel-roll 259 211.4|beehive 262 207.6|beehive 264 206.6|hammock 243 186|telescope 270 179 300,120|rope-swing 223 184 water
 flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 183 170 179,200|telescope 152.6 171 179,200|rope-swing 174 159 water|leaf-boat-dock 161.4 160 water
 coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
