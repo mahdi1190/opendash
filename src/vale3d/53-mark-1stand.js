@@ -118,8 +118,10 @@
   }
   /* shapes nobody has stood near for a while are let go (the far ones stay) */
   let sweepAt = 60; function forget(t) { if (t < sweepAt) return; sweepAt = t + 20; const used = new Set(); for (const s of STANDS) for (const m of s.m) if (m) used.add(m.geometry); for (const [k, q] of STORE) if (q.geo && !k.endsWith('#2') && !used.has(q.geo) && t - q.at > 60) { q.geo.dispose(); STORE.delete(k); } }
+  const near = []; near.n = -1; near.wait = 0;
   V.parts.push({ name: 'marks', build() { const L = V.setLight; if (!L.marks) { V.setLight = function (h, s) { V.clock = h; return L.call(this, h, s); }; V.setLight.marks = 1; } }, frame(dt, t) {
-    const c = S.camera && S.camera.position; if (!c) return; snowNow(); for (const s of STANDS) { let u = s.node; while (u.parent && u.parent !== S.scene) u = u.parent; if (!u.parent) { s.end(); continue; } const f = U.uFocus.value, e = s.node.matrixWorld.elements; s.off = s.node.visible === false; if (Math.abs(e[12] - f.x) + Math.abs(e[14] - f.z) > 260) continue; s.see(c, t); s.frame(dt, t); }
+    const c = S.camera && S.camera.position; if (!c) return; snowNow(); if (near.n !== STANDS.size || --near.wait < 0) { near.wait = 9; near.length = 0; const f = U.uFocus.value; for (const s of STANDS) { let u = s.node; while (u.parent && u.parent !== S.scene) u = u.parent; if (!u.parent) { s.end(); continue; } const e = s.node.matrixWorld.elements; if (Math.abs(e[12] - f.x) + Math.abs(e[14] - f.z) < 270) near.push(s); } near.n = STANDS.size; }   /* (which of them are gone, and which are anywhere near, is asked every tenth picture) */
+    for (const s of near) { if (!STANDS.has(s)) continue; s.off = s.node.visible === false; if (t >= s.next) s.see(c, t); if (s.parts || s.spec.frame) s.frame(dt, t); }
     if (V.map6) farForms(t); V.markWork(V.frame < 3 ? 60 : 3); forget(t);
   } });
   /** While the way in is covered: everything close by, whole. */
