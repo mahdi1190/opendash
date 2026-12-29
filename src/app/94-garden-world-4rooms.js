@@ -300,10 +300,10 @@ function gardenRoomSpawnAt(sp) {
 }
 /* Where you are in a room is told step by step, and a step can be lost: so every two seconds it is said again while somebody is here, and going out is said twice. */
 if (typeof document !== 'undefined') setInterval(() => { const M = _grm.me; if (_grm.on && M && !_grm.closing && !M.keyed) _grmSend(M.tx == null ? M.x : M.tx, M.ty == null ? M.y : M.ty); }, 2000);
-function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || typeof gardenLiveFx !== 'function') return; try { gardenLiveFx('hall', 'out', { i: id }); } catch (err) { /* only a message */ } }, 1500); }
+function _grmOutAgain(id) { setTimeout(() => { if (_grm.on || _grwh.id || typeof gardenLiveFx !== 'function') return; try { gardenLiveFx('hall', 'out', { i: id, tt: _grwh.n }); } catch (err) { /* only a message */ } }, 1500); }
 function _grmSend(x, y, e) {
   if (e === 'out' && _grm.R) _grmOutAgain(_grm.R.id); else if (_grm.R) { const q = _grmClamp(x, y); x = q.x; y = q.y; }   // (while you walk, what is told lies a step ahead: never through the wall)
-  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' ? gardenRoomHow() : 0, p: e !== 'out' && _grm.R.house && _grm.S && _grm.S.carry ? _grm.S.carry.d : undefined }); } catch (err) { /* only a message */ }
+  try { if (typeof gardenLiveFx === 'function' && _grm.R) gardenLiveFx('hall', e || 'at', { i: _grm.R.id, tt: gardenRoomCount(e === 'out' ? '' : _grm.R.id), x: Math.max(0, Math.min(59, Math.round(x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(y / GRM.U))), n: e !== 'out' ? gardenRoomHow() : 0, p: e !== 'out' && _grm.R.house && _grm.S && _grm.S.carry ? _grm.S.carry.d : undefined }); } catch (err) { /* only a message */ }
 }
 
 /* ---------- the loop ---------- */
@@ -544,7 +544,7 @@ function gardenRoomItems(id, items) {
 /* ---------- other people ---------- */
 function _grmShow(A, inside) { try { if (A.root) A.root.style.visibility = inside ? 'hidden' : ''; } catch (e) { /* only a look */ } }
 /** They are not in a room any more, whichever it was. */
-function _grmGone(A) { clearTimeout(A.rmT); A.rm = ''; _grmChipCheck(); _grmShow(A, false); const Q = _grm.m.get(A.w); if (Q) _grmPeerOff(A.w, Q); }
+function _grmGone(A) { clearTimeout(A.rmT); A.rmT = 0; A.rm = ''; _grmChipCheck(); _grmShow(A, false); const Q = _grm.m.get(A.w); if (Q) _grmPeerOff(A.w, Q); }
 function _grmPeerOff(w, Q) { Q.g.remove(); if (Q.fxr) Q.fxr.remove(); _grm.m.delete(w); }
 /** The door somebody in the room leaves by, or came in by: the nearest of its doors. */
 function _grmDoorBy(x, y) {
@@ -554,31 +554,33 @@ function _grmDoorBy(x, y) {
  *  sure they did not go on into the next room, for that is told as out and in, one straight after the other. */
 function _grmOff(A) {
   const Q = _grm.m.get(A.w), rm = A.rm; if (Q && !Q.off) { if (!gardenMotionOn()) _grmPeerOff(A.w, Q); else { const d = _grmDoorBy(Q.x, Q.y); Q.off = performance.now(); Q.em = null; Q.use = ''; Q.tx = d.x; Q.ty = d.y; } }
-  clearTimeout(A.rmT); if (rm) A.rmT = setTimeout(() => { if (A.rm !== rm) return; A.rm = ''; _grmChipCheck(); _grmShow(A, false); }, 450);
+  clearTimeout(A.rmT); if (rm) A.rmT = setTimeout(() => { A.rmT = 0; if (A.rm !== rm) return; A.rm = ''; _grmChipCheck(); _grmShow(A, false); }, 450);
 }
 /** (each step of the room) They have reached the door, or have had time enough to. */
 function gardenRoomPeerOut(w, Q) { if (!Q.off || Q.tx != null && performance.now() - Q.off < 2200) return false; _grmPeerOff(w, Q); return true; }
 /** You are on your way in: told as your hand is on the door, so a friend sees you go in when you do, not when your own page has the room ready. */
-function gardenRoomTellAhead(R) { if (!R || !R.id || R.isle) return; const was = _grm.R, wet = _grwa.w; let p; try { _grm.R = R; _grwa.w = _grwOf(R); p = gardenRoomSpawnAt(R.spawn || GRM.spawn); } catch (e) { p = R.spawn || GRM.spawn; } finally { _grm.R = was; _grwa.w = wet; } try { gardenLiveFx('hall', 'in', { i: R.id, x: Math.max(0, Math.min(59, Math.round(p.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(p.y / GRM.U))) }); } catch (e) { /* only a message */ } }
+function gardenRoomTellAhead(R) { if (!R || !R.id || R.isle) return; const was = _grm.R, wet = _grwa.w; let p; try { _grm.R = R; _grwa.w = _grwOf(R); p = gardenRoomSpawnAt(R.spawn || GRM.spawn); } catch (e) { p = R.spawn || GRM.spawn; } finally { _grm.R = was; _grwa.w = wet; } try { gardenLiveFx('hall', 'in', { i: R.id, tt: gardenRoomCount(R.id, true), x: Math.max(0, Math.min(59, Math.round(p.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(p.y / GRM.U))) }); } catch (e) { /* only a message */ } }
 /** And nothing came of it. */
-function gardenRoomTellBack(R) { if (R && R.id && !R.isle && !_grm.on) try { gardenLiveFx('hall', 'out', { i: R.id }); } catch (e) { /* only a message */ } }
-/** They walk about outside, and nothing has come from their room for a while (indoors it is said every two seconds): their going out was lost. Else they would stay unseen out here. */
-function gardenRoomWalksOutside(A) { if (A && A.rm && performance.now() - (A.rmAt || 0) > 5000) _grmGone(A); }
+function gardenRoomTellBack(R) { if (R && R.id && !R.isle && !_grm.on) try { gardenLiveFx('hall', 'out', { i: R.id, tt: gardenRoomCount('') }); } catch (e) { /* only a message */ } }
+/** They walk about outside, and nothing has come from their room for a while (indoors it is said every two seconds): their going out was lost. Else they would stay unseen out here. (an older app: who tells a number is where they said, 94-garden-world-4rooms8who.js) */
+function gardenRoomWalksOutside(A) { if (A && A.rm && A.inN == null && performance.now() - (A.rmAt || 0) > 5000) _grmGone(A); }
 /** Any room by its id. */
 function gardenRoomRowOf(id) { return (_grm.on && _grm.R && _grm.R.id === id ? _grm.R : null) || GRM_ROOMS.find(r => r.id === id) || (typeof gardenHouseRoomRow === 'function' ? gardenHouseRoomRow(id) : null) || (typeof gardenP1RoomRow === 'function' ? gardenP1RoomRow(id) : null) || (typeof gardenRoomRowExtra === 'function' ? gardenRoomRowExtra(id) : null); }
 function gardenRoomHear(A, ev) {
   if (!A || A.me || !ev) return;
-  A.rmAt = performance.now(); if (ev.e === 'out' && (!ev.i || !A.rm || A.rm === ev.i)) { _grmOff(A); return; }   // (whether this page knows the room or not; a late word about the room before does not count)
+  A.rmAt = performance.now(); const was = A.rm, told = Number.isInteger(ev.tt), going = ev.e === 'in' || ev.e === 'at' || ev.e === 'out';
+  if (going && (told || A.inN != null)) { if (!told || !gardenRoomSaid(A, ev.e === 'out' ? '' : String(ev.i), ev.tt) || ev.e === 'out') return; }   // (from before what they said last: nothing)
+  else if (ev.e === 'out' && (!ev.i || !A.rm || A.rm === ev.i)) { _grmOff(A); return; }   // (whether this page knows the room or not; a late word about the room before does not count)
   const e = String(ev.e || ''), R = gardenRoomRowOf(ev.i); if (!R) return;   // (Phase 4: or an isle's scene, 94-garden-zz-9sea-5isles.js)   // (or a room of a house: 94-garden-house-2room.js)
   if (e === 'out') return;
   if (e === 'do') { gardenRoomDoIn(A, ev); return; }
   if (e === 'hold') { if (_grm.on && _grm.R === R && typeof gardenHouseHold === 'function') gardenHouseHold(A, R, ev); return; }   // (what someone carries in a house: 94-garden-house-6share.js)
   if ((e !== 'in' && e !== 'at') || !Number.isInteger(ev.x) || !Number.isInteger(ev.y)) return;
-  const was = A.rm; clearTimeout(A.rmT); _grmShow(A, true); A.rm = R.id; _grmChipCheck();
+  clearTimeout(A.rmT); A.rmT = 0; _grmShow(A, true); A.rm = R.id; _grmChipCheck();
   if (typeof _gll !== 'undefined' && _gll.role === 'host') _grwStock(R);   // (a fish for them, from whoever runs the water)
   if (!_grm.on || _grm.R !== R) { if (e === 'in' && was !== R.id) _grmChip(A, R); return; }
   const { x, y } = _grmClamp(ev.x * GRM.U, ev.y * GRM.U);   // (told in steps of sixteen: that alone can lie in the wall)
-  let Q = _grm.m.get(A.w); if (Q && Q.off) { if (e !== 'in') return; Q.off = 0; }   // (a step from before they went)
+  let Q = _grm.m.get(A.w); if (Q && Q.off) { if (e !== 'in' && !told) return; Q.off = 0; }   // (a step from before they went)
   const fresh = !Q && e === 'in' && was !== R.id && gardenMotionOn(); if (!Q) { const d = fresh ? _grmDoorBy(x, y) : { x, y }; Q = _grmAdd(A, d.x, d.y); }
   gardenRoomHowIn(Q, ev.n | 0); Q.a = A.a || Q.a; Q.n = String(A.n || Q.n).slice(0, 40);
   if (R.house && typeof gardenHouseHold === 'function' && (Q.hold || '') !== (ev.p || '')) gardenHouseHold(A, R, ev);   // (what they carry is told with every word of where they are)
@@ -615,7 +617,7 @@ function _grmChip(A, R) {
 }
 function gardenRoomTell(fid) {
   if (!_grm.on || !_grm.me || typeof _glhSend !== 'function' || !/^[A-Za-z0-9_-]{1,64}$/.test(String(fid || ''))) return;
-  const say = () => { if (_grm.on && _grm.me && !_grm.closing) _glhSend(fid, 'fx', { c: 'hall', e: 'in', i: _grm.R.id, x: Math.max(0, Math.min(59, Math.round(_grm.me.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(_grm.me.y / GRM.U))) }); };
+  const say = () => { if (_grm.on && _grm.me && !_grm.closing) _glhSend(fid, 'fx', { c: 'hall', e: 'in', i: _grm.R.id, tt: gardenRoomCount(_grm.R.id), x: Math.max(0, Math.min(59, Math.round(_grm.me.x / GRM.U))), y: Math.max(0, Math.min(37, Math.round(_grm.me.y / GRM.U))) }); };
   setTimeout(say, 1500); setTimeout(say, 6000);
 }
 

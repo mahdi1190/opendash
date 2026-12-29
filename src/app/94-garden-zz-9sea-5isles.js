@@ -489,6 +489,7 @@ if (typeof gardenRoomHear === 'function') {
   gardenRoomHear = function (A, ev) {   // eslint-disable-line no-func-assign
     const r = _gsiHear0(A, ev);
     try {
+      if (A && ev && Number.isInteger(ev.tt) && ev.e !== 'do' && (ev.tt !== A.inN || (ev.e === 'out') !== !A.inR)) return r;   // (a word from before)
       const R = gardenRoomRowExtra(ev && ev.i); if (!R || !A || !R.isle) return r;   // (a house of the city is a room as well: nobody sailed there)
       const M = typeof _gsea !== 'undefined' && _gsea.me, crew = M && !M.boat.mine && M.boat.helm === A.w;
       if (ev.e === 'in' && crew && !(_grm.on && _grm.R)) { _gseaSay('follow', (A.n || 'The helm') + ' is sailing out. You go too.', 3000, 0); _gsiGo(R, R.name, ''); }
