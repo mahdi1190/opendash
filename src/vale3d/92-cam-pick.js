@@ -22,7 +22,7 @@ function lost(c, h, pitch, fov, mul, x, z) {
   /* looking down: lines from the lens to the whole of the picture at your depth, and how many of them meet a wall on their way */
   const half = c.dist * T16 * mul, wide = half * S.camera.aspect, sp = Math.sin(pitch), out = len * ce + half * sp; ROWS.length = 0; let bank = 0; for (let i = 1; i < 9; i++) { const t = i / 9; if (V.height(lerp(x, px, t), lerp(z, pz, t) / ZS) > lerp(h + .5, py, t)) { bank = .5; break; } }
   const x0 = Math.min(x, x + s * out) - Math.abs(k) * wide, x1 = Math.max(x, x + s * out) + Math.abs(k) * wide, z0 = Math.min(z, z + k * out) - Math.abs(s) * wide, z1 = Math.max(z, z + k * out) + Math.abs(s) * wide;
-  V.camBoxes.about(x0, z0, x1, z1, B => { if (B.big && B.hand == null) for (const r of B.rows) if (r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && !(V.camIn(r.p, x, z) && h > r.y0 + 1.2)) ROWS.push(r); }); if (!ROWS.length) return bank;
+  V.camBoxes.about(x0, z0, x1, z1, B => { if (B.big && B.hand == null) for (const r of B.rows) if (r.x1 > x0 && r.x0 < x1 && r.z1 > z0 && r.z0 < z1 && !(V.camIn(r.p, x, z) && (h > r.y0 + 1.2 || r.rf && r.up && h < r.y0)) /* (under your arcade the house over it is no news) */) ROWS.push(r); }); if (!ROWS.length) return bank;
   let sum = 0, all = 0; for (const v of V9) for (const u of U9) {
     const n = u || v ? 1 : 3, a = v * half, dx = x + k * u * wide - s * sp * a - px, dy = y + ce * a - py, dz = z - s * u * wide - k * sp * a - pz, l = Math.hypot(dx, dy, dz); all += n;
     for (const r of ROWS) if (V.camMeet(r.p, r.y0, r.y1, px, py, pz, dx / l, dy / l, dz / l, l - .8) >= 0) { sum += n; break; }
