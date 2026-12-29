@@ -1,6 +1,6 @@
 // From the plan to the map: land, then everything on it, then the other floors, then what the feet may do. Returns one object; writes nothing.
 import { readFileSync } from 'node:fs'; import * as P from './plan.mjs'; import * as T from './things.mjs'; import * as Y from './layers.mjs';
-import { buildLand } from './land.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { ROUTES, TRAM_FREE, tramAt, railAt, cableAt, tramStopAt } from './routes.mjs'; import { KINDS, kindOf } from './kinds.mjs'; import { contractOf } from './contracts.mjs';
+import { buildLand } from './land.mjs'; import { courses } from './courses.mjs'; import { TOWNS } from './towns/index.mjs'; import * as CITY from './city.mjs'; import { COUNTRY, FIRM } from './country/index.mjs'; import { emitCity } from './cityemit.mjs'; import { furnish } from './street-things.mjs'; import { ROUTES, TRAM_FREE, tramAt, railAt, cableAt, tramStopAt } from './routes.mjs'; import { KINDS, kindOf } from './kinds.mjs'; import { contractOf } from './contracts.mjs';
 import { Tidy } from './tidy.mjs'; import { ACTS, SOLIDS, STANDS, WALLS } from './acts.mjs';
 import { Place, GAP, ZS, boxOf, parted, localTo, turnTo, inBox, frontOf } from './place.mjs';
 import { Grid, clamp, lerp, sstep, rng, noise, fbm, smooth, nearLine, inPoly, lenOf, alongLine } from './raster.mjs';
@@ -51,6 +51,7 @@ export function buildMap(V5, V6) {
   const levels = P.MERE.levels.map((v, i) => { const blk = i ? mereBlock(D, i) : D.block, w = walking(D, S, links, under, over, plots, blk); if (!i) feet = w; return w; }); say('levels');
   // a small thing set where nobody can stand before it goes: it would only be a bench behind a cliff
   { const m = sheetGrid; for (const q of S.keeps) if (!q.layer) { const row = S.rows.find(r => r.box && (r.id || r.kind) === q.of && Math.hypot(r.box.x - q.box.x, r.box.z - q.box.z) < 4); if (row && row.k.cat !== 'prop' && row.k.cat !== 'site' || !row || row.id) continue; let ok = 0; for (const [x, y] of S.pts(q.box, .4)) if (feet.seen[0][m.idx(x, y)]) ok = 1; if (!ok) S.rows.splice(S.rows.indexOf(row), 1), q.gone = 1; } S.keeps = S.keeps.filter(q => !q.gone); }
+  for (const l of courses(D, S.rows, feet.rides, { grid: sheetGrid, seen: feet.seen })) console.warn(l); say('courses');
   D.treeRows = S.rows.filter(r => r.src === 'tree').map(r => [r.kind.slice(5), r.x, r.y, r.s || 1]); // the plan says what stands
   return { D, S, links, under, over, plots, feet, levels, zoneAt, tidied };
 }

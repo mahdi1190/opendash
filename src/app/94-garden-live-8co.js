@@ -247,6 +247,6 @@ function _owTick() {
     { const f = _glhEvent; _glhEvent = function (ev) { if (ev && ev.k === 'co') { _owHostIn(ev); return; } return f.apply(this, arguments); }; }
     { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'co') { _owGuestIn(ev); return; } return f.apply(this, arguments); }; }
     /* eslint-enable no-func-assign */
-    setInterval(() => { if (typeof _gw !== 'undefined' && _gw.on) { try { _owTick(); } catch (e) { if (!_ow.err) { _ow.err = 1; console.error('[one world]', e); } } } }, 250);
+    setInterval(() => { if (typeof _gw !== 'undefined' && _gw.on) { try { if (_glv.owe && _glv.state === 'live') _glvTellMe(0); _owTick(); } catch (e) { if (!_ow.err) { _ow.err = 1; console.error('[one world]', e); } } } }, 250);
   }; if (typeof document !== 'undefined') setTimeout(start, 0);
 }

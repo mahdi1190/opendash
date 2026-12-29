@@ -8,10 +8,10 @@ const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => 
 export const mid = x => 283 - .35 * Math.sin(cl((x - 262) / 26) * Math.PI) + Math.pow(cl((x - 288) / 12), 1.5);
 const UB = x => mid(x) - 1.7, QF = x => UB(x) - 4.1, UF = x => mid(x) + 1.7, UE = x => Math.max(289, UF(x) + 3.7);   // backs of the harbour row, its fronts, fronts and backs of the upper row
 const along = (f, a, b, n = 8) => Array.from({ length: n + 1 }, (_, i) => { const x = a + (b - a) * i / n; return [r2(x), r2(f(x))]; });
-const WX = 266.3, EX = 295, TIP = 261.6, S1 = 277.9, S2 = 286.9;
+const WX = 266.3, EX = 295, TIP = 261.6, MOLE = 276 /* (its end: the ferry goes between it and the pier of Sandlings, two ships' breadths) */, S1 = 277.9, S2 = 286.9;
 /** The water's edge, from the lighthouse round to the east arm. */
-const RIM = [[277.6, TIP + 3.4], [272.6, TIP + 3.5], [270.6, TIP + 4.6], [269.9, 268], [270, 270.4], [271.2, 272.4], [273.6, 273.4], [278, 273.9], [283, 273.9], [287.6, 273.4], [290.2, 272.2], [291.4, 270.2], [291.6, 266.2]];
-const LAND = [[261, TIP], [277.6, TIP], ...RIM, [300.4, 266.2]];
+const RIM = [[MOLE, TIP + 3.4], [272.6, TIP + 3.5], [270.6, TIP + 4.6], [269.9, 268], [270, 270.4], [271.2, 272.4], [273.6, 273.4], [278, 273.9], [283, 273.9], [287.6, 273.4], [290.2, 272.2], [291.4, 270.2], [291.6, 266.2]];
+const LAND = [[261, TIP], [MOLE, TIP], ...RIM, [300.4, 266.2]];
 export const poly = [...LAND, [301.6, 272], [301.6, 290.6], [260.5, 290.6], [260.5, 272]];
 export const height = (x, z) => z <= QF(x) + .1 || z < 272 ? 1.4 : z < UB(x) ? mix(1.4, 3.4, (z - QF(x) - .1) / 3.8) : mix(3.4, 5, (z - mid(x) - .8) / (289 - mid(x) - .8));
 export const JOINS = [{ id: 'west', at: [262, 283], h: 3.4 }, { id: 'east', at: [300, 284], h: 3.4 }, { id: 'south', at: [281, 289], h: 5 }];
@@ -21,7 +21,7 @@ export const STREETS = [
   { id: 'penance-lane', name: 'The Penance', kind: 'lane', w: 2.4, pave: 0, line: [[S1, 275.6], [S1, mid(S1)]] },
   { id: 'gutting-lane', name: 'Gutting Steps', kind: 'lane', w: 2.2, pave: 0, line: [[S2, 275.5], [S2, mid(S2)]] },
   { id: 'top-road', name: 'Top Road', kind: 'lane', w: 2.9, pave: 0, line: [[281.6, mid(281.6)], [281.6, 289]] }];
-export const PLACES = [{ id: 'the-hard', name: 'The Hard', poly: [[261, TIP], [277.6, TIP], ...RIM, [300.4, 266.2], [300.4, 267.3], [EX, 267.3], ...along(QF, WX, EX, 8).reverse(), [WX, 264.6], [261, 264.6]], floor: 'setts', border: .5 }];
+export const PLACES = [{ id: 'the-hard', name: 'The Hard', poly: [[261, TIP], [MOLE, TIP], ...RIM, [300.4, 266.2], [300.4, 267.3], [EX, 267.3], ...along(QF, WX, EX, 8).reverse(), [WX, 264.6], [261, 264.6]], floor: 'setts', border: .5 }];
 export const CHANNELS = [{ id: 'harbour', of: 'river', level: -.12, deep: 2.2, poly: [...RIM, [288, 265.2], [281, 264.4]] }];
 const H = 'home', o = (x = {}) => ({ look: 'island', ...x });
 const south = (id, a, b, front, back, open, list, more = {}) => ({ id, q: [[a, front(a)], [b, front(b)], [b, back(b)], [a, back(a)]], open, back: 'yard', list, ...more }), north = (id, a, b, front, back, open, list, more = {}) => ({ id, q: [[b, front(b)], [a, front(a)], [a, back(a)], [b, back(b)]], open, back: 'yard', list, ...more });
@@ -39,8 +39,8 @@ export const ROWS = [
   // the upper row, looking over the roofs of the lower one at the sea
   north('ua', 283.1, 300, UF, UE, 'lr', [[3.4, 'narrow', 2, H, 'Windy Corner', o({ garden: 1 })], [3.4, 'bell-gable', 2, H, 'The Widow Tregear', o()], [3.4, 'narrow', 3, 'weaver', 'Itch', o()], [3.4, 'bell-gable', 2, H, 'Net Curtains', o()], [3.4, 'corner-turret', 3, 'post', 'The Post, Weather Permitting', o({ side: 1 })]]),
   north('ub', 262, 275.6, UF, UE, 'lr', [[3.4, 'bell-gable', 2, 'bakery', 'Stargazy', o()], [3.4, 'narrow', 2, H, 'Three Chimneys, One Fire', o()], [3.4, 'bell-gable', 2, H, 'Gull’s Opinion', o()], [3.4, 'narrow', 2, H, 'Low Beam', o({ garden: 1 })]])];
-export const MARKS = [['chapel', 'wenna-chapel', S1, 286.95, 180, 'Saint Wenna’s Chapel', [4.4, 4.2]], ['lighthouse', 'harbour-light', 275.4, TIP + 1.7, 0, 'The Harbour Light', [3.8, 3.8]]];
-export const EDGES = [['quay', [[261, 277], [261, TIP], [277.6, TIP], ...RIM, [300.4, 266.2], [300.4, 277]]]];
+export const MARKS = [['chapel', 'wenna-chapel', S1, 286.95, 180, 'Saint Wenna’s Chapel', [4.4, 4.2]], ['lighthouse', 'harbour-light', MOLE - 2.2, TIP + 1.7, 0, 'The Harbour Light', [3.8, 3.8]]];
+export const EDGES = [['quay', [[261, 277], [261, TIP], [MOLE, TIP], ...RIM, [300.4, 266.2], [300.4, 277]]]];
 export const STAIRS = [{ id: 'the-penance', from: [S1, QF(S1) + .1], to: [S1, UB(S1)], w: 2.4 }, { id: 'gutting-steps', from: [S2, QF(S2) + .1], to: [S2, UB(S2)], w: 2.2 }, { id: 'boat-steps', from: [281, 272.6], to: [281, 273.9], w: 2 }];
 export const TREES = [['pine', 261, 287.8], ['pine', 301, 281], ['apple', 283.9, 290.4], ['apple', 270.6, 290.4]];
 export const SPOTS = [

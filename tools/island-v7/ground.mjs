@@ -108,7 +108,7 @@ const du16 = (A, n, W) => { const o = Buffer.alloc(n * 2); let p = 0; for (let k
 export const LINE_AT = [192, 150];   // the kerbs' points are counted from here (whole numbers of 16 bits reach 327 units)
 export const GROUND_PARTS = ['hard', 'road', 'soft', 'wear', 'kind', 'bond', 'turn', 'raise', 'run', 'side', 'lines'];
 export function packGround(G, B, at) {
-  const n = G.n * G.n, W = G.n, b = (F) => du8(k => clamp(Math.round(128 + F[k] * GK), 0, 255), n, W), raw = (A) => Buffer.from(A.buffer, A.byteOffset, n), near = (A) => { const o = new Uint8Array(n); for (let k = 0; k < n; k++) o[k] = B.hard[k] < .45 ? A[k] : 0; return raw(o); };
+  const n = G.n * G.n, W = G.n, b = (F) => du8(k => clamp(Math.round(128 + F[k] * GK), 0, 255), n, W), raw = (A) => Buffer.from(A.buffer, A.byteOffset, n), near = (A) => { const o = new Uint8Array(n); for (let k = 0; k < n; k++) o[k] = B.hard[k] < .45 ? A[k] : A === B.raise && B.soft[k] < .3 ? A[k] & 4 : 0; return raw(o); };
   const all = [...B.kerbs, ...(B.copings || [])], cnt = all.reduce((s, l) => s + 2 + l.pts.length * 3, 0), I = new Int16Array(cnt); let o = 0; for (const l of all) { I[o++] = l.pts.length; I[o++] = l.kind | l.closed << 4; for (const [x, z] of l.pts) { I[o++] = Math.round((x - LINE_AT[0]) * 100); I[o++] = Math.round((z - LINE_AT[1]) * 100); I[o++] = Math.round(at(x, z / ZS) * 500); } }
   const parts = [b(B.hard), b(B.road), b(B.soft), du8(k => clamp(Math.round(B.wear[k] * 51) * 5, 0, 255), n, W), raw(B.kind), near(B.bond), near(B.turn), near(B.raise), du16(B.run, n, W), du16(B.side, n, W), Buffer.from(I.buffer)];
   return { parts, sizes: Object.fromEntries(GROUND_PARTS.map((p, i) => [p, parts[i].length])) };
