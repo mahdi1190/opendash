@@ -144,6 +144,15 @@ function bodies(W, put) {
 
 /* ============================================================ OPENINGS ============================================================ */
 /** Windows, doors and what hangs on a wall round them, against the wall they are in: of a house by its parts as they were asked for, of everything else by its glass. */
+/* a slit in a front between post and door, through which you look right through the house: what stands at a wall, seen straight on from the street, covers all of it but passages and arcades */
+function seeThrough(W, put) {
+  const C = .04, H = 1.4;
+  for (const p of W.pieces) { const q = p.src === 'lot' && p.o, Q = q && q.Q; if (!Q || q.open) continue; const n = Q.length, base = p.y, P = p.soup.P;
+    for (let e = 0; e < n; e++) { if (q.kind[e] === 'party') continue; const [ax, az] = Q[e], [bx, bz] = Q[(e + 1) % n], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len, U = Math.ceil(len / C), V = Math.ceil(H / C), g = new Uint8Array(U * V);
+      for (let i = p.n0; i < p.n1; i++) { const q = []; let near = false; for (let k = 0; k < 9; k += 3) { const x = P[i * 9 + k] - ax, z = P[i * 9 + k + 2] - az; if (Math.abs(z * ux - x * uz) < 2.6) near = true; q.push((x * ux + z * uz) / C - .5, (P[i * 9 + k + 1] - base) / C - .5); } if (!near) continue; const [a, b, c, d, f, h] = q, D = (c - a) * (h - b) - (f - a) * (d - b); if (Math.abs(D) < 1e-4) continue;
+        for (let v = Math.max(0, Math.floor(Math.min(b, d, h))); v <= Math.min(V - 1, Math.max(b, d, h)); v++) for (let u = Math.max(0, Math.floor(Math.min(a, c, f))); u <= Math.min(U - 1, Math.max(a, c, f)); u++) { const s = ((u - a) * (h - b) - (f - a) * (v - b)) / D, t = ((c - a) * (v - b) - (u - a) * (d - b)) / D; if (s >= -.001 && t >= -.001 && s + t <= 1.001) g[v * U + u] = 1; } }
+      let c = 0, lo = U, hi = -1; for (let v = 5; v < V; v++) for (let u = 2; u < U - 2; u++) if (!g[v * U + u]) { c++; lo = Math.min(lo, u); hi = Math.max(hi, u); } if (c < 13) continue; const m = (lo + hi + 1) / 2 * C; put({ what: 'you look through the house', size: (hi - lo + 1) * C, x: ax + ux * m, z: az + uz * m, y: base + .8, face: e }, p); } }
+}
 function openings(W, put) {
   const names = { window: 'window', shutters: 'shutter', door: 'door', shopfront: 'shop front', balcony: 'balcony', bay: 'bay window', awning: 'awning', hangSign: 'hanging sign', fascia: 'sign', lantern: 'lamp', gutter: 'gutter pipe', windowBox: 'flower box', dormer: 'dormer', hoist: 'hoist' };
   for (const p of W.pieces) {
@@ -235,7 +244,7 @@ function uses(W, put) {
 }
 
 /* ============================================================ all of it ============================================================ */
-export const RULES = { joins: [joins], standing: [standing], loose: [loose], lining: [lining], bodies: [bodies], openings: [openings], flat: [flat], through: [through], uses: [uses] };
+export const RULES = { joins: [joins], standing: [standing], loose: [loose], lining: [lining], bodies: [bodies], openings: [openings, seeThrough], flat: [flat], through: [through], uses: [uses] };
 function streets() { const C = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/garden/city-v7.json'))), S = C.streets || []; return (x, z) => { let d = 1e9; for (const s of S) for (let i = 1; i < s.line.length; i++) { const ax = s.line[i - 1][0], az = s.line[i - 1][1] * ZS, ex = s.line[i][0] - ax, ez = s.line[i][1] * ZS - az, l = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l)); d = Math.min(d, Math.hypot(x - ax - ex * t, z - az - ez * t) - (s.w || 2) / 2); } return d; }; }
 export function check(W, rules) {
   const out = [], street = streets(); for (const r of rules) for (const fn of RULES[r.split(':')[0]]) fn(W, (f, p) => { if (!(f.size > 0)) return; const s = street(f.x, f.z), q = { rule: r.split(':')[0], what: f.what, kind: p.kind, id: p.id, src: p.src, x: +f.x.toFixed(2), y: +(f.z / ZS).toFixed(2), h: +(f.y || 0).toFixed(2), size: +f.size.toFixed(3) }; if (f.other) q.other = f.other; if (f.face != null) q.face = f.face; if (f.cells) q.cells = f.cells; if (f.stops) q.stops = 1; if (s < 2.5) q.street = 1; q.bad = Math.min(9, Math.max(1, Math.round((f.stops ? 5 : 1) + Math.min(4, f.size * 8) * (s < 2.5 ? 1 : s < 8 ? .7 : .5)))); if (!meant(q)) out.push(q); }, r.split(':')[1]); return out;
