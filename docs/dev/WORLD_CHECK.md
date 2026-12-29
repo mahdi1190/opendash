@@ -158,3 +158,17 @@ Not seen yet: what the game sets out by itself while it runs (finds, boards of l
 - `node tools/world-check.mjs --meant` lists what the MEANT list lets pass, with the row that does it: look there before a row is made wider.
 - `--plant --rule sealed`, `method` or `body` lays faults of that rule only. Every one must be found.
 - New rules raise the number without the map being any worse: compare only counts made with the same tool.
+
+## What a player meets: the marks A, B and C
+
+`tools/strict-check.mjs` marks every finding (tools/world-grade.mjs) and lists them in that order; `--grade A` or `--grade AB` leaves the rest out, C is written out only with `--all`.
+
+- **A** it stops, traps or loses a player, and one can get there on foot: a hole or water with no way out, a thing in a way with no room to walk round it, rails under the ground, a shut door.
+- **B** it is seen as a gap, floating, sunk, cut off or senseless from where one can stand: a way, a square, the top of the town wall, a train or a tram. The line of sight is clear over all that is built and over the hills (trees hide nothing), and it is at least five degrees on the screen. Largest first.
+- **C** nobody sees it, or it is only untidy.
+
+A swimmer pulls himself up a quay as high as 2.6 (the game's own number), so water counts as a trap only where every side is higher than that.
+
+## Ways that end in nothing
+
+tools/world-ends.mjs, in the contract *joined*. The tips of the paths are read from the land as it is drawn. Within three steps of a tip there must be a door, a seat, a landmark, a thing to look at or to use, the water, a view, a stop or a way on. Lamps, posts, fences, bins, signs, hedges and trees do not count, nor does the blind back of a house. The same is asked of the head and foot of a stair, of a gate, and of boards laid in the open.
