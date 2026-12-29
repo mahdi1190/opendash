@@ -5,7 +5,7 @@
 import { clamp } from './raster.mjs'; import { ZS } from './place.mjs';
 const SEA = -.12, DROP = 1.6, STAIR = 1.1, REACH = { cart: 2.6, ferry: 5.2 }, r2 = v => Math.round(v * 100) / 100;
 /** half: what is kept clear round the middle (cells); deep: least water; rise: most climb in a unit. */
-const ASK = { cart: { half: .85, least: .62, rise: .5 }, ferry: { half: 1.45, least: 1, deep: .3 } };
+const ASK = { cart: { half: .85, least: .62, rise: .42 }, ferry: { half: 1.45, least: 1, deep: .3 } };
 export function courses(D, rows, rides, feet) {
   const { G, H } = D, HN = G.n, n = HN * HN, thing = G.make(Uint8Array), deck = k => D.deck[k] || D.platform[k];
   for (const r of rows) { if (r.layer || r.k.body === 'none') continue; const b = r.box, P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [b.x + u * b.hx * b.c + v * b.hz * b.s, (b.z - u * b.hx * b.s + v * b.hz * b.c) / ZS]); G.near(P, 0, (k, d) => { if (d >= -.05) thing[k] = 1; }); }

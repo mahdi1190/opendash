@@ -1,7 +1,7 @@
 // The lines the city's vehicles run on, in cells (y = z / .8). Heights come from the ground when the map is written. All of them (and the railway) are run by src/app/94-garden-ride-*.js.
 // What reads this in the game: team RIDES (C:/tmp/v4/api-rides.md) and the tram of the landmarks. Stops: where a person stands, on the pavement beside the track.
 export const ROUTES = {
-  tram: { id: 'city-tram', name: 'The Number One', line: [[119.4, 264.2], [128.8, 264.4], [138.2, 265.2], [146.5, 266.5], [152.1, 267.3], [158, 267.6], [165, 267.7], [170.5, 269.4], [174.2, 273.4], [178.2, 278.3], [183.6, 280.3], [190.2, 279.5], [196.9, 279], [202.7, 278.5], [208.5, 277.9], [214.3, 277.4], [220.2, 277.3], [226.7, 277.6], [230.2, 277.8], [236.3, 276.9], [244.3, 275.4], [253.3, 274.8], [259.4, 274.8]],
+  tram: { id: 'city-tram', name: 'The Number One', line: [[120.8, 264.2], [128.8, 264.4], [138.2, 265.2], [146.5, 266.5], [152.1, 267.3], [158, 267.6], [165, 267.7], [170.5, 269.4], [174.2, 273.4], [178.2, 278.3], [183.6, 280.3], [190.2, 279.5], [196.9, 279], [202.7, 278.5], [208.5, 277.9], [214.3, 277.4], [220.2, 277.3], [226.7, 277.6], [230.2, 277.8], [236.3, 276.9], [244.3, 275.4], [253.3, 274.8], [259.4, 274.8]],
     stops: [['tram-west-gate', 122.4, 261.2, 'West Gate'], ['tram-square', 160, 264.4, 'Market Square'], ['tram-lantern', 205.6, 275, 'Overwater'], ['tram-terminus', 254, 271.8, 'Terminus']] },
   // posts: [x, y, how high the rope hangs over the ground there]
   cable: { id: 'skarn-cable', name: 'the Skarn cable car', names: ['the lower station', 'the upper station'], from: [185.4, 123], to: [186.8, 69], posts: [[185.7, 108, 10.8], [186.2, 89.75, 13.5]] },
