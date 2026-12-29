@@ -1,8 +1,8 @@
 /* ============================================================
    WHAT NOW, 1: there is more to do in the vale than anybody can keep in their head, so the vale keeps the list.
      nowIdeas(n)       at most n things worth doing at this moment, near before far, one of a kind before a second:
-     nowIdeasSoon(f)   the same, one source between two pictures, then f(list): for the quiet line
                        { k, kind, icon, title, why, x, y (cells: where to stand; or none), far (units, as the crow flies), two (better with a friend), run (instead of a place) }
+     nowIdeasSoon(f)   the same, one source between two pictures, then f(list): for the quiet line
      nowAdd(id, fn)    another source: fn(C) -> [idea, ...]. C: { x, y, tod, season, wet, icy, friends, seed, day, near(L), pick(L, salt) }
      nowShuffle()      other ideas, please
    Everything is read from what is there: the map, the clock, the weather, your land, your town. By kinds and terrain, never by a place's name. The page and the marker: -1ui.js.
