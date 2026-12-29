@@ -58,19 +58,26 @@ const _grmN0 = (v) => Number(v) || 0;
    What each game is made of, as short numbers. w: write it down; r: read it (and only if it all fits). */
 const _grmInts = (v, n, max) => { const a = String(v).split(',').map(Number); return a.length === n && a.every(x => Number.isInteger(x) && x >= 0 && x <= max) ? a : null; };
 const GRM_BOTH = {
-  tune: { w: (S) => S.i, r: (R, S, v) => { const a = _grmInts(v, 1, 4); if (a) S.i = a[0]; } },
+  tune: { w: (S) => S.i + ',' + (S.hk || 0), r: (R, S, v, first) => { const a = _grmInts(v, 2, 999); if (!a || a[0] > 4) return; S.i = a[0]; if (a[1] === (S.hk || 0)) return; S.hk = a[1]; const i = a[1] % 10, T = R.things[i]; if (first || !T) return; gpTone([T.f], { force: true, type: R.wave || 'triangle', len: R.len || .7, vol: .12 }); _grmTuneRest(S); S.hot = i; S.hotFor = .26; } },
   wicks: { w: (S) => S.l.map(Number).join(''), r: (R, S, v) => { if (/^[01]{5}$/.test(v)) S.l = [...v].map(x => x === '1'); } },
   mirrors: { w: (S) => S.a.join(','), r: (R, S, v) => { const a = _grmInts(v, 3, 2); if (a) S.a = a; } },
-  catchIt: { w: (S) => S.hits + ',' + Math.round(S.goal * 100), r: (R, S, v) => { const a = _grmInts(v, 2, 700); if (a) { S.hits = Math.min(3, a[0]); S.goal = a[1] / 100; } } },
+  catchIt: { w: (S) => S.hits + ',' + Math.round(S.goal * 100) + ',' + Math.round((S.a0 || 0) * 100) + ',' + (S.t0 || 0), r: (R, S, v) => { const a = _grmInts(v, 4, 9999); if (a) { S.hits = Math.min(3, a[0]); S.goal = a[1] / 100; S.a0 = a[2] / 100; S.t0 = a[3]; S.a = _grmTurned(S); } } },
   pairs: { w: (S) => [...S.got].join('') + '.' + S.up.join(''), r: (R, S, v) => { const m = /^([0-7]{0,8})\.([0-7]{0,2})$/.exec(v); if (m) { S.got = new Set([...m[1]].map(Number)); S.up = [...m[2]].map(Number); S.wait = S.up.length > 1; if (S.wait) setTimeout(() => { if (_grm.S === S) { S.up = []; S.wait = false; _grmPaint(); } }, 1100); } } },
   mapBook: { w: (S) => Number(!!S.open) + '.' + S.ord.join('') + '.' + (S.sel == null ? '' : S.sel), r: (R, S, v) => { const m = /^([01])\.([0-8]{9})\.([0-8]?)$/.exec(v); if (m && new Set(m[2]).size === 9) { S.open = S.open || m[1] === '1'; S.ord = [...m[2]].map(Number); S.sel = m[3] === '' ? null : Number(m[3]); } } },
-  knockBook: { w: (S) => Number(!!S.open), r: (R, S, v) => { if (String(v) === '1') S.open = true; } },
-  mossGrow: { w: (S) => Number(!!S.open) + ',' + Number(!!S.on) + ',' + (S.hits || 0), r: (R, S, v) => { const a = _grmInts(v, 3, 5); if (a) { S.open = S.open || a[0] === 1; if (!S.on && a[1]) { S.on = true; S.cur = -1; S.wait = .5; } if (a[2] > (S.hits || 0)) { S.hits = a[2]; S.cur = -1; S.wait = .45; } } } },
+  knockBook: { w: (S) => Number(!!S.open) + ',' + Math.min(5, (S.tap || []).length) + ',' + (S.ls || 0), r: (R, S, v, first) => {   // (a knock counts, whoever knocks: the next may be yours)
+    const a = _grmInts(v, 3, 99); if (!a) return; if (a[0] === 1) S.open = true; if (!S.tap) return; const now = performance.now() / 1000, more = a[1] > S.tap.length; if (a[1] < S.tap.length) S.tap = [];
+    while (S.tap.length < Math.min(5, a[1])) { S.tap.push(now); S.lastAt = now; } if (more && !first) gpTone([220], { force: true, len: .09, vol: .14, type: 'square' }); if (a[2] !== (S.ls || 0)) { S.ls = a[2]; if (!first && !S.open) _grmKnock.play(S); }
+  } },
+  mossGrow: { w: (S) => Number(!!S.open) + ',' + Number(!!S.on) + ',' + (S.hits || 0) + ',' + (S.t0 || 0), r: (R, S, v) => { const a = _grmInts(v, 4, 9999); if (a) { S.open = S.open || a[0] === 1; if (a[1] && (!S.on || a[2] > (S.hits || 0))) { S.on = true; S.hits = Math.min(5, a[2]); S.cur = -1; S.t0 = a[3]; } } } },
   pourGive: { w: (S) => S.fill ? Number(!!S.open) + ',' + S.i + ',' + S.fill.map(f => Math.round(f * 100)).join(',') : '1,3,80,80,80', r: (R, S, v) => { const a = _grmInts(v, 5, 102); if (a && S.fill && !S.pouring) { S.open = S.open || a[0] === 1; S.i = Math.min(3, a[1]); S.fill = a.slice(2).map(x => x / 100); } } },
   iceKeep: { w: (S) => S.L ? Number(!!S.open) + ',' + S.x + ',' + S.y : '1,0,0', r: (R, S, v) => { const a = _grmInts(v, 3, 5); if (a && S.L && a[2] < 4) { S.open = S.open || a[0] === 1; if (S.x !== a[1] || S.y !== a[2]) { S.x = a[1]; S.y = a[2]; if (!S.open) S.moving = true; } } } },
   fork: { w: (S) => S.left + '.' + [...S.dug].map(([k, d]) => k.toString(36) + d).join(''), r: (R, S, v) => { const m = /^(\d{1,2})\.((?:[0-9a-e][1239])*)$/.exec(v); if (m) { S.left = Math.min(R.forks, Number(m[1])); S.dug = new Map((m[2].match(/../g) || []).map(q => [parseInt(q[0], 36), Number(q[1])])); } } },
   stoke: { w: (S) => Math.round(S.h * 100) + ',' + Math.round(S.m * 100), r: (R, S, v) => { const a = _grmInts(v, 2, 120); if (a) { if (a[0] / 100 > S.h + .08) S.pump = 1; S.h = a[0] / 100; S.m = Math.min(.99, a[1] / 100); } } },
-  beam: { w: (S) => Math.round(S.ox) + ',' + (S.vx > 0 ? 1 : 0) + ',' + Math.round(Math.min(1, S.m) * 100), r: (R, S, v) => { const a = _grmInts(v, 3, 960); if (a) { S.ox = Math.max(90, Math.min(870, a[0])); S.vx = a[1] ? 26 : -26; S.m = Math.min(.99, a[2] / 100); } } },
+  /* one lamp: who took it last has it (k counts the takings), and the others see where it shines */
+  beam: { w: (S) => [Math.round(S.ox), S.vx > 0 ? 1 : 0, Math.round(Math.min(1, S.m) * 100), S.on ? 1 : 0, Math.round(S.bx), S.k || 0].join(), r: (R, S, v) => {
+    const a = _grmInts(v, 6, 960); if (!a || S.hold && (a[5] - S.k + 900) % 900 > 450) return; if (S.hold && a[5] === S.k) return;
+    S.ox = Math.max(90, Math.min(870, a[0])); S.vx = a[1] ? 26 : -26; S.m = Math.min(.99, a[2] / 100); S.hold = false; S.on = !!a[3] && !S.won; S.k = a[5] % 900; S.far = Math.max(60, Math.min(900, a[4])); S.heard = performance.now(); if (!S.on) S.bx = S.far;
+  } },
 };
 function _grmBothPack() { const R = _grm.R, S = _grm.S, B = R && GRM_BOTH[R.play]; if (!B || !S) return null; try { return String(B.w(S)); } catch (e) { return null; } }
 /** You did something in the room: a friend's room is so at once. */
@@ -79,8 +86,11 @@ function _grmBothSay() {
   if (!_grm.on || !coLinked() || !_grmOurs()) return; const v = _grmBothPack(); if (v == null || v === _grmBoth.sent) return; _grmBoth.sent = v; coSet('ra.' + _grm.R.id, 0, { v, ttl: 7200 });
 }
 /** You come in: it is as it stands. */
-function _grmBothIn() { const r = coLinked() && _grm.R && coGet('ra.' + _grm.R.id); _grmBoth.sent = ''; _grmBoth.acted = 0; if (r) _grmBothTake(r.v); }
-function _grmBothTake(v) { const R = _grm.R, S = _grm.S, B = R && GRM_BOTH[R.play]; if (!B || !S || S.won) return; _grmBoth.sent = String(v); try { B.r(R, S, v); } catch (e) { console.error('[garden rooms]', e); } }
+function _grmBothIn() { const r = coLinked() && _grm.R && coGet('ra.' + _grm.R.id); _grmBoth.sent = ''; _grmBoth.acted = 0; if (r && !_grm.S.won) _grmBothTake(r.v, true); }
+/** A friend comes in while you are at it: they see it as it stands, also what you did before they were in the garden at all. */
+function _grmBothHere() { _grmBoth.sent = ''; _grmBothSay(); }
+/** (when it is won too: the last move of all is the one that shows it done) */
+function _grmBothTake(v, first) { const R = _grm.R, S = _grm.S, B = R && GRM_BOTH[R.play]; if (!B || !S) return; _grmBoth.sent = String(v); try { B.r(R, S, v, first); } catch (e) { console.error('[garden rooms]', e); } }
 coOn('ra', { ok: (t, q) => { const R = _grmRoomRow(t); return !!R && !!GRM_BOTH[R.play] && q.o === 'set'; }, on: (t, r, mine) => { if (mine || !r || !_grm.on || !_grm.R || _grm.R.id !== t) return; _grmBothTake(r.v); _grmPaint(); } });
 /** A bug in the room was startled by a friend: it goes where theirs goes. */
 coOn('rb', { ok: (t, q) => q.o === 'set' && /^\d{1,3},\d{1,3}$/.test(q.v || ''), on: (t, r, mine) => { const b = !mine && r && _grm.on && _grm.S && (_grm.S.bugs || []).find(x => coFindKey(x.key) === t); if (b) { const a = r.v.split(','); _grbFlee(b, { x: Number(a[0]), y: Number(a[1]) }, true); } } });
