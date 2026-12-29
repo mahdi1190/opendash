@@ -10,8 +10,9 @@
 .sky-name { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; text-shadow: 0 1px 8px #050a1c, 0 0 2px #050a1c; will-change: transform; }
 .sky-name b { font: italic 500 16px/1.2 Fraunces, Georgia, serif; letter-spacing: .01em; }
 .sky-name small { font-size: 12px; opacity: .8; }
-.sky-say { position: absolute; left: 50%; top: 22px; margin: 0; max-width: min(560px, 86%); padding: 9px 16px; transform: translate(-50%, -6px); font-size: 15px; line-height: 1.4; text-align: center; text-wrap: balance; background: rgb(8 14 34 / .78); border-radius: 14px; opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; }
-.is-scope .sky-say { top: auto; bottom: 92px; }
+.sky-say { position: absolute; left: 50%; bottom: 92px; margin: 0; max-width: min(560px, 86%); padding: 9px 16px; transform: translate(-50%, 6px); font-size: 15px; line-height: 1.4; text-align: center; text-wrap: balance; background: rgb(8 14 34 / .78); border-radius: 14px; opacity: 0; transition: opacity .35s, transform .35s; pointer-events: none; }
+/* (always over the bar: the top is where the row of a visit stands, .gll-hud; beside an open card, not on it) */
+.sky-ui:has(.sky-card:not([hidden])) .sky-say { left: calc(50% - 181px); max-width: min(560px, calc(100% - 420px)); }
 .sky-say.is-on { opacity: 1; transform: translate(-50%, 0); }
 .sky-bar { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: max-content; max-width: 94%; padding: 7px; background: rgb(8 14 34 / .72); border-radius: 26px; opacity: 0; transition: opacity .5s; }
 .sky-ui.is-open .sky-bar { opacity: 1; }
@@ -59,5 +60,6 @@
 .wd-sky.is-3d { z-index: 13; justify-content: flex-end; background: none; pointer-events: none; }
 .wd-sky.is-3d .wd-sky-svg { flex: none; height: 0; visibility: hidden; }
 .wd-sky.is-3d .wd-sky-foot { align-self: center; width: min(620px, 94%); margin-bottom: 20px; background: rgb(12 20 46 / .9); border-radius: 20px; pointer-events: auto; }
-@media (max-width: 640px) { .sky-b { padding: 0 11px; font-size: 14px; } .sky-bar { bottom: 12px; } .sky-card { right: 16px; bottom: 118px; } .is-scope .sky-say { bottom: 118px; } }
+@media (max-width: 640px) { .sky-b { padding: 0 11px; font-size: 14px; } .sky-bar { bottom: 12px; } .sky-card { right: 16px; bottom: 118px; } .sky-say { bottom: 118px; } }
+@media (max-width: 820px) { .sky-ui:has(.sky-card:not([hidden])) .sky-say { left: 50%; top: 150px; bottom: auto; max-width: 86%; } }
 @media (prefers-reduced-motion: reduce) { .sky-card { animation: none; } .sky-ui * { transition: none !important; } }

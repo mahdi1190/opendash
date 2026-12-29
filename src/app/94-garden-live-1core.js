@@ -177,7 +177,7 @@ function _gllPaint(A) {
   const crouch = A.sneakUntil > Date.now() && A.moving ? 0.93 : 1;   // clock-ok: a creep (the net's creep up on a bug)
   A.inner.setAttribute('transform', `scale(${(yaw % 180) && A.face < 0 ? -GL_ACT_SCALE : GL_ACT_SCALE} ${GL_ACT_SCALE * crouch})`);
 }
-function _gllPose(A, pose, ms) { A.pose = pose; A.poseUntil = Date.now() + (ms || 900); A.key = ''; setTimeout(() => { if (_gll.actors.get(A.w) === A) _gllPaint(A); }, 0); setTimeout(() => { if (_gll.actors.get(A.w) === A && A.inner && A.inner.isConnected) _gllPaint(A); }, (ms || 900) + 30); }  // clock-ok: how long a pose lasts
+function _gllPose(A, pose, ms) { const now = Date.now(); if (A.pose === pose && A.poseUntil > now && Math.abs(A.poseUntil - now - (ms || 900)) < 500) return; /* (told twice, by the deed and by the hand: one stroke) */ A.pose = pose; A.poseUntil = Date.now() + (ms || 900); A.key = ''; setTimeout(() => { if (_gll.actors.get(A.w) === A) _gllPaint(A); }, 0); setTimeout(() => { if (_gll.actors.get(A.w) === A && A.inner && A.inner.isConnected) _gllPaint(A); }, (ms || 900) + 30); }  // clock-ok: how long a pose lasts
 /** Current stationary positions come from existing ordered cast/current-cell messages.
  * They are gameplay facts; a visible figure may still be finishing its interpolation. */
 function gardenLiveActorPosition(A) {
@@ -465,11 +465,7 @@ function gardenLiveStreamBack() {
     // (coop2) the host says at once that they are home: a friend's knock meanwhile was told "away", and they waited a minute or more. And whoever
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
-    gardenLiveLoad(true).then((d) => {
-      const L = (d && d.host && d.host.people) || [], had = [..._gll.actors.values()].map(A => A.w + A.f);
-      _glhPeople(L);
-      for (const p of L) if (had.includes(p.w + p.f)) { _glhEvent({ k: 'join', again: true, ...p }); if (_ow.role === 'host') _owTellAll(p.f); }   // (those who were here all along: the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
-    }).catch(() => {});
+    _glhTellAgain();   // (the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
   }
 }
 function gardenLiveOnEvent(d) {

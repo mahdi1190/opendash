@@ -79,6 +79,8 @@ function gardenFairF4Guest(ev) {
   _gf4.board = fairC4Board(ev.v); _gf4.state = Number(ev.n) || 0; _gf4.sides = Array.isArray(ev.l) ? ev.l : []; _gf4.gameId = ev.i || '';
   _gf4.pendingCol = null;
   _gf4.ready = new Map(_gf4.sides.map(r => [r[0], r[1]]));
+  // (sat at the board and not on the host's list, or got up and still on it: your word was lost, so it is said again)
+  if (!!_gf4.dlg !== _gf4.ready.has(me) && !(_gf4.dlg && [..._gf4.ready.values()].includes(2)) && performance.now() - (_gf4.askAt || 0) > 4000) { _gf4.askAt = performance.now(); try { gardenLiveFx('fair', 'c4', { i: 'booth', n: _gf4.dlg ? 7 : 8 }); } catch (e) { /* alone */ } }
   // the winning line, worked out here from the board (the host sends only the board)
   _gf4.line = null; if (_gf4.state === 3 || _gf4.state === 4) { for (let r = 0; r < 6 && !_gf4.line; r++) for (let c = 0; c < 7 && !_gf4.line; c++) { const L = fairC4Line(_gf4.board, r, c); if (L && _gf4.board[r * 7 + c] === String(_gf4.state === 3 ? 1 : 2)) _gf4.line = L; } }
   if (was !== _gf4.state) { _gf4After(); if (_gf4.state === 0 && _gf4.ready.has(0) && !_gf4.ready.has(me) && !_gf4.dlg) _gf4Tell(0); }
