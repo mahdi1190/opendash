@@ -80,19 +80,19 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     [1.8, { p: [-1.5, 1.2, .35], l: [-3.55, 1.13, 1.5], fov: 38, focus: 'bramble', dof: .2 }],
     [4.7, { p: [-1.3, 1.25, 3.2], l: [-2.25, 1.0, .55], fov: 33, dof: 0 }],
     [6.6, { on: 'wren', size: .66, dir: -22, keyK: 1.1 }],
-    [8.8, { on: 'bramble', size: .78, dir: 112, keyK: 1.7 }],
-    [13.9, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0, to: { p: [.05, 40.02, 1.22] } }],
+    [8.8, { on: 'bramble', size: .78, dir: 112, keyK: 2.2 }],
+    [13.9, { p: [0, 40.03, 1.44], l: [0, 39.965, 0], fov: 32, hand: .25, keyK: 0, to: { p: [.05, 40.02, 1.22] } }],
     [17.2, { on: ['wren', 'pip'], size: 1.0, dir: -14, up: .05, keyK: 1.1 }],
-    [19.3, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0, to: { p: [-.05, 40.02, 1.22] } }],
-    [22.8, { on: 'bramble', size: .68, dir: 104, keyK: 1.7, to: { size: .6 } }],
+    [19.3, { p: [0, 40.03, 1.44], l: [0, 39.965, 0], fov: 32, hand: .25, keyK: 0, to: { p: [-.05, 40.02, 1.22] } }],
+    [22.8, { on: 'bramble', size: .68, dir: 104, keyK: 2.2, to: { size: .6 } }],
     [28.8, { p: [-3.0, .95, -.35], l: [-4.6, 1.75, -.8], fov: 44, dof: 0, keyK: .5 }],
-    [31.6, { p: [0, 40.05, 1.32], l: [0, 39.95, 0], fov: 32, hand: .25, keyK: 0 }],
-    [35.2, { on: 'bramble', size: .5, dir: 126, keyK: 1.7, to: { size: .45 } }],
+    [31.6, { p: [0, 40.03, 1.44], l: [0, 39.965, 0], fov: 32, hand: .25, keyK: 0 }],
+    [35.2, { on: 'bramble', size: .5, dir: 126, keyK: 2.2, to: { size: .45 } }],
     [38.6, { p: [-1.3, 1.25, 3.0], l: [-2.25, 1.0, .55], fov: 32, dof: 0 }],
     [41.6, { p: [-1.05, 1.42, -.05], l: [-2.45, .99, .75], fov: 34, focus: 'bramble', dof: .15, keyK: .8, to: { p: [-1.45, 1.36, .22], l: [-2.55, 1.08, .85] }, over: 3.4 }],
   ],
   cast: {
-    wren: [[0, 'at', -1.7, -.05, -.75], [0, 'pose', 'r8wrists'], [0, 'look', [-1.9, .8, .3]], [1.9, 'look', 'bramble'], [7.0, 'look', [-1.9, .8, .3]], [8.2, 'look', 'bramble'], [17.2, 'mood', 'calm'], [28.8, 'look', [-7, 4, -1]], [31, 'look', 'bramble'], [39.0, 'look', 'bramble'], [39.0, 'mood', 'smile'], [41.0, 'to', -2.0, .3, { v: .6, face: -.75 }], [41.4, 'pose', 'give'], [43.4, 'pose', 'idle'], [44.6, 'mood', 'own']],
+    wren: [[0, 'at', -1.7, -.05, -.75], [0, 'pose', 'r8wrists'], [0, 'look', [-1.9, .8, .3]], [1.9, 'look', 'bramble'], [7.0, 'look', [-1.9, .8, .3]], [8.2, 'look', 'bramble'], [17.2, 'mood', 'calm'], [28.8, 'look', [-7, 4, -1]], [31, 'look', 'bramble'], [39.0, 'look', 'bramble'], [39.0, 'mood', 'smile'], [41.0, 'to', -2.0, .3, { v: .6, face: -.75 }], [41.6, 'pose', 'give'], [43.4, 'pose', 'idle'], [44.6, 'mood', 'own']],
     pip: [[0, 'at', -.95, .62, -1.1], [0, 'look', 'wren'], [1.7, 'look', 'bramble'], [1.7, 'mood', 'fear'], [6.4, 'mood', 'wary'], [17.4, 'look', 'wren'], [18.6, 'look', 'bramble'], [28.6, 'mood', 'sad'], [36, 'look', 'bramble'], [41.2, 'mood', 'open'], [43, 'mood', 'smile']],
     bramble: [[0, 'at', -5.4, 1.5, H], [1.7, 'to', -3.6, 1.45, { by: 3.0, face: 2.2 }], [1.7, 'mood', 'stern'], [2, 'look', 'wren'], [3.6, 'to', -2.72, 1.12, { by: 4.8, face: 2.38 }], [4.7, 'hold', 'R', 'r8cuffs'], [4.7, 'pose', 'give'], [8.6, 'hold', 'R', null], [8.6, 'pose', 'idle'], [11.2, 'hold', 'L', 'notebook'], [11.2, 'pose', 'read'], [12.2, 'look', [-2.5, .95, .85]], [17.2, 'look', 'wren'], [18.2, 'look', [-2.5, .95, .85]], [25.4, 'mood', 'calm'], [28.4, 'look', 'wren'], [31.0, 'look', [-2.5, .95, .85]], [31.6, 'mood', 'wary'], [35.8, 'mood', 'sad'], [37.2, 'look', 'wren'], [38.6, 'hold', 'L', null], [38.6, 'pose', 'idle'], [38.6, 'look', [-1.6, .8, .1]], [39.6, 'look', 'wren'], [40.6, 'pose', 'r8wrists'], [41.4, 'look', [-2.5, .9, .8]], [43.7, 'look', 'wren'], [43.7, 'mood', 'own']],
     goose: [[0, 'at', -3.6, -.8, .9], [0, 'pose', 'sit'], [3, 'neck', 1, .3], [3, 'look', 'bramble'], [28.8, 'look', [-7, 4, -1]], [38, 'look', 'bramble']],
@@ -110,7 +110,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     const TH = R8.COAT.thread, sp = B.put(k => { [-.95, -.76, -.57].forEach((x, i) => { k.cyl(.075, .075, .016, '#c9a878', { x, y: .755, z: -.42, seg: 18 }); k.cyl(.05, .05, .13, TH[i], { x, y: .77, z: -.42, seg: 18, glow: .9 }); k.cyl(.075, .075, .016, '#c9a878', { x, y: .9, z: -.42, seg: 18 }); }); }); void sp; TH.forEach((c, i) => B.lamp([-.95 + i * .19, .84, -.42], { r: 0, halo: .2, i: i === 1 ? 2.2 : 0, far: 3, c }));
     const nb = B.put(k => { k.box(.13, .02, .17, '#5a2f2a', { r: .004 }); k.box(.12, .012, .16, '#efe6cf', { y: .018, r: .002 }); }, { x: -1.12, y: .755, z: .1, ry: .4 }), cf = B.put(k => { for (const s of [-1, 1]) k.geo(new THREE.TorusGeometry(.05, .01, 7, 20), '#b9c0cc', { x: s * .06, rx: H, y: .012 }); }, { x: -1.08, y: .755, z: -.16 }), S1 = R8.skein(B), glow = B.lamp([-2.4, 1, .8], { r: 0, halo: .3, i: .9, far: 2.6, c: '#cfeeff', on: (t) => sstep(41.4, 42.6, t) }); void glow;
     R6.rope(B, hand('bramble', 'R'), (t) => [-.95, .84, -.42], { w: .004, c: '#dff4ff', glow: 1.6, sag: .22, wave: .01, k: (t) => sstep(42.6, 43, t) });
-    return { run(F, t) { P.forEach((p, i) => { p.visible = i === (t < 18 ? 0 : t < 30 ? 1 : 2); }); nb.visible = t > 38.9; cf.visible = t > 8.6; const w = t < 41.9, id = w ? 'wren' : 'bramble'; S1.set(R2.hand(F, id, 'L'), R2.hand(F, id, 'R'), w ? (t < 41 ? .75 : 1) : lerp(.35, 1, sstep(42, 43.2, t))); } };
+    return { run(F, t) { P.forEach((p, i) => { p.visible = i === (t < 18 ? 0 : t < 30 ? 1 : 2); }); nb.visible = t > 38.9; cf.visible = t > 8.6; const w = t < 41.6, id = w ? 'wren' : 'bramble'; S1.set(R2.hand(F, id, 'L'), R2.hand(F, id, 'R'), w ? (t < 41 ? .75 : 1) : 1); } };
   },
   run(F, t) { const D = F.set; D.cover = 1; D.door = key([[0, 0], [1.6, 1, .4], [4.4, .1, 1]], t); D.lampOn = (i) => [1, .8, .1][i]; } },
 
@@ -135,7 +135,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   },
   say: [[.25, 'bramble', 'My whistle. Top pocket.', { d: 1.6 }], [6.9, 'bramble', 'Everybody. The moon is cold.', { d: 1.8 }], [9.0, 'baker', 'How cold?', { d: 1.0 }], [10.4, 'bramble', 'Cold enough to ask.', { d: 1.5 }], [12.2, 'keeper', 'There is not a needle in the town.', { d: 1.5 }], [14.0, 'wren', 'What is a needle?', { d: 1.3 }]],
   music: [[3.6, 'r8sew', { mood: 'soft', tempo: 100, swell: .6, dur: 5.4 }]], sfx: [[2.4, 'whistle'], [3.1, 'honk'], [3.6, 'r8pop'], [3.9, 'r8pop'], [4.2, 'r8pop'], [4.5, 'r8pop'], [4.8, 'r8pop'], [5.1, 'r8pop'], [5.4, 'r8pop'], [5.7, 'r8pop'], [6.6, 'crowd', { dur: .8 }], [15, 'stitch', { n: 1 }]], house: [[1, 'laugh', 1.2], [9.8, 'laugh', 1.2], [11, 'sob', 1.4]],
-  add(B) { const S1 = R8.skein(B), caps = R8.caps(B, ['choir1', 'choir2', 'choir3', 'choir4', 'choir5', 'choir6']), wh = B.put(k => { k.cyl(.016, .016, .05, '#d9a441', { rx: H, y: .115, z: .13, seg: 9, tex: 7 }); k.cyl(.02, .02, .022, '#d9a441', { x: -.011, y: .108, z: .172, rz: H, seg: 12, tex: 7 }); }); return { run(F, t) { caps(F); S1.set(R2.hand(F, 'bramble', 'L'), R2.hand(F, 'bramble', 'R'), 1); wh.visible = t > 1.75 && t < 6.5; const q = F.one('bramble'); q.a.J.head.updateWorldMatrix(true, false); wh.matrixAutoUpdate = false; wh.matrix.copy(q.a.J.head.matrixWorld); } }; },
+  add(B) { const S1 = R8.skein(B), caps = R8.caps(B, ['choir1', 'choir2', 'choir3', 'choir4', 'choir5', 'choir6']), wh = B.put(k => { k.cyl(.016, .016, .05, '#d9a441', { rx: H, y: .115, z: .13, seg: 9, tex: 7 }); k.cyl(.02, .02, .022, '#d9a441', { x: -.011, y: .108, z: .172, rz: H, seg: 12, tex: 7 }); }); return { run(F, t) { caps(F); S1.set(R2.hand(F, 'bramble', 'L'), R2.hand(F, 'bramble', 'R'), 1); wh.visible = t > 1.75 && t < 6.5; const q = F.one('bramble'); q.a.J.head.updateWorldMatrix(true, false); wh.matrixAutoUpdate = false; wh.matrix.copy(q.a.J.head.matrixWorld); wh.matrixWorldNeedsUpdate = true; } }; },
   run(F, t) { const D = F.set, on = (i) => 3.6 + [4, 1, 6, 3, 0, 0, 2, 7, 5, 6][i] * .3; town(D, { bulbs: 0 }); D.houseOn = (i, q) => (i === 5 ? 1.1 : i < 10 ? .05 + sstep(on(i), on(i) + .1, q) : i === 20 ? .05 + .95 * sstep(5.7, 5.9, q) : sstep(6, 6.1, q)); D.lampOn = (i) => (i === 99 ? .2 + .8 * sstep(5.4, 5.6, t) : .85); } },
 
 /* ---------- the song: something to sew with, something to sew ---------- */
@@ -172,7 +172,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
     R8.flags(B, (t, F) => { const p = R2.hand(F, 'twin2', 'R'); return p; }, (t, F) => R2.hand(F, 'twin1', 'R'), { n: 9, w: .36, sag: .22 }).forEach(([m]) => dr.push(m)); const fl = dr.slice(7);
     /* the baker's tablecloth */ const T0 = [-5.5, 0, -2.3]; B.k.group({ x: T0[0], z: T0[2] }, (k) => { k.cyl(.46, .46, .05, '#a3805c', { y: .62, seg: 24 }); k.tube([[0, 0, 0], [0, .63, 0]], .045, '#6d4e37', { seg: 8 }); k.cyl(.26, .28, .04, '#6d4e37', { seg: 18 }); }); const loaves = [[-.2, -.1], [.16, -.18], [.02, .16], [-.02, -.06], [.22, .12]].map(([x, z], i) => { const m = B.put(k => { k.lump(.13, i % 2 ? '#d9964c' : '#cc8a40', { sy: .7, sx: i === 2 ? 1.6 : 1, det: 2, lump: .06, top: '#e8b26a' }); }, { x: T0[0] + x, y: .77, z: T0[2] + z }); m.o = [x, z, i]; return m; });
     const tc = R8.spread(B, (u, v, t) => { const a = u * TAU, e = sstep(15.0, 15.25, t), r = v < .6 ? v / .6 * .48 : .48 + (v - .6) * .16, y = .69 - (v < .6 ? 0 : (v - .6) * .75) + (v > .6 ? .02 * Math.sin(a * 7) : 0); const x = Math.sin(a) * r, z = Math.cos(a) * r; return [T0[0] + lerp(x, .1 + x * .4, e), lerp(y, .75 + z * .8 - v * .1, e), T0[2] + lerp(z, -.42 + x * .1 + z * .2, e)]; }, { nu: 36, nv: 12, kind: 'gingham', w: 3 });
-    return { run(F, t) { caps(F); S1.set(R2.hand(F, 'bramble', 'L'), R2.hand(F, 'bramble', 'R'), 1); dr.slice(0, 7).forEach(m => { m.visible = t > 6 && t < 9.7; if (m.visible) m.move(t); }); fl.forEach(m => { m.visible = t > 11.9 && t < 14.5; }); sail.visible = t > 9.3 && t < 10.8; if (sail.visible) sail.move(t); G.visible = t >= 10.8 && t < 14.4; if (G.visible) { gh.move(t); const w = Math.max(0, t - 11.2); G.position.set(-9.0 + w * .25, by - .05 + Math.abs(Math.sin(w * 5)) * .04, 5.0 - w * .1); G.rotation.set(0, w * .8, Math.sin(w * 5) * .06); if (t > 12) { G.position.set(-10.6 + (t - 12) * .5, 0 + Math.abs(Math.sin(w * 5)) * .04, -3.3); G.rotation.y = 1; } } tc.visible = t > 13; if (tc.visible) tc.move(t); for (const m of loaves) { const [x, z, i] = m.o, f = Math.max(0, t - 16.1 - i * .05), y = Math.max(.1, .77 + .05 * Math.sin(Math.min(PI, Math.max(0, (t - 15) * 9))) - 5 * f * f); m.position.set(T0[0] + x + f * x * 3, y, T0[2] + z + f * .9); m.rotation.z = f * 3 * (i % 2 ? 1 : -1); } const g = F.one('goose'); if (t < 4.8) g.a.root.position.y = D.clock[1] - .74; } };
+    return { run(F, t) { caps(F); S1.set(R2.hand(F, 'bramble', 'L'), R2.hand(F, 'bramble', 'R'), 1); dr.slice(0, 7).forEach(m => { m.visible = t > 6 && t < 9.7; if (m.visible) m.move(t); }); fl.forEach(m => { m.visible = t > 11.9 && t < 14.4; }); sail.visible = t > 9.3 && t < 10.8; if (sail.visible) sail.move(t); G.visible = t >= 10.8 && t < 14.4; if (G.visible) { gh.move(t); const w = Math.max(0, t - 11.2); G.position.set(-9.0 + w * .25, by - .05 + Math.abs(Math.sin(w * 5)) * .04, 5.0 - w * .1); G.rotation.set(0, w * .8, Math.sin(w * 5) * .06); if (t > 12) { G.position.set(-10.6 + (t - 12) * .5, 0 + Math.abs(Math.sin(w * 5)) * .04, -3.3); G.rotation.y = 1; } } tc.visible = t > 13; if (tc.visible) tc.move(t); for (const m of loaves) { const [x, z, i] = m.o, f = Math.max(0, t - 16.1 - i * .05), y = Math.max(.1, .77 + .05 * Math.sin(Math.min(PI, Math.max(0, (t - 15) * 9))) - 5 * f * f); m.position.set(T0[0] + x + f * x * 3, y, T0[2] + z + f * .9); m.rotation.z = f * 3 * (i % 2 ? 1 : -1); } const g = F.one('goose'); if (t < 4.8) g.a.root.position.y = D.clock[1] - .74; } };
   },
   run(F, t) { const D = F.set; town(D, { table: 1, bulbs: .3 + .7 * sstep(4.8, 7, t), hand: t < 3.6 ? -.5 - .22 * sstep(2.9, 3.0, t) - .5 * sstep(3.3, 3.5, t) : null, heap: t < 14.4 ? .55 : .55 + .15 * sstep(16.8, 17.0, t) + .35 * sstep(17.4, 17.55, t) }); D.houseOn = () => 1; D.lampOn = (i) => 1; } },
 
@@ -231,7 +231,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 { at: 128.4, set: 'r8town', light: [[0, { like: 'lamplit', hemiK: 1.2, keyK: .95, hemiS: '#7a5f7c' }], [4.19, { like: 'lamplit', hemiK: 1.2, keyK: .95, hemiS: '#7a5f7c' }], [4.2, WORK]],
   cam: [
     [0, { p: [X + 1.9, 1.35, 1.9], l: [X + .35, 1.05, -1.5], fov: 38, dof: 0, to: { p: [X + 1.6, 1.3, 1.5] }, ease: 'lin' }],
-    [2.4, { p: [X - 1.75, 1.4, .95], l: [X - 2.72, 1.22, -.4], fov: 38, focus: 'thrale', dof: .15, keyK: .8 }],
+    [2.4, { p: [X - 4.5, 1.3, .15], l: [X - 2.35, 1.2, -.35], fov: 36, dof: 0, keyK: 1.1 }],
     [4.2, { p: [-3.5, 1.5, -2.2], l: [-1.6, .95, -3.35], fov: 38, dof: 0, keyK: 1.1, to: { p: [-2.9, 1.5, -2.0], l: [-1.0, .95, -3.35] }, ease: 'lin' }],
     [6.6, { on: 'bramble', size: 1.1, dir: 14, dof: .3, keyK: 1.1 }],
     [8.4, { p: [1.95, .76, -.6], l: [.95, .64, -1.5], fov: 34, focus: 'goose', dof: .3, keyK: 1.2 }],
@@ -278,7 +278,7 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
   ],
   cast: {
     pip: [[0, 'at', 2.75, 12.1, PI], [0, 'pose', 'idle'], [.0, 'mood', 'smile'], [.6, 'to', 2.75, 10.4, { by: 1.05 }], [1.2, 'to', 2.75, 8.64, { by: 1.65 }], [1.8, 'to', 2.75, 6.9, { by: 2.25 }], [2.4, 'to', 2.75, 5.16, { by: 2.85 }], [3.0, 'to', 2.75, 3.95, { by: 3.45 }], [3.6, 'look', b8(2.72, 3.4)], [3.6, 'mood', 'open'], [5.9, 'look', 'wren'], [5.9, 'mood', 'wary'], [6.4, 'mood', 'own']],
-    wren: [[0, 'at', 1.35, 1.9, .55], [0, 'look', 'pip'], [6.4, 'look', b8(2.72, 3.4)], [6.8, 'pose', 'pocket'], [8.2, 'look', [1.5, -.6, 2.6]]],
+    wren: [[0, 'at', 1.35, 1.9, .55], [0, 'look', 'pip'], [6.4, 'look', b8(2.72, 3.4)], [6.8, 'pose', 'r8pocket'], [8.2, 'look', [1.5, -.6, 2.6]]],
     bramble: [[0, 'at', .1, 1.6, .5], [0, 'look', 'pip'], [4.6, 'look', b8(2.72, 3.4)], [7.4, 'look', 'wren']], keeper: [[0, 'at', -1.0, 1.7, .7], [0, 'look', 'pip']], baker: [[0, 'at', 4.6, 1.4, -.5], [0, 'look', 'pip']],
     goose: [[0, 'at', 3.7, 9.5, -1.5], [0, 'look', 'pip'], [3.5, 'at', 3.65, 2.9, -1.2], [3.5, 'look', b8(2.72, 3.4)], [3.5, 'neck', .3]],
   },
@@ -290,14 +290,14 @@ FILM.reel(8, { title: 'Everybody Sews', scenes: [
 /* ---------- the coat ---------- */
 { at: 163.2, set: 'r8town', light: [[0, NIGHT], [2.39, NIGHT], [2.4, Object.assign({}, NIGHT, { hemiK: 2.6, hemiS: '#6474b4', fogF: 260, stars: 1 })]],
   cam: [
-    [0, { p: [-4.2, 1.1, 1.0], l: [1.6, 1.9, -2.0], fov: 46, dof: 0, keyK: 1.7 }],
+    [0, { p: [6.6, 1.25, .75], l: [.6, 1.0, -1.0], fov: 38, dof: 0, keyK: 1.1 }],
     [2.4, { p: [4, 9, 12], l: [1.5, 6.8, -14], fov: 46, dof: 0, hand: .1, shade: 30, to: { p: [-3, 14.5, 31], l: [2.5, 6.4, -12] }, over: 6.8, ease: 'io' }],
     [9.4, { p: [-4.1, -1.25, 12.9], l: [-1.45, -1.35, 10.2], fov: 29, dof: .1, keyK: 1.4 }],
     [11.4, { p: [-8.0, 1.3, .7], l: [-10.7, .8, -2.1], fov: 38, dof: 0, keyK: 1.0 }],
     [13.8, { p: [7.5, 12.5, 9.5], l: [1.8, 9.4, -17], fov: 42, dof: 0, hand: .05, shade: 30, to: { p: [6.4, 12.2, 6.5], l: [1.8, 10.2, -17] }, ease: 'lin' }],
   ],
   cast: {
-    bramble: [[0, 'at', -1.0, -1.0, 1.65], [0, 'pose', 'r8heave'], [0, 'mood', 'effort'], [2.4, 'off']], keeper: [[0, 'at', .2, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], baker: [[0, 'at', 1.4, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir2: [[0, 'at', 2.6, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir4: [[0, 'at', 3.7, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], twin1: [[0, 'at', -2.1, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']],
+    bramble: [[0, 'at', 3.7, -1.0, 1.65], [0, 'pose', 'r8heave'], [0, 'mood', 'effort'], [2.4, 'off']], keeper: [[0, 'at', 2.6, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], baker: [[0, 'at', 1.4, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir2: [[0, 'at', .2, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], choir4: [[0, 'at', -1.0, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']], twin1: [[0, 'at', -2.1, -1.0, 1.65], [0, 'pose', 'r8heave'], [2.4, 'off']],
     wren: [[0, 'off'], [2.4, 'on'], [0, 'at', .2, -.5, 2.9], [2.4, 'look', 'moon']], pip: [[0, 'off'], [2.4, 'on'], [0, 'at', 1.0, -.5, 2.9], [2.4, 'look', 'moon']],
     goose: [[0, 'at', -2.4, .9, 1.4], [0, 'up', .3], [2.4, 'at', -1.35, 10.1, -.74], [2.4, 'up', .2], [2.4, 'neck', .2], [9.8, 'neck', 1, .4], [10.4, 'look', 'lens']],
     thrale: [[0, 'off'], [11.4, 'on'], [0, 'at', -8.6, -3.4, -1.2], [11.4, 'hold', 'R', 'lantern'], [11.4, 'pose', 'lantern'], [11.4, 'to', -9.95, -2.6, { by: 12.7, face: 1.0 }], [12.4, 'look', [-4, 1, -1]], [12.4, 'mood', 'wary'], [12.95, 'at', -10.6, -2.0, 1.0], [12.95, 'up', .3], [13.0, 'up', -.62, .6]],
