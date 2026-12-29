@@ -45,7 +45,7 @@ function way(x0, y0, x1, y1) {
 /** Dry, open ground nearest to where the scene asked for. */
 function open(x, y) {
   if (!dry(x, y)) return false; const z = y * ZS; if (X.set && (Math.abs(x) > X.set.W - .35 || z < .35 - X.set.D || z > X.set.D - .1)) return false;
-  if (!X.set && gnd(x, y) > Math.max(V.height(x, y), wat(x, y)) + .15) return true;   // (on a pier or a bridge)
+  if (!X.set && gnd(x, y) > Math.max(V.height(x, y), wat(x, y)) + .15) return typeof gardenFeetFree !== 'function' || gardenFeetFree(x, y, .12);   // (on a pier or a bridge: where feet may stand, with room for a snout before the rail)
   for (const b of near(x, z)) { if (x > b.min.x - .1 && x < b.max.x + .1 && z > b.min.z - .1 && z < b.max.z + .1) return false; }
   return true;
 }

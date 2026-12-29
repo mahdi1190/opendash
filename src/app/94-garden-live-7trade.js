@@ -21,9 +21,20 @@
      _gltHostOn(ev) / _gltHostStart() / _gltHostStop() / _gltHostLeft(w, f)   the referee (94-garden-live-3host.js)
      _gltFromHost(ev) / _gltResume() / _gltLost()                             a guest (94-garden-live-2visit.js)
    ============================================================ */
-const _glt = { trades: new Map(), mine: null, panel: false, q: [], pumping: false, sweepT: 0, chkT: 0, keepT: 0, offerT: 0, sealT: 0 };
+const _glt = { over: new Set(), trades: new Map(), mine: null, panel: false, q: [], pumping: false, sweepT: 0, chkT: 0, keepT: 0, offerT: 0, sealT: 0 };
 const _gltHoldKey = (t) => 'gl.x.' + t;   // my hold, then my swap
 const _gltRecKey = (t) => 'gl.t.' + t;    // the host's record of its decision
+/* ---------- a word that got lost ----------
+   One word in ten may never arrive. So: my last word is said again until the referee's state shows it (each has a number, and the same number counts once); the referee says how things
+   stand again while it is quiet; a guest who hears nothing at all asks. What is over is remembered, so a word that was late never opens it again. */
+const GLT_AGAIN = { word: 2400, ask: 9000 };
+function _gltOver(t) { _glt.over.add(t); if (_glt.over.size > 40) _glt.over.delete(_glt.over.values().next().value); }
+function _gltWord(M, b) { M.last = b; M.lastAt = Date.now(); _gltSend(b); }   // clock-ok: spacing messages
+function _gltSayAgain(M) {
+  if (_gll.role === 'host' || M.end || M.done || !_glvLive()) return; const now = Date.now();   // clock-ok: spacing messages
+  if (M.last && now - M.lastAt > GLT_AGAIN.word && (M.last.e === 'ask' ? !M.seen : M.last.n > M.an)) { _gltWord(M, M.last); return; }
+  if (M.seen && now - Math.max(M.heard || 0, M.chkAt || 0) > GLT_AGAIN.ask) { M.chkAt = now; _gltSend({ t: M.t, e: 'chk' }); }
+}
 function _gltReady() { return typeof gardenReady === 'function' && gardenReady() && !!gardenEnsure(); }
 function _gltLive() { return _gll.role === 'host' ? !!_glh.on : _gll.role === 'visit' ? _glvLive() : false; }
 function _gltCanon(rows) { return (rows || []).map(r => [String(r[0]), r[1] | 0]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)); }
@@ -116,6 +127,7 @@ function _gltOnX(t, why) {
 /** A state for me: the whole picture of my trade. */
 function _gltOnSt(ev) {
   let M = _glt.mine, hello = false;
+  if (_glt.over.has(ev.t) || M && M.t === ev.t && M.end && M.end.me) { _gltSend({ t: ev.t, e: 'end' }); return; }   // (I called it off: they have not heard)
   if (M && M.t !== ev.t) {
     // two requests crossed (we each asked the other): the referee kept one, and so do we
     if (!M.r && !M.seen && M.w === ev.to) { M.t = ev.t; hello = true; }
@@ -124,12 +136,13 @@ function _gltOnSt(ev) {
   if (!M) {
     if (!_gltLive()) return;
     const A = _gll.actors.get(ev.to) || (ev.to === 0 ? { n: _gllMyName() } : null);
-    M = _glt.mine = { t: ev.t, w: ev.to, name: A ? A.n : 'A friend', incoming: true, r: false, o: [], p: [], c: false, d: false, v: 0, n: 0, an: 0 };
+    M = _glt.mine = { t: ev.t, w: ev.to, name: A ? A.n : 'A friend', incoming: true, r: false, o: [], p: [], c: false, d: false, v: 0, n: ev.an, an: 0 };   // (after a reload my numbers go on from where they were)
     hello = true;
     _gltKeep();
     const feed = `${M.name} wants to trade`;
     if (typeof _gllFeed === 'function') _gllFeed(feed);
   }
+  const was = M.sig; M.sig = JSON.stringify(ev); M.heard = Date.now(); if (hello) M.hi = true;   // clock-ok: how long since a word came
   M.seen = true;
   if (M.end && M.end.why === 'lost') M.end = null;   // (back in the garden, and the referee still has this trade)
   const synced = !_glt.offerT && ev.an >= M.n;
@@ -142,8 +155,9 @@ function _gltOnSt(ev) {
   if (h && !h.ok && !(ev.c && h.v === ev.v) && (ev.v > h.v || ev.an >= h.sq)) {
     if (_gltRelease(M.t)) M.note = ev.v > h.v ? `${M.name} changed what they give, so your yes is off. Have a look, and agree again if you are happy.` : 'You took your yes back. What you offered is back in your bag.';
   }
-  _gltPaint();
-  if (hello && _gll.role !== 'host') _gltSend({ t: M.t, e: 'hi' });   // (last: the referee's answer to it can arrive inside this call, and must find this state already in place)
+  if (was !== M.sig || M.note !== M.noted) _gltPaint();   // (the same again: nothing to draw)
+  M.noted = M.note;
+  if (M.hi && (hello || !ev.r) && _gll.role !== 'host') _gltSend({ t: M.t, e: 'hi' });   // (last: the referee's answer to it can arrive inside this call, and must find this state already in place)
 }
 /** What guests hear from the host. Checked against the same tables as at the server, then the page. */
 function _gltFromHost(ev) {
@@ -223,6 +237,7 @@ function _gltCoord(from, b) {
   T.at = Date.now();   // clock-ok: when it was last touched
   if (b.e === 'hi') { if (from === T.b && !T.open) { T.open = true; _gltTell(T); } return; }
   if (b.e === 'end') { _gltAbort(T, 'cancel'); return; }
+  if (b.n && b.n === T.an[from]) { _gltDeliver(from, _gltSt(T, from)); return; }   // (said twice: it counts once)
   if (b.n > (T.an[from] || 0)) T.an[from] = b.n;
   if (b.e === 'offer' || b.e === 'no') _gltUnseal(T);
   if (b.e === 'offer') {
@@ -242,7 +257,8 @@ function _gltCoord(from, b) {
 function _gltAsk(from, b) {
   const A = _gltWho(from), B = _gltWho(b.to), no = (why) => _gltDeliver(from, { t: b.t, e: 'x', why });
   if (!A || !B || from === b.to) { no('gone'); return; }
-  if (_glt.trades.has(b.t)) return;
+  if (_glt.trades.has(b.t)) { if (from === _glt.trades.get(b.t).a) _gltDeliver(from, _gltSt(_glt.trades.get(b.t), from)); return; }
+  if (_glt.over.has(b.t)) { no('gone'); return; }
   if (!glAtLeast(A.lv, GL_TRADE.lv) || !glAtLeast(B.lv, GL_TRADE.lv)) { no('level'); return; }
   const busy = [..._glt.trades.values()].find(X => [X.a, X.b].some(w => w === from || w === b.to));
   if (busy) { if ((busy.a === from && busy.b === b.to) || (busy.a === b.to && busy.b === from)) _gltDeliver(from, _gltSt(busy, from)); else no('busy'); return; }
@@ -280,7 +296,7 @@ function _gltDecide(T) {
   const guests = [[T.a, T.fa], [T.b, T.fb]].filter(x => x[0] !== 0).map(x => x[1]);
   g.gl['t.' + T.t] = { f: guests[0] || '', f2: guests[1] || '', t: 'trade', d: today, at, noUndo: true };
   _glhPrune();
-  _glt.trades.delete(T.t);
+  _glt.trades.delete(T.t); _gltOver(T.t);
   if (T.a === 0 || T.b === 0) _gltSettle(T.t); else _gdSave();   // (the host's side is part of this save)
   for (const w of [T.a, T.b]) _gltDeliver(w, { t: T.t, e: 'go', v: T.v });
   _glhFlushPosts();
@@ -290,6 +306,7 @@ function _gltDecide(T) {
 function _gltAbort(T, why) {
   _gltUnseal(T);
   if (!_glt.trades.delete(T.t)) return;
+  _gltOver(T.t);
   if (T.any) {
     const g = _gdG(), rec = g.led[_gltRecKey(T.t)];
     if (rec && rec.st === 'open') rec.st = 'x';
@@ -314,6 +331,7 @@ function _gltSweep() {
   for (const T of [..._glt.trades.values()]) {
     if (!T.open && now - T.born > GL_TRADE.askMs) _gltAbort(T, 'old');
     else if (now - T.at > GL_TRADE.idleMs) _gltAbort(T, 'idle');
+    else if (now - T.at > 4000) for (const w of [T.a, T.b]) if (w !== 0) _gltDeliver(w, _gltSt(T, w));   // (quiet: how it stands, said again)
   }
   if (!_glt.trades.size) { clearInterval(_glt.sweepT); _glt.sweepT = 0; }
 }
@@ -355,7 +373,7 @@ function gardenLiveTradeOpen(A) {
   _glt.panel = true;
   _gltKeep();
   _gltPaint();
-  _gltSend({ t, e: 'ask', to: A.w });
+  _gltWord(_glt.mine, { t, e: 'ask', to: A.w });
 }
 /** The page keeps the panel on the stage while a trade is open (a repaint of the garden makes a new stage), and calls off a request nobody answered. */
 function _gltKeep() {
@@ -365,6 +383,7 @@ function _gltKeep() {
     if (!M) { clearInterval(_glt.keepT); _glt.keepT = 0; return; }
     if (!M.r && !M.end && !M.done && !M.incoming && Date.now() - M.asked > GL_TRADE.askMs + 3000) { M.end = { why: 'old' }; _gltPaint(); return; }   // clock-ok: how long we have waited
     if (!_gltLive() && !M.end && !M.done) { _gltLost(); return; }
+    _gltSayAgain(M);
     const box = typeof _gw !== 'undefined' ? _gw.box : null;
     if (box && box.isConnected && !box.querySelector(':scope > .gll-trade-wrap')) _gltPaint();   // (a repaint of the garden made a new stage)
   }, 1500);
@@ -379,7 +398,7 @@ function _gltClose() {
 function _gltCancel() {
   const M = _glt.mine; if (!M) return;
   if (M.end || M.done) { _gltClearMine(); return; }
-  M.ending = true; M.note = 'Calling it off…';
+  M.ending = true; M.note = 'Calling it off…'; if (_gll.role !== 'host') _gltOver(M.t);
   _gltSend({ t: M.t, e: 'end' });
   _gltPaint();
   setTimeout(() => { if (_glt.mine === M && M.ending && !M.done) { M.end = { why: 'cancel', me: true }; _gltPaint(); } }, 4000);
@@ -389,7 +408,7 @@ function _gltEdit(fn) {
   const rows = fn(M.o.map(r => [r[0], r[1]])); if (!rows) return;
   M.o = _gltCanon(rows); M.note = '';
   clearTimeout(_glt.offerT);
-  _glt.offerT = setTimeout(() => { _glt.offerT = 0; const m = _glt.mine; if (!m || m.c || m.end) return; m.n++; _gltSend({ t: m.t, e: 'offer', n: m.n, o: m.o }); _gltPaint(); }, 220);
+  _glt.offerT = setTimeout(() => { _glt.offerT = 0; const m = _glt.mine; if (!m || m.c || m.end) return; m.n++; _gltWord(m, { t: m.t, e: 'offer', n: m.n, o: m.o }); _gltPaint(); }, 220);
   _gltPaint();
 }
 const _gltSynced = (M) => !_glt.offerT && M.an >= M.n;
@@ -418,7 +437,7 @@ function _gltConfirm() {
   if (_gll.role === 'host') { const T = _glt.trades.get(M.t); if (T) { T.any = true; _gltRecOpen(T); } }
   _gscSaveGarden();
   M.c = true; M.note = '';
-  _gltSend({ t: M.t, e: 'ok', v: M.v, n: M.n });
+  _gltWord(M, { t: M.t, e: 'ok', v: M.v, n: M.n });
   if (M.d && !M.sealAt) { M.sealAt = Date.now(); _gltSealTick(); }   // clock-ok: (they had agreed already: the countdown starts now; the referee's state follows)
   _gltPaint();
 }
@@ -427,7 +446,7 @@ function _gltUnconfirm() {
   M.n++;
   const h = _gltHoldOf(M.t); if (h) { h.sq = M.n; _gscSaveGarden(); }
   M.note = 'Taking your yes back…'; M.sealAt = 0;
-  _gltSend({ t: M.t, e: 'no', n: M.n });
+  _gltWord(M, { t: M.t, e: 'no', n: M.n });
   _gltPaint();
 }
 
