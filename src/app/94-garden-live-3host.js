@@ -224,7 +224,7 @@ function _glhLooking() { for (const A of _gll.actors.values()) if (!A.away || A.
 function _glhCatchUp(fid, who) {
   // (what you are doing, where you stand, your pets, and what everybody else here is doing: a page loaded again or a connection that is back has none of it, and there is nobody new to count)
   if (typeof _gad !== 'undefined') _gad.sig = ''; if (who) _glyAwayIn(who, !!who.away);
-  if (typeof _gw !== 'undefined' && _gw.on && !_gw.moving && !(typeof _gsea !== 'undefined' && _gsea.me)) gardenLiveWalked({ x: _gw.px, y: _gw.py });
+  if (typeof _gw !== 'undefined' && _gw.on && !_gw.moving && !(typeof _gsea !== 'undefined' && _gsea.me)) { if (!gardenFloorOn() && _gw.px < GARDEN_ROOM_X) coSet('at.0', Date.now() % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 });   /* clock-ok: only unique. (I am there: a page that had me elsewhere does not see me walk across the country) */ gardenLiveWalked({ x: _gw.px, y: _gw.py }); }
   for (const A of _gll.actors.values()) if (A !== who && A.dgSaid) { const { k: _k, ...b } = _gllDgAged(A.dgSaid); void _k; _glhSend(fid, 'dg', Object.assign(b, { w: A.w })); }
   if (typeof _gllPhotoTell === 'function') _gllPhotoTell(fid);
   _gllLastSay(_gll.last, (b) => _glhSend(fid, 'fx', b));   // (a line out, a tune, a pose, a toy in your hands: whatever lasts)
@@ -320,6 +320,7 @@ function _glhEvent(ev) {
     case 'queue': clearTimeout(_glh.queueT); _glh.queueT = setTimeout(() => { gardenLiveLoad(true).then(_glhQueueRun).catch(() => {}); }, 300); return;
     case 'list': _glhListIn(ev.l); return;
     case 'gap': _glhTellAgain(ev.f); return;
+    case 'lead': if (ev.tab === _GLL_TAB) _glhBeat(); return;   // (another page of mine asks for the garden: this one is still here)
     case 'knock': case 'host': case 'road': case 'budget': if (ev.note && _gll.view) _gll.view.host = Object.assign(_gll.view.host || {}, { note: ev.note }); gardenLiveLoad(true).then(_glhHud).catch(() => {}); return;
     default:
   }
