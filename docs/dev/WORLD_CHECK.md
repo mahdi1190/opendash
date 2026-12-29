@@ -167,7 +167,7 @@ Not seen yet: what the game sets out by itself while it runs (finds, boards of l
 - **B** it is seen as a gap, floating, sunk, cut off or senseless from where one can stand: a way, a square, the top of the town wall, a train or a tram. The line of sight is clear over all that is built and over the hills (trees hide nothing), and it is at least five degrees on the screen. Largest first.
 - **C** nobody sees it, or it is only untidy.
 
-A swimmer pulls himself up a quay as high as 2.6 (the game's own number), and he swims on under bridges, so water counts as a trap only where no bank anywhere along it is that low.
+A swimmer pulls himself up a quay as high as 2.6 (the game's own number), and he swims on under bridges, so water counts as a trap only where no bank anywhere along it is that low. He also climbs out by any wall the game lets him hold (`gardenClimbSwim`, 94-garden-zz-7climb.js), so a high bank is a trap only where nothing along it can be climbed.
 
 ## Ways that end in nothing
 
@@ -181,6 +181,7 @@ Found by playing first, a rule since (tools/world-weird.mjs):
 
 - the ground climbs up through a shop front, a door or a low window (.3, .22 and .03 over its foot);
 - a thing with a foot stands in open water and its kind does not belong there;
+- the same for a house: only a kind whose name ends in `drowned` may stand in the water. A whole dry house there is a finding, and so is a door, step, path, lamp or sign on or over open water, beside a drowned house too;
 - water hangs over lower ground: beyond its edge the land lies .2 or more below it, and it is no fall, weir or lock;
 - a wire, a chain, a string of flags or a rail ends in the air, the tram's wire at both ends of the line too;
 - a cart has no road or drives through water, a boat has no way or leaves her water;
