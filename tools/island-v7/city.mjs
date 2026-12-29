@@ -52,7 +52,7 @@ export const STREETS = [
   { id: 'east-street', name: 'East Street', kind: 'main', w: 6.8, pave: 1.15, line: [[140, 134.4], [148, 134], [158, 134], [178, 134], [179, 134]] },
   { id: 'south-street', name: 'Harbour Street', kind: 'main', w: 7, pave: 1.15, line: [[116.6, 139], [116.7, 147.7], [117.2, 156], [117.5, 163.4]] },
   { id: 'canons-row', name: 'Canons’ Row', kind: 'street', w: 4.6, pave: .8, line: [[131.4, 105.2], [122, 105.3], [110, 105.3], [84, 105.3]] },
-  { id: 'theatre-place', name: 'Theatre Place', kind: 'street', w: 5.6, pave: .9, line: [[134.4, 110.6], [141, 110.6], [148, 110.6]] },
+  { id: 'theatre-place', name: 'Theatre Place', kind: 'street', w: 5.6, pave: .9, line: [[134.4, 110.6], [141, 110.6], [146, 110.6]] },
   { id: 'river-walk', name: 'River Walk', kind: 'street', w: 3.8, pave: 0, line: [[148.1, 98], [148.1, 134], [148.1, 163.4]] },
   { id: 'overwater-walk', name: 'Overwater', kind: 'street', w: 3.8, pave: 0, line: [[157.9, 98], [157.9, 134], [157.9, 163.4]] },
   { id: 'coopers-lane', name: 'Cooper’s Lane', kind: 'lane', w: 4.4, pave: 0, line: [[96.7, 122.9], [96.7, 134], [96.7, 143.5]] },

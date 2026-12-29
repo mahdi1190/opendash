@@ -21,7 +21,7 @@ litter-bin : paving ground deck .2 : kerb square quay : - : a bin where people s
 bollard-chain : paving ground deck .5 : kerb square quay way spot : - : a chain between posts, along a drop or an edge
 bollard-iron bollard-stone bollard : paving ground deck .25 : kerb square quay way spot : - : posts that keep carts off the footway
 quay-bollard mooring-post : paving deck ground .2 : quay shore : - : a boat is made fast to it
-rope-coil lobster-pots fish-crates capstan net-poles crab-pots net-winch fish-scales old-anchor net-rack anchor harbour-pots harbour-net : paving deck ground .25 : quay by:netloft,fishmonger,cannery,boathouse,pier,oldangler : - : the fishermen's gear, on the quay where the boats come in
+rope-coil lobster-pots fish-crates capstan net-poles crab-pots net-winch fish-scales old-anchor net-rack anchor harbour-pots harbour-net : paving deck ground .25 : quay yard by:netloft,fishmonger,cannery,boathouse,pier,oldangler : - : the fishermen's gear, on the quay where the boats come in
 quay-crane dock-crane : paving deck .2 : quay : - : it lifts loads out of the boats
 lifebuoy-post : paving deck ground .33 : quay shore : - : within reach of whoever falls in
 lifeguard-chair : ground deck .4 : shore : open : it looks over the bathers
