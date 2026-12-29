@@ -53,14 +53,18 @@ let hold = 0, yaw0 = 0, sideK = 0, lowAt = -9;
 let pull = 0;
 /** Would a lens at (x, y, z) stand in a house, a tower or in its roof, or closer to it than m? */
 V.camInside = (x, y, z, m) => { let hit = false; V.camBoxes.about(x - m, z - m, x + m, z + m, B => { if (hit || !B.big || B.hand != null) return; for (const r of B.rows) if (y > r.y0 - .3 && y < r.y1 + (r.top - r.y1) * .55 + m && x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m && inPoly(m < .05 ? r.p : m < .4 ? r.g : r.g6 || (r.g6 = grow(r.p, .6)), x, z)) { hit = true; return; } }); return hit; };
+const SOON = [0, .2, .4, .7, 1];
 const LOW = { p: 0, l: 0 }, OUT = { p: 0, l: 0, gp: 0, gl: 0, x: null, z: 0, vx: 0, vz: 0, t: -9, must: 0 };
 /** Looking down: the pitch and the length the lens really takes. One motion, never quicker than a walk but under your own hand; it gives way before a house is reached, up or closer, whichever is less; and at once only when it would stand in one otherwise. free: your hand moves it. */
 V.camOut = OUT; V.camClear = (T, yaw, pitch, len, dt, cut, free) => {
   const o = OUT, s = Math.sin(yaw), k = Math.cos(yaw), at = (p, l, x, z, m) => V.camInside(T.x + x + s * Math.cos(p) * l, T.y + Math.sin(p) * l, T.z + z + k * Math.cos(p) * l, m), d = Math.min(.05, dt || 0); if (cut || o.x == null || !(dt > 0)) { o.gp = o.gl = o.vx = o.vz = 0; o.p = pitch; o.l = len; } else { const q = 1 - Math.exp(-dt * 6); o.vx += (clamp((T.x - o.x) / dt, -7, 7) - o.vx) * q; o.vz += (clamp((T.z - o.z) / dt, -7, 7) - o.vz) * q; } o.x = T.x; o.z = T.z; if (C.low || V.underground) { o.gl = 0; o.gp = Math.max(0, Math.min(o.gp, o.p - pitch + .001) - d * 4 / Math.max(4, len)); o.p = pitch + (C.low ? o.gp : 0); o.l = Math.max(.35, len - Math.min(C.short, len)); LOW.p = o.p; LOW.l = len; return LOW; }
   /* the least way out from (p, l): up, or closer */
   const way = (p, l, x, z, m) => { if (!at(p, l, x, z, m)) return null; for (let n = 1; n < 30; n++) { const e = n * .03; if (p + e < 1.45 && !at(p + e, l, x, z, m)) return [p + e, l]; if (l * (1 - e) > 1.5 && !at(p, l * (1 - e), x, z, m)) return [p, l * (1 - e)]; } return null; };
-  let gp = 0, gl = 0; for (const t of [1, .7, .4, .2, 0]) { const q = way(pitch, len, o.vx * t, o.vz * t, .35); if (q) { gp = Math.max(gp, q[0] - pitch); gl = Math.max(gl, len - q[1]); } }
-  if (gp > 0 || gl > 0) { o.gp = Math.max(gp, o.gp - d * .1); o.gl = Math.max(gl, o.gl - d * 1.2); o.t = V.t; } else if (V.t - o.t > .8 || V.t < o.t) { o.gp = Math.max(0, o.gp - d * .12); o.gl = Math.max(0, o.gl - d * 1.6); }
+  /* one answer that does for the whole second ahead; higher for one moment and closer for the next would be both */
+  let gp = 0, gl = 0; { const some = (p, l) => { for (const t of SOON) if (at(p, l, o.vx * t, o.vz * t, .35)) return true; return false; }; if (some(pitch, len)) { let n = 1; for (; n < 30; n++) { const e = n * .03; if (pitch + e < 1.4 && !some(pitch + e, len)) { gp = e; break; } if (len * (1 - e) > 2.8 && !some(pitch, len * (1 - e))) { gl = len * e; break; } } if (n === 30) for (const t of SOON) { const q = way(pitch, len, o.vx * t, o.vz * t, .35); if (q) { gp = Math.max(gp, q[0] - pitch); gl = Math.max(gl, len - q[1]); } } } }
+  /* (what the lens has come closer or gone up by itself counts: taken off twice, it hung right over your head) */
+  if (o.len != null && !cut) { o.gl = Math.max(0, o.gl - Math.max(0, o.len - len)); o.gp = Math.max(0, o.gp - Math.max(0, pitch - o.pp)); } o.len = len; o.pp = pitch;
+  if (gp > 0 || gl > 0) { o.gp = Math.max(gp, o.gp - d * .1); o.gl = Math.max(gl, o.gl - d * (gp > 0 && !gl ? 2.4 : 1.2)); o.t = V.t; } else if (V.t - o.t > .8 || V.t < o.t) { o.gp = Math.max(0, o.gp - d * .12); o.gl = Math.max(0, o.gl - d * 1.6); }
   { const a = (pitch + o.gp - o.p) * len, b = len - o.gl - o.l, n = Math.hypot(a, b), e = free || n < 1e-4 ? 1 : Math.min(1 - Math.exp(-d * 12), 4.8 * d / n); o.p += a / len * e; o.l += b * e; }
   const must = way(o.p, o.l, 0, 0, .02); if (must) { o.must++; o.p = must[0]; o.l = must[1]; } return o;
 };
