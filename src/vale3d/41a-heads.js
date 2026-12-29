@@ -21,7 +21,7 @@ WD.head = function* (a, K, v, F, c) {   // (yield: a body for the street is made
   F.stub = v.facial === 'stubble' ? new THREE.Color(c.hair) : null; const N0 = {}; for (const n in a.kits || {}) N0[n] = a.kits[n].N.length;
   /* the skin: warm on the cheeks, a cool shade under the chin */
   F.tone = (x, y, z) => { const q = z < 0 ? 0 : .5 * G2(abs(x) - .078, y + .058, .04), s = .75 * sstep(-.085, -.122, y); const t = F.stub && z > -.01 ? .24 * sstep(-.052, -.072, y - .035 * clamp((abs(x) - .05) / .06, 0, 1)) * (1 - .8 * G2(x * .8, y + .078, .016)) : 0; return ['r', 'g', 'b'].map(n => lerp(lerp(lerp(S0[n], W0[n], q), D0[n], s), F.stub ? F.stub[n] : 0, t)); };
-  { const nu = 34, nv = 20, rows = []; for (let j = 0; j <= nv; j++) { const e = -PI / 2 + PI * j / nv, r = []; for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, d = [sin(PI * u * (.72 + .28 * u * u)) * cos(e), sin(e), cos(PI * u * (.72 + .28 * u * u)) * cos(e)]; r.push(WD.skull(d[0], d[1], d[2], F)); } rows.push(r); }
+  { const nu = 30, nv = 18, rows = []; for (let j = 0; j <= nv; j++) { const e = -PI / 2 + PI * j / nv, r = []; for (let i = 0; i <= nu; i++) { const u = i / nu * 2 - 1, d = [sin(PI * u * (.72 + .28 * u * u)) * cos(e), sin(e), cos(PI * u * (.72 + .28 * u * u)) * cos(e)]; r.push(WD.skull(d[0], d[1], d[2], F)); } rows.push(r); }
     const st = k.C.length, p0 = k.P.length; k.grid(rows, sk, { wrap: true, cen: () => [0, CY, 0], tex: 4, shade: 0, vary: 0 }); for (let i = 0; i < rows.length * (nu + 1); i++) { const t = F.tone(k.P[p0 + i * 3], k.P[p0 + i * 3 + 1] - CY, k.P[p0 + i * 3 + 2]); k.C[st + i * 3] = t[0]; k.C[st + i * 3 + 1] = t[1]; k.C[st + i * 3 + 2] = t[2]; } }
   k.tex = 4; k.shade = 0; k.vary = 0; yield;
   // a short neck, on the shoulders; it is hardly seen
