@@ -355,16 +355,16 @@ const _GLL_PARCEL_SVG = '<ellipse cx="0" cy="1" rx="11" ry="3" fill="#000000" fi
 /** Someone in the world: a sprite like anything else that moves, sorted with everything else. The host's page and a visitor's use the same one. */
 function _gllSprite(A, onClick) {
   return A.spr = gardenWorldAdd({   // (A.spr: the native world draws them over what they stand behind, 94-garden-native-world.js placeFriends)
-    id: 'gl-' + A.w, svg: '', x: A.x, y: A.y, hit: 0.75, hitUp: 30, cursor: 'hand', label: A.n,
+    id: 'gl-' + A.w, keep: true, svg: '', x: A.x, y: A.y, hit: 0.75, hitUp: 30, cursor: 'hand', label: A.n,
     update(dt, sp) {
       if (sp.dressed !== sp.node) { sp.dressed = sp.node; _gllDress(A, sp.node); }
-      _gllStep(A, dt);
+      if (!gardenRests(A)) try { _gllStep(A, dt); } catch (e) { gardenFriendAfresh(A, gardenStumbles(A, e, 'friend')); }
       sp.x = A.x; sp.y = A.y; sp.lift = A.hLift || 0;
       // up on a floor (94-garden-zz-7act-3height.js) at its floor's depth; else sat on a bench: drawn on it (94-garden-zz-7act-1core.js); any held move at its exact row,
       // not the row of a third of a cell it was last sorted in: a friend hiding behind a trunk was sorted in front of it, as the last step of their walk had left it
       sp.z = A.hZ != null ? A.hZ : A.seatZ != null && !A.moving ? Math.max(A.y, A.seatZ) : A.actHold && !A.moving ? A.y : null;
       if (typeof gardenHeightRail === 'function') gardenHeightRail(A, sp.node);   // (its floor's rail in front of its legs)
-      _gllPetStep(A, dt, _gw.svg);
+      if (!gardenRests(sp.petKey || (sp.petKey = {}))) try { _gllPetStep(A, dt, _gw.svg); } catch (e) { gardenStumbles(sp.petKey, e, 'friend pet'); try { _gllPetDrop(A); } catch (x) { A.pp = null; } }
       if (typeof _gllFxStep === 'function') _gllFxStep(A, dt);
       if (typeof gartActFriendTick === 'function') gartActFriendTick(A);   // (2.74.2) the coin's glow, the splash: where theirs is
     },

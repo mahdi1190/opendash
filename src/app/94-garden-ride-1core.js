@@ -28,7 +28,7 @@ function gardenRideWaits(fn, on) { if (on) _rideW.add(fn); else _rideW.delete(fn
  *  carried. Only after this does anybody ask where a thing is. Asked again in the same picture it does nothing. */
 function gardenRidePicture() {
   gardenRideClock(); if (_ride.pic === _ride.ct) return; _ride.pic = _ride.ct; const dt = _ride.adv || 0; if (typeof _gw === 'undefined') return;
-  if (_ride.rides.size) _rideWatch(dt); for (const f of _rideW) try { f(dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error('[ride]', e); } } if (typeof gardenFloorCarry === 'function') gardenFloorCarry(dt);
+  if (_ride.rides.size) _rideWatch(dt); for (const f of _rideW) try { f(dt); } catch (e) { if (!f.bad) { f.bad = 1; console.error('[ride]', e); } } if (typeof gardenFloorCarry === 'function') { try { gardenFloorCarry(dt); } catch (e) { if (gardenStumbles('floor', e, 'floor') > 1) { _fl.on = null; _fl.slip = null; } } gardenFloorFriends(dt); }
 }
 function gardenRideAdd(R) { R.lag = R.lag || Array(R.cars).fill(0); R.hold = Array(R.cars).fill(1); R.seats = R.parts.reduce((a, p) => { p.from = a; return a + p.n; }, 0); _ride.rides.set(R.id, R); return R; }
 function gardenRideDrop(id) { if (_ride.on && _ride.on.R.id === id) _ride.on = null; _ride.rides.delete(id); }
@@ -143,6 +143,9 @@ const _rideDownT = (f, to) => Math.max(.45, Math.min(.9, Math.abs(f.y - _rideH(t
 
 /* ---------- every frame, before the walker moves you ---------- */
 function gardenRideFrame(dt) {
+  try { return _rideFrame(dt); } catch (e) { if (gardenStumbles('ride', e, 'your ride') > 2 && _ride.on) { const M = _ride.me, O = _ride.on; _ride.on = null; _ride.me = null; const x = M && Number.isFinite(M.x) ? M.x : O.base ? O.base.x : _gw.px, z = M && Number.isFinite(M.z) ? M.z : _gw.py * RIDE_ZS, q = _gwNearestFreePt(x, z / RIDE_ZS, 8); if (q) { _gw.px = q.x; _gw.py = q.y; } } return false; }   // (what carries you is in trouble: you are off it, never held)
+}
+function _rideFrame(dt) {
   if (!_ride.rides.size || typeof _gw === 'undefined' || !_gw.on) { _ride.on = null; return false; } dt = Math.min(dt, .1); gardenRidePicture(); const O = _ride.on; if (!O) { if (!gardenFloorOn()) { _rideAside(dt); gardenFloorSlip(dt); } return false; } const R = O.R; if (!_ride.rides.has(R.id)) { _ride.on = null; return false; }
   _gw.path = []; _gw.then = null; _gw.hold = null; _gw.moving = false; _gw.spd = 0; O.t += dt; const M = _ride.me || (_ride.me = {});
   if (O.leave) {
@@ -163,12 +166,12 @@ function gardenRideFrame(dt) {
 const _rideSt = { lag: 0, k: 1 }, _rideHow = (s, want, dt) => { s.k += Math.max(-dt * 1.5, Math.min(dt * .5, want - s.k)); if (s.k < .02 && want === 0) s.k = 0; if (s.k > .998) s.k = 1; if (s.k < 1) s.lag += dt * (1 - s.k); else if (s.lag > 0) s.lag = Math.max(0, s.lag - dt * .2); };
 function _rideWatch(dt) {
   if ((_ride.wt = (_ride.wt || 0) - dt) <= 0) { _ride.wt = .1; _ride.people = []; if (!_ride.on && !gardenFloorOn()) _ride.people.push([_gw.px, _gw.py * RIDE_ZS, 0]); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (!A.away && !A.rm && !A.rd && !A.flo && Number.isFinite(A.x)) _ride.people.push([A.x, A.y * RIDE_ZS, 1]); }
-  const S = {}, B = {}; for (const R of _ride.rides.values()) {
+  const S = {}, B = {}; for (const R of _ride.rides.values()) { if (gardenRests(R)) continue; try {
     if (R.own && R.own.tick) { try { R.own.tick(dt); } catch (e) { if (!R.bad) { R.bad = 1; console.error('[ride]', e); } } } if (!R.watch) continue; for (let c = 0; c < R.cars; c++) {
       const T = _rideT(R, c), s = R.state(c, T, S); let stopAt = 1e9; if (s.stop < 0) { const f = R.front(c, T, s.dir, _ride.fr || (_ride.fr = {})); for (const p of _ride.people) { const dx = p[0] - f.x, dz = p[1] - f.z; if (dx * dx + dz * dz > 900) continue; const a = R.ahead(c, T, s.dir, p[0], p[1]); if (a != null && a < stopAt) stopAt = a; } }
       const v = Math.abs(s.v), need = v * v / 3.2 + 1.6; let k = 1; if (stopAt < 1e8) k = Math.max(0, Math.min(1, (stopAt - 1.2) / Math.max(1, need))); const st = _rideSt; st.lag = R.lag[c]; st.k = R.hold[c]; k = coLag('r-' + R.id + '-' + c, st, coDecides(1e6, 1e6, 1), k, _rideHow, dt); R.lag[c] = st.lag; R.hold[c] = st.k;   // (everybody stands on every page: the garden's own decides)
       if (st.k < 1 && k < .6 && (R.bellT = (R.bellT || 0) - dt) <= 0) { R.bellT = 1.7; if (R.ring) R.ring(c); }
-    } }
+    } } catch (e) { gardenStumbles(R, e, 'ride ' + R.kind); } }
   void B;
 }
 /** What stands or rolls through where you are moves you aside; and if you stay on the rails before a waiting train, you are walked off them. */

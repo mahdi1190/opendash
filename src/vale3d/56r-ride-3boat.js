@@ -80,5 +80,5 @@ function run(l, dt) {
   if (was.stop !== undefined) { if (q.stop >= 0 && q.left < 3 && !was.go) { was.go = 1; gardenRideSfx('rdhorn', e.x, e.z, 95); if (!calm) for (let i = 0; i < 3; i++) RK.puff(e.x + sy * -1.45, e.y + UP + 1.5, e.z + cy * -1.45, .2, 0, 0, 0); } if (q.stop < 0) was.go = 0; if (q.stop < 0 && q.togo < 9 && !was.bell) { was.bell = 1; gardenRideSfx('rdbell', e.x, e.z, 60, { n: 2 }); } if (q.stop >= 0) was.bell = 0; } was.stop = q.stop;
   const n = P.visits.length, st = q.stop >= 0, tr = Math.floor(T / P.period) * n + (q.e >> 1), u = st ? q.stood / Math.max(1, q.stood + q.left) : 1; RK.sit(R, 0, (k) => (st && u < .15 + .6 * hash2(k, 5) ? tr - 1 : tr), .42, d);
 }
-RK.parts.push({ name: 'boats', build() { ALL.length = 0; RK.job(() => { RK.data().boats.forEach((D, i) => { try { make(D, i); } catch (e) { console.error('[boat]', e); } }); }); }, frame(dt) { for (const l of ALL) run(l, dt); } }); RK.boatsAll = ALL; void _w;
+RK.parts.push({ name: 'boats', build() { ALL.length = 0; RK.job(() => { RK.data().boats.forEach((D, i) => { try { make(D, i); } catch (e) { console.error('[boat]', e); } }); }); }, frame(dt) { RK.each(ALL, run, dt); } }); RK.boatsAll = ALL; void _w;
 }

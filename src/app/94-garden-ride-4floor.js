@@ -124,11 +124,11 @@ function gardenFloorCarry(dt) {
     const M = _ride.me, x = M.x, z = M.z, y = M.y, R = _ride.on.R; if (_ride.rides.get(R.id) === R && gardenRideSeat(R, _ride.on.car, _ride.on.seat, M)) { dx = M.x - x; dz = M.z - z; dh = M.y - y; if (Math.hypot(dx, dz) < 6) { any = true; _gw.px = M.x; _gw.py = M.z / RIDE_ZS; } }
   }
   // the ones close enough to step on to
-  const N = _fl.near; let n = 0; if (typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X) for (const R of _ride.rides.values()) { if (!R.floor || (R.layer || 0) !== L) continue; for (let c = 0; c < R.cars; c++) for (let p = 0; p < R.floor.length; p++) { const F = R.floor[p]; if (!F) continue; const q = N[n] || (N[n] = { g: {} }); _flPose(R, c, p, q.g); if (Math.hypot(q.g.x - _gw.px, q.g.z - _gw.py * RIDE_ZS) > F.hull[1] + 3) continue; q.R = R; q.car = c; q.part = p; n++; } } N.length = n;
+  const N = _fl.near; let n = 0; if (typeof _gw !== 'undefined' && _gw.on && _gw.px < GARDEN_ROOM_X) for (const R of _ride.rides.values()) { if (!R.floor || (R.layer || 0) !== L || gardenRests(R)) continue; for (let c = 0; c < R.cars; c++) for (let p = 0; p < R.floor.length; p++) { const F = R.floor[p]; if (!F) continue; const q = N[n] || (N[n] = { g: {} }); _flPose(R, c, p, q.g); if (Math.hypot(q.g.x - _gw.px, q.g.z - _gw.py * RIDE_ZS) > F.hull[1] + 3) continue; q.R = R; q.car = c; q.part = p; n++; } } N.length = n;
   if (any) for (const f of _fl.tell) f(dx, dz, dh, turn);
-  // friends on theirs
-  if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A.flo) _flFriend(A, wdt);
 }
+/** Friends on theirs, each by themselves. */
+function gardenFloorFriends(dt) { const wdt = Math.max(.001, _ride.adv || dt || .016); if (typeof _gll !== 'undefined' && _gll.actors) for (const A of _gll.actors.values()) if (A.flo && !gardenRests(A)) try { _flFriend(A, wdt); } catch (e) { gardenFriendAfresh(A, gardenStumbles(A, e, 'friend on a floor')); } }
 /** A click: to a place on board, or to the way out and on from there while it stands. */
 function _flWay(P) {
   const O = _fl.on, F = O.R.floor[O.part], end = P[P.length - 1], t = _flLocal(_fl.g, end.x, end.y * RIDE_ZS, {}), v = Math.hypot(O.vx || 0, O.vz || 0); _fl.path = P; _fl.pts = [];
