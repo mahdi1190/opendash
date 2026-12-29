@@ -59,7 +59,7 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
 { at: 23, set: 'r6peak', light: HIGH, wind: [[0, 4.5], [8.9, 1, .3], [11, 4]],
   cam: [
     [0, { p: [4.7, 1.0, -.6], l: [1.7, 1.45, -4.6], fov: 40, hand: .7 }],
-    [3.9, { on: 'wren', size: .75, dir: -72, keyK: 1.2, off: [-.12, 0] }],
+    [3.9, { on: 'wren', size: .8, dir: -72, keyK: 1.2, follow: 1 }],
     [5.7, { p: [.7, 1.3, -1.9], l: [1.85, 1.22, -4.0], fov: 42, hand: .3, keyK: 1 }],
     [8.6, { on: 'goose', size: .55, dir: 24, keyK: 1.2 }],
     [9.9, { p: [2.6, .62, -.9], l: [1.75, 2.15, -4.9], fov: 46, to: { p: [2.65, .55, -.7], l: [1.75, 2.3, -4.9] }, keyK: 1.3 }],
