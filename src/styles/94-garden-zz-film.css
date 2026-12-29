@@ -35,3 +35,10 @@
 .flm-still.flm-full, .flm-still.flm-full * { cursor: none !important; }
 @media (max-width: 640px) { .flm-bar { padding: 9px 10px; gap: 7px; } .flm-n { display: none; } }
 @media (prefers-reduced-motion: reduce) { .flm-bar { transition: none; } }
+/* on a big window the strip grows with it */
+.flm { --flm-k: 1; }
+@media (min-width: 1500px) and (min-height: 820px) { .flm { --flm-k: 1.18; } }
+@media (min-width: 1900px) and (min-height: 1000px) { .flm { --flm-k: 1.35; } }
+@media (min-width: 2400px) and (min-height: 1250px) { .flm { --flm-k: 1.7; } }
+.flm-bar { zoom: var(--flm-k); }
+.flm-full:not(.flm-still) > .flm .flm-sub { bottom: calc(clamp(10px, 2.6vh, 28px) * var(--flm-k) + 150px * var(--flm-k)); }
