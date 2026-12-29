@@ -79,3 +79,10 @@ water to a swimmer, and whether one can climb out near by; what stands at the wa
 the water up. `feet` also names each piece of ground no street walks to and nothing leads away
 from: no wall to climb, no water, no leap. Both are mended by kind: `tools/make-feet-v7.mjs`
 opens the gentlest way off a ledge, the swimmer's rules are in `94-garden-zz-7act-3height.js`.
+
+`joins` also walks every flight of steps and boardwalk from end to end: where your feet are kept
+off all three lines along it, above the water, it says so. A stair down to the water opens the
+bank beneath it in `tools/make-feet-v7.mjs`.
+
+Whether a thing leans is judged beside its copies: a shape that stands only once or twice (a
+craftsman's bench, a seat round a tree) can lean a little without being named (`--plant --misses`).
