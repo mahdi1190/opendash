@@ -109,6 +109,8 @@
         if (a + b + c < .5) discard; float z = lin(texture2D(tD, vUv).x); if (z < zm - .22 - .02 * zm) discard; float l = smoothstep(.01, .2, (a + b) / 20.), s = smoothstep(0., .4, c / 10.) * dark; float al = l + (1. - l) * s; gl_FragColor = vec4(mix(vec3(.06, .04, .02), ink, l / max(al, .001)), al * k); }` }));
     return true;
   }
+  /** The program of the line asked for while the curtain is down (89-ready.js): the first thing you came near stopped the picture for a tenth of a second. */
+  V.lightAhead = () => { if (quad || !S.r || !AIR.rt) return; const r = S.r, was = r.getRenderTarget(), tm = r.toneMapping; made(); r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(null); try { r.compile(quad, AIR.cam); } finally { r.setRenderTarget(was); r.toneMapping = tm; } };
   /** The part of the picture some things cover: [x, y, w, h] from 0 to 1, from the bottom left. */
   const R4 = [0, 0, 1, 1]; function cover(L) { let x0 = 1, y0 = 1, x1 = -1, y1 = -1; for (const t of L) { B0.copy(t.kind === 'tree' ? t.box.clone().expandByScalar(4) : t.box); for (let i = 0; i < 8; i++) { P0.set(i & 1 ? B0.max.x : B0.min.x, i & 2 ? B0.max.y + .1 : B0.min.y, i & 4 ? B0.max.z : B0.min.z).applyMatrix4(S.camera.matrixWorldInverse); if (P0.z > -.1) { R4[0] = R4[1] = 0; R4[2] = R4[3] = 1; return R4; } P0.applyMatrix4(S.camera.projectionMatrix); x0 = Math.min(x0, P0.x); x1 = Math.max(x1, P0.x); y0 = Math.min(y0, P0.y); y1 = Math.max(y1, P0.y); } } const mx = 24 / S.w, my = 24 / S.h; x0 = clamp(x0 / 2 + .5 - mx, 0, 1); x1 = clamp(x1 / 2 + .5 + mx, 0, 1); y0 = clamp(y0 / 2 + .5 - my, 0, 1); y1 = clamp(y1 / 2 + .5 + my, 0, 1); if (x1 - x0 < .001 || y1 - y0 < .001) return null; R4[0] = x0; R4[1] = y0; R4[2] = x1 - x0; R4[3] = y1 - y0; return R4; }
   const cols = [];

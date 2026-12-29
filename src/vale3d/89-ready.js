@@ -130,7 +130,7 @@ V.ready = async function () {
 /** What the last round of the world's parts has made still needs its programs: the same wait again, a short one, so that the first picture finds everything there. */
 V.readyAgain = async function () {
   if (!r || S.r !== r) return; for (const o of fresh) if (o.parent && rooted(o)) early(o); takeFresh(); const N = []; each(S.scene, (m, k) => { if (!known.has(k)) { known.add(k); N.push(m); } }); if (N.length) begin(N);   // (what hung there already and has become another kind since)
-  if (V.sky && V.sky.mirrorAhead) V.sky.mirrorAhead(); const t0 = performance.now(), r0 = r; while (S.r === r0 && performance.now() - t0 < 3000 && (sendRow(16e6, 60) || r.info.programs.some(p => !p.isReady()))) await new Promise(f => setTimeout(f, 8));
+  if (V.sky && V.sky.mirrorAhead) V.sky.mirrorAhead(); if (V.lightAhead) V.lightAhead(); const t0 = performance.now(), r0 = r; while (S.r === r0 && performance.now() - t0 < 3000 && (sendRow(16e6, 60) || r.info.programs.some(p => !p.isReady()))) await new Promise(f => setTimeout(f, 8));
   if (S.r !== r0) return; await V.caughtUp(); if (S.r === r0) await meet(() => S.r !== r0); note('again');
 };
 /** The rooms (66b-inside-ahead.js): shapes sent to the card before anything else in the row; are they all there?; and the row moved on while the garden itself is not what is drawn. */
