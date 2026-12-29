@@ -12,7 +12,7 @@
    ============================================================ */
 {
 const C = S.cam, T16 = Math.tan(16 * Math.PI / 180), D2 = Math.PI / 360, WAYS = [], COST = [], HIT = [], PACE = 4.6;
-for (const q of [[0, 32, 1], [.28, 32, 1], [.4, 32, 1], [.4, 50, .68], [.28, 50, .5], [.28, 50, .68], [-.24, 40, .8]]) WAYS.push(q);
+for (const q of [[0, 32, 1], [.28, 32, 1], [.4, 32, 1], [.4, 50, .68], [.28, 50, .5], [.28, 50, .68], [-.2, 32, .7]]) WAYS.push(q);
 const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = [], NW = WAYS.length; let at = 0, now = 0, since = -9, w = 3, vl = 0, vf = 0, vm = 0, vx = 0, vz = 0, lx = null, lz = 0, tick = 0, ahead = 0;
 /** What share of the picture is lost to houses on your side of it, seen this way (0 to 1): much more when the lens itself would stand in one or right over its roof; half as much again when a bank hides you. */
 function lost(c, h, pitch, fov, mul, x, z) {
@@ -42,7 +42,7 @@ const best = (most) => { let b = -1; for (let i = 0; i < NW; i++) if (WAYS[i][0]
 V.camPick = (c, h, dt, cut, base, not) => {
   if (c.near1 == null) c.near1 = 1; const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = not || V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine, most = own && base > .44 ? .3 : 9;
   if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 6); vx += (clamp((c.x - lx) / dt, -7, 7) - vx) * q; vz += (clamp((c.z - lz) / dt, -7, 7) - vz) * q; lx = c.x; lz = c.z; }
-  if (off) { if (now) { now = 0; w = 3; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = WAYS[i][0]; c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
+  if (off) { if (now) { w = not ? Math.min(1.6, rate(c, base, 0)) : 3; now = 0; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = WAYS[i][0]; c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
   else {
     for (let n = 0; n < 2; n++) { const t = ahead * .8, v = cost(c, h, base, at, c.x + vx * t, c.z + vz * t); COST[at] += (v - COST[at]) * .3; if (++at >= NW) { at = 0; ahead = (ahead + 1) % 3; } }
     if (++tick % 4 === 0) { const high = base > .44; for (let i = 0; i < NW; i++) HIT[i] = high ? hits(c, h, base, i) : 0; const b = best(most), out = HIT[now] > HIT[b] + .3, turn = V.t - (c.turned == null ? -9 : c.turned); if (b !== now && V.t - since > (tight || out ? .15 : 1.6) && turn > (tight || out ? .12 : .5) && COST[b] + HIT[b] < COST[now] + HIT[now] - .4) { w = tight && own && WAYS[b][0] > c.lift ? 9 : rate(c, base, b); now = b; since = V.t; } }
