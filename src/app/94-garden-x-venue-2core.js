@@ -46,6 +46,7 @@ function _vnWire() {
   { const f = _glvEvent; _glvEvent = function (ev) { if (ev && ev.k === 'vn') { try { _vnGuestHear(ev.v); } catch (e) { console.error('[venue]', e); } return undefined; } return f.apply(this, arguments); }; }
   /* eslint-enable no-func-assign */
 }
+_vnWire();   /* (from the first moment: a page that has just been loaded otherwise throws away what the host says of the rounds until the garden's side parts have begun, half a minute on a slow line) */
 function _vnHostHear(w, fid, v) {
   if (v.e === 'open') { const had = _vn.on.get(v.i); if (had && had.ph !== 'end') _vnSeat(had, w); else { const N = _vnMake(v.i, v.g, v.u || 0, w); if (N && v.n === 0) N.want = 1; } return; }
   const R = _vn.on.get(v.i); if (!R) { _vnTell({ e: 'stop', i: v.i }, fid); return; } const s = R.seats.findIndex(q => q.w === w);

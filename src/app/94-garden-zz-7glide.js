@@ -42,8 +42,8 @@ function gardenGlideOpen(x, y, g, ux, uz, v) {
 }
 /** Space, with something already going on: open it, or shut it. True when it has been seen to. */
 function gardenGlideKey(ev) {
-  const R = _lp.r; if (!R) return false; if (R.sled) return gardenSledHop(ev); if (R.cl) return gardenClimbSpace(ev); if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > .3) _glShut(R.fly); return true; }
-  if (gardenLayer() || !window.Vale3D || !Vale3D.topOf) return true; const b = gardenLeapBody(R, R.t), a = b.yaw == null ? R.yaw == null ? Math.PI / 2 - (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180 : R.yaw : b.yaw, room = _glRoom(b.x, b.y, b.g, Math.sin(a), Math.cos(a)); if (R.t < .12 || !room || _glOut(b.x, b.y)) return true;
+  const R = _lp.r; if (!R) return false; if (R.sled) return gardenSledHop(ev); if (R.cl) return gardenClimbSpace(ev); if (R.fly) { if (!(ev && ev.repeat) && R.fly.t > (R.fly.auto ? 1.6 : .3)) _glShut(R.fly); return true; }
+  if (gardenLayer() || !window.Vale3D || !Vale3D.topOf) return true; const b = gardenLeapBody(R, R.t), a = b.yaw == null ? R.yaw == null ? Math.PI / 2 - (typeof _gmv !== 'undefined' ? _gmv.h : 90) * Math.PI / 180 : R.yaw : b.yaw, room = _glRoom(b.x, b.y, b.g, Math.sin(a), Math.cos(a)); if (R.t * R.T < .07 || !room || _glOut(b.x, b.y)) return true;
   gardenGlideOpen(b.x, b.y, b.g, Math.sin(a), Math.cos(a), 3.4); if (room > 1) _lp.r.fly.vs = 2.4; return true;
 }
 /** From up here: the way to glide off, the way you face first, or null when there is no height in it. */
@@ -56,22 +56,22 @@ function gardenGlideEdge(ux, uz, near) {
   if (gardenLayer() || !window.Vale3D || !Vale3D.topOf) return false; const x = _gw.px, y = _gw.py, g = _tops.on ? _tops.g : _lpH(x, y, 0); for (const d of [.5, .8, 1.1, 1.4, 1.8, 2.3, 2.8]) { if (near && d > near) return false; const X = x + ux * d, Y = y + uz * d / .8; if (_glOut(X, Y)) return false; const q = _glBelow(X, Y).h; if (q > g + .3) return false; if (g - q > (d < 1.5 ? 1.9 : 2.3) && g - _glBelow(X + ux * .9, Y + uz * .9 / .8).h > 1.7) { gardenGlideOpen(x, y, g + .15, ux, uz, 4); _lp.r.fly.vs = 2.1; try { gardenSfx('hop'); } catch (e) { /* quiet */ } return true; } } return false;
 }
 /** Tell the others: where to, how high, and whether that is the end of it. */
-function _glTell(F, end) { F.say = GLIDE.say; let q = end ? 0 : GLIDE.say * .9; if (q && F.v > .5) { const H = _glHit(F, F.h, F.v * q + .3); if (H) q = Math.max(0, (H.d - .3) / F.v); } const c = Math.cos(F.h) * F.v, s = Math.sin(F.h) * F.v; try { gardenLiveFx('mv', 'glide', { x: Math.floor(F.x), y: Math.floor(F.y), pc: [Math.round((F.x + c * q) * 10), Math.round((F.y + s * q / .8) * 10), end ? 1 : 0], ..._lpHigh(F.g + F.vs * q) }); } catch (e) { /* alone */ } }
+function _glTell(F, end) { F.say = GLIDE.say; let q = end ? 0 : GLIDE.say * .9; if (q && F.v > .5) { const H = _glHit(F, F.h, F.v * q + .3); if (H) q = Math.max(0, (H.d - .3) / F.v); } const c = Math.cos(F.h) * F.v, s = Math.sin(F.h) * F.v; try { gardenLiveFx('mv', 'glide', { x: Math.floor(F.x), y: Math.floor(F.y), pc: [Math.round((F.x + c * q) * 10), Math.round((F.y + s * q / .8) * 10), end | 0], ..._lpHigh(F.g + F.vs * q) }); } catch (e) { /* alone */ } }
 /** The way on from the air: a leap with its own beginning. */
 function _glOff(F, kind, x, y, h) {
-  _lp.r = null; const R = _lp.r = _lpRide(kind, { x: F.x, y: F.y }, { x, y }, 0, 0, false); R.g0 = F.g; R.shut = 1; if (h != null) R.g1 = h; /* (a top: the height it was seen at, and the friend is told it) */ const fall = Math.max(0, F.g - R.g1); if (kind === 'dive') { R.T = .45 + Math.sqrt(fall) * .24; _lpAir(R); } else R.T = .3 + Math.sqrt(fall) * .26; if (R.yaw == null) R.yaw = Math.PI / 2 - F.h; R.after = F;
+  _lp.r = null; const R = _lp.r = _lpRide(kind, { x: F.x, y: F.y }, { x, y }, 0, 0, false); R.g0 = F.g; R.shut = 1; if (h != null) R.g1 = h; /* (a top: the height it was seen at, and the friend is told it) */ const fall = Math.max(0, F.g - R.g1); if (kind === 'dive') { R.T = .45 + _lpFall(fall) * .24; _lpAir(R); } else R.T = .3 + _lpFall(fall) * .26; if (R.yaw == null) R.yaw = Math.PI / 2 - F.h; R.after = F;
   try { gardenLiveFx('mv', kind, { x: Math.floor(F.x), y: Math.floor(F.y), pc: [Math.round(x * 10), Math.round(y * 10), 0], ...(h != null ? _lpTell(h) : {}) }); } catch (e) { /* alone */ }
 }
 /** Shut: down on to whatever is under you. */
 function _glShut(F) {
   const c = Math.cos(F.h), s = Math.sin(F.h), dr = Math.min(1.6, .4 + Math.sqrt(Math.max(0, F.g - _glBelow(F.x, F.y).h)) * .35); let to = null;
-  for (const d of [dr, dr * .6, .15, dr * 1.4]) { const x = F.x + c * d, y = F.y + s * d / .8; if (_glOut(x, y)) continue; const B = _glBelow(x, y); if (B.h > F.g) continue; if (B.k === 'top' ? B.T : B.k === 'wet' ? _ghtSwimFree(x, y) && _lpOpen(x, y) : _gwFree(x, y) && _lpRoom(x, y)) { to = B.k === 'top' ? ['across', x, y, B.h] : [B.k === 'wet' ? 'dive' : 'off', x, y]; break; } }
+  for (const d of [dr, dr * .6, .15, dr * 1.4, 0]) { const x = F.x + c * d, y = F.y + s * d / .8; if (_glOut(x, y)) continue; const B = _glBelow(x, y); if (B.h > F.g || _tpWall(F.x, F.y, F.g, x, y, F.g, .1) || _tpWall(F.x, F.y, F.g, x, y, B.h)) continue; if (B.k === 'top' ? B.T && !_clHollow(x, y, B.h) : B.k === 'wet' ? _ghtSwimFree(x, y) && _lpOpen(x, y) : _gwFree(x, y) && _lpRoom(x, y)) { to = B.k === 'top' ? ['across', x, y, B.h] : [B.k === 'wet' ? 'dive' : 'off', x, y]; break; } }
   if (!to) { const f = _lpOut(F.x, F.y, F.g, 3) || _gwNearestFreePt(F.x, F.y, 3); if (!f || _lpShut(f.x, f.y) || _lpH(f.x, f.y, 0) > F.g) return; to = ['off', f.x, f.y]; } try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } _glScore(F); _glOff(F, ...to);
 }
 /** Feet down. */
 function _glLand(F, B) {
   const V = window.Vale3D, done = () => { _gw.gq = null; _gw.reach = null; _gwSaveSoon(); _glScore(F); try { gardenSfx('brollyshut'); } catch (e) { /* quiet */ } };
-  if (B.k === 'top') { const T = B.T || _tpFoot(F.x, F.y); if (!T) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(Object.assign(F, { g: T.h, vs: 0 }), 1); gardenTopLand({ kind: 'across', to: { x: F.x, y: F.y }, g1: T.h }); done(); return true; }
+  if (B.k === 'top') { const T = B.T || _tpFoot(F.x, F.y); if (!T || _clHollow(F.x, F.y, T.h)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(Object.assign(F, { g: T.h, vs: 0 }), 2); /* (2: up on something, at just this height: the friend looks for no roof of their own) */ gardenTopLand({ kind: 'across', to: { x: F.x, y: F.y }, g1: T.h }); done(); return true; }
   if (B.k === 'wet') { if (!_ghtSwimFree(F.x, F.y) || !_lpOpen(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _glTell(F, 1); try { V.fx('splash', { x: F.x, y: B.h + .05, z: F.y * .8, n: 22 }); } catch (e) { /* dry */ } gardenHeightSwimHere(F.from); done(); return true; }
   if (!_gwFree(F.x, F.y) || !_lpRoom(F.x, F.y)) return false; _lp.r = null; _gw.px = F.x; _gw.py = F.y; _lp.carry = _gw.keys.size ? F.v * 24 : 0; _glTell(Object.assign(F, { g: B.h, vs: 0 }), 1); try { V.fx('dust', { x: F.x, y: B.h + .04, z: F.y * .8, n: 10, up: .5, out: .9, w: .2 }); gardenSfx('hop'); } catch (e) { /* clean */ } done(); return true;
 }

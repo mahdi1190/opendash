@@ -382,8 +382,17 @@ function* relight(cx, cz) {
 /* ---------- which rooms are there, and which are seen ---------- */
 const roomNow = () => { const q = gardenRoomsAt(_gw.px, _gw.py * ZS), s = q && q.s; return s ? s.p ? (q.d > -9 && s.b && Math.hypot(_gw.px - s.q[0], _gw.py * ZS - s.q[1]) < Math.hypot(_gw.px - s.p[0], _gw.py * ZS - s.p[1]) ? s.b : s.a) : s : UND.here; };
 const about = (R) => { const L = [R]; for (const k of R ? R.open : []) { const o = k.a === R ? k.b : k.a; if (o && !L.includes(o)) L.push(o); } return L; };
-/** All of what is needed to stand in a room now. */
-UND.need = () => { const R = roomNow(); if (!R) return; for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const J = UND.job && UND.job.R === q ? UND.job.g : buildRoom(q); if (UND.job && UND.job.R === q) UND.job = null; while (!J.next().done); } see(R); const L = relight(Math.round(_gw.px), Math.round(_gw.py * ZS)); UND.lit = 0; LT.job = null; while (!L.next().done); };
+/** Who is at work on this room: whoever had begun it goes on with it. */
+const COMING = UND.coming = new Map(), makerOf = (q) => { let g = COMING.get(q.id); if (!g) { g = UND.job && UND.job.R === q ? UND.job.g : buildRoom(q); if (UND.job && UND.job.R === q) UND.job = null; COMING.set(q.id, g); } return g; };
+/** The same while you play (put down here from somewhere else, before any of it was dug): a slice a picture, in the dark, while the game goes on. True when it all stands, is lit, and the card knows it. */
+UND.soon = (ms) => {
+  const R = roomNow(); if (!R) return true; const t0 = performance.now(); if (!UND.wait) UND.wait = { t: t0, L: null };
+  for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const g = makerOf(q); for (;;) { if (g.next().done) { COMING.delete(q.id); break; } if (performance.now() - t0 > ms) return false; } }
+  if (UND.wait.R !== R) { UND.wait.R = R; UND.wait.at = 0; see(R); UND.lit = 0; LT.job = null; UND.wait.L = relight(Math.round(_gw.px), Math.round(_gw.py * ZS)); } while (UND.wait.L) { if (UND.wait.L.next().done) { UND.wait.L = null; UND.lit = UND.lamps.length; } if (performance.now() - t0 > ms) return false; }
+  /* (it is drawn already, behind the dark: it opens as soon as nothing of THIS picture is missing. What the card still has to learn for places far from here is no reason to stand in the dark) */ const W = UND.wait, now = performance.now(); if (!W.at) W.at = now; W.n = (W.n || 0) + 1; if (now - W.at < 2500 && (W.n < 4 || V.leftOut && V.leftOut() > 0)) return false; const dark = performance.now() - UND.wait.t > 150; UND.wait = null; if (dark && V.dawn) V.dawn(.5); return true;
+};
+/** All of what is needed to stand in a room now, at once: behind the cover. */
+UND.need = () => { const R = roomNow(); if (!R) return; for (const q of about(R)) { const B = UND.rooms.get(q.id); if (B && B.done) continue; const J = makerOf(q); while (!J.next().done); COMING.delete(q.id); } see(R); const L = relight(Math.round(_gw.px), Math.round(_gw.py * ZS)); UND.lit = 0; LT.job = null; while (!L.next().done); };
 function see(R) { UND.here = R; const S = new Set(about(R)); for (const B of UND.rooms.values()) if (B.done) { const on = S.has(B.R); if (B.group.visible !== on) B.group.visible = on; } UND.seen = S; const L = []; for (const B of UND.rooms.values()) if (B.done) for (const q of B.lamps) L.push(q); UND.lamps = L; }
 UND.at = (id) => UND.rooms.get(id) || null;
 /** A lamp or fire put out or lit: its room's own list, by what it stands on. */
@@ -391,14 +400,15 @@ UND.lamp = (test, on) => { let n = 0; for (const q of UND.lamps) if (test(q) && 
 /** Build, a slice at a time. 'idle': nothing to do just now. */
 UND.dig = function* (root) {
   UND.root = root; UND.job = null; for (;;) { const Q = gardenUnder(); if (!Q) { yield 'idle'; continue; } if (UND.job) { const r = UND.job.g.next(); if (r.done) { const q = UND.job.R; UND.job = null; if (UND.here && UND.seen && UND.seen.has(q)) see(UND.here); } yield; continue; }
+    if (COMING.size && !UND.wait) { const [id, g] = COMING.entries().next().value; COMING.delete(id); UND.job = { R: Q.rooms.find(q => q.id === id), g }; continue; }   // (begun in the dark, and you had moved on)
     const x = _gw.px, z = _gw.py * ZS; let best = null, bd = 46; for (const R of Q.rooms) if (!UND.rooms.has(R.id)) { const d = Math.max(0, Math.hypot(x - (R.x0 + R.x1) / 2, z - (R.z0 + R.z1) / 2) - Math.hypot(R.x1 - R.x0, R.z1 - R.z0) / 2) - (UND.here && about(UND.here).includes(R) ? 99 : 0); if (d < bd) { bd = d; best = R; } } if (!best) { yield 'idle'; continue; } UND.job = { R: best, g: buildRoom(best) }; yield; }
 };
-UND.gone = () => { for (const B of UND.rooms.values()) B.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); UND.rooms.clear(); UND.X = null; UND.job = null; UND.here = null; LT.job = null; LT.x = 1e9; };
+UND.gone = () => { for (const B of UND.rooms.values()) B.group.traverse(n => { if (n.geometry) n.geometry.dispose(); }); UND.rooms.clear(); COMING.clear(); UND.wait = null; UND.X = null; UND.job = null; UND.here = null; LT.job = null; LT.x = 1e9; };
 const _uc = new THREE.Color(), _ua = new THREE.Color();
 const ABOVE = new Set();   // (the street's own pages: things of the town drawn in one go)
 /** Every picture while you are down there: which room, its light, its air. */
 UND.frame = (dt) => {
-  const R = roomNow(); if (!R) return; { const B0 = UND.rooms.get(R.id); if (!B0 || !B0.done) UND.need(); }   // (you were here before the room was: a save opened below, a jump)
+  const R = roomNow(); if (!R) return; { const B0 = UND.rooms.get(R.id); if (UND.wait || !B0 || !B0.done) { if (V.covered) UND.need(); else if (!UND.soon(12) && !(UND.wait && UND.wait.at)) return; } }   // (you were here before the room was: a save opened below, a jump)
   if (R !== UND.here || !UND.seen) see(R); const f = U.uFocus.value, L = R.look || LOOK[R.d.look] || LOOK.cellar, k = UND.air ? 1 - Math.exp(-(dt || .016) * 3.4) : 1, A = UND.air || (UND.air = { sky: new THREE.Color(), gr: new THREE.Color(), key: new THREE.Color(), hi: 0, ki: 0 });
   const M = L.air; A.sky.lerp(_uc.set(M[0]), k); A.gr.lerp(_ua.set(M[1]), k); A.key.lerp(_uc.set(L.key[0]), k); A.hi = lerp(A.hi, M[2], k); A.ki = lerp(A.ki, L.key[1], k); S.sun.intensity = A.ki * 1.2; S.sun.color.copy(A.key); S.hemi.intensity = A.hi * 1.85; S.hemi.color.copy(A.sky); S.hemi.groundColor.copy(A.gr).multiplyScalar(.82); /* (more from above than from below: the floor one walks on is the lightest thing) */ { const g = V.grade ? V.grade.k : 0; if (g > 0) { S.hemi.color.lerp(_uc.set('#6f8fa8'), .4 * g); S.hemi.intensity *= 1 - .08 * g; } } /* (the dark between the lamps is cool, so the pools of light are warm) */ U.uSkyCol.value.copy(A.sky).multiplyScalar(.7); U.uSunCol.value.copy(A.key).multiplyScalar(.25); U.uNight.value = 1; S.r.toneMappingExposure = 1.35;
   for (const n of S.scene.children) if (n.isBatchedMesh && n.visible) { n.visible = false; ABOVE.add(n); } if (U.uPuffN) U.uPuffN.value.set(.66, .6, .54);
@@ -410,7 +420,7 @@ UND.frame = (dt) => {
   for (const fn of UND.acts) fn(dt, R);
 };
 /** Back in the open: the lamps of the streets again. */
-UND.leave = () => { UND.air = null; for (const n of ABOVE) n.visible = true; ABOVE.clear(); if (U.uPuffN) U.uPuffN.value.set(.2, .245, .38); if (LM.a) { U.tLampA.value = LM.a; U.tLampB.value = LM.b; U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); } };
+UND.leave = () => { UND.air = null; UND.wait = null; for (const n of ABOVE) n.visible = true; ABOVE.clear(); if (U.uPuffN) U.uPuffN.value.set(.2, .245, .38); if (LM.a) { U.tLampA.value = LM.a; U.tLampB.value = LM.b; U.uLampBox.value.set(L0, L0 * ZS, 1 / LS, 1 / (LS * ZS)); } };
 }
 function* underFloor(root) { yield* UND.dig(root); }
 function belowFrame() { UND.frame(V.dt); }

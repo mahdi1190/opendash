@@ -10,6 +10,36 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.7.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: the map changed.
+
+### Changed
+- **The town is laid out anew**: both river banks and the river gate match, the canal runs in one even curve, streets, stops, stalls and railings stand in line with what they belong to, and rails no longer run through the ground.
+- **Ice on the ponds comes and goes with the snow.**
+- **F8 keeps the place at once**, with a picture; press it again to add words. The play log also notes what was going on if the garden ever freezes.
+- **The camera stays out of houses** and no longer swings about in narrow lanes.
+
+### Fixed
+- **Playing with a friend: messages no longer arrive in bursts up to 15 seconds late.** A wild creature further south in the vale made the other side hold back everything after it. Sandcastles, crowded ponds and gardens with many things lying about reach the friend too.
+- **You can climb out of the canal and any other water** by pressing on at the wall or with Space, and swim under bridges.
+- **The cable car, trams, trains and ships let you in** when you walk at the door, also on fast screens, and you cannot walk through a cabin that came in over you.
+- **A cart and a tram never share a gate, a bridge or a street.**
+- **A climb no longer begins too soon**, and nothing holds you at the edge of the ice, on a steep bank or in the baths' chimney.
+- **You walk properly again after fishing from a boat.**
+- **Going below ground** no longer leaves the picture dark for so long.
+
+## [4.6.0] - 2026-12-29
+
+### Added
+- **No two rooms in the garden's towns are alike.** All 632 homes and shops have their own mix of layout, furniture and things to use: galleries, sunken floors, stages, alcoves, booths, cellars and more.
+- **Things to use in every home and shop**, made for whoever lives or works there: over 130 kinds, from a bell-pull to a potter's wheel. What you do to one, a friend in the room sees.
+- **Someone or something odd in nearly every room**: over 500 small characters, each with a name, habits of their own and something to say.
+- **The little rooms out in the vale, the museum, the halls and your own house rooms are rebuilt**, each with its own shape, light and people. Several have more than one level.
+
+### Changed
+- **You walk up and down stairs. No key is needed.** Stairs, landings, galleries, ladders, hatches and lifts all work by walking into them, indoors and out, and so do doors. Clicking somewhere upstairs walks you there.
+
 ## [4.5.3] - 2026-12-29
 
 ### Changed

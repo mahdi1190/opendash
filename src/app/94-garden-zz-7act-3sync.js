@@ -145,7 +145,7 @@ function gartActDoingIn(A, ev) {
     A.dgNext = null; A.dgT0 = null; A.actAt = null;
     if (A.actId || A.actWant) {
       A.actWant = ''; A.actId = ''; A.then = null; if (typeof _gllEmoteStop === 'function') _gllEmoteStop(A); A.sit = false; A.key = '';
-      const g = A.goLater; A.goLater = null; if (g && Math.hypot(g.x - A.x, g.y - A.y) > 0.05 && typeof _gllWalkTo === 'function') _gllWalkTo(A, g.x, g.y);   // (a step they took as they got up, held while they were still sitting here: now)
+      const g = A.goLater; A.goLater = null; if (g && Math.hypot(g.x - A.x, g.y - A.y) > 0.05 && Math.hypot(g.x - A.x, g.y - A.y) < 4 && typeof _gllWalkTo === 'function') _gllWalkTo(A, g.x, g.y);   // (a step they took as they got up, held while they were still sitting here: now)
     }
     A.standDeg = Number.isInteger(ev.d) ? ev.d : null; gartActStandFace(A);   // (standing: they face as they do, now or when their walk here ends)
     return;
@@ -166,6 +166,7 @@ function gartActDoingIn(A, ev) {
 /** Start a move on their figure: walk there first if it is not there yet, and then do it from its beginning (the walk took the time
  *  it took here); a figure that is there already, or a late arrival, joins it where it has got to (a held pose at its end). */
 function gartActDoingStart(A, a, t0, at) {
+  gardenPlayMark('act friend ' + a);
   A.actX = at.x; A.actY = at.y; A.actDeg = at.d;
   A.emAt = { e: 'act-' + a, x: at.x, y: at.y };   // (where their own screen put them for it: a band's place keeps them exactly there, 94-garden-zz-7act-3music.js)
   const go = () => { if (A.stepIn) A.stepIn = performance.now() + 300; if (A.actWant === a) gartActRemote(A, a, performance.now() - A.actT0); };

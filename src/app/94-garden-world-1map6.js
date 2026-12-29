@@ -5,7 +5,7 @@
 
    FLOORS. 0 the ground, 1 under it, 2 overhead. Each is a walking map of its own of the same size, so somebody can pass under a bridge
    while a friend walks over it. LINKS join them (a stair, a ladder, a well, a cave mouth): you walk on to a stair and you are on the other
-   floor; a ladder, a hatch or a rope asks first. `one`: it opens from its far side first. `when`: only at low tide, or with the lake down.
+   floor; a ladder, a hatch, a rope, a lift or a stair behind a door takes you when you press on into it (_m6Into), or by its prompt. `one`: it opens from its far side first. `when`: only at low tide, or with the lake down.
    THE MERE. data.waterLevels are the five heights of the lake, full to drained: gardenMereSet(level) says where it stands, and the drowned
    lane and the lake bed can be walked as the water leaves them.
      gardenLayer(), gardenLayerOf(actor)     the floor you, or a friend, are on
@@ -255,14 +255,40 @@ function gardenWayFriend(A, s, x, y) {
 }
 /** Where a way being taken has got to, q done: {x, y}. */
 function _m6WayAt(R, q) { if (R.m) return _m6Body(R, q); const e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); return { x: R.from.x + (R.to.x - R.from.x) * e, y: R.from.y + (R.to.y - R.from.y) * e }; }
-/** Each frame of the walk: a way being taken, and a stair or a cave mouth you have walked on to. */
+/* ---------- walked into: a ladder, a hatch, a lift, a stair behind a door ---------- */
+/** Which way you are pressing: your keys, or the finger or the button you hold. [x, z] of length 1, or null. */
+function _m6Press() { const k = gardenKeyVec(); if (k) return k; const h = _gw.hold && _gw.hold.steer && _gw.holdU, W = GARDEN_WORLD; if (!h) return null; const x = h[0] / W.cellW, z = h[1] / W.cellH * .8, l = Math.hypot(x, z); return l ? [x / l, z / l] : null; }
+/** Where the end e of the way l is walked into: { x, y, dx, dz (the way in, length 1), edge: 1 when you must be held up there by a wall or a railing first }. Kept a moment. */
+function _m6Mouth(l, e) {
+  const V = window.Vale3D, t = V ? V.t : 0, S = l.mouth6 || (l.mouth6 = {}), k = e === l.a ? 'a' : 'b', had = S[k]; if (had && t - had.t < 1 && t >= had.t) return had; const m = _m6At(l), o = e === l.a ? l.b : l.a, to = (x, y, u, v, edge) => { const dx = u - x, dz = (v - y) * .8, n = Math.hypot(dx, dz) || 1; return (S[k] = { t, x, y, dx: dx / n, dz: dz / n, edge }); };
+  if (e.layer === 1) { const p = m && m.cage ? m.mid : [e.x, e.y]; return to(p[0], p[1], p[0], p[1], 0); }
+  if (e.layer === 2) return m && m.shaft && !m.stair ? to(m.top[0], m.top[1], m.at[0], m.at[1], 0) : to(e.x, e.y, o.x, o.y, 1);
+  return m && !m.door ? to(m.at[0], m.at[1], m.at[0], m.at[1], 0) : to(e.x, e.y, m && m.door ? m.at[0] : o.x, m && m.door ? m.at[1] : o.y, 1);
+}
+/** You press on into a way that is not simply walked on to: for a moment, straight at it, and then it takes you. True when it did. Passing by, or standing there after you came out of it, is not that: the keys were let go, or you have been a step away. */
+const M6_IN = Object.freeze({ t: .16, held: .2, by: .85, r: .95, edge: 1.35 });
+/** The way whose end or mouth on your floor is nearest: [the way, its end, its mouth]. (a hatch's mouth may be two steps from where you come out of it) */
+function _m6Way(x, y) {
+  const s = _m6.pl; let best = null, bd = M6_IN.edge; for (const l of _m6Data().links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e || l.kind === 'zip-line') continue; const d = Math.hypot(e.x - x, (e.y - y) * .8); if (d > 3.6) continue; const q = _m6Mouth(l, e), k = Math.min(d, Math.hypot(q.x - x, (q.y - y) * .8)); if (k < bd) { bd = k; best = [l, e, q]; } } return best;
+}
+/** What a shut way has to say, once each time you come up to it. */
+function _m6ShutWay(l) { if (!_m6LinkWhy(l, _m6.pl)) return false; if (_m6.said[l.id] !== _m6.pl) { _m6.said[l.id] = _m6.pl; gardenLinkGo(l); } return true; }
+function _m6Into(dt) {
+  const w = _m6.into || (_m6.into = { id: '', t: 0, x: 0, y: 0, free: '' }), p = _m6Press(), x = _gw.px, y = _gw.py, gone = p ? (x - w.x) * p[0] + (y - w.y) * .8 * p[1] : 0; w.x = x; w.y = y; _m6.aim = false; if (_m6.off && !p) w.free = _m6.off;
+  if (!p || _gw.path.length || _lp.r || _tops.on && _tops.g - _lpH(x, y, 0) > 1.2 || _ght.swim || _gw.boat) { w.t = 0; return false; } const W = _m6Way(x, y); if (!W) { w.t = 0; return false; }
+  const [l, e, q] = W, dot = p[0] * q.dx + p[1] * q.dz, de = Math.hypot(e.x - x, (e.y - y) * .8), held = gone < dt * .9, at = (u, v, r) => { const ux = u - x, uz = (v - y) * .8, d = Math.hypot(ux, uz); return d < r && (d < .12 || (p[0] * ux + p[1] * uz) / d > M6_IN.by); }; if (_m6.off === l.id && w.free !== l.id) { if (de > .6) w.free = l.id; w.t = 0; return false; }
+  const open = e.layer === 0 && /^stair/.test(l.kind) && !_m6At(l) && de < .7 && dot > .7;   // (a stair with nothing behind its foot: nothing holds you up there, you would walk past it)
+  const on = q.edge ? held && dot > .45 || open : e.layer === 2 ? at(q.x, q.y, M6_IN.r) && dot > .3 || held && dot > .7 : at(q.x, q.y, held ? M6_IN.edge : M6_IN.r) || held && !l.ask && at(e.x, e.y, M6_IN.r);
+  if (!on || w.id !== l.id) { w.id = l.id; w.t = 0; if (!on) return false; } _m6.aim = true; if ((w.t += dt) < (q.edge ? M6_IN.held : M6_IN.t)) return false; w.t = 0;
+  if (_m6ShutWay(l)) return _m6.aim = false; w.free = ''; if (!gardenLinkGo(l) || !_m6.ride) return false; if (_tops.on) _tops.on = false; return true;
+}
 function gardenMap6Frame(dt) {
-  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (typeof gardenRideFrame === 'function' && gardenRideFrame(dt)) return true; if (gardenClimbTick(dt) || gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
-  if (R) { R.t += dt / R.T; const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.foot; R.at = B; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
+  if (!GARDEN_MAP6 || !_gw.on) return false; gardenRideFriends(dt); if (typeof gardenRideFrame === 'function' && gardenRideFrame(dt)) return true; if (!_m6.ride && _m6Into(dt)) return true; if (gardenClimbTick(dt) || gardenLeapFrame(dt) || gardenTopFrame(dt)) return true; const R = _m6.ride;
+  if (R) { R.t += (R.cart ? gardenCartStep(R, dt, 'w' + (_ow.role === 'guest' ? _glv.w : 0)) : dt) / R.T; if (_m6.ride !== R) return true; /* (stepped down from a cart that waits) */ const q = Math.min(1, R.t), e = R.straight ? _m6Side(R, q) : q * q * (3 - 2 * q); _gw.px = R.from.x + (R.to.x - R.from.x) * e; _gw.py = R.from.y + (R.to.y - R.from.y) * e; _gw.moving = !R.pose; if (R.m) { const B = _m6Body(R, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.walk; } if (R.cart && R.mid) { const B = _m6RideAt(R.mid, R.T, q); _gw.px = B.x; _gw.py = B.y; _gw.moving = !!B.foot; R.at = B; } if (!R.turned && q >= .5) { R.turned = 1; _m6.pl = R.s1; _gw.gq = null; _gw.frameGrid = null; } if (q >= 1) { _m6.ride = null; gardenLayerGo(R.s1, R.to.x, R.to.y); } return true; }
   const L = _m6Data(), s = _m6.pl; let near = null, bd = 9; for (const l of L.links) { const e = l.a.layer === s ? l.a : l.b.layer === s ? l.b : null; if (!e) continue; const d = Math.hypot(e.x - _gw.px, (e.y - _gw.py) * .8); if (d < bd) { bd = d; near = l; } }
-  _m6.near = bd < 1.35 ? near : null; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
+  _m6.near = bd < 1.35 ? near : null; if (bd > 4) _m6.said = {}; if (_m6.off && (!near || near.id !== _m6.off || bd > 1.1)) _m6.off = null;
   // a stair, a cave mouth, a ramp: walked on to, no question asked
-  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind) || near && s === 1 && near.walk && bd < .7 && _m6.off !== near.id && _gw.moving) { if (_m6LinkWhy(near, s)) { if (_m6.said[near.id] !== s) { _m6.said[near.id] = s; gardenLinkGo(near); } } else gardenLinkGo(near); }
+  if (near && !near.ask && bd < .5 && _m6.off !== near.id && _gw.moving && /stair|mouth|adit|steps|ramp|rock-step|icehouse/.test(near.kind) || near && s === 1 && near.walk && bd < .7 && _m6.off !== near.id && _gw.moving) { if (!_m6ShutWay(near)) gardenLinkGo(near); }
   return false;
 }
 /** How far off the ground's own height a body is drawn while it changes floor: the 3D world asks (0..1 between the two floors). */
@@ -272,23 +298,23 @@ function gardenRides() { return GARDEN_MAP6 ? _m6Data().D.rides : []; }
 /** The ride r taken towards b (back: towards a), by the way the map maker found for it (tools/island-v7/courses.mjs), so that it is the same way for everybody; from: where the rider stands.
     { mid: points a cell apart, T: seconds }; mid.foot: the steps to the cart or the mooring, and from it: [from x, y, seconds, to x, y, seconds]. The cart, the raft waits meanwhile. */
 function _m6RideMid(r, back, from) {
-  const way = (r.way || [r.a, r.b]).slice(), boat = /^ferry/.test(r.kind); if (back) way.reverse(); const mid = [way[0]]; let len = 0, left = 1;
+  const way = gardenRideWay(r).slice(), [ra, rb] = gardenRideEnds(r), boat = /^ferry/.test(r.kind); if (back) way.reverse(); const mid = [way[0]]; let len = 0, left = 1;
   for (let i = 1; i < way.length; i++) { let [x, y] = way[i - 1]; const dx = way[i][0] - x, dy = way[i][1] - y, d = Math.hypot(dx, dy); let at = 0; len += d; while (d - at >= left) { at += left; left = 1; mid.push([x + dx * at / d, y + dy * at / d]); } left -= d - at; }
-  mid.push(way[way.length - 1]); const a = from || (back ? r.b : r.a), b = back ? r.a : r.b, e = way[way.length - 1], walk = (p, q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * .8) / 2.6; mid.foot = [a[0], a[1], walk(a, way[0]), b[0], b[1], walk(b, e)];
+  mid.push(way[way.length - 1]); const a = from || (back ? rb : ra), b = back ? ra : rb, e = way[way.length - 1], walk = (p, q) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * .8) / 2.6; mid.foot = [a[0], a[1], walk(a, way[0]), b[0], b[1], walk(b, e)];
   return { mid, T: Math.max(4, len / (boat ? 5.5 : 8.5) + 1.2) + mid.foot[2] + mid.foot[5] };
 }
 /** Where a ride is after q (0..1) of its time: it sets off and pulls up gently, and keeps its pace between. */
 function _m6RideAt(mid, T, q) {
   const F = mid.foot, A = mid[0], E = mid[mid.length - 1], t = q * T, w = T - F[5], yaw = (a, b) => Math.atan2(b[0] - a[0], (b[1] - a[1]) * .8); if (t < F[2]) { const f = t / F[2]; return { x: F[0] + (A[0] - F[0]) * f, y: F[1] + (A[1] - F[1]) * f, foot: 1, cx: A[0], cy: A[1], lx: F[0], ly: F[1], yaw: yaw(A, mid[1]) }; } if (t > w) { const f = Math.min(1, (t - w) / F[5]); return { x: E[0] + (F[3] - E[0]) * f, y: E[1] + (F[4] - E[1]) * f, foot: 2, cx: E[0], cy: E[1], lx: F[3], ly: F[4], yaw: yaw(mid[mid.length - 2], E) }; }
-  T = w - F[2]; q = Math.max(0, Math.min(1, (t - F[2]) / T)); const k = Math.min(.45, 1.2 / T), e = q < k ? q * q / (2 * k * (1 - k)) : q > 1 - k ? 1 - (1 - q) * (1 - q) / (2 * k * (1 - k)) : (q - k / 2) / (1 - k), f = e * (mid.length - 1), i = Math.max(0, Math.min(mid.length - 2, Math.floor(f))); return { x: mid[i][0] + (mid[i + 1][0] - mid[i][0]) * (f - i), y: mid[i][1] + (mid[i + 1][1] - mid[i][1]) * (f - i) }; }
+  T = w - F[2]; q = Math.max(0, Math.min(1, (t - F[2]) / T)); const k = Math.min(.45, 1.2 / T), e = q < k ? q * q / (2 * k * (1 - k)) : q > 1 - k ? 1 - (1 - q) * (1 - q) / (2 * k * (1 - k)) : (q - k / 2) / (1 - k), f = e * (mid.length - 1), i = Math.max(0, Math.min(mid.length - 2, Math.floor(f))); return { x: mid[i][0] + (mid[i + 1][0] - mid[i][0]) * (f - i), y: mid[i][1] + (mid[i + 1][1] - mid[i][1]) * (f - i), f }; }
 function gardenRideGo(r) {
-  if (_m6.ride || _m6.pl) return false; const near = Math.hypot(r.a[0] - _gw.px, r.a[1] - _gw.py) <= Math.hypot(r.b[0] - _gw.px, r.b[1] - _gw.py), to = near ? r.b : r.a, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]); if (z && !_GD_LAND.has('zn-' + z)) { gardenToast(`${c.regions.get(z).name} is not open yet.`, { icon: 'lock' }); return true; }
+  if (_m6.ride || _m6.pl) return false; const [ra, rb] = gardenRideEnds(r), near = Math.hypot(ra[0] - _gw.px, ra[1] - _gw.py) <= Math.hypot(rb[0] - _gw.px, rb[1] - _gw.py), to = near ? rb : ra, c = gardenIslandCells6(), z = _gi6At(c, 'zone', to[0], to[1]); if (z && !_GD_LAND.has('zn-' + z)) { gardenToast(`${c.regions.get(z).name} is not open yet.`, { icon: 'lock' }); return true; }
   const { mid, T } = _m6RideMid(r, !near, [_gw.px, _gw.py]); _m6.ride = { link: null, from: { x: _gw.px, y: _gw.py }, to: { x: to[0], y: to[1] }, s0: 0, s1: 0, t: 0, T, pose: 'sit', cart: r.kind, id: r.id, back: !near, mid, at: _m6RideAt(mid, T, 0) }; _gw.path = [];
   if (typeof _gaTell === 'function') _gaTell(/^ferry/.test(r.kind) ? 'ferry' : 'cart', to[0], to[1]); return true;
 }
 /** A friend set off for (x, y): the same ride, seen from here. */
-function gardenRideFriend(A, kind, x, y) { const r = gardenRides().find(q => /^ferry/.test(q.kind) === (kind === 'ferry') && [q.a, q.b].some(e => Math.hypot(e[0] - x, e[1] - y) < 1.5)); if (!r) return; const back = Math.hypot(r.a[0] - x, r.a[1] - y) < 1.5, m = _m6RideMid(r, back, Number.isFinite(A.x) && Math.hypot(A.x - (back ? r.b : r.a)[0], A.y - (back ? r.b : r.a)[1]) < 4 ? [A.x, A.y] : null); A.ride6 = { kind: r.kind, id: r.id, back, mid: m.mid, T: m.T, t: 0, at: _m6RideAt(m.mid, m.T, 0) }; A.pl = 0; A.tx = null; A.way = null; A.moving = false; }
-function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const A of _gll.actors.values()) { const W = A.link6; if (W) { W.t += dt / W.T; const p = _m6WayAt(W, Math.min(1, W.t)); A.x = p.x; A.y = p.y; if (W.t >= .5) A.pl = W.s1; if (W.t >= 1) { A.link6 = null; A.x = W.to.x; A.y = W.to.y; } } const R = A.ride6; if (!R) continue; R.t += dt / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; R.at = p; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }
+function gardenRideFriend(A, kind, x, y) { const r = gardenRides().find(q => /^ferry/.test(q.kind) === (kind === 'ferry') && gardenRideEnds(q).some(e => Math.hypot(e[0] - x, e[1] - y) < 1.5)); if (!r) { if (A.ride6 && kind === 'cart') { A.ride6 = null; A.x = x; A.y = y; A.tx = null; A.way = null; } return; } /* (at neither end: that is where they stepped down) */ const [ra, rb] = gardenRideEnds(r), back = Math.hypot(ra[0] - x, ra[1] - y) < 1.5, m = _m6RideMid(r, back, Number.isFinite(A.x) && Math.hypot(A.x - (back ? rb : ra)[0], A.y - (back ? rb : ra)[1]) < 4 ? [A.x, A.y] : null); A.ride6 = { kind: r.kind, id: r.id, back, mid: m.mid, T: m.T, t: 0, at: _m6RideAt(m.mid, m.T, 0) }; A.pl = 0; A.tx = null; A.way = null; A.moving = false; }
+function gardenRideFriends(dt) { if (typeof _gll === 'undefined' || !_gll.actors) return; for (const [w, A] of _gll.actors) { const W = A.link6; if (W) { W.t += dt / W.T; const p = _m6WayAt(W, Math.min(1, W.t)); A.x = p.x; A.y = p.y; if (W.t >= .5) A.pl = W.s1; if (W.t >= 1) { A.link6 = null; A.x = W.to.x; A.y = W.to.y; } } const R = A.ride6; if (!R) continue; R.t += gardenCartStep(R, dt, 'w' + w) / R.T; const p = _m6RideAt(R.mid, R.T, Math.min(1, R.t)); A.x = p.x; A.y = p.y; R.at = p; A.gx = A.gy = undefined; A.tx = null; A.way = null; A.moving = false; if (R.t >= 1) A.ride6 = null; } }
 /* ---------- the Mere's five levels ---------- */
 function gardenMereLevel() { return _m6.mere; }
 function gardenMereWaterY(level) { const w = gardenIslandData().waterLevels; return w[Math.max(0, Math.min(w.length - 1, level == null ? _m6.mere : level))]; }
