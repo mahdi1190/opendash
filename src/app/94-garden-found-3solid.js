@@ -41,7 +41,7 @@ function gardenGrown(sites) {
     if (typeof t[0] === 'number' && t.length === 5 && !t.low) { const r = t[Math.max(0, AGE.indexOf(s.age))] * k; Object.assign(b, { x: s.x, z: s.z, hx: r, hz: r, round: true, h: 3, kind: 'tree-' + s.kind }); }
     else { const lx = t[0] * q[0] * k, lz = t[1] * q[2] * k; Object.assign(b, { x: s.x + lx * c + lz * n, z: s.z - lx * n + lz * c, hx: t[2] * q[0] * k, hz: t[3] * q[2] * k, h: t[4] * q[1] * k, round: !!t[5], kind: 'bush-' + s.kind }); if (b.h < .3) continue; }
     _m6Put(L, 0, b); out.push(b); if (!near(b)) _fosCells(b); }
-  const now = new Set(out.map(b => Math.round(b.x) + ',' + Math.round(b.z))); for (const [k, l] of was) if (!now.has(k)) for (const b of l) _fosCells(b); return out.length;
+  const now = new Set(out.map(b => Math.round(b.x) + ',' + Math.round(b.z))); for (const [k, l] of was) if (!now.has(k)) for (const b of l) _fosCells(b); let k = out.length; for (const b of out) k = (k * 31 + Math.round(b.x * 20) + Math.round(b.z * 20) * 7) % 1e9; _fos.grew = k; return out.length;
 }
 /* ---------- wild trees that made room ---------- */
 const _fosFell = new Map();   // the body of a tree that stands aside -> where it was
