@@ -7,6 +7,7 @@
      V.melt.comes(node)         a whole thing that has just been put there, whatever it is made of: it comes dot by dot, each of its meshes from the picture in which the card has it (89-ready.js)
      V.melt.goes(node, end)     it goes the same way; end() when nothing of it is left (at once if nobody sees it)
      V.melt.show(node, on)      node.visible, that way            V.melt.coming(node)    is it still on its way in?
+     V.melt.away(r, root, end), V.melt.back(r, root)    for what is only there while you are near: it melts out at the end of its reach, and in again
    In the shader vGo says it: 0 whole, k > 0 going (k of its dots are gone), -k coming (k of its dots are there). Two that change places use the same dots, so no hole shows.
    ============================================================ */
 {
@@ -35,6 +36,11 @@ const inSight = (n) => { if (!n.parent || !V.playing || V.covered) return false;
 M.comes = (node) => { const F = ALL.get(node); let k = 0; if (F) { if (F.dir < 0) return; k = 1 - F.k; stop(F, false); } if (!F && !inSight(node)) return; ALL.set(node, { node, dir: -1, k, L: new Map(), end: null, for: null }); };
 M.goes = (node, end) => { const F = ALL.get(node); let k = 0; if (F) { if (F.dir > 0) { const e = F.end; F.end = e ? () => { e(); if (end) end(); } : end; return true; } k = 1 - F.k; stop(F, false); } if (!node.visible || !F && !inSight(node)) { if (end) end(); return false; } ALL.set(node, { node, dir: 1, k, L: new Map(), end, for: M.heir }); return true; };
 M.show = (node, on) => { const F = ALL.get(node); if (on) { if (node.visible && !(F && F.dir > 0)) return; node.visible = true; M.comes(node); } else if (node.visible && !(F && F.dir > 0)) M.goes(node, () => { node.visible = false; }); };
+/* For those who are only there while you are near (creatures, finds, the herd): r is whoever keeps them, root what is seen. away() asks them out and end() takes them down when nothing is left; back() when you turn round meanwhile. */
+M.away = (r, root, end) => { if (r.going) return; r.going = true; M.goes(root, () => { if (r.going) { r.going = false; end(); } }); };
+M.back = (r, root) => { if (r.going) { r.going = false; M.comes(root); } };
+/** A surface made for one thing only is thrown away: its shades too. */
+M.forget = (m) => { const L = SHADES.get(m); if (L) { for (const q of L.values()) q.dispose(); SHADES.delete(m); } };
 M.coming = (node) => { const F = ALL.get(node); return !!F && F.dir < 0; };
 M.drop = (node) => { const F = ALL.get(node); if (F) stop(F, false); };
 /** After it is known what the card has (V.draw, 90-stage.js) and before the picture: one step on for everybody. */

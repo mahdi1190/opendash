@@ -1007,6 +1007,8 @@ A correction of the clock is made up at no more than a third more than the usual
 - **Somebody leaves a house** by the town's clock alone (`outLag`, 67c-city-streets.js): how long the door takes may not hang on whether your page has that door in the picture.
 - **The sky**: what stands over the lens melts away while you look up (`uOver`, `UP_CUT` in 20-kit.js; the ground and rocks stay). `V.sky.hidden(direction)` says whether a house, a tree or a hill is still before a star.
 
+The friends' lamps on the far shore and the cairn stand for everybody in the garden. What is told is their number along the shore (`wd-lamp-0` to `5`), where they stand and whether they are lit, and how many stones lie there. Whose lamp it is stays on the page of the garden's owner: no name, no id.
+
 ## 35. What is done together is told whole, again and again
 
 A message can be lost. So whatever lasts longer than a moment is said again while it lasts, and a page that hears nothing more lets it go by itself.
@@ -1020,6 +1022,10 @@ A message can be lost. So whatever lasts longer than a moment is said again whil
 | What is remembered (`tg keep`) | 3 s until `kept` | | the garden's page takes each number once; every 5 s it tells the `sum` of all rows, and who has another sum twice running asks for all of them |
 | Company in the house (`hc.<room>`, 94-garden-house-8company.js) | shared world | with the row | the garden's page says who and since when; both play the same visit by its own time, and a latecomer is taken to where it has got to |
 | What a friend carries in the house | with every word of where they are | | whoever carries it |
+| A story scene (`us`, 94-garden-zz-story-3together.js) | the whole state (who is asked in, the step, the picks, who wants to skip, the hands) 0.7 s after a change and every 2 s; its end for 12 s | 10 min without a press | the garden's page; `start`, `join`, `next`, `skip`, `act` and `leave` are said again by the friend until they show |
+| The story's books (`us row`) | every 10 s a sum of each of 16 parts | | the garden's page; a part that is wrong twice running is asked for, alone |
+| Venue games and shifts: open, join, ready, leave | the state every 4 s; the friend's word every 1.6 s until it shows | 18 s | the garden's page; a throw or a card is not said twice |
+| A row of the shared store (`co`) | the garden's page 1.1 s and 3.4 s after it changed, as it stands then; a friend's own change after 1.4 s, twice, then every 4 s | the sum of all rows finds the rest | the garden's page |
 | Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
 
 A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
