@@ -31,7 +31,7 @@ No house opens, no stall steps aside, no crown sinks. What stands between you an
 - Keys: `gardenKeyVec()` -> [gx, gz, both] on the ground as the picture lies, or null; `gardenKeyPx()` the same in painted pixels; `gardenPace(ux, uy)`. Never read 'left'/'up' from `_gw.keys` for a direction on the ground.
 - `V.project(...)`/`over(...)` give `behind`: hide what you place when it is true.
 ## Walls and houses (src/vale3d/92-cam-open.js; done)
-- `V.camBoxes.add(id, [{poly: [[x, z], ...] units, y0, y1}, ...], {lot})` / `.remove(id)`: a house as upright prisms (concave is fine). It keeps the lens out. One prism per house, ground to eaves, plus one for a tower; leave out porches, signs, railings, anything thinner than 1.
+- `V.camBoxes.add(id, [{poly: [[x, z], ...] units, y0, y1}, ...], {lot})` / `.remove(id)`: a house as upright prisms (concave is fine). It keeps the lens out. A house gives what `CT.lensRows(q)` (52-city-3house.js) says: its ground floor behind the arcade, the floors over it as far out as they stand (`up`), and its real slopes (`roof`, read by `over()`); a landmark must leave no hollow between its boxes, or the lens stands in it. Ground to eaves, plus one for a tower; leave out porches, signs, railings, anything thinner than 1.
 - An arcade or a passage: give the rear at full height as one prism and the front strip as a second that starts ABOVE the arcade, or the lens cannot follow you in under it.
 - Things from `V.world.items` over 1.15 high register by themselves (height counts from the ground or the water up). Over 2.3 high and 1.9 wide they count as houses, the rest as things.
 - `V.wallBetween(x, y, z)`: is a closed wall between that point and the lens.
