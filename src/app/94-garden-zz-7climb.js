@@ -44,9 +44,15 @@ const _clFree = () => GARDEN_MAP6 && _gw.on && !gardenLayer() && _clW() && !(_gh
 function _clAhead(x, y, g, ux, uz, reach) {
   const W = _clW(); let best = null; for (const h of [.5, .75, .98, .28]) for (const a of [0, .32, -.32]) { const c = Math.cos(a), s = Math.sin(a), vx = ux * c - uz * s, vz = ux * s + uz * c, q = W.ray(x, g + h, y * .8, vx, 0, vz, reach); if (!q || q.back || q.ny > CLIMB.flat || q.ny < -.3) continue; const l = Math.hypot(q.nx, q.nz) || 1; if (-(ux * q.nx + uz * q.nz) / l < .6) continue; if (!best || q.d < best.d - .08) best = q; } return best;
 }
+/** The edge of a quay, a platform or a terrace right before you, higher than a step and with nothing but its floor to be seen of it: a hop up on to it. */
+function _clEdge(x, y, g, ux, uz) {
+  for (const d of [.3, .42, .56]) { const X = x + ux * d, Y = y + uz * d / .8, k = _wfFloor(X, Y); if (!(k - g > WF.step && k - g <= CLIMB.hop) || _lpShut(X, Y) || !_gwFree(X, Y)) continue; const P = { kind: 'hop', x: X, y: Y, d, h: k - g }; if (!_lpClear(P, x, y)) continue; gardenLeapGo(P); return true; } return false;
+}
+/** On your way somewhere you clicked, the same edge: up on to it, and the walk goes on from there. */
+function gardenPathHop(ux, uz) { if (!_clFree() || _lp.r || _tops.on) return false; const w = _gw.path, t = _gw.then, x = _gw.px, y = _gw.py; if (!_clEdge(x, y, _lpH(x, y, 0), ux, uz)) return false; _gw.path = w; _gw.then = t; _gw.replan = true; return true; }
 /** You push along (ux, uz) and do not get on: up on to it, over it, or hold of it. only: just walking, so no holding on yet, or not to this (a bench, a rack: there you slide past; Space still takes hold). True when something came of it. */
 function _clTry(x, y, g, ux, uz, reach, only) {
-  const W = _clW(), z = y * .8, q = _clAhead(x, y, g, ux, uz, reach || CLIMB.reach); if (!q || _clDoor(q, g) || _lpShut(q.x, q.z / .8)) return false; const l0 = _m6.near; if (l0 && /ladder|rope/.test(l0.kind) && _m6.off !== l0.id && typeof gardenLinkGo === 'function') { const e = l0.a.layer ? l0.b : l0.a; if (e.layer === 0 && Math.hypot(e.x - x, (e.y - y) * .8) < 1) return gardenLinkGo(l0); }
+  const W = _clW(), z = y * .8, q = _clAhead(x, y, g, ux, uz, reach || CLIMB.reach); if (!q) return _clEdge(x, y, g, ux, uz); if (_clDoor(q, g) || _lpShut(q.x, q.z / .8)) return false; const l0 = _m6.near; if (l0 && /ladder|rope/.test(l0.kind) && _m6.off !== l0.id && typeof gardenLinkGo === 'function') { const e = l0.a.layer ? l0.b : l0.a; if (e.layer === 0 && Math.hypot(e.x - x, (e.y - y) * .8) < 1) return gardenLinkGo(l0); }
   const l = Math.hypot(q.nx, q.nz) || 1, nx = -q.nx / l, nz = -q.nz / l, near = Math.max(.05, (q.x - x) * nx + (q.z - z) * nz); let top = null;
   if (!W.ray(x, g + CLIMB.hop + .2, z, nx, 0, nz, near + .3)) for (const d of [.1, .22, .36, .5]) {   /* (low: is there a place on it, or beyond it?) */
     const X = x + nx * (near + d), Z = z + nz * (near + d), T = W.ray(X, g + CLIMB.hop + .2, Z, 0, -1, 0, CLIMB.hop + .1); if (!T || T.ny < .5 || T.y - g > CLIMB.hop) continue; top = Math.max(top == null ? -9 : top, T.y - g); if (T.y - g < .16) continue; const S = _clStand(X, Z / .8, T.y); const P = S && S.kind !== 'deck' && { kind: S.kind === 'top' ? 'up' : 'hop', x: S.x, y: S.y, d: near + d, h: S.h - g, g1: S.h }; if (P && _lpClear(P, x, y)) { gardenLeapGo(P); return true; }

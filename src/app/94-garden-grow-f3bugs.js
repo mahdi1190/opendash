@@ -74,8 +74,9 @@ function _gwb4Ctx(m) {
   ctx.blooms = blooms; return ctx;
 }
 /** One square's bugs and stones. The same on every screen: only the clock, the place and the season decide. */
-function _gwb4Square(cx, cy, m, ctx, pool, layer) {
-  const N = GWILD.size, turn = gardenHash('turn' + cx + '.' + cy) % GWILD.winMs, win = Math.floor((m.now + turn) / GWILD.winMs), id = layer + '|' + cx + '|' + cy + '|' + win + '|' + m.season + '|' + m.tod + '|' + (ctx.rain ? 1 : 0) + '|' + ctx.blooms.length;
+const _gwb4Now = () => Math.floor(_gdNow() / 5000) * 5000;   // (the shared clock in steps of five seconds: not how old this page's picture of the garden is)
+function _gwb4Square(cx, cy, m, ctx, pool, layer, winO) {
+  const N = GWILD.size, turn = gardenHash('turn' + cx + '.' + cy) % GWILD.winMs, win = winO != null ? winO : Math.floor((_gwb4Now() + turn) / GWILD.winMs), id = layer + '|' + cx + '|' + cy + '|' + win + '|' + m.season + '|' + m.tod + '|' + (ctx.rain ? 1 : 0) + '|' + ctx.blooms.length + '|' + (pool.sig || (pool.sig = gardenHash(pool.map(p => p.def.id).join())));
   const had = _gwild.memo.get(id); if (had) return had; const rnd = gardenRand('wild|' + win + '|' + layer + '|' + cx + '|' + cy), F = _gwb4Features().by.get(cx * 100 + cy) || { lamp: [], bark: [], tub: [] }, out = { bugs: [], stones: [] }, dark = m.tod === 'night' || m.tod === 'dusk';
   const key0 = 'b' + win.toString(36) + layer + cx.toString(36).padStart(2, '0') + cy.toString(36).padStart(2, '0'), used = [];
   const own = ctx.blooms.filter(p => _gwb4Key(p.x, p.y) === cx * 100 + cy), cell = (want) => { for (let i = 0; i < 9; i++) { const x = cx * N + Math.floor(rnd() * N), y = cy * N + Math.floor(rnd() * N), g = layer ? (_gwFree(x + .5, y + .5) ? 'sewer' : '') : gardenBugGround(x, y); if (!g || want && !want.includes(g) || used.some(u => Math.abs(u[0] - x) + Math.abs(u[1] - y) < 2)) continue; if (g !== 'water' && m.occ.has(x + ',' + y)) continue; if (g === 'water' && ![[2, 0], [-2, 0], [0, 2], [0, -2]].some(o => { const q = gardenBugGround(x + o[0], y + o[1]); return q && q !== 'water'; })) continue; return [x, y, g]; } return null; };
@@ -98,7 +99,7 @@ function _gwb4Pool(m) {
 }
 /** Who a key names, wherever it is on the map (the host asks when a guest far away nets one). */
 function gardenWildByKey(key) {
-  const q = /^b([0-9a-z]+)([01])([0-9a-z]{2})([0-9a-z]{2})\.\d+$/.exec(String(key)); if (!q || !gardenWildOn()) return null; const m = gardenHere(), P = _gwb4Pool(m), S = _gwb4Square(parseInt(q[3], 36), parseInt(q[4], 36), m, P.ctx, P.pool, Number(q[2]));
+  const q = /^b([0-9a-z]+)([01])([0-9a-z]{2})([0-9a-z]{2})\.\d+$/.exec(String(key)); if (!q || !gardenWildOn()) return null; const m = gardenHere(), P = _gwb4Pool(m), S = _gwb4Square(parseInt(q[3], 36), parseInt(q[4], 36), m, P.ctx, P.pool, Number(q[2]), parseInt(q[1], 36));   // (its own time: it may have turned while they reached for it)
   const b = S.bugs.find(r => r.key === key); return b ? { key, id: b.id, v: b.v || '', def: gardenBugDef(b.id) } : null;
 }
 function gardenWildBugs(mArg) {
@@ -106,7 +107,7 @@ function gardenWildBugs(mArg) {
   const up = !!(window.Vale3D && Vale3D.height); if (up !== _gwild.up) { _gwild.up = up; _gwild.memo.clear(); }   // (who was placed before the land was there is placed again)
   const { ctx, fits, pool } = _gwb4Pool(m), N = GWILD.size, cx = Math.floor(px / N), cy = Math.floor(py / N), today = _gdToday(), fd = g.fd[today], caught = { has: (k) => coFound('bk.' + k, () => !!(fd && Array.isArray(fd.k) && fd.k.includes(k))) }, out = []; _gwild.stones = [];
   for (let j = -GWILD.reach; j <= GWILD.reach; j++) for (let i = -GWILD.reach; i <= GWILD.reach; i++) { if (cx + i < 0 || cy + j < 0 || cx + i > 99 || cy + j > 99) continue; const S = _gwb4Square(cx + i, cy + j, m, ctx, pool, layer); for (const s of S.stones) _gwild.stones.push(s); for (const b of S.bugs) if (!caught.has(b.key)) out.push(b); }
-  for (const b of fits) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(m.now / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + fits.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
+  for (const b of fits) if (b.needs && b.needs.grow === 'meadow' && typeof gardenGrowBugSpot === 'function') { const win = Math.floor(_gwb4Now() / GWILD.winMs), s = gardenGrowBugSpot(b, m, gardenRand('mw|' + win + b.id)), key = 'bm' + win.toString(36) + '.' + fits.indexOf(b); if (s && !caught.has(key)) out.push({ key, id: b.id, x: s.x, y: s.y, hab: 'lawn', at: 'bloom', wild: true, layer: 0, t: .5, up: .25 }); }
   { const d = (b) => Math.hypot(b.x - px, (b.y - py) * .8); out.sort((a, b) => d(a) - d(b)); if (out.length > GWILD.most) out.length = GWILD.most; }
   if (typeof gardenSugarBug === 'function' && out.length) { try { return gardenSugarBug(out, m); } catch (e) { return out; } } return out;
 }
