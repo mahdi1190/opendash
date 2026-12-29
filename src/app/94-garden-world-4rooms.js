@@ -279,22 +279,12 @@ function _grmAdd(A, x, y) {
   return M;
 }
 function _grmClamp(x, y) {
-  const F = (_grm.R && _grm.R.floor) || GRM.floor; let cx = Math.max(F.x0, Math.min(F.x1, x)), cy = Math.max(F.y0, Math.min(F.y1, y));
-  const w = _grwa.w;
-  if (w) for (const [ex, ey, rx, ry] of w.e) {   // you walk round the water, not over it
-    const a = (cx - ex) / rx, b = (cy - ey) / ry, n = Math.hypot(a, b);
-    if (n < 1 && n > 0) { cx = ex + a / n * rx; cy = ey + b / n * ry; }
-    else if (n === 0) cy = ey - ry;
-  }
-  for (const [bx, by, rx, ry] of (_grm.R && _grm.R.blocks) || []) {   // what stands on the floor
-    const a = (cx - bx) / rx, b = (cy - by) / ry, n = Math.hypot(a, b);
-    if (n < 1 && n > 0) { cx = bx + a / n * rx; cy = by + b / n * ry; }
-  }
+  let { x: cx, y: cy } = _grmHold(x, y), by = false;   // the wall, the water, what stands on the floor (94-garden-world-4rooms6way.js)
   for (const f of (_grm.R && _grm.R.city && _grm.S && _grm.S.folk) || []) {   // and round whoever is there: nobody walks through anybody (those lying down are in their bed)
     if (/lie|sleep/.test(f.pose)) continue; const k = f.up ? 1 : .8, rx = 38 * k, ry = 24 * k, a = (cx - f.x) / rx, b = (cy - f.y) / ry, n = Math.hypot(a, b);
-    if (n < 1 && n > 0) { cx = f.x + a / n * rx; cy = f.y + b / n * ry; }
+    if (n < 1 && n > 0) { cx = f.x + a / n * rx; cy = f.y + b / n * ry; by = true; }
   }
-  return { x: Math.max(F.x0, Math.min(F.x1, cx)), y: Math.max(F.y0, Math.min(F.y1, cy)) };
+  return by ? _grmHold(cx, cy) : { x: cx, y: cy };
 }
 /** Where you come in: the room's spawn for the garden's host, a stride further in for each friend by their place in the garden, so two
  *  people who go in one after the other never stand on one spot with their names on top of each other (both are drawn at the door).
@@ -334,6 +324,7 @@ function _grmFrame(ts) {
     const x0 = M.x, y0 = M.y;
     _eeMove(M, dt, M.net || K.has('shift') || gardenCrouched() ? GRB.sneak : GRM.speed);
     if (M.tx != null) { const c = _grmClamp(M.x, M.y); M.x = c.x; M.y = c.y; if (Math.hypot(M.x - x0, M.y - y0) < 0.1) { M.stuck = (M.stuck || 0) + dt; if (M.stuck > 0.5) { M.tx = M.ty = null; M.stuck = 0; } } else M.stuck = 0; }   // (round the water; stopped dead, you stop)
+    if (M.tx == null && M.way) gardenRoomWayOn(M);
     if (M.tx == null && M.go) { const go = M.go; M.go = null; go(); if (!_grm.on) return; }
   }
   _grmPaintFig(M, t);
@@ -357,7 +348,7 @@ function _grmPt(ev) {
   return { x: (ev.clientX - (r.left + (r.width - GRM.W * k) / 2)) / k, y: (ev.clientY - (r.top + (r.height - GRM.H * k) / 2)) / k };
 }
 function _grmWalk(x, y, go) {
-  const M = _grm.me, p = _grmClamp(x, y);
+  const M = _grm.me, W = _grmWayTo(M, x, y), p = W.shift(); W.at = p; M.way = W.length ? W : null;   // (round the table, not through it)
   M.tx = p.x; M.ty = p.y; M.go = go || null; M.keyed = false;
   _grmSend(p.x, p.y);
 }
