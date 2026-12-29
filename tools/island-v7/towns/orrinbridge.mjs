@@ -18,9 +18,9 @@ const west = z => along(BANK, z), W = z => [west(z), z], E = z => [west(z) + 12,
 /* The mill island: the lock runs down its west side, the weir its east side. */
 const IW = 2.8, IE = 7.8, isl = (d, z) => [west(z) + d, z], ISLAND = [isl(5.2, 169.9), isl(IE, 171.6), isl(IE, 176), isl(IE, 180.6), isl(5.6, 182.8), isl(IW, 180.8), isl(IW, 179.6), isl(IW, 174.2), isl(IW, 171.6)];
 export const CHANNELS = [
-  { id: 'orrin-upper', of: 'river', level: 2, deep: 1.5, poly: [W(136), W(141), W(159.9), W(168.6), W(174.2), ISLAND[7], ISLAND[8], ISLAND[0], ISLAND[1], ISLAND[2], E(176), E(168.6), E(159.9), E(141), E(136)] },
+  { id: 'orrin-upper', of: 'river', level: 2, deep: 1.5, poly: [W(136), W(141), W(159.9), W(168.6), W(174.2), ISLAND[7], ISLAND[8], ISLAND[0], ISLAND[1], ISLAND[2], E(176.155), E(168.6), E(159.9), E(141), E(136)] },
   { id: 'orrin-lock', of: 'canal', level: 1.5, deep: 1.4, poly: [W(174.2), W(176), W(179.6), ISLAND[6], ISLAND[7]] },
-  { id: 'orrin-lower', of: 'river', level: 1, deep: 1.4, poly: [W(179.6), W(182), W(184.6), W(187), E(187), E(184.6), E(182), E(176), ISLAND[2], ISLAND[3], ISLAND[4], ISLAND[5], ISLAND[6]] }];
+  { id: 'orrin-lower', of: 'river', level: 1, deep: 1.4, poly: [W(179.6), W(182), W(184.6), W(187), E(187), E(184.6), E(182), E(176.155), ISLAND[2], ISLAND[3], ISLAND[4], ISLAND[5], ISLAND[6]] }];
 /* ---------- heights ---------- */
 const MARKET = [[136, 4.5], [141, 4.35], [150, 4.1], [160, 3.75], [165, 3.6], [172, 3.35], [180, 3.05], [187, 2.8]], TRACK = [[136, 4.3], [165, 4], [180, 3.65], [187, 3.4]], EAST = [[136, 3.4], [150, 3.3], [160, 3.4], [165, 3.4], [172, 3.15], [180, 2.85], [187, 2.8]];
 export const HILL = 5.7;
