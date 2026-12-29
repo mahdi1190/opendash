@@ -194,8 +194,8 @@ function _gtrCheerButton(on) {
 }
 /** A guest's cheer: the words over their crab at once (the host decides the spurt). */
 function _gtrCheerLocal(R) { const c = R.crabs[R.me]; if (!c) return; const at = _gtrAt(R.tr, c.s, c.i); gardenShoreFloat(at.x, at.y - .5, 'Go on!', { color: '#ffe08a' }); }
-/** Once a frame from the painter: the race moves, the button keeps its place and beats. */
-function _gtrFrame(time, dt) {
+/** Once a frame: the race moves, the button keeps its place and beats. */
+function _gtrFrame(dt) {
   const R = _gtcr.R; if (!R) return;
   if (!R.remote) _gtrStep(dt);
   else if (!R.done) { for (const c of R.crabs) { c.s += (c.to - c.s) * Math.min(1, dt * 6); } }
@@ -253,69 +253,11 @@ gardenShoreFxOn('rend', (A, ev) => {
 });
 
 /* ---------- drawn: the track scratched in the sand, the crabs going sideways ---------- */
-function _gtrCrabPaint(B, c, frame) {
-  const up = frame === 2, alt = frame === 1;
-  B.shadow(0, 1, 7.5, 2.2, .3, '#3a3020');
-  // legs, three each side, bent; the two frames swap which are lifted
-  for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) { const lift = (k % 2 === 0) === alt ? -1.1 : 0, x0 = sd * (3.4 + k * .9), y0 = -2 + k * .7; B.s(`M${x0} ${y0}l${sd * 2.4} ${-1.4 + lift}l${sd * 1.2} ${2.6 - lift}`, c.c2, .9); }
-  // claws: out in front, or both up high, waving
-  for (const sd of [-1, 1]) { const ax = sd * 4.2, ay = -4, cx = up ? sd * 6.4 : sd * 6, cy = up ? -10.5 : -5.6; B.s(`M${ax} ${ay}L${cx} ${cy}`, c.c2, 1.2); B.f(B.ell(cx, cy - .4, 1.9, 1.5), c.c).f(`M${cx + sd * .2} ${cy - 1.8}l${sd * 1.4} -1.4l-.2 1.8z`, c.c2); }
-  // the shell: wider than tall, lit from the upper left, a ridge along its front
-  B.f(B.ell(.3, -2.6, 5.4, 3.3), c.c2).f(B.ell(0, -3, 5, 3), B.lin(-5, -6, 5, 0, [[0, c.c3], [.5, c.c], [1, c.c2]])).s(`M-4.4 -1.6Q0 -.2 4.4 -1.6`, c.c2, .6, .8).f(B.ell(-1.8, -4.4, 1.8, .8), '#ffffff', .35);
-  // eyes on stalks
-  for (const sd of [-1, 1]) { B.s(`M${sd * 1.3} -5.4l${sd * .3} -1.9`, c.c2, .6); B.f(B.circ(sd * 1.6, -7.5, .85), '#1a1612').f(B.circ(sd * 1.4, -7.8, .3), '#ffffff', .9); }
-}
 /** A crab for the talk card (a fragment in the card's 44 by 56 frame, its feet at 0,0). */
 function _gtrCrabSvg(c) {
   return `<g transform="translate(0 -4) scale(2.4)"><ellipse cx="0" cy="1" rx="7" ry="2" fill="#3a3020" opacity="0.25"/><path d="M-4.2 -4L-6 -5.6M4.2 -4L6 -5.6" stroke="${c.c2}" stroke-width="1.2"/><ellipse cx="-6" cy="-6" rx="1.9" ry="1.5" fill="${c.c}"/><ellipse cx="6" cy="-6" rx="1.9" ry="1.5" fill="${c.c}"/><path d="M-3.4 -2l-2.4 -1.4l-1.2 2.6M-4.3 -1.3l-2.4 -1.4l-1.2 2.6M3.4 -2l2.4 -1.4l1.2 2.6M4.3 -1.3l2.4 -1.4l1.2 2.6" stroke="${c.c2}" stroke-width="0.9" fill="none"/><ellipse cx="0" cy="-3" rx="5" ry="3" fill="${c.c}"/><ellipse cx="-1.8" cy="-4.4" rx="1.8" ry="0.8" fill="#fff" opacity="0.35"/><path d="M-1.3 -5.4l-.3 -1.9M1.3 -5.4l.3 -1.9" stroke="${c.c2}" stroke-width="0.6"/><circle cx="-1.6" cy="-7.5" r="0.85" fill="#1a1612"/><circle cx="1.6" cy="-7.5" r="0.85" fill="#1a1612"/></g>`;
 }
-const GT_TRBOX = Object.freeze([-6, -18, GT_RACE.lenPx + 10, GT_RACE.laneW * 4 + 6]);
-function _gtrTrackPaint(B) {
-  const L = GT_RACE.lenPx, H = GT_RACE.laneW * 4, S = { line: '#9a845c', lineHi: '#f2e4bc', peb: ['#8a867c', '#a8a094', '#6e6a62', '#c8c0b0'] }, r = gardenRand(91);
-  B.f(B.rect(0, 0, L, H), '#c4ae7e', .18);   // (sand smoothed flat for the track)
-  for (let i = 0; i <= 4; i++) { const y = H * (.04 + i * .24); let d = `M2 ${y}`; for (let x = 12; x <= L - 2; x += 10) d += `L${x} ${y + (r() - .5) * 1.2}`; B.s(d, S.line, 1.1, .72).s(d.replace(/(\d+(\.\d+)?) (\d+(\.\d+)?)/g, (m, a, _b, c) => a + ' ' + (Number(c) + .8)), S.lineHi, .5, .35); }
-  // the start: a row of pebbles; the finish: a stick dragged across, and a little stick with a strip of weed for a flag
-  for (let k = 0; k < 9; k++) B.f(B.ell(6 + (r() - .5) * 2, H * (k / 8) * .96 + 1, 1.6 + r(), 1.1 + r() * .5), S.peb[k % 4]).f(B.ell(5.6, H * (k / 8) * .96 + .4, .7, .4), '#ffffff', .35);
-  let d = `M${L - 6} -2`; for (let y = 2; y <= H + 2; y += 4) d += `L${L - 6 + (r() - .5) * 1.6} ${y}`; B.s(d, S.line, 1.4, .7);
-  B.f(B.ell(L - 1, 2.4, 3, 1.1), '#3a3020', .25).s(`M${L - 1.4} 2L${L} -16`, '#7a5a3a', 1.2).s(`M${L - 1.6} 2L${L - .2} -16`, '#a8845a', .5, .7).f(`M${L} -16l7 2l-7 2.6z`, '#4f6a34', .9).f(`M${L} -16l5 1.4l-5 .6z`, '#7a9a4a', .8);   // (a short stick at the finish, a strip of weed for its flag)
-}
-const GardenTideRaceSprites = {
-  id: 'crab-race',
-  paint(scene, root) { this.scene = scene; this.root = root; this.objs = typeof GardenPaintTide !== 'undefined' ? GardenPaintTide.objects() : null; this.crabs = []; this.track = null; this.last = 0; this.for = null; },
-  clear() { for (const im of this.crabs || []) { try { im.destroy(); } catch (e) { /* gone */ } } if (this.track) { try { this.track.destroy(); } catch (e) { /* gone */ } } if (this.mark) { try { this.mark.destroy(); } catch (e) { /* gone */ } } this.crabs = []; this.track = null; this.mark = null; this.scene = null; },
-  tick(time, view) {
-    const scene = this.scene; if (!scene) return;
-    let dt = Math.min(2, (time - (this.last || time)) / 1000); this.last = time;   // (real time: a slow frame does not slow the race; worked in small steps)
-    while (dt > .06) { _gtrStep(.06); dt -= .06; }
-    _gtrFrame(time, dt);
-    const R = _gtcr.R;
-    if (!R || (R.done && performance.now() - R.endAt > 8000)) { if (this.track) this.clear0(); return; }
-    const W = GARDEN_WORLD, K = 3;
-    if (this.for !== R) {
-      this.clear0(); this.for = R;
-      if (!gardenShoreBake(scene, 'gt-track', GT_TRBOX, _gtrTrackPaint, 2)) return;
-      this.track = gardenShoreImage(scene, this.root, 'gt-track', GT_TRBOX, R.tr.ox, R.tr.oy, 2).setDepth(-9345.14).setRotation(R.tr.angle);
-      if (this.root.sort) this.root.sort('depth');
-      for (let i = 0; i < 4; i++) for (let f = 0; f < 3; f++) gardenShoreBake(scene, 'gt-crab|' + i + '|' + f, [-10, -14, 10, 4], (B) => _gtrCrabPaint(B, GT_CRABS[i], f), K);
-      if (!gardenShoreBake(scene, 'gt-crab-mark', [-5, -5, 5, 1], (B) => B.f('M-3.4 -4L3.4 -4L0 .4z', '#fffdf4').s('M-3.4 -4L3.4 -4L0 .4z', '#8a6a3a', .6, .9), K)) return;
-      for (let i = 0; i < 4; i++) { const im = gardenShoreImage(scene, this.objs || this.root, 'gt-crab|' + i + '|0', [-10, -14, 10, 4], 0, 0, K); this.crabs.push(im); }
-      this.mark = gardenShoreImage(scene, this.objs || this.root, 'gt-crab-mark', [-5, -5, 5, 1], 0, 0, K);
-    }
-    if (!this.crabs.length) return;
-    const motion = typeof gardenMotionOn !== 'function' || gardenMotionOn(), step = Math.floor(time / 110) % 2;
-    for (const c of R.crabs) {
-      const im = this.crabs[c.i]; if (!im) continue;
-      const at = _gtrAt(R.tr, c.s, c.i), x = at.px, y = at.py;
-      const moving = !R.done && R.t >= 0 && Math.abs(c.v || (c.to != null ? c.to - c.s : 0)) > .001 && !(c.wave > 0) && !(c.nap > 0);
-      const f = c.wave > 0 ? 2 : moving && motion ? step : 0, key = 'gt-crab|' + c.i + '|' + f;
-      if (im._k !== key) { im.setTexture(key); im._k = key; }
-      im.setPosition(x, y + (c.nap > 0 ? 1 : 0)).setDepth(y).setScale(.85 / K);
-      if (c.i === R.me && this.mark) this.mark.setPosition(x, y - 15 - (motion ? Math.abs(Math.sin(time / 260)) * 1.5 : 0)).setDepth(y + .01);
-    }
-    if (this.mark) this.mark.setVisible(R.me >= 0);
-  },
-  clear0() { for (const im of this.crabs) { try { im.destroy(); } catch (e) { /* gone */ } } if (this.track) { try { this.track.destroy(); } catch (e) { /* gone */ } } if (this.mark) { try { this.mark.destroy(); } catch (e) { /* gone */ } } this.crabs = []; this.track = null; this.mark = null; this.for = null; },
-};
-if (window.GardenPaintTide) GardenPaintTide.parts.push(GardenTideRaceSprites);
+/* the race runs by itself, in small steps (a slow picture does not slow it) */
+setTimeout(() => { if (typeof wdMod === 'function') wdMod({ id: 'tide-race', visit: true, fun: false, frame(dt) { if (!_gtcr.R) return; let d = Math.min(2, Number(dt) || 0); while (d > .06) { _gtrStep(.06); d -= .06; } _gtrFrame(d); } }); }, 0);
 GT_ROW_SOURCES.push((px, py, T) => gardenTideRaceRows(px, py, T));
 GT_RUN.race = (spot) => gardenTideRaceRun(spot);

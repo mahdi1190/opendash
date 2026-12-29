@@ -3,6 +3,7 @@
    asking what would stand in front of what (setting out a sight, a mushroom behind a barn) and where on a thing its parts hang.
    ============================================================ */
 const GARDEN_LOOK_BOX = Object.freeze({
+  'old-angler': [-1,-1,1,1], 'lf-chest': [-20,-26,20,6],
   'ld-cairn': [-42,-96,46,12], 'ld-beacon': [-34,-134,36,10], 'ld-stones': [-112,-104,118,12], 'ld-grotto': [-82,-128,84,14], 'ld-ring': [-46,-70,48,6],
   'ld-warren': [-80,-46,82,4], 'ld-hut': [-86,-138,72,6], 'ld-orchard-wall': [-64,-72,66,6], 'ld-folly': [-52,-272,54,12], 'ld-treehouse': [-130,-262,126,14],
   'ld-clamp': [-52,-44,66,8], 'ld-barrels': [-42,-84,56,8], 'ld-bee-boles': [-100,-64,100,10], 'ld-press': [-26,-104,50,8], 'ld-bell': [-26,-92,26,8],

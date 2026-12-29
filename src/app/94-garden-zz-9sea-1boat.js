@@ -11,7 +11,7 @@
                    herself, slowly; a gust (gardenSeaGust) fills the sail and she leaps; a friend on the sheet who trims as a gust comes
                    in makes her faster still
      the water     three probes along the hull (bow, middle, stern) in the boat's own class of water, round the shore as drawn, round
-                   painted rocks (GardenPaintVale.seaRocks), moored boats, buoys and every other boat; fast and white water stop her with a
+                   moored boats, buoys and every other boat; fast and white water stop her with a
                    line, the swell band at the sea's edge stops a boat with no keel (rule 15: you see why)
    THE BOAT ON SCREEN. Her hull is painted (the painted props' brush) once per look at 24 headings, lazily, in two layers: what is
    behind the crew (the water round her, the hull, the inside, the far gunwale) and what is in front of them (the near topsides and
@@ -75,13 +75,6 @@ function gardenSeaBoatOut(type) {
 }
 
 /* ---------- the water a boat may be on ---------- */
-/** A painted sea rock at (x, y)? (H15: the harbour's skerries and the Old Man push their [x, y, rx, ry] in cells.) */
-function gardenSeaRockAt(x, y, pad) {
-  const R = typeof GardenPaintVale !== 'undefined' && GardenPaintVale && GardenPaintVale.seaRocks; if (!R || !R.length) return false;
-  const p = pad || 0;
-  for (let i = 0; i < R.length; i++) { const r = R[i], dx = (x - r[0]) / (r[2] + p), dy = (y - r[1]) / (r[3] + p * 0.6); if (dx * dx + dy * dy < 1) return true; }
-  return false;
-}
 /** Why a boat of type T may not have a probe at (x, y): '' when she may. own: the boat itself (other boats are gone round). */
 function _gseaIceAt(x, y) { return typeof _GD_ICE !== 'undefined' && _GD_ICE.size > 0 && gardenIceAt(x, y); }
 function _gseaWhyNot(T, x, y, own) {

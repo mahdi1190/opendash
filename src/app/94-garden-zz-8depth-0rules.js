@@ -8,9 +8,7 @@
    as the world draws it (gardenIslandCrossingGeometry; the thing's footprint), so a new bridge or a new pier on any layout just works.
 
    PER LEVEL. For a swimmer beneath it the deck blocks nothing: its supports do (a footbridge's trestle posts, the hump bridge's cutwater
-   and end piers, the pier's piles). For a walker on it the deck is ground, as it always was, and nothing below it matters. While anyone
-   is beneath it, its own picture is drawn again over them, faded, so nobody is lost from view (the lid: 94-garden-zz-8depth-2lids.js),
-   and whoever stands on it stays on top.
+   and end piers, the pier's piles). For a walker on it the deck is ground, as it always was, and nothing below it matters.
 
    GARDEN_UNDER.crossing[kind] (a crossing's kind) and GARDEN_UNDER.kind[kind] (a GARDEN_KINDS kind) = {
      swim     you swim beneath it                       peek   too low to pass under (a log): nothing passes
@@ -21,23 +19,21 @@
      face     px its near face drops below the deck to the water (the arches are cut in it)
      gate     shut while the crossing's own gate (gateId) is shut: logs chained across its arches, nobody passes
      piles    the posts the world draws under the deck (94-garden-native-world.js pierPiles) hold a swimmer off
-     lid      how its picture is drawn again over you: 'vale' (the vale painter's own drawing of it, 94-garden-paint-vale-1places.js),
-              'gate' (the gate's own baked base, 94-garden-native-painted-props.js), 'deck' (the world's drawing of the deck)
      name     the words for it
    }
    A crossing that has the layout's weir under it (within GARDEN_UNDER.weir cells) passes nothing: the river pours over the sill there.
-   Pure data and pure functions above the runtime files (1under, 2lids): a tool can run this file in a vm on any layout's json.
+   Pure data and pure functions above the runtime files (1under): a tool can run this file in a vm on any layout's json.
    ============================================================ */
 const GARDEN_UNDER = Object.freeze({
   head: 0.6,      // H: a swimmer's head and shoulders above the water
   weir: 2.5,      // cells: a crossing this near the layout's weir has the sill under it
   crossing: Object.freeze({
-    footbridge: Object.freeze({ swim: true, clear: 0.75, trestle: Object.freeze({ span: 58, edge: 3, beam: 5, drop: 12, r: 3.4 }), lid: 'vale', name: 'the footbridge' }),
-    'hump-bridge': Object.freeze({ swim: true, clear: 1.15, spans: Object.freeze([Object.freeze([0.17, 0.45]), Object.freeze([0.55, 0.83])]), face: 24, gate: true, lid: 'gate', name: 'the bridge' }),
+    footbridge: Object.freeze({ swim: true, clear: 0.75, trestle: Object.freeze({ span: 58, edge: 3, beam: 5, drop: 12, r: 3.4 }), name: 'the footbridge' }),
+    'hump-bridge': Object.freeze({ swim: true, clear: 1.15, spans: Object.freeze([Object.freeze([0.17, 0.45]), Object.freeze([0.55, 0.83])]), face: 24, gate: true, name: 'the bridge' }),
     log: Object.freeze({ peek: true, clear: 0.25, name: 'the log' }),
   }),
   kind: Object.freeze({
-    pier: Object.freeze({ swim: true, clear: 0.6, piles: true, lid: 'deck', name: 'the pier' }),
+    pier: Object.freeze({ swim: true, clear: 0.6, piles: true, name: 'the pier' }),
   }),
 });
 /** Point in a polygon of {x, y} points. */

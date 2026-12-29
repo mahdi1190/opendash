@@ -1,7 +1,5 @@
 /* ============================================================
-   DEPTH: SWIMMING UNDER (26 Nov 2026, the depth lane). The rules are 94-garden-zz-8depth-0rules.js; the faded picture drawn over
-   whoever is beneath a thing is 94-garden-zz-8depth-2lids.js; the posts, the boom and the floats are painted by
-   94-garden-paint-vale-1depth.js.
+   DEPTH: SWIMMING UNDER (26 Nov 2026, the depth lane). The rules are 94-garden-zz-8depth-0rules.js.
 
    The zones. gardenUnderZones() finds every raised thing you can pass beneath, from the layout's crossings (by crossing kind) and the
    things found standing (by kind: a pier, as far as it is built), each zone in the thing's own drawn place. A cell bucket gives the
@@ -25,7 +23,7 @@
    ============================================================ */
 const _gdu = { zones: null, key: '', keyT: 0, bucket: null, byCrossing: null, list: [], gate: new Map(), gateT: 0, rivers: null, riverSig: '', sigT: 0, sig: '', shutCell: null, said: {}, where: null, whereT: 0, underId: '', underT: 0, scratch: { t: 0, s: 0 } };
 const GDU_OFF = Object.freeze([[0, 0], [-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.35]]);   // (the height file's own margins round a deck)
-const GDU_BOOM = Object.freeze({ up: 18 });   // px out from a shut bridge's upstream side where its logs float (clear of its parapet), 94-garden-paint-vale-1depth.js
+const GDU_BOOM = Object.freeze({ up: 18 });   // px out from a shut bridge's upstream side where its logs float (clear of its parapet)
 function _gduW() { return GARDEN_WORLD; }
 /** The pier's piles as the world draws them (94-garden-native-world.js pierPiles): [{x, y} px]. */
 function _gduPiles() {
@@ -100,7 +98,7 @@ function _gduOpenSig() {
 /** Is the land at (x, y) (cells) shut to the feet by its region's gate? */
 function _gduShutLand(x, y) { try { return typeof gardenZoneLockAt === 'function' ? !!gardenZoneLockAt(Math.floor(x), Math.floor(y)) : false; } catch (e) { return false; } }
 /** The rivers, sampled every quarter cell: where each is open (either bank is open land), and where it runs on into shut land (a line of
- *  floats is drawn across it there, 94-garden-paint-vale-1depth.js). Made again when what is open changes. */
+ *  floats is drawn across it there). Made again when what is open changes. */
 function gardenDepthRivers() {
   const sig = _gduOpenSig(); if (_gdu.rivers && _gdu.riverSig === sig) return _gdu.rivers;
   const out = { samples: [], bucket: new Map(), floats: [] };
@@ -150,13 +148,6 @@ function gardenDepthShutWater(x, y) {
   const i = cy * W.cols + cx; let v = _gdu.shutCell[i];
   if (v < 0) { let c = null; try { c = gardenIslandBaseCell(cx, cy); } catch (e) { c = null; } v = c && c.freshwater && _gduShutLand(cx + .5, cy + .5) ? 1 : 0; _gdu.shutCell[i] = v; }
   return v === 1;
-}
-/** What the vale paints from this file (94-garden-paint-vale-1depth.js): the booms on shut bridges and the floats on shut water. A change
- *  (a gate opened, a region opened) paints the vale again. */
-function gardenDepthArtSig() {
-  let s = 'dp1:';
-  try { for (const z of gardenUnderZones() || []) if (z.gate) s += z.id + (gardenUnderOpen(z) ? '+' : '-'); s += '|' + gardenDepthRivers().floats.map(f => f.key).join(','); } catch (e) { /* as before */ }
-  return s;
 }
 /* ---------- the swimmer: what holds you beneath a raised thing ---------- */
 /** At (x, y) (cells) beneath a passable crossing: is the way stopped (its dry ends, a post, a pier between its arches, its shut boom)? */

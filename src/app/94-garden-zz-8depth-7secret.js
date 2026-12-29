@@ -3,7 +3,7 @@
    secret tunnel between two regions".
 
    A SECRET WAY is any tunnel row with secret: true (assets/garden/vale-depth.json), its mouths of the kind 'slab': an old flagstone with an
-   iron ring, flush in the turf and half grown over, that looks like nothing much (94-garden-paint-vale-1depth-mouths.js draws it). Until
+   iron ring, flush in the turf and half grown over, that looks like nothing much. Until
    someone opens it every mouth is shut; look at the slab, heave on its ring (three heaves alone, one with a friend heaving beside you) and
    it grinds aside: the steps go down, the way is open for good, for everyone who comes to this garden. A mouth whose land is not open
    yet stays shut by the land's own rule. The vale's first map (in the deeds cellar, 94-garden-zz-8depth-6finds.js) marks where to look.

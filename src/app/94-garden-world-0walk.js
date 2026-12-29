@@ -110,8 +110,7 @@ function _gwFormOf(pts, src) {
   for (let cy = Math.floor(Math.min(...ys)); cy <= Math.floor(Math.max(...ys)); cy++) for (let cx = Math.floor(Math.min(...xs)); cx <= Math.floor(Math.max(...xs)); cx++) { const k = cx + ',' + cy; if (!cells.has(k) && _gwInPoly(cx + .5, cy + .5, pts)) cells.set(k, 1); }
   return Object.freeze({ poly: pts, cells, x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys), src });
 }
-/** The middle line of a ruin wall's layout band, in cells: the line its painter stands the wall on (the same points:
- *  94-garden-paint-vale-1places.js ruins()). The band's outline runs down one side and back up the other. */
+/** The middle line of a ruin wall's layout band, in cells. The band's outline runs down one side and back up the other. */
 function gardenRuinWallMid(polygon) {
   const n = polygon.length >> 1, a = polygon.slice(0, n), b = polygon.slice(n).reverse(), m = Math.min(a.length, b.length), mid = [];
   for (let i = 0; i < m; i += 2) mid.push([(a[i][0] + b[i][0]) / 2, (a[i][1] + b[i][1]) / 2]);

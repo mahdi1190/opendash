@@ -31,11 +31,6 @@ function gardenNativeRelease(scene) {
   // the world's sprites that live on between visits (the dig spot, the forage, the cart...): their drawings are made again on the next
   // frame of the garden (_gwSpritesFrame makes a node for a sprite with none)
   if (typeof _gwSprites !== 'undefined' && _gwSprites) step('the sprites', () => { for (const S of _gwSprites) if (ofScene(S.node)) S.node = null; });
-  // the tide's layers (94-garden-tide-*.js): each part's paint() sets its scene, root and objects again; clear() let go of the scene only
-  if (window.GardenPaintTide && Array.isArray(GardenPaintTide.parts)) step('the tide', () => {
-    if (typeof GardenPaintTide.scene === 'function' && GardenPaintTide.scene() === scene) GardenPaintTide.clear();
-    for (const p of GardenPaintTide.parts) for (const k of ['root', 'objs']) { const v = p[k]; if (v && typeof v === 'object' && (v.scene === scene || !v.scene)) p[k] = null; }
-  });
   // the pets' last look at the world kept the pets that were in it (97-pets-7roam.js: _ptwStop has already put them away)
   if (typeof _ptw !== 'undefined' && _ptw && _ptw.W && _ptw.W.pets !== _ptw.pets) step('the pets', () => { if (_ptw.W.pets.some(P => ofScene(P.node) || ofScene(P.root))) _ptw.W.pets = _ptw.pets; });
 }

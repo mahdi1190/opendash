@@ -100,19 +100,7 @@ function _plSeen(x, y) { try { if (typeof _gwInView !== 'function' || !_gw || !_
 /** Straight behind you (round 5, the critic: a pet a cell behind you, at the default camera, sits on your head). The band just above your feet,
  *  as wide as you and the pet together, up to two cells back. */
 function _plBehindYou(x, y, P) { const pl = _ptwPlayer(); if (!pl) return false; const half = P ? _plHalf(P) : 0.3; return Math.abs(x - pl.x) < half + 0.38 && y < pl.y - 0.12 && y > pl.y - 2.1; }
-/** Behind or among the maypole's ribbons (round 5, the critic: a cheer, a nap on your feet and a dug hole half hidden in the ribbon cone). */
-const _plRib = { sig: null, boxes: [] };
-function _plRibBoxes() {
-  try { if (typeof GardenPaintVale === 'undefined' || !GardenPaintVale || !GardenPaintVale.feet) return _plRib.boxes;
-    const sig = GardenPaintVale.feetSig ? GardenPaintVale.feetSig() : ''; if (sig === _plRib.sig) return _plRib.boxes;
-    _plRib.sig = sig; _plRib.boxes = GardenPaintVale.feet().filter(f => /maypole/i.test(f.src || '')).map(f => ({ cx: (f.x0 + f.x1) / 2, y0: f.y0, y1: f.y1 })); } catch (e) { /* none */ }
-  return _plRib.boxes;
-}
-function _plInRibbons(x, y, tight) {
-  for (const f of _plRibBoxes()) { if (Math.abs(x - f.cx) < (tight ? 1.0 : 1.25) && y > f.y0 - (tight ? 1.7 : 2.4) && y < f.y1 + 0.35) return true; }
-  return false;
-}
-function _plStandOk(x, y) { if (_plBehindYou(x, y) || _plInRibbons(x, y)) return false; try { if (typeof gardenWorldFree === 'function' ? !gardenWorldFree(x, y, 0.3) || !gardenWorldFree(x, y + 0.5, 0.2) || !gardenWorldFree(x, y + 0.95, 0.25) : !_ptwFree(x, y)) return false; } catch (e) { return false; } return _plSeen(x, y); }   // (and nothing standing just in front of it: round 4 found it half behind the sundial)
+function _plStandOk(x, y) { if (_plBehindYou(x, y)) return false; try { if (typeof gardenWorldFree === 'function' ? !gardenWorldFree(x, y, 0.3) || !gardenWorldFree(x, y + 0.5, 0.2) || !gardenWorldFree(x, y + 0.95, 0.25) : !_ptwFree(x, y)) return false; } catch (e) { return false; } return _plSeen(x, y); }   // (and nothing standing just in front of it: round 4 found it half behind the sundial)
 /** Too far from you to read (over two cells, or out of view), or so close it would stand on you. */
 function _plFar(P, tight) { const pl = _ptwPlayer(); if (!pl) return false; const d = Math.hypot(pl.x - P.x, (pl.y - P.y) * 1.4); return d > (tight ? 1.15 : 2.1) || Math.abs(pl.x - P.x) < 0.5 && Math.abs(pl.y - P.y) < 0.6 || !_plSeen(P.x, P.y); }
 /** Your companion's stage: just beside you (two thirds of a cell to a cell off, a little in front), on the side it is already on. */

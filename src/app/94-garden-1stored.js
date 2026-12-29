@@ -90,24 +90,23 @@ function gardenFeatureRow(f) {
  *  The ring is as wide as the picture's own foot (its art row's box) and one cell deep in front and behind. */
 /** A standing thing's painted box in world px, [x0, y0, x1, y1]: its art row's box from the middle of its foot, else its footprint and height. */
 function _gardenPictureBox(id, x, y, w, h, tall) {
-  const W = GARDEN_WORLD, A = window.GardenPaintedMarks && GardenPaintedMarks.ART, b = A && A[id] && A[id].box, cx = (x + w / 2) * W.cellW, foot = (y + h) * W.cellH;
+  const W = GARDEN_WORLD, b = GARDEN_LOOK_BOX[id], cx = (x + w / 2) * W.cellW, foot = (y + h) * W.cellH;
   return b ? [cx + b[0] * .9, foot + b[1] * .92, cx + b[2] * .9, foot] : [x * W.cellW, foot - Math.max(1, tall || 1) * 56, (x + w) * W.cellW, foot];
 }
 function _gardenFeatureClearWhy(f, x, y, m) {
-  const W = GARDEN_WORLD, w = f.w || 1, h = f.h || 1, A = window.GardenPaintedMarks && GardenPaintedMarks.ART, art = A && A[f.id];
-  const half = art && art.box ? Math.max(-art.box[0], art.box[2]) / W.cellW : w / 2 + .3, reach = Math.max(1, Math.ceil(half - w / 2 - .2));
+  const W = GARDEN_WORLD, w = f.w || 1, h = f.h || 1, art = GARDEN_LOOK_BOX[f.id];
+  const half = art ? Math.max(-art[0], art[2]) / W.cellW : w / 2 + .3, reach = Math.max(1, Math.ceil(half - w / 2 - .2));
   const lv = m && m.level ? m.level.level : 1, statics = (typeof gardenIslandData === 'function' && gardenIslandData().static) || [];
   // never on a path (a footprint on the lane put the observatory across it), never in a gate's crossing (a prize board stood in the forest arch)
   for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) { const base = typeof gardenIslandBaseCell === 'function' ? gardenIslandBaseCell(cx, cy) : null; if (base && (base.route || base.reservation === 'apron')) return 'Keep the path clear'; }
   for (const g of (typeof GARDEN_ZONE_GATES !== 'undefined' ? GARDEN_ZONE_GATES : [])) { if (!g.crossSpan) continue; const xs = g.crossSpan.map(p => p[0]), ys = g.crossSpan.map(p => p[1]); if (x + w > Math.min(...xs) - 2.5 && x < Math.max(...xs) + 2.5 && y + h > Math.min(...ys) - 2.5 && y < Math.max(...ys) + 2.5) return 'Too close to the gate'; }
   // a tall picture covers the ground behind it as well: a windmill went up in front of a scarecrow, its sails over it
-  const up = art && art.box ? 1 + Math.floor(Math.max(0, -art.box[1] - 60) / W.cellH / 2) : 1;
+  const up = art ? 1 + Math.floor(Math.max(0, -art[1] - 60) / W.cellH / 2) : 1;
   // no tree stands in it or just in front of it (the windmill inside a great tree, the savings oak and the hill flag lost
   // under the wood's canopy), and no tall building in front hides it (the bandstand behind the land office's roof)
   // (a trunk is a box {x0, y0, x1, y1}: this read t.x and t.y, which a box has not, so an orchard tree's crown stood in
   // front of the bandstand: art director, round 3. A crown is about three cells across, so its trunk keeps 1.5 cells off.)
   { const feet = _gwPaintedTrunks(); for (const t of feet) { const tx = (t.x0 + t.x1) / 2, ty = t.y1; if (tx > x - reach - 1.5 && tx < x + w + reach + 1.5 && ty > y - up && ty < y + h + 3.5) return 'Too close to a tree'; } }
-  if (typeof GardenPaintWood !== 'undefined' && GardenPaintWood && GardenPaintWood.standing) { const trees = GardenPaintWood.standing() || []; for (const t of trees) if (!t.thicket && t.cx > x - reach - 1.2 && t.cx < x + w + reach + 1.2 && t.cy > y - up - 1 && t.cy < y + h + 3) return 'Too close to a tree'; }
   // nor on a village square's setts (the hill flag and the observatory went up on the green)
   { const plazas = (typeof gardenIslandData === 'function' && gardenIslandData().presentation && gardenIslandData().presentation.plazas) || []; for (let cy = y; cy < y + h; cy++) for (let cx = x; cx < x + w; cx++) for (const p of plazas) if (p.rx && p.ry && Math.pow((cx + .5 - p.x) / (p.rx + .6), 2) + Math.pow((cy + .5 - p.y) / (p.ry + .6), 2) <= 1) return 'Keep the square clear'; }
   // no picture over another: the observatory and the museum went up right behind the watermill (the mill's roof over

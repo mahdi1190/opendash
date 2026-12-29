@@ -443,9 +443,9 @@ function _p1muGoRoom(id, via) {
 }
 
 /* ---------- going in ---------- */
-/** The painted rooms are what the walk-through is drawn with: Phaser on, the Painted village style chosen. */
+/** Only where the garden is open and you may go in. */
 function _p1muCan() {
-  try { return !!(window.GardenNative && GardenNative.active() && window.GardenRoomArt && window.GardenNativePainted && GardenNativePainted.wanted() && window.GardenNativeRooms && typeof GRM_PLAY !== 'undefined' && typeof _grmMayEnter === 'function'); } catch (e) { return false; }
+  try { return !!(window.GardenNative && GardenNative.active() && window.GardenRoomArt && window.GardenNativeRooms && typeof GRM_PLAY !== 'undefined' && typeof _grmMayEnter === 'function'); } catch (e) { return false; }
 }
 /** Go into the museum (from gardenMuseumOpen). false: the pop-up opens instead. */
 function gardenP1MuseumWalk(o) {
