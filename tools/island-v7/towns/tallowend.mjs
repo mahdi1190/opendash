@@ -13,12 +13,13 @@ const inP = (x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < 
 /** Inside: nearly level, a little up to the tenement court, and the steep line of the steps. Outside: the slope and the cliff as the country has them, so that the back wall stands where the ground jumps. */
 export function height(x, z) {
   const low = x < 232 ? mix(3, 3.4, (x - 224) / 6) : z < 176 && x > 262 ? mix(3.6, 4.1, (176 - z) / 8) : mix(3.4, 3.6, (x - 250) / 22), steps = mix(3.4, 9.1, (185.9 - z) / 9);
-  if (x > 236.9 && x < 240.1 && z < 186) return Math.max(low, steps);
+  /* the ground of the steps goes on under the houses along them: no ditch between the flight and a front */
+  if (z < 186 && x > (z > 177 && z < 183.8 ? 236.3 : 236.9) && x < (z < 182.8 ? 241.3 - Math.max(0, z - 177.1) * .1 : 240.1)) return Math.max(low, steps);
   if (inP(x, z)) return low;
   const s = z - cliff(x); return x < 240 ? mix(low, 9.3, (6.6 - s) / 6.2) : mix(low, 9.4, (3 - s) / 3);
 }
 export const STREETS = [
-  { id: 'ta-steps', name: 'Orchard Steps', kind: 'lane', w: 2.8, pave: 0, floor: 'cobble', line: [[238.2, 186.4], [238.4, 184], [238.6, 181], [239.2, 178.4], [239.5, 177.2]] },
+  { id: 'ta-steps', name: 'Orchard Steps', kind: 'lane', w: 2.8, pave: 0, floor: 'cobble', line: [[238.2, 186.4], [238.35, 184], [238.65, 181], [239, 178.4], [239.2, 177.2]] },
   { id: 'ta-elbow', name: 'The Elbow', kind: 'lane', w: 1.5, pave: 0, floor: 'cobble', line: [[238.3, 184.9], [242.3, 184.5], [243.8, 182.7], [244.7, 181.2]] },
   { id: 'ta-wick', name: 'Wick Street', kind: 'lane', w: 2.3, pave: 0, floor: 'cobble', line: [[244.6, 181.2], [252, 181.2], [258.6, 181.2]] },
   { id: 'ta-tallow', name: 'Tallow Street', kind: 'street', w: 2.8, pave: 0, floor: 'cobble', line: [[277.4, 177.6], [272, 177.6], [266.6, 177.7]] },
@@ -34,7 +35,7 @@ export const PLACES = [
   { id: 'ta-gardens', name: 'The Embankment Gardens', poly: [[262.3, 186.8], [267.4, 186.8], [266.5, 188.7], [264.3, 190.5], [262.3, 190.5]], floor: 'lawn', border: 0 }];
 export const CHANNELS = [];
 export const EDGES = [['terrace', [[224.3, 180.4], [233.4, 180.4], [233.5, 177], [236.7, 176.9]]], ['terrace', [[240.3, 176.8], [255.3, 176.7], [263.6, 172.9], [264.8, 171.9], [264.8, 169], [267.8, 168.8], [267.8, 165.6]]]];
-export const STAIRS = [{ id: 'ta-orchard-steps', from: [238.3, 185.6], to: [239.5, 177.3], w: 2.4 }];
+export const STAIRS = [{ id: 'ta-orchard-steps', from: [238.2, 185.6], to: [239.1, 177.3], w: 2.4 }];
 const H = 'home', F_ = 'flats', B = 'brick-tall', N = 'narrow', T = 'timber';
 export const ROWS = [
   // Skin Lane: the last three houses before the water
@@ -42,7 +43,7 @@ export const ROWS = [
   // the steps: doors one above the other
   { id: 'ta-sw', q: [[236.8, 184.1], [236.8, 181.1], [233.8, 181.1], [233.8, 184.1]], open: 'l', back: 'yard', list: [[3, N, 2, H, 'Bottom Step']] },
   { id: 'ta-su', q: [[236.8, 181.1], [236.8, 177.4], [233.8, 177.4], [233.8, 181.1]], open: 'r', back: 'yard', list: [[3.6, N, 2, H, 'Halfway']] },
-  { id: 'ta-se', q: [[240.8, 177.1], [240.2, 183], [243.1, 183], [243.6, 177.1]], open: 'lr', back: 'yard', list: [[2.95, B, 2, H, 'Out of Breath'], [2.95, N, 3, H]] },
+  { id: 'ta-se', q: [[241, 176.9], [240.5, 183], [243.1, 183], [243.6, 176.9]], open: 'r', back: 'yard', list: [[2.95, B, 2, H, 'Out of Breath'], [2.95, N, 3, H]] },
   // Wick Street: two thin terraces, one with its back in the cliff, one with its back to the Cut; the Pinch goes through between them
   { id: 'ta-n', q: [[243.7, 180], [255.5, 180], [255.5, 177.1], [243.7, 177.1]], open: 'r', back: 'yard', list: [[2.95, B, 2, H], [2.95, B, 2, H], [2.95, B, 3, F_, '', { homes: 2 }], [2.95, N, 2, H, 'The Damp One']] },
   { id: 'ta-s1', q: [[251.5, 182.4], [244.7, 182.4], [244.9, 185.3], [251.5, 185.3]], open: 'lr', back: 'yard', list: [[2.95, B, 2, 'washhouse', 'The Washhouse'], [3.85, 'warehouse', 2, 'boxing', 'The Fat Lip']] },
