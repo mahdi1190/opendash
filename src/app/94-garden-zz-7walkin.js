@@ -20,8 +20,13 @@ function gardenRiseStep(P, a, q) {
   const aside = (far) => { const sx = Math.abs(dx) >= Math.abs(dy), v = Math.hypot(dx, dy); for (let k = 3; k <= far; k += 3) for (const g of [-1, 1]) { const X = sx ? x : x + g * k, Y = sx ? y + g * k : y; if (!can(X, Y, sx ? X + dx : X, sx ? Y : Y + dy)) continue; const nx = sx ? x : x + g * Math.min(k, v), ny = sx ? y + g * Math.min(k, v) : y; if (!can(x, y, nx, ny)) continue; x = nx; y = ny; return true; } return false; };
   for (let i = 0; i < n; i++) { if (can(x, y, x + dx, y + dy)) { x += dx; y += dy; } else if (Math.abs(dx) > 1e-4 && can(x, y, x + dx, y)) x += dx; else if (Math.abs(dy) > 1e-4 && aside(9)) continue; else if (Math.abs(dy) > 1e-4 && can(x, y, x, y + dy)) y += dy; else if (!aside(27)) break; } return { x, y };
 }
-/** Both at once: round what stands there, and along the edges. */
-function gardenRoomFeet(a, q) { const P = gardenRise(_grm.R, _grm.S), c = _grmClamp(q.x, q.y); if (!P) return c; const r = gardenRiseStep(P, a, c), e = _grmClamp(r.x, r.y); return Math.hypot(e.x - r.x, e.y - r.y) < .5 ? r : gardenRiseStep(P, a, e); }
+/** Both at once: round what stands there, and along the edges. No step ends deeper inside a thing than it began (more than a hair): or one stands wedged between a chair and a wall, with no way back. */
+const _wknDeep = (p) => { const h = _grmHold(p.x, p.y); return Math.hypot(h.x - p.x, h.y - p.y); };
+function gardenRoomFeet(a, q) {
+  const P = gardenRise(_grm.R, _grm.S); if (!P) return _grmClamp(q.x, q.y); const most = Math.max(1, _wknDeep(a) + .01);
+  for (const t of [q, { x: q.x, y: a.y }, { x: a.x, y: q.y }]) { const c = _grmClamp(t.x, t.y), r = gardenRiseStep(P, a, c), e = _grmClamp(r.x, r.y), n = Math.hypot(e.x - r.x, e.y - r.y) < .5 ? r : gardenRiseStep(P, a, e); if (_wknDeep(n) <= most) return n; }
+  return { x: a.x, y: a.y };
+}
 /** What a way on foot goes round, k of its size; what lies beyond the floor is wall. */
 function _wknSolid(P, k) { const C = _wknC(), F = _grmFloorOf(), B = _grmBlocksOf().map(b => b.map((v, i) => i > 1 && i < 4 ? v * k : v)); for (const f of _grm.S.folk || []) if (!/lie|sleep/.test(f.pose)) B.push([f.x, f.y, 38 * (f.up ? 1 : .8), 24 * (f.up ? 1 : .8)]); return (x, z) => { const p = C.toPx(P, x, z); if (p.x < F.x0 - 1 || p.x > F.x1 + 1) return true; for (const [bx, by, rx, ry, box] of B) { const a = (p.x - bx) / rx, b = (p.y - by) / ry; if (box ? Math.abs(a) < 1 && Math.abs(b) < 1 : a * a + b * b < 1) return true; } return false; }; }
 function gardenRiseWalk(P, x, y, go) {

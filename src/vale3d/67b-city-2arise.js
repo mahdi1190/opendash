@@ -29,7 +29,7 @@ C.canStep = (P, x, z, X, Z) => {
   return true;
 };
 /** A way on foot from one place to another, round things (solid(x, z)) and up the steps: [{ x, z }, ...] or null. A grid of .2 by .16; where that finds none, once more with half of it (the gap between a lamp and a dresser). It ends there, or, where that is inside something or over the rim of a drop, at the nearest place feet do get to. */
-C.route = (P, x0, z0, x1, z1, solid, b) => way(P, x0, z0, x1, z1, solid, b, 1) || way(P, x0, z0, x1, z1, solid, b, .5);
+C.route = (P, x0, z0, x1, z1, solid, b, once) => way(P, x0, z0, x1, z1, solid, b, 1) || (once ? null : way(P, x0, z0, x1, z1, solid, b, .5));
 const way = (P, x0, z0, x1, z1, solid, b, fine) => {
   const sx = .2 * fine, sz = .16 * fine, mx = P.W / 2 - .25, za = b ? b.z0 : -1.8, zb = b ? b.z1 : .7, nx = Math.floor(mx * 2 / sx) + 1, nz = Math.floor((zb - za) / sz) + 1, X = i => -mx + (i % nx) * sx, Z = i => za + Math.floor(i / nx) * sz, ok = new Int8Array(nx * nz), free = (i) => ok[i] || (ok[i] = solid(X(i), Z(i)) ? -1 : 1);
   /* the first corner is one you can get to in a straight step; only where there is none (wedged between two chairs) the very nearest. The rim of a deck is no corner: a body does not lean out over the drop */ const near = (x, z, back) => { let k = -1, d0 = 9, k2 = -1, d2 = .3; for (let i = 0; i < nx * nz; i++) { const d = Math.hypot(X(i) - x, Z(i) - z); if (d >= d0 && d >= d2 || d >= 1.1 || free(i) < 0 || Math.abs(C.floorY(P, X(i), Z(i)) - C.floorY(P, x, z)) > STEP) continue; if (d < d0 && (back || line(P, x, z, X(i), Z(i), solid))) { d0 = d; k = i; } else if (d < d2) { d2 = d; k2 = i; } } return k < 0 ? k2 : k; };
