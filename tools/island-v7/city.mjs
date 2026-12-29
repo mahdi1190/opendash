@@ -117,14 +117,14 @@ export const EDGES = [
   ['terrace', [[84, 119.3], [96, 119.3], [108.6, 119.3], [108.6, 113.4]]], ['terrace', [[112.9, 119], [112.9, 108.5], [120, 108.5], [128, 108.5]]], ['terrace', [[135.6, 107.7], [135.2, 104], [134.6, 98.6]]],
   ['river', [[149.9, 97.4], [149.9, 120], [149.9, 145.3]]], ['river', [[149.9, 150.2], [149.9, 163], [149.9, 178]]], ['river', [[156.1, 170], [156.1, 143], [156.1, 97.4]]],
   ['canal', [[106.4, 150.1], [128, 150.1], [149.9, 150.1]]], ['canal', [[121.2, 145.4], [113, 145.4], [104.6, 145.4], [101.1, 146.9], [98.8, 149.8], [97.8, 153.3], [97.8, 170]]], ['canal', [[102.5, 179.4], [102.5, 154], [103.1, 152.1], [104.5, 150.7], [106.4, 150.1]]],
-  ['quay', [[149.9, 178], [139, 178], [139, 170], [128, 170], [117, 170], [117, 179.4], [102.5, 179.4]]], ['quay', [[176.6, 170], [166, 170], [156.1, 170]]], ['quay', [[97.8, 170], [91, 170], [84.4, 170]]]];
+  ['quay', [[149.9, 178], [139, 178], [139, 170], [128, 170], [117, 170], [117, 179.4], [102.5, 179.4]]], ['quay', [[177.4, 168.2], [177.4, 170], [166, 170], [156.1, 170]]], ['quay', [[97.8, 170], [91, 170], [84.4, 170]]]];
 export const STAIRS = [
   { id: 'cathedral-steps', from: [110.8, 119.2], to: [110.8, 113], w: 3.8 }, { id: 'theatre-steps', from: [138.6, 109.4], to: [134.8, 107.9], w: 2.6 },
   { id: 'water-steps-1', from: [123.6, 171.4], to: [123.6, 170], w: 2.2 }, { id: 'water-steps-2', from: [132.4, 171.4], to: [132.4, 170], w: 2.2 }];
 /* ---------- street trees, by the pair along their street: [kind, x, z] ---------- */
 const run = (kind, a, b, n) => Array.from({ length: n }, (_, i) => [kind, a[0] + (b[0] - a[0]) * (n > 1 ? i / (n - 1) : 0), a[1] + (b[1] - a[1]) * (n > 1 ? i / (n - 1) : 0)]);
 /** Rows of street trees: [kind, units between two, [from, to], ...]. The step is even for the whole row; where it begins is fitted to the doors (build.mjs); two rows of one entry are a pair, tree opposite tree (the two banks of the river, the same distance from the middle of the water, 153). */
-export const AVENUES = [['plane', 5, [[146.9, 98.6], [146.9, 162]], [[159.1, 98.6], [159.1, 162]]], ['yew', 4.9, [[84.9, 108.6], [84.9, 118.4]]]];
+export const AVENUES = [['rowan', 20, [[148.9, 98.6], [148.9, 162]], [[157.1, 98.6], [157.1, 162]]], ['yew', 4.9, [[84.9, 108.6], [84.9, 118.4]]]];
 export const TREES = [['lime', 124.07, 136.6, .8], ['lime', 135.53, 136.6, .8], ['oak', 169.7, 104.9], ['lime', 169.7, 123.2], ['apple', 105.1, 135]];
 /* ---------- named spots for stalls, cafés, players, buskers: [id, kind, x, z, turn, radius] ---------- */
 /* 'line': things side by side on one line, the same step between them, all with the same face: [..., half its length, 0, [kinds, null = a place left free], step] */
