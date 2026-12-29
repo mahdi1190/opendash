@@ -12,11 +12,24 @@ const tool = (id) => { let m = null; try { m = V.tool(id); } catch (e) { m = nul
 /** Does a thing of the room stand there? */
 C.solidAt = (R, x, z) => R.P.items.some(i => { const T = C.THINGS[i.t]; if (!T || T.wall || T.hang || T.flat || !T.size) return false; const at = C.place(R.P, i); if ((at.y || 0) - at.f > .9 || T.size[2] < .12) return false; const c = Math.cos(at.ry || 0), q = Math.sin(at.ry || 0), dx = x - at.x, dz = z - at.z; return Math.abs(dx * c - dz * q) < T.size[0] / 2 + .12 && Math.abs(dx * q + dz * c) < T.size[1] / 2 + .12; });
 C.folkSync = (R, st) => { R.want = st; };
+const lookOf = (f) => f.look || (typeof cityResident === 'function' && cityResident(f.id) || {}).look, rowOf = (id) => typeof cityResident === 'function' ? cityResident(id) : null;
+/** Those who are in there as you come in, made with the room (66b-inside-ahead.js), a little at a time: R.ahead, unseen until C.folkFrame gives them their place. */
+C.folkAhead = function* (R) {
+  R.ahead = new Map(); let L = []; try { L = typeof cityIn === 'function' ? cityIn(R.P.id) : []; } catch (e) { L = []; } for (const f of L) { if (!R.P.stands[f.stand] || R.ahead.has(f.id)) continue; const look = lookOf(f), a = yield* V.residentSteps(look, f.id, false, rowOf(f.id)); a.root.visible = false; if (R.gone) { a.remove(); break; } R.ahead.set(f.id, { a, k: JSON.stringify(look || null) }); (IN.on ? S : IN.set).actors.add(a.root); yield; } return [...R.ahead.values()].map(q => q.a.root);
+};
+/** The body for somebody of the room: one made ahead, or sewn now, three thousandths of a second a picture; null: not yet. */
+const bodyFor = (R, f) => {
+  const look = lookOf(f), h = R.ahead && R.ahead.get(f.id); if (h) { R.ahead.delete(f.id); if (h.k === JSON.stringify(look || null)) { h.a.root.visible = true; S.actors.add(h.a.root); return h.a; } h.a.remove(); }
+  if (R.sew && R.sew.id !== f.id && performance.now() - R.sew.t < 400) return null; if (!R.sew || R.sew.id !== f.id) { C.sewOff(R); R.sew = { id: f.id, g: V.residentSteps(look, f.id, false, rowOf(f.id)) }; } const t0 = R.sew.t = performance.now(); for (;;) { const q = R.sew.g.next(); if (q.done) { R.sew = null; S.actors.add(q.value.root); return q.value; } if (performance.now() - t0 > 3) return null; }
+};
+C.sewOff = (R) => { const w = R.sew; R.sew = null; if (w) for (let q; !(q && q.done);) { q = w.g.next(); if (q.done) q.value.remove(); } };
+/** Whoever was made and never came to stand there goes with the room. */
+C.folkGone = (R) => { R.gone = 1; C.sewOff(R); if (R.ahead) { for (const q of R.ahead.values()) q.a.remove(); R.ahead.clear(); } };
 /** At most one new body a frame. */
 C.folkFrame = (R, st, dt, t) => {
-  const L = st && st.folk || [], M = IN.folk3 = R.people, me = IN.people.get('me'), row = (id) => typeof cityResident === 'function' ? cityResident(id) : null; let made = 0; const seen = new Set(), ts = V.together ? V.together.now() : t;
+  const L = st && st.folk || [], M = IN.folk3 = R.people, me = IN.people.get('me'), row = rowOf; let made = 0; const seen = new Set(), ts = V.together ? V.together.now() : t;
   for (const f of L) {
-    seen.add(f.id); let r = M.get(f.id); const s = R.P.stands[f.stand]; if (!s) continue; if (!r) { if (made) continue; made = 1; const q = f.look || (row(f.id) || {}).look; r = { a: V.resident(q, f.id, row(f.id)), x: s.X, z: s.Z, yaw: s.yaw, sp: 0, stand: f.stand }; M.set(f.id, r); }
+    seen.add(f.id); let r = M.get(f.id); const s = R.P.stands[f.stand]; if (!s) continue; if (!r) { if (made) continue; made = 1; const a = bodyFor(R, f); if (!a) continue; r = { a, x: s.X, z: s.Z, yaw: s.yaw, sp: 0, stand: f.stand }; M.set(f.id, r); }
     if (r.stand !== f.stand) { r.stand = f.stand; r.way = null; if (!R.P.rise && typeof gardenRoomWay === 'function') { const p = C.toPx(R.P, r.x, r.z), q = C.toPx(R.P, s.X, s.Z); r.way = gardenRoomWay(p.x, p.y, q.x, q.y).map(w => C.toRoom(R.P, w.x, w.y)); } }   // (round the table, as you go yourself)
     while (r.way && r.way.length && Math.hypot(r.way[0].x - r.x, r.way[0].z - r.z) < .06) r.way.shift(); const to = r.way && r.way[0], dx = (to ? to.x : s.X) - r.x, dz = (to ? to.z : s.Z) - r.z, d = Math.hypot(dx, dz), far = d > .05; let pose = POSE[f.pose] || 'idle', yaw = s.yaw; if (far) { let v = Math.min(d, dt * 1.0), X = dx, Z = dz; if (R.P.rise) { if (r.to !== f.stand) { r.to = f.stand; r.path = C.route(R.P, r.x, r.z, s.X, s.Z, (x, z) => C.solidAt(R, x, z)) || []; } while (r.path.length && Math.hypot(r.path[0].x - r.x, r.path[0].z - r.z) < .08) r.path.shift(); if (r.path.length) { X = r.path[0].x - r.x; Z = r.path[0].z - r.z; } v = Math.min(v * C.paceAt(R.P, r.x, r.z), Math.hypot(X, Z)); } const q = Math.hypot(X, Z) || 1; r.x += X / q * v; r.z += Z / q * v; yaw = Math.atan2(X, Z); pose = 'idle'; } const fl = R.P.rise ? C.footY(R.P, r.x, r.z) : 0, F = r.fl = r.fl == null ? fl : lerp(r.fl, fl, 1 - Math.exp(-dt * 14)); r.sp = lerp(r.sp, far ? 1.0 : 0, 1 - Math.exp(-dt * 8));
     const pal = st.talk !== f.id && typeof cityChatting === 'function' ? cityChatting(f.id) : null, me = (pal && IN.people.get('f' + pal.w)) || IN.people.get('me'), mine = st.talk === f.id || !!pal, asleep = f.act === 'sleep', seat = /^chair|^nod/.test(pose), up = me ? Math.atan2(me.x - r.x, me.z - r.z) : yaw, near = me ? Math.hypot(me.x - r.x, me.z - r.z) : 9; if (mine && !seat && !asleep && !far) { yaw = me ? up : yaw; if (/warm|gaze|hammer|stir|lean/.test(pose)) pose = 'idle'; }
@@ -45,7 +58,7 @@ C.cover = (R, r, on, s, t) => {
     k.sheet(rows, cl, { mt: 'cloth' }); r.quilt = C.mesh(k); r.quilt.castShadow = r.quilt.receiveShadow = true; r.quilt.position.set(s.X - .06, s.h + C.floorY(R.P, s.X, s.Z), s.Z); R.root.add(r.quilt); }
   r.quilt.scale.y = 1 + Math.sin(t * 1.0) * .025;
 };
-C.folkOff = (R) => { for (const r of R.people.values()) r.a.remove(); R.people.clear(); const me = IN.people.get('me'); if (me) me.a.root.visible = true; };
+C.folkOff = (R) => { C.folkGone(R); for (const r of R.people.values()) r.a.remove(); R.people.clear(); const me = IN.people.get('me'); if (me) me.a.root.visible = true; };
 const HP = new THREE.Vector3(), SZ = new THREE.Vector3();
 /** From which side a face can be seen: the wanted side first, then a step to the left or right, until nothing as tall as the face (a press, a loom, a cupboard) stands between. */
 const freeYaw = (R, h, want, d) => {
