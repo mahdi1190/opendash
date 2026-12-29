@@ -119,13 +119,13 @@ vec3 lampLit(vec3 p, vec3 n, float wrap){ vec3 mine = carryLit(p, n, max(wrap, .
 `;
 
 /* ---------- shadows: nine soft taps in a fixed square, the same for every picture, so an edge neither speckles nor crawls; it fades out before the shadow picture ends ---------- */
-U.uMs = { value: 1 }; U.uTaps4 = { value: 0 };   /* (on Low four taps, set between the nine: a little harder an edge, half the work) */
+U.uMs = { value: 1 }; U.uTaps4 = { value: 0 }; U.uShIn = { value: 0 };   /* (on Low four taps, set between the nine: a little harder an edge, half the work; uShIn: how far inside the shadow picture's rim the shadows end, while its size changes: 90-stage.js) */
 (function () {
   const C = THREE.ShaderChunk, s = C.shadowmap_pars_fragment, i = s.indexOf('float phi = interleavedGradientNoise( gl_FragCoord.xy ) * PI2;'), a = s.lastIndexOf('vec2 texelSize', i), e = s.indexOf('* 0.2;', i); if (i < 0 || a < 0 || e < 0) return;
-  C.shadowmap_pars_fragment = 'uniform float uTaps4;\n' + s.slice(0, a) + `
+  C.shadowmap_pars_fragment = 'uniform float uTaps4, uShIn;\n' + s.slice(0, a) + `
     vec2 v3p = shadowRadius / shadowMapSize; float v3s = 0.; if ( uTaps4 > .5 ) v3s = 4. * ( texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, -.6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( -.6, .6 ) * v3p, shadowCoord.z ) ) + texture( shadowMap, vec3( shadowCoord.xy + vec2( .6, .6 ) * v3p, shadowCoord.z ) ) );
     else for ( int j = -1; j <= 1; j ++ ) for ( int i = -1; i <= 1; i ++ ) v3s += float( ( 2 - abs( i ) ) * ( 2 - abs( j ) ) ) * texture( shadowMap, vec3( shadowCoord.xy + vec2( i, j ) * v3p, shadowCoord.z ) );
-    vec2 v3e = min( shadowCoord.xy, 1. - shadowCoord.xy ); shadow = mix( 1., v3s / 16., smoothstep( 0., .05, min( v3e.x, v3e.y ) ) );` + s.slice(e + 6);
+    vec2 v3e = min( shadowCoord.xy, 1. - shadowCoord.xy ); shadow = mix( 1., v3s / 16., smoothstep( 0., .05, min( v3e.x, v3e.y ) - uShIn ) );` + s.slice(e + 6);
 })();
 
 /* ---------- edges: bright snow beside a dark branch keeps its smooth edge only if the two are brought closer together before the card averages them. So whatever the garden's own camera sees is

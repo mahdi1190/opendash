@@ -50,6 +50,12 @@ CT.plan = (lot, shared) => {
   const de = lot.door ? lot.door.e : 0, du = lot.door ? lot.door.u : .5, A = Q[de], B = Q[(de + 1) % n], Ld = hyp(sub2(B, A)); q.door = { e: de, u: du * Ld }; if (o.arcade) { q.arc = { d: 1.5, n: Math.max(1, Math.round(L0 / 1.95)), pier: .42, th: .36, h: 2.3 }; } if (o.passage) { const w = 1.6, u = (du < .5 ? .70 : .30); q.pass = { u, w, h: 2.12 }; }
   return q;
 };
+/** What the house is to the lens: its ground floor, behind the arcade where it has one; the floors over that, as far out as they stand; its roof with its own slopes. */
+CT.lensRows = (q) => {
+  const { Q, up: T, n } = q, h = q.lot.h, eaves = q.rt === 'front' ? [1, 3] : q.rt === 'along' ? [0, 2] : T.map((_, e) => e), area = T.reduce((a, p, i) => { const b = T[(i + 1) % n]; return a + p[0] * b[1] - b[0] * p[1]; }, 0) < 0 ? -1 : 1, e = eaves.map(i => { const a = T[i], b = T[(i + 1) % n], l = hyp(sub2(b, a)) || 1; return [a[0], a[1], -(b[1] - a[1]) / l * area, (b[0] - a[0]) / l * area]; }), roof = { k: q.rt === 'hip' ? q.rise / Math.max(.5, Math.min(...e.map(([x, z, u, v]) => (T.reduce((s, p) => s + p[0], 0) / n - x) * u + (T.reduce((s, p) => s + p[1], 0) / n - z) * v))) : q.k, h: q.rise, e }, y1 = h + q.top;
+  if (q.lot.floors < 2 || !q.arc && !(q.S.jetty > 0)) return [{ poly: q.arc ? grow(Q, Q.map((_, i) => i === 0 ? -q.arc.d : 0)) : Q, y0: h - .3, y1, roof }]; const y = h + q.lev[1];
+  return [{ poly: q.arc ? grow(Q, Q.map((_, i) => i === 0 ? -q.arc.d : 0)) : Q, y0: h - .3, y1: y, top: y }, { poly: T, y0: y - .1, y1, roof, up: 1 }];
+};
 /** How far from the end of its wall a drainpipe comes down: windows and shutters stay clear of it (84b-roofs.js climbs it). */
 CT.PIPE = .07;
 /** The room a house's own bay takes along its front, [from, to], or null. */
