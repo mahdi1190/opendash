@@ -68,7 +68,7 @@ function gardenFairGuestState(ev, A) {
   const was = new Map(_gfg.horses);
   const mine = [...next.entries()].find(([, s]) => s === 'me');
   if (_gfg.riding && _gfg.riding.pending) { if (mine && typeof _gfgRideOn === 'function') { const spot = _gfg.riding.spot; _gfg.riding = null; next.delete(mine[0]); _gfg.horses = new Map([...next]); _gfgRideOn(mine[0], spot); } else if (performance.now() - _gfg.riding.t0 > 4000) { _gfg.riding = null; wdWhisper('Every horse is taken! Wait for the next turn.', 4000); try { if (_ga.cur && _ga.cur.id === 'ride') gartActStop(true); } catch (e) { /* fine */ } } }
-  if (!(_gfg.riding && _gfg.riding.i != null) && mine) next.delete(mine[0]);   // (the host still has me on: I got off; it hears)
+  if (!(_gfg.riding && _gfg.riding.i != null) && mine) { next.delete(mine[0]); if (performance.now() - (_gflv.offAt || 0) > 2500) { _gflv.offAt = performance.now(); gardenFairLiveOff(mine[0]); } }   // (the host still has me on: I got off, and it is told again, or that horse would stay taken)
   if (_gfg.riding && _gfg.riding.i != null && !mine && !_gfg.riding.pending) next.set(_gfg.riding.i, 'me');
   _gfg.horses = next;
   for (let i = 0; i < 8; i++) if (String(was.get(i)) !== String(next.get(i)) && typeof _gfgRedrawHorse === 'function') _gfgRedrawHorse(i);

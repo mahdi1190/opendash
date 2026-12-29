@@ -322,7 +322,7 @@ function _hsTexInUse(key) { const S = _hsInside() ? _grm.S : null; if (!S || !S.
 function _hsRoomRefresh(R, S, first) {
   S.rev = _gd.rev; S.snapRef = gpVisiting() ? _hsSnapRef() : null;
   const v = _hsView(); S.view = v;
-  S.pieces = v ? v.pieces.filter(p => p.s === S.slot) : [];
+  S.pieces = v ? v.pieces.filter(p => p.s === S.slot).sort((a, b) => a.u < b.u ? -1 : a.u > b.u ? 1 : 0) : [];   // (one order on every screen: whoever looks for the first seat, or the first thing they like, finds the same one)
   S.shell = houseShellFor(R.slot, (v && v.rooms) || {});
   if (S.carry && S.carry.u && !S.pieces.some(p => p.u === S.carry.u) && typeof _hsMoveDrop === 'function') _hsMoveDrop(R, S, 'gone');
   S.blocks = _hsBlocksFor(S, S.pieces.filter(p => !(S.carry && S.carry.u === p.u)));
@@ -340,7 +340,7 @@ function _hsGlowKey(scene) {
 const _HS_FLAME = Object.freeze({ 'hf-candlestick': [0, -30, 150], 'hf-oil-lamp': [0, -27, 210], 'hf-standard-lamp': [0, -96, 280] });   // (room px over the foot, at HOUSE_ART_K)
 /** Make the room's pictures match its pieces: one image each (created when its texture is baked), lamps and their light, clocks' hands. */
 function _hsSync(R, S) {
-  const s = _hsNative(); if (!s || !s.context.scene || !s.context.scene.add) return;   // (only the painted room has pictures to hang: the 3D one shows S.pieces itself, 66-inside.js)
+  const s = _hsNative(); if (!s || !(s.context.scene && s.context.scene.add)) return;   // (only the painted room has pictures to hang: the 3D one shows S.pieces itself, 66-inside.js)
   const scene = s.context.scene, keep = new Set(), tod = _hsLight().tod, tint = { night: 0xa6a2b4, dusk: 0xe4d4cc, dawn: 0xf0e6e4 }[tod] || 0xffffff;   // (the room's own light on its things: dimmer and bluer at night)
   _hst.onReady = () => { if (_hsInside() && _grm.S === S && _hsNative() === s) _hsSync(R, S); };
   for (const p of S.pieces) {
@@ -505,7 +505,7 @@ function _hsKick(S, p) {
 /** A nap, once a day something comes of it. */
 function _hsNap(R, S, p) {
   const s = _hsNative();
-  if (s && gardenMotionOn()) { const r = s.context.scene.add.rectangle(0, 0, 960, 600, 0x0a0812, 0).setOrigin(0, 0).setDepth(9700); s.root.add(r); s.context.scene.tweens.add({ targets: r, alpha: .72, duration: 700, yoyo: true, hold: 900, onComplete: () => r.destroy() }); }
+  if (s && s.context.scene && s.context.scene.add && gardenMotionOn()) { const r = s.context.scene.add.rectangle(0, 0, 960, 600, 0x0a0812, 0).setOrigin(0, 0).setDepth(9700); s.root.add(r); s.context.scene.tweens.add({ targets: r, alpha: .72, duration: 700, yoyo: true, hold: 900, onComplete: () => r.destroy() }); }
   if (gpVisiting()) { _grmSay('You lie down for a moment on your friend’s bed. Very comfortable. You get up before anyone sees.'); return; }
   const dream = _hsLine('nap', p, ['You dream the garden is very small and you are very large. Everything fits in a teacup.', 'You dream of rain on the roof, and wake to find it was only the fire.', 'You doze off and dream of a fish that tells a joke. You cannot remember the end.', 'A short sleep, and a long dream about bees.']);
   const got = _hsGive('house.nap', { 'mat:timber': 1 });

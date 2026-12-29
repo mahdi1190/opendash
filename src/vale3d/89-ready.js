@@ -76,9 +76,16 @@ function begun() { texts.clear(); row.length = 0; scrap = null; for (const w of 
    the card has come to it is anything asked (or after a dozen pictures, on a card that never rests). */
 let flag = null, flagAt = 0; const idle = () => { if (!flag) return !!V.covered; const g = r.getContext(); if (g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED && V.frame - flagAt < 12) return false; g.deleteSync(flag); flag = null; return true; };
 V.readyAfter = () => { if (arrived.size) { for (const g of arrived) lend(g); arrived.clear(); } if (flag || !wait.length || !r || S.r !== r) return; const g = r.getContext(); flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); flagAt = V.frame; g.flush(); };
+/* In a room the same, for what comes into it after it was opened (somebody in the hall, the thing on the block): out of sight until the card knows it. What is there at the opening has been waited for (V.roomFirst). */
+let roomOf = null, roomN = 0, roomK = null; function inRoom() {
+  const IN = V.inside; if (!IN || !IN.on || IN.first) { roomOf = null; return; } const at = IN.sp && IN.sp.room || IN.room, open = roomOf === at; if (!open) { roomOf = at; roomN++; roomK = new Set(); } const L = [], N = [];
+  S.scene.traverse(m => { if (m._rmN === roomN && m._rmM === m.material || !drawn(m) || !m.material) return; m._rmN = roomN; m._rmM = m.material; let k = '' + kind(m); for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid; if (!roomK.has(k)) { roomK.add(k); L.push(m); } N.push(m); });
+  if (!open) return; if (L.length) begin(L, S.scene); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
+}
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
+  if (S.scene !== home) inRoom(); else roomOf = null;
   if (S.scene === home) { const f = V.covered || !V.playing ? early : queueUp; for (const o of fresh) if (o.parent && rooted(o)) f(o); takeFresh(); sendSome(); }
   if (later.length && !V.covered && S.scene === home && wait.length < 12) { const G = later.splice(0, 4); for (const g of G) { laterBy.delete(g.k); for (const [m, mask] of g.ms) m.layers.mask = mask; } begin(G.map(g => g.ms[0][0])); for (const g of G) { const P = missing(g.ms[0][0]); if (P.length) for (const [m, mask] of g.ms) hold(m, P, mask); } }
   if (fresh.length > 4000) { const K = fresh.filter(o => o.parent && rooted(o)); fresh.length = 0; for (const o of K) fresh.push(o); }   // (indoors nothing is looked at: what never got hung in the garden is let go)
