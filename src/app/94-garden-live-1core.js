@@ -216,12 +216,21 @@ function _gllGoPace(A, ev) {
   A.pace = Math.max(70, Math.min(GL_ACT_RUN * 1.1, A.lastPace ? (A.lastPace + v) / 2 : v));
   A.lastPace = A.pace;
 }
+/** A step told as it goes, with its time and pace: followed as close as the line allows (94-garden-live-1track.js). False: walk there as before. */
+function _gllGoTrack(A, ev) {
+  if (A.rd && typeof gardenRideOf === 'function' && gardenRideOf(A)) return true;   // (in their seat, or on the way down from it: that says where they are)
+  if (A.sea || A.top || A.leap6 || A.hop6 || A.link6 || A.ride6 || A.rd || A.flo || A.sit || A.fish || A.unplaced || ev.r || typeof trkHear !== 'function' || typeof document !== 'undefined' && document.hidden || !Number.isFinite(A.x)) return false;
+  if (!trkHear(A, 'w', ev, ev.x, ev.y, A.x, A.y)) return false; _gllWalkVia(A, null, ev.x, ev.y); if (A.goLater) { A.trk.on = false; return true; } A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.goAt = Date.now(); return true;   // clock-ok: how fast the places come
+}
 /** One step along the way, by time. Quiet updates keep host route origins
  * current while an indoor room covers the outdoor figures. */
 function _gllStep(A, dt, quiet) {
   const W = GARDEN_WORLD;
   let moving = false; if (A.flo) moving = A.moving;   // (carried and walked by the floor they are on: gardenFloorCarry)
-  if (A.tx != null) {
+  if (A.back) A.back = false; const K = A.trk && A.trk.on ? A.tx != null || A.flo || A.rd || A.trk.key !== 'w' ? (A.flo ? null : (A.trk.on = false, null)) : trkStep(A, dt, A.x, A.y, typeof _gwFree === 'function' ? _gwFree : null) : null;
+  if (K) {
+    A.x = K.x; A.y = K.y; moving = K.moving; A.back = K.back; A.drift = null; if (K.done) { A.stopAt = 0; const th = A.then; A.then = null; if (th) { try { th(); } catch (e) { console.error('[garden-live]', e); } } }
+  } else if (A.tx != null) {
     const dx = (A.tx - A.x) * W.cellW, dy = (A.ty - A.y) * W.cellH, d = Math.hypot(dx, dy);
     // their own feet run while the whole way is long, turns or no turns, and so does this: a figure that fell behind would not be there when they cast or sat down
     let rem = d;
@@ -258,8 +267,8 @@ function _gllStep(A, dt, quiet) {
       break;   // arrival callbacks can start another action; it gets its own frame
     }
   }
-  if (!moving && A.tx == null && A.drift && typeof gartMoveDrift === 'function') moving = gartMoveDrift(A, dt);
-  if (!moving && A.moving && !A.flo && A.tx == null && Date.now() < (A.stopAt || 0)) moving = true;   // clock-ok: as above
+  if (!K && !moving && A.tx == null && A.drift && typeof gartMoveDrift === 'function') moving = gartMoveDrift(A, dt);
+  if (!K && !moving && A.moving && !A.flo && A.tx == null && Date.now() < (A.stopAt || 0)) moving = true;   // clock-ok: as above
   if (moving !== A.moving) { A.moving = moving; A.key = ''; }
   if (!quiet && A.bob) { const bt = moving && !_gllReduced() && typeof gartMoveActor !== 'function' ? `translate(0 ${(-Math.abs(Math.sin(Date.now() / 90)) * 1.6).toFixed(2)})` : A.actLift ? `translate(0 ${-A.actLift})` : '';   /* (on a seat or a branch: lifted to its height, 94-garden-zz-7act-1core.js) */ if (A.bobT !== bt) { A.bobT = bt; A.bob.setAttribute('transform', bt); } }  // clock-ok: a little bob
   if (!quiet && !A.key) _gllPaint(A);
@@ -465,6 +474,7 @@ function gardenLiveStreamBack() {
     // (coop2) the host says at once that they are home: a friend's knock meanwhile was told "away", and they waited a minute or more. And whoever
     // the server no longer has has gone (a restarted server has nobody until they knock again): their figures stood there for good, frozen.
     if (typeof _glhBeat === 'function') _glhBeat();
+    coSet('ag.0', Date.now() % 1e6, { ttl: 5 });   /* clock-ok: only unique. (what the visitors do and where they stand was said meanwhile too: each says it again) */
     _glhTellAgain();   // (the whole garden again, and the state of every thing in it: what was said meanwhile never left this page)
   }
 }

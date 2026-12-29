@@ -13,8 +13,8 @@
      gartActDoingPush(force) now (an action has just begun)
      gartActDoingIn(A, ev)   their state arrived (94-garden-live-2visit.js, 3host.js)
    ============================================================ */
-const GA_DG = Object.freeze({ againMs: 15000, gapMs: 200 });
-const _gad = { sig: '', at: 0, n: 0, sentAt: 0 };
+const GA_DG = Object.freeze({ againMs: 15000, soonMs: [1200, 3500], gapMs: 200 });   // (soonMs: what has just changed is said twice more, soon: a lost 'sat down' is not left for a quarter of a minute)
+const _gad = { sig: '', at: 0, n: 0, sentAt: 0, said: 0 };
 // (puzzles solved on a visit go to the host as a 'solve' intent, 94-garden-wonder-h-trails.js and _glhSolve: one system for it)
 const _gadR2 = (v) => Math.round(v * 100) / 100;
 /** The way your body is turned on your own screen, in the degrees of gl:dg d (on a moving floor: from the way the floor points). The seat you
@@ -34,7 +34,7 @@ function _gadBody() {
     b.t = Math.max(0, Math.min(6000, Math.round((performance.now() - (cur.playT || cur.t0 || performance.now())) / 100)));   // (2.74.2: from when your figure really began it, after the turn: their copy and the stick keep time with yours)
   }
   else if (!_gw.moving && typeof gartMoveFacingDeg === 'function') { const own = _gadFace(null), deg = own != null ? own : Math.round(_gmvWrap(gartMoveFacingDeg())); if (Number.isFinite(deg)) b.d = deg === -180 ? 180 : deg; }   // (standing: the way you face, to the degree, so their figure is drawn as yours is: to the nearest eighth, -64 became -45, a side view for a back view)
-  { const w = typeof gardenRideWire === 'function' && gardenRideWire(); if (w) { b.a = 'ride'; b.u = w; delete b.d; } }   // (on a train, a boat, a balloon: which seat. 94-garden-ride-1core.js)
+  { const w = typeof gardenRideWire === 'function' && gardenRideWire(); if (w) { b.a = 'ride'; b.u = w; delete b.d; b.t = gardenRideWireAge(); } }   // (on a train, a boat, a balloon: which seat. 94-garden-ride-1core.js)
   if (_ga.carry && _ga.carry.id) { b.i = String(_ga.carry.id).slice(0, 64); if (_ga.carry.art) b.h = String(_ga.carry.art).slice(0, 64); }
   const f = _ga.fetch;
   if (f && Number.isFinite(f.x)) { b.p = { wait: 0, out: 1, back: 2, home: 3 }[f.phase] || 0; b.fx = _gadR2(f.x); b.fy = _gadR2(f.y); }
@@ -76,7 +76,8 @@ function _gadLive() {
 function _gadSend(b) {
   try {
     if (typeof glDoingOk === 'function' && glDoingOk(b)) return false;
-    if (_gll.role === 'visit') _glvSend('dg', b); else _glhSend('all', 'dg', b);
+    const sent = _gll.role === 'visit' ? _glvSend('dg', b) : _glhSend('all', 'dg', b);   // (it never left this computer: no number was given to it, so nobody misses it. It is said again)
+    if (sent && sent.then) sent.then((v) => { if (v == null) { _gad.said = 0; _gad.at = performance.now(); } }, () => {});
     return true;
   } catch (e) { return false; }
 }
@@ -85,10 +86,10 @@ function gartActDoingPush(force) {
   if (typeof _gw === 'undefined' || !_gw.on || !_gadLive()) { _gad.sig = ''; return; }
   const b = _gadBody(), { t, ...rest } = b, sig = JSON.stringify(rest), now = performance.now();
   void t;
-  const again = sig !== '{}' && now - _gad.at > GA_DG.againMs;
+  const soon = GA_DG.soonMs[_gad.said], again = soon ? now - _gad.at > soon : sig !== '{}' && now - _gad.at > GA_DG.againMs;
   if (!force && sig === _gad.sig && !again) return;
   if (!force && now - _gad.sentAt < GA_DG.gapMs) return;   // (the next tick takes it)
-  _gad.sig = sig; _gad.at = now; _gad.sentAt = now;
+  _gad.said = force || sig !== _gad.sig ? 0 : _gad.said + 1; _gad.sig = sig; _gad.at = now; _gad.sentAt = now;
   _gadSend(b);
 }
 function gartActDoingTick() {
@@ -106,6 +107,12 @@ function gartActRedraw(A) {
   const off = performance.now() - (A.actT0 || performance.now());
   if (!row.hold && off > row.ms) { A.actId = ''; if (A.dgNext) gartActDoingNext(A); return; }
   const id = A.actId; setTimeout(() => { if (A.actId === id && !A.moving) gartActRemote(A, id, performance.now() - A.actT0); }, 0);
+}
+/** Is it the move they are at already, said again? A word held up on the way looks as if it had begun later: a held one (sat down) in the same place is still that one,
+ *  and one that runs is not begun again before it could have ended. (Getting up says so in between: that wipes dgT0.) */
+function _gadSame(A, row, t0, ev) {
+  const late = t0 - A.dgT0; if (Math.abs(late) < 1500) return true; if (!row) return false;
+  return row.hold ? !Number.isFinite(ev.x) || Math.hypot(ev.x - A.actX, ev.y - A.actY) < 0.3 : late > 0 && late < row.ms;
 }
 function gartActDoingIn(A, ev) {
   if (!A || !ev || (typeof glDoingOk === 'function' && glDoingOk(ev))) return; if (typeof gardenRideHear === 'function') ev = gardenRideHear(A, ev);
@@ -144,7 +151,7 @@ function gartActDoingIn(A, ev) {
     return;
   }
   const t0 = performance.now() - (Number(ev.t) || 0) * 100;
-  if (A.actWant === a && A.dgT0 != null && Math.abs(A.dgT0 - t0) < 1500) { if (Number.isInteger(ev.d)) A.actDeg = ev.d; const row = GARDEN_ACTS[a]; if (row && row.hold && A.actId !== a && !A.moving && A.tx == null) { gartActRemote(A, a, performance.now() - t0); return; } /* (their figure was not drawn yet when it was first said: now) */ if (typeof gardenRestMoved === 'function') gardenRestMoved(A, ev.x, ev.y, Number.isInteger(ev.d) ? ev.d : null); return; }   // the same move, said again (their clock, not when it began here)
+  if (A.actWant === a && A.dgT0 != null && _gadSame(A, GARDEN_ACTS[a], t0, ev)) { if (Number.isInteger(ev.d)) A.actDeg = ev.d; const row = GARDEN_ACTS[a]; if (row && row.hold && A.actId !== a && !A.moving && A.tx == null) { gartActRemote(A, a, performance.now() - t0); return; } /* (their figure was not drawn yet when it was first said: now) */ if (typeof gardenRestMoved === 'function') gardenRestMoved(A, ev.x, ev.y, Number.isInteger(ev.d) ? ev.d : null); return; }   // the same move, said again (their clock, not when it began here)
   if (A.dgNext && A.dgNext.a === a && Math.abs(A.dgNext.t0 - t0) < 1500) return;   // (already waiting its turn)
   const at = { x: Number.isFinite(ev.x) ? ev.x : A.x, y: Number.isFinite(ev.y) ? ev.y : A.y, d: Number.isInteger(ev.d) ? ev.d : null };
   // a move that follows another (climb the tree, then sit on the branch: the table's then): the first is seen whole here before the next

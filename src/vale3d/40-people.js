@@ -332,7 +332,7 @@ class Actor {
     const w = this.who; if (!w || !w.root.parent) { this.at = null; } else { const o = w.root.position, p = this.root.position, dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz) || 1; let an = Math.atan2(dx, dz) - (this.yaw || 0); an = Math.atan2(Math.sin(an), Math.cos(an)); this.at = { a: an, y: clamp((o.y + 1.1 * w.root.scale.y - p.y - 1.1 * this.root.scale.y) / d, -.5, .5) }; }
     const on = this.at && !this.s.look && LOOKS.has(this.s.pose) ? 1 : 0; this.atK = lerp(this.atK || 0, on, 1 - Math.exp(-dt * 2.5)); if (this.atK > .01 && this.at) { this.aa = lerp(this.aa || 0, clamp(this.at.a, -.8, .8), 1 - Math.exp(-dt * 5)); const k = this.atK * (this.s.pose === 'idle' ? .55 + .35 * Math.sin((this.t || 0) * .37 + this.seed * 3) : .75); A.hy += (this.aa - A.hy) * clamp(k, 0, 1); A.hx -= this.at.y * .5 * this.atK; }
   }
-  remove() { if (this.building) { const i = SOON.indexOf(this); if (i >= 0) { SOON.splice(i, 1); this.root.add(this.J.hip); } } FACES.delete(this); S.actors.remove(this.root); this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
+  remove() { if (this.building) { const i = SOON.indexOf(this); if (i >= 0) { SOON.splice(i, 1); this.root.add(this.J.hip); } } FACES.delete(this); this.root.removeFromParent(); /* (wherever it hangs: a body made ahead for a room goes while the garden is what is drawn) */ this.root.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.skeleton) m.skeleton.dispose(); }); }
 }
 const _hq = new THREE.Quaternion();
 V.Actor = Actor;
