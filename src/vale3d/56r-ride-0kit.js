@@ -25,6 +25,21 @@ const fill = (k, m) => { const p = () => m.position; RK.job(function* () { const
 /** Its lens may open it, snow never lies on it: what people sit in and hold. */
 let dry = null; RK.dry = () => dry || (dry = V.detail && V.detail.mat ? V.detail.mat('ridedry', { fDecl: V.GLSL_HOLE, fColor: V.HOLE_CUT + ' v3Dry = 1.;' }) : V.mats.solid);
 RK.mesh = (k, mat, o) => fill(k, V.mesh(NONE, mat || V.mats.solid, o));
+/** Each of them by itself: one in trouble never stops the others (94-garden-live-0guard.js). */
+RK.each = (L, run, dt) => { for (const l of L) if (!gardenRests(l)) try { run(l, dt); } catch (e) { gardenStumbles(l, e, 'drawing a ' + (l.R && l.R.kind || 'ride')); } };
+/** Free for somebody on foot, whatever you are doing yourself (for a swimmer it is the water that is free). */
+RK.foot = (x, y) => { const s = _ght.swim; _ght.swim = null; try { return _gwFree(x, y); } finally { _ght.swim = s; } };
+/** The plank from a small boat's side to the bank while she lies there: a floor that is there for a while (94-garden-ride-4floor.js).
+    o: { x: half her width, y: her boards, z: how far along, stop(i): { x, z }, dry(x, z): how high the bank is there, null for water, late: seconds before it is laid }
+    rect(q, g): that piece of floor, or null;  draw(m, q, g): the model (RK.plank) where it lies. */
+RK.gang = (o) => {
+  const C = new Map(), L = [0, 0, 0, 0, 0, null], M = [L], late = o.late || (() => 0), by = (q) => q.stop < 0 ? 0 : Math.min(sstep(.4, 1.6, q.stood - late(q)), sstep(.1, 1.1, q.left));
+  const at = (q, g) => { const p = o.stop(q.stop), c = Math.cos(g.yaw), n = Math.sin(g.yaw), sd = (p.x - g.x) * c - (p.z - g.z) * n < 0 ? -1 : 1, k = q.stop * 2 + (sd > 0 ? 1 : 0), r = C.get(k); if (r && Math.hypot(r.x - g.x, r.z - g.z) < .06 && (r.X || V.t - r.t < 1)) return r.X ? r : null; const b = { sd, X: 0, h: 0, t: V.t, x: g.x, z: g.z }; C.set(k, b); for (let x = o.x + .1; x < 3.4; x += .1) { const h = o.dry(g.x + c * sd * x + n * o.z, g.z - n * sd * x + c * o.z); if (h != null && Math.abs(h - g.y - o.y) < 1.4) { b.X = x + .2; b.h = h; return b; } } return null; };
+  return {
+    rect(q, g) { if (by(q) < .93) return null; const b = at(q, g); if (!b) return null; const y = b.h + .03 - g.y; L[2] = o.z - .19; L[3] = o.z + .19; if (b.sd > 0) { L[0] = o.x - .17; L[1] = b.X; L[4] = o.y; L[5] = { up: [0, y], gate: [1, 0] }; } else { L[0] = -b.X; L[1] = .17 - o.x; L[4] = y; L[5] = { up: [0, o.y], gate: [-1, 0] }; } return M; },
+    draw(m, q, g) { const u = by(q), b = u > .02 ? at(q, g) : null; m.visible = !!b; if (!b) return; const c = Math.cos(g.yaw), n = Math.sin(g.yaw), a = b.sd * (o.x - .1), e = b.sd * b.X, y0 = g.y + o.y + .02, y1 = b.h + .02, l = Math.abs(e - a); m.position.set(g.x + c * a + n * o.z, y0, g.z - n * a + c * o.z); m.rotation.set(-Math.atan2(y1 - y0, l), Math.atan2(c * b.sd, -n * b.sd), 0, 'YXZ'); m.scale.set(.72, 1, Math.max(.05, Math.hypot(l, y1 - y0) * u)); },
+  };
+};
 RK.many = (fn, n, mat) => { const k = RK.kit('ride-many'); fn(k); const m = new THREE.InstancedMesh(NONE, mat || V.mats.solid, n); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); S.things.add(m); return fill(k, m); };
 RK.sweep = (k, f, s0, s1, step, prof, c, o) => {
   if (k.todo && k.later) return k.later((q) => RK.sweep(q, f, s0, s1, step, prof, c, o));
@@ -78,7 +93,7 @@ const JOB = 4; RK.ms = 0; RK.max = 0;
 V.parts.push({ name: 'ride-kit', build() { RK.jobs.length = 0; RK.now = null; dolls.length = 0; puffBuild(); for (let i = 0; i < SIT; i++) RK.job(function* () { yield* doll(i); }); for (const p of RK.parts) if (p.build) p.build(); }, frame(dt, t) {
   if (!V.playing || typeof _gw === 'undefined') return; const t0 = performance.now(); RK.T = gardenRideClock();
   if (RK.jobs.length || RK.now) { const f = U.uFocus.value; let b = 0; if (!RK.now && RK.jobs.length > 1) { let bd = 1e9; for (let i = 0; i < RK.jobs.length; i++) { const j = RK.jobs[i], p = j.at && j.at(), d = p ? (p.x || p.z ? Math.hypot(p.x - f.x, p.z - f.z) + 1 : 25) : j.x == null ? 20 : Math.hypot(j.x - f.x, j.z - f.z); if (d < bd) { bd = d; b = i; } } } const j = RK.now || RK.jobs.splice(b, 1)[0], lg = RK.log || (RK.log = []); do { const tj = performance.now(); let go = false; try { const r = j.it ? j.it.next() : j.fn(); if (r && typeof r.next === 'function') { j.it = r; go = true; } else go = !!(j.it && !r.done); } catch (e) { console.error('[ride job]', e); go = false; } const e = performance.now() - tj; if (e > (j.big || 0)) j.big = e; RK.now = go ? j : null; if (!go && j.big > 3 && lg.length < 200) lg.push([Math.round(j.big * 10) / 10, String(j.fn).slice(0, 90)]); } while (RK.now && performance.now() - t0 < JOB); }
-  const t1 = performance.now(); for (const m of dolls) m.count = 0; seated = 0; RK.sitNear = 1e9; for (const p of RK.parts) { try { p.frame(dt, t); } catch (e) { if (!p.bad) { p.bad = 1; console.error('[ride]', p.name, e); } } } for (const m of dolls) { m.visible = m.count > 0; m.castShadow = RK.sitNear < 26 && !(_ride.on && _ride.on.R.kind === 'balloon'); if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; } }
+  const t1 = performance.now(); for (const m of dolls) m.count = 0; seated = 0; RK.sitNear = 1e9; for (const p of RK.parts) { try { p.frame(dt, t); } catch (e) { gardenStumbles(p, e, 'rides: ' + p.name); } } for (const m of dolls) { m.visible = m.count > 0; m.castShadow = RK.sitNear < 26 && !(_ride.on && _ride.on.R.kind === 'balloon'); if (m.count) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; } }
   if (puffs && puffs.visible) { if (V.t - last > 5.2) puffs.visible = false; } const e = performance.now() - t1; RK.ms = lerp(RK.ms, e, .04); RK.max = Math.max(RK.max * .995, e); RK.job1 = Math.max((RK.job1 || 0) * .99, t1 - t0); RK.seated = seated;
 } });
 void SEATS;

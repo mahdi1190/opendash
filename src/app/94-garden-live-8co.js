@@ -60,7 +60,7 @@ function coNum(k, or) { const r = coGet(k); return r ? r.n : or === undefined ? 
 /** Every row of a system that holds: [[thing, row], ...]. */
 function coAll(sys) { const L = [], p = sys + '.'; for (const [k, r] of _owMap()) if (k.startsWith(p) && _owLive(r)) L.push([k.slice(p.length), r]); return L; }
 /** What a system does with its rows: ok(thing, row, slot) may refuse a friend's; on(thing, row or null, mine) runs when one changes. */
-function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
+function coOn(sys, o) { const M = _owSysM || (_owSysM = new Map()); if (o && o.ok && M.has(sys) && M.get(sys).ok) console.error('[one world] two things share the name ' + sys); M.set(sys, Object.assign(M.get(sys) || {}, o || {})); }
 function coWorld(sys, o) { coOn(sys, Object.assign({ world: true }, o)); }
 function _owTellOn(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.on) try { S.on(k.slice(k.indexOf('.') + 1), r, mine); } catch (e) { console.error('[one world] ' + k, e); } }
 function _owGive(k, r, mine) { const S = _ow.sys.get(_owSys(k)); if (S && S.world && S.give && !mine) try { S.give(k.slice(k.indexOf('.') + 1), r); } catch (e) { console.error('[one world] ' + k, e); } }
@@ -195,7 +195,7 @@ coOn('sky', { mine: true, on() { if (_owAway() && typeof _gdvTouch === 'function
 
 /* ---------- somewhere else at once ----------
    Off a train, through a map, out of a cellar: whoever is suddenly far away is there on every screen, and is not seen sliding across the country. */
-coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), still = r.v.endsWith(',0'), a = r.v.split(',').slice(0, 2).map(Number); if (still) { if (A && a.length === 2 && a.every(Number.isFinite)) _owRest(A, a[0], a[1]); return; } if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; _owStandAt(A, a[0], a[1]); } });
+coOn('at', { ok: (k, q, w) => k === String(w), on(k, r, mine) { if (mine || !r) return; const A = _gll.actors.get(Number(k)), W = r.v.split(','), still = W[2] === '0', a = W.slice(0, 2).map(Number); if (A && !A.rd) { if (W[3]) { const o = A.flo, f = W[3].split('_'); if (!o || o.R.id !== f[0] || o.car !== +f[1] || o.part !== +f[2] || !A.moving && Math.hypot(o.tx - f[3] / 100, o.tz - f[4] / 100) > .12) gardenFloorHear(A, { fl: W[3] }); return; } if (A.flo && a.every(Number.isFinite)) { A.flo = null; A.trk && (A.trk.on = false); A.moving = false; A.x = a[0]; A.y = a[1]; A.key = ''; } }   /* (at rest on a floor that moves it is that floor and the place on it that is said; and who rests on the ground is on no floor, whatever was missed) */ if (still) { if (A && a.length === 2 && a.every(Number.isFinite)) _owRest(A, a[0], a[1]); return; } if (!A || a.length !== 2 || !a.every(Number.isFinite) || a[0] < 0 || a[1] < 0 || a[0] >= GARDEN_WORLD.cols || a[1] >= GARDEN_WORLD.rows || Math.hypot(a[0] - A.x, a[1] - A.y) < 5) return; _owStandAt(A, a[0], a[1]); } });
 function _owStandAt(A, x, y) { A.x = x; A.y = y; A.tx = null; A.ty = null; A.way = null; A.pace = 0; A.moving = false; A.drift = null; A.stationaryPosition = null; A.key = ''; }
 /* The host's page has missed what its own server told it (its stream was down): every visitor says whole what they are doing and where they are. */
 coOn('ag', { ok: (k, q, w) => k === '0' && w === 0, on(k, r, mine) { if (!mine && r && _gll.role === 'visit') _glvTellMe(0); } });
@@ -209,9 +209,9 @@ function _owRest(A, x, y) {
   A.restT = setInterval(() => { if (A.moving || A.rd || ++n > 14) { clearInterval(A.restT); return; } A.x += (x - A.x) * .3; A.y += (y - A.y) * .3; A.stationaryPosition = null; A.key = ''; }, 33);
 }
 function _owHere(now) {
-  if (typeof _gw === 'undefined' || !_gw.on || !Number.isFinite(_gw.px) || _gw.px >= GARDEN_ROOM_X) { _ow.px = null; return; } const dt = (now - (_ow.pt || 0)) / 1000, far = _ow.px == null ? 0 : Math.hypot(_gw.px - _ow.px, _gw.py - _ow.py);
-  if (far > 6 + 14 * dt) coSet('at.' + (_ow.role === 'guest' ? _glv.w : 0), Math.round(now) % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1), ttl: 5 }); else if (far > .02) _ow.restAt = now; else if (_ow.restAt && now - _ow.restAt > 600 && !(typeof gardenRiding === 'function' && gardenRiding())) { _ow.restAt = 0; coSet('at.' + (_ow.role === 'guest' ? _glv.w : 0), Math.round(now) % 1e6, { v: _gw.px.toFixed(2) + ',' + _gw.py.toFixed(2) + ',0', ttl: 5 }); }
-  _ow.px = _gw.px; _ow.py = _gw.py; _ow.pt = now;
+  if (typeof _gw === 'undefined' || !_gw.on || !Number.isFinite(_gw.px) || _gw.px >= GARDEN_ROOM_X) { _ow.px = null; return; } const dt = (now - (_ow.pt || 0)) / 1000, far = _ow.px == null ? 0 : Math.hypot(_gw.px - _ow.px, _gw.py - _ow.py), O = gardenFloorOn(), key = O ? O.R.id + O.car + O.part : '', lx = O ? O.lx : _gw.px, ly = O ? O.lz : _gw.py, at = 'at.' + (_ow.role === 'guest' ? _glv.w : 0), on = !O && typeof gardenRiding === 'function' && gardenRiding();
+  if (far > 6 + 14 * dt) { coSet(at, Math.round(now) % 1e6, { v: _gw.px.toFixed(1) + ',' + _gw.py.toFixed(1) + (O ? ',1,' + gardenFloorWire() : ''), ttl: 5 }); _ow.restAt = now; } else if (key !== _ow.pk || Math.hypot(lx - _ow.lx, ly - _ow.ly) > .02) _ow.restAt = now; else if (_ow.restAt && now - _ow.restAt > 600 && !on) { _ow.restAt = 0; coSet(at, Math.round(now) % 1e6, { v: _gw.px.toFixed(2) + ',' + _gw.py.toFixed(2) + ',0' + (O ? ',' + gardenFloorWire() : ''), ttl: 5 }); }
+  _ow.px = _gw.px; _ow.py = _gw.py; _ow.pt = now; _ow.pk = key; _ow.lx = lx; _ow.ly = ly;
 }
 
 /* ---------- its beat ---------- */
