@@ -3,20 +3,24 @@
      V.scree(kit, n, w, d, s, o)  a scatter of small ones      the faces of the hills themselves: 32-cliff.js */
 {
 const TINT = ['#9a958b', '#8d8a85', '#a39b8d', '#86888a'];
-const stone = V.stone = (k, w, h, d, o) => {
-  o = o || {}; const R = k.R, round = o.round == null ? .5 : o.round, beds = o.beds || 0, g = new THREE.IcosahedronGeometry(1, o.det == null ? 6 : o.det), n = o.cuts == null ? 12 : o.cuts, q = R() * 90, P = lerp(7, 2.5, round), cuts = [];
-  g.deleteAttribute('uv'); g.deleteAttribute('normal'); const G = THREE.mergeVertices(g, 1e-4), p = G.getAttribute('position'), a0 = R() * TAU, tone = new Float32Array(p.count);
+/* The round ball a stone is cut from is the same for every stone as fine as this one: its corners, joined, which three make a face, and which faces meet at a corner. Made once. */
+const BALLS = new Map(), ball = (det) => { let q = BALLS.get(det); if (!q) { const g = new THREE.IcosahedronGeometry(1, det); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const G = THREE.mergeVertices(g, 1e-4), ix = G.index.array, n = G.getAttribute('position').count, of = Array.from({ length: n }, () => []); for (let j = 0; j < ix.length; j++) of[ix[j]].push(j - j % 3); BALLS.set(det, q = { p: G.getAttribute('position').array, ix, of }); } return q; };
+/** One stone is one piece of its model (it looks into what it has laid). */
+const stone = V.stone = (k, w, h, d, o) => { V.asOne(k, () => stoneIn(k, w, h, d, o)); return k; };
+const stoneIn = (k, w, h, d, o) => {
+  o = o || {}; const R = k.R, round = o.round == null ? .5 : o.round, beds = o.beds || 0, n = o.cuts == null ? 12 : o.cuts, q = R() * 90, P = lerp(7, 2.5, round), cuts = [];
+  const { p: p0, ix, of } = ball(o.det == null ? 6 : o.det), nv = p0.length / 3, p = p0.slice(), a0 = R() * TAU, tone = new Float32Array(nv);
   for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, a = a0 + i * 2.4 + (R() - .5) * .8, c = Math.sqrt(1 - y * y), up = y > .5; cuts.push([Math.cos(a) * c, y, Math.sin(a) * c, up && o.flat ? .99 : lerp(1.02, .74, round) + R() * .26]); }
   const nb = Math.max(2, Math.round(h / (o.bed || .24))), off = Array.from({ length: nb + 2 }, () => R());
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i), r = 1 / Math.pow(Math.pow(Math.abs(x), P) + Math.pow(Math.abs(y), P) + Math.pow(Math.abs(z), P), 1 / P); for (const c of cuts) { const t = x * c[0] + y * c[1] + z * c[2]; if (t > .05) r = Math.min(r, c[3] / t); }
+  for (let i = 0; i < nv; i++) {
+    let x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2], r = 1 / Math.pow(Math.pow(Math.abs(x), P) + Math.pow(Math.abs(y), P) + Math.pow(Math.abs(z), P), 1 / P); for (const c of cuts) { const t = x * c[0] + y * c[1] + z * c[2]; if (t > .05) r = Math.min(r, c[3] / t); }
     r *= 1 + (noise(x * 1.7 + y * 1.3 + q, z * 1.7 - y * 1.1 + q) - .5) * .11 + (noise(x * 4.3 + y * 3.1 + q, z * 4.3 - y * 3.7) - .5) * .045; x *= r; y *= r; z *= r; let t = 1;
     if (beds) { const l = (y * .5 + .5) * nb + (noise(x * 1.2 + q, z * 1.2) - .5) * .7 + .5, b = clamp(Math.floor(l), 0, nb), f = l - Math.floor(l), e = off[b] * .7 + .3 * (f > .82 || f < .1 ? 1 : 0), m = 1 - beds * .17 * e; x *= m; z *= m; t -= beds * .2 * e; }
-    tone[i] = t * lerp(.62, 1, sstep(-.95, -.35, y)); p.setXYZ(i, x * w / 2, y * h / 2 + h / 2, z * d / 2);
+    tone[i] = t * lerp(.62, 1, sstep(-.95, -.35, y)); p[i * 3] = x * w / 2; p[i * 3 + 1] = y * h / 2 + h / 2; p[i * 3 + 2] = z * d / 2;
   }
-  const ix = G.index.array, m = ix.length, FN = new Float32Array(m), of = Array.from({ length: p.count }, () => []), ps = new Float32Array(m * 3), ns = new Float32Array(m * 3), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), S = (j, v) => v.fromBufferAttribute(p, ix[j]);
-  /* (a broken stone: each face runs smooth into those that lie nearly as it does, and meets the others at an edge) */ for (let j = 0; j < m; j += 3) { S(j, A); S(j + 1, B); S(j + 2, C); B.sub(A); C.sub(A); B.cross(C); FN[j] = B.x; FN[j + 1] = B.y; FN[j + 2] = B.z; for (let e = 0; e < 3; e++) of[ix[j + e]].push(j); } const lim = lerp(.90, .70, round);
-  for (let j = 0; j < m; j += 3) { B.set(FN[j], FN[j + 1], FN[j + 2]).normalize(); for (let e = 0; e < 3; e++) { const v = ix[j + e], u = (j + e) * 3; ps[u] = p.getX(v); ps[u + 1] = p.getY(v); ps[u + 2] = p.getZ(v); C.set(0, 0, 0); for (const f of of[v]) { A.set(FN[f], FN[f + 1], FN[f + 2]); const l = A.length(); if (A.dot(B) > lim * l) C.add(A); } if (C.lengthSq() < 1e-12) C.copy(B); C.normalize(); ns[u] = C.x; ns[u + 1] = C.y; ns[u + 2] = C.z; } }
+  const m = ix.length, FN = new Float32Array(m), ps = new Float32Array(m * 3), ns = new Float32Array(m * 3), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), S = (j, v) => v.fromArray(p, ix[j] * 3);
+  /* (a broken stone: each face runs smooth into those that lie nearly as it does, and meets the others at an edge) */ for (let j = 0; j < m; j += 3) { S(j, A); S(j + 1, B); S(j + 2, C); B.sub(A); C.sub(A); B.cross(C); FN[j] = B.x; FN[j + 1] = B.y; FN[j + 2] = B.z; } const lim = lerp(.90, .70, round);
+  for (let j = 0; j < m; j += 3) { B.set(FN[j], FN[j + 1], FN[j + 2]).normalize(); for (let e = 0; e < 3; e++) { const v = ix[j + e], u = (j + e) * 3; ps[u] = p[v * 3]; ps[u + 1] = p[v * 3 + 1]; ps[u + 2] = p[v * 3 + 2]; C.set(0, 0, 0); for (const f of of[v]) { A.set(FN[f], FN[f + 1], FN[f + 2]); const l = A.length(); if (A.dot(B) > lim * l) C.add(A); } if (C.lengthSq() < 1e-12) C.copy(B); C.normalize(); ns[u] = C.x; ns[u + 1] = C.y; ns[u + 2] = C.z; } }
   const F = new THREE.BufferGeometry(); F.setAttribute('position', new THREE.BufferAttribute(ps, 3)); F.setAttribute('normal', new THREE.BufferAttribute(ns, 3)); const at = k.C.length; k.geo(F, o.c || TINT[Math.floor(R() * 4)], Object.assign({ vary: .05, shade: 0, surf: 'plain' }, o)); if (k.C.length - at === m * 3) for (let j = 0; j < m; j++) for (let e = 0; e < 3; e++) k.C[at + j * 3 + e] *= tone[ix[j]];
   return k;
 };
