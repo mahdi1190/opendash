@@ -12,7 +12,7 @@
 {
 const PI = Math.PI, R6 = FILM.r6, key = FILM.key;
 /* ---------- Wren, thirty years sooner, and small things to hold ---------- */
-const HY = .13; FILM.folk('r6wren', 'Wren', { f: 265, k: 'reed', v: .85, pace: 1 }, { skin: 's1', eyes: 'round', eyeCol: 'grey', brows: 'soft', mouth: 'small', marks: 'rosy', hair: 'topknot', hairCol: 'h0', top: 'shirt', topCol: 'cream', outer: 'apron', outerCol: 'mustard', bottom: 'midi', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'chocolate', build: 'slim' }, { age: 29, sex: 'f', size: .95, mood: 'calm', extra(K) { const h = K('head'); h.tube([[-.088, HY + .125, -.02], [.0, HY + .15, -.026], [.092, HY + .176, -.032]], .0068, '#f0b03a', { seg: 6 }); h.lump(.05, '#23202a', { y: HY + .148, z: -.03, sy: .8, det: 2, lump: .05, tex: 3 }); } });
+const HY = .13; FILM.folk('r6wren', 'Wren', { f: 265, k: 'reed', v: .85, pace: 1 }, { skin: 's1', eyes: 'round', eyeCol: 'grey', brows: 'soft', mouth: 'small', marks: 'rosy', hair: 'topknot', hairCol: 'h0', top: 'shirt', topCol: 'cream', outer: 'apron', outerCol: 'lightdenim', bottom: 'midi', bottomCol: 'charcoal', shoes: 'boot', shoesCol: 'chocolate', build: 'slim' }, { age: 29, sex: 'f', size: .95, mood: 'calm', extra(K) { const h = K('head'); h.tube([[-.088, HY + .125, -.02], [.0, HY + .15, -.026], [.092, HY + .176, -.032]], .0068, '#f0b03a', { seg: 6 }); h.lump(.05, '#23202a', { y: HY + .148, z: -.03, sy: .8, det: 2, lump: .05, tex: 3 }); } });
 /* the North Wind: white hair that never quite arrives with the rest of her, half-moon glasses, snow on her shoulders */
 FILM.folk('wind', 'The North Wind', { f: 82, k: 'breath', v: 1.2, pace: 1.4 }, { skin: 's0', eyes: 'round', eyeCol: 'lightblue', brows: 'bushy', mouth: 'smile', marks: 'rosy', hair: 'topknot', hairCol: 'h6', top: 'jumper', topCol: 'white', outer: 'robe', outerCol: 'lightdenim', bottom: 'midi', bottomCol: 'sky', shoes: 'boot', shoesCol: 'white', scarf: 'chunky', scarfCol: 'white', build: 'stout' }, { age: 82, sex: 'f', size: 3.1, extra(K, a) {
   const h = K('head'), W = ['#f4f7fc', '#dfe7f2', '#cfdaea']; h.lump(.07, W[0], { y: HY + .15, z: -.035, sy: .85, det: 2, lump: .16, tex: 3 }); for (let i = 0; i < 15; i++) { const u = i / 14 * 2 - 1, y = HY + .075 - Math.abs(u) * .075 + .02 * hash2(i, 4), x = u * .096, z = -.05 - .035 * (1 - Math.abs(u)), l = .13 + .09 * hash2(i, 7), up = .02 + .05 * hash2(i, 9); h.tube([[x, y, z], [x * 1.12, y + up * .3, z - l * .35], [x * 1.25 + .012, y + up * .9, z - l * .7], [x * 1.3 + .03, y + up * .5, z - l]], [.024, .021, .014, .003], W[i % 3], { seg: 6, tex: 3 }); }
@@ -22,7 +22,7 @@ FILM.people.r6goose = Object.assign({}, FILM.people.goose, { make() { const q = 
 const button = (k, s, o) => k.group(Object.assign({ s }, o), () => { const e = k.eco; k.eco = 0; k.cyl(1, 1, .22, '#d8a844', { seg: 24, r: .08, tex: 7 }); k.geo(new THREE.TorusGeometry(.86, .1, 6, 28), '#f0cd78', { y: .2, rx: PI / 2, tex: 7 }); const A = '#8a5f1e'; k.tube([[0, .24, -.5], [0, .24, .5]], .07, A, { seg: 6 }); k.tube([[-.26, .24, -.3], [.26, .24, -.3]], .055, A, { seg: 5 }); k.tube([[-.46, .24, .16], [-.3, .24, .44], [0, .24, .54], [.3, .24, .44], [.46, .24, .16]], .065, A, { seg: 5 }); k.geo(new THREE.TorusGeometry(.12, .04, 5, 12), A, { y: .24, z: -.6, rx: PI / 2 }); k.eco = e; }); R6.button = button;
 FILM.props.r6button = () => { const k = new V.Kit('r6button'); button(k, .024, { y: -.04, z: .022, rx: .5 + PI }); return k; };
 const spool = (k, c, g) => { k.cyl(.034, .034, .012, '#a9784e', { y: -.02, z: .03, seg: 16 }); k.cyl(.034, .034, .012, '#a9784e', { y: -.1, z: .03, seg: 16 }); k.turn([[0, 0], [.022, 0], [.03, .02], [.03, .05], [.022, .07], [0, .07]], c, { y: -.09, z: .03, seg: 16, glow: g }); }; R6.spool = spool;
-FILM.props.r6spool = () => { const k = new V.Kit('r6spool'); spool(k, '#cfdcf4', .22); return k; }; FILM.props.r6empty = () => { const k = new V.Kit('r6empty'); spool(k, '#c9a878', 0); return k; };
+const lying = (id, c, g) => () => { const k = new V.Kit(id); k.group({ x: -.055, y: -.045, z: .012, rz: PI / 2 }, () => k.group({ x: 0, y: .055, z: 0 }, () => spool(k, c, g))); return k; }; FILM.props.r6spool = lying('r6spool', '#d6e2fa', .16); FILM.props.r6empty = lying('r6empty', '#c9a878', 0);
 FILM.props.r6knit = () => { const k = new V.Kit('r6knit'); k.group({ s: .55, y: -.02 }, () => { k.tube([[.03, -.02, -.06], [-.12, .03, .2]], .008, '#d8a02c', { seg: 6 }); k.tube([[-.12, -.02, -.06], [.05, .04, .2]], .008, '#d8a02c', { seg: 6 }); k.ball(.014, '#c8473f', { x: .035, y: -.022, z: -.066 }); k.ball(.014, '#c8473f', { x: -.125, y: -.022, z: -.066 }); }); return k; };
 
 /* ---------- how hard it blows in there, by the reel's own clock ---------- */
@@ -129,14 +129,14 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
     [0, { p: [2.4, 1.5, 3.0], l: [.3, .95, -.4], fov: 40, to: { p: [1.7, 1.4, 2.4], l: [.3, 1.0, -.4] }, ease: 'lin', hand: 0 }],
     [5.4, { p: [-1.5, 1.35, 2.7], l: [.7, .85, 1.0], fov: 34, to: { p: [-1.3, 1.3, 2.5] }, hand: 0 }],
     [9.4, { p: [.42, 1.12, .42], l: [.42, .76, .06], fov: 30, hand: 0, to: { p: [.42, 1.08, .38] } }],
-    [12.4, { p: [2.95, 1.5, -2.72], l: [.45, .72, 1.3], fov: 36, hand: 0, keyK: .6 }],
-    [16.6, { p: [-1.15, 1.2, .75], l: [-2.98, 1.12, 1.36], fov: 28, hand: 0, keyK: 1.5, keyC: '#fff' }],
+    [12.4, { p: [2.3, 1.02, -2.85], l: [1.1, .98, -.1], fov: 37, hand: 0, keyK: .6 }],
+    [16.6, { p: [-1.15, 1.2, .75], l: [-2.98, 1.12, 1.36], fov: 28, hand: 0, keyK: 1.15, keyC: '#fff' }],
     [18.6, { p: [2.2, 1.05, -2.0], l: [2.42, .96, -.95], fov: 30, hand: 0, keyK: .6, to: { p: [2.24, 1.05, -1.95] } }],
-    [21.2, { p: [2.95, 1.5, -2.72], l: [.45, .72, 1.3], fov: 36, hand: 0, keyK: .6, to: { fov: 33 }, ease: 'lin' }],
+    [21.2, { p: [2.3, 1.02, -2.85], l: [1.1, .98, -.1], fov: 37, hand: 0, keyK: .6, to: { fov: 35 }, ease: 'lin' }],
     [25.0, { p: [2.12, 1.04, -1.9], l: [2.4, .98, -.96], fov: 31, hand: 0, keyK: .6 }],
   ],
   cast: {
-    r6wren: [[0, 'at', .15, -.35, .4], [0, 'pose', 'measure'], [0, 'look', 'albie'], [5.4, 'at', .45, 1.0, 1.2], [5.4, 'pose', 'two-follow'], [5.4, 'mood', 'laugh'], [12.4, 'sit', 2.45, -.98, .45, 2.9, 'chairmend'], [12.4, 'hold', 'R', 'needle'], [12.4, 'look', [2.7, .76, -1.55]], [12.4, 'mood', 'stern'], [16.6, 'mood', 'grim'], [25.0, 'look', [2.7, .76, -1.55]], [25.5, 'pose', 'sit'], [25.6, 'look', [-4, 1.1, 1.5]], [25.6, 'mood', 'sad']],
+    r6wren: [[0, 'at', .15, -.35, .4], [0, 'pose', 'measure'], [0, 'look', 'albie'], [5.4, 'at', .45, 1.0, 1.2], [5.4, 'pose', 'two-follow'], [5.4, 'mood', 'laugh'], [12.4, 'sit', 2.45, -.98, .45, 2.9, 'chairmend'], [12.4, 'hold', 'R', 'needle'], [12.4, 'look', [2.62, .84, -1.75]], [12.4, 'mood', 'stern'], [16.6, 'mood', 'grim'], [25.0, 'look', [2.7, .76, -1.55]], [25.5, 'pose', 'sit'], [25.6, 'look', [-4, 1.1, 1.5]], [25.6, 'mood', 'sad']],
     albie: [[0, 'at', .55, .25, 3.3], [0, 'pose', 'openarms'], [0, 'look', [.2, 1.1, -.4]], [2.8, 'look', 'lens'], [3.6, 'look', 'r6wren'], [5.4, 'at', 1.0, 1.2, -1.9], [5.4, 'pose', 'two-lead'], [5.4, 'mood', 'laugh'], [12.4, 'at', -3.0, 1.35, 1.95], [12.4, 'hold', 'R', 'lantern'], [12.4, 'pose', 'idle'], [12.4, 'look', 'r6wren'], [12.4, 'mood', 'smile'], [19, 'mood', 'calm'], [23.6, 'to', -4.6, 1.5, { by: 25.2 }], [23.6, 'look', null]],
   },
   say: [[.8, 'wren', 'I was making him a coat.', { d: 2.2 }], [5.8, 'wren', 'He would not stand still for it.', { d: 2.4 }], [9.6, 'wren', 'It wanted one button.', { d: 2.0 }], [13.0, 'r6wren', 'It is one button.', { d: 1.6 }], [16.8, 'albie', 'It is one night.', { d: 1.6 }], [18.9, 'wren', 'I was cross.', { d: 1.7 }], [21.4, 'wren', 'He said good night. I did not look up.', { d: 3.4 }]],
@@ -144,7 +144,7 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
   house: [[14, 'lean', 6], [22, 'sob', 5]], fade: [[0, 'in', .8]],
   add(B) {
     const k = B.k; k.group({ x: 2.45, z: -.98 }, () => { k.cyl(.17, .17, .05, '#a3805c', { y: .4, seg: 16 }); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .3; k.tube([[Math.cos(a) * .1, .41, Math.sin(a) * .1], [Math.cos(a) * .17, 0, Math.sin(a) * .17]], .022, '#6d4e37', { seg: 6 }); } });
-    /* the card they came on: two of them */ const card = B.put(q => { q.box(.34, .012, .22, '#efe6cf', { r: 0 }); for (const s of [-1, 1]) button(q, .058, { x: s * .082, y: .012 }); q.box(.3, .002, .012, '#6f86b4', { y: .0125, z: -.095, r: 0 }); }, { x: .42, y: .765, z: .06, ry: .1 }); B.lamp([2.2, 1.75, -1.5], { r: 0, halo: 0, i: 5, far: 5, c: '#cfe0ff', on: (t) => (t > 12.3 ? 1 : 0) }); B.lamp([.42, 1.0, .1], { r: 0, halo: 0, i: .5, far: 1.2, on: (t) => (t > 9 && t < 12.3 ? 1 : 0) }); const al = B.lamp([-2.7, .75, 1.55], { r: 0, halo: .4, i: 3.2, far: 5, on: (t) => (t > 12.3 ? 1 - sstep(24.4, 25.4, t) : 0) }); return { run(F, t) { card.visible = t < 12.3; al.p[0] = t < 23.6 ? -2.75 : -3.1; } };
+    /* the card they came on: two of them */ const card = B.put(q => { q.box(.34, .012, .22, '#efe6cf', { r: 0 }); for (const s of [-1, 1]) button(q, .058, { x: s * .082, y: .012 }); q.box(.3, .002, .012, '#6f86b4', { y: .0125, z: -.095, r: 0 }); }, { x: .42, y: .765, z: .06, ry: .1 }); B.lamp([2.1, 1.45, -2.2], { r: 0, halo: 0, i: 3.4, far: 5, c: '#cfe0ff', on: (t) => (t > 12.3 ? 1 : 0) }); B.lamp([.42, 1.0, .1], { r: 0, halo: 0, i: .5, far: 1.2, on: (t) => (t > 9 && t < 12.3 ? 1 : 0) }); const al = B.lamp([-2.7, .75, 1.55], { r: 0, halo: .4, i: 3.2, far: 5, on: (t) => (t > 12.3 ? (t > 16.55 && t < 18.6 ? .3 : 1) * (1 - sstep(24.4, 25.4, t)) : 0) }); return { run(F, t) { card.visible = t < 12.3; al.p[0] = t < 23.6 ? -2.75 : -3.1; } };
   },
   run(F, t) { const D = F.set; D.cover = 0; D.door = sstep(12, 12.3, t) * (1 - sstep(24.4, 25.1, t)) * .85; D.lampOn = (i) => [.16, 0, .3][i]; } },
 
@@ -183,7 +183,7 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
     [17.4, { p: [-4.6, 1.5, 6.4], l: [.4, .6, 1.4], fov: 46, to: { p: [-4.0, 1.9, 6.6], l: [1, 1.1, .4] } }],
     [20.4, { p: [-.72, 1.6, -.3], l: [-1.3, 1.17, .22], fov: 26, focus: [-1.27, 1.15, .22], dof: .35, keyK: 1.1 }],
     [22.4, { p: [-.9, 2.3, -.7], l: [2.05, 2.8, -1.58], fov: 34, keyK: 1, keyC: '#e6eeff' }],
-    [24.9, { p: [-4.4, 2.6, 4.4], l: [1.9, 2.4, -1.3], fov: 40, shade: 14 }],
+    [24.9, { p: [-4.8, 2.6, 4.8], l: [1.5, 1.9, -1.1], fov: 42, shade: 14 }],
   ],
   cast: {
     wind: [[0, 'sit', 2.2, -1.6, 1.26, -1.0, 'sit'], [0, 'look', 'wren'], [0, 'mood', 'sad'], [15.2, 'look', [1.2, 1.4, -.9]], [15.2, 'mood', 'calm'], [13.8, 'hold', 'R', 'r6knit'], [16.4, 'hold', 'R', null], [15.8, 'pose', 'chairmend'], [20.4, 'look', 'wren'], [22.4, 'pose', 'sit'], [22.4, 'mood', 'smile'], [25.4, 'pose', 'tellsit'], [25.4, 'mood', 'effort'], [26.4, 'mood', 'blow']],
@@ -196,7 +196,7 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
   house: [[0, 'sob', 5], [13, 'sob', 2], [16, 'laugh', 1.8], [25.4, 'lean', 2.6]],
   add(B, D) {
     /* the end of Pip's scarf goes round her */ const on = (t) => sstep(12.9, 13.5, t), v = new THREE.Vector3(), neck = (F, id, dy) => { const h = F.one(id).a.J.head; h.getWorldPosition(v); return [v.x, v.y + dy, v.z]; }, ring = B.put(q => { for (const [y, r, c] of [[0, .078, '#c2352c'], [.03, .07, '#a32a24']]) { const P = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU; P.push([Math.cos(a) * r, y + .008 * Math.sin(a * 2), Math.sin(a) * r]); } q.tube(P, .024, c, { seg: 7 }); } }); R6.rope(B, (t, F) => neck(F, 'pip', -.02), (t, F) => { const p = neck(F, 'pip', -.05), w = neck(F, 'wren', -.02), u = on(t); return p.map((x, i) => lerp(x, w[i], u)); }, { w: .036, c: '#c2352c', c2: '#a32a24', sag: .13, wave: .006, k: on });
-    /* the hat goes out of itself and into a thread */ const end = (t, F) => { const q = D.curve.getPointAt(clamp(D.knit, 0, 1)); return [q.x, q.y + .06, q.z]; }, hand = [1.0, 2.05, -1.0], live = (t) => sstep(13.8, 14.2, t) * (1 - sstep(20.6, 21.2, t)); R6.rope(B, end, () => hand, { w: .012, c: '#cfe0ff', glow: 1.4, sag: .4, wave: .25, n: 40, k: live }); R6.rope(B, () => hand, () => [-1.24, 1.14, .16], { w: .007, c: '#eef5ff', glow: 1.9, sag: .3, wave: .06, n: 40, k: live }); B.air({ at: [-.1, 1.5, -.4], box: [2.6, 1, 1.8], vel: [-1.6, -.4, .8], n: 60, size: .014, col: '#dbe8ff', add: 1, k: live }); B.lamp([-1.05, 1.2, .1], { r: 0, halo: .3, i: 3, far: 3, c: '#cfe0ff', on: (t) => .2 * sstep(18.4, 19.4, t) });
+    /* the hat goes out of itself and into a thread */ const end = (t, F) => { const q = D.curve.getPointAt(clamp(D.knit, 0, 1)); return [q.x, q.y + .06, q.z]; }, hand = [1.0, 2.05, -1.0], live = (t) => sstep(13.8, 14.2, t) * (1 - sstep(20.6, 21.2, t)); R6.rope(B, end, () => hand, { w: .012, c: '#cfe0ff', glow: 1.4, sag: .4, wave: .25, n: 40, k: live }); R6.rope(B, () => hand, () => [-1.24, 1.14, .16], { w: .007, c: '#eef5ff', glow: 1.9, sag: .3, wave: .06, n: 40, k: live }); B.air({ at: [-.1, 1.5, -.4], box: [2.6, 1, 1.8], vel: [-1.6, -.4, .8], n: 60, size: .014, col: '#dbe8ff', add: 1, k: live }); B.lamp([-1.05, 1.2, .1], { r: 0, halo: .3, i: 3, far: 3, c: '#cfe0ff', on: (t) => .25 * sstep(18.4, 19.4, t) });
     return { run(F, t) { ring.visible = t > 13.3; const p = neck(F, 'wren', -.03); ring.position.set(...p); } };
   },
   run(F, t) { hall(F, t); } },
@@ -211,20 +211,21 @@ FILM.reel(6, { title: 'The House of the North Wind', scenes: [
 { at: 165.6, set: 'r6sky', light: [[0, { like: 'moonlit', fogC: '#5a74b4', fogN: 40, fogF: 160, hemiK: 1.35, keyK: .8, stars: 1 }]],
   cam: [
     [0, { p: [5.2, 1.8, 7.8], l: [.3, 2.8, 0], fov: 42, to: { p: [3.8, 1.2, 7.0] }, hand: .8 }],
-    [4.6, { p: [-.3, 2.1, 3.1], l: [-.68, 2.25, .6], fov: 30, keyK: 1.4 }],
-    [6.6, { p: [.4, 2.1, 3.1], l: [1.02, 2.25, .6], fov: 30, keyK: 1.4 }],
+    [4.6, { p: [-.3, 1.95, 3.1], l: [-.68, 2.02, .6], fov: 32, keyK: 1.4 }],
+    [6.6, { p: [.4, 1.95, 3.1], l: [1.02, 2.0, .6], fov: 32, keyK: 1.4 }],
     [8.5, { on: 'r6goose', size: .8, dir: 40, follow: 1, keyK: 1.1 }],
     [10.2, { p: [1.4, 7.5, 9], l: [0, 2.6, 0], fov: 40, to: { p: [3, 18, 26], l: [0, 1, -12] }, ease: 'in', hand: .4 }],
   ],
   cast: {
-    wren: [[0, 'at', -.85, .62, .15], [0, 'up', 1.2], [0, 'pose', 'hang'], [0, 'look', [0, 1, 20]], [0, 'mood', 'calm'], [4.8, 'look', 'pip']],
-    pip: [[0, 'at', .85, .62, 0], [0, 'up', 1.32], [0, 'pose', 'hang'], [0, 'mood', 'open'], [6.6, 'look', [2, -8, 12]], [7.6, 'look', 'wren']],
+    wren: [[0, 'at', -.85, .62, .15], [0, 'up', .82], [0, 'pose', 'hang'], [0, 'look', [0, 1, 20]], [0, 'mood', 'calm'], [4.8, 'look', 'pip']],
+    pip: [[0, 'at', .85, .62, 0], [0, 'up', .95], [0, 'pose', 'hang'], [0, 'mood', 'open'], [6.6, 'look', [2, -8, 12]], [7.6, 'look', 'wren']],
     r6goose: [[0, 'at', 2.7, .6, 0], [0, 'up', 2.4], [2, 'up', 2.8, 3], [6, 'up', 2.4, 3], [8.6, 'look', 'lens'], [9.6, 'look', null]],
     moon: [[0, 'size', 13], [0, 'sky', -44, 44, -170], [0, 'dim', .62], [0, 'cold', .9], [0, 'mood', 'sad']],
   },
   say: [[4.8, 'wren', 'We do not mention these.', { d: 1.7 }], [6.8, 'pip', 'No. Only, everybody will...', { d: 1.6 }]],
   cards: [[10.6, 3.4, { style: 'soft', big: 'End of reel six.', size: 58, at: .86 }]], fade: [[12.9, 'out', 1.3]],
   music: [[.1, 'wren', { mood: 'grand', tempo: 88, swell: .6, dur: 13.6 }]], sfx: [[0, 'gust', { dur: 3 }], [0, 'wind', { dur: 14, vol: .5 }], [9.2, 'honk']], house: [[.4, 'laugh', 3], [5.6, 'laugh', 2], [11, 'clap', 3.4]],
+  add(B) { /* by the ribbons */ const v = new THREE.Vector3(); for (const id of ['wren', 'pip']) for (const h of ['handL', 'handR']) { const at = (F) => { F.one(id).a.J[h].getWorldPosition(v); return [v.x, v.y - .05, v.z]; }; R6.rope(B, (t, F) => at(F), (t, F) => { const q = at(F); return [q[0], q[1] + .75, q[2] - .12]; }, { w: .016, c: '#d98a94', c2: '#b86a78', sag: 0, wave: .02 }); } return {}; },
   run() {} },
 ] });
 }

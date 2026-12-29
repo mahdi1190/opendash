@@ -147,19 +147,19 @@ FILM.reel(7, { title: 'Under the Harbour', scenes: [
 /* ---------- blue paper: what she did not see ---------- */
 { at: 118, set: 'shop', paper: 1, light: BLUE,
   cam: [
-    [0, { p: [3.0, 1.5, -2.55], l: [1.0, .98, .1], fov: 38, hand: 0, keyK: .7, to: { p: [2.92, 1.48, -2.45] }, ease: 'lin' }],
+    [0, { p: [2.3, 1.02, -2.85], l: [1.68, .98, .08], fov: 31, hand: 0, keyK: .6, to: { fov: 29 }, ease: 'lin' }],
     [2.6, { p: [.42, 1.06, .46], l: [.42, .77, .05], fov: 28, hand: 0 }],
     [4.4, { on: 'albie', size: .72, dir: 140, hand: 0, keyK: 1.4, keyC: '#fff' }],
   ],
   cast: {
-    r6wren: [[0, 'sit', 2.45, -.98, .45, 2.9, 'chairmend'], [0, 'hold', 'R', 'needle'], [0, 'look', [2.7, .76, -1.55]], [0, 'mood', 'stern']],
+    r6wren: [[0, 'sit', 2.45, -.98, .45, 2.9, 'chairmend'], [0, 'hold', 'R', 'needle'], [0, 'look', [2.62, .84, -1.75]], [0, 'mood', 'stern']],
     albie: [[0, 'at', .35, .72, 2.9], [0, 'look', [.42, .78, .06]], [0, 'pose', 'reach'], [0, 'mood', 'calm'], [1.4, 'look', 'r6wren'], [4.4, 'pose', 'heart'], [4.4, 'look', 'r6wren'], [4.6, 'mood', 'smile']],
   },
   say: [[.4, 'r7wren', 'I thought I had lost the other.', { d: 2.4 }]],
   music: [[.1, 'lullaby', { mood: 'whistle', tempo: 60, dur: 6 }]], sfx: [[0, 'clock', { dur: 6.2 }], [1, 'stitch', { n: 2 }], [3.5, 'tick']], house: [[3.4, 'gasp', 1], [4.4, 'sob', 3]],
   add(B) {
     const k = B.k; k.group({ x: 2.45, z: -.98 }, () => { k.cyl(.17, .17, .05, '#a3805c', { y: .4, seg: 16 }); for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + .3; k.tube([[Math.cos(a) * .1, .41, Math.sin(a) * .1], [Math.cos(a) * .17, 0, Math.sin(a) * .17]], .022, '#6d4e37', { seg: 6 }); } });
-    B.put(q => { q.box(.34, .012, .22, '#efe6cf', { r: 0 }); R6.button(q, .058, { x: -.082, y: .012 }); q.box(.3, .002, .012, '#6f86b4', { y: .0125, z: -.095, r: 0 }); for (const s of [-1, 1]) q.ball(.006, '#6f86b4', { x: .082 + s * .014, y: .013 }); }, { x: .42, y: .765, z: .06, ry: .1 }); const b = B.put(q => R6.button(q, .058), { x: .5, y: .777, z: .05 }), hd = B.put(q => { q.ball(.05, '#efc6a4', { sx: .8, sy: .6, sz: 1.2 }); q.tube([[0, -.005, -.03], [.012, -.022, -.085]], .015, '#efc6a4', { seg: 7 }); q.tube([[.028, 0, -.02], [.05, -.02, -.06]], .013, '#efc6a4', { seg: 7 }); q.cyl(.05, .056, .3, '#4a6a9c', { z: .05, rx: PI / 2 - .3, seg: 12 }); }); B.lamp([2.2, 1.75, -1.5], { r: 0, halo: 0, i: 5, far: 5, c: '#cfe0ff' }); B.lamp([.42, 1.0, .1], { r: 0, halo: 0, i: .5, far: 1.2 });
+    B.put(q => { q.box(.34, .012, .22, '#efe6cf', { r: 0 }); R6.button(q, .058, { x: -.082, y: .012 }); q.box(.3, .002, .012, '#6f86b4', { y: .0125, z: -.095, r: 0 }); for (const s of [-1, 1]) q.ball(.006, '#6f86b4', { x: .082 + s * .014, y: .013 }); }, { x: .42, y: .765, z: .06, ry: .1 }); const b = B.put(q => R6.button(q, .058), { x: .5, y: .777, z: .05 }), hd = B.put(q => { q.ball(.05, '#efc6a4', { sx: .8, sy: .6, sz: 1.2 }); q.tube([[0, -.005, -.03], [.012, -.022, -.085]], .015, '#efc6a4', { seg: 7 }); q.tube([[.028, 0, -.02], [.05, -.02, -.06]], .013, '#efc6a4', { seg: 7 }); q.cyl(.05, .056, .3, '#4a6a9c', { z: .05, rx: PI / 2 - .3, seg: 12 }); }); B.lamp([2.1, 1.45, -2.2], { r: 0, halo: 0, i: 3.4, far: 5, c: '#cfe0ff' }); B.lamp([.42, 1.0, .1], { r: 0, halo: 0, i: .5, far: 1.2 });
     return { run(F, t) { const u = sstep(3.1, 3.5, t), v = sstep(3.6, 4.4, t); hd.visible = t > 2.6 && t < 4.4; hd.position.set(.5 + v * .1, .83 + (1 - u) * .1 + v * .2, .14 + (1 - u) * .16 + v * .26); b.visible = t < 4.4; if (v > 0) b.position.set(.5 + v * .1, .777 + v * .2, .05 + v * .26); else b.position.set(.5, .777, .05); } };
   },
   run(F) { const D = F.set; D.cover = 0; D.door = 0; D.lampOn = (i) => [.16, 0, .3][i]; } },
