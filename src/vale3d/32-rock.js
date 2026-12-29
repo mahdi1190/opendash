@@ -5,8 +5,8 @@
 const TINT = ['#9a958b', '#8d8a85', '#a39b8d', '#86888a'];
 /* The round ball a stone is cut from is the same for every stone as fine as this one: its corners, joined, which three make a face, and which faces meet at a corner. Made once. */
 const BALLS = new Map(), ball = (det) => { let q = BALLS.get(det); if (!q) { const g = new THREE.IcosahedronGeometry(1, det); g.deleteAttribute('uv'); g.deleteAttribute('normal'); const G = THREE.mergeVertices(g, 1e-4), ix = G.index.array, n = G.getAttribute('position').count, of = Array.from({ length: n }, () => []); for (let j = 0; j < ix.length; j++) of[ix[j]].push(j - j % 3); BALLS.set(det, q = { p: G.getAttribute('position').array, ix, of }); } return q; };
-/** One stone is one piece of its model (it looks into what it has laid). */
-const stone = V.stone = (k, w, h, d, o) => { V.asOne(k, () => stoneIn(k, w, h, d, o)); return k; };
+/** One stone is one piece of its model (it looks into what it has laid; beside the page, in the helper, nothing is made in turns). */
+const stone = V.stone = (k, w, h, d, o) => { if (V.asOne) V.asOne(k, () => stoneIn(k, w, h, d, o)); else stoneIn(k, w, h, d, o); return k; };
 const stoneIn = (k, w, h, d, o) => {
   o = o || {}; const R = k.R, round = o.round == null ? .5 : o.round, beds = o.beds || 0, n = o.cuts == null ? 12 : o.cuts, q = R() * 90, P = lerp(7, 2.5, round), cuts = [];
   const { p: p0, ix, of } = ball(o.det == null ? 6 : o.det), nv = p0.length / 3, p = p0.slice(), a0 = R() * TAU, tone = new Float32Array(nv);

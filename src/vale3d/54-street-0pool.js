@@ -141,7 +141,7 @@ const KEEP = [7, 3, 1e9];
 function pageFor(nv, ni, l) {
   for (const p of ST.pages) if (p.l === l && p.m.unusedVertexCount >= nv && p.m.unusedIndexCount >= ni) return p;
   if (ST.pages.filter(p => p.l === l).length >= KEEP[l]) { let o = null; for (const p of ST.pages) if (p.l === l && !p.n && (!o || p.at < o.at)) o = p; if (o) { for (const sh of ST.shapes.values()) if (sh.g[l] && sh.g[l].p === o) { sh.g[l] = undefined; if (sh.want) sh.want[l] = 0; } if (o.m.parent) o.m.parent.remove(o.m); o.m.dispose(); ST.pages.splice(ST.pages.indexOf(o), 1); ST.freed = (ST.freed || 0) + 1; } }
-  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, l, at: V.t || 0 }; m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
+  const m = new THREE.BatchedMesh(512, Math.max(VERTS, nv), Math.max(INDEX, ni), V.mats.street), p = { m, cap: 512, n: 0, l, at: V.t || 0 }; m._initColorsTexture(); /* (from birth: see 22b-pages.js) */ m.name = 'street page ' + ST.pages.length; m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.sortObjects = true; ST.pages.push(p); if (V.stage.scene) V.stage.scene.add(m); return p;
 }
 /** The shape a thing has at level l, made if it must be. */
 function shapeAt(sh, l) { return sh.g[l] || whole(shapeIn(sh, l)); }
