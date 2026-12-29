@@ -40,7 +40,7 @@ C.folkFrame = (R, st, dt, t) => {
     if (seat && s.h) { const hip = a.J.hip.position.y * a.root.scale.y; r.seat = lerp(r.seat == null ? s.h + .045 - hip : r.seat, s.h + .045 - hip, 1 - Math.exp(-dt * 5)); a.root.position.y = F + r.seat; } else r.seat = null;
     const H = R.hits['who:' + f.id] || (R.hits['who:' + f.id] = { id: 'who:' + f.id, box: new THREE.Box3() }); H.x = f.x; H.y = f.y; H.node = r.a.root; const ht = lie ? .5 : seat ? 1.15 : 1.3; H.box.min.set(r.x - (lie ? .7 : .26), F, r.z - .3); H.box.max.set(r.x + (lie ? .7 : .26), F + ht + (s.h && lie ? s.h : 0), r.z + .3);
   }
-  for (const [id, r] of M) if (!seen.has(id)) { r.a.remove(); C.cover(R, r, false); M.delete(id); delete R.hits['who:' + id]; } C.leanTo(R, st && st.look, t); if (me) me.a.root.visible = !(R.lean && !R.lean.keep && R.v.lk > .4); C.usesFrame(R, st, dt, t);
+  for (const [id, r] of M) if (!seen.has(id)) { r.a.remove(); C.cover(R, r, false); M.delete(id); delete R.hits['who:' + id]; } C.leanTo(R, st && st.look, t); if (me) { const near = !!(R.lean && !R.lean.keep && R.v.lk > .4); me.a.root.visible = !near; if (near) me.a.hidFor = V.t; } C.usesFrame(R, st, dt, t);
 };
 /* ---------- what you and your friends do here (S.use / Q.use, 94-garden-city-2use.js): st.uses { me: id, f3: id } ---------- */
 const DOES = { sit: ['chair'], drink: ['chairdrink', 'mug'], lie: ['abed'], warm: ['warm'], cook: ['stir', 'spoon'], play: ['chairplay'], read: ['read', 'book'], wash: ['rub'], look: ['gaze'], work: ['hammer', 'hammer'] };
