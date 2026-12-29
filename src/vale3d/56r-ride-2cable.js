@@ -54,11 +54,11 @@ function build(l) {
   RK.job(() => { l.meshes = [0, 1].map(n => ({ c: mk(cabin, n), l: mk(lid, n), h: mk(hanger, n) })); l.wh = [mk(wheel, 1), mk(wheel, 2)]; l.wh.forEach((m, i) => { const P = i ? B : A, y = i ? yaw + Math.PI : yaw; m.position.set(P[0] - Math.sin(y) * 1.4, P[1] + HANG, P[2] - Math.cos(y) * 1.4); }); });
 }
 function run(l, dt) {
-  const { R, P, K } = l, T = gardenRideClock(), M = l.meshes; if (!M) return; const mid = K.at(K.len / 2, _q), far = RK.far(mid.x, mid.z) - l.flat / 2; for (const m of l.still) m.visible = far < 240; const mine = _ride.on && _ride.on.R === R && !_ride.on.leave ? _ride.on.car : -1; let v = 0;
-  for (let c = 0; c < 2; c++) { const q = R.place(c, 0, T, _q), m = M[c], d = RK.far(q.x, q.z), s = R.state(c, T, l.now || (l.now = {})); v = s.v * s.dir * (c ? -1 : 1); for (const n of [m.c, m.l, m.h]) n.visible = far < 240; m.l.visible = m.l.visible && mine !== c; RK.put(m.c, q); RK.put(m.l, q); m.h.position.set(q.rx, q.ry, q.rz); m.h.rotation.set(q.pitch * -1, q.yaw, q.roll, 'YXZ'); const w = l.was[c];
+  const { R, P, K } = l, T = gardenRideClock(), M = l.meshes; if (!M) return; const mid = K.at(K.len / 2, _q), far = RK.far(mid.x, mid.z) - l.flat / 2; for (const m of l.still) m.visible = far < 240; const mine = _ride.on && _ride.on.R === R && !_ride.on.leave ? _ride.on.car : -1; let rope = 0;
+  for (let c = 0; c < 2; c++) { const q = R.place(c, 0, T, _q), m = M[c], d = RK.far(q.x, q.z), s = R.state(c, T, l.now || (l.now = {})); if (!c) rope = s.s; for (const n of [m.c, m.l, m.h]) n.visible = far < 240; m.l.visible = m.l.visible && mine !== c; RK.put(m.c, q); RK.put(m.l, q); m.h.position.set(q.rx, q.ry, q.rz); m.h.rotation.set(q.pitch * -1, q.yaw, q.roll, 'YXZ'); const w = l.was[c];
     if (w.s !== undefined) { for (const p of l.sup.slice(1, -1)) if ((w.s - p[0]) * (s.s - p[0]) < 0 && Math.abs(s.s - w.s) < 3) { gardenRideSfx('rdpost', q.x, q.z, 30); w.kick = 1; } if (s.stop < 0 && w.stop >= 0 || s.stop >= 0 && w.stop < 0) gardenRideSfx('rdbell', q.x, q.z, 30, { n: s.stop < 0 ? 2 : 1 }); } w.s = s.s; w.stop = s.stop; if (s.v > .5 && d < 20 && (w.h = (w.h || 0) - dt) <= 0) { w.h = .62; gardenRideSfx('rdhum', q.x, q.z, 20); if (Math.random() < .12) gardenRideSfx('rdcreak', q.x, q.z, 16); }
     const e = s.e >> 1, tr = Math.floor((T + c * P.period / 2) / P.period) * 2 + e, st = s.stop >= 0, u = st ? s.stood / Math.max(1, s.stood + s.left) : 1; RK.sit(R, c, (k) => (st && u < .12 + .6 * hash2(k, 5) ? tr - 1 : tr), .3, d); }
-  if (!RK.calm()) for (const m of l.wh) m.rotation.y += v * dt / 1.25;
+  if (!RK.calm()) for (const m of l.wh) m.rotation.y = rope / 1.25;   // (by how far the rope has run, not by the time since the last picture: the same on every screen)
 }
 RK.parts.push({ name: 'cable', build() { ALL.length = 0; RK.job(() => { for (const D of RK.data().cables) make(D); }); }, frame(dt) { for (const l of ALL) run(l, dt); } }); RK.cables = ALL;
 }
