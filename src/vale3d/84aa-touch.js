@@ -9,7 +9,7 @@
 {
 const SOL = V.solid, SQ = .5, KNEE = .24, SHIN = .16, ROOT = .45, HEAD = .98, STEP = .05, REACH = .24, squares = new Map(), A9 = new Float64Array(64), B9 = new Float64Array(64), st9 = new Int32Array(96); SOL.sure = true; SOL.squares = squares; SOL.room = 700; SOL.made9 = 0; SOL.lines9 = 0;
 /** From how high up a thing is in the way of a foot: a stone from the shin, everything else and a heap of small stones from the knee. */
-const footOf = (it) => (it && it.kind === 'rock' && !it.loose ? SHIN : KNEE);
+const footOf = (it) => (it && it.step || it && it.kind === 'rock' && !it.loose ? SHIN : KNEE);
 /* the numbers a square was made from: who stands there, and where */
 const markOf = (o) => { const m = o.m.elements; return (o.g.id * 7919 + Math.round(m[12] * 97) * 31 + Math.round(m[13] * 97) * 57 + Math.round(m[14] * 97) * 131 + Math.round(m[0] * 211) * 17 + Math.round((m[8] || 0) * 211) * 13) % 2147483647; };
 /** The part of a triangle between two heights, as a flat outline in B9: how many corners. */

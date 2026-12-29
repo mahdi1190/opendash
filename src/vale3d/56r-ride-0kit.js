@@ -24,6 +24,8 @@ function* pour(k) { const T = k.todo || []; k.todo = null; let t = performance.n
 const fill = (k, m) => { const p = () => m.position; RK.job(function* () { const g = yield* pour(k); if (m.dead) { g.dispose(); return; } m.geometry = g; }); RK.jobs[RK.jobs.length - 1].at = p; return m; };
 /** Its lens may open it, snow never lies on it: what people sit in and hold. */
 let dry = null; RK.dry = () => dry || (dry = V.detail && V.detail.mat ? V.detail.mat('ridedry', { fDecl: V.GLSL_HOLE, fColor: V.HOLE_CUT + ' v3Dry = 1.;' }) : V.mats.solid);
+/** It stands still and stops whoever walks into it (84a-solid.js); a platform's height is stepped up on. */
+RK.firm = (m, what) => { m.userData.solid = what; m.userData.step = .36; return m; };
 RK.mesh = (k, mat, o) => fill(k, V.mesh(NONE, mat || V.mats.solid, o));
 /** Each of them by itself: one in trouble never stops the others (94-garden-live-0guard.js). */
 RK.each = (L, run, dt) => { for (const l of L) if (!gardenRests(l)) try { run(l, dt); } catch (e) { gardenStumbles(l, e, 'drawing a ' + (l.R && l.R.kind || 'ride')); } };
