@@ -12,7 +12,7 @@
      V.seen  { on, hid, cov, open, k }   on: false leaves everything to the old ways;  hid / cov: how many of the six are out of sight / have something before them
    ============================================================ */
 {
-const DOTS = [[-.07, .98], [.07, .98], [-.09, .74], [.09, .74], [0, .56], [0, .40]], N = DOTS.length, NEAR = .55, SN = V.seen = { on: true, hid: 0, cov: 0, open: false, k: 0, asked: 0, ms: 0 };
+const DOTS = [[-.07, .98], [.07, .98], [-.09, .74], [.09, .74], [0, .56], [0, .40]], N = DOTS.length, NEAR = .45, SN = V.seen = { on: true, hid: 0, cov: 0, open: false, k: 0, asked: 0, ms: 0 };
 let gl = null, r = null, Q = [], state = 0, wait = 0, dots = null, ray = null, hidT = 0, clearT = 0, shape = null; const who = new Map(), feet = new THREE.Vector3();
 /* nearer to the lens by NEAR, at the same place in the picture: so grass at your feet and your own arms do not count */
 const FORE = `vec4 fore(vec4 p){ return vec4(p.xyz * (1. - ${NEAR} / max(${NEAR + .2}, length(p.xyz))), 1.); }\n`;
@@ -44,11 +44,12 @@ V.parts.push({ name: 'seen', build(S1) { gl = null; r = null; Q = []; state = 0;
   SN.ms = SN.ms * .98 + (performance.now() - t0) * .02;
 } });
 /** The window over you: where, how wide, how far open. Wide under a roof (a covered bridge, an arcade, a market hall, a gallery): there you need to see the way you walk. */
+/* (on board: under the roof of a car or a cabin, or under a deck) */ const roofed = () => { const O = typeof gardenFloorOn === 'function' && gardenFloorOn(), F = O && O.R.floor[O.part]; return !!F && (F.slabs ? F.slabs.some(b => b[4] > O.ry + 1 && O.lx > b[0] && O.lx < b[1] && O.lz > b[2] && O.lz < b[3]) : F.top > 1.6); };
 const HP = new THREE.Vector3(), WIDE = 1.75; let roof = 0, roofT = 0, under = false;
 V.holeAt = () => {
   const K = U.uHoleK, H = U.uHole.value, me = U.uHead.value, dt = Math.min(.1, V.dt || 0), ride = typeof _m6 !== 'undefined' && _m6.ride; if (V.sky && V.sky.gazing || ride && ride.m && ride.m.cage) { K.value = 0; return; }   /* (in the cage of a lift its own bars are not in your way) */
-  if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && t != null && t > me.y + 1.2; }
+  if (V.t > roofT || V.t < roofT - 1) { roofT = V.t + .2; const c = V.coverAt && V.coverAt(me.x, me.z, me.y + 1), t = c == null && !V.underground && typeof gardenGroundTop === 'function' ? gardenGroundTop(me.x, me.z / ZS, 2) : c; under = !S.cam.low && (t != null && t > me.y + 1.2 || roofed()); }
   roof += ((under ? 1 : 0) - roof) * (1 - Math.exp(-dt * 3)); const go = V.hidden(me) > 0; K.value = clamp(K.value + (go ? dt / .3 : -dt / .6), 0, 1);
-  const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * .46, WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
+  const px = S.r.getPixelRatio() * (S.quality || 1), P = S.camera.projectionMatrix.elements; HP.set(me.x, me.y + .72, me.z).applyMatrix4(S.camera.matrixWorldInverse); const d = Math.max(.3, -HP.z); H.set((HP.x * P[0] / d + 1) / 2 * S.w * px, (HP.y * P[5] / d + 1) / 2 * S.h * px, d, Math.min(S.h * px * .8, WIDE * (1 + .9 * roof) * P[5] * S.h * px / 2 / d));
 };
 }

@@ -19,6 +19,8 @@ is one, the other thing it is about.
 
 | Rule | What it finds |
 |---|---|
+| `lens` | the game's own lens, eight ways round from 4,500 places: its glass in the hill or its rock (you see the sky through the hillside) |
+| `way` | a thing in the middle of a way, two of the same thing in one place, a seat facing a wall, a sign or lamp facing its own wall, a thing deeper in the ground or higher over it than its copies |
 | `joins` | bridges, steps, walls and fences that do not reach what they lead to |
 | `standing` | things in the air, or sunk into the ground |
 | `lining` | lengths of one wall that miss each other, signs and lamps off their wall |
