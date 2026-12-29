@@ -417,22 +417,30 @@ function _gsiFennick(R, S) {
   });
 }
 
-/* ---------- the puffin count, on the stack's top: birds fly in, click each; everyone's clicks add up (gl:fx got keep) ---------- */
+/* ---------- the puffin count, on the stack's top: birds fly in, click each. One count for whoever is up there: the same birds at the same moment
+   (from when it began, by the common clock), and a bird one of you has clicked is counted for all (GRM_BOTH.isle) ---------- */
+function _gsiPuffins() { const L = []; for (let i = 1, t = .4; t < 20; i++) { const r = gardenRand('puff|' + _gdToday() + '|' + i); L.push({ i, x: 240 + r() * 560, y: 438 + r() * 110, t0: t, got: false, gone: false }); t += .7 + r() * .9; } return L; }
+function _gsiCountOn(R, S, t0) { const C = S.count; C.on = true; C.n = C.mine = C.got = 0; C.birds = []; C.all = _gsiPuffins(); C.t0 = t0; _gsiSay('Here they come: click each puffin as it lands.', 3000); _grmPaint(); }
+GRM_BOTH.isle = {
+  w: (S) => S.count ? [S.count.on ? 1 : 0, S.count.t0 || 0, S.count.got || 0].join() : 0,
+  r: (R, S, v) => {
+    const C = S.count, a = C && /^([01]),(\d{1,4}),(\d{1,10})$/.exec(v); if (!a || a[1] !== '1' || _grmSince(Number(a[2])) > 22) return; const got = Number(a[3]) % 2 ** 30; if (!C.on) _gsiCountOn(R, S, Number(a[2]));
+    const fresh = got & ~C.got; if (!fresh) return; const both = C.got | got; C.got = both; C.n = 0; for (const b of C.all) { b.got = !!(both & 1 << b.i); if (b.got) C.n++; } try { gpTone([520], { force: true, len: .07, vol: .03 }); } catch (e) { /* quiet */ }
+    if (both !== got) setTimeout(_grmDid, 60);   // (each of you had one the other had not)
+  },
+};
 function _gsiCountStart(R, S) {
   const C = S.count; if (!C || C.on) return;
   if (gpGet('sea.count.d', '') === _gdToday() && !_gsiGuest()) { _gsiSay('You have counted today: ' + (Number(gpGet('sea.count.n', 0)) | 0) + ' puffins. They will all have swapped burrows by tomorrow.'); return; }
-  C.on = true; C.n = 0; C.mine = 0; C.birds = []; C.next = S.t + 0.4; C.end = S.t + 22; C.i = 0;
-  _gsiSay('Here they come: click each puffin as it lands.', 3000); _grmPaint();
+  _gsiCountOn(R, S, _grmTenths());
 }
 function _gsiPuffinGot(R, S, i) {
   const C = S.count; if (!C || !C.on) return; const b = C.birds.find(q => q.i === i); if (!b || b.got) return;
-  b.got = true; C.n++; C.mine++;
+  b.got = true; C.got |= 1 << b.i; C.n++; C.mine++;
   try { gpTone([660 + (C.n % 5) * 70], { force: true, len: 0.09, vol: 0.05 }); } catch (e) { /* quiet */ }
-  try { if (typeof gardenLiveFx === 'function') gardenLiveFx('got', 'keep', { i: 'puffin' }); } catch (e) { /* alone */ }
   if (C.n === 1) try { gardenLifeFound('c', 'puffin', { userAction: true }); } catch (e) { /* later */ }
   _grmPaint();
 }
-function _gsiCountHear() { const c = _gsi.cur; if (c && c.S.count && c.S.count.on) { c.S.count.n++; try { gpTone([520], { force: true, len: 0.07, vol: 0.03 }); } catch (e) { /* quiet */ } } }
 function _gsiCountEnd(R, S) {
   const C = S.count; C.on = false; C.birds = [];
   const words = ['none at all', 'one', 'two', 'three', 'four', 'five'][C.n] || String(C.n);
@@ -464,10 +472,8 @@ function _gsiRoomFrame(R, S, dt) {
   S.t += dt;
   const C = S.count;
   if (C && C.on) {
-    if (S.t > C.next && S.t < C.end - 2 && C.birds.filter(b => !b.got && !b.gone).length < 5) { C.i++; const r = gardenRand('puff|' + _gdToday() + '|' + C.i); C.birds.push({ i: C.i, x: 240 + r() * 560, y: 438 + r() * 110, t0: S.t, got: false, gone: false }); C.next = S.t + 0.7 + r() * 0.9; _grmPaint(); }
-    let changed = false; for (const b of C.birds) if (!b.got && !b.gone && S.t - b.t0 > 3.2) { b.gone = true; changed = true; }
-    if (changed) { C.birds = C.birds.filter(b => !b.gone || b.got); _grmPaint(); }
-    if (S.t > C.end) _gsiCountEnd(R, S);
+    const e = _grmSince(C.t0), was = C.birds.length; for (const b of C.all) b.gone = !b.got && e - b.t0 > 3.2; C.birds = C.all.filter(b => e >= b.t0 && !b.gone); if (C.birds.length !== was) _grmPaint();
+    if (e > 22) { _gsiCountEnd(R, S); _grmDid(); }
   }
   if (R.scene === 'mist-holm' && !gardenSeaFogOn() && !S.lifting) {
     S.lifting = S.t; _gsiSay('The fog is lifting. The holm is going with it: back to the boat.', GSI.lift);
@@ -500,11 +506,6 @@ if (typeof gardenRoomHear === 'function') {
     } catch (e) { /* only a note */ }
     return r;
   };
-}
-/* a friend's click in the puffin count (got keep puffin) adds to yours */
-if (typeof _gllFxPlay === 'function') {
-  const _gsiFxIn0 = _gllFxPlay;
-  _gllFxPlay = function (A, ev) { try { if (ev && ev.c === 'got' && ev.e === 'keep' && ev.i === 'puffin' && A && A.rm && _grm.R && A.rm === _grm.R.id) { _gsiCountHear(); return; } } catch (e) { /* fine */ } return _gsiFxIn0(A, ev); };   // eslint-disable-line no-func-assign
 }
 
 /* ---------- the Mist Holm, out in the fog ---------- */

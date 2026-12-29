@@ -34,7 +34,7 @@ V.asOne = (k, fn) => {
   const s = k.sl; if (!s || s.deep) { fn(); return; } const L = s.L, r = L.recs[s.i]; if (r) { s.i++; for (let q = r.r; q > 0; q--) s.dice(); s.thrown += r.r; for (const [n, v] of r.all) k[n] = Array.isArray(v) ? v.slice() : v; for (const n in r.len) L.len[n] = r.len[n]; return; }
   fresh(k, s, L, fn, (go) => { go(); const rec = { r: 0, all: [], len: {} }; for (const n of Object.keys(k)) { if (HOLD.has(n)) continue; const v = k[n]; if (L.log && isBig.has(n)) { if (v) { L.log[n] = v; rec.len[n] = v.length; } } else rec.all.push([n, Array.isArray(v) ? v.slice() : v]); } L.recs.push(rec); });
 };
-/** The same for work done corner by corner over everything laid from number a (of k.P) on: fn(from, to), in runs of 1200 corners, so that ageing a whole mill is not one long breath. */
+/** The same for work done corner by corner over everything laid from number a (of k.P) on: fn(from, to), in runs of 1200 corners (3600 numbers), so that ageing a whole mill is not one long breath. */
 V.overAll = (k, a, fn) => { const s = k.sl, n = k.P.length; if (!s || s.deep) { fn(a, n); return; } for (let i = a; i < n; i += 3600) V.asOne(k, () => fn(i, Math.min(n, i + 3600))); };
 /** A maker with a hand of its own (every piece a shade crooked, every colour weathered): H { raw, box, cyl } stand in for the kit's until V.hands(k, null). They call Kit.prototype's; what they keep from piece to piece must be a plain number on the kit. */
 V.hands = (k, H) => { if (k.sl) k.hands = H; else if (H) Object.assign(k, H); else for (const n of ['raw', 'box', 'cyl']) delete k[n]; };
@@ -46,7 +46,7 @@ V.sliceMake = (L, id, o) => {
   const k = L.k, dice = rng(seed || 'kit'), s = { L, i: 0, deep: 0, ran: 0, thrown: 0, dice, from: 0 }; delete k.sl; delete k.hands; for (const n of BIG) { const d = Object.getOwnPropertyDescriptor(k, n); if (d && d.get) Object.defineProperty(k, n, { configurable: true, enumerable: true, writable: true, value: [] }); } for (const n of Object.keys(k)) if (!HOLD.has(n)) { if (n in L.base) k[n] = typeof L.base[n] === 'number' && Array.isArray(k[n]) ? [] : L.base[n]; else delete k[n]; }
   if (L.log) lists(k, L); else L.len = {}; k.m.identity(); k.stack = []; k.sl = s; k.R = () => { s.thrown++; return dice(); };
   const go = (q) => (MODELS[id] || MODELS.crate)(q, Object.assign({ w: 1, d: .8, id }, o));
-  try { go(k); } catch (e) { if (e === AGAIN || e === PAUSE && L.raw) { RAW.set(id, L.raw); L.k = L.recs = L.log = null; throw PAUSE; } if (e === PAUSE && Object.keys(k).some(n => n !== 'R' && !isBig.has(n) && typeof k[n] === 'function')) { WHOLE.add(id); L.k = L.recs = L.log = null; const w = new Kit(seed); go(w); return w; } throw e; }   // (one that paints its pieces in its own way is small: made whole)
+  try { go(k); } catch (e) { if (e === AGAIN || e === PAUSE && L.raw) { RAW.set(id, L.raw); L.k = L.recs = L.log = null; throw PAUSE; } if (e === PAUSE && Object.keys(k).some(n => n !== 'R' && n !== 'skin' && !isBig.has(n) && typeof k[n] === 'function')) { WHOLE.add(id); L.k = L.recs = L.log = null; const w = new Kit(seed); go(w); return w; } throw e; }   // (one that paints its pieces in its own way is small: made whole)
   delete k.sl; delete k.hands; plain(k); Object.setPrototypeOf(k, Kit.prototype); L.k = L.recs = L.log = null;
   if (s.ran && !L.every && performance.now() > L.until) { L.fin = k; throw PAUSE; } return k;
 };

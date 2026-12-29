@@ -71,7 +71,7 @@ function _gpDigOpen() {
         if (D.items.every(i => i.got)) end('Everything is out.');
       };
       const tap = (x, y) => {
-        if (D.over) return;
+        if (D.over) return; gartPlayerAct('dig', 800);   // (a friend sees you dig)
         const c = D.cell[y][x]; if (c.rock) { D.crack += 2; line.textContent = 'That is solid rock. The wall did not like that.'; gpTone([140], { len: 0.1, vol: 0.05 }); }
         else if (tool === 'brush') { hit(x, y, 1); D.crack += 1; gpTone([1200], { len: 0.03, vol: 0.012, type: 'square' }); }
         else { hit(x, y, 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) hit(x + a, y + b, 1); D.crack += 2; gpTone([220], { len: 0.06, vol: 0.04, type: 'square' }); }
