@@ -156,7 +156,7 @@ function gardenHudLine(box) {
   else if (goal) { ic = 'flag'; words = goal.n; }
   else if (can) {
     const now = performance.now();
-    if (!_ghl.idea || now - _ghl.at > 45000 && !_gw.moving) { try { _ghl.idea = nowIdeas(1)[0] || null; } catch (e) { _ghl.idea = null; } _ghl.at = now; }   // (an idea stands for a while: a line that keeps changing is not a quiet one)
+    if (!_ghl.at || now - _ghl.at > (_ghl.idea ? 45000 : 5000) && !_gw.moving) nowIdeasSoon(L => { _ghl.idea = L[0] || null; _ghl.at = performance.now(); gardenHudLine(); });   // (an idea stands for a while: a line that keeps changing is not a quiet one)
     if (_ghl.idea) { ic = 'compass'; words = _ghl.idea.title; }
   }
   let el = box.querySelector(':scope > .gx-line');
