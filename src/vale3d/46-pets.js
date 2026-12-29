@@ -107,13 +107,6 @@ const panel = C.panel = (k, nu, nv, at, col, o) => {
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = i * w + j; I.push(a, a + w, a + 1, a + 1, a + w, a + w + 1); }
   for (const s of [1, -1]) { const st = k.C.length, Q = P.map((x, i) => x + N[i] * e * s); k.raw(Q, N.map(x => x * s), I.slice(), '#ffffff', Object.assign({ vary: 0, shade: 0 }, o)); K.forEach((c, i) => { for (let j = 0; j < 3; j++) k.C[st + i * 3 + j] *= c[j]; }); }
 };
-/** One side of a butterfly's wings, lying flat: x out, z forward. m: { a, b, c, p (pattern), w (span), n (fineness), shape 'butterfly|moth' }. */
-C.flyWing = (k, s, m) => {
-  const w = m.w, n = m.n || 9, moth = m.shape === 'moth', p = m.p, spot = (u, v, a, b, r) => Math.hypot((u - a) * 1.0, (v - b) * .8) < r;
-  const paint = (hind) => (u, v) => { if (u < .12) return dk(m.a, .3); if (p === 'eyes') { if (spot(u, v, .7, hind ? .5 : .3, .075)) return m.c2 || '#2a2236'; if (spot(u, v, .7, hind ? .5 : .3, .15)) return m.c; if (u > .9) return dk(m.a, .5); return m.a; } if (p === 'dots') return spot(u, v, .6, .45, .09) || (!hind && u > .86 && v < .4) ? m.b : m.a; if (p === 'edge') return u > .88 ? m.b : u > .74 ? dk(m.a, .45) : m.a; if (p === 'band') return abs(u - (hind ? .82 : .62)) < .09 ? m.b : !hind && u > .84 && v < .5 && noise(v * 14, 3) > .5 ? m.c : m.a; if (p === 'spots') return noise(u * 7 + 2, v * 7 + (hind ? 9 : 2)) > .64 ? m.b : m.a; if (p === 'marble') return Math.sin(u * 13 + (hind ? 1 : 0)) * Math.sin(v * 13 + 1) > .12 ? m.b : m.a; if (p === 'speckle' || p === 'fur') return noise(u * 9, v * 9) > .6 ? m.c : m.a; if (p === 'leaf') return spot(u, v, .56, .5, .08) ? m.c : u > .92 ? m.b : m.a; if (p === 'tails') return u > .86 ? (hind && u < .95 ? m.c : m.b) : abs(Math.sin(v * 9.4)) < .24 ? mix(m.a, m.b, .7) : hind && spot(u, v, .7, .82, .1) ? '#c8503a' : m.a; return u > .88 ? mix(m.a, m.b, .6) : m.a; };
-  const wing = (a0, a1, R, hind, y) => panel(k, n, n, (u, v) => { const a = lerp(a0, a1, v), r = R(v) * u * w; return [s * (Math.cos(a) * r + .006), y + Math.sin(u * 2.6) * .05 * w - (moth ? u * .05 * w : 0), Math.sin(a) * r]; }, paint(hind), { glow: m.glow || 0 });
-  wing(moth ? .95 : 1.12, -.12, (v) => 1.02 - .34 * Math.sin(v * PI * .86) + (moth ? -.03 : .04) * Math.cos(v * 9) - v * .06, false, .008); wing(.12, -1.3, (v) => .7 + .12 * Math.sin(v * PI) + (p === 'tails' ? .5 * Math.exp(-Math.pow((v - .76) / .07, 2)) : m.scallop ? .05 * Math.sin(v * 28) : 0), true, 0);
-};
 
 /* ============================================================
    BIRDS. The body hangs on 'hip'; the legs stand on the root, so a peck tips the bird, not its feet.
