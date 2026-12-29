@@ -2,7 +2,7 @@
 /* ============================================================
    THE CITY'S ROOMS, 8: THE ONE MORE, where it is and what it does. It is put where nothing else stands (on a table, a chest, a sill, or the
    floor out of everybody's way), after the plan is made, and it is never in P.blocks: it steps aside for you instead.
-   Hooks: C.planOf (adds P.odd), C.folkFrame and C.folkOff (its body, which lives and goes with the people's). Nothing else is touched.
+   Hooks: C.planSoon (adds P.odd), C.folkFrame and C.folkOff (its body, which lives and goes with the people's). Nothing else is touched.
    ============================================================ */
 const C = V.rooms3, IN = V.inside, clamp = THREE.MathUtils.clamp, lerp = THREE.MathUtils.lerp, TA = Math.PI * 2, BK = C.BK;
 /* how wide (half) each is as a share of its height, and whether it can go up on things */
@@ -16,23 +16,25 @@ const boxes = (P) => { const out = []; for (const i of P.items) { const T = C.TH
 const clearAt = (B, x, y, z, r, h, skip) => !B.some(b => b !== skip && Math.abs(b.x - x) < b.w + r && Math.abs(b.z - z) < b.d + r * .7 && b.y < y + h && b.y + b.h > y + .02);
 /** Not behind anything, as you look in. */
 const seen = (B, x, y, z, h, skip) => !B.some(b => b !== skip && !b.wall && b.z > z + .12 && Math.abs(b.x - x) < b.w + .04 && b.y + b.h > y + h * .6 && b.y < y + h);
-function placeOdd(P, o) {
-  const K = CITY_ODD[o.kind]; if (!K) return null; const h = clamp(K.h * o.size, .12, .72), r = Math.max(.05, h * (WIDE[o.kind] || .5)), B = boxes(P), R = rng('oddat' + o.id), W = P.W, floorY = (x, z) => (C.floorY ? C.floorY(P, x, z) : 0), stands = Object.values(P.stands);
-  const own = (x, z) => stands.some(s => Math.hypot(s.X - x, s.Z - z) < .32 + r) || (P.uses || []).some(u => Math.hypot(u.X - x, u.Z - z) < .3 + r) || (x < -W / 2 + 1.15 + r && Math.abs(z - C.DOORZ) < .7 + r) || (P.ways || []).some(w => (w.wall === 'b' ? Math.abs(w.x - x) < .5 + r && z < BK + 1.05 + r : x > W / 2 - 1.0 - r && Math.abs(w.z - z) < .55 + r));
+function* placeOdd(P, o) {
+  const K = CITY_ODD[o.kind]; if (!K) return null; const h = clamp(K.h * o.size, .12, .72), r = Math.max(.05, h * (WIDE[o.kind] || .5)), B = boxes(P), R = rng('oddat' + o.id), W = P.W, floorY = (x, z) => (C.floorY ? C.floorY(P, x, z) : 0), places = Object.values(P.stands).map(s => [s.X, s.Z, (.32 + r) ** 2]).concat((P.uses || []).map(u => [u.X, u.Z, (.3 + r) ** 2]));
+  const own = (x, z) => places.some(q => (q[0] - x) ** 2 + (q[1] - z) ** 2 < q[2]) || (x < -W / 2 + 1.15 + r && Math.abs(z - C.DOORZ) < .7 + r) || (P.ways || []).some(w => (w.wall === 'b' ? Math.abs(w.x - x) < .5 + r && z < BK + 1.05 + r : x > W / 2 - 1.0 - r && Math.abs(w.z - z) < .55 + r));
   const up = [], floor = [];
   if (UP[o.kind]) {
     for (const b of B) { if (!FLAT.test(b.t) || !b.top || b.i && b.i.key) continue; const y = b.y + b.top; if (y < .24 || y > 1.35 || y + h > P.H - .1) continue; for (let i = 0; i < 9; i++) { const x = b.x + (i / 8 - .5) * 2 * Math.max(0, b.w - r * .8), z = b.z + b.d * (b.t === 'ct-wall-shelf' ? 0 : b.t === 'ct-dresser' ? .8 : .35) - Math.min(b.d * .2, .02); if (b.w < r * .8 || b.d < r * .45 || !clearAt(B, x, y, z, r * .8, h, b) || !seen(B, x, y, z, h, b) || Math.abs(x) > W / 2 - r) continue; up.push([x, y, z, (y < 1 ? 1 : .4) + z * .2 + R()]); } }
     for (const w of P.wins) if (w.y > .35 && w.y < 1.1 && h < .34) for (let i = 0; i < 5; i++) { const x = w.x + (i / 4 - .5) * (w.w - r * 2), z = BK + .1; if (clearAt(B, x, w.y, z + .03, r * .7, h) && seen(B, x, w.y, z, h)) up.push([x, w.y, z, .8 + R()]); }
   }
-  for (let x = -W / 2 + .3 + r; x <= W / 2 - .25 - r; x += .11) for (let z = -1.45; z <= .56; z += .1) { const y = floorY(x, z); if (!clearAt(B, x, y, z, r + .03, h) || own(x, z) || !seen(B, x, y, z, h)) continue; floor.push([x, y, z, R() * 1.6 - Math.abs(z + .05) * .9 - Math.abs(Math.abs(x) - W * .25) * .12]); }
+  /* (every spot of the floor asks only what stands in its own row, or before it: this runs at a door) */
+  let n = 0; yield; const rows = []; for (let z = -1.45; z <= .56; z += .1) rows.push([z, B.filter(b => Math.abs(b.z - z) < b.d + (r + .03) * .7), B.filter(b => !b.wall && b.z > z + .12)]);
+  for (let x = -W / 2 + .3 + r; x <= W / 2 - .25 - r; x += .11) { if (++n % 8 === 0) yield; for (const [z, near, before] of rows) { const y = floorY(x, z); if (near.length && !clearAt(near, x, y, z, r + .03, h) || own(x, z) || before.length && !seen(before, x, y, z, h)) continue; floor.push([x, y, z, R() * 1.6 - Math.abs(z + .05) * .9 - Math.abs(Math.abs(x) - W * .25) * .12]); } }
   const pick = (L) => L.sort((a, b) => b[3] - a[3])[0];
   let at = null, on = 0; if (up.length && (K.at === 'perch' || R() < .45)) { at = pick(up); on = 1; } if (!at && floor.length) at = pick(floor); if (!at && up.length) { at = pick(up); on = 1; }
   if (!at) { for (let k = 0; k < 400 && !at; k++) { const x = (R() - .5) * (W - .5), z = -1.5 + R() * 2.2; if (clearAt(B, x, floorY(x, z), z, r * .7, h) && !(x < -W / 2 + 1.1 && Math.abs(z - C.DOORZ) < .7)) at = [x, floorY(x, z), z]; } } if (!at) at = [W * .12, floorY(W * .12, .5), .5];
   const [x, y, z] = at; let roam = 0; if (!on) for (const q of [.45, .3, .18]) if ([-1, 1].every(s => [.5, 1].every(f => clearAt(B, x + s * q * f, y, z, r + .02, h) && !own(x + s * q * f, z) && floorY(x + s * q * f, z) === y && Math.abs(x + s * q * f) < W / 2 - r - .15))) { roam = q; break; }
   return Object.assign({}, o, { x, y, z, h, r, on, roam, noct: K.noct, air: K.at === 'air', mode: K.habits[o.habit][0], fx: K.fx });
 }
-const planOf0 = C.planOf;
-C.planOf = (spec) => { const P = planOf0(spec); try { const o = !spec.own && typeof cityOddOf === 'function' && cityOddOf(spec.id); if (o) P.odd = placeOdd(P, o); } catch (e) { console.error('[odd]', spec.id, e); } return P; };
+const soon0 = C.planSoon;
+C.planSoon = function* (spec) { const P = yield* soon0(spec); yield; try { const o = !spec.own && typeof cityOddOf === 'function' && cityOddOf(spec.id); if (o) P.odd = yield* placeOdd(P, o); } catch (e) { console.error('[odd]', spec.id, e); } return P; };
 
 /* ---------- what is seen when you do the thing ---------- */
 const FX = { hearts: (k, s) => { for (const a of [-1, 1]) k.ball(s * .55, '#e0586a', { x: a * s * .4, y: s * .2, sz: .6, glow: .5 }); k.cone(s * .83, s * 1.0, '#e0586a', { y: -s * .28, rz: Math.PI, sz: .55, seg: 12, glow: .5 }); }, notes: (k, s) => { k.ball(s * .45, '#f0d880', { sy: .75, glow: .7 }); k.box(s * .14, s * 1.6, s * .14, '#f0d880', { x: s * .34, r: .001, glow: .7 }); k.box(s * .6, s * .3, s * .14, '#f0d880', { x: s * .65, y: s * 1.3, rz: -.4, r: .001, glow: .7 }); }, dust: (k, s) => k.ball(s * .35, '#e8e4d0', { glow: .9 }), drops: (k, s) => { k.ball(s * .35, '#80c0e0', { glow: .4 }); k.cone(s * .34, s * .6, '#80c0e0', { y: s * .25, glow: .4 }); }, spark: (k, s) => { for (let i = 0; i < 3; i++) k.box(s * 1.3, s * .16, s * .16, '#ffd060', { rz: i * Math.PI / 3, r: .001, glow: 1.6 }); }, steam: (k, s) => k.ball(s * .7, '#e8e8ec', { glow: .25 }), corn: (k, s) => k.ball(s * .3, '#e8b840', { sy: .7, glow: .2 }) };

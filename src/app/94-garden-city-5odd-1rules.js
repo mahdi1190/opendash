@@ -15,15 +15,19 @@ function _codRooms() {
   for (const [lot, a] of L) if (a.length > 1) out.push({ id: 'stair-' + lot, lot, use: '', door: a[0].door, pet: false }); return out;
 }
 /** The rooms beside each: its own building and the three lots nearest. */
-function _codNear(R) {
+function* _codNear(R) {
   const lots = new Map(); for (const r of R) (lots.get(r.lot) || lots.set(r.lot, { x: r.door.x, y: r.door.y, rooms: [] }).get(r.lot)).rooms.push(r.id);
   const A = [...lots.entries()], N = new Map(); for (const r of R) N.set(r.id, new Set());
-  for (const [lot, a] of A) { const near = A.filter(q => q[0] !== lot).map(q => [(q[1].x - a.x) ** 2 + (q[1].y - a.y) ** 2, q[1]]).sort((p, q) => p[0] - q[0]).slice(0, 3); for (const id of a.rooms) { for (const o of a.rooms) if (o !== id) N.get(id).add(o); for (const [, b] of near) for (const o of b.rooms) { N.get(id).add(o); N.get(o).add(id); } } }
+  for (const [lot, a] of A) { yield; const near = A.filter(q => q[0] !== lot).map(q => [(q[1].x - a.x) ** 2 + (q[1].y - a.y) ** 2, q[1]]).sort((p, q) => p[0] - q[0]).slice(0, 3); for (const id of a.rooms) { for (const o of a.rooms) if (o !== id) N.get(id).add(o); for (const [, b] of near) for (const o of b.rooms) { N.get(id).add(o); N.get(o).add(id); } } }
   return N;
 }
-function _codAll() {
-  const H = cityHomes(); if (!H.length) return null; if (_cod.M && _cod.H === H) return _cod.M; const R = _codRooms(), N = _codNear(R), M = new Map(), used = {}, keys = new Set(), names = new Set(), kinds = Object.keys(CITY_ODD), at = (s) => gardenHash('odd|' + s);
-  for (const r of R.filter(q => !q.pet).sort((a, b) => at(a.id) - at(b.id))) {
+function _codAll() { const H = cityHomes(); if (!H.length) return null; if (_cod.M && _cod.H === H) return _cod.M; for (const q of _codSteps(H)) void q; return _cod.M; }
+/** One room or building further with every step: at once above, a little in every picture through cityEachSoon (94-garden-city-5each.js). */
+function* _codSteps(H) {
+  const R = _codRooms(); yield; const N = yield* _codNear(R), M = new Map(), used = {}, keys = new Set(), names = new Set(), kinds = Object.keys(CITY_ODD), at = (s) => gardenHash('odd|' + s);
+  yield; const row = []; for (const q of R) if (!q.pet) { row.push([at(q.id), q]); if (row.length % 60 === 0) yield; }
+  for (const [, r] of row.sort((a, b) => a[0] - b[0])) {
+    yield;
     const no = new Set([...N.get(r.id)].map(o => M.has(o) && M.get(o).kind)); let L = (_COD_FIT[r.use] || []).filter(k => CITY_ODD[k] && !no.has(k)); const fit = !!L.length; if (!L.length) L = kinds.filter(k => !no.has(k)); if (!L.length) L = kinds.slice();
     const least = L.map(k => [used[k] || 0, at(r.id + k), k]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); let kind = least[0][2];
     // a shop takes what suits it, unless that has had far more than its share: then anything that no neighbour has
@@ -34,7 +38,7 @@ function _codAll() {
     let name = ''; for (let i = 0; i < 9000 && (!name || names.has(name)); i++) { const n = CITY_ODD_NAMES[(z + i) % CITY_ODD_NAMES.length]; name = i < CITY_ODD_NAMES.length ? n : n + ' ' + CITY_ODD_BYNAMES[(z + i * 3 + Math.floor(i / CITY_ODD_NAMES.length)) % CITY_ODD_BYNAMES.length]; }
     names.add(name); const q = at(r.id + '|c'); M.set(r.id, { id: r.id, kind, name, habit, say, col: q % K.col.length, hue: (q >>> 5) % 6, size: .9 + ((q >>> 9) % 23) / 100, seed: q % 9973 });
   }
-  _cod.M = M; _cod.H = H; return M;
+  if (_cod.H !== H) { _cod.M = M; _cod.H = H; }   // (somebody may have wanted it at once meanwhile: the same, and theirs stays)
 }
 function cityOddOf(id) { const h = cityHome(id); if (h && h.lk) return null; const M = _codAll(); return M && M.get(id) || null; }
 function cityOddAll(homes, M) { for (const h of homes) { const e = M.get(h.id); if (e) e.odd = cityOddOf(h.id); } }
