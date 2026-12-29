@@ -1045,3 +1045,11 @@ The pieces of a room are kept in one order on every screen (by their id), so who
 **Your garden goes on for a friend while you are indoors or have another window up.** The garden's page decides about the villagers and the toys, and it stops drawing the garden in a room. While a friend is out there (`gardenGoesOn()`), `goOn()` in 94-garden-game-2loop.js steps the parts marked `home: true` ten times a second, unseen and without a sound. A new part that the garden's page decides for both needs that mark.
 
 **What turns goes by `gardenSeconds()`**, never by its own sum of picture times: two pages with different picture rates are otherwise apart for ever. For a trial in Node, `tools/world-stand.mjs` holds the date still: give `_gdNow` a running clock first, or everything looks alike because nothing moves.
+
+## 34. The line between two pages, and after a gap
+- The direct channel is kept through a silence of up to 45 s (a stop of either page, a gap in the line). After 1.2 s without a sign the page tells its server ("quiet") and what is said goes by the relay until the friend is heard again ("back"); from 3.2 s a new way is looked for (ICE restart). A page's own stop is not counted as the friend's silence. A request to the page's own server that gets no answer is asked again, up to five times.
+- A page that stands still cannot say so: after 6.5 s without a sign of it, or when the friend misses a word that went into the channel a while ago, its server uses the relay.
+- Once a channel has stood in a visit, the next try is never more than 15 s away; coming back to the garden's tab tries at once.
+- When it does go while the relay's room stands, nothing is asked for from the start: every word has a number and what is missing is asked for (`createHeal`).
+- After any gap both pages look each other over by themselves (`gardenLookOver`, 94-garden-live-8sync.js; what is compared and what is not stands at its top). Rows for the play log: `whole` {why, ms} and `differ` {what}.
+- `tools/bad-line.mjs` puts delay, jitter, loss and gaps between two test pages, on both roads.

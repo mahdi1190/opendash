@@ -50,7 +50,7 @@ function _glptpSay(C, e, more) { return _gllApi('/api/garden-live/rtc', { tab: _
 function gardenRtcEvent(ev) {
   if (ev.tab && ev.tab !== _GLL_TAB) return;   // (another tab's)
   if (ev.e === 'fast') { if (ev.on) _glptp.fast.add(ev.f); else _glptp.fast.delete(ev.f); return; }
-  if (ev.e === 'road') { _glptp.road.set(ev.f, ev); if (typeof _glyPaint === 'function') _glyPaint(true); return; }
+  if (ev.e === 'road') { const was = _glptp.road.get(ev.f); _glptp.road.set(ev.f, ev); if (was && was.on && !ev.on && typeof gardenLookOver === 'function') gardenLookOver('link', 0); if (typeof _glyPaint === 'function') _glyPaint(true); return; }
   const C = _glptp.by.get(ev.f);
   if (ev.e === 'env') { if (C && C.i === ev.i) _glptpOut(C, ev); return; }
   if (ev.e === 'close') { if (C && (!ev.i || C.i === ev.i)) { if (!C.open) _glptpSay(C, 'down', { why: _glptpWhy(C) }).catch(() => {}); _glptpClose(C); } return; }   // (their side gave up first: what this one saw is worth keeping)
@@ -159,7 +159,7 @@ function _glptpTick(C) {
   const t = Date.now();   // clock-ok: when they were last heard
   if (C.tickAt && t - C.tickAt > _GLPTP.ownMs) C.heard = t;   // (it was this page that stood still: what they said meanwhile is still waiting to be read)
   C.tickAt = t;
-  if (!C.quiet && t - C.heard > _GLPTP.asideMs) { C.quiet = true; C.say.push('quiet'); _glptpPump(C); }
+  if (!C.quiet && t - C.heard > _GLPTP.asideMs) { C.quiet = true; C.quietAt = C.heard; C.say.push('quiet'); _glptpPump(C); }
   if (t - C.heard > _GLPTP.deadMs) { _glptpFail(C); return; }
   if (t - C.heard > _GLPTP.quietMs) _glptpMend(C);
   if (t - C.pingAt >= _GLPTP.pingMs || t - C.heard > _GLPTP.tickMs * .8) { C.pingAt = t; try { C.u.send('p' + Math.round(performance.now())); } catch (e) { /* the next one, or it is dead */ } }
@@ -176,7 +176,7 @@ function _glptpOut(C, ev) {
 function _glptpIn(C, s) {
   if (C.gone || typeof s !== 'string' || s.length > 32 * 1024) return;
   C.heard = Date.now();   // clock-ok: as above
-  if (C.quiet) { C.quiet = false; C.say.push('back'); _glptpPump(C); }
+  if (C.quiet) { const ms = C.heard - C.quietAt; C.quiet = false; C.say.push('back'); _glptpPump(C); if (ms > 3000 && typeof gardenLookOver === 'function') gardenLookOver('line', ms); }
   if (s[0] === 'p') { try { C.u.send('q' + s.slice(1, 16)); } catch (e) { /* they ask again */ } return; }
   if (s[0] === 'q') { const d = performance.now() - Number(s.slice(1)); if (d >= 0 && d < 60000) C.rtt = C.rtt ? C.rtt * 0.7 + d * 0.3 : d; return; }
   if (C.inq.length >= _GLPTP.inMax) return;

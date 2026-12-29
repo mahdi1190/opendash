@@ -132,7 +132,7 @@ function _gllFxPlay(A, ev) {
   if (c === 'use') { _gllUseFx(A, e, ev); return; }
   if (c === 'roof') { if (typeof gardenRoofRunHeard === 'function') gardenRoofRunHeard(A, ev); return; }   // (94-garden-zz-8tops-run.js)
   if (c === 'snap') { if (typeof _glsHear === 'function') _glsHear(A, ev); return; }   // (a group photo: 94-garden-live-7snap.js)
-  if (c === 'sync') { if (e === 'ask') { if (typeof _glyAsked === 'function') _glyAsked(A); } else if (e === 'away' || e === 'back') { if (typeof _glyAwayIn === 'function') _glyAwayIn(A, e === 'away'); } else if (typeof _glyAtIn === 'function') _glyAtIn(A, ev); return; }   // (staying in step: 94-garden-live-8sync.js)
+  if (c === 'sync') { if (e === 'ask') { if (typeof _glyAsked === 'function') _glyAsked(A); } else if (e === 'sum') { if (_gll.role === 'host') _gly.sumAt = 0; } else if (e === 'away' || e === 'back') { if (typeof _glyAwayIn === 'function') _glyAwayIn(A, e === 'away'); if (e === 'back' && _gll.role === 'host' && A.f) _glhCatchUp(A.f, A); } else if (typeof _glyAtIn === 'function') _glyAtIn(A, ev); return; }   // (staying in step: 94-garden-live-8sync.js)
   if (c === 'fs') { if (typeof _gfsHeard === 'function') _gfsHeard(A, ev); return; }   // (the fish at a guest's line: the host decides)
   if (c === 'got' && e === 'fish' && typeof gardenCatchHeard === 'function') { try { gardenCatchHeard(A, ev); } catch (err) { /* only a record */ } }   // (the lake's records, and the second line)
   if (c === 'fish' && e === 'help' && A && A.fish) A.fish.help = true;   // (their float is the second line on a friend's monster: no fish comes to it, 94-garden-fish-6school.js _gfsLinesNow)

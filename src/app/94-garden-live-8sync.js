@@ -8,11 +8,16 @@
                    no line named means no line. Someone another screen shows more than 1.5 cells away walks there; someone fishing or sitting slides there without being disturbed. So a line or a seat that someone missed (a dropped connection) comes right by itself.
      fx sync away / back   a guest's tab has been hidden for a while / is back: to the host alone. While everyone is away nothing that only moves on a screen is sent (fish, creatures, pets, these checks), and it all comes again at once when someone is back.
    A change the host could not send at all sends the whole garden to everyone there, a moment later.
+     gardenLookOver(why, ms)   after ANY gap (this page stood still, was hidden, the line was silent, the direct link went) both pages are compared whole and put
+                   right, by themselves, whoever had the gap. Compared: the shared rows with the doors, the rooms' marks and the lateness of trams and trains
+                   (sm.0, sm.1), the clock (ck), plants and decorations (h, h2), things lying about (h3). Told again whole by whoever decides it: where each
+                   person stands or rides, what they do, hold, wear and lead, fish, creatures, pets, the sky. Who is in which room has numbers of its own (94-garden-world-4rooms*.js). Not compared: loose
+                   things on their way (a ball in the air), what is over in a moment (a wave, a sound), and what each screen draws for itself.
 
    The sign in the garden shows only when something is wrong: Catching up, Slow connection, Reconnecting. It also says when your connection to friends needs its update,
    and when a host is on an older version, so its fish are not shared.
    ============================================================ */
-const GL_SYNC = Object.freeze({ sumMs: 30000, atMs: 30000, askGap: 20000, handGap: 4000, autoAsks: 6, asked: 8000, slowMs: 45000, near: 1.5, oldHostMs: 12000, relayMs: 300000, awayMs: 15000, resumeSayMs: 1500, beatMs: 31000 });
+const GL_SYNC = Object.freeze({ sumMs: 30000, atMs: 10000, askGap: 20000, handGap: 4000, autoAsks: 6, asked: 8000, slowMs: 45000, near: 1.5, oldHostMs: 12000, relayMs: 300000, awayMs: 15000, overMs: 4000, stoodMs: 3000, sumSoonMs: 3000, resumeSayMs: 1500, beatMs: 31000 });
 const _gly = { sumAt: 0, atAt: 0, heard: 0, bad: 0, asks: 0, askAt: 0, catching: 0, liveAt: 0, oldTold: false, failT: 0, asked: new Map(), paintAt: 0, relayAt: 0, stale: false, sig: '' };
 
 /* ---------- the fingerprint: the same sum from what was sent and from what arrived ---------- */
@@ -40,6 +45,18 @@ function _glyTooBig() {
   return p > GARDEN_SNAPSHOT_MAX.plants || d > GARDEN_SNAPSHOT_MAX.decor;
 }
 
+/* ---------- the look over, after any gap ---------- */
+function _glyDiffer(what, o) { if (typeof gardenPlayNote === 'function') gardenPlayNote('differ', Object.assign({ what }, o || {}), 5); }
+/** why: stood, hidden, line, link. ms: how long. At most one every few seconds; one that comes sooner waits its turn. */
+function gardenLookOver(why, ms) {
+  const guest = _gll.role === 'visit' && _glvLive(), host = _gll.role === 'host' && _glh.on && _glhAnyone(); if (!guest && !host || typeof _gw === 'undefined' || !_gw.on) return;
+  const now = performance.now(), left = GL_SYNC.overMs - (now - (_gly.overAt == null ? -1e9 : _gly.overAt)); if (left > 0) { if (!_gly.overT) _gly.overT = setTimeout(() => { _gly.overT = 0; gardenLookOver(why, ms); }, left); return; }
+  _gly.overAt = now; if (typeof gardenPlayNote === 'function') gardenPlayNote('whole', { why, ms: Math.round(ms || 0) });
+  if (guest) { gardenLiveFx('sync', 'back'); _glvTellMe(ms || 0); if (typeof _ow !== 'undefined') _ow.ckAt = -1e9; return; }   // (the host answers with everything it decides and its sums; the clock's word brings the sums of the shared rows)
+  for (const A of _gll.actors.values()) if (A.f) _glhCatchUp(A.f, A);
+  coSet('ag.0', Date.now() % 1e6, { ttl: 5 });   // clock-ok: only unique. (and each of them says where they are and what they do)
+}
+
 /* ---------- the host ---------- */
 function _glySendFailed() {
   if (_gly.failT) return;
@@ -61,8 +78,9 @@ function _glySumIn(ev) {
   if (!Number.isInteger(ev.h)) return;
   const detail = Number.isInteger(ev.h2), mine = _glySum(_glyGuestRows(s, detail));
   const drOk = !Number.isInteger(ev.h3) || typeof gardenDropSum !== 'function' || gardenDropSum(s.dr || []) === ev.h3;   // (build phase 1: where things lie, too)
-  if (mine.h === (detail ? ev.h2 : ev.h) && mine.n === ev.n && drOk) { _gly.bad = 0; _gly.catching = 0; return; }
-  _gly.bad += 1;
+  if (mine.h === (detail ? ev.h2 : ev.h) && mine.n === ev.n && drOk) { _gly.bad = 0; _gly.asks = 0; _gly.catching = 0; return; }   // (alike again: what was asked for has helped, so the count of asks begins anew. It used to end after six for the whole visit)
+  _gly.bad += 1; _glyDiffer(drOk ? 'garden' : 'lying', { n: _gly.bad });
+  if (_gly.bad === 1) setTimeout(() => { if (_gly.bad === 1 && _glvLive()) gardenLiveFx('sync', 'sum'); }, GL_SYNC.sumSoonMs);   // (a change may be on its way: looked at again in three seconds, not in thirty)
   if (_gly.bad >= 2 && _gly.asks < GL_SYNC.autoAsks) _glyAsk(false);
 }
 function _glyAsk(byHand) {
@@ -103,6 +121,7 @@ function _glyAtIn(A, ev) {
   if (A.moving || A.flo) return;
   const x = ev.x + 0.5, y = ev.y + 0.5;
   if (Math.hypot(A.x - x, A.y - y) <= GL_SYNC.near) return;
+  _glyDiffer('place', { d: Math.round(Math.hypot(A.x - x, A.y - y) * 10) / 10 });
   if (A.fish || A.sit) { A.tx = x; A.ty = y; A.way = null; return; }   // (they stay as they are while the figure is put right)
   if (typeof _gllWalkVia === 'function') _gllWalkVia(A, null, x, y);
 }
@@ -125,8 +144,8 @@ function _glyAwayIn(A, away) {
 function _glyVisible() {
   if (typeof document === 'undefined' || typeof _gll === 'undefined') return;
   if (document.hidden) { _gly.hiddenAt = Date.now(); return; }   // clock-ok: how long it has been hidden
-  _gly.hiddenAt = 0;
-  if (_gly.awaySaid) { _gly.awaySaid = false; if (_gll.role === 'visit' && _glvLive()) gardenLiveFx('sync', 'back'); }
+  const hid = _gly.hiddenAt ? Date.now() - _gly.hiddenAt : 0; _gly.hiddenAt = 0; _gly.tickAt = 0;   // clock-ok: as above
+  _gly.awaySaid = false; if (hid > GL_SYNC.stoodMs) gardenLookOver('hidden', hid); else if (hid && _gll.role === 'visit' && _glvLive()) gardenLiveFx('sync', 'back');
   for (const A of _gll.actors.values()) {
     if (A.tx == null) continue;
     const end = A.way && A.way.length ? A.way[A.way.length - 1] : [A.tx, A.ty];
@@ -179,6 +198,7 @@ function _glyPaint(force) {
 function _glyTick() {
   const now = Date.now();   // clock-ok: spacing
   if (typeof _gll === 'undefined' || typeof _gw === 'undefined' || !_gw.on) return;
+  if (!document.hidden) { if (_gly.tickAt && now - _gly.tickAt > GL_SYNC.stoodMs) gardenLookOver('stood', now - _gly.tickAt); _gly.tickAt = now; }   // (this page stood still, or this computer slept)
   if (typeof gardenDropTick === 'function') gardenDropTick();   // (build phase 1: where carried things lie, drawn, and told to friends: alone too)
   if (now - _gly.relayAt > GL_SYNC.relayMs) { _gly.relayAt = now; _gllApi('/api/relay').then((st) => { _gly.stale = !!(st && st.mine && st.stale); _glyPaint(true); }).catch(() => {}); }
   const hostLive = _gll.role === 'host' && _glh.on && _glhAnyone(), guestLive = _gll.role === 'visit' && _glvLive();
