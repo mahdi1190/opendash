@@ -21,7 +21,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
   ],
   cast: { moon: [[0, 'size', 11], [0, 'sky', 26, 47, -150], [0, 'dim', .6], [0, 'cold', .85], [0, 'mood', 'sleepy'], [3, 'mood', 'sniffle'], [5, 'mood', 'sad'], [0, 'look', [0, 0, 0]]],
     r4goose: [[0, 'at', -27.5, 0, H], [0, 'pace', 2.0], [0, 'up', .06], [12, 'at', -21.4, 0, H], [12, 'to', -15.6, 0, { by: 17.4 }], [12, 'neck', 1], [14.9, 'look', 'lens'], [15.8, 'look', null]] },
-  cards: [[1.4, 5, { style: 'soft', big: 'Four. The slow train north.', size: 66, at: .84 }]], fade: [[0, 'in', 1.8]],
+  cards: [[1.4, 5, { style: 'soft', big: 'Four. The slow train north.', size: 66, at: .93 }]], fade: [[0, 'in', 1.8]],
   music: [[.4, 'wren', { mood: 'proud', tempo: 84, swell: .7, dur: 11 }], [12.4, 'goose', { mood: 'sly', tempo: 104, dur: 5 }]],
   sfx: [[0, 'train', { dur: 17, gap: .72 }], [2.2, 'wind', { dur: 10, vol: .5 }], [6.6, 'whistle'], [9, 'steam'], [12.6, 'patter'], [13.9, 'patter'], [15.2, 'patter']], house: [[13.6, 'laugh', 2.4]],
   run(F, t) { const D = F.set; D.x = -13 + t * 1.55 + (t > 8 ? 2 : 0) + (t > 12.6 ? 11 : 0); D.train.puff = 1; D.train.beam = 1.5; if (t > 12.6) D.x = 14.2 + (t - 12.6) * 1.05; } },
@@ -75,7 +75,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
 { at: 87, set: 'r4line', light: [[0, { like: 'dim', hemiK: 1.75, sunK: 1.2, fogN: 14, fogF: 80, keyK: .9 }]],
   cam: [
     [0, { p: [8.4, .75, 4.3], l: [2.6, 1.35, .6], fov: 40, to: { p: [9.4, .8, 4.0], l: [3.2, 1.4, .6] }, ease: 'lin' }],
-    [3.6, { p: [2.7, 1.95, 3.4], l: [1.0, 1.55, 1.2], fov: 38, focus: 'r4driver', dof: .1 }],
+    [3.6, { p: [2.0, 1.6, 5.3], l: [1.75, 1.42, 1], fov: 34, dof: 0, keyK: 1.7 }],
   ],
   cast: { r4driver: [[0, 'at', .95, .52, .5], [0, 'up', .98], [0, 'look', [9, 2, 1]], [3.8, 'look', 'r4goose'], [5.6, 'mood', 'stare'], [6.2, 'look', 'lens']], r4goose: [[0, 'at', -4.2, 2.35, H], [0, 'pace', 2.6], [0, 'to', 6.2, 2.35, { by: 7.6 }], [0, 'neck', 1], [4.7, 'look', 'r4driver'], [4.9, 'honk', .5], [5.8, 'look', null]] },
   music: [[0, 'goose', { mood: 'busy', tempo: 118, dur: 7 }]], house: [[4.9, 'laugh', 2.2]], sfx: [[0, 'train', { dur: 7, gap: .6 }], [.6, 'steam'], [2.4, 'steam'], [1, 'patter'], [2.2, 'patter'], [3.4, 'patter'], [4.9, 'honk'], [5.9, 'whistle']],
@@ -88,8 +88,8 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
     [3.6, { p: [0, 1.3, 3.55], l: [0, 1.12, -1], fov: 40, dof: 0, to: { p: [0, 1.25, 3.2] } }],
     [8.6, { p: [.05, 1.12, -.1], l: [1.14, .66, -1.05], fov: 34, focus: 'pip', dof: .3 }],
     [12.4, { p: [.55, .92, -.45], l: [-.72, .84, -.78], fov: 30, focus: 'wren', dof: .3 }],
-    [17.0, { p: [.95, 1.13, -3.0], l: [-.42, 1.0, -1.0], fov: 22, focus: 'wren', dof: .25, keyK: .5, to: { p: [.7, 1.1, -2.9] } }],
-    [25.2, { p: [.2, 1.06, .15], l: [1.14, .64, -1.05], fov: 30, focus: 'pip', dof: .35 }],
+    [17.0, { p: [.95, 1.13, -3.2], l: [-.6, 1.0, -.85], fov: 15, focus: 'wren', dof: .2, keyK: .8, to: { p: [.75, 1.1, -3.1] } }],
+    [25.2, { p: [.62, 1.3, -.5], l: [1.16, .74, -1.02], fov: 33, focus: 'pip', dof: .3 }],
     [28.4, { p: [.6, .95, -.35], l: [-.7, .88, -.85], fov: 25, focus: 'wren', dof: .35, to: { p: [.45, .95, -.4] } }],
     [34.2, { p: [.12, 1.78, .3], l: [1.1, 1.66, -.85], fov: 32, focus: 'r4widow', dof: .25, keyK: .7, to: { p: [.2, 1.78, .2] } }],
     [40.6, { p: [0, 1.22, 3.2], l: [0, 1.1, -1], fov: 38, dof: 0, to: { p: [0, 1.16, 1.5], l: [0, 1.16, -1.4] }, ease: 'in' }],
@@ -105,10 +105,10 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
   sfx: [[0, 'train', { dur: 45, gap: .8, v: .28 }], [.6, 'snore', { v: .8 }], [4.4, 'snore', { v: .8 }], [38.9, 'paper', { v: .6 }]],
   add(B) {
     B.put(k => { for (const [x, h] of [[1.18, .56], [1.18, 1.62]]) { const R = []; for (let j = 0; j <= 10; j++) { const r = []; for (let i = 0; i <= 12; i++) { const u = i / 12 * 2 - 1, v = j / 10; r.push([x + u * .4, h + .2 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u) * 1.02, 3)), .6) * (.75 + .25 * Math.sin(v * 5)) * (v > .92 ? .6 : 1) + .012 * Math.sin(u * 14 + v * 9), -.8 + v * 1.62]); } R.push(r); } k.sheet(R, h > 1 ? '#7a3a44' : '#4a6a7c', { shade: .2 }); k.sheet(R.slice(0, 2).map((r, j) => r.map(p => [p[0], p[1] + .014, p[2] - .03 + j * .02])), '#efe6d2', { shade: 0 }); } });
-    const hang = B.put(k => { k.group({ x: .36, y: 2.02, z: -1.25, s: 1.15 }, () => FILM.r4.beard(k)); k.group({ x: -.12, y: 1.93, z: -1.31 }, () => { k.tube([[-.05, .09, 0], [-.07, -.1, .02], [-.02, -.24, .02]], .02, '#ecd68a', { seg: 6 }); k.tube([[.03, .09, 0], [.05, -.14, .02], [.02, -.3, .02]], .02, '#ecd68a', { seg: 6 }); }); k.group({ x: -.36, y: 1.98, z: -1.3 }, () => { k.geo(new THREE.TorusGeometry(.1, .008, 5, 18), '#c9c2b0', { y: -.12 }); }); });
-    /* the snow comes on by itself */ for (const [z, n, s] of [[-2.6, 160, .012], [-4.6, 420, .02], [-9, 500, .035]]) B.air({ at: [0, 1.2, z], box: [6 - z * 1.4, 4, 1.8], vel: [-1.5, -.42, .05], n, size: s, sway: .12, col: '#f4f8ff', k: (t) => sstep(19, 34, t) }); return { hang };
+    const hang = B.put(k => { k.group({ x: .36, y: 2.02, z: -1.25, s: 1.15 }, () => FILM.r4.beard(k)); k.group({ x: .08, y: 1.93, z: -1.31 }, () => { k.tube([[-.05, .09, 0], [-.07, -.1, .02], [-.02, -.24, .02]], .02, '#ecd68a', { seg: 6 }); k.tube([[.03, .09, 0], [.05, -.14, .02], [.02, -.3, .02]], .02, '#ecd68a', { seg: 6 }); });  });
+    /* the snow comes on by itself */ for (const [z, n, s] of [[-2.6, 160, .012], [-4.6, 420, .02], [-9, 500, .035]]) B.air({ at: [0, 1.2, z], box: [6 - z * 1.4, 4, 1.8], vel: [-1.5, -.42, .05], n, size: s, sway: .12, col: '#f4f8ff', k: (t) => sstep(19, 34, t) }); const book = B.put(k => { for (const e of [-1, 1]) k.box(.1, .008, .15, '#f4eee0', { x: e * .052, rz: e * -.14, r: .003, surf: 'plain' }); k.box(.21, .008, .16, '#2f3a5a', { y: -.012, r: .003, surf: 'leather' }); }, { x: .98, y: 1.93, z: -.42, rx: 1.0, rz: .2 }); return { hang, book };
   },
-  run(F, t) { const D = F.set; D.dist = F.t * V0 * .9; D.frost = sstep(24, 40, t) * .9; D.lampOn = (i, q) => (i === 0 ? 1 - .75 * sstep(31, 34, q) : i === 2 ? sstep(33.2, 34, q) * (1 - sstep(40, 40.6, q)) : 1 - .15 * sstep(31, 34, q)); } },
+  run(F, t) { const D = F.set; F.add.book.visible = t > 33 && t < 40.4; D.dist = F.t * V0 * .9; D.frost = sstep(24, 40, t) * .9; D.lampOn = (i, q) => (i === 0 ? 1 - .75 * sstep(31, 34, q) : i === 2 ? sstep(33.2, 34, q) * (1 - sstep(40, 40.6, q)) : 1 - .15 * sstep(31, 34, q)); } },
 
 /* ---------- something on the line ---------- */
 { at: 139, set: 'r4line', with: { snow: 1 }, light: [[0, { like: 'dim', hemiK: 1.5, sunK: .9, hemiG: '#5a6688', hemiS: '#5a6da0', fogC: '#34425f', low: '#3c4c6e', mid: '#1f2c4c', cloud: .9, fogN: 8, fogF: 60, keyK: .9 }]], wind: [[0, 1.4]],
@@ -132,14 +132,14 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
   say: [[5.5, 'r4steward', 'We have stopped.', { d: 1.5 }], [7.2, 'pip', 'How can you...', { d: .9 }], [8.2, 'r4steward', 'It is quieter.', { d: 1.4 }]],
   music: [], house: [[1.2, 'laugh', 2.6], [6.4, 'laugh', 2.6]], sfx: [[.3, 'creak'], [.5, 'thud'], [1.15, 'thud'], [1.2, 'cough'], [2.4, 'cloth'], [4.6, 'latch']],
   run(F, t) { const D = F.set; D.dist = 60 + Math.min(t, .6) * 1.2; D.frost = .9; D.lampOn = (i) => (i === 2 ? 0 : 1); } },
-{ at: 154, set: 'r4line', with: { snow: 1 }, light: [[0, { like: 'dim', hemiK: 1.55, sunK: .9, hemiG: '#5a6688', hemiS: '#5a6da0', fogC: '#34425f', low: '#3c4c6e', mid: '#1f2c4c', cloud: .9, fogN: 8, fogF: 60, keyK: 1 }]], wind: [[0, 1.2]],
+{ at: 154, set: 'r4line', with: { snow: 1, open: 1 }, light: [[0, { like: 'dim', hemiK: 1.55, sunK: .9, hemiG: '#5a6688', hemiS: '#5a6da0', fogC: '#34425f', low: '#3c4c6e', mid: '#1f2c4c', cloud: .9, fogN: 8, fogF: 60, keyK: 1 }]], wind: [[0, 1.2]],
   cam: [
-    [0, { p: [16.2, .9, 1.7], l: [9.5, .62, -.1], fov: 32, focus: 'goose', dof: .15, to: { p: [15.8, .85, 1.6] } }],
-    [3.4, { p: [12.6, 1.05, .35], l: [7.6, 1.25, .75], fov: 30, focus: 'r4driver', dof: .2 }],
-    [9.6, { on: 'goose', size: .62, dir: 84, keyK: 1.4 }],
+    [0, { p: [8.3, 1.9, 1.7], l: [11.4, .35, -.2], fov: 36, dof: 0, to: { p: [8.6, 1.6, 1.5] } }],
+    [3.4, { p: [12.5, .8, .72], l: [7.6, 1.15, .5], fov: 33, dof: 0 }],
+    [9.6, { on: 'goose', size: .62, dir: -62, keyK: 1.4 }],
     [11.2, { p: [11.6, 1.2, 4.0], l: [7.9, .9, 1.2], fov: 36, focus: 'wren', dof: .1 }],
-    [16.6, { p: [-6.0, 1.6, 4.6], l: [-3.3, 1.55, 1.3], fov: 34, focus: 'r4widow', dof: .15 }],
-    [20.0, { p: [9.4, 2.4, -4.6], l: [9.2, .8, 9], fov: 42, to: { p: [9.6, 4.2, -7.4], l: [9.0, 1.2, 9] }, ease: 'in', dof: 0 }],
+    [16.6, { p: [-1.2, 1.35, 4.6], l: [-2.9, 1.4, 1.4], fov: 32, dof: 0, keyK: 1.3 }],
+    [20.0, { p: [9.6, 1.5, 1.7], l: [9.1, 1.0, 9], fov: 40, to: { p: [9.8, 2.7, .9], l: [9.0, 1.3, 9] }, ease: 'in', dof: 0 }],
   ],
   cast: {
     goose: [[0, 'at', 10.6, 0, -H], [0, 'neck', .7], [.4, 'look', [6, 2.7, 0]], [9.9, 'honk', .5], [9.9, 'look', 'r4driver'], [12.2, 'look', 'wren'], [13.2, 'look', null], [13.4, 'to', 9.4, 5.5, { v: 1.0 }], [19.9, 'at', 9.2, 6.6, 0], [20, 'to', 9.0, 15.5, { v: 1.25 }]],
@@ -147,7 +147,7 @@ FILM.reel(4, { title: 'The Slow Train North', scenes: [
     r4steward: [[0, 'at', 7.7, 1.3, 1.9], [0, 'hold', 'R', 'lantern'], [0, 'pose', 'lantern'], [0, 'look', 'goose'], [5.4, 'look', 'r4driver'], [11.4, 'look', 'wren'], [16.2, 'at', 7.6, 2.6, -.4], [20, 'look', 'wren'], [22, 'pose', 'wave']],
     wren: [[0, 'at', 4, 2.6, H], [9, 'at', 6.4, 2.5, H], [10.2, 'to', 8.35, 2.1, { by: 12, face: 1.5 }], [11.4, 'look', 'goose'], [13.8, 'look', 'r4steward'], [15.6, 'look', 'goose'], [20, 'at', 8.8, 4.8, 0], [20, 'to', 8.7, 13.5, { v: 1.12 }]],
     pip: [[0, 'at', 3.4, 3, H], [9, 'at', 5.6, 3.0, H], [10.2, 'to', 7.75, 2.75, { by: 12.2, face: 1.4 }], [11.4, 'look', 'goose'], [14.2, 'look', 'wren'], [20, 'at', 9.7, 4.3, 0], [20, 'to', 9.7, 13, { v: 1.12 }]],
-    r4widow: [[0, 'at', -3, 1.02, 0], [0, 'up', .98], [0, 'beard', 'wrong'], [0, 'look', 'wren'], [18.4, 'look', 'lens'], [20, 'up', 0], [20, 'at', 6.2, 2.4, .5], [21.4, 'to', 8.8, 10.4, { v: 1.2, via: [[8.6, 4.4]] }]],
+    r4widow: [[0, 'at', -3.0, 1.5, .3], [0, 'up', .6], [0, 'beard', 'wrong'], [0, 'look', 'wren'], [18.4, 'look', 'lens'], [20, 'up', 0], [20, 'at', 6.2, 2.4, .5], [21.4, 'to', 8.8, 10.4, { v: 1.2, via: [[8.6, 4.4]] }]],
   },
   say: [[4.0, 'r4driver', 'I sounded the whistle.', { d: 1.8 }], [6.9, 'r4driver', 'It sounded back.', { d: 1.7 }], [12.0, 'wren', 'We get off here.', { d: 1.4 }], [13.6, 'r4steward', 'There is nothing here.', { d: 1.4 }], [15.2, 'wren', 'Then we cannot miss it.', { d: 1.4 }], [17.1, 'r4widow', 'Fancy. This is my stop too.', { d: 2 }]],
   cards: [[21.6, 3.4, { style: 'soft', big: 'End of reel four.', size: 58, at: .86 }]], fade: [[24, 'out', 1.8]],
