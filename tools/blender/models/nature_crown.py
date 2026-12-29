@@ -1,5 +1,5 @@
 """What crowns are made of (src/vale3d/30b-crowns.js): one mass of leaves, a conifer's skirt, a willow's lock, a flame, a cap of snow, a fruit.
-Every mass is laid with big leaves like the scales of a cone. u: how far along its leaf (0 the stalk, 1 the tip), v: a number of the leaf's own.
+A mass is a cloud of round puffs with clean creases between them, so its edge is scalloped and the light on it steps from puff to puff. u: 0 in the crease, 1 on the puff's top; v: a number of the puff's own.
 Unit size (radius 1, or 1 tall); four sizes each, the last for a wood on the far side of the vale."""
 import math, random
 from mathutils import Vector, Matrix
@@ -53,44 +53,69 @@ def fib(n, seed=0, jig=.0):
         y = 1 - 2 * (i + .5) / n; a = i * 2.399963 + r.uniform(-jig, jig); q = math.sqrt(1 - y * y); out.append(Vector((math.cos(a) * q, math.sin(a) * q, y)))
     return out
 
-def mass(tip, n, L, W, seed):
+def lobes(n, c, rho, seed, fine, g=lambda p: p, soft=.62, under=.0):
+    """A cloud of n round puffs that meet in clean creases, laid round a ball and then bent into shape by g. fine 2: a puff has a middle ring, 1: its rim has points between its corners, 0: corners only.
+    u of a vert: 0 in the crease .. 1 on the top of its puff; v: the puff's own number."""
+    import bmesh
+    h = Heap(); r = random.Random(seed); D = [(d + Vector((r.uniform(-.13, .13), r.uniform(-.13, .13), r.uniform(-.13, .13)))).normalized() for d in fib(n, seed, .2)]
+    bm = bmesh.new(); vs = [bm.verts.new(d) for d in D]; bm.verts.index_update(); bmesh.ops.convex_hull(bm, input=vs); at = {i: [] for i in range(n)}
+    for f in bm.faces:
+        q = [D[w.index] for w in f.verts]; m = (q[1] - q[0]).cross(q[2] - q[0]).normalized(); m = m if m.dot(q[0]) > 0 else -m
+        for w in f.verts: at[w.index].append(m)
+    bm.free()
+    for i in range(n):
+        d = D[i]; x = d.orthogonal().normalized(); y = d.cross(x); K = sorted(at[i], key=lambda m: math.atan2(m.dot(y), m.dot(x))); K = [m for j, m in enumerate(K) if (m - K[j - 1]).length > .012]; own = r.random()
+        def vert(m, u):
+            cs = max(-1, min(1, m.dot(d))); q = rho * rho - c * c * (1 - cs * cs); R = c * cs + math.sqrt(max(q, .0004)); p = m * R; e = 1e-3; no = ((p - d * c).normalized() * soft + m * (1 - soft)).normalized(); t = no.orthogonal().normalized(); w = no.cross(t); p2 = g(p); N = (g(p + t * e) - p2).cross(g(p + w * e) - p2)
+            return h.vert(p2, N if N.length > 1e-12 else no, u, own, (.60 + .40 * u) * (.80 + .20 * (m.z * .5 + .5) if under else 1))
+        top = vert(d, 1); rim = []
+        for j, m in enumerate(K):
+            rim.append(m)
+            if fine: rim.append((m + K[(j + 1) % len(K)]).normalized())
+        out = [vert(m, 0) for m in rim]; L = len(rim)
+        if fine > 1:
+            inn = [vert(d.lerp(m, .56).normalized(), .62) for m in K]; k = len(K)
+            for j in range(k):
+                a, b = inn[j], inn[(j + 1) % k]; o0, o1, o2 = out[2 * j], out[2 * j + 1], out[(2 * j + 2) % L]; h.F += [(top, a, b), (a, o0, o1), (a, o1, b), (b, o1, o2)]
+        else:
+            for j in range(L): h.F.append((top, out[j], out[(j + 1) % L]))
+    return h
+
+def sizes(kind, L, last, g):
     def make(v):
         obs = []
-        for n1, rows, core_r in ((n, 3, 2), (round(n * .7), 2, 1)):
-            h = Heap(); h.core(.80, core_r, .42); r = random.Random(seed); k = math.sqrt(n / n1)
-            for d in fib(n1, seed, .25):
-                up = Vector((0, 0, 1)); down = (d * d.z - up); down = down if down.length > .15 else Vector((math.cos(d.x * 40), math.sin(d.x * 40), 0)); down = (down.normalized() + Vector((r.uniform(-.3, .3), r.uniform(-.3, .3), 0))); down = (down - d * down.dot(d)).normalized()
-                q = r.uniform(.88, 1.12); o = d * (.80 + r.uniform(0, .05)) - down * (L * k * .45); o = o.normalized() * .80
-                h.leaf(o, down, d, L * k * q, W * k * q, rows, tip, (.20 if tip else .13) + .05 * r.random(), r.random(), soft=.42, ball=Vector())
-            obs.append(build(v, 'mass', h.P, h.F, h.N, h.U, h.S))
-        for sub, wob in ((2, .085), (1, .05)):
-            h = Heap(); h.core(.96, sub if sub > 1 else 1, .62, .5, wob=wob, seed=seed); obs.append(build(v, 'mass', h.P, h.F, h.N, h.U, h.S))
+        for n, c, rho, seed, fine in L: h = lobes(n, c, rho, seed, fine, g, under=1); obs.append(build(v, kind, h.P, h.F, h.N, h.U, h.S))
+        if last:
+            h = Heap(); h.core(1, 1, .72, .5, seed=2); P = [Vector(p) for p in h.P]; obs.append(build(v, kind, [g(p) for p in P], h.F, h.N, h.U, h.S))
         return obs
     return make
 
+def egg(p):   # a round mass drawn up to a blunt point
+    z = p.z; k = 1 - .30 * max(-.3, z) - .10 * z * z; return Vector((p.x * k, p.y * k, z * (1.16 if z > 0 else .92)))
+def candle(p):   # 1 tall, .5 at its widest, a third of the way up
+    L = p.length or 1; t = max(0, min(1, .5 + .5 * p.z / L)); f = .5 * math.sin(math.pi * min(1, (.06 + .94 * t) ** .74)) ** .8 if t < 1 else 0; q = math.hypot(p.x, p.y) or 1e-6; w = f * L * min(1, q / L * 6); return Vector((p.x / q * w, p.y / q * w, .5 + .5 * p.z))
+def brick(p):   # a length of clipped hedge: 1 long and a little over, 1 high from the ground, 1 deep
+    L = p.length or 1; d = p / L; e = 5.5; k = (abs(d.x) ** e + abs(d.y) ** e + abs(d.z) ** e) ** (-1 / e); return Vector((d.x * k * L * .53, d.y * k * L * .5, .5 + d.z * k * L * .5))
+
 def skirt(v):
-    """One tier of a fir: a bell from its top at z 1 to its hem at 0, radius 1 there, the hem in long points."""
+    """One tier of a fir: a bell from its top at z 1 to its hem at 0, radius 1 there, the hem in broad round tongues."""
     obs = []
-    for n, rings, rows in ((13, 3, 3), (11, 2, 2), (9, 1, 0), (6, 1, 0)):
-        h = Heap(); r = random.Random(5); prof = lambda t: (.10 + .90 * t ** 1.25, 1 - t * .92 + .05 * t * t)   # (out, up) along the slope
-        if rows:
-            seg = n; rowsC = 3; ids = []
-            for k in range(rowsC + 1):
-                t = k / rowsC * .86; q, z = prof(t); ids.append([h.vert((math.cos(i / seg * TAU) * q * .9, math.sin(i / seg * TAU) * q * .9, z - .03), (math.cos(i / seg * TAU), math.sin(i / seg * TAU), .7), .2, .5, .42 + .2 * (1 - t)) for i in range(seg)])
-            for a, b in zip(ids, ids[1:]):
-                for i in range(seg): h.F.append((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
-            u = h.vert((0, 0, .30), (0, 0, -1), 0, .5, .3)
-            for i in range(seg): h.F.append((ids[-1][(i + 1) % seg], ids[-1][i], u))
-            for j in range(rings):
-                t0 = (.02, .30, .56)[j] if rings == 3 else (.05, .48)[j]; m = round(n * (.62, .85, 1.1)[j] if rings == 3 else n * (.7, 1.1)[j])
-                for i in range(m):
-                    a = (i + .5 * (j % 2) + r.uniform(-.12, .12)) / m * TAU; e = Vector((math.cos(a), math.sin(a), 0)); q, z = prof(t0); q2, z2 = prof(min(1, t0 + .47)); o = e * q * .92 + Vector((0, 0, z)); d = e * (q2 - q) + Vector((0, 0, z2 - z)); L = d.length * r.uniform(1.0, 1.16); out = Vector((e.x * -d.z, e.y * -d.z, (e * (q2 - q)).length)); w = TAU * q2 / m * .60
-                    h.leaf(o, d, out, L, w, rows, .55, .10, r.random(), soft=.55, bow=.10, sh0=.52)
-        else:
-            top = h.vert((0, 0, 1), (0, 0, 1), .3, .5, .85); hem = []; m = n * 2
-            for i in range(m): a = i / m * TAU; q = 1.02 if i % 2 else .74; hem.append(h.vert((math.cos(a) * q, math.sin(a) * q, .0 if i % 2 else .16), (math.cos(a), math.sin(a), .75), .95 if i % 2 else .25, .5 + .4 * math.sin(i * 7), 1 if i % 2 else .6))
-            u = h.vert((0, 0, .3), (0, 0, -1), 0, .5, .3)
-            for i in range(m): h.F += [(top, hem[i], hem[(i + 1) % m]), (u, hem[(i + 1) % m], hem[i])]
+    for m, seg, rings in ((9, 4, 4), (8, 2, 2), (7, 2, 1), (5, 2, 1)):
+        h = Heap(); r = random.Random(5); n = m * seg; own = [r.random() for _ in range(m)]; size = [r.uniform(.93, 1.07) for _ in range(m)]
+        def at(a, t):   # the point of the bell at a turns round, t down the slope; how far from the crease
+            f = (a * m) % 1 * 2 - 1; j = int(a * m) % m; b = math.sqrt(max(0, 1 - f * f)); k = t ** 1.6; q = (.06 + .94 * t ** 1.15) * (1 + k * (.17 * b * size[j] - .15)); z = 1 - t * .93 + .10 * t * t + k * (.15 * (1 - b) - .02) - k * .06 * b; an = (a + r0) * TAU
+            return Vector((math.cos(an) * q, math.sin(an) * q, z)), b, j
+        r0 = .03; ids = []
+        for k in range(rings + 1):
+            t = k / rings; row = []
+            for i in range(n):
+                a = i / n; p, b, j = at(a, max(t, .02)); e = 1e-3; tu = at(a + e, max(t, .02))[0] - at(a - e, max(t, .02))[0]; tv = at(a, min(1, max(t, .02) + .02))[0] - at(a, max(.01, t - .02))[0]; N = tv.cross(tu); N = N if N.z > 0 else -N; o = Vector((p.x, p.y, 0)); o = o.normalized() if o.length > 1e-6 else Vector((0, 0, 1)); N = (N.normalized() * .75 + (o * .6 + Vector((0, 0, .8))) * .25).normalized()
+                row.append(h.vert(p, N, (.35 + .65 * b) * t ** .5 if t else .4, own[j], (.58 + .42 * b) * (.60 + .40 * t)))
+            ids.append(row)
+        for a, b in zip(ids, ids[1:]):
+            for i in range(n): h.F.append((a[i], b[i], b[(i + 1) % n], a[(i + 1) % n]))
+        u = h.vert((0, 0, .34), (0, 0, -1), 0, .5, .34); hem = [h.vert(h.P[i], (h.P[i][0] * .3, h.P[i][1] * .3, -1), .1, .5, .42) for i in ids[-1]]
+        for i in range(n): h.F.append((hem[(i + 1) % n], hem[i], u))
         obs.append(build(v, 'skirt', h.P, h.F, h.N, h.U, h.S))
     return obs
 
@@ -110,27 +135,12 @@ def lock(v):
         obs.append(build(v, 'lock', h.P, h.F, h.N, h.U, h.S))
     return obs
 
-def flame(v):
-    """A cypress or a poplar: 1 tall, .5 its widest radius at a third of the way (made that wide by whoever sets it), leaves that point up."""
-    obs = []; R = lambda t: .5 * (math.sin(math.pi * min(1, (.10 + .90 * t) ** .72)) ** .85) * (1 if t < .4 else 1 - .10 * (t - .4)) + .01
-    for n, rows, seg, rr in ((54, 3, 10, 6), (30, 2, 8, 5), (0, 0, 9, 6), (0, 0, 5, 4)):
-        h = Heap(); r = random.Random(4); ids = []; k0 = .84 if n else 1
-        for k in range(rr + 1):
-            t = k / rr; ids.append([h.vert((math.cos(i / seg * TAU + k * .5) * R(t) * k0 * (1 if n else 1 + .16 * (i + k) % 2 * .5), math.sin(i / seg * TAU + k * .5) * R(t) * k0, t * (.95 if n else 1)), (math.cos(i / seg * TAU + k * .5), math.sin(i / seg * TAU + k * .5), .25), .2 if n else .3 + .5 * ((i + k) % 2), r.random(), .45 if n else .6 + .3 * t) for i in range(seg)])
-        for a, b in zip(ids, ids[1:]):
-            for i in range(seg): h.F.append((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
-        for i in range(n):
-            t = (i + .5) / n * .86; a = i * 2.399963; e = Vector((math.cos(a), math.sin(a), 0)); L = (.24 if rows > 2 else .32) * r.uniform(.85, 1.2) * (.8 + .4 * math.sin(math.pi * t)); W = .115 if rows > 2 else .16; o = e * R(t) * .84 + Vector((0, 0, t)); d = Vector((0, 0, 1)) + e * ((R(min(1, t + .2)) - R(t)) / .2 * .8 + .1)
-            h.leaf(o, d, e, L, W, rows, .7, .05, r.random(), soft=.5, bow=.05, sh0=.5)
-        obs.append(build(v, 'flame', h.P, h.F, h.N, h.U, h.S))
-    return obs
-
 def cap(v):
     """Snow on a bough's end: a soft heap, flat below, radius 1, .6 high."""
     obs = []
     for sub in (2, 1):
         h = Heap(); h.core(1, sub, .8, .6, sy=1, wob=.04 if sub > 1 else 0, seed=2)
-        P = [(x, y, z * .62 if z > 0 else z * .16) for x, y, z in h.P]; obs.append(build(v, 'cap', P, h.F, h.N, h.U, h.S))
+        P = [(x, y, z * .80 if z > 0 else z * .22) for x, y, z in h.P]; obs.append(build(v, 'cap', P, h.F, h.N, h.U, h.S))
     return obs + [obs[1], obs[1]]
 
 def ball(v):
@@ -139,30 +149,7 @@ def ball(v):
         h = Heap(); h.core(1, sub, .7, .8, seed=2); obs.append(build(v, 'ball', h.P, h.F, h.N, h.U, h.S))
     return obs + [obs[1], obs[1]]
 
-def block(v):
-    """A length of clipped hedge: 1 long (its ends open, so lengths stand end to end), 1 high, 1 deep, its shoulders round, in courses of leaves."""
-    obs = []; K = .84
-    def sect(steps, k):   # (y across, z up, its normal) from the foot of one side over the top to the other's
-        P = [(-.5 * k, -.04, -1, .0), (-.5 * k, .40, -1, .05)]; q = .20
-        for i in range(steps + 1): a = math.pi - i / steps * math.pi / 2; P.append(((-.5 + q + math.cos(a) * q) * k, (1 - q + math.sin(a) * q) * (1 - (1 - k) * .5), math.cos(a), math.sin(a)))
-        return P + [(-y, z, -a, b) for y, z, a, b in reversed(P)]
-    for rows, per, seg, steps in ((5, 4, 1, 2), (3, 3, 1, 1), (0, 0, 4, 2), (0, 0, 1, 1)):
-        h = Heap(); r = random.Random(9); S = sect(steps, K if rows else 1); ids = []
-        for i in range(seg + 1): ids.append([h.vert((-.5 + i / seg, y, z), (0, a, b), .25 if rows else (.2 + .5 * ((i + j) % 2)), r.random(), (.42 if rows else .62 + .38 * z)) for j, (y, z, a, b) in enumerate(S)])
-        for a, b in zip(ids, ids[1:]):
-            for j in range(len(S) - 1): h.F.append((a[j], b[j], b[j + 1], a[j + 1]))
-        for e, C in ((-1, ids[0]), (1, ids[-1])):   # (its two ends)
-            I2 = [h.vert(h.P[i], (e, 0, 0), .3, .5, .55) for i in C]
-            for j in range(1, len(I2) - 1): h.F.append((I2[0], I2[j + 1], I2[j]) if e > 0 else (I2[0], I2[j], I2[j + 1]))
-        for e in (-1, 1):
-            for k in range(rows):
-                for i in range(per):
-                    x = max(-.40, min(.40, -.5 + (i + .5 * (k % 2) + .25) / per + r.uniform(-.04, .04))); L = 1.55 / rows; z = 1.02 - k / rows * .92; out = Vector((r.uniform(-.1, .1), e, .30 if k == 0 else .12))
-                    h.leaf(Vector((x, e * (.40 if k else .34), z)), Vector((r.uniform(-.2, .2), e * (.35 if k == 0 else .10), -1)), out, L, .72 / per, 3 if rows > 3 else 2, .2, .09, r.random(), soft=.5, bow=.09, sh0=.5)
-        for k in range(3 if rows > 3 else 2 if rows else 0):
-            m = per
-            for i in range(m): x = -.5 + (i + .5 * (k % 2) + .25) / m; y = (k / (2 if rows > 3 else 1) - .5) * .62; h.leaf(Vector((max(-.38, min(.38, x)), y * .55, .95)), Vector((r.uniform(-.35, .35), (1 if y > .01 else -1 if y < -.01 else r.choice((-1, 1))), .0)), Vector((0, y * .5, 1)), .34, .62 / m, 3 if rows > 3 else 2, .1, .05, r.random(), soft=.5, bow=.08, sh0=.66)
-        obs.append(build(v, 'block', h.P, h.F, h.N, h.U, h.S))
-    return obs
-
-MODELS = { 'crown.block': block, 'crown.round': mass(0, 42, .62, .33, 1), 'crown.point': mass(1, 44, .62, .27, 2), 'crown.skirt': skirt, 'crown.lock': lock, 'crown.flame': flame, 'crown.cap': cap, 'crown.ball': ball }
+MODELS = {
+    'crown.round': sizes('round', ((26, .60, .44, 1, 2), (17, .52, .52, 1, 1), (11, .46, .60, 1, 0)), 1, lambda p: p), 'crown.point': sizes('point', ((26, .60, .44, 2, 2), (17, .52, .52, 2, 1), (11, .46, .60, 2, 0)), 1, egg),
+    'crown.flame': sizes('flame', ((38, .66, .37, 3, 2), (24, .58, .46, 3, 1), (14, .50, .55, 3, 0)), 1, candle), 'crown.block': sizes('block', ((34, .66, .39, 4, 2), (22, .58, .47, 4, 1), (14, .50, .55, 4, 0)), 1, brick),
+    'crown.skirt': skirt, 'crown.lock': lock, 'crown.cap': cap, 'crown.ball': ball }

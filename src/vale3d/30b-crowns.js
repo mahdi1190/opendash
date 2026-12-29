@@ -1,5 +1,5 @@
 /* ============================================================
-   CROWNS. A crown is a few big masses of leaves, each a solid thing (assets/garden/models/crown.*, made by tools/blender/models/nature_crown.py): a round mass, a pointed one, a
+   CROWNS. A crown is a few big masses of leaves, each a solid thing (assets/garden/models/crown.*, made by tools/blender/models/nature_crown.py): a round cloud of puffs, a pointed one, a
    fir's skirt, a willow's lock, a poplar's flame, a length of clipped hedge; and a cap of snow, a fruit. Which masses a tree has, how large and where, growTree says (30-nature.js: T.mass).
    All the masses of one sort in the vale are one call to the card, in four sizes by how far off they are; the season only changes their colours, or lets them go.
      V.masses(list, o)     the same as one geometry of its own, for a model (Kit.leaves), a pot plant, a tree that is shaken
@@ -35,9 +35,9 @@ const _massMats = {};
 /** own: a uniform with the row of the kind, for a shape that has it not written in its corners. */
 function massMat(inst, own) {
   const key = 'mass' + (inst ? 'i' : ''), m = patch(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), { key, noSnow: true, rim: .22, lampWrap: .6, uniforms: Object.assign({}, TREE_U, own ? { uKind: own } : null), vDecl: MASS_VD(inst, 0), vNormal: inst ? MASS_VN : '', vBegin: inst ? MASS_VB : '', vWorld: MASS_VW(inst, 0),
-    fDecl: 'varying vec4 vMs, vMt; varying vec3 vDp, vLt, vBl; varying float vMsn; uniform float uAutumn;\n' + GLSL_HOLE, fColor: HOLE_TREE + `
+    fDecl: 'varying vec4 vMs, vMt; varying vec3 vDp, vLt, vBl; varying float vMsn; uniform float uAutumn;\n' + GLSL_HOLE, fColor: HOLE_TREE.replace('smoothstep(.45,', 'smoothstep(.84,').replace('smoothstep(nn * .55, nn, nd)', 'smoothstep(nn * .88, nn, nd)') + ` if (!gl_FrontFacing && abs(vMs.z - 3.) > .5) discard;   /* (a mass is solid: its inside is never seen, only a willow's locks have two sides) */
     { float u = vMs.x, own = vMs.y, sort = vMs.z, aa = fwidth(u) * 1.5 + .02; vec3 c;
-      if (sort < ${MASS_LEAF - .5}) { float t = vMt.x + (u - .45) * .34 + (own - .5) * .16, e = fwidth(t) + .018; c = mix(mix(vDp, vLt, .42), vLt, smoothstep(.60 - e, .60 + e, t)); c = mix(vDp, c, smoothstep(.36 - e, .36 + e, t)); c *= 1. + .10 * smoothstep(.78 - aa, .82 + aa, u);
+      if (sort < ${MASS_LEAF - .5}) { float t = vMt.x + (u - .45) * .22 + (own - .5) * .12, e = fwidth(t) + .018; c = mix(mix(vDp, vLt, .42), vLt, smoothstep(.60 - e, .60 + e, t)); c = mix(vDp, c, smoothstep(.36 - e, .36 + e, t)); c *= 1. + .05 * u;
         if (vMs.w > .01 && fract(own * 7.77 + vMt.z) < vMs.w) { c = mix(vBl * vec3(.80, .70, .80), vBl, smoothstep(.40 - e, .40 + e, t)); c = mix(c, vec3(1.), .25 * smoothstep(.80 - aa, .84 + aa, u)); }
         c *= mix(vec3(.60, .66, .78), vec3(1.), vMt.y); if (vMsn > .01) { float s = normalize(vWn).y * .8 + (u - .5) * .30 + (own - .5) * .34, w = fwidth(s) + .02, on = smoothstep(-w, w, s - mix(1.1, .30, vMsn)); c = mix(c, mix(vec3(.66, .75, .92), vec3(.93, .96, 1.), smoothstep(.25, .75, normalize(vWn).y)) * snowLit(), on); } }
       else if (sort < ${MASS_LEAF + .5}) c = mix(vec3(.66, .75, .92), vec3(.93, .96, 1.), smoothstep(.0, .5, normalize(vWn).y)) * snowLit(); else { c = mix(vDp, vLt, smoothstep(-.25, .05, normalize(vWn).y)); }
