@@ -15,7 +15,7 @@ export const PATHS = [
   { id: 'hop-lane', tier: 'trail', w: 1.7, line: [[315.4, 195.6], [320, 196.6], [323, 199.4], [322.8, 203], [321.2, 206.4]] },
   { id: 'station-mill-lane', tier: 'trail', w: 1.7, line: [[263, 237.6], [263, 241.4]] },
   { id: 'wrong-way-in', tier: 'trail', w: 1.3, line: [[350, 209.6], [349.4, 211], [349.25, 212.8]] },
-  { id: 'wrong-way-out', tier: 'trail', w: 1.3, line: [[349.25, 222], [350.4, 223.9], [353.4, 223.4]] }];
+  { id: 'wrong-way-out', tier: 'trail', w: 1.3, line: [[349.25, 222], [350.4, 223.9], [353.4, 224.6], [357.4, 224.8]] }];
 
 export const PLACES = [
   { id: 'maze-floor', name: 'The Wrong Way Round', poly: [[341.2, 212.4], [352.7, 212.4], [352.7, 222.4], [341.2, 222.4]], floor: 'lawn', border: 0 },
@@ -25,7 +25,7 @@ export const PLACES = [
   { id: 'casting-vote-yard', name: 'The Casting Vote’s yard', poly: [[349.4, 123.9], [355.2, 123.9], [355.2, 125.6], [349.4, 125.6]], floor: 'gravel', border: 0 },
   { id: 'platform-mill-yard', name: 'The Late Mill’s yard', poly: [[260.8, 236.7], [265.6, 236.7], [265.6, 238.8], [260.8, 238.8]], floor: 'gravel', border: 0 },
   { id: 'pickers-green', name: 'Pickers’ Green', poly: [[292, 210.8], [299, 210.8], [299, 212.4], [292, 212.4]], floor: 'lawn', border: 0 },
-  { id: 'retirement', name: 'Early Retirement', poly: [[353, 219.6], [356.8, 219.6], [357.2, 225], [353, 225]], floor: 'lawn', border: 0 }];
+  { id: 'retirement', name: 'Early Retirement', poly: [[353, 219.6], [356.8, 219.6], [357.1, 223.8], [353, 223.8]], floor: 'lawn', border: 0 }];
 
 export const MARKS = [
   ['windmill', 'mill-upper-hand', 280.5, 164.1, 315, 'The Upper Hand', [5, 5]],
