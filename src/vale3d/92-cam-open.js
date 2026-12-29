@@ -4,7 +4,7 @@
      looking down      it looks for a better height and a wider glass (92-cam-pick.js), so that it stands over the roofs and never inside a house
      both              a wall that comes at it too quickly for that: it slides along its face (V.camSlide), by as much as it would stand in it
    Whoever is hidden all the same is seen through one soft window (92-cam-seen.js).
-     V.camBoxes.add(id, [{ poly: [[x, z], ...], y0, y1, top? }, ...], { lot })   upright prisms, units; .remove(id)
+     V.camBoxes.add(id, [{ poly: [[x, z], ...], y0, y1, top? }, ...], { lot })   upright prisms, units (up: it hangs over something; roof: see over()); .remove(id)
      V.camLot(lotId) -> a small number for that lot      V.wallBetween(x, y, z)   is there a house between the lens and that point?
    Things of the map and of yours are found by themselves; the houses of the city say where they stand.
    ============================================================ */
@@ -17,7 +17,9 @@ const area = (p) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length;
 /** The outline moved out by r (in, when r is less than 0). p goes round with area > 0. */
 function grow(p, r) { const n = p.length, out = []; for (let i = 0; i < n; i++) { const a = p[(i + n - 1) % n], b = p[i], c = p[(i + 1) % n], l1 = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, l2 = Math.hypot(c[0] - b[0], c[1] - b[1]) || 1, ax = (b[1] - a[1]) / l1, az = -(b[0] - a[0]) / l1, bx = (c[1] - b[1]) / l2, bz = -(c[0] - b[0]) / l2, k = r / Math.max(.35, 1 + ax * bx + az * bz); out.push([b[0] + (ax + bx) * k, b[1] + (az + bz) * k]); } return out; }
 const inPoly = (p, x, z) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i][1] > z !== p[j][1] > z && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; };
-function prism(r) { let p = r.poly.map(q => [q[0], q[1]]); if (area(p) < 0) p.reverse(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, g: grow(p, R), up: r.up, y0: r.y0, y1: r.y1, top: r.top == null ? r.y1 + Math.min(3, Math.min(x1 - x0, z1 - z0) * .4) : r.top, x0, x1, z0, z1 }; }
+function prism(r) { let p = r.poly.map(q => [q[0], q[1]]); if (area(p) < 0) p.reverse(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } return { p, g: grow(p, R), up: r.up, rf: r.roof, y0: r.y0, y1: r.y1, top: r.top == null ? r.y1 + Math.min(3, Math.min(x1 - x0, z1 - z0) * .4) : r.top, x0, x1, z0, z1 }; }
+/** How high it stands at (x, z), for a lens that keeps m away: a house up to its own slopes (roof: { k: how steep, h: from eave to ridge, e: its eaves, [x, z, inward x, inward z] each }), anything else a good half of what is over y1. */
+function over(r, x, z, m) { const f = r.rf; if (!f) return r.y1 + (r.top - r.y1) * .55 + m; let d = f.h / f.k; for (const [a, b, u, v] of f.e) d = Math.min(d, (x - a) * u + (z - b) * v); return r.y1 + Math.max(0, d) * f.k + m * Math.hypot(1, f.k); }
 /** Where a line from o along the unit d first is inside a prism (outline p, heights a to b), up to L; -1: nowhere. */
 function meet(p, a, b, ox, oy, oz, dx, dy, dz, L) {
   let t0 = 0, t1 = L; if (Math.abs(dy) < 1e-6) { if (oy < a || oy > b) return -1; } else { let u = (a - oy) / dy, v = (b - oy) / dy; if (u > v) { const s = u; u = v; v = s; } t0 = Math.max(t0, u); t1 = Math.min(t1, v); if (t0 > t1) return -1; }
@@ -53,20 +55,22 @@ function earth(ox, oy, oz, dx, dy, dz, L) { let last = 0, top = -9; const two = 
 let hold = 0, yaw0 = 0, sideK = 0, lowAt = -9;
 let pull = 0, sv = 0;
 /** Would a lens at (x, y, z) stand in a house, a tower or in its roof, or closer to it than m? */
-V.camInside = (x, y, z, m) => { let hit = false; V.camBoxes.about(x - m, z - m, x + m, z + m, B => { if (hit || !B.big || B.hand != null) return; for (const r of B.rows) if (y > r.y0 - .3 && y < r.y1 + (r.top - r.y1) * .55 + m && x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m && inPoly(m < .05 ? r.p : m < .1 ? r.g1 || (r.g1 = grow(r.p, 0.12)) : m < .4 ? r.g : r.g6 || (r.g6 = grow(r.p, .6)), x, z)) { hit = true; return; } }); return hit; };
+V.camInside = (x, y, z, m) => { let hit = false; V.camBoxes.about(x - m, z - m, x + m, z + m, B => { if (hit || !B.big || B.hand != null) return; for (const r of B.rows) if (y > r.y0 - .3 && x > r.x0 - m && x < r.x1 + m && z > r.z0 - m && z < r.z1 + m && y < over(r, x, z, m) && inPoly(m < .05 ? r.p : m < .1 ? r.g1 || (r.g1 = grow(r.p, 0.12)) : m < .4 ? r.g : r.g6 || (r.g6 = grow(r.p, .6)), x, z)) { hit = true; return; } }); return hit; };
 /* A wall that comes at the lens faster than it can draw in (you have just turned a corner): the lens slides along its face, out by just as much as it would stand in it. That begins with nothing, so nothing jumps; and it glides back when the wall has gone by. */
 const SUDDEN = .7, LEAST = 2.2, ASIDE = 1.2, SLQ = 14, SLH = 2.5, SLG = 6, SLMAX = 3.2, SLK = .8, SL0 = .7, SL = { x: 0, z: 0, X: 0, Z: 0, ok: false }, reachOut = (l) => Math.min(SLMAX, l * SLK + SL0, l * 1.3);
 /** Is there room beside (x, y, z), no further off than lim? Leaves the step in SL.X, SL.Z. */
 function beside(x, y, z, lim) {
   const k0 = Math.min(1, lim * .98 / (Math.hypot(SL.x, SL.z) || 1)); let px = x + SL.x * k0, pz = z + SL.z * k0; for (let n = 0; n < 5; n++) {
-    let q = null; V.camBoxes.about(px - .1, pz - .1, px + .1, pz + .1, B => { if (q || !B.big || B.hand != null) return; for (const r of B.rows) if (y > r.y0 - .3 && y < r.y1 + (r.top - r.y1) * .55 + .06 && inPoly(r.g1 || (r.g1 = grow(r.p, .12)), px, pz)) { q = r.g1; return; } }); if (!q) { SL.X = px - x; SL.Z = pz - z; return Math.hypot(SL.X, SL.Z) <= lim && Math.hypot(SL.X - SL.x, SL.Z - SL.z) <= SUDDEN; }
+    let q = null; V.camBoxes.about(px - .1, pz - .1, px + .1, pz + .1, B => { if (q || !B.big || B.hand != null) return; for (const r of B.rows) if (y > r.y0 - .3 && y < over(r, px, pz, .06) && inPoly(r.g1 || (r.g1 = grow(r.p, .12)), px, pz)) { q = r.g1; return; } }); if (!q) { SL.X = px - x; SL.Z = pz - z; return Math.hypot(SL.X, SL.Z) <= lim && Math.hypot(SL.X - SL.x, SL.Z - SL.z) <= SUDDEN; }
     let b = 1e9, bx = 0, bz = 0; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const ex = q[i][0] - q[j][0], ez = q[i][1] - q[j][1], t = clamp(((px - q[j][0]) * ex + (pz - q[j][1]) * ez) / (ex * ex + ez * ez || 1), 0, 1), cx = q[j][0] + ex * t, cz = q[j][1] + ez * t, d = Math.hypot(cx - px, cz - pz); if (d < b) { b = d; const l = Math.hypot(ex, ez) || 1; bx = cx + ez / l * .004; bz = cz - ex / l * .004; } } if (b > lim) return false; px = bx; pz = bz;
   } return false;
 }
 /** Every picture, before the arm: what is left of the last step glides home. */
 const slideBack = (dt, cut) => { const l = Math.hypot(SL.x, SL.z), k = cut || l < 1e-3 ? 0 : Math.max(0, 1 - Math.min(3, .3 + l * 3) * dt / l); SL.x *= k; SL.z *= k; };
 /** Every picture, once the arm is known: the lens p steps aside. Says how far to its right, so that it can look back at you. */
-V.camSlide = (p, len) => { if (V.underground || !beside(p.x, p.y, p.z, reachOut(len) * SLH + .1)) { SL.x = SL.z = 0; return 0; } SL.x = SL.X; SL.z = SL.Z; p.x += SL.x; p.z += SL.z; return SL.x * Math.cos(C.yaw) - SL.z * Math.sin(C.yaw); };
+/* The step may have taken it round the corner of a house, so that it sees you through that house, and it would keep to that side for good. Then the nearest way out is looked for afresh, and it glides over to that one, though a corner of the wall is in its way for a moment. (The walls as they are: with your back to one you are not behind it.) */
+const roundIt = () => { if (!C.low || Math.hypot(SL.x, SL.z) < SUDDEN) return false; const P = S.camera.position; return Math.hypot(P.x - C.x, P.z - C.z) > .8 && V.wallBetween(C.x, C.y + 1, C.z); };
+V.camSlide = (p, len) => { if (!V.underground && V.dt > 0 && roundIt()) { const x = SL.x, z = SL.z, k = 1 - Math.exp(-Math.min(.05, V.dt) * 8); SL.x = SL.z = SL.X = SL.Z = 0; beside(p.x, p.y, p.z, SLMAX); if (Math.hypot(SL.X - x, SL.Z - z) > .1) { SL.x = x + (SL.X - x) * k; SL.z = z + (SL.Z - z) * k; p.x += SL.x; p.z += SL.z; return SL.x * Math.cos(C.yaw) - SL.z * Math.sin(C.yaw); } SL.x = x; SL.z = z; } if (V.underground || !beside(p.x, p.y, p.z, reachOut(len) * SLH + .1)) { SL.x = SL.z = 0; return 0; } SL.x = SL.X; SL.z = SL.Z; p.x += SL.x; p.z += SL.z; return SL.x * Math.cos(C.yaw) - SL.z * Math.sin(C.yaw); };
 const SOON = [0, .2, .4, .6, .8];
 const LOW = { p: 0, l: 0 }, OUT = { p: 0, l: 0, gp: 0, gl: 0, x: null, z: 0, vx: 0, vz: 0, t: -9, must: 0 };
 /** Looking down: the pitch and the length the lens really takes. One motion, never quicker than a walk but under your own hand; it gives way before a house is reached, up or closer, whichever is less; and at once only when it would stand in one otherwise. free: your hand moves it. */
