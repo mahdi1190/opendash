@@ -437,6 +437,8 @@ if (typeof _gwMoveBy === 'function') {
       if (_gwFree(x0 + dx, y0 + dy)) { _gw.px += dx; _gw.py += dy; return true; }
       if (_ght.swim) {   // at the bank: climb out where the ground takes your feet
         const l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+        /* no bank within reach of an arm, and you get nowhere: keep at it a moment and you scramble up the steep side, over what no walker goes. No water holds you for good. */
+        if (_ghtSolid()) { const S = _ght.swim, now = performance.now(); if (!S.stuck || now - S.stuck.t > 400 || Math.hypot(x0 - S.stuck.x, y0 - S.stuck.y) > .3) S.stuck = { x: x0, y: y0, t0: now }; S.stuck.t = now; if (now - S.stuck.t0 > 900) { const b = _ghtBank6(x0, y0, ux, uy, 4.6); S.stuck = null; if (b) { _ghtSwimOut(b.x, b.y); return false; } } }
         if (typeof GARDEN_MAP6 !== 'undefined' && GARDEN_MAP6) { const b = _ghtBank6(x0, y0, ux, uy); if (b) { _ghtSwimOut(b.x, b.y); return false; }
           const T = _ghtHull(x0 + dx, y0 + dy); if (T) { const k = dx * T.nx + dy * .8 * T.nz, tx = dx - k * T.nx, ty = dy - k * T.nz / .8; if (_gwFree(x0 + tx, y0 + ty)) { _gw.px += tx; _gw.py += ty; return true; } } } else   // (along a hull or a wall, not stuck to it)
         for (let d = 0.2; d <= 1.0; d += 0.1) { const qx = x0 + ux * d, qy = y0 + uy * d; if (_ghtDeck(qx, qy)) break; if (!_ghtWet(qx, qy) && _ght.free0(qx, qy)) { _ghtSwimOut(qx + ux * 0.15, qy + uy * 0.15); return false; } }
@@ -447,8 +449,6 @@ if (typeof _gwMoveBy === 'function') {
       // step goes on from, a little at a time, so you walk round it rather than stop (the front way first)
       { const W = GARDEN_WORLD, horiz = Math.abs(dx * W.cellW) >= Math.abs(dy * W.cellH), step = Math.max(Math.abs(dx), Math.abs(dy)) * 0.8;
         for (let k = 1; k <= 30; k++) for (const s of [1, -1]) { const o = s * k * 0.012, ax = horiz ? x0 + dx : x0 + o * 1.6, ay = horiz ? y0 + o : y0 + dy; if (!_gwFree(ax, ay)) continue; const bx = horiz ? x0 : x0 + Math.sign(o) * Math.min(Math.abs(o) * 1.6, step), by = horiz ? y0 + Math.sign(o) * Math.min(Math.abs(o), step * 0.62) : y0; if (_gwFree(bx, by)) { _gw.px = bx; _gw.py = by; return true; } } }
-      /* nothing gives, and no bank within reach of an arm: keep at it a moment and you scramble up the steep side, over what no walker goes. No water holds you for good. */
-      if (_ght.swim && _ghtSolid()) { const S = _ght.swim, now = performance.now(); if (!(now - S.stuckT < 250)) S.stuck0 = now; S.stuckT = now; if (now - S.stuck0 > 700) { const l = Math.hypot(dx, dy) || 1, b = _ghtBank6(x0, y0, dx / l, dy / l, 4.6); S.stuck0 = now; if (b) _ghtSwimOut(b.x, b.y); } }
       return false;
     }
     return _ghtMove0(dx, dy);
