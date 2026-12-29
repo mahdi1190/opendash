@@ -142,8 +142,10 @@ function _hsWarmPose(V, walking) {
 }
 /** A step towards where they are going; false once they are there. */
 function _hsWarmWalk(V, dt) {
-  const dx = V.tx - V.x, dy = V.ty - V.y, d = Math.hypot(dx, dy);
-  if (d < 2) { if (V.walking) { _hsWarmPose(V, false); const M = _grm.me; if (M) { const f = M.x >= V.x ? 1 : -1; if (f !== V.face) { V.face = f; V.posed = false; _hsWarmPose(V, false); } } } return false; }
+  if (V.wx !== V.tx || V.wy !== V.ty) { V.wx = V.tx; V.wy = V.ty; V.way = gardenRoomWay(V.x, V.y, V.tx, V.ty); }   // (round the table, as you go yourself)
+  while (V.way.length && Math.hypot(V.way[0].x - V.x, V.way[0].y - V.y) < 4) V.way.shift();
+  const to = V.way[0], dx = (to ? to.x : V.tx) - V.x, dy = (to ? to.y : V.ty) - V.y, d = Math.hypot(dx, dy);
+  if (!to && d < 2) { if (V.walking) { _hsWarmPose(V, false); const M = _grm.me; if (M) { const f = M.x >= V.x ? 1 : -1; if (f !== V.face) { V.face = f; V.posed = false; _hsWarmPose(V, false); } } } return false; }
   const sp = Math.min(d, 118 * dt); V.x += dx / d * sp; V.y += dy / d * sp * .9;
   const f = dx >= 0 ? 1 : -1; if (f !== V.face) { V.face = f; V.posed = false; }
   _hsWarmPose(V, true); V.root.setPosition(V.x, V.y).setDepth(1000 + V.y);

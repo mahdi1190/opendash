@@ -205,9 +205,9 @@ const P1MU_PLAY = {
     S.lay = p1muLayout(R); S.native = !!_p1muNative(); S.fullWas = null; S.sig = ''; S.keyNow = R.paintKey;
     S.leave = () => _p1muEnd(R, S);
     const G = R.G;
-    if (G.kind === 'hall') { const D = P1MU.desk, B = P1MU.board, N = P1MU.bench; S.blocks.push([D.x, D.y - 10, D.w / 2 + 8, 16], [B.x, B.y - 4, 22, 8], [N.x, N.y - 6, N.w / 2 + 4, 12]); }
+    if (G.kind === 'hall') { const D = P1MU.desk, B = P1MU.board, N = P1MU.bench; S.blocks.push([D.x, D.y - 10, D.w / 2 + 8, 16, 1], [B.x, B.y - 4, 22, 8, 1], [N.x, N.y - 6, N.w / 2 + 4, 12, 1]); }
     if (G.keeper) S.blocks.push([P1MU.keeper.x, P1MU.keeper.y - 4, 22, 9]);
-    if (S.lay.stands) for (const P of S.lay.stands) S.blocks.push([P.x, P.y + 4, 36, 10]);
+    if (S.lay.stands) for (const P of S.lay.stands) S.blocks.push([P.x, P.y + 4, 36, 10, 1]);
     const A = _p1mu.arrive && _p1mu.arrive.id === R.id ? _p1mu.arrive : null; _p1mu.arrive = null; void A;
     { const s = _p1muNative(); if (s && s.doorMark && s.doorMark.root) s.doorMark.root.setPosition(0, P1MU.badgeDy); }
     if (S.native) { clearTimeout(S.syncT); S.syncT = setTimeout(() => { if (_grm.S === S && _p1muNative()) _p1muSync(R, S, true); }, 0); }   // (the exhibits in a task of their own, after the room's own opening)
