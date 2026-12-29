@@ -12,8 +12,9 @@
    ============================================================ */
 {
 const C = S.cam, T16 = Math.tan(16 * Math.PI / 180), D2 = Math.PI / 360, WAYS = [], COST = [], HIT = [], PACE = 4.6;
-for (const q of [[0, 32, 1], [.28, 32, 1], [.4, 32, 1], [.4, 50, .68], [.28, 50, .5], [.28, 50, .68], [-.2, 32, .7]]) WAYS.push(q);
-const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = [], NW = WAYS.length; let at = 0, now = 0, since = -9, w = 3, vl = 0, vf = 0, vm = 0, vx = 0, vz = 0, lx = null, lz = 0, tick = 0, ahead = 0;
+for (const q of [[0, 32, 1], [0, 41, .85], [0, 50, .68], [0, 50, .5], [-.2, 32, .7], [.28, 50, .68], [.28, 50, .5], [.28, 32, 1]]) WAYS.push(q);
+/* (up is the last thing, and never past STEEP by itself) */ const STEEP = .87, up = (base, l) => l > 0 ? Math.min(l, Math.max(0, STEEP - base)) : l, BODY = [[-.09, .95], [.09, .95], [-.09, .7], [.09, .7], [0, .45]];
+const U9 = [-.82, -.42, 0, .42, .82], V9 = [-.72, -.36, 0, .42, .82], ROWS = [], NW = WAYS.length; let at = 0, now = 0, since = -9, w = 3, vl = 0, vf = 0, vm = 0, vx = 0, vz = 0, lx = null, lz = 0, tick = 0, ahead = 0, clear = 0;
 /** What share of the picture is lost to houses on your side of it, seen this way (0 to 1): much more when the lens itself would stand in one or right over its roof; half as much again when a bank hides you. */
 function lost(c, h, pitch, fov, mul, x, z) {
   const len = c.dist * T16 / Math.tan(fov * D2) * mul, s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), y = h + .75, ce = Math.cos(pitch), px = x + s * ce * len, py = y + Math.sin(pitch) * len, pz = z + k * ce * len;
@@ -25,15 +26,16 @@ function lost(c, h, pitch, fov, mul, x, z) {
   let sum = 0, all = 0; for (const v of V9) for (const u of U9) {
     const n = u || v ? 1 : 3, a = v * half, dx = x + k * u * wide - s * sp * a - px, dy = y + ce * a - py, dz = z - s * u * wide - k * sp * a - pz, l = Math.hypot(dx, dy, dz); all += n;
     for (const r of ROWS) if (V.camMeet(r.p, r.y0, r.y1, px, py, pz, dx / l, dy / l, dz / l, l - .8) >= 0) { sum += n; break; }
-  } const share = sum / all; return share + 2 * Math.max(0, share - .3) + bank;
+  } let hid = 0; for (const [a, b] of BODY) { const dx = x + k * a - px, dy = h + b - py, dz = z - s * a - pz, l = Math.hypot(dx, dy, dz); for (const r of ROWS) if (V.camMeet(r.p, r.y0, r.y1, px, py, pz, dx / l, dy / l, dz / l, l - .55) >= 0) { hid += 1 / BODY.length; break; } }
+  /* (a wall at the side of the picture is the city, and no reason to leave the view you know; only what hides you is) */ return hid < .3 ? bank : hid * .6 + sum / all * .6 + bank;
 }
-const cost = (c, h, base, i, x, z) => { const [l, f, m] = WAYS[i]; return lost(c, h, Math.min(1.32, base + l), f, m, x, z) + (l < 0 ? .8 : l * .1) + (1 - m) * .5; };
+const cost = (c, h, base, i, x, z) => { const [l, f, m] = WAYS[i]; return lost(c, h, Math.min(1.32, base + up(base, l)), f, m, x, z) + (l < 0 ? .7 : l * 3) + (1 - m) * .5; };
 const lenOf = (c, f, m) => c.dist * T16 / Math.tan(f * D2) * m;
 /** How far the lens goes from here to way i: how long that glide takes, so that it is never quicker than PACE. */
-const rate = (c, base, i) => { const [l, f, m] = WAYS[i], a = lenOf(c, Math.max(32, c.lens || 32), c.near1), b = lenOf(c, f, m), d = Math.hypot(b - a, (l - c.lift) * Math.max(a, b)); return clamp(PACE * 2.718 / Math.max(.6, d), .9, 3.4); };
+const rate = (c, base, i) => { const [l0, f, m] = WAYS[i], l = up(base, l0), a = lenOf(c, Math.max(32, c.lens || 32), c.near1), b = lenOf(c, f, m), d = Math.hypot(b - a, (l - c.lift) * Math.max(a, b)); return clamp(PACE * 2.718 / Math.max(.6, d), .9, 3.4); };
 /** Does the lens come into a house if it goes to way i now, while you go on as you go? The sooner the worse; 0: never. */
 function hits(c, h, base, i) {
-  const [l, f, m] = WAYS[i], q = i === now ? w : rate(c, base, i), s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), dl = c.lift - l, df = (c.lens || 32) - f, dm = c.near1 - m; let sum = 0;
+  const [l0, f, m] = WAYS[i], l = up(base, l0), q = i === now ? w : rate(c, base, i), s = Math.sin(c.wantYaw), k = Math.cos(c.wantYaw), dl = c.lift - l, df = (c.lens || 32) - f, dm = c.near1 - m; let sum = 0;
   for (let n = 0; n < 10; n++) { const t = .06 + n * n * .02, e = Math.exp(-q * t), L = l + (dl + (vl + q * dl) * t) * e, G = f + (df + (vf + q * df) * t) * e, M = m + (dm + (vm + q * dm) * t) * e, p = Math.min(1.32, base + L), len = lenOf(c, G, M), ce = Math.cos(p) * len; if (p < .44) { if (l < 0) break; continue; } if (V.camInside(c.x + vx * t + s * ce, h + .75 + Math.sin(p) * len, c.z + vz * t + k * ce, .2 + t * .25)) sum += 1.25 - t * .6; }
   return sum;
 }
@@ -42,12 +44,12 @@ const best = (most) => { let b = -1; for (let i = 0; i < NW; i++) if (WAYS[i][0]
 V.camPick = (c, h, dt, cut, base, not) => {
   if (c.near1 == null) c.near1 = 1; const own = c.wantPitch != null, tight = C.low && c.arm < Math.min(1.8, c.dist * .3), off = not || V.underground || c.up || c.dist > 30 || c.dist < 3.4 || base > 1.05 || own && !(now && c.tilted < since) && (V.t - (c.tilted == null ? -99 : c.tilted) < (tight ? .12 : c.arm < Math.min(3.4, c.dist * .5) ? .5 : 5)) || V.cine && V.cine !== VB.cine, most = own && base > .44 ? .3 : 9;
   if (lx == null || cut) { lx = c.x; lz = c.z; vx = vz = 0; } else if (dt > 0) { const q = 1 - Math.exp(-dt * 6); vx += (clamp((c.x - lx) / dt, -7, 7) - vx) * q; vz += (clamp((c.z - lz) / dt, -7, 7) - vz) * q; lx = c.x; lz = c.z; }
-  if (off) { if (now) { w = not ? Math.min(1.6, rate(c, base, 0)) : 3; now = 0; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = WAYS[i][0]; c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
+  if (off) { if (now) { w = not ? Math.min(1.6, rate(c, base, 0)) : 3; now = 0; } at = 0; } else if (cut) { vl = vf = vm = 0; for (let i = 0; i < NW; i++) { COST[i] = cost(c, h, base, i, c.x, c.z); c.lift = up(base, WAYS[i][0]); c.lens = WAYS[i][1]; c.near1 = WAYS[i][2]; HIT[i] = hits(c, h, base, i); } at = 0; now = best(most); since = V.t; }
   else {
     for (let n = 0; n < 2; n++) { const t = ahead * .8, v = cost(c, h, base, at, c.x + vx * t, c.z + vz * t); COST[at] += (v - COST[at]) * .3; if (++at >= NW) { at = 0; ahead = (ahead + 1) % 3; } }
-    if (++tick % 4 === 0) { const high = base > .44; for (let i = 0; i < NW; i++) HIT[i] = high ? hits(c, h, base, i) : 0; const b = best(most), out = HIT[now] > HIT[b] + .3, turn = V.t - (c.turned == null ? -9 : c.turned); if (b !== now && V.t - since > (tight || out ? .15 : 1.6) && turn > (tight || out ? .12 : .5) && COST[b] + HIT[b] < COST[now] + HIT[now] - .4) { w = tight && own && WAYS[b][0] > c.lift ? 9 : rate(c, base, b); now = b; since = V.t; } }
+    if (++tick % 4 === 0) { const high = base > .44; for (let i = 0; i < NW; i++) HIT[i] = high ? hits(c, h, base, i) : 0; const home = now && COST[0] + HIT[0] < .12; clear = home ? clear + 4 * dt : 0; const b = clear > .25 ? 0 : best(most), out = HIT[now] > HIT[b] + .3, turn = V.t - (c.turned == null ? -9 : c.turned); if (b !== now && V.t - since > (tight || out ? .15 : b || !home ? 1.6 : .5) && turn > (tight || out ? .12 : .5) && (clear > .25 || COST[b] + HIT[b] < COST[now] + HIT[now] - .4)) { w = tight && own && WAYS[b][0] > c.lift ? 9 : rate(c, base, b); now = b; since = V.t; } }
   }
-  const tl = off ? 0 : WAYS[now][0], tf = off ? 32 : WAYS[now][1], tm = off ? 1 : WAYS[now][2]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; c.near1 = tm; vl = vf = vm = 0; return; }
+  const tl = off ? 0 : up(base, WAYS[now][0]), tf = off ? 32 : WAYS[now][1], tm = off ? 1 : WAYS[now][2]; if (cut || VB.calm()) { c.lift = tl; c.lens = tf; c.near1 = tm; vl = vf = vm = 0; return; }
   const d = Math.min(.05, dt), e = Math.exp(-w * d), go = (x, to, v) => { const a = x - to, b = v + w * a; return [to + (a + b * d) * e, (v - w * b * d) * e]; }; [c.lift, vl] = go(c.lift, tl, vl); [c.lens, vf] = go(c.lens || 32, tf, vf); [c.near1, vm] = go(c.near1, tm, vm); if (Math.abs(c.lift) < 1e-4 && !tl) c.lift = 0;
 };
 V.camWays = { WAYS, COST, HIT, get now() { return now; } };
