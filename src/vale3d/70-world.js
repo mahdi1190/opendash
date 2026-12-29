@@ -11,7 +11,7 @@ function placeItem(key, kind, id, node, x, y, o) {
   o = o || {}; node.position.set(x, o.y == null ? V.height(x, y) : o.y, y * ZS); if (o.ry) node.rotation.y = o.ry; if (o.s) node.scale.multiplyScalar(o.s); node.updateMatrixWorld(true); node.traverse(n => { if (!o.moves) n.matrixAutoUpdate = false; }); (o.moves ? S.things : cellFor(x, y * ZS)).add(node);
   const b = new THREE.Box3().setFromObject(node); node.traverse(n => { const l = n.userData.leaves; if (!l) return; delete n.userData.leaves; for (const m of l) { m.matrixAutoUpdate = false; n.add(m); m.updateMatrixWorld(true); } }); for (const p of o.parts || []) { p.live = !!(p.spin || p.sway || p.flicker || p.night || p.frame); if (p.live) p.node.traverse(n => { n.matrixAutoUpdate = true; }); } const it = { key, kind, id, node, box: b, x, y, sig: o.sig, parts: o.parts, flat: b.max.y - b.min.y < .12, floor: o.floor || 0 }; if (V.seesFloor && !V.seesFloor(it.floor)) node.visible = false;   // (made while you are on another floor: it waits for you)
   if (node.parent && node.parent.isCell) node.parent.box.union(it.box);
-  W3.items.set(key, it); if (!o.moves) V.melt.comes(node); return it;
+  W3.items.set(key, it); if (!o.moves) { V.pageItem(it, o.parts); V.melt.comes(node); } return it;
 }
 /* What stands still is kept in blocks of 14 units, so that a block nobody sees is passed over whole, by the picture and by the sun's: of a thousand things a fifth is in view. */
 const CELLS = W3.cells = new Map(), CELL = 14, _cf = new THREE.Frustum(), _cs = new THREE.Frustum(), _cm = new THREE.Matrix4(), _cb = new THREE.Box3();
@@ -38,7 +38,7 @@ function runQueue(ms) {
   for (const q of L) { if (q.wait > V.frame) continue; QUEUE.delete(q.key); const t1 = performance.now(), old = W3.items.get(q.key), Z = V.playing && V.sliceMake && V.frame > 90 ? q.sl || (q.sl = {}) : null; if (Z) { Z.first = 1; Z.until = t0 + ms; Z.key = q.key; } else dropItem(q.key); V.slicing = Z; try { try { q.make(); } finally { V.slicing = null; } if (Z && old && W3.items.get(q.key) === old) dropItem(q.key); V.dear(q.key + (q.kind ? ' ' + q.kind : ''), performance.now() - t1); } catch (e) { if (e === V.WAIT) { q.wait = V.frame + 3; if (!QUEUE.has(q.key)) QUEUE.set(q.key, q); continue; } if (e === V.PAUSE) { if (!QUEUE.has(q.key)) QUEUE.set(q.key, q); break; } const bad = W3.bad = W3.bad || new Set(); if (!bad.has(q.key)) { bad.add(q.key); console.warn('[vale3d] ' + q.key, e); } } if (performance.now() - t0 > ms) break; } V.took(t0);
 }
 V.runQueue = runQueue; V.wantItem = wantItem;
-function dropItem(key) { const it = W3.items.get(key); if (!it) return; W3.items.delete(key); it.node.userData.going = true; V.melt.goes(it.node, () => { it.node.userData.going = false; it.node.removeFromParent(); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); }); }
+function dropItem(key) { const it = W3.items.get(key); if (!it) return; W3.items.delete(key); V.pageGone(it); it.node.userData.going = true; V.melt.goes(it.node, () => { it.node.userData.going = false; it.node.removeFromParent(); it.node.traverse(n => { if (n.geometry && !n.userData.shared) n.geometry.dispose(); }); }); }
 /** A model with its moving parts: V.PARTS[id]() -> [{mesh, at, spin, sway}] */
 /** What stands outside: a street thing is drawn in its page (54-street-0pool.js), the rest as ever. */
 const built = (id, o) => V.poolBuild && V.poolBuild(id, o, 1) || build(id, o);

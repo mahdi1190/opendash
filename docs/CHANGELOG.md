@@ -13,6 +13,13 @@ upgrades it.
 ### Added
 - **A play log.** While you play, the garden writes down by itself where the picture stuttered, where you got stuck or ended up inside something, where somebody jumped and when a connection broke. Press **F8** to add a place yourself, with a picture and a few words. It stays on your computer, in `data/logs/play`, for seven days, and is never sent anywhere.
 
+## [4.2.14] - 2026-12-29
+
+### Fixed
+- **You can furnish your house again.** Picking up a piece did nothing; now it comes into your hands and can be put down.
+- **Callers can be seen.** Villagers who came to tea or a housewarming knocked and talked, but nobody was there. They walk in and sit down.
+- **Both screens put a caller on the same chair.**
+
 ## [4.2.13] - 2026-12-28
 
 ### Fixed

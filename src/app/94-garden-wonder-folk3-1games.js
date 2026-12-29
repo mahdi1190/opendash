@@ -152,7 +152,16 @@ function _vgHostFrame(dt) {
     if (secs > 14) _vgEnd(R);
   }
   if (now - _vgm.sendT > 5000 || R.dirty) { R.dirty = false; _vgm.sendT = now; _vgSend(R, 'state'); }
+  if (R.ready && now - (R.toldT || 0) > VG_AGAIN) { R.toldT = now; _vgTellAgain(R); }
   if (now - _vgm.msgT > 250) { _vgm.msgT = now; _vgChipPaint(); }
+}
+/* A round is told whole again every few seconds while it is on, its places while they are up: a friend who missed the word it began with (or
+   ended with) hears the next one. Once play is on, only those who are in it (or a game that takes newcomers): nobody is offered one too late. */
+const VG_AGAIN = 4000;
+function _vgTellAgain(R) {
+  if (R.phase === 'result') { _vgSend(R, 'end', R.podAt || null); return; }
+  if (R.phase !== 'play' || R.I.late) { _vgSend(R, 'start'); return; }
+  for (const p of R.people.values()) { const A = p.me || p.left || typeof _gll === 'undefined' ? null : _gll.actors.get(p.w); if (A && A.f) _vgSend(R, 'start', null, A.f); }
 }
 function _vgPhase(R, ph) {
   R.phase = ph; R.pt = performance.now(); R.dirty = true;
@@ -170,7 +179,7 @@ function _vgResult(R, capped) {
   if (R.phase === 'result') return;
   let res = []; try { res = R.I.result(R, capped) || []; } catch (e) { console.error('[vale games]', e); res = []; }
   R.res = res; R.phase = 'result'; R.pt = performance.now(); R.dirty = true;
-  const pod = _vgPodium(R, res);
+  const pod = R.podAt = _vgPodium(R, res); R.toldT = performance.now();
   _vgSend(R, 'end', pod);
   const me = R.people.get(_vgMeSlot());
   if (me && !me.left) _vgReward(R.game, R.folk, res, _vgMeSlot(), false);
@@ -213,7 +222,7 @@ function gardenGameLeave() {
     return true;
   }
   const G = _vgm.G;
-  if (G) { try { if (G.joined && !G.over) gardenLiveFx('gm', 'leave', { i: G.i }); } catch (e) { /* alone */ } _vgGuestClear(); return true; }
+  if (G) { try { if (G.joined && !G.over) gardenLiveFx('gm', 'leave', { i: G.i }); } catch (e) { /* alone */ } _vgm.done = G.i; _vgGuestClear(); return true; }
   return false;
 }
 /* ---------- the podium: three crates beside the finish, the placed folk on them ---------- */
@@ -594,7 +603,8 @@ function gardenGameGuestEvent(ev) {
   const e = ev.e;
   if (e === 'start') {
     if (!VALE_GAMES[ev.p] || !_vgm.impl.has(ev.p)) return;
-    if (_vgm.G && !_vgm.G.over && _vgm.G.i === ev.i) return;   // (coop2: the same round told again, to someone coming back: nothing to start over)
+    if (_vgm.done === ev.i) return;   // (you left it, or it is over: said again, not begun again)
+    if (_vgm.G && !_vgm.G.over && _vgm.G.i === ev.i) { _vgm.G.lastT = performance.now(); return; }   // (coop2: the same round told again, to someone coming back: nothing to start over)
     _vgGuestClear();
     const G = _vgm.G = { i: ev.i, game: ev.p, G: VALE_GAMES[ev.p], I: _vgm.impl.get(ev.p), at: { x: ev.x + 0.5, y: ev.y + 0.5 }, folk: String(ev.v || '').split('_').filter(id => VALE_FOLK_ROW.has(id)), phase: Number(ev.ql) || 0, people: [], joined: false, over: false, lastT: performance.now(), pt: performance.now(), l: Array.isArray(ev.l) ? ev.l : [], sprites: [] };
     try { if (G.I.gStart) G.I.gStart(G, ev); } catch (err) { console.error('[vale games]', err); }
@@ -602,6 +612,8 @@ function gardenGameGuestEvent(ev) {
     if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) < 14) { try { gardenToast(`${G.G.name}: walk up to the start and click it to join in.`, { icon: G.G.icon }); } catch (e2) { /* fine */ } }
     return;
   }
+  // (you left, and the one who runs it did not hear: said again, or the round would wait for you)
+  if (e === 'state' && _vgm.done === ev.i && Array.isArray(ev.l) && ev.l.some(r => r[0] === _vgMeSlot())) { try { gardenLiveFx('gm', 'leave', { i: ev.i }); } catch (err) { /* alone */ } return; }
   const G = _vgm.G; if (!G || ev.i !== G.i) return;
   G.lastT = performance.now();
   if (e === 'state') {
@@ -615,6 +627,7 @@ function gardenGameGuestEvent(ev) {
     return;
   }
   if (e === 'end') {
+    if (G.ended) return;   // (its places, said again)
     G.phase = 3; G.pt = performance.now(); G.over = false; G.ended = true;
     const res = [];
     for (const r of Array.isArray(ev.l) ? ev.l : []) res.push({ w: r[0], score: r[1], place: r[2], words: G.I.words ? G.I.words(r[1]) : '' });
@@ -630,12 +643,12 @@ function gardenGameGuestEvent(ev) {
     if (G.joined) _vgReward(G.game, G.folk, res, _vgMeSlot(), true);
     try { if (G.I.gEnd) G.I.gEnd(G, ev); } catch (err) { console.error('[vale games]', err); }
     _vgChipPaint(true);
-    setTimeout(() => { if (_vgm.G === G) _vgGuestClear(); }, 12000);
+    setTimeout(() => { if (_vgm.G === G) { _vgm.done = G.i; _vgGuestClear(); } }, 12000);
     return;
   }
-  if (e === 'stop') { if (G.joined && !G.ended) { try { gardenToast(VF3_SAY.hostGone); } catch (e2) { /* fine */ } } _vgGuestClear(); }
+  if (e === 'stop') { _vgm.done = G.i; if (G.joined && !G.ended) { try { gardenToast(VF3_SAY.hostGone); } catch (e2) { /* fine */ } } _vgGuestClear(); }
 }
-function _vgGuestJoin() { const G = _vgm.G; if (!G || G.over) return false; try { gardenLiveFx('gm', 'join', { i: G.i }); } catch (e) { /* alone */ } if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) > 1.5) { try { gardenWalkToPoint(G.at, null, { radius: 1.2 }); } catch (e) { /* walk yourself */ } } return true; }
+function _vgGuestJoin() { const G = _vgm.G; if (!G || G.over) return false; G.wantT = G.askT = performance.now(); try { gardenLiveFx('gm', 'join', { i: G.i }); } catch (e) { /* alone */ } if (Math.hypot(G.at.x - _gw.px, G.at.y - _gw.py) > 1.5) { try { gardenWalkToPoint(G.at, null, { radius: 1.2 }); } catch (e) { /* walk yourself */ } } return true; }
 function _vgGuestClear() {
   const G = _vgm.G; if (!G) return;
   G.over = true; _vgm.G = null;
@@ -645,7 +658,7 @@ function _vgGuestClear() {
 }
 function _vgChipGuest(G) {
   const v = { name: G.G.name, icon: G.G.icon, line: '', big: '', btns: [], phase: ['gather', 'ready', 'play', 'result'][G.phase] || '' };
-  if (G.phase === 3) { v.line = G.G.coop ? (G.I && G.I.doneLine ? G.I.doneLine(G) : 'All done. Thank you!') : G.res && G.res.length ? (G.res[0].w === _vgMeSlot() ? VF3_SAY.first : _vgResName(G.res[0]) + ' won!') : 'All done.'; /* (p3folk: coop) */ v.rows = _vgRowsHtml(G.res || [], _vgResName); v.btns.push([VF3_SAY.enough, () => _vgGuestClear()]); return v; }
+  if (G.phase === 3) { v.line = G.G.coop ? (G.I && G.I.doneLine ? G.I.doneLine(G) : 'All done. Thank you!') : G.res && G.res.length ? (G.res[0].w === _vgMeSlot() ? VF3_SAY.first : _vgResName(G.res[0]) + ' won!') : 'All done.'; /* (p3folk: coop) */ v.rows = _vgRowsHtml(G.res || [], _vgResName); v.btns.push([VF3_SAY.enough, () => { _vgm.done = G.i; _vgGuestClear(); }]); return v; }
   if (!G.joined) { v.line = 'Walk up to the start and click it to join in.'; v.btns.push([VF3_SAY.join(G.G.word), () => _vgGuestJoin(), true]); return v; }
   v.line = (G.I.gLine ? G.I.gLine(G) : '') || G.G.rule;
   v.meter = G.phase === 2 && G.I.gMeter ? G.I.gMeter(G) : 0;
@@ -656,6 +669,7 @@ function _vgChipGuest(G) {
 function _vgGuestFrame(dt) {
   const G = _vgm.G; if (!G || G.over) return;
   if (performance.now() - G.lastT > 16000) { _vgGuestClear(); return; }
+  if (G.wantT && !G.joined && G.phase < 3 && performance.now() - G.askT > 3000 && performance.now() - G.wantT < 20000) { G.askT = performance.now(); try { gardenLiveFx('gm', 'join', { i: G.i }); } catch (e) { /* alone */ } }   // (asked to be in it and not in it yet: asked again)
   try { if (G.I.gFrame) G.I.gFrame(G, dt); } catch (e) { console.error('[vale games]', e); }
   if (performance.now() - _vgm.msgT > 250) { _vgm.msgT = performance.now(); _vgChipPaint(); }
 }
@@ -726,7 +740,7 @@ wdMod({
       if (_vgm.inv && performance.now() - _vgm.inv.t0 > 45000) { const id = _vgm.inv.id; _vgm.inv = null; if (!(typeof _wd !== 'undefined' && _wd.talk)) gardenFolkRelease(id, 'game'); }
     } catch (e) { console.error('[vale games]', e); }
   },
-  end() { if (_vgm.R) _vgEnd(_vgm.R, true); _vgGuestClear(); if (_vgm.inv) { gardenFolkRelease(_vgm.inv.id, 'game'); _vgm.inv = null; } _vgCratesOff(); _vgChipPaint(true); },
+  end() { if (_vgm.R) _vgEnd(_vgm.R, true); _vgGuestClear(); _vgm.done = ''; if (_vgm.inv) { gardenFolkRelease(_vgm.inv.id, 'game'); _vgm.inv = null; } _vgCratesOff(); _vgChipPaint(true); },
 });
 /** Console only (and the sandbox check): start a game now with whoever is about. */
 function gardenGameDev(game, by) { return gardenValeGameStart(game || 'race', { by: by || '' }); }

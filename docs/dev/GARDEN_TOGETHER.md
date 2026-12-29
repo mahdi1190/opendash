@@ -998,3 +998,30 @@ A correction of the clock is made up at no more than a third more than the usual
 - **A message lost with nobody noticing**: with the clock's answer (every 20 s) goes one number for the whole shared store (`sm.0`). Another number twice running: the visitor asks for all of it again, rarer and rarer if that does not help.
 - **Constellations** are rows of the shared store, `cs.<uid>.<piece>`, set by whoever drew them. The saved copy of a garden (every 15 minutes at most) is only for when you are apart, and always carries them.
 - **The way somebody is turned** is sent as it is drawn on their own screen (`gl:dg` d, `_gadFace`; on a moving floor from the way the floor points) and drawn as sent (`F.faceDeg`, 75-live.js). Never work out a friend's seat or direction again on this side.
+
+## 34. What both must see (4.2.5)
+
+- **Hands at work** (`94-garden-live-4fx.js`). A pose you walk about in (pick, water, dig, scoop ...) is not an act, so no act tells it: `gardenHandsTell(pose, ms)` does, as `coBoth('hand', slot.pose.ms)`. Asked again and again for one stroke it sends once. `gartPlayerAct` and `V.act` call it; a new way of moving the hands must too.
+- **What stands in the garden** (`94-garden-wonder-9stands.js`). A module that runs only in your own garden makes things the friend's page knows nothing of. The host's page says once a second which of them stand where and in what state, `ls.<id>`; the visitor's page makes them from its own tables, to look at only. A new one is one more row of `_GLS`. A visitor's 3D draws the garden's own sprites and those of the visit (`_glVisitSprites`).
+- **Gnomes**: the house's own is drawn from the host's facts; one that goes about with somebody is `gn.<slot>`. How it looks follows from its number, never from its sprite's name.
+- **Somebody leaves a house** by the town's clock alone (`outLag`, 67c-city-streets.js): how long the door takes may not hang on whether your page has that door in the picture.
+- **The sky**: what stands over the lens melts away while you look up (`uOver`, `UP_CUT` in 20-kit.js; the ground and rocks stay). `V.sky.hidden(direction)` says whether a house, a tree or a hill is still before a star.
+
+## 35. What is done together is told whole, again and again
+
+A message can be lost. So whatever lasts longer than a moment is said again while it lasts, and a page that hears nothing more lets it go by itself.
+
+| What | Said again | Let go after | Who decides |
+|---|---|---|---|
+| A talk with one of the folk (`folk talk`) | 4 s | 13 s | the garden's page; a second friend waits for the first |
+| The words of a talk both hear (`tg talk`) | 3.5 s, same number | 14 s | whoever leads it; an answer not heard is given again |
+| A moment (`mo play`, with its picture) | 4 s | 13 s | the garden's page; who left it, or was asked, is not taken into the same one again |
+| A round with the folk (`gm start`, `state`, `end`) | 4 to 5 s | 16 s | the garden's page; `join`, `leave` and a race's last flag are said again by the friend |
+| What is remembered (`tg keep`) | 3 s until `kept` | | the garden's page takes each number once; every 5 s it tells the `sum` of all rows, and who has another sum twice running asks for all of them |
+| Company in the house (`hc.<room>`, 94-garden-house-8company.js) | shared world | with the row | the garden's page says who and since when; both play the same visit by its own time, and a latecomer is taken to where it has got to |
+| What a friend carries in the house | with every word of where they are | | whoever carries it |
+| Tables, carousel, four in a row, crab race | the state, every 0.3 to 10 s | | the garden's page; a friend who finds themself wrongly in it (or out of it) says so again |
+
+A new thing done together needs three answers before it is written: who decides, how often is it said, and what happens on a page that hears no more.
+
+The pieces of a room are kept in one order on every screen (by their id), so whoever looks for "the first seat" or "the first thing they like" finds the same one on both. Callers (tea, a housewarming) walk by the rules in room pixels; `callers()` in 94-garden-vale3d.js hands them to the 3D room, which gives them their body (`V.folkNew`).
