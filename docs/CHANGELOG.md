@@ -10,6 +10,24 @@ upgrades it.
 
 ## [Unreleased]
 
+## [4.10.1] - 2026-12-29
+
+Best with both of you on it. It can visit a friend on 4.10.0.
+
+### Fixed
+- **Visiting after an update** no longer says that your friend needs to update when they already have. An old copy of their garden was in the way: Freeflo now waits for the new one and lets you in as soon as it is there.
+- **After a map change** your garden goes out to your friends at once, not up to a quarter of an hour later.
+
+## [4.10.0] - 2026-12-29
+
+Play this with a friend only when both of you have it: there is new furniture in the rooms.
+
+### Added
+- **A cinema you can sit down in.** Through the door in the right-hand wall of the Silver Eel is Screen One: rows of velvet seats, a popcorn counter and an audience with opinions. Take any seat, or fill the window. It carries on from where you got up, and friends in the room see the same picture at the same moment.
+- **"The Moon's Overcoat"**, a film of thirty minutes in ten reels, played live by the garden's own people: the moon has a cold, the tide has stopped, and a tailor is asked to make a very large coat. With a goose.
+- **Thirty games in the houses.** Shops, homes, stairs and hidden rooms each have something on the bench that wants to be played with: loaves in an uneven oven, a safe to crack by ear, a lying witness, a lift full of guests, a haircut that grows back, a piano to cross as a mouse. Each is its own game, with three stars and the keeper's record to beat.
+- **Games in the houses**, in the garden's Play menu, lists the ones you have found and hints at the rest.
+
 ## [4.9.0] - 2026-12-29
 
 Play this with a friend only when both of you have it: the map has changed.
