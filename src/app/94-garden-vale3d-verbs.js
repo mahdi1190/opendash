@@ -30,7 +30,7 @@ Promise.resolve().then(function gardenVale3dVerbs() {                      // af
 });
 /** On into another room behind a fade: it is made meanwhile (66b-inside-ahead.js), and the fade (el, .grm-through: closed after ms) holds still until it is there. Every way from room to room, and over the sea, goes through here. */
 function gardenRoomThrough(R, ms, then, el) {
-  const V = (() => { try { return window.GardenVale3D && GardenVale3D.on() && window.Vale3D && Vale3D.roomAhead ? Vale3D : null; } catch (e) { return null; } })(), t0 = performance.now(), W = el && el.getAnimations ? () => el.getAnimations({ subtree: true }) : () => []; let held = false;
+  const V = (() => { try { return window.GardenVale3D && (GardenVale3D.on() || GardenVale3D.inside()) && window.Vale3D && Vale3D.roomAhead ? Vale3D : null; } catch (e) { return null; } })(), t0 = performance.now(), W = el && el.getAnimations ? () => el.getAnimations({ subtree: true }) : () => []; let held = false;
   if (V) { let av = null; try { const w = profileWire(profileGet(), {}); av = w && w.avatar; } catch (e) { av = state.profile && state.profile.avatar; } try { V.roomAhead({ id: R.id, R, av, house: GardenVale3D.houseWant(R) }); } catch (e) { console.warn('[garden 3D] the next room', e); } }
   setTimeout(function go() {
     if (V && !V.roomReady(R.id) && performance.now() - t0 < 5000) { if (!held) { held = true; for (const a of W()) a.pause(); } setTimeout(go, 25); return; }

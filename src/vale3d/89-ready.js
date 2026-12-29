@@ -76,12 +76,18 @@ function begun() { texts.clear(); row.length = 0; scrap = null; for (const w of 
    the card has come to it is anything asked (or after a dozen pictures, on a card that never rests). */
 let flag = null, flagAt = 0; const idle = () => { if (!flag) return !!V.covered; const g = r.getContext(); if (g.getSyncParameter(flag, g.SYNC_STATUS) !== g.SIGNALED && V.frame - flagAt < 12) return false; g.deleteSync(flag); flag = null; return true; };
 V.readyAfter = () => { if (arrived.size) { for (const g of arrived) lend(g); arrived.clear(); } if (flag || !wait.length || !r || S.r !== r) return; const g = r.getContext(); flag = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); flagAt = V.frame; g.flush(); };
-/* In a room the same, for what comes into it after it was opened (somebody in the hall, the thing on the block): out of sight until the card knows it. What is there at the opening has been waited for (V.roomFirst). */
+/* In a room the same, for what comes into it after it was opened (somebody in the hall, the thing on the block): out of sight until the card knows it. What is there in the first picture is waited for by V.roomFirst, which looks once: what came while it waited is in here too. */
 let roomOf = null, roomN = 0, roomK = null; function inRoom() {
-  const IN = V.inside; if (!IN || !IN.on || IN.first) { roomOf = null; return; } const at = IN.sp && IN.sp.room || IN.room, open = roomOf === at; if (!open) { roomOf = at; roomN++; roomK = new Set(); } const L = [], N = [];
+  const IN = V.inside; if (!IN || !IN.on) { roomOf = null; return; } const at = IN.sp && IN.sp.room || IN.room, open = roomOf === at; if (!open) { roomOf = at; roomN++; roomK = new Set(); } const L = [], N = [];
   S.scene.traverse(m => { if (m._rmN === roomN && m._rmM === m.material || !drawn(m) || !m.material) return; m._rmN = roomN; m._rmM = m.material; let k = '' + kind(m); for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid; if (!roomK.has(k)) { roomK.add(k); L.push(m); } N.push(m); });
   if (!open) return; if (L.length) begin(L, S.scene); if (N.length && r.info.programs.some(p => !p.isReady())) for (const m of N) { const P = missing(m); if (P.length) hold(m, P, m.layers.mask); }
 }
+/** May these be drawn by themselves (the outline round a thing: 83-glow.js draws marks nobody else draws)? Not before the card has their programs, for as many lamps as burn here: they are asked for, and the outline comes a moment later. */
+const alone = { at: null, n: 0, k: new Set(), P: [] }; V.readyAlone = function (nodes) {
+  if (!r || S.r !== r) return true; const at = S.scene === home ? home : roomOf; if (alone.at !== at) { alone.at = at; alone.n++; alone.k.clear(); alone.P.length = 0; } const L = [];
+  for (const o of nodes) o.traverse(m => { if (m._raN === alone.n && m._raM === m.material || !drawn(m) || !m.material) return; m._raN = alone.n; m._raM = m.material; let k = '' + kind(m); for (const q of mats(m)) if (q && q.isMaterial) k += '|' + q.uuid; if (!alone.k.has(k)) { alone.k.add(k); L.push(m); } });
+  if (L.length) { const was = new Set(r.info.programs); begin(L, S.scene); for (const p of r.info.programs) if (!was.has(p)) alone.P.push(p); } if (!alone.P.length) return true; if (alone.P.some(p => !p.isReady()) || !V.meetSome(alone.P, 3)) return false; alone.P.length = 0; return true;
+};
 /** Before every picture: keep what has been made, ask for what is new, and let in what is ready. */
 V.readyPass = function () {
   if (S.r !== r) { begun(); fresh.length = 0; } if (V.roomWork) V.roomWork();
@@ -129,7 +135,7 @@ V.readyMet = function* () { const r0 = S.r, P = r0.info.programs.filter(p => !me
 V.readyRoom = function* (sc, roots, by, env, hush) {
   if (!r || S.r !== r) return; const L = [], seen = new Set(), T = new Set(), r0 = r, tex = (v) => { if (v && v.isTexture && v.version > 0 && !v.isRenderTargetTexture && !v.isDataArrayTexture) T.add(v); };
   for (const o of roots) o.traverse(m => { if (!drawn(m) || !m.material) return; let k = kind(m); for (const q of mats(m)) { k += '|' + q.uuid; if (seen.has(q)) continue; seen.add(q); for (const n of ['map', 'alphaMap', 'emissiveMap', 'normalMap']) tex(q[n]); for (const U0 of [q.uniforms, q.userData.u]) for (const n in U0) tex(U0[n] && U0[n].value); } if (!seen.has(k)) { seen.add(k); L.push(m); } });
-  let asked = 0; for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); const n0 = r.info.programs.length; try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } if ((asked += r.info.programs.length - n0) > 2) { asked = 0; yield 'wait'; } else yield; }   // (three new programs a picture at most: a dozen at once and the card held up the picture for a fifth of a second)
+  for (let i = 0; i < L.length && r === r0; i += 2) { const e = sc.environment; if (env) sc.environment = env; if (hush) hush(true); try { begin(L.slice(i, i + 2), sc, by); } finally { if (hush) hush(false); sc.environment = e; } yield; }
   for (const t of T) { if (r !== r0) return; const p = r.properties.get(t); if (p.__version === t.version) continue; try { r.initTexture(t); } catch (e) { /* then at its first picture */ } yield; }
   if (r === r0) yield* V.readyMet();
 };
