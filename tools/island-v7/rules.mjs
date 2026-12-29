@@ -3,7 +3,7 @@ import * as P from './plan.mjs'; import * as T from './things.mjs';
 import { GAP, ZS, parted, localTo, frontOf, boxOf } from './place.mjs'; import { nearLine, lerp } from './raster.mjs'; import { sheetGrid as g, BODY } from './build.mjs';
 const at = r => `${r.id || r.kind} at ${r.x},${r.y}${r.layer ? ' (floor ' + r.layer + ')' : ''}`;
 export function rules(M, V5) {
-  const { D, S, links, under, over, plots, feet, levels } = M, { G } = D, bad = {}, no = (k, s) => (bad[k] = bad[k] || []).push(s), body = r => r.k.body !== 'none' || r.o.firm, tied = (a, b) => a.run && a.run === b.run || a.by && (a.by === b.id || a.by === b.by) || b.by && b.by === a.id;
+  const { D, S, links, under, over, plots, feet, levels } = M, { G } = D, bad = {}, no = (k, s) => (bad[k] = bad[k] || []).push(s), body = r => r.k.body !== 'none' || r.o.firm, tied = (a, b) => a.kind === 'gatepost' && b.k.cat === 'line' || b.kind === 'gatepost' && a.k.cat === 'line' || a.run && a.run === b.run || a.by && (a.by === b.id || a.by === b.by) || b.by && b.by === a.id;
   /* 1 nothing stands in anything else */
   for (const a of S.rows) if (body(a)) for (const b of S.near(S.cells, a.box, GAP)) { if (b === a || b.layer !== a.layer || S.rows.indexOf(b) < 0) continue; if (tied(a, b)) continue; const d = parted(a.box, b.box); if (d < GAP - .02) no('overlap', `${at(a)} and ${at(b)}: ${d.toFixed(2)}`); }
   /* 2 nothing in water, on a cliff, on stairs or across a path unless made for it */

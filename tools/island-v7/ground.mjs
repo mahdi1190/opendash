@@ -53,7 +53,7 @@ export function bakeGround(G, plan) {
   const put = (k, d, gx, gz, s, t, a, w, half, piece, mitre) => {
     const sf = SURFACE[w.surface] || 0;
     if (LAID.has(w.surface)) { const pv = w.pave || 0; hard.join(k, d, gx, gz, .45); if (!w.foot) road.join(k, d + pv, gx, gz, w.area ? .3 : .9); if (d < .45) { const rk = (d < 0 ? 100 : -d * 50) + (w.rank || 0) - (d < 0 ? 0 : 50); const r = w.rank || 0; if (rk <= top[k]) { if (d < 0) dl[k] = Math.min(dl[k], d); else if (r > wr[k] && d < dh[k]) { dh[k] = d; rh[k] = r; } } else { if (rh[k] <= r) dh[k] = 9; if (wd[k] < 0) dl[k] = Math.min(dl[k], wd[k]); else if (wd[k] < dh[k] && wr[k] >= r) { dh[k] = wd[k]; rh[k] = wr[k]; } wd[k] = d; wr[k] = r; mt[k] = piece == null ? 9 : mitre; top[k] = rk; hk[k] = sf; bond[k] = (w.bond || ix) % 254 + 1; run[k] = Math.round((s + 64) * 128) & 65535; side[k] = Math.round(clamp(t, -200, 200) * 128) + 32768; turn[k] = Math.round(a / 6.283185 * 256) & 255; raise[k] = (w.kerb === 'raised' ? 2 : w.kerb === 'flat' ? 1 : 0) | (w.area ? 4 : 0) | (w.foot ? 8 : 0) | (piece ? 16 : 0); } } }
-    else if (!GREEN.has(w.surface)) { soft.join(k, d, gx, gz, .7); if (d < sTop[k] && d < .7) { sTop[k] = d; sk[k] = sf; } }
+    else if (!GREEN.has(w.surface)) { soft.join(k, d, gx, gz, .7); if (d < sTop[k] && d < .7) { sTop[k] = d; sk[k] = sf; if (!hk[k]) raise[k] = w.area ? 4 : 0; /* (a yard is no road: it has no ruts) */ } }
     else if (!w.area && d < .3 && !sk[k]) sk[k] = sf;
     if (!GREEN.has(w.surface)) wide.join(k, d, gx, gz, 2.4); const e = half ? clamp(-d / half, 0, 1) : clamp(-d / 1.2, 0, 1), tr = w.tread == null ? .6 : w.tread, v = d < 0 ? tr * lerp(.42, 1, sstep(.05, .62, e)) : tr * .42 * (1 - sstep(0, GREEN.has(w.surface) ? .3 : .6, d)); if (v > wear[k]) wear[k] = v;
   };
