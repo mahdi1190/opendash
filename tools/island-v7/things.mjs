@@ -19,10 +19,10 @@ export const NAMED = [
   // the lakeside
   ['lake-hall', 'lake-hall', 178, 214.4, S, { r: 3.4, wetMost: .8 }], ['lake-board', 'lake-board', 173.4, 215, S], ['ld-bench-b', 'ld-seat', 167.4, 214.8, 180, { r: 1 }],
   // south of the terrace, in one line and square to it: the bandstand, then the pool with its steps behind; the wishing well across the avenue
-  ['bandstand', 'bandstand', 176.2, 221.2, 180, { r: 1.4, name: 'Clem’s Bandstand' }], ['ld-wish', 'ld-wish', 167.2, 222.6, 270, { r: 1.2 }],
+  ['bandstand', 'bandstand', 176.2, 221.2, 180, { r: 1.4, name: 'Clem’s Bandstand' }], ['ld-wish', 'ld-wish', 166.9, 223, 270, { r: 1.2 }],
   // lamps: a pair where the lane comes in and a pair below the gate, then one every nine cells along the water side of the promenade and the terrace
-  ['ld-lamp-a', 'ld-lamp', 168.45, 221.4, 270, { r: .7 }], ['green-lamp-1', 'ld-lamp', 173.95, 221.4, 90, { r: .7 }], ['green-lamp-2', 'ld-lamp', 168.45, 229.6, 270, { r: .7 }], ['green-lamp-3', 'ld-lamp', 173.95, 229.6, 90, { r: .7 }],
-  ...[[143, 214.6], [152, 215.4], [161, 215.4], [170, 214.9], [179.8, 215.6]].map(([x, y], i) => ['green-lamp-' + (i + 4), 'ld-lamp', x, y, 0, { r: 1 }]),
+  ['ld-lamp-a', 'ld-lamp', 168.4, 221.2, 270, { r: .7 }], ['green-lamp-1', 'ld-lamp', 173.95, 221.2, 90, { r: .7 }], ['green-lamp-2', 'ld-lamp', 168.45, 229.6, 270, { r: .7 }], ['green-lamp-3', 'ld-lamp', 173.95, 229.6, 90, { r: .7 }],
+  ...[[144, 213.8], [153, 215.2], [162, 215.2], [171, 214.5], [180, 215.2]].map(([x, y], i) => ['green-lamp-' + (i + 4), 'ld-lamp', x, y, 0, { r: 1 }]),
   // Wren's garden, yours
   ['wrens-cottage', 'cottage-tall', 152, 223.6, S, { name: 'Wren’s Cottage' }], ['potting-shed', 'potting-shed-big', 159.4, 224.2, 'way', { name: 'The Potting Shed' }], ['sundial', 'sundial', 156.03, 220.41, S], ['ld-sunk', 'ld-sunk', 179.6, 219.9, S, { r: 1, name: 'The Sunken Pool' }], ['old-post-house', 'old-post-house', 188.6, 221, 'way', { name: 'The Old Post House' }], ['lane-gate', 'lane-gate', 186, 215.55, S, { r: 0, fixed: 1 }], ['reed-bank', 'reed-bank', 161, 212.6, S, { r: 4 }],
   ['lane-lamp-19', 'lamp-19', 180.6, 199.6, S, { r: 0, fixed: 1, name: 'Lamp 19' }], ['low-row-1', 'low-row', 176, 205.4, 270, { r: 1, name: 'Low Row' }], ['low-row-2', 'low-row', 176, 200.8, 270, { r: 1, v: 1 }], ['low-row-3', 'low-row', 176, 196.2, 270, { r: 1, v: 2 }], ['hatch', 'hatch', 192.2, 181.6, S, { r: 0, fixed: 1, name: 'The Hatch' }], ['ld-falls', 'ld-falls', 193.5, 170.4, S, { r: 0, fixed: 1 }], ['no-need-sign', 'no-need-sign', 190.4, 218, 'way', { name: 'No Need' }], ['ld-bridge', 'ld-bridge', 187, 183, 'water', { r: 6 }], ['stone-seat', 'stone-seat', 155, 201.6, [179, 200], { name: 'Wren’s seat in the lake', noWay: 1 }],
@@ -44,7 +44,7 @@ export const ROWS = [
   ['pond-walk', 10, 40, 1, [['greenhouse', 'monks-glass', 'The Monks’ Glasshouse']], {}], ['mother-walk', 14, 34, 1, [['dovecote-tower', 'dovecote-tower', 'The Dovecote']], {}], ['folly-trail', 3, 20, -1, [['cottage-low', 'press-house', 'The Press House']], {}], ['allotment-walk', 2, 16, -1, [['greenhouse', 'lakeside-glass', 'The Lakeside Glasshouse']], {}]];
 /* ---------- things to play with, each where it belongs: [kind, x, y, face] ---------- */
 export const PLAY = `
-mill-bell 205.6 222.4|windlass 205 227.6 205,200|mill-hoist 208.4 222|crank-box 210.6 227.4|swan-boat 175 216 water|rowing-boat 174 211.4 water|leaf-boat-dock 153 214 water|telescope 172 214.6 179,200
+mill-bell 205.6 222.4|windlass 205 227.6 205,200|mill-hoist 208.4 222|crank-box 210.6 227.4|swan-boat 175 216 water|rowing-boat 174 211.4 water|leaf-boat-dock 153 214 water|telescope 169.2 214.5 179,200
 swing 165.6 182.6|swing 168.8 181.6|see-saw 162 183|roundabout 173 179.6|tree-swing 180.6 178|hammock 159 220|beehive 146 221.6|feeding-table 148.4 222.8|rope-swing 140 207 water|bell-pull 184 218.4|tripod-camera 200 196 179,200
 campfire 97.6 249.6|mushroom-ring 74 200|candle-rack 76.6 294.6|bell-pull 71 295|handbells 79 290.4|campfire 106 333|tide-post 81.4 325.6
 haystack 295 251|churn-dasher 288 247|hen-coop 291 255|wheelbarrow 293 250|cart 291 251|trough 288 250|telescope 361.4 214 water|coin-viewer 240 316.4 water|bell 224.4 333|flagpole 221.4 332.6|campfire 255 311.4
@@ -53,9 +53,9 @@ flagpole 155 45|brazier 199.4 101|snow-pole 125 87|campfire 128 142|coin-viewer 
 coin-viewer 143 355 water|telescope 354 347 water|campfire 361 322|campfire 331 99|telescope 374.6 250 water`;
 /* ---------- hedges, walls and fences by hand: [kind, points] ---------- */
 export const LINES = [
-  /* the post house's yard, from one back corner of the house round to the other, one gate, on the side the beds lie */ ['dry-wall', [[190.6, 222.9], [190.7, 227], [186.3, 227.3], [186.2, 225.1]], {}],
-  // the cottage's plot by the north gate: fenced on three sides; its two fronts are the fourth, with a length of fence beside each and the one gate between them, on the lane
-  ['fence', [[150.35, 224.9], [144.2, 224.3], [144.2, 218.85], [161.1, 218.85], [161.1, 225]], { wayGap: .25 }], ['fence', [[153.85, 224.9], [154.95, 224.9]], { wayGap: .25 }], ['fence', [[156.55, 224.9], [157.55, 224.9]], { wayGap: .25 }],
+  /* the post house's yard, from one back corner of the house round to the other, one gate, on the side the beds lie */ ['dry-wall', [[190.7, 223.25], [190.75, 227], [186.3, 227.3], [186.2, 225.1]], {}],
+  // the cottage's plot by the north gate: fenced on three sides; its two fronts are the fourth, with a length of fence from the shed and the one gate between that and the cottage's corner, on the lane
+  ['fence', [[150.35, 224.9], [144.2, 224.3], [144.2, 218.85], [161.3, 218.85], [161.3, 222.6]], { wayGap: .25 }], ['fence', [[155.45, 224.9], [157.55, 224.9]], { wayGap: .25 }],
   ['ruin-wall', [[83, 281.4], [90, 280.4]], {}], ['ruin-wall', [[99.6, 284], [100.4, 288]], {}], ['ruin-wall', [[97.6, 295.6], [88, 296.8], [83.4, 294.6]], {}], ['dry-wall', [[66, 285], [65, 292], [68, 297]], {}], ['yew-hedge', [[51.6, 312.4], [60.6, 312.4]], {}], ['yew-hedge', [[51.6, 319.6], [60.6, 319.6]], {}],
   ['dry-wall', [[82, 269], [90, 268.6]], {}], ['fence', [[60.6, 231.6], [60.4, 237], [68.6, 237.4]], {}],
   ['dry-wall', [[216, 205.6], [226, 206.6], [230.4, 206]], {}], ['dry-wall', [[250.4, 190], [259, 188.6], [268, 188]], {}], ['dry-wall', [[250, 212.4], [258, 212.6]], {}],
