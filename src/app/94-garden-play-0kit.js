@@ -99,7 +99,7 @@ function gpStage(title, build, o) {
   try { if (typeof _gw !== 'undefined') { _gw.keys.clear(); _gw.path = []; } gardenBubbleClose(); if (typeof _gwFishBusy === 'function' && _gwFishBusy()) _gwFishCancel(''); } catch (e) { /* not in the world */ }
   gardenPagerFresh();
   return openDialog({ title, size: o.size || 'lg', fixed: !!o.fixed, height: o.fixed ? '82vh' : '', className: 'gd-popup gp-stage', keepOnOutside: false, resizable: false,
-    body(el, close) { el.classList.add('gd-body', 'gp-body'); build(el, close); },
+    body(el, close) { el.classList.add('gd-body', 'gp-body'); build(el, close); el.addEventListener('click', () => { if (Date.now() >= _GPL.until) gartPlayerAct('reach', 700); }); },   // (whatever is played in here, a friend beside you sees your hands at it; a game with a move of its own has shown it by now)   clock-ok: how long a pose lasts
     actions: [{ label: 'Back to Play', icon: 'gamepad-2', run: () => { setTimeout(() => gardenPopupOpen('play'), 0); } }],
     onClose: o.onClose });
 }

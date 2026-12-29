@@ -162,6 +162,7 @@ function gardenGrowPreserve(items) {
   const line = shelved >= res.jars ? 'On your shelf with cloth caps on: setting. Ready tomorrow.' : shelved > 0 ? `${shelved} on your shelf, setting; ${res.jars - shelved} in your bag.` : gardenGrowShelves(m).length ? 'Your shelves are full, so they are in your bag.' : 'In your bag. A larder shelf would show them off, and they set nicely on one.';
   const r = _gdDone(`${J ? J.name : 'Jars'}: ${res.jars} jars`, 'making ' + (J ? J.name.toLowerCase() : 'preserves'), mark, { icon: 'archive', quiet: true });
   _gwl.lastUndo = typeof _gd !== 'undefined' ? _gd.undo[_gd.undo.length - 1] : null;
+  gartPlayerAct('pick', 900);   // (a friend sees you at the jars)
   _gwl.made = { id: res.id, n: res.jars, shelved, nm, line: (first ? 'New in your larder. ' : '') + line };
   return r;
 }
