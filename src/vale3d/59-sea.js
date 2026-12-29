@@ -103,7 +103,7 @@ const furlKit = (c) => { const k = new Kit('furl'); const P = [], R = []; for (l
 
 /** The sail's picture: cloth sewn in panels, washed thin, mended, and whatever you had painted on it. */
 function sailTexture(look) {
-  const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d'), R = rng('sail' + look.sail + look.motif), S = (GARDEN_BOAT_LOOKS.sail[look.sail] || GARDEN_BOAT_LOOKS.sail[0]).c, F = GARDEN_BOAT_LOOKS.flag[look.flag] || '#d8452a', M = look.motif, W = 256, HH = 384;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 384; const x = c.getContext('2d', { willReadFrequently: true }), R = rng('sail' + look.sail + look.motif), S = (GARDEN_BOAT_LOOKS.sail[look.sail] || GARDEN_BOAT_LOOKS.sail[0]).c, F = GARDEN_BOAT_LOOKS.flag[look.flag] || '#d8452a', M = look.motif, W = 256, HH = 384;
   x.fillStyle = S; x.fillRect(0, 0, W, HH); for (let i = 0; i < 7; i++) { x.fillStyle = i % 2 ? 'rgba(80,50,20,.05)' : 'rgba(255,255,255,.07)'; x.save(); x.translate(0, i * 60 - 20); x.rotate(-.08); x.fillRect(-20, 0, 320, 60); x.fillStyle = 'rgba(70,45,20,.32)'; x.fillRect(-20, 0, 320, 1.6); x.fillStyle = 'rgba(255,255,255,.25)'; for (let q = 0; q < 40; q++) x.fillRect(q * 8, 4, 4, 1.4); x.restore(); }
   for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(90,60,30,${.02 + R() * .04})`; x.beginPath(); x.ellipse(R() * W, R() * HH, 10 + R() * 40, 8 + R() * 30, R() * 3, 0, 7); x.fill(); }
   const cx = 128, cy = 208, disc = (r, col) => { x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }, ink = '#2b2622', el = (a, b, p, q, col, ro) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx + a, cy + b, p, q, ro || 0, 0, 7); x.fill(); };
@@ -119,7 +119,7 @@ function sailTexture(look) {
   x.fillStyle = 'rgba(40,32,26,.55)'; x.font = 'bold 26px Georgia'; x.fillText('4 of 3', 18, 60);
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx;
 }
-function nameTexture(name, col) { const c = document.createElement('canvas'); c.width = 256; c.height = 48; const x = c.getContext('2d'); x.font = 'italic bold 34px Georgia'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,16,12,.55)'; x.strokeText(name, 128, 25, 244); x.fillStyle = col; x.fillText(name, 128, 25, 244); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+function nameTexture(name, col) { const c = document.createElement('canvas'); c.width = 256; c.height = 48; const x = c.getContext('2d', { willReadFrequently: true }); x.font = 'italic bold 34px Georgia'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 5; x.strokeStyle = 'rgba(20,16,12,.55)'; x.strokeText(name, 128, 25, 244); x.fillStyle = col; x.fillText(name, 128, 25, 244); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 const SU = 8, SV = 11, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c1 = new THREE.Vector3(), _qa = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0), YUP = new THREE.Vector3(0, 1, 0);
 /* a rope that runs between two moving points: a thin rod, stretched */
 const ropeGeo = () => { if (!SEA.rope) { const k = new Kit('line'); k.cyl(.009, .009, 1, '#d8c8a0', { seg: 4, r: .001 }); SEA.rope = k.build(); } return SEA.rope; };
