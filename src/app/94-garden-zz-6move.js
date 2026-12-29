@@ -86,7 +86,9 @@ function gartMoveStep(gw) {
   const dx = x - _GPL.lastX, dy = (y - _GPL.lastY) * 1.6;
   if (Math.abs(dx) + Math.abs(dy) >= 0.02) {
     _GPL.lastX = x; _GPL.lastY = y;
-    _gmv.want = Math.atan2(dy, dx) * 180 / Math.PI;
+    // (in the middle of an act a thing's edge may put your feet right by a hand's breadth: that is no walk, you go on facing what you are at: the bell was rung with the back to it)
+    const at = typeof _ga !== 'undefined' && _ga.cur && _ga.cur.doing && !gw.moving && _ga.cur.spot && _ga.cur.spot.stand;
+    if (!at || Math.hypot(x - at.x, y - at.y) > 0.4) _gmv.want = Math.atan2(dy, dx) * 180 / Math.PI;
     // stepping round a corner (a door jamb, a post, a trunk) while you hold one way: you sidestep it still facing the way you press, as a
     // person does, not turned side on for the few frames of the step (walking up to the mill door you turned east and slid; round 2)
     if (gw.keys && gw.keys.size && !(gw.path && gw.path.length) && !gw.boat) {
