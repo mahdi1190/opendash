@@ -53,7 +53,7 @@ const made = (key, o) => {
     Object.assign(sh.uniforms, U, CU, m.userData.u || {});
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (o.vDecl || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (o.vBegin || ''));
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GL + 'float gRough = .7, gMetal = 0., gH = 0.; vec3 gGlow = vec3(0.);\n' + (o.fDecl || ''))
-      .replace('#include <color_fragment>', '#include <color_fragment>\n{ vec3 col = diffuseColor.rgb; float rough = .7, metal = 0., h = 0.; vec3 glow = vec3(0.);\n' + o.body + '\ndiffuseColor.rgb = max(col, vec3(0.)); gRough = clamp(rough, .04, 1.); gMetal = metal; gH = h; gGlow = glow; }')
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.cut || '') + '{ vec3 col = diffuseColor.rgb; float rough = .7, metal = 0., h = 0.; vec3 glow = vec3(0.);\n' + o.body + '\ndiffuseColor.rgb = max(col, vec3(0.)); gRough = clamp(rough, .04, 1.); gMetal = metal; gH = h; gGlow = glow; }')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bumpN(-vViewPosition, normal, gH, faceDirection);')
       .replace('#include <opaque_fragment>', 'outgoingLight += gGlow;\n#include <opaque_fragment>');
@@ -82,7 +82,7 @@ const BODY = `
   else { float v = abs(sin(L.y * 60. + abs(L.x) * 30.)); col *= .76 + .3 * dirt + .1 * v * near; rough = .55; h = v * .0007; glow += col * .03; }
   col *= .92 + .14 * n1(vWp3.xz * .16 + vWp3.y * .2);
   glow += diffuseColor.rgb * vGlow * uLit;`;
-const FINE = { vDecl: 'attribute float glow; attribute vec3 aL; attribute vec2 aT; varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3;', vBegin: 'vGlow = glow; vL = aL; vT = aT; vWp3 = (modelMatrix * vec4(position, 1.)).xyz;', fDecl: 'varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3; uniform float uLit;', body: BODY };
+const FINE = { vDecl: 'attribute float glow; attribute vec3 aL; attribute vec2 aT; varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3;', vBegin: 'vGlow = glow; vL = aL; vT = aT; vWp3 = (modelMatrix * vec4(position, 1.)).xyz;', fDecl: 'varying vec3 vL; varying vec2 vT; varying float vGlow; varying vec3 vWp3; uniform float uLit, uHoleK; uniform vec4 uHole;', cut: `if (uHole.w * uHoleK > .5 && vWp3.y > .3) { float hd = uHole.z - 1. / gl_FragCoord.w; if (hd > .36) { float hc = smoothstep(.86, 1., length(gl_FragCoord.xy - uHole.xy) / (uHole.w * uHoleK * mix(.5, 1., smoothstep(.36, 1.6, hd)))); if (hc < .999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) + .002 > hc) discard; } }\n`, body: BODY };   // (cut: the round window over you when a counter hides you, V.roomWindow)
 /** fine: everything; fineLamp: the lamps, whose glow is turned up and down as one (C.uLit). */
 C.fine = made('fine', FINE); C.fine.userData.u = { uLit: { value: 1 } }; C.uLit = { value: 1 }; C.fineLamp = made('fine', FINE); C.fineLamp.userData.u = { uLit: C.uLit };
 C.mesh = (k, o) => { const m = new THREE.Mesh(k instanceof RKit ? k.build() : C.fit(k), C.fine); m.castShadow = !(o && o.noCast); m.receiveShadow = true; return m; };
