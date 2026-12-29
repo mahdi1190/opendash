@@ -38,6 +38,8 @@ export const MEANT = [
   ['true/stands askew', /^bollard-chain$/, 'a chain hangs from post to post, and the posts stand up a slope'],
   ['through', /^mk2boards in |^house in mk2boards$/, 'boards run on under what stands on them'],
   ['through', /^(mark-wall-stairs|mark-gate-\S+|mark-water-gate) in mark-wall-tower$/, 'one work with the town wall'],
+  ['through', /^trapdoor in mark-theatre$/, 'let into the boards of the stage'],
+  ['through', /^(wall-filling in (house|mark-\S+)|house in wall-filling)$/, 'the slot between the town wall and a house, walled up: it is built against the house'],
 ];
 const meant = f => MEANT.some(([r, k]) => (f.rule + '/' + f.what).startsWith(r) && k.test(f.rule === 'through' ? f.kind + ' in ' + String(f.other).split(' ')[0] : f.kind));
 
