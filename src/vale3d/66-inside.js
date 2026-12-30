@@ -18,11 +18,11 @@ function stage() {
 }
 /** A door in the back wall, on its hinge, with its frame. */
 function door(x0, x1, kind, o) {
-  const X = (FX(x0) + FX(x1)) / 2, w = .82, h = 1.62, g = new THREE.Group(), k = new Kit('door' + kind + x0); g.position.set(X, 0, BACK + .03); if (kind !== 'hatch') { for (const s of [-1, 1]) k.box(.11, h + .06, .16, '#4d3422', { x: s * (w / 2 + .05), z: .04, r: .015 }); k.box(w + .34, .13, .2, '#5a3d28', { y: h + .02, z: .05, rz: .012, r: .015 }); k.box(w + .1, .03, .3, '#7b6a55', { y: 0, z: .12, r: .01 }); }
+  const X = (FX(x0) + FX(x1)) / 2, w = .82, h = 1.62, g = new THREE.Group(), k = V.toyKit('door' + kind + x0); g.position.set(X, 0, BACK + .03); if (kind !== 'hatch') { for (const s of [-1, 1]) k.box(.11, h + .06, .16, '#4d3422', { x: s * (w / 2 + .05), z: .04, r: .015 }); k.box(w + .34, .13, .2, '#5a3d28', { y: h + .02, z: .05, rz: .012, r: .015 }); k.box(w + .1, .03, .3, '#7b6a55', { y: 0, z: .12, r: .01 }); }
   if (kind === 'doorway') { k.box(w, h, .02, '#120d0a', { z: -.005, r: 0 }); k.box(w * .8, h * .55, .012, '#4a3018', { z: .003, y: .02, r: 0, glow: .35 }); }
   if (kind === 'ladder') { k.box(w, .1, .5, '#120d0a', { y: 2.3, z: .3 }); for (const s of [-.22, .22]) k.box(.06, 2.5, .06, DOORC[0], { x: s, z: .42, rx: -.13, r: .012 }); for (let i = 1; i < 9; i++) k.box(.42, .045, .05, DOORC[i % 4], { y: i * .27, z: .42 - i * .035, r: .012 }); }
   if (kind === 'hatch') { k.box(1.1, .02, .8, '#0f0b09', { y: .004, z: .55 }); for (const [x, z, a, b] of [[-.58, .55, .06, .9], [.58, .55, .06, .9], [0, .14, 1.2, .06], [0, .97, 1.2, .06]]) k.box(a, .07, b, '#6a4a30', { x, z, y: 0, r: .012 }); for (const s of [-.2, .2]) k.box(.05, .8, .05, DOORC[2], { x: s, z: .3, y: -.05, rx: -.1, r: .012 }); k.box(.4, .04, .05, DOORC[1], { y: .3, z: .27, r: .01 }); k.box(.4, .04, .05, DOORC[1], { y: .58, z: .24, r: .01 }); }
-  g.add(V.mesh(k, mats.room)); if (kind === 'door') { const q = new Kit('leaf' + x0), hinge = new THREE.Group(); for (let i = 0; i < 5; i++) q.box(w / 5 - .008, h - .02 - (i === 2 ? .012 : 0), .05, DOORC[i % 4], { x: (i + .5) * w / 5, y: .02, r: .012 }); for (const y of [.28, 1.22]) { q.box(w * .8, .07, .016, '#33302e', { x: w * .42, y, z: .032, rz: .01, r: .006 }); } q.ball(.034, '#b8923e', { x: w - .09, y: .78, z: .06, seg: 9, rows: 7 }); q.box(.16, .13, .01, '#d8cba8', { x: w * .5, y: 1.0, z: .034, rz: -.07, r: .003 }); hinge.add(V.mesh(q, mats.room)); hinge.position.set(-w / 2, 0, .02); g.add(hinge); g.userData.leaf = hinge; } g.userData.at = [X, w, h, x0, x1, kind]; return g;
+  g.add(V.mesh(k, mats.room)); if (kind === 'door') { const q = V.toyKit('leaf' + x0), hinge = new THREE.Group(); for (let i = 0; i < 5; i++) q.box(w / 5 - .008, h - .02 - (i === 2 ? .012 : 0), .05, DOORC[i % 4], { x: (i + .5) * w / 5, y: .02, r: .012 }); for (const y of [.28, 1.22]) { q.box(w * .8, .07, .016, '#33302e', { x: w * .42, y, z: .032, rz: .01, r: .006 }); } q.ball(.034, '#b8923e', { x: w - .09, y: .78, z: .06, seg: 9, rows: 7 }); q.box(.16, .13, .01, '#d8cba8', { x: w * .5, y: 1.0, z: .034, rz: -.07, r: .003 }); hinge.add(V.mesh(q, mats.room)); hinge.position.set(-w / 2, 0, .02); g.add(hinge); g.userData.leaf = hinge; } g.userData.at = [X, w, h, x0, x1, kind]; return g;
 }
 /** What a room of the house is made of, not hung anywhere yet. */
 function shellOf(w) {
@@ -59,7 +59,7 @@ IN.bodyOff = () => { if (IN.on) return; for (const r of IN.people.values()) r.a.
 /* Where the garden was looked at from, kept while you are in: the rooms move the point everything is built round (U.uFocus) and the lens, and the first picture outside
    asks them before the camera has been set. Seen from the corner of the map all that stands about your door was let go and made anew. */
 const OUT = { f: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 32, near: .5, on: false };
-function leaveOut() { const c = S.camera; OUT.f.copy(U.uFocus.value); OUT.p.copy(c.position); OUT.q.copy(c.quaternion); OUT.fov = c.fov; OUT.near = c.near; OUT.on = true; }
+function leaveOut() { const c = S.camera; OUT.f.copy(U.uFocus.value); OUT.p.copy(c.position); OUT.q.copy(c.quaternion); OUT.fov = c.fov; OUT.near = c.near; OUT.on = true; if (c.view) c.clearViewOffset(); c.fov = 32; c.updateProjectionMatrix(); }   // (the rooms are framed for this lens; close up outside it is a good deal wider)
 function backOut() {
   if (!OUT.on) return; OUT.on = false; const c = S.camera, C = S.cam, f = U.uFocus.value; f.copy(OUT.f); c.position.copy(OUT.p); c.quaternion.copy(OUT.q); if (c.view) c.clearViewOffset(); c.fov = OUT.fov; c.near = OUT.near; c.updateProjectionMatrix();
   if (typeof _gw !== 'undefined' && Number.isFinite(_gw.px) && Number.isFinite(_gw.py)) { const x = _gw.px, z = _gw.py * ZS; if (Math.hypot(x - f.x, z - f.z) > 12) { const y = V.top ? V.top(x, _gw.py) : f.y; c.position.x += x - f.x; c.position.y += y - f.y; c.position.z += z - f.z; f.set(x, y, z); C.x = x; C.y = y; C.z = z; C.init = false; } }   /* (out by another way: there, at once) */
@@ -71,7 +71,7 @@ IN.close = function () { if (!IN.on) return; shutSpecial(); if (floorNet) floorN
 function carried(r, p) {
   const sig = p ? p.d + ',' + p.v : ''; if (r.held && r.held.sig !== sig) { IN.things.remove(r.held.g); r.held.g.traverse(m => { if (m.geometry) m.geometry.dispose(); }); r.held = null; } if (!p) return;
   if (!r.held) { let g = new THREE.Group(); try { if (p.hp !== 'string' && V.has(p.d)) g = piece(p).g; } catch (e) { console.warn('[vale3d] ' + p.d, e); } const b = new THREE.Box3().setFromObject(g), s = b.isEmpty() ? 1 : Math.min(1, .8 / Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z, .01)); g.scale.setScalar(s); r.held = { g, sig, foot: b.isEmpty() ? 0 : b.min.y * s }; IN.things.add(g); }
-  const g = r.held.g, a = r.a.root; g.position.set(a.position.x, a.position.y + 1.96 - r.held.foot, a.position.z); g.rotation.y = r.yaw;
+  const g = r.held.g, a = r.a.root; g.position.set(a.position.x, a.position.y + V.headTop(r.a) + .3 - r.held.foot, a.position.z); g.rotation.y = r.yaw;
 }
 /* how high you sit on what you sit on (the top of the seat itself, not of its back) */
 const SEAT = { 'hf-stool': .3, 'hf-ladder-chair': .335, 'hf-armchair': .35, 'hf-rocking-chair': .415, 'hf-settle': .41 };
@@ -144,7 +144,7 @@ IN.over = function (x, y, u) { const it = u != null && IN.items.get(u); if (it) 
 /** Never across your own face: a prompt that would hang there goes over your head instead. */
 for (const n of ['over', 'overSpecial']) { const was = IN[n]; IN[n] = function (...a) { const q = was.apply(IN, a), me = typeof _grm !== 'undefined' && _grm.me; if (!q || !me || !IN.overHead) return q; const top = IN.overHead(me.x, me.y), foot = IN.sp ? (() => { const p = IN.sp.sp.at(me.x, me.y); return IN.to(p.x, p.z, p.y); })() : IN.to(FX(me.x), FZ(me.y), 0); if (Math.abs(q.x - top.x) < 125 && q.y > top.y && q.y < foot.y) q.y = top.y; return q; }; }
 /** Over the head of somebody standing at x, y in this room. */
-IN.overHead = function (x, y) { if (!IN.sp) return IN.to(FX(x), FZ(y), 1.5); const p = IN.sp.sp.at(x, y); return IN.to(p.x, p.z, p.y + 1.5); };
+IN.overHead = function (x, y) { if (!IN.sp) return IN.to(FX(x), FZ(y), 1.42); const p = IN.sp.sp.at(x, y); return IN.to(p.x, p.z, p.y + 1.42); };
 const plane = (n, c, R) => { const d = R.direction[n]; if (Math.abs(d) < 1e-6) return null; const q = (c - R.origin[n]) / d; return q > 0 ? R.at(q, new THREE.Vector3()) : null; };
 IN.pick = function (sx, sy, carry) {
   nd.set(sx / S.w * 2 - 1, 1 - sy / S.h * 2); ray.setFromCamera(nd, S.camera); const R = ray.ray, hit = new THREE.Vector3(), fl = plane('y', 0, R), wl = plane('z', BACK, R), px = x => clamp(480 + x * PX, 0, 960), floor = fl && fl.z > BACK && fl.z < RD / 2 + 1 ? { x: px(fl.x), y: 400 + (fl.z - (-RD / 2 + .3)) / (RD - .72) * 156, d: fl.distanceTo(R.origin) } : null, wall = wl ? { x: px(wl.x), y: clamp(400 - wl.y * PX, 0, 399), d: wl.distanceTo(R.origin) } : null;

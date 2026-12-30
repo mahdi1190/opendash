@@ -17,7 +17,7 @@ function edge(cells) {
 const trodden = (ax, az, bx, bz, d) => { for (let i = 0, n = Math.max(2, Math.ceil(d / .4)); i <= n; i++) { const m = V.maskAt(lerp(ax, bx, i / n), lerp(az, bz, i / n) / ZS); if (m.way > .5) return true; } return false; };
 const fence = (id, B) => { if (typeof foSolids === 'function') foSolids('rope.' + id, B && B.length ? B : null); };
 function build(L) {
-  const ropes = [], g = new THREE.Group(), k = new Kit('land' + L.id), R = rng('land' + L.id), H = (x, y) => V.height(x, y), ox = L.x, oz = L.y * ZS, oy = H(L.x, L.y);
+  const ropes = [], g = new THREE.Group(), k = V.toyKit('land' + L.id), R = rng('land' + L.id), H = (x, y) => V.height(x, y), ox = L.x, oz = L.y * ZS, oy = H(L.x, L.y);
   for (const loop of edge(L.cells)) {
     const pegs = []; for (let i = 0; i < loop.length; i++) { const a = loop[(i + loop.length - 1) % loop.length], b = loop[i], c = loop[(i + 1) % loop.length], turn = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]); if (turn || i % 3 === 0) pegs.push([b[0] + (R() - .5) * .1, b[1] + (R() - .5) * .1]); }
     const put = [], held = new Set(), top = pegs.map(([x, y], i) => { const px = x - ox, pz = y * ZS - oz, h = H(x, y) - oy, l = .4 + R() * .07, tx = (R() - .5) * .07; put.push([[[px, h - .08, pz], [px + tx, h + l, pz + (R() - .5) * .05]], WOOD[i % 3]]); return [px + tx * .85, h + l * .84, pz]; });
@@ -25,7 +25,7 @@ function build(L) {
     put.forEach((q, i) => { if (held.has(i)) k.tube(q[0], [.036, .028], q[1], { seg: 6 }); });   /* a peg no rope is tied to is not put up: it would stand in the street or on the rails */
   }
   const m = V.mesh(k); m.castShadow = true; m.receiveShadow = true; g.add(m);
-  const s = new Kit('landsign' + L.id); s.tube([[0, -.1, 0], [.012, .7, 0], [0, 1.42, 0]], [.055, .046, .042], WOOD[2], { seg: 7 }); s.ball(.055, WOOD[1], { y: 1.43 });
+  const s = V.toyKit('landsign' + L.id); s.tube([[0, -.1, 0], [.012, .7, 0], [0, 1.42, 0]], [.055, .046, .042], WOOD[2], { seg: 7 }); s.ball(.055, WOOD[1], { y: 1.43 });
   s.group({ y: .72, z: .055, rz: (R() - .5) * .07 }, () => {
     s.box(.92, .56, .045, WOOD[0], { r: .015 }); s.box(.84, .48, .02, '#eadfc2', { y: .04, z: .026, r: .01, lite: 1 });
     if (L.lv) { V.words(s, 'LEVEL', .12, '#5a4630', { y: .34, z: .04 }); V.words(s, String(L.lv), .2, '#5a4630', { y: .1, z: .04 }); }

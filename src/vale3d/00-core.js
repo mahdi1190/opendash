@@ -20,16 +20,18 @@ function noise(x, y) { const i = Math.floor(x), j = Math.floor(y), u = x - i, v 
 function fbm(x, y, n) { let s = 0, a = .5, k = 0; for (let i = 0; i < (n || 4); i++) { s += noise(x, y) * a; k += a; x = x * 2.03 + 17.1; y = y * 2.03 + 9.2; a *= .5; } return s / k; }
 Object.assign(V, { clamp, lerp, sstep, rng, noise, fbm, hash2 });
 /** Everything that builds a little each frame draws on one purse, so that five builders busy at once do not each take their fill of the same frame.
-    const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same) */
+    const ms = V.mayTake('trees', 3); if (!ms) return; ... V.took(t0);   (one that got nothing for eight frames is let in all the same, one of them a frame) */
 const PURSE = { frame: -1, left: 0, hungry: new Map(), x: 1e9, z: 0, rush: 0 };
 /* arrived somewhere far off (a ride, a door, a jump): for some seconds what stands there matters more than an even picture */
-const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = Math.hypot(f.x - PURSE.x, f.z - PURSE.z); PURSE.x = f.x; PURSE.z = f.z; if (d > 26) PURSE.rush = now + 6500; return now < PURSE.rush ? 15 : 4.5; };
+const purseful = () => { const f = U.uFocus.value, now = performance.now(), d = Math.hypot(f.x - PURSE.x, f.z - PURSE.z); PURSE.x = f.x; PURSE.z = f.z; if (d > 26) PURSE.rush = now + 6500; return now < PURSE.rush ? 12 : V.spare ? V.spare() : 4.5; };
 /* Which way a corner looks, in a byte a side (a third of the room, on the card and off it), and back to three plain numbers for those who copy it. */
 V.n8 = (N) => { const n = N.length / 3, a = new Int8Array(n * 4); for (let i = 0, j = 0, k = 0; i < n; i++, j += 3, k += 4) { let v = N[j] * 127; a[k] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; v = N[j + 1] * 127; a[k + 1] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; v = N[j + 2] * 127; a[k + 2] = v > 127 ? 127 : v < -127 ? -127 : v < 0 ? v - .5 : v + .5; } return a; };
 V.n3 = (q) => { if (q.itemSize === 3 && !q.normalized && !q.isInterleavedBufferAttribute) return q.array; const n = q.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = q.getX(i); a[i * 3 + 1] = q.getY(i); a[i * 3 + 2] = q.getZ(i); } return a; };
+/* Small whole numbers (which joint a corner hangs on) as half floats: 21-detail.js says why. */
+V.half4 = (L) => new THREE.Float16BufferAttribute(L, 4);
 V.rushing = () => performance.now() < PURSE.rush;
-V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8)) return 0; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
-V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
+V.mayTake = (who, ms, wait) => { /* wait: after how many frames with nothing it is let in all the same, 8 when not said */ PURSE.who = who; if (!V.playing || V.covered) return ms; if (PURSE.frame !== V.frame) { PURSE.frame = V.frame; PURSE.left = purseful(); } if (PURSE.left > .4) { PURSE.hungry.delete(who); return Math.min(V.rushing() ? ms * 3 : ms, PURSE.left); } const n = (PURSE.hungry.get(who) || 0) + 1; PURSE.hungry.set(who, n); if (n < (wait || 8) || PURSE.over === V.frame) return 0; PURSE.over = V.frame; PURSE.hungry.delete(who); return Math.min(ms, wait ? 2 : 1); };
+V.took = (t0) => { const d = performance.now() - t0, B = V.purse[PURSE.who] || (V.purse[PURSE.who] = [0, 0, 0]); PURSE.left -= d; V.built = (V.built || 0) + d; B[0]++; B[1] += d; if (d > B[2]) B[2] = d; }; V.purse = {};   // (who: [turns, ms in all, the longest])
 /** The dearest single things made so far, for whoever hunts a hitch: V.dear('name', ms). */
 /** What is chosen by where the lens looks (V.looks.push({ name, frame(dt, t) })): the lens is placed after V.parts have run, so these run after it, just before the picture. In V.parts they would be a picture late, and the rim of the picture bare while you turn. */
 V.looks = [];
@@ -65,7 +67,7 @@ float cloudShade(vec2 p){ float c = texture2D(tNoise, p * .0075 + uTime * .0016 
 V.GLSL = GLSL_COMMON;
 /* the shade where things stand on the ground: footShade(vWp.xz) is 1 in the open and falls to about .5 against a wall or a post (deeper at the levels that have no soft corners: uFoot.w, 89b-grade.js; the picture behind it: 21-detail.js) */
 U.tFoot = { value: null }; U.uFoot = { value: new THREE.Vector4() };
-V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.30 * k * k * k * k + .24 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y * uFoot.w; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
+V.GLSL_FOOT = 'uniform sampler2D tFoot; uniform vec4 uFoot; float footShade(vec2 p){ vec2 u = (p - uFoot.xy) * uFoot.z, e = smoothstep(vec2(0.), vec2(.06), u) * smoothstep(vec2(0.), vec2(.06), 1. - u); if (uFoot.w < .5 || e.x * e.y <= 0.) return 1.; float k = texture2D(tFoot, u).r; return 1. - (.24 * k * k * k * k + .15 * k * k * k * k * k * k * k * k * k * k) * e.x * e.y * uFoot.w; }\n/* 1 where a roof, an awning or an arcade is over this place (V.shelter), 0 in the open */\nfloat sheltered(vec3 p){ if (uFoot.w < .5) return 0.; vec2 u = (p.xz - uFoot.xy) * uFoot.z; if (u.x <= 0. || u.y <= 0. || u.x >= 1. || u.y >= 1.) return 0.; float k = texture2D(tFoot, u).g; return k <= 0. ? 0. : smoothstep(.05, .35, k * 79.0 - 10. - p.y); }\n';
 
 /** What the helpers beside the page have made already (09-work.js), handed over once; null when they have not, and then it is made here. */
 V.baked = (k) => { const W = V.helpers && V.helpers.got, v = W && W.get(k); if (v) W.delete(k); return v || null; };
@@ -116,7 +118,7 @@ function patch(mat, o) {
         ${o.edge ? EDGE_W : ''}${o.melt === 'batch' ? '\n#ifdef USE_BATCHING_COLOR\nvGo = vColor.a - 1.; vColor.a = 1.;\n#else\nvGo = 0.;\n#endif\n' : melts ? `vGo = ${o.go || (o.melt ? 'uGo' : 'aGo != 0. ? aGo : uGo')};` : ''}
         vWp = v3w.xyz; vWn = v3n; vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`)
       .replace('#include <worldpos_vertex>', 'vec4 worldPosition = v3w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (melts ? 'varying float vGo;\n' : goes ? 'uniform float uGo;\n' : '') + (folk || nears ? 'uniform float uNearCut, uMs;\n' : '') + (o.fDecl || ''))
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', (o.noRim ? '#define V3_NORIM\n' : '') + '#include <common>\n' + GLSL_COMMON + (o.noLamp ? '' : V.GLSL_LAMP) + 'varying vec3 vWp; varying vec3 vWn;\n' + (melts ? 'varying float vGo;\n' : goes ? 'uniform float uGo;\n' : '') + (folk || nears ? 'uniform float uNearCut, uMs' + (folk ? ', uShy' : '') + ';\n' : '') + (o.fDecl || ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.fColor || '') + (o.noSnow ? '' : `
         { float s3 = smoothstep(.35, .75, normalize(vWn).y + (n1(vWp.xz * .21) - .5) * .7) * snowAt(vWp); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.93,.96,1.) * snowLit(), s3 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); if (uFrost > .004) { float fz = rimeAt(vWp) * smoothstep(.15, .85, normalize(vWn).y) * (.55 + .45 * smoothstep(.35, .65, n2(vWp.xz * 1.7 + vWp.y))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.80,.84,.87), fz * .50 * ${(o.snow == null ? .95 : o.snow).toFixed(2)}); } }`))
       .replace('#include <lights_fragment_begin>', o.outdoor ? THREE.ShaderChunk.lights_fragment_begin.replace('#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )', '#if 0') : '#include <lights_fragment_begin>')   /* (outdoor: a room's lamp throws no shadow on it. Its shadow picture would be one texture more than the card allows, and the ground would be gone) */
@@ -126,10 +128,10 @@ function patch(mat, o) {
           if (v3Near < .995) { if (uMs > .5) { diffuseColor.a *= v3Near; if (diffuseColor.a < .06) discard; } else if (v3Near < .5) discard; }
           if (v3Cut < .995) { float ck = ign(gl_FragCoord.xy); if (uMs > .5) { diffuseColor.a *= clamp(v3Cut + (ck - .5) * .6 / uMs, 0., 1.); if (diffuseColor.a < .06) discard; } else if (ck + .002 > v3Cut) discard; }
         #endif
-        ${melts || goes ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; }'.replace(/vGo/g, melts ? 'vGo' : 'uGo') : ''} ${folk || nears ? 'if (uNearCut > 0.) { float nn = clamp(uNearCut * .25, .5, 1.6), nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (' + (mat.transparent ? 'true' : 'uMs > .5') + ') { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < .5) discard; } }' : ''}`)
-      .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim ? '' : `
+        ${melts || goes ? 'if (vGo != 0.) { float gi = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (vGo > 0. ? gi < vGo : gi >= -vGo) discard; }'.replace(/vGo/g, melts ? 'vGo' : 'uGo') : ''} ${folk || nears ? 'if (uNearCut > 0.) { float nn = ' + (folk ? 'uShy' : 'clamp(uNearCut * .25, .5, 1.6)') + ', nk = smoothstep(nn * .5, nn, 1. / gl_FragCoord.w); if (nk < .995) { if (' + (mat.transparent ? 'true' : 'uMs > .5') + ') { diffuseColor.a *= nk; if (diffuseColor.a < .06) discard; } else if (nk < ' + (folk ? 'fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))' : '.5') + ') discard; } }' : ''}`)
+      .replace('#include <opaque_fragment>', (o.noLamp ? '' : `outgoingLight += diffuseColor.rgb * (1. - .5 * smoothstep(.4, .85, min(diffuseColor.r, diffuseColor.b))) * RECIPROCAL_PI * lampLit(vWp, ${o.lampN || (mat.side === THREE.DoubleSide ? 'normalize(vWn) * (gl_FrontFacing ? 1. : -1.)' : 'normalize(vWn)')}, ${(o.lampWrap == null ? .3 : o.lampWrap).toFixed(2)});\n`) + (o.fLight || '') + (o.noRim || V.toon ? '' : `
         { vec3 vd = normalize(cameraPosition - vWp); float rim = pow(1. - max(dot(vd, normalize(vWn)), 0.), 3.); outgoingLight += diffuseColor.rgb * uSkyCol * rim * ${(o.rim == null ? .35 : o.rim).toFixed(2)} * (1. - uNight * .7); }`) + `
-        outgoingLight *= mix(1., .74 + .26 * cloudShade(vWp.xz), 1. - uNight);
+        outgoingLight *= mix(vec3(1.), mix(vec3(.66, .72, .86), vec3(1.), cloudShade(vWp.xz)), 1. - uNight);
         #include <opaque_fragment>`);
   };
   if (!mat.transparent && (cuts || nears) || folk) mat.alphaToCoverage = true; mat.customProgramCacheKey = () => id; return mat;
@@ -153,6 +155,6 @@ function depthFor(o) {
         ${o.vWorld || ''}
         vec4 mvPosition = viewMatrix * v3w; gl_Position = projectionMatrix * mvPosition;`);
   };
-  m.customProgramCacheKey = () => 'v3d-' + (o.key || 'x'); return m;
+  m.userData.still = !/uTime|uWind|uWalk|uGust|uHead|uLens|gustAt|sway/.test((o.vBegin || '') + (o.vWorld || '') + (o.vDecl || '')) && !o.uniforms; m.customProgramCacheKey = () => 'v3d-' + (o.key || 'x'); return m;
 }
 V.depthFor = depthFor;
