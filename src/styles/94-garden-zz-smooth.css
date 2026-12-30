@@ -1,0 +1,2 @@
+/* While the 3D garden runs, the small drawn pet beside your name in the sidebar holds still: breathing at eleven pixels, it had the whole page laid out and painted again for every picture of the garden. */
+html.gd-3d-on .sb-ws-pet .pt-el, html.gd-3d-on .sb-ws-pet .pt-el * { animation-play-state: paused !important; }

@@ -226,6 +226,7 @@ function _gllGoPace(A, ev) {
 function _gllGoTrack(A, ev) {
   if (A.bk) A.bk.went = [ev.x, ev.y, A.bk.at];   // (on their bicycle, as this page has it: kept for when it turns out they have got off)
   if (A.rd && typeof gardenRideOf === 'function' && gardenRideOf(A)) return true;   // (in their seat, or on the way down from it: that says where they are)
+  if (A.leap6 && typeof gardenLeapWalked === 'function') gardenLeapWalked(A, ev);   // (still on a wall here, and they walk already)
   if (A.sea || A.top || A.leap6 || A.hop6 || A.link6 || A.ride6 || A.rd || A.flo || A.sit || A.fish || A.unplaced || ev.r || typeof trkHear !== 'function' || typeof document !== 'undefined' && document.hidden || !Number.isFinite(A.x)) return false;
   const at = ev.kw === 1 ? ev : trkFoot(ev.x, ev.y); if (!trkHear(A, 'w', ev, at.x, at.y, A.x, A.y)) return false; _gllWalkVia(A, null, at.x, at.y); if (A.goLater) { A.trk.on = false; return true; } A.tx = A.ty = null; A.way = null; A.pace = 0; A.near = false; A.goAt = Date.now(); return true;   // clock-ok: how fast the places come
 }

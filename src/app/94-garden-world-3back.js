@@ -375,7 +375,7 @@ function _eeLeave() {
 /* ---------- other people ---------- */
 function _eeHear(A, ev) {
   if (!A || A.me || !ev) return;
-  if (ev.i) { if (typeof gardenRoomHear === 'function') gardenRoomHear(A, ev); return; }   // (one of the hidden rooms: 94-garden-world-4rooms.js)
+  if (ev.i) { if (ev.e === 'at' && Number.isInteger(ev.tt) && A.inN != null && ev.tt !== A.inN && !_grwhOld(ev.tt, A.inN)) ev = Object.assign({}, ev, { e: 'in' });   /* (the first word from a new room: their going in was lost, and this is it) */ if (typeof gardenRoomHear === 'function') gardenRoomHear(A, ev); return; }   // (one of the hidden rooms: 94-garden-world-4rooms.js)
   const e = String(ev.e || '');
   if (e === 'out') { _grmChipClear(A); const R = _ee.m.get(A.w); if (R) { R.g.remove(); _ee.m.delete(A.w); } return; }
   if (e !== 'in' && e !== 'at') return;
