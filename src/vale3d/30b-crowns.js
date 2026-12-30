@@ -45,7 +45,8 @@ float leafDab(vec3 p, vec3 n){ vec3 a = abs(n); vec2 q = (a.y > max(a.x, a.z) ? 
       else if (sort < ${MASS_LEAF + .5}) c = mix(vec3(.78, .84, .96), vec3(.93, .96, 1.), smoothstep(.0, .5, normalize(vWn).y)) * snowLit(); else { c = mix(vDp, vLt, smoothstep(-.25, .05, normalize(vWn).y)); }
       if (uFrost > .004 && vMsn < .5) c = mix(c, vec3(.80, .86, .90), rimeAt(vWp) * smoothstep(.2, .8, normalize(vWn).y) * .45 * step(.5, u)); diffuseColor.rgb = c; }`,
     fLight: `{ vec3 rd = normalize(vWn); outgoingLight += diffuseColor.rgb * uSkyCol * smoothstep(.66, .84, 1. - abs(dot(rd, normalize(cameraPosition - vWp)))) * smoothstep(-.4, .4, rd.y) * .30 * (1. - uNight * .6); }   /* (one rim round the whole mass, none round each puff: those drew lines like cracks) */
-      outgoingLight += diffuseColor.rgb * uSunCol * (.055 + .20 * pow(max(dot(normalize(vWp - cameraPosition), uSunDir), 0.), 3.)) * (1. - uNight) * step(vMs.z, ${MASS_LEAF - .5});` });   /* (against the sun a crown glows) */
+      outgoingLight += diffuseColor.rgb * uSunCol * (.055 + .20 * pow(max(dot(normalize(vWp - cameraPosition), uSunDir), 0.), 3.)) * (1. - uNight) * step(vMs.z, ${MASS_LEAF - .5});
+      outgoingLight *= mix(vec3(1.), vec3(.72, .81, 1.5), smoothstep(.35, .9, outgoingLight.g - outgoingLight.b));   /* (young leaves in full sun, not lime) */` });   /* (against the sun a crown glows) */
   const base = m.onBeforeCompile; m.onBeforeCompile = (sh, r) => { base(sh, r); sh.vertexShader = sh.vertexShader.replace('vec4 worldPosition = v3w;', 'vec4 worldPosition = v3w; worldPosition.xyz += uSunDir * (.12 + ' + (inst ? 'aC.w' : 'aC.w * length(v3m[1].xyz)') + ' * .22);'); sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize((viewMatrix * vec4(vWn, 0.)).xyz); vec3 nonPerturbedNormal = normal;'); };
   m.customProgramCacheKey = () => 'v3-' + key; return m;
 }

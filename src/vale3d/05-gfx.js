@@ -135,9 +135,10 @@ U.uMs = { value: 1 }; U.uTaps4 = { value: 0 }; U.uShIn = { value: 0 };   /* (on 
 })();
 
 /* ---------- edges: bright snow beside a dark branch keeps its smooth edge only if the two are brought closer together before the card averages them. So whatever the garden's own camera sees is
-   written squeezed (c / (1 + .6 max)), and the finish (80-air.js) opens it up again. The camera carries the sign for it: a speck in a corner of its matrix that is otherwise always nought. ---------- */
-const HDR_MARK = 1e-9, GLSL_SQUEEZE = '\nif ( viewMatrix[ 0 ][ 3 ] > 0. ) { gl_FragColor.rgb = max( gl_FragColor.rgb, vec3( 0. ) ); gl_FragColor.rgb /= 1. + .6 * max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) ); }\n';
-const GLSL_OPEN = 'vec3 hdr(vec3 c){ return c / (1. - .6 * min(max(c.r, max(c.g, c.b)), 1.55)); }\n';
+   written squeezed (c / (1 + .6 max)), and the finish (80-air.js) opens it up again. The camera carries the sign for it: a speck in a corner of its matrix that is otherwise always nought.
+   A light divided by nothing is no number at all, and the glow took such dots for the brightest thing there is: a tall white blaze out of a clear sky. Whatever is no number, or past anything a lamp gives, is a plain pale grey. ---------- */
+const HDR_MARK = 1e-9, GLSL_SQUEEZE = '\nif ( viewMatrix[ 0 ][ 3 ] > 0. ) { if ( ! ( dot( abs( gl_FragColor.rgb ), vec3( 1. ) ) < 4e3 ) ) gl_FragColor.rgb = vec3( .4, .4, .44 ); gl_FragColor.rgb = max( gl_FragColor.rgb, vec3( 0. ) ); gl_FragColor.rgb /= 1. + .6 * max( gl_FragColor.r, max( gl_FragColor.g, gl_FragColor.b ) ); }\n';
+const GLSL_OPEN = 'vec3 hdr(vec3 c){ c = min(max(c, vec3(0.)), vec3(1.667)); return c / (1. - .6 * min(max(c.r, max(c.g, c.b)), 1.55)); }\n';
 THREE.ShaderChunk.fog_fragment += GLSL_SQUEEZE;
 THREE.ShaderMaterial.prototype.onBeforeCompile = function (sh) { if (sh.fragmentShader.includes('<fog_fragment>') || sh.fragmentShader.includes('viewMatrix[ 0 ][ 3 ]')) return; const i = sh.fragmentShader.lastIndexOf('}'); sh.fragmentShader = sh.fragmentShader.slice(0, i) + GLSL_SQUEEZE + sh.fragmentShader.slice(i); };
 const squeezed = (c) => c.multiplyScalar(1 / (1 + .6 * Math.max(c.r, c.g, c.b)));
