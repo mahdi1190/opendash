@@ -128,6 +128,6 @@
   V.markReady = (ms) => !V.markWork(ms);
   /** Whoever stands within reach looks how near they are, now and not at their next turn: so what they want is known before the picture. */
   V.markLook = (far) => { const c = S.camera.position, f = U.uFocus.value; for (const s of [...STANDS]) { const e = s.node.matrixWorld.elements; if (Math.hypot(e[12] - f.x, e[14] - f.z) > far) continue; s.next = 0; s.see(c, V.t || 0); } };
-  /** The same for what stands within reach. */
-  V.markNear = (ms, far) => { if (JOBS.some(q => q.d < far)) V.markWork(ms); return !JOBS.some(q => q.d < far); };
+  /** The same for what stands within reach; whole: only as far as something stands there, its closest form may follow. */
+  V.markNear = (ms, far, whole) => { const left = () => JOBS.some(q => q.d < far && (!whole || q.l > 0)); if (left()) V.markWork(ms); return !left(); };
 }
