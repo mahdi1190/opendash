@@ -277,15 +277,15 @@ window.GardenNative = (function () {
   }
   /** The card in the middle while it opens, or when it cannot: a few plain words, and what to do. */
   function card(s, text, buttons) {
-    const el = s.card || (s.card = document.createElement('div')); if (!el.isConnected) { el.className = 'gd-renderer-preparing'; el.setAttribute('role', 'status'); s.box.appendChild(el); }
+    const el = s.card || (s.card = document.createElement('div')); if (!el.isConnected) { el.className = 'gd-renderer-preparing'; el.setAttribute('role', 'status'); el.style.cssText = 'display:block !important;visibility:visible !important;opacity:1 !important;pointer-events:auto !important;z-index:70'; s.box.appendChild(el); }   // (over whatever a room, the cinema or the photo mode hides)
     el.textContent = text; if (!buttons) return; const row = document.createElement('div'); row.className = 'gd-renderer-do'; el.appendChild(row);
-    for (const [label, go] of [['Try again', () => { const m = s.model; destroy(); mount(s.parent, s.box, m); }], ['Back to Home', () => { destroy(); setView('home'); }]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm'; b.textContent = label; b.addEventListener('click', go); row.appendChild(b); }
+    for (const [label, go] of [['Try again', () => { if (s.away) { again(lastError); return; } const m = s.model; destroy(); mount(s.parent, s.box, m); }], ['Back to Home', () => { destroy(); setView('home'); }]]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-sm'; b.textContent = label; b.addEventListener('click', go); row.appendChild(b); }
   }
   /** Does the browser give a 3D picture at all just now? */
   function cardThere() { try { const gl = document.createElement('canvas').getContext('webgl2'); if (gl) { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } return !!gl; } catch (e) { return false; } }
   /** The picture cannot be shown: no card for it, or the card let go. The garden stands still and says so; the bag, the orders and the friends' list still open. */
-  function trouble(why) {
-    const s = live; if (!s || s.dead) return; lastError = String(why || ''); clearTimeout(s.slowTimer); clearTimeout(s.againT); s.away = s.ready = false; s.host.style.visibility = 'hidden'; if (inRoom()) leaveRoom(); if (s.letGo) s.letGo();
+  function trouble(why, lost) {
+    const s = live; if (!s || s.dead) return; if (lost) s.lostAt = performance.now(); lastError = String(why || ''); clearTimeout(s.slowTimer); clearTimeout(s.againT); s.ready = false; s.host.style.visibility = 'hidden'; if (s.lostAt && s.played) { if (!s.away) gone(s); } else { s.away = false; if (inRoom()) leaveRoom(); if (s.letGo) s.letGo(); }   // (it was there and is gone: you stay where you are, and Try again brings only the picture back)
     const can = cardThere();
     card(s, !can && s.lostAt ? 'This computer’s graphics stopped and are not back yet. Nothing is lost. Wait a minute and press Try again. If that does not help, close OpenDash and open it again.' : !can ? 'The garden needs 3D graphics, and this browser has them switched off or does not have them. In the browser’s settings, look for “graphics acceleration” and switch it on, or open OpenDash in an up to date Chrome, Edge or Firefox. Your garden is safe.' : s.played ? 'The picture stopped: this computer’s graphics took a break. Nothing is lost. Press Try again to carry on.' : 'The garden could not open. Nothing is lost. Press Try again, and if it happens again, close other games or many open tabs first.', true);
   }
@@ -293,18 +293,19 @@ window.GardenNative = (function () {
       stand there, and what your page reckons for them goes on (goOn). Off anything that drives: nobody can see where it goes. A browser may refuse a new picture for some two minutes after such a stop: it is asked again until then. */
   function again(why) {
     const s = live; if (!s || s.dead) return; lastError = String(why || ''); clearTimeout(s.slowTimer); clearTimeout(s.againT); const t0 = s.lostAt = performance.now(), turn = s.turn = {}; let asked = t0;
-    s.ready = false; s.away = true; s.host.style.visibility = 'hidden'; try { stand(s); } catch (error) { console.error('[garden] standing still', error); }
+    s.ready = false; s.host.style.visibility = 'hidden'; if (!s.away) gone(s);
     card(s, 'The picture is coming back…'); s.slowTimer = setTimeout(() => { if (!s.dead && s.away) card(s, 'The picture is coming back. This computer’s graphics need a little longer, up to two minutes. Nothing is lost, and the garden opens by itself.', true); }, 15000);
     const mine = () => !s.dead && live === s && s.turn === turn, go = () => {
       if (!mine()) return; if (document.hidden) { asked = Math.max(asked, performance.now() - 100000); s.againT = setTimeout(go, 1000); return; }   // (nobody looks: when you are back)
       if (!cardThere()) { if (performance.now() - asked > 150000) { if (typeof gardenPlayNote === 'function') gardenPlayNote('gl', { is: 'none', ms: Math.round(performance.now() - t0) }); trouble(why); } else s.againT = setTimeout(go, 4000); return; }
       s.presentationKey = null; GardenVale3D.load().catch(() => {}); sync(s.model);
       GardenVale3D.attach(s).then(shown => {
-        if (!mine() || !shown) return; clearTimeout(s.slowTimer); s.away = false; s.ready = s.played = true; s.host.style.visibility = ''; if (s.card) s.card.remove(); if (!s.hands) { bindInput(s); _gwBuildCamUi(s.box); } if (!document.activeElement || document.activeElement === document.body) s.box.focus({ preventScroll: true });
+        if (!mine() || !shown) return; clearTimeout(s.slowTimer); s.away = false; s.box.classList.remove('gd-away'); s.ready = s.played = true; s.host.style.visibility = ''; if (s.card) s.card.remove(); if (!s.hands) { bindInput(s); _gwBuildCamUi(s.box); } if (!document.activeElement || document.activeElement === document.body) s.box.focus({ preventScroll: true });
         if (typeof gardenPlayNote === 'function') gardenPlayNote('gl', { is: 'back', ms: Math.round(performance.now() - t0) });
       });
     }; s.againT = setTimeout(go, 1500);
   }
+  function gone(s) { s.away = true; s.box.classList.add('gd-away'); try { stand(s); } catch (error) { console.error('[garden] standing still', error); } }
   /** You stand still, here and on a friend's screen. */
   function stand(s) {
     if (s.letGo) s.letGo(); if (_gwFishBusy()) _gwFishCancel(); if (inRoom()) { GardenNativeRooms.rest(); return; } if (!s.world) return; s.world.stopMoving(); _gw.moving = false;
@@ -344,7 +345,7 @@ window.GardenNative = (function () {
   function destroy() {
     const s = live; if (!s) return; clearHover(s); if (_fxS.live) _fxS.live.stop(true); setAmbientPaused(null);
     if (inRoom()) GardenNativeRooms.leave();
-    live = null; s.dead = true; gardenPlayRest(); clearTimeout(s.slowTimer); clearTimeout(s.againT); clearTimeout(s.turnT); GardenVale3D.detach(); if (s.rest) { s.rest(); document.removeEventListener('visibilitychange', s.wake); } if (s.resize) s.resize.disconnect(); if (s.hands) s.hands.abort();
+    live = null; s.dead = true; s.box.classList.remove('gd-away'); gardenPlayRest(); clearTimeout(s.slowTimer); clearTimeout(s.againT); clearTimeout(s.turnT); GardenVale3D.detach(); if (s.rest) { s.rest(); document.removeEventListener('visibilitychange', s.wake); } if (s.resize) s.resize.disconnect(); if (s.hands) s.hands.abort();
     _ptwStop(); if (s.scene) s.scene.end(); if (s.world) s.world.destroy(); s.host.remove(); if (s.card) s.card.remove();
     _gw.on = false; _gw.svg = null; _gdp.svg = null; _gw.nativeWorld = null; gardenNativeRelease(s.scene);
   }

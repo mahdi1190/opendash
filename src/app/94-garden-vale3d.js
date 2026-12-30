@@ -69,7 +69,7 @@ window.GardenVale3D = (function () {
   function letGo(me) {
     if (me.dead) return; const now = performance.now(); if (me.shown ? now - me.since > 60000 : now - lostAt > 180000) lostN = 0; lostN++; lostAt = now; const s = me.s, why = 'the graphics card let go';
     console.warn('[garden 3D] ' + why, lostN); if (typeof gardenPlayNote === 'function') { gardenPlayNote('gl', { is: 'lost', n: lostN, open: me.shown ? 1 : 0, ...(me.shown ? { sec: Math.round((now - me.since) / 1000) } : {}) }); _plogSend(); }
-    detach(); if (s.dead) return; if (lostN > 2) { failed = why; GardenNative.trouble(why); } else GardenNative.again(why);
+    detach(); if (s.dead) return; if (lostN > 2) { failed = why; GardenNative.trouble(why, true); } else GardenNative.again(why);
   }
   function fail(e) { console.error('[garden 3D]', e); failed = String(e && e.message || e); const s = st && st.s; detach(); if (s && !s.dead) GardenNative.trouble(failed); }
   function detach() { const me = st; if (!me) return; st = null; me.dead = true; document.documentElement.classList.remove('gd-3d-on'); try { if (V && V.inside && V.inside.on) V.inside.close(); } catch (e) { /* gone */ } if (me.ro) me.ro.disconnect(); try { if (V) { if (me.el) me.el.removeEventListener('webglcontextlost', me.lost); me.el = null; V.stop(); } } catch (e) { /* gone */ } if (me.host) me.host.remove(); if (V) { if (V.helpers) V.helpers.end(); V = null; loading = null; } }
